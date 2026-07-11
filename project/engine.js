@@ -1,0 +1,1284 @@
+// ============================================================================
+// AIRL Scheduling Engine
+// Activity Iteration Resource Leveling — priority-order serial placement +
+// search over orderings, with true CPM (FS/SS/FF/SF + lags + calendars) and
+// removal-based critical-path drag (set duration to 0, re-solve, diff).
+//
+// Time model: integer day grid, day 0 = project start. An activity with
+// duration d (working days of its calendar) starting at s occupies the first
+// d working days at-or-after s; finish = day after the last occupied day
+// (exclusive). Milestones (d=0) have finish == start.
+// ============================================================================
+
+// ----------------------------------------------------------- RNG (seeded)
+export function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// ----------------------------------------------------------- Calendars
+const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+export function makeCalendar(id, name, week, day0, horizon) {
+  // week: 7 bools starting Monday; day0: weekday index (0=Mon) of project day 0
+  const isWork = new Uint8Array(horizon + 2);
+  const workList = [];
+  const idxBefore = new Int32Array(horizon + 2); // # working days strictly before t
+  let c = 0;
+  for (let t = 0; t <= horizon + 1; t++) {
+    idxBefore[t] = c;
+    const w = week[(day0 + t) % 7] ? 1 : 0;
+    isWork[t] = w;
+    if (w && t <= horizon) { workList.push(t); c++; }
+  }
+  const firstIdxAtOrAfter = new Int32Array(horizon + 2);
+  let j = 0;
+  for (let t = 0; t <= horizon + 1; t++) {
+    while (j < workList.length && workList[j] < t) j++;
+    firstIdxAtOrAfter[t] = j;
+  }
+  return { id, name, week, day0, horizon, isWork, workList, idxBefore, firstIdxAtOrAfter };
+}
+
+export function dayLabel(cal, t) { return DAY_NAMES[(cal.day0 + t) % 7]; }
+
+// finish (exclusive) of an activity of duration d starting at-or-after s
+export function addWork(cal, s, d) {
+  if (d <= 0) return s;
+  const i = cal.firstIdxAtOrAfter[Math.max(0, Math.min(s, cal.horizon))];
+  const k = i + d - 1;
+  if (k >= cal.workList.length) return cal.horizon + 1;
+  return cal.workList[k] + 1;
+}
+// day the work actually begins (snap forward to a working day)
+export function snapStart(cal, s, d) {
+  if (d <= 0) return s;
+  const i = cal.firstIdxAtOrAfter[Math.max(0, Math.min(s, cal.horizon))];
+  return i < cal.workList.length ? cal.workList[i] : cal.horizon + 1;
+}
+// minimal start s such that finish(s,d) >= X   (used for FF / SF implied starts)
+export function minStartForFinish(cal, X, d) {
+  if (d <= 0) return X;
+  let lo = 0, hi = cal.workList.length - 1, j = -1;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (cal.workList[m] + 1 >= X) { j = m; hi = m - 1; } else lo = m + 1; }
+  if (j < 0) return cal.horizon + 1;
+  const i = Math.max(0, j - d + 1);
+  return cal.workList[i];
+}
+// maximal start s such that finish(s,d) <= F   (backward pass)
+export function maxStartForFinish(cal, F, d) {
+  if (d <= 0) return F;
+  let lo = 0, hi = cal.workList.length - 1, j = -1;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (cal.workList[m] + 1 <= F) { j = m; lo = m + 1; } else hi = m - 1; }
+  if (j < 0 || j - d + 1 < 0) return -1;
+  return cal.workList[j - d + 1];
+}
+// t advanced by `lag` working days (lag may be 0 or negative)
+export function advanceWork(cal, t, lag) {
+  if (!lag) return t;
+  if (lag > 0) {
+    const i = cal.firstIdxAtOrAfter[Math.max(0, Math.min(t, cal.horizon))];
+    const k = i + lag - 1;
+    return k >= cal.workList.length ? cal.horizon + 1 : cal.workList[k] + 1;
+  }
+  // negative lag: step back |lag| working days
+  const n = -lag;
+  const i = cal.idxBefore[Math.max(0, Math.min(t, cal.horizon + 1))];
+  const k = i - n;
+  return k < 0 ? 0 : cal.workList[k];
+}
+// working days in [0, t) for a calendar
+export function wdBefore(cal, t) { return cal.idxBefore[Math.max(0, Math.min(t, cal.horizon + 1))]; }
+
+// working days of an activity placed at start s with duration d (list of day indices)
+function occupiedDays(cal, s, d) {
+  const out = [];
+  if (d <= 0) return out;
+  let i = cal.firstIdxAtOrAfter[Math.max(0, Math.min(s, cal.horizon))];
+  for (let k = 0; k < d && i + k < cal.workList.length; k++) out.push(cal.workList[i + k]);
+  return out;
+}
+
+// ----------------------------------------------------------- Project helpers
+export function topoOrder(acts) {
+  const ids = acts.map(a => a.id);
+  const indeg = new Map(ids.map(id => [id, 0]));
+  const succs = new Map(ids.map(id => [id, []]));
+  for (const a of acts) for (const p of a.preds) {
+    if (!succs.has(p.id)) continue;
+    succs.get(p.id).push(a.id);
+    indeg.set(a.id, indeg.get(a.id) + 1);
+  }
+  const q = ids.filter(id => indeg.get(id) === 0);
+  const out = [];
+  while (q.length) {
+    const id = q.shift(); out.push(id);
+    for (const s of succs.get(id)) { indeg.set(s, indeg.get(s) - 1); if (indeg.get(s) === 0) q.push(s); }
+  }
+  return out.length === ids.length ? out : null; // null => cycle
+}
+
+function byId(project) { const m = new Map(); for (const a of project.activities) m.set(a.id, a); return m; }
+function calOf(project, a) { return project.calendars[a.cal || project.defaultCal]; }
+
+// implied earliest start of succ j given pred i at (Si, Fi)
+function impliedStart(project, pred, link, succ, Si, Fi, dSucc) {
+  const cp = calOf(project, pred), cs = calOf(project, succ);
+  const lag = link.lag || 0;
+  switch (link.type || 'FS') {
+    case 'FS': return advanceWork(cp, Fi, lag);
+    case 'SS': return advanceWork(cp, Si, lag);
+    case 'FF': return minStartForFinish(cs, advanceWork(cp, Fi, lag), dSucc);
+    case 'SF': return minStartForFinish(cs, advanceWork(cp, Si, lag), dSucc);
+    default: return advanceWork(cp, Fi, lag);
+  }
+}
+
+// ----------------------------------------------------------- CPM
+export function solveCPM(project, opts = {}) {
+  const durOv = opts.durOverride || {};
+  const acts = project.activities;
+  const map = byId(project);
+  const order = topoOrder(acts);
+  if (!order) return { ok: false, error: 'Precedence cycle detected' };
+  const D = id => (id in durOv ? durOv[id] : map.get(id).dur);
+  const ES = {}, EF = {}, S = {}, F = {};
+  for (const id of order) {
+    const a = map.get(id), d = D(id), cal = calOf(project, a);
+    let es = 0;
+    for (const p of a.preds) {
+      const pa = map.get(p.id); if (!pa) continue;
+      es = Math.max(es, impliedStart(project, pa, p, a, ES[p.id], EF[p.id], d));
+    }
+    ES[id] = es; EF[id] = addWork(cal, es, d);
+    S[id] = d > 0 ? snapStart(cal, es, d) : es; F[id] = EF[id];
+  }
+  const makespan = Math.max(0, ...acts.map(a => EF[a.id]));
+  // ---- backward pass
+  const succLinks = new Map(acts.map(a => [a.id, []]));
+  for (const a of acts) for (const p of a.preds) if (succLinks.has(p.id)) succLinks.get(p.id).push({ succ: a.id, link: p });
+  const LF = {}, LS = {};
+  for (let k = order.length - 1; k >= 0; k--) {
+    const id = order[k], a = map.get(id), d = D(id), cal = calOf(project, a);
+    let lf = makespan;
+    for (const { succ, link } of succLinks.get(id)) {
+      const sa = map.get(succ), cs = calOf(project, sa), cp = cal;
+      const dS = D(succ), lag = link.lag || 0;
+      // invert each constraint to a latest bound on this activity
+      switch (link.type || 'FS') {
+        case 'FS': lf = Math.min(lf, advanceWork(cp, LS[succ], -lag)); break;
+        case 'SS': { const ls = advanceWork(cp, LS[succ], -lag); lf = Math.min(lf, addWork(cal, ls, d)); break; }
+        case 'FF': lf = Math.min(lf, advanceWork(cp, LF[succ], -lag)); break;
+        case 'SF': { const ls = advanceWork(cp, LF[succ], -lag); lf = Math.min(lf, addWork(cal, ls, d)); break; }
+      }
+    }
+    LF[id] = lf;
+    LS[id] = d > 0 ? maxStartForFinish(cal, lf, d) : lf;
+    if (LS[id] < 0) LS[id] = 0;
+  }
+  const TF = {}, critical = new Set();
+  for (const a of acts) {
+    TF[a.id] = LS[a.id] - ES[a.id];
+    if (TF[a.id] <= 0) critical.add(a.id);
+  }
+  const usage = computeUsage(project, S, F, durOv);
+  return {
+    ok: true, mode: 'cpm', S, F, ES, EF, LS, LF, TF, critical, makespan,
+    makespanWd: wdBefore(project.calendars[project.defaultCal], makespan),
+    usage, overloads: findOverloads(project, usage, makespan), order: order,
+  };
+}
+
+function computeUsage(project, S, F, durOv = {}) {
+  const H = project.horizon;
+  const usage = {};
+  for (const r of project.resources) usage[r.id] = new Int16Array(H + 2);
+  for (const a of project.activities) {
+    const d = (a.id in durOv ? durOv[a.id] : a.dur);
+    if (d <= 0) continue;
+    const days = occupiedDays(calOf(project, a), S[a.id], d);
+    for (const [rid, units] of Object.entries(a.req || {})) {
+      if (!units || !usage[rid]) continue;
+      for (const t of days) usage[rid][t] += units;
+    }
+  }
+  return usage;
+}
+
+function findOverloads(project, usage, makespan) {
+  const out = [];
+  for (const r of project.resources) {
+    const u = usage[r.id]; let runStart = -1, peak = 0;
+    for (let t = 0; t <= makespan + 1; t++) {
+      const over = u[t] > r.cap;
+      if (over && runStart < 0) { runStart = t; peak = u[t]; }
+      if (over) peak = Math.max(peak, u[t]);
+      if (!over && runStart >= 0) { out.push({ res: r.id, from: runStart, to: t, peak }); runStart = -1; }
+    }
+  }
+  return out;
+}
+
+// ----------------------------------------------------------- AIRL (serial placement)
+// The loop, verbatim from the method:
+//  1. go down the priority list to the first unscheduled task whose preds are all placed
+//  2. find the earliest start allowed by precedence
+//  3. push it later until every resource it needs is available for its whole run
+//  4. repeat
+export function airl(project, priority, opts = {}) {
+  const durOv = opts.durOverride || {};
+  const capOv = opts.capOverride || {};
+  const acts = project.activities;
+  const map = byId(project);
+  const H = project.horizon;
+  const D = id => (id in durOv ? durOv[id] : map.get(id).dur);
+  const cap = {}; for (const r of project.resources) cap[r.id] = (r.id in capOv ? capOv[r.id] : r.cap);
+  const usage = {}; for (const r of project.resources) usage[r.id] = new Int16Array(H + 2);
+  const S = {}, F = {};
+  const placed = new Set();
+  const events = [];
+  const list = priority.slice();
+  let guard = 0;
+  while (placed.size < acts.length && guard++ < acts.length + 5) {
+    let progressed = false;
+    for (let li = 0; li < list.length; li++) {
+      const id = list[li];
+      if (placed.has(id)) continue;
+      const a = map.get(id);
+      if (!a.preds.every(p => placed.has(p.id) || !map.has(p.id))) continue; // step 1
+      const d = D(id), cal = calOf(project, a);
+      let es = 0;
+      for (const p of a.preds) {
+        const pa = map.get(p.id); if (!pa) continue;
+        es = Math.max(es, impliedStart(project, pa, p, a, S[p.id], F[p.id], d)); // step 2
+      }
+      let s = es, fits = false;
+      while (!fits && s <= H) { // step 3
+        fits = true;
+        if (d > 0 && a.req) {
+          const days = occupiedDays(cal, s, d);
+          outer: for (const [rid, units] of Object.entries(a.req)) {
+            if (!units || !usage[rid]) continue;
+            for (const t of days) if (usage[rid][t] + units > cap[rid]) { fits = false; break outer; }
+          }
+        }
+        if (!fits) s++;
+      }
+      const start = d > 0 ? snapStart(cal, s, d) : s;
+      const fin = addWork(cal, s, d);
+      S[id] = start; F[id] = fin;
+      if (d > 0 && a.req) {
+        const days = occupiedDays(cal, s, d);
+        for (const [rid, units] of Object.entries(a.req)) { if (!units || !usage[rid]) continue; for (const t of days) usage[rid][t] += units; }
+      }
+      placed.add(id);
+      events.push({ id, orderIdx: li, precStart: d > 0 ? snapStart(cal, es, d) : es, start, finish: fin, delayed: start - (d > 0 ? snapStart(cal, es, d) : es) });
+      progressed = true;
+      break; // back to step 1: restart from top of list
+    }
+    if (!progressed) return { ok: false, error: 'Deadlock: unsatisfiable precedence (cycle?)' };
+    guard = 0;
+    if (placed.size === acts.length) break;
+  }
+  const makespan = Math.max(0, ...acts.map(a => F[a.id]));
+  return {
+    ok: true, mode: 'airl', S, F, makespan,
+    makespanWd: wdBefore(project.calendars[project.defaultCal], makespan),
+    usage, overloads: findOverloads(project, usage, makespan), events, order: priority.slice(),
+  };
+}
+
+// Resource-constrained float/criticality: re-run AIRL with each activity delayed
+// is expensive; for display we mark activities on the longest driving chain.
+export function airlCritical(project, res) {
+  // chain back from latest finisher via tight precedence or resource contiguity
+  const map = byId(project);
+  const critical = new Set();
+  let cur = null, curF = -1;
+  for (const a of project.activities) if (res.F[a.id] > curF) { curF = res.F[a.id]; cur = a.id; }
+  let guard = 0;
+  while (cur && guard++ < project.activities.length + 2) {
+    critical.add(cur);
+    const a = map.get(cur);
+    let next = null;
+    // tight predecessor?
+    for (const p of a.preds) {
+      const pa = map.get(p.id); if (!pa) continue;
+      const d = a.dur;
+      const imp = impliedStart(project, pa, p, a, res.S[p.id], res.F[p.id], d);
+      const snap = d > 0 ? snapStart(calOf(project, a), imp, d) : imp;
+      if (snap >= res.S[cur]) { next = p.id; break; }
+    }
+    if (!next) {
+      // resource-driving predecessor: an activity sharing a resource that finishes exactly when we start
+      for (const b of project.activities) {
+        if (b.id === cur || res.F[b.id] !== res.S[cur]) continue;
+        const shares = Object.keys(a.req || {}).some(r => (b.req || {})[r]);
+        if (shares) { next = b.id; break; }
+      }
+    }
+    cur = next;
+  }
+  return critical;
+}
+
+// ----------------------------------------------------------- Priority rules
+export function makeOrder(project, rule, seed = 1) {
+  const cpm = solveCPM(project);
+  const acts = project.activities.slice();
+  const rnd = mulberry32(seed);
+  const key = {
+    LST: a => cpm.LS[a.id],
+    LFT: a => cpm.LF[a.id],
+    SLK: a => cpm.TF[a.id],
+    ES: a => cpm.ES[a.id],
+    RND: () => rnd(),
+  }[rule] || (a => cpm.LS[a.id]);
+  acts.sort((a, b) => key(a) - key(b) || cpm.ES[a.id] - cpm.ES[b.id] || (a.id > b.id ? 1 : -1));
+  return acts.map(a => a.id);
+}
+
+// ----------------------------------------------------------- Costs
+export function computeCosts(project, res) {
+  const dayCost = project.dayCost || 0;
+  const cal = project.calendars[project.defaultCal];
+  const timeCost = res.makespanWd * dayCost;
+  let idleCost = 0;
+  const idleByRes = {};
+  for (const r of project.resources) {
+    const u = res.usage[r.id];
+    let first = -1, last = -1, peak = 0;
+    for (let t = 0; t < res.makespan + 1; t++) if (u[t] > 0) { if (first < 0) first = t; last = t; peak = Math.max(peak, u[t]); }
+    let idle = 0;
+    if (first >= 0) for (let t = first; t <= last; t++) if (cal.isWork[t]) idle += Math.max(0, peak - u[t]);
+    idleByRes[r.id] = { peak, idleUnitDays: idle, cost: idle * (r.rate || 0) };
+    idleCost += idle * (r.rate || 0);
+  }
+  const lateWd = Math.max(0, res.makespanWd - (project.deadlineWd ?? Infinity));
+  const penalty = isFinite(lateWd) ? lateWd * (project.penaltyPerDay || 0) : 0;
+  return { timeCost, idleCost, penalty, total: timeCost + idleCost + penalty, idleByRes, lateWd };
+}
+
+export function scoreOf(project, res, objective) {
+  if (!res.ok) return Infinity;
+  const c = computeCosts(project, res);
+  return objective === 'cost' ? c.total : res.makespan + c.total / 1e12;
+}
+
+// ----------------------------------------------------------- Optimizer (search over orderings)
+// Simulated annealing over the space of priority orderings; moves biased toward
+// activities that were resource-delayed or critical (changes likely to change
+// the output schedule — the AIRL parameterization insight).
+function createLegacyOptimizer(project, opts = {}) {
+  const objective = opts.objective || 'time';
+  const seed = opts.seed ?? 12;
+  const rnd = mulberry32(seed);
+  const rules = ['LST', 'LFT', 'SLK', 'ES', 'RND', 'RND'];
+  const seedEvals = rules.map((r, i) => {
+    const ord = makeOrder(project, r, seed + i * 17);
+    const res = airl(project, ord);
+    return { rule: r, order: ord, res, score: scoreOf(project, res, objective) };
+  });
+  // Warm starts: known-good orders from previous (deeper) runs are evaluated up
+  // front, so any budget can only match or improve on them — never regress.
+  for (const w of (opts.warmStarts || [])) {
+    if (!Array.isArray(w) || w.length !== project.activities.length) continue;
+    const res = airl(project, w);
+    if (res && res.ok) seedEvals.push({ rule: 'warm', order: w.slice(), res, score: scoreOf(project, res, objective) });
+  }
+  seedEvals.sort((a, b) => a.score - b.score);
+  let best = seedEvals[0];
+  let cur = { order: best.order.slice(), res: best.res, score: best.score };
+  const span0 = best.res.makespan || 100;
+  let T = Math.max(2, span0 * 0.06);
+  const cool = Math.pow(0.02 / T, 1 / Math.max(1, (opts.iters || 900)));
+  let iter = 0, accepted = 0;
+  const idIndex = () => { const m = new Map(); cur.order.forEach((id, i) => m.set(id, i)); return m; };
+
+  function interestingIds() {
+    const out = [];
+    if (cur.res.events) for (const e of cur.res.events) if (e.delayed > 0) out.push(e.id);
+    const crit = airlCritical(project, cur.res);
+    for (const id of crit) out.push(id);
+    return out.length ? out : cur.order;
+  }
+
+  function step() {
+    iter++;
+    const ord = cur.order.slice();
+    const idx = idIndex();
+    const pool = interestingIds();
+    const pickA = pool[Math.floor(rnd() * pool.length)];
+    const i = idx.get(pickA);
+    let moveType, j;
+    const roll = rnd();
+    if (roll < 0.55) { // shift to random position within ±window
+      moveType = 'shift';
+      const w = Math.max(2, Math.floor(ord.length * 0.25));
+      j = Math.max(0, Math.min(ord.length - 1, i + Math.floor((rnd() * 2 - 1) * w)));
+      const [x] = ord.splice(i, 1); ord.splice(j, 0, x);
+    } else if (roll < 0.85) { // swap with another interesting activity
+      moveType = 'swap';
+      const pickB = pool[Math.floor(rnd() * pool.length)];
+      j = idx.get(pickB);
+      [ord[i], ord[j]] = [ord[j], ord[i]];
+    } else { // swap adjacent
+      moveType = 'adj';
+      j = Math.min(ord.length - 1, i + 1);
+      [ord[i], ord[j]] = [ord[j], ord[i]];
+    }
+    const res = airl(project, ord);
+    const score = scoreOf(project, res, objective);
+    const dE = score - cur.score;
+    const accept = dE <= 0 || rnd() < Math.exp(-dE / T);
+    let isBest = false;
+    if (accept) { cur = { order: ord, res, score }; accepted++; }
+    if (score < best.score - 1e-9) { best = { order: ord.slice(), res, score, rule: 'SA' }; isBest = true; }
+    T *= cool;
+    return {
+      iter, T, moveType, a: pickA, b: cur.order[j] === pickA ? ord[i] : ord[j], i, j,
+      makespan: res.makespan, makespanWd: res.makespanWd, score, accepted: accept, isBest,
+      curScore: cur.score, bestScore: best.score, bestMakespan: best.res.makespan, bestMakespanWd: best.res.makespanWd,
+      acceptRate: accepted / iter, curOrder: cur.order,
+    };
+  }
+  return {
+    step, seedEvals, objective,
+    get best() { return best; }, get cur() { return cur; }, get iter() { return iter; }, get T() { return T; },
+  };
+}
+
+// ----------------------------------------------------------- Fast path (PSPLIB-style RCPSP)
+// Eligible when every link is FS lag-0 and every activity runs on one continuous
+// (7-day) calendar — i.e. classic RCPSP. Then the day grid is unit time and we
+// can afford tens of thousands of schedule evaluations. The search is memetic:
+//   1. regret-biased random sampling (LST/LFT/SLK keys) seeds a population,
+//   2. every candidate is polished by randomized double justification
+//      (right-justify latest-fit, rebuild forward, fresh tie-breaks per pass),
+//   3. order crossover + precedence-safe swap mutation evolve the population,
+//      with signature dedup, sum-of-finishes tie-break fitness, and
+//      stall-triggered restocking from fresh samples.
+// Every evaluated candidate records its effective placement order, so
+// airl(project, order) reproduces the reported schedule exactly.
+export function isFastProject(project) {
+  const cal = project.calendars[project.defaultCal];
+  if (!cal || !cal.week.every(Boolean)) return false;
+  for (const a of project.activities) {
+    if ((a.cal || project.defaultCal) !== project.defaultCal) return false;
+    for (const p of a.preds) if ((p.type || 'FS') !== 'FS' || (p.lag || 0) !== 0) return false;
+  }
+  return true;
+}
+
+function compileFast(project) {
+  const acts = project.activities;
+  const n = acts.length;
+  const ids = acts.map(a => a.id);
+  const idx = new Map(ids.map((id, i) => [id, i]));
+  const dur = acts.map(a => a.dur);
+  const preds = acts.map(a => a.preds.map(x => idx.get(x.id)).filter(v => v !== undefined));
+  const succs = acts.map(() => []);
+  acts.forEach((a, i) => { for (const q of preds[i]) succs[q].push(i); });
+  const caps = project.resources.map(r => r.cap);
+  const req = acts.map(a => project.resources.map(r => (a.req || {})[r.id] || 0));
+  const cpm = solveCPM(project);
+  const LF = ids.map(id => cpm.LF[id]);
+  return { n, ids, dur, preds, succs, caps, req, LF, nR: caps.length, H: project.horizon + 2 };
+}
+
+function createFastOptimizer(project, opts = {}) {
+  const seed = opts.seed ?? 12;
+  const rnd = mulberry32(seed);
+  const C = compileFast(project);
+  const { n, ids, dur, preds, succs, caps, nR, H } = C;
+  const req = C.req.map(row => { const f = []; row.forEach((u, k) => { if (u) f.push(k, u); }); return f; });
+  const cpm = solveCPM(project);
+  const LSv = ids.map(id => cpm.LS[id]), LFv = ids.map(id => cpm.LF[id]), TFv = ids.map(id => cpm.TF[id]);
+  const keys = [LSv, LFv, TFv];
+  const idIdx = new Map(ids.map((id, i) => [id, i]));
+  const idxAll = []; for (let i = 0; i < n; i++) idxAll.push(i);
+  const jit = new Float64Array(n);
+
+  // ---- forward serial SGS: earliest resource-feasible start, end-anchored
+  // conflict scan (jump past the latest blocking day). Robust to lists that are
+  // not topologically sorted (defer & retry); records the effective placement
+  // order so airl(project, order) reproduces S/F exactly.
+  function sgsF(list) {
+    const S = new Int32Array(n).fill(-1), F = new Int32Array(n);
+    const usage = []; for (let k = 0; k < nR; k++) usage.push(new Int16Array(H));
+    const eff = [];
+    let pending = list;
+    while (eff.length < n) {
+      const defer = [];
+      for (const i of pending) {
+        if (S[i] >= 0) continue;
+        let es = 0, ready = true;
+        for (const q of preds[i]) { if (S[q] < 0) { ready = false; break; } if (F[q] > es) es = F[q]; }
+        if (!ready) { defer.push(i); continue; }
+        const d = dur[i], rq = req[i];
+        let s = es;
+        if (d > 0 && rq.length) {
+          scan: for (;;) {
+            for (let t = s + d - 1; t >= s; t--)
+              for (let q = 0; q < rq.length; q += 2)
+                if (usage[rq[q]][t] + rq[q + 1] > caps[rq[q]]) { s = t + 1; continue scan; }
+            break;
+          }
+          for (let q = 0; q < rq.length; q += 2) { const U = usage[rq[q]], u = rq[q + 1]; for (let t = s; t < s + d; t++) U[t] += u; }
+        }
+        S[i] = s; F[i] = s + d; eff.push(i);
+      }
+      if (defer.length === pending.length) break; // cycle guard
+      pending = defer;
+    }
+    let mk = 0; for (let i = 0; i < n; i++) if (F[i] > mk) mk = F[i];
+    return { S, F, mk, order: eff };
+  }
+
+  // ---- randomized double justification: right-justify (latest-fit, succs
+  // first), rebuild forward from the right-justified start order, repeat while
+  // it improves. Fresh random tie-breaks per pass turn repeated evaluation of
+  // the same list into a stochastic descent. The right pass only shapes an
+  // ORDER — feasibility is re-enforced by the forward rebuild.
+  function justify(r0) {
+    let best = r0;
+    for (let pass = 0; pass < 14; pass++) {
+      for (let i = 0; i < n; i++) jit[i] = rnd();
+      const T = best.mk, F0 = best.F;
+      const ordR = idxAll.slice().sort((a, b) => (F0[b] - F0[a]) || ((dur[a] ? 1 : 0) - (dur[b] ? 1 : 0)) || (jit[b] - jit[a]));
+      const S2 = new Int32Array(n).fill(-1);
+      const usage = []; for (let k = 0; k < nR; k++) usage.push(new Int16Array(H));
+      let pending = ordR, placedN = 0;
+      while (placedN < n) {
+        const defer = [];
+        for (const i of pending) {
+          if (S2[i] >= 0) continue;
+          let lf = T, ready = true;
+          for (const s2 of succs[i]) { if (S2[s2] < 0) { ready = false; break; } if (S2[s2] < lf) lf = S2[s2]; }
+          if (!ready) { defer.push(i); continue; }
+          const d = dur[i], rq = req[i];
+          let s = lf - d;
+          if (d > 0 && rq.length) {
+            scan: for (;;) {
+              if (s < 0) { s = 0; break; }
+              for (let t = s; t < s + d; t++)
+                for (let q = 0; q < rq.length; q += 2)
+                  if (usage[rq[q]][t] + rq[q + 1] > caps[rq[q]]) { s = t - d; continue scan; }
+              break;
+            }
+            if (s < 0) s = 0;
+            for (let q = 0; q < rq.length; q += 2) { const U = usage[rq[q]], u = rq[q + 1]; for (let t = s; t < s + d; t++) U[t] += u; }
+          } else if (s < 0) s = 0;
+          S2[i] = s; placedN++;
+        }
+        if (defer.length === pending.length) break;
+        pending = defer;
+      }
+      for (let i = 0; i < n; i++) jit[i] = rnd();
+      const ordL = idxAll.slice().sort((a, b) => (S2[a] - S2[b]) || ((dur[a] ? 1 : 0) - (dur[b] ? 1 : 0)) || (jit[a] - jit[b]));
+      const f = sgsF(ordL);
+      if (f.mk < best.mk) { best = f; continue; }
+      if (f.mk === best.mk) best = f; // equal span, fresh tie-breaks = diversity
+      break;
+    }
+    return best;
+  }
+
+  let evals = 0;
+  function evalOrder(list) {
+    evals++;
+    const j = justify(sgsF(list));
+    let sf = 0; for (let i = 0; i < n; i++) sf += j.F[i];
+    return { mk: j.mk, sf, order: j.order, S: j.S, F: j.F };
+  }
+  const cmp = (a, b) => (a.mk - b.mk) || (a.sf - b.sf);
+
+  // regret-biased biased-random sampling over the eligible set, key = rule value
+  function sampleOrder(alpha, K) {
+    const npred = new Int32Array(n); for (let i = 0; i < n; i++) npred[i] = preds[i].length;
+    const elig = []; for (let i = 0; i < n; i++) if (!npred[i]) elig.push(i);
+    const order = [];
+    while (order.length < n) {
+      let mx = -Infinity; for (const i of elig) if (K[i] > mx) mx = K[i];
+      let tot = 0; const w = elig.map(i => { const v = Math.pow(mx - K[i] + 1, alpha); tot += v; return v; });
+      let r = rnd() * tot, pick = elig.length - 1;
+      for (let q = 0; q < elig.length; q++) { r -= w[q]; if (r <= 0) { pick = q; break; } }
+      const act = elig[pick]; elig.splice(pick, 1); order.push(act);
+      for (const s2 of succs[act]) if (--npred[s2] === 0) elig.push(s2);
+    }
+    return order;
+  }
+  function crossover(mom, dad) { // two-point order crossover (precedence-preserving)
+    let q1 = Math.floor(rnd() * n), q2 = Math.floor(rnd() * n);
+    if (q1 > q2) { const t = q1; q1 = q2; q2 = t; }
+    const child = mom.slice(0, q1);
+    const inC = new Uint8Array(n); for (const g of child) inC[g] = 1;
+    for (const g of dad) { if (child.length >= q2) break; if (!inC[g]) { child.push(g); inC[g] = 1; } }
+    for (const g of mom) if (!inC[g]) { child.push(g); inC[g] = 1; }
+    return child;
+  }
+  function mutate(ord, pm) { // adjacent swaps that never invert a precedence
+    const o = ord.slice();
+    for (let i = 0; i < n - 1; i++) if (rnd() < pm && !preds[o[i + 1]].includes(o[i])) { const t = o[i]; o[i] = o[i + 1]; o[i + 1] = t; }
+    return o;
+  }
+
+  // ---- population state
+  const POP = Math.min(140, Math.max(40, n));
+  const KEEP = Math.min(12, Math.max(4, POP >> 3));
+  const itersB = opts.iters ?? 90000;
+  const samples = Math.max(3, Math.min(opts.samples ?? Math.max(POP * 2, Math.min(1500, Math.round(itersB * 0.05))), itersB));
+  const total = samples + itersB;
+  const ruleSeeds = ['LST', 'LFT', 'SLK'].map(r => makeOrder(project, r).map(id => idIdx.get(id)));
+
+  let pop = [], best = null, lastE = null;
+  let gen = 0, stall = 0, restock = 0, genBestMk = Infinity;
+  let kidsBuf = [], kidsTotal = 0, kidsAccepted = 0;
+  let bestCacheE = null, bestCache = null, curCacheE = null, curCache = null;
+
+  function mergePop(extra) {
+    pop = pop.concat(extra).sort(cmp);
+    const seen = new Set(); const np = [];
+    for (const c of pop) { const s2 = c.mk + ':' + c.sf; if (!seen.has(s2)) { seen.add(s2); np.push(c); } if (np.length >= POP) break; }
+    pop = np;
+  }
+  function takeBest(e) {
+    if (!best || cmp(e, best) < 0) { const strict = !best || e.mk < best.mk; best = e; return strict; }
+    return false;
+  }
+  // eval #1 at construction so cur/best are always defined
+  { const e0 = evalOrder(ruleSeeds[0]); pop.push(e0); takeBest(e0); lastE = e0; }
+  // Warm starts: known-good orders from previous (deeper) runs are evaluated
+  // before the search begins, so any budget can only match or improve on them.
+  for (const w of (opts.warmStarts || [])) {
+    if (!Array.isArray(w) || w.length !== n) continue;
+    const ix = w.map(id => idIdx.get(id));
+    if (ix.some(v => v === undefined)) continue;
+    const e = evalOrder(ix); pop.push(e); takeBest(e); lastE = e;
+  }
+
+  function step() {
+    let e, moveType, accepted = true;
+    if (evals < samples) {
+      moveType = 'sample';
+      if (evals < ruleSeeds.length) e = evalOrder(ruleSeeds[evals]);
+      else e = evalOrder(sampleOrder(1 + rnd() * 3, keys[Math.floor(rnd() * 3)]));
+      pop.push(e);
+      if (evals >= samples) { mergePop([]); genBestMk = pop[0].mk; }
+    } else if (restock > 0) {
+      moveType = 'restock';
+      e = evalOrder(sampleOrder(1 + rnd() * 2.5, keys[Math.floor(rnd() * 3)]));
+      const slot = KEEP + ((restock - 1) % Math.max(1, pop.length - KEEP));
+      if (pop.length > KEEP) pop[slot] = e; else pop.push(e);
+      restock--;
+      if (restock === 0) { pop.sort(cmp); genBestMk = pop[0].mk; }
+    } else {
+      kidsTotal++;
+      if (kidsBuf.length < (POP >> 1)) {
+        moveType = 'cross';
+        const half = Math.max(1, Math.min(pop.length, Math.ceil(POP / 2)));
+        const mom = pop[Math.floor(rnd() * half)].order;
+        const dad = pop[Math.floor(rnd() * pop.length)].order;
+        e = evalOrder(mutate(crossover(mom, dad), 0.06));
+      } else {
+        moveType = 'elite'; // fresh justification tie-breaks on a lightly mutated elite
+        e = evalOrder(mutate(pop[Math.floor(rnd() * Math.min(KEEP, pop.length))].order, 0.02));
+      }
+      accepted = pop.length < POP || cmp(e, pop[pop.length - 1]) < 0;
+      if (accepted) kidsAccepted++;
+      kidsBuf.push(e);
+      if (kidsBuf.length >= (POP >> 1) + 8) {
+        mergePop(kidsBuf); kidsBuf = []; gen++;
+        if (pop[0].mk < genBestMk) { genBestMk = pop[0].mk; stall = 0; } else stall++;
+        if (stall > 60) { restock = Math.max(0, pop.length - KEEP); stall = 0; }
+      }
+    }
+    const isBest = takeBest(e);
+    lastE = e; curCacheE = null;
+    const aId = ids[e.order[Math.floor(rnd() * n)] | 0];
+    return {
+      iter: evals, T: stall, moveType, a: aId, b: aId, i: 0, j: 0,
+      makespan: e.mk, makespanWd: e.mk, score: e.mk, accepted, isBest,
+      curScore: e.mk, bestScore: best.mk, bestMakespan: best.mk, bestMakespanWd: best.mk,
+      acceptRate: kidsTotal ? kidsAccepted / kidsTotal : 1, curOrder: e.order.map(i => ids[i]),
+    };
+  }
+
+  // Build a full result object straight from a candidate's stored schedule.
+  // Identical to airl(project, order) — the order IS the placement order.
+  function buildRes(e) {
+    const S = {}, F = {};
+    for (let i = 0; i < n; i++) { S[ids[i]] = e.S[i]; F[ids[i]] = e.F[i]; }
+    const usage = {}; for (const r of project.resources) usage[r.id] = new Int16Array(project.horizon + 2);
+    for (let i = 0; i < n; i++) {
+      const d = dur[i]; if (d <= 0) continue;
+      const rq = req[i];
+      for (let q = 0; q < rq.length; q += 2) {
+        const U = usage[project.resources[rq[q]].id], u = rq[q + 1];
+        for (let t = e.S[i]; t < e.S[i] + d && t < U.length; t++) U[t] += u;
+      }
+    }
+    const events = e.order.map((i, li) => {
+      let es = 0; for (const q of preds[i]) if (e.F[q] > es) es = e.F[q];
+      return { id: ids[i], orderIdx: li, precStart: es, start: e.S[i], finish: e.F[i], delayed: e.S[i] - es };
+    });
+    return {
+      ok: true, mode: 'airl', S, F, makespan: e.mk,
+      makespanWd: wdBefore(project.calendars[project.defaultCal], e.mk),
+      usage, overloads: findOverloads(project, usage, e.mk), events,
+      order: e.order.map(i => ids[i]),
+    };
+  }
+
+  return {
+    step, fast: true, total, objective: 'time', seedEvals: [],
+    get phase() { return evals < samples ? 'sampling' : restock > 0 ? 'restocking' : 'evolving'; },
+    get gen() { return gen; },
+    get best() {
+      if (bestCacheE !== best) { bestCache = buildRes(best); bestCacheE = best; }
+      return { order: bestCache.order, res: bestCache, score: best.mk, rule: 'GA·DJ' };
+    },
+    get cur() {
+      const e = lastE || best;
+      if (curCacheE !== e) { curCache = buildRes(e); curCacheE = e; }
+      return { order: curCache.order, res: curCache, score: e.mk };
+    },
+    get iter() { return evals; },
+    get T() { return stall; },
+  };
+}
+export function createOptimizer(project, opts = {}) {
+  if ((opts.objective || 'time') === 'time' && isFastProject(project)) return createFastOptimizer(project, opts);
+  return createLegacyOptimizer(project, opts);
+}
+
+// ----------------------------------------------------------- Drag (removal-based)
+// planlab-style: for each activity, set duration to 0, re-solve, and the drag is
+// the difference in project duration. Under CPM (pure logic) or under AIRL
+// (resource-constrained, same priority ordering).
+export function computeDragTable(project, opts = {}) {
+  const mode = opts.mode || 'cpm';
+  const order = opts.order || makeOrder(project, 'LST');
+  const solve = (durOverride) => mode === 'airl'
+    ? airl(project, order, { durOverride })
+    : solveCPM(project, { durOverride });
+  const base = solve({});
+  const cpm = solveCPM(project);
+  const rows = [];
+  for (const a of project.activities) {
+    if (a.dur <= 0) continue;
+    const zero = solve({ [a.id]: 0 });
+    const dragEl = base.makespan - zero.makespan;
+    const dragWd = base.makespanWd - zero.makespanWd;
+    rows.push({
+      id: a.id, name: a.name, dur: a.dur,
+      withDur: base.makespan, withoutDur: zero.makespan,
+      withWd: base.makespanWd, withoutWd: zero.makespanWd,
+      drag: dragEl, dragWd,
+      dragCost: dragWd * (project.dayCost || 0),
+      critical: mode === 'cpm' ? cpm.critical.has(a.id) : dragEl > 0,
+      float: cpm.TF[a.id],
+    });
+  }
+  rows.sort((x, y) => y.drag - x.drag || x.id.localeCompare(y.id));
+  return { base, rows, mode };
+}
+
+// Crash what-if: cut an activity's duration, re-solve, net payoff.
+export function crashWhatIf(project, actId, cut, opts = {}) {
+  const map = byId(project);
+  const a = map.get(actId);
+  if (!a || !a.crash) return null;
+  const mode = opts.mode || 'airl';
+  const order = opts.order || makeOrder(project, 'LST');
+  const solve = (durOverride) => mode === 'airl' ? airl(project, order, { durOverride }) : solveCPM(project, { durOverride });
+  const base = solve({});
+  const cutD = Math.min(cut, a.crash.maxCut, a.dur);
+  const after = solve({ [actId]: a.dur - cutD });
+  const cb = computeCosts(project, base), ca = computeCosts(project, after);
+  const savedWd = base.makespanWd - after.makespanWd;
+  const crashCost = cutD * a.crash.costPerDay;
+  return {
+    actId, cut: cutD, baseMakespan: base.makespan, newMakespan: after.makespan,
+    savedWd, savedEl: base.makespan - after.makespan,
+    timeSaving: cb.timeCost - ca.timeCost, penaltySaving: cb.penalty - ca.penalty,
+    crashCost, net: (cb.timeCost - ca.timeCost) + (cb.penalty - ca.penalty) - crashCost,
+  };
+}
+
+// ----------------------------------------------------------- Feasibility audit
+export function auditSchedule(project, res) {
+  const map = byId(project);
+  const problems = [];
+  let checkedLinks = 0, checkedResDays = 0;
+  for (const a of project.activities) {
+    for (const p of a.preds) {
+      const pa = map.get(p.id); if (!pa) continue;
+      checkedLinks++;
+      const imp = impliedStart(project, pa, p, a, res.S[p.id], res.F[p.id], a.dur);
+      const startEff = a.dur > 0 ? snapStart(calOf(project, a), res.S[a.id], a.dur) : res.S[a.id];
+      if (startEff < imp - 1e-9 && (p.type || 'FS') !== 'FF' && (p.type || 'FS') !== 'SF') {
+        problems.push(`${a.id}: starts ${res.S[a.id]} before ${p.type || 'FS'} constraint from ${p.id} (needs ≥ ${imp})`);
+      }
+      if (((p.type || 'FS') === 'FF' || (p.type || 'FS') === 'SF')) {
+        const cp = calOf(project, pa);
+        const target = (p.type === 'FF') ? advanceWork(cp, res.F[p.id], p.lag || 0) : advanceWork(cp, res.S[p.id], p.lag || 0);
+        if (res.F[a.id] < target - 1e-9) problems.push(`${a.id}: finishes ${res.F[a.id]} before ${p.type} constraint from ${p.id} (needs ≥ ${target})`);
+      }
+    }
+  }
+  for (const r of project.resources) {
+    const u = res.usage[r.id];
+    for (let t = 0; t <= res.makespan; t++) { checkedResDays++; if (u[t] > r.cap) { problems.push(`${r.id}: ${u[t]}/${r.cap} at day ${t}`); break; } }
+  }
+  return { ok: problems.length === 0, problems, checkedLinks, checkedResDays };
+}
+
+// ============================================================================
+// DATASETS
+// ============================================================================
+const wk5 = [1, 1, 1, 1, 1, 0, 0], wk7 = [1, 1, 1, 1, 1, 1, 1];
+
+export function buildConstruction() {
+  const H = 220;
+  const A = (id, name, dur, preds, req, crash) => ({ id, name, dur, preds, req: req || {}, crash: crash || null, cal: 'wd5' });
+  const P = (s) => s.split(',').filter(Boolean).map(tok => {
+    const m = tok.trim().match(/^(\d+)(FS|SS|FF|SF)?([+-]\d+)?$/);
+    return { id: 'A' + m[1], type: m[2] || 'FS', lag: m[3] ? parseInt(m[3], 10) : 0 };
+  });
+  const acts = [
+    A('A1', 'Notice to proceed', 0, [], {}),
+    A('A2', 'Mobilise & site setup', 5, P('1'), { LAB: 3 }),
+    A('A3', 'Site clearing', 6, P('2'), { LAB: 4, EXC: 1 }),
+    A('A4', 'Bulk excavation — zone A', 8, P('3'), { EXC: 2, LAB: 3 }, { maxCut: 2, costPerDay: 1800 }),
+    A('A5', 'Bulk excavation — zone B', 7, P('3'), { EXC: 2, LAB: 3 }),
+    A('A6', 'Drainage trenching', 6, P('4SS+3'), { EXC: 1, LAB: 2 }),
+    A('A7', 'Piling — zone A', 9, P('4'), { PIL: 1, LAB: 2 }, { maxCut: 2, costPerDay: 2600 }),
+    A('A8', 'Piling — zone B', 8, P('5'), { PIL: 1, LAB: 2 }),
+    A('A9', 'Pile caps & beams A', 7, P('7'), { LAB: 4, CRP: 2 }),
+    A('A10', 'Pile caps & beams B', 6, P('8'), { LAB: 4, CRP: 2 }),
+    A('A11', 'U/G drainage install', 5, P('6'), { LAB: 3 }),
+    A('A12', 'Ground slab A', 6, P('9,11'), { LAB: 4, CRP: 2 }),
+    A('A13', 'Ground slab B', 6, P('10,11'), { LAB: 4, CRP: 2 }),
+    A('A14', 'Steel frame A', 10, P('12'), { STL: 2 }, { maxCut: 3, costPerDay: 2200 }),
+    A('A15', 'Steel frame B', 9, P('13'), { STL: 2 }),
+    A('A16', 'Roof structure', 8, P('14,15'), { STL: 2, CRP: 1 }, { maxCut: 2, costPerDay: 2400 }),
+    A('A17', 'Roof covering', 6, P('16'), { LAB: 2, CRP: 2 }),
+    A('A18', 'Envelope — elevation A', 9, P('14'), { LAB: 3, CRP: 2 }),
+    A('A19', 'Envelope — elevation B', 8, P('15'), { LAB: 3, CRP: 2 }),
+    A('A20', 'Windows & doors', 6, P('18,19'), { CRP: 2 }),
+    A('A21', 'MEP first fix A', 8, P('14'), { MEP: 2 }),
+    A('A22', 'MEP first fix B', 7, P('15'), { MEP: 2 }),
+    A('A23', 'Internal partitions', 8, P('17,18'), { CRP: 3, LAB: 2 }),
+    A('A24', 'Plastering & linings', 7, P('23,22'), { LAB: 4 }, { maxCut: 2, costPerDay: 1500 }),
+    A('A25', 'MEP second fix', 7, P('21,22,23SS+3'), { MEP: 3 }),
+    A('A26', 'Floor finishes', 6, P('24'), { LAB: 3, CRP: 1 }),
+    A('A27', 'Decorations', 5, P('24FS+2'), { LAB: 3 }),
+    A('A28', 'External works', 9, P('20,6'), { LAB: 4, EXC: 1 }, { maxCut: 3, costPerDay: 900 }),
+    A('A29', 'Test & commissioning', 6, P('25,26,27'), { MEP: 2 }, { maxCut: 2, costPerDay: 2000 }),
+    A('A30', 'Handover', 0, P('28,29'), {}),
+  ];
+  const wbsMap = {
+    'Set-up & enabling': ['A1', 'A2', 'A3'],
+    'Groundworks & foundations': ['A4', 'A5', 'A6', 'A7', 'A8', 'A9', 'A10', 'A11', 'A12', 'A13'],
+    'Superstructure': ['A14', 'A15', 'A16', 'A17'],
+    'Envelope': ['A18', 'A19', 'A20'],
+    'Internals & MEP': ['A21', 'A22', 'A23', 'A24', 'A25', 'A26', 'A27'],
+    'Externals & handover': ['A28', 'A29', 'A30'],
+  };
+  for (const [w, list] of Object.entries(wbsMap)) for (const id of list) { const a = acts.find(x => x.id === id); if (a) a.wbs = w; }
+  return {
+    key: 'construction', name: 'Riverside Depot — new build', unit: 'wd',
+    horizon: H, defaultCal: 'wd5',
+    calendars: { wd5: makeCalendar('wd5', '5-day week', wk5, 0, H), all7: makeCalendar('all7', '24/7', wk7, 0, H) },
+    resources: [
+      { id: 'LAB', name: 'Laborers', cap: 8, rate: 220, color: '#3E7CB1' },
+      { id: 'EXC', name: 'Excavators', cap: 2, rate: 600, color: '#C88A2D' },
+      { id: 'PIL', name: 'Piling rig', cap: 1, rate: 1400, color: '#B04A5A' },
+      { id: 'CRP', name: 'Carpenters', cap: 4, rate: 260, color: '#2F6B4F' },
+      { id: 'STL', name: 'Steel crew', cap: 3, rate: 340, color: '#7D5BA6' },
+      { id: 'MEP', name: 'MEP crew', cap: 3, rate: 310, color: '#4A8C8C' },
+    ],
+    activities: acts,
+    dayCost: 8500, deadlineWd: 105, penaltyPerDay: 15000, currency: '£',
+    note: 'Fictional but realistic UK-style new build. Time-related cost £8.5k/wd; LDs £15k/wd past working day 105.',
+  };
+}
+
+// ---- PSPLIB j301_1.sm  (Kolisch & Sprecher). Proven optimal makespan: 43. CPM (MPM) time: 38.
+const J30 = {
+  caps: [12, 13, 4, 12],
+  // [dur, [succs], [r1,r2,r3,r4]]
+  jobs: {
+    1: [0, [2, 3, 4], [0, 0, 0, 0]], 2: [8, [6, 11, 15], [4, 0, 0, 0]], 3: [4, [7, 8, 13], [10, 0, 0, 0]],
+    4: [6, [5, 9, 10], [0, 0, 0, 3]], 5: [3, [20], [3, 0, 0, 0]], 6: [8, [30], [0, 0, 0, 8]],
+    7: [5, [27], [4, 0, 0, 0]], 8: [9, [12, 19, 27], [0, 1, 0, 0]], 9: [2, [14], [6, 0, 0, 0]],
+    10: [7, [16, 25], [0, 0, 0, 1]], 11: [9, [20, 26], [0, 5, 0, 0]], 12: [2, [14], [0, 7, 0, 0]],
+    13: [6, [17, 18], [4, 0, 0, 0]], 14: [3, [17], [0, 8, 0, 0]], 15: [9, [25], [3, 0, 0, 0]],
+    16: [10, [21, 22], [0, 0, 0, 5]], 17: [6, [22], [0, 0, 0, 8]], 18: [5, [20, 22], [0, 0, 0, 7]],
+    19: [3, [24, 29], [0, 1, 0, 0]], 20: [7, [23, 25], [0, 10, 0, 0]], 21: [2, [28], [0, 0, 0, 6]],
+    22: [7, [23], [2, 0, 0, 0]], 23: [2, [24], [3, 0, 0, 0]], 24: [3, [30], [0, 9, 0, 0]],
+    25: [3, [30], [4, 0, 0, 0]], 26: [7, [31], [0, 0, 4, 0]], 27: [8, [28], [0, 0, 0, 7]],
+    28: [3, [31], [0, 8, 0, 0]], 29: [7, [32], [0, 7, 0, 0]], 30: [2, [32], [0, 7, 0, 0]],
+    31: [2, [32], [0, 0, 2, 0]], 32: [0, [], [0, 0, 0, 0]],
+  },
+};
+
+function buildFromRcpsp(key, name, jobs, caps, horizon, refs) {
+  const preds = {}; Object.keys(jobs).forEach(j => preds[j] = []);
+  for (const [j, [, succs]] of Object.entries(jobs)) for (const s of succs) preds[s].push({ id: 'J' + j, type: 'FS', lag: 0 });
+  const rids = caps.map((_, i) => 'R' + (i + 1));
+  const acts = Object.entries(jobs).map(([j, [dur, succs, dem]]) => ({
+    id: 'J' + j,
+    name: dur === 0 ? (preds[j].length === 0 ? 'Start' : (succs.length === 0 ? 'Finish' : 'Milestone ' + j)) : 'Job ' + j,
+    dur, preds: preds[j],
+    req: Object.fromEntries(dem.map((d, i) => [rids[i], d]).filter(([, d]) => d > 0)),
+    cal: 'all7', crash: null,
+  }));
+  return {
+    key, name, unit: 'd', horizon, defaultCal: 'all7',
+    calendars: { all7: makeCalendar('all7', 'Continuous', wk7, 0, horizon), wd5: makeCalendar('wd5', '5-day week', wk5, 0, horizon) },
+    resources: rids.map((r, i) => ({ id: r, name: 'Resource ' + (i + 1), cap: caps[i], rate: 150 + i * 20, color: ['#3E7CB1', '#2F6B4F', '#C88A2D', '#7D5BA6'][i % 4] })),
+    activities: acts, dayCost: 5000, deadlineWd: null, penaltyPerDay: 0, currency: '£', ...refs,
+  };
+}
+
+export function buildJ30() {
+  return buildFromRcpsp('j30', 'PSPLIB j301_1 (benchmark)', J30.jobs, J30.caps, 158,
+    { refOptimal: 43, refCPM: 38, note: 'Single-mode RCPSP instance j301_1 from PSPLIB (Kolisch & Sprecher 1997). Proven optimal makespan 43; CPM lower bound 38.' });
+}
+
+// ---- PSPLIB j1201_1.sm (120 activities + 2 dummies). No proven optimum published here.
+const J120_DUR = [0, 6, 4, 2, 2, 3, 10, 2, 7, 4, 6, 4, 7, 4, 10, 9, 1, 9, 10, 5, 9, 8, 3, 3, 7, 8, 10, 9, 5, 2, 10, 6, 9, 10, 6, 9, 10, 9, 2, 8, 2, 2, 2, 8, 2, 2, 1, 2, 7, 5, 7, 2, 9, 9, 1, 10, 10, 8, 9, 3, 4, 2, 7, 10, 2, 5, 5, 3, 2, 6, 3, 7, 6, 1, 7, 5, 4, 5, 6, 10, 1, 9, 1, 8, 6, 9, 2, 7, 3, 7, 10, 1, 5, 5, 3, 1, 3, 5, 5, 10, 6, 5, 8, 10, 10, 6, 2, 2, 2, 10, 1, 3, 4, 5, 9, 3, 1, 10, 3, 8, 9, 0];
+const J120_SUCC = [[2, 3, 4], [12, 65, 75], [5, 6, 10], [8, 9, 13], [25, 26, 99], [7, 21, 38], [11], [15, 23, 60], [16, 59, 110], [19, 53, 71], [18], [14, 17, 20], [33, 44, 78], [32, 34, 66], [22, 30, 39], [28], [19, 24, 51], [33, 61, 73], [83], [58, 76], [46, 69, 106], [56, 77, 97], [27, 29, 35], [25], [85, 101], [77], [90], [37], [31], [37, 42], [96], [43, 48], [36, 41, 45], [55], [48, 64], [43], [100], [47, 72, 95], [40, 54], [74], [116], [75], [49, 77], [91], [71], [57, 70], [58], [78], [50, 52], [110], [67, 91, 98], [63], [54], [88], [62, 105], [59, 103], [121], [87], [80, 113], [71], [68, 111], [67], [74], [109], [93], [106], [79], [93], [104], [95, 98], [81], [84, 86], [79, 94, 115], [87, 91, 98], [112], [112], [86], [112], [82, 113], [89], [103], [102], [118], [114], [108], [92], [105], [90], [107], [100], [102], [117], [100], [118], [118], [99], [107], [114], [103], [119], [111], [107], [105], [115], [115], [109], [116], [121], [119], [113], [119], [116], [117], [120], [120], [117], [121], [120], [122], [122], [122], []];
+const J120_DEM = [[0, 0, 0, 0], [9, 0, 0, 0], [0, 0, 4, 0], [2, 0, 0, 0], [0, 0, 6, 0], [1, 0, 0, 0], [6, 0, 0, 0], [0, 6, 0, 0], [0, 7, 0, 0], [10, 0, 0, 0], [3, 0, 0, 0], [0, 0, 9, 0], [0, 1, 0, 0], [0, 0, 0, 4], [0, 0, 0, 1], [0, 0, 0, 5], [0, 0, 5, 0], [0, 0, 10, 0], [0, 8, 0, 0], [0, 0, 0, 6], [5, 0, 0, 0], [7, 0, 0, 0], [9, 0, 0, 0], [9, 0, 0, 0], [10, 0, 0, 0], [0, 0, 6, 0], [0, 0, 9, 0], [4, 0, 0, 0], [0, 5, 0, 0], [0, 2, 0, 0], [0, 0, 0, 1], [0, 0, 3, 0], [0, 0, 3, 0], [0, 0, 0, 4], [0, 0, 9, 0], [0, 5, 0, 0], [8, 0, 0, 0], [0, 0, 0, 4], [0, 0, 0, 6], [4, 0, 0, 0], [0, 0, 0, 1], [9, 0, 0, 0], [0, 0, 0, 2], [0, 7, 0, 0], [3, 0, 0, 0], [0, 6, 0, 0], [0, 0, 6, 0], [0, 0, 0, 7], [0, 0, 0, 3], [9, 0, 0, 0], [0, 0, 0, 3], [0, 0, 3, 0], [3, 0, 0, 0], [0, 0, 0, 1], [0, 0, 7, 0], [0, 6, 0, 0], [0, 0, 2, 0], [0, 3, 0, 0], [4, 0, 0, 0], [0, 8, 0, 0], [0, 0, 0, 4], [0, 0, 0, 5], [0, 4, 0, 0], [0, 0, 9, 0], [4, 0, 0, 0], [4, 0, 0, 0], [2, 0, 0, 0], [0, 3, 0, 0], [0, 0, 10, 0], [0, 0, 0, 5], [0, 6, 0, 0], [5, 0, 0, 0], [2, 0, 0, 0], [2, 0, 0, 0], [5, 0, 0, 0], [0, 0, 0, 6], [0, 6, 0, 0], [0, 0, 2, 0], [0, 0, 0, 7], [0, 4, 0, 0], [7, 0, 0, 0], [0, 0, 4, 0], [0, 0, 0, 5], [0, 10, 0, 0], [0, 0, 0, 5], [3, 0, 0, 0], [3, 0, 0, 0], [0, 0, 10, 0], [0, 0, 8, 0], [9, 0, 0, 0], [0, 0, 0, 5], [0, 0, 0, 4], [8, 0, 0, 0], [4, 0, 0, 0], [0, 0, 0, 2], [0, 0, 9, 0], [0, 9, 0, 0], [4, 0, 0, 0], [0, 6, 0, 0], [0, 0, 0, 6], [0, 0, 0, 1], [0, 0, 0, 7], [9, 0, 0, 0], [5, 0, 0, 0], [0, 3, 0, 0], [6, 0, 0, 0], [0, 0, 10, 0], [3, 0, 0, 0], [3, 0, 0, 0], [7, 0, 0, 0], [8, 0, 0, 0], [0, 0, 8, 0], [0, 0, 0, 6], [3, 0, 0, 0], [5, 0, 0, 0], [0, 4, 0, 0], [0, 0, 4, 0], [0, 9, 0, 0], [0, 0, 0, 7], [0, 7, 0, 0], [6, 0, 0, 0], [0, 0, 0, 0]];
+
+export function buildJ120() {
+  const jobs = {};
+  for (let i = 0; i < 122; i++) jobs[i + 1] = [J120_DUR[i], J120_SUCC[i], J120_DEM[i]];
+  return buildFromRcpsp('j120', 'PSPLIB j1201_1 (120 activities)', jobs, [14, 12, 13, 9], 667,
+    { refOptimal: null, refCPM: null, note: 'PSPLIB j1201_1 — the 120-activity class is hard enough that no proven optimum exists for most instances.' });
+}
+
+// ---- Drag Lab samples --------------------------------------------------
+export function buildDragFig1() {
+  const H = 40;
+  return {
+    key: 'fig1', name: 'Four activities (A–D)', unit: 'd', horizon: H, defaultCal: 'all7',
+    calendars: { all7: makeCalendar('all7', 'Continuous', wk7, 0, H) },
+    resources: [], dayCost: 10000, deadlineWd: null, penaltyPerDay: 0, currency: '£',
+    activities: [
+      { id: 'A', name: 'A', dur: 3, preds: [], req: {} },
+      { id: 'B', name: 'B', dur: 5, preds: [{ id: 'A', type: 'FS', lag: 0 }], req: {} },
+      { id: 'C', name: 'C', dur: 2, preds: [{ id: 'B', type: 'FS', lag: 0 }], req: {} },
+      { id: 'D', name: 'D', dur: 4, preds: [{ id: 'B', type: 'SS', lag: 0 }], req: {} },
+    ],
+    note: 'A→B→C finish-to-start; B→D start-to-start. Baseline duration 10 days.',
+  };
+}
+
+export function buildDragReverse() {
+  const H = 60;
+  return {
+    key: 'reverse', name: 'Reverse critical path (FF)', unit: 'd', horizon: H, defaultCal: 'all7',
+    calendars: { all7: makeCalendar('all7', 'Continuous', wk7, 0, H) },
+    resources: [], dayCost: 10000, deadlineWd: null, penaltyPerDay: 0, currency: '£',
+    activities: [
+      { id: 'A', name: 'A', dur: 10, preds: [], req: {} },
+      { id: 'B', name: 'B', dur: 5, preds: [{ id: 'A', type: 'FF', lag: 0 }], req: {} },
+      { id: 'C', name: 'C', dur: 10, preds: [{ id: 'B', type: 'SS', lag: 0 }], req: {} },
+    ],
+    note: 'A finish-to-finish B, B start-to-start C. Shortening B moves its start later — and the project finishes LATER. Negative drag.',
+  };
+}
+
+export function buildDragCalendar() {
+  const H = 30;
+  return {
+    key: 'calendar', name: 'Multiple calendars (sand)', unit: 'd', horizon: H, defaultCal: 'wd5',
+    // day 0 = Friday
+    calendars: { wd5: makeCalendar('wd5', '5-day week', wk5, 4, H), all7: makeCalendar('all7', '24/7', wk7, 4, H) },
+    resources: [], dayCost: 10000, deadlineWd: null, penaltyPerDay: 0, currency: '£',
+    activities: [
+      { id: 'L', name: 'Lay sand', dur: 2, cal: 'wd5', preds: [], req: {} },
+      { id: 'S', name: 'Sand sets (24/7)', dur: 2, cal: 'all7', preds: [{ id: 'L', type: 'FS', lag: 0 }], req: {} },
+      { id: 'F', name: 'Setting works', dur: 1, cal: 'wd5', preds: [{ id: 'S', type: 'FS', lag: 0 }], req: {} },
+    ],
+    note: 'Project starts Friday. “Lay sand” works a 5-day week and straddles the weekend; the set happens 24/7. Zeroing 2 days of laying wins 3 days — drag can exceed duration.',
+  };
+}
+
+export const datasets = { construction: buildConstruction, j30: buildJ30, j120: buildJ120 };
+
+// ============================================================================
+// SELF-TESTS — the truths this engine must hold
+// ============================================================================
+export function runSelfTests() {
+  const T = [];
+  const t0 = () => performance.now();
+  function test(id, name, fn) {
+    const s = t0();
+    try { const r = fn(); T.push({ id, name, ...r, ms: Math.round(performance.now() - s) }); }
+    catch (e) { T.push({ id, name, pass: false, expected: '—', got: 'threw: ' + e.message, ms: Math.round(performance.now() - s) }); }
+  }
+
+  test('fig1', 'Removal-based drag on the 4-activity sample (A,B,C,D)', () => {
+    const p = buildDragFig1();
+    const { base, rows } = computeDragTable(p, { mode: 'cpm' });
+    const d = Object.fromEntries(rows.map(r => [r.id, r.drag]));
+    const got = `dur ${base.makespan}; drag A=${d.A} B=${d.B} C=${d.C} D=${d.D}`;
+    return { pass: base.makespan === 10 && d.A === 3 && d.B === 3 && d.C === 2 && d.D === 0, expected: 'dur 10; drag A=3 B=3 C=2 D=0', got };
+  });
+
+  test('reverse', 'Reverse critical path ⇒ negative drag (FF link)', () => {
+    const p = buildDragReverse();
+    const { base, rows } = computeDragTable(p, { mode: 'cpm' });
+    const b = rows.find(r => r.id === 'B');
+    return { pass: base.makespan === 15 && b.drag === -5, expected: 'dur 15; drag B = −5', got: `dur ${base.makespan}; drag B = ${b.drag}` };
+  });
+
+  test('calendar', 'Multi-calendar drag can exceed activity duration', () => {
+    const p = buildDragCalendar();
+    const { base, rows } = computeDragTable(p, { mode: 'cpm' });
+    const l = rows.find(r => r.id === 'L');
+    return { pass: l.drag > l.dur && l.drag === 3 && base.makespan === 7, expected: 'dur(L)=2, drag(L)=3 (>2), project 7d', got: `dur(L)=${l.dur}, drag(L)=${l.drag}, project ${base.makespan}d` };
+  });
+
+  test('j30cpm', 'j301_1 CPM lower bound equals PSPLIB MPM time (38)', () => {
+    const r = solveCPM(buildJ30());
+    return { pass: r.makespan === 38, expected: '38', got: String(r.makespan) };
+  });
+
+  test('j30airl', 'AIRL on j301_1: feasible, and never beats the proven optimum (43)', () => {
+    const p = buildJ30();
+    const res = airl(p, makeOrder(p, 'LST'));
+    const audit = auditSchedule(p, res);
+    const pass = res.ok && audit.ok && res.makespan >= 43 && res.makespan <= 60;
+    return { pass, expected: 'feasible; 43 ≤ makespan ≤ 60', got: `${audit.ok ? 'feasible' : 'INFEASIBLE: ' + audit.problems[0]}; makespan ${res.makespan}` };
+  });
+
+  test('opt', 'Ordering search improves (or matches) the first-fit schedule', () => {
+    const p = buildJ30();
+    const first = airl(p, makeOrder(p, 'LST'));
+    const opt = createOptimizer(p, { objective: 'time', seed: 7, iters: 400 });
+    for (let i = 0; i < 400; i++) opt.step();
+    const b = opt.best.res.makespan;
+    return { pass: b <= first.makespan && b >= 43, expected: `43 ≤ best ≤ ${first.makespan}`, got: `best ${b}` };
+  });
+
+  test('fastopt', 'Memetic search: best order replays identically through the AIRL loop', () => {
+    const p = buildJ30();
+    const opt = createOptimizer(p, { objective: 'time', seed: 3, iters: 900, samples: 150 });
+    while (opt.iter < opt.total) opt.step();
+    const b = opt.best;
+    const re = airl(p, b.order);
+    const audit = auditSchedule(p, re);
+    const same = p.activities.every(a => re.S[a.id] === b.res.S[a.id] && re.F[a.id] === b.res.F[a.id]);
+    const pass = re.ok && audit.ok && same && re.makespan === b.score && b.score >= 43 && b.score <= 46;
+    return { pass, expected: 'identical dates; feasible; 43 ≤ span ≤ 46', got: `${same ? 'identical dates' : 'DATES DIFFER'}; ${audit.ok ? 'feasible' : 'INFEASIBLE'}; span ${b.score} (airl ${re.makespan})` };
+  });
+
+  test('nocap', 'With unlimited resources AIRL reproduces CPM exactly', () => {
+    const p = buildConstruction();
+    const capOverride = Object.fromEntries(p.resources.map(r => [r.id, 999]));
+    const cpm = solveCPM(p);
+    const res = airl(p, makeOrder(p, 'LST'), { capOverride });
+    const same = p.activities.every(a => res.S[a.id] === cpm.S[a.id] && res.F[a.id] === cpm.F[a.id]);
+    return { pass: same && res.makespan === cpm.makespan, expected: 'identical dates', got: same ? 'identical dates' : 'dates differ' };
+  });
+
+  test('feas', 'Construction dataset: CPM overloads exist; AIRL removes all of them', () => {
+    const p = buildConstruction();
+    const cpm = solveCPM(p);
+    const res = airl(p, makeOrder(p, 'LST'));
+    const audit = auditSchedule(p, res);
+    const pass = cpm.overloads.length > 0 && res.overloads.length === 0 && audit.ok;
+    return { pass, expected: 'CPM overloads > 0; AIRL overloads = 0; audit clean', got: `CPM ${cpm.overloads.length}; AIRL ${res.overloads.length}; audit ${audit.ok ? 'clean' : audit.problems[0]}` };
+  });
+
+  return T;
+}
+
+// ============================================================================
+// PSPLIB .sm IMPORT  ·  CSV / XER EXPORT
+// ============================================================================
+
+// Parse a PSPLIB single-mode .sm file (the j30/j60/j90/j120 sets from
+// http://www.om-db.wi.tum.de/psplib/). Returns { jobs, caps, horizon, nJobs, nRes }
+// with jobs[j] = [dur, [successors], [demands]]. Throws a readable Error on
+// anything unreadable (including multi-mode .mm files).
+export function parseSM(text) {
+  const lines = String(text).split(/\r?\n/);
+  const find = (re) => { for (const L of lines) { const m = L.match(re); if (m) return m; } return null; };
+  const secIdx = (marker) => lines.findIndex(L => L.toUpperCase().includes(marker));
+  const iPrec = secIdx('PRECEDENCE RELATIONS');
+  const iReq = secIdx('REQUESTS/DURATIONS');
+  const iAvail = secIdx('RESOURCEAVAILABILIT');
+  if (iPrec < 0 || iReq < 0 || iAvail < 0)
+    throw new Error('not a PSPLIB single-mode .sm file (missing PRECEDENCE RELATIONS / REQUESTS-DURATIONS / RESOURCEAVAILABILITIES section)');
+  const mRes = find(/renewable\s*:\s*(\d+)/i);
+  let nRes = mRes ? parseInt(mRes[1], 10) : 0;
+
+  const jobs = {}; // job -> [dur, [succs], [demands]]
+  for (let i = iPrec + 1; i < iReq; i++) {
+    const L = lines[i];
+    if (/jobnr/i.test(L) || /^\*/.test(L)) continue;
+    const n = (L.match(/\d+/g) || []).map(Number);
+    if (n.length < 3) continue;
+    const [job, modes, nSucc] = n;
+    if (modes !== 1) throw new Error('job ' + job + ' has ' + modes + ' modes \u2014 multi-mode (.mm) files are not supported, use a single-mode .sm');
+    jobs[job] = [0, n.slice(3, 3 + nSucc), []];
+  }
+  const jl = Object.keys(jobs).map(Number);
+  if (!jl.length) throw new Error('no jobs found under PRECEDENCE RELATIONS');
+  for (const j of jl) for (const s of jobs[j][1]) if (!jobs[s]) throw new Error('job ' + j + ' lists unknown successor ' + s);
+
+  for (let i = iReq + 1; i < iAvail; i++) {
+    const L = lines[i];
+    if (/jobnr/i.test(L) || /^\*/.test(L)) continue;
+    const n = (L.match(/\d+/g) || []).map(Number);
+    if (n.length < 3) continue;
+    const job = n[0];
+    if (!jobs[job]) continue;
+    jobs[job][0] = n[2];
+    jobs[job][2] = nRes ? n.slice(3, 3 + nRes) : n.slice(3);
+    if (!nRes) nRes = jobs[job][2].length;
+  }
+
+  let caps = null;
+  for (let i = iAvail + 1; i < lines.length; i++) {
+    const L = lines[i];
+    if (/^\*/.test(L)) { if (caps) break; continue; }
+    if (/[A-Za-z]/.test(L)) continue; // the "R 1  R 2 \u2026" header row
+    const n = (L.match(/\d+/g) || []).map(Number);
+    if (!n.length) continue;
+    caps = nRes ? n.slice(0, nRes) : n;
+    break;
+  }
+  if (!caps || !caps.length) throw new Error('RESOURCEAVAILABILITIES section is missing or unreadable');
+  const mHor = find(/horizon\s*:?\s*(\d+)/i);
+  const horizon = mHor ? parseInt(mHor[1], 10) : jl.reduce((t, j) => t + jobs[j][0], 0) + 10;
+  return { jobs, caps, horizon, nJobs: jl.length, nRes: caps.length };
+}
+
+export function buildFromSMText(text, fileName) {
+  const { jobs, caps, horizon, nJobs, nRes } = parseSM(text);
+  const nm = String(fileName || 'imported.sm');
+  return buildFromRcpsp('custom', nm, jobs, caps, horizon, {
+    refOptimal: null, refCPM: null,
+    note: 'Imported PSPLIB single-mode instance ' + nm + ' \u2014 ' + nJobs + ' jobs (incl. 2 dummies), ' + nRes + ' renewable resources, horizon ' + horizon + '.',
+  });
+}
+
+const csvCell = (v) => { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+
+// One flat table: instance data + CPM dates + leveled dates (all values are
+// project-day indices, day 0 = project start), then resource capacities.
+export function scheduleCSV(project, cpm, leveled) {
+  const rids = project.resources.map(r => r.id);
+  const lev = leveled && leveled.ok ? leveled : null;
+  const fmtP = (p) => p.id + (p.type && p.type !== 'FS' ? p.type : '') + (p.lag ? (p.lag > 0 ? '+' + p.lag : String(p.lag)) : '');
+  const rows = [['id', 'name', 'duration', 'calendar', 'predecessors', ...rids.map(r => 'req_' + r),
+    'cpm_es', 'cpm_ef', 'cpm_ls', 'cpm_lf', 'total_float', 'critical', 'leveled_start', 'leveled_finish', 'resource_delay']];
+  for (const a of project.activities) {
+    rows.push([a.id, a.name, a.dur, a.cal || project.defaultCal, (a.preds || []).map(fmtP).join(','),
+      ...rids.map(r => (a.req && a.req[r]) || 0),
+      cpm ? cpm.ES[a.id] : '', cpm ? cpm.EF[a.id] : '', cpm ? cpm.LS[a.id] : '', cpm ? cpm.LF[a.id] : '',
+      cpm ? cpm.TF[a.id] : '', cpm && cpm.critical.has(a.id) ? 'yes' : '',
+      lev ? lev.S[a.id] : '', lev ? lev.F[a.id] : '', lev && cpm ? lev.S[a.id] - cpm.ES[a.id] : '']);
+  }
+  rows.push([], ['resource', 'name', 'capacity', 'rate_per_day']);
+  for (const r of project.resources) rows.push([r.id, r.name, r.cap, r.rate]);
+  rows.push([], ['cpm_makespan', cpm ? cpm.makespan : '', 'leveled_makespan', lev ? lev.makespan : '']);
+  return rows.map(r => r.map(csvCell).join(',')).join('\n');
+}
+
+// Minimal Primavera P6 .xer (tab-separated). Project day 0 is mapped onto
+// opts.start (default Mon 2026-07-13 so weekday calendars line up); 8h days.
+// Emits PROJECT / CALENDAR / PROJWBS / RSRC / TASK / TASKPRED / TASKRSRC.
+export function toXER(project, res, opts = {}) {
+  const cpm = opts.cpm && opts.cpm.ok ? opts.cpm : null;
+  const start = opts.start ? new Date(opts.start) : new Date(2026, 6, 13);
+  const pad = (n) => String(n).padStart(2, '0');
+  const dstr = (t, hh) => { const d = new Date(start.getTime() + t * 86400000); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + hh; };
+  const sD = (t) => dstr(t || 0, '08:00');
+  const fD = (t, dur) => (dur > 0 ? dstr(Math.max((t || 0) - 1, 0), '16:00') : dstr(t || 0, '08:00'));
+  const clean = (s) => String(s == null ? '' : s).replace(/[\t\r\n]/g, ' ');
+
+  const shift = '(0||0(s|08:00|f|16:00)())';
+  const calBlob = (week) => {
+    const p6 = [week[6], week[0], week[1], week[2], week[3], week[4], week[5]]; // P6: 1=Sun \u2026 7=Sat
+    const days = p6.map((w, i) => '(0||' + (i + 1) + '()(' + (w ? shift : '') + '))').join('');
+    return '(0||CalendarData()(' + '(0||DaysOfWeek()(' + days + '))' + '(0||Exceptions()())' + '))';
+  };
+
+  const L = [];
+  const now = new Date();
+  L.push(['ERMHDR', '19.12', now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()), 'Project', 'admin', 'admin', 'AIRL', 'Project Management', project.currency === '\u00a3' ? 'GBP' : 'USD'].join('\t'));
+  const T = (n) => L.push('%T\t' + n);
+  const F = (...f) => L.push('%F\t' + f.join('\t'));
+  const R = (...v) => L.push('%R\t' + v.map(clean).join('\t'));
+
+  T('CURRTYPE');
+  F('curr_id', 'decimal_digit_cnt', 'curr_symbol', 'decimal_symbol', 'digit_group_symbol', 'pos_curr_fmt_type', 'neg_curr_fmt_type', 'curr_type', 'curr_short_name', 'group_digit_cnt', 'base_exch_rate');
+  R(1, 2, project.currency || '\u00a3', '.', ',', '#1.1', '(#1.1)', 'Pound Sterling', 'GBP', 3, 1);
+
+  const calIds = {}; let ci = 100;
+  T('CALENDAR');
+  F('clndr_id', 'default_flag', 'clndr_name', 'proj_id', 'base_clndr_id', 'last_chng_date', 'clndr_type', 'day_hr_cnt', 'week_hr_cnt', 'month_hr_cnt', 'year_hr_cnt', 'rsrc_private', 'clndr_data');
+  for (const [cid, cal] of Object.entries(project.calendars)) {
+    calIds[cid] = ++ci;
+    const wd = cal.week.filter(Boolean).length;
+    R(calIds[cid], cid === project.defaultCal ? 'Y' : 'N', cal.name, '', '', '', 'CA_Base', 8, 8 * wd, 8 * wd * 4, 8 * wd * 52, 'N', calBlob(cal.week));
+  }
+
+  const PROJ = 1000, WBS = 2000;
+  const endT = Math.max(1, ...project.activities.map(a => res.F[a.id] || 0));
+  T('PROJECT');
+  F('proj_id', 'proj_short_name', 'clndr_id', 'plan_start_date', 'plan_end_date', 'scd_end_date', 'last_recalc_date', 'export_flag');
+  R(PROJ, (project.key || 'AIRL').toUpperCase(), calIds[project.defaultCal], sD(0), fD(endT, 1), fD(endT, 1), sD(0), 'Y');
+
+  T('PROJWBS');
+  F('wbs_id', 'proj_id', 'obs_id', 'seq_num', 'proj_node_flag', 'sum_data_flag', 'status_code', 'wbs_short_name', 'wbs_name', 'parent_wbs_id');
+  R(WBS, PROJ, '', 1, 'Y', 'N', 'WS_Open', (project.key || 'AIRL').toUpperCase(), project.name || 'AIRL export', '');
+
+  T('RSRC');
+  F('rsrc_id', 'parent_rsrc_id', 'clndr_id', 'rsrc_seq_num', 'rsrc_name', 'rsrc_short_name', 'rsrc_type', 'active_flag');
+  const rsrcIds = {}; let ri = 3000;
+  for (const r of project.resources) { rsrcIds[r.id] = ++ri; R(rsrcIds[r.id], '', calIds[project.defaultCal], ri - 3000, r.name, r.id, 'RT_Labor', 'Y'); }
+
+  T('TASK');
+  F('task_id', 'proj_id', 'wbs_id', 'clndr_id', 'task_code', 'task_name', 'task_type', 'duration_type', 'status_code', 'complete_pct_type', 'phys_complete_pct', 'target_drtn_hr_cnt', 'remain_drtn_hr_cnt', 'target_start_date', 'target_end_date', 'early_start_date', 'early_end_date', 'late_start_date', 'late_end_date');
+  const taskIds = {}; let ti = 4000;
+  for (const a of project.activities) {
+    taskIds[a.id] = ++ti;
+    const S0 = res.S[a.id] || 0, F0 = res.F[a.id] || S0;
+    const type = a.dur > 0 ? 'TT_Task' : ((a.preds || []).length === 0 ? 'TT_Mile' : 'TT_FinMile');
+    const ls = cpm ? (cpm.LS[a.id] ?? S0) : S0, lf = cpm ? (cpm.LF[a.id] ?? F0) : F0;
+    R(taskIds[a.id], PROJ, WBS, calIds[a.cal || project.defaultCal], a.id, a.name, type, 'DT_FixedDrtn', 'TK_NotStart', 'CP_Drtn', 0,
+      8 * a.dur, 8 * a.dur, sD(S0), fD(F0, a.dur), sD(S0), fD(F0, a.dur), sD(ls), fD(lf, a.dur));
+  }
+
+  T('TASKPRED');
+  F('task_pred_id', 'task_id', 'pred_task_id', 'proj_id', 'pred_proj_id', 'pred_type', 'lag_hr_cnt');
+  let pi = 5000;
+  for (const a of project.activities) for (const pr of (a.preds || [])) {
+    if (!taskIds[pr.id]) continue;
+    R(++pi, taskIds[a.id], taskIds[pr.id], PROJ, PROJ, 'PR_' + (pr.type || 'FS'), 8 * (pr.lag || 0));
+  }
+
+  T('TASKRSRC');
+  F('taskrsrc_id', 'task_id', 'proj_id', 'rsrc_id', 'target_qty', 'remain_qty', 'target_qty_per_hr', 'remain_qty_per_hr');
+  let xi = 6000;
+  for (const a of project.activities) for (const [rid, u] of Object.entries(a.req || {})) {
+    if (!u || !rsrcIds[rid] || a.dur <= 0) continue;
+    R(++xi, taskIds[a.id], PROJ, rsrcIds[rid], 8 * a.dur * u, 8 * a.dur * u, u, u);
+  }
+  L.push('%E');
+  return L.join('\r\n');
+}

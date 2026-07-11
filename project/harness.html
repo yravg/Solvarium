@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>AIRL harness</title>
+<style>body{font:12px monospace;background:#111;color:#dfd;padding:16px;} .b{color:#ff9;} pre{white-space:pre-wrap;}</style>
+</head><body><pre id="out">running…</pre>
+<script type="module">
+import * as E from './engine.js';
+const out = document.getElementById('out');
+const log = (s) => { out.textContent += '\n' + s; };
+out.textContent = '';
+
+const text = await (await fetch('uploads/j12051_2.sm')).text();
+const p = E.buildFromSMText(text, 'j12051_2.sm');
+log('jobs=' + p.activities.length + ' caps=' + p.resources.map(r=>r.cap).join('/') + ' horizon=' + p.horizon);
+
+const cpm = E.solveCPM(p);
+log('CPM bound: ' + cpm.makespan);
+
+// baseline current behavior
+let t0 = performance.now();
+const first = E.airl(p, E.makeOrder(p, 'LST'));
+log('AIRL first-fit LST: ' + first.makespan + ' (' + (performance.now()-t0).toFixed(1) + 'ms)');
+
+t0 = performance.now();
+const opt = E.createOptimizer(p, { objective: 'time', seed: 12, iters: 320 });
+for (let i = 0; i < 320; i++) opt.step();
+log('Current optimizer 320 iters: ' + opt.best.res.makespan + ' (' + (performance.now()-t0).toFixed(0) + 'ms)');
+
+// ---------------- prototype: SGS + double justification ----------------
+const map = new Map(p.activities.map(a=>[a.id,a]));
+const cal = p.calendars[p.defaultCal];
+const H = p.horizon;
+const caps = {}; for (const r of p.resources) caps[r.id] = r.cap;
+const succs = new Map(p.activities.map(a=>[a.id,[]]));
+for (const a of p.activities) for (const pr of a.preds) succs.get(pr.id).push(a.id);
+
+function sgs(order) { return E.airl(p, order); }
+
+// right-justify then left-justify (all FS lag 0, continuous calendar)
+function justify(res) {
+  let S = { ...res.S }, F = { ...res.F };
+  let T = Math.max(...Object.values(F));
+  for (let pass = 0; pass < 6; pass++) {
+    // ---- right justify
+    let usage = {}; for (const r of p.resources) usage[r.id] = new Int16Array(H + 2);
+    const actsR = p.activities.slice().sort((a,b)=> F[b.id]-F[a.id] || S[b.id]-S[a.id]);
+    const S2 = {}, F2 = {};
+    for (const a of actsR) {
+      let lf = T;
+      for (const sid of succs.get(a.id)) lf = Math.min(lf, S2[sid]);
+      const d = a.dur;
+      let s = lf - d;
+      if (d > 0) {
+        placeR: for (;; s--) {
+          for (const [rid,u] of Object.entries(a.req||{})) {
+            for (let t = s; t < s + d; t++) if (usage[rid][t] + u > caps[rid]) { continue placeR; }
+          }
+          break;
+        }
+        for (const [rid,u] of Object.entries(a.req||{})) for (let t=s;t<s+d;t++) usage[rid][t]+=u;
+      } else s = lf;
+      S2[a.id] = s; F2[a.id] = s + d;
+    }
+    // shift so min start = 0
+    const mn = Math.min(...Object.values(S2));
+    // ---- left justify
+    usage = {}; for (const r of p.resources) usage[r.id] = new Int16Array(H + 2);
+    const actsL = p.activities.slice().sort((a,b)=> S2[a.id]-S2[b.id] || F2[a.id]-F2[b.id]);
+    const S3 = {}, F3 = {};
+    for (const a of actsL) {
+      let es = 0;
+      for (const pr of a.preds) es = Math.max(es, F3[pr.id]);
+      const d = a.dur;
+      let s = es;
+      if (d > 0) {
+        placeL: for (;; s++) {
+          for (const [rid,u] of Object.entries(a.req||{})) {
+            for (let t = s; t < s + d; t++) if (usage[rid][t] + u > caps[rid]) { continue placeL; }
+          }
+          break;
+        }
+        for (const [rid,u] of Object.entries(a.req||{})) for (let t=s;t<s+d;t++) usage[rid][t]+=u;
+      }
+      S3[a.id] = s; F3[a.id] = s + d;
+    }
+    const T3 = Math.max(...Object.values(F3));
+    if (T3 >= T) { S = S3; F = F3; break; }
+    T = T3; S = S3; F = F3;
+  }
+  return { S, F, makespan: Math.max(...Object.values(F)) };
+}
+
+// order from a schedule (by start time)
+function orderFromSchedule(S) {
+  return p.activities.slice().sort((a,b)=> S[a.id]-S[b.id] || a.id.localeCompare(b.id)).map(a=>a.id);
+}
+
+// biased random sampling with regret on LST
+function sampleOrder(rnd, alpha) {
+  const LS = cpm.LS;
+  const ids = p.activities.map(a=>a.id);
+  const placed = new Set(); const order = [];
+  const predsOf = new Map(p.activities.map(a=>[a.id, a.preds.map(x=>x.id)]));
+  while (order.length < ids.length) {
+    const elig = ids.filter(id => !placed.has(id) && predsOf.get(id).every(x=>placed.has(x)));
+    const maxLS = Math.max(...elig.map(id=>LS[id]));
+    const w = elig.map(id => Math.pow(maxLS - LS[id] + 1, alpha));
+    const tot = w.reduce((s,x)=>s+x,0);
+    let r = rnd() * tot, pick = elig[0];
+    for (let i=0;i<elig.length;i++){ r -= w[i]; if (r <= 0) { pick = elig[i]; break; } }
+    placed.add(pick); order.push(pick);
+  }
+  return order;
+}
+
+// ---- experiment 1: first-fit + justify
+t0 = performance.now();
+const j1 = justify(first);
+log('LST + justify: ' + j1.makespan + ' (' + (performance.now()-t0).toFixed(0) + 'ms)');
+
+// ---- experiment 2: multi-start sampling + justify
+t0 = performance.now();
+const rnd = E.mulberry32(42);
+let best = { makespan: 1e9 };
+let bestOrder = null;
+const rules = ['LST','LFT','SLK','ES'];
+for (const r of rules) {
+  const o = E.makeOrder(p, r);
+  const res = sgs(o);
+  const j = justify(res);
+  if (j.makespan < best.makespan) { best = j; bestOrder = orderFromSchedule(j.S); }
+}
+for (let i = 0; i < 60; i++) {
+  const o = sampleOrder(rnd, 2);
+  const res = sgs(o);
+  const j = justify(res);
+  if (j.makespan < best.makespan) { best = j; bestOrder = orderFromSchedule(j.S); }
+}
+log('multistart 64 + justify: ' + best.makespan + ' (' + (performance.now()-t0).toFixed(0) + 'ms)');
+
+// ---- experiment 3: iterated justify + SA from best order
+t0 = performance.now();
+let cur = { order: bestOrder.slice(), mk: best.makespan };
+let bestMk = best.makespan;
+const rnd2 = E.mulberry32(7);
+let T = 6;
+for (let it = 0; it < 1500; it++) {
+  const ord = cur.order.slice();
+  const i = Math.floor(rnd2()*ord.length);
+  const wdw = Math.max(2, Math.floor(ord.length*0.15));
+  const j = Math.max(0, Math.min(ord.length-1, i + Math.floor((rnd2()*2-1)*wdw)));
+  const [x] = ord.splice(i,1); ord.splice(j,0,x);
+  const res = sgs(ord);
+  if (!res.ok) continue;
+  const jj = justify(res);
+  const mk = jj.makespan;
+  if (mk <= cur.mk || rnd2() < Math.exp(-(mk-cur.mk)/T)) cur = { order: orderFromSchedule(jj.S), mk };
+  if (mk < bestMk) { bestMk = mk; }
+  T *= 0.998;
+}
+log('SA+justify 1500 iters: ' + bestMk + ' (' + (performance.now()-t0).toFixed(0) + 'ms)');
+log('TARGET: 227');
+</script>
+</body></html>
