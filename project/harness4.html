@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>AIRL harness 4 — fast core</title>
+<style>body{font:12px monospace;background:#111;color:#dfd;padding:16px;} pre{white-space:pre-wrap;}</style>
+</head><body><pre id="out"></pre>
+<script type="module">
+import * as E from './engine.js';
+const out = document.getElementById('out');
+const log = (s) => { out.textContent += s + '\n'; };
+
+const text = await (await fetch('uploads/j12051_2.sm')).text();
+const p = E.buildFromSMText(text, 'j12051_2.sm');
+const cpm = E.solveCPM(p);
+const n = p.activities.length;
+const H = p.horizon;
+const nR = p.resources.length;
+const caps = p.resources.map(r=>r.cap);
+const idOf = p.activities.map(a=>a.id);
+const ix = new Map(idOf.map((id,i)=>[id,i]));
+const dur = new Int32Array(n);
+const preds = [], succs = [];
+const req = []; // per act: flat [rIdx,units,...]
+for (let i=0;i<n;i++){
+  const a = p.activities[i];
+  dur[i]=a.dur;
+  preds.push(a.preds.map(x=>ix.get(x.id)));
+  succs.push([]);
+  const rq=[]; p.resources.forEach((r,k)=>{ const u=(a.req||{})[r.id]; if(u) rq.push(k,u); });
+  req.push(rq);
+}
+for (let i=0;i<n;i++) for (const pi of preds[i]) succs[pi].push(i);
+const rnd = E.mulberry32(20240715);
+
+// usage: nR arrays
+function newUsage(){ const u=[]; for(let k=0;k<nR;k++) u.push(new Int16Array(H+2)); return u; }
+
+// fast serial SGS on order (array of indices, precedence-feasible)
+function sgs(order){
+  const S = new Int32Array(n), F = new Int32Array(n);
+  const u = newUsage();
+  for (const i of order){
+    let es = 0;
+    for (const pi of preds[i]) if (F[pi] > es) es = F[pi];
+    const d = dur[i], rq = req[i];
+    let s = es;
+    if (d > 0 && rq.length){
+      scan: for(;;){
+        for (let t = s + d - 1; t >= s; t--){ // check from the end: bigger jumps
+          for (let q = 0; q < rq.length; q += 2){
+            if (u[rq[q]][t] + rq[q+1] > caps[rq[q]]) { s = t + 1; continue scan; }
+          }
+        }
+        break;
+      }
+      for (let q = 0; q < rq.length; q += 2){ const arr = u[rq[q]], un = rq[q+1]; for (let t = s; t < s + d; t++) arr[t] += un; }
+    }
+    S[i] = s; F[i] = s + d;
+  }
+  let mk = 0; for (let i=0;i<n;i++) if (F[i]>mk) mk=F[i];
+  return { S, F, mk };
+}
+
+// randomized double justification (FS lag0, single continuous calendar)
+const jit = new Float64Array(n);
+const idxArr = new Int32Array(n); for(let i=0;i<n;i++) idxArr[i]=i;
+function justify(S0, F0, mk0){
+  let S = S0.slice(), F = F0.slice(), T = mk0;
+  for (let pass = 0; pass < 14; pass++){
+    // right
+    for (let i=0;i<n;i++) jit[i]=rnd();
+    const ordR = Array.from(idxArr).sort((a,b)=> (F[b]-F[a]) || ((dur[a]===0?0:1)-(dur[b]===0?0:1)) || (jit[b]-jit[a]));
+    const u = newUsage();
+    const S2 = new Int32Array(n), F2 = new Int32Array(n);
+    for (const i of ordR){
+      let lf = T;
+      for (const si of succs[i]) if (S2[si] < lf) lf = S2[si];
+      const d = dur[i], rq = req[i];
+      let s = lf - d;
+      if (d > 0 && rq.length){
+        scan: for(;;){
+          for (let t = s; t < s + d; t++){
+            for (let q = 0; q < rq.length; q += 2){
+              if (u[rq[q]][t] + rq[q+1] > caps[rq[q]]) { s = t - d; continue scan; }
+            }
+          }
+          break;
+        }
+        for (let q = 0; q < rq.length; q += 2){ const arr = u[rq[q]], un = rq[q+1]; for (let t = s; t < s + d; t++) arr[t] += un; }
+      } else if (d > 0) s = lf - d;
+      S2[i] = s; F2[i] = s + d;
+    }
+    // left
+    for (let i=0;i<n;i++) jit[i]=rnd();
+    const ordL = Array.from(idxArr).sort((a,b)=> (S2[a]-S2[b]) || ((dur[a]===0?0:1)-(dur[b]===0?0:1)) || (jit[a]-jit[b]));
+    const u2 = newUsage();
+    const S3 = new Int32Array(n), F3 = new Int32Array(n);
+    for (const i of ordL){
+      let es = 0;
+      for (const pi of preds[i]) if (F3[pi] > es) es = F3[pi];
+      const d = dur[i], rq = req[i];
+      let s = es;
+      if (d > 0 && rq.length){
+        scan: for(;;){
+          for (let t = s + d - 1; t >= s; t--){
+            for (let q = 0; q < rq.length; q += 2){
+              if (u2[rq[q]][t] + rq[q+1] > caps[rq[q]]) { s = t + 1; continue scan; }
+            }
+          }
+          break;
+        }
+        for (let q = 0; q < rq.length; q += 2){ const arr = u2[rq[q]], un = rq[q+1]; for (let t = s; t < s + d; t++) arr[t] += un; }
+      }
+      S3[i] = s; F3[i] = s + d;
+    }
+    let T3 = 0; for (let i=0;i<n;i++) if (F3[i]>T3) T3=F3[i];
+    if (T3 >= T) { S = S3; F = F3; break; }
+    T = T3; S = S3; F = F3;
+  }
+  let mk = 0; for (let i=0;i<n;i++) if (F[i]>mk) mk=F[i];
+  return { S, F, mk };
+}
+
+let schedules = 0;
+function evalOrder(o){
+  schedules++;
+  const r = sgs(o);
+  const j = justify(r.S, r.F, r.mk);
+  // secondary fitness: sum of finishes (drives plateau progress)
+  let sf = 0; for (let i=0;i<n;i++) sf += j.F[i];
+  const ord = Array.from(idxArr).sort((a,b)=> (j.S[a]-j.S[b]) || (a-b));
+  return { mk: j.mk, sf, order: ord, S: j.S, F: j.F };
+}
+const cmp = (a,b)=> (a.mk-b.mk) || (a.sf-b.sf);
+
+const LSv = new Float64Array(n); p.activities.forEach((a,i)=> LSv[i]=cpm.LS[a.id]);
+const LFv = new Float64Array(n); p.activities.forEach((a,i)=> LFv[i]=cpm.LF[a.id]);
+const TFv = new Float64Array(n); p.activities.forEach((a,i)=> TFv[i]=cpm.TF[a.id]);
+function sampleOrder(alpha, K){
+  const placed = new Uint8Array(n); const npred = new Int32Array(n);
+  for (let i=0;i<n;i++) npred[i]=preds[i].length;
+  const elig = []; for (let i=0;i<n;i++) if (!npred[i]) elig.push(i);
+  const order = [];
+  while (order.length < n){
+    let mx = -Infinity; for (const i of elig) if (K[i]>mx) mx=K[i];
+    let tot = 0; const w = elig.map(i => { const v = Math.pow(mx - K[i] + 1, alpha); tot += v; return v; });
+    let r = rnd()*tot, pick = 0;
+    for (let q=0;q<elig.length;q++){ r -= w[q]; if (r <= 0){ pick = q; break; } }
+    const act = elig[pick]; elig.splice(pick,1);
+    order.push(act); placed[act]=1;
+    for (const si of succs[act]){ if (--npred[si]===0) elig.push(si); }
+  }
+  return order;
+}
+function crossover(mom, dad){
+  let q1 = Math.floor(rnd()*n), q2 = Math.floor(rnd()*n);
+  if (q1 > q2) [q1,q2] = [q2,q1];
+  const child = mom.slice(0, q1);
+  const inC = new Uint8Array(n); for (const g of child) inC[g]=1;
+  for (const g of dad){ if (child.length >= q2) break; if (!inC[g]) { child.push(g); inC[g]=1; } }
+  for (const g of mom){ if (!inC[g]) { child.push(g); inC[g]=1; } }
+  return child;
+}
+const isPred = (a,b) => preds[b].includes(a); // a pred of b
+function mutate(ord, pm){
+  const o = ord.slice();
+  for (let i = 0; i < n-1; i++) if (rnd() < pm && !isPred(o[i], o[i+1])) { const t=o[i]; o[i]=o[i+1]; o[i+1]=t; }
+  return o;
+}
+
+// ---------- run ----------
+const t00 = performance.now();
+// speed check
+let tS = performance.now(); const ordLST = E.makeOrder(p,'LST').map(id=>ix.get(id));
+for (let i=0;i<200;i++) evalOrder(ordLST);
+log('speed: ' + ((performance.now()-tS)/200).toFixed(2) + ' ms/schedule(+justify)');
+
+const POP = 120;
+let pop = [];
+for (const K of [LSv, LFv, TFv]) pop.push(evalOrder(sampleOrder(1000, K))); // near-deterministic rule orders
+while (pop.length < POP){
+  const K = [LSv,LFv,TFv][Math.floor(rnd()*3)];
+  pop.push(evalOrder(sampleOrder(1 + rnd()*3, K)));
+}
+pop.sort(cmp);
+log('init best: ' + pop[0].mk);
+
+let lastBest = pop[0].mk, stall = 0;
+const BUDGET = 90000;
+let g = 0;
+while (schedules < BUDGET && pop[0].mk > 227){
+  g++;
+  const kids = [];
+  for (let k = 0; k < POP/2; k++){
+    const mom = pop[Math.floor(rnd()*POP/2)].order;
+    const dad = pop[Math.floor(rnd()*POP)].order;
+    kids.push(evalOrder(mutate(crossover(mom, dad), 0.06)));
+  }
+  // justification descent on elites: re-evaluate with fresh random tie-breaks
+  for (let e = 0; e < 8; e++) kids.push(evalOrder(mutate(pop[Math.floor(rnd()*12)].order, 0.02)));
+  pop = pop.concat(kids).sort(cmp);
+  const seen = new Set(); const np = [];
+  for (const c of pop){ const sig = c.mk + ':' + c.sf; if (!seen.has(sig)){ seen.add(sig); np.push(c); } if (np.length >= POP) break; }
+  while (np.length < POP) np.push(pop[np.length]);
+  pop = np;
+  if (pop[0].mk < lastBest){ lastBest = pop[0].mk; stall = 0; } else stall++;
+  if (stall > 60){
+    for (let i = 12; i < pop.length; i++){
+      const K = [LSv,LFv,TFv][Math.floor(rnd()*3)];
+      pop[i] = evalOrder(sampleOrder(1 + rnd()*2.5, K));
+    }
+    pop.sort(cmp); stall = 0; log('  restart @gen ' + g);
+  }
+  if (g % 25 === 0) log('gen ' + g + ': best ' + pop[0].mk + ' (' + schedules + ' scheds, ' + ((performance.now()-t00)/1000).toFixed(1) + 's)');
+}
+log('FINAL: ' + pop[0].mk + ' after ' + schedules + ' schedules, ' + ((performance.now()-t00)/1000).toFixed(1) + 's — TARGET 227');
+// verify feasibility via engine audit
+const bestOrdIds = pop[0].order.map(i=>idOf[i]);
+const chk = E.airl(p, bestOrdIds);
+log('engine re-run of best order (no justify): ' + chk.makespan + ' · audit ' + (E.auditSchedule(p, chk).ok ? 'clean' : 'FAIL'));
+</script>
+</body></html>

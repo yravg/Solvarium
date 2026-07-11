@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>AIRL harness 3</title>
+<style>body{font:12px monospace;background:#111;color:#dfd;padding:16px;} pre{white-space:pre-wrap;}</style>
+</head><body><pre id="out"></pre>
+<script type="module">
+import * as E from './engine.js';
+const out = document.getElementById('out');
+const log = (s) => { out.textContent += s + '\n'; };
+
+const text = await (await fetch('uploads/j12051_2.sm')).text();
+const p = E.buildFromSMText(text, 'j12051_2.sm');
+const cpm = E.solveCPM(p);
+const H = p.horizon;
+const caps = {}; for (const r of p.resources) caps[r.id] = r.cap;
+const succs = new Map(p.activities.map(a=>[a.id,[]]));
+for (const a of p.activities) for (const pr of a.preds) succs.get(pr.id).push(a.id);
+const ids = p.activities.map(a=>a.id);
+const predsOf = new Map(p.activities.map(a=>[a.id, a.preds.map(x=>x.id)]));
+const rnd = E.mulberry32(20240715);
+
+// randomized double justification
+function justify(res, rj) {
+  let S = { ...res.S }, F = { ...res.F };
+  let T = Math.max(...Object.values(F));
+  for (let pass = 0; pass < 12; pass++) {
+    let usage = {}; for (const r of p.resources) usage[r.id] = new Int16Array(H + 2);
+    const jitR = {}; for (const id of ids) jitR[id] = rj ? rj() : 0;
+    const actsR = p.activities.slice().sort((a,b)=> (F[b.id]-F[a.id]) || ((a.dur===0?0:1)-(b.dur===0?0:1)) || (jitR[b.id]-jitR[a.id]));
+    const S2 = {}, F2 = {};
+    for (const a of actsR) {
+      let lf = T;
+      for (const sid of succs.get(a.id)) lf = Math.min(lf, S2[sid]);
+      const d = a.dur;
+      let s = lf - d;
+      if (d > 0) {
+        placeR: for (;; s--) {
+          for (const [rid,u] of Object.entries(a.req||{})) {
+            for (let t = s; t < s + d; t++) if (usage[rid][t] + u > caps[rid]) { continue placeR; }
+          }
+          break;
+        }
+        for (const [rid,u] of Object.entries(a.req||{})) for (let t=s;t<s+d;t++) usage[rid][t]+=u;
+      } else s = lf;
+      S2[a.id] = s; F2[a.id] = s + d;
+    }
+    usage = {}; for (const r of p.resources) usage[r.id] = new Int16Array(H + 2);
+    const jitL = {}; for (const id of ids) jitL[id] = rj ? rj() : 0;
+    const actsL = p.activities.slice().sort((a,b)=> (S2[a.id]-S2[b.id]) || ((a.dur===0?0:1)-(b.dur===0?0:1)) || (jitL[a.id]-jitL[b.id]));
+    const S3 = {}, F3 = {};
+    for (const a of actsL) {
+      let es = 0;
+      for (const pr of a.preds) es = Math.max(es, F3[pr.id]);
+      const d = a.dur;
+      let s = es;
+      if (d > 0) {
+        placeL: for (;; s++) {
+          for (const [rid,u] of Object.entries(a.req||{})) {
+            for (let t = s; t < s + d; t++) if (usage[rid][t] + u > caps[rid]) { continue placeL; }
+          }
+          break;
+        }
+        for (const [rid,u] of Object.entries(a.req||{})) for (let t=s;t<s+d;t++) usage[rid][t]+=u;
+      }
+      S3[a.id] = s; F3[a.id] = s + d;
+    }
+    const T3 = Math.max(...Object.values(F3));
+    if (T3 >= T) { S = S3; F = F3; break; }
+    T = T3; S = S3; F = F3;
+  }
+  return { S, F, makespan: Math.max(...Object.values(F)) };
+}
+const orderFromSchedule = (S) => p.activities.slice().sort((a,b)=> S[a.id]-S[b.id] || a.id.localeCompare(b.id)).map(a=>a.id);
+let schedules = 0;
+const evalOrder = (o) => { schedules++; const res = E.airl(p, o); const j = justify(res, rnd); return { mk: j.makespan, order: orderFromSchedule(j.S), S: j.S }; };
+
+function sampleOrder(alpha, K) {
+  const placed = new Set(); const order = [];
+  const remaining = new Set(ids);
+  while (order.length < ids.length) {
+    const elig = [...remaining].filter(id => predsOf.get(id).every(x=>placed.has(x)));
+    const mx = Math.max(...elig.map(id=>K[id]));
+    const w = elig.map(id => Math.pow(mx - K[id] + 1, alpha));
+    const tot = w.reduce((s,x)=>s+x,0);
+    let r = rnd() * tot, pick = elig[0];
+    for (let i=0;i<elig.length;i++){ r -= w[i]; if (r <= 0) { pick = elig[i]; break; } }
+    placed.add(pick); order.push(pick); remaining.delete(pick);
+  }
+  return order;
+}
+function crossover(mom, dad) {
+  const n = mom.length;
+  let q1 = Math.floor(rnd()*n), q2 = Math.floor(rnd()*n);
+  if (q1 > q2) [q1,q2] = [q2,q1];
+  const child = mom.slice(0, q1);
+  const inChild = new Set(child);
+  for (const g of dad) { if (child.length >= q2) break; if (!inChild.has(g)) { child.push(g); inChild.add(g); } }
+  for (const g of mom) { if (!inChild.has(g)) { child.push(g); inChild.add(g); } }
+  return child;
+}
+function mutate(ord, pm) {
+  const o = ord.slice();
+  for (let i = 0; i < o.length - 1; i++) if (rnd() < pm) {
+    if (!predsOf.get(o[i+1]).includes(o[i])) { const t=o[i]; o[i]=o[i+1]; o[i+1]=t; }
+  }
+  return o;
+}
+
+const t00 = performance.now();
+const POP = 100;
+let pop = [];
+for (const r of ['LST','LFT','SLK','ES']) pop.push(evalOrder(E.makeOrder(p, r)));
+const keys = { LST: cpm.LS, LFT: cpm.LF, SLK: cpm.TF };
+while (pop.length < POP) {
+  const kk = ['LST','LFT','SLK'][Math.floor(rnd()*3)];
+  pop.push(evalOrder(sampleOrder(1 + rnd()*3, keys[kk])));
+}
+pop.sort((a,b)=>a.mk-b.mk);
+log('init best: ' + pop[0].mk);
+
+const GENS = 250;
+let stall = 0, lastBest = pop[0].mk;
+for (let g = 0; g < GENS; g++) {
+  const kids = [];
+  for (let k = 0; k < POP/2; k++) {
+    const mom = pop[Math.floor(rnd()*POP/2)].order;
+    const dad = pop[Math.floor(rnd()*POP)].order;
+    let child = crossover(mom, dad);
+    child = mutate(child, 0.06);
+    kids.push(evalOrder(child));
+  }
+  // re-justify a few elites with random tie-breaks (cheap local search)
+  for (let e = 0; e < 6; e++) {
+    const el = pop[Math.floor(rnd()*10)];
+    kids.push(evalOrder(mutate(el.order, 0.03)));
+  }
+  pop = pop.concat(kids).sort((a,b)=>a.mk-b.mk);
+  // dedupe by makespan+order signature to keep diversity
+  const seen = new Set(); const np = [];
+  for (const c of pop) { const sig = c.mk + ':' + c.order.slice(0,20).join(''); if (!seen.has(sig)) { seen.add(sig); np.push(c); } if (np.length >= POP) break; }
+  pop = np;
+  if (pop[0].mk < lastBest) { lastBest = pop[0].mk; stall = 0; } else stall++;
+  if (stall > 40) { // partial restart: keep top 10, resample rest
+    for (let i = 10; i < pop.length; i++) {
+      const kk = ['LST','LFT','SLK'][Math.floor(rnd()*3)];
+      pop[i] = evalOrder(sampleOrder(1 + rnd()*2.5, keys[kk]));
+    }
+    pop.sort((a,b)=>a.mk-b.mk); stall = 0;
+    log('  restart at gen ' + g);
+  }
+  if (g % 20 === 0 || pop[0].mk <= 227) log('gen ' + g + ': best ' + pop[0].mk + ' (' + schedules + ' scheds, ' + ((performance.now()-t00)/1000).toFixed(1) + 's)');
+  if (pop[0].mk <= 227) break;
+}
+log('FINAL: ' + pop[0].mk + ' after ' + schedules + ' schedules, ' + ((performance.now()-t00)/1000).toFixed(1) + 's — TARGET 227');
+</script>
+</body></html>
