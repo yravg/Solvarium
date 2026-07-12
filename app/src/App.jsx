@@ -1,6 +1,9 @@
 import React from 'react';
 import * as Engine from './engine/engine.js';
+import * as Agent from './agent/agent.js';
+import { ollamaHealth, ollamaChat, normalizeArgs } from './agent/ollama.js';
 import Header from './views/Header.jsx';
+import AgentTab from './views/AgentTab.jsx';
 import KpiStrip from './views/KpiStrip.jsx';
 import TabBar from './views/TabBar.jsx';
 import SimulateTab from './views/SimulateTab.jsx';
@@ -30,6 +33,7 @@ export default class App extends React.Component {
     customName: null, importError: '', startDate: '2024-07-15',
     how: { stage: 0, step: 3 }, howTwice: null, howReplay: null,
     tweaks: { ...TW_DEFAULTS }, twOpen: false,
+    agent: { msgs: [], busy: false, ollamaOn: false, ollamaUrl: 'http://localhost:11434', ollamaModel: '', ollamaHealth: null },
   };
 
   // ---------- lifecycle ----------
@@ -105,6 +109,7 @@ export default class App extends React.Component {
       dragLab: { ...this.state.dragLab, sample: firstLoad ? 'fig1' : this.state.dragLab.sample, zeroed: null, results: {} },
       crash: { actId: (this.project.activities.find(a => a.crash) || {}).id || null, cut: 1 },
       howReplay: null, howTwice: null,
+      agent: { ...this.state.agent, msgs: [], busy: false },
     });
     if (firstLoad) setTimeout(() => this.setState({ tests: this.E.runSelfTests() }), 600);
   }
@@ -903,6 +908,272 @@ export default class App extends React.Component {
     return out;
   }
 
+  // ---------- scheduling agent (chat → deterministic proposals → replan) ----------
+  agentPush(msg) {
+    // functional updates throughout: several agent setStates land in one React
+    // batch, so object-form updates computed from this.state would clobber
+    // each other
+    this.setState(s => ({ agent: { ...s.agent, msgs: [...s.agent.msgs, { t: Date.now() + Math.random(), ...msg }] } }));
+  }
+  agentSetBusy(b) { this.setState(s => ({ agent: { ...s.agent, busy: b } })); }
+
+  curSchedule() { return this.leveled && this.leveled.ok ? this.leveled : this.baseline; }
+
+  agentAnswerQuery(q) {
+    const p = this.project, E = this.E;
+    const sched = this.curSchedule();
+    const unit = this.unit();
+    const spanOf = (res) => this.span(res);
+    if (q.type === 'level') {
+      const before = spanOf(sched);
+      const res = E.airl(p, this.order);
+      this.leveled = res; this.levelEvents = res.events; this._critCache = null;
+      this.setState({ display: 'airl', anim: { ...this.state.anim, phase: 'idle', playing: false, cursor: res.events.length } });
+      const delayed = res.events.filter(e => e.delayed > 0).length;
+      return { text: `Applied AIRL resource leveling. Duration ${before}${unit} → ${spanOf(res)}${unit}; ${delayed} activities pushed for capacity. The plan is resource-feasible.`, changed: true };
+    }
+    if (q.type === 'optimize') {
+      setTimeout(() => this.runOptimize(), 50);
+      return { text: 'Optimize started — the Simulate tab shows the live ordering search. The best schedule is applied when it completes.' };
+    }
+    if (q.type === 'when') {
+      const c = q.chip;
+      const dateOf = (S, F, dur) => ({ s: this.fmtDate(S), f: this.fmtDate(dur > 0 ? F - 1 : F) });
+      if (c.kind === 'activity') {
+        const a = p.activities.find(x => x.id === c.id);
+        const d = dateOf(sched.S[a.id], sched.F[a.id], a.dur);
+        return { text: `${a.id} ${a.name} ${q.qtype === 'start' ? 'starts' : 'finishes'} on ${q.qtype === 'start' ? d.s : d.f} (${this.leveled ? 'AIRL leveled' : 'CPM'} schedule; start ${d.s}, finish ${d.f}).`, chips: q.chips };
+      }
+      const group = c.kind === 'wbs' ? p.activities.filter(a => a.wbs === c.id)
+        : c.kind === 'resource' ? p.activities.filter(a => (a.req || {})[c.id] > 0)
+        : p.activities.filter(a => a.name.toLowerCase().includes(String(c.id).toLowerCase()));
+      if (!group.length) return { text: 'Nothing matches that scope.', chips: q.chips };
+      const minS = Math.min(...group.map(a => sched.S[a.id]));
+      const maxF = Math.max(...group.map(a => sched.F[a.id]));
+      return { text: `${c.label}: ${group.length} activities, ${this.fmtDate(minS)} → ${this.fmtDate(Math.max(minS, maxF - 1))} (${this.leveled ? 'AIRL leveled' : 'CPM'} schedule).`, chips: q.chips };
+    }
+    if (q.type === 'critical') {
+      const crit = p.activities.filter(a => this.baseline.critical.has(a.id));
+      const names = crit.slice(0, 12).map(a => a.id + ' ' + a.name).join(', ');
+      const more = crit.length > 12 ? ` (+${crit.length - 12} more)` : '';
+      return { text: `${crit.length} critical activities (CPM zero float). Project duration ${spanOf(sched)}${unit}, finish ${this.fmtDate(sched.makespan)}.\nCritical: ${names}${more}` };
+    }
+    if (q.type === 'duration') {
+      return { text: `Project duration is ${spanOf(sched)}${unit} (${sched.makespan} elapsed days), finishing ${this.fmtDate(sched.makespan)} on the ${this.leveled ? 'AIRL leveled' : 'CPM'} schedule.` };
+    }
+    if (q.type === 'zerofloat') {
+      const zero = p.activities.filter(a => this.baseline.TF[a.id] === 0);
+      const names = zero.slice(0, 12).map(a => a.id).join(', ');
+      return { text: `${zero.length} activities have zero total float: ${names}${zero.length > 12 ? ` (+${zero.length - 12} more)` : ''}.` };
+    }
+    if (q.type === 'drag') {
+      const table = this.dragTable('cpm');
+      const top = table.rows.filter(r => r.drag > 0).slice(0, 5);
+      if (!top.length) return { text: 'No activity carries positive drag right now.' };
+      const rows = top.map(r => `${r.id} ${r.name}: +${this.project.defaultCal === 'wd5' ? r.dragWd : r.drag}${unit} (${this.fmtMoney(r.dragCost)})`).join('\n');
+      return { text: `Highest removal-based drag (CPM):\n${rows}\nFull table in the Drag Lab.` };
+    }
+    if (q.type === 'resource') {
+      const r = q.resource;
+      const asg = p.activities.filter(a => (a.req || {})[r.id] > 0);
+      const u = sched.usage[r.id]; let peak = 0; for (let t = 0; t <= sched.makespan; t++) peak = Math.max(peak, u[t]);
+      return { text: `${r.name} (${r.id}): capacity ${r.cap}/day at ${this.fmtMoney(r.rate)}/day, assigned to ${asg.length} activities, peak demand ${peak} on the current schedule.` };
+    }
+    if (q.type === 'count') {
+      const filt = Agent.chipsToFilter(q.chips);
+      const n = Agent.filterIsEmpty(filt) ? 0 : Agent.filterActivities(p, filt).length;
+      return { text: `${n} activities match your filters.`, chips: q.chips };
+    }
+    return { text: this.agentExamples().map(e => '- ' + e).join('\n'), pre: 'Try examples:' };
+  }
+
+  agentExamples() {
+    if (this.state.datasetKey === 'construction') {
+      return [
+        'Add 50% to the duration of all #Piling activities',
+        'Delay #Superstructure by 10 days',
+        'Add 3 days lag after every #Piling activity',
+        'When does #A16 start?',
+        'Show critical path',
+        'Level resources',
+      ];
+    }
+    return ['Double the duration of #J5', 'When does #J14 finish?', 'Show critical path', 'Level resources', 'Optimize'];
+  }
+
+  agentSend = async (text) => {
+    const msg = String(text || '').trim();
+    if (!msg || this.state.agent.busy || !this.state.ready) return;
+    const p = this.project;
+    this.agentPush({ role: 'user', text: msg });
+    this.agentSetBusy(true);
+    try {
+      // commands / queries first (they act immediately, like the Python agent)
+      const q = Agent.matchQuery(p, msg);
+      if (q && q.type !== 'count') {
+        const a = this.agentAnswerQuery(q);
+        this.agentPush({ role: 'agent', text: (a.pre ? a.pre + '\n' : '') + a.text, chips: a.chips || [], mode: 'rules' });
+        return;
+      }
+      // optional LLM front — its tool args are coerced through the same pipeline
+      const ag = this.state.agent;
+      if (ag.ollamaOn) {
+        try {
+          const health = await ollamaHealth(ag.ollamaUrl);
+          this.setState(s => ({ agent: { ...s.agent, ollamaHealth: health } }));
+          if (health.ok) {
+            const model = ag.ollamaModel || health.models[0];
+            if (model) {
+              const out = await ollamaChat(ag.ollamaUrl, model, p, msg);
+              if (out.toolArgs) {
+                const norm = normalizeArgs(p, out.toolArgs, msg);
+                const r = Agent.resolveEditIntent(p, msg, norm.filter);
+                if (r.ok) {
+                  this.agentPush({ role: 'agent', text: `${r.summary}\n${r.proposal.edits.length} edits proposed — review and Accept or Reject.`, chips: r.chips, proposal: r.proposal, mode: 'llm:' + model });
+                  return;
+                }
+              } else if (out.text) {
+                this.agentPush({ role: 'agent', text: out.text, chips: [], mode: 'llm:' + model });
+                return;
+              }
+            }
+          }
+        } catch (e) {
+          this.agentPush({ role: 'agent', text: 'Local model unavailable (' + e.message + ') — using the rule-based agent.', chips: [], mode: 'rules', warn: true });
+        }
+      }
+      // deterministic rule path
+      const r = Agent.resolveEditIntent(p, msg);
+      if (r.kind !== 'unknown') {
+        if (r.ok) {
+          this.agentPush({ role: 'agent', text: `${r.summary}\n${r.proposal.edits.length} edits proposed — review and Accept or Reject.`, chips: r.chips, proposal: r.proposal, mode: 'rules' });
+        } else {
+          this.agentPush({ role: 'agent', text: 'I need a clearer scope. ' + (r.warnings || []).join(' ') + '\nExample: ' + this.agentExamples()[0], chips: r.chips || [], mode: 'rules', warn: true });
+        }
+        return;
+      }
+      if (q) { // count query
+        const a = this.agentAnswerQuery(q);
+        this.agentPush({ role: 'agent', text: a.text, chips: a.chips || [], mode: 'rules' });
+        return;
+      }
+      this.agentPush({ role: 'agent', text: 'I can query the schedule or propose edits. Use # to mention activities, WBS phases, or crews.\n\nTry:\n' + this.agentExamples().map(e => '- ' + e).join('\n'), chips: [], mode: 'rules' });
+    } finally {
+      this.agentSetBusy(false);
+    }
+  };
+
+  agentDecide = (msgT, accept) => {
+    const ag = this.state.agent;
+    const idx = ag.msgs.findIndex(m => m.t === msgT);
+    if (idx < 0) return;
+    const prop = ag.msgs[idx].proposal;
+    if (!prop || prop.status !== 'pending') return;
+    this.setState(s => {
+      const msgs = s.agent.msgs.slice();
+      const i = msgs.findIndex(m => m.t === msgT);
+      if (i >= 0) msgs[i] = { ...msgs[i], proposal: { ...msgs[i].proposal, status: accept ? 'accepted' : 'rejected' } };
+      return { agent: { ...s.agent, msgs } };
+    });
+    if (!accept) {
+      this.agentPush({ role: 'agent', text: 'Proposal rejected — schedule unchanged.', chips: [], mode: 'rules' });
+      return;
+    }
+    // apply + replan (same rebuild as the Data tab's Apply & re-solve)
+    const E = this.E;
+    const before = this.span(this.curSchedule());
+    const wasLeveled = !!(this.leveled && this.leveled.ok);
+    const unit = this.unit();
+    const edited = Agent.applyEdits(this.project, prop.edits);
+    const totalDur = edited.activities.reduce((s, a) => s + a.dur, 0);
+    const horizon = Math.max(this.project.horizon, Math.ceil(totalDur * 1.6) + 20);
+    const wk5 = [1, 1, 1, 1, 1, 0, 0], wk7 = [1, 1, 1, 1, 1, 1, 1];
+    const day0 = this.project.calendars[this.project.defaultCal].day0;
+    const proj = {
+      ...edited, horizon,
+      calendars: { wd5: E.makeCalendar('wd5', '5-day week', wk5, day0, horizon), all7: E.makeCalendar('all7', '24/7', wk7, day0, horizon) },
+    };
+    const cpm = E.solveCPM(proj);
+    if (!cpm.ok) {
+      this.agentPush({ role: 'agent', text: 'Could not apply the edits: ' + cpm.error, chips: [], mode: 'rules', warn: true });
+      return;
+    }
+    this.project = proj; this.baseline = cpm;
+    this.leveled = null; this.levelEvents = null; this._opt = null; this._dragCache = {}; this._critCache = null; this._bk = null;
+    this.stopLoop();
+    let after, kind;
+    if (wasLeveled) {
+      const res = E.airl(proj, this.order);
+      this.leveled = res; this.levelEvents = res.events;
+      after = this.span(res); kind = 'AIRL leveled';
+    } else {
+      after = this.span(cpm); kind = 'CPM';
+    }
+    this.setState({
+      display: wasLeveled ? 'airl' : 'cpm',
+      anim: { ...this.state.anim, phase: 'idle', playing: false, cursor: this.levelEvents ? this.levelEvents.length : 0 },
+      editRev: this.state.editRev + 1, selection: null, draft: null, draftErrors: [],
+      convRev: this.state.convRev + 1, lastMove: null,
+      dragLab: { ...this.state.dragLab, zeroed: null, results: {} },
+    });
+    const d = after - before;
+    this.agentPush({
+      role: 'agent',
+      text: `Accepted — ${prop.edits.length} edits applied, ${kind} schedule replanned.\nProject duration ${before}${unit} → ${after}${unit} (${d >= 0 ? '+' : '−'}${Math.abs(d)}${unit}), finish ${this.fmtDate(this.curSchedule().makespan)}.`,
+      chips: [], mode: 'rules',
+    });
+  };
+
+  agentVals(st, ready) {
+    const ag = st.agent;
+    const out = {
+      agentVisible: st.tab === 'agent',
+      agMsgs: [], agBusy: ag.busy, agExamples: [], agEntities: [],
+      onAgentSend: this.agentSend, onAgentDecide: this.agentDecide,
+      agOllamaOn: ag.ollamaOn, agOllamaUrl: ag.ollamaUrl, agOllamaModel: ag.ollamaModel,
+      agStatus: ag.ollamaOn
+        ? (ag.ollamaHealth && ag.ollamaHealth.ok ? 'LOCAL LLM · ' + (ag.ollamaModel || (ag.ollamaHealth.models || [])[0] || 'auto') : 'LLM UNREACHABLE → RULES')
+        : 'RULE-BASED · NO MODEL',
+      agStatusColor: ag.ollamaOn && ag.ollamaHealth && ag.ollamaHealth.ok ? '#2F6B4F' : ag.ollamaOn ? '#C88A2D' : '#5C6B60',
+      onAgOllamaToggle: async () => {
+        const on = !this.state.agent.ollamaOn;
+        this.setState(s => ({ agent: { ...s.agent, ollamaOn: on } }));
+        if (on) {
+          const health = await ollamaHealth(this.state.agent.ollamaUrl);
+          this.setState(s => ({ agent: { ...s.agent, ollamaHealth: health } }));
+        }
+      },
+      onAgUrl: e => { const url = e.target.value || 'http://localhost:11434'; this.setState(s => ({ agent: { ...s.agent, ollamaUrl: url, ollamaHealth: null } })); },
+      onAgModel: e => { const model = e.target.value.trim(); this.setState(s => ({ agent: { ...s.agent, ollamaModel: model } })); },
+      agHealthNote: ag.ollamaOn
+        ? (ag.ollamaHealth == null ? 'checking…' : ag.ollamaHealth.ok ? 'connected · models: ' + (ag.ollamaHealth.models || []).slice(0, 4).join(', ') : 'not reachable: ' + (ag.ollamaHealth.detail || '') + ' — start with OLLAMA_ORIGINS=http://localhost:5174 ollama serve')
+        : 'The deterministic parser handles every demo prompt without a model. Toggle on to route phrasing through a local Ollama model (its tool call is still coerced through the same pipeline).',
+    };
+    if (!ready) return out;
+    out.agExamples = this.agentExamples();
+    const p = this.project;
+    const wbsNames = [...new Set(p.activities.map(a => a.wbs).filter(Boolean))];
+    out.agEntities = [
+      ...wbsNames.map(w => ({ key: 'w' + w, kind: 'wbs', label: w, insert: w.includes(' ') ? '#"' + w + '"' : '#' + w, detail: 'WBS phase' })),
+      ...p.resources.map(r => ({ key: 'r' + r.id, kind: 'resource', label: r.name, insert: r.name.includes(' ') ? '#"' + r.name + '"' : '#' + r.name, detail: r.id + ' · cap ' + r.cap })),
+      ...p.activities.map(a => ({ key: 'a' + a.id, kind: 'activity', label: a.id + ' ' + a.name, insert: '#' + a.id, detail: a.dur + this.unit() })),
+    ];
+    out.agMsgs = ag.msgs.map(m => ({
+      key: m.t, role: m.role, text: m.text, warn: !!m.warn, mode: m.mode || '',
+      chips: (m.chips || []).map(c => ({ key: c.kind + c.id, label: '#' + c.label, kind: c.kind })),
+      proposal: m.proposal ? {
+        t: m.t, status: m.proposal.status, summary: m.proposal.summary,
+        edits: m.proposal.edits.map((e, i) => ({
+          key: 'e' + i, name: e.activityId + ' ' + e.activityName,
+          field: e.field === 'duration' ? 'duration' : e.field === 'lag_after' ? 'lag → ' + e.relatedId : 'lag ← ' + e.relatedId,
+          before: e.before + (e.field === 'duration' ? this.unit() : 'd'),
+          after: e.after + (e.field === 'duration' ? this.unit() : 'd'),
+        })),
+      } : null,
+    }));
+    return out;
+  }
+
   // ---------- search settings (the prototype's Tweaks-panel props) ----------
   setTweak(patch) { this.setState({ tweaks: { ...this.tw(), ...patch } }); }
   tweakVals() {
@@ -949,7 +1220,7 @@ export default class App extends React.Component {
       onClick: () => this.setState({ objective: k }),
       style: S({ fontSize: '11.5px', fontWeight: 600, padding: '4px 12px', borderRadius: '5px', cursor: 'pointer', border: 'none', background: st.objective === k ? '#D9482B' : 'transparent', color: st.objective === k ? '#FFF3E8' : '#9DB4A8' }),
     }));
-    const tabs = [['sim', 'Simulate'], ['how', 'How it works'], ['gantt', 'Gantt'], ['drag', 'Drag Lab'], ['data', 'Data'], ['valid', 'Validation']].map(([k, label]) => ({
+    const tabs = [['sim', 'Simulate'], ['agent', 'Agent'], ['how', 'How it works'], ['gantt', 'Gantt'], ['drag', 'Drag Lab'], ['data', 'Data'], ['valid', 'Validation']].map(([k, label]) => ({
       key: k, label, onClick: () => this.setState({ tab: k, tour: k === 'sim' ? st.tour : (st.tour >= 0 ? -1 : st.tour) }),
       style: S({
         fontSize: '13px', fontWeight: 600, padding: '9px 18px', cursor: 'pointer',
@@ -969,7 +1240,7 @@ export default class App extends React.Component {
         tourVisible: false, playLabel: '▶ Play', speedChips: [], phaseText: 'Loading…', progressPct: 0,
         startDate: st.startDate, onStartDate: () => {}, refCmpVisible: false, refCmpRows: [], refCmpNote: '',
         onLevel: () => {}, onOptimize: () => {}, onReset: () => {}, optimizeLabel: 'Optimize', onPlayPause: () => {}, onStepOnce: () => {}, onSkipPhase: () => {}, onRestartTour: () => {},
-        ...this.tweakVals(), ...this.howVals(st, false),
+        ...this.tweakVals(), ...this.howVals(st, false), ...this.agentVals(st, false),
       };
     }
 
@@ -1629,6 +1900,8 @@ export default class App extends React.Component {
       ...this.tweakVals(),
       // how it works
       ...this.howVals(st, ready),
+      // scheduling agent
+      ...this.agentVals(st, ready),
     };
   }
 
@@ -1641,6 +1914,7 @@ export default class App extends React.Component {
         <TabBar v={v} />
         <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
           {v.simVisible ? <SimulateTab v={v} /> : null}
+          {v.agentVisible ? <AgentTab v={v} /> : null}
           {v.howVisible ? <HowTab v={v} /> : null}
           {v.ganttVisible ? <GanttTab v={v} /> : null}
           {v.dragVisible ? <DragLabTab v={v} /> : null}

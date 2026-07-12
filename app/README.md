@@ -39,3 +39,17 @@ The layout targets a desktop viewport (min-width 1340px).
 - **Search settings** (⚙ Search in the header): effort preset (quick/standard/deep),
   exact iteration/sample overrides, RNG seed, dependency-link toggle. Deterministic:
   same dataset + seed + budget ⇒ bit-identical schedule.
+- **Agent tab** — a PlanLab-style scheduling agent (ported from the companion
+  "Scheduling Agents" FastAPI project, `src/agent/`). Chat with `#`-mentions
+  (activities, WBS phases, crews); messages resolve through a deterministic
+  intent pipeline into reviewable edit proposals (duration ±%, set/add days,
+  delay-as-lag, lag after/before every match) — Accept applies them and the
+  engine replans (CPM + AIRL releveling). Queries answered directly: start/finish
+  dates, critical path, zero float, drag ranking, resource info, counts; commands
+  `level resources` and `optimize` drive the engine. Works fully without any
+  model (rule-based parser); toggle **Local LLM (Ollama)** in the tab to route
+  phrasing through a local model — its `propose_edits` tool call is coerced
+  through the same pipeline, so the LLM can never edit the schedule directly.
+  Browser → Ollama needs CORS: `OLLAMA_ORIGINS=http://localhost:5174 ollama serve`.
+  A model fine-tuned with the companion project's `training/` pipeline plugs in
+  by name in the Model field.
