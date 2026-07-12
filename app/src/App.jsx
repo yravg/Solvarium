@@ -1,6 +1,7 @@
 import React from 'react';
 import * as Engine from './engine/engine.js';
 import * as Agent from './agent/agent.js';
+import { runDcma, dcmaSummary } from './agent/dcma.js';
 import { ollamaHealth, ollamaChat, normalizeArgs } from './agent/ollama.js';
 import Header from './views/Header.jsx';
 import AgentTab from './views/AgentTab.jsx';
@@ -34,6 +35,7 @@ export default class App extends React.Component {
     how: { stage: 0, step: 3 }, howTwice: null, howReplay: null,
     tweaks: { ...TW_DEFAULTS }, twOpen: false,
     agent: { msgs: [], busy: false, ollamaOn: false, ollamaUrl: 'http://localhost:11434', ollamaModel: '', ollamaHealth: null },
+    updates: [], dcma: null,
   };
 
   // ---------- lifecycle ----------
@@ -110,13 +112,16 @@ export default class App extends React.Component {
       crash: { actId: (this.project.activities.find(a => a.crash) || {}).id || null, cut: 1 },
       howReplay: null, howTwice: null,
       agent: { ...this.state.agent, msgs: [], busy: false },
+      dcma: null,
     });
+    this.pushUpdate(firstLoad ? 'loaded' : 'reset', (firstLoad ? 'Loaded ' : 'Reset to ') + this.project.name, this.project.activities.length + ' activities · CPM ' + this.span(this.baseline) + this.unit());
     if (firstLoad) setTimeout(() => this.setState({ tests: this.E.runSelfTests() }), 600);
   }
 
   runLevel(animate) {
     const E = this.E;
     const res = E.airl(this.project, this.order);
+    this.pushUpdate('level', 'Leveled · AIRL', this.span(this.baseline) + this.unit() + ' CPM → ' + this.span(res) + this.unit() + ' leveled');
     this.leveled = res; this.levelEvents = res.events; this._critCache = null;
     if (animate) {
       this.setState({ display: 'airl', anim: { ...this.state.anim, phase: 'placing', playing: true, cursor: 0 }, tour: this.state.tour });
@@ -186,6 +191,7 @@ export default class App extends React.Component {
     this.order = opt.best.order.slice();
     this.leveled = opt.best.res; this.levelEvents = opt.best.res.events; this._critCache = null; this._dragCache = {};
     if (this.state.objective === 'time' && this.leveled && this.leveled.ok) this.persistBest(this.leveled.makespan, this.order);
+    this.pushUpdate('optimize', 'Optimize completed', 'best ' + this.span(this.leveled) + this.unit() + ' after ' + (opt.iter || 0).toLocaleString('en-GB') + ' evaluations');
     this.stopLoop();
     this.setState({ display: 'airl', anim: { ...this.state.anim, phase: 'done', playing: false }, convRev: this.state.convRev + 1, tour: this.state.tour === 3 ? 4 : this.state.tour });
   }
@@ -430,6 +436,7 @@ export default class App extends React.Component {
       draftErrors: [], draft: null, editRev: this.state.editRev + 1, selection: null, lastMove: null,
       dragLab: { ...this.state.dragLab, zeroed: null, results: {} }, convRev: this.state.convRev + 1,
     });
+    this.pushUpdate('data', 'Data edits applied', proj.activities.length + ' activities · CPM ' + this.span(cpm) + this.unit());
   };
 
   // ---------- benchmarks ----------
@@ -908,6 +915,21 @@ export default class App extends React.Component {
     return out;
   }
 
+  // ---------- updates feed (append-only, newest first) ----------
+  pushUpdate(kind, title, detail) {
+    this.setState(s => ({ updates: [{ t: Date.now() + Math.random(), kind, title, detail: detail || '', when: new Date() }, ...s.updates].slice(0, 60) }));
+  }
+
+  // ---------- DCMA schedule health ----------
+  runDcmaChecks = () => {
+    if (!this.state.ready) return;
+    const findings = runDcma(this.project, this.baseline);
+    const c = dcmaSummary(findings);
+    this.setState({ dcma: findings });
+    this.pushUpdate('dcma', 'DCMA checks run', `${c.pass} pass · ${c.warn} warn · ${c.fail} fail`);
+    return { findings, c };
+  };
+
   // ---------- scheduling agent (chat → deterministic proposals → replan) ----------
   agentPush(msg) {
     // functional updates throughout: several agent setStates land in one React
@@ -930,7 +952,13 @@ export default class App extends React.Component {
       this.leveled = res; this.levelEvents = res.events; this._critCache = null;
       this.setState({ display: 'airl', anim: { ...this.state.anim, phase: 'idle', playing: false, cursor: res.events.length } });
       const delayed = res.events.filter(e => e.delayed > 0).length;
+      this.pushUpdate('level', 'Leveled · AIRL (from chat)', `${before}${unit} → ${spanOf(res)}${unit} · ${delayed} pushed`);
       return { text: `Applied AIRL resource leveling. Duration ${before}${unit} → ${spanOf(res)}${unit}; ${delayed} activities pushed for capacity. The plan is resource-feasible.`, changed: true };
+    }
+    if (q.type === 'dcma') {
+      const { findings, c } = this.runDcmaChecks();
+      const bad = findings.filter(f => f.status !== 'pass').map(f => `${f.status.toUpperCase()} — ${f.title}: ${f.message}`);
+      return { text: `DCMA schedule health: ${c.pass} pass · ${c.warn} warn · ${c.fail} fail.` + (bad.length ? '\n' + bad.join('\n') : '\nAll checks clean.') + '\nFull table on the Validation tab.' };
     }
     if (q.type === 'optimize') {
       setTimeout(() => this.runOptimize(), 50);
@@ -994,11 +1022,14 @@ export default class App extends React.Component {
         'Delay #Superstructure by 10 days',
         'Add 3 days lag after every #Piling activity',
         'When does #A16 start?',
+        'Add a new activity "Curing" of 5 days between #A12 and #A14',
+        'Remove activity #A27',
         'Show critical path',
+        'Run DCMA checks',
         'Level resources',
       ];
     }
-    return ['Double the duration of #J5', 'When does #J14 finish?', 'Show critical path', 'Level resources', 'Optimize'];
+    return ['Double the duration of #J5', 'When does #J14 finish?', 'Show critical path', 'Run DCMA checks', 'Level resources', 'Optimize'];
   }
 
   agentSend = async (text) => {
@@ -1013,6 +1044,22 @@ export default class App extends React.Component {
       if (q && q.type !== 'count') {
         const a = this.agentAnswerQuery(q);
         this.agentPush({ role: 'agent', text: (a.pre ? a.pre + '\n' : '') + a.text, chips: a.chips || [], mode: 'rules' });
+        return;
+      }
+      // structural edits (add/remove activity)
+      const struct = Agent.parseStructural(p, msg);
+      if (struct) {
+        if (struct.error) {
+          this.agentPush({ role: 'agent', text: struct.error, chips: [], mode: 'rules', warn: true });
+          return;
+        }
+        const sp = Agent.buildStructuralProposal(p, struct);
+        this.agentPush({
+          role: 'agent',
+          text: `${sp.summary}\nReview the structural change and Accept or Reject.`,
+          chips: [], mode: 'rules',
+          proposal: { id: 'sp' + Date.now(), status: 'pending', summary: sp.summary, structural: sp.structural, rows: sp.rows },
+        });
         return;
       }
       // optional LLM front — its tool args are coerced through the same pipeline
@@ -1077,6 +1124,7 @@ export default class App extends React.Component {
     });
     if (!accept) {
       this.agentPush({ role: 'agent', text: 'Proposal rejected — schedule unchanged.', chips: [], mode: 'rules' });
+      this.pushUpdate('rejected', 'Proposal rejected', prop.summary);
       return;
     }
     // apply + replan (same rebuild as the Data tab's Apply & re-solve)
@@ -1084,7 +1132,7 @@ export default class App extends React.Component {
     const before = this.span(this.curSchedule());
     const wasLeveled = !!(this.leveled && this.leveled.ok);
     const unit = this.unit();
-    const edited = Agent.applyEdits(this.project, prop.edits);
+    const edited = prop.structural ? Agent.applyStructural(this.project, prop.structural) : Agent.applyEdits(this.project, prop.edits);
     const totalDur = edited.activities.reduce((s, a) => s + a.dur, 0);
     const horizon = Math.max(this.project.horizon, Math.ceil(totalDur * 1.6) + 20);
     const wk5 = [1, 1, 1, 1, 1, 0, 0], wk7 = [1, 1, 1, 1, 1, 1, 1];
@@ -1100,6 +1148,7 @@ export default class App extends React.Component {
     }
     this.project = proj; this.baseline = cpm;
     this.leveled = null; this.levelEvents = null; this._opt = null; this._dragCache = {}; this._critCache = null; this._bk = null;
+    if (prop.structural) { this.order = E.makeOrder(proj, 'LST'); this.orderRule = 'LST'; }
     this.stopLoop();
     let after, kind;
     if (wasLeveled) {
@@ -1117,18 +1166,21 @@ export default class App extends React.Component {
       dragLab: { ...this.state.dragLab, zeroed: null, results: {} },
     });
     const d = after - before;
+    const what = prop.structural ? 'structural change applied' : `${prop.edits.length} edits applied`;
     this.agentPush({
       role: 'agent',
-      text: `Accepted — ${prop.edits.length} edits applied, ${kind} schedule replanned.\nProject duration ${before}${unit} → ${after}${unit} (${d >= 0 ? '+' : '−'}${Math.abs(d)}${unit}), finish ${this.fmtDate(this.curSchedule().makespan)}.`,
+      text: `Accepted — ${what}, ${kind} schedule replanned.\nProject duration ${before}${unit} → ${after}${unit} (${d >= 0 ? '+' : '−'}${Math.abs(d)}${unit}), finish ${this.fmtDate(this.curSchedule().makespan)}.`,
       chips: [], mode: 'rules',
     });
+    this.pushUpdate('accepted', prop.structural ? 'Structural change accepted' : 'Proposal accepted', `${prop.summary} · ${before}${unit} → ${after}${unit}`);
+    if (this.state.dcma) this.runDcmaChecks(); // keep the health table current
   };
 
   agentVals(st, ready) {
     const ag = st.agent;
     const out = {
       agentVisible: st.tab === 'agent',
-      agMsgs: [], agBusy: ag.busy, agExamples: [], agEntities: [],
+      agMsgs: [], agBusy: ag.busy, agExamples: [], agEntities: [], agUpdates: [],
       onAgentSend: this.agentSend, onAgentDecide: this.agentDecide,
       agOllamaOn: ag.ollamaOn, agOllamaUrl: ag.ollamaUrl, agOllamaModel: ag.ollamaModel,
       agStatus: ag.ollamaOn
@@ -1163,13 +1215,23 @@ export default class App extends React.Component {
       chips: (m.chips || []).map(c => ({ key: c.kind + c.id, label: '#' + c.label, kind: c.kind })),
       proposal: m.proposal ? {
         t: m.t, status: m.proposal.status, summary: m.proposal.summary,
-        edits: m.proposal.edits.map((e, i) => ({
-          key: 'e' + i, name: e.activityId + ' ' + e.activityName,
-          field: e.field === 'duration' ? 'duration' : e.field === 'lag_after' ? 'lag → ' + e.relatedId : 'lag ← ' + e.relatedId,
-          before: e.before + (e.field === 'duration' ? this.unit() : 'd'),
-          after: e.after + (e.field === 'duration' ? this.unit() : 'd'),
-        })),
+        structural: !!m.proposal.structural,
+        edits: m.proposal.structural
+          ? m.proposal.rows
+          : m.proposal.edits.map((e, i) => ({
+            key: 'e' + i, name: e.activityId + ' ' + e.activityName,
+            field: e.field === 'duration' ? 'duration' : e.field === 'lag_after' ? 'lag → ' + e.relatedId : 'lag ← ' + e.relatedId,
+            before: e.before + (e.field === 'duration' ? this.unit() : 'd'),
+            after: e.after + (e.field === 'duration' ? this.unit() : 'd'),
+          })),
       } : null,
+    }));
+    const KIND_LBL = { accepted: 'ACCEPT', rejected: 'REJECT', level: 'LEVEL', optimize: 'OPTIMIZE', dcma: 'DCMA', data: 'DATA', loaded: 'LOAD', reset: 'RESET' };
+    const KIND_CLR = { accepted: '#2F6B4F', rejected: '#8A8264', level: '#3E7CB1', optimize: '#D9482B', dcma: '#7D5BA6', data: '#C88A2D', loaded: '#5C6B60', reset: '#5C6B60' };
+    out.agUpdates = st.updates.slice(0, 30).map(u => ({
+      key: u.t, title: u.title, detail: u.detail,
+      kind: KIND_LBL[u.kind] || u.kind.toUpperCase(), color: KIND_CLR[u.kind] || '#5C6B60',
+      time: String(u.when.getHours()).padStart(2, '0') + ':' + String(u.when.getMinutes()).padStart(2, '0'),
     }));
     return out;
   }
@@ -1551,6 +1613,21 @@ export default class App extends React.Component {
       { label: 'IMPROVEMENT', value: '−40 d', sub: 'P6 312 · Spider 249', bg: '#FBF7EE', color: '#D9482B', labelColor: '#8A8264' },
     ].map((s, i) => ({ ...s, key: 'S' + i }));
 
+    // ------- DCMA (Validation tab) -------
+    const dcmaF = st.dcma;
+    const DCMA_CLR = { pass: '#2F6B4F', warn: '#C88A2D', fail: '#D9482B' };
+    const vDcmaRows = (dcmaF || []).map(f => ({
+      key: f.id, title: f.title, message: f.message,
+      mark: f.status.toUpperCase(), color: DCMA_CLR[f.status],
+      ids: f.ids.slice(0, 8).join(', ') + (f.ids.length > 8 ? ` (+${f.ids.length - 8})` : ''),
+    }));
+    let vDcmaSummary = 'not run yet', vDcmaColor = '#8A8264';
+    if (dcmaF) {
+      const c = dcmaSummary(dcmaF);
+      vDcmaSummary = `${c.pass} pass · ${c.warn} warn · ${c.fail} fail`;
+      vDcmaColor = c.fail ? '#D9482B' : c.warn ? '#C88A2D' : '#2F6B4F';
+    }
+
     // ------- gantt tab (P6-style table + timeline) -------
     const gt = st.gantt || { zoom: 'week', links: null };
     const nAct = p.activities.length;
@@ -1896,6 +1973,7 @@ export default class App extends React.Component {
       onRerunTests: () => this.setState({ tests: this.E.runSelfTests() }),
       vBenches, vAuditRows, vAuditMark: audit.ok && (this.leveled ? auditOverN === 0 : true) ? '✓ CLEAN' : '⚠', vAuditColor: audit.ok ? '#2F6B4F' : '#D9482B',
       vMethod, vChanges, vChangeStats,
+      vDcmaRows, vDcmaSummary, vDcmaColor, vDcmaHas: !!dcmaF, onRunDcma: this.runDcmaChecks,
       // search settings
       ...this.tweakVals(),
       // how it works

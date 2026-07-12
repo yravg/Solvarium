@@ -171,6 +171,24 @@ export default function AgentTab({ v }) {
           </div>
         </div>
 
+        <div style={{ ...card, display: 'flex', flexDirection: 'column', minHeight: 120, maxHeight: 300 }}>
+          <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC', flex: 'none' }}><span style={secLbl}>UPDATES</span></div>
+          <div style={{ flex: 1, overflowY: 'auto', padding: '6px 12px 10px' }}>
+            {v.agUpdates.length === 0 ? (
+              <div style={{ fontSize: 11, color: '#9A9078', padding: '6px 0', lineHeight: 1.5 }}>Every schedule-changing event lands here: accepted proposals, leveling, optimizer runs, DCMA checks, data edits.</div>
+            ) : v.agUpdates.map(u => (
+              <div key={u.key} style={{ display: 'flex', gap: 7, alignItems: 'baseline', padding: '3.5px 0', borderBottom: '1px dotted #EAE0CC' }}>
+                <span style={{ fontFamily: mono, fontSize: 8, fontWeight: 700, letterSpacing: '.06em', color: u.color, width: 52, flex: 'none' }}>{u.kind}</span>
+                <span style={{ minWidth: 0, flex: 1 }}>
+                  <span style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#3E4B41' }}>{u.title}</span>
+                  {u.detail ? <span style={{ display: 'block', fontFamily: mono, fontSize: 9, color: '#8A8264', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{u.detail}</span> : null}
+                </span>
+                <span style={{ fontFamily: mono, fontSize: 8.5, color: '#B3A88C', flex: 'none' }}>{u.time}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
         <div style={{ ...card, padding: '10px 12px', fontSize: 11.5, lineHeight: 1.6, color: '#5C6B60' }}>
           <strong style={{ color: '#3E4B41' }}>The model never edits the schedule.</strong> Your message (or the LLM's tool call) is resolved by a deterministic pipeline into a scoped filter + operation; you review the exact before → after values; Accept applies them and the engine replans — CPM instantly, and AIRL releveling if the plan was leveled. Lags and durations land on the engine's working-day grid.
         </div>

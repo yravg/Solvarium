@@ -312,11 +312,131 @@ export function resolveEditIntent(project, message, filtOverride) {
   };
 }
 
+// ----------------------------------------------------------- structural edits
+// add/remove activities from chat — the piece the Python backend classified
+// (add-activity-between) but never applied. Deterministic and reviewable like
+// every other proposal.
+export function parseStructural(project, message) {
+  const text = message.trim();
+  const lower = text.toLowerCase();
+
+  // remove/delete activity #A12 | "name"
+  let m = text.match(/(?:remove|delete|drop)\s+(?:the\s+)?activity\s+(?:#?"([^"]+)"|#?([A-Za-z0-9][\w-]*))/i);
+  if (!m && /^(?:remove|delete|drop)\s+#/i.test(text)) m = text.match(/(?:remove|delete|drop)\s+(?:#"([^"]+)"|#([A-Za-z0-9][\w-]*))/i);
+  if (m) {
+    const tok = m[1] || m[2];
+    const c = resolveMention(project, tok);
+    if (c && c.kind === 'activity') return { type: 'remove', id: c.id };
+    return { type: 'remove', id: null, error: `No activity matches "${tok}".` };
+  }
+
+  // add/insert/create [new] [N day] activity "Name" [of N days] (after|before) #X | between #X and #Y
+  if (!/\b(?:add|insert|create)\b/.test(lower) || !/\bactivity\b/.test(lower)) return null;
+  m = text.match(/(?:add|insert|create)\s+(?:a\s+|an\s+)?(?:new\s+)?(?:(\d+(?:\.\d+)?)[\s-]*(?:day|days|d)\s+)?activity\s+(?:called\s+|named\s+)?(?:"([^"]+)"|'([^']+)')?\s*(?:of\s+(\d+(?:\.\d+)?)\s*(?:day|days|d)\s*)?(after|before|between)\s+(?:#"([^"]+)"|#?([A-Za-z0-9][\w-]*))(?:\s+and\s+(?:#"([^"]+)"|#?([A-Za-z0-9][\w-]*)))?/i);
+  if (!m) return { type: 'add', error: 'Say it like: Add a new activity "Curing" of 5 days after #A9 — or … between #A9 and #A12.' };
+  const dur = Math.max(0, Math.round(parseFloat(m[1] || m[4] || '5')));
+  const name = (m[2] || m[3] || 'New activity').trim();
+  const mode = m[5].toLowerCase();
+  const aTok = m[6] || m[7];
+  const bTok = m[8] || m[9];
+  const a = resolveMention(project, aTok);
+  if (!a || a.kind !== 'activity') return { type: 'add', error: `No activity matches "${aTok}".` };
+  let b = null;
+  if (mode === 'between') {
+    if (!bTok) return { type: 'add', error: 'Between needs two anchors: … between #A9 and #A12.' };
+    b = resolveMention(project, bTok);
+    if (!b || b.kind !== 'activity') return { type: 'add', error: `No activity matches "${bTok}".` };
+  }
+  return { type: 'add', name, dur, mode, aId: a.id, bId: b ? b.id : null };
+}
+
+export function nextActivityId(project) {
+  const prefix = /^[A-Za-z]+/.exec(project.activities[0].id)?.[0] || 'A';
+  let n = project.activities.length + 1;
+  const ids = new Set(project.activities.map(x => x.id.toUpperCase()));
+  while (ids.has((prefix + n).toUpperCase())) n++;
+  return prefix + n;
+}
+
+export function buildStructuralProposal(project, parsed) {
+  const byId = new Map(project.activities.map(a => [a.id, a]));
+  if (parsed.type === 'remove') {
+    const act = byId.get(parsed.id);
+    const succs = project.activities.filter(x => (x.preds || []).some(p => p.id === act.id));
+    const rows = [{ key: 'r0', name: act.id + ' ' + act.name, field: 'removed', before: act.dur + 'd', after: '—' }];
+    for (const s of succs) {
+      const keep = s.preds.filter(p => p.id !== act.id).map(p => p.id);
+      const bridged = [...new Set([...keep, ...act.preds.map(p => p.id)])];
+      rows.push({ key: 'r' + s.id, name: s.id + ' ' + s.name, field: 'predecessors', before: s.preds.map(p => p.id).join(', ') || '—', after: bridged.join(', ') || '—' });
+    }
+    return {
+      structural: parsed, rows,
+      summary: `I will remove ${act.id} ${act.name} and bridge its ${succs.length} successor link(s) to its predecessors, so the chain stays connected.`,
+    };
+  }
+  // add
+  const newId = nextActivityId(project);
+  const a = byId.get(parsed.aId);
+  const b = parsed.bId ? byId.get(parsed.bId) : null;
+  const rows = [];
+  let summary;
+  if (parsed.mode === 'between') {
+    rows.push({ key: 'n0', name: newId + ' ' + parsed.name, field: 'added', before: '—', after: parsed.dur + 'd, after ' + a.id });
+    const keep = b.preds.filter(p => p.id !== a.id).map(p => p.id);
+    rows.push({ key: 'n1', name: b.id + ' ' + b.name, field: 'predecessors', before: b.preds.map(p => p.id).join(', ') || '—', after: [...keep, newId].join(', ') });
+    summary = `I will insert ${newId} "${parsed.name}" (${parsed.dur}d) between ${a.id} and ${b.id}: it follows ${a.id}, and ${b.id} now waits for it.`;
+  } else if (parsed.mode === 'after') {
+    rows.push({ key: 'n0', name: newId + ' ' + parsed.name, field: 'added', before: '—', after: parsed.dur + 'd, after ' + a.id });
+    summary = `I will add ${newId} "${parsed.name}" (${parsed.dur}d) after ${a.id}. No successors are re-pointed — say "between" to splice into a chain.`;
+  } else {
+    rows.push({ key: 'n0', name: newId + ' ' + parsed.name, field: 'added', before: '—', after: parsed.dur + 'd, before ' + a.id });
+    rows.push({ key: 'n1', name: a.id + ' ' + a.name, field: 'predecessors', before: a.preds.map(p => p.id).join(', ') || '—', after: [...a.preds.map(p => p.id), newId].join(', ') });
+    summary = `I will add ${newId} "${parsed.name}" (${parsed.dur}d) as a new predecessor of ${a.id}.`;
+  }
+  return { structural: { ...parsed, newId }, rows, summary };
+}
+
+export function applyStructural(project, structural) {
+  const acts = project.activities.map(x => ({ ...x, preds: (x.preds || []).map(p => ({ ...p })), req: { ...x.req } }));
+  const byId = new Map(acts.map(x => [x.id, x]));
+  if (structural.type === 'remove') {
+    const act = byId.get(structural.id);
+    const out = acts.filter(x => x.id !== structural.id);
+    for (const s of out) {
+      if (!s.preds.some(p => p.id === structural.id)) continue;
+      const keep = s.preds.filter(p => p.id !== structural.id);
+      const have = new Set(keep.map(p => p.id));
+      for (const p of act.preds) if (!have.has(p.id)) { keep.push({ ...p }); have.add(p.id); }
+      s.preds = keep;
+    }
+    return { ...project, activities: out };
+  }
+  const a = byId.get(structural.aId);
+  const neu = {
+    id: structural.newId, name: structural.name, dur: structural.dur,
+    preds: [], req: {}, crash: null,
+    cal: a.cal || project.defaultCal, wbs: a.wbs,
+  };
+  if (structural.mode === 'between') {
+    neu.preds = [{ id: structural.aId, type: 'FS', lag: 0 }];
+    const b = byId.get(structural.bId);
+    b.preds = [...b.preds.filter(p => p.id !== structural.aId), { id: neu.id, type: 'FS', lag: 0 }];
+  } else if (structural.mode === 'after') {
+    neu.preds = [{ id: structural.aId, type: 'FS', lag: 0 }];
+  } else {
+    a.preds = [...a.preds, { id: neu.id, type: 'FS', lag: 0 }];
+  }
+  const idx = acts.indexOf(a);
+  acts.splice(structural.mode === 'before' ? idx : idx + 1, 0, neu);
+  return { ...project, activities: acts };
+}
+
 // ----------------------------------------------------------- queries (fallback answers)
 export function matchQuery(project, message) {
   const lower = message.toLowerCase();
   if (/\b(level\s+resources?|resource[- ]constrained|run\s+rcs|rcs\s+level|resolve\s+resource\s+(conflicts?|contention)|level\s+the\s+schedule)\b/.test(lower)) return { type: 'level' };
   if (/\b(optimi[sz]e|run\s+the\s+search|search\s+orderings)\b/.test(lower)) return { type: 'optimize' };
+  if (/\b(dcma|schedule\s+health|14[- ]point)\b/.test(lower)) return { type: 'dcma' };
   const m = lower.match(/when\s+(?:does|is|will)\s+.+?\s+(start|finish|end)/);
   if (m) {
     const chips = collectChips(project, message);

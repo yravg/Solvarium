@@ -87,6 +87,27 @@ export default function ValidationTab({ v }) {
         ))}
         <div style={card}>
           <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid #EAE0CC' }}>
+            <span style={secLbl}>DCMA SCHEDULE HEALTH</span>
+            <span style={{ fontSize: 11.5, color: v.vDcmaColor }}>{v.vDcmaSummary}</span>
+            <div style={{ flex: 1 }} />
+            <button onClick={v.onRunDcma} className="hv-deep" style={{ fontSize: 11.5, fontWeight: 600, padding: '5px 12px', borderRadius: 6, border: '1px solid #14332C', background: '#14332C', color: '#F2EBDD', cursor: 'pointer' }}>{v.vDcmaHas ? 'Re-run' : 'Run checks'}</button>
+          </div>
+          {v.vDcmaHas ? (
+            <div style={{ padding: '6px 14px 10px', display: 'flex', flexDirection: 'column' }}>
+              {v.vDcmaRows.map(r => (
+                <div key={r.key} style={{ display: 'flex', gap: 10, alignItems: 'baseline', padding: '4px 0', borderBottom: '1px dotted #EAE0CC' }}>
+                  <span style={{ fontFamily: mono, fontSize: 9.5, fontWeight: 700, color: r.color, width: 36, flex: 'none' }}>{r.mark}</span>
+                  <span style={{ fontSize: 11.5, fontWeight: 600, color: '#3E4B41', width: 158, flex: 'none' }}>{r.title}</span>
+                  <span style={{ fontFamily: mono, fontSize: 10, color: '#5C6B60', flex: 1 }}>{r.message}{r.ids ? ' — ' + r.ids : ''}</span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div style={{ padding: '10px 14px', fontSize: 11, lineHeight: 1.5, color: '#8A8264' }}>DCMA-style 11-check suite (logic, leads/lags, link types, float, durations, critical density, unassigned work) against the CPM pass. Also runs from chat: “Run DCMA checks”.</div>
+          )}
+        </div>
+        <div style={card}>
+          <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid #EAE0CC' }}>
             <span style={secLbl}>FEASIBILITY AUDIT — CURRENT SCHEDULE</span>
             <div style={{ flex: 1 }} />
             <span style={{ fontFamily: mono, fontSize: 11, fontWeight: 700, color: v.vAuditColor }}>{v.vAuditMark}</span>
