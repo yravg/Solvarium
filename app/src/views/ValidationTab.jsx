@@ -1,0 +1,105 @@
+import React from 'react';
+import sx from '../util/sx.js';
+
+const mono = "'IBM Plex Mono',monospace";
+const card = { background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8 };
+const secLbl = { fontFamily: mono, fontSize: 10, fontWeight: 600, letterSpacing: '.13em', color: '#5C6B60' };
+
+export default function ValidationTab({ v }) {
+  return (
+    <div style={{ height: '100%', display: 'grid', gridTemplateColumns: '1.15fr .85fr', gap: 12, padding: '12px 18px', minHeight: 0 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
+        <div style={{ flex: 1, minHeight: 0, ...card, display: 'flex', flexDirection: 'column' }}>
+          <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'center', gap: 12, borderBottom: '1px solid #EAE0CC' }}>
+            <span style={secLbl}>ENGINE SELF-TESTS</span>
+            <span style={{ fontSize: 11.5, color: v.vTestSummaryColor }}>{v.vTestSummary}</span>
+            <div style={{ flex: 1 }} />
+            <button onClick={v.onRerunTests} className="hv-deep" style={{ fontSize: 11.5, fontWeight: 600, padding: '5px 12px', borderRadius: 6, border: '1px solid #14332C', background: '#14332C', color: '#F2EBDD', cursor: 'pointer' }}>Re-run</button>
+          </div>
+          <div style={{ flex: 1, overflowY: 'auto', padding: '8px 14px' }}>
+            {v.vTests.map(t => (
+              <div key={t.key} style={{ display: 'flex', gap: 10, padding: '8px 10px', borderRadius: 6, marginBottom: 6, background: t.bg, border: '1px solid ' + t.border }}>
+                <span style={{ fontFamily: mono, fontSize: 11, fontWeight: 700, color: t.markColor, flex: 'none', width: 38 }}>{t.mark}</span>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div style={{ fontSize: 12.5, fontWeight: 600, color: '#16261F' }}>{t.name}</div>
+                  <div style={{ fontFamily: mono, fontSize: 10, color: '#5C6B60', marginTop: 2 }}>expected: {t.expected}</div>
+                  <div style={{ fontFamily: mono, fontSize: 10, color: t.gotColor }}>got:&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; {t.got}</div>
+                </div>
+                <span style={{ fontFamily: mono, fontSize: 9.5, color: '#B3A88C', flex: 'none' }}>{t.ms}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div style={{ flex: 'none', ...card }}>
+          <div style={{ padding: '10px 14px 7px', borderBottom: '1px solid #EAE0CC' }}><span style={secLbl}>METHOD</span></div>
+          <div style={{ padding: '10px 14px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 18px' }}>
+            {v.vMethod.map(m => (
+              <div key={m.key} style={{ fontSize: 11, lineHeight: 1.5, color: '#5C6B60', display: 'flex', gap: 7 }}><span style={{ color: '#D9482B', fontWeight: 700 }}>·</span><span><strong style={{ color: '#3E4B41' }}>{m.head}</strong> {m.body}</span></div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0, overflowY: 'auto' }}>
+        <div style={{ background: '#FBF7EE', border: '1px solid #D9482B', borderRadius: 8 }}>
+          <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'baseline', gap: 10, borderBottom: '1px solid #EAE0CC' }}>
+            <span style={{ ...secLbl, color: '#B4451F' }}>ALGORITHM UPDATE — SEARCH V2</span>
+            <div style={{ flex: 1 }} />
+            <span style={{ fontFamily: mono, fontSize: 9.5, color: '#8A8264' }}>this build</span>
+          </div>
+          <div style={{ padding: '8px 14px 4px', display: 'flex', flexDirection: 'column', gap: 5 }}>
+            {v.vChanges.map(m => (
+              <div key={m.key} style={{ fontSize: 11, lineHeight: 1.5, color: '#5C6B60', display: 'flex', gap: 7 }}><span style={{ color: '#D9482B', fontWeight: 700 }}>+</span><span><strong style={{ color: '#3E4B41' }}>{m.head}</strong> {m.body}</span></div>
+            ))}
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, padding: '8px 14px 12px' }}>
+            {v.vChangeStats.map(s => (
+              <div key={s.key} style={{ border: '1px solid #EAE0CC', borderRadius: 6, padding: '7px 9px', background: s.bg }}>
+                <div style={{ fontFamily: mono, fontSize: 8.5, letterSpacing: '.1em', color: s.labelColor }}>{s.label}</div>
+                <div style={{ fontFamily: mono, fontSize: 15, fontWeight: 700, color: s.color, marginTop: 2 }}>{s.value}</div>
+                <div style={{ fontFamily: mono, fontSize: 8.5, color: s.labelColor, marginTop: 1 }}>{s.sub}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+        {v.vBenches.map(b => (
+          <div key={b.key} style={card}>
+            <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid #EAE0CC' }}>
+              <span style={secLbl}>{b.title}</span>
+              <div style={{ flex: 1 }} />
+              <button onClick={b.onRun} style={sx(b.btnStyle)}>{b.btnLabel}</button>
+            </div>
+            {b.running ? (
+              <div style={{ margin: '10px 14px 0', height: 5, borderRadius: 3, background: '#EAE0CC', overflow: 'hidden' }}>
+                <div style={{ height: '100%', width: b.progressPct + '%', background: '#D9482B', transition: 'width .2s' }} />
+              </div>
+            ) : null}
+            <div style={{ padding: '8px 14px 6px', display: 'flex', flexDirection: 'column', gap: 2 }}>
+              {b.rows.map(r => (
+                <div key={r.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontFamily: mono, fontSize: 11, padding: '3px 0', borderBottom: '1px dotted #EAE0CC' }}>
+                  <span style={{ color: '#8A8264' }}>{r.label}</span>
+                  <span style={{ color: r.color, fontWeight: r.weight }}>{r.value}</span>
+                </div>
+              ))}
+            </div>
+            <div style={{ padding: '0 14px 12px', fontSize: 10.5, lineHeight: 1.5, color: '#8A8264' }}>{b.note}</div>
+          </div>
+        ))}
+        <div style={card}>
+          <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid #EAE0CC' }}>
+            <span style={secLbl}>FEASIBILITY AUDIT — CURRENT SCHEDULE</span>
+            <div style={{ flex: 1 }} />
+            <span style={{ fontFamily: mono, fontSize: 11, fontWeight: 700, color: v.vAuditColor }}>{v.vAuditMark}</span>
+          </div>
+          <div style={{ padding: '8px 14px 12px', display: 'flex', flexDirection: 'column', gap: 2 }}>
+            {v.vAuditRows.map(r => (
+              <div key={r.key} style={{ display: 'flex', justifyContent: 'space-between', fontFamily: mono, fontSize: 11, padding: '3px 0', borderBottom: '1px dotted #EAE0CC' }}>
+                <span style={{ color: '#8A8264' }}>{r.label}</span><span style={{ color: r.color, fontWeight: 600 }}>{r.value}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
