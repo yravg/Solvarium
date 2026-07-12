@@ -53,3 +53,11 @@ The layout targets a desktop viewport (min-width 1340px).
   Browser → Ollama needs CORS: `OLLAMA_ORIGINS=http://localhost:5174 ollama serve`.
   A model fine-tuned with the companion project's `training/` pipeline plugs in
   by name in the Model field.
+  Structural edits work from chat too — `Add a new activity "Curing" of 5 days
+  between #A12 and #A14`, `Remove activity #A27` (successor links are bridged) —
+  and an **Updates feed** in the tab logs every schedule-changing event
+  (accepted/rejected proposals, leveling, optimizer runs, data edits, DCMA runs).
+- **DCMA schedule health** (Validation tab, or "Run DCMA checks" in chat): the
+  companion project's check suite adapted to the AIRL model — logic (open
+  starts/sinks), leads (negative lags), lags, link types, high/negative float,
+  long durations, zero-duration demand, critical-path density, unassigned work.
