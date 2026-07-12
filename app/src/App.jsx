@@ -46,6 +46,12 @@ export default class App extends React.Component {
 
   // ---------- PSPLIB .sm import · CSV / XER export ----------
   loadUploadedSM() {
+    // single-file builds (artifact export) carry the data inline
+    const emb = typeof window !== 'undefined' && window.__AIRL_EMBED__;
+    if (emb && emb.sm) {
+      try { this.E.parseSM(emb.sm); this._customText = emb.sm; this._customName = 'j12051_2.sm'; this.setState({ customName: 'j12051_2.sm' }); } catch (e) {}
+      return;
+    }
     fetch('/uploads/j12051_2.sm').then(r => (r.ok ? r.text() : null)).then(t => {
       if (!t || this._customText) return;
       try { this.E.parseSM(t); this._customText = t; this._customName = 'j12051_2.sm'; this.setState({ customName: 'j12051_2.sm' }); } catch (e) {}
@@ -637,6 +643,11 @@ export default class App extends React.Component {
     return o.every(id => ids.has(id));
   }
   loadBestFile() {
+    const emb = typeof window !== 'undefined' && window.__AIRL_EMBED__;
+    if (emb && emb.best && Array.isArray(emb.best.order)) {
+      this._fileBest = emb.best; this._bk = null; this.forceUpdate();
+      return;
+    }
     fetch('/best-order-227.json').then(r => (r.ok ? r.json() : null)).then(j => {
       if (j && Array.isArray(j.order)) { this._fileBest = j; this._bk = null; this.forceUpdate(); }
     }).catch(() => {});
