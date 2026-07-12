@@ -1,0 +1,23 @@
+html, body { margin: 0; padding: 0; background: #F2EBDD; }
+* { box-sizing: border-box; }
+a { color: #B4451F; text-decoration: none; }
+a:hover { color: #D9482B; text-decoration: underline; }
+button { font-family: 'Space Grotesk', sans-serif; }
+input, select { font-family: 'IBM Plex Mono', monospace; }
+input:focus, select:focus { outline: 2px solid #D9482B; outline-offset: -1px; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #D4C7AC; border-radius: 6px; border: 2px solid #F2EBDD; }
+::-webkit-scrollbar-track { background: transparent; }
+@keyframes pulseCard { 0% { box-shadow: 0 0 0 0 rgba(217,72,43,.45); } 70% { box-shadow: 0 0 0 10px rgba(217,72,43,0); } 100% { box-shadow: 0 0 0 0 rgba(217,72,43,0); } }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes blinkDot { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
+
+/* hover states (the prototype's style-hover attributes) */
+.hv-deep:hover { background: #1D4038 !important; }
+.hv-flame:hover { background: #C13E24 !important; }
+.hv-cream-text:hover { color: #E8DCC8 !important; }
+.hv-paper:hover { background: #EFE6D4 !important; }
+.hv-sand:hover { background: #E8DFCB !important; }
+.hv-flame-text:hover { color: #D9482B !important; }
+.hv-split:hover { background: rgba(20,51,44,.1) !important; }
+.hv-rowcell:hover { background: #F3ECDC !important; }
