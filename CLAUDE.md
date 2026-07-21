@@ -1,0 +1,65 @@
+# AIRL Scheduling Engine — project context
+
+Production implementation lives in `app/` (Vite + React 18, plain JS/JSX).
+`project/` + `chats/` are the original Claude Design handoff bundle (reference
+only — do not edit). Full session history and decisions: `HANDOFF.md`.
+
+## Commands (run from `app/`)
+
+- `npm install` then `npm run dev` → http://localhost:5174 (port is pinned)
+- `npm run build` → `dist/`
+- `npm run test:engine` — engine self-tests + j30 optimum (=43) + j12051_2
+  stored order replay (=227 d). Must stay green.
+- `npm run test:agent` — agent pipeline: intent parsing, scoping, proposal
+  edits, apply+replan, structural add/remove, DCMA suite. Must stay green.
+- `node scripts/build-singlefile.mjs out.html` — self-contained single-file
+  build (after `npm run build`); embeds j12051_2.sm + best-order-227.json.
+
+## Architecture
+
+- `src/engine/engine.js` — the scheduling engine, copied verbatim from the
+  verified prototype. CPM (FS/SS/FF/SF + lags + working calendars), AIRL serial
+  placement, memetic ordering search (fast kernel for classic RCPSP), removal-
+  based drag, costs, audit, PSPLIB .sm parser, CSV/XER export, self-tests.
+  Deterministic: one seeded RNG; same dataset+seed+budget ⇒ identical schedule.
+  Treat as trusted math — change only with a failing test to justify it.
+- `src/App.jsx` — one class component holding all state/logic (ported from the
+  Claude Design prototype's DC class). `renderVals()` computes a flat values
+  object `v`; views are dumb renderers of `v`. Dynamic styles are CSS strings
+  parsed by `src/util/sx.js`. IMPORTANT: chained setStates must use the
+  functional form (React 18 batching bug class — see HANDOFF.md).
+- `src/views/*.jsx` — Header (dataset chips, ⚙ Search settings popover,
+  Level/Optimize, CSV/XER), KpiStrip, TabBar, SimulateTab (tour + animated
+  placement + live search), AgentTab, HowTab (7-stage algorithm walkthrough),
+  GanttTab (P6-style activities w/ WBS + splitter, Spider-style resources),
+  DragLabTab, DataTab (editable), ValidationTab (self-tests, benchmarks, DCMA,
+  audit), Footer (sim controls).
+- `src/agent/` — scheduling agent ported from the user's Python "Scheduling
+  Agents" FastAPI project (source of truth for behavior):
+  - `agent.js` — deterministic core: #-mention/plain entity chips → filter
+    (WBS ∩ resource ∩ name; no activity codes in AIRL) → intent regexes
+    (duration ±% / set / add, delay→incoming-lag, lag after/before per edge)
+    → proposal with before/after edits; structural add/remove (remove bridges
+    successor links); queries (when/critical/float/drag/resource/count).
+  - `ollama.js` — optional local LLM front; one `propose_edits` tool; args are
+    ALWAYS coerced through agent.js (the model can never edit directly).
+    Needs `OLLAMA_ORIGINS=http://localhost:5174 ollama serve`.
+  - `dcma.js` — 11-check DCMA health suite (leads check replaces start
+    constraints; milestones exempt; unassigned-work check added).
+- Durations/lags are integer working days on the engine's day grid; day 0 =
+  project start (KPI date picker, default 2024-07-15).
+- Accepting a proposal rebuilds calendars/horizon like DataTab's Apply, then
+  re-solves CPM and re-levels if a leveled plan existed; structural accepts
+  also rebuild the priority order (LST).
+- Warm starts: best-known order per project signature in localStorage +
+  `public/best-order-227.json`; searches never regress below it.
+
+## Invariants (self-tested — do not break)
+
+- j301_1: CPM 38, optimum 43; the search must reach 43 and never go below.
+- j12051_2 (`public/uploads/j12051_2.sm`): stored order replays to exactly
+  227 d (PlanLab AIRL reference: P6 312 · Spider 249 · PlanLab 227); the
+  engine currently reaches 226 d via warm-started search.
+- Drag fig1: A=3 B=3 C=2 D=0; reverse-path drag −5; calendar drag 3 > dur 2.
+- The best order from any optimizer must replay identically through plain
+  `airl(project, order)`.
