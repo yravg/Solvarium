@@ -85,6 +85,53 @@ export default function ValidationTab({ v }) {
             <div style={{ padding: '0 14px 12px', fontSize: 10.5, lineHeight: 1.5, color: '#8A8264' }}>{b.note}</div>
           </div>
         ))}
+        {v.vParity ? (
+          <div style={card} data-testid="parity-card">
+            <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid #EAE0CC' }}>
+              <span style={secLbl}>SOURCE-TOOL PARITY</span>
+              <span style={{ fontSize: 11, color: '#8A8264' }}>{v.vParity.label}</span>
+              <div style={{ flex: 1 }} />
+              <span style={{ fontFamily: mono, fontSize: 10, color: '#8A8264' }}>{v.vParity.n} activities compared</span>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 8, padding: '8px 14px 6px' }}>
+              {[
+                { label: 'MAKESPAN SOURCE', value: v.vParity.srcMk + ' d', sub: 'from file dates' },
+                { label: 'MAKESPAN OURS', value: v.vParity.ourMk + ' d', sub: (v.vParity.mkDelta >= 0 ? '+' : '') + v.vParity.mkDelta + ' d vs source', color: v.vParity.mkDelta === 0 ? '#2F6B4F' : '#B4451F' },
+                { label: 'ES WITHIN ±1 D', value: v.vParity.pct1 + '%', sub: 'mean |Δ| ' + v.vParity.meanAbs + ' d', color: v.vParity.pct1 >= 90 ? '#2F6B4F' : v.vParity.pct1 >= 60 ? '#C88A2D' : '#D9482B' },
+                { label: 'ES WITHIN ±3 D', value: v.vParity.pct3 + '%', sub: 'early start vs ours', color: v.vParity.pct3 >= 90 ? '#2F6B4F' : v.vParity.pct3 >= 60 ? '#C88A2D' : '#D9482B' },
+              ].map(s => (
+                <div key={s.label} style={{ border: '1px solid #EAE0CC', borderRadius: 6, padding: '7px 9px', background: '#FFFDF6' }}>
+                  <div style={{ fontFamily: mono, fontSize: 8.5, letterSpacing: '.1em', color: '#8A8264' }}>{s.label}</div>
+                  <div style={{ fontFamily: mono, fontSize: 15, fontWeight: 700, color: s.color || '#16261F', marginTop: 2 }}>{s.value}</div>
+                  <div style={{ fontFamily: mono, fontSize: 8.5, color: '#8A8264', marginTop: 1 }}>{s.sub}</div>
+                </div>
+              ))}
+            </div>
+            {v.vParity.reasons.length ? (
+              <div style={{ padding: '2px 14px 6px', display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                {v.vParity.reasons.map(([k, n]) => <span key={k} style={{ fontFamily: mono, fontSize: 9.5, padding: '2px 7px', borderRadius: 10, background: '#F6EBDD', color: '#8A6A3A', border: '1px solid #E5D3B8' }}>{k} · {n}</span>)}
+              </div>
+            ) : null}
+            <div style={{ padding: '4px 14px 10px' }}>
+              <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: '#8A8264', marginBottom: 3 }}>TOP DEVIATIONS (EARLY START)</div>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: mono, fontSize: 10 }}>
+                <thead><tr style={{ color: '#8A8264', textAlign: 'left' }}><th style={{ fontWeight: 600, padding: '2px 4px' }}>ID</th><th style={{ fontWeight: 600, padding: '2px 4px' }}>Name</th><th style={{ fontWeight: 600, padding: '2px 4px' }}>Source</th><th style={{ fontWeight: 600, padding: '2px 4px' }}>Ours</th><th style={{ fontWeight: 600, padding: '2px 4px', textAlign: 'right' }}>Δ</th></tr></thead>
+                <tbody>
+                  {v.vParity.top.map(d => (
+                    <tr key={d.id} style={{ borderTop: '1px dotted #EAE0CC' }}>
+                      <td style={{ padding: '2px 4px', color: '#3E4B41', whiteSpace: 'nowrap' }}>{d.id}</td>
+                      <td style={{ padding: '2px 4px', color: '#5C6B60', maxWidth: 150, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={d.name}>{d.name}</td>
+                      <td style={{ padding: '2px 4px', color: '#5C6B60', whiteSpace: 'nowrap' }}>{d.srcLabel}</td>
+                      <td style={{ padding: '2px 4px', color: '#5C6B60', whiteSpace: 'nowrap' }}>{d.oursLabel}</td>
+                      <td style={{ padding: '2px 4px', textAlign: 'right', fontWeight: 700, color: d.delta === 0 ? '#2F6B4F' : '#B4451F' }}>{d.deltaLabel}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <div style={{ fontSize: 10, lineHeight: 1.5, color: '#8A8264', marginTop: 6 }}>Read-only. Deviations are expected where the source applied constraints, actuals, calendar exceptions or non-modelled lag types; the engine schedules pure logic from day 0.</div>
+            </div>
+          </div>
+        ) : null}
         <div style={card}>
           <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid #EAE0CC' }}>
             <span style={secLbl}>DCMA SCHEDULE HEALTH</span>

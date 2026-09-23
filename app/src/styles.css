@@ -26,3 +26,12 @@ input:focus, select:focus { outline: 2px solid #D9482B; outline-offset: -1px; }
 #tl-svg text { user-select: none; }
 #tl-svg g[data-tl-bar]:hover rect { filter: brightness(1.12); }
 #tl-svg g[data-tl-bar]:hover path { filter: brightness(1.12); }
+
+/* --- universal import / export menu (appended) --- */
+.drop-overlay { position: absolute; inset: 0; z-index: 400; background: rgba(20,51,44,.72); display: flex; align-items: center; justify-content: center; pointer-events: none; animation: fadeIn .15s; }
+.drop-overlay-box { border: 2px dashed #F2EBDD; border-radius: 14px; padding: 34px 54px; color: #F2EBDD; font-size: 26px; font-weight: 700; text-align: center; background: rgba(14,36,31,.6); }
+.drop-overlay-sub { font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .12em; color: #9DB4A8; margin-top: 8px; font-weight: 500; }
+.import-panel { position: absolute; right: 18px; top: 64px; width: 380px; z-index: 300; background: #14332C; color: #F2EBDD; border-radius: 10px; box-shadow: 0 12px 40px rgba(20,40,32,.4); animation: fadeIn .2s; border: 1px solid #2C5247; }
+.export-menu { position: absolute; right: 0; top: 44px; width: 320px; background: #14332C; color: #F2EBDD; border-radius: 10px; box-shadow: 0 12px 40px rgba(20,40,32,.35); z-index: 50; padding: 8px 6px; animation: fadeIn .2s; display: flex; flex-direction: column; }
+.export-item { text-align: left; font-size: 12px; font-weight: 600; padding: 7px 10px; border-radius: 6px; border: 1px solid transparent; background: transparent; color: #E8DCC8; cursor: pointer; }
+.export-item:hover { background: #0E241F; border-color: #2C5247; color: #F2EBDD; }
