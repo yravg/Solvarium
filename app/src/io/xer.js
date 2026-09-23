@@ -1,0 +1,352 @@
+// Primavera P6 .xer import / export for the AIRL scheduling engine.
+//
+//   parseXER(text)                 -> { header, tables }          generic, lossless
+//   xerToProject(textOrParsed, o)  -> { project, meta }           engine project model
+//   projectToXER(project, res, o)  -> string                      hardened toXER
+//   roundTrip(text, o)             -> diff report
+//   decodeXERBytes(bytes)          -> string (utf-8 → cp1252 / cp1251 / gb18030 fallback)
+//
+// Engine model recap (see engine.js buildConstruction / buildFromRcpsp):
+// durations and lags are INTEGER WORKING DAYS on a day grid whose day 0 is
+// the project start; calendars are weekly 7-bool patterns (no exceptions).
+// Everything P6 knows that the engine cannot hold (actuals, constraints,
+// calendar exceptions, P6's own dates) is preserved in `meta`.
+import { makeCalendar, toXER } from '../engine/engine.js';
+
+// ------------------------------------------------------------ encoding
+export function decodeXERBytes(bytes, encoding) {
+  const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  if (encoding) return new TextDecoder(encoding).decode(u8);
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(u8); } catch (_) { /* not utf-8 */ }
+  const dec = (enc) => { try { return new TextDecoder(enc).decode(u8); } catch (_) { return null; } };
+  const c1252 = dec('windows-1252'), c1251 = dec('windows-1251'), gb = dec('gb18030');
+  const bad = (s) => (s.match(/[\uFFFD\u0080-\u009F]/g) || []).length;
+  const cyr = c1251 ? (c1251.match(/[\u0400-\u04FF]/g) || []).length : 0;
+  const latRun = c1252 ? (c1252.match(/[\u00C0-\u00FF]{4,}/g) || []).length : 0;
+  // cp1251: Cyrillic words decode as runs of accented Latin under cp1252 (rare in real text)
+  if (c1251 && cyr >= 8 && latRun >= 2 && bad(c1251) <= bad(c1252)) return c1251;
+  // gb18030: only when cp1252 shows many C1/undefined bytes and GB gives CJK
+  if (gb && c1252 && bad(c1252) > 8 && (gb.match(/[\u4E00-\u9FFF]/g) || []).length >= 4) return gb;
+  return c1252 || c1251 || new TextDecoder('utf-8').decode(u8);
+}
+
+// ------------------------------------------------------------ generic parser
+export function parseXER(text) {
+  const s = String(text);
+  if (s.charCodeAt(0) === 0xFEFF) return parseXER(s.slice(1));
+  const lines = s.split(/\r?\n/);
+  if (!lines.length || !lines[0].startsWith('ERMHDR')) throw new Error('not an XER file (missing ERMHDR)');
+  const h = lines[0].split('\t');
+  const header = { raw: lines[0], version: h[1] || '', date: h[2] || '', kind: h[3] || '', user: h[4] || '', db: h[5] || '', dbName: h[6] || '', product: h[7] || '', currency: h[8] || '' };
+  const tables = {};
+  let cur = null;
+  for (let i = 1; i < lines.length; i++) {
+    const L = lines[i];
+    if (!L) continue;
+    const tag = L.slice(0, 2);
+    if (tag === '%T') { const name = L.slice(3).trim(); cur = tables[name] || (tables[name] = { fields: [], rows: [] }); }
+    else if (tag === '%F') { if (cur) cur.fields = L.slice(3).split('\t').map(f => f.trim()); }
+    else if (tag === '%R') {
+      if (!cur) continue;
+      const v = L.slice(3).split('\t'), row = {};
+      for (let k = 0; k < cur.fields.length; k++) row[cur.fields[k]] = k < v.length ? v[k] : '';
+      cur.rows.push(row);
+    } else if (tag === '%E') break;
+  }
+  return { header, tables };
+}
+
+// ------------------------------------------------------------ helpers
+const num = (v, d = 0) => { const n = parseFloat(v); return Number.isFinite(n) ? n : d; };
+const pad = (n) => String(n).padStart(2, '0');
+const isoDate = (d) => d ? d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) : null;
+const isoDT = (d) => d ? isoDate(d) + 'T' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) : null;
+
+// P6 dates: 'YYYY-MM-DD HH:MM[:SS]'; Spider: 'YY-MM-DD HH:MM:SS'. Parsed as UTC wall-clock.
+export function parseP6Date(v) {
+  if (!v) return null;
+  const m = String(v).trim().match(/^(\d{2,4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+  if (!m) return null;
+  let y = parseInt(m[1], 10); if (m[1].length <= 2) y += y < 70 ? 2000 : 1900;
+  return new Date(Date.UTC(y, parseInt(m[2], 10) - 1, parseInt(m[3], 10), num(m[4]), num(m[5]), num(m[6])));
+}
+const dayIndex = (d, day0) => d && day0 ? Math.round((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - day0.getTime()) / 86400000) : null;
+// Excel/P6 serial (days since 1899-12-30)
+const serialToDate = (n) => new Date(Date.UTC(1899, 11, 30) + Math.round(n) * 86400000);
+
+// clndr_data: '(0||CalendarData()((0||DaysOfWeek()((0||1()())(0||2()((0||0(s|08:00|f|17:00)())))…))(0||Exceptions()(…))))'
+// day 1 = Sunday … 7 = Saturday. A day with at least one shift is a work day.
+export function parseCalendarData(blob) {
+  const s = String(blob || '');
+  const week = [1, 1, 1, 1, 1, 0, 0]; // Mon-first default
+  let shiftHours = null, hasDays = false;
+  const dow = s.indexOf('DaysOfWeek');
+  const exc = s.indexOf('Exceptions');
+  const dowBlock = dow >= 0 ? s.slice(dow, exc >= 0 && exc > dow ? exc : undefined) : '';
+  const shiftRe = /\((?:s\|(\d{1,2}):(\d{2})\|f\|(\d{1,2}):(\d{2})|f\|(\d{1,2}):(\d{2})\|s\|(\d{1,2}):(\d{2}))\)/g;
+  if (dowBlock) {
+    hasDays = true;
+    const starts = [];
+    for (let d = 1; d <= 7; d++) { const i = dowBlock.indexOf('(0||' + d + '()('); starts.push(i); }
+    for (let d = 1; d <= 7; d++) {
+      const i = starts[d - 1]; if (i < 0) { week[(d + 5) % 7] = 0; continue; }
+      let j = dowBlock.length;
+      for (let e = d + 1; e <= 7; e++) if (starts[e - 1] > i) { j = Math.min(j, starts[e - 1]); }
+      const slice = dowBlock.slice(i, j);
+      let hrs = 0, m; shiftRe.lastIndex = 0;
+      while ((m = shiftRe.exec(slice))) {
+        const sh = m[1] != null ? num(m[1]) + num(m[2]) / 60 : num(m[7]) + num(m[8]) / 60;
+        const fh = m[1] != null ? num(m[3]) + num(m[4]) / 60 : num(m[5]) + num(m[6]) / 60;
+        let h = fh - sh; if (h <= 0) h += 24; hrs += h;
+      }
+      week[(d + 5) % 7] = hrs > 0 ? 1 : 0; // P6 1=Sun → Mon-first index 6, 2=Mon → 0
+      if (hrs > 0) shiftHours = shiftHours == null ? hrs : Math.max(shiftHours, hrs);
+    }
+  }
+  // exceptions: (0||n(d|serial)(shifts…)) — with shifts = working exception, without = non-working
+  const exceptions = [];
+  if (exc >= 0) {
+    const excBlock = s.slice(exc);
+    const re = /\(d\|(\d+)\)/g; let m; const hits = [];
+    while ((m = re.exec(excBlock))) hits.push({ serial: num(m[1]), at: m.index + m[0].length });
+    hits.forEach((h, i) => {
+      const seg = excBlock.slice(h.at, i + 1 < hits.length ? hits[i + 1].at : undefined);
+      exceptions.push({ date: isoDate(serialToDate(h.serial)), working: /s\|\d{1,2}:\d{2}/.test(seg) });
+    });
+  }
+  return { week, hasDays, shiftHours, exceptions };
+}
+
+const CSTR = { CS_MSO: 'Start On', CS_MSOA: 'Start On or After', CS_MSOB: 'Start On or Before', CS_MEO: 'Finish On', CS_MEOA: 'Finish On or After', CS_MEOB: 'Finish On or Before', CS_ALAP: 'As Late As Possible', CS_MANDSTART: 'Mandatory Start', CS_MANDFIN: 'Mandatory Finish' };
+
+// ------------------------------------------------------------ importer
+export function xerToProject(textOrParsed, opts = {}) {
+  const px = typeof textOrParsed === 'string' ? parseXER(textOrParsed) : textOrParsed;
+  const T = (n) => (px.tables[n] && px.tables[n].rows) || [];
+  const warnings = [];
+  const warn = (m) => warnings.push(m);
+
+  // ---- project selection
+  const projRows = T('PROJECT');
+  const taskRows = T('TASK');
+  const taskCountBy = {}; for (const t of taskRows) taskCountBy[t.proj_id] = (taskCountBy[t.proj_id] || 0) + 1;
+  const projects = projRows.map(p => ({ id: p.proj_id, shortName: p.proj_short_name, exportFlag: p.export_flag, tasks: taskCountBy[p.proj_id] || 0, planStart: isoDT(parseP6Date(p.plan_start_date)), dataDate: isoDT(parseP6Date(p.last_recalc_date)) }));
+  let proj = null;
+  if (opts.projId != null) proj = projRows.find(p => String(p.proj_id) === String(opts.projId)) || null;
+  if (!proj) {
+    const cands = projRows.filter(p => (taskCountBy[p.proj_id] || 0) > 0);
+    const exp = cands.filter(p => p.export_flag === 'Y');
+    const pool = exp.length ? exp : (cands.length ? cands : projRows);
+    proj = pool.slice().sort((a, b) => (taskCountBy[b.proj_id] || 0) - (taskCountBy[a.proj_id] || 0))[0] || null;
+  }
+  if (!proj) throw new Error('XER has no PROJECT row');
+  const PID = proj.proj_id;
+  if (projRows.length > 1) warn('file holds ' + projRows.length + ' projects; imported "' + proj.proj_short_name + '" (' + (taskCountBy[PID] || 0) + ' tasks)');
+  const myTasks = taskRows.filter(t => t.proj_id === PID);
+  if (!myTasks.length) warn('project "' + proj.proj_short_name + '" has no TASK rows');
+
+  // ---- dates. Day 0 = data date (P6's forward pass starts there; every early
+  // date of an unstarted activity is ≥ data date), else plan start.
+  const planStart = parseP6Date(proj.plan_start_date);
+  const dataDate = parseP6Date(proj.last_recalc_date) || parseP6Date(proj.last_schedule_date);
+  const earliest = myTasks.map(t => parseP6Date(t.early_start_date) || parseP6Date(t.target_start_date) || parseP6Date(t.act_start_date)).filter(Boolean).sort((a, b) => a - b)[0] || null;
+  const d0src = opts.day0 ? parseP6Date(opts.day0) : (opts.day0From === 'planStart' ? (planStart || dataDate) : (dataDate || planStart)) || earliest || new Date(Date.UTC(2024, 0, 1));
+  const day0 = new Date(Date.UTC(d0src.getUTCFullYear(), d0src.getUTCMonth(), d0src.getUTCDate()));
+  if (earliest && dayIndex(earliest, day0) < 0) warn('some activities have early/actual starts before day 0 (' + isoDate(day0) + ' = data date); they are progressed — see meta.actuals');
+  const day0Weekday = (day0.getUTCDay() + 6) % 7; // Mon=0
+
+  // ---- calendars (weekly pattern; exceptions recorded in meta only)
+  const schedOpt = T('SCHEDOPTIONS').find(r => r.proj_id === PID) || T('SCHEDOPTIONS')[0] || {};
+  const lagCalRule = schedOpt.sched_calendar_on_relationship_lag || 'rcal_Successor';
+  const calRowsAll = T('CALENDAR');
+  const usedCal = new Set(myTasks.map(t => t.clndr_id));
+  if (proj.clndr_id) usedCal.add(proj.clndr_id);
+  const calInfo = {}; // clndr_id -> {id,name,hoursPerDay,week,exceptionsCount}
+  for (const c of calRowsAll) {
+    const cd = parseCalendarData(c.clndr_data);
+    let hpd = num(c.day_hr_cnt, 0);
+    if (!(hpd > 0)) hpd = cd.shiftHours || 8;
+    calInfo[c.clndr_id] = { id: 'C' + c.clndr_id, p6Id: c.clndr_id, name: c.clndr_name || ('Calendar ' + c.clndr_id), hoursPerDay: hpd, week: cd.week, exceptionsCount: cd.exceptions.length, exceptions: cd.exceptions, type: c.clndr_type || '', hasDays: cd.hasDays };
+  }
+  for (const id of usedCal) if (id && !calInfo[id]) { calInfo[id] = { id: 'C' + id, p6Id: id, name: 'Missing calendar ' + id, hoursPerDay: 8, week: [1, 1, 1, 1, 1, 0, 0], exceptionsCount: 0, exceptions: [], type: '', hasDays: false }; warn('calendar ' + id + ' referenced but not in CALENDAR table; assumed 5×8'); }
+  let defaultCalP6 = proj.clndr_id && calInfo[proj.clndr_id] ? proj.clndr_id : null;
+  if (!defaultCalP6) { // most used by tasks, else first
+    const cnt = {}; for (const t of myTasks) cnt[t.clndr_id] = (cnt[t.clndr_id] || 0) + 1;
+    defaultCalP6 = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || Object.keys(calInfo)[0] || null;
+  }
+  if (!defaultCalP6) { calInfo['0'] = { id: 'C0', p6Id: '0', name: 'Default 5×8', hoursPerDay: 8, week: [1, 1, 1, 1, 1, 0, 0], exceptionsCount: 0, exceptions: [], hasDays: false }; defaultCalP6 = '0'; }
+  const calId = (p6) => (calInfo[p6] ? calInfo[p6].id : calInfo[defaultCalP6].id);
+  const hpdOf = (p6) => (calInfo[p6] ? calInfo[p6].hoursPerDay : calInfo[defaultCalP6].hoursPerDay);
+  const excTotal = Object.values(calInfo).filter(c => usedCal.has(c.p6Id)).reduce((s, c) => s + c.exceptionsCount, 0);
+  if (excTotal) warn(excTotal + ' calendar exception days (holidays / working exceptions) are recorded in meta.calendars but the engine uses weekly patterns only');
+
+  // ---- WBS
+  const wbsRows = T('PROJWBS').filter(w => w.proj_id === PID || !w.proj_id);
+  const wbsById = {}; for (const w of wbsRows) wbsById[w.wbs_id] = w;
+  const wbsPath = {}; // wbs_id -> path (short names below project node)
+  const pathOf = (id, depth = 0) => {
+    if (!id || !wbsById[id] || depth > 64) return '';
+    if (wbsPath[id] != null) return wbsPath[id];
+    const w = wbsById[id];
+    if (w.proj_node_flag === 'Y') return (wbsPath[id] = '');
+    const parent = pathOf(w.parent_wbs_id, depth + 1);
+    const seg = (w.wbs_short_name || w.wbs_name || String(id)).trim();
+    return (wbsPath[id] = parent ? parent + ' / ' + seg : seg);
+  };
+  const wbs = wbsRows.map(w => ({ id: w.wbs_id, parent: w.parent_wbs_id || null, code: w.wbs_short_name || '', name: w.wbs_name || '', path: pathOf(w.wbs_id), isProjectNode: w.proj_node_flag === 'Y', seq: num(w.seq_num) }));
+
+  // ---- resources
+  const rsrcById = {}; for (const r of T('RSRC')) rsrcById[r.rsrc_id] = r;
+  const rateMax = {}; for (const rr of T('RSRCRATE')) { const q = num(rr.max_qty_per_hr, 0); if (q > 0) rateMax[rr.rsrc_id] = Math.max(rateMax[rr.rsrc_id] || 0, q); }
+  const rateCost = {}; for (const rr of T('RSRCRATE')) { const c = num(rr.cost_per_qty, 0); if (c > 0 && rateCost[rr.rsrc_id] == null) rateCost[rr.rsrc_id] = c; }
+  const taskIdSet = new Set(myTasks.map(t => t.task_id));
+  const trByTask = {}; const usedRsrc = new Set();
+  for (const x of T('TASKRSRC')) { if (!taskIdSet.has(x.task_id) || !x.rsrc_id) continue; (trByTask[x.task_id] || (trByTask[x.task_id] = [])).push(x); usedRsrc.add(x.rsrc_id); }
+  const PALETTE = ['#3E7CB1', '#2F6B4F', '#C88A2D', '#7D5BA6', '#B5473F', '#2E8B8B', '#8A6D3B', '#5B5BA6'];
+  const rsrcIdMap = {}; const usedRids = new Set();
+  const resources = [];
+  const rsrcList = [...usedRsrc].map(id => rsrcById[id] || { rsrc_id: id, rsrc_short_name: 'R' + id, rsrc_name: 'Resource ' + id, rsrc_type: 'RT_Labor' });
+  rsrcList.sort((a, b) => num(a.rsrc_seq_num) - num(b.rsrc_seq_num) || String(a.rsrc_short_name).localeCompare(String(b.rsrc_short_name)));
+  rsrcList.forEach((r, i) => {
+    let rid = (r.rsrc_short_name || r.rsrc_name || 'R' + r.rsrc_id).trim() || 'R' + r.rsrc_id;
+    if (usedRids.has(rid)) { let k = 2; while (usedRids.has(rid + '~' + k)) k++; rid = rid + '~' + k; }
+    usedRids.add(rid); rsrcIdMap[r.rsrc_id] = rid;
+    const cap = rateMax[r.rsrc_id] || num(r.def_qty_per_hr, 0) || 1;
+    const hpd = hpdOf(r.clndr_id) || 8;
+    resources.push({ id: rid, name: r.rsrc_name || rid, cap: Math.max(1, Math.round(cap)), rate: Math.round((rateCost[r.rsrc_id] || 0) * hpd), color: PALETTE[i % PALETTE.length], p6Id: r.rsrc_id, type: r.rsrc_type || '' });
+  });
+
+  // ---- activities
+  const ids = new Set(); const idOf = {}; const activities = []; const actuals = {}; const constraints = []; const p6Dates = {}; const byStatus = {}; const byType = {};
+  const dupCodes = [];
+  myTasks.sort((a, b) => num(a.task_id) - num(b.task_id));
+  for (const t of myTasks) {
+    let id = (t.task_code || ('T' + t.task_id)).trim() || ('T' + t.task_id);
+    if (ids.has(id)) { let k = 2; while (ids.has(id + '~' + k)) k++; dupCodes.push(id); id = id + '~' + k; }
+    ids.add(id); idOf[t.task_id] = id;
+    const hpd = hpdOf(t.clndr_id);
+    const isMile = t.task_type === 'TT_Mile' || t.task_type === 'TT_FinMile';
+    const dur = isMile ? 0 : Math.max(0, Math.round(num(t.target_drtn_hr_cnt, 0) / hpd));
+    const remainDays = isMile ? 0 : Math.max(0, Math.round(num(t.remain_drtn_hr_cnt, 0) / hpd));
+    activities.push({ id, name: t.task_name || id, dur, preds: [], req: {}, cal: calId(t.clndr_id), crash: null, wbs: pathOf(t.wbs_id), p6: { taskId: t.task_id, type: t.task_type, status: t.status_code, wbsId: t.wbs_id } });
+    byStatus[t.status_code || '?'] = (byStatus[t.status_code || '?'] || 0) + 1;
+    byType[t.task_type || '?'] = (byType[t.task_type || '?'] || 0) + 1;
+    const aS = parseP6Date(t.act_start_date), aF = parseP6Date(t.act_end_date);
+    if (aS || aF || (t.status_code && t.status_code !== 'TK_NotStart')) actuals[id] = { actStart: isoDT(aS), actFinish: isoDT(aF), remainDays, pct: num(t.phys_complete_pct, 0), status: t.status_code };
+    if (t.cstr_type) constraints.push({ id, type: t.cstr_type, label: CSTR[t.cstr_type] || t.cstr_type, date: isoDT(parseP6Date(t.cstr_date)) });
+    if (t.cstr_type2) constraints.push({ id, type: t.cstr_type2, label: CSTR[t.cstr_type2] || t.cstr_type2, date: isoDT(parseP6Date(t.cstr_date2)), secondary: true });
+    const ES = parseP6Date(t.early_start_date), EF = parseP6Date(t.early_end_date), LS = parseP6Date(t.late_start_date), LF = parseP6Date(t.late_end_date);
+    p6Dates[id] = { ES: isoDT(ES), EF: isoDT(EF), LS: isoDT(LS), LF: isoDT(LF), ESd: dayIndex(ES, day0), EFd: dayIndex(EF, day0), LSd: dayIndex(LS, day0), LFd: dayIndex(LF, day0), TF_days: t.total_float_hr_cnt === '' || t.total_float_hr_cnt == null ? null : Math.round(num(t.total_float_hr_cnt) / hpd), driving: t.driving_path_flag === 'Y' };
+  }
+  if (dupCodes.length) warn(dupCodes.length + ' duplicate task_code(s) suffixed with ~n: ' + dupCodes.slice(0, 5).join(', '));
+  const actById = {}; for (const a of activities) actById[a.id] = a;
+
+  // resource demand: units = target_qty_per_hr, else target_qty / (dur h)
+  for (const [tid, list] of Object.entries(trByTask)) {
+    const a = actById[idOf[tid]]; if (!a) continue;
+    const hpd = hpdOf(myTasks.find(t => t.task_id === tid)?.clndr_id);
+    for (const x of list) {
+      const rid = rsrcIdMap[x.rsrc_id]; if (!rid) continue;
+      let u = num(x.target_qty_per_hr, 0);
+      if (!(u > 0)) { const q = num(x.target_qty, 0); if (q > 0 && a.dur > 0) u = q / (a.dur * hpd); }
+      if (!(u > 0)) continue;
+      a.req[rid] = (a.req[rid] || 0) + u;
+    }
+    for (const k of Object.keys(a.req)) a.req[k] = Math.max(1, Math.round(a.req[k]));
+  }
+
+  // ---- relationships
+  let unresolved = 0, external = 0, links = 0, leads = 0, duplicates = 0;
+  const seenLink = new Set();
+  for (const p of T('TASKPRED')) {
+    if (!taskIdSet.has(p.task_id)) continue;
+    const succ = actById[idOf[p.task_id]];
+    const predId = idOf[p.pred_task_id];
+    if (!predId) { if (p.pred_proj_id && p.pred_proj_id !== PID) external++; else unresolved++; continue; }
+    const type = (p.pred_type || 'PR_FS').replace(/^PR_/, '');
+    const st = myTasks.find(t => t.task_id === p.task_id), pt = myTasks.find(t => t.task_id === p.pred_task_id);
+    const lagCal = lagCalRule === 'rcal_Predecessor' ? pt?.clndr_id : lagCalRule === 'rcal_24hr' ? null : lagCalRule === 'rcal_Project' ? proj.clndr_id : st?.clndr_id;
+    const hpd = lagCal === null ? 24 : hpdOf(lagCal);
+    const lagH = num(p.lag_hr_cnt, 0);
+    const lag = Math.round(lagH / hpd);
+    if (lag < 0) leads++;
+    const key = predId + '|' + succ.id + '|' + type;
+    if (seenLink.has(key)) { duplicates++; continue; }
+    seenLink.add(key);
+    succ.preds.push({ id: predId, type: ['FS', 'SS', 'FF', 'SF'].includes(type) ? type : 'FS', lag });
+    links++;
+  }
+  if (unresolved) warn(unresolved + ' TASKPRED rows reference unknown tasks (dropped)');
+  if (external) warn(external + ' inter-project relationships dropped (predecessor outside this project)');
+  if (leads) warn(leads + ' negative lags (leads) kept as-is');
+  if (constraints.length) warn(constraints.length + ' date constraints ignored by the engine (kept in meta.constraints): ' + Object.entries(constraints.reduce((m, c) => (m[c.type] = (m[c.type] || 0) + 1, m), {})).map(([k, v]) => k + '×' + v).join(', '));
+  const progressed = Object.keys(actuals).length;
+  if (progressed) warn(progressed + ' progressed activities: original durations kept in dur; actual dates / remaining in meta.actuals');
+  if (byType.TT_LOE) warn(byType.TT_LOE + ' level-of-effort activities imported as ordinary tasks with their P6 duration');
+
+  // ---- horizon & calendars
+  const sumDur = activities.reduce((s, a) => s + a.dur, 0);
+  const maxP6 = Math.max(0, ...Object.values(p6Dates).map(d => d.LFd || d.EFd || 0));
+  const horizon = Math.min(Math.max(60, Math.ceil(Math.max(sumDur * 1.5, maxP6 * 1.5)) + 30), 400000);
+  const calendars = {};
+  for (const c of Object.values(calInfo)) calendars[c.id] = Object.assign(makeCalendar(c.id, c.name, c.week.slice(), day0Weekday, horizon), { hoursPerDay: c.hoursPerDay, p6Id: c.p6Id });
+
+  const project = {
+    key: 'custom', name: proj.proj_short_name || 'XER import', unit: 'd', horizon, defaultCal: calInfo[defaultCalP6].id, calendars, resources,
+    activities: activities.map(a => { const { p6, ...rest } = a; return rest; }),
+    dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: currencyOf(px) || 'USD',
+    note: 'Imported from XER "' + (proj.proj_short_name || '') + '" — ' + activities.length + ' activities, ' + links + ' relationships, data date ' + (isoDT(dataDate) || 'n/a') + '.',
+    refOptimal: null, refCPM: null,
+  };
+  const meta = {
+    projShortName: proj.proj_short_name || '', projId: PID, dataDate: isoDT(dataDate), planStart: isoDT(planStart), day0: isoDate(day0), day0Weekday, lagCalendarRule: lagCalRule,
+    projects, xerVersion: px.header.version,
+    calendars: Object.values(calInfo).map(c => ({ id: c.id, p6Id: c.p6Id, name: c.name, hoursPerDay: c.hoursPerDay, week: c.week, exceptionsCount: c.exceptionsCount, exceptions: c.exceptions, used: usedCal.has(c.p6Id) })),
+    wbs, tasks: { count: activities.length, byStatus, byType, links, unresolvedLinks: unresolved, externalLinks: external, duplicateLinks: duplicates },
+    actuals, constraints, p6Dates, taskIdMap: idOf, warnings,
+  };
+  return { project, meta };
+}
+
+function currencyOf(px) {
+  const rows = (px.tables.CURRTYPE && px.tables.CURRTYPE.rows) || [];
+  const base = rows.find(r => num(r.base_exch_rate, 0) === 1) || rows[0];
+  if (base && base.curr_short_name) return base.curr_short_name === 'GBP' ? '£' : base.curr_short_name;
+  return px.header.currency && px.header.currency !== 'GBP' ? px.header.currency : (px.header.currency === 'GBP' ? '£' : null);
+}
+
+// ------------------------------------------------------------ exporter
+export function projectToXER(project, res, opts = {}) {
+  let r = res;
+  if (!r || !r.S || !r.F) { // fall back to a zero-based placement so exports never throw
+    const S = {}, F = {}; for (const a of project.activities) { S[a.id] = 0; F[a.id] = a.dur; }
+    r = Object.assign({ ok: true, S, F, makespan: Math.max(0, ...Object.values(F)) }, res || {});
+  }
+  return toXER(project, r, opts);
+}
+
+// ------------------------------------------------------------ round trip
+function linkSet(project) {
+  const s = new Map();
+  for (const a of project.activities) for (const p of a.preds || []) s.set(p.id + '|' + a.id + '|' + (p.type || 'FS'), p.lag || 0);
+  return s;
+}
+export function diffProjects(A, B) {
+  const ma = new Map(A.activities.map(a => [a.id, a])), mb = new Map(B.activities.map(a => [a.id, a]));
+  const mism = { activities: [], links: [], durations: [], lags: [], wbs: [] };
+  for (const id of ma.keys()) if (!mb.has(id)) mism.activities.push('missing in B: ' + id);
+  for (const id of mb.keys()) if (!ma.has(id)) mism.activities.push('extra in B: ' + id);
+  for (const [id, a] of ma) { const b = mb.get(id); if (!b) continue; if ((a.dur | 0) !== (b.dur | 0)) mism.durations.push(id + ': ' + a.dur + ' → ' + b.dur); if ((a.wbs || '') !== (b.wbs || '')) mism.wbs.push(id + ': "' + (a.wbs || '') + '" → "' + (b.wbs || '') + '"'); }
+  const la = linkSet(A), lb = linkSet(B);
+  for (const [k, lag] of la) { if (!lb.has(k)) mism.links.push('missing in B: ' + k); else if (lb.get(k) !== lag) mism.lags.push(k + ': ' + lag + ' → ' + lb.get(k)); }
+  for (const k of lb.keys()) if (!la.has(k)) mism.links.push('extra in B: ' + k);
+  const counts = { activities: ma.size, links: la.size, durations: ma.size, lags: la.size, wbs: ma.size };
+  const mismatches = Object.fromEntries(Object.entries(mism).map(([k, v]) => [k, v.length]));
+  return { counts, mismatches, details: mism, ok: Object.values(mismatches).every(n => n === 0) };
+}
+export function roundTrip(text, opts = {}) {
+  const first = xerToProject(text, opts);
+  const xer = projectToXER(first.project, opts.res || null, { start: first.meta.day0, hoursPerDay: opts.hoursPerDay });
+  const second = xerToProject(xer, {});
+  return Object.assign(diffProjects(first.project, second.project), { xer, first, second });
+}
