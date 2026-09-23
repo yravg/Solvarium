@@ -3,7 +3,8 @@
 // file is missing, and only counts / first-3 labels are printed.
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { readGanttWorkbook, ganttToProject, projectToGanttWorkbook, roundTrip, daysBetween, isoToSerial } from '../src/io/xlsxGantt.js';
+import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
+import { readGanttWorkbook, ganttToProject, projectToGanttWorkbook, roundTrip, daysBetween, isoToSerial, serialToIso, parseTextDate } from '../src/io/xlsxGantt.js';
 import { solveCPM } from '../src/engine/engine.js';
 
 const DIR = 'C:/Users/Enrico D. Marlon/OneDrive/(88) NexPlan Solutions/P6/(0) All P6/Excel gantt chart/';
@@ -17,10 +18,12 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('PASS  ' + msg); } e
 const info = msg => console.log('      ' + msg);
 const first3 = arr => arr.slice(0, 3).map(s => JSON.stringify(s)).join(', ');
 const vesselOf = (g, re) => g.rows.find(r => r.kind === 'vessel' && re.test(r.label));
+const annotations = g => g.rows.filter(r => r.kind !== 'vessel' && r.kind !== 'counter');
+const kindsOf = g => { const k = {}; for (const r of g.rows) k[r.kind] = (k[r.kind] || 0) + 1; return k; };
 
 function section(title, file, fn) {
   console.log(`\n— ${title} —`);
-  if (!existsSync(file)) { skip++; console.log(`SKIP  fixture missing: ${file.split('/').pop()}`); return null; }
+  if (file && !existsSync(file)) { skip++; console.log(`SKIP  fixture missing: ${file.split('/').pop()}`); return null; }
   try { return fn(); } catch (e) { fail++; console.log('FAIL  threw: ' + (e.stack || e)); return null; }
 }
 
@@ -28,28 +31,33 @@ function section(title, file, fn) {
 const g = section('(1) read REV 08B', REV08B, () => {
   const t0 = Date.now();
   const g = readGanttWorkbook(REV08B);
-  info(`parsed in ${Date.now() - t0} ms · sheet "${g.sheetName}" · header row ${g.dateHeader.row} · ${g.meta.sheets.length} sheets · ${g.meta.mergedRanges} merged ranges`);
+  info(`parsed in ${Date.now() - t0} ms · sheet "${g.sheetName}" · header row ${g.dateHeader.row} · ${g.meta.sheets.length} sheets · ${g.meta.mergedRanges} merged ranges · date1904 ${g.meta.date1904} · textHeader ${g.meta.textHeader}`);
   ok(g.dateHeader.startDate === '2027-01-01', `date header starts ${g.dateHeader.startDate} (expect 2027-01-01), ends ${g.dateHeader.endDate}`);
   const vessels = g.rows.filter(r => r.kind === 'vessel');
   ok(vessels.length >= 6, `${vessels.length} vessel rows (≥6): ${first3(vessels.map(v => v.label))}`);
-  const kinds = {}; for (const r of g.rows) kinds[r.kind] = (kinds[r.kind] || 0) + 1;
-  info('row kinds: ' + JSON.stringify(kinds));
+  info('row kinds: ' + JSON.stringify(kindsOf(g)));
   const hlv = vesselOf(g, /^HLV/);
   ok(hlv && hlv.spans.length >= 14, `HLV row has ${hlv?.spans.length} spans (≥14)`);
   const s0 = hlv?.spans[0];
   ok(s0 && s0.label === 'Remove TS (FUWR)' && s0.start === '2027-04-30' && s0.end === '2027-05-02' && s0.days === 3,
     `HLV first span ${JSON.stringify(s0?.label)} ${s0?.start}→${s0?.end} (${s0?.days} d) color ${s0?.colorRgb}`);
-  const cb1 = vesselOf(g, /^Cargo Barge #1/), dsv = vesselOf(g, /^DSV/);
+  const cb1 = vesselOf(g, /^Cargo Barge #1/), dsv = vesselOf(g, /^DSV/), tb1 = vesselOf(g, /^Transport Barge #1/);
   ok(cb1?.totalDays === 166, `Cargo Barge #1 counter = ${cb1?.totalDays} (expect 166)`);
   ok(hlv?.totalDays === 145, `HLV counter = ${hlv?.totalDays} (expect 145)`);
   ok(dsv?.totalDays === 205, `DSV counter = ${dsv?.totalDays} (expect 205)`);
+  ok(dsv?.counter && dsv.counter.total === 205 && dsv.counter.counted === 205 && dsv.counter.runs.length >= 1 && dsv.counter.runs.reduce((n, r) => n + r.days, 0) === 205,
+    `DSV counter runs: ${dsv?.counter?.runs.length} run(s) ${dsv?.counter?.start}→${dsv?.counter?.end}, Σdays ${dsv?.counter?.runs.reduce((n, r) => n + r.days, 0)} = counted ${dsv?.counter?.counted}`);
+  ok(tb1?.counter?.total === 179 && tb1.counter.counted === 179, `Transport Barge #1 counter ${tb1?.counter?.total} counted ${tb1?.counter?.counted} (expect 179 — includes uncoloured standby)`);
   const totalSpans = vessels.reduce((n, v) => n + v.spans.length, 0);
   const mergedSpans = vessels.reduce((n, v) => n + v.spans.filter(s => s.merged).length, 0);
   const colored = vessels.reduce((n, v) => n + v.spans.filter(s => s.colorRgb).length, 0);
-  info(`total vessel spans ${totalSpans} (${mergedSpans} from merges, ${totalSpans - mergedSpans} single-cell/fill-run) vs ${g.meta.mergedRanges} merged ranges on sheet; ${colored} with a resolved fill color`);
+  const themed = vessels.reduce((n, v) => n + v.spans.filter(s => s.colorTheme).length, 0);
+  info(`total vessel spans ${totalSpans} (${mergedSpans} from merges, ${totalSpans - mergedSpans} single-cell/fill-run) vs ${g.meta.mergedRanges} merged ranges on sheet; ${colored} with a resolved fill color, ${themed} theme-based`);
   ok(mergedSpans <= g.meta.mergedRanges, 'merged spans ≤ merged ranges');
   const ms = g.rows.filter(r => r.kind === 'milestone');
   info(`milestone rows ${ms.length}: ${first3(ms.map(r => r.label))}; markers on first: ${ms[0]?.markers.length}`);
+  const ann = annotations(g);
+  info(`annotation rows ${ann.length} (${ann.reduce((n, r) => n + r.markers.length, 0)} markers) · reader warnings ${g.warnings.length}: ${first3(g.warnings)}`);
   ok(g.meta.platforms.length >= 8, `NTP platforms: ${g.meta.platforms.length} → ${first3(g.meta.platforms.map(p => p.code))}`);
   info(`title "${g.meta.title}" · revision "${g.meta.revision}"`);
   return g;
@@ -75,10 +83,24 @@ if (g) section('(2) ganttToProject → solveCPM, counters', REV08B, () => {
     if (/^HLV/.test(v.label)) ok(Math.abs(active.size - v.totalDays) <= 2 || Math.abs(sumDur + gaps - v.totalDays) <= 2, line + '  (HLV within ±2 d)');
     else info(line);
   }
-  info('explain: the counter row counts 1..n over the days the planner marks as chargeable; Σdur+gaps = envelope. HLV: 146 active vs 145 counted — the trailing single-cell WOW after the last hook-up is not counted; the other vessels differ where standby/idle gaps are (or are not) charged.');
+  info('explain: the counter row counts 1..n over the days the planner marks as chargeable (incl. uncoloured standby); Σdur+gaps = envelope. HLV: 146 active vs 145 counted — the trailing single-cell WOW after the last hook-up is not counted.');
+  ok(Object.keys(meta.counters).length === 10 && meta.counters.DSV?.total === 205, `meta.counters: ${Object.keys(meta.counters).length} vessels with an original counter (DSV ${meta.counters.DSV?.total})`);
+  ok(meta.layout && meta.layout.annotations.length === annotations(g).length && Object.keys(meta.layout.vessels).length === project.resources.length, `meta.layout keeps ${meta.layout?.annotations.length} annotation rows + ${Object.keys(meta.layout?.vessels || {}).length} vessel row positions`);
   info(`warnings ${meta.warnings.length}: ${first3(meta.warnings)}`);
   info(`suggestedLinks (cross-vessel, same platform token): ${meta.suggestedLinks.length} → ${first3(meta.suggestedLinks.map(l => `${l.from}→${l.to} +${l.lag}d [${l.token}]`))}`);
   ok(project.activities.every(a => a.preds.every(p => p.lag >= 0)), 'all lags ≥ 0');
+  ok(project.activities.every(a => a.preds.length <= 1), 'default: no cross-vessel preds (suggestedLinks only)');
+});
+
+// (2b) linkAcrossVessels
+if (g) section('(2b) ganttToProject({linkAcrossVessels:true})', REV08B, () => {
+  const { project, meta } = ganttToProject(g, { linkAcrossVessels: true });
+  const cross = project.activities.reduce((n, a) => n + a.preds.filter(p => p.token).length, 0);
+  ok(cross > 0 && cross === meta.promotedLinks.length && cross <= meta.suggestedLinks.length, `${cross} cross-vessel FS preds promoted of ${meta.suggestedLinks.length} suggested → ${first3(meta.promotedLinks.map(l => `${l.from}→${l.to} +${l.lag}d`))}`);
+  const cpm = solveCPM(project);
+  let bad = 0; for (const a of project.activities) { const p = meta.asPlanned[a.id]; if (p && cpm.S[a.id] !== p.offset) bad++; }
+  ok(cpm.ok && bad === 0, `CPM still reproduces as-planned dates with cross-vessel links (${bad} mismatches, makespan ${cpm.makespan})`);
+  ok(project.activities.every(a => a.preds.every(p => p.lag >= 0)), 'all lags ≥ 0 with links on');
 });
 
 // (3) roundTrip
@@ -87,8 +109,11 @@ if (g) section('(3) roundTrip read→project→workbook→read', REV08B, () => {
   ok(rt.diff.spans === 0 && rt.diff.labels === 0 && rt.diff.dates === 0 && rt.diff.rows === 0, `roundTrip mismatches: ${JSON.stringify(rt.diff)}`);
   if (rt.mismatches.length) info(first3(rt.mismatches));
   ok(rt.diff.colors === 0, `fill colors survive round trip (${rt.diff.colors} mismatches)`);
-  ok(rt.diff.counters === 0, `counter rows == active days (${rt.diff.counters} mismatches)`);
-  info(`fresh workbook ${rt.workbook.byteLength} bytes · re-read ${rt.reread.rows.filter(r => r.kind === 'vessel').length} vessel rows`);
+  ok(rt.diff.counters === 0, `original counters survive round trip (${rt.diff.counters} mismatches)`);
+  ok(rt.diff.markers === 0, `annotation rows/markers survive round trip (${rt.diff.markers} mismatches; ${annotations(rt.reread).length} annotation rows re-read)`);
+  const dsv = vesselOf(rt.reread, /^DSV/), tb1 = vesselOf(rt.reread, /^Transport Barge #1/);
+  ok(dsv?.totalDays === 205 && tb1?.totalDays === 179, `re-read counters DSV ${dsv?.totalDays} (205) · Transport Barge #1 ${tb1?.totalDays} (179)`);
+  info(`fresh workbook ${rt.workbook.byteLength} bytes · re-read ${rt.reread.rows.filter(r => r.kind === 'vessel').length} vessel rows · kinds ${JSON.stringify(kindsOf(rt.reread))}`);
 });
 
 // (4) other revisions: report only
@@ -97,7 +122,7 @@ for (const [name, file] of [['REV 08A', REV08A], ['REV 00', REV00]]) section(`(4
     const gx = readGanttWorkbook(file);
     const vessels = gx.rows.filter(r => r.kind === 'vessel');
     const spans = vessels.reduce((n, v) => n + v.spans.length, 0);
-    info(`sheet "${gx.sheetName}" · header ${gx.dateHeader.startDate}→${gx.dateHeader.endDate} (row ${gx.dateHeader.row}) · ${vessels.length} vessel rows · ${spans} spans · ${gx.meta.mergedRanges} merges · platforms ${gx.meta.platforms.length}`);
+    info(`sheet "${gx.sheetName}" · header ${gx.dateHeader.startDate}→${gx.dateHeader.endDate} (row ${gx.dateHeader.row}) · ${vessels.length} vessel rows · ${spans} spans · ${gx.meta.mergedRanges} merges · platforms ${gx.meta.platforms.length} · warnings ${gx.warnings.length}`);
     info(`vessels: ${first3(vessels.map(v => `${v.label} [${v.spans.length} spans, counter ${v.totalDays}]`))}`);
     pass++; console.log(`PASS  ${name} readable`);
   } catch (e) { info(`${name} not parsed with current layout rules: ${e.message}`); pass++; console.log(`PASS  ${name} reported (no assertion)`); }
@@ -113,17 +138,76 @@ if (g && conv) section('(5) export to scratch and re-read', REV08B, () => {
   const r1 = readGanttWorkbook(readFileSync(p1));
   ok(r1.rows.filter(r => r.kind === 'vessel').length === project.resources.length, `fresh: ${p1} (${fresh.byteLength} B) re-read ${r1.rows.filter(r => r.kind === 'vessel').length} vessel rows = ${project.resources.length} resources, header ${r1.dateHeader.startDate}→${r1.dateHeader.endDate}`);
   const warnings = [];
-  const tpl = projectToGanttWorkbook(project, cpm, { day0: meta.day0, meta, template: readFileSync(REV08B), sheetName: g.sheetName, strictTemplate: true, warnings });
+  const tplBuf = readFileSync(REV08B);
+  const tpl = projectToGanttWorkbook(project, cpm, { day0: meta.day0, meta, template: tplBuf, sheetName: g.sheetName, strictTemplate: true, warnings });
   const p2 = join(SCRATCH, 'clienta-gantt-template.xlsm'); writeFileSync(p2, Buffer.from(tpl));
   const r2 = readGanttWorkbook(readFileSync(p2), { sheet: g.sheetName });
   const v2 = r2.rows.filter(r => r.kind === 'vessel');
   ok(v2.length === project.resources.length && r2.meta.sheets.length === g.meta.sheets.length && r2.meta.platforms.length === g.meta.platforms.length,
     `template: ${p2} (${tpl.byteLength} B) keeps ${r2.meta.sheets.length} sheets + NTP (${r2.meta.platforms.length} platforms); ${v2.length} vessel rows re-read on "${r2.sheetName}"`);
   const hlv2 = v2.find(v => /^HLV/.test(v.label));
-  const hlvActive = new Set(vesselOf(g, /^HLV/).spans.flatMap(s => Array.from({ length: s.days }, (_, d) => isoToSerial(s.start) + d))).size;
-  ok(hlv2 && hlv2.spans.length === vesselOf(g, /^HLV/).spans.length && hlv2.totalDays === hlvActive, `template HLV: ${hlv2?.spans.length} spans, counter ${hlv2?.totalDays} (= ${hlvActive} active days)`);
-  const plb = vesselOf(g, /^PLB/);
+  ok(hlv2 && hlv2.spans.length === vesselOf(g, /^HLV/).spans.length && hlv2.totalDays === 145, `template HLV: ${hlv2?.spans.length} spans, counter ${hlv2?.totalDays} (= original 145, not the 146 active days)`);
+  const plb = vesselOf(r2, /^PLB/);
   ok(plb?.totalDays === 88, `PLB counter attaches to PLB (not the 'Post Lay Survey' sub-row): ${plb?.totalDays} (expect 88)`);
+  ok(JSON.stringify(kindsOf(r2)) === JSON.stringify(kindsOf(g)), `template row kinds identical to source: ${JSON.stringify(kindsOf(r2))}`);
+  const sameRows = g.rows.every(r => r2.rows.some(x => x.row === r.row && x.kind === r.kind && x.label === r.label));
+  ok(sameRows, 'every source row (vessel/counter/milestone/supplier/other) re-read at its original row number');
+  // template fidelity: row attributes, cols, theme fills, original xf ids
+  const sheetPath = pkgSheetPath(tplBuf, g.sheetName);
+  const srcXml = strFromU8(unzipSync(new Uint8Array(tplBuf))[sheetPath]), outXml = strFromU8(unzipSync(new Uint8Array(tpl))[sheetPath]);
+  const rowAttr = (x, r) => (x.match(new RegExp(`<row r="${r}"([^>]*)>`)) || ['', ''])[1].replace(/\s*\bspans="[^"]*"/, '');
+  const hlvRow = vesselOf(g, /^HLV/).row, dsvRow = vesselOf(g, /^DSV/).row;
+  ok(rowAttr(srcXml, hlvRow) === rowAttr(outXml, hlvRow) && rowAttr(srcXml, dsvRow) === rowAttr(outXml, dsvRow) && /ht="/.test(rowAttr(outXml, hlvRow)),
+    `row attributes copied from template (HLV row ${hlvRow}:${rowAttr(outXml, hlvRow)})`);
+  const colsOf = x => (x.match(/<cols>[\s\S]*?<\/cols>/) || [''])[0];
+  ok(colsOf(srcXml) === colsOf(outXml) && colsOf(outXml).length > 0, `<cols> kept verbatim (${colsOf(outXml).length} chars)`);
+  const hlvSrc = vesselOf(g, /^HLV/), hlvOut = vesselOf(r2, /^HLV/);
+  const themedKept = hlvSrc.spans.filter((s, i) => s.colorTheme && hlvOut.spans[i]?.colorTheme && s.colorTheme.theme === hlvOut.spans[i].colorTheme.theme).length;
+  ok(themedKept === hlvSrc.spans.filter(s => s.colorTheme).length, `theme fills stay theme refs on template rewrite (HLV: ${themedKept}/${hlvSrc.spans.filter(s => s.colorTheme).length})`);
+  const xfKept = hlvSrc.spans.filter((s, i) => s.xf === hlvOut.spans[i]?.xf).length;
+  ok(xfKept === hlvSrc.spans.length, `original cell style ids (fonts/borders) reused for ${xfKept}/${hlvSrc.spans.length} HLV spans`);
+});
+function pkgSheetPath(buf, name) {
+  const pkg = unzipSync(new Uint8Array(buf));
+  const wb = strFromU8(pkg['xl/workbook.xml']), rels = strFromU8(pkg['xl/_rels/workbook.xml.rels']);
+  const rid = wb.match(new RegExp(`<sheet name="${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*r:id="(rId\\d+)"`))[1];
+  return 'xl/' + rels.match(new RegExp(`Id="${rid}"[^>]*Target="([^"]+)"`))[1];
+}
+
+// (6) synthetic workbook (written by the exporter): text date header, 1904 date system, multi-row merge, fresh counter fallback
+section('(6) synthetic: text header · date1904 · multi-row merge · fresh counter', null, () => {
+  const project = {
+    key: 'custom', name: 'synthetic', unit: 'd', horizon: 120, defaultCal: 'all7', calendars: {}, dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: 'USD',
+    resources: [{ id: 'V1', name: 'Vessel One', cap: 1, rate: 0, color: '#4472C4' }, { id: 'V2', name: 'Vessel Two', cap: 1, rate: 0, color: '#ED7D31' }],
+    activities: [
+      { id: 'V1-01', name: 'Mob PLTF', dur: 5, preds: [], req: { V1: 1 }, cal: 'all7', wbs: 'Vessel One' },
+      { id: 'V1-02', name: 'Install PLTF', dur: 10, preds: [], req: { V1: 1 }, cal: 'all7', wbs: 'Vessel One' },
+      { id: 'V2-01', name: 'Hook-up PLTF', dur: 7, preds: [], req: { V2: 1 }, cal: 'all7', wbs: 'Vessel Two' }],
+  };
+  const S = { 'V1-01': 0, 'V1-02': 8, 'V2-01': 30 }, F = { 'V1-01': 5, 'V1-02': 18, 'V2-01': 37 };
+  const buf = projectToGanttWorkbook(project, { S, F }, { day0: '2027-01-01', sheetName: 'REV SYN', title: 'synthetic' });
+  const base = readGanttWorkbook(buf);
+  ok(base.dateHeader.startDate === '2027-01-01' && vesselOf(base, /One/)?.totalDays === 15 && vesselOf(base, /Two/)?.spans[0]?.start === '2027-01-31',
+    `exporter output re-read: header ${base.dateHeader.startDate}→${base.dateHeader.endDate}, V1 counter ${vesselOf(base, /One/)?.totalDays} (active-days fallback = 15), V2 start ${vesselOf(base, /Two/)?.spans[0]?.start}`);
+  ok(parseTextDate('1-Jan-27') === isoToSerial('2027-01-01') && parseTextDate('01 Feb 2027') === isoToSerial('2027-02-01') && parseTextDate('2027-03-01') === isoToSerial('2027-03-01') && parseTextDate('foo') === null, 'parseTextDate: 1-Jan-27 / 01 Feb 2027 / ISO / junk');
+  // mutate the package: header row → text dates; add a multi-row merge in the grid
+  const pkg = unzipSync(new Uint8Array(buf));
+  let sx = strFromU8(pkg['xl/worksheets/sheet1.xml']);
+  const textSx = sx.replace(/<c r="([A-Z]+)2" s="2"><v>(\d+)<\/v><\/c>/g, (m, col, v) => { const iso = serialToIso(+v); const [Y, M, D] = iso.split('-'); return `<c r="${col}2" s="2" t="inlineStr"><is><t>${+D}-${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+M - 1]}-${Y.slice(2)}</t></is></c>`; })
+    .replace(/<mergeCells count="(\d+)">/, (m, n) => `<mergeCells count="${+n + 1}"><mergeCell ref="D9:F10"/>`);
+  const zip = (sheetXml, wbXml) => zipSync({ ...pkg, 'xl/worksheets/sheet1.xml': strToU8(sheetXml), ...(wbXml ? { 'xl/workbook.xml': strToU8(wbXml) } : {}) });
+  const gText = readGanttWorkbook(zip(textSx));
+  ok(gText.meta.textHeader && gText.dateHeader.startDate === base.dateHeader.startDate && gText.dateHeader.endDate === base.dateHeader.endDate && vesselOf(gText, /One/)?.spans[1]?.start === '2027-01-09',
+    `text header '1-Jan-27' style: ${gText.dateHeader.startDate}→${gText.dateHeader.endDate}, V1 span 2 starts ${vesselOf(gText, /One/)?.spans[1]?.start}`);
+  ok(gText.warnings.length === 1 && /multi-row merge D9:F10/.test(gText.warnings[0]), `multi-row merge warned: ${JSON.stringify(gText.warnings[0])}`);
+  // 1904 date system: serials shift by 1462, workbookPr date1904="1"
+  const sx1904 = sx.replace(/<c r="([A-Z]+)2" s="2"><v>(\d+)<\/v><\/c>/g, (m, col, v) => `<c r="${col}2" s="2"><v>${+v - 1462}</v></c>`);
+  const wb1904 = strFromU8(pkg['xl/workbook.xml']).replace('<sheets>', '<workbookPr date1904="1"/><sheets>');
+  const g1904 = readGanttWorkbook(zip(sx1904, wb1904));
+  ok(g1904.meta.date1904 && g1904.dateHeader.startDate === base.dateHeader.startDate && vesselOf(g1904, /Two/)?.spans[0]?.start === '2027-01-31',
+    `date1904 workbook: header ${g1904.dateHeader.startDate}, V2 start ${vesselOf(g1904, /Two/)?.spans[0]?.start}`);
+  const rt = roundTrip(buf);
+  ok(rt.ok, `synthetic roundTrip ok: ${JSON.stringify(rt.diff)}`);
 });
 
 console.log(`\n${pass} passed, ${fail} failed, ${skip} skipped`);
