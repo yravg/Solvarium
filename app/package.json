@@ -11,7 +11,8 @@
     "test:agent": "node scripts/test-agent.mjs",
     "test:timeline": "node scripts/test-timeline.mjs",
     "test:xer": "node scripts/test-xer.mjs",
-    "test:spider": "node scripts/test-spider.mjs"
+    "test:spider": "node scripts/test-spider.mjs",
+    "test:xlsx": "node scripts/test-xlsx.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3",
