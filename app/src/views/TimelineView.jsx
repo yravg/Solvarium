@@ -1,0 +1,146 @@
+import React from 'react';
+
+const mono = "'IBM Plex Mono',monospace";
+
+// Serialize the timeline SVG → canvas → PNG download.
+export function exportTimelinePng(filename = 'timeline.png') {
+  const svg = document.getElementById('tl-svg');
+  if (!svg) return;
+  const w = +svg.getAttribute('width'), h = +svg.getAttribute('height');
+  const clone = svg.cloneNode(true);
+  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  clone.style.fontFamily = "'IBM Plex Mono', 'Space Grotesk', sans-serif";
+  const xml = new XMLSerializer().serializeToString(clone);
+  const url = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml;charset=utf-8' }));
+  const img = new Image();
+  img.onload = () => {
+    const scale = Math.min(2, Math.max(1, 4000 / Math.max(w, h)));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil(w * scale); canvas.height = Math.ceil(h * scale);
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#FBF7EE'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.scale(scale, scale); ctx.drawImage(img, 0, 0);
+    URL.revokeObjectURL(url);
+    canvas.toBlob(blob => {
+      if (!blob) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }, 'image/png');
+  };
+  img.onerror = () => URL.revokeObjectURL(url);
+  img.src = url;
+}
+
+export default function TimelineView({ v }) {
+  const L = v.gtTl;
+  if (!L) return null;
+  const { lanes, bars, ghosts, links, ticks, hlines, bands, hists, dims } = L;
+  const sel = v.gtTlSel;
+  const onSel = v.gtTlSelect;
+  const bodyTop = dims.headH, bodyBottom = dims.headH + dims.bodyH;
+  const rightX = dims.totalW;
+  return (
+    <div style={{ position: 'relative', width: dims.totalW, height: dims.totalH }}>
+      {/* full drawing (also the PNG export source) */}
+      <svg id="tl-svg" width={dims.totalW} height={dims.totalH} style={{ position: 'absolute', left: 0, top: 0, display: 'block', fontFamily: mono }}>
+        <defs>
+          <marker id="tlArrG" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="#9A9078" /></marker>
+          <marker id="tlArrR" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="#D9482B" /></marker>
+        </defs>
+        <rect x="0" y="0" width={dims.totalW} height={dims.totalH} fill="#FBF7EE" />
+        {/* weekend bands + grid */}
+        <g pointerEvents="none">{bands.map(b => <rect key={b.key} x={dims.axisW} y={b.y} width={rightX - dims.axisW} height={b.h} fill="#EDE3D0" />)}
+        {hlines.map(h => <line key={h.key} x1={dims.axisW} y1={h.y} x2={rightX} y2={h.y} stroke={h.color} strokeWidth="1" />)}
+        {/* lane backgrounds + separators (drawn in the SVG so the PNG has them) */}
+        {lanes.map((ln, i) => (
+          <g key={'lane' + ln.key}>
+            {i % 2 === 1 ? <rect x={ln.x} y={bodyTop} width={ln.w} height={dims.bodyH} fill="#16261F" fillOpacity="0.025" /> : null}
+            <line x1={ln.x} y1={0} x2={ln.x} y2={bodyBottom} stroke="#D8CDB8" strokeWidth="1" />
+            <rect x={ln.x} y={0} width={ln.w} height={dims.headH} fill="#F6F0E2" />
+            <rect x={ln.x + 8} y={12} width={8} height={8} rx="2" fill={ln.color} />
+            <text x={ln.x + 21} y={19} fontSize="10" fontWeight="600" fill="#16261F" style={{ letterSpacing: '.04em' }}>{ln.label.length > Math.floor(ln.w / 7) ? ln.label.slice(0, Math.max(3, Math.floor(ln.w / 7) - 1)) + '…' : ln.label}</text>
+            <text x={ln.x + 8} y={32} fontSize="8.5" fill="#8A8264">{ln.count} act · {ln.nCols} col</text>
+          </g>
+        ))}
+        {/* axis */}
+        <rect x="0" y="0" width={dims.axisW} height={dims.totalH} fill="#F6F0E2" />
+        <line x1={dims.axisW} y1={0} x2={dims.axisW} y2={dims.totalH} stroke="#D8CDB8" strokeWidth="2" />
+        <line x1={0} y1={dims.headH} x2={rightX} y2={dims.headH} stroke="#D8CDB8" strokeWidth="1" />
+        <text x="8" y="19" fontSize="9" fill="#8A8264" style={{ letterSpacing: '.1em' }}>DAY</text>
+        <text x="8" y="32" fontSize="9" fill="#8A8264" style={{ letterSpacing: '.1em' }}>DATE</text>
+        {ticks.map(t => (
+          <g key={t.key}>
+            <line x1={dims.axisW - 6} y1={t.y} x2={dims.axisW} y2={t.y} stroke={t.major ? '#5C6B60' : '#B3A88C'} strokeWidth="1" />
+            <text x="8" y={t.y + 9} fontSize="8.5" fill={t.major ? '#3E4B41' : '#8A8264'} fontWeight={t.major ? 600 : 400}>{t.day}</text>
+            <text x={dims.axisW - 9} y={t.y + 9} fontSize="8.5" fill={t.major ? '#3E4B41' : '#8A8264'} textAnchor="end">{t.label}</text>
+          </g>
+        ))}</g>
+        {/* ghosts (CPM ES when a leveled schedule is shown) */}
+        <g pointerEvents="none">{ghosts.map(g => <rect key={g.key} x={g.x} y={g.y} width={g.w} height={g.h} rx="2" fill={g.fill} fillOpacity="0.14" stroke={g.fill} strokeOpacity="0.4" strokeDasharray="3 2" />)}</g>
+        {/* bars */}
+        {bars.map(b => {
+          const isSel = sel === b.id;
+          return (
+            <g key={b.key} data-tl-bar={b.id} onClick={onSel ? () => onSel(b.id) : undefined} style={{ cursor: onSel ? 'pointer' : 'default' }}>
+              <title>{b.id + ' — ' + b.name + '\ndur ' + b.dur + v.gtTlUnit + ' · ES ' + b.s + ' (' + v.gtTlFmt(b.s) + ') · EF ' + b.f + ' (' + v.gtTlFmt(Math.max(b.s, b.f - 1)) + ')\nTF ' + (v.gtTlTF[b.id] === undefined ? '—' : v.gtTlTF[b.id] + 'd') + ' · lane ' + b.laneLabel}</title>
+              {b.isMs
+                ? <path d={'M' + (b.x + b.w / 2) + ',' + (b.y - 5) + ' l5,5 l-5,5 l-5,-5 z'} fill={b.fill} stroke={isSel ? '#16261F' : 'none'} strokeWidth="2" />
+                : <rect x={b.x} y={b.y} width={b.w} height={b.h} rx="2" fill={b.fill} stroke={isSel ? '#16261F' : 'rgba(22,38,31,.25)'} strokeWidth={isSel ? 2.5 : 1} />}
+              {b.showLbl ? <text x={b.x + 5} y={b.y + 9.5} fontSize="8.5" fontWeight="600" fill={b.isMs ? '#16261F' : '#F2EBDD'} style={{ pointerEvents: 'none' }}>{b.isMs ? b.id + ' ' + b.name.slice(0, 12) : b.lbl}</text> : null}
+              {b.lbl2 && !b.isMs ? <text x={b.x + 5} y={b.y + 20} fontSize="8" fill="#F2EBDD" fillOpacity="0.85" style={{ pointerEvents: 'none' }}>{b.lbl2}</text> : null}
+            </g>
+          );
+        })}
+        {/* links */}
+        <g pointerEvents="none">{links.map(l => <path key={l.key} d={l.d} fill="none" stroke={l.stroke} strokeWidth="1.1" opacity={l.op} markerEnd={l.crit ? 'url(#tlArrR)' : 'url(#tlArrG)'} />)}</g>
+        {/* start + makespan lines */}
+        <g pointerEvents="none">
+        <line x1={dims.axisW} y1={dims.startY} x2={rightX} y2={dims.startY} stroke="#16261F" strokeWidth="1.5" />
+        <text x={dims.axisW + 4} y={dims.startY - 3} fontSize="8.5" fontWeight="600" fill="#16261F">Start · {v.gtTlFmt(0)}</text>
+        <line x1={dims.axisW} y1={dims.makespanY} x2={rightX} y2={dims.makespanY} stroke="#B4451F" strokeWidth="1.5" strokeDasharray="5 3" />
+        <text x={dims.axisW + 4} y={dims.makespanY + 11} fontSize="8.5" fontWeight="600" fill="#B4451F">Finish · {v.gtTlMakespanLabel}</text>
+        </g>
+        {/* resource histogram strips */}
+        {hists.map(hs => (
+          <g key={hs.key}>
+            <rect x={hs.x} y={0} width={hs.w} height={dims.headH} fill="#F6F0E2" />
+            <rect x={hs.x + 4} y={12} width={8} height={8} rx="2" fill={hs.color} />
+            <text x={hs.x + 15} y={19} fontSize="8" fontWeight="600" fill="#3E4B41">{hs.id.length > 4 ? hs.id.slice(0, 4) : hs.id}</text>
+            <text x={hs.x + 4} y={32} fontSize="8" fill="#8A8264">cap {hs.cap}</text>
+            <rect x={hs.x} y={bodyTop} width={hs.w} height={dims.bodyH} fill="#16261F" fillOpacity="0.03" stroke="#EAE0CC" />
+            {hs.rects.map(r => <rect key={r.key} x={r.x} y={r.y} width={r.w} height={r.h} fill={r.f} fillOpacity={r.o} />)}
+            <line x1={hs.capX} y1={bodyTop} x2={hs.capX} y2={bodyBottom} stroke="#16261F" strokeWidth="1" strokeDasharray="3 3" opacity="0.45" />
+            <title>{hs.name + ' · cap ' + hs.cap + ' · peak ' + hs.peak}</title>
+          </g>
+        ))}
+      </svg>
+
+      {/* sticky lane header (HTML overlay, duplicates the SVG header row) */}
+      <div style={{ position: 'sticky', top: 0, zIndex: 30, height: dims.headH, width: dims.totalW, background: '#F6F0E2', borderBottom: '1px solid #D8CDB8' }}>
+        <div style={{ position: 'sticky', left: 0, zIndex: 40, width: dims.axisW, height: '100%', background: '#F6F0E2', borderRight: '2px solid #D8CDB8', fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: '#8A8264', padding: '6px 8px', boxSizing: 'border-box', lineHeight: '13px' }}>DAY<br />DATE</div>
+        {lanes.map(ln => (
+          <div key={ln.key} title={ln.label + ' · ' + ln.count + ' activities'} style={{ position: 'absolute', left: ln.x, top: 0, width: ln.w, height: '100%', borderLeft: '1px solid #D8CDB8', padding: '7px 8px', boxSizing: 'border-box', overflow: 'hidden' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 10.5, fontWeight: 700, color: '#16261F', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}><span style={{ width: 8, height: 8, borderRadius: 2, background: ln.color, flex: 'none' }} />{ln.label}</div>
+            <div style={{ fontFamily: mono, fontSize: 8.5, color: '#8A8264' }}>{ln.count} act · {ln.nCols} col</div>
+          </div>
+        ))}
+        {hists.map(hs => (
+          <div key={hs.key} title={hs.name} style={{ position: 'absolute', left: hs.x, top: 0, width: hs.w, height: '100%', padding: '7px 4px', boxSizing: 'border-box', overflow: 'hidden' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 3, fontFamily: mono, fontSize: 8, fontWeight: 600, color: '#3E4B41', whiteSpace: 'nowrap' }}><span style={{ width: 8, height: 8, borderRadius: 2, background: hs.color, flex: 'none' }} />{hs.id.length > 4 ? hs.id.slice(0, 4) : hs.id}</div>
+            <div style={{ fontFamily: mono, fontSize: 8, color: '#8A8264', whiteSpace: 'nowrap' }}>cap {hs.cap}</div>
+          </div>
+        ))}
+      </div>
+      {/* sticky left axis (HTML overlay) */}
+      <div style={{ position: 'sticky', left: 0, zIndex: 20, width: dims.axisW, height: dims.totalH - dims.headH, background: '#F6F0E2', borderRight: '2px solid #D8CDB8', overflow: 'hidden', pointerEvents: 'none' }}>
+        {ticks.map(t => (
+          <div key={t.key} style={{ position: 'absolute', left: 0, right: 0, top: t.y - dims.headH, height: 12, fontFamily: mono, fontSize: 8.5, color: t.major ? '#3E4B41' : '#8A8264', fontWeight: t.major ? 600 : 400, borderTop: '1px solid ' + (t.major ? '#C9BCA2' : '#EAE0CC'), display: 'flex', justifyContent: 'space-between', padding: '0 8px', lineHeight: '12px' }}>
+            <span>{t.day}</span><span>{t.label}</span>
+          </div>
+        ))}
+        <div style={{ position: 'absolute', left: 0, right: 0, top: dims.makespanY - dims.headH - 1, borderTop: '1.5px dashed #B4451F' }} />
+      </div>
+    </div>
+  );
+}
