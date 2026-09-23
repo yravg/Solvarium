@@ -1,0 +1,32 @@
+{
+  "id": "v1.0005",
+  "ts": "2026-07-21T14:22:59.901Z",
+  "summary": "PlanLab follow-ups: driving path, next-month list, schedule summary, TIA accept wording",
+  "source": "planlab-videos",
+  "learnedFrom": [
+    "chat1_adminautomation",
+    "automate_agentic_reporting",
+    "mainVideo2_timeimpactassessment"
+  ],
+  "files": [
+    "src/agent/agent.js",
+    "src/agent/ollama.js",
+    "src/agent/dcma.js",
+    "src/agent/liveTrain.js",
+    "src/agent/trainMeta.js",
+    "src/agent/wording.js",
+    "src/agent/projectSummary.js",
+    "src/agent/training/CAPABILITIES.md",
+    "src/agent/training/LEARNED_v1.0001.md",
+    "src/agent/training/LEARNED_v1.0002.md",
+    "src/agent/training/patterns/HERO_BANNER_v1.0002.md",
+    "src/agent/training/patterns/WORDING.md",
+    "src/views/AgentTab.jsx",
+    "src/App.jsx"
+  ],
+  "verification": {
+    "note": "created by train-apply.mjs"
+  },
+  "prev": "v1.0004",
+  "autoApplied": true
+}

@@ -1,0 +1,45 @@
+{
+  "id": "v1.0007",
+  "ts": "2026-07-21T14:49:07.704Z",
+  "summary": "PlanLab gaps: scenarios, Change column, impact preview, building/zone scope, DCMA housekeeping/assurance, thumbs",
+  "source": "planlab-videos",
+  "learnedFrom": [
+    "Bulk_Edit",
+    "chat1",
+    "mainVideo2_tia",
+    "newScenario",
+    "see-planlab-demo",
+    "assurance"
+  ],
+  "files": [
+    "src/agent/agent.js",
+    "src/agent/ollama.js",
+    "src/agent/dcma.js",
+    "src/agent/liveTrain.js",
+    "src/agent/trainMeta.js",
+    "src/agent/wording.js",
+    "src/agent/projectSummary.js",
+    "src/agent/training/CAPABILITIES.md",
+    "src/agent/training/LEARNED_v1.0001.md",
+    "src/agent/training/LEARNED_v1.0002.md",
+    "src/agent/training/LEARNED_v1.0005.md",
+    "src/agent/training/LEARNED_v1.0007.md",
+    "src/agent/training/patterns/HERO_BANNER_v1.0002.md",
+    "src/agent/training/patterns/WORDING.md",
+    "src/agent/training/patterns/DIAGNOSE.md",
+    "src/agent/training/patterns/BULK_EDIT.md",
+    "src/agent/training/patterns/TIA.md",
+    "src/agent/training/patterns/ASSURANCE.md",
+    "src/agent/training/patterns/STRUCTURAL_BULK.md",
+    "src/agent/training/patterns/REPORTING.md",
+    "src/views/AgentTab.jsx",
+    "src/views/GanttTab.jsx",
+    "src/views/Header.jsx",
+    "src/App.jsx"
+  ],
+  "verification": {
+    "note": "created by train-apply.mjs"
+  },
+  "prev": "v1.0006",
+  "autoApplied": true
+}

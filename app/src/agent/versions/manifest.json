@@ -1,0 +1,77 @@
+{
+  "autoApply": true,
+  "versions": [
+    {
+      "id": "v1.0000",
+      "ts": null,
+      "summary": "Pre-versioning baseline snapshot",
+      "source": "baseline",
+      "prev": null,
+      "autoApplied": false
+    },
+    {
+      "id": "v1.0001",
+      "ts": "2026-07-21T10:18:59.437Z",
+      "summary": "PlanLab-learned pack: productivity, diagnose_late, compress_to, add_multi zone-name, liveTrain infra",
+      "source": "planlab-videos",
+      "prev": "v1.0000"
+    },
+    {
+      "id": "v1.0002",
+      "ts": "2026-07-21T14:06:32.657Z",
+      "summary": "v1.0002 PlanLab heroBanner UI+wording: each-child WBS, matches, scenarios, compress edits, # Activity/WBS/Code picker",
+      "source": "planlab-heroBanner-videos",
+      "prev": "v1.0001"
+    },
+    {
+      "id": "v1.0003",
+      "ts": "2026-07-21T14:06:53.324Z",
+      "summary": "v1.0002 follow-up: gentler compress cuts + % scenario naming",
+      "source": "planlab-heroBanner-videos",
+      "prev": "v1.0002"
+    },
+    {
+      "id": "v1.0004",
+      "ts": "2026-07-21T14:07:05.180Z",
+      "summary": "Align UI pack label to v1.0003 (v1.0002 feature set + compress/scenario polish)",
+      "source": "planlab-heroBanner-videos",
+      "prev": "v1.0003"
+    },
+    {
+      "id": "v1.0005",
+      "ts": "2026-07-21T14:22:59.901Z",
+      "summary": "PlanLab follow-ups: driving path, next-month list, schedule summary, TIA accept wording",
+      "source": "planlab-videos",
+      "prev": "v1.0004"
+    },
+    {
+      "id": "v1.0006",
+      "ts": "2026-07-21T14:23:19.173Z",
+      "summary": "Sync LIVE_TRAIN_VERSION label + LEARNED_v1.0005/DIAGNOSE docs into tracked pack",
+      "source": "planlab-videos",
+      "prev": "v1.0005"
+    },
+    {
+      "id": "v1.0007",
+      "ts": "2026-07-21T14:49:07.704Z",
+      "summary": "PlanLab gaps: scenarios, Change column, impact preview, building/zone scope, DCMA housekeeping/assurance, thumbs",
+      "source": "planlab-videos",
+      "prev": "v1.0006"
+    },
+    {
+      "id": "v1.0008",
+      "ts": "2026-07-21T15:24:07.309Z",
+      "summary": "PlanLab UX: #drainage code add-after, Gantt+Agent sidebar, # pills, codes column, modes/CPC/PDF samples",
+      "source": "planlab-ux",
+      "prev": "v1.0007"
+    },
+    {
+      "id": "v1.0009",
+      "ts": "2026-07-21T15:24:33.378Z",
+      "summary": "Bump LIVE_TRAIN_VERSION to v1.0008 after PlanLab UX pack",
+      "source": "planlab-ux",
+      "prev": "v1.0008"
+    }
+  ],
+  "current": "v1.0009"
+}

@@ -99,5 +99,175 @@ const p = E.buildConstruction();
   check('dcma chat command', A.matchQuery(p, 'Run DCMA checks')?.type === 'dcma');
 }
 
+// 10. PlanLab-learned pack v1.0001
+{
+  const r = A.resolveEditIntent(p, 'Productivity of all #Piling is down 20%');
+  const e7 = r.proposal && r.proposal.edits.find(e => e.activityId === 'A7');
+  const e8 = r.proposal && r.proposal.edits.find(e => e.activityId === 'A8');
+  check('productivity down 20% on piling', r.ok && r.kind === 'multiply_duration' && r.value === 1.2, r.kind + ' ' + r.value);
+  check('productivity A7 9→11', e7 && e7.before === 9 && e7.after === 11, e7 && `${e7.before}→${e7.after}`);
+  check('productivity A8 8→10', e8 && e8.before === 8 && e8.after === 10, e8 && `${e8.before}→${e8.after}`);
+
+  const d = A.matchQuery(p, 'Why is the start of Excavation starting so late?');
+  check('diagnose_late query', d && d.type === 'diagnose_late', d && d.type);
+
+  const c = A.matchQuery(p, 'What activities do I need to accelerate to get #A16 2 weeks earlier?');
+  check('compress_to query 14d', c && c.type === 'compress_to' && c.days === 14 && c.chip && c.chip.id === 'A16', c && JSON.stringify({ type: c.type, days: c.days, id: c.chip && c.chip.id }));
+
+  const msg = "Add an activity called 'Ground cores' to each zone in Groundworks. It takes 2 days, and goes between 'Bulk excavation' and 'Piling'.";
+  const s = A.parseStructural(p, msg);
+  check('add_multi parses 2 zone inserts', s && s.type === 'add_multi' && !s.error && s.items && s.items.length === 2, JSON.stringify(s && { type: s.type, error: s.error, n: s.items && s.items.length, items: s.items }));
+  if (s && s.type === 'add_multi' && s.items) {
+    const sp = A.buildStructuralProposal(p, s);
+    const proj = A.applyStructural(p, sp.structural);
+    check('add_multi grows activity count by 2', proj.activities.length === p.activities.length + 2, `${p.activities.length}→${proj.activities.length}`);
+    const cores = proj.activities.filter(a => a.name === 'Ground cores');
+    check('add_multi created Ground cores x2', cores.length === 2, cores.map(a => a.id).join(','));
+    const cpm = E.solveCPM({ ...proj, calendars: p.calendars, horizon: p.horizon });
+    check('add_multi replan solves', cpm.ok, cpm.ok ? String(cpm.makespan) : cpm.error);
+  }
+
+  const childMsg = "I need to add an activity called 'Inspect equipment' to each child of the WBS #Construction. It takes 2 days, and goes between 'Bulk excavation' and 'Piling'.";
+  const child = A.parseStructural(p, childMsg);
+  check('each-child-of-WBS add_multi', child && child.type === 'add_multi' && !child.error && child.items && child.items.length >= 1, JSON.stringify(child && { type: child.type, error: child.error, n: child.items && child.items.length, scenario: child.scenarioName }));
+
+  const prod = A.resolveEditIntent(p, 'Add 20% to the duration of all #Piling activities');
+  check('proposal has matches + scenarioName', !!(prod.proposal && prod.matches && prod.matches.length && prod.scenarioName), JSON.stringify({ matches: prod.matches, scenario: prod.scenarioName }));
+
+  const cmp = A.matchQuery(p, 'What activities do I need to accelerate to get #A16 2 weeks earlier?');
+  const cand = A.compressionCandidates(p, cmp, E.solveCPM(p));
+  check('compress_to yields duration edits', cand.edits && cand.edits.length >= 1, JSON.stringify(cand.edits && cand.edits.slice(0, 3)));
+}
+
+// 11. PlanLab follow-ups: driving path, next month, schedule summary
+{
+  const sched = E.solveCPM(p);
+  const yes = A.matchQuery(p, 'yes', { lastDiagnoseId: 'A7' });
+  check('yes after diagnose → driving_path', yes && yes.type === 'driving_path' && yes.activityId === 'A7', yes && JSON.stringify(yes));
+
+  const show = A.matchQuery(p, 'Show the driving path', { lastDiagnoseId: 'A7' });
+  check('show driving path query', show && show.type === 'driving_path', show && show.type);
+
+  const dp = A.drivingPath(p, 'A7', sched);
+  check('drivingPath walks predecessors', dp.target && dp.path.length >= 1 && dp.path[0].id === 'A7', dp.path && dp.path.map(a => a.id).join('→'));
+
+  const month = A.matchQuery(p, 'Show me #Piling activities for next month');
+  check('list_month query', month && month.type === 'list_month' && month.chips && month.chips.length >= 1, month && JSON.stringify({ type: month && month.type, chips: month && month.chips }));
+
+  const inMonth = A.activitiesInMonth(p, sched, month.chips, 1);
+  check('activitiesInMonth returns window', !!(inMonth.window && inMonth.window.start === 30 && inMonth.window.end === 60), JSON.stringify(inMonth.window));
+
+  const sum = A.matchQuery(p, 'Show schedule summary');
+  check('summary query', sum && sum.type === 'summary', sum && sum.type);
+}
+
+// 12. PlanLab gaps pack: building scope, codes[], scenarioName, housekeeping, impact
+{
+  const { scenarioNameFrom } = await import('../src/agent/wording.js');
+  const scen = scenarioNameFrom("I need a new scenario: Add an activity called 'Ground cores' to each zone in Groundworks. It takes 2 days, and goes between 'Bulk excavation' and 'Piling'.");
+  check('scenarioNameFrom strips body to short title', /ground cores/i.test(scen) && scen.length < 40, scen);
+
+  const loc = A.parseLocationConstraint('Why is the start of Excavation in Building 2 starting so late?');
+  check('Building 2 → zone b', loc && loc.token === 'zone b', loc && JSON.stringify(loc));
+
+  const compound = A.resolveCompoundName(p, 'Excavation in Building 2');
+  check('compound name Building 2 → zone B excavation', compound.length === 1 && compound[0].id === 'A5', compound.map(a => a.id).join(','));
+
+  const chips = A.collectChips(p, 'Add 50% to duration of all #excavation in #\"Groundworks & foundations\"');
+  // softer: codes filter
+  const byCode = A.filterActivities(p, { wbsIds: [], activityIds: [], resourceIds: [], nameContains: null, nameContainsAll: [], codeContains: ['excavation'] });
+  check('activity.codes[] filter excavation', byCode.map(a => a.id).sort().join(',') === 'A4,A5', byCode.map(a => a.id).join(','));
+
+  const andOr = A.filterActivities(p, {
+    wbsIds: ['Groundworks & foundations', 'Superstructure'],
+    activityIds: [], resourceIds: [], nameContains: 'piling', nameContainsAll: [], codeContains: [],
+  });
+  check('name AND (WBS OR WBS)', andOr.every(a => /piling/i.test(a.name)) && andOr.length >= 1, andOr.map(a => a.id).join(','));
+
+  const aq = A.matchQuery(p, 'Show schedule assurance');
+  check('assurance query', aq && aq.type === 'assurance', aq && aq.type);
+  const fq = A.matchQuery(p, 'Fix open ends');
+  check('fix_housekeeping query', fq && fq.type === 'fix_housekeeping', fq && fq.type);
+
+  // Force an open end by cloning and dropping a successor link
+  const broken = {
+    ...p,
+    activities: p.activities.map(a => ({
+      ...a,
+      preds: a.id === 'A30' ? a.preds.filter(x => x.id !== 'A28') : a.preds.map(x => ({ ...x })),
+      req: { ...a.req },
+    })),
+  };
+  // Make A28 have no successors: remove A28 from A30 preds already; also ensure nothing else points to A28
+  const cpmB = E.solveCPM(broken);
+  const hk = A.buildHousekeepingProposal(broken, cpmB);
+  check('housekeeping proposes edits when open ends exist', hk.ok && hk.proposal && hk.proposal.edits.length >= 1, hk.ok ? hk.proposal.edits.length : hk.summary);
+
+  const r = A.resolveEditIntent(p, 'Add 20% to the duration of all #Piling activities');
+  const impact = A.estimateProposalImpact(p, r.proposal, (proj) => E.solveCPM(proj), (res) => res.makespanWd ?? res.makespan);
+  check('estimateProposalImpact dry-run', impact && impact.after >= impact.before && typeof impact.delta === 'number', impact && JSON.stringify(impact));
+}
+
+// 13. Behavior matrix — #drainage / soft codes / samples / pills / UI wiring
+{
+  const { inferSoftCodes } = await import('../src/agent/projectSummary.js');
+  const { MODES_SAMPLE } = await import('../src/agent/samples/modesSample.js');
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+  // 1. #drainage add-after
+  const drainChip = A.resolveMention(p, 'drainage');
+  check('#drainage resolves as code', drainChip && drainChip.kind === 'code', drainChip && JSON.stringify(drainChip));
+  const drain1 = A.parseStructural(p, 'add inspection activity 5 days after #drainage activities');
+  check('#drainage add-after parses (no No activity matches)', !!(drain1 && !drain1.error && (drain1.type === 'add_multi' || drain1.type === 'add')), JSON.stringify(drain1 && { type: drain1.type, error: drain1.error, mode: drain1.mode, n: drain1.items?.length }));
+  check('#drainage add-after targets A6+A11', drain1 && drain1.type === 'add_multi' && drain1.items.map(i => i.aId).sort().join(',') === 'A11,A6', drain1 && drain1.items?.map(i => i.aId).join(','));
+  if (drain1 && !drain1.error) {
+    const sp = A.buildStructuralProposal(p, drain1);
+    const proj = A.applyStructural(p, sp.structural);
+    check('#drainage apply grows by match count', proj.activities.length === p.activities.length + drain1.items.length, `${p.activities.length}→${proj.activities.length}`);
+    const cpm = E.solveCPM({ ...proj, calendars: p.calendars, horizon: p.horizon });
+    check('#drainage replan ok', cpm.ok, cpm.ok ? String(cpm.makespan) : cpm.error);
+  }
+  const drain2 = A.parseStructural(p, 'add new activity "Inspection" of 5 days after #drainage activity code');
+  check('#drainage quoted Inspection form', !!(drain2 && !drain2.error && drain2.name === 'Inspection' && drain2.dur === 5), JSON.stringify(drain2 && { error: drain2.error, name: drain2.name, dur: drain2.dur }));
+
+  // 2. soft+seeded codes include drainage + CNC shorts
+  const soft = inferSoftCodes(p);
+  check('soft codes include drainage', soft.some(c => c.id === 'drainage'), soft.map(c => c.id).slice(0, 12).join(','));
+  check('seeded CNC shorts CON/DRN/EXC/PIL', soft.some(c => c.short === 'CON' || c.id === 'con') && soft.some(c => /drn|drainage/i.test(c.id)), soft.filter(c => c.short).map(c => c.short).join(','));
+  check('A6/A11 have codes[]', (p.activities.find(a => a.id === 'A6')?.codes || []).includes('drainage') && (p.activities.find(a => a.id === 'A11')?.codes || []).includes('DRN'));
+
+  // 3. # pills
+  const pills = A.splitHashPills('Delay #drainage by 2 weeks and touch #"Groundworks & foundations"');
+  check('splitHashPills yields pill for #drainage', pills.some(x => x.type === 'pill' && x.value === '#drainage'), JSON.stringify(pills));
+  check('splitHashPills yields quoted multi-word pill', pills.some(x => x.type === 'pill' && /Groundworks/.test(x.value)), JSON.stringify(pills));
+
+  // 6–8. sample intents
+  check('matchQuery modes sample', A.matchQuery(p, 'apply modes sample')?.type === 'modes_sample');
+  check('matchQuery optimise with modes', A.matchQuery(p, 'optimise with modes')?.type === 'modes_sample');
+  const modes = A.buildModesSampleProposal(p, MODES_SAMPLE);
+  check('modes sample proposes duration edits', modes.ok && modes.proposal && modes.proposal.edits.length >= 1, modes.ok ? modes.proposal.edits.length : modes.summary);
+  check('matchQuery compare critical path', A.matchQuery(p, 'compare critical path')?.type === 'compare_critical');
+  const cmp = A.compareCriticalPath(['A1', 'A2'], ['A2', 'A3']);
+  check('compareCriticalPath gained/lost', cmp.gained.join(',') === 'A3' && cmp.lost.join(',') === 'A1', JSON.stringify(cmp));
+  check('matchQuery export schedule summary PDF', A.matchQuery(p, 'export schedule summary PDF')?.type === 'pdf_sample', A.matchQuery(p, 'export schedule summary PDF')?.type);
+  const html = A.buildScheduleSummaryPdfHtml(p, E.solveCPM(p), { unit: 'd' });
+  check('pdf sample html labeled SAMPLE', /SAMPLE/i.test(html) && /<table/i.test(html), html.slice(0, 120));
+
+  // 4–5 / UI wiring (static source checks)
+  const appSrc = fs.readFileSync(path.join(root, 'src/App.jsx'), 'utf8');
+  const agentTabSrc = fs.readFileSync(path.join(root, 'src/views/AgentTab.jsx'), 'utf8');
+  const ganttSrc = fs.readFileSync(path.join(root, 'src/views/GanttTab.jsx'), 'utf8');
+  check('Gantt embeds AgentTab sidebar', /ganttVisible[\s\S]*AgentTab[\s\S]*compact/s.test(appSrc) || /AgentTab v=\{v\} compact/.test(appSrc), 'App.jsx split wiring');
+  check('AgentTab examples use InlineHashes', /InlineHashes text=\{ex\}/.test(agentTabSrc));
+  check('AgentTab uses splitHashPills', /splitHashPills/.test(agentTabSrc));
+  check('Gantt shows CODE column', /gtCodeW|CODE/.test(ganttSrc) && /r\.code/.test(ganttSrc));
+  check('App handles modes_sample query', /modes_sample/.test(appSrc) && /buildModesSampleProposal/.test(appSrc));
+  check('App handles compare_critical query', /compare_critical/.test(appSrc));
+  check('App handles pdf_sample query', /pdf_sample/.test(appSrc));
+}
+
 console.log(fail ? `\n${fail} check(s) FAILED` : '\nAll agent checks passed');
 process.exit(fail ? 1 : 0);

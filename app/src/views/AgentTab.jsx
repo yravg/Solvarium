@@ -1,41 +1,71 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { busyStepsSearchEdit, greetingText, summaryLinkLine, editsProposedLine, editsAcceptedLine, estimatedImpactLine } from '../agent/wording.js';
+import { splitHashPills } from '../agent/agent.js';
 
 const mono = "'IBM Plex Mono',monospace";
 const card = { background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8 };
 const secLbl = { fontFamily: mono, fontSize: 10, fontWeight: 600, letterSpacing: '.13em', color: '#5C6B60' };
+const KIND_COLORS = { wbs: '#7D5BA6', resource: '#3E7CB1', activity: '#2F6B4F', name: '#C88A2D', code: '#8B5E3C' };
+const pillStyle = { display: 'inline-block', background: '#E8E4DC', borderRadius: 4, padding: '0 5px', margin: '0 1px', fontWeight: 600 };
 
-const KIND_COLORS = { wbs: '#7D5BA6', resource: '#3E7CB1', activity: '#2F6B4F', name: '#C88A2D' };
-
-function Chip({ c }) {
+function InlineHashes({ text }) {
+  if (!text) return null;
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', fontFamily: mono, fontSize: 9.5, fontWeight: 600, padding: '2px 7px', borderRadius: 10, background: '#F6F0E2', border: '1px solid #E4DAC4', color: KIND_COLORS[c.kind] || '#5C6B60', marginRight: 4 }}>{c.label}</span>
+    <>
+      {splitHashPills(text).map((p, i) => (
+        p.type === 'pill'
+          ? <span key={'h' + i} style={pillStyle}>{p.value}</span>
+          : <span key={'t' + i}>{p.value}</span>
+      ))}
+    </>
+  );
+}
+
+function MatchBars({ matches }) {
+  if (!matches || !matches.length) return null;
+  return (
+    <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 3 }}>
+      {matches.map((m, i) => (
+        <div key={i} style={{ fontFamily: mono, fontSize: 10.5, color: '#5C6B60', background: '#F0EBE0', borderRadius: 4, padding: '4px 8px' }}>
+          ▾ {m.count} items matching &quot;{m.label}&quot;
+        </div>
+      ))}
+    </div>
   );
 }
 
 function ProposalCard({ p, onDecide }) {
   const pending = p.status === 'pending';
+  const n = p.editCount != null ? p.editCount : (p.edits?.length || 0);
+  const impactLine = pending && p.impact ? estimatedImpactLine(p.impact, p.impact.unit || 'd') : null;
   return (
-    <div style={{ marginTop: 8, border: '1px solid ' + (p.status === 'accepted' ? '#BCD4C2' : p.status === 'rejected' ? '#E0D6C2' : '#D9482B'), borderRadius: 6, background: p.status === 'accepted' ? '#EFF5EE' : '#FFFDF8', overflow: 'hidden' }}>
+    <div style={{ marginTop: 8, border: '1px solid ' + (p.status === 'accepted' ? '#BCD4C2' : p.status === 'rejected' ? '#E0D6C2' : '#D8CDB8'), borderRadius: 6, background: p.status === 'accepted' ? '#EFF5EE' : '#FFFDF8', overflow: 'hidden' }}>
       <div style={{ padding: '7px 10px', display: 'flex', alignItems: 'center', gap: 8, borderBottom: '1px solid #EAE0CC' }}>
-        <span style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, letterSpacing: '.1em', color: p.status === 'accepted' ? '#2F6B4F' : p.status === 'rejected' ? '#8A8264' : '#B4451F' }}>
-          {p.edits.length} EDITS {p.status === 'pending' ? 'PROPOSED' : p.status.toUpperCase()}
+        <span style={{ fontSize: 12, fontWeight: 600, color: p.status === 'accepted' ? '#2F6B4F' : p.status === 'rejected' ? '#8A8264' : '#16261F' }}>
+          {p.status === 'pending' ? editsProposedLine(n) : p.status === 'accepted' ? editsAcceptedLine(n) : `${n} Edits rejected`}
         </span>
         <div style={{ flex: 1 }} />
         {pending ? (
           <>
-            <button onClick={() => onDecide(p.t, true)} className="hv-flame" style={{ fontSize: 11.5, fontWeight: 700, padding: '4px 14px', borderRadius: 5, border: 'none', background: '#D9482B', color: '#FFF3E8', cursor: 'pointer' }}>Accept</button>
             <button onClick={() => onDecide(p.t, false)} className="hv-paper" style={{ fontSize: 11.5, fontWeight: 600, padding: '4px 12px', borderRadius: 5, border: '1px solid #C9BCA2', background: 'transparent', color: '#5C6B60', cursor: 'pointer' }}>Reject</button>
+            <button onClick={() => onDecide(p.t, true)} className="hv-flame" style={{ fontSize: 11.5, fontWeight: 700, padding: '4px 14px', borderRadius: 5, border: 'none', background: '#E8A07A', color: '#3A2418', cursor: 'pointer' }}>Accept</button>
           </>
         ) : null}
       </div>
+      <MatchBars matches={p.matches} />
+      {impactLine ? (
+        <div style={{ padding: '6px 10px', fontFamily: mono, fontSize: 11, color: '#5C6B60', background: '#F6F0E2', borderBottom: '1px solid #EAE0CC' }}>
+          {impactLine}{p.impact?.finishLabel ? ` · finish ${p.impact.finishLabel}` : ''}
+        </div>
+      ) : null}
       <div style={{ maxHeight: 180, overflowY: 'auto' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 110px 64px 20px 64px', gap: '0 8px', padding: '4px 10px', fontFamily: mono, fontSize: 8.5, letterSpacing: '.1em', color: '#8A8264', borderBottom: '1px solid #F0E8D6' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,72px) 52px 16px 52px', gap: '0 6px', padding: '4px 10px', fontFamily: mono, fontSize: 8.5, letterSpacing: '.1em', color: '#8A8264', borderBottom: '1px solid #F0E8D6' }}>
           <span>ACTIVITY</span><span>FIELD</span><span style={{ textAlign: 'right' }}>BEFORE</span><span /><span style={{ textAlign: 'right' }}>AFTER</span>
         </div>
-        {p.edits.map(e => (
-          <div key={e.key} style={{ display: 'grid', gridTemplateColumns: '1fr 110px 64px 20px 64px', gap: '0 8px', padding: '3px 10px', fontFamily: mono, fontSize: 10.5, borderBottom: '1px solid #F6F0E2', alignItems: 'baseline' }}>
+        {(p.edits || []).map(e => (
+          <div key={e.key} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,72px) 52px 16px 52px', gap: '0 6px', padding: '3px 10px', fontFamily: mono, fontSize: 10.5, borderBottom: '1px solid #F6F0E2', alignItems: 'baseline' }}>
             <span style={{ color: '#16261F', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontFamily: "'Space Grotesk',sans-serif", fontSize: 11.5 }}>{e.name}</span>
-            <span style={{ color: '#8A8264' }}>{e.field}</span>
+            <span style={{ color: '#8A8264', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{e.field}</span>
             <span style={{ textAlign: 'right', color: '#8A8264' }}>{e.before}</span>
             <span style={{ textAlign: 'center', color: '#B3A88C' }}>→</span>
             <span style={{ textAlign: 'right', color: '#B4451F', fontWeight: 700 }}>{e.after}</span>
@@ -46,16 +76,80 @@ function ProposalCard({ p, onDecide }) {
   );
 }
 
-export default function AgentTab({ v }) {
+function HashPicker({ groups, frag, onPick }) {
+  const cols = [
+    { key: 'activity', title: 'Activity' },
+    { key: 'wbs', title: 'Wbs' },
+    { key: 'code', title: 'Activity-Code' },
+  ];
+  const f = (frag || '').toLowerCase();
+  return (
+    <div style={{ position: 'absolute', left: 8, right: 8, bottom: 58, display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 0, background: '#FFFDF8', border: '1px solid #D8CDB8', borderRadius: 8, boxShadow: '0 12px 40px rgba(20,40,32,.22)', zIndex: 30, maxHeight: 280, overflow: 'hidden', minWidth: 0 }}>
+      {cols.map(col => {
+        const list = (groups[col.key] || []).filter(en => !f || en.label.toLowerCase().includes(f) || en.insert.toLowerCase().includes(f)).slice(0, 12);
+        return (
+          <div key={col.key} style={{ borderRight: col.key !== 'code' ? '1px solid #EAE0CC' : 'none', minHeight: 120, maxHeight: 280, overflowY: 'auto' }}>
+            <div style={{ padding: '8px 10px', fontFamily: mono, fontSize: 10, fontWeight: 700, letterSpacing: '.08em', color: '#8A8264', borderBottom: '1px solid #EAE0CC' }}>{col.title}</div>
+            {list.length === 0 ? <div style={{ padding: 10, fontSize: 11, color: '#B3A88C' }}>—</div> : list.map(en => (
+              <button key={en.key} onMouseDown={(e) => { e.preventDefault(); onPick(en); }} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '6px 10px', border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 12, color: '#16261F' }}>
+                <span style={{ color: KIND_COLORS[en.kind] || '#5C6B60', fontWeight: 600 }}>{en.insert}</span>
+                {en.detail ? <span style={{ display: 'block', fontSize: 10, color: '#8A8264', marginTop: 1 }}>{en.detail}</span> : null}
+              </button>
+            ))}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function Thumbs({ msgKey, vote, onFeedback }) {
+  if (!onFeedback) return null;
+  return (
+    <div style={{ display: 'inline-flex', gap: 4, marginTop: 6, alignItems: 'center' }}>
+      <button type="button" title="Helpful" onClick={() => onFeedback(msgKey, 'up')}
+        style={{ fontSize: 12, padding: '2px 7px', borderRadius: 4, border: '1px solid ' + (vote === 'up' ? '#2F6B4F' : '#E0D6C2'), background: vote === 'up' ? '#EFF5EE' : 'transparent', color: vote === 'up' ? '#2F6B4F' : '#8A8264', cursor: 'pointer' }}>👍</button>
+      <button type="button" title="Not helpful" onClick={() => onFeedback(msgKey, 'down')}
+        style={{ fontSize: 12, padding: '2px 7px', borderRadius: 4, border: '1px solid ' + (vote === 'down' ? '#B4451F' : '#E0D6C2'), background: vote === 'down' ? '#F7E9DC' : 'transparent', color: vote === 'down' ? '#B4451F' : '#8A8264', cursor: 'pointer' }}>👎</button>
+    </div>
+  );
+}
+
+export default function AgentTab({ v, compact = false }) {
   const [input, setInput] = useState('');
   const [acOpen, setAcOpen] = useState(false);
   const [acFrag, setAcFrag] = useState('');
+  const [stepIdx, setStepIdx] = useState(0);
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const [examplesOpen, setExamplesOpen] = useState(false);
   const inputRef = useRef(null);
   const threadRef = useRef(null);
+  const examplesWrapRef = useRef(null);
+  const steps = useMemo(() => busyStepsSearchEdit(), []);
 
   useEffect(() => {
     if (threadRef.current) threadRef.current.scrollTop = threadRef.current.scrollHeight;
-  }, [v.agMsgs.length, v.agBusy]);
+  }, [v.agMsgs.length, v.agBusy, stepIdx]);
+
+  useEffect(() => {
+    if (!v.agBusy) { setStepIdx(0); return; }
+    const t = setInterval(() => setStepIdx(i => Math.min(i + 1, steps.length - 1)), 350);
+    return () => clearInterval(t);
+  }, [v.agBusy, steps.length]);
+
+  useEffect(() => {
+    if (!examplesOpen) return;
+    const onDown = (e) => {
+      if (examplesWrapRef.current && !examplesWrapRef.current.contains(e.target)) setExamplesOpen(false);
+    };
+    const onKey = (e) => { if (e.key === 'Escape') setExamplesOpen(false); };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [examplesOpen]);
 
   const onChange = (e) => {
     const val = e.target.value;
@@ -74,71 +168,177 @@ export default function AgentTab({ v }) {
     if (el) el.focus();
   };
   const send = () => { const t = input.trim(); if (!t) return; setInput(''); setAcOpen(false); v.onAgentSend(t); };
-  const acList = v.agEntities.filter(en => en.label.toLowerCase().includes(acFrag.toLowerCase()) || en.insert.toLowerCase().includes(acFrag.toLowerCase())).slice(0, 9);
+  const groups = v.agEntityGroups || { activity: [], wbs: [], code: [] };
+  const scenarios = v.agScenarios || [];
+  const inputHasHash = /#/.test(input);
+  const isCompact = compact || !!v.ganttAgentSidebar;
 
   return (
-    <div style={{ height: '100%', display: 'grid', gridTemplateColumns: '1fr 320px', gap: 12, padding: '12px 18px', minHeight: 0 }}>
-
-      {/* Chat */}
-      <div style={{ ...card, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-        <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'baseline', gap: 12, borderBottom: '1px solid #EAE0CC' }}>
-          <span style={secLbl}>SCHEDULING AGENT</span>
-          <span style={{ fontSize: 11.5, color: '#8A8264' }}>chat proposes deterministic edits — you accept, the engine replans</span>
+    <div style={{
+      height: '100%', minHeight: 0, minWidth: 0, overflow: 'hidden',
+      display: 'grid',
+      gridTemplateColumns: isCompact ? '1fr' : '1fr 320px',
+      gridTemplateRows: isCompact ? '1fr' : undefined,
+      gap: isCompact ? 0 : 12,
+      padding: isCompact ? 0 : '12px 18px',
+      background: isCompact ? '#F2EBDD' : undefined,
+    }}>
+      <div style={{ ...card, display: 'flex', flexDirection: 'column', minHeight: 0, minWidth: 0, overflow: 'hidden', borderRadius: isCompact ? 0 : card.borderRadius, border: isCompact ? 'none' : card.border, position: 'relative' }}>
+        <div ref={examplesWrapRef} style={{ padding: isCompact ? '8px 10px 6px' : '10px 14px 7px', display: 'flex', alignItems: 'baseline', gap: isCompact ? 8 : 12, borderBottom: '1px solid #EAE0CC', flexWrap: 'wrap', position: 'relative', zIndex: examplesOpen ? 40 : undefined, flex: 'none' }}>
+          <span style={{ fontSize: isCompact ? 13 : 15, fontWeight: 700, color: '#16261F' }}>AI agents</span>
+          <button
+            type="button"
+            onClick={() => setExamplesOpen(o => !o)}
+            aria-expanded={examplesOpen}
+            aria-haspopup="dialog"
+            title="Try examples"
+            style={{
+              fontSize: 11, fontWeight: 500, padding: '2px 0', border: 'none', background: 'transparent',
+              color: examplesOpen ? '#2F6B4F' : '#8A8264', textDecoration: 'underline', textUnderlineOffset: 2,
+              cursor: 'pointer', whiteSpace: 'nowrap', lineHeight: 1.2,
+            }}
+          >
+            Try examples
+          </button>
+          {!isCompact ? <span style={{ fontSize: 11.5, color: '#8A8264' }}>Schedule agent</span> : null}
           <div style={{ flex: 1 }} />
           <span style={{ fontFamily: mono, fontSize: 9.5, fontWeight: 600, letterSpacing: '.08em', padding: '3px 10px', borderRadius: 12, background: '#F6F0E2', color: v.agStatusColor }}>{v.agStatus}</span>
-        </div>
-
-        <div ref={threadRef} style={{ flex: 1, overflowY: 'auto', padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {v.agMsgs.length === 0 ? (
-            <div style={{ margin: 'auto', maxWidth: 460, textAlign: 'center' }}>
-              <div style={{ fontSize: 14, fontWeight: 700, color: '#16261F' }}>Ask about the schedule, or tell it what to change</div>
-              <div style={{ fontSize: 12, lineHeight: 1.6, color: '#5C6B60', marginTop: 6 }}>The agent turns your message into a reviewable set of edits. Nothing changes until you press Accept — then CPM and AIRL replan instantly. Type # to mention an activity, WBS phase, or crew.</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginTop: 14 }}>
-                {v.agExamples.map((ex, i) => (
-                  <button key={'ex' + i} onClick={() => v.onAgentSend(ex)} className="hv-paper" style={{ fontSize: 12, padding: '7px 12px', borderRadius: 6, border: '1px solid #E0D6C2', background: '#FFFDF8', color: '#3E4B41', cursor: 'pointer', textAlign: 'left', fontFamily: mono }}>{ex}</button>
+          {examplesOpen ? (
+            <div
+              role="dialog"
+              aria-label="Try examples"
+              style={{
+                position: 'absolute', top: '100%', left: isCompact ? 8 : 12, right: isCompact ? 8 : 12, marginTop: 4,
+                maxHeight: isCompact ? 260 : 320, overflowY: 'auto',
+                background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8,
+                boxShadow: '0 10px 28px rgba(20,40,32,.16)', zIndex: 50, padding: '8px 10px 10px',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                <span style={{ fontFamily: mono, fontSize: 9.5, fontWeight: 600, letterSpacing: '.1em', color: '#8A8264' }}>TRY EXAMPLES</span>
+                <div style={{ flex: 1 }} />
+                <button
+                  type="button"
+                  onClick={() => setExamplesOpen(false)}
+                  aria-label="Close examples"
+                  style={{ fontSize: 14, lineHeight: 1, width: 22, height: 22, border: 'none', borderRadius: 4, background: 'transparent', color: '#8A8264', cursor: 'pointer', padding: 0 }}
+                >
+                  ×
+                </button>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                {(v.agExamples || []).map((ex, i) => (
+                  <button
+                    key={'ex' + i}
+                    type="button"
+                    onClick={() => { setExamplesOpen(false); v.onAgentSend(ex); }}
+                    className="hv-paper"
+                    style={{ fontSize: 12, padding: '7px 12px', borderRadius: 6, border: '1px solid #E0D6C2', background: '#FFFDF8', color: '#3E4B41', cursor: 'pointer', textAlign: 'left' }}
+                  >
+                    <InlineHashes text={ex} />
+                  </button>
                 ))}
               </div>
             </div>
           ) : null}
-          {v.agMsgs.map(m => m.role === 'user' ? (
-            <div key={m.key} style={{ alignSelf: 'flex-end', maxWidth: '72%', background: '#14332C', color: '#F2EBDD', borderRadius: '10px 10px 2px 10px', padding: '8px 12px', fontSize: 12.5, lineHeight: 1.5, whiteSpace: 'pre-wrap', animation: 'fadeIn .2s' }}>{m.text}</div>
-          ) : (
-            <div key={m.key} style={{ alignSelf: 'flex-start', maxWidth: '86%', animation: 'fadeIn .2s' }}>
-              <div style={{ background: m.warn ? '#F7E9DC' : '#F6F0E2', border: '1px solid ' + (m.warn ? '#E4C4A4' : '#E4DAC4'), borderRadius: '10px 10px 10px 2px', padding: '8px 12px', fontSize: 12.5, lineHeight: 1.55, color: '#16261F', whiteSpace: 'pre-wrap' }}>
-                {m.text}
-                {m.chips.length ? <div style={{ marginTop: 6 }}>{m.chips.map(c => <Chip key={c.key} c={c} />)}</div> : null}
-                {m.proposal ? <ProposalCard p={m.proposal} onDecide={v.onAgentDecide} /> : null}
-              </div>
-              <div style={{ fontFamily: mono, fontSize: 8.5, color: '#B3A88C', marginTop: 2, paddingLeft: 2 }}>{m.mode}</div>
-            </div>
-          ))}
-          {v.agBusy ? <div style={{ alignSelf: 'flex-start', fontFamily: mono, fontSize: 11, color: '#8A8264', animation: 'blinkDot 1s infinite' }}>thinking…</div> : null}
         </div>
 
-        <div style={{ position: 'relative', padding: '10px 14px', borderTop: '1px solid #EAE0CC', display: 'flex', gap: 8 }}>
-          {acOpen && acList.length ? (
-            <div style={{ position: 'absolute', left: 14, bottom: 54, width: 380, maxHeight: 240, overflowY: 'auto', background: '#FFFDF8', border: '1px solid #D8CDB8', borderRadius: 8, boxShadow: '0 8px 28px rgba(20,40,32,.18)', zIndex: 20 }}>
-              {acList.map(en => (
-                <button key={en.key} onMouseDown={(e) => { e.preventDefault(); acPick(en); }} className="hv-paper" style={{ display: 'flex', alignItems: 'baseline', gap: 8, width: '100%', textAlign: 'left', padding: '6px 10px', border: 'none', background: 'transparent', cursor: 'pointer' }}>
-                  <span style={{ fontFamily: mono, fontSize: 9, fontWeight: 700, color: KIND_COLORS[en.kind], width: 58, flex: 'none', textTransform: 'uppercase' }}>{en.kind}</span>
-                  <span style={{ fontSize: 12, color: '#16261F', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', flex: 1 }}>{en.label}</span>
-                  <span style={{ fontFamily: mono, fontSize: 9.5, color: '#8A8264', flex: 'none' }}>{en.detail}</span>
-                </button>
-              ))}
+        {scenarios.length > 0 ? (
+          <div style={{ padding: '8px 14px', borderBottom: '1px solid #EAE0CC', display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', background: '#F6F0E2' }}>
+            <span style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: '#8A8264' }}>SCENARIOS</span>
+            {scenarios.map(s => (
+              <button key={s.key} type="button" onClick={s.onClick}
+                style={{ fontSize: 11, fontWeight: 600, padding: '3px 10px', borderRadius: 12, border: '1px solid ' + (s.active ? '#6B4FA0' : '#D8CDB8'), background: s.active ? '#EDE6F5' : '#FFFDF8', color: s.active ? '#6B4FA0' : '#5C6B60', cursor: 'pointer' }}>
+                {s.name}
+              </button>
+            ))}
+            {v.onAgSetBaseline ? (
+              <button type="button" onClick={v.onAgSetBaseline} title="Set Gantt Change baseline to current schedule"
+                style={{ fontSize: 10.5, marginLeft: 'auto', padding: '3px 8px', borderRadius: 5, border: '1px solid #D8CDB8', background: 'transparent', color: '#8A8264', cursor: 'pointer' }}>
+                Set baseline
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+
+        <div ref={threadRef} style={{ flex: 1, overflowY: 'auto', padding: isCompact ? '10px 10px' : '12px 14px', display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
+          <div style={{ alignSelf: 'flex-start', maxWidth: '90%' }}>
+            <div style={{ fontSize: 11, color: '#8A8264', marginBottom: 4 }}>Schedule agent</div>
+            <div style={{ background: '#F6F0E2', border: '1px solid #E4DAC4', borderRadius: '10px 10px 10px 2px', padding: '10px 12px', fontSize: 12.5, lineHeight: 1.55, color: '#16261F' }}>
+              {greetingText()}
+              <div style={{ marginTop: 6 }}>
+                {summaryLinkLine()}{' '}
+                <button type="button" onClick={() => setSummaryOpen(o => !o)} style={{ background: 'none', border: 'none', color: '#2F6B4F', textDecoration: 'underline', cursor: 'pointer', padding: 0, fontSize: 12.5 }}>Click here to view.</button>
+              </div>
+              {summaryOpen && v.agSummaryText ? (
+                <pre style={{ marginTop: 8, whiteSpace: 'pre-wrap', fontFamily: mono, fontSize: 10.5, color: '#3E4B41', background: '#FFFDF8', border: '1px solid #E4DAC4', borderRadius: 6, padding: 8, maxHeight: 160, overflow: 'auto' }}>{v.agSummaryText}</pre>
+              ) : null}
+            </div>
+          </div>
+
+          {v.agMsgs.map(m => m.role === 'user' ? (
+            <div key={m.key} style={{ alignSelf: 'stretch' }}>
+              <div style={{ fontSize: 11, color: '#8A8264', marginBottom: 4 }}>You</div>
+              <div style={{ background: '#FFFDF8', border: '1px solid #E4DAC4', borderRadius: '10px 10px 2px 10px', padding: '8px 12px', fontSize: 12.5, lineHeight: 1.5, color: '#16261F', whiteSpace: 'pre-wrap' }}>
+                <InlineHashes text={m.text} />
+              </div>
+            </div>
+          ) : (
+            <div key={m.key} style={{ alignSelf: 'stretch' }}>
+              <div style={{ fontSize: 11, color: '#8A8264', marginBottom: 4 }}>Schedule agent{m.elapsed ? ` (${m.elapsed}s)` : ''}</div>
+              <div style={{ background: m.warn ? '#F7E9DC' : '#F6F0E2', border: '1px solid ' + (m.warn ? '#E4C4A4' : '#E4DAC4'), borderRadius: '10px 10px 10px 2px', padding: '8px 12px', fontSize: 12.5, lineHeight: 1.55, color: '#16261F', whiteSpace: 'pre-wrap' }}>
+                <InlineHashes text={m.text} />
+                <MatchBars matches={m.matches} />
+                {m.proposal ? <ProposalCard p={m.proposal} onDecide={v.onAgentDecide} /> : null}
+                {m.scenarioLine ? (
+                  <div style={{ marginTop: 8, fontSize: 12 }}>
+                    <span style={{ color: '#5C6B60' }}>Created scenario </span>
+                    <span style={{ color: '#6B4FA0', fontWeight: 600 }}>{m.scenarioLine}</span>
+                  </div>
+                ) : null}
+                <Thumbs msgKey={m.key} vote={m.feedback} onFeedback={v.onAgentFeedback} />
+              </div>
+            </div>
+          ))}
+
+          {v.agBusy ? (
+            <div style={{ alignSelf: 'stretch' }}>
+              <div style={{ fontSize: 11, color: '#8A8264', marginBottom: 4 }}>Schedule agent (◔ {Math.max(1, stepIdx + 1)}s)</div>
+              <div style={{ background: '#F6F0E2', border: '1px solid #E4DAC4', borderRadius: 8, padding: '10px 12px', fontSize: 12, color: '#5C6B60', lineHeight: 1.6 }}>
+                {steps.slice(0, stepIdx + 1).map((s, i) => (
+                  <div key={i} style={{ paddingLeft: Math.min(i, 4) * 10 }}>{s}</div>
+                ))}
+              </div>
             </div>
           ) : null}
-          <input
-            ref={inputRef} value={input} onChange={onChange}
-            onKeyDown={(e) => { if (e.key === 'Enter' && !acOpen) send(); if (e.key === 'Escape') setAcOpen(false); }}
-            placeholder='e.g. Add 50% to the duration of all #Piling activities — type # to mention'
-            style={{ flex: 1, fontSize: 12.5, padding: '9px 12px', borderRadius: 6, border: '1px solid #D8CDB8', background: '#FFFDF6', color: '#16261F' }}
-          />
-          <button onClick={send} disabled={v.agBusy} className="hv-flame" style={{ fontSize: 12.5, fontWeight: 700, padding: '9px 20px', borderRadius: 6, border: 'none', background: v.agBusy ? '#C9BCA2' : '#D9482B', color: '#FFF3E8', cursor: v.agBusy ? 'default' : 'pointer' }}>Send</button>
+        </div>
+
+        <div style={{ position: 'relative', padding: isCompact ? '8px 10px' : '10px 14px', borderTop: '1px solid #EAE0CC', flex: 'none' }}>
+          {acOpen ? <HashPicker groups={groups} frag={acFrag} onPick={acPick} /> : null}
+          {inputHasHash ? (
+            <div style={{ fontSize: 11.5, color: '#5C6B60', marginBottom: 6, lineHeight: 1.45, padding: '4px 6px', background: '#F6F0E2', borderRadius: 5 }}>
+              <InlineHashes text={input} />
+            </div>
+          ) : null}
+          <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
+            <button type="button" onClick={() => { setInput(s => s + (s.endsWith('#') ? '' : '#')); setAcOpen(true); setAcFrag(''); inputRef.current?.focus(); }}
+              title="Mention Activity / WBS / Activity-Code"
+              style={{ width: 36, height: 36, borderRadius: 8, border: '1px solid #D8CDB8', background: '#FFFDF6', color: '#B4451F', fontWeight: 800, cursor: 'pointer', flex: 'none' }}>#</button>
+            <textarea
+              ref={inputRef} value={input} onChange={onChange} rows={2}
+              onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !acOpen) { e.preventDefault(); send(); } if (e.key === 'Escape') setAcOpen(false); }}
+              placeholder={isCompact ? 'Ask or instruct. Use # for activities/WBS.' : 'Ask questions or instruct the agents to edit the schedule. Use # to refer to activities, WBS, or activity codes.'}
+              style={{ flex: 1, minWidth: 0, fontSize: 12.5, padding: '9px 12px', borderRadius: 8, border: '1px solid #D8CDB8', background: '#FFFDF6', color: '#16261F', resize: 'none', fontFamily: 'inherit' }}
+            />
+            <button onClick={send} disabled={v.agBusy} className="hv-flame" style={{ fontSize: 12.5, fontWeight: 700, padding: '9px 16px', borderRadius: 20, border: 'none', background: v.agBusy ? '#C9BCA2' : '#7D9B86', color: '#FFF', cursor: v.agBusy ? 'default' : 'pointer', height: 36, flex: 'none' }}>↑</button>
+          </div>
         </div>
       </div>
 
-      {/* Right rail */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0, overflowY: 'auto' }}>
+      <div style={{
+        display: isCompact ? 'none' : 'flex',
+        flexDirection: 'column', gap: 12, minHeight: 0, overflowY: 'auto',
+      }}>
         <div style={card}>
           <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC' }}><span style={secLbl}>MODEL</span></div>
           <div style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -146,6 +346,11 @@ export default function AgentTab({ v }) {
               <span style={{ fontSize: 12, color: '#3E4B41' }}>Local LLM (Ollama)</span>
               <button onClick={v.onAgOllamaToggle} style={{ fontSize: 11, fontWeight: 700, padding: '4px 12px', borderRadius: 5, border: '1px solid ' + (v.agOllamaOn ? '#D9482B' : '#D8CDB8'), background: v.agOllamaOn ? '#D9482B' : 'transparent', color: v.agOllamaOn ? '#FFF3E8' : '#5C6B60', cursor: 'pointer' }}>{v.agOllamaOn ? 'on' : 'off'}</button>
             </div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+              <span style={{ fontSize: 12, color: '#3E4B41' }}>Live train apply</span>
+              <button onClick={v.onAgLiveTrainToggle} style={{ fontSize: 11, fontWeight: 700, padding: '4px 12px', borderRadius: 5, border: '1px solid ' + (v.agLiveTrainOn ? '#2F6B4F' : '#D8CDB8'), background: v.agLiveTrainOn ? '#2F6B4F' : 'transparent', color: v.agLiveTrainOn ? '#F3F8F4' : '#5C6B60', cursor: 'pointer' }}>{v.agLiveTrainOn ? 'on' : 'off'}</button>
+            </div>
+            <div style={{ fontFamily: mono, fontSize: 10, color: '#5C6B60' }}>agent pack {v.agLiveTrainVersion}</div>
             {v.agOllamaOn ? (
               <>
                 <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, fontSize: 11.5, color: '#5C6B60' }}>
@@ -154,20 +359,12 @@ export default function AgentTab({ v }) {
                 </label>
                 <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, fontSize: 11.5, color: '#5C6B60' }}>
                   Model
-                  <input key={'m' + v.agOllamaModel} defaultValue={v.agOllamaModel} onBlur={v.onAgModel} placeholder="first installed" style={{ width: 170, fontSize: 11, padding: '4px 7px', borderRadius: 5, border: '1px solid #D8CDB8', background: '#FFFDF6', color: '#16261F' }} />
+                  <input key={'m' + v.agOllamaModel} defaultValue={v.agOllamaModel} onBlur={v.onAgModel} placeholder="scheduling-agent-3b" style={{ width: 170, fontSize: 11, padding: '4px 7px', borderRadius: 5, border: '1px solid #D8CDB8', background: '#FFFDF6', color: '#16261F' }} />
                 </label>
               </>
             ) : null}
             <div style={{ fontSize: 10.5, lineHeight: 1.55, color: '#8A8264' }}>{v.agHealthNote}</div>
-          </div>
-        </div>
-
-        <div style={card}>
-          <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC' }}><span style={secLbl}>EXAMPLES</span></div>
-          <div style={{ padding: '8px 12px 12px', display: 'flex', flexDirection: 'column', gap: 5 }}>
-            {v.agExamples.map((ex, i) => (
-              <button key={'sx' + i} onClick={() => v.onAgentSend(ex)} className="hv-paper" style={{ fontSize: 11, padding: '6px 10px', borderRadius: 6, border: '1px solid #E0D6C2', background: '#FFFDF8', color: '#3E4B41', cursor: 'pointer', textAlign: 'left', fontFamily: mono, lineHeight: 1.4 }}>{ex}</button>
-            ))}
+            <div style={{ fontSize: 10.5, lineHeight: 1.55, color: '#8A8264' }}>{v.agLiveTrainNote}</div>
           </div>
         </div>
 
@@ -175,7 +372,7 @@ export default function AgentTab({ v }) {
           <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC', flex: 'none' }}><span style={secLbl}>UPDATES</span></div>
           <div style={{ flex: 1, overflowY: 'auto', padding: '6px 12px 10px' }}>
             {v.agUpdates.length === 0 ? (
-              <div style={{ fontSize: 11, color: '#9A9078', padding: '6px 0', lineHeight: 1.5 }}>Every schedule-changing event lands here: accepted proposals, leveling, optimizer runs, DCMA checks, data edits.</div>
+              <div style={{ fontSize: 11, color: '#9A9078', padding: '6px 0', lineHeight: 1.5 }}>Accepted proposals, scenarios, leveling, optimizer, DCMA.</div>
             ) : v.agUpdates.map(u => (
               <div key={u.key} style={{ display: 'flex', gap: 7, alignItems: 'baseline', padding: '3.5px 0', borderBottom: '1px dotted #EAE0CC' }}>
                 <span style={{ fontFamily: mono, fontSize: 8, fontWeight: 700, letterSpacing: '.06em', color: u.color, width: 52, flex: 'none' }}>{u.kind}</span>
@@ -190,7 +387,7 @@ export default function AgentTab({ v }) {
         </div>
 
         <div style={{ ...card, padding: '10px 12px', fontSize: 11.5, lineHeight: 1.6, color: '#5C6B60' }}>
-          <strong style={{ color: '#3E4B41' }}>The model never edits the schedule.</strong> Your message (or the LLM's tool call) is resolved by a deterministic pipeline into a scoped filter + operation; you review the exact before → after values; Accept applies them and the engine replans — CPM instantly, and AIRL releveling if the plan was leveled. Lags and durations land on the engine's working-day grid.
+          Use <strong style={{ color: '#3E4B41' }}>#</strong> for Activity, WBS, or Activity-Code. Edits are proposed for Accept/Reject; accepting creates a named scenario and replans CPM/AIRL. Gantt Change shows deltas vs the pre-accept baseline.
         </div>
       </div>
     </div>

@@ -1,0 +1,20 @@
+// Browser-safe live-train metadata (no node:fs). Node versioning lives in liveTrain.js.
+export const LIVE_TRAIN_VERSION = 'v1.0002';
+export const LIVE_TRAIN_LS_KEY = 'airl.liveTrain.autoApply';
+
+export function readLiveTrainOn() {
+  try {
+    if (typeof localStorage === 'undefined') return true;
+    const v = localStorage.getItem(LIVE_TRAIN_LS_KEY);
+    if (v === '0' || v === 'false') return false;
+    if (v === '1' || v === 'true') return true;
+  } catch { /* ignore */ }
+  return true; // default ON
+}
+
+export function writeLiveTrainOn(on) {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(LIVE_TRAIN_LS_KEY, on ? 'true' : 'false');
+  } catch { /* ignore */ }
+  return !!on;
+}

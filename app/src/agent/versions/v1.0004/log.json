@@ -1,0 +1,30 @@
+{
+  "id": "v1.0004",
+  "ts": "2026-07-21T14:07:05.180Z",
+  "summary": "Align UI pack label to v1.0003 (v1.0002 feature set + compress/scenario polish)",
+  "source": "planlab-heroBanner-videos",
+  "learnedFrom": [
+    "heroBanner_admintautomation"
+  ],
+  "files": [
+    "src/agent/agent.js",
+    "src/agent/ollama.js",
+    "src/agent/dcma.js",
+    "src/agent/liveTrain.js",
+    "src/agent/trainMeta.js",
+    "src/agent/wording.js",
+    "src/agent/projectSummary.js",
+    "src/agent/training/CAPABILITIES.md",
+    "src/agent/training/LEARNED_v1.0001.md",
+    "src/agent/training/LEARNED_v1.0002.md",
+    "src/agent/training/patterns/HERO_BANNER_v1.0002.md",
+    "src/agent/training/patterns/WORDING.md",
+    "src/views/AgentTab.jsx",
+    "src/App.jsx"
+  ],
+  "verification": {
+    "note": "created by train-apply.mjs"
+  },
+  "prev": "v1.0003",
+  "autoApplied": true
+}
