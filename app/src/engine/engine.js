@@ -1213,19 +1213,38 @@ export function scheduleCSV(project, cpm, leveled) {
   return rows.map(r => r.map(csvCell).join(',')).join('\n');
 }
 
-// Minimal Primavera P6 .xer (tab-separated). Project day 0 is mapped onto
-// opts.start (default Mon 2026-07-13 so weekday calendars line up); 8h days.
-// Emits PROJECT / CALENDAR / PROJWBS / RSRC / TASK / TASKPRED / TASKRSRC.
+// Primavera P6 .xer (tab-separated). Project day 0 is mapped onto opts.start
+// (ISO date or Date; default: today). opts.hoursPerDay (default 8) sets
+// day_hr_cnt and the hour scale of every duration/lag/qty; opts.cpm supplies
+// late dates + total float; activity.wbs paths ('A / B / C') become a PROJWBS
+// tree and each TASK sits in its leaf node. Emits CURRTYPE / CALENDAR /
+// PROJECT / PROJWBS / RSRC / RSRCRATE / TASK / TASKPRED / TASKRSRC.
+// Callers passing no new opts keep the old behaviour (8h days, single WBS node
+// when activities carry no wbs) except that day 0 defaults to today instead of
+// a fixed 2026-07-13 — pass opts.start for a deterministic file.
 export function toXER(project, res, opts = {}) {
   const cpm = opts.cpm && opts.cpm.ok ? opts.cpm : null;
-  const start = opts.start ? new Date(opts.start) : new Date(2026, 6, 13);
+  const HPD = Number.isFinite(+opts.hoursPerDay) && +opts.hoursPerDay > 0 ? +opts.hoursPerDay : 8;
   const pad = (n) => String(n).padStart(2, '0');
-  const dstr = (t, hh) => { const d = new Date(start.getTime() + t * 86400000); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + hh; };
-  const sD = (t) => dstr(t || 0, '08:00');
-  const fD = (t, dur) => (dur > 0 ? dstr(Math.max((t || 0) - 1, 0), '16:00') : dstr(t || 0, '08:00'));
+  const toStart = (v) => {
+    if (v instanceof Date) return isNaN(v) ? null : new Date(v.getFullYear(), v.getMonth(), v.getDate());
+    const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
+    const d = new Date(v); return isNaN(d) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  };
+  const start = (opts.start && toStart(opts.start)) || (() => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); })();
+  const hh0 = HPD >= 24 ? '00:00' : '08:00';
+  const hh1 = HPD >= 24 ? '00:00' : (() => { const h = 8 + Math.floor(HPD), mm = Math.round((HPD % 1) * 60); return pad(h % 24) + ':' + pad(mm); })();
+  const dstr = (t, hh) => { const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + (t || 0)); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + hh; };
+  const sD = (t) => dstr(t || 0, hh0);
+  // finish is exclusive on the day grid: the last working day is t-1; milestones get their start-day stamp
+  const fD = (t, dur) => (dur > 0 ? dstr(Math.max((t || 0) - 1, 0), HPD >= 24 ? '23:59' : hh1) : dstr(t || 0, hh0));
   const clean = (s) => String(s == null ? '' : s).replace(/[\t\r\n]/g, ' ');
+  const cur = project.currency === '\u00a3' || project.currency === 'GBP' ? 'GBP' : (project.currency === '\u20ac' ? 'EUR' : (/^[A-Z]{3}$/.test(project.currency || '') ? project.currency : 'USD'));
+  const curSym = cur === 'GBP' ? '\u00a3' : cur === 'EUR' ? '\u20ac' : '$';
+  const curName = { GBP: 'Pound Sterling', EUR: 'Euro', USD: 'US Dollar' }[cur] || cur;
 
-  const shift = '(0||0(s|08:00|f|16:00)())';
+  const shift = HPD >= 24 ? '(0||0(s|00:00|f|00:00)())' : '(0||0(s|' + hh0 + '|f|' + hh1 + ')())';
   const calBlob = (week) => {
     const p6 = [week[6], week[0], week[1], week[2], week[3], week[4], week[5]]; // P6: 1=Sun \u2026 7=Sat
     const days = p6.map((w, i) => '(0||' + (i + 1) + '()(' + (w ? shift : '') + '))').join('');
@@ -1234,49 +1253,73 @@ export function toXER(project, res, opts = {}) {
 
   const L = [];
   const now = new Date();
-  L.push(['ERMHDR', '19.12', now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()), 'Project', 'admin', 'admin', 'AIRL', 'Project Management', project.currency === '\u00a3' ? 'GBP' : 'USD'].join('\t'));
+  L.push(['ERMHDR', '19.12', now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()), 'Project', 'admin', 'admin', 'AIRL', 'Project Management', cur].join('\t'));
   const T = (n) => L.push('%T\t' + n);
   const F = (...f) => L.push('%F\t' + f.join('\t'));
   const R = (...v) => L.push('%R\t' + v.map(clean).join('\t'));
 
   T('CURRTYPE');
   F('curr_id', 'decimal_digit_cnt', 'curr_symbol', 'decimal_symbol', 'digit_group_symbol', 'pos_curr_fmt_type', 'neg_curr_fmt_type', 'curr_type', 'curr_short_name', 'group_digit_cnt', 'base_exch_rate');
-  R(1, 2, project.currency || '\u00a3', '.', ',', '#1.1', '(#1.1)', 'Pound Sterling', 'GBP', 3, 1);
+  R(1, 2, curSym, '.', ',', '#1.1', '(#1.1)', curName, cur, 3, 1);
 
   const calIds = {}; let ci = 100;
+  const wk5 = [1, 1, 1, 1, 1, 0, 0];
   T('CALENDAR');
   F('clndr_id', 'default_flag', 'clndr_name', 'proj_id', 'base_clndr_id', 'last_chng_date', 'clndr_type', 'day_hr_cnt', 'week_hr_cnt', 'month_hr_cnt', 'year_hr_cnt', 'rsrc_private', 'clndr_data');
-  for (const [cid, cal] of Object.entries(project.calendars)) {
+  for (const [cid, cal] of Object.entries(project.calendars || {})) {
     calIds[cid] = ++ci;
-    const wd = cal.week.filter(Boolean).length;
-    R(calIds[cid], cid === project.defaultCal ? 'Y' : 'N', cal.name, '', '', '', 'CA_Base', 8, 8 * wd, 8 * wd * 4, 8 * wd * 52, 'N', calBlob(cal.week));
+    const week = cal.week || wk5, wd = week.filter(Boolean).length;
+    R(calIds[cid], cid === project.defaultCal ? 'Y' : 'N', cal.name || cid, '', '', '', 'CA_Base', HPD, HPD * wd, HPD * wd * 4, HPD * wd * 52, 'N', calBlob(week));
   }
+  if (!calIds[project.defaultCal]) { calIds[project.defaultCal] = ++ci; R(ci, 'Y', 'Default', '', '', '', 'CA_Base', HPD, HPD * 5, HPD * 20, HPD * 260, 'N', calBlob(wk5)); }
 
   const PROJ = 1000, WBS = 2000;
   const endT = Math.max(1, ...project.activities.map(a => res.F[a.id] || 0));
+  const shortName = (clean(project.key === 'custom' && project.name ? project.name : (project.key || 'AIRL')).slice(0, 20).toUpperCase().replace(/\s+/g, '_')) || 'AIRL';
   T('PROJECT');
   F('proj_id', 'proj_short_name', 'clndr_id', 'plan_start_date', 'plan_end_date', 'scd_end_date', 'last_recalc_date', 'export_flag');
-  R(PROJ, (project.key || 'AIRL').toUpperCase(), calIds[project.defaultCal], sD(0), fD(endT, 1), fD(endT, 1), sD(0), 'Y');
+  R(PROJ, shortName, calIds[project.defaultCal], sD(0), fD(endT, 1), fD(endT, 1), sD(0), 'Y');
 
+  // WBS tree from activity.wbs paths ('A / B / C'); one node per distinct prefix
   T('PROJWBS');
   F('wbs_id', 'proj_id', 'obs_id', 'seq_num', 'proj_node_flag', 'sum_data_flag', 'status_code', 'wbs_short_name', 'wbs_name', 'parent_wbs_id');
-  R(WBS, PROJ, '', 1, 'Y', 'N', 'WS_Open', (project.key || 'AIRL').toUpperCase(), project.name || 'AIRL export', '');
+  R(WBS, PROJ, '', 1, 'Y', 'N', 'WS_Open', shortName, project.name || 'AIRL export', '');
+  const wbsIdOf = { '': WBS }; let wi = WBS, seq = 1;
+  const wbsFor = (path) => {
+    const segs = String(path || '').split('/').map(s => s.trim()).filter(Boolean);
+    let key = '', parent = WBS;
+    for (const seg of segs) {
+      key = key ? key + ' / ' + seg : seg;
+      if (!wbsIdOf[key]) { wbsIdOf[key] = ++wi; R(wi, PROJ, '', ++seq, 'N', 'N', 'WS_Open', seg, seg, parent); }
+      parent = wbsIdOf[key];
+    }
+    return parent;
+  };
+  const taskWbs = {};
+  for (const a of project.activities) taskWbs[a.id] = wbsFor(a.wbs);
 
   T('RSRC');
   F('rsrc_id', 'parent_rsrc_id', 'clndr_id', 'rsrc_seq_num', 'rsrc_name', 'rsrc_short_name', 'rsrc_type', 'active_flag');
   const rsrcIds = {}; let ri = 3000;
-  for (const r of project.resources) { rsrcIds[r.id] = ++ri; R(rsrcIds[r.id], '', calIds[project.defaultCal], ri - 3000, r.name, r.id, 'RT_Labor', 'Y'); }
+  for (const r of project.resources || []) { rsrcIds[r.id] = ++ri; R(rsrcIds[r.id], '', calIds[project.defaultCal], ri - 3000, r.name, r.id, 'RT_Labor', 'Y'); }
+  if ((project.resources || []).length) {
+    T('RSRCRATE');
+    F('rsrc_rate_id', 'rsrc_id', 'max_qty_per_hr', 'cost_per_qty', 'start_date');
+    let rri = 3500;
+    for (const r of project.resources) R(++rri, rsrcIds[r.id], r.cap || 1, r.rate ? +(r.rate / HPD).toFixed(4) : 0, sD(0));
+  }
 
   T('TASK');
-  F('task_id', 'proj_id', 'wbs_id', 'clndr_id', 'task_code', 'task_name', 'task_type', 'duration_type', 'status_code', 'complete_pct_type', 'phys_complete_pct', 'target_drtn_hr_cnt', 'remain_drtn_hr_cnt', 'target_start_date', 'target_end_date', 'early_start_date', 'early_end_date', 'late_start_date', 'late_end_date');
+  F('task_id', 'proj_id', 'wbs_id', 'clndr_id', 'task_code', 'task_name', 'task_type', 'duration_type', 'status_code', 'complete_pct_type', 'phys_complete_pct', 'target_drtn_hr_cnt', 'remain_drtn_hr_cnt', 'target_start_date', 'target_end_date', 'early_start_date', 'early_end_date', 'late_start_date', 'late_end_date', 'total_float_hr_cnt');
   const taskIds = {}; let ti = 4000;
   for (const a of project.activities) {
     taskIds[a.id] = ++ti;
     const S0 = res.S[a.id] || 0, F0 = res.F[a.id] || S0;
     const type = a.dur > 0 ? 'TT_Task' : ((a.preds || []).length === 0 ? 'TT_Mile' : 'TT_FinMile');
     const ls = cpm ? (cpm.LS[a.id] ?? S0) : S0, lf = cpm ? (cpm.LF[a.id] ?? F0) : F0;
-    R(taskIds[a.id], PROJ, WBS, calIds[a.cal || project.defaultCal], a.id, a.name, type, 'DT_FixedDrtn', 'TK_NotStart', 'CP_Drtn', 0,
-      8 * a.dur, 8 * a.dur, sD(S0), fD(F0, a.dur), sD(S0), fD(F0, a.dur), sD(ls), fD(lf, a.dur));
+    const tf = cpm && cpm.TF && cpm.TF[a.id] != null ? HPD * cpm.TF[a.id] : '';
+    R(taskIds[a.id], PROJ, taskWbs[a.id] || WBS, calIds[a.cal || project.defaultCal] || calIds[project.defaultCal], a.id, a.name, type, 'DT_FixedDrtn', 'TK_NotStart', 'CP_Drtn', 0,
+      HPD * a.dur, HPD * a.dur, sD(S0), fD(F0, a.dur), sD(S0), fD(F0, a.dur), sD(ls), fD(lf, a.dur), tf);
   }
 
   T('TASKPRED');
@@ -1284,7 +1327,7 @@ export function toXER(project, res, opts = {}) {
   let pi = 5000;
   for (const a of project.activities) for (const pr of (a.preds || [])) {
     if (!taskIds[pr.id]) continue;
-    R(++pi, taskIds[a.id], taskIds[pr.id], PROJ, PROJ, 'PR_' + (pr.type || 'FS'), 8 * (pr.lag || 0));
+    R(++pi, taskIds[a.id], taskIds[pr.id], PROJ, PROJ, 'PR_' + (pr.type || 'FS'), HPD * (pr.lag || 0));
   }
 
   T('TASKRSRC');
@@ -1292,7 +1335,7 @@ export function toXER(project, res, opts = {}) {
   let xi = 6000;
   for (const a of project.activities) for (const [rid, u] of Object.entries(a.req || {})) {
     if (!u || !rsrcIds[rid] || a.dur <= 0) continue;
-    R(++xi, taskIds[a.id], PROJ, rsrcIds[rid], 8 * a.dur * u, 8 * a.dur * u, u, u);
+    R(++xi, taskIds[a.id], PROJ, rsrcIds[rid], HPD * a.dur * u, HPD * a.dur * u, u, u);
   }
   L.push('%E');
   return L.join('\r\n');
