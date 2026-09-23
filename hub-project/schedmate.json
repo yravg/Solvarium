@@ -1,0 +1,775 @@
+{
+  "id": "schedmate",
+  "name": "SchedMate AIRL Scheduling Engine",
+  "slug": "schedmate",
+  "idea": "Bring the AIRL Scheduling Engine to PlanLab.ai level: XER, Spider JSON and Excel Gantt interchange, vertical timeline, progress and baselines, scenarios, TIA for EoT, multi-mode and vessel calendars, and a scheduling agent that covers every task through proposals.",
+  "language": "en",
+  "status": "ready",
+  "tagline": "PlanLab-level scheduling, offline, on your own files.",
+  "stackMode": "ai",
+  "stackChoice": "",
+  "answers": [],
+  "research": null,
+  "prd": {
+    "overview": "SchedMate (AIRL Scheduling Engine) is a browser-based CPM and resource-levelling engine with a scheduling agent, built to reach PlanLab.ai-level capability for offshore EPCI T&I campaigns and generic construction. The engine (CPM with calendars, AIRL placement, memetic search, drag, DCMA) is finished and self-tested (j30 optimum 43, j12051_2 = 227 d). This roadmap adds interchange (XER, Spider JSON, Excel Gantt), a vertical timeline, progress and baselines, scenarios, time impact assessment for EoT, multi-mode and vessel calendars, and agent parity. Repo: E:/devSchedule/SchedMate_AIRLSchedulingEngine (app/ is the Vite + React implementation).",
+    "requirements": [
+      {
+        "name": "A. Interchange",
+        "detail": "Import and export P6 XER, Spider Project JSON and the weekly Excel vessel Gantt with round-trip proof on real files."
+      },
+      {
+        "name": "B. Visualisation",
+        "detail": "Vertical timeline (time-location) chart, multi-level WBS Gantt, resource histograms, PNG export."
+      },
+      {
+        "name": "C. Progress and baselines",
+        "detail": "Data date, actuals, remaining duration, named baselines with variance, scenarios, complete DCMA 14-point."
+      },
+      {
+        "name": "D. Forensic delay",
+        "detail": "Fragnet TIA per AACE 29R-03 MIP 3.7, windows analysis, concurrency flags, EoT report with method and assumptions."
+      },
+      {
+        "name": "E. Offshore optimisation",
+        "detail": "Activity modes, vessel calendars with weather downtime, cost objectives including day rates and LDs."
+      },
+      {
+        "name": "F. Agent",
+        "detail": "All capabilities reachable from chat through proposals; never a direct edit; answers cite their source."
+      },
+      {
+        "name": "G. Invariants",
+        "detail": "Engine self-tests and benchmark invariants stay green on every change; no number is invented."
+      }
+    ],
+    "coreFeatures": [
+      {
+        "name": "1. Interchange: XER, Spider JSON, Excel Gantt",
+        "detail": "Schedules move in and out of SchedMate in the formats the team already uses: Primavera P6 XER, Spider Project JSON and the weekly Excel vessel Gantt. Sub-features: XER import; XER export hardening; Spider Project JSON import/export; Excel vessel Gantt import/export."
+      },
+      {
+        "name": "2. Vertical timeline and WBS Gantt",
+        "detail": "A PlanLab-style time-location chart: time flows down, one column per WBS phase, vessel or resource. Sub-features: Timeline mode; Resource histogram strip; WBS tree from imports."
+      },
+      {
+        "name": "3. Progress, baselines and scenarios",
+        "detail": "Data date, actuals and remaining durations; named baselines; scenarios that snapshot project plus priority order and compare side by side. Sub-features: Data date and actuals; Baselines; Scenarios; DCMA 14-point."
+      },
+      {
+        "name": "4. Time impact assessment and EoT pack",
+        "detail": "Insert a fragnet at the data date before the event, reschedule, and report the delay per AACE 29R-03 MIP 3.7 with the narrative and tables an extension-of-time submission needs. Sub-features: Fragnet builder; Impact run and comparison; EoT report."
+      },
+      {
+        "name": "5. Multi-mode, vessel calendars and weather",
+        "detail": "Activity modes (slow, standard, accelerated), mobilisation cost, vessel calendars with weather downtime, and optimisation objectives beyond makespan. Sub-features: Activity modes; Vessel calendars and weather; Cost objectives."
+      },
+      {
+        "name": "6. Agent parity with PlanLab coworkers",
+        "detail": "The scheduling agent covers generation, assurance, optimisation, TIA and reporting from chat, always through proposals. Sub-features: Intent coverage; Agentic reporting; Knowledge grounding."
+      }
+    ],
+    "userFlow": [
+      {
+        "name": "Import",
+        "detail": "Enrico drops an XER, Spider JSON or Excel Gantt on the app; the project opens with WBS, calendars and resources."
+      },
+      {
+        "name": "Check",
+        "detail": "He runs the DCMA suite and compares SchedMate CPM dates to the dates stored in the file."
+      },
+      {
+        "name": "Level and optimise",
+        "detail": "He levels resources with AIRL and searches for a shorter or cheaper order."
+      },
+      {
+        "name": "Look",
+        "detail": "He reads the vertical timeline per vessel or WBS and the P6-style Gantt."
+      },
+      {
+        "name": "Progress",
+        "detail": "He sets the data date, enters actuals, saves a baseline and creates scenarios."
+      },
+      {
+        "name": "Assess",
+        "detail": "He inserts a delay fragnet, runs the TIA and exports the EoT tables."
+      },
+      {
+        "name": "Export",
+        "detail": "He exports XER for P6, JSON for Spider or the Excel Gantt for the weekly update."
+      },
+      {
+        "name": "Ask",
+        "detail": "He asks the agent for any of the above and accepts or rejects its proposal."
+      }
+    ],
+    "architectureNote": "Vite + React 18 app; src/engine/engine.js is the trusted maths (self-tested); src/io/* are format adapters producing the engine project model; src/agent/* turns chat into proposals; views render a flat values object from App.jsx.",
+    "architectureDiagram": "sequenceDiagram\n  participant E as Enrico\n  participant U as App views\n  participant I as io adapters\n  participant G as Engine\n  participant A as Agent\n  E->>U: Drop XER / Spider JSON / Excel Gantt\n  U->>I: parse file\n  I->>G: project model\n  G-->>U: CPM, AIRL, drag, DCMA\n  E->>A: ask in chat\n  A->>G: evaluate proposal\n  A-->>E: proposal with before and after\n  E->>U: accept\n  U->>G: apply and reschedule\n  E->>I: export\n  I-->>E: XER / JSON / XLSX",
+    "schemaNote": "In-memory project model plus localStorage for baselines, scenarios, best orders and chat.",
+    "schemaDiagram": "erDiagram\n  PROJECT ||--o{ ACTIVITY : has\n  PROJECT ||--o{ RESOURCE : has\n  PROJECT ||--o{ CALENDAR : has\n  ACTIVITY ||--o{ RELATIONSHIP : preds\n  ACTIVITY ||--o{ ASSIGNMENT : req\n  PROJECT ||--o{ BASELINE : snapshots\n  PROJECT ||--o{ SCENARIO : variants\n  SCENARIO ||--o{ FRAGNET : tia\n  PROJECT {\n    string key\n    string name\n    string defaultCal\n    date day0\n    date dataDate\n  }\n  ACTIVITY {\n    string id\n    string name\n    int dur\n    string wbs\n    string cal\n    date actStart\n    date actFinish\n    int remain\n  }\n  RELATIONSHIP {\n    string pred\n    string type\n    int lag\n  }",
+    "techStackNote": "Kept as the prototype: plain JS so the verified engine is reused byte-for-byte.",
+    "techStack": [
+      {
+        "layer": "App",
+        "items": [
+          {
+            "name": "Vite 5, React 18, plain JSX",
+            "reason": "Faithful port of the verified prototype."
+          }
+        ]
+      },
+      {
+        "layer": "Engine",
+        "items": [
+          {
+            "name": "engine.js (CPM, AIRL, memetic search, drag, DCMA)",
+            "reason": "Self-tested invariants: j30 = 43, j12051_2 = 227 d."
+          }
+        ]
+      },
+      {
+        "layer": "Interchange",
+        "items": [
+          {
+            "name": "src/io: xer.js, spider.js, xlsxGantt.js",
+            "reason": "P6, Spider and the weekly Excel Gantt."
+          }
+        ]
+      },
+      {
+        "layer": "Agent",
+        "items": [
+          {
+            "name": "Rule-based intents plus optional Ollama",
+            "reason": "The model never edits the schedule directly."
+          }
+        ]
+      },
+      {
+        "layer": "Quality",
+        "items": [
+          {
+            "name": "Node test scripts, Playwright drives",
+            "reason": "test:engine, test:agent, test:xer, test:spider, test:xlsx, test:timeline."
+          }
+        ]
+      }
+    ]
+  },
+  "prdMarkdown": "# PRD — Project Requirements Document\n\n**SchedMate AIRL Scheduling Engine**\n\n## 1. Overview\n\nSchedMate (AIRL Scheduling Engine) is a browser-based CPM and resource-levelling engine with a scheduling agent, built to reach PlanLab.ai-level capability for offshore EPCI T&I campaigns and generic construction. The engine (CPM with calendars, AIRL placement, memetic search, drag, DCMA) is finished and self-tested (j30 optimum 43, j12051_2 = 227 d). This roadmap adds interchange (XER, Spider JSON, Excel Gantt), a vertical timeline, progress and baselines, scenarios, time impact assessment for EoT, multi-mode and vessel calendars, and agent parity. Repo: E:/devSchedule/SchedMate_AIRLSchedulingEngine (app/ is the Vite + React implementation).\n\n## 2. Requirements\n\n- **A. Interchange:** Import and export P6 XER, Spider Project JSON and the weekly Excel vessel Gantt with round-trip proof on real files.\n- **B. Visualisation:** Vertical timeline (time-location) chart, multi-level WBS Gantt, resource histograms, PNG export.\n- **C. Progress and baselines:** Data date, actuals, remaining duration, named baselines with variance, scenarios, complete DCMA 14-point.\n- **D. Forensic delay:** Fragnet TIA per AACE 29R-03 MIP 3.7, windows analysis, concurrency flags, EoT report with method and assumptions.\n- **E. Offshore optimisation:** Activity modes, vessel calendars with weather downtime, cost objectives including day rates and LDs.\n- **F. Agent:** All capabilities reachable from chat through proposals; never a direct edit; answers cite their source.\n- **G. Invariants:** Engine self-tests and benchmark invariants stay green on every change; no number is invented.\n\n## 3. Core Features\n\n- **1. Interchange: XER, Spider JSON, Excel Gantt:** Schedules move in and out of SchedMate in the formats the team already uses: Primavera P6 XER, Spider Project JSON and the weekly Excel vessel Gantt. Sub-features: XER import; XER export hardening; Spider Project JSON import/export; Excel vessel Gantt import/export.\n- **2. Vertical timeline and WBS Gantt:** A PlanLab-style time-location chart: time flows down, one column per WBS phase, vessel or resource. Sub-features: Timeline mode; Resource histogram strip; WBS tree from imports.\n- **3. Progress, baselines and scenarios:** Data date, actuals and remaining durations; named baselines; scenarios that snapshot project plus priority order and compare side by side. Sub-features: Data date and actuals; Baselines; Scenarios; DCMA 14-point.\n- **4. Time impact assessment and EoT pack:** Insert a fragnet at the data date before the event, reschedule, and report the delay per AACE 29R-03 MIP 3.7 with the narrative and tables an extension-of-time submission needs. Sub-features: Fragnet builder; Impact run and comparison; EoT report.\n- **5. Multi-mode, vessel calendars and weather:** Activity modes (slow, standard, accelerated), mobilisation cost, vessel calendars with weather downtime, and optimisation objectives beyond makespan. Sub-features: Activity modes; Vessel calendars and weather; Cost objectives.\n- **6. Agent parity with PlanLab coworkers:** The scheduling agent covers generation, assurance, optimisation, TIA and reporting from chat, always through proposals. Sub-features: Intent coverage; Agentic reporting; Knowledge grounding.\n\n## 4. User Flow\n\n1. **Import:** Enrico drops an XER, Spider JSON or Excel Gantt on the app; the project opens with WBS, calendars and resources.\n2. **Check:** He runs the DCMA suite and compares SchedMate CPM dates to the dates stored in the file.\n3. **Level and optimise:** He levels resources with AIRL and searches for a shorter or cheaper order.\n4. **Look:** He reads the vertical timeline per vessel or WBS and the P6-style Gantt.\n5. **Progress:** He sets the data date, enters actuals, saves a baseline and creates scenarios.\n6. **Assess:** He inserts a delay fragnet, runs the TIA and exports the EoT tables.\n7. **Export:** He exports XER for P6, JSON for Spider or the Excel Gantt for the weekly update.\n8. **Ask:** He asks the agent for any of the above and accepts or rejects its proposal.\n\n## 5. Architecture\n\nVite + React 18 app; src/engine/engine.js is the trusted maths (self-tested); src/io/* are format adapters producing the engine project model; src/agent/* turns chat into proposals; views render a flat values object from App.jsx.\n\n```mermaid\nsequenceDiagram\n  participant E as Enrico\n  participant U as App views\n  participant I as io adapters\n  participant G as Engine\n  participant A as Agent\n  E->>U: Drop XER / Spider JSON / Excel Gantt\n  U->>I: parse file\n  I->>G: project model\n  G-->>U: CPM, AIRL, drag, DCMA\n  E->>A: ask in chat\n  A->>G: evaluate proposal\n  A-->>E: proposal with before and after\n  E->>U: accept\n  U->>G: apply and reschedule\n  E->>I: export\n  I-->>E: XER / JSON / XLSX\n```\n\n## 6. Database Schema\n\nIn-memory project model plus localStorage for baselines, scenarios, best orders and chat.\n\n```mermaid\nerDiagram\n  PROJECT ||--o{ ACTIVITY : has\n  PROJECT ||--o{ RESOURCE : has\n  PROJECT ||--o{ CALENDAR : has\n  ACTIVITY ||--o{ RELATIONSHIP : preds\n  ACTIVITY ||--o{ ASSIGNMENT : req\n  PROJECT ||--o{ BASELINE : snapshots\n  PROJECT ||--o{ SCENARIO : variants\n  SCENARIO ||--o{ FRAGNET : tia\n  PROJECT {\n    string key\n    string name\n    string defaultCal\n    date day0\n    date dataDate\n  }\n  ACTIVITY {\n    string id\n    string name\n    int dur\n    string wbs\n    string cal\n    date actStart\n    date actFinish\n    int remain\n  }\n  RELATIONSHIP {\n    string pred\n    string type\n    int lag\n  }\n```\n\n## 7. Tech Stack\n\nKept as the prototype: plain JS so the verified engine is reused byte-for-byte.\n\n- **App:**\n  - **Vite 5, React 18, plain JSX** (Faithful port of the verified prototype.)\n- **Engine:**\n  - **engine.js (CPM, AIRL, memetic search, drag, DCMA)** (Self-tested invariants: j30 = 43, j12051_2 = 227 d.)\n- **Interchange:**\n  - **src/io: xer.js, spider.js, xlsxGantt.js** (P6, Spider and the weekly Excel Gantt.)\n- **Agent:**\n  - **Rule-based intents plus optional Ollama** (The model never edits the schedule directly.)\n- **Quality:**\n  - **Node test scripts, Playwright drives** (test:engine, test:agent, test:xer, test:spider, test:xlsx, test:timeline.)\n",
+  "createdAt": 1790121600000,
+  "updatedAt": 1790121600000,
+  "features": [
+    {
+      "id": 1,
+      "idx": 0,
+      "name": "Interchange: XER, Spider JSON, Excel Gantt",
+      "slug": "interchange",
+      "summary": "Schedules move in and out of SchedMate in the formats the team already uses: Primavera P6 XER, Spider Project JSON and the weekly Excel vessel Gantt.",
+      "phase": 1,
+      "priority": "high",
+      "goal": "Schedules move in and out of SchedMate in the formats the team already uses: Primavera P6 XER, Spider Project JSON and the weekly Excel vessel Gantt.",
+      "criteria": [
+        "A P6 XER file dropped on the app opens as a project with its WBS, calendars, relationships and resources, and the activity count equals the XER TASK rows.",
+        "Exporting a project to XER and importing that file back gives the same activities, relationships, durations, lags and WBS with zero mismatches.",
+        "A Spider Project JSON export opens as a project and can be exported back in a form Spider imports.",
+        "The ClientA Excel vessel Gantt (daily grid, merged spans) imports as vessel lanes and exports back in the same layout.",
+        "The Validation tab shows, per imported file, how closely SchedMate CPM dates match the dates stored by P6 or Spider."
+      ],
+      "subfeatures": [
+        {
+          "name": "XER import",
+          "summary": "Read P6 XER (PROJECT, CALENDAR, PROJWBS, TASK, TASKPRED, RSRC, TASKRSRC) into the engine model.",
+          "goal": "Read P6 XER (PROJECT, CALENDAR, PROJWBS, TASK, TASKPRED, RSRC, TASKRSRC) into the engine model.",
+          "criteria": [
+            "Task codes, names, durations in calendar days per calendar hours-per-day and all four relationship types with lags appear after import.",
+            "The WBS path of each activity is visible in the Gantt table and the WBS collapse works.",
+            "Progressed activities keep their actual dates and remaining duration in the import summary.",
+            "Constraints found in the file are listed in a warning panel, not silently dropped."
+          ]
+        },
+        {
+          "name": "XER export hardening",
+          "summary": "Real day-0 date, WBS tree, calendar days-of-week, currency, late dates.",
+          "goal": "Real day-0 date, WBS tree, calendar days-of-week, currency, late dates.",
+          "criteria": [
+            "The exported XER opens in P6 Professional without import errors.",
+            "Round-trip import of the export shows zero mismatches.",
+            "Milestones export with valid start and finish dates."
+          ]
+        },
+        {
+          "name": "Spider Project JSON import/export",
+          "summary": "Spider ProjTabJSONExport structure with volume lags, calendars, WBS, assignments.",
+          "goal": "Spider ProjTabJSONExport structure with volume lags, calendars, WBS, assignments.",
+          "criteria": [
+            "The 1km_road CPM export opens and the makespan matches Spider within one day.",
+            "Hammock, switch and trigger activities are skipped with a listed warning.",
+            "The exported JSON and tab-text tables re-import identically."
+          ]
+        },
+        {
+          "name": "Excel vessel Gantt import/export",
+          "summary": "Daily-grid workbook with merged spans per vessel row and day counters.",
+          "goal": "Daily-grid workbook with merged spans per vessel row and day counters.",
+          "criteria": [
+            "Every merged span becomes an activity with its label, dates, colour and vessel.",
+            "Vessel day counters in the workbook match the sum of imported durations and gaps.",
+            "Export produces a workbook in the same layout that re-reads with zero mismatches."
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": 1,
+          "code": "T-01-01",
+          "title": "Import panel UI with mock file list and format badges",
+          "status": "todo",
+          "orderIdx": 0
+        },
+        {
+          "id": 2,
+          "code": "T-01-02",
+          "title": "XER parser and project mapper with tests on SP Demo, PlanLab j30 pairs and ClientA",
+          "status": "in_progress",
+          "orderIdx": 1
+        },
+        {
+          "id": 3,
+          "code": "T-01-03",
+          "title": "Harden toXER: WBS tree, real dates, calendar days, currency",
+          "status": "in_progress",
+          "orderIdx": 2
+        },
+        {
+          "id": 4,
+          "code": "T-01-04",
+          "title": "Spider JSON reader and writer with tests on 1km_road exports",
+          "status": "in_progress",
+          "orderIdx": 3
+        },
+        {
+          "id": 5,
+          "code": "T-01-05",
+          "title": "Excel vessel Gantt reader and writer with tests on ClientA REV 08B",
+          "status": "in_progress",
+          "orderIdx": 4
+        },
+        {
+          "id": 6,
+          "code": "T-01-06",
+          "title": "P6-vs-SchedMate CPM comparison card in the Validation tab",
+          "status": "todo",
+          "orderIdx": 5
+        },
+        {
+          "id": 7,
+          "code": "T-01-07",
+          "title": "Wire imports and exports into the header dataset chips",
+          "status": "todo",
+          "orderIdx": 6
+        },
+        {
+          "id": 8,
+          "code": "T-01-08",
+          "title": "Agent intents: import, export, compare",
+          "status": "todo",
+          "orderIdx": 7
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "idx": 1,
+      "name": "Vertical timeline and WBS Gantt",
+      "slug": "timeline",
+      "summary": "A PlanLab-style time-location chart: time flows down, one column per WBS phase, vessel or resource.",
+      "phase": 1,
+      "priority": "high",
+      "goal": "A PlanLab-style time-location chart: time flows down, one column per WBS phase, vessel or resource.",
+      "criteria": [
+        "The Gantt tab has a Timeline mode with time on the vertical axis and one lane per WBS, resource or critical group.",
+        "Overlapping activities in one lane never overlap on screen.",
+        "With the links toggle on, relationships are drawn between bars.",
+        "A leveled schedule shows the leveled bar and a ghost at the CPM position.",
+        "The chart exports to PNG."
+      ],
+      "subfeatures": [
+        {
+          "name": "Timeline mode",
+          "summary": "Vertical bars per activity in lanes with sticky axes.",
+          "goal": "Vertical bars per activity in lanes with sticky axes.",
+          "criteria": [
+            "The j120 dataset renders without visible lag when zooming.",
+            "Hovering a bar shows id, name, duration, early start, early finish, float and lane.",
+            "The lane selector switches between WBS, Resource and Critical groupings."
+          ]
+        },
+        {
+          "name": "Resource histogram strip",
+          "summary": "Per-resource usage versus capacity beside the lanes.",
+          "goal": "Per-resource usage versus capacity beside the lanes.",
+          "criteria": [
+            "Each resource shows a day-by-day usage bar with the capacity line.",
+            "Overloads are highlighted in the same colour as the Resources view.",
+            "The strip hides when no resources are assigned."
+          ]
+        },
+        {
+          "name": "WBS tree from imports",
+          "summary": "Real multi-level WBS from XER and Spider.",
+          "goal": "Real multi-level WBS from XER and Spider.",
+          "criteria": [
+            "Nested WBS levels collapse and expand independently.",
+            "Summary rows show rolled-up start, finish and duration.",
+            "The vessel lanes of an Excel import appear as WBS groups."
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": 9,
+          "code": "T-02-01",
+          "title": "Timeline layout helper with pure-function tests",
+          "status": "in_progress",
+          "orderIdx": 0
+        },
+        {
+          "id": 10,
+          "code": "T-02-02",
+          "title": "Timeline view component and mode chip",
+          "status": "in_progress",
+          "orderIdx": 1
+        },
+        {
+          "id": 11,
+          "code": "T-02-03",
+          "title": "Dependency polylines and PNG export",
+          "status": "in_progress",
+          "orderIdx": 2
+        },
+        {
+          "id": 12,
+          "code": "T-02-04",
+          "title": "Resource histogram strip",
+          "status": "todo",
+          "orderIdx": 3
+        },
+        {
+          "id": 13,
+          "code": "T-02-05",
+          "title": "Multi-level WBS tree in Activities mode",
+          "status": "todo",
+          "orderIdx": 4
+        },
+        {
+          "id": 14,
+          "code": "T-02-06",
+          "title": "Playwright screenshots for construction, j30, j120 and an XER import",
+          "status": "todo",
+          "orderIdx": 5
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "idx": 2,
+      "name": "Progress, baselines and scenarios",
+      "slug": "progress-baselines-scenarios",
+      "summary": "Data date, actuals and remaining durations; named baselines; scenarios that snapshot project plus priority order and compare side by side.",
+      "phase": 2,
+      "priority": "high",
+      "goal": "Data date, actuals and remaining durations; named baselines; scenarios that snapshot project plus priority order and compare side by side.",
+      "criteria": [
+        "A data date can be set and activities can hold actual start, actual finish and remaining duration; scheduling respects them.",
+        "Any schedule can be saved as a named baseline and every table shows variance to the chosen baseline.",
+        "Scenarios can be created, switched and compared in one table showing makespan, cost and critical path differences.",
+        "The DCMA suite reports all fourteen checks including CPLI, BEI and missed tasks.",
+        "Auto-progress follows the derive-never-cache rule: machine progress never overwrites user-entered actuals."
+      ],
+      "subfeatures": [
+        {
+          "name": "Data date and actuals",
+          "summary": "Status, actual dates, remaining duration, retained logic.",
+          "goal": "Status, actual dates, remaining duration, retained logic.",
+          "criteria": [
+            "Setting a data date greys out the past and moves unstarted work after it.",
+            "Out-of-sequence progress is listed with the retained-logic treatment applied.",
+            "Percent complete is derived from remaining duration unless the user overrides it."
+          ]
+        },
+        {
+          "name": "Baselines",
+          "summary": "Named snapshots with variance columns.",
+          "goal": "Named snapshots with variance columns.",
+          "criteria": [
+            "The Gantt shows baseline bars under current bars.",
+            "Finish variance and float erosion per activity are visible in the table.",
+            "A baseline can be exported as XER."
+          ]
+        },
+        {
+          "name": "Scenarios",
+          "summary": "Snapshot of project, order and settings; side-by-side comparison.",
+          "goal": "Snapshot of project, order and settings; side-by-side comparison.",
+          "criteria": [
+            "Two scenarios open side by side with a difference list.",
+            "A scenario can be promoted to the working schedule.",
+            "Scenarios persist across reloads."
+          ]
+        },
+        {
+          "name": "DCMA 14-point",
+          "summary": "Complete the suite.",
+          "goal": "Complete the suite.",
+          "criteria": [
+            "Each of the fourteen checks shows count, percentage, threshold and pass or fail.",
+            "CPLI and BEI use the chosen baseline and data date.",
+            "The report exports as a table."
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": 15,
+          "code": "T-03-01",
+          "title": "Status and data date UI on the Data tab with mock progress",
+          "status": "todo",
+          "orderIdx": 0
+        },
+        {
+          "id": 16,
+          "code": "T-03-02",
+          "title": "Engine: actual dates and remaining duration in CPM and AIRL with tests",
+          "status": "todo",
+          "orderIdx": 1
+        },
+        {
+          "id": 17,
+          "code": "T-03-03",
+          "title": "Baseline store and variance columns",
+          "status": "todo",
+          "orderIdx": 2
+        },
+        {
+          "id": 18,
+          "code": "T-03-04",
+          "title": "Scenario manager with localStorage persistence",
+          "status": "todo",
+          "orderIdx": 3
+        },
+        {
+          "id": 19,
+          "code": "T-03-05",
+          "title": "DCMA checks 12 to 14 and report export",
+          "status": "todo",
+          "orderIdx": 4
+        },
+        {
+          "id": 20,
+          "code": "T-03-06",
+          "title": "Auto-progress rules with provenance tracking",
+          "status": "todo",
+          "orderIdx": 5
+        },
+        {
+          "id": 21,
+          "code": "T-03-07",
+          "title": "Agent intents: set data date, progress activity, create scenario",
+          "status": "todo",
+          "orderIdx": 6
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "idx": 3,
+      "name": "Time impact assessment and EoT pack",
+      "slug": "tia-eot",
+      "summary": "Insert a fragnet at the data date before the event, reschedule, and report the delay per AACE 29R-03 MIP 3.7 with the narrative and tables an extension-of-time submission needs.",
+      "phase": 2,
+      "priority": "high",
+      "goal": "Insert a fragnet at the data date before the event, reschedule, and report the delay per AACE 29R-03 MIP 3.7 with the narrative and tables an extension-of-time submission needs.",
+      "criteria": [
+        "A delay event entered as date, description and affected activities produces a fragnet inserted into the schedule as of the data date before the event.",
+        "The result shows completion before and after, the delay in days, the critical path before and after and float consumed.",
+        "Concurrent delays in the same window are flagged and listed.",
+        "The TIA report exports as a table with the method, assumptions, records used and open items.",
+        "Windows analysis can be run over several data dates and summed."
+      ],
+      "subfeatures": [
+        {
+          "name": "Fragnet builder",
+          "summary": "Event to activities to logic to durations from records.",
+          "goal": "Event to activities to logic to durations from records.",
+          "criteria": [
+            "The fragnet preview lists new activities, links and the insertion point.",
+            "Durations must be typed by the user; nothing is guessed.",
+            "The fragnet can be saved and re-used on another schedule revision."
+          ]
+        },
+        {
+          "name": "Impact run and comparison",
+          "summary": "Impacted versus unimpacted schedule.",
+          "goal": "Impacted versus unimpacted schedule.",
+          "criteria": [
+            "Completion delta, critical path change and float consumption are shown side by side.",
+            "The Gantt highlights the fragnet and the shifted activities.",
+            "Concurrency candidates are listed with their own delay days."
+          ]
+        },
+        {
+          "name": "EoT report",
+          "summary": "Summary table plus narrative skeleton.",
+          "goal": "Summary table plus narrative skeleton.",
+          "criteria": [
+            "The export names the method, MIP number and assumptions.",
+            "Schedule-proven days and commercial valuation are kept in separate sections.",
+            "The report can be produced for a chosen baseline and data date."
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": 22,
+          "code": "T-04-01",
+          "title": "TIA panel UI with mock event and result cards",
+          "status": "todo",
+          "orderIdx": 0
+        },
+        {
+          "id": 23,
+          "code": "T-04-02",
+          "title": "Fragnet model and insertion at data date with engine tests",
+          "status": "todo",
+          "orderIdx": 1
+        },
+        {
+          "id": 24,
+          "code": "T-04-03",
+          "title": "Before and after comparison tables and Gantt highlight",
+          "status": "todo",
+          "orderIdx": 2
+        },
+        {
+          "id": 25,
+          "code": "T-04-04",
+          "title": "Concurrency detection in the impact window",
+          "status": "todo",
+          "orderIdx": 3
+        },
+        {
+          "id": 26,
+          "code": "T-04-05",
+          "title": "Windows analysis over several data dates",
+          "status": "todo",
+          "orderIdx": 4
+        },
+        {
+          "id": 27,
+          "code": "T-04-06",
+          "title": "EoT report export (table plus narrative skeleton)",
+          "status": "todo",
+          "orderIdx": 5
+        },
+        {
+          "id": 28,
+          "code": "T-04-07",
+          "title": "Agent intent: what if this event delays these activities",
+          "status": "todo",
+          "orderIdx": 6
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "idx": 4,
+      "name": "Multi-mode, vessel calendars and weather",
+      "slug": "multimode-offshore",
+      "summary": "Activity modes (slow, standard, accelerated), mobilisation cost, vessel calendars with weather downtime, and optimisation objectives beyond makespan.",
+      "phase": 3,
+      "priority": "medium",
+      "goal": "Activity modes (slow, standard, accelerated), mobilisation cost, vessel calendars with weather downtime, and optimisation objectives beyond makespan.",
+      "criteria": [
+        "An activity can carry several modes with different durations and resource units, and the optimiser chooses modes.",
+        "A vessel calendar with weather downtime allowance changes the schedule and the downtime shows in the Gantt.",
+        "The optimiser can target total cost including day rates, mobilisation and liquidated damages, not only makespan.",
+        "PSPLIB multi-mode instances import and the result is compared to the published bound."
+      ],
+      "subfeatures": [
+        {
+          "name": "Activity modes",
+          "summary": "MRCPSP in the engine and the Data tab.",
+          "goal": "MRCPSP in the engine and the Data tab.",
+          "criteria": [
+            "Modes are editable per activity with duration and units.",
+            "The chosen mode is shown per activity after optimisation.",
+            "Single-mode projects behave exactly as before."
+          ]
+        },
+        {
+          "name": "Vessel calendars and weather",
+          "summary": "Per-vessel calendars, WoW allowance, seasonality.",
+          "goal": "Per-vessel calendars, WoW allowance, seasonality.",
+          "criteria": [
+            "Weather downtime days appear as hatched blocks on vessel lanes.",
+            "A P50 and a P90 downtime setting give two schedules for comparison.",
+            "Vessel standby days are counted and costed."
+          ]
+        },
+        {
+          "name": "Cost objectives",
+          "summary": "Day rates, mob and demob, LDs, early bonus.",
+          "goal": "Day rates, mob and demob, LDs, early bonus.",
+          "criteria": [
+            "The KPI strip shows total cost broken down by category.",
+            "The optimiser accepts an objective choice and reports the trade-off.",
+            "Results are reproducible with the same seed."
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": 29,
+          "code": "T-05-01",
+          "title": "Modes editor UI with mock modes",
+          "status": "todo",
+          "orderIdx": 0
+        },
+        {
+          "id": 30,
+          "code": "T-05-02",
+          "title": "Engine: multi-mode placement and search with tests on PSPLIB .mm",
+          "status": "todo",
+          "orderIdx": 1
+        },
+        {
+          "id": 31,
+          "code": "T-05-03",
+          "title": "Vessel calendar editor with weather allowance",
+          "status": "todo",
+          "orderIdx": 2
+        },
+        {
+          "id": 32,
+          "code": "T-05-04",
+          "title": "Cost model and objective selector",
+          "status": "todo",
+          "orderIdx": 3
+        },
+        {
+          "id": 33,
+          "code": "T-05-05",
+          "title": "Weather blocks in Gantt and Timeline",
+          "status": "todo",
+          "orderIdx": 4
+        },
+        {
+          "id": 34,
+          "code": "T-05-06",
+          "title": "Agent intents: change mode, add weather allowance",
+          "status": "todo",
+          "orderIdx": 5
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "idx": 5,
+      "name": "Agent parity with PlanLab coworkers",
+      "slug": "agent-parity",
+      "summary": "The scheduling agent covers generation, assurance, optimisation, TIA and reporting from chat, always through proposals.",
+      "phase": 3,
+      "priority": "medium",
+      "goal": "The scheduling agent covers generation, assurance, optimisation, TIA and reporting from chat, always through proposals.",
+      "criteria": [
+        "Every capability of the app can be triggered from the agent chat with a proposal the user accepts or rejects.",
+        "The agent never edits the schedule directly; every change goes through a proposal with before and after values.",
+        "A report request produces a narrative with the tables and a chart image.",
+        "Local LLM and rule-based modes give the same proposal for the documented example prompts."
+      ],
+      "subfeatures": [
+        {
+          "name": "Intent coverage",
+          "summary": "Import, export, compare, progress, baseline, scenario, TIA, report.",
+          "goal": "Import, export, compare, progress, baseline, scenario, TIA, report.",
+          "criteria": [
+            "Each documented example prompt yields the expected proposal in tests.",
+            "Unknown requests get a clarifying question, not a guess.",
+            "The capability list in the Agent tab matches the tests."
+          ]
+        },
+        {
+          "name": "Agentic reporting",
+          "summary": "Narrative plus tables plus chart.",
+          "goal": "Narrative plus tables plus chart.",
+          "criteria": [
+            "A weekly report includes progress, critical path, float trends and next-period look-ahead.",
+            "The report exports as a document.",
+            "Numbers in the narrative match the tables."
+          ]
+        },
+        {
+          "name": "Knowledge grounding",
+          "summary": "Answers cite the file or dataset behind each number.",
+          "goal": "Answers cite the file or dataset behind each number.",
+          "criteria": [
+            "Each figure in an answer names its source dataset or import.",
+            "The agent says when a value is not in the records.",
+            "Sources are clickable to the row in the Data tab."
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": 35,
+          "code": "T-06-01",
+          "title": "Agent capability matrix page with mock statuses",
+          "status": "todo",
+          "orderIdx": 0
+        },
+        {
+          "id": 36,
+          "code": "T-06-02",
+          "title": "Intents for import, export and compare",
+          "status": "todo",
+          "orderIdx": 1
+        },
+        {
+          "id": 37,
+          "code": "T-06-03",
+          "title": "Intents for progress, baseline and scenario",
+          "status": "todo",
+          "orderIdx": 2
+        },
+        {
+          "id": 38,
+          "code": "T-06-04",
+          "title": "Intents for TIA and windows",
+          "status": "todo",
+          "orderIdx": 3
+        },
+        {
+          "id": 39,
+          "code": "T-06-05",
+          "title": "Report generator with chart image",
+          "status": "todo",
+          "orderIdx": 4
+        },
+        {
+          "id": 40,
+          "code": "T-06-06",
+          "title": "Source citations in agent answers",
+          "status": "todo",
+          "orderIdx": 5
+        },
+        {
+          "id": 41,
+          "code": "T-06-07",
+          "title": "Prompt test suite covering every intent",
+          "status": "todo",
+          "orderIdx": 6
+        }
+      ]
+    }
+  ]
+}
