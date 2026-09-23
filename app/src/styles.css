@@ -21,3 +21,8 @@ input:focus, select:focus { outline: 2px solid #D9482B; outline-offset: -1px; }
 .hv-flame-text:hover { color: #D9482B !important; }
 .hv-split:hover { background: rgba(20,51,44,.1) !important; }
 .hv-rowcell:hover { background: #F3ECDC !important; }
+
+/* Gantt → Timeline mode (vertical, PlanLab-style) */
+#tl-svg text { user-select: none; }
+#tl-svg g[data-tl-bar]:hover rect { filter: brightness(1.12); }
+#tl-svg g[data-tl-bar]:hover path { filter: brightness(1.12); }
