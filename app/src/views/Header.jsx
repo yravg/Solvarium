@@ -68,7 +68,7 @@ export default function Header({ v }) {
           ))}
         </div>
       ) : null}
-      <input type="file" accept=".sm,.SM,.txt" ref={v.smFileRef} onChange={v.onImportFile} style={{ display: 'none' }} />
+      <input type="file" accept=".sm,.SM,.txt,.xer,.XER,.json,.xlsx,.xlsm" ref={v.smFileRef} onChange={v.onImportFile} style={{ display: 'none' }} data-testid="import-input" />
       {v.importError ? (
         <div style={{ fontFamily: mono, fontSize: 10, color: '#F0A48E', maxWidth: 230, lineHeight: 1.35 }}>{v.importError}</div>
       ) : null}
@@ -85,8 +85,18 @@ export default function Header({ v }) {
         <button onClick={v.onOptimize} className="hv-flame" style={{ fontSize: 13, fontWeight: 700, padding: '8px 18px', borderRadius: 6, border: '1px solid #D9482B', background: '#D9482B', color: '#FFF3E8', cursor: 'pointer' }}>{v.optimizeLabel}</button>
         <button onClick={v.onReset} className="hv-cream-text" style={{ fontSize: 13, fontWeight: 600, padding: '8px 12px', borderRadius: 6, border: '1px solid #4A6E62', background: 'transparent', color: '#9DB4A8', cursor: 'pointer' }}>Reset</button>
         <div style={{ width: 1, height: 28, background: '#2C5247', margin: '0 2px', alignSelf: 'center' }} />
-        <button onClick={v.onExportCSV} title="Download activities + CPM + leveled schedule as CSV" className="hv-cream-text" style={{ fontSize: 12, fontWeight: 600, padding: '8px 10px', borderRadius: 6, border: '1px solid #4A6E62', background: 'transparent', color: '#9DB4A8', cursor: 'pointer' }}>⤓ CSV</button>
-        <button onClick={v.onExportXER} title="Download minimal Primavera P6 .xer of the current schedule" className="hv-cream-text" style={{ fontSize: 12, fontWeight: 600, padding: '8px 10px', borderRadius: 6, border: '1px solid #4A6E62', background: 'transparent', color: '#9DB4A8', cursor: 'pointer' }}>⤓ XER</button>
+        <div style={{ position: 'relative' }}>
+          <button onClick={v.onExportToggle} title="Export the current schedule" className="hv-cream-text" data-testid="export-toggle" style={{ fontSize: 12, fontWeight: 600, padding: '8px 10px', borderRadius: 6, border: '1px solid ' + (v.exportOpen ? '#D9482B' : '#4A6E62'), background: v.exportOpen ? '#0E241F' : 'transparent', color: v.exportOpen ? '#F2EBDD' : '#9DB4A8', cursor: 'pointer' }}>⤓ Export</button>
+          {v.exportOpen ? (
+            <div className="export-menu" data-testid="export-menu">
+              <div style={{ fontFamily: mono, fontSize: 9.5, fontWeight: 600, letterSpacing: '.14em', color: '#D9482B', padding: '4px 10px 6px' }}>EXPORT SCHEDULE</div>
+              {(v.exportItems || []).map(it => (
+                <button key={it.key} onClick={it.onClick} className="export-item" data-testid={'export-' + it.key}>{it.label}</button>
+              ))}
+              <div style={{ fontFamily: mono, fontSize: 9, color: '#9DB4A8', padding: '6px 10px 4px', lineHeight: 1.4 }}>Uses the leveled schedule when one exists, else CPM. Day 0 = the start date in the KPI strip.</div>
+            </div>
+          ) : null}
+        </div>
       </div>
     </div>
   );
