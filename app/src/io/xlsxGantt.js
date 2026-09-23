@@ -25,6 +25,21 @@ export function isoToSerial(iso) { return Math.round(Date.UTC(+iso.slice(0, 4), 
 export function addDays(iso, n) { return serialToIso(isoToSerial(iso) + n); }
 export function daysBetween(a, b) { return isoToSerial(b) - isoToSerial(a); }
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const DATE1904_OFFSET = 1462; // days between 1904-01-01 and 1900 system's serial 0
+// Text date header cells ('1-Jan-27', '01 Jan 2027', '2027-01-01') → 1900-system serial, else null.
+export function parseTextDate(s) {
+  if (typeof s !== 'string') return null;
+  const t = s.trim();
+  let m = t.match(/^(\d{1,2})[-/ .]([A-Za-z]{3,9})[-/ .,]*(\d{2}|\d{4})$/);
+  if (m) {
+    const mi = MONTHS.findIndex(x => m[2].slice(0, 3).toLowerCase() === x.toLowerCase()); if (mi < 0) return null;
+    const y = m[3].length === 2 ? 2000 + +m[3] : +m[3];
+    return isoToSerial(`${y}-${String(mi + 1).padStart(2, '0')}-${m[1].padStart(2, '0')}`);
+  }
+  m = t.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ].*)?$/);
+  if (m) return isoToSerial(`${m[1]}-${m[2]}-${m[3]}`);
+  return null;
+}
 export function slug(s, max = 24) {
   return String(s).toUpperCase().replace(/\(.*?\)/g, ' ').replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, max).replace(/-$/, '') || 'ROW';
 }
@@ -86,7 +101,8 @@ function parseStyles(stylesXml, theme) {
   });
   const xfsXml = stylesXml.slice(stylesXml.indexOf('<cellXfs'), stylesXml.indexOf('</cellXfs>'));
   const xfFill = [...xfsXml.matchAll(/<xf\b([^>]*)/g)].map(m => +((m[1].match(/fillId="(\d+)"/) || [0, 0])[1]));
-  return { fills, xfFill };
+  const nFonts = +((stylesXml.match(/<fonts count="(\d+)"/) || [0, 0])[1]);
+  return { fills, xfFill, signature: `${xfFill.length}:${fills.length}:${nFonts}` };
 }
 
 // ───────────────────────── package + sheet parsing ─────────────────────────
@@ -107,11 +123,14 @@ function listSheets(pkg) {
     return { name: unxml((a.match(/name="([^"]*)"/) || [])[1]), rId: (a.match(/r:id="([^"]+)"/) || [])[1], hidden: /state="hidden"/.test(a) };
   }).map(s => ({ ...s, path: relMap[s.rId] }));
 }
+const isDate1904 = pkg => /<workbookPr\b[^>]*\bdate1904="(1|true)"/.test(strFromU8(pkg['xl/workbook.xml']));
 function parseSheet(xmlText, sst) {
   const rows = new Map(); // row → Map(col → cell)
+  const rowAttrs = new Map(); // row → raw attribute string (ht, customHeight, hidden, outlineLevel, s…)
   for (const rm of xmlText.matchAll(/<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g)) {
     const r = +(rm[1].match(/\br="(\d+)"/) || [0, 0])[1];
     if (!r) continue;
+    rowAttrs.set(r, rm[1]);
     const cells = new Map();
     for (const cm of (rm[2] || '').matchAll(/<c r="([A-Z]+)(\d+)"([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
       const col = colToIdx(cm[1]), attrs = cm[3], inner = cm[4] || '';
@@ -132,8 +151,8 @@ function parseSheet(xmlText, sst) {
     }
     rows.set(r, cells);
   }
-  const merges = [...xmlText.matchAll(/<mergeCell ref="([A-Z]+)(\d+):([A-Z]+)(\d+)"/g)].map(m => ({ r1: +m[2], c1: colToIdx(m[1]), r2: +m[4], c2: colToIdx(m[3]) }));
-  return { rows, merges };
+  const merges = [...xmlText.matchAll(/<mergeCell ref="([A-Z]+)(\d+):([A-Z]+)(\d+)"/g)].map(m => ({ ref: `${m[1]}${m[2]}:${m[3]}${m[4]}`, r1: +m[2], c1: colToIdx(m[1]), r2: +m[4], c2: colToIdx(m[3]) }));
+  return { rows, merges, rowAttrs };
 }
 
 // ───────────────────────── readGanttWorkbook ─────────────────────────
@@ -141,24 +160,42 @@ export function pickSheet(sheets, want) {
   if (want) { const s = sheets.find(x => x.name === want) || sheets.find(x => x.name.toLowerCase().includes(String(want).toLowerCase())); if (s) return s; }
   return sheets.find(x => /^rev/i.test(x.name) && !x.hidden) || sheets.find(x => /^rev/i.test(x.name)) || sheets.find(x => !x.hidden) || sheets[0];
 }
-function findDateHeader(rows) {
+// First row (≤12) holding a ≥30-column run of consecutive daily dates: numeric serials (1900 or
+// 1904 system) or text dates. Returns the run and its first date as a 1900-system serial.
+function findDateHeader(rows, date1904 = false) {
+  const ser = v => {
+    if (typeof v === 'number') { const s = Math.floor(v) + (date1904 ? DATE1904_OFFSET : 0); return s > 20000 && s < 80000 ? s : null; }
+    return parseTextDate(v);
+  };
   for (let r = 1; r <= 12; r++) {
     const cells = rows.get(r); if (!cells) continue;
     const cols = [...cells.keys()].sort((a, b) => a - b);
     let best = null, runStart = null, prev = null;
+    const flush = () => { if (runStart != null && prev.c - runStart + 1 >= 30 && (!best || prev.c - runStart > best.end - best.start)) best = { start: runStart, end: prev.c }; };
     for (const c of cols) {
-      const v = cells.get(c).v;
-      const ok = typeof v === 'number' && v > 20000 && v < 80000 && (prev == null || (c === prev.c + 1 && Math.floor(v) === Math.floor(prev.v) + 1));
+      const v = ser(cells.get(c).v);
+      const ok = v != null && (prev == null || (c === prev.c + 1 && v === prev.v + 1));
       if (ok) { if (runStart == null) runStart = c; prev = { c, v }; }
-      else { if (runStart != null && prev.c - runStart + 1 >= 30 && (!best || prev.c - runStart > best.end - best.start)) best = { start: runStart, end: prev.c }; runStart = null; prev = null; if (typeof v === 'number' && v > 20000 && v < 80000) { runStart = c; prev = { c, v }; } }
+      else { flush(); runStart = null; prev = null; if (v != null) { runStart = c; prev = { c, v }; } }
     }
-    if (runStart != null && prev.c - runStart + 1 >= 30 && (!best || prev.c - runStart > best.end - best.start)) best = { start: runStart, end: prev.c };
-    if (best) return { row: r, startCol: best.start, endCol: best.end, startSerial: Math.floor(cells.get(best.start).v) };
+    flush();
+    if (best) return { row: r, startCol: best.start, endCol: best.end, startSerial: ser(cells.get(best.start).v), textHeader: typeof cells.get(best.start).v === 'string' };
   }
   return null;
 }
 const MILESTONE_RE = /completion date|\bHO date|RFLO at|handover date|sail ?away|ready for/i;
 const SUPPLIER_RE = /\bCUEL\b|\bRFLO\b|\bROS\b|supplier|vendor/i;
+
+// Counter row cells (1,2,3… under the chargeable days) → runs of consecutive +1 columns.
+function counterRuns(markers, dateOfCol) {
+  const runs = []; let cur = null;
+  for (const m of [...markers].sort((a, b) => a.col - b.col)) {
+    if (cur && m.col === cur.colEnd + 1 && m.value === cur.last + 1) { cur.colEnd = m.col; cur.last = m.value; continue; }
+    cur = { start: dateOfCol(m.col), end: dateOfCol(m.col), first: m.value, last: m.value, col: m.col, colEnd: m.col }; runs.push(cur);
+  }
+  for (const r of runs) { r.end = dateOfCol(r.colEnd); r.days = r.colEnd - r.col + 1; delete r.col; delete r.colEnd; delete r.last; }
+  return runs;
+}
 
 export function readGanttWorkbook(input, opts = {}) {
   const pkg = unzipSync(toU8(input));
@@ -168,16 +205,21 @@ export function readGanttWorkbook(input, opts = {}) {
   const styles = parseStyles(strFromU8(pkg['xl/styles.xml']), theme);
   const sheet = pickSheet(sheets, opts.sheet);
   if (!sheet || !pkg[sheet.path]) throw new Error('Schedule sheet not found');
+  const date1904 = isDate1904(pkg);
   const { rows, merges } = parseSheet(strFromU8(pkg[sheet.path]), sst);
-  const hdr = findDateHeader(rows);
+  const hdr = findDateHeader(rows, date1904);
   if (!hdr) throw new Error(`No daily date header found on sheet "${sheet.name}"`);
+  const warnings = [];
   const dateOfCol = c => serialToIso(hdr.startSerial + (c - hdr.startCol));
   const colOfDate = {}; for (let c = hdr.startCol; c <= hdr.endCol; c++) colOfDate[dateOfCol(c)] = c;
   const fillOf = cell => { const f = styles.fills[styles.xfFill[cell.s] ?? 0]; return f && f.pattern === 'solid' ? f : null; };
   const fillKey = cell => { const f = fillOf(cell); return f ? (f.rgb || 'theme' + JSON.stringify(f.theme)) : ''; };
   const isBg = f => !f || !f.rgb || f.rgb === 'FFFFFF' || (f.theme && f.theme.theme === 0 && !f.theme.tint);
   const mergeStart = new Map(), inMerge = new Set();
-  for (const m of merges) { if (m.r1 !== m.r2) continue; mergeStart.set(m.r1 + ':' + m.c1, m); for (let c = m.c1; c <= m.c2; c++) inMerge.add(m.r1 + ':' + c); }
+  for (const m of merges) {
+    if (m.r1 !== m.r2) { if (m.c2 >= hdr.startCol && m.c1 <= hdr.endCol) warnings.push(`multi-row merge ${m.ref} (${m.r2 - m.r1 + 1} rows) ignored: only the top row is read`); continue; }
+    mergeStart.set(m.r1 + ':' + m.c1, m); for (let c = m.c1; c <= m.c2; c++) inMerge.add(m.r1 + ':' + c);
+  }
 
   const textOf = v => v == null ? null : typeof v === 'string' ? v.trim() : typeof v === 'number' ? String(v) : String(v);
   const out = []; let meta_bodyStart = 0;
@@ -204,10 +246,9 @@ export function readGanttWorkbook(input, opts = {}) {
       const cell = cells.get(c);
       const m = mergeStart.get(r + ':' + c);
       const t = textOf(cell.v);
-      if (typeof cell.v === 'number' && !m) { numericGrid++; markers.push({ date: dateOfCol(c), col: c, text: t, value: cell.v }); continue; }
+      if (typeof cell.v === 'number' && !m) { numericGrid++; markers.push({ date: dateOfCol(c), col: c, text: t, value: cell.v, xf: cell.s }); continue; }
       const fill = fillOf(cell);
       if (!m && (t == null)) continue;
-      if (!m && !isBg(fill) === false && t != null) { /* text on plain background: still a span/marker */ }
       let end = c;
       if (m) end = Math.min(m.c2, hdr.endCol);
       else if (!isBg(fill)) { const k = fillKey(cell); while (end + 1 <= hdr.endCol) { const n = cells.get(end + 1); if (!n || n.v != null || inMerge.has(r + ':' + (end + 1)) || fillKey(n) !== k) break; end++; } }
@@ -215,7 +256,7 @@ export function readGanttWorkbook(input, opts = {}) {
       for (let k = c; k <= end; k++) consumed.add(k);
       if (t != null) textGrid++;
       spans.push({ label: t ?? '', start: dateOfCol(c), end: dateOfCol(end), days: end - c + 1, col: c, colEnd: end,
-        colorRgb: fill ? fill.rgb : null, colorTheme: fill && fill.theme ? fill.theme : undefined, merged: !!m });
+        colorRgb: fill ? fill.rgb : null, colorTheme: fill && fill.theme ? fill.theme : undefined, merged: !!m, xf: cell.s });
     }
     let kind = 'other';
     if (label == null && totalB != null && numericGrid > 0) kind = 'counter';
@@ -223,11 +264,14 @@ export function readGanttWorkbook(input, opts = {}) {
     else if (label && SUPPLIER_RE.test(label)) kind = 'supplier';
     else if (label && spans.length) kind = 'vessel';
     if (!label && !spans.length && !markers.length && totalB == null) continue;
-    const row = { kind, row: r, label: label ?? (totalB != null ? String(totalB) : ''), spans: [], markers: [] };
+    const row = { kind, row: r, label: label ?? (totalB != null ? String(totalB) : ''), spans: [], markers: [], labelXf: bCell ? bCell.s : undefined };
     if (kind === 'vessel') { row.spans = spans; row.markers = markers; }
-    else if (kind === 'counter') { row.totalDays = totalB; row.counted = numericGrid; row.maxCount = Math.max(0, ...markers.map(x => x.value)); row.markers = []; row.spans = []; }
-    else { row.markers = [...spans.map(s => ({ date: s.start, col: s.col, text: s.label, end: s.end })), ...markers].sort((a, b) => a.col - b.col); row.spans = spans; }
-    if (aCell && typeof aCell.v === 'string') row.colA = aCell.v.trim();
+    else if (kind === 'counter') {
+      row.totalDays = totalB; row.counted = numericGrid; row.maxCount = Math.max(0, ...markers.map(x => x.value)); row.markers = []; row.spans = [];
+      const runs = counterRuns(markers, dateOfCol);
+      row.counter = { row: r, total: totalB, counted: numericGrid, start: runs[0]?.start ?? null, end: runs.length ? runs[runs.length - 1].end : null, runs, xf: markers[0]?.xf, labelXf: bCell.s };
+    } else { row.markers = [...spans.map(s => ({ date: s.start, col: s.col, text: s.label, end: s.end, colorRgb: s.colorRgb, colorTheme: s.colorTheme, xf: s.xf, merged: s.merged })), ...markers].sort((a, b) => a.col - b.col); row.spans = spans; }
+    if (aCell && typeof aCell.v === 'string') { row.colA = aCell.v.trim(); row.colAXf = aCell.s; }
     out.push(row);
   }
   // attach each counter row to the vessel row above it (≤3 rows) whose active-day count best
@@ -241,7 +285,7 @@ export function readGanttWorkbook(input, opts = {}) {
       const err = Math.abs(activeDays(out[j]) - out[i].totalDays);
       if (err < bestErr) { best = out[j]; bestErr = err; }
     }
-    if (best) { best.totalDays = out[i].totalDays; best.counterRow = out[i].row; best.counted = out[i].counted; }
+    if (best) { best.totalDays = out[i].totalDays; best.counterRow = out[i].row; best.counted = out[i].counted; best.counter = out[i].counter; }
   }
   meta_bodyStart = bodyStart;
   const titleCell = rows.get(1)?.get(2); const revCell = rows.get(hdr.row + 4)?.get(1);
@@ -249,9 +293,10 @@ export function readGanttWorkbook(input, opts = {}) {
     title: typeof titleCell?.v === 'string' ? titleCell.v.trim() : '',
     revision: typeof revCell?.v === 'string' ? revCell.v.trim() : sheet.name,
     sheets: sheets.map(s => s.name), mergedRanges: merges.length, headerRow: hdr.row, bodyStartRow: meta_bodyStart,
+    date1904, textHeader: !!hdr.textHeader, styleSignature: styles.signature,
     platforms: readPlatforms(pkg, sheets, sst),
   };
-  return { sheetName: sheet.name, dateHeader: { startDate: dateOfCol(hdr.startCol), endDate: dateOfCol(hdr.endCol), startCol: hdr.startCol, endCol: hdr.endCol, row: hdr.row, colOfDate }, rows: out, meta };
+  return { sheetName: sheet.name, dateHeader: { startDate: dateOfCol(hdr.startCol), endDate: dateOfCol(hdr.endCol), startCol: hdr.startCol, endCol: hdr.endCol, row: hdr.row, colOfDate }, rows: out, warnings, meta };
 }
 
 function readPlatforms(pkg, sheets, sst) {
@@ -278,6 +323,8 @@ function readPlatforms(pkg, sheets, sst) {
 
 // ───────────────────────── ganttToProject ─────────────────────────
 const PALETTE = ['#4472C4', '#ED7D31', '#A5A5A5', '#FFC000', '#5B9BD5', '#70AD47', '#264478', '#9E480E', '#636363', '#997300'];
+// opts.linkAcrossVessels: promote meta.suggestedLinks (same platform token on another vessel,
+// successor start after predecessor end) into real FS preds with lag = observed gap.
 export function ganttToProject(gantt, opts = {}) {
   const vessels = gantt.rows.filter(r => r.kind === 'vessel' && r.spans.length);
   if (!vessels.length) throw new Error('No vessel rows with spans');
@@ -286,13 +333,16 @@ export function ganttToProject(gantt, opts = {}) {
   const lastEnd = allSpans.reduce((m, s) => s.end > m ? s.end : m, allSpans[0].end);
   const horizon = daysBetween(day0, lastEnd) + 1 + (opts.horizonPad ?? 60);
   const d0 = new Date(day0 + 'T00:00:00Z'); const day0Weekday = (d0.getUTCDay() + 6) % 7; // Mon=0
-  const resources = [], activities = [], asPlanned = {}, warnings = [];
+  const resources = [], activities = [], asPlanned = {}, warnings = [...(gantt.warnings || [])];
+  const counters = {}, layout = { bodyStartRow: gantt.meta?.bodyStartRow, vessels: {}, annotations: [] };
   const usedIds = new Set();
   activities.push({ id: 'START', name: 'Project start (day 0)', dur: 0, preds: [], req: {}, cal: 'all7', crash: null, wbs: 'Milestones' });
   asPlanned.START = { start: day0, end: day0, offset: 0, color: null, vessel: null };
   vessels.forEach((v, vi) => {
     let rid = slug(v.label); while (usedIds.has(rid)) rid += '-' + (vi + 1); usedIds.add(rid);
     resources.push({ id: rid, name: v.label, cap: 1, rate: 0, color: PALETTE[vi % PALETTE.length], totalDays: v.totalDays ?? null });
+    if (v.counter) counters[rid] = v.counter;
+    layout.vessels[rid] = { row: v.row, counterRow: v.counterRow ?? null, labelXf: v.labelXf, colA: v.colA, colAXf: v.colAXf, markers: v.markers };
     const spans = [...v.spans].sort((a, b) => a.col - b.col);
     let prev = null;
     spans.forEach((s, i) => {
@@ -305,17 +355,33 @@ export function ganttToProject(gantt, opts = {}) {
         preds.push({ id: prev.id, type: 'FS', lag });
       } else preds.push({ id: 'START', type: 'FS', lag: offset });
       activities.push({ id, name: s.label || '(unlabeled)', dur: s.days, preds, req: { [rid]: 1 }, cal: 'all7', crash: null, wbs: v.label });
-      asPlanned[id] = { start: s.start, end: s.end, offset, color: s.colorRgb, colorTheme: s.colorTheme, vessel: rid, row: v.row };
+      asPlanned[id] = { start: s.start, end: s.end, offset, color: s.colorRgb, colorTheme: s.colorTheme, xf: s.xf, vessel: rid, row: v.row };
       prev = { id, end: s.end };
     });
   });
+  for (const r of gantt.rows) {
+    if (r.kind === 'vessel' || r.kind === 'counter') continue;
+    layout.annotations.push({ row: r.row, kind: r.kind, label: r.label, labelXf: r.labelXf, colA: r.colA, colAXf: r.colAXf, markers: r.markers });
+  }
   const project = {
     key: 'custom', name: opts.name || gantt.meta?.title || gantt.sheetName, unit: 'd', horizon, defaultCal: 'all7',
     calendars: { all7: makeCalendar('all7', 'Continuous', [true, true, true, true, true, true, true], day0Weekday, horizon) },
     resources, activities, dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: 'USD',
   };
+  const suggestedLinks = suggestLinks(vessels, activities, asPlanned, gantt.meta?.platforms || []);
+  const promotedLinks = [];
+  if (opts.linkAcrossVessels) {
+    const byId = new Map(activities.map(a => [a.id, a]));
+    for (const l of suggestedLinks) {
+      const A = asPlanned[l.from], B = asPlanned[l.to];
+      if (!A || !B || daysBetween(A.end, B.start) < 1) continue; // successor must start after the predecessor ends
+      const succ = byId.get(l.to); if (succ.preds.some(p => p.id === l.from)) continue;
+      succ.preds.push({ id: l.from, type: 'FS', lag: daysBetween(A.end, B.start) - 1, token: l.token });
+      promotedLinks.push(l);
+    }
+  }
   const meta = { day0, day0Weekday, horizon, asPlanned, warnings, sheetName: gantt.sheetName, revision: gantt.meta?.revision, title: gantt.meta?.title, bodyStartRow: gantt.meta?.bodyStartRow,
-    suggestedLinks: suggestLinks(vessels, activities, asPlanned, gantt.meta?.platforms || []) };
+    styleSignature: gantt.meta?.styleSignature, counters, layout, suggestedLinks, promotedLinks };
   return { project, meta };
 }
 function suggestLinks(vessels, activities, asPlanned, platforms) {
@@ -352,8 +418,17 @@ function groupVessels(project) {
   }
   return [...groups.values()];
 }
+// Expand counter runs to {date,value} cells; fallback = 1..n over the active (coloured) days.
+function counterCells(counter, activeSerials) {
+  if (counter && counter.runs && counter.runs.length) {
+    const cells = [];
+    for (const r of counter.runs) { const n = r.days ?? daysBetween(r.start, r.end) + 1; for (let k = 0; k < n; k++) cells.push({ date: addDays(r.start, k), value: (r.first ?? 1) + k }); }
+    return { total: counter.total, cells, original: true };
+  }
+  return { total: activeSerials.length, cells: activeSerials.map((s, i) => ({ date: serialToIso(s), value: i + 1 })), original: false };
+}
 function buildRowsModel(project, res, opts) {
-  const meta = opts.meta || {}; const asPlanned = meta.asPlanned || {};
+  const meta = opts.meta || {}; const asPlanned = meta.asPlanned || {}; const layout = meta.layout || null; const counters = meta.counters || {};
   const day0 = opts.day0 || meta.day0; if (!day0) throw new Error('projectToGanttWorkbook: opts.day0 (ISO date of engine day 0) is required');
   const S = res?.S, F = res?.F;
   const byRes = new Map(project.resources.map(r => [r.id, r]));
@@ -361,16 +436,25 @@ function buildRowsModel(project, res, opts) {
     const spans = g.acts.map(a => {
       const start = S ? addDays(day0, S[a.id]) : asPlanned[a.id]?.start;
       const end = S ? addDays(day0, Math.max(S[a.id], F[a.id] - 1)) : asPlanned[a.id]?.end;
-      const color = opts.colors?.[a.id] || asPlanned[a.id]?.color || (byRes.get(g.rid)?.color || '#4472C4').replace('#', '');
-      return { id: a.id, label: a.name, start, end, days: daysBetween(start, end) + 1, colorRgb: color.toUpperCase() };
+      const p = asPlanned[a.id] || {};
+      const color = opts.colors?.[a.id] || p.color || (byRes.get(g.rid)?.color || '#4472C4').replace('#', '');
+      // keep the original cell style (fonts/borders/theme fill) unless the colour was overridden
+      const keep = !opts.colors?.[a.id] && p.xf != null;
+      return { id: a.id, label: a.name, start, end, days: daysBetween(start, end) + 1, colorRgb: color.toUpperCase(), colorTheme: keep ? p.colorTheme : undefined, xf: keep ? p.xf : undefined, xfRgb: p.color || null };
     }).sort((x, y) => x.start.localeCompare(y.start));
     const active = new Set(); for (const s of spans) for (let d = 0; d < s.days; d++) active.add(isoToSerial(s.start) + d);
-    return { label: g.label, spans, activeSerials: [...active].sort((a, b) => a - b), totalDays: active.size };
+    const activeSerials = [...active].sort((a, b) => a - b);
+    const lay = layout?.vessels?.[g.rid] || null;
+    const counter = counterCells(counters[g.rid], activeSerials);
+    return { rid: g.rid, label: g.label, spans, activeSerials, totalDays: counter.total, counter, counterMeta: counters[g.rid] || null, layout: lay };
   });
+  const annotations = layout?.annotations || [];
   const starts = vessels.flatMap(v => v.spans.map(s => s.start)), ends = vessels.flatMap(v => v.spans.map(s => s.end));
+  for (const a of annotations) for (const m of a.markers || []) { starts.push(m.date); ends.push(m.end || m.date); }
+  for (const v of vessels) for (const c of v.counter.cells) { starts.push(c.date); ends.push(c.date); }
   const dateStart = opts.dateStart || starts.reduce((m, s) => s < m ? s : m, starts[0]);
   const dateEnd = opts.dateEnd || ends.reduce((m, s) => s > m ? s : m, ends[0]);
-  return { vessels, dateStart, dateEnd, day0 };
+  return { vessels, annotations, dateStart, dateEnd, day0, hasLayout: !!(layout && vessels.every(v => v.layout && v.layout.row)) };
 }
 const XLNS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
 function stylesXml(colors) {
@@ -387,23 +471,59 @@ function stylesXml(colors) {
 }
 const cStr = (col, row, text, s) => `<c r="${idxToCol(col)}${row}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${xml(text)}</t></is></c>`;
 const cNum = (col, row, v, s) => `<c r="${idxToCol(col)}${row}" s="${s}"><v>${v}</v></c>`;
-function bodyRows(model, firstRow, colOf, xfOfColor, xf) {
-  const rowsXml = [], merges = []; let r = firstRow;
+// Body rows. `ctx`: colOf(iso)→col, xfOfColor(rgb, span)→style id, xf{label,counter,plain},
+// keepXf(id)→id|null (template mode: reuse an original style id when still valid), rowAttrs(row)→attr string.
+// With a layout (from ganttToProject.meta.layout) every row is written at its original position,
+// annotation rows (milestones, suppliers, SHIPMENT n, numeric notes) included; otherwise sequential.
+function bodyRows(model, firstRow, ctx) {
+  const { colOf, xfOfColor, xf } = ctx; const keepXf = ctx.keepXf || (() => null); const rowAttrs = ctx.rowAttrs || (() => null);
+  const rowsXml = new Map(), merges = [];
+  const attrsFor = (r, fallback) => { const a = rowAttrs(r); return a != null ? a : fallback; };
+  const put = (r, cellsXml, fallbackAttrs = '') => { rowsXml.set(r, `<row r="${r}"${attrsFor(r, fallbackAttrs)}>${cellsXml}</row>`); };
+  const spanCells = (r, s, styleFn) => {
+    const start = s.start ?? s.date; const c1 = colOf(start), c2 = colOf(s.end ?? start); if (c1 == null || c2 == null) return '';
+    const sid = styleFn(s); let out = cStr(c1, r, s.label ?? s.text ?? '', sid);
+    for (let c = c1 + 1; c <= c2; c++) out += `<c r="${idxToCol(c)}${r}" s="${sid}"/>`;
+    if (c2 > c1) merges.push(`${idxToCol(c1)}${r}:${idxToCol(c2)}${r}`);
+    return out;
+  };
+  const or = (a, b) => (a == null || a === false) ? b : a;
+  const styleOfSpan = s => or(s.xf != null && keepXf(s.xf, s.xfRgb === undefined ? s.colorRgb : s.xfRgb), xfOfColor(s.colorRgb, s));
+  const styleOfMarker = m => or(m.xf != null && keepXf(m.xf, m.colorRgb || null), m.colorRgb ? xfOfColor(m.colorRgb, m) : xf.plain);
+  const labelStyle = id => or(id != null && keepXf(id, null), xf.label);
+  const markerCells = (r, markers) => (markers || []).map(m => m.value != null && !m.end
+    ? (colOf(m.date) != null ? cNum(colOf(m.date), r, m.value, or(m.xf != null && keepXf(m.xf, null), xf.counter)) : '')
+    : spanCells(r, m, styleOfMarker)).join('');
+  let r = firstRow;
+  const shift = model.hasLayout ? Math.max(0, firstRow - Math.min(...model.vessels.map(v => v.layout.row), ...model.annotations.map(a => a.row), Infinity)) : 0;
   for (const v of model.vessels) {
-    rowsXml.push(`<row r="${r}"/>`); r++;
-    const cells = [cStr(2, r, v.label, xf.label)];
-    for (const s of v.spans) {
-      const c1 = colOf(s.start), c2 = colOf(s.end); if (c1 == null || c2 == null) continue;
-      cells.push(cStr(c1, r, s.label, xfOfColor(s.colorRgb)));
-      for (let c = c1 + 1; c <= c2; c++) cells.push(`<c r="${idxToCol(c)}${r}" s="${xfOfColor(s.colorRgb)}"/>`);
-      if (c2 > c1) merges.push(`${idxToCol(c1)}${r}:${idxToCol(c2)}${r}`);
+    let vr, cr;
+    if (model.hasLayout) { vr = v.layout.row + shift; cr = v.layout.counterRow != null ? v.layout.counterRow + shift : null; } // no original counter row → none written
+    else { put(r, '', ''); r++; vr = r; cr = r + 1; r += 2; }
+    let cells = '';
+    if (v.layout?.colA) cells += cStr(1, vr, v.layout.colA, labelStyle(v.layout.colAXf));
+    cells += cStr(2, vr, v.label, labelStyle(v.layout?.labelXf));
+    for (const s of v.spans) cells += spanCells(vr, s, styleOfSpan);
+    cells += markerCells(vr, v.layout?.markers);
+    put(vr, cells, ' ht="30" customHeight="1"');
+    if (cr != null) {
+      const cm = v.counterMeta || {};
+      let cnt = cNum(2, cr, v.counter.total, or(cm.labelXf != null && keepXf(cm.labelXf, null), xf.counter));
+      const cxf = or(cm.xf != null && keepXf(cm.xf, null), xf.counter);
+      for (const c of v.counter.cells) { const col = colOf(c.date); if (col != null) cnt += cNum(col, cr, c.value, cxf); }
+      put(cr, cnt, '');
     }
-    rowsXml.push(`<row r="${r}" ht="30" customHeight="1">${cells.join('')}</row>`); r++;
-    const cnt = [cNum(2, r, v.totalDays, xf.counter)];
-    v.activeSerials.forEach((serial, i) => { const c = colOf(serialToIso(serial)); if (c != null) cnt.push(cNum(c, r, i + 1, xf.counter)); });
-    rowsXml.push(`<row r="${r}">${cnt.join('')}</row>`); r++;
   }
-  return { rowsXml, merges, lastRow: r - 1 };
+  if (model.hasLayout) for (const a of model.annotations) {
+    const ar = a.row + shift; if (rowsXml.has(ar)) continue;
+    let cells = '';
+    if (a.colA) cells += cStr(1, ar, a.colA, labelStyle(a.colAXf));
+    if (a.label) cells += cStr(2, ar, a.label, labelStyle(a.labelXf));
+    cells += markerCells(ar, a.markers);
+    put(ar, cells, '');
+  }
+  const ordered = [...rowsXml.keys()].sort((a, b) => a - b);
+  return { rowsXml: ordered.map(k => rowsXml.get(k)), rowNumbers: new Set(ordered), merges, lastRow: ordered.length ? ordered[ordered.length - 1] : firstRow, shift };
 }
 function headerRows(model, opts, xf) {
   const s0 = isoToSerial(model.dateStart), s1 = isoToSerial(model.dateEnd), nCols = s1 - s0 + 1, C0 = 3;
@@ -425,12 +545,12 @@ function headerRows(model, opts, xf) {
 }
 export function projectToGanttWorkbook(project, res, opts = {}) {
   const model = buildRowsModel(project, res, opts);
-  const colors = [...new Set(model.vessels.flatMap(v => v.spans.map(s => s.colorRgb)))];
+  const colors = [...new Set([...model.vessels.flatMap(v => v.spans.map(s => s.colorRgb)), ...model.annotations.flatMap(a => (a.markers || []).map(m => m.colorRgb).filter(Boolean))])];
   if (opts.template) { try { return rewriteTemplate(opts.template, model, colors, opts); } catch (e) { if (opts.strictTemplate) throw e; (opts.warnings || []).push?.('template rewrite failed, wrote fresh workbook: ' + e.message); } }
-  const xf = { title: 1, date: 2, day: 3, counter: 4, label: 5 };
+  const xf = { title: 1, date: 2, day: 3, plain: 3, counter: 4, label: 5 };
   const xfOfColor = c => 6 + colors.indexOf(c);
   const hdr = headerRows(model, { ...opts, sheetName: opts.sheetName || 'REV' }, xf);
-  const body = bodyRows(model, 8, hdr.colOf, xfOfColor, xf);
+  const body = bodyRows(model, 8, { colOf: hdr.colOf, xfOfColor, xf });
   const merges = [...hdr.merges, ...body.merges];
   const lastCol = idxToCol(hdr.C0 + hdr.nCols - 1);
   const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet ${XLNS}><dimension ref="A1:${lastCol}${body.lastRow}"/><sheetViews><sheetView workbookViewId="0" zoomScale="70"><pane xSplit="2" ySplit="7" topLeftCell="C8" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="14"/><cols><col min="1" max="1" width="4" customWidth="1"/><col min="2" max="2" width="38" customWidth="1"/><col min="3" max="${hdr.C0 + hdr.nCols - 1}" width="3.2" customWidth="1"/></cols><sheetData>${hdr.rows.join('')}${body.rowsXml.join('')}</sheetData>${merges.length ? `<mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}</worksheet>`;
@@ -447,31 +567,53 @@ export function projectToGanttWorkbook(project, res, opts = {}) {
   return zipped.buffer.slice(zipped.byteOffset, zipped.byteOffset + zipped.byteLength);
 }
 // Rewrite only the schedule sheet inside the original package (keeps NTP, calendars, macros…).
+// Row attributes (ht/customHeight/hidden/outlineLevel/row style) and <cols> come from the template;
+// when the template is the workbook the project was read from (same style signature) the original
+// cell style ids are reused, which keeps fonts, borders and theme-colour fills byte-for-byte.
 function rewriteTemplate(template, model, colors, opts) {
   const pkg = unzipSync(toU8(template));
   const sheets = listSheets(pkg); const sheet = pickSheet(sheets, opts.sheetName);
   const sst = parseSharedStrings(pkg['xl/sharedStrings.xml'] && strFromU8(pkg['xl/sharedStrings.xml']));
   const sx = strFromU8(pkg[sheet.path]);
-  const { rows } = parseSheet(sx, sst);
-  const hdr = findDateHeader(rows); if (!hdr) throw new Error('template has no date header');
+  const { rows, rowAttrs } = parseSheet(sx, sst);
+  const hdr = findDateHeader(rows, isDate1904(pkg)); if (!hdr) throw new Error('template has no date header');
   const colOf = iso => { const k = isoToSerial(iso) - hdr.startSerial; return k >= 0 && k <= hdr.endCol - hdr.startCol ? hdr.startCol + k : null; };
   if (colOf(model.dateStart) == null || colOf(model.dateEnd) == null) throw new Error('template date header does not cover the schedule range');
-  // styles: append fills + xfs
+  // styles: reuse original xf ids when valid, else append theme-aware fills + xfs
   let st = strFromU8(pkg['xl/styles.xml']);
+  const theme = parseTheme(pkg['xl/theme/theme1.xml'] && strFromU8(pkg['xl/theme/theme1.xml']));
+  const tplStyles = parseStyles(st, theme);
+  const sameBook = !!opts.meta?.styleSignature && opts.meta.styleSignature === tplStyles.signature;
+  const keepXf = (id, rgb) => {
+    if (!sameBook || id == null || id >= tplStyles.xfFill.length) return null;
+    if (rgb == null) return id;
+    const f = tplStyles.fills[tplStyles.xfFill[id]];
+    return f && f.pattern === 'solid' && f.rgb === rgb ? id : null;
+  };
+  const themeOf = {}; // rgb → theme ref (first seen) so re-created fills stay theme-bound
+  for (const v of model.vessels) for (const s of v.spans) if (s.colorTheme && !themeOf[s.colorRgb]) themeOf[s.colorRgb] = s.colorTheme;
+  for (const a of model.annotations) for (const m of a.markers || []) if (m.colorTheme && m.colorRgb && !themeOf[m.colorRgb]) themeOf[m.colorRgb] = m.colorTheme;
+  const fillXml = c => themeOf[c] ? `<fill><patternFill patternType="solid"><fgColor theme="${themeOf[c].theme}"${themeOf[c].tint ? ` tint="${themeOf[c].tint}"` : ''}/><bgColor indexed="64"/></patternFill></fill>`
+    : `<fill><patternFill patternType="solid"><fgColor rgb="FF${c}"/><bgColor indexed="64"/></patternFill></fill>`;
   const nFills = +st.match(/<fills count="(\d+)"/)[1], nXfs = +st.match(/<cellXfs count="(\d+)"/)[1];
-  st = st.replace(/<fills count="\d+">/, `<fills count="${nFills + colors.length}">`).replace('</fills>', colors.map(c => `<fill><patternFill patternType="solid"><fgColor rgb="FF${c}"/><bgColor indexed="64"/></patternFill></fill>`).join('') + '</fills>');
+  st = st.replace(/<fills count="\d+">/, `<fills count="${nFills + colors.length}">`).replace('</fills>', colors.map(fillXml).join('') + '</fills>');
   const extraXfs = ['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>', '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>',
     ...colors.map((c, i) => `<xf numFmtId="0" fontId="0" fillId="${nFills + i}" borderId="0" xfId="0" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>`)];
   st = st.replace(/<cellXfs count="\d+">/, `<cellXfs count="${nXfs + extraXfs.length}">`).replace('</cellXfs>', extraXfs.join('') + '</cellXfs>');
   pkg['xl/styles.xml'] = strToU8(st);
-  const xf = { label: nXfs, counter: nXfs + 1 }; const xfOfColor = c => nXfs + 2 + colors.indexOf(c);
+  const xf = { label: nXfs, counter: nXfs + 1, plain: nXfs + 1 }; const xfOfColor = c => nXfs + 2 + colors.indexOf(c);
   const bodyStart = opts.bodyStartRow || opts.meta?.bodyStartRow || hdr.row + 6;
-  const body = bodyRows(model, bodyStart, colOf, xfOfColor, xf);
-  // keep rows < bodyStart verbatim, then our rows
+  const cleanAttrs = a => a == null ? null : a.replace(/\s*\bspans="[^"]*"/, '').replace(/\s*\br="\d+"/, '');
+  const body = bodyRows(model, bodyStart, { colOf, xfOfColor, xf, keepXf, rowAttrs: r => cleanAttrs(rowAttrs.get(r)) });
+  // keep rows < bodyStart verbatim, then our rows; template rows we do not write survive as empty
+  // rows carrying their original attributes (heights, hidden/outline state)
   const kept = [...sx.matchAll(/<row\b([^>]*?)(?:\/>|>[\s\S]*?<\/row>)/g)].filter(m => +(m[1].match(/\br="(\d+)"/) || [0, 0])[1] < bodyStart).map(m => m[0]);
+  const allRows = new Map(body.rowsXml.map(x => [+x.match(/<row r="(\d+)"/)[1], x]));
+  if (model.hasLayout) for (const [r, a] of rowAttrs) if (r >= bodyStart && !allRows.has(r)) allRows.set(r, `<row r="${r}"${cleanAttrs(a)}/>`);
+  const bodyXml = [...allRows.keys()].sort((a, b) => a - b).map(k => allRows.get(k));
   const keptMerges = [...sx.matchAll(/<mergeCell ref="([A-Z]+)(\d+):([A-Z]+)(\d+)"\/>/g)].filter(m => +m[2] < bodyStart).map(m => m[0]);
   const merges = [...keptMerges, ...body.merges.map(m => `<mergeCell ref="${m}"/>`)];
-  let out = sx.replace(/<sheetData>[\s\S]*?<\/sheetData>/, () => `<sheetData>${kept.join('')}${body.rowsXml.join('')}</sheetData>`)
+  let out = sx.replace(/<sheetData>[\s\S]*?<\/sheetData>/, () => `<sheetData>${kept.join('')}${bodyXml.join('')}</sheetData>`)
     .replace(/<mergeCells count="\d+">[\s\S]*?<\/mergeCells>/, () => merges.length ? `<mergeCells count="${merges.length}">${merges.join('')}</mergeCells>` : '')
     .replace(/<dimension ref="[^"]*"\/>/, `<dimension ref="A1:${idxToCol(hdr.endCol)}${Math.max(body.lastRow, bodyStart)}"/>`)
     .replace(/<conditionalFormatting[\s\S]*?<\/conditionalFormatting>/g, '').replace(/<dataValidations[\s\S]*?<\/dataValidations>/g, '');
@@ -487,6 +629,8 @@ function rewriteTemplate(template, model, colors, opts) {
 }
 
 // ───────────────────────── roundTrip ─────────────────────────
+// Diffs vessel rows (spans/labels/dates/colours), counters (original planner total when present,
+// else active days) and annotation rows (milestone/supplier/other markers in document order).
 export function roundTrip(buf, opts = {}) {
   const g1 = readGanttWorkbook(buf, opts);
   const { project, meta } = ganttToProject(g1, opts);
@@ -495,7 +639,7 @@ export function roundTrip(buf, opts = {}) {
   const out = projectToGanttWorkbook(project, cpm, { ...opts, meta, day0: meta.day0, title: g1.meta.title, sheetName: opts.sheetName || g1.sheetName });
   const g2 = readGanttWorkbook(out, { sheet: opts.sheetName || g1.sheetName });
   const v1 = g1.rows.filter(r => r.kind === 'vessel' && r.spans.length), v2 = g2.rows.filter(r => r.kind === 'vessel' && r.spans.length);
-  const mismatches = []; const diff = { rows: 0, spans: 0, dates: 0, labels: 0, colors: 0, counters: 0 };
+  const mismatches = []; const diff = { rows: 0, spans: 0, dates: 0, labels: 0, colors: 0, counters: 0, markers: 0 };
   if (v1.length !== v2.length) { diff.rows++; mismatches.push(`vessel rows ${v1.length} → ${v2.length}`); }
   const byLabel = new Map(v2.map(v => [v.label, v]));
   for (const a of v1) {
@@ -509,7 +653,22 @@ export function roundTrip(buf, opts = {}) {
       if (x.colorRgb && x.colorRgb !== y.colorRgb) { diff.colors++; mismatches.push(`${a.label}#${i + 1}: color ${x.colorRgb} → ${y.colorRgb}`); }
     }
     const active = new Set(); for (const s of sa) for (let d = 0; d < s.days; d++) active.add(isoToSerial(s.start) + d);
-    if (b.totalDays !== active.size) { diff.counters++; mismatches.push(`${a.label}: counter ${b.totalDays} ≠ active days ${active.size}`); }
+    const expected = a.counter ? a.counter.total : active.size;
+    if (b.totalDays != null && b.totalDays !== expected || (a.counter && b.totalDays == null)) { diff.counters++; mismatches.push(`${a.label}: counter ${b.totalDays} ≠ ${a.counter ? 'original ' : 'active days '}${expected}`); }
+    if (a.counter && b.counter && (b.counter.counted !== a.counter.counted || b.counter.runs.length !== a.counter.runs.length)) { diff.counters++; mismatches.push(`${a.label}: counter cells ${a.counter.counted}/${a.counter.runs.length} runs → ${b.counter.counted}/${b.counter.runs.length}`); }
+  }
+  const ann = g => g.rows.filter(r => r.kind !== 'vessel' && r.kind !== 'counter');
+  const a1 = ann(g1), a2 = ann(g2);
+  if (a1.length !== a2.length) { diff.markers++; mismatches.push(`annotation rows ${a1.length} → ${a2.length}`); }
+  for (let i = 0; i < Math.min(a1.length, a2.length); i++) {
+    const x = a1[i], y = a2[i]; const tag = `row ${x.row} (${x.kind}${x.label ? ' ' + x.label.slice(0, 20) : ''})`;
+    if (x.kind !== y.kind || x.label !== y.label) { diff.markers++; mismatches.push(`${tag}: became ${y.kind} "${y.label.slice(0, 20)}" at row ${y.row}`); continue; }
+    const mx = x.markers, my = y.markers;
+    if (mx.length !== my.length) { diff.markers++; mismatches.push(`${tag}: markers ${mx.length} → ${my.length}`); continue; }
+    for (let k = 0; k < mx.length; k++) {
+      const p = mx[k], q = my[k];
+      if (p.date !== q.date || (p.end || p.date) !== (q.end || q.date) || (p.text ?? '') !== (q.text ?? '') || (p.colorRgb && p.colorRgb !== q.colorRgb)) { diff.markers++; mismatches.push(`${tag}#${k + 1}: ${p.date}→${p.end || p.date} "${(p.text || '').slice(0, 12)}" ${p.colorRgb || ''} vs ${q.date}→${q.end || q.date} "${(q.text || '').slice(0, 12)}" ${q.colorRgb || ''}`); }
+    }
   }
   return { ok: mismatches.length === 0, diff, mismatches, gantt: g1, reread: g2, project, meta, cpm, workbook: out };
 }
