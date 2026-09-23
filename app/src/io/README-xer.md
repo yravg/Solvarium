@@ -3,44 +3,54 @@
 `parseXER(text)` → lossless `{header, tables{name:{fields,rows}}}`. `xerToProject(textOrParsed, {projId, day0, day0From})` → `{project, meta}`.
 `projectToXER(project, res, opts)` wraps the hardened `engine.toXER`. `roundTrip(text)` = import → export → import + diff.
 `decodeXERBytes(bytes)` tries UTF-8 (fatal) then windows-1252 / windows-1251 / gb18030 by heuristics (Spider files carry Cyrillic in ERMHDR).
-Test: `npm run test:xer` (fixtures by absolute path on Enrico's OneDrive; missing files → SKIP).
+Tests: `npm run test:xer` (fixtures by absolute path on Enrico's OneDrive; missing files → SKIP) and `npm run test:progress` (engine rules on synthetic cases).
 
 ## Field mapping (P6 → engine)
 
 | XER | Engine | Notes |
 |---|---|---|
 | PROJECT.proj_id (opts.projId, else export_flag=Y with most tasks) | project.name = proj_short_name | all projects listed in `meta.projects` |
-| PROJECT.last_recalc_date | **day 0** (`meta.day0`, `meta.dataDate`) | P6's forward pass starts at the data date; `day0From:'planStart'` or `day0:'YYYY-MM-DD'` override |
-| CALENDAR.clndr_data DaysOfWeek (1=Sun…7=Sat, day with a shift = work) | `makeCalendar('C'+clndr_id, name, weekMonFirst, day0Weekday, horizon)` | `day_hr_cnt` → `hoursPerDay` (falls back to the longest shift, then 8). Exceptions → `meta.calendars[].exceptions` only |
+| PROJECT.plan_start_date / last_recalc_date / earliest actual or early start | **day 0** = the EARLIEST of the three (`meta.day0`); **`project.dataDate`** = index of last_recalc_date (`meta.dataDateIdx`) | so actuals before the data date get non-negative indices; `day0From:'dataDate'|'planStart'` or `day0:'YYYY-MM-DD'` override |
+| CALENDAR.clndr_data DaysOfWeek (1=Sun…7=Sat, day with a shift = work) + Exceptions `(d\|serial)` | `makeCalendar('C'+clndr_id, name, weekMonFirst, day0Weekday, horizon, {nonWorkDays, workDays})` | `day_hr_cnt` → `hoursPerDay` (falls back to the longest shift, then 8). Exception with a shift = working day, without = holiday; also kept in `meta.calendars[].exceptions` |
 | PROJWBS parent chain (below proj_node_flag=Y) | `activity.wbs = 'A / B / C'` (short names) | full tree in `meta.wbs` |
 | TASK.task_code | `activity.id` (duplicates suffixed `~2`) | `meta.taskIdMap[task_id] = id` |
-| TASK.target_drtn_hr_cnt ÷ calendar hoursPerDay | `dur` (round, min 0); TT_Mile/TT_FinMile → 0 | TT_LOE imported as a task (warning) |
-| TASK.act_start/act_end/remain_drtn/phys_complete_pct/status | `meta.actuals[id]` | `dur` keeps the ORIGINAL duration |
-| TASK.cstr_type/cstr_date (+2) | `meta.constraints[]` + warning | engine has no constraints |
-| TASK early/late dates, total_float_hr_cnt | `meta.p6Dates[id] = {ES,EF,LS,LF (ISO), ESd…LFd (day idx), TF_days, driving}` | for UI comparison |
+| TASK.target_drtn_hr_cnt ÷ calendar hoursPerDay | `dur` (round, min 0); TT_Mile/TT_FinMile → 0 | a NOT-started task whose remain_drtn differs from target uses the remaining duration (that is what P6 schedules) |
+| TASK.task_type TT_LOE / TT_WBS | `kind:'LOE'` | spans its FS/SS predecessors → FF/SF successors, never drives, no resource demand, excluded from the critical set |
+| TASK.status_code TK_Complete | `status:'Complete', actStart, actFinish` (day idx, finish exclusive) | frozen; not rescheduled; backward pass ignores it; no resource booking (the past is not levelled) |
+| TASK.status_code TK_Active | `status:'Active', actStart, remain` (remain_drtn_hr_cnt ÷ h/day) | start frozen; remaining work starts at max(dataDate, retained logic) — `solveCPM(p,{outOfSequence:'progressOverride'})` ignores the predecessors instead (SCHEDOPTIONS values in `meta.schedOptions`) |
+| TASK.cstr_type/cstr_date (+ cstr_type2/cstr_date2) | `cstr` / `cstr2` = `{type, day, p6}` | CS_MSOA→SNET · CS_MSOB→SNLT · CS_MEOA→FNET · CS_MEOB→FNLT · CS_MSO→SO (start on = SNET+SNLT) · CS_MEO→FO · CS_MANDSTART→MSO · CS_MANDFIN→MFO · CS_ALAP→ALAP. Finish dates map to the exclusive finish index. Raw list stays in `meta.constraints` |
+| TASK early/late dates, total_float_hr_cnt | `meta.p6Dates[id] = {ES,EF,LS,LF (ISO), ESd…LFd (day idx), TF_days, driving}` | for comparison |
 | TASKPRED pred_type PR_xx, lag_hr_cnt ÷ hoursPerDay of the lag calendar | `preds[{id,type,lag}]` | lag calendar from SCHEDOPTIONS.sched_calendar_on_relationship_lag (default successor); duplicates dropped, inter-project links dropped + counted |
 | RSRC short_name / RSRCRATE.max_qty_per_hr / cost_per_qty | `resources[{id,name,cap,rate}]` | only resources actually assigned; cap = max_qty_per_hr, else def_qty_per_hr, else 1 |
 | TASKRSRC target_qty_per_hr (else target_qty ÷ duration h) | `req[rsrcId] = round(units) ≥ 1` | |
 | CURRTYPE base currency | `project.currency` (GBP → '£') | |
 
+Constraint codes verified in the fixtures: ClientA = CS_MSO×960, CS_MEO×273, CS_ALAP×1134; ClientB/DWTS = CS_MSO, CS_MSOA, CS_MSOB, CS_MEO, CS_MEOB, CS_ALAP, CS_MANDSTART. `cstr_type2` is empty in all three (secondary constraints are still mapped).
+
+## Engine rules (engine.js — all fields optional; a project without them schedules exactly as before)
+- Forward pass: not-started ES ≥ dataDate; SNET/SO/FNET/FO push ES/EF; MSO/MFO pin ES/EF even before logic and record `res.violations[]`.
+- Backward pass: SNLT/FNLT/SO/FO/MSO/MFO cap LS/LF → total float may be negative; `critical` = TF ≤ 0 (LOE and completed excluded). Without any constraint the legacy LS ≥ 0 clamp still applies.
+- ALAP: early dates pushed to the latest start that keeps every successor's early date (P6 behaviour: free float consumed); reported in ES/EF/S/F. In AIRL an ALAP activity is placed ASAP (pushing it late inside a levelled plan is not cheap to do safely).
+- AIRL: completed/active activities are pre-placed and book resources only for their remaining window; LOE placed last spanning its neighbours with no demand; date constraints honoured; `auditSchedule` checks data date and SNET/FNET/MSO/MFO too. The fast memetic kernel (`isFastProject`) refuses projects with exceptions/constraints/progress/LOE and the general path is used.
+- Extra result fields: `RS` (remaining start), `REM` (remaining duration), `loeDur`, `violations`, `dataDate`.
+
 ## Export (`toXER`, backward compatible)
-`opts.start` = ISO/Date of day 0 (default today); `opts.hoursPerDay` (default 8) drives `day_hr_cnt`, shift blob, and every hour field; `opts.cpm` gives late dates + `total_float_hr_cnt`; `activity.wbs` paths become a PROJWBS tree (one node per prefix, task in leaf); currency from `project.currency` (`£`→GBP, `€`→EUR, 3-letter codes pass through, else USD); milestones get their start-day stamp as finish; finishes are exclusive-day → `t-1` at end-of-shift. RSRCRATE emitted with `cap` and `rate/HPD`.
+`opts.start` = ISO/Date of day 0 (default today); `opts.hoursPerDay` (default 8) drives `day_hr_cnt`, shift blob, and every hour field; `opts.cpm` gives late dates + `total_float_hr_cnt`; `activity.wbs` paths become a PROJWBS tree (one node per prefix, task in leaf); currency from `project.currency` (`£`→GBP, `€`→EUR, 3-letter codes pass through, else USD); milestones get their start-day stamp as finish; finishes are exclusive-day → `t-1` at end-of-shift. RSRCRATE emitted with `cap` and `rate/HPD`. Status, constraints and calendar exceptions are NOT yet written back (export emits TK_NotStart, no cstr, empty Exceptions).
 
 ## Assumptions / limits
-- Day grid: durations and lags rounded to whole days per calendar; P6 hour-level scheduling (10/22/24 h shifts) is lost.
-- Weekly calendars only; holidays/working exceptions are recorded in meta but not scheduled.
-- Constraints, actuals, LOE stretching, retained-logic/progress-override options are not applied — logic-only CPM from day 0.
+- Day grid: durations and lags rounded to whole days per calendar; P6 hour-level scheduling (10/22/24 h shifts, lags in hours on the predecessor calendar) is lost — this is the dominant residual (see below).
 - Round-trip compares activities / links / durations / lags / WBS paths (all 0 mismatches on every fixture).
 - PSPLIB job ↔ XER: `task_code = 'J<jobnr>'` (engine convention); job number = trailing integer of the code.
 - The PlanLab `j30.tgz` folder on this machine contains only macOS `._` AppleDouble stubs, so fixture 2 falls back to `psplib/j30.sm/j301_1.sm` and tests the XER produced from it.
 
-## Measured (2026-09-23, `npm run test:xer`, 34/34 pass)
-| Fixture | Tasks / links | Calendars h/day | P6 makespan (max EF − data date) | Our CPM | ES within ±1 d (not-started) |
-|---|---|---|---|---|---|
-| 1km_road_1.xer (Spider 5.0.0, cp1251 header) | 17 / 32 | 10 | 36 cd | 32 d | 35.3 % (76.5 % within ±3 d) |
-| j301_1 (.sm ↔ XER) | 32 / 48 | 24 | — | 38 = 38 (refCPM) | identical durations + precedence |
-| ClientA-REV B2 | 3342 / 3805 | 10 / 24 / 8 | 896 cd | 349 d | 0.0 % — 2367 constraints (960 MSO, 273 MEO, 1134 ALAP), 554 holidays |
-| ClientB DWTS Rev C1 | 3108 / 3227 | 22 / 24 / 8 | 388 cd | 728 d | 4.1 % — 937 progressed, 579 constraints, 166 holidays, 7 leads |
-| ClientC DWTS Rev C1 | 3115 / 3230 | 22 / 24 / 8 | 412 cd | 728 d | 4.2 % — same causes as ClientB |
+## Measured (2026-09-23, `npm run test:xer`, 62/62 pass)
+"Before" = the previous importer behaviour (day 0 = data date, weekly calendars, no constraints / status / LOE). Match = our early start within ±1 d of P6's `early_start_date` (for in-progress activities P6 exports the remaining early start, compared with our `RS`).
 
-Top detectable reasons for the gap (all printed by the test): date constraints (SNET/SO/FO/ALAP) · progressed activities + remaining durations from the data date · calendar exceptions · mixed hours/day and cross-calendar lags (P6 `rcal_Predecessor`) · sub-day granularity / leads / LOE.
+| Fixture | Tasks / links | P6 makespan from data date | Ours from data date | ES ±1 d not-started: before → after | not-started + in-progress: before → after |
+|---|---|---|---|---|---|
+| 1km_road_1.xer (Spider 5.0.0) | 17 / 32 | 36 cd | 32 d | 35.3 % → 35.3 % (no P6 extensions in the file) | — |
+| ClientA-REV B2 | 3342 / 3805 | 896 cd | 896 d | 0.0 % → **85.6 %** (n = 3262; 96.5 % within ±3 d) | 0.0 % → 85.8 % |
+| ClientB DWTS Rev C1 | 3108 / 3227 | 388 cd | 388 d | 13.0 % → **83.5 %** (n = 2157; 98.6 % within ±3 d) | 13.0 % → 84.2 % |
+| ClientC DWTS Rev C1 | 3115 / 3230 | 412 cd | 412 d | 13.1 % → **83.6 %** (n = 2173; 98.6 % within ±3 d) | 13.1 % → 84.2 % |
+
+Residual mechanism (printed by the test as "root deviations" = activities that deviate while all their predecessors match): almost all roots are ±2–3 d on 24 h calendars, i.e. P6 schedules to the hour (an activity finishing at 01:00 lets its successor start the same day; our whole-day grid moves it to the next day), and hour-lags on the predecessor calendar (`rcal_Predecessor`) rounding to days; the offset then propagates along the chain. ClientA adds ALAP milestones with no predecessors (P6 puts them at the late date computed on the hour grid) and a handful of cross-calendar SS/FF lags. A sub-day (hour) grid would be needed to close the remaining ~15 %.

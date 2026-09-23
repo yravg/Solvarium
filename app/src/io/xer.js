@@ -7,10 +7,14 @@
 //   decodeXERBytes(bytes)          -> string (utf-8 → cp1252 / cp1251 / gb18030 fallback)
 //
 // Engine model recap (see engine.js buildConstruction / buildFromRcpsp):
-// durations and lags are INTEGER WORKING DAYS on a day grid whose day 0 is
-// the project start; calendars are weekly 7-bool patterns (no exceptions).
-// Everything P6 knows that the engine cannot hold (actuals, constraints,
-// calendar exceptions, P6's own dates) is preserved in `meta`.
+// durations and lags are INTEGER WORKING DAYS on a day grid; calendars are
+// weekly 7-bool patterns plus per-day exceptions (holidays / working days).
+// Day 0 = the earliest of plan start, data date and any actual/early start so
+// every date in the file has a non-negative index; project.dataDate is the
+// index of PROJECT.last_recalc_date. P6 constraints, status/actuals/remaining
+// duration and LOE flags map onto the engine's optional activity fields
+// (a.cstr, a.status, a.actStart, a.actFinish, a.remain, a.kind); P6's own
+// dates and the raw values stay in `meta` for comparison.
 import { makeCalendar, toXER } from '../engine/engine.js';
 
 // ------------------------------------------------------------ encoding
@@ -118,6 +122,13 @@ export function parseCalendarData(blob) {
 }
 
 const CSTR = { CS_MSO: 'Start On', CS_MSOA: 'Start On or After', CS_MSOB: 'Start On or Before', CS_MEO: 'Finish On', CS_MEOA: 'Finish On or After', CS_MEOB: 'Finish On or Before', CS_ALAP: 'As Late As Possible', CS_MANDSTART: 'Mandatory Start', CS_MANDFIN: 'Mandatory Finish' };
+// P6 cstr_type -> engine constraint type (verified on ClientA / ClientB / DWTS: CS_MSO, CS_MEO,
+// CS_MSOA, CS_MSOB, CS_MEOB, CS_ALAP, CS_MANDSTART present; cstr_type2 always empty).
+// NB: CS_MSO is "Start On" (soft, = SNET+SNLT); the MANDATORY codes are CS_MANDSTART / CS_MANDFIN.
+export const CSTR_ENGINE = { CS_MSO: 'SO', CS_MEO: 'FO', CS_MSOA: 'SNET', CS_MEOA: 'FNET', CS_MSOB: 'SNLT', CS_MEOB: 'FNLT', CS_ALAP: 'ALAP', CS_MANDSTART: 'MSO', CS_MANDFIN: 'MFO' };
+const STATUS_ENGINE = { TK_NotStart: 'NotStart', TK_Active: 'Active', TK_Complete: 'Complete' };
+// exclusive finish index: a finish stamped after midnight occupies that day -> next day boundary
+const finishIndex = (d, day0) => { if (!d || !day0) return null; const i = dayIndex(d, day0); return d.getUTCHours() + d.getUTCMinutes() > 0 ? i + 1 : i; };
 
 // ------------------------------------------------------------ importer
 export function xerToProject(textOrParsed, opts = {}) {
@@ -145,17 +156,25 @@ export function xerToProject(textOrParsed, opts = {}) {
   const myTasks = taskRows.filter(t => t.proj_id === PID);
   if (!myTasks.length) warn('project "' + proj.proj_short_name + '" has no TASK rows');
 
-  // ---- dates. Day 0 = data date (P6's forward pass starts there; every early
-  // date of an unstarted activity is ≥ data date), else plan start.
+  // ---- dates. Day 0 = earliest of plan start, data date, and every actual /
+  // early start in the file, so actuals before the data date get non-negative
+  // indices; project.dataDate = index of last_recalc_date (P6's forward pass
+  // starts there). opts.day0 / opts.day0From:'dataDate'|'planStart' override.
   const planStart = parseP6Date(proj.plan_start_date);
   const dataDate = parseP6Date(proj.last_recalc_date) || parseP6Date(proj.last_schedule_date);
-  const earliest = myTasks.map(t => parseP6Date(t.early_start_date) || parseP6Date(t.target_start_date) || parseP6Date(t.act_start_date)).filter(Boolean).sort((a, b) => a - b)[0] || null;
-  const d0src = opts.day0 ? parseP6Date(opts.day0) : (opts.day0From === 'planStart' ? (planStart || dataDate) : (dataDate || planStart)) || earliest || new Date(Date.UTC(2024, 0, 1));
+  const earliest = myTasks.flatMap(t => [parseP6Date(t.act_start_date), parseP6Date(t.early_start_date), parseP6Date(t.target_start_date)]).filter(Boolean).sort((a, b) => a - b)[0] || null;
+  let d0src;
+  if (opts.day0) d0src = parseP6Date(opts.day0);
+  else if (opts.day0From === 'planStart') d0src = planStart || dataDate;
+  else if (opts.day0From === 'dataDate') d0src = dataDate || planStart;
+  else d0src = [planStart, dataDate, earliest].filter(Boolean).sort((a, b) => a - b)[0];
+  d0src = d0src || new Date(Date.UTC(2024, 0, 1));
   const day0 = new Date(Date.UTC(d0src.getUTCFullYear(), d0src.getUTCMonth(), d0src.getUTCDate()));
-  if (earliest && dayIndex(earliest, day0) < 0) warn('some activities have early/actual starts before day 0 (' + isoDate(day0) + ' = data date); they are progressed — see meta.actuals');
+  if (earliest && dayIndex(earliest, day0) < 0) warn('some activities start before day 0 (' + isoDate(day0) + '); their indices are clamped to 0');
   const day0Weekday = (day0.getUTCDay() + 6) % 7; // Mon=0
+  const dataDateIdx = dataDate ? Math.max(0, dayIndex(dataDate, day0)) : 0;
 
-  // ---- calendars (weekly pattern; exceptions recorded in meta only)
+  // ---- calendars (weekly pattern + exception days mapped onto the day grid below)
   const schedOpt = T('SCHEDOPTIONS').find(r => r.proj_id === PID) || T('SCHEDOPTIONS')[0] || {};
   const lagCalRule = schedOpt.sched_calendar_on_relationship_lag || 'rcal_Successor';
   const calRowsAll = T('CALENDAR');
@@ -178,7 +197,7 @@ export function xerToProject(textOrParsed, opts = {}) {
   const calId = (p6) => (calInfo[p6] ? calInfo[p6].id : calInfo[defaultCalP6].id);
   const hpdOf = (p6) => (calInfo[p6] ? calInfo[p6].hoursPerDay : calInfo[defaultCalP6].hoursPerDay);
   const excTotal = Object.values(calInfo).filter(c => usedCal.has(c.p6Id)).reduce((s, c) => s + c.exceptionsCount, 0);
-  if (excTotal) warn(excTotal + ' calendar exception days (holidays / working exceptions) are recorded in meta.calendars but the engine uses weekly patterns only');
+  if (excTotal) warn(excTotal + ' calendar exception days (holidays / working exceptions) applied to the engine calendars (also listed in meta.calendars)');
 
   // ---- WBS
   const wbsRows = T('PROJWBS').filter(w => w.proj_id === PID || !w.proj_id);
@@ -218,7 +237,7 @@ export function xerToProject(textOrParsed, opts = {}) {
 
   // ---- activities
   const ids = new Set(); const idOf = {}; const activities = []; const actuals = {}; const constraints = []; const p6Dates = {}; const byStatus = {}; const byType = {};
-  const dupCodes = [];
+  const dupCodes = [], unknownCstr = [];
   myTasks.sort((a, b) => num(a.task_id) - num(b.task_id));
   for (const t of myTasks) {
     let id = (t.task_code || ('T' + t.task_id)).trim() || ('T' + t.task_id);
@@ -228,13 +247,33 @@ export function xerToProject(textOrParsed, opts = {}) {
     const isMile = t.task_type === 'TT_Mile' || t.task_type === 'TT_FinMile';
     const dur = isMile ? 0 : Math.max(0, Math.round(num(t.target_drtn_hr_cnt, 0) / hpd));
     const remainDays = isMile ? 0 : Math.max(0, Math.round(num(t.remain_drtn_hr_cnt, 0) / hpd));
-    activities.push({ id, name: t.task_name || id, dur, preds: [], req: {}, cal: calId(t.clndr_id), crash: null, wbs: pathOf(t.wbs_id), p6: { taskId: t.task_id, type: t.task_type, status: t.status_code, wbsId: t.wbs_id } });
+    const act = { id, name: t.task_name || id, dur, preds: [], req: {}, cal: calId(t.clndr_id), crash: null, wbs: pathOf(t.wbs_id), p6: { taskId: t.task_id, type: t.task_type, status: t.status_code, wbsId: t.wbs_id } };
+    activities.push(act);
     byStatus[t.status_code || '?'] = (byStatus[t.status_code || '?'] || 0) + 1;
     byType[t.task_type || '?'] = (byType[t.task_type || '?'] || 0) + 1;
+    if (t.task_type === 'TT_LOE' || t.task_type === 'TT_WBS') act.kind = 'LOE';
     const aS = parseP6Date(t.act_start_date), aF = parseP6Date(t.act_end_date);
     if (aS || aF || (t.status_code && t.status_code !== 'TK_NotStart')) actuals[id] = { actStart: isoDT(aS), actFinish: isoDT(aF), remainDays, pct: num(t.phys_complete_pct, 0), status: t.status_code };
-    if (t.cstr_type) constraints.push({ id, type: t.cstr_type, label: CSTR[t.cstr_type] || t.cstr_type, date: isoDT(parseP6Date(t.cstr_date)) });
-    if (t.cstr_type2) constraints.push({ id, type: t.cstr_type2, label: CSTR[t.cstr_type2] || t.cstr_type2, date: isoDT(parseP6Date(t.cstr_date2)), secondary: true });
+    // status / actuals -> engine fields (Complete: frozen at actuals; Active: start frozen, `remain` working days left)
+    const st = STATUS_ENGINE[t.status_code];
+    if (st === 'Complete' || st === 'Active') {
+      act.status = st;
+      act.actStart = Math.max(0, aS ? dayIndex(aS, day0) : dataDateIdx);
+      if (st === 'Complete') { const fi = aF ? finishIndex(aF, day0) : null; act.actFinish = isMile ? act.actStart : Math.max(act.actStart, fi != null ? fi : act.actStart + dur); }
+      else act.remain = remainDays;
+    } else if (st === 'NotStart' && !isMile && num(t.remain_drtn_hr_cnt, 0) > 0 && remainDays !== dur) {
+      act.dur = remainDays; // P6 schedules not-started work with its REMAINING duration (differs from planned after expected-finish edits)
+    }
+    // constraints (primary + secondary) -> a.cstr / a.cstr2 on the day grid
+    const cstrOf = (type, dateStr) => {
+      const et = CSTR_ENGINE[type]; if (!et) return null;
+      const d = parseP6Date(dateStr);
+      if (et !== 'ALAP' && !d) return null;
+      const finishKind = et === 'FO' || et === 'FNET' || et === 'FNLT' || et === 'MFO';
+      return { type: et, day: d ? Math.max(0, finishKind && !isMile ? finishIndex(d, day0) : dayIndex(d, day0)) : 0, p6: type };
+    };
+    if (t.cstr_type) { constraints.push({ id, type: t.cstr_type, label: CSTR[t.cstr_type] || t.cstr_type, date: isoDT(parseP6Date(t.cstr_date)) }); const c = cstrOf(t.cstr_type, t.cstr_date); if (c) act.cstr = c; else unknownCstr.push(t.cstr_type); }
+    if (t.cstr_type2) { constraints.push({ id, type: t.cstr_type2, label: CSTR[t.cstr_type2] || t.cstr_type2, date: isoDT(parseP6Date(t.cstr_date2)), secondary: true }); const c = cstrOf(t.cstr_type2, t.cstr_date2); if (c) act.cstr2 = c; else unknownCstr.push(t.cstr_type2); }
     const ES = parseP6Date(t.early_start_date), EF = parseP6Date(t.early_end_date), LS = parseP6Date(t.late_start_date), LF = parseP6Date(t.late_end_date);
     p6Dates[id] = { ES: isoDT(ES), EF: isoDT(EF), LS: isoDT(LS), LF: isoDT(LF), ESd: dayIndex(ES, day0), EFd: dayIndex(EF, day0), LSd: dayIndex(LS, day0), LFd: dayIndex(LF, day0), TF_days: t.total_float_hr_cnt === '' || t.total_float_hr_cnt == null ? null : Math.round(num(t.total_float_hr_cnt) / hpd), driving: t.driving_path_flag === 'Y' };
   }
@@ -279,27 +318,37 @@ export function xerToProject(textOrParsed, opts = {}) {
   if (unresolved) warn(unresolved + ' TASKPRED rows reference unknown tasks (dropped)');
   if (external) warn(external + ' inter-project relationships dropped (predecessor outside this project)');
   if (leads) warn(leads + ' negative lags (leads) kept as-is');
-  if (constraints.length) warn(constraints.length + ' date constraints ignored by the engine (kept in meta.constraints): ' + Object.entries(constraints.reduce((m, c) => (m[c.type] = (m[c.type] || 0) + 1, m), {})).map(([k, v]) => k + '×' + v).join(', '));
+  if (constraints.length) warn(constraints.length + ' date constraints applied (a.cstr): ' + Object.entries(constraints.reduce((m, c) => (m[c.type] = (m[c.type] || 0) + 1, m), {})).map(([k, v]) => k + '×' + v).join(', ') + (unknownCstr.length ? '; ' + unknownCstr.length + ' unknown/undated constraint(s) skipped' : ''));
   const progressed = Object.keys(actuals).length;
-  if (progressed) warn(progressed + ' progressed activities: original durations kept in dur; actual dates / remaining in meta.actuals');
-  if (byType.TT_LOE) warn(byType.TT_LOE + ' level-of-effort activities imported as ordinary tasks with their P6 duration');
+  if (progressed) warn(progressed + ' progressed activities: status / actual start / finish / remaining applied (a.status …); data date = day ' + dataDateIdx);
+  if (byType.TT_LOE || byType.TT_WBS) warn(((byType.TT_LOE || 0) + (byType.TT_WBS || 0)) + ' level-of-effort / WBS-summary activities imported as kind:LOE (span their links, never drive)');
 
   // ---- horizon & calendars
   const sumDur = activities.reduce((s, a) => s + a.dur, 0);
   const maxP6 = Math.max(0, ...Object.values(p6Dates).map(d => d.LFd || d.EFd || 0));
   const horizon = Math.min(Math.max(60, Math.ceil(Math.max(sumDur * 1.5, maxP6 * 1.5)) + 30), 400000);
   const calendars = {};
-  for (const c of Object.values(calInfo)) calendars[c.id] = Object.assign(makeCalendar(c.id, c.name, c.week.slice(), day0Weekday, horizon), { hoursPerDay: c.hoursPerDay, p6Id: c.p6Id });
+  for (const c of Object.values(calInfo)) {
+    const nonWorkDays = [], workDays = [];
+    for (const e of c.exceptions) {
+      const d = parseP6Date(e.date); if (!d) continue;
+      const i = dayIndex(d, day0); if (i < 0 || i > horizon) continue;
+      (e.working ? workDays : nonWorkDays).push(i);
+    }
+    calendars[c.id] = Object.assign(makeCalendar(c.id, c.name, c.week.slice(), day0Weekday, horizon, { nonWorkDays, workDays }), { hoursPerDay: c.hoursPerDay, p6Id: c.p6Id });
+  }
 
   const project = {
     key: 'custom', name: proj.proj_short_name || 'XER import', unit: 'd', horizon, defaultCal: calInfo[defaultCalP6].id, calendars, resources,
+    dataDate: dataDateIdx,
     activities: activities.map(a => { const { p6, ...rest } = a; return rest; }),
     dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: currencyOf(px) || 'USD',
     note: 'Imported from XER "' + (proj.proj_short_name || '') + '" — ' + activities.length + ' activities, ' + links + ' relationships, data date ' + (isoDT(dataDate) || 'n/a') + '.',
     refOptimal: null, refCPM: null,
   };
   const meta = {
-    projShortName: proj.proj_short_name || '', projId: PID, dataDate: isoDT(dataDate), planStart: isoDT(planStart), day0: isoDate(day0), day0Weekday, lagCalendarRule: lagCalRule,
+    projShortName: proj.proj_short_name || '', projId: PID, dataDate: isoDT(dataDate), dataDateIdx, planStart: isoDT(planStart), day0: isoDate(day0), day0Weekday, lagCalendarRule: lagCalRule,
+    schedOptions: { retainedLogic: schedOpt.sched_retained_logic !== 'N', progressOverride: schedOpt.sched_progress_override === 'Y', lagEarlyStart: schedOpt.sched_lag_early_start_flag, useExpectEnd: schedOpt.sched_use_expect_end_flag },
     projects, xerVersion: px.header.version,
     calendars: Object.values(calInfo).map(c => ({ id: c.id, p6Id: c.p6Id, name: c.name, hoursPerDay: c.hoursPerDay, week: c.week, exceptionsCount: c.exceptionsCount, exceptions: c.exceptions, used: usedCal.has(c.p6Id) })),
     wbs, tasks: { count: activities.length, byStatus, byType, links, unresolvedLinks: unresolved, externalLinks: external, duplicateLinks: duplicates },

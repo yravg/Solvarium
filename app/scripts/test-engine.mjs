@@ -39,5 +39,25 @@ console.log('\n— stored best order (227 d) replays exactly on j12051_2 —');
   console.log(`${ok ? 'PASS' : 'FAIL'}  makespan ${res.makespan} (stored ${bo.mk}) · audit ${audit.ok ? 'clean' : 'FAILED'}`);
 }
 
+console.log('\n— P6 extensions: absent fields ⇒ identical schedules; present fields ⇒ P6 rules —');
+{
+  const chk = (cond, msg) => { if (!cond) fail++; console.log(`${cond ? 'PASS' : 'FAIL'}  ${msg}`); };
+  const c = E.buildConstruction();
+  const cpm = E.solveCPM(c);
+  chk(cpm.makespan === 129 && cpm.violations.length === 0 && cpm.dataDate === 0 && E.isPlainProject(c), 'construction CPM 129 wd-grid, no violations, plain project');
+  chk(E.solveCPM(E.buildJ30()).makespan === 38 && E.isFastProject(E.buildJ30()), 'j30 CPM 38 and still fast-kernel eligible');
+  const wk7 = [1, 1, 1, 1, 1, 1, 1];
+  const mk = (over) => ({ key: 'custom', unit: 'd', horizon: 40, defaultCal: 'c', calendars: { c: E.makeCalendar('c', 'c', wk7, 0, 40, over.cal || {}) }, resources: [],
+    activities: [{ id: 'A', name: 'A', dur: 3, preds: [], req: {}, ...(over.A || {}) }, { id: 'B', name: 'B', dur: 4, preds: [{ id: 'A', type: 'FS', lag: 0 }], req: {}, ...(over.B || {}) }], dataDate: over.dd || 0 });
+  chk(E.solveCPM(mk({ cal: { nonWorkDays: [1] } })).F.B === 8, 'holiday on day 1 pushes the chain finish 7 → 8');
+  chk(E.solveCPM(mk({ B: { cstr: { type: 'SNET', day: 10 } } })).ES.B === 10, 'SNET pushes ES');
+  const f = E.solveCPM(mk({ B: { cstr: { type: 'FNLT', day: 5 } } }));
+  chk(f.TF.B === -2 && f.critical.has('B'), 'FNLT gives negative float (−2) and marks critical');
+  const m = E.solveCPM(mk({ B: { cstr: { type: 'MSO', day: 1 } } }));
+  chk(m.ES.B === 1 && m.violations.length === 1, 'MSO overrides logic and records a violation');
+  const r = E.solveCPM(mk({ dd: 5, A: { status: 'Complete', actStart: 0, actFinish: 2 }, B: { status: 'Active', actStart: 2, remain: 1 } }));
+  chk(r.F.A === 2 && r.S.B === 2 && r.RS.B === 5 && r.F.B === 6, 'completed frozen; active remaining work continues at the data date');
+}
+
 console.log(fail ? `\n${fail} check(s) FAILED` : '\nAll checks passed');
 process.exit(fail ? 1 : 0);
