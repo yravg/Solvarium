@@ -93,3 +93,70 @@ export function dcmaSummary(findings) {
   for (const f of findings) c[f.status] = (c[f.status] || 0) + 1;
   return c;
 }
+
+/** Float histogram buckets for schedule-assurance narrative (not a PDF). */
+export function floatHistogram(project, cpm) {
+  const buckets = [
+    { key: 'neg', label: '< 0d', lo: -Infinity, hi: 0, ids: [] },
+    { key: 'zero', label: '0d (critical)', lo: 0, hi: 1, ids: [] },
+    { key: 'low', label: '1–10d', lo: 1, hi: 11, ids: [] },
+    { key: 'mid', label: '11–40d', lo: 11, hi: 41, ids: [] },
+    { key: 'high', label: '> 40d', lo: 41, hi: Infinity, ids: [] },
+  ];
+  for (const a of project.activities || []) {
+    const tf = cpm.TF[a.id];
+    if (tf == null) continue;
+    const b = buckets.find(x => tf >= x.lo && tf < x.hi) || buckets[buckets.length - 1];
+    b.ids.push(a.id);
+  }
+  return buckets.map(({ key, label, ids }) => ({ key, label, count: ids.length, ids }));
+}
+
+export function openEndInfo(project, cpm) {
+  const acts = project.activities || [];
+  const succ = new Map(acts.map(a => [a.id, []]));
+  for (const a of acts) for (const p of (a.preds || [])) if (succ.has(p.id)) succ.get(p.id).push(a.id);
+  const zeroPred = acts.filter(a => !(a.preds || []).length).sort((x, y) => (x.id < y.id ? -1 : 1));
+  const start = zeroPred[0] || null;
+  const openStarts = zeroPred.slice(1);
+  const zeroSucc = acts.filter(a => !(succ.get(a.id) || []).length);
+  const sink = zeroSucc.length
+    ? zeroSucc.reduce((m, a) => (cpm.EF[a.id] > cpm.EF[m.id] || (cpm.EF[a.id] === cpm.EF[m.id] && a.id > m.id) ? a : m))
+    : null;
+  const openEnds = zeroSucc.filter(a => a !== sink);
+  const leads = [];
+  for (const a of acts) {
+    for (const p of (a.preds || [])) {
+      if ((p.lag || 0) < 0) leads.push({ activityId: a.id, activityName: a.name, relatedId: p.id, lag: p.lag });
+    }
+  }
+  return { start, sink, openStarts, openEnds, leads };
+}
+
+/** Markdown-ish assurance narrative from DCMA + float histogram. */
+export function buildAssuranceNarrative(project, cpm, findings) {
+  const c = dcmaSummary(findings);
+  const hist = floatHistogram(project, cpm);
+  const info = openEndInfo(project, cpm);
+  const lines = [
+    '## Schedule assurance',
+    `DCMA: ${c.pass} pass · ${c.warn} warn · ${c.fail} fail.`,
+    '',
+    '### Total float distribution',
+    ...hist.map(h => `- ${h.label}: ${h.count} activit${h.count === 1 ? 'y' : 'ies'}`),
+    '',
+    '### Open ends & leads',
+    `- Open starts (excl. project start ${info.start ? info.start.id : '—'}): ${info.openStarts.length}`,
+    `- Open ends (excl. sink ${info.sink ? info.sink.id : '—'}): ${info.openEnds.length}`,
+    `- Leads (negative lags): ${info.leads.length}`,
+  ];
+  const bad = (findings || []).filter(f => f.status !== 'pass');
+  if (bad.length) {
+    lines.push('', '### Flags');
+    for (const f of bad) lines.push(`- ${f.status.toUpperCase()} — ${f.title}: ${f.message}`);
+  }
+  if (info.openStarts.length || info.openEnds.length || info.leads.length) {
+    lines.push('', 'Say **fix open ends** or **fix housekeeping** to propose Acceptable repairs (link open starts/ends, remove leads).');
+  }
+  return lines.join('\n');
+}

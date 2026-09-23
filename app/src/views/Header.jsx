@@ -57,6 +57,17 @@ export default function Header({ v }) {
       <div style={{ display: 'flex', gap: 6 }}>
         {v.dsChips.map(c => <button key={c.key} onClick={c.onClick} style={sx(c.style)}>{c.label}</button>)}
       </div>
+      {v.scenHas ? (
+        <div style={{ display: 'flex', gap: 4, alignItems: 'center', maxWidth: 280, overflow: 'hidden' }}>
+          <span style={{ fontFamily: mono, fontSize: 8.5, letterSpacing: '.1em', color: '#9DB4A8', flex: 'none' }}>SCEN</span>
+          {(v.scenChips || []).slice(-4).map(c => (
+            <button key={c.key} onClick={c.onClick} title={c.label}
+              style={{ fontSize: 10.5, fontWeight: 600, padding: '3px 8px', borderRadius: 10, border: '1px solid ' + (c.active ? '#E8DCC8' : '#4A6E62'), background: c.active ? '#F2EBDD' : 'transparent', color: c.active ? '#14332C' : '#9DB4A8', cursor: 'pointer', whiteSpace: 'nowrap', maxWidth: 90, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {c.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <input type="file" accept=".sm,.SM,.txt" ref={v.smFileRef} onChange={v.onImportFile} style={{ display: 'none' }} />
       {v.importError ? (
         <div style={{ fontFamily: mono, fontSize: 10, color: '#F0A48E', maxWidth: 230, lineHeight: 1.35 }}>{v.importError}</div>

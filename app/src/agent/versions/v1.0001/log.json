@@ -1,0 +1,36 @@
+{
+  "id": "v1.0001",
+  "ts": "2026-07-21T10:18:59.437Z",
+  "summary": "PlanLab-learned pack: productivity, diagnose_late, compress_to, add_multi zone-name, liveTrain infra",
+  "source": "planlab-videos",
+  "learnedFrom": [
+    "Bulk_Edit",
+    "chat1_adminautomation",
+    "chat2_adminautomation",
+    "chat3_adminautomation",
+    "newScenario_crewscenario",
+    "mainVideo2_covering",
+    "mainVideo2_timeimpactassessment",
+    "heroBanner_admintautomation",
+    "automate_agentic reporting",
+    "mainVideo_scheduling compression",
+    "mainVideo_grounded",
+    "see-planlab-demo"
+  ],
+  "files": [
+    "src/agent/agent.js",
+    "src/agent/ollama.js",
+    "src/agent/dcma.js",
+    "src/agent/liveTrain.js",
+    "src/agent/trainMeta.js",
+    "src/agent/training/CAPABILITIES.md",
+    "src/agent/training/LEARNED_v1.0001.md",
+    "src/views/AgentTab.jsx",
+    "src/App.jsx"
+  ],
+  "verification": {
+    "note": "created by train-apply.mjs"
+  },
+  "prev": "v1.0000",
+  "autoApplied": true
+}

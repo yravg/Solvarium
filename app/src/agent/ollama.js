@@ -5,7 +5,12 @@
 //
 // Browser → Ollama needs CORS: start Ollama with OLLAMA_ORIGINS set, e.g.
 //   OLLAMA_ORIGINS=http://localhost:5174 ollama serve
+//
+// Preferred fine-tune tag (Scheduling Agents QLoRA → ollama create):
+//   scheduling-agent-3b
 import { detectIntent, chipsToFilter, collectChips, coerceFilter } from './agent.js';
+
+export const PREFERRED_OLLAMA_MODEL = 'scheduling-agent-3b';
 
 export async function ollamaHealth(baseUrl) {
   try {
@@ -16,6 +21,21 @@ export async function ollamaHealth(baseUrl) {
   } catch (e) {
     return { ok: false, detail: e.message };
   }
+}
+
+/** Prefer scheduling-agent-3b (exact or :latest), then explicit override, then first tag. */
+export function pickOllamaModel(preferred, available) {
+  const list = available || [];
+  const want = String(preferred || PREFERRED_OLLAMA_MODEL).trim();
+  if (want) {
+    const hit = list.find(n => n === want || n === want + ':latest' || n.startsWith(want + ':'));
+    if (hit) return hit;
+    // User typed a name even if /api/tags hasn't listed it yet — still try it.
+    if (preferred && String(preferred).trim()) return String(preferred).trim();
+  }
+  const soft = list.find(n => /^scheduling-agent-3b\b/i.test(n))
+    || list.find(n => /^scheduling-agent\b/i.test(n));
+  return soft || list[0] || want || '';
 }
 
 const TOOL = {
