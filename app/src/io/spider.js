@@ -9,7 +9,7 @@
 // Every Spider value is a STRING (numbers included); absent = empty/zero.
 // Dates are `MM/DD/YY  HH:MM:SS` (two spaces). CurTime is unix seconds.
 
-import { makeCalendar, solveCPM } from '../engine/engine.js';
+import { makeCalendar, makeCalendarWithExceptions, solveCPM } from '../engine/engine.js';
 
 // ----------------------------------------------------------------- helpers
 const num = (v, d = 0) => { if (v === undefined || v === null || v === '') return d; const n = Number(v); return Number.isFinite(n) ? n : d; };
@@ -43,24 +43,10 @@ const dayIndex = (d, day0) => Math.floor((midnightUTC(d) - midnightUTC(day0)) / 
 const weekdayMonFirst = d => (d.getUTCDay() + 6) % 7; // JS Sun=0 -> Mon=0
 
 // ----------------------------------------------------------------- calendars
-// Same shape as engine makeCalendar(), but individual calendar days can be removed
-// (Spider `excepts` holidays, incl. yearly recurrence via f_ExPeriod/f_ExPeriodUnit).
-export function makeCalendarWithExceptions(id, name, week, day0, horizon, nonWorkDays) {
-  const base = makeCalendar(id, name, week, day0, horizon);
-  if (!nonWorkDays || !nonWorkDays.size) return base;
-  const isWork = new Uint8Array(horizon + 2), workList = [], idxBefore = new Int32Array(horizon + 2);
-  let c = 0;
-  for (let t = 0; t <= horizon + 1; t++) {
-    idxBefore[t] = c;
-    const w = base.isWork[t] && !nonWorkDays.has(t) ? 1 : 0;
-    isWork[t] = w;
-    if (w && t <= horizon) { workList.push(t); c++; }
-  }
-  const firstIdxAtOrAfter = new Int32Array(horizon + 2);
-  let j = 0;
-  for (let t = 0; t <= horizon + 1; t++) { while (j < workList.length && workList[j] < t) j++; firstIdxAtOrAfter[t] = j; }
-  return { ...base, isWork, workList, idxBefore, firstIdxAtOrAfter, exceptions: [...nonWorkDays].sort((a, b) => a - b) };
-}
+// Calendar days can be removed (Spider `excepts` holidays, incl. yearly recurrence
+// via f_ExPeriod/f_ExPeriodUnit). The implementation lives in the engine
+// (makeCalendar opts.nonWorkDays) so XER and Spider share one calendar builder.
+export { makeCalendarWithExceptions };
 
 // excepts[] rows -> per-calendar Set of non-working day indices (relative to day0Midnight)
 function readExceptions(sp, day0Midnight, horizon, warnings) {
