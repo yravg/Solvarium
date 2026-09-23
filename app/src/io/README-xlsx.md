@@ -2,7 +2,8 @@
 
 Import/export for the ClientA-style **daily-grid vessel Gantt** workbooks (`.xlsm`, one day per column,
 one merged+filled cell block per activity). Test: `npm run test:xlsx` (fixtures are confidential
-OneDrive files; every check SKIPs when the file is missing and only counts / first-3 labels print).
+OneDrive files; every check SKIPs when the file is missing and only counts / first-3 labels print;
+section 6 is a synthetic workbook written by the exporter itself, so it always runs).
 
 ## Approach (why fflate, not SheetJS)
 The activity *is* the merged range + its solid fill; community SheetJS drops fills, so the module
@@ -13,54 +14,67 @@ OOXML (inline strings, one fill/xf per colour).
 
 ## Layout contract (readGanttWorkbook)
 - Sheet: `opts.sheet`, else first visible sheet whose name starts with `REV`.
-- **Date header**: the first row (≤12) with a ≥30-column run of consecutive Excel date serials
-  (REV 08B: row 2, C = 2027-01-01 … 2028-07-30). Column ↔ date is `dateHeader.colOfDate`.
+- **Date header**: first row (≤12) with a ≥30-column run of consecutive daily dates — numeric
+  serials (1900 system, or 1904 when `workbookPr date1904` is set; `meta.date1904`) **or** text
+  dates (`1-Jan-27`, `01 Feb 2027`, ISO; `meta.textHeader`). Column ↔ date is `dateHeader.colOfDate`.
 - **Body** starts after the day-of-month row (≥28 numeric 1..31 cells; row 6 → body from row 7).
 - Row kinds from col B: numeric → `counter`; label matching *Completion Date / HO Date / RFLO at /
   handover* → `milestone`; *CUEL / RFLO / ROS / supplier* → `supplier`; label + spans → `vessel`;
-  everything else → `other` (e.g. `SHIPMENT n` / `RESEQUENCE SCENARIO` annotation rows).
+  everything else → `other` (`SHIPMENT n` / `RESEQUENCE` / numeric-note rows). Non-vessel rows keep
+  `markers[] = {date,end?,text,value?,colorRgb?,colorTheme?,xf}` in column order.
 - **Span** = single-row merged range (label at top-left) **or** an unmerged text cell; an unmerged
   text cell extends right over empty cells with the *same* fill (single-cell `WOW`/`Field move`
-  stay 1 d). Empty merges with no fill are layout-only and ignored. Span = `{label,start,end,days,
-  colorRgb,colorTheme?,col,colEnd,merged}`.
+  stay 1 d). Empty merges with no fill are layout-only. Span = `{label,start,end,days,colorRgb,
+  colorTheme?,xf,col,colEnd,merged}`. Multi-row merges are **not** read; each one touching the
+  grid adds a `gantt.warnings` entry (`multi-row merge D9:F10 (2 rows) ignored…`).
 - **Counter** rows attach to the closest vessel row above (≤3 rows) whose active-day count best
-  matches the total — so `88` under `Post Lay Survey` correctly belongs to `PLB (TBA)`.
-- `meta.platforms` comes from sheet `NTP` (header row containing *Wellhead Platform*; date-ish
-  columns converted to ISO). `meta.title` = B1, `meta.revision` = A6.
+  matches the total (`88` under `Post Lay Survey` belongs to `PLB (TBA)`). The 1,2,3… cells are
+  kept verbatim as `vessel.counter = {total, counted, start, end, runs:[{start,end,first,days}]}`.
+- `meta.platforms` comes from sheet `NTP`; `meta.title` = B1, `meta.revision` = A6;
+  `meta.styleSignature` identifies the source styles.xml (used to reuse cell styles on rewrite).
 
 ## Colour handling
-`fgColor rgb="FFxxxxxx"` → `xxxxxx`; `theme=n tint=t` → theme slot (lt1,dk1,lt2,dk2,accent1..6)
-tinted with the Office HLS rule; both kept (`colorRgb` resolved, `colorTheme` raw). Plain white /
-theme 0 without tint counts as background. Export always writes explicit RGB fills.
+`fgColor rgb="FFxxxxxx"` → `xxxxxx`; `theme=n tint=t` → theme slot tinted with the Office HLS rule;
+both kept (`colorRgb` resolved, `colorTheme` raw). Plain white / theme 0 without tint is background.
+Fresh workbooks write explicit RGB fills; template rewrites reuse the original cell xf when the
+template is the source workbook (same signature) and otherwise create fills as theme refs when
+`colorTheme` is known.
 
-## ganttToProject
+## ganttToProject(gantt, opts)
 Each vessel row → resource (slug id, cap 1); each span → activity `<SLUG>-nn` (dur = calendar days
-on the continuous `all7` calendar, `req {slug:1}`, `wbs` = vessel label). Spans on one row are linked
-FS in date order with lag = idle days (overlaps clamp to 0 + warning); the first span hangs off a
-`START` milestone with lag = offset from `day0` (earliest span start) so plain `solveCPM` reproduces
-the as-planned dates exactly (`meta.asPlanned[id] = {start,end,offset,color,vessel}`). Cross-vessel
-handoffs sharing a platform token (NTP codes or repeated `[A-Z]{4,}` tokens) go to
-`meta.suggestedLinks` only — never into `preds`.
+on `all7`, `req {slug:1}`, `wbs` = vessel label). Spans on one row are linked FS in date order with
+lag = idle days (overlaps clamp to 0 + warning); the first span hangs off `START` with lag = offset
+from `day0`, so plain `solveCPM` reproduces the as-planned dates (`meta.asPlanned`). Also returned:
+`meta.counters[rid]` (original counter), `meta.layout` (row numbers, label/colA styles, vessel
+numeric markers, all annotation rows), `meta.suggestedLinks` (cross-vessel handoffs sharing a
+platform token). `opts.linkAcrossVessels:true` promotes suggested links whose successor starts after
+the predecessor ends into real FS preds (`{id,type,lag,token}`, listed in `meta.promotedLinks`);
+default false. CPM still reproduces as-planned dates with it on (lags = observed gaps).
 
 ## projectToGanttWorkbook / roundTrip
-Fresh workbook: row 1 title, row 2 date serials (dd-mmm-yy, rotated), row 5 month labels (merged),
-row 6 day numbers, then per vessel: spacer / label+merged filled spans / counter row (col B = active
-days, 1..n across active cells). With `template`, only the schedule sheet's rows ≥ body start are
-replaced inside the original package (NTP, calendars, VBA, other sheets kept; header rows verbatim;
-stale `calcChain.xml`, conditional formats and data validations dropped). Dates use `res.S/F`
-(engine days from `opts.day0`), falling back to `meta.asPlanned`. `roundTrip(buf)` diffs
-rows/spans/labels/dates/colors/counters.
+Fresh workbook: row 1 title, row 2 date serials, row 5 month labels, row 6 day numbers, then the
+body. With `meta.layout` every row is written at its **original row number**: vessel rows (label,
+spans, numeric markers), counter rows (original 1..n runs and col-B total; fresh projects fall back
+to 1..n over active days), and milestone / supplier / `SHIPMENT n` / `DUMMY` annotation rows (text
+at its date column, merged to its original width, fill where present). With `template`, rows ≥ body
+start are replaced inside the original package: `<row>` attributes (`ht`, `customHeight`, `hidden`,
+`outlineLevel`, row style) and `<cols>` come from the template, unwritten template rows survive as
+empty rows with their attributes; NTP, calendars, VBA, header rows are kept; stale `calcChain.xml`,
+conditional formats and data validations are dropped. Dates use `res.S/F` (engine days from
+`opts.day0`), falling back to `meta.asPlanned`; `opts.colors[id]` overrides a span's fill.
+`roundTrip(buf, opts)` diffs rows/spans/labels/dates/colors, counters (original total + run count)
+and annotation markers (`diff.markers`).
 
 ## Measured (REV 08B_NEW ONE, 2026-09)
-Parse 80–130 ms · 14 sheets · 219 merged ranges · header 2027-01-01→2028-07-30 · 13 vessel rows ·
-254 spans (188 merged + 66 single/fill-run; 239 with a fill) · HLV 48 spans, first `Remove TS (FUWR)`
-2027-04-30→05-02 (3 d, 00FFCC) · counters CB#1 166 / HLV 145 / DSV 205 / PLB 88 · CPM ok, 255
-activities, makespan 267 d from day0 2027-03-01 · roundTrip 0 mismatches · 11 NTP platforms.
-Counter vs coloured days: HLV 146 vs 145 (trailing 1-day WOW not charged); DSV 195 vs 205, Transport
-Barge #1 157 vs 179 — the counter is the planner's *chargeable* days, not the coloured envelope.
+Parse ~130 ms · 14 sheets · 219 merged ranges · header 2027-01-01→2028-07-30 · 13 vessel rows ·
+254 spans (188 merged, 239 filled, 134 theme-based) · 24 annotation rows / 139 markers · counters
+CB#1 166 / HLV 145 / DSV 205 / TB#1 179 / PLB 88 (DSV: 2 counter runs, 195 coloured days; TB#1 157
+coloured) · CPM ok, 255 activities, makespan 267 d from 2027-03-01 · 48 suggested links, all 48
+promotable with 0 CPM mismatches · roundTrip 0 mismatches in all 7 categories · template rewrite
+re-reads identical row kinds at identical row numbers, HLV 48/48 original xf ids, 35/35 theme fills.
 REV 08A reads identically; REV 00 (older layout) reads 18 vessel rows / 234 spans, no counter rows.
-
-## Open issues
-Milestone/supplier/annotation rows are not written back (template output keeps only vessel+counter
-rows below the header); theme colours export as resolved RGB; multi-row merges are ignored; original
-row heights/fonts are not reproduced on rewritten rows.
+## Remaining limitations
+Multi-row merges are warned about, not modelled. Counter runs are written as values (the original
+`COUNTA`/`+1` formulas are not recreated). A template that is *not* the source workbook gets generic
+label/counter styles (xf ids are not trusted across books). Text headers other than d-mmm-yy /
+dd mmm yyyy / ISO are not recognised.
