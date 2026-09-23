@@ -16,6 +16,8 @@ import TabBar from './views/TabBar.jsx';
 import SimulateTab from './views/SimulateTab.jsx';
 import HowTab from './views/HowTab.jsx';
 import GanttTab from './views/GanttTab.jsx';
+import { layoutTimeline } from './views/timelineLayout.js';
+import { exportTimelinePng } from './views/TimelineView.jsx';
 import DragLabTab from './views/DragLabTab.jsx';
 import DataTab from './views/DataTab.jsx';
 import ValidationTab from './views/ValidationTab.jsx';
@@ -1961,7 +1963,7 @@ export default class App extends React.Component {
         }
       }
       for (const m of months) if (m.x > 0) vlines.push({ key: 'vm' + m.x, x: m.x, color: '#D8CDB8' });
-      const view = gt.view === 'res' ? 'res' : 'act';
+      const view = gt.view === 'res' ? 'res' : gt.view === 'tl' ? 'tl' : 'act';
       const bl = this.baseline;
       const showBase = dd.kind !== 'cpm';
       const barH = Math.max(7, rowH - 12);
@@ -2136,13 +2138,38 @@ export default class App extends React.Component {
           });
         }
       }
+      // vertical timeline (PlanLab-style): time down the y axis, one column per lane.
+      // Layout memoized on the class instance keyed by schedule identity + zoom + lane mode + links.
+      let gtTl = null;
+      const tlLaneMode = gt.lane || (hasWbs ? 'wbs' : (p.resources.length ? 'res' : 'crit'));
+      if (view === 'tl') {
+        const tlPpd = { month: 3, week: 7, day: 18 }[gt.zoom] || 7;
+        const tlKey = [p, dd.res, dd.kind, dd.makespan, gt.zoom, tlLaneMode, gtLinksOn, this.leveled, st.startDate, dd.partial ? dd.partial.size : -1];
+        const cache = this._tlCache;
+        if (cache && cache.key.length === tlKey.length && cache.key.every((k, i) => k === tlKey[i])) gtTl = cache.out;
+        else {
+          gtTl = layoutTimeline({
+            activities: p.activities, resources: p.resources, S: dd.S, F: dd.F, crit: geom.crit, laneMode: tlLaneMode,
+            ppd: tlPpd, win, makespan: dd.makespan, baseline: showBase ? { S: bl.S, F: bl.F } : null, linksOn: gtLinksOn,
+            usage: p.resources.length <= 12 ? dd.usage : null, dayOf: DT, zoom: gt.zoom,
+          });
+          this._tlCache = { key: tlKey, out: gtTl };
+        }
+      }
       const sumW = Math.max(2, dd.makespan * ppd);
       const chipG = (on) => S({ fontSize: '11px', fontWeight: 600, padding: '4px 10px', borderRadius: '5px', border: 'none', cursor: 'pointer', background: on ? '#14332C' : 'transparent', color: on ? '#F2EBDD' : '#5C6B60' });
       gtv = {
         ganttVisible: true,
         gtRows, gtMonths: months, gtT2: t2, gtVLines: vlines, gtBands: bands, gtLinks,
-        gtActMode: view === 'act', gtResMode: view === 'res', gtResRows,
-        gtModeChips: [['act', 'Activities'], ['res', 'Resources']].map(([k, label]) => ({
+        gtActMode: view === 'act', gtResMode: view === 'res', gtTlMode: view === 'tl', gtResRows,
+        gtTl, gtTlSel: st.selection, gtTlUnit: unit, gtTlFmt: (t) => this.fmtDate(t), gtTlTF: bl.TF,
+        gtTlMakespanLabel: spanShown + unit + ' · ' + this.fmtDate(dd.makespan),
+        gtTlSelect: (id) => this.setState(s => ({ selection: s.selection === id ? null : id })),
+        gtTlLaneChips: [['wbs', 'WBS'], ['res', 'Resource'], ['crit', 'Critical']].filter(([k]) => k !== 'wbs' || hasWbs || tlLaneMode === 'wbs').map(([k, label]) => ({
+          key: k, label, onClick: () => this.setState({ gantt: { ...gt, lane: k } }), style: chipG(tlLaneMode === k),
+        })),
+        gtTlExportPng: () => exportTimelinePng((p.name || 'timeline').replace(/[^\w.-]+/g, '_') + '-timeline.png'),
+        gtModeChips: [['act', 'Activities'], ['res', 'Resources'], ['tl', 'Timeline']].map(([k, label]) => ({
           key: k, label, onClick: () => this.setState({ gantt: { ...gt, view: k } }), style: chipG(view === k),
         })),
         gtNameW: nameW, gtCodeW: codeW, gtSumNameW: 40 + nameW, gtGrpNameW: 40 + nameW, gtResNameW: resNameW, gtChgW: chgW,
@@ -2165,7 +2192,12 @@ export default class App extends React.Component {
         gtZoomChips: [['month', 'Month'], ['week', 'Week'], ['day', 'Day']].map(([k, label]) => ({
           key: k, label, onClick: () => this.setState({ gantt: { ...gt, zoom: k } }), style: chipG(gt.zoom === k),
         })),
-        gtLegend: view === 'act' ? [
+        gtLegend: view === 'tl' ? [
+          { key: 'a', label: 'activity (lane colour)', swatch: 'width:10px; height:10px; border-radius:2px; background:#2F5347; display:inline-block;' },
+          { key: 'c', label: 'critical', swatch: 'width:10px; height:10px; border-radius:2px; background:#D9482B; display:inline-block;' },
+          ...(showBase ? [{ key: 'g', label: 'CPM early start (ghost)', swatch: 'width:10px; height:10px; border-radius:2px; border:1px dashed #2F5347; background:rgba(47,83,71,.14); display:inline-block;' }] : []),
+          { key: 'm', label: 'finish', swatch: 'width:12px; height:0; border-top:2px dashed #B4451F; display:inline-block;' },
+        ] : view === 'act' ? [
           { key: 'a', label: 'activity', swatch: 'width:10px; height:10px; border-radius:2px; background:#2F5347; display:inline-block;' },
           { key: 'c', label: 'critical', swatch: 'width:10px; height:10px; border-radius:2px; background:#D9482B; display:inline-block;' },
           ...(showBase ? [{ key: 'g', label: 'CPM baseline', swatch: 'width:12px; height:3px; border-radius:1px; background:#C2B695; display:inline-block;' }] : []),
@@ -2181,10 +2213,14 @@ export default class App extends React.Component {
         gtRowH: rowH, gtLinksTop: headerH + sumH, gtLinksH: Math.max(10, rowsH),
         gtHasDl: !!dlElapsed, gtDlX: +((dlElapsed || 0) * ppd).toFixed(1), gtDlLabel: 'deadline wd' + (p.deadlineWd || ''),
         gtCaption: (dd.kind === 'cpm' ? 'CPM earliest dates — capacity-blind' : dd.kind === 'placing' ? 'AIRL placement in progress' : dd.kind === 'search' ? 'live candidate from ordering search' : 'AIRL leveled — resource-feasible') + ' · start ' + this.fmtDate(0),
-        gtFootLeft: view === 'act'
+        gtFootLeft: view === 'tl'
+          ? nAct + ' activities · time flows down · lanes by ' + ({ wbs: 'WBS phase', res: 'main resource', crit: 'criticality' }[tlLaneMode]) + ' · overlapping activities split into sub-columns' + (gtTl && gtTl.hists.length ? ' · right strips = daily demand vs capacity' : '')
+          : view === 'act'
           ? nAct + ' activities · TF = total float from the CPM logic pass' + (chgBase ? ' · Change = vs last accepted scenario baseline' : '') + (showBase ? ' · thin bar = CPM baseline dates' : ' · thin line after a bar = float to late finish')
           : p.resources.length + ' resources · overlapping assignments stack into lanes · bottom strip = daily demand vs capacity',
-        gtFootRight: view === 'act'
+        gtFootRight: view === 'tl'
+          ? 'finish ' + this.fmtDate(dd.makespan) + ' · hover a bar for dates/float · click to select · PNG exports the chart'
+          : view === 'act'
           ? 'finish ' + this.fmtDate(dd.makespan) + ' · click a row to highlight it here and in Simulate'
           : (overN ? overN + ' res-days over capacity — Level or Optimize to clear' : 'all demand within capacity') + ' · click a bar to select the activity',
         gtHasChangeBaseline: !!chgBase,
