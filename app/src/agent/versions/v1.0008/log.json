@@ -1,0 +1,47 @@
+{
+  "id": "v1.0008",
+  "ts": "2026-07-21T15:24:07.309Z",
+  "summary": "PlanLab UX: #drainage code add-after, Gantt+Agent sidebar, # pills, codes column, modes/CPC/PDF samples",
+  "source": "planlab-ux",
+  "learnedFrom": [
+    "LEARNED_v1.0008",
+    "#drainage",
+    "gantt-agent",
+    "pills",
+    "samples"
+  ],
+  "files": [
+    "src/agent/agent.js",
+    "src/agent/ollama.js",
+    "src/agent/dcma.js",
+    "src/agent/liveTrain.js",
+    "src/agent/trainMeta.js",
+    "src/agent/wording.js",
+    "src/agent/projectSummary.js",
+    "src/agent/samples/modesSample.js",
+    "src/agent/samples/modes-sample.json",
+    "src/agent/training/CAPABILITIES.md",
+    "src/agent/training/LEARNED_v1.0001.md",
+    "src/agent/training/LEARNED_v1.0002.md",
+    "src/agent/training/LEARNED_v1.0005.md",
+    "src/agent/training/LEARNED_v1.0007.md",
+    "src/agent/training/LEARNED_v1.0008.md",
+    "src/agent/training/patterns/HERO_BANNER_v1.0002.md",
+    "src/agent/training/patterns/WORDING.md",
+    "src/agent/training/patterns/DIAGNOSE.md",
+    "src/agent/training/patterns/BULK_EDIT.md",
+    "src/agent/training/patterns/TIA.md",
+    "src/agent/training/patterns/ASSURANCE.md",
+    "src/agent/training/patterns/STRUCTURAL_BULK.md",
+    "src/agent/training/patterns/REPORTING.md",
+    "src/views/AgentTab.jsx",
+    "src/views/GanttTab.jsx",
+    "src/views/Header.jsx",
+    "src/App.jsx"
+  ],
+  "verification": {
+    "note": "created by train-apply.mjs"
+  },
+  "prev": "v1.0007",
+  "autoApplied": true
+}

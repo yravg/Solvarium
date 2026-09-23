@@ -1,8 +1,14 @@
 import React from 'react';
 import * as Engine from './engine/engine.js';
 import * as Agent from './agent/agent.js';
-import { runDcma, dcmaSummary } from './agent/dcma.js';
-import { ollamaHealth, ollamaChat, normalizeArgs } from './agent/ollama.js';
+import { runDcma, dcmaSummary, buildAssuranceNarrative } from './agent/dcma.js';
+import { ollamaHealth, ollamaChat, normalizeArgs, pickOllamaModel, PREFERRED_OLLAMA_MODEL } from './agent/ollama.js';
+import { LIVE_TRAIN_VERSION, readLiveTrainOn, writeLiveTrainOn } from './agent/trainMeta.js';
+import { buildProjectSummary, inferSoftCodes } from './agent/projectSummary.js';
+import { MODES_SAMPLE } from './agent/samples/modesSample.js';
+import {
+  diagnoseDrivingWording, compressIntro, compressReduceLine, editsAcceptedLine,
+} from './agent/wording.js';
 import Header from './views/Header.jsx';
 import AgentTab from './views/AgentTab.jsx';
 import KpiStrip from './views/KpiStrip.jsx';
@@ -34,7 +40,7 @@ export default class App extends React.Component {
     customName: null, importError: '', startDate: '2024-07-15',
     how: { stage: 0, step: 3 }, howTwice: null, howReplay: null,
     tweaks: { ...TW_DEFAULTS }, twOpen: false,
-    agent: { msgs: [], busy: false, ollamaOn: false, ollamaUrl: 'http://localhost:11434', ollamaModel: '', ollamaHealth: null },
+    agent: { msgs: [], busy: false, ollamaOn: false, ollamaUrl: 'http://localhost:11434', ollamaModel: PREFERRED_OLLAMA_MODEL, ollamaHealth: null, liveTrainOn: true, lastDiagnoseId: null },
     updates: [], dcma: null,
   };
 
@@ -42,6 +48,10 @@ export default class App extends React.Component {
   smFileRef = React.createRef();
   componentDidMount() {
     this.E = Engine;
+    const liveTrainOn = readLiveTrainOn();
+    if (liveTrainOn !== this.state.agent.liveTrainOn) {
+      this.setState(s => ({ agent: { ...s.agent, liveTrainOn } }));
+    }
     this.initDataset('construction', true);
     this.loadUploadedSM();
     this.loadBestFile();
@@ -102,6 +112,7 @@ export default class App extends React.Component {
     this.orderRule = 'LST';
     this.leveled = null; this.levelEvents = null; this._opt = null;
     this.conv = []; this.log = []; this._dragCache = {}; this._critCache = null;
+    this.scenarios = []; this.activeScenarioId = null; this.changeBaseline = null;
     this.stopLoop();
     this.setState({
       ready: true, datasetKey: key, display: 'cpm',
@@ -109,6 +120,7 @@ export default class App extends React.Component {
       convRev: this.state.convRev + 1, selection: null,
       tour: firstLoad ? 0 : -1, draft: null, draftErrors: [], lastMove: null,
       dragLab: { ...this.state.dragLab, sample: firstLoad ? 'fig1' : this.state.dragLab.sample, zeroed: null, results: {} },
+      scenRev: (this.state.scenRev || 0) + 1,
       crash: { actId: (this.project.activities.find(a => a.crash) || {}).id || null, cut: 1 },
       howReplay: null, howTwice: null,
       agent: { ...this.state.agent, msgs: [], busy: false },
@@ -920,6 +932,71 @@ export default class App extends React.Component {
     this.setState(s => ({ updates: [{ t: Date.now() + Math.random(), kind, title, detail: detail || '', when: new Date() }, ...s.updates].slice(0, 60) }));
   }
 
+  // ---------- scenarios (PlanLab-style named forks) ----------
+  cloneProject(p) {
+    return {
+      ...p,
+      activities: (p.activities || []).map(a => ({
+        ...a,
+        preds: (a.preds || []).map(x => ({ ...x })),
+        req: { ...(a.req || {}) },
+        codes: a.codes ? [...a.codes] : undefined,
+        crash: a.crash ? { ...a.crash } : null,
+      })),
+      resources: (p.resources || []).map(r => ({ ...r })),
+    };
+  }
+  snapshotChangeBaseline(project, sched) {
+    const byId = {};
+    const crit = this.baseline?.critical || new Set();
+    const tfMap = this.baseline?.TF || {};
+    for (const a of project.activities || []) {
+      byId[a.id] = { dur: a.dur, S: sched.S?.[a.id], F: sched.F?.[a.id], tf: tfMap[a.id] };
+    }
+    return {
+      makespan: sched.makespan,
+      byId,
+      criticalIds: [...crit],
+    };
+  }
+  attachProposalImpact(proposal) {
+    if (!proposal || !this.project || !this.E) return proposal;
+    const unit = this.unit();
+    const impact = Agent.estimateProposalImpact(
+      this.project, proposal, (proj) => this.E.solveCPM(proj), (res) => this.span(res),
+    );
+    if (!impact) return proposal;
+    impact.finishLabel = this.fmtDate(impact.makespanAfter);
+    impact.unit = unit;
+    return { ...proposal, impact };
+  }
+  restoreScenario = (id) => {
+    const sc = (this.scenarios || []).find(s => s.id === id);
+    if (!sc) return;
+    this.project = this.cloneProject(sc.project);
+    this.baseline = this.E.solveCPM(this.project);
+    this.order = (sc.order || []).slice();
+    this.orderRule = sc.orderRule || 'LST';
+    this.leveled = null; this.levelEvents = null; this._opt = null; this._dragCache = {}; this._critCache = null;
+    this.changeBaseline = sc.changeBaseline || null;
+    this.activeScenarioId = id;
+    this.stopLoop();
+    this.setState(s => ({
+      display: 'cpm',
+      anim: { ...s.anim, phase: 'idle', playing: false, cursor: 0 },
+      editRev: s.editRev + 1, selection: null, draft: null, draftErrors: [],
+      convRev: s.convRev + 1, scenRev: (s.scenRev || 0) + 1, lastMove: null,
+      dragLab: { ...s.dragLab, zeroed: null, results: {} },
+    }));
+    this.pushUpdate('accepted', 'Scenario restored · ' + sc.name, this.project.activities.length + ' activities · CPM ' + this.span(this.baseline) + this.unit());
+  };
+  setChangeBaselineNow = () => {
+    if (!this.project || !this.baseline) return;
+    this.changeBaseline = this.snapshotChangeBaseline(this.project, this.curSchedule());
+    this.setState(s => ({ scenRev: (s.scenRev || 0) + 1 }));
+    this.pushUpdate('data', 'Change baseline set', 'Gantt Change column vs current schedule');
+  };
+
   // ---------- DCMA schedule health ----------
   runDcmaChecks = () => {
     if (!this.state.ready) return;
@@ -958,7 +1035,63 @@ export default class App extends React.Component {
     if (q.type === 'dcma') {
       const { findings, c } = this.runDcmaChecks();
       const bad = findings.filter(f => f.status !== 'pass').map(f => `${f.status.toUpperCase()} — ${f.title}: ${f.message}`);
-      return { text: `DCMA schedule health: ${c.pass} pass · ${c.warn} warn · ${c.fail} fail.` + (bad.length ? '\n' + bad.join('\n') : '\nAll checks clean.') + '\nFull table on the Validation tab.' };
+      const offer = (findings.some(f => f.id === 'dcma-missing-logic' && f.status === 'fail')
+        || findings.some(f => f.id === 'dcma-missing-successors' && f.status === 'fail')
+        || findings.some(f => f.id === 'dcma-leads' && f.status === 'fail'))
+        ? '\nSay “fix open ends” or “fix housekeeping” to propose repairs, or “show schedule assurance” for a float narrative.'
+        : '';
+      return { text: `DCMA schedule health: ${c.pass} pass · ${c.warn} warn · ${c.fail} fail.` + (bad.length ? '\n' + bad.join('\n') : '\nAll checks clean.') + offer + '\nFull table on the Validation tab.' };
+    }
+    if (q.type === 'assurance') {
+      const findings = runDcma(p, this.baseline);
+      const text = buildAssuranceNarrative(p, this.baseline, findings);
+      this.setState({ dcma: findings });
+      return { text };
+    }
+    if (q.type === 'fix_housekeeping') {
+      const hk = Agent.buildHousekeepingProposal(p, this.baseline);
+      if (!hk.ok) return { text: hk.summary };
+      const proposal = this.attachProposalImpact(hk.proposal);
+      return { text: hk.summary, proposal, matches: proposal.matches };
+    }
+    if (q.type === 'modes_sample') {
+      const pack = Agent.buildModesSampleProposal(p, MODES_SAMPLE);
+      if (!pack.ok) return { text: pack.summary, warn: true };
+      return {
+        text: pack.summary,
+        proposal: this.attachProposalImpact(pack.proposal),
+        matches: pack.proposal.matches,
+      };
+    }
+    if (q.type === 'compare_critical') {
+      const curCrit = p.activities.filter(a => this.baseline?.critical?.has(a.id)).map(a => a.id);
+      let baseCrit = curCrit;
+      if (this.changeBaseline?.criticalIds?.length) baseCrit = this.changeBaseline.criticalIds;
+      else if (this.changeBaseline?.byId) {
+        // Approximate: activities that had TF=0 at baseline snapshot if stored; else same set note.
+        baseCrit = Object.keys(this.changeBaseline.byId).filter(id => this.changeBaseline.byId[id].tf === 0);
+        if (!baseCrit.length) baseCrit = curCrit;
+      }
+      const cmp = Agent.compareCriticalPath(baseCrit, curCrit);
+      const hint = (!this.changeBaseline)
+        ? '\n(No Change baseline yet — set baseline from Gantt or Accept a proposal first for a real diff. Showing current critical set vs itself as a sample.)'
+        : '';
+      return { text: cmp.text + hint };
+    }
+    if (q.type === 'pdf_sample') {
+      const html = Agent.buildScheduleSummaryPdfHtml(p, sched, { unit });
+      try {
+        const blob = new Blob([html], { type: 'text/html' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = (p.name || 'schedule').replace(/[^\w.-]+/g, '_') + '-summary-SAMPLE.pdf.html';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+      } catch { /* ignore download failures in non-DOM */ }
+      return {
+        text: 'Downloaded a SAMPLE schedule summary (HTML renamed for print-to-PDF). This is not a full PDF engine — open the file and use Print → Save as PDF.',
+      };
     }
     if (q.type === 'optimize') {
       setTimeout(() => this.runOptimize(), 50);
@@ -1012,24 +1145,83 @@ export default class App extends React.Component {
       const n = Agent.filterIsEmpty(filt) ? 0 : Agent.filterActivities(p, filt).length;
       return { text: `${n} activities match your filters.`, chips: q.chips };
     }
+    if (q.type === 'diagnose_late') {
+      const d = Agent.diagnoseLate(p, q, sched);
+      if (!d.target) return { text: d.text, chips: q.chips };
+      const targetLabel = `${d.target.name}`;
+      const driverLabel = d.driver ? d.driver.activity.name : null;
+      const text = driverLabel
+        ? diagnoseDrivingWording(targetLabel, driverLabel)
+        : d.text + ' Would you like to see the driving path?';
+      this.setState(s => ({ agent: { ...s.agent, lastDiagnoseId: d.target.id } }));
+      return { text, chips: q.chips, matches: [{ label: targetLabel.toLowerCase(), count: d.targets.length }] };
+    }
+    if (q.type === 'driving_path') {
+      const id = q.activityId || this.state.agent.lastDiagnoseId;
+      if (!id) return { text: 'Ask why an activity starts late first, then I can show its driving path.' };
+      const dp = Agent.drivingPath(p, id, sched);
+      if (!dp.target || !dp.path.length) return { text: 'No driving path found for that activity.' };
+      const lines = dp.path.map((a, i) => `${i + 1}. ${a.id} ${a.name} (${a.dur}${unit}${sched.S ? ', start ' + this.fmtDate(sched.S[a.id]) : ''})`);
+      return {
+        text: `Driving path into ${dp.target.id} ${dp.target.name} (latest-finish predecessors first):\n` + lines.join('\n'),
+        chips: q.chips,
+      };
+    }
+    if (q.type === 'list_month') {
+      const res = Agent.activitiesInMonth(p, sched, q.chips, q.monthOffset || 1);
+      const n = res.activities.length;
+      if (!n) return { text: 'No matching activities overlap the next-month window on the current schedule.', chips: q.chips };
+      const rows = res.activities.slice(0, 12).map(a => `${a.id} ${a.name} · ${this.fmtDate(sched.S[a.id])} → ${this.fmtDate(a.dur > 0 ? sched.F[a.id] - 1 : sched.F[a.id])}`);
+      const more = n > 12 ? `\n(+${n - 12} more)` : '';
+      return {
+        text: `${n} activit${n === 1 ? 'y' : 'ies'} in the next-month window (day ${res.window.start}–${res.window.end} from project start):\n` + rows.join('\n') + more,
+        chips: q.chips,
+        matches: [{ label: 'next month', count: n }],
+      };
+    }
+    if (q.type === 'summary') {
+      return { text: buildProjectSummary(p).text, chips: [] };
+    }
+    if (q.type === 'compress_to') {
+      const c = Agent.compressionCandidates(p, q, this.baseline || sched);
+      if (!c.target) return { text: 'I need a clear milestone/activity to pull in (use #).', chips: q.chips };
+      const targetLabel = c.target.id + ' ' + c.target.name;
+      const lines = (c.edits || []).map(e => compressReduceLine(e.activityId, e.before, e.after));
+      const text = compressIntro(targetLabel) + (lines.length ? '\n' + lines.join('\n') : '\nNo upstream durations available to cut.');
+      const proposal = c.edits.length ? this.attachProposalImpact({
+        id: 'cmp' + Date.now(), status: 'pending', summary: text, kind: 'set_duration', edits: c.edits, chips: q.chips,
+        matches: [{ label: (q.targetText || c.target.name).toLowerCase(), count: 1 }],
+        scenarioName: `Pull in ${c.target.name} ${c.days}d`, editCount: c.edits.length,
+      }) : null;
+      return { text, chips: q.chips, matches: proposal?.matches, proposal };
+    }
     return { text: this.agentExamples().map(e => '- ' + e).join('\n'), pre: 'Try examples:' };
   }
 
   agentExamples() {
     if (this.state.datasetKey === 'construction') {
       return [
-        'Add 50% to the duration of all #Piling activities',
-        'Delay #Superstructure by 10 days',
-        'Add 3 days lag after every #Piling activity',
-        'When does #A16 start?',
-        'Add a new activity "Curing" of 5 days between #A12 and #A14',
-        'Remove activity #A27',
+        'When is #Superstructure planned to start?',
+        'Add inspection activity 5 days after #drainage activities',
+        'Add 20% to the duration of all #Piling activities',
+        'Productivity of all #Piling is down 20%',
+        "I need to add an activity called 'Inspect equipment' to each child of the WBS #Construction. It takes 2 days, and goes between 'Bulk excavation' and 'Piling'.",
+        'Why is the start of Excavation in Building 2 starting so late?',
+        'Show the driving path',
+        'Show me #Piling activities for next month',
+        'What activities do I need to accelerate to get #A16 2 weeks earlier?',
+        'Apply modes sample',
+        'Compare critical path',
+        'Export schedule summary PDF',
+        'Show schedule summary',
+        'Show schedule assurance',
+        'Fix open ends',
         'Show critical path',
         'Run DCMA checks',
         'Level resources',
       ];
     }
-    return ['Double the duration of #J5', 'When does #J14 finish?', 'Show critical path', 'Run DCMA checks', 'Level resources', 'Optimize'];
+    return ['Double the duration of #J5', 'When does #J14 finish?', 'Show critical path', 'Compare critical path', 'Apply modes sample', 'Export schedule summary PDF', 'Run DCMA checks', 'Fix open ends', 'Level resources', 'Optimize'];
   }
 
   agentSend = async (text) => {
@@ -1039,14 +1231,17 @@ export default class App extends React.Component {
     this.agentPush({ role: 'user', text: msg });
     this.agentSetBusy(true);
     try {
-      // commands / queries first (they act immediately, like the Python agent)
-      const q = Agent.matchQuery(p, msg);
+      const q = Agent.matchQuery(p, msg, { lastDiagnoseId: this.state.agent.lastDiagnoseId });
       if (q && q.type !== 'count') {
         const a = this.agentAnswerQuery(q);
-        this.agentPush({ role: 'agent', text: (a.pre ? a.pre + '\n' : '') + a.text, chips: a.chips || [], mode: 'rules' });
+        this.agentPush({
+          role: 'agent',
+          text: (a.pre ? a.pre + '\n' : '') + a.text,
+          chips: a.chips || [], matches: a.matches || [],
+          proposal: a.proposal ? this.attachProposalImpact(a.proposal) : null, mode: 'rules',
+        });
         return;
       }
-      // structural edits (add/remove activity)
       const struct = Agent.parseStructural(p, msg);
       if (struct) {
         if (struct.error) {
@@ -1056,27 +1251,32 @@ export default class App extends React.Component {
         const sp = Agent.buildStructuralProposal(p, struct);
         this.agentPush({
           role: 'agent',
-          text: `${sp.summary}\nReview the structural change and Accept or Reject.`,
-          chips: [], mode: 'rules',
-          proposal: { id: 'sp' + Date.now(), status: 'pending', summary: sp.summary, structural: sp.structural, rows: sp.rows },
+          text: sp.summary,
+          chips: [], mode: 'rules', matches: sp.matches || [],
+          proposal: this.attachProposalImpact({
+            id: 'sp' + Date.now(), status: 'pending', summary: sp.summary, structural: sp.structural, rows: sp.rows,
+            matches: sp.matches || [], scenarioName: sp.scenarioName, editCount: (sp.rows || []).filter(r => r.field !== 'warning').length,
+          }),
         });
         return;
       }
-      // optional LLM front — its tool args are coerced through the same pipeline
       const ag = this.state.agent;
       if (ag.ollamaOn) {
         try {
           const health = await ollamaHealth(ag.ollamaUrl);
           this.setState(s => ({ agent: { ...s.agent, ollamaHealth: health } }));
           if (health.ok) {
-            const model = ag.ollamaModel || health.models[0];
+            const model = pickOllamaModel(ag.ollamaModel, health.models);
             if (model) {
               const out = await ollamaChat(ag.ollamaUrl, model, p, msg);
               if (out.toolArgs) {
                 const norm = normalizeArgs(p, out.toolArgs, msg);
                 const r = Agent.resolveEditIntent(p, msg, norm.filter);
                 if (r.ok) {
-                  this.agentPush({ role: 'agent', text: `${r.summary}\n${r.proposal.edits.length} edits proposed — review and Accept or Reject.`, chips: r.chips, proposal: r.proposal, mode: 'llm:' + model });
+                  this.agentPush({
+                    role: 'agent', text: r.summary, chips: r.chips, matches: r.matches,
+                    proposal: this.attachProposalImpact(r.proposal), mode: 'llm:' + model,
+                  });
                   return;
                 }
               } else if (out.text) {
@@ -1089,22 +1289,24 @@ export default class App extends React.Component {
           this.agentPush({ role: 'agent', text: 'Local model unavailable (' + e.message + ') — using the rule-based agent.', chips: [], mode: 'rules', warn: true });
         }
       }
-      // deterministic rule path
       const r = Agent.resolveEditIntent(p, msg);
       if (r.kind !== 'unknown') {
         if (r.ok) {
-          this.agentPush({ role: 'agent', text: `${r.summary}\n${r.proposal.edits.length} edits proposed — review and Accept or Reject.`, chips: r.chips, proposal: r.proposal, mode: 'rules' });
+          this.agentPush({
+            role: 'agent', text: r.summary, chips: r.chips, matches: r.matches,
+            proposal: this.attachProposalImpact(r.proposal), mode: 'rules',
+          });
         } else {
           this.agentPush({ role: 'agent', text: 'I need a clearer scope. ' + (r.warnings || []).join(' ') + '\nExample: ' + this.agentExamples()[0], chips: r.chips || [], mode: 'rules', warn: true });
         }
         return;
       }
-      if (q) { // count query
+      if (q) {
         const a = this.agentAnswerQuery(q);
-        this.agentPush({ role: 'agent', text: a.text, chips: a.chips || [], mode: 'rules' });
+        this.agentPush({ role: 'agent', text: a.text, chips: a.chips || [], matches: a.matches || [], mode: 'rules' });
         return;
       }
-      this.agentPush({ role: 'agent', text: 'I can query the schedule or propose edits. Use # to mention activities, WBS phases, or crews.\n\nTry:\n' + this.agentExamples().map(e => '- ' + e).join('\n'), chips: [], mode: 'rules' });
+      this.agentPush({ role: 'agent', text: 'I can query the schedule or propose edits. Use # to mention activities, WBS, or activity codes.\n\nTry:\n' + this.agentExamples().map(e => '- ' + e).join('\n'), chips: [], mode: 'rules' });
     } finally {
       this.agentSetBusy(false);
     }
@@ -1116,18 +1318,19 @@ export default class App extends React.Component {
     if (idx < 0) return;
     const prop = ag.msgs[idx].proposal;
     if (!prop || prop.status !== 'pending') return;
-    this.setState(s => {
-      const msgs = s.agent.msgs.slice();
-      const i = msgs.findIndex(m => m.t === msgT);
-      if (i >= 0) msgs[i] = { ...msgs[i], proposal: { ...msgs[i].proposal, status: accept ? 'accepted' : 'rejected' } };
-      return { agent: { ...s.agent, msgs } };
-    });
     if (!accept) {
+      this.setState(s => {
+        const msgs = s.agent.msgs.slice();
+        const i = msgs.findIndex(m => m.t === msgT);
+        if (i >= 0) msgs[i] = { ...msgs[i], proposal: { ...msgs[i].proposal, status: 'rejected' } };
+        return { agent: { ...s.agent, msgs } };
+      });
       this.agentPush({ role: 'agent', text: 'Proposal rejected — schedule unchanged.', chips: [], mode: 'rules' });
       this.pushUpdate('rejected', 'Proposal rejected', prop.summary);
       return;
     }
-    // apply + replan (same rebuild as the Data tab's Apply & re-solve)
+    // Snapshot change baseline BEFORE accept (Gantt Δ vs this).
+    const preChange = this.snapshotChangeBaseline(this.project, this.curSchedule());
     const E = this.E;
     const before = this.span(this.curSchedule());
     const wasLeveled = !!(this.leveled && this.leveled.ok);
@@ -1143,7 +1346,8 @@ export default class App extends React.Component {
     };
     const cpm = E.solveCPM(proj);
     if (!cpm.ok) {
-      this.agentPush({ role: 'agent', text: 'Could not apply the edits: ' + cpm.error, chips: [], mode: 'rules', warn: true });
+      // Leave proposal pending — do not mark accepted.
+      this.agentPush({ role: 'agent', text: 'Could not apply the edits: ' + cpm.error + '\nProposal left pending — schedule unchanged.', chips: [], mode: 'rules', warn: true });
       return;
     }
     this.project = proj; this.baseline = cpm;
@@ -1158,71 +1362,132 @@ export default class App extends React.Component {
     } else {
       after = this.span(cpm); kind = 'CPM';
     }
-    this.setState({
-      display: wasLeveled ? 'airl' : 'cpm',
-      anim: { ...this.state.anim, phase: 'idle', playing: false, cursor: this.levelEvents ? this.levelEvents.length : 0 },
-      editRev: this.state.editRev + 1, selection: null, draft: null, draftErrors: [],
-      convRev: this.state.convRev + 1, lastMove: null,
-      dragLab: { ...this.state.dragLab, zeroed: null, results: {} },
+    this.changeBaseline = preChange;
+    const scenarioName = prop.scenarioName || prop.structural?.scenarioName || 'Agent edits';
+    const scId = 'sc' + Date.now() + Math.random().toString(36).slice(2, 6);
+    const entry = {
+      id: scId,
+      name: scenarioName,
+      project: this.cloneProject(this.project),
+      order: (this.order || []).slice(),
+      orderRule: this.orderRule,
+      changeBaseline: preChange,
+      createdAt: Date.now(),
+      wasLeveled,
+    };
+    this.scenarios = [...(this.scenarios || []), entry];
+    this.activeScenarioId = scId;
+    const nEdits = prop.structural ? (prop.rows || []).filter(r => r.field !== 'warning').length : (prop.edits || []).length;
+    this.setState(s => {
+      const msgs = s.agent.msgs.slice();
+      const i = msgs.findIndex(m => m.t === msgT);
+      if (i >= 0) msgs[i] = { ...msgs[i], proposal: { ...msgs[i].proposal, status: 'accepted', scenarioName } };
+      return {
+        agent: { ...s.agent, msgs },
+        display: wasLeveled ? 'airl' : 'cpm',
+        anim: { ...s.anim, phase: 'idle', playing: false, cursor: this.levelEvents ? this.levelEvents.length : 0 },
+        editRev: s.editRev + 1, selection: null, draft: null, draftErrors: [],
+        convRev: s.convRev + 1, scenRev: (s.scenRev || 0) + 1, lastMove: null,
+        dragLab: { ...s.dragLab, zeroed: null, results: {} },
+      };
     });
     const d = after - before;
-    const what = prop.structural ? 'structural change applied' : `${prop.edits.length} edits applied`;
+    // Scenario line only on the accept message (not duplicated on ProposalCard).
     this.agentPush({
       role: 'agent',
-      text: `Accepted — ${what}, ${kind} schedule replanned.\nProject duration ${before}${unit} → ${after}${unit} (${d >= 0 ? '+' : '−'}${Math.abs(d)}${unit}), finish ${this.fmtDate(this.curSchedule().makespan)}.`,
-      chips: [], mode: 'rules',
+      text: `${editsAcceptedLine(nEdits)}. ${kind} schedule replanned.\nTime impact: ${before}${unit} → ${after}${unit} (${d >= 0 ? '+' : '−'}${Math.abs(d)}${unit}), finish ${this.fmtDate(this.curSchedule().makespan)}.`,
+      chips: [], mode: 'rules', scenarioLine: scenarioName,
     });
-    this.pushUpdate('accepted', prop.structural ? 'Structural change accepted' : 'Proposal accepted', `${prop.summary} · ${before}${unit} → ${after}${unit}`);
-    if (this.state.dcma) this.runDcmaChecks(); // keep the health table current
+    this.pushUpdate('accepted', 'Scenario · ' + scenarioName, `${prop.summary} · ${before}${unit} → ${after}${unit}`);
+    if (this.state.dcma) this.runDcmaChecks();
   };
 
   agentVals(st, ready) {
     const ag = st.agent;
     const out = {
       agentVisible: st.tab === 'agent',
+      ganttAgentSidebar: st.tab === 'gantt',
       agMsgs: [], agBusy: ag.busy, agExamples: [], agEntities: [], agUpdates: [],
       onAgentSend: this.agentSend, onAgentDecide: this.agentDecide,
       agOllamaOn: ag.ollamaOn, agOllamaUrl: ag.ollamaUrl, agOllamaModel: ag.ollamaModel,
+      agLiveTrainOn: ag.liveTrainOn !== false, agLiveTrainVersion: LIVE_TRAIN_VERSION,
       agStatus: ag.ollamaOn
-        ? (ag.ollamaHealth && ag.ollamaHealth.ok ? 'LOCAL LLM · ' + (ag.ollamaModel || (ag.ollamaHealth.models || [])[0] || 'auto') : 'LLM UNREACHABLE → RULES')
-        : 'RULE-BASED · NO MODEL',
+        ? (ag.ollamaHealth && ag.ollamaHealth.ok ? 'LOCAL LLM · ' + pickOllamaModel(ag.ollamaModel, ag.ollamaHealth.models || []) : 'LLM UNREACHABLE → RULES')
+        : ('RULES · TRAIN ' + LIVE_TRAIN_VERSION + (ag.liveTrainOn !== false ? ' · AUTO' : ' · MANUAL')),
       agStatusColor: ag.ollamaOn && ag.ollamaHealth && ag.ollamaHealth.ok ? '#2F6B4F' : ag.ollamaOn ? '#C88A2D' : '#5C6B60',
       onAgOllamaToggle: async () => {
         const on = !this.state.agent.ollamaOn;
         this.setState(s => ({ agent: { ...s.agent, ollamaOn: on } }));
         if (on) {
           const health = await ollamaHealth(this.state.agent.ollamaUrl);
-          this.setState(s => ({ agent: { ...s.agent, ollamaHealth: health } }));
+          const model = pickOllamaModel(this.state.agent.ollamaModel || PREFERRED_OLLAMA_MODEL, health.models || []);
+          this.setState(s => ({ agent: { ...s.agent, ollamaHealth: health, ollamaModel: model || PREFERRED_OLLAMA_MODEL } }));
         }
       },
+      onAgLiveTrainToggle: () => {
+        const on = !(this.state.agent.liveTrainOn !== false);
+        writeLiveTrainOn(on);
+        this.setState(s => ({ agent: { ...s.agent, liveTrainOn: on } }));
+      },
       onAgUrl: e => { const url = e.target.value || 'http://localhost:11434'; this.setState(s => ({ agent: { ...s.agent, ollamaUrl: url, ollamaHealth: null } })); },
-      onAgModel: e => { const model = e.target.value.trim(); this.setState(s => ({ agent: { ...s.agent, ollamaModel: model } })); },
+      onAgModel: e => { const model = e.target.value.trim() || PREFERRED_OLLAMA_MODEL; this.setState(s => ({ agent: { ...s.agent, ollamaModel: model } })); },
       agHealthNote: ag.ollamaOn
-        ? (ag.ollamaHealth == null ? 'checking…' : ag.ollamaHealth.ok ? 'connected · models: ' + (ag.ollamaHealth.models || []).slice(0, 4).join(', ') : 'not reachable: ' + (ag.ollamaHealth.detail || '') + ' — start with OLLAMA_ORIGINS=http://localhost:5174 ollama serve')
-        : 'The deterministic parser handles every demo prompt without a model. Toggle on to route phrasing through a local Ollama model (its tool call is still coerced through the same pipeline).',
+        ? (ag.ollamaHealth == null ? 'checking…' : ag.ollamaHealth.ok
+          ? ('connected · prefer ' + PREFERRED_OLLAMA_MODEL + ' · models: ' + (ag.ollamaHealth.models || []).slice(0, 4).join(', '))
+          : 'not reachable: ' + (ag.ollamaHealth.detail || '') + ' — start with OLLAMA_ORIGINS=http://localhost:5174 ollama serve')
+        : 'Rules handle demos without a model. Toggle on to use your fine-tuned Ollama tag (default scheduling-agent-3b); tool calls still go through agent.js.',
+      agLiveTrainNote: (ag.liveTrainOn !== false)
+        ? ('Live train apply ON · current pack ' + LIVE_TRAIN_VERSION + '. Learned agent.js updates auto-snapshot under src/agent/versions/ with a log. Schedule edits still need Accept.')
+        : ('Live train apply OFF · pack ' + LIVE_TRAIN_VERSION + ' is loaded, but new trained packs stay as proposals until you turn this on.'),
     };
     if (!ready) return out;
     out.agExamples = this.agentExamples();
     const p = this.project;
     const wbsNames = [...new Set(p.activities.map(a => a.wbs).filter(Boolean))];
+    const softCodes = inferSoftCodes(p);
+    out.agSummaryText = buildProjectSummary(p).text;
     out.agEntities = [
       ...wbsNames.map(w => ({ key: 'w' + w, kind: 'wbs', label: w, insert: w.includes(' ') ? '#"' + w + '"' : '#' + w, detail: 'WBS phase' })),
       ...p.resources.map(r => ({ key: 'r' + r.id, kind: 'resource', label: r.name, insert: r.name.includes(' ') ? '#"' + r.name + '"' : '#' + r.name, detail: r.id + ' · cap ' + r.cap })),
-      ...p.activities.map(a => ({ key: 'a' + a.id, kind: 'activity', label: a.id + ' ' + a.name, insert: '#' + a.id, detail: a.dur + this.unit() })),
+      ...p.activities.map(a => ({ key: 'a' + a.id, kind: 'activity', label: a.id + ' ' + a.name, insert: '#' + a.id, detail: a.dur + this.unit() + (a.wbs ? ', under ' + a.wbs : '') })),
+      ...softCodes.map(c => ({
+        key: 'c' + c.id, kind: 'code', label: c.label || c.id,
+        insert: '#' + c.id,
+        detail: (c.short ? c.short + ' · ' : '') + c.count + ' activities',
+      })),
     ];
+    out.agEntityGroups = {
+      activity: out.agEntities.filter(e => e.kind === 'activity'),
+      wbs: out.agEntities.filter(e => e.kind === 'wbs'),
+      code: out.agEntities.filter(e => e.kind === 'code'),
+    };
     out.agMsgs = ag.msgs.map(m => ({
       key: m.t, role: m.role, text: m.text, warn: !!m.warn, mode: m.mode || '',
+      matches: m.matches || [], scenarioLine: m.scenarioLine || null, feedback: m.feedback || null,
       chips: (m.chips || []).map(c => ({ key: c.kind + c.id, label: '#' + c.label, kind: c.kind })),
       proposal: m.proposal ? {
         t: m.t, status: m.proposal.status, summary: m.proposal.summary,
         structural: !!m.proposal.structural,
+        matches: m.proposal.matches || m.matches || [],
+        scenarioName: m.proposal.scenarioName || null,
+        impact: m.proposal.impact || null,
+        // Exclude warning rows from edit count (PlanLab polish)
+        editCount: m.proposal.structural
+          ? (m.proposal.rows || []).filter(r => r.field !== 'warning').length
+          : (m.proposal.edits || []).length,
         edits: m.proposal.structural
-          ? m.proposal.rows
-          : m.proposal.edits.map((e, i) => ({
-            key: 'e' + i, name: e.activityId + ' ' + e.activityName,
-            field: e.field === 'duration' ? 'duration' : e.field === 'lag_after' ? 'lag → ' + e.relatedId : 'lag ← ' + e.relatedId,
-            before: e.before + (e.field === 'duration' ? this.unit() : 'd'),
-            after: e.after + (e.field === 'duration' ? this.unit() : 'd'),
+          ? (m.proposal.rows || []).filter(r => r.field !== 'warning')
+          : (m.proposal.edits || []).map((e, i) => ({
+            key: 'e' + i, name: (e.activityId ? e.activityId + ' ' : '') + (e.activityName || e.name || ''),
+            field: e.field === 'duration' ? 'duration'
+              : e.field === 'lag_after' ? 'lag → ' + e.relatedId
+              : e.field === 'lag_before' ? 'lag ← ' + e.relatedId
+              : e.field === 'add_predecessor' ? 'pred ← ' + e.relatedId
+              : e.field,
+            before: e.field === 'add_predecessor' ? String(e.before)
+              : (e.before + (e.field === 'duration' ? this.unit() : 'd')),
+            after: e.field === 'add_predecessor' ? String(e.after)
+              : (e.after + (e.field === 'duration' ? this.unit() : 'd')),
           })),
       } : null,
     }));
@@ -1233,6 +1498,27 @@ export default class App extends React.Component {
       kind: KIND_LBL[u.kind] || u.kind.toUpperCase(), color: KIND_CLR[u.kind] || '#5C6B60',
       time: String(u.when.getHours()).padStart(2, '0') + ':' + String(u.when.getMinutes()).padStart(2, '0'),
     }));
+    const scenarios = this.scenarios || [];
+    out.agScenarios = scenarios.map(s => ({
+      key: s.id, id: s.id, name: s.name, active: s.id === this.activeScenarioId,
+      onClick: () => this.restoreScenario(s.id),
+    }));
+    out.agActiveScenarioId = this.activeScenarioId;
+    out.onAgRestoreScenario = this.restoreScenario;
+    out.onAgSetBaseline = this.setChangeBaselineNow;
+    out.onAgentFeedback = (msgKey, vote) => {
+      try {
+        const list = JSON.parse(localStorage.getItem('airl.agent.feedback') || '[]');
+        list.push({ t: Date.now(), msgKey, vote, version: LIVE_TRAIN_VERSION });
+        localStorage.setItem('airl.agent.feedback', JSON.stringify(list.slice(-200)));
+      } catch { /* ignore */ }
+      this.setState(s => {
+        const msgs = s.agent.msgs.map(m => (String(m.t) === String(msgKey) || m.t === msgKey ? { ...m, feedback: vote } : m));
+        // also match by rendered key
+        const msgs2 = msgs.map(m => (m.t === msgKey ? { ...m, feedback: vote } : m));
+        return { agent: { ...s.agent, msgs: msgs2 } };
+      });
+    };
     return out;
   }
 
@@ -1640,8 +1926,10 @@ export default class App extends React.Component {
       const dlElapsed = p.deadlineWd ? (calG.workList[Math.min(p.deadlineWd - 1, calG.workList.length - 1)] + 1) : null;
       const fullSpan = Math.max(dd.makespan, this.baseline.makespan, dlElapsed || 0, this.leveled ? this.leveled.makespan : 0);
       const win = fullSpan + Math.max(7, Math.round(fullSpan * 0.05));
-      const tableW = Math.max(380, Math.min(760, Math.round(gt.tableW || 490)));
-      const nameW = tableW - 296, resNameW = tableW - 310;
+      const tableW = Math.max(380, Math.min(760, Math.round(gt.tableW || 520)));
+      const chgW = 56;
+      const codeW = 48;
+      const nameW = tableW - 296 - chgW - codeW, resNameW = tableW - 310;
       const chartW = Math.ceil(win * ppd) + 170;
       const rowH = nAct <= 45 ? 26 : nAct <= 80 ? 22 : 19;
       const fsN = nAct <= 45 ? 11.5 : nAct <= 80 ? 10.5 : 9.5;
@@ -1682,6 +1970,11 @@ export default class App extends React.Component {
       const hasWbs = p.activities.some(a => a.wbs);
       const useWbs = hasWbs && gt.wbs !== false;
       const collapsed = gt.collapsed || {};
+      const chgBase = this.changeBaseline;
+      const fmtChg = (d) => {
+        if (d == null || d === 0) return null;
+        return (d > 0 ? '+' : '−') + Math.abs(d) + 'd';
+      };
       const mkActRow = (a) => {
         const Sv = dd.S[a.id], Fv = dd.F[a.id];
         const placed = Sv !== undefined;
@@ -1693,15 +1986,34 @@ export default class App extends React.Component {
         const fd = placed ? this.fmtDate(a.dur > 0 ? Fv - 1 : Fv) : '—';
         const tfv = bl.TF[a.id];
         const fl = !isMs && placed && bl.LF[a.id] !== undefined ? Math.max(0, (bl.LF[a.id] - Fv) * ppd) : 0;
+        let change = '—', changeColor = '#B3A88C', changed = false;
+        if (chgBase && chgBase.byId && chgBase.byId[a.id]) {
+          const b = chgBase.byId[a.id];
+          const dDur = a.dur - (b.dur ?? a.dur);
+          const dS = (Sv != null && b.S != null) ? Sv - b.S : 0;
+          const dF = (Fv != null && b.F != null) ? Fv - b.F : 0;
+          if (dDur || dS || dF) {
+            changed = true;
+            change = fmtChg(dS) || fmtChg(dDur) || fmtChg(dF) || '—';
+            changeColor = (dS > 0 || dDur > 0 || dF > 0) ? '#B4451F' : '#2F6B4F';
+          }
+        }
+        const barEdge = changed ? 'box-shadow:inset 0 0 0 1.5px #C88A2D;' : '';
+        const shortCode = (a.codes || []).find(c => /^[A-Z]{2,5}$/.test(String(c)))
+          || (a.codes || [])[0]
+          || '';
         return {
           key: a.id, aid: a.id, isAct: true, isGroup: false, h: rowH, id: a.id, name: a.name, dur: a.dur + unit, sd, fd,
+          code: shortCode, codeTitle: (a.codes || []).join(', '),
+          change, changeColor,
+          nameColor: changed ? '#B4451F' : '#3E4B41',
           tf: tfv === undefined ? '—' : tfv + 'd', tfColor: tfv === 0 ? '#D9482B' : '#8A8264',
           idColor: isCrit ? '#D9482B' : '#5C6B60', fs: fsN,
           tblBg: sel ? '#EFE6D4' : '#FBF7EE',
           chartBg: sel ? 'rgba(239,230,212,.5)' : 'transparent',
           onClick: () => this.setState({ selection: sel ? null : a.id }),
-          tip: a.id + ' — ' + a.name + ' · ' + a.dur + unit + ' · ' + sd + ' → ' + fd,
-          barStyle: placed && !isMs ? 'position:absolute; left:' + x.toFixed(1) + 'px; top:' + yPad + 'px; width:' + w.toFixed(1) + 'px; height:' + barH + 'px; border-radius:2px; background:' + (isCrit ? '#D9482B' : '#2F5347') + '; z-index:2; transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
+          tip: a.id + ' — ' + a.name + ' · ' + a.dur + unit + ' · ' + sd + ' → ' + fd + (shortCode ? ' · ' + shortCode : '') + (changed ? ' · change ' + change : ''),
+          barStyle: placed && !isMs ? 'position:absolute; left:' + x.toFixed(1) + 'px; top:' + yPad + 'px; width:' + w.toFixed(1) + 'px; height:' + barH + 'px; border-radius:2px; background:' + (isCrit ? '#D9482B' : '#2F5347') + '; z-index:2; ' + barEdge + ' transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
           msStyle: placed && isMs ? 'position:absolute; left:' + (x - 4.5).toFixed(1) + 'px; top:' + (rowH / 2 - 4.5).toFixed(1) + 'px; width:9px; height:9px; transform:rotate(45deg); background:' + (isCrit ? '#D9482B' : '#16261F') + '; z-index:2;' : 'display:none;',
           ghostStyle: showBase && bl.S[a.id] !== undefined && !isMs ? 'position:absolute; left:' + (bl.S[a.id] * ppd).toFixed(1) + 'px; bottom:1px; width:' + Math.max(2, (bl.F[a.id] - bl.S[a.id]) * ppd).toFixed(1) + 'px; height:3px; border-radius:1px; background:#C2B695; z-index:1;' : 'display:none;',
           floatStyle: dd.kind === 'cpm' && fl > 0.5 ? 'position:absolute; left:' + (x + w).toFixed(1) + 'px; top:' + Math.floor(rowH / 2) + 'px; width:' + fl.toFixed(1) + 'px; height:0; border-top:2px solid #C9BCA2; z-index:1;' : 'display:none;',
@@ -1727,6 +2039,7 @@ export default class App extends React.Component {
               key: 'g_' + g, isGroup: true, isAct: false, h: 26,
               gName: (isCol ? '▸ ' : '▾ ') + g, gCount: isCol ? list.length + ' hidden' : list.length + ' activities',
               dur: placed ? gdur + unit : '—', sd: placed ? this.fmtDate(minS) : '—', fd: placed ? this.fmtDate(Math.max(minS, maxF - 1)) : '—',
+              change: '—', changeColor: '#B3A88C',
               onClick: () => this.setState({ gantt: { ...gt, collapsed: { ...collapsed, [g]: !isCol } } }),
               gBarStyle: placed ? 'position:absolute; left:' + gx.toFixed(1) + 'px; top:10px; width:' + gw2.toFixed(1) + 'px; height:6px; border-radius:1px; background:#14332C; z-index:2; transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
             });
@@ -1832,7 +2145,7 @@ export default class App extends React.Component {
         gtModeChips: [['act', 'Activities'], ['res', 'Resources']].map(([k, label]) => ({
           key: k, label, onClick: () => this.setState({ gantt: { ...gt, view: k } }), style: chipG(view === k),
         })),
-        gtNameW: nameW, gtSumNameW: 40 + nameW, gtGrpNameW: 40 + nameW, gtResNameW: resNameW,
+        gtNameW: nameW, gtCodeW: codeW, gtSumNameW: 40 + nameW, gtGrpNameW: 40 + nameW, gtResNameW: resNameW, gtChgW: chgW,
         gtHasWbs: hasWbs && view === 'act',
         gtWbsToggle: () => this.setState({ gantt: { ...gt, wbs: !useWbs } }),
         gtWbsLabel: useWbs ? '▦ WBS on' : '▦ WBS off',
@@ -1840,8 +2153,10 @@ export default class App extends React.Component {
         gtSplitDown: this.gtSplitDown,
         gtHeadCols: (view === 'act' ? [
           { label: 'ID', w: 40, just: 'center' }, { label: 'ACTIVITY', w: nameW, just: 'flex-start' },
+          { label: 'CODE', w: codeW, just: 'center' },
           { label: 'DUR', w: 52, just: 'flex-end' }, { label: 'START', w: 82, just: 'flex-end' },
           { label: 'FINISH', w: 82, just: 'flex-end' }, { label: 'TF', w: 40, just: 'flex-end' },
+          { label: 'CHANGE', w: chgW, just: 'flex-end' },
         ] : [
           { label: 'RESOURCE', w: resNameW, just: 'flex-start' }, { label: 'CAP', w: 46, just: 'flex-end' },
           { label: 'PEAK', w: 46, just: 'flex-end' }, { label: 'OVER', w: 52, just: 'flex-end' },
@@ -1854,6 +2169,7 @@ export default class App extends React.Component {
           { key: 'a', label: 'activity', swatch: 'width:10px; height:10px; border-radius:2px; background:#2F5347; display:inline-block;' },
           { key: 'c', label: 'critical', swatch: 'width:10px; height:10px; border-radius:2px; background:#D9482B; display:inline-block;' },
           ...(showBase ? [{ key: 'g', label: 'CPM baseline', swatch: 'width:12px; height:3px; border-radius:1px; background:#C2B695; display:inline-block;' }] : []),
+          ...(chgBase ? [{ key: 'ch', label: 'Change = vs last accept', swatch: 'width:10px; height:10px; border-radius:2px; box-shadow:inset 0 0 0 1.5px #C88A2D; display:inline-block;' }] : []),
           ...(dlElapsed ? [{ key: 'd', label: 'deadline', swatch: 'width:0; height:10px; border-left:2px dashed #B4451F; display:inline-block;' }] : []),
         ] : [
           { key: 'as', label: 'assignment (resource colour)', swatch: 'width:10px; height:10px; border-radius:2px; background:#5C8A72; display:inline-block;' },
@@ -1866,11 +2182,13 @@ export default class App extends React.Component {
         gtHasDl: !!dlElapsed, gtDlX: +((dlElapsed || 0) * ppd).toFixed(1), gtDlLabel: 'deadline wd' + (p.deadlineWd || ''),
         gtCaption: (dd.kind === 'cpm' ? 'CPM earliest dates — capacity-blind' : dd.kind === 'placing' ? 'AIRL placement in progress' : dd.kind === 'search' ? 'live candidate from ordering search' : 'AIRL leveled — resource-feasible') + ' · start ' + this.fmtDate(0),
         gtFootLeft: view === 'act'
-          ? nAct + ' activities · TF = total float from the CPM logic pass' + (showBase ? ' · thin bar = CPM baseline dates' : ' · thin line after a bar = float to late finish')
+          ? nAct + ' activities · TF = total float from the CPM logic pass' + (chgBase ? ' · Change = vs last accepted scenario baseline' : '') + (showBase ? ' · thin bar = CPM baseline dates' : ' · thin line after a bar = float to late finish')
           : p.resources.length + ' resources · overlapping assignments stack into lanes · bottom strip = daily demand vs capacity',
         gtFootRight: view === 'act'
           ? 'finish ' + this.fmtDate(dd.makespan) + ' · click a row to highlight it here and in Simulate'
           : (overN ? overN + ' res-days over capacity — Level or Optimize to clear' : 'all demand within capacity') + ' · click a bar to select the activity',
+        gtHasChangeBaseline: !!chgBase,
+        gtSetBaseline: this.setChangeBaselineNow,
         gtSum: {
           name: p.name, dur: spanShown + unit, sd: this.fmtDate(0), fd: this.fmtDate(dd.makespan),
           barStyle: 'position:absolute; left:0; top:11px; width:' + sumW.toFixed(1) + 'px; height:8px; background:#16261F; border-radius:2px; z-index:2; transition:width .3s;',
@@ -1885,6 +2203,13 @@ export default class App extends React.Component {
     return {
       // chrome
       dsChips, objChips, tabs, kpis, statusText, statusBg, statusColor, refChip,
+      scenChips: (this.scenarios || []).map(s => ({
+        key: s.id, label: s.name.length > 18 ? s.name.slice(0, 16) + '…' : s.name,
+        active: s.id === this.activeScenarioId,
+        onClick: () => this.restoreScenario(s.id),
+      })),
+      scenHas: (this.scenarios || []).length > 0,
+      onScenSetBaseline: this.setChangeBaselineNow,
       startDate: st.startDate, onStartDate: (e) => this.setState({ startDate: e.target.value || '2024-07-15' }),
       smFileRef: this.smFileRef, importError: st.importError || '', onImportFile: this.onImportFile, onExportCSV: this.onExportCSV, onExportXER: this.onExportXER,
       engineStatus: `engine ok · ${p.activities.length} activities · ${p.resources.length} resources`,
@@ -1994,7 +2319,14 @@ export default class App extends React.Component {
           {v.simVisible ? <SimulateTab v={v} /> : null}
           {v.agentVisible ? <AgentTab v={v} /> : null}
           {v.howVisible ? <HowTab v={v} /> : null}
-          {v.ganttVisible ? <GanttTab v={v} /> : null}
+          {v.ganttVisible ? (
+            <div style={{ display: 'flex', height: '100%', minHeight: 0 }}>
+              <div style={{ flex: '1 1 68%', minWidth: 0, overflow: 'hidden' }}><GanttTab v={v} /></div>
+              <div style={{ flex: '0 0 32%', maxWidth: 420, minWidth: 300, borderLeft: '1px solid #E0D6C2', overflow: 'hidden', display: 'flex', flexDirection: 'column', background: '#F2EBDD' }}>
+                <AgentTab v={v} compact />
+              </div>
+            </div>
+          ) : null}
           {v.dragVisible ? <DragLabTab v={v} /> : null}
           {v.dataVisible ? <DataTab v={v} /> : null}
           {v.validVisible ? <ValidationTab v={v} /> : null}

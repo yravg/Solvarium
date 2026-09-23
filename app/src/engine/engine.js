@@ -892,6 +892,21 @@ export function buildConstruction() {
     'Externals & handover': ['A28', 'A29', 'A30'],
   };
   for (const [w, list] of Object.entries(wbsMap)) for (const id of list) { const a = acts.find(x => x.id === id); if (a) a.wbs = w; }
+  // Soft seeded activity codes (PlanLab-style CNC short codes + soft names).
+  const codeSeed = {
+    A3: ['clearing', 'CLR'],
+    A4: ['excavation', 'EXC'], A5: ['excavation', 'EXC'],
+    A6: ['drainage', 'DRN'], A11: ['drainage', 'DRN'],
+    A7: ['piling', 'PIL'], A8: ['piling', 'PIL'],
+    A9: ['concrete', 'CON'], A10: ['concrete', 'CON'],
+    A12: ['concrete', 'CON'], A13: ['concrete', 'CON'],
+    A14: ['steel', 'STL'], A15: ['steel', 'STL'],
+    A18: ['envelope', 'ENV'], A19: ['envelope', 'ENV'],
+  };
+  for (const [id, codes] of Object.entries(codeSeed)) {
+    const a = acts.find(x => x.id === id);
+    if (a) a.codes = codes;
+  }
   return {
     key: 'construction', name: 'Riverside Depot — new build', unit: 'wd',
     horizon: H, defaultCal: 'wd5',

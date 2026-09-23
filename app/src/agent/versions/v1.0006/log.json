@@ -1,0 +1,32 @@
+{
+  "id": "v1.0006",
+  "ts": "2026-07-21T14:23:19.173Z",
+  "summary": "Sync LIVE_TRAIN_VERSION label + LEARNED_v1.0005/DIAGNOSE docs into tracked pack",
+  "source": "planlab-videos",
+  "learnedFrom": [
+    "chat1_adminautomation"
+  ],
+  "files": [
+    "src/agent/agent.js",
+    "src/agent/ollama.js",
+    "src/agent/dcma.js",
+    "src/agent/liveTrain.js",
+    "src/agent/trainMeta.js",
+    "src/agent/wording.js",
+    "src/agent/projectSummary.js",
+    "src/agent/training/CAPABILITIES.md",
+    "src/agent/training/LEARNED_v1.0001.md",
+    "src/agent/training/LEARNED_v1.0002.md",
+    "src/agent/training/LEARNED_v1.0005.md",
+    "src/agent/training/patterns/HERO_BANNER_v1.0002.md",
+    "src/agent/training/patterns/WORDING.md",
+    "src/agent/training/patterns/DIAGNOSE.md",
+    "src/views/AgentTab.jsx",
+    "src/App.jsx"
+  ],
+  "verification": {
+    "note": "created by train-apply.mjs"
+  },
+  "prev": "v1.0005",
+  "autoApplied": true
+}

@@ -4,8 +4,13 @@ Production implementation lives in `app/` (Vite + React 18, plain JS/JSX).
 `project/` + `chats/` are the original Claude Design handoff bundle (reference
 only — do not edit). Full session history and decisions: `HANDOFF.md`.
 
-## Commands (run from `app/`)
+## Commands
 
+Windows (project root):
+- `start.bat` — `npm install` if needed, then `npm run dev` on port 5174
+- `stop.bat` — kill whatever is listening on port 5174
+
+From `app/`:
 - `npm install` then `npm run dev` → http://localhost:5174 (port is pinned)
 - `npm run build` → `dist/`
 - `npm run test:engine` — engine self-tests + j30 optimum (=43) + j12051_2

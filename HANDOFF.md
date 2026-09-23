@@ -7,15 +7,19 @@ context for tooling); this file is the long memory.
 ## What exists and where
 
 ```
-repo/
-  CLAUDE.md        project context for Claude Code sessions
+./ (project root — was formerly nested under repo/)
+  CLAUDE.md        project context for Claude Code / Cursor sessions
   HANDOFF.md       this file
   README.md        original Claude Design handoff instructions (reference)
+  start.bat        Windows: install deps if needed + run dev server (port 5174)
+  stop.bat         Windows: stop whatever is listening on port 5174
   chats/           7 design-session transcripts (the design intent)
   project/         Claude Design prototype: AIRL Scheduling Engine.dc.html,
                    engine.js (verified math), harnesses, uploads (j12051_2.sm)
   app/             THE IMPLEMENTATION (Vite + React) — see app/README.md
+  airl-engine-singlefile.html  offline single-file build (double-click)
 ```
+
 
 Git history tells the story:
 
@@ -101,12 +105,18 @@ Regenerate its payload with `node scripts/build-singlefile.mjs out.html`.
 
 ## Continuing locally
 
-1. Unzip, `cd repo/app && npm install && npm run dev` → localhost:5174.
+1. Double-click `start.bat` (or `cd app && npm install && npm run dev`)
+   → http://localhost:5174. Use `stop.bat` to free the port.
 2. Optional LLM: `OLLAMA_ORIGINS=http://localhost:5174 ollama serve`,
-   toggle "Local LLM (Ollama)" in the Agent tab, put your model name
-   (e.g. your fine-tuned tag) in the Model field.
+   toggle "Local LLM (Ollama)" in the Agent tab. Default model tag is
+   **`scheduling-agent-3b`** (fine-tuned from the Scheduling Agents QLoRA
+   pipeline). Fallback: `scheduling-agent`, then first installed tag.
+   Note: `E:\Scheduling Agents` may be empty on disk — restore that tree
+   if you need the original Python `#` / intent sources; PlanLab videos
+   + AIRL `agent.js` remain the live contract.
 3. The repo has no git remote — add your own (`git remote add origin …`)
    to push; history is intact in the zip.
+
 
 ## Sensible next steps (not started)
 
