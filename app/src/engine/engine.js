@@ -24,15 +24,23 @@ export function mulberry32(seed) {
 // ----------------------------------------------------------- Calendars
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-export function makeCalendar(id, name, week, day0, horizon) {
+// opts (optional, P6-style calendar exceptions on the day grid):
+//   nonWorkDays: iterable of day indices removed from the weekly pattern (holidays)
+//   workDays:    iterable of day indices added to it (working exceptions)
+// A day listed in both is non-working. Without opts the calendar is the plain
+// weekly pattern (byte-identical behaviour to the original makeCalendar).
+export function makeCalendar(id, name, week, day0, horizon, opts) {
   // week: 7 bools starting Monday; day0: weekday index (0=Mon) of project day 0
+  const toSet = (v) => (v instanceof Set ? v : new Set(v || []));
+  const nonWork = toSet(opts && opts.nonWorkDays), workX = toSet(opts && opts.workDays);
   const isWork = new Uint8Array(horizon + 2);
   const workList = [];
   const idxBefore = new Int32Array(horizon + 2); // # working days strictly before t
   let c = 0;
   for (let t = 0; t <= horizon + 1; t++) {
     idxBefore[t] = c;
-    const w = week[(day0 + t) % 7] ? 1 : 0;
+    let w = week[(day0 + t) % 7] ? 1 : 0;
+    if (nonWork.has(t)) w = 0; else if (workX.has(t)) w = 1;
     isWork[t] = w;
     if (w && t <= horizon) { workList.push(t); c++; }
   }
@@ -42,7 +50,21 @@ export function makeCalendar(id, name, week, day0, horizon) {
     while (j < workList.length && workList[j] < t) j++;
     firstIdxAtOrAfter[t] = j;
   }
-  return { id, name, week, day0, horizon, isWork, workList, idxBefore, firstIdxAtOrAfter };
+  const cal = { id, name, week, day0, horizon, isWork, workList, idxBefore, firstIdxAtOrAfter };
+  if (nonWork.size || workX.size) {
+    cal.exceptions = [...nonWork].filter(t => t >= 0 && t <= horizon + 1).sort((a, b) => a - b);
+    cal.workExceptions = [...workX].filter(t => t >= 0 && t <= horizon + 1).sort((a, b) => a - b);
+  }
+  return cal;
+}
+
+// Same shape as makeCalendar(), with individual calendar days removed (holidays).
+// Shared by the Spider / XER importers. nonWorkDays: Set or array of day indices.
+export function makeCalendarWithExceptions(id, name, week, day0, horizon, nonWorkDays, workDays) {
+  return makeCalendar(id, name, week, day0, horizon, { nonWorkDays, workDays });
+}
+export function calendarHasExceptions(cal) {
+  return !!(cal && ((cal.exceptions && cal.exceptions.length) || (cal.workExceptions && cal.workExceptions.length)));
 }
 
 export function dayLabel(cal, t) { return DAY_NAMES[(cal.day0 + t) % 7]; }
@@ -139,69 +161,242 @@ function impliedStart(project, pred, link, succ, Si, Fi, dSucc) {
   }
 }
 
+// ----------------------------------------------------------- Status / constraints / LOE (P6 semantics, optional)
+// All of these fields are OPTIONAL. A project without them schedules exactly as
+// before (plain CPM from day 0). See README-xer.md for the P6 mapping.
+//   project.dataDate            day index of the data date (default 0)
+//   a.status                    'NotStart' (default) | 'Active' | 'Complete'
+//   a.actStart / a.actFinish    day indices (finish exclusive) for started / completed work
+//   a.remain                    remaining working days of an Active activity
+//   a.cstr / a.cstr2            { type, day }  type ∈ SNET SNLT FNET FNLT SO FO MSO MFO ALAP
+//   a.kind                      'LOE' → level of effort: spans preds→succs, never drives
+export const CSTR_TYPES = ['SNET', 'SNLT', 'FNET', 'FNLT', 'SO', 'FO', 'MSO', 'MFO', 'ALAP'];
+const statusOf = (a) => a.status || 'NotStart';
+const isLOE = (a) => a.kind === 'LOE';
+const isComplete = (a) => statusOf(a) === 'Complete';
+const isActive = (a) => statusOf(a) === 'Active';
+function cstrList(a) { const out = []; if (a.cstr && a.cstr.type) out.push(a.cstr); if (a.cstr2 && a.cstr2.type) out.push(a.cstr2); return out; }
+const hasCstr = (a, ...types) => cstrList(a).some(c => types.includes(c.type));
+export function projectHasProgress(project) {
+  if ((project.dataDate | 0) > 0) return true;
+  return project.activities.some(a => a.status && a.status !== 'NotStart');
+}
+export function projectHasConstraints(project) { return project.activities.some(a => cstrList(a).length > 0); }
+export function projectHasLOE(project) { return project.activities.some(isLOE); }
+export function projectHasExceptions(project) { return Object.values(project.calendars || {}).some(calendarHasExceptions); }
+// true when none of the P6 extensions are in use → every legacy code path applies unchanged
+export function isPlainProject(project) {
+  return !projectHasProgress(project) && !projectHasConstraints(project) && !projectHasLOE(project) && !projectHasExceptions(project);
+}
+// latest start for finish lf; when the grid has fewer than d working days before lf
+// (only reachable through date constraints) extrapolate so negative float stays finite
+function lsFromLf(cal, lf, d) { if (d <= 0) return lf; const r = maxStartForFinish(cal, lf, d); return r < 0 ? lf - d : r; }
+
+// Forward-pass constraints: SNET/SO/FNET/FO can only push early dates later; MSO/MFO
+// pin them (P6 mandatory) and a logic violation is recorded when the pin is earlier
+// than logic allows. SNLT/FNLT/ALAP act on late dates only.
+function applyForwardCstr(a, cal, d, esLogic, violations) {
+  let es = esLogic, efFixed = null;
+  for (const c of cstrList(a)) {
+    const day = c.day | 0;
+    switch (c.type) {
+      case 'SNET': case 'SO': es = Math.max(es, day); break;
+      case 'FNET': case 'FO': es = Math.max(es, d > 0 ? minStartForFinish(cal, day, d) : day); break;
+      case 'MSO':
+        if (day < esLogic) violations.push({ id: a.id, type: 'MSO', day, logic: esLogic, msg: a.id + ': mandatory start day ' + day + ' is before logic allows (' + esLogic + ')' });
+        es = day; break;
+      case 'MFO': {
+        const efLogic = d > 0 ? addWork(cal, esLogic, d) : esLogic;
+        if (day < efLogic) violations.push({ id: a.id, type: 'MFO', day, logic: efLogic, msg: a.id + ': mandatory finish day ' + day + ' is before logic allows (' + efLogic + ')' });
+        es = d > 0 ? minStartForFinish(cal, day, d) : day; efFixed = day; break;
+      }
+      default: break;
+    }
+  }
+  return { es, efFixed };
+}
+// Backward-pass constraints: caps on late dates (negative float allowed).
+function applyBackwardCstr(a, cal, d, ls, lf) {
+  for (const c of cstrList(a)) {
+    const day = c.day | 0;
+    switch (c.type) {
+      case 'SNLT': case 'SO': if (day < ls) { ls = day; lf = d > 0 ? addWork(cal, ls, d) : ls; } break;
+      case 'FNLT': case 'FO': if (day < lf) { lf = day; ls = lsFromLf(cal, lf, d); } break;
+      case 'MSO': ls = day; lf = d > 0 ? addWork(cal, day, d) : day; break;
+      case 'MFO': lf = day; ls = lsFromLf(cal, day, d); break;
+      default: break;
+    }
+  }
+  return { ls, lf };
+}
+// latest finish of `id` such that every successor keeps the given (start, finish) dates
+function latestFinishFromSuccs(project, map, id, links, base, sStart, sFinish, d, skip) {
+  const a = map.get(id), cal = calOf(project, a);
+  let lf = base;
+  for (const { succ, link } of links) {
+    const sa = map.get(succ); if (!sa || skip(sa)) continue;
+    const lag = link.lag || 0, cp = cal;
+    switch (link.type || 'FS') {
+      case 'FS': lf = Math.min(lf, advanceWork(cp, sStart(succ), -lag)); break;
+      case 'SS': { const ls = advanceWork(cp, sStart(succ), -lag); lf = Math.min(lf, addWork(cal, ls, d)); break; }
+      case 'FF': lf = Math.min(lf, advanceWork(cp, sFinish(succ), -lag)); break;
+      case 'SF': { const ls = advanceWork(cp, sFinish(succ), -lag); lf = Math.min(lf, addWork(cal, ls, d)); break; }
+    }
+  }
+  return lf;
+}
+// LOE / hammock dates from the dates of what it is linked to (P6: start = earliest
+// FS/SS predecessor date, finish = latest FF/SF-successor date; never drives anything).
+function placeLOE(project, map, succLinks, id, S, F, DD) {
+  const a = map.get(id), cal = calOf(project, a);
+  const starts = [], fins = [];
+  for (const p of a.preds) {
+    const pa = map.get(p.id); if (!pa || isLOE(pa) || S[p.id] == null) continue;
+    const cp = calOf(project, pa), lag = p.lag || 0;
+    switch (p.type || 'FS') {
+      case 'FS': starts.push(advanceWork(cp, F[p.id], lag)); break;
+      case 'SS': starts.push(advanceWork(cp, S[p.id], lag)); break;
+      case 'FF': fins.push(advanceWork(cp, F[p.id], lag)); break;
+      case 'SF': fins.push(advanceWork(cp, S[p.id], lag)); break;
+    }
+  }
+  for (const { succ, link } of succLinks.get(id) || []) {
+    const sa = map.get(succ); if (!sa || isLOE(sa) || S[succ] == null) continue;
+    const lag = link.lag || 0;
+    switch (link.type || 'FS') {
+      case 'FF': fins.push(advanceWork(cal, F[succ], -lag)); break;
+      case 'FS': fins.push(advanceWork(cal, S[succ], -lag)); break;
+      case 'SS': starts.push(advanceWork(cal, S[succ], -lag)); break;
+      case 'SF': fins.push(advanceWork(cal, F[succ], -lag)); break;
+    }
+  }
+  let s, f;
+  if (isComplete(a)) { s = a.actStart ?? DD; f = Math.max(s, a.actFinish ?? s); }
+  else {
+    s = isActive(a) ? (a.actStart ?? DD) : (starts.length ? Math.min(...starts) : DD);
+    f = fins.length ? Math.max(...fins) : addWork(cal, Math.max(s, DD), a.dur || 0);
+    if (f < s) f = s;
+    if (!starts.length && fins.length && !isActive(a)) s = Math.max(DD, a.dur > 0 ? lsFromLf(cal, f, a.dur) : f);
+  }
+  S[id] = s; F[id] = f;
+  return wdBetween(cal, s, f);
+}
+export function wdBetween(cal, s, f) { return wdBefore(cal, f) - wdBefore(cal, s); }
+
 // ----------------------------------------------------------- CPM
+// opts.durOverride {id: dur}; opts.outOfSequence 'retained' (default, P6 retained
+// logic: remaining work of an in-progress activity waits for its predecessors) |
+// 'progressOverride' (remaining work starts at the data date, predecessors ignored).
 export function solveCPM(project, opts = {}) {
   const durOv = opts.durOverride || {};
+  const oos = opts.outOfSequence || 'retained';
+  const DD = project.dataDate | 0;
   const acts = project.activities;
   const map = byId(project);
   const order = topoOrder(acts);
   if (!order) return { ok: false, error: 'Precedence cycle detected' };
   const D = id => (id in durOv ? durOv[id] : map.get(id).dur);
-  const ES = {}, EF = {}, S = {}, F = {};
+  const ES = {}, EF = {}, S = {}, F = {}, RS = {}, REM = {};
+  const violations = [];
+  const loes = [];
+  // ---- forward pass
   for (const id of order) {
-    const a = map.get(id), d = D(id), cal = calOf(project, a);
-    let es = 0;
-    for (const p of a.preds) {
-      const pa = map.get(p.id); if (!pa) continue;
-      es = Math.max(es, impliedStart(project, pa, p, a, ES[p.id], EF[p.id], d));
+    const a = map.get(id), cal = calOf(project, a), st = statusOf(a);
+    if (isLOE(a)) { loes.push(id); continue; }
+    const d = D(id);
+    if (st === 'Complete') { // frozen at actuals
+      const s = a.actStart ?? DD, f = Math.max(s, a.actFinish ?? addWork(cal, s, d));
+      ES[id] = s; EF[id] = f; S[id] = s; F[id] = f; RS[id] = f; REM[id] = 0;
+      continue;
     }
-    ES[id] = es; EF[id] = addWork(cal, es, d);
-    S[id] = d > 0 ? snapStart(cal, es, d) : es; F[id] = EF[id];
+    const rem = st === 'Active' ? Math.max(0, a.remain ?? d) : d;
+    let logic = 0;
+    if (st !== 'Active' || oos !== 'progressOverride') {
+      for (const p of a.preds) {
+        const pa = map.get(p.id); if (!pa || isLOE(pa)) continue;
+        logic = Math.max(logic, impliedStart(project, pa, p, a, ES[p.id], EF[p.id], rem));
+      }
+    }
+    if (st === 'Active') { // started: start frozen, remaining work from max(data date, retained logic)
+      const s = a.actStart ?? DD, rs = Math.max(DD, logic, s);
+      ES[id] = s; S[id] = s; RS[id] = rs; REM[id] = rem;
+      EF[id] = rem > 0 ? addWork(cal, rs, rem) : rs; F[id] = EF[id];
+      continue;
+    }
+    const es0 = Math.max(DD, logic);
+    const { es, efFixed } = applyForwardCstr(a, cal, d, es0, violations);
+    ES[id] = es; EF[id] = efFixed != null ? efFixed : addWork(cal, es, d);
+    S[id] = d > 0 ? snapStart(cal, es, d) : es; F[id] = EF[id]; RS[id] = S[id]; REM[id] = d;
   }
-  const makespan = Math.max(0, ...acts.map(a => EF[a.id]));
+  let makespan = Math.max(0, ...acts.filter(a => !isLOE(a)).map(a => EF[a.id]));
   // ---- backward pass
   const succLinks = new Map(acts.map(a => [a.id, []]));
   for (const a of acts) for (const p of a.preds) if (succLinks.has(p.id)) succLinks.get(p.id).push({ succ: a.id, link: p });
-  const LF = {}, LS = {};
+  const LF = {}, LS = {}, RLS = {}, TF = {};
+  const allowNeg = projectHasConstraints(project);
+  const skipLate = (sa) => isLOE(sa) || isComplete(sa);
+  const lateStartOf = (sid) => (isActive(map.get(sid)) ? RLS[sid] : LS[sid]);
+  const lateFinishOf = (sid) => LF[sid];
   for (let k = order.length - 1; k >= 0; k--) {
-    const id = order[k], a = map.get(id), d = D(id), cal = calOf(project, a);
-    let lf = makespan;
-    for (const { succ, link } of succLinks.get(id)) {
-      const sa = map.get(succ), cs = calOf(project, sa), cp = cal;
-      const dS = D(succ), lag = link.lag || 0;
-      // invert each constraint to a latest bound on this activity
-      switch (link.type || 'FS') {
-        case 'FS': lf = Math.min(lf, advanceWork(cp, LS[succ], -lag)); break;
-        case 'SS': { const ls = advanceWork(cp, LS[succ], -lag); lf = Math.min(lf, addWork(cal, ls, d)); break; }
-        case 'FF': lf = Math.min(lf, advanceWork(cp, LF[succ], -lag)); break;
-        case 'SF': { const ls = advanceWork(cp, LF[succ], -lag); lf = Math.min(lf, addWork(cal, ls, d)); break; }
-      }
+    const id = order[k], a = map.get(id), cal = calOf(project, a), st = statusOf(a);
+    if (isLOE(a)) continue;
+    if (st === 'Complete') { LS[id] = S[id]; LF[id] = F[id]; RLS[id] = F[id]; TF[id] = 0; continue; }
+    const d = st === 'Active' ? REM[id] : D(id);
+    let lf = latestFinishFromSuccs(project, map, id, succLinks.get(id), makespan, lateStartOf, lateFinishOf, d, skipLate);
+    if (st === 'Active') { LF[id] = lf; RLS[id] = lsFromLf(cal, lf, d); LS[id] = S[id]; TF[id] = LF[id] - EF[id]; continue; }
+    let ls = lsFromLf(cal, lf, d);
+    ({ ls, lf } = applyBackwardCstr(a, cal, d, ls, lf));
+    if (ls < 0 && !allowNeg) ls = 0; // legacy clamp; negative float only through date constraints
+    LF[id] = lf; LS[id] = ls; RLS[id] = ls;
+    TF[id] = LS[id] - ES[id];
+  }
+  // ---- ALAP (P6: as late as possible without delaying any successor's early dates,
+  // i.e. free float is consumed; no successors → at the late finish). Reverse topo
+  // order so chained ALAP activities move together.
+  for (let k = order.length - 1; k >= 0; k--) {
+    const id = order[k], a = map.get(id);
+    if (isLOE(a) || statusOf(a) !== 'NotStart' || !hasCstr(a, 'ALAP')) continue;
+    const cal = calOf(project, a), d = D(id);
+    const bound = latestFinishFromSuccs(project, map, id, succLinks.get(id), LF[id],
+      (sid) => (isActive(map.get(sid)) ? RS[sid] : ES[sid]), (sid) => EF[sid], d, skipLate);
+    const es2 = lsFromLf(cal, bound, d);
+    if (es2 > ES[id]) {
+      ES[id] = es2; EF[id] = d > 0 ? addWork(cal, es2, d) : es2;
+      S[id] = d > 0 ? snapStart(cal, es2, d) : es2; F[id] = EF[id]; RS[id] = S[id];
+      TF[id] = LS[id] - ES[id];
     }
-    LF[id] = lf;
-    LS[id] = d > 0 ? maxStartForFinish(cal, lf, d) : lf;
-    if (LS[id] < 0) LS[id] = 0;
   }
-  const TF = {}, critical = new Set();
-  for (const a of acts) {
-    TF[a.id] = LS[a.id] - ES[a.id];
-    if (TF[a.id] <= 0) critical.add(a.id);
+  // ---- LOE spans (after every driving activity has its dates)
+  const loeDur = {};
+  for (const id of loes) {
+    loeDur[id] = placeLOE(project, map, succLinks, id, S, F, DD);
+    ES[id] = S[id]; EF[id] = F[id]; LS[id] = S[id]; LF[id] = F[id]; RS[id] = S[id]; REM[id] = loeDur[id]; TF[id] = 0;
   }
-  const usage = computeUsage(project, S, F, durOv);
+  if (loes.length) makespan = Math.max(makespan, ...loes.map(id => F[id]));
+  const critical = new Set();
+  for (const a of acts) if (TF[a.id] <= 0 && !isLOE(a) && !isComplete(a)) critical.add(a.id);
+  const usage = computeUsage(project, S, F, durOv, { RS, REM });
   return {
     ok: true, mode: 'cpm', S, F, ES, EF, LS, LF, TF, critical, makespan,
     makespanWd: wdBefore(project.calendars[project.defaultCal], makespan),
     usage, overloads: findOverloads(project, usage, makespan), order: order,
+    dataDate: DD, RS, REM, loeDur, violations,
   };
 }
 
-function computeUsage(project, S, F, durOv = {}) {
+// Resource usage. ext {RS, REM}: in-progress activities consume their remaining
+// window only; completed activities and LOE consume nothing (the past is not
+// levelled; LOE effort is spread, not scheduled).
+function computeUsage(project, S, F, durOv = {}, ext = null) {
   const H = project.horizon;
   const usage = {};
   for (const r of project.resources) usage[r.id] = new Int16Array(H + 2);
   for (const a of project.activities) {
-    const d = (a.id in durOv ? durOv[a.id] : a.dur);
+    if (isLOE(a) || isComplete(a)) continue;
+    let d = (a.id in durOv ? durOv[a.id] : a.dur), s = S[a.id];
+    if (isActive(a)) { d = ext && ext.REM ? ext.REM[a.id] : Math.max(0, a.remain ?? d); s = ext && ext.RS ? ext.RS[a.id] : Math.max(project.dataDate | 0, s); }
     if (d <= 0) continue;
-    const days = occupiedDays(calOf(project, a), S[a.id], d);
+    const days = occupiedDays(calOf(project, a), s, d);
     for (const [rid, units] of Object.entries(a.req || {})) {
       if (!units || !usage[rid]) continue;
       for (const t of days) usage[rid][t] += units;
@@ -230,9 +425,19 @@ function findOverloads(project, usage, makespan) {
 //  2. find the earliest start allowed by precedence
 //  3. push it later until every resource it needs is available for its whole run
 //  4. repeat
+// P6 extensions (all optional, no effect on a plain project): completed and
+// in-progress activities are pre-placed at their actuals (in-progress ones book
+// resources for their remaining window only, starting at max(data date, retained
+// logic)); not-started work never starts before the data date; SNET/FNET/SO/FO
+// and mandatory dates push the precedence start like in solveCPM; LOE activities
+// are placed last, spanning their neighbours, and consume no resources; ALAP is
+// treated as ASAP for placement (pushing work late inside a resource-levelled
+// plan is not cheap to do safely — the CPM result still reports ALAP dates).
 export function airl(project, priority, opts = {}) {
   const durOv = opts.durOverride || {};
   const capOv = opts.capOverride || {};
+  const oos = opts.outOfSequence || 'retained';
+  const DD = project.dataDate | 0;
   const acts = project.activities;
   const map = byId(project);
   const H = project.horizon;
@@ -242,7 +447,18 @@ export function airl(project, priority, opts = {}) {
   const S = {}, F = {};
   const placed = new Set();
   const events = [];
+  const violations = [];
   const list = priority.slice();
+  const loes = acts.filter(isLOE).map(a => a.id);
+  const nDriving = acts.length - loes.length;
+  for (const id of loes) placed.add(id); // LOE never gates a successor; placed at the end
+  // pre-place completed activities (frozen, no resource booking: the past is not levelled)
+  for (const a of acts) {
+    if (isLOE(a) || !isComplete(a)) continue;
+    const s = a.actStart ?? DD, f = Math.max(s, a.actFinish ?? addWork(calOf(project, a), s, D(a.id)));
+    S[a.id] = s; F[a.id] = f; placed.add(a.id);
+    events.push({ id: a.id, orderIdx: -1, precStart: s, start: s, finish: f, delayed: 0, fixed: 'Complete' });
+  }
   let guard = 0;
   while (placed.size < acts.length && guard++ < acts.length + 5) {
     let progressed = false;
@@ -250,17 +466,23 @@ export function airl(project, priority, opts = {}) {
       const id = list[li];
       if (placed.has(id)) continue;
       const a = map.get(id);
-      if (!a.preds.every(p => placed.has(p.id) || !map.has(p.id))) continue; // step 1
-      const d = D(id), cal = calOf(project, a);
+      const active = isActive(a);
+      const ignorePreds = active && oos === 'progressOverride';
+      if (!ignorePreds && !a.preds.every(p => placed.has(p.id) || !map.has(p.id))) continue; // step 1
+      const cal = calOf(project, a);
+      const d = active ? Math.max(0, a.remain ?? D(id)) : D(id);
       let es = 0;
-      for (const p of a.preds) {
-        const pa = map.get(p.id); if (!pa) continue;
+      if (!ignorePreds) for (const p of a.preds) {
+        const pa = map.get(p.id); if (!pa || isLOE(pa)) continue;
         es = Math.max(es, impliedStart(project, pa, p, a, S[p.id], F[p.id], d)); // step 2
       }
+      if (DD > 0 || active) es = Math.max(es, DD);
+      if (!active) es = applyForwardCstr(a, cal, d, es, violations).es;
+      const mand = !active && hasCstr(a, 'MSO', 'MFO');
       let s = es, fits = false;
       while (!fits && s <= H) { // step 3
         fits = true;
-        if (d > 0 && a.req) {
+        if (d > 0 && a.req && !mand) {
           const days = occupiedDays(cal, s, d);
           outer: for (const [rid, units] of Object.entries(a.req)) {
             if (!units || !usage[rid]) continue;
@@ -269,7 +491,7 @@ export function airl(project, priority, opts = {}) {
         }
         if (!fits) s++;
       }
-      const start = d > 0 ? snapStart(cal, s, d) : s;
+      const start = active ? (a.actStart ?? DD) : (d > 0 ? snapStart(cal, s, d) : s);
       const fin = addWork(cal, s, d);
       S[id] = start; F[id] = fin;
       if (d > 0 && a.req) {
@@ -277,7 +499,8 @@ export function airl(project, priority, opts = {}) {
         for (const [rid, units] of Object.entries(a.req)) { if (!units || !usage[rid]) continue; for (const t of days) usage[rid][t] += units; }
       }
       placed.add(id);
-      events.push({ id, orderIdx: li, precStart: d > 0 ? snapStart(cal, es, d) : es, start, finish: fin, delayed: start - (d > 0 ? snapStart(cal, es, d) : es) });
+      const ps = active ? start : (d > 0 ? snapStart(cal, es, d) : es);
+      events.push({ id, orderIdx: li, precStart: ps, start, finish: fin, delayed: active ? 0 : start - ps, ...(active ? { fixed: 'Active', remainStart: d > 0 ? snapStart(cal, s, d) : s } : {}) });
       progressed = true;
       break; // back to step 1: restart from top of list
     }
@@ -285,11 +508,18 @@ export function airl(project, priority, opts = {}) {
     guard = 0;
     if (placed.size === acts.length) break;
   }
+  const loeDur = {};
+  if (loes.length) {
+    const succLinks = new Map(acts.map(a => [a.id, []]));
+    for (const a of acts) for (const p of a.preds) if (succLinks.has(p.id)) succLinks.get(p.id).push({ succ: a.id, link: p });
+    for (const id of loes) { loeDur[id] = placeLOE(project, map, succLinks, id, S, F, DD); events.push({ id, orderIdx: -1, precStart: S[id], start: S[id], finish: F[id], delayed: 0, fixed: 'LOE' }); }
+  }
   const makespan = Math.max(0, ...acts.map(a => F[a.id]));
   return {
     ok: true, mode: 'airl', S, F, makespan,
     makespanWd: wdBefore(project.calendars[project.defaultCal], makespan),
     usage, overloads: findOverloads(project, usage, makespan), events, order: priority.slice(),
+    ...(nDriving !== acts.length || DD || violations.length ? { dataDate: DD, loeDur, violations } : {}),
   };
 }
 
@@ -468,6 +698,7 @@ function createLegacyOptimizer(project, opts = {}) {
 export function isFastProject(project) {
   const cal = project.calendars[project.defaultCal];
   if (!cal || !cal.week.every(Boolean)) return false;
+  if (!isPlainProject(project)) return false; // exceptions / constraints / progress / LOE → general path
   for (const a of project.activities) {
     if ((a.cal || project.defaultCal) !== project.defaultCal) return false;
     for (const p of a.preds) if ((p.type || 'FS') !== 'FS' || (p.lag || 0) !== 0) return false;
@@ -816,9 +1047,17 @@ export function auditSchedule(project, res) {
   const map = byId(project);
   const problems = [];
   let checkedLinks = 0, checkedResDays = 0;
+  const DD = project.dataDate | 0;
   for (const a of project.activities) {
+    if (isLOE(a) || isComplete(a) || isActive(a)) continue; // frozen / spanning — logic not re-checked
+    if (DD > 0 && res.S[a.id] < DD) problems.push(`${a.id}: starts ${res.S[a.id]} before data date ${DD}`);
+    for (const c of cstrList(a)) {
+      if ((c.type === 'SNET' || c.type === 'SO' || c.type === 'MSO') && res.S[a.id] < c.day) problems.push(`${a.id}: starts ${res.S[a.id]} before ${c.type} day ${c.day}`);
+      if ((c.type === 'FNET' || c.type === 'FO' || c.type === 'MFO') && res.F[a.id] < c.day) problems.push(`${a.id}: finishes ${res.F[a.id]} before ${c.type} day ${c.day}`);
+    }
     for (const p of a.preds) {
-      const pa = map.get(p.id); if (!pa) continue;
+      const pa = map.get(p.id); if (!pa || isLOE(pa)) continue;
+      if (hasCstr(a, 'MSO', 'MFO')) continue; // mandatory dates override logic (violations are reported by the solver)
       checkedLinks++;
       const imp = impliedStart(project, pa, p, a, res.S[p.id], res.F[p.id], a.dur);
       const startEff = a.dur > 0 ? snapStart(calOf(project, a), res.S[a.id], a.dur) : res.S[a.id];
