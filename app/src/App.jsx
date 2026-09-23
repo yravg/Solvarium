@@ -22,6 +22,10 @@ import DragLabTab from './views/DragLabTab.jsx';
 import DataTab from './views/DataTab.jsx';
 import ValidationTab from './views/ValidationTab.jsx';
 import Footer from './views/Footer.jsx';
+import ImportPanel from './views/ImportPanel.jsx';
+import { decodeXERBytes, xerToProject } from './io/xer.js';
+import { spiderToProject, projectToSpiderJSON, projectToSpiderTabText } from './io/spider.js';
+import { readGanttWorkbook, ganttToProject, projectToGanttWorkbook } from './io/xlsxGantt.js';
 
 // Style-string builder used throughout: the prototype computed dynamic styles
 // as CSS strings; views convert them with sx().
@@ -39,7 +43,8 @@ export default class App extends React.Component {
     tests: null, bench: { j30: null, j120: null }, benchRun: {},
     gantt: { zoom: 'week', links: null },
     draft: null, draftErrors: [], lastMove: null,
-    customName: null, importError: '', startDate: '2024-07-15',
+    customName: null, customKind: null, importError: '', startDate: '2024-07-15',
+    importSummary: null, importPanel: false, dropOver: false, exportOpen: false,
     how: { stage: 0, step: 3 }, howTwice: null, howReplay: null,
     tweaks: { ...TW_DEFAULTS }, twOpen: false,
     agent: { msgs: [], busy: false, ollamaOn: false, ollamaUrl: 'http://localhost:11434', ollamaModel: PREFERRED_OLLAMA_MODEL, ollamaHealth: null, liveTrainOn: true, lastDiagnoseId: null },
@@ -62,37 +67,124 @@ export default class App extends React.Component {
 
   tw() { return this.state.tweaks || TW_DEFAULTS; }
 
-  // ---------- PSPLIB .sm import · CSV / XER export ----------
+  // ---------- universal import (.sm / .xer / Spider .json / .xlsx|.xlsm) · export menu ----------
+  // this._custom = { kind:'SM'|'XER'|'SPJ'|'XLSX', name, project, meta, raw } — loadProject('custom') deep-clones project.
+  setCustom(kind, name, project, meta, raw) {
+    this._custom = { kind, name, project, meta: meta || {}, raw: raw || null };
+    // legacy fields kept for code paths that only check "is there a custom dataset"
+    this._customText = kind === 'SM' ? raw : '(custom)'; this._customName = name;
+  }
   loadUploadedSM() {
+    const takeSM = (t) => { try { this.E.parseSM(t); this.setCustom('SM', 'j12051_2.sm', this.E.buildFromSMText(t, 'j12051_2.sm'), { warnings: [] }, t); this.setState({ customName: 'j12051_2.sm', customKind: 'SM' }); } catch (e) {} };
     // single-file builds (artifact export) carry the data inline
     const emb = typeof window !== 'undefined' && window.__AIRL_EMBED__;
-    if (emb && emb.sm) {
-      try { this.E.parseSM(emb.sm); this._customText = emb.sm; this._customName = 'j12051_2.sm'; this.setState({ customName: 'j12051_2.sm' }); } catch (e) {}
-      return;
-    }
-    fetch('/uploads/j12051_2.sm').then(r => (r.ok ? r.text() : null)).then(t => {
-      if (!t || this._customText) return;
-      try { this.E.parseSM(t); this._customText = t; this._customName = 'j12051_2.sm'; this.setState({ customName: 'j12051_2.sm' }); } catch (e) {}
-    }).catch(() => {});
+    if (emb && emb.sm) { takeSM(emb.sm); return; }
+    fetch('/uploads/j12051_2.sm').then(r => (r.ok ? r.text() : null)).then(t => { if (t && !this._custom) takeSM(t); }).catch(() => {});
   }
   importSM(text, name) {
     try { this.E.parseSM(text); } catch (err) { this.setState({ importError: name + ': ' + err.message }); return; }
-    this._customText = text; this._customName = name;
-    this.setState({ customName: name, importError: '' });
+    const project = this.E.buildFromSMText(text, name);
+    this.finishImport('SM', name, project, { warnings: [] }, text);
+  }
+  // Detect the format from name + content, build the project, and load it.
+  async importFile(file) {
+    const name = file.name || 'import';
+    const ext = (name.match(/\.([^.]+)$/) || [, ''])[1].toLowerCase();
+    const t0 = performance.now();
+    try {
+      const buf = await file.arrayBuffer();
+      const bytes = new Uint8Array(buf);
+      const head = new TextDecoder('latin1').decode(bytes.subarray(0, 4096)).trimStart();
+      const isZip = bytes[0] === 0x50 && bytes[1] === 0x4B;
+      let kind, project, meta;
+      if (isZip || ext === 'xlsx' || ext === 'xlsm') {
+        kind = 'XLSX';
+        const gantt = readGanttWorkbook(buf);
+        ({ project, meta } = ganttToProject(gantt, {}));
+        meta.sheetNames = meta.sheetNames || [gantt.sheetName];
+      } else if (head.startsWith('ERMHDR') || ext === 'xer') {
+        kind = 'XER';
+        ({ project, meta } = xerToProject(decodeXERBytes(bytes), {}));
+      } else if (head.startsWith('{') || head.startsWith('[') || ext === 'json') {
+        kind = 'SPJ';
+        const text = new TextDecoder('utf-8').decode(bytes);
+        const obj = JSON.parse(text);
+        if (!obj || !Array.isArray(obj.activities)) throw new Error('JSON has no "activities" array (expected a Spider Project export)');
+        ({ project, meta } = spiderToProject(obj, {}));
+      } else {
+        this.importSM(new TextDecoder('utf-8').decode(bytes), name); return;
+      }
+      meta = meta || {}; meta.parseMs = Math.round(performance.now() - t0);
+      this.finishImport(kind, name, project, meta, kind === 'XLSX' ? buf : null);
+    } catch (err) {
+      console.warn('import failed', err);
+      this.setState({ importError: name + ': ' + (err && err.message || String(err)) });
+    }
+  }
+  finishImport(kind, name, project, meta, raw) {
+    this.setCustom(kind, name, project, meta, raw);
+    const day0 = meta && meta.day0 && /^\d{4}-\d{2}-\d{2}$/.test(String(meta.day0).slice(0, 10)) ? String(meta.day0).slice(0, 10) : null;
+    this.setState(s => ({ customName: name, customKind: kind, importError: '', startDate: day0 || s.startDate, importPanel: true }));
     this.initDataset('custom', false);
+    const cpm = this.baseline;
+    this.setState({ importSummary: this.buildImportSummary(kind, name, project, meta, cpm) });
+  }
+  buildImportSummary(kind, name, project, meta, cpm) {
+    const m = meta || {};
+    const cals = Object.values(project.calendars || {});
+    const nLinks = project.activities.reduce((n, a) => n + (a.preds ? a.preds.length : 0), 0);
+    const wbsSet = new Set(project.activities.map(a => a.wbs).filter(Boolean));
+    const warnings = [...(m.warnings || [])];
+    const constraints = Array.isArray(m.constraints) ? m.constraints.length : 0;
+    const actuals = m.actuals ? Object.keys(m.actuals).length : 0;
+    const excDays = (m.calendars || []).reduce((n, c) => n + (c.exceptionsCount || c.exceptionDays || 0), 0);
+    const skipped = Array.isArray(m.skipped) ? m.skipped.length : 0;
+    const leads = project.activities.reduce((n, a) => n + (a.preds || []).filter(p => (p.lag || 0) < 0).length, 0);
+    const calLine = cals.map(c => (c.name || c.id) + (c.hoursPerDay ? ' ' + c.hoursPerDay + 'h' : '') + ' ' + (c.week || []).filter(Boolean).length + 'd/wk').slice(0, 6).join(' · ') + (cals.length > 6 ? ' · +' + (cals.length - 6) : '');
+    return {
+      kind, name, parseMs: m.parseMs || 0,
+      rows: [
+        ['Activities', project.activities.length + (m.tasks && m.tasks.byStatus ? '  (' + Object.entries(m.tasks.byStatus).map(([k, v]) => k.replace('TK_', '') + ' ' + v).join(', ') + ')' : '')],
+        ['Relationships', String(nLinks) + (leads ? ' · ' + leads + ' leads' : '')],
+        ['Resources', String(project.resources.length)],
+        ['Calendars', cals.length + ' — ' + calLine],
+        ['WBS nodes', String(wbsSet.size)],
+        ['Data date', m.dataDate || m.curTime || '—'],
+        ['Day 0', m.day0 || '—'],
+        ['CPM makespan', cpm ? cpm.makespan + ' d' : '—'],
+      ],
+      flags: [
+        constraints ? constraints + ' date constraints ignored' : null,
+        actuals ? actuals + ' progressed activities' : null,
+        excDays ? excDays + ' calendar exception days' : null,
+        skipped ? skipped + ' rows skipped' : null,
+        m.suggestedLinks && m.suggestedLinks.length ? m.suggestedLinks.length + ' cross-vessel links suggested' : null,
+      ].filter(Boolean),
+      warnings,
+    };
   }
   onImportFile = (e) => {
     const f = e.target.files && e.target.files[0];
-    if (f) f.text().then(t => this.importSM(t, f.name));
+    if (f) this.importFile(f);
     e.target.value = '';
   };
-  downloadText(name, text, mime) {
-    const url = URL.createObjectURL(new Blob([text], { type: mime }));
+  onDragOver = (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); if (!this.state.dropOver) this.setState({ dropOver: true }); } };
+  onDragLeave = (e) => { if (!e.relatedTarget || e.relatedTarget === document.documentElement) this.setState({ dropOver: false }); };
+  onDrop = (e) => {
+    e.preventDefault(); this.setState({ dropOver: false });
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) this.importFile(f);
+  };
+  downloadText(name, text, mime) { this.downloadBlob(name, new Blob([text], { type: mime || 'text/plain' })); }
+  downloadBlob(name, blob) {
+    const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
   exportBase() { return this.project.key === 'custom' ? String(this._customName || 'imported').replace(/\.[^.]*$/, '') : this.project.key; }
+  exportRes() { return this.leveled && this.leveled.ok ? this.leveled : this.baseline; }
+  day0ISO() { return new Date(this.startUTC()).toISOString().slice(0, 10); }
   onExportCSV = () => {
     if (!this.project || !this.E) return;
     const lev = this.leveled && this.leveled.ok ? this.leveled : null;
@@ -100,15 +192,118 @@ export default class App extends React.Component {
   };
   onExportXER = () => {
     if (!this.project || !this.E) return;
-    const res = this.leveled && this.leveled.ok ? this.leveled : this.baseline;
-    this.downloadText(this.exportBase() + '.xer', this.E.toXER(this.project, res, { cpm: this.baseline, start: new Date(this.startUTC()) }), 'application/octet-stream');
+    this.downloadText(this.exportBase() + '.xer', this.E.toXER(this.project, this.exportRes(), { cpm: this.baseline, start: new Date(this.startUTC()) }), 'application/octet-stream');
   };
+  onExportSpiderJSON = () => {
+    if (!this.project) return;
+    this.downloadText(this.exportBase() + '.spider.json', projectToSpiderJSON(this.project, this.exportRes(), { day0: this.day0ISO() }), 'application/json');
+  };
+  onExportSpiderTab = () => {
+    if (!this.project) return;
+    const out = projectToSpiderTabText(this.project, {});
+    if (typeof out === 'string') {
+      const i = out.indexOf('\r\nLINK'); const j = i >= 0 ? i : out.indexOf('\nLINK');
+      const oper = j >= 0 ? out.slice(0, j).replace(/^OPER\r?\n/, '') : out, link = j >= 0 ? out.slice(j).replace(/^\r?\n?LINK\r?\n/, '') : '';
+      this.downloadText(this.exportBase() + '-OPER.txt', oper, 'text/tab-separated-values');
+      if (link) setTimeout(() => this.downloadText(this.exportBase() + '-LINK.txt', link, 'text/tab-separated-values'), 300);
+    } else {
+      this.downloadText(this.exportBase() + '-OPER.txt', out.oper || '', 'text/tab-separated-values');
+      setTimeout(() => this.downloadText(this.exportBase() + '-LINK.txt', out.link || '', 'text/tab-separated-values'), 300);
+    }
+  };
+  onExportXLSX = () => {
+    if (!this.project) return;
+    const c = this._custom && this.project.key === 'custom' ? this._custom : null;
+    const template = c && c.kind === 'XLSX' && c.raw ? c.raw : null;
+    const warnings = [];
+    try {
+      const buf = projectToGanttWorkbook(this.project, this.exportRes(), { day0: this.day0ISO(), meta: c ? c.meta : {}, template, sheetName: template ? undefined : 'REV', warnings });
+      const mime = template ? 'application/vnd.ms-excel.sheet.macroEnabled.12' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+      this.downloadBlob(this.exportBase() + (template ? '-schedmate.xlsm' : '-gantt.xlsx'), new Blob([buf], { type: mime }));
+      if (warnings.length) this.pushUpdate('export', 'Excel export', warnings.join('; '));
+    } catch (err) { this.setState({ importError: 'Excel export: ' + err.message }); }
+  };
+  onExportSM = () => {
+    if (!this.project) return;
+    const c = this._custom && this.project.key === 'custom' ? this._custom : null;
+    if (c && c.kind === 'SM' && c.raw) { this.downloadText(this.exportBase() + '.sm', c.raw, 'text/plain'); return; }
+    this.downloadText(this.exportBase() + '.sm', this.projectToSM(this.project), 'text/plain');
+  };
+  // Minimal PSPLIB single-mode writer (one mode, renewable resources only); parseSM() reads it back.
+  projectToSM(p) {
+    const acts = p.activities, n = acts.length + 2, R = p.resources;
+    const idx = new Map(acts.map((a, i) => [a.id, i + 2]));
+    const succ = new Map(acts.map(a => [a.id, []]));
+    const hasPred = new Set();
+    for (const a of acts) for (const pr of a.preds || []) { if (succ.has(pr.id)) { succ.get(pr.id).push(idx.get(a.id)); hasPred.add(a.id); } }
+    const sinks = acts.filter(a => !succ.get(a.id).length).map(a => idx.get(a.id));
+    const sources = acts.filter(a => !hasPred.has(a.id)).map(a => idx.get(a.id));
+    const horizon = acts.reduce((s, a) => s + a.dur, 0) + 1;
+    const L = [];
+    L.push('************************************************************************');
+    L.push('file with basedata            : ' + (p.name || 'schedmate'));
+    L.push('initial value random generator: 0');
+    L.push('************************************************************************');
+    L.push('projects                      :  1');
+    L.push('jobs (incl. supersource/sink ):  ' + n);
+    L.push('horizon                       :  ' + horizon);
+    L.push('RESOURCES');
+    L.push('  - renewable                 :  ' + R.length + '   R');
+    L.push('  - nonrenewable              :  0   N');
+    L.push('  - doubly constrained        :  0   D');
+    L.push('************************************************************************');
+    L.push('PROJECT INFORMATION:');
+    L.push('pronr.  #jobs rel.date duedate tardcost  MPM-Time');
+    L.push('    1     ' + acts.length + '      0       ' + horizon + '        0       ' + horizon);
+    L.push('************************************************************************');
+    L.push('PRECEDENCE RELATIONS:');
+    L.push('jobnr.    #modes  #successors   successors');
+    L.push('   1        1          ' + sources.length + '           ' + sources.join('  '));
+    for (const a of acts) { const s = succ.get(a.id).length ? succ.get(a.id) : [n]; L.push('   ' + idx.get(a.id) + '        1          ' + s.length + '           ' + s.join('  ')); }
+    L.push('   ' + n + '        1          0           ');
+    L.push('************************************************************************');
+    L.push('REQUESTS/DURATIONS:');
+    L.push('jobnr. mode duration  ' + R.map((r, i) => 'R ' + (i + 1)).join('  '));
+    L.push('------------------------------------------------------------------------');
+    L.push('  1      1     0       ' + R.map(() => '0').join('    '));
+    for (const a of acts) L.push('  ' + idx.get(a.id) + '      1     ' + Math.max(0, Math.round(a.dur)) + '       ' + R.map(r => String(Math.round((a.req || {})[r.id] || 0))).join('    '));
+    L.push('  ' + n + '      1     0       ' + R.map(() => '0').join('    '));
+    L.push('************************************************************************');
+    L.push('RESOURCEAVAILABILITIES:');
+    L.push('  ' + R.map((r, i) => 'R ' + (i + 1)).join('  '));
+    L.push('   ' + R.map(r => String(r.cap)).join('   '));
+    L.push('************************************************************************');
+    return L.join('\n') + '\n';
+  }
+  exportMenuItems() {
+    const c = this._custom && this.project && this.project.key === 'custom' ? this._custom : null;
+    return [
+      { key: 'csv', label: 'CSV — activities + CPM + leveled', onClick: this.onExportCSV },
+      { key: 'xer', label: 'Primavera P6 .xer', onClick: this.onExportXER },
+      { key: 'spj', label: 'Spider Project JSON', onClick: this.onExportSpiderJSON },
+      { key: 'spt', label: 'Spider tab-text (OPER + LINK .txt)', onClick: this.onExportSpiderTab },
+      { key: 'xlsx', label: c && c.kind === 'XLSX' ? 'Excel Gantt (.xlsm, into the imported workbook)' : 'Excel Gantt (.xlsx, daily grid)', onClick: this.onExportXLSX },
+      { key: 'sm', label: 'PSPLIB .sm', onClick: this.onExportSM },
+    ];
+  }
 
   // ---------- dataset / schedule state ----------
+  // Deep clone of the stored custom project (calendars keep their typed arrays; activities/preds/req are copied).
+  cloneCustomProject() {
+    const c = this._custom;
+    if (c.kind === 'SM' && c.raw) return this.E.buildFromSMText(c.raw, c.name || 'imported.sm');
+    const p = c.project;
+    return {
+      ...p,
+      calendars: Object.fromEntries(Object.entries(p.calendars || {}).map(([k, cal]) => [k, { ...cal }])),
+      resources: p.resources.map(r => ({ ...r })),
+      activities: p.activities.map(a => ({ ...a, preds: (a.preds || []).map(x => ({ ...x })), req: { ...(a.req || {}) } })),
+    };
+  }
   initDataset(key, firstLoad) {
     const E = this.E;
-    if (key === 'custom' && !this._customText) key = 'construction';
-    this.project = key === 'custom' ? E.buildFromSMText(this._customText, this._customName || 'imported.sm') : E.datasets[key]();
+    if (key === 'custom' && !this._custom) key = 'construction';
+    this.project = key === 'custom' ? this.cloneCustomProject() : E.datasets[key]();
     this.baseline = E.solveCPM(this.project);
     this.order = E.makeOrder(this.project, 'LST');
     this.orderRule = 'LST';
@@ -541,7 +736,7 @@ export default class App extends React.Component {
         if (dd.S[a.id] === undefined || dd.S[b.id] === undefined) continue;
         const y1 = yOf[b.id] + (rowH - 5) / 2, y2 = yOf[a.id] + (rowH - 5) / 2;
         const midX = x1 + 4;
-        links.push({ key: pr.id + '>' + a.id, d: `M${x1},${y1} L${midX},${y1} L${midX},${y2} L${x2 - 1},${y2}` });
+        links.push({ key: pr.id + '>' + a.id + ':' + (pr.type || 'FS'), d: `M${x1},${y1} L${midX},${y1} L${midX},${y2} L${x2 - 1},${y2}` });
       }
     }
     return {
@@ -1546,6 +1741,52 @@ export default class App extends React.Component {
   }
 
   // ---------- render ----------
+  // ---------- source-tool parity (imported P6 / Spider / Excel dates vs our CPM) ----------
+  parityVals() {
+    const c = this._custom;
+    if (!c || !this.project || this.project.key !== 'custom' || !this.baseline) return null;
+    const m = c.meta || {};
+    const key = [c.name, this.state.editRev, this.baseline].join('|');
+    if (this._parityCache && this._parityCache.key === key) return this._parityCache.val;
+    let src = null, label = '';
+    if (m.p6Dates) { src = {}; for (const [id, d] of Object.entries(m.p6Dates)) if (d.ESd != null) src[id] = { s: d.ESd, f: d.EFd, raw: d.ES ? String(d.ES).slice(0, 10) : '' }; label = 'Primavera P6 (early dates in file)'; }
+    else if (m.spiderDates) { src = {}; for (const [id, d] of Object.entries(m.spiderDates)) if (d.startDay != null && !d.synthetic) src[id] = { s: d.startDay, f: d.finDay, raw: d.start ? String(d.start).slice(0, 10) : '' }; label = 'Spider Project (Start/Fin in file)'; }
+    else if (m.asPlanned) { const d0 = m.day0; src = {}; for (const [id, d] of Object.entries(m.asPlanned)) if (d.offset != null) src[id] = { s: d.offset, f: d.offset + Math.max(0, Math.round((new Date(d.end + 'T00:00:00Z') - new Date(d.start + 'T00:00:00Z')) / 86400000)) + 1, raw: d.start }; label = 'Excel Gantt (as-planned bars)'; }
+    if (!src) { this._parityCache = { key, val: null }; return null; }
+    const cpm = this.baseline;
+    const byId = new Map(this.project.activities.map(a => [a.id, a]));
+    let n = 0, w1 = 0, w3 = 0, sumAbs = 0, srcMk = 0, ourMk = 0;
+    const devs = [];
+    for (const [id, d] of Object.entries(src)) {
+      const a = byId.get(id); if (!a || cpm.ES[id] === undefined) continue;
+      const es = cpm.ES[id]; const delta = es - d.s;
+      n++; sumAbs += Math.abs(delta); if (Math.abs(delta) <= 1) w1++; if (Math.abs(delta) <= 3) w3++;
+      if (d.f != null && d.f > srcMk) srcMk = d.f;
+      devs.push({ id, name: a.name, src: d.raw || ('day ' + d.s), srcDay: d.s, ours: es, delta });
+    }
+    ourMk = cpm.makespan;
+    devs.sort((x, y) => Math.abs(y.delta) - Math.abs(x.delta));
+    const top = devs.slice(0, 10).map(d => ({ ...d, oursLabel: this.fmtDate(d.ours), srcLabel: d.raw && /^\d{4}-\d{2}-\d{2}$/.test(d.src) ? d.src.slice(8, 10) + '/' + d.src.slice(5, 7) + '/' + d.src.slice(0, 4) : this.fmtDate(d.srcDay), deltaLabel: (d.delta > 0 ? '+' : '') + d.delta + ' d' }));
+    const constraintsBy = {}; for (const k of (m.constraints || [])) constraintsBy[k.type || '?'] = (constraintsBy[k.type || '?'] || 0) + 1;
+    const leads = this.project.activities.reduce((k, a) => k + (a.preds || []).filter(x => (x.lag || 0) < 0).length, 0);
+    const excDays = (m.calendars || []).reduce((k, cal) => k + (cal.exceptionsCount || cal.exceptionDays || 0), 0);
+    const reasons = [
+      ...Object.entries(constraintsBy).map(([t, k]) => ['constraint ' + t, k]),
+      ['progressed (actuals)', m.actuals ? Object.keys(m.actuals).length : 0],
+      ['calendar exception days', excDays],
+      ['leads (negative lags)', leads],
+      ['rows skipped', Array.isArray(m.skipped) ? m.skipped.length : 0],
+      ['links dropped', m.tasks ? (m.tasks.unresolvedLinks || 0) + (m.tasks.externalLinks || 0) : 0],
+    ].filter(([, k]) => k > 0);
+    const val = {
+      label, n, srcMk, ourMk, mkDelta: ourMk - srcMk,
+      pct1: n ? Math.round(1000 * w1 / n) / 10 : 0, pct3: n ? Math.round(1000 * w3 / n) / 10 : 0, meanAbs: n ? Math.round(10 * sumAbs / n) / 10 : 0,
+      top, reasons,
+    };
+    this._parityCache = { key, val };
+    return val;
+  }
+
   renderVals() {
     const st = this.state;
     const E = this.E;
@@ -1553,15 +1794,15 @@ export default class App extends React.Component {
 
     // ------- chrome -------
     const chipBase = { fontSize: '12px', fontWeight: 600, padding: '5px 12px', borderRadius: '6px', cursor: 'pointer', border: '1px solid transparent' };
-    const dsChips = ['construction', 'j30', 'j120', ...(this._customText ? ['custom'] : [])].map(k => ({
+    const dsChips = ['construction', 'j30', 'j120', ...(this._custom ? ['custom'] : [])].map(k => ({
       key: k,
-      label: k === 'custom' ? '⬆ ' + String(st.customName || 'imported.sm').replace(/\.sm$/i, '').slice(0, 14) : { construction: 'Riverside · 30', j30: 'PSPLIB j30', j120: 'PSPLIB j120' }[k],
+      label: k === 'custom' ? '⬆ ' + String(st.customName || 'imported').replace(/\.[^.]*$/, '').slice(0, 16) + ' · ' + (st.customKind || 'SM') : { construction: 'Riverside · 30', j30: 'PSPLIB j30', j120: 'PSPLIB j120' }[k],
       onClick: () => ready && this.initDataset(k, false),
       style: S({ ...chipBase, background: st.datasetKey === k ? '#F2EBDD' : 'transparent', color: st.datasetKey === k ? '#14332C' : '#9DB4A8', borderColor: st.datasetKey === k ? '#F2EBDD' : '#4A6E62' }),
     }));
     dsChips.push({
       key: 'add-sm',
-      label: '＋ .sm',
+      label: '＋ Import',
       onClick: () => this.smFileRef.current && this.smFileRef.current.click(),
       style: S({ ...chipBase, background: 'transparent', color: '#9DB4A8', border: '1px dashed #4A6E62' }),
     });
@@ -1582,7 +1823,7 @@ export default class App extends React.Component {
     if (!ready) {
       return {
         dsChips, objChips, tabs, kpis: [], statusText: 'LOADING ENGINE…', statusBg: '#EAE0CC', statusColor: '#5C6B60', refChip: '', engineStatus: 'loading engine.js…',
-        smFileRef: this.smFileRef, importError: '', onImportFile: this.onImportFile, onExportCSV: () => {}, onExportXER: () => {},
+        smFileRef: this.smFileRef, importError: '', onImportFile: this.onImportFile, onExportCSV: () => {}, onExportXER: () => {}, exportItems: [], exportOpen: false, onExportToggle: () => {},
         simVisible: true, dragVisible: false, dataVisible: false, validVisible: false, ganttVisible: false, prioRows: [], prioH: 10, ruleLabel: '', gw: 968, gh: 200,
         gBands: [], gGrid: [], gLinks: [], gBars: [], gMilestones: [], gLabels: [], gGhosts: [], hasDeadline: false, dlX: 0, dlLabel: '', showLinks: false,
         histos: [], histoFlash: '', overNote: '', overNoteColor: '#8A8264', ganttCaption: '', convYTicks: [], convCurPath: '', convBestPath: '', convDotShow: false,
@@ -1619,7 +1860,7 @@ export default class App extends React.Component {
     const statusText = dd.kind === 'cpm' ? 'BASELINE · CPM' : phase === 'placing' ? 'LEVELING…' : phase === 'searching' ? `SEARCHING ${this._opt ? this._opt.iter : 0}/${this._optTarget}` : phase === 'done' ? 'OPTIMIZED ✓' : 'LEVELED · AIRL';
     const statusBg = dd.kind === 'cpm' ? '#EAE0CC' : phase === 'searching' || phase === 'placing' ? '#F3D9C4' : '#DCE8DD';
     const statusColor = dd.kind === 'cpm' ? '#5C6B60' : phase === 'searching' || phase === 'placing' ? '#B4451F' : '#2F6B4F';
-    const refChip = p.key === 'j30' ? 'proven optimum 43 d — PSPLIB j301_1' : p.key === 'j120' ? 'no proven optimum — PSPLIB j1201_1' : p.key === 'custom' ? `imported ${this._customName || '.sm'} · ${p.activities.length} jobs · caps ${p.resources.map(r => r.cap).join('/')}` : `deadline wd ${p.deadlineWd} · LDs ${this.fmtMoney(p.penaltyPerDay)}/wd`;
+    const refChip = p.key === 'j30' ? 'proven optimum 43 d — PSPLIB j301_1' : p.key === 'j120' ? 'no proven optimum — PSPLIB j1201_1' : p.key === 'custom' ? `imported ${this._customName || '.sm'} (${st.customKind || 'SM'}) · ${p.activities.length} activities · ${p.resources.length} resources` : `deadline wd ${p.deadlineWd} · LDs ${this.fmtMoney(p.penaltyPerDay)}/wd`;
 
     // ------- priority rail -------
     const orderShown = (phase === 'searching' && this._opt) ? this._opt.cur.order : this.order;
@@ -2079,7 +2320,7 @@ export default class App extends React.Component {
               dPath = 'M' + x1.toFixed(1) + ',' + y1 + ' L' + (x1 + 3).toFixed(1) + ',' + y1 + ' L' + (x1 + 3).toFixed(1) + ',' + ymid + ' L' + ext.toFixed(1) + ',' + ymid + ' L' + ext.toFixed(1) + ',' + y2 + ' L' + x2.toFixed(1) + ',' + y2;
             }
             const isCl = geom.crit.has(a.id) && geom.crit.has(pr.id);
-            gtLinks.push({ key: pr.id + '>' + a.id, d: dPath, stroke: isCl ? '#D9482B' : '#9A9078', op: isCl ? 0.8 : 0.5, mk: isCl ? 'url(#garrR)' : 'url(#garrG)' });
+            gtLinks.push({ key: pr.id + '>' + a.id + ':' + (pr.type || 'FS'), d: dPath, stroke: isCl ? '#D9482B' : '#9A9078', op: isCl ? 0.8 : 0.5, mk: isCl ? 'url(#garrR)' : 'url(#garrG)' });
           }
         }
       }
@@ -2248,6 +2489,9 @@ export default class App extends React.Component {
       onScenSetBaseline: this.setChangeBaselineNow,
       startDate: st.startDate, onStartDate: (e) => this.setState({ startDate: e.target.value || '2024-07-15' }),
       smFileRef: this.smFileRef, importError: st.importError || '', onImportFile: this.onImportFile, onExportCSV: this.onExportCSV, onExportXER: this.onExportXER,
+      exportItems: this.exportMenuItems().map(it => ({ ...it, onClick: () => { this.setState({ exportOpen: false }); it.onClick(); } })), exportOpen: !!st.exportOpen, onExportToggle: () => this.setState(s => ({ exportOpen: !s.exportOpen, twOpen: false })),
+      onImportClick: () => this.smFileRef.current && this.smFileRef.current.click(),
+      importSummary: st.importPanel ? st.importSummary : null, onImportPanelClose: () => this.setState({ importPanel: false }), dropOver: !!st.dropOver,
       engineStatus: `engine ok · ${p.activities.length} activities · ${p.resources.length} resources`,
       onLevel: () => this.runLevel(true),
       onOptimize: () => this.runOptimize(),
@@ -2335,6 +2579,7 @@ export default class App extends React.Component {
       vBenches, vAuditRows, vAuditMark: audit.ok && (this.leveled ? auditOverN === 0 : true) ? '✓ CLEAN' : '⚠', vAuditColor: audit.ok ? '#2F6B4F' : '#D9482B',
       vMethod, vChanges, vChangeStats,
       vDcmaRows, vDcmaSummary, vDcmaColor, vDcmaHas: !!dcmaF, onRunDcma: this.runDcmaChecks,
+      vParity: this.parityVals(),
       // search settings
       ...this.tweakVals(),
       // how it works
@@ -2347,7 +2592,9 @@ export default class App extends React.Component {
   render() {
     const v = this.renderVals();
     return (
-      <div style={{ height: '100vh', minWidth: 1340, display: 'flex', flexDirection: 'column', overflow: 'hidden', background: '#F2EBDD', color: '#16261F', fontFamily: "'Space Grotesk',sans-serif" }}>
+      <div onDragOver={this.onDragOver} onDragLeave={this.onDragLeave} onDrop={this.onDrop} style={{ height: '100vh', minWidth: 1340, display: 'flex', flexDirection: 'column', overflow: 'hidden', background: '#F2EBDD', color: '#16261F', fontFamily: "'Space Grotesk',sans-serif", position: 'relative' }}>
+        {v.dropOver ? <div className="drop-overlay"><div className="drop-overlay-box">⬆ Drop schedule file<div className="drop-overlay-sub">.xer · Spider .json · .xlsx / .xlsm · PSPLIB .sm</div></div></div> : null}
+        {v.importSummary ? <ImportPanel s={v.importSummary} onClose={v.onImportPanelClose} /> : null}
         <Header v={v} />
         <KpiStrip v={v} />
         <TabBar v={v} />

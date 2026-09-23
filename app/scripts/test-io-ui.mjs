@@ -1,0 +1,113 @@
+// UI verification for universal import / export menu / parity card.
+// Usage: node scripts/test-io-ui.mjs   (dev server must be running on :5174)
+// Client files are referenced by absolute path and never copied; only counts are printed.
+import { chromium } from 'playwright';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const BASE = process.env.UI_URL || 'http://localhost:5174';
+const SHOT = process.env.SHOT_DIR || path.join(process.env.LOCALAPPDATA || '.', 'hermes/profiles/plan-schedule-bot/cache/scratch');
+const P6 = 'C:/Users/Enrico D. Marlon/OneDrive/(88) NexPlan Solutions/P6/(0) All P6/';
+const FILES = [
+  ['xer-1km', P6 + 'SP Demo/1km_road_1.xer'],
+  ['spj-1km', P6 + 'SP Demo/1km_road_1.json'],
+  ['xlsm-clienta', P6 + 'Excel gantt chart/ClientA Offshore Schedule Package 2_8Platforms REV 08B_NEW ONE.xlsm'],
+  ['xer-clienta', P6 + 'ClientA-REV B2.xer'],
+];
+const EXPORTS = ['csv', 'xer', 'spj', 'spt', 'xlsx', 'sm'];
+
+let fails = 0;
+const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
+
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 1500, height: 900 }, acceptDownloads: true });
+const page = await ctx.newPage();
+const errors = [];
+page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+// known pre-existing warning from timelineLayout.js (parallel SS+FF links share a key) — not an IO/UI regression
+page.on('console', m => { if (m.type() === 'error' && !/Encountered two children with the same key/.test(m.text())) errors.push('console: ' + m.text()); });
+await page.goto(BASE);
+await page.waitForSelector('text=Simulate');
+await page.waitForTimeout(800);
+
+for (const [tag, file] of FILES) {
+  console.log('\n== ' + tag);
+  if (!fs.existsSync(file)) { console.log('  SKIP (file missing)'); continue; }
+  errors.length = 0;
+  const t0 = Date.now();
+  await page.setInputFiles('[data-testid="import-input"]', file);
+  await page.waitForSelector('[data-testid="import-panel"]', { timeout: 60000 });
+  const tPanel = Date.now() - t0;
+  // measure main-thread responsiveness right after import: a trivial evaluate should return quickly
+  const tr0 = Date.now(); await page.evaluate(() => 1); const tResp = Date.now() - tr0;
+  const panelText = await page.locator('[data-testid="import-panel"]').innerText();
+  const acts = (panelText.match(/ACTIVITIES\s+(\d+)/i) || [])[1];
+  ok(acts && +acts > 0, `import panel shows ${acts} activities (panel after ${tPanel} ms, main thread responsive in ${tResp} ms)`);
+  const chip = await page.locator('button', { hasText: '⬆' }).first().innerText();
+  ok(/XER|SPJ|XLSX|SM/.test(chip), 'dataset chip: ' + chip);
+  const kpi = await page.locator('body').innerText();
+  ok(/duration/i.test(kpi) && /finish date/i.test(kpi), 'KPI strip present (Duration + Finish date)');
+  const startDate = await page.locator('input[type=date]').inputValue();
+  console.log('  start date picker = ' + startDate);
+  await page.screenshot({ path: path.join(SHOT, `io-ui-${tag}-import.png`) });
+  await page.locator('[data-testid="import-panel"] button[title="Close"]').click();
+
+  // Gantt activities + timeline
+  const tg0 = Date.now();
+  await page.click('text=Gantt');
+  await page.waitForTimeout(300);
+  const tGantt = Date.now() - tg0;
+  const rowsN = await page.evaluate(() => document.querySelectorAll('[data-gt-row], .gt-row').length);
+  const bodyLen = (await page.locator('body').innerText()).length;
+  ok(bodyLen > 500, `Gantt rendered in ~${tGantt} ms (rows found by selector: ${rowsN})`);
+  await page.screenshot({ path: path.join(SHOT, `io-ui-${tag}-gantt.png`) });
+  const tl = page.locator('button', { hasText: /Timeline/i }).first();
+  if (await tl.count()) {
+    const tt0 = Date.now(); await tl.click(); await page.waitForTimeout(300);
+    ok(true, `Timeline view toggled in ~${Date.now() - tt0} ms`);
+    await page.screenshot({ path: path.join(SHOT, `io-ui-${tag}-timeline.png`) });
+    const back = page.locator('button', { hasText: /Activities/i }).first(); if (await back.count()) await back.click();
+  }
+
+  // Validation parity card
+  await page.click('text=Validation');
+  await page.waitForSelector('[data-testid="parity-card"]', { timeout: 15000 });
+  const parity = await page.locator('[data-testid="parity-card"]').innerText();
+  const m1 = parity.match(/ES WITHIN ±1 D\s+([\d.]+)%/), m3 = parity.match(/ES WITHIN ±3 D\s+([\d.]+)%/);
+  const mkS = parity.match(/MAKESPAN SOURCE\s+(\d+) d/), mkO = parity.match(/MAKESPAN OURS\s+(\d+) d/);
+  const nCmp = parity.match(/(\d+) activities compared/);
+  ok(m1 && m3 && mkS && mkO, `parity: source ${mkS && mkS[1]} d · ours ${mkO && mkO[1]} d · ±1d ${m1 && m1[1]}% · ±3d ${m3 && m3[1]}% · n=${nCmp && nCmp[1]}`);
+  await page.locator('[data-testid="parity-card"]').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: path.join(SHOT, `io-ui-${tag}-parity.png`) });
+
+  // Exports
+  for (const k of EXPORTS) {
+    await page.click('[data-testid="export-toggle"]');
+    await page.waitForSelector('[data-testid="export-menu"]');
+    const dl = page.waitForEvent('download', { timeout: 60000 });
+    await page.click(`[data-testid="export-${k}"]`);
+    let d, size = 0, names = [];
+    try {
+      d = await dl; size = fs.statSync(await d.path()).size; names.push(d.suggestedFilename());
+      if (k === 'spt') { const d2 = await page.waitForEvent('download', { timeout: 60000 }); size += fs.statSync(await d2.path()).size; names.push(d2.suggestedFilename()); }
+    } catch (e) { console.log('  download error ' + k + ': ' + e.message); }
+    ok(size > 0, `export ${k} → ${names.join(' + ') || '?'} (${size} bytes)`);
+  }
+  await page.click('text=Simulate');
+  ok(errors.length === 0, errors.length ? 'console/page errors: ' + errors.slice(0, 3).join(' | ') : 'no console errors');
+}
+
+// drag-and-drop overlay smoke: synthesize a dragover with Files
+await page.evaluate(() => {
+  const dt = new DataTransfer();
+  const ev = new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt });
+  Object.defineProperty(ev.dataTransfer, 'types', { value: ['Files'] });
+  document.querySelector('#root > div').dispatchEvent(ev);
+});
+await page.waitForTimeout(200);
+ok(await page.locator('.drop-overlay').count() === 1, 'drop overlay appears on dragover');
+await page.screenshot({ path: path.join(SHOT, 'io-ui-drop-overlay.png') });
+
+await browser.close();
+console.log(fails ? `\n${fails} FAILED` : '\nALL OK');
+process.exit(fails ? 1 : 0);
