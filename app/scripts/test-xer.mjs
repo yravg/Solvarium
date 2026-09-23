@@ -35,6 +35,35 @@ console.log('— synthetic: construction → XER → import —');
   ok(q.activities.every(a => a.wbs === (p.activities.find(b => b.id === a.id).wbs || '')), 'WBS paths survive export→import');
   const c2 = E.solveCPM(q);
   ok(c2.makespan === cpm.makespan, 'CPM makespan identical after round-trip (' + cpm.makespan + ')');
+  ok(E.isPlainProject(q) && q.dataDate === 0, 'construction XER imports as a plain project (no constraints / status / exceptions; dataDate 0)');
+  // hand-written XER: holiday, constraints, actuals, LOE map onto engine fields
+  const mini = [
+    'ERMHDR\t19.12\t2024-01-01\tProject\tadmin\tadmin\tAIRL\tProject Management\tUSD',
+    '%T\tCALENDAR', '%F\tclndr_id\tdefault_flag\tclndr_name\tclndr_type\tday_hr_cnt\tclndr_data',
+    '%R\t1\tY\tC24\tCA_Base\t24\t(0||CalendarData()((0||DaysOfWeek()((0||1()((0||0(s|00:00|f|00:00)())))(0||2()((0||0(s|00:00|f|00:00)())))(0||3()((0||0(s|00:00|f|00:00)())))(0||4()((0||0(s|00:00|f|00:00)())))(0||5()((0||0(s|00:00|f|00:00)())))(0||6()((0||0(s|00:00|f|00:00)())))(0||7()((0||0(s|00:00|f|00:00)())))))(0||Exceptions()((0||0(d|45297)())))))',
+    '%T\tPROJECT', '%F\tproj_id\tproj_short_name\tclndr_id\tplan_start_date\tlast_recalc_date\texport_flag', '%R\t1\tMINI\t1\t2024-01-01 00:00\t2024-01-05 00:00\tY',
+    '%T\tPROJWBS', '%F\twbs_id\tproj_id\tproj_node_flag\twbs_short_name\twbs_name\tparent_wbs_id', '%R\t10\t1\tY\tMINI\tMini\t',
+    '%T\tTASK', '%F\ttask_id\tproj_id\twbs_id\tclndr_id\ttask_code\ttask_name\ttask_type\tstatus_code\ttarget_drtn_hr_cnt\tremain_drtn_hr_cnt\tact_start_date\tact_end_date\tcstr_type\tcstr_date\tcstr_type2\tcstr_date2\tearly_start_date\tearly_end_date',
+    '%R\t100\t1\t10\t1\tA\tA\tTT_Task\tTK_Complete\t72\t0\t2024-01-01 00:00\t2024-01-03 23:59\t\t\t\t\t2024-01-01 00:00\t2024-01-03 23:59',
+    '%R\t101\t1\t10\t1\tB\tB\tTT_Task\tTK_Active\t96\t48\t2024-01-03 00:00\t\t\t\t\t\t2024-01-03 00:00\t2024-01-06 23:59',
+    '%R\t102\t1\t10\t1\tC\tC\tTT_Task\tTK_NotStart\t48\t48\t\t\tCS_MSOA\t2024-01-10 00:00\tCS_MEOB\t2024-01-20 00:00\t2024-01-10 00:00\t2024-01-11 23:59',
+    '%R\t103\t1\t10\t1\tL\tL\tTT_LOE\tTK_NotStart\t24\t24\t\t\t\t\t\t\t2024-01-01 00:00\t2024-01-11 23:59',
+    '%R\t104\t1\t10\t1\tM\tM\tTT_FinMile\tTK_NotStart\t0\t0\t\t\tCS_MANDFIN\t2024-01-15 00:00\t\t\t2024-01-15 00:00\t2024-01-15 00:00',
+    '%T\tTASKPRED', '%F\ttask_pred_id\ttask_id\tpred_task_id\tproj_id\tpred_proj_id\tpred_type\tlag_hr_cnt',
+    '%R\t1\t101\t100\t1\t1\tPR_FS\t0', '%R\t2\t102\t101\t1\t1\tPR_FS\t0', '%R\t3\t103\t100\t1\t1\tPR_SS\t0', '%R\t4\t102\t103\t1\t1\tPR_FF\t0', '%R\t5\t104\t102\t1\t1\tPR_FS\t0',
+    '%E'].join('\r\n');
+  const { project: mp, meta: mm } = xerToProject(mini);
+  const A = mp.activities.find(a => a.id === 'A'), B = mp.activities.find(a => a.id === 'B'), C = mp.activities.find(a => a.id === 'C'), L = mp.activities.find(a => a.id === 'L'), M = mp.activities.find(a => a.id === 'M');
+  ok(mp.dataDate === 4 && mm.day0 === '2024-01-01', 'mini XER: day0 = plan start 2024-01-01, dataDate = day 4 (2024-01-05)');
+  ok(A.status === 'Complete' && A.actStart === 0 && A.actFinish === 3, 'mini XER: completed task → status/actStart 0/actFinish 3 (exclusive)');
+  ok(B.status === 'Active' && B.actStart === 2 && B.remain === 2 && B.dur === 4, 'mini XER: active task → actStart 2, remain 2 wd, dur 4');
+  ok(C.cstr && C.cstr.type === 'SNET' && C.cstr.day === 9 && C.cstr2 && C.cstr2.type === 'FNLT' && C.cstr2.day === 19, 'mini XER: CS_MSOA → SNET day 9, secondary CS_MEOB → FNLT day 19');
+  ok(L.kind === 'LOE' && M.cstr && M.cstr.type === 'MFO' && M.cstr.day === 14, 'mini XER: TT_LOE → kind LOE; CS_MANDFIN → MFO day 14');
+  ok(mp.calendars[mp.defaultCal].exceptions && mp.calendars[mp.defaultCal].exceptions.join() === '5', 'mini XER: holiday 2024-01-06 (serial 45297) → non-working day 5 on the engine calendar');
+  const mc = E.solveCPM(mp);
+  ok(mc.S.A === 0 && mc.F.A === 3 && mc.S.B === 2 && mc.RS.B === 4 && mc.F.B === 7 && mc.ES.C === 9 && mc.F.C === 11 && mc.S.L === 0 && mc.F.L === 11 && mc.ES.M === 14 && mc.TF.C === 3, 'mini XER CPM: A frozen, B remaining 4→7 (holiday day 5 skipped), C at SNET 9→11, LOE spans 0→11, M at MFO 14, C float 3 (LF capped by MFO) (got A ' + mc.S.A + '-' + mc.F.A + ' B ' + mc.RS.B + '-' + mc.F.B + ' C ' + mc.ES.C + '-' + mc.F.C + ' L ' + mc.S.L + '-' + mc.F.L + ' M ' + mc.ES.M + ' TF.C ' + mc.TF.C + ')');
+  const mrt = roundTrip(mini);
+  ok(mrt.ok, 'mini XER round-trip 0 mismatches ' + JSON.stringify(mrt.mismatches));
   // legacy call (no new opts) still works
   ok(E.toXER(p, cpm).startsWith('ERMHDR'), 'legacy toXER(project,res) still works');
   // 24h calendar export
@@ -67,6 +96,7 @@ else {
   const cmp = compareP6(project, meta, cpm);
   info(cmp.text);
   measured.push('1km_road_1: ' + cmp.short);
+  ok(cmp.after.pct >= cmp.before.pct, '1km_road_1 (no constraints/progress): match not worse than before (' + cmp.before.pct + '% → ' + cmp.after.pct + '%)');
   const rt = roundTrip(text);
   ok(rt.ok, 'round-trip 0 mismatches ' + JSON.stringify(rt.mismatches) + (rt.ok ? '' : ' ' + JSON.stringify(rt.details).slice(0, 300)));
   ok(rt.xer.startsWith('ERMHDR') && parseXER(rt.xer).tables.TASK.rows.length === project.activities.length, 'exported XER re-parses with parseXER');
@@ -149,10 +179,22 @@ for (const [key, path] of [['ClientA', FIX.clienta], ['ClientB', FIX.clientb], [
   const cpm = E.solveCPM(project);
   ok(cpm.ok, key + ' solveCPM ok in ' + (Date.now() - t0) + ' ms, makespan ' + cpm.makespan + ' d');
   if (cpm.ok) {
-    const cmp = compareP6(project, meta, cpm);
+    const legacy = xerToProject(px, { day0From: 'dataDate' }); // pre-extension behaviour: day 0 = data date, logic-only CPM
+    const cmp = compareP6(project, meta, cpm, legacy);
     info(cmp.text);
     for (const r of cmp.reasons) info('  reason: ' + r);
+    if (cmp.top10.length) { info('  top residual root deviations (ids only):'); for (const r of cmp.top10) info('    ' + r); }
     measured.push(key + ': ' + cmp.short);
+    ok(cmp.after.pct > cmp.before.pct + 20, key + ' ES±1d match on not-started activities improves by >20 pts (' + cmp.before.pct + '% → ' + cmp.after.pct + '%)');
+    ok(cmp.afterAll.pct > cmp.beforeAll.pct, key + ' overall ES±1d match improves (' + cmp.beforeAll.pct + '% → ' + cmp.afterAll.pct + '%)');
+    ok(Math.abs(cmp.oursFromDD - cmp.p6Makespan) <= 3, key + ' makespan from data date within 3 d of P6 (ours ' + cmp.oursFromDD + ' vs P6 ' + cmp.p6Makespan + ' cd)');
+    const nStat = project.activities.filter(a => a.status).length, nCstr = project.activities.filter(a => a.cstr).length, nLoe = project.activities.filter(a => a.kind === 'LOE').length;
+    const exc = Object.values(project.calendars).reduce((s, c) => s + ((c.exceptions || []).length + (c.workExceptions || []).length), 0);
+    ok(nStat === (meta.tasks.byStatus.TK_Active || 0) + (meta.tasks.byStatus.TK_Complete || 0) && nCstr === meta.constraints.filter(c => !c.secondary).length && nLoe === (meta.tasks.byType.TT_LOE || 0), key + ' mapping counts: status ' + nStat + ', constraints ' + nCstr + ', LOE ' + nLoe + ', calendar exception days on grid ' + exc + ', violations ' + cmp.violations);
+    ok(project.dataDate === meta.dataDateIdx && project.activities.every(a => a.status !== 'Complete' || (a.actFinish >= a.actStart)), key + ' project.dataDate = day ' + project.dataDate + ' (' + meta.dataDate + '), completed actuals ordered');
+    const uncapped = { ...project, resources: project.resources.map(r => ({ ...r, cap: 9999 })) };
+    const aud = E.auditSchedule(uncapped, E.airl(uncapped, E.makeOrder(uncapped, 'LST')));
+    ok(aud.ok, key + ' AIRL (uncapped) placement passes audit (' + aud.checkedLinks + ' links' + (aud.ok ? '' : '; ' + aud.problems.slice(0, 2).join(' | ')) + ')');
   }
   if (key === 'ClientA') {
     const rt = roundTrip(text);
@@ -162,36 +204,79 @@ for (const [key, path] of [['ClientA', FIX.clienta], ['ClientB', FIX.clientb], [
 }
 
 // ---------------------------------------------------------------- P6 vs ours
-function compareP6(project, meta, cpm) {
-  const ids = project.activities.map(a => a.id);
+// "before" = the same project with every P6 extension stripped (plain weekly
+// calendars, no constraints, no status/actuals, no LOE, day 0 forward pass) —
+// what the engine did before calendar exceptions / constraints / progress landed.
+function stripP6(project) {
+  const calendars = {};
+  for (const [k, c] of Object.entries(project.calendars)) calendars[k] = Object.assign(E.makeCalendar(c.id, c.name, c.week, c.day0, c.horizon), { hoursPerDay: c.hoursPerDay, p6Id: c.p6Id });
+  const activities = project.activities.map(a => { const { status, actStart, actFinish, remain, cstr, cstr2, kind, ...rest } = a; return rest; });
+  const { dataDate, ...rest } = project;
+  return { ...rest, calendars, activities };
+}
+function matchStats(project, meta, cpm, filter) {
   const p6 = meta.p6Dates;
-  const pMax = Math.max(...ids.map(id => p6[id].EFd ?? -1));
-  const p6Makespan = pMax; // calendar days from day 0 (data date) to max early_end
-  let n = 0, hit = 0, hit3 = 0, sumAbs = 0, nProg = 0;
-  for (const id of ids) {
-    const es = p6[id].ESd; if (es == null) continue;
-    const act = meta.actuals[id]; if (act && (act.actStart || act.actFinish)) { nProg++; continue; } // progressed: P6 pins ES to actuals
+  let n = 0, hit = 0, hit3 = 0, sumAbs = 0;
+  for (const a of project.activities) {
+    const es = p6[a.id].ESd; if (es == null || !filter(a)) continue;
     n++;
-    const d = cpm.ES[id] - es; sumAbs += Math.abs(d);
+    // P6 exports early_start_date of an in-progress activity as the REMAINING early start (≥ data date) → compare with our RS
+    const ours = a.status === 'Active' && cpm.RS ? cpm.RS[a.id] : cpm.ES[a.id];
+    const d = ours - es; sumAbs += Math.abs(d);
     if (Math.abs(d) <= 1) hit++; if (Math.abs(d) <= 3) hit3++;
   }
-  const pct = n ? (100 * hit / n).toFixed(1) : 'n/a';
-  const pct3 = n ? (100 * hit3 / n).toFixed(1) : 'n/a';
+  return { n, hit, hit3, pct: n ? +(100 * hit / n).toFixed(1) : 0, pct3: n ? +(100 * hit3 / n).toFixed(1) : 0, mean: n ? +(sumAbs / n).toFixed(2) : 0 };
+}
+function compareP6(project, meta, cpm, legacy = null) {
+  const p6 = meta.p6Dates;
+  const DD = meta.dataDateIdx || 0;
+  const pMax = Math.max(...project.activities.map(a => p6[a.id].EFd ?? -1));
+  const p6Makespan = pMax - DD; // calendar days from the data date to max early_end
+  const oursFromDD = cpm.makespan - DD;
+  const notStarted = (a) => !a.status && a.kind !== 'LOE';
+  const after = matchStats(project, meta, cpm, notStarted);
+  // "all" = not-started + in-progress (remaining start). Completed activities are excluded: P6 stamps
+  // their early_start_date with the data date, which is not a schedule result.
+  const allButComplete = (a) => a.status !== 'Complete';
+  const afterAll = matchStats(project, meta, cpm, allButComplete);
+  const plain = stripP6(legacy ? legacy.project : project), metaB = legacy ? legacy.meta : meta;
+  const cpm0 = E.solveCPM(plain);
+  const before = matchStats(plain, metaB, cpm0, notStarted);
+  const beforeAll = matchStats(plain, metaB, cpm0, allButComplete);
+  // residual analysis: deviating not-started activities whose predecessors all match (root causes)
+  const byId = Object.fromEntries(project.activities.map(a => [a.id, a]));
+  const dev = (id) => (p6[id] && p6[id].ESd != null ? cpm.ES[id] - p6[id].ESd : 0);
+  const residual = project.activities.filter(a => notStarted(a) && p6[a.id].ESd != null && Math.abs(dev(a.id)) > 1);
+  const roots = residual.filter(a => a.preds.every(p => !byId[p.id] || Math.abs(dev(p.id)) <= 1));
+  const cause = (a) => {
+    const cal = project.calendars[a.cal || project.defaultCal];
+    const bits = [];
+    if (a.cstr) bits.push(a.cstr.p6 || a.cstr.type);
+    bits.push(cal.hoursPerDay + 'h');
+    if (!a.preds.length) bits.push('no preds');
+    if (a.preds.some(p => p.lag)) bits.push('lag');
+    if (a.preds.some(p => (p.type || 'FS') !== 'FS')) bits.push(a.preds.filter(p => p.type !== 'FS').map(p => p.type).join('/'));
+    if (a.preds.some(p => byId[p.id] && byId[p.id].status)) bits.push('progressed pred');
+    if (a.preds.some(p => byId[p.id] && byId[p.id].kind === 'LOE')) bits.push('LOE pred');
+    if (a.preds.some(p => byId[p.id] && byId[p.id].cal !== a.cal)) bits.push('cross-cal');
+    return bits.join(' ');
+  };
+  const causeCount = {};
+  for (const a of roots) { const k = cause(a); causeCount[k] = (causeCount[k] || 0) + 1; }
+  const topCauses = Object.entries(causeCount).sort((x, y) => y[1] - x[1]).slice(0, 8);
+  const top10 = roots.slice().sort((x, y) => Math.abs(dev(y.id)) - Math.abs(dev(x.id))).slice(0, 10)
+    .map(a => `${a.id}: Δ${dev(a.id) > 0 ? '+' : ''}${dev(a.id)} d (ours ${cpm.ES[a.id]}, P6 ${p6[a.id].ESd}) dur ${a.dur} ${cause(a)} P6 TF ${p6[a.id].TF_days}${p6[a.id].driving ? ' driving' : ''}`);
   const reasons = [];
-  const cst = meta.constraints.reduce((m, c) => (m[c.type] = (m[c.type] || 0) + 1, m), {});
-  if (meta.constraints.length) reasons.push(meta.constraints.length + ' date constraints ignored (' + Object.entries(cst).map(([k, v]) => k + '×' + v).join(', ') + ') — P6 holds SNET/FNLT/ALAP dates, we start ASAP from logic');
-  if (nProg) reasons.push(nProg + ' progressed activities (excluded from the ES match) — their successors inherit P6 actual/remaining dates from data date ' + meta.dataDate + '; we replay original durations from day 0');
-  const exc = meta.calendars.filter(c => c.used).reduce((s, c) => s + c.exceptionsCount, 0);
-  if (exc) reasons.push(exc + ' calendar exception days (holidays/working exceptions) not modelled — weekly patterns only');
-  const multiH = new Set(meta.calendars.filter(c => c.used).map(c => c.hoursPerDay));
-  if (multiH.size > 1) reasons.push('mixed calendar hours/day ' + [...multiH].join('/') + ' — hour→day rounding of durations/lags and cross-calendar relationships (lag calendar rule: ' + meta.lagCalendarRule + ')');
+  if (residual.length) reasons.push(`${residual.length} not-started activities still off by >1 d; ${roots.length} of them are root deviations (all predecessors match) — the rest inherit a root's offset (P6 schedules to the hour on 22/24 h calendars, so ±1 d rounding drift compounds along chains)`);
+  for (const [k, v] of topCauses) reasons.push(`root cause ${v}×: ${k}`);
   const leads = project.activities.reduce((s, a) => s + a.preds.filter(p => p.lag < 0).length, 0);
-  if (leads) reasons.push(leads + ' negative lags (leads) — engine advanceWork() with negative lag differs from P6 lead handling on non-working days');
-  if (meta.tasks.byType && meta.tasks.byType.TT_LOE) reasons.push(meta.tasks.byType.TT_LOE + ' level-of-effort activities — P6 stretches them to their preds/succs; we use their stored duration');
+  if (leads) reasons.push(leads + ' negative lags (leads) — advanceWork() with negative lag vs P6 lead handling');
   if (meta.tasks.externalLinks) reasons.push(meta.tasks.externalLinks + ' inter-project links dropped');
-  reasons.push('sub-day granularity: P6 schedules to the hour (shifts, 22h/24h calendars); we snap to whole days');
-  const text = 'P6 vs ours: P6 makespan (max early_end − data date) ' + p6Makespan + ' cd; our CPM makespan ' + cpm.makespan + ' d (' + cpm.makespanWd + ' wd on default cal); ES within ±1 d: ' + pct + '% (' + hit + '/' + n + ' not-started), within ±3 d: ' + pct3 + '%, mean |ΔES| ' + (n ? (sumAbs / n).toFixed(1) : 'n/a') + ' d';
-  return { text, reasons: reasons.slice(0, 5), short: 'P6 ' + p6Makespan + ' cd vs ours ' + cpm.makespan + ' d; ES±1d ' + pct + '% (n=' + n + '), ±3d ' + pct3 + '%', pct, p6Makespan, ours: cpm.makespan };
+  const fmt = (s) => `${s.pct}% (${s.hit}/${s.n}), ±3 d ${s.pct3}%, mean |ΔES| ${s.mean} d`;
+  const text = `P6 vs ours: P6 makespan (max early_end − data date) ${p6Makespan} cd; ours ${oursFromDD} d from the data date (${cpm.makespan} d from day 0, ${cpm.makespanWd} wd on default cal); ` +
+    `ES within ±1 d — not-started: BEFORE ${fmt(before)} → AFTER ${fmt(after)}; not-started + in-progress (remaining start): BEFORE ${beforeAll.pct}% → AFTER ${afterAll.pct}% (${afterAll.hit}/${afterAll.n})`;
+  return { text, reasons, top10, before, after, beforeAll, afterAll, p6Makespan, oursFromDD, violations: cpm.violations.length,
+    short: `P6 ${p6Makespan} cd vs ours ${oursFromDD} d; ES±1d not-started ${before.pct}% → ${after.pct}% (n=${after.n}), all ${beforeAll.pct}% → ${afterAll.pct}%` };
 }
 
 console.log('\n— measured —');
