@@ -1,5 +1,6 @@
 import React from 'react';
 import sx from '../util/sx.js';
+import TimelineView from './TimelineView.jsx';
 
 const mono = "'IBM Plex Mono',monospace";
 
@@ -20,7 +21,16 @@ export default function GanttTab({ v }) {
             {v.gtModeChips.map(mc => <button key={mc.key} onClick={mc.onClick} style={sx(mc.style)}>{mc.label}</button>)}
           </div>
           {v.gtHasWbs ? <button onClick={v.gtWbsToggle} style={sx(v.gtWbsStyle)}>{v.gtWbsLabel}</button> : null}
-          {v.gtActMode ? <button onClick={v.gtLinksToggle} style={sx(v.gtLinksStyle)}>{v.gtLinksLabel}</button> : null}
+          {v.gtTlMode ? (
+            <div style={{ display: 'flex', gap: 3, background: '#EFE6D4', borderRadius: 7, padding: 3 }}>
+              {v.gtTlLaneChips.map(lc => <button key={lc.key} onClick={lc.onClick} style={sx(lc.style)}>{lc.label}</button>)}
+            </div>
+          ) : null}
+          {v.gtActMode || v.gtTlMode ? <button onClick={v.gtLinksToggle} style={sx(v.gtLinksStyle)}>{v.gtLinksLabel}</button> : null}
+          {v.gtTlMode ? (
+            <button onClick={v.gtTlExportPng} title="Download the timeline as a PNG image"
+              style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid #D8CDB8', background: 'transparent', color: '#5C6B60', cursor: 'pointer' }}>⤓ PNG</button>
+          ) : null}
           {v.gtActMode && v.gtSetBaseline ? (
             <button onClick={v.gtSetBaseline} title="Set Change baseline to current schedule"
               style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid #D8CDB8', background: 'transparent', color: '#5C6B60', cursor: 'pointer' }}>
@@ -32,6 +42,11 @@ export default function GanttTab({ v }) {
           </div>
         </div>
 
+        {v.gtTlMode ? (
+          <div style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
+            <TimelineView v={v} />
+          </div>
+        ) : (
         <div style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
           <div style={{ position: 'relative', width: v.gtTotalW }}>
 
@@ -181,6 +196,7 @@ export default function GanttTab({ v }) {
             ) : null}
           </div>
         </div>
+        )}
 
         <div style={{ flex: 'none', padding: '7px 14px', borderTop: '1px solid #EAE0CC', display: 'flex', gap: 14, fontFamily: mono, fontSize: 9.5, color: '#8A8264' }}>
           <span>{v.gtFootLeft}</span>
