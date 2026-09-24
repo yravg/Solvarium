@@ -1,7 +1,9 @@
 // Spider Project JSON import/export tests against real Spider exports.
-// Fixtures are read-only, outside the repo; missing files are skipped.
+// The 1 km road demos ship in public/uploads/spider-demo; the optional local
+// cache adds more exports when present. Missing files are skipped.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, basename } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import * as E from '../src/engine/engine.js';
 import * as SP from '../src/io/spider.js';
 
@@ -9,7 +11,7 @@ let fail = 0, pass = 0;
 const check = (ok, msg) => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); };
 const info = msg => console.log(`      ${msg}`);
 
-const DEMO = '/nonexistent/p6-local/SP Demo';
+const DEMO = fileURLToPath(new URL('../public/uploads/spider-demo', import.meta.url));
 const CACHE = 'E:/ARCHIVE/Generative Scheduler - Copy (2)/outputs/spider-import-cache';
 const fixtures = [];
 for (const f of ['1km_road_1.json', '1km_road_2.json']) fixtures.push(join(DEMO, f));

@@ -1,25 +1,42 @@
-# CODING AGENTS: READ THIS FIRST
+# SchedMate · AIRL Scheduling Engine
 
-This is a **handoff bundle** from Claude Design (claude.ai/design).
+A resource-constrained scheduling engine and simulator built around the AIRL
+(Activity Iteration Resource Leveling) algorithm, with P6/Spider/Excel import
+and export, a scheduling agent, DCMA health checks and a local-first Projects
+tab. The app is Vite + React 18 in plain JS.
 
-A user mocked up designs in HTML/CSS/JS using an AI design tool, then exported this bundle so a coding agent can implement the designs for real.
+## Run
 
-## What you should do — IMPORTANT
+Windows: double-click `start.bat` (installs dependencies if needed, then serves
+http://localhost:5174). `stop.bat` frees the port.
 
-**Read the chat transcripts first.** There are 7 chat transcript(s) in `chats/`. The transcripts show the full back-and-forth between the user and the design assistant — they tell you **what the user actually wants** and **where they landed** after iterating. Don't skip them. The final HTML files are the output, but the chat is where the intent lives.
+Anywhere else:
 
-**Read `project/AIRL Scheduling Engine.dc.html` in full.** The user had this file open when they triggered the handoff, so it's almost certainly the primary design they want built. Read it top to bottom — don't skim. Then **follow its imports**: open every file it pulls in (shared components, CSS, scripts) so you understand how the pieces fit together before you start implementing.
+```bash
+cd app
+npm install
+npm run dev      # http://localhost:5174
+npm run build    # production build in app/dist/
+```
 
-**If anything is ambiguous, ask the user to confirm before you start implementing.** It's much cheaper to clarify scope up front than to build the wrong thing.
+`airl-engine-singlefile.html` is an offline build that opens with a
+double-click.
 
-## About the design files
+## Tests
 
-The design medium is **HTML/CSS/JS** — these are prototypes, not production code. Your job is to **recreate them pixel-perfectly** in whatever technology makes sense for the target codebase (React, Vue, native, whatever fits). Match the visual output; don't copy the prototype's internal structure unless it happens to fit.
+Nine suites must stay green; `app/README.md` lists them. CI
+(`.github/workflows/test.yml`) runs all nine plus the build on every push to
+`main` and on pull requests. Real P6 and Excel client files are read from
+`AIRL_P6_DIR` on the owner's machine only; the suites skip them when missing.
 
-**Don't render these files in a browser or take screenshots unless the user asks you to.** Everything you need — dimensions, colors, layout rules — is spelled out in the source. Read the HTML and CSS directly; a screenshot won't tell you anything they don't.
+## Where to read next
 
-## Bundle contents
+- `app/README.md` — features, tests and single-file build
+- `CLAUDE.md` — short project context and invariants
+- `HANDOFF.md` — design decisions and history
+- `CHANGELOG.md` — release notes
+- `DESIGN-BRIEF.md`, `chats/`, `project/` — the original Claude Design
+  handoff bundle (reference only)
 
-- `README.md` — this file
-- `chats/` — conversation transcripts (read these!)
-- `project/` — the `AIRL Scheduling Engine Development` project files (HTML prototypes, assets, components)
+Client schedules in `app/public/data/` are gitignored and never enter the
+repository or a production build.

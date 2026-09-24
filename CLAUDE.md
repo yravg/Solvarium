@@ -23,6 +23,8 @@ From `app/`:
   `test:xer`, `test:xlsx` and `scripts/test-io-ui.mjs` read real P6/Excel
   files from `AIRL_P6_DIR` (default: the owner's OneDrive P6 folder) and SKIP
   what is missing; fixtures are never copied into the repo.
+- CI: `.github/workflows/test.yml` runs all 9 suites + build with
+  `AIRL_P6_DIR` pointing nowhere, so fixture checks skip there.
 - UI smoke (dev server on :5174): `node scripts/test-projects-ui.mjs`,
   `node scripts/test-io-ui.mjs`.
 - `node scripts/build-singlefile.mjs out.html` — self-contained single-file
