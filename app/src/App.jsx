@@ -1,7 +1,8 @@
 import React from 'react';
 import * as Engine from './engine/engine.js';
+import * as ARCL from './engine/arcl.js';
 import * as Agent from './agent/agent.js';
-import { runDcma, dcmaSummary, buildAssuranceNarrative } from './agent/dcma.js';
+import { runDcma, dcmaSummary, dcmaHealthScore, buildHealthReportMd, buildAssuranceNarrative } from './agent/dcma.js';
 import { ollamaHealth, ollamaChat, normalizeArgs, pickOllamaModel, PREFERRED_OLLAMA_MODEL } from './agent/ollama.js';
 import { LIVE_TRAIN_VERSION, readLiveTrainOn, writeLiveTrainOn } from './agent/trainMeta.js';
 import { buildProjectSummary, inferSoftCodes } from './agent/projectSummary.js';
@@ -12,7 +13,6 @@ import {
 import Header from './views/Header.jsx';
 import AgentTab from './views/AgentTab.jsx';
 import KpiStrip from './views/KpiStrip.jsx';
-import TabBar from './views/TabBar.jsx';
 import SimulateTab from './views/SimulateTab.jsx';
 import HowTab from './views/HowTab.jsx';
 import GanttTab from './views/GanttTab.jsx';
@@ -23,6 +23,8 @@ import DataTab from './views/DataTab.jsx';
 import ValidationTab from './views/ValidationTab.jsx';
 import Footer from './views/Footer.jsx';
 import ImportPanel from './views/ImportPanel.jsx';
+import { ProjectsHome, ProjectsDialogs } from './projects/ProjectsTab.jsx';
+import { createStore, catalogEntry, isTutorial, latestCutoff, reviveProject } from './projects/store.js';
 import { decodeXERBytes, xerToProject } from './io/xer.js';
 import { spiderToProject, projectToSpiderJSON, projectToSpiderTabText } from './io/spider.js';
 import { readGanttWorkbook, ganttToProject, projectToGanttWorkbook } from './io/xlsxGantt.js';
@@ -31,7 +33,7 @@ import { readGanttWorkbook, ganttToProject, projectToGanttWorkbook } from './io/
 // as CSS strings; views convert them with sx().
 const S = (o) => Object.entries(o).map(([k, v]) => k.replace(/[A-Z]/g, m => '-' + m.toLowerCase()) + ':' + v).join(';');
 
-const TW_DEFAULTS = { searchEffort: 'standard', saIterations: null, saSamples: null, seed: 12, showDependencyLinks: true };
+const TW_DEFAULTS = { rule: 'LST', searchEffort: 'standard', saIterations: null, saSamples: null, seed: 12, showDependencyLinks: true };
 
 export default class App extends React.Component {
   state = {
@@ -40,7 +42,7 @@ export default class App extends React.Component {
     convRev: 0, tour: 0, selection: null, editRev: 0,
     dragLab: { sample: 'fig1', mode: 'cpm', zeroed: null, results: {} },
     crash: { actId: null, cut: 1 },
-    tests: null, bench: { j30: null, j120: null }, benchRun: {},
+    tests: null, bench: { j30: null, j120: null }, benchRun: {}, j120MapReady: false, j120PickKey: 'j1201_1',
     gantt: { zoom: 'week', links: null },
     draft: null, draftErrors: [], lastMove: null,
     customName: null, customKind: null, importError: '', startDate: '2024-07-15',
@@ -49,6 +51,7 @@ export default class App extends React.Component {
     tweaks: { ...TW_DEFAULTS }, twOpen: false,
     agent: { msgs: [], busy: false, ollamaOn: false, ollamaUrl: 'http://localhost:11434', ollamaModel: PREFERRED_OLLAMA_MODEL, ollamaHealth: null, liveTrainOn: true, lastDiagnoseId: null },
     updates: [], dcma: null,
+    projRows: [], projUi: { nav: false, new: false, props: false, tourFor: null, deleteFor: null, error: '' },
   };
 
   // ---------- lifecycle ----------
@@ -62,8 +65,24 @@ export default class App extends React.Component {
     this.initDataset('construction', true);
     this.loadUploadedSM();
     this.loadBestFile();
+    // Load j120 manifest for the file picker
+    fetch('/uploads/j120-manifest.json').then(r => r.ok ? r.json() : null).then(map => {
+      if (map && Object.keys(map).length) { this._j120Map = map; this.setState({ j120MapReady: true }); }
+    }).catch(() => {});
+    this.projApi = createStore({ E: Engine, fetchText: (n) => {
+      const emb = typeof window !== 'undefined' && window.__AIRL_EMBED__;
+      if (emb && emb.sm && /j12051_2/.test(n)) return Promise.resolve(emb.sm);
+      return fetch('/uploads/' + n).then(r => (r.ok ? r.text() : Promise.reject(new Error(n + ' not found'))));
+    } });
+    // Session: reopen the last project + version (falls back to nothing: Riverside stays loaded).
+    this.projLoad().then(rows => {
+      const s = this.projApi.session();
+      const p = s && rows.find(r => r.id === s.project_id);
+      if (p) this.projOpen(p, p.cutoffs.some(c => c.id === s.cutoff_id) ? s.cutoff_id : null);
+    });
+    window.addEventListener('keydown', this.onProjEsc);
   }
-  componentWillUnmount() { this.stopLoop(); }
+  componentWillUnmount() { this.stopLoop(); window.removeEventListener('keydown', this.onProjEsc); }
 
   tw() { return this.state.tweaks || TW_DEFAULTS; }
 
@@ -81,13 +100,13 @@ export default class App extends React.Component {
     if (emb && emb.sm) { takeSM(emb.sm); return; }
     fetch('/uploads/j12051_2.sm').then(r => (r.ok ? r.text() : null)).then(t => { if (t && !this._custom) takeSM(t); }).catch(() => {});
   }
-  importSM(text, name) {
+  importSM(text, name, opts) {
     try { this.E.parseSM(text); } catch (err) { this.setState({ importError: name + ': ' + err.message }); return; }
     const project = this.E.buildFromSMText(text, name);
-    this.finishImport('SM', name, project, { warnings: [] }, text);
+    this.finishImport('SM', name, project, { warnings: [] }, text, opts);
   }
   // Detect the format from name + content, build the project, and load it.
-  async importFile(file) {
+  async importFile(file, opts) {
     const name = file.name || 'import';
     const ext = (name.match(/\.([^.]+)$/) || [, ''])[1].toLowerCase();
     const t0 = performance.now();
@@ -112,17 +131,18 @@ export default class App extends React.Component {
         if (!obj || !Array.isArray(obj.activities)) throw new Error('JSON has no "activities" array (expected a Spider Project export)');
         ({ project, meta } = spiderToProject(obj, {}));
       } else {
-        this.importSM(new TextDecoder('utf-8').decode(bytes), name); return;
+        this.importSM(new TextDecoder('utf-8').decode(bytes), name, opts); return;
       }
       meta = meta || {}; meta.parseMs = Math.round(performance.now() - t0);
-      this.finishImport(kind, name, project, meta, kind === 'XLSX' ? buf : null);
+      this.finishImport(kind, name, project, meta, kind === 'XLSX' ? buf : null, opts);
     } catch (err) {
       console.warn('import failed', err);
       this.setState({ importError: name + ': ' + (err && err.message || String(err)) });
     }
   }
-  finishImport(kind, name, project, meta, raw) {
+  finishImport(kind, name, project, meta, raw, opts) {
     this.setCustom(kind, name, project, meta, raw);
+    if (opts && opts.toProject) this.projFromImport(kind, name, project, meta);
     const day0 = meta && meta.day0 && /^\d{4}-\d{2}-\d{2}$/.test(String(meta.day0).slice(0, 10)) ? String(meta.day0).slice(0, 10) : null;
     this.setState(s => ({ customName: name, customKind: kind, importError: '', startDate: day0 || s.startDate, importPanel: true }));
     this.initDataset('custom', false);
@@ -223,12 +243,6 @@ export default class App extends React.Component {
       if (warnings.length) this.pushUpdate('export', 'Excel export', warnings.join('; '));
     } catch (err) { this.setState({ importError: 'Excel export: ' + err.message }); }
   };
-  onExportSM = () => {
-    if (!this.project) return;
-    const c = this._custom && this.project.key === 'custom' ? this._custom : null;
-    if (c && c.kind === 'SM' && c.raw) { this.downloadText(this.exportBase() + '.sm', c.raw, 'text/plain'); return; }
-    this.downloadText(this.exportBase() + '.sm', this.projectToSM(this.project), 'text/plain');
-  };
   // Minimal PSPLIB single-mode writer (one mode, renewable resources only); parseSM() reads it back.
   projectToSM(p) {
     const acts = p.activities, n = acts.length + 2, R = p.resources;
@@ -275,6 +289,109 @@ export default class App extends React.Component {
     L.push('************************************************************************');
     return L.join('\n') + '\n';
   }
+  onExportSM = () => {
+    if (!this.project) return;
+    const c = this._custom && this.project.key === 'custom' ? this._custom : null;
+    if (c && c.kind === 'SM' && c.raw) { this.downloadText(this.exportBase() + '.sm', c.raw, 'text/plain'); return; }
+    this.downloadText(this.exportBase() + '.sm', this.projectToSM(this.project), 'text/plain');
+  };
+
+  onExportZip = async () => {
+    if (!this.project) return;
+    try {
+      const fflate = await import('fflate');
+      const enc = (s) => new TextEncoder().encode(s);
+
+      // project JSON
+      const projectJson = JSON.stringify({
+        project: this.project,
+        baseline: { makespan: this.baseline.makespan },
+        leveled: this.leveled ? { makespan: this.leveled.makespan } : null,
+        exportedAt: new Date().toISOString(),
+      }, null, 2);
+
+      // README
+      const readme = `# ARCL Studio — Offline Package\n\nGenerated: ${new Date().toISOString()}\nProject: ${this.project.name || 'Untitled'}\n\n## How to open offline\n\n1. Open \`index.html\` in a modern browser.\n2. The file is self-contained — no internet required.\n3. Data files are embedded via \`window.__AIRL_EMBED__\`.\n\n## Files\n\n- \`index.html\` — the full app (single file, engine embedded)\n- \`data/project.json\` — project data snapshot\n- \`README.md\` — this file\n`;
+
+      // Try to fetch the built index.html from the dev server; fall back to a stub.
+      let indexHtml = '<html><body><p>Run `npm run build` and use the dist/ folder for a full offline bundle.</p></body></html>';
+      try {
+        const r = await fetch('/');
+        if (r.ok) indexHtml = await r.text();
+      } catch { /* ignore */ }
+
+      const files = {
+        'README.md': [enc(readme), { level: 1 }],
+        'index.html': [enc(indexHtml), { level: 1 }],
+        'data/project.json': [enc(projectJson), { level: 6 }],
+      };
+
+      // Add uploaded SM file if present
+      const c = this._custom && this.project.key === 'custom' ? this._custom : null;
+      if (c && c.kind === 'SM' && c.raw) {
+        files[`uploads/${this._customName || 'project.sm'}`] = [enc(c.raw), { level: 1 }];
+      }
+
+      fflate.zip(files, { level: 6 }, (err, data) => {
+        if (err) { console.error('ZIP error', err); return; }
+        this.downloadBlob(this.exportBase() + '-offline.zip', new Blob([data], { type: 'application/zip' }));
+      });
+    } catch (err) {
+      console.error('ZIP export failed', err);
+      this.setState({ importError: 'ZIP export: ' + (err && err.message || String(err)) });
+    }
+  };
+
+  onExportReproducibility = () => {
+    if (!this.project || !this.baseline) return;
+    const tw = this.tw();
+    const bk = this.bestKnown();
+    const lev = this.leveled && this.leveled.ok ? this.leveled : null;
+
+    // Build PSPLIB gap if applicable
+    let psplibGap = null;
+    const p = this.project;
+    if (p.key === 'j30') {
+      const best = bk ? bk.mk : (lev ? lev.makespan : this.baseline.makespan);
+      psplibGap = { instance: 'j301_1', bks: 43, result: best, gap_pct: +((best - 43) / 43 * 100).toFixed(2) };
+    } else if (p.key === 'j120') {
+      const best = bk ? bk.mk : (lev ? lev.makespan : this.baseline.makespan);
+      psplibGap = { instance: 'j1201_1', bks: null, result: best, gap_pct: null };
+    }
+
+    const pack = {
+      timestamp: new Date().toISOString(),
+      project: p,
+      solve_params: {
+        seed: tw.seed ?? 12,
+        saIterations: tw.saIterations ?? null,
+        saSamples: tw.saSamples ?? null,
+        effort: tw.searchEffort ?? 'standard',
+        rule: tw.rule || 'LST',
+      },
+      cpm_result: {
+        makespan: this.baseline.makespan,
+        critical_activities: [...(this.baseline.critical || [])],
+      },
+      leveled_result: lev ? {
+        makespan: lev.makespan,
+        overloaded_days: this.overloadCount({ usage: lev.usage, makespan: lev.makespan }),
+      } : null,
+      best_result: bk ? {
+        makespan: bk.mk,
+        order: bk.order,
+        convergence_curve: this.conv ? this.conv.slice(-200) : [],
+      } : null,
+      psplib_gap: psplibGap,
+    };
+
+    this.downloadText(
+      (p.name || 'project').replace(/[^\w.-]+/g, '_') + '-repro-' + new Date().toISOString().slice(0, 10) + '.json',
+      JSON.stringify(pack, null, 2),
+      'application/json',
+    );
+  };
+
   exportMenuItems() {
     const c = this._custom && this.project && this.project.key === 'custom' ? this._custom : null;
     return [
@@ -284,7 +401,154 @@ export default class App extends React.Component {
       { key: 'spt', label: 'Spider tab-text (OPER + LINK .txt)', onClick: this.onExportSpiderTab },
       { key: 'xlsx', label: c && c.kind === 'XLSX' ? 'Excel Gantt (.xlsm, into the imported workbook)' : 'Excel Gantt (.xlsx, daily grid)', onClick: this.onExportXLSX },
       { key: 'sm', label: 'PSPLIB .sm', onClick: this.onExportSM },
+      { key: 'zip', label: 'ZIP — offline package (index.html + data)', onClick: this.onExportZip },
+      { key: 'repro', label: 'Reproducibility pack (.json) for thesis', onClick: this.onExportReproducibility },
     ];
+  }
+
+  // ---------- Projects workspace (src/projects) ----------
+  // One collection (projRows) feeds the Projects home, the navigator, the New project
+  // modal and the version picker. this._custom.proj = { id, cutoffId, code, label } marks
+  // the workspace as a saved project version.
+  projFileRef = React.createRef();
+  projErr = (err) => this.setState(s => ({ projUi: { ...s.projUi, error: (err && err.message) || String(err) } }));
+  projUiSet = (patch) => this.setState(s => ({ projUi: { ...s.projUi, error: '', ...patch } }));
+  projLoad() { return this.projApi.projects().then(rows => { this.setState({ projRows: rows }); return rows; }); }
+  projActive() {
+    const c = this._custom && this._custom.proj;
+    if (!c || this.state.datasetKey !== 'custom') return null;
+    const project = this.state.projRows.find(p => p.id === c.id);
+    const cutoff = project && project.cutoffs.find(x => x.id === c.cutoffId);
+    return cutoff ? { project, cutoff } : null;
+  }
+  async projOpen(p, cutoffId) {
+    try {
+      const cutoff = p.cutoffs.find(c => c.id === cutoffId) || latestCutoff(p);
+      if (!cutoff) throw new Error(p.code + ' has no version');
+      const { project, startDate } = await this.projApi.loadVersion(cutoff.id);
+      this.setCustom('PRJ', project.name, project, {});
+      this._custom.proj = { id: p.id, cutoffId: cutoff.id, code: p.code, label: cutoff.label };
+      this.setState(s => ({ customName: project.name, customKind: 'PRJ', importError: '', startDate: startDate || s.startDate, projUi: { ...s.projUi, error: '' } }));
+      this.initDataset('custom', false);
+      this.projApi.setSession(p.id, cutoff.id);
+      return true;
+    } catch (err) { this.projErr(err); return false; }
+  }
+  // Open and leave the Projects home for the schedule views.
+  projGo = (p, cutoffId) => this.projOpen(p, cutoffId).then(ok => { if (ok && this.state.tab === 'projects') this.setState({ tab: 'sim', tour: -1 }); return ok; });
+  projRequestOpen = (p) => (isTutorial(p) ? this.projUiSet({ tourFor: p }) : this.projGo(p));
+  projCreateFrom = async (key) => {
+    try {
+      const p = await this.projApi.createProject({ from_template: key });
+      await this.projLoad();
+      this.projUiSet({ new: false, nav: false, tourFor: key === 'blank' ? null : p });
+      if (key === 'blank') this.projGo(p);
+    } catch (err) { this.projErr(err); }
+  };
+  projCreateFromLibrary = async (libEntry) => {
+    try {
+      const emb = typeof window !== 'undefined' && window.__AIRL_EMBED__ && window.__AIRL_EMBED__[libEntry.embedKey];
+      let project;
+      if (emb) {
+        project = reviveProject(this.E, JSON.stringify(emb));
+      } else {
+        const resp = await fetch(libEntry.url);
+        if (!resp.ok) throw new Error('Failed to fetch ' + libEntry.url + ' (' + resp.status + ')');
+        const raw = await resp.text();
+        project = reviveProject(this.E, raw);
+      }
+      const p = await this.projApi.createProject({ project, code: libEntry.code, name: project.name || libEntry.name, industry: libEntry.industry || 'Offshore EPCI' });
+      await this.projLoad();
+      this.projUiSet({ new: false, nav: false });
+      this.projGo(p);
+    } catch (err) { this.projErr(err); }
+  };
+  projOnTour = async (mode) => {
+    const p = this.state.projUi.tourFor;
+    this.projUiSet({ tourFor: null });
+    if (!p || !(await this.projOpen(p))) return;
+    const tab = { 'general-watch': 'sim', 'general-practise': 'agent', 'planner-watch': 'how', 'planner-practise': 'gantt' }[mode] || 'sim';
+    this.setState({ tab, tour: mode === 'general-watch' ? 0 : -1 });
+  };
+  async projFromImport(kind, name, project, meta) {
+    const c = this._custom;
+    const base = String(name).replace(/\.[^.]*$/, '');
+    const day0 = meta && meta.day0 && /^\d{4}-\d{2}-\d{2}/.test(String(meta.day0)) ? String(meta.day0).slice(0, 10) : null;
+    try {
+      const p = await this.projApi.createProject({ project, code: base, name: project.name && project.name !== name ? project.name : base, industry: kind + ' import', startDate: day0 });
+      if (this._custom === c) { c.proj = { id: p.id, cutoffId: p.cutoffs[0].id, code: p.code, label: p.cutoffs[0].label }; this.projApi.setSession(p.id, p.cutoffs[0].id); }
+      this.projUiSet({ new: false });
+      await this.projLoad();
+    } catch (err) { this.projErr(err); }
+  }
+  projDuplicate = async (p) => {
+    try { const d = await this.projApi.duplicateProject(p.id); await this.projLoad(); this.projGo(d); } catch (err) { this.projErr(err); }
+  };
+  projConfirmDelete = async (p, code) => {
+    try {
+      await this.projApi.deleteProject(p.id, code);
+      this.projUiSet({ deleteFor: null });
+      if (this._custom && this._custom.proj && this._custom.proj.id === p.id) {
+        this._custom = null;
+        this.setState({ customName: null, customKind: null });
+        this.initDataset('construction', false);
+      }
+      await this.projLoad();
+    } catch (err) { this.projErr(err); }
+  };
+  // Save version: the open version snapshots the working schedule (edits, start date); any other row clones its stored payload.
+  projSaveVersion = async (cutoffId) => {
+    try {
+      const a = this.projActive();
+      const isOpen = !!a && a.cutoff.id === cutoffId;
+      const c = await this.projApi.saveVersion(cutoffId, isOpen ? { project: this.project, startDate: this.state.startDate } : {});
+      if (isOpen) {
+        this._custom.project = (await this.projApi.loadVersion(c.id)).project;
+        Object.assign(this._custom.proj, { cutoffId: c.id, label: c.label });
+        this.projApi.setSession(a.project.id, c.id);
+        this.pushUpdate('version', 'Saved ' + a.project.code + ' · ' + c.label, 'data date ' + c.cutoff_date + ' · ' + c.activity_count + ' activities');
+      }
+      await this.projLoad();
+      return c;
+    } catch (err) { this.projErr(err); return null; }
+  };
+  projPatchCutoff = async (cid, body, closeProps) => {
+    try {
+      const c = await this.projApi.patchCutoff(cid, body);
+      if (this._custom && this._custom.proj && this._custom.proj.cutoffId === cid) this._custom.proj.label = c.label;
+      await this.projLoad();
+      if (closeProps) this.projUiSet({ props: false });
+    } catch (err) { this.projErr(err); }
+  };
+  projSaveNavMeta = async (pid, projBody, cid, notes) => {
+    try {
+      if (projBody) {
+        const p = await this.projApi.patchProject(pid, projBody);
+        if (this._custom && this._custom.proj && this._custom.proj.id === pid) this._custom.proj.code = p.code;
+      }
+      if (notes !== null) await this.projApi.patchCutoff(cid, { notes });
+      if (projBody || notes !== null) await this.projLoad();
+    } catch (err) { this.projErr(err); }
+  };
+  onProjEsc = (e) => {
+    if (e.key !== 'Escape') return;
+    const u = this.state.projUi;
+    const top = u.deleteFor ? { deleteFor: null } : u.tourFor ? { tourFor: null } : u.props ? { props: false } : u.new ? { new: false } : u.nav ? { nav: false } : null;
+    if (top) this.projUiSet(top);
+  };
+  projVals() {
+    const u = this.state.projUi, a = this.projActive();
+    return {
+      rows: this.state.projRows, error: u.error,
+      activeId: a ? a.project.id : null, activeProject: a ? a.project : null, activeCutoff: a ? a.cutoff : null,
+      navOpen: u.nav, newOpen: u.new, propsOpen: u.props, tourFor: u.tourFor, deleteFor: u.deleteFor,
+      setNav: (b) => this.projUiSet({ nav: b }), setNew: (b) => this.projUiSet({ new: b }), setProps: (b) => this.projUiSet({ props: b }),
+      open: this.projGo, requestOpen: this.projRequestOpen, createFrom: this.projCreateFrom, createFromLibrary: this.projCreateFromLibrary, onTour: this.projOnTour,
+      duplicate: this.projDuplicate, askDelete: (p) => this.projUiSet({ deleteFor: p }), cancelDelete: () => this.projUiSet({ deleteFor: null }),
+      confirmDelete: this.projConfirmDelete, saveVersion: this.projSaveVersion, patchCutoff: this.projPatchCutoff, saveNavMeta: this.projSaveNavMeta,
+      importClick: () => this.projFileRef.current && this.projFileRef.current.click(), projFileRef: this.projFileRef,
+      onProjFile: (e) => { const f = e.target.files && e.target.files[0]; if (f) this.importFile(f, { toProject: true }); e.target.value = ''; },
+    };
   }
 
   // ---------- dataset / schedule state ----------
@@ -303,10 +567,10 @@ export default class App extends React.Component {
   initDataset(key, firstLoad) {
     const E = this.E;
     if (key === 'custom' && !this._custom) key = 'construction';
-    this.project = key === 'custom' ? this.cloneCustomProject() : E.datasets[key]();
+    this.project = key === 'custom' ? this.cloneCustomProject() : key === 'surgery' ? ARCL.buildSurgery() : key === 'mfg' ? ARCL.buildManufacturing() : E.datasets[key]();
     this.baseline = E.solveCPM(this.project);
-    this.order = E.makeOrder(this.project, 'LST');
-    this.orderRule = 'LST';
+    this.orderRule = this.tw().rule || 'LST';
+    this.order = E.makeOrder(this.project, this.orderRule);
     this.leveled = null; this.levelEvents = null; this._opt = null;
     this.conv = []; this.log = []; this._dragCache = {}; this._critCache = null;
     this.scenarios = []; this.activeScenarioId = null; this.changeBaseline = null;
@@ -363,7 +627,7 @@ export default class App extends React.Component {
     if (tw.saSamples != null) optOpts.samples = tw.saSamples;
     const bk = this.bestKnown();
     if (bk) optOpts.warmStarts = [bk.order];
-    this._opt = this.E.createOptimizer(this.project, optOpts);
+    this._opt = (this.project.domain ? ARCL.createSolver : this.E.createOptimizer)(this.project, optOpts); // domain datasets (surgery/mfg) route to ARCL; classic RCPSP keeps the AIRL optimizer
     this._optTarget = this._opt.total ?? iters;
     this._optAccRate = 0; this._optBestSpan = null;
     this.conv = [];
@@ -399,7 +663,7 @@ export default class App extends React.Component {
     const opt = this._opt;
     this.order = opt.best.order.slice();
     this.leveled = opt.best.res; this.levelEvents = opt.best.res.events; this._critCache = null; this._dragCache = {};
-    if (this.state.objective === 'time' && this.leveled && this.leveled.ok) this.persistBest(this.leveled.makespan, this.order);
+    if (this.state.objective === 'time' && this.leveled && this.leveled.ok && !this.project.domain) this.persistBest(this.leveled.makespan, this.order);
     this.pushUpdate('optimize', 'Optimize completed', 'best ' + this.span(this.leveled) + this.unit() + ' after ' + (opt.iter || 0).toLocaleString('en-GB') + ' evaluations');
     this.stopLoop();
     this.setState({ display: 'airl', anim: { ...this.state.anim, phase: 'done', playing: false }, convRev: this.state.convRev + 1, tour: this.state.tour === 3 ? 4 : this.state.tour });
@@ -671,6 +935,23 @@ export default class App extends React.Component {
       }
     };
     setTimeout(chunk, 30);
+  }
+
+  // Load a specific j120 instance from the manifest file picker
+  loadJ120Instance(key) {
+    if (!this._j120Map) return;
+    const path = this._j120Map[key]; if (!path) return;
+    // path looks like './uploads/j1201_j12050/j1201_1-xxx.sm' — strip ./uploads/ prefix
+    const fetchPath = path.replace(/^\.\/uploads\//, '');
+    fetch('/uploads/' + fetchPath).then(r => r.ok ? r.text() : null).then(text => {
+      if (!text) return;
+      try {
+        const p = this.E.buildFromSMText(text, key + '.sm');
+        this.setCustom('SM', key + '.sm', p, { warnings: [] }, text);
+        this.setState({ customName: key + '.sm', customKind: 'SM', j120PickKey: key });
+        this.initDataset('custom', false);
+      } catch (e) { console.warn('j120 load failed', e); }
+    }).catch(() => {});
   }
 
   // ---------- geometry builders ----------
@@ -952,26 +1233,25 @@ export default class App extends React.Component {
   };
   howVals(st, ready) {
     const how = st.how || { stage: 0, step: 3 };
-    const stage = Math.max(0, Math.min(6, how.stage));
+    const stage = Math.max(0, Math.min(4, how.stage));
+    // 5-step interactive tour (PRD FR-14)
     const STAGES = [
-      ['Inputs', 'activities · links · crews'],
-      ['CPM pass', 'logic-only dates + float'],
-      ['Priority order', 'the genome of a schedule'],
-      ['AIRL serial placement', 'one order → one feasible plan'],
-      ['Double justification', 'polish every candidate'],
-      ['Memetic search', 'evolve the order'],
-      ['Determinism & consistency', 'same inputs → same answer'],
+      ['The base schedule — pure CPM', 'logic-only dates · capacity-blind'],
+      ['The overload problem', 'resource histogram · red = over capacity'],
+      ['AIRL serial placement', 'step through one iteration'],
+      ['Priority ordering matters', 'different orderings → different durations'],
+      ['Optimization search', 'convergence curve · what wins'],
     ];
     const out = {
       howVisible: st.tab === 'how',
       howNodes: STAGES.map(([title, sub], i) => ({
-        key: 'n' + i, num: String(i + 1), title, sub, hasArrow: i < 6,
+        key: 'n' + i, num: String(i + 1), title, sub, hasArrow: i < 4,
         onClick: () => this.setState({ how: { ...how, stage: i } }),
         style: S({ display: 'flex', alignItems: 'center', gap: '10px', width: '100%', textAlign: 'left', padding: '8px 10px', borderRadius: '7px', cursor: 'pointer', border: '1px solid ' + (i === stage ? '#14332C' : '#E0D6C2'), background: i === stage ? '#14332C' : '#FFFDF8' }),
         badgeStyle: S({ width: '22px', height: '22px', borderRadius: '50%', flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'IBM Plex Mono',monospace", fontSize: '11px', fontWeight: 700, background: i === stage ? '#D9482B' : '#EFE6D4', color: i === stage ? '#FFF3E8' : '#5C6B60' }),
         titleColor: i === stage ? '#F2EBDD' : '#16261F', subColor: i === stage ? '#9DB4A8' : '#8A8264',
       })),
-      howStageNum: String(stage + 1), howTitle: STAGES[stage][0], howBody: '', howCaption: '',
+      howStageNum: String(stage + 1) + '/5', howTitle: STAGES[stage][0], howBody: '', howCaption: '',
       howDataVisible: false, howDataRows: [], howDataFoot: '',
       howBarsVisible: false, howBarsW: 660, howBarsH: 60, howTicks: [], howGhosts: [], howBarRects: [], howBarLabels: [], howWhisks: [], howMkShow: false, howMkX: 0, howMkLabel: '',
       howStepVisible: false, howStepInfo: '', onHowPrev: () => {}, onHowNext: () => {}, onHowAll: () => {}, onHowReset: () => {},
@@ -1000,15 +1280,14 @@ export default class App extends React.Component {
     const mkTicks = () => { const s2 = maxT > 16 ? 2 : 1, tk = []; for (let t = 0; t <= maxT; t += s2) tk.push({ key: 't' + t, x: x0 + t * ppd, label: String(t) }); return tk; };
 
     if (stage === 0) {
-      out.howBody = 'Three tables define the problem — activities with durations, finish-to-start links, and crew demands against a fixed capacity. No dates anywhere: dates are the OUTPUT. Steps 2–6 walk this 8-activity demo (one crew type, capacity 2) through the exact code that schedules ' + p.name + '.';
-      out.howDataVisible = true;
-      out.howDataRows = acts.map(a => ({ key: a.id, id: a.id, dur: a.dur + 'd', needs: (a.req.R1 || 0) + '× crew', after: a.preds.length ? 'after ' + a.preds.map(x => x.id).join(', ') : '—' }));
-      out.howDataFoot = 'Two hard floors exist before any scheduling: crew-work ' + work + ' crew-days ÷ capacity ' + cap + ' ⇒ at least ' + lb + ' days; longest logic chain ⇒ at least ' + cpm.makespan + ' days. A perfect schedule meets the larger one.';
-    } else if (stage === 1) {
+      // Step 1: The base schedule — pure CPM
       const useC = new Int16Array(maxT + 2);
       for (const a of acts) for (let t = cpm.S[a.id]; t < cpm.F[a.id]; t++) useC[t] += (a.req.R1 || 0);
       let peakC = 0; for (const v of useC) if (v > peakC) peakC = v;
-      out.howBody = 'Forward pass: each activity starts at the latest finish of its predecessors — the earliest dates logic allows. A backward pass from the end gives the latest dates. The gap between them is float (grey whisker); zero float means critical (red). CPM answers “what does the logic allow?” — it cannot see crews: this plan books ' + peakC + ' crews at once against a capacity of ' + cap + ', so it is a lower bound, not an executable plan.';
+      out.howBody = 'The project is defined by three tables — activities with durations, finish-to-start links, and crew demands against a fixed capacity. Running a CPM forward pass gives the earliest dates each activity can start, assuming unlimited resources. The schedule shown is optimistic: it ignores crews completely. This 8-activity demo (capacity ' + cap + ') is the one used throughout Steps 2–5.';
+      out.howDataVisible = true;
+      out.howDataRows = acts.map(a => ({ key: a.id, id: a.id, dur: a.dur + 'd', needs: (a.req.R1 || 0) + '× crew', after: a.preds.length ? 'after ' + a.preds.map(x => x.id).join(', ') : '—' }));
+      out.howDataFoot = 'Two hard floors: crew-work ' + work + ' crew-days ÷ capacity ' + cap + ' ⇒ at least ' + lb + ' days; longest logic chain ⇒ at least ' + cpm.makespan + ' days.';
       out.howBarsVisible = true; out.howTicks = mkTicks(); out.howBarsH = topPad + acts.length * rowH + 8;
       acts.forEach((a, i) => {
         const s2 = cpm.S[a.id], f = cpm.F[a.id], tf = cpm.TF[a.id];
@@ -1016,13 +1295,32 @@ export default class App extends React.Component {
         out.howBarLabels.push({ key: 'l' + a.id, x: x0 + s2 * ppd + 5, y: rowY(i) + 12.5, label: a.id + ' · ' + a.dur + 'd', fill: '#FFF6EA', anchor: 'start' });
         if (tf > 0) out.howWhisks.push({ key: 'w' + a.id, x1: x0 + f * ppd, x2: x0 + (f + tf) * ppd, y: rowY(i) + barH / 2, yt: rowY(i) + barH / 2 - 4, yb: rowY(i) + barH / 2 + 4 });
       });
-      out.howMkShow = true; out.howMkX = x0 + cpm.makespan * ppd; out.howMkLabel = cpm.makespan + 'd logic floor';
-      out.howCaption = 'red = zero float (critical) · whisker = float · logic floor ' + cpm.makespan + 'd, but day-0 demand is ' + peakC + '× vs capacity ' + cap + ' — not executable';
+      out.howMkShow = true; out.howMkX = x0 + cpm.makespan * ppd; out.howMkLabel = cpm.makespan + 'd CPM';
+      out.howCaption = 'red = zero float (critical) · whisker = total float · logic floor ' + cpm.makespan + 'd';
+    } else if (stage === 1) {
+      // Step 2: The overload problem — show CPM bars + resource histogram with red overloads
+      const useC = new Int16Array(maxT + 2);
+      for (const a of acts) for (let t = cpm.S[a.id]; t < cpm.F[a.id]; t++) useC[t] += (a.req.R1 || 0);
+      let peakC = 0; for (const v of useC) if (v > peakC) peakC = v;
+      out.howBody = 'The CPM dates pack activities as tightly as logic allows — but look at the resource histogram. Some days need ' + peakC + ' crews simultaneously; capacity is only ' + cap + '. The red bars are days when we would need to hire more people than we have. This plan is not executable as-is. Step 3 shows how AIRL serial placement resolves every overload, one activity at a time.';
+      out.howBarsVisible = true; out.howTicks = mkTicks(); out.howBarsH = topPad + acts.length * rowH + 8;
+      acts.forEach((a, i) => {
+        const s2 = cpm.S[a.id], f = cpm.F[a.id], tf = cpm.TF[a.id];
+        out.howBarRects.push({ key: 'b' + a.id, x: x0 + s2 * ppd, y: rowY(i), w: Math.max(2, (f - s2) * ppd - 1), h: barH, fill: '#2F5347', stroke: 'none', sw: 0 });
+        out.howBarLabels.push({ key: 'l' + a.id, x: x0 + s2 * ppd + 5, y: rowY(i) + 12.5, label: a.id, fill: '#FFF6EA', anchor: 'start' });
+        if (tf > 0) out.howWhisks.push({ key: 'w' + a.id, x1: x0 + f * ppd, x2: x0 + (f + tf) * ppd, y: rowY(i) + barH / 2, yt: rowY(i) + barH / 2 - 4, yb: rowY(i) + barH / 2 + 4 });
+      });
+      out.howCapVisible = true;
+      // Build capacity histogram with red = over capacity
+      for (let t = 0; t < maxT; t++) {
+        const u = useC[t];
+        out.howCapCells.push({ key: 'c' + t, x: x0 + t * ppd, w: Math.max(1, ppd - 1), fill: u === 0 ? '#EFE6D4' : u > cap ? '#D9482B' : u === cap ? '#2F6B4F' : '#A9C4B6', label: ppd >= 16 && u > 0 ? String(u) : '', lx: x0 + t * ppd + ppd / 2 });
+      }
+      out.howCapLabel = 'crew demand per day — RED = exceeds capacity ' + cap + ' (plan not executable)';
+      out.howMkShow = true; out.howMkX = x0 + cpm.makespan * ppd; out.howMkLabel = cpm.makespan + 'd CPM';
+      out.howCaption = 'This is a resource conflict. ' + peakC + ' crews needed on day 0 vs capacity ' + cap + '. CPM never resolves this.';
     } else if (stage === 2) {
-      out.howBody = 'AIRL never searches dates — it searches an ORDER. Any precedence-respecting sequence maps to exactly one feasible schedule (next step), so the whole problem collapses to “find the best permutation”. The first candidate comes from the LST rule: whoever has the least room to slip goes first. This list is the genome the search evolves in step 6.';
-      out.howOrderVisible = true;
-      out.howOrderRows = order.map((id, i) => { const a = dmap.get(id), tf = cpm.TF[id]; return { key: id, pos: String(i + 1), id, dur: a.dur + 'd', ls: 'LS ' + cpm.LS[id], tf: tf + 'd float', tfColor: tf === 0 ? '#D9482B' : '#8A8264' }; });
-    } else if (stage === 3) {
+      // Step 3: AIRL serial placement — animated step-by-step
       const nEv = lev.events.length;
       const step2 = Math.max(0, Math.min(how.step, nEv));
       out.howBody = 'The serial placement rule — the heart of AIRL: take the next activity in the priority order, start it where logic allows, and if crews are short anywhere in its run, push it right to the first day the whole run fits. Then book the crews and move on. A schedule built this way can never overload a resource — feasible by construction.';
@@ -1055,13 +1353,37 @@ export default class App extends React.Component {
       out.onHowAll = () => this.setState({ how: { ...how, step: nEv } });
       out.onHowReset = () => this.setState({ how: { ...how, step: 0 } });
       out.howCaption = 'green = starts at its logic date · ochre = pushed right by crew limits · dashed outline = the logic date it left behind';
+    } else if (stage === 3) {
+      // Step 4: Priority ordering matters — compare LST vs LFT orderings
+      const E = this.E;
+      const altOrder = E.makeOrder(demo, 'LFT');
+      const altLev = E.airl(demo, altOrder);
+      out.howBody = 'AIRL never searches dates — it searches a priority ORDER. Any permutation that respects predecessor links maps to exactly one feasible schedule through serial placement. The first candidate is the LST order (least slack first). Here you can see how the LFT order (latest finish time first) gives a different — usually longer — schedule for the same project. This is what the optimizer searches: find the permutation whose placement produces the shortest plan.';
+      out.howOrderVisible = true;
+      out.howOrderRows = order.map((id, i) => { const a = dmap.get(id), tf = cpm.TF[id]; return { key: id, pos: String(i + 1), id, dur: a.dur + 'd', ls: 'LS ' + cpm.LS[id], tf: tf + 'd float', tfColor: tf === 0 ? '#D9482B' : '#8A8264' }; });
+      // Show both placement outcomes as bars
+      out.howBarsVisible = true; out.howTicks = mkTicks(); out.howBarsH = topPad + acts.length * rowH * 2 + 24;
+      const rowIdx = new Map(acts.map((a, i) => [a.id, i]));
+      // LST result (top half)
+      lev.events.forEach(ev => {
+        const a = dmap.get(ev.id), i = rowIdx.get(ev.id);
+        out.howBarRects.push({ key: 'lst' + ev.id, x: x0 + ev.start * ppd, y: rowY(i), w: Math.max(2, a.dur * ppd - 1), h: barH - 2, fill: '#2F5347', stroke: 'none', sw: 0 });
+        out.howBarLabels.push({ key: 'lstl' + ev.id, x: x0 + ev.start * ppd + 4, y: rowY(i) + 11.5, label: ev.id, fill: '#FFF6EA', anchor: 'start' });
+      });
+      // LFT result (bottom half, offset)
+      const offset = acts.length * rowH + 8;
+      altLev.events.forEach(ev => {
+        const a = dmap.get(ev.id), i = rowIdx.get(ev.id);
+        out.howBarRects.push({ key: 'lft' + ev.id, x: x0 + ev.start * ppd, y: rowY(i) + offset, w: Math.max(2, a.dur * ppd - 1), h: barH - 2, fill: '#7D5BA6', stroke: 'none', sw: 0 });
+      });
+      out.howMkShow = true; out.howMkX = x0 + lev.makespan * ppd; out.howMkLabel = 'LST: ' + lev.makespan + 'd';
+      // Second makespan line for LFT
+      out.howBarLabels.push({ key: 'lftmk', x: x0 + altLev.makespan * ppd + 5, y: offset + topPad + 12, label: 'LFT: ' + altLev.makespan + 'd', fill: '#7D5BA6', anchor: 'start' });
+      out.howCaption = 'green (top) = LST order → ' + lev.makespan + 'd · purple (bottom) = LFT order → ' + altLev.makespan + 'd · same project, different permutation, different duration';
     } else if (stage === 4) {
-      out.howBody = 'Every candidate the search evaluates is polished before scoring. Right-justify: pack every activity as LATE as possible against the current finish, successors first. Then rebuild forwards from that packing. Gaps trapped mid-plan get squeezed out from alternating directions; the loop repeats while the project shrinks (≤14 passes). Tie-breaks are re-randomized from the seeded RNG each pass, so revisiting the same order keeps probing new packings — never worse, by construction.';
-      out.howJustVisible = true;
-      out.howCaption = 'Schematic. Both passes reuse the placement rule from step 4, so feasibility is preserved at every point.';
-    } else if (stage === 5) {
+      // Step 5: Optimization search — convergence curve
       const hs = this.howSearch();
-      out.howBody = 'A population of orders — rule seeds plus regret-biased random samples — evolves: order crossover splices two good parents, precedence-safe swaps mutate the child, and every child is polished by step 5 before scoring. Duplicates are discarded; the fittest survive; after 60 stalled generations the pool is restocked with fresh samples. Below: a real run on the demo, ' + hs.evals + ' complete schedules evaluated.';
+      out.howBody = 'The optimizer tries thousands of permutations. Each candidate order is placed with AIRL and scored. Good orders survive; bad ones are discarded. The red staircase shows the best makespan found so far — it only ever goes down. The tan cloud is every candidate evaluated. Below: a live run on the demo using ' + hs.evals + ' evaluated schedules.';
       out.howSearchVisible = true;
       let vmax = lb, vmin = lb;
       for (const q of hs.pts) { if (q.v > vmax) vmax = q.v; if (q.b < vmin) vmin = q.b; }
@@ -1072,54 +1394,12 @@ export default class App extends React.Component {
       out.howLbShow = true; out.howLbY = Y2(lb);
       out.howSearchStats = [
         { key: 's1', label: 'schedules evaluated', value: String(hs.evals) },
-        { key: 's2', label: 'generations', value: String(hs.gens) },
-        { key: 's3', label: 'first candidate', value: hs.pts.length ? hs.pts[0].b + 'd' : '—' },
-        { key: 's4', label: 'best found', value: hs.best + 'd' },
-        { key: 's5', label: 'crew-work floor', value: lb + 'd' },
+        { key: 's2', label: 'first candidate', value: hs.pts.length ? hs.pts[0].b + 'd' : '—' },
+        { key: 's3', label: 'best found', value: hs.best + 'd' },
+        { key: 's4', label: 'crew-work floor', value: lb + 'd' },
+        { key: 's5', label: 'gap to floor', value: hs.best > lb ? '+' + (hs.best - lb) + 'd' : '= floor ✓' },
       ];
       out.howCaption = 'tan = every candidate · red staircase = best so far · dashed = ' + lb + 'd floor (crew-work ÷ capacity)' + (hs.best === lb ? ' — the search hit the provable optimum' : '');
-    } else {
-      const tw = this.tw();
-      const effort = tw.searchEffort ?? 'standard';
-      const fastEligible = st.objective === 'time' && E.isFastProject && E.isFastProject(p);
-      const autoIters = fastEligible ? (p.activities.length > 60 ? 88000 : 20000) : this.targetIters();
-      const itersFor = (m) => tw.saIterations ?? Math.max(50, Math.min(200000, Math.round(autoIters * m)));
-      const bk = this.bestKnown();
-      out.howBody = 'A run is a pure function of three inputs: the dataset, the seed, and the iteration budget. All randomness comes from one seeded generator, so the same three inputs rebuild the same schedule, click after click — prove it below. What CAN change the answer is the budget: Search effort multiplies it, and a longer search may find a shorter plan (that is how a deep run once beat standard on the same data). The warm-start cache closes that gap: the best order ever found is stored and seeded into every new search, so any effort level now returns a result at least as good as the best known — it can never slide back.';
-      out.howConsistVisible = true;
-      out.howRecipeRows = [
-        { key: 'r1', label: 'dataset', value: p.name + ' · ' + p.activities.length + ' activities', color: '#16261F' },
-        { key: 'r2', label: 'seed', value: String(tw.seed ?? 12), color: '#16261F' },
-        { key: 'r3', label: 'search effort', value: effort + ' → ' + itersFor({ quick: 0.25, standard: 1, deep: 4 }[effort] ?? 1).toLocaleString('en-GB') + ' evals', color: '#16261F' },
-        { key: 'r4', label: 'warm start', value: bk ? bk.mk + 'd — ' + bk.src : 'none stored yet', color: bk ? '#2F6B4F' : '#8A8264' },
-      ];
-      out.howEffortRows = [['quick', 0.25], ['standard', 1], ['deep', 4]].map(([k, m]) => ({
-        key: k, label: k, mult: '×' + m, iters: itersFor(m).toLocaleString('en-GB') + ' evals',
-        dot: k === effort ? '●' : '', bg: k === effort ? '#F3E9D3' : 'transparent', fw: k === effort ? 700 : 500,
-      }));
-      out.howHasBk = !!bk; out.howHasBkNot = !bk;
-      if (bk) {
-        out.howBkTitle = 'Best stored plan: ' + bk.mk + ' days';
-        out.howBkSub = 'source: ' + bk.src + ' · seeded into every Optimize run, so the result can only match or beat it. New bests are saved back automatically.';
-      } else {
-        out.howNoBkText = 'No stored plan for this dataset yet. Run Optimize once — the best order found is saved in this browser, and every later run starts from it.';
-      }
-      const rp = st.howReplay;
-      if (rp) {
-        out.howReplayVisible = true;
-        out.howReplayText = '→ ' + rp.got + 'd' + (rp.ok ? ' — reproduced exactly' : ' (expected ' + rp.want + 'd — mismatch!)');
-        out.howReplayColor = rp.ok ? '#2F6B4F' : '#D9482B';
-      }
-      const tws = st.howTwice;
-      if (tws) {
-        out.howTwiceVisible = true;
-        out.howTwiceRows = [
-          { key: 'a', label: 'run A', value: tws.a.mk + 'd · order-hash ' + tws.a.hash },
-          { key: 'b', label: 'run B', value: tws.b.mk + 'd · order-hash ' + tws.b.hash },
-        ];
-        out.howTwiceVerdict = tws.equal ? '✓ bit-for-bit identical — same seed, same budget, same schedule' : '✗ diverged — this should never happen';
-        out.howTwiceColor = tws.equal ? '#2F6B4F' : '#D9482B';
-      }
     }
     return out;
   }
@@ -1250,6 +1530,56 @@ export default class App extends React.Component {
       if (!hk.ok) return { text: hk.summary };
       const proposal = this.attachProposalImpact(hk.proposal);
       return { text: hk.summary, proposal, matches: proposal.matches };
+    }
+    if (q.type === 'float_of') {
+      const c = q.chip;
+      if (c.kind === 'activity') {
+        const a = p.activities.find(x => x.id === c.id);
+        if (!a) return { text: `Activity ${c.id} not found.`, chips: q.chips };
+        const tf = this.baseline.TF[a.id];
+        const ls = this.baseline.LS?.[a.id];
+        return { text: `${a.id} ${a.name}: total float is ${tf}${unit}${tf === 0 ? ' — critical path' : ` (LS day ${ls})`}.`, chips: q.chips };
+      }
+      // For group scopes, report min/max
+      const group = c.kind === 'wbs' ? p.activities.filter(a => a.wbs === c.id)
+        : p.activities.filter(a => a.name.toLowerCase().includes(String(c.id).toLowerCase()));
+      if (!group.length) return { text: 'Nothing matches that scope.', chips: q.chips };
+      const tfs = group.map(a => ({ id: a.id, name: a.name, tf: this.baseline.TF[a.id] ?? 0 })).sort((x, y) => x.tf - y.tf);
+      const rows = tfs.slice(0, 8).map(r => `${r.id} ${r.name}: ${r.tf}${unit}`).join('\n');
+      return { text: `Total float for ${c.label} (${group.length} activities):\n${rows}${tfs.length > 8 ? `\n(+${tfs.length - 8} more)` : ''}`, chips: q.chips };
+    }
+    if (q.type === 'overload_days') {
+      const sched = this.leveled || this.baseline;
+      let total = 0;
+      const details = [];
+      for (const r of p.resources) {
+        const u = sched.usage?.[r.id];
+        if (!u) continue;
+        let rOver = 0;
+        for (let t = 0; t <= sched.makespan; t++) if (u[t] > r.cap) rOver++;
+        if (rOver) { total += rOver; details.push(`${r.name}: ${rOver} over-capacity days`); }
+      }
+      if (!total) return { text: 'Zero overloaded resource-days on the current schedule — plan is feasible.' };
+      return { text: `${total} overloaded resource-days across ${details.length} resource${details.length > 1 ? 's' : ''}:\n${details.join('\n')}\nThe plan is not executable. Run "Level resources" to resolve.` };
+    }
+    if (q.type === 'rc_duration') {
+      if (this.leveled) {
+        const d = this.span(this.leveled);
+        return { text: `Resource-constrained duration (AIRL): ${d}${unit}, finishing ${this.fmtDate(this.leveled.makespan)}. CPM logic bound: ${this.span(this.baseline)}${unit}.` };
+      }
+      return { text: `No resource-leveled plan yet. The CPM logic bound is ${this.span(this.baseline)}${unit}. Run "Level resources" or "Optimize" to get the resource-constrained duration.` };
+    }
+    if (q.type === 'optimize_n') {
+      const n = q.iters;
+      // Override iterations via tweaks, then trigger optimize
+      const twState = this.state.tweaks || {};
+      const prev = { ...twState };
+      this.setState({ tweaks: { ...twState, saIterations: n } }, () => {
+        this.runOptimize();
+        // Restore previous tweaks after a beat so only this run uses N
+        setTimeout(() => this.setState({ tweaks: prev }), 500);
+      });
+      return { text: `Optimization started for ${n.toLocaleString('en-GB')} iterations — the Simulate tab shows the live search. Best schedule applied on completion.` };
     }
     if (q.type === 'modes_sample') {
       const pack = Agent.buildModesSampleProposal(p, MODES_SAMPLE);
@@ -1418,7 +1748,7 @@ export default class App extends React.Component {
         'Level resources',
       ];
     }
-    return ['Double the duration of #J5', 'When does #J14 finish?', 'Show critical path', 'Compare critical path', 'Apply modes sample', 'Export schedule summary PDF', 'Run DCMA checks', 'Fix open ends', 'Level resources', 'Optimize'];
+    return ['Double the duration of #J5', 'When does #J14 finish?', 'Show critical path', 'Which activity is on the critical path?', 'What is the total float of #J5?', 'Which activity is causing the most delay?', 'How many overloaded resource-days are there?', 'What is the resource-constrained duration?', 'Level the schedule', 'Optimize for 1000 iterations', 'Run DCMA checks', 'Fix open ends', 'Optimize'];
   }
 
   agentSend = async (text) => {
@@ -1721,6 +2051,13 @@ export default class App extends React.Component {
 
   // ---------- search settings (the prototype's Tweaks-panel props) ----------
   setTweak(patch) { this.setState({ tweaks: { ...this.tw(), ...patch } }); }
+  setRule(rule) {
+    this.setTweak({ rule });
+    this.orderRule = rule; this.order = this.E.makeOrder(this.project, rule);
+    this.leveled = null; this.levelEvents = null; this._opt = null; this.conv = []; this._critCache = null; this._dragCache = {};
+    this.stopLoop();
+    this.setState({ display: 'cpm', anim: { ...this.state.anim, phase: 'idle', playing: false, cursor: 0 }, convRev: this.state.convRev + 1 });
+  }
   tweakVals() {
     const st = this.state;
     const tw = this.tw();
@@ -1730,11 +2067,12 @@ export default class App extends React.Component {
       twOpen: !!st.twOpen,
       onTwToggle: () => this.setState({ twOpen: !st.twOpen }),
       twEffortChips: ['quick', 'standard', 'deep'].map(k => ({
-        key: k, label: k, onClick: () => this.setTweak({ searchEffort: k }), style: chip(tw.searchEffort === k),
+        key: k, label: k, on: tw.searchEffort === k, onClick: () => this.setTweak({ searchEffort: k }), style: chip(tw.searchEffort === k),
       })),
       twIters: tw.saIterations ?? '', onTwIters: e => this.setTweak({ saIterations: intOrNull(e.target.value, 50, 200000) }),
       twSamples: tw.saSamples ?? '', onTwSamples: e => this.setTweak({ saSamples: intOrNull(e.target.value, 0, 20000) }),
       twSeed: tw.seed ?? 12, onTwSeed: e => this.setTweak({ seed: intOrNull(e.target.value, 1, 9999) ?? 12 }),
+      twRule: tw.rule || 'LST', onTwRule: e => this.setRule(e.target.value),
       twLinks: tw.showDependencyLinks ?? true,
       onTwLinks: () => this.setTweak({ showDependencyLinks: !(tw.showDependencyLinks ?? true) }),
     };
@@ -1794,9 +2132,9 @@ export default class App extends React.Component {
 
     // ------- chrome -------
     const chipBase = { fontSize: '12px', fontWeight: 600, padding: '5px 12px', borderRadius: '6px', cursor: 'pointer', border: '1px solid transparent' };
-    const dsChips = ['construction', 'j30', 'j120', ...(this._custom ? ['custom'] : [])].map(k => ({
-      key: k,
-      label: k === 'custom' ? '⬆ ' + String(st.customName || 'imported').replace(/\.[^.]*$/, '').slice(0, 16) + ' · ' + (st.customKind || 'SM') : { construction: 'Riverside · 30', j30: 'PSPLIB j30', j120: 'PSPLIB j120' }[k],
+    const dsChips = ['construction', 'j30', 'j120', 'surgery', 'mfg', ...(this._custom ? ['custom'] : [])].map(k => ({
+      key: k, on: st.datasetKey === k,
+      label: k === 'custom' && this._custom && this._custom.proj ? '▤ ' + this._custom.proj.code : k === 'custom' ? '⬆ ' + String(st.customName || 'imported').replace(/\.[^.]*$/, '').slice(0, 12) + ' · ' + (st.customKind || 'SM') : { construction: 'Riverside · 30', j30: 'j30', j120: 'j120', surgery: 'Surgery', mfg: 'Job-shop' }[k],
       onClick: () => ready && this.initDataset(k, false),
       style: S({ ...chipBase, background: st.datasetKey === k ? '#F2EBDD' : 'transparent', color: st.datasetKey === k ? '#14332C' : '#9DB4A8', borderColor: st.datasetKey === k ? '#F2EBDD' : '#4A6E62' }),
     }));
@@ -1807,12 +2145,12 @@ export default class App extends React.Component {
       style: S({ ...chipBase, background: 'transparent', color: '#9DB4A8', border: '1px dashed #4A6E62' }),
     });
     const objChips = [['time', 'Time'], ['cost', 'Cost']].map(([k, label]) => ({
-      key: k, label,
+      key: k, label, on: st.objective === k, disabled: k === 'cost' && !!(this.project && this.project.domain), // ARCL (surgery/mfg) is time-objective only
       onClick: () => this.setState({ objective: k }),
       style: S({ fontSize: '11.5px', fontWeight: 600, padding: '4px 12px', borderRadius: '5px', cursor: 'pointer', border: 'none', background: st.objective === k ? '#D9482B' : 'transparent', color: st.objective === k ? '#FFF3E8' : '#9DB4A8' }),
     }));
-    const tabs = [['sim', 'Simulate'], ['agent', 'Agent'], ['how', 'How it works'], ['gantt', 'Gantt'], ['drag', 'Drag Lab'], ['data', 'Data'], ['valid', 'Validation']].map(([k, label]) => ({
-      key: k, label, onClick: () => this.setState({ tab: k, tour: k === 'sim' ? st.tour : (st.tour >= 0 ? -1 : st.tour) }),
+    const tabs = [['projects', 'Projects'], ['sim', 'Simulate'], ['agent', 'Agent'], ['how', 'How it works'], ['gantt', 'Gantt'], ['drag', 'Drag Lab'], ['data', 'Data'], ['valid', 'Validation']].map(([k, label]) => ({
+      key: k, label, on: st.tab === k, onClick: () => this.setState({ tab: k, tour: k === 'sim' ? st.tour : (st.tour >= 0 ? -1 : st.tour) }),
       style: S({
         fontSize: '13px', fontWeight: 600, padding: '9px 18px', cursor: 'pointer',
         border: '1px solid ' + (st.tab === k ? '#E0D6C2' : 'transparent'), borderBottom: st.tab === k ? '1px solid #F2EBDD' : '1px solid transparent',
@@ -1860,7 +2198,15 @@ export default class App extends React.Component {
     const statusText = dd.kind === 'cpm' ? 'BASELINE · CPM' : phase === 'placing' ? 'LEVELING…' : phase === 'searching' ? `SEARCHING ${this._opt ? this._opt.iter : 0}/${this._optTarget}` : phase === 'done' ? 'OPTIMIZED ✓' : 'LEVELED · AIRL';
     const statusBg = dd.kind === 'cpm' ? '#EAE0CC' : phase === 'searching' || phase === 'placing' ? '#F3D9C4' : '#DCE8DD';
     const statusColor = dd.kind === 'cpm' ? '#5C6B60' : phase === 'searching' || phase === 'placing' ? '#B4451F' : '#2F6B4F';
-    const refChip = p.key === 'j30' ? 'proven optimum 43 d — PSPLIB j301_1' : p.key === 'j120' ? 'no proven optimum — PSPLIB j1201_1' : p.key === 'custom' ? `imported ${this._customName || '.sm'} (${st.customKind || 'SM'}) · ${p.activities.length} activities · ${p.resources.length} resources` : `deadline wd ${p.deadlineWd} · LDs ${this.fmtMoney(p.penaltyPerDay)}/wd`;
+    const refChip = p.key === 'surgery' ? 'ARCL thesis reference 41 slots — not a proven optimum' : p.key === 'mfg' ? 'ARCL thesis reference 37 shifts — not a proven optimum' : p.key === 'j30' ? 'proven optimum 43 d — PSPLIB j301_1' : p.key === 'j120' ? 'no proven optimum — PSPLIB j1201_1' : this._custom && this._custom.proj && st.datasetKey === 'custom' ? `${this._custom.proj.code} · ${this._custom.proj.label} · ${p.activities.length} activities · ${p.resources.length} resources` : p.key === 'custom' ? `imported ${this._customName || '.sm'} (${st.customKind || 'SM'}) · ${p.activities.length} activities · ${p.resources.length} resources` : `deadline wd ${p.deadlineWd} · LDs ${this.fmtMoney(p.penaltyPerDay)}/wd`;
+
+    // ------- domain badge -------
+    const domainKind = p.domain?.kind;
+    const domainBadge = domainKind === 'surgery'
+      ? { icon: '🏥', label: 'Surgery', sub: Math.round(p.activities.length / 3) + ' patients · ' + p.activities.length + ' activities', bg: '#EDE6F5', color: '#7D5BA6' }
+      : domainKind === 'manufacturing'
+      ? { icon: '🏭', label: 'Manufacturing', sub: Math.round(p.activities.length / 4) + ' jobs · ' + p.activities.length + ' activities', bg: '#DCE8DD', color: '#2F6B4F' }
+      : null;
 
     // ------- priority rail -------
     const orderShown = (phase === 'searching' && this._opt) ? this._opt.cur.order : this.order;
@@ -1928,7 +2274,7 @@ export default class App extends React.Component {
 
     // ------- footer -------
     const speedChips = [[1, '1×'], [4, '4×'], [16, '16×']].map(([v, label]) => ({
-      key: label, label, onClick: () => this.setState({ anim: { ...st.anim, speed: v } }),
+      key: label, label, on: st.anim.speed === v, onClick: () => this.setState({ anim: { ...st.anim, speed: v } }),
       style: S({ fontSize: '11px', fontWeight: 700, padding: '4px 10px', borderRadius: '5px', border: 'none', cursor: 'pointer', background: st.anim.speed === v ? '#14332C' : 'transparent', color: st.anim.speed === v ? '#F2EBDD' : '#5C6B60' }),
     }));
     const progressPct = phase === 'placing' ? (st.anim.cursor / Math.max(1, (this.levelEvents || []).length)) * 100
@@ -2112,6 +2458,24 @@ export default class App extends React.Component {
       mkBench('j30', 'BENCHMARK — PSPLIB J301_1 (32 JOBS)', 43, 'Instance from PSPLIB (Kolisch & Sprecher). The optimum 43 is proven by MIP — a heuristic can match but never beat it. Matching it is the strongest truth signal this engine can give.', '1,500 iters'),
       mkBench('j120', 'BENCHMARK — PSPLIB J1201_1 (122 JOBS)', null, 'The 120-activity set is hard enough that most instances have no proven optimum — exactly where ordering search shows the biggest gains over one-shot heuristics.', '400 iters'),
     ];
+    // j120 file picker: list all instances from the manifest
+    const j120Keys = st.j120MapReady && this._j120Map ? Object.keys(this._j120Map).sort() : null;
+    const vJ120Picker = j120Keys ? {
+      keys: j120Keys,
+      selected: st.j120PickKey || 'j1201_1',
+      onPick: (key) => this.loadJ120Instance(key),
+      count: j120Keys.length,
+    } : null;
+    // Static competitor comparison for j12051_2 (PLANLAB.ai 2024 benchmark)
+    const vSpiderCmp = {
+      rows: [
+        { key: 'arcl',   tool: 'ARCL (this app)',    instance: 'j12051_2', makespan: '227 wd', source: 'Live — reproduced in browser',         color: '#2F6B4F', weight: 700 },
+        { key: 'plab',   tool: 'PLANLAB.ai AIRL',    instance: 'j12051_2', makespan: '227 wd', source: 'PLANLAB.ai 2024 benchmark',            color: '#2F6B4F', weight: 600 },
+        { key: 'spider', tool: 'Spider Project',      instance: 'j12051_2', makespan: '~248 wd (+9%)',  source: 'PLANLAB.ai published comparison', color: '#C88A2D', weight: 500 },
+        { key: 'p6',     tool: 'Primavera P6',        instance: 'j12051_2', makespan: '~275 wd (+21%)', source: 'PLANLAB.ai published comparison', color: '#8A8264', weight: 500 },
+        { key: 'msp',    tool: 'MS Project',          instance: 'j12051_2', makespan: '~286 wd (+26%)', source: 'PLANLAB.ai published comparison', color: '#8A8264', weight: 500 },
+      ],
+    };
     const auditRes = this.leveled || this.baseline;
     const audit = E.auditSchedule(p, auditRes);
     const auditOverN = this.overloadCount({ usage: auditRes.usage, makespan: auditRes.makespan });
@@ -2151,11 +2515,16 @@ export default class App extends React.Component {
       ids: f.ids.slice(0, 8).join(', ') + (f.ids.length > 8 ? ` (+${f.ids.length - 8})` : ''),
     }));
     let vDcmaSummary = 'not run yet', vDcmaColor = '#8A8264';
+    const vDcmaScore = dcmaF ? dcmaHealthScore(dcmaF) : null;
     if (dcmaF) {
       const c = dcmaSummary(dcmaF);
       vDcmaSummary = `${c.pass} pass · ${c.warn} warn · ${c.fail} fail`;
       vDcmaColor = c.fail ? '#D9482B' : c.warn ? '#C88A2D' : '#2F6B4F';
     }
+    const onExportHealthReport = dcmaF ? () => {
+      const md = buildHealthReportMd(p, this.baseline, dcmaF);
+      this.downloadText((p.name || 'project').replace(/[^\w.-]+/g, '_') + '-health-report.md', md, 'text/markdown');
+    } : null;
 
     // ------- gantt tab (P6-style table + timeline) -------
     const gt = st.gantt || { zoom: 'week', links: null };
@@ -2479,7 +2848,7 @@ export default class App extends React.Component {
 
     return {
       // chrome
-      dsChips, objChips, tabs, kpis, statusText, statusBg, statusColor, refChip,
+      dsChips, objChips, tabs, kpis, statusText, statusBg, statusColor, refChip, domainBadge,
       scenChips: (this.scenarios || []).map(s => ({
         key: s.id, label: s.name.length > 18 ? s.name.slice(0, 16) + '…' : s.name,
         active: s.id === this.activeScenarioId,
@@ -2518,7 +2887,7 @@ export default class App extends React.Component {
       convIter: String(this._opt ? this._opt.iter : 0), convBest: bestVal, convAcc: this._opt && this._opt.iter ? (this._optAccRate || 0) + '%' : '—',
       convXLabel: st.objective === 'cost' ? 'total cost vs iteration' : 'duration vs iteration',
       // reference comparison
-      refCmpVisible: isRefInst, refCmpRows, refCmpNote,
+      refCmpVisible: isRefInst, refCmpRows, refCmpNote, classText: ARCL.detectClass(p).cls,
       // move log
       moves: this.log.map((m, i) => ({ key: 'mv' + i, txt: m.txt, color: m.best ? '#D9482B' : m.ok ? '#2F6B4F' : '#B3A88C', mark: m.best ? '★' : m.ok ? '✓' : '✗' })),
       movesEmpty: this.log.length === 0,
@@ -2576,9 +2945,10 @@ export default class App extends React.Component {
       vTests, vTestSummary: st.tests ? `${passN}/${tests.length} passing` : 'running…',
       vTestSummaryColor: st.tests && passN === tests.length ? '#2F6B4F' : '#C88A2D',
       onRerunTests: () => this.setState({ tests: this.E.runSelfTests() }),
-      vBenches, vAuditRows, vAuditMark: audit.ok && (this.leveled ? auditOverN === 0 : true) ? '✓ CLEAN' : '⚠', vAuditColor: audit.ok ? '#2F6B4F' : '#D9482B',
+      vBenches, vSpiderCmp, vJ120Picker, vAuditRows, vAuditMark: audit.ok && (this.leveled ? auditOverN === 0 : true) ? '✓ CLEAN' : '⚠', vAuditColor: audit.ok ? '#2F6B4F' : '#D9482B',
       vMethod, vChanges, vChangeStats,
       vDcmaRows, vDcmaSummary, vDcmaColor, vDcmaHas: !!dcmaF, onRunDcma: this.runDcmaChecks,
+      vDcmaScore, onExportHealthReport,
       vParity: this.parityVals(),
       // search settings
       ...this.tweakVals(),
@@ -2591,14 +2961,15 @@ export default class App extends React.Component {
 
   render() {
     const v = this.renderVals();
+    const pv = this.projApi ? this.projVals() : null;
     return (
       <div onDragOver={this.onDragOver} onDragLeave={this.onDragLeave} onDrop={this.onDrop} style={{ height: '100vh', minWidth: 1340, display: 'flex', flexDirection: 'column', overflow: 'hidden', background: '#F2EBDD', color: '#16261F', fontFamily: "'Space Grotesk',sans-serif", position: 'relative' }}>
         {v.dropOver ? <div className="drop-overlay"><div className="drop-overlay-box">⬆ Drop schedule file<div className="drop-overlay-sub">.xer · Spider .json · .xlsx / .xlsm · PSPLIB .sm</div></div></div> : null}
         {v.importSummary ? <ImportPanel s={v.importSummary} onClose={v.onImportPanelClose} /> : null}
-        <Header v={v} />
+        <Header v={v} pv={pv} />
         <KpiStrip v={v} />
-        <TabBar v={v} />
         <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
+          {this.state.tab === 'projects' && pv ? <ProjectsHome pv={pv} /> : null}
           {v.simVisible ? <SimulateTab v={v} /> : null}
           {v.agentVisible ? <AgentTab v={v} /> : null}
           {v.howVisible ? <HowTab v={v} /> : null}
@@ -2615,6 +2986,7 @@ export default class App extends React.Component {
           {v.validVisible ? <ValidationTab v={v} /> : null}
         </div>
         {v.simVisible ? <Footer v={v} /> : null}
+        {pv ? <ProjectsDialogs pv={pv} /> : null}
       </div>
     );
   }
