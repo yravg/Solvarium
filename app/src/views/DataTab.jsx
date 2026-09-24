@@ -39,8 +39,8 @@ export default function DataTab({ v }) {
         </div>
         <div style={{ ...card, padding: 12 }}>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button onClick={v.onApply} className="hv-flame" style={{ flex: 1, fontSize: 13, fontWeight: 700, padding: '9px 0', borderRadius: 6, border: 'none', background: '#D9482B', color: '#FFF3E8', cursor: 'pointer' }}>Apply & re-solve</button>
-            <button onClick={v.onRevert} className="hv-paper" style={{ fontSize: 13, fontWeight: 600, padding: '9px 14px', borderRadius: 6, border: '1px solid #C9BCA2', background: 'transparent', color: '#5C6B60', cursor: 'pointer' }}>Revert</button>
+            <button onClick={v.onApply} className="btn primary" style={{ flex: 1 }}>Apply & re-solve</button>
+            <button onClick={v.onRevert} className="btn ghost">Revert</button>
           </div>
           {v.dHasErrors ? (
             <div style={{ marginTop: 10, borderRadius: 6, background: '#F7E3DC', border: '1px solid #E4B4A4', padding: '8px 10px' }}>
@@ -59,7 +59,7 @@ export default function DataTab({ v }) {
           <span style={{ fontSize: 11.5, color: '#8A8264' }}>{v.dActsCaption}</span>
           <div style={{ flex: 1 }} />
           {v.dEditable ? (
-            <button onClick={v.onAddAct} className="hv-sand" style={{ fontSize: 11.5, fontWeight: 600, padding: '5px 12px', borderRadius: 6, border: '1px solid #14332C', background: 'transparent', color: '#14332C', cursor: 'pointer' }}>+ Add activity</button>
+            <button onClick={v.onAddAct} className="btn sm">+ Add activity</button>
           ) : null}
         </div>
         <div style={sx(v.dHeadGrid)}>

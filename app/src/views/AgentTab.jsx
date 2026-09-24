@@ -47,8 +47,8 @@ function ProposalCard({ p, onDecide }) {
         <div style={{ flex: 1 }} />
         {pending ? (
           <>
-            <button onClick={() => onDecide(p.t, false)} className="hv-paper" style={{ fontSize: 11.5, fontWeight: 600, padding: '4px 12px', borderRadius: 5, border: '1px solid #C9BCA2', background: 'transparent', color: '#5C6B60', cursor: 'pointer' }}>Reject</button>
-            <button onClick={() => onDecide(p.t, true)} className="hv-flame" style={{ fontSize: 11.5, fontWeight: 700, padding: '4px 14px', borderRadius: 5, border: 'none', background: '#E8A07A', color: '#3A2418', cursor: 'pointer' }}>Accept</button>
+            <button onClick={() => onDecide(p.t, false)} className="btn sm ghost">Reject</button>
+            <button onClick={() => onDecide(p.t, true)} className="btn sm primary" style={{ boxShadow: 'none' }}>Accept</button>
           </>
         ) : null}
       </div>
@@ -330,7 +330,7 @@ export default function AgentTab({ v, compact = false }) {
               placeholder={isCompact ? 'Ask or instruct. Use # for activities/WBS.' : 'Ask questions or instruct the agents to edit the schedule. Use # to refer to activities, WBS, or activity codes.'}
               style={{ flex: 1, minWidth: 0, fontSize: 12.5, padding: '9px 12px', borderRadius: 8, border: '1px solid #D8CDB8', background: '#FFFDF6', color: '#16261F', resize: 'none', fontFamily: 'inherit' }}
             />
-            <button onClick={send} disabled={v.agBusy} className="hv-flame" style={{ fontSize: 12.5, fontWeight: 700, padding: '9px 16px', borderRadius: 20, border: 'none', background: v.agBusy ? '#C9BCA2' : '#7D9B86', color: '#FFF', cursor: v.agBusy ? 'default' : 'pointer', height: 36, flex: 'none' }}>↑</button>
+            <button onClick={send} disabled={v.agBusy} className="btn primary" style={{ width: 44, height: 36, padding: 0, flex: 'none', opacity: v.agBusy ? 0.5 : 1 }}>↑</button>
           </div>
         </div>
       </div>
