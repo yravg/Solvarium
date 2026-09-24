@@ -3,6 +3,7 @@
 // file is missing, and only counts / first-3 labels are printed.
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
 import { readGanttWorkbook, ganttToProject, projectToGanttWorkbook, roundTrip, daysBetween, isoToSerial, serialToIso, parseTextDate } from '../src/io/xlsxGantt.js';
 import { solveCPM } from '../src/engine/engine.js';
@@ -11,7 +12,7 @@ const DIR = (process.env.AIRL_P6_DIR || 'C:/Users/Enrico D. Marlon/OneDrive/(88)
 const REV08B = DIR + 'ClientA Offshore Schedule Package 2_8Platforms REV 08B_NEW ONE.xlsm';
 const REV08A = DIR + 'ClientA 1G - OFFSHORE SCHEDULE - REV 08A - MOVING SLS3 TO 12NOV.xlsm';
 const REV00 = DIR + 'ClientA Offshore Schedule Package 2_8Platforms REV 00.xlsm';
-const SCRATCH = 'C:/Users/Enrico D. Marlon/AppData/Local/hermes/profiles/plan-schedule-bot/cache/scratch/';
+const SCRATCH = process.env.SCRATCH_DIR || join(tmpdir(), 'airl-xlsx');
 
 let fail = 0, pass = 0, skip = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('PASS  ' + msg); } else { fail++; console.log('FAIL  ' + msg); } };
