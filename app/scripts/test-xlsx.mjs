@@ -7,7 +7,7 @@ import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
 import { readGanttWorkbook, ganttToProject, projectToGanttWorkbook, roundTrip, daysBetween, isoToSerial, serialToIso, parseTextDate } from '../src/io/xlsxGantt.js';
 import { solveCPM } from '../src/engine/engine.js';
 
-const DIR = '/nonexistent/p6-local/Excel gantt chart/';
+const DIR = (process.env.AIRL_P6_DIR || '/nonexistent/p6-local/').replace(/\\/g, '/').replace(/\/?$/, '/') + 'Excel gantt chart/';
 const REV08B = DIR + 'ClientA Offshore Schedule Package 2_8Platforms REV 08B_NEW ONE.xlsm';
 const REV08A = DIR + 'ClientA 1G - OFFSHORE SCHEDULE - REV 08A - MOVING SLS3 TO 12NOV.xlsm';
 const REV00 = DIR + 'ClientA Offshore Schedule Package 2_8Platforms REV 00.xlsm';
