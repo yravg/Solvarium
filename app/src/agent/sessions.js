@@ -1,0 +1,56 @@
+// Chat sessions for the scheduling agent: local-first, one JSON array under one key.
+// A session is { id, title, project, version, preset, created, updated, turns, forkOf? }
+// where turns are the agent messages exactly as App keeps them in state.agent.msgs.
+const KEY = 'airl.agent.sessions.v1';
+const MAX = 200;
+const DAY = 86400000;
+
+export function createSessions(storage, now = () => Date.now()) {
+  const read = () => { try { return JSON.parse(storage.getItem(KEY) || '[]') || []; } catch { return []; } };
+  const write = (list) => { try { storage.setItem(KEY, JSON.stringify(list.sort((a, b) => b.updated - a.updated).slice(0, MAX))); return true; } catch { return false; } };
+  const uid = () => now().toString(36) + Math.random().toString(36).slice(2, 6);
+  return {
+    list: () => read().sort((a, b) => b.updated - a.updated),
+    get: (id) => read().find(s => s.id === id) || null,
+    create({ project = '', version = '', preset = null } = {}) {
+      const s = { id: uid(), title: '', project, version, preset, created: now(), updated: now(), turns: [] };
+      write([s, ...read()]);
+      return s;
+    },
+    save(id, turns) {
+      const list = read(); const s = list.find(x => x.id === id); if (!s) return null;
+      s.turns = turns; s.updated = now();
+      const first = turns.find(t => t.role === 'user');
+      s.title = first ? (s.preset ? s.preset + ': ' : '') + String(first.text).slice(0, 60) : '';
+      return write(list) ? s : null;
+    },
+    fork(id, until) {
+      const src = read().find(x => x.id === id); if (!src) return null;
+      const s = { ...src, id: uid(), title: (src.title || 'chat') + ' (fork)', created: now(), updated: now(), turns: src.turns.slice(0, until + 1), forkOf: id };
+      write([s, ...read()]);
+      return s;
+    },
+    remove: (id) => write(read().filter(s => s.id !== id)),
+  };
+}
+
+export const providerOf = (s) => ((s.turns || []).some(t => /^llm/.test(t.mode || '')) ? 'llm' : 'rules');
+
+export function bucketSessions(list, query = '', now = Date.now()) {
+  const f = String(query).trim().toLowerCase();
+  const hit = (s) => !f || (s.title || '').toLowerCase().includes(f) || (s.turns || []).some(t => String(t.text || '').toLowerCase().includes(f));
+  const start = new Date(now); start.setHours(0, 0, 0, 0);
+  const t0 = start.getTime();
+  const groups = [['Today', t0], ['Yesterday', t0 - DAY], ['Last 7 days', t0 - 7 * DAY], ['Older', -Infinity]].map(([label, from]) => ({ label, from, items: [] }));
+  for (const s of list) if (hit(s)) groups.find(g => s.updated >= g.from).items.push(s);
+  return groups.filter(g => g.items.length);
+}
+
+export function agoLabel(ms, now = Date.now()) {
+  const m = Math.max(0, Math.round((now - ms) / 60000));
+  if (m < 1) return 'now';
+  if (m < 60) return m + 'm ago';
+  const h = Math.round(m / 60);
+  if (h < 24) return h + 'h ago';
+  return Math.round(h / 24) + 'd ago';
+}
