@@ -7,6 +7,9 @@ import { ollamaHealth, ollamaChat, normalizeArgs, pickOllamaModel, PREFERRED_OLL
 import { LIVE_TRAIN_VERSION, readLiveTrainOn, writeLiveTrainOn } from './agent/trainMeta.js';
 import { buildProjectSummary, inferSoftCodes } from './agent/projectSummary.js';
 import { MODES_SAMPLE } from './agent/samples/modesSample.js';
+import { createSessions, bucketSessions, agoLabel, providerOf } from './agent/sessions.js';
+import { PRESETS, fillPreset, buildPrompt } from './agent/presets.js';
+import { createLessons, chipNodeIds, buildBrain, localGraph, refsFor } from './agent/brain.js';
 import {
   diagnoseDrivingWording, compressIntro, compressReduceLine, editsAcceptedLine,
 } from './agent/wording.js';
@@ -50,7 +53,8 @@ export default class App extends React.Component {
     importSummary: null, importPanel: false, dropOver: false, exportOpen: false,
     how: { stage: 0, step: 3 }, howTwice: null, howReplay: null,
     tweaks: { ...TW_DEFAULTS }, twOpen: false,
-    agent: { msgs: [], busy: false, ollamaOn: false, ollamaUrl: 'http://localhost:11434', ollamaModel: PREFERRED_OLLAMA_MODEL, ollamaHealth: null, liveTrainOn: true, lastDiagnoseId: null },
+    agent: { msgs: [], busy: false, ollamaOn: false, ollamaUrl: 'http://localhost:11434', ollamaModel: PREFERRED_OLLAMA_MODEL, ollamaHealth: null, liveTrainOn: true, lastDiagnoseId: null,
+      sessionId: null, sessRev: 0, sessQuery: '', preset: null, presetQuery: '', draft: null, draftRev: 0, draftRefs: [], view: 'thread', grants: [], drawerOpen: false, brainRev: 0, focus: null },
     updates: [], dcma: null,
     projRows: [], projUi: { nav: false, new: false, props: false, tourFor: null, deleteFor: null, error: '' },
   };
@@ -59,6 +63,9 @@ export default class App extends React.Component {
   smFileRef = React.createRef();
   componentDidMount() {
     this.E = Engine;
+    const store = typeof localStorage !== 'undefined' ? localStorage : { getItem: () => null, setItem: () => {} };
+    this.sessions = createSessions(store);
+    this.lessons = createLessons(store);
     const liveTrainOn = readLiveTrainOn();
     if (liveTrainOn !== this.state.agent.liveTrainOn) {
       this.setState(s => ({ agent: { ...s.agent, liveTrainOn } }));
@@ -84,6 +91,22 @@ export default class App extends React.Component {
     window.addEventListener('keydown', this.onProjEsc);
   }
   componentWillUnmount() { this.stopLoop(); window.removeEventListener('keydown', this.onProjEsc); }
+  componentDidUpdate(prevProps, prevState) {
+    const ag = this.state.agent;
+    if (!this.sessions || ag.msgs === prevState.agent.msgs || !ag.msgs.length) return;
+    let id = ag.sessionId;
+    if (!id) {
+      const tag = this.agentProjectTag();
+      id = this.sessions.create({ project: tag.project, version: tag.version, preset: ag.preset }).id;
+    }
+    this.sessions.save(id, ag.msgs);
+    // every save bumps sessRev so the history list re-reads the store
+    this.setState(s => ({ agent: { ...s.agent, sessionId: id, sessRev: s.agent.sessRev + 1 } }));
+  }
+  agentProjectTag() {
+    const c = this._custom && this.project && this.project.key === 'custom' ? this._custom.proj : null;
+    return { project: c ? c.code : (this.project ? (this.project.key || this.state.datasetKey) : ''), version: c ? c.label : '' };
+  }
 
   tw() { return this.state.tweaks || TW_DEFAULTS; }
 
@@ -584,7 +607,7 @@ export default class App extends React.Component {
       scenRev: (this.state.scenRev || 0) + 1,
       crash: { actId: (this.project.activities.find(a => a.crash) || {}).id || null, cut: 1 },
       howReplay: null, howTwice: null,
-      agent: { ...this.state.agent, msgs: [], busy: false },
+      agent: { ...this.state.agent, msgs: [], busy: false, sessionId: null, preset: null },
       dcma: null,
     });
     this.pushUpdate(firstLoad ? 'loaded' : 'reset', (firstLoad ? 'Loaded ' : 'Reset to ') + this.project.name, this.project.activities.length + ' activities · CPM ' + this.span(this.baseline) + this.unit());
@@ -1489,9 +1512,47 @@ export default class App extends React.Component {
     // functional updates throughout: several agent setStates land in one React
     // batch, so object-form updates computed from this.state would clobber
     // each other
-    this.setState(s => ({ agent: { ...s.agent, msgs: [...s.agent.msgs, { t: Date.now() + Math.random(), ...msg }] } }));
+    let m = msg;
+    if (msg.role === 'agent' && !msg.refs && this.lessons) {
+      const tag = { ...this.agentProjectTag(), dataDate: this.state.startDate };
+      const lessons = this.lessons.forNodes(chipNodeIds(tag.project, msg.chips || [])).filter(l => l.session !== this.state.agent.sessionId).slice(-3);
+      const text = lessons.length ? `Earlier on this scope: ${lessons.length} accepted change${lessons.length > 1 ? 's' : ''} (see references).\n` + msg.text : msg.text;
+      m = { ...msg, text, refs: refsFor({ tag, chips: msg.chips || [], lessons, text: msg.text }) };
+    }
+    this.setState(s => ({ agent: { ...s.agent, msgs: [...s.agent.msgs, { t: Date.now() + Math.random(), ...m }] } }));
   }
   agentSetBusy(b) { this.setState(s => ({ agent: { ...s.agent, busy: b } })); }
+
+  // ---------- agent sessions (history), forks, knowledge network ----------
+  agentSessionOpen = (id) => {
+    const s = this.sessions.get(id); if (!s) return;
+    this.setState(st => ({ agent: { ...st.agent, msgs: s.turns, sessionId: id, preset: s.preset || null, view: 'thread' } }));
+  };
+  agentSessionNew = () => this.setState(s => ({ agent: { ...s.agent, msgs: [], sessionId: null, preset: null, draft: '', draftRev: s.agent.draftRev + 1, draftRefs: [] } }));
+  agentSessionDelete = (id) => {
+    if (typeof window !== 'undefined' && !window.confirm('Delete this chat?')) return;
+    this.sessions.remove(id);
+    this.setState(s => ({ agent: { ...s.agent, sessRev: s.agent.sessRev + 1, ...(s.agent.sessionId === id ? { msgs: [], sessionId: null, preset: null } : {}) } }));
+  };
+  agentFork = (msgT) => {
+    const ag = this.state.agent;
+    const idx = ag.msgs.findIndex(m => m.t === msgT);
+    if (idx < 0 || !ag.sessionId) return;
+    const f = this.sessions.fork(ag.sessionId, idx);
+    if (f) this.agentSessionOpen(f.id);
+  };
+  agentBuildBrain = async () => {
+    const tag = this.agentProjectTag();
+    const entries = [{ code: tag.project, name: this.project.name, version: tag.version || 'current', project: this.project }];
+    for (const code of this.state.agent.grants) {
+      const row = this.state.projRows.find(p => p.code === code); if (!row || !row.cutoffs.length) continue;
+      const cut = row.cutoffs[row.cutoffs.length - 1];
+      try { entries.push({ code, name: row.name, version: cut.label, project: (await this.projApi.loadVersion(cut.id)).project }); } catch { /* version without data */ }
+    }
+    this._brain = buildBrain(entries, this.lessons.list());
+    this._brainKey = this.state.agent.brainRev + '|' + this.state.agent.grants.join(',') + '|' + this.state.editRev + '|' + tag.project;
+    this.setState(s => ({ agent: { ...s.agent } })); // re-render with the new graph
+  };
 
   curSchedule() { return this.leveled && this.leveled.ok ? this.leveled : this.baseline; }
 
@@ -1845,6 +1906,8 @@ export default class App extends React.Component {
     if (idx < 0) return;
     const prop = ag.msgs[idx].proposal;
     if (!prop || prop.status !== 'pending') return;
+    const sess = ag.sessionId && this.sessions ? this.sessions.get(ag.sessionId) : null;
+    if (sess && sess.project && sess.project !== this.agentProjectTag().project) return; // expired: asked on another project
     if (!accept) {
       this.setState(s => {
         const msgs = s.agent.msgs.slice();
@@ -1926,6 +1989,17 @@ export default class App extends React.Component {
       chips: [], mode: 'rules', scenarioLine: scenarioName,
     });
     this.pushUpdate('accepted', 'Scenario · ' + scenarioName, `${prop.summary} · ${before}${unit} → ${after}${unit}`);
+    if (this.lessons) {
+      const userMsg = ag.msgs.slice(0, idx).reverse().find(m => m.role === 'user');
+      const tag = this.agentProjectTag();
+      this.lessons.add({
+        project: tag.project, version: tag.version, session: ag.sessionId,
+        request: userMsg ? userMsg.text : prop.summary, summary: prop.summary,
+        impact: `${before}${unit} → ${after}${unit} (${d >= 0 ? '+' : '−'}${Math.abs(d)}${unit})`,
+        nodes: chipNodeIds(tag.project, ag.msgs[idx].chips || []),
+      });
+      this.setState(s => ({ agent: { ...s.agent, brainRev: s.agent.brainRev + 1 } }));
+    }
     if (this.state.dcma) this.runDcmaChecks();
   };
 
@@ -1988,12 +2062,24 @@ export default class App extends React.Component {
       wbs: out.agEntities.filter(e => e.kind === 'wbs'),
       code: out.agEntities.filter(e => e.kind === 'code'),
     };
+    const tag = this.agentProjectTag();
+    const sessNow = ag.sessionId && this.sessions ? this.sessions.get(ag.sessionId) : null;
+    const sessProject = sessNow ? sessNow.project : '';
     out.agMsgs = ag.msgs.map(m => ({
       key: m.t, role: m.role, text: m.text, warn: !!m.warn, mode: m.mode || '',
       matches: m.matches || [], scenarioLine: m.scenarioLine || null, feedback: m.feedback || null,
       chips: (m.chips || []).map(c => ({ key: c.kind + c.id, label: '#' + c.label, kind: c.kind })),
+      refs: (m.refs || []).map((r, i) => ({
+        key: r.kind + i, kind: r.kind, label: r.label,
+        onClick: r.kind === 'activity' && r.id ? () => this.setState({ tab: 'gantt', selection: r.id })
+          : r.kind === 'lesson' && r.session ? () => this.agentSessionOpen(r.session)
+          : null,
+      })),
+      onFork: m.role === 'agent' && ag.sessionId ? () => this.agentFork(m.t) : null,
       proposal: m.proposal ? {
         t: m.t, status: m.proposal.status, summary: m.proposal.summary,
+        expired: m.proposal.status === 'pending' && !!sessProject && sessProject !== tag.project,
+        from: sessProject,
         structural: !!m.proposal.structural,
         matches: m.proposal.matches || m.matches || [],
         scenarioName: m.proposal.scenarioName || null,
@@ -2046,6 +2132,59 @@ export default class App extends React.Component {
         return { agent: { ...s.agent, msgs: msgs2 } };
       });
     };
+    // ----- history (sessions) -----
+    if (this.sessions) {
+      if (this._sessRev !== ag.sessRev) { this._sessList = this.sessions.list(); this._sessRev = ag.sessRev; }
+      const now = Date.now();
+      out.agSessionCount = (this._sessList || []).length;
+      out.agSessionQuery = ag.sessQuery;
+      out.onAgSessionQuery = (e) => { const q = e.target.value; this.setState(s => ({ agent: { ...s.agent, sessQuery: q } })); };
+      out.agSessions = bucketSessions(this._sessList || [], ag.sessQuery, now).map(g => ({
+        label: g.label,
+        items: g.items.map(s => ({
+          id: s.id, title: s.title || 'New chat', active: s.id === ag.sessionId,
+          meta: `${agoLabel(s.updated, now)} · ${providerOf(s)} · ${s.turns.length} turns${s.project ? ' · ' + s.project : ''}`,
+          onOpen: () => this.agentSessionOpen(s.id), onDelete: () => this.agentSessionDelete(s.id),
+        })),
+      }));
+      out.onAgSessionNew = this.agentSessionNew;
+      out.onAgFork = this.agentFork;
+    }
+    // ----- presets, draft, grants, network, composer bar -----
+    out.agProjectCode = tag.project;
+    out.agPresetQuery = ag.presetQuery || '';
+    out.onAgPresetQuery = (e) => { const q = e.target.value; this.setState(s => ({ agent: { ...s.agent, presetQuery: q } })); };
+    out.agPresets = PRESETS.filter(pr => !out.agPresetQuery || (pr.label + ' ' + pr.hint).toLowerCase().includes(out.agPresetQuery.toLowerCase())).map(pr => ({
+      id: pr.id, label: pr.label, hint: pr.hint, on: ag.preset === pr.label,
+      onClick: () => {
+        const { text, refs } = fillPreset(pr, this.project);
+        this.setState(s => ({ agent: { ...s.agent, preset: pr.label, draft: text, draftRev: s.agent.draftRev + 1, draftRefs: refs, view: 'thread', focus: refs[0] ? chipNodeIds(tag.project, refs)[0] : s.agent.focus } }));
+      },
+    }));
+    out.agDraft = ag.draft; out.agDraftRev = ag.draftRev; out.agDraftRefs = ag.draftRefs || [];
+    out.agView = ag.view;
+    out.onAgView = (view) => this.setState(s => ({ agent: { ...s.agent, view } }));
+    out.agGrants = ag.grants.map(code => ({ code, onRemove: () => this.setState(s => ({ agent: { ...s.agent, grants: s.agent.grants.filter(c => c !== code), brainRev: s.agent.brainRev + 1 } })) }));
+    out.agGrantOptions = st.projRows.map(p => p.code).filter(c => c !== tag.project && !ag.grants.includes(c));
+    out.onAgGrantAdd = (e) => { const code = e.target.value; if (!code) return; this.setState(s => ({ agent: { ...s.agent, grants: [...s.agent.grants, code], brainRev: s.agent.brainRev + 1 } })); e.target.value = ''; };
+    const brainKey = ag.brainRev + '|' + ag.grants.join(',') + '|' + st.editRev + '|' + tag.project;
+    if (ag.view === 'network' && this._brainKey !== brainKey && !this._brainBuilding) { this._brainBuilding = true; this.agentBuildBrain().finally(() => { this._brainBuilding = false; }); }
+    const focus = ag.focus && this._brain && this._brain.nodes.some(n => n.id === ag.focus) ? ag.focus : 'p:' + tag.project;
+    out.agGraph = this._brain ? (() => { const g = localGraph(this._brain, focus, 1); return { nodes: g.nodes.map(n => ({ ...n, focus: n.id === focus })), edges: g.edges }; })() : null;
+    out.onAgFocus = (id) => this.setState(s => ({ agent: { ...s.agent, focus: id } }));
+    out.onAgCopyPrompt = async (text) => {
+      const chips = Agent.collectChips(this.project, text);
+      const lessons = this.lessons.forNodes(chipNodeIds(tag.project, chips));
+      const prompt = buildPrompt({ summary: buildProjectSummary(this.project).text, refs: [...(ag.draftRefs || []), ...chips.map(c => ({ kind: c.kind, label: c.label || c.id }))], lessons, text });
+      try { await navigator.clipboard.writeText(prompt); } catch { /* clipboard blocked: the system line still reports the size */ }
+      this.agentPush({ role: 'agent', text: `Prompt copied · ${prompt.length} characters.`, chips: [], mode: 'rules', refs: [] });
+    };
+    out.agProvider = ag.ollamaOn ? 'llm' : 'rules';
+    out.onAgProvider = (e) => { if ((e.target.value === 'llm') !== ag.ollamaOn) out.onAgOllamaToggle(); };
+    out.onAgAttach = (e) => { const f = e.target.files && e.target.files[0]; if (f) this.importFile(f); e.target.value = ''; };
+    out.agDrawerOpen = ag.drawerOpen;
+    out.onAgDrawer = () => this.setState(s => ({ agent: { ...s.agent, drawerOpen: !s.agent.drawerOpen } }));
+    out.agFabVisible = ready && st.tab !== 'agent' && st.tab !== 'gantt' && !(st.tab === 'sim' && st.tour >= 0);
     return out;
   }
 
