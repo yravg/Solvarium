@@ -8,7 +8,8 @@ import { parseXER, xerToProject, projectToXER, roundTrip, decodeXERBytes, parseC
 let fail = 0, pass = 0;
 const ok = (cond, msg) => { if (cond) pass++; else fail++; console.log((cond ? 'PASS  ' : 'FAIL  ') + msg); };
 const info = (msg) => console.log('      ' + msg);
-const ROOT = '/nonexistent/p6-local/';
+// Override with AIRL_P6_DIR on another machine; missing fixtures are skipped.
+const ROOT = (process.env.AIRL_P6_DIR || '/nonexistent/p6-local/').replace(/\\/g, '/').replace(/\/?$/, '/');
 const FIX = {
   road: ROOT + 'SP Demo/1km_road_1.xer',
   planlab: ROOT + 'planlabai_dataset/sm_and_xer-20240717/',
