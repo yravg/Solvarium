@@ -14,6 +14,29 @@ npm run build      # production build in dist/
 npm run test:engine  # headless engine verification (self-tests + benchmarks)
 ```
 
+All test suites (each must stay green):
+
+```bash
+npm run test:engine     # engine self-tests, j30 optimum 43, j12051_2 replay 227 d
+npm run test:agent      # agent pipeline and the 13-check DCMA suite
+npm run test:timeline   # vertical timeline layout
+npm run test:xer        # P6 XER import/export round trips
+npm run test:spider     # Spider Project JSON / tab-text round trips
+npm run test:xlsx       # Excel vessel-Gantt import/export
+npm run test:progress   # data date, actuals, constraints, calendar exceptions
+npm run test:projects   # Projects store API and versions
+npm run test:arcl       # ARCL solver contract and the MTS priority rule
+node scripts/test-projects-ui.mjs   # Playwright, dev server on :5174
+node scripts/test-io-ui.mjs         # Playwright, dev server on :5174
+```
+
+`test:xer`, `test:xlsx` and `test-io-ui.mjs` also check real P6 and Excel files.
+They read them from `AIRL_P6_DIR` and skip any file that is missing. Those files
+are never copied into the repository.
+
+`node scripts/build-singlefile.mjs ../airl-engine-singlefile.html` (after
+`npm run build`) writes a self-contained single-file build.
+
 The layout targets a desktop viewport (min-width 1340px).
 
 ## What's inside
@@ -60,4 +83,22 @@ The layout targets a desktop viewport (min-width 1340px).
 - **DCMA schedule health** (Validation tab, or "Run DCMA checks" in chat): the
   companion project's check suite adapted to the AIRL model — logic (open
   starts/sinks), leads (negative lags), lags, link types, high/negative float,
-  long durations, zero-duration demand, critical-path density, unassigned work.
+  long durations, zero-duration demand, critical-path density, unassigned work,
+  the DCMA critical path test (delay the earliest critical activity by 10
+  working days and check that the finish moves by the same amount), and
+  schedule density. The tab shows a 0–100 health score and exports a Markdown
+  report.
+- **Projects tab** (`src/projects/`): a local-first project store in
+  localStorage. It has My projects, Templates and Demos shelves, a navigator,
+  typed-code delete, and versions (`Update N`, one per data date; saving a
+  version clones forward and never overwrites). A local library shelf appears
+  only when `public/data/manifest.json` exists. That folder is gitignored
+  because it holds client schedules.
+- **Import and export**: P6 `.xer` (calendars, exceptions, constraints, data
+  date and actuals, LOE), Spider Project JSON and tab text, Excel vessel-Gantt
+  `.xlsx`/`.xlsm`, and PSPLIB `.sm`. See `src/io/README-*.md`.
+- **ARCL** (`src/engine/arcl.js`): Adaptive Resource Constraint Leveling. It
+  extends AIRL with domain constraints (time windows, urgency, skills, setup
+  times), adaptive priority weights and operators, and problem-class
+  detection. Classic RCPSP instances still go to the fast memetic optimizer.
+  The Surgery and Job-shop datasets use it.
