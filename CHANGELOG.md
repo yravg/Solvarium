@@ -3,6 +3,12 @@
 ## Unreleased
 
 ### Added
+- Agent v2: chat history (sessions with day buckets, search, fork, delete),
+  13 task presets, reference chips on every reply, lessons learned from
+  accepted proposals that resurface on the same scope across projects, a
+  Network view of the knowledge graph over granted projects, a composer
+  toolbar (attach, provider, Copy prompt) and a floating agent drawer on
+  every tab. New suite `test:agent-sessions`.
 - CI: `.github/workflows/test.yml` runs all nine suites and the production
   build on pushes to `main`, tags and pull requests. It also checks that
   `dist/data/` is absent.

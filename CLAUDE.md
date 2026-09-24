@@ -18,6 +18,8 @@ From `app/`:
 - `npm run test:agent` — agent pipeline: intent parsing, scoping, proposal
   edits, apply+replan, structural add/remove, DCMA suite (exactly 13 checks).
   Must stay green.
+- `npm run test:agent-sessions` — session store, task presets (every preset
+  must parse on the construction project), knowledge network and lessons.
 - Every other suite must stay green too: `test:timeline`, `test:xer`,
   `test:spider`, `test:xlsx`, `test:progress`, `test:projects`, `test:arcl`.
   `test:xer`, `test:xlsx` and `scripts/test-io-ui.mjs` read real P6/Excel
@@ -72,6 +74,20 @@ From `app/`:
     path test delays the earliest not-started critical activity by 10 wd and
     re-solves; #13 schedule density over working activities), plus health
     score and Markdown report.
+  - `sessions.js` — chat sessions in localStorage (`airl.agent.sessions.v1`):
+    create/save/fork/remove, day buckets, search. App persists `agent.msgs`
+    into the open session from `componentDidUpdate`; a preset starts its own
+    chat.
+  - `presets.js` — 13 task presets; `fillPreset` points `{wbs}`/`{act}` at
+    real entities of the open project; `buildPrompt` = PROJECT / REFERENCES /
+    EARLIER ON THIS SCOPE / REQUEST blocks for Copy prompt.
+  - `brain.js` — knowledge network: nodes p:/v:/w:/a:/r:/n:/l: over the open
+    project plus granted projects from the store; lessons (accepted
+    proposals, `airl.agent.lessons.v1`) link by scope name across projects
+    and surface as "Earlier on this scope" references. Never calls the engine.
+- `src/views/AgentDrawer.jsx` — floating ✦ Agent button + drawer (compact
+  AgentTab) on every tab except Agent and Gantt. `BrainView.jsx` — SVG star
+  of the local graph (Network view on the Agent tab).
 - `src/projects/` — Projects tab (yraverageDCS project-tab pattern). `store.js`
   is a local-first REST-shaped API over localStorage (`airl.projects.v1*`):
   projects (kind my|demo; catalog = read-only clone sources) × versions
