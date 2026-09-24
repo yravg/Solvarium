@@ -1,0 +1,228 @@
+// Projects workspace store (yraverageDCS project-tab pattern, local-first).
+// One collection owns every record: the Projects home shelves, the navigator,
+// the New project modal and the version picker are all views of list().
+// A project is a container of versions (cut-offs); Save version clones forward,
+// it never overwrites. Same method names as the REST contract, so a later
+// fetch() swap changes this module only.
+//
+// Storage layout (localStorage by default):
+//   airl.projects.v1           { seq, projects: [ProjectRow], audit: [] }   (index, no payloads)
+//   airl.projects.v1.p.<cid>   serialized payload of one version { project, startDate }
+//   airl.projects.v1.session   { project_id, cutoff_id }
+
+import { spiderToProject } from '../io/spider.js';
+
+const KEY = 'airl.projects.v1';
+const DAY = 86400000;
+
+// ---------- catalog (kind 'catalog': clone sources, never listed or deleted) ----------
+export const CATALOG = [
+  { key: 'blank', code: 'NEW', name: 'Blank project', shelf: 'templates', industry: 'Any', desc: 'Start + finish milestones, one crew, 5-day calendar.' },
+  { key: 'tutorial', code: 'TUT1', name: 'Tutorial · Riverside walkthrough', shelf: 'templates', industry: 'Construction', desc: 'Riverside depot with the guided tour of AIRL leveling.', dataset: 'construction', location: 'Riverside', tutorial: true },
+  { key: 'demo-riv', code: 'DEMO-RIV', name: 'Riverside Depot — new build', shelf: 'demos', industry: 'Construction · civils', desc: '30 activities, 6 crews, 5-day calendar, crash costs.', dataset: 'construction', location: 'Riverside' },
+  { key: 'demo-j30', code: 'DEMO-J30', name: 'PSPLIB j301_1', shelf: 'demos', industry: 'Benchmark · RCPSP', desc: '30 jobs, 4 renewable resources. Known optimum 43.', dataset: 'j30', location: 'PSPLIB' },
+  { key: 'demo-j120', code: 'DEMO-J120', name: 'PSPLIB j120', shelf: 'demos', industry: 'Benchmark · RCPSP', desc: '120 jobs, 4 renewable resources.', dataset: 'j120', location: 'PSPLIB' },
+  { key: 'demo-j12051', code: 'DEMO-PLAB', name: 'j12051_2 · PlanLab reference', shelf: 'demos', industry: 'Benchmark · AIRL reference', desc: 'P6 312 · Spider 249 · PlanLab 227 d.', sm: 'j12051_2.sm', location: 'PSPLIB' },
+  { key: 'demo-spider-1', code: 'SP-ROAD-1', name: 'Spider Demo: 1km road #1', shelf: 'demos', industry: 'Construction · civils', desc: 'Spider Project 1km road construction — 5-period benchmark, resource-constrained leveling comparison.', spiderJson: 'spider-demo/1km_road_1.json', location: 'Spider Demo' },
+  { key: 'demo-spider-2', code: 'SP-ROAD-2', name: 'Spider Demo: 1km road #2', shelf: 'demos', industry: 'Construction · civils', desc: 'Spider Project 1km road construction — 5-period benchmark, resource-constrained leveling comparison.', spiderJson: 'spider-demo/1km_road_2.json', location: 'Spider Demo' },
+  { key: 'demo-spider-3', code: 'SP-ROAD-3', name: 'Spider Demo: 1km road #3', shelf: 'demos', industry: 'Construction · civils', desc: 'Spider Project 1km road construction — 5-period benchmark, resource-constrained leveling comparison.', spiderJson: 'spider-demo/1km_road_3.json', location: 'Spider Demo' },
+  { key: 'demo-spider-4', code: 'SP-ROAD-4', name: 'Spider Demo: 1km road #4', shelf: 'demos', industry: 'Construction · civils', desc: 'Spider Project 1km road construction — 5-period benchmark, resource-constrained leveling comparison.', spiderJson: 'spider-demo/1km_road_4.json', location: 'Spider Demo' },
+  { key: 'demo-spider-5', code: 'SP-ROAD-5', name: 'Spider Demo: 1km road #5', shelf: 'demos', industry: 'Construction · civils', desc: 'Spider Project 1km road construction — 5-period benchmark, resource-constrained leveling comparison.', spiderJson: 'spider-demo/1km_road_5.json', location: 'Spider Demo' },
+];
+export const catalogEntry = (key) => CATALOG.find(c => c.key === key) || null;
+export const isTutorial = (p) => /^TUT/.test(p.code || '') || /tutorial/i.test(p.name || '');
+export const isDemoGalleryProject = (p) => p.kind === 'demo' || isTutorial(p) || p.code === 'DEMO' || /^DEMO-/.test(p.code || '');
+
+// ---------- dates (ISO yyyy-mm-dd, UTC) ----------
+export const isoToday = () => new Date().toISOString().slice(0, 10);
+export const addDays = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10);
+const validIso = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || '') && !isNaN(Date.parse(s + 'T00:00:00Z'));
+// Version period rule for schedules: any data date; Save version = +7 days.
+export const nextPeriod = (iso) => addDays(iso, 7);
+export const versionLabel = (ver) => 'Update ' + ver;
+export function fmtDate(iso) {
+  if (!validIso(iso)) return '—';
+  const d = new Date(iso + 'T00:00:00Z');
+  return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()] + ' ' + String(d.getUTCDate()).padStart(2, '0') + '-' +
+    ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()] + '-' + String(d.getUTCFullYear()).slice(2);
+}
+export function ago(iso) {
+  const ms = Date.now() - Date.parse(iso || 0);
+  if (!(ms >= 0) || ms < 60000) return 'just now';
+  const m = Math.floor(ms / 60000); if (m < 60) return m + ' min ago';
+  const h = Math.floor(m / 60); if (h < 48) return h + ' h ago';
+  return Math.floor(h / 24) + ' d ago';
+}
+
+// ---------- payload (engine project) serialization ----------
+// Calendars carry typed arrays; store their inputs and rebuild with makeCalendar.
+export function serializeProject(p) {
+  const calendars = Object.fromEntries(Object.entries(p.calendars || {}).map(([k, c]) => [k, {
+    id: c.id, name: c.name, week: c.week, day0: c.day0, horizon: c.horizon, exceptions: c.exceptions || [], workExceptions: c.workExceptions || [],
+  }]));
+  return JSON.stringify({ ...p, calendars }, (k, v) => (v instanceof Set ? { __set: [...v] } : v));
+}
+export function reviveProject(E, text) {
+  const p = JSON.parse(text, (k, v) => (v && typeof v === 'object' && Array.isArray(v.__set) ? new Set(v.__set) : v));
+  p.calendars = Object.fromEntries(Object.entries(p.calendars || {}).map(([k, c]) => [k,
+    E.makeCalendar(c.id, c.name, c.week, c.day0, c.horizon, { nonWorkDays: c.exceptions, workDays: c.workExceptions })]));
+  return p;
+}
+export function blankProject(E) {
+  const H = 60, wk5 = [1, 1, 1, 1, 1, 0, 0], wk7 = [1, 1, 1, 1, 1, 1, 1];
+  return {
+    key: 'blank', name: 'New project', unit: 'wd', horizon: H, defaultCal: 'wd5',
+    calendars: { wd5: E.makeCalendar('wd5', '5-day week', wk5, 0, H), all7: E.makeCalendar('all7', '24/7', wk7, 0, H) },
+    resources: [{ id: 'CREW', name: 'Crew', cap: 1, rate: 200, color: '#3E7CB1' }],
+    activities: [
+      { id: 'A1', name: 'Start', dur: 0, preds: [], req: {}, crash: null, cal: 'wd5' },
+      { id: 'A2', name: 'First activity', dur: 5, preds: [{ id: 'A1', type: 'FS', lag: 0 }], req: { CREW: 1 }, crash: null, cal: 'wd5' },
+      { id: 'A3', name: 'Finish', dur: 0, preds: [{ id: 'A2', type: 'FS', lag: 0 }], req: {}, crash: null, cal: 'wd5' },
+    ],
+    dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: '£',
+  };
+}
+
+const memoryStorage = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
+
+// E = engine module; fetchText(name) → Promise<string> for catalog .sm files.
+export function createStore({ E, storage, fetchText }) {
+  const st = storage || (typeof localStorage !== 'undefined' ? localStorage : memoryStorage());
+  const read = () => { try { return JSON.parse(st.getItem(KEY) || 'null') || { seq: 0, projects: [], audit: [] }; } catch { return { seq: 0, projects: [], audit: [] }; } };
+  const write = (db) => st.setItem(KEY, JSON.stringify(db));
+  const pkey = (cid) => KEY + '.p.' + cid;
+  const fail = (msg) => { throw new Error(msg); };
+  const now = () => new Date().toISOString();
+  const find = (db, id) => db.projects.find(p => p.id === id) || fail('Project not found');
+  const findCut = (db, cid) => {
+    for (const p of db.projects) { const c = p.cutoffs.find(x => x.id === cid); if (c) return [p, c]; }
+    return fail('Version not found');
+  };
+  const uniqueCode = (db, base) => {
+    const b = String(base || 'NEW').toUpperCase().replace(/[^A-Z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 14) || 'NEW';
+    const taken = new Set(db.projects.map(p => p.code));
+    if (!taken.has(b)) return b;
+    for (let i = 2; ; i++) if (!taken.has(b + '-' + i)) return b + '-' + i;
+  };
+  const putPayload = (cid, project, startDate) => st.setItem(pkey(cid), JSON.stringify({ project: serializeProject(project), startDate: startDate || null }));
+  const addCutoff = (db, p, { label, cutoff_date, notes, ver }, project, startDate) => {
+    const c = { id: ++db.seq, project_id: p.id, label, cutoff_date, ver, notes: notes || '', activity_count: project.activities.length };
+    putPayload(c.id, project, startDate);
+    p.cutoffs.push(c);
+    return c;
+  };
+  const catalogProject = async (entry) => {
+    if (entry.key === 'blank') return blankProject(E);
+    if (entry.dataset) return E.datasets[entry.dataset]();
+    if (entry.spiderJson) {
+      const text = await fetchText(entry.spiderJson);
+      const { project } = spiderToProject(text, {});
+      project.key = entry.key;
+      project.name = entry.name;
+      return project;
+    }
+    const text = await fetchText(entry.sm);
+    return E.buildFromSMText(text, entry.sm);
+  };
+
+  return {
+    // GET /api/projects — my + demo, newest first
+    async projects() {
+      return read().projects.filter(p => p.kind !== 'catalog')
+        .sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || '') || b.id - a.id);
+    },
+    // POST /api/projects { from_template?, code?, name?, location?, industry?, contract_no?, notes?, cutoff_date?, project?, startDate? }
+    // `project` (an engine project, e.g. from a file import) creates a blank-kind project with that payload.
+    async createProject(body = {}) {
+      const entry = catalogEntry(String(body.from_template || 'blank').toLowerCase()) || fail('Unknown template');
+      if (body.cutoff_date && !validIso(body.cutoff_date)) fail('Date must be yyyy-mm-dd');
+      const payload = body.project || await catalogProject(entry);
+      const db = read();
+      const clone = entry.key !== 'blank' && !body.project;
+      const p = {
+        id: ++db.seq, code: uniqueCode(db, body.code || entry.code),
+        name: body.name || (clone ? entry.name + ' copy' : entry.key === 'blank' && !body.project ? 'New project' : payload.name || 'Imported project'),
+        location: body.location ?? (entry.location || ''), industry: body.industry ?? entry.industry, contract_no: body.contract_no || '',
+        kind: clone ? 'demo' : 'my', notes: body.notes || '', cutoffs: [], updated_at: now(),
+      };
+      db.projects.push(p);
+      addCutoff(db, p, { label: versionLabel(1), cutoff_date: body.cutoff_date || isoToday(), ver: 1 }, payload, body.startDate);
+      write(db);
+      return p;
+    },
+    async patchProject(id, body = {}) {
+      const db = read(); const p = find(db, id);
+      if (body.code !== undefined && String(body.code).toUpperCase() !== p.code) {
+        const code = String(body.code).trim().toUpperCase();
+        if (!/^[A-Z0-9][A-Z0-9-]{0,15}$/.test(code)) fail('Code: letters, digits and - only (max 16)');
+        if (db.projects.some(x => x.id !== id && x.code === code)) fail('Code ' + code + ' is already used');
+        p.code = code;
+      }
+      for (const k of ['name', 'location', 'industry', 'contract_no', 'notes']) if (body[k] !== undefined) p[k] = String(body[k]);
+      p.updated_at = now(); write(db); return p;
+    },
+    // DELETE /api/projects/:id { code } — typed-code match, never catalog, never the last `my` project; audited.
+    async deleteProject(id, code) {
+      const db = read(); const p = find(db, id);
+      if (p.kind === 'catalog') fail('Catalog projects cannot be deleted');
+      if (String(code || '').trim().toUpperCase() !== p.code) fail('Confirmation code does not match');
+      if (p.kind === 'my' && db.projects.filter(x => x.kind === 'my').length <= 1) fail('Cannot delete the last remaining project');
+      for (const c of p.cutoffs) st.removeItem(pkey(c.id));
+      db.projects = db.projects.filter(x => x.id !== id);
+      db.audit = [...(db.audit || []), { at: now(), action: 'delete', code: p.code, name: p.name }].slice(-200);
+      write(db);
+      const s = this.session(); if (s && s.project_id === id) st.removeItem(KEY + '.session');
+    },
+    // POST /api/projects/:id/duplicate — whole tree, unique code, " copy", kind 'my'
+    async duplicateProject(id) {
+      const db = read(); const src = find(db, id);
+      const p = { ...src, id: ++db.seq, code: uniqueCode(db, src.code), name: src.name + ' copy', kind: 'my', cutoffs: [], updated_at: now() };
+      for (const c of src.cutoffs) {
+        const n = { ...c, id: ++db.seq, project_id: p.id };
+        st.setItem(pkey(n.id), st.getItem(pkey(c.id)));
+        p.cutoffs.push(n);
+      }
+      db.projects.push(p); write(db); return p;
+    },
+    // PATCH /api/cutoffs/:id { label?, cutoff_date?, notes? } — a date change does not clone
+    async patchCutoff(cid, body = {}) {
+      const db = read(); const [p, c] = findCut(db, cid);
+      if (body.cutoff_date !== undefined) {
+        if (!validIso(body.cutoff_date)) fail('Date must be yyyy-mm-dd');
+        if (p.cutoffs.some(x => x.id !== cid && x.cutoff_date === body.cutoff_date)) fail('Another version already uses ' + body.cutoff_date);
+        c.cutoff_date = body.cutoff_date;
+      }
+      if (body.label !== undefined) c.label = String(body.label).trim() || c.label;
+      if (body.notes !== undefined) c.notes = String(body.notes);
+      p.updated_at = now(); write(db); return c;
+    },
+    // POST /api/cutoffs/:id/save-version { cutoff_date?, label?, notes?, project?, startDate? }
+    // Clones the source version (or the caller's working state, passed as `project`) to ver+1, next period.
+    async saveVersion(cid, body = {}) {
+      const db = read(); const [p, src] = findCut(db, cid);
+      const ver = Math.max(...p.cutoffs.map(x => x.ver)) + 1;
+      const latest = p.cutoffs.reduce((a, b) => (a.cutoff_date >= b.cutoff_date ? a : b));
+      const date = body.cutoff_date || nextPeriod(latest.cutoff_date > src.cutoff_date ? latest.cutoff_date : src.cutoff_date);
+      if (!validIso(date)) fail('Date must be yyyy-mm-dd');
+      if (p.cutoffs.some(x => x.cutoff_date === date)) fail('A version already exists for ' + date);
+      const base = body.project ? null : JSON.parse(st.getItem(pkey(src.id)) || 'null');
+      if (!body.project && !base) fail('Source version has no data');
+      const c = { id: ++db.seq, project_id: p.id, label: body.label || versionLabel(ver), cutoff_date: date, ver, notes: body.notes || '',
+        activity_count: body.project ? body.project.activities.length : src.activity_count };
+      if (body.project) putPayload(c.id, body.project, body.startDate);
+      else st.setItem(pkey(c.id), JSON.stringify(base));
+      p.cutoffs.push(c); p.updated_at = now(); write(db); return c;
+    },
+    // Payload of one version → { project (engine-ready), startDate }
+    async loadVersion(cid) {
+      const raw = JSON.parse(st.getItem(pkey(cid)) || 'null');
+      if (!raw) fail('Version has no data');
+      return { project: reviveProject(E, raw.project), startDate: raw.startDate };
+    },
+    session() { try { return JSON.parse(st.getItem(KEY + '.session') || 'null'); } catch { return null; } },
+    setSession(project_id, cutoff_id) { st.setItem(KEY + '.session', JSON.stringify({ project_id, cutoff_id })); },
+    audit() { return read().audit || []; },
+  };
+}
+
+export const latestCutoff = (p) => (p.cutoffs || []).reduce((a, b) => (!a || b.cutoff_date > a.cutoff_date ? b : a), null);

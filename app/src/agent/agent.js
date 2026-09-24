@@ -1029,7 +1029,12 @@ export function matchQuery(project, message, ctx = {}) {
   if (/\b(?:show|view|open)\b.+\bschedule\s+summary\b/.test(lower) || /\bschedule\s+summary\b/.test(lower)) {
     return { type: 'summary' };
   }
+  // rc_duration must come before 'level' which also matches 'resource-constrained'
+  if (/\bresource[- ]constrained\s+(duration|makespan|length)\b|\brcpsp\s+(duration|result)\b/.test(lower)) return { type: 'rc_duration' };
   if (/\b(level\s+resources?|resource[- ]constrained|run\s+rcs|rcs\s+level|resolve\s+resource\s+(conflicts?|contention)|level\s+the\s+schedule)\b/.test(lower)) return { type: 'level' };
+  // optimize_n must come before plain 'optimize'
+  const iterMatch = lower.match(/\boptimi[sz]e\s+(?:for\s+)?(\d+)\s+iter(?:ations?)?\b/);
+  if (iterMatch) return { type: 'optimize_n', iters: parseInt(iterMatch[1], 10) };
   if (/\b(optimi[sz]e|run\s+the\s+search|search\s+orderings)\b/.test(lower)) return { type: 'optimize' };
   if (/\b(dcma|schedule\s+health|14[- ]point)\b/.test(lower)) return { type: 'dcma' };
   const m = lower.match(/when\s+(?:does|is|will)\s+.+?\s+(start|finish|end)/);
@@ -1040,7 +1045,16 @@ export function matchQuery(project, message, ctx = {}) {
   if (lower.includes('critical path') && !/\bdriving\b/.test(lower)) return { type: 'critical' };
   if (/\bproject\s+duration\b|\bhow long\b.+\bproject\b/.test(lower)) return { type: 'duration' };
   if (/\bzero\s+float\b|\bno\s+float\b/.test(lower)) return { type: 'zerofloat' };
+  // total float of a specific activity
+  if (/\b(?:total\s+)?float\s+(?:of|for)\b/.test(lower)) {
+    const chips = collectChips(project, message);
+    if (chips.length) return { type: 'float_of', chip: chips[0], chips };
+  }
   if (/\bdrag\b/.test(lower) && /\b(what|which|show|highest|top|most)\b/.test(lower)) return { type: 'drag' };
+  // "causing the most delay" / "most delay" maps to drag
+  if (/\bcausing\s+the\s+most\s+delay\b|\b(?:which|what)\s+(?:activity|task)\s+(?:is\s+)?causing\s+(?:the\s+)?(?:most|biggest)\s+delay\b/.test(lower)) return { type: 'drag' };
+  // overloaded resource-days
+  if (/\boverload(?:ed)?\s+resource[- ]?days?\b|\bhow\s+many\s+overload(?:ed)?\b/.test(lower)) return { type: 'overload_days' };
   if (/\b(which|what|list|show|how many|assigned|capacity)\b/.test(lower) && /\b(crew|rig|excavator|laborer|carpenter|steel|mep|resource)\b/.test(lower)) {
     for (const r of project.resources) {
       const first = r.name.toLowerCase().split(/\s/)[0];

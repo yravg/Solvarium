@@ -1,0 +1,39 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+
+where node >nul 2>&1
+if errorlevel 1 (
+  echo Node.js is not installed or not on PATH.
+  echo Install from https://nodejs.org and try again.
+  pause
+  exit /b 1
+)
+
+where npm >nul 2>&1
+if errorlevel 1 (
+  echo npm is not available. Reinstall Node.js from https://nodejs.org
+  pause
+  exit /b 1
+)
+
+cd /d "%~dp0app"
+if not exist "node_modules\" (
+  echo Installing dependencies ^(first run^)...
+  call npm install
+  if errorlevel 1 (
+    echo npm install failed.
+    pause
+    exit /b 1
+  )
+)
+
+echo.
+echo AIRL Scheduling Engine
+echo Open: http://localhost:5174
+echo Press Ctrl+C in this window to stop, or run stop.bat
+echo.
+
+start "" "http://localhost:5174"
+call npm run dev
+endlocal
