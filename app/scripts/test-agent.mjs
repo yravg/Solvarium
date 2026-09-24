@@ -88,15 +88,48 @@ const p = E.buildConstruction();
 
 // 9. DCMA suite
 {
-  const { runDcma, dcmaSummary } = await import('../src/agent/dcma.js');
-  const f = runDcma(p, E.solveCPM(p));
+  const { runDcma, dcmaSummary, dcmaHealthScore, buildHealthReportMd } = await import('../src/agent/dcma.js');
+  const cpmP = E.solveCPM(p);
+  const f = runDcma(p, cpmP);
   const c = dcmaSummary(f);
-  check('DCMA runs at least 11 checks', f.length >= 11, `${f.length} checks: ${c.pass} pass ${c.warn} warn ${c.fail} fail`);
+  check('DCMA runs 13 checks', f.length === 13, `${f.length} checks: ${c.pass} pass ${c.warn} warn ${c.fail} fail`);
+  check('DCMA check ids unique', new Set(f.map(x => x.id)).size === f.length);
   const nonFs = f.find(x => x.id === 'dcma-fs-only');
   check('construction has non-FS links flagged', nonFs.status === 'warn', nonFs.message);
   const ms = f.find(x => x.id === 'dcma-short-duration');
   check('milestones not failed', ms.status === 'pass', ms.message);
+  const cpt = f.find(x => x.id === 'dcma-critical-path-test');
+  check('construction passes the critical path test', cpt.status === 'pass', cpt.message);
+  const dens = f.find(x => x.id === 'dcma-schedule-density');
+  check('construction schedule density passes', dens.status === 'pass', dens.message);
   check('dcma chat command', A.matchQuery(p, 'Run DCMA checks')?.type === 'dcma');
+
+  // critical path test (delay the earliest critical activity, re-solve)
+  const cptOf = (proj) => runDcma(proj, E.solveCPM(proj)).find(x => x.id === 'dcma-critical-path-test');
+  const fig = E.buildDragFig1();
+  const figCpt = cptOf(fig);
+  check('critical path test passes on fig1 (delay A → finish +10)', figCpt.status === 'pass' && figCpt.metric === 10, figCpt.message);
+  // X: open-ended, FNLT day 1 gives it negative float, so it is the earliest,
+  // most critical activity, but delaying it barely moves the project finish.
+  const figX = E.buildDragFig1();
+  figX.activities.push({ id: 'X', name: 'X', dur: 2, preds: [], req: {}, cstr: { type: 'FNLT', day: 1 } });
+  const xCpt = cptOf(figX);
+  check('critical path test fails when a constraint makes a non-driving activity critical', xCpt.status === 'fail' && xCpt.ids.join() === 'X', `${xCpt.status} ${xCpt.ids} · ${xCpt.message}`);
+  const mk = (id, dur, preds = []) => ({ id, name: id, dur, req: {}, preds: preds.map(x => ({ id: x, type: 'FS', lag: 0 })) });
+
+  // schedule density counts working activities only (milestones excluded)
+  const chain = ['E', 'F', 'G', 'H', 'I', 'J'];
+  const busy = { activities: [mk('M0', 0), ...['A', 'B', 'C', 'D'].map(x => mk(x, 2, ['M0'])), ...chain.map((x, i) => mk(x, 2, [i ? chain[i - 1] : 'A']))], resources: [] };
+  const cpmBusy = { ES: { M0: 0, A: 0, B: 0, C: 0, D: 0 }, EF: {}, TF: {}, critical: new Set(), makespan: 14 };
+  chain.forEach((x, i) => { cpmBusy.ES[x] = 2 + 2 * i; });
+  const bd = runDcma(busy, cpmBusy).find(x => x.id === 'dcma-schedule-density');
+  check('density: 4 of 10 working activities on day 0 fails (40%), milestone not counted', bd.status === 'fail' && bd.metric === 4 && bd.ids.join() === 'A,B,C,D' && bd.message.includes('of 10 working'), `${bd.status} ${bd.metric} ${bd.ids} · ${bd.message}`);
+
+  // health score and report
+  check('health score: pass 1, warn 0.5, fail 0', dcmaHealthScore([{ status: 'pass' }, { status: 'warn' }, { status: 'fail' }, { status: 'pass' }]) === 63);
+  check('health score empty → null', dcmaHealthScore([]) === null);
+  const md = buildHealthReportMd(p, cpmP, f);
+  check('health report lists every check and the score', md.startsWith('# DCMA Schedule Health Report') && f.every(x => md.includes(x.title)) && md.includes(`Overall Score: ${dcmaHealthScore(f)}/100`));
 }
 
 // 10. PlanLab-learned pack v1.0001

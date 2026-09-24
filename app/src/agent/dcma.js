@@ -5,6 +5,10 @@
 //  - zero-duration activities that are genuine milestones are excluded from
 //    the short-duration check (the model uses dur=0 for milestones)
 //  - one AIRL-specific addition: working activities with no crew demands
+import { solveCPM } from '../engine/engine.js';
+
+const CPT_DELAY = 10; // working days added in the critical path test
+
 export function runDcma(project, cpm) {
   const acts = project.activities;
   const n = acts.length || 1;
@@ -85,37 +89,49 @@ export function runDcma(project, cpm) {
   add('dcma-unassigned-work', noRes.length ? 'warn' : 'pass', 'Unassigned work',
     noRes.length ? `${noRes.length} working activities have no crew demand` : 'Every working activity demands at least one crew', noRes, noRes.length, 0);
 
-  // 12. critical path test — longest path should equal project makespan
-  const critActList = acts.filter(a => cpm.critical.has(a.id));
-  const critMaxEF = critActList.length ? Math.max(...critActList.map(a => cpm.EF[a.id] || 0)) : 0;
-  const cpTestOk = critActList.length > 0 && Math.abs(critMaxEF - cpm.makespan) === 0;
+  // 12. critical path test (DCMA 12) — delay the earliest not-started critical
+  //     activity by CPT_DELAY working days and re-solve. The project finish
+  //     must move by exactly as much as that activity's finish did; if it
+  //     moves less, the critical path is broken (usually by a constraint).
+  //     Ties on early start go to the lowest float, then the id.
+  const cand = acts
+    .filter(a => cpm.critical.has(a.id) && a.dur > 0 && (a.status || 'NotStart') === 'NotStart' && a.kind !== 'LOE')
+    .sort((x, y) => cpm.ES[x.id] - cpm.ES[y.id] || cpm.TF[x.id] - cpm.TF[y.id] || (x.id < y.id ? -1 : 1))[0];
+  let cpt = null;
+  if (cand) {
+    const delayed = { ...project, activities: acts.map(a => a.id === cand.id ? { ...a, dur: a.dur + CPT_DELAY } : a) };
+    const re = solveCPM(delayed);
+    if (re.ok) cpt = { id: cand.id, actShift: re.EF[cand.id] - cpm.EF[cand.id], finishShift: re.makespan - cpm.makespan };
+  }
+  const cptOk = cpt && cpt.finishShift === cpt.actShift;
   add('dcma-critical-path-test',
-    cpTestOk ? 'pass' : 'fail',
+    !cand || !cpt ? 'warn' : cptOk ? 'pass' : 'fail',
     'Critical path test',
-    cpTestOk
-      ? `Critical path spans ${cpm.makespan} d — equals project makespan`
-      : critActList.length === 0
-        ? 'No critical activities found — network may be disconnected'
-        : `Critical path max EF ${critMaxEF} ≠ makespan ${cpm.makespan}`,
-    cpTestOk ? [] : critActList.map(a => a.id).slice(0, 10), critActList.length, n);
+    !cand ? 'No not-started critical activity to test'
+      : !cpt ? `Could not re-solve with ${cand.id} delayed ${CPT_DELAY} d`
+        : cptOk ? `Delaying ${cpt.id} by ${CPT_DELAY} wd moves its finish and the project finish by ${cpt.finishShift} d`
+          : `Delaying ${cpt.id} moves its finish ${cpt.actShift} d but the project finish only ${cpt.finishShift} d`,
+    cand && !cptOk ? [cand.id] : [], cpt ? cpt.finishShift : 0, cpt ? cpt.actShift : 0);
 
-  // 14. schedule density — too many activities crammed into the same day is a data-quality signal.
-  //     Flag if any single day has > 20% of all activities starting on it.
+  // 13. schedule density — many working activities starting on the same day
+  //     is a data-quality signal. Warn above 20% of working activities, fail
+  //     above 35%; the days above 10% are listed.
+  const working = acts.filter(a => a.dur > 0);
+  const nWork = working.length || 1;
   const startCountByDay = new Map();
-  for (const a of acts) {
-    if (a.dur <= 0) continue;
+  for (const a of working) {
     const d = cpm.ES[a.id];
     if (d != null) startCountByDay.set(d, (startCountByDay.get(d) || 0) + 1);
   }
   const maxStartsPerDay = startCountByDay.size ? Math.max(...startCountByDay.values()) : 0;
-  const densityPct = n > 0 ? (maxStartsPerDay / n) : 0;
-  const densityHot = [...startCountByDay.entries()].filter(([, c]) => c > n * 0.10).flatMap(([day]) =>
-    acts.filter(a => a.dur > 0 && cpm.ES[a.id] === day).map(a => a.id));
+  const densityPct = maxStartsPerDay / nWork;
+  const densityHot = [...startCountByDay.entries()].filter(([, c]) => c > nWork * 0.10).flatMap(([day]) =>
+    working.filter(a => cpm.ES[a.id] === day).map(a => a.id));
   add('dcma-schedule-density',
     densityPct <= 0.20 ? 'pass' : densityPct <= 0.35 ? 'warn' : 'fail',
     'Schedule density',
-    `Peak starts per day: ${maxStartsPerDay} (${(densityPct * 100).toFixed(0)}% of ${n} activities) — days with >10% cluster flagged`,
-    densityPct > 0.20 ? densityHot.slice(0, 12) : [], maxStartsPerDay, Math.ceil(n * 0.20));
+    `Peak starts per day: ${maxStartsPerDay} (${(densityPct * 100).toFixed(0)}% of ${working.length} working activities); days above 10% flagged`,
+    densityPct > 0.20 ? densityHot.slice(0, 12) : [], maxStartsPerDay, Math.ceil(nWork * 0.20));
 
   return F;
 }
