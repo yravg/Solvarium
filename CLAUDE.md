@@ -16,7 +16,15 @@ From `app/`:
 - `npm run test:engine` — engine self-tests + j30 optimum (=43) + j12051_2
   stored order replay (=227 d). Must stay green.
 - `npm run test:agent` — agent pipeline: intent parsing, scoping, proposal
-  edits, apply+replan, structural add/remove, DCMA suite. Must stay green.
+  edits, apply+replan, structural add/remove, DCMA suite (exactly 13 checks).
+  Must stay green.
+- Every other suite must stay green too: `test:timeline`, `test:xer`,
+  `test:spider`, `test:xlsx`, `test:progress`, `test:projects`, `test:arcl`.
+  `test:xer`, `test:xlsx` and `scripts/test-io-ui.mjs` read real P6/Excel
+  files from `AIRL_P6_DIR` (default: the owner's OneDrive P6 folder) and SKIP
+  what is missing; fixtures are never copied into the repo.
+- UI smoke (dev server on :5174): `node scripts/test-projects-ui.mjs`,
+  `node scripts/test-io-ui.mjs`.
 - `node scripts/build-singlefile.mjs out.html` — self-contained single-file
   build (after `npm run build`); embeds j12051_2.sm + best-order-227.json.
 
@@ -28,13 +36,21 @@ From `app/`:
   based drag, costs, audit, PSPLIB .sm parser, CSV/XER export, self-tests.
   Deterministic: one seeded RNG; same dataset+seed+budget ⇒ identical schedule.
   Treat as trusted math — change only with a failing test to justify it.
+  `makeOrder` rules: LST, LFT, SLK, ES, MTS (most total successors, ties by
+  LST), RND.
+- `src/engine/arcl.js` — ARCL (Adaptive Resource Constraint Leveling): the AIRL
+  core plus domain modules (time windows, urgency, skills, setup times),
+  adaptive priority weights and operators, and problem-class detection that
+  routes classic RCPSP to the fast memetic optimizer. Surgery and Job-shop
+  datasets. `arclPlace` must equal `airl` on plain projects (`test:arcl`).
 - `src/App.jsx` — one class component holding all state/logic (ported from the
   Claude Design prototype's DC class). `renderVals()` computes a flat values
   object `v`; views are dumb renderers of `v`. Dynamic styles are CSS strings
   parsed by `src/util/sx.js`. IMPORTANT: chained setStates must use the
   functional form (React 18 batching bug class — see HANDOFF.md).
-- `src/views/*.jsx` — Header (dataset chips, ⚙ Search settings popover,
-  Level/Optimize, CSV/XER), KpiStrip, TabBar, SimulateTab (tour + animated
+- `src/views/*.jsx` — Header (dark chrome island: brand, dataset pills,
+  ⚙ Search settings popover, Level/Optimize, Export menu, and the tab row;
+  TabBar.jsx was merged into it), KpiStrip, ImportPanel, SimulateTab (tour + animated
   placement + live search), AgentTab, HowTab (7-stage algorithm walkthrough),
   GanttTab (P6-style activities w/ WBS + splitter, Spider-style resources),
   DragLabTab, DataTab (editable), ValidationTab (self-tests, benchmarks, DCMA,
@@ -49,16 +65,25 @@ From `app/`:
   - `ollama.js` — optional local LLM front; one `propose_edits` tool; args are
     ALWAYS coerced through agent.js (the model can never edit directly).
     Needs `OLLAMA_ORIGINS=http://localhost:5174 ollama serve`.
-  - `dcma.js` — 11-check DCMA health suite (leads check replaces start
-    constraints; milestones exempt; unassigned-work check added).
+  - `dcma.js` — 13-check DCMA health suite (leads check replaces start
+    constraints; milestones exempt; unassigned-work check added; #12 critical
+    path test delays the earliest not-started critical activity by 10 wd and
+    re-solves; #13 schedule density over working activities), plus health
+    score and Markdown report.
 - `src/projects/` — Projects tab (yraverageDCS project-tab pattern). `store.js`
   is a local-first REST-shaped API over localStorage (`airl.projects.v1*`):
   projects (kind my|demo; catalog = read-only clone sources) × versions
   (`Update N`, data date; Save version clones forward +7 d, never overwrites).
   `ProjectsTab.jsx` = home shelves, navigator (header "▤ Projects"), New
-  project modal, tour prompt, typed-code delete, TabBar version picker. An open
+  project modal, tour prompt, typed-code delete, version picker. An open
   version is `this._custom.proj` (kind 'PRJ'). Tests: `npm run test:projects`,
   `node scripts/test-projects-ui.mjs` (dev server up).
+- Client data policy: `app/public/data/` is gitignored and stays on the
+  owner's machine. It holds `manifest.json` ({ title, lead, projects }) and
+  the client project JSONs; the Projects tab shows that library shelf only
+  when the manifest loads. `vite build` deletes `dist/data/` (plugin in
+  `vite.config.js`). Never commit client schedules or copy P6 fixtures into
+  the repo.
 - Durations/lags are integer working days on the engine's day grid; day 0 =
   project start (KPI date picker, default 2024-07-15).
 - Accepting a proposal rebuilds calendars/horizon like DataTab's Apply, then
