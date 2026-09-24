@@ -32,6 +32,7 @@ jobs:
       - run: npm run test:progress
       - run: npm run test:projects
       - run: npm run test:arcl
+      - run: npm run test:agent-sessions
       - run: npm run build
       - name: dist carries no client data
         run: test ! -e dist/data
