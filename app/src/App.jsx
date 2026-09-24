@@ -25,6 +25,7 @@ import DragLabTab from './views/DragLabTab.jsx';
 import DataTab from './views/DataTab.jsx';
 import ValidationTab from './views/ValidationTab.jsx';
 import Footer from './views/Footer.jsx';
+import AgentDrawer from './views/AgentDrawer.jsx';
 import ImportPanel from './views/ImportPanel.jsx';
 import { ProjectsHome, ProjectsDialogs } from './projects/ProjectsTab.jsx';
 import { createStore, catalogEntry, isTutorial, latestCutoff, reviveProject } from './projects/store.js';
@@ -93,6 +94,10 @@ export default class App extends React.Component {
   componentWillUnmount() { this.stopLoop(); window.removeEventListener('keydown', this.onProjEsc); }
   componentDidUpdate(prevProps, prevState) {
     const ag = this.state.agent;
+    if (ag.view === 'network' && this.state.ready && !this._brainBuilding) {
+      const key = ag.brainRev + '|' + ag.grants.join(',') + '|' + this.state.editRev + '|' + this.agentProjectTag().project;
+      if (this._brainKey !== key) { this._brainBuilding = true; this.agentBuildBrain().finally(() => { this._brainBuilding = false; }); }
+    }
     if (!this.sessions || ag.msgs === prevState.agent.msgs || !ag.msgs.length) return;
     let id = ag.sessionId;
     if (!id) {
@@ -2158,7 +2163,8 @@ export default class App extends React.Component {
       id: pr.id, label: pr.label, hint: pr.hint, on: ag.preset === pr.label,
       onClick: () => {
         const { text, refs } = fillPreset(pr, this.project);
-        this.setState(s => ({ agent: { ...s.agent, preset: pr.label, draft: text, draftRev: s.agent.draftRev + 1, draftRefs: refs, view: 'thread', focus: refs[0] ? chipNodeIds(tag.project, refs)[0] : s.agent.focus } }));
+        // a preset is a task: it starts its own chat so the history title carries the preset name
+        this.setState(s => ({ agent: { ...s.agent, msgs: [], sessionId: null, preset: pr.label, draft: text, draftRev: s.agent.draftRev + 1, draftRefs: refs, view: 'thread', focus: refs[0] ? chipNodeIds(tag.project, refs)[0] : s.agent.focus } }));
       },
     }));
     out.agDraft = ag.draft; out.agDraftRev = ag.draftRev; out.agDraftRefs = ag.draftRefs || [];
@@ -2167,8 +2173,6 @@ export default class App extends React.Component {
     out.agGrants = ag.grants.map(code => ({ code, onRemove: () => this.setState(s => ({ agent: { ...s.agent, grants: s.agent.grants.filter(c => c !== code), brainRev: s.agent.brainRev + 1 } })) }));
     out.agGrantOptions = st.projRows.map(p => p.code).filter(c => c !== tag.project && !ag.grants.includes(c));
     out.onAgGrantAdd = (e) => { const code = e.target.value; if (!code) return; this.setState(s => ({ agent: { ...s.agent, grants: [...s.agent.grants, code], brainRev: s.agent.brainRev + 1 } })); e.target.value = ''; };
-    const brainKey = ag.brainRev + '|' + ag.grants.join(',') + '|' + st.editRev + '|' + tag.project;
-    if (ag.view === 'network' && this._brainKey !== brainKey && !this._brainBuilding) { this._brainBuilding = true; this.agentBuildBrain().finally(() => { this._brainBuilding = false; }); }
     const focus = ag.focus && this._brain && this._brain.nodes.some(n => n.id === ag.focus) ? ag.focus : 'p:' + tag.project;
     out.agGraph = this._brain ? (() => { const g = localGraph(this._brain, focus, 1); return { nodes: g.nodes.map(n => ({ ...n, focus: n.id === focus })), edges: g.edges }; })() : null;
     out.onAgFocus = (id) => this.setState(s => ({ agent: { ...s.agent, focus: id } }));
@@ -3123,6 +3127,7 @@ export default class App extends React.Component {
           {v.dragVisible ? <DragLabTab v={v} /> : null}
           {v.dataVisible ? <DataTab v={v} /> : null}
           {v.validVisible ? <ValidationTab v={v} /> : null}
+          <AgentDrawer v={v} />
         </div>
         {v.simVisible ? <Footer v={v} /> : null}
         {pv ? <ProjectsDialogs pv={pv} /> : null}
