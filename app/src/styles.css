@@ -152,3 +152,4 @@ input:focus, select:focus { outline: 2px solid #D9482B; outline-offset: -1px; }
 .grant button { border: none; background: none; color: var(--dim); cursor: pointer; margin-left: 4px; padding: 0; }
 .grant-add { font: 600 11px var(--font-sans); padding: 3px 6px; border-radius: 6px; border: 1px solid var(--line-2); background: #FFFDF6; color: var(--text); }
 .composer-bar { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+.drawer > div > div:first-child { padding-right: 36px !important; } /* room for the close button */
