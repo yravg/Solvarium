@@ -91,7 +91,7 @@ const p = E.buildConstruction();
   const { runDcma, dcmaSummary } = await import('../src/agent/dcma.js');
   const f = runDcma(p, E.solveCPM(p));
   const c = dcmaSummary(f);
-  check('DCMA runs 11 checks', f.length === 11, `${f.length} checks: ${c.pass} pass ${c.warn} warn ${c.fail} fail`);
+  check('DCMA runs at least 11 checks', f.length >= 11, `${f.length} checks: ${c.pass} pass ${c.warn} warn ${c.fail} fail`);
   const nonFs = f.find(x => x.id === 'dcma-fs-only');
   check('construction has non-FS links flagged', nonFs.status === 'warn', nonFs.message);
   const ms = f.find(x => x.id === 'dcma-short-duration');

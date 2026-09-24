@@ -85,6 +85,38 @@ export function runDcma(project, cpm) {
   add('dcma-unassigned-work', noRes.length ? 'warn' : 'pass', 'Unassigned work',
     noRes.length ? `${noRes.length} working activities have no crew demand` : 'Every working activity demands at least one crew', noRes, noRes.length, 0);
 
+  // 12. critical path test — longest path should equal project makespan
+  const critActList = acts.filter(a => cpm.critical.has(a.id));
+  const critMaxEF = critActList.length ? Math.max(...critActList.map(a => cpm.EF[a.id] || 0)) : 0;
+  const cpTestOk = critActList.length > 0 && Math.abs(critMaxEF - cpm.makespan) === 0;
+  add('dcma-critical-path-test',
+    cpTestOk ? 'pass' : 'fail',
+    'Critical path test',
+    cpTestOk
+      ? `Critical path spans ${cpm.makespan} d — equals project makespan`
+      : critActList.length === 0
+        ? 'No critical activities found — network may be disconnected'
+        : `Critical path max EF ${critMaxEF} ≠ makespan ${cpm.makespan}`,
+    cpTestOk ? [] : critActList.map(a => a.id).slice(0, 10), critActList.length, n);
+
+  // 14. schedule density — too many activities crammed into the same day is a data-quality signal.
+  //     Flag if any single day has > 20% of all activities starting on it.
+  const startCountByDay = new Map();
+  for (const a of acts) {
+    if (a.dur <= 0) continue;
+    const d = cpm.ES[a.id];
+    if (d != null) startCountByDay.set(d, (startCountByDay.get(d) || 0) + 1);
+  }
+  const maxStartsPerDay = startCountByDay.size ? Math.max(...startCountByDay.values()) : 0;
+  const densityPct = n > 0 ? (maxStartsPerDay / n) : 0;
+  const densityHot = [...startCountByDay.entries()].filter(([, c]) => c > n * 0.10).flatMap(([day]) =>
+    acts.filter(a => a.dur > 0 && cpm.ES[a.id] === day).map(a => a.id));
+  add('dcma-schedule-density',
+    densityPct <= 0.20 ? 'pass' : densityPct <= 0.35 ? 'warn' : 'fail',
+    'Schedule density',
+    `Peak starts per day: ${maxStartsPerDay} (${(densityPct * 100).toFixed(0)}% of ${n} activities) — days with >10% cluster flagged`,
+    densityPct > 0.20 ? densityHot.slice(0, 12) : [], maxStartsPerDay, Math.ceil(n * 0.20));
+
   return F;
 }
 
@@ -92,6 +124,49 @@ export function dcmaSummary(findings) {
   const c = { pass: 0, warn: 0, fail: 0 };
   for (const f of findings) c[f.status] = (c[f.status] || 0) + 1;
   return c;
+}
+
+/** Overall health score 0–100: each check worth 1 point, warn = 0.5, fail = 0. */
+export function dcmaHealthScore(findings) {
+  if (!findings || !findings.length) return null;
+  const points = findings.reduce((s, f) => s + (f.status === 'pass' ? 1 : f.status === 'warn' ? 0.5 : 0), 0);
+  return Math.round((points / findings.length) * 100);
+}
+
+/** Build a markdown health report from DCMA findings. */
+export function buildHealthReportMd(project, cpm, findings) {
+  const c = dcmaSummary(findings);
+  const score = dcmaHealthScore(findings);
+  const now = new Date().toISOString().slice(0, 16).replace('T', ' ');
+  const lines = [
+    '# DCMA Schedule Health Report',
+    '',
+    `**Project:** ${project.name || 'Untitled'}  `,
+    `**Generated:** ${now}  `,
+    `**Activities:** ${project.activities.length} · **Resources:** ${project.resources.length}  `,
+    `**CPM Makespan:** ${cpm ? cpm.makespan : '—'} d  `,
+    '',
+    `## Overall Score: ${score}/100`,
+    '',
+    `| Status | Count |`,
+    `|--------|-------|`,
+    `| ✅ Pass | ${c.pass} |`,
+    `| ⚠️ Warn | ${c.warn} |`,
+    `| ❌ Fail | ${c.fail} |`,
+    '',
+    '## Check Results',
+    '',
+  ];
+  for (const f of findings) {
+    const icon = f.status === 'pass' ? '✅' : f.status === 'warn' ? '⚠️' : '❌';
+    lines.push(`### ${icon} ${f.title}`);
+    lines.push('');
+    lines.push(`**Status:** ${f.status.toUpperCase()}  `);
+    lines.push(`**Detail:** ${f.message}  `);
+    if (f.ids && f.ids.length) lines.push(`**Flagged activities:** ${f.ids.slice(0, 20).join(', ')}${f.ids.length > 20 ? ` (+${f.ids.length - 20} more)` : ''}  `);
+    lines.push('');
+  }
+  return lines.join('\n');
 }
 
 /** Float histogram buckets for schedule-assurance narrative (not a PDF). */

@@ -49,7 +49,7 @@ export default function HowTab({ v }) {
       {/* Flowchart rail */}
       <div style={{ ...card, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
         <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC' }}>
-          <span style={secLbl}>THE AIRL PIPELINE</span>
+          <span style={secLbl}>HOW IT WORKS — 5 STEPS</span>
         </div>
         <div style={{ flex: 1, overflowY: 'auto', padding: '10px 12px', display: 'flex', flexDirection: 'column' }}>
           {v.howNodes.map(n => (
@@ -74,7 +74,7 @@ export default function HowTab({ v }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0, overflowY: 'auto' }}>
         <div style={card}>
           <div style={{ padding: '12px 16px 0' }}>
-            <div style={{ fontFamily: mono, fontSize: 9.5, fontWeight: 600, letterSpacing: '.14em', color: '#D9482B' }}>STAGE {v.howStageNum}/7</div>
+            <div style={{ fontFamily: mono, fontSize: 9.5, fontWeight: 600, letterSpacing: '.14em', color: '#D9482B' }}>STEP {v.howStageNum}</div>
             <div style={{ fontSize: 17, fontWeight: 700, color: '#16261F', marginTop: 4 }}>{v.howTitle}</div>
             <div style={{ fontSize: 12.5, lineHeight: 1.6, color: '#3E4B41', marginTop: 6, maxWidth: 720 }}>{v.howBody}</div>
           </div>
