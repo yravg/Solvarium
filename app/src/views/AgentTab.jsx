@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { busyStepsSearchEdit, greetingText, summaryLinkLine, editsProposedLine, editsAcceptedLine, estimatedImpactLine } from '../agent/wording.js';
 import { splitHashPills } from '../agent/agent.js';
+import BrainView from './BrainView.jsx';
 
 const mono = "'IBM Plex Mono',monospace";
 const card = { background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8 };
@@ -34,6 +35,17 @@ function MatchBars({ matches }) {
   );
 }
 
+function RefChips({ refs }) {
+  if (!refs || !refs.length) return null;
+  return (
+    <div style={{ marginTop: 7, display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+      {refs.map(r => (
+        <button key={r.key} type="button" className={'ref-chip ' + r.kind} onClick={r.onClick || undefined} disabled={!r.onClick} title={r.kind}>{r.label}</button>
+      ))}
+    </div>
+  );
+}
+
 function ProposalCard({ p, onDecide }) {
   const pending = p.status === 'pending';
   const n = p.editCount != null ? p.editCount : (p.edits?.length || 0);
@@ -45,7 +57,7 @@ function ProposalCard({ p, onDecide }) {
           {p.status === 'pending' ? editsProposedLine(n) : p.status === 'accepted' ? editsAcceptedLine(n) : `${n} Edits rejected`}
         </span>
         <div style={{ flex: 1 }} />
-        {pending ? (
+        {pending && p.expired ? <span style={{ fontSize: 10.5, color: '#8A8264' }}>Expired · from {p.from}</span> : pending ? (
           <>
             <button onClick={() => onDecide(p.t, false)} className="btn sm ghost">Reject</button>
             <button onClick={() => onDecide(p.t, true)} className="btn sm primary" style={{ boxShadow: 'none' }}>Accept</button>
@@ -131,6 +143,9 @@ export default function AgentTab({ v, compact = false }) {
     if (threadRef.current) threadRef.current.scrollTop = threadRef.current.scrollHeight;
   }, [v.agMsgs.length, v.agBusy, stepIdx]);
 
+  // presets and "New" write the draft through v.agDraft; draftRev marks each write
+  useEffect(() => { if (v.agDraft != null && v.agDraftRev) { setInput(v.agDraft); inputRef.current?.focus(); } }, [v.agDraftRev]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     if (!v.agBusy) { setStepIdx(0); return; }
     const t = setInterval(() => setStepIdx(i => Math.min(i + 1, steps.length - 1)), 350);
@@ -177,12 +192,34 @@ export default function AgentTab({ v, compact = false }) {
     <div style={{
       height: '100%', minHeight: 0, minWidth: 0, overflow: 'hidden',
       display: 'grid',
-      gridTemplateColumns: isCompact ? '1fr' : '1fr 320px',
+      gridTemplateColumns: isCompact ? '1fr' : '220px 1fr 280px',
       gridTemplateRows: isCompact ? '1fr' : undefined,
       gap: isCompact ? 0 : 12,
       padding: isCompact ? 0 : '12px 18px',
       background: isCompact ? '#F2EBDD' : undefined,
     }}>
+      {!isCompact ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0, overflowY: 'auto' }}>
+          <div style={{ ...card, display: 'flex', flexDirection: 'column', minHeight: 0, flex: 'none' }} data-testid="agent-presets">
+            <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC' }}><span style={secLbl}>TASK PRESETS</span></div>
+            <input value={v.agPresetQuery || ''} onChange={v.onAgPresetQuery} placeholder="filter" className="rail-filter" />
+            <div style={{ overflowY: 'auto', padding: '4px 6px 8px' }}>
+              {(v.agPresets || []).map(p => (
+                <button key={p.id} type="button" onClick={p.onClick} className={'preset' + (p.on ? ' on' : '')}>
+                  <span className="preset-l">{p.label}</span>
+                  <span className="preset-h">{p.hint}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div style={{ ...card, padding: '10px 12px', flex: 'none' }}>
+            <div style={secLbl}>REFERENCES</div>
+            <div style={{ fontSize: 11, color: '#8A8264', marginTop: 6, lineHeight: 1.5 }}>
+              {(v.agDraftRefs || []).length ? v.agDraftRefs.map((r, i) => <div key={i}><b style={{ color: KIND_COLORS[r.kind] || '#5C6B60' }}>{r.kind}</b> {r.label}</div>) : 'Entities the next request will read appear here. Every reply lists what it used.'}
+            </div>
+          </div>
+        </div>
+      ) : null}
       <div style={{ ...card, display: 'flex', flexDirection: 'column', minHeight: 0, minWidth: 0, overflow: 'hidden', borderRadius: isCompact ? 0 : card.borderRadius, border: isCompact ? 'none' : card.border, position: 'relative' }}>
         <div ref={examplesWrapRef} style={{ padding: isCompact ? '8px 10px 6px' : '10px 14px 7px', display: 'flex', alignItems: 'baseline', gap: isCompact ? 8 : 12, borderBottom: '1px solid #EAE0CC', flexWrap: 'wrap', position: 'relative', zIndex: examplesOpen ? 40 : undefined, flex: 'none' }}>
           <span style={{ fontSize: isCompact ? 13 : 15, fontWeight: 700, color: '#16261F' }}>AI agents</span>
@@ -200,7 +237,12 @@ export default function AgentTab({ v, compact = false }) {
           >
             Try examples
           </button>
-          {!isCompact ? <span style={{ fontSize: 11.5, color: '#8A8264' }}>Schedule agent</span> : null}
+          {!isCompact ? (
+            <span className="seg" style={{ marginLeft: 6 }}>
+              <button type="button" className={'pill' + (v.agView !== 'network' ? ' on' : '')} onClick={() => v.onAgView('thread')}>Thread</button>
+              <button type="button" className={'pill' + (v.agView === 'network' ? ' on' : '')} onClick={() => v.onAgView('network')}>Network</button>
+            </span>
+          ) : null}
           <div style={{ flex: 1 }} />
           <span style={{ fontFamily: mono, fontSize: 9.5, fontWeight: 600, letterSpacing: '.08em', padding: '3px 10px', borderRadius: 12, background: '#F6F0E2', color: v.agStatusColor }}>{v.agStatus}</span>
           {examplesOpen ? (
@@ -261,6 +303,9 @@ export default function AgentTab({ v, compact = false }) {
           </div>
         ) : null}
 
+        {!isCompact && v.agView === 'network' ? (
+          <div style={{ flex: 1, minHeight: 0 }}><BrainView graph={v.agGraph} onFocus={v.onAgFocus} /></div>
+        ) : (
         <div ref={threadRef} style={{ flex: 1, overflowY: 'auto', padding: isCompact ? '10px 10px' : '12px 14px', display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
           <div style={{ alignSelf: 'flex-start', maxWidth: '90%' }}>
             <div style={{ fontSize: 11, color: '#8A8264', marginBottom: 4 }}>Schedule agent</div>
@@ -297,6 +342,8 @@ export default function AgentTab({ v, compact = false }) {
                   </div>
                 ) : null}
                 <Thumbs msgKey={m.key} vote={m.feedback} onFeedback={v.onAgentFeedback} />
+                <RefChips refs={m.refs} />
+                {m.onFork ? <button type="button" onClick={m.onFork} className="fork-btn">Fork from here</button> : null}
               </div>
             </div>
           ))}
@@ -312,9 +359,20 @@ export default function AgentTab({ v, compact = false }) {
             </div>
           ) : null}
         </div>
+        )}
 
-        <div style={{ position: 'relative', padding: isCompact ? '8px 10px' : '10px 14px', borderTop: '1px solid #EAE0CC', flex: 'none' }}>
+        <div data-testid="agent-composer" style={{ position: 'relative', padding: isCompact ? '8px 10px' : '10px 14px', borderTop: '1px solid #EAE0CC', flex: 'none' }}>
           {acOpen ? <HashPicker groups={groups} frag={acFrag} onPick={acPick} /> : null}
+          {!isCompact ? (
+            <div className="grants">
+              <span style={secLbl}>PROJECTS</span>
+              <span className="grant on">{v.agProjectCode || 'open project'}</span>
+              {(v.agGrants || []).map(g => <span key={g.code} className="grant">{g.code}<button type="button" onClick={g.onRemove} aria-label={'remove ' + g.code}>×</button></span>)}
+              {(v.agGrantOptions || []).length ? (
+                <select className="grant-add" defaultValue="" onChange={v.onAgGrantAdd}><option value="">+ Project</option>{v.agGrantOptions.map(c => <option key={c} value={c}>{c}</option>)}</select>
+              ) : null}
+            </div>
+          ) : null}
           {inputHasHash ? (
             <div style={{ fontSize: 11.5, color: '#5C6B60', marginBottom: 6, lineHeight: 1.45, padding: '4px 6px', background: '#F6F0E2', borderRadius: 5 }}>
               <InlineHashes text={input} />
@@ -332,6 +390,18 @@ export default function AgentTab({ v, compact = false }) {
             />
             <button onClick={send} disabled={v.agBusy} className="btn primary" style={{ width: 44, height: 36, padding: 0, flex: 'none', opacity: v.agBusy ? 0.5 : 1 }}>↑</button>
           </div>
+          {!isCompact ? (
+            <div className="composer-bar">
+              <label className="btn sm ghost" title="Attach a schedule file (.xer, Spider .json, .xlsx, .sm)">📎<input type="file" hidden onChange={v.onAgAttach} /></label>
+              <select className="grant-add" value={v.agProvider} onChange={v.onAgProvider}><option value="rules">Rules</option><option value="llm">Local LLM</option></select>
+              {v.agProvider === 'llm' ? <input key={'m' + v.agOllamaModel} defaultValue={v.agOllamaModel} onBlur={v.onAgModel} className="rail-filter" style={{ width: 150, margin: 0 }} placeholder="model" /> : null}
+              <div style={{ flex: 1 }} />
+              <button type="button" className="btn sm ghost" onClick={() => v.onAgCopyPrompt(input)}>Copy prompt</button>
+              <button type="button" className="btn sm ghost" onClick={v.onAgSessionNew}>New</button>
+              <button type="button" className="btn sm ghost" onClick={() => setInput('')}>Clear</button>
+              <button type="button" className="btn sm primary" onClick={send} disabled={v.agBusy}>Send ▶</button>
+            </div>
+          ) : null}
         </div>
       </div>
 
@@ -339,6 +409,30 @@ export default function AgentTab({ v, compact = false }) {
         display: isCompact ? 'none' : 'flex',
         flexDirection: 'column', gap: 12, minHeight: 0, overflowY: 'auto',
       }}>
+        <div style={{ ...card, display: 'flex', flexDirection: 'column', minHeight: 200, flex: '1 1 40%' }} data-testid="agent-history">
+          <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC', display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={secLbl}>HISTORY</span><div style={{ flex: 1 }} />
+            <button type="button" className="btn sm ghost" onClick={v.onAgSessionNew}>+ New</button>
+          </div>
+          <input value={v.agSessionQuery || ''} onChange={v.onAgSessionQuery} placeholder="search chats…" className="rail-filter" />
+          <div style={{ padding: '4px 12px', fontSize: 11, fontWeight: 600, color: '#5C6B60' }}>Chats ({v.agSessionCount || 0})</div>
+          <div style={{ overflowY: 'auto', flex: 1 }}>
+            {(v.agSessions || []).map(g => (
+              <div key={g.label}>
+                <div className="hist-group">{g.label}</div>
+                {g.items.map(s => (
+                  <div key={s.id} className={'hist-row' + (s.active ? ' on' : '')} onClick={s.onOpen}>
+                    <span className="hist-title">{s.title}</span>
+                    <span className="hist-meta">{s.meta}</span>
+                    <button type="button" className="hist-x" aria-label="Delete chat" onClick={(e) => { e.stopPropagation(); s.onDelete(); }}>×</button>
+                  </div>
+                ))}
+              </div>
+            ))}
+            {!(v.agSessions || []).length ? <div style={{ padding: 12, fontSize: 11, color: '#9A9078' }}>No chats yet.</div> : null}
+          </div>
+        </div>
+
         <div style={card}>
           <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC' }}><span style={secLbl}>MODEL</span></div>
           <div style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -386,9 +480,6 @@ export default function AgentTab({ v, compact = false }) {
           </div>
         </div>
 
-        <div style={{ ...card, padding: '10px 12px', fontSize: 11.5, lineHeight: 1.6, color: '#5C6B60' }}>
-          Use <strong style={{ color: '#3E4B41' }}>#</strong> for Activity, WBS, or Activity-Code. Edits are proposed for Accept/Reject; accepting creates a named scenario and replans CPM/AIRL. Gantt Change shows deltas vs the pre-accept baseline.
-        </div>
       </div>
     </div>
   );
