@@ -116,8 +116,8 @@ export default function DragLabTab({ v }) {
             <span style={secLbl}>DRAG CALCULATOR</span>
             <span style={{ fontSize: 11.5, color: '#8A8264' }}>{v.dlTableCaption}</span>
             <div style={{ flex: 1 }} />
-            <button onClick={v.onDlRunAll} className="hv-deep" style={{ fontSize: 11.5, fontWeight: 600, padding: '5px 12px', borderRadius: 6, border: '1px solid #14332C', background: '#14332C', color: '#F2EBDD', cursor: 'pointer' }}>Run all</button>
-            <button onClick={v.onDlReset} className="hv-paper" style={{ fontSize: 11.5, fontWeight: 600, padding: '5px 12px', borderRadius: 6, border: '1px solid #C9BCA2', background: 'transparent', color: '#5C6B60', cursor: 'pointer' }}>Reset durations</button>
+            <button onClick={v.onDlRunAll} className="btn sm ink">Run all</button>
+            <button onClick={v.onDlReset} className="btn sm ghost">Reset durations</button>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: dlGridCols, gap: '0 10px', padding: '7px 14px 5px', borderBottom: '1px solid #EAE0CC' }}>
             <span style={headCell}>ACTIVITY</span>
