@@ -50,7 +50,7 @@ export default function ValidationTab({ v }) {
             <span style={secLbl}>ENGINE SELF-TESTS</span>
             <span style={{ fontSize: 11.5, color: v.vTestSummaryColor }}>{v.vTestSummary}</span>
             <div style={{ flex: 1 }} />
-            <button onClick={v.onRerunTests} className="hv-deep" style={{ fontSize: 11.5, fontWeight: 600, padding: '5px 12px', borderRadius: 6, border: '1px solid #14332C', background: '#14332C', color: '#F2EBDD', cursor: 'pointer' }}>Re-run</button>
+            <button onClick={v.onRerunTests} className="btn sm ink">Re-run</button>
           </div>
           <div style={{ flex: 1, overflowY: 'auto', padding: '8px 14px' }}>
             {v.vTests.map(t => (
@@ -222,9 +222,9 @@ export default function ValidationTab({ v }) {
             <span style={{ fontSize: 11.5, color: v.vDcmaColor }}>{v.vDcmaSummary}</span>
             <div style={{ flex: 1 }} />
             {v.vDcmaHas && v.onExportHealthReport ? (
-              <button onClick={v.onExportHealthReport} className="hv-deep" style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 6, border: '1px solid #5C6B60', background: 'transparent', color: '#5C6B60', cursor: 'pointer', marginRight: 4 }}>↓ Report .md</button>
+              <button onClick={v.onExportHealthReport} className="btn sm ghost">↓ Report .md</button>
             ) : null}
-            <button onClick={v.onRunDcma} className="hv-deep" style={{ fontSize: 11.5, fontWeight: 600, padding: '5px 12px', borderRadius: 6, border: '1px solid #14332C', background: '#14332C', color: '#F2EBDD', cursor: 'pointer' }}>{v.vDcmaHas ? 'Re-run' : 'Run checks'}</button>
+            <button onClick={v.onRunDcma} className="btn sm ink">{v.vDcmaHas ? 'Re-run' : 'Run checks'}</button>
           </div>
           {v.vDcmaHas ? (
             <div style={{ padding: '6px 14px 10px' }}>

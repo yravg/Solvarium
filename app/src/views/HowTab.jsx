@@ -4,7 +4,6 @@ import sx from '../util/sx.js';
 const mono = "'IBM Plex Mono',monospace";
 const card = { background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8 };
 const secLbl = { fontFamily: mono, fontSize: 10, fontWeight: 600, letterSpacing: '.13em', color: '#5C6B60' };
-const stepBtn = { fontSize: 11.5, fontWeight: 600, padding: '5px 12px', borderRadius: 6, border: '1px solid #C9BCA2', background: 'transparent', color: '#3E4B41', cursor: 'pointer' };
 
 // Static schematic for the double-justification stage: forward build with a
 // trapped gap → right-justified packing → forward rebuild, shorter.
@@ -159,10 +158,10 @@ export default function HowTab({ v }) {
 
             {v.howStepVisible ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-                <button onClick={v.onHowReset} className="hv-paper" style={stepBtn}>⟲ Reset</button>
-                <button onClick={v.onHowPrev} className="hv-paper" style={stepBtn}>← Prev</button>
-                <button onClick={v.onHowNext} className="hv-deep" style={{ ...stepBtn, border: '1px solid #14332C', background: '#14332C', color: '#F2EBDD' }}>Next →</button>
-                <button onClick={v.onHowAll} className="hv-paper" style={stepBtn}>Place all ⇥</button>
+                <button onClick={v.onHowReset} className="btn sm">⟲ Reset</button>
+                <button onClick={v.onHowPrev} className="btn sm">← Prev</button>
+                <button onClick={v.onHowNext} className="btn sm ink">Next →</button>
+                <button onClick={v.onHowAll} className="btn sm">Place all ⇥</button>
                 <span style={{ fontFamily: mono, fontSize: 10.5, color: '#3E4B41', lineHeight: 1.5 }}>{v.howStepInfo}</span>
               </div>
             ) : null}
@@ -217,11 +216,11 @@ export default function HowTab({ v }) {
                     <div style={{ border: '1px solid #EAE0CC', background: '#F6F0E2', borderRadius: 6, padding: '10px 12px', fontSize: 11, lineHeight: 1.55, color: '#5C6B60' }}>{v.howNoBkText}</div>
                   ) : null}
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                    <button onClick={v.onHowReplay} className="hv-deep" style={{ ...stepBtn, border: '1px solid #14332C', background: '#14332C', color: '#F2EBDD' }}>Replay stored best</button>
+                    <button onClick={v.onHowReplay} className="btn sm ink">Replay stored best</button>
                     {v.howReplayVisible ? <span style={{ fontFamily: mono, fontSize: 10.5, fontWeight: 600, color: v.howReplayColor }}>{v.howReplayText}</span> : null}
                   </div>
                   <div>
-                    <button onClick={v.onHowRunPair} className="hv-paper" style={stepBtn}>Run the demo search twice</button>
+                    <button onClick={v.onHowRunPair} className="btn sm">Run the demo search twice</button>
                     {v.howTwiceVisible ? (
                       <div style={{ marginTop: 8, border: '1px solid #EAE0CC', borderRadius: 6, padding: '8px 12px' }}>
                         {v.howTwiceRows.map(r => (
