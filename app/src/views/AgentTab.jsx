@@ -144,7 +144,12 @@ export default function AgentTab({ v, compact = false }) {
   }, [v.agMsgs.length, v.agBusy, stepIdx]);
 
   // presets and "New" write the draft through v.agDraft; draftRev marks each write
-  useEffect(() => { if (v.agDraft != null && v.agDraftRev) { setInput(v.agDraft); inputRef.current?.focus(); } }, [v.agDraftRev]); // eslint-disable-line react-hooks/exhaustive-deps
+  const seenDraftRev = useRef(v.agDraftRev);
+  useEffect(() => {
+    if (v.agDraftRev === seenDraftRev.current) return; // a fresh mount (drawer) does not inherit an old draft
+    seenDraftRev.current = v.agDraftRev;
+    if (v.agDraft != null) { setInput(v.agDraft); inputRef.current?.focus(); }
+  }, [v.agDraftRev]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!v.agBusy) { setStepIdx(0); return; }
