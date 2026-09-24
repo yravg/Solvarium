@@ -1,2 +1,9 @@
 # graft's local graph cache — regenerable, not committed (run `graft build`).
 /graft/
+
+# Client project schedules stay on this machine only. The Projects tab reads
+# app/public/data/manifest.json when present and hides the library otherwise.
+/app/public/data/
+
+# Ad-hoc screenshots from UI sessions.
+/app/*.png
