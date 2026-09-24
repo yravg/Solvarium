@@ -63,6 +63,29 @@ await page.reload();
 await page.waitForSelector('[data-testid="version-picker"]');
 ok(await page.isVisible('text=▤ NEW'), 'reload reopens last project version');
 
+// Local library shelf: shown only when public/data/manifest.json loads
+async function shelfCards(manifest) {
+  const ctx = await browser.newContext({ viewport: { width: 1500, height: 900 } });
+  await ctx.route('**/data/manifest.json', r => manifest
+    ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(manifest) })
+    : r.fulfill({ status: 404, body: '' }));
+  const p = await ctx.newPage();
+  p.on('pageerror', e => errors.push(e.message));
+  await p.goto(BASE);
+  await p.waitForSelector('text=Simulate');
+  await p.click('button:text-is("Projects")');
+  await p.waitForSelector('text=My projects');
+  await p.waitForTimeout(300);
+  const n = await p.locator('[data-testid^="lib-card-"]').count();
+  const title = manifest ? await p.isVisible('h3:text-is("' + manifest.title + '")') : false;
+  await ctx.close();
+  return { n, title };
+}
+const none = await shelfCards(null);
+ok(none.n === 0, 'library shelf hidden without a manifest (' + none.n + ' cards)');
+const one = await shelfCards({ title: 'Sample library', projects: [{ key: 'x', url: '/data/x.json', code: 'X-1', name: 'Sample', industry: 'Test', tags: 't', desc: 'd' }] });
+ok(one.n === 1 && one.title, 'library shelf renders manifest entries (' + one.n + ' cards)');
+
 ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 await browser.close();
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');
