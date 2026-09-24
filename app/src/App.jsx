@@ -28,6 +28,7 @@ import { createStore, catalogEntry, isTutorial, latestCutoff, reviveProject } fr
 import { decodeXERBytes, xerToProject } from './io/xer.js';
 import { spiderToProject, projectToSpiderJSON, projectToSpiderTabText } from './io/spider.js';
 import { readGanttWorkbook, ganttToProject, projectToGanttWorkbook } from './io/xlsxGantt.js';
+import * as fflate from 'fflate';
 
 // Style-string builder used throughout: the prototype computed dynamic styles
 // as CSS strings; views convert them with sx().
@@ -299,7 +300,6 @@ export default class App extends React.Component {
   onExportZip = async () => {
     if (!this.project) return;
     try {
-      const fflate = await import('fflate');
       const enc = (s) => new TextEncoder().encode(s);
 
       // project JSON
