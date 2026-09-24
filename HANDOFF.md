@@ -1,8 +1,9 @@
 # Session handoff — AIRL Scheduling Engine (agent memory)
 
 Written 2026-07-12 at the end of a Claude Code cloud session, so work can
-continue on a local machine with full context. Read `CLAUDE.md` first (short
-context for tooling); this file is the long memory.
+continue on a local machine with full context. Updated 2026-09-24 for the
+v1.1.0 release (see "Since the first handoff" and `CHANGELOG.md`). Read
+`CLAUDE.md` first (short context for tooling); this file is the long memory.
 
 ## What exists and where
 
@@ -17,7 +18,9 @@ context for tooling); this file is the long memory.
   project/         Claude Design prototype: AIRL Scheduling Engine.dc.html,
                    engine.js (verified math), harnesses, uploads (j12051_2.sm)
   app/             THE IMPLEMENTATION (Vite + React) — see app/README.md
+  app/public/data/ LOCAL ONLY, gitignored: client schedules + manifest.json
   airl-engine-singlefile.html  offline single-file build (double-click)
+  CHANGELOG.md     release notes
 ```
 
 
@@ -27,6 +30,12 @@ Git history tells the story:
 - `d3e6b19` Add single-file export, embedded-data path, dev port 5174
 - `ccccdcd` Add PlanLab-style scheduling agent (chat → proposals → replan)
 - `b40721d` Agent: structural edits, updates feed, DCMA schedule health
+
+Later history (run `git log` for all of it): Spider JSON, XER and Excel
+vessel-Gantt import/export (`19c60e6`, `034b78e`, `b73930e`), vertical
+Timeline mode (`28ba7f9`), universal import + export menu (`8f8ad29`), P6
+semantics in the engine (`da716b7`), chrome restyle + Projects tab + ARCL
+(`6cbf793`), one button system (`c09891f`), then the v1.1.0 release commits.
 
 Published artifact (private, same URL across updates):
 https://claude.ai/code/artifact/9c7bad5a-3699-4875-866b-3b60cf7b90ab
@@ -86,7 +95,36 @@ Regenerate its payload with `node scripts/build-singlefile.mjs out.html`.
 - SVG labels near the right edge clip unless the SVG has
   `overflow: visible` (How tab makespan label).
 
+## Since the first handoff (to 2026-09-24)
+
+- **P6 semantics in the engine**: calendar exceptions, the nine P6 constraint
+  types, data date with actuals (retained logic), LOE. All optional; a plain
+  project schedules exactly as before (`test:progress` fingerprints).
+- **Import/export**: XER, Spider JSON/tab text, Excel vessel-Gantt, PSPLIB
+  `.sm`; one import panel (drag-and-drop) and one export menu.
+- **ARCL** (`src/engine/arcl.js`) with the MTS priority rule in `makeOrder`.
+- **Projects tab** (`src/projects/`): local-first store, versions per data
+  date, navigator, typed-code delete.
+- **Chrome restyle**: header island with the tab row merged in (TabBar.jsx
+  removed), KPI tiles, footer, one button system. Gantt and chart internals
+  were deliberately left alone.
+- **DCMA**: 13 checks. #12 is the real DCMA critical path test (delay the
+  earliest not-started critical activity 10 wd, re-solve, the finish must
+  move by the same amount). #13 is schedule density over working activities.
+  Health score + Markdown report on the Validation tab.
+- **Client data policy**: `app/public/data/` holds client schedules and is
+  gitignored. The Projects tab shows that library only when
+  `app/public/data/manifest.json` exists. Real P6/Excel test fixtures stay in
+  the owner's OneDrive and are read through `AIRL_P6_DIR`; tests skip what is
+  missing. Client names already appear in history before v1.1.0 (test fixture
+  file names, io READMEs, the old hard-coded library list); the data files
+  themselves were never committed.
+
 ## Verification status (all green at handoff)
+
+v1.1.0 (2026-09-24): all 9 `npm run test:*` suites, `npm run build`, and both
+Playwright UI scripts pass. The original 2026-07-12 notes follow.
+
 
 - `npm run test:engine`: 9/9 self-tests; j30 memetic search = 43 (proven
   optimum); j12051_2 stored order replays 227 d, audit clean.
@@ -123,6 +161,6 @@ Regenerate its payload with `node scripts/build-singlefile.mjs out.html`.
 - Assign crews from chat ("Curing needs 2 laborers") — structural adds
   currently create activities with no resource demand (DCMA flags them).
 - Scenarios (their app's create/switch/share) — snapshot project+order.
-- XER round-trip validation against P6/Spider; .sm export.
+- CI: no pipeline exists yet; the fixture-free suites could run anywhere.
 - Wire the agent to drag/crash answers with money ("what should I crash?").
 - Persist updates feed + chat across reloads (localStorage).

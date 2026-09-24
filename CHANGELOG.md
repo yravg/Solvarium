@@ -1,0 +1,46 @@
+# Changelog
+
+## 1.1.0 — 2026-09-24
+
+First tagged release since the initial Vite + React implementation (1.0.0).
+
+### Added
+- P6 semantics in the engine: calendar exceptions, the nine P6 constraint
+  types, data date with actuals (retained logic), and level-of-effort
+  activities. A project without them schedules exactly as before.
+- Import and export for P6 `.xer`, Spider Project JSON and tab text, Excel
+  vessel-Gantt `.xlsx`/`.xlsm`, and PSPLIB `.sm`, with one import panel and one
+  export menu.
+- Vertical Timeline mode in the Gantt tab (lanes by WBS, resource or critical
+  path; PNG export).
+- ARCL solver (`src/engine/arcl.js`) with Surgery and Job-shop datasets,
+  problem-class detection and solver routing. New MTS (most total successors)
+  priority rule.
+- Projects tab: local-first project store with versions per data date, a
+  navigator, templates and demos, and typed-code delete.
+- DCMA checks 12 (critical path test) and 13 (schedule density), a 0–100
+  health score, and a Markdown health report.
+- Benchmark data in `app/public/uploads/`: PSPLIB j30, j60, j90 and j120 sets,
+  and five Spider 1 km road demos.
+
+### Changed
+- Header restyled as one chrome island with the tab row merged in
+  (`TabBar.jsx` removed); KPI tiles, footer and panel buttons share one button
+  system. Gantt and chart internals are unchanged.
+- The DCMA critical path test delays the earliest not-started critical
+  activity by 10 working days and re-solves; the project finish must move by
+  the same amount. Schedule density counts working activities only.
+- The client project library is no longer hard-coded. The Projects tab reads
+  it from `app/public/data/manifest.json`, which is gitignored with the client
+  schedules, and hides the shelf when the file is missing. `npm run build`
+  removes `dist/data/`, so a production build never carries client data.
+- `test:xer`, `test:xlsx` and `test-io-ui.mjs` read real fixtures from
+  `AIRL_P6_DIR` (default: the owner's P6 folder) and skip missing files.
+- `fflate` is imported statically; the build keeps one JS chunk on purpose
+  because the single-file build inlines exactly one script.
+
+### Verified
+- All nine `npm run test:*` suites, `npm run build`, and both Playwright UI
+  scripts pass.
+- j301_1 reaches the proven optimum 43; the stored j12051_2 order replays to
+  227 d with a clean audit.
