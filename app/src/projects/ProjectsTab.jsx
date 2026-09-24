@@ -1,46 +1,22 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import './projects.css';
 import { CATALOG, isTutorial, isDemoGalleryProject, latestCutoff, fmtDate, ago } from './store.js';
 
-// ClientC Offshore Project Library — loaded from /data/*.json
-export const LIBRARY_PROJECTS = [
-  {
-    key: 'clienta-ti',
-    url: '/data/clienta-ti.json',
-    embedKey: 'lib_clienta',
-    code: 'ClientA-TI',
-    name: 'ClientA T&I — Jacket + Topside EPCI',
-    industry: 'Offshore EPCI',
-    client: 'Operator',
-    tags: 'Operator | T&I | ClientA',
-    icon: '⚓',
-    desc: '308 activities — jacket load-out, tow, upending, piling, topside lift, HUC. Source: ClientA-REV B2.xer',
-  },
-  {
-    key: 'clientb',
-    url: '/data/clientb.json',
-    embedKey: 'lib_clientb',
-    code: 'ClientB-WHP',
-    name: 'ClientB Field Ph1E — WHP Installation',
-    industry: 'Offshore EPCI',
-    client: 'Operator',
-    tags: 'Operator | WHP | ClientB',
-    icon: '🛢️',
-    desc: '3108 activities — wellhead platform install, tie-in spools, flowline lay, HUC. Source: ClientB Rev.C1_FINAL_WHP.xer',
-  },
-  {
-    key: 'clientd-ph7',
-    url: '/data/clientd-ph7.json',
-    embedKey: 'lib_clientd',
-    code: 'ClientD-PH7',
-    name: 'ClientD Phase 7 — Platform Modification',
-    industry: 'Offshore EPCI',
-    client: 'Operator',
-    tags: 'ClientD | HUC | Ph7',
-    icon: '🏗️',
-    desc: '1211 activities — scaffold, piping mods, module lift, E&I HUC. Source: ClientD7T&I_2412.xer',
-  },
-];
+// Local project library. Client schedules are never committed: app/public/data/
+// is gitignored and holds manifest.json ({ title, lead, projects: [...] }) plus
+// one project JSON per entry. Without the manifest the shelf is hidden.
+function useLocalLibrary() {
+  const [lib, setLib] = useState(null);
+  useEffect(() => {
+    let live = true;
+    fetch('/data/manifest.json')
+      .then(r => (r.ok ? r.json() : null))
+      .then(m => { if (live && m && Array.isArray(m.projects) && m.projects.length) setLib(m); })
+      .catch(() => {}); // missing or not JSON (dev server SPA fallback) → no shelf
+    return () => { live = false; };
+  }, []);
+  return lib;
+}
 
 // Views of the one projects collection (pv.rows). App owns rows + handlers (see App.projVals).
 
@@ -104,7 +80,7 @@ function LibraryCard({ g, pv }) {
       </div>
       <div className="project-meta">{g.tags}</div>
       <div className="project-meta">{g.desc}</div>
-      <div className="project-card-foot"><span>{loading ? 'Loading…' : 'ClientC library · opens a copy'}</span></div>
+      <div className="project-card-foot"><span>{loading ? 'Loading…' : 'Library · opens a copy'}</span></div>
     </div>
   );
 }
@@ -113,6 +89,7 @@ export function ProjectsHome({ pv }) {
   const mine = pv.rows.filter(p => !isDemoGalleryProject(p)).sort((a, b) => a.code.localeCompare(b.code));
   const demos = pv.rows.filter(isDemoGalleryProject);
   const open = pv.rows.find(p => p.id === pv.activeId);
+  const lib = useLocalLibrary();
   return (
     <div className="ydcs ydcs-page">
       <div className="projects-home">
@@ -136,9 +113,13 @@ export function ProjectsHome({ pv }) {
         )}
         <h3>Templates</h3>
         <div className="projects-grid">{CATALOG.filter(c => c.shelf === 'templates').map(c => <CatalogCard key={c.key} c={c} pv={pv} />)}</div>
-        <h3>ClientC Projects</h3>
-        <p className="projects-lead">Contractor offshore schedules imported from real P6 XER files. Opening one saves a copy to My Projects.</p>
-        <div className="projects-grid">{LIBRARY_PROJECTS.map(g => <LibraryCard key={g.key} g={g} pv={pv} />)}</div>
+        {lib ? (
+          <>
+            <h3>{lib.title || 'Project library'}</h3>
+            {lib.lead ? <p className="projects-lead">{lib.lead}</p> : null}
+            <div className="projects-grid">{lib.projects.map(g => <LibraryCard key={g.key} g={g} pv={pv} />)}</div>
+          </>
+        ) : null}
         <h3>Demos</h3>
         <p className="projects-lead">Sample schedules: a construction job and PSPLIB benchmarks. Opening one clones it; the catalog stays read-only.</p>
         <div className="projects-grid">
