@@ -562,14 +562,23 @@ export function makeOrder(project, rule, seed = 1) {
   const cpm = solveCPM(project);
   const acts = project.activities.slice();
   const rnd = mulberry32(seed);
+  let tsucc = null;                                   // MTS: transitive successor count per activity
+  if (rule === 'MTS') {
+    const succs = {}; for (const a of acts) succs[a.id] = [];
+    for (const a of acts) for (const p of a.preds) if (succs[p.id]) succs[p.id].push(a.id);
+    tsucc = {};
+    for (const a of acts) { const seen = new Set(), st = [a.id]; while (st.length) for (const s of succs[st.pop()]) if (!seen.has(s)) { seen.add(s); st.push(s); } tsucc[a.id] = seen.size; }
+  }
   const key = {
     LST: a => cpm.LS[a.id],
     LFT: a => cpm.LF[a.id],
     SLK: a => cpm.TF[a.id],
     ES: a => cpm.ES[a.id],
+    MTS: a => -tsucc[a.id],
     RND: () => rnd(),
   }[rule] || (a => cpm.LS[a.id]);
-  acts.sort((a, b) => key(a) - key(b) || cpm.ES[a.id] - cpm.ES[b.id] || (a.id > b.id ? 1 : -1));
+  const tie = rule === 'MTS' ? (a => cpm.LS[a.id]) : (a => cpm.ES[a.id]);
+  acts.sort((a, b) => key(a) - key(b) || tie(a) - tie(b) || (a.id > b.id ? 1 : -1));
   return acts.map(a => a.id);
 }
 

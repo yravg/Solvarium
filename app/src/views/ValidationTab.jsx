@@ -5,6 +5,42 @@ const mono = "'IBM Plex Mono',monospace";
 const card = { background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8 };
 const secLbl = { fontFamily: mono, fontSize: 10, fontWeight: 600, letterSpacing: '.13em', color: '#5C6B60' };
 
+// Traffic-light badge
+function StatusBadge({ status }) {
+  const cfg = {
+    pass: { bg: '#DCE8DD', color: '#2F6B4F', icon: '✓' },
+    warn: { bg: '#F9EFD3', color: '#C88A2D', icon: '⚠' },
+    fail: { bg: '#F7E3DC', color: '#D9482B', icon: '✗' },
+  }[status] || { bg: '#EAE0CC', color: '#8A8264', icon: '?' };
+  return (
+    <span style={{ fontFamily: mono, fontSize: 9, fontWeight: 700, padding: '2px 7px', borderRadius: 10,
+      background: cfg.bg, color: cfg.color, border: '1px solid ' + cfg.color + '44', flex: 'none' }}>
+      {cfg.icon} {status.toUpperCase()}
+    </span>
+  );
+}
+
+// Health score badge
+function HealthScore({ score }) {
+  if (score == null) return null;
+  const color = score >= 80 ? '#2F6B4F' : score >= 50 ? '#C88A2D' : '#D9482B';
+  const bg = score >= 80 ? '#DCE8DD' : score >= 50 ? '#F9EFD3' : '#F7E3DC';
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+      <div style={{ width: 44, height: 44, borderRadius: '50%', background: bg, border: '2px solid ' + color,
+        display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
+        <span style={{ fontFamily: mono, fontSize: 13, fontWeight: 700, color }}>{score}</span>
+      </div>
+      <div>
+        <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.12em', color: '#8A8264' }}>HEALTH SCORE</div>
+        <div style={{ fontFamily: mono, fontSize: 10, color, fontWeight: 700 }}>
+          {score >= 80 ? 'Good' : score >= 50 ? 'Fair — review warnings' : 'Poor — action required'}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function ValidationTab({ v }) {
   return (
     <div style={{ height: '100%', display: 'grid', gridTemplateColumns: '1.15fr .85fr', gap: 12, padding: '12px 18px', minHeight: 0 }}>
@@ -85,6 +121,54 @@ export default function ValidationTab({ v }) {
             <div style={{ padding: '0 14px 12px', fontSize: 10.5, lineHeight: 1.5, color: '#8A8264' }}>{b.note}</div>
           </div>
         ))}
+        {v.vSpiderCmp ? (
+          <div style={card}>
+            <div style={{ padding: '10px 14px 7px', borderBottom: '1px solid #EAE0CC' }}>
+              <span style={secLbl}>TOOL COMPARISON — j12051_2 (PLANLAB.ai 2024)</span>
+            </div>
+            <div style={{ padding: '8px 14px 6px' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: mono, fontSize: 10.5 }}>
+                <thead>
+                  <tr style={{ color: '#8A8264' }}>
+                    <th style={{ fontWeight: 600, padding: '3px 6px', textAlign: 'left', borderBottom: '1px solid #EAE0CC' }}>Tool</th>
+                    <th style={{ fontWeight: 600, padding: '3px 6px', textAlign: 'left', borderBottom: '1px solid #EAE0CC' }}>Instance</th>
+                    <th style={{ fontWeight: 600, padding: '3px 6px', textAlign: 'right', borderBottom: '1px solid #EAE0CC' }}>Makespan</th>
+                    <th style={{ fontWeight: 600, padding: '3px 6px', textAlign: 'left', borderBottom: '1px solid #EAE0CC' }}>Source</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {v.vSpiderCmp.rows.map(r => (
+                    <tr key={r.key} style={{ borderBottom: '1px dotted #EAE0CC' }}>
+                      <td style={{ padding: '4px 6px', fontWeight: r.weight, color: r.color }}>{r.tool}</td>
+                      <td style={{ padding: '4px 6px', color: '#5C6B60' }}>{r.instance}</td>
+                      <td style={{ padding: '4px 6px', textAlign: 'right', fontWeight: r.weight, color: r.color }}>{r.makespan}</td>
+                      <td style={{ padding: '4px 6px', color: '#8A8264', fontSize: 10 }}>{r.source}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+              <div style={{ padding: '0 14px 10px', fontSize: 10, lineHeight: 1.5, color: '#8A8264' }}>Source: PLANLAB.ai 2024 published benchmark. Spider Project +9 %, Primavera P6 +21 %, MS Project +26 % vs AIRL optimal.</div>
+            </div>
+            ) : null}
+            {v.vJ120Picker ? (
+            <div style={card}>
+              <div style={{ padding: '10px 14px 7px', borderBottom: '1px solid #EAE0CC', display: 'flex', alignItems: 'center', gap: 10 }}>
+                <span style={secLbl}>J120 INSTANCE PICKER</span>
+                <span style={{ fontFamily: "'IBM Plex Mono',monospace", fontSize: 9.5, color: '#8A8264' }}>{v.vJ120Picker.count} instances</span>
+              </div>
+              <div style={{ padding: '8px 14px 10px', display: 'flex', alignItems: 'center', gap: 8 }}>
+                <select
+                  value={v.vJ120Picker.selected}
+                  onChange={e => v.vJ120Picker.onPick(e.target.value)}
+                  style={{ fontFamily: "'IBM Plex Mono',monospace", fontSize: 10.5, padding: '4px 8px', borderRadius: 5, border: '1px solid #D8CDB8', background: '#FFFDF6', color: '#16261F', cursor: 'pointer', flex: 1, maxWidth: 220 }}
+                >
+                  {v.vJ120Picker.keys.map(k => <option key={k} value={k}>{k}</option>)}
+                </select>
+                <span style={{ fontFamily: "'IBM Plex Mono',monospace", fontSize: 10, color: '#8A8264' }}>loads as custom dataset → switch to custom chip</span>
+              </div>
+            </div>
+            ) : null}
         {v.vParity ? (
           <div style={card} data-testid="parity-card">
             <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid #EAE0CC' }}>
@@ -137,20 +221,37 @@ export default function ValidationTab({ v }) {
             <span style={secLbl}>DCMA SCHEDULE HEALTH</span>
             <span style={{ fontSize: 11.5, color: v.vDcmaColor }}>{v.vDcmaSummary}</span>
             <div style={{ flex: 1 }} />
+            {v.vDcmaHas && v.onExportHealthReport ? (
+              <button onClick={v.onExportHealthReport} className="hv-deep" style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 6, border: '1px solid #5C6B60', background: 'transparent', color: '#5C6B60', cursor: 'pointer', marginRight: 4 }}>↓ Report .md</button>
+            ) : null}
             <button onClick={v.onRunDcma} className="hv-deep" style={{ fontSize: 11.5, fontWeight: 600, padding: '5px 12px', borderRadius: 6, border: '1px solid #14332C', background: '#14332C', color: '#F2EBDD', cursor: 'pointer' }}>{v.vDcmaHas ? 'Re-run' : 'Run checks'}</button>
           </div>
           {v.vDcmaHas ? (
-            <div style={{ padding: '6px 14px 10px', display: 'flex', flexDirection: 'column' }}>
+            <div style={{ padding: '6px 14px 10px' }}>
+              {v.vDcmaScore != null ? (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '8px 0 10px', borderBottom: '1px solid #EAE0CC', marginBottom: 6 }}>
+                  <HealthScore score={v.vDcmaScore} />
+                  <div style={{ fontFamily: mono, fontSize: 9.5, color: '#8A8264', lineHeight: 1.6 }}>
+                    Score = (pass + 0.5×warn) / total × 100<br />
+                    {v.vDcmaRows.length} checks · {v.vDcmaRows.filter(r => r.mark === 'PASS').length} pass · {v.vDcmaRows.filter(r => r.mark === 'WARN').length} warn · {v.vDcmaRows.filter(r => r.mark === 'FAIL').length} fail
+                  </div>
+                </div>
+              ) : null}
               {v.vDcmaRows.map(r => (
-                <div key={r.key} style={{ display: 'flex', gap: 10, alignItems: 'baseline', padding: '4px 0', borderBottom: '1px dotted #EAE0CC' }}>
-                  <span style={{ fontFamily: mono, fontSize: 9.5, fontWeight: 700, color: r.color, width: 36, flex: 'none' }}>{r.mark}</span>
-                  <span style={{ fontSize: 11.5, fontWeight: 600, color: '#3E4B41', width: 158, flex: 'none' }}>{r.title}</span>
-                  <span style={{ fontFamily: mono, fontSize: 10, color: '#5C6B60', flex: 1 }}>{r.message}{r.ids ? ' — ' + r.ids : ''}</span>
+                <div key={r.key} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', padding: '5px 0', borderBottom: '1px dotted #EAE0CC' }}>
+                  <StatusBadge status={r.mark.toLowerCase()} />
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ fontSize: 11.5, fontWeight: 600, color: '#3E4B41' }}>{r.title}</div>
+                    <div style={{ fontFamily: mono, fontSize: 10, color: '#5C6B60', marginTop: 1, lineHeight: 1.4 }}>
+                      {r.message}
+                      {r.ids ? <span style={{ color: r.color }}> — {r.ids}</span> : null}
+                    </div>
+                  </div>
                 </div>
               ))}
             </div>
           ) : (
-            <div style={{ padding: '10px 14px', fontSize: 11, lineHeight: 1.5, color: '#8A8264' }}>DCMA-style 11-check suite (logic, leads/lags, link types, float, durations, critical density, unassigned work) against the CPM pass. Also runs from chat: “Run DCMA checks”.</div>
+            <div style={{ padding: '10px 14px', fontSize: 11, lineHeight: 1.5, color: '#8A8264' }}>DCMA-style 13-check suite (logic, leads/lags, link types, float, durations, critical path test, critical density, schedule density, unassigned work) against the CPM pass. Also runs from chat: "Run DCMA checks".</div>
           )}
         </div>
         <div style={card}>

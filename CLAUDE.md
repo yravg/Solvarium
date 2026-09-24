@@ -51,6 +51,14 @@ From `app/`:
     Needs `OLLAMA_ORIGINS=http://localhost:5174 ollama serve`.
   - `dcma.js` — 11-check DCMA health suite (leads check replaces start
     constraints; milestones exempt; unassigned-work check added).
+- `src/projects/` — Projects tab (yraverageDCS project-tab pattern). `store.js`
+  is a local-first REST-shaped API over localStorage (`airl.projects.v1*`):
+  projects (kind my|demo; catalog = read-only clone sources) × versions
+  (`Update N`, data date; Save version clones forward +7 d, never overwrites).
+  `ProjectsTab.jsx` = home shelves, navigator (header "▤ Projects"), New
+  project modal, tour prompt, typed-code delete, TabBar version picker. An open
+  version is `this._custom.proj` (kind 'PRJ'). Tests: `npm run test:projects`,
+  `node scripts/test-projects-ui.mjs` (dev server up).
 - Durations/lags are integer working days on the engine's day grid; day 0 =
   project start (KPI date picker, default 2024-07-15).
 - Accepting a proposal rebuilds calendars/horizon like DataTab's Apply, then
