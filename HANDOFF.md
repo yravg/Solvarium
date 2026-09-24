@@ -121,6 +121,15 @@ Regenerate its payload with `node scripts/build-singlefile.mjs out.html`.
   missing. Client names already appear in history before v1.1.0 (test fixture
   file names, io READMEs, the old hard-coded library list); the data files
   themselves were never committed.
+- **Agent v2 (2026-09-24)**: PRD `.claude/prds/schedmate-agent.prd.md`, plan
+  `docs/superpowers/plans/2026-09-24-agent-knowledge-network.md`, design
+  boards "SchedMate Views" (AgentV2, Network, Drawer). Chats persist as
+  sessions with history, search, fork and delete; a preset starts its own
+  chat; replies carry reference chips (version, chips, lessons, DCMA);
+  accepting a proposal writes a lesson that later surfaces on the same scope
+  in any project; the Network view shows the local knowledge graph over the
+  open project and granted projects; a floating agent drawer sits on every
+  tab. The engine and agent.js parsers are unchanged.
 
 ## Verification status (all green at handoff)
 
