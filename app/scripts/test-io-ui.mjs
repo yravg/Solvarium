@@ -7,7 +7,7 @@ import path from 'node:path';
 
 const BASE = process.env.UI_URL || 'http://localhost:5174';
 const SHOT = process.env.SHOT_DIR || path.join(process.env.LOCALAPPDATA || '.', 'hermes/profiles/plan-schedule-bot/cache/scratch');
-const P6 = 'C:/Users/Enrico D. Marlon/OneDrive/(88) NexPlan Solutions/P6/(0) All P6/';
+const P6 = (process.env.AIRL_P6_DIR || 'C:/Users/Enrico D. Marlon/OneDrive/(88) NexPlan Solutions/P6/(0) All P6/').replace(/\\/g, '/').replace(/\/?$/, '/');
 const FILES = [
   ['xer-1km', P6 + 'SP Demo/1km_road_1.xer'],
   ['spj-1km', P6 + 'SP Demo/1km_road_1.json'],

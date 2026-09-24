@@ -8,7 +8,8 @@ import { parseXER, xerToProject, projectToXER, roundTrip, decodeXERBytes, parseC
 let fail = 0, pass = 0;
 const ok = (cond, msg) => { if (cond) pass++; else fail++; console.log((cond ? 'PASS  ' : 'FAIL  ') + msg); };
 const info = (msg) => console.log('      ' + msg);
-const ROOT = 'C:/Users/Enrico D. Marlon/OneDrive/(88) NexPlan Solutions/P6/(0) All P6/';
+// Override with AIRL_P6_DIR on another machine; missing fixtures are skipped.
+const ROOT = (process.env.AIRL_P6_DIR || 'C:/Users/Enrico D. Marlon/OneDrive/(88) NexPlan Solutions/P6/(0) All P6/').replace(/\\/g, '/').replace(/\/?$/, '/');
 const FIX = {
   road: ROOT + 'SP Demo/1km_road_1.xer',
   planlab: ROOT + 'planlabai_dataset/sm_and_xer-20240717/',
