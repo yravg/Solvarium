@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- CI: `.github/workflows/test.yml` runs all nine suites and the production
+  build on pushes to `main`, tags and pull requests. It also checks that
+  `dist/data/` is absent.
+- Root `README.md` with run, test and doc pointers. The original Claude
+  Design brief moved to `DESIGN-BRIEF.md`.
+
+### Changed
+- `test:spider` reads the committed 1 km road demos from
+  `app/public/uploads/spider-demo/` instead of a local OneDrive folder.
+- `test:xlsx` writes its export files to the system temp folder
+  (`SCRATCH_DIR` overrides it).
+
 ## 1.1.0 — 2026-09-24
 
 First tagged release since the initial Vite + React implementation (1.0.0).

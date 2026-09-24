@@ -32,7 +32,9 @@ node scripts/test-io-ui.mjs         # Playwright, dev server on :5174
 
 `test:xer`, `test:xlsx` and `test-io-ui.mjs` also check real P6 and Excel files.
 They read them from `AIRL_P6_DIR` and skip any file that is missing. Those files
-are never copied into the repository.
+are never copied into the repository. `test:spider` uses the demos committed in
+`public/uploads/spider-demo/`. CI (`../.github/workflows/test.yml`) runs all
+nine suites and the build.
 
 `node scripts/build-singlefile.mjs ../airl-engine-singlefile.html` (after
 `npm run build`) writes a self-contained single-file build.
