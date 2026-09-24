@@ -86,6 +86,45 @@ ok(none.n === 0, 'library shelf hidden without a manifest (' + none.n + ' cards)
 const one = await shelfCards({ title: 'Sample library', projects: [{ key: 'x', url: '/data/x.json', code: 'X-1', name: 'Sample', industry: 'Test', tags: 't', desc: 'd' }] });
 ok(one.n === 1 && one.title, 'library shelf renders manifest entries (' + one.n + ' cards)');
 
+
+// ---- floating agent button + drawer ----
+for (const tab of ['Simulate', 'How it works', 'Drag Lab', 'Data', 'Validation']) {
+  await page.click('button:text-is("' + tab + '")');
+  ok(await page.isVisible('[data-testid="agent-fab"]'), 'floating agent button on ' + tab);
+}
+await page.click('button:text-is("Simulate")');
+const fabBox = await page.locator('[data-testid="agent-fab"]').boundingBox();
+const footBox = await page.locator('.gbot').boundingBox();
+ok(fabBox && footBox && fabBox.y + fabBox.height <= footBox.y + 1, 'floating button sits above the footer');
+await page.click('[data-testid="agent-fab"]');
+await page.waitForSelector('[data-testid="agent-drawer"]');
+await page.fill('[data-testid="agent-drawer"] textarea', 'Show critical path');
+await page.press('[data-testid="agent-drawer"] textarea', 'Enter');
+await page.waitForSelector('[data-testid="agent-drawer"] >> text=critical activities');
+await page.click('button:text-is("Agent")');
+ok(await page.isVisible('text=critical activities'), 'drawer thread is the Agent tab thread');
+for (const tab of ['Agent', 'Gantt']) { await page.click('button:text-is("' + tab + '")'); ok(!(await page.isVisible('[data-testid="agent-fab"]')), 'no floating button on ' + tab); }
+
+// ---- agent tab v2: presets, history, references, network ----
+await page.click('.gtop button:text-is("Riverside · 30")');
+await page.click('button:text-is("Agent")');
+ok(await page.isVisible('[data-testid="agent-presets"]'), 'presets rail');
+ok(await page.isVisible('[data-testid="agent-history"]'), 'history rail');
+await page.click('[data-testid="agent-presets"] button:has-text("Delay impact")');
+await page.waitForFunction(() => /^Delay #/.test(document.querySelector('[data-testid="agent-composer"] textarea').value), null, { timeout: 5000 }).catch(() => {});
+ok(/^Delay #/.test(await page.inputValue('[data-testid="agent-composer"] textarea')), 'preset fills the composer');
+await page.press('[data-testid="agent-composer"] textarea', 'Enter');
+await page.waitForSelector('[data-testid="agent-history"] >> text=Delay impact:');
+ok(await page.isVisible('[data-testid="agent-history"] >> text=Today'), 'history groups by day');
+await page.click('[data-testid="agent-history"] button:has-text("+ New")');
+ok((await page.locator('[data-testid="agent-history"] .hist-row').count()) >= 1, 'previous chat stays listed after New');
+await page.click('[data-testid="agent-history"] .hist-row >> nth=0');
+ok(await page.isVisible('text=Edits proposed'), 'reopened chat shows its proposal');
+ok(await page.isVisible('.ref-chip'), 'reply carries reference chips');
+await page.click('button:text-is("Network")');
+await page.waitForSelector('[data-testid="agent-network"] circle');
+ok((await page.locator('[data-testid="agent-network"] circle').count()) > 1, 'network view draws nodes');
+
 ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 await browser.close();
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');
