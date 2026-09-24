@@ -11,7 +11,9 @@ v1.1.0 release (see "Since the first handoff" and `CHANGELOG.md`). Read
 ./ (project root — was formerly nested under repo/)
   CLAUDE.md        project context for Claude Code / Cursor sessions
   HANDOFF.md       this file
-  README.md        original Claude Design handoff instructions (reference)
+  README.md        project overview: run, tests, where to read next
+  DESIGN-BRIEF.md  original Claude Design handoff instructions (reference)
+  .github/workflows/test.yml  CI: all 9 suites + build (fixture-free)
   start.bat        Windows: install deps if needed + run dev server (port 5174)
   stop.bat         Windows: stop whatever is listening on port 5174
   chats/           7 design-session transcripts (the design intent)
@@ -153,7 +155,9 @@ Playwright UI scripts pass. The original 2026-07-12 notes follow.
    if you need the original Python `#` / intent sources; PlanLab videos
    + AIRL `agent.js` remain the live contract.
 3. The repo has no git remote — add your own (`git remote add origin …`)
-   to push; history is intact in the zip.
+   and push with `git push -u origin main --follow-tags`. CI
+   (`.github/workflows/test.yml`) starts running once the remote is on
+   GitHub.
 
 
 ## Sensible next steps (not started)
@@ -161,6 +165,5 @@ Playwright UI scripts pass. The original 2026-07-12 notes follow.
 - Assign crews from chat ("Curing needs 2 laborers") — structural adds
   currently create activities with no resource demand (DCMA flags them).
 - Scenarios (their app's create/switch/share) — snapshot project+order.
-- CI: no pipeline exists yet; the fixture-free suites could run anywhere.
 - Wire the agent to drag/crash answers with money ("what should I crash?").
 - Persist updates feed + chat across reloads (localStorage).
