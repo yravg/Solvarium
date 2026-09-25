@@ -9,6 +9,9 @@
   Network view of the knowledge graph over granted projects, a composer
   toolbar (attach, provider, Copy prompt) and a floating agent drawer on
   every tab. New suite `test:agent-sessions`.
+- Collapsible side rails: every left and right rail (Simulate, Agent, How it
+  works, Drag Lab, Data, and the agent sidebar on Gantt) folds to a thin strip
+  with a chevron and remembers its state per rail.
 - CI: `.github/workflows/test.yml` runs all nine suites and the production
   build on pushes to `main`, tags and pull requests. It also checks that
   `dist/data/` is absent.

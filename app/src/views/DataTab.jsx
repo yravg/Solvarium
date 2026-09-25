@@ -1,3 +1,4 @@
+import Rail from './Rail.jsx';
 import React from 'react';
 import sx from '../util/sx.js';
 
@@ -9,7 +10,8 @@ const cellInput = { fontSize: 11, padding: '4px 7px', borderRadius: 5, border: '
 
 export default function DataTab({ v }) {
   return (
-    <div style={{ height: '100%', display: 'grid', gridTemplateColumns: '330px 1fr', gap: 12, padding: '12px 18px', minHeight: 0 }}>
+    <div style={{ height: '100%', display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 12, padding: '12px 18px', minHeight: 0 }}>
+      <Rail id="data-left" side="left" label="PROJECT" width={330}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0, overflowY: 'auto' }}>
         <div style={card}>
           <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC' }}><span style={secLbl}>PROJECT</span></div>
@@ -52,6 +54,7 @@ export default function DataTab({ v }) {
           <div style={{ marginTop: 10, fontSize: 11, lineHeight: 1.55, color: '#8A8264' }}>{v.dNote}</div>
         </div>
       </div>
+      </Rail>
 
       <div style={{ ...card, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
         <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'center', gap: 12, borderBottom: '1px solid #EAE0CC' }}>

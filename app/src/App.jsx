@@ -26,6 +26,7 @@ import DataTab from './views/DataTab.jsx';
 import ValidationTab from './views/ValidationTab.jsx';
 import Footer from './views/Footer.jsx';
 import AgentDrawer from './views/AgentDrawer.jsx';
+import Rail from './views/Rail.jsx';
 import ImportPanel from './views/ImportPanel.jsx';
 import { ProjectsHome, ProjectsDialogs } from './projects/ProjectsTab.jsx';
 import { createStore, catalogEntry, isTutorial, latestCutoff, reviveProject } from './projects/store.js';
@@ -3119,9 +3120,9 @@ export default class App extends React.Component {
           {v.ganttVisible ? (
             <div style={{ display: 'flex', height: '100%', minHeight: 0 }}>
               <div style={{ flex: '1 1 68%', minWidth: 0, overflow: 'hidden' }}><GanttTab v={v} /></div>
-              <div style={{ flex: '0 0 32%', maxWidth: 420, minWidth: 300, borderLeft: '1px solid #E0D6C2', overflow: 'hidden', display: 'flex', flexDirection: 'column', background: '#F2EBDD' }}>
-                <AgentTab v={v} compact />
-              </div>
+              <Rail id="gantt-agent" side="right" label="AGENT" style={{ flex: '0 0 32%', maxWidth: 420, minWidth: 300, borderLeft: '1px solid #E0D6C2', background: '#F2EBDD' }} stubStyle={{ flex: 'none', borderRadius: 0, borderWidth: '0 0 0 1px' }}>
+                <div style={{ overflow: 'hidden', display: 'flex', flexDirection: 'column', minHeight: 0 }}><AgentTab v={v} compact /></div>
+              </Rail>
             </div>
           ) : null}
           {v.dragVisible ? <DragLabTab v={v} /> : null}
