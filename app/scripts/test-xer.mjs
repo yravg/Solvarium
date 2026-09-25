@@ -3,19 +3,19 @@
 // confidential client schedules print counts + first 3 ids only.
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
+import { P6_DIR, clientFixture } from './fixtures.mjs';
 import { parseXER, xerToProject, projectToXER, roundTrip, decodeXERBytes, parseCalendarData } from '../src/io/xer.js';
 
 let fail = 0, pass = 0;
 const ok = (cond, msg) => { if (cond) pass++; else fail++; console.log((cond ? 'PASS  ' : 'FAIL  ') + msg); };
 const info = (msg) => console.log('      ' + msg);
-// Override with AIRL_P6_DIR on another machine; missing fixtures are skipped.
-const ROOT = (process.env.AIRL_P6_DIR || 'C:/Users/Enrico D. Marlon/OneDrive/(88) NexPlan Solutions/P6/(0) All P6/').replace(/\\/g, '/').replace(/\/?$/, '/');
+const ROOT = P6_DIR;
 const FIX = {
   road: ROOT + 'SP Demo/1km_road_1.xer',
   planlab: ROOT + 'planlabai_dataset/sm_and_xer-20240717/',
-  clienta: ROOT + 'ClientA-REV B2.xer',
-  clientb: ROOT + 'ClientB Detail Work Time Schedule Rev. C1_FINAL_WHP.xer',
-  lib: ROOT + 'ClientC DWTS Rev. C1_Draft_250526_0228_DD250509.xer',
+  clientA: clientFixture('xer-client-a'),
+  clientB: clientFixture('xer-client-b'),
+  clientC: clientFixture('xer-client-c'),
 };
 const readXER = (p) => decodeXERBytes(readFileSync(p));
 const measured = [];
@@ -160,7 +160,7 @@ else {
 
 // ---------------------------------------------------------------- fixture 3
 console.log('\n— fixture 3: offshore client schedules (confidential — counts only) —');
-for (const [key, path] of [['ClientA', FIX.clienta], ['ClientB', FIX.clientb], ['ClientC', FIX.lib]]) {
+for (const [key, path] of [['Client A', FIX.clientA], ['Client B', FIX.clientB], ['Client C', FIX.clientC]]) {
   console.log('  · ' + key);
   if (!existsSync(path)) { console.log('SKIP  missing ' + path); continue; }
   let text, px, project, meta;
@@ -197,7 +197,7 @@ for (const [key, path] of [['ClientA', FIX.clienta], ['ClientB', FIX.clientb], [
     const aud = E.auditSchedule(uncapped, E.airl(uncapped, E.makeOrder(uncapped, 'LST')));
     ok(aud.ok, key + ' AIRL (uncapped) placement passes audit (' + aud.checkedLinks + ' links' + (aud.ok ? '' : '; ' + aud.problems.slice(0, 2).join(' | ')) + ')');
   }
-  if (key === 'ClientA') {
+  if (key === 'Client A') {
     const rt = roundTrip(text);
     ok(rt.ok, key + ' round-trip 0 mismatches ' + JSON.stringify(rt.mismatches) + (rt.ok ? '' : ' ' + JSON.stringify(rt.details).slice(0, 400)));
   }

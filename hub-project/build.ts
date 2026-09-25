@@ -28,7 +28,7 @@ const milestones: Milestone[] = [
       'A P6 XER file dropped on the app opens as a project with its WBS, calendars, relationships and resources, and the activity count equals the XER TASK rows.',
       'Exporting a project to XER and importing that file back gives the same activities, relationships, durations, lags and WBS with zero mismatches.',
       'A Spider Project JSON export opens as a project and can be exported back in a form Spider imports.',
-      'The ClientA Excel vessel Gantt (daily grid, merged spans) imports as vessel lanes and exports back in the same layout.',
+      'The client Excel vessel Gantt (daily grid, merged spans) imports as vessel lanes and exports back in the same layout.',
       'The Validation tab shows, per imported file, how closely SchedMate CPM dates match the dates stored by P6 or Spider.',
     ],
     subfeatures: [
@@ -56,10 +56,10 @@ const milestones: Milestone[] = [
     ],
     tasks: [
       ['Import panel UI with mock file list and format badges', T],
-      ['XER parser and project mapper with tests on SP Demo, PlanLab j30 pairs and ClientA', P],
+      ['XER parser and project mapper with tests on SP Demo, PlanLab j30 pairs and client schedules', P],
       ['Harden toXER: WBS tree, real dates, calendar days, currency', P],
       ['Spider JSON reader and writer with tests on 1km_road exports', P],
-      ['Excel vessel Gantt reader and writer with tests on ClientA REV 08B', P],
+      ['Excel vessel Gantt reader and writer with tests on a client workbook', P],
       ['P6-vs-SchedMate CPM comparison card in the Validation tab', T],
       ['Wire imports and exports into the header dataset chips', T],
       ['Agent intents: import, export, compare', T],

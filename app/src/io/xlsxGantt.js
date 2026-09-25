@@ -1,4 +1,4 @@
-// Excel "daily-grid vessel Gantt" import/export (ClientA offshore schedule .xlsm family).
+// Excel "daily-grid vessel Gantt" import/export (offshore schedule .xlsm family).
 //
 // Reads OOXML directly with fflate (no SheetJS): the community SheetJS build does not
 // expose cell fills, and the workbook encodes activities as merged horizontal spans whose

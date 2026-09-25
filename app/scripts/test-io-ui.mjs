@@ -4,15 +4,15 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 import path from 'node:path';
+import { P6_DIR as P6, clientFixture } from './fixtures.mjs';
 
 const BASE = process.env.UI_URL || 'http://localhost:5174';
 const SHOT = process.env.SHOT_DIR || path.join(process.env.LOCALAPPDATA || '.', 'hermes/profiles/plan-schedule-bot/cache/scratch');
-const P6 = (process.env.AIRL_P6_DIR || 'C:/Users/Enrico D. Marlon/OneDrive/(88) NexPlan Solutions/P6/(0) All P6/').replace(/\\/g, '/').replace(/\/?$/, '/');
 const FILES = [
   ['xer-1km', P6 + 'SP Demo/1km_road_1.xer'],
   ['spj-1km', P6 + 'SP Demo/1km_road_1.json'],
-  ['xlsm-clienta', P6 + 'Excel gantt chart/ClientA Offshore Schedule Package 2_8Platforms REV 08B_NEW ONE.xlsm'],
-  ['xer-clienta', P6 + 'ClientA-REV B2.xer'],
+  ['xlsm-client-a', clientFixture('xlsx-client-a-rev08b')],
+  ['xer-client-a', clientFixture('xer-client-a')],
 ];
 const EXPORTS = ['csv', 'xer', 'spj', 'spt', 'xlsx', 'sm'];
 
