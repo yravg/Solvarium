@@ -125,6 +125,21 @@ await page.click('button:text-is("Network")');
 await page.waitForSelector('[data-testid="agent-network"] circle');
 ok((await page.locator('[data-testid="agent-network"] circle').count()) > 1, 'network view draws nodes');
 
+
+// ---- collapsible rails on every tab ----
+for (const [tab, id] of [['Simulate', 'sim-left'], ['Simulate', 'sim-right'], ['Agent', 'agent-left'], ['Agent', 'agent-right'], ['Gantt', 'gantt-agent'], ['Drag Lab', 'drag-left'], ['Data', 'data-left'], ['How it works', 'how-left']]) {
+  await page.click('button:text-is("' + tab + '")');
+  const rail = '[data-testid="rail-' + id + '"]';
+  await page.waitForSelector(rail);
+  const wide = (await page.locator(rail).boundingBox()).width;
+  await page.click(rail + ' .rail-toggle');
+  const narrow = (await page.locator(rail).boundingBox()).width;
+  ok(narrow < 40 && wide > 200, id + ' collapses ' + Math.round(wide) + ' -> ' + Math.round(narrow));
+  await page.reload(); await page.waitForSelector('.gtop'); await page.click('button:text-is("' + tab + '")');
+  ok(await page.locator(rail + '[data-collapsed="1"]').count() === 1, id + ' stays collapsed after reload');
+  await page.click(rail);
+  ok(Math.round((await page.locator(rail).boundingBox()).width) === Math.round(wide), id + ' expands back');
+}
 ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 await browser.close();
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');
