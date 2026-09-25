@@ -1,4 +1,4 @@
-// Excel vessel-Gantt import/export tests against the real ClientA workbooks.
+// Excel vessel-Gantt import/export tests against real client workbooks.
 // Fixtures are CONFIDENTIAL client files outside the repo: each check SKIPs when the
 // file is missing, and only counts / first-3 labels are printed.
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -7,11 +7,11 @@ import { tmpdir } from 'node:os';
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
 import { readGanttWorkbook, ganttToProject, projectToGanttWorkbook, roundTrip, daysBetween, isoToSerial, serialToIso, parseTextDate } from '../src/io/xlsxGantt.js';
 import { solveCPM } from '../src/engine/engine.js';
+import { clientFixture } from './fixtures.mjs';
 
-const DIR = (process.env.AIRL_P6_DIR || 'C:/Users/Enrico D. Marlon/OneDrive/(88) NexPlan Solutions/P6/(0) All P6/').replace(/\\/g, '/').replace(/\/?$/, '/') + 'Excel gantt chart/';
-const REV08B = DIR + 'ClientA Offshore Schedule Package 2_8Platforms REV 08B_NEW ONE.xlsm';
-const REV08A = DIR + 'ClientA 1G - OFFSHORE SCHEDULE - REV 08A - MOVING SLS3 TO 12NOV.xlsm';
-const REV00 = DIR + 'ClientA Offshore Schedule Package 2_8Platforms REV 00.xlsm';
+const REV08B = clientFixture('xlsx-client-a-rev08b');
+const REV08A = clientFixture('xlsx-client-a-rev08a');
+const REV00 = clientFixture('xlsx-client-a-rev00');
 const SCRATCH = process.env.SCRATCH_DIR || join(tmpdir(), 'airl-xlsx');
 
 let fail = 0, pass = 0, skip = 0;
@@ -135,13 +135,13 @@ if (g && conv) section('(5) export to scratch and re-read', REV08B, () => {
   const { project, meta } = conv;
   const cpm = solveCPM(project);
   const fresh = projectToGanttWorkbook(project, cpm, { day0: meta.day0, meta, title: g.meta.title, sheetName: 'REV XLSX-TEST' });
-  const p1 = join(SCRATCH, 'clienta-gantt-fresh.xlsx'); writeFileSync(p1, Buffer.from(fresh));
+  const p1 = join(SCRATCH, 'gantt-fresh.xlsx'); writeFileSync(p1, Buffer.from(fresh));
   const r1 = readGanttWorkbook(readFileSync(p1));
   ok(r1.rows.filter(r => r.kind === 'vessel').length === project.resources.length, `fresh: ${p1} (${fresh.byteLength} B) re-read ${r1.rows.filter(r => r.kind === 'vessel').length} vessel rows = ${project.resources.length} resources, header ${r1.dateHeader.startDate}→${r1.dateHeader.endDate}`);
   const warnings = [];
   const tplBuf = readFileSync(REV08B);
   const tpl = projectToGanttWorkbook(project, cpm, { day0: meta.day0, meta, template: tplBuf, sheetName: g.sheetName, strictTemplate: true, warnings });
-  const p2 = join(SCRATCH, 'clienta-gantt-template.xlsm'); writeFileSync(p2, Buffer.from(tpl));
+  const p2 = join(SCRATCH, 'gantt-template.xlsm'); writeFileSync(p2, Buffer.from(tpl));
   const r2 = readGanttWorkbook(readFileSync(p2), { sheet: g.sheetName });
   const v2 = r2.rows.filter(r => r.kind === 'vessel');
   ok(v2.length === project.resources.length && r2.meta.sheets.length === g.meta.sheets.length && r2.meta.platforms.length === g.meta.platforms.length,

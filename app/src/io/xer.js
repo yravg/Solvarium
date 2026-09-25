@@ -122,7 +122,7 @@ export function parseCalendarData(blob) {
 }
 
 const CSTR = { CS_MSO: 'Start On', CS_MSOA: 'Start On or After', CS_MSOB: 'Start On or Before', CS_MEO: 'Finish On', CS_MEOA: 'Finish On or After', CS_MEOB: 'Finish On or Before', CS_ALAP: 'As Late As Possible', CS_MANDSTART: 'Mandatory Start', CS_MANDFIN: 'Mandatory Finish' };
-// P6 cstr_type -> engine constraint type (verified on ClientA / ClientB / DWTS: CS_MSO, CS_MEO,
+// P6 cstr_type -> engine constraint type (verified on the client fixtures: CS_MSO, CS_MEO,
 // CS_MSOA, CS_MSOB, CS_MEOB, CS_ALAP, CS_MANDSTART present; cstr_type2 always empty).
 // NB: CS_MSO is "Start On" (soft, = SNET+SNLT); the MANDATORY codes are CS_MANDSTART / CS_MANDFIN.
 export const CSTR_ENGINE = { CS_MSO: 'SO', CS_MEO: 'FO', CS_MSOA: 'SNET', CS_MEOA: 'FNET', CS_MSOB: 'SNLT', CS_MEOB: 'FNLT', CS_ALAP: 'ALAP', CS_MANDSTART: 'MSO', CS_MANDFIN: 'MFO' };

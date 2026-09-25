@@ -1,6 +1,6 @@
 # Excel vessel-Gantt I/O (`src/io/xlsxGantt.js`)
 
-Import/export for the ClientA-style **daily-grid vessel Gantt** workbooks (`.xlsm`, one day per column,
+Import/export for the offshore-style **daily-grid vessel Gantt** workbooks (`.xlsm`, one day per column,
 one merged+filled cell block per activity). Test: `npm run test:xlsx` (fixtures are confidential
 OneDrive files; every check SKIPs when the file is missing and only counts / first-3 labels print;
 section 6 is a synthetic workbook written by the exporter itself, so it always runs).
