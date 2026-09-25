@@ -163,10 +163,11 @@ Playwright UI scripts pass. The original 2026-07-12 notes follow.
    Note: `E:\Scheduling Agents` may be empty on disk — restore that tree
    if you need the original Python `#` / intent sources; PlanLab videos
    + AIRL `agent.js` remain the live contract.
-3. The repo has no git remote — add your own (`git remote add origin …`)
-   and push with `git push -u origin main --follow-tags`. CI
-   (`.github/workflows/test.yml`) starts running once the remote is on
-   GitHub.
+3. Remote: private GitHub repo `yraveragework/yraverageSchedMate`
+   (`origin`, pushed 2026-09-25). CI (`.github/workflows/test.yml`) runs on
+   every push to `main`. History was rewritten before the first push to
+   remove client names; a pre-rewrite bundle is kept outside the repo at
+   `E:\devSchedule\_backup\` and must never be pushed.
 
 
 ## Sensible next steps (not started)
