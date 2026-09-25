@@ -88,6 +88,11 @@ From `app/`:
 - `src/views/AgentDrawer.jsx` — floating ✦ Agent button + drawer (compact
   AgentTab) on every tab except Agent and Gantt. `BrainView.jsx` — SVG star
   of the local graph (Network view on the Agent tab).
+- `src/views/Rail.jsx` — collapsible side rail. Every left/right rail
+  (Simulate, Agent, How, Drag Lab, Data, and the Gantt agent sidebar) is
+  wrapped in `<Rail id side label width>`; a chevron on its inner edge folds it
+  to a 28 px strip with a vertical label, state in `airl.rail.<id>`. Parent
+  grids use `auto` columns so the rail sets its own width.
 - `src/projects/` — Projects tab (yraverageDCS project-tab pattern). `store.js`
   is a local-first REST-shaped API over localStorage (`airl.projects.v1*`):
   projects (kind my|demo; catalog = read-only clone sources) × versions
