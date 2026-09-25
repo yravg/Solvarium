@@ -25,7 +25,7 @@ Tests: `npm run test:xer` (fixtures by absolute path on Enrico's OneDrive; missi
 | TASKRSRC target_qty_per_hr (else target_qty ÷ duration h) | `req[rsrcId] = round(units) ≥ 1` | |
 | CURRTYPE base currency | `project.currency` (GBP → '£') | |
 
-Constraint codes verified in the fixtures: ClientA = CS_MSO×960, CS_MEO×273, CS_ALAP×1134; ClientB/DWTS = CS_MSO, CS_MSOA, CS_MSOB, CS_MEO, CS_MEOB, CS_ALAP, CS_MANDSTART. `cstr_type2` is empty in all three (secondary constraints are still mapped).
+Constraint codes verified in the fixtures: Client A = CS_MSO×960, CS_MEO×273, CS_ALAP×1134; Clients B/C = CS_MSO, CS_MSOA, CS_MSOB, CS_MEO, CS_MEOB, CS_ALAP, CS_MANDSTART. `cstr_type2` is empty in all three (secondary constraints are still mapped).
 
 ## Engine rules (engine.js — all fields optional; a project without them schedules exactly as before)
 - Forward pass: not-started ES ≥ dataDate; SNET/SO/FNET/FO push ES/EF; MSO/MFO pin ES/EF even before logic and record `res.violations[]`.
@@ -49,8 +49,8 @@ Constraint codes verified in the fixtures: ClientA = CS_MSO×960, CS_MEO×273, C
 | Fixture | Tasks / links | P6 makespan from data date | Ours from data date | ES ±1 d not-started: before → after | not-started + in-progress: before → after |
 |---|---|---|---|---|---|
 | 1km_road_1.xer (Spider 5.0.0) | 17 / 32 | 36 cd | 32 d | 35.3 % → 35.3 % (no P6 extensions in the file) | — |
-| ClientA-REV B2 | 3342 / 3805 | 896 cd | 896 d | 0.0 % → **85.6 %** (n = 3262; 96.5 % within ±3 d) | 0.0 % → 85.8 % |
-| ClientB DWTS Rev C1 | 3108 / 3227 | 388 cd | 388 d | 13.0 % → **83.5 %** (n = 2157; 98.6 % within ±3 d) | 13.0 % → 84.2 % |
-| ClientC DWTS Rev C1 | 3115 / 3230 | 412 cd | 412 d | 13.1 % → **83.6 %** (n = 2173; 98.6 % within ±3 d) | 13.1 % → 84.2 % |
+| Client A | 3342 / 3805 | 896 cd | 896 d | 0.0 % → **85.6 %** (n = 3262; 96.5 % within ±3 d) | 0.0 % → 85.8 % |
+| Client B | 3108 / 3227 | 388 cd | 388 d | 13.0 % → **83.5 %** (n = 2157; 98.6 % within ±3 d) | 13.0 % → 84.2 % |
+| Client C | 3115 / 3230 | 412 cd | 412 d | 13.1 % → **83.6 %** (n = 2173; 98.6 % within ±3 d) | 13.1 % → 84.2 % |
 
-Residual mechanism (printed by the test as "root deviations" = activities that deviate while all their predecessors match): almost all roots are ±2–3 d on 24 h calendars, i.e. P6 schedules to the hour (an activity finishing at 01:00 lets its successor start the same day; our whole-day grid moves it to the next day), and hour-lags on the predecessor calendar (`rcal_Predecessor`) rounding to days; the offset then propagates along the chain. ClientA adds ALAP milestones with no predecessors (P6 puts them at the late date computed on the hour grid) and a handful of cross-calendar SS/FF lags. A sub-day (hour) grid would be needed to close the remaining ~15 %.
+Residual mechanism (printed by the test as "root deviations" = activities that deviate while all their predecessors match): almost all roots are ±2–3 d on 24 h calendars, i.e. P6 schedules to the hour (an activity finishing at 01:00 lets its successor start the same day; our whole-day grid moves it to the next day), and hour-lags on the predecessor calendar (`rcal_Predecessor`) rounding to days; the offset then propagates along the chain. Client A adds ALAP milestones with no predecessors (P6 puts them at the late date computed on the hour grid) and a handful of cross-calendar SS/FF lags. A sub-day (hour) grid would be needed to close the remaining ~15 %.

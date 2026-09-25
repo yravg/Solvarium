@@ -172,7 +172,7 @@
         "A P6 XER file dropped on the app opens as a project with its WBS, calendars, relationships and resources, and the activity count equals the XER TASK rows.",
         "Exporting a project to XER and importing that file back gives the same activities, relationships, durations, lags and WBS with zero mismatches.",
         "A Spider Project JSON export opens as a project and can be exported back in a form Spider imports.",
-        "The ClientA Excel vessel Gantt (daily grid, merged spans) imports as vessel lanes and exports back in the same layout.",
+        "The client Excel vessel Gantt (daily grid, merged spans) imports as vessel lanes and exports back in the same layout.",
         "The Validation tab shows, per imported file, how closely SchedMate CPM dates match the dates stored by P6 or Spider."
       ],
       "subfeatures": [
@@ -229,7 +229,7 @@
         {
           "id": 2,
           "code": "T-01-02",
-          "title": "XER parser and project mapper with tests on SP Demo, PlanLab j30 pairs and ClientA",
+          "title": "XER parser and project mapper with tests on SP Demo, PlanLab j30 pairs and client schedules",
           "status": "in_progress",
           "orderIdx": 1
         },
@@ -250,7 +250,7 @@
         {
           "id": 5,
           "code": "T-01-05",
-          "title": "Excel vessel Gantt reader and writer with tests on ClientA REV 08B",
+          "title": "Excel vessel Gantt reader and writer with tests on a client workbook",
           "status": "in_progress",
           "orderIdx": 4
         },

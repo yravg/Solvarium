@@ -19,6 +19,10 @@
   Design brief moved to `DESIGN-BRIEF.md`.
 
 ### Changed
+- Client names and project codes are out of the repository and its history.
+  Tests label real fixtures Client A/B/C and read their file names from the
+  gitignored `app/scripts/fixtures.local.json`. The Projects library code uses
+  neutral names (`LibraryCard`, `createFromLibrary`).
 - `test:spider` reads the committed 1 km road demos from
   `app/public/uploads/spider-demo/` instead of a local OneDrive folder.
 - `test:xlsx` writes its export files to the system temp folder
