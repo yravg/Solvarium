@@ -1,3 +1,4 @@
+import Rail from './Rail.jsx';
 import React from 'react';
 import sx from '../util/sx.js';
 
@@ -43,9 +44,10 @@ function JustifySchematic() {
 
 export default function HowTab({ v }) {
   return (
-    <div style={{ height: '100%', display: 'grid', gridTemplateColumns: '280px 1fr', gap: 12, padding: '12px 18px', minHeight: 0 }}>
+    <div style={{ height: '100%', display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 12, padding: '12px 18px', minHeight: 0 }}>
 
       {/* Flowchart rail */}
+      <Rail id="how-left" side="left" label="HOW IT WORKS" width={280}>
       <div style={{ ...card, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
         <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC' }}>
           <span style={secLbl}>HOW IT WORKS — 5 STEPS</span>
@@ -68,6 +70,7 @@ export default function HowTab({ v }) {
         </div>
         <div style={{ padding: '8px 12px', borderTop: '1px solid #EAE0CC', fontFamily: mono, fontSize: 9.5, color: '#8A8264', lineHeight: 1.5 }}>Every stage below runs the same engine code that schedules the real datasets — nothing is mocked.</div>
       </div>
+      </Rail>
 
       {/* Stage detail */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0, overflowY: 'auto' }}>

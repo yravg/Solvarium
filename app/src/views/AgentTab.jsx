@@ -1,3 +1,4 @@
+import Rail from './Rail.jsx';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { busyStepsSearchEdit, greetingText, summaryLinkLine, editsProposedLine, editsAcceptedLine, estimatedImpactLine } from '../agent/wording.js';
 import { splitHashPills } from '../agent/agent.js';
@@ -197,13 +198,14 @@ export default function AgentTab({ v, compact = false }) {
     <div style={{
       height: '100%', minHeight: 0, minWidth: 0, overflow: 'hidden',
       display: 'grid',
-      gridTemplateColumns: isCompact ? '1fr' : '220px 1fr 280px',
+      gridTemplateColumns: isCompact ? '1fr' : 'auto 1fr auto',
       gridTemplateRows: isCompact ? '1fr' : undefined,
       gap: isCompact ? 0 : 12,
       padding: isCompact ? 0 : '12px 18px',
       background: isCompact ? '#F2EBDD' : undefined,
     }}>
       {!isCompact ? (
+        <Rail id="agent-left" side="left" label="TASK PRESETS" width={220}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0, overflowY: 'auto' }}>
           <div style={{ ...card, display: 'flex', flexDirection: 'column', minHeight: 0, flex: 'none' }} data-testid="agent-presets">
             <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC' }}><span style={secLbl}>TASK PRESETS</span></div>
@@ -224,6 +226,7 @@ export default function AgentTab({ v, compact = false }) {
             </div>
           </div>
         </div>
+        </Rail>
       ) : null}
       <div style={{ ...card, display: 'flex', flexDirection: 'column', minHeight: 0, minWidth: 0, overflow: 'hidden', borderRadius: isCompact ? 0 : card.borderRadius, border: isCompact ? 'none' : card.border, position: 'relative' }}>
         <div ref={examplesWrapRef} style={{ padding: isCompact ? '8px 10px 6px' : '10px 14px 7px', display: 'flex', alignItems: 'baseline', gap: isCompact ? 8 : 12, borderBottom: '1px solid #EAE0CC', flexWrap: 'wrap', position: 'relative', zIndex: examplesOpen ? 40 : undefined, flex: 'none' }}>
@@ -410,8 +413,9 @@ export default function AgentTab({ v, compact = false }) {
         </div>
       </div>
 
+      {!isCompact ? (<Rail id="agent-right" side="right" label="HISTORY" width={280}>
       <div style={{
-        display: isCompact ? 'none' : 'flex',
+        display: 'flex',
         flexDirection: 'column', gap: 12, minHeight: 0, overflowY: 'auto',
       }}>
         <div style={{ ...card, display: 'flex', flexDirection: 'column', minHeight: 200, flex: '1 1 40%' }} data-testid="agent-history">
@@ -486,6 +490,7 @@ export default function AgentTab({ v, compact = false }) {
         </div>
 
       </div>
+      </Rail>) : null}
     </div>
   );
 }

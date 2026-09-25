@@ -153,3 +153,14 @@ input:focus, select:focus { outline: 2px solid #D9482B; outline-offset: -1px; }
 .grant-add { font: 600 11px var(--font-sans); padding: 3px 6px; border-radius: 6px; border: 1px solid var(--line-2); background: #FFFDF6; color: var(--text); }
 .composer-bar { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
 .drawer > div > div:first-child { padding-right: 36px !important; } /* room for the close button */
+
+
+/* Collapsible side rails (Rail.jsx) */
+.rail { position: relative; display: grid; min-height: 0; min-width: 0; }
+.rail-toggle { position: absolute; top: 10px; z-index: 5; width: 18px; height: 18px; padding: 0; border-radius: 50%; border: 1px solid #D8CDB8; background: #FBF7EE; color: #5C6B60; font: 700 12px/16px var(--font-sans); cursor: pointer; box-shadow: 0 2px 6px rgba(20,40,32,.12); }
+.rail-toggle:hover { background: #14332C; color: #FBF7EE; border-color: #14332C; }
+.rail-toggle[data-side="left"] { right: -9px; }
+.rail-toggle[data-side="right"] { left: -9px; }
+.rail-stub { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px 0; min-height: 0; border: 1px solid #E0D6C2; border-radius: 8px; background: #FBF7EE; color: #5C6B60; cursor: pointer; font: 700 12px var(--font-sans); }
+.rail-stub:hover { background: #F2EBDD; }
+.rail-stub-lbl { writing-mode: vertical-rl; font: 600 10px var(--font-mono); letter-spacing: .13em; }

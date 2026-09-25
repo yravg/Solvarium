@@ -1,3 +1,4 @@
+import Rail from './Rail.jsx';
 import React from 'react';
 import sx from '../util/sx.js';
 
@@ -9,7 +10,8 @@ const headCell = { fontFamily: mono, fontSize: 9, letterSpacing: '.11em', color:
 
 export default function DragLabTab({ v }) {
   return (
-    <div style={{ height: '100%', display: 'grid', gridTemplateColumns: '300px 1fr', gap: 12, padding: '12px 18px', minHeight: 0 }}>
+    <div style={{ height: '100%', display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 12, padding: '12px 18px', minHeight: 0 }}>
+      <Rail id="drag-left" side="left" label="CRITICAL PATH DRAG" width={300}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0, overflowY: 'auto' }}>
         <div style={card}>
           <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC' }}>
@@ -67,6 +69,7 @@ export default function DragLabTab({ v }) {
           </>
         ) : null}
       </div>
+      </Rail>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
         {v.dlShowMini ? (

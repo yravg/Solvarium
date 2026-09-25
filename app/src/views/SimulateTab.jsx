@@ -1,3 +1,4 @@
+import Rail from './Rail.jsx';
 import React from 'react';
 import sx from '../util/sx.js';
 
@@ -33,9 +34,10 @@ function TourOverlay({ v }) {
 export default function SimulateTab({ v }) {
   return (
     <>
-      <div style={{ height: '100%', display: 'grid', gridTemplateColumns: '252px 1fr 300px', gap: 12, padding: '12px 18px' }}>
+      <div style={{ height: '100%', display: 'grid', gridTemplateColumns: 'auto 1fr auto', gap: 12, padding: '12px 18px' }}>
 
         {/* Priority order rail */}
+        <Rail id="sim-left" side="left" label="PRIORITY ORDER" width={252}>
         <div style={{ ...card, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
           <div style={{ padding: '10px 12px 7px', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', borderBottom: '1px solid #EAE0CC' }}>
             <span style={secLbl}>PRIORITY ORDER</span>
@@ -55,6 +57,7 @@ export default function SimulateTab({ v }) {
           </div>
           <div style={{ padding: '8px 12px', borderTop: '1px solid #EAE0CC', fontFamily: mono, fontSize: 9.5, color: '#8A8264', lineHeight: 1.5 }}>The ordering is the schedule: AIRL maps each priority order to one resource-feasible plan.</div>
         </div>
+        </Rail>
 
         {/* Center: Gantt + histograms */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0, minWidth: 0 }}>
@@ -135,6 +138,7 @@ export default function SimulateTab({ v }) {
         </div>
 
         {/* Right rail */}
+        <Rail id="sim-right" side="right" label="CONVERGENCE · MOVE LOG" width={300}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
           <div style={{ flex: 'none', ...card }}>
             <div style={{ padding: '10px 12px 4px', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
@@ -210,6 +214,7 @@ export default function SimulateTab({ v }) {
             </div>
           ) : null}
         </div>
+        </Rail>
       </div>
 
       {v.tourVisible ? <TourOverlay v={v} /> : null}
