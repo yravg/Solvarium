@@ -83,10 +83,25 @@ From `app/`:
   - `presets.js` — 13 task presets; `fillPreset` points `{wbs}`/`{act}` at
     real entities of the open project; `buildPrompt` = PROJECT / REFERENCES /
     EARLIER ON THIS SCOPE / REQUEST blocks for Copy prompt.
+  - `templates.js` — 70 query templates (PlanLab catalog + AIRL additions)
+    and `classifyQuery(message, ctx)`; ctx.queryType / ctx.structural from
+    the real parser pin the result. Display only — never drives edits.
+  - `steps.js` — per-turn processing log (`buildProcessingSteps`), match
+    groups from `m.ids` (`buildMatchGroups`), `formatAgentTime`,
+    `chatToMarkdown`. `mentions.js` — JSX-free composer helpers
+    (`parseSegments`, `trailingQuery`, `applyPick`, `pillText`).
   - `brain.js` — knowledge network: nodes p:/v:/w:/a:/r:/n:/l: over the open
     project plus granted projects from the store; lessons (accepted
     proposals, `airl.agent.lessons.v1`) link by scope name across projects
     and surface as "Earlier on this scope" references. Never calls the engine.
+- `src/views/MentionInput.jsx` — contentEditable composer with atomic
+  #mention pills and the 3-column picker; serializes to agent.js's
+  `#Token` / `#"Multi word"` format. `AgentBits.jsx` — AgentAvatar,
+  ProcessingSteps (progressive while busy), MatchRows (click → Gantt),
+  Markdown, InlineHashes. AgentTab's proposal card is collapsible with
+  Accept/Reject + Scenario footer; "Templates" popover lists the catalog.
+  Agent messages persist `steps`, `template`, `elapsedMs`; App's
+  `agentReply` attaches them (see `_agentTurn`).
 - `src/views/AgentDrawer.jsx` — floating ✦ Agent button + drawer (compact
   AgentTab) on every tab except Agent and Gantt. `BrainView.jsx` — SVG star
   of the local graph (Network view on the Agent tab).

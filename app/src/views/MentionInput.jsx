@@ -1,0 +1,182 @@
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+
+// PlanLab-style composer: a contentEditable where every #mention is an atomic
+// pill (one Backspace removes the whole mention, multi-word labels stay
+// together). The serialized value keeps agent.js's token format:
+//   #A7            single token
+//   #"Bulk excavation"   multi-word label (quoted)
+// so nothing downstream changes. A trailing, uncommitted `#frag` stays plain
+// text while the picker is open.
+
+const KIND_COLORS = { wbs: '#7D5BA6', resource: '#3E7CB1', activity: '#2F6B4F', name: '#C88A2D', code: '#8B5E3C' };
+const mono = "'IBM Plex Mono',monospace";
+
+import { pillText, parseSegments, trailingQuery, applyPick } from '../agent/mentions.js';
+export { pillText, parseSegments, trailingQuery };
+
+function serialize(root) {
+  let out = '';
+  const walk = (node) => {
+    if (node.nodeType === Node.TEXT_NODE) { out += node.textContent || ''; return; }
+    if (node.nodeType !== Node.ELEMENT_NODE) return;
+    if (node.dataset && node.dataset.mention != null) { out += pillText(node.dataset.mention); return; }
+    if (node.tagName === 'BR') { out += '\n'; return; }
+    if (node.tagName === 'DIV' && out && !out.endsWith('\n')) out += '\n';
+    for (const c of Array.from(node.childNodes)) walk(c);
+  };
+  walk(root);
+  return out.replace(/ /g, ' ');
+}
+
+function renderInto(el, value) {
+  el.innerHTML = '';
+  for (const seg of parseSegments(value)) {
+    if (seg.type === 'mention') {
+      const pill = document.createElement('span');
+      pill.className = 'mention-pill';
+      pill.contentEditable = 'false';
+      pill.dataset.mention = seg.value;
+      pill.textContent = '#' + seg.value;
+      el.appendChild(pill);
+    } else {
+      seg.value.split('\n').forEach((line, idx) => {
+        if (idx > 0) el.appendChild(document.createElement('br'));
+        if (line) el.appendChild(document.createTextNode(line));
+      });
+    }
+  }
+}
+
+function caretToEnd(el) {
+  const range = document.createRange();
+  const sel = window.getSelection();
+  range.selectNodeContents(el);
+  range.collapse(false);
+  if (sel) { sel.removeAllRanges(); sel.addRange(range); }
+}
+
+function KindIcon({ kind }) {
+  const c = KIND_COLORS[kind] || '#5C6B60';
+  if (kind === 'activity') return <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden><path d="M3 2.2v7.6L10 6 3 2.2z" fill={c} /></svg>;
+  if (kind === 'wbs') return <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden><path d="M1.5 3.5h3l1 1.2H10.5v5.3H1.5V3.5zm0-1.5h2.6l.7.8H1.5V2z" fill={c} /></svg>;
+  return <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden><path d="M6.8 1.5 10.5 5.2 5.8 9.9H2.1V6.2L6.8 1.5zm-3.9 6.2h1.5v1.5H2.9V7.7z" fill={c} /></svg>;
+}
+
+const COLS = [
+  { key: 'activity', title: 'Activity' },
+  { key: 'wbs', title: 'Wbs' },
+  { key: 'code', title: 'Activity-Code' },
+];
+const PER_COL = 8;
+
+export function HashPicker({ groups, frag, active, onPick, onHover, bottom = 58 }) {
+  const f = (frag || '').toLowerCase().trim();
+  let flatIdx = 0;
+  return (
+    <div role="listbox" className="mention-popup" style={{ position: 'absolute', left: 8, right: 8, bottom, display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', background: '#FFFDF8', border: '1px solid #D8CDB8', borderRadius: 8, boxShadow: '0 12px 40px rgba(20,40,32,.22)', zIndex: 30, maxHeight: 280, overflow: 'hidden', minWidth: 0 }}>
+      {COLS.map(col => {
+        const list = (groups[col.key] || []).filter(en => !f || en.label.toLowerCase().includes(f) || en.insert.toLowerCase().includes(f)).slice(0, PER_COL);
+        return (
+          <div key={col.key} style={{ borderRight: col.key !== 'code' ? '1px solid #EAE0CC' : 'none', minHeight: 120, maxHeight: 280, overflowY: 'auto' }}>
+            <div style={{ padding: '8px 10px', fontFamily: mono, fontSize: 10, fontWeight: 700, letterSpacing: '.08em', color: '#8A8264', borderBottom: '1px solid #EAE0CC', display: 'flex', alignItems: 'center', gap: 6 }}><KindIcon kind={col.key} />{col.title}</div>
+            {list.length === 0 ? <div style={{ padding: 10, fontSize: 11, color: '#B3A88C' }}>No matches</div> : list.map(en => {
+              const idx = flatIdx++;
+              const on = idx === active;
+              return (
+                <button key={en.key} type="button" role="option" aria-selected={on} data-idx={idx}
+                  onMouseDown={(e) => { e.preventDefault(); onPick(en); }}
+                  onMouseEnter={() => onHover && onHover(idx)}
+                  style={{ display: 'block', width: '100%', textAlign: 'left', padding: '6px 10px', border: 'none', background: on ? '#F3ECDC' : 'transparent', cursor: 'pointer', fontSize: 12, color: '#16261F' }}>
+                  <span style={{ color: KIND_COLORS[en.kind] || '#5C6B60', fontWeight: 600 }}>{en.insert}</span>
+                  {en.detail ? <span style={{ display: 'block', fontSize: 10, color: '#8A8264', marginTop: 1 }}>{en.detail}</span> : null}
+                </button>
+              );
+            })}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Flat, column-ordered list that mirrors HashPicker's visual order. */
+export function pickerList(groups, frag) {
+  const f = (frag || '').toLowerCase().trim();
+  const out = [];
+  for (const col of COLS) {
+    for (const en of (groups[col.key] || []).filter(en => !f || en.label.toLowerCase().includes(f) || en.insert.toLowerCase().includes(f)).slice(0, PER_COL)) out.push(en);
+  }
+  return out;
+}
+
+export default function MentionInput({ value, onChange, onSubmit, disabled, placeholder, groups, compact, inputRef, pickerBottom }) {
+  const editorRef = useRef(null);
+  const composing = useRef(false);
+  const [frag, setFrag] = useState(null);   // null = picker closed
+  const [active, setActive] = useState(0);
+
+  useLayoutEffect(() => {
+    const el = editorRef.current;
+    if (!el || composing.current) return;
+    if (serialize(el) === value) return;
+    const focused = document.activeElement === el;
+    renderInto(el, value || '');
+    if (focused) caretToEnd(el);
+  }, [value]);
+
+  useEffect(() => {
+    if (inputRef) inputRef.current = { focus: () => { editorRef.current?.focus(); if (editorRef.current) caretToEnd(editorRef.current); } };
+  }, [inputRef]);
+
+  useEffect(() => {
+    const q = trailingQuery(value);
+    if (q == null) { setFrag(null); return; }
+    setFrag(q);
+    setActive(0);
+  }, [value]);
+
+  const emit = () => { const el = editorRef.current; if (el) onChange(serialize(el)); };
+  const list = frag != null ? pickerList(groups || {}, frag) : [];
+  const open = frag != null && (list.length > 0 || frag === '');
+
+  const pick = (en) => {
+    const cur = editorRef.current ? serialize(editorRef.current) : value;
+    const next = applyPick(cur, en.insert);
+    onChange(next);
+    setFrag(null);
+    requestAnimationFrame(() => { const el = editorRef.current; if (el) { el.focus(); caretToEnd(el); } });
+  };
+
+  const onKeyDown = (e) => {
+    if (open && list.length) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); setActive(a => (a + 1) % list.length); return; }
+      if (e.key === 'ArrowUp') { e.preventDefault(); setActive(a => (a - 1 + list.length) % list.length); return; }
+      if ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Tab') { e.preventDefault(); pick(list[Math.min(active, list.length - 1)]); return; }
+      if (e.key === 'Escape') { e.preventDefault(); setFrag(null); return; }
+    }
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); onSubmit(); }
+  };
+
+  return (
+    <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
+      {open ? <HashPicker groups={groups || {}} frag={frag} active={active} onPick={pick} onHover={setActive} bottom={pickerBottom != null ? pickerBottom : '100%'} /> : null}
+      {!value ? <div className="mention-placeholder" style={{ position: 'absolute', left: 12, top: 9, right: 12, fontSize: compact ? 12 : 12.5, color: '#9A9078', pointerEvents: 'none', lineHeight: 1.45, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>{placeholder}</div> : null}
+      <div
+        ref={editorRef}
+        className={'mention-editor' + (disabled ? ' disabled' : '')}
+        data-testid="agent-input"
+        contentEditable={!disabled}
+        role="textbox"
+        aria-multiline="true"
+        aria-label={placeholder}
+        suppressContentEditableWarning
+        onInput={emit}
+        onKeyDown={onKeyDown}
+        onCompositionStart={() => { composing.current = true; }}
+        onCompositionEnd={() => { composing.current = false; emit(); }}
+        onPaste={(ev) => { ev.preventDefault(); document.execCommand('insertText', false, ev.clipboardData.getData('text/plain')); }}
+        style={{ minHeight: compact ? 38 : 46, maxHeight: 140, overflowY: 'auto', fontSize: 12.5, lineHeight: 1.45, padding: '9px 12px', borderRadius: 8, border: '1px solid #D8CDB8', background: '#FFFDF6', color: '#16261F', outline: 'none', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}
+      />
+    </div>
+  );
+}
