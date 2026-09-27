@@ -22,6 +22,11 @@ export default function GanttTab({ v }) {
           </div>
           {v.gtHasWbs ? <button onClick={v.gtWbsToggle} style={sx(v.gtWbsStyle)}>{v.gtWbsLabel}</button> : null}
           {v.gtTlMode ? (
+            <div style={{ display: 'flex', gap: 3, background: '#EFE6D4', borderRadius: 7, padding: 3 }} data-testid="tl-style">
+              {v.gtTlStyleChips.map(sc => <button key={sc.key} onClick={sc.onClick} style={sx(sc.style)}>{sc.label}</button>)}
+            </div>
+          ) : null}
+          {v.gtTlMode ? (
             <div style={{ display: 'flex', gap: 3, background: '#EFE6D4', borderRadius: 7, padding: 3 }}>
               {v.gtTlLaneChips.map(lc => <button key={lc.key} onClick={lc.onClick} style={sx(lc.style)}>{lc.label}</button>)}
             </div>
@@ -43,8 +48,19 @@ export default function GanttTab({ v }) {
         </div>
 
         {v.gtTlMode ? (
-          <div style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
-            <TimelineView v={v} />
+          <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+            <div style={{ flex: 1, minHeight: 0, overflow: 'auto', background: v.gtTlTheme === 'planlab' ? '#FFFFFF' : undefined }}>
+              <TimelineView v={v} />
+            </div>
+            {v.gtTlTheme === 'planlab' && v.gtTl ? (
+              <div data-testid="tl-legend" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 14, padding: '6px 14px', borderTop: '1px solid #E3E3E3', background: '#FFFFFF', fontFamily: mono, fontSize: 9.5, color: '#444', overflow: 'auto' }}>
+                <span style={{ letterSpacing: '.12em', color: '#888' }}>LEGEND</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><span style={{ width: 12, height: 10, background: '#6D5DE7', borderRadius: 2 }} />activity</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><span style={{ width: 12, height: 10, background: '#E8636F', borderRadius: 2 }} />critical</span>
+                <span style={{ width: 1, height: 12, background: '#E3E3E3' }} />
+                {v.gtTl.lanes.map(ln => <span key={ln.key} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}><span style={{ width: 10, height: 10, background: ln.color, borderRadius: 2 }} />{ln.label} <span style={{ color: '#999' }}>{ln.count}</span></span>)}
+              </div>
+            ) : null}
           </div>
         ) : (
         <div style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>

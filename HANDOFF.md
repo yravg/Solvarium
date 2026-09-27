@@ -155,6 +155,29 @@ Regenerate its payload with `node scripts/build-singlefile.mjs out.html`.
     `elapsedMs` inside the session store (`agentReply` in App.jsx waits for
     a short minimum so the log is readable).
 
+- **Model providers (2026-09-27)**: `src/agent/models.js` replaces the
+  Ollama-only front. Presets: Ollama, 9router, andalai.com, OpenRouter,
+  LM Studio, custom OpenAI-compatible; config in `airl.agent.models.v1`,
+  MODEL card on the Agent tab (provider, base URL, model, key, health ping).
+  Every provider is briefed with the same grounding as Copy prompt (project
+  summary, knowledge-network neighbourhood of the mentioned chips, lessons
+  on that scope, template hint, agent pack version) and owns exactly one
+  tool, `propose_edits`, whose args go through `normalizeArgs` → agent.js.
+  `ollama.js` stays as a shim. Unit tests in `test:agent`.
+- **PlanLab video audit (2026-09-27)**: every clip on planlab.ai was walked
+  frame by frame (demo, viaduct optimisation, main videos, bulk edit,
+  automate, hero, chat 1-3). Already present: scenarios, DCMA health report,
+  Change column, updates log, # mentions with 3-column picker, templates,
+  project summary, progress import. Added: **Dashboard tab**
+  (`src/views/DashboardTab.jsx`, `App.dashVals`: KPI cards, health checks
+  with run + report, critical path → Gantt, milestones / WBS phases, float
+  distribution, resources, scenarios, updates) and a **PlanLab look for the
+  vertical Timeline** (`gt.style` chips AIRL | PlanLab; `TL_THEMES` in
+  TimelineView.jsx; legend strip in GanttTab). The AIRL look stays the
+  default and pixel-identical. Not ported: map / POAP / time-location by
+  chainage (needs geometry the datasets lack), PDF assurance report (the
+  Markdown one covers it).
+
 ## Verification status (all green at handoff)
 
 v1.1.0 (2026-09-24): all 9 `npm run test:*` suites, `npm run build`, and both
@@ -180,8 +203,9 @@ Playwright UI scripts pass. The original 2026-07-12 notes follow.
 
 1. Double-click `start.bat` (or `cd app && npm install && npm run dev`)
    → http://localhost:5174. Use `stop.bat` to free the port.
-2. Optional LLM: `OLLAMA_ORIGINS=http://localhost:5174 ollama serve`,
-   toggle "Local LLM (Ollama)" in the Agent tab. Default model tag is
+2. Optional model: MODEL card on the Agent tab. Ollama needs
+   `OLLAMA_ORIGINS=http://localhost:5174 ollama serve`; 9router / andalai /
+   OpenRouter / LM Studio take a base URL + model id (+ key). Default model tag is
    **`scheduling-agent-3b`** (fine-tuned from the Scheduling Agents QLoRA
    pipeline). Fallback: `scheduling-agent`, then first installed tag.
    Note: `E:\Scheduling Agents` may be empty on disk — restore that tree

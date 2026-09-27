@@ -2,8 +2,8 @@ import React from 'react';
 import * as Engine from './engine/engine.js';
 import * as ARCL from './engine/arcl.js';
 import * as Agent from './agent/agent.js';
-import { runDcma, dcmaSummary, dcmaHealthScore, buildHealthReportMd, buildAssuranceNarrative } from './agent/dcma.js';
-import { ollamaHealth, ollamaChat, normalizeArgs, pickOllamaModel, PREFERRED_OLLAMA_MODEL } from './agent/ollama.js';
+import { runDcma, dcmaSummary, dcmaHealthScore, buildHealthReportMd, buildAssuranceNarrative, floatHistogram } from './agent/dcma.js';
+import { PROVIDER_PRESETS, readModelConfig, writeModelConfig, activeProvider, providerHealth, pickModel, buildGrounding, modelChat, normalizeArgs } from './agent/models.js';
 import { LIVE_TRAIN_VERSION, readLiveTrainOn, writeLiveTrainOn } from './agent/trainMeta.js';
 import { buildProjectSummary, inferSoftCodes } from './agent/projectSummary.js';
 import { MODES_SAMPLE } from './agent/samples/modesSample.js';
@@ -26,6 +26,7 @@ import { exportTimelinePng } from './views/TimelineView.jsx';
 import DragLabTab from './views/DragLabTab.jsx';
 import DataTab from './views/DataTab.jsx';
 import ValidationTab from './views/ValidationTab.jsx';
+import DashboardTab from './views/DashboardTab.jsx';
 import Footer from './views/Footer.jsx';
 import AgentDrawer from './views/AgentDrawer.jsx';
 import Rail from './views/Rail.jsx';
@@ -57,7 +58,7 @@ export default class App extends React.Component {
     importSummary: null, importPanel: false, dropOver: false, exportOpen: false,
     how: { stage: 0, step: 3 }, howTwice: null, howReplay: null,
     tweaks: { ...TW_DEFAULTS }, twOpen: false,
-    agent: { msgs: [], busy: false, busySteps: [], ollamaOn: false, ollamaUrl: 'http://localhost:11434', ollamaModel: PREFERRED_OLLAMA_MODEL, ollamaHealth: null, liveTrainOn: true, lastDiagnoseId: null,
+    agent: { msgs: [], busy: false, busySteps: [], model: readModelConfig(typeof localStorage !== 'undefined' ? localStorage : { getItem: () => null, setItem: () => {} }), modelHealth: null, liveTrainOn: true, lastDiagnoseId: null,
       sessionId: null, sessRev: 0, sessQuery: '', preset: null, presetQuery: '', draft: null, draftRev: 0, draftRefs: [], view: 'thread', grants: [], drawerOpen: false, brainRev: 0, focus: null },
     updates: [], dcma: null,
     projRows: [], projUi: { nav: false, new: false, props: false, tourFor: null, deleteFor: null, error: '' },
@@ -74,6 +75,7 @@ export default class App extends React.Component {
     if (liveTrainOn !== this.state.agent.liveTrainOn) {
       this.setState(s => ({ agent: { ...s.agent, liveTrainOn } }));
     }
+    if (this.state.agent.model && this.state.agent.model.on) this.agentModelCheck();
     this.initDataset('construction', true);
     this.loadUploadedSM();
     this.loadBestFile();
@@ -1530,6 +1532,20 @@ export default class App extends React.Component {
     this.setState(s => ({ agent: { ...s.agent, msgs: [...s.agent.msgs, { t: Date.now() + Math.random(), ...m }] } }));
   }
   agentSetBusy(b) { this.setState(s => ({ agent: { ...s.agent, busy: b } })); }
+  // Model layer: config lives in localStorage (airl.agent.models.v1); any
+  // change re-checks the provider so the status pill stays honest.
+  agentModelSet(patch) {
+    const store = typeof localStorage !== 'undefined' ? localStorage : { getItem: () => null, setItem: () => {} };
+    const cfg = { ...this.state.agent.model, ...patch };
+    writeModelConfig(store, cfg);
+    this.setState(s => ({ agent: { ...s.agent, model: cfg, modelHealth: null } }), () => { if (cfg.on) this.agentModelCheck(); });
+  }
+  async agentModelCheck() {
+    const cfg = this.state.agent.model;
+    const health = await providerHealth(activeProvider(cfg));
+    this.setState(s => ({ agent: { ...s.agent, modelHealth: health } }));
+    return health;
+  }
   // PlanLab-style turn: the reply carries the template it was interpreted as,
   // the processing log and the elapsed time; the busy log stays visible for a
   // minimum beat so the steps read one by one.
@@ -1875,32 +1891,37 @@ export default class App extends React.Component {
         return;
       }
       const ag = this.state.agent;
-      if (ag.ollamaOn) {
+      if (ag.model && ag.model.on) {
+        const prov = activeProvider(ag.model);
         try {
-          const health = await ollamaHealth(ag.ollamaUrl);
-          this.setState(s => ({ agent: { ...s.agent, ollamaHealth: health } }));
+          const health = await providerHealth(prov);
+          this.setState(s => ({ agent: { ...s.agent, modelHealth: health } }));
           if (health.ok) {
-            const model = pickOllamaModel(ag.ollamaModel, health.models);
+            const model = pickModel(prov.model, health.models, prov.kind === 'ollama' ? undefined : '');
             if (model) {
-              const out = await ollamaChat(ag.ollamaUrl, model, p, msg);
+              const tag = this.agentProjectTag();
+              const lessons = this.lessons ? this.lessons.forNodes(chipNodeIds(tag.project, Agent.collectChips(p, msg))).slice(-5) : [];
+              const grounding = buildGrounding({ project: p, message: msg, projectCode: tag.project, brain: this._brain, lessons, trainVersion: LIVE_TRAIN_VERSION });
+              const out = await modelChat({ ...prov, model }, grounding, msg);
+              const modeTag = 'llm:' + prov.id + '/' + model;
               if (out.toolArgs) {
                 const norm = normalizeArgs(p, out.toolArgs, msg);
                 const r = Agent.resolveEditIntent(p, msg, norm.filter);
                 if (r.ok) {
                   await this.agentReply({
                     role: 'agent', text: r.summary, chips: r.chips, matches: r.matches,
-                    proposal: this.attachProposalImpact(r.proposal), mode: 'llm:' + model,
+                    proposal: this.attachProposalImpact(r.proposal), mode: modeTag,
                   });
                   return;
                 }
               } else if (out.text) {
-                await this.agentReply({ role: 'agent', text: out.text, chips: [], mode: 'llm:' + model });
+                await this.agentReply({ role: 'agent', text: out.text, chips: grounding.chips, mode: modeTag });
                 return;
               }
             }
           }
         } catch (e) {
-          await this.agentReply({ role: 'agent', text: 'Local model unavailable (' + e.message + ') — using the rule-based agent.', chips: [], mode: 'rules', warn: true });
+          await this.agentReply({ role: 'agent', text: prov.name + ' unavailable (' + e.message + ') — using the rule-based agent.', chips: [], mode: 'rules', warn: true });
         }
       }
       const r = Agent.resolveEditIntent(p, msg);
@@ -2038,33 +2059,40 @@ export default class App extends React.Component {
       ganttAgentSidebar: st.tab === 'gantt',
       agMsgs: [], agBusy: ag.busy, agExamples: [], agEntities: [], agUpdates: [],
       onAgentSend: this.agentSend, onAgentDecide: this.agentDecide,
-      agOllamaOn: ag.ollamaOn, agOllamaUrl: ag.ollamaUrl, agOllamaModel: ag.ollamaModel,
+      agModel: (() => {
+        const cfg = ag.model || readModelConfig({ getItem: () => null });
+        const prov = activeProvider(cfg);
+        const h = ag.modelHealth;
+        return {
+          on: !!cfg.on, providerId: prov.id, kind: prov.kind, name: prov.name, baseUrl: prov.baseUrl, apiKey: prov.apiKey, model: prov.model,
+          needsKey: prov.needsKey, note: prov.note, models: h && h.ok ? h.models : [],
+          health: h == null ? null : !!h.ok,
+          providers: PROVIDER_PRESETS.map(x => ({ id: x.id, name: x.name })),
+        };
+      })(),
       agLiveTrainOn: ag.liveTrainOn !== false, agLiveTrainVersion: LIVE_TRAIN_VERSION,
-      agStatus: ag.ollamaOn
-        ? (ag.ollamaHealth && ag.ollamaHealth.ok ? 'LOCAL LLM · ' + pickOllamaModel(ag.ollamaModel, ag.ollamaHealth.models || []) : 'LLM UNREACHABLE → RULES')
+      agStatus: ag.model && ag.model.on
+        ? (ag.modelHealth && ag.modelHealth.ok ? activeProvider(ag.model).name.toUpperCase().replace(/ \(.*\)/, '') + ' · ' + (pickModel(activeProvider(ag.model).model, ag.modelHealth.models, activeProvider(ag.model).kind === 'ollama' ? undefined : '') || '?') : 'MODEL UNREACHABLE → RULES')
         : ('RULES · TRAIN ' + LIVE_TRAIN_VERSION + (ag.liveTrainOn !== false ? ' · AUTO' : ' · MANUAL')),
-      agStatusColor: ag.ollamaOn && ag.ollamaHealth && ag.ollamaHealth.ok ? '#2F6B4F' : ag.ollamaOn ? '#C88A2D' : '#5C6B60',
-      onAgOllamaToggle: async () => {
-        const on = !this.state.agent.ollamaOn;
-        this.setState(s => ({ agent: { ...s.agent, ollamaOn: on } }));
-        if (on) {
-          const health = await ollamaHealth(this.state.agent.ollamaUrl);
-          const model = pickOllamaModel(this.state.agent.ollamaModel || PREFERRED_OLLAMA_MODEL, health.models || []);
-          this.setState(s => ({ agent: { ...s.agent, ollamaHealth: health, ollamaModel: model || PREFERRED_OLLAMA_MODEL } }));
-        }
+      agStatusColor: ag.model && ag.model.on && ag.modelHealth && ag.modelHealth.ok ? '#2F6B4F' : ag.model && ag.model.on ? '#C88A2D' : '#5C6B60',
+      onAgModelToggle: () => this.agentModelSet({ on: !(this.state.agent.model && this.state.agent.model.on) }),
+      onAgModelProvider: (id) => this.agentModelSet({ providerId: id }),
+      onAgModelField: (field, value) => {
+        const cfg = this.state.agent.model;
+        const cur = (cfg.providers || {})[cfg.providerId] || {};
+        this.agentModelSet({ providers: { ...(cfg.providers || {}), [cfg.providerId]: { ...cur, [field]: value } } });
       },
+      onAgModelTest: () => this.agentModelCheck(),
+      agHealthNote: ag.model && ag.model.on
+        ? (ag.modelHealth == null ? 'checking…' : ag.modelHealth.ok
+          ? ('connected · ' + (ag.modelHealth.models || []).length + ' models' + ((ag.modelHealth.models || []).length ? ': ' + ag.modelHealth.models.slice(0, 4).join(', ') : ''))
+          : 'not reachable: ' + (ag.modelHealth.detail || '') + ' · ' + (activeProvider(ag.model).note || ''))
+        : 'Rules handle demos without a model. Turn on to route chat through any provider (Ollama, 9router, andalai, OpenRouter, LM Studio, custom). The model is briefed with the project summary, knowledge network and lessons; tool calls still go through agent.js.',
       onAgLiveTrainToggle: () => {
         const on = !(this.state.agent.liveTrainOn !== false);
         writeLiveTrainOn(on);
         this.setState(s => ({ agent: { ...s.agent, liveTrainOn: on } }));
       },
-      onAgUrl: e => { const url = e.target.value || 'http://localhost:11434'; this.setState(s => ({ agent: { ...s.agent, ollamaUrl: url, ollamaHealth: null } })); },
-      onAgModel: e => { const model = e.target.value.trim() || PREFERRED_OLLAMA_MODEL; this.setState(s => ({ agent: { ...s.agent, ollamaModel: model } })); },
-      agHealthNote: ag.ollamaOn
-        ? (ag.ollamaHealth == null ? 'checking…' : ag.ollamaHealth.ok
-          ? ('connected · prefer ' + PREFERRED_OLLAMA_MODEL + ' · models: ' + (ag.ollamaHealth.models || []).slice(0, 4).join(', '))
-          : 'not reachable: ' + (ag.ollamaHealth.detail || '') + ' — start with OLLAMA_ORIGINS=http://localhost:5174 ollama serve')
-        : 'Rules handle demos without a model. Toggle on to use your fine-tuned Ollama tag (default scheduling-agent-3b); tool calls still go through agent.js.',
       agLiveTrainNote: (ag.liveTrainOn !== false)
         ? ('Live train apply ON · current pack ' + LIVE_TRAIN_VERSION + '. Learned agent.js updates auto-snapshot under src/agent/versions/ with a log. Schedule edits still need Accept.')
         : ('Live train apply OFF · pack ' + LIVE_TRAIN_VERSION + ' is loaded, but new trained packs stay as proposals until you turn this on.'),
@@ -2215,8 +2243,8 @@ export default class App extends React.Component {
       try { await navigator.clipboard.writeText(prompt); } catch { /* clipboard blocked: the system line still reports the size */ }
       this.agentPush({ role: 'agent', text: `Prompt copied · ${prompt.length} characters.`, chips: [], mode: 'rules', refs: [] });
     };
-    out.agProvider = ag.ollamaOn ? 'llm' : 'rules';
-    out.onAgProvider = (e) => { if ((e.target.value === 'llm') !== ag.ollamaOn) out.onAgOllamaToggle(); };
+    out.agProvider = ag.model && ag.model.on ? 'llm' : 'rules';
+    out.onAgProvider = (e) => { if ((e.target.value === 'llm') !== !!(ag.model && ag.model.on)) out.onAgModelToggle(); };
     out.onAgAttach = (e) => { const f = e.target.files && e.target.files[0]; if (f) this.importFile(f); e.target.value = ''; };
     out.agDrawerOpen = ag.drawerOpen;
     out.onAgDrawer = () => this.setState(s => ({ agent: { ...s.agent, drawerOpen: !s.agent.drawerOpen } }));
@@ -2324,7 +2352,7 @@ export default class App extends React.Component {
       onClick: () => this.setState({ objective: k }),
       style: S({ fontSize: '11.5px', fontWeight: 600, padding: '4px 12px', borderRadius: '5px', cursor: 'pointer', border: 'none', background: st.objective === k ? '#D9482B' : 'transparent', color: st.objective === k ? '#FFF3E8' : '#9DB4A8' }),
     }));
-    const tabs = [['projects', 'Projects'], ['sim', 'Simulate'], ['agent', 'Agent'], ['how', 'How it works'], ['gantt', 'Gantt'], ['drag', 'Drag Lab'], ['data', 'Data'], ['valid', 'Validation']].map(([k, label]) => ({
+    const tabs = [['projects', 'Projects'], ['dash', 'Dashboard'], ['sim', 'Simulate'], ['agent', 'Agent'], ['how', 'How it works'], ['gantt', 'Gantt'], ['drag', 'Drag Lab'], ['data', 'Data'], ['valid', 'Validation']].map(([k, label]) => ({
       key: k, label, on: st.tab === k, onClick: () => this.setState({ tab: k, tour: k === 'sim' ? st.tour : (st.tour >= 0 ? -1 : st.tour) }),
       style: S({
         fontSize: '13px', fontWeight: 600, padding: '9px 18px', cursor: 'pointer',
@@ -2953,6 +2981,10 @@ export default class App extends React.Component {
         gtTlLaneChips: [['wbs', 'WBS'], ['res', 'Resource'], ['crit', 'Critical']].filter(([k]) => k !== 'wbs' || hasWbs || tlLaneMode === 'wbs').map(([k, label]) => ({
           key: k, label, onClick: () => this.setState({ gantt: { ...gt, lane: k } }), style: chipG(tlLaneMode === k),
         })),
+        gtTlTheme: gt.style || 'airl',
+        gtTlStyleChips: [['airl', 'AIRL'], ['planlab', 'PlanLab']].map(([k, label]) => ({
+          key: k, label, onClick: () => this.setState({ gantt: { ...gt, style: k } }), style: chipG((gt.style || 'airl') === k),
+        })),
         gtTlExportPng: () => exportTimelinePng((p.name || 'timeline').replace(/[^\w.-]+/g, '_') + '-timeline.png'),
         gtModeChips: [['act', 'Activities'], ['res', 'Resources'], ['tl', 'Timeline']].map(([k, label]) => ({
           key: k, label, onClick: () => this.setState({ gantt: { ...gt, view: k } }), style: chipG(view === k),
@@ -2978,8 +3010,8 @@ export default class App extends React.Component {
           key: k, label, onClick: () => this.setState({ gantt: { ...gt, zoom: k } }), style: chipG(gt.zoom === k),
         })),
         gtLegend: view === 'tl' ? [
-          { key: 'a', label: 'activity (lane colour)', swatch: 'width:10px; height:10px; border-radius:2px; background:#2F5347; display:inline-block;' },
-          { key: 'c', label: 'critical', swatch: 'width:10px; height:10px; border-radius:2px; background:#D9482B; display:inline-block;' },
+          { key: 'a', label: gt.style === 'planlab' ? 'activity' : 'activity (lane colour)', swatch: 'width:10px; height:10px; border-radius:2px; background:' + (gt.style === 'planlab' ? '#6D5DE7' : '#2F5347') + '; display:inline-block;' },
+          { key: 'c', label: 'critical', swatch: 'width:10px; height:10px; border-radius:2px; background:' + (gt.style === 'planlab' ? '#E8636F' : '#D9482B') + '; display:inline-block;' },
           ...(showBase ? [{ key: 'g', label: 'CPM early start (ghost)', swatch: 'width:10px; height:10px; border-radius:2px; border:1px dashed #2F5347; background:rgba(47,83,71,.14); display:inline-block;' }] : []),
           { key: 'm', label: 'finish', swatch: 'width:12px; height:0; border-top:2px dashed #B4451F; display:inline-block;' },
         ] : view === 'act' ? [
@@ -3041,7 +3073,8 @@ export default class App extends React.Component {
       onOptimize: () => this.runOptimize(),
       optimizeLabel: phase === 'searching' ? (st.anim.playing ? 'Pause search' : 'Resume') : 'Optimize ▸',
       onReset: () => this.reset(),
-      simVisible: st.tab === 'sim', dragVisible: st.tab === 'drag', dataVisible: st.tab === 'data', validVisible: st.tab === 'valid',
+      simVisible: st.tab === 'sim', dragVisible: st.tab === 'drag', dataVisible: st.tab === 'data', validVisible: st.tab === 'valid', dashVisible: st.tab === 'dash',
+      dash: st.tab === 'dash' ? this.dashVals(st, dd, statusText, statusBg, statusColor) : null,
       // priority
       prioRows, prioH: p.activities.length * rH + 6, ruleLabel: phase === 'done' ? 'optimized' : this.orderRule + ' rule',
       // gantt
@@ -3134,6 +3167,75 @@ export default class App extends React.Component {
     };
   }
 
+  // ---------- dashboard (PlanLab-style overview) ----------
+  dashVals(st, dd, statusText, statusBg, statusColor) {
+    const p = this.project, bl = this.baseline, unit = this.unit();
+    const shown = dd.res || bl;
+    const fmtD = (t) => this.fmtDate(t);
+    const spanShown = this.span(shown), cpmSpan = this.span(bl);
+    const delta = spanShown - cpmSpan;
+    const critIds = p.activities.filter(a => bl.TF[a.id] === 0);
+    const dcmaF = st.dcma;
+    const score = dcmaF ? dcmaHealthScore(dcmaF) : null;
+    const c = dcmaF ? dcmaSummary(dcmaF) : null;
+    // resources: peak + utilisation over the shown schedule
+    const resRows = p.resources.map(r => {
+      const u = dd.usage[r.id] || [];
+      let peak = 0, used = 0, overDays = 0;
+      for (let t = 0; t < dd.makespan; t++) { const x = u[t] || 0; if (x > peak) peak = x; used += Math.min(x, r.cap); if (x > r.cap) overDays++; }
+      const utilPct = dd.makespan && r.cap ? Math.round((used / (r.cap * dd.makespan)) * 100) : 0;
+      return { key: r.id, name: r.name, color: r.color, cap: r.cap, peak, overDays, utilPct, util: utilPct + '%', utilColor: utilPct > 85 ? '#B4451F' : '#2F6B4F', peakColor: peak > r.cap ? '#D9482B' : '#3E4B41' };
+    });
+    const overRes = resRows.filter(r => r.peak > r.cap).length;
+    // milestones (dur 0) or, failing that, WBS phases
+    const ms = p.activities.filter(a => a.dur === 0);
+    const tfOf = (id) => { const tf = bl.TF[id]; return tf == null ? '—' : tf + unit; };
+    let msRows, msLabel;
+    if (ms.length) {
+      msLabel = 'MILESTONES';
+      msRows = ms.map(a => ({ key: a.id, name: a.name, date: fmtD(dd.S[a.id] ?? 0), tf: tfOf(a.id), tfColor: bl.TF[a.id] === 0 ? '#D9482B' : '#8A8264', color: bl.TF[a.id] === 0 ? '#D9482B' : '#2F5347', onClick: () => this.setState({ tab: 'gantt', selection: a.id }) }))
+        .sort((x, y) => x.date < y.date ? -1 : 1);
+    } else {
+      msLabel = 'WBS PHASES';
+      const groups = new Map();
+      for (const a of p.activities) { const k = a.wbs || '(no WBS)'; if (!groups.has(k)) groups.set(k, { s: Infinity, f: 0, n: 0, crit: 0 }); const g = groups.get(k); g.n++; g.s = Math.min(g.s, dd.S[a.id] ?? 0); g.f = Math.max(g.f, dd.F[a.id] ?? 0); if (bl.TF[a.id] === 0) g.crit++; }
+      msRows = [...groups].map(([k, g]) => ({ key: k, name: k + ' · ' + g.n, date: fmtD(g.s) + ' → ' + fmtD(Math.max(g.s, g.f - 1)), tf: g.crit ? g.crit + ' crit' : '—', tfColor: g.crit ? '#D9482B' : '#8A8264', color: g.crit ? '#D9482B' : '#2F5347', onClick: null }))
+        .sort((x, y) => x.date < y.date ? -1 : 1);
+    }
+    const FLOAT_CLR = { neg: '#D9482B', zero: '#D9482B', low: '#C88A2D', mid: '#3E7CB1', high: '#2F6B4F' };
+    const nAct = p.activities.length || 1;
+    const floatRows = floatHistogram(p, bl).map(b => ({ key: b.key, label: b.label, count: b.count, pct: (b.count / nAct) * 100, color: FLOAT_CLR[b.key] }));
+    const KIND_LBL = { accepted: 'ACCEPT', rejected: 'REJECT', level: 'LEVEL', optimize: 'OPTIMIZE', dcma: 'DCMA', data: 'DATA', loaded: 'LOAD', reset: 'RESET', version: 'VERSION', export: 'EXPORT' };
+    const KIND_CLR = { accepted: '#2F6B4F', rejected: '#8A8264', level: '#3E7CB1', optimize: '#D9482B', dcma: '#7D5BA6', data: '#C88A2D' };
+    const go = (tab) => () => this.setState({ tab, tour: -1 });
+    return {
+      title: p.name || 'Project',
+      subtitle: `${p.activities.length} activities · ${p.resources.length} resources · start ${fmtD(0)} · ${dd.kind === 'cpm' ? 'CPM dates' : 'AIRL leveled dates'}`,
+      status: statusText, statusBg, statusColor,
+      cards: [
+        { key: 'finish', label: 'Finish', value: fmtD(dd.makespan), unit: '', sub: spanShown + unit + ' · ' + dd.makespan + ' elapsed d', color: '#16261F', onClick: go('gantt') },
+        { key: 'cpm', label: 'vs CPM bound', value: (delta >= 0 ? '+' : '−') + Math.abs(delta), unit, sub: 'CPM ' + cpmSpan + unit + (this.leveled ? ' · leveled ' + this.span(this.leveled) + unit : ' · not leveled yet'), color: delta > 0 ? '#B4451F' : '#2F6B4F', onClick: go('sim') },
+        { key: 'crit', label: 'Critical', value: String(critIds.length), unit: ' act', sub: Math.round((critIds.length / nAct) * 100) + '% of activities · zero float', color: '#D9482B', onClick: go('gantt') },
+        { key: 'health', label: 'Health score', value: score == null ? '—' : String(score), unit: score == null ? '' : '/100', sub: c ? `${c.pass} pass · ${c.warn} warn · ${c.fail} fail` : 'run DCMA checks', color: score == null ? '#8A8264' : score >= 80 ? '#2F6B4F' : score >= 50 ? '#C88A2D' : '#D9482B', onClick: score == null ? this.runDcmaChecks : go('valid') },
+        { key: 'res', label: 'Over capacity', value: String(overRes), unit: ' res', sub: overRes ? 'peak demand above cap' : 'all within capacity', color: overRes ? '#D9482B' : '#2F6B4F', onClick: () => this.setState({ tab: 'gantt', gantt: { ...(st.gantt || {}), view: 'res' } }) },
+        { key: 'scen', label: 'Scenarios', value: String((this.scenarios || []).length), unit: '', sub: this.activeScenarioId ? 'one active' : 'baseline shown', color: '#16261F', onClick: go('agent') },
+      ],
+      healthLine: c ? `${c.pass}/${dcmaF.length} pass` : '',
+      healthRows: (dcmaF || []).map(f => ({ key: f.id, title: f.title, status: f.status, message: f.message, count: f.ids.length ? f.ids.length + ' act' : '' })),
+      onRunChecks: this.runDcmaChecks,
+      onReport: dcmaF ? () => this.downloadText((p.name || 'project').replace(/[^\w.-]+/g, '_') + '-health-report.md', buildHealthReportMd(p, bl, dcmaF), 'text/markdown') : null,
+      critLine: critIds.length + ' activities · ' + cpmSpan + unit,
+      critRows: critIds.slice().sort((a, b) => (dd.S[a.id] ?? 0) - (dd.S[b.id] ?? 0)).slice(0, 40).map(a => ({ key: a.id, id: a.id, name: a.name, dates: fmtD(dd.S[a.id] ?? 0) + ' → ' + fmtD(Math.max(dd.S[a.id] ?? 0, (dd.F[a.id] ?? 0) - 1)), onClick: () => this.setState({ tab: 'gantt', selection: a.id }) })),
+      onOpenGantt: go('gantt'), onOpenAgent: go('agent'),
+      msLabel, msRows, floatRows,
+      resLine: overRes ? overRes + ' over capacity' : 'within capacity',
+      resRows,
+      scenLine: (this.scenarios || []).length + ' forks',
+      scenRows: (this.scenarios || []).map(s => ({ key: s.id, name: s.name, active: s.id === this.activeScenarioId, when: new Date(s.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }), onClick: () => this.restoreScenario(s.id) })),
+      updates: st.updates.slice(0, 30).map(u => ({ key: u.t, title: u.title, detail: u.detail, kind: KIND_LBL[u.kind] || u.kind.toUpperCase(), color: KIND_CLR[u.kind] || '#5C6B60', time: String(u.when.getHours()).padStart(2, '0') + ':' + String(u.when.getMinutes()).padStart(2, '0') })),
+    };
+  }
+
   render() {
     const v = this.renderVals();
     const pv = this.projApi ? this.projVals() : null;
@@ -3159,6 +3261,7 @@ export default class App extends React.Component {
           {v.dragVisible ? <DragLabTab v={v} /> : null}
           {v.dataVisible ? <DataTab v={v} /> : null}
           {v.validVisible ? <ValidationTab v={v} /> : null}
+          {v.dashVisible ? <DashboardTab v={v} /> : null}
           <AgentDrawer v={v} />
         </div>
         {v.simVisible ? <Footer v={v} /> : null}

@@ -12,6 +12,8 @@ const mono = "'IBM Plex Mono',monospace";
 const card = { background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8 };
 const secLbl = { fontFamily: mono, fontSize: 10, fontWeight: 600, letterSpacing: '.13em', color: '#5C6B60' };
 const KIND_COLORS = { wbs: '#7D5BA6', resource: '#3E7CB1', activity: '#2F6B4F', name: '#C88A2D', code: '#8B5E3C' };
+const fieldRow = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, fontSize: 11.5, color: '#5C6B60' };
+const fieldInput = { width: 170, fontSize: 11, padding: '4px 7px', borderRadius: 5, border: '1px solid #D8CDB8', background: '#FFFDF6', color: '#16261F' };
 
 function RefChips({ refs }) {
   if (!refs || !refs.length) return null;
@@ -176,6 +178,7 @@ export default function AgentTab({ v, compact = false }) {
   const scenarios = v.agScenarios || [];
   const isCompact = compact || !!v.ganttAgentSidebar;
   const examples = v.agExamples || [];
+  const m = v.agModel || { on: false, providers: [], models: [] };
 
   return (
     <div style={{
@@ -410,7 +413,7 @@ export default function AgentTab({ v, compact = false }) {
             <div className="composer-bar">
               <label className="btn sm ghost" title="Attach a schedule file (.xer, Spider .json, .xlsx, .sm)">📎<input type="file" hidden onChange={v.onAgAttach} /></label>
               <select className="grant-add" value={v.agProvider} onChange={v.onAgProvider}><option value="rules">Rules</option><option value="llm">Local LLM</option></select>
-              {v.agProvider === 'llm' ? <input key={'m' + v.agOllamaModel} defaultValue={v.agOllamaModel} onBlur={v.onAgModel} className="rail-filter" style={{ width: 150, margin: 0 }} placeholder="model" /> : null}
+              {v.agProvider === 'llm' ? <span style={{ fontFamily: mono, fontSize: 10, color: '#5C6B60' }}>{m.name}{m.model ? ' · ' + m.model : ''}</span> : null}
               <div style={{ flex: 1 }} />
               <button type="button" className="btn sm ghost" onClick={() => v.onAgCopyPrompt(input)}>Copy prompt</button>
               {v.onAgSaveChat ? <button type="button" className="btn sm ghost" onClick={v.onAgSaveChat} disabled={!v.agMsgs.length} title="Download this chat as Markdown">Save .md</button> : null}
@@ -455,24 +458,43 @@ export default function AgentTab({ v, compact = false }) {
           <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC' }}><span style={secLbl}>MODEL</span></div>
           <div style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-              <span style={{ fontSize: 12, color: '#3E4B41' }}>Local LLM (Ollama)</span>
-              <button onClick={v.onAgOllamaToggle} style={{ fontSize: 11, fontWeight: 700, padding: '4px 12px', borderRadius: 5, border: '1px solid ' + (v.agOllamaOn ? '#D9482B' : '#D8CDB8'), background: v.agOllamaOn ? '#D9482B' : 'transparent', color: v.agOllamaOn ? '#FFF3E8' : '#5C6B60', cursor: 'pointer' }}>{v.agOllamaOn ? 'on' : 'off'}</button>
+              <span style={{ fontSize: 12, color: '#3E4B41' }}>Model provider</span>
+              <button onClick={v.onAgModelToggle} data-testid="agent-model-toggle" style={{ fontSize: 11, fontWeight: 700, padding: '4px 12px', borderRadius: 5, border: '1px solid ' + (m.on ? '#D9482B' : '#D8CDB8'), background: m.on ? '#D9482B' : 'transparent', color: m.on ? '#FFF3E8' : '#5C6B60', cursor: 'pointer' }}>{m.on ? 'on' : 'off'}</button>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
               <span style={{ fontSize: 12, color: '#3E4B41' }}>Live train apply</span>
               <button onClick={v.onAgLiveTrainToggle} style={{ fontSize: 11, fontWeight: 700, padding: '4px 12px', borderRadius: 5, border: '1px solid ' + (v.agLiveTrainOn ? '#2F6B4F' : '#D8CDB8'), background: v.agLiveTrainOn ? '#2F6B4F' : 'transparent', color: v.agLiveTrainOn ? '#F3F8F4' : '#5C6B60', cursor: 'pointer' }}>{v.agLiveTrainOn ? 'on' : 'off'}</button>
             </div>
             <div style={{ fontFamily: mono, fontSize: 10, color: '#5C6B60' }}>agent pack {v.agLiveTrainVersion}</div>
-            {v.agOllamaOn ? (
+            {m.on ? (
               <>
-                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, fontSize: 11.5, color: '#5C6B60' }}>
-                  URL
-                  <input key={'u' + v.agOllamaUrl} defaultValue={v.agOllamaUrl} onBlur={v.onAgUrl} style={{ width: 170, fontSize: 11, padding: '4px 7px', borderRadius: 5, border: '1px solid #D8CDB8', background: '#FFFDF6', color: '#16261F' }} />
+                <label style={fieldRow}>
+                  Provider
+                  <select value={m.providerId} onChange={e => v.onAgModelProvider(e.target.value)} className="grant-add" style={{ width: 170 }} data-testid="agent-model-provider">
+                    {m.providers.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                  </select>
                 </label>
-                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, fontSize: 11.5, color: '#5C6B60' }}>
+                <label style={fieldRow}>
+                  Base URL
+                  <input key={'u' + m.providerId} defaultValue={m.baseUrl} onBlur={e => v.onAgModelField('baseUrl', e.target.value.trim())} placeholder="https://host/v1" style={fieldInput} />
+                </label>
+                {m.kind !== 'ollama' ? (
+                  <label style={fieldRow}>
+                    API key
+                    <input key={'k' + m.providerId} type="password" autoComplete="off" defaultValue={m.apiKey} onBlur={e => v.onAgModelField('apiKey', e.target.value.trim())} placeholder={m.needsKey ? 'required' : 'optional'} style={fieldInput} />
+                  </label>
+                ) : null}
+                <label style={fieldRow}>
                   Model
-                  <input key={'m' + v.agOllamaModel} defaultValue={v.agOllamaModel} onBlur={v.onAgModel} placeholder="scheduling-agent-3b" style={{ width: 170, fontSize: 11, padding: '4px 7px', borderRadius: 5, border: '1px solid #D8CDB8', background: '#FFFDF6', color: '#16261F' }} />
+                  <input key={'m' + m.providerId} list="agent-model-list" defaultValue={m.model} onBlur={e => v.onAgModelField('model', e.target.value.trim())} placeholder={m.kind === 'ollama' ? 'scheduling-agent-3b' : 'model id'} style={fieldInput} />
+                  <datalist id="agent-model-list">{m.models.map(id => <option key={id} value={id} />)}</datalist>
                 </label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: m.health == null ? '#C88A2D' : m.health ? '#2F6B4F' : '#B4451F', flex: 'none' }} />
+                  <span style={{ fontSize: 11, color: '#5C6B60', flex: 1 }}>{m.health == null ? 'checking…' : m.health ? 'connected' : 'unreachable'}</span>
+                  <button type="button" className="btn sm ghost" onClick={v.onAgModelTest}>Test</button>
+                </div>
+                <div style={{ fontSize: 10.5, lineHeight: 1.5, color: '#8A8264' }}>{m.note} Keys stay in this browser's localStorage.</div>
               </>
             ) : null}
             <div style={{ fontSize: 10.5, lineHeight: 1.55, color: '#8A8264' }}>{v.agHealthNote}</div>

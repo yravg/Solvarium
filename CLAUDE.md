@@ -54,6 +54,15 @@ From `app/`:
   object `v`; views are dumb renderers of `v`. Dynamic styles are CSS strings
   parsed by `src/util/sx.js`. IMPORTANT: chained setStates must use the
   functional form (React 18 batching bug class — see HANDOFF.md).
+- `src/views/DashboardTab.jsx` — PlanLab-style overview (tab `dash`, dumb
+  renderer of `v.dash` built by `App.dashVals`): 6 KPI cards, health checks
+  (run DCMA + Markdown report), critical path (click → Gantt), milestones or
+  WBS phases, float distribution (`floatHistogram`), resources utilisation,
+  scenarios, updates feed.
+- Timeline (Gantt → Timeline mode) has two looks: `gt.style` 'airl'
+  (default, unchanged) or 'planlab' (`TL_THEMES` in TimelineView.jsx: white
+  bg, dark header, violet blocks, red critical, legend strip in GanttTab).
+  Static wiring checks for both live at the end of `test:timeline`.
 - `src/views/*.jsx` — Header (dark chrome island: brand, dataset pills,
   ⚙ Search settings popover, Level/Optimize, Export menu, and the tab row;
   TabBar.jsx was merged into it), KpiStrip, ImportPanel, SimulateTab (tour + animated
@@ -68,9 +77,17 @@ From `app/`:
     (duration ±% / set / add, delay→incoming-lag, lag after/before per edge)
     → proposal with before/after edits; structural add/remove (remove bridges
     successor links); queries (when/critical/float/drag/resource/count).
-  - `ollama.js` — optional local LLM front; one `propose_edits` tool; args are
-    ALWAYS coerced through agent.js (the model can never edit directly).
-    Needs `OLLAMA_ORIGINS=http://localhost:5174 ollama serve`.
+  - `models.js` — pluggable model providers (config in
+    `airl.agent.models.v1`): presets ollama / 9router / andalai /
+    openrouter / lmstudio / custom; `kind` 'ollama' or 'openai'
+    (/v1/chat/completions with tools). Every provider gets one
+    `propose_edits` tool and the same grounding (`buildGrounding`: project
+    summary, knowledge-network neighbourhood, lessons on the scope, template
+    hint, agent pack version — identical to Copy prompt). Args ALWAYS pass
+    through `normalizeArgs` → agent.js (the model can never edit directly).
+    `ollama.js` is a thin shim over it. Ollama needs
+    `OLLAMA_ORIGINS=http://localhost:5174 ollama serve`. MODEL card in
+    AgentTab picks provider / base URL / model / key.
   - `dcma.js` — 13-check DCMA health suite (leads check replaces start
     constraints; milestones exempt; unassigned-work check added; #12 critical
     path test delays the earliest not-started critical activity by 10 wd and
