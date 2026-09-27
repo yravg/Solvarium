@@ -10,6 +10,8 @@ import { MODES_SAMPLE } from './agent/samples/modesSample.js';
 import { createSessions, bucketSessions, agoLabel, providerOf } from './agent/sessions.js';
 import { PRESETS, fillPreset, buildPrompt } from './agent/presets.js';
 import { createLessons, chipNodeIds, buildBrain, localGraph, refsFor } from './agent/brain.js';
+import { classifyQuery } from './agent/templates.js';
+import { buildProcessingSteps, buildMatchGroups, chatToMarkdown } from './agent/steps.js';
 import {
   diagnoseDrivingWording, compressIntro, compressReduceLine, editsAcceptedLine,
 } from './agent/wording.js';
@@ -55,7 +57,7 @@ export default class App extends React.Component {
     importSummary: null, importPanel: false, dropOver: false, exportOpen: false,
     how: { stage: 0, step: 3 }, howTwice: null, howReplay: null,
     tweaks: { ...TW_DEFAULTS }, twOpen: false,
-    agent: { msgs: [], busy: false, ollamaOn: false, ollamaUrl: 'http://localhost:11434', ollamaModel: PREFERRED_OLLAMA_MODEL, ollamaHealth: null, liveTrainOn: true, lastDiagnoseId: null,
+    agent: { msgs: [], busy: false, busySteps: [], ollamaOn: false, ollamaUrl: 'http://localhost:11434', ollamaModel: PREFERRED_OLLAMA_MODEL, ollamaHealth: null, liveTrainOn: true, lastDiagnoseId: null,
       sessionId: null, sessRev: 0, sessQuery: '', preset: null, presetQuery: '', draft: null, draftRev: 0, draftRefs: [], view: 'thread', grants: [], drawerOpen: false, brainRev: 0, focus: null },
     updates: [], dcma: null,
     projRows: [], projUi: { nav: false, new: false, props: false, tourFor: null, deleteFor: null, error: '' },
@@ -1528,6 +1530,20 @@ export default class App extends React.Component {
     this.setState(s => ({ agent: { ...s.agent, msgs: [...s.agent.msgs, { t: Date.now() + Math.random(), ...m }] } }));
   }
   agentSetBusy(b) { this.setState(s => ({ agent: { ...s.agent, busy: b } })); }
+  // PlanLab-style turn: the reply carries the template it was interpreted as,
+  // the processing log and the elapsed time; the busy log stays visible for a
+  // minimum beat so the steps read one by one.
+  async agentReply(msg) {
+    const turn = this._agentTurn;
+    if (!turn) { this.agentPush(msg); return; }
+    const minShow = Math.min(1800, 240 * (turn.steps ? turn.steps.length : 6));
+    const wait = minShow - (Date.now() - turn.t0);
+    if (wait > 0) await new Promise(r => setTimeout(r, wait));
+    const elapsedMs = Date.now() - turn.t0;
+    const cls = classifyQuery(turn.text, { queryType: turn.queryType, structural: turn.structural, intentKind: turn.intentKind, hasProposal: !!msg.proposal });
+    const steps = buildProcessingSteps(turn.text, { templateId: cls.templateId, chips: msg.chips, hasProposal: !!msg.proposal, elapsedMs, structural: turn.structural, mode: msg.mode });
+    this.agentPush({ ...msg, elapsedMs, template: cls.templateId, steps });
+  }
 
   // ---------- agent sessions (history), forks, knowledge network ----------
   agentSessionOpen = (id) => {
@@ -1823,12 +1839,15 @@ export default class App extends React.Component {
     if (!msg || this.state.agent.busy || !this.state.ready) return;
     const p = this.project;
     this.agentPush({ role: 'user', text: msg });
-    this.agentSetBusy(true);
+    const busySteps = buildProcessingSteps(msg, {});
+    this._agentTurn = { t0: Date.now(), text: msg, steps: busySteps };
+    this.setState(s => ({ agent: { ...s.agent, busy: true, busySteps } }));
     try {
       const q = Agent.matchQuery(p, msg, { lastDiagnoseId: this.state.agent.lastDiagnoseId });
+      if (q) this._agentTurn.queryType = q.type;
       if (q && q.type !== 'count') {
         const a = this.agentAnswerQuery(q);
-        this.agentPush({
+        await this.agentReply({
           role: 'agent',
           text: (a.pre ? a.pre + '\n' : '') + a.text,
           chips: a.chips || [], matches: a.matches || [],
@@ -1838,12 +1857,13 @@ export default class App extends React.Component {
       }
       const struct = Agent.parseStructural(p, msg);
       if (struct) {
+        this._agentTurn.structural = struct.type || 'add';
         if (struct.error) {
-          this.agentPush({ role: 'agent', text: struct.error, chips: [], mode: 'rules', warn: true });
+          await this.agentReply({ role: 'agent', text: struct.error, chips: [], mode: 'rules', warn: true });
           return;
         }
         const sp = Agent.buildStructuralProposal(p, struct);
-        this.agentPush({
+        await this.agentReply({
           role: 'agent',
           text: sp.summary,
           chips: [], mode: 'rules', matches: sp.matches || [],
@@ -1867,42 +1887,44 @@ export default class App extends React.Component {
                 const norm = normalizeArgs(p, out.toolArgs, msg);
                 const r = Agent.resolveEditIntent(p, msg, norm.filter);
                 if (r.ok) {
-                  this.agentPush({
+                  await this.agentReply({
                     role: 'agent', text: r.summary, chips: r.chips, matches: r.matches,
                     proposal: this.attachProposalImpact(r.proposal), mode: 'llm:' + model,
                   });
                   return;
                 }
               } else if (out.text) {
-                this.agentPush({ role: 'agent', text: out.text, chips: [], mode: 'llm:' + model });
+                await this.agentReply({ role: 'agent', text: out.text, chips: [], mode: 'llm:' + model });
                 return;
               }
             }
           }
         } catch (e) {
-          this.agentPush({ role: 'agent', text: 'Local model unavailable (' + e.message + ') — using the rule-based agent.', chips: [], mode: 'rules', warn: true });
+          await this.agentReply({ role: 'agent', text: 'Local model unavailable (' + e.message + ') — using the rule-based agent.', chips: [], mode: 'rules', warn: true });
         }
       }
       const r = Agent.resolveEditIntent(p, msg);
       if (r.kind !== 'unknown') {
+        this._agentTurn.intentKind = r.kind;
         if (r.ok) {
-          this.agentPush({
+          await this.agentReply({
             role: 'agent', text: r.summary, chips: r.chips, matches: r.matches,
             proposal: this.attachProposalImpact(r.proposal), mode: 'rules',
           });
         } else {
-          this.agentPush({ role: 'agent', text: 'I need a clearer scope. ' + (r.warnings || []).join(' ') + '\nExample: ' + this.agentExamples()[0], chips: r.chips || [], mode: 'rules', warn: true });
+          await this.agentReply({ role: 'agent', text: 'I need a clearer scope. ' + (r.warnings || []).join(' ') + '\nExample: ' + this.agentExamples()[0], chips: r.chips || [], mode: 'rules', warn: true });
         }
         return;
       }
       if (q) {
         const a = this.agentAnswerQuery(q);
-        this.agentPush({ role: 'agent', text: a.text, chips: a.chips || [], matches: a.matches || [], mode: 'rules' });
+        await this.agentReply({ role: 'agent', text: a.text, chips: a.chips || [], matches: a.matches || [], mode: 'rules' });
         return;
       }
-      this.agentPush({ role: 'agent', text: 'I can query the schedule or propose edits. Use # to mention activities, WBS, or activity codes.\n\nTry:\n' + this.agentExamples().map(e => '- ' + e).join('\n'), chips: [], mode: 'rules' });
+      await this.agentReply({ role: 'agent', text: 'I can query the schedule or propose edits. Use # to mention activities, WBS, or activity codes.\n\nTry:\n' + this.agentExamples().map(e => '- ' + e).join('\n'), chips: [], mode: 'rules' });
     } finally {
-      this.agentSetBusy(false);
+      this._agentTurn = null;
+      this.setState(s => ({ agent: { ...s.agent, busy: false, busySteps: [] } }));
     }
   };
 
@@ -2071,8 +2093,17 @@ export default class App extends React.Component {
     const tag = this.agentProjectTag();
     const sessNow = ag.sessionId && this.sessions ? this.sessions.get(ag.sessionId) : null;
     const sessProject = sessNow ? sessNow.project : '';
+    out.agBusySteps = ag.busySteps || [];
+    out.onAgMatchFocus = (id) => { if (id) this.setState({ tab: 'gantt', selection: id }); };
+    out.onAgSaveChat = () => {
+      if (!ag.msgs.length) return;
+      const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+      this.downloadText(`agent-chat-${stamp}.md`, chatToMarkdown(ag.msgs, { project: tag.project }), 'text/markdown;charset=utf-8');
+    };
     out.agMsgs = ag.msgs.map(m => ({
       key: m.t, role: m.role, text: m.text, warn: !!m.warn, mode: m.mode || '',
+      t: m.t, elapsedMs: m.elapsedMs || 0, template: m.template || null, steps: m.steps || [],
+      matchGroups: buildMatchGroups(m.proposal ? (m.proposal.matches || m.matches) : m.matches, p),
       matches: m.matches || [], scenarioLine: m.scenarioLine || null, feedback: m.feedback || null,
       chips: (m.chips || []).map(c => ({ key: c.kind + c.id, label: '#' + c.label, kind: c.kind })),
       refs: (m.refs || []).map((r, i) => ({
@@ -2097,7 +2128,7 @@ export default class App extends React.Component {
         edits: m.proposal.structural
           ? (m.proposal.rows || []).filter(r => r.field !== 'warning')
           : (m.proposal.edits || []).map((e, i) => ({
-            key: 'e' + i, name: (e.activityId ? e.activityId + ' ' : '') + (e.activityName || e.name || ''),
+            key: 'e' + i, activityId: e.activityId || null, name: (e.activityId ? e.activityId + ' ' : '') + (e.activityName || e.name || ''),
             field: e.field === 'duration' ? 'duration'
               : e.field === 'lag_after' ? 'lag → ' + e.relatedId
               : e.field === 'lag_before' ? 'lag ← ' + e.relatedId

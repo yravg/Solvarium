@@ -130,6 +130,30 @@ Regenerate its payload with `node scripts/build-singlefile.mjs out.html`.
   in any project; the Network view shows the local knowledge graph over the
   open project and granted projects; a floating agent drawer sits on every
   tab. The engine and agent.js parsers are unchanged.
+- **PlanLab-style chat (2026-09-27)**: ported from the "Scheduling Agents"
+  frontend without changing agent.js's intent parsing or the `#Token` /
+  `#"Multi word"` mention format.
+  - `src/agent/templates.js`: 70 query templates (59 from the reference
+    `templates.py` plus 11 AIRL ones such as level/optimize/DCMA/drag);
+    `classifyQuery(message, ctx)` mirrors the reference scoring and is
+    pinned by the agent's real `queryType` / structural kind when known.
+  - `src/agent/steps.js`: per-turn processing log ("Processing query ·
+    Classifying · Interpreted query as "x" · Filtering schedule (#chips) ·
+    Generating edits") with elapsed times, match groups with activity ids
+    (agent.js matches now carry `ids`), `formatAgentTime` "HH:MM (Ns)",
+    and `chatToMarkdown` for the Save .md button.
+  - `src/agent/mentions.js` + `src/views/MentionInput.jsx`: contentEditable
+    composer where each mention is an atomic pill (one Backspace removes it),
+    3-column picker (Activity / Wbs / Activity-Code) with arrow keys,
+    Enter/Tab pick, Escape.
+  - `src/views/AgentBits.jsx`: avatar, progressive `ProcessingSteps`,
+    collapsible `MatchRows` (click an item → Gantt selection), tiny Markdown.
+  - `AgentTab.jsx`: proposal card is a collapsible "✓ N Edits proposed ▾"
+    row with impact line, edits table, Accept/Reject + Gantt + Scenario
+    footer; "Templates" popover lists the catalog by category; inline "Try
+    asking" list on an empty thread. Messages persist `steps`, `template`,
+    `elapsedMs` inside the session store (`agentReply` in App.jsx waits for
+    a short minimum so the log is readable).
 
 ## Verification status (all green at handoff)
 

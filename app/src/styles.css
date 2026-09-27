@@ -164,3 +164,11 @@ input:focus, select:focus { outline: 2px solid #D9482B; outline-offset: -1px; }
 .rail-stub { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px 0; min-height: 0; border: 1px solid #E0D6C2; border-radius: 8px; background: #FBF7EE; color: #5C6B60; cursor: pointer; font: 700 12px var(--font-sans); }
 .rail-stub:hover { background: #F2EBDD; }
 .rail-stub-lbl { writing-mode: vertical-rl; font: 600 10px var(--font-mono); letter-spacing: .13em; }
+
+/* Agent composer: atomic #mention pills (MentionInput.jsx) and inline pills in replies */
+.mention-editor { caret-color: #B4451F; }
+.mention-editor.disabled { opacity: .6; pointer-events: none; }
+.mention-editor:focus { border-color: #B4451F !important; box-shadow: 0 0 0 2px rgba(180,69,31,.12); }
+.mention-pill, .inline-pill { display: inline-block; background: #E8E4DC; border-radius: 4px; padding: 0 5px; margin: 0 1px; font-weight: 600; color: #16261F; white-space: nowrap; }
+.mention-pill { user-select: all; -webkit-user-select: all; }
+.mention-popup button:focus-visible { outline: 2px solid #B4451F; outline-offset: -2px; }

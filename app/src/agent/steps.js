@@ -1,0 +1,107 @@
+// PlanLab-style processing log for each agent turn: the greyed, indented
+// step list ("Processing query · Classifying · Interpreted query as "x" ·
+// Filtering schedule (#chips) · Generating edits…") with per-step elapsed
+// times. Pure data; AgentTab renders it progressively while busy and
+// collapsed above the reply afterwards.
+import { classifyQuery } from './templates.js';
+import { extractMentions } from './agent.js';
+
+const STEP_GAP = 260; // ms between steps in the optimistic (busy) log
+
+function chipLabels(message, chips) {
+  const fromText = extractMentions(message).map(t => '#' + t);
+  if (fromText.length) return fromText;
+  return (chips || []).map(c => '#' + (c.label || c.id)).filter(Boolean);
+}
+
+/**
+ * Build the step list for one turn.
+ * opts: { templateId, chips, hasProposal, elapsedMs, structural, queryType }
+ * When elapsedMs is known (reply done) steps are spread over it; otherwise
+ * they carry the optimistic cadence.
+ */
+export function buildProcessingSteps(message, opts = {}) {
+  const cls = opts.templateId ? null : classifyQuery(message, opts);
+  const templateId = opts.templateId || cls.templateId;
+  const isEdit = opts.hasProposal || (cls ? cls.isEdit : false);
+  const labels = chipLabels(message, opts.chips);
+  const filterDetail = labels.length ? labels.join(', ') : 'whole schedule';
+  const steps = [
+    { id: 'pq', label: 'Processing query' },
+    { id: 'cls', label: 'Classifying your request' },
+    { id: 'int', label: `Interpreted query as "${templateId}"`, mono: true },
+    { id: 'search', label: 'Searching through schedule' },
+    { id: 'filter', label: 'Filtering schedule', detail: filterDetail },
+    { id: 'analyze', label: 'Analyzing' },
+  ];
+  if (opts.structural) steps.push({ id: 'struct', label: 'Building activity links' });
+  if (isEdit) steps.push({ id: 'gen', label: 'Generating edits' });
+  if (opts.mode && String(opts.mode).startsWith('llm:')) steps.splice(3, 0, { id: 'llm', label: 'Asking local model', detail: String(opts.mode).slice(4) });
+  const total = opts.elapsedMs && opts.elapsedMs > 0 ? opts.elapsedMs : STEP_GAP * steps.length;
+  const n = steps.length;
+  return steps.map((s, i) => ({ ...s, elapsedMs: Math.max(60, Math.round(total * (i + 1) / n)) }));
+}
+
+/** Collapsible match groups: one row per chip with the ids that matched. */
+export function buildMatchGroups(matches, project) {
+  const byId = new Map((project?.activities || []).map(a => [a.id, a]));
+  return (matches || []).map((m, i) => {
+    const ids = Array.isArray(m.ids) ? m.ids : [];
+    const items = ids.map(id => {
+      const a = byId.get(id);
+      return { id, label: a ? `${a.id} ${a.name}` : String(id), detail: a ? `${a.dur}d${a.wbs ? ' · ' + a.wbs : ''}` : '' };
+    });
+    return { key: 'mg' + i, label: String(m.label || ''), count: m.count | 0, items };
+  });
+}
+
+export function formatElapsed(ms) {
+  if (ms == null) return '';
+  if (ms < 1000) return `${Math.max(1, Math.round(ms / 100) * 100)}ms`;
+  return `${(ms / 1000).toFixed(1)}s`;
+}
+
+export function formatAgentTime(t, elapsedMs) {
+  let clock = '';
+  try {
+    const d = t ? new Date(t) : new Date();
+    clock = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  } catch { clock = ''; }
+  if (elapsedMs != null && elapsedMs > 0) {
+    const secs = Math.max(1, Math.round(elapsedMs / 1000));
+    return clock ? `${clock} (${secs}s)` : `${secs}s`;
+  }
+  return clock;
+}
+
+/** Chat → Markdown export (PlanLab "Save" button). */
+export function chatToMarkdown(messages, opts = {}) {
+  const lines = [`# ${opts.title || 'Schedule agent chat'}`, '', `Exported: ${new Date().toLocaleString()}`];
+  if (opts.project) lines.push(`Project: ${opts.project}`);
+  lines.push('', '---', '');
+  for (const m of messages || []) {
+    const role = m.role === 'user' ? 'You' : 'Agent';
+    const when = m.t ? new Date(m.t).toLocaleString() : '';
+    lines.push(`## ${role}${when ? ` · ${when}` : ''}`, '', String(m.text || '').trim() || '_(empty)_', '');
+    if (m.template) lines.push(`_Interpreted as "${m.template}"_`, '');
+    if (m.warn) lines.push('> Warning: this reply flagged a problem.', '');
+    if (m.chips && m.chips.length) lines.push(`**Mentions:** ${m.chips.map(c => `${c.kind} \`${c.label || c.id}\``).join(', ')}`, '');
+    if (m.proposal) {
+      const p = m.proposal;
+      const edits = p.structural ? (p.rows || []).filter(r => r.field !== 'warning') : (p.edits || []);
+      lines.push('### Proposal', '', `- Status: **${p.status}**`, `- Summary: ${p.summary || ''}`, `- Edits: ${edits.length}`);
+      if (p.scenarioName) lines.push(`- Scenario: ${p.scenarioName}`);
+      if (edits.length) {
+        lines.push('');
+        for (const e of edits.slice(0, 40)) {
+          const name = e.activityName || e.name || e.activityId || '';
+          lines.push(`- \`${name}\` (${e.field}): ${e.before} → ${e.after}`);
+        }
+        if (edits.length > 40) lines.push(`- …and ${edits.length - 40} more`);
+      }
+      lines.push('');
+    }
+    lines.push('---', '');
+  }
+  return lines.join('\n');
+}
