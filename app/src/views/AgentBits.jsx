@@ -1,0 +1,164 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { splitHashPills } from '../agent/agent.js';
+import { formatElapsed } from '../agent/steps.js';
+
+// Small PlanLab-style pieces shared by AgentTab and the drawer: the spark
+// avatar, the progressive processing log, collapsible match rows and the
+// tiny markdown renderer (bold, lists, #pills).
+
+const mono = "'IBM Plex Mono',monospace";
+const pillStyle = { display: 'inline-block', background: '#E8E4DC', borderRadius: 4, padding: '0 5px', margin: '0 1px', fontWeight: 600 };
+
+export function InlineHashes({ text }) {
+  if (!text) return null;
+  return (
+    <>
+      {splitHashPills(text).map((p, i) => (
+        p.type === 'pill'
+          ? <span key={'h' + i} style={pillStyle} className="inline-pill">{p.value}</span>
+          : <span key={'t' + i}>{p.value}</span>
+      ))}
+    </>
+  );
+}
+
+export function AgentAvatar({ size = 22 }) {
+  return (
+    <span aria-hidden style={{ width: size, height: size, borderRadius: '50%', background: '#16261F', color: '#F2EBDD', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
+      <svg viewBox="0 0 24 24" width={size * 0.58} height={size * 0.58}>
+        <path fill="currentColor" d="M12 2.5l1.6 6.1L20 10l-6.4 1.4L12 17.5l-1.6-6.1L4 10l6.4-1.4L12 2.5zm6.5 11.2l.9 3.4 3.4.9-3.4.9-.9 3.4-.9-3.4-3.4-.9 3.4-.9.9-3.4zM5.2 15.8l.55 2.05 2.05.55-2.05.55-.55 2.05-.55-2.05-2.05-.55 2.05-.55.55-2.05z" />
+      </svg>
+    </span>
+  );
+}
+
+function inline(text, keyPrefix) {
+  const parts = [];
+  const re = /\*\*(.+?)\*\*/g;
+  let last = 0, m, i = 0;
+  while ((m = re.exec(text))) {
+    if (m.index > last) parts.push(<InlineHashes key={keyPrefix + 't' + i} text={text.slice(last, m.index)} />);
+    parts.push(<strong key={keyPrefix + 'b' + i}><InlineHashes text={m[1]} /></strong>);
+    last = m.index + m[0].length; i++;
+  }
+  if (last < text.length) parts.push(<InlineHashes key={keyPrefix + 'e'} text={text.slice(last)} />);
+  return parts;
+}
+
+/** **bold**, "- " / "1. " lists, blank-line paragraphs, #pills. */
+export function Markdown({ text }) {
+  const lines = String(text || '').split('\n');
+  const blocks = [];
+  let list = null;
+  let k = 0;
+  const flush = () => {
+    if (!list) return;
+    const Tag = list.ordered ? 'ol' : 'ul';
+    blocks.push(<Tag key={'l' + k++} style={{ margin: '4px 0 4px 18px', padding: 0 }}>{list.items.map((n, i) => <li key={i} style={{ margin: '1px 0' }}>{n}</li>)}</Tag>);
+    list = null;
+  };
+  for (const line of lines) {
+    const ul = line.match(/^\s*[-*•]\s+(.*)$/);
+    const ol = line.match(/^\s*(\d+)[.)]\s+(.*)$/);
+    if (ul || ol) {
+      const ordered = !!ol;
+      const content = inline(ul ? ul[1] : ol[2], 'i' + k++);
+      if (!list || list.ordered !== ordered) { flush(); list = { ordered, items: [content] }; }
+      else list.items.push(content);
+      continue;
+    }
+    flush();
+    if (line.trim() === '') { blocks.push(<div key={'s' + k++} style={{ height: 6 }} />); continue; }
+    blocks.push(<div key={'p' + k++}>{inline(line, 'p' + k)}</div>);
+  }
+  flush();
+  return <>{blocks}</>;
+}
+
+/**
+ * Progressive processing log. While `active`, steps reveal one by one and the
+ * last one shows a live timer; when done, all steps show with their elapsed
+ * time, greyed and indented like PlanLab's "thinking" log.
+ */
+export function ProcessingSteps({ steps, active = false, compact = false }) {
+  const [visible, setVisible] = useState(active ? 0 : (steps || []).length);
+  const [now, setNow] = useState(() => Date.now());
+  const start = useRef(Date.now());
+
+  useEffect(() => {
+    start.current = Date.now();
+    setVisible(active ? 0 : (steps || []).length);
+  }, [steps, active]);
+
+  useEffect(() => {
+    if (!active) return;
+    const n = (steps || []).length;
+    if (visible >= n) return;
+    const t = setTimeout(() => setVisible(v => Math.min(n, v + 1)), 240 + (visible % 3) * 90);
+    return () => clearTimeout(t);
+  }, [active, steps, visible]);
+
+  useEffect(() => {
+    if (!active) return;
+    const id = setInterval(() => setNow(Date.now()), 200);
+    return () => clearInterval(id);
+  }, [active]);
+
+  const shown = (steps || []).slice(0, active ? Math.max(1, visible) : (steps || []).length);
+  if (!shown.length) return null;
+  return (
+    <div aria-live="polite" style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: compact ? 10.5 : 11, color: '#8A8264', lineHeight: 1.5, marginBottom: active ? 0 : 8 }}>
+      {shown.map((s, i) => {
+        const isLast = active && i === shown.length - 1 && visible < (steps || []).length;
+        const ms = isLast ? now - start.current : s.elapsedMs;
+        return (
+          <div key={s.id} style={{ display: 'flex', gap: 8, alignItems: 'baseline', paddingLeft: Math.min(i, 4) * 10, opacity: isLast ? 1 : 0.8 }}>
+            <span style={{ flex: 1, minWidth: 0, fontFamily: s.mono ? mono : undefined, fontSize: s.mono ? (compact ? 10 : 10.5) : undefined }}>
+              {isLast ? <span style={{ animation: 'blinkDot 1s infinite', marginRight: 4 }}>●</span> : <span style={{ color: '#B3A88C', marginRight: 4 }}>✓</span>}
+              {s.label}
+              {s.detail ? <span style={{ color: '#B3A88C' }}> · <InlineHashes text={s.detail} /></span> : null}
+            </span>
+            <span style={{ fontFamily: mono, fontSize: 9.5, color: '#B3A88C', flex: 'none' }}>{formatElapsed(ms)}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** "✓ N items matching "x" ▾" rows; expand to the activities, click to focus the Gantt. */
+export function MatchRows({ groups, onFocus }) {
+  const [open, setOpen] = useState({});
+  if (!groups || !groups.length) return null;
+  return (
+    <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 3 }}>
+      {groups.map(g => {
+        const isOpen = !!open[g.key];
+        const canOpen = g.items && g.items.length > 0;
+        return (
+          <div key={g.key} style={{ background: '#F0EBE0', borderRadius: 5, overflow: 'hidden' }}>
+            <button type="button" onClick={() => canOpen && setOpen(o => ({ ...o, [g.key]: !isOpen }))} aria-expanded={isOpen}
+              style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 6, padding: '4px 8px', border: 'none', background: 'transparent', cursor: canOpen ? 'pointer' : 'default', fontFamily: mono, fontSize: 10.5, color: '#5C6B60', textAlign: 'left' }}>
+              <span style={{ color: '#2F6B4F' }}>✓</span>
+              <span style={{ flex: 1 }}>{g.count} item{g.count === 1 ? '' : 's'} matching &quot;{g.label}&quot;</span>
+              {canOpen ? <span style={{ transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }}>▾</span> : null}
+            </button>
+            {isOpen ? (
+              <div style={{ padding: '2px 8px 6px', display: 'flex', flexDirection: 'column', gap: 2, maxHeight: 160, overflowY: 'auto' }}>
+                {g.items.map(it => (
+                  <button key={it.id} type="button" onClick={() => onFocus && onFocus(it.id)} title="Show on Gantt"
+                    style={{ display: 'flex', gap: 8, alignItems: 'baseline', padding: '2px 4px', border: 'none', background: 'transparent', cursor: onFocus ? 'pointer' : 'default', textAlign: 'left', fontSize: 11.5, color: '#16261F', borderRadius: 4 }}
+                    className="hv-paper">
+                    <span className="inline-pill" style={pillStyle}>#{it.id}</span>
+                    <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.label.replace(/^\S+\s/, '')}</span>
+                    {it.detail ? <span style={{ fontFamily: mono, fontSize: 9.5, color: '#8A8264', flex: 'none' }}>{it.detail}</span> : null}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}

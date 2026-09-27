@@ -2,6 +2,9 @@
 // dataset: intent parsing, scoping, proposal edits, apply + replan.
 import * as E from '../src/engine/engine.js';
 import * as A from '../src/agent/agent.js';
+import * as T from '../src/agent/templates.js';
+import * as S from '../src/agent/steps.js';
+import * as M from '../src/agent/mentions.js';
 
 let fail = 0;
 const check = (name, cond, got) => {
@@ -300,6 +303,64 @@ const p = E.buildConstruction();
   check('App handles modes_sample query', /modes_sample/.test(appSrc) && /buildModesSampleProposal/.test(appSrc));
   check('App handles compare_critical query', /compare_critical/.test(appSrc));
   check('App handles pdf_sample query', /pdf_sample/.test(appSrc));
+
+  // PlanLab-style chat: templates, processing steps, match groups, mention composer
+  const ids = T.allTemplateIds();
+  check('templates: 70 unique ids', ids.length === 70 && new Set(ids).size === 70, ids.length);
+  const cls = (m, ctx) => T.classifyQuery(m, ctx).templateId;
+  const expect = [
+    ['Add 50% to the duration of all #Piling activities', 'duration-percent-increase'],
+    ['Add 3 days lag after every #Piling activity', 'lag-after-every'],
+    ['Delay #Superstructure by 10 days', 'delay-activity'],
+    ["what if there's weather downtime during piling", 'weather-downtime'],
+    ['When is #Superstructure planned to start?', 'query-start-date'],
+    ['Show critical path', 'show-critical-path'],
+    ['Run DCMA checks', 'dcma-health'],
+    ['Level resources', 'level-resources'],
+    ['Fix open ends', 'fix-open-ends'],
+    ['Productivity of all #Piling is down 20%', 'duration-percent-increase'],
+    ['Why is the start of Excavation starting so late?', 'diagnose-late-start'],
+    ['Add inspection activity 5 days after #drainage activities', 'add-activity-under-wbs'],
+    ['hello there', 'understanding-request'],
+    ['Double the duration of #J5', 'double-duration'],
+    ['Which activity is causing the most delay?', 'query-drag'],
+    ['Optimize for 1000 iterations', 'optimize-order'],
+    ['When does #J14 finish?', 'query-finish-date'],
+  ];
+  for (const [m, id] of expect) check(`classify "${m}" → ${id}`, cls(m) === id, cls(m));
+  check('classify pins to queryType from agent', cls('anything at all', { queryType: 'dcma' }) === 'dcma-health', cls('anything at all', { queryType: 'dcma' }));
+  check('classify structural remove', cls('remove #J5', { structural: 'remove' }) === 'remove-activity', cls('remove #J5', { structural: 'remove' }));
+  check('classify isEdit for duration edit', T.classifyQuery('Add 50% to the duration of all #Piling activities').isEdit === true);
+
+  const stepsEdit = S.buildProcessingSteps('Add 3 days lag after every #Piling activity', { hasProposal: true, elapsedMs: 1200 });
+  check('steps: interpreted-as step present', stepsEdit.some(s => /Interpreted query as "lag-after-every"/.test(s.label)), stepsEdit.map(s => s.label).join('|'));
+  check('steps: filter detail lists chips', stepsEdit.some(s => s.id === 'filter' && s.detail === '#Piling'), JSON.stringify(stepsEdit.find(s => s.id === 'filter')));
+  check('steps: edit turn ends with Generating edits', stepsEdit[stepsEdit.length - 1].label === 'Generating edits');
+  check('steps: elapsed monotone, last = elapsedMs', stepsEdit.every((s, i) => i === 0 || s.elapsedMs >= stepsEdit[i - 1].elapsedMs) && stepsEdit[stepsEdit.length - 1].elapsedMs === 1200);
+  const stepsQuery = S.buildProcessingSteps('Show critical path', {});
+  check('steps: query turn has no Generating edits', !stepsQuery.some(s => s.id === 'gen'));
+  check('steps: whole schedule when no chips', stepsQuery.find(s => s.id === 'filter').detail === 'whole schedule');
+  const grp = S.buildMatchGroups([{ label: 'Piling', count: 2, ids: [p.activities[0].id, p.activities[1].id] }], p);
+  check('matchGroups: items resolved from ids', grp.length === 1 && grp[0].count === 2 && grp[0].items.length === 2 && grp[0].items[0].id === p.activities[0].id, JSON.stringify(grp));
+  check('formatAgentTime shows seconds', /\(2s\)$/.test(S.formatAgentTime(Date.now(), 1600)), S.formatAgentTime(Date.now(), 1600));
+  const md = S.chatToMarkdown([{ role: 'user', text: 'Delay #J5 by 2 days', t: 1 }, { role: 'agent', text: 'ok', t: 2, template: 'delay-activity', proposal: { status: 'pending', summary: 'x', edits: [{ activityId: 'J5', field: 'duration', before: 3, after: 5 }] } }]);
+  check('chatToMarkdown has roles, template and edits', /## You/.test(md) && /## Agent/.test(md) && /delay-activity/.test(md) && /`J5` \(duration\): 3 → 5/.test(md), md.slice(0, 200));
+
+  const segs = M.parseSegments('Delay #Superstructure by 10 days and #"Bulk excavation" then #Pil');
+  check('mentions: single token pill', segs.some(s => s.type === 'mention' && s.value === 'Superstructure'), JSON.stringify(segs));
+  check('mentions: quoted multi-word pill', segs.some(s => s.type === 'mention' && s.value === 'Bulk excavation'), JSON.stringify(segs));
+  check('mentions: trailing #frag stays text', segs[segs.length - 1].type === 'text' && /#Pil$/.test(segs[segs.length - 1].value), JSON.stringify(segs[segs.length - 1]));
+  check('mentions: "by 10 days" not swallowed into pill', segs.some(s => s.type === 'text' && / by 10 days and /.test(s.value)), JSON.stringify(segs));
+  check('mentions: trailingQuery open on "#Pil"', M.trailingQuery('Delay #Pil') === 'Pil');
+  check('mentions: trailingQuery closed after space', M.trailingQuery('Delay #Piling ') === null);
+  check('mentions: trailingQuery "" right after #', M.trailingQuery('Delay #') === '');
+  check('mentions: applyPick replaces frag', M.applyPick('Delay #Pil', '#"Piling works"') === 'Delay #"Piling works" ');
+  check('mentions: pillText quotes spaces', M.pillText('Bulk excavation') === '#"Bulk excavation"' && M.pillText('J5') === '#J5');
+  const parsed = M.parseSegments('Delay #"Bulk excavation" by 2 days').map(s => s.type === 'mention' ? M.pillText(s.value) : s.value).join('');
+  check('mentions: round-trip keeps agent token format', parsed === 'Delay #"Bulk excavation" by 2 days', parsed);
+  check('AgentTab uses MentionInput', /MentionInput/.test(agentTabSrc));
+  check('AgentTab renders ProcessingSteps and MatchRows', /ProcessingSteps/.test(agentTabSrc) && /MatchRows/.test(agentTabSrc));
+  check('App builds busy steps and per-message steps', /busySteps/.test(appSrc) && /buildProcessingSteps/.test(appSrc) && /agentReply\(/.test(appSrc));
 }
 
 console.log(fail ? `\n${fail} check(s) FAILED` : '\nAll agent checks passed');

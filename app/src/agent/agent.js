@@ -390,11 +390,11 @@ export function resolveEditIntent(project, message, filtOverride) {
   const matches = [];
   for (const c of chips) {
     const sub = filterActivities(project, chipsToFilter([c]));
-    matches.push({ label: c.kind === 'code' || c.kind === 'wbs' || c.kind === 'activity' ? (c.kind === 'activity' ? c.id : '#' + String(c.id).toLowerCase()) : String(c.label || c.id).toLowerCase(), count: c.kind === 'code' || c.kind === 'name' ? sub.length : Math.max(1, sub.length) });
+    matches.push({ label: c.kind === 'code' || c.kind === 'wbs' || c.kind === 'activity' ? (c.kind === 'activity' ? c.id : '#' + String(c.id).toLowerCase()) : String(c.label || c.id).toLowerCase(), count: c.kind === 'code' || c.kind === 'name' ? sub.length : Math.max(1, sub.length), ids: sub.map(a => a.id) });
   }
   if (!matches.length && targets.length) {
     const nameChip = chips.find(c => c.kind === 'name');
-    matches.push({ label: nameChip ? String(nameChip.id).toLowerCase() : 'scope', count: targets.length });
+    matches.push({ label: nameChip ? String(nameChip.id).toLowerCase() : 'scope', count: targets.length, ids: targets.map(a => a.id) });
   }
   const codeChip = chips.find(c => c.kind === 'code');
   const nameChip = chips.find(c => c.kind === 'name');
@@ -685,10 +685,10 @@ export function buildStructuralProposal(project, parsed) {
     for (const skip of parsed.skipped || []) rows.push({ key: 'm-skip-' + skip.wbs, name: skip.wbs, field: 'warning', before: 'missing anchor', after: 'skipped: ' + skip.missing.join(' + ') });
     const matches = mode === 'between'
       ? [
-          { label: parsed.beforeName, count: parsed.items.length },
-          { label: parsed.afterName, count: parsed.items.length },
+          { label: parsed.beforeName, count: parsed.items.length, ids: parsed.items.map(it => it.aId).filter(Boolean) },
+          { label: parsed.afterName, count: parsed.items.length, ids: parsed.items.map(it => it.bId).filter(Boolean) },
         ]
-      : [{ label: '#' + String(parsed.root || parsed.beforeName || '').toLowerCase(), count: parsed.items.length }];
+      : [{ label: '#' + String(parsed.root || parsed.beforeName || '').toLowerCase(), count: parsed.items.length, ids: parsed.items.map(it => it.aId).filter(Boolean) }];
     if (parsed.root && mode === 'between') matches.unshift({ label: '#' + parsed.root.toLowerCase(), count: 1 });
     const summary = mode === 'between'
       ? (addMultiPrereqWording(parsed.beforeName, parsed.name, parsed.afterName)
@@ -1123,8 +1123,8 @@ export function buildHousekeepingProposal(project, cpm) {
     proposal: {
       id: 'hk' + (++seq) + '-' + Date.now(), status: 'pending', summary, kind: 'housekeeping',
       edits, chips: [], matches: [
-        { label: 'open starts', count: openStarts.length },
-        { label: 'open ends', count: openEnds.length },
+        { label: 'open starts', count: openStarts.length, ids: openStarts.map(a => a.id) },
+        { label: 'open ends', count: openEnds.length, ids: openEnds.map(a => a.id) },
         { label: 'leads', count: edits.filter(e => e.field === 'lag_before').length },
       ],
       scenarioName, editCount: edits.length,
