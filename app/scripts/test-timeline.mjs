@@ -56,5 +56,19 @@ const L120 = runFor('j120', E.buildJ120(), 'res', true, true);
 runFor('j120', E.buildJ120(), 'crit', true, false);
 ok(L120.dims.totalW > TL.AXIS_W, 'j120 total width');
 
+// ---- static wiring checks: PlanLab timeline theme + Dashboard tab (JSX, so read as text)
+import { readFileSync } from 'node:fs';
+const src = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
+console.log('== views wiring');
+const tv = src('views/TimelineView.jsx'), gt = src('views/GanttTab.jsx'), app = src('App.jsx'), dash = src('views/DashboardTab.jsx');
+ok(/export const TL_THEMES = \{[\s\S]*airl:[\s\S]*planlab:/.test(tv), 'TimelineView exports airl + planlab themes');
+ok(tv.includes("'#6D5DE7'") && tv.includes("'#E8636F'") && tv.includes('barFill: (b) => (b.isCrit'), 'planlab theme: violet blocks, red critical');
+ok(!/fill="#(FBF7EE|F6F0E2|16261F|8A8264)"/.test(tv), 'no hard-coded chrome colours left in the timeline SVG');
+ok(gt.includes('data-testid="tl-style"') && gt.includes('gtTlStyleChips') && gt.includes('data-testid="tl-legend"'), 'GanttTab: style chips + PlanLab legend strip');
+ok(app.includes("gtTlTheme: gt.style || 'airl'") && app.includes("['planlab', 'PlanLab']"), 'App wires gt.style → gtTlTheme');
+ok(app.includes("['dash', 'Dashboard']") && app.includes('dashVals(st, dd') && app.includes('<DashboardTab v={v} />'), 'App: Dashboard tab + dashVals + render');
+for (const id of ['dashboard', 'dash-health', 'dash-critical', 'dash-milestones', 'dash-float', 'dash-resources', 'dash-scenarios', 'dash-updates']) ok(dash.includes(`data-testid="${id}"`), 'DashboardTab panel ' + id);
+ok(app.includes('floatHistogram(p, bl)') && app.includes('onRunChecks: this.runDcmaChecks'), 'dashboard uses DCMA float histogram + run checks');
+
 console.log(`\n${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);
