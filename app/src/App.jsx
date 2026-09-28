@@ -59,7 +59,7 @@ export default class App extends React.Component {
     customName: null, customKind: null, importError: '', startDate: '2024-07-15',
     importSummary: null, importPanel: false, dropOver: false, exportOpen: false,
     how: { stage: 0, step: 3 }, howTwice: null, howReplay: null,
-    tweaks: { ...TW_DEFAULTS }, twOpen: false,
+    tweaks: { ...TW_DEFAULTS }, twOpen: false, menu: null,
     agent: { msgs: [], busy: false, busySteps: [], model: readModelConfig(typeof localStorage !== 'undefined' ? localStorage : { getItem: () => null, setItem: () => {} }), modelHealth: null, liveTrainOn: true, lastDiagnoseId: null,
       sessionId: null, sessRev: 0, sessQuery: '', preset: null, presetQuery: '', draft: null, draftRev: 0, draftRefs: [], view: 'thread', grants: [], drawerOpen: false, brainRev: 0, focus: null },
     updates: [], dcma: null,
@@ -567,6 +567,7 @@ export default class App extends React.Component {
   };
   onProjEsc = (e) => {
     if (e.key !== 'Escape') return;
+    if (this.state.menu || this.state.exportOpen || this.state.twOpen) { this.setState({ menu: null, exportOpen: false, twOpen: false }); return; }
     const u = this.state.projUi;
     const top = u.deleteFor ? { deleteFor: null } : u.tourFor ? { tourFor: null } : u.props ? { props: false } : u.new ? { new: false } : u.nav ? { nav: false } : null;
     if (top) this.projUiSet(top);
@@ -2262,7 +2263,7 @@ export default class App extends React.Component {
     const intOrNull = (v, lo, hi) => { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : null; };
     return {
       twOpen: !!st.twOpen,
-      onTwToggle: () => this.setState({ twOpen: !st.twOpen }),
+      onTwToggle: () => this.setState(s => ({ twOpen: !s.twOpen, exportOpen: false, menu: null })),
       twEffortChips: ['quick', 'standard', 'deep'].map(k => ({
         key: k, label: k, on: tw.searchEffort === k, onClick: () => this.setTweak({ searchEffort: k }), style: chip(tw.searchEffort === k),
       })),
@@ -2328,36 +2329,51 @@ export default class App extends React.Component {
     const ready = st.ready && !!E;
 
     // ------- chrome -------
-    const chipBase = { fontSize: '12px', fontWeight: 600, padding: '5px 12px', borderRadius: '6px', cursor: 'pointer', border: '1px solid transparent' };
-    const dsChips = ['construction', 'j30', 'j120', 'surgery', 'mfg', ...(this._custom ? ['custom'] : [])].map(k => ({
-      key: k, on: st.datasetKey === k,
-      label: k === 'custom' && this._custom && this._custom.proj ? '▤ ' + this._custom.proj.code : k === 'custom' ? '⬆ ' + String(st.customName || 'imported').replace(/\.[^.]*$/, '').slice(0, 12) + ' · ' + (st.customKind || 'SM') : { construction: 'Riverside · 30', j30: 'j30', j120: 'j120', surgery: 'Surgery', mfg: 'Job-shop' }[k],
-      onClick: () => ready && this.initDataset(k, false),
-      style: S({ ...chipBase, background: st.datasetKey === k ? '#F2EBDD' : 'transparent', color: st.datasetKey === k ? '#14332C' : '#9DB4A8', borderColor: st.datasetKey === k ? '#F2EBDD' : '#4A6E62' }),
-    }));
-    dsChips.push({
-      key: 'add-sm',
-      label: '＋ Import',
-      onClick: () => this.smFileRef.current && this.smFileRef.current.click(),
-      style: S({ ...chipBase, background: 'transparent', color: '#9DB4A8', border: '1px dashed #4A6E62' }),
-    });
+    const closeMenus = { menu: null, exportOpen: false, twOpen: false };
+    const toggleMenu = (m) => () => this.setState(s => ({ ...closeMenus, menu: s.menu === m ? null : m }));
+    const pick = (fn) => () => { this.setState(closeMenus); fn(); };
+    const importClick = () => this.smFileRef.current && this.smFileRef.current.click();
+    const c = this._custom;
+    const customLabel = c && c.proj ? '▤ ' + c.proj.code : '⬆ ' + String(st.customName || 'imported').replace(/\.[^.]*$/, '').slice(0, 12) + ' · ' + (st.customKind || 'SM');
+    const DS_LABEL = { construction: 'Riverside · 30', j30: 'j30', j120: 'j120', surgery: 'Surgery', mfg: 'Job-shop' };
+    const dsItem = (k, label) => ({ key: k, label, on: st.datasetKey === k, onClick: pick(() => ready && st.datasetKey !== k && this.initDataset(k, false)) });
+    const recent = (st.projRows || []).filter(r => !(c && c.proj && c.proj.id === r.id)).slice(0, 5)
+      .map(r => ({ key: 'p' + r.id, label: '▤ ' + r.code + ' · ' + r.name, on: false, onClick: pick(() => this.projRequestOpen(r)) }));
+    const openItems = [...(c ? [dsItem('custom', customLabel + (c.proj ? ' · ' + c.proj.label : ''))] : []), ...recent];
+    const switchGroups = [
+      ...(openItems.length ? [{ key: 'open', label: 'Open & recent', items: openItems }] : []),
+      { key: 'demo', label: 'Demos & benchmarks', items: Object.entries(DS_LABEL).map(([k, l]) => dsItem(k, l)) },
+      { key: 'act', label: 'Actions', items: [
+        { key: 'import', label: '⬆ Import file… (.xer .xlsx .sm .json)', onClick: pick(importClick) },
+        { key: 'home', label: '▤ Projects home', onClick: pick(() => this.setState({ tab: 'projects', tour: -1 })) },
+      ] },
+    ];
     const objChips = [['time', 'Time'], ['cost', 'Cost']].map(([k, label]) => ({
       key: k, label, on: st.objective === k, disabled: k === 'cost' && !!(this.project && this.project.domain), // ARCL (surgery/mfg) is time-objective only
       onClick: () => this.setState({ objective: k }),
-      style: S({ fontSize: '11.5px', fontWeight: 600, padding: '4px 12px', borderRadius: '5px', cursor: 'pointer', border: 'none', background: st.objective === k ? '#D9482B' : 'transparent', color: st.objective === k ? '#FFF3E8' : '#9DB4A8' }),
     }));
-    const tabs = [['projects', 'Projects'], ['dash', 'Dashboard'], ['sim', 'Simulate'], ['agent', 'Agent'], ['how', 'How it works'], ['gantt', 'Gantt'], ['drag', 'Drag Lab'], ['data', 'Data'], ['valid', 'Validation']].map(([k, label]) => ({
-      key: k, label, on: st.tab === k, onClick: () => this.setState({ tab: k, tour: k === 'sim' ? st.tour : (st.tour >= 0 ? -1 : st.tour) }),
-      style: S({
-        fontSize: '13px', fontWeight: 600, padding: '9px 18px', cursor: 'pointer',
-        border: '1px solid ' + (st.tab === k ? '#E0D6C2' : 'transparent'), borderBottom: st.tab === k ? '1px solid #F2EBDD' : '1px solid transparent',
-        borderRadius: '8px 8px 0 0', background: st.tab === k ? '#F2EBDD' : 'transparent', color: st.tab === k ? '#16261F' : '#8A8264', marginBottom: '-1px',
-      }),
-    }));
+    const TAB_LABEL = { projects: 'Projects', dash: 'Dashboard', gantt: 'Gantt', data: 'Data', agent: 'Agent', sim: 'Simulate', how: 'How it works', drag: 'Drag Lab', valid: 'Validation' };
+    const tabItem = (k) => ({ key: k, label: TAB_LABEL[k], on: st.tab === k, onClick: () => this.setState({ ...closeMenus, tab: k, tour: k === 'sim' ? st.tour : (st.tour >= 0 ? -1 : st.tour) }) });
+    const labTabs = ['sim', 'how', 'drag', 'valid'].map(tabItem);
+    const labCur = labTabs.find(t => t.on);
+    const moreItems = [
+      { key: 'reset', label: '↺ Back to CPM', onClick: pick(() => ready && this.reset()) },
+      { key: 'tour', label: '▶ Restart tour', onClick: pick(() => this.setState({ tour: 0, tab: 'sim' })) },
+      { key: 'import', label: '⬆ Import file…', onClick: pick(importClick) },
+    ];
+    const chrome = {
+      switchLabel: st.datasetKey === 'custom' && c ? customLabel : DS_LABEL[st.datasetKey] || st.datasetKey,
+      switchGroups, switchOpen: st.menu === 'switch', onSwitchToggle: toggleMenu('switch'),
+      mainTabs: ['projects', 'dash', 'gantt', 'data', 'agent'].map(tabItem),
+      labTabs, labOn: !!labCur, labLabel: labCur ? 'Lab · ' + labCur.label : 'Lab', labOpen: st.menu === 'lab', onLabToggle: toggleMenu('lab'),
+      moreItems, moreOpen: st.menu === 'more', onMoreToggle: toggleMenu('more'),
+      anyMenuOpen: !!(st.menu || st.exportOpen || st.twOpen), onMenusClose: () => this.setState(closeMenus),
+      objChips,
+    };
 
     if (!ready) {
       return {
-        dsChips, objChips, tabs, kpis: [], statusText: 'LOADING ENGINE…', statusBg: '#EAE0CC', statusColor: '#5C6B60', refChip: '', engineStatus: 'loading engine.js…',
+        ...chrome, kpis: [], statusText: 'LOADING ENGINE…', statusBg: '#EAE0CC', statusColor: '#5C6B60', refChip: '', engineStatus: 'loading engine.js…',
         smFileRef: this.smFileRef, importError: '', onImportFile: this.onImportFile, onExportCSV: () => {}, onExportXER: () => {}, exportItems: [], exportOpen: false, onExportToggle: () => {},
         simVisible: true, dragVisible: false, dataVisible: false, validVisible: false, ganttVisible: false, prioRows: [], prioH: 10, ruleLabel: '', gw: 968, gh: 200,
         gBands: [], gGrid: [], gLinks: [], gBars: [], gMilestones: [], gLabels: [], gGhosts: [], hasDeadline: false, dlX: 0, dlLabel: '', showLinks: false,
@@ -3052,17 +3068,11 @@ export default class App extends React.Component {
 
     return {
       // chrome
-      dsChips, objChips, tabs, kpis, statusText, statusBg, statusColor, refChip, domainBadge,
-      scenChips: (this.scenarios || []).map(s => ({
-        key: s.id, label: s.name.length > 18 ? s.name.slice(0, 16) + '…' : s.name,
-        active: s.id === this.activeScenarioId,
-        onClick: () => this.restoreScenario(s.id),
-      })),
-      scenHas: (this.scenarios || []).length > 0,
+      ...chrome, kpis, statusText, statusBg, statusColor, refChip, domainBadge,
       onScenSetBaseline: this.setChangeBaselineNow,
       startDate: st.startDate, startLabel: this.fmtDate(0), onStartDate: (e) => this.setState({ startDate: e.target.value || '2024-07-15' }),
       smFileRef: this.smFileRef, importError: st.importError || '', onImportFile: this.onImportFile, onExportCSV: this.onExportCSV, onExportXER: this.onExportXER,
-      exportItems: this.exportMenuItems().map(it => ({ ...it, onClick: () => { this.setState({ exportOpen: false }); it.onClick(); } })), exportOpen: !!st.exportOpen, onExportToggle: () => this.setState(s => ({ exportOpen: !s.exportOpen, twOpen: false })),
+      exportItems: this.exportMenuItems().map(it => ({ ...it, onClick: () => { this.setState({ exportOpen: false }); it.onClick(); } })), exportOpen: !!st.exportOpen, onExportToggle: () => this.setState(s => ({ exportOpen: !s.exportOpen, twOpen: false, menu: null })),
       onImportClick: () => this.smFileRef.current && this.smFileRef.current.click(),
       importSummary: st.importPanel ? st.importSummary : null, onImportPanelClose: () => this.setState({ importPanel: false }), dropOver: !!st.dropOver,
       engineStatus: `engine ok · ${p.activities.length} activities · ${p.resources.length} resources`,
