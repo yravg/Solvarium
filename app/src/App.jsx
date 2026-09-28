@@ -221,11 +221,18 @@ export default class App extends React.Component {
         actuals ? actuals + ' progressed activities' : null,
         excDays ? excDays + ' calendar exception days' : null,
         skipped ? skipped + ' rows skipped' : null,
-        m.suggestedLinks && m.suggestedLinks.length ? m.suggestedLinks.length + ' cross-vessel links suggested' : null,
+        m.linked ? (m.promotedLinks || []).length + ' cross-vessel links applied'
+          : m.suggestedLinks && m.suggestedLinks.length ? m.suggestedLinks.length + ' cross-vessel links suggested' : null,
       ].filter(Boolean),
       warnings,
+      action: kind === 'XLSX' && m.suggestedLinks && m.suggestedLinks.length ? (m.linked ? 'Unlink vessel handoffs' : 'Link ' + m.suggestedLinks.length + ' vessel handoffs') : null,
     };
   }
+  // Re-import the same workbook with the cross-vessel handoff links on/off (edits since import are dropped, like Reset).
+  relinkImport = () => {
+    const c = this._custom;
+    if (c && c.kind === 'XLSX' && c.raw) this.importFile(new File([c.raw], c.name), { linkAcrossVessels: !c.meta.linked });
+  };
   onImportFile = (e) => {
     const f = e.target.files && e.target.files[0];
     if (f) this.importFile(f);
@@ -246,7 +253,7 @@ export default class App extends React.Component {
     setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
   exportBase() { return this.project.key === 'custom' ? String(this._customName || 'imported').replace(/\.[^.]*$/, '') : this.project.key; }
-  exportRes() { return this.leveled && this.leveled.ok ? this.leveled : this.baseline; }
+  exportRes() { return this.state.display === 'airl' && this.leveled && this.leveled.ok ? this.leveled : this.baseline; }
   day0ISO() { return new Date(this.startUTC()).toISOString().slice(0, 10); }
   onExportCSV = () => {
     if (!this.project || !this.E) return;
@@ -3110,12 +3117,15 @@ export default class App extends React.Component {
       smFileRef: this.smFileRef, importError: st.importError || '', onImportFile: this.onImportFile, onExportCSV: this.onExportCSV, onExportXER: this.onExportXER,
       exportItems: this.exportMenuItems().map(it => ({ ...it, onClick: () => { this.setState({ exportOpen: false }); it.onClick(); } })), exportOpen: !!st.exportOpen, onExportToggle: () => this.setState(s => ({ exportOpen: !s.exportOpen, twOpen: false })),
       onImportClick: () => this.smFileRef.current && this.smFileRef.current.click(),
-      importSummary: st.importPanel ? st.importSummary : null, onImportPanelClose: () => this.setState({ importPanel: false }), dropOver: !!st.dropOver,
+      importSummary: st.importPanel ? st.importSummary : null, onImportPanelClose: () => this.setState({ importPanel: false }), onImportAction: this.relinkImport, dropOver: !!st.dropOver,
       engineStatus: `engine ok · ${p.activities.length} activities · ${p.resources.length} resources`,
       onLevel: () => this.runLevel(true),
       onOptimize: () => this.runOptimize(),
       optimizeLabel: phase === 'searching' ? (st.anim.playing ? 'Pause search' : 'Resume') : 'Optimize ▸',
       onReset: () => this.reset(),
+      // CPM | AIRL view once a leveled plan exists; switching keeps edits and the leveled plan.
+      viewChips: this.leveled && this.leveled.ok && phase !== 'placing' && phase !== 'searching'
+        ? [['cpm', 'CPM'], ['airl', 'AIRL']].map(([k, label]) => ({ key: k, label, on: st.display === k, onClick: () => this.setState({ display: k }) })) : null,
       simVisible: st.tab === 'sim', dragVisible: st.tab === 'drag', dataVisible: st.tab === 'data', validVisible: st.tab === 'valid', dashVisible: st.tab === 'dash',
       dash: st.tab === 'dash' ? this.dashVals(st, dd, statusText, statusBg, statusColor) : null,
       // priority
@@ -3285,7 +3295,7 @@ export default class App extends React.Component {
     return (
       <div onDragOver={this.onDragOver} onDragLeave={this.onDragLeave} onDrop={this.onDrop} style={{ height: '100vh', minWidth: 1340, display: 'flex', flexDirection: 'column', overflow: 'hidden', background: '#F2EBDD', color: '#16261F', fontFamily: "'Space Grotesk',sans-serif", position: 'relative' }}>
         {v.dropOver ? <div className="drop-overlay"><div className="drop-overlay-box">⬆ Drop schedule file<div className="drop-overlay-sub">.xer · Spider .json · .xlsx / .xlsm · PSPLIB .sm</div></div></div> : null}
-        {v.importSummary ? <ImportPanel s={v.importSummary} onClose={v.onImportPanelClose} /> : null}
+        {v.importSummary ? <ImportPanel s={v.importSummary} onClose={v.onImportPanelClose} onAction={v.onImportAction} /> : null}
         <Header v={v} pv={pv} />
         <KpiStrip v={v} />
         <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
