@@ -616,12 +616,13 @@ export default class App extends React.Component {
     this.leveled = null; this.levelEvents = null; this._opt = null;
     this.conv = []; this.log = []; this._dragCache = {}; this._critCache = null;
     this.scenarios = []; this.activeScenarioId = null; this.changeBaseline = null;
+    this._undo = null;
     this.stopLoop();
     this.setState({
       ready: true, datasetKey: key, display: 'cpm',
       anim: { phase: 'idle', playing: false, speed: this.state.anim.speed, cursor: 0 },
       convRev: this.state.convRev + 1, selection: null,
-      tour: -1, draft: null, draftErrors: [], lastMove: null,
+      tour: -1, toast: null, draft: null, draftErrors: [], lastMove: null,
       dragLab: { ...this.state.dragLab, sample: firstLoad ? 'fig1' : this.state.dragLab.sample, zeroed: null, results: {} },
       scenRev: (this.state.scenRev || 0) + 1,
       crash: { actId: (this.project.activities.find(a => a.crash) || {}).id || null, cut: 1 },
@@ -635,7 +636,9 @@ export default class App extends React.Component {
 
   runLevel(animate) {
     const E = this.E;
+    this.snapUndo('Level');
     const res = E.airl(this.project, this.order);
+    this.toastUndo('Leveled · ' + this._undo.before + ' → ' + this.span(res) + ' ' + this.unit());
     this.pushUpdate('level', 'Leveled · AIRL', this.span(this.baseline) + this.unit() + ' CPM → ' + this.span(res) + this.unit() + ' leveled');
     this.leveled = res; this.levelEvents = res.events; this._critCache = null;
     if (animate) {
@@ -654,12 +657,13 @@ export default class App extends React.Component {
   }
 
   runOptimize() {
-    if (!this.leveled) { const res = this.E.airl(this.project, this.order); this.leveled = res; this.levelEvents = res.events; }
     if (this.state.anim.phase === 'searching') { // toggle pause
       this.setState({ anim: { ...this.state.anim, playing: !this.state.anim.playing } });
       if (!this.state.anim.playing) this.startLoop();
       return;
     }
+    this.snapUndo('Optimize');
+    if (!this.leveled) { const res = this.E.airl(this.project, this.order); this.leveled = res; this.levelEvents = res.events; }
     const tw = this.tw();
     const fastEligible = this.state.objective === 'time' && this.E.isFastProject && this.E.isFastProject(this.project);
     const autoIters = fastEligible ? (this.project.activities.length > 60 ? 88000 : 20000) : this.targetIters();
@@ -706,12 +710,41 @@ export default class App extends React.Component {
     this.order = opt.best.order.slice();
     this.leveled = opt.best.res; this.levelEvents = opt.best.res.events; this._critCache = null; this._dragCache = {};
     if (this.state.objective === 'time' && this.leveled && this.leveled.ok && !this.project.domain) this.persistBest(this.leveled.makespan, this.order);
+    if (this._undo && this._undo.label === 'Optimize') this.toastUndo('Optimized · ' + this._undo.before + ' → ' + this.span(this.leveled) + ' ' + this.unit());
     this.pushUpdate('optimize', 'Optimize completed', 'best ' + this.span(this.leveled) + this.unit() + ' after ' + (opt.iter || 0).toLocaleString('en-GB') + ' evaluations');
     this.stopLoop();
     this.setState({ display: 'airl', anim: { ...this.state.anim, phase: 'done', playing: false }, convRev: this.state.convRev + 1, tour: this.state.tour === 3 ? 4 : this.state.tour });
   }
 
   reset() { this.initDataset(this.state.datasetKey, false); }
+
+  // ---------- one-step undo ----------
+  // Level, Optimize, Apply and Accept replace this.project/baseline/leveled rather than mutate
+  // them, so the snapshot holds references. ponytail: one step only; a history stack when asked.
+  snapUndo(label) {
+    this._undo = {
+      label, project: this.project, baseline: this.baseline, order: this.order.slice(), orderRule: this.orderRule,
+      leveled: this.leveled, levelEvents: this.levelEvents, changeBaseline: this.changeBaseline,
+      display: this.state.display, before: this.span(this.curSchedule()),
+    };
+  }
+  toastUndo(text) {
+    clearTimeout(this._toastT);
+    this.setState({ toast: text });
+    this._toastT = setTimeout(() => this.setState({ toast: null }), 8000);
+  }
+  undo = () => {
+    const u = this._undo; if (!u) return;
+    this.stopLoop(); this._opt = null; this._undo = null; // stop a running search before restoring
+    Object.assign(this, { project: u.project, baseline: u.baseline, order: u.order, orderRule: u.orderRule, leveled: u.leveled, levelEvents: u.levelEvents, changeBaseline: u.changeBaseline });
+    this._dragCache = {}; this._critCache = null;
+    clearTimeout(this._toastT);
+    this.setState(s => ({
+      display: u.display, anim: { ...s.anim, phase: 'idle', playing: false, cursor: u.levelEvents ? u.levelEvents.length : 0 },
+      editRev: s.editRev + 1, convRev: s.convRev + 1, toast: null, draft: null, draftErrors: [], selection: null, lastMove: null,
+    }));
+    this.pushUpdate('reset', 'Undo · ' + u.label, 'back to ' + u.before + ' ' + this.unit());
+  };
 
   // ---------- animation loop ----------
   startLoop() {
@@ -934,6 +967,8 @@ export default class App extends React.Component {
     if (errors.length) { this.setState({ draftErrors: errors }); return; }
     const cpm = E.solveCPM(proj);
     if (!cpm.ok) { this.setState({ draftErrors: [{ msg: cpm.error }] }); return; }
+    this.snapUndo('Apply');
+    this.toastUndo('Data applied · ' + this._undo.before + ' → ' + this.span(cpm) + ' ' + this.unit());
     this.project = proj; this.baseline = cpm;
     this.order = E.makeOrder(proj, 'LST'); this.orderRule = 'LST';
     this.leveled = null; this.levelEvents = null; this._opt = null; this.conv = []; this.log = []; this._dragCache = {}; this._critCache = null;
@@ -1990,6 +2025,7 @@ export default class App extends React.Component {
       this.agentPush({ role: 'agent', text: 'Could not apply the edits: ' + cpm.error + '\nProposal left pending — schedule unchanged.', chips: [], mode: 'rules', warn: true });
       return;
     }
+    this.snapUndo('Accept');
     this.project = proj; this.baseline = cpm;
     this.leveled = null; this.levelEvents = null; this._opt = null; this._dragCache = {}; this._critCache = null; this._bk = null;
     if (prop.structural) { this.order = E.makeOrder(proj, 'LST'); this.orderRule = 'LST'; }
@@ -2032,6 +2068,7 @@ export default class App extends React.Component {
       };
     });
     const d = after - before;
+    this.toastUndo('Accepted · ' + before + ' → ' + after + ' ' + unit);
     // Scenario line only on the accept message (not duplicated on ProposalCard).
     this.agentPush({
       role: 'agent',
@@ -2359,6 +2396,7 @@ export default class App extends React.Component {
     const labTabs = ['sim', 'how', 'drag', 'valid'].map(tabItem);
     const labCur = labTabs.find(t => t.on);
     const moreItems = [
+      { key: 'undo', label: '↶ Undo' + (this._undo ? ' ' + this._undo.label : ''), disabled: !this._undo, onClick: pick(this.undo) },
       { key: 'reset', label: '↺ Back to CPM', onClick: pick(() => ready && this.reset()) },
       { key: 'tour', label: '▶ Restart tour', onClick: pick(() => this.setState({ tour: 0, tab: 'sim' })) },
       { key: 'import', label: '⬆ Import file…', onClick: pick(importClick) },
@@ -2371,6 +2409,7 @@ export default class App extends React.Component {
       moreItems, moreOpen: st.menu === 'more', onMoreToggle: toggleMenu('more'),
       anyMenuOpen: !!(st.menu || st.exportOpen || st.twOpen), onMenusClose: () => this.setState(closeMenus),
       objChips,
+      toast: st.toast ? { text: st.toast, onUndo: this._undo ? this.undo : null, onClose: () => this.setState({ toast: null }) } : null,
     };
 
     if (!ready) {
