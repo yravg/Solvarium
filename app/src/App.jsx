@@ -48,9 +48,9 @@ const TW_DEFAULTS = { rule: 'LST', searchEffort: 'standard', saIterations: null,
 
 export default class App extends React.Component {
   state = {
-    ready: false, tab: 'sim', datasetKey: 'construction', objective: 'time',
+    ready: false, tab: 'projects', datasetKey: 'construction', objective: 'time',
     display: 'cpm', anim: { phase: 'idle', playing: false, speed: 4, cursor: 0 },
-    convRev: 0, tour: 0, selection: null, editRev: 0,
+    convRev: 0, tour: -1, selection: null, editRev: 0,
     dragLab: { sample: 'fig1', mode: 'cpm', zeroed: null, results: {} },
     crash: { actId: null, cut: 1 },
     tests: null, bench: { j30: null, j120: null }, benchRun: {}, j120MapReady: false, j120PickKey: 'j1201_1',
@@ -94,7 +94,7 @@ export default class App extends React.Component {
     this.projLoad().then(rows => {
       const s = this.projApi.session();
       const p = s && rows.find(r => r.id === s.project_id);
-      if (p) this.projOpen(p, p.cutoffs.some(c => c.id === s.cutoff_id) ? s.cutoff_id : null);
+      if (p) this.projOpen(p, p.cutoffs.some(c => c.id === s.cutoff_id) ? s.cutoff_id : null).then(ok => { if (ok) this.setState(st => (st.tab === 'projects' ? { tab: 'dash' } : null)); });
     });
     window.addEventListener('keydown', this.onProjEsc);
   }
@@ -114,6 +114,12 @@ export default class App extends React.Component {
     this.sessions.save(id, ag.msgs);
     // every save bumps sessRev so the history list re-reads the store
     this.setState(s => ({ agent: { ...s.agent, sessionId: id, sessRev: s.agent.sessRev + 1 } }));
+  }
+  // A preset is a task: it starts its own chat so the history title carries the preset name.
+  startPreset(pr, extra) {
+    const { text, refs } = fillPreset(pr, this.project);
+    const code = this.agentProjectTag().project;
+    this.setState(s => ({ ...extra, agent: { ...s.agent, msgs: [], sessionId: null, preset: pr.label, draft: text, draftRev: s.agent.draftRev + 1, draftRefs: refs, view: 'thread', focus: refs[0] ? chipNodeIds(code, refs)[0] : s.agent.focus } }));
   }
   agentProjectTag() {
     const c = this._custom && this.project && this.project.key === 'custom' ? this._custom.proj : null;
@@ -470,7 +476,7 @@ export default class App extends React.Component {
     } catch (err) { this.projErr(err); return false; }
   }
   // Open and leave the Projects home for the schedule views.
-  projGo = (p, cutoffId) => this.projOpen(p, cutoffId).then(ok => { if (ok && this.state.tab === 'projects') this.setState({ tab: 'sim', tour: -1 }); return ok; });
+  projGo = (p, cutoffId) => this.projOpen(p, cutoffId).then(ok => { if (ok && this.state.tab === 'projects') this.setState({ tab: 'dash', tour: -1 }); return ok; });
   projRequestOpen = (p) => (isTutorial(p) ? this.projUiSet({ tourFor: p }) : this.projGo(p));
   projCreateFrom = async (key) => {
     try {
@@ -615,7 +621,7 @@ export default class App extends React.Component {
       ready: true, datasetKey: key, display: 'cpm',
       anim: { phase: 'idle', playing: false, speed: this.state.anim.speed, cursor: 0 },
       convRev: this.state.convRev + 1, selection: null,
-      tour: firstLoad ? 0 : -1, draft: null, draftErrors: [], lastMove: null,
+      tour: -1, draft: null, draftErrors: [], lastMove: null,
       dragLab: { ...this.state.dragLab, sample: firstLoad ? 'fig1' : this.state.dragLab.sample, zeroed: null, results: {} },
       scenRev: (this.state.scenRev || 0) + 1,
       crash: { actId: (this.project.activities.find(a => a.crash) || {}).id || null, cut: 1 },
@@ -2216,11 +2222,7 @@ export default class App extends React.Component {
     out.onAgPresetQuery = (e) => { const q = e.target.value; this.setState(s => ({ agent: { ...s.agent, presetQuery: q } })); };
     out.agPresets = PRESETS.filter(pr => !out.agPresetQuery || (pr.label + ' ' + pr.hint).toLowerCase().includes(out.agPresetQuery.toLowerCase())).map(pr => ({
       id: pr.id, label: pr.label, hint: pr.hint, on: ag.preset === pr.label,
-      onClick: () => {
-        const { text, refs } = fillPreset(pr, this.project);
-        // a preset is a task: it starts its own chat so the history title carries the preset name
-        this.setState(s => ({ agent: { ...s.agent, msgs: [], sessionId: null, preset: pr.label, draft: text, draftRev: s.agent.draftRev + 1, draftRefs: refs, view: 'thread', focus: refs[0] ? chipNodeIds(tag.project, refs)[0] : s.agent.focus } }));
-      },
+      onClick: () => this.startPreset(pr),
     }));
     out.agDraft = ag.draft; out.agDraftRev = ag.draftRev; out.agDraftRefs = ag.draftRefs || [];
     out.agView = ag.view;
@@ -2373,7 +2375,7 @@ export default class App extends React.Component {
 
     if (!ready) {
       return {
-        ...chrome, kpis: [], statusText: 'LOADING ENGINE…', statusBg: '#EAE0CC', statusColor: '#5C6B60', refChip: '', engineStatus: 'loading engine.js…',
+        ...chrome, kpis: [], stages: [], kpiVisible: !['projects', 'how', 'valid'].includes(st.tab), statusText: 'LOADING ENGINE…', statusBg: '#EAE0CC', statusColor: '#5C6B60', refChip: '', engineStatus: 'loading engine.js…',
         smFileRef: this.smFileRef, importError: '', onImportFile: this.onImportFile, onExportCSV: () => {}, onExportXER: () => {}, exportItems: [], exportOpen: false, onExportToggle: () => {},
         simVisible: true, dragVisible: false, dataVisible: false, validVisible: false, ganttVisible: false, prioRows: [], prioH: 10, ruleLabel: '', gw: 968, gh: 200,
         gBands: [], gGrid: [], gLinks: [], gBars: [], gMilestones: [], gLabels: [], gGhosts: [], hasDeadline: false, dlX: 0, dlLabel: '', showLinks: false,
@@ -2400,14 +2402,29 @@ export default class App extends React.Component {
     const spanShown = isCon ? (dd.kind === 'placing' ? E.wdBefore(p.calendars[p.defaultCal], dd.makespan) : this.span(shownRes)) : (dd.kind === 'placing' ? dd.makespan : shownRes.makespan);
     const baseSpan = this.span(this.baseline);
     const delta = spanShown - baseSpan;
-    const kpis = [
-      { label: 'Duration', value: String(spanShown), unit, sub: isCon ? shownRes.makespan + ' elapsed · ' + Math.ceil(shownRes.makespan / 7) + ' weeks' : 'elapsed days', color: '#16261F' },
-      { label: 'Total cost', value: this.fmtMoney(costs.total), unit: '', sub: `time ${this.fmtMoney(costs.timeCost)} · idle ${this.fmtMoney(costs.idleCost)} · LDs ${this.fmtMoney(costs.penalty)}`, color: st.objective === 'cost' ? '#D9482B' : '#16261F' },
-      { label: 'Overloaded res-days', value: String(overN), unit: '', sub: overN ? 'plan not executable' : 'within capacity', color: overN ? '#D9482B' : '#2F6B4F' },
-      { label: 'vs CPM logic bound', value: (delta >= 0 ? '+' : '−') + Math.abs(delta), unit: unit, sub: 'CPM ' + baseSpan + unit + ' ignores crews', color: delta > 0 ? '#B4451F' : '#2F6B4F' },
-      { label: 'Finish date', value: this.fmtDate(dd.makespan), unit: '', sub: 'start ' + this.fmtDate(0) + ' · ' + dd.makespan + ' elapsed d', color: '#16261F' },
-    ].map((k, i) => ({ ...k, key: 'k' + i }));
     const phase = st.anim.phase;
+    const toGantt = () => this.setState({ tab: 'gantt', tour: -1, menu: null });
+    const cb = this.changeBaseline;
+    const blVar = cb ? spanShown - (isCon ? E.wdBefore(p.calendars[p.defaultCal], cb.makespan) : cb.makespan) : null;
+    const next = pickNextAction({
+      kind: phase === 'placing' || phase === 'searching' ? 'busy' : dd.kind === 'cpm' ? 'cpm' : phase === 'done' ? 'optimized' : 'leveled',
+      overN, penalty: costs.penalty, gap: delta, hasDeadline: !!p.deadlineWd && !p.domain,
+    });
+    const act = (k, label, onClick) => (next === k ? { label, onClick } : null);
+    const kpis = [
+      { key: 'dur', label: 'Duration', value: String(spanShown), unit, sub: isCon ? shownRes.makespan + ' elapsed · ' + Math.ceil(shownRes.makespan / 7) + ' weeks' : 'elapsed days', color: '#16261F', onClick: toGantt },
+      { key: 'cost', label: 'Total cost', value: this.fmtMoney(costs.total), unit: '', sub: `time ${this.fmtMoney(costs.timeCost)} · idle ${this.fmtMoney(costs.idleCost)} · LDs ${this.fmtMoney(costs.penalty)}`, color: st.objective === 'cost' ? '#D9482B' : '#16261F', onClick: () => this.setState({ tab: 'data', tour: -1 }) },
+      { key: 'over', label: 'Overloaded res-days', value: String(overN), unit: '', sub: overN ? 'plan not executable' : 'within capacity', color: overN ? '#D9482B' : '#2F6B4F', onClick: () => this.setState(s => ({ tab: 'gantt', tour: -1, gantt: { ...(s.gantt || {}), view: 'res' } })), action: act('level', 'Level now', () => this.runLevel(true)) },
+      { key: 'cpm', label: 'vs CPM logic bound', value: (delta >= 0 ? '+' : '−') + Math.abs(delta), unit: unit, sub: 'CPM ' + baseSpan + unit + ' ignores crews', color: delta > 0 ? '#B4451F' : '#2F6B4F', onClick: () => this.setState({ tab: 'sim', tour: -1 }), action: act('optimize', 'Optimize', () => this.runOptimize()) },
+      { key: 'finish', label: 'Finish date', value: this.fmtDate(dd.makespan), unit: '',
+        sub: blVar == null ? 'start ' + this.fmtDate(0) + ' · ' + dd.makespan + ' elapsed d' : (blVar > 0 ? '+' : blVar < 0 ? '−' : '±') + Math.abs(blVar) + ' ' + unit + ' vs baseline',
+        subColor: blVar == null ? null : blVar <= 0 ? '#2F6B4F' : blVar <= 7 ? '#C88A2D' : '#D9482B',
+        color: '#16261F', onClick: toGantt,
+        action: act('accelerate', 'Ask agent to accelerate', () => this.startPreset(PRESETS.find(x => x.id === 'accelerate'), { tab: 'agent', tour: -1 })) },
+    ];
+    const stageAt = phase === 'placing' || dd.kind === 'cpm' ? 0 : phase === 'done' ? 2 : 1;
+    const stages = ['CPM', 'Leveled', 'Optimized ✓'].map((label, i) => ({ key: 's' + i, label, on: i === stageAt, done: i < stageAt }));
+
     const statusText = dd.kind === 'cpm' ? 'BASELINE · CPM' : phase === 'placing' ? 'LEVELING…' : phase === 'searching' ? `SEARCHING ${this._opt ? this._opt.iter : 0}/${this._optTarget}` : phase === 'done' ? 'OPTIMIZED ✓' : 'LEVELED · AIRL';
     const statusBg = dd.kind === 'cpm' ? '#EAE0CC' : phase === 'searching' || phase === 'placing' ? '#F3D9C4' : '#DCE8DD';
     const statusColor = dd.kind === 'cpm' ? '#5C6B60' : phase === 'searching' || phase === 'placing' ? '#B4451F' : '#2F6B4F';
@@ -3068,7 +3085,7 @@ export default class App extends React.Component {
 
     return {
       // chrome
-      ...chrome, kpis, statusText, statusBg, statusColor, refChip, domainBadge,
+      ...chrome, kpis, stages, kpiVisible: !['projects', 'how', 'valid'].includes(st.tab), statusText, statusBg, statusColor, refChip, domainBadge,
       onScenSetBaseline: this.setChangeBaselineNow,
       startDate: st.startDate, startLabel: this.fmtDate(0), onStartDate: (e) => this.setState({ startDate: e.target.value || '2024-07-15' }),
       smFileRef: this.smFileRef, importError: st.importError || '', onImportFile: this.onImportFile, onExportCSV: this.onExportCSV, onExportXER: this.onExportXER,
@@ -3220,10 +3237,8 @@ export default class App extends React.Component {
       subtitle: `${p.activities.length} activities · ${p.resources.length} resources · start ${fmtD(0)} · ${dd.kind === 'cpm' ? 'CPM dates' : 'AIRL leveled dates'}`,
       status: statusText, statusBg, statusColor,
       cards: [
-        { key: 'finish', label: 'Finish', value: fmtD(dd.makespan), unit: '', sub: spanShown + unit + ' · ' + dd.makespan + ' elapsed d', color: '#16261F', onClick: go('gantt') },
-        { key: 'cpm', label: 'vs CPM bound', value: (delta >= 0 ? '+' : '−') + Math.abs(delta), unit, sub: 'CPM ' + cpmSpan + unit + (this.leveled ? ' · leveled ' + this.span(this.leveled) + unit : ' · not leveled yet'), color: delta > 0 ? '#B4451F' : '#2F6B4F', onClick: go('sim') },
         { key: 'crit', label: 'Critical', value: String(critIds.length), unit: ' act', sub: Math.round((critIds.length / nAct) * 100) + '% of activities · zero float', color: '#D9482B', onClick: go('gantt') },
-        { key: 'health', label: 'Health score', value: score == null ? '—' : String(score), unit: score == null ? '' : '/100', sub: c ? `${c.pass} pass · ${c.warn} warn · ${c.fail} fail` : 'run DCMA checks', color: score == null ? '#8A8264' : score >= 80 ? '#2F6B4F' : score >= 50 ? '#C88A2D' : '#D9482B', onClick: score == null ? this.runDcmaChecks : go('valid') },
+        { key: 'health', label: 'Health score', value: score == null ? '—' : String(score), unit: score == null ? '' : '/100', sub: c ? `${c.pass} pass · ${c.warn} warn · ${c.fail} fail` : 'run DCMA checks', color: score == null ? '#8A8264' : score >= 80 ? '#2F6B4F' : score >= 50 ? '#C88A2D' : '#D9482B', onClick: score == null ? this.runDcmaChecks : go('valid'), action: score == null ? { label: 'Run checks', onClick: this.runDcmaChecks } : null },
         { key: 'res', label: 'Over capacity', value: String(overRes), unit: ' res', sub: overRes ? 'peak demand above cap' : 'all within capacity', color: overRes ? '#D9482B' : '#2F6B4F', onClick: () => this.setState({ tab: 'gantt', gantt: { ...(st.gantt || {}), view: 'res' } }) },
         { key: 'scen', label: 'Scenarios', value: String((this.scenarios || []).length), unit: '', sub: this.activeScenarioId ? 'one active' : 'baseline shown', color: '#16261F', onClick: go('agent') },
       ],
@@ -3251,7 +3266,7 @@ export default class App extends React.Component {
         {v.dropOver ? <div className="drop-overlay"><div className="drop-overlay-box">⬆ Drop schedule file<div className="drop-overlay-sub">.xer · Spider .json · .xlsx / .xlsm · PSPLIB .sm</div></div></div> : null}
         {v.importSummary ? <ImportPanel s={v.importSummary} onClose={v.onImportPanelClose} /> : null}
         <Header v={v} pv={pv} />
-        <KpiStrip v={v} />
+        {v.kpiVisible ? <KpiStrip v={v} /> : null}
         <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
           {this.state.tab === 'projects' && pv ? <ProjectsHome pv={pv} /> : null}
           {v.simVisible ? <SimulateTab v={v} /> : null}
