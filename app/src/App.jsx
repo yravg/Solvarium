@@ -186,7 +186,7 @@ export default class App extends React.Component {
     this.setCustom(kind, name, project, meta, raw);
     if (opts && opts.toProject) this.projFromImport(kind, name, project, meta);
     const day0 = meta && meta.day0 && /^\d{4}-\d{2}-\d{2}$/.test(String(meta.day0).slice(0, 10)) ? String(meta.day0).slice(0, 10) : null;
-    this.setState(s => ({ customName: name, customKind: kind, importError: '', startDate: day0 || s.startDate, importPanel: true }));
+    this.setState(s => ({ customName: name, customKind: kind, importError: '', startDate: day0 || s.startDate, importPanel: true, tab: s.tab === 'projects' && !(opts && opts.toProject) ? 'dash' : s.tab }));
     this.initDataset('custom', false);
     const cpm = this.baseline;
     this.setState({ importSummary: this.buildImportSummary(kind, name, project, meta, cpm) });
@@ -508,7 +508,7 @@ export default class App extends React.Component {
     const p = this.state.projUi.tourFor;
     this.projUiSet({ tourFor: null });
     if (!p || !(await this.projOpen(p))) return;
-    const tab = { 'general-watch': 'sim', 'general-practise': 'agent', 'planner-watch': 'how', 'planner-practise': 'gantt' }[mode] || 'sim';
+    const tab = { 'general-watch': 'sim', 'general-practise': 'agent', 'planner-watch': 'how', 'planner-practise': 'gantt' }[mode] || 'dash';
     this.setState({ tab, tour: mode === 'general-watch' ? 0 : -1 });
   };
   async projFromImport(kind, name, project, meta) {
@@ -2453,7 +2453,7 @@ export default class App extends React.Component {
     const kpis = [
       { key: 'dur', label: 'Duration', value: String(spanShown), unit, sub: isCon ? shownRes.makespan + ' elapsed · ' + Math.ceil(shownRes.makespan / 7) + ' weeks' : 'elapsed days', color: '#16261F', onClick: toGantt },
       { key: 'cost', label: 'Total cost', value: this.fmtMoney(costs.total), unit: '', sub: `time ${this.fmtMoney(costs.timeCost)} · idle ${this.fmtMoney(costs.idleCost)} · LDs ${this.fmtMoney(costs.penalty)}`, color: st.objective === 'cost' ? '#D9482B' : '#16261F', onClick: () => this.setState({ tab: 'data', tour: -1 }) },
-      { key: 'over', label: 'Overloaded res-days', value: String(overN), unit: '', sub: overN ? 'plan not executable' : 'within capacity', color: overN ? '#D9482B' : '#2F6B4F', onClick: () => this.setState(s => ({ tab: 'gantt', tour: -1, gantt: { ...(s.gantt || {}), view: 'res' } })), action: act('level', 'Level now', () => this.runLevel(true)) },
+      { key: 'over', label: 'Overloaded res-days', value: String(overN), unit: '', sub: overN ? 'plan not executable' : 'within capacity', color: overN ? '#D9482B' : '#2F6B4F', onClick: () => this.setState(s => ({ tab: 'gantt', tour: -1, gantt: { ...(s.gantt || {}), view: 'res' } })), action: act('level', 'Level now', () => this.runLevel(st.tab === 'sim')) },
       { key: 'cpm', label: 'vs CPM logic bound', value: (delta >= 0 ? '+' : '−') + Math.abs(delta), unit: unit, sub: 'CPM ' + baseSpan + unit + ' ignores crews', color: delta > 0 ? '#B4451F' : '#2F6B4F', onClick: () => this.setState({ tab: 'sim', tour: -1 }), action: act('optimize', 'Optimize', () => this.runOptimize()) },
       { key: 'finish', label: 'Finish date', value: this.fmtDate(dd.makespan), unit: '',
         sub: blVar == null ? 'start ' + this.fmtDate(0) + ' · ' + dd.makespan + ' elapsed d' : (blVar > 0 ? '+' : blVar < 0 ? '−' : '±') + Math.abs(blVar) + ' ' + unit + ' vs baseline',
