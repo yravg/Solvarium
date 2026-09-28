@@ -41,6 +41,13 @@ export default function Header({ v, pv }) {
   return (
     <div className="gtop">
       {v.anyMenuOpen ? <div className="menu-backdrop" onClick={v.onMenusClose} /> : null}
+      {v.toast ? (
+        <div className="toast" data-testid="toast" role="status">
+          <span>{v.toast.text}</span>
+          {v.toast.onUndo ? <button onClick={v.toast.onUndo} data-testid="toast-undo">Undo</button> : null}
+          <button onClick={v.toast.onClose} className="x" aria-label="Dismiss">×</button>
+        </div>
+      ) : null}
       <div className="gt-island">
         <div className="gt-row">
           <div className="logo"><span className="spark" />yraverage<em>SchedMate</em></div>
