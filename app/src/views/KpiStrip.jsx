@@ -3,6 +3,8 @@ import React from 'react';
 const mono = "'IBM Plex Mono',monospace";
 
 export default function KpiStrip({ v }) {
+  const dateRef = React.useRef(null);
+  const openPicker = () => { const el = dateRef.current; if (!el) return; try { el.showPicker(); } catch { el.focus(); el.click(); } };
   return (
     <div className="kpis">
       {v.kpis.map(k => (
@@ -23,7 +25,8 @@ export default function KpiStrip({ v }) {
       ) : null}
       <div className="kpi side">
         <div className="k">Project start</div>
-        <input type="date" value={v.startDate} onChange={v.onStartDate} />
+        <button type="button" className="kpi-date" onClick={openPicker} title="Change the project start date">{v.startLabel} ▾</button>
+        <input ref={dateRef} type="date" value={v.startDate} onChange={v.onStartDate} tabIndex={-1} aria-hidden="true" className="kpi-date-input" />
       </div>
       <div className="kpi side" style={{ alignItems: 'flex-end' }}>
         <div className="tag" style={{ background: v.statusBg, color: v.statusColor, borderColor: 'transparent', fontWeight: 600 }}>{v.statusText}</div>

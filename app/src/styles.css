@@ -95,7 +95,9 @@ input:focus, select:focus { outline: 2px solid #D9482B; outline-offset: -1px; }
 .kpi .v small { font-size: 11px; font-weight: 500; color: var(--muted); margin-left: 4px; letter-spacing: 0; }
 .kpi .d { font-family: var(--font-mono); font-size: 9.5px; color: var(--muted); margin-top: 1px; white-space: nowrap; }
 .kpi.side { display: flex; flex-direction: column; justify-content: center; gap: 4px; }
-.kpi input[type="date"] { font-family: var(--font-sans); font-size: 12.5px; font-weight: 600; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--line-2); background: #FFFDF6; color: var(--text); }
+.kpi .kpi-date { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--line-2); background: #FFFDF6; color: var(--text); cursor: pointer; text-align: left; }
+.kpi .kpi-date-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.kpi.side { position: relative; }
 
 .gbot { flex: none; margin: 0 14px 12px; display: flex; align-items: center; gap: 10px; padding: 7px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; font-family: var(--font-sans); color: var(--text); box-shadow: 0 10px 30px -18px rgba(20,40,32,.45); }
 .gbot .phase { font-family: var(--font-mono); font-size: 11px; color: #5C6B60; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
