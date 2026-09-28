@@ -16,7 +16,8 @@ From `app/`:
 - `npm run test:engine` — engine self-tests + j30 optimum (=43) + j12051_2
   stored order replay (=227 d). Must stay green.
 - `npm run test:agent` — agent pipeline: intent parsing, scoping, proposal
-  edits, apply+replan, structural add/remove, DCMA suite (exactly 13 checks).
+  edits, apply+replan, structural add/remove, crews from chat, crash advice,
+  DCMA suite (exactly 13 checks).
   Must stay green.
 - `npm run test:agent-sessions` — session store, task presets (every preset
   must parse on the construction project), knowledge network and lessons.
@@ -76,9 +77,11 @@ From `app/`:
   Agents" FastAPI project (source of truth for behavior):
   - `agent.js` — deterministic core: #-mention/plain entity chips → filter
     (WBS ∩ resource ∩ name; no activity codes in AIRL) → intent regexes
-    (duration ±% / set / add, delay→incoming-lag, lag after/before per edge)
+    (duration ±% / set / add, delay→incoming-lag, lag after/before per edge,
+    crew demand set/assign/release via `parseCrewIntent`)
     → proposal with before/after edits; structural add/remove (remove bridges
-    successor links); queries (when/critical/float/drag/resource/count).
+    successor links; add takes "with N <resource>"); queries
+    (when/critical/float/drag/resource/count/crash_advice via `crashAdvice`).
   - `models.js` — pluggable model providers (config in
     `airl.agent.models.v1`): presets ollama / 9router / andalai /
     openrouter / lmstudio / custom; `kind` 'ollama' or 'openai'
@@ -102,7 +105,7 @@ From `app/`:
   - `presets.js` — 13 task presets; `fillPreset` points `{wbs}`/`{act}` at
     real entities of the open project; `buildPrompt` = PROJECT / REFERENCES /
     EARLIER ON THIS SCOPE / REQUEST blocks for Copy prompt.
-  - `templates.js` — 70 query templates (PlanLab catalog + AIRL additions)
+  - `templates.js` — 72 query templates (PlanLab catalog + AIRL additions)
     and `classifyQuery(message, ctx)`; ctx.queryType / ctx.structural from
     the real parser pin the result. Display only — never drives edits.
   - `steps.js` — per-turn processing log (`buildProcessingSteps`), match
@@ -148,6 +151,9 @@ From `app/`:
 - Accepting a proposal rebuilds calendars/horizon like DataTab's Apply, then
   re-solves CPM and re-levels if a leveled plan existed; structural accepts
   also rebuild the priority order (LST).
+- Scenarios (`airl.scenarios.v1:<project>|<version>|<name>`, last 10,
+  stored without calendars) and the updates feed (`airl.updates.v1`) survive
+  reloads.
 - Warm starts: best-known order per project signature in localStorage +
   `public/best-order-227.json`; searches never regress below it.
 

@@ -158,7 +158,27 @@ function parseSheet(xmlText, sst) {
 // ───────────────────────── readGanttWorkbook ─────────────────────────
 export function pickSheet(sheets, want) {
   if (want) { const s = sheets.find(x => x.name === want) || sheets.find(x => x.name.toLowerCase().includes(String(want).toLowerCase())); if (s) return s; }
-  return sheets.find(x => /^rev/i.test(x.name) && !x.hidden) || sheets.find(x => /^rev/i.test(x.name)) || sheets.find(x => !x.hidden) || sheets[0];
+  return sheetCandidates(sheets)[0];
+}
+// Auto-pick order: visible REV* sheets, other visible sheets, then hidden ones. Workbooks that keep an
+// old hidden 'Rev.09 (…)' master in front of the live scenario sheet need it.
+const sheetCandidates = sheets => {
+  const rev = s => /^rev/i.test(s.name);
+  return [...sheets.filter(s => !s.hidden && rev(s)), ...sheets.filter(s => !s.hidden && !rev(s)), ...sheets.filter(s => s.hidden)];
+};
+// Month label cell ('2027 Jan', 'April 2023', 'Jan-27', or a date serial) → { y, m } (m 0-based), else null.
+function parseMonthLabel(v, date1904) {
+  if (typeof v === 'number') {
+    const s = Math.floor(v) + (date1904 ? DATE1904_OFFSET : 0); if (s <= 20000 || s >= 80000) return null;
+    const iso = serialToIso(s); return { y: +iso.slice(0, 4), m: +iso.slice(5, 7) - 1 };
+  }
+  if (typeof v !== 'string') return null;
+  const t = v.trim();
+  const m = t.match(/^(\d{4})[ \-/.]+([A-Za-z]{3,9})$/) || t.match(/^([A-Za-z]{3,9})[ \-/.,']+(\d{2}|\d{4})$/);
+  if (!m) return null;
+  const [yy, mon] = /^\d/.test(m[1]) ? [m[1], m[2]] : [m[2], m[1]];
+  const mi = MONTHS.findIndex(x => x.toLowerCase() === mon.slice(0, 3).toLowerCase()); if (mi < 0) return null;
+  return { y: yy.length === 2 ? 2000 + +yy : +yy, m: mi };
 }
 // First row (≤12) holding a ≥30-column run of consecutive daily dates: numeric serials (1900 or
 // 1904 system) or text dates. Returns the run and its first date as a 1900-system serial.
@@ -180,6 +200,21 @@ function findDateHeader(rows, date1904 = false) {
     }
     flush();
     if (best) return { row: r, startCol: best.start, endCol: best.end, startSerial: ser(cells.get(best.start).v), textHeader: typeof cells.get(best.start).v === 'string' };
+  }
+  // No date row: a month label ('2027 Jan') over a day-of-month row 1, 2 … 31, 1, 2 …
+  // The first month label of a row anchors the grid; the day numbers must follow the calendar.
+  for (let r = 1; r < 12; r++) {
+    const cells = rows.get(r); if (!cells) continue;
+    for (const [c0, cell] of [...cells].sort((a, b) => a[0] - b[0])) {
+      const ym = parseMonthLabel(cell.v, date1904); if (!ym) continue;
+      const start = isoToSerial(`${ym.y}-${String(ym.m + 1).padStart(2, '0')}-01`);
+      for (let d = r + 1; d <= Math.min(r + 4, 12); d++) {
+        const days = rows.get(d); if (!days || +days.get(c0)?.v !== 1) continue;
+        let c = c0; while (+days.get(c + 1)?.v === +serialToIso(start + c + 1 - c0).slice(8)) c++;
+        if (c - c0 + 1 >= 30) return { row: r, startCol: c0, endCol: c, startSerial: start, textHeader: true };
+      }
+      break;
+    }
   }
   return null;
 }
@@ -203,12 +238,16 @@ export function readGanttWorkbook(input, opts = {}) {
   const sst = parseSharedStrings(pkg['xl/sharedStrings.xml'] && strFromU8(pkg['xl/sharedStrings.xml']));
   const theme = parseTheme(pkg['xl/theme/theme1.xml'] && strFromU8(pkg['xl/theme/theme1.xml']));
   const styles = parseStyles(strFromU8(pkg['xl/styles.xml']), theme);
-  const sheet = pickSheet(sheets, opts.sheet);
-  if (!sheet || !pkg[sheet.path]) throw new Error('Schedule sheet not found');
   const date1904 = isDate1904(pkg);
-  const { rows, merges } = parseSheet(strFromU8(pkg[sheet.path]), sst);
-  const hdr = findDateHeader(rows, date1904);
-  if (!hdr) throw new Error(`No daily date header found on sheet "${sheet.name}"`);
+  // an explicit opts.sheet is read or fails; otherwise the first candidate with a daily header wins
+  const cands = (opts.sheet ? [pickSheet(sheets, opts.sheet)] : sheetCandidates(sheets)).filter(s => s && pkg[s.path]);
+  if (!cands.length) throw new Error('Schedule sheet not found');
+  let sheet, rows, merges, hdr;
+  for (const s of cands) {
+    sheet = s; ({ rows, merges } = parseSheet(strFromU8(pkg[s.path]), sst));
+    hdr = findDateHeader(rows, date1904); if (hdr) break;
+  }
+  if (!hdr) throw new Error(cands.length > 1 ? `No daily date header found on any of ${cands.length} sheets` : `No daily date header found on sheet "${sheet.name}"`);
   const warnings = [];
   const dateOfCol = c => serialToIso(hdr.startSerial + (c - hdr.startCol));
   const colOfDate = {}; for (let c = hdr.startCol; c <= hdr.endCol; c++) colOfDate[dateOfCol(c)] = c;
@@ -381,7 +420,7 @@ export function ganttToProject(gantt, opts = {}) {
     }
   }
   const meta = { day0, day0Weekday, horizon, asPlanned, warnings, sheetName: gantt.sheetName, revision: gantt.meta?.revision, title: gantt.meta?.title, bodyStartRow: gantt.meta?.bodyStartRow,
-    styleSignature: gantt.meta?.styleSignature, counters, layout, suggestedLinks, promotedLinks };
+    styleSignature: gantt.meta?.styleSignature, counters, layout, suggestedLinks, promotedLinks, linked: !!opts.linkAcrossVessels };
   return { project, meta };
 }
 function suggestLinks(vessels, activities, asPlanned, platforms) {
@@ -405,15 +444,90 @@ function suggestLinks(vessels, activities, asPlanned, platforms) {
   return links;
 }
 
+// ───────────────────────── taskSheetToProject ─────────────────────────
+// Task-table Gantt templates (one row per task: 'Task' + 'Start'/'End' or 'Start(Calculated)'/
+// 'End(Calculated)' date-time columns, bars drawn by conditional formatting in 6-hour columns).
+// The engine grid is whole days, so each task covers the calendar days it touches; the exact
+// date-times stay in meta.asPlanned. Rows with a task text but no dates are section headers (WBS).
+// Logic follows sheet order: FS with the observed gap when a task starts after the previous one
+// ends, SS when it overlaps, START + offset when it starts earlier. CPM then reproduces every
+// start and finish day; the one resource gets the peak daily task count as capacity so leveling
+// keeps the as-planned days.
+export function taskSheetToProject(input, opts = {}) {
+  const pkg = unzipSync(toU8(input));
+  const sheets = listSheets(pkg);
+  const sst = parseSharedStrings(pkg['xl/sharedStrings.xml'] && strFromU8(pkg['xl/sharedStrings.xml']));
+  const date1904 = isDate1904(pkg);
+  const cands = (opts.sheet ? [pickSheet(sheets, opts.sheet)] : sheetCandidates(sheets)).filter(s => s && pkg[s.path]);
+  const ser = v => typeof v === 'number' && v + (date1904 ? DATE1904_OFFSET : 0) > 20000 ? v + (date1904 ? DATE1904_OFFSET : 0) : null;
+  const isoTime = x => { const d = new Date(Math.round((x - 25569) * 86400) * 1000); return d.toISOString().slice(0, 16).replace('T', ' '); };
+  for (const sheet of cands) {
+    const { rows } = parseSheet(strFromU8(pkg[sheet.path]), sst);
+    let hdrRow = 0, col = null;
+    for (let r = 1; r <= 80 && !col; r++) {
+      const cells = rows.get(r); if (!cells) continue;
+      const at = re => { for (const [c, cell] of cells) if (typeof cell.v === 'string' && re.test(cell.v.trim())) return c; return 0; };
+      const c = { task: at(/^task$/i), start: at(/^start ?\(calculated\)$/i) || at(/^start$/i), end: at(/^end ?\(calculated\)$/i) || at(/^end$/i), progress: at(/^progress$/i) };
+      if (c.task && c.start && c.end) { hdrRow = r; col = c; }
+    }
+    if (!col) continue;
+    const tasks = []; let wbs = sheet.name;
+    for (const r of [...rows.keys()].filter(r => r > hdrRow).sort((a, b) => a - b)) {
+      const cells = rows.get(r); const text = cells.get(col.task)?.v;
+      if (typeof text !== 'string') continue;
+      const s = ser(cells.get(col.start)?.v), e = ser(cells.get(col.end)?.v);
+      if (s == null || e == null) { wbs = text.trim(); continue; }
+      tasks.push({ row: r, name: text.trim(), wbs, s, e: Math.max(s, e), progress: col.progress ? cells.get(col.progress)?.v ?? null : null });
+    }
+    if (!tasks.length) continue;
+    const d0 = Math.floor(Math.min(...tasks.map(t => t.s)));
+    const day0 = serialToIso(d0), day0Weekday = (new Date(day0 + 'T00:00:00Z').getUTCDay() + 6) % 7;
+    const rid = slug(sheet.name) || 'VESSEL';
+    const activities = [{ id: 'START', name: 'Project start (day 0)', dur: 0, preds: [], req: {}, cal: 'all7', crash: null, wbs: 'Milestones' }];
+    const asPlanned = { START: { start: day0, end: day0, offset: 0 } };
+    const perDay = new Map(); let prev = null;
+    for (const t of tasks) {
+      const S = Math.floor(t.s) - d0;
+      const last = t.e > t.s && Number.isInteger(t.e) ? t.e - 1 : Math.floor(t.e); // an end at 00:00 does not touch that day
+      const dur = t.e > t.s ? last - d0 - S + 1 : 0;
+      const id = 'R' + t.row;
+      const pred = !prev ? { id: 'START', type: 'FS', lag: S }
+        : S >= prev.F ? { id: prev.id, type: 'FS', lag: S - prev.F }
+        : S >= prev.S ? { id: prev.id, type: 'SS', lag: S - prev.S }
+        : { id: 'START', type: 'FS', lag: S };
+      activities.push({ id, name: t.name, dur, preds: [pred], req: dur ? { [rid]: 1 } : {}, cal: 'all7', crash: null, wbs: t.wbs });
+      asPlanned[id] = { start: serialToIso(d0 + S), end: serialToIso(d0 + S + Math.max(dur, 1) - 1), startTime: isoTime(t.s), endTime: isoTime(t.e), offset: S, progress: t.progress, row: t.row, vessel: rid };
+      for (let k = S; k < S + dur; k++) perDay.set(k, (perDay.get(k) || 0) + 1);
+      prev = { id, S, F: S + dur };
+    }
+    const lastDay = Math.max(...activities.map(a => (asPlanned[a.id].offset || 0) + a.dur));
+    const horizon = lastDay + 1 + (opts.horizonPad ?? 60);
+    const cap = Math.max(1, ...perDay.values());
+    const titleCell = [...(rows.get(2) || new Map()).values()].find(c => typeof c.v === 'string');
+    const project = {
+      key: 'custom', name: opts.name || (titleCell ? titleCell.v.trim() : sheet.name), unit: 'd', horizon, defaultCal: 'all7',
+      calendars: { all7: makeCalendar('all7', 'Continuous', [true, true, true, true, true, true, true], day0Weekday, horizon) },
+      resources: [{ id: rid, name: sheet.name, cap, rate: 0, color: PALETTE[0] }], activities, dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: 'USD',
+    };
+    const warnings = [`day grid: ${tasks.length} tasks rounded to the calendar days they touch (hours kept in meta.asPlanned)`];
+    if (cap > 1) warnings.push(`${sheet.name}: up to ${cap} tasks share one day, capacity set to ${cap}`);
+    return { project, meta: { day0, day0Weekday, horizon, asPlanned, warnings, sheetName: sheet.name, title: project.name, taskSheet: true, headerRow: hdrRow } };
+  }
+  throw new Error('No task table (Task + Start + End columns) found');
+}
+
 // ───────────────────────── projectToGanttWorkbook ─────────────────────────
-function groupVessels(project) {
+// Rows read from Excel group by resource id, so two rows with the same label ('Post Lay Survey'
+// twice) stay two rows; other projects group by WBS.
+function groupVessels(project, layout) {
   const byRes = new Map(project.resources.map(r => [r.id, r]));
   const groups = new Map();
   for (const a of project.activities) {
     if (a.id === 'START' || a.dur === 0 && !Object.keys(a.req || {}).length) continue;
     const rid = Object.keys(a.req || {})[0];
-    const key = a.wbs || byRes.get(rid)?.name || rid || 'Activities';
-    if (!groups.has(key)) groups.set(key, { label: key, rid, acts: [] });
+    const label = a.wbs || byRes.get(rid)?.name || rid || 'Activities';
+    const key = layout?.vessels?.[rid] ? rid : label;
+    if (!groups.has(key)) groups.set(key, { label, rid, acts: [] });
     groups.get(key).acts.push(a);
   }
   return [...groups.values()];
@@ -432,7 +546,7 @@ function buildRowsModel(project, res, opts) {
   const day0 = opts.day0 || meta.day0; if (!day0) throw new Error('projectToGanttWorkbook: opts.day0 (ISO date of engine day 0) is required');
   const S = res?.S, F = res?.F;
   const byRes = new Map(project.resources.map(r => [r.id, r]));
-  const vessels = groupVessels(project).map(g => {
+  const vessels = groupVessels(project, layout).map(g => {
     const spans = g.acts.map(a => {
       const start = S ? addDays(day0, S[a.id]) : asPlanned[a.id]?.start;
       const end = S ? addDays(day0, Math.max(S[a.id], F[a.id] - 1)) : asPlanned[a.id]?.end;
@@ -572,7 +686,7 @@ export function projectToGanttWorkbook(project, res, opts = {}) {
 // cell style ids are reused, which keeps fonts, borders and theme-colour fills byte-for-byte.
 function rewriteTemplate(template, model, colors, opts) {
   const pkg = unzipSync(toU8(template));
-  const sheets = listSheets(pkg); const sheet = pickSheet(sheets, opts.sheetName);
+  const sheets = listSheets(pkg); const sheet = pickSheet(sheets, opts.sheetName || opts.meta?.sheetName);
   const sst = parseSharedStrings(pkg['xl/sharedStrings.xml'] && strFromU8(pkg['xl/sharedStrings.xml']));
   const sx = strFromU8(pkg[sheet.path]);
   const { rows, rowAttrs } = parseSheet(sx, sst);
@@ -641,9 +755,9 @@ export function roundTrip(buf, opts = {}) {
   const v1 = g1.rows.filter(r => r.kind === 'vessel' && r.spans.length), v2 = g2.rows.filter(r => r.kind === 'vessel' && r.spans.length);
   const mismatches = []; const diff = { rows: 0, spans: 0, dates: 0, labels: 0, colors: 0, counters: 0, markers: 0 };
   if (v1.length !== v2.length) { diff.rows++; mismatches.push(`vessel rows ${v1.length} → ${v2.length}`); }
-  const byLabel = new Map(v2.map(v => [v.label, v]));
-  for (const a of v1) {
-    const b = byLabel.get(a.label); if (!b) { diff.rows++; mismatches.push(`row missing after export: ${a.label}`); continue; }
+  // pair rows in sheet order: labels can repeat ('Post Lay Survey' twice), so a label lookup would cross-match
+  for (const [i, a] of v1.entries()) {
+    const b = v2[i]; if (!b || b.label !== a.label) { diff.rows++; mismatches.push(`row ${i + 1} after export: ${a.label} → ${b ? b.label : 'missing'}`); continue; }
     const sa = [...a.spans].sort((x, y) => x.col - y.col), sb = [...b.spans].sort((x, y) => x.col - y.col);
     if (sa.length !== sb.length) { diff.spans++; mismatches.push(`${a.label}: spans ${sa.length} → ${sb.length}`); }
     for (let i = 0; i < Math.min(sa.length, sb.length); i++) {
