@@ -38,12 +38,13 @@ export default function DashboardTab({ v }) {
       </div>
 
       {/* KPI cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 10, flex: 'none' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 10, flex: 'none' }}>
         {d.cards.map(c => (
           <div key={c.key} className="kpi" data-testid={'dash-card-' + c.key} style={{ cursor: c.onClick ? 'pointer' : 'default' }} onClick={c.onClick}>
             <div className="k">{c.label}</div>
             <div className="v" style={{ color: c.color }}>{c.value}<small>{c.unit}</small></div>
             <div className="d">{c.sub}</div>
+            {c.action ? <button className="btn sm primary" style={{ marginTop: 5, padding: '3px 9px', fontSize: 11 }} onClick={(e) => { e.stopPropagation(); c.action.onClick(); }}>{c.action.label} ▸</button> : null}
           </div>
         ))}
       </div>
