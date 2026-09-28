@@ -69,12 +69,20 @@ await page.reload();
 await page.waitForSelector('[data-testid="version-picker"]');
 ok(await page.isVisible('text=▤ NEW'), 'reload reopens last project version');
 
-// Local library shelf: shown only when public/data/manifest.json loads
-async function shelfCards(manifest) {
+// Project folders shelf: shown only when the dev server's /api/library answers
+const SM = await (await fetch(BASE + '/uploads/j12051_2.sm')).text();
+const LISTING = { roots: [{ dir: 'C:/P6', count: 4, hidden: 2 }], files: [
+  { root: 0, rel: 'A.xer', size: 2048, mtime: 0, cat: 'p6' },
+  { root: 0, rel: 'Excel/B.xlsb', size: 2048, mtime: 0, cat: 'excel' },
+  { root: 0, rel: 'psplib/j120/j12051_2.sm', size: 2048, mtime: 0, cat: 'psplib' },
+  { root: 0, rel: 'psplib/j120/j12051_3.sm', size: 2048, mtime: 0, cat: 'psplib' },
+] };
+async function shelf(listing) {
   const ctx = await browser.newContext({ viewport: { width: 1500, height: 900 } });
-  await ctx.route('**/data/manifest.json', r => manifest
-    ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(manifest) })
+  await ctx.route('**/api/library', r => listing
+    ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(listing) })
     : r.fulfill({ status: 404, body: '' }));
+  await ctx.route('**/api/library/file?*', r => r.fulfill({ status: 200, body: SM }));
   const p = await ctx.newPage();
   p.on('pageerror', e => errors.push(e.message));
   await p.goto(BASE);
@@ -82,15 +90,22 @@ async function shelfCards(manifest) {
   await tab(p, 'Projects');
   await p.waitForSelector('text=My projects');
   await p.waitForTimeout(300);
-  const n = await p.locator('[data-testid^="lib-card-"]').count();
-  const title = manifest ? await p.isVisible('h3:text-is("' + manifest.title + '")') : false;
-  await ctx.close();
-  return { n, title };
+  return { ctx, p, shown: await p.isVisible('[data-testid="folder-library"]') };
 }
-const none = await shelfCards(null);
-ok(none.n === 0, 'library shelf hidden without a manifest (' + none.n + ' cards)');
-const one = await shelfCards({ title: 'Sample library', projects: [{ key: 'x', url: '/data/x.json', code: 'X-1', name: 'Sample', industry: 'Test', tags: 't', desc: 'd' }] });
-ok(one.n === 1 && one.title, 'library shelf renders manifest entries (' + one.n + ' cards)');
+const none = await shelf(null);
+ok(!none.shown, 'folder shelf hidden without /api/library');
+await none.ctx.close();
+const lib = await shelf(LISTING);
+ok(lib.shown, 'folder shelf renders the listing');
+ok(/P6\s*1/.test(await lib.p.textContent('[data-testid="lib-cat-p6"]')) && /PSPLIB\s*2/.test(await lib.p.textContent('[data-testid="lib-cat-psplib"]')), 'category counts');
+ok(await lib.p.isVisible('text=2 macOS metadata files'), 'hidden metadata files are reported');
+await lib.p.click('[data-testid="lib-cat-excel"]');
+ok(await lib.p.isVisible('[data-testid="lib-file-B.xlsb"] >> text=binary workbook'), 'unreadable file listed with the reason');
+await lib.p.click('[data-testid="lib-cat-psplib"]');
+await lib.p.click('[data-testid="lib-file-j12051_2.sm"] button:text-is("Open")');
+await lib.p.waitForSelector('[data-testid="folder-library"]', { state: 'detached' });
+ok(await lib.p.isVisible('text=j12051_2.sm'), 'Open imports the file in place and leaves Projects');
+await lib.ctx.close();
 
 
 // ---- floating agent button + drawer ----

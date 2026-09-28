@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { folderLibrary } from './library.mjs';
 
 // public/data/ holds local client schedules (gitignored). The dev server serves
 // them; production builds drop them so dist/ never carries client data.
@@ -12,7 +13,7 @@ const dropLocalData = {
 };
 
 export default defineConfig({
-  plugins: [react(), dropLocalData],
+  plugins: [react(), dropLocalData, folderLibrary],
   // One JS chunk on purpose: scripts/build-singlefile.mjs inlines exactly one
   // .js file, so code-splitting would break the single-file build.
   build: { chunkSizeWarningLimit: 800 },
