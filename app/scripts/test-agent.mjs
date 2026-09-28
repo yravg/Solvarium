@@ -307,7 +307,7 @@ const p = E.buildConstruction();
 
   // PlanLab-style chat: templates, processing steps, match groups, mention composer
   const ids = T.allTemplateIds();
-  check('templates: 70 unique ids', ids.length === 70 && new Set(ids).size === 70, ids.length);
+  check('templates: 72 unique ids', ids.length === 72 && new Set(ids).size === 72, ids.length);
   const cls = (m, ctx) => T.classifyQuery(m, ctx).templateId;
   const expect = [
     ['Add 50% to the duration of all #Piling activities', 'duration-percent-increase'],
@@ -398,6 +398,56 @@ const p = E.buildConstruction();
   check('AgentTab uses MentionInput', /MentionInput/.test(agentTabSrc));
   check('AgentTab renders ProcessingSteps and MatchRows', /ProcessingSteps/.test(agentTabSrc) && /MatchRows/.test(agentTabSrc));
   check('App builds busy steps and per-message steps', /busySteps/.test(appSrc) && /buildProcessingSteps/.test(appSrc) && /agentReply\(/.test(appSrc));
+}
+
+// crews from chat: set / assign / release demand, capacity guard, structural add with crew
+{
+  const msg = 'Ground slab A needs 3 laborers';
+  check('crew: not intercepted as a query', !A.matchQuery(p, msg) || A.matchQuery(p, msg).type === 'count', JSON.stringify(A.matchQuery(p, msg)));
+  const r = A.resolveEditIntent(p, msg);
+  const e = r.proposal && r.proposal.edits;
+  check('crew: "needs 3 laborers" → A12 LAB=3 only', r.kind === 'set_resource' && e.length === 1 && e[0].activityId === 'A12' && e[0].relatedId === 'LAB' && e[0].after === 3, JSON.stringify(e));
+  const applied = A.applyEdits(p, e);
+  check('crew: applyEdits sets req, original untouched', applied.activities.find(a => a.id === 'A12').req.LAB === 3 && p.activities.find(a => a.id === 'A12').req.LAB === e[0].before);
+
+  const as = A.resolveEditIntent(p, 'Assign 2 #CRP to #A14');
+  check('crew: assign 2 #CRP to #A14', as.ok && as.proposal.edits.length === 1 && as.proposal.edits[0].activityId === 'A14' && as.proposal.edits[0].after === 2, JSON.stringify(as.proposal && as.proposal.edits));
+  const withCrp = A.applyEdits(p, as.proposal.edits);
+  const rel = A.resolveEditIntent(withCrp, 'Release carpenters from #A14');
+  const cleared = rel.ok && A.applyEdits(withCrp, rel.proposal.edits).activities.find(a => a.id === 'A14');
+  check('crew: release removes the key', cleared && !('CRP' in cleared.req), JSON.stringify(cleared && cleared.req));
+
+  const over = A.resolveEditIntent(p, '#A7 needs 2 piling rigs');
+  check('crew: over capacity is refused', !over.ok && over.warnings.some(w => /capacity is 1/.test(w)), over.warnings.join(' | '));
+  check('crew: "add 5 days to the duration" stays a duration edit', A.resolveEditIntent(p, 'Add 5 days to the duration of #A12').kind === 'add_duration_days');
+
+  const st = A.parseStructural(p, 'Add activity "Curing" of 5 days after #A12 with 2 laborers');
+  const sp = A.buildStructuralProposal(p, st);
+  const added = A.applyStructural(p, sp.structural);
+  const neu = added.activities.find(a => a.id === sp.structural.newId);
+  check('crew: structural add carries demand', neu && neu.name === 'Curing' && neu.dur === 5 && neu.req.LAB === 2 && /2 Laborers/.test(sp.rows[0].after), JSON.stringify(neu));
+  const { runDcma } = await import('../src/agent/dcma.js');
+  const un = runDcma(added, E.solveCPM(added)).find(c => c.id === 'dcma-unassigned-work');
+  check('crew: DCMA does not flag the crewed add', un && !(un.ids || []).includes(neu.id), JSON.stringify(un && un.ids));
+  const bad = A.parseStructural(p, 'Add activity "Curing" of 5 days after #A12 with 3 piling rigs');
+  check('crew: structural add over capacity errors', bad && /capacity is 1/.test(bad.error || ''), JSON.stringify(bad));
+}
+
+// crash advice with money + reload persistence wiring
+{
+  check('crash: "What should I crash?" is a crash_advice query', (A.matchQuery(p, 'What should I crash?') || {}).type === 'crash_advice');
+  check('crash: "Crash #A7 by 20%" stays an edit', !A.matchQuery(p, 'Crash #A7 by 20%') && A.resolveEditIntent(p, 'Crash #A7 by 20%').kind === 'multiply_duration');
+  const order = E.makeOrder(p, 'LST');
+  const ranked = A.crashAdvice(p, (id, cut) => E.crashWhatIf(p, id, cut, { mode: 'airl', order }));
+  const crashable = p.activities.filter(a => a.crash && a.dur > 0).length;
+  const sorted = ranked.every((r, i) => i === 0 || ranked[i - 1].net >= r.net);
+  const direct = E.crashWhatIf(p, ranked[0].actId, ranked[0].cut, { mode: 'airl', order });
+  check('crash: one best option per crashable activity, sorted by net', ranked.length === crashable && sorted && direct.net === ranked[0].net, ranked.slice(0, 3).map(r => `${r.actId}-${r.cut}d:${r.net}`).join(' '));
+  const fs = await import('node:fs');
+  const appSrc = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  check('App answers crash_advice with a duration proposal', /q\.type === 'crash_advice'/.test(appSrc) && /Agent\.crashAdvice\(/.test(appSrc));
+  check('App blocks chat switching while a reply is pending', /agentSessionNew = \(\) => !this\.state\.agent\.busy/.test(appSrc) && /agentSessionOpen = \(id\) => \{\s*if \(this\.state\.agent\.busy\) return;/.test(appSrc));
+  check('App persists updates feed and scenarios', /lsWrite\(UPDATES_KEY/.test(appSrc) && /this\.saveScenarios\(\)/.test(appSrc) && /this\.scenarios = this\.loadScenarios\(\)/.test(appSrc));
 }
 
 console.log(fail ? `\n${fail} check(s) FAILED` : '\nAll agent checks passed');

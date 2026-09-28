@@ -1,6 +1,6 @@
 # Agent v2: sessions, templates, knowledge network, floating agent — Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Give the SchedMate scheduling agent persistent chat history, task templates, a cross-project knowledge network with lessons and reference chips, and a floating button that opens it on every tab, without touching the AIRL engine, Gantt, histogram or Projects tab.
 
@@ -40,7 +40,7 @@
 **Interfaces:**
 - Produces: `createSessions(storage, now?) → { list(), get(id), create({project, version, preset}), save(id, turns), fork(id, untilIndex), remove(id) }`, `bucketSessions(list, query, now) → [{label, items}]`, `agoLabel(ms, now) → string`, `providerOf(session) → 'rules'|'llm'`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```js
 // app/scripts/test-agent-sessions.mjs
@@ -98,12 +98,12 @@ console.log(fail ? `\n${fail} FAILED` : '\nall sessions checks passed');
 process.exit(fail ? 1 : 0);
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `cd app && node scripts/test-agent-sessions.mjs`
 Expected: FAIL with `Cannot find module '../src/agent/sessions.js'`
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 ```js
 // app/src/agent/sessions.js
@@ -167,12 +167,12 @@ export function agoLabel(ms, now = Date.now()) {
 
 Add to `app/package.json` scripts: `"test:agent-sessions": "node scripts/test-agent-sessions.mjs"`.
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `cd app && npm run test:agent-sessions`
 Expected: `all sessions checks passed`
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add app/src/agent/sessions.js app/scripts/test-agent-sessions.mjs app/package.json
@@ -191,7 +191,7 @@ git commit -m "Agent: local session store with day buckets, search, fork"
 - Produces in `v`: `agSessions: [{label, items:[{id, title, meta, active, onOpen, onDelete}]}]`, `agSessionQuery`, `onAgSessionQuery(e)`, `onAgSessionNew()`, `onAgFork(msgT)`, `agSessionCount`, and `agMsgs[i].expired` (boolean) + `agMsgs[i].proposal.expired`.
 - Produces on the instance: `this.sessions`, `this.agentProjectTag() → { project: code, version: label }`.
 
-- [ ] **Step 1: Add state and store**
+- [x] **Step 1: Add state and store**
 
 In the `state` initialiser, extend the agent object:
 
@@ -212,7 +212,7 @@ In `componentDidMount`, after `this.E = Engine;`:
 this.sessions = createSessions(typeof localStorage !== 'undefined' ? localStorage : { getItem: () => null, setItem: () => {} });
 ```
 
-- [ ] **Step 2: Persist on every message change**
+- [x] **Step 2: Persist on every message change**
 
 Add a `componentDidUpdate` next to `componentDidMount`:
 
@@ -235,7 +235,7 @@ agentProjectTag() {
 }
 ```
 
-- [ ] **Step 3: Session actions**
+- [x] **Step 3: Session actions**
 
 Add after `agentSetBusy`:
 
@@ -261,7 +261,7 @@ agentFork = (msgT) => {
 
 In the dataset reset (`:587`) change `agent: { ...this.state.agent, msgs: [], busy: false }` to `agent: { ...this.state.agent, msgs: [], busy: false, sessionId: null, preset: null }`.
 
-- [ ] **Step 4: Expired proposals**
+- [x] **Step 4: Expired proposals**
 
 At the top of `agentDecide`, after `const prop = ...`:
 
@@ -285,7 +285,7 @@ const sessNow = ag.sessionId && this.sessions ? this.sessions.get(ag.sessionId) 
 const sessProject = sessNow ? sessNow.project : '';
 ```
 
-- [ ] **Step 5: History values**
+- [x] **Step 5: History values**
 
 At the end of `agentVals` (before `return out`), add:
 
@@ -309,12 +309,12 @@ if (this.sessions) {
 }
 ```
 
-- [ ] **Step 6: Run the existing tests**
+- [x] **Step 6: Run the existing tests**
 
 Run: `cd app && npm run test:agent && npm run test:engine`
 Expected: both green (App.jsx is not imported by them, this is a guard).
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add app/src/App.jsx
@@ -332,7 +332,7 @@ git commit -m "Agent: persist chats as sessions; open, new, fork, delete; expire
 **Interfaces:**
 - Produces: `PRESETS: [{id, label, hint, text}]`, `fillPreset(preset, project) → { text, refs: [{kind, id, label}] }`, `buildPrompt({summary, refs, lessons, text}) → string`.
 
-- [ ] **Step 1: Append the failing test**
+- [x] **Step 1: Append the failing test**
 
 ```js
 // append to app/scripts/test-agent-sessions.mjs (before the final console.log)
@@ -361,12 +361,12 @@ import { PRESETS, fillPreset, buildPrompt } from '../src/agent/presets.js';
 
 If `E.J30_1_TEXT` does not exist, read `public/uploads/j30.sm/j301_1.sm` with `fs.readFileSync` (check the folder listing first) and pass its text to `E.buildFromSMText`.
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `cd app && npm run test:agent-sessions`
 Expected: FAIL with `Cannot find module '../src/agent/presets.js'`
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 ```js
 // app/src/agent/presets.js
@@ -413,12 +413,12 @@ export function buildPrompt({ summary = '', refs = [], lessons = [], text = '' }
 }
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `cd app && npm run test:agent-sessions`
 Expected: every `preset parses:` line PASS. If one fails, adjust that preset's `text` to the nearest form in `App.agentExamples()` (those are known to parse), not the parser.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add app/src/agent/presets.js app/scripts/test-agent-sessions.mjs
@@ -437,7 +437,7 @@ git commit -m "Agent: task presets filled from the open project; prompt builder"
 - Produces: `createLessons(storage, now?) → { list(), add(lesson), forNodes(ids) }`, `chipNodeIds(code, chips) → string[]`, `buildBrain(entries, lessons) → { nodes: [{id, kind, label, degree}], edges: [{s, t}] }`, `localGraph(brain, focus, hops=1) → { nodes, edges }`, `refsFor({tag, chips, lessons, text}) → [{kind, id, label, code?, session?}]`.
 - Node ids: `p:<code>`, `v:<code>/<version>`, `w:<code>/<wbs>`, `a:<code>/<actId>`, `r:<resource name lower>`, `n:<label lower>` (plain scope name, shared across projects), `l:<lessonId>`.
 
-- [ ] **Step 1: Append the failing test**
+- [x] **Step 1: Append the failing test**
 
 ```js
 // append to app/scripts/test-agent-sessions.mjs
@@ -463,12 +463,12 @@ import { createLessons, chipNodeIds, buildBrain, localGraph, refsFor } from '../
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `cd app && npm run test:agent-sessions`
 Expected: FAIL with `Cannot find module '../src/agent/brain.js'`
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 ```js
 // app/src/agent/brain.js
@@ -539,12 +539,12 @@ export function refsFor({ tag, chips = [], lessons = [], text = '' }) {
 }
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `cd app && npm run test:agent-sessions`
 Expected: all brain checks PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add app/src/agent/brain.js app/scripts/test-agent-sessions.mjs
@@ -562,7 +562,7 @@ git commit -m "Agent: knowledge network over the projects store, lessons, refere
 - Consumes: Tasks 1, 3, 4.
 - Produces in `v`: `agPresets: [{id, label, hint, on, onClick}]`, `agPresetQuery`, `onAgPresetQuery(e)`, `agDraft`, `agDraftRev`, `agDraftRefs`, `agView: 'thread'|'network'`, `onAgView(view)`, `agGraph: {nodes:[{id, kind, label, focus}], edges:[{s,t}]}`, `onAgFocus(id)`, `agGrants: [{code, on, onToggle}]`, `agGrantOptions: [code]`, `onAgGrantAdd(e)`, `onAgCopyPrompt(text)`, `agProvider`, `onAgProvider(e)`, `onAgAttach(e)`, `agMsgs[i].refs: [{kind, label, onClick?}]`, `agDrawerOpen`, `onAgDrawer()`, `agFabVisible`.
 
-- [ ] **Step 1: Imports and lessons store**
+- [x] **Step 1: Imports and lessons store**
 
 ```js
 import { PRESETS, fillPreset, buildPrompt } from './agent/presets.js';
@@ -575,7 +575,7 @@ In `componentDidMount`, next to `this.sessions`:
 this.lessons = createLessons(typeof localStorage !== 'undefined' ? localStorage : { getItem: () => null, setItem: () => {} });
 ```
 
-- [ ] **Step 2: References and lessons on every agent reply**
+- [x] **Step 2: References and lessons on every agent reply**
 
 Replace `agentPush`:
 
@@ -595,7 +595,7 @@ agentPush(msg) {
 }
 ```
 
-- [ ] **Step 3: Write a lesson on Accept**
+- [x] **Step 3: Write a lesson on Accept**
 
 In `agentDecide`, right after `this.pushUpdate('accepted', ...)`:
 
@@ -611,7 +611,7 @@ this.lessons.add({
 this.setState(s => ({ agent: { ...s.agent, brainRev: s.agent.brainRev + 1 } }));
 ```
 
-- [ ] **Step 4: Network build (lazy, async over the store)**
+- [x] **Step 4: Network build (lazy, async over the store)**
 
 Add after `agentFork`:
 
@@ -630,7 +630,7 @@ agentBuildBrain = async () => {
 };
 ```
 
-- [ ] **Step 5: Values**
+- [x] **Step 5: Values**
 
 Append to `agentVals` (inside the `if (this.sessions)` block or after it):
 
@@ -685,12 +685,12 @@ onFork: m.role === 'agent' ? () => this.agentFork(m.t) : null,
 
 Check `Agent.collectChips` is exported from `agent.js:104` (it is) and `buildProjectSummary` is already imported in `App.jsx` (it is, used at `agentVals`).
 
-- [ ] **Step 6: Run tests**
+- [x] **Step 6: Run tests**
 
 Run: `cd app && npm run test:agent && npm run test:agent-sessions && npm run test:engine`
 Expected: green.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add app/src/App.jsx
@@ -709,7 +709,7 @@ git commit -m "Agent: presets, lessons on accept, references, grants and network
 **Interfaces:**
 - Consumes: `v.agFabVisible`, `v.agDrawerOpen`, `v.onAgDrawer` from Task 5; `<AgentTab v compact />`.
 
-- [ ] **Step 1: Append the failing UI check**
+- [x] **Step 1: Append the failing UI check**
 
 ```js
 // append to app/scripts/test-projects-ui.mjs before the final summary
@@ -731,12 +731,12 @@ ok(await page.isVisible('text=critical activities'), 'drawer thread is the Agent
 for (const tab of ['Agent', 'Gantt']) { await page.click('button:text-is("' + tab + '")'); ok(!(await page.isVisible('[data-testid="agent-fab"]')), 'no floating button on ' + tab); }
 ```
 
-- [ ] **Step 2: Run to verify it fails**
+- [x] **Step 2: Run to verify it fails**
 
 Run: `cd app && npm run dev` (background, port 5174) then `node scripts/test-projects-ui.mjs`
 Expected: `✗ floating agent button on Simulate`
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```jsx
 // app/src/views/AgentDrawer.jsx
@@ -779,12 +779,12 @@ In `App.jsx` render, import `AgentDrawer` and add it inside the content wrapper 
 
 The Simulate footer is outside that wrapper, so `bottom: 18px` of the wrapper is above the footer by construction; `.drawer` `bottom: 64px` leaves the button visible.
 
-- [ ] **Step 4: Run to verify it passes**
+- [x] **Step 4: Run to verify it passes**
 
 Run: `node scripts/test-projects-ui.mjs`
 Expected: all floating-button lines `✓`, no page errors.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add app/src/views/AgentDrawer.jsx app/src/styles.css app/src/App.jsx app/scripts/test-projects-ui.mjs
@@ -804,7 +804,7 @@ git commit -m "Agent: floating button and drawer on every tab"
 **Interfaces:**
 - Consumes every `v.ag*` value from Tasks 2 and 5.
 
-- [ ] **Step 1: Append the failing UI check**
+- [x] **Step 1: Append the failing UI check**
 
 ```js
 // append to app/scripts/test-projects-ui.mjs
@@ -826,12 +826,12 @@ await page.waitForSelector('[data-testid="agent-network"] circle');
 ok((await page.locator('[data-testid="agent-network"] circle').count()) > 1, 'network view draws nodes');
 ```
 
-- [ ] **Step 2: Run to verify it fails**
+- [x] **Step 2: Run to verify it fails**
 
 Run: `node scripts/test-projects-ui.mjs`
 Expected: `✗ presets rail`
 
-- [ ] **Step 3: BrainView**
+- [x] **Step 3: BrainView**
 
 ```jsx
 // app/src/views/BrainView.jsx
@@ -868,7 +868,7 @@ export default function BrainView({ graph, onFocus }) {
 }
 ```
 
-- [ ] **Step 4: AgentTab changes**
+- [x] **Step 4: AgentTab changes**
 
 In `AgentTab.jsx`:
 
@@ -1011,7 +1011,7 @@ Add `agProjectCode: tag.project` to `agentVals` in Task 5's block (one line).
 
 Remove the trailing hint card (the "Use # for Activity…" paragraph) to make room.
 
-- [ ] **Step 5: Styles**
+- [x] **Step 5: Styles**
 
 Append to `styles.css`:
 
@@ -1043,12 +1043,12 @@ Append to `styles.css`:
 .composer-bar { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
 ```
 
-- [ ] **Step 6: Run to verify it passes**
+- [x] **Step 6: Run to verify it passes**
 
 Run: `node scripts/test-projects-ui.mjs`
 Expected: presets, history, preset fill, groups, New, reopen, references, network lines all `✓`; no page errors.
 
-- [ ] **Step 7: Full test sweep and commit**
+- [x] **Step 7: Full test sweep and commit**
 
 Run: `cd app && npm run test:engine && npm run test:agent && npm run test:arcl && npm run test:projects && npm run test:agent-sessions`
 Expected: all green.
@@ -1067,9 +1067,9 @@ git commit -m "Agent tab v2: presets, history, composer toolbar, references, net
 - Modify: `CLAUDE.md` (Architecture: `sessions.js`, `presets.js`, `brain.js`, `AgentDrawer.jsx`, `BrainView.jsx`; Commands: `test:agent-sessions`)
 - Modify: `app/CHANGELOG.md` or `HANDOFF.md` (one entry: Agent v2)
 
-- [ ] **Step 1: Edit the three files** (three to six lines each, describing the modules exactly as the Interfaces blocks above name them).
+- [x] **Step 1: Edit the three files** (three to six lines each, describing the modules exactly as the Interfaces blocks above name them).
 
-- [ ] **Step 2: Commit**
+- [x] **Step 2: Commit**
 
 ```bash
 git add .github/workflows/test.yml CLAUDE.md HANDOFF.md
