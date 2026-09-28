@@ -68,6 +68,7 @@ export default function Header({ v, pv }) {
           <input type="file" accept=".sm,.SM,.txt,.xer,.XER,.json,.xlsx,.xlsm" ref={v.smFileRef} onChange={v.onImportFile} style={{ display: 'none' }} data-testid="import-input" />
           {v.importError ? <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#F0A48E', maxWidth: 230, lineHeight: 1.35 }}>{v.importError}</div> : null}
           <div className="spacer" />
+          {v.viewChips ? <div className="seg" title="Show / export the CPM (unleveled) or the AIRL leveled schedule" data-testid="view-chips">{v.viewChips.map(c => <button key={c.key} onClick={c.onClick} className={'pill' + (c.on ? ' on' : '')}>{c.label}</button>)}</div> : null}
           <button onClick={v.onLevel} className="btn">Level · AIRL</button>
           <div className="split" style={{ position: 'relative' }}>
             <button onClick={v.onOptimize} className="btn primary">{v.optimizeLabel}</button>
@@ -81,7 +82,7 @@ export default function Header({ v, pv }) {
               <div className="export-menu" data-testid="export-menu">
                 <div className="menu-hd">Export schedule</div>
                 {(v.exportItems || []).map(it => <button key={it.key} onClick={it.onClick} className="export-item" data-testid={'export-' + it.key}>{it.label}</button>)}
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--ink-muted)', padding: '6px 10px 4px', lineHeight: 1.4 }}>Uses the leveled schedule when one exists, else CPM. Day 0 = the start date in the KPI strip.</div>
+                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--ink-muted)', padding: '6px 10px 4px', lineHeight: 1.4 }}>Uses the schedule on screen: AIRL leveled or CPM (toggle next to Level). Day 0 = the start date in the KPI strip.</div>
               </div>
             ) : null}
           </div>
