@@ -37,6 +37,8 @@ import { decodeXERBytes, xerToProject } from './io/xer.js';
 import { spiderToProject, projectToSpiderJSON, projectToSpiderTabText } from './io/spider.js';
 import { readGanttWorkbook, ganttToProject, projectToGanttWorkbook } from './io/xlsxGantt.js';
 import * as fflate from 'fflate';
+import { parsePredText, describeLinks } from './util/preds.js';
+import { fmtDayP6, pickNextAction } from './util/shell.js';
 
 // Style-string builder used throughout: the prototype computed dynamic styles
 // as CSS strings; views convert them with sx().
@@ -778,8 +780,7 @@ export default class App extends React.Component {
     return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : Date.UTC(2024, 6, 15);
   }
   fmtDate(t) {
-    const d = new Date(this.startUTC() + t * 86400000);
-    return String(d.getUTCDate()).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0') + '/' + d.getUTCFullYear();
+    return fmtDayP6(this.startUTC() + t * 86400000);
   }
   unit() { return this.project && this.project.defaultCal === 'wd5' ? 'wd' : 'd'; }
   span(res) { return this.project.defaultCal === 'wd5' ? res.makespanWd : res.makespan; }
@@ -893,23 +894,16 @@ export default class App extends React.Component {
     window.addEventListener('pointerup', up);
   };
   setDraft(fn) { const d = this.state.draft || this.ensureDraft(); fn(d); this.setState({ draft: { ...d } }); }
+  predPrefix() { return this.state.datasetKey === 'construction' ? 'A' : 'J'; }
   applyDraft = () => {
     const d = this.state.draft || this.ensureDraft();
     const E = this.E; const p = this.project;
     const errors = [];
-    const prefix = this.state.datasetKey === 'construction' ? 'A' : 'J';
+    const prefix = this.predPrefix();
     const parsePreds = (s, selfId, ids) => {
-      const out = [];
-      for (const tokRaw of String(s).split(',')) {
-        const tok = tokRaw.trim(); if (!tok) continue;
-        const m = tok.match(/^([A-Za-z]*\d+)\s*(FS|SS|FF|SF)?\s*([+-]\s*\d+)?$/i);
-        if (!m) { errors.push({ msg: `${selfId}: cannot parse "${tok}"` }); continue; }
-        let id = m[1].toUpperCase(); if (/^\d+$/.test(id)) id = prefix + id;
-        if (!ids.has(id)) { errors.push({ msg: `${selfId}: unknown predecessor ${id}` }); continue; }
-        if (id === selfId) { errors.push({ msg: `${selfId}: links to itself` }); continue; }
-        out.push({ id, type: (m[2] || 'FS').toUpperCase(), lag: m[3] ? parseInt(m[3].replace(/\s/g, ''), 10) : 0 });
-      }
-      return out;
+      const r = parsePredText(s, selfId, ids, prefix);
+      for (const e of r.errors) errors.push({ msg: selfId + ': ' + e });
+      return r.links;
     };
     const ids = new Set(d.activities.map(a => a.id));
     const acts = d.activities.map(a => {
@@ -2307,7 +2301,7 @@ export default class App extends React.Component {
     }
     ourMk = cpm.makespan;
     devs.sort((x, y) => Math.abs(y.delta) - Math.abs(x.delta));
-    const top = devs.slice(0, 10).map(d => ({ ...d, oursLabel: this.fmtDate(d.ours), srcLabel: d.raw && /^\d{4}-\d{2}-\d{2}$/.test(d.src) ? d.src.slice(8, 10) + '/' + d.src.slice(5, 7) + '/' + d.src.slice(0, 4) : this.fmtDate(d.srcDay), deltaLabel: (d.delta > 0 ? '+' : '') + d.delta + ' d' }));
+    const top = devs.slice(0, 10).map(d => ({ ...d, oursLabel: this.fmtDate(d.ours), srcLabel: d.raw && /^\d{4}-\d{2}-\d{2}$/.test(d.src) ? fmtDayP6(Date.UTC(+d.src.slice(0, 4), +d.src.slice(5, 7) - 1, +d.src.slice(8, 10))) :this.fmtDate(d.srcDay), deltaLabel: (d.delta > 0 ? '+' : '') + d.delta + ' d' }));
     const constraintsBy = {}; for (const k of (m.constraints || [])) constraintsBy[k.type || '?'] = (constraintsBy[k.type || '?'] || 0) + 1;
     const leads = this.project.activities.reduce((k, a) => k + (a.preds || []).filter(x => (x.lag || 0) < 0).length, 0);
     const excDays = (m.calendars || []).reduce((k, cal) => k + (cal.exceptionsCount || cal.exceptionDays || 0), 0);
@@ -2609,8 +2603,11 @@ export default class App extends React.Component {
       onCap: e => this.setDraft(d => d.resources[i].cap = e.target.value),
       onRate: e => this.setDraft(d => d.resources[i].rate = e.target.value),
     }));
+    const draftIds = new Set(draft.activities.map(a => a.id));
+    const predCheck = (a) => parsePredText(a.preds, a.id, draftIds, this.predPrefix());
     const dActs = dEditable ? draft.activities.map((a, i) => ({
       id: a.id, grid: rowGrid,
+      ...(({ links, errors }) => ({ predErr: errors.join('; '), predTip: describeLinks(links) }))(predCheck(a)),
       nameKey: rev + ':n' + a.id, durKey: rev + ':d' + a.id, calKey: rev + ':c' + a.id, predsKey: rev + ':p' + a.id,
       name: a.name, dur: a.dur, cal: a.cal, preds: a.preds,
       sd: dateOfS(a.id), fd: dateOfF(a.id, (p.activities.find(x => x.id === a.id) || { dur: 0 }).dur),
@@ -3063,7 +3060,7 @@ export default class App extends React.Component {
       })),
       scenHas: (this.scenarios || []).length > 0,
       onScenSetBaseline: this.setChangeBaselineNow,
-      startDate: st.startDate, onStartDate: (e) => this.setState({ startDate: e.target.value || '2024-07-15' }),
+      startDate: st.startDate, startLabel: this.fmtDate(0), onStartDate: (e) => this.setState({ startDate: e.target.value || '2024-07-15' }),
       smFileRef: this.smFileRef, importError: st.importError || '', onImportFile: this.onImportFile, onExportCSV: this.onExportCSV, onExportXER: this.onExportXER,
       exportItems: this.exportMenuItems().map(it => ({ ...it, onClick: () => { this.setState({ exportOpen: false }); it.onClick(); } })), exportOpen: !!st.exportOpen, onExportToggle: () => this.setState(s => ({ exportOpen: !s.exportOpen, twOpen: false })),
       onImportClick: () => this.smFileRef.current && this.smFileRef.current.click(),
@@ -3138,7 +3135,7 @@ export default class App extends React.Component {
       crashRows, crashNet, crashNetBg,
       // data
       dProjFields, dRes, dActs, dActsRo, dHeadGrid, dEditable, dReadonly: !dEditable,
-      dResHead: p.resources.map(r => ({ key: r.id, label: r.id, color: '#8A8264' })),
+      dResHead: p.resources.map(r => ({ key: r.id, label: String(r.name || r.id).slice(0, 8), title: r.name || r.id, color: '#8A8264' })),
       dResSpan: nRes,
       dActsCaption: (dEditable ? 'edit cells, then Apply — the engine re-solves everything' : p.activities.length + ' activities') + ' · dates: ' + schedName + ', day 0 = ' + this.fmtDate(0),
       dReadonlyNote: 'This benchmark instance is read-only to keep it a controlled reference. Switch to Riverside Depot to edit freely.',
@@ -3193,14 +3190,14 @@ export default class App extends React.Component {
     let msRows, msLabel;
     if (ms.length) {
       msLabel = 'MILESTONES';
-      msRows = ms.map(a => ({ key: a.id, name: a.name, date: fmtD(dd.S[a.id] ?? 0), tf: tfOf(a.id), tfColor: bl.TF[a.id] === 0 ? '#D9482B' : '#8A8264', color: bl.TF[a.id] === 0 ? '#D9482B' : '#2F5347', onClick: () => this.setState({ tab: 'gantt', selection: a.id }) }))
-        .sort((x, y) => x.date < y.date ? -1 : 1);
+      msRows = ms.map(a => ({ key: a.id, t: dd.S[a.id] ?? 0, name: a.name, date: fmtD(dd.S[a.id] ?? 0), tf: tfOf(a.id), tfColor: bl.TF[a.id] === 0 ? '#D9482B' : '#8A8264', color: bl.TF[a.id] === 0 ? '#D9482B' : '#2F5347', onClick: () => this.setState({ tab: 'gantt', selection: a.id }) }))
+        .sort((x, y) => x.t - y.t);
     } else {
       msLabel = 'WBS PHASES';
       const groups = new Map();
       for (const a of p.activities) { const k = a.wbs || '(no WBS)'; if (!groups.has(k)) groups.set(k, { s: Infinity, f: 0, n: 0, crit: 0 }); const g = groups.get(k); g.n++; g.s = Math.min(g.s, dd.S[a.id] ?? 0); g.f = Math.max(g.f, dd.F[a.id] ?? 0); if (bl.TF[a.id] === 0) g.crit++; }
-      msRows = [...groups].map(([k, g]) => ({ key: k, name: k + ' · ' + g.n, date: fmtD(g.s) + ' → ' + fmtD(Math.max(g.s, g.f - 1)), tf: g.crit ? g.crit + ' crit' : '—', tfColor: g.crit ? '#D9482B' : '#8A8264', color: g.crit ? '#D9482B' : '#2F5347', onClick: null }))
-        .sort((x, y) => x.date < y.date ? -1 : 1);
+      msRows = [...groups].map(([k, g]) => ({ key: k, t: g.s, name: k + ' · ' + g.n, date: fmtD(g.s) + ' → ' + fmtD(Math.max(g.s, g.f - 1)), tf: g.crit ? g.crit + ' crit' : '—', tfColor: g.crit ? '#D9482B' : '#8A8264', color: g.crit ? '#D9482B' : '#2F5347', onClick: null }))
+        .sort((x, y) => x.t - y.t);
     }
     const FLOAT_CLR = { neg: '#D9482B', zero: '#D9482B', low: '#C88A2D', mid: '#3E7CB1', high: '#2F6B4F' };
     const nAct = p.activities.length || 1;
