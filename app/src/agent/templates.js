@@ -637,6 +637,22 @@ export const QUERY_TEMPLATES = [
     examples: ['Apply modes sample'],
     cues: [/\bmodes\s+sample\b/i],
   },
+  {
+    id: 'assign-crew', category: 'edit', priority: 80,
+    description: 'Set, assign or release crew demand (units per day) on the scoped activities.',
+    mapsTo: 'propose_edits:set_resource', scopeRules: 'Scope from the text around the crew words; demand above capacity is refused.',
+    intentKind: 'set_resource',
+    examples: ['#A12 needs 3 laborers', 'Assign 2 #Carpenters to #A14', 'Release carpenters from #A14'],
+    cues: [/\bneeds?\s+\d+\s+\w+/i, /\bassign\s+\d+\b/i, /\b(?:release|unassign)\b.+\bfrom\b/i],
+  },
+  {
+    id: 'crash-advice', category: 'query', priority: 80,
+    description: 'Rank crash options by net money saved (time + LD saving minus crash cost).',
+    mapsTo: 'engine.crashWhatIf over each crashable activity', scopeRules: 'Activities with crash data.',
+    intentKind: null,
+    examples: ['What should I crash?', 'Which activities are worth crashing?'],
+    cues: [/\bworth\s+crashing\b/i, /\bwhat\s+should\s+i\s+crash\b/i, /\bcrash\s+(?:advice|options|candidates)\b/i],
+  },
 ];
 
 const BY_ID = new Map(QUERY_TEMPLATES.map(t => [t.id, t]));
@@ -652,7 +668,7 @@ const QUERY_TYPE_TEMPLATE = {
   optimize_n: 'optimize-order', dcma: 'dcma-health', assurance: 'dcma-health', fix_housekeeping: 'fix-open-ends',
   summary: 'schedule-summary', pdf_sample: 'schedule-summary', compare_critical: 'compare-critical-path',
   diagnose_late: 'diagnose-late-start', driving_path: 'diagnose-late-start', list_month: 'lookahead-month',
-  compress_to: 'accelerate-activity', modes_sample: 'apply-sample-pack', help: 'help-examples',
+  compress_to: 'accelerate-activity', crash_advice: 'crash-advice', modes_sample: 'apply-sample-pack', help: 'help-examples',
 };
 
 /**
