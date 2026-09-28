@@ -146,7 +146,7 @@ export default function AgentTab({ v, compact = false }) {
   }, [v.agMsgs.length, v.agBusy]);
   useEffect(() => {
     if (!v.agBusy || !threadRef.current) return;
-    const id = setInterval(() => { threadRef.current.scrollTop = threadRef.current.scrollHeight; }, 400);
+    const id = setInterval(() => { if (threadRef.current) threadRef.current.scrollTop = threadRef.current.scrollHeight; }, 400);
     return () => clearInterval(id);
   }, [v.agBusy]);
 

@@ -5,6 +5,12 @@ const BASE = process.env.UI_URL || 'http://localhost:5174';
 const SHOT = process.env.SHOT_DIR || '.';
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
+// Tabs: Simulate / How it works / Drag Lab / Validation live in the Lab ▾ menu.
+const LAB = ['Simulate', 'How it works', 'Drag Lab', 'Validation'];
+const tab = async (pg, name) => {
+  if (LAB.includes(name)) { await pg.click('[data-testid="lab-toggle"]'); await pg.click('[data-testid="lab"] button:text-is("' + name + '")'); }
+  else await pg.click('.gt-tabs button:text-is("' + name + '")');
+};
 
 const browser = await chromium.launch();
 const page = await (await browser.newContext({ viewport: { width: 1500, height: 900 } })).newPage();
@@ -12,9 +18,9 @@ const errors = [];
 page.on('pageerror', e => errors.push(e.message));
 page.on('console', m => { if (m.type() === 'error' && !/same key/.test(m.text())) errors.push(m.text()); });
 await page.goto(BASE);
-await page.waitForSelector('text=Simulate');
+await page.waitForSelector('.gtop');
 
-await page.click('button:text-is("Projects")');
+await tab(page, 'Projects');
 await page.waitForSelector('text=My projects');
 ok(await page.isVisible('text=No saved projects yet'), 'empty My projects state');
 await page.screenshot({ path: SHOT + '/projects-home-empty.png' });
@@ -24,7 +30,7 @@ await page.click('[data-testid="catalog-card-DEMO-J30"]');
 await page.waitForSelector('text=Take a tour of DEMO-J30?');
 await page.click('button:text-is("Just open")');
 await page.waitForSelector('[data-testid="version-picker"]');
-ok(await page.isVisible('text=▤ DEMO-J30'), 'dataset chip shows open project version');
+ok(await page.isVisible('text=▤ DEMO-J30'), 'switcher shows open project');
 
 // Save version from the picker
 await page.click('[data-testid="version-picker"] button:text-is("Save version")');
@@ -32,10 +38,10 @@ await page.waitForFunction(() => document.querySelectorAll('[data-testid="versio
 ok((await page.locator('[data-testid="version-picker"] select option:checked').textContent()).startsWith('Update 2'), 'Save version switches to Update 2');
 
 // Blank → My projects
-await page.click('button:text-is("Projects")');
+await tab(page, 'Projects');
 await page.click('[data-testid="catalog-card-NEW"]');
 await page.waitForSelector('text=▤ NEW');
-await page.click('button:text-is("Projects")');
+await tab(page, 'Projects');
 ok(await page.isVisible('[data-testid="project-card-NEW"]'), 'blank lands in My projects');
 await page.screenshot({ path: SHOT + '/projects-home.png' });
 
@@ -72,8 +78,8 @@ async function shelfCards(manifest) {
   const p = await ctx.newPage();
   p.on('pageerror', e => errors.push(e.message));
   await p.goto(BASE);
-  await p.waitForSelector('text=Simulate');
-  await p.click('button:text-is("Projects")');
+  await p.waitForSelector('.gtop');
+  await tab(p, 'Projects');
   await p.waitForSelector('text=My projects');
   await p.waitForTimeout(300);
   const n = await p.locator('[data-testid^="lib-card-"]').count();
@@ -88,32 +94,35 @@ ok(one.n === 1 && one.title, 'library shelf renders manifest entries (' + one.n 
 
 
 // ---- floating agent button + drawer ----
-for (const tab of ['Simulate', 'How it works', 'Drag Lab', 'Data', 'Validation']) {
-  await page.click('button:text-is("' + tab + '")');
-  ok(await page.isVisible('[data-testid="agent-fab"]'), 'floating agent button on ' + tab);
+for (const name of ['Simulate', 'How it works', 'Drag Lab', 'Data', 'Validation']) {
+  await tab(page, name);
+  ok(await page.isVisible('[data-testid="agent-fab"]'), 'floating agent button on ' + name);
 }
-await page.click('button:text-is("Simulate")');
+await tab(page, 'Simulate');
 const fabBox = await page.locator('[data-testid="agent-fab"]').boundingBox();
 const footBox = await page.locator('.gbot').boundingBox();
 ok(fabBox && footBox && fabBox.y + fabBox.height <= footBox.y + 1, 'floating button sits above the footer');
 await page.click('[data-testid="agent-fab"]');
 await page.waitForSelector('[data-testid="agent-drawer"]');
-await page.fill('[data-testid="agent-drawer"] textarea', 'Show critical path');
-await page.press('[data-testid="agent-drawer"] textarea', 'Enter');
+await page.click('[data-testid="agent-drawer"] [data-testid="agent-input"]');
+await page.keyboard.type('Show critical path');
+await page.keyboard.press('Enter');
 await page.waitForSelector('[data-testid="agent-drawer"] >> text=critical activities');
-await page.click('button:text-is("Agent")');
+await tab(page, 'Agent');
 ok(await page.isVisible('text=critical activities'), 'drawer thread is the Agent tab thread');
-for (const tab of ['Agent', 'Gantt']) { await page.click('button:text-is("' + tab + '")'); ok(!(await page.isVisible('[data-testid="agent-fab"]')), 'no floating button on ' + tab); }
+for (const name of ['Agent', 'Gantt']) { await tab(page, name); ok(!(await page.isVisible('[data-testid="agent-fab"]')), 'no floating button on ' + name); }
 
 // ---- agent tab v2: presets, history, references, network ----
-await page.click('.gtop button:text-is("Riverside · 30")');
-await page.click('button:text-is("Agent")');
+await page.click('[data-testid="switcher"]'); await page.click('[data-testid="switch-construction"]');
+await tab(page, 'Agent');
 ok(await page.isVisible('[data-testid="agent-presets"]'), 'presets rail');
 ok(await page.isVisible('[data-testid="agent-history"]'), 'history rail');
 await page.click('[data-testid="agent-presets"] button:has-text("Delay impact")');
-await page.waitForFunction(() => /^Delay #/.test(document.querySelector('[data-testid="agent-composer"] textarea').value), null, { timeout: 5000 }).catch(() => {});
-ok(/^Delay #/.test(await page.inputValue('[data-testid="agent-composer"] textarea')), 'preset fills the composer');
-await page.press('[data-testid="agent-composer"] textarea', 'Enter');
+const composer = '[data-testid="agent-composer"] [data-testid="agent-input"]';
+await page.waitForFunction((sel) => /^Delay /.test(document.querySelector(sel).innerText), composer, { timeout: 5000 }).catch(() => {});
+ok(/^Delay /.test(await page.innerText(composer)), 'preset fills the composer');
+await page.click('[data-testid="agent-composer"] button:text-is("Send ▶")');
+await page.waitForSelector('text=Edits proposed', { timeout: 10000 });
 await page.waitForSelector('[data-testid="agent-history"] >> text=Delay impact:');
 ok(await page.isVisible('[data-testid="agent-history"] >> text=Today'), 'history groups by day');
 await page.click('[data-testid="agent-history"] button:has-text("+ New")');
@@ -127,15 +136,15 @@ ok((await page.locator('[data-testid="agent-network"] circle').count()) > 1, 'ne
 
 
 // ---- collapsible rails on every tab ----
-for (const [tab, id] of [['Simulate', 'sim-left'], ['Simulate', 'sim-right'], ['Agent', 'agent-left'], ['Agent', 'agent-right'], ['Gantt', 'gantt-agent'], ['Drag Lab', 'drag-left'], ['Data', 'data-left'], ['How it works', 'how-left']]) {
-  await page.click('button:text-is("' + tab + '")');
+for (const [name, id] of [['Simulate', 'sim-left'], ['Simulate', 'sim-right'], ['Agent', 'agent-left'], ['Agent', 'agent-right'], ['Gantt', 'gantt-agent'], ['Drag Lab', 'drag-left'], ['Data', 'data-left'], ['How it works', 'how-left']]) {
+  await tab(page, name);
   const rail = '[data-testid="rail-' + id + '"]';
   await page.waitForSelector(rail);
   const wide = (await page.locator(rail).boundingBox()).width;
   await page.click(rail + ' .rail-toggle');
   const narrow = (await page.locator(rail).boundingBox()).width;
   ok(narrow < 40 && wide > 200, id + ' collapses ' + Math.round(wide) + ' -> ' + Math.round(narrow));
-  await page.reload(); await page.waitForSelector('.gtop'); await page.click('button:text-is("' + tab + '")');
+  await page.reload(); await page.waitForSelector('.gtop'); await tab(page, name);
   ok(await page.locator(rail + '[data-collapsed="1"]').count() === 1, id + ' stays collapsed after reload');
   await page.click(rail);
   ok(Math.round((await page.locator(rail).boundingBox()).width) === Math.round(wide), id + ' expands back');

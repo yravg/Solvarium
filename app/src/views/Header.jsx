@@ -9,6 +9,10 @@ function SearchSettings({ v }) {
       <div className="hd">Optimizer search</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div className="row">
+          <span className="lbl">Objective</span>
+          <div className="seg">{v.objChips.map(c => <button key={c.key} onClick={c.onClick} disabled={c.disabled} title={c.disabled ? 'ARCL domain datasets are time-objective only' : undefined} className={'pill' + (c.on ? ' on' : '')} style={c.disabled ? { opacity: .45, cursor: 'not-allowed' } : undefined}>{c.label}</button>)}</div>
+        </div>
+        <div className="row">
           <span className="lbl">Search effort</span>
           <div className="seg">{v.twEffortChips.map(c => <button key={c.key} onClick={c.onClick} className={'pill' + (c.on ? ' on' : '')}>{c.label}</button>)}</div>
         </div>
@@ -25,49 +29,68 @@ function SearchSettings({ v }) {
   );
 }
 
+function Menu({ items, testid, left }) {
+  return (
+    <div className={'export-menu' + (left ? ' left' : '')} data-testid={testid}>
+      {items.map(it => <button key={it.key} onClick={it.onClick} disabled={it.disabled} className={'export-item' + (it.on ? ' on' : '')} data-testid={testid + '-' + it.key}>{it.label}</button>)}
+    </div>
+  );
+}
+
 export default function Header({ v, pv }) {
   return (
     <div className="gtop">
+      {v.anyMenuOpen ? <div className="menu-backdrop" onClick={v.onMenusClose} /> : null}
       <div className="gt-island">
         <div className="gt-row">
           <div className="logo"><span className="spark" />yraverage<em>SchedMate</em></div>
           <div className="vrule" />
-          <div style={{ display: "flex", gap: 5, minWidth: 0, overflow: "hidden" }}>
-            {v.dsChips.map(c => <button key={c.key} onClick={c.onClick} className={'pill' + (c.on ? ' on' : '') + (c.key === 'add-sm' ? ' other' : '')} title={c.label}>{c.label}</button>)}
+          <div style={{ position: 'relative', minWidth: 0 }}>
+            <button onClick={v.onSwitchToggle} className={'pill on switcher' + (v.switchOpen ? ' open' : '')} title="Switch project or dataset" data-testid="switcher">{v.switchLabel} ▾</button>
+            {v.switchOpen ? (
+              <div className="export-menu left" data-testid="switch-menu" style={{ width: 340 }}>
+                {v.switchGroups.map(g => (
+                  <React.Fragment key={g.key}>
+                    <div className="menu-hd">{g.label}</div>
+                    {g.items.map(it => <button key={it.key} onClick={it.onClick} className={'export-item' + (it.on ? ' on' : '')} data-testid={'switch-' + it.key}>{it.label}</button>)}
+                  </React.Fragment>
+                ))}
+              </div>
+            ) : null}
           </div>
-          {v.scenHas ? (
-            <div style={{ display: 'flex', gap: 4, alignItems: 'center', maxWidth: 280, overflow: 'hidden' }}>
-              <span className="tag">SCEN</span>
-              {(v.scenChips || []).slice(-4).map(c => <button key={c.key} onClick={c.onClick} title={c.label} className={'pill' + (c.active ? ' on' : '')} style={{ padding: '3px 9px', fontSize: 11, maxWidth: 90 }}>{c.label}</button>)}
-            </div>
-          ) : null}
           <input type="file" accept=".sm,.SM,.txt,.xer,.XER,.json,.xlsx,.xlsm" ref={v.smFileRef} onChange={v.onImportFile} style={{ display: 'none' }} data-testid="import-input" />
           {v.importError ? <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#F0A48E', maxWidth: 230, lineHeight: 1.35 }}>{v.importError}</div> : null}
           <div className="spacer" />
-          <div className="seg">{v.objChips.map(c => <button key={c.key} onClick={c.onClick} disabled={c.disabled} title={c.disabled ? 'ARCL domain datasets are time-objective only' : undefined} className={'pill' + (c.on ? ' on' : '')} style={c.disabled ? { opacity: .45, cursor: 'not-allowed' } : undefined}>{c.label}</button>)}</div>
-          <div style={{ position: 'relative' }}>
-            <button onClick={v.onTwToggle} title="Optimizer search settings" className={'btn' + (v.twOpen ? ' on' : '')}>⚙ Search</button>
+          <button onClick={v.onLevel} className="btn">Level · AIRL</button>
+          <div className="split" style={{ position: 'relative' }}>
+            <button onClick={v.onOptimize} className="btn primary">{v.optimizeLabel}</button>
+            <button onClick={v.onTwToggle} title="Search settings: objective, effort, priority rule, seed" data-testid="search-settings" className={'btn primary caret' + (v.twOpen ? ' on' : '')}>▾</button>
             {v.twOpen ? <SearchSettings v={v} /> : null}
           </div>
-          <button onClick={v.onLevel} className="btn">Level · AIRL</button>
-          <button onClick={v.onOptimize} className="btn primary">{v.optimizeLabel}</button>
-          <button onClick={v.onReset} className="btn ghost">Reset</button>
           <div className="vrule" />
           <div style={{ position: 'relative' }}>
             <button onClick={v.onExportToggle} title="Export the current schedule" data-testid="export-toggle" className={'btn' + (v.exportOpen ? ' on' : '')}>⤓ Export</button>
             {v.exportOpen ? (
               <div className="export-menu" data-testid="export-menu">
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9.5, fontWeight: 600, letterSpacing: '.14em', color: 'var(--accent)', padding: '4px 10px 6px' }}>EXPORT SCHEDULE</div>
+                <div className="menu-hd">Export schedule</div>
                 {(v.exportItems || []).map(it => <button key={it.key} onClick={it.onClick} className="export-item" data-testid={'export-' + it.key}>{it.label}</button>)}
                 <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--ink-muted)', padding: '6px 10px 4px', lineHeight: 1.4 }}>Uses the leveled schedule when one exists, else CPM. Day 0 = the start date in the KPI strip.</div>
               </div>
             ) : null}
           </div>
+          <div style={{ position: 'relative' }}>
+            <button onClick={v.onMoreToggle} title="More actions" data-testid="more-toggle" className={'btn ghost' + (v.moreOpen ? ' on' : '')}>⋯</button>
+            {v.moreOpen ? <Menu items={v.moreItems} testid="more" /> : null}
+          </div>
           <div className="avatar" title="SchedMate">SM</div>
         </div>
         <div className="gt-rule" />
         <div className="gt-tabs">
-          {v.tabs.map(t => <button key={t.key} onClick={t.onClick} className="tab" aria-selected={t.on ? 'true' : 'false'}>{t.label}</button>)}
+          {v.mainTabs.map(t => <button key={t.key} onClick={t.onClick} className="tab" aria-selected={t.on ? 'true' : 'false'}>{t.label}</button>)}
+          <div style={{ position: 'relative' }}>
+            <button onClick={v.onLabToggle} className="tab" aria-selected={v.labOn ? 'true' : 'false'} data-testid="lab-toggle" title="Simulate, How it works, Drag Lab, Validation">{v.labLabel} ▾</button>
+            {v.labOpen ? <Menu items={v.labTabs} testid="lab" left /> : null}
+          </div>
           <div className="spacer" />
           {v.classText ? <span className="tag" title="Detected problem class">{v.classText}</span> : null}
           {pv && pv.activeCutoff ? <VersionPicker pv={pv} /> : <span className="gt-status">{v.engineStatus}</span>}
