@@ -64,7 +64,7 @@ export function greetingText() {
 }
 
 export function summaryLinkLine() {
-  return 'Generating schedule summary, click here to view.';
+  return 'Schedule summary';
 }
 
 export function editsProposedLine(n) {
