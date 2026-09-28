@@ -98,15 +98,15 @@ Floating agent button and drawer on every tab; persistent sessions with history 
 ## Delivery Milestones
 | # | Milestone | Outcome | Status | Plan |
 |---|---|---|---|---|
-| 1 | Design boards | Agent v2, Network and Drawer boards on the "SchedMate Views" canvas | planned | this PRD |
-| 2 | Sessions and history | Persistent sessions, history panel with groups, search, new, fork, delete; drawer + floating button | planned | [2026-09-24-agent-knowledge-network.md](../../docs/superpowers/plans/2026-09-24-agent-knowledge-network.md) |
-| 3 | Templates and composer | Presets rail, project-aware fill, composer toolbar, Copy prompt | planned | same plan |
-| 4 | Network, lessons, references | Brain built from the store, network view, lessons on Accept, reference chips | planned | same plan |
+| 1 | Design boards | Agent v2, Network and Drawer boards on the "SchedMate Views" canvas | done | this PRD |
+| 2 | Sessions and history | Persistent sessions, history panel with groups, search, new, fork, delete; drawer + floating button | done | [2026-09-24-agent-knowledge-network.md](../../docs/superpowers/plans/2026-09-24-agent-knowledge-network.md) |
+| 3 | Templates and composer | Presets rail, project-aware fill, composer toolbar, Copy prompt | done | same plan |
+| 4 | Network, lessons, references | Brain built from the store, network view, lessons on Accept, reference chips | done | same plan |
 
 ## Open Questions
-- [ ] Should sessions be exported with a project version (Save version) so a shared single-file build carries them, or stay per machine?
-- [ ] How many activities should the network keep for very large XER imports (thousands of activities): all, or only critical and referenced ones?
-- [ ] Should lessons feed the live-train samples automatically, or stay a reading aid for the agent?
+- [x] Should sessions be exported with a project version (Save version) so a shared single-file build carries them, or stay per machine? *Decided 2026-09-28: per machine. Chats can quote client scope, so they stay in this browser's localStorage and never ride along in a shared build; Save .md covers deliberate sharing.*
+- [x] How many activities should the network keep for very large XER imports (thousands of activities): all, or only critical and referenced ones? *Decided 2026-09-28: all. A 5,000-activity project builds in ~26 ms and the Network view only draws the local neighbourhood of the focus, so no pruning is needed.*
+- [x] Should lessons feed the live-train samples automatically, or stay a reading aid for the agent? *Decided 2026-09-28: reading aid only, per the non-goal above; the live-train pipeline stays as it is.*
 - [x] Where does the agent panel appear on Gantt? *Answered by D-03: Gantt keeps its docked sidebar; no floating button there.*
 
 ## Risks

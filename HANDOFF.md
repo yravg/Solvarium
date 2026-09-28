@@ -178,6 +178,19 @@ Regenerate its payload with `node scripts/build-singlefile.mjs out.html`.
   chainage (needs geometry the datasets lack), PDF assurance report (the
   Markdown one covers it).
 
+- **Crews, crash advice, persistence (2026-09-28)**: `parseCrewIntent` in
+  agent.js turns "X needs N <resource>", "assign N <resource> to X" and
+  "release <resource> from X" into `set_resource` edits (`field:
+  'resource'`, units per day; the crew words are cut out before the scope
+  is resolved; demand above capacity is refused because the SGS could never
+  place it). A structural add accepts "with N <resource>". `crashAdvice`
+  ranks crashable activities by the best net of `engine.crashWhatIf` over
+  cuts 1..maxCut (AIRL, current order) and App proposes the winner.
+  Scenarios persist in `airl.scenarios.v1:<project>|<version>|<name>`
+  without calendars (typed arrays) and rebuild wd5/all7 on restore; the
+  updates feed persists in `airl.updates.v1`. Chat switching is blocked
+  while a reply is pending.
+
 ## Verification status (all green at handoff)
 
 v1.1.0 (2026-09-24): all 9 `npm run test:*` suites, `npm run build`, and both
@@ -218,10 +231,16 @@ Playwright UI scripts pass. The original 2026-07-12 notes follow.
    `E:\devSchedule\_backup\` and must never be pushed.
 
 
-## Sensible next steps (not started)
+## Sensible next steps
 
-- Assign crews from chat ("Curing needs 2 laborers") — structural adds
-  currently create activities with no resource demand (DCMA flags them).
-- Scenarios (their app's create/switch/share) — snapshot project+order.
-- Wire the agent to drag/crash answers with money ("what should I crash?").
-- Persist updates feed + chat across reloads (localStorage).
+The 2026-09-24 list is done (2026-09-28): crews from chat, scenarios that
+survive a reload, crash advice with money, and a persisted updates feed
+(chat was already persisted by the session store). The PRD's open questions
+are decided and the Agent v2 plan is ticked off. Nothing is in flight.
+Ideas that were deliberately not started:
+
+- Scenario sharing (export/import a scenario file). Scenarios are local to
+  this browser, per project + version, last 10 kept.
+- The LLM tool (`propose_edits`) has no crew or crash operation; the model
+  path still resolves crew wording through agent.js, so the rules decide.
+- Map / POAP / time-location views need chainage geometry the datasets lack.
