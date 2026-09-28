@@ -21,16 +21,18 @@ From `app/`:
 - `npm run test:agent-sessions` — session store, task presets (every preset
   must parse on the construction project), knowledge network and lessons.
 - Every other suite must stay green too: `test:timeline`, `test:xer`,
-  `test:spider`, `test:xlsx`, `test:progress`, `test:projects`, `test:arcl`.
+  `test:spider`, `test:xlsx`, `test:progress`, `test:projects`, `test:arcl`,
+  `test:shell` (predecessor parser, P6 dates, KPI next step).
   `test:xer`, `test:xlsx` and `scripts/test-io-ui.mjs` read real P6/Excel
   files from `AIRL_P6_DIR` (default: the owner's OneDrive P6 folder) and SKIP
   what is missing; fixtures are never copied into the repo. Client file
   names live in the gitignored `app/scripts/fixtures.local.json` (keys such
   as `xer-client-a`, read by `scripts/fixtures.mjs`), never in tracked files.
-- CI: `.github/workflows/test.yml` runs all 9 suites + build with
+- CI: `.github/workflows/test.yml` runs every suite + build with
   `AIRL_P6_DIR` pointing nowhere, so fixture checks skip there.
 - UI smoke (dev server on :5174): `node scripts/test-projects-ui.mjs`,
-  `node scripts/test-io-ui.mjs`.
+  `node scripts/test-io-ui.mjs`, `node scripts/test-shell-ui.mjs` (landing,
+  switcher, Lab menu, KPI next step + Undo). Set `UI_URL` for another port.
 - `node scripts/build-singlefile.mjs out.html` — self-contained single-file
   build (after `npm run build`); embeds j12051_2.sm + best-order-227.json.
 
