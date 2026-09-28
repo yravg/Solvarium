@@ -18,6 +18,12 @@ const EXPORTS = ['csv', 'xer', 'spj', 'spt', 'xlsx', 'sm'];
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
+// Tabs: Simulate / How it works / Drag Lab / Validation live in the Lab ▾ menu.
+const LAB = ['Simulate', 'How it works', 'Drag Lab', 'Validation'];
+const tab = async (pg, name) => {
+  if (LAB.includes(name)) { await pg.click('[data-testid="lab-toggle"]'); await pg.click('[data-testid="lab"] button:text-is("' + name + '")'); }
+  else await pg.click('.gt-tabs button:text-is("' + name + '")');
+};
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1500, height: 900 }, acceptDownloads: true });
@@ -27,7 +33,7 @@ page.on('pageerror', e => errors.push('pageerror: ' + e.message));
 // known pre-existing warning from timelineLayout.js (parallel SS+FF links share a key) — not an IO/UI regression
 page.on('console', m => { if (m.type() === 'error' && !/Encountered two children with the same key/.test(m.text())) errors.push('console: ' + m.text()); });
 await page.goto(BASE);
-await page.waitForSelector('text=Simulate');
+await page.waitForSelector('.gtop');
 await page.waitForTimeout(800);
 
 for (const [tag, file] of FILES) {
@@ -43,8 +49,8 @@ for (const [tag, file] of FILES) {
   const panelText = await page.locator('[data-testid="import-panel"]').innerText();
   const acts = (panelText.match(/ACTIVITIES\s+(\d+)/i) || [])[1];
   ok(acts && +acts > 0, `import panel shows ${acts} activities (panel after ${tPanel} ms, main thread responsive in ${tResp} ms)`);
-  const chip = await page.locator('button', { hasText: '⬆' }).first().innerText();
-  ok(/XER|SPJ|XLSX|SM/.test(chip), 'dataset chip: ' + chip);
+  const chip = await page.locator('[data-testid="switcher"]').innerText();
+  ok(/XER|SPJ|XLSX|SM/.test(chip), 'switcher: ' + chip);
   const kpi = await page.locator('body').innerText();
   ok(/duration/i.test(kpi) && /finish date/i.test(kpi), 'KPI strip present (Duration + Finish date)');
   const startDate = await page.locator('input[type=date]').inputValue();
@@ -54,7 +60,7 @@ for (const [tag, file] of FILES) {
 
   // Gantt activities + timeline
   const tg0 = Date.now();
-  await page.click('text=Gantt');
+  await tab(page, 'Gantt');
   await page.waitForTimeout(300);
   const tGantt = Date.now() - tg0;
   const rowsN = await page.evaluate(() => document.querySelectorAll('[data-gt-row], .gt-row').length);
@@ -70,7 +76,7 @@ for (const [tag, file] of FILES) {
   }
 
   // Validation parity card
-  await page.click('text=Validation');
+  await tab(page, 'Validation');
   await page.waitForSelector('[data-testid="parity-card"]', { timeout: 15000 });
   const parity = await page.locator('[data-testid="parity-card"]').innerText();
   const m1 = parity.match(/ES WITHIN ±1 D\s+([\d.]+)%/), m3 = parity.match(/ES WITHIN ±3 D\s+([\d.]+)%/);
@@ -93,7 +99,7 @@ for (const [tag, file] of FILES) {
     } catch (e) { console.log('  download error ' + k + ': ' + e.message); }
     ok(size > 0, `export ${k} → ${names.join(' + ') || '?'} (${size} bytes)`);
   }
-  await page.click('text=Simulate');
+  await tab(page, 'Simulate');
   ok(errors.length === 0, errors.length ? 'console/page errors: ' + errors.slice(0, 3).join(' | ') : 'no console errors');
 }
 
