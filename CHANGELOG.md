@@ -3,6 +3,12 @@
 ## Unreleased
 
 ### Added
+- Projects tab "Project folders" shelf: lists every file under the folders in
+  `app/library.local.json` (default `AIRL_P6_DIR`) by origin (P6 .xer, Excel,
+  Spider .json/.sprj, PSPLIB .sm and PSPLIB .xer, Other), with folder list,
+  search, Open (in place) and "+ My projects". Files stay in their folders;
+  the dev/preview server streams them. Replaces the `public/data` manifest
+  shelf.
 - Crews from chat: "#A12 needs 3 laborers", "Assign 2 #CRP to #A14" and
   "Release carpenters from #A14" propose crew-demand edits (one row per
   activity, before/after units per day); a structural add takes "with 2

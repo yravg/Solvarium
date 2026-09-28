@@ -2,8 +2,9 @@
 /graft/
 
 # Client project schedules stay on this machine only. The Projects tab reads
-# app/public/data/manifest.json when present and hides the library otherwise.
+# them in place from the folders listed in app/library.local.json.
 /app/public/data/
+/app/library.local.json
 
 # Ad-hoc screenshots from UI sessions.
 /app/*.png
