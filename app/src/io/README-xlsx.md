@@ -13,10 +13,13 @@ cellXfs), `theme1.xml` (theme+tint → RGB, Office HSL tint rule) and the sheet 
 OOXML (inline strings, one fill/xf per colour).
 
 ## Layout contract (readGanttWorkbook)
-- Sheet: `opts.sheet`, else first visible sheet whose name starts with `REV`.
+- Sheet: `opts.sheet`, else the first sheet with a daily header, tried in order: visible `REV*`, other
+  visible, hidden (skips an old hidden `Rev.09 (…)` master in front of the live scenario sheet).
 - **Date header**: first row (≤12) with a ≥30-column run of consecutive daily dates — numeric
   serials (1900 system, or 1904 when `workbookPr date1904` is set; `meta.date1904`) **or** text
-  dates (`1-Jan-27`, `01 Feb 2027`, ISO; `meta.textHeader`). Column ↔ date is `dateHeader.colOfDate`.
+  dates (`1-Jan-27`, `01 Feb 2027`, ISO; `meta.textHeader`). Fallback (sheets without a date row): a month label
+  (`2027 Jan`, `Jan-2027`, serial) over a day-of-month row that follows the calendar for ≥30 columns.
+  Column ↔ date is `dateHeader.colOfDate`.
 - **Body** starts after the day-of-month row (≥28 numeric 1..31 cells; row 6 → body from row 7).
 - Row kinds from col B: numeric → `counter`; label matching *Completion Date / HO Date / RFLO at /
   handover* → `milestone`; *CUEL / RFLO / ROS / supplier* → `supplier`; label + spans → `vessel`;
@@ -50,6 +53,18 @@ numeric markers, all annotation rows), `meta.suggestedLinks` (cross-vessel hando
 platform token). `opts.linkAcrossVessels:true` promotes suggested links whose successor starts after
 the predecessor ends into real FS preds (`{id,type,lag,token}`, listed in `meta.promotedLinks`);
 default false. CPM still reproduces as-planned dates with it on (lags = observed gaps).
+In the app the import panel offers "Link N vessel handoffs" / "Unlink vessel handoffs": it
+re-imports the same bytes with the flag flipped (`meta.linked`), dropping edits like Reset does.
+
+## taskSheetToProject(buf, opts)
+Fallback for workbooks with no bar chart, only a task table: a header row (rows 1–80) with `Task`,
+`Start(Calculated)`|`Start`, `End(Calculated)`|`End`, optional `Progress`. Rows with a task name and
+no dates become the WBS for the rows below. Each task → activity `R<row>`; times of day round to the
+calendar days they touch (an end at 00:00 does not touch that day); exact times stay in
+`meta.asPlanned[id].startTime/endTime`. Each task hangs off the task above it (FS with the gap, else SS
+when it overlaps, else `START`), so CPM reproduces the sheet's days. One resource per sheet, capacity =
+peak tasks on one day. `meta.taskSheet = true`; the app imports it when `readGanttWorkbook` finds no
+date header, and Excel export then writes a fresh `REV` workbook (no template rewrite).
 
 ## projectToGanttWorkbook / roundTrip
 Fresh workbook: row 1 title, row 2 date serials, row 5 month labels, row 6 day numbers, then the
@@ -73,6 +88,10 @@ coloured) · CPM ok, 255 activities, makespan 267 d from 2027-03-01 · 48 sugges
 promotable with 0 CPM mismatches · roundTrip 0 mismatches in all 7 categories · template rewrite
 re-reads identical row kinds at identical row numbers, HLV 48/48 original xf ids, 35/35 theme fills.
 REV 08A reads identically; REV 00 (older layout) reads 18 vessel rows / 234 spans, no counter rows.
+Sweep 2026-09-28 of the whole `Excel gantt chart` folder: 39 vessel-Gantt workbooks read (every
+revision, what-if and scenario book, plus month-label sheets), all with 0 CPM-vs-Excel date mismatches and 0
+roundTrip mismatches. Hour-interval task sheets read through `taskSheetToProject` (0 start/finish
+mismatches on the day grid). Not read: `Timeline Data` tables, DPR/log books.
 ## Remaining limitations
 Multi-row merges are warned about, not modelled. Counter runs are written as values (the original
 `COUNTA`/`+1` formulas are not recreated). A template that is *not* the source workbook gets generic

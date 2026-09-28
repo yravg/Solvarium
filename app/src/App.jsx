@@ -35,7 +35,7 @@ import { ProjectsHome, ProjectsDialogs } from './projects/ProjectsTab.jsx';
 import { createStore, catalogEntry, isTutorial, latestCutoff, reviveProject } from './projects/store.js';
 import { decodeXERBytes, xerToProject } from './io/xer.js';
 import { spiderToProject, projectToSpiderJSON, projectToSpiderTabText } from './io/spider.js';
-import { readGanttWorkbook, ganttToProject, projectToGanttWorkbook } from './io/xlsxGantt.js';
+import { readGanttWorkbook, ganttToProject, taskSheetToProject, projectToGanttWorkbook } from './io/xlsxGantt.js';
 import * as fflate from 'fflate';
 import { parsePredText, describeLinks } from './util/preds.js';
 import { fmtDayP6, pickNextAction } from './util/shell.js';
@@ -45,6 +45,13 @@ import { fmtDayP6, pickNextAction } from './util/shell.js';
 const S = (o) => Object.entries(o).map(([k, v]) => k.replace(/[A-Z]/g, m => '-' + m.toLowerCase()) + ':' + v).join(';');
 
 const TW_DEFAULTS = { rule: 'LST', searchEffort: 'standard', saIterations: null, saSamples: null, seed: 12, showDependencyLinks: true };
+
+// Scenarios and the updates feed survive reloads on this machine. A failed
+// read or a full quota falls back to memory only.
+const lsRead = (key, fallback) => { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; } };
+const lsWrite = (key, val) => { try { localStorage.setItem(key, JSON.stringify(val)); } catch { /* quota / private mode */ } };
+const UPDATES_KEY = 'airl.updates.v1';
+const readUpdates = () => lsRead(UPDATES_KEY, []).map(u => ({ ...u, when: new Date(u.when) }));
 
 export default class App extends React.Component {
   state = {
@@ -62,7 +69,7 @@ export default class App extends React.Component {
     tweaks: { ...TW_DEFAULTS }, twOpen: false, menu: null,
     agent: { msgs: [], busy: false, busySteps: [], model: readModelConfig(typeof localStorage !== 'undefined' ? localStorage : { getItem: () => null, setItem: () => {} }), modelHealth: null, liveTrainOn: true, lastDiagnoseId: null,
       sessionId: null, sessRev: 0, sessQuery: '', preset: null, presetQuery: '', draft: null, draftRev: 0, draftRefs: [], view: 'thread', grants: [], drawerOpen: false, brainRev: 0, focus: null },
-    updates: [], dcma: null,
+    updates: readUpdates(), dcma: null,
     projRows: [], projUi: { nav: false, new: false, props: false, tourFor: null, deleteFor: null, error: '' },
   };
 
@@ -100,6 +107,7 @@ export default class App extends React.Component {
   }
   componentWillUnmount() { this.stopLoop(); window.removeEventListener('keydown', this.onProjEsc); }
   componentDidUpdate(prevProps, prevState) {
+    if (this.state.updates !== prevState.updates) lsWrite(UPDATES_KEY, this.state.updates);
     const ag = this.state.agent;
     if (ag.view === 'network' && this.state.ready && !this._brainBuilding) {
       const key = ag.brainRev + '|' + ag.grants.join(',') + '|' + this.state.editRev + '|' + this.agentProjectTag().project;
@@ -117,6 +125,7 @@ export default class App extends React.Component {
   }
   // A preset is a task: it starts its own chat so the history title carries the preset name.
   startPreset(pr, extra) {
+    if (this.state.agent.busy) return;
     const { text, refs } = fillPreset(pr, this.project);
     const code = this.agentProjectTag().project;
     this.setState(s => ({ ...extra, agent: { ...s.agent, msgs: [], sessionId: null, preset: pr.label, draft: text, draftRev: s.agent.draftRev + 1, draftRefs: refs, view: 'thread', focus: refs[0] ? chipNodeIds(code, refs)[0] : s.agent.focus } }));
@@ -160,9 +169,11 @@ export default class App extends React.Component {
       let kind, project, meta;
       if (isZip || ext === 'xlsx' || ext === 'xlsm') {
         kind = 'XLSX';
-        const gantt = readGanttWorkbook(buf);
-        ({ project, meta } = ganttToProject(gantt, {}));
-        meta.sheetNames = meta.sheetNames || [gantt.sheetName];
+        let gantt = null;
+        try { gantt = readGanttWorkbook(buf); } catch (err) { if (!/No daily date header/.test(err.message)) throw err; }
+        if (gantt) ({ project, meta } = ganttToProject(gantt, { linkAcrossVessels: !!(opts && opts.linkAcrossVessels) }));
+        else ({ project, meta } = taskSheetToProject(buf)); // task table (Task / Start / End columns), no bar chart
+        meta.sheetNames = meta.sheetNames || [meta.sheetName];
       } else if (head.startsWith('ERMHDR') || ext === 'xer') {
         kind = 'XER';
         ({ project, meta } = xerToProject(decodeXERBytes(bytes), {}));
@@ -176,8 +187,7 @@ export default class App extends React.Component {
         this.importSM(new TextDecoder('utf-8').decode(bytes), name, opts); return;
       }
       meta = meta || {}; meta.parseMs = Math.round(performance.now() - t0);
-      this.finishImport(kind, name, project, meta, kind === 'XLSX' ? buf : null, opts);
-    } catch (err) {
+      this.finishImport(kind, name, project, meta, kind === 'XLSX' && !meta.taskSheet ? buf : null, opts);    } catch (err) {
       console.warn('import failed', err);
       this.setState({ importError: name + ': ' + (err && err.message || String(err)) });
     }
@@ -220,11 +230,18 @@ export default class App extends React.Component {
         actuals ? actuals + ' progressed activities' : null,
         excDays ? excDays + ' calendar exception days' : null,
         skipped ? skipped + ' rows skipped' : null,
-        m.suggestedLinks && m.suggestedLinks.length ? m.suggestedLinks.length + ' cross-vessel links suggested' : null,
+        m.linked ? (m.promotedLinks || []).length + ' cross-vessel links applied'
+          : m.suggestedLinks && m.suggestedLinks.length ? m.suggestedLinks.length + ' cross-vessel links suggested' : null,
       ].filter(Boolean),
       warnings,
+      action: kind === 'XLSX' && m.suggestedLinks && m.suggestedLinks.length ? (m.linked ? 'Unlink vessel handoffs' : 'Link ' + m.suggestedLinks.length + ' vessel handoffs') : null,
     };
   }
+  // Re-import the same workbook with the cross-vessel handoff links on/off (edits since import are dropped, like Reset).
+  relinkImport = () => {
+    const c = this._custom;
+    if (c && c.kind === 'XLSX' && c.raw) this.importFile(new File([c.raw], c.name), { linkAcrossVessels: !c.meta.linked });
+  };
   onImportFile = (e) => {
     const f = e.target.files && e.target.files[0];
     if (f) this.importFile(f);
@@ -245,7 +262,7 @@ export default class App extends React.Component {
     setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
   exportBase() { return this.project.key === 'custom' ? String(this._customName || 'imported').replace(/\.[^.]*$/, '') : this.project.key; }
-  exportRes() { return this.leveled && this.leveled.ok ? this.leveled : this.baseline; }
+  exportRes() { return this.state.display === 'airl' && this.leveled && this.leveled.ok ? this.leveled : this.baseline; }
   day0ISO() { return new Date(this.startUTC()).toISOString().slice(0, 10); }
   onExportCSV = () => {
     if (!this.project || !this.E) return;
@@ -615,7 +632,7 @@ export default class App extends React.Component {
     this.order = E.makeOrder(this.project, this.orderRule);
     this.leveled = null; this.levelEvents = null; this._opt = null;
     this.conv = []; this.log = []; this._dragCache = {}; this._critCache = null;
-    this.scenarios = []; this.activeScenarioId = null; this.changeBaseline = null;
+    this.scenarios = this.loadScenarios(); this.activeScenarioId = null; this.changeBaseline = null;
     this._undo = null;
     this.stopLoop();
     this.setState({
@@ -1479,6 +1496,15 @@ export default class App extends React.Component {
   }
 
   // ---------- scenarios (PlanLab-style named forks) ----------
+  // Stored per project + version. Calendars hold typed arrays, so they are
+  // dropped and rebuilt on restore with the same wd5/all7 recipe accept uses.
+  scenarioKey() { const t = this.agentProjectTag(); return 'airl.scenarios.v1:' + t.project + '|' + t.version + '|' + this.project.name; }
+  saveScenarios() {
+    lsWrite(this.scenarioKey(), (this.scenarios || []).slice(-10).map(s => ({
+      ...s, day0: s.day0 ?? s.project.calendars[s.project.defaultCal].day0, project: { ...s.project, calendars: undefined },
+    })));
+  }
+  loadScenarios() { return lsRead(this.scenarioKey(), []); }
   cloneProject(p) {
     return {
       ...p,
@@ -1520,6 +1546,10 @@ export default class App extends React.Component {
     const sc = (this.scenarios || []).find(s => s.id === id);
     if (!sc) return;
     this.project = this.cloneProject(sc.project);
+    if (!this.project.calendars) {
+      const h = this.project.horizon, E = this.E;
+      this.project.calendars = { wd5: E.makeCalendar('wd5', '5-day week', [1, 1, 1, 1, 1, 0, 0], sc.day0, h), all7: E.makeCalendar('all7', '24/7', [1, 1, 1, 1, 1, 1, 1], sc.day0, h) };
+    }
     this.baseline = this.E.solveCPM(this.project);
     this.order = (sc.order || []).slice();
     this.orderRule = sc.orderRule || 'LST';
@@ -1598,12 +1628,15 @@ export default class App extends React.Component {
   }
 
   // ---------- agent sessions (history), forks, knowledge network ----------
+  // Switching chats mid-reply would drop the pending reply into the other chat.
   agentSessionOpen = (id) => {
+    if (this.state.agent.busy) return;
     const s = this.sessions.get(id); if (!s) return;
     this.setState(st => ({ agent: { ...st.agent, msgs: s.turns, sessionId: id, preset: s.preset || null, view: 'thread' } }));
   };
-  agentSessionNew = () => this.setState(s => ({ agent: { ...s.agent, msgs: [], sessionId: null, preset: null, draft: '', draftRev: s.agent.draftRev + 1, draftRefs: [] } }));
+  agentSessionNew = () => !this.state.agent.busy && this.setState(s => ({ agent: { ...s.agent, msgs: [], sessionId: null, preset: null, draft: '', draftRev: s.agent.draftRev + 1, draftRefs: [] } }));
   agentSessionDelete = (id) => {
+    if (this.state.agent.busy && this.state.agent.sessionId === id) return;
     if (typeof window !== 'undefined' && !window.confirm('Delete this chat?')) return;
     this.sessions.remove(id);
     this.setState(s => ({ agent: { ...s.agent, sessRev: s.agent.sessRev + 1, ...(s.agent.sessionId === id ? { msgs: [], sessionId: null, preset: null } : {}) } }));
@@ -1844,6 +1877,21 @@ export default class App extends React.Component {
     if (q.type === 'summary') {
       return { text: buildProjectSummary(p).text, chips: [] };
     }
+    if (q.type === 'crash_advice') {
+      const ranked = Agent.crashAdvice(p, (id, cut) => this.E.crashWhatIf(p, id, cut, { mode: 'airl', order: this.order }));
+      if (!ranked.length) return { text: 'No activity has crash data (max cut and cost per day) — add it in the Data tab first.' };
+      const lines = ranked.slice(0, 5).map(r => `${r.actId} ${r.name}: cut ${r.cut}${unit} saves ${r.savedWd}${unit} · time + LD ${this.fmtMoney(r.timeSaving + r.penaltySaving)} − crash ${this.fmtMoney(r.crashCost)} = ${r.net >= 0 ? '+' : ''}${this.fmtMoney(r.net)}`);
+      const best = ranked[0];
+      if (best.net <= 0) return { text: 'No crash pays for itself on the current plan:\n' + lines.join('\n') + '\nCrash what-ifs are in the Drag Lab.' };
+      const text = `Best crash on the current plan: ${best.actId} ${best.name}, net ${'+' + this.fmtMoney(best.net)}.\n` + lines.join('\n');
+      const proposal = this.attachProposalImpact({
+        id: 'crash' + Date.now(), status: 'pending', summary: text, kind: 'add_duration_days', chips: [],
+        edits: [{ activityId: best.actId, activityName: best.name, field: 'duration', before: best.dur, after: best.dur - best.cut }],
+        matches: [{ label: best.actId, count: 1, ids: [best.actId] }],
+        scenarioName: `Crash ${best.actId} ${best.cut}d`, editCount: 1,
+      });
+      return { text, matches: proposal.matches, proposal };
+    }
     if (q.type === 'compress_to') {
       const c = Agent.compressionCandidates(p, q, this.baseline || sched);
       if (!c.target) return { text: 'I need a clear milestone/activity to pull in (use #).', chips: q.chips };
@@ -2053,6 +2101,7 @@ export default class App extends React.Component {
     };
     this.scenarios = [...(this.scenarios || []), entry];
     this.activeScenarioId = scId;
+    this.saveScenarios();
     const nEdits = prop.structural ? (prop.rows || []).filter(r => r.field !== 'warning').length : (prop.edits || []).length;
     this.setState(s => {
       const msgs = s.agent.msgs.slice();
@@ -2199,10 +2248,11 @@ export default class App extends React.Component {
               : e.field === 'lag_after' ? 'lag → ' + e.relatedId
               : e.field === 'lag_before' ? 'lag ← ' + e.relatedId
               : e.field === 'add_predecessor' ? 'pred ← ' + e.relatedId
+              : e.field === 'resource' ? 'crew · ' + (e.relatedName || e.relatedId)
               : e.field,
-            before: e.field === 'add_predecessor' ? String(e.before)
+            before: e.field === 'add_predecessor' || e.field === 'resource' ? String(e.before)
               : (e.before + (e.field === 'duration' ? this.unit() : 'd')),
-            after: e.field === 'add_predecessor' ? String(e.after)
+            after: e.field === 'add_predecessor' || e.field === 'resource' ? String(e.after)
               : (e.after + (e.field === 'duration' ? this.unit() : 'd')),
           })),
       } : null,
@@ -3130,12 +3180,15 @@ export default class App extends React.Component {
       smFileRef: this.smFileRef, importError: st.importError || '', onImportFile: this.onImportFile, onExportCSV: this.onExportCSV, onExportXER: this.onExportXER,
       exportItems: this.exportMenuItems().map(it => ({ ...it, onClick: () => { this.setState({ exportOpen: false }); it.onClick(); } })), exportOpen: !!st.exportOpen, onExportToggle: () => this.setState(s => ({ exportOpen: !s.exportOpen, twOpen: false, menu: null })),
       onImportClick: () => this.smFileRef.current && this.smFileRef.current.click(),
-      importSummary: st.importPanel ? st.importSummary : null, onImportPanelClose: () => this.setState({ importPanel: false }), dropOver: !!st.dropOver,
+      importSummary: st.importPanel ? st.importSummary : null, onImportPanelClose: () => this.setState({ importPanel: false }), onImportAction: this.relinkImport, dropOver: !!st.dropOver,
       engineStatus: `engine ok · ${p.activities.length} activities · ${p.resources.length} resources`,
       onLevel: () => this.runLevel(true),
       onOptimize: () => this.runOptimize(),
       optimizeLabel: phase === 'searching' ? (st.anim.playing ? 'Pause search' : 'Resume') : 'Optimize ▸',
       onReset: () => this.reset(),
+      // CPM | AIRL view once a leveled plan exists; switching keeps edits and the leveled plan.
+      viewChips: this.leveled && this.leveled.ok && phase !== 'placing' && phase !== 'searching'
+        ? [['cpm', 'CPM'], ['airl', 'AIRL']].map(([k, label]) => ({ key: k, label, on: st.display === k, onClick: () => this.setState({ display: k }) })) : null,
       simVisible: st.tab === 'sim', dragVisible: st.tab === 'drag', dataVisible: st.tab === 'data', validVisible: st.tab === 'valid', dashVisible: st.tab === 'dash',
       dash: st.tab === 'dash' ? this.dashVals(st, dd, statusText, statusBg, statusColor) : null,
       // priority
@@ -3303,7 +3356,7 @@ export default class App extends React.Component {
     return (
       <div onDragOver={this.onDragOver} onDragLeave={this.onDragLeave} onDrop={this.onDrop} style={{ height: '100vh', minWidth: 1340, display: 'flex', flexDirection: 'column', overflow: 'hidden', background: '#F2EBDD', color: '#16261F', fontFamily: "'Space Grotesk',sans-serif", position: 'relative' }}>
         {v.dropOver ? <div className="drop-overlay"><div className="drop-overlay-box">⬆ Drop schedule file<div className="drop-overlay-sub">.xer · Spider .json · .xlsx / .xlsm · PSPLIB .sm</div></div></div> : null}
-        {v.importSummary ? <ImportPanel s={v.importSummary} onClose={v.onImportPanelClose} /> : null}
+        {v.importSummary ? <ImportPanel s={v.importSummary} onClose={v.onImportPanelClose} onAction={v.onImportAction} /> : null}
         <Header v={v} pv={pv} />
         {v.kpiVisible ? <KpiStrip v={v} /> : null}
         <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>

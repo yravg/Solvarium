@@ -257,6 +257,57 @@ export function detectIntent(message) {
   return { kind: 'unknown', value: 0 };
 }
 
+// ----------------------------------------------------------- crews ("Curing needs 2 laborers")
+// Crew demand lives in a.req[resourceId] = units per day. Crew wording is
+// parsed against the project's resources, so "2 days" never reads as a crew.
+const crewKey = (s) => String(s).toLowerCase().replace(/labour/g, 'labor')
+  .split(/\s+/).map(w => w.replace(/ies$/, 'y').replace(/s$/, '')).join(' ');
+
+// Longest leading phrase (up to 3 words) of `words` that names a resource.
+function leadingResource(project, words) {
+  const toks = String(words || '').trim().split(/\s+/).slice(0, 3);
+  for (let k = toks.length; k >= 1; k--) {
+    const phrase = cleanToken(toks.slice(0, k).join(' ').replace(/^#/, ''));
+    if (!phrase) continue;
+    const r = project.resources.find(x => eqi(x.id, phrase) || crewKey(x.name) === crewKey(phrase));
+    if (r) return { resource: r, used: toks.slice(0, k).join(' ') };
+  }
+  return null;
+}
+
+/** "X needs 2 laborers" / "assign 2 #LAB to X" / "release laborers from X" →
+ *  { qty, resource, scopeText } with the crew words cut out of the scope. */
+export function parseCrewIntent(project, message) {
+  if (!project.resources || !project.resources.length) return null;
+  const text = String(message || '');
+  let m = text.match(/\b(?:needs?|requires?|uses?)\s+(\d+)\s+(?:x\s+)?(.+)$/i);
+  if (m) {
+    const hit = leadingResource(project, m[2]);
+    if (hit) return { qty: parseInt(m[1], 10), resource: hit.resource, scopeText: text.slice(0, m.index) + ' ' + m[2].trim().slice(hit.used.length) };
+  }
+  m = text.match(/\b(?:assign|allocate|add|put)\s+(\d+)\s+(?:x\s+)?(.+?)\s+(?:to|on|onto)\s+(.+)$/i);
+  if (m) {
+    const hit = leadingResource(project, m[2]);
+    if (hit && hit.used.length === m[2].trim().length) return { qty: parseInt(m[1], 10), resource: hit.resource, scopeText: m[3] };
+  }
+  m = text.match(/\b(?:unassign|release|remove)\s+(?:the\s+|all\s+)?(.+?)\s+from\s+(.+)$/i);
+  if (m) {
+    const hit = leadingResource(project, m[1]);
+    if (hit && hit.used.length === m[1].trim().length) return { qty: 0, resource: hit.resource, scopeText: m[2] };
+  }
+  return null;
+}
+
+/** "… with 2 laborers" on a structural add → { req } or { error }. */
+function crewForAdd(project, text) {
+  const m = String(text).match(/\bwith\s+(\d+)\s+(?:x\s+)?(.+)$/i);
+  const hit = m && leadingResource(project, m[2]);
+  if (!hit) return { req: {} };
+  const qty = parseInt(m[1], 10);
+  if (qty > hit.resource.cap) return { error: `${hit.resource.name} capacity is ${hit.resource.cap} — cannot demand ${qty}.` };
+  return { req: qty > 0 ? { [hit.resource.id]: qty } : {}, crewLabel: qty + ' ' + hit.resource.name };
+}
+
 // ----------------------------------------------------------- proposal building
 function successorsOf(project, id) {
   return project.activities.filter(a => (a.preds || []).some(p => p.id === id));
@@ -300,6 +351,15 @@ export function buildEdits(project, targets, op) {
     }
     return edits;
   }
+  if (op.kind === 'set_resource') {
+    for (const a of targets) {
+      if (a.dur <= 0 && op.value > 0) continue; // milestones carry no crew
+      const before = (a.req || {})[op.resourceId] || 0;
+      if (before === op.value) continue;
+      edits.push({ activityId: a.id, activityName: a.name, field: 'resource', before, after: op.value, relatedId: op.resourceId, relatedName: op.resourceName });
+    }
+    return edits;
+  }
   return edits;
 }
 
@@ -326,13 +386,16 @@ export function applyEdits(project, edits) {
       if (!a.preds.some(p => p.id === e.relatedId)) {
         a.preds.push({ id: e.relatedId, type: e.linkType || 'FS', lag: e.lag || 0 });
       }
+    } else if (e.field === 'resource') {
+      if (e.after > 0) a.req[e.relatedId] = e.after;
+      else delete a.req[e.relatedId];
     }
   }
   return { ...project, activities: acts };
 }
 
 // ----------------------------------------------------------- summary
-export function buildSummary(kind, value, chips, targetCount, every) {
+export function buildSummary(kind, value, chips, targetCount, every, resourceName) {
   const hash = (list) => list.map(l => '#' + l).join(', ');
   const wbs = chips.filter(c => c.kind === 'wbs').map(c => c.label);
   const res = chips.filter(c => c.kind === 'resource').map(c => c.label);
@@ -362,15 +425,22 @@ export function buildSummary(kind, value, chips, targetCount, every) {
   if (kind === 'delay_start') return `I will delay ${scope} by ${value} days (as lag on each incoming relationship — the AIRL grid has no start constraints).`;
   if (kind === 'add_lag_after') return `I will add ${value} days lag after ${scope} on each outgoing relationship (${targetCount} activities).`;
   if (kind === 'add_lag_before') return `I will add ${value} days lag before ${scope} on each incoming relationship (${targetCount} activities).`;
+  if (kind === 'set_resource') {
+    return value > 0
+      ? `I will set the ${resourceName} demand of ${scope} to ${value} per day.`
+      : `I will release ${resourceName} from ${scope}.`;
+  }
   return `Edit ${scope}.`;
 }
 
 // ----------------------------------------------------------- full resolution
 let seq = 0;
 export function resolveEditIntent(project, message, filtOverride) {
-  const { kind, value } = detectIntent(message);
+  const crew = parseCrewIntent(project, message);
+  const { kind, value } = crew ? { kind: 'set_resource', value: crew.qty } : detectIntent(message);
   if (kind === 'unknown') return { kind, ok: false };
-  const chips = collectChips(project, message);
+  // the crew words name the resource being set, not the scope
+  const chips = collectChips(project, crew ? crew.scopeText : message);
   let filt = filtOverride || chipsToFilter(chips);
   filt = coerceFilter(filt, message, kind);
   const every = impliesEvery(message) || kind === 'add_lag_after' || kind === 'add_lag_before';
@@ -378,15 +448,18 @@ export function resolveEditIntent(project, message, filtOverride) {
   const warnings = [];
   if (filterIsEmpty(filt)) warnings.push('Empty scope — name a WBS phase, crew, or activity (use #).');
   else if (!targets.length) warnings.push('The scope matched zero activities.');
-  const edits = targets.length ? buildEdits(project, targets, { kind, value }) : [];
-  if (targets.length && !edits.length) {
+  const overCap = crew && crew.qty > crew.resource.cap;
+  if (overCap) warnings.push(`${crew.resource.name} capacity is ${crew.resource.cap} — a demand of ${crew.qty} can never be scheduled.`);
+  const op = crew ? { kind, value, resourceId: crew.resource.id, resourceName: crew.resource.name } : { kind, value };
+  const edits = targets.length && !overCap ? buildEdits(project, targets, op) : [];
+  if (targets.length && !edits.length && !overCap) {
     warnings.push(kind === 'add_lag_after'
       ? 'No outgoing relationships on the matched activities — nothing to lag.'
       : kind === 'add_lag_before' || kind === 'delay_start'
         ? 'No incoming relationships on the matched activities — nothing to change.'
         : 'The operation changes nothing (values already equal).');
   }
-  const summary = buildSummary(kind, value, chips, targets.length, every);
+  const summary = buildSummary(kind, value, chips, targets.length, every, crew && crew.resource.name);
   const matches = [];
   for (const c of chips) {
     const sub = filterActivities(project, chipsToFilter([c]));
@@ -587,6 +660,14 @@ function parseAddNameDur(text) {
 }
 
 export function parseStructural(project, message) {
+  const s = parseStructuralShape(project, message);
+  if (!s || s.error || s.type === 'remove') return s;
+  const crew = crewForAdd(project, message);
+  if (crew.error) return { type: 'add', error: crew.error };
+  return crew.crewLabel ? { ...s, req: crew.req, crewLabel: crew.crewLabel } : s;
+}
+
+function parseStructuralShape(project, message) {
   const text = message.trim();
   const lower = text.toLowerCase();
 
@@ -662,6 +743,16 @@ export function nextActivityId(project) {
 }
 
 export function buildStructuralProposal(project, parsed) {
+  const sp = buildStructuralRows(project, parsed);
+  if (!parsed.crewLabel) return sp;
+  return {
+    ...sp,
+    rows: sp.rows.map(r => r.field === 'added' ? { ...r, after: r.after + ' · ' + parsed.crewLabel } : r),
+    summary: sp.summary + ` Crew: ${parsed.crewLabel} per day.`,
+  };
+}
+
+function buildStructuralRows(project, parsed) {
   const byId = new Map(project.activities.map(a => [a.id, a]));
   if (parsed.type === 'add_multi') {
     const rows = [];
@@ -752,7 +843,7 @@ export function applyStructural(project, structural) {
       if (mode === 'after' || !it.bId) {
         const neu = {
           id: it.newId, name: it.name, dur: it.dur,
-          preds: [{ id: it.aId, type: 'FS', lag: 0 }], req: {}, crash: null,
+          preds: [{ id: it.aId, type: 'FS', lag: 0 }], req: { ...(structural.req || {}) }, crash: null,
           cal: a.cal || project.defaultCal, wbs: it.wbs || a.wbs,
           codes: [],
         };
@@ -761,7 +852,7 @@ export function applyStructural(project, structural) {
       } else if (mode === 'before') {
         const neu = {
           id: it.newId, name: it.name, dur: it.dur,
-          preds: [...(a.preds || []).map(p => ({ ...p }))], req: {}, crash: null,
+          preds: [...(a.preds || []).map(p => ({ ...p }))], req: { ...(structural.req || {}) }, crash: null,
           cal: a.cal || project.defaultCal, wbs: it.wbs || a.wbs,
           codes: [],
         };
@@ -773,7 +864,7 @@ export function applyStructural(project, structural) {
         if (!b) continue;
         const neu = {
           id: it.newId, name: it.name, dur: it.dur,
-          preds: [{ id: it.aId, type: 'FS', lag: 0 }], req: {}, crash: null,
+          preds: [{ id: it.aId, type: 'FS', lag: 0 }], req: { ...(structural.req || {}) }, crash: null,
           cal: a.cal || project.defaultCal, wbs: it.wbs,
           codes: [],
         };
@@ -799,7 +890,7 @@ export function applyStructural(project, structural) {
   const a = byId.get(structural.aId);
   const neu = {
     id: structural.newId, name: structural.name, dur: structural.dur,
-    preds: [], req: {}, crash: null,
+    preds: [], req: { ...(structural.req || {}) }, crash: null,
     cal: a.cal || project.defaultCal, wbs: a.wbs,
   };
   if (structural.mode === 'between') {
@@ -936,6 +1027,23 @@ export function activitiesInMonth(project, schedule, scopeChips, monthOffset = 1
   return { activities: hit, window: { start, end }, allScoped: list };
 }
 
+/** "What should I crash?" — best net saving per crashable activity over cuts
+ *  1..maxCut, best first. `whatIf(id, cut)` is engine.crashWhatIf bound to the
+ *  current order, so the agent never calls the engine itself. */
+export function crashAdvice(project, whatIf) {
+  const out = [];
+  for (const a of project.activities) {
+    if (!a.crash || a.dur <= 0) continue;
+    let best = null;
+    for (let cut = 1; cut <= Math.min(a.crash.maxCut, a.dur); cut++) {
+      const r = whatIf(a.id, cut);
+      if (r && (!best || r.net > best.net)) best = r;
+    }
+    if (best) out.push({ ...best, name: a.name, dur: a.dur });
+  }
+  return out.sort((x, y) => y.net - x.net || y.savedWd - x.savedWd);
+}
+
 export function compressionCandidates(project, q, schedule) {
   const target = queryTargets(project, q)[0];
   if (!target) return { target: null, candidates: [], days: q.days || 0, edits: [], summary: '' };
@@ -993,12 +1101,15 @@ export function matchQuery(project, message, ctx = {}) {
   ) {
     return { type: 'driving_path', activityId: ctx.lastDiagnoseId || null, chips: collectChips(project, message) };
   }
-  const cm = message.match(/(?:accelerate|compress|crash|shorten).+?\b(?:get|make)\s+(.+?)\s+(?:to\s+be\s+)?(\d+(?:\.\d+)?)\s*(day|days|week|weeks)\s+earlier/i);
+  const cm =message.match(/(?:accelerate|compress|crash|shorten).+?\b(?:get|make)\s+(.+?)\s+(?:to\s+be\s+)?(\d+(?:\.\d+)?)\s*(day|days|week|weeks)\s+earlier/i);
   if (cm) {
     let targetText = cm[1].trim().replace(/^(?:the\s+)?/, '');
     const direct = scopeFromText(project, targetText);
     const chips = direct ? [direct] : collectChips(project, message);
     return { type: 'compress_to', chips, chip: chips[0] || null, targetText, days: daysFrom(parseFloat(cm[2]), cm[3]) };
+  }
+  if (/\b(?:what|which)\b.*\b(?:crash|compress|accelerate)\b|\bworth\s+crashing\b|\bcrash\s+(?:advice|options|candidates)\b/.test(lower)) {
+    return { type: 'crash_advice' };
   }
   const month = message.match(/\bshow\s+(?:me\s+)?(.+?)\s+(?:activities\s+)?(?:for\s+)?next\s+month\b/i);
   if (month) {

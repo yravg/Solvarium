@@ -5,7 +5,7 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
-import { readGanttWorkbook, ganttToProject, projectToGanttWorkbook, roundTrip, daysBetween, isoToSerial, serialToIso, parseTextDate } from '../src/io/xlsxGantt.js';
+import { readGanttWorkbook, ganttToProject, taskSheetToProject, projectToGanttWorkbook, roundTrip, daysBetween, isoToSerial, serialToIso, parseTextDate } from '../src/io/xlsxGantt.js';
 import { solveCPM } from '../src/engine/engine.js';
 import { clientFixture } from './fixtures.mjs';
 
@@ -209,6 +209,39 @@ section('(6) synthetic: text header · date1904 · multi-row merge · fresh coun
     `date1904 workbook: header ${g1904.dateHeader.startDate}, V2 start ${vesselOf(g1904, /Two/)?.spans[0]?.start}`);
   const rt = roundTrip(buf);
   ok(rt.ok, `synthetic roundTrip ok: ${JSON.stringify(rt.diff)}`);
+  // header with no date row, only month labels ('Jan-2027') over day numbers 1..31
+  const monthSx = sx.replace(/<row r="2"[^>]*>.*?<\/row>/, '<row r="2"/>');
+  const gMonth = readGanttWorkbook(zip(monthSx));
+  ok(gMonth.dateHeader.startDate === base.dateHeader.startDate && gMonth.dateHeader.endDate === base.dateHeader.endDate && vesselOf(gMonth, /Two/)?.spans[0]?.start === '2027-01-31',
+    `month label + day-of-month header: ${gMonth.dateHeader.startDate}→${gMonth.dateHeader.endDate}, V2 start ${vesselOf(gMonth, /Two/)?.spans[0]?.start}`);
+  // a hidden 'Rev.09' sheet with no date header in front of the live sheet is skipped
+  const wbHidden = strFromU8(pkg['xl/workbook.xml']).replace('<sheets>', '<sheets><sheet name="Rev.09 (old)" sheetId="9" state="hidden" r:id="rIdOld"/>');
+  const relsHidden = strFromU8(pkg['xl/_rels/workbook.xml.rels']).replace('</Relationships>', '<Relationship Id="rIdOld" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet9.xml"/></Relationships>');
+  const gHidden = readGanttWorkbook(zipSync({ ...pkg, 'xl/workbook.xml': strToU8(wbHidden), 'xl/_rels/workbook.xml.rels': strToU8(relsHidden),
+    'xl/worksheets/sheet9.xml': strToU8('<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>old</t></is></c></row></sheetData></worksheet>') }));
+  ok(gHidden.sheetName === 'REV SYN', `auto-pick skips header-less sheets: picked "${gHidden.sheetName}"`);
+  // two rows with the same label stay two rows through export
+  const dupBuf = zip(sx.replace(/>Vessel Two</g, '>Vessel One<'));
+  const rtDup = roundTrip(dupBuf);
+  ok(rtDup.ok && rtDup.reread.rows.filter(r => r.kind === 'vessel').length === 2, `duplicate row labels round-trip as 2 rows: ${JSON.stringify(rtDup.diff)}`);
+  // task table (Task / Start / End with hours, no bar chart): readGanttWorkbook refuses, taskSheetToProject reads it
+  const at = (iso, h = 0) => isoToSerial(iso) + h / 24;
+  const cell = (ref, v) => typeof v === 'number' ? `<c r="${ref}"><v>${v}</v></c>` : `<c r="${ref}" t="inlineStr"><is><t>${v}</t></is></c>`;
+  const trow = (r, ...vals) => `<row r="${r}">${vals.map((v, i) => v == null ? '' : cell('ABCD'[i] + r, v)).join('')}</row>`;
+  const taskXml = '<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'
+    + trow(2, 'Synthetic task plan') + trow(3, 'Task', 'Start(Calculated)', 'End(Calculated)', 'Progress') + trow(4, 'Phase A')
+    + trow(5, 'Mobilise', at('2027-01-01', 8), at('2027-01-02', 12), 1) // 2 days
+    + trow(6, 'Lift', at('2027-01-04'), at('2027-01-05'), 0)             // ends at 00:00 → 1 day, FS lag 1
+    + trow(7, 'Survey', at('2027-01-04', 6), at('2027-01-04', 18), 0)     // overlaps Lift → SS lag 0
+    + '</sheetData></worksheet>';
+  const taskBuf = zip(taskXml);
+  let refused = ''; try { readGanttWorkbook(taskBuf); } catch (e) { refused = e.message; }
+  const ts = taskSheetToProject(taskBuf), byId = Object.fromEntries(ts.project.activities.map(a => [a.id, a]));
+  const tsCpm = solveCPM(ts.project);
+  ok(/No daily date header/.test(refused) && ts.meta.taskSheet && ts.meta.day0 === '2027-01-01' && ts.project.name === 'Synthetic task plan'
+    && byId.R5.dur === 2 && byId.R5.wbs === 'Phase A' && byId.R6.dur === 1 && byId.R6.preds[0].type === 'FS' && byId.R6.preds[0].lag === 1
+    && byId.R7.preds[0].type === 'SS' && byId.R7.preds[0].id === 'R6' && tsCpm.ES.R6 === 3 && tsCpm.ES.R7 === 3 && tsCpm.makespan === 4 && ts.project.resources[0].cap === 2,
+    `task sheet: durs ${byId.R5.dur}/${byId.R6.dur}/${byId.R7.dur}, R6 ${byId.R6.preds[0].type}+${byId.R6.preds[0].lag}, R7 ${byId.R7.preds[0].type}, ES R6/R7 ${tsCpm.ES.R6}/${tsCpm.ES.R7}, CPM ${tsCpm.makespan} d, cap ${ts.project.resources[0].cap}`);
 });
 
 console.log(`\n${pass} passed, ${fail} failed, ${skip} skipped`);
