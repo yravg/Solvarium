@@ -114,9 +114,12 @@ Regenerate its payload with `node scripts/build-singlefile.mjs out.html`.
   earliest not-started critical activity 10 wd, re-solve, the finish must
   move by the same amount). #13 is schedule density over working activities.
   Health score + Markdown report on the Validation tab.
-- **Client data policy**: `app/public/data/` holds client schedules and is
-  gitignored. The Projects tab shows that library only when
-  `app/public/data/manifest.json` exists. Real P6/Excel test fixtures stay in
+- **Client data policy**: client schedules are read in place. The Projects
+  tab's "Project folders" shelf (`app/library.mjs`, 2026-09-29) lists every
+  file under the folders in gitignored `app/library.local.json` (default
+  `AIRL_P6_DIR`) by origin: P6 / Excel / Spider / PSPLIB / Other. It
+  replaced the `app/public/data/manifest.json` shelf of three condensed
+  JSONs. Real P6/Excel test fixtures stay in
   the owner's OneDrive and are read through `AIRL_P6_DIR`; tests skip what is
   missing. Client names already appear in history before v1.1.0 (test fixture
   file names, io READMEs, the old hard-coded library list); the data files

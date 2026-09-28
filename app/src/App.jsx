@@ -32,7 +32,7 @@ import AgentDrawer from './views/AgentDrawer.jsx';
 import Rail from './views/Rail.jsx';
 import ImportPanel from './views/ImportPanel.jsx';
 import { ProjectsHome, ProjectsDialogs } from './projects/ProjectsTab.jsx';
-import { createStore, catalogEntry, isTutorial, latestCutoff, reviveProject } from './projects/store.js';
+import { createStore, catalogEntry, isTutorial, latestCutoff } from './projects/store.js';
 import { decodeXERBytes, xerToProject } from './io/xer.js';
 import { spiderToProject, projectToSpiderJSON, projectToSpiderTabText } from './io/spider.js';
 import { readGanttWorkbook, ganttToProject, taskSheetToProject, projectToGanttWorkbook } from './io/xlsxGantt.js';
@@ -152,11 +152,11 @@ export default class App extends React.Component {
     fetch('/uploads/j12051_2.sm').then(r => (r.ok ? r.text() : null)).then(t => { if (t && !this._custom) takeSM(t); }).catch(() => {});
   }
   importSM(text, name, opts) {
-    try { this.E.parseSM(text); } catch (err) { this.setState({ importError: name + ': ' + err.message }); return; }
+    try { this.E.parseSM(text); } catch (err) { const msg = name + ': ' + err.message; this.setState({ importError: msg }); return msg; }
     const project = this.E.buildFromSMText(text, name);
     this.finishImport('SM', name, project, { warnings: [] }, text, opts);
   }
-  // Detect the format from name + content, build the project, and load it.
+  // Detect the format from name + content, build the project, and load it. Returns the error text on failure.
   async importFile(file, opts) {
     const name = file.name || 'import';
     const ext = (name.match(/\.([^.]+)$/) || [, ''])[1].toLowerCase();
@@ -184,12 +184,14 @@ export default class App extends React.Component {
         if (!obj || !Array.isArray(obj.activities)) throw new Error('JSON has no "activities" array (expected a Spider Project export)');
         ({ project, meta } = spiderToProject(obj, {}));
       } else {
-        this.importSM(new TextDecoder('utf-8').decode(bytes), name, opts); return;
+        return this.importSM(new TextDecoder('utf-8').decode(bytes), name, opts);
       }
       meta = meta || {}; meta.parseMs = Math.round(performance.now() - t0);
       this.finishImport(kind, name, project, meta, kind === 'XLSX' && !meta.taskSheet ? buf : null, opts);    } catch (err) {
       console.warn('import failed', err);
-      this.setState({ importError: name + ': ' + (err && err.message || String(err)) });
+      const msg = name + ': ' + (err && err.message || String(err));
+      this.setState({ importError: msg });
+      return msg;
     }
   }
   finishImport(kind, name, project, meta, raw, opts) {
@@ -503,22 +505,14 @@ export default class App extends React.Component {
       if (key === 'blank') this.projGo(p);
     } catch (err) { this.projErr(err); }
   };
-  projCreateFromLibrary = async (libEntry) => {
+  // Project folders shelf: stream the file from its folder (library.mjs) and import it in place;
+  // toProject also saves a My-projects copy, like Import.
+  projOpenLibraryFile = async (f, toProject) => {
     try {
-      const emb = typeof window !== 'undefined' && window.__AIRL_EMBED__ && window.__AIRL_EMBED__[libEntry.embedKey];
-      let project;
-      if (emb) {
-        project = reviveProject(this.E, JSON.stringify(emb));
-      } else {
-        const resp = await fetch(libEntry.url);
-        if (!resp.ok) throw new Error('Failed to fetch ' + libEntry.url + ' (' + resp.status + ')');
-        const raw = await resp.text();
-        project = reviveProject(this.E, raw);
-      }
-      const p = await this.projApi.createProject({ project, code: libEntry.code, name: project.name || libEntry.name, industry: libEntry.industry || 'Offshore EPCI' });
-      await this.projLoad();
-      this.projUiSet({ new: false, nav: false });
-      this.projGo(p);
+      const r = await fetch('/api/library/file?' + new URLSearchParams({ root: f.root, rel: f.rel }));
+      if (!r.ok) throw new Error(f.name + ': ' + (await r.text() || r.status));
+      const err = await this.importFile(new File([await r.blob()], f.name), { toProject });
+      if (err) throw new Error(err);
     } catch (err) { this.projErr(err); }
   };
   projOnTour = async (mode) => {
@@ -602,7 +596,7 @@ export default class App extends React.Component {
       activeId: a ? a.project.id : null, activeProject: a ? a.project : null, activeCutoff: a ? a.cutoff : null,
       navOpen: u.nav, newOpen: u.new, propsOpen: u.props, tourFor: u.tourFor, deleteFor: u.deleteFor,
       setNav: (b) => this.projUiSet({ nav: b }), setNew: (b) => this.projUiSet({ new: b }), setProps: (b) => this.projUiSet({ props: b }),
-      open: this.projGo, requestOpen: this.projRequestOpen, createFrom: this.projCreateFrom, createFromLibrary: this.projCreateFromLibrary, onTour: this.projOnTour,
+      open: this.projGo, requestOpen: this.projRequestOpen, createFrom: this.projCreateFrom, openLibraryFile: this.projOpenLibraryFile, onTour: this.projOnTour,
       duplicate: this.projDuplicate, askDelete: (p) => this.projUiSet({ deleteFor: p }), cancelDelete: () => this.projUiSet({ deleteFor: null }),
       confirmDelete: this.projConfirmDelete, saveVersion: this.projSaveVersion, patchCutoff: this.projPatchCutoff, saveNavMeta: this.projSaveNavMeta,
       importClick: () => this.projFileRef.current && this.projFileRef.current.click(), projFileRef: this.projFileRef,

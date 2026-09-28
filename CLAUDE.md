@@ -140,12 +140,16 @@ From `app/`:
   project modal, tour prompt, typed-code delete, version picker. An open
   version is `this._custom.proj` (kind 'PRJ'). Tests: `npm run test:projects`,
   `node scripts/test-projects-ui.mjs` (dev server up).
-- Client data policy: `app/public/data/` is gitignored and stays on the
-  owner's machine. It holds `manifest.json` ({ title, lead, projects }) and
-  the client project JSONs; the Projects tab shows that library shelf only
-  when the manifest loads. `vite build` deletes `dist/data/` (plugin in
-  `vite.config.js`). Never commit client schedules or copy P6 fixtures into
-  the repo.
+- Client data policy: client schedules stay in their own folders. The
+  Projects tab's "Project folders" shelf lists every file under the folders
+  in `app/library.local.json` (`{ "folders": [...] }`, gitignored; default
+  `AIRL_P6_DIR`), grouped P6 (.xer) / Excel / Spider (.json, .sprj) /
+  PSPLIB (.sm + PSPLIB .xer) / Other, and opens them in place through the
+  dev/preview server (`app/library.mjs`: `/api/library`,
+  `/api/library/file`). Static builds have no /api, so the shelf hides.
+  `app/public/data/` (gitignored, old manifest shelf) is no longer read;
+  `vite build` still deletes `dist/data/`. Never commit client schedules or
+  copy P6 fixtures into the repo.
 - Durations/lags are integer working days on the engine's day grid; day 0 =
   project start (KPI date picker, default 2024-07-15).
 - Accepting a proposal rebuilds calendars/horizon like DataTab's Apply, then

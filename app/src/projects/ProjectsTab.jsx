@@ -2,20 +2,111 @@ import React, { useState, useEffect } from 'react';
 import './projects.css';
 import { CATALOG, isTutorial, isDemoGalleryProject, latestCutoff, fmtDate, ago } from './store.js';
 
-// Local project library. Client schedules are never committed: app/public/data/
-// is gitignored and holds manifest.json ({ title, lead, projects: [...] }) plus
-// one project JSON per entry. Without the manifest the shelf is hidden.
-function useLocalLibrary() {
+// Project folders (library.mjs): every file under the configured folders, read in
+// place, grouped by the origin of the import file. Without the dev server's
+// /api/library (static build) the shelf is hidden.
+const LIB_CATS = [['p6', 'P6', '.xer'], ['excel', 'Excel', '.xlsx · .xlsm · .xlsb'], ['spider', 'Spider Project', '.json · .sprj'], ['psplib', 'PSPLIB', '.sm · PSPLIB .xer'], ['other', 'Other files', 'decks, mail, archives']];
+const OPENABLE = /\.(xer|sm|json|xlsx|xlsm)$/i;
+const WHY_NOT = { xlsb: 'binary workbook: save as .xlsx', sprj: 'Spider native: export .json', xls: 'old workbook: save as .xlsx' };
+const LIB_CAP = 500;
+const TOP = '(top folder)';
+const fmtSize = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
+
+function useFolderLibrary() {
   const [lib, setLib] = useState(null);
+  const [scan, setScan] = useState(0);
   useEffect(() => {
     let live = true;
-    fetch('/data/manifest.json')
+    fetch('/api/library')
       .then(r => (r.ok ? r.json() : null))
-      .then(m => { if (live && m && Array.isArray(m.projects) && m.projects.length) setLib(m); })
-      .catch(() => {}); // missing or not JSON (dev server SPA fallback) → no shelf
+      .then(m => {
+        if (!live || !m || !Array.isArray(m.files)) return;
+        const many = m.roots.length > 1;
+        const files = m.files.map(f => {
+          const i = f.rel.lastIndexOf('/');
+          const base = m.roots[f.root].dir.split(/[\\/]/).pop();
+          return { ...f, id: f.root + ':' + f.rel, name: f.rel.slice(i + 1), dir: (many ? base + ' / ' : '') + (i < 0 ? TOP : f.rel.slice(0, i)) };
+        });
+        setLib({ roots: m.roots, files });
+      })
+      .catch(() => {}); // no /api (static build) or not JSON → no shelf
     return () => { live = false; };
-  }, []);
-  return lib;
+  }, [scan]);
+  return [lib, () => setScan(n => n + 1)];
+}
+
+function FolderLibrary({ pv }) {
+  const [lib, rescan] = useFolderLibrary();
+  const [cat, setCat] = useState('p6');
+  const [dir, setDir] = useState(null);
+  const [q, setQ] = useState('');
+  const [busy, setBusy] = useState(null);
+  if (!lib) return null;
+  const inCat = lib.files.filter(f => f.cat === cat);
+  const byDir = new Map();
+  for (const f of inCat) byDir.set(f.dir, (byDir.get(f.dir) || 0) + 1);
+  const dirs = [...byDir].sort((a, b) => (b[0] === TOP) - (a[0] === TOP) || a[0].localeCompare(b[0], undefined, { numeric: true }));
+  const curDir = dirs.some(d => d[0] === dir) ? dir : (dirs[0] || [null])[0];
+  const needle = q.trim().toLowerCase();
+  const all = needle ? inCat.filter(f => f.rel.toLowerCase().includes(needle)) : inCat.filter(f => f.dir === curDir);
+  const rows = all.slice(0, LIB_CAP);
+  const hidden = lib.roots.reduce((n, r) => n + (r.hidden || 0), 0);
+  const open = async (f, toProject) => {
+    if (busy) return;
+    setBusy(f.id);
+    try { await pv.openLibraryFile(f, toProject); } finally { setBusy(null); }
+  };
+  return (
+    <>
+      <h3>Project folders</h3>
+      <p className="projects-lead">
+        {lib.roots.map(r => r.dir + (r.error ? ' (' + r.error + ')' : '')).join(' · ')} · {lib.files.length} files{hidden ? ' · ' + hidden + ' macOS metadata files (._*, .DS_Store) not listed' : ''} · read in place, nothing copied ·{' '}
+        <button className="linkish" onClick={rescan}>Rescan</button>
+      </p>
+      <div className="lib-panel" data-testid="folder-library">
+        <div className="nav-storages">
+          {LIB_CATS.map(([k, label, exts]) => (
+            <button key={k} className={cat === k ? 'active' : ''} onClick={() => { setCat(k); setDir(null); }} data-testid={'lib-cat-' + k}>
+              <span className="lib-cat-name">{label}<b>{lib.files.filter(f => f.cat === k).length}</b></span>
+              <span className="lib-cat-ext">{exts}</span>
+            </button>
+          ))}
+        </div>
+        <div className="nav-storages lib-dirs">
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={'Search ' + inCat.length + ' files'} aria-label="Search files" />
+          {dirs.map(([d, n]) => (
+            <button key={d} className={!needle && d === curDir ? 'active' : ''} onClick={() => { setDir(d); setQ(''); }} title={d}>
+              <span className="lib-dir">{d}</span><b>{n}</b>
+            </button>
+          ))}
+          {!dirs.length ? <div className="lib-none">No files of this type.</div> : null}
+        </div>
+        <div className="nav-scroll">
+          <table className="nav-table">
+            <thead><tr><th>NAME</th>{needle ? <th>FOLDER</th> : null}<th>SIZE</th><th>MODIFIED</th><th></th></tr></thead>
+            <tbody>
+              {rows.map(f => {
+                const ext = f.name.split('.').pop().toLowerCase();
+                const can = OPENABLE.test(f.name);
+                return (
+                  <tr key={f.id} className={can ? '' : 'lib-off'} onDoubleClick={() => can && open(f, false)} data-testid={'lib-file-' + f.name}>
+                    <td title={f.rel}>{f.name}</td>
+                    {needle ? <td className="mono">{f.dir}</td> : null}
+                    <td className="mono">{fmtSize(f.size)}</td>
+                    <td className="mono">{fmtDate(new Date(f.mtime).toISOString().slice(0, 10))}</td>
+                    <td className="lib-act">{busy === f.id ? 'Opening…' : can ? (
+                      <><button className="linkish" onClick={() => open(f, false)}>Open</button><button className="linkish" onClick={() => open(f, true)} title="Import and save a copy in My projects">+ My projects</button></>
+                    ) : (WHY_NOT[ext] || 'not a schedule')}</td>
+                  </tr>
+                );
+              })}
+              {all.length > rows.length ? <tr><td colSpan={5} className="lib-none">{all.length - rows.length} more: refine the search.</td></tr> : null}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </>
+  );
 }
 
 // Views of the one projects collection (pv.rows). App owns rows + handlers (see App.projVals).
@@ -62,34 +153,10 @@ function CatalogCard({ c, pv }) {
   );
 }
 
-function LibraryCard({ g, pv }) {
-  const [loading, setLoading] = useState(false);
-  const handle = async () => {
-    if (loading || !pv.createFromLibrary) return;
-    setLoading(true);
-    try { await pv.createFromLibrary(g); } finally { setLoading(false); }
-  };
-  return (
-    <div className="project-card template" role="button" tabIndex={0} onClick={handle} onKeyDown={keyOpen(handle)} data-testid={'lib-card-' + g.code} style={{ opacity: loading ? 0.6 : 1 }}>
-      <div className="project-card-top">
-        <div>
-          <div className="project-name">{g.icon} {g.name}</div>
-          <div className="project-industry">{g.industry}</div>
-        </div>
-        <span className="project-chip">{g.code}</span>
-      </div>
-      <div className="project-meta">{g.tags}</div>
-      <div className="project-meta">{g.desc}</div>
-      <div className="project-card-foot"><span>{loading ? 'Loading…' : 'Library · opens a copy'}</span></div>
-    </div>
-  );
-}
-
 export function ProjectsHome({ pv }) {
   const mine = pv.rows.filter(p => !isDemoGalleryProject(p)).sort((a, b) => a.code.localeCompare(b.code));
   const demos = pv.rows.filter(isDemoGalleryProject);
   const open = pv.rows.find(p => p.id === pv.activeId);
-  const lib = useLocalLibrary();
   return (
     <div className="ydcs ydcs-page">
       <div className="projects-home">
@@ -113,13 +180,7 @@ export function ProjectsHome({ pv }) {
         )}
         <h3>Templates</h3>
         <div className="projects-grid">{CATALOG.filter(c => c.shelf === 'templates').map(c => <CatalogCard key={c.key} c={c} pv={pv} />)}</div>
-        {lib ? (
-          <>
-            <h3>{lib.title || 'Project library'}</h3>
-            {lib.lead ? <p className="projects-lead">{lib.lead}</p> : null}
-            <div className="projects-grid">{lib.projects.map(g => <LibraryCard key={g.key} g={g} pv={pv} />)}</div>
-          </>
-        ) : null}
+        <FolderLibrary pv={pv} />
         <h3>Demos</h3>
         <p className="projects-lead">Sample schedules: a construction job and PSPLIB benchmarks. Opening one clones it; the catalog stays read-only.</p>
         <div className="projects-grid">
