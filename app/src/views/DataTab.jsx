@@ -74,7 +74,7 @@ export default function DataTab({ v }) {
           <span style={headCell}>CAL</span>
           <span style={headCell}>PREDECESSORS (id·type·lag)</span>
           {v.dResHead.map(h => (
-            <span key={h.key} style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: h.color, textAlign: 'right' }}>{h.label}</span>
+            <span key={h.key} title={h.title} style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.04em', color: h.color, textAlign: 'right', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{h.label}</span>
           ))}
         </div>
         <div style={{ flex: 1, overflowY: 'auto' }}>
@@ -89,7 +89,7 @@ export default function DataTab({ v }) {
                 <option value="wd5">5-day</option>
                 <option value="all7">24/7</option>
               </select>
-              <input key={a.predsKey} defaultValue={a.preds} onBlur={a.onPreds} style={cellInput} />
+              <input key={a.predsKey} defaultValue={a.preds} onBlur={a.onPreds} title={a.predErr || a.predTip} data-bad={a.predErr ? '1' : undefined} data-testid={'pred-' + a.id} style={a.predErr ? { ...cellInput, borderColor: '#D9482B', boxShadow: '0 0 0 1px #D9482B' } : cellInput} />
               {a.reqCells.map(c => (
                 <input key={c.key} defaultValue={c.val} onBlur={c.onBlur} style={{ ...cellInput, padding: '4px 5px', textAlign: 'right' }} />
               ))}
