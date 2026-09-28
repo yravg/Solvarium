@@ -16,7 +16,8 @@
     "test:xlsx": "node scripts/test-xlsx.mjs",
     "test:progress": "node scripts/test-progress.mjs",
     "test:projects": "node scripts/test-projects.mjs",
-    "test:arcl": "node scripts/test-arcl.mjs"
+    "test:arcl": "node scripts/test-arcl.mjs",
+    "test:shell": "node scripts/test-shell.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3",
