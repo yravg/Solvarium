@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { createStore, reviveProject, serializeProject, isDemoGalleryProject } from '../src/projects/store.js';
+import { categorize, resolveLibraryFile } from '../library.mjs';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -57,6 +58,17 @@ await api.deleteProject(demo.id, demo.code);
 ok((await api.loadVersion(dup.cutoffs[0].id)).project.activities.length === 32, 'duplicate survives source delete');
 ok(api.audit().length === 2, 'deletes audited');
 await throws(() => api.patchProject(dup.id, { code: 'NEW' }), /already used/, 'code stays unique on edit');
+
+console.log('project folders');
+const CATS = {
+  'P4 EPCI 1E 2412-F-9.xer': 'p6', 'SP Demo/1km_road_1.xer': 'p6', 'P6 24.12/EC00501.XER': 'p6',
+  'psplib/j30.sm/j301_1.sm': 'psplib', 'planlabai_dataset/sm_and_xer-20240717/j30.tgz/j3010_1.xer': 'psplib', 'j12051_2.xer': 'psplib', 'psplib/any.xer': 'psplib',
+  'Excel gantt chart/Rev 08.xlsm': 'excel', 'a/b.xlsx': 'excel', 'P1 Project/x.xlsb': 'excel',
+  'SP Demo/1km_road_1.json': 'spider', 'SP Demo/Building.001.sprj': 'spider',
+  'x/deck.pptx': 'other', 'note.txt': 'other', 'x.zip': 'other', 'x.pdf': 'other',
+};
+for (const [rel, cat] of Object.entries(CATS)) ok(categorize(rel) === cat, rel + ' → ' + cat);
+ok(resolveLibraryFile(0, '../outside.xer') === null && resolveLibraryFile(0, '..') === null && resolveLibraryFile(9, 'a.xer') === null, 'library file paths cannot leave their folder');
 
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');
 process.exit(fails ? 1 : 0);
