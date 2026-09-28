@@ -3,6 +3,24 @@
 ## Unreleased
 
 ### Added
+- Crews from chat: "#A12 needs 3 laborers", "Assign 2 #CRP to #A14" and
+  "Release carpenters from #A14" propose crew-demand edits (one row per
+  activity, before/after units per day); a structural add takes "with 2
+  laborers" so new activities are no longer flagged by the DCMA unassigned-
+  work check. Demand above a resource's capacity is refused.
+- Crash advice with money: "What should I crash?" ranks every crashable
+  activity by net saving (time + LD saving minus crash cost, AIRL on the
+  current order, same numbers as the Drag Lab) and proposes the best cut.
+- Scenarios (per project + version, last 10) and the updates feed now
+  survive a reload.
+- Templates `assign-crew` and `crash-advice` (72 in the catalog).
+
+### Fixed
+- Opening, starting or deleting the current chat while a reply is pending is
+  blocked, so the reply can no longer land in another chat.
+- `test-projects-ui.mjs` drives the contentEditable composer instead of the
+  removed textarea.
+
 - Agent v2: chat history (sessions with day buckets, search, fork, delete),
   13 task presets, reference chips on every reply, lessons learned from
   accepted proposals that resurface on the same scope across projects, a
