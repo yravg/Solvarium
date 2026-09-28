@@ -3,8 +3,8 @@ import React from 'react';
 const mono = "'IBM Plex Mono',monospace";
 const BADGE = { XER: '#2F6B4F', SPJ: '#B4451F', XLSX: '#1F6B8A', SM: '#5C6B60' };
 
-// Import summary panel — floats top-right after a file import; read-only, dismissable.
-export default function ImportPanel({ s, onClose }) {
+// Import summary panel — floats top-right after a file import; dismissable, with an optional re-import action.
+export default function ImportPanel({ s, onClose, onAction }) {
   if (!s) return null;
   return (
     <div className="import-panel" data-testid="import-panel">
@@ -25,6 +25,11 @@ export default function ImportPanel({ s, onClose }) {
       {s.flags.length ? (
         <div style={{ padding: '6px 14px 2px', display: 'flex', flexWrap: 'wrap', gap: 5 }}>
           {s.flags.map(f => <span key={f} style={{ fontFamily: mono, fontSize: 9.5, padding: '2px 7px', borderRadius: 10, background: '#3A2A1A', color: '#F0C9A0', border: '1px solid #6B4A2A' }}>{f}</span>)}
+        </div>
+      ) : null}
+      {s.action && onAction ? (
+        <div style={{ padding: '4px 14px 2px' }}>
+          <button onClick={onAction} data-testid="import-action" title="Re-imports the workbook; edits since import are dropped" style={{ fontFamily: mono, fontSize: 10, padding: '3px 9px', borderRadius: 4, border: '1px solid #6B4A2A', background: 'transparent', color: '#F0C9A0', cursor: 'pointer' }}>{s.action}</button>
         </div>
       ) : null}
       {s.warnings.length ? (

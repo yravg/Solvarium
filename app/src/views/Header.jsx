@@ -49,6 +49,7 @@ export default function Header({ v, pv }) {
             <button onClick={v.onTwToggle} title="Optimizer search settings" className={'btn' + (v.twOpen ? ' on' : '')}>⚙ Search</button>
             {v.twOpen ? <SearchSettings v={v} /> : null}
           </div>
+          {v.viewChips ? <div className="seg" title="Show / export the CPM (unleveled) or the AIRL leveled schedule" data-testid="view-chips">{v.viewChips.map(c => <button key={c.key} onClick={c.onClick} className={'pill' + (c.on ? ' on' : '')}>{c.label}</button>)}</div> : null}
           <button onClick={v.onLevel} className="btn">Level · AIRL</button>
           <button onClick={v.onOptimize} className="btn primary">{v.optimizeLabel}</button>
           <button onClick={v.onReset} className="btn ghost">Reset</button>
@@ -59,7 +60,7 @@ export default function Header({ v, pv }) {
               <div className="export-menu" data-testid="export-menu">
                 <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9.5, fontWeight: 600, letterSpacing: '.14em', color: 'var(--accent)', padding: '4px 10px 6px' }}>EXPORT SCHEDULE</div>
                 {(v.exportItems || []).map(it => <button key={it.key} onClick={it.onClick} className="export-item" data-testid={'export-' + it.key}>{it.label}</button>)}
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--ink-muted)', padding: '6px 10px 4px', lineHeight: 1.4 }}>Uses the leveled schedule when one exists, else CPM. Day 0 = the start date in the KPI strip.</div>
+                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--ink-muted)', padding: '6px 10px 4px', lineHeight: 1.4 }}>Uses the schedule on screen: AIRL leveled or CPM (toggle next to Level). Day 0 = the start date in the KPI strip.</div>
               </div>
             ) : null}
           </div>
