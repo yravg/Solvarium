@@ -8,6 +8,7 @@ import { datasets, solveCPM } from '../src/engine/engine.js';
 import { simulate, prepare } from '../src/analysis/risk/mc.js';
 import { checkOmlp, makeRng, inverse, pct } from '../src/analysis/risk/sample.js';
 import { spearman } from '../src/analysis/risk/correlate.js';
+import { fnv1a } from '../src/analysis/risk/fingerprint.js';
 import { percentiles, probBy, ssiTornado, crucialityTornado, pathTable, convergence, heuristic } from '../src/analysis/risk/sensitivity.js';
 import { makeAnalysisContext } from '../src/analysis/context.js';
 
@@ -26,6 +27,8 @@ const r3 = simulate(P, { inputs }, { iterations: 400, seed: 8 });
 ok(r1.ok && JSON.stringify(percentiles(r1, 0)) === JSON.stringify(percentiles(r2, 0)), 'same seed and iterations → identical P-values');
 ok(JSON.stringify(r1.finish[0]) !== JSON.stringify(r3.finish[0]), 'different seed → different draws');
 const pv = percentiles(r1, 0);
+ok(/^[0-9a-f]{8}$/.test(r1.fingerprint) && r1.fingerprint === r2.fingerprint && r1.fingerprint !== r3.fingerprint, `same seed → same fingerprint (${r1.fingerprint}); another seed → another (${r3.fingerprint})`);
+ok(fnv1a('') === '811c9dc5' && fnv1a('a') === 'e40c292c', 'FNV-1a reference values');
 ok(pv[10] <= pv[50] && pv[50] <= pv[80] && pv[80] <= pv[90], 'P10 ≤ P50 ≤ P80 ≤ P90');
 ok(pv[80] >= solveCPM(P).EF[r1.tracked[0]], 'P80 at or after the deterministic finish when every spread is ≥ ML');
 const zero = simulate(P, {}, { iterations: 50, seed: 1 });
