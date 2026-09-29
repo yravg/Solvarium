@@ -5,7 +5,7 @@
 // ponytail: the engine grid is whole working days, so sampled durations round to days; the
 // minute-resolution analysis CPM (F01) plugs in here once parity has landed.
 import { solveCPM, airl, airlCritical, makeOrder, makeCalendar, wdBefore } from '../../engine/engine.js';
-import { makeRng, inverse, sample, pct } from './sample.js';
+import { makeRng, inverse, sample, pct, checkOmlp } from './sample.js';
 import { groupIndex, drawUniforms } from './correlate.js';
 import { runFingerprint } from './fingerprint.js';
 
@@ -23,6 +23,11 @@ const isLOE = a => a.kind === 'LOE';
  *   tracked:  [actId]  finish dates to keep per iteration (default: terminal + zero-duration milestones)
  *   mode:     'pre' | 'post'   mitigation state of the register
  * }
+ *
+ * simulate() result (besides the per-iteration arrays): { ok, iterations, seed, fingerprint,
+ *   modelled:[actId], unmodelled:[actId] (live, no range, run deterministic),
+ *   skipped:[{ id, reason: 'unknown' | 'complete' | 'loe' | 'range', detail }] (inputs given but not sampled) }
+ * or { ok:false, error } when the schedule cannot be solved.
  */
 // A branch's fragnet in chain order: the branch itself (name, O/ML/P), then its steps [{ name, o, ml, p }].
 // aid = the simulation-only activity id ('BR:B1', 'BR:B1.1', …); these never reach the deterministic schedule.
@@ -76,7 +81,13 @@ export function prepare(project, cfg = {}) {
   const p = { ...project, activities: acts, calendars, horizon: H, resources: project.resources || [] };
   const det = solveCPM(p);
   if (!det.ok) return { ok: false, error: det.error };
-  const inputs = cfg.inputs || {};
+  // inputs that cannot be sampled become skipped-input records instead of silently running deterministic
+  const inputs = {}, skipped = [];
+  for (const [id, r] of Object.entries(cfg.inputs || {})) {
+    const a = byId.get(id), err = a && checkOmlp(id, r && { o: +r.o, ml: +r.ml, p: +r.p });
+    const reason = !a || id.startsWith('BR:') ? 'unknown' : isDone(a) ? 'complete' : isLOE(a) ? 'loe' : err ? 'range' : '';
+    if (reason) skipped.push({ id, reason, detail: err || '' }); else inputs[id] = r;
+  }
   const base = new Map(acts.map(a => [a.id, a.status === 'Active' ? Math.max(0, a.remain ?? a.dur) : a.dur]));
   const baseDur = id => base.get(id);
   const live = acts.filter(a => !isDone(a) && !isLOE(a) && !a.id.startsWith('BR:'));
@@ -97,7 +108,7 @@ export function prepare(project, cfg = {}) {
   })).filter(e => e.acts.length && e.prob > 0);
   // merge nodes (≥2 live predecessors) for the merge-bias report, capped to bound memory
   const merges = live.filter(a => a.preds.filter(q => byId.has(q.id) && !isDone(byId.get(q.id))).length >= 2).map(a => a.id).slice(0, 200);
-  return { ok: true, project: p, byId, det, cfg, inputs, modelled, unmodelled, tracked, events, branches, merges, baseDur, live: live.map(a => a.id) };
+  return { ok: true, project: p, byId, det, cfg, inputs, modelled, unmodelled, skipped, tracked, events, branches, merges, baseDur, live: live.map(a => a.id) };
 }
 
 // Driving path of one solved iteration: from the terminal, step to the predecessor that set its
@@ -283,6 +294,8 @@ export function simulate(project, cfg, opts) {
   if (!prep.ok) return prep;
   const out = run(prep, opts);
   out.unmodelled = prep.unmodelled;
+  out.modelled = prep.modelled;
+  out.skipped = prep.skipped;
   out.names = Object.fromEntries(prep.project.activities.map(a => [a.id, a.name]));
   out.cal = prep.project.defaultCal;
   out.wdIdx = Array.from(prep.project.calendars[prep.project.defaultCal].idxBefore); // working days before day t
