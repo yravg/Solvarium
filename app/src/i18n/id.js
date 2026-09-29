@@ -2078,4 +2078,6 @@ export default {
   'coverage.fallback': "Belum ada tabel: semua teks tampil dalam bahasa Inggris",
   'coverage.fallback_short': "Inggris",
   'coverage.missing': "{n} teks kembali ke bahasa Inggris",
+  'shell.table_load_failed': "Tabel {name} gagal dimuat ({reason}), jadi layar tampil dalam bahasa Inggris.",
+  'shell.table_load_failed_short': "Inggris (tabel gagal dimuat)",
 };
