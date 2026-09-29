@@ -22,6 +22,7 @@ export function validateCrashInputs(project, inputs = {}) {
 
   for (const [id, a] of Object.entries(inputs.activities || {})) {
     const s = a?.slope, act = acts.get(id);
+    if (a?.normal != null && (!num(a.normal) || a.normal < 0)) E(`${id}: the normal cost must be zero or more; it is ${a.normal}.`, id);
     if (s == null) continue;
     if (!num(s) || s < 0) { E(`${id}: the cost slope must be zero or more per day; it is ${s}.`, id); continue; }
     if (!act) W(`${id} has a cost slope but is not in this schedule; it is ignored.`, id);

@@ -1536,6 +1536,7 @@ export default {
   'timecost.contract_date': 'tanggal kontrak',
   'timecost.contract_date_2': 'Tanggal kontrak',
   'timecost.contract_eng': 'Contract eng.',
+  'timecost.normal_cost': 'Biaya normal',
   'timecost.cost_slope_day': 'Kemiringan biaya / hari',
   'timecost.cost_template': '⤓ Template biaya',
   'timecost.cost_template_read_review_and_save': 'Template biaya terbaca · tinjau lalu Simpan',

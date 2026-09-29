@@ -53,6 +53,7 @@ export function diffAudit(before, after, role, when) {
   for (const k of sec) add('Sectional LD ' + k, before.money?.sectional?.[k], after.money?.sectional?.[k]);
   const ids = new Set([...Object.keys(before.activities || {}), ...Object.keys(after.activities || {})]);
   for (const id of ids) add('Cost slope ' + id, before.activities?.[id]?.slope, after.activities?.[id]?.slope);
+  for (const id of ids) add('Normal cost ' + id, before.activities?.[id]?.normal, after.activities?.[id]?.normal);
   return rows;
 }
 const fmtV = (v) => (v == null || v === '' ? 'empty' : String(v));
@@ -238,7 +239,8 @@ export function priceProject(project, cpm, inputs, xer) {
   const has = (id) => per[id] && (per[id].td || per[id].fixed);
   for (const a of open) {
     const e = inputs.activities && inputs.activities[a.id];
-    if (!has(a.id) && e && (e.td != null || e.fixed != null)) { const s = slot(a.id); s.td += e.td || 0; s.fixed += e.fixed || 0; (e.sources || ['setup']).forEach(n => src(s, n)); }
+    // normal = the activity's direct cost at normal duration, entered in setup; it counts as fixed cost
+    if (!has(a.id) && e && (e.td != null || e.fixed != null || e.normal != null)) { const s = slot(a.id); s.td += e.td || 0; s.fixed += e.fixed ?? e.normal ?? 0; (e.sources || ['setup']).forEach(n => src(s, n)); }
   }
   // 5 WBS estimate fills only unpriced work
   for (const w of inputs.wbsEstimate || []) {
