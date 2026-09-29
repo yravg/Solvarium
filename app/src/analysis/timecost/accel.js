@@ -20,6 +20,40 @@ export function accelPlan(project, cuts) {
     return { id, name: a.name, rem, cut, cap, take: Math.min(cut, cap), why: cut > cap ? 'capped at ' + ACCEL_PCT + '%' : '' };
   });
 }
+// T-42-02 · cut editor. Candidates: not complete, not LOE/WBS, remaining > 0, total float (wd, own calendar) ≤ threshold.
+export const NEAR_CRITICAL_WD = 5;
+export function accelCandidates(project, cpm, threshold = NEAR_CRITICAL_WD) {
+  const out = [];
+  if (!cpm || !cpm.ok) return out;
+  for (const a of project.activities) {
+    if (a.status === 'Complete' || a.kind === 'LOE' || a.kind === 'WBS') continue;
+    const rem = remOf(a);
+    if (!(rem > 0)) continue;
+    const cal = project.calendars[a.cal || project.defaultCal] || project.calendars[project.defaultCal];
+    const [x, y] = a.status === 'Active' ? [cpm.EF[a.id], cpm.LF[a.id]] : [cpm.ES[a.id], cpm.LS[a.id]];
+    if (x == null || y == null) continue;
+    const tf = signedWd(cal, x, y);
+    if (tf <= threshold) out.push({ id: a.id, name: a.name, rem, tf, cap: Math.floor(rem * ACCEL_PCT / 100 + 1e-9) });
+  }
+  return out.sort((p, q) => p.tf - q.tf || (p.id < q.id ? -1 : 1));
+}
+/** Editor rows → cuts. picks = { id: { on, cut } } (cut as typed). Bad input is named per row
+ *  ('whole' | 'negative' | 'over_cap') and left out of the cuts; unticked or blank rows cut nothing. */
+export function editorCuts(cands, picks) {
+  const cuts = {}, errors = {};
+  for (const c of cands) {
+    const p = picks && picks[c.id];
+    if (!p || !p.on || p.cut === '' || p.cut == null) continue;
+    const n = Number(p.cut);
+    if (!Number.isInteger(n)) errors[c.id] = 'whole';
+    else if (n < 0) errors[c.id] = 'negative';
+    else if (n > c.cap) errors[c.id] = 'over_cap';
+    else if (n > 0) cuts[c.id] = n;
+  }
+  return { cuts, errors };
+}
+/** Editor picks seeded from the crash cuts: rows with a cut are ticked with it (at most the cap). */
+export const seedPicks = (cands, cuts) => Object.fromEntries(cands.map(c => [c.id, { on: (cuts && cuts[c.id]) > 0, cut: (cuts && cuts[c.id]) > 0 ? String(Math.min(cuts[c.id], c.cap)) : '' }]));
 export const planCuts = (rows) => Object.fromEntries(rows.filter(r => r.take > 0).map(r => [r.id, r.take]));
 // Agent proposal edits for a plan (T-51-11): one duration edit per activity that takes a cut; the schedule
 // changes only when the planner accepts the proposal card.
