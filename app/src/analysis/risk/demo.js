@@ -64,6 +64,8 @@ export const DEMO_LD = {
   rows: [['P50', '0 d · none', 2], ['P80', 2, 5], ['P90', 4, 8]], pLd: ['49%', '76%'],
 };
 export const DEMO_STANDBY = { revs: [['rev 05', 62, 18, '#9DB4A8'], ['rev 06', 69, 20, '#4A6E62'], ['rev 07', 76, 22, '#14332C']], p: [4, 8, 11] };
+// Acceleration options for the exposure comparison (T-51-03), demo values in k; P80 whole-works LD-days = 5.
+export const DEMO_ACCEL = { p80Days: 5, options: [{ name: 'Extra crew on A1240', saved: 3, price: 20 }, { name: 'Second barge', saved: 6, price: 75 }, { name: 'Weekend working', saved: 2, price: 10 }] };
 export const DEMO_WEATHER = { months: [['Sep', '71%'], ['Oct', '58%'], ['Nov', '44%'], ['Dec', '36%'], ['Jan', '33%']], down: [6, 11], net: [2, 7], allowance: 4 };
 
 export const DEMO_COST = {

@@ -3,9 +3,10 @@ import { RiskStyle, riskState, currentResult, fmtFinish, dayIndex, dayDate, pctS
 import { ldExposure } from '../../../analysis/timecost/costs.js';
 import { riskCaption } from './Results.jsx';
 import { RegisterPanel, Heatmap } from './Register.jsx';
-import { ldDays, ldSummary, ldHistogram, LD_BINS, weatherSummary, parseHindcast, exposureExport, ratesStore, checkRate, rateRows, ratesTotalStatus } from '../../../analysis/risk/exposure.js';
+import { ldDays, ldSummary, ldHistogram, LD_BINS, weatherSummary, parseHindcast, exposureExport, ratesStore, checkRate, rateRows, ratesTotalStatus, accelCompare } from '../../../analysis/risk/exposure.js';
 import { baseOf, records } from '../../../analysis/timecost/model.js';
-import { DEMO_LD, DEMO_STANDBY, DEMO_WEATHER, DEMO_RUN } from '../../../analysis/risk/demo.js';
+import { loadAccelPlans } from '../../../analysis/timecost/accel.js';
+import { DEMO_LD, DEMO_STANDBY, DEMO_WEATHER, DEMO_RUN, DEMO_ACCEL } from '../../../analysis/risk/demo.js';
 import { tr } from '../../../i18n/index.js';
 
 // Risk · exposure (F29 weather windows, F30 LD and standby exposure). Port of Exposure.dc.html.
@@ -214,6 +215,44 @@ function RatesTable({ ctx, st, res }) {
   );
 }
 
+// Acceleration vs LD (T-51-03): is paying to finish sooner cheaper than the damages it avoids at P80?
+// Demo: DEMO_ACCEL options. Real project: the acceleration plans saved on this version (Time–Cost · Acceleration).
+function AccelCompare({ ctx, st, res }) {
+  const c = st.contract, demo = !res && ctx.isDemo, base = baseOf(ctx);
+  const whole = demo ? 'M060' : res ? res.tracked[0] : null;
+  const rate = whole ? rateStoreFor(ctx).rates().find(r => r.id === 'ldRate:' + whole) : null;
+  const ldRate = rate ? rate.value : setupMoney(ctx).ldRate ?? null;
+  let options = null, p80Days = null, why = null;
+  if (demo) ({ options, p80Days } = DEMO_ACCEL);
+  else if (!res) why = tr('risk.accel_run_first');
+  else if (!c || !c.ldDate) why = tr('risk.ld_exposure_refused_no_ld_date_in_the');
+  else {
+    const m = setupMoney(ctx), capDays = c.capDays != null ? c.capDays : m.ldRate > 0 && m.ldCap != null ? Math.floor(m.ldCap / m.ldRate) : null;
+    p80Days = ldSummary(ldDays(res, 0, dayIndex(ctx.startDate, c.ldDate)), capDays).p80;
+    let plans = []; try { plans = base.cid ? loadAccelPlans(records(), base.cid) : []; } catch { /* no store */ }
+    options = plans.map(p => ({ name: p.name, saved: p.saved || 0, price: p.price }));
+    if (!options.length) why = tr('risk.accel_no_plans');
+  }
+  const cmp = options && options.length ? accelCompare(options, { ldRate, p80Days }) : null;
+  const money = v => (v == null ? <span style={{ color: '#8A8264' }}>{tr('risk.rate_none')}</span> : num(v));
+  const cols = 'minmax(0, 1.6fr) 70px 90px 110px 90px minmax(0, 1.2fr)';
+  return (
+    <div className="panel" style={{ gridColumn: '1 / 4', display: 'flex', flexDirection: 'column' }} data-testid="risk-accel">
+      <div className="hd"><span className="lbl">{tr('risk.accel_title')}</span><span className="cap">{tr('risk.accel_cap', { v0: p80Days ?? '—' })}</span><div style={{ flexGrow: 1 }} />
+        {rate && rate.confirmed ? <span className="tag ok sm"><span className="dot" />{tr('risk.rate_confirmed_short')}</span> : <span className="tag warn sm" data-testid="risk-accel-placeholder"><span className="dot" />{tr('risk.rate_placeholder')}</span>}</div>
+      {!cmp ? <div className="cap" style={{ padding: '10px 14px' }} data-testid="risk-accel-note">{why}</div> :
+        <div className="mono" style={{ display: 'grid', gridTemplateColumns: cols, gap: '3px 10px', alignItems: 'center', padding: '6px 14px 10px 14px', fontSize: 10.5 }}>
+          {['accel_col_option', 'accel_col_saved', 'accel_col_price', 'accel_col_avoided', 'accel_col_net', 'accel_col_verdict'].map(k => <span key={k} className="lbl">{tr('risk.' + k)}</span>)}
+          {cmp.rows.map(r => <React.Fragment key={r.name}>
+            <span style={{ fontWeight: cmp.best === r.name ? 700 : 400 }}>{r.name}</span><span>{r.saved} wd</span><span>{money(r.price)}</span>
+            <span>{r.days != null && ldRate != null ? `${r.days} × ${num(ldRate)} = ` : ''}{money(r.avoided)}</span><span>{money(r.net)}</span>
+            <span data-testid="risk-accel-verdict" data-verdict={r.verdict || 'none'}>{r.verdict === 'cheaper' ? <span className="tag ok sm">{tr(cmp.best === r.name ? 'risk.accel_best' : 'risk.accel_cheaper')}</span> : r.verdict === 'dearer' ? <span className="tag warn sm">{tr('risk.accel_dearer')}</span> : '—'}</span>
+          </React.Fragment>)}
+        </div>}
+    </div>
+  );
+}
+
 function Standby({ ctx, st, res }) {
   const W = weatherSummary(res);
   const demo = !res && ctx.isDemo;
@@ -309,7 +348,7 @@ export default function Exposure({ ctx }) {
       <Basis ctx={ctx} st={st} res={res} onEdit={() => setEdit(!edit)} />
       {edit ? <ContractEditor ctx={ctx} st={st} onClose={() => setEdit(false)} /> : null}
       <RatesTable ctx={ctx} st={st} res={res} />
-      <div style={{ display: 'grid', gridTemplateColumns: '540px minmax(0, 1fr) minmax(0, 1fr)', gridTemplateRows: '356px minmax(0, 1fr)', gap: 10, padding: '10px 14px 12px 14px', flexGrow: 1, minHeight: 0 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '540px minmax(0, 1fr) minmax(0, 1fr)', gridTemplateRows: '356px minmax(0, 1fr) auto', gap: 10, padding: '10px 14px 12px 14px', flexGrow: 1, minHeight: 0 }}>
         <div style={{ gridColumn: '1 / 4', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 360px', gap: 10, minHeight: 0 }}>
           <RegisterPanel ctx={ctx} st={st} />
           <Heatmap ctx={ctx} st={st} />
@@ -317,6 +356,7 @@ export default function Exposure({ ctx }) {
         <LdPanel ctx={ctx} st={st} res={res} />
         <Standby ctx={ctx} st={st} res={res} />
         <Weather ctx={ctx} st={st} res={res} />
+        <AccelCompare ctx={ctx} st={st} res={res} />
       </div>
     </div>
   );

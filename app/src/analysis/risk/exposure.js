@@ -176,3 +176,17 @@ export function rateRows(rates, targets, vessel = 'vessel') {
 }
 // A total built from even one unconfirmed rate stays a placeholder; nothing set → 'none'.
 export const ratesTotalStatus = rows => { const set = rows.filter(r => r.rate); return !set.length ? 'none' : set.every(r => r.status === 'confirmed') ? 'confirmed' : 'placeholder'; };
+
+// Acceleration vs damages (F51 / T-51-03): per option {name, saved (wd), price}, the LD it avoids at P80 —
+// min(saved, P80 LD-days) × LD rate — and net = avoided − price. null rate or price → null (reads "No rate set").
+// best = the option with the largest positive net, else null (paying to accelerate costs more than it saves).
+export function accelCompare(options, { ldRate = null, p80Days = null } = {}) {
+  const rows = (options || []).map(o => {
+    const days = p80Days == null ? null : Math.min(Math.max(0, o.saved || 0), p80Days);
+    const avoided = o.ldAvoided != null ? o.ldAvoided : days == null || ldRate == null ? null : days * ldRate;
+    const net = avoided == null || o.price == null ? null : avoided - o.price;
+    return { ...o, days, avoided, net, verdict: net == null ? null : net > 0 ? 'cheaper' : 'dearer' };
+  });
+  const best = rows.filter(r => r.net > 0).sort((a, b) => b.net - a.net)[0] || null;
+  return { rows, best: best ? best.name : null };
+}
