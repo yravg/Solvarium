@@ -196,6 +196,10 @@ function History({ ctx, real, mode, setMode, field, setField, changedOnly, setCh
   // change filter: keep activities whose mark differs between versions
   const snapRows = real && real.snap ? real.snap.rows.filter(r => !changedOnly || new Set(r.cells).size > 1) : [];
   const fieldLabel = tr('forensics.snap_' + field);
+  // activity code → Gantt selection, only when the activity is in the latest version (the Gantt shows that one)
+  const Code = ({ id, inLatest }) => inLatest
+    ? <button type="button" className="linkbtn mono" title={tr('forensics.select_in_gantt_latest', { id })} onClick={() => showInGantt(ctx, [id], id)} data-testid="fx-hist-code">{id}</button>
+    : <span className="mono mut" title={tr('forensics.not_in_latest_version')}>{id}</span>;
   const cellCls = (c) => 'num cell' + (c.actual ? ' a' : c.moved ? ' mv' : '');
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
@@ -221,13 +225,13 @@ function History({ ctx, real, mode, setMode, field, setField, changedOnly, setCh
         )) : null}
         {!demo && real && mode !== 'snap' ? real.hist.rows.map(r => (
           <div key={r.id} className="r" style={{ gridTemplateColumns: GRID, columnGap: 6 }}>
-            <span>{r.id} {r.name}</span>{r.cells.map((c, i) => <span key={i} className={cellCls(c)}>{c.iso ? dm(c.iso) + (c.actual ? 'A' : '') : '—'}</span>)}
+            <span><Code id={r.id} inLatest={!!r.cells[r.cells.length - 1].iso} /> {r.name}</span>{r.cells.map((c, i) => <span key={i} className={cellCls(c)}>{c.iso ? dm(c.iso) + (c.actual ? 'A' : '') : '—'}</span>)}
             <span className={'num ' + (r.delta > 0 ? 'up' : r.delta < 0 ? 'dn' : 'mut')} style={{ textAlign: 'right' }}>{sgn(r.delta)}</span>
           </div>
         )) : null}
         {!demo && real && mode === 'snap' ? snapRows.map(r => (
           <div key={r.id} className="r" style={{ gridTemplateColumns: GRID, columnGap: 6 }}>
-            <span>{r.id} {r.name}</span>{r.cells.map((c, i) => <span key={i} className={'num cell' + (c === 'present' ? ' pr' : c === 'not in file' ? ' nf' : '')} title={r.moves[i] ? tr('forensics.the_critical_path', { v0: r.moves[i] }) : c}>{c === 'present' ? (r.moves[i] === 'entered' ? '▲' : '●') : c === 'not in file' ? '—' : r.moves[i] === 'left' ? '▽' : '·'}</span>)}<span />
+            <span><Code id={r.id} inLatest={r.cells[r.cells.length - 1] !== 'not in file'} /> {r.name}</span>{r.cells.map((c, i) => <span key={i} className={'num cell' + (c === 'present' ? ' pr' : c === 'not in file' ? ' nf' : '')} title={r.moves[i] ? tr('forensics.the_critical_path', { v0: r.moves[i] }) : c}>{c === 'present' ? (r.moves[i] === 'entered' ? '▲' : '●') : c === 'not in file' ? '—' : r.moves[i] === 'left' ? '▽' : '·'}</span>)}<span />
           </div>
         )) : null}
         {!demo && real && mode === 'snap' && !snapRows.length ? <div className="foot">{tr('forensics.snap_no_match', { label: fieldLabel })}</div> : null}
