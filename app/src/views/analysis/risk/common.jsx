@@ -1,5 +1,6 @@
 import React from 'react';
 import { simulate } from '../../../analysis/risk/mc.js';
+import { fnv1a } from '../../../analysis/risk/fingerprint.js';
 import { DEMO_REGISTER, DEMO_ACT_MAP, DEMO_RUN } from '../../../analysis/risk/demo.js';
 import { convergence } from '../../../analysis/risk/sensitivity.js';
 import { tr } from '../../../i18n/index.js';
@@ -114,6 +115,20 @@ let worker = null;
 function portable(p) {
   return { name: p.name, activities: p.activities, calendars: p.calendars, defaultCal: p.defaultCal, horizon: p.horizon, dataDate: p.dataDate, resources: p.resources || [], dayCost: p.dayCost };
 }
+// Schedule signature: changes when any activity's duration, remaining, status, calendar or logic changes.
+const sigs = new WeakMap();
+export function scheduleSig(project) {
+  if (!project) return null;
+  let s = sigs.get(project);
+  if (!s) { s = fnv1a(JSON.stringify(project.activities.map(a => [a.id, a.dur, a.remain, a.status, a.cal, a.preds]))); sigs.set(project, s); }
+  return s;
+}
+// A result is stale when the schedule or the revision changed since its run.
+export function isStale(ctx, res) {
+  const s = res && res.stamp;
+  if (!s) return false;
+  return !!((s.sched && ctx.project && s.sched !== scheduleSig(ctx.project)) || (s.rev && ctx.meta && s.rev !== ctx.meta.rev));
+}
 export function startRun(ctx, mode) {
   const st = riskState(ctx);
   if (!ctx.project) { ctx.toast(tr('risk.open_a_project_to_run_the_simulation')); return; }
@@ -121,7 +136,7 @@ export function startRun(ctx, mode) {
   const month0 = dayDate(ctx.startDate, 0).getUTCMonth();
   if (cfg.weather) cfg.weather = { ...cfg.weather, day0Month: month0 };
   const opts = { iterations: st.iterations, seed: st.seed, rc: st.rc };
-  const stamp = { iterations: st.iterations, seed: st.seed, mode, rc: st.rc, parity: ctx.parity.state, rev: ctx.meta.rev, at: new Date().toISOString(), weatherRefused: st.weather && !st.weather.monthly ? tr('risk.no_hindcast_dataset') : (!st.weather ? tr('risk.no_hindcast_dataset') : null), contract: st.contract, costDemo: !!(st.cost && st.cost.demoValue) };
+  const stamp = { iterations: st.iterations, seed: st.seed, mode, rc: st.rc, parity: ctx.parity.state, rev: ctx.meta.rev, sched: scheduleSig(ctx.project), at: new Date().toISOString(), weatherRefused: st.weather && !st.weather.monthly ? tr('risk.no_hindcast_dataset') : (!st.weather ? tr('risk.no_hindcast_dataset') : null), contract: st.contract, costDemo: !!(st.cost && st.cost.demoValue) };
   const key = mode === 'post' ? 'resultPost' : 'result';
   // keep the analyst data that produced the run, so demo defaults become explicit state
   const keep = { inputs: st.inputs, register: st.register, weather: st.weather, contract: st.contract, cost: st.cost };
@@ -185,6 +200,7 @@ export function RunBar({ ctx, note, children, showConv = true, convTag = false, 
           {tag}
         </> : convTag ? tag : null}
         {children}
+        {isStale(ctx, res) ? <span className="tag warn sm" data-testid="risk-stale"><span className="dot" />{tr('risk.results_stale_rerun')}</span> : null}
         {noParity ? <span className="tag warn sm" data-testid="risk-parity-warn"><span className="dot" />{tr('risk.parity_not_passed')}</span> : null}
         <div style={{ flexGrow: 1 }} />
         {right}
