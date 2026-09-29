@@ -55,6 +55,19 @@ console.log('stored groups and branches (per project version)');
   r2.deleteBranch(bb.id);
   ok(r2.groups()[0].rho === 0.6 && r2.branches().length === 0 && rm.branches().length === 1, 'groups and branches carry into the next version; deleting there leaves the older version'); }
 
+console.log('fragnet branches');
+{ const M = await import('../src/analysis/risk/mc.js');
+  const fr = { id: 'B9', name: 'Rework weld', prob: 0.3, after: 'A20', o: 15, ml: 20, p: 30, steps: [{ name: 'Re-inspect', o: 10, ml: 12, p: 18 }], rejoin: 'A29' };
+  const on = simulate(P, { inputs, branches: [fr] }, { iterations: 1000, seed: 4 }), off = simulate(P, { inputs }, { iterations: 1000, seed: 4 });
+  const prep = M.prepare(P, { branches: [fr] });
+  ok(prep.ok && prep.project.activities.find(a => a.id === 'BR:B9.1').preds[0].id === 'BR:B9' && prep.project.activities.find(a => a.id === 'A29').preds.some(q => q.id === 'BR:B9.1'), 'fragnet chain: Rework weld → Re-inspect, tied back into A29 Test & commissioning');
+  ok(Math.abs(on.branches[0].fired / 1000 - 0.3) <= 0.05 && p80(on) > p80(off), `two-step fragnet fired in ${on.branches[0].fired} of 1,000; P80 ${p80(on)} later than without (${p80(off)})`);
+  ok(JSON.stringify(P) === before && !P.activities.some(a => a.id.startsWith('BR:')), 'fragnet activities exist only inside the simulation; the schedule is unchanged');
+  const loop = M.branchProblems(P, [{ ...fr, rejoin: 'A18' }]), self = M.branchProblems(P, [{ ...fr, rejoin: 'A20' }]), step = M.branchProblems(P, [{ ...fr, steps: [{ name: 'Re-inspect', o: 5, ml: 3, p: 4 }] }]);
+  ok(loop[0].code === 'loop' && self[0].code === 'rejoin-self' && step[0].code === 'step-range' && M.branchProblems(P, [fr]).length === 0, 'loop (tie back into a predecessor), tie back into itself and a bad step range are refused');
+  const blocked = simulate(P, { inputs, branches: [{ ...fr, rejoin: 'A18' }] }, { iterations: 50, seed: 4 });
+  ok(blocked.ok === false && /loop/.test(blocked.error), 'a looping branch blocks the run instead of being ignored'); }
+
 console.log('matrix consistency');
 { const C = await import('../src/analysis/risk/correlate.js');
   const bad = [{ id: 'G1', acts: ['A', 'B'], rho: 0.9 }, { id: 'G2', acts: ['B', 'C'], rho: 0.9 }, { id: 'G3', acts: ['A', 'C'], rho: -0.9 }];
