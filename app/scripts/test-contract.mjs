@@ -50,6 +50,11 @@ console.log('current-date arithmetic');
   ok(EOT.ldDate({ id: 'M', claims: [{ awarded: 4 }] }).iso === null, 'no contract date: current date is null, never guessed');
   const tot = EOT.registerTotals({ milestones: [{ id: 'A', contract: '2024-12-04', claims: [{ ev: 'E1', claimed: 12, awarded: 10 }, { ev: 'E2', claimed: 5, awarded: null }] }, { id: 'B', contract: '2025-01-10', claims: [{ ev: 'E3', claimed: 7, awarded: 7, status: 'time-barred' }] }] });
   ok(tot.milestones === 2 && tot.claims === 3 && tot.claimed === 24 && tot.awarded === 10 && tot.pending === 1 && tot.excluded === 1, 'totals header: 2 milestones, 24 wd claimed, 10 wd awarded (time-barred award not counted), 1 pending, 1 excluded');
+  const codes = (r) => EOT.validateRegister(r).map(v => v.m + (v.c == null ? '' : '.' + v.c) + ':' + v.field + ':' + v.code).join(' ');
+  ok(codes({ milestones: [{ id: 'M1', name: 'Handover', contract: '2024-12-04', claims: [{ ev: 'E1', claimed: 5, awarded: 5 }] }] }) === '', 'a complete register has no messages');
+  ok(codes({ milestones: [{ id: '', name: '', contract: '', claims: [] }] }) === '0:id:id_required 0:name:name_required 0:contract:contract_required', 'blank milestone: id, name and contract date required');
+  ok(codes({ milestones: [{ id: 'M1', name: 'a', contract: '2024-01-01' }, { id: 'M1', name: 'b', contract: '2024-13-40' }] }) === '1:id:id_duplicate 1:contract:contract_invalid', 'duplicate id and impossible date');
+  ok(codes({ milestones: [{ id: 'M1', name: 'a', contract: '2024-01-01', claims: [{ ev: 'E1', claimed: 3, awarded: 4 }, { ev: 'E1', claimed: -2, noticeDays: -1 }] }] }) === '0.0:awarded:awarded_over_claimed 0.1:ev:ev_duplicate 0.1:claimed:negative 0.1:noticeDays:negative', 'claims: award over claim, duplicate event, negative days');
   ok(EOT.registerTotals(null).milestones === 0 && EOT.registerTotals({ milestones: [] }).awarded === 0, 'empty register totals are zero');
 }
 

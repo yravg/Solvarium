@@ -52,6 +52,32 @@ export function registerTotals(reg) {
   };
 }
 
+// register form validation (T-36-02): one entry per problem, { m: milestone index, c: claim index | null, field, code }.
+// Codes: id_required, id_duplicate, name_required, contract_required, contract_invalid, negative, awarded_over_claimed, ev_required, ev_duplicate.
+export function validateRegister(reg) {
+  const out = [], ms = (reg && reg.milestones) || [];
+  const seen = new Map();
+  ms.forEach((m, i) => {
+    const id = String(m.id || '').trim();
+    if (!id) out.push({ m: i, c: null, field: 'id', code: 'id_required' });
+    else if (seen.has(id)) out.push({ m: i, c: null, field: 'id', code: 'id_duplicate' });
+    else seen.set(id, i);
+    if (!String(m.name || '').trim()) out.push({ m: i, c: null, field: 'name', code: 'name_required' });
+    if (!m.contract) out.push({ m: i, c: null, field: 'contract', code: 'contract_required' });
+    else if (!/^\d{4}-\d{2}-\d{2}$/.test(m.contract) || isNaN(Date.parse(m.contract + 'T00:00:00Z'))) out.push({ m: i, c: null, field: 'contract', code: 'contract_invalid' });
+    const evs = new Set();
+    (m.claims || []).forEach((c, j) => {
+      const ev = String(c.ev || '').trim();
+      if (!ev) out.push({ m: i, c: j, field: 'ev', code: 'ev_required' });
+      else if (evs.has(ev)) out.push({ m: i, c: j, field: 'ev', code: 'ev_duplicate' });
+      evs.add(ev);
+      for (const f of ['claimed', 'awarded', 'noticeDays', 'limitDays']) if (c[f] != null && (!Number.isFinite(Number(c[f])) || Number(c[f]) < 0)) out.push({ m: i, c: j, field: f, code: 'negative' });
+      if (c.awarded != null && c.claimed != null && Number(c.awarded) > Number(c.claimed)) out.push({ m: i, c: j, field: 'awarded', code: 'awarded_over_claimed' });
+    });
+  });
+  return out;
+}
+
 // contract-date view for other screens (CPLI, LD exposure, time–cost): read-only copies
 export const contractDates = (reg) => ((withNoticeDefault(reg) || {}).milestones || []).map(ms => ({ id: ms.id, act: ms.act, name: ms.name, contract: ms.contract, ld: ldDate(ms).iso }));
 
