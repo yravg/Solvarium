@@ -62,7 +62,11 @@ export default function Compare({ ctx }) {
   const [snapField, setSnapField] = useState('critical');
   const [snapChanged, setSnapChanged] = useState(false);
   const { revs: raw, loading } = useRevisions(ctx);
-  const revs = useMemo(() => (raw || []).map(r => { try { const p = prep(r); return { ...p, ddIso: dataDateIso(p) }; } catch (e) { return null; } }).filter(Boolean), [raw]);
+  const [revs, unreadable] = useMemo(() => {
+    const bad = [...((raw && raw.unreadable) || [])];
+    const ok = (raw || []).map(r => { try { const p = prep(r); return { ...p, ddIso: dataDateIso(p) }; } catch (e) { bad.push(r.label); return null; } }).filter(Boolean);
+    return [ok, bad];
+  }, [raw]);
   const [sel, setSel] = useState(null); // [baseIdx, cmpIdx] applied by the Compare button
   const [draft, setDraft] = useState(null);
   const n = revs.length;
@@ -116,6 +120,7 @@ export default function Compare({ ctx }) {
 
   return (
     <div className="fx" data-testid="fx-compare">
+      {!demo && unreadable.length ? <div className="panel" style={{ padding: '7px 12px', background: '#FBF1DC', fontSize: 11.5 }} data-testid="fx-unreadable">{tr('forensics.unreadable_versions', { n: unreadable.length, labels: unreadable.join(', ') })}</div> : null}
       <div className="panel" style={{ display: 'flex', flexDirection: 'column', height: 400, flexShrink: 0, position: 'relative' }}>
         <div className="ph"><span className="lbl">{tr('forensics.change_register')}</span><Mip m={MIP_DIFF} /><span className="cap">{tr('forensics.changes_only_changes_shown', { label: base.label, label_: cmp.label, total })}</span><div style={{ flexGrow: 1 }} />
           <UnitSeg unit={unit} set={setU} />
@@ -164,7 +169,7 @@ export default function Compare({ ctx }) {
                   </div>
                 );
               })}
-              {!shownRows.length ? <div className="foot">{n < 2 && !demo ? tr('forensics.save_a_second_version_of_this_project') : tr('forensics.no_changes_in_this_filter')}</div> : null}
+              {!shownRows.length ? <div className="foot">{n < 2 && !demo ? tr('forensics.save_a_second_version_of_this_project') : !total ? tr('forensics.no_differences') : tr('forensics.no_changes_in_this_filter')}</div> : null}
             </div>
             <div className="foot"><span className="mono" style={{ fontSize: 10 }}>{tr('forensics.showing_of', { length: shownRows.length, total })}</span><span>·</span><span>{tr('forensics.gantt_filters_to_the_changed_activities', { length: changed.length })}</span><div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 10 }}>{tr('forensics.activities_matched_on_code_links_on', { MIP_DIFF })}</span></div>
           </div>
@@ -230,30 +235,32 @@ function History({ ctx, real, mode, setMode, field, setField, changedOnly, setCh
       <div style={{ overflow: 'auto', minHeight: 0 }}>
         <div className="r h" style={{ gridTemplateColumns: GRID, columnGap: 6 }}><span>{mode === 'snap' ? tr('forensics.activity') : tr('forensics.milestone')}</span>{cols.map(c => <span key={c} style={{ textAlign: 'center' }}>{c}</span>)}<span style={{ textAlign: 'right' }}>{mode === 'snap' ? '' : 'Δ wd'}</span></div>
         {mode !== 'snap' ? <div className="r" style={{ gridTemplateColumns: GRID, columnGap: 6, height: 17, borderBottom: '1px solid #EAE0CC', fontSize: 9, color: '#B3A88C' }}><span className="mono">{tr('forensics.data_date')}</span>{(demo ? HISTORY.dd : real ? real.hist.cols.map(c => dm(c.dd)) : []).map((d, i) => <span key={i} className="mono" style={{ textAlign: 'center' }}>{d}</span>)}<span /></div> : null}
+        {!demo && real && real.hist.cols.length < 2 ? <div className="foot" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 6 }} data-testid="fx-hist-one"><span>{tr('forensics.save_two_versions_history')}</span><button className="btn ghost sm" type="button" onClick={() => ctx.go('projects')}>{tr('forensics.open_projects_tab')}</button></div> : null}
+        {!demo && real && mode !== 'snap' && real.hist.cols.length > 1 && !real.hist.rows.length ? <div className="foot">{tr('forensics.no_milestones_found')}</div> : null}
         {demo ? HISTORY.rows.map(([name, cells, mask, dPrev, dFirst, bold]) => (
           <div key={name} className="r" style={{ gridTemplateColumns: GRID, columnGap: 6, fontWeight: bold ? 600 : undefined }}>
             <span>{name}</span>{cells.map((c, i) => <span key={i} className={'num cell' + (c.endsWith('A') ? ' a' : mask[i] === '1' ? ' mv' : '')}>{c}</span>)}
             {(() => { const d = mode === 'first' ? dFirst : dPrev; return <span className={'num ' + (d > 0 ? 'up' : 'mut')} style={{ textAlign: 'right' }}>{sgn(d)}</span>; })()}
           </div>
         )) : null}
-        {!demo && real && mode !== 'snap' ? real.hist.rows.map(r => (
+        {!demo && real && mode !== 'snap' && real.hist.cols.length > 1 ? real.hist.rows.map(r => (
           <div key={r.id} className="r" style={{ gridTemplateColumns: GRID, columnGap: 6 }}>
-            <span><Code id={r.id} inLatest={!!r.cells[r.cells.length - 1].iso} /> {r.name}</span>{r.cells.map((c, i) => <span key={i} className={cellCls(c)}>{c.iso ? dm(c.iso) + (c.actual ? 'A' : '') : '—'}</span>)}
+            <span><Code id={r.id} inLatest={!!r.cells[r.cells.length - 1].iso} /> {r.name}</span>{r.cells.map((c, i) => <span key={i} className={cellCls(c) + (c.iso ? '' : ' nf')} title={c.iso ? undefined : tr('forensics.not_in_this_version')}>{c.iso ? dm(c.iso) + (c.actual ? 'A' : '') : '—'}</span>)}
             <span className={'num ' + (r.delta > 0 ? 'up' : r.delta < 0 ? 'dn' : 'mut')} style={{ textAlign: 'right' }}>{sgn(r.delta)}</span>
           </div>
         )) : null}
-        {!demo && real && mode === 'snap' ? snapRows.map(r => (
+        {!demo && real && mode === 'snap' && real.hist.cols.length > 1 ? snapRows.map(r => (
           <div key={r.id} className="r" style={{ gridTemplateColumns: GRID, columnGap: 6 }}>
             <span><Code id={r.id} inLatest={r.cells[r.cells.length - 1] !== 'not in file'} /> {r.name}</span>{r.cells.map((c, i) => <span key={i} className={'num cell' + (c === 'present' ? ' pr' : c === 'not in file' ? ' nf' : '')} title={r.moves[i] ? tr('forensics.the_critical_path', { v0: r.moves[i] }) : c}>{c === 'present' ? (r.moves[i] === 'entered' ? '▲' : '●') : c === 'not in file' ? '—' : r.moves[i] === 'left' ? '▽' : '·'}</span>)}<span />
           </div>
         )) : null}
-        {!demo && real && mode === 'snap' && !snapRows.length ? <div className="foot">{tr('forensics.snap_no_match', { label: fieldLabel })}</div> : null}
-        {!demo && real && mode === 'snap' ? <div className="r" style={{ gridTemplateColumns: GRID, columnGap: 6, borderTop: '1px solid #EAE0CC', fontWeight: 600 }} data-testid="fx-snap-counts"><span>{tr('forensics.snap_count')}</span>{real.snap.counts.map((k, i) => <span key={i} className="num" style={{ textAlign: 'center' }}>{k}</span>)}<span /></div> : null}
+        {!demo && real && mode === 'snap' && real.hist.cols.length > 1 && !snapRows.length ? <div className="foot">{tr('forensics.snap_no_match', { label: fieldLabel })}</div> : null}
+        {!demo && real && mode === 'snap' && real.hist.cols.length > 1 ? <div className="r" style={{ gridTemplateColumns: GRID, columnGap: 6, borderTop: '1px solid #EAE0CC', fontWeight: 600 }} data-testid="fx-snap-counts"><span>{tr('forensics.snap_count')}</span>{real.snap.counts.map((k, i) => <span key={i} className="num" style={{ textAlign: 'center' }}>{k}</span>)}<span /></div> : null}
       </div>
       <div className="foot" style={{ fontSize: 10.5 }}>
         {mode === 'snap'
           ? <><span>{tr('forensics.snap_legend', { label: fieldLabel })}</span></>
-          : <><span><span className="mono" style={{ color: '#2F6B4F' }}>A</span>{' '}{tr('forensics.actual')}</span><span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: '#FBE9E3', verticalAlign: -1 }} />{' '}{tr('forensics.moved_vs_previous_revision')}</span></>}
+          : <><span><span className="mono" style={{ color: '#2F6B4F' }}>A</span>{' '}{tr('forensics.actual')}</span><span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: '#FBE9E3', verticalAlign: -1 }} />{' '}{tr('forensics.moved_vs_previous_revision')}</span><span className="mono">— {tr('forensics.not_in_this_version')}</span></>}
         <div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 10 }}>{demo ? tr('forensics.all_dates_2024_finishes_17_00') : tr('forensics.finishes_17_00')}</span>
       </div>
     </div>
