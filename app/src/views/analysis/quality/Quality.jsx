@@ -8,6 +8,8 @@ import { runDcma14, constraintMap, drillRows, dcmaReportHtml, dcmaMarkdown, dcma
 import { writeXlsx, download, XLSX_MIME } from '../../../analysis/quality/xlsx.js';
 import { tr } from '../../../i18n/index.js';
 import { headerScore } from '../../../analysis/quality/scorecard.js';
+import { coverage } from '../../../analysis/risk/uncertainty.js';
+import { riskState } from '../risk/common.jsx';
 import { sourceKey } from '../../../analysis/quality/cleanse.js';
 
 const DRILL_PAGE = 25; // drill-down rows shown before "Show all N"
@@ -81,6 +83,9 @@ const focus = (ctx, ids, label) => { const list = [].concat(ids || []).filter(Bo
 // since the last run (fingerprint of logic, durations, progress and constraints), else 'ready'.
 export const exportState = (model, curFp) => (!model.counts ? 'disabled' : model.fp && curFp !== model.fp ? 'stale' : 'ready');
 
+// T-46-10: uncertainty coverage for the DCMA report (Risk > Inputs ranges of the open version), null without a schedule.
+const uncertaintyOf = ctx => { if (!ctx.project) return null; try { return coverage(ctx.project, riskState(ctx).inputs, ctx.cpm && ctx.cpm.critical, ctx.cpm && ctx.cpm.ES); } catch { return null; } };
+
 export default function Quality({ ctx }) {
   const api = ctx.store && ctx.store.api, openRow = ctx.store && (ctx.store.rows || []).find(r => r.id === ctx.store.openId);
   const sess = api && api.session ? api.session() : null, cid = !ctx.isDemo && sess && openRow && sess.project_id === openRow.id ? sess.cutoff_id : null;
@@ -124,12 +129,12 @@ export default function Quality({ ctx }) {
     download('dcma-14-' + (ctx.meta.name || 'project').replace(/\W+/g, '-') + '.xlsx', writeXlsx(sheets), XLSX_MIME);
   };
   const printable = () => {
-    const html = dcmaReportHtml(ctx.meta, model.report || { rows: model.rows, counts: model.counts });
+    const html = dcmaReportHtml(reportMeta(), model.report || { rows: model.rows, counts: model.counts });
     const w = typeof window !== 'undefined' && window.open('', '_blank');
     if (w) { w.document.write(html); w.document.close(); w.focus(); w.print(); } else download('dcma-14.html', html, 'text/html');
   };
   const slug = (ctx.meta.name || 'project').replace(/\W+/g, '-');
-  const reportMeta = () => { const h = model.demo ? { score: ctx.demo.quality.score } : headerScore(ctx.project, ctx.cpm); return { ...ctx.meta, score: h ? h.score : null }; };
+  const reportMeta = () => { const h = model.demo ? { score: ctx.demo.quality.score } : headerScore(ctx.project, ctx.cpm); return { ...ctx.meta, score: h ? h.score : null, uncertainty: uncertaintyOf(ctx) }; };
   const reportCsv = () => download('dcma-14-report-' + slug + '.csv', dcmaReportCsv(reportMeta(), model.report || { rows: model.rows, counts: model.counts }), 'text/csv');
   const issueReport = () => {
     const res = model.report || { rows: model.rows, counts: model.counts };

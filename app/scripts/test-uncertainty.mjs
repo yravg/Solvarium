@@ -1,6 +1,7 @@
 // Pure uncertainty module (T-46-05): validation, ML fallback, percent-to-days templates.
-import { checkRange, mostLikely, withFallback, expandTemplate, TEMPLATES, applyTemplate } from '../src/analysis/risk/uncertainty.js';
-import { datasets } from '../src/engine/engine.js';
+import { checkRange, mostLikely, withFallback, expandTemplate, TEMPLATES, applyTemplate, coverage } from '../src/analysis/risk/uncertainty.js';
+import { datasets, solveCPM } from '../src/engine/engine.js';
+import { dcmaMarkdown, dcmaReportHtml } from '../src/analysis/quality/dcma14.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -42,6 +43,18 @@ console.log('apply template: keep, overwrite, undo');
   const w = applyTemplate(mine, t, true);
   ok(w.next[ids[0]].o === t[ids[0]].o && w.applied.length === ids.length && !w.kept.length, 'with overwrite every proposed range replaces the existing one');
   ok(JSON.stringify(mine) === snap, 'the previous inputs are untouched, so one Undo restores them exactly');
+}
+console.log('coverage (T-46-10)');
+{
+  const cpm = solveCPM(P), cv0 = coverage(P, {}, cpm.critical, cpm.ES), cv = coverage(P, t, cpm.critical, cpm.ES);
+  ok(cv0.ranged === 0 && cv0.det === cv0.total && cv0.total > 0 && cv0.crit.length > 0 && cv0.crit.every(x => !x.ranged), `no ranges: 0 of ${cv0.total} ranged, ${cv0.crit.length} critical all deterministic`);
+  ok(cv.ranged === Object.keys(t).filter(id => P.activities.some(a => a.id === id)).length && cv.ranged + cv.det === cv.total, `template: ${cv.ranged} of ${cv.total} ranged · ${cv.det} deterministic`);
+  ok(cv.crit.every((x, i, a) => !i || (cpm.ES[a[i - 1].id] ?? 0) <= (cpm.ES[x.id] ?? 0)), 'critical strip runs in ES order');
+  const res = { rows: [], counts: { pass: 0, warn: 0, fail: 0 } }, meta = { name: 'P', rev: 'R1', dataDate: '-' };
+  const md = dcmaMarkdown({ ...meta, uncertainty: cv }, res), html = dcmaReportHtml({ ...meta, uncertainty: cv }, res);
+  const line = `Uncertainty coverage: ${cv.ranged} of ${cv.total} activities ranged · ${cv.det} deterministic · critical path ${cv.crit.filter(x => x.ranged).length} of ${cv.crit.length} ranged`;
+  ok(md.includes('- ' + line) && html.includes(line), 'DCMA Markdown and printable report carry: ' + line);
+  ok(!dcmaMarkdown(meta, res).includes('Uncertainty coverage'), 'no coverage passed → no line (older callers unchanged)');
 }
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
