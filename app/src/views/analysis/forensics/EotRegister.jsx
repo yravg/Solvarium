@@ -2,14 +2,14 @@ import React, { useMemo, useState } from 'react';
 import './forensics.css';
 import { fxCaption } from './Compare.jsx';
 import { usePrepped, projectKey } from './useRevisions.js';
-import { ldDate, registerTotals, validateRegister, claimStatus, wdBetweenIso, loadRegister, saveRegisterResult, blankRegister, eotRows, withNoticeDefault, noticeDeadlines } from '../../../analysis/forensics/eot.js';
+import { ldDate, registerTotals, validateRegister, claimStatus, wdBetweenIso, loadRegister, saveRegisterResult, blankRegister, eotRows, withNoticeDefault, noticeDeadlines, contractSelector } from '../../../analysis/forensics/eot.js';
 import { writeXlsx, download, rowsCsv, rowsMd } from '../../../analysis/forensics/xlsx.js';
-import { dmy, dm, fin, wdDiff, finishIso, milestoneIds, dataDateIso } from '../../../analysis/forensics/rev.js';
+import { dmy, dm, fin, wdDiff, finishIso, milestoneIds, dataDateIso, finishActivity } from '../../../analysis/forensics/rev.js';
 import { loadEvents } from '../../../analysis/forensics/tia.js';
 import { EOT_REGISTER, TIA_EVENT } from '../../../analysis/forensics/demo.js';
 import { tr } from '../../../i18n/index.js';
 
-const G = 'minmax(0,1fr) 76px 70px 72px 50px 80px';
+const G = 'minmax(0,1fr) 76px 70px 72px 50px 80px 56px';
 const statusTag = (c) => { const s = claimStatus(c); return <span className={'tag sm ' + (s === 'in time' ? 'ok' : 'bad')}>{s}</span>; };
 
 // forecast finish of each linked milestone in the latest revision
@@ -27,6 +27,10 @@ export function EotPanel({ ctx, reg, fc, last, onEdit, onExport }) {
   const past = (m) => { const f = fc[m.id], ld = ldDate(m).iso; return f && ld ? (last ? wdDiff(last, ld, f) : wdBetweenIso(ld, f)) : null; };
   const [main, ...rest] = withLd;
   const tot = registerTotals(reg);
+  // T-36-04 · governing milestone (register choice, else the one linked to the schedule finish) and the variance of
+  // each linked activity's forecast finish against the current contract date (contract + awarded EoT), in wd
+  const gov = contractSelector(reg, last ? finishActivity(last) : null).milestone;
+  const variance = (m) => { const p = past(m); return p == null ? <span className="num mut">—</span> : <span className={'num ' + (p > 0 ? 'up' : 'dn')}>{(p > 0 ? '+' : '') + p} wd</span>; };
   return (
     <div className="panel t-eot" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
       <div className="ph"><span className="lbl">{tr('forensics.contract_eot_register')}</span><span className="cap">{tr('forensics.read_only_to_schedule_calculations')}</span><div style={{ flexGrow: 1 }} />
@@ -40,10 +44,10 @@ export function EotPanel({ ctx, reg, fc, last, onEdit, onExport }) {
         {tot.excluded ? <span className="up">{tr('forensics.totals_excluded', { n: tot.excluded })}</span> : null}
       </div>
       <div style={{ overflow: 'auto', minHeight: 0, flexShrink: 1 }}>
-        <div className="r h" style={{ gridTemplateColumns: G, columnGap: 6, padding: '0 10px', letterSpacing: '.05em' }}><span>{tr('forensics.milestone')}</span><span>{tr('forensics.contract_date')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.eot_claimed')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.eot_awarded')}</span><span>{tr('forensics.notice_ref')}</span><span>{tr('forensics.time_bar')}</span></div>
+        <div className="r h" style={{ gridTemplateColumns: G, columnGap: 6, padding: '0 10px', letterSpacing: '.05em' }}><span>{tr('forensics.milestone')}</span><span>{tr('forensics.contract_date')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.eot_claimed')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.eot_awarded')}</span><span>{tr('forensics.notice_ref')}</span><span>{tr('forensics.time_bar')}</span><span style={{ textAlign: 'right' }} title={tr('forensics.variance_title')}>{tr('forensics.variance')}</span></div>
         {ms.map(m => (
           <React.Fragment key={m.id}>
-            <div className="r" style={{ gridTemplateColumns: G, columnGap: 6, padding: '0 10px', background: '#F6F0E2', fontWeight: 600, height: ldDate(m).awarded ? 34 : undefined, lineHeight: 1.15 }}><span>{m.id} {m.name}</span><span className="num" title={tr('forensics.current_contract_date_title')}>{dmy(m.contract)}{ldDate(m).awarded ? <><br /><span className="dn" style={{ fontSize: 9.5 }}>→ {dmy(ldDate(m).iso)}</span></> : null}</span><span className="num" style={{ textAlign: 'right' }}>{(m.claims || []).reduce((q, c) => q + (Number(c.claimed) || 0), 0) || ''}</span><span className="num" style={{ textAlign: 'right' }}>{ldDate(m).awarded || ''}</span><span /><span className="mono mut" style={{ fontSize: 9.5 }}>{m.ld || ''}</span></div>
+            <div className="r" style={{ gridTemplateColumns: G, columnGap: 6, padding: '0 10px', background: '#F6F0E2', fontWeight: 600, height: ldDate(m).awarded ? 34 : undefined, lineHeight: 1.15 }}><span>{m.id} {m.name}{gov && gov.id === m.id ? <> <span className="tag sm ink" data-testid="fx-eot-gov-tag">{tr('forensics.governing')}</span></> : null}</span><span className="num" title={tr('forensics.current_contract_date_title')}>{dmy(m.contract)}{ldDate(m).awarded ? <><br /><span className="dn" style={{ fontSize: 9.5 }}>→ {dmy(ldDate(m).iso)}</span></> : null}</span><span className="num" style={{ textAlign: 'right' }}>{(m.claims || []).reduce((q, c) => q + (Number(c.claimed) || 0), 0) || ''}</span><span className="num" style={{ textAlign: 'right' }}>{ldDate(m).awarded || ''}</span><span /><span className="mono mut" style={{ fontSize: 9.5 }}>{m.ld || ''}</span><span style={{ textAlign: 'right' }} data-testid="fx-eot-var">{variance(m)}</span></div>
             {(m.claims || []).map((c, k) => {
               const bad = claimStatus(c) !== 'in time';
               return (
@@ -51,7 +55,7 @@ export function EotPanel({ ctx, reg, fc, last, onEdit, onExport }) {
                   <span className="num" style={{ paddingLeft: 12 }}>{c.ev}</span><span className="num mut">—</span>
                   <span className={'num' + (bad ? ' mut' : '')} style={{ textAlign: 'right', textDecoration: bad ? 'line-through' : undefined }}>{c.claimed ?? '—'} wd</span>
                   <span className={'num' + (c.awarded == null ? ' mut' : '')} style={{ textAlign: 'right' }}>{bad ? '0 wd' : c.awarded == null ? 'pending' : c.awarded + ' wd'}</span>
-                  <span className="num">{c.notice || '—'}</span><span>{statusTag(c)}</span>
+                  <span className="num">{c.notice || '—'}</span><span>{statusTag(c)}</span><span />
                 </div>
               );
             })}
@@ -132,7 +136,8 @@ export default function EotRegister({ ctx }) {
   const bad = (i, j, f) => issues.some(v => v.m === i && v.c === j && v.field === f);
   const red = (i, j, f) => (bad(i, j, f) ? { borderColor: '#D9482B', background: '#FFF6F2' } : undefined);
   const Msgs = ({ i, j }) => { const l = issues.filter(v => v.m === i && v.c === j); return l.length ? <div role="alert" data-testid="fx-eot-invalid" style={{ padding: '2px 12px 4px ' + (j == null ? 12 : 40) + 'px', fontSize: 10.5, color: '#B23A20' }}>{l.map(v => tr('forensics.v_' + v.code, { field: tr('forensics.vf_' + v.field) })).join(' · ')}</div> : null; };
-  const removeMs = (i) => { const m = reg.milestones[i]; if ((m.claims || []).length && !window.confirm(tr('forensics.confirm_remove_milestone', { id: m.id || '—', n: m.claims.length }))) return; save({ ...reg, milestones: reg.milestones.filter((_, k) => k !== i) }); };
+  const removeMs = (i) => { const m = reg.milestones[i]; if ((m.claims || []).length && !window.confirm(tr('forensics.confirm_remove_milestone', { id: m.id || '—', n: m.claims.length }))) return; save({ ...reg, governing: reg.governing === m.id ? undefined : reg.governing, milestones: reg.milestones.filter((_, k) => k !== i) }); };
+  const autoGov = contractSelector({ ...reg, governing: undefined }, last ? finishActivity(last) : null).milestone;
   if (!demo && loading) return <div className="fx"><div className="panel" style={{ padding: 14 }}><span className="cap">{tr('forensics.loading_revisions')}</span></div></div>;
   return (
     <div className="fx" data-testid="fx-eot">
@@ -145,6 +150,14 @@ export default function EotRegister({ ctx }) {
             <label className="cap" title={tr('forensics.notice_period_hint')} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginRight: 8 }}>{tr('forensics.notice_period_wd')}<input className="inp cellin" type="number" min="0" data-testid="fx-eot-notice-period" style={{ width: 50 }} value={reg.noticeLimitDays ?? ''} disabled={demo} onChange={e => save({ ...reg, noticeLimitDays: num(e.target.value) })} /></label>
             {demo ? <span className="tag sm warn">{tr('forensics.demo_read_only')}</span> : <button className="btn sm" type="button" onClick={() => save({ ...reg, milestones: [...reg.milestones, { id: 'M' + String((reg.milestones.length + 1) * 10).padStart(3, '0'), name: '', act: '', contract: '', ld: '', claims: [] }] })}>{tr('forensics.milestone_2')}</button>}
           </div>
+          {reg.milestones.length > 0 && <div className="ph" style={{ gap: 8 }}>
+            <label className="lbl" htmlFor="fx-eot-governing">{tr('forensics.governing_milestone')}</label>
+            <select id="fx-eot-governing" className="inp cellin" style={{ width: 'auto' }} data-testid="fx-eot-governing" value={reg.governing || ''} disabled={demo} onChange={e => save({ ...reg, governing: e.target.value || undefined })}>
+              <option value="">{autoGov ? tr('forensics.governing_auto', { id: autoGov.id }) : tr('forensics.governing_none')}</option>
+              {reg.milestones.filter(m => m.id).map(m => <option key={m.id} value={m.id}>{m.id} {m.name}</option>)}
+            </select>
+            <span className="cap">{tr('forensics.governing_hint')}</span>
+          </div>}
           <div style={{ overflow: 'auto', minHeight: 0 }}>
             <div className="r h" style={{ gridTemplateColumns: EG }}><span>ID</span><span>{tr('forensics.name')}</span><span>{tr('forensics.schedule_activity')}</span><span>{tr('forensics.contract_date')}</span><span>{tr('forensics.ld_type')}</span><span /></div>
             {reg.milestones.map((m, i) => (
