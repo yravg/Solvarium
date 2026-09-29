@@ -1,7 +1,7 @@
 // test:network — the logic network models (F22, Hub T-43-07): AOA dummy count, lead and lag styling,
 // loop detection and the 5,000-activity layout time.
 import * as E from '../src/engine/engine.js';
-import { aon, aoa, findLoop } from '../src/analysis/timecost/network.js';
+import { aon, aoa, findLoop, loadNetView, saveNetView, svgFile, NET_VIEW_KEY } from '../src/analysis/timecost/network.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -40,6 +40,19 @@ console.log('loop detection');
   ok(!solve(loop).ok, 'the engine refuses the looped schedule (the view shows the banner instead)');
   ok(findLoop(mk([['A', 1, []], ['B', 1, ['A']]])) === null, 'no loop → null');
   ok(JSON.stringify(findLoop(mk([['A', 1, ['A']]]))) === '["A"]', 'a self-link is a loop of one');
+}
+
+console.log('export and remembered view (T-43-11)');
+{
+  const mem = new Map(), st = { getItem: k => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)) };
+  ok(loadNetView('p1', st).mode === 'aon', 'default view is AON');
+  ok(saveNetView('p1', { mode: 'aoa' }, st) && loadNetView('p1', st).mode === 'aoa' && loadNetView('p2', st).mode === 'aon', 'AOA remembered for project p1 only');
+  const blocked = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } };
+  ok(loadNetView('p1', blocked).mode === 'aon' && saveNetView('p1', { mode: 'aoa' }, blocked) === false, 'blocked storage falls back to defaults');
+  mem.set(NET_VIEW_KEY, '{bad'); ok(loadNetView('p1', st).mode === 'aon', 'unreadable storage falls back to defaults');
+  const f = svgFile('<svg width="10" height="10"><g/></svg>');
+  ok(f.startsWith('<?xml') && /<svg xmlns="http:\/\/www.w3.org\/2000\/svg" width="10"/.test(f) && /<rect width="100%" height="100%" fill="#FFFFFF"\/><g\/>/.test(f), 'SVG export is a standalone file with xmlns and a white page');
+  ok(svgFile('<svg xmlns="http://www.w3.org/2000/svg"><g/></svg>').split('xmlns=').length === 2, 'xmlns is not doubled');
 }
 
 console.log('5,000-activity layout time');
