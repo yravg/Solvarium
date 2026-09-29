@@ -176,3 +176,23 @@ export const CLEANSE = {
   worseNote: ['Check 7 gets worse.', 'SNET on A1260 no longer cuts the path to A1300, so A1220, A1230, A1250 and A1260 also show TF −4 wd. Reported for review.'],
   log: [{ rule: 'constr.', id: 'A1250', after: 'SO → SNET 11/11/2024 08:00', by: 'SM', at: '16/10 10:42' }, { rule: 'constr.', id: 'A1260', after: 'MSO → SNET 18/11/2024 08:00', by: 'SM', at: '16/10 10:44' }],
 };
+
+// Benchmark.dc.html (F33): Riverside rev 07 against 14 commercial · main-contractor schedules of 22.
+const bq = (v, p, pos, quart) => ({ v, p, pos, quart });
+export const BENCHMARK = {
+  kpis: { rev: 'rev 07', sub: 'Riverside · DD 15/10/2024 08:00', n: 14, set: 'commercial · main contractor', bottom: 3, bottomSub: 'hard constr · neg float · lags', top: 1, topSub: 'missing logic', score: '78.0', scoreSub: 'L3 · set P50 76 · second quartile' },
+  rows: {
+    logic: bq('0.0%', '1.2 · 2.8 · 5.1 %', 3, 0), hard: bq('26.7%', '0.0 · 1.5 · 3.9 %', 97, 3), neg: bq('20.0%', '0.0 · 0.8 · 3.2 %', 97, 3), float: bq('6.7%', '2.1 · 4.4 · 8.6 %', 63, 2),
+    lags: bq('10.3%', '1.8 · 3.5 · 5.4 %', 94, 3), nonfs: bq('10.3%', '4.0 · 7.9 · 11.5 %', 67, 2), dur: bq('3.3%', '1.0 · 3.8 · 7.2 %', 45, 1), density: bq('1.63', '1.42 · 1.71 · 1.94', 43, 2), score: bq('78.0', '69 · 76 · 84', 56, 1),
+  },
+  notes: { hard: '4 of 15 incomplete', neg: '3 of 15 incomplete', float: '1 of 15 · TF > 44 wd' },
+  narrative: {
+    head: '3 of 9 in bottom quartile',
+    lines: ['3 of 9 metrics sit in the bottom quartile: hard constraints (26.7% vs P75 3.9%), negative float (20.0% vs 3.2%) and lags (10.3% vs 5.4%), each over 15 incomplete activities or 29 links.',
+      'Missing logic is top quartile; the overall score of 78.0 (L3) sits above the set median of 76.'],
+    cite: 'Benchmark · rev 07', foot: 'Quartiles describe position among 14 past schedules. They are not contract thresholds and do not pass or fail a submission.',
+  },
+  bands: { n: [4, 3, 4, 3], lbl: ['≥ 84', '76–84', '69–76', '< 69'], total: 14 },
+  nNote: 'every metric n = 14 except negative float n = 12 (2 entries have no data date)',
+  filter: { sector: 'Commercial', contractor: 'Main contractor' },
+};

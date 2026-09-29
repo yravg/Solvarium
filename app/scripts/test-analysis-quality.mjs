@@ -8,6 +8,7 @@ import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 import { LIBRARY, CATEGORIES, validateDef, evaluate, libraryByCode, DCMA_MAP, presetScheme, exportScheme, importScheme, runScheme, composite, compile } from '../src/analysis/quality/metrics.js';
 import { buildRibbon, cellActs } from '../src/analysis/quality/ribbon.js';
 import { proposeCleanse, applyProposals, scoreProject } from '../src/analysis/quality/cleanse.js';
+import { BENCH, benchValues, entryOf, pct, quartilesOf, quartile, positionAll, narrative, scoreBands, loadLibrary, saveLibrary, demoLibrary, inSet } from '../src/analysis/quality/benchmark.js';
 import { HEADLINE, DEFAULT_WEIGHTS, maturity, compositeOf, buildScorecard } from '../src/analysis/quality/scorecard.js';
 import * as E from '../src/engine/engine.js';
 import { makeAnalysisContext } from '../src/analysis/context.js';
@@ -255,6 +256,33 @@ console.log('F19 cleanse');
   ok(h.includes('data-testid="cleanse-screen"') && h.includes('A1220 MEP second fix → A1250 Testing') && h.includes('78.0') && h.includes('90.0') && h.includes('6 · 2 accepted · 1 rejected · 3 pending'), 'demo renders the artboard values');
   const rr = render('cleanse', ctxOf('cleanse', p));
   ok(rr.includes('A-L') === false && rr.includes('D-L') && rr.includes('SNET') && (rr.match(/data-testid="cleanse-prop"/g) || []).length === r.props.length && rr.includes('cleansed draft'), 'real project: computed proposals, draft named');
+}
+
+console.log('F33 benchmark');
+{
+  const p = buildConstruction();
+  const s = scheduleOf(p, solveCPM(p));
+  const { values } = benchValues(s);
+  ok(BENCH.length === 9 && BENCH.every(m => m.key in values) && values.score > 0 && values.density > 1, 'nine derived values per revision');
+  const e = entryOf(s, { label: 'X', rev: 'r1', sector: 'Civils' });
+  ok(Object.keys(e).sort().join() === 'added,contractor,id,label,rev,sector,values' && !JSON.stringify(e).includes(s.acts[0].name), 'entry keeps derived values only, no activity data');
+  ok(pct([1, 2, 3, 4, 5], 0.25) === 2 && pct([1, 2, 3, 4], 0.5) === 2.5, 'linear-interpolated percentiles');
+  const lib = demoLibrary();
+  ok(lib.length === 22 && lib.filter(x => inSet(x, { sector: 'Commercial', contractor: 'Main contractor' })).length === 14, 'demo library: 22 entries, 14 in commercial · main contractor');
+  const q = quartilesOf(lib, 'hard');
+  ok(quartile(q, 0, 'lower') === 0 && quartile(q, 1, 'lower') === 3 && quartile(quartilesOf(lib, 'score'), 100, 'higher') === 0, 'quartile respects direction');
+  const pos = positionAll({ ...values, hard: 0.9, neg: 0.9, lags: 0.9 }, lib);
+  const n = narrative(pos, 'r1');
+  ok(pos.bottom.length >= 3 && n.head === pos.bottom.length + ' of 9 in bottom quartile' && /bottom quartile: /.test(n.lines[0]), 'narrative: n of 9 in bottom quartile');
+  ok(positionAll(values, lib.slice(0, 5)).thin && !positionAll(values, lib).thin, 'set under 8 is thin');
+  const b = scoreBands(lib), b2 = scoreBands(lib.slice(1));
+  ok(b.n.reduce((a, x) => a + x, 0) === 22 && b2.n.reduce((a, x) => a + x, 0) === 21 && quartilesOf(lib.slice(1), 'score').n === 21, 'deleting an entry drops it from every quartile');
+  const mem = new Map(), st = { getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
+  ok(saveLibrary(st, [e]) && loadLibrary(st).length === 1 && loadLibrary({ getItem: () => { throw new Error('blocked'); } }).length === 0 && !saveLibrary({ setItem: () => { throw new Error('quota'); } }, []), 'storage guarded: blocked store reads empty, write failure reported');
+  const h = render('benchmark', ctxOf('benchmark', null));
+  ok(h.includes('data-testid="benchmark-screen"') && h.includes('3 of 9 in bottom quartile') && h.includes('1.2 · 2.8 · 5.1 %') && h.includes('Demo · Warehouse A') && h.includes('14 of 22'), 'demo renders the artboard values');
+  const rr = render('benchmark', ctxOf('benchmark', buildConstruction()));
+  ok(rr.includes('The library is empty') && rr.includes('0 of 0') && (rr.match(/data-testid="bench-[a-z]+"/g) || []).length >= 9, 'real project with an empty library: positions shown, seed offered');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
