@@ -152,3 +152,13 @@ const RANK = { pass: 0, warn: 1, fail: 2 };
 export const worse = (a, b) => b.rows.filter(r => { const x = a.rows.find(y => y.no === r.no); return x && r.result in RANK && x.result in RANK && RANK[r.result] > RANK[x.result] || (x && r.no === 7 && r.num > x.num); });
 
 export const logCsv = (log, meta = {}) => ['rule,activity,before,after,by,when', ...log.map(l => [l.rule, l.id, l.before, l.after, l.by || meta.by || 'SchedMate', l.at || ''].map(v => '"' + String(v).replace(/"/g, '""') + '"').join(','))].join('\n');
+
+/** Fingerprint of the source revision the proposals were decided on: logic, durations, progress, constraints
+ * and the revision label. Decisions made on another fingerprint are stale (FNV-1a over a canonical string). */
+export function sourceKey(project, rev = '') {
+  const txt = rev + '|' + (project.dataDate ?? '') + '|' + project.activities.map(a => [a.id, a.dur, a.status || '', a.actStart ?? '', a.actFinish ?? '', a.remain ?? '',
+    (a.preds || []).map(p => p.id + (p.type || 'FS') + (p.lag || 0)).join(','), JSON.stringify(a.cstr || null)].join(':')).join(';');
+  let h = 0x811c9dc5;
+  for (let i = 0; i < txt.length; i++) { h ^= txt.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16);
+}
