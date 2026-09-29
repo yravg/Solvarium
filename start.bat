@@ -18,7 +18,7 @@ if errorlevel 1 (
 )
 
 cd /d "%~dp0app"
-if not exist "node_modules\" (
+if not exist "node_modules\.bin\vite.cmd" (
   echo Installing dependencies ^(first run^)...
   call npm install
   if errorlevel 1 (
