@@ -58,6 +58,14 @@ console.log('T-59-07 PDF-ready HTML');
   const sim = simFacts({ ok: true, finish: [[100, 110, 120]], crit: { A25: 0.8 }, iterations: 3, seed: 1 }, START);
   const rk = riskHtml(cur, m2, sim, st, blk(['A25']));
   ok(pdfReady(ex) && firstIsSource(ex) && pdfReady(rk) && firstIsSource(rk), 'executive summary and risk package: printable with the source block first');
+  // T-52-11: cost P-values, contingency, joint confidence and the run stamp travel into the export.
+  const csim = simFacts({ ok: true, hasCost: true, finish: [[100, 105, 110, 115, 120, 125, 130, 135, 140, 145]], cost: [90, 95, 98, 100, 102, 104, 106, 110, 115, 120], crit: { A25: 0.8 }, iterations: 10, seed: 7, stamp: { mode: 'pre', rev: 'rev 07', sched: 'abc123', at: '2024-10-15T08:00:00Z' } }, START, 100);
+  const cr = csim.costRisk;
+  ok(cr && cr.p50 === 102 && cr.p80 === 110 && cr.p90 === 115 && cr.contingency === 10 && cr.pBudget === 0.4 && cr.jcl === 0.4, `cost P50/P80/P90 ${cr && [cr.p50, cr.p80, cr.p90]}, contingency ${cr && cr.contingency}, JCL ${cr && cr.jcl}`);
+  const crk = riskHtml(cur, m2, csim, st, blk(['A25']));
+  ok(/P80 cost/.test(crk) && crk.includes('<td>110.0</td>') && crk.includes('<td>10.0</td>') && crk.includes('<td>40%</td>'), 'risk package: cost table with P80 cost, contingency and joint confidence');
+  ok(/Run: 10 iterations · seed 7 · pre-mitigation · rev 07 · schedule abc123 · 2024-10-15T08:00:00Z/.test(crk), 'risk package: run stamp line');
+  ok(/no cost model/.test(rk) && sim.costRisk === null, 'risk package without cost says so');
 }
 
 console.log('T-59-02 print previews on fixture results');
