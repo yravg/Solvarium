@@ -957,6 +957,7 @@ export default {
   'quality.set_attached': 'Memakai set metrik {name} untuk proyek ini',
   'quality.set_name_first': 'Ketik nama set terlebih dahulu',
   'quality.set_storage_blocked': 'Penyimpanan browser diblokir; set hanya disimpan untuk sesi ini',
+  'quality.report_csv': 'Laporan .csv',
   'quality.weighted': 'berbobot · {rev}',
   'quality.weighted_12_checks_pass_1_warn_fail_0': 'berbobot · 12 cek · lolos 1 · peringatan ½ · gagal 0',
   'quality.weights': 'Bobot',

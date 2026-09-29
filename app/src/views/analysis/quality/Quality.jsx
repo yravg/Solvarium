@@ -3,9 +3,10 @@ import './quality.css';
 import { QUALITY } from '../../../analysis/quality/demo.js';
 import { scheduleOf, dayFmt } from '../../../analysis/quality/schedule.js';
 import { runGuards } from '../../../analysis/quality/integrity.js';
-import { runDcma14, constraintMap, drillRows, dcmaReportHtml, dcmaMarkdown, drillCsv, DEFAULT_THRESHOLDS, THRESHOLD_ROWS, parseThreshold } from '../../../analysis/quality/dcma14.js';
+import { runDcma14, constraintMap, drillRows, dcmaReportHtml, dcmaMarkdown, dcmaReportCsv, drillCsv, DEFAULT_THRESHOLDS, THRESHOLD_ROWS, parseThreshold } from '../../../analysis/quality/dcma14.js';
 import { writeXlsx, download, XLSX_MIME } from '../../../analysis/quality/xlsx.js';
 import { tr } from '../../../i18n/index.js';
+import { headerScore } from '../../../analysis/quality/scorecard.js';
 
 const DRILL_PAGE = 25; // drill-down rows shown before "Show all N"
 
@@ -116,9 +117,11 @@ export default function Quality({ ctx }) {
     if (w) { w.document.write(html); w.document.close(); w.focus(); w.print(); } else download('dcma-14.html', html, 'text/html');
   };
   const slug = (ctx.meta.name || 'project').replace(/\W+/g, '-');
+  const reportMeta = () => { const h = model.demo ? { score: ctx.demo.quality.score } : headerScore(ctx.project, ctx.cpm); return { ...ctx.meta, score: h ? h.score : null }; };
+  const reportCsv = () => download('dcma-14-report-' + slug + '.csv', dcmaReportCsv(reportMeta(), model.report || { rows: model.rows, counts: model.counts }), 'text/csv');
   const issueReport = () => {
     const res = model.report || { rows: model.rows, counts: model.counts };
-    download('dcma-14-issues-' + slug + '.md', dcmaMarkdown(ctx.meta, res), 'text/markdown');
+    download('dcma-14-issues-' + slug + '.md', dcmaMarkdown(reportMeta(), res), 'text/markdown');
     if (ctx.pushUpdate) ctx.pushUpdate('export', tr('quality.issue_report_feed', { name: ctx.meta.name }), res.counts ? res.counts.fail + ' fail · ' + res.counts.warn + ' warn · ' + res.counts.pass + ' pass' : '');
   };
   const drillCsvOf = r => download('dcma-' + String(r.no).padStart(2, '0') + '-' + r.key + '-' + slug + '.csv', drillCsv(r.drill), 'text/csv');
@@ -155,6 +158,7 @@ export default function Quality({ ctx }) {
             {c ? <span className="cap"><span style={{ color: '#2F6B4F' }}>{tr('quality.pass_2', { pass: c.pass })}</span> · <span style={{ color: '#9A6C12' }}>{tr('quality.warn_2', { warn: c.warn })}</span> · <span style={{ color: '#B4451F' }}>{tr('quality.fail_2', { fail: c.fail })}</span>{c['n/c'] ? <>{' '}{tr('quality.not_computable_3', { v0: c['n/c'] })}</> : null}</span> : <span className="cap" style={{ color: '#B4451F' }}>{tr('quality.not_scored')}</span>}
             <div style={{ flexGrow: 1 }} />
             <button className="btn ghost sm" type="button" data-testid="dcma-issue-report" onClick={issueReport} disabled={!c}>{tr('quality.issue_report')}</button>
+            <button className="btn ghost sm" type="button" data-testid="dcma-report-csv" onClick={reportCsv} disabled={!c}>{tr('quality.report_csv')}</button>
             <button className="btn ghost sm" type="button" onClick={printable} disabled={!c}>{tr('quality.printable_report')}</button>
             <button className="btn ghost sm" type="button" onClick={excel} disabled={!c}>{tr('quality.excel_one_sheet_per_check')}</button>
             <button className="btn ink sm" type="button" onClick={rerun}>{tr('quality.re_run')}</button>
