@@ -53,6 +53,17 @@ await api.patchCutoff(v2.id, { parity: { state: 'failed', mismatches: 4 } });
   ok(cv.parity.state === 'failed' && cv.parity.mismatches === 4 && cv.parity.at && cv.label === v2.label, 'parity result recorded on its version');
 }
 
+{
+  ok(api.readParity(c1.id).state === 'not_checked', 'parity read: not checked before any run');
+  const pr = await api.runParity(c1.id, () => ({ state: 'passed', mismatches: 0 }));
+  ok(pr.state === 'passed' && api.readParity(c1.id).state === 'passed' && api.readParity(c1.id).at, 'parity run recorded and read back');
+  const st1 = api.markParityStale(c1.id, 'activity edited');
+  ok(st1.state === 'stale' && st1.was === 'passed' && st1.reason === 'activity edited', 'mark-stale keeps the previous state');
+  ok(api.markParityStale(c1.id).stale_at === st1.stale_at, 'mark-stale twice is a no-op');
+  ok(api.markParityStale(v3.id) === null, 'mark-stale on a never-checked version does nothing');
+  ok((await api.runParity(c1.id, () => ({ state: 'failed', mismatches: 2 }))).state === 'failed' && !api.readParity(c1.id).was, 're-run clears stale');
+}
+
 console.log('records');
 {
   const cid = c1.id;
