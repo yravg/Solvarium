@@ -113,6 +113,17 @@ ok(cp.activities.every(a => pctOf(a) === 0), 'before acceptance the project is u
 const acc = applyProposals(cp, [props[0]], 10);
 ok(acc.activities.find(a => a.id === work[0].id).status === 'Complete' && pctOf(acc.activities.find(a => a.id === work[1].id)) === 0, 'accept writes only the selected proposal');
 ok(E.solveCPM(acc).ok, 'accepted revision solves');
+{
+  const tag = { projectCode: 'RIV30', round: '2024-10-15' };
+  const t2 = returnTemplateCsv(cp, tag), filled = t2.replace(new RegExp('^(' + work[0].id + ',.*),,$', 'm'), '$1,60,civils');
+  ok(/^# project: RIV30\n# round: 2024-10-15\nActivity ID/.test(t2), 'T-58-07 template names the project and round');
+  ok(proposalsFromCsv(filled, cp, tag).map(p => p.id + p.prop).join() === work[0].id + '60', 'T-58-07 matching return → proposals');
+  const code = (txt, o = tag) => { try { proposalsFromCsv(txt, cp, o); return 'staged'; } catch (e) { return e.code; } };
+  ok(code(filled, { ...tag, projectCode: 'OTHER' }) === 'project' && code(filled, { ...tag, round: '2024-11-15' }) === 'round', 'T-58-07 another project or another round → refused');
+  ok(code('PK\u0003\u0004') === 'unreadable' && code('') === 'unreadable' && code('a;b\n1;2') === 'columns' && code('Activity ID,Proposed %\nNOPE,50') === 'no-known', 'T-58-07 unreadable, wrong columns, no known activity → refused');
+  const rs = proposalsFromCsv('Activity ID,Proposed %\n' + work[0].id + ',150\n' + work[1].id + ',abc\n' + work[2].id + ',30\nNOPE,5', cp, tag);
+  ok(rs.length === 1 && rs.skipped.map(s => s.reason).join() === 'percent,percent,unknown', 'T-58-07 bad rows skipped with a reason, good rows kept');
+}
 
 console.log('F37 report pack');
 ok(VERSION === 'SchedMate ' + JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version, 'footer version matches package.json');
