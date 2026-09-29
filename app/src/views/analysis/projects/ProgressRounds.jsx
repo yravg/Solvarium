@@ -124,6 +124,7 @@ export default function ProgressRounds({ ctx, real, sel, setSel, onChange }) {
 
       {round ? (
         <>
+          {round.leads.some(l => l.status === 'returned') ? <div role="status" data-testid="round-proposed-banner" style={{ fontSize: 11.5, fontWeight: 600, padding: '4px 8px', borderRadius: 6, background: '#FBF3DF', color: '#8A5A0B' }}>{tr('projects.round_proposed_only')}</div> : null}
           <div style={{ display: 'grid', gridTemplateColumns: LEADS, gap: 8, alignItems: 'center', height: 22, borderBottom: '1px solid #EAE0CC' }}><Th>{tr('projects.discipline')}</Th><Th>{tr('projects.lead')}</Th><Th>{tr('projects.round_due')}</Th><Th>{tr('projects.status')}</Th><span /></div>
           {round.leads.map(l => (
             <div key={l.id} data-testid="round-lead" onClick={() => setSel({ roundId: round.id, leadId: l.id })} style={{ display: 'grid', gridTemplateColumns: LEADS, gap: 8, alignItems: 'center', height: 25, borderBottom: '1px solid #F0E8D8', fontSize: 11.5, cursor: 'pointer', background: sel && sel.leadId === l.id ? '#F6F0E2' : undefined }}>
