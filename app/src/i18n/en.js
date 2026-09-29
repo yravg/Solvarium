@@ -1967,6 +1967,7 @@ export default {
   'quality.sc_no_activities': "The open project has no activities to score.",
   'quality.sc_no_project': "No project is open. The scorecard below shows demo data.",
   'quality.sc_unscored': "Not rated: none of the headline checks could be computed on this file.",
+  'validation.dcma_items_csv': "↓ Failing activities .csv",
   'validation.dcma_limit': "limit {v}",
   'validation.dcma_id': "ID",
   'validation.dcma_name': "Name",
