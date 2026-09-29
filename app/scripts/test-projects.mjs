@@ -53,15 +53,34 @@ await api.patchCutoff(v2.id, { parity: { state: 'failed', mismatches: 4 } });
   ok(cv.parity.state === 'failed' && cv.parity.mismatches === 4 && cv.parity.at && cv.label === v2.label, 'parity result recorded on its version');
 }
 
+console.log('records');
+{
+  const cid = c1.id;
+  const r1 = await api.saveRecord(cid, 'setup', { ldRate: 5 }, { carry: true });
+  const r2 = await api.saveRecord(cid, 'scenario', { name: 'A' });
+  ok(r1.id === 1 && r2.id === 1, 'new rows get ids per kind');
+  await api.saveRecord(cid, 'setup', { ...r1, ldRate: 7 });
+  ok((await api.loadRecords(cid, 'setup')).length === 1 && (await api.loadRecords(cid, 'setup'))[0].ldRate === 7, 'save with id updates in place');
+  ok((await api.loadRecords(cid, 'none')).length === 0, 'unknown kind → empty list');
+  const v4 = await api.saveVersion(cid, { cutoff_date: '2031-01-01' });
+  ok((await api.loadRecords(v4.id, 'setup'))[0]?.ldRate === 7 && (await api.loadRecords(v4.id, 'scenario')).length === 0, 'carried kind copied into new version, others stay');
+  await api.saveRecord(v4.id, 'setup', { id: 1, ldRate: 9 });
+  ok((await api.loadRecords(cid, 'setup'))[0].ldRate === 7, 'editing the new version leaves the older one unchanged');
+  ok(await api.deleteRecord(cid, 'scenario', 1) && (await api.loadRecords(cid, 'scenario')).length === 0, 'delete by kind + id');
+  ok(!(await api.deleteRecord(cid, 'scenario', 1)), 'delete of a missing row → false');
+  await throws(() => api.saveRecord(99999, 'setup', {}), /not found/, 'unknown version refused');
+}
+
 console.log('delete guards');
 await throws(() => api.deleteProject(demo.id, 'WRONG'), /does not match/, 'typed code must match');
 await api.deleteProject(b2.id, 'new-2');
 await throws(() => api.deleteProject(blank.id, 'NEW'), /last remaining/, 'last my project kept');
 const dup = await api.duplicateProject(demo.id);
-ok(dup.kind === 'my' && dup.cutoffs.length === 3 && dup.code !== demo.code, 'duplicate copies every version');
+ok(dup.kind === 'my' && dup.cutoffs.length === 4 && dup.code !== demo.code, 'duplicate copies every version');
 await api.deleteProject(demo.id, demo.code);
 ok((await api.loadVersion(dup.cutoffs[0].id)).project.activities.length === 32, 'duplicate survives source delete');
 ok(api.audit().length === 2, 'deletes audited');
+ok((await api.loadRecords(dup.cutoffs[0].id, 'setup'))[0]?.ldRate === 7, 'duplicate copies records');
 await throws(() => api.patchProject(dup.id, { code: 'NEW' }), /already used/, 'code stays unique on edit');
 
 console.log('project folders');
