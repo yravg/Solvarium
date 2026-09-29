@@ -95,6 +95,8 @@ ok(wp.before.filter(c => c.cls === 'done').map(c => c.id).join() === 'A1010,A102
 const reg = { milestones: [{ id: 'M060', name: 'Handover', act: 'A1300', contract: finishIso(pb, 'A1300'), claims: [] }] };
 const er = W.floatErosion(r1, r2, reg);
 ok(er.length === 1 && er[0].tfA === 0 && er[0].erosion === er[0].tfB, 'float erosion to the typed contract date');
+const ft = W.floatTrend([r1, r2], reg);
+ok(ft.length === 1 && ft[0].points.map(p => p.label).join() === 'rev 01,rev 02' && ft[0].points[0].tf === er[0].tfA && ft[0].points[1].tf === er[0].tfB, 'per-milestone float trend: one point per version, matching the erosion table (T-32-03)');
 const evs = [
   { id: 'EV-1', title: 'x', date: '2024-07-15', from: '2024-07-15', to: '2024-08-30', tag: 'employer', via: 'A1030' },
   { id: 'EV-2', title: 'y', date: '2024-07-20', from: '2024-07-20', to: '2024-08-10', tag: 'contractor', via: 'A1040' },
