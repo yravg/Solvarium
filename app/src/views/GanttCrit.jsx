@@ -1,0 +1,68 @@
+import React from 'react';
+import { riskState, storedRun, isStale, pctS } from './analysis/risk/common.jsx';
+import { pathThresholds } from './analysis/risk/Results.jsx';
+import { criticalityResults } from '../analysis/risk/sensitivity.js';
+import { tr } from '../i18n/index.js';
+
+// Gantt "Criticality" colour mode (F28, T-49-02/10): bars shaded grey (0 %) to red (100 %) by the criticality
+// index of the last Monte Carlo run, from the session run or else the version's results store.
+
+// The run behind the colours: { crit (criticality.v1), iterations, rc, stale } or null ('No simulation yet').
+export function critSource(ctx) {
+  const st = riskState(ctx), res = st.result;
+  if (res && res.crit) return { crit: criticalityResults(res), iterations: res.iterations, rc: !!res.rc, stale: isStale(ctx, res) };
+  const row = ctx.isDemo ? null : storedRun(ctx, 'pre');
+  if (!row || !row.criticality) return null;
+  return { crit: row.criticality, iterations: row.criticality.iterations, rc: !!(row.stamp && row.stamp.rc), stale: isStale(ctx, row) };
+}
+
+const GREY = [201, 195, 181], RED = [217, 72, 43];
+export const critColor = ci => 'rgb(' + GREY.map((g, i) => Math.round(g + (RED[i] - g) * Math.min(1, Math.max(0, ci || 0)))).join(',') + ')';
+
+// One Gantt row in colour mode: same geometry, only the fill and the tooltip change.
+export function critBar(r, src) {
+  const ci = src.crit.index[r.aid] || 0, paint = 'background:' + critColor(ci) + ';' + (src.stale ? 'opacity:.45;' : '');
+  const tip = r.tip + ' · ' + tr('gantt.crit_tip', { pct: pctS(ci), n: (src.iterations || 0).toLocaleString('en-GB') });
+  return { barStyle: r.barStyle + paint, msStyle: r.msStyle + paint, tip };
+}
+
+export const critLegend = [{ key: 'ci', label: tr('gantt.crit_legend'), swatch: 'width:46px; height:10px; border-radius:2px; background:linear-gradient(90deg,' + critColor(0) + ',' + critColor(1) + '); display:inline-block;' }];
+
+const pick = (ctx, ids, label) => { ctx.select(ids[0]); if (ctx.showInGantt) ctx.showInGantt(ids, label); };
+const row = { display: 'flex', gap: 8, alignItems: 'center', padding: '4px 12px', fontSize: 11, cursor: 'pointer', borderBottom: '1px solid #EFE6D4' };
+const head = { fontFamily: "'IBM Plex Mono',monospace", fontSize: 9.5, letterSpacing: '.1em', color: '#8A8264', padding: '8px 12px 4px' };
+
+// Criticality panel beside the Gantt: near-critical activities, driving paths (hidden critical flagged), merge-bias points.
+export function CritPanel({ ctx, src }) {
+  const box = { width: 300, flex: 'none', borderLeft: '1px solid #E0D6C2', background: '#FBF7EE', overflow: 'auto' };
+  if (!src) return (
+    <div style={box} data-testid="gantt-crit-panel">
+      <div style={head}>{tr('gantt.crit_title')}</div>
+      <div style={{ padding: '8px 12px', fontSize: 11.5, color: '#3E4B41' }}>{tr('gantt.crit_no_sim')}</div>
+      <button type="button" data-testid="gantt-crit-run" onClick={() => ctx.go('risk', 'results')} style={{ margin: '0 12px', fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid #14332C', background: '#14332C', color: '#F2EBDD', cursor: 'pointer' }}>{tr('projects.run_simulation')}</button>
+    </div>
+  );
+  const thr = pathThresholds(ctx), P = ctx.project, name = id => ((P && P.activities.find(a => a.id === id)) || {}).name || '';
+  const tf = (ctx.cpm && ctx.cpm.TF) || {};
+  const nc = Object.entries(src.crit.index).filter(([id, ci]) => ci >= thr.nc / 100 && (tf[id] || 0) > 0).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  const merges = (src.crit.merges || []).filter(m => m.gap >= Math.max(1, thr.gap)).slice(0, 6);
+  return (
+    <div style={box} data-testid="gantt-crit-panel">
+      <div style={head}>{tr('gantt.crit_title')} · {src.rc ? tr('gantt.crit_rc') : tr('gantt.crit_cpm')}</div>
+      {src.stale ? <div data-testid="gantt-crit-stale" style={{ margin: '4px 12px', padding: '6px 8px', fontSize: 11, border: '1px solid #EDB8A9', background: '#FBF1EC', borderRadius: 6, color: '#B23A20' }}>{tr('gantt.crit_stale')}</div> : null}
+      <div style={head}>{tr('risk.near_critical_activities')}</div>
+      {nc.length ? nc.map(([id, ci]) => <div key={id} style={row} data-testid={'crit-nc-' + id} onClick={() => pick(ctx, [id], id)}>
+        <span style={{ flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{id} {name(id)}</span><b className="mono">{pctS(ci)}</b></div>)
+        : <div style={{ ...row, cursor: 'default', color: '#8A8264' }}>—</div>}
+      <div style={head}>{tr('risk.driving_paths')}</div>
+      {src.crit.paths.map((p, i) => { const hid = p.tf > 0 && p.share >= thr.hidden / 100; return (
+        <div key={i} style={row} data-testid={'crit-path-' + i} onClick={() => pick(ctx, p.acts, tr('gantt.crit_path', { n: i + 1 }))}>
+          <span style={{ flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tr('gantt.crit_path', { n: i + 1 })} · {p.acts[0]} … {p.acts[p.acts.length - 1]}</span>
+          {hid ? <span className="tag fl sm" data-testid="crit-hidden">{tr('gantt.crit_hidden', { tf: p.tf })}</span> : null}<b className="mono">{pctS(p.share)}</b></div>); })}
+      <div style={head}>{tr('risk.merge_bias')}</div>
+      {merges.length ? merges.map(m => <div key={m.id} style={row} data-testid={'crit-merge-' + m.id} onClick={() => pick(ctx, [m.id], m.id)}>
+        <span style={{ flex: 1 }}>{m.id} {m.name || name(m.id)}</span><b className="mono" style={{ color: '#B23A20' }}>+{m.gap} wd</b></div>)
+        : <div style={{ ...row, cursor: 'default', color: '#8A8264' }}>—</div>}
+    </div>
+  );
+}
