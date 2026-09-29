@@ -49,3 +49,32 @@ export function parseHindcast(text) {
   const miss = monthly.map((w, i) => (w == null ? M[i] : null)).filter(Boolean);
   return miss.length ? { error: `hindcast is missing months: ${miss.join(', ')}` } : { monthly };
 }
+
+// Exposure export (F30): { md, csv } for the whole-works LD position of one run. Both open with a
+// placeholder warning while the LD rate or cap is not set in Project setup. money = { ldRate, ldCap };
+// meta = { project, rev, seed, iterations, ldDate, fmt(t) → finish label }.
+export function exposureExport(res, ldDay, capDays, money, meta) {
+  const days = ldDays(res, 0, ldDay);
+  if (!days) return null;
+  const S = ldSummary(days, capDays), m = money || {};
+  const placeholder = m.ldRate == null || m.ldCap == null;
+  const warn = 'PLACEHOLDER RATES: the LD rate or cap is not confirmed in Project setup; money figures are indicative only.';
+  const money$ = d => { if (m.ldRate == null) return 'no rate set'; const v = d * m.ldRate; return String(m.ldCap != null ? Math.min(v, m.ldCap) : v); };
+  const head = `${meta.project} · ${meta.rev} · seed ${meta.seed} · ${meta.iterations} iterations · LD date ${meta.ldDate}`;
+  const md = [
+    ...(placeholder ? [`> **${warn}**`, ''] : []),
+    `# LD exposure`, '', head, '',
+    '| Point | LD days | Exposure |', '|---|---:|---:|',
+    ...[['P50', S.p50], ['P80', S.p80], ['P90', S.p90]].map(([p, d]) => `| ${p} | ${d} | ${money$(d)} |`),
+    '', `Share of iterations owing LD: ${(S.pLd * 100).toFixed(1)}%`,
+    S.cap ? `LD cap: ${S.cap} days, reached in ${S.capHits} of ${S.n} iterations` : 'LD cap: none set',
+    `LD rate: ${m.ldRate ?? 'not set'} · LD cap (money): ${m.ldCap ?? 'not set'}`,
+    '', 'LD is shown apart and is never netted into cost contingency.',
+  ].join('\n');
+  const csv = [
+    ...(placeholder ? ['# ' + warn] : []), '# ' + head,
+    'iteration,finish,LD-days,exposure',
+    ...days.map((d, i) => `${i + 1},${meta.fmt ? meta.fmt(res.finish[0][i]) : res.finish[0][i]},${d},${money$(d)}`),
+  ].join('\n');
+  return { md, csv, placeholder, summary: S };
+}
