@@ -202,3 +202,10 @@ export function validateFragnet(r0, ev) {
   for (const s of edges.map(l => key(l.from))) { if (state.has(s)) continue; const c = dfs(s); if (c) { errors.push({ code: 'loop', msg: 'The links make a loop: ' + c.map(name).join(' → ') + '.' }); break; } }
   return { ok: !errors.length, errors };
 }
+
+// T-34-02 · # activity picker: "#a1010" or "a1010" names Activity ID A1010 (any case) of the fragnet or the update;
+// text that names no activity is kept as typed, so validateFragnet can report it.
+export function resolveId(text, endpoints) {
+  const t = String(text || '').trim().replace(/^#+/, '').trim(), lo = t.toLowerCase();
+  return endpoints.find(id => String(id) === t) || endpoints.find(id => String(id).toLowerCase() === lo) || t;
+}
