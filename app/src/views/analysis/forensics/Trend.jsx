@@ -100,6 +100,15 @@ export default function Trend({ ctx }) {
         <div style={{ flexGrow: 1 }} />
         <span className="mono" style={{ fontSize: 10, color: MUT }}>{tr('forensics.click_any_point_to_move_the_data_date')}</span>
       </div>
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }} data-testid="fx-trend-tiles">
+        {[
+          ['SPI(t)', f2(s.spit), sel > 0 && s.spit != null && P[sel - 1].spit != null ? tr('forensics.tile_vs_prev', { v: sgn(Math.round((s.spit - P[sel - 1].spit) * 100) / 100) }) : tr('forensics.earned_schedule_1_00_on_plan'), s.spit != null && s.spit < 1],
+          ['BEI', f2(s.bei), tr('forensics.tile_actual_of_planned', { a: s.actual, p: s.planned }), s.bei != null && s.bei < 1],
+          ['CPLI', f2(s.cpli), tr('forensics.tile_contract', { d: dm(t.contract) }), s.cpli < 1],
+          [tr('forensics.forecast_finish'), dm(s.finish), tr('forensics.tile_vs_baseline', { v: sgn(s.dFinish) }), s.dFinish > 0],
+          [tr('forensics.tile_critical'), String(s.critical), tr('forensics.tile_volatility', { v: pct(s.volatility) }), false],
+        ].map(([k, v, d, bad]) => <div key={k} className="kpi" style={{ flex: '1 1 120px' }}><div className="k">{k}</div><div className="v" style={{ color: bad ? UP : undefined }}>{v}</div><div className="d">{d}</div></div>)}
+      </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
         <SCurve t={t} sel={sel} pick={setPick} />
         {charts.map(c => <Chart key={c.title} {...c} pts={P} sel={sel} pick={setPick} testid={'fx-trend-' + c.title.split(' ')[0].toLowerCase()} />)}
