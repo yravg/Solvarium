@@ -1915,4 +1915,12 @@ export default {
   'quality.score_no_earlier_version': "No earlier saved version to compare",
   'quality.score_weight': "weight {weight}",
   'quality.score_more': "+{n} more",
+  'quality.sc_how_scored': "How is this scored?",
+  'quality.sc_how_formula': "Each of the 12 headline checks carries a weight. A pass earns its full weight, a warning half and a fail nothing; the score is the earned weight over the weight of the checks that could be computed, times 100.",
+  'quality.sc_how_nc': "A check that cannot be computed (for example no baseline) is left out of the score, not passed. Weights in use:",
+  'quality.sc_how_levels': "Maturity: L1 Initial below 40, L2 Managed from 40, L3 Defined from 65, L4 Measured from 80, L5 Optimizing from 90.",
+  'quality.sc_offending_n': "{n} activities · click one to open it in the Gantt",
+  'quality.sc_offending_none': "No activity is flagged here.",
+  'quality.sc_offending_demo': "The demo does not list activities; open a project to see them.",
+  'quality.sc_open_in_gantt': "Open selected in the Gantt tab",
 };
