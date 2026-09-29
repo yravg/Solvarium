@@ -21,6 +21,17 @@ export const TEMPLATES = [
   { id: 'custom', lo: 0.9, hi: 1.4 },
 ];
 
+// Merge a template proposal into the inputs. Existing ranges are kept unless overwrite is on.
+// → { next, applied: [ids written], kept: [ids left alone] }; `inputs` itself is never mutated (Undo keeps it).
+export function applyTemplate(inputs, proposal, overwrite = false) {
+  const next = { ...inputs }, applied = [], kept = [];
+  for (const [id, r] of Object.entries(proposal || {})) {
+    if (inputs[id] && !overwrite) { kept.push(id); continue; }
+    next[id] = { ...r }; applied.push(id);
+  }
+  return { next, applied, kept };
+}
+
 // Percent template → days: O = ML × lo, P = ML × hi (0.1 d). Skips complete, LOE and short activities.
 export function expandTemplate(project, { lo = 0.9, hi = 1.4, minDur = 3, filter, basis = 'template' } = {}) {
   const out = {};
