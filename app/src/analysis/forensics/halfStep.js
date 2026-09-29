@@ -4,7 +4,7 @@
 // A* is rescheduled with A's options; progress = A* − A, revision = B − A*, both in working days
 // on B's calendar, so progress + revision = total to the day.
 import { prep, cloneProject, daysBetweenIso, dataDateIso, finishIso, wdDiff, finishActivity, milestoneIds, optionsOf, progressMode } from './rev.js';
-import { matchActivities } from './diff.js';
+import { matchActivities, diffRevisions } from './diff.js';
 
 export const MIP_HALFSTEP = 'MIP 3.4';
 export const RESPONSIBILITY_NOTE = 'Responsibility not assigned — needs an event log';
@@ -55,4 +55,24 @@ export function validatePair(A0, B0) {
   else if (db < da) errors.push({ code: 'reversed', msg: `Current data date (${longDate(db)}) is earlier than Baseline (${longDate(da)})` });
   if (!A.project.activities.some(a => B.byId.has(a.id))) errors.push({ code: 'no-shared', msg: 'The two updates share no activity IDs.' });
   return { ok: !errors.length, errors };
+}
+
+// T-33-06 · Plan changes between the Half-step schedule (A*) and Current (B): what the revision effect is made of.
+// A* already carries B's progress, so only plan edits remain. Kinds, in report order:
+export const PLAN_KINDS = ['added', 'deleted', 'logic', 'duration', 'constraint', 'calendar'];
+const kindOf = (r) => {
+  if (r.cat === 'activities') return r.field === 'Added' ? 'added' : r.field === 'Deleted' ? 'deleted' : r.fkey === 'cal' ? 'calendar' : null;
+  if (r.cat === 'relationships' || r.cat === 'lags') return 'logic';
+  if (r.cat === 'calendars') return 'calendar';
+  if (r.fkey === 'dur') return 'duration';
+  if (r.fkey === 'cstr' || r.fkey === 'cstr2') return 'constraint';
+  return null;
+};
+// → { changes: [{ kind, id, item, field, a, b, note }] in PLAN_KINDS order, counts: { kind: n } }
+export function planChanges(A0, B0, S0) {
+  const d = diffRevisions(S0 || buildAStar(A0, B0), B0), rank = (k) => PLAN_KINDS.indexOf(k);
+  const changes = d.changes.map(r => ({ kind: kindOf(r), id: r.id, item: r.item, field: r.field, a: r.a, b: r.b, note: r.note || '' }))
+    .filter(r => r.kind).sort((x, y) => rank(x.kind) - rank(y.kind));
+  const counts = Object.fromEntries(PLAN_KINDS.map(k => [k, changes.filter(r => r.kind === k).length]));
+  return { changes, counts };
 }
