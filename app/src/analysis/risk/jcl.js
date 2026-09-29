@@ -9,7 +9,7 @@ export function detCost(cost) {
 }
 
 export function costSummary(res, budget) {
-  if (!res || !res.hasCost) return null;
+  if (!res?.hasCost || !res.cost) return null;
   const s = res.cost.slice().sort((a, b) => a - b);
   const p50 = pct(s, 0.5), p80 = pct(s, 0.8), p90 = pct(s, 0.9);
   return { budget, p50, p80, p90, contingency: budget != null ? p80 - budget : null, pBudget: budget != null ? res.cost.filter(c => c <= budget + 1e-9).length / s.length : null };
@@ -17,7 +17,7 @@ export function costSummary(res, budget) {
 
 // Cost histogram: `bins` equal-width bins from the lowest to the highest iteration cost.
 export function costHistogram(res, bins = 24) {
-  if (!res || !res.hasCost) return null;
+  if (!res?.hasCost || !res.cost) return null;
   let lo = Infinity, hi = -Infinity;
   for (const c of res.cost) { if (c < lo) lo = c; if (c > hi) hi = c; }
   const w = (hi - lo) / bins || 1, counts = new Array(bins).fill(0);
@@ -27,7 +27,7 @@ export function costHistogram(res, bins = 24) {
 
 // Share of iterations finishing on or before `day` (engine day index) and within `budget`.
 export function jcl(res, k, day, budget) {
-  if (!res || !res.hasCost || day == null || budget == null) return null;
+  if (!res?.hasCost || !res.cost || day == null || budget == null) return null;
   const f = res.finish[k];
   let c = 0;
   for (let i = 0; i < f.length; i++) if (f[i] <= day + 1 && res.cost[i] <= budget + 1e-9) c++;
