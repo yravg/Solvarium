@@ -38,7 +38,7 @@ function ProviderCard({ p }) {
         ) : null}
         {p.kind !== 'ollama' && p.storedIn ? (
           <div data-testid={'model-key-storage-' + p.id} style={{ fontFamily: mono, fontSize: 9.5, color: '#8A8264', marginLeft: 80 }}>
-            {tr(p.storedIn === 'server' ? 'models.key_stored_server' : 'models.key_stored_browser')}
+            {tr(p.storedIn === 'hosted' ? 'models.key_stored_hosted' : p.storedIn === 'server' ? 'models.key_stored_server' : 'models.key_stored_browser')}
           </div>
         ) : null}
         <label style={lbl}>{tr('modelsetuptab.model')}<input name="model" list={'models-' + p.id} defaultValue={p.model} placeholder={tr('modelsetuptab.model_id')} style={input} />
