@@ -4,6 +4,7 @@ import { useReport } from './useReport.js';
 import { PACKS, execHtml, dcmaMd, workbook, riskHtml, trace as traceOf, svgOf } from '../../../analysis/reports/pack.js';
 import { answerAnalysis } from '../../../agent/analysisTools.js';
 import { latestCutoff } from '../../../projects/store.js';
+import { crashSlopes } from '../../../analysis/timecost/model.js';
 import { tr } from '../../../i18n/index.js';
 
 // Reports · Reports (Reports.dc.html, F37–F39): report pack, draft narrative, activity trace, agent.
@@ -213,7 +214,7 @@ const Parts = ({ parts }) => <>{parts.map((p, i) => (typeof p === 'string' ? <Re
 export function AgentPanel({ ctx, R }) {
   const b = bag(ctx);
   const [q, setQ] = useState('');
-  const env = { E: ctx.E, project: ctx.project, meta: R.meta || ctx.meta, parity: ctx.parity, F: R.F, sim: R.sim, crash: [], isDemo: !R.real, demo: ctx.demo };
+  const env = { E: ctx.E, project: ctx.project, meta: R.meta || ctx.meta, parity: ctx.parity, F: R.F, sim: R.sim, crash: R.real ? crashSlopes(ctx) : [], isDemo: !R.real, demo: ctx.demo };
   const chat = b.chat || (R.real ? [] : DEMO_CHAT.map(c => ({ ...c, a: answerAnalysis(c.q, env) })));
   const setChat = (c) => ctx.setAn('reports', { chat: c });
   const ask = (e) => {

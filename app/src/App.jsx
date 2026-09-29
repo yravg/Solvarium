@@ -42,7 +42,7 @@ import { runPeriod } from './analysis/forensics/monthly.js';
 import { loadRevisions } from './views/analysis/forensics/useRevisions.js';
 import { analysisDates } from './analysis/parity/api.js';
 import { fmtDate as fmtMoment } from './analysis/parity/units.js';
-import { baseOf as tcBaseOf, activeCrash, shiftDay, idxDate as tcDate, k as tcK, listScenarios as listCrashScenarios } from './analysis/timecost/model.js';
+import { baseOf as tcBaseOf, activeCrash, shiftDay, idxDate as tcDate, k as tcK, listScenarios as listCrashScenarios, crashSlopes } from './analysis/timecost/model.js';
 import { tick as playTick } from './analysis/timecost/playback.js';
 import { createStore, catalogEntry, isTutorial, latestCutoff } from './projects/store.js';
 import { decodeXERBytes, xerToProject, writeBackXER, writeXER } from './io/xer.js';
@@ -2111,7 +2111,7 @@ export default class App extends React.Component {
     if (Agent.resolveEditIntent(p, msg).kind !== 'unknown') return null;
     const ctx = this.analysisCtx(this.renderVals());
     const meta = { ...ctx.meta, startDate: ctx.startDate };
-    const env = { E: this.E, project: p, meta, parity: ctx.parity, crash: [], isDemo: ctx.isDemo, demo: ctx.demo, F: null, sim: null, monthly: null };
+    const env = { E: this.E, project: p, meta, parity: ctx.parity, crash: ctx.isDemo ? [] : crashSlopes(ctx), isDemo: ctx.isDemo, demo: ctx.demo, F: null, sim: null, monthly: null };
     if (!ctx.isDemo && p) {
       const risk = this.state.an.risk || {};
       if (key !== 'crash' && key !== 'monthly') env.F = anFacts(this.E, p, ctx.startDate, null);
