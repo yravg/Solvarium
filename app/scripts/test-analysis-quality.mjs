@@ -224,6 +224,7 @@ const entry = join(tmp, 'entry.jsx');
 const fwd = f => JSON.stringify(join(here, f).split(String.fromCharCode(92)).join('/'));
 writeFileSync(entry, `export { default as Q } from ${fwd('../src/views/analysis/quality/index.js')};
 export { WriteConfirm } from ${fwd('../src/views/analysis/quality/Cleanse.jsx')};
+export { exportState } from ${fwd('../src/views/analysis/quality/Quality.jsx')};
 export { default as DcmaDrill, itemValue } from ${fwd('../src/views/DcmaDrill.jsx')};
 export { default as ImportPanel } from ${fwd('../src/views/ImportPanel.jsx')};
 export { renderToString } from 'react-dom/server';
@@ -243,6 +244,15 @@ if (sec("F05–F07 Quality screen", 'dcma', 'guards')) {
   ok(hp.includes('data-testid="dcma-drill-all"') && hp.includes('Show all 30') && shown === 25, 'drill-down pages at 25 rows with "Show all 30" (' + shown + ' shown)');
   const few = render('quality', ctxOf('quality', mk([['A', 2, ''], ['B', 2, '']]), { an: { quality: { openRow: 1 } } }));
   ok(few.includes('data-testid="dcma-drill"') && !few.includes('dcma-drill-all'), 'a short drill-down has no paging');
+  {
+    // T-25-03 / T-25-10: Export report menu with ready, disabled and out-of-date states.
+    const hr = render('quality', ctxOf('quality', buildConstruction()));
+    ok(hr.includes('data-testid="dcma-export-menu" data-state="ready"') && !hr.includes('dcma-export-stale') && !hr.includes('dcma-export-disabled') && hr.includes('Export report'), 'T-25-03: a scored project gets an Export report menu, ready');
+    const loop = mk([['A', 2, 'B'], ['B', 2, 'A']]);
+    const hl = render('quality', ctxOf('quality', loop));
+    ok(hl.includes('data-state="disabled"') && hl.includes('data-testid="dcma-export-disabled"') && /data-testid="dcma-report-csv" disabled=""/.test(hl), 'T-25-03: circular logic disables every export item and says why');
+    ok(M.exportState({ counts: {}, fp: 'a' }, 'b') === 'stale' && M.exportState({ counts: {}, fp: 'a' }, 'a') === 'ready' && M.exportState({ counts: {}, fp: null }, null) === 'ready' && M.exportState({ counts: null, fp: 'a' }, 'b') === 'disabled', 'T-25-10: a schedule changed since the run reads out of date; the demo never does');
+  }
   ok(few.includes('data-testid="dcma-drill-csv"') && few.includes('data-testid="dcma-issue-report"') && few.includes('Issue report'), 'T-24-11: Issue report button and drill-down CSV button render');
   const h = render('quality', ctxOf('quality', null));
   ok(h.includes('data-testid="quality-screen"') && h.includes('A1070 AF after A1080 AS · FS') && h.includes("Screed drying") && /9(<!-- -->)? pass/.test(h), 'demo renders the artboard values');
