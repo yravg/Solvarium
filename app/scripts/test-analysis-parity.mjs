@@ -100,6 +100,34 @@ async function xmlSection() {
     const tsrc = readFileSync(new URL('../src/projects/ProjectsTab.jsx', import.meta.url), 'utf8'), asrc = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
     ok(/accept="[^"]*\.xml[^"]*" onChange=\{pv\.onProjFile\}/.test(tsrc) && tsrc.includes('pv.importVersionClick(sel.cutoff.id)') && asrc.includes('cid ? { toVersion: cid } : { toProject: true }') && asrc.includes('if (opts && opts.toVersion) this.projVersionFromImport(opts.toVersion, project, meta);'), 'T-21-11: the Projects Import picker takes .xml; Import as version routes the file to the selected project');
   }
+{
+    // T-21-09: the same schedule as P6 exports it to XER and to P6 XML imports to the same project.
+    const T = '\t', cal = '(0||CalendarData()((0||DaysOfWeek()((0||1()())' + [2, 3, 4, 5, 6].map(d => `(0||${d}()((0||0(s|08:00|f|12:00)())(0||1(s|13:00|f|17:00)())))`).join('') + '(0||7()())))(0||Exceptions()((0||0(d|45581)())))))';
+    const F = ['task_id', 'proj_id', 'wbs_id', 'clndr_id', 'task_code', 'task_name', 'task_type', 'status_code', 'target_drtn_hr_cnt', 'remain_drtn_hr_cnt', 'cstr_type', 'cstr_date'];
+    const task = (id, code, h, type = 'TT_Task', c = ['', '']) => '%R' + T + [id, 1, 20, 7, code, 'Act & ' + code, type, 'TK_NotStart', h, h, ...c].join(T);
+    const x = ['ERMHDR' + T + '19.12' + T + '2024-10-14' + T + 'Project' + T + 'admin' + T + 'admin' + T + 'AIRL' + T + 'Project Management' + T + 'USD',
+      '%T' + T + 'CALENDAR', '%F' + T + ['clndr_id', 'default_flag', 'clndr_name', 'clndr_type', 'day_hr_cnt', 'clndr_data'].join(T), '%R' + T + ['7', 'Y', 'Std 5d', 'CA_Base', '8', cal].join(T),
+      '%T' + T + 'PROJECT', '%F' + T + ['proj_id', 'proj_short_name', 'clndr_id', 'plan_start_date', 'last_recalc_date', 'export_flag'].join(T), '%R' + T + ['1', 'XP', '7', '2024-10-14 08:00', '2024-10-14 08:00', 'Y'].join(T),
+      '%T' + T + 'SCHEDOPTIONS', '%F' + T + ['proj_id', 'sched_calendar_on_relationship_lag', 'sched_float_type'].join(T), '%R' + T + ['1', 'rcal_Predecessor', 'FT_FF'].join(T),
+      '%T' + T + 'PROJWBS', '%F' + T + ['wbs_id', 'proj_id', 'proj_node_flag', 'wbs_short_name', 'wbs_name', 'parent_wbs_id'].join(T), '%R' + T + ['20', '1', 'N', 'W1', 'Works', ''].join(T),
+      '%T' + T + 'TASK', '%F' + T + F.join(T), task(101, 'A10', 12), task(102, 'A20', 8), task(103, 'A30', 4, 'TT_Task', ['CS_MSOA', '2024-10-14 08:00']), task(104, 'M99', 0, 'TT_FinMile'),
+      '%T' + T + 'TASKPRED', '%F' + T + ['task_pred_id', 'task_id', 'pred_task_id', 'proj_id', 'pred_proj_id', 'pred_type', 'lag_hr_cnt'].join(T),
+      ...[[1, 102, 101, 'PR_FS', 4], [2, 103, 101, 'PR_SS', 0], [3, 104, 102, 'PR_FS', 0], [4, 104, 103, 'PR_FS', 0]].map(r => '%R' + T + [r[0], r[1], r[2], 1, 1, r[3], r[4]].join(T)),
+      '%E'].join('\r\n');
+    const X = xerToProject(x), M = p6xmlToProject(p6xml());
+    const { diffProjects } = await import('../src/io/xer.js');
+    const d = diffProjects(X.project, M.project);
+    ok(X.project.activities.length === M.project.activities.length && d.mismatches.activities === 0, 'XER vs XML: same activity count and IDs (' + X.project.activities.length + ')');
+    ok(d.mismatches.links === 0 && d.mismatches.lags === 0, 'XER vs XML: same links, link types and lags');
+    ok(d.mismatches.durations === 0, 'XER vs XML: same durations');
+    const cx = E.solveCPM(X.project), cm = E.solveCPM(M.project);
+    const crit = (p, c) => p.activities.filter(a => c.TF[a.id] === 0).map(a => a.id).join();
+    ok(cx.ok && cm.ok && crit(X.project, cx) === crit(M.project, cm) && crit(X.project, cx).length > 0, 'XER vs XML: same critical path (' + crit(X.project, cx) + ')');
+    const fx = solveTimeCpm(networkFromXer(x)).finish, fm = solveTimeCpm(networkFromXer(writeXER(M.px))).finish;
+    ok(cx.makespan === cm.makespan && fx === fm && fx === thu17, 'XER vs XML: same project finish (' + fmtDate(fx, 'h:mm') + ', ' + cx.makespan + ' d)');
+    ok(X.meta.calendars[0].exceptionsCount === M.meta.calendars[0].exceptionsCount && JSON.stringify(X.project.activities.map(a => a.cstr || null)) === JSON.stringify(M.project.activities.map(a => a.cstr || null)), 'XER vs XML: same holiday and constraints');
+  }
+
   const xmls = existsSync(P6_DIR) ? readdirSync(P6_DIR).filter(f => /\.xml$/i.test(f)).sort() : [];
   if (!xmls.length) console.log('  · no .xml under AIRL_P6_DIR, fixture scan skipped');
   xmls.forEach((f, idx) => {
