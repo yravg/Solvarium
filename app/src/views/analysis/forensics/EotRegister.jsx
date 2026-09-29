@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import './forensics.css';
 import { fxCaption } from './Compare.jsx';
 import { usePrepped, projectKey } from './useRevisions.js';
-import { ldDate, registerTotals, claimStatus, wdBetweenIso, loadRegister, saveRegisterResult, blankRegister, eotRows, withNoticeDefault, noticeDeadlines } from '../../../analysis/forensics/eot.js';
+import { ldDate, registerTotals, validateRegister, claimStatus, wdBetweenIso, loadRegister, saveRegisterResult, blankRegister, eotRows, withNoticeDefault, noticeDeadlines } from '../../../analysis/forensics/eot.js';
 import { writeXlsx, download, rowsCsv, rowsMd } from '../../../analysis/forensics/xlsx.js';
 import { dmy, dm, fin, wdDiff, finishIso, milestoneIds, dataDateIso } from '../../../analysis/forensics/rev.js';
 import { loadEvents } from '../../../analysis/forensics/tia.js';
@@ -127,6 +127,12 @@ export default function EotRegister({ ctx }) {
   // notice deadlines against the latest data date (event dates from the TIA event library)
   const events = demo ? [TIA_EVENT] : loadEvents(projectKey(ctx)) || [];
   const due = noticeDeadlines(reg, events, last ? dataDateIso(last) : new Date().toISOString().slice(0, 10));
+  // form validation: red border on the field, messages under its milestone or claim row
+  const issues = demo ? [] : validateRegister(reg);
+  const bad = (i, j, f) => issues.some(v => v.m === i && v.c === j && v.field === f);
+  const red = (i, j, f) => (bad(i, j, f) ? { borderColor: '#D9482B', background: '#FFF6F2' } : undefined);
+  const Msgs = ({ i, j }) => { const l = issues.filter(v => v.m === i && v.c === j); return l.length ? <div role="alert" data-testid="fx-eot-invalid" style={{ padding: '2px 12px 4px ' + (j == null ? 12 : 40) + 'px', fontSize: 10.5, color: '#B23A20' }}>{l.map(v => tr('forensics.v_' + v.code, { field: tr('forensics.vf_' + v.field) })).join(' · ')}</div> : null; };
+  const removeMs = (i) => { const m = reg.milestones[i]; if ((m.claims || []).length && !window.confirm(tr('forensics.confirm_remove_milestone', { id: m.id || '—', n: m.claims.length }))) return; save({ ...reg, milestones: reg.milestones.filter((_, k) => k !== i) }); };
   if (!demo && loading) return <div className="fx"><div className="panel" style={{ padding: 14 }}><span className="cap">{tr('forensics.loading_revisions')}</span></div></div>;
   return (
     <div className="fx" data-testid="fx-eot">
@@ -144,32 +150,36 @@ export default function EotRegister({ ctx }) {
             {reg.milestones.map((m, i) => (
               <React.Fragment key={i}>
                 <div className="r" style={{ gridTemplateColumns: EG, height: 30, background: '#F6F0E2' }}>
-                  <input className="inp cellin" aria-label={tr('forensics.milestone_id')} value={m.id} disabled={demo} onChange={e => setMs(i, { id: e.target.value })} />
-                  <input className="inp cellin" aria-label={tr('forensics.milestone_name')} value={m.name} disabled={demo} onChange={e => setMs(i, { name: e.target.value })} />
+                  <input className="inp cellin" style={red(i, null, 'id')} aria-label={tr('forensics.milestone_id')} value={m.id} disabled={demo} onChange={e => setMs(i, { id: e.target.value })} />
+                  <input className="inp cellin" style={red(i, null, 'name')} aria-label={tr('forensics.milestone_name')} value={m.name} disabled={demo} onChange={e => setMs(i, { name: e.target.value })} />
                   <select className="inp cellin" aria-label={tr('forensics.linked_activity')} value={m.act} disabled={demo} onChange={e => setMs(i, { act: e.target.value })}>
                     <option value="">{tr('forensics.not_linked')}</option>
                     {acts.filter(a => msIds.has(a.id)).map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}
                     <optgroup label={tr('forensics.all_activities')}>{acts.filter(a => !msIds.has(a.id)).map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}</optgroup>
                   </select>
-                  <input className="inp cellin" type="date" aria-label={tr('forensics.contract_date')} value={m.contract} disabled={demo} onChange={e => setMs(i, { contract: e.target.value })} />
+                  <input className="inp cellin" style={red(i, null, 'contract')} type="date" aria-label={tr('forensics.contract_date')} value={m.contract} disabled={demo} onChange={e => setMs(i, { contract: e.target.value })} />
                   <input className="inp cellin" aria-label={tr('forensics.ld_type')} value={m.ld || ''} disabled={demo} onChange={e => setMs(i, { ld: e.target.value })} placeholder={tr('forensics.whole_works_ld')} />
-                  {demo ? <span /> : <button className="btn ghost sm" type="button" title={tr('forensics.remove_milestone')} onClick={() => save({ ...reg, milestones: reg.milestones.filter((_, k) => k !== i) })}>×</button>}
+                  {demo ? <span /> : <button className="btn ghost sm" type="button" title={tr('forensics.remove_milestone')} onClick={() => removeMs(i)}>×</button>}
                 </div>
+                <Msgs i={i} j={null} />
                 <div className="r h" style={{ gridTemplateColumns: CG, height: 20 }}><span /><span>{tr('forensics.event')}</span><span>{tr('forensics.claimed_wd')}</span><span>{tr('forensics.awarded_wd')}</span><span>{tr('forensics.notice')}</span><span>{tr('forensics.notice_d')}</span><span>{tr('forensics.limit_d')}</span><span>{tr('forensics.status')}</span><span /></div>
                 {(m.claims || []).map((c, j) => (
-                  <div key={j} className="r" style={{ gridTemplateColumns: CG, height: 28 }}>
+                  <React.Fragment key={j}>
+                  <div className="r" style={{ gridTemplateColumns: CG, height: 28 }}>
                     <span />
-                    <input className="inp cellin" aria-label={tr('forensics.event')} value={c.ev} disabled={demo} onChange={e => setClaim(i, j, { ev: e.target.value })} />
-                    <input className="inp cellin" type="number" min="0" aria-label={tr('forensics.eot_claimed')} value={c.claimed ?? ''} disabled={demo} onChange={e => setClaim(i, j, { claimed: num(e.target.value) })} />
-                    <input className="inp cellin" type="number" min="0" aria-label={tr('forensics.eot_awarded')} placeholder={tr('forensics.pending')} value={c.awarded ?? ''} disabled={demo} onChange={e => setClaim(i, j, { awarded: num(e.target.value) })} />
+                    <input className="inp cellin" style={red(i, j, 'ev')} aria-label={tr('forensics.event')} value={c.ev} disabled={demo} onChange={e => setClaim(i, j, { ev: e.target.value })} />
+                    <input className="inp cellin" style={red(i, j, 'claimed')} type="number" min="0" aria-label={tr('forensics.eot_claimed')} value={c.claimed ?? ''} disabled={demo} onChange={e => setClaim(i, j, { claimed: num(e.target.value) })} />
+                    <input className="inp cellin" style={red(i, j, 'awarded')} type="number" min="0" aria-label={tr('forensics.eot_awarded')} placeholder={tr('forensics.pending')} value={c.awarded ?? ''} disabled={demo} onChange={e => setClaim(i, j, { awarded: num(e.target.value) })} />
                     <input className="inp cellin" aria-label={tr('forensics.notice_ref')} value={c.notice || ''} disabled={demo} onChange={e => setClaim(i, j, { notice: e.target.value })} />
-                    <input className="inp cellin" type="number" min="0" aria-label={tr('forensics.notice_served_after_days')} value={c.noticeDays ?? ''} disabled={demo} onChange={e => setClaim(i, j, { noticeDays: num(e.target.value) })} />
-                    <input className="inp cellin" type="number" min="0" aria-label={tr('forensics.time_bar_limit_days')} value={c.limitDays ?? ''} disabled={demo} onChange={e => setClaim(i, j, { limitDays: num(e.target.value) })} />
+                    <input className="inp cellin" style={red(i, j, 'noticeDays')} type="number" min="0" aria-label={tr('forensics.notice_served_after_days')} value={c.noticeDays ?? ''} disabled={demo} onChange={e => setClaim(i, j, { noticeDays: num(e.target.value) })} />
+                    <input className="inp cellin" style={red(i, j, 'limitDays')} type="number" min="0" aria-label={tr('forensics.time_bar_limit_days')} value={c.limitDays ?? ''} disabled={demo} onChange={e => setClaim(i, j, { limitDays: num(e.target.value) })} />
                     <select className="inp cellin" aria-label={tr('forensics.status')} value={c.status || ''} disabled={demo} onChange={e => setClaim(i, j, { status: e.target.value || undefined })}>
                       <option value="">{tr('forensics.from_dates', { v0: claimStatus({ ...c, status: undefined }) })}</option><option value="time-barred">{tr('forensics.time_barred')}</option><option value="non-compliant">{tr('forensics.non_compliant')}</option>
                     </select>
                     {demo ? <span /> : <button className="btn ghost sm" type="button" title={tr('forensics.remove_claim')} onClick={() => setMs(i, { claims: m.claims.filter((_, k) => k !== j) })}>×</button>}
                   </div>
+                  <Msgs i={i} j={j} />
+                  </React.Fragment>
                 ))}
                 {!demo ? <div style={{ padding: '4px 12px 8px' }}><button className="btn ghost sm" type="button" onClick={() => setMs(i, { claims: [...(m.claims || []), { ev: 'EV-' + String((m.claims || []).length + 1).padStart(2, '0'), claimed: null, awarded: null, notice: '' }] })}>{tr('forensics.claim_on', { id: m.id })}</button></div> : null}
               </React.Fragment>
