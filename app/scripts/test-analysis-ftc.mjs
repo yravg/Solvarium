@@ -207,5 +207,24 @@ console.log('T-33-02 past analyses reopen and export');
   ok(HALFSTEP_PAST.length === 2 && HALFSTEP_PAST.every(r => /^# Half-step analysis: rev 0\d → rev 0\d/.test(HS.halfStepRecordMd(r))), 'demo past analyses export as reports');
 }
 
+console.log('T-34-05 fragnet validation');
+{
+  const TIA = await import('../src/analysis/forensics/tia.js');
+  const U = rv('Update 1', edit(b0, (q, X) => { q.dataDate = 20; Object.assign(X(q.activities[0].id), { status: 'Complete', actStart: 0, actFinish: 5 }); }));
+  const done = U.project.activities[0].id;
+  const ev = (fr) => ({ id: 'EV-1', title: 'Late drawings', date: '2024-08-01', fragnet: fr });
+  const good = { acts: [{ id: 'F1', name: 'Redesign', dur: 5 }, { id: 'F2', name: 'Approve', dur: 2 }], links: [{ from: 'F1', to: 'F2', type: 'FS', lag: 0 }], ties: [{ from: 'A1200', to: 'F1', type: 'FS', lag: 0 }, { from: 'F2', to: 'A1270', type: 'FS', lag: 0 }] };
+  ok(TIA.validateFragnet(U, ev(good)).ok, 'a tied-in fragnet with no loop passes');
+  const codes = (fr) => TIA.validateFragnet(U, ev(fr)).errors.map(e => e.code);
+  ok(codes({ acts: [] }).includes('empty'), 'no activities → empty');
+  ok(codes({ ...good, ties: [{ from: 'F2', to: 'A1270' }] }).join() === 'no-tie-in', 'nothing drives the fragnet → missing tie-in');
+  const cm = TIA.validateFragnet(U, ev({ ...good, ties: [...good.ties, { from: 'F2', to: done }] })).errors;
+  ok(cm[0].code === 'completed' && cm[0].msg.includes(done + ' is already complete'), 'tie into a completed activity is refused and named (' + cm.map(e => e.code).join() + ')');
+  const lp = TIA.validateFragnet(U, ev({ ...good, ties: [...good.ties, { from: 'A1270', to: 'F1' }] })).errors;
+  ok(lp.length === 1 && lp[0].code === 'loop' && /F1 → F2 → A1270 → F1/.test(lp[0].msg), 'loop through the host logic is found with its path: ' + (lp[0] || {}).msg);
+  ok(codes({ ...good, ties: [...good.ties, { from: 'NOPE', to: 'F1' }] }).includes('unknown'), 'unknown activity in a tie is refused');
+  { const before = JSON.stringify(U.project); TIA.validateFragnet(U, ev({ ...good, ties: [...good.ties, { from: 'A1270', to: 'F1' }] })); ok(JSON.stringify(U.project) === before, 'validation leaves the update unchanged'); }
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
