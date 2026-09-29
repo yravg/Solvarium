@@ -121,6 +121,13 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
     if (!taken.has(b)) return b;
     for (let i = 2; ; i++) if (!taken.has(b + '-' + i)) return b + '-' + i;
   };
+  const rkey = (cid) => KEY + '.r.' + cid;
+  const readRecs = (cid) => { try { return JSON.parse(st.getItem(rkey(cid)) || 'null') || {}; } catch { return {}; } };
+  // copy the records of one version to another: every kind, or only the carried ones
+  const copyRecs = (from, to, carriedOnly) => {
+    const kept = Object.fromEntries(Object.entries(readRecs(from)).filter(([, b]) => !carriedOnly || b.carry));
+    if (Object.keys(kept).length) st.setItem(rkey(to), JSON.stringify(kept));
+  };
   const putPayload = (cid, project, startDate) => st.setItem(pkey(cid), JSON.stringify({ project: serializeProject(project), startDate: startDate || null }));
   const addCutoff = (db, p, { label, cutoff_date, notes, ver }, project, startDate) => {
     const c = { id: ++db.seq, project_id: p.id, label, cutoff_date, ver, notes: notes || '', activity_count: project.activities.length };
@@ -195,7 +202,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       if (p.kind === 'catalog') fail('Catalog projects cannot be deleted');
       if (String(code || '').trim().toUpperCase() !== p.code) fail('Confirmation code does not match');
       if (p.kind === 'my' && db.projects.filter(x => x.kind === 'my').length <= 1) fail('Cannot delete the last remaining project');
-      for (const c of p.cutoffs) st.removeItem(pkey(c.id));
+      for (const c of p.cutoffs) { st.removeItem(pkey(c.id)); st.removeItem(rkey(c.id)); }
       db.projects = db.projects.filter(x => x.id !== id);
       db.audit = [...(db.audit || []), { at: now(), action: 'delete', code: p.code, name: p.name }].slice(-200);
       write(db);
@@ -208,6 +215,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       for (const c of src.cutoffs) {
         const n = { ...c, id: ++db.seq, project_id: p.id };
         st.setItem(pkey(n.id), st.getItem(pkey(c.id)));
+        copyRecs(c.id, n.id, false);
         p.cutoffs.push(n);
       }
       db.projects.push(p); write(db); return p;
@@ -241,6 +249,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
         activity_count: body.project ? body.project.activities.length : src.activity_count };
       if (body.project) putPayload(c.id, body.project, body.startDate);
       else st.setItem(pkey(c.id), JSON.stringify(base));
+      copyRecs(src.id, c.id, true);
       p.cutoffs.push(c); p.updated_at = now(); write(db); return c;
     },
     // Payload of one version → { project (engine-ready), startDate }
@@ -248,6 +257,31 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       const raw = JSON.parse(st.getItem(pkey(cid)) || 'null');
       if (!raw) fail('Version has no data');
       return { project: reviveProject(E, raw.project), startDate: raw.startDate };
+    },
+    // Records: typed rows kept per version (setup inputs, delay tags, TIA events, scenarios …).
+    // KEY.r.<cid> = { [kind]: { carry, next, rows: [{ id, ... }] } }. A kind saved with { carry: true }
+    // is copied into the version that saveVersion / duplicateProject creates; other kinds stay on their version.
+    // saveRecord upserts by rec.id (a missing id gets the next number) → the stored row.
+    async saveRecord(cid, kind, rec, { carry } = {}) {
+      const db = read(); const [p] = findCut(db, cid); writable(p);
+      if (!kind || typeof kind !== 'string') fail('Record kind is required');
+      const all = readRecs(cid), b = all[kind] || (all[kind] = { carry: !!carry, next: 1, rows: [] });
+      if (carry !== undefined) b.carry = !!carry;
+      const row = { ...rec, id: rec && rec.id != null ? rec.id : b.next++ };
+      if (typeof row.id === 'number' && row.id >= b.next) b.next = row.id + 1;
+      const i = b.rows.findIndex(r => r.id === row.id);
+      if (i < 0) b.rows.push(row); else b.rows[i] = row;
+      st.setItem(rkey(cid), JSON.stringify(all));
+      return row;
+    },
+    async loadRecords(cid, kind) { return ((readRecs(cid)[kind] || {}).rows || []).map(r => ({ ...r })); },
+    async deleteRecord(cid, kind, id) {
+      const db = read(); const [p] = findCut(db, cid); writable(p);
+      const all = readRecs(cid), b = all[kind];
+      const n = b ? b.rows.length : 0;
+      if (b) b.rows = b.rows.filter(r => r.id !== id);
+      st.setItem(rkey(cid), JSON.stringify(all));
+      return !!b && b.rows.length < n;
     },
     session() { try { return JSON.parse(st.getItem(KEY + '.session') || 'null'); } catch { return null; } },
     setSession(project_id, cutoff_id) { st.setItem(KEY + '.session', JSON.stringify({ project_id, cutoff_id })); },
