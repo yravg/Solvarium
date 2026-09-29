@@ -123,6 +123,26 @@ export function workbookSheets(run, fmt) {
   ];
 }
 
+// T-38-07 · SchedMate's own default monthly workbook template (owner decision 30 Sep 2026: there is no owner
+// workbook template, so SchedMate defines the layout). The filler writes the four sheets and places the nine
+// Dashboard charts, three per row, under the 12-period table; each chart reads one Dashboard column.
+export const MONTHLY_SHEETS = ['Control_Log', 'Ribbon_Input', 'Tables', 'Dashboard'];
+export const MONTHLY_TEMPLATE = { id: 'schedmate-monthly', v: 1, sheets: MONTHLY_SHEETS, charts: DASHBOARD_CHARTS, grid: { cols: 3, w: 6, h: 15 } };
+
+// → sheets for writeXlsx; throws an Error with code 'template-missing' (and .missing = sheet names) when the
+// template is absent or lacks a sheet, so Export workbook can stop with a message instead of a partial file.
+export function fillMonthlyTemplate(tpl, run, fmt) {
+  const missing = !tpl ? MONTHLY_SHEETS : MONTHLY_SHEETS.filter(n => !(tpl.sheets || []).includes(n));
+  if (missing.length) throw Object.assign(new Error('monthly workbook template missing: ' + missing.join(', ')), { code: 'template-missing', missing });
+  const sheets = workbookSheets(run, fmt), dash = sheets[3], last = dash.rows.length, keys = DASHBOARD_CHARTS.map(c => c[0]);
+  const { cols, w, h } = tpl.grid || MONTHLY_TEMPLATE.grid;
+  dash.charts = (tpl.charts || DASHBOARD_CHARTS).filter(([k]) => keys.includes(k)).map(([k, kind], i) => {
+    const c = String.fromCharCode(67 + keys.indexOf(k)), x = (i % cols) * w, y = last + 1 + Math.floor(i / cols) * h;
+    return { title: dash.rows[0][2 + keys.indexOf(k)], kind, name: `Dashboard!$${c}$1`, cat: `Dashboard!$A$2:$A$${last}`, val: `Dashboard!$${c}$2:$${c}$${last}`, at: [x, y, x + w, y + h - 1] };
+  });
+  return sheets;
+}
+
 // T-38-06 · Period and control-log storage beside the Projects store: one 'monthly-period' record per month
 // (id = 'YYYY-MM', upserted), kept on the version the report runs on and carried into each new version, so the
 // newest version holds the whole period history. Record: { id, v: 1, ym, label, at, rev, base, from, to,
