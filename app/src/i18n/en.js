@@ -1460,6 +1460,7 @@ export default {
   'risk.register_not_saved': 'Register not saved to the project version: {error}',
   'risk.model_not_saved': 'Groups and branches not saved to the project version: {error}',
   'risk.missing_left_out': 'missing: {v0} · left out of the run',
+  'risk.run_cancelled_project_changed': 'Simulation cancelled: a different project or version was opened, or the schedule changed. Run again on the open schedule.',
   'risk.branch_loop': 'Run blocked: branch {id} ties back into {at}, which already leads into the activity the branch follows, so the fragnet would loop. Tie it back into a later activity.',
   'risk.branch_rejoin_self': 'Run blocked: branch {id} cannot tie back into {at}, the activity it follows. Pick a later activity or leave the tie-back empty.',
   'risk.branch_unknown_rejoin': 'Run blocked: branch {id} ties back into {at}, which is not in this schedule. Fix the activity ID or leave it empty.',

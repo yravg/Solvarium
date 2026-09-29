@@ -185,20 +185,28 @@ export function startRun(ctx, mode) {
     if (stamp.cid && result.ok) try { resultsStore(records(), stamp.cid).save(result, stamp, { dataDate: ctx.project.dataDate ?? null }); } catch { /* read-only version: session only */ }
   };
   if (worker) worker.terminate();
+  runFor = { cid: stamp.cid, sched: stamp.sched };
   if (typeof Worker === 'undefined') { finish(simulate(portable(ctx.project), cfg, opts)); return; }
   worker = new Worker(new URL('../../../analysis/risk/mc.worker.js', import.meta.url), { type: 'module' });
   ctx.setAn('risk', { ...keep, running: { done: 0, total: st.iterations, mode } });
   worker.onmessage = (e) => {
     const m = e.data;
+    // another project or version opened while running: stop, never write this run into the new one
+    if (projectChanged(runFor, { cid: openCid(ctx), sched: runFor && runFor.sched })) { cancelRun(ctx, tr('risk.run_cancelled_project_changed')); return; }
     if (m.type === 'progress') ctx.setAn('risk', { running: { done: m.done, total: m.total, mode } });
-    else { worker.terminate(); worker = null; if (m.type === 'done') finish(m.result); else { ctx.setAn('risk', { running: null }); ctx.toast(tr('risk.simulation_failed', { error: m.error })); } }
+    else { worker.terminate(); worker = null; runFor = null; if (m.type === 'done') finish(m.result); else { ctx.setAn('risk', { running: null }); ctx.toast(tr('risk.simulation_failed', { error: m.error })); } }
   };
   worker.postMessage({ project: portable(ctx.project), cfg, opts });
 }
-export function cancelRun(ctx) {
+export function cancelRun(ctx, why) {
   if (worker) { worker.terminate(); worker = null; }
+  runFor = null;
   ctx.setAn('risk', { running: null });
+  if (why) ctx.toast(why);
 }
+// The project version or schedule a run was started on is no longer the open one.
+let runFor = null;
+export const projectChanged = (from, now) => !!from && (from.cid !== now.cid || from.sched !== now.sched);
 export function currentResult(ctx, st = riskState(ctx)) {
   return st.mode === 'post' ? st.resultPost : st.result;
 }
@@ -218,6 +226,7 @@ export function RunBar({ ctx, note, children, showConv = true, convTag = false, 
   const demoView = !res && ctx.isDemo;
   const conv = res ? convergence(res) : null;
   const running = st.running;
+  React.useEffect(() => { if (worker && projectChanged(runFor, { cid: openCid(ctx), sched: ctx.project ? scheduleSig(ctx.project) : null })) cancelRun(ctx, tr('risk.run_cancelled_project_changed')); });
   const set = (patch) => ctx.setAn('risk', patch);
   const pts = conv && conv.points.length > 1 ? conv.points : null;
   let poly = '0,3 6,15 12,6 18,12 24,8 30,11 36,9 42,10 48,9.5 54,10 64,9.8';
