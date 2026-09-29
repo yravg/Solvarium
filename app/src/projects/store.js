@@ -14,6 +14,7 @@ import { spiderToProject } from '../io/spider.js';
 import { FREE_PLAN, decide, planStatus } from '../analysis/reports/plan.js';
 import { portfolioRow } from '../analysis/reports/portfolio.js';
 import { SNAPSHOT_FIELDS, TREND_MAX, failedSnapshot } from '../portfolio/schema.js';
+import { diffRevisions } from '../analysis/forensics/diff.js';
 
 const KEY = 'airl.projects.v1';
 const DAY = 86400000;
@@ -309,6 +310,14 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       const raw = JSON.parse(st.getItem(pkey(cid)) || 'null');
       if (!raw) fail('Version has no data');
       return { project: reviveProject(E, raw.project), startDate: raw.startDate };
+    },
+    // GET /api/cutoffs/:a/compare/:b (T-30-08) → { diff } (forensic change list, diffRevisions shape) or { error }.
+    // Read-only: loads both payloads and never writes. settings = diff field settings (shown / compared).
+    async compareVersions(cidA, cidB, settings) {
+      try {
+        const db = read(), side = async (cid) => { const [, c] = findCut(db, cid), v = await this.loadVersion(cid); return { label: c.label, project: v.project, startDate: v.startDate || c.cutoff_date }; };
+        return { diff: diffRevisions(await side(cidA), await side(cidB), settings) };
+      } catch (e) { return { error: e.message }; }
     },
     // Records: typed rows kept per version (setup inputs, delay tags, TIA events, scenarios …).
     // KEY.r.<cid> = { [kind]: { carry, next, rows: [{ id, ... }] } }. A kind saved with { carry: true }
