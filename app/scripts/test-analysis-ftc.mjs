@@ -172,5 +172,25 @@ console.log('T-33-09 half-step Markdown report');
   ok(HS.halfStepMd(h, pc) === md, 'same analysis → identical report');
 }
 
+console.log('T-33-03 half-step records, 200 cap');
+{
+  const HS = await import('../src/analysis/forensics/halfStep.js');
+  const { createStore } = await import('../src/projects/store.js');
+  const St = createStore({ E, fetchText: async () => '' });
+  const pr = await St.createProject({ project: riv(), cutoff_date: '2024-07-15' }), c1 = pr.cutoffs[0].id;
+  const A = rv('Update 1', edit(b0, (q) => { q.dataDate = 10; })), B = rv('Update 2', edit(b0, (q, X) => { q.dataDate = 25; X('A1200').dur += 3; }));
+  const h = HS.halfStep(A, B), pc = HS.planChanges(A, B, h.S);
+  const rec = HS.halfStepRecord(h, pc, { baselineCid: 'x1', currentCid: c1, at: '2026-09-29T10:00:00Z' });
+  ok(rec.v === 1 && rec.baseline.label === 'Update 1' && rec.current.dataDate === '2024-08-09' && rec.finish.total === h.finish.total && rec.changes.length === pc.changes.length, 'record carries both updates, finish split and plan changes');
+  ok(JSON.stringify(JSON.parse(JSON.stringify(rec))) === JSON.stringify(rec), 'record is plain JSON (survives a reload)');
+  const first = HS.saveHalfStep(St, c1, rec);
+  ok(JSON.stringify(HS.loadHalfSteps(St, c1)[0]) === JSON.stringify(first), 'saved and read back unchanged');
+  for (let k = 0; k < HS.HALFSTEP_CAP + 4; k++) HS.saveHalfStep(St, c1, { ...rec, at: 'n' + k });
+  const list = HS.loadHalfSteps(St, c1);
+  ok(list.length === HS.HALFSTEP_CAP && list[0].at === 'n' + (HS.HALFSTEP_CAP + 3) && !list.some(r => r.id === first.id), 'capped at ' + HS.HALFSTEP_CAP + ', newest first, oldest dropped');
+  const v2 = await St.saveVersion(c1, { cutoff_date: '2024-08-19' });
+  ok(HS.loadHalfSteps(St, v2.id).length === HS.HALFSTEP_CAP, 'the list carries into the next saved version');
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
