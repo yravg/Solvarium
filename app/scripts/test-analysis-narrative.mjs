@@ -3,7 +3,7 @@
 import * as E from '../src/engine/engine.js';
 import { collectFindings, MODULES } from '../src/analysis/reports/collect.js';
 import { createStore } from '../src/projects/store.js';
-import { narrativeRecord, toNarrative, checkNarrative, citation, narrativeStore, NARRATIVE_KIND } from '../src/analysis/reports/narrativeStore.js';
+import { narrativeRecord, toNarrative, checkNarrative, citation, narrativeStore, NARRATIVE_KIND, LOCKED } from '../src/analysis/reports/narrativeStore.js';
 import { facts, traced, trace, narrative, slipAttribution, simFacts, exposureShare } from '../src/analysis/reports/pack.js';
 
 let fails = 0;
@@ -71,6 +71,21 @@ ns.save(rec);
 ok(JSON.stringify(narrativeStore(sapi, cid).read().findings) === JSON.stringify(rec.findings) && sapi.loadRecords(cid, NARRATIVE_KIND).length === 1, 'saved in the local store per version, one row');
 let threw = ''; try { ns.save({ ...rec, rev: '' }); } catch (e) { threw = e.message; }
 ok(/Narrative not saved/.test(threw), 'a malformed record is not saved');
+
+console.log('T-60-09 persistence and issue lock');
+const err = (fn) => { try { fn(); return ''; } catch (e) { return e.message; } };
+ok(/reviewed before issue/.test(err(() => ns.issue())), 'a draft cannot be issued before review');
+ns.review(rec, { by: 'enrico', at: '2026-09-29T11:00:00Z' });
+const again = narrativeStore(sapi, cid).read();
+ok(again.status === 'reviewed' && again.reviewedBy === 'enrico' && again.reviewedAt === '2026-09-29T11:00:00Z', 'reviewed state survives a reload of the store');
+const other = await sapi.saveVersion(cid, { project: grown(), startDate: START });
+ok(narrativeStore(sapi, other.id).read() === null && narrativeStore(sapi, cid).read().status === 'reviewed', 'per version: a new version starts without a narrative; the old one keeps its own');
+ns.issue({ by: 'enrico', at: '2026-09-29T12:00:00Z' });
+ok(ns.read().status === 'issued' && ns.read().issuedAt === '2026-09-29T12:00:00Z', 'issued with time and person');
+ok([() => ns.save(rec), () => ns.review(rec), () => ns.discard(rec), () => ns.remove(), () => ns.issue()].every(fn => err(fn) === LOCKED), 'issued narrative is locked: save, review, discard, remove and re-issue refused');
+ok(JSON.stringify(ns.read().findings) === JSON.stringify(rec.findings), 'issued text unchanged after the refused edits');
+const ns2 = narrativeStore(sapi, other.id);
+ns2.discard(rec); ok(ns2.read().status === 'discarded', 'discard is kept per version'); ns2.remove(); ok(ns2.read() === null, 'draft again clears the discard');
 
 console.log('T-60-05 findings collector');
 const c0 = collectFindings(sapi, cid, { rev: meta.rev, startDate: START });

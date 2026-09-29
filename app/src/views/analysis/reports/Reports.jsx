@@ -4,6 +4,8 @@ import { useReport } from './useReport.js';
 import { PACKS, execHtml, dcmaMd, workbook, riskHtml, trace as traceOf, svgOf } from '../../../analysis/reports/pack.js';
 import { answerAnalysis } from '../../../agent/analysisTools.js';
 import { latestCutoff } from '../../../projects/store.js';
+import { narrativeStore, narrativeRecord, toNarrative } from '../../../analysis/reports/narrativeStore.js';
+import { fmtDmyHm } from '../../../analysis/reports/plan.js';
 import { crashSlopes } from '../../../analysis/timecost/model.js';
 import { tr } from '../../../i18n/index.js';
 
@@ -122,21 +124,37 @@ function PackPanel({ ctx, R }) {
 function NarrativePanel({ ctx, R }) {
   const b = bag(ctx);
   const set = (patch) => ctx.setAn('reports', patch);
-  const nar = R.real ? R.nar : DEMO_NAR;
-  const rows = R.real ? R.rows : DEMO_ROWS;
+  const [, bump] = useState(0);
   const rev = ctx.meta.rev;
-  const reviewed = b.reviewed && b.reviewed.rev === rev ? b.reviewed : null;
-  const discarded = b.discarded === rev;
+  // Real project: the narrative row of the open version lives in the Projects store (localStorage), locked once issued.
+  const ns = R.real && R.cid && ctx.store && ctx.store.api && ctx.store.api.loadRecords ? narrativeStore(ctx.store.api, R.cid) : null;
+  const rec = ns ? ns.read() : null;
+  const frozen = rec && (rec.status === 'reviewed' || rec.status === 'issued');
+  const nar = frozen ? toNarrative(rec) : R.real ? R.nar : DEMO_NAR;
+  const rows = R.real ? R.rows : DEMO_ROWS;
+  const when = (iso) => fmtDmyHm(Date.parse(iso));
+  const reviewed = ns ? (frozen ? { at: when(rec.reviewedAt) } : null) : b.reviewed && b.reviewed.rev === rev ? b.reviewed : null;
+  const issued = rec && rec.status === 'issued' ? { at: when(rec.issuedAt) } : null;
+  const discarded = ns ? !!rec && rec.status === 'discarded' : b.discarded === rev;
+  const draftRec = () => narrativeRecord(R.nar, { cid: R.cid, rev, ranAt: R.collected ? R.collected.ranAt : {} });
+  const write = (fn, msg) => { try { fn(); bump(n => n + 1); if (msg) ctx.toast(msg); } catch (err) { ctx.toast(err.message); } };
+  const onDiscard = () => (ns ? write(() => ns.discard(draftRec())) : set({ discarded: rev, reviewed: null }));
+  const onAgain = () => (ns ? write(() => ns.remove()) : set({ discarded: null }));
+  const onReview = () => {
+    if (ns) return write(() => ns.review(draftRec()), tr('reports.narrative_marked_reviewed'));
+    const d = new Date(); const p2 = n => String(n).padStart(2, '0'); set({ reviewed: { rev, at: p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) } }); ctx.toast(tr('reports.narrative_marked_reviewed'));
+  };
+  const onIssue = () => (ns ? write(() => ns.issue(), tr('reports.narrative_issued')) : ctx.toast(tr('reports.demo_open_your_own_project_to_generate')));
   const openTrace = (id) => { set({ traceId: id }); };
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
       <Head label={tr('reports.draft_narrative')} cap={tr('reports.executive_summary', { rev })}>
-        {reviewed ? <Tag kind="ok">{tr('reports.reviewed', { at: reviewed.at })}</Tag> : <Tag kind="warn">{tr('reports.review_before_issue')}</Tag>}
+        {issued ? <Tag kind="ok">{tr('reports.issued_at', { at: issued.at })}</Tag> : reviewed ? <Tag kind="ok">{tr('reports.reviewed', { at: reviewed.at })}</Tag> : <Tag kind="warn">{tr('reports.review_before_issue')}</Tag>}
       </Head>
       {discarded || !nar ? (
         <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
           <span className="cap">{nar ? tr('reports.draft_discarded') : tr('reports.the_schedule_does_not_solve', { error: R.error })}</span>
-          {nar ? <button className="btn sm" type="button" onClick={() => set({ discarded: null })}>{tr('reports.draft_again')}</button> : null}
+          {nar ? <button className="btn sm" type="button" onClick={onAgain}>{tr('reports.draft_again')}</button> : null}
         </div>
       ) : (
         <div style={{ padding: '10px 16px 0', display: 'flex', flexDirection: 'column', gap: 8, fontSize: 12, lineHeight: 1.6, color: '#3E4B41', overflow: 'auto', minHeight: 0 }} data-testid="narrative">
@@ -164,9 +182,12 @@ function NarrativePanel({ ctx, R }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 16px 12px' }}>
         <span style={{ fontSize: 10.5, color: 'var(--muted)' }}>{tr('reports.model_rewrite_keeps_every_citation')}</span>
         <div style={{ flexGrow: 1 }} />
-        <button className="btn ghost sm" type="button" onClick={() => set({ discarded: rev, reviewed: null })}>{tr('reports.discard')}</button>
-        <button className="btn sm" type="button" onClick={() => ctx.toast(tr('reports.model_rewrite_is_not_connected_yet_the'))}>{tr('reports.rewrite_with_model')}</button>
-        <button className="btn primary sm" type="button" disabled={discarded} onClick={() => { const d = new Date(); const p2 = n => String(n).padStart(2, '0'); set({ reviewed: { rev, at: p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) } }); ctx.toast(tr('reports.narrative_marked_reviewed')); }}>{tr('reports.mark_reviewed')}</button>
+        {issued ? <span className="mono" style={{ fontSize: 10.5, color: 'var(--muted)' }} data-testid="narrative-locked">{tr('reports.issued_and_locked')}</span> : <>
+          <button className="btn ghost sm" type="button" onClick={onDiscard}>{tr('reports.discard')}</button>
+          <button className="btn sm" type="button" onClick={() => ctx.toast(tr('reports.model_rewrite_is_not_connected_yet_the'))}>{tr('reports.rewrite_with_model')}</button>
+          {reviewed ? <button className="btn primary sm" type="button" data-testid="narrative-issue" onClick={onIssue}>{tr('reports.issue')}</button>
+            : <button className="btn primary sm" type="button" disabled={discarded} onClick={onReview}>{tr('reports.mark_reviewed')}</button>}
+        </>}
       </div>
     </div>
   );
