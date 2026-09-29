@@ -1,5 +1,6 @@
 import React from 'react';
 import * as Engine from './engine/engine.js';
+import { trendSelfTests } from './analysis/forensics/selftest.js';
 import * as ARCL from './engine/arcl.js';
 import * as Agent from './agent/agent.js';
 import { runDcma, dcmaSummary, dcmaHealthScore, buildHealthReportMd, healthItemsCsv, buildAssuranceNarrative, floatHistogram } from './agent/dcma.js';
@@ -732,7 +733,7 @@ export default class App extends React.Component {
       dcma: null,
     });
     this.pushUpdate(firstLoad ? 'loaded' : 'reset', (firstLoad ? 'Loaded ' : 'Reset to ') + this.project.name, this.project.activities.length + ' activities · CPM ' + this.span(this.baseline) + this.unit());
-    if (firstLoad) setTimeout(() => this.setState({ tests: this.E.runSelfTests() }), 600);
+    if (firstLoad) setTimeout(() => this.setState({ tests: [...this.E.runSelfTests(), ...trendSelfTests()] }), 600);
   }
 
   runLevel(animate) {
@@ -3550,7 +3551,7 @@ export default class App extends React.Component {
       // validation
       vTests, vTestSummary: st.tests ? `${passN}/${tests.length} passing` : 'running…',
       vTestSummaryColor: st.tests && passN === tests.length ? '#2F6B4F' : '#C88A2D',
-      onRerunTests: () => this.setState({ tests: this.E.runSelfTests() }),
+      onRerunTests: () => this.setState({ tests: [...this.E.runSelfTests(), ...trendSelfTests()] }),
       vBenches, vSpiderCmp, vJ120Picker, vAuditRows, vAuditMark: audit.ok && (this.leveled ? auditOverN === 0 : true) ? '✓ CLEAN' : '⚠', vAuditColor: audit.ok ? '#2F6B4F' : '#D9482B',
       vMethod, vChanges, vChangeStats,
       vDcmaRows, vDcmaSummary, vDcmaColor, vDcmaHas: !!dcmaF, onRunDcma: this.runDcmaChecks,
