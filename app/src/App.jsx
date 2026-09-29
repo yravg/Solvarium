@@ -3683,7 +3683,7 @@ export default class App extends React.Component {
     this._playH = setInterval(() => this.setState(s => {
       const t = s.an.timecost || {};
       if (!t.playing) return null;
-      const n = playTick(t.playT ?? 0, t.playEnd ?? 0);
+      const n = playTick(t.playT ?? 0, t.playEnd ?? 0, t.playStep || undefined);
       return { an: { ...s.an, timecost: { ...t, playT: n, playing: n < (t.playEnd ?? 0) } } };
     }), ms);
   }
