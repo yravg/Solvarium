@@ -3,6 +3,7 @@ import { rowsCsv, rowsMd } from '../src/analysis/forensics/xlsx.js';
 import { eotRows } from '../src/analysis/forensics/eot.js';
 import { tiaRows } from '../src/analysis/forensics/tia.js';
 import { validateCrashInputs } from '../src/crash/validate.js';
+import { logRows } from '../src/analysis/timecost/model.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -34,6 +35,15 @@ const bad = validateCrashInputs(vp, { money: { ldRate: -1 }, crashLimitPct: 150,
 const all = [...bad.errors, ...bad.warnings].map(m => m.msg).join(' | ');
 ok(!bad.ok && bad.errors.length === 5, 'limit, LD rate, negative slope, unknown option activity, zero days are errors');
 ok(/between 0 and 100/.test(all) && /A2 is complete/.test(all) && /ZZ .*not in this schedule/.test(all) && /No indirect end milestone/.test(all), 'messages are plain English and name the activity');
+
+console.log('T-41-03 step log CSV rows');
+const lg = [{ step: 0, type: 'normal', acts: [], cut: 0, wd: 100, total: 900 },
+  { step: 1, type: 'auto', kind: 'auto', acts: ['A1'], cut: 1, slope: 2.5, wd: 99, total: 895.25 },
+  { step: 2, type: 'auto', kind: 'auto', acts: ['A2', 'A3'], cut: 1, slope: 6, wd: 98, total: null }];
+const lr = logRows(lg, 2, r => 'd' + r.wd, ['h']);
+ok(lr.length === 3 && lr[1].join() === '1,auto,A1,1,1,2.5,99,d99,895.3,applied', 'one row per step after Normal, applied step carries its figures');
+ok(lr[2][3] === 2 && lr[2][2] === 'A2 + A3' && lr[2][8] === '' && lr[2][9] === 'projected', 'parallel step counts both paths, unpriced total left blank, projected labelled');
+ok(rowsCsv(lr).split('\r\n').filter(Boolean).length === 3, 'CSV has the same rows');
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
