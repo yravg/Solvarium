@@ -1,7 +1,240 @@
-import React from 'react';
-import Preview from '../Preview.jsx';
+import React, { useMemo, useState } from 'react';
+import './forensics.css';
+import { usePrepped } from './useRevisions.js';
+import { UnitSeg, showInGantt, fxCaption } from './Compare.jsx';
+import { runPeriod, drillRows, workbookSheets } from '../../../analysis/forensics/monthly.js';
+import { writeXlsx, download } from '../../../analysis/forensics/xlsx.js';
+import { dmy, dm, sta, fin, sgn } from '../../../analysis/forensics/rev.js';
+import { MONTHLY } from '../../../analysis/forensics/demo.js';
 
-// Placeholder — artboard Monthly.dc.html. Replace with the ported screen; keep the default export.
-export default function Monthly({ ctx }) {
-  return <Preview ctx={ctx} board="Reports · monthly metrics (F43)" file="Monthly.dc.html" />;
+// F43 · Monthly report metrics, ported from Monthly.dc.html (Reports → Monthly).
+const LOG = '58px 50px 146px 118px 34px minmax(0, 1fr) 110px 140px';
+const DR = '50px minmax(0, 1fr) 70px 120px';
+const OUT = '110px minmax(0, 1fr) 56px';
+const RED = '#B23A20', OK = '#2F6B4F', MUT = '#8A8264';
+const GROUPS = [[1, '1 · Starts and finishes'], [2, '2 · Float'], [3, '3 · Critical path'], [4, '4 · Quality']];
+const NINE = [['spit', 'line', '#14332C'], ['neg', 'bar', '#D9482B'], ['score', 'line', OK], ['near', 'bar', '#14332C'], ['avgf', 'line', '#C08A1E'], ['pnear', 'bar', '#C08A1E'], ['crit', 'line', '#D9482B'], ['ps', 'bar', '#14332C'], ['pf', 'line', '#14332C']];
+
+// float in working days → "9d 03:30" at 8 h/d (the unit seg picks d · h:mm · h:mm:ss)
+function fdays(v, unit) {
+  if (v == null) return '—';
+  if (unit === 'd') return (Math.round(v * 10) / 10).toFixed(1) + ' d';
+  const neg = v < 0, m = Math.round(Math.abs(v) * 8 * 60), d = Math.floor(m / 480), r = m % 480;
+  return (neg ? '−' : '') + d + 'd ' + String(Math.floor(r / 60)).padStart(2, '0') + ':' + String(r % 60).padStart(2, '0') + (unit === 'h:mm:ss' ? ':00' : '');
 }
+const P1 = (v) => (v * 100).toFixed(1) + '%';
+function val(m, unit) {
+  if (m.v == null) return '—';
+  switch (m.kind) {
+    case 'ratio': return <>{m.num} / {m.den}<small> {Math.round(m.v * 100)}%</small></>;
+    case 'pct': return <>{P1(m.v)}{m.result ? <small> {m.result}</small> : null}</>;
+    case 'x2': return m.v.toFixed(2);
+    case 'float': return fdays(m.v, unit);
+    case 'score': return <>{m.v.toFixed(1)}{m.level ? <small> {m.level}</small> : null}</>;
+    case 'date': return unit === 'd' ? dmy(m.v) : fin(m.v) + (unit === 'h:mm:ss' ? ':00' : '');
+    default: return String(m.v);
+  }
+}
+function lastTxt(m, unit) {
+  if (!m || m.v == null) return 'last —';
+  switch (m.kind) {
+    case 'ratio': return `last ${m.num} / ${m.den}`;
+    case 'pct': return 'last ' + P1(m.v);
+    case 'x2': return 'last ' + m.v.toFixed(2);
+    case 'float': return 'last ' + fdays(m.v, unit);
+    case 'score': return 'last ' + m.v.toFixed(1);
+    case 'date': return 'last ' + dm(m.v);
+    default: return 'last ' + m.v;
+  }
+}
+function delta(m, l, unit) {
+  let d, txt;
+  if (m.kind === 'date') { d = m.dv; if (d == null) return null; txt = Math.abs(d) + ' wd'; }
+  else { if (!l || m.v == null || l.v == null) return null; d = m.v - l.v;
+    txt = m.kind === 'ratio' ? Math.round(Math.abs(d) * 100) + ' pt' : m.kind === 'pct' ? (Math.abs(d) * 100).toFixed(1) + ' pt' : m.kind === 'x2' ? Math.abs(d).toFixed(2) : m.kind === 'float' ? fdays(Math.abs(d), unit) : m.kind === 'score' ? Math.abs(d).toFixed(1) : String(Math.abs(d)); }
+  const z = Math.abs(d) < 1e-9, cls = z || !m.good ? 'nt' : d * m.good > 0 ? 'ok' : 'bad';
+  return <span className={'dg ' + cls}>{z ? '▬' : d > 0 ? '▲' : '▼'} {z ? '0' : txt}</span>;
+}
+const alarm = (m) => (m.key === 'spit' && m.v != null && m.v < 0.95) || ((m.key === 'neg' || m.key === 'pneg') && m.v > 0);
+
+function Spark({ pts, k, dashed, color = '#14332C', fmt }) {
+  const W = 390, H = 58, xs = pts.map((p, i) => [20 + i * 31, p.vals ? p.vals[k] : p[k]]).filter(x => x[1] != null);
+  const vs = xs.map(x => x[1]).concat(dashed != null ? [dashed] : []), mn = Math.min(...vs), mx = Math.max(...vs), pad = (mx - mn) * 0.15 || 1, lo = mn - pad, hi = mx + pad;
+  const y = (v) => 48 - ((v - lo) / (hi - lo)) * 38;
+  const last = xs[xs.length - 1];
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="58" style={{ display: 'block', fontFamily: "'IBM Plex Mono', monospace" }}>
+      <line x1="14" y1="48" x2="386" y2="48" stroke="#C9BDA3" />
+      {dashed != null && <line x1="14" y1={y(dashed)} x2="386" y2={y(dashed)} stroke="#B7CFC0" strokeDasharray="3 3" />}
+      <polyline points={xs.map(([x, v]) => x + ',' + y(v)).join(' ')} fill="none" stroke={color} strokeWidth="1.6" />
+      {xs.map(([x, v], i) => <circle key={i} cx={x} cy={y(v)} r={i === xs.length - 1 ? 3.2 : 2.5} fill={i === xs.length - 1 ? '#D9482B' : color} />)}
+      {last && <text x={last[0] + 4} y={y(last[1]) + 3} fontSize="8.5" fill={RED}>{fmt(last[1])}</text>}
+      <g fontSize="8" fill={MUT} textAnchor="middle">{Array.from({ length: 12 }, (_, i) => <text key={i} x={20 + i * 31} y="57">{(pts[i] ? pts[i].label : '').slice(0, 1) || '·'}</text>)}</g>
+    </svg>
+  );
+}
+function Mini({ pts, k, kind, color }) {
+  const vs = pts.map(p => (p.vals ? p.vals[k] : null)).filter(v => v != null), hi = Math.max(...vs, 1e-9), lo = Math.min(...vs, 0);
+  const y = (v) => 22 - ((v - lo) / (hi - lo || 1)) * 16, x = (i) => 4 + i * (28 / Math.max(1, pts.length - 1));
+  return (
+    <svg viewBox="0 0 36 26" style={{ display: 'block', border: '1px solid #E0D6C2', borderRadius: 4, background: '#FFFDF6' }}>
+      {kind === 'bar' ? pts.map((p, i) => { const v = p.vals ? p.vals[k] : null; if (v == null) return null; const bw = Math.min(5, 28 / pts.length); return <rect key={i} x={4 + i * (30 / pts.length)} y={y(v)} width={bw} height={Math.max(1, 22 - y(v))} fill={i === pts.length - 1 ? color : '#C9BDA3'} />; })
+        : <polyline points={pts.map((p, i) => (p.vals && p.vals[k] != null ? x(i) + ',' + y(p.vals[k]) : null)).filter(Boolean).join(' ')} fill="none" stroke={color} strokeWidth="1.5" />}
+    </svg>
+  );
+}
+
+export default function Monthly({ ctx }) {
+  const demo = ctx.isDemo;
+  const { revs, loading } = usePrepped(ctx);
+  const [pend, setPend] = useState({ k: null, b: null });
+  const [applied, setApplied] = useState({ k: null, b: null });
+  const [unit, setUnit] = useState('h:mm');
+  const [pick, setPick] = useState('neg');
+  const run = useMemo(() => {
+    if (demo) return MONTHLY;
+    if (revs.length < 2) return null;
+    try { return runPeriod(revs, applied.k, applied.b); } catch (e) { return { error: e.message }; }
+  }, [demo, revs, applied]);
+  if (!demo && loading) return <div className="fx"><div className="panel" style={{ padding: 14 }}><span className="cap">Loading revisions…</span></div></div>;
+  if (!run || run.error) return <div className="fx" data-testid="fx-monthly"><div className="panel" style={{ padding: 14 }}><span className="cap">{run ? 'Could not measure this period: ' + run.error : 'Save at least two versions of this project (one per month end) to run the monthly metrics.'}</span></div></div>;
+
+  const T = run.this, L = run.last, lastBy = new Map((L ? L.metrics : []).map(m => [m.key, m]));
+  const period = run.periods[run.at], prevP = run.periods[run.at - 1];
+  const sel = T.metrics.find(m => m.key === pick) || T.metrics[0];
+  const rows = demo ? sel.ids.map(id => ({ id, name: MONTHLY.drill[id][0], tf: MONTHLY.drill[id][1], finish: MONTHLY.drill[id][2] })) : drillRows(run.cur, sel.ids);
+  const measuredLbl = run.log.filter(x => x.measured).map(x => x.period + ' ' + x.rev).join(' · ');
+  const span = run.log.length ? run.log[0].period + '–' + run.log[run.log.length - 1].period + ' ' + run.log[run.log.length - 1].ym.slice(0, 4) : '';
+  const fileName = (ctx.meta.name || 'project').replace(/[^\w]+/g, '_').toLowerCase() + '_' + period.ym + '_monthly.xlsx';
+  const fmtCell = (m) => (m.v == null ? '' : m.kind === 'date' ? m.v : m.kind === 'float' ? +m.v.toFixed(3) : m.kind === 'ratio' ? m.num + ' / ' + m.den : +(+m.v).toFixed(4));
+  const exportWb = () => {
+    if (demo) { ctx.toast('Demo data · open a project to export its monthly workbook'); return; }
+    download(fileName, writeXlsx(workbookSheets(run, fmtCell)), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  };
+  const tile = (m) => {
+    const l = lastBy.get(m.key), bad = alarm(m);
+    return (
+      <button type="button" key={m.key} className={'mt' + (bad ? ' bad' : '') + (m.key === pick ? ' sel' : '')} onClick={() => setPick(m.key)}
+        style={{ ...(m.key === 'neg' && bad ? { boxShadow: 'inset 3px 0 0 #D9482B' + (m.key === pick ? ', 0 0 0 1.5px #14332C' : '') } : null), ...(m.key === 'score' && m.v != null ? { borderColor: '#B7CFC0' } : null) }}>
+        <span className="n">{m.label}</span>{delta(m, l, unit) || <span className="dg nt">—</span>}
+        <span className="v" style={{ ...(m.kind === 'date' ? { fontSize: 13 } : null), ...(m.result === 'fail' ? { color: RED } : null) }}>{val(m, unit)}{m.preview ? <span className="prev" style={{ marginLeft: 6 }}>preview</span> : null}</span>
+        <span className="l">{m.kind === 'date' && L ? 'last ' + dm(l && l.v) : lastTxt(l, unit)}</span>
+      </button>
+    );
+  };
+  const group = (g, name, span2) => {
+    const ms = T.metrics.filter(m => m.group === g);
+    return (
+      <div key={g} style={{ ...(span2 ? { gridRow: 'span 2' } : null), display: 'flex', flexDirection: 'column', gap: 5 }}>
+        <div className="gh"><span className="lbl" style={{ color: '#14332C' }}>{name}</span><span className="mono">{ms.length}</span></div>
+        {ms.map(tile)}
+        {g === 1 && <div className="mono" style={{ fontSize: 9.5, color: MUT, lineHeight: 1.45 }}>SPI(t) = BL duration ÷ (actual + remaining duration) = {T.spit.bl} ÷ {T.spit.cur} wd</div>}
+      </div>
+    );
+  };
+
+  return (
+    <div className="fx" data-testid="fx-monthly">
+      <div className="panel" style={{ display: 'flex', alignItems: 'center', gap: 12, height: 44, padding: '0 10px 0 14px' }}>
+        <span className="lbl">Period</span>
+        {demo ? <span className="inp" style={{ width: 'auto', height: 28, fontSize: 12.5, fontWeight: 700 }}>{period.label} <span style={{ color: MUT, fontSize: 10 }}>▾</span></span>
+          : <select className="inp" style={{ width: 110, height: 28, fontSize: 12.5, fontWeight: 700 }} value={pend.k ?? run.at} onChange={e => setPend({ k: +e.target.value, b: null })} data-testid="fx-monthly-period">
+            {run.periods.map((p, i) => <option key={p.ym} value={i}>{p.label}</option>)}</select>}
+        <span className="mono" style={{ fontSize: 11, color: '#3E4B41', whiteSpace: 'nowrap' }}><b style={{ color: '#16261F' }}>{T.cur}</b> {sta(T.to)} <span style={{ color: MUT }}>measured against</span>{' '}
+          {demo ? <b style={{ color: '#16261F' }}>{T.base}</b> : <select className="inp cellin" style={{ width: 'auto', display: 'inline-flex' }} value={pend.b ?? run.baseIdx} onChange={e => setPend({ ...pend, k: pend.k ?? run.at, b: +e.target.value })} title="Baseline: the previous month-end revision, or pick another">
+            {run.log.filter(x => x.i < run.periods[pend.k ?? run.at].idx).map(x => <option key={x.i} value={x.i}>{x.rev}</option>)}</select>} {sta(T.from)}</span>
+        <div style={{ width: 1, height: 22, background: '#E0D6C2' }} />
+        <span className="lbl">Scheme</span><span style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }}>Monthly · 18 metrics</span>
+        <div style={{ flexGrow: 1 }} />
+        <span className="mono" style={{ fontSize: 9.5, color: MUT, whiteSpace: 'nowrap' }}>CPM to the minute · seconds optional</span>
+        <UnitSeg unit={unit} set={setUnit} />
+        <button className="btn ink sm" type="button" onClick={() => (demo ? ctx.toast('Demo data · Oct 2024 is already measured') : setApplied({ ...pend }))} data-testid="fx-monthly-run">Run period ▸</button>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 420px', gap: 10, flexGrow: 1, minHeight: 0 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0, minWidth: 0 }}>
+          <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            <div className="hd"><span className="lbl">Control log</span><span className="cap">one row per revision · rolling {span} · ▸ marks the revision measured for its period</span><div style={{ flexGrow: 1 }} /><span className="tag sm">{run.log.length} revisions</span></div>
+            <div className="th" style={{ gridTemplateColumns: LOG, gap: 8 }}>{['Period', 'Rev', 'Schedule file', 'Data date', 'Act.', 'Scheduling options identical', 'Baseline', 'Parity'].map(h => <span key={h} className="lbl">{h}</span>)}</div>
+            <div style={{ maxHeight: 180, overflow: 'auto' }}>
+              {run.log.map((x, i) => {
+                const isCur = demo ? i === run.log.length - 1 : x.i === run.periods[run.at].idx, diff = x.same === false || typeof x.same === 'string' && /^no/.test(x.same);
+                const st = { gridTemplateColumns: LOG, gap: 8, height: 20, fontSize: 10.5, ...(!x.measured ? { color: MUT } : null), ...(diff ? { background: '#FBE9E3', boxShadow: 'inset 3px 0 0 #D9482B' } : null), ...(isCur ? { fontWeight: 600, background: '#F3EAD8', boxShadow: 'inset 3px 0 0 #14332C' } : null) };
+                const same = x.same === null ? <span style={{ color: MUT }}>— reference run</span> : x.same === true ? <span>yes</span> : <span style={diff ? { color: RED, fontWeight: 600 } : { color: MUT }}>{x.same === false ? 'no' : x.same}</span>;
+                return (
+                  <div key={x.rev + i} className="tr2 mono" style={st}>
+                    <span style={x.measured ? { fontWeight: 600 } : null}>{x.measured ? '▸ ' : ''}{x.period}</span>{x.measured ? <b>{x.rev}</b> : <span>{x.rev}</span>}<span>{x.file}</span><span>{sta(x.dd)}</span><span>{x.acts}</span>{same}<span>{x.baseline}</span>
+                    <span style={{ color: x.pcls === 'ok' ? OK : x.pcls === 'bad' ? RED : x.pcls === 'warn' ? '#9A6E12' : MUT }}>{x.parity || '— run Parity'}</span>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="mono" style={{ padding: '6px 14px 8px', fontSize: 9.5, color: MUT, borderTop: '1px solid #E0D6C2' }}>{demo ? MONTHLY.note : `${run.periods.length} periods · each measured on its month-end revision · a red row ran with scheduling options different from the revision before it`}</div>
+          </div>
+
+          <div className="panel" style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0, overflow: 'hidden' }}>
+            <div className="hd"><span className="lbl">Ribbon · {period.label}</span><span className="cap">this · last ({prevP ? prevP.label.slice(0, 3) + ', ' + (L ? L.cur : '—') : 'none'}) · change · TF converted with each activity's own calendar hours per day</span></div>
+            <div style={{ padding: '8px 12px 10px', display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gridTemplateRows: 'auto minmax(0, 1fr)', gap: 8, flexGrow: 1, minHeight: 0 }}>
+              {GROUPS.map(([g, name]) => group(g, name, g <= 2))}
+              <div style={{ gridColumn: '3 / 5', border: '1px solid #E0D6C2', borderRadius: 8, background: '#FFFDF6', display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }} data-testid="fx-monthly-drill">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', borderBottom: '1px solid #EAE0CC' }}><span className="lbl">Drill-down</span><span style={{ fontSize: 11.5, fontWeight: 700, whiteSpace: 'nowrap' }}>{sel.label} · {sel.ids.length}</span><div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 9.5, color: MUT }}>{T.cur} · own calendar</span></div>
+                <div className="th" style={{ gridTemplateColumns: DR, gap: 8, padding: '0 10px', height: 20 }}><span className="lbl">ID</span><span className="lbl">Activity</span><span className="lbl">TF</span><span className="lbl">Finish</span></div>
+                <div style={{ overflow: 'auto', minHeight: 0 }}>
+                  {rows.map(r => (
+                    <div key={r.id} className="tr2 mono" style={{ gridTemplateColumns: DR, gap: 8, padding: '0 10px', height: 20 }}><b>{r.id}</b><span style={{ fontFamily: "'Space Grotesk', sans-serif" }}>{r.name}</span><span style={r.tf < 0 ? { color: RED } : null}>{r.tf == null ? '—' : fdays(r.tf, unit)}</span><span>{unit === 'd' ? dmy(r.finish) : fin(r.finish)}</span></div>
+                  ))}
+                  {!rows.length && <div className="mono" style={{ padding: '6px 10px', fontSize: 10, color: MUT }}>{sel.kind === 'float' && sel.key === 'avgf' ? 'an average over every incomplete activity · no list' : 'no activities'}</div>}
+                </div>
+                <div style={{ flexGrow: 1 }} />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '4px 10px 6px' }}><span className="mono" style={{ fontSize: 9.5, color: MUT }}>click any tile to list its activities</span><div style={{ flexGrow: 1 }} /><button className="btn ghost sm" type="button" disabled={!sel.ids.length} onClick={() => showInGantt(ctx, sel.ids, sel.label)}>Show in Gantt ▸</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
+          <div className="panel" style={{ display: 'flex', flexDirection: 'column' }}>
+            <div className="hd"><span className="lbl">Trends</span><span className="cap">rolling 12 periods · {run.trends.length ? run.trends[0].label + ' onward' : '—'}</span></div>
+            <div style={{ padding: '6px 14px 8px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+              {[['spit', 'SPI(t)', 'dashed = 1.00', 1, v => v.toFixed(2), '#14332C'], ['neg', 'Negative Float Count', (T.metrics.find(m => m.key === 'neg').ids.slice(0, 3).join(' · ')) || 'none', null, v => String(v), '#D9482B'], ['score', 'Score', run.trends.map(t => (t.score == null ? '—' : t.score.toFixed(1))).slice(-4).join(' → '), null, v => v.toFixed(1), OK]].map(([k, name, cap, dashed, f, c]) => {
+                const lastV = run.trends.length ? run.trends[run.trends.length - 1][k] : null;
+                return (
+                  <React.Fragment key={k}>
+                    <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}><span style={{ fontSize: 11.5, fontWeight: 600 }}>{name}</span><span className="mono" style={{ fontSize: 9.5, color: MUT, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{cap}</span><div style={{ flexGrow: 1 }} /><b className="mono" style={{ fontSize: 11, color: RED }}>{lastV == null ? '—' : f(lastV)}</b></div>
+                    <Spark pts={run.trends} k={k} dashed={dashed} color={c} fmt={f} />
+                  </React.Fragment>
+                );
+              })}
+              <span className="mono" style={{ fontSize: 9.5, color: MUT }}>{demo ? 'Jul rev 01 · Aug rev 04 · Sep rev 06 · Oct rev 07 · Nov–Jun open' : measuredLbl}</span>
+            </div>
+          </div>
+
+          <div className="panel" style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0, overflow: 'hidden' }}>
+            <div className="hd"><span className="lbl">Output</span><span className="cap">Fill monthly slide workbook</span><div style={{ flexGrow: 1 }} />{demo ? <span className="tag ok sm"><span className="dot" />matches reference · Aug 2024</span> : <span className="prev">reference match · open</span>}</div>
+            <div style={{ padding: '8px 14px 0', display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <div className="th" style={{ gridTemplateColumns: OUT, gap: 8, padding: 0, height: 20 }}><span className="lbl">Sheet</span><span className="lbl">Filled with</span><span className="lbl" style={{ textAlign: 'right' }}>Status</span></div>
+              {[['Control_Log', `${run.log.length} revision rows · ${span}`, 'ready'], ['Ribbon_Input', '18 metrics × this and last period', L ? 'ready' : 'this only'], ['Tables', 'drill-down activity lists per metric', 'ready'], ['Dashboard', `9 charts · rolling ${Math.min(12, run.trends.length)} periods`, demo ? 'ready' : 'data']].map(([s, w, st], i) => (
+                <div key={s} className="tr2" style={{ gridTemplateColumns: OUT, gap: 8, padding: 0, height: 21, ...(i === 3 ? { borderBottom: 0 } : null) }}><b className="mono" style={{ fontSize: 10.5 }}>{s}</b><span style={{ color: '#3E4B41' }}>{w}</span><span className="mono" style={{ textAlign: 'right', color: st === 'ready' ? OK : '#9A6E12' }}>{st}</span></div>
+              ))}
+            </div>
+            <div style={{ padding: '6px 14px 0', display: 'grid', gridTemplateColumns: 'repeat(9, minmax(0, 1fr))', gap: 4 }}>
+              {NINE.map(([k, kind, c]) => <Mini key={k} pts={run.trends} k={k} kind={kind} color={c} />)}
+            </div>
+            <div style={{ padding: '8px 14px 0', display: 'grid', gridTemplateColumns: '70px minmax(0, 1fr)', gap: '4px 8px', fontSize: 11, alignItems: 'baseline' }}>
+              <span className="lbl">File</span><span className="mono" style={{ fontSize: 10.5 }}>{demo ? 'riverside30_2024-10_monthly.xlsx' : fileName}</span>
+              <span className="lbl">Check</span><span style={{ color: '#3E4B41' }}>{demo ? 'Aug 2024 (rev 04) reproduces the reference workbook cell for cell · 18 of 18 metrics' : 'reference-workbook match needs a local fixture · open'}</span>
+              <span className="lbl">Stamp</span><span className="mono" style={{ fontSize: 10.5 }}>{T.cur} · DD {sta(T.to)}{demo ? ' · parity passed' : ''}</span>
+            </div>
+            <div style={{ flexGrow: 1 }} />
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px 10px' }}>
+              <span className="mono" style={{ fontSize: 9.5, color: MUT, whiteSpace: 'nowrap' }}>slides read the Dashboard sheet</span><div style={{ flexGrow: 1 }} />
+              <button className="btn primary sm" type="button" onClick={exportWb} data-testid="fx-monthly-export">⤓ Export workbook</button>
+              <button className="btn ghost sm" type="button" onClick={() => ctx.go('reports', 'reports')}>Save to report pack</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+Monthly.caption = fxCaption;

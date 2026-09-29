@@ -63,4 +63,5 @@
 .fx .prev { display: inline-flex; align-items: center; height: 16px; padding: 0 5px; border-radius: 4px; border: 1px dashed #C08A1E; font-family: var(--font-mono); font-size: 9px; color: #8A6414; white-space: nowrap; }
 @media print { .fx .noprint { display: none; } }
 .fx .lbl, .fx .ph .cap { white-space: nowrap; }
+.fx .hd .cap { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .fx .ph .cap { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
