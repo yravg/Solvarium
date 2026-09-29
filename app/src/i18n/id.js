@@ -2406,4 +2406,6 @@ export default {
   'timecost.zoom_fit_title': "Tampilkan seluruh jadwal di jendela",
   'timecost.trace': "Telusuri",
   'timecost.trace_title': "Tampilkan hanya aktivitas terpilih dan aktivitas yang terhubung dengannya, sebelum dan sesudah",
+  'timecost.critical_only': "Hanya kritis",
+  'timecost.critical_only_title': "Gambar hanya aktivitas kritis dan hubungan di antaranya",
 };

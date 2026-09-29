@@ -153,6 +153,18 @@ export const ZOOM_MIN = 0.25, ZOOM_MAX = 4;
 export const zoomStep = (z, dir) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round((z || 1) * (dir > 0 ? 1.25 : 0.8) * 100) / 100));
 export const fitZoom = (width, days, px) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.floor(((width - 40) / (days * px)) * 100) / 100));
 
+/** T-43-10 · Windowed rendering: large drawings draw only what touches the scrolled window (plus a margin).
+ *  view = { l, t, w, h } in drawing pixels; a box is [x0, x1] × [y0, y1]. */
+export const WINDOW_AT = 300;
+export const boxInView = (x0, x1, y0, y1, view, margin = 200) =>
+  Math.max(x0, x1) >= view.l - margin && Math.min(x0, x1) <= view.l + view.w + margin && Math.max(y0, y1) >= view.t - margin && Math.min(y0, y1) <= view.t + view.h + margin;
+
+/** T-43-10 · Critical-only: the critical, not complete activities and the links between them. */
+export function criticalOnly(project, crit) {
+  const keep = new Set(project.activities.filter(a => crit.has(a.id) && a.status !== 'Complete').map(a => a.id));
+  return { ...project, activities: project.activities.filter(a => keep.has(a.id)).map(a => ({ ...a, preds: (a.preds || []).filter(q => keep.has(q.id)) })) };
+}
+
 // Per-project remembered view settings (T-43-11): AON/AOA mode survives a reload, per viewer in localStorage.
 // An unreadable or blocked store gives the defaults; a refused write changes nothing.
 export const NET_VIEW_KEY = 'airl.network.view.v1';
