@@ -1,5 +1,6 @@
 import React from 'react';
-import { RiskStyle, RunBar, RunStamp, riskState, currentResult, fmtFinish, dayIndex, dayDate, pctS, fmt1, generatedCost, saveScenario } from './common.jsx';
+import { RiskStyle, RunBar, RunStamp, riskState, currentResult, fmtFinish, dayIndex, dayDate, pctS, fmt1, generatedCost, saveScenario, setupMoney, Rate, num } from './common.jsx';
+import { ldExposure } from '../../../analysis/timecost/costs.js';
 import { riskCaption, riskTags } from './Results.jsx';
 import { detCost, costSummary, jcl, scatterSample, lateBuckets } from '../../../analysis/risk/jcl.js';
 import { percentiles, probBy } from '../../../analysis/risk/sensitivity.js';
@@ -8,7 +9,6 @@ import { tr } from '../../../i18n/index.js';
 
 // Risk · cost risk and joint confidence (F45). Port of CostRisk.dc.html. Cost index, budget = 100
 // on the demo; LD is shown in its own panel and never netted into contingency.
-const PHC = ({ children }) => <span className="phc">{children}</span>;
 const CM = { gridTemplateColumns: '46px minmax(0, 1fr) 44px 70px 52px 60px', gap: 8 };
 const EV = { gridTemplateColumns: '40px minmax(0, 1fr) 40px 56px 58px', gap: 8 };
 const LG = { gridTemplateColumns: '62px 50px 44px minmax(0, 1fr)', gap: 8 };
@@ -33,11 +33,12 @@ function CostModel({ ctx, st, res }) {
     done = c.length ? `Complete at ${ctx.meta.rev}, so no cost risk: ${c.slice(0, 8).map(a => a.name).join(', ')}${c.length > 8 ? '…' : ''}.` : tr('risk.no_completed_activities_at_the_data_date');
   }
   const demoTag = (st.cost && st.cost.demoValue) || ctx.isDemo;
+  const m = setupMoney(ctx);
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }} data-testid="risk-cost-model">
       <div className="hd"><span className="lbl">{tr('risk.cost_model')}</span><span className="cap">{tr('risk.remaining_work_at_cost_index', { rev: ctx.meta.rev, v1: demoTag ? tr('risk.budget_100') : '' })}</span><div style={{ flexGrow: 1 }} />{demoTag ? <span className="tag warn sm"><span className="dot" />{tr('risk.demo_value')}</span> : null}</div>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 8px', padding: '7px 14px', borderBottom: '1px solid #EAE0CC' }}>
-        <span className="lbl">{tr('risk.indirect_rate')}</span><PHC>{tr('risk.indirect_rate_2')}</PHC><span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }}>{tr('risk.placeholder_rate')}</span>
+        <span className="lbl">{tr('risk.indirect_rate')}</span><Rate ctx={ctx} v={m.indirectRateWeek} field="indirectRateWeek" label={tr('risk.indirect_rate_2')} />{m.indirectRateWeek == null ? <span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }}>{tr('risk.placeholder_rate')}</span> : null}
         <span className="mono" style={{ flexBasis: '100%', fontSize: 9.5, color: '#8A8264' }}>{tr('risk.set_in_project_setup_by_the_planner')}</span>
       </div>
       {!rows ? <div style={{ padding: 14, fontSize: 11.5, lineHeight: 1.5 }} data-testid="risk-no-cost"><b>{tr('risk.no_cost_model')}</b>{' '}{tr('risk.split_each_activity_s_cost_into_time')}<div style={{ marginTop: 8 }}><button type="button" className="btn cream sm" disabled={!P} onClick={() => ctx.setAn('risk', { cost: generatedCost(P) })}>{tr('risk.use_duration_proportional_split')}</button></div></div> : <>
@@ -48,7 +49,7 @@ function CostModel({ ctx, st, res }) {
         </div>
         <div className="tr mono" style={{ ...CM, height: 21, fontWeight: 700, background: '#F3EAD8', borderBottom: '1px solid #E0D6C2' }}><span /><span style={{ fontFamily: "'Space Grotesk', sans-serif" }}>{tot[0]}</span><span /><span>{tot[1]}</span><span>{tot[2]}</span><span>{tot[3]}</span></div>
         <div style={{ padding: '7px 14px 8px 14px', display: 'grid', gridTemplateColumns: '92px minmax(0, 1fr)', gap: '3px 8px', fontSize: 11, color: '#3E4B41', lineHeight: 1.4, borderBottom: '1px solid #EAE0CC' }}>
-          <span className="lbl">{tr('risk.time_dep')}</span><span><PHC>{tr('risk.indirect_rate_2')}</PHC>{' '}{tr('risk.sampled_duration_moves_with_every_slip')}</span>
+          <span className="lbl">{tr('risk.time_dep')}</span><span><Rate ctx={ctx} v={m.indirectRateWeek} field="indirectRateWeek" label={tr('risk.indirect_rate_2')} />{' '}{tr('risk.sampled_duration_moves_with_every_slip')}</span>
           <span className="lbl">{tr('risk.fixed')}</span><span>{tr('risk.lump_sum_triangular_5_12_ignores')}</span>
           <span className="lbl">{tr('risk.risk_events')}</span><span>{tr('risk.cost_added_only_in_the_iterations_where')}</span>
         </div>
@@ -173,6 +174,7 @@ function JointFrame({ dateLabel, budget, value, onDate, onBudget, svg, drawn, ta
 
 function LdApart({ ctx, st, res, S }) {
   const c = st.contract;
+  const m = setupMoney(ctx);
   let rows, pMeet, late, contingency, head;
   if (!res && ctx.isDemo) {
     rows = DEMO_COST.ld.map(([p, f, n]) => [p, f, n]); pMeet = 0.24; late = DEMO_COST.late.map(x => x[1] / 100); contingency = '+9';
@@ -197,8 +199,8 @@ function LdApart({ ctx, st, res, S }) {
         <div style={{ margin: '2px 14px 8px 14px', border: '1px solid #E0D6C2', borderRadius: 8, background: '#F6F0E2', padding: '6px 10px', display: 'flex', alignItems: 'center', gap: 10 }}>
           <span className="lbl">{tr('risk.p_meet_ld_date')}</span><div className="trk" style={{ flexGrow: 1 }}><i style={{ width: pMeet * 100 + '%', background: '#D9482B' }} /></div><b className="mono" style={{ fontSize: 12, color: '#B23A20' }}>{pctS(pMeet)}</b></div>
         <div className="th" style={LG}><span className="lbl">{tr('risk.point')}</span><span className="lbl">{tr('risk.finish')}</span><span className="lbl">{tr('risk.late')}</span><span className="lbl">{tr('risk.exposure')}</span></div>
-        {rows.map(([p, f, n]) => <div key={p} className="tr mono" style={{ ...LG, height: 20, ...(p === 'P80' ? { fontWeight: 700, background: '#F3EAD8', boxShadow: 'inset 3px 0 0 #D9482B' } : {}) }}><span style={p === 'Determ.' ? { color: '#8A8264' } : {}}>{p}</span><span>{f}</span><span>{n} wd</span><span>{n ? <>{n} × <PHC>{tr('risk.ld_rate')}</PHC></> : 'none'}</span></div>)}
-        <div style={{ padding: '6px 14px 0px 14px', display: 'flex', alignItems: 'center', gap: 6 }}><span className="lbl">{tr('risk.cap')}</span><PHC>{tr('risk.ld_cap')}</PHC><span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }}>{tr('risk.whole_works_ld_placeholder_rate')}</span></div>
+        {rows.map(([p, f, n]) => <div key={p} className="tr mono" style={{ ...LG, height: 20, ...(p === 'P80' ? { fontWeight: 700, background: '#F3EAD8', boxShadow: 'inset 3px 0 0 #D9482B' } : {}) }}><span style={p === 'Determ.' ? { color: '#8A8264' } : {}}>{p}</span><span>{f}</span><span>{n} wd</span><span>{!n ? 'none' : m.ldRate != null ? `${n} × ${num(m.ldRate)} = ${num(ldExposure(m, n))}` : <>{n} × <Rate ctx={ctx} v={null} field="ldRate" label={tr('risk.ld_rate')} /></>}</span></div>)}
+        <div style={{ padding: '6px 14px 0px 14px', display: 'flex', alignItems: 'center', gap: 6 }}><span className="lbl">{tr('risk.cap')}</span><Rate ctx={ctx} v={m.ldCap} field="ldCap" label={tr('risk.ld_cap')} />{m.ldCap == null ? <span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }}>{tr('risk.whole_works_ld_placeholder_rate')}</span> : null}</div>
         <div style={{ padding: '10px 14px 0px 14px' }}>
           <div className="lbl" style={{ marginBottom: 5 }}>{tr('risk.working_days_past_the_ld_date')}</div>
           <div style={{ display: 'grid', gridTemplateColumns: '44px minmax(0, 1fr) 34px', gap: '4px 8px', alignItems: 'center', fontSize: 10.5 }} className="mono">
@@ -207,7 +209,7 @@ function LdApart({ ctx, st, res, S }) {
         </div>
         <div style={{ margin: '12px 14px 0px 14px', border: '1.5px solid #14332C', borderRadius: 8, padding: '8px 10px', background: '#FFFDF6', display: 'flex', flexDirection: 'column', gap: 4 }} data-testid="risk-ld-not-netted">
           <b style={{ fontSize: 12 }}>{tr('risk.ld_is_never_netted_into_contingency')}</b>
-          <span style={{ fontSize: 11, color: '#3E4B41', lineHeight: 1.45 }}>{tr('risk.contingency_at_p80_covers_cost_risk', { contingency })}{' '}<PHC>{tr('risk.ld_rate')}</PHC>{tr('risk.and_is_never_added_to_or_taken_from_the')}</span>
+          <span style={{ fontSize: 11, color: '#3E4B41', lineHeight: 1.45 }}>{tr('risk.contingency_at_p80_covers_cost_risk', { contingency })}{' '}<Rate ctx={ctx} v={m.ldRate} field="ldRate" label={tr('risk.ld_rate')} />{tr('risk.and_is_never_added_to_or_taken_from_the')}</span>
         </div>
       </>}
       <div style={{ flexGrow: 1 }} />

@@ -3,6 +3,16 @@ import { simulate } from '../../../analysis/risk/mc.js';
 import { DEMO_REGISTER, DEMO_ACT_MAP, DEMO_RUN } from '../../../analysis/risk/demo.js';
 import { convergence } from '../../../analysis/risk/sensitivity.js';
 import { tr } from '../../../i18n/index.js';
+import { baseOf, inputsFor } from '../../../analysis/timecost/model.js';
+import { SetInSetup } from '../timecost/SetupMoney.jsx';
+
+/** Money inputs from Projects · Setup (costs sidecar, per project + revision). Unset fields are null. */
+export const setupMoney = ctx => { try { return inputsFor(baseOf(ctx)).money || {}; } catch { return {}; } };
+export const num = v => (+v).toLocaleString('en-GB', { maximumFractionDigits: 1 });
+/** One setup rate: its value, or the "set in project setup" link while it is unset. */
+export function Rate({ ctx, v, field, label }) {
+  return v != null ? <b className="mono" data-testid={'rate-' + field}>{num(v)}</b> : <SetInSetup ctx={ctx} field={field} label={label && label.replace(/[‹›]/g, '')} />;
+}
 
 // Artboard classes the shared .an block does not carry (Risk / Exposure / CostRisk boards), scoped to .rk.
 const CSS = `
