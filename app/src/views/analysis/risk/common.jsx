@@ -274,6 +274,18 @@ export function download(name, text, type = 'text/csv') {
   a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
+// PNG of an SVG string (T-48-09): draws it on a 2x canvas and downloads the bitmap. Browser only.
+export function downloadPng(name, svg) {
+  if (typeof document === 'undefined') return;
+  const img = new Image(), url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  img.onload = () => {
+    const cv = document.createElement('canvas'); cv.width = img.width * 2; cv.height = img.height * 2;
+    const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.scale(2, 2); g.drawImage(img, 0, 0);
+    URL.revokeObjectURL(url);
+    cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }, 'image/png');
+  };
+  img.src = url;
+}
 function exportResult(ctx, res) {
   if (!res) { ctx.toast(tr('risk.run_the_simulation_first')); return; }
   const st = res.stamp || {};
