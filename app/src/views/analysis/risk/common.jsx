@@ -1,4 +1,5 @@
 import React from 'react';
+import { expandTemplate } from '../../../analysis/risk/uncertainty.js';
 import { simulate, branchProblems } from '../../../analysis/risk/mc.js';
 import { fnv1a } from '../../../analysis/risk/fingerprint.js';
 import { scenarioStoreKey, listScenarios, writeScenarios, uniqueName } from '../../../analysis/risk/scenarios.js';
@@ -98,16 +99,7 @@ export function riskState(ctx) {
 }
 
 // Default uncertainty on the demo: −10% / +40% triangular on every activity of 3 wd or more (demo value).
-export function templateInputs(project, lo = 0.9, hi = 1.4, minDur = 3, filter) {
-  const out = {};
-  for (const a of project.activities) {
-    if (a.status === 'Complete' || a.kind === 'LOE' || (a.dur || 0) < minDur) continue;
-    if (filter && !filter(a)) continue;
-    const ml = a.status === 'Active' ? (a.remain ?? a.dur) : a.dur;
-    out[a.id] = { o: Math.round(ml * lo * 10) / 10, ml, p: Math.round(ml * hi * 10) / 10, dist: 'tri', basis: 'template' };
-  }
-  return out;
-}
+export const templateInputs = (project, lo = 0.9, hi = 1.4, minDur = 3, filter) => expandTemplate(project, { lo, hi, minDur, filter });
 function demoWeather() {
   // hindcast v1 (demo value): workable share within limits × α per month, Jan..Dec
   return { name: 'hindcast v1', source: 'demo value', location: 'Riverside', years: 30, resolution: '3-hourly', limits: { hs: 1.0, wind: 12 }, alpha: 0.8,
