@@ -286,6 +286,17 @@ ok(MO.workbookSheets(mrun).map(s => s.name).join() === 'Control_Log,Ribbon_Input
   err = null; try { MO.fillMonthlyTemplate({ ...MO.MONTHLY_TEMPLATE, sheets: ['Control_Log', 'Tables'] }, mrun); } catch (e) { err = e; }
   ok(err && err.code === 'template-missing' && err.missing.join() === 'Ribbon_Input,Dashboard', 'template missing two sheets: the error names Ribbon_Input and Dashboard');
 }
+{ // T-38-08 · pinned sample period. There is no reference-tool data for this project (owner decision 30 Sep 2026),
+  // so this pins a period SchedMate computed and that was checked by hand: Sep 2024 (m4 against m3, 31 Aug → 30 Sep)
+  // of the as-planned chain. Hand check: 19 incomplete non-LOE activities; 15 with TF ≤ 30 d → 15/19 = 78.9 %;
+  // none negative; 1 with TF > 44 wd → 1/19; progress follows the plan, so Σ baseline = Σ actual+remaining = 26 wd
+  // and SPI(t) = 1.00, every planned start / finish happened, and the finish (2024-12-18) did not move.
+  const PIN = { ps: 3, pf: 2, as: 1, af: 1, spit: 1, avgf: 256 / 19, avgn: 6, near: 15, pnear: 15 / 19, neg: 0, pneg: 0, cps: 1, cpf: 0, crit: 11, fin: '2024-12-18', score: 73.21428571428571, hf: 1 / 19, hard: 0 };
+  const got = Object.fromEntries(mrun.this.metrics.map(m => [m.key, m.v]));
+  const off = Object.keys(PIN).filter(k => typeof PIN[k] === 'number' ? Math.abs(got[k] - PIN[k]) > 1e-9 : got[k] !== PIN[k]);
+  ok(mrun.this.from === '2024-08-31' && mrun.this.to === '2024-09-30' && Object.keys(PIN).length === 18 && !off.length, 'pinned sample period Sep 2024: all 18 metrics match the hand-checked values' + (off.length ? ' (off: ' + off.map(k => k + '=' + got[k]).join(', ') + ')' : ''));
+  ok(mrun.this.spit.bl === 26 && mrun.this.spit.cur === 26 && M.fin.dv === 0, 'pinned: SPI(t) 26 / 26 wd, finish movement 0 wd');
+}
 
 // ---- screens: demo ctx and a real ctx (revisions primed) both render
 console.log('screens');
