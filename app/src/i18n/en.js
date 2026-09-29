@@ -2755,4 +2755,12 @@ export default {
   'billing.invoices': "Invoices",
   'billing.paid': "paid",
   'billing.no_invoices': "No invoices yet.",
+  'onb.title': "Get started",
+  'onb.step_import': "Import a schedule (XER, XML or Excel)",
+  'onb.step_level': "Level it to your crews with AIRL",
+  'onb.step_optimize': "Optimize the activity order",
+  'onb.step_agent': "Ask the agent a question",
+  'onb.use_demo': "No schedule yet? Use the Riverside Depot demo",
+  'onb.used_demo': "Riverside Depot demo",
+  'onb.skip': "Skip onboarding",
 };
