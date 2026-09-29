@@ -70,16 +70,28 @@ export function position(q, v, dir) {
   return Math.max(3, Math.min(97, (100 * (better + tie / 2)) / q.n));
 }
 
+export const MIN_SET = 5;
+export const VERDICT = { better: 'Better than most', typical: 'Typical', worse: 'Worse than most', below: 'Below band', within: 'Within band', above: 'Above band' };
+/** Plain verdict against the P25–P75 band; null when the value is missing or fewer than MIN_SET projects carry the metric.
+ * Density reads below/within/above; the others better/typical/worse by direction. Strict bounds, so a tied set reads 'typical'. */
+export function verdict(q, v, m) {
+  if (v == null || !isFinite(v) || q.n < MIN_SET) return null;
+  const lo = v < q.p25, hi = v > q.p75;
+  if (m.key === 'density') return lo ? 'below' : hi ? 'above' : 'within';
+  const good = m.dir === 'lower' ? lo : hi, bad = m.dir === 'lower' ? hi : lo;
+  return good ? 'better' : bad ? 'worse' : 'typical';
+}
+
 export const inSet = (e, { sector, contractor } = {}) => (!sector || e.sector === sector) && (!contractor || e.contractor === contractor);
 
 /** Position one revision's values against a comparison set. */
 export function positionAll(values, entries) {
   const rows = BENCH.map(m => {
     const q = quartilesOf(entries, m.key), v = values[m.key];
-    return { ...m, v, q, quart: quartile(q, v, m.dir), pos: position(q, v, m.dir) };
+    return { ...m, v, q, quart: quartile(q, v, m.dir), pos: position(q, v, m.dir), verdict: verdict(q, v, m) };
   });
   const bottom = rows.filter(r => r.quart === 3), top = rows.filter(r => r.quart === 0);
-  return { rows, bottom, top, n: entries.length, thin: entries.length < THIN };
+  return { rows, bottom, top, n: entries.length, thin: entries.length < THIN, enough: entries.length >= MIN_SET };
 }
 
 export const fmtV = (m, v) => (v == null ? '—' : m.unit === 'pct' ? (100 * v).toFixed(1) + '%' : m.unit === 'ratio' ? v.toFixed(2) : v.toFixed(1));
