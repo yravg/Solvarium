@@ -13,6 +13,7 @@
     "test:timeline": "node scripts/test-timeline.mjs",
     "test:xer": "node scripts/test-xer.mjs",
     "test:crash": "node scripts/test-crash.mjs",
+    "test:contract": "node scripts/test-contract.mjs",
     "test:spider": "node scripts/test-spider.mjs",
     "test:xlsx": "node scripts/test-xlsx.mjs",
     "test:progress": "node scripts/test-progress.mjs",
