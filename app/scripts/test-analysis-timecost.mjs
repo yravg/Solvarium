@@ -170,6 +170,29 @@ ok(!h.includes('analysis-preview'), 'no preview tag on the setup section');
 const hr = html(M.SetupMoney, M.makeAnalysisContext({ tab: 'projects', subState: { projects: 'setup' }, go: () => {}, project: P, cpm, startDate: DEMO.day0, datasetKey: 'custom', realMeta: { name: 'Real-1', rev: 'U1' }, an: {}, setAn: () => {} }));
 ok(hr.includes('PROJECT SETUP') && hr.includes('no cost') && hr.includes('‹LD rate›'), 'real project starts empty: placeholders and "no cost"');
 
+
+console.log('F21 screen');
+{
+  const c = ctx('timecost', 'crash');
+  const hc = html(M.TC.crash, c).replace(/<!-- -->/g, '');
+  ok(!hc.startsWith('THROW') && hc.includes('Total cost vs duration') && hc.includes('Step log') && hc.includes('Manual cut'), 'crash screen renders curve, step log and manual cut' + (hc.startsWith('THROW') ? ' · ' + hc.slice(0, 300) : ''));
+  ok(hc.includes('Normal') && hc.includes('39<small>wd · 06/12 17:00') && hc.includes('Least cost') && hc.includes('Least duration'), 'KPI cards: Normal 39 wd · 06/12 17:00, least cost, least duration');
+  ok(hc.includes('placeholder rate') && hc.includes('Projected from step 0'), 'demo shows the placeholder-rate tag and projected steps');
+  // three clicks or fewer: "To least cost" is one click from normal
+  const m = crashModel(P, inp, { normalDirect: pr.direct, coverage: pr.coverage.state });
+  const full = [m.start()]; while (!full[full.length - 1].stop) full.push(m.step(full[full.length - 1]));
+  const lc = m.leastCost(full[full.length - 1].log);
+  ok(lc && full[lc.step].log[lc.step].total === lc.total, 'least-cost schedule reached in one click (To least cost)');
+  // saved scenario reopens with the same finish and total even after setup changes
+  const M2 = await import('../src/analysis/timecost/model.js');
+  const st = m.manual(m.step(m.start()), 'A1250', 1);
+  M2.saveScenario('t-sc', { id: 's1', inputs: inp, ops: M2.opsOf(st), softened: false, end: st.m.end, total: st.log[st.log.length - 1].total });
+  const sc = M2.listScenarios('t-sc')[0];
+  const m2 = crashModel(P, sc.inputs, { normalDirect: pr.direct, coverage: 'full' });
+  const re = M2.replay(m2, sc.ops, sc.softened);
+  ok(re.m.end === sc.end && near(re.log[re.log.length - 1].total, sc.total), 'saved crash scenario reopens with the same finish and total');
+}
+
 // @@NEXT
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
