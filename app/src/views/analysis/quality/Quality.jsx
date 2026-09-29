@@ -76,7 +76,7 @@ export default function Quality({ ctx }) {
   const [runN, setRunN] = useState(0);
   const model = useMemo(() => qualityModel(ctx, saved), [ctx.isDemo, ctx.project, ctx.cpm, JSON.stringify(saved), runN, ctx.parity && ctx.parity.state]);
   const eff = { ...DEFAULT_THRESHOLDS, ...model.thresholds };
-  const [open, setOpen] = useState(model.demo ? model.open : null);
+  const [open, setOpen] = useState(((ctx.an && ctx.an.quality) || {}).openRow ?? (model.demo ? model.open : null));
   const [draft, setDraft] = useState(null);
   const val = k => (draft && draft[k] != null ? draft[k] : THRESHOLD_ROWS.find(t => t.key === k).fmt(eff[k]));
   const nOver = Object.keys(model.thresholds).filter(k => model.thresholds[k] !== DEFAULT_THRESHOLDS[k]).length;
