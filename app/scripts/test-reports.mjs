@@ -1,0 +1,52 @@
+// npm run test:reports — report pack on the Riverside Depot and j301_1 datasets: source stamps, empty categories,
+// missing-analysis sections and the .zip manifest. Usage: node scripts/test-reports.mjs
+import * as E from '../src/engine/engine.js';
+import { unzipSync, strFromU8 } from 'fflate';
+import { facts, traced, narrative, stamp, buildReport } from '../src/analysis/reports/pack.js';
+import { sourceBlock, buildPack, MANIFEST_SCHEMA } from '../src/analysis/reports/manifest.js';
+import { collectFindings, MODULES } from '../src/analysis/reports/collect.js';
+
+let fails = 0;
+const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
+const now = new Date(2026, 8, 29, 10, 12).getTime();
+const emptyStore = { loadRecords: () => [] };
+
+for (const [label, code, project] of [['Riverside Depot', 'RIV30', E.datasets.construction()], ['j301_1', 'J301', E.buildJ30()]]) {
+  console.log(label);
+  const START = '2024-07-01', meta = { name: label, rev: 'rev 01', dataDate: '01/07/2024 08:00', startDate: START };
+  const before = JSON.stringify(project);
+  const F = facts(E, project, START, null);
+  ok(F.ok, 'facts solve');
+  const collected = collectFindings(emptyStore, 'v1', { rev: meta.rev, startDate: START });
+  const nar = narrative(project, meta, F, null, collected);
+  const x = { project, meta, F, sim: null, nar, rows: traced(project, F, null), st: stamp(meta, { state: 'passed', mismatches: 0 }, now), base: code.toLowerCase(),
+    block: (ids) => sourceBlock({ projectCode: code, meta, parity: { state: 'passed' }, activityIds: ids, now }) };
+
+  // source stamps
+  for (const k of ['exec', 'dcma']) {
+    const r = buildReport(k, x), body = r.data.split('<body>')[1];
+    ok(r.ok && /^\s*<table class="source"/.test(body) && body.includes(`<td>${code}</td>`) && body.includes('<td>rev 01</td>') && body.includes('<td>Passed</td>') && body.includes('<td>29/09/2026 10:12</td>'), `${k}: source block opens the page with project, revision, parity and time`);
+  }
+  const wb = unzipSync(buildReport('workbook', x).data), s1 = strFromU8(wb['xl/worksheets/sheet1.xml']);
+  ok(/rev 01/.test(s1) && /01\/07\/2024/.test(s1) && /passed/.test(s1), 'workbook: first sheet carries revision, data date and parity');
+
+  // empty categories: every category sheet exists with its header even when no check lands there
+  const sheets = Object.keys(wb).filter(k => /worksheets\/sheet\d+\.xml$/.test(k));
+  ok(sheets.length === 6 && sheets.every(k => /Check|Project|ID/.test(strFromU8(wb[k]))), 'workbook: summary + 4 category sheets + activities, each with a header row');
+
+  // missing-analysis sections
+  ok(collected.found.length === 0 && collected.missing.join() === MODULES.join(), 'collector lists every module as missing when nothing is saved');
+  ok(nar.sections.map(s => s.label).join() === 'Quality,Progress and slip,Risk,Benchmark' && nar.sections.every(s => s.lines.length), 'narrative keeps all four sections, none empty');
+  ok(nar.sections.find(s => s.label === 'Risk').lines[0].cite === 'Risk · not run' && nar.sections.find(s => s.label === 'Benchmark').lines[0].cite === 'Benchmark · not run' && /slip is not measured/.test(nar.sections[1].lines.at(-1).text), 'missing analyses say "not run" instead of inventing figures');
+
+  // zip manifest
+  const pk = buildPack(['exec', 'workbook', 'dcma', 'risk', 'forensic'], x);
+  const z = unzipSync(pk.data), man = JSON.parse(strFromU8(z['manifest.json']));
+  ok(man.schema === MANIFEST_SCHEMA && man.revision === 'rev 01' && man.parity === 'Passed', 'manifest: schema, revision and parity');
+  ok(man.files.filter(f => f.ok).every(f => z[f.name]) && Object.keys(z).length === 4, 'every built file is in the zip beside manifest.json');
+  ok(pk.failed.join() === 'risk,forensic' && man.files.filter(f => !f.ok).every(f => f.error && f.name === null), 'failed reports named with their reason');
+  ok(JSON.stringify(project) === before, 'the project is unchanged');
+}
+
+console.log(fails ? `\n${fails} FAILED` : '\nall passed');
+process.exit(fails ? 1 : 0);
