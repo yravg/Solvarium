@@ -1942,4 +1942,5 @@ export default {
   'validation.dcma_open_in_gantt': "Buka terpilih di tab Gantt",
   'validation.dcma_none_fail': "Tidak ada aktivitas yang gagal pada pemeriksaan ini.",
   'validation.dcma_no_list': "Tidak ada daftar aktivitas: {reason}",
+  'import.open_scorecard': "Buka kartu skor kesehatan",
 };
