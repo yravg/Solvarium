@@ -4,7 +4,8 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import * as E from '../src/engine/engine.js';
-import { STEPS, SCOPE, DETAILS, startBuilder, stepKey, atSummary, answerStep, skipStep, editStep, summaryRows, columnsFor, detectLang, generate, problemText, mockSpec, checkSpec } from '../src/agent/scheduleBuilder.js';
+import { STEPS, SCOPE, DETAILS, startBuilder, stepKey, atSummary, answerStep, skipStep, editStep, summaryRows, columnsFor, detectLang, generate, problemText, mockSpec, openBuilt } from '../src/agent/scheduleBuilder.js';
+import { createStore } from '../src/projects/store.js';
 import en from '../src/i18n/en.js';
 import id from '../src/i18n/id.js';
 
@@ -100,6 +101,28 @@ await bad({ activities: [{ id: 'S', dur: 0, preds: [] }, { id: 'B', dur: 2.5, pr
 const rj = await bad('Sorry, I cannot {do} that', 'invalid_json', 'invalid JSON is refused');
 ok(rj.project === null && rj.spec === null, 'invalid JSON leaves nothing to open');
 ok(problemText('id', { kind: 'loop', id: 'X' }) === 'X: bagian dari loop logika', 'problems read in Indonesian too');
+
+console.log('open as project / version, Undo');
+{
+  const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
+  const store = createStore({ E, storage: mem(), fetchText: async () => '' });
+  const r = await generate({ E, answers: { ...base, describe: 'Gudang logistik untuk proyek di Medan', detail: 'cost' }, lang: 'id', today: TODAY });
+  const n = await openBuilt(store, r, 'new', { today: TODAY });
+  let rows = await store.projects();
+  const p = rows.find(x => x.id === n.projectId);
+  ok(rows.length === 1 && p.ai_built === TODAY && p.cutoffs.length === 1, 'open as new project: listed with the "Built with AI" date ' + p.ai_built);
+  const loaded = (await store.loadVersion(n.cutoffId)).project;
+  ok(E.solveCPM(loaded).ok && loaded.activities[1].name === 'Mobilisasi lapangan' && (await store.loadVersion(n.cutoffId)).startDate === '2026-11-02', 'the stored schedule solves, keeps the planner\'s language and the start date');
+  const v = await openBuilt(store, r, 'version', { cutoffId: n.cutoffId, today: TODAY });
+  ok(v.projectId === p.id && (await store.projects())[0].cutoffs.length === 2, 'add as a new version of the open project');
+  await v.undo();
+  ok((await store.projects())[0].cutoffs.map(c => c.id).join() === String(n.cutoffId), 'Undo removes only the new version');
+  await n.undo();
+  ok((await store.projects()).length === 0, 'Undo removes the new project (even the only one)');
+  let refused = false;
+  try { await openBuilt(store, rl, 'new', { today: TODAY }); } catch { refused = true; }
+  ok(refused && (await store.projects()).length === 0, 'a schedule with problems never opens');
+}
 
 ok(engineHash() === hash0, 'engine.js is unchanged by the builder');
 console.log(fails ? `\n${fails} failed` : '\nall passed');
