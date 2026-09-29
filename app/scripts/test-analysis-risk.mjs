@@ -9,7 +9,7 @@ import { simulate, prepare } from '../src/analysis/risk/mc.js';
 import { checkOmlp, makeRng, inverse, pct } from '../src/analysis/risk/sample.js';
 import { spearman } from '../src/analysis/risk/correlate.js';
 import { fnv1a } from '../src/analysis/risk/fingerprint.js';
-import { percentiles, probBy, ssiTornado, crucialityTornado, pathTable, convergence, heuristic } from '../src/analysis/risk/sensitivity.js';
+import { percentiles, probBy, ssiTornado, crucialityTornado, costTornado, pathTable, convergence, heuristic } from '../src/analysis/risk/sensitivity.js';
 import { makeAnalysisContext } from '../src/analysis/context.js';
 
 let fails = 0;
@@ -92,6 +92,9 @@ console.log('F45 cost');
 const cost = { items: { A25: { timeDep: 10, fixed: 5 }, A18: { timeDep: 6, fixed: 4 } }, fixedLo: -0.05, fixedHi: 0.12 };
 const rcst = simulate(P, { inputs, events, cost }, { iterations: 500, seed: 6 });
 ok(rcst.hasCost && rcst.cost.length === 500 && rcst.cost.every(Number.isFinite), 'cost index sampled per iteration');
+{ const ct = costTornado(rcst, 8), top = ct[0];
+  ok(ct.length > 0 && ct.every((x, i) => i === 0 || Math.abs(ct[i - 1].r) >= Math.abs(x.r)) && ct.every(x => Math.abs(x.r) <= 1 + 1e-9), `cost tornado ranked by |r| (${top && top.id} r=${top && top.r.toFixed(2)})`);
+  ok(ct.filter(x => x.kind === 'activity').every(x => x.id in cost.items ? x.r > 0 : true) && costTornado({ ...rcst, hasCost: false }).length === 0, 'cost tornado: time-dependent activities correlate positively; no cost, no bars'); }
 { const cp = rcst.costParts; ok(['risk', 'time', 'fixed'].every(k => cp[k].length === 500) && rcst.cost.every((c, i) => Math.abs(c - cp.risk[i] - cp.time[i] - cp.fixed[i]) < 1e-9) && cp.risk.some(x => x > 0) && cp.time.every(x => x > 0), 'per-iteration cost breakdown (risk + time + fixed) adds up to the cost'); }
 
 // Screens: every risk sub-tab renders server-side with the demo context (no window / Worker).

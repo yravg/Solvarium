@@ -145,6 +145,8 @@ const TR = await import('../src/analysis/forensics/trend.js');
 const ts = TR.trendSeries([r1, r2, r3]);
 ok(ts.points.length === 3 && ts.basis === 'activity-count basis', 'one point per revision, activity-count basis without cost');
 ok(ts.points.every(p => p.bei == null || Math.abs(p.bei - p.actual / p.planned) < 1e-9), 'BEI = actual ÷ planned');
+{ const Ps = [r1, r2, r3].map(prep); const cp = (i, id) => { const t = tfWd(Ps[i], id); return t != null && t <= 0; };
+  ok(ts.points[0].entered.length === 0 && ts.points.slice(1).every((q, i) => (q.entered.length + q.left.length === 0) === (q.volatility === 0) && q.entered.every(x => cp(i + 1, x.id) && !cp(i, x.id)) && q.left.every(x => !cp(i + 1, x.id))), 'critical path change list: entered are critical now and not before, left are not critical now, empty exactly when volatility is 0 (' + ts.points.map(q => q.entered.length + '/' + q.left.length).join(' ') + ')'); }
 ok(ts.points.every(p => p.spit == null || Math.abs(p.spit - p.es / p.at) < 1e-9) && ts.points[1].spit > 0, 'SPI(t) = ES ÷ AT');
 ok(ts.points[0].volatility == null && ts.points.slice(1).every(p => p.volatility >= 0 && p.volatility <= 1), 'volatility is a share, blank on the baseline');
 ok(ts.points[0].dFinish === 0 && ts.points[2].dFinish === h2.finish.total, 'finish Δ vs baseline matches the half-step total');
