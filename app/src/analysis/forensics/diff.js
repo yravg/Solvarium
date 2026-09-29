@@ -1,6 +1,7 @@
 // F12 · Forensic diff of two revisions (AACE 29R-03 MIP 3.3).
 // Activities match on activity code; relationships on (predecessor, successor, type).
 // An activity that disappears while one with the same name + WBS appears is a renumber, not delete + add.
+import { rowsCsv, rowsMd } from './xlsx.js';
 import { prep, optionsOf, progressMode, finishIso, startIso, dataDateIso, finishActivity, tfWd, wdDiff, fin, sta, sgn, isLOE } from './rev.js';
 
 export const MIP_DIFF = 'MIP 3.3';
@@ -142,7 +143,7 @@ export function diffRevisions(A0, B0, settings = defaultFieldSettings()) {
   for (const r of shown) counts[r.cat]++;
   const changedIds = [...new Set(shown.flatMap(r => r.acts).filter(id => B.byId.has(id)))];
   return {
-    mip: MIP_DIFF, base: la, compare: lb, changes: shown, counts, total: shown.length,
+    mip: MIP_DIFF, base: la, compare: lb, baseDd: ddA, compareDd: ddB, changes: shown, counts, total: shown.length,
     redFlags: shown.filter(r => r.flag === 'red').length, renumbers: m.ren, changedIds,
   };
 }
@@ -152,3 +153,18 @@ export function registerRows(d) {
   return [['Method', 'Flag', 'Type', 'ID', 'Activity / item', 'Field', d.base, d.compare, 'Note'],
     ...d.changes.map(r => [d.mip, r.flag === 'red' ? 'red flag' : r.flag || '', CAT_LABEL[r.cat], r.id, r.item, r.field, r.a, r.b, r.note])];
 }
+
+// T-30-10 · change list as Markdown (one section per non-empty group, with its count) and as CSV
+// (a header line naming both revisions and their data dates, then the register rows).
+const revName = (d) => [d.base + (d.baseDd ? ' (DD ' + d.baseDd + ')' : ''), d.compare + (d.compareDd ? ' (DD ' + d.compareDd + ')' : '')];
+export function changeListMd(d) {
+  const [a, b] = revName(d), out = [`# Change list: ${a} → ${b}`, '', `${d.mip} · ${d.total} change${d.total === 1 ? '' : 's'}`, ''];
+  if (!d.total) return out.concat('No differences between these revisions.', '').join('\n');
+  for (const [k, label] of CATS) {
+    const rows = d.changes.filter(r => r.cat === k);
+    if (!rows.length) continue;
+    out.push(`## ${label} (${rows.length})`, '', rowsMd([['Flag', 'ID', 'Activity / item', 'Field', d.base, d.compare, 'Note'], ...rows.map(r => [r.flag === 'red' ? 'red flag' : r.flag || '', r.id, r.item, r.field, r.a, r.b, r.note])]));
+  }
+  return out.join('\n');
+}
+export const changeListCsv = (d) => { const [a, b] = revName(d); return rowsCsv([['Change list', a, b, d.total + ' changes'], ...registerRows(d)]); };
