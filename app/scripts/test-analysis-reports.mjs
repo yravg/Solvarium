@@ -145,5 +145,30 @@ const slopes = cp0.activities.filter(a => a.dur > 2).map((a, i) => ({ id: a.id, 
 const cr = crashLeastCost(E, cp0, slopes, 4);
 ok(cr.ok && cr.after < cr.before && cr.steps.length <= 4 && cr.cuts.reduce((s, c) => s + c.wd, 0) === cr.steps.length, 'crash shortens the finish in least-cost steps (' + cr.before + ' to ' + cr.after + ', cost ' + cr.cost + ')');
 ok(E.solveCPM(cp0).makespan === b0.makespan, 'crash proposal leaves the project unchanged');
+console.log('screens render (real project)');
+{
+  const { build } = await import('esbuild');
+  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
+  const { join, dirname } = await import('node:path');
+  const { fileURLToPath, pathToFileURL } = await import('node:url');
+  const { makeAnalysisContext } = await import('../src/analysis/context.js');
+  const here = dirname(fileURLToPath(import.meta.url));
+  const tmp = mkdtempSync(join(here, '../node_modules/.an-reports-'));
+  const src = (f) => JSON.stringify(join(here, '../src/views/analysis/', f).split(String.fromCharCode(92)).join('/'));
+  writeFileSync(join(tmp, 'entry.jsx'), `export { default as Reports } from ${src('reports/Reports.jsx')};\nexport { default as Trace } from ${src('reports/Trace.jsx')};\nexport { default as Agent } from ${src('reports/Agent.jsx')};\nexport { default as Portfolio } from ${src('projects/Portfolio.jsx')};\nexport { default as Limits } from ${src('projects/Limits.jsx')};\nexport { renderToString } from 'react-dom/server';\nexport { createElement } from 'react';`);
+  await build({ entryPoints: [join(tmp, 'entry.jsx')], bundle: true, format: 'esm', platform: 'node', outfile: join(tmp, 'b.mjs'), jsx: 'automatic', loader: { '.js': 'jsx' }, external: ['react', 'react/*', 'react-dom', 'react-dom/*', 'fflate'], logLevel: 'error' });
+  const M = await import(pathToFileURL(join(tmp, 'b.mjs')).href);
+  rmSync(tmp, { recursive: true, force: true });
+  const rows = await store2.projects();
+  for (const demo of [true, false]) {
+    const ctx = makeAnalysisContext({ tab: 'reports', subState: {}, go: () => {}, v: {}, E, project: demo ? null : p2, cpm: null, startDate: '2024-07-01', datasetKey: demo ? 'construction' : 'mine', realMeta: { name: 'Riv', rev: 'Update 2', dataDate: '15/10/2024', source: 'test' }, an: {}, setAn: () => {}, toast: () => {}, store: { api: store2, rows, open: () => {}, reload: () => {}, openId: pr.id } });
+    for (const k of ['Reports', 'Trace', 'Agent', 'Portfolio', 'Limits']) {
+      let html = '';
+      try { html = M.renderToString(M.createElement(M[k], { ctx })); } catch (e) { html = 'THROW ' + e.message; }
+      ok(!html.startsWith('THROW') && html.length > 200, `${demo ? 'demo' : 'real'} ${k} renders${html.startsWith('THROW') ? ': ' + html : ''}`);
+      if (!demo && k === 'Reports') ok(/Update 2/.test(html) && /cite/.test(html) && !/Riverside · 30/.test(html), 'real Reports shows the open revision, cited, no demo text');
+    }
+  }
+}
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
