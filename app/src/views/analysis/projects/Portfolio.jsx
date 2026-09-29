@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Th, Mark, Tag, Seg, Head, download } from '../reports/bits.jsx';
-import { portfolioRow, sortRows, scoreSubmission, deficiencyCsv, DEFAULT_GATES, returnTemplateCsv, proposalsFromCsv, applyProposals, acceptNote, dmy } from '../../../analysis/reports/portfolio.js';
+import { portfolioRow, sortRows, scoreSubmission, deficiencyCsv, DEFAULT_GATES, submittalStore, submittalRecord, returnTemplateCsv, proposalsFromCsv, applyProposals, acceptNote, dmy } from '../../../analysis/reports/portfolio.js';
 import { runDcma } from '../../../agent/dcma.js';
 import { latestCutoff } from '../../../projects/store.js';
 import { decodeXERBytes, xerToProject } from '../../../io/xer.js';
@@ -42,9 +42,7 @@ const DEMO_PROG = {
   outstanding: '2 of 5 returns', who: 'fit-out lead · commissioning lead',
 };
 const DISP = { Pass: '#2F6B4F', Conditional: '#C08A1E', Return: '#D9482B' };
-const SUB_KEY = 'airl.submittals.v1';
-const readSubs = () => { try { return JSON.parse(localStorage.getItem(SUB_KEY) || '{}'); } catch { return {}; } };
-const writeSubs = (x) => { try { localStorage.setItem(SUB_KEY, JSON.stringify(x)); } catch { /* storage off: history lives for the session */ } };
+const readSubs = () => { try { return submittalStore().all(); } catch { return {}; } }; // storage off: history lives for the session
 
 // Real rows: load the last versions of every project, score them (cached per store signature).
 function useRealRows(ctx) {
@@ -105,9 +103,9 @@ export default function Portfolio({ ctx }) {
     const cpm = ctx.E.solveCPM(project); if (!cpm.ok) return ctx.toast(tr('projects.cannot_score', { error: cpm.error }));
     const res = scoreSubmission(runDcma(project, cpm), DEFAULT_GATES);
     const at = new Date(); const pad = n => String(n).padStart(2, '0');
-    const row = { rev: label, received: pad(at.getDate()) + '/' + pad(at.getMonth() + 1) + '/' + at.getFullYear() + ' ' + pad(at.getHours()) + ':' + pad(at.getMinutes()), score: res.score, disposition: res.disposition, deciding: res.deciding, res };
-    const next = { ...subs, [projKey]: [row, ...(subs[projKey] || [])].slice(0, 30) };
-    setSubs(next); writeSubs(next);
+    const row = submittalRecord({ rev: label, received: pad(at.getDate()) + '/' + pad(at.getMonth() + 1) + '/' + at.getFullYear() + ' ' + pad(at.getHours()) + ':' + pad(at.getMinutes()), res });
+    let next = null; try { next = submittalStore().add(projKey, row); } catch { /* storage off */ }
+    setSubs(next || { ...subs, [projKey]: [row, ...(subs[projKey] || [])] });
     ctx.toast(tr('projects.score', { label, score: res.score, disposition: res.disposition }));
   };
   const onScoreFile = async (e) => {
