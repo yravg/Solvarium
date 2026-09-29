@@ -113,5 +113,28 @@ console.log('earned schedule and volatility self-tests (T-35-09, also on the Val
   for (const t of T) ok(t.pass && typeof t.ms === 'number', t.name + ': expected ' + t.expected + ', got ' + t.got);
 }
 
+console.log('audit log (T-12-05): append-only, per project, CSV');
+{
+  const { createAuditLog, auditCsv, diffProjects } = await import('../src/projects/auditLog.js');
+  const storage = mem();
+  let t = Date.UTC(2026, 8, 30, 8, 0);
+  const log = createAuditLog({ storage, clock: () => t++ });
+  ok(typeof log.update === 'undefined' && typeof log.delete === 'undefined' && typeof log.remove === 'undefined', 'the log has no edit or delete path');
+  const p0 = E.buildConstruction();
+  const p1 = { ...p0, activities: p0.activities.map((a, i) => i === 3 ? { ...a, dur: a.dur + 2 } : a) };
+  const changes = diffProjects(p0, p1);
+  ok(changes.length === 1 && changes[0].field === 'duration' && changes[0].after === String(p0.activities[3].dur + 2), 'diff lists the changed duration with before and after');
+  const r = log.append({ user: 'planner', project: 'RIV', version: 'Update 1', text: 'Extend #A04 by 2 days', before: '120d', after: '122d', changes });
+  log.append({ user: 'planner', project: 'OTHER', text: 'x', before: '1', after: '1', changes: [] });
+  ok(r.seq === 1 && r.at === Date.UTC(2026, 8, 30, 8, 0) && r.action === 'accept', 'a row carries sequence, time and action');
+  const rows = log.list('RIV');
+  ok(rows.length === 1 && rows[0].user === 'planner' && rows[0].text.includes('#A04'), 'list is per project');
+  let frozen = false; try { rows[0].user = 'x'; } catch { frozen = true; }
+  ok((frozen || rows[0].user === 'planner') && log.list('RIV')[0].user === 'planner', 'a listed row cannot be changed');
+  const csv = auditCsv(rows);
+  ok(csv.split('\n')[0].startsWith('time,user,project') && csv.includes('Extend #A04 by 2 days') && csv.includes(',duration,'), 'CSV has the header, proposal text and the changed value');
+  ok(createAuditLog({ storage }).list().length === 2, 'rows survive a reload');
+}
+
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');
 process.exit(fails ? 1 : 0);
