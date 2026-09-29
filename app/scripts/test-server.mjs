@@ -7,6 +7,7 @@ import { join } from 'path';
 import { openDb, migrate } from '../../server/db/migrate.mjs';
 import { importProject, archiveProject, unarchiveProject, planStatus, auditLog, setPlan, isReadOnly } from '../../server/plans.mjs';
 import { Worker } from 'worker_threads';
+import { sandboxProvider, handleWebhook, billingSummary } from '../../server/billing.mjs';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -112,6 +113,35 @@ console.log('downgrade (T-14-09)');
   ok(isReadOnly(db, 4) && !isReadOnly(db, 3), 'archiving one frees one read-only project');
   ok(auditLog(db, acc).some(r => r.action === 'plan' && r.subject === 'free' && /2 project\(s\) read-only/.test(r.message)), 'the plan change is in the audit');
   ok(setPlan(db, { accountId: acc, user: 'ana', tier: 'pro', now: MON }).readOnlyIds.length === 0 && !isReadOnly(db, 4), 'upgrading again makes every active project writable');
+}
+
+console.log('subscription webhooks (T-13-03, sandbox provider)');
+{
+  const db = fresh('d.db');
+  const acc = account(db);
+  const prov = sandboxProvider('sandbox-test-secret');
+  const ev = (id, type, at, data) => JSON.stringify({ event_id: id, event_type: type, occurred_at: at, data: { account_id: acc, ...data } });
+  const sub = (status, o = {}) => ({ subscription: { id: 'sub_1', plan: 'pro', status, next_billed_at: '2026-10-28T09:00:00Z', ...o } });
+  const send = (raw, sig = prov.sign(raw)) => handleWebhook(db, prov, raw, sig, { now: MON });
+  ['A', 'B', 'C'].forEach(s => importProject(db, { accountId: acc, user: 'ana', identity: { short: s }, now: MON }));
+  ok(send(ev('e0', 'subscription.activated', '2026-09-28T09:00:00Z', sub('active'))).result === 'applied', 'a signed activation event is applied');
+  const sum = billingSummary(db, acc);
+  ok(sum.tier === 'pro' && sum.subscription.status === 'active' && sum.subscription.renews_at === '2026-10-28T09:00:00Z', 'activation: plan Pro, renews 28/10/2026');
+  ok(importProject(db, { accountId: acc, user: 'ana', identity: { short: 'C' }, now: MON }).allow && importProject(db, { accountId: acc, user: 'ana', identity: { short: 'D' }, now: MON }).allow, 'on Pro a third and fourth project import');
+  const paid = ev('e1', 'invoice.paid', '2026-09-28T09:00:05Z', { invoice: { id: 'inv_1', amount_cents: 2900, currency: 'USD', status: 'paid', issued_at: '2026-09-28T09:00:00Z', pdf_url: 'https://sandbox.invalid/inv_1.pdf' } });
+  ok(send(paid).result === 'applied' && send(paid).result === 'duplicate', 'a repeated delivery of the same event is ignored');
+  ok(billingSummary(db, acc).invoices.length === 1 && billingSummary(db, acc).invoices[0].amount_cents === 2900, 'the invoice history lists one payment of 29.00 USD with its PDF link');
+  ok(send(paid, 'forged').status === 401, 'a bad signature is refused (401)');
+  ok(send('{not json', prov.sign('{not json')).status === 400, 'a malformed payload is refused (400)');
+  send(ev('e2', 'subscription.updated', '2026-10-01T09:00:00Z', sub('active', { cancel_at_period_end: true })));
+  ok(billingSummary(db, acc).tier === 'pro' && billingSummary(db, acc).subscription.cancel_at_period_end, 'cancel at period end: still Pro until the renewal date');
+  send(ev('e3', 'subscription.canceled', '2026-10-28T09:00:00Z', sub('canceled', { next_billed_at: null })));
+  ok(billingSummary(db, acc).tier === 'free' && isReadOnly(db, 3) && isReadOnly(db, 4) && !isReadOnly(db, 1), 'period end: back to free; projects beyond 2 become read-only');
+  const late = send(ev('e4', 'subscription.updated', '2026-10-15T09:00:00Z', sub('active')));
+  ok(late.result === 'stale' && billingSummary(db, acc).tier === 'free', 'an older event delivered late does not bring Pro back');
+  ok(send(ev('e5', 'invoice.refunded', '2026-10-02T09:00:00Z', { invoice: { id: 'inv_1', amount_cents: 2900, currency: 'USD', status: 'refunded', issued_at: '2026-09-28T09:00:00Z' } })).result === 'applied'
+    && billingSummary(db, acc).invoices[0].status === 'refunded' && billingSummary(db, acc).invoices[0].pdf_url, 'invoice updates apply in any order and keep the PDF link');
+  ok(auditLog(db, acc).filter(r => r.action === 'plan').map(r => r.subject + '/' + r.user).join() === 'pro/billing:sandbox,free/billing:sandbox', 'plan changes from billing are in the plan audit');
 }
 
 dbs.forEach(d => d.close());
