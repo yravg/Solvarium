@@ -95,7 +95,7 @@ function Groups({ ctx, st }) {
         return <div key={i} style={{ display: 'grid', gridTemplateColumns: '40px minmax(0, 1fr) 54px 26px', gap: 6, alignItems: 'center', padding: '4px 14px', fontSize: 11 }}>
           <span className="mono">{g.id}</span>
           <input className={'cell mono' + (bad.length ? ' err' : '')} aria-label={`${g.id} activities`} placeholder="A18, A28" value={g.acts.join(', ')} title={bad.length ? tr('risk.unknown', { v0: bad.join(', ') }) : ''} onChange={e => upd(i, { acts: e.target.value.split(/[\s,]+/).filter(Boolean) })} />
-          <input className={'cell mono' + (!(g.rho > 0 && g.rho < 1) ? ' err' : '')} aria-label={`${g.id} rho`} value={g.rho} onChange={e => upd(i, { rho: +e.target.value })} />
+          <input className={'cell mono' + (!(g.rho > -1 && g.rho < 1 && g.rho !== 0) ? ' err' : '')} aria-label={`${g.id} rho`} value={g.rho} onChange={e => upd(i, { rho: +e.target.value })} />
           <button type="button" className="btn cream ghost sm" style={{ height: 20, padding: '0 4px' }} onClick={() => set({ groups: st.groups.filter((_, k) => k !== i) })}>×</button></div>;
       })}
       {!st.groups.length ? <div className="cap" style={{ padding: '6px 14px' }}>{tr('risk.no_groups_activity_uncertainties_are')}</div> : null}
