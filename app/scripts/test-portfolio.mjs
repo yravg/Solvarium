@@ -125,5 +125,17 @@ console.log('gate rules editor');
   const pf = await render({ demo: true });
   ok(/data-testid="edit-gates"/.test(pf) && /Contract A · set A|Depot B/.test(pf), 'Submittals panel has Edit gates and shows the mock scheme'); }
 
+console.log('submittal register');
+{ const { compareSubmittals, filterSubmittals } = await import('../src/analysis/reports/portfolio.js');
+  const rec = (rev, score, disposition, checks, deciding = '') => ({ rev, score, disposition, deciding, file: rev + '.xer', res: { deficiencies: checks.map(check => ({ check })) } });
+  const L = [rec('rev 04', 81, 'Return', ['negative float', 'high float'], 'hard-stop · negative float'), rec('rev 03', 74, 'Conditional', ['short durations', 'high float'], 'durations 55 < 60'), rec('rev 02', 77, 'Pass', [])];
+  const c = compareSubmittals(L[0], L[1]);
+  ok(c.from === 'rev 03' && c.to === 'rev 04' && c.scoreDelta === 7 && c.was === 'Conditional' && c.now === 'Return', 'compare: revisions, score +7, disposition change');
+  ok(c.fixed.join() === 'short durations' && c.added.join() === 'negative float' && c.still.join() === 'high float', 'compare: fixed, new and still-open checks');
+  ok(compareSubmittals(L[2], undefined) === null, 'no previous revision → no strip');
+  ok(filterSubmittals(L, 'durations', 'all').map(x => x.rev).join() === 'rev 03' && filterSubmittals(L, '', 'Pass').length === 1 && filterSubmittals(L, 'REV 0', 'Return').length === 1 && filterSubmittals(L, 'zzz', 'all').length === 0, 'search on rev, file and deciding gate; disposition filter');
+  const html = await render({ demo: true });
+  ok(/data-testid="submittal-compare"/.test(html) && /rev 03 → rev 04/.test(html.replace(/<!-- -->/g, "")) && /data-testid="submittal-search"/.test(html), 'demo register shows search, filter and the Compare with previous strip'); }
+
 console.log(fails ? `\n✗ ${fails} failed` : '\n✓ portfolio suite passed');
 process.exit(fails ? 1 : 0);
