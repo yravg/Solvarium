@@ -1,7 +1,18 @@
 // Crash input validator: checks the time-cost inputs (costs.js shape) against the schedule
 // and returns plain-English messages, same register as crashModel's warnings.
 // → { errors: [{ id?, msg }], warnings: [{ id?, msg }], ok }
+import { tr } from '../i18n/index.js';
 const num = (v) => typeof v === 'number' && isFinite(v);
+
+// T-40-02 · Data tab crash cells: max cut (working days, at most the duration) and crash cost per day,
+// both or neither (strings as typed). → '' when fine, else the inline message.
+export function dataCrashError(a, dur) {
+  const blank = (x) => x === '' || x == null, cut = Number(a.crashCut), cost = Number(a.crashCost);
+  if (blank(a.crashCut) && blank(a.crashCost)) return '';
+  if (blank(a.crashCut) || blank(a.crashCost)) return tr('data.crash_need_both');
+  if (!num(cut) || !num(cost) || cut < 0 || cost < 0) return tr('data.crash_invalid');
+  return cut > dur ? tr('data.crash_cut_over_dur', { dur }) : '';
+}
 
 export function validateCrashInputs(project, inputs = {}) {
   const errors = [], warnings = [];
