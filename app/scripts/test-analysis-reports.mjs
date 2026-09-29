@@ -3,6 +3,10 @@
 import * as E from '../src/engine/engine.js';
 import { createStore } from '../src/projects/store.js';
 import { weekStart, nextReset, planStatus } from '../src/analysis/reports/plan.js';
+import { generateDemoInputs, inputsFor, inputLabel, DEMO_TAG, SETUP_TAG } from '../src/analysis/reports/demoInputs.js';
+import { RIVERSIDE } from '../src/analysis/demo/riverside.js';
+import { portfolioRow, scoreSubmission, deficiencyCsv, proposalsFromCsv, applyProposals, returnTemplateCsv, pctOf, sortRows } from '../src/analysis/reports/portfolio.js';
+import { runDcma } from '../src/agent/dcma.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -60,6 +64,52 @@ ok(st.readOnlyIds.length === 1 && st.readOnlyIds[0] === 3, 'after a downgrade th
 const local = createStore({ E, storage: mem() });
 for (let i = 0; i < 3; i++) await local.createProject({ from_template: 'blank' });
 ok((await local.projects()).length === 3 && local.planStatus().enforced === false, 'local / offline store has no limits');
+
+console.log('F41 demo inputs');
+const g1 = generateDemoInputs(), g2 = generateDemoInputs();
+ok(JSON.stringify(g1) === JSON.stringify(g2), 'seeded: two runs give identical inputs');
+ok(g1.revisions.length === 7 && g1.revisions[6].rev === RIVERSIDE.rev && g1.revisions[6].dataDate === RIVERSIDE.dataDate && g1.revisions[6].parity.state === 'passed', 'rev 01..07, current rev 07 at the demo data date, parity passed');
+ok(new Set(g1.revisions.slice(0, 6).map(r => r.parity.failed)).size === 6, 'each earlier revision fails a different parity precondition');
+const vals = [g1.money.ldRatePerWd, g1.money.vesselDayRate, g1.money.indirectWeekly, g1.contract.ldFrom, ...g1.crash.map(c => c.slope), ...g1.riskRegister.map(r => r.cost)];
+ok(vals.every(v => v && v.demo && inputLabel(v) === DEMO_TAG), 'every generated money input carries the demo value tag (' + vals.length + ')');
+ok(g1.money.direct.value + g1.money.indirect.value === g1.money.normal.value, 'normal = direct + indirect');
+const realIn = inputsFor({ isDemo: false });
+ok(inputLabel(realIn.money.ldRatePerWd) === SETUP_TAG && realIn.riskRegister.length === 0, 'real project gets "set in project setup", never a demo value');
+
+console.log('F34 portfolio');
+const store2 = createStore({ E, storage: mem() });
+const pr = await store2.createProject({ project: E.datasets.construction(), name: 'Riv', startDate: '2024-07-01' });
+const p2 = E.datasets.construction(); p2.activities = p2.activities.map(a => (a.dur > 3 ? { ...a, dur: a.dur + 2 } : a));
+const c2 = await store2.saveVersion(pr.cutoffs[0].id, { project: p2, startDate: '2024-07-01' });
+const vers = await Promise.all([pr.cutoffs[0], c2].map(async c => ({ cutoff: c, ...(await store2.loadVersion(c.id)) })));
+const row = portfolioRow(E, pr, vers, null);
+ok(row.score >= 0 && row.trend.length === 2 && row.slipWd > 0, 'row: score, trend over versions, slip ' + row.slipWd + ' wd');
+ok(row.p80 === null && row.from.rev === 'Update 2' && row.from.at === c2.cutoff_date, 'no simulation → P80 null (shown "not run"); numbers from the latest revision');
+ok(row.next && row.next.date && /^\d{4}-/.test(row.next.date), 'next milestone with a date: ' + (row.next && row.next.id));
+ok(sortRows([{ rag: 'green', slipWd: 0 }, { rag: 'red', slipWd: 1 }, { rag: 'amber', slipWd: 9 }, { rag: 'amber', slipWd: 11 }]).map(r => r.slipWd).join() === '1,11,9,0', 'sorted by RAG, then slip');
+
+console.log('F35 submittal gate');
+const cp = E.datasets.construction(); const cc = E.solveCPM(cp);
+const f0 = runDcma(cp, cc);
+const neg = f0.map(f => (f.id === 'dcma-negative-float' ? { ...f, status: 'fail', ids: ['A1', 'A2'] } : { ...f, status: 'pass' }));
+const s1 = scoreSubmission(neg);
+ok(s1.score >= 70 && s1.disposition === 'Return' && /negative float/.test(s1.deciding), 'hard-stop fail returns whatever the score (' + s1.score + '), metric named');
+ok(scoreSubmission(f0.map(f => ({ ...f, status: 'pass' }))).disposition === 'Pass', 'all pass → Pass');
+const lowDur = f0.map(f => (/duration/.test(f.id) ? { ...f, status: 'fail' } : { ...f, status: 'pass' }));
+ok(scoreSubmission(lowDur).disposition === 'Conditional', 'category minimum missed → Conditional');
+ok(/A1 A2/.test(deficiencyCsv(s1, { name: 'X', rev: 'r1' })), 'deficiency list carries activity IDs');
+
+console.log('F36 progress');
+const tpl = returnTemplateCsv(cp);
+ok(/^Activity ID,Activity,WBS,Current %,Proposed %,Lead/.test(tpl), 'return template header');
+const work = cp.activities.filter(a => a.dur > 0);
+const csv = 'Activity ID,Proposed %,Lead\n' + work[0].id + ',100,civils\n' + work[1].id + ',40,civils\nNOPE,50,x\n' + work[2].id + ',0,x';
+const props = proposalsFromCsv(csv, cp);
+ok(props.length === 2 && props[0].prop === 100 && props[1].var === 40, 'CSV return → 2 proposals (unknown IDs and unchanged values skipped)');
+ok(cp.activities.every(a => pctOf(a) === 0), 'before acceptance the project is unchanged');
+const acc = applyProposals(cp, [props[0]], 10);
+ok(acc.activities.find(a => a.id === work[0].id).status === 'Complete' && pctOf(acc.activities.find(a => a.id === work[1].id)) === 0, 'accept writes only the selected proposal');
+ok(E.solveCPM(acc).ok, 'accepted revision solves');
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
