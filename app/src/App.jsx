@@ -3755,7 +3755,7 @@ export default class App extends React.Component {
           ) : null}
           {v.dragVisible ? <DragLabTab v={v} /> : null}
           {v.dataVisible ? <DataTab v={v} ctx={this.analysisCtx(v)} /> : null}
-          {v.validVisible ? <ValidationTab v={v} /> : null}
+          {v.validVisible ? <ValidationTab v={v} ctx={this.analysisCtx(v)} /> : null}
           {v.dashVisible ? <DashboardTab v={v} /> : null}
           <AgentDrawer v={v} />
         </div>

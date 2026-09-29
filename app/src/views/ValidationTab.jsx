@@ -4,6 +4,7 @@ import sx from '../util/sx.js';
 import ParityBadge from '../projects/ParityBadge.jsx';
 import DcmaDrill from './DcmaDrill.jsx';
 import TranslationCoverage from './TranslationCoverage.jsx';
+import Benchmark from './analysis/quality/Benchmark.jsx';
 
 const mono = "'IBM Plex Mono',monospace";
 const card = { background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8 };
@@ -76,7 +77,7 @@ function LogicIntegrity({ v }) {
     </div>);
 }
 
-export default function ValidationTab({ v }) {
+export default function ValidationTab({ v, ctx }) {
   return (
     <div style={{ height: '100%', display: 'grid', gridTemplateColumns: '1.15fr .85fr', gap: 12, padding: '12px 18px', minHeight: 0 }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
@@ -295,6 +296,7 @@ export default function ValidationTab({ v }) {
             <div style={{ padding: '10px 14px', fontSize: 11, lineHeight: 1.5, color: '#8A8264' }}>DCMA-style 13-check suite (logic, leads/lags, link types, float, durations, critical path test, critical density, schedule density, unassigned work) against the CPM pass. Also runs from chat: "Run DCMA checks".</div>
           )}
         </div>
+        {ctx ? <Benchmark ctx={ctx} compact /> : null}
         <div style={card}>
           <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid #EAE0CC' }}>
             <span style={secLbl}>FEASIBILITY AUDIT — CURRENT SCHEDULE</span>

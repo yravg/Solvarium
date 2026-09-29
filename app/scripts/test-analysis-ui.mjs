@@ -1037,6 +1037,59 @@ SECTIONS.dcmadrill = async function (pg, ok) {
   ok(n >= 13 && !bad.length, n + ' checks: hover text, drill rows (ID, name, WBS, value and limit) and the report agree' + (bad.length ? ' · ' + bad.slice(0, 3).join(' | ') : ' · e.g. ' + tips.find(t => !/PASS$/.test(t))));
 };
 
+// T-55-01: Validation > Benchmark section in the DCMA health column. Start dataset (demo library): nine metric rows with
+// value, P25 · P50 · P75, a marker and a plain verdict that follows each metric's direction. DEMO-RIV (empty local library):
+// "Not enough projects to benchmark (N of 5 needed)" until the fifth add, each add counted at once, and the exported
+// library carries only labels, tags, dates and the nine metric values.
+const benchSec = (pg) => pg.locator('[data-testid="benchmark-section"] [data-testid="bench-verdict"]').evaluateAll(els => els.map(e => {
+  const r = e.parentElement; return { key: r.dataset.testid.slice(6), cells: [...r.children].map(c => c.innerText.trim()), verdict: e.dataset.verdict, text: e.innerText.trim(), marker: !!r.children[2].querySelector('span[style*="50%"][style*="border"]') };
+}));
+async function benchAdd(pg, label) {
+  await pg.click('[data-testid="benchmark-section"] [data-testid="bench-add"]');
+  await pg.fill('[data-testid="bench-add-form"] input', label);
+  await pg.click('[data-testid="bench-add-form"] button:text-is("＋ Add revision")');
+}
+SECTIONS.benchvalid = async function (pg, ok) {
+  await tab(pg, 'Validation');
+  await pg.waitForSelector('[data-testid="benchmark-section"]');
+  ok(await pg.evaluate(() => document.querySelector('[data-testid="benchmark-section"]').parentElement === document.querySelector('[data-testid="logic-integrity"]').parentElement), 'Benchmark section sits in the DCMA schedule health column');
+  const rows = await benchSec(pg);
+  ok(rows.map(r => r.cells[0]).join('|') === 'Missing logic|Hard constraints|Negative float|High float|Lags|Non-FS links|High duration|Logic density|Overall score', 'nine metric rows: ' + rows.map(r => r.cells[0]).join(', '));
+  ok(rows.every(r => r.cells[1] !== '—' && /^[\d.]+ · [\d.]+ · [\d.]+/.test(r.cells[3]) && r.marker), 'each row: value, P25 · P50 · P75 and a marker on the band: ' + rows.map(r => r.cells[1] + ' [' + r.cells[3] + ']').join(', '));
+  const VERD = { better: 'Better than most', typical: 'Typical', worse: 'Worse than most', below: 'Below band', within: 'Within band', above: 'Above band' };
+  ok(rows.every(r => (r.key === 'density' ? /^(below|within|above)$/ : /^(better|typical|worse)$/).test(r.verdict) && r.text === VERD[r.verdict]), 'plain verdicts: ' + rows.map(r => r.key + ' ' + r.text).join(', '));
+  const wrong = rows.filter(r => {
+    const v = parseFloat(r.cells[1]), [p25, , p75] = r.cells[3].match(/[\d.]+/g).map(Number), tol = /%/.test(r.cells[1]) ? 0.06 : /\.\d\d$/.test(r.cells[1]) ? 0.006 : 0.6;
+    if (Math.abs(v - p25) <= tol || Math.abs(v - p75) <= tol) return false; // rounded display, too close to call
+    const lo = v < p25, hi = v > p75;
+    const want = r.key === 'density' ? (lo ? 'below' : hi ? 'above' : 'within') : r.key === 'score' ? (hi ? 'better' : lo ? 'worse' : 'typical') : (lo ? 'better' : hi ? 'worse' : 'typical');
+    return want !== r.verdict;
+  });
+  ok(!wrong.length, 'verdicts follow direction (lower is better; overall score higher is better; density against the band)' + (wrong.length ? ': ' + wrong.map(r => r.key).join(', ') : ''));
+
+  await openDemo(pg, 'DEMO-RIV');
+  await tab(pg, 'Validation');
+  await pg.waitForSelector('[data-testid="bench-not-enough"]');
+  const ne = await pg.locator('[data-testid="bench-not-enough"]').innerText();
+  ok(/^Not enough projects to benchmark \(0 of 5 needed\)/.test(ne) && !(await benchSec(pg)).length && !(await pg.locator('[data-testid="benchmark-section"] >> text=P25').count())
+    && await pg.locator('[data-testid="bench-not-enough"] button:text-is("Add this revision to library")').count() === 1, 'empty library: no percentiles, "' + ne.split('\n')[0] + '" with the add button');
+  const seen = [];
+  for (let i = 1; i <= 4; i++) { await benchAdd(pg, 'Bench run ' + i); seen.push(await pg.locator('[data-testid="bench-not-enough"] span').first().innerText()); }
+  ok(seen.join('|') === [1, 2, 3, 4].map(n => 'Not enough projects to benchmark (' + n + ' of 5 needed)').join('|'), 'each add updates the count at once: ' + seen.join(' · '));
+  await benchAdd(pg, 'Bench run 5');
+  const five = await benchSec(pg);
+  ok(five.length === 9 && !(await pg.locator('[data-testid="bench-not-enough"]').count()) && five.every(r => /·/.test(r.cells[3])), 'fifth entry: nine rows with percentiles appear at once');
+  const P = await pg.evaluate(() => { const k = Object.keys(localStorage).find(x => /^airl\.projects\.v1\.p\./.test(x)); return JSON.parse(JSON.parse(localStorage[k]).project); });
+  const d = pg.waitForEvent('download');
+  await pg.click('[data-testid="benchmark-section"] [data-testid="bench-export"]');
+  const txt = await readDownload(await d), lib = JSON.parse(txt);
+  const keys = new Set(lib.entries.flatMap(e => Object.keys(e))), vkeys = new Set(lib.entries.flatMap(e => Object.keys(e.values)));
+  const leaks = [...new Set(P.activities.flatMap(a => [a.name, a.wbs, ...(a.resources || []).map(r => r.name || r.id)]).filter(x => typeof x === 'string' && x.length > 3))].filter(x => txt.includes(x));
+  const idLeak = P.activities.some(a => txt.includes('"' + a.id + '"'));
+  ok(lib.entries.length === 5 && [...keys].every(k => ['id', 'label', 'rev', 'sector', 'contractor', 'added', 'values'].includes(k)) && vkeys.size === 9 && !leaks.length && !idLeak && !/"(duration|durations|preds|activities|resources|wbs|name)"/.test(txt),
+    'exported library: ' + lib.entries.length + ' entries, fields ' + [...keys].join(', ') + '; ' + vkeys.size + ' metric values; no activity names, IDs, WBS, resources or durations' + (leaks.length ? " LEAK " + leaks.slice(0, 3).join(", ") : "") + (idLeak ? " IDLEAK" : "") + (/"(duration|durations|preds|activities|resources|wbs|name)"/.test(txt) ? " FIELDLEAK" : ""));
+};
+
 // run the named sections (all when none) in fresh contexts; ok(cond, msg) reports, errors collects page errors
 export async function runAnalysisChecks(browser, ok, errors, names) {
   for (const name of names && names.length ? names : Object.keys(SECTIONS)) {
