@@ -72,13 +72,21 @@ export function scoreSubmission(findings, gates = DEFAULT_GATES) {
   else if (score < gates.minScore) { disposition = 'Return'; deciding = `minimum score ${score} < ${gates.minScore}`; }
   else if (lowCats.length) { disposition = 'Conditional'; deciding = lowCats.map(c => `${c.k} ${c.v} < ${c.min}`).join(' · '); }
   else { disposition = 'Pass'; deciding = 'all gates met'; }
-  const deficiencies = findings.filter(f => f.status !== 'pass').map(f => ({ check: f.title, status: f.status, message: f.message, ids: f.ids || [], hardStop: hard.some(h => h.check === f.id) }));
+  // Hard stops first, then fails, then warnings; each line keeps the threshold, the measured value and at most 10 example IDs.
+  const deficiencies = findings.filter(f => f.status !== 'pass').map(f => ({ check: f.title, status: f.status, message: f.message, threshold: f.threshold ?? null, value: f.metric ?? null, ids: (f.ids || []).slice(0, 10), more: Math.max(0, (f.ids || []).length - 10), hardStop: hard.some(h => h.check === f.id) }))
+    .sort((x, y) => (y.hardStop - x.hardStop) || ((x.status === 'fail' ? 0 : 1) - (y.status === 'fail' ? 0 : 1)));
   return { score, categories, hard, lowCats, disposition, deciding, deficiencies };
 }
+const idList = (d) => d.ids.join(' ') + (d.more ? ` +${d.more}` : '');
 export function deficiencyCsv(sub, meta) {
   const q = (x) => '"' + String(x ?? '').replace(/"/g, '""') + '"';
-  return [`# ${meta.name} · ${meta.rev} · score ${sub.score} · ${sub.disposition} (${sub.deciding})`, 'Check,Status,Hard-stop,Activity IDs,Message',
-    ...sub.deficiencies.map(d => [d.check, d.status, d.hardStop ? 'yes' : '', d.ids.join(' '), d.message].map(q).join(','))].join('\n');
+  return [`# ${meta.name} · ${meta.rev} · score ${sub.score} · ${sub.disposition} (${sub.deciding})`, 'Check,Status,Hard-stop,Threshold,Measured,Activity IDs,Message',
+    ...sub.deficiencies.map(d => [d.check, d.status, d.hardStop ? 'yes' : '', d.threshold, d.value, idList(d), d.message].map(q).join(','))].join('\n');
+}
+export function deficiencyMd(sub, meta) {
+  return [`# Deficiencies · ${meta.name} · ${meta.rev}`, '', `Score ${sub.score}/100 · **${sub.disposition}** (${sub.deciding})`, '',
+    '| Check | Status | Threshold | Measured | Activity IDs |', '|---|---|---|---|---|',
+    ...sub.deficiencies.map(d => `| ${d.hardStop ? '**Hard stop** · ' : ''}${d.check} | ${d.status} | ${d.threshold ?? '—'} | ${d.value ?? '—'} | ${idList(d) || '—'} |`)].join('\n');
 }
 
 // ---------- F36 progress proposals ----------
