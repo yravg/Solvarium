@@ -1,0 +1,82 @@
+// F40 multi-language UI on the analysis screens: table parity, slots, glossary lock, no hard-coded JSX text,
+// locale choice, and every analysis screen rendering in Indonesian with no raw key or empty slot left.
+import { build } from 'esbuild';
+import { mkdtempSync, writeFileSync, rmSync, readFileSync, readdirSync } from 'fs';
+import { join, dirname } from 'path';
+import { fileURLToPath, pathToFileURL } from 'url';
+import { parse } from '@babel/parser';
+import _traverse from '@babel/traverse';
+import en from '../src/i18n/en.js';
+import id from '../src/i18n/id.js';
+import { GLOSSARY } from '../src/i18n/glossary.js';
+import { fmt, localeFromNavigator, LOCALES } from '../src/i18n/index.js';
+import { AREAS, ANALYSIS_TABS, makeAnalysisContext } from '../src/analysis/context.js';
+const traverse = _traverse.default;
+
+let fails = 0;
+const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
+const slots = (s) => [...String(s).matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort().join(',');
+
+console.log('tables');
+const ek = Object.keys(en), ik = Object.keys(id);
+const missing = ek.filter(k => !(k in id)), extra = ik.filter(k => !(k in en));
+ok(missing.length === 0, `id has every en key (${ek.length})` + (missing.length ? ' · missing ' + missing.slice(0, 5).join(', ') : ''));
+ok(extra.length === 0, 'id has no extra key' + (extra.length ? ' · ' + extra.slice(0, 5).join(', ') : ''));
+const badSlots = ek.filter(k => k in id && slots(en[k]) !== slots(id[k]));
+ok(badSlots.length === 0, 'id keeps every {slot}' + (badSlots.length ? ' · ' + badSlots.slice(0, 5).join(', ') : ''));
+const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const glossRe = GLOSSARY.map(t => [t, new RegExp('(^|[^A-Za-z])' + esc(t) + '(?![A-Za-z])')]);
+const glossBad = ek.filter(k => k in id && glossRe.some(([, re]) => re.test(en[k]) && !re.test(id[k])));
+ok(glossBad.length === 0, 'no locked glossary term translated' + (glossBad.length ? ' · ' + glossBad.slice(0, 5).map(k => k + ' → ' + id[k]).join(' | ') : ''));
+ok(LOCALES.length === 12 && LOCALES.filter(l => l.rtl).map(l => l.code).join() === 'ar,ur', 'twelve locales, ar and ur right-to-left');
+
+console.log('locale choice and templates');
+ok(localeFromNavigator(['id-ID', 'en']) === 'id' && localeFromNavigator(['pt-BR']) === 'pt' && localeFromNavigator(['zh-CN']) === 'zh-CN' && localeFromNavigator(['xx']) === 'en', 'navigator languages → locale, English last');
+ok(fmt('a {x} b {y}', { x: 1, y: null }) === 'a 1 b ' && fmt('{x}', {}) === '{x}', 'fmt fills slots, keeps a missing one visible');
+
+console.log('no hard-coded JSX text in views/analysis');
+const here = dirname(fileURLToPath(import.meta.url));
+const VIEWS = join(here, '../src/views/analysis');
+const gl = new Set(GLOSSARY);
+const wordy = (s) => (s.match(/[A-Za-z][A-Za-z'’-]*/g) || []).some(w => w.length > 1 && !gl.has(w) && !/^[A-Z0-9]{1,5}$/.test(w) && !/^(d|h|wd|cd|mo|wk|min|k|vs|rev)$/i.test(w));
+const left = [];
+for (const f of readdirSync(VIEWS, { recursive: true }).filter(f => /\.jsx?$/.test(f))) {
+  const src = readFileSync(join(VIEWS, f), 'utf8');
+  traverse(parse(src, { sourceType: 'module', plugins: ['jsx'] }), {
+    JSXText(p) { if (wordy(p.node.value)) left.push(f + ':' + p.node.loc.start.line + ' ' + p.node.value.trim().slice(0, 40)); },
+    JSXAttribute(p) { const v = p.node.value; if (v && v.type === 'StringLiteral' && /^(title|placeholder|aria-label|alt)$/.test(p.node.name.name) && wordy(v.value)) left.push(f + ':' + p.node.loc.start.line + ' ' + v.value.slice(0, 40)); },
+  });
+}
+ok(left.length === 0, 'every JSX text and text attribute goes through tr()' + (left.length ? ' · ' + left.slice(0, 6).join(' | ') : ''));
+
+console.log('screens in Indonesian');
+const tmp = mkdtempSync(join(here, '../node_modules/.an-i18n-'));
+const fwd = (p) => JSON.stringify(join(here, p).split(String.fromCharCode(92)).join('/'));
+writeFileSync(join(tmp, 'entry.jsx'), `export { REGISTRY, default as Shell } from ${fwd('../src/views/analysis/Shell.jsx')};
+export { setLocale, getLocale } from ${fwd('../src/i18n/index.js')};
+export { renderToString } from 'react-dom/server';
+export { createElement } from 'react';`);
+const out = join(tmp, 'bundle.mjs');
+await build({ entryPoints: [join(tmp, 'entry.jsx')], bundle: true, format: 'esm', platform: 'node', outfile: out, jsx: 'automatic', loader: { '.js': 'jsx' }, external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'error' });
+const M = await import(pathToFileURL(out).href);
+rmSync(tmp, { recursive: true, force: true });
+const KEY = /\b(shell|parity|quality|forensics|timecost|risk|reports|projects)\.[a-z0-9_]{3,}\b/;
+const render = (tab, key) => {
+  const ctx = makeAnalysisContext({ tab, subState: { [tab]: key }, go: () => {}, v: {}, E: null, project: null, datasetKey: 'construction', an: {}, setAn: () => {}, toast: () => {} });
+  try { return M.renderToString(M.createElement(M.Shell, { ctx })).replace(/<style[\s\S]*?<\/style>/g, ''); } catch (e) { return 'THROW ' + e.message; }
+};
+for (const tab of [...ANALYSIS_TABS, 'projects']) {
+  for (const sub of AREAS[tab].subs) {
+    if (!sub.area) continue;
+    M.setLocale('en'); const h0 = render(tab, sub.key);
+    M.setLocale('id'); const h1 = render(tab, sub.key);
+    const leak = (h1.match(KEY) || h1.match(/>[^<]*\{[a-zA-Z]\w*\}[^<]*</) || [])[0];
+    ok(!h1.startsWith('THROW') && h1 !== h0 && !leak && h1.includes('Paritas lolos'), `${tab}/${sub.key} renders in id` + (leak ? ' · leak ' + leak.slice(0, 60) : h1.startsWith('THROW') ? ' · ' + h1.slice(0, 80) : ''));
+  }
+}
+M.setLocale('ja');
+ok(render('assurance', 'parity').includes('Parity passed'), 'a locale without a table falls back to English');
+M.setLocale('en');
+
+console.log(fails ? `\n${fails} FAILED` : '\nall passed');
+process.exit(fails ? 1 : 0);
