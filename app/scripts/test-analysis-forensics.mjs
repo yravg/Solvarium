@@ -143,6 +143,35 @@ ok(ts.points[0].volatility == null && ts.points.slice(1).every(p => p.volatility
 ok(ts.points[0].dFinish === 0 && ts.points[2].dFinish === h2.finish.total, 'finish Δ vs baseline matches the half-step total');
 ok(!ts.contractFromRegister && TR.trendSeries([r1], '2024-12-31').contractFromRegister, 'contract date from register when given, else baseline finish');
 
+console.log('F43 monthly metrics');
+const MO = await import('../src/analysis/forensics/monthly.js');
+const { startIso: sIso, addDaysIso } = await import('../src/analysis/forensics/rev.js');
+// updates that progress exactly as the plan says, at day D
+const asPlanned = (D, label, options) => rev(label, edit(base, (q, A) => {
+  q.dataDate = D;
+  for (const a of q.activities) {
+    const S = c0.S[a.id], F = c0.F[a.id];
+    if (F <= D) Object.assign(a, { status: 'Complete', actStart: S, actFinish: F });
+    else if (S < D) Object.assign(a, { status: 'Active', actStart: S, remain: Math.max(1, a.dur - wdDiff(pb, sIso(pb, a.id), addDaysIso('2024-07-15', D), a.cal)) });
+  }
+}), options || { retainedLogic: true });
+const chain = [asPlanned(16, 'm1'), asPlanned(30, 'm2'), asPlanned(47, 'm3'), asPlanned(77, 'm4', { progressOverride: true })];
+const mlog = MO.controlLog(chain), per = MO.periodsOf(mlog);
+ok(per.map(p => p.label).join() === 'Jul 2024,Aug 2024,Sep 2024' && per[1].idx === 2, 'month-end revision per month (Aug → the 31/08 update, not 14/08)');
+ok(mlog[0].same === null && mlog[1].same === true && mlog[3].same === false, 'control log flags a period whose scheduling options differ');
+const mrun = MO.runPeriod(chain, 2);
+ok(mrun.base.label === 'm3' && mrun.cur.label === 'm4' && mrun.last && mrun.last.cur === 'm3' && mrun.last.base === 'm1', 'baseline = previous month-end revision; last period measured the same way');
+ok(MO.runPeriod(chain, 2, 1).base.label === 'm2', 'baseline override');
+const P3 = prep(chain[2]), P4 = prep(chain[3]), mfrom = '2024-08-31', mto = '2024-09-30';
+const planS = P3.project.activities.filter(a => { const x = sIso(P3, a.id); return x >= mfrom && x <= mto; }).map(a => a.id);
+const M = Object.fromEntries(mrun.this.metrics.map(m => [m.key, m]));
+ok(mrun.this.metrics.length === 18 && M.ps.v === planS.length && M.ps.v > 0, `planned starts = baseline starts in the inclusive period (${planS.length})`);
+const tfs = P4.project.activities.filter(a => a.status !== 'Complete').map(a => Math.round(tfWd(P4, a.id) ?? 0));
+ok(M.near.v === tfs.filter(x => x <= 30).length && M.neg.v === tfs.filter(x => x < 0).length, 'near-critical = rounded TF ≤ 30 d on own calendar, incomplete work only');
+ok(Math.abs(M.spit.v - mrun.this.spit.bl / mrun.this.spit.cur) < 1e-9 && M.spit.v > 0.8 && M.spit.v <= 1.25, 'SPI(t) = Σ baseline duration ÷ Σ (actual + remaining)');
+ok(M.cps.ids.every(id => planS.includes(id)) && M.fin.kind === 'date', 'critical planned starts ⊂ planned starts; finish forecast listed');
+ok(MO.workbookSheets(mrun).map(s => s.name).join() === 'Control_Log,Ribbon_Input,Tables,Dashboard', 'workbook sheets Control_Log, Ribbon_Input, Tables, Dashboard');
+
 // ---- screens: demo ctx and a real ctx (revisions primed) both render
 console.log('screens');
 const { build } = await import('esbuild');
