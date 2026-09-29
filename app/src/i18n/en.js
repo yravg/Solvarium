@@ -311,6 +311,7 @@ export default {
   'forensics.rolling_12_periods': 'rolling 12 periods · {v0}',
   'forensics.run_parity': '— run Parity',
   'forensics.run_period': 'Run period ▸',
+  'forensics.select_in_gantt': 'Select this activity in the Gantt',
   'forensics.variance': 'Var.',
   'forensics.variance_title': 'Forecast finish of the linked activity against the current contract date (contract + awarded EoT), working days. + = late.',
   'forensics.governing': 'governing',
