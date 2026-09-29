@@ -102,6 +102,21 @@ ok(rcst.hasCost && rcst.cost.length === 500 && rcst.cost.every(Number.isFinite),
   ok(cr.schema === 'confidence.v1' && cr.iterations === 500 && cr.rows.length === rcst.tracked.length && r0.p[10] <= r0.p[50] && r0.p[80] <= r0.p[90] && r0.cost && r0.cost[50] <= r0.cost[90] && cr.rows.slice(1).every(x => x.cost === null), 'confidence record: P10–P90 dates per tracked row, cost on completion only');
   ok(r0.bins.reduce((a, b) => a + b.n, 0) === 500 && r0.probTarget === S.probBy(rcst, 0, r0.target) && cr.rows[1].probTarget === null, 'confidence record: histogram bins cover every iteration; probability only where a target is set');
   ok(cr.drivers.duration.length > 0 && cr.drivers.risk.length === 2 && cr.drivers.cost.length > 0 && JSON.stringify(S.confidenceResults(rcst)) === JSON.stringify(S.confidenceResults(rcst)), 'confidence record: duration, risk and cost drivers; same run → same record'); }
+{ const S = await import('../src/analysis/risk/sensitivity.js'), { createStore } = await import('../src/projects/store.js'), E = await import('../src/engine/engine.js');
+  const cr = S.criticalityResults(rcst, { mode: 'pre', dataDate: 0 });
+  ok(cr.schema === 'criticality.v1' && cr.iterations === 500 && cr.dataDate === 0 && Object.keys(cr.index).length === Object.keys(rcst.crit).length && Math.abs(cr.paths.reduce((a, p) => a + p.share, 0) - 1) < 1e-9, 'criticality record: index per activity, paths ranked by share (shares sum to 1), mode, iterations, data date');
+  ok(cr.paths.every(p => p.hidden === (p.tf > 0 && p.share >= 0.1)) && cr.hidden.every(id => cr.paths.some(p => p.hidden && p.acts.includes(id))) && cr.merges.every(m => m.gap > 0), 'criticality record: hidden-critical = float > 0 and share ≥ 10 %; merge-bias points carry their gap');
+  ok(S.staleReason({ cid: 1, sched: 'a', cost: 'c' }, { cid: 2, sched: 'a', cost: 'c' }) === 'version' && S.staleReason({ cid: 1, sched: 'a', cost: 'c' }, { cid: 1, sched: 'b', cost: 'c' }) === 'schedule'
+    && S.staleReason({ cid: 1, sched: 'a', cost: 'c' }, { cid: 1, sched: 'a', cost: 'd' }) === 'cost' && S.staleReason({ cid: 1, sched: 'a', cost: 'c' }, { cid: 1, sched: 'a', cost: 'c' }) === null, 'stale check names version, schedule or cost-input changes; an unchanged run is current');
+  const m = {}, st = createStore({ E, storage: { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; } } });
+  const pj = await st.createProject({ project: E.datasets.construction(), name: 'Res', startDate: '2024-07-01' }), cid = pj.cutoffs[0].id, rs = S.resultsStore(st, cid);
+  ok(rs.read('pre') === null && rs.stale('pre', { sched: 'x' }) === null, 'results store: no run yet → read gives null');
+  rs.save(rcst, { mode: 'pre', seed: 6, iterations: 500, sched: 'S1', cost: 'C1', at: '2024-07-02T10:00' }, { dataDate: 0 });
+  const back = S.resultsStore(st, cid).read('pre');
+  ok(back.stamp.cid === cid && back.confidence.schema === 'confidence.v1' && back.criticality.schema === 'criticality.v1' && JSON.stringify(back.criticality) === JSON.stringify(S.criticalityResults(rcst, { mode: 'pre', dataDate: 0 })), 'results store: run kept per version with confidence and criticality records and its stamp');
+  ok(rs.stale('pre', { sched: 'S1', cost: 'C1' }) === null && rs.stale('pre', { sched: 'S2', cost: 'C1' }) === 'schedule' && rs.stale('pre', { sched: 'S1', cost: 'C2' }) === 'cost', 'results store: stale check against the current schedule and cost inputs');
+  const v2 = await st.saveVersion(cid, { cutoff_date: '2024-08-01' });
+  ok(S.resultsStore(st, v2.id).read('pre') === null && rs.read('pre'), 'a new version starts with no results; the older version keeps its run'); }
 
 // Screens: every risk sub-tab renders server-side with the demo context (no window / Worker).
 const here = dirname(fileURLToPath(import.meta.url));
@@ -113,7 +128,8 @@ export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';
 export { saveScenario, loadScenarios } from ${norm(join(here, '../src/views/analysis/risk/common.jsx'))};
 export { records } from ${norm(join(here, '../src/analysis/timecost/model.js'))};
-export { registerStore } from ${norm(join(here, '../src/analysis/risk/register.js'))};`);
+export { registerStore } from ${norm(join(here, '../src/analysis/risk/register.js'))};
+export { isStale } from ${norm(join(here, '../src/views/analysis/risk/common.jsx'))};`);
 const out = join(tmp, 'bundle.mjs');
 let M = null;
 try {
@@ -185,6 +201,10 @@ console.log('F26 register');
     const h = txt(M.renderToString(M.createElement(M.RISK.register, { ctx: mkCtx('register', {}, Q, 'stored') })));
     const cellH = k => txt(M.renderToString(M.createElement(M.RISK.register, { ctx: mkCtx('register', { risk: { cell: k } }, Q, 'stored') })));
     const inCell = cellH('H:3'), outCell = cellH('VL:0');
+    { const S = await import('../src/analysis/risk/sensitivity.js'), sig = (await import('../src/analysis/risk/fingerprint.js')).fnv1a;
+      const c1 = { items: { A18: { timeDep: 1, fixed: 1 } } }, ctx1 = mkCtx('costrisk', { risk: { cost: c1 } }, Q, 'stored'), ctx2 = mkCtx('costrisk', { risk: { cost: { items: { A18: { timeDep: 2, fixed: 1 } } } } }, Q, 'stored');
+      const stamp = { cid, cost: sig(JSON.stringify(c1)), rev: ctx1.meta.rev };
+      ok(!M.isStale(ctx1, { stamp }) && M.isStale(ctx2, { stamp }) && M.isStale(ctx1, { stamp: { ...stamp, cid: cid + 999 } }), 'a run is stale once the cost inputs or the open project version change'); }
     st.setSession(null, null);
     ok(inCell.includes('Stored crane risk') && !outCell.includes('Stored crane risk'), 'heatmap cell filter works on the stored risks (H × 10–19 wd holds it, VL × <2 does not)');
     ok(h.includes('Stored crane risk') && !h.includes('R-09'), 'Register screen reads the stored risks of the open version after a reload (no session state)'); }
