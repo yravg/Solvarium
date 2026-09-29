@@ -1,6 +1,7 @@
 // test:crash — the time-cost crash engine against hand-worked textbook examples,
 // a parallel-path case, the open schedule left untouched, and src/engine/engine.js unchanged.
 import { execFileSync } from 'child_process';
+import fs from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { makeCalendar } from '../src/engine/engine.js';
@@ -134,6 +135,14 @@ console.log('crash data template download (T-37-08)');
   ok(r.errors.some(e => /Crash_Options row 3: days_saved 9/.test(e)) && r.errors.some(e => /Crash_Options row 4: option_id missing or duplicate/.test(e)), 'bad rows in a filled template are refused with their row numbers');
 }
 
+{ // T-40-10: Send to review turns the step's cuts into agent duration edits
+  const { crashEdits } = await import('../src/analysis/timecost/model.js');
+  const p = { activities: [{ id: 'A', name: 'Dig', dur: 10 }, { id: 'B', name: 'Pour', dur: 4 }] };
+  const e = crashEdits(p, { A: 3, B: 0, X: 2 });
+  ok(e.length === 1 && e[0].activityId === 'A' && e[0].field === 'duration' && e[0].before === 10 && e[0].after === 7 && p.activities[0].dur === 10, 'cuts become duration edits (uncut and unknown ids skipped), project untouched');
+  const src = fs.readFileSync(new URL('../src/views/analysis/timecost/Crash.jsx', import.meta.url), 'utf8');
+  ok(/ctx\.proposeEdits\(\{ summary, edits, kind: 'set_duration'/.test(src) && /ctx\.pushUpdate\('proposal'/.test(src) && /data-testid="tc-send-review"/.test(src), 'Crash screen sends the step to the agent as a pending proposal and logs it in the Updates feed');
+}
 { // T-40-02: Data tab crash cells, inline messages
   const { dataCrashError: ce } = await import('../src/crash/validate.js');
   ok(ce({ crashCut: '', crashCost: '' }, 5) === '' && ce({ crashCut: '2', crashCost: '1500' }, 5) === '', 'empty or valid crash cells pass');

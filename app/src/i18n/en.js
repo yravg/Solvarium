@@ -2333,4 +2333,11 @@ export default {
   'data.crash_invalid': "crash max cut and crash cost must be numbers, 0 or more",
   'data.crash_cut_over_dur': "crash max cut is more than the duration ({dur})",
   'data.indirect_rate': "Indirect rate (time-related cost) /{unit}",
+  'timecost.send_to_review': "Send to review",
+  'timecost.send_to_review_title': "Send the chosen step to the agent as duration changes; the schedule changes only after Accept",
+  'timecost.crash_proposal': "Crash to {wd} wd: shorten {n} activities ({ids})",
+  'timecost.crash_proposal_name': "Crash · {wd} wd",
+  'timecost.crash_proposal_sent': "Sent to the agent for review. Nothing changes until you press Accept.",
+  'timecost.crash_proposal_unavailable': "The agent cannot take proposals here. Open a project first.",
+  'timecost.crash_review_update': "Crash step sent to review",
 };

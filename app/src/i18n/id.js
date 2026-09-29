@@ -2333,4 +2333,11 @@ export default {
   'data.crash_invalid': "pemangkasan maks dan biaya crash harus angka, 0 atau lebih",
   'data.crash_cut_over_dur': "pemangkasan crash maks melebihi durasi ({dur})",
   'data.indirect_rate': "Tarif tidak langsung (biaya terkait waktu) /{unit}",
+  'timecost.send_to_review': "Kirim untuk ditinjau",
+  'timecost.send_to_review_title': "Kirim langkah terpilih ke agen sebagai perubahan durasi; jadwal baru berubah setelah Terima",
+  'timecost.crash_proposal': "Crash ke {wd} wd: persingkat {n} aktivitas ({ids})",
+  'timecost.crash_proposal_name': "Crash · {wd} wd",
+  'timecost.crash_proposal_sent': "Dikirim ke agen untuk ditinjau. Tidak ada yang berubah sampai Anda menekan Terima.",
+  'timecost.crash_proposal_unavailable': "Agen tidak bisa menerima usulan di sini. Buka proyek terlebih dahulu.",
+  'timecost.crash_review_update': "Langkah crash dikirim untuk ditinjau",
 };
