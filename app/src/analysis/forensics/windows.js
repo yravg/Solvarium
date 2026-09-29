@@ -104,8 +104,9 @@ export function concurrency(A0, B0, events, paths) {
 }
 
 // every consecutive window: finish movement of the latest revision's finish activity (wd)
+// versions are taken in data-date order (stable), so a version saved out of order still lands in its own window
 export function windowList(revs0) {
-  const revs = revs0.map(prep), last = revs[revs.length - 1], fid = last ? finishActivity(last) : null;
+  const revs = revs0.map(prep).map((r, i) => [dataDateIso(r), i, r]).sort((x, y) => x[0].localeCompare(y[0]) || x[1] - y[1]).map(x => x[2]), last = revs[revs.length - 1], fid = last ? finishActivity(last) : null;
   const out = [];
   for (let i = 1; i < revs.length; i++) {
     const A = revs[i - 1], B = revs[i], m = matchActivities(A, B), ba = new Map(m.pairs.map(([x, y]) => [y, x]));

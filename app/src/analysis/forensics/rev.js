@@ -33,6 +33,14 @@ export function prep(r) {
   return { ...r, cpm, byId };
 }
 
+// solve a chain of saved versions; versions the engine cannot schedule (loops, bad data) are left out
+// and named in `skipped` so screens can say so -> { revs, skipped: [label] }
+export function prepChain(raw) {
+  const revs = [], skipped = [];
+  for (const r of raw || []) { try { revs.push(prep(r)); } catch { skipped.push(r.label || '?'); } }
+  return { revs, skipped };
+}
+
 const calOf = (r, a) => r.project.calendars[(a && a.cal) || r.project.defaultCal] || r.project.calendars[r.project.defaultCal];
 export const dayIso = (r, t) => addDaysIso(r.startDate, t);
 export const dataDateIso = (r) => dayIso(r, r.project.dataDate | 0);
