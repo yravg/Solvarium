@@ -1,7 +1,235 @@
-import React from 'react';
-import Preview from '../Preview.jsx';
+import React, { useMemo, useState } from 'react';
+import './quality.css';
+import { QUALITY } from '../../../analysis/quality/demo.js';
+import { scheduleOf, dayFmt } from '../../../analysis/quality/schedule.js';
+import { runGuards } from '../../../analysis/quality/integrity.js';
+import { runDcma14, constraintMap, drillRows, dcmaReportHtml, DEFAULT_THRESHOLDS, THRESHOLD_ROWS, parseThreshold } from '../../../analysis/quality/dcma14.js';
+import { writeXlsx, download, XLSX_MIME } from '../../../analysis/quality/xlsx.js';
 
-// Placeholder — artboard Quality.dc.html. Replace with the ported screen; keep the default export.
+// Assurance · Quality (Quality.dc.html, F05–F07): logic integrity guards, DCMA 14-point with drill-down,
+// per-project thresholds and the P6 constraint mapping. Riverside demo = artboard values; a real project is computed.
+const COLS = '22px minmax(0, 1fr) 54px 54px 58px 78px 206px 48px';
+const DCOLS = '50px minmax(0, 1fr) 150px 96px 96px 96px 60px';
+const ROW_OF = { lagsPct: 3, floatWd: 6, durWd: 8, hardPct: 5, cpli: 13, bei: 14 };
+const TONE = { ok: '#2F6B4F', warn: '#C08A1E', bad: '#B4451F' };
+const VALUE_HEAD = { float: 'TF · own cal', neg: 'TF · own cal', dur: 'Remaining', hard: 'Constraint', logic: 'Missing', lags: 'Link', leads: 'Link', fs: 'Link' };
+
+export function thresholdsOf(project) {
+  return (project && project.assurance && project.assurance.thresholds) || {};
+}
+
+export function qualityModel(ctx, saved) {
+  if (ctx.isDemo) return { ...QUALITY, demo: true };
+  const p = ctx.project;
+  const g = runGuards(p);
+  const first = (xs, f) => (xs.length ? f(xs[0]) : null);
+  const oe = g.openEnds;
+  const guards = {
+    blocked: g.blocked,
+    cards: [
+      { lbl: 'Loops', n: g.loops.length, note: first(g.loops, l => l.join(' → ')) || 'no circular logic', tone: g.loops.length ? 'bad' : 'ok', id: first(g.loops, l => l[0]) },
+      { lbl: 'Reverse logic', n: g.reverse.length, note: first(g.reverse, r => r.note) || 'none', tone: g.reverse.length ? 'warn' : 'ok', id: first(g.reverse, r => r.to) },
+      { lbl: 'Redundant links', n: g.redundant.length, note: first(g.redundant, r => r.note) || 'none', tone: g.redundant.length ? 'warn' : 'ok', id: first(g.redundant, r => r.to) },
+      { lbl: 'Out of sequence', n: g.oos.length, note: first(g.oos, r => r.note) || 'none', tone: g.oos.length ? 'warn' : 'ok', id: first(g.oos, r => r.to) },
+      { lbl: 'Open ends', n: oe.n, note: `start ${oe.noPred.slice(0, 2).join(', ') || '—'} · finish ${oe.noSucc.slice(-2).join(', ') || '—'}`, tone: oe.n > 2 ? 'warn' : '', id: oe.noPred[0] },
+    ],
+  };
+  const m = ctx.meta;
+  const history = [];
+  if (g.blocked) history.push({ rev: m.rev, bold: 'Not scored: circular logic', rest: ' · ' + g.blocked.ids.concat(g.blocked.ids[0]).join(' → ') + ' · fix the loop and re-import', hint: true });
+  if (ctx.parity && ctx.parity.state === 'failed') history.push({ rev: ctx.parity.rev, bold: `Parity failed · ${ctx.parity.mismatches} mismatches`, rest: ' · every score keeps the stamp' });
+  const base = { guards, history, title: 'DCMA 14-point · ' + m.rev, thresholds: saved, thrNote: ["Saved with this project's version. Other projects keep the defaults."] };
+  if (g.blocked) return { ...base, rows: [], counts: null, denomNote: '', cmap: [], cmapCap: '', cmapNote: '' };
+  const s = scheduleOf(p, ctx.cpm);
+  const res = runDcma14(s, saved);
+  const cm = constraintMap(s);
+  const hardN = cm.filter(c => c.cls === 'hard').reduce((a, c) => a + c.n, 0);
+  const softN = cm.filter(c => c.cls === 'soft').reduce((a, c) => a + c.n, 0);
+  const d = v => dayFmt(ctx.startDate, v);
+  const rows = res.rows.map(r => {
+    const dr = r.result === 'n/c' || !(r.ids.length || (r.links && r.links.length)) ? null : drillRows(s, r);
+    return { ...r, sheet: String(r.no).padStart(2, '0') + ' ' + r.name.split(' · ')[0], valueHead: VALUE_HEAD[r.key] || 'Value',
+      drill: dr && dr.map(x => ({ ...x, ef: d(x.ef), lf: d(x.lf) })) };
+  });
+  const over = Object.keys(saved).filter(k => saved[k] !== DEFAULT_THRESHOLDS[k]);
+  let thrNote = ['Saved with this project\'s version. Other projects keep the defaults.'];
+  const k0 = over.find(k => ROW_OF[k]);
+  if (k0) {
+    const def = runDcma14(s).rows.find(r => r.no === ROW_OF[k0]);
+    thrNote = [`Saved with this project's version. Other projects keep the defaults. On the default (${def.thr}), #${def.no} would `, def.result];
+  }
+  const hardRow = res.rows.find(r => r.key === 'hard');
+  return {
+    ...base, rows, counts: res.counts, denomNote: res.denomNote, thrNote,
+    cmap: cm.map(c => ({ label: c.label + (c.n ? ' · ' + c.ids.slice(0, 3).join(', ') + (c.n > 3 ? ' …' : '') : ''), cls: c.cls, n: c.n })),
+    cmapCap: `both slots checked · ${hardN} hard`,
+    cmapNote: `Only hard constraints count in #5 (${hardRow.num} of ${hardRow.den}).` + (softN ? ` ${softN} soft constraint${softN === 1 ? '' : 's'} (On or After, As Late As Possible) not counted.` : ''),
+    xlsx: res.rows.map(r => ({ name: String(r.no).padStart(2, '0') + ' ' + r.key, rows: [['ID', 'Name', 'WBS', 'Calendar', 'ES', 'EF', 'LF', VALUE_HEAD[r.key] || 'Value'], ...(r.result === 'n/c' ? [] : drillRows(s, r)).map(x => [x.id, x.name, x.wbs, x.cal, d(x.es), d(x.ef), d(x.lf), x.value])] })),
+    report: res,
+  };
+}
+
+const focus = (ctx, id) => { if (id && ctx.v && ctx.v.onAgMatchFocus) ctx.v.onAgMatchFocus(id); };
+
 export default function Quality({ ctx }) {
-  return <Preview ctx={ctx} board="Assurance · logic guards + DCMA 14 (F05–F07)" file="Quality.dc.html" />;
+  const saved = thresholdsOf(ctx.project);
+  const [runN, setRunN] = useState(0);
+  const model = useMemo(() => qualityModel(ctx, saved), [ctx.isDemo, ctx.project, ctx.cpm, JSON.stringify(saved), runN, ctx.parity && ctx.parity.state]);
+  const eff = { ...DEFAULT_THRESHOLDS, ...model.thresholds };
+  const [open, setOpen] = useState(model.demo ? model.open : null);
+  const [draft, setDraft] = useState(null);
+  const val = k => (draft && draft[k] != null ? draft[k] : THRESHOLD_ROWS.find(t => t.key === k).fmt(eff[k]));
+  const nOver = Object.keys(model.thresholds).filter(k => model.thresholds[k] !== DEFAULT_THRESHOLDS[k]).length;
+
+  const save = () => {
+    if (model.demo) return ctx.toast('Demo project · thresholds save on your own projects');
+    const next = { ...saved };
+    for (const t of THRESHOLD_ROWS) {
+      if (!draft || draft[t.key] == null) continue;
+      const v = parseThreshold(draft[t.key]);
+      if (v == null || v < 0) return ctx.toast(t.label + ': not a number');
+      if (v === DEFAULT_THRESHOLDS[t.key]) delete next[t.key]; else next[t.key] = v;
+    }
+    ctx.project.assurance = { ...(ctx.project.assurance || {}), thresholds: next };
+    ctx.setAn('quality', { thresholds: next });
+    setDraft(null);
+    ctx.toast('Thresholds saved with this project');
+  };
+  const reset = () => {
+    setDraft(null);
+    if (model.demo) return ctx.toast('Demo project · thresholds save on your own projects');
+    if (ctx.project.assurance) ctx.project.assurance = { ...ctx.project.assurance, thresholds: {} };
+    ctx.setAn('quality', { thresholds: {} });
+    ctx.toast('Thresholds reset to default');
+  };
+  const excel = () => {
+    const sheets = model.xlsx || model.rows.map(r => ({ name: String(r.no).padStart(2, '0') + ' ' + r.name.split(' · ')[0], rows: [['ID', 'Name', 'Calendar', 'EF', 'LF', 'Value'], ...(r.drill || []).map(x => [x.id, x.name, x.cal, x.ef, x.lf, x.value])] }));
+    download('dcma-14-' + (ctx.meta.name || 'project').replace(/\W+/g, '-') + '.xlsx', writeXlsx(sheets), XLSX_MIME);
+  };
+  const printable = () => {
+    const html = dcmaReportHtml(ctx.meta, model.report || { rows: model.rows, counts: model.counts });
+    const w = typeof window !== 'undefined' && window.open('', '_blank');
+    if (w) { w.document.write(html); w.document.close(); w.focus(); w.print(); } else download('dcma-14.html', html, 'text/html');
+  };
+  const rerun = () => { setRunN(n => n + 1); ctx.toast(model.demo ? 'Re-run · demo values' : 'Re-run · guards and 14 checks recomputed'); };
+
+  const g = model.guards;
+  const c = model.counts;
+  return (
+    <div className="anq" data-testid="quality-screen" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 340px', gap: 10 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
+        <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+          <div className="ph"><span className="lbl">Logic integrity guards</span><span className="cap">run before every metric, diff and simulation</span><div style={{ flexGrow: 1 }} />
+            {g.blocked ? <span className="tag bad"><span className="dot" />circular logic · scoring blocked</span> : <span className="tag ok"><span className="dot" />no loops · scoring allowed</span>}
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 8, padding: '8px 14px 6px' }}>
+            {g.cards.map(k => (
+              <div key={k.lbl} className={'card' + (k.id && k.n ? ' click' : '')} onClick={() => k.n && focus(ctx, k.id)} title={k.id && k.n ? 'Select ' + k.id + ' in the Gantt' : undefined}
+                style={{ display: 'flex', flexDirection: 'column', gap: 1, borderColor: k.tone === 'ok' ? '#B7CFC0' : k.tone === 'bad' ? '#EBB9AC' : undefined }}>
+                <span className="lbl">{k.lbl}</span><b style={{ fontSize: 18, color: TONE[k.tone] }}>{k.n}</b>
+                <span className="mono" style={{ fontSize: 9.5, color: '#5C6B60', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{k.note}</span>
+              </div>
+            ))}
+          </div>
+          {(model.history.length ? model.history : [{ hint: true }]).map((h, i) => (
+            <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: i ? '0 14px 8px' : '2px 14px 8px', fontSize: 11, color: '#5C6B60' }}>
+              {h.rev ? <><span className="res fail">{h.rev}</span><span><b style={{ color: '#B4451F' }}>{h.bold}</b>{h.rest}</span></> : null}
+              {h.hint ? <><div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 10, color: '#8A8264' }}>click a finding to select it in the Gantt ↗</span></> : null}
+            </div>
+          ))}
+        </div>
+
+        <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', flexGrow: 1, minHeight: 0 }}>
+          <div className="ph"><span className="lbl">{model.title}</span>
+            {c ? <span className="cap"><span style={{ color: '#2F6B4F' }}>{c.pass} pass</span> · <span style={{ color: '#9A6C12' }}>{c.warn} warn</span> · <span style={{ color: '#B4451F' }}>{c.fail} fail</span>{c['n/c'] ? <> · {c['n/c']} not computable</> : null}</span> : <span className="cap" style={{ color: '#B4451F' }}>not scored</span>}
+            <div style={{ flexGrow: 1 }} />
+            <button className="btn ghost sm" type="button" onClick={printable} disabled={!c}>↓ Printable report</button>
+            <button className="btn ghost sm" type="button" onClick={excel} disabled={!c}>↓ Excel · one sheet per check</button>
+            <button className="btn ink sm" type="button" onClick={rerun}>Re-run</button>
+          </div>
+          {g.blocked ? (
+            <div style={{ padding: '14px', fontSize: 12, color: '#5C6B60' }} data-testid="quality-blocked">
+              <b style={{ color: '#B4451F' }}>Not scored: circular logic.</b> {g.blocked.ids.join(' → ')} → {g.blocked.ids[0]}. No metric, diff or simulation runs on a looped network.
+            </div>
+          ) : <>
+            <div className="mono" style={{ padding: '5px 14px', fontSize: 10.5, color: '#5C6B60', background: '#F6F0E2', borderBottom: '1px solid #EAE0CC' }}>{model.denomNote}</div>
+            <div style={{ overflow: 'auto', minHeight: 0 }}>
+              <div className="tr h" style={{ gridTemplateColumns: COLS }}><span>#</span><span>Check</span><span className="n">Num</span><span className="n">Denom</span><span className="n">Value</span><span>Threshold</span><span>Counted over</span><span>Result</span></div>
+              {model.rows.map((r, i) => {
+                const isOpen = open === r.no && r.drill;
+                const last = i === model.rows.length - 1;
+                return (
+                  <React.Fragment key={r.no}>
+                    <div className={'tr' + (r.drill ? ' click' : '')} data-testid={'dcma-' + r.no} onClick={() => r.drill && setOpen(isOpen ? null : r.no)}
+                      style={{ gridTemplateColumns: COLS, ...(isOpen ? { background: '#F4E3DA', borderBottomColor: '#EBB9AC' } : last ? { borderBottom: 0 } : null) }}>
+                      <span className="m" style={isOpen ? { color: '#B4451F' } : undefined}>{r.no}</span>
+                      {isOpen ? <b style={{ fontSize: 11.5 }}>{r.name} ▾</b> : <span>{r.name}{r.drill ? ' ▸' : ''}</span>}
+                      <span className="n">{r.num ?? '—'}</span><span className="n">{r.den ?? '—'}</span><span className="n">{r.fmt}</span>
+                      <span className="m" style={r.overridden ? { color: '#D9482B' } : undefined}>{r.thr}{r.overridden ? ' ●' : ''}</span>
+                      <span style={{ color: '#8A8264' }}>{r.over}</span>
+                      <span>{r.result === 'n/c' ? <span className="res" style={{ background: '#EFE6D4', color: '#8A8264' }}>n/c</span> : <span className={'res ' + r.result}>{r.result}</span>}</span>
+                    </div>
+                    {isOpen ? (
+                      <div style={{ margin: '0 14px', border: '1px solid #EBB9AC', borderTop: 0, borderRadius: '0 0 8px 8px', background: '#FFFDF6' }} data-testid="dcma-drill">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '5px 10px' }}><span className="lbl">Drill-down · {r.drill.length} {r.links ? 'link' : 'activit'}{r.links ? (r.drill.length === 1 ? '' : 's') : (r.drill.length === 1 ? 'y' : 'ies')}{r.key === 'fs' ? ' not FS' : ' = numerator'}</span><div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 10, color: '#8A8264' }}>sheet “{r.sheet}” · {r.drill.length} row{r.drill.length === 1 ? '' : 's'}</span></div>
+                        <div className="tr h" style={{ gridTemplateColumns: DCOLS, padding: '0 10px' }}><span>ID</span><span>Name</span><span>Calendar</span><span>EF</span><span>LF</span><span className="n">{r.valueHead || 'TF · own cal'}</span><span></span></div>
+                        <div style={{ maxHeight: 220, overflow: 'auto' }}>
+                          {r.drill.map((x, j) => (
+                            <div key={x.id + j} className="tr" style={{ gridTemplateColumns: DCOLS, padding: '0 10px', ...(j === r.drill.length - 1 ? { borderBottom: 0 } : null) }}>
+                              <span className="m">{x.id}</span><span>{x.name}</span><span style={{ color: '#5C6B60' }}>{x.cal}</span><span className="m">{x.ef}</span><span className="m">{x.lf}</span>
+                              <span className="n" style={{ color: '#B4451F' }}>{x.value}</span>
+                              <button type="button" className="lnk m" style={{ color: '#2F6B4F', textAlign: 'left' }} onClick={() => focus(ctx, x.id)}>Gantt ↗</button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null}
+                  </React.Fragment>
+                );
+              })}
+            </div>
+          </>}
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
+        <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+          <div className="ph"><span className="lbl">Thresholds</span><span className="cap">this project</span><div style={{ flexGrow: 1 }} />
+            <span className="tag"><span className="dot" style={{ background: nOver ? '#D9482B' : '#2F6B4F' }} />{nOver ? nOver + ' override' + (nOver === 1 ? '' : 's') : 'defaults'}</span>
+          </div>
+          <div className="tr h" style={{ gridTemplateColumns: 'minmax(0, 1fr) 56px 76px' }}><span>Check</span><span>Default</span><span>This project</span></div>
+          {THRESHOLD_ROWS.map((t, i) => {
+            const isOver = model.thresholds[t.key] != null && model.thresholds[t.key] !== DEFAULT_THRESHOLDS[t.key];
+            return (
+              <div key={t.key} className="tr" style={{ gridTemplateColumns: 'minmax(0, 1fr) 56px 76px', height: 28, ...(i === THRESHOLD_ROWS.length - 1 ? { borderBottom: 0 } : null) }}>
+                <span>{t.label}</span><span className="m" style={{ color: '#8A8264' }}>{t.fmt(DEFAULT_THRESHOLDS[t.key])}</span>
+                <input className="date" type="text" aria-label={t.label} value={val(t.key)} onChange={e => setDraft({ ...(draft || {}), [t.key]: e.target.value })}
+                  style={{ width: 76, height: 22, fontSize: 11, ...(isOver ? { borderColor: '#D9482B' } : null) }} />
+              </div>
+            );
+          })}
+          <div style={{ padding: '7px 14px', borderTop: '1px solid #EAE0CC', background: '#F6F0E2', fontSize: 11, lineHeight: 1.45, color: '#5C6B60' }}>
+            {model.thrNote[0]}{model.thrNote[1] ? <span className={'res ' + model.thrNote[1]}>{model.thrNote[1]}</span> : null}
+          </div>
+          <div style={{ display: 'flex', gap: 6, padding: '0 14px 10px', background: '#F6F0E2' }}>
+            <button className="btn primary sm" type="button" onClick={save}>Save thresholds</button>
+            <button className="btn sm" type="button" onClick={reset}>Reset to default</button>
+          </div>
+        </div>
+
+        <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', flexGrow: 1, minHeight: 0 }}>
+          <div className="ph"><span className="lbl">Constraint mapping</span><span className="cap">{model.cmapCap}</span><div style={{ flexGrow: 1 }} /></div>
+          <div className="tr h" style={{ gridTemplateColumns: 'minmax(0, 1fr) 50px 40px' }}><span>P6 constraint</span><span>Class</span><span className="n">In file</span></div>
+          {model.cmap.map((r, i) => (
+            <div key={i} className="tr" style={{ gridTemplateColumns: 'minmax(0, 1fr) 50px 40px', ...(r.hi ? { background: '#F4E3DA' } : null), ...(i === model.cmap.length - 1 ? { borderBottom: 0 } : null) }}>
+              <span>{r.label}</span>
+              {r.cls === 'hard' ? <b className="m" style={{ color: '#B4451F' }}>hard</b> : <span className="m" style={{ color: '#2F6B4F' }}>soft</span>}
+              <span className="n">{r.n}</span>
+            </div>
+          ))}
+          <div style={{ padding: '7px 14px 10px', borderTop: '1px solid #EAE0CC', fontSize: 11, lineHeight: 1.45, color: '#5C6B60' }}>{model.cmapNote}</div>
+        </div>
+      </div>
+    </div>
+  );
 }
