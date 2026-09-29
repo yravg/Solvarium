@@ -4,7 +4,7 @@ import { RIBBON } from '../../../analysis/quality/demo.js';
 import { scheduleOf } from '../../../analysis/quality/schedule.js';
 import { runGuards } from '../../../analysis/quality/integrity.js';
 import { PRESETS } from '../../../analysis/quality/metrics.js';
-import { buildRibbon, cellActs, ribbonOrder, ribbonCsv, ribbonMarkdown } from '../../../analysis/quality/ribbon.js';
+import { buildRibbon, cellActs, ribbonOrder, ribbonCsv, ribbonMarkdown, wbsDepth, PERIODS } from '../../../analysis/quality/ribbon.js';
 import { writeXlsx, download, XLSX_MIME } from '../../../analysis/quality/xlsx.js';
 import { Stepper, schemeOf } from './Metrics.jsx';
 import { useRevisions } from '../forensics/useRevisions.js';
@@ -38,6 +38,8 @@ const noteOf = (x, n) => (x.scored === n ? x.scored + ' scored' : x.scored + ' s
 export default function Ribbon({ ctx }) {
   const [axis, setAxis] = useState('wbs');
   const [pick, setPick] = useState(null);
+  const [wbsLevel, setWbsLevel] = useState(1);
+  const [period, setPeriod] = useState('auto');
   const [sortBy, setSortBy] = useState(null); // null scheme order · 'code' · column index · 'total' (worst first)
   const scheme = schemeOf(ctx);
   const { revs: saved } = useRevisions(ctx);
@@ -54,7 +56,8 @@ export default function Ribbon({ ctx }) {
     const g = runGuards(ctx.project);
     if (g.blocked) return { blocked: g.blocked };
     const s = scheduleOf(ctx.project, ctx.cpm);
-    const r = buildRibbon(s, scheme, { axis, startDate: ctx.startDate, rev: ctx.meta.rev, revs: revCols });
+    const r = buildRibbon(s, scheme, { axis, startDate: ctx.startDate, rev: ctx.meta.rev, revs: revCols, wbsLevel, period });
+    r.depth = wbsDepth(s);
     const n = r.rows.length;
     r.scores = r.scores.map(x => ({ ...x, note: noteOf(x, n) }));
     r.total = { ...r.total, note: noteOf(r.total, n) };
@@ -68,7 +71,7 @@ export default function Ribbon({ ctx }) {
     r.rows.some((row, i) => row.cells.some((c, j) => (c.result === 'fail' ? ((open = { row: i, col: j }), true) : false)));
     r.open = open;
     return r;
-  }, [ctx.isDemo, ctx.project, ctx.cpm, axis, revCols, JSON.stringify(scheme)]);
+  }, [ctx.isDemo, ctx.project, ctx.cpm, axis, revCols, wbsLevel, period, JSON.stringify(scheme)]);
 
   if (model.blocked) {
     return <div className="anq"><div className="panel" style={{ padding: 14, fontSize: 12, color: '#5C6B60' }} data-testid="ribbon-blocked"><b style={{ color: '#B4451F' }}>{tr('quality.not_scored_circular_logic')}</b>{' '}{tr('quality.break_the_loop_then_the_ribbon_runs', { v0: model.blocked.ids.join(' → '), v1: model.blocked.ids[0] })}</div></div>;
@@ -117,11 +120,21 @@ export default function Ribbon({ ctx }) {
         <div className="ph"><span className="lbl">{tr('quality.ribbon_analyzer')}</span><span style={{ fontSize: 11.5, color: '#8A8264' }}>{model.caption}</span><div style={{ flexGrow: 1 }} />
           <span className="lbl">{tr('quality.axis')}</span>
           <div className="seg">{AXES.map(([k, t]) => <button key={k} type="button" className={'pill' + (axis === k ? ' on' : '')} onClick={() => chooseAxis(k)}>{t}</button>)}</div>
+          {!model.demo && axis === 'wbs' ? (
+            <select aria-label={tr('quality.ribbon_wbs_level')} data-testid="ribbon-wbs-level" value={wbsLevel} onChange={e => { setWbsLevel(+e.target.value); setPick(null); }} style={{ fontSize: 11 }}>
+              {Array.from({ length: model.depth || 1 }, (_, i) => <option key={i} value={i + 1}>{tr('quality.ribbon_wbs_level_n', { n: i + 1 })}</option>)}
+            </select>
+          ) : null}
+          {!model.demo && axis === 'period' ? (
+            <select aria-label={tr('quality.ribbon_period_size')} data-testid="ribbon-period" value={period} onChange={e => { setPeriod(e.target.value); setPick(null); }} style={{ fontSize: 11 }}>
+              {PERIODS.map(k => <option key={k} value={k}>{tr('quality.ribbon_period_' + k)}</option>)}
+            </select>
+          ) : null}
           <button className="btn ghost sm" type="button" onClick={excelRibbon}>{tr('quality.excel')}</button>
           <button className="btn ghost sm" type="button" data-testid="ribbon-csv" onClick={csvRibbon}>{tr('quality.csv_export')}</button>
           <button className="btn ghost sm" type="button" data-testid="ribbon-md" onClick={mdRibbon}>{tr('quality.md_export')}</button></div>
         <div className="tr" style={{ gridTemplateColumns: COLS, columnGap: 8, padding: '0 14px', height: 40, background: '#F3ECDD' }}>
-          <span className="th" role="button" tabIndex={0} style={{ cursor: 'pointer' }} data-testid="ribbon-sort-code" aria-sort={sortBy === 'code' ? 'ascending' : 'none'} onClick={() => sortOn('code')}>{AXIS_HEAD[axis]}{sortBy === 'code' ? ' ▾' : ''}</span>
+          <span className="th" role="button" tabIndex={0} style={{ cursor: 'pointer' }} data-testid="ribbon-sort-code" aria-sort={sortBy === 'code' ? 'ascending' : 'none'} onClick={() => sortOn('code')}>{axis === 'wbs' ? AXIS_HEAD.wbs.replace('level 1', 'level ' + wbsLevel) : AXIS_HEAD[axis]}{sortBy === 'code' ? ' ▾' : ''}</span>
           {model.cols.map((c, j) => (
             <div key={c.key} role="button" tabIndex={0} data-testid={'ribbon-sort-' + j} aria-sort={sortBy === j ? 'descending' : 'none'} title={tr('quality.sort_worst_first')} onClick={() => sortOn(j)} style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0, cursor: 'pointer' }}>
               <b style={{ fontSize: 11.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={c.lbl}>{c.lbl}{sortBy === j ? ' ▾' : ''}</b>
