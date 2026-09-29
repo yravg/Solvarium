@@ -278,6 +278,7 @@ export default {
   'forensics.no_cost_loading': 'Proyek ini tidak memuat biaya',
   'forensics.earned_cost_baseline': 'biaya aktivitas selesai · baseline {baseline}',
   'forensics.dd_of_planned_cost': '{label} · DD {v1} · {actual} dari {planned} biaya rencana',
+  'forensics.save_md': '⤓ Simpan .md',
   'forensics.s_curve': 'Kurva S',
   'forensics.save_a_second_version_of_this_project': 'Simpan versi kedua proyek ini (Proyek → Simpan versi) untuk membandingkan dua revisi.',
   'forensics.save_as_new_revision': 'Simpan sebagai revisi baru',

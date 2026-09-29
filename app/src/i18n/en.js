@@ -278,6 +278,7 @@ export default {
   'forensics.no_cost_loading': 'No cost loading in this project',
   'forensics.earned_cost_baseline': 'cost of completed activities · baseline {baseline}',
   'forensics.dd_of_planned_cost': '{label} · DD {v1} · {actual} of {planned} planned cost',
+  'forensics.save_md': '⤓ Save .md',
   'forensics.s_curve': 'S-curve',
   'forensics.save_a_second_version_of_this_project': 'Save a second version of this project (Projects → Save version) to compare two revisions.',
   'forensics.save_as_new_revision': 'Save as new revision',
