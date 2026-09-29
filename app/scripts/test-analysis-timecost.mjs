@@ -235,6 +235,12 @@ console.log('F21 screen');
   const m2 = crashModel(P, sc.inputs, { normalDirect: pr.direct, coverage: 'full' });
   const re = M2.replay(m2, sc.ops, sc.softened);
   ok(re.m.end === sc.end && near(re.log[re.log.length - 1].total, sc.total), 'saved crash scenario reopens with the same finish and total');
+  const rec = M2.scenarioRecord({ name: ' Two cuts ', rev: 'U1', inputs: inp, state: st });
+  const keys = (o) => Object.keys(o).sort().join();
+  ok(rec.name === 'Two cuts' && rec.ops.length === 2 && rec.result.steps === 2 && keys(rec.result.now) === 'calDays,direct,end,indirect,total,wd' && rec.result.normal.wd > rec.result.now.wd && rec.end === rec.result.now.end, 'scenario record shape: name, ops, result { normal, now, steps }');
+  ok(near(M2.replay(m2, rec.ops, rec.softened).log.at(-1).total, rec.result.now.total), 'scenario record replays to its stored result');
+  let threw = false; try { M2.scenarioRecord({ name: '  ', state: st }); } catch { threw = true; }
+  ok(threw, 'scenario record refuses a blank name');
 }
 
 
