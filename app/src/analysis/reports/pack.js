@@ -5,7 +5,7 @@ import { runDcma, dcmaHealthScore, dcmaSummary, buildHealthReportMd } from '../.
 import { writeXlsx } from '../forensics/xlsx.js';
 import { CATEGORIES, isoAdd, dmy } from './portfolio.js';
 import { fmtDmyHm } from './plan.js';
-import { loopBlock } from '../quality/integrity.js';
+import { loopBlock, runGuards, logicIntegrityMd } from '../quality/integrity.js';
 
 export const VERSION = 'SchedMate 1.1.0'; // keep equal to package.json "version" (test-analysis-reports checks it)
 export const PACKS = [
@@ -126,7 +126,7 @@ export function execHtml(nar, rows, st, recipient) {
   return page(nar.title, body, st, recipient);
 }
 export function dcmaMd(project, F, st) {
-  return buildHealthReportMd(project, F.cpm, F.findings) + `\n---\n${st.rev} · DD ${st.dataDate} · parity ${st.parity} · ${st.version} · generated ${st.generated}\n`;
+  return buildHealthReportMd(project, F.cpm, F.findings) + '\n' + logicIntegrityMd(runGuards(project)) + `\n---\n${st.rev} · DD ${st.dataDate} · parity ${st.parity} · ${st.version} · generated ${st.generated}\n`;
 }
 export function workbook(project, F, st) {
   const byId = new Map(F.findings.map(f => [f.id, f]));

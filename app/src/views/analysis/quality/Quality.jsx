@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import './quality.css';
 import { QUALITY } from '../../../analysis/quality/demo.js';
 import { scheduleOf, dayFmt } from '../../../analysis/quality/schedule.js';
-import { runGuards } from '../../../analysis/quality/integrity.js';
+import { runGuards, logicIntegrityMd } from '../../../analysis/quality/integrity.js';
 import { runDcma14, constraintMap, drillRows, dcmaReportHtml, dcmaMarkdown, dcmaReportCsv, drillCsv, DEFAULT_THRESHOLDS, THRESHOLD_ROWS, parseThreshold } from '../../../analysis/quality/dcma14.js';
 import { writeXlsx, download, XLSX_MIME } from '../../../analysis/quality/xlsx.js';
 import { tr } from '../../../i18n/index.js';
@@ -121,7 +121,7 @@ export default function Quality({ ctx }) {
   const reportCsv = () => download('dcma-14-report-' + slug + '.csv', dcmaReportCsv(reportMeta(), model.report || { rows: model.rows, counts: model.counts }), 'text/csv');
   const issueReport = () => {
     const res = model.report || { rows: model.rows, counts: model.counts };
-    download('dcma-14-issues-' + slug + '.md', dcmaMarkdown(reportMeta(), res), 'text/markdown');
+    download('dcma-14-issues-' + slug + '.md', dcmaMarkdown(reportMeta(), res, undefined, model.demo ? '' : logicIntegrityMd(runGuards(ctx.project))), 'text/markdown');
     if (ctx.pushUpdate) ctx.pushUpdate('export', tr('quality.issue_report_feed', { name: ctx.meta.name }), res.counts ? res.counts.fail + ' fail · ' + res.counts.warn + ' warn · ' + res.counts.pass + ' pass' : '');
   };
   const drillCsvOf = r => download('dcma-' + String(r.no).padStart(2, '0') + '-' + r.key + '-' + slug + '.csv', drillCsv(r.drill), 'text/csv');

@@ -50,6 +50,13 @@ if (sec('F05 integrity guards', 'guards')) {
   const r = runGuards(red).redundant;
   ok(r.length === 1 && r[0].from === 'A' && r[0].to === 'D' && r[0].via.join() === 'B,C', 'redundant A→D via B → C');
   ok(!runGuards(red).blocked, 'no loop → scoring allowed');
+  const { logicIntegrityMd } = await import('../src/analysis/quality/integrity.js');
+  const lmd = logicIntegrityMd(runGuards(red));
+  ok(lmd.startsWith('## Logic integrity') && lmd.includes('- Redundant links: 1') && lmd.includes('  - A→D via B → C') && lmd.includes('- Loops: 0'), 'Logic integrity section lists each guard and its findings');
+  ok(logicIntegrityMd(runGuards(loop)).includes('**Not scored: Circular logic B → C → D → B.**'), 'Logic integrity section names a blocking loop');
+  const { facts: pf, dcmaMd: pmd, stamp: pst } = await import('../src/analysis/reports/pack.js');
+  ok(pmd(red, pf(E, red, '2026-01-05'), pst({ rev: 'R1', name: 'x', dataDate: '—' }, null)).includes('## Logic integrity'), 'DCMA Markdown report carries the Logic integrity section');
+  ok(dcmaMarkdown({ name: 'P' }, { rows: [], counts: {} }, undefined, lmd).includes('## Logic integrity'), 'Issue report carries the Logic integrity section');
   const prog = mk([['A', 0, '', { status: 'Complete', actStart: 0, actFinish: 0 }], ['B', 5, 'A', { status: 'Complete', actStart: 0, actFinish: 8 }],
     ['C', 4, 'B', { status: 'Complete', actStart: 3, actFinish: 7 }], ['D', 4, 'C', { status: 'Active', actStart: 9 }], ['E', 3, 'D', { status: 'Active', actStart: 10 }], ['F', 0, 'E']], { dataDate: 12 });
   const gp = runGuards(prog);

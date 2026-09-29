@@ -134,6 +134,20 @@ const blockOf = loops => (loops.length ? { reason: 'circular logic', ids: loops[
 /** Loop check alone, for callers that must refuse to run (DCMA chat command, report export). */
 export const loopBlock = project => blockOf(findLoops(project));
 
+/** "## Logic integrity" Markdown section from runGuards output: one line per guard, then each finding. */
+export function logicIntegrityMd(g) {
+  const oe = g.openEnds;
+  const block = (title, rows) => [`- ${title}: ${rows.length}`, ...rows.slice(0, 50).map(r => `  - ${r}`), ...(rows.length > 50 ? [`  - and ${rows.length - 50} more`] : [])];
+  return ['## Logic integrity', '',
+    ...(g.blocked ? [`**Not scored: ${g.blocked.text}.**`, ''] : []),
+    ...block('Loops', g.loops.map(l => [...l, l[0]].join(' → '))),
+    ...block('Reverse logic', g.reverse.map(r => r.note)),
+    ...block('Redundant links', g.redundant.map(r => r.note)),
+    ...block('Out-of-sequence progress', g.oos.map(r => r.note)),
+    ...block(`Open ends (start ${oe.start || '—'} and finish ${oe.finish || '—'} exempt)`, [...oe.noPred.map(id => `${id} has no predecessor`), ...oe.noSucc.map(id => `${id} has no successor`)]),
+    ''].join('\n');
+}
+
 /** Run every guard. `blocked` is set when a loop exists: scoring must not run. */
 export function runGuards(project) {
   const loops = findLoops(project);
