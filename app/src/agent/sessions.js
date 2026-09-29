@@ -54,3 +54,7 @@ export function agoLabel(ms, now = Date.now()) {
   if (h < 24) return h + 'h ago';
   return Math.round(h / 24) + 'd ago';
 }
+
+// T-61-05: the analysis answers a session holds, each with its record (module, revision, data date, parity,
+// activity IDs, headline) and the source chips it was shown with.
+export const analysisAnswers = (s) => ((s && s.turns) || []).filter(t => t.role === 'agent' && t.record).map(t => ({ ...t.record, refs: t.refs || [] }));

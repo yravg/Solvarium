@@ -7,6 +7,7 @@ import { templateGroups } from '../agent/templates.js';
 import { InlineHashes, AgentAvatar, Markdown, ProcessingSteps, MatchRows } from './AgentBits.jsx';
 import MentionInput from './MentionInput.jsx';
 import BrainView from './BrainView.jsx';
+import { tr } from '../i18n/index.js';
 
 const mono = "'IBM Plex Mono',monospace";
 const card = { background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8 };
@@ -25,6 +26,7 @@ function MsgTools({ m }) {
       <button type="button" onClick={() => copy(plainText(m.text))} title="Copy as plain text">Copy</button>
       <button type="button" onClick={() => copy(m.text || '')} title="Copy as Markdown">Copy MD</button>
       {m.onFork ? <button type="button" onClick={m.onFork} title="Start a new chat from this reply">Fork</button> : null}
+      {m.onRerun ? <button type="button" onClick={m.onRerun} title={tr('agent.rerun_hint')} data-testid="agent-rerun">{tr('agent.rerun')}</button> : null}
     </div>
   );
 }
@@ -245,6 +247,19 @@ export default function AgentTab({ v, compact = false }) {
               ))}
             </div>
           </div>
+          {(v.agAnalysisPresets || []).length ? (
+            <div style={{ ...card, display: 'flex', flexDirection: 'column', flex: 'none' }} data-testid="agent-analysis-presets">
+              <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC' }}><span style={secLbl}>{tr('agent.analysis_presets')}</span></div>
+              <div style={{ padding: '4px 6px 8px' }}>
+                {v.agAnalysisPresets.map(p => (
+                  <button key={p.id} type="button" onClick={p.onClick} className="preset" disabled={v.agBusy}>
+                    <span className="preset-l">{p.label}</span>
+                    <span className="preset-h">{p.hint}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
           <div style={{ ...card, padding: '10px 12px', flex: 'none' }}>
             <div style={secLbl}>REFERENCES</div>
             <div style={{ fontSize: 11, color: '#8A8264', marginTop: 6, lineHeight: 1.5 }}>
