@@ -1,0 +1,208 @@
+import React from 'react';
+import { simulate } from '../../../analysis/risk/mc.js';
+import { DEMO_REGISTER, DEMO_ACT_MAP, DEMO_RUN } from '../../../analysis/risk/demo.js';
+import { convergence } from '../../../analysis/risk/sensitivity.js';
+
+// Artboard classes the shared .an block does not carry (Risk / Exposure / CostRisk boards), scoped to .rk.
+const CSS = `
+.rk .hd{display:flex;align-items:center;gap:10px;padding:9px 14px 7px 14px;border-bottom:1px solid #EAE0CC}
+.rk .th{display:grid;align-items:center;height:22px;padding:0 14px;border-bottom:1px solid #E0D6C2}
+.rk .tr{column-gap:0;height:18px;font-size:11px;border-bottom:1px solid #EFE6D4;font-variant-numeric:tabular-nums}
+.rk .trk{position:relative;height:10px;border-radius:2px;background:#EFE6D4}
+.rk .trk i{position:absolute;left:0;top:0;bottom:0;border-radius:2px}
+.rk .tag.sm{height:18px;padding:0 7px;font-size:9.5px;letter-spacing:.04em}
+.rk .tag.fl{border-color:#EDB8A9;background:#FBE9E3;color:#B23A20}.rk .tag.fl .dot{background:#D9482B}
+.rk .btn{display:inline-flex;align-items:center;gap:7px}
+.rk .btn.cream{border-color:#D8CDB8;color:#16261F}
+.rk .btn.cream.ghost{border-color:transparent;color:#8A8264}
+.rk .btn.sm{height:26px;padding:0 10px;font-size:11.5px;border-radius:7px}
+.rk .seg button{height:24px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:#5C6B60;font:inherit;font-size:11.5px;font-weight:600;cursor:pointer}
+.rk .seg button.on{background:#14332C;color:#F2EBDD}
+.rk .phc{display:inline-flex;align-items:center;height:16px;padding:0 5px;border-radius:4px;border:1px dashed #C08A1E;font-family:var(--font-mono);font-size:9px;color:#8A6414;white-space:nowrap}
+.rk .click{cursor:pointer}.rk .click:hover{background:#F3ECDC}
+.rk input.cell{width:100%;height:20px;padding:0 5px;border:1px solid #D8CDB8;border-radius:4px;background:#FFFDF6;font-size:11px;box-sizing:border-box}
+.rk input.cell.err{border-color:#D9482B;background:#FBE9E3}
+`;
+export const RiskStyle = () => <style>{CSS}</style>;
+
+export const pctS = x => (x == null || !isFinite(x) ? '—' : Math.round(x * 100) + '%');
+export const fmt1 = x => (x == null || !isFinite(x) ? '—' : (Math.round(x * 10) / 10).toFixed(1));
+
+// Engine day index → date. `t` is an exclusive finish, so the finish day is t − 1 (end of day).
+export function dayDate(startDate, t) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(startDate || '2024-07-15');
+  return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + t));
+}
+export function fmtFinish(startDate, t, unit = 'h:mm', year) {
+  if (t == null || !isFinite(t)) return '—';
+  const d = dayDate(startDate, Math.max(0, t - 1));
+  const dd = String(d.getUTCDate()).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0') + (year ? '/' + d.getUTCFullYear() : '');
+  return unit === 'd' ? dd : unit === 'h:mm:ss' ? dd + ' 17:00:00' : dd + ' 17:00';
+}
+// 'YYYY-MM-DD' or 'DD/MM/YYYY' → engine day index (the LD date is an input, never computed).
+export function dayIndex(startDate, s) {
+  if (!s) return null;
+  let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s), y, mo, d;
+  if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; } else if ((m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(s))) { y = +m[3]; mo = +m[2]; d = +m[1]; } else return null;
+  return Math.round((Date.UTC(y, mo - 1, d) - dayDate(startDate, 0).getTime()) / 86400000);
+}
+
+// ---------------------------------------------------------------- state (ctx.an.risk)
+// inputs, register, groups, branches, weather, contract, cost: analyst data; result / resultPost: last runs.
+export function riskState(ctx) {
+  const r = ctx.an.risk || {};
+  const demo = ctx.isDemo;
+  return {
+    iterations: r.iterations || 5000, seed: r.seed ?? 42, mode: r.mode || 'pre', unit: r.unit || 'h:mm',
+    inputs: r.inputs || (demo && ctx.project ? templateInputs(ctx.project) : {}),
+    register: r.register || (demo ? DEMO_REGISTER.map(x => ({ ...x, acts: x.acts.map(a => DEMO_ACT_MAP[a] || a), cost: x.cost ?? 1.5 })) : []),
+    proposed: r.proposed || null,
+    groups: r.groups || [], branches: r.branches || [],
+    weather: r.weather !== undefined ? r.weather : (demo ? demoWeather() : null),
+    contract: r.contract || (demo ? { contractDate: '2024-11-29', eotWd: 4, ldDate: '2024-12-05', sections: [{ name: 'Section A', ldDate: '2024-10-25' }] } : null),
+    cost: r.cost !== undefined ? r.cost : (demo && ctx.project ? generatedCost(ctx.project) : null),
+    result: r.result || null, resultPost: r.resultPost || null, running: r.running || null,
+  };
+}
+
+// Default uncertainty on the demo: −10% / +40% triangular on every activity of 3 wd or more (demo value).
+export function templateInputs(project, lo = 0.9, hi = 1.4, minDur = 3, filter) {
+  const out = {};
+  for (const a of project.activities) {
+    if (a.status === 'Complete' || a.kind === 'LOE' || (a.dur || 0) < minDur) continue;
+    if (filter && !filter(a)) continue;
+    const ml = a.status === 'Active' ? (a.remain ?? a.dur) : a.dur;
+    out[a.id] = { o: Math.round(ml * lo * 10) / 10, ml, p: Math.round(ml * hi * 10) / 10, dist: 'tri', basis: 'template' };
+  }
+  return out;
+}
+function demoWeather() {
+  // hindcast v1 (demo value): workable share within limits × α per month, Jan..Dec
+  return { name: 'hindcast v1', source: 'demo value', location: 'Riverside', years: 30, resolution: '3-hourly', limits: { hs: 1.0, wind: 12 }, alpha: 0.8,
+    monthly: [0.33, 0.38, 0.5, 0.62, 0.74, 0.8, 0.82, 0.8, 0.71, 0.58, 0.44, 0.36], acts: ['A18', 'A28'], allowanceWd: 4, treatment: 'included' };
+}
+// Generated cost index (demo value): time-dependent ∝ duration, fixed lump sum ∝ duration, scaled to budget 100.
+export function generatedCost(project) {
+  const live = project.activities.filter(a => a.status !== 'Complete' && a.kind !== 'LOE' && a.dur > 0);
+  const tot = live.reduce((s, a) => s + a.dur * 1.9, 0) || 1;
+  const items = {};
+  for (const a of live) items[a.id] = { timeDep: +(a.dur * 0.9 * 100 / tot).toFixed(2), fixed: +(a.dur * 1.0 * 100 / tot).toFixed(2) };
+  return { items, fixedLo: -0.05, fixedHi: 0.12, demoValue: true };
+}
+
+export function buildCfg(st, mode) {
+  const events = st.register.filter(e => e.status === 'accepted' && !e.weather && e.ml != null).map(e => ({
+    id: e.id, acts: e.acts, prob: e.prob / 100, o: e.o, ml: e.ml, p: e.p, cost: e.cost || 0,
+    postProb: e.postProb != null ? e.postProb / 100 : null, postO: e.postO ?? e.o, postMl: e.postMl ?? e.ml, postP: e.postP ?? e.p, postCost: e.cost || 0,
+  }));
+  return { inputs: st.inputs, events, groups: st.groups, branches: st.branches, weather: st.weather && st.weather.monthly ? st.weather : null, cost: st.cost, mode };
+}
+
+// ---------------------------------------------------------------- running (worker)
+let worker = null;
+function portable(p) {
+  return { name: p.name, activities: p.activities, calendars: p.calendars, defaultCal: p.defaultCal, horizon: p.horizon, dataDate: p.dataDate, resources: p.resources || [] };
+}
+export function startRun(ctx, mode) {
+  const st = riskState(ctx);
+  if (!ctx.project) { ctx.toast('Open a project to run the simulation'); return; }
+  const cfg = buildCfg(st, mode);
+  const month0 = dayDate(ctx.startDate, 0).getUTCMonth();
+  if (cfg.weather) cfg.weather = { ...cfg.weather, day0Month: month0 };
+  const opts = { iterations: st.iterations, seed: st.seed };
+  const stamp = { iterations: st.iterations, seed: st.seed, mode, parity: ctx.parity.state, rev: ctx.meta.rev, at: new Date().toISOString(), weatherRefused: st.weather && !st.weather.monthly ? 'no hindcast dataset' : (!st.weather ? 'no hindcast dataset' : null), contract: st.contract, costDemo: !!(st.cost && st.cost.demoValue) };
+  const key = mode === 'post' ? 'resultPost' : 'result';
+  // keep the analyst data that produced the run, so demo defaults become explicit state
+  const keep = { inputs: st.inputs, register: st.register, weather: st.weather, contract: st.contract, cost: st.cost };
+  const finish = (result) => ctx.setAn('risk', { ...keep, [key]: { ...result, stamp }, running: null, mode });
+  if (worker) worker.terminate();
+  if (typeof Worker === 'undefined') { finish(simulate(portable(ctx.project), cfg, opts)); return; }
+  worker = new Worker(new URL('../../../analysis/risk/mc.worker.js', import.meta.url), { type: 'module' });
+  ctx.setAn('risk', { ...keep, running: { done: 0, total: st.iterations, mode } });
+  worker.onmessage = (e) => {
+    const m = e.data;
+    if (m.type === 'progress') ctx.setAn('risk', { running: { done: m.done, total: m.total, mode } });
+    else { worker.terminate(); worker = null; if (m.type === 'done') finish(m.result); else { ctx.setAn('risk', { running: null }); ctx.toast('Simulation failed: ' + m.error); } }
+  };
+  worker.postMessage({ project: portable(ctx.project), cfg, opts });
+}
+export function cancelRun(ctx) {
+  if (worker) { worker.terminate(); worker = null; }
+  ctx.setAn('risk', { running: null });
+}
+export function currentResult(ctx, st = riskState(ctx)) {
+  return st.mode === 'post' ? st.resultPost : st.result;
+}
+
+// Strip tags used by every risk screen: unmodelled count (+ list ▸) and the parity warning when not passed.
+export function unmodelledCount(ctx, st = riskState(ctx)) {
+  if (!ctx.project) return ctx.isDemo ? ctx.demo.risk.unmodelled : 0;
+  const res = currentResult(ctx, st);
+  if (res && res.unmodelled) return res.unmodelled.length;
+  return ctx.project.activities.filter(a => a.status !== 'Complete' && a.kind !== 'LOE' && a.dur > 0 && !st.inputs[a.id]).length;
+}
+
+// Run strip (Risk / CostRisk boards): Run · iterations · seed · note · convergence · Pre/Post · Re-run · Export.
+export function RunBar({ ctx, note, children, showConv = true, runLabel = 'Re-run ▸' }) {
+  const st = riskState(ctx), res = currentResult(ctx, st);
+  const demoView = !res && ctx.isDemo;
+  const conv = res ? convergence(res) : null;
+  const running = st.running;
+  const set = (patch) => ctx.setAn('risk', patch);
+  const pts = conv && conv.points.length > 1 ? conv.points : null;
+  let poly = '0,3 6,15 12,6 18,12 24,8 30,11 36,9 42,10 48,9.5 54,10 64,9.8';
+  if (pts) {
+    const last = pts[pts.length - 1].p80, span = Math.max(1, ...pts.map(p => Math.abs(p.p80 - last)));
+    poly = pts.map((p, i) => `${(i * 64 / (pts.length - 1)).toFixed(1)},${(10 + (p.p80 - last) / span * 8).toFixed(1)}`).join(' ');
+  }
+  const noParity = ctx.parity.state !== 'passed';
+  return (
+    <div style={{ padding: '10px 14px 0px 14px' }}>
+      <div className="panel" style={{ display: 'flex', alignItems: 'center', gap: 14, height: 44, padding: '0px 10px 0px 14px' }} data-testid="risk-runbar">
+        <span className="lbl">Run</span>
+        <span className="mono" style={{ fontSize: 11.5, color: '#3E4B41' }}>iterations <input className="mono" aria-label="iterations" value={st.iterations} onChange={e => set({ iterations: Math.max(100, Math.min(100000, +e.target.value || 0)) })} style={{ width: 58, border: 0, background: 'transparent', fontWeight: 700, fontSize: 11.5, color: '#16261F', padding: 0 }} /></span>
+        <span className="mono" style={{ fontSize: 11.5, color: '#3E4B41' }}>seed <input className="mono" aria-label="seed" value={st.seed} onChange={e => set({ seed: +e.target.value || 0 })} style={{ width: 34, border: 0, background: 'transparent', fontWeight: 700, fontSize: 11.5, color: '#16261F', padding: 0 }} /></span>
+        <div style={{ width: 1, height: 22, background: '#E0D6C2' }} />
+        <span className="mono" style={{ fontSize: 10.5, color: '#8A8264' }}>{note || 'CPM on native calendars · whole working days'}</span>
+        {showConv ? <>
+          <div style={{ width: 1, height: 22, background: '#E0D6C2' }} />
+          <span className="lbl">Convergence</span>
+          <svg width="64" height="20" viewBox="0 0 64 20" style={{ display: 'block' }}><polyline points={poly} fill="none" stroke="#2F6B4F" strokeWidth="1.4" /><line x1="0" y1="10" x2="64" y2="10" stroke="#B7CFC0" strokeDasharray="2 2" /></svg>
+          <span className="mono" style={{ fontSize: 10.5, color: '#3E4B41' }}>{demoView ? `P80 ±${DEMO_RUN.delta} wd · last ${DEMO_RUN.window.toLocaleString('en-GB')}` : conv ? `P80 ±${conv.delta} wd · last ${conv.window.toLocaleString('en-GB')}` : 'no run yet'}</span>
+          {demoView || (conv && conv.converged) ? <span className="tag ok sm"><span className="dot" />converged</span> : conv ? <span className="tag warn sm"><span className="dot" />not converged</span> : null}
+        </> : null}
+        {children}
+        {noParity ? <span className="tag warn sm" data-testid="risk-parity-warn"><span className="dot" />parity not passed</span> : null}
+        <div style={{ flexGrow: 1 }} />
+        <div className="seg cream"><button type="button" className={st.mode === 'pre' ? 'on' : ''} onClick={() => set({ mode: 'pre' })}>Pre-mitigation</button><button type="button" className={st.mode === 'post' ? 'on' : ''} onClick={() => set({ mode: 'post' })}>Post</button></div>
+        {running ? <>
+          <span className="mono" style={{ fontSize: 10.5, color: '#3E4B41' }} data-testid="risk-progress">{running.done.toLocaleString('en-GB')} / {running.total.toLocaleString('en-GB')}</span>
+          <button className="btn cream sm" type="button" onClick={() => cancelRun(ctx)}>Cancel</button>
+        </> : <button className="btn ink sm" type="button" data-testid="risk-run" onClick={() => startRun(ctx, st.mode)} title={noParity ? 'Runs with a visible "parity not passed" warning' : ''}>{runLabel}</button>}
+        <button className="btn cream ghost sm" type="button" onClick={() => exportResult(ctx, res)}>⤓ Export</button>
+      </div>
+    </div>
+  );
+}
+
+export function download(name, text, type = 'text/csv') {
+  if (typeof document === 'undefined') return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function exportResult(ctx, res) {
+  if (!res) { ctx.toast('Run the simulation first'); return; }
+  const st = res.stamp || {};
+  const lines = [['iteration', ...res.tracked.map(id => id + ' finish'), 'cost'].join(',')];
+  for (let i = 0; i < res.iterations; i++) lines.push([i + 1, ...res.finish.map(a => fmtFinish(ctx.startDate, a[i], 'd', true)), res.hasCost ? res.cost[i].toFixed(2) : ''].join(','));
+  download(`risk-${st.mode || 'pre'}-seed${res.seed}-${res.iterations}it.csv`, `# ${ctx.meta.name} · ${ctx.meta.rev} · seed ${res.seed} · ${res.iterations} iterations · parity ${st.parity}\n` + lines.join('\n'));
+}
+
+// Stamp every result shows (F24/F45 acceptance): iterations, seed, parity status, revision.
+export function RunStamp({ ctx, res }) {
+  if (!res) return <span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }}>{ctx.isDemo ? `${DEMO_RUN.iterations.toLocaleString('en-GB')} it · seed ${DEMO_RUN.seed} · parity ${ctx.parity.state} · ${ctx.meta.rev} · demo value` : 'no run yet'}</span>;
+  const s = res.stamp || {};
+  return <span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }} data-testid="risk-stamp">{res.iterations.toLocaleString('en-GB')} it · seed {res.seed} · parity {s.parity} · {s.rev} · {s.mode === 'post' ? 'post' : 'pre'}-mitigation</span>;
+}

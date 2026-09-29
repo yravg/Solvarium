@@ -1,0 +1,252 @@
+// Monte Carlo schedule + cost risk core (F24, F26, F28, F29, F31, F45). Pure and seeded: the same
+// project, config, seed and iteration count give identical arrays. Runs in mc.worker.js in the app
+// and directly in node tests. Every iteration re-runs the engine CPM (native calendars, P6 status,
+// constraints) with sampled durations passed through solveCPM's durOverride.
+// ponytail: the engine grid is whole working days, so sampled durations round to days; the
+// minute-resolution analysis CPM (F01) plugs in here once parity has landed.
+import { solveCPM, airl, airlCritical, makeOrder, makeCalendar, wdBefore } from '../../engine/engine.js';
+import { makeRng, inverse, sample, pct } from './sample.js';
+import { groupIndex, drawUniforms } from './correlate.js';
+
+const isDone = a => a.status === 'Complete';
+const isLOE = a => a.kind === 'LOE';
+
+/**
+ * cfg = {
+ *   inputs:   { [actId]: { o, ml, p, dist } }           duration uncertainty (remaining wd)
+ *   events:   [{ id, acts:[actId], prob, o, ml, p, cost, postProb, postO, postMl, postP, postCost }]  accepted risks
+ *   groups:   [{ id, acts:[actId], rho }]               rank correlation groups (F31)
+ *   branches: [{ id, name, prob, after, o, ml, p }]     conditional fragnet after `after` (F31)
+ *   weather:  { acts:[actId], monthly:[12 workable shares], allowanceWd, treatment, day0Month } (F29)
+ *   cost:     { items: { [actId]: { timeDep, fixed } }, fixedLo, fixedHi }  cost index (F45)
+ *   tracked:  [actId]  finish dates to keep per iteration (default: terminal + zero-duration milestones)
+ *   mode:     'pre' | 'post'   mitigation state of the register
+ * }
+ */
+export function prepare(project, cfg = {}) {
+  const acts = project.activities.map(a => ({ ...a, preds: a.preds.map(p => ({ ...p })) }));
+  const byId = new Map(acts.map(a => [a.id, a]));
+  // conditional branches: a zero-duration fragnet activity after `after`, driving its successors
+  const branches = (cfg.branches || []).filter(b => byId.has(b.after) && +b.prob > 0);
+  for (const b of branches) {
+    const bid = 'BR:' + b.id, after = byId.get(b.after);
+    for (const s of acts) if (s.preds.some(p => p.id === b.after)) s.preds.push({ id: bid, type: 'FS', lag: 0 });
+    const na = { id: bid, name: b.name || bid, dur: 0, preds: [{ id: b.after, type: 'FS', lag: 0 }], req: {}, cal: after.cal };
+    acts.push(na); byId.set(bid, na);
+  }
+  // wider calendar horizon so sampled overruns never clip at the grid edge
+  const H = (project.horizon || 365) * 3 + 120;
+  const calendars = {};
+  for (const [k, c] of Object.entries(project.calendars)) {
+    calendars[k] = makeCalendar(c.id, c.name, c.week, c.day0, H, { nonWorkDays: c.exceptions, workDays: c.workExceptions });
+  }
+  const p = { ...project, activities: acts, calendars, horizon: H, resources: project.resources || [] };
+  const det = solveCPM(p);
+  if (!det.ok) return { ok: false, error: det.error };
+  const inputs = cfg.inputs || {};
+  const base = new Map(acts.map(a => [a.id, a.status === 'Active' ? Math.max(0, a.remain ?? a.dur) : a.dur]));
+  const baseDur = id => base.get(id);
+  const live = acts.filter(a => !isDone(a) && !isLOE(a) && !a.id.startsWith('BR:'));
+  const modelled = live.filter(a => inputs[a.id]).map(a => a.id);
+  const unmodelled = live.filter(a => !inputs[a.id] && baseDur(a.id) > 0).map(a => a.id);
+  let tracked = (cfg.tracked || []).filter(id => byId.has(id));
+  if (!tracked.length) {
+    const term = live.reduce((m, a) => (!m || det.EF[a.id] > det.EF[m.id] ? a : m), null);
+    const ms = live.filter(a => a.dur === 0 && a !== term && a.preds.length).sort((a, b) => det.EF[b.id] - det.EF[a.id]).slice(0, 3);
+    tracked = [term.id, ...ms.map(a => a.id)];
+  }
+  const post = cfg.mode === 'post';
+  const events = (cfg.events || []).map(e => ({
+    id: e.id, acts: (e.acts || []).filter(id => byId.has(id)),
+    prob: post && e.postProb != null ? +e.postProb : +e.prob,
+    spec: post && e.postMl != null ? { o: +e.postO, ml: +e.postMl, p: +e.postP } : { o: +e.o, ml: +e.ml, p: +e.p },
+    cost: post && e.postCost != null ? +e.postCost : +(e.cost || 0),
+  })).filter(e => e.acts.length && e.prob > 0);
+  // merge nodes (≥2 live predecessors) for the merge-bias report, capped to bound memory
+  const merges = live.filter(a => a.preds.filter(q => byId.has(q.id) && !isDone(byId.get(q.id))).length >= 2).map(a => a.id).slice(0, 200);
+  return { ok: true, project: p, byId, det, cfg, inputs, modelled, unmodelled, tracked, events, branches, merges, baseDur, live: live.map(a => a.id) };
+}
+
+// Driving path of one solved iteration: from the terminal, step to the predecessor that set its
+// start (latest implied start: finish for FS/FF, start for SS/SF, plus lag) until work is complete.
+function drivingPath(prep, res, term) {
+  const out = [];
+  let cur = term, guard = 0;
+  while (cur && guard++ < prep.live.length + 4) {
+    if (!cur.startsWith('BR:')) out.push(cur);
+    const a = prep.byId.get(cur);
+    let next = null, best = -Infinity;
+    for (const q of a.preds) {
+      const pa = prep.byId.get(q.id);
+      if (!pa || isDone(pa) || isLOE(pa)) continue;
+      const t = (q.type === 'SS' || q.type === 'SF' ? res.S[q.id] : res.F[q.id]) + (q.lag || 0);
+      if (t > best) { best = t; next = q.id; }
+    }
+    cur = next;
+  }
+  return out.reverse();
+}
+
+// Weather downtime for one activity: working days lost before `dur` workable days are found,
+// each day workable with probability w (negative binomial draw).
+function weatherDown(rng, dur, w) {
+  if (dur <= 0 || w >= 1) return 0;
+  const pw = Math.max(0.02, w);
+  let got = 0, lost = 0;
+  while (got < dur && lost < 400) { if (rng() < pw) got++; else lost++; }
+  return lost;
+}
+
+/**
+ * opts = { iterations, seed, correlation (default true), rc (resource-constrained via airl),
+ *          onProgress(done, total, partial) , progressEvery }
+ * Returns plain arrays so the worker can post them.
+ */
+export function run(prep, opts = {}) {
+  const N = Math.max(1, opts.iterations | 0 || 1000), seed = opts.seed | 0 || 1;
+  const rng = makeRng(seed);
+  const { project, cfg, byId, modelled, tracked, events, branches, merges, det } = prep;
+  const useCorr = opts.correlation !== false;
+  const gidx = useCorr ? groupIndex(cfg.groups) : new Map();
+  const nGroups = useCorr ? (cfg.groups || []).length : 0;
+  const specs = modelled.map(id => ({ dist: 'tri', ...prep.inputs[id], o: +prep.inputs[id].o, ml: +prep.inputs[id].ml, p: +prep.inputs[id].p }));
+  const active = modelled.map(id => byId.get(id).status === 'Active');
+  const wx = cfg.weather && cfg.weather.monthly && (cfg.weather.acts || []).length ? cfg.weather : null;
+  const wxActs = wx ? wx.acts.filter(id => byId.has(id) && !isDone(byId.get(id))) : [];
+  const wxAllow = wx ? (+wx.allowanceWd || 0) / Math.max(1, wxActs.length) : 0;
+  const costItems = cfg.cost && cfg.cost.items ? Object.entries(cfg.cost.items).filter(([id]) => byId.has(id)) : [];
+  const fixedLo = cfg.cost ? (cfg.cost.fixedLo ?? -0.05) : 0, fixedHi = cfg.cost ? (cfg.cost.fixedHi ?? 0.12) : 0;
+  const term = tracked[0];
+  const priority = opts.rc ? makeOrder(project, 'LST') : null;
+  const defCal = project.calendars[project.defaultCal];
+
+  const finish = tracked.map(() => new Int32Array(N));
+  const cost = new Float64Array(N);
+  const wxDown = new Float32Array(N), wxClaim = new Float32Array(N);
+  const fired = new Uint8Array(N * Math.max(1, events.length));
+  const branchFired = new Uint32Array(branches.length);
+  const eventCrit = new Uint32Array(events.length);
+  const critCount = {}; for (const id of prep.live) critCount[id] = 0;
+  const dSum = new Float64Array(modelled.length), dSq = new Float64Array(modelled.length);
+  const dxT = new Float64Array(modelled.length); // Σ dur·finish for the SSI correlation sign check
+  const mergeEs = merges.map(() => new Int32Array(N));
+  const paths = new Map(); // key → { acts, count }
+  const pathOf = new Int32Array(N);
+  const conv = [];
+  const every = opts.progressEvery || Math.max(50, Math.floor(N / 20));
+
+  for (let it = 0; it < N; it++) {
+    const ov = {};
+    const U = drawUniforms(rng, modelled, gidx, nGroups);
+    const dur = new Float64Array(modelled.length);
+    for (let i = 0; i < modelled.length; i++) {
+      const d = Math.max(0, Math.round(inverse(specs[i], U[i])));
+      dur[i] = d;
+      if (active[i]) byId.get(modelled[i]).remain = d; else ov[modelled[i]] = d;
+    }
+    let evCost = 0;
+    events.forEach((e, k) => {
+      if (rng() >= e.prob) return;
+      fired[it * events.length + k] = 1;
+      const add = Math.max(0, Math.round(sample(e.spec, rng)));
+      evCost += e.cost || 0;
+      for (const id of e.acts) {
+        const a = byId.get(id);
+        if (a.status === 'Active') a.remain = (a.remain ?? prep.baseDur(id)) + add;
+        else ov[id] = (id in ov ? ov[id] : a.dur) + add;
+      }
+    });
+    branches.forEach((b, k) => {
+      if (rng() >= +b.prob) return;
+      branchFired[k]++;
+      ov['BR:' + b.id] = Math.max(0, Math.round(sample({ o: +b.o, ml: +b.ml, p: +b.p }, rng)));
+    });
+    if (wx) {
+      let down = 0, claim = 0;
+      for (const id of wxActs) {
+        const m = ((wx.day0Month | 0) + Math.floor((det.ES[id] || 0) / 30.44)) % 12;
+        const d0 = id in ov ? ov[id] : prep.baseDur(id);
+        const lost = weatherDown(rng, d0, wx.monthly[m]);
+        down += lost;
+        const beyond = Math.max(0, lost - wxAllow);
+        claim += beyond;
+        const add = wx.treatment === 'claimable' ? lost : beyond; // included: allowance already in the programme
+        if (add > 0) ov[id] = d0 + Math.round(add);
+      }
+      wxDown[it] = down; wxClaim[it] = claim;
+    }
+    let res, crit;
+    if (opts.rc) { res = airl(project, priority, { durOverride: ov }); crit = airlCritical(project, res); res = { ...res, EF: res.F }; }
+    else { res = solveCPM(project, { durOverride: ov }); crit = res.critical; }
+    // restore in-progress remaining durations for the next iteration
+    for (let i = 0; i < modelled.length; i++) if (active[i]) byId.get(modelled[i]).remain = prep.baseDur(modelled[i]);
+    for (const e of events) for (const id of e.acts) { const a = byId.get(id); if (a.status === 'Active') a.remain = prep.baseDur(id); }
+
+    tracked.forEach((id, k) => { finish[k][it] = res.EF[id]; });
+    for (const id of crit) if (id in critCount) critCount[id]++;
+    for (let i = 0; i < modelled.length; i++) { dSum[i] += dur[i]; dSq[i] += dur[i] * dur[i]; dxT[i] += dur[i] * res.EF[term]; }
+    events.forEach((e, k) => { if (fired[it * events.length + k] && e.acts.some(id => crit.has(id))) eventCrit[k]++; });
+    merges.forEach((id, k) => { mergeEs[k][it] = res.ES ? res.ES[id] : res.S[id]; });
+    const path = drivingPath(prep, res, term);
+    const key = path.join('>');
+    let pe = paths.get(key);
+    if (!pe) { pe = { idx: paths.size, acts: path, count: 0 }; paths.set(key, pe); }
+    pe.count++; pathOf[it] = pe.idx;
+    if (costItems.length || events.length) {
+      let c = evCost;
+      for (const [id, ci] of costItems) {
+        const b = prep.baseDur(id), a = byId.get(id);
+        const sd = id in ov ? ov[id] : (a.status === 'Active' ? a.remain : a.dur);
+        c += (+ci.timeDep || 0) * (b > 0 ? sd / b : 1);
+        if (+ci.fixed) c += +ci.fixed * (1 + sample({ o: fixedLo, ml: 0, p: fixedHi }, rng));
+      }
+      cost[it] = c;
+    }
+    if ((it + 1) % every === 0 || it === N - 1) {
+      const done = it + 1;
+      const s = Array.from(finish[0].subarray(0, done)).sort((a, b) => a - b);
+      conv.push({ n: done, p80: wdBefore(defCal, pct(s, 0.8)) });
+      if (opts.onProgress) opts.onProgress(done, N);
+    }
+  }
+  const n = N;
+  const sigma = (s, q) => Math.sqrt(Math.max(0, q / n - (s / n) ** 2));
+  const tF = Array.from(finish[0], f => wdBefore(defCal, f));
+  const tMean = tF.reduce((a, b) => a + b, 0) / n;
+  const tSd = Math.sqrt(tF.reduce((a, b) => a + (b - tMean) ** 2, 0) / n);
+  return {
+    ok: true, iterations: N, seed, correlation: useCorr && nGroups > 0, rc: !!opts.rc,
+    tracked, finish: finish.map(a => Array.from(a)), cost: Array.from(cost), hasCost: costItems.length > 0 || events.some(e => e.cost),
+    weather: wx ? { down: Array.from(wxDown), claim: Array.from(wxClaim), treatment: wx.treatment || 'included', acts: wxActs } : null,
+    events: events.map((e, k) => ({ id: e.id, acts: e.acts, prob: e.prob, fired: countFired(fired, events.length, k, n), cruciality: eventCrit[k] / n })),
+    firedBits: Array.from(fired),
+    branches: branches.map((b, k) => ({ id: b.id, fired: branchFired[k] })),
+    crit: Object.fromEntries(Object.entries(critCount).map(([id, c]) => [id, c / n])),
+    durStats: modelled.map((id, i) => ({ id, mean: dSum[i] / n, sd: sigma(dSum[i], dSq[i]) })),
+    projSdWd: tSd,
+    paths: [...paths.values()].sort((a, b) => b.count - a.count).map(p => ({ acts: p.acts, index: p.count / n })),
+    pathOf: Array.from(pathOf),
+    merges: merges.map((id, k) => ({ id, es: Array.from(mergeEs[k]) })),
+    conv,
+  };
+}
+
+function countFired(bits, E, k, n) { let c = 0; for (let i = 0; i < n; i++) c += bits[i * E + k]; return c; }
+
+// One call: prepare + run (what the worker does).
+export function simulate(project, cfg, opts) {
+  const prep = prepare(project, cfg);
+  if (!prep.ok) return prep;
+  const out = run(prep, opts);
+  out.unmodelled = prep.unmodelled;
+  out.names = Object.fromEntries(prep.project.activities.map(a => [a.id, a.name]));
+  out.cal = prep.project.defaultCal;
+  out.wdIdx = Array.from(prep.project.calendars[prep.project.defaultCal].idxBefore); // working days before day t
+  out.det = { TF: prep.det.TF, EF: prep.det.EF, ES: prep.det.ES };
+  // F31: P80 without correlation from the same seed, when groups exist
+  if (opts.withoutCorrelation !== false && (cfg.groups || []).length && opts.correlation !== false) {
+    const plain = run(prepare(project, cfg), { ...opts, correlation: false, onProgress: null });
+    out.noCorr = { finish0: plain.finish[0] };
+  }
+  return out;
+}
