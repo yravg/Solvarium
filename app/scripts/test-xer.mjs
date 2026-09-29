@@ -523,6 +523,16 @@ export { createElement } from 'react';`);
   ok(h.includes(rep.name) && h.includes('xer-warning-sub-hour') && h.includes('A4') && h.includes('30 activities'), 'dialog shows the real report: file name, sub-hour warning on A4, carried counts');
 }
 
+// ---------------------------------------------------------------- export entry points (F03)
+console.log('\n— Export to P6 entry points —');
+{
+  const { readFileSync: rf } = await import('node:fs');
+  const app = rf(new URL('../src/App.jsx', import.meta.url), 'utf8'), tabSrc = rf(new URL('../src/projects/ProjectsTab.jsx', import.meta.url), 'utf8');
+  ok(/data-testid="version-export-xer"[^\n]*onClick=\{\(\) => pv\.exportXer\(sel\.cutoff\.id, sel\.project\.id\)\}/.test(tabSrc), 'Projects version row: Export to P6 opens the dialog on the selected version');
+  ok(/data-testid="picker-export-xer" onClick=\{\(\) => pv\.exportXer\(c\.id, p\.id\)\}/.test(tabSrc), 'version picker: Export to P6 opens the dialog on the open version');
+  ok(/exportXer: \(cid, projectId\) => this\.openXerDialog\(cid, projectId\)/.test(app) && /onClick: \(\) => this\.openXerDialog\(\)/.test(app), 'both entries and the Gantt export menu route to the same dialog');
+}
+
 console.log('\n— measured —');
 for (const m of measured) console.log('  ' + m);
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

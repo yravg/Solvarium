@@ -33,7 +33,7 @@ export default function ExportP6Dialog({ versions, selected, report, onSelect, o
     </li>
   );
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(31,42,36,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 60 }} onClick={onCancel}>
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(31,42,36,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 600 }} onClick={onCancel}>
       <div className="panel" role="dialog" aria-modal="true" aria-labelledby="xer-export-title" data-testid="xer-export-dialog" onClick={e => e.stopPropagation()}
         style={{ width: 480, maxWidth: 'calc(100vw - 32px)', maxHeight: 'calc(100vh - 64px)', overflowY: 'auto', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10, fontSize: 12, color: '#5C6B60' }}>
         <b id="xer-export-title" style={{ fontSize: 14, color: '#1F2A24' }}>{tr('export.p6_title')}</b>
