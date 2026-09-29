@@ -1,13 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createStore } from '../../../projects/store.js';
-import { prep, dataDateIso } from '../../../analysis/forensics/rev.js';
+import { prepChain, dataDateIso } from '../../../analysis/forensics/rev.js';
 import { tr } from '../../../i18n/index.js';
 import { tiaStore } from '../../../analysis/forensics/tia.js';
 
 // Revisions of the open project for the forensic screens: every saved version of the session
 // project, oldest first, with the working state standing in for the open version.
 // → { revs: [{ key, label, cutoff, file, project, startDate }], loading, open }
-const cache = new Map(); // project object → revs (tab switches do not reload)
+// project object → { cid, revs }: tab switches do not reload; a Save version (new open cutoff) does
+const entries = new Map();
+const openCid = () => { try { const ss = createStore({ fetchText: async () => '' }).session(); return ss ? ss.cutoff_id : null; } catch { return null; } };
+const cache = {
+  has: (p) => entries.has(p) && entries.get(p).cid === openCid(),
+  get: (p) => (cache.has(p) ? entries.get(p).revs : undefined),
+  set: (p, revs) => entries.set(p, { cid: openCid(), revs }),
+  delete: (p) => entries.delete(p),
+};
 
 // load (or reuse) the revisions of ctx.project; ctx needs { E, project, meta, startDate }. Also used by the main Agent tab.
 export async function loadRevisions(ctx) {
@@ -95,6 +103,6 @@ export function projectKey(ctx) {
 // solved revisions for the window screens; TIA proposals saved as versions are left out of the chain
 export function usePrepped(ctx) {
   const { revs: raw, loading } = useRevisions(ctx);
-  const revs = useMemo(() => (raw || []).filter(r => !r.tia).map(r => { try { const p = prep(r); return { ...p, ddIso: dataDateIso(p) }; } catch { return null; } }).filter(Boolean), [raw]);
-  return { revs, raw: raw || [], loading };
+  const { revs, skipped } = useMemo(() => { const c = prepChain((raw || []).filter(r => !r.tia)); return { revs: c.revs.map(p => ({ ...p, ddIso: dataDateIso(p) })), skipped: c.skipped }; }, [raw]);
+  return { revs, raw: raw || [], loading, skipped };
 }
