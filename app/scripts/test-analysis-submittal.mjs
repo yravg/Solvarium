@@ -1,7 +1,7 @@
 // Submittal gate suite (T-57-06): scheme scores → disposition and deficiency list. Usage: npm run test:submittal
 import * as E from '../src/engine/engine.js';
 import { runDcma } from '../src/agent/dcma.js';
-import { scoreSubmission, deficiencyCsv, deficiencyMd, DEFAULT_GATES } from '../src/analysis/reports/portfolio.js';
+import { scoreSubmission, deficiencyCsv, deficiencyMd, DEFAULT_GATES, submittalStore, submittalRecord, checkGates, SUBMITTAL_CAP } from '../src/analysis/reports/portfolio.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -25,6 +25,17 @@ ok(d0.ids.length === 10 && d0.more === 4, 'at most 10 example IDs, with the rest
 const csv = deficiencyCsv(hs, { name: 'X', rev: 'r1' }), md = deficiencyMd(hs, { name: 'X', rev: 'r1' });
 ok(/Threshold,Measured/.test(csv) && /A1 A2 .* \+4/.test(csv), 'CSV has threshold, measured and IDs');
 ok(/\*\*Hard stop\*\*/.test(md) && md.split('\n').filter(l => l.startsWith('| ')).length === hs.deficiencies.length + 1, 'Markdown table: one row per deficiency, hard stop tagged');
+
+console.log('stored records');
+{ const m = {}, st = submittalStore({ getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = String(v); } });
+  const rec = submittalRecord({ rev: 'Update 3', file: 'u3.xer', received: '01/10/2026 09:00', res: hs });
+  ok(rec.id && rec.scheme === DEFAULT_GATES.name && rec.disposition === 'Return' && rec.res.deficiencies[0].hardStop && 'threshold' in rec.res.deficiencies[0], 'submittal record keeps file, scheme, score, disposition and the deficiency records');
+  for (let i = 0; i < SUBMITTAL_CAP + 3; i++) st.add('p1', { ...rec, id: 'x' + i });
+  ok(st.list('p1').length === SUBMITTAL_CAP && st.list('p1')[0].id === 'x' + (SUBMITTAL_CAP + 2) && st.list('p2').length === 0, `newest first, ${SUBMITTAL_CAP} kept per project, projects kept apart`);
+  ok(st.gates('p1') === DEFAULT_GATES && /minimum score/.test(st.saveGates('p1', { ...DEFAULT_GATES, minScore: 140 }).error) && /unknown hard-stop/.test(checkGates({ ...DEFAULT_GATES, hardStops: [{ check: 'nope' }] })) && st.gates('p1') === DEFAULT_GATES, 'gate rule set: defaults until saved; invalid sets refused and not stored');
+  const mine = { name: 'contract B', minScore: 80, hardStops: [{ check: 'dcma-leads', label: 'leads' }], categoryMin: { logic: 90 } };
+  ok(st.saveGates('p1', mine).ok && st.gates('p1').minScore === 80 && scoreSubmission(pass, st.gates('p1')).disposition === 'Pass', 'a saved rule set reads back and scores');
+  ok(submittalStore({ getItem: () => null, setItem: () => { throw new Error('quota'); } }).add('p', rec) === null, 'full storage → add reports null'); }
 
 console.log(fails ? `\n✗ ${fails} failed` : '\n✓ submittal suite passed');
 process.exit(fails ? 1 : 0);
