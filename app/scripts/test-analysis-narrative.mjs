@@ -1,7 +1,7 @@
 // F38 narrative + trace: slip attribution totals, exposure share, records, determinism, engine unchanged.
 // Usage: node scripts/test-analysis-narrative.mjs
 import * as E from '../src/engine/engine.js';
-import { facts, traced, trace, narrative, slipAttribution } from '../src/analysis/reports/pack.js';
+import { facts, traced, trace, narrative, slipAttribution, simFacts, exposureShare } from '../src/analysis/reports/pack.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -32,6 +32,21 @@ const nar = narrative(p2, meta, F, null);
 const attrLine = nar.sections[1].lines.find(l => /^Slip attribution/.test(l.cite));
 ok(attrLine && Object.entries(F.attr.byId).filter(([, v]) => v > 0).slice(0, 1).every(([id, v]) => attrLine.text.includes(`${id} added +${v} wd`)), 'narrative names the drivers with the same days, cited to Slip attribution');
 ok(typeof slipAttribution === 'function', 'slipAttribution exported for the collector');
+
+console.log('T-60-07 exposure share');
+const run = (extra) => simFacts({ ok: true, finish: [[100, 110, 120, 130, 140]], crit: { A25: 0.8, A29: 0.4 }, iterations: 5, seed: 42, ...extra }, START);
+const s0 = run({});
+const e0 = exposureShare(s0);
+ok(e0.basis === 'Monte Carlo' && Math.abs(e0.of('A25') - 0.8 / 1.2) < 1e-9 && e0.of('A1') === 0, 'no cost: share = criticality share (A25 ' + Math.round(e0.of('A25') * 100) + '%)');
+const s1 = run({ hasCost: true, durStats: [{ id: 'A25', costCorr: 0.2 }, { id: 'A29', costCorr: 0.6 }, { id: 'A3', costCorr: -0.4 }] });
+const e1 = exposureShare(s1);
+ok(e1.basis === 'Monte Carlo + cost' && Math.abs(e1.of('A29') - (0.4 / 1.2 + 0.75) / 2) < 1e-9 && e1.of('A3') === 0, 'with cost: criticality and cost shares averaged, negative correlation ignored');
+const all = p2.activities.reduce((s, a) => s + (e1.of(a.id) || 0), 0);
+ok(Math.abs(all - 1) < 1e-9, 'shares over all activities sum to 100%');
+ok(exposureShare(null) === null, 'no simulation → no share (shown "not run")');
+const nr = narrative(p2, meta, F, s1).sections[2].lines.find(l => /^Exposure/.test(l.cite));
+const tA29 = trace(p2, meta, F, s1, 'A29');
+ok(nr && nr.text.includes('A29 carries ' + Math.round(tA29.share * 100) + '%') && /Monte Carlo \+ cost/.test(nr.cite), 'narrative exposure line matches the trace share (' + Math.round(tA29.share * 100) + '%)');
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
