@@ -166,6 +166,10 @@ const r0 = solveTimeCpm(n0);
   const rl = solveTimeCpm(loop);
   ok(!rl.ok && rl.loops.length === 3, 'a loop in logic is reported with its 3 members');
   ok(runParity(loop).state === 'loop', 'parity state for a loop is "loop"');
+  const done = { status: 'TK_Complete', p6: { act_start_date: '2024-10-07 08:00', act_end_date: '2024-10-08 17:00', remain_drtn_hr_cnt: '0' } };
+  const cl = networkFromXer(xer({ tasks: [{ code: 'A', h: 8, ...done }, { code: 'B', h: 8, ...done }, { code: 'C', h: 8 }], links: [['A', 'B'], ['B', 'A'], ['B', 'C']] }));
+  const rc = solveTimeCpm(cl);
+  ok(rc.ok && rc.ES[code(cl, 'C')] === U(2024, 10, 14, 8), 'a loop made only of completed activities carries no logic: scheduled, C starts at the data date');
 }
 
 console.log('P6 late-date moments');
