@@ -691,6 +691,13 @@ export default {
   'projects.ask_the_agent': 'Ask the agent',
   'projects.demo_ask_agent': 'Demo · open your own project to ask the agent about it',
   'projects.ask_about_project': 'Why is {name} at score {score} with {slip} wd slip at {rev}, and what should I check first?',
+  'projects.gate_scheme': 'Scheme',
+  'projects.hard_stops_fail_returns': 'Hard stops · a fail returns the submittal whatever the score',
+  'projects.category_min_none': 'none',
+  'projects.category_min_for': 'Minimum score for {cat}',
+  'projects.save_gates': 'Save gates',
+  'projects.gates_saved': 'Gate rules saved · {name}',
+  'projects.demo_gates_saved': 'Demo · gate rules are saved per project on your own projects',
   // quality
   'quality.1_pick_scheme': '1 Pick scheme',
   'quality.4_drill_down_to_activities': '4 Drill-down to activities',
