@@ -714,6 +714,8 @@ export default {
   'quality.export': 'Export',
   'quality.export_2': '⤓ Export',
   'quality.scorecard_md': '⤓ Scorecard .md',
+  'quality.show_all_n': 'Show all {n}',
+  'quality.show_first_n': 'Show the first {n}',
   'quality.fail': 'fail {v0} {v1}',
   'quality.fail_2': '{fail} fail',
   'quality.fail_3': 'fail',
