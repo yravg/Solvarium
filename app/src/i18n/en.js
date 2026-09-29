@@ -1434,6 +1434,8 @@ export default {
   'risk.impact_most_likely_wd': 'impact · most-likely wd',
   'risk.import': '⤒ Import',
   'risk.import_csv': '⤒ Import CSV',
+  'risk.inputs_not_saved': 'Could not save the ranges: browser storage is full. Nothing was changed.',
+  'risk.import_csv_only': 'Only .csv files can be imported here. Save the sheet as CSV first; nothing was changed.',
   'risk.in_marine_work_standby_is_often_the': '. In marine work standby is often the larger sum; compare once rates are confirmed.',
   'risk.included': 'included',
   'risk.included_in_programme': 'included in programme',
