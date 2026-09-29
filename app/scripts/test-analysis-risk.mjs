@@ -162,6 +162,8 @@ const badIn = txt(M.renderToString(M.createElement(M.RISK.inputs, { ctx: mkCtx('
 ok(badIn.includes('A24: O (9) is greater than ML (4)') && /disabled=""[^>]*data-testid="risk-inputs-save"|data-testid="risk-inputs-save"[^>]*disabled/.test(badIn), 'Inputs: O > ML names the activity and Save is blocked');
 ok(/\d+ unmodelled · deterministic/.test(badIn), 'Inputs: pre-run summary shows the unmodelled count');
 const corrIn = txt(M.renderToString(M.createElement(M.RISK.inputs, { ctx: mkCtx('inputs', { risk: { inputs, groups: [{ id: 'G1', acts: g, rho: 0.8 }], result: rcorr } }, P) })));
+{ const bad = txt(M.renderToString(M.createElement(M.RISK.inputs, { ctx: mkCtx('inputs', { risk: { inputs, groups: [{ id: 'G1', acts: ['A25', 'A26'], rho: 0.9 }, { id: 'G2', acts: ['A26', 'A27'], rho: 0.9 }, { id: 'G3', acts: ['A25', 'A27'], rho: -0.9 }] } }, P) })));
+  ok(bad.includes('Run blocked: the correlation strengths contradict each other') && /A25–A26 0\.90 → 0\.4\d/.test(bad), 'Inputs: contradicting groups show a run-blocked message with the nearest valid values'); }
 ok(corrIn.includes('P80 with correlation') && corrIn.includes('without'), 'Inputs: P80 with and without correlation shown after a run');
 
 console.log('F26 register');

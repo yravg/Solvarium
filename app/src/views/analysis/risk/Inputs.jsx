@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { RiskStyle, riskState, modelStore, currentResult, templateInputs, download, fmtFinish, pctS } from './common.jsx';
+import { RiskStyle, riskState, modelStore, matrixProblem, currentResult, templateInputs, download, fmtFinish, pctS } from './common.jsx';
 import { riskTags, riskCaption } from './Results.jsx';
 import { checkOmlp, DISTS, pct } from '../../../analysis/risk/sample.js';
 import { tr } from '../../../i18n/index.js';
@@ -114,6 +114,7 @@ function Groups({ ctx, st }) {
           {bad.length ? <span className="tag warn sm" data-testid="risk-group-missing" style={{ gridColumn: '2 / 4', justifySelf: 'start' }}>{tr('risk.missing_left_out', { v0: bad.join(', ') })}</span> : null}</div>;
       })}
       {!st.groups.length ? <div className="cap" style={{ padding: '6px 14px' }}>{tr('risk.no_groups_activity_uncertainties_are')}</div> : null}
+      {matrixProblem(st.groups) ? <div className="mono" data-testid="risk-corr-inconsistent" style={{ padding: '4px 14px', fontSize: 10.5, color: '#B23A20' }}>{matrixProblem(st.groups)}</div> : null}
       <div style={{ padding: '6px 14px 8px 14px', fontSize: 11 }} data-testid="risk-corr-effect">{effect ? <>{tr('risk.p80_with_correlation')}{' '}<b className="mono">{fmtFinish(ctx.startDate, effect.with, 'd')}</b>{' '}{tr('risk.without')}{' '}<b className="mono">{fmtFinish(ctx.startDate, effect.without, 'd')}</b>{' '}{tr('risk.same_seed', { seed: res.seed })}</> : <span className="cap">{tr('risk.run_with_at_least_one_group_to_see_p80')}</span>}</div>
 
       <div className="hd" style={{ borderTop: '1px solid #EAE0CC' }}><span className="lbl">{tr('risk.conditional_branches')}</span><span className="cap">{tr('risk.fragnet_inserted_after_an_activity_when')}</span><div style={{ flexGrow: 1 }} /><button type="button" className="btn cream sm" onClick={() => set({ branches: [...st.branches, { id: 'B' + (st.branches.length + 1), name: 'Rework loop', prob: 0.2, after: '', o: 2, ml: 4, p: 8 }] })}>{tr('risk.branch')}</button></div>

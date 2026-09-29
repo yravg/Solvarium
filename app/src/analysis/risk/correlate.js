@@ -90,3 +90,64 @@ export function riskModelStore(store, cid) {
     deleteBranch: id => store.deleteRecord(cid, BRANCH_KIND, id),
   };
 }
+
+// ---------------------------------------------------------------- matrix consistency (F31)
+// Groups imply a pairwise matrix over their members. It cannot be simulated when one pair gets two different
+// strengths from two groups, or when the strengths contradict each other (A~B and B~C strongly positive, A~C
+// strongly negative): the implied normal-copula matrix is then not positive semi-definite.
+export const spearmanFor = r => 6 / Math.PI * Math.asin(Math.max(-1, Math.min(1, r / 2)));
+
+// Symmetric eigen-decomposition (cyclic Jacobi). Small n only: members of correlation groups.
+export function eigSym(A) {
+  const n = A.length, a = A.map(r => r.slice()), V = a.map((_, i) => a.map((__, j) => +(i === j)));
+  for (let sweep = 0; sweep < 100; sweep++) {
+    let off = 0;
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) off += a[i][j] * a[i][j];
+    if (off < 1e-20) break;
+    for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) {
+      if (Math.abs(a[p][q]) < 1e-15) continue;
+      const th = (a[q][q] - a[p][p]) / (2 * a[p][q]), t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1));
+      const c = 1 / Math.sqrt(t * t + 1), s = t * c;
+      for (let k = 0; k < n; k++) { const x = a[k][p], y = a[k][q]; a[k][p] = c * x - s * y; a[k][q] = s * x + c * y; }
+      for (let k = 0; k < n; k++) { const x = a[p][k], y = a[q][k]; a[p][k] = c * x - s * y; a[q][k] = s * x + c * y; }
+      for (let k = 0; k < n; k++) { const x = V[k][p], y = V[k][q]; V[k][p] = c * x - s * y; V[k][q] = s * x + c * y; }
+    }
+  }
+  return { values: a.map((r, i) => r[i]), vectors: V };
+}
+
+// groups → { ids, rho (Spearman, 0 = unrelated), conflicts: [{ a, b, groups: [id, id], values: [ρ, ρ] }] }
+export function groupMatrix(groups) {
+  const ids = [...new Set((groups || []).flatMap(g => g.acts || []))], at = new Map(ids.map((id, i) => [id, i]));
+  const rho = ids.map((_, i) => ids.map((__, j) => +(i === j))), from = {}, conflicts = [];
+  for (const g of groups || []) {
+    const m = [...new Set(g.acts || [])];
+    for (let x = 0; x < m.length; x++) for (let y = x + 1; y < m.length; y++) {
+      const i = at.get(m[x]), j = at.get(m[y]), k = i < j ? i + ':' + j : j + ':' + i, v = +g.rho || 0;
+      if (from[k] && from[k].v !== v) conflicts.push({ a: m[x], b: m[y], groups: [from[k].id, g.id], values: [from[k].v, v] });
+      else if (!from[k]) { from[k] = { id: g.id, v }; rho[i][j] = rho[j][i] = v; }
+    }
+  }
+  return { ids, rho, conflicts };
+}
+
+// → { ok, conflicts, minEig, ids, rho, suggestion: null | { rho (valid Spearman matrix, 2 dp), changes: [{ a, b, from, to }] } }
+// Suggestion: clip negative eigenvalues of the normal-copula matrix, rescale to a unit diagonal (Rebonato–Jäckel),
+// convert back to Spearman. ponytail: one clip-and-rescale pass, not Higham's alternating projections; enough
+// for a "nearest valid" hint on a handful of members, run Higham if planners need the true nearest matrix.
+export function checkMatrix(groups) {
+  const { ids, rho, conflicts } = groupMatrix(groups);
+  const R = rho.map(r => r.map(pearsonFor)), n = ids.length;
+  const { values, vectors } = n ? eigSym(R) : { values: [], vectors: [] };
+  const minEig = n ? Math.min(...values) : 1;
+  let suggestion = null;
+  if (minEig < -1e-9) {
+    const lam = values.map(v => Math.max(v, 0.01));
+    const B = ids.map((_, i) => ids.map((__, j) => { let s = 0; for (let k = 0; k < n; k++) s += vectors[i][k] * lam[k] * vectors[j][k]; return s; }));
+    const S = B.map((r, i) => r.map((v, j) => (i === j ? 1 : Math.trunc(spearmanFor(v / Math.sqrt(B[i][i] * B[j][j])) * 100) / 100)));
+    const changes = [];
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (Math.abs(S[i][j] - rho[i][j]) >= 0.005) changes.push({ a: ids[i], b: ids[j], from: rho[i][j], to: S[i][j] });
+    suggestion = { rho: S, changes };
+  }
+  return { ok: !conflicts.length && minEig >= -1e-9, conflicts, minEig, ids, rho, suggestion };
+}

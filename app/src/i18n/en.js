@@ -1452,6 +1452,8 @@ export default {
   'risk.register_not_saved': 'Register not saved to the project version: {error}',
   'risk.model_not_saved': 'Groups and branches not saved to the project version: {error}',
   'risk.missing_left_out': 'missing: {v0} · left out of the run',
+  'risk.corr_conflict': 'Run blocked: {a} and {b} are in {g1} at {v1} and in {g2} at {v2}. Give the pair one strength, or take one of them out of a group.',
+  'risk.corr_inconsistent': 'Run blocked: the correlation strengths contradict each other and cannot all hold at once. Nearest valid values: {v0}. Change the strengths, then run again.',
   'risk.proposed_risk_stay_off_the_map_until': '{nProp} proposed risk{v1} stay off the map until accepted. Click a cell to filter the register.',
   'risk.ranked_by': 'ranked by {method}',
   'risk.rates_are_placeholders': 'rates are placeholders',
