@@ -149,6 +149,9 @@ function Limits({ ctx, W, ops, h, series }) {
   );
 }
 
+// Agent proposal for one weather delay row (weatherDelays output): lag_before edits, pending until Accept.
+export const delayProposal = x => ({ summary: x.summary, edits: x.edits, kind: 'weather_lag', scenarioName: x.summary });
+
 function Delays({ ctx, W, ops, h }) {
   const basis = (ctx.an.risk || {}).wxBasis === 'p50' ? 'p50' : 'p90';
   const al = W.ws.allowances();
@@ -175,7 +178,7 @@ function Delays({ ctx, W, ops, h }) {
           {!x ? <span className="cap">{tr('risk.wx_no_downtime')}</span> : x.within ? <b className="mono" style={{ color: '#1F7A4D' }} data-testid="wx-within">{tr('risk.wx_within_allowance')}</b> : <b className="mono" style={{ color: '#B23A20' }} data-testid="wx-delay-days">{x.delay} d</b>}
           <button type="button" className="btn cream sm" data-testid="wx-propose" disabled={!x || x.within || !ctx.proposeEdits}
             title={!x || x.within ? tr('risk.wx_nothing_to_propose') : !ctx.proposeEdits ? tr('risk.wx_propose_unavailable') : x.summary}
-            onClick={() => ctx.proposeEdits({ summary: x.summary, edits: x.edits, kind: 'weather_lag' })}>{tr('risk.wx_propose_delay')}</button>
+            onClick={() => { if (!ctx.proposeEdits(delayProposal(x))) ctx.toast(tr('risk.wx_propose_unavailable')); }}>{tr('risk.wx_propose_delay')}</button>
         </div>;
       })}
     </div>
