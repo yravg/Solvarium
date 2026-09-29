@@ -370,6 +370,7 @@ export default {
   'forensics.save_at_least_two_versions_of_this': 'Save at least two versions of this project to run a half-step.',
   'forensics.save_at_least_two_versions_of_this_2': 'Save at least two versions of this project (one per month end) to run the monthly metrics.',
   'forensics.save_at_least_two_versions_of_this_3': 'Save at least two versions of this project to see trends across revisions.',
+  'forensics.save_another_version_trends': 'Save another version to see trends',
   'forensics.save_at_least_two_versions_of_this_4': 'Save at least two versions of this project to see update windows.',
   'forensics.save_at_least_two_versions_of_this_5': 'Save at least two versions of this project to trace the longest path per window.',
   'forensics.save_at_least_two_versions_of_this_6': 'Save at least two versions of this project to split progress from revisions.',
