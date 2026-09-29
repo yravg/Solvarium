@@ -1742,6 +1742,7 @@ export default {
   'risk.wx_within_allowance': '0 hari keterlambatan — dalam allowance',
   'risk.wx_nothing_to_propose': 'Tidak ada usulan: downtime muat dalam allowance',
   'risk.wx_propose_unavailable': 'Buka jadwal di tampilan utama untuk mengirim usulan ke agen',
+  'risk.wx_report_md': '↓ Laporan .md',
   'risk.wx_propose_delay': 'Usulkan keterlambatan',
   'risk.wx_unknown_activity': 'Tidak ada aktivitas {id} di jadwal ini',
   'risk.wx_empty': 'Impor data hindcast (CSV) untuk mensimulasikan jendela cuaca',
