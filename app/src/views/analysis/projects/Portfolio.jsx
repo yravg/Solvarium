@@ -187,11 +187,13 @@ export default function Portfolio({ ctx }) {
   const nSel = pRows.filter(r => r.sel).length;
   const setProg = (patch) => ctx.setAn('reports', b => ({ progress: { ...(b.progress && b.progress.pid === ctx.store.openId ? b.progress : prog), ...patch } }));
   const toggle = (id) => real && setProg({ sel: prog.sel.includes(id) ? prog.sel.filter(x => x !== id) : [...prog.sel, id] });
+  // Return sheets carry the project code and round (the open version's data date); a mismatching return is refused.
+  const retTag = () => { const row = (ctx.store.rows || []).find(r => r.id === ctx.store.openId); const c = row && latestCutoff(row); return { projectCode: (row && row.code) || '', round: (c && c.cutoff_date) || '' }; };
   const onReturn = async (e) => {
     const f = e.target.files && e.target.files[0]; e.target.value = '';
     if (!f || !ctx.project) return;
-    try { const ps = proposalsFromCsv(await f.text(), ctx.project); setProg({ rows: ps, sel: ps.map(p => p.id), file: f.name }); ctx.toast(tr('projects.proposals_from_nothing_written_yet', { length: ps.length, name: f.name })); }
-    catch (err) { ctx.toast(f.name + ': ' + err.message); }
+    try { const ps = proposalsFromCsv(await f.text(), ctx.project, retTag()); setProg({ rows: ps, sel: ps.map(p => p.id), file: f.name }); ctx.toast(tr('projects.proposals_from_nothing_written_yet', { length: ps.length, name: f.name }) + (ps.skipped.length ? ' · ' + tr('projects.return_rows_skipped', { n: ps.skipped.length }) : '')); }
+    catch (err) { ctx.toast(f.name + ': ' + (err.code ? tr('projects.return_err_' + err.code.replace('-', '_'), err.args) : err.message)); }
   };
   const accept = async () => {
     if (!real) return ctx.toast(tr('projects.demo_accepting_writes_a_new_revision_on'));
@@ -363,7 +365,7 @@ export default function Portfolio({ ctx }) {
             ))}
             {real ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 32, fontSize: 11.5 }}>
-                <button className="btn sm" type="button" disabled={!ctx.project} onClick={() => download((ctx.meta.name || 'project').replace(/\W+/g, '-') + '-return.csv', returnTemplateCsv(ctx.project), 'text/csv')}>{tr('projects.return_template')}</button>
+                <button className="btn sm" type="button" disabled={!ctx.project} onClick={() => download((ctx.meta.name || 'project').replace(/\W+/g, '-') + '-return.csv', returnTemplateCsv(ctx.project, retTag()), 'text/csv')}>{tr('projects.return_template')}</button>
                 <button className="btn sm" type="button" disabled={!ctx.project} onClick={() => retRef.current && retRef.current.click()}>{tr('projects.import_return')}</button>
                 <input ref={retRef} type="file" accept=".csv,.txt" style={{ display: 'none' }} onChange={onReturn} />
               </div>
