@@ -161,6 +161,8 @@ export function scheduleSig(project) {
 }
 const costSig = cost => (cost ? fnv1a(JSON.stringify(cost)) : null);
 const openCid = ctx => (ctx.isDemo ? null : baseOf(ctx).cid);
+// Last stored run of a mode on the open Projects-store version (confidence + criticality records, no iterations), or null.
+export const storedRun = (ctx, mode = 'pre') => { const cid = openCid(ctx); return cid ? resultsStore(records(), cid).read(mode) : null; };
 // A result is stale when the project version, the schedule, the revision or the cost inputs changed since its run.
 export function isStale(ctx, res) {
   const s = res && res.stamp;
