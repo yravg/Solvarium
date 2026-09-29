@@ -136,6 +136,7 @@ export const SECTIONS = {
     const rt = await pg.evaluate(async (text) => { const m = await import('/src/io/xer.js'); const r = m.roundTrip(text); return { ok: r.ok, counts: r.counts, mismatches: r.mismatches }; }, xer);
     ok(rt.ok && rt.counts.activities > 0, 'round-trip check: ' + rt.counts.activities + ' activities, zero differences ' + JSON.stringify(rt.mismatches));
     await pg.setInputFiles('[data-testid="import-input"]', file);
+    await pg.click('[data-testid="import-preview-confirm"]');
     await pg.waitForSelector('[data-testid="import-panel"]', { timeout: 60000 });
     const acts = ((await pg.locator('[data-testid="import-panel"]').innerText()).match(/ACTIVITIES\s+(\d+)/i) || [])[1];
     ok(+acts === rt.counts.activities, 're-import shows the same ' + acts + ' activities');
@@ -594,6 +595,7 @@ SECTIONS.scorecard = async function (pg, ok) {
   }
   for (const [k, name] of [['xer', 'riv.xer'], ['spj', 'riv.json'], ['xlsx', 'riv.xlsx'], ['sm', 'riv.sm']]) {
     await pg.setInputFiles('[data-testid="import-input"]', { name, mimeType: 'application/octet-stream', buffer: files[k] });
+    await pg.click('[data-testid="import-preview-confirm"]');
     await pg.waitForSelector('[data-testid="import-panel"]', { timeout: 60000 });
     await pg.locator('[data-testid="import-panel"] button[title="Close"]').click();
     const a = await scoreOf(pg), b = await scoreOf(pg);
@@ -1215,6 +1217,65 @@ SECTIONS.receive = async function (pg, ok) {
   };
   await refused('notes.txt', Buffer.from('just some meeting notes, not a schedule'), /cannot be received/, 'an unsupported file');
   await refused('broken.json', Buffer.from('{"activities": [ {"id": '), /malformed/i, 'a malformed JSON');
+};
+
+// T-21-01 / T-21-10: a schedule file picked in the header import, or attached in the agent, opens an import preview
+// that names the detected format (P6 XER, P6 XML, MS Project XML) with its counts and warnings before anything
+// loads; Cancel leaves the open project as it was, Import loads it; a random XML and an empty file are refused
+// with the reason and the open project is left unchanged
+const P6_XML_MINI = `<?xml version="1.0" encoding="UTF-8"?>
+<APIBusinessObjects xmlns="http://xmlns.oracle.com/Primavera/P6/V19.12/API/BusinessObjects" version="19.12">
+<Calendar><ObjectId>7</ObjectId><Name>Std 5d</Name><Type>Global</Type><IsDefault>1</IsDefault><HoursPerDay>8</HoursPerDay>
+<StandardWorkWeek>${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((d, i) => `<StandardWorkHours><DayOfWeek>${d}</DayOfWeek>${i === 0 || i === 6 ? '' : '<WorkTime><Start>08:00:00</Start><Finish>16:59:00</Finish></WorkTime>'}</StandardWorkHours>`).join('')}</StandardWorkWeek></Calendar>
+<Project><ObjectId>1</ObjectId><Id>XP</Id><Name>Xml project</Name><DataDate>2024-10-14T08:00:00</DataDate><PlannedStartDate>2024-10-14T08:00:00</PlannedStartDate><ActivityDefaultCalendarObjectId>7</ActivityDefaultCalendarObjectId>
+<WBS><ObjectId>20</ObjectId><Code>W1</Code><Name>Works</Name></WBS>
+${[[101, 'A10', 16], [102, 'A20', 8], [103, 'A30', 8], [104, 'M99', 0]].map(([id, c, h]) => `<Activity><ObjectId>${id}</ObjectId><Id>${c}</Id><Name>Xml ${c}</Name><Type>${h ? 'Task Dependent' : 'Finish Milestone'}</Type><Status>Not Started</Status><CalendarObjectId>7</CalendarObjectId><WBSObjectId>20</WBSObjectId><PlannedDuration>${h}</PlannedDuration><RemainingDuration>${h}</RemainingDuration></Activity>`).join('')}
+${[[1, 101, 102], [2, 101, 103], [3, 102, 104], [4, 103, 104]].map(([id, a, b]) => `<Relationship><ObjectId>${id}</ObjectId><PredecessorActivityObjectId>${a}</PredecessorActivityObjectId><SuccessorActivityObjectId>${b}</SuccessorActivityObjectId><Type>Finish to Start</Type><Lag>0</Lag></Relationship>`).join('')}
+</Project></APIBusinessObjects>`;
+const MSP_XML_MINI = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Project xmlns="http://schemas.microsoft.com/project"><SaveVersion>14</SaveVersion><Name>Msp demo</Name><StartDate>2024-10-14T08:00:00</StartDate><StatusDate>2024-10-14T08:00:00</StatusDate><MinutesPerDay>480</MinutesPerDay><CalendarUID>1</CalendarUID>
+<Calendars><Calendar><UID>1</UID><Name>Standard</Name><IsBaseCalendar>1</IsBaseCalendar><WeekDays>${[1, 2, 3, 4, 5, 6, 7].map(d => `<WeekDay><DayType>${d}</DayType><DayWorking>${d > 1 && d < 7 ? 1 : 0}</DayWorking>${d > 1 && d < 7 ? '<WorkingTimes><WorkingTime><FromTime>08:00:00</FromTime><ToTime>17:00:00</ToTime></WorkingTime></WorkingTimes>' : ''}</WeekDay>`).join('')}</WeekDays></Calendar></Calendars>
+<Tasks><Task><UID>0</UID><ID>0</ID><Name>Msp demo</Name><OutlineLevel>0</OutlineLevel><Summary>1</Summary></Task><Task><UID>1</UID><ID>1</ID><Name>Phase 1</Name><OutlineLevel>1</OutlineLevel><Summary>1</Summary><WBS>1</WBS></Task>
+<Task><UID>2</UID><ID>2</ID><Name>Msp Dig</Name><OutlineLevel>2</OutlineLevel><WBS>1.1</WBS><Duration>PT16H0M0S</Duration></Task>
+<Task><UID>3</UID><ID>3</ID><Name>Msp Pour</Name><OutlineLevel>2</OutlineLevel><WBS>1.2</WBS><Duration>PT8H0M0S</Duration><PredecessorLink><PredecessorUID>2</PredecessorUID><Type>1</Type><LinkLag>0</LinkLag><LagFormat>5</LagFormat></PredecessorLink></Task>
+<Task><UID>4</UID><ID>4</ID><Name>Msp Cure</Name><OutlineLevel>2</OutlineLevel><WBS>1.3</WBS><Duration>PT8H0M0S</Duration><PredecessorLink><PredecessorUID>3</PredecessorUID><Type>1</Type><LinkLag>0</LinkLag><LagFormat>5</LagFormat></PredecessorLink></Task>
+<Task><UID>5</UID><ID>5</ID><Name>Msp Done</Name><OutlineLevel>1</OutlineLevel><WBS>2</WBS><Duration>PT0H0M0S</Duration><Milestone>1</Milestone><PredecessorLink><PredecessorUID>4</PredecessorUID><Type>1</Type><LinkLag>0</LinkLag><LagFormat>5</LagFormat></PredecessorLink></Task></Tasks>
+</Project>`;
+SECTIONS.importpreview = async function (pg, ok) {
+  await openDemo(pg, 'DEMO-RIV');
+  const g0 = await ganttSnap(pg);
+  const xer = await (await exportDl(pg, 'xer')).path();
+  const P = pg.locator('[data-testid="import-preview"]');
+  const shown = async () => { await P.waitFor(); return { fmt: await P.locator('[data-testid="import-preview-format"]').innerText(), counts: await P.locator('[data-testid="import-preview-counts"]').innerText() }; };
+  const pick = async (file) => { await pg.setInputFiles('[data-testid="import-input"]', file); return shown(); };
+  let p = await pick(xer);
+  ok(p.fmt === 'Primavera P6 XER' && /^\d+ activities · \d+ links · data date \S/.test(p.counts), 'a picked .xer is previewed before anything loads: ' + p.fmt + ' · ' + p.counts);
+  ok(/WARNINGS/.test(await P.locator('[data-testid="import-preview-warnings"]').innerText()), 'the preview lists the reader warnings (or says there are none)');
+  await pg.click('[data-testid="import-preview-cancel"]');
+  await P.waitFor({ state: 'detached' });
+  ok(await ganttSnap(pg) === g0 && !(await pg.locator('[data-testid="import-panel"]').count()), 'Cancel closes the preview and the open project is unchanged');
+  let gLast = g0;
+  for (const [name, body, want, row, links] of [['plan-p6.xml', P6_XML_MINI, 'Primavera P6 XML', 'Xml A10', 4], ['plan-msp.xml', MSP_XML_MINI, 'MS Project XML', 'Msp Dig', 3]]) {
+    p = await pick({ name, mimeType: 'text/xml', buffer: Buffer.from(body) });
+    ok(p.fmt === want && new RegExp('^4 activities · ' + links + ' links').test(p.counts), name + ' is detected as ' + p.fmt + ' · ' + p.counts);
+    await pg.click('[data-testid="import-preview-confirm"]');
+    await pg.waitForSelector('[data-testid="import-panel"]');
+    await pg.locator('[data-testid="import-panel"] button[title="Close"]').click();
+    gLast = await ganttSnap(pg);
+    ok(gLast.includes(row) && gLast !== g0, 'Import loads ' + name + ' into the Gantt (' + row + ' shown)');
+  }
+  for (const [name, body, why] of [['random.xml', '<note><to>Tove</to><body>Not a schedule</body></note>', /random\.xml: /], ['empty.xer', '', /empty\.xer: /]]) {
+    await pg.setInputFiles('[data-testid="import-input"]', { name, mimeType: 'application/octet-stream', buffer: Buffer.from(body) });
+    await pg.waitForFunction(re => new RegExp(re).test(document.querySelector('.gtop').innerText), why.source, { timeout: 10000 });
+    const msg = (await pg.locator('.gtop').innerText()).split('\n').find(l => why.test(l)) || '';
+    ok(msg && !(await P.count()) && (await ganttSnap(pg)).includes('Msp Dig'), name + ' is refused with "' + msg.slice(0, 90) + '" and the open project is unchanged');
+  }
+  await pg.click('.gt-tabs button:has-text("Agent")');
+  await pg.setInputFiles('[data-testid="agent-attach"]', xer);
+  p = await shown();
+  ok(p.fmt === 'Primavera P6 XER', 'the agent 📎 attach opens the same preview: ' + p.fmt + ' · ' + p.counts);
+  await pg.click('[data-testid="import-preview-cancel"]');
+  await P.waitFor({ state: 'detached' });
 };
 
 // run the named sections (all when none) in fresh contexts; ok(cond, msg) reports, errors collects page errors

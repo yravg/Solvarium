@@ -43,6 +43,7 @@ for (const [tag, file] of FILES) {
   errors.length = 0;
   const t0 = Date.now();
   await page.setInputFiles('[data-testid="import-input"]', file);
+  await page.click('[data-testid="import-preview-confirm"]');
   await page.waitForSelector('[data-testid="import-panel"]', { timeout: 60000 });
   const tPanel = Date.now() - t0;
   // measure main-thread responsiveness right after import: a trivial evaluate should return quickly
