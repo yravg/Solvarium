@@ -7,6 +7,8 @@ import { runDcma14, constraintMap, drillRows, dcmaReportHtml, DEFAULT_THRESHOLDS
 import { writeXlsx, download, XLSX_MIME } from '../../../analysis/quality/xlsx.js';
 import { tr } from '../../../i18n/index.js';
 
+const DRILL_PAGE = 25; // drill-down rows shown before "Show all N"
+
 // Assurance · Quality (Quality.dc.html, F05–F07): logic integrity guards, DCMA 14-point with drill-down,
 // per-project thresholds and the P6 constraint mapping. Riverside demo = artboard values; a real project is computed.
 const COLS = '22px minmax(0, 1fr) 54px 54px 58px 78px 206px 48px';
@@ -79,6 +81,7 @@ export default function Quality({ ctx }) {
   const eff = { ...DEFAULT_THRESHOLDS, ...model.thresholds };
   const [open, setOpen] = useState(((ctx.an && ctx.an.quality) || {}).openRow ?? (model.demo ? model.open : null));
   const [draft, setDraft] = useState(null);
+  const [allOf, setAllOf] = useState(null); // DCMA row number whose drill-down shows every item
   const val = k => (draft && draft[k] != null ? draft[k] : THRESHOLD_ROWS.find(t => t.key === k).fmt(eff[k]));
   const nOver = Object.keys(model.thresholds).filter(k => model.thresholds[k] !== DEFAULT_THRESHOLDS[k]).length;
 
@@ -174,14 +177,20 @@ export default function Quality({ ctx }) {
                         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '5px 10px' }}><span className="lbl">{tr('quality.drill_down_2', { length: r.drill.length, v1: r.links ? 'link' : 'activit', v2: r.links ? (r.drill.length === 1 ? '' : 's') : (r.drill.length === 1 ? 'y' : 'ies'), v3: r.key === 'fs' ? tr('quality.not_fs') : ' = numerator' })}</span><div style={{ flexGrow: 1 }} /><button type="button" className="btn ghost sm" data-testid="dcma-drill-gantt" onClick={() => focus(ctx, r.drill.map(x => x.id), String(r.no).padStart(2, '0') + ' ' + r.name)}>{tr('forensics.show_in_gantt')}</button><span className="mono" style={{ fontSize: 10, color: '#8A8264' }}>{tr('quality.sheet_row', { sheet: r.sheet, length: r.drill.length, v2: r.drill.length === 1 ? '' : 's' })}</span></div>
                         <div className="tr h" style={{ gridTemplateColumns: DCOLS, padding: '0 10px' }}><span>ID</span><span>{tr('quality.name')}</span><span>{tr('quality.calendar')}</span><span>EF</span><span>LF</span><span className="n">{r.valueHead || tr('quality.tf_own_cal')}</span><span></span></div>
                         <div style={{ maxHeight: 220, overflow: 'auto' }}>
-                          {r.drill.map((x, j) => (
-                            <div key={x.id + j} className="tr" style={{ gridTemplateColumns: DCOLS, padding: '0 10px', ...(j === r.drill.length - 1 ? { borderBottom: 0 } : null) }}>
+                          {(allOf === r.no ? r.drill : r.drill.slice(0, DRILL_PAGE)).map((x, j, shown) => (
+                            <div key={x.id + j} className="tr" style={{ gridTemplateColumns: DCOLS, padding: '0 10px', ...(j === shown.length - 1 ? { borderBottom: 0 } : null) }}>
                               <span className="m">{x.id}</span><span>{x.name}</span><span style={{ color: '#5C6B60' }}>{x.cal}</span><span className="m">{x.ef}</span><span className="m">{x.lf}</span>
                               <span className="n" style={{ color: '#B4451F' }}>{x.value}</span>
                               <button type="button" className="lnk m" style={{ color: '#2F6B4F', textAlign: 'left' }} onClick={() => focus(ctx, x.id)}>{tr('quality.gantt')}</button>
                             </div>
                           ))}
                         </div>
+                        {r.drill.length > DRILL_PAGE ? (
+                          <div style={{ padding: '5px 10px', borderTop: '1px solid #EAE0CC' }}>
+                            <button type="button" className="lnk m" data-testid="dcma-drill-all" style={{ color: '#2F6B4F' }} onClick={() => setAllOf(allOf === r.no ? null : r.no)}>
+                              {allOf === r.no ? tr('quality.show_first_n', { n: DRILL_PAGE }) : tr('quality.show_all_n', { n: r.drill.length })}</button>
+                          </div>
+                        ) : null}
                       </div>
                     ) : null}
                   </React.Fragment>
