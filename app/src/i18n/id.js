@@ -1985,4 +1985,9 @@ export default {
   'import.open_scorecard': "Buka kartu skor kesehatan",
   'projects.import_version': "Impor sebagai versi",
   'projects.import_version_hint': "Mengimpor file jadwal (.xer, .xml P6 atau MS Project, Spider, Excel) sebagai versi berikutnya dari proyek terpilih",
+  'coverage.title': "CAKUPAN TERJEMAHAN",
+  'coverage.keys': "{n} kunci sumber",
+  'coverage.fallback': "Belum ada tabel: semua teks tampil dalam bahasa Inggris",
+  'coverage.fallback_short': "Inggris",
+  'coverage.missing': "{n} teks kembali ke bahasa Inggris",
 };

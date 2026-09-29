@@ -3,6 +3,7 @@ import React from 'react';
 import sx from '../util/sx.js';
 import ParityBadge from '../projects/ParityBadge.jsx';
 import DcmaDrill from './DcmaDrill.jsx';
+import TranslationCoverage from './TranslationCoverage.jsx';
 
 const mono = "'IBM Plex Mono',monospace";
 const card = { background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8 };
@@ -274,6 +275,7 @@ export default function ValidationTab({ v }) {
             ))}
           </div>
         </div>
+        <TranslationCoverage />
       </div>
     </div>
   );

@@ -9,7 +9,7 @@ import _traverse from '@babel/traverse';
 import en from '../src/i18n/en.js';
 import id from '../src/i18n/id.js';
 import { GLOSSARY } from '../src/i18n/glossary.js';
-import { fmt, localeFromNavigator, LOCALES } from '../src/i18n/index.js';
+import { fmt, localeFromNavigator, LOCALES, translationCoverage } from '../src/i18n/index.js';
 import { AREAS, ANALYSIS_TABS, makeAnalysisContext } from '../src/analysis/context.js';
 const traverse = _traverse.default;
 
@@ -54,6 +54,7 @@ const tmp = mkdtempSync(join(here, '../node_modules/.an-i18n-'));
 const fwd = (p) => JSON.stringify(join(here, p).split(String.fromCharCode(92)).join('/'));
 writeFileSync(join(tmp, 'entry.jsx'), `export { REGISTRY, default as Shell } from ${fwd('../src/views/analysis/Shell.jsx')};
 export { setLocale, getLocale } from ${fwd('../src/i18n/index.js')};
+export { default as Coverage } from ${fwd('../src/views/TranslationCoverage.jsx')};
 export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';`);
 const out = join(tmp, 'bundle.mjs');
@@ -73,6 +74,21 @@ for (const tab of [...ANALYSIS_TABS, 'projects']) {
     const leak = (h1.match(KEY) || h1.match(/>[^<]*\{[a-zA-Z]\w*\}[^<]*</) || [])[0];
     ok(!h1.startsWith('THROW') && h1 !== h0 && !leak && h1.includes('Paritas lolos'), `${tab}/${sub.key} renders in id` + (leak ? ' · leak ' + leak.slice(0, 60) : h1.startsWith('THROW') ? ' · ' + h1.slice(0, 80) : ''));
   }
+}
+console.log('translation coverage (T-17-03)');
+{
+  const cov = translationCoverage({ en: { a: 'A', b: 'B', c: 'C', d: 'D' }, id: { a: 'a', b: 'b', c: 'c', d: 'd' }, fr: { a: 'x', b: 'y', c: '' } });
+  const by = Object.fromEntries(cov.map(r => [r.code, r]));
+  ok(cov.length === 12 && by.id.pct === 100 && by.fr.pct === 50 && by.fr.missing === 2 && !by.fr.fallback && by.ja.pct === 0 && by.ja.fallback && by.ar.rtl, 'fixture tables: id 100 %, fr 50 % (empty string counts as missing), ja English fallback, ar right-to-left');
+  const live = translationCoverage();
+  ok(live.find(r => r.code === 'en').pct === 100 && live.find(r => r.code === 'id').pct === 100 && live.filter(r => r.fallback).length === 10, 'live tables: en and id complete, ten locales on English fallback');
+  M.setLocale('en');
+  const h = M.renderToString(M.createElement(M.Coverage, { rows: cov }));
+  ok((h.match(/data-testid="coverage-/g) || []).length === 12 && h.includes('50%') && h.includes('dir="rtl"') && h.includes('TRANSLATION COVERAGE'), 'panel renders one row per locale with its percentage');
+  M.setLocale('id');
+  ok(M.renderToString(M.createElement(M.Coverage, { rows: cov })).includes('CAKUPAN TERJEMAHAN'), 'panel renders in Indonesian');
+  const vsrc = readFileSync(join(here, '../src/views/ValidationTab.jsx'), 'utf8');
+  ok(vsrc.includes('<TranslationCoverage />'), 'the Validation tab shows the coverage panel');
 }
 M.setLocale('ja');
 ok(render('assurance', 'parity').includes('Parity passed'), 'a locale without a table falls back to English');
