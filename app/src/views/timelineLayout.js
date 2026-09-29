@@ -1,3 +1,5 @@
+import { dayMonth, monthYear } from '../i18n/format.js';
+import { getLocale } from '../i18n/index.js';
 // Pure layout math for the vertical Timeline mode of the Gantt tab
 // (PlanLab-style: time flows DOWN the y axis, one column per lane).
 // No DOM / React here so it can be unit-tested in Node (scripts/test-timeline.mjs).
@@ -170,13 +172,13 @@ export function layoutTimeline(opts) {
       const y = TL.HEAD_H + t * ppd;
       const isMonthStart = d.getUTCDate() === 1;
       if (zoom === 'day') {
-        ticks.push({ key: 't' + t, y, day: t, label: String(d.getUTCDate()).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0'), major: dw === 1 || isMonthStart });
+        ticks.push({ key: 't' + t, y, day: t, label: dayMonth(d.getTime()), major: dw === 1 || isMonthStart });
         if (dw === 0 || dw === 6) bands.push({ key: 'b' + t, y, h: ppd });
       } else if (zoom === 'week') {
-        if (dw === 1 || t === 0) ticks.push({ key: 't' + t, y, day: t, label: String(d.getUTCDate()).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0'), major: isMonthStart || t === 0 });
+        if (dw === 1 || t === 0) ticks.push({ key: 't' + t, y, day: t, label: dayMonth(d.getTime()), major: isMonthStart || t === 0 });
         if (dw === 6 && ppd >= 6) bands.push({ key: 'b' + t, y, h: Math.min(2, win - t) * ppd });
       } else {
-        if (isMonthStart || t === 0) ticks.push({ key: 't' + t, y, day: t, label: ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][d.getUTCMonth()] + ' ' + String(d.getUTCFullYear()).slice(2), major: true });
+        if (isMonthStart || t === 0) ticks.push({ key: 't' + t, y, day: t, label: (getLocale() === 'en' ? ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][d.getUTCMonth()] + ' ' + String(d.getUTCFullYear()).slice(2) : monthYear(d.getTime())), major: true });
       }
       if (dw === 1) hlines.push({ key: 'h' + t, y, color: zoom === 'day' ? '#E0D6C2' : '#EAE0CC' });
       if (isMonthStart && t > 0) hlines.push({ key: 'hm' + t, y, color: '#D8CDB8' });

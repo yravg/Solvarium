@@ -1,0 +1,71 @@
+// T-17-08 · Locale formatter for dates and numbers on screen (Gantt axis, KPI cards, S-curve, histogram,
+// Data tab). Display only: exports (XER, Spider, Excel) never call it, so files stay identical in every language.
+// English keeps SchedMate's P6 look (15-Jul-24, 'Jul', 1,234); every other locale formats through Intl.
+import { getLocale, intlTag } from './index.js';
+
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const pad = (n) => String(n).padStart(2, '0');
+const cache = new Map();
+// ponytail: one cached Intl formatter per locale + options; enough for render loops
+const intl = (Kind, code, opts) => {
+  const k = Kind.name + code + JSON.stringify(opts);
+  if (!cache.has(k)) cache.set(k, new Kind(intlTag(code), { timeZone: Kind === Intl.DateTimeFormat ? 'UTC' : undefined, ...opts }));
+  return cache.get(k);
+};
+const parts = (f, ms) => Object.fromEntries(f.formatToParts(ms).map(p => [p.type, p.value]));
+
+/** Day date: 15-Jul-24 in English, the locale's short day-month-year elsewhere. utcMs = UTC midnight. */
+export function fmtDay(utcMs, code = getLocale()) {
+  const d = new Date(utcMs);
+  if (code === 'en') return pad(d.getUTCDate()) + '-' + MON[d.getUTCMonth()] + '-' + String(d.getUTCFullYear()).slice(-2);
+  return intl(Intl.DateTimeFormat, code, { day: '2-digit', month: 'short', year: '2-digit' }).format(d);
+}
+
+/** Month name (0-11) for axis headers: 'Jul' in English. */
+export function monthShort(m, code = getLocale()) {
+  if (code === 'en') return MON[m];
+  return intl(Intl.DateTimeFormat, code, { month: 'short' }).format(Date.UTC(2024, m, 15));
+}
+
+/** Month and year for axis headers: 'Jul 2024' in English. */
+export function monthYear(utcMs, code = getLocale()) {
+  const d = new Date(utcMs);
+  if (code === 'en') return MON[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
+  return intl(Intl.DateTimeFormat, code, { month: 'short', year: 'numeric' }).format(d);
+}
+
+/** Day and month for week ticks: 15/07 in English, the locale's order and digits elsewhere. */
+export function dayMonth(utcMs, code = getLocale()) {
+  const d = new Date(utcMs);
+  if (code === 'en') return pad(d.getUTCDate()) + '/' + pad(d.getUTCMonth() + 1);
+  return intl(Intl.DateTimeFormat, code, { day: '2-digit', month: '2-digit' }).format(d);
+}
+
+/** Number with the locale's grouping and decimal marks: 1,234.5 in English, 1.234,5 in Indonesian. */
+export function fmtNum(n, { digits, min } = {}, code = getLocale()) {
+  if (n == null || !isFinite(n)) return '—';
+  const opts = digits == null ? { maximumFractionDigits: 20 } : { maximumFractionDigits: digits, minimumFractionDigits: min ?? digits };
+  return intl(Intl.NumberFormat, code === 'en' ? 'en-GB' : code, opts).format(n);
+}
+
+/** Parse a number typed in the locale's format (Data tab inputs) → number, NaN when it is not one.
+ *  id: '1.234,5' → 1234.5, '2,5' → 2.5, and '2.5' → 2.5 (a dot not in thousands groups stays a decimal point). */
+// any script's decimal digit (Devanagari, Bengali, Arabic-Indic …) → its ASCII digit
+const ND = /\p{Nd}/u;
+const asciiDigit = (ch) => { if (ch >= '0' && ch <= '9' || !ND.test(ch)) return ch; const cp = ch.codePointAt(0); let k = 0; while (k < 9 && ND.test(String.fromCodePoint(cp - k - 1))) k++; return String(k); };
+const SPACES = /[\s\u00a0\u202f]/g;
+export function parseNum(s, code = getLocale()) {
+  if (typeof s === 'number') return s;
+  const tag = code === 'en' ? 'en-GB' : code, p = parts(intl(Intl.NumberFormat, tag, {}), 12345.6);
+  const G = (p.group || '').replace(SPACES, ''), D = p.decimal || '.';
+  let t = String(s ?? '').trim().replace(SPACES, '').replace(/−/g, '-');
+  t = [...t].map(asciiDigit).join('');
+  // thousands groups only when they look like groups: 1-3 digits, then blocks of exactly 3
+  const [int, ...frac] = t.split(D);
+  if (G && frac.length <= 1 && int.includes(G)) {
+    const g = int.replace(/^[-+]/, '').split(G);
+    if (g[0].length >= 1 && g[0].length <= 3 && g.slice(1).every(x => /^\d{3}$/.test(x))) t = int.split(G).join('') + (frac.length ? D + frac[0] : '');
+  }
+  if (D !== '.' && !t.includes('.')) t = t.replace(D, '.');
+  return /^[-+]?(\d+\.?\d*|\.\d+)$/.test(t) ? +t : NaN;
+}
