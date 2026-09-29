@@ -126,3 +126,43 @@ export function parseHindcastSeries(text) {
   if (pi < 0) warnings.push('no Tp column: wave-period limits are not checked');
   return { rows, stepH: step / H, spanDays, gaps, warnings };
 }
+
+// Rates per Projects-store version (F51): record kind 'rate', carried into the next saved version with the
+// confirmation it had. Row: { id: '<type>:<target>', type: 'ldRate' | 'ldCap' | 'dayRate', target: milestone id
+// (ldRate / ldCap) or 'vessel' (dayRate), value (≥ 0, currency per day; ldCap a money total), currency,
+// confirmed: { by, at } | null }. A rate is a placeholder until confirmed; changing its value or currency
+// clears the confirmation. moneyOpts(target) gives exposureMoney its rates and confirmed flags.
+export const RATE_KIND = 'rate';
+export const RATE_TYPES = ['ldRate', 'ldCap', 'dayRate'];
+export function checkRate(r) {
+  if (!RATE_TYPES.includes(r.type)) return `unknown rate type ${r.type}`;
+  if (!r.target) return 'a rate needs its milestone or vessel';
+  if (r.value === '' || r.value == null || !isFinite(+r.value) || +r.value < 0) return `${r.type} for ${r.target}: enter a number of 0 or more`;
+  if (!r.currency || !String(r.currency).trim()) return `${r.type} for ${r.target}: currency is required`;
+  return null;
+}
+export function ratesStore(store, cid) {
+  const rows = () => { try { return store.loadRecords(cid, RATE_KIND); } catch { return []; } };
+  const one = id => rows().find(x => x.id === id) || null;
+  return {
+    rates: rows,
+    // → { row } or { error }; one row per type and target (upsert)
+    saveRate(r) {
+      const e = checkRate(r); if (e) return { error: e };
+      const id = r.type + ':' + r.target, old = one(id), value = +r.value, currency = String(r.currency).trim();
+      const confirmed = old && old.value === value && old.currency === currency ? old.confirmed : null;
+      return { row: store.saveRecord(cid, RATE_KIND, { id, type: r.type, target: r.target, value, currency, confirmed }, { carry: true }) };
+    },
+    confirm(id, by, at = new Date().toISOString().slice(0, 10)) {
+      const r = one(id); if (!r) return { error: 'rate not found' }; if (!by) return { error: 'name who confirms the rate' };
+      return { row: store.saveRecord(cid, RATE_KIND, { ...r, confirmed: { by, at } }, { carry: true }) };
+    },
+    remove: id => store.deleteRecord(cid, RATE_KIND, id),
+    moneyOpts(target, vessel = 'vessel') {
+      const g = (t, k) => one(t + ':' + k);
+      const ld = g('ldRate', target), cap = g('ldCap', target), day = g('dayRate', vessel);
+      return { ldRate: ld ? ld.value : null, ldCap: cap ? cap.value : null, dayRate: day ? day.value : null,
+        confirmed: { ldRate: !!(ld && ld.confirmed), ldCap: !!(cap && cap.confirmed), dayRate: !!(day && day.confirmed) } };
+    },
+  };
+}
