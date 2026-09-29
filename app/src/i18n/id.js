@@ -710,6 +710,7 @@ export default {
   'quality.excluded_2': 'Dikecualikan',
   'quality.export': 'Ekspor',
   'quality.export_2': '⤓ Ekspor',
+  'quality.scorecard_md': '⤓ Kartu skor .md',
   'quality.fail': 'gagal {v0} {v1}',
   'quality.fail_2': '{fail} gagal',
   'quality.fail_3': 'gagal',
