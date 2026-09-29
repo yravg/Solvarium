@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import './forensics.css';
 import { useRevisions } from './useRevisions.js';
-import { CATS, CAT_LABEL, FIELDS, MIP_DIFF, defaultFieldSettings, diffRevisions, registerRows } from '../../../analysis/forensics/diff.js';
+import { CATS, CAT_LABEL, FIELDS, MIP_DIFF, defaultFieldSettings, diffRevisions, registerRows, changeListMd, changeListCsv } from '../../../analysis/forensics/diff.js';
 import { milestoneGrid, finishMovements, snapshotMatrix } from '../../../analysis/forensics/history.js';
 import { prep, dataDateIso, dmy, dm, dmyShort, sgn } from '../../../analysis/forensics/rev.js';
 import { COMPARE, HISTORY, MOVEMENTS } from '../../../analysis/forensics/demo.js';
@@ -90,9 +90,12 @@ export default function Compare({ ctx }) {
   const rows = all.filter(r => (cat === 'all' || r.cat === cat) && (!wbs || wbsOf(r) === wbs));
   const shownRows = rows.slice(0, 200);
 
-  const exportXlsx = () => {
-    const d = demo ? { mip: MIP_DIFF, base: base.label, compare: cmp.label, changes: all } : real.d;
-    download('change-register-' + base.label.replace(/\s+/g, '') + '-' + cmp.label.replace(/\s+/g, '') + '.xlsx',
+  const exportXlsx = (fmt) => {
+    const d = demo ? { mip: MIP_DIFF, base: base.label, compare: cmp.label, changes: all, total: all.length } : real.d;
+    const name = 'change-register-' + base.label.replace(/\s+/g, '') + '-' + cmp.label.replace(/\s+/g, '');
+    if (fmt === 'csv') return download(name + '.csv', changeListCsv(d), 'text/csv');
+    if (fmt === 'md') return download(name + '.md', changeListMd(d), 'text/markdown');
+    download(name + '.xlsx',
       writeXlsx([{ name: 'Change register', rows: [['AACE 29R-03 ' + MIP_DIFF + ' · forensic diff · ' + base.label + ' → ' + cmp.label + (demo ? ' · demo data' : '')], ...registerRows(d)] }]),
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   };
@@ -106,7 +109,9 @@ export default function Compare({ ctx }) {
           <UnitSeg unit={unit} set={setU} />
           <button className="btn sm cream-on" type="button" disabled={!changed.length} onClick={() => showInGantt(ctx, changed, base.label + ' → ' + cmp.label)} data-testid="fx-show-gantt">{tr('forensics.show_in_gantt_activities', { length: changed.length })}</button>
           <button className="btn ghost sm" type="button" onClick={() => setFields(!fields)}>{tr('forensics.fields_shown_compared')}</button>
-          <button className="btn ghost sm" type="button" onClick={exportXlsx}>{tr('forensics.export_xlsx')}</button>
+          <button className="btn ghost sm" type="button" onClick={() => exportXlsx('xlsx')}>{tr('forensics.export_xlsx')}</button>
+          <button className="btn ghost sm" type="button" title={tr('forensics.export_csv_title')} onClick={() => exportXlsx('csv')} data-testid="fx-compare-csv">{tr('shell.ext_csv')}</button>
+          <button className="btn ghost sm" type="button" title={tr('forensics.export_md_title')} onClick={() => exportXlsx('md')} data-testid="fx-compare-md">{tr('shell.ext_md')}</button>
           <button className="btn ink sm" type="button" disabled={demo || !draft} onClick={() => { setSel(draft); setDraft(null); }} data-testid="fx-compare-run">{tr('forensics.compare')}</button>
         </div>
         {fields ? <Fields settings={settings} set={setS} close={() => setFields(false)} /> : null}
