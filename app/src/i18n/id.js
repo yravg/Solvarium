@@ -1547,6 +1547,7 @@ export default {
   'timecost.not_priced': '{label} · belum dihargai',
   'timecost.not_reviewed': 'belum ditinjau',
   'timecost.not_written': 'Tidak ditulis: {message}',
+  'timecost.self_check_failed': 'Pemeriksaan mandiri gagal, tidak ada yang diunduh: {problems}',
   'timecost.note': 'Catatan',
   'timecost.of_remaining_duration_remaining': '% dari sisa durasi · aktivitas tersisa pada {rev}',
   'timecost.one_week_per_tick': 'satu minggu per garis',
