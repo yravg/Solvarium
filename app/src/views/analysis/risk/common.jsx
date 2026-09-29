@@ -5,7 +5,9 @@ import { scenarioStoreKey, listScenarios, writeScenarios } from '../../../analys
 import { DEMO_REGISTER, DEMO_ACT_MAP, DEMO_RUN } from '../../../analysis/risk/demo.js';
 import { convergence } from '../../../analysis/risk/sensitivity.js';
 import { tr } from '../../../i18n/index.js';
-import { baseOf, inputsFor } from '../../../analysis/timecost/model.js';
+import { baseOf, inputsFor, mainMilestone } from '../../../analysis/timecost/model.js';
+import { loadRegister, wdBetweenIso } from '../../../analysis/forensics/eot.js';
+import { projectKey } from '../forensics/useRevisions.js';
 import { SetInSetup } from '../timecost/SetupMoney.jsx';
 
 /** Money inputs from Projects · Setup (costs sidecar, per project + revision). Unset fields are null. */
@@ -60,6 +62,16 @@ export function dayIndex(startDate, s) {
   return Math.round((Date.UTC(y, mo - 1, d) - dayDate(startDate, 0).getTime()) / 86400000);
 }
 
+// LD exposure dates when the analyst typed none: Project setup's main milestone, else the EoT register through the
+// read-only contract-dates selector (governing, else linked to the finish). null → "no LD date" message, nothing assumed.
+function registerContract(ctx) {
+  try {
+    const F = (ctx.cpm && ctx.cpm.F) || {}, fin = Object.keys(F).reduce((a, k) => (a == null || F[k] > F[a] ? k : a), null);
+    const m = mainMilestone(inputsFor(baseOf(ctx)), loadRegister(projectKey(ctx)), fin);
+    return m && m.ldDate ? { contractDate: m.contractDate || null, eotWd: m.eotWd ?? (m.contractDate ? wdBetweenIso(m.contractDate, m.ldDate) : null), ldDate: m.ldDate, fromRegister: !!m.fromRegister } : null;
+  } catch { return null; }
+}
+
 // ---------------------------------------------------------------- state (ctx.an.risk)
 // inputs, register, groups, branches, weather, contract, cost: analyst data; result / resultPost: last runs.
 export function riskState(ctx) {
@@ -72,7 +84,7 @@ export function riskState(ctx) {
     proposed: r.proposed || null,
     groups: r.groups || [], branches: r.branches || [],
     weather: r.weather !== undefined ? r.weather : (demo ? demoWeather() : null),
-    contract: r.contract || (demo ? { contractDate: '2024-11-29', eotWd: 4, ldDate: '2024-12-05', sections: [{ name: 'Section A', ldDate: '2024-10-25' }] } : null),
+    contract: r.contract || (demo ? { contractDate: '2024-11-29', eotWd: 4, ldDate: '2024-12-05', sections: [{ name: 'Section A', ldDate: '2024-10-25' }] } : registerContract(ctx)),
     cost: r.cost !== undefined ? r.cost : (demo && ctx.project ? generatedCost(ctx.project) : null),
     result: r.result || null, resultPost: r.resultPost || null, running: r.running || null,
   };
