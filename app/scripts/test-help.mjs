@@ -13,17 +13,16 @@ const here = dirname(fileURLToPath(import.meta.url));
 const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
 const tmp = mkdtempSync(join(here, '../node_modules/.sm-help-'));
 process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
-process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
 // Vite's ?raw import → esbuild text loader.
 const raw = { name: 'raw', setup(b) { b.onResolve({ filter: /\?raw$/ }, a => ({ path: join(a.resolveDir, a.path.slice(0, -4)) })); b.onLoad({ filter: /\.md$/ }, a => ({ contents: readFileSync(a.path, 'utf8'), loader: 'text' })); } };
 // Bundle one .jsx view (React from node_modules) and server-render it.
-async function render(file, props) {
+async function render(file, props, name = 'default') {
   const out = join(tmp, file.replace(/\W/g, '_') + '.mjs');
   const entry = join(tmp, 'entry-' + file.replace(/\W/g, '_') + '.jsx');
-  writeFileSync(entry, `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import V from ${JSON.stringify(join(here, '..', file).replace(/\\/g, '/'))};
-export default (p) => renderToStaticMarkup(React.createElement(V, p));`);
+  writeFileSync(entry, `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import * as M from ${JSON.stringify(join(here, '..', file).replace(/\\/g, '/'))};
+export default (p, n) => renderToStaticMarkup(React.createElement(M[n], p));`);
   await build({ entryPoints: [entry], bundle: true, format: 'esm', platform: 'node', outfile: out, jsx: 'automatic', loader: { '.md': 'text' }, external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'error', plugins: [raw] });
-  return (await import(pathToFileURL(out).href)).default(props);
+  return (await import(pathToFileURL(out).href)).default(props, name);
 }
 
 console.log('release notes (T-16-04)');
@@ -105,6 +104,24 @@ console.log('support request (T-16-03)');
   ok(html.includes('data-testid="support-target"') && html.includes('data-testid="support-diag-preview"') && html.includes('app: SchedMate 1.1.0') && html.includes('data-testid="support-draft"'), 'the form shows the response target, the full diagnostics preview and the DRAFT note before sending');
   const off = await render('src/help/SupportForm.jsx', { version: '1.1.0', locale: 'en', tab: 'valid', online: false });
   ok(off !== html, 'offline the send button switches to email');
+}
+
+console.log('pricing and billing screens (T-13-02)');
+{
+  const { sandboxProvider } = await import('../src/billing/checkout.js');
+  const lim = readFileSync(join(here, '../src/views/analysis/projects/Limits.jsx'), 'utf8');
+  ok(/onClick=\{\(\) => openHelp\('pricing'\)\} data-testid="refusal-upgrade"/.test(lim), 'the refusal dialog Upgrade opens Pricing');
+  const st = mem(), pay = sandboxProvider({ storage: st });
+  const pr = await render('src/billing/BillingViews.jsx', { provider: pay }, 'Pricing');
+  ok(['free', 'pro', 'team'].every(k => pr.includes('data-testid="plan-' + k + '"')) && pr.includes('data-testid="pricing-upgrade"') && pr.includes('data-testid="billing-sandbox"'), 'Pricing shows Free, Pro (Upgrade) and Team (later), with the sandbox note');
+  const b0 = await render('src/billing/BillingViews.jsx', { provider: pay }, 'Billing');
+  await pay.checkout({ tier: 'pro' });
+  const b1 = await render('src/billing/BillingViews.jsx', { provider: pay }, 'Billing');
+  const inv = pay.invoices()[0];
+  ok(!b0.includes('billing-invoices') && b1.includes('data-testid="invoice-' + inv.id + '"') && b1.includes('data-testid="billing-cancel"') && b1.includes(inv.issuedAt.slice(0, 10)), 'Billing lists the invoice after checkout and offers cancel at period end');
+  ok((await render('src/billing/BillingViews.jsx', { provider: pay }, 'Pricing')).includes('data-testid="plan-pro"') && !(await render('src/billing/BillingViews.jsx', { provider: pay }, 'Pricing')).includes('pricing-upgrade'), 'on Pro, Pricing offers Manage instead of Upgrade');
+  const host = readFileSync(join(here, '../src/help/HelpHost.jsx'), 'utf8');
+  ok(host.includes("['pricing', 'billing.pricing']") && host.includes("['billing', 'billing.billing']"), 'Pricing and Billing open in the help overlay');
 }
 
 rmSync(tmp, { recursive: true, force: true });
