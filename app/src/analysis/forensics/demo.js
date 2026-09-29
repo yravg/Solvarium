@@ -131,11 +131,14 @@ const TP = [ // label, dd, planned, actual, SPI(t), CPL wd, TF wd, finish, Δ fi
   ['rev 06', '2024-09-30', 16, 13, 0.90, 44, 0, '2024-11-29', 6, 11, 0.08],
   ['rev 07', '2024-10-15', 19, 15, 0.89, 38, -5, '2024-12-06', 11, 12, 0.31],
 ];
+// open activities per float band (<0, 0, 1–10, 11–20, 21–44, >44 wd), and float losers vs the previous revision
+const TB = [[0, 9, 8, 7, 6, 0], [0, 9, 7, 6, 5, 0], [0, 10, 7, 5, 3, 0], [0, 10, 6, 4, 2, 0], [0, 11, 5, 3, 1, 0], [0, 11, 4, 2, 0, 0], [3, 9, 2, 1, 0, 0]];
+const TL = (i) => (i === 0 ? [] : TP[i][6] < TP[i - 1][6] ? ['A1270 Snagging', 'A1290 Documentation', 'A1300 Handover'].slice(0, i === 6 ? 3 : 1).map(x => ({ id: x.slice(0, 5), name: x.slice(6), from: TP[i - 1][6], to: TP[i][6], loss: TP[i - 1][6] - TP[i][6] })) : []);
 export const TREND = {
   basis: 'activity-count basis', baseline: 'rev 01', blStart: '2024-07-15', blFin: '2024-11-21', contract: '2024-11-29', contractFromRegister: true, finishId: 'M060', total: 30, curve: tcurve,
   points: TP.map(([label, dd, planned, actual, spit, cpl, tf, finish, dFinish, critical, volatility], i) => {
     const at = Math.round((Date.parse(dd) - Date.parse('2024-07-15')) / 864e5);
-    return { i, label, dd, planned, actual, total: 30, bei: planned ? actual / planned : null, es: spit == null ? 0 : spit * at, at, spit, finish, dFinish, tf, cpli: (cpl + tf) / cpl, critical, volatility };
+    return { i, label, dd, planned, actual, total: 30, bei: planned ? actual / planned : null, es: spit == null ? 0 : spit * at, at, spit, finish, dFinish, tf, cpli: (cpl + tf) / cpl, critical, volatility, bands: TB[i], losers: TL(i) };
   }),
 };
 
