@@ -142,6 +142,7 @@ export default function Ribbon({ ctx }) {
           ))}
           <div role="button" tabIndex={0} data-testid="ribbon-sort-total" aria-sort={sortBy === 'total' ? 'descending' : 'none'} title={tr('quality.sort_worst_first')} onClick={() => sortOn('total')} style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0, cursor: 'pointer' }}><b style={{ fontSize: 11.5 }}>{tr('quality.project')}{sortBy === 'total' ? ' ▾' : ''}</b><span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }}>{model.totalSub}</span></div>
         </div>
+        {!model.demo && axis === 'revision' && !revCols ? <div data-testid="ribbon-one-version" style={{ padding: '6px 14px', fontSize: 11.5, color: '#7A5314', background: '#FBF1DF' }}>{tr('quality.ribbon_one_version')}</div> : null}
         {order.map(i => [model.rows[i], i]).map(([r, i]) => (
           <div key={r.def.code} className="tr" style={{ gridTemplateColumns: COLS, columnGap: 8, padding: '0 14px', height: 25 }} data-testid={'ribbon-' + r.def.code}>
             <span style={{ display: 'flex', gap: 8, alignItems: 'baseline', whiteSpace: 'nowrap', overflow: 'hidden' }}><span className="code" style={{ width: 28 }}>{r.def.code}</span><b style={{ fontWeight: 600 }}>{r.def.name}</b></span>

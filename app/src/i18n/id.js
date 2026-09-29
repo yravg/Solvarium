@@ -2135,4 +2135,5 @@ export default {
   'quality.export_out_of_date': "kedaluwarsa",
   'quality.export_disabled': "Tidak ada yang bisa diekspor: pemeriksaan tidak dinilai (perbaiki logika melingkar dulu).",
   'quality.export_stale': "Jadwal berubah sejak run terakhir. Jalankan ulang sebelum mengekspor.",
+  'quality.ribbon_one_version': "Baru satu versi tersimpan: sumbu Revisi butuh minimal dua untuk dibandingkan. Simpan versi di Projects untuk menambah kolom.",
 };
