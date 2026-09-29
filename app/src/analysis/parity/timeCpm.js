@@ -138,6 +138,7 @@ export function solveTimeCpm(net, over = {}) {
   // progress override: an in-progress activity's remaining work ignores start-side logic (FS, SS)
   const off = (l) => o.override && tasks[l.to].status === 'Active' && (l.type === 'FS' || l.type === 'SS');
   const pushed = new Uint8Array(n); // completed activities pushed past their actual finish (out of sequence)
+  const RS = new Array(n).fill(null); // in-progress activities: where their remaining work starts
   const TF = new Array(n).fill(null), startDriven = new Uint8Array(n), drv = Array.from({ length: n }, () => []);
 
   // ---- forward pass
@@ -157,11 +158,14 @@ export function solveTimeCpm(net, over = {}) {
       if (off(l)) continue;
       // a completed predecessor's lag runs from its actual date, but no later than the data date; a
       // pushed one has used up the lag elapsed up to the data date, and the rest runs from the pushed date
+      // an in-progress predecessor's start-side lag also runs from its actual start (no later than the
+      // data date), and the successor waits at least for its remaining work to start
       const at = (v, act, startSide) => {
-        if (pt.status === 'Complete' && !pushed[p] || pt.status === 'Active' && startSide) v = Math.min(v, dd);
-        if (!l.lag) return v;
+        const rs = pt.status === 'Active' && startSide ? RS[p] : null;
+        if (pt.status === 'Complete' && !pushed[p] || rs != null) v = Math.min(v, dd);
         const lag = pushed[p] && l.lag > 0 ? Math.max(l.lag - Math.max(lc.idx(dd) - lc.idx(act ?? dd), 0), 0) : l.lag;
-        return lag ? lc.add(v, lag, false) : v;
+        if (lag) v = lc.add(v, lag, false);
+        return rs != null ? Math.max(v, rs) : v;
       };
       if (l.type === 'FS') cands.push([true, c.snapStart(at(EF[p], pt.actEnd)), p]);
       else if (l.type === 'SS') cands.push([true, c.snapStart(at(ES[p], pt.actStart, true)), p]);
@@ -194,7 +198,7 @@ export function solveTimeCpm(net, over = {}) {
     }
     if (t.status === 'Active') {
       // actual start stays; remaining work runs from the data date (retained logic keeps it behind its predecessors)
-      ES[i] = t.actStart ?? dd;
+      ES[i] = t.actStart ?? dd; RS[i] = es;
       EF[i] = d > 0 ? c.add(es, d, false) : c.snapFinish(es);
       continue;
     }
