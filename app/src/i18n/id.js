@@ -1284,6 +1284,8 @@ export default {
   'risk.parity_has_not_passed_for_this_revision': 'Paritas belum lolos untuk revisi ini: run membawa peringatan "paritas belum lolos" yang terlihat.',
   'risk.parity_not_passed': 'paritas belum lolos',
   'risk.results_stale_rerun': 'Hasil sudah usang — jalankan ulang',
+  'risk.results_out_of_date': 'Hasil sudah usang, jalankan ulang. Jadwal atau revisi berubah setelah run ini; angka di bawah berasal dari run lama.',
+  'risk.low_iterations': 'Jumlah iterasi rendah ({n}): nilai P dan peringkat tornado masih bisa bergeser. Jalankan ulang dengan minimal {min} iterasi.',
   'risk.jcl_hidden_stale': 'Keyakinan gabungan disembunyikan sampai simulasi dijalankan ulang pada jadwal ini.',
   'risk.path_predecessor_successor': 'Jalur (predecessor › successor)',
   'risk.paths_merge_at': ': jalur bertemu di {v0}',

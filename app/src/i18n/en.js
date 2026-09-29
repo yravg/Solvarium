@@ -1284,6 +1284,8 @@ export default {
   'risk.parity_has_not_passed_for_this_revision': 'Parity has not passed for this revision: the run carries a visible "parity not passed" warning.',
   'risk.parity_not_passed': 'parity not passed',
   'risk.results_stale_rerun': 'Results are stale — re-run',
+  'risk.results_out_of_date': 'Results out of date, rerun. The schedule or revision changed after this run; the figures below are from the old run.',
+  'risk.low_iterations': 'Low iteration count ({n}): P-values and tornado ranks may still move. Rerun with at least {min} iterations.',
   'risk.jcl_hidden_stale': 'Joint confidence is hidden until the simulation is re-run on this schedule.',
   'risk.path_predecessor_successor': 'Path (predecessor › successor)',
   'risk.paths_merge_at': ': paths merge at {v0}',
