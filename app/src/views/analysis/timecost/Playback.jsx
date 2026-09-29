@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { sCurve } from '../../../analysis/timecost/playback.js';
+import { sCurve, loadPlayPrefs, savePlayPrefs } from '../../../analysis/timecost/playback.js';
 import { idxDate, k } from '../../../analysis/timecost/model.js';
 import { tr } from '../../../i18n/index.js';
 
@@ -17,12 +17,12 @@ export const playDay = (ctx, net) => {
 // The clock itself runs in App (playClock) so playback keeps going, and the main Gantt follows it, on other tabs.
 export default function Playback({ ctx, C, net }) {
   const tc = ctx.an.timecost || {};
-  const playing = !!tc.playing, speed = tc.playSpeed || 1;
+  const playing = !!tc.playing, speed = tc.playSpeed || loadPlayPrefs().speed;
   const DD = net.proj.dataDate | 0, { t0, t1 } = net;
   const t = playDay(ctx, net) ?? DD;
   const set = (v) => ctx.setAn('timecost', { playT: v });
   const setPlaying = (on) => ctx.setAn('timecost', { playing: on, playEnd: t1, playMs: SPEEDS.find(s => s[0] === speed)[1], playDay0: C.mo.day0 });
-  const setSpeed = (s) => ctx.setAn('timecost', { playSpeed: s, playMs: SPEEDS.find(x => x[0] === s)[1] });
+  const setSpeed = (s) => { savePlayPrefs({ speed: s }); ctx.setAn('timecost', { playSpeed: s, playMs: SPEEDS.find(x => x[0] === s)[1] }); };
 
   const per = C.mo.price ? C.mo.price.per : null;
   const cur = useMemo(() => sCurve(C.cur.m.p, C.cur.m.res, per, t0, t1), [C.cur, per, t0, t1]);
