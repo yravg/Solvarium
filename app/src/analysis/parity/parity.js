@@ -1,0 +1,96 @@
+// P6 parity gate (F02): preconditions on the reference file, then a zero-tolerance
+// comparison of the analysis CPM's ES/EF/LS/LF/TF with the dates stored in the file.
+//
+//   checkPreconditions(net)          -> { ok, items: [{ key, label, ok, note }], reason }
+//   compareParity(net, res)          -> { compared, fields, activities, mismatches: [...], counts }
+//   runParity(xerTextOrParsed, o)    -> { state: 'passed'|'failed'|'rejected'|'loop', mismatches, net, res, pre, cmp }
+import { networkFromXer } from './network.js';
+import { solveTimeCpm } from './timeCpm.js';
+
+const FIELDS = ['ES', 'EF', 'LS', 'LF'];
+const scored = (t) => t.status === 'NotStart' && t.type !== 'loe' && t.type !== 'wbs';
+
+export function checkPreconditions(net) {
+  const tasks = net.tasks, dd = net.dataDate;
+  const ns = tasks.filter(scored);
+  // a not-started activity whose stored early start is before the data date means the file was not rescheduled
+  const early = ns.filter(t => t.p6 && t.p6.ES != null && net.cals[t.cal].idx(t.p6.ES) < net.cals[t.cal].idx(dd));
+  const undated = ns.filter(t => !t.p6 || t.p6.ES == null || t.p6.EF == null);
+  const levelled = ns.filter(t => t.p6 && t.p6.RS != null && t.p6.ES != null && t.p6.RS !== t.p6.ES).length;
+  const loe = tasks.filter(t => t.type === 'loe').length, wbs = tasks.filter(t => t.type === 'wbs').length;
+  const o = net.options;
+  const items = [
+    { key: 'resched', label: 'Exported right after a reschedule', ok: early.length === 0 && undated.length === 0,
+      note: early.length ? early.length + ' not-started activities start before the data date' : undated.length ? undated.length + ' not-started activities have no stored dates' : 'no stored start before the data date' },
+    { key: 'dd', label: 'Same data date both sides', ok: dd != null, note: dd != null ? fmtMoment(dd) : 'no data date in the file' },
+    { key: 'level', label: 'Unlevelled dates compared', ok: true, note: levelled ? 'levelling applied to ' + levelled + ' · early dates are unlevelled' : 'no levelling in file' },
+    { key: 'multi', label: 'Multiple-float-path setting honoured', ok: true, note: o.multiPath ? 'on · float and dates unaffected' : 'off' },
+    { key: 'loe', label: 'LOE and WBS-summary rules applied', ok: true, note: loe + ' LOE · ' + wbs + ' WBS summary' },
+    { key: 'hours', label: "Hours converted on each activity's calendar", ok: true, note: 'no global h/day' },
+  ];
+  if (!ns.length) items.push({ key: 'none', label: 'Not-started activities to compare', ok: false, note: 'none in the file' });
+  const bad = items.find(i => !i.ok);
+  return { ok: !bad, met: items.filter(i => i.ok).length, items, reason: bad ? bad.label.replace(/^Exported right after/, 'Exported without') + ': ' + bad.note : null };
+}
+
+// Same working moment counts as equal: Fri 17:00 = Mon 08:00 on a 5-day calendar.
+function same(cal, a, b) { return a === b || cal.idx(a) === cal.idx(b); }
+
+export function compareParity(net, res) {
+  const mismatches = [];
+  const counts = {};
+  let activities = 0, fields = 0, exactActs = 0;
+  const hr = net.unit / 3600000;
+  net.tasks.forEach((t, i) => {
+    if (!scored(t) || !t.p6) return;
+    activities++;
+    const cal = net.cals[t.cal];
+    let ok = true;
+    for (const f of FIELDS) {
+      const p6 = t.p6[f];
+      if (p6 == null || res[f][i] == null) continue;
+      fields++;
+      if (same(cal, res[f][i], p6)) { counts[f + '=0'] = (counts[f + '=0'] || 0) + 1; continue; }
+      ok = false;
+      mismatches.push({ i, code: t.code, name: t.name, field: f, p6, ours: res[f][i], deltaUnits: cal.idx(res[f][i]) - cal.idx(p6), cal: t.cal });
+    }
+    if (t.p6.TFh != null && res.TF[i] != null) {
+      fields++;
+      const oursH = Math.round(res.TF[i] * hr * 100) / 100;
+      if (oursH === Math.round(t.p6.TFh * 100) / 100) counts['TF=0'] = (counts['TF=0'] || 0) + 1;
+      else { ok = false; mismatches.push({ i, code: t.code, name: t.name, field: 'TF', p6: t.p6.TFh, ours: oursH, deltaUnits: Math.round((oursH - t.p6.TFh) / hr), cal: t.cal }); }
+    }
+    if (ok) exactActs++;
+  });
+  return { activities, fields, exactActs, mismatches, counts };
+}
+
+// Which option most likely explains a mismatch (shown in the "Option in play" column).
+export function optionInPlay(net, m) {
+  const t = net.tasks[m.i];
+  const inLinks = net.links.filter(l => l.to === m.i);
+  if (m.field === 'TF') return 'Total float = ' + ({ FT_FF: 'finish float', FT_SF: 'start float', FT_Smallest: 'smallest float' }[net.options.floatType] || 'finish float');
+  if ((t.cstr || []).length) return 'Constraint ' + t.cstr.map(k => k.type.replace('CS_', '')).join(' + ');
+  if (inLinks.some(l => l.lag) && (m.field === 'ES' || m.field === 'EF')) return 'Lag calendar = ' + (net.options.lagCal || 'rcal_Predecessor').replace('rcal_', '').toLowerCase();
+  if (inLinks.some(l => net.tasks[l.from].status !== 'NotStart')) return net.options.progress + ' · progressed predecessor';
+  if (m.field === 'LS' || m.field === 'LF') return net.options.useProjectEnd && net.options.projectEnd != null ? 'Float to must-finish-by date' : 'Backward pass from project finish';
+  return 'Calendar ' + ((net.calMeta[t.cal] && net.calMeta[t.cal].name) || t.cal);
+}
+
+export function runParity(input, o = {}) {
+  const net = input && input.tasks ? input : networkFromXer(input, o);
+  const res = solveTimeCpm(net);
+  if (!res.ok) return { state: 'loop', mismatches: null, net, res, reason: 'circular logic ' + res.loops.slice(0, 3).map(i => net.tasks[i].code).join(' → ') };
+  const pre = checkPreconditions(net);
+  if (!pre.ok) return { state: 'rejected', mismatches: null, net, res, pre, reason: pre.reason };
+  const cmp = compareParity(net, res);
+  return { state: cmp.mismatches.length ? 'failed' : 'passed', mismatches: cmp.mismatches.length, net, res, pre, cmp };
+}
+
+const pad = (n) => String(n).padStart(2, '0');
+export function fmtMoment(t, withYear4 = true) {
+  if (t == null) return '—';
+  const d = new Date(t);
+  const y = withYear4 ? d.getUTCFullYear() : pad(d.getUTCFullYear() % 100);
+  return pad(d.getUTCDate()) + '/' + pad(d.getUTCMonth() + 1) + '/' + y + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes());
+}

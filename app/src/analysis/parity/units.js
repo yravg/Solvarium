@@ -1,0 +1,38 @@
+// Time units (F01 task 7): the CPM resolution (minute default, second optional) and the
+// display switch d · h:mm · h:mm:ss (h:mm default). Display never recalculates.
+export const RESOLUTIONS = { minute: 60000, second: 1000 };
+export const DISPLAYS = ['d', 'h:mm', 'h:mm:ss'];
+export const DEFAULT_UNITS = { resolution: 'minute', display: 'h:mm' };
+
+const pad = (n) => String(n).padStart(2, '0');
+
+// 'd' -> 15/10/24 · 'h:mm' -> 15/10/24 08:00 · 'h:mm:ss' -> 15/10/24 08:00:00 (year4 for the long form)
+export function fmtDate(t, display = 'h:mm', { year4 = false } = {}) {
+  if (t == null) return '—';
+  const d = new Date(t);
+  const y = year4 ? d.getUTCFullYear() : pad(d.getUTCFullYear() % 100);
+  const day = pad(d.getUTCDate()) + '/' + pad(d.getUTCMonth() + 1) + '/' + y;
+  if (display === 'd') return day;
+  const hm = pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes());
+  return day + ' ' + (display === 'h:mm:ss' ? hm + ':' + pad(d.getUTCSeconds()) : hm);
+}
+
+// Working time in units -> '3.5' (d, working days on the activity's calendar) · '3d 04:30' · '3d 04:30:00'.
+// Hours inside the day part are working hours of that calendar.
+export function fmtWork(units, unitMs, unitsPerDay, display = 'h:mm') {
+  if (units == null) return '—';
+  const neg = units < 0, u = Math.abs(units);
+  if (display === 'd') return (neg ? '−' : '') + (u / unitsPerDay).toFixed(1);
+  const secs = Math.round(u * unitMs / 1000), perDaySecs = Math.round(unitsPerDay * unitMs / 1000);
+  const days = Math.floor(secs / perDaySecs), rest = secs - days * perDaySecs;
+  const hh = Math.floor(rest / 3600), mm = Math.floor((rest % 3600) / 60), ss = rest % 60;
+  const t = pad(hh) + ':' + pad(mm) + (display === 'h:mm:ss' ? ':' + pad(ss) : '');
+  return (neg ? '−' : '') + (days ? days + 'd ' : '') + t;
+}
+
+// Float in hours, as the parity table shows it ('20', '−32', '1.5')
+export function fmtHours(h) {
+  if (h == null) return '—';
+  const r = Math.round(h * 100) / 100;
+  return (r < 0 ? '−' : '') + String(Math.abs(r));
+}

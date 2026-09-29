@@ -1,0 +1,163 @@
+// Parity area (F01, F02): minute-resolution analysis CPM and the P6 parity gate.
+//   synthetic: calendar arithmetic, link semantics, options, loops, ALAP, preconditions, seconds
+//   round trip: solve a hand-written XER, write the dates back as P6 values, parity must pass
+//   fixtures:  every .xer under AIRL_P6_DIR is scored; keys listed under "parity-pass" in
+//              scripts/fixtures.local.json (gitignored) must pass with 0 mismatches.
+// Usage: npm run test:parity   (prints file indexes only, never file names)
+import { existsSync, readdirSync, readFileSync } from 'fs';
+import { WorkCalendar, solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
+import { networkFromXer, networkFromProject } from '../src/analysis/parity/network.js';
+import { runParity, optionInPlay } from '../src/analysis/parity/parity.js';
+import { analysisDates, parityFor } from '../src/analysis/parity/api.js';
+import { fmtWork, fmtDate } from '../src/analysis/parity/units.js';
+import { decodeXERBytes } from '../src/io/xer.js';
+import { P6_DIR } from './fixtures.mjs';
+
+let fails = 0;
+const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
+const U = (y, mo, d, h = 0, mi = 0, s = 0) => Date.UTC(y, mo - 1, d, h, mi, s);
+const pad = (n) => String(n).padStart(2, '0');
+const p6 = (t) => { const d = new Date(t); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()); };
+
+// ---- a hand-written XER: 5d x 8h calendar (08-12, 13-17), data date Mon 14/10/2024 08:00
+const DAY5 = '(0||CalendarData()((0||DaysOfWeek()((0||1()())' + [2, 3, 4, 5, 6].map(d => `(0||${d}()((0||0(s|08:00|f|12:00)())(0||1(s|13:00|f|17:00)())))`).join('') + '(0||7()())))(0||Exceptions()())))';
+const DAY24 = '(0||CalendarData()((0||DaysOfWeek()(' + [1, 2, 3, 4, 5, 6, 7].map(d => `(0||${d}()((0||0(s|00:00|f|00:00)())))`).join('') + '))(0||Exceptions()())))';
+const TASKF = ['task_id', 'proj_id', 'wbs_id', 'clndr_id', 'task_code', 'task_name', 'task_type', 'status_code', 'target_drtn_hr_cnt', 'remain_drtn_hr_cnt', 'act_start_date', 'act_end_date', 'cstr_type', 'cstr_date', 'early_start_date', 'early_end_date', 'late_start_date', 'late_end_date', 'total_float_hr_cnt'];
+function xer({ tasks, links, so = {}, dd = '2024-10-14 08:00' }) {
+  const sof = { sched_retained_logic: 'Y', sched_progress_override: 'N', sched_float_type: 'FT_FF', sched_calendar_on_relationship_lag: 'rcal_Predecessor', sched_open_critical_flag: 'N', sched_outer_depend_type: 'SD_None', ...so };
+  return [
+    'ERMHDR\t19.12\t2024-10-14\tProject\tadmin\tadmin\tAIRL\tProject Management\tUSD',
+    '%T\tCALENDAR', '%F\tclndr_id\tdefault_flag\tclndr_name\tclndr_type\tday_hr_cnt\tclndr_data',
+    '%R\t1\tY\tStandard\tCA_Base\t8\t' + DAY5, '%R\t2\tN\tRound the clock\tCA_Base\t24\t' + DAY24,
+    '%T\tPROJECT', '%F\tproj_id\tproj_short_name\tclndr_id\tplan_start_date\tlast_recalc_date\texport_flag\tcritical_path_type\tcritical_drtn_hr_cnt', `%R\t1\tSYN\t1\t2024-10-14 08:00\t${dd}\tY\tCT_TotFloat\t0`,
+    '%T\tSCHEDOPTIONS', '%F\tproj_id\t' + Object.keys(sof).join('\t'), '%R\t1\t' + Object.values(sof).join('\t'),
+    '%T\tPROJWBS', '%F\twbs_id\tproj_id\tproj_node_flag\twbs_short_name\twbs_name\tparent_wbs_id', '%R\t10\t1\tY\tSYN\tSyn\t',
+    '%T\tTASK', '%F\t' + TASKF.join('\t'),
+    ...tasks.map((t, k) => '%R\t' + TASKF.map(f => ({ task_id: 100 + k, proj_id: 1, wbs_id: 10, clndr_id: t.cal || 1, task_code: t.code, task_name: t.code, task_type: t.type || 'TT_Task', status_code: t.status || 'TK_NotStart', target_drtn_hr_cnt: t.h, remain_drtn_hr_cnt: t.h, cstr_type: t.cstr || '', cstr_date: t.cstrDate || '', ...(t.p6 || {}) })[f] ?? '').join('\t')),
+    '%T\tTASKPRED', '%F\ttask_pred_id\ttask_id\tpred_task_id\tproj_id\tpred_proj_id\tpred_type\tlag_hr_cnt',
+    ...links.map(([a, b, type = 'FS', lag = 0], k) => `%R\t${k + 1}\t${100 + tasks.findIndex(t => t.code === b)}\t${100 + tasks.findIndex(t => t.code === a)}\t1\t1\tPR_${type}\t${lag}`),
+    '%E'].join('\r\n');
+}
+const code = (net, c) => net.tasks.findIndex(t => t.code === c);
+
+console.log('calendar arithmetic');
+{
+  const cal = new WorkCalendar((d) => { const w = new Date(d).getUTCDay(); return w >= 1 && w <= 5 ? [[480, 720], [780, 1020]] : []; }, U(2024, 10, 1), U(2024, 12, 31));
+  ok(cal.unitsPerDay() === 480, '8 h day = 480 minutes');
+  ok(cal.idx(U(2024, 10, 18, 17)) === cal.idx(U(2024, 10, 21, 8)), 'Fri 17:00 and Mon 08:00 are the same working moment');
+  ok(cal.add(U(2024, 10, 18, 16), 120, false) === U(2024, 10, 21, 9), 'Fri 16:00 + 2 h finishes Mon 09:00');
+  ok(cal.add(U(2024, 10, 18, 13), 240, false) === U(2024, 10, 18, 17), 'a finish stays at the shift end (Fri 17:00)');
+  ok(cal.snapStart(U(2024, 10, 18, 17)) === U(2024, 10, 21, 8), 'a start snaps forward to the next shift (Mon 08:00)');
+  ok(cal.idx(U(2024, 10, 14, 12, 30)) === cal.idx(U(2024, 10, 14, 13)), 'the lunch break is not working time');
+  const sec = new WorkCalendar(() => [[0, 1440]], U(2024, 10, 1), U(2024, 10, 3), 1000);
+  ok(sec.unitsPerDay() === 86400 && sec.add(U(2024, 10, 1), 45, false) === U(2024, 10, 1, 0, 0, 45), 'seconds unit: 45 s lands on :45');
+}
+
+console.log('forward and backward pass');
+const base = {
+  tasks: [{ code: 'A', h: 16 }, { code: 'B', h: 8 }, { code: 'C', h: 4 }, { code: 'D', h: 0, type: 'TT_FinMile' }, { code: 'S', h: 0, type: 'TT_Mile' }],
+  links: [['S', 'A'], ['A', 'B'], ['A', 'C'], ['B', 'D'], ['C', 'D']],
+};
+const n0 = networkFromXer(xer(base));
+const r0 = solveTimeCpm(n0);
+{
+  const [A, B, C, D, S] = ['A', 'B', 'C', 'D', 'S'].map(c => code(n0, c));
+  ok(r0.ok && r0.ES[S] === U(2024, 10, 14, 8), 'start milestone at the data date');
+  ok(r0.EF[A] === U(2024, 10, 15, 17), 'A 16 h: Mon 08:00 to Tue 17:00');
+  ok(r0.ES[B] === U(2024, 10, 16, 8), 'zero-lag FS after a Tue 17:00 finish starts Wed 08:00');
+  ok(r0.EF[D] === U(2024, 10, 16, 17) && r0.finish === U(2024, 10, 16, 17), 'project finish Wed 17:00');
+  ok(r0.TF[C] === 240 && r0.TF[B] === 0, 'C has 4 h float, B is critical');
+  ok(r0.critical[A] && r0.critical[B] && !r0.critical[C], 'critical = TF ≤ 0 h');
+  ok(r0.LF[C] === U(2024, 10, 16, 17) && r0.LS[C] === U(2024, 10, 16, 13), 'C late dates Wed 13:00 to 17:00');
+}
+{
+  const lag = networkFromXer(xer({ ...base, links: [...base.links.slice(0, 2), ['A', 'C', 'FS', 12], ...base.links.slice(3)] }));
+  const r = solveTimeCpm(lag);
+  ok(r.ES[code(lag, 'C')] === U(2024, 10, 17, 12, 0) || r.ES[code(lag, 'C')] === U(2024, 10, 17, 13), 'FS +12 h lag counted on the predecessor calendar (Thu after lunch)');
+  const lag24 = networkFromXer(xer({ ...base, links: [...base.links.slice(0, 2), ['A', 'C', 'FS', 12], ...base.links.slice(3)], so: { sched_calendar_on_relationship_lag: 'rcal_24hr' } }));
+  const r24 = solveTimeCpm(lag24);
+  ok(r24.ES[code(lag24, 'C')] === U(2024, 10, 16, 8), 'same lag on the 24-hour calendar: Tue 17:00 + 12 h = Wed 05:00, snaps to Wed 08:00');
+}
+{
+  const ss = { tasks: [{ code: 'A', h: 8 }, { code: 'B', h: 24 }, { code: 'C', h: 8 }], links: [['A', 'B', 'SS'], ['B', 'C', 'FF']] };
+  const sf = networkFromXer(xer({ ...ss, so: { sched_float_type: 'FT_SF', sched_calendar_on_relationship_lag: 'rcal_Successor' } }));
+  ok(sf.options.floatType === 'FT_SF' && sf.options.lagCal === 'rcal_Successor', 'float type and lag calendar are read from the file');
+  ok(sf.optionRows.find(r => r.key === 'float').field === 'FT_SF', 'the option table names the file field');
+  const withOpen = networkFromXer(xer({ tasks: [{ code: 'A', h: 8 }, { code: 'B', h: 40 }], links: [], so: { sched_open_critical_flag: 'Y' } }));
+  const ro = solveTimeCpm(withOpen);
+  ok(ro.critical[code(withOpen, 'A')], 'open ends critical: an activity without successors is critical');
+  const noOpen = networkFromXer(xer({ tasks: [{ code: 'A', h: 8 }, { code: 'B', h: 40 }], links: [] }));
+  ok(solveTimeCpm(noOpen).TF[code(noOpen, 'A')] === 32 * 60, 'without it A floats to the project finish (32 h)');
+}
+{
+  const alap = networkFromXer(xer({ tasks: [{ code: 'A', h: 16 }, { code: 'C', h: 4, cstr: 'CS_ALAP' }, { code: 'B', h: 8 }, { code: 'D', h: 0, type: 'TT_FinMile' }], links: [['A', 'B'], ['A', 'C'], ['B', 'D'], ['C', 'D']] }));
+  const r = solveTimeCpm(alap);
+  ok(r.ES[code(alap, 'C')] === U(2024, 10, 16, 13), 'as late as possible: C moves right into its free float (Wed 13:00)');
+  const loop = networkFromXer(xer({ tasks: [{ code: 'A', h: 8 }, { code: 'B', h: 8 }, { code: 'C', h: 8 }], links: [['A', 'B'], ['B', 'C'], ['C', 'A']] }));
+  const rl = solveTimeCpm(loop);
+  ok(!rl.ok && rl.loops.length === 3, 'a loop in logic is reported with its 3 members');
+  ok(runParity(loop).state === 'loop', 'parity state for a loop is "loop"');
+}
+
+console.log('parity round trip');
+const withDates = (spec, net, res, tweak = {}) => ({
+  ...spec,
+  tasks: spec.tasks.map((t) => {
+    const i = code(net, t.code);
+    const d = { early_start_date: p6(res.ES[i]), early_end_date: p6(res.EF[i]), late_start_date: p6(res.LS[i]), late_end_date: p6(res.LF[i]), total_float_hr_cnt: String(res.TF[i] / 60) };
+    return { ...t, p6: { ...d, ...(tweak[t.code] || {}) } };
+  }),
+});
+{
+  const good = xer(withDates(base, n0, r0));
+  const p = runParity(good);
+  ok(p.state === 'passed' && p.mismatches === 0, 'dates written back from the analysis CPM pass with 0 mismatches');
+  ok(p.pre.items.length === 6 && p.pre.met === 6, '6 of 6 preconditions met');
+  ok(p.cmp.activities === 5 && p.cmp.fields === 25, 'compared 5 not-started activities × 5 values');
+  const off = runParity(xer(withDates(base, n0, r0, { C: { late_start_date: '2024-10-16 14:00' } })));
+  ok(off.state === 'failed' && off.mismatches === 1 && off.cmp.mismatches[0].field === 'LS' && off.cmp.mismatches[0].deltaUnits === -60, 'one late start moved by 1 h: 1 mismatch, Δ −60 min');
+  ok(typeof optionInPlay(off.net, off.cmp.mismatches[0]) === 'string', 'the mismatch names an option in play');
+  const fri = runParity(xer(withDates(base, n0, r0, { B: { early_start_date: '2024-10-15 17:00' } })));
+  ok(fri.state === 'passed', 'a stored Tue 17:00 equals our Wed 08:00 (same working moment)');
+  const stale = runParity(xer(withDates(base, n0, r0, { C: { early_start_date: '2024-10-11 08:00' } })));
+  ok(stale.state === 'rejected' && /reschedule/.test(stale.reason), 'stored start before the data date: rejected, not scored');
+  ok(parityFor(good).state === 'passed' && parityFor(good) === parityFor(good), 'parityFor caches on the text');
+  const ad = analysisDates({ source: { xer: good }, project: null });
+  ok(ad.source === 'xer' && ad.rows.length === 5 && ad.byCode.get('B').TFh === 0 && ad.parity.state === 'passed', 'analysisDates on an XER source: rows, float in hours, parity');
+  ok(analysisDates({ isDemo: true }).source === 'demo', 'analysisDates on the demo');
+}
+
+console.log('engine project source');
+{
+  const project = { name: 'p', horizon: 60, defaultCal: 'c5', calendars: { c5: { name: 'Std', hoursPerDay: 8, week: [0, 1, 1, 1, 1, 1, 0], day0: 1 } }, activities: [{ id: 'A', dur: 2, preds: [] }, { id: 'B', dur: 3, preds: [{ id: 'A', type: 'FS', lag: 0 }] }] };
+  const net = networkFromProject(project, '2024-10-14');
+  const r = solveTimeCpm(net);
+  ok(r.ok && r.EF[1] === U(2024, 10, 18, 16), 'day-grid project: 2 d + 3 d from Mon 08:00 finishes Fri 16:00 (one 8 h shift a day)');
+  ok(analysisDates({ project, startDate: '2024-10-14' }).source === 'project', 'analysisDates falls back to the engine project');
+}
+
+console.log('display units');
+ok(fmtWork(1710, 60000, 480, 'h:mm') === '3d 04:30', '1710 min on an 8 h day = 3d 04:30');
+ok(fmtWork(1710, 60000, 480, 'd') === '3.6' && fmtWork(1710, 60000, 480, 'h:mm:ss') === '3d 04:30:00', 'd and h:mm:ss switch display only');
+ok(fmtDate(U(2024, 10, 15, 8), 'h:mm', { year4: true }) === '15/10/2024 08:00', 'dates as DD/MM/YYYY HH:MM');
+
+console.log('P6 fixtures (' + (existsSync(P6_DIR) ? 'AIRL_P6_DIR' : 'AIRL_P6_DIR missing, skipped') + ')');
+if (existsSync(P6_DIR)) {
+  const local = new URL('./fixtures.local.json', import.meta.url);
+  const must = new Set(existsSync(local) ? (JSON.parse(readFileSync(local, 'utf8'))['parity-pass'] || []) : []);
+  const files = readdirSync(P6_DIR).filter(f => /\.xer$/i.test(f)).sort();
+  const tally = {}; const t0 = Date.now(); let slow = 0;
+  files.forEach((f, idx) => {
+    const s = Date.now();
+    let st;
+    try { st = runParity(decodeXERBytes(readFileSync(P6_DIR + f))); } catch (e) { st = { state: 'error', reason: e.message }; }
+    slow = Math.max(slow, Date.now() - s);
+    tally[st.state] = (tally[st.state] || 0) + 1;
+    if (must.has(f)) ok(st.state === 'passed', 'fixture #' + idx + ' passes parity (' + st.state + (st.mismatches ? ' · ' + st.mismatches : '') + ')');
+  });
+  console.log('  · ' + files.length + ' files: ' + Object.entries(tally).map(([k, v]) => v + ' ' + k).join(' · ') + ' · slowest ' + slow + ' ms · total ' + (Date.now() - t0) + ' ms');
+  ok(!tally.error, 'no file throws');
+}
+
+console.log(fails ? '\n✗ ' + fails + ' failed' : '\n✓ parity suite passed');
+process.exit(fails ? 1 : 0);
