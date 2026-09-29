@@ -3535,7 +3535,7 @@ export default class App extends React.Component {
   crashScenRows() {
     const b = this._tcBase; if (!b) return [];
     const tc = this.state.an.timecost || {};
-    return listCrashScenarios(b.projectId).map(sc => ({
+    return listCrashScenarios(b.projectId, b.cid).map(sc => ({
       key: sc.id, id: sc.id, name: '⚡ ' + sc.name, active: !!(tc.scenario && tc.scenario.id === sc.id && tc.scenario.project === b.project),
       when: new Date(sc.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
       onClick: () => this.setState(s => ({ tab: 'timecost', menu: null, sub: { ...s.sub, timecost: 'crash' }, an: { ...s.an, timecost: { ...(s.an.timecost || {}), openScenario: sc.id } } })),

@@ -42,7 +42,7 @@ export default function Crash({ ctx }) {
   const saveSc = () => {
     const sc = { id: 'cs-' + Date.now(), name: tr('timecost.crash_wd', { wd: now.wd, v1: now.total == null ? 'no cost' : k(now.total) }), createdAt: new Date().toISOString(), rev: mo.rev,
       inputs: mo.inputs, ops: opsOf(cur), softened: cur.softened && cur.softened.length > 0, end: now.end, wd: now.wd, total: now.total };
-    saveScenario(mo.projectId, sc);
+    saveScenario(mo.projectId, sc, mo.cid);
     ctx.toast && ctx.toast(tr('timecost.saved_scenario', { name: sc.name }));
   };
   const openSc = (sc) => {
@@ -53,7 +53,7 @@ export default function Crash({ ctx }) {
     ctx.setAn('timecost', { scenario: { id: sc.id, name: sc.name, state: s, project: mo.project, day0: mo.day0, at: Date.now() }, openScenario: null });
     setScOpen(false);
   };
-  const scenarios = listScenarios(mo.projectId);
+  const scenarios = listScenarios(mo.projectId, mo.cid);
   const opened = ctx.an.timecost && ctx.an.timecost.scenario;
   // the app scenario list (Dashboard / Agent) opens a crash scenario by id
   const want = ctx.an.timecost && ctx.an.timecost.openScenario;

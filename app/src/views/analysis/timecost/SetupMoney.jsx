@@ -1,13 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { solveCPM, wdBetween } from '../../../engine/engine.js';
 import { demoInputs } from '../../../analysis/timecost/demo.js';
-import { saveInputs, emptyInputs, readTemplate, applyTemplate, priceProject } from '../../../analysis/timecost/costs.js';
-import { baseOf, inputsFor, idxDate, dateIdx, isoDate } from '../../../analysis/timecost/model.js';
+import { emptyInputs, readTemplate, applyTemplate, priceProject } from '../../../analysis/timecost/costs.js';
+import { baseOf, inputsFor, saveSetup, idxDate, dateIdx, isoDate } from '../../../analysis/timecost/model.js';
 import { tr } from '../../../i18n/index.js';
 import { validateCrashInputs } from '../../../crash/validate.js';
 
 // Projects · Setup, contract + money half (Setup.dc.html sections B, C, D and the demo banner). F42.
-// Values live in the costs sidecar per project + revision; every save writes audit rows (field, old, new, role, time).
+// Values live in the open version's Projects-store record (costs sidecar when opened outside the store); every save writes audit rows (field, old, new, role, time).
 
 /** "‹set in project setup›" link: opens Projects · Setup with the named field focused. */
 export function SetInSetup({ ctx, field, label }) {
@@ -58,7 +58,8 @@ export default function SetupMoney({ ctx, left = null }) {
     d.demo = false; return d;
   });
   const save = () => {
-    const saved = saveInputs(base.projectId, base.rev, { ...draft, reviewed: role === 'Contract engineer' ? { by: role, when: new Date().toISOString().slice(0, 16) } : draft.reviewed }, { role, note });
+    let saved;
+    try { saved = saveSetup(base, { ...draft, reviewed: role === 'Contract engineer' ? { by: role, when: new Date().toISOString().slice(0, 16) } : draft.reviewed }, { role, note }); } catch (e) { ctx.toast && ctx.toast(e.message); return; }
     setDraft(saved); setDirty(false); setNote(null);
     ctx.toast && ctx.toast(tr('timecost.setup_saved_audit_rows', { v0: saved.audit.length - (draft.audit || []).length }));
   };
