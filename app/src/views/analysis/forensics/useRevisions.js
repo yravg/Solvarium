@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createStore } from '../../../projects/store.js';
 import { prep, dataDateIso } from '../../../analysis/forensics/rev.js';
+import { tr } from '../../../i18n/index.js';
 
 // Revisions of the open project for the forensic screens: every saved version of the session
 // project, oldest first, with the working state standing in for the open version.
@@ -13,7 +14,7 @@ export function useRevisions(ctx) {
     if (ctx.isDemo || !ctx.project) return undefined;
     if (cache.has(ctx.project)) { set({ revs: cache.get(ctx.project), loading: false }); return undefined; }
     let dead = false;
-    const current = { key: 'open', label: ctx.meta.rev && ctx.meta.rev !== '—' ? ctx.meta.rev : 'Open', cutoff: null, file: ctx.meta.name, project: ctx.project, startDate: ctx.startDate };
+    const current = { key: 'open', label: ctx.meta.rev && ctx.meta.rev !== '—' ? ctx.meta.rev : tr('forensics.open'), cutoff: null, file: ctx.meta.name, project: ctx.project, startDate: ctx.startDate };
     (async () => {
       let revs = [current];
       try {

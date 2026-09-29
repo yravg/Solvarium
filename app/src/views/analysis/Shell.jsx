@@ -7,6 +7,7 @@ import timecost from './timecost/index.js';
 import risk from './risk/index.js';
 import reports from './reports/index.js';
 import projects from './projects/index.js';
+import { tr, useLocale, setLocale, LOCALES, isFallback } from '../../i18n/index.js';
 
 export const REGISTRY = { parity, quality, forensics, timecost, risk, reports, projects };
 
@@ -15,11 +16,11 @@ export function componentFor(sub) {
 }
 
 function ParityTag({ p }) {
-  if (p.state === 'passed') return <span className="tag ok" data-testid="parity-tag"><span className="dot" />Parity passed · {p.mismatches} mismatches · {p.rev}</span>;
-  if (p.state === 'failed') return <span className="tag bad" data-testid="parity-tag"><span className="dot" />Parity failed · {p.mismatches} mismatches · {p.rev}</span>;
-  if (p.state === 'rejected') return <span className="tag bad" data-testid="parity-tag" title={p.reason || ''}><span className="dot" />Parity rejected · {p.rev}</span>;
-  if (p.state === 'loop') return <span className="tag bad" data-testid="parity-tag" title={p.reason || ''}><span className="dot" />Parity: logic loop · {p.rev}</span>;
-  return <span className="tag warn" data-testid="parity-tag"><span className="dot" />Parity not checked · {p.rev}</span>;
+  if (p.state === 'passed') return <span className="tag ok" data-testid="parity-tag"><span className="dot" />{tr('shell.parity_passed_mismatches', { mismatches: p.mismatches, rev: p.rev })}</span>;
+  if (p.state === 'failed') return <span className="tag bad" data-testid="parity-tag"><span className="dot" />{tr('shell.parity_failed_mismatches', { mismatches: p.mismatches, rev: p.rev })}</span>;
+  if (p.state === 'rejected') return <span className="tag bad" data-testid="parity-tag" title={p.reason || ''}><span className="dot" />{tr('shell.parity_rejected', { rev: p.rev })}</span>;
+  if (p.state === 'loop') return <span className="tag bad" data-testid="parity-tag" title={p.reason || ''}><span className="dot" />{tr('shell.parity_logic_loop', { rev: p.rev })}</span>;
+  return <span className="tag warn" data-testid="parity-tag"><span className="dot" />{tr('shell.parity_not_checked', { rev: p.rev })}</span>;
 }
 
 // Sub-tab strip as every analysis artboard draws it: [area label] · cream seg · caption · spacer · tags · parity badge.
@@ -30,20 +31,36 @@ function SubStrip({ ctx, Comp }) {
   const m = ctx.meta;
   return (
     <div className="an-strip" data-testid="analysis-strip">
-      {sub.lbl ? <span className="lbl">{area.label}</span> : null}
+      {sub.lbl ? <span className="lbl">{tr('shell.area_' + ctx.tab)}</span> : null}
       <div className="seg">
-        {area.subs.map(x => <button key={x.key} onClick={() => ctx.go(ctx.tab, x.key)} className={'pill' + (x.key === ctx.sub ? ' on' : '')} data-testid={'sub-' + x.key}>{x.label}</button>)}
+        {area.subs.map(x => <button key={x.key} onClick={() => ctx.go(ctx.tab, x.key)} className={'pill' + (x.key === ctx.sub ? ' on' : '')} data-testid={'sub-' + x.key}>{tr('shell.sub_' + ctx.tab + '_' + x.key)}</button>)}
       </div>
-      {Comp && Comp.caption ? Comp.caption(ctx) : <span className="mono" style={{ fontSize: 10.5, color: '#5C6B60' }}>{m.rev} · data date {m.dataDate} · {m.source}</span>}
+      {Comp && Comp.caption ? Comp.caption(ctx) : <span className="mono" style={{ fontSize: 10.5, color: '#5C6B60' }}>{tr('shell.data_date_2', { rev: m.rev, dataDate: m.dataDate, source: m.source })}</span>}
       <div style={{ flexGrow: 1 }} />
       {Comp && Comp.tags ? Comp.tags(ctx) : null}
       <ParityTag p={ctx.parity} />
+      <LangPick />
     </div>
+  );
+}
+
+// F40 language picker: each language in its own name. Locales without a table show English and say so.
+function LangPick() {
+  const loc = useLocale();
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+      {isFallback(loc) ? <span className="tag warn" data-testid="lang-fallback" title={tr('shell.fallback_title')}><span className="dot" />{tr('shell.english_fallback')}</span> : null}
+      <select className="mono" aria-label={tr('shell.language')} data-testid="lang-pick" value={loc} onChange={e => setLocale(e.target.value)}
+        style={{ height: 22, fontSize: 10.5, border: '1px solid var(--line)', background: 'var(--card)', color: 'var(--text)' }}>
+        {LOCALES.map(l => <option key={l.code} value={l.code} lang={l.code}>{l.name}</option>)}
+      </select>
+    </span>
   );
 }
 
 // Analysis tab body. `home` renders instead of a registry entry for Projects → Projects (the existing home).
 export default function AnalysisShell({ ctx, home }) {
+  useLocale(); // re-render every screen when the language changes
   const Comp = componentFor(AREAS[ctx.tab].subs.find(x => x.key === ctx.sub));
   return (
     <div className="an">

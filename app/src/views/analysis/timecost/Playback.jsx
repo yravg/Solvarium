@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { sCurve, tick } from '../../../analysis/timecost/playback.js';
 import { idxDate, k } from '../../../analysis/timecost/model.js';
+import { tr } from '../../../i18n/index.js';
 
 // Time-lapse playback + S-curve strip (F23). The playback day lives in ctx.an.timecost.playT, which the
 // network above reads for its date line and bar fill, so the strip's cursor and that line always match.
@@ -46,14 +47,14 @@ export default function Playback({ ctx, C, net }) {
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', flex: 'none', overflow: 'hidden' }} data-testid="tc-playback">
       <div className="ph" style={{ gap: 8 }}>
-        <span className="lbl">Playback · S-curve</span>
-        <button className="btn sm" type="button" data-testid="tc-play" onClick={() => { if (!playing && t >= t1) set(DD); setPlaying(!playing); }}>{playing ? 'Pause' : 'Play ▸'}</button>
+        <span className="lbl">{tr('timecost.playback_s_curve')}</span>
+        <button className="btn sm" type="button" data-testid="tc-play" onClick={() => { if (!playing && t >= t1) set(DD); setPlaying(!playing); }}>{playing ? tr('timecost.pause') : tr('timecost.play')}</button>
         <div className="seg">{SPEEDS.map(([s]) => <button key={s} type="button" className={'pill' + (speed === s ? ' on' : '')} onClick={() => setSpeed(s)}>{s}×</button>)}</div>
-        <button className="btn ghost sm" type="button" data-testid="tc-play-reset" onClick={() => { setPlaying(false); set(null); }}>Reset</button>
+        <button className="btn ghost sm" type="button" data-testid="tc-play-reset" onClick={() => { setPlaying(false); set(null); }}>{tr('timecost.reset')}</button>
         <span className="mono" style={{ fontSize: 11, color: playing ? RED : INK }} data-testid="tc-play-date">{date}</span>
-        <span className="cap">one week per tick</span>
+        <span className="cap">{tr('timecost.one_week_per_tick')}</span>
         <div style={{ flexGrow: 1 }} />
-        <span className="mono" style={{ fontSize: 10.5, color: '#5C6B60' }}>{priced ? 'planned ' + k(at(cur)) + ' · baseline ' + k(at(base)) + ' of ' + k(cur[cur.length - 1].v) : 'no cost · set in project setup'}</span>
+        <span className="mono" style={{ fontSize: 10.5, color: '#5C6B60' }}>{priced ? tr('timecost.planned_baseline_of', { v0: k(at(cur)), v1: k(at(base)), v2: k(cur[cur.length - 1].v) }) : tr('timecost.no_cost_set_in_project_setup')}</span>
       </div>
       <div style={{ overflowX: 'auto', padding: '0 8px 6px' }}>
         <svg width={W} height={H} style={{ display: 'block', fontFamily: "'IBM Plex Mono', monospace" }} data-testid="tc-scurve">
@@ -64,7 +65,7 @@ export default function Playback({ ctx, C, net }) {
           <line x1={x(DD)} y1={TOP} x2={x(DD)} y2={H - BOT} stroke={RED} strokeDasharray="3 3" />
           <line x1={x(t)} y1={TOP - 4} x2={x(t)} y2={H - BOT} stroke={RED} strokeWidth="1.5" data-cursor={t} />
           <text x={Math.min(x(t) + 3, W - 60)} y={H - 5} fontSize="9" fill="#B23A20">{date}</text>
-          <text x={W - 170} y={TOP + 8} fontSize="9"><tspan fill="#B3A88C">— baseline (normal)</tspan><tspan fill={INK}> — planned</tspan></text>
+          <text x={W - 170} y={TOP + 8} fontSize="9"><tspan fill="#B3A88C">{tr('timecost.baseline_normal')}</tspan><tspan fill={INK}>{' '}{tr('timecost.planned')}</tspan></text>
         </svg>
       </div>
     </div>);

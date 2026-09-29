@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { RiskStyle, RunBar, riskState, currentResult, fmtFinish, loadScenarios, storeScenarios, saveScenario } from './common.jsx';
 import { riskCaption, riskTags } from './Results.jsx';
+import { tr } from '../../../i18n/index.js';
 
 // Risk · scenarios (F32). Saved runs with their revision and seed; overlaid cumulative curves and a
 // comparison table. Reopening a scenario restores its inputs and seed, so a re-run gives the same P-values.
@@ -22,14 +23,14 @@ export default function Scenarios({ ctx }) {
   return (
     <div className="rk" style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }} data-testid="risk-scenarios">
       <RiskStyle />
-      <RunBar ctx={ctx} note="save the current run as a scenario · reopen restores its inputs and seed" showConv={false}>
-        <input className="cell" aria-label="Scenario name" placeholder={`Scenario ${list.length + 1}`} value={name} onChange={e => setName(e.target.value)} style={{ width: 150 }} />
-        <button className="btn primary sm" type="button" disabled={!res} onClick={() => { saveScenario(ctx, name.trim() || undefined); setName(''); }}>Save scenario</button>
+      <RunBar ctx={ctx} note={tr('risk.save_the_current_run_as_a_scenario')} showConv={false}>
+        <input className="cell" aria-label={tr('risk.scenario_name')} placeholder={tr('risk.scenario', { v0: list.length + 1 })} value={name} onChange={e => setName(e.target.value)} style={{ width: 150 }} />
+        <button className="btn primary sm" type="button" disabled={!res} onClick={() => { saveScenario(ctx, name.trim() || undefined); setName(''); }}>{tr('risk.save_scenario')}</button>
       </RunBar>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '10px 14px 12px 14px', minHeight: 0, overflow: 'auto' }}>
-        {!list.length ? <div className="panel" style={{ padding: 14, fontSize: 11.5, lineHeight: 1.5 }} data-testid="risk-no-scenarios"><b>No saved scenarios.</b> {res ? 'Save the current run to start comparing.' : 'Run the simulation, then save it here or from Cost risk.'}</div> : <>
+        {!list.length ? <div className="panel" style={{ padding: 14, fontSize: 11.5, lineHeight: 1.5 }} data-testid="risk-no-scenarios"><b>{tr('risk.no_saved_scenarios')}</b> {res ? tr('risk.save_the_current_run_to_start_comparing') : tr('risk.run_the_simulation_then_save_it_here_or')}</div> : <>
           <div className="panel" data-testid="risk-scenario-curves">
-            <div className="hd"><span className="lbl">Cumulative finish</span><span className="cap">{list.length} scenario{list.length > 1 ? 's' : ''} · probability of finishing by the date</span></div>
+            <div className="hd"><span className="lbl">{tr('risk.cumulative_finish')}</span><span className="cap">{tr('risk.scenario_probability_of_finishing_by', { length: list.length, v1: list.length > 1 ? 's' : '' })}</span></div>
             <div style={{ padding: '0 10px 6px 6px' }}>
               <svg viewBox="0 0 540 214" width="100%" style={{ display: 'block', fontFamily: "'IBM Plex Mono', monospace" }}>
                 <line x1="40" y1="190" x2="520" y2="190" stroke="#C9BDA3" /><line x1="40" y1="14" x2="40" y2="190" stroke="#C9BDA3" />
@@ -41,16 +42,16 @@ export default function Scenarios({ ctx }) {
             </div>
           </div>
           <div className="panel" data-testid="risk-scenario-table" style={{ overflowX: 'auto' }}>
-            <div className="hd"><span className="lbl">Comparison</span><span className="cap">finish dates · cost index · LD and weather in working days</span></div>
-            <div className="th" style={TB}><span /><span className="lbl">Scenario</span><span className="lbl">Rev</span><span className="lbl">Seed</span><span className="lbl">P10</span><span className="lbl">P50</span><span className="lbl">P80</span><span className="lbl">P90</span><span className="lbl">C50</span><span className="lbl">C80</span><span className="lbl">C90</span><span className="lbl">LD P80</span><span className="lbl">Wx P80</span><span /></div>
+            <div className="hd"><span className="lbl">{tr('risk.comparison')}</span><span className="cap">{tr('risk.finish_dates_cost_index_ld_and_weather')}</span></div>
+            <div className="th" style={TB}><span /><span className="lbl">{tr('risk.scenario_2')}</span><span className="lbl">Rev</span><span className="lbl">{tr('risk.seed_2')}</span><span className="lbl">P10</span><span className="lbl">P50</span><span className="lbl">P80</span><span className="lbl">P90</span><span className="lbl">C50</span><span className="lbl">C80</span><span className="lbl">C90</span><span className="lbl">LD P80</span><span className="lbl">{tr('risk.wx_p80')}</span><span /></div>
             {list.map((s, i) => <div key={s.id} className="tr mono" style={{ ...TB, height: 24 }}>
               <i style={{ width: 10, height: 3, background: COLORS[i % COLORS.length], alignSelf: 'center' }} />
-              <span style={{ fontFamily: "'Space Grotesk', sans-serif", whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={`${s.iterations} it · ${s.mode}-mitigation${s.state.rc ? ' · resource-constrained' : ''}`}><b>{s.name}</b></span>
+              <span style={{ fontFamily: "'Space Grotesk', sans-serif", whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={tr('risk.it_mitigation', { iterations: s.iterations, mode: s.mode, v2: s.state.rc ? ' · resource-constrained' : '' })}><b>{s.name}</b></span>
               <span>{s.rev}</span><span>{s.seed}</span>
               {[10, 50, 80, 90].map(q => <span key={q} style={q === 80 ? { fontWeight: 700 } : {}}>{d(s.p[q])}</span>)}
               {[50, 80, 90].map(q => <span key={q}>{s.cost ? Math.round(s.cost[q]) : '—'}</span>)}
               <span>{s.ldP80 == null ? '—' : s.ldP80 + ' d'}</span><span>{s.weatherP80 == null ? '—' : s.weatherP80 + ' wd'}</span>
-              <span style={{ display: 'flex', gap: 4 }}><button type="button" className="btn cream sm" onClick={() => reopen(s)}>Reopen</button><button type="button" className="btn cream ghost sm" aria-label={`Delete ${s.name}`} onClick={() => remove(s.id)}>×</button></span>
+              <span style={{ display: 'flex', gap: 4 }}><button type="button" className="btn cream sm" onClick={() => reopen(s)}>{tr('risk.reopen')}</button><button type="button" className="btn cream ghost sm" aria-label={tr('risk.delete', { name: s.name })} onClick={() => remove(s.id)}>×</button></span>
             </div>)}
           </div>
         </>}
