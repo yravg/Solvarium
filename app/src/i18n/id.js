@@ -2217,4 +2217,12 @@ export default {
   'export.finding_missing_resource': "Sumber daya tidak ada di versi, penugasan dilewati",
   'export.finding_code_length': "ID aktivitas lebih dari 40 karakter",
   'export.finding_text_cleaned': "Tab atau baris baru di nama, diganti spasi",
+  'export.rt_ok': "Pulang-pergi cocok: {n} aktivitas diimpor ulang tanpa perbedaan.",
+  'export.rt_diff': "{n} perbedaan pada {m} aktivitas setelah impor ulang.",
+  'export.rt_unreadable': "Berkas hasil ekspor tidak dapat dibaca ulang.",
+  'export.rt_activity': "AKTIVITAS",
+  'export.rt_field': "KOLOM",
+  'export.rt_source': "VERSI",
+  'export.rt_file': "BERKAS EKSPOR",
+  'export.rt_run': "Periksa pulang-pergi",
 };
