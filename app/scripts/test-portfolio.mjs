@@ -148,5 +148,27 @@ console.log('scored submittal view');
   const demo = await render({ demo: true });
   ok(count(demo, 'category-score') === 4 && /deficiency-group-hard/.test(demo) && /deficiency-group-fail/.test(demo) && /deficiency-group-warn/.test(demo), 'demo submittal shows category scores and the grouped list'); }
 
+console.log('submittal and gate records on the store API (T-57-05)');
+{ const PF = await import('../src/analysis/reports/portfolio.js');
+  const { latestCutoff } = await import('../src/projects/store.js');
+  const r0 = (await st.projects()).find(r => r.id === pr.id), cid = latestCutoff(r0).id;
+  const sub = PF.submittalRecords(st, cid);
+  const { runDcma } = await import('../src/agent/dcma.js'); const cp = E.datasets.construction();
+  const res = PF.scoreSubmission(runDcma(cp, E.solveCPM(cp)), PF.DEFAULT_GATES);
+  const a = PF.submittalRecord({ rev: 'Update 3', file: 'u3.xer', received: '01/10/2026 09:00', res }), b = PF.submittalRecord({ rev: 'Update 4', received: '02/10/2026 09:00', res });
+  sub.add(a); const l = sub.add(b);
+  ok(Array.isArray(l) && l.map(x => x.rev).join() === 'Update 4,Update 3' && l[1].file === 'u3.xer' && l[1].res.score === res.score, 'add stores the scored submittal; list is newest first with its result');
+  ok(sub.add({ rev: 'x' }).error && sub.list().length === 2, 'a record without a scored result is refused and nothing is written');
+  ok(sub.gates() === PF.DEFAULT_GATES, 'no saved rule set → default gates');
+  ok(/minimum score/.test(sub.saveGates({ ...PF.DEFAULT_GATES, minScore: 140 }).error) && sub.gates() === PF.DEFAULT_GATES, 'a bad rule set is refused and not stored');
+  ok(sub.saveGates({ ...PF.DEFAULT_GATES, name: 'Contract B', minScore: 75 }).ok && sub.gates().name === 'Contract B' && sub.gates().minScore === 75 && !('id' in sub.gates()), 'saveGates stores the rule set');
+  const nv = await st.saveVersion(cid, { project: E.datasets.construction(), startDate: '2024-07-01' });
+  const sub2 = PF.submittalRecords(st, nv.id);
+  ok(sub2.list().length === 2 && sub2.gates().name === 'Contract B', 'register and rule set carry into the next version');
+  for (let i = 0; i < PF.SUBMITTAL_CAP + 3; i++) sub2.add(PF.submittalRecord({ rev: 'U' + i, received: '', res }));
+  ok(sub2.list().length === PF.SUBMITTAL_CAP && sub2.list()[0].rev === 'U' + (PF.SUBMITTAL_CAP + 2), `register keeps the newest ${PF.SUBMITTAL_CAP}`);
+  const broken = PF.submittalRecords({ ...st, loadRecords: () => [], saveRecord: () => { throw new Error('Storage is full'); } }, cid);
+  ok(/Storage is full/.test(broken.add(a).error) && /Storage is full/.test(broken.saveGates(PF.DEFAULT_GATES).error), 'a store failure comes back as an error, not a throw'); }
+
 console.log(fails ? `\n✗ ${fails} failed` : '\n✓ portfolio suite passed');
 process.exit(fails ? 1 : 0);
