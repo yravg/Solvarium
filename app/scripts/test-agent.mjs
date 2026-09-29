@@ -672,5 +672,16 @@ const p = E.buildConstruction();
   const md = dcmaMarkdown({ name: 'Construction', rev: 'Update 1', dataDate: '2024-07-15' }, res);
   check('DCMA 14-point: issue report holds project, version, data date, scheme and 14 table rows', /- Project: Construction/.test(md) && /- Version: Update 1/.test(md) && /- Data date: 2024-07-15/.test(md) && /- Scheme: DCMA 14-point/.test(md) && md.split('\n').filter(l => /^\| \d+ \|/.test(l)).length === 14);
 }
+// T-07-05: with no /api (static build) keys fall back to this browser's localStorage and survive a reload
+{
+  const { openModelStore, browserStore } = await import('../src/agent/models.js');
+  const mem = {}; const storage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); } };
+  const ms = await openModelStore(storage);
+  check('static build: model store falls back to browser mode when /api/model-setup is missing', ms.mode === 'browser');
+  await ms.save({ provider: { id: 'openrouter', apiKey: 'sk-or-test-1234abcd' } });
+  const reloaded = browserStore(storage);
+  const p = reloaded.initial.providers.openrouter || {};
+  check('static build: a saved key is still there after a reload (new store on the same localStorage)', p.apiKey === 'sk-or-test-1234abcd');
+}
 console.log(fail ? `\n${fail} check(s) FAILED` : '\nAll agent checks passed');
 process.exit(fail ? 1 : 0);
