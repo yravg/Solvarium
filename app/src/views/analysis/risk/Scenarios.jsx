@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { RiskStyle, RunBar, riskState, currentResult, fmtFinish, loadScenarios, saveScenario, scenarioKey } from './common.jsx';
-import { renameScenario, deleteScenario, SCENARIO_CAP } from '../../../analysis/risk/scenarios.js';
+import { RiskStyle, RunBar, riskState, currentResult, fmtFinish, loadScenarios, saveScenario, scenarioKey, download } from './common.jsx';
+import { renameScenario, deleteScenario, SCENARIO_CAP, scenariosCsv, scenariosMd } from '../../../analysis/risk/scenarios.js';
 import { riskCaption, riskTags } from './Results.jsx';
 import { tr } from '../../../i18n/index.js';
 
@@ -49,7 +49,9 @@ export default function Scenarios({ ctx }) {
             </div>
           </div>
           <div className="panel" data-testid="risk-scenario-table" style={{ overflowX: 'auto' }}>
-            <div className="hd"><span className="lbl">{tr('risk.comparison')}</span><span className="cap">{tr('risk.finish_dates_cost_index_ld_and_weather')}</span></div>
+            <div className="hd"><span className="lbl">{tr('risk.comparison')}</span><span className="cap">{tr('risk.finish_dates_cost_index_ld_and_weather')}</span><div style={{ flexGrow: 1 }} />
+              <button type="button" className="btn cream sm" data-testid="risk-scenarios-csv" onClick={() => download(`risk-scenarios-${ctx.meta.rev}.csv`, scenariosCsv(list, d))}>{tr('risk.export_csv')}</button>
+              <button type="button" className="btn cream sm" data-testid="risk-scenarios-md" onClick={() => download(`risk-scenarios-${ctx.meta.rev}.md`, scenariosMd(list, d, ctx.meta.name + ' · risk scenarios'), 'text/markdown')}>{tr('risk.export_md')}</button></div>
             <div className="th" style={TB}><span /><span className="lbl">{tr('risk.scenario_2')}</span><span className="lbl">Rev</span><span className="lbl">{tr('risk.seed_2')}</span><span className="lbl">P10</span><span className="lbl">P50</span><span className="lbl">P80</span><span className="lbl">P90</span><span className="lbl">C50</span><span className="lbl">C80</span><span className="lbl">C90</span><span className="lbl">LD P80</span><span className="lbl">{tr('risk.wx_p80')}</span><span /></div>
             {list.map((s, i) => <div key={s.id} className="tr mono" style={{ ...TB, height: 24 }}>
               <i style={{ width: 10, height: 3, background: COLORS[i % COLORS.length], alignSelf: 'center' }} />
