@@ -55,5 +55,19 @@ ok(later.xlsx === base.xlsx, 'Excel export a week later is byte-identical (zip t
 Object.assign(Number.prototype, { toLocaleString: orig.num });
 Object.assign(Date.prototype, { toLocaleString: orig.date, toLocaleDateString: orig.dateD, toLocaleTimeString: orig.dateT });
 
+// T-17-08 · the on-screen formatter: English keeps the P6 look, other locales follow Intl, typed numbers parse back
+{
+  const F = await import('../src/i18n/format.js');
+  const t = Date.UTC(2024, 6, 15);
+  ok(F.fmtDay(t, 'en') === '15-Jul-24' && F.monthShort(6, 'en') === 'Jul' && F.monthYear(t, 'en') === 'Jul 2024' && F.dayMonth(t, 'en') === '15/07', 'English dates unchanged: 15-Jul-24, Jul, Jul 2024, 15/07');
+  ok(F.fmtNum(12345.5, { digits: 1 }, 'en') === '12,345.5' && F.fmtNum(12345.5, { digits: 1 }, 'id') === '12.345,5', 'numbers: 12,345.5 in English, 12.345,5 in Indonesian');
+  ok(F.fmtDay(t, 'fr').includes('juil') && F.monthShort(6, 'ja') === '7月' && F.monthYear(t, 'zh-CN').includes('2024'), 'other locales format through Intl (fr juil., ja 7月, zh-CN year)');
+  ok(LOCALES.every(l => typeof F.fmtDay(t, l.code) === 'string' && F.fmtDay(t, l.code).length > 4 && F.fmtNum(1234.5, { digits: 1 }, l.code) !== '—'), 'every locale formats a date and a number');
+  const P = [['en', '1,500', 1500], ['en', '2.5', 2.5], ['id', '1.234,5', 1234.5], ['id', '2,5', 2.5], ['id', '2.5', 2.5], ['fr', '1 234,5', 1234.5], ['hi', '१२', 12], ['bn', '১২.৫', 12.5], ['en', 'abc', NaN]];
+  const bad = P.filter(([c, s, v]) => !Object.is(F.parseNum(s, c), v));
+  ok(!bad.length, 'Data tab inputs parse typed numbers in the locale (' + P.length + ' cases' + (bad.length ? '; wrong: ' + bad.map(b => b[0] + ' ' + b[1]).join(', ') : '') + ')');
+  ok(LOCALES.every(l => F.parseNum(F.fmtNum(1234.5, { digits: 1 }, l.code), l.code) === 1234.5), 'every locale reads back its own formatted number');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
