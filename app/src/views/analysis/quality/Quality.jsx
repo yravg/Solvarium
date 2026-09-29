@@ -32,7 +32,7 @@ export function qualityModel(ctx, saved) {
       { lbl: tr('quality.reverse_logic'), n: g.reverse.length, note: first(g.reverse, r => r.note) || 'none', tone: g.reverse.length ? 'warn' : 'ok', id: first(g.reverse, r => r.to), ids: g.reverse.flatMap(r => [r.from, r.to]) },
       { lbl: tr('quality.redundant_links'), n: g.redundant.length, note: first(g.redundant, r => r.note) || 'none', tone: g.redundant.length ? 'warn' : 'ok', id: first(g.redundant, r => r.to), ids: g.redundant.flatMap(r => [r.from, r.to]) },
       { lbl: tr('quality.out_of_sequence'), n: g.oos.length, note: first(g.oos, r => r.note) || 'none', tone: g.oos.length ? 'warn' : 'ok', id: first(g.oos, r => r.to), ids: g.oos.flatMap(r => [r.from, r.to]) },
-      { lbl: tr('quality.open_ends'), n: oe.n, note: `start ${oe.noPred.slice(0, 2).join(', ') || '—'} · finish ${oe.noSucc.slice(-2).join(', ') || '—'}`, tone: oe.n > 2 ? 'warn' : '', id: oe.noPred[0], ids: [...oe.noPred, ...oe.noSucc] },
+      { lbl: tr('quality.open_ends'), n: oe.n, note: `start ${[oe.start, ...oe.noPred].filter(Boolean).slice(0, 2).join(', ') || '—'} · finish ${[...oe.noSucc, oe.finish].filter(Boolean).slice(-2).join(', ') || '—'}`, tone: oe.n ? 'warn' : '', id: oe.noPred[0] || oe.noSucc[0], ids: [...oe.noPred, ...oe.noSucc] },
     ],
   };
   const m = ctx.meta;
