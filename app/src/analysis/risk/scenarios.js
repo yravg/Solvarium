@@ -13,10 +13,18 @@ export function writeScenarios(key, list, store = ls()) {
   try { store.setItem(key, JSON.stringify(list.slice(-SCENARIO_CAP))); return true; } catch { return false; }
 }
 export function addScenario(key, s, store = ls()) { return writeScenarios(key, [...listScenarios(key, store), s], store); }
+// A name no other scenario uses: 'Base' → 'Base (2)', 'Base (3)', … (names compare trimmed, case-insensitive).
+export function uniqueName(list, name, exceptId) {
+  const taken = new Set(list.filter(s => s.id !== exceptId).map(s => String(s.name).trim().toLowerCase()));
+  const n = String(name || '').trim();
+  if (!taken.has(n.toLowerCase())) return n;
+  for (let i = 2; ; i++) if (!taken.has(`${n} (${i})`.toLowerCase())) return `${n} (${i})`;
+}
+// Rename refuses a blank name, an unknown id and a name another scenario already has.
 export function renameScenario(key, id, name, store = ls()) {
   const n = String(name || '').trim();
   const list = listScenarios(key, store);
-  if (!n || !list.some(s => s.id === id)) return false;
+  if (!n || !list.some(s => s.id === id) || uniqueName(list, n, id) !== n) return false;
   return writeScenarios(key, list.map(s => (s.id === id ? { ...s, name: n } : s)), store);
 }
 export function deleteScenario(key, id, store = ls()) {

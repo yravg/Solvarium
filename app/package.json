@@ -29,6 +29,7 @@
     "test:submittal": "node scripts/test-analysis-submittal.mjs",
     "test:portfolio": "node scripts/test-portfolio.mjs",
     "test:risk-correlation": "node scripts/test-analysis-riskcorr.mjs",
+    "test:scenarios": "node scripts/test-analysis-scenarios.mjs",
     "test:parity": "node scripts/test-analysis-parity.mjs",
     "test:xml": "node scripts/test-analysis-parity.mjs xml",
     "test:guards": "node scripts/test-analysis-quality.mjs guards",
