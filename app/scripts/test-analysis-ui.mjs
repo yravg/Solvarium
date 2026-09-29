@@ -1090,6 +1090,39 @@ SECTIONS.benchvalid = async function (pg, ok) {
     'exported library: ' + lib.entries.length + ' entries, fields ' + [...keys].join(', ') + '; ' + vkeys.size + ' metric values; no activity names, IDs, WBS, resources or durations' + (leaks.length ? " LEAK " + leaks.slice(0, 3).join(", ") : "") + (idLeak ? " IDLEAK" : "") + (/"(duration|durations|preds|activities|resources|wbs|name)"/.test(txt) ? " FIELDLEAK" : ""));
 };
 
+// T-44-11: Gantt playback bar: play, pause, keep playing across tabs (default on), auto-pause when off, and a Gantt
+// that is unchanged when playback is off (never started, and after Reset)
+SECTIONS.playback = async function (pg, ok) {
+  await demoVersions(pg, 1);
+  const g0 = await ganttSnap(pg);
+  const date = () => pg.locator('[data-testid="gantt-play-date"]').innerText();
+  const btn = () => pg.locator('[data-testid="gantt-play"]').innerText();
+  const line = () => pg.locator('[data-testid="gantt-play-line"]').count();
+  ok(await date() === '—' && !(await line()) && /Play/.test(await btn()), 'playback off: no date line, readout "—", button reads Play');
+  ok(await pg.isChecked('[data-testid="gantt-play-keep"]'), '"Keep playing when switching tabs" is on by default');
+  await pg.selectOption('[data-testid="gantt-play-speed"]', '1');
+  await pg.click('[data-testid="gantt-play"]');
+  const d1 = await date();
+  await pg.waitForFunction(d => document.querySelector('[data-testid="gantt-play-date"]').innerText !== d, d1, { timeout: 5000 });
+  ok(/Pause/.test(await btn()) && await line() === 1, 'Play draws the date line and moves the readout from ' + d1 + ' to ' + await date());
+  await pg.click('[data-testid="gantt-play"]');
+  const dp = await date(); await pg.waitForTimeout(1600);
+  ok(await date() === dp && /Play/.test(await btn()) && await line() === 1, 'Pause freezes the line at ' + dp);
+  // keep playing (default): a tab switch does not stop the clock
+  await pg.click('[data-testid="gantt-play"]');
+  await tab(pg, 'Projects'); await pg.waitForTimeout(2200); await tab(pg, 'Gantt');
+  const dk = await date();
+  ok(/Pause/.test(await btn()) && dk !== dp, 'with the toggle on, playback keeps running across a tab switch (' + dp + ' → ' + dk + ')');
+  // toggle off: switching tabs pauses
+  await pg.uncheck('[data-testid="gantt-play-keep"]');
+  await tab(pg, 'Projects'); await pg.waitForTimeout(2200); await tab(pg, 'Gantt');
+  const d2 = await date(); await pg.waitForTimeout(1600);
+  ok(/Play/.test(await btn()) && await date() === d2 && !(await pg.isChecked('[data-testid="gantt-play-keep"]')), 'with the toggle off, switching tabs auto-pauses playback (frozen at ' + d2 + ')');
+  await pg.click('[data-testid="gantt-play-reset"]');
+  ok(!(await line()) && await date() === '—', 'Reset removes the date line');
+  ok(await ganttSnap(pg) === g0, 'after Reset the Gantt is exactly as before playback');
+};
+
 // run the named sections (all when none) in fresh contexts; ok(cond, msg) reports, errors collects page errors
 export async function runAnalysisChecks(browser, ok, errors, names) {
   for (const name of names && names.length ? names : Object.keys(SECTIONS)) {
