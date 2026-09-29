@@ -88,6 +88,11 @@ const pr = prepare(P, { inputs, groups: [{ id: 'G1', acts: g, rho: 0.8 }] });
   ok(Math.abs(s - 0.8) < 0.05, `achieved Spearman ${s.toFixed(3)} within 0.05 of 0.8`);
 }
 ok(pr.ok && rcorr.noCorr && rcorr.noCorr.finish0.length === 3000, 'P80 without correlation computed from the same seed');
+{
+  const gd = rcorr.groupDurs || {}, s = g.length === 2 && gd[g[0]] && gd[g[1]] ? spearman(gd[g[0]], gd[g[1]]) : NaN;
+  ok(Math.abs(s - 0.8) <= 0.1, `scatter data: sampled durations of ${g.join(' × ')} measure ρs ${s.toFixed(2)} (set 0.80, within ±0.10)`);
+  ok(Object.keys(simulate(P, { inputs }, { iterations: 10, seed: 4 }).groupDurs).length === 0, 'no groups → no scatter data kept');
+}
 const pa = pct([...rcorr.finish[0]].sort((x, y) => x - y), 0.8), pb = pct([...rcorr.noCorr.finish0].sort((x, y) => x - y), 0.8);
 ok(pa >= pb, `correlated P80 (${pa}) ≥ uncorrelated (${pb})`);
 const br0 = simulate(P, { inputs, branches: [{ id: 'B1', after: 'A20', prob: 0, o: 5, ml: 8, p: 12 }] }, { iterations: 200, seed: 4 });
