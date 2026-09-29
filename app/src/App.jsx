@@ -53,6 +53,7 @@ import { facts as anFacts, simFacts as anSimFacts } from './analysis/reports/pac
 import { runPeriod } from './analysis/forensics/monthly.js';
 import { loadRevisions } from './views/analysis/forensics/useRevisions.js';
 import { analysisDates } from './analysis/parity/api.js';
+import { saveScheduleModel } from './projects/p6schedule.js';
 import { fmtDate as fmtMoment } from './analysis/parity/units.js';
 import { baseOf as tcBaseOf, activeCrash, shiftDay, idxDate as tcDate, k as tcK, listScenarios as listCrashScenarios, crashSlopes } from './analysis/timecost/model.js';
 import { tick as playTick } from './analysis/timecost/playback.js';
@@ -661,9 +662,14 @@ export default class App extends React.Component {
     try {
       const p = await this.projApi.createProject({ project, code: base, name: project.name && project.name !== name ? project.name : base, industry: kind + ' import', startDate: day0 });
       if (this._custom === c) { c.proj = { id: p.id, cutoffId: p.cutoffs[0].id, code: p.code, label: p.cutoffs[0].label }; this.projApi.setSession(p.id, p.cutoffs[0].id); }
+      this.projKeepP6Model(p.cutoffs[0].id, c);
       this.projUiSet({ new: false });
       await this.projLoad();
     } catch (err) { this.projErr(err); }
+  }
+  // T-18-04: a P6 source keeps its minute calendars and scheduling options on the version (projects/p6schedule.js).
+  projKeepP6Model(cid, c) {
+    if (c && c.xer) try { saveScheduleModel(this.projApi, cid, c.xer); } catch { /* not a readable P6 file: the day grid stays */ }
   }
   // Imported file (XER, P6 / MS Project XML, …) saved as the next version of an existing project (T-21-11).
   async projVersionFromImport(cid, project, meta) {
@@ -671,6 +677,7 @@ export default class App extends React.Component {
     const day0 = meta && meta.day0 && /^\d{4}-\d{2}-\d{2}/.test(String(meta.day0)) ? String(meta.day0).slice(0, 10) : null;
     try {
       const v = await this.projApi.saveVersion(cid, { project, startDate: day0 });
+      this.projKeepP6Model(v.id, c);
       const p = (await this.projLoad()).find(r => r.id === v.project_id);
       if (this._custom === c && p) { c.proj = { id: p.id, cutoffId: v.id, code: p.code, label: v.label }; this.projApi.setSession(p.id, v.id); }
       if (p) this.pushUpdate('version', 'Saved ' + p.code + ' · ' + v.label, 'imported · ' + v.activity_count + ' activities');
