@@ -1320,6 +1320,7 @@ export default {
   'risk.scenario': 'Scenario {v0}',
   'risk.scenario_2': 'Scenario',
   'risk.scenario_name': 'Scenario name',
+  'risk.scenario_note': 'Note (optional)',
   'risk.scenario_probability_of_finishing_by': '{length} scenario{v1} · probability of finishing by the date',
   'risk.schedule_tornado': 'schedule tornado',
   'risk.score': 'Score',

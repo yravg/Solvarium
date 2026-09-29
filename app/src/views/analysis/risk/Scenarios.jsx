@@ -14,6 +14,7 @@ export default function Scenarios({ ctx }) {
   const st = riskState(ctx);
   const res = currentResult(ctx, st);
   const [name, setName] = useState('');
+  const [note, setNote] = useState('');
   const list = loadScenarios(ctx); // re-read on every render; scenariosRev bumps after a save
   const [editing, setEditing] = useState(null); // { id, name } while a scenario is being renamed
   const remove = id => { deleteScenario(scenarioKey(ctx), id); ctx.setAn('risk', { scenariosRev: Date.now() }); };
@@ -28,7 +29,8 @@ export default function Scenarios({ ctx }) {
       <RiskStyle />
       <RunBar ctx={ctx} note={tr('risk.save_the_current_run_as_a_scenario')} showConv={false}>
         <input className="cell" aria-label={tr('risk.scenario_name')} placeholder={tr('risk.scenario', { v0: list.length + 1 })} value={name} onChange={e => setName(e.target.value)} style={{ width: 150 }} />
-        <button className="btn primary sm" type="button" disabled={!res} onClick={() => { saveScenario(ctx, name.trim() || undefined); setName(''); }}>{tr('risk.save_scenario')}</button>
+        <input className="cell" aria-label={tr('risk.scenario_note')} placeholder={tr('risk.scenario_note')} value={note} onChange={e => setNote(e.target.value)} style={{ width: 150 }} />
+        <button className="btn primary sm" type="button" disabled={!res} onClick={() => { saveScenario(ctx, name.trim() || undefined, note); setName(''); setNote(''); }}>{tr('risk.save_scenario')}</button>
       </RunBar>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '10px 14px 12px 14px', minHeight: 0, overflow: 'auto' }}>
         {!list.length ? <div className="panel" style={{ padding: 14, fontSize: 11.5, lineHeight: 1.5 }} data-testid="risk-no-scenarios"><b>{tr('risk.no_saved_scenarios')}</b> {res ? tr('risk.save_the_current_run_to_start_comparing') : tr('risk.run_the_simulation_then_save_it_here_or')}</div> : <>
@@ -51,8 +53,8 @@ export default function Scenarios({ ctx }) {
               <i style={{ width: 10, height: 3, background: COLORS[i % COLORS.length], alignSelf: 'center' }} />
               {editing && editing.id === s.id
                 ? <input className="cell" autoFocus aria-label={tr('risk.rename_scenario', { name: s.name })} value={editing.name} onChange={e => setEditing({ id: s.id, name: e.target.value })} onBlur={rename} onKeyDown={e => { if (e.key === 'Enter') rename(); if (e.key === 'Escape') setEditing(null); }} style={{ minWidth: 0 }} />
-                : <span style={{ fontFamily: "'Space Grotesk', sans-serif", whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={tr('risk.it_mitigation', { iterations: s.iterations, mode: s.mode, v2: s.state.rc ? ' · resource-constrained' : '' })}><b>{s.name}</b></span>}
-              <span>{s.rev}</span><span>{s.seed}</span>
+                : <span style={{ fontFamily: "'Space Grotesk', sans-serif", whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={tr('risk.it_mitigation', { iterations: s.iterations, mode: s.mode, v2: s.state.rc ? ' · resource-constrained' : '' })}><b>{s.name}</b>{s.note ? <span style={{ color: '#8A8264', fontWeight: 400 }}> · {s.note}</span> : null}</span>}
+              <span title={[s.project, s.rev, s.dataDate].filter(Boolean).join(' · ')}>{s.rev}</span><span>{s.seed}</span>
               {[10, 50, 80, 90].map(q => <span key={q} style={q === 80 ? { fontWeight: 700 } : {}}>{d(s.p[q])}</span>)}
               {[50, 80, 90].map(q => <span key={q}>{s.cost ? Math.round(s.cost[q]) : '—'}</span>)}
               <span>{s.ldP80 == null ? '—' : s.ldP80 + ' d'}</span><span>{s.weatherP80 == null ? '—' : s.weatherP80 + ' wd'}</span>
