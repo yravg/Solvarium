@@ -1,21 +1,50 @@
 // F39 agent tools for the analysis areas. Every answer cites its source (module, revision, run
 // settings) and carries a reference chip to the screen it came from. Edits come back as proposals
-// and are never applied here.
+// and are never applied here. Every answer carries a record (T-61-04) and every proposal with a
+// schedule passes the logic guards (T-61-08) before it is offered.
 // env: { E, project, meta{name,rev,dataDate,startDate}, parity, F (pack.facts), sim (pack.simFacts),
 //        crash [{id,maxCutWd,slope}] (Time–Cost inputs), monthly (forensics runPeriod result or null),
 //        isDemo, demo (RIVERSIDE) }
 import { crashLeastCost, trace } from '../analysis/reports/pack.js';
 import { isoAdd, dmy } from '../analysis/reports/portfolio.js';
 import { MONTHLY } from '../analysis/forensics/demo.js';
+import { diffRevisions, CAT_LABEL } from '../analysis/forensics/diff.js';
+import { runGuards, guardFindings } from '../analysis/quality/integrity.js';
+import { proposeCleanse, applyProposals } from '../analysis/quality/cleanse.js';
+import { expandTemplate } from '../analysis/risk/uncertainty.js';
 
+// T-61-06: one intent per delivered module (phases 4 to 9). The schedule-changing ones come first so
+// "cleanse to lift the quality score" is a cleanse, not a quality read-out.
 export const ANALYSIS_INTENTS = [
-  { key: 'monthly', re: /\bmonthly\b|this month'?s? (?:metrics|report)|spi\s?\(?t\)?|month[- ]end/i },
-  { key: 'pdate', re: /\bp\s?(50|80|90)\b|confidence|probabilit/i },
-  { key: 'crash', re: /\bcrash|least[- ]cost|compress/i },
-  { key: 'quality', re: /\bscore\b|quality|dcma/i },
-  { key: 'trace', re: /\btrace\b|why\b.*\b([A-Z]+\d+)\b|what drives|driving/i },
+  { key: 'cleanse', module: 'Assurance · Cleanse', re: /\bcleanse\b|clean up the (?:schedule|logic)/i },
+  { key: 'fragnet', module: 'Forensics · TIA', re: /\bfragnet/i },
+  { key: 'uncertainty', module: 'Risk · Uncertainty', re: /uncertainty|three[- ]point (?:ranges?|template)/i },
+  { key: 'progress', module: 'Projects · Progress', re: /record(?:ing)? progress|progress (?:update|round)|update progress/i },
+  { key: 'diff', module: 'Forensics · Compare', re: /forensic diff|\bdiff\b|what changed|compare (?:update|rev)/i },
+  { key: 'guards', module: 'Assurance · Logic guards', re: /logic (?:check|guard)s?|\bloops?\b/i },
+  { key: 'monthly', module: 'Reports · Monthly', re: /\bmonthly\b|this month'?s? (?:metrics|report)|spi\s?\(?t\)?|month[- ]end/i },
+  { key: 'pdate', module: 'Risk · Monte Carlo', re: /\bp\s?(50|80|90)\b|confidence|probabilit/i },
+  { key: 'crash', module: 'Time–Cost · Crash', re: /\bcrash|least[- ]cost|compress/i },
+  { key: 'quality', module: 'Assurance · DCMA', re: /\bscore\b|quality|dcma/i },
+  { key: 'trace', module: 'Reports · Trace', re: /\btrace\b|why\b.*\b([A-Z]+\d+)\b|what drives|driving/i },
 ];
 export const detectAnalysisIntent = (q) => (ANALYSIS_INTENTS.find(i => i.re.test(q)) || {}).key || null;
+const MODULE = Object.fromEntries(ANALYSIS_INTENTS.map(i => [i.key, i.module]));
+// Presets: one question per module; the Agent tab lists them as the Analysis group.
+export const ANALYSIS_PRESETS = [
+  { key: 'pdate', label: 'P80 finish', q: 'What is the P80 finish?' },
+  { key: 'quality', label: 'Quality score', q: 'What is the schedule quality score?' },
+  { key: 'guards', label: 'Logic guards', q: 'Run the logic checks' },
+  { key: 'diff', label: 'Forensic diff', q: 'Run a forensic diff of the last two revisions' },
+  { key: 'monthly', label: 'Monthly metrics', q: 'Show the monthly metrics' },
+  { key: 'trace', label: 'Trace an activity', q: 'Trace {act}' },
+  { key: 'crash', label: 'Crash to least cost', q: 'Crash to least cost' },
+  { key: 'cleanse', label: 'Cleanse', q: 'Cleanse the schedule' },
+  { key: 'uncertainty', label: 'Uncertainty template', q: 'Apply the uncertainty template' },
+  { key: 'fragnet', label: 'Insert a fragnet', q: 'Insert a fragnet for the latest delay event' },
+  { key: 'progress', label: 'Record progress', q: 'Record progress for this period' },
+];
+export const presetQuestion = (pr, project) => pr.q.replace('{act}', ((project && project.activities.find(a => a.dur > 0)) || {}).id || 'A1');
 
 const parityNote = (p) => (p && p.state === 'passed' ? 'parity passed' : 'parity not passed');
 
@@ -40,18 +69,56 @@ const DEMO = {
   }),
   quality: (q, env) => ({ text: ['Schedule quality scores ', { b: String(env.demo.quality.score) }, ` (${env.demo.quality.level}): ${env.demo.quality.dcma.pass} checks pass, ${env.demo.quality.dcma.warn} warn, ${env.demo.quality.dcma.fail} fail.`], meta: `DCMA 14 · ${env.demo.rev} · parity passed`, ref: { to: ['assurance', 'quality'], label: 'Assurance · Quality · ' + env.demo.rev } }),
   trace: (q, env) => ({ text: ['A1220 MEP second fix drives the most: ', { b: '1 check failed, 1 of 5 wd slip, 38% of exposure' }, '.'], meta: `Trace · ${env.demo.rev}`, ref: { to: ['reports', 'trace'], label: 'Reports · Trace · A1220' }, traceId: 'A1220' }),
+  diff: (q, env) => ({ text: ['rev 06 → rev 07: ', { b: '14 changes' }, ' (2 red flags): 6 durations, 4 relationships, 3 progress, 1 calendar.'], meta: `Compare · MIP 3.3 · ${env.demo.rev}`, ref: { to: ['forensics', 'compare'], label: 'Forensics · Compare · rev 06 → rev 07' }, ids: ['A1220', 'A1230', 'A1190'] }),
+  guards: (q, env) => ({ text: ['Logic guards: ', { b: 'no loops' }, ', 2 warnings (1 open end, 1 out-of-sequence).'], meta: `Logic guards · ${env.demo.rev}`, ref: { to: ['assurance', 'quality'], label: 'Assurance · Quality · ' + env.demo.rev }, ids: ['A1240', 'A1190'] }),
+  // Mock edits (T-61-02): the demo shows each proposal kind; nothing can be accepted on demo data.
+  cleanse: (q, env) => mock('Cleanse', [['A1240', 'External works', 'open end', '—', 'link to A1290, FS 0'], ['A1100', 'Slab curing', 'lag', 'FS+7', 'insert A1100-L Wait · 7 wd']], 'Finish 06/12 → ', '06/12/2024 17:00', ' (0 wd) · 2 cleanse fixes', ['assurance', 'cleanse']),
+  fragnet: (q, env) => mock('Insert fragnet', [['EV-03', 'Late steel delivery', 'fragnet', '—', '8 wd before A1120']], 'Finish 06/12 → ', '16/12/2024 17:00', ' (+8 wd) · TIA prospective', ['forensics', 'tia']),
+  uncertainty: (q, env) => mock('Uncertainty template', [['A1050', 'Piling', 'range', '9 wd', 'O 8.1 · ML 9 · P 12.6'], ['A1120', 'Steel erection', 'range', '9 wd', 'O 8.1 · ML 9 · P 12.6']], 'Deterministic finish 06/12 → ', '06/12/2024 17:00', ' (0 wd) · O 90% · P 140%', ['risk', 'inputs']),
+  progress: (q, env) => mock('Record progress', [['A1190', 'Plastering & linings', '% complete', '40%', '75%'], ['A1220', 'MEP second fix', 'actual start', '—', '14/10/2024']], 'Finish 06/12 → ', '04/12/2024 17:00', ' (−2 wd) · data date 15/10/2024', ['projects', 'portfolio']),
 };
+function mock(title, rows, pre, fin, post, to) {
+  return { proposal: { title, rows: rows.map(([id, name, what, before, after]) => ({ id, name, what, before, after })), summary: [pre, { b: fin }, post], demo: true }, ref: { to, label: MODULE_LABEL(to) + ' · demo' } };
+}
+const MODULE_LABEL = (to) => to.map(x => x[0].toUpperCase() + x.slice(1)).join(' · ');
 
 // Answer states (T-61-03): state 'unavailable' when the analysis cannot answer yet (the text says what to run first);
 // state 'parity-fail' when the open revision failed the P6 parity check (the answer stands, with a warning);
 // a crash proposal carries basis { rev, makespan } and expires when the open revision or its finish moves.
 const na = (key, text, ref) => ({ key, state: 'unavailable', text, ...(ref ? { ref } : {}) });
 export function answerAnalysis(q, env) {
-  const a = answerCore(q, env);
+  const a0 = answerCore(q, env);
+  const a = a0 && guardProposal(withRecord(q, a0, env));
   if (!a || env.isDemo || a.state === 'unavailable' || !env.parity || env.parity.state !== 'failed') return a;
   const n = env.parity.mismatches;
   return { ...a, state: 'parity-fail', warn: `Parity failed on ${env.meta.rev}${n ? ' (' + n + ' mismatches)' : ''}: check the figures against P6 before quoting them.` };
 }
+// T-61-04 answer record: what every answer cites. parity is 'pass' | 'fail' | 'not checked'.
+export const parityOf = (env) => (env.isDemo ? 'pass' : !env.parity || !env.parity.state ? 'not checked' : env.parity.state === 'passed' ? 'pass' : env.parity.state === 'failed' ? 'fail' : 'not checked');
+const boldOf = (parts) => ((parts || []).find(x => x && typeof x === 'object' && x.b) || {}).b || null;
+export function withRecord(q, a, env) {
+  const P = a.proposal;
+  const ids = a.ids || (a.traceId ? [a.traceId] : P ? (P.cuts || P.rows || []).map(c => c.id) : []);
+  const meta = env.isDemo ? { rev: env.demo.rev, dataDate: env.demo.dataDate } : env.meta || {};
+  return { ...a, record: { v: 1, key: a.key, module: MODULE[a.key], q, rev: meta.rev || '—', dataDate: meta.dataDate || '—', parity: parityOf(env), ids: [...new Set(ids)].slice(0, 10), headline: a.state === 'unavailable' ? null : boldOf(a.text) || (P ? boldOf(P.summary) : null), state: a.state || 'ok' } };
+}
+// T-61-08 logic guard: a proposal that would leave a loop in the schedule is never offered; other guard
+// findings are counted on the proposal so the card can say so.
+export function guardProposal(a) {
+  if (!a || !a.proposal || !a.proposal.project) return a;
+  const g = runGuards(a.proposal.project);
+  if (g.loops.length) return { key: a.key, record: { ...a.record, state: 'blocked' }, state: 'blocked', text: ['The proposal would create a logic loop (', { b: [...g.loops[0], g.loops[0][0]].join(' → ') }, '), so it is not offered.'], ref: a.ref };
+  const warnings = guardFindings(g).filter(f => f.status === 'Warning').length;
+  return { ...a, proposal: { ...a.proposal, guard: { loops: 0, warnings } } };
+}
+const finishOf = (E, project, meta) => { const c = E.solveCPM(project); return c.ok ? { t: c.makespan, label: dmy(isoAdd(meta.startDate, Math.max(0, c.makespan - 1))) } : null; };
+// Pick the two revisions a question names ("Update 3 against Update 4"), else the last two.
+export function pickRevisions(q, revs) {
+  const named = [...String(q).matchAll(/\b(update|rev(?:ision)?)\s*0*(\d+)/gi)].map(m => revs.find(r => new RegExp('\\b' + m[1].slice(0, 3) + '\\w*\\s*0*' + m[2] + '\\b', 'i').test(r.label || '')) || m[0]);
+  if (named.length >= 2) return named.slice(0, 2);
+  return revs.slice(-2);
+}
+
 // A proposal made on another revision, or on a schedule whose finish has since moved, is expired: never accept it.
 export function proposalExpired(proposal, env) {
   const b = proposal && proposal.basis;
@@ -67,6 +134,40 @@ function answerCore(q, env) {
   if (env.isDemo) return { key, ...DEMO[key](q, env) };
   const { meta, F, sim } = env;
   if (!env.project) return { key, text: ['Open a project first.'] };
+  const p = env.project;
+  if (key === 'diff') {
+    const revs = env.revs || [];
+    if (revs.length < 2) return na(key, ['Only one revision (', { b: meta.rev }, ') is saved, so a diff cannot run. Save a second version in Projects, then ask again.'], { to: ['projects', 'home'], label: 'Projects · Save a version' });
+    const [A, B] = pickRevisions(q, revs);
+    const miss = [A, B].find(r => typeof r === 'string');
+    if (miss) return na(key, ['No saved revision is called ', { b: miss }, '. Saved: ' + revs.map(r => r.label).join(', ') + '.'], { to: ['forensics', 'compare'], label: 'Forensics · Compare' });
+    let d; try { d = diffRevisions(A, B); } catch (e) { return { key, text: ['Cannot compare: ' + e.message] }; }
+    const top = Object.entries(d.counts).filter(([, n]) => n).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([c, n]) => n + ' ' + CAT_LABEL[c].toLowerCase());
+    return { key, text: [`${d.base} → ${d.compare}: `, { b: d.total + ' changes' }, ` (${d.redFlags} red flags)${top.length ? ': ' + top.join(', ') : ''}.`], meta: `Compare · ${d.mip} · ${d.base} → ${d.compare} · ${parityNote(env.parity)}`, ref: { to: ['forensics', 'compare'], label: `Forensics · Compare · ${d.base} → ${d.compare}` }, ids: d.changedIds };
+  }
+  if (key === 'guards') {
+    const f = guardFindings(runGuards(p)), loops = f.filter(x => x.status === 'Blocked'), warn = f.length - loops.length;
+    const by = {}; for (const x of f) if (x.status === 'Warning') by[x.guard] = (by[x.guard] || 0) + 1;
+    return { key, text: ['Logic guards: ', { b: loops.length ? loops.length + ' loop' + (loops.length > 1 ? 's' : '') + ' (scoring blocked)' : 'no loops' }, `, ${warn} warning${warn === 1 ? '' : 's'}${warn ? ' (' + Object.entries(by).map(([k, n]) => n + ' ' + k).join(', ') + ')' : ''}.`], meta: `Logic guards · ${meta.rev} · ${parityNote(env.parity)}`, ref: { to: ['assurance', 'quality'], label: 'Assurance · Quality · ' + meta.rev }, ids: f.flatMap(x => x.ids) };
+  }
+  if (key === 'cleanse') {
+    const cpm = env.E.solveCPM(p);
+    if (!cpm.ok) return { key, text: ['The schedule does not solve: ' + cpm.error] };
+    const { props } = proposeCleanse(p, cpm, { startDate: meta.startDate });
+    if (!props.length) return { key, text: ['Nothing to cleanse: no open ends, leads, long lags, hard constraints, high float or long durations.'], ref: { to: ['assurance', 'cleanse'], label: 'Assurance · Cleanse' } };
+    const np = applyProposals(p, props).project, b = finishOf(env.E, p, meta), a = finishOf(env.E, np, meta);
+    if (!a) return { key, text: ['The cleansed schedule does not solve; review the fixes one by one in Cleanse.'], ref: { to: ['assurance', 'cleanse'], label: 'Assurance · Cleanse' } };
+    return { key, proposal: { title: 'Cleanse', rows: props.map(x => ({ id: x.title.split(' ')[0], name: x.title, what: x.tag, before: '', after: x.detail })), summary: [`Finish ${b.label} → `, { b: a.label + ' 17:00' }, ` (${a.t - b.t >= 0 ? '+' : '−'}${Math.abs(a.t - b.t)} d) · ${props.length} cleanse fixes`], project: np, props, basis: { rev: meta.rev, makespan: b.t } }, ref: { to: ['assurance', 'cleanse'], label: 'Assurance · Cleanse · ' + meta.rev } };
+  }
+  if (key === 'uncertainty') {
+    const ranges = expandTemplate(p), ids = Object.keys(ranges);
+    if (!ids.length) return na(key, ['No activity is long enough for the uncertainty template (3 wd or more, not complete). Enter ranges by hand in Risk · Inputs.'], { to: ['risk', 'inputs'], label: 'Risk · Inputs' });
+    const b = finishOf(env.E, p, meta);
+    const byId = new Map(p.activities.map(x => [x.id, x]));
+    return { key, proposal: { title: 'Uncertainty template', review: true, ranges, rows: ids.map(id => ({ id, name: byId.get(id).name, what: 'range', before: ranges[id].ml + ' wd', after: `O ${ranges[id].o} · ML ${ranges[id].ml} · P ${ranges[id].p}` })), summary: ['Deterministic finish stays ', { b: (b ? b.label : '—') + ' 17:00' }, ` · ${ids.length} ranges · O 90% · P 140%`] }, ref: { to: ['risk', 'inputs'], label: 'Risk · Inputs · ' + meta.rev } };
+  }
+  if (key === 'fragnet') return na(key, ['A fragnet needs a delay event. Add the event in Forensics · TIA, then ask again.'], { to: ['forensics', 'tia'], label: 'Forensics · TIA · add an event' });
+  if (key === 'progress') return na(key, ['Progress comes in through a progress round. Open a round in Projects · Portfolio, then ask again.'], { to: ['projects', 'portfolio'], label: 'Projects · Portfolio · progress round' });
   if (key === 'pdate') {
     if (!sim) return na(key, ['No simulation has run on ', { b: meta.rev }, '; run one before quoting P-dates.'], { to: ['risk', 'results'], label: 'Risk · Simulation results' });
     const m = /p\s?(50|90)/i.exec(q); const lvl = m ? 'p' + m[1] : 'p80';
@@ -100,6 +201,22 @@ function answerCore(q, env) {
   };
 }
 
+// T-61-05 / T-61-10: analysis answers are saved as lessons (kind 'analysis', with their record) so the
+// knowledge network links them to their activities and module. The next run of the same analysis on
+// the same project is compared with the latest earlier one.
+export function analysisLesson(tag, record, session = null) {
+  return { kind: 'analysis', project: tag.project, version: tag.version || record.rev, session, request: record.q, summary: record.module + ' · ' + (record.headline || record.state),
+    impact: record.headline || record.state, record, nodes: [...record.ids.map(id => 'a:' + tag.project + '/' + id), 'n:' + record.module.toLowerCase()] };
+}
+export const earlierRuns = (lessons, project, key) => lessons.filter(l => l.kind === 'analysis' && l.project === project && l.record && l.record.key === key && l.record.headline);
+export function compareEarlier(record, earlier) {
+  const e = earlier[earlier.length - 1];
+  if (!e || !record.headline) return null;
+  const when = new Date(e.when).toISOString().slice(0, 10);
+  const same = e.record.headline === record.headline && e.record.rev === record.rev;
+  return { lesson: e, text: same ? `Same as the earlier run on ${when} (${e.record.rev}).` : `Earlier run on ${when} (${e.record.rev}): ${e.record.headline} → now ${record.headline} (${record.rev}).` };
+}
+
 // Eval cases for the analysis tools (run by test:agent on the demo env).
 export const ANALYSIS_EVAL = [
   { q: 'What is the P80 finish?', key: 'pdate' },
@@ -107,5 +224,11 @@ export const ANALYSIS_EVAL = [
   { q: 'What is the schedule quality score?', key: 'quality' },
   { q: 'Trace A1220', key: 'trace' },
   { q: 'Show the monthly metrics', key: 'monthly' },
+  { q: 'Run a forensic diff of Update 3 against Update 4', key: 'diff' },
+  { q: 'Run the logic checks', key: 'guards' },
+  { q: 'Cleanse the schedule to lift the quality score', key: 'cleanse' },
+  { q: 'Apply the uncertainty template', key: 'uncertainty' },
+  { q: 'Insert a fragnet for EV-03', key: 'fragnet' },
+  { q: 'Record progress for this period', key: 'progress' },
   { q: 'Add 3 days lag after every #Piling activity', key: null },
 ];
