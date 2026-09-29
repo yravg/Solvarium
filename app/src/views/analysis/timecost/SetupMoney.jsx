@@ -4,6 +4,7 @@ import { demoInputs } from '../../../analysis/timecost/demo.js';
 import { saveInputs, emptyInputs, readTemplate, applyTemplate, priceProject } from '../../../analysis/timecost/costs.js';
 import { baseOf, inputsFor, idxDate, dateIdx, isoDate } from '../../../analysis/timecost/model.js';
 import { tr } from '../../../i18n/index.js';
+import { validateCrashInputs } from '../../../crash/validate.js';
 
 // Projects · Setup, contract + money half (Setup.dc.html sections B, C, D and the demo banner). F42.
 // Values live in the costs sidecar per project + revision; every save writes audit rows (field, old, new, role, time).
@@ -44,6 +45,7 @@ export default function SetupMoney({ ctx, left = null }) {
   useEffect(() => { if (focus) { const el = document.getElementById('tc-f-' + focus); if (el) el.focus(); ctx.setAn('timecost', { focus: null }); } }, [focus]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const cpm = useMemo(() => solveCPM(base.project), [base.project]);
+  const check = useMemo(() => validateCrashInputs(base.project, draft), [base.project, draft]);
   const price = useMemo(() => (cpm.ok ? priceProject(base.project, cpm, draft, null) : null), [base.project, cpm, draft]);
   const edit = (fn) => { setDraft(d => fn(structuredClone(d))); setDirty(true); };
   const demoVals = draft.demo;
@@ -177,6 +179,8 @@ export default function SetupMoney({ ctx, left = null }) {
                   </div>);
               })}
             </div>
+            {[...check.errors.map(m => [m, '#B3261E']), ...check.warnings.map(m => [m, '#8A6D1F'])].map(([m, col], i) => (
+              <div key={i} data-testid="tc-crash-check" style={{ padding: '3px 14px', fontSize: 11, color: col }}>{m.msg}</div>))}
             <div style={{ padding: '6px 14px 8px', fontSize: 10.5, color: '#8A8264' }}>{tr('timecost.only_remaining_activities_are', { v0: (draft.crashOptions || []).length ? tr('timecost.crash_options_from_the_template', { length: draft.crashOptions.length }) : '' })}</div>
           </div>
         </div>
