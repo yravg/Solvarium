@@ -68,6 +68,7 @@ export default function Header({ v, pv }) {
           <input type="file" accept=".sm,.SM,.txt,.xer,.XER,.xml,.XML,.json,.xlsx,.xlsm" ref={v.smFileRef} onChange={v.onImportFile} style={{ display: 'none' }} data-testid="import-input" />
           {v.importError ? <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#F0A48E', maxWidth: 230, lineHeight: 1.35 }}>{v.importError}</div> : null}
           <div className="spacer" />
+          {v.playChip ? <button type="button" onClick={v.playChip.onClick} className="pill on" data-testid="header-playback" title="Time–Cost playback day · open Time–Cost">{v.playChip.label}</button> : null}
           {v.viewChips ? <div className="seg" title="Show / export the CPM (unleveled) or the AIRL leveled schedule" data-testid="view-chips">{v.viewChips.map(c => <button key={c.key} onClick={c.onClick} className={'pill' + (c.on ? ' on' : '')}>{c.label}</button>)}</div> : null}
           <button onClick={v.onLevel} className="btn">Level · AIRL</button>
           <div className="split" style={{ position: 'relative' }}>
