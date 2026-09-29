@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import './forensics.css';
 import { usePrepped, projectKey } from './useRevisions.js';
 import { fxCaption } from './Compare.jsx';
-import { trendSeries } from '../../../analysis/forensics/trend.js';
+import { trendSeries, FLOAT_BANDS } from '../../../analysis/forensics/trend.js';
 import { MIP_WINDOW } from '../../../analysis/forensics/windows.js';
 import { loadRegister, contractSelector } from '../../../analysis/forensics/eot.js';
 import { finishActivity, dm, dmy, sgn } from '../../../analysis/forensics/rev.js';
@@ -73,6 +73,42 @@ function SCurve({ t, sel, pick }) {
   );
 }
 
+// T-35-05 · open activities by total-float band per revision (stacked bar), and the float losers of the selected revision
+const BAND_C = ['#B4412A', '#D9822B', '#E6C07B', '#C9BFA6', '#9DB8A8', '#5E8C7A'];
+function FloatBands({ P, sel, pick }) {
+  return (
+    <div className="panel" style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }} data-testid="fx-trend-bands">
+      <div className="ph"><span className="lbl">{tr('forensics.float_bands')}</span><Help text={tr('forensics.help_float_bands')} /><span className="cap">{tr('forensics.float_bands_cap')}</span></div>
+      <div style={{ padding: '6px 10px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+        {P.map((p, i) => { const n = p.bands.reduce((a, b) => a + b, 0) || 1; return (
+          <div key={p.label + i} onClick={() => pick(i)} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontWeight: i === sel ? 600 : 400 }}>
+            <span className="mono" style={{ fontSize: 10, width: 56, color: i === sel ? INK : MUT }}>{p.label}</span>
+            <div style={{ display: 'flex', flexGrow: 1, height: 12, outline: i === sel ? '1px solid ' + UP : 'none' }}>
+              {p.bands.map((c, k) => c ? <div key={k} style={{ width: (c * 100) / n + '%', background: BAND_C[k] }} title={p.label + ' · TF ' + FLOAT_BANDS[k].label + ' wd · ' + c} /> : null)}
+            </div>
+            <span className="mono" style={{ fontSize: 10, width: 28, textAlign: 'right', color: p.bands[0] ? UP : MUT }} title={tr('forensics.float_negative_count')}>{p.bands[0]}</span>
+          </div>); })}
+      </div>
+      <div className="foot" style={{ paddingTop: 2 }}>{FLOAT_BANDS.map((b, k) => <span key={b.key} className="mono" style={{ fontSize: 9.5 }}><span style={{ color: BAND_C[k] }}>■</span> {b.label}</span>)}</div>
+    </div>
+  );
+}
+function FloatLosers({ P, sel }) {
+  const s = P[sel], prev = P[sel - 1], L = s.losers || [], LG = '64px minmax(0,1fr) 56px 56px 52px';
+  return (
+    <div className="panel" style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }} data-testid="fx-trend-losers">
+      <div className="ph"><span className="lbl">{tr('forensics.float_losers')}</span><span className="cap">{prev ? tr('forensics.float_losers_cap', { label: s.label, prev: prev.label }) : ''}</span></div>
+      {!prev ? <div className="r"><span className="cap">{tr('forensics.float_losers_baseline')}</span></div>
+        : !L.length ? <div className="r"><span className="cap">{tr('forensics.float_losers_none', { prev: prev.label })}</span></div>
+        : <>
+          <div className="r h" style={{ gridTemplateColumns: LG }}><span>ID</span><span>{tr('forensics.activity')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.tf_before')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.tf_after')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.tf_loss')}</span></div>
+          {L.map(x => <div key={x.id} className="r" style={{ gridTemplateColumns: LG }}><span className="mono">{x.id}</span><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.name}</span>
+            <span className="num" style={{ textAlign: 'right' }}>{sgn(x.from)}</span><span className={'num' + (x.to < 0 ? ' up' : '')} style={{ textAlign: 'right' }}>{sgn(x.to)}</span><span className="num up" style={{ textAlign: 'right' }}>−{x.loss}</span></div>)}
+        </>}
+    </div>
+  );
+}
+
 const G = '64px 52px 60px 60px 52px 52px 52px 58px 64px 50px 54px';
 export default function Trend({ ctx }) {
   const { revs, loading } = usePrepped(ctx);
@@ -116,6 +152,9 @@ export default function Trend({ ctx }) {
         <SCurve t={t} sel={sel} pick={setPick} />
         {charts.map(c => <Chart key={c.title} {...c} pts={P} sel={sel} pick={setPick} testid={'fx-trend-' + c.title.split(' ')[0].toLowerCase()} />)}
       </div>
+      {s.bands ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
+        <FloatBands P={P} sel={sel} pick={setPick} /><FloatLosers P={P} sel={sel} />
+      </div> : null}
       <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
         <div className="ph"><span className="lbl">{tr('forensics.per_revision')}</span><span className="cap">{tr('forensics.selected_dd_finish', { label: s.label, v1: dmy(s.dd), v2: dmy(s.finish) })}</span><div style={{ flexGrow: 1 }} />
           <button className="btn ghost sm" type="button" onClick={() => ctx.go('forensics', 'compare')}>{tr('forensics.compare_revisions')}</button>
