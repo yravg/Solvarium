@@ -37,6 +37,7 @@
     "test:metrics": "node scripts/test-analysis-quality.mjs metrics",
     "test:scorecard": "node scripts/test-analysis-quality.mjs scorecard",
     "test:cleanse": "node scripts/test-analysis-quality.mjs cleanse",
+    "test:analysis-ui": "node scripts/test-analysis-ui.mjs",
     "test:reports": "node scripts/test-reports.mjs"
   },
   "dependencies": {
