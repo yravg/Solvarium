@@ -348,6 +348,7 @@ function Navigator({ pv }) {
         <div className="row-actions">
           <button className="dc-btn ghost" disabled={!sel || !!sel.catalog} onClick={() => pv.saveVersion(sel.cutoff.id).then(c => c && setSelKey('c' + c.id))}>Save version</button>
           <button className="dc-btn ghost" data-testid="import-as-version" disabled={!sel || !!sel.catalog} onClick={() => pv.importVersionClick(sel.cutoff.id)} title={tr('projects.import_version_hint')}>{tr('projects.import_version')}</button>
+          <button className="dc-btn ghost" data-testid="version-export-xer" disabled={!sel || !!sel.catalog} onClick={() => pv.exportXer(sel.cutoff.id, sel.project.id)}>{tr('export.p6_title')}</button>
           <button className="dc-btn danger" disabled={!sel || !!sel.catalog} onClick={() => pv.askDelete(sel.project)}>Delete</button>
           <button className="dc-btn primary" disabled={!sel} onClick={() => openRow(sel)}>Open</button>
           <button className="dc-btn ghost" onClick={() => pv.setNav(false)}>Close</button>
@@ -385,6 +386,7 @@ export function VersionPicker({ pv }) {
       </select>
       <button className="dc-btn ghost compact" onClick={() => pv.setProps(true)}>Properties</button>
       <button className="dc-btn ghost compact" onClick={() => pv.saveVersion(c.id)} title="Snapshot the current schedule as a new version">Save version</button>
+      <button className="dc-btn ghost compact" data-testid="picker-export-xer" onClick={() => pv.exportXer(c.id, p.id)}>{tr('export.p6_title')}</button>
     </div>
   );
 }
