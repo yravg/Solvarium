@@ -116,3 +116,6 @@ export function saveHalfStep(store, cid, rec) {
   return row;
 }
 export const loadHalfSteps = (store, cid) => store.loadRecords(cid, HALFSTEP_KIND).reverse(); // newest first
+// T-33-08 · the rest of the REST shape: GET one (null when gone) and DELETE (true when a row was removed).
+export const getHalfStep = (store, cid, id) => store.loadRecords(cid, HALFSTEP_KIND).find(r => r.id === id) || null;
+export const deleteHalfStep = (store, cid, id) => store.deleteRecord(cid, HALFSTEP_KIND, id);
