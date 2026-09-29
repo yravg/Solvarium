@@ -66,7 +66,7 @@ console.log('screens in Indonesian');
 const tmp = mkdtempSync(join(here, '../node_modules/.an-i18n-'));
 const fwd = (p) => JSON.stringify(join(here, p).split(String.fromCharCode(92)).join('/'));
 writeFileSync(join(tmp, 'entry.jsx'), `export { REGISTRY, default as Shell } from ${fwd('../src/views/analysis/Shell.jsx')};
-export { setLocale, getLocale, loadTable, loadError, TABLES, tr } from ${fwd('../src/i18n/index.js')};
+export { setLocale, getLocale, loadTable, loadError, TABLES, tr, isRtl, translationCoverage as liveCoverage } from ${fwd('../src/i18n/index.js')};
 export { default as Coverage } from ${fwd('../src/views/TranslationCoverage.jsx')};
 export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';`);
@@ -121,6 +121,23 @@ console.log('on-demand table loader (T-17-07)');
   ok(ru === null && M.loadError('ru') === 'network down' && h.includes('table failed to load') && h.includes('network down') && h.includes('Parity passed'), 'a failed load names the reason in the picker and the screens stay in English');
   ok(await M.loadTable('ja') === null && M.loadError('ja') === null, 'a locale with no table yet is English fallback, not an error');
   delete M.TABLES.fr; M.setLocale('en');
+}
+
+console.log('picker, right-to-left and coverage on the real resolver (T-17-12)');
+{
+  globalThis.document = { documentElement: {} };
+  const el = globalThis.document.documentElement;
+  M.setLocale('ar');
+  ok(el.dir === 'rtl' && el.lang === 'ar' && M.isRtl(), 'Arabic sets dir="rtl" on the page');
+  M.setLocale('ur'); const ur = el.dir;
+  M.setLocale('id');
+  ok(ur === 'rtl' && el.dir === 'ltr' && el.lang === 'id', 'Urdu is right-to-left too; Indonesian goes back to left-to-right');
+  await M.loadTable('pt', async () => ({ default: { 'shell.language': 'Idioma' } }));
+  const pt = M.liveCoverage().find(r => r.code === 'pt');
+  ok(pt.done === 1 && !pt.fallback, 'a table loaded by the real loader shows in the coverage report');
+  const h = M.renderToString(M.createElement(M.Coverage, {}));
+  ok(h.includes('data-testid="coverage-pt"') && /data-testid="coverage-ar" dir="rtl"/.test(h), 'the coverage panel reads the live tables');
+  delete M.TABLES.pt; M.setLocale('en'); delete globalThis.document;
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
