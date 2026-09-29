@@ -42,6 +42,13 @@ ok(d3.changes.some(c => c.cat === 'inputs' && c.field === 'Original duration' &&
 ok(d3.changes.some(c => c.cat === 'relationships' && c.field === 'Type' && c.a === 'FS' && c.b === 'SS'), 'relationship type change');
 ok(d3.changes.some(c => c.cat === 'lags' && c.b === '3 d'), 'lag change in Leads & lags');
 ok(d3.changedIds.includes('A1200') && d3.changes.every(c => c.cat), 'changed activity ids feed "show in Gantt"');
+{ const crit = d3.changes.filter(c => c.fkey === 'crit'); const pr = (r) => prep(r); const P1 = pr(r1), P3 = pr(rev('rev 02', q3, { retainedLogic: true }));
+  const flips = P3.project.activities.filter(x => P1.byId.has(x.id) && ((tfWd(P1, x.id) ?? 1) <= 0) !== ((tfWd(P3, x.id) ?? 1) <= 0)).map(x => x.id);
+  ok(crit.length === flips.length && crit.every(c => flips.includes(c.id) && (c.b === 'yes') === ((tfWd(P3, c.id) ?? 1) <= 0)), `critical flag changes listed (${crit.length}: ${crit.map(c => c.id + ' ' + c.a + '→' + c.b).join(', ')})`);
+  ok(!diffRevisions(r1, r1).changes.some(c => c.fkey === 'crit'), 'no critical rows when comparing a revision with itself'); }
+{ const P1 = prep(r1); let hit = null;
+  for (const x of P1.project.activities.filter(x => x.dur > 1 && tfWd(P1, x.id) === 0)) { const q = rev('rev 02', edit(base, (q, A) => { A(x.id).dur = 1; }), { retainedLogic: true }); const d = diffRevisions(r1, q); const c = d.changes.find(c => c.fkey === 'crit' && c.id === x.id); if (c) { hit = { c, t: tfWd(prep(q), x.id) }; break; } }
+  ok(hit && hit.c.a === 'yes' && hit.c.b === 'no' && hit.t > 0, `a critical activity shortened until it gains float shows Critical yes → no${hit ? ' (' + hit.c.id + ', TF ' + hit.t + ' wd)' : ''}`); }
 ok(d3.total === Object.values(d3.counts).reduce((a, b) => a + b, 0), 'category counts add up to the total');
 const hid = diffRevisions(r1, rev('rev 02', q3, { retainedLogic: true }), { ...Object.fromEntries(['dur'].map(k => [k, { shown: true, compared: false }])) });
 ok(!hid.changes.some(c => c.field === 'Original duration'), 'a field set to "not compared" is not diffed');
