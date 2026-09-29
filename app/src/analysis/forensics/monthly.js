@@ -116,3 +116,21 @@ export function workbookSheets(run, fmt) {
     { name: 'Dashboard', rows: [['Period', 'Revision', 'SPI(t)', 'Negative float count', 'Score'], ...run.trends.map(t => [t.label, t.rev, t.spit ?? '', t.neg ?? '', t.score ?? ''])] },
   ];
 }
+
+// T-38-06 · Period and control-log storage beside the Projects store: one 'monthly-period' record per month
+// (id = 'YYYY-MM', upserted), kept on the version the report runs on and carried into each new version, so the
+// newest version holds the whole period history. Record: { id, v: 1, ym, label, at, rev, base, from, to,
+//   log: control-log row of the measured revision, values: { metricKey: value } (date metrics: the wd change) }.
+export const PERIOD_KIND = 'monthly-period';
+export function periodRecord(run, { at = new Date().toISOString() } = {}) {
+  const p = run.periods[run.at], row = run.log[p.idx];
+  const values = Object.fromEntries(run.this.metrics.map(m => [m.key, m.kind === 'date' ? m.dv : m.v]));
+  return { id: p.ym, v: 1, ym: p.ym, label: p.label, at, rev: run.this.cur, base: run.this.base, from: run.this.from, to: run.this.to, log: { ...row }, values };
+}
+// store = Projects store (sync record calls) → the stored row; throws on a read-only version or full storage
+export const savePeriod = (store, cid, rec) => store.saveRecord(cid, PERIOD_KIND, rec, { carry: true });
+export const loadPeriods = (store, cid) => store.loadRecords(cid, PERIOD_KIND).sort((a, b) => a.ym.localeCompare(b.ym)); // oldest first
+export const getPeriod = (store, cid, ym) => store.loadRecords(cid, PERIOD_KIND).find(r => r.id === ym) || null;
+export const deletePeriod = (store, cid, ym) => store.deleteRecord(cid, PERIOD_KIND, ym);
+// the stored control log: one row per saved period, oldest first
+export const loadControlLog = (store, cid) => loadPeriods(store, cid).map(r => ({ ...r.log, ym: r.ym }));
