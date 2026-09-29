@@ -366,6 +366,7 @@ console.log('F44 acceleration + XER write-back');
   const ctxA = M.makeAnalysisContext({ tab: 'timecost', subState: { timecost: 'crash' }, go: () => {}, project: null, datasetKey: 'construction', an: { timecost: { crash: null } }, setAn: () => {} });
   const h = html(M.TC.crash, ctxA).replace(/<!-- -->/g, '');
   ok(h.includes('data-testid="tc-accel"') && !h.includes('Acceleration · crash ≤ 20%</span><div style="flex-grow:1"></div><span class="tag warn"><span class="dot"></span>preview'), 'acceleration panel is built (no preview tag)');
+  ok(h.includes('data-testid="tc-accel-rows"') ? /<button[^>]*disabled=""[^>]*data-testid="tc-accel-accept"/.test(h) : !h.includes('tc-accel-accept'), 'Accept as new version is off on the demo (T-42-10)');
 }
 
 console.log('F21 crash outside the tab (main Gantt, KPI strip, header)');

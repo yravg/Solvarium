@@ -1,5 +1,7 @@
 import React, { useRef, useState } from 'react';
-import { accelPlan, planCuts, accelSummary, patchXER, ACCEL_PCT } from '../../../analysis/timecost/accel.js';
+import { accelPlan, planCuts, accelSummary, patchXER, ACCEL_PCT, accelPlanRecord, saveAccelPlan, acceptAccelPlan } from '../../../analysis/timecost/accel.js';
+import { createStore } from '../../../projects/store.js';
+import { createLessons } from '../../../agent/brain.js';
 import { k } from '../../../analysis/timecost/model.js';
 import { decodeXERBytes, projectToXER } from '../../../io/xer.js';
 import { solveCPM } from '../../../engine/engine.js';
@@ -52,6 +54,18 @@ export default function Acceleration({ ctx, C }) {
     try { write(decodeXERBytes(new Uint8Array(await f.arrayBuffer())), 'the picked XER'); } catch (err) { setMsg(tr('timecost.not_written', { message: err.message })); }
   };
   const fromSchedule = () => write(projectToXER(mo.project, solveCPM(mo.project), { start: mo.day0 }), 'the schedule on screen');
+  // T-42-10 · Accept: save the plan on the open store version, then a new version with only the cut durations changed
+  // ponytail: accepts against the saved version, not unsaved edits on screen; save a version first if they matter
+  const accept = async () => {
+    try {
+      const st = createStore({ E: ctx.E, fetchText: async () => '' }), ss = st.session();
+      if (!ss) return setMsg(tr('timecost.accept_needs_saved_version'));
+      const pr = (await st.projects()).find(x => x.id === ss.project_id);
+      const plan = saveAccelPlan(st, ss.cutoff_id, accelPlanRecord({ name: tr('timecost.accel_plan_name', { rev: mo.rev }), rows, summary: s, placeholder }));
+      const c = await acceptAccelPlan(st, ss.cutoff_id, plan, { feed: ctx.pushUpdate, lessons: createLessons(localStorage), projectCode: pr ? pr.code : '' });
+      setMsg(tr('timecost.accepted_as_version', { label: c.label }));
+    } catch (err) { setMsg(tr('timecost.not_accepted', { message: err.message })); }
+  };
 
   return (
     <div style={{ margin: '6px 14px 10px', padding: '6px 10px', borderRadius: 8, background: '#F3EAD8', fontSize: 10.5, lineHeight: 1.45, color: '#3E4B41' }} data-testid="tc-accel">
@@ -66,6 +80,7 @@ export default function Acceleration({ ctx, C }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
           <button className="btn ink sm" type="button" disabled={!Object.keys(cuts).length} onClick={() => file.current && file.current.click()} data-testid="tc-accel-write">{tr('timecost.write_xer_from_original')}</button>
           <button className="btn ghost sm" type="button" disabled={!Object.keys(cuts).length} onClick={fromSchedule}>{tr('timecost.from_schedule_on_screen')}</button>
+          <button className="btn ghost sm" type="button" disabled={!Object.keys(cuts).length || !!ctx.isDemo} onClick={accept} data-testid="tc-accel-accept">{tr('timecost.accept_plan')}</button>
           <input ref={file} type="file" accept=".xer" style={{ display: 'none' }} onChange={pick} />
         </div>
         {msg && <div className="mono" style={{ fontSize: 9.5, color: '#5C6B60' }}>{msg}</div>}

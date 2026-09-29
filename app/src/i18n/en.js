@@ -1652,6 +1652,11 @@ export default {
   'shell.sub_timecost_network': 'Network',
   // timecost
   'timecost.acceleration_crash': 'Acceleration · crash ≤ {ACCEL_PCT}%',
+  'timecost.accept_plan': 'Accept as new version',
+  'timecost.accel_plan_name': 'Acceleration · {rev}',
+  'timecost.accepted_as_version': 'Saved as new version {label}; the previous version is unchanged',
+  'timecost.not_accepted': 'Not accepted: {message}',
+  'timecost.accept_needs_saved_version': 'Open a saved project version to accept a plan',
   'timecost.activity': 'Activity',
   'timecost.after_step': '{v0} · after step {step}',
   'timecost.all_demo_values': 'all demo values',
