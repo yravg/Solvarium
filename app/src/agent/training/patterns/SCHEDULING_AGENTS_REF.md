@@ -47,7 +47,7 @@ AIRL picks via `pickOllamaModel()` in `ollama.js`. Tool args still coerce throug
 
 ## How to use LLM
 
-1. `OLLAMA_ORIGINS=http://localhost:5174 ollama serve`
+1. `OLLAMA_ORIGINS=http://localhost:33033 ollama serve`
 2. Agent tab → Local LLM (Ollama) ON
 3. Model: `scheduling-agent-3b`
 4. Ambiguous phrasing → model; clear regex / structural intents → rules

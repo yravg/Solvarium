@@ -17,6 +17,6 @@ export default defineConfig({
   // One JS chunk on purpose: scripts/build-singlefile.mjs inlines exactly one
   // .js file, so code-splitting would break the single-file build.
   build: { chunkSizeWarningLimit: 800 },
-  server: { port: 5174 },
-  preview: { port: 5174 },
+  server: { port: 33033 },
+  preview: { port: 33033 },
 });

@@ -8,14 +8,14 @@ tab. The app is Vite + React 18 in plain JS.
 ## Run
 
 Windows: double-click `start.bat` (installs dependencies if needed, then serves
-http://localhost:5174). `stop.bat` frees the port.
+http://localhost:33033). `stop.bat` frees the port.
 
 Anywhere else:
 
 ```bash
 cd app
 npm install
-npm run dev      # http://localhost:5174
+npm run dev      # http://localhost:33033
 npm run build    # production build in app/dist/
 ```
 
