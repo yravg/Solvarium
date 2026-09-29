@@ -10,7 +10,7 @@ import { networkFromXer, networkFromProject } from '../src/analysis/parity/netwo
 import { runParity, optionInPlay } from '../src/analysis/parity/parity.js';
 import { analysisDates, parityFor } from '../src/analysis/parity/api.js';
 import { fmtWork, fmtDate } from '../src/analysis/parity/units.js';
-import { decodeXERBytes } from '../src/io/xer.js';
+import { decodeXERBytes, xerToProject, projectToXER } from '../src/io/xer.js';
 import { P6_DIR } from './fixtures.mjs';
 
 let fails = 0;
@@ -140,6 +140,30 @@ console.log('display units');
 ok(fmtWork(1710, 60000, 480, 'h:mm') === '3d 04:30', '1710 min on an 8 h day = 3d 04:30');
 ok(fmtWork(1710, 60000, 480, 'd') === '3.6' && fmtWork(1710, 60000, 480, 'h:mm:ss') === '3d 04:30:00', 'd and h:mm:ss switch display only');
 ok(fmtDate(U(2024, 10, 15, 8), 'h:mm', { year4: true }) === '15/10/2024 08:00', 'dates as DD/MM/YYYY HH:MM');
+
+console.log('XER write-back (F03)');
+{
+  const prog = xer({
+    tasks: [
+      { code: 'A', h: 16, status: 'TK_Complete', p6: { act_start_date: '2024-10-07 08:00', act_end_date: '2024-10-08 17:00', remain_drtn_hr_cnt: '0' } },
+      { code: 'B', h: 24, status: 'TK_Active', p6: { act_start_date: '2024-10-09 08:00', remain_drtn_hr_cnt: '12.5' } },
+      { code: 'C', h: 7.5 }, { code: 'D', h: 0, type: 'TT_FinMile' }, { code: 'N', h: 30, cal: 2 }],
+    links: [['A', 'B'], ['B', 'C', 'FS', 2.5], ['C', 'D'], ['A', 'N', 'SS', 4]],
+    so: { sched_retained_logic: 'N', sched_progress_override: 'Y', sched_float_type: 'FT_Smallest', sched_calendar_on_relationship_lag: 'rcal_Successor' },
+  }).replace('(0||Exceptions()())', '(0||Exceptions()((0||0(d|45590)())))'); // Fri 25/10/2024 holiday on Standard (first calendar)
+  const A = xerToProject(prog);
+  const out = projectToXER(A.project, null, { start: A.meta.day0, source: prog, taskIdMap: A.meta.taskIdMap });
+  const B = xerToProject(out);
+  const pick = (p) => p.activities.map(a => [a.id, a.status || '', a.actStart ?? '', a.actFinish ?? '', a.remain ?? '', a.dur].join(','));
+  ok(A.meta.actuals.B && pick(A.project).join('|') === pick(B.project).join('|'), 'status, actuals and remaining work survive export and re-import');
+  ok(JSON.stringify(A.meta.calendars.map(c => [c.hoursPerDay, c.exceptionsCount])) === JSON.stringify(B.meta.calendars.map(c => [c.hoursPerDay, c.exceptionsCount])) && A.meta.calendars[0].exceptionsCount === 1, 'calendar hours per day and exceptions survive');
+  ok(JSON.stringify(A.meta.schedOptions) === JSON.stringify(B.meta.schedOptions) && B.meta.lagCalendarRule === 'rcal_Successor', 'scheduling options carried into the export');
+  const n1 = networkFromXer(prog), n2 = networkFromXer(out);
+  ok(n2.tasks.find(t => t.code === 'C').dur === 450 && n2.tasks.find(t => t.code === 'B').dur === n1.tasks.find(t => t.code === 'B').dur && n2.links.find(l => l.lag === 150), 'minute-level durations and lags kept (7.5 h, 12.5 h remaining, 2.5 h lag)');
+  ok(n2.options.floatType === 'FT_Smallest' && n2.options.override, 'analysis CPM reads the same options from the export');
+  const bare = xerToProject(projectToXER(A.project, null, { start: A.meta.day0 }));
+  ok(pick(bare.project).join('|') === pick(A.project).join('|') && bare.meta.calendars.find(c => c.name === 'Standard').exceptionsCount === 1, 'without the source file: status, actuals and holidays still written from the day grid');
+}
 
 console.log('screens');
 {
