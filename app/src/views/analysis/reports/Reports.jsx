@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Th, Mark, Tag, Head, Ref, Cite, download } from './bits.jsx';
 import { useReport } from './useReport.js';
-import { PACKS, execHtml, dcmaHtml, dcmaIds, forensicHtml, forensicIds, workbook, riskHtml, trace as traceOf, svgOf } from '../../../analysis/reports/pack.js';
+import { PACKS, buildReport, facts, trace as traceOf, svgOf } from '../../../analysis/reports/pack.js';
 import { sourceBlock, recentExports } from '../../../analysis/reports/manifest.js';
 import { HALFSTEP_KIND } from '../../../analysis/forensics/halfStep.js';
 import { answerAnalysis } from '../../../agent/analysisTools.js';
@@ -66,28 +66,33 @@ function PackPanel({ ctx, R }) {
   const logoRef = useRef(null);
   const set = (patch) => ctx.setAn('reports', patch);
   const st = R.st;
+  // Inputs of buildReport for the open revision; the demo previews against the construction fixture.
+  const inputs = () => {
+    if (!R.real) {
+      const project = ctx.E.datasets.construction(), meta = { name: 'Riverside · 30', rev: 'rev 07', dataDate: '15/10/2024 08:00', startDate: '2024-07-01' };
+      const F = facts(ctx.E, project, meta.startDate, null);
+      return { project, meta, F: F.ok ? F : null, sim: null, nar: DEMO_NAR, rows: DEMO_ROWS, st, base: 'demo', block: (ids) => sourceBlock({ projectCode: 'RIV30', meta, parity: { state: 'passed' }, activityIds: ids }) };
+    }
+    const newest = (kind) => { try { return ctx.store.api.loadRecords(R.cid, kind).sort((x, y) => String(x.at).localeCompare(String(y.at))).pop() || null; } catch { return null; } };
+    return { project: ctx.project, meta: R.meta, F: R.F, sim: R.sim, nar: R.nar, rows: R.rows, st, recipient: b.recipient, logo: b.logo,
+      base: (ctx.meta.name || 'project').replace(/\W+/g, '-') + '-' + String(ctx.meta.rev).replace(/\W+/g, ''),
+      block: (ids) => sourceBlock({ projectCode: R.row && R.row.code, meta: R.meta, parity: ctx.parity, activityIds: ids }),
+      halfStep: R.cid ? newest(HALFSTEP_KIND) : null, tia: R.cid ? newest('tia-analysis') : null };
+  };
+  const errText = (r) => (r.code === 'needs-prev' ? tr('reports.needs_a_second_revision') : r.code === 'needs-sim' ? tr('reports.run_monte_carlo_first') : tr('reports.the_schedule_does_not_solve', { error: R.error || '' }));
   const generate = () => {
     if (!R.real) return ctx.toast(tr('reports.demo_open_your_own_project_to_generate'));
-    if (!R.F) return ctx.toast(tr('reports.the_schedule_does_not_solve', { error: R.error }));
-    if (need) return ctx.toast(need);
-    const file = { exec: '-summary.html', workbook: '-workbook.xlsx', dcma: '-dcma.html', forensic: '-forensic.html', risk: '-risk.html' }[pick];
-    const log = () => setRecent(recentExports().add({ report: pick, name: base + file, projectCode: (R.row && R.row.code) || ctx.meta.name, revision: ctx.meta.rev, parity: st.parityOk ? 'Passed' : ctx.parity && ctx.parity.state && ctx.parity.state !== 'idle' ? 'Failed' : 'Not run' }));
-    const base = (ctx.meta.name || 'project').replace(/\W+/g, '-') + '-' + String(ctx.meta.rev).replace(/\W+/g, '');
-    const withLogo = (html) => (b.logo ? html.replace('<body>', `<body><img src="${b.logo}" alt="" style="max-height:48px">`) : html);
-    const row = ctx.store && (ctx.store.rows || []).find(r => r.id === ctx.store.openId);
-    const block = (ids) => sourceBlock({ projectCode: row && row.code, meta: R.meta, parity: ctx.parity, activityIds: ids });
-    const newest = (kind) => { try { return ctx.store.api.loadRecords(R.cid, kind).sort((x, y) => String(x.at).localeCompare(String(y.at))).pop() || null; } catch { return null; } };
-    if (pick === 'exec') download(base + '-summary.html', withLogo(execHtml(R.nar, R.rows, st, b.recipient, block(R.rows.map(r => r.id)))), 'text/html');
-    else if (pick === 'workbook') download(base + '-workbook.xlsx', new Blob([workbook(ctx.project, R.F, st)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-    else if (pick === 'dcma') download(base + '-dcma.html', withLogo(dcmaHtml(ctx.project, R.F, st, block(dcmaIds(R.F)))), 'text/html');
-    else if (pick === 'risk') { const h = riskHtml(ctx.project, R.meta, R.sim, st, R.sim && block(R.sim.crit.map(c => c[0]))); if (!h) return ctx.toast(tr('reports.risk_package_needs_a_simulation_run_one')); download(base + '-risk.html', withLogo(h), 'text/html'); }
-    else {
-      const h = forensicHtml(ctx.project, R.meta, R.F, st, { halfStep: R.cid ? newest(HALFSTEP_KIND) : null, tia: R.cid ? newest('tia-analysis') : null, block: R.F.attr && block(forensicIds(ctx.project, R.F)) });
-      if (!h) return ctx.toast(tr('reports.needs_a_second_revision'));
-      download(base + '-forensic.html', withLogo(h), 'text/html');
-    }
-    log();
+    const r = buildReport(pick, inputs());
+    if (!r.ok) return ctx.toast(errText(r));
+    download(r.name, r.type === 'text/html' ? r.data : new Blob([r.data], { type: r.type }), r.type);
+    setRecent(recentExports().add({ report: pick, name: r.name, projectCode: (R.row && R.row.code) || ctx.meta.name, revision: ctx.meta.rev, parity: st.parityOk ? 'Passed' : ctx.parity && ctx.parity.state && ctx.parity.state !== 'idle' ? 'Failed' : 'Not run' }));
     ctx.toast(tr('reports.generated', { name: PACKS.find(p => p.key === pick).name }));
+  };
+  const preview = () => {
+    const r = buildReport(pick, inputs());
+    if (!r.ok) return ctx.toast(errText(r));
+    if (r.type !== 'text/html') return ctx.toast(tr('reports.no_preview_for_workbook'));
+    set({ preview: { key: pick, html: r.data } });
   };
   const chart = () => {
     const svgs = [...document.querySelectorAll('svg')].filter(s => s.getBoundingClientRect().width > 200);
@@ -154,6 +159,7 @@ function PackPanel({ ctx, R }) {
       <div style={{ flexGrow: 1 }} />
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '10px 12px 12px' }}>
         <button className="btn ink sm" type="button" data-testid="pack-generate" disabled={!!need} title={need || undefined} onClick={generate}>{tr('reports.generate')}</button>
+        <button className="btn sm" type="button" data-testid="pack-preview" disabled={!!need || pick === 'workbook'} onClick={preview}>{tr('reports.print_preview')}</button>
         <div style={{ flexGrow: 1 }} />
         <button className="btn ghost sm" type="button" onClick={chart}>{tr('reports.chart_svg')}</button>
       </div>
@@ -347,6 +353,26 @@ export function AgentPanel({ ctx, R }) {
   );
 }
 
+// Print preview of one report page (sandboxed iframe); Print opens the browser dialog for Save as PDF.
+function Preview({ ctx }) {
+  const p = bag(ctx).preview;
+  const ref = useRef(null);
+  if (!p) return null;
+  const close = () => ctx.setAn('reports', { preview: null });
+  return (
+    <div role="dialog" aria-modal="true" aria-label={tr('reports.print_preview')} data-testid="report-preview" onKeyDown={e => e.key === 'Escape' && close()}
+      style={{ position: 'fixed', inset: 0, background: 'rgba(20,51,44,.45)', zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div className="panel" style={{ width: 'min(860px, 100%)', height: 'min(92vh, 1100px)', display: 'flex', flexDirection: 'column' }}>
+        <Head label={tr('reports.print_preview')} cap={(PACKS.find(x => x.key === p.key) || {}).name}>
+          <button className="btn sm" type="button" onClick={() => ref.current && ref.current.contentWindow && ref.current.contentWindow.print()}>{tr('reports.print')}</button>
+          <button className="btn ghost sm" type="button" autoFocus onClick={close}>×</button>
+        </Head>
+        <iframe ref={ref} title={tr('reports.print_preview')} srcDoc={p.html} sandbox="allow-modals allow-same-origin" style={{ flexGrow: 1, border: 0, background: '#fff', borderRadius: '0 0 8px 8px' }} />
+      </div>
+    </div>
+  );
+}
+
 export default function Reports({ ctx }) {
   const R = useReport(ctx);
   return (
@@ -357,6 +383,7 @@ export default function Reports({ ctx }) {
         <TracePanel ctx={ctx} R={R} />
         <AgentPanel ctx={ctx} R={R} />
       </div>
+      <Preview ctx={ctx} />
     </div>
   );
 }
