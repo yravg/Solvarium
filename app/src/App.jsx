@@ -87,7 +87,7 @@ export default class App extends React.Component {
     tweaks: { ...TW_DEFAULTS }, twOpen: false, menu: null,
     agent: { msgs: [], busy: false, busySteps: [], model: readModelConfig(typeof localStorage !== 'undefined' ? localStorage : { getItem: () => null, setItem: () => {} }), modelMode: 'browser', modelTests: {}, bench: null, liveTrainOn: true, lastDiagnoseId: null,
       sessionId: null, sessRev: 0, sessQuery: '', preset: null, presetQuery: '', draft: null, draftRev: 0, draftRefs: [], view: 'thread', grants: [], drawerOpen: false, brainRev: 0, focus: null },
-    updates: readUpdates(), dcma: null,
+    updates: readUpdates(), dcma: null, dcmaOpen: null,
     projRows: [], projUi: { nav: false, new: false, props: false, tourFor: null, deleteFor: null, error: '' },
   };
 
@@ -3024,6 +3024,7 @@ export default class App extends React.Component {
       key: f.id, title: f.title, message: f.message,
       mark: f.status.toUpperCase(), color: DCMA_CLR[f.status],
       ids: f.ids.slice(0, 8).join(', ') + (f.ids.length > 8 ? ` (+${f.ids.length - 8})` : ''),
+      items: f.items || [],
     }));
     let vDcmaSummary = 'not run yet', vDcmaColor = '#8A8264';
     const vDcmaScore = dcmaF ? dcmaHealthScore(dcmaF) : null;
@@ -3468,6 +3469,8 @@ export default class App extends React.Component {
       vBenches, vSpiderCmp, vJ120Picker, vAuditRows, vAuditMark: audit.ok && (this.leveled ? auditOverN === 0 : true) ? '✓ CLEAN' : '⚠', vAuditColor: audit.ok ? '#2F6B4F' : '#D9482B',
       vMethod, vChanges, vChangeStats,
       vDcmaRows, vDcmaSummary, vDcmaColor, vDcmaHas: !!dcmaF, onRunDcma: this.runDcmaChecks,
+      // drill-down: the open check survives a trip to the Gantt and back
+      vDcmaOpen: st.dcmaOpen, onDcmaToggle: key => this.setState(s => ({ dcmaOpen: s.dcmaOpen === key ? null : key })), onDcmaAct: id => this.showInGantt([id], id),
       vDcmaScore, onExportHealthReport,
       vParity: this.parityVals(),
       parityBadge: this.parityBadgeVals(),
