@@ -26,6 +26,7 @@ export const FIELDS = [
   { key: 'ES', cat: 'outputs', label: 'Early start' },
   { key: 'EF', cat: 'outputs', label: 'Early finish' },
   { key: 'TF', cat: 'outputs', label: 'Total float' },
+  { key: 'crit', cat: 'outputs', label: 'Critical' },
 ];
 export const defaultFieldSettings = () => Object.fromEntries(FIELDS.map(f => [f.key, { shown: true, compared: true }]));
 const HARD = new Set(['SO', 'FO', 'SNLT', 'FNLT', 'MSO', 'MFO']);
@@ -97,6 +98,8 @@ export function diffRevisions(A0, B0, settings = defaultFieldSettings()) {
     if (on('EF') && eA !== eB) push({ cat: 'outputs', id: y, item: b.name, field: 'Early finish', fkey: 'EF', a: fin(eA), b: fin(eB), note: sgn(wdDiff(B, eA, eB, b.cal)) + ' wd', dir: eB > eA ? 1 : -1, acts: [y] });
     const tA = tfWd(A, x), tB = tfWd(B, y);
     if (on('TF') && tA !== tB) push({ cat: 'outputs', id: y, item: b.name, field: 'Total float', fkey: 'TF', a: tA == null ? '—' : tA + ' d', b: tB == null ? '—' : tB + ' d', note: tA != null && tB != null ? sgn(tB - tA) + ' wd' : '', acts: [y] });
+    const cA = tA != null && tA <= 0, cB = tB != null && tB <= 0; // critical = total float ≤ 0 wd, as history.js
+    if (on('crit') && cA !== cB) push({ cat: 'outputs', id: y, item: b.name, field: 'Critical', fkey: 'crit', a: cA ? 'yes' : 'no', b: cB ? 'yes' : 'no', note: cB ? 'became critical' : 'left the critical path', acts: [y] });
   }
 
   // ---- relationships: key (pred, succ) in B's codes; type change and lag change
