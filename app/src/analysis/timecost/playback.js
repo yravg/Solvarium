@@ -35,3 +35,15 @@ export function sCurve(project, res, per, t0, t1) {
 
 /** Next playback day: one period on, clamped to the end. */
 export const tick = (t, t1) => Math.min(t1, t + PERIOD);
+
+// Saved playback preferences (T-44-06): the chosen speed survives a reload. Per viewer, in localStorage;
+// an unreadable or blocked store falls back to the defaults and a refused write changes nothing.
+export const PLAY_PREFS_KEY = 'airl.playback.v1';
+export const PLAY_SPEEDS = [1, 2, 4];
+const ls = () => { try { return globalThis.localStorage || null; } catch { return null; } };
+export function loadPlayPrefs(store = ls()) {
+  try { const p = JSON.parse(store.getItem(PLAY_PREFS_KEY)) || {}; return { speed: PLAY_SPEEDS.includes(p.speed) ? p.speed : 1 }; } catch { return { speed: 1 }; }
+}
+export function savePlayPrefs(patch, store = ls()) {
+  try { store.setItem(PLAY_PREFS_KEY, JSON.stringify({ ...loadPlayPrefs(store), ...patch })); return true; } catch { return false; }
+}
