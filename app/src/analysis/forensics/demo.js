@@ -78,6 +78,13 @@ export const CONCURRENCY = {
     { id: 'EV-05', title: 'Roof drainage crew shortfall', line: 'tag: contractor · via A1150 Roof drainage · 07/10 – 11/10' },
   ],
 };
+// Half-step rev 06 → rev 07: plan edits between A* and rev 07 (the revision effect's make-up)
+export const HALFSTEP_CHANGES = { counts: { added: 1, deleted: 0, logic: 2, duration: 1, constraint: 0, calendar: 0 }, changes: [
+  { kind: 'added', id: 'A1305', item: 'Roof plant rework', field: 'Added', a: '—', b: '3 d', note: '' },
+  { kind: 'logic', id: 'A1305 → A1270', item: 'Roof plant rework → Snagging', field: 'Added', a: '—', b: 'FS', note: '' },
+  { kind: 'logic', id: 'A1260 → A1270', item: 'Landscaping → Snagging', field: 'Type', a: 'SS', b: 'FS', note: '' },
+  { kind: 'duration', id: 'A1270', item: 'Snagging', field: 'Duration', a: '4 d', b: '6 d', note: '' },
+] };
 export const HALFSTEP = {
   w: 'W6', A: 'rev 06', B: 'rev 07', ref: 'rev 01 finish 21/11/2024',
   bars: { a: 6, p: 2, r: 3, b: 11 }, aFin: '29/11/2024', sFin: '03/12/2024', bFin: '06/12/2024', progress: 2, revision: 3, total: 5,
