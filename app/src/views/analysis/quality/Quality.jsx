@@ -182,7 +182,7 @@ export default function Quality({ ctx }) {
                 const last = i === model.rows.length - 1;
                 return (
                   <React.Fragment key={r.no}>
-                    <div className={'tr' + (r.drill ? ' click' : '')} data-testid={'dcma-' + r.no} onClick={() => r.drill && setOpen(isOpen ? null : r.no)}
+                    <div className={'tr' + (r.drill ? ' click' : '')} data-testid={'dcma-' + r.no} onClick={() => { if (!r.drill) return; setOpen(isOpen ? null : r.no); ctx.setAn('quality', { openRow: isOpen ? null : r.no }); }}
                       style={{ gridTemplateColumns: COLS, ...(isOpen ? { background: '#F4E3DA', borderBottomColor: '#EBB9AC' } : last ? { borderBottom: 0 } : null) }}>
                       <span className="m" style={isOpen ? { color: '#B4451F' } : undefined}>{r.no}</span>
                       {isOpen ? <b style={{ fontSize: 11.5 }}>{r.name} ▾</b> : <span>{r.name}{r.drill ? ' ▸' : ''}</span>}

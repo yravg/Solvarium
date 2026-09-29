@@ -20,6 +20,12 @@ export default function GanttTab({ v }) {
         <div style={{ padding: '9px 14px', display: 'flex', alignItems: 'center', gap: 12, borderBottom: '1px solid #EAE0CC', flex: 'none', flexWrap: 'wrap' }}>
           <span style={{ fontFamily: mono, fontSize: 10, fontWeight: 600, letterSpacing: '.13em', color: '#5C6B60' }}>GANTT</span>
           <span style={{ fontSize: 11.5, color: '#8A8264' }}>{v.gtCaption}</span>
+          {v.gtFocus && v.gtFocus.back ? (
+            <button type="button" onClick={v.gtFocus.back.onClick} data-testid="gantt-back-chip"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 600, padding: '3px 9px', borderRadius: 999, border: '1px solid #9FB8A6', background: '#E6EFE7', color: '#2F6B4F', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+              <span aria-hidden="true">←</span> {v.gtFocus.back.label}
+            </button>
+          ) : null}
           {v.gtFocus ? (
             <button type="button" onClick={v.gtFocus.onClear} data-testid="gantt-focus-chip" title="Clear the filter and show every activity"
               style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 600, padding: '3px 9px', borderRadius: 999, border: '1px solid #C88A2D', background: '#FBF1DF', color: '#7A5314', cursor: 'pointer', maxWidth: 420, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>

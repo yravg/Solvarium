@@ -1859,4 +1859,5 @@ export default {
   'nav.parity_stale': 'Kedaluwarsa',
   'nav.parity_not_checked': 'Belum dicek',
   'nav.parity_na': 'Tidak berlaku',
+  'gantt.back_to': 'Kembali ke {label}',
 };
