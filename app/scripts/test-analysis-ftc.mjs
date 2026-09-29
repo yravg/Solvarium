@@ -2,6 +2,7 @@
 import { rowsCsv, rowsMd } from '../src/analysis/forensics/xlsx.js';
 import { eotRows } from '../src/analysis/forensics/eot.js';
 import { tiaRows } from '../src/analysis/forensics/tia.js';
+import { validateCrashInputs } from '../src/crash/validate.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -24,6 +25,15 @@ const tr = tiaRows(run);
 ok(tr.length === 3 && tr[0].includes('M040 (wd)') && tr[0].at(-1) === 'Running total (wd)', 'one header and one row per window, milestone columns, running total');
 ok(tr[1][5] === '+2' && tr[2].at(-1) === '+4' && tr[1].at(-3) === '2024-11-25', 'signed days, running sum and completion dates carried over');
 ok(!/[$€£]|\bIDR\b|\bUSD\b/.test(rowsCsv(tr) + rowsMd(tr)), 'no currency in the impact report');
+
+console.log('T-40-04 crash input validator');
+const vp = { activities: [{ id: 'A1', status: 'Not Started', dur: 10 }, { id: 'A2', status: 'Complete', dur: 5 }, { id: 'M1', status: 'Not Started', dur: 0 }] };
+const good = validateCrashInputs(vp, { money: { ldRate: 100, indirectRateWeek: 50 }, indirectEndMilestone: 'M1', crashLimitPct: 20, activities: { A1: { slope: 10 } }, crashOptions: [{ act: 'A1', daysSaved: 2, totalCost: 500 }] });
+ok(good.ok && !good.warnings.length, 'clean inputs pass with no messages');
+const bad = validateCrashInputs(vp, { money: { ldRate: -1 }, crashLimitPct: 150, activities: { A1: { slope: -5 }, A2: { slope: 3 }, ZZ: { slope: 1 } }, crashOptions: [{ act: 'NOPE', daysSaved: 0 }] });
+const all = [...bad.errors, ...bad.warnings].map(m => m.msg).join(' | ');
+ok(!bad.ok && bad.errors.length === 5, 'limit, LD rate, negative slope, unknown option activity, zero days are errors');
+ok(/between 0 and 100/.test(all) && /A2 is complete/.test(all) && /ZZ .*not in this schedule/.test(all) && /No indirect end milestone/.test(all), 'messages are plain English and name the activity');
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
