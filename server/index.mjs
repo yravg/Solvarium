@@ -1,0 +1,73 @@
+// SchedMate API: /health and the account routes (T-10-01). Local only for now: no deploy, no real mail
+// provider (the memory mailer stands in until D1/D2 hosting lands). Start: node server/index.mjs [db file].
+import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { openDb } from './db/migrate.mjs';
+import { createAuth, memoryMailer, HttpError } from './auth.mjs';
+
+export const VERSION = JSON.parse(readFileSync(new URL('../app/package.json', import.meta.url), 'utf8')).version;
+const COOKIE = 'sm_session';
+const MAX_BODY = 64 * 1024;
+const SECURE = process.env.NODE_ENV === 'production' ? '; Secure' : ''; // hosted behind HTTPS
+
+const sessionOf = (req) => {
+  const b = /^Bearer\s+(\S+)/.exec(req.headers.authorization || '');
+  if (b) return b[1];
+  const c = new RegExp('(?:^|;\\s*)' + COOKIE + '=([^;]+)').exec(req.headers.cookie || '');
+  return c ? decodeURIComponent(c[1]) : null;
+};
+async function bodyOf(req) {
+  let size = 0; const parts = [];
+  for await (const chunk of req) { size += chunk.length; if (size > MAX_BODY) throw new HttpError(413, 'Request too large.'); parts.push(chunk); }
+  if (!parts.length) return {};
+  try { return JSON.parse(Buffer.concat(parts).toString('utf8')); } catch { throw new HttpError(400, 'Body must be JSON.'); }
+}
+const send = (res, status, data, headers = {}) => {
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers });
+  res.end(JSON.stringify(data));
+};
+
+/** The request handler, so tests and a host process can mount it. */
+export function createApp({ db = openDb(), mailer = memoryMailer(), now, appUrl } = {}) {
+  const auth = createAuth({ db, mailer, now, appUrl });
+  const routes = [
+    ['GET', /^\/health$/, () => ({ ok: true, version: VERSION })],
+    ['POST', /^\/api\/auth\/link$/, async ({ body }) => auth.requestLink(body.email)],
+    ['POST', /^\/api\/auth\/signin$/, ({ body, res }) => {
+      const { session, user } = auth.signIn(body.token, body.name);
+      res.setHeader('set-cookie', `${COOKIE}=${session}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${30 * 86400}${SECURE}`);
+      return { user: { id: user.id, email: user.email, name: user.name }, orgs: auth.orgsOf(user) };
+    }],
+    ['POST', /^\/api\/auth\/signout$/, ({ req, res }) => { res.setHeader('set-cookie', `${COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`); return auth.signOut(sessionOf(req) || ''); }],
+    ['GET', /^\/api\/auth\/me$/, ({ user }) => ({ user: { id: user.id, email: user.email, name: user.name }, orgs: auth.orgsOf(user) }), true],
+    ['POST', /^\/api\/orgs$/, ({ user, body }) => auth.createOrg(user, body.name), true],
+    ['GET', /^\/api\/orgs\/([\w-]+)\/members$/, ({ user, m }) => auth.members(user, m[1]), true],
+    ['POST', /^\/api\/orgs\/([\w-]+)\/invites$/, ({ user, body, m }) => auth.invite(user, m[1], body.email, body.role), true],
+    ['PUT', /^\/api\/orgs\/([\w-]+)\/members\/([\w-]+)$/, ({ user, body, m }) => auth.setRole(user, m[1], m[2], body.role), true],
+    ['POST', /^\/api\/invites\/accept$/, ({ user, body }) => auth.acceptInvite(user, body.token), true],
+  ];
+  const handler = async (req, res) => {
+    try {
+      const path = new URL(req.url, 'http://x').pathname;
+      const hit = routes.map(([method, re, fn, signedIn]) => ({ method, m: re.exec(path), fn, signedIn })).filter(r => r.m);
+      const r = hit.find(h => h.method === req.method);
+      if (!r) return send(res, hit.length ? 405 : 404, { error: hit.length ? 'Method not allowed.' : 'Not found.' });
+      const user = r.signedIn ? auth.userFor(sessionOf(req)) : null;
+      if (r.signedIn && !user) return send(res, 401, { error: 'Sign in first.' });
+      const body = req.method === 'GET' ? {} : await bodyOf(req);
+      send(res, 200, await r.fn({ req, res, body, user, m: r.m }));
+    } catch (e) {
+      if (e instanceof HttpError) return send(res, e.status, { error: e.message });
+      send(res, 500, { error: 'Server error.' }); // details stay in the server log, never in the response
+      console.error(e);
+    }
+  };
+  handler.auth = auth;
+  return handler;
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
+  const port = Number(process.env.PORT) || 33034;
+  createServer(createApp({ db: openDb(process.argv[2] || 'schedmate.db') })).listen(port, () => console.log(`SchedMate API ${VERSION} on :${port}`));
+}

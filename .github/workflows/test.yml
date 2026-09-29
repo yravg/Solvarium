@@ -36,6 +36,7 @@ jobs:
       - run: npm run test:shell
       - run: npm run test:cpm-minutes
       - run: npm run test:server
+      - run: npm run test:server-auth
       - run: npm run build
       - name: dist carries no client data
         run: test ! -e dist/data

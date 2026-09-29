@@ -1,0 +1,82 @@
+// SchedMate API accounts (T-10-01): /health and register, sign-in, sign-out, organisations, invites and roles
+// over real HTTP on a throwaway in-memory database. The server listens on a random port and is closed before
+// exit. Usage: npm run test:server-auth
+import { createServer } from 'node:http';
+import { openDb, migrate } from '../../server/db/migrate.mjs';
+import { createApp, VERSION } from '../../server/index.mjs';
+import { memoryMailer } from '../../server/auth.mjs';
+
+let fails = 0;
+const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
+
+console.log('schema');
+{
+  const db = openDb(':memory:');
+  const tables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map(r => r.name);
+  ok(['users', 'members', 'invites', 'sessions', 'magic_links', 'accounts'].every(t => tables.includes(t)), 'a fresh database migrates users, members, invites, sessions and links beside the accounts (organisations)');
+  ok(migrate(db).length === 0, 'migrating again applies nothing');
+  const cols = (t) => db.prepare(`PRAGMA table_info(${t})`).all().map(c => c.name);
+  ok(['members', 'invites'].every(t => cols(t).includes('account_id')), 'membership and invites are keyed by account_id (the organisation id)');
+  db.close();
+}
+
+const mailer = memoryMailer();
+const db = openDb(':memory:');
+const srv = createServer(createApp({ db, mailer }));
+await new Promise(r => srv.listen(0, '127.0.0.1', r));
+const base = `http://127.0.0.1:${srv.address().port}`;
+const call = async (method, path, body, session) => {
+  const res = await fetch(base + path, { method, headers: { 'content-type': 'application/json', ...(session ? { authorization: 'Bearer ' + session } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  return { status: res.status, body: await res.json(), cookie: res.headers.get('set-cookie') || '' };
+};
+const linkFrom = (to, key) => { const m = [...mailer.outbox].reverse().find(x => x.to === to); const t = m && new RegExp(key + '=([\\w-]+)').exec(m.text); return t ? t[1] : ''; };
+const signIn = async (email, name) => {
+  await call('POST', '/api/auth/link', { email });
+  const r = await call('POST', '/api/auth/signin', { token: linkFrom(email.toLowerCase(), 'signin'), name });
+  return { ...r, session: (/sm_session=([^;]+)/.exec(r.cookie) || [])[1] };
+};
+
+try {
+  console.log('health');
+  const h = await call('GET', '/health');
+  ok(h.status === 200 && h.body.ok && h.body.version === VERSION, '/health returns the app version ' + VERSION);
+
+  console.log('register, sign in, sign out');
+  ok((await call('POST', '/api/auth/link', { email: 'not-an-email' })).status === 400, 'a bad email is refused');
+  const a = await signIn('Ana@Example.com', 'Ana');
+  ok(a.status === 200 && a.body.user.email === 'ana@example.com' && !!a.session, 'a new user registers through the emailed link and gets a session cookie');
+  ok(/HttpOnly/.test(a.cookie) && /SameSite=Lax/.test(a.cookie), 'the session cookie is HttpOnly and SameSite=Lax');
+  ok(!db.prepare('SELECT token_hash FROM sessions').all().some(r => r.token_hash === a.session), 'the database stores only a hash of the session token');
+  ok((await call('POST', '/api/auth/signin', { token: linkFrom('ana@example.com', 'signin') })).status === 401, 'a sign-in link works only once');
+  ok((await call('GET', '/api/auth/me', null, a.session)).body.user.name === 'Ana', '/me returns the signed-in user');
+  ok((await call('GET', '/api/auth/me')).status === 401, '/me without a session is refused');
+
+  console.log('organisations, invites, roles');
+  const org = (await call('POST', '/api/orgs', { name: 'Riverside Builders' }, a.session)).body;
+  ok(org.id && org.role === 'owner', 'the creator owns the new organisation');
+  const inv = await call('POST', `/api/orgs/${org.id}/invites`, { email: 'bo@example.com', role: 'viewer' }, a.session);
+  ok(inv.status === 200 && mailer.outbox.some(m => m.to === 'bo@example.com' && /invite=/.test(m.text)), 'the owner invites a second email; the invite is mailed');
+  const inviteToken = linkFrom('bo@example.com', 'invite');
+  const b = await signIn('bo@example.com', 'Bo');
+  const c = await signIn('cy@example.com', 'Cy');
+  ok((await call('POST', '/api/invites/accept', { token: inviteToken }, c.session)).status === 403, 'another user cannot use the invite');
+  const acc = await call('POST', '/api/invites/accept', { token: inviteToken }, b.session);
+  ok(acc.status === 200 && acc.body.id === org.id && acc.body.role === 'viewer', 'the invited user joins the same organisation as a viewer');
+  ok((await call('GET', '/api/auth/me', null, b.session)).body.orgs.some(o => o.id === org.id), 'the invited user sees the organisation');
+  ok((await call('POST', `/api/orgs/${org.id}/invites`, { email: 'x@example.com' }, b.session)).status === 403, 'a viewer cannot invite');
+  ok((await call('GET', `/api/orgs/${org.id}/members`, null, c.session)).status === 404, 'an outsider gets "not found" for the member list');
+  const promote = await call('PUT', `/api/orgs/${org.id}/members/${b.body.user.id}`, { role: 'editor' }, a.session);
+  ok(promote.status === 200 && promote.body.role === 'editor', 'the owner changes a member role');
+  ok((await call('PUT', `/api/orgs/${org.id}/members/${a.body.user.id}`, { role: 'viewer' }, a.session)).status === 409, 'the last owner cannot be demoted');
+
+  const out = await call('POST', '/api/auth/signout', null, a.session);
+  ok(out.status === 200 && /Max-Age=0/.test(out.cookie), 'sign-out clears the cookie');
+  ok((await call('GET', '/api/auth/me', null, a.session)).status === 401, 'after sign-out the session no longer works');
+  ok((await call('GET', '/nope')).status === 404 && (await call('DELETE', '/health')).status === 405, 'unknown routes 404, wrong methods 405');
+} finally {
+  await new Promise(r => srv.close(r));
+  db.close();
+}
+
+console.log(fails ? `\n${fails} FAILED` : '\nall passed');
+process.exitCode = fails ? 1 : 0;
