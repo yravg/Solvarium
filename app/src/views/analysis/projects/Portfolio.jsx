@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Th, Mark, Tag, Seg, Head, download } from '../reports/bits.jsx';
-import { compareSubmittals, filterSubmittals, sortRows, sortBy, scoreSubmission, deficiencyCsv, deficiencyMd, deficiencyText, DEFAULT_GATES, submittalStore, submittalRecord, returnTemplateCsv, proposalsFromCsv, applyProposals, acceptNote, dmy, filterProposals, flagged, finishPreview } from '../../../analysis/reports/portfolio.js';
+import { compareSubmittals, filterSubmittals, sortRows, sortBy, scoreSubmission, deficiencyCsv, deficiencyMd, deficiencyText, DEFAULT_GATES, submittalStore, submittalRecords, submittalRecord, returnTemplateCsv, proposalsFromCsv, applyProposals, acceptNote, dmy, filterProposals, flagged, finishPreview } from '../../../analysis/reports/portfolio.js';
 import { runDcma } from '../../../agent/dcma.js';
 import { latestCutoff } from '../../../projects/store.js';
 import { decodeXERBytes, xerToProject } from '../../../io/xer.js';
@@ -146,21 +146,23 @@ export default function Portfolio({ ctx }) {
   const [rsel, setRsel] = useState(null); // progress round + lead picked in the rounds panel
   const [pf, setPf] = useState({ from: 'all', flag: false, text: '' }); // review table filters
   const [gatesRev, setGatesRev] = useState(0); // re-read the rule set after a save
-  const gates = (() => { if (!real || !projKey) return DEMO_GATES; try { return submittalStore().gates(projKey); } catch { return DEFAULT_GATES; } })();
+  // T-57-08: register and rule set live in the Projects store (records on the latest version); localStorage only without a store
+  const subApi = (() => { if (!real || !ctx.store || !ctx.store.api) return null; const r = (ctx.store.rows || []).find(x => x.id === ctx.store.openId); const c = r && latestCutoff(r); return c ? submittalRecords(ctx.store.api, c.id) : null; })();
+  const gates = (() => { if (!real || !projKey) return DEMO_GATES; try { return subApi ? subApi.gates() : submittalStore().gates(projKey); } catch { return DEFAULT_GATES; } })();
   const saveGates = (g) => {
     if (!real || !projKey) { setEditGates(false); ctx.toast(tr('projects.demo_gates_saved')); return null; }
-    let res; try { res = submittalStore().saveGates(projKey, g); } catch (e) { res = { error: e.message }; }
+    let res; try { res = subApi ? subApi.saveGates(g) : submittalStore().saveGates(projKey, g); } catch (e) { res = { error: e.message }; }
     if (res.error) return res.error;
     setEditGates(false); setGatesRev(gatesRev + 1); ctx.toast(tr('projects.gates_saved', { name: g.name })); return null;
   };
-  const history = real ? (projKey && subs[projKey]) || [] : null;
+  const history = real ? (subApi ? subApi.list() : (projKey && subs[projKey]) || []) : null;
   const scoreProject = (project, label) => {
     const cpm = ctx.E.solveCPM(project); if (!cpm.ok) return ctx.toast(tr('projects.cannot_score', { error: cpm.error }));
     const res = scoreSubmission(runDcma(project, cpm), gates);
     const at = new Date(); const pad = n => String(n).padStart(2, '0');
     const row = submittalRecord({ rev: label, scheme: gates.name, received: pad(at.getDate()) + '/' + pad(at.getMonth() + 1) + '/' + at.getFullYear() + ' ' + pad(at.getHours()) + ':' + pad(at.getMinutes()), res });
-    let next = null; try { next = submittalStore().add(projKey, row); } catch { /* storage off */ }
-    setSubs(next || { ...subs, [projKey]: [row, ...(subs[projKey] || [])] });
+    if (subApi) { const next = subApi.add(row); if (next.error) return ctx.toast(next.error); setSubs({ ...subs }); } // re-render re-reads the store
+    else { let next = null; try { next = submittalStore().add(projKey, row); } catch { /* storage off */ } setSubs(next || { ...subs, [projKey]: [row, ...(subs[projKey] || [])] }); }
     ctx.toast(tr('projects.score', { label, score: res.score, disposition: res.disposition }));
   };
   const onScoreFile = async (e) => {
