@@ -336,6 +336,43 @@ SECTIONS.tia = async function (pg, ok) {
   ok(await storeSnap(pg) === before.store && await projectsSnap(pg) === before.projects, 'saved versions and the Projects card are unchanged after the analysis');
 };
 
+// T-54-11: two saved Monte Carlo scenarios compared; the schedule and saved versions never move
+async function runRisk(pg) {
+  await pg.click('[data-testid="risk-run"]');
+  await pg.waitForFunction(() => { const b = [...document.querySelectorAll('[data-testid="risk-scenarios"] button')].find(x => x.textContent === 'Save scenario'); return b && !b.disabled; }, null, { timeout: 60000 });
+}
+async function saveScen(pg, name) {
+  await pg.fill('input[aria-label="Scenario name"]', name);
+  await pg.click('[data-testid="risk-scenarios"] button:text-is("Save scenario")');
+  await pg.waitForFunction(n => [...document.querySelectorAll('[data-testid="risk-scenario-table"] .tr b')].some(x => x.textContent === n), name);
+}
+SECTIONS.scenarios = async function (pg, ok) {
+  await demoVersions(pg, 1);
+  const before = { store: await storeSnap(pg), gantt: await ganttSnap(pg), csv: await scheduleCsv(pg) };
+  await sub(pg, 'Risk', 'scenarios');
+  await pg.waitForSelector('[data-testid="risk-scenarios"]');
+  ok(await pg.locator('[data-testid="risk-no-scenarios"]').count() === 1, 'no saved scenarios: empty state (' + (await pg.locator('[data-testid="risk-no-scenarios"]').innerText()).slice(0, 60) + '…)');
+  await runRisk(pg);
+  await saveScen(pg, 'Run A');
+  ok(await pg.locator('[data-testid="risk-scenarios-too-few"]').count() === 1, 'one scenario: "Select at least two scenarios to compare"');
+  await runRisk(pg);
+  await saveScen(pg, 'Run B');
+  const rows = pg.locator('[data-testid="risk-scenario-table"] .tr');
+  ok(await rows.count() === 2 && !(await pg.locator('[data-testid="risk-scenarios-too-few"]').count()), 'two scenarios listed, the too-few message gone');
+  const r0 = (await rows.nth(0).innerText()).replace(/\s+/g, ' ');
+  ok(/Update 1/.test(r0) && (r0.match(/\d{2}\/\d{2}/g) || []).length >= 4, 'each row shows the revision and P10/P50/P80/P90 dates: ' + r0.slice(0, 90));
+  // one polyline per scenario, each in its own colour; the table row carries that colour swatch beside the name
+  const strokes = await pg.locator('[data-testid="risk-scenario-curves"] svg polyline').evaluateAll(n => n.map(x => x.getAttribute('stroke')));
+  const swatches = await rows.evaluateAll(n => n.map(r => getComputedStyle(r.querySelector('i')).backgroundColor + ' ' + r.querySelector('b').textContent));
+  const rgb = h => 'rgb(' + [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(', ') + ')';
+  ok(strokes.length === 2 && strokes[0] !== strokes[1] && swatches.every((s, i) => s.startsWith(rgb(strokes[i]))), 'the chart draws one curve per scenario, coloured as its legend swatch: ' + swatches.join(' · '));
+  await pg.reload(); await pg.waitForSelector('.gtop');
+  await sub(pg, 'Risk', 'scenarios');
+  await pg.waitForSelector('[data-testid="risk-scenario-table"]');
+  ok(await pg.locator('[data-testid="risk-scenario-table"] .tr').count() === 2, 'both scenarios are listed after a reload');
+  ok(await storeSnap(pg) === before.store && await ganttSnap(pg) === before.gantt && await scheduleCsv(pg) === before.csv, 'saved versions, the Gantt and the schedule export are unchanged');
+};
+
 // the open schedule as the export menu's CSV (activity dates and durations)
 async function scheduleCsv(pg) {
   await pg.click('[data-testid="export-toggle"]');
