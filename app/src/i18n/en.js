@@ -2308,6 +2308,7 @@ export default {
   'validation.not_scored_loop': "Not scored: the network contains a loop",
   'validation.open_in_gantt': "Open {id} in the Gantt",
   'validation.dcma_limit': "limit {v}",
+  'validation.dcma_rule_tip': "{title}: measured {metric}, limit {threshold} · {mark}",
   'validation.dcma_id': "ID",
   'validation.dcma_name': "Name",
   'validation.dcma_value': "Value vs limit",
