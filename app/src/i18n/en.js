@@ -822,6 +822,7 @@ export default {
   'projects.tip_score': 'DCMA health score {score} of 100 · trend over the last versions: {trend}',
   'projects.tip_slip': 'Working days the finish moved since the first version in the trend (+ = later)',
   'projects.tip_from': 'Every figure on this row comes from {rev}, data date {at}',
+  'projects.updated_at': "updated {at}",
   'projects.tip_rag': 'Red: score under 70 or slip over 10 wd · Amber: score under 80 or any slip · Green: otherwise',
   'projects.open_in_projects_tab': 'Open in Projects tab',
   'projects.ask_the_agent': 'Ask the agent',

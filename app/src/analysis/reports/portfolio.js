@@ -5,6 +5,8 @@ import { makeSnapshot, failedSnapshot } from '../../portfolio/schema.js';
 
 const DAY = 86400000;
 export const isoAdd = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10);
+// a version saved without a start date opens on the app's default start (App.jsx state.startDate)
+export const DEFAULT_START = '2024-07-15';
 export const dmy = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '—');
 
 // ---------- quality of one version ----------
@@ -33,7 +35,7 @@ export function rag(score, slipWd) {
 
 // row: store project row; versions: [{ cutoff, project, startDate }] oldest → newest; sim: { p80, exposure } or null.
 export function portfolioRow(E, row, versions, sim) {
-  const scored = versions.map(v => ({ v, s: scoreVersion(E, v.project, v.startDate) })).filter(x => x.s.ok);
+  const scored = versions.map(v => ({ v, s: scoreVersion(E, v.project, v.startDate || DEFAULT_START) })).filter(x => x.s.ok);
   if (!scored.length) return { ...failedSnapshot(row, 'no version solves'), id: row.id, row };
   const last = scored[scored.length - 1], base = scored[0];
   const slipWd = E.wdBetween ? E.wdBetween(last.s.cal, Math.min(base.s.finish, last.s.finish), Math.max(base.s.finish, last.s.finish)) * Math.sign(last.s.finish - base.s.finish) : last.s.finish - base.s.finish;
