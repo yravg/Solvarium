@@ -15,8 +15,11 @@ export const LOCALES = [
 ];
 export const DEFAULT_LOCALE = 'en';
 export const STORAGE_KEY = 'schedmate_locale';
-// ponytail: tables bundled eagerly; only en and id exist. Lazy-load when the other ten tables land.
+// en and id are bundled; the other ten load on demand through LOADERS (code → () => import('./xx.js'))
+// as their tables land. Until then those locales show English per key.
 export const TABLES = { en, id };
+export const LOADERS = {};
+const failed = {};
 
 export function localeFromNavigator(langs) {
   for (const l of langs || []) {
@@ -39,11 +42,33 @@ export function setLocale(code) {
   if (!LOCALES.some(x => x.code === code) || code === locale) return;
   locale = code;
   try { localStorage.setItem(STORAGE_KEY, code); } catch (e) { /* no storage */ }
-  subs.forEach(f => f());
+  notify();
+  loadTable(code);
 }
+let ver = 0;
+const notify = () => { ver++; subs.forEach(f => f()); };
 const subscribe = (f) => { subs.add(f); return () => subs.delete(f); };
-// Re-renders the caller (and so every child screen) when the locale changes.
-export const useLocale = () => useSyncExternalStore(subscribe, getLocale, getLocale);
+const snap = () => locale + '|' + ver;
+// Re-renders the caller (and so every child screen) when the locale changes or its table arrives.
+export const useLocale = () => useSyncExternalStore(subscribe, snap, snap).split('|')[0];
+
+// T-17-07 on-demand table loader. Resolves the table, or null when the locale has none (English fallback)
+// or its load failed; a failure is kept for loadError() so the picker can say why, and strings stay English.
+export async function loadTable(code, loader = LOADERS[code]) {
+  if (TABLES[code]) return TABLES[code];
+  if (!loader) return null;
+  try {
+    const m = await loader();
+    const tb = (m && m.default) || m;
+    if (!tb || typeof tb !== 'object') throw new Error('the table is empty');
+    TABLES[code] = tb; delete failed[code];
+    return tb;
+  } catch (e) {
+    failed[code] = (e && e.message) || String(e);
+    return null;
+  } finally { notify(); }
+}
+export const loadError = (code = locale) => failed[code] || null;
 export const isFallback = (code = locale) => !TABLES[code];
 
 // fmt('a {x} b', { x: 1 }) → 'a 1 b'. A missing slot stays as {x} so tests can see it.

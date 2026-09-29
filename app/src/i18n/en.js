@@ -2078,4 +2078,6 @@ export default {
   'coverage.fallback': "No table yet: every string shows in English",
   'coverage.fallback_short': "English",
   'coverage.missing': "{n} strings fall back to English",
+  'shell.table_load_failed': "The {name} table could not be loaded ({reason}), so the screens show English.",
+  'shell.table_load_failed_short': "English (table failed to load)",
 };
