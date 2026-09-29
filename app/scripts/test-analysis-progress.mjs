@@ -2,7 +2,7 @@
 import * as E from '../src/engine/engine.js';
 import { assignLeads, leadOf, roundRecord, proposalRecord, LEAD_STATUS, openRound, listRounds, markSent, stageReturn, proposalsOf, rejectProposals, chase, chaseLog, overdue, acceptProposals } from '../src/analysis/reports/progressStore.js';
 import { createStore } from '../src/projects/store.js';
-import { returnTemplateCsv, proposalsFromCsv, applyProposals, pctOf } from '../src/analysis/reports/portfolio.js';
+import { returnTemplateCsv, proposalsFromCsv, applyProposals, pctOf, filterProposals, flagged, finishPreview, FLAG_VAR } from '../src/analysis/reports/portfolio.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -73,6 +73,18 @@ console.log('T-58-09 round trip, validation, stale block, accept');
   ok(rr.status === 'accepted' && rr.acceptedCid === nv.id && rr.leads[0].status === 'accepted' && proposalsOf(s3, c3, r3.id, 'accepted').length === 1, 'round closed, lead Accepted, proposal Accepted');
   ok(feed.length === 1 && /Update 2/.test(feed[0][2]), 'Updates feed entry names the new version');
   ok(await rejects(() => acceptProposals(s3, c3, r3.id, [1], applyProposals), /already accepted/), 'an accepted round cannot be accepted again');
+}
+
+console.log('T-58-03 variance review filters and finish preview');
+{
+  const rows = [{ id: 'A1', name: 'Roof', now: 70, prop: 100, var: 30, from: 'Envelope' }, { id: 'A2', name: 'Cladding', now: 40, prop: 60, var: 20, from: 'Envelope' }, { id: 'B1', name: 'MEP', now: 45, prop: 10, var: -35, from: 'MEP' }];
+  ok(flagged(rows[0]) && !flagged(rows[1]) && flagged(rows[2]) && FLAG_VAR === 25, 'variance of 25 points or more (either way) is flagged');
+  ok(filterProposals(rows, { from: 'Envelope' }).length === 2 && filterProposals(rows, { flag: true }).map(r => r.id).join() === 'A1,B1' && filterProposals(rows, { text: 'clad' }).map(r => r.id).join() === 'A2' && filterProposals(rows).length === 3, 'filter by lead, flagged only and text');
+  const w = project.activities.filter(a => a.status !== 'Complete' && a.dur > 0);
+  const before = JSON.stringify(project);
+  const fp = finishPreview(E, project, [{ id: w[0].id, now: 0, prop: 100, var: 100 }], '2024-07-01');
+  ok(fp && /^\d{4}-\d{2}-\d{2}$/.test(fp.now) && typeof fp.delta === 'number' && fp.delta <= 0, 'finish preview: finish now and with the chosen rows (progress never delays)');
+  ok(finishPreview(E, project, [], '2024-07-01').delta === 0 && JSON.stringify(project) === before, 'no rows → no change; the project is untouched');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
