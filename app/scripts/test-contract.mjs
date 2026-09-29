@@ -48,6 +48,9 @@ console.log('current-date arithmetic');
   const more = register(); more.milestones[0].claims.push({ ev: 'EV-10', claimed: 10, awarded: 10, noticeDays: 2 });
   ok(EOT.contractSelector(more, 'E').ldDate === EOT.addWd('2024-12-04', 10), 'adding a 10 wd award moves the date other screens read by 10 wd');
   ok(EOT.ldDate({ id: 'M', claims: [{ awarded: 4 }] }).iso === null, 'no contract date: current date is null, never guessed');
+  const tot = EOT.registerTotals({ milestones: [{ id: 'A', contract: '2024-12-04', claims: [{ ev: 'E1', claimed: 12, awarded: 10 }, { ev: 'E2', claimed: 5, awarded: null }] }, { id: 'B', contract: '2025-01-10', claims: [{ ev: 'E3', claimed: 7, awarded: 7, status: 'time-barred' }] }] });
+  ok(tot.milestones === 2 && tot.claims === 3 && tot.claimed === 24 && tot.awarded === 10 && tot.pending === 1 && tot.excluded === 1, 'totals header: 2 milestones, 24 wd claimed, 10 wd awarded (time-barred award not counted), 1 pending, 1 excluded');
+  ok(EOT.registerTotals(null).milestones === 0 && EOT.registerTotals({ milestones: [] }).awarded === 0, 'empty register totals are zero');
 }
 
 console.log('time-bar status');
