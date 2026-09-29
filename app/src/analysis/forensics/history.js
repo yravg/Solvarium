@@ -1,6 +1,7 @@
 // F13 · Milestone history, largest finish movements and the snapshot matrix (MIP 3.3).
 import { prep, finishIso, dataDateIso, isActual, tfWd, wdDiff, milestoneIds, isLOE } from './rev.js';
 import { matchActivities } from './diff.js';
+import { rowsMd } from './xlsx.js';
 
 // milestone × revision grid; delta (wd) of the last revision against revision index `vs`
 export function milestoneGrid(revs0, ids, vs) {
@@ -53,4 +54,20 @@ export function snapshotMatrix(revs0, field = 'critical', threshold = 0) {
     return { id, name: (revs.map(r => r.byId.get(id)).find(Boolean) || {}).name, cells, moves };
   }).filter(r => r.cells.includes('present'));
   return { field, label: f.label, cols: revs.map(r => r.label), rows, counts: revs.map((_, i) => rows.filter(r => r.cells[i] === 'present').length) };
+}
+
+// exports (Hub T-31-10): the milestone grid, the movements and the matrix as CSV rows and one Markdown report
+const NIV = 'not in this version';
+export const gridRows = (g) => [['ID', 'Milestone', ...g.cols.map(c => `${c.label} (DD ${c.dd || '—'})`), `Δ wd vs ${g.vs}`],
+  ...g.rows.map(r => [r.id, r.name, ...r.cells.map(c => (c.iso ? c.iso + (c.actual ? ' A' : '') : NIV)), r.delta ?? ''])];
+export const movementRows = (mv) => [['ID', 'Was ID', 'Activity', 'Was', 'Now', 'Δ finish (wd)', 'Δ TF (wd)'],
+  ...mv.map(m => [m.id, m.was || '', m.name, m.wasIso, m.nowIso, m.dF, m.dTF ?? ''])];
+export const matrixRows = (sm) => [['ID', 'Activity', ...sm.cols],
+  ...sm.rows.map(r => [r.id, r.name, ...r.cells.map((c, i) => (c === 'present' ? 'yes' + (r.moves[i] ? ' (' + r.moves[i] + ')' : '') : c === 'not in file' ? NIV : r.moves[i] === 'left' ? 'no (left)' : 'no'))]),
+  ['', 'Count', ...sm.counts]];
+export function historyMd({ grid, movements, matrix, from, to }) {
+  const out = ['# Milestone history', '', `${grid.cols.length} versions · ${grid.cols.map(c => c.label).join(', ')}`, '', '## Milestone finish dates', '', rowsMd(gridRows(grid))];
+  if (movements) out.push(`## Largest finish movements (${from} → ${to})`, '', movements.length ? rowsMd(movementRows(movements)) : 'No finish moved.\n');
+  if (matrix) out.push(`## Snapshot matrix · ${matrix.label}`, '', matrix.rows.length ? rowsMd(matrixRows(matrix)) : `No activity is ${matrix.label.toLowerCase()} in these versions.\n`);
+  return out.join('\n');
 }

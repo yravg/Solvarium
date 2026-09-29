@@ -2,10 +2,10 @@ import React, { useMemo, useState } from 'react';
 import './forensics.css';
 import { useRevisions } from './useRevisions.js';
 import { CATS, CAT_LABEL, FIELDS, MIP_DIFF, defaultFieldSettings, diffRevisions, registerRows, changeListMd, changeListCsv } from '../../../analysis/forensics/diff.js';
-import { milestoneGrid, finishMovements, snapshotMatrix, SNAP_FIELDS } from '../../../analysis/forensics/history.js';
+import { milestoneGrid, finishMovements, snapshotMatrix, SNAP_FIELDS, gridRows, movementRows, matrixRows, historyMd } from '../../../analysis/forensics/history.js';
 import { prep, dataDateIso, dmy, dm, dmyShort, sgn } from '../../../analysis/forensics/rev.js';
 import { COMPARE, HISTORY, MOVEMENTS } from '../../../analysis/forensics/demo.js';
-import { writeXlsx, download } from '../../../analysis/forensics/xlsx.js';
+import { writeXlsx, download, rowsCsv } from '../../../analysis/forensics/xlsx.js';
 import { tr } from '../../../i18n/index.js';
 
 export const UNITS = ['d', 'h:mm', 'h:mm:ss'];
@@ -102,6 +102,16 @@ export default function Compare({ ctx }) {
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   };
 
+  // CSV per table and one Markdown report (grid + movements + matrix for the chosen field); real versions only
+  const exportHist = (what) => {
+    if (!real) return;
+    const tag = real.A.label.replace(/\s+/g, '') + '-' + real.B.label.replace(/\s+/g, '');
+    if (what === 'grid') return download('milestone-history.csv', rowsCsv(gridRows(real.hist)), 'text/csv');
+    if (what === 'snap') return download('snapshot-' + snapField + '.csv', rowsCsv(matrixRows(real.snap)), 'text/csv');
+    if (what === 'mv') return download('finish-movements-' + tag + '.csv', rowsCsv(movementRows(real.mv)), 'text/csv');
+    download('milestone-history-' + tag + '.md', historyMd({ grid: real.hist, movements: real.mv, matrix: real.snap || snapshotMatrix(revs, snapField, 0), from: real.A.label, to: real.B.label }), 'text/markdown');
+  };
+
   if (!demo && loading) return <div className="fx"><div className="panel" style={{ padding: 14 }}><span className="cap">{tr('forensics.loading_revisions')}</span></div></div>;
 
   return (
@@ -162,9 +172,10 @@ export default function Compare({ ctx }) {
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.15fr) minmax(0, 1fr)', gap: 10, flexGrow: 1, minHeight: 0 }}>
-        <History ctx={ctx} real={real} mode={msMode} setMode={setMsMode} field={snapField} setField={setSnapField} changedOnly={snapChanged} setChangedOnly={setSnapChanged} />
+        <History ctx={ctx} real={real} mode={msMode} setMode={setMsMode} field={snapField} setField={setSnapField} changedOnly={snapChanged} setChangedOnly={setSnapChanged} onExport={exportHist} />
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
           <div className="ph"><span className="lbl">{tr('forensics.largest_finish_movements')}</span><Mip m={MIP_DIFF} /><span className="cap">{tr('forensics.working_days', { label: base.label, label_: cmp.label })}</span><div style={{ flexGrow: 1 }} />
+            <button className="btn ghost sm" type="button" disabled={!real} title={tr('forensics.export_csv_title')} onClick={() => exportHist('mv')} data-testid="fx-mv-csv">{tr('shell.ext_csv')}</button>
             <select className="btn ghost sm" style={{ appearance: 'none' }} value={top} onChange={e => setTop(Number(e.target.value))} disabled={demo}>{[6, 10, 20].map(k => <option key={k} value={k}>{tr('forensics.top', { k })}</option>)}</select>
           </div>
           <div className="r h" style={{ gridTemplateColumns: MV }}><span>ID</span><span>{tr('forensics.activity')}</span><span>{tr('forensics.was')}</span><span>{tr('forensics.now')}</span><span>{tr('forensics.finish')}</span><span style={{ textAlign: 'right' }}>Δ TF</span></div>
@@ -187,7 +198,7 @@ export default function Compare({ ctx }) {
 const REG = '84px 92px 112px minmax(0,1fr) 128px 118px 150px 182px';
 const MV = '96px minmax(0,1fr) 72px 72px 104px 52px';
 
-function History({ ctx, real, mode, setMode, field, setField, changedOnly, setChangedOnly }) {
+function History({ ctx, real, mode, setMode, field, setField, changedOnly, setChangedOnly, onExport }) {
   const demo = ctx.isDemo;
   const cols = demo ? HISTORY.cols : real ? real.hist.cols.map(c => c.label) : [];
   const GRID = `minmax(0,1fr) repeat(${Math.max(1, cols.length)}, 50px) 58px`;
@@ -208,6 +219,8 @@ function History({ ctx, real, mode, setMode, field, setField, changedOnly, setCh
           <select className="btn ghost sm" aria-label={tr('forensics.field')} value={field} onChange={e => setField(e.target.value)} data-testid="fx-snap-field">{Object.keys(SNAP_FIELDS).map(k => <option key={k} value={k}>{tr('forensics.snap_' + k)}</option>)}</select>
           <label className="cap" style={{ display: 'flex', alignItems: 'center', gap: 3 }}><input type="checkbox" checked={changedOnly} onChange={e => setChangedOnly(e.target.checked)} data-testid="fx-snap-changed" />{tr('forensics.snap_changed_only')}</label>
         </> : null}
+        <button className="btn ghost sm" type="button" disabled={!real} title={tr('forensics.export_csv_title')} onClick={() => onExport(mode === 'snap' ? 'snap' : 'grid')} data-testid="fx-hist-csv">{tr('shell.ext_csv')}</button>
+        <button className="btn ghost sm" type="button" disabled={!real} title={tr('forensics.export_history_md_title')} onClick={() => onExport('md')} data-testid="fx-hist-md">{tr('shell.ext_md')}</button>
         <div className="seg">
           <button type="button" className={'pill' + (mode === 'prev' ? ' on' : '')} onClick={() => setMode('prev')}>Δ vs {vsPrev}</button>
           <button type="button" className={'pill' + (mode === 'first' ? ' on' : '')} onClick={() => setMode('first')}>Δ vs {vsFirst}</button>
