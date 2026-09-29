@@ -3,7 +3,7 @@
 // before every update is refused, and the same run twice gives the same dates. Engine source untouched.
 import { execFileSync } from 'node:child_process';
 import { ok, done, riverside, rev, edit } from './forensics-fixture.mjs';
-import { prep, finishIso, wdDiff, dataDateIso } from '../src/analysis/forensics/rev.js';
+import { prep, finishIso, wdDiff, dataDateIso, daysBetweenIso } from '../src/analysis/forensics/rev.js';
 import * as TIA from '../src/analysis/forensics/tia.js';
 
 const base = riverside();
@@ -48,6 +48,16 @@ ok(er.rows.length === 1 && er.rows[0].error && er.rows[0].finish === null && er.
 console.log('repeatable, engine untouched');
 const again = TIA.tiaRun([U1, U2], [EV2, EV1], ['A1300']);
 ok(JSON.stringify(TIA.tiaRows(again)) === JSON.stringify(table), 'the same analysis twice gives identical dates');
+{ // T-34-03: impact table in wd and cd; split Gantt overlay rows
+  const f = im.finish;
+  ok(f.cd === daysBetweenIso(f.before, f.after) && f.cd >= f.days, 'impact at completion also in calendar days (' + f.days + ' wd = ' + f.cd + ' cd)');
+  const o = TIA.overlayRows(im);
+  ok(o.rows.filter(r => r.fragnet).map(r => r.id).join() === 'F-01,F-02,F-03' && o.rows.every(r => r.fragnet ? r.before === null : r.before && r.after.f !== r.before.f), 'overlay: the 3 fragnet bars plus only the activities whose finish moved');
+  ok(o.rows.some(r => r.id === 'A1300' && r.days === im.impacted.cpm.F.A1300 - im.base.cpm.F.A1300) && o.t0 <= o.t1, 'overlay: completion bar moved by the impacted days');
+  ok(TIA.overlayRows(im, 2).rows.length === 2 && TIA.overlayRows(im, 2).more === o.rows.length + o.more - 2, 'overlay caps the rows and counts the rest');
+  const src = (await import('node:fs')).readFileSync(new URL('../src/views/analysis/forensics/Tia.jsx', import.meta.url), 'utf8');
+  ok(/data-testid="fx-tia-overlay"/.test(src) && /<ImpactOverlay p=\{proposal\}/.test(src), 'TIA editor shows the split Gantt overlay under the impact table');
+}
 { // T-34-02: # activity picker resolves typed IDs against the fragnet and the update
   const ends = ['F-01', 'A1010', 'a2'];
   ok(TIA.resolveId('#a1010', ends) === 'A1010' && TIA.resolveId(' ##F-01 ', ends) === 'F-01' && TIA.resolveId('a2', ends) === 'a2' && TIA.resolveId('#zz9', ends) === 'zz9', '# picker: case-insensitive ID match, # stripped, unknown text kept for the validator');

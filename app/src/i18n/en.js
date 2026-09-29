@@ -2419,4 +2419,10 @@ export default {
   'timecost.critical_only_title': "Draw only the critical activities and the links between them",
   'forensics.pick_activity': "# activity",
   'forensics.unknown_activity': "{id} is in neither the fragnet nor the update",
+  'forensics.overlay_title': "Split Gantt: unimpacted over impacted",
+  'forensics.unimpacted': "Unimpacted",
+  'forensics.impacted': "Impacted",
+  'forensics.event_line': "Event {date}",
+  'forensics.overlay_more': "{n} more moved activities not drawn",
+  'forensics.calendar_days': "Cal. days",
 };
