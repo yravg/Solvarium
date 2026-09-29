@@ -5,7 +5,7 @@ import { scheduleOf } from '../src/analysis/quality/schedule.js';
 import { runGuards, findLoops } from '../src/analysis/quality/integrity.js';
 import { runDcma14, constraintMap, drillRows, dcmaReportHtml } from '../src/analysis/quality/dcma14.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
-import { LIBRARY, CATEGORIES, validateDef, evaluate, libraryByCode, DCMA_MAP, presetScheme, exportScheme, importScheme, runScheme, composite, compile } from '../src/analysis/quality/metrics.js';
+import { LIBRARY, CATEGORIES, validateDef, validateFields, SCHEME_FORMAT, evaluate, libraryByCode, DCMA_MAP, presetScheme, exportScheme, importScheme, runScheme, composite, compile } from '../src/analysis/quality/metrics.js';
 import { buildRibbon, cellActs } from '../src/analysis/quality/ribbon.js';
 import { proposeCleanse, applyProposals, scoreProject } from '../src/analysis/quality/cleanse.js';
 import { BENCH, benchValues, entryOf, pct, quartilesOf, quartile, positionAll, narrative, scoreBands, loadLibrary, saveLibrary, demoLibrary, inSet, verdict, MIN_SET } from '../src/analysis/quality/benchmark.js';
@@ -131,6 +131,13 @@ console.log('F08/F09 metric library and schemes');
   const back = importScheme(json);
   const run = runScheme(back, s);
   ok(back.metrics.length === 17 && run.rows.some(r => r.def.code === 'ZZ1'), 'JSON export → import round trip keeps the custom metric');
+  const fe = validateFields({ ...custom, code: 'bad', filter: 'incomplete AND bogus', bands: { pass: 'x' }, direction: 'up', weight: -1 });
+  ok(fe.map(e => e.field).join() === 'code,filter,bands.pass,direction,weight' && fe.find(e => e.field === 'filter').message === 'unknown field "bogus"' && validateFields(custom).length === 0, 'validator returns every field-level error, [] when valid');
+  ok(JSON.parse(json).format === SCHEME_FORMAT && SCHEME_FORMAT === 'schedmate.scheme.v1', 'export carries the format version');
+  let fv = ''; try { importScheme(JSON.stringify({ format: 'schedmate.scheme.v9', metrics: [] })); } catch (e) { fv = e.message; }
+  ok(/unsupported format "schedmate.scheme.v9"/.test(fv), 'import refuses an unknown format version');
+  let cf = ''; try { importScheme(JSON.stringify({ format: SCHEME_FORMAT, metrics: [], custom: [{ ...custom, direction: 'up', bands: { pass: 'x' } }] })); } catch (e) { cf = e.message; }
+  ok(cf === 'ZZ1: bands.pass: bands.pass must be a number; direction: direction must be lower or higher', 'import names every bad field of a custom definition');
   let threw = ''; try { importScheme('{"metrics":[{"code":"QQ9"}]}'); } catch (e) { threw = e.message; }
   ok(/QQ9/.test(threw), 'import names the unknown metric');
   // Composite: n/c excluded from weights, warn counts half.
