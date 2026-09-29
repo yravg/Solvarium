@@ -533,6 +533,35 @@ console.log('\n— Export to P6 entry points —');
   ok(/exportXer: \(cid, projectId\) => this\.openXerDialog\(cid, projectId\)/.test(app) && /onClick: \(\) => this\.openXerDialog\(\)/.test(app), 'both entries and the Gantt export menu route to the same dialog');
 }
 
+// ---------------------------------------------------------------- round-trip check screen (F03)
+console.log('\n— round-trip check screen —');
+{
+  const { build } = await import('esbuild');
+  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
+  const { join, dirname } = await import('node:path');
+  const { fileURLToPath, pathToFileURL } = await import('node:url');
+  const here = dirname(fileURLToPath(import.meta.url));
+  const tmp = mkdtempSync(join(here, '../node_modules/.xer-rt-'));
+  const fwd = (p) => JSON.stringify(join(here, p).split(String.fromCharCode(92)).join('/'));
+  writeFileSync(join(tmp, 'entry.jsx'), `export { default as Check, MOCK_ROUNDTRIP } from ${fwd('../src/views/RoundTripCheck.jsx')};
+export { setLocale } from ${fwd('../src/i18n/index.js')};
+export { renderToString } from 'react-dom/server';
+export { createElement } from 'react';`);
+  const out = join(tmp, 'bundle.mjs');
+  await build({ entryPoints: [join(tmp, 'entry.jsx')], bundle: true, format: 'esm', platform: 'node', outfile: out, jsx: 'automatic', loader: { '.js': 'jsx' }, external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'error' });
+  const M = await import(pathToFileURL(out).href);
+  rmSync(tmp, { recursive: true, force: true });
+  const html = (result) => M.renderToString(M.createElement(M.Check, { result })).replace(/<!-- -->/g, '');
+  M.setLocale('en');
+  const ok0 = html(M.MOCK_ROUNDTRIP.ok), d = html(M.MOCK_ROUNDTRIP.diff), u = html(M.MOCK_ROUNDTRIP.unreadable);
+  ok(ok0.includes('roundtrip-ok') && ok0.includes('zero differences') && !ok0.includes('roundtrip-row'), 'success state: zero differences, no rows');
+  ok(d.includes('roundtrip-diff') && (d.match(/roundtrip-row/g) || []).length === 3 && d.includes('A17') && d.includes('EXPORTED FILE'), 'differences state: one row per difference, version vs exported file');
+  ok(u.includes('roundtrip-unreadable') && u.includes('could not be read back') && u.includes('missing ERMHDR'), 'unreadable-file state names the reason');
+  M.setLocale('id');
+  ok(html(M.MOCK_ROUNDTRIP.diff).includes('BERKAS EKSPOR') && html(M.MOCK_ROUNDTRIP.ok).includes('tanpa perbedaan'), 'check screen renders in Indonesian');
+  M.setLocale('en');
+}
+
 console.log('\n— measured —');
 for (const m of measured) console.log('  ' + m);
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

@@ -1,0 +1,43 @@
+import React from 'react';
+import { tr } from '../i18n/index.js';
+
+// Round-trip check (F03): the exported .xer read back through the XER importer, side by side with the
+// source version. result = { state: 'ok' | 'diff' | 'unreadable', checked, rows: [{ id, field, source, file }], error }.
+
+export const MOCK_ROUNDTRIP = {
+  ok: { state: 'ok', checked: 30, rows: [] },
+  diff: { state: 'diff', checked: 30, rows: [
+    { id: 'A12', field: 'remain', source: '2', file: '3' },
+    { id: 'A14', field: 'actFinish', source: '2024-10-11', file: '—' },
+    { id: 'A17', field: 'status', source: 'Active', file: 'NotStart' },
+  ] },
+  unreadable: { state: 'unreadable', checked: 0, rows: [], error: 'not an XER file (missing ERMHDR)' },
+};
+
+const mono = { fontFamily: "'IBM Plex Mono',monospace" };
+const TONE = { ok: '#2F6B4F', diff: '#8A5A12', unreadable: '#B4451F' };
+
+export default function RoundTripCheck({ result }) {
+  if (!result) return null;
+  const { state, rows = [] } = result;
+  return (
+    <div data-testid={'roundtrip-' + state} style={{ borderTop: '1px solid #E2D9C6', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <b style={{ color: TONE[state] }}>
+        {state === 'ok' ? tr('export.rt_ok', { n: result.checked }) : state === 'diff' ? tr('export.rt_diff', { n: rows.length, m: result.checked }) : tr('export.rt_unreadable')}
+      </b>
+      {state === 'unreadable' ? <span style={{ ...mono, fontSize: 10.5 }}>{result.error}</span> : null}
+      {rows.length ? (
+        <table style={{ borderCollapse: 'collapse', fontSize: 11 }}>
+          <thead><tr style={{ ...mono, fontSize: 9.5, textAlign: 'left' }}>
+            <th>{tr('export.rt_activity')}</th><th>{tr('export.rt_field')}</th><th>{tr('export.rt_source')}</th><th>{tr('export.rt_file')}</th>
+          </tr></thead>
+          <tbody>{rows.slice(0, 200).map((r, i) => (
+            <tr key={i} data-testid="roundtrip-row" style={{ ...mono, borderTop: '1px solid #EFE7D6' }}>
+              <td>{r.id}</td><td>{r.field}</td><td>{r.source}</td><td style={{ color: TONE.diff }}>{r.file}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      ) : null}
+    </div>
+  );
+}
