@@ -102,6 +102,8 @@ function simFor(ctx, row) {
   return p80 ? { p80, exposure: res.exposure || null } : null;
 }
 
+// last update time of a project row, local dd/mm/yyyy hh:mm
+const stamp = (iso) => { const d = new Date(iso), p = n => String(n).padStart(2, '0'); return isNaN(d) ? '—' : p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); };
 export default function Portfolio({ ctx }) {
   const [status, setStatus] = useState('all');
   const [ragF, setRagF] = useState('all');
@@ -130,7 +132,7 @@ export default function Portfolio({ ctx }) {
     slip: (r.slipWd > 0 ? '+' : r.slipWd < 0 ? '−' : '+') + Math.abs(r.slipWd) + ' wd',
     ms: r.next ? r.next.id + ' ' + r.next.name : '—', msSub: r.next ? dmy(r.next.date) + (r.next.tf != null ? ' · TF ' + r.next.tf + ' d' : '') : '',
     stale: newest && (Date.parse(newest) - Date.parse(r.version.dataDate)) / 864e5 > STALE_DAYS, single: r.trend.length === 1,
-    p80: r.p80 ? dmy(r.p80) : null, exp: r.p80 ? <Ld wd={r.exposure != null ? r.exposure + ' wd' : '—'} /> : null, rev: r.version.label, at: dmy(r.version.dataDate), onRun: () => runSim(r.projectId), onOpen: () => openAt(r.projectId, 'gantt'), onProjects: () => openAt(r.projectId, 'projects'), onAsk: () => openAt(r.projectId, 'agent', r),
+    p80: r.p80 ? dmy(r.p80) : null, exp: r.p80 ? <Ld wd={r.exposure != null ? r.exposure + ' wd' : '—'} /> : null, rev: r.version.label, at: dmy(r.version.dataDate), upd: r.updatedAt ? stamp(r.updatedAt) : null, onRun: () => runSim(r.projectId), onOpen: () => openAt(r.projectId, 'gantt'), onProjects: () => openAt(r.projectId, 'projects'), onAsk: () => openAt(r.projectId, 'agent', r),
   }) : DEMO_ROWS.map((r, i) => ({ ...r, key: i, onRun: () => runSim(null), onRetry: r.error ? () => ctx.toast(tr('projects.demo_retry')) : null, onProjects: () => ctx.go('projects', 'home'), onAsk: () => ctx.toast(tr('projects.demo_ask_agent')), onOpen: () => (r.open ? ctx.go('dashboard') : ctx.toast(tr('projects.is_a_demo_row_open_your_own_projects', { name: r.name }))) }));
   const q = text.trim().toLowerCase();
   const shown = sortBy(rows.filter(r => (status === 'all' || r.status === status) && (ragF === 'all' || r.rag === ragF) && (!q || [r.name, r.sub, r.ms].some(x => String(x || '').toLowerCase().includes(q)))), sort.key, sort.dir);
@@ -299,7 +301,7 @@ export default function Portfolio({ ctx }) {
                 <div style={{ minWidth: 0 }}><div style={{ fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.ms}</div><div className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{r.msSub}</div></div>
                 {r.p80 ? <div><div className="mono" style={{ fontSize: 11.5, fontWeight: 600 }}>{r.p80}</div>{r.p80Sub ? <div className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{r.p80Sub}</div> : null}</div> : <NoSim onRun={r.onRun} />}
                 {r.p80 && r.exp ? <div>{r.exp}</div> : <NoSim onRun={r.onRun} />}
-                <div className="mono" title={tr('projects.tip_from', { rev: r.rev, at: r.at })} style={{ fontSize: 10, color: '#5C6B60', lineHeight: 1.4 }}>{r.rev}<br />{r.at}{r.stale ? <> <Tag kind="warn" style={{ height: 15, fontSize: 8.5, padding: '0 5px' }}>{tr('projects.stale')}</Tag></> : null}</div>
+                <div className="mono" title={tr('projects.tip_from', { rev: r.rev, at: r.at })} style={{ fontSize: 10, color: '#5C6B60', lineHeight: 1.4 }}>{r.rev}<br />{r.at}{r.upd ? <><br /><span data-testid="portfolio-updated">{tr('projects.updated_at', { at: r.upd })}</span></> : null}{r.stale ? <> <Tag kind="warn" style={{ height: 15, fontSize: 8.5, padding: '0 5px' }}>{tr('projects.stale')}</Tag></> : null}</div>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><span title={tr('projects.tip_rag')} style={{ width: 12, height: 12, borderRadius: '50%', background: RAGC[r.rag] }} /><Act label={tr('projects.open_in_projects_tab')} onClick={r.onProjects}>▦</Act><Act label={tr('projects.ask_the_agent')} onClick={r.onAsk}>?</Act></span>
               </div>
             ))}
