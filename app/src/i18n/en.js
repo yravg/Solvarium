@@ -170,6 +170,7 @@ export default {
   'forensics.swap': 'Swap',
   'forensics.swap_title': 'Swap base and compare, and compare again',
   'forensics.export_workbook': '⤓ Export workbook',
+  'forensics.monthly_template_missing': 'The monthly workbook template is missing {sheets}. Nothing was exported.',
   'forensics.export_xlsx': '⤓ Export .xlsx',
   'forensics.feeds_cpli_time_cost_and_risk_exposure': 'Feeds CPLI, Time–Cost and Risk exposure at',
   'forensics.field': 'Field',
