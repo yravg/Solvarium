@@ -34,6 +34,10 @@ export function checkPreconditions(net) {
     { key: 'loe', label: 'LOE and WBS-summary rules applied', ok: true, note: loe + ' LOE · ' + wbs + ' WBS summary' },
     { key: 'hours', label: "Hours converted on each activity's calendar", ok: true, note: 'no global h/day' },
   ];
+  // an activity on a calendar the file does not carry has no working time to schedule on
+  const noCal = tasks.filter(t => net.calMeta && net.calMeta[t.cal] && net.calMeta[t.cal].missing);
+  if (noCal.length) items.unshift({ key: 'cal', label: 'Every activity calendar in the file', ok: false,
+    note: [...new Set(noCal.map(t => t.cal))].map(c => 'calendar ' + c).join(', ') + ' missing · used by ' + noCal.length + ' activit' + (noCal.length === 1 ? 'y' : 'ies') + ' (' + noCal.slice(0, 3).map(t => t.code).join(', ') + (noCal.length > 3 ? ', …' : '') + ')' });
   if (!ns.length) items.push({ key: 'none', label: 'Not-started activities to compare', ok: false, note: 'none in the file' });
   const bad = items.find(i => !i.ok);
   return { ok: !bad, met: items.filter(i => i.ok).length, items, reason: bad ? bad.label.replace(/^Exported right after/, 'Exported without') + ': ' + bad.note : null };

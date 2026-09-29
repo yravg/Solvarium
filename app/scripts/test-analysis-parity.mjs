@@ -273,6 +273,9 @@ const withDates = (spec, net, res, tweak = {}) => ({
   ok(spider.state === 'rejected' && /not scheduled by P6/.test(spider.reason), 'no late dates or float anywhere (Spider export): rejected, not scored');
   const edited = runParity(xer(withDates(base, n0, r0, { C: { early_start_date: '2024-10-16 08:00', restart_date: '2024-10-16 08:00', reend_date: '2024-10-16 16:00' } })));
   ok(edited.state === 'rejected' && /edited after the last schedule/.test(edited.reason), 'early and remaining finish disagree (edited after scheduling): rejected, not scored');
+  const noCal = runParity(xer(withDates({ ...base, tasks: base.tasks.map(t => (t.code === 'B' ? { ...t, cal: 9 } : t)) }, n0, r0)));
+  ok(noCal.state === 'rejected' && noCal.pre.items[0].key === 'cal' && noCal.reason === 'Every activity calendar in the file: calendar 9 missing · used by 1 activity (B)', 'missing calendar: rejected, names the calendar and the activity');
+  ok(!p.pre.items.some(i => i.key === 'cal'), 'no calendar precondition row when every calendar is present');
   ok(parityFor(good).state === 'passed' && parityFor(good) === parityFor(good), 'parityFor caches on the text');
   const ad = analysisDates({ source: { xer: good }, project: null });
   ok(ad.source === 'xer' && ad.rows.length === 5 && ad.byCode.get('B').TFh === 0 && ad.parity.state === 'passed', 'analysisDates on an XER source: rows, float in hours, parity');

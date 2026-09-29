@@ -103,7 +103,7 @@ export function networkFromXer(input, { unit = 60000 } = {}) {
     const row = calRows[id];
     const { week, exc } = parseShifts(row && row.clndr_data);
     cals[id] = new WorkCalendar((d) => exc[d] || week[p6dow(d)], from, to, unit);
-    calMeta[id] = { id, name: row ? row.clndr_name : 'Missing calendar ' + id, hoursPerDay: row && num(row.day_hr_cnt) > 0 ? num(row.day_hr_cnt) : cals[id].unitsPerDay() / U, week, exceptions: Object.keys(exc).length };
+    calMeta[id] = { id, missing: !row, name: row ? row.clndr_name : 'Missing calendar ' + id, hoursPerDay: row && num(row.day_hr_cnt) > 0 ? num(row.day_hr_cnt) : cals[id].unitsPerDay() / U, week, exceptions: Object.keys(exc).length };
     return id;
   };
   const cal24 = '__24h';
