@@ -129,7 +129,7 @@ export { createElement } from 'react';
 export { saveScenario, loadScenarios } from ${norm(join(here, '../src/views/analysis/risk/common.jsx'))};
 export { records } from ${norm(join(here, '../src/analysis/timecost/model.js'))};
 export { registerStore } from ${norm(join(here, '../src/analysis/risk/register.js'))};
-export { isStale, projectChanged } from ${norm(join(here, '../src/views/analysis/risk/common.jsx'))};`);
+export { isStale, projectChanged, cancelRun } from ${norm(join(here, '../src/views/analysis/risk/common.jsx'))};`);
 const out = join(tmp, 'bundle.mjs');
 let M = null;
 try {
@@ -408,6 +408,21 @@ console.log('F32 scenarios');
   ok(S.deleteScenario(key, 'b', st2) && S.listScenarios(key, st2).map(x => x.id).join() === 'a', 'scenario store: delete removes only that scenario');
   ok(!S.writeScenarios(key, [], { getItem: () => null, setItem: () => { throw new Error('QuotaExceededError'); } }), 'scenario store: full storage reports false');
 }
+
+console.log('F28 cancel and engine self-tests (T-49-11)');
+{ let an = { risk: { result: real, running: { done: 120, total: 300 } } }; const toasts = [];
+  const cctx = makeAnalysisContext({ tab: 'risk', subState: { risk: 'results' }, go: () => {}, v: {}, E: null, project: P, cpm: solveCPM(P), datasetKey: 'custom', an, setAn: (k, patch) => { an = { ...an, [k]: { ...an[k], ...patch } }; }, toast: t => toasts.push(t) });
+  M.cancelRun(cctx, 'Run cancelled');
+  ok(an.risk.running === null && an.risk.result === real && toasts[0] === 'Run cancelled', 'cancel stops the run, keeps the previous result and says why');
+  M.cancelRun(cctx); ok(toasts.length === 1 && an.risk.running === null, 'a second cancel with nothing running is harmless and silent'); }
+{ const E = await import('../src/engine/engine.js'), { readFileSync } = await import('fs');
+  ok(E.solveCPM(E.buildJ30()).makespan === 38, 'engine self-test: j30 CPM 38');
+  const opt = E.createOptimizer(E.buildJ30(), { objective: 'time', seed: 12, iters: 20000 });
+  while (opt.iter < opt.total) opt.step();
+  ok(opt.best.res.makespan === 43, 'engine self-test: j30 AIRL search still hits the optimum 43');
+  const root = new URL('../public/', import.meta.url);
+  const jp = E.buildFromSMText(readFileSync(new URL('uploads/j12051_2.sm', root), 'utf8'), 'j12051_2.sm'), bo = JSON.parse(readFileSync(new URL('best-order-227.json', root), 'utf8'));
+  const res = E.airl(jp, bo.order); ok(res.ok && E.auditSchedule(jp, res).ok && res.makespan === 227, `engine self-test: j12051_2 stored order replays at ${res.makespan} d (227)`); }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
