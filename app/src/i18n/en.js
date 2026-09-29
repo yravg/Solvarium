@@ -957,6 +957,7 @@ export default {
   'quality.set_attached': 'Using metric set {name} for this project',
   'quality.set_name_first': 'Type a name for the set first',
   'quality.set_storage_blocked': 'Browser storage is blocked; the set is kept for this session only',
+  'quality.report_csv': 'Report .csv',
   'quality.weighted': 'weighted · {rev}',
   'quality.weighted_12_checks_pass_1_warn_fail_0': 'weighted · 12 checks · pass 1 · warn ½ · fail 0',
   'quality.weights': 'Weights',

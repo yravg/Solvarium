@@ -100,13 +100,26 @@ export function dcmaMarkdown(meta, res, scheme = 'DCMA 14-point') {
   return [
     `# Issue report · ${esc(meta.name)}`, '',
     `- Project: ${esc(meta.name)}`, `- Version: ${esc(meta.rev)}`, `- Data date: ${esc(meta.dataDate)}`, `- Scheme: ${esc(scheme)}`,
-    `- Result: ${c.pass ?? 0} pass · ${c.warn ?? 0} warn · ${c.fail ?? 0} fail`, '',
+    `- Result: ${c.pass ?? 0} pass · ${c.warn ?? 0} warn · ${c.fail ?? 0} fail`,
+    ...(meta.score != null ? [`- Health score: ${Number(meta.score).toFixed(1)} / 100`] : []), '',
     '## Thresholds used', '',
     ...res.rows.map(r => `- ${String(r.no).padStart(2, '0')} ${esc(r.name)}: ${esc(r.thr)}${r.overridden ? ' (override)' : ''}`), '',
     '## Checks', '',
     '| # | Check | Num | Denom | Value | Threshold | Counted over | Result |', '|---|---|---|---|---|---|---|---|',
     ...res.rows.map(r => `| ${r.no} | ${esc(r.name)} | ${esc(r.num)} | ${esc(r.den)} | ${esc(r.fmt)} | ${esc(r.thr)} | ${esc(r.over)} | ${r.result} |`), '',
+    ...failing(res).flatMap(r => [`## ${String(r.no).padStart(2, '0')} ${esc(r.name)} · ${r.result} · threshold ${esc(r.thr)}`, '',
+      '| ID | Name | WBS | Value |', '|---|---|---|---|', ...r.drill.map(x => `| ${esc(x.id)} | ${esc(x.name)} | ${esc(x.wbs)} | ${esc(x.value)} |`), '']),
   ].join('\n');
+}
+
+function failing(res) { return res.rows.filter(r => (r.result === 'fail' || r.result === 'warn') && r.drill && r.drill.length); }
+const csvQ = v => { const t = v == null ? '' : String(v); return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+/** Whole detailed result as one CSV: one line per failing item, and one line for each check with no items. */
+export function dcmaReportCsv(meta, res) {
+  const head = ['Project', 'Version', 'Data date', 'Health score', 'Check', 'Check name', 'Result', 'Value', 'Threshold', 'Activity ID', 'Activity name', 'WBS', 'Item value'];
+  const base = r => [meta.name, meta.rev, meta.dataDate, meta.score != null ? Number(meta.score).toFixed(1) : '', r.no, r.name, r.result, r.fmt, r.thr];
+  const lines = res.rows.flatMap(r => (failing({ rows: [r] }).length ? r.drill.map(x => [...base(r), x.id, x.name, x.wbs, x.value]) : [[...base(r), '', '', '', '']]));
+  return [head, ...lines].map(r => r.map(csvQ).join(',')).join('\r\n') + '\r\n';
 }
 
 /** CSV of one check's drill-down rows (ID, name, calendar, EF, LF, value). */
