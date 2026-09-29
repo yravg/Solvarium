@@ -17,7 +17,7 @@ const RED = '#D9482B', OK = '#2F6B4F', BAD = '#B4451F';
 const Row = ({ cols, last, children, style }) => <div className="tr" style={{ gridTemplateColumns: cols, ...(last ? { borderBottom: 0 } : null), ...style }}>{children}</div>;
 const signed = (s) => String(s).replace(/^-/, '−');
 
-const resOf = (state, mismatches) => (state === 'passed' ? 'pass' : state === 'failed' ? mismatches + ' off' : state === 'loop' ? 'loop' : state ? 'reject' : 'not run');
+const resOf = (state, mismatches) => (state === 'passed' ? 'pass' : state === 'failed' ? mismatches + ' off' : state === 'loop' ? 'loop' : state === 'stale' ? 'stale' : state ? 'reject' : 'not run');
 
 // Revision cards of a saved project: every version in the Projects store, oldest first (last 7), each
 // with the parity result recorded when it was open; the open version shows the live result.
@@ -110,7 +110,7 @@ export default function Parity({ ctx }) {
     if (demo || !openCid || real.empty) return;
     const c = row.cutoffs.find(x => x.id === openCid);
     if (!c || (c.parity && c.parity.state === real.state && c.parity.mismatches === (real.mismatches ?? null))) return;
-    store.api.patchCutoff(openCid, { parity: { state: real.state, mismatches: real.mismatches ?? null } }).then(() => store.reload()).catch(() => {});
+    (store.api.runParity ? store.api.runParity(openCid, () => real) : store.api.patchCutoff(openCid, { parity: { state: real.state, mismatches: real.mismatches ?? null } })).then(() => store.reload()).catch(() => {});
   }, [demo, openCid, real && real.state, real && real.mismatches]); // eslint-disable-line react-hooks/exhaustive-deps
   const m = ctx.meta;
   const state = demo ? 'passed' : real.state;
