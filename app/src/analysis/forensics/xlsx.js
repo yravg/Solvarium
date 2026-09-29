@@ -24,3 +24,11 @@ export function download(name, data, type) {
   const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+// same rows as text: RFC 4180 CSV and a Markdown table (first row is the header)
+export const rowsCsv = (rows) => rows.map(r => r.map(v => { const s = String(v ?? ''); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\r\n') + '\r\n';
+export const rowsMd = (rows) => {
+  const c = (v) => String(v ?? '').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+  const [h, ...b] = rows;
+  return ['| ' + h.map(c).join(' | ') + ' |', '|' + h.map(() => ' --- |').join(''), ...b.map(r => '| ' + h.map((_, i) => c(r[i])).join(' | ') + ' |')].join('\n') + '\n';
+};
