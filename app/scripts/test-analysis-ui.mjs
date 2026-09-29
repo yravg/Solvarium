@@ -97,6 +97,33 @@ export const SECTIONS = {
     const csvTxt = await readDownload(csv);
     ok(csvTxt.startsWith('"check","status"') && csvTxt.includes('"' + id + '"'), 'items .csv carries the failing rows');
   },
+
+  // T-55-10: benchmark library — empty state, add, filter, compare, export (derived values only), bad-file import
+  async benchmark(pg, ok) {
+    await demoVersions(pg, 1);
+    await sub(pg, 'Assurance', 'benchmark');
+    const L = pg.locator('[data-testid="bench-library"]'), result = pg.locator('[data-testid="bench-result"]');
+    ok(/The library is empty/.test(await L.innerText()) && /no set/.test(await pg.locator('[data-testid="bench-score"]').innerText()), 'empty library: empty state and no percentiles');
+    await pg.click('button:has-text("Use demo library")');
+    await L.locator('text=22 schedules').first().waitFor();
+    await pg.click('[data-testid="bench-library"] button:has-text("Add revision")');
+    const form = pg.locator('[data-testid="bench-add-form"]');
+    await form.locator('input').first().fill('J30 bench');
+    await form.locator('select').first().selectOption('Commercial');
+    await form.locator('button:has-text("Add revision")').click();
+    ok(await L.locator('text=23 schedules').count() > 0, 'Add revision stores a 23rd entry');
+    ok(/^23 of 23/.test(await result.innerText()), 'comparison set covers the whole library');
+    ok(/\d/.test(await pg.locator('[data-testid="bench-score"] .mono').last().innerText()) && !/no set/.test(await pg.locator('[data-testid="bench-score"]').innerText()), 'score row shows P25 · P50 · P75 and a quartile');
+    await pg.click('[data-testid="benchmark-screen"] button:text-is("Commercial")');
+    const n = +((await result.innerText()).match(/^(\d+) of 23/) || [])[1];
+    ok(n > 0 && n < 23, 'sector filter narrows the set to ' + n + ' of 23');
+    const [dl] = await Promise.all([pg.waitForEvent('download'), L.locator('button:text-is("Export")').click()]);
+    const js = await readDownload(dl);
+    ok(js.includes('J30 bench') && !/"J\d+"|Job \d|Start|Finish/.test(js), 'exported library holds labels and values, no activity ids or names');
+    await pg.setInputFiles('[data-testid="bench-library"] input[type=file]', { name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('not a library') });
+    await pg.waitForSelector('text=Import refused', { timeout: 3000 }).catch(() => {});
+    ok(await pg.isVisible('text=Import refused') && await L.locator('text=23 schedules').count() > 0, 'a bad file is refused and the library keeps 23 entries');
+  },
 };
 const readDownload = async (d) => (await import('node:fs')).readFileSync(await d.path(), 'utf8');
 
