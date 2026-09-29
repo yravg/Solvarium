@@ -168,6 +168,17 @@ console.log('F29/F30 exposure');
   const d0 = X.ldDays(re, 0, det), s0 = X.ldSummary(d0, 20);
   ok(d0.every((d, i) => d === Math.max(0, re.finish[0][i] - 1 - det)) && s0.p50 <= s0.p80 && s0.p80 <= s0.p90, 'LD-days per iteration from the entered LD date');
   ok(X.ldHistogram(d0).reduce((a, b) => a + b, 0) === re.iterations, 'LD histogram covers every iteration');
+  { const W = await import('../src/analysis/risk/weather.js'), { createStore } = await import('../src/projects/store.js'), E = await import('../src/engine/engine.js');
+    const mem = () => { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; } }; };
+    const st = createStore({ E, storage: mem() }), pj = await st.createProject({ project: E.datasets.construction(), name: 'Wx', startDate: '2024-07-01' }), cid = pj.cutoffs[0].id;
+    const ws = W.weatherStore(st, cid);
+    ok(/alpha/.test(ws.saveLimit({ actId: 'A18', hs: 2, alpha: 1.2, hours: 6 }).error) && /Hs/.test(ws.saveLimit({ actId: 'A18', hs: 0, alpha: 0.8, hours: 6 }).error) && /Tp minimum/.test(ws.saveLimit({ actId: 'A18', hs: 2, alpha: 0.8, hours: 6, tpMin: 9, tpMax: 5 }).error), 'weather limits: alpha, Hs and Tp range validated with messages');
+    ws.saveLimit({ actId: 'A18', hs: 2, alpha: 0.8, hours: 6 }); ws.saveLimit({ actId: 'A18', hs: 2.5, alpha: 0.7, hours: 6 }); ws.saveAllowance({ actId: 'A18', allowanceD: 3 });
+    ws.saveHindcast({ name: 'buoy.csv', stepH: 3, spanDays: 730, monthly: { A18: Array(12).fill(0.5) } });
+    ok(ws.limits().length === 1 && ws.limits()[0].hs === 2.5 && ws.allowances()[0].basis === 'p90' && ws.hindcast().stepH === 3, 'weather records: one limit per activity (upsert), allowance with basis, hindcast summary');
+    const v2 = await st.saveVersion(cid, { cutoff_date: '2024-08-01' }), w2 = W.weatherStore(st, v2.id);
+    w2.saveAllowance({ actId: 'A18', allowanceD: 5 });
+    ok(w2.limits()[0].hs === 2.5 && w2.hindcast().name === 'buoy.csv' && w2.allowances()[0].allowanceD === 5 && ws.allowances()[0].allowanceD === 3, 'weather records carry into the next version; editing it leaves the older version'); }
   { const W = await import('../src/analysis/risk/weather.js'), { applyEdits } = await import('../src/agent/agent.js');
     const a18 = P.activities.find(a => a.id === 'A18');
     const [d1, d2] = W.weatherDelays(P, [{ actId: 'A18', allowanceD: 3, downtimeD: { p50: 4, p90: 6.2 } }, { actId: 'A28', allowanceD: 5, downtimeD: { p50: 2, p90: 4 } }, { actId: 'NOPE', allowanceD: 0, downtimeD: { p90: 9 } }]);
