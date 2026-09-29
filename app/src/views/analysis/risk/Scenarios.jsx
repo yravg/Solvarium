@@ -1,7 +1,62 @@
-import React from 'react';
-import Preview from '../Preview.jsx';
+import React, { useState } from 'react';
+import { RiskStyle, RunBar, riskState, currentResult, fmtFinish, loadScenarios, storeScenarios, saveScenario } from './common.jsx';
+import { riskCaption, riskTags } from './Results.jsx';
 
-// Placeholder — artboard no artboard yet. Replace with the ported screen; keep the default export.
+// Risk · scenarios (F32). Saved runs with their revision and seed; overlaid cumulative curves and a
+// comparison table. Reopening a scenario restores its inputs and seed, so a re-run gives the same P-values.
+// No artboard yet: built from the Results panel vocabulary.
+const COLORS = ['#14332C', '#D9482B', '#C08A1E', '#2F6B4F', '#5C6B60', '#9A6E12'];
+const TB = { gridTemplateColumns: '14px minmax(0, 1fr) 56px 44px repeat(4, 58px) repeat(3, 44px) 54px 54px 118px', gap: 8 };
+
 export default function Scenarios({ ctx }) {
-  return <Preview ctx={ctx} board="Risk · scenarios" file="no artboard yet" />;
+  const st = riskState(ctx);
+  const res = currentResult(ctx, st);
+  const [name, setName] = useState('');
+  const list = loadScenarios(ctx); // re-read on every render; scenariosRev bumps after a save
+  const remove = id => { storeScenarios(ctx, list.filter(s => s.id !== id)); ctx.setAn('risk', { scenariosRev: Date.now() }); };
+  const reopen = s => { ctx.setAn('risk', { ...s.state, result: null, resultPost: null }); ctx.toast(`Reopened ${s.name} · seed ${s.seed} · run to reproduce`); };
+  const all = list.flatMap(s => s.curve.filter(Number.isFinite));
+  const lo = all.length ? Math.min(...all) : 0, hi = all.length ? Math.max(...all) : 1;
+  const X = t => 40 + (t - lo) / Math.max(1, hi - lo) * 480, Y = q => 190 - q * 176;
+  const d = t => fmtFinish(ctx.startDate, t, 'd');
+  return (
+    <div className="rk" style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }} data-testid="risk-scenarios">
+      <RiskStyle />
+      <RunBar ctx={ctx} note="save the current run as a scenario · reopen restores its inputs and seed" showConv={false}>
+        <input className="cell" aria-label="Scenario name" placeholder={`Scenario ${list.length + 1}`} value={name} onChange={e => setName(e.target.value)} style={{ width: 150 }} />
+        <button className="btn primary sm" type="button" disabled={!res} onClick={() => { saveScenario(ctx, name.trim() || undefined); setName(''); }}>Save scenario</button>
+      </RunBar>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '10px 14px 12px 14px', minHeight: 0, overflow: 'auto' }}>
+        {!list.length ? <div className="panel" style={{ padding: 14, fontSize: 11.5, lineHeight: 1.5 }} data-testid="risk-no-scenarios"><b>No saved scenarios.</b> {res ? 'Save the current run to start comparing.' : 'Run the simulation, then save it here or from Cost risk.'}</div> : <>
+          <div className="panel" data-testid="risk-scenario-curves">
+            <div className="hd"><span className="lbl">Cumulative finish</span><span className="cap">{list.length} scenario{list.length > 1 ? 's' : ''} · probability of finishing by the date</span></div>
+            <div style={{ padding: '0 10px 6px 6px' }}>
+              <svg viewBox="0 0 540 214" width="100%" style={{ display: 'block', fontFamily: "'IBM Plex Mono', monospace" }}>
+                <line x1="40" y1="190" x2="520" y2="190" stroke="#C9BDA3" /><line x1="40" y1="14" x2="40" y2="190" stroke="#C9BDA3" />
+                {[0.5, 0.8].map(q => <g key={q}><line x1="40" y1={Y(q)} x2="520" y2={Y(q)} stroke="#EFE6D4" /><text x="36" y={Y(q) + 3} fontSize="8.5" fill="#8A8264" textAnchor="end">P{q * 100}</text></g>)}
+                <text x="36" y="193" fontSize="8.5" fill="#8A8264" textAnchor="end">0</text><text x="36" y="17" fontSize="8.5" fill="#8A8264" textAnchor="end">100%</text>
+                {[0, 0.5, 1].map(f => { const t = Math.round(lo + f * (hi - lo)); return <text key={f} x={X(t)} y="204" fontSize="8.5" fill="#8A8264" textAnchor="middle">{d(t)}</text>; })}
+                {list.map((s, i) => <polyline key={s.id} fill="none" stroke={COLORS[i % COLORS.length]} strokeWidth="1.6" points={s.curve.map((t, j) => `${X(t).toFixed(1)},${Y(j / 20).toFixed(1)}`).join(' ')} />)}
+              </svg>
+            </div>
+          </div>
+          <div className="panel" data-testid="risk-scenario-table" style={{ overflowX: 'auto' }}>
+            <div className="hd"><span className="lbl">Comparison</span><span className="cap">finish dates · cost index · LD and weather in working days</span></div>
+            <div className="th" style={TB}><span /><span className="lbl">Scenario</span><span className="lbl">Rev</span><span className="lbl">Seed</span><span className="lbl">P10</span><span className="lbl">P50</span><span className="lbl">P80</span><span className="lbl">P90</span><span className="lbl">C50</span><span className="lbl">C80</span><span className="lbl">C90</span><span className="lbl">LD P80</span><span className="lbl">Wx P80</span><span /></div>
+            {list.map((s, i) => <div key={s.id} className="tr mono" style={{ ...TB, height: 24 }}>
+              <i style={{ width: 10, height: 3, background: COLORS[i % COLORS.length], alignSelf: 'center' }} />
+              <span style={{ fontFamily: "'Space Grotesk', sans-serif", whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={`${s.iterations} it · ${s.mode}-mitigation${s.state.rc ? ' · resource-constrained' : ''}`}><b>{s.name}</b></span>
+              <span>{s.rev}</span><span>{s.seed}</span>
+              {[10, 50, 80, 90].map(q => <span key={q} style={q === 80 ? { fontWeight: 700 } : {}}>{d(s.p[q])}</span>)}
+              {[50, 80, 90].map(q => <span key={q}>{s.cost ? Math.round(s.cost[q]) : '—'}</span>)}
+              <span>{s.ldP80 == null ? '—' : s.ldP80 + ' d'}</span><span>{s.weatherP80 == null ? '—' : s.weatherP80 + ' wd'}</span>
+              <span style={{ display: 'flex', gap: 4 }}><button type="button" className="btn cream sm" onClick={() => reopen(s)}>Reopen</button><button type="button" className="btn cream ghost sm" aria-label={`Delete ${s.name}`} onClick={() => remove(s.id)}>×</button></span>
+            </div>)}
+          </div>
+        </>}
+      </div>
+    </div>
+  );
 }
+Scenarios.caption = riskCaption;
+Scenarios.tags = riskTags;
