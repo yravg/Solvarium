@@ -37,6 +37,7 @@
     "test:risks": "node scripts/test-analysis-risk.mjs",
     "test:scenarios": "node scripts/test-analysis-scenarios.mjs",
     "test:parity": "node scripts/test-analysis-parity.mjs",
+    "test:cpm-minutes": "node scripts/test-cpm-minutes.mjs",
     "test:xml": "node scripts/test-analysis-parity.mjs xml",
     "test:guards": "node scripts/test-analysis-quality.mjs guards",
     "test:metrics": "node scripts/test-analysis-quality.mjs metrics",
