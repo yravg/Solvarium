@@ -78,3 +78,20 @@ export function exposureExport(res, ldDay, capDays, money, meta) {
   ].join('\n');
   return { md, csv, placeholder, summary: S };
 }
+
+// Money exposure per iteration (F30): LD money (days × rate, capped in days and in money) for the whole
+// works (k = 0) or one sectional milestone (k = its tracked index), plus vessel standby (weather downtime
+// wd × day rate). A missing rate gives null for that part ('No rate set'), never zero; any total built from
+// a placeholder (unconfirmed) rate keeps placeholder = true.
+// o = { ldDay, k, capDays, ldRate, ldCap, dayRate, confirmed: { ldRate, ldCap, dayRate } }
+export function exposureMoney(res, o = {}) {
+  const days = ldDays(res, o.k || 0, o.ldDay);
+  const capD = o.capDays > 0 ? o.capDays : Infinity, capM = o.ldCap != null ? +o.ldCap : Infinity;
+  const ld = days && o.ldRate != null ? days.map(d => Math.min(Math.min(d, capD) * o.ldRate, capM)) : null;
+  const down = res.weather ? res.weather.down : null;
+  const standby = down && o.dayRate != null ? Array.from(down, d => d * o.dayRate) : null;
+  const total = ld || standby ? res.finish[0].map((_, i) => (ld ? ld[i] : 0) + (standby ? standby[i] : 0)) : null;
+  const P = a => { if (!a) return null; const s = Array.from(a).sort((x, y) => x - y); return { p50: pct(s, 0.5), p80: pct(s, 0.8), p90: pct(s, 0.9) }; };
+  const c = o.confirmed || {}, used = [ld && 'ldRate', ld && o.ldCap != null && 'ldCap', standby && 'dayRate'].filter(Boolean);
+  return { ld, standby, total, ldP: P(ld), standbyP: P(standby), totalP: P(total), noLdRate: !!days && o.ldRate == null, noDayRate: !!down && o.dayRate == null, placeholder: used.some(k => !c[k]) };
+}
