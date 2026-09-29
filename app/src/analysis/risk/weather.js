@@ -50,3 +50,33 @@ export function weatherDelays(project, ops, basis = 'p90') {
       summary: delay ? `Add ${delay} d weather lag before #${a.id} ${a.name} (${basis.toUpperCase()})` : `0 d delay — within allowance (#${a.id})` };
   });
 }
+
+// Weather records per project version in the Projects store (store.saveRecord / loadRecords / deleteRecord).
+// All three kinds are carried into the next saved version.
+//   'wx-hindcast'  { id: 1, name, importedAt, stepH, spanDays, from, to, gaps, monthly: { [actId]: [12 × 0–1 | null] } }
+//                  ponytail: keeps the summary, not the raw series (a 10-year hourly file would fill localStorage);
+//                  re-import to recompute. Move rows to IndexedDB if waiting times must survive a reload.
+//   'wx-limit'     { id, actId, hs (m), tpMin, tpMax (s), alpha (0–1], hours (window length) }
+//   'wx-allowance' { id, actId, allowanceD (d), basis: 'p50' | 'p90' }
+export const WX_KINDS = { hindcast: 'wx-hindcast', limit: 'wx-limit', allowance: 'wx-allowance' };
+export function checkLimit(l) {
+  if (!(+l.hs > 0)) return 'Hs limit must be above 0 m';
+  if (!(+l.alpha > 0 && +l.alpha <= 1)) return 'alpha must be above 0 and at most 1';
+  if (l.tpMin != null && l.tpMax != null && +l.tpMin > +l.tpMax) return 'Tp minimum is above the maximum';
+  if (!(+l.hours > 0)) return 'window length must be above 0 h';
+  return null;
+}
+export function weatherStore(store, cid) {
+  const rows = kind => { try { return store.loadRecords(cid, kind); } catch { return []; } };
+  const upsert = (kind, rec) => { const old = rows(kind).find(r => r.actId === rec.actId); return store.saveRecord(cid, kind, { ...rec, id: old ? old.id : rec.id }, { carry: true }); };
+  return {
+    hindcast: () => rows(WX_KINDS.hindcast)[0] || null,
+    saveHindcast: h => store.saveRecord(cid, WX_KINDS.hindcast, { ...h, id: 1 }, { carry: true }),
+    limits: () => rows(WX_KINDS.limit),
+    // → { row } or { error } naming the problem; one limit per activity
+    saveLimit(l) { const e = checkLimit(l); return e ? { error: e } : { row: upsert(WX_KINDS.limit, { actId: l.actId, hs: +l.hs, tpMin: l.tpMin ?? null, tpMax: l.tpMax ?? null, alpha: +l.alpha, hours: +l.hours }) }; },
+    allowances: () => rows(WX_KINDS.allowance),
+    saveAllowance(a) { return +a.allowanceD >= 0 ? { row: upsert(WX_KINDS.allowance, { actId: a.actId, allowanceD: +a.allowanceD, basis: a.basis === 'p50' ? 'p50' : 'p90' }) } : { error: 'allowance must be 0 d or more' }; },
+    remove: (kind, id) => store.deleteRecord(cid, WX_KINDS[kind], id),
+  };
+}
