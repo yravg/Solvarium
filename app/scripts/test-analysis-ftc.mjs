@@ -120,5 +120,21 @@ console.log('T-30-10 change list Markdown / CSV');
   ok(same.total === 0 && DF.changeListMd(same).includes('No differences between these revisions') && !DF.changeListMd(same).includes('## '), 'identical revisions: message, no group headings');
 }
 
+console.log('T-33-04 update-pair validation');
+{
+  const HS = await import('../src/analysis/forensics/halfStep.js');
+  const at = (label, dd, fn) => rv(label, edit(b0, (q, A) => { q.dataDate = dd; if (fn) fn(q, A); }));
+  const u1 = at('Update 1', 10), u2 = at('Update 2', 25);
+  ok(HS.validatePair(u1, u2).ok && !HS.validatePair(u1, u2).errors.length, 'same project, later Current data date, shared IDs → valid');
+  const rev = HS.validatePair(u2, u1);
+  ok(!rev.ok && rev.errors[0].code === 'reversed' && rev.errors[0].msg === 'Current data date (25 Jul 2024) is earlier than Baseline (9 Aug 2024)', 'reversed dates: exact message with both dates');
+  ok(HS.validatePair(u1, at('Update 1b', 10)).errors.map(e => e.code).join() === 'same-date', 'equal data dates are refused');
+  const other = { ...u2, projectId: 'p2' }, mine = { ...u1, projectId: 'p1' };
+  ok(HS.validatePair(mine, other).errors.some(e => e.code === 'project' && /different projects/.test(e.msg)), 'different projects are refused');
+  const renamed = at('Other', 25, (q) => { for (const a of q.activities) { a.id = 'X' + a.id; for (const p of a.preds) p.id = 'X' + p.id; } });
+  ok(HS.validatePair(u1, renamed).errors.some(e => e.code === 'no-shared'), 'no shared activity IDs is refused');
+  ok(HS.validatePair(u1, null).errors[0].code === 'missing', 'an empty picker is refused, nothing throws');
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
