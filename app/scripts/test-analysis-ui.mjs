@@ -557,6 +557,61 @@ SECTIONS.history = async function (pg, ok) {
   ok(await ganttSnap(pg) === before.gantt && await scheduleCsv(pg) === before.csv, 'the Gantt and the schedule export are unchanged');
 };
 
+// T-28-12: Assurance > Scorecard on every import format (DEMO-RIV exported to .xer, Spider .json, .xlsx and .sm and
+// read back), on a stored version, and on unreadable files; one 1340px screen, repeatable, drill-down to the Gantt
+const scoreOf = async (pg) => {
+  await sub(pg, 'Assurance', 'scorecard');
+  await pg.waitForSelector('[data-testid="composite"]');
+  const S = pg.locator('[data-testid="scorecard-screen"]');
+  const txt = (await S.innerText()).replace(/\s+/g, ' ');
+  return { composite: await pg.locator('[data-testid="composite"]').innerText(), maturity: (txt.match(/maturity (L\d · [^·]+?) /i) || [])[1], txt };
+};
+const fitsScreen = (pg) => pg.evaluate(() => document.documentElement.scrollHeight <= innerHeight && !!document.querySelector('[data-testid="scorecard-screen"]'));
+SECTIONS.scorecard = async function (pg, ok) {
+  const fs = await import('node:fs');
+  await pg.setViewportSize({ width: 1340, height: 900 });
+  await openDemo(pg, 'DEMO-RIV');
+  const csv0 = await scheduleCsv(pg);
+  const stored = await scoreOf(pg);
+  const again = await scoreOf(pg);
+  ok(/^\d+\.\d$/.test(stored.composite) && +stored.composite <= 100 && stored.maturity && await fitsScreen(pg), 'stored version: composite ' + stored.composite + ', maturity ' + stored.maturity + ', fits 1340 × 900 with no vertical scroll');
+  ok(again.txt === stored.txt, 'opening it twice shows identical numbers, headline and maturity');
+  // a headline check lists its activities; one click opens that activity on the Gantt
+  const acts = pg.locator('[data-testid="offending-act"]');
+  let n = 0;
+  for (const card of await pg.locator('[data-testid^="headline-"]').all()) { await card.click(); if ((n = await acts.count())) break; }
+  if (n) {
+    const id = (await acts.first().innerText()).split(/\s/)[0];
+    await acts.first().click();
+    await pg.waitForSelector('[data-testid="gantt-focus-chip"]');
+    ok(new RegExp(id + ' · 1 activities').test(await pg.locator('[data-testid="gantt-focus-chip"]').innerText()), 'a headline check lists ' + n + ' activities; clicking ' + id + ' opens it on the Gantt');
+    await pg.click('[data-testid="gantt-focus-chip"]');
+  } else ok(await pg.locator('[data-testid="scorecard-offending"]').count() === 1, 'a headline check with no offenders opens an empty list');
+  ok(await scheduleCsv(pg) === csv0, 'opening and closing the scorecard leaves the schedule export unchanged');
+  // every import format, from the demo's own exports
+  const files = {};
+  for (const k of ['xer', 'spj', 'xlsx', 'sm']) {
+    await pg.click('[data-testid="export-toggle"]');
+    const [d] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="export-' + k + '"]')]);
+    files[k] = fs.readFileSync(await d.path());
+  }
+  for (const [k, name] of [['xer', 'riv.xer'], ['spj', 'riv.json'], ['xlsx', 'riv.xlsx'], ['sm', 'riv.sm']]) {
+    await pg.setInputFiles('[data-testid="import-input"]', { name, mimeType: 'application/octet-stream', buffer: files[k] });
+    await pg.waitForSelector('[data-testid="import-panel"]', { timeout: 60000 });
+    await pg.locator('[data-testid="import-panel"] button[title="Close"]').click();
+    const a = await scoreOf(pg), b = await scoreOf(pg);
+    ok(/^\d+\.\d$/.test(a.composite) && a.maturity && a.txt === b.txt && await fitsScreen(pg), name + ': composite ' + a.composite + ', maturity ' + a.maturity + ', same on a second open, one screen');
+  }
+  // unreadable files name the reason and offer another import; never a partial score
+  for (const [name, body, why] of [['plan.pdf', '%PDF-1.4', /\.pdf/], ['bad.xer', 'ERMHDR\tx\n%T\tNOPE\n', /PROJECT/], ['empty.xer', 'ERMHDR\t19.12\n%T\tPROJECT\n%F\tproj_id\tproj_short_name\n%R\t1\tX\n%E\n', /no activities/]]) {
+    await pg.setInputFiles('[data-testid="import-input"]', { name, mimeType: 'application/octet-stream', buffer: Buffer.from(body) });
+    await sub(pg, 'Assurance', 'scorecard');
+    await pg.waitForSelector('[data-testid="scorecard-read-error"]');
+    const t = await pg.locator('[data-testid="scorecard-read-error"]').innerText();
+    ok(why.test(t) && /Import another file/.test(t) && !(await pg.locator('[data-testid="composite"]').count()), name + ': "' + t.split('\n')[1].slice(0, 90) + '" with Import another file, no score');
+  }
+};
+
 // the open schedule as the export menu's CSV (activity dates and durations)
 async function scheduleCsv(pg) {
   await pg.click('[data-testid="export-toggle"]');
