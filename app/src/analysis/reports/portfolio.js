@@ -51,6 +51,17 @@ export function portfolioRow(E, row, versions, sim) {
 const RAG_ORDER = { red: 0, amber: 1, green: 2 };
 export const sortRows = (rows) => [...rows].sort((a, b) => (RAG_ORDER[a.rag] - RAG_ORDER[b.rag]) || ((b.slipWd || 0) - (a.slipWd || 0)));
 
+// Column sort (T-56-03): each key reads a comparable value off a display row; unreadable rows and missing values go last.
+const num = (x) => { const v = parseFloat(String(x ?? '').replace('−', '-')); return isFinite(v) ? v : null; };
+const ymd = (d) => (d ? String(d).replace(/^(\d\d)\/(\d\d)\/(\d{4})(.*)$/, '$3$2$1$4') : null);
+const SORTS = { name: r => String(r.name).toLowerCase(), score: r => num(r.score), slip: r => num(r.slip), p80: r => ymd(r.p80), at: r => ymd(r.at), rag: r => ({ red: 0, amber: 1, green: 2 })[r.rag] ?? null };
+export const sortBy = (rows, key, dir) => (key === 'rag' && dir === 1 ? rows : [...rows].sort((a, b) => {
+  if (!!a.error !== !!b.error) return a.error ? 1 : -1;
+  const x = SORTS[key](a), y = SORTS[key](b);
+  if (x == null || y == null) return x == null ? (y == null ? 0 : 1) : -1;
+  return (x < y ? -1 : x > y ? 1 : 0) * dir;
+}));
+
 // ---------- F35 submittal gate ----------
 export const CATEGORIES = {
   logic: ['dcma-missing-logic', 'dcma-missing-successors', 'dcma-leads', 'dcma-lag-presence', 'dcma-fs-only'],
