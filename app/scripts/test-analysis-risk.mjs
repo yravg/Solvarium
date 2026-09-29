@@ -168,6 +168,14 @@ console.log('F29/F30 exposure');
   const d0 = X.ldDays(re, 0, det), s0 = X.ldSummary(d0, 20);
   ok(d0.every((d, i) => d === Math.max(0, re.finish[0][i] - 1 - det)) && s0.p50 <= s0.p80 && s0.p80 <= s0.p90, 'LD-days per iteration from the entered LD date');
   ok(X.ldHistogram(d0).reduce((a, b) => a + b, 0) === re.iterations, 'LD histogram covers every iteration');
+  { const ser = (hours, every = 3, drop = () => false, head = 'time,Hs (m),Tp (s)') => [head, ...Array.from({ length: Math.floor(hours / every) + 1 }, (_, i) => i).filter(i => !drop(i)).map(i => new Date(Date.UTC(2020, 0, 1) + i * every * 3600e3).toISOString().slice(0, 16) + ',' + (1 + (i % 5) * 0.3).toFixed(1) + ',8')].join('\n');
+    const good = X.parseHindcastSeries(ser(366 * 24));
+    ok(!good.error && good.stepH === 3 && good.gaps.length === 0 && good.warnings.length === 0 && good.rows[0].tp === 8, `hindcast series: ${good.rows && good.rows.length} rows at 3 h, no gaps`);
+    ok(/missing column: Hs/.test(X.parseHindcastSeries(ser(400 * 24, 3, () => false, 'time,wind,Tp')).error) && /missing columns: time, Hs/.test(X.parseHindcastSeries('a,b\n1,2').error), 'hindcast series: missing columns named');
+    ok(/too short: 200 days/.test(X.parseHindcastSeries(ser(200 * 24)).error), 'hindcast series: a record shorter than a year is refused');
+    const gap = X.parseHindcastSeries(ser(366 * 24, 3, i => i >= 100 && i < 116));
+    ok(!gap.error && gap.gaps.length === 1 && gap.gaps[0].hours === 51 && /1 gap in the record, longest 51 h/.test(gap.warnings[0]), 'hindcast series: a 51 h gap warns, not refuses');
+    ok(/row 3 is unreadable/.test(X.parseHindcastSeries('time,hs\n2020-01-01T00:00,1\nxx,1').error) && /no Tp column/.test(X.parseHindcastSeries(ser(366 * 24, 3, () => false, 'date,hs')).warnings.join()), 'hindcast series: unreadable row named; no Tp column warns'); }
   { const m = X.exposureMoney(rw, { ldDay: det, capDays: 20, ldRate: 10000, ldCap: 150000, dayRate: 5000, confirmed: { ldRate: true, ldCap: true } });
     ok(m.ld.every(v => v <= 150000) && m.ld.every((v, i) => v === Math.min(Math.min(Math.max(0, rw.finish[0][i] - 1 - det), 20) * 10000, 150000)), 'LD money per iteration = LD days (capped at 20) × rate, never above the money cap');
     ok(m.standby.every((v, i) => v === rw.weather.down[i] * 5000) && m.total.every((v, i) => v === m.ld[i] + m.standby[i]) && m.totalP.p50 <= m.totalP.p80, 'standby = weather downtime × day rate; total = LD + standby');
