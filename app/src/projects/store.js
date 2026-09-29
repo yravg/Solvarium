@@ -265,6 +265,20 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       if (body.parity !== undefined) c.parity = body.parity && { state: String(body.parity.state), mismatches: body.parity.mismatches ?? null, at: body.parity.at || now() };
       p.updated_at = now(); write(db); return c;
     },
+    // Parity of one version (Assurance · Parity): run records a fresh result, read returns it (or
+    // 'not_checked'), markParityStale flags a recorded result stale after the version's data changed.
+    // run(cid, check): check() → { state, mismatches } (the caller runs the analysis CPM on its file).
+    async runParity(cid, check) {
+      const r = await check();
+      return (await this.patchCutoff(cid, { parity: { state: r.state, mismatches: r.mismatches ?? null } })).parity;
+    },
+    readParity(cid) { const [, c] = findCut(read(), cid); return c.parity ? { ...c.parity } : { state: 'not_checked', mismatches: null, at: null }; },
+    markParityStale(cid, reason = 'data changed') {
+      const db = read(); const [p, c] = findCut(db, cid);
+      if (!c.parity || c.parity.state === 'stale') return c.parity ? { ...c.parity } : null;
+      c.parity = { ...c.parity, state: 'stale', was: c.parity.state, reason: String(reason), stale_at: now() };
+      p.updated_at = now(); write(db); return { ...c.parity };
+    },
     // POST /api/cutoffs/:id/save-version { cutoff_date?, label?, notes?, project?, startDate? }
     // Clones the source version (or the caller's working state, passed as `project`) to ver+1, next period.
     async saveVersion(cid, body = {}) {
