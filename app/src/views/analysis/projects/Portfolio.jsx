@@ -172,6 +172,23 @@ export default function Portfolio({ ctx }) {
   };
   const progLabel = real ? (ctx.meta.name + (prog.file ? ' · ' + prog.file : tr('projects.no_return_imported'))) : DEMO_PROG.label;
 
+  const loadDemo = async () => {
+    try { const p = await ctx.store.api.createProject({ from_template: 'demo-riv' }); await ctx.store.reload(); ctx.toast(tr('projects.demo_loaded', { name: p.name })); }
+    catch (err) { ctx.toast(err.message); }
+  };
+  if (real && realRows && !realRows.length) return (
+    <div style={{ display: 'grid', placeItems: 'center', padding: '48px 14px', minHeight: '100%', boxSizing: 'border-box' }} data-testid="portfolio-empty">
+      <div className="panel" style={{ maxWidth: 420, padding: '22px 24px', display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'flex-start' }}>
+        <b style={{ fontSize: 15 }}>{tr('projects.no_projects_yet')}</b>
+        <span style={{ fontSize: 12, color: 'var(--muted)', lineHeight: 1.5 }}>{tr('projects.portfolio_empty_help')}</span>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button className="btn ink sm" type="button" onClick={() => ctx.go('projects', 'home')}>{tr('projects.open_projects_tab')}</button>
+          <button className="btn sm" type="button" onClick={loadDemo}>{tr('projects.load_demo')}</button>
+        </div>
+      </div>
+    </div>
+  );
+  const clearFilters = () => { setStatus('all'); setRagF('all'); };
   const focus = (id) => { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 450px', gap: 10, padding: '10px 14px 12px', minHeight: '100%', boxSizing: 'border-box' }} data-testid="portfolio">
@@ -220,8 +237,8 @@ export default function Portfolio({ ctx }) {
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><span style={{ width: 12, height: 12, borderRadius: '50%', background: RAGC[r.rag] }} /><span style={{ color: 'var(--muted)' }}>›</span></span>
               </div>
             ))}
+            {rows.length && !shown.length ? <div data-testid="portfolio-nomatch" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 0' }}><span className="cap">{tr('projects.no_project_matches')}</span><button className="btn sm" type="button" onClick={clearFilters}>{tr('projects.clear_filters')}</button></div> : null}
             {real && !realRows ? <div className="cap" style={{ padding: '12px 0' }}>{tr('projects.scoring_every_project_s_latest_revisions')}</div> : null}
-            {real && realRows && !rows.length ? <div className="cap" style={{ padding: '12px 0' }}>{tr('projects.no_saved_projects_yet_import_a_schedule')}</div> : null}
           </div>
           <div style={{ flexGrow: 1 }} />
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 14, padding: '10px 14px 12px', borderTop: '1px solid #EAE0CC', fontSize: 11, lineHeight: 1.5, color: '#5C6B60' }}>
