@@ -2444,4 +2444,7 @@ export default {
   'forensics.event_line': "Event {date}",
   'forensics.overlay_more': "{n} more moved activities not drawn",
   'forensics.calendar_days': "Cal. days",
+  'billing.pro_plan_checked': "Pro plan · {v0} · checked {v1}",
+  'billing.pro_plan_unlimited': "· Pro plan · unlimited active projects",
+  'billing.unlimited_slots': "unlimited slots",
 };
