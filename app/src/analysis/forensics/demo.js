@@ -138,3 +138,38 @@ export const TREND = {
     return { i, label, dd, planned, actual, total: 30, bei: planned ? actual / planned : null, es: spit == null ? 0 : spit * at, at, spit, finish, dFinish, tf, cpli: (cpl + tf) / cpl, critical, volatility };
   }),
 };
+
+// ---- Monthly artboard (F43): Oct 2024 = rev 07 measured against rev 06
+const LG = (period, rev, dd, same, parity, pcls, measured) => ({ ym: '2024-' + { Jul: '07', Aug: '08', Sep: '09', Oct: '10' }[period], period, rev, file: 'riverside30_' + rev.replace(' ', '') + '.xer', dd, acts: 30, same, baseline: rev === 'rev 01' ? 'BL1 set' : 'BL1 unchanged', parity, pcls, measured });
+const MT = (key, group, label, kind, v, x) => ({ key, group, label, kind, v, ids: [], ...x });
+const monthlyMetrics = (t) => [
+  MT('ps', 1, 'Planned Starts', 'n', t[0], { good: 0 }), MT('pf', 1, 'Planned Finishes', 'n', t[1], { good: 0 }),
+  MT('as', 1, 'Actual Starts vs planned', 'ratio', t[2][0] / t[2][1], { num: t[2][0], den: t[2][1], good: 1 }),
+  MT('af', 1, 'Actual Finishes vs planned', 'ratio', t[3][0] / t[3][1], { num: t[3][0], den: t[3][1], good: 1 }),
+  MT('spit', 1, 'SPI(t)', 'x2', t[4], { good: 1 }),
+  MT('avgf', 2, 'Average Float', 'float', t[5], { good: 1 }), MT('avgn', 2, 'Avg Near-Critical Float', 'float', t[6], { good: 1 }),
+  MT('near', 2, 'Near-Critical Count (TF ≤ 30 d)', 'n', t[7], { good: -1 }), MT('pnear', 2, '% Near-Critical', 'pct', t[7] / 30, { good: -1 }),
+  MT('neg', 2, 'Negative Float Count', 'n', t[8], { good: -1, ids: t[8] ? ['A1270', 'A1290', 'A1300'] : [] }), MT('pneg', 2, '% Negative Float', 'pct', t[8] / 30, { good: -1 }),
+  MT('cps', 3, 'Critical Planned Starts', 'n', t[9], { good: 0 }), MT('cpf', 3, 'Critical Planned Finishes', 'n', t[10], { good: 0 }),
+  MT('crit', 3, 'Critical Activities', 'n', t[11], { good: -1 }), MT('fin', 3, 'M060 forecast finish', 'date', t[12], { dv: t[13], good: -1 }),
+  MT('score', 4, 'Score', 'score', t[14], { level: 'L3', good: 1 }), MT('hf', 4, 'High Float % (>44 wd)', 'pct', t[15], { result: t[15] > 0.05 ? 'fail' : 'pass', good: -1 }),
+  MT('hard', 4, 'Hard constraints', 'n', 4, { good: -1 }),
+];
+export const MONTHLY = {
+  log: [
+    LG('Jul', 'rev 01', '2024-07-15', null, 'passed', 'ok', true), LG('Jul', 'rev 02', '2024-07-31', true, 'not scored · loop', 'warn', false),
+    LG('Aug', 'rev 03', '2024-08-15', 'no · exported without reschedule', 'rejected', 'bad', false), LG('Aug', 'rev 04', '2024-08-30', true, 'passed', 'ok', true),
+    LG('Sep', 'rev 05', '2024-09-13', true, 'failed · 4 mismatches', 'bad', false), LG('Sep', 'rev 06', '2024-09-30', true, 'passed', 'ok', true),
+    LG('Oct', 'rev 07', '2024-10-15', true, 'passed · 0 mismatches', 'ok', true),
+  ],
+  note: 'Jul falls back to rev 01: rev 02 has circular logic (A1130 → A1140 → A1150 → A1130). Rev 03 is kept in the log but never measured.',
+  periods: [{ ym: '2024-07', label: 'Jul 2024' }, { ym: '2024-08', label: 'Aug 2024' }, { ym: '2024-09', label: 'Sep 2024' }, { ym: '2024-10', label: 'Oct 2024' }],
+  at: 3,
+  this: { from: '2024-09-30', to: '2024-10-15', cur: 'rev 07', base: 'rev 06', finishId: 'M060', spit: { bl: 93, cur: 104 }, metrics: monthlyMetrics([3, 3, [2, 3], [2, 3], 0.89, 9 + 3.5 / 8, 14 + 6 / 8, 7, 3, 1, 1, 6, '2024-12-06', 5, 78.0, 2 / 30]) },
+  last: { from: '2024-08-30', to: '2024-09-30', cur: 'rev 06', base: 'rev 04', metrics: monthlyMetrics([4, 3, [4, 4], [3, 3], 0.94, 11 + 10 / 8, 17 + 2 / 8, 6, 0, 2, 1, 5, '2024-11-29', 3, 76.0, 3 / 30]) },
+  drill: { A1270: ['Snagging', -4, '2024-12-04'], A1290: ['Documentation', -4, '2024-12-05'], A1300: ['Handover (M060)', -4, '2024-12-06'] },
+  trends: [// label, rev, SPI(t), neg, score, near, avg float, crit, planned starts, planned finishes
+    ['Jul 2024', 'rev 01', 1.00, 0, 71.5, 5, 12.9, 5, 5, 2], ['Aug 2024', 'rev 04', 0.97, 0, 74.0, 5, 12.1, 5, 5, 3],
+    ['Sep 2024', 'rev 06', 0.94, 0, 76.0, 6, 11.3, 5, 4, 3], ['Oct 2024', 'rev 07', 0.89, 3, 78.0, 7, 9.4, 6, 3, 3]]
+    .map(([label, rev, spit, neg, score, near, avgf, crit, ps, pf]) => ({ label, rev, spit, neg, score, vals: { spit, neg, score, near, avgf, pnear: near / 30, crit, ps, pf } })),
+};
