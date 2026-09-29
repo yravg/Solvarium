@@ -5,6 +5,9 @@
 # them in place from the folders listed in app/library.local.json.
 /app/public/data/
 /app/library.local.json
+# Model provider keys (Models tab) stay on the dev server only.
+/app/model-setup.local.json
+/app/model-setup.local.json.tmp
 
 # Ad-hoc screenshots from UI sessions.
 /app/*.png

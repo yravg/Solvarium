@@ -12,8 +12,46 @@ const mono = "'IBM Plex Mono',monospace";
 const card = { background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8 };
 const secLbl = { fontFamily: mono, fontSize: 10, fontWeight: 600, letterSpacing: '.13em', color: '#5C6B60' };
 const KIND_COLORS = { wbs: '#7D5BA6', resource: '#3E7CB1', activity: '#2F6B4F', name: '#C88A2D', code: '#8B5E3C' };
-const fieldRow = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, fontSize: 11.5, color: '#5C6B60' };
-const fieldInput = { width: 170, fontSize: 11, padding: '4px 7px', borderRadius: 5, border: '1px solid #D8CDB8', background: '#FFFDF6', color: '#16261F' };
+const pillSel = { fontSize: 11, padding: '3px 8px', borderRadius: 14, border: '1px solid #D8CDB8', background: '#FFFDF6', color: '#3E4B41', maxWidth: 190, fontFamily: 'inherit' };
+const COLLAPSE_KEY = 'airl.agent.composer.collapsed';
+const readCollapsed = () => { try { return localStorage.getItem(COLLAPSE_KEY) === '1'; } catch { return false; } };
+const plainText = (t) => String(t || '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1').replace(/^#{1,6}\s+/gm, '');
+const copy = (t) => { try { navigator.clipboard.writeText(t); } catch { /* clipboard blocked */ } };
+
+/** Kit-style assistant toolbar: Copy · Copy MD · Fork, 75 % opacity until hover. */
+function MsgTools({ m }) {
+  return (
+    <div className="msg-tools">
+      <button type="button" onClick={() => copy(plainText(m.text))} title="Copy as plain text">Copy</button>
+      <button type="button" onClick={() => copy(m.text || '')} title="Copy as Markdown">Copy MD</button>
+      {m.onFork ? <button type="button" onClick={m.onFork} title="Start a new chat from this reply">Fork</button> : null}
+    </div>
+  );
+}
+
+function HistorySection({ sec }) {
+  const [open, setOpen] = useState(true);
+  return (
+    <div>
+      <button type="button" className="hist-sec" onClick={() => setOpen(o => !o)} aria-expanded={open}>
+        <span style={{ transform: open ? 'none' : 'rotate(-90deg)', transition: 'transform .15s', display: 'inline-block' }}>▾</span> {sec.label} ({sec.count})
+      </button>
+      {open ? sec.groups.map(g => (
+        <div key={g.label}>
+          <div className="hist-group">{g.label}</div>
+          {g.items.map(s => (
+            <div key={s.id} className={'hist-row' + (s.active ? ' on' : '')} onClick={s.onOpen}>
+              <span className="hist-title">{s.title}</span>
+              <span className="hist-meta">{s.meta}</span>
+              <button type="button" className="hist-x" aria-label={'Delete chat: ' + s.title} onClick={(e) => { e.stopPropagation(); s.onDelete(); }}>×</button>
+            </div>
+          ))}
+        </div>
+      )) : null}
+      {open && !sec.count ? <div style={{ padding: '2px 12px 8px', fontSize: 11, color: '#9A9078' }}>{sec.key === 'tasks' ? 'Task presets start here.' : 'No chats yet.'}</div> : null}
+    </div>
+  );
+}
 
 function RefChips({ refs }) {
   if (!refs || !refs.length) return null;
@@ -137,6 +175,8 @@ export default function AgentTab({ v, compact = false }) {
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [examplesOpen, setExamplesOpen] = useState(false);
   const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(readCollapsed);
+  const toggleCollapsed = () => setCollapsed(c => { try { localStorage.setItem(COLLAPSE_KEY, c ? '0' : '1'); } catch { /* storage blocked */ } return !c; });
   const inputRef = useRef(null);
   const threadRef = useRef(null);
   const examplesWrapRef = useRef(null);
@@ -178,7 +218,7 @@ export default function AgentTab({ v, compact = false }) {
   const scenarios = v.agScenarios || [];
   const isCompact = compact || !!v.ganttAgentSidebar;
   const examples = v.agExamples || [];
-  const m = v.agModel || { on: false, providers: [], models: [] };
+  const chat = v.agChat || { value: 'rules', options: [], models: [] };
 
   return (
     <div style={{
@@ -370,8 +410,8 @@ export default function AgentTab({ v, compact = false }) {
                 ) : null}
                 <Thumbs msgKey={m.key} vote={m.feedback} onFeedback={v.onAgentFeedback} />
                 <RefChips refs={m.refs} />
-                {m.onFork ? <button type="button" onClick={m.onFork} className="fork-btn">Fork from here</button> : null}
               </div>
+              {m.text ? <MsgTools m={m} /> : null}
             </div>
           ))}
 
@@ -386,7 +426,16 @@ export default function AgentTab({ v, compact = false }) {
         </div>
         )}
 
-        <div data-testid="agent-composer" style={{ position: 'relative', padding: isCompact ? '8px 10px' : '10px 14px', borderTop: '1px solid #EAE0CC', flex: 'none' }}>
+        <div data-testid="agent-composer" className={'composer-wrap' + (isCompact ? ' compact' : '')}>
+          {!isCompact ? (
+            <button type="button" className="composer-collapse" onClick={toggleCollapsed} aria-expanded={!collapsed}>{collapsed ? '▴ Expand' : '▾ Collapse'}</button>
+          ) : null}
+          {!isCompact && collapsed ? (
+            <button type="button" className="composer-card collapsed" onClick={toggleCollapsed}>
+              <span style={{ color: '#8A8264', fontSize: 12 }}>{input ? input.slice(0, 90) : 'Ask or instruct the agent… (click to expand)'}</span>
+            </button>
+          ) : (
+          <div className="composer-card">
           {!isCompact ? (
             <div className="grants">
               <span style={secLbl}>PROJECTS</span>
@@ -404,23 +453,35 @@ export default function AgentTab({ v, compact = false }) {
             <MentionInput
               value={input} onChange={setInput} onSubmit={send} disabled={false}
               groups={groups} compact={isCompact} inputRef={inputRef}
-              placeholder={isCompact ? 'Ask or instruct. Use # for activities/WBS.' : 'Ask questions or instruct the agents to edit the schedule. Use # to refer to activities, WBS, or activity codes.'}
+              placeholder={isCompact ? 'Ask or instruct. Use # for activities/WBS.' : 'Ask questions or instruct the agents to edit the schedule. Use # to refer to activities, WBS, or activity codes. Drop a schedule file here to import it.'}
             />
-            <button onClick={send} disabled={v.agBusy} className="btn primary" style={{ width: 44, height: 36, padding: 0, flex: 'none', opacity: v.agBusy ? 0.5 : 1 }}>↑</button>
+            {isCompact ? <button onClick={send} disabled={v.agBusy} className="btn primary" style={{ width: 44, height: 36, padding: 0, flex: 'none', opacity: v.agBusy ? 0.5 : 1 }}>↑</button> : null}
           </div>
           {!isCompact ? (
             <div className="composer-bar">
               <label className="btn sm ghost" title="Attach a schedule file (.xer, Spider .json, .xlsx, .sm)">📎<input type="file" hidden onChange={v.onAgAttach} /></label>
-              <select className="grant-add" value={v.agProvider} onChange={v.onAgProvider}><option value="rules">Rules</option><option value="llm">Local LLM</option></select>
-              {v.agProvider === 'llm' ? <span style={{ fontFamily: mono, fontSize: 10, color: '#5C6B60' }}>{m.name}{m.model ? ' · ' + m.model : ''}</span> : null}
+              <label className="pill-field">Provider
+                <select value={chat.value} onChange={e => chat.onProvider(e.target.value)} style={pillSel} data-testid="agent-model-provider">
+                  {chat.options.map(o => <option key={o.id} value={o.id} disabled={!o.ok}>{o.label}</option>)}
+                </select>
+              </label>
+              {chat.value !== 'rules' && chat.models.length ? (
+                <label className="pill-field">Model
+                  <select value={chat.model} onChange={e => chat.onModel(e.target.value)} style={pillSel}>
+                    {chat.models.map(id => <option key={id} value={id}>{id}</option>)}
+                  </select>
+                </label>
+              ) : null}
               <div style={{ flex: 1 }} />
               <button type="button" className="btn sm ghost" onClick={() => v.onAgCopyPrompt(input)}>Copy prompt</button>
               {v.onAgSaveChat ? <button type="button" className="btn sm ghost" onClick={v.onAgSaveChat} disabled={!v.agMsgs.length} title="Download this chat as Markdown">Save .md</button> : null}
               <button type="button" className="btn sm ghost" onClick={v.onAgSessionNew}>New</button>
               <button type="button" className="btn sm ghost" onClick={() => setInput('')}>Clear</button>
-              <button type="button" className="btn sm primary" onClick={send} disabled={v.agBusy}>Send ▶</button>
+              <button type="button" className="btn sm primary send-pill" onClick={send} disabled={v.agBusy}>Send ▶</button>
             </div>
           ) : null}
+          </div>
+          )}
         </div>
       </div>
 
@@ -435,68 +496,23 @@ export default function AgentTab({ v, compact = false }) {
             <button type="button" className="btn sm ghost" onClick={v.onAgSessionNew}>+ New</button>
           </div>
           <input value={v.agSessionQuery || ''} onChange={v.onAgSessionQuery} placeholder="search chats…" className="rail-filter" />
-          <div style={{ padding: '4px 12px', fontSize: 11, fontWeight: 600, color: '#5C6B60' }}>Chats ({v.agSessionCount || 0})</div>
           <div style={{ overflowY: 'auto', flex: 1 }}>
-            {(v.agSessions || []).map(g => (
-              <div key={g.label}>
-                <div className="hist-group">{g.label}</div>
-                {g.items.map(s => (
-                  <div key={s.id} className={'hist-row' + (s.active ? ' on' : '')} onClick={s.onOpen}>
-                    <span className="hist-title">{s.title}</span>
-                    <span className="hist-meta">{s.meta}</span>
-                    <button type="button" className="hist-x" aria-label="Delete chat" onClick={(e) => { e.stopPropagation(); s.onDelete(); }}>×</button>
-                  </div>
-                ))}
-              </div>
-            ))}
-            {!(v.agSessions || []).length ? <div style={{ padding: 12, fontSize: 11, color: '#9A9078' }}>No chats yet.</div> : null}
+            {(v.agHistory || []).map(sec => <HistorySection key={sec.key} sec={sec} />)}
           </div>
         </div>
 
         <div style={card}>
-          <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC' }}><span style={secLbl}>MODEL</span></div>
+          <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC', display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={secLbl}>MODEL</span><div style={{ flex: 1 }} />
+            <button type="button" className="btn sm ghost" onClick={v.onAgOpenModels} data-testid="agent-open-models">Set up models →</button>
+          </div>
           <div style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-              <span style={{ fontSize: 12, color: '#3E4B41' }}>Model provider</span>
-              <button onClick={v.onAgModelToggle} data-testid="agent-model-toggle" style={{ fontSize: 11, fontWeight: 700, padding: '4px 12px', borderRadius: 5, border: '1px solid ' + (m.on ? '#D9482B' : '#D8CDB8'), background: m.on ? '#D9482B' : 'transparent', color: m.on ? '#FFF3E8' : '#5C6B60', cursor: 'pointer' }}>{m.on ? 'on' : 'off'}</button>
-            </div>
+            <div style={{ fontFamily: mono, fontSize: 10, color: v.agStatusColor }}>{v.agStatus}</div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
               <span style={{ fontSize: 12, color: '#3E4B41' }}>Live train apply</span>
               <button onClick={v.onAgLiveTrainToggle} style={{ fontSize: 11, fontWeight: 700, padding: '4px 12px', borderRadius: 5, border: '1px solid ' + (v.agLiveTrainOn ? '#2F6B4F' : '#D8CDB8'), background: v.agLiveTrainOn ? '#2F6B4F' : 'transparent', color: v.agLiveTrainOn ? '#F3F8F4' : '#5C6B60', cursor: 'pointer' }}>{v.agLiveTrainOn ? 'on' : 'off'}</button>
             </div>
             <div style={{ fontFamily: mono, fontSize: 10, color: '#5C6B60' }}>agent pack {v.agLiveTrainVersion}</div>
-            {m.on ? (
-              <>
-                <label style={fieldRow}>
-                  Provider
-                  <select value={m.providerId} onChange={e => v.onAgModelProvider(e.target.value)} className="grant-add" style={{ width: 170 }} data-testid="agent-model-provider">
-                    {m.providers.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-                  </select>
-                </label>
-                <label style={fieldRow}>
-                  Base URL
-                  <input key={'u' + m.providerId} defaultValue={m.baseUrl} onBlur={e => v.onAgModelField('baseUrl', e.target.value.trim())} placeholder="https://host/v1" style={fieldInput} />
-                </label>
-                {m.kind !== 'ollama' ? (
-                  <label style={fieldRow}>
-                    API key
-                    <input key={'k' + m.providerId} type="password" autoComplete="off" defaultValue={m.apiKey} onBlur={e => v.onAgModelField('apiKey', e.target.value.trim())} placeholder={m.needsKey ? 'required' : 'optional'} style={fieldInput} />
-                  </label>
-                ) : null}
-                <label style={fieldRow}>
-                  Model
-                  <input key={'m' + m.providerId} list="agent-model-list" defaultValue={m.model} onBlur={e => v.onAgModelField('model', e.target.value.trim())} placeholder={m.kind === 'ollama' ? 'scheduling-agent-3b' : 'model id'} style={fieldInput} />
-                  <datalist id="agent-model-list">{m.models.map(id => <option key={id} value={id} />)}</datalist>
-                </label>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: m.health == null ? '#C88A2D' : m.health ? '#2F6B4F' : '#B4451F', flex: 'none' }} />
-                  <span style={{ fontSize: 11, color: '#5C6B60', flex: 1 }}>{m.health == null ? 'checking…' : m.health ? 'connected' : 'unreachable'}</span>
-                  <button type="button" className="btn sm ghost" onClick={v.onAgModelTest}>Test</button>
-                </div>
-                <div style={{ fontSize: 10.5, lineHeight: 1.5, color: '#8A8264' }}>{m.note} Keys stay in this browser's localStorage.</div>
-              </>
-            ) : null}
-            <div style={{ fontSize: 10.5, lineHeight: 1.55, color: '#8A8264' }}>{v.agHealthNote}</div>
             <div style={{ fontSize: 10.5, lineHeight: 1.55, color: '#8A8264' }}>{v.agLiveTrainNote}</div>
           </div>
         </div>

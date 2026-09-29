@@ -17,7 +17,10 @@ From `app/`:
   stored order replay (=227 d). Must stay green.
 - `npm run test:agent` — agent pipeline: intent parsing, scoping, proposal
   edits, apply+replan, structural add/remove, crews from chat, crash advice,
-  DCMA suite (exactly 13 checks).
+  DCMA suite (exactly 13 checks), accuracy benchmark (rule parser must pass
+  every `evalset.js` case), normalizeArgs coercions, grounding, Anthropic
+  wire format, and the model-setup server (keys hidden, blank keeps,
+  disconnect clears, unknown provider 400, cross-site 403).
   Must stay green.
 - `npm run test:agent-sessions` — session store, task presets (every preset
   must parse on the construction project), knowledge network and lessons.
@@ -82,17 +85,28 @@ From `app/`:
     → proposal with before/after edits; structural add/remove (remove bridges
     successor links; add takes "with N <resource>"); queries
     (when/critical/float/drag/resource/count/crash_advice via `crashAdvice`).
-  - `models.js` — pluggable model providers (config in
-    `airl.agent.models.v1`): presets ollama / 9router / andalai /
-    openrouter / lmstudio / custom; `kind` 'ollama' or 'openai'
-    (/v1/chat/completions with tools). Every provider gets one
-    `propose_edits` tool and the same grounding (`buildGrounding`: project
-    summary, knowledge-network neighbourhood, lessons on the scope, template
-    hint, agent pack version — identical to Copy prompt). Args ALWAYS pass
-    through `normalizeArgs` → agent.js (the model can never edit directly).
-    `ollama.js` is a thin shim over it. Ollama needs
-    `OLLAMA_ORIGINS=http://localhost:33033 ollama serve`. MODEL card in
-    AgentTab picks provider / base URL / model / key.
+  - `models.js` — pluggable model providers: presets ollama / claude
+    (Anthropic Messages API, needs key) / openrouter / deepseek / 9router /
+    andalai / lmstudio / custom; `kind` 'ollama', 'openai'
+    (/v1/chat/completions with tools) or 'anthropic'. A provider is usable
+    only when `providerReady` (Save & test succeeded, key set if needed).
+    Every provider gets one `propose_edits` tool and the same grounding
+    (`buildGrounding`: how-to-answer rules, project summary, activity catalog
+    with CPM ES/EF/TF, mentioned entities, knowledge-network neighbourhood,
+    lessons on the scope, template hint) plus the last 6 chat turns
+    (`chatHistory`). Args ALWAYS pass through `normalizeArgs` →
+    `agent.resolveEditIntent` (the wording and explicit #mentions win; the
+    model op only fills in when the rules find none; the model can never
+    edit directly). Transports (`openModelStore`): dev/preview server →
+    `app/modelsetup.mjs` (`/api/model-setup`, `/api/model-setup/test`,
+    `/api/llm/chat`; keys live in gitignored `app/model-setup.local.json`,
+    the page only sees `keySet` + `keyHint`; blank key keeps, Disconnect
+    clears); static build → browser localStorage (`airl.agent.models.v1`)
+    with direct fetch. `ollama.js` is a thin shim over it. Ollama needs
+    `OLLAMA_ORIGINS=http://localhost:33033 ollama serve`.
+  - `evalset.js` — accuracy benchmark: 35 planner requests on the
+    construction demo with the expected op / value / scope; `runEval`
+    scores rules, model alone and the full chat pipeline.
   - `dcma.js` — 13-check DCMA health suite (leads check replaces start
     constraints; milestones exempt; unassigned-work check added; #12 critical
     path test delays the earliest not-started critical activity by 10 wd and
@@ -116,6 +130,12 @@ From `app/`:
     project plus granted projects from the store; lessons (accepted
     proposals, `airl.agent.lessons.v1`) link by scope name across projects
     and surface as "Earlier on this scope" references. Never calls the engine.
+- `src/views/ModelSetupTab.jsx` — Models tab: chat default provider/model,
+  readiness, accuracy benchmark, one card per provider (Base URL, key,
+  model, Save & test, Disconnect). AgentTab's composer has Provider/Model
+  pills (only connected providers are selectable), a collapsible card,
+  Copy / Copy MD / Fork under each reply, and History split into Chats and
+  Tasks.
 - `src/views/MentionInput.jsx` — contentEditable composer with atomic
   #mention pills and the 3-column picker; serializes to agent.js's
   `#Token` / `#"Multi word"` format. `AgentBits.jsx` — AgentAvatar,
