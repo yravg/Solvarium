@@ -837,3 +837,33 @@ Screens to draw on a design canvas before implementation. The prototypes named a
 5. **Free plan.** Two active projects per account. Archiving a project frees its slot, at most twice a week. Applied as F46. This settles the free-tier choice in `f40-i18n-free-tier.md` section 5 as Option B with one cap (projects); other caps are not set.
 6. **Paid features.** No feature is paid-only. The free plan is every feature on up to two active projects; a third active project needs the paid plan. Portfolio (F34) therefore works on two projects for free and on more with the paid plan.
 7. **Multi-language UI (F40).** The owner confirms the twelve locales and the approach in `f40-i18n-free-tier.md`.
+
+## 8. Synced from the reference folder handoff (29 Sep 2026)
+
+Findings the Hermes bots logged in the reference folder's `HANDOFF.md` (PRD v1.3.2, cost spec v0.4). They refine the features above; where they conflict, this section wins. Client names, file names and rates stay out of this repo.
+
+**F01/F02 parity rules (prototype `engine/xer_parity.py` in the reference folder, 3,361 of 3,361 activities exact on ES/EF/LS/LF/TF on one fixture):**
+- A zero-lag FS or SS successor starts at the predecessor's finish (or start) moment, then snaps to its own calendar. No extra working minute is added.
+- Start milestones take start semantics on late dates too.
+- When `SCHEDOPTIONS.sched_use_project_end_date_for_float = Y`, the backward pass starts from `PROJECT.plan_end_date`, not from the early finish.
+- Scheduling options live in `SCHEDOPTIONS` (P6 19.12 and later), not `PROJECT`. The reader handles P6 19.12, 20.12 and 22.12 layouts, and reads only projects flagged as exported.
+- A working moment such as Fri 17:00 equals the next Mon/Sat 08:00; compare moments, not wall-clock strings.
+- Parity test order: a not-started plan pair (retained logic), then a progressed pair with progress override, then the monthly update chain.
+- Link projects on a SchedMate project ID plus activity ID; `proj_short_name` changes every month. On import, propose the parent project by activity-ID overlap and let the user confirm.
+
+**F43 monthly metrics (Fuse rules decoded from the workbook, 17 of 18 metrics reproduced exactly on two months):**
+- Baseline = the previous month-end update. Period start = baseline data date; period finish = current data date; both inclusive.
+- Planned starts/finishes = activities whose baseline start/finish falls in the period; "started"/"finished" adds an actual date in the current file.
+- Critical = current total float rounded to whole days ≤ 30; blank float counts as 0. Leave out LOE and WBS-summary activities.
+- SPI(t) = SUM(baseline duration) / SUM(actual duration + remaining duration); not yet reproduced.
+
+**F20/F21/F44 crash curve (prototype `engine/crash_curve.py`):**
+- The project names an `indirect_end_milestone`. Indirect cost saved = weekly rate / 7 x calendar days that milestone moves after a re-run. Without the milestone or the indirect rate, show no least-cost point and warn.
+- Candidates = the longest path to that milestone, re-traced after each step; only activities whose duration is on the path (both ends zero float to the milestone, driven in and out by logic) count.
+- Mandatory and "on or before" constraints on the driving path stop the curve; report them as the reason and offer a "soften constraints" what-if the user accepts first, as in Cleanse.
+- Leave out activities with no resources, placeholders and activities over a length threshold unless the user adds them back.
+- `total_cost` of a crash option is its net extra cost. STEP (all-or-nothing) options make the result "best found", not "optimal". Only remaining work is crashed.
+- Parallel paths: single-activity steps stall; the next step is a minimum-cost cut across the zero-float subnetwork.
+- A project with no cost, or partial cost on the driving path, is labelled "no cost" or "partial"; never priced as 0.
+
+**F42 cost import (cost spec v0.4, template with sheets Project, Rates, Spreads, Spread_Tags, LumpSums, WBSEstimate, Crash_Options):** XER cost wins; rates, spreads and lump sums add; WBSEstimate fills only unpriced activities. Rates are matched on resource short name; progress-weight resources are marked `exclude`. A spread is charged once over the union of its tagged activities' dates. Costs live in a sidecar `<project>.schedmate-costs.json` keyed on project ID + activity ID; the XER is never modified.
