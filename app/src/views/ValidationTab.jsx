@@ -1,6 +1,7 @@
 import React from 'react';
 import sx from '../util/sx.js';
 import ParityBadge from '../projects/ParityBadge.jsx';
+import DcmaDrill from './DcmaDrill.jsx';
 
 const mono = "'IBM Plex Mono',monospace";
 const card = { background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8 };
@@ -240,7 +241,7 @@ export default function ValidationTab({ v }) {
                 </div>
               ) : null}
               {v.vDcmaRows.map(r => (
-                <div key={r.key} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', padding: '5px 0', borderBottom: '1px dotted #EAE0CC' }}>
+                <DcmaDrill key={r.key} row={r} open={v.vDcmaOpen === r.key} onToggle={v.onDcmaToggle || (() => {})} onAct={v.onDcmaAct || (() => {})}>
                   <StatusBadge status={r.mark.toLowerCase()} />
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div style={{ fontSize: 11.5, fontWeight: 600, color: '#3E4B41' }}>{r.title}</div>
@@ -249,7 +250,7 @@ export default function ValidationTab({ v }) {
                       {r.ids ? <span style={{ color: r.color }}> — {r.ids}</span> : null}
                     </div>
                   </div>
-                </div>
+                </DcmaDrill>
               ))}
             </div>
           ) : (
