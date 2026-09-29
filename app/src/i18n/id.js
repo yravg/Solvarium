@@ -1702,4 +1702,6 @@ export default {
   'timecost.write_xer_from_original': 'Tulis XER dari file asli…',
   'timecost.wrote_from_task_durations_changed_logic': 'Menulis {name} dari {from} · {patched} durasi TASK diubah · logika, lag, dan constraint disalin tanpa perubahan',
   'timecost.y_added_direct_cost_not_priced': ' · y = tambahan biaya langsung (belum dihargai)',
+  'shell.ext_csv': '.csv',
+  'shell.ext_md': '.md',
 };

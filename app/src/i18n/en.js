@@ -1702,4 +1702,6 @@ export default {
   'timecost.write_xer_from_original': 'Write XER from original…',
   'timecost.wrote_from_task_durations_changed_logic': 'Wrote {name} from {from} · {patched} TASK durations changed · logic, lags and constraints copied unchanged',
   'timecost.y_added_direct_cost_not_priced': ' · y = added direct cost (not priced)',
+  'shell.ext_csv': '.csv',
+  'shell.ext_md': '.md',
 };

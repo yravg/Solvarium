@@ -124,7 +124,7 @@ export default function Crash({ ctx }) {
 
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
           <div className="ph"><span className="lbl">{tr('timecost.step_log')}</span><span className="cap">{tr('timecost.applied_projected', { v0: applied.length - 1, v1: projected.length - 1 - (applied.length - 1) })}</span><div style={{ flexGrow: 1 }} />
-            <button className="btn ghost sm" type="button" onClick={csvLog} title={tr('timecost.download_log_csv')} data-testid="tc-log-csv">.csv</button>
+            <button className="btn ghost sm" type="button" onClick={csvLog} title={tr('timecost.download_log_csv')} data-testid="tc-log-csv">{tr('shell.ext_csv')}</button>
             <button className="btn sm" type="button" disabled={hist.length < 2} onClick={() => setHist(hist.slice(0, -1))} data-testid="tc-undo">{tr('timecost.undo')}</button>
             <button className="btn ghost sm" type="button" disabled={hist.length < 2} onClick={() => setHist([hist[0]])}>{tr('timecost.reset')}</button></div>
           <div className="tr h" style={{ gridTemplateColumns: LOG, gap: 6 }}><span>#</span><span>{tr('timecost.type')}</span><span>{tr('timecost.activity')}</span><span>{tr('timecost.cut')}</span><span>{tr('timecost.slope')}</span><span>{tr('timecost.finish')}</span><span>{tr('timecost.total')}</span></div>
