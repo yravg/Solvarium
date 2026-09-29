@@ -2,7 +2,7 @@
 import { ok, done, riverside, rev, edit } from './forensics-fixture.mjs';
 import { prep, finishIso, tfWd, wdDiff, milestoneIds } from '../src/analysis/forensics/rev.js';
 import { serializeProject } from '../src/projects/store.js';
-import { milestoneGrid, finishMovements, snapshotMatrix, SNAP_FIELDS, NEAR_WD } from '../src/analysis/forensics/history.js';
+import { milestoneGrid, finishMovements, snapshotMatrix, SNAP_FIELDS, NEAR_WD, gridRows, movementRows, matrixRows, historyMd } from '../src/analysis/forensics/history.js';
 
 const base = riverside();
 const v2 = edit(base, (q, A) => { A('A1200').dur = 14; A('A1220').preds[0].lag = 3; A('A1250').cstr = { type: 'SNET', day: 40 }; });
@@ -39,6 +39,14 @@ for (const [f, t] of [['critical', (r, id) => tfWd(r, id) != null && tfWd(r, id)
 }
 ok(snapshotMatrix(revs, 'constrained').counts.join() === '0,1,1', 'a constraint added in Update 2 shows from Update 2 on');
 ok(snapshotMatrix(revs, 'critical').rows.find(r => r.id === 'A1010')?.cells.join() === 'present,present,not in file', 'an activity missing from a version reads "not in file"');
+
+console.log('exports (T-31-10)');
+const gr = gridRows(g), mr = movementRows(mv), sm0 = snapshotMatrix(revs, 'critical'), xr = matrixRows(sm0);
+ok(gr.length === g.rows.length + 1 && gr[0].length === 3 + g.cols.length && gr.find(r => r[0] === 'A1010')[4] === 'not in this version', 'grid CSV rows: header + one per milestone, missing reads "not in this version"');
+ok(mr.length === mv.length + 1 && mr.slice(1).every((r, i) => r[5] === mv[i].dF), 'movement rows carry Δ finish in wd');
+ok(xr.length === sm0.rows.length + 2 && xr[xr.length - 1].slice(2).join() === sm0.counts.join(), 'matrix rows end with the count per version');
+const md = historyMd({ grid: g, movements: mv, matrix: sm0, from: 'Update 1', to: 'Update 3' });
+ok(/## Milestone finish dates/.test(md) && /## Largest finish movements \(Update 1 → Update 3\)/.test(md) && /## Snapshot matrix · Critical/.test(md) && md.split(/\n/).filter(l => l.startsWith('| A')).length >= g.rows.length + mv.length, 'one .md report holds grid, movements and matrix');
 
 console.log('one version and read-only');
 const one = milestoneGrid([revs[0]], ms);
