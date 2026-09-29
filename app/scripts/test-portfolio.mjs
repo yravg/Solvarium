@@ -84,7 +84,7 @@ console.log('Portfolio tab (server render)');
   const tmp = mkdtempSync(join(here, '../node_modules/.pf-'));
   const src = JSON.stringify(join(here, '../src/views/analysis/projects/Portfolio.jsx').split(String.fromCharCode(92)).join('/'));
   const agent = JSON.stringify(join(here, '../src/views/analysis/reports/Agent.jsx').split(String.fromCharCode(92)).join('/'));
-  writeFileSync(join(tmp, 'entry.jsx'), `export { default as Portfolio } from ${src};\nexport { default as Agent } from ${agent};\nexport { default as GateEditor } from ${src.replace('Portfolio.jsx', 'GateEditor.jsx')};\nexport { renderToString } from 'react-dom/server';\nexport { createElement } from 'react';`);
+  writeFileSync(join(tmp, 'entry.jsx'), `export { default as Portfolio } from ${src};\nexport { default as Agent } from ${agent};\nexport { default as GateEditor } from ${src.replace('Portfolio.jsx', 'GateEditor.jsx')};\nexport { default as Deficiencies } from ${src.replace('Portfolio.jsx', 'Deficiencies.jsx')};\nexport { renderToString } from 'react-dom/server';\nexport { createElement } from 'react';`);
   await build({ entryPoints: [join(tmp, 'entry.jsx')], bundle: true, format: 'esm', platform: 'node', outfile: join(tmp, 'b.mjs'), jsx: 'automatic', loader: { '.js': 'jsx' }, external: ['react', 'react/*', 'react-dom', 'react-dom/*', 'fflate'], logLevel: 'error' });
   const M = await import(pathToFileURL(join(tmp, 'b.mjs')).href);
   rmSync(tmp, { recursive: true, force: true });
@@ -136,6 +136,17 @@ console.log('submittal register');
   ok(filterSubmittals(L, 'durations', 'all').map(x => x.rev).join() === 'rev 03' && filterSubmittals(L, '', 'Pass').length === 1 && filterSubmittals(L, 'REV 0', 'Return').length === 1 && filterSubmittals(L, 'zzz', 'all').length === 0, 'search on rev, file and deciding gate; disposition filter');
   const html = await render({ demo: true });
   ok(/data-testid="submittal-compare"/.test(html) && /rev 03 → rev 04/.test(html.replace(/<!-- -->/g, "")) && /data-testid="submittal-search"/.test(html), 'demo register shows search, filter and the Compare with previous strip'); }
+
+console.log('scored submittal view');
+{ const { M } = globalThis.__pf; const { scoreSubmission } = await import('../src/analysis/reports/portfolio.js'); const { runDcma } = await import('../src/agent/dcma.js');
+  const P = E.datasets.construction(), f = runDcma(P, E.solveCPM(P)).map(x => (x.id === 'dcma-negative-float' ? { ...x, status: 'fail', ids: ['A1', 'A2'] } : x.id === 'dcma-high-float' ? { ...x, status: 'warn' } : { ...x, status: 'pass' }));
+  const res = scoreSubmission(f);
+  const html = M.renderToString(M.createElement(M.Deficiencies, { res })).replace(/<!-- -->/g, '');
+  const at = (id) => html.indexOf('data-testid="deficiency-group-' + id + '"');
+  ok(count(html, 'category-score') === Object.values(res.categories).filter(v => v != null).length && at('hard') >= 0 && at('warn') > at('hard') && at('fail') < 0, 'a score per category; hard stops, then warnings (no empty fail group)');
+  ok(/Hard stop/.test(html) && /A1 A2/.test(html) && /threshold/.test(html), 'lines carry the Hard stop tag, example IDs, threshold and measured value');
+  const demo = await render({ demo: true });
+  ok(count(demo, 'category-score') === 4 && /deficiency-group-hard/.test(demo) && /deficiency-group-fail/.test(demo) && /deficiency-group-warn/.test(demo), 'demo submittal shows category scores and the grouped list'); }
 
 console.log(fails ? `\n✗ ${fails} failed` : '\n✓ portfolio suite passed');
 process.exit(fails ? 1 : 0);

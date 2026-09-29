@@ -6,6 +6,7 @@ import { latestCutoff } from '../../../projects/store.js';
 import { decodeXERBytes, xerToProject } from '../../../io/xer.js';
 import { tr } from '../../../i18n/index.js';
 import GateEditor from './GateEditor.jsx';
+import Deficiencies from './Deficiencies.jsx';
 
 // Projects · Portfolio (Portfolio.dc.html, F34–F36): portfolio assurance table, submittal gate, progress collection.
 const RAGC = { red: '#D9482B', amber: '#C08A1E', green: '#2F6B4F' };
@@ -39,7 +40,12 @@ const DEMO_ROWS = [
 ];
 const DEMO_SUB = {
   get label() { return tr('projects.depot_b_set_a'); },
-  current: { rev: 'rev 04', received: '22/09/2024 14:10', score: 81, disposition: 'Return', text: <>{tr('projects.failed_hard_stop')}{' '}<b>{tr('projects.negative_float')}</b>{tr('projects.3_activities_b2040_b2060_b2110_at_4_wd')}</> },
+  current: { rev: 'rev 04', received: '22/09/2024 14:10', score: 81, disposition: 'Return',
+    res: { categories: { logic: 82, float: 58, durations: 71, resources: 90 }, deficiencies: [
+      { check: 'Negative float', status: 'fail', threshold: 0, value: 3, ids: ['B2040', 'B2060', 'B2110'], more: 0, hardStop: true },
+      { check: 'High float', status: 'fail', threshold: '5%', value: '11%', ids: ['B1010', 'B1150', 'B3020', 'B3050'], more: 7, hardStop: false },
+      { check: 'Leads', status: 'warn', threshold: 0, value: 1, ids: ['B2200'], more: 0, hardStop: false },
+    ] }, text: <>{tr('projects.failed_hard_stop')}{' '}<b>{tr('projects.negative_float')}</b>{tr('projects.3_activities_b2040_b2060_b2110_at_4_wd')}</> },
   history: [['rev 04', '22/09/2024', 81, 'Return', 'hard-stop · negative float'], ['rev 03', '25/08/2024', 74, 'Conditional', 'durations 55 < 60'], ['rev 02', '28/07/2024', 77, 'Pass', 'all gates met'], ['rev 01', '30/06/2024', 68, 'Return', 'minimum score 68 < 70']],
 };
 const DEMO_PROG = {
@@ -305,6 +311,7 @@ export default function Portfolio({ ctx }) {
                 <div style={{ border: '1px solid ' + (bad ? '#EDB9A9' : cond ? '#E4CD98' : '#B7CFC0'), borderRadius: 8, background: bad ? '#FBE9E2' : cond ? '#FBF1DA' : '#EEF5F0', padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: 5 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><b style={{ fontSize: 12.5 }}>{c.rev}</b><span className="mono" style={{ fontSize: 10, color: 'var(--muted)' }}>{tr('projects.received_score', { received: c.received, score: c.score })}</span><div style={{ flexGrow: 1 }} /><Tag kind={bad ? 'bad' : cond ? 'warn' : 'ok'}>{c.disposition}</Tag></div>
                   <div style={{ fontSize: 11.5, lineHeight: 1.5, color: '#3E4B41' }}>{text}</div>
+                  <Deficiencies res={c.res} />
                   <div style={{ display: 'flex', gap: 6 }}>
                     <button className="btn sm" type="button" onClick={() => (real ? download('deficiencies-' + c.rev + '.csv', deficiencyCsv(c.res, { name: ctx.meta.name, rev: c.rev }), 'text/csv') : ctx.toast(tr('projects.demo_the_deficiency_list_exports_on')))}>{tr('projects.deficiency_list')}</button>
                     <button className="btn sm" type="button" onClick={() => (real ? download('deficiencies-' + c.rev + '.md', deficiencyMd(c.res, { name: ctx.meta.name, rev: c.rev }), 'text/markdown') : ctx.toast(tr('projects.demo_the_deficiency_list_exports_on')))}>{tr('projects.deficiency_md')}</button>
