@@ -159,5 +159,18 @@ console.log('T-33-06 plan changes, Half-step vs Current');
   ok(!pc.changes.some(c => /Actual|Status|Data date/i.test(c.field)), 'no progress field reported as a plan change');
 }
 
+console.log('T-33-09 half-step Markdown report');
+{
+  const HS = await import('../src/analysis/forensics/halfStep.js');
+  const A = rv('Update 1', edit(b0, (q) => { q.dataDate = 10; }));
+  const B = rv('Update 2', edit(b0, (q, X) => { q.dataDate = 25; X('A1200').dur += 3; }));
+  const h = HS.halfStep(A, B), pc = HS.planChanges(A, B, h.S), md = HS.halfStepMd(h, pc), f = h.finish;
+  ok(md.startsWith('# Half-step analysis: Update 1 → Update 2') && md.includes('| Update 1 | Baseline | 2024-07-25 |') && md.includes('| Update 2 | Current | 2024-08-09 |'), 'both update names with their data dates');
+  ok(md.includes('| ' + f.a + ' | ' + f.s + ' | ' + f.b + ' |') && md.includes('= total '), 'three finish dates and the progress + revision = total line');
+  ok(h.rows.every(r => md.includes('| ' + r.id + ' ' + r.name + ' |')), 'one row per tracked milestone');
+  ok(md.includes('## Plan changes (' + pc.changes.length + ')') && pc.changes.length > 0 && pc.changes.every(c => md.includes('| ' + c.kind + ' | ' + c.id + ' |')), 'full plan-change list');
+  ok(HS.halfStepMd(h, pc) === md, 'same analysis → identical report');
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
