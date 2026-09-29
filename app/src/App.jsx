@@ -34,6 +34,8 @@ import ValidationTab from './views/ValidationTab.jsx';
 import DashboardTab from './views/DashboardTab.jsx';
 import Footer from './views/Footer.jsx';
 import AgentDrawer from './views/AgentDrawer.jsx';
+import HelpHost from './help/HelpHost.jsx';
+import { openHelp } from './help/open.js';
 import Rail from './views/Rail.jsx';
 import ImportPanel from './views/ImportPanel.jsx';
 import ExportP6Dialog from './views/ExportP6Dialog.jsx';
@@ -2420,7 +2422,7 @@ export default class App extends React.Component {
           const p = providerFor(cfg, x.id);
           return {
             id: p.id, name: p.name, kind: p.kind, note: p.note, baseUrl: p.baseUrl, model: p.model,
-            models: p.models || [], needsKey: p.needsKey, keySet: p.keySet, keyHint: p.keyHint, connected: p.connected,
+            models: p.models || [], needsKey: p.needsKey, keySet: p.keySet, keyHint: p.keyHint, connected: p.connected, storedIn: ag.modelMode === 'server' ? 'server' : 'browser',
             ready: providerReady(p), active: !!cfg.on && cfg.providerId === p.id, test: (ag.modelTests || {})[p.id],
             rev: [p.baseUrl, p.model, p.keyHint, p.connected].join('|'),
             onSave: (f) => this.agentModelSet({ provider: { id: p.id, ...f } }),
@@ -2434,7 +2436,7 @@ export default class App extends React.Component {
           providers, bench: ag.bench, benchCases: EVAL_CASES.length, onBench: (id) => this.agentBench(id),
           readiness: [
             { label: 'Rule parser', ok: true, detail: 'Built in and always available; answers when no model is connected or a model call fails.' },
-            { label: 'Key storage', ok: true, detail: ag.modelMode === 'server' ? 'Keys stay on the dev server (app/model-setup.local.json, gitignored). The page only sees a hint.' : 'Static build: keys stay in this browser\'s localStorage and calls go straight to the provider.' },
+            { label: tr('models.key_storage'), ok: true, detail: ag.modelMode === 'server' ? tr('models.key_storage_server') : tr('models.key_storage_browser') },
             { label: 'Models connected', ok: ready.length > 0, detail: ready.length ? ready.map(p => p.name).join(', ') : 'None yet. Fill a card and press Save & test.' },
             { label: 'Chat default', ok: !cfg.on || !!(act && act.ready), detail: !cfg.on ? 'Rules (built-in).' : act && act.ready ? act.name + ' · ' + act.model : (act ? act.name : 'Provider') + ' is not connected, so the chat falls back to rules.' },
           ],
@@ -2745,6 +2747,7 @@ export default class App extends React.Component {
       { key: 'reset', label: '↺ Back to CPM', onClick: pick(() => ready && this.reset()) },
       { key: 'tour', label: '▶ Restart tour', onClick: pick(() => this.setState({ tour: 0, tab: 'sim' })) },
       { key: 'import', label: '⬆ Import file…', onClick: pick(importClick) },
+      { key: 'notes', label: "✦ What's new", onClick: pick(() => openHelp('notes')) },
     ];
     const chrome = {
       switchLabel: st.datasetKey === 'custom' && c ? customLabel : DS_LABEL[st.datasetKey] || st.datasetKey,
@@ -3777,6 +3780,7 @@ export default class App extends React.Component {
           {v.validVisible ? <ValidationTab v={v} ctx={this.analysisCtx(v)} /> : null}
           {v.dashVisible ? <DashboardTab v={v} /> : null}
           <AgentDrawer v={v} />
+          <HelpHost tab={this.state.tab} />
         </div>
         {v.simVisible ? <Footer v={v} /> : null}
         {pv ? <ProjectsDialogs pv={pv} /> : null}
