@@ -2,7 +2,7 @@
 import { sourceBlock, checkSource, sourceRows, sourceHtml, sourceMd, manifest, recentExports, parityLabel, RECENT_CAP, MANIFEST_SCHEMA } from '../src/analysis/reports/manifest.js';
 
 import * as E from '../src/engine/engine.js';
-import { facts, traced, narrative, stamp, execHtml, riskHtml, dcmaHtml, dcmaIds, forensicHtml, forensicIds, simFacts } from '../src/analysis/reports/pack.js';
+import { facts, traced, narrative, stamp, execHtml, riskHtml, dcmaHtml, dcmaIds, forensicHtml, forensicIds, simFacts, buildReport } from '../src/analysis/reports/pack.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -57,6 +57,21 @@ console.log('T-59-07 PDF-ready HTML');
   const sim = simFacts({ ok: true, finish: [[100, 110, 120]], crit: { A25: 0.8 }, iterations: 3, seed: 1 }, START);
   const rk = riskHtml(cur, m2, sim, st, blk(['A25']));
   ok(pdfReady(ex) && firstIsSource(ex) && pdfReady(rk) && firstIsSource(rk), 'executive summary and risk package: printable with the source block first');
+}
+
+console.log('T-59-02 print previews on fixture results');
+{
+  const START = '2024-07-01', fm = { name: 'Riverside · 30', rev: 'rev 07', dataDate: '15/10/2024 08:00', startDate: START };
+  const project = E.datasets.construction(), before = JSON.stringify(project);
+  const F = facts(E, project, START, null);
+  const st = stamp(fm, { state: 'passed', mismatches: 0 }, T(2026, 9, 29, 10, 12));
+  const x = { project, meta: fm, F, sim: null, nar: narrative(project, fm, F, null), rows: traced(project, F, null), st, base: 'demo', block: (ids) => sourceBlock({ projectCode: 'RIV30', meta: fm, parity: { state: 'passed' }, activityIds: ids }) };
+  const ex = buildReport('exec', x), dc = buildReport('dcma', x);
+  ok(ex.ok && ex.type === 'text/html' && ex.name === 'demo-summary.html' && /Riverside · 30 · update rev 07/.test(ex.data) && /class="source"/.test(ex.data), 'executive summary preview HTML from the fixture, with source block');
+  ok(dc.ok && dc.name === 'demo-dcma.html' && F.findings.every(f => dc.data.includes(f.status.toUpperCase())) && /@page\{size:A4/.test(dc.data), 'DCMA preview HTML: every check with its status, print-ready');
+  ok(buildReport('risk', x).code === 'needs-sim' && buildReport('forensic', x).code === 'needs-prev' && buildReport('exec', { ...x, F: null }).code === 'unsolved', 'missing inputs → coded reason, no file');
+  ok(buildReport('workbook', x).ok && buildReport('workbook', x).data instanceof Uint8Array, 'workbook builds as bytes (no preview)');
+  ok(JSON.stringify(project) === before, 'previews leave the fixture unchanged');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
