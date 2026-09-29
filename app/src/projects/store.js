@@ -11,6 +11,7 @@
 //   airl.projects.v1.session   { project_id, cutoff_id }
 
 import { spiderToProject } from '../io/spider.js';
+import { FREE_PLAN, decide, planStatus } from '../analysis/reports/plan.js';
 
 const KEY = 'airl.projects.v1';
 const DAY = 86400000;
@@ -86,13 +87,29 @@ export function blankProject(E) {
 const memoryStorage = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
 
 // E = engine module; fetchText(name) → Promise<string> for catalog .sm files.
-export function createStore({ E, storage, fetchText }) {
+// plan: null (local / offline build: no limits) or 'free' / { activeLimit, archivesPerWeek } (F46).
+// clock: () => ms (tests); user: name written to the audit log.
+export function createStore({ E, storage, fetchText, plan = null, clock = () => Date.now(), user = 'local user' }) {
+  const PLAN = plan === 'free' ? FREE_PLAN : plan ? { ...FREE_PLAN, ...plan } : null;
   const st = storage || (typeof localStorage !== 'undefined' ? localStorage : memoryStorage());
   const read = () => { try { return JSON.parse(st.getItem(KEY) || 'null') || { seq: 0, projects: [], audit: [] }; } catch { return { seq: 0, projects: [], audit: [] }; } };
   const write = (db) => st.setItem(KEY, JSON.stringify(db));
   const pkey = (cid) => KEY + '.p.' + cid;
   const fail = (msg) => { throw new Error(msg); };
-  const now = () => new Date().toISOString();
+  const now = () => new Date(clock()).toISOString();
+  const audit = (db, row) => { db.audit = [...(db.audit || []), { at: now(), user, ...row }].slice(-200); };
+  const writable = (p) => { if (p.archived_at) fail(p.name + ' is archived and read-only'); };
+  // F46: one decision, audited; refusals are written before the throw. Runs synchronously on `db`.
+  const gate = (db, action, args, subject) => {
+    const d = decide(action, { projects: db.projects, archives: db.archives || [], now: clock(), plan: PLAN || FREE_PLAN, ...args });
+    if (!PLAN) { // local / offline build: no limits; archive actions are still logged
+      if (action !== 'import') audit(db, { action, subject, result: 'allow', message: 'no plan limits' });
+      return { allow: true, revisionOf: d.revisionOf };
+    }
+    audit(db, { action, subject, result: d.allow ? 'allow' : 'refuse', message: d.message });
+    if (!d.allow) { write(db); const e = new Error(d.message); e.planRefused = true; throw e; }
+    return d;
+  };
   const find = (db, id) => db.projects.find(p => p.id === id) || fail('Project not found');
   const findCut = (db, cid) => {
     for (const p of db.projects) { const c = p.cutoffs.find(x => x.id === cid); if (c) return [p, c]; }
@@ -138,12 +155,23 @@ export function createStore({ E, storage, fetchText }) {
       if (body.cutoff_date && !validIso(body.cutoff_date)) fail('Date must be yyyy-mm-dd');
       const payload = body.project || await catalogProject(entry);
       const db = read();
+      // F46: identity match → new revision of that project (no slot); else a slot is needed.
+      const identity = body.identity || null;
+      const g = gate(db, 'import', { identity }, (body.name || payload.name || entry.name) + (identity ? ' · ' + identity.short : ''));
+      if (g.revisionOf) {
+        const p = find(db, g.revisionOf);
+        const ver = Math.max(...p.cutoffs.map(x => x.ver)) + 1;
+        addCutoff(db, p, { label: versionLabel(ver), cutoff_date: body.cutoff_date || isoToday(), ver }, payload, body.startDate);
+        p.updated_at = now(); write(db);
+        return p;
+      }
       const clone = entry.key !== 'blank' && !body.project;
       const p = {
         id: ++db.seq, code: uniqueCode(db, body.code || entry.code),
         name: body.name || (clone ? entry.name + ' copy' : entry.key === 'blank' && !body.project ? 'New project' : payload.name || 'Imported project'),
         location: body.location ?? (entry.location || ''), industry: body.industry ?? entry.industry, contract_no: body.contract_no || '',
         kind: clone ? 'demo' : 'my', notes: body.notes || '', cutoffs: [], updated_at: now(),
+        ...(identity ? { identity } : {}), archived_at: null,
       };
       db.projects.push(p);
       addCutoff(db, p, { label: versionLabel(1), cutoff_date: body.cutoff_date || isoToday(), ver: 1 }, payload, body.startDate);
@@ -151,7 +179,7 @@ export function createStore({ E, storage, fetchText }) {
       return p;
     },
     async patchProject(id, body = {}) {
-      const db = read(); const p = find(db, id);
+      const db = read(); const p = find(db, id); writable(p);
       if (body.code !== undefined && String(body.code).toUpperCase() !== p.code) {
         const code = String(body.code).trim().toUpperCase();
         if (!/^[A-Z0-9][A-Z0-9-]{0,15}$/.test(code)) fail('Code: letters, digits and - only (max 16)');
@@ -186,7 +214,7 @@ export function createStore({ E, storage, fetchText }) {
     },
     // PATCH /api/cutoffs/:id { label?, cutoff_date?, notes? } — a date change does not clone
     async patchCutoff(cid, body = {}) {
-      const db = read(); const [p, c] = findCut(db, cid);
+      const db = read(); const [p, c] = findCut(db, cid); writable(p);
       if (body.cutoff_date !== undefined) {
         if (!validIso(body.cutoff_date)) fail('Date must be yyyy-mm-dd');
         if (p.cutoffs.some(x => x.id !== cid && x.cutoff_date === body.cutoff_date)) fail('Another version already uses ' + body.cutoff_date);
@@ -199,7 +227,7 @@ export function createStore({ E, storage, fetchText }) {
     // POST /api/cutoffs/:id/save-version { cutoff_date?, label?, notes?, project?, startDate? }
     // Clones the source version (or the caller's working state, passed as `project`) to ver+1, next period.
     async saveVersion(cid, body = {}) {
-      const db = read(); const [p, src] = findCut(db, cid);
+      const db = read(); const [p, src] = findCut(db, cid); writable(p);
       const ver = Math.max(...p.cutoffs.map(x => x.ver)) + 1;
       const latest = p.cutoffs.reduce((a, b) => (a.cutoff_date >= b.cutoff_date ? a : b));
       const date = body.cutoff_date || nextPeriod(latest.cutoff_date > src.cutoff_date ? latest.cutoff_date : src.cutoff_date);
@@ -222,6 +250,20 @@ export function createStore({ E, storage, fetchText }) {
     session() { try { return JSON.parse(st.getItem(KEY + '.session') || 'null'); } catch { return null; } },
     setSession(project_id, cutoff_id) { st.setItem(KEY + '.session', JSON.stringify({ project_id, cutoff_id })); },
     audit() { return read().audit || []; },
+    // F46: archive frees a slot (at most N per calendar week); un-archive needs a free slot. Both audited.
+    async archiveProject(id) {
+      const db = read(); const p = find(db, id);
+      gate(db, 'archive', { projectId: id }, p.name);
+      p.archived_at = now(); db.archives = [...(db.archives || []), p.archived_at].slice(-50);
+      write(db); return p;
+    },
+    async unarchiveProject(id) {
+      const db = read(); const p = find(db, id);
+      gate(db, 'unarchive', { projectId: id }, p.name);
+      p.archived_at = null; p.updated_at = now(); write(db); return p;
+    },
+    // Plan status for the Plan & limits screen (free-plan rules even when the local build does not enforce them).
+    planStatus() { const db = read(); return { ...planStatus(db.projects, db.archives || [], clock(), PLAN || FREE_PLAN), enforced: !!PLAN }; },
   };
 }
 

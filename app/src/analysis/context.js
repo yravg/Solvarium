@@ -27,7 +27,7 @@ export const AREAS = {
     s('reports', 'Reports', 'reports'), s('monthly', 'Monthly', 'forensics'), s('trace', 'Trace', 'reports'), s('agent', 'Agent', 'reports'),
   ] },
   // `home` is the existing Projects home (ProjectsTab), not a registry entry.
-  projects: { label: 'Projects', subs: [s('home', 'Projects', null), s('setup', 'Setup', 'projects'), s('limits', 'Plan & limits', 'projects')] },
+  projects: { label: 'Projects', subs: [s('home', 'Projects', null), s('portfolio', 'Portfolio', 'projects'), s('setup', 'Setup', 'projects'), s('limits', 'Plan & limits', 'projects')] },
 };
 export const ANALYSIS_TABS = ['assurance', 'forensics', 'risk', 'timecost', 'reports'];
 
@@ -57,10 +57,11 @@ export function subOf(tab, subState) {
  *   an                        per-area state bag: an[area] (survives tab switches, not reloads)
  *   setAn(area, patch|fn)     merge into an[area]; fn form gets the previous bag (functional setState)
  *   toast(text)               show the header toast
+ *   store                     projects store { api, rows, open(row), reload(), openId } or null (F34–F36, F46)
  * }
  * Parity builders publish their result with setAn('parity', { result: { state, mismatches, rev } }).
  */
-export function makeAnalysisContext({ tab, subState, go, v, E, project, cpm, plan, startDate, datasetKey, realMeta, an, setAn, toast }) {
+export function makeAnalysisContext({ tab, subState, go, v, E, project, cpm, plan, startDate, datasetKey, realMeta, an, setAn, toast, store }) {
   const sub = subOf(tab, subState);
   const isDemo = datasetKey === 'construction' || !project;
   const bags = an || {};
@@ -73,6 +74,6 @@ export function makeAnalysisContext({ tab, subState, go, v, E, project, cpm, pla
   return {
     tab, sub: sub ? sub.key : null, area: sub ? sub.area : null, go,
     v, E, project: project || null, cpm: cpm || null, plan: plan || null, startDate,
-    demo: RIVERSIDE, isDemo, meta, parity, an: bags, setAn, toast,
+    demo: RIVERSIDE, isDemo, meta, parity, an: bags, setAn, toast, store: store || null,
   };
 }
