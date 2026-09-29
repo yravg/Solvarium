@@ -3377,7 +3377,7 @@ export default class App extends React.Component {
       smFileRef: this.smFileRef, importError: st.importError || '', onImportFile: this.onImportFile, onExportCSV: this.onExportCSV, onExportXER: this.onExportXER,
       exportItems: this.exportMenuItems().map(it => ({ ...it, onClick: () => { this.setState({ exportOpen: false }); it.onClick(); } })), exportOpen: !!st.exportOpen, onExportToggle: () => this.setState(s => ({ exportOpen: !s.exportOpen, twOpen: false, menu: null })),
       onImportClick: () => this.smFileRef.current && this.smFileRef.current.click(),
-      importSummary: st.importPanel ? st.importSummary : null, onImportPanelClose: () => this.setState({ importPanel: false }), onImportAction: this.relinkImport, dropOver: !!st.dropOver,
+      importSummary: st.importPanel ? st.importSummary : null, onImportPanelClose: () => this.setState({ importPanel: false }), onOpenScorecard: () => this.setState(s => ({ tab: 'assurance', menu: null, importPanel: false, sub: { ...s.sub, assurance: 'scorecard' } })), onImportAction: this.relinkImport, dropOver: !!st.dropOver,
       engineStatus: `engine ok · ${p.activities.length} activities · ${p.resources.length} resources`,
       onLevel: () => this.runLevel(true),
       onOptimize: () => this.runOptimize(),
@@ -3609,7 +3609,7 @@ export default class App extends React.Component {
     return (
       <div onDragOver={this.onDragOver} onDragLeave={this.onDragLeave} onDrop={this.onDrop} style={{ height: '100vh', minWidth: 1340, display: 'flex', flexDirection: 'column', overflow: 'hidden', background: '#F2EBDD', color: '#16261F', fontFamily: "'Space Grotesk',sans-serif", position: 'relative' }}>
         {v.dropOver ? <div className="drop-overlay"><div className="drop-overlay-box">⬆ Drop schedule file<div className="drop-overlay-sub">.xer · P6 / MS Project .xml · Spider .json · .xlsx / .xlsm · PSPLIB .sm</div></div></div> : null}
-        {v.importSummary ? <ImportPanel s={v.importSummary} onClose={v.onImportPanelClose} onAction={v.onImportAction} /> : null}
+        {v.importSummary ? <ImportPanel s={v.importSummary} onClose={v.onImportPanelClose} onAction={v.onImportAction} onScorecard={v.onOpenScorecard} /> : null}
         <Header v={v} pv={pv} />
         {v.kpiVisible ? <KpiStrip v={v} /> : null}
         <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>

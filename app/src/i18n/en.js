@@ -1942,4 +1942,5 @@ export default {
   'validation.dcma_open_in_gantt': "Open selected in the Gantt tab",
   'validation.dcma_none_fail': "No activities fail this check.",
   'validation.dcma_no_list': "No activity list: {reason}",
+  'import.open_scorecard': "Open health scorecard",
 };
