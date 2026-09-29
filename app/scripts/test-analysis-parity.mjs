@@ -17,6 +17,8 @@ import { writeXER } from '../src/io/xer.js';
 import { p6xmlToProject } from '../src/io/p6xml.js';
 import { mspxmlToProject, isMSPXML } from '../src/io/mspxml.js';
 import { precheck, xmlProblem, noActivities } from '../src/io/importCheck.js';
+import * as E from '../src/engine/engine.js';
+import { createStore } from '../src/projects/store.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -58,7 +60,7 @@ ${task(4, 'Cure', 2, '<WBS>1.3</WBS><Duration>PT4H30M0S</Duration>' + link(2, 3)
 ${task(5, 'Done', 1, '<WBS>2</WBS><Duration>PT0H0M0S</Duration><Milestone>1</Milestone>' + link(3, 1) + link(4, 1) + link(1, 1))}</Tasks>
 </Project>`;
 }
-function xmlSection() {
+async function xmlSection() {
   console.log('XML import (P6 XML, MS Project XML)');
   const thu17 = U(2024, 10, 17, 17);
   for (const [label, fn, text, ids] of [['P6 XML', p6xmlToProject, p6xml(), ['A10', 'A20', 'A30', 'M99']], ['MSP XML', mspxmlToProject, mspxml(), ['1.1', '1.2', '1.3', '2']]]) {
@@ -86,6 +88,18 @@ function xmlSection() {
   ok(/malformed.*<APIBusinessObjects> element is never closed/.test(xmlProblem(cut) || '') && xmlProblem(p6xml()) === null && xmlProblem(mspxml()) === null, 'import check: a cut-off XML is called malformed, whole files pass');
   ok(/no root element/.test(xmlProblem('<?xml version="1.0"?>') || ''), 'import check: XML with no root element');
   ok(/no activities/.test(noActivities({ activities: [] }) || '') && noActivities(p6xmlToProject(p6xml()).project) === null, 'import check: a project with zero activities is refused');
+  {
+    // T-21-11: an imported XML schedule saves to the Projects store as a project or as the next version.
+    const m = new Map(), api = createStore({ E, storage: { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) } });
+    const xp = p6xmlToProject(p6xml()).project, mp = mspxmlToProject(mspxml()).project;
+    const pr = await api.createProject({ project: xp, code: 'XP', name: 'Xml project', industry: 'P6XML import', startDate: '2024-10-14' });
+    const v2 = await api.saveVersion(pr.cutoffs[0].id, { project: mp, startDate: '2024-10-21' });
+    const back = await api.loadVersion(v2.id), first = await api.loadVersion(pr.cutoffs[0].id);
+    ok(pr.cutoffs[0].activity_count === 4 && first.project.activities.map(a => a.id).join() === 'A10,A20,A30,M99', 'T-21-11: a P6 XML import saves as a new project');
+    ok(v2.ver === 2 && v2.activity_count === 4 && back.project.activities.map(a => a.id).join() === '1.1,1.2,1.3,2' && E.solveCPM(back.project).makespan === E.solveCPM(mp).makespan, 'T-21-11: an MS Project XML import saves as the next version and solves the same');
+    const tsrc = readFileSync(new URL('../src/projects/ProjectsTab.jsx', import.meta.url), 'utf8'), asrc = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+    ok(/accept="[^"]*\.xml[^"]*" onChange=\{pv\.onProjFile\}/.test(tsrc) && tsrc.includes('pv.importVersionClick(sel.cutoff.id)') && asrc.includes('cid ? { toVersion: cid } : { toProject: true }') && asrc.includes('if (opts && opts.toVersion) this.projVersionFromImport(opts.toVersion, project, meta);'), 'T-21-11: the Projects Import picker takes .xml; Import as version routes the file to the selected project');
+  }
   const xmls = existsSync(P6_DIR) ? readdirSync(P6_DIR).filter(f => /\.xml$/i.test(f)).sort() : [];
   if (!xmls.length) console.log('  · no .xml under AIRL_P6_DIR, fixture scan skipped');
   xmls.forEach((f, idx) => {
@@ -94,7 +108,7 @@ function xmlSection() {
     ok(!r.err && r.project.activities.length > 0, 'xml fixture #' + idx + (r.err ? ' throws: ' + r.err : ' · ' + r.project.activities.length + ' activities · ' + r.meta.unmapped.length + ' unmapped'));
   });
 }
-if (process.argv.includes('xml')) { xmlSection(); console.log(fails ? '\n✗ ' + fails + ' failed' : '\n✓ xml suite passed'); process.exit(fails ? 1 : 0); }
+if (process.argv.includes('xml')) { await xmlSection(); console.log(fails ? '\n✗ ' + fails + ' failed' : '\n✓ xml suite passed'); process.exit(fails ? 1 : 0); }
 
 // ---- a hand-written XER: 5d x 8h calendar (08-12, 13-17), data date Mon 14/10/2024 08:00
 const DAY5 = '(0||CalendarData()((0||DaysOfWeek()((0||1()())' + [2, 3, 4, 5, 6].map(d => `(0||${d}()((0||0(s|08:00|f|12:00)())(0||1(s|13:00|f|17:00)())))`).join('') + '(0||7()())))(0||Exceptions()())))';
@@ -380,7 +394,7 @@ export { createElement } from 'react';`);
   ok(/Standard 5d×8h/.test(sr) && /12:00–13:00/.test(sr) && /3d 04:30:00/.test(sr) && /to the second/.test(sr), 'setup units: file calendar with its break, seconds chosen');
 }
 
-xmlSection();
+await xmlSection();
 
 console.log('P6 fixtures (' + (existsSync(P6_DIR) ? 'AIRL_P6_DIR' : 'AIRL_P6_DIR missing, skipped') + ')');
 if (existsSync(P6_DIR)) {
