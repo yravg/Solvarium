@@ -136,5 +136,28 @@ console.log('T-33-04 update-pair validation');
   ok(HS.validatePair(u1, null).errors[0].code === 'missing', 'an empty picker is refused, nothing throws');
 }
 
+console.log('T-33-06 plan changes, Half-step vs Current');
+{
+  const HS = await import('../src/analysis/forensics/halfStep.js');
+  const A = rv('Update 1', edit(b0, (q) => { q.dataDate = 10; }));
+  const prog = (q, A) => { q.dataDate = 25; Object.assign(A(q.activities[0].id), { status: 'Complete', actStart: 0, actFinish: q.activities[0].dur }); };
+  const onlyProgress = rv('Update 2', edit(b0, prog));
+  ok(HS.planChanges(A, onlyProgress).changes.length === 0, 'progress-only pair: no plan changes');
+  const B = rv('Update 2', edit(b0, (q, X) => {
+    prog(q, X);
+    X('A1200').dur += 3;
+    X('A1270').preds.push({ id: 'A1220', type: 'FS', lag: 0 });
+    X('A1260').cstr = { type: 'SNET', day: 60 };
+    X('A1240').cal = 'Std';
+    q.activities.push({ id: 'A1305', name: 'Extra works', wbs: 'Externals & handover', dur: 2, cal: 'Std', preds: [{ id: 'A1260', type: 'FS', lag: 0 }], req: {} });
+    q.activities = q.activities.filter(a => a.id !== 'A1290'); for (const a of q.activities) a.preds = a.preds.filter(p => p.id !== 'A1290');
+  }));
+  const pc = HS.planChanges(A, B), kinds = pc.changes.map(c => c.kind);
+  ok(HS.PLAN_KINDS.every(k => pc.counts[k] > 0), 'every kind found: ' + HS.PLAN_KINDS.map(k => k + ' ' + pc.counts[k]).join(', '));
+  ok(kinds.every((k, i) => i === 0 || HS.PLAN_KINDS.indexOf(kinds[i - 1]) <= HS.PLAN_KINDS.indexOf(k)), 'listed in kind order');
+  ok(pc.changes.some(c => c.kind === 'duration' && c.id === 'A1200') && pc.changes.some(c => c.kind === 'added' && c.id === 'A1305') && pc.changes.some(c => c.kind === 'deleted' && c.id === 'A1290'), 'duration, added and deleted rows name the activity');
+  ok(!pc.changes.some(c => /Actual|Status|Data date/i.test(c.field)), 'no progress field reported as a plan change');
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
