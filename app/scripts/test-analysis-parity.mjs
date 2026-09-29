@@ -141,6 +141,44 @@ ok(fmtWork(1710, 60000, 480, 'h:mm') === '3d 04:30', '1710 min on an 8 h day = 3
 ok(fmtWork(1710, 60000, 480, 'd') === '3.6' && fmtWork(1710, 60000, 480, 'h:mm:ss') === '3d 04:30:00', 'd and h:mm:ss switch display only');
 ok(fmtDate(U(2024, 10, 15, 8), 'h:mm', { year4: true }) === '15/10/2024 08:00', 'dates as DD/MM/YYYY HH:MM');
 
+console.log('screens');
+{
+  const { build } = await import('esbuild');
+  const { mkdtempSync, writeFileSync, rmSync } = await import('fs');
+  const { join, dirname } = await import('path');
+  const { fileURLToPath, pathToFileURL } = await import('url');
+  const { makeAnalysisContext } = await import('../src/analysis/context.js');
+  const here = dirname(fileURLToPath(import.meta.url));
+  const tmp = mkdtempSync(join(here, '../node_modules/.an-parity-'));
+  const fwd = (f) => JSON.stringify(join(here, f).split(String.fromCharCode(92)).join('/'));
+  writeFileSync(join(tmp, 'entry.jsx'), `export { default as Parity } from ${fwd('../src/views/analysis/parity/Parity.jsx')};
+export { default as SetupUnits } from ${fwd('../src/views/analysis/parity/SetupUnits.jsx')};
+export { renderToString } from 'react-dom/server';
+export { createElement } from 'react';`);
+  const out = join(tmp, 'bundle.mjs');
+  await build({ entryPoints: [join(tmp, 'entry.jsx')], bundle: true, format: 'esm', platform: 'node', outfile: out, jsx: 'automatic', loader: { '.js': 'jsx' }, external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'error' });
+  const M = await import(pathToFileURL(out).href);
+  rmSync(tmp, { recursive: true, force: true });
+  const ctxOf = (xerText, an = {}) => makeAnalysisContext({ tab: 'assurance', subState: {}, go: () => {}, v: {}, E: null, project: xerText ? { activities: [] } : null, datasetKey: xerText ? 'custom' : 'construction', realMeta: { name: 'syn', rev: 'rev 01', dataDate: '14/10/2024 08:00', source: 'XER' }, source: xerText ? { kind: 'XER', name: 'syn', xer: xerText } : null, an, setAn: () => {}, toast: () => {} });
+  const html = (C, ctx) => { try { return M.renderToString(M.createElement(C, { ctx })).replace(/<!-- -->/g, ''); } catch (e) { return 'THROW ' + e.message; } };
+  const dh = html(M.Parity, ctxOf(null));
+  ok(/Scheduling options · from file/.test(dh) && /A1300/.test(dh) && /REV 03 · REJECTED, NOT SCORED/.test(dh) && /Mismatch table · rev 05/.test(dh), 'demo parity screen renders the artboard values');
+  const good = xer(withDates(base, n0, r0));
+  const gctx = ctxOf(good);
+  ok(gctx.parity.state === 'passed', 'badge: an open XER that matches reads "passed"');
+  const gh = html(M.Parity, gctx);
+  ok(/Retained logic/.test(gh) && /6\/6 met/.test(gh) && /no mismatches/.test(gh) && !/REJECTED/.test(gh), 'real file: options, 6/6 preconditions, no mismatches');
+  const bad = xer(withDates(base, n0, r0, { C: { late_start_date: '2024-10-16 14:00' } }));
+  const bh = html(M.Parity, ctxOf(bad));
+  ok(/Parity failed · 1 mismatches/.test(bh) && />LS</.test(bh) && /−1h/.test(bh), 'real file off by 1 h: mismatch row with field LS and Δ −1h');
+  const rh = html(M.Parity, ctxOf(xer(withDates(base, n0, r0, { C: { early_start_date: '2024-10-11 08:00' } }))));
+  ok(/REJECTED, NOT SCORED/.test(rh) && /✗/.test(rh), 'rejected file: callout and a failed precondition');
+  const su = html(M.SetupUnits, ctxOf(null));
+  ok(/A · Time units/.test(su) && /Site 6d×10h/.test(su) && /3d 04:30/.test(su) && /demo value/.test(su), 'setup units: demo calendars and sample');
+  const sr = html(M.SetupUnits, ctxOf(good, { parity: { units: { resolution: 'second', display: 'h:mm:ss' } } }));
+  ok(/Standard 5d×8h/.test(sr) && /12:00–13:00/.test(sr) && /3d 04:30:00/.test(sr) && /to the second/.test(sr), 'setup units: file calendar with its break, seconds chosen');
+}
+
 console.log('P6 fixtures (' + (existsSync(P6_DIR) ? 'AIRL_P6_DIR' : 'AIRL_P6_DIR missing, skipped') + ')');
 if (existsSync(P6_DIR)) {
   const local = new URL('./fixtures.local.json', import.meta.url);
