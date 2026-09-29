@@ -36,12 +36,19 @@ function initial() {
 }
 
 let locale = initial();
+// T-17-12: the page follows the locale's direction; ar and ur mirror the whole shell (dir="rtl").
+export const isRtl = (code = locale) => !!(LOCALES.find(l => l.code === code) || {}).rtl;
+function applyDir() {
+  try { const el = document.documentElement; el.dir = isRtl() ? 'rtl' : 'ltr'; el.lang = locale; } catch (e) { /* no document (node tests) */ }
+}
+applyDir();
 const subs = new Set();
 export const getLocale = () => locale;
 export function setLocale(code) {
   if (!LOCALES.some(x => x.code === code) || code === locale) return;
   locale = code;
   try { localStorage.setItem(STORAGE_KEY, code); } catch (e) { /* no storage */ }
+  applyDir();
   notify();
   loadTable(code);
 }
