@@ -79,6 +79,16 @@ export function floatErosion(A0, B0, register) {
   });
 }
 
+// per-milestone float trend: working days from each version's forecast finish to the contract date, oldest first.
+// null where the milestone's activity is not in that version.
+export function floatTrend(revs0, register) {
+  const revs = revs0.map(prep);
+  return (register && register.milestones || []).filter(ms => ms.act && ms.contract).map(ms => ({
+    id: ms.id, act: ms.act, name: ms.name,
+    points: revs.map(r => ({ label: r.label, tf: r.byId.has(ms.act) ? wdDiff(r, finishIso(r, ms.act), ms.contract) : null })),
+  }));
+}
+
 // concurrency flag: events of different parties (employer / contractor) that reach the longest path
 // before or after, overlapping each other inside the window. A flag for review, never a finding.
 export function concurrency(A0, B0, events, paths) {
