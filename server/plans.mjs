@@ -15,8 +15,8 @@ const planOf = (db, accountId) => {
 };
 // Rows in the shape decide() reads: { id, name, archived_at, identity: { short, db } }
 const state = (db, accountId) => ({
-  projects: db.prepare('SELECT id, schedmate_id, short_name, source_db, name, archived_at FROM projects WHERE account_id = ? ORDER BY id').all(accountId)
-    .map(r => ({ id: Number(r.id), name: r.name, archived_at: r.archived_at, schedmate_id: r.schedmate_id, identity: { short: r.short_name, db: r.source_db } })),
+  projects: db.prepare('SELECT id, schedmate_id, short_name, source_db, name, archived_at, read_only FROM projects WHERE account_id = ? ORDER BY id').all(accountId)
+    .map(r => ({ id: Number(r.id), name: r.name, archived_at: r.archived_at, readOnly: !!r.read_only, schedmate_id: r.schedmate_id, identity: { short: r.short_name, db: r.source_db } })),
   archives: db.prepare("SELECT at FROM archive_events WHERE account_id = ? AND action = 'archive'").all(accountId).map(r => r.at),
 });
 const audit = (db, accountId, user, action, subject, d, at) =>
@@ -31,7 +31,9 @@ export function importProject(db, { accountId, user, identity, name, now = Date.
     // identity: the SchedMate project ID first, so a monthly short-name change stays one project (spec section 8)
     const bySid = identity.schedmateId && projects.find(p => p.schedmate_id === identity.schedmateId);
     const idn = bySid ? bySid.identity : { short: identity.short, db: identity.db || 'local' };
-    const d = decide('import', { projects, archives, now, plan: planOf(db, accountId), identity: idn });
+    let d = decide('import', { projects, archives, now, plan: planOf(db, accountId), identity: idn });
+    const ro = d.revisionOf && projects.find(p => p.id === d.revisionOf && p.readOnly);
+    if (ro) d = { allow: false, message: ro.name + ' is read-only: it is beyond the plan limit. Archive another project or upgrade to update it.' };
     audit(db, accountId, user, 'import', name || identity.short, d, at);
     if (!d.allow) return d;
     if (d.revisionOf) {
@@ -54,12 +56,34 @@ function toggle(action, db, { accountId, user, projectId, now = Date.now() }) {
     if (!d.allow) return d;
     db.prepare('UPDATE projects SET archived_at = ? WHERE id = ?').run(action === 'archive' ? at : null, projectId);
     db.prepare('INSERT INTO archive_events (account_id, project_id, action, at) VALUES (?, ?, ?, ?)').run(accountId, projectId, action, at);
-    if (action === 'archive') db.prepare('UPDATE projects SET read_only = 0 WHERE id = ?').run(projectId); // archived = read-only anyway
+    refreshReadOnly(db, accountId, now);
     return d;
   });
 }
 export const archiveProject = (db, args) => toggle('archive', db, args);
 export const unarchiveProject = (db, args) => toggle('unarchive', db, args);
+
+// Active projects beyond the plan limit are read-only (the newest ones; never deleted). Called after every
+// plan change and archive, so freeing a slot makes a read-only project writable again.
+function refreshReadOnly(db, accountId, now) {
+  const { projects, archives } = state(db, accountId);
+  const ro = new Set(status(projects, archives, now, planOf(db, accountId)).readOnlyIds);
+  const set = db.prepare('UPDATE projects SET read_only = ? WHERE id = ?');
+  projects.forEach(p => set.run(ro.has(p.id) ? 1 : 0, p.id));
+  return [...ro];
+}
+
+// Downgrade or upgrade (T-14-09): a downgrade marks the projects beyond the new limit read-only, never deletes.
+export function setPlan(db, { accountId, user, tier, now = Date.now() }) {
+  return tx(db, () => {
+    db.prepare('UPDATE accounts SET plan_tier = ? WHERE id = ?').run(tier, accountId);
+    const readOnlyIds = refreshReadOnly(db, accountId, now);
+    const message = 'plan ' + tier + (readOnlyIds.length ? ' · ' + readOnlyIds.length + ' project(s) read-only beyond the limit' : '');
+    audit(db, accountId, user, 'plan', tier, { allow: true, message }, new Date(now).toISOString());
+    return { tier, readOnlyIds, message };
+  });
+}
+export const isReadOnly = (db, projectId) => { const r = db.prepare('SELECT archived_at, read_only FROM projects WHERE id = ?').get(projectId); return !r || !!r.archived_at || !!r.read_only; };
 
 // Slot counter: "2 of 2 active", archives left this week and when they reset.
 export function planStatus(db, accountId, now = Date.now()) {
