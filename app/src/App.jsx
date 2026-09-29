@@ -34,6 +34,8 @@ import AgentDrawer from './views/AgentDrawer.jsx';
 import Rail from './views/Rail.jsx';
 import ImportPanel from './views/ImportPanel.jsx';
 import { ProjectsHome, ProjectsDialogs } from './projects/ProjectsTab.jsx';
+import AnalysisShell from './views/analysis/Shell.jsx';
+import { makeAnalysisContext, ANALYSIS_TABS } from './analysis/context.js';
 import { createStore, catalogEntry, isTutorial, latestCutoff } from './projects/store.js';
 import { decodeXERBytes, xerToProject } from './io/xer.js';
 import { spiderToProject, projectToSpiderJSON, projectToSpiderTabText } from './io/spider.js';
@@ -58,6 +60,7 @@ const readUpdates = () => lsRead(UPDATES_KEY, []).map(u => ({ ...u, when: new Da
 export default class App extends React.Component {
   state = {
     ready: false, tab: 'projects', datasetKey: 'construction', objective: 'time',
+    sub: {}, an: {}, // analysis areas: remembered sub-tab per main tab, per-area state bags (analysis/context.js)
     display: 'cpm', anim: { phase: 'idle', playing: false, speed: 4, cursor: 0 },
     convRev: 0, tour: -1, selection: null, editRev: 0,
     dragLab: { sample: 'fig1', mode: 'cpm', zeroed: null, results: {} },
@@ -2508,7 +2511,7 @@ export default class App extends React.Component {
       key: k, label, on: st.objective === k, disabled: k === 'cost' && !!(this.project && this.project.domain), // ARCL (surgery/mfg) is time-objective only
       onClick: () => this.setState({ objective: k }),
     }));
-    const TAB_LABEL = { projects: 'Projects', dash: 'Dashboard', gantt: 'Gantt', data: 'Data', agent: 'Agent', models: 'Models', sim: 'Simulate', how: 'How it works', drag: 'Drag Lab', valid: 'Validation' };
+    const TAB_LABEL = { projects: 'Projects', dash: 'Dashboard', gantt: 'Gantt', data: 'Data', agent: 'Agent', models: 'Models', sim: 'Simulate', how: 'How it works', drag: 'Drag Lab', valid: 'Validation', assurance: 'Assurance', forensics: 'Forensics', risk: 'Risk', timecost: 'Time–Cost', reports: 'Reports' };
     const tabItem = (k) => ({ key: k, label: TAB_LABEL[k], on: st.tab === k, onClick: () => this.setState({ ...closeMenus, tab: k, tour: k === 'sim' ? st.tour : (st.tour >= 0 ? -1 : st.tour) }) });
     const labTabs = ['sim', 'how', 'drag', 'valid'].map(tabItem);
     const labCur = labTabs.find(t => t.on);
@@ -2521,7 +2524,7 @@ export default class App extends React.Component {
     const chrome = {
       switchLabel: st.datasetKey === 'custom' && c ? customLabel : DS_LABEL[st.datasetKey] || st.datasetKey,
       switchGroups, switchOpen: st.menu === 'switch', onSwitchToggle: toggleMenu('switch'),
-      mainTabs: ['projects', 'dash', 'gantt', 'data', 'agent', 'models'].map(tabItem),
+      mainTabs: ['projects', 'dash', 'gantt', 'data', 'agent', 'models', ...ANALYSIS_TABS].map(tabItem),
       labTabs, labOn: !!labCur, labLabel: labCur ? 'Lab · ' + labCur.label : 'Lab', labOpen: st.menu === 'lab', onLabToggle: toggleMenu('lab'),
       moreItems, moreOpen: st.menu === 'more', onMoreToggle: toggleMenu('more'),
       anyMenuOpen: !!(st.menu || st.exportOpen || st.twOpen), onMenusClose: () => this.setState(closeMenus),
@@ -2531,7 +2534,7 @@ export default class App extends React.Component {
 
     if (!ready) {
       return {
-        ...chrome, kpis: [], stages: [], kpiVisible: !['projects', 'how', 'valid', 'models'].includes(st.tab), statusText: 'LOADING ENGINE…', statusBg: '#EAE0CC', statusColor: '#5C6B60', refChip: '', engineStatus: 'loading engine.js…',
+        ...chrome, kpis: [], stages: [], kpiVisible: !['projects', 'how', 'valid', 'models', ...ANALYSIS_TABS].includes(st.tab), statusText: 'LOADING ENGINE…', statusBg: '#EAE0CC', statusColor: '#5C6B60', refChip: '', engineStatus: 'loading engine.js…',
         smFileRef: this.smFileRef, importError: '', onImportFile: this.onImportFile, onExportCSV: () => {}, onExportXER: () => {}, exportItems: [], exportOpen: false, onExportToggle: () => {},
         simVisible: true, dragVisible: false, dataVisible: false, validVisible: false, ganttVisible: false, prioRows: [], prioH: 10, ruleLabel: '', gw: 968, gh: 200,
         gBands: [], gGrid: [], gLinks: [], gBars: [], gMilestones: [], gLabels: [], gGhosts: [], hasDeadline: false, dlX: 0, dlLabel: '', showLinks: false,
@@ -3241,7 +3244,7 @@ export default class App extends React.Component {
 
     return {
       // chrome
-      ...chrome, kpis, stages, kpiVisible: !['projects', 'how', 'valid', 'models'].includes(st.tab), statusText, statusBg, statusColor, refChip, domainBadge,
+      ...chrome, kpis, stages, kpiVisible: !['projects', 'how', 'valid', 'models', ...ANALYSIS_TABS].includes(st.tab), statusText, statusBg, statusColor, refChip, domainBadge,
       onScenSetBaseline: this.setChangeBaselineNow,
       startDate: st.startDate, startLabel: this.fmtDate(0), onStartDate: (e) => this.setState({ startDate: e.target.value || '2024-07-15' }),
       smFileRef: this.smFileRef, importError: st.importError || '', onImportFile: this.onImportFile, onExportCSV: this.onExportCSV, onExportXER: this.onExportXER,
@@ -3417,6 +3420,21 @@ export default class App extends React.Component {
     };
   }
 
+  // One context object for every analysis screen (shape documented in analysis/context.js).
+  analysisCtx(v) {
+    const st = this.state;
+    const c = this._custom;
+    return makeAnalysisContext({
+      tab: st.tab, subState: st.sub, v, E: this.E, project: this.project, cpm: this.baseline, plan: this.leveled,
+      startDate: st.startDate, datasetKey: st.datasetKey,
+      realMeta: { name: v.switchLabel, rev: c && c.proj ? c.proj.label : '—', dataDate: (c && c.meta && c.meta.dataDate) || st.startDate, source: c ? c.kind : st.datasetKey },
+      go: (tab, sub) => this.setState(s => ({ tab, menu: null, sub: sub ? { ...s.sub, [tab]: sub } : s.sub })),
+      an: st.an,
+      setAn: (area, patch) => this.setState(s => { const prev = s.an[area] || {}; return { an: { ...s.an, [area]: { ...prev, ...(typeof patch === 'function' ? patch(prev) : patch) } } }; }),
+      toast: (text) => this.toastUndo(text),
+    });
+  }
+
   render() {
     const v = this.renderVals();
     const pv = this.projApi ? this.projVals() : null;
@@ -3427,7 +3445,8 @@ export default class App extends React.Component {
         <Header v={v} pv={pv} />
         {v.kpiVisible ? <KpiStrip v={v} /> : null}
         <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
-          {this.state.tab === 'projects' && pv ? <ProjectsHome pv={pv} /> : null}
+          {this.state.tab === 'projects' && pv ? <AnalysisShell ctx={this.analysisCtx(v)} home={<ProjectsHome pv={pv} />} /> : null}
+          {ANALYSIS_TABS.includes(this.state.tab) ? <AnalysisShell ctx={this.analysisCtx(v)} /> : null}
           {v.simVisible ? <SimulateTab v={v} /> : null}
           {v.agentVisible ? <AgentTab v={v} /> : null}
           {v.modelsVisible ? <ModelSetupTab v={v} /> : null}
