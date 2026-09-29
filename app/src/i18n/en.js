@@ -1631,6 +1631,13 @@ export default {
   'risk.wx_p80': 'Wx P80',
   'risk.x_finish_day_working_days': 'x = finish day · working days',
   'risk.yet_it_drove_completion_in': ', yet it drove completion in',
+  'risk.index_from_with_positive_float': 'index ≥ {v0}% with positive float',
+  'risk.thresholds_and_filter': 'Thresholds and filter',
+  'risk.near_critical_from': 'Near-critical from',
+  'risk.hidden_critical_from': 'Hidden critical from',
+  'risk.merge_gap_from': 'Merge gap from',
+  'risk.filter_by_id_or_name': 'Filter by ID or name',
+  'risk.no_path_matches_the_filter': 'No driving path matches the filter.',
   // shell
   'shell.area_assurance': 'Assurance',
   'shell.area_forensics': 'Forensics',

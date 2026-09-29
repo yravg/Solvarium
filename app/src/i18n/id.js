@@ -1631,6 +1631,13 @@ export default {
   'risk.wx_p80': 'Wx P80',
   'risk.x_finish_day_working_days': 'x = hari finish · hari kerja',
   'risk.yet_it_drove_completion_in': ', namun menentukan penyelesaian di',
+  'risk.index_from_with_positive_float': 'indeks ≥ {v0}% dengan float positif',
+  'risk.thresholds_and_filter': 'Ambang dan filter',
+  'risk.near_critical_from': 'Hampir kritis mulai',
+  'risk.hidden_critical_from': 'Kritis tersembunyi mulai',
+  'risk.merge_gap_from': 'Selisih merge mulai',
+  'risk.filter_by_id_or_name': 'Filter menurut ID atau nama',
+  'risk.no_path_matches_the_filter': 'Tidak ada driving path yang cocok dengan filter.',
   // shell
   'shell.area_assurance': 'Assurance',
   'shell.area_forensics': 'Forensik',

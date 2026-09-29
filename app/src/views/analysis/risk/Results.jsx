@@ -212,12 +212,17 @@ export function SsiTornado({ ctx, st, res }) {
 
 // Driving paths with criticality index and hidden-critical flags (F28). Before a run: heuristic only.
 const PG = { gridTemplateColumns: '34px minmax(0, 1fr) 150px 70px 70px 170px 120px' };
+// Thresholds and text filter for the criticality tables (Risk › Paths), kept in the analysis bag.
+export const pathThresholds = ctx => ({ nc: 10, hidden: 10, gap: 1, q: '', ...((ctx.an.risk || {}).thr || {}) });
+
 export function PathsPanel({ ctx, res, style, top = 4 }) {
   const n = res ? res.iterations : DEMO_RUN.iterations;
   let rows, other, hidden;
   if (!res) { rows = DEMO_PATHS; other = { count: 3, index: 0.01 }; hidden = DEMO_PATHS[1]; }
   else {
-    const t = pathTable(res, top);
+    const thr = pathThresholds(ctx), q = thr.q.trim().toLowerCase();
+    const t = pathTable(res, top, thr.hidden / 100);
+    if (q) t.rows = t.rows.filter(p => p.acts.some(id => (id + ' ' + (res.names[id] || '')).toLowerCase().includes(q)));
     rows = t.rows.map(p => ({ ...p, path: p.acts.join(' › '), terminal: `${p.terminal} ${res.names[p.terminal] || ''}`, flag: p.hidden ? 'hidden' : p.critical ? 'critical' : null }));
     other = t.other; hidden = rows.find(r => r.flag === 'hidden');
   }
@@ -233,6 +238,7 @@ export function PathsPanel({ ctx, res, style, top = 4 }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><div className="trk" style={{ flexGrow: 1 }}><i style={{ width: r.index * 100 + '%', background: hid ? '#D9482B' : r.flag === 'critical' ? '#14332C' : '#8A8264' }} /></div><b className="mono" style={{ fontSize: 11, width: 32, textAlign: 'right', ...(hid ? { color: '#B23A20' } : {}) }}>{pctS(r.index)}</b></div>
           <span>{hid ? <span className="tag fl sm"><span className="dot" />{tr('risk.hidden_critical')}</span> : r.flag === 'critical' ? <span className="tag sm" style={{ color: '#16261F' }}>{tr('risk.critical')}</span> : <span className="mono" style={{ color: '#B3A88C' }}>—</span>}</span></div>;
       })}
+      {!rows.length ? <div className="cap" style={{ padding: '8px 14px' }} data-testid="risk-paths-empty">{tr('risk.no_path_matches_the_filter')}</div> : null}
       {other.count ? <div className="tr" style={{ ...PG, height: 26, color: '#8A8264' }}><span className="mono">…</span><span>{tr('risk.other_paths', { count: other.count })}</span><span /><span /><span /><div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><div className="trk" style={{ flexGrow: 1 }}><i style={{ width: Math.max(1, other.index * 100) + '%', background: '#B3A88C' }} /></div><b className="mono" style={{ fontSize: 11, width: 32, textAlign: 'right' }}>{pctS(other.index)}</b></div><span /></div> : null}
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 10, padding: '10px 14px 10px 14px' }}>
         {hidden ? <div style={{ border: '1px solid #EDB8A9', borderRadius: 8, padding: '8px 12px', background: '#FBF1EC', fontSize: 11.5, lineHeight: 1.5, color: '#3E4B41' }}><span className="lbl" style={{ color: '#B23A20' }}>{tr('risk.hidden_critical_path', { n: hidden.n })}</span><br />{tr('risk.deterministic_float')}{' '}<b>+{hidden.tf} wd</b>{tr('risk.yet_it_drove_completion_in')}{' '}<b>{pctS(hidden.index)}</b>{' '}{tr('risk.of_iterations_of', { v0: Math.round(hidden.index * n).toLocaleString('en-GB'), v1: n.toLocaleString('en-GB'), v2: res ? '' : tr('risk.wet_weather_on_a1200_cladding_and_the') })}</div>
