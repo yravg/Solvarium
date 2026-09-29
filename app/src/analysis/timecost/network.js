@@ -7,23 +7,29 @@
 
 const tightOf = (res, a, p) => res.TF[a.id] <= 0 && res.TF[p.id] <= 0;
 
-/** AON: nodes {id, name, x0, x1, lane, crit, done}; links {from, to, type, lag, crit}. x in day indices. */
-export function aon(project, res, critSet, minSpan = 0) {
+/** AON: nodes {id, name, x0, x1, lane, crit, done}; links {from, to, type, lag, crit}. x in day indices.
+ *  byWbs (T-43-02): each WBS code gets its own block of lanes, in order of first start → bands [{ wbs, lane0, lanes }]. */
+export function aon(project, res, critSet, minSpan = 0, byWbs = false) {
   const acts = project.activities.filter(a => a.kind !== 'LOE');
   const byId = new Map(acts.map(a => [a.id, a]));
   const nodes = acts.map(a => ({ id: a.id, name: a.name, x0: res.S[a.id], x1: Math.max(res.F[a.id], res.S[a.id]), crit: (critSet ? critSet.has(a.id) : res.TF[a.id] <= 0) && a.status !== 'Complete', done: a.status === 'Complete', ms: a.dur === 0 }))
     .sort((p, q) => p.x0 - q.x0 || p.x1 - q.x1 || String(p.id).localeCompare(String(q.id)));
   // critical chain first on lane 0, then greedy first-fit lanes (min gap so labels fit)
-  const lanes = [];
-  const order = [...nodes.filter(n => n.crit), ...nodes.filter(n => !n.crit)];
-  for (const n of order) {
-    let l = n.crit ? 0 : 1;
-    for (;; l++) { const L = lanes[l] || (lanes[l] = []); const e = (q) => Math.max(q.x1, q.x0 + minSpan); // a label needs minSpan days of room
-      if (L.every(m => n.x0 >= e(m) || e(n) <= m.x0)) { L.push(n); n.lane = l; break; } }
-  }
+  const lanes = [], bands = [];
+  const e = (q) => Math.max(q.x1, q.x0 + minSpan); // a label needs minSpan days of room
+  const place = (n, l) => { for (;; l++) { const L = lanes[l] || (lanes[l] = []); if (L.every(m => n.x0 >= e(m) || e(n) <= m.x0)) { L.push(n); n.lane = l; return; } } };
+  if (byWbs) {
+    const groups = new Map();
+    for (const n of nodes) { const w = byId.get(n.id).wbs || ''; if (!groups.has(w)) groups.set(w, []); groups.get(w).push(n); }
+    for (const [wbs, list] of groups) {
+      const lane0 = lanes.length;
+      for (const n of [...list.filter(q => q.crit), ...list.filter(q => !q.crit)]) place(n, lane0);
+      bands.push({ wbs, lane0, lanes: lanes.length - lane0 });
+    }
+  } else for (const n of [...nodes.filter(q => q.crit), ...nodes.filter(q => !q.crit)]) place(n, n.crit ? 0 : 1);
   const links = [];
   for (const a of acts) for (const p of a.preds || []) if (byId.has(p.id)) links.push({ from: p.id, to: a.id, type: p.type || 'FS', lag: p.lag || 0, crit: (critSet ? critSet.has(a.id) && critSet.has(p.id) : tightOf(res, a, byId.get(p.id))) && a.status !== 'Complete' });
-  return { nodes, links, lanes: lanes.length };
+  return { nodes, links, lanes: lanes.length, bands };
 }
 
 /** AOA: events [{n, t}], arrows [{id, from, to, crit}] one per activity, dummies [{from, to, label}]. */
