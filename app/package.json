@@ -28,6 +28,7 @@
     "test:shell": "node scripts/test-shell.mjs",
     "test:analysis": "node scripts/test-analysis.mjs",
     "test:uncertainty": "node scripts/test-uncertainty.mjs",
+    "test:timelapse": "node scripts/test-timelapse.mjs",
     "test:montecarlo": "node scripts/test-analysis-montecarlo.mjs",
     "test:submittal": "node scripts/test-analysis-submittal.mjs",
     "test:portfolio": "node scripts/test-portfolio.mjs",
