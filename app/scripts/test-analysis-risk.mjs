@@ -148,6 +148,8 @@ export { ImportReview } from ${norm(join(here, '../src/views/analysis/risk/Input
 export { SsiTornado, EventTornado } from ${norm(join(here, '../src/views/analysis/risk/Results.jsx'))};
 export { critSource, critMarks, critBar, critColor, CritPanel } from ${norm(join(here, '../src/views/GanttCrit.jsx'))};
 export { default as GanttTab } from ${norm(join(here, '../src/views/GanttTab.jsx'))};
+export { playState, PlayBar } from ${norm(join(here, '../src/views/GanttPlay.jsx'))};
+export { tick as playTick } from ${norm(join(here, '../src/analysis/timecost/playback.js'))};
 export { uncertaintyToWorkbook, readUncertaintyWorkbook } from ${norm(join(here, '../src/io/xlsxGantt.js'))};`);
 const out = join(tmp, 'bundle.mjs');
 let M = null;
@@ -525,6 +527,26 @@ console.log('F28 Gantt criticality colour mode (T-49-02/10)');
   const tree = M.CritPanel({ ctx: pc, src: fake }), find = (n, id) => !n || typeof n !== 'object' ? null : n.props && n.props['data-testid'] === id ? n : [].concat(n.props ? n.props.children : n).flat(9).reduce((a, c) => a || find(c, id), null);
   calls.length = 0; find(tree, 'crit-path-0').props.onClick();
   ok(picked === 0 && calls.join() === 'select:' + id0 + ',gantt:2', 'clicking a driving path marks it and selects its activities in the Gantt (' + calls.join() + ')'); }
+
+console.log('F23 Gantt playback bar (T-44-01)');
+{ let an = {}; const cpm = solveCPM(P);
+  const pctx = () => makeAnalysisContext({ tab: 'gantt', subState: {}, go: () => {}, v: {}, E: null, project: P, cpm, datasetKey: 'custom', startDate: '2026-01-05', realMeta: { name: 'Play' }, an,
+    setAn: (k, patch) => { an = { ...an, [k]: { ...an[k], ...patch } }; }, toast: () => {} });
+  const idle = txt(M.renderToString(M.createElement(M.PlayBar, { ctx: pctx() })));
+  ok(/Play/.test(idle) && /Reset/.test(idle) && idle.includes('1 day/s') && idle.includes('1 week/s') && idle.includes('1 month/s') && idle.includes('—'), 'playback bar has Play, step, Reset, the three speeds and an empty date readout when idle');
+  const t0 = P.dataDate | 0, t1 = cpm.makespan;
+  M.playState(pctx()).play();
+  ok(an.timecost.playing === true && an.timecost.playT === t0 && an.timecost.playEnd === t1 && an.timecost.playDay0 === '2026-01-05', 'Play starts at the project start and runs to the finish on the Gantt day grid');
+  ok(txt(M.renderToString(M.createElement(M.PlayBar, { ctx: pctx() }))).includes('Pause'), 'while playing the button reads Pause');
+  M.playState(pctx()).speed(1); M.playState(pctx()).play();
+  ok(an.timecost.playing === false && an.timecost.playStep === 1, 'Pause freezes playback; the speed selector sets one day per second');
+  M.playState(pctx()).fwd(); M.playState(pctx()).fwd(); M.playState(pctx()).back();
+  ok(an.timecost.playT === t0 + 1 && /^\d\d\/\d\d\/20\d\d$/.test(M.playState(pctx()).date), 'Step forward and back move by the chosen step and the readout shows the date (' + M.playState(pctx()).date + ')');
+  ok(M.playTick(t1 - 3, t1, 30) === t1 && M.playTick(4, 100, 1) === 5 && M.playTick(4, 100) === 11, 'clock tick moves by the chosen step and stops at the finish');
+  M.playState(pctx()).fwd(); an = { timecost: { ...an.timecost, playT: t1 } }; M.playState(pctx()).play();
+  ok(an.timecost.playT === t0 && an.timecost.playing, 'Play at the finish restarts from the project start');
+  M.playState(pctx()).reset();
+  ok(an.timecost.playT === null && !an.timecost.playing && M.playState({ ...pctx(), project: { ...P, activities: [] } }) === null, 'Reset clears the line; an empty project shows no bar'); }
 
 console.log('F27 tornado clicks (T-48-11)');
 { const calls = []; let an = { risk: { result: real } };

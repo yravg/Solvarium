@@ -3,6 +3,7 @@ import sx from '../util/sx.js';
 import TimelineView from './TimelineView.jsx';
 import { critSource, critMarks, critBar, critLegend, CritPanel } from './GanttCrit.jsx';
 import { tr } from '../i18n/index.js';
+import { PlayBar } from './GanttPlay.jsx';
 
 const mono = "'IBM Plex Mono',monospace";
 
@@ -75,6 +76,7 @@ export default function GanttTab({ v, ctx }) {
             {v.gtZoomChips.map(z => <button key={z.key} onClick={z.onClick} style={sx(z.style)}>{z.label}</button>)}
           </div>
         </div>
+        {ctx && v.gtActMode ? <PlayBar ctx={ctx} /> : null}
 
         {v.gtTlMode ? (
           <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
