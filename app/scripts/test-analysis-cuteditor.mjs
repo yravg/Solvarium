@@ -48,7 +48,8 @@ const p = (f) => JSON.stringify(join(here, f).split(String.fromCharCode(92)).joi
 writeFileSync(entry, `export { default as TC } from ${p('../src/views/analysis/timecost/index.js')};
 export { makeAnalysisContext } from ${p('../src/analysis/context.js')};
 export { renderToString } from 'react-dom/server';
-export { createElement } from 'react';`);
+export { createElement } from 'react';
+export { emptyReason } from ${p('../src/views/analysis/timecost/Crash.jsx')};`);
 const out = join(tmp, 'bundle.mjs');
 await build({ entryPoints: [entry], bundle: true, format: 'esm', platform: 'node', outfile: out, jsx: 'automatic', loader: { '.js': 'jsx' }, external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'error' });
 const M = await import(pathToFileURL(out).href);
@@ -60,6 +61,13 @@ console.log('T-42-02 cut editor on the crash screen');
 ok(h.includes('data-testid="tc-cut-editor"') && h.includes('data-testid="tc-cut-threshold"'), 'the acceleration box has the cut editor and its threshold');
 ok((h.match(/data-testid="tc-cut-row"/g) || []).length === c5.length, `one editor row per near-critical activity (${c5.length})`);
 ok(!h.includes('tc-cut-error'), 'no input errors at first');
+
+console.log('T-41-05 empty state, log end and save dialog');
+const ER = M.emptyReason;
+ok(ER({ coverage: 'none', applied: 1, projected: 5 }) === 'cost' && ER({ coverage: 'full', applied: 1, projected: 1 }) === 'limits', 'no cost data or no crash limits: empty state with the reason');
+ok(ER({ coverage: 'full', applied: 1, projected: 4 }) === null && ER({ coverage: 'none', applied: 1, projected: 4, demo: true }) === null && ER({ coverage: 'none', applied: 3, projected: 4 }) === null && ER({ coverage: 'full', applied: 1, projected: 1, hard: true }) === null, 'curve drawn when priced, on the demo, after applied steps, or when a hard constraint blocks (own message)');
+ok(!h.includes('data-testid="tc-empty"') && h.includes('data-testid="tc-log-end"'), 'the demo draws the curve and the log ends with the no-further-crashing line');
+ok(h.includes('data-testid="tc-save-scenario"') && !h.includes('tc-save-dialog'), 'Save as scenario opens a dialog on click (closed at first)');
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);

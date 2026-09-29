@@ -17,11 +17,21 @@ const CUT = '52px minmax(0, 1fr) 48px 54px 44px 44px 50px 50px 150px 110px';
 const tagSm = { height: 18, padding: '0 7px', fontSize: 9.5, letterSpacing: '.04em' };
 const mini = { height: 18, width: 20, padding: 0, justifyContent: 'center' };
 
+// T-41-05 · why the curve cannot be drawn on a real project: 'cost' (no cost on the driving path) or 'limits'
+// (nothing can be shortened: no crash limits). null = draw it. The demo and an applied history always draw.
+export function emptyReason({ coverage, applied, projected, hard, demo }) {
+  if (demo || applied > 1 || hard) return null;
+  if (coverage === 'none') return 'cost';
+  return projected < 2 ? 'limits' : null;
+}
+
 export default function Crash({ ctx }) {
   const C = useCrash(ctx);
   const { mo, model, hist, cur, full, setHist } = C;
   const [cutBy, setCutBy] = useState({});
   const [scOpen, setScOpen] = useState(false);
+  const [naming, setNaming] = useState(null); // Save as scenario dialog: the name being typed, null = closed
+  const [nameErr, setNameErr] = useState(false);
   const names = Object.fromEntries(mo.project.activities.map(a => [a.id, a.name]));
   const defCal = mo.project.calendars[mo.project.defaultCal];
   const applied = cur.log, projected = full[full.length - 1].log;
@@ -39,11 +49,17 @@ export default function Crash({ ctx }) {
   const placeholder = mo.inputs.demo;
   const hard = hist.length === 1 && cur.stop && /hard constraint/.test(cur.stop);
 
+  const openSave = () => { setNameErr(false); setNaming(tr('timecost.crash_wd', { wd: now.wd, v1: now.total == null ? 'no cost' : k(now.total) })); };
   const saveSc = () => {
-    const sc = scenarioRecord({ name: tr('timecost.crash_wd', { wd: now.wd, v1: now.total == null ? 'no cost' : k(now.total) }), rev: mo.rev, inputs: mo.inputs, state: cur });
-    saveScenario(mo.projectId, sc, mo.cid);
-    ctx.toast && ctx.toast(tr('timecost.saved_scenario', { name: sc.name }));
+    if (!String(naming || '').trim()) { setNameErr(true); return; }
+    try {
+      const sc = scenarioRecord({ name: naming, rev: mo.rev, inputs: mo.inputs, state: cur });
+      saveScenario(mo.projectId, sc, mo.cid);
+      setNaming(null);
+      ctx.toast && ctx.toast(tr('timecost.saved_scenario', { name: sc.name }));
+    } catch (e) { ctx.toast && ctx.toast(tr('timecost.scenario_not_saved', { message: e.message })); }
   };
+  const empty = emptyReason({ coverage: model.coverage, applied: applied.length, projected: projected.length, hard, demo: placeholder || ctx.isDemo });
   const openSc = (sc) => {
     const price = priceProject(mo.project, mo.cpm, sc.inputs, null);
     const m2 = crashModel(mo.project, sc.inputs, { normalDirect: price.direct, coverage: price.coverage.state });
@@ -86,8 +102,19 @@ export default function Crash({ ctx }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span className="mono" style={{ width: 270, fontSize: 9, lineHeight: 1.3, color: '#8A8264', textAlign: 'right' }}>{tr('timecost.set_in_project_setup_by_the_planner')}</span>
             {scenarios.length > 0 && <button className="btn sm" type="button" onClick={() => setScOpen(o => !o)}>{tr('timecost.scenarios', { length: scenarios.length })}</button>}
-            <button className="btn primary" type="button" onClick={saveSc} data-testid="tc-save-scenario">{tr('timecost.save_as_scenario')}</button>
+            <button className="btn primary" type="button" onClick={openSave} data-testid="tc-save-scenario">{tr('timecost.save_as_scenario')}</button>
           </div>
+          {naming != null && (
+            <div className="panel" role="dialog" aria-label={tr('timecost.save_as_scenario')} data-testid="tc-save-dialog" style={{ position: 'absolute', top: '100%', right: 0, zIndex: 6, width: 320, padding: 12, display: 'flex', flexDirection: 'column', gap: 8, boxShadow: '0 8px 24px rgba(0,0,0,.12)' }}>
+              <label className="lbl" htmlFor="tc-save-name">{tr('timecost.scenario_name')}</label>
+              <input id="tc-save-name" className="inp" autoFocus value={naming} onChange={e => { setNaming(e.target.value); setNameErr(false); }} onKeyDown={e => { if (e.key === 'Enter') saveSc(); if (e.key === 'Escape') setNaming(null); }} data-testid="tc-save-name" style={nameErr ? { borderColor: '#D9482B' } : null} />
+              {nameErr && <span className="cap" style={{ color: '#B4451F' }} data-testid="tc-save-error">{tr('timecost.scenario_name_required')}</span>}
+              <span className="cap">{tr('timecost.scenario_saves', { wd: now.wd, steps: applied.length - 1 })}</span>
+              <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
+                <button className="btn ghost sm" type="button" onClick={() => setNaming(null)}>{tr('timecost.cancel')}</button>
+                <button className="btn primary sm" type="button" onClick={saveSc} data-testid="tc-save-confirm">{tr('timecost.save')}</button>
+              </div>
+            </div>)}
           {scOpen && (
             <div className="panel" style={{ position: 'absolute', top: '100%', right: 0, zIndex: 5, minWidth: 320, boxShadow: '0 8px 24px rgba(0,0,0,.12)' }}>
               {scenarios.map(sc => <div key={sc.id} className="tr" style={{ gridTemplateColumns: 'minmax(0,1fr) 60px', cursor: 'pointer' }} onClick={() => openSc(sc)}><span>{sc.name}</span><span className="m">{sc.rev}</span></div>)}
@@ -108,7 +135,13 @@ export default function Crash({ ctx }) {
             <button className="btn ink sm" type="button" disabled={!!cur.stop} onClick={() => push([full[1]].filter(Boolean))} data-testid="tc-step">{tr('timecost.crash_one_step')}</button>
             <button className="btn ink sm" type="button" disabled={!lc || lc.step <= now.step} onClick={toLeast} data-testid="tc-least">{tr('timecost.to_least_cost')}</button>
             <button className="btn sm" type="button" disabled={full.length < 2} onClick={() => push(full.slice(1))} data-testid="tc-full">{tr('timecost.fully_crash')}</button></div>
-          <Curve applied={applied} projected={projected} lc={lc} ld={ld} now={now} fin={fin} mo={mo} main={main} defCal={defCal} />
+          {empty ? (
+            <div data-testid="tc-empty" style={{ flexGrow: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 24, textAlign: 'center' }}>
+              <b style={{ fontSize: 13 }}>{tr(empty === 'cost' ? 'timecost.empty_no_cost_title' : 'timecost.empty_no_limits_title')}</b>
+              <span className="cap" style={{ maxWidth: 440 }}>{tr(empty === 'cost' ? 'timecost.empty_no_cost' : 'timecost.empty_no_limits')}</span>
+              <SetInSetup ctx={ctx} field={empty === 'cost' ? 'costs' : 'crashLimitPct'} label={tr('timecost.open_data_setup')} />
+            </div>
+          ) : <Curve applied={applied} projected={projected} lc={lc} ld={ld} now={now} fin={fin} mo={mo} main={main} defCal={defCal} />}
           {!main && <div className="cap" data-testid="tc-no-contract" style={{ padding: '2px 14px', color: '#9A6E12' }}>{tr('timecost.contract_date_not_set')}{' '}<button type="button" className="mono" onClick={() => ctx.go('forensics', 'eot')} style={{ border: 0, background: 'none', padding: 0, cursor: 'pointer', color: '#9A6E12', fontSize: 'inherit', textDecoration: 'underline dotted' }}>‹{tr('timecost.open_eot_register')}›</button></div>}
           <div className="mono" style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '4px 14px 8px', fontSize: 10.5, color: '#5C6B60', flexWrap: 'wrap' }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><i style={{ width: 16, height: 2, background: '#14332C', display: 'inline-block' }} />{tr('timecost.applied')}</span>
@@ -132,7 +165,7 @@ export default function Crash({ ctx }) {
             {applied.slice(1).map(r => <LogRow key={'a' + r.step} r={r} names={names} lc={lc} ld={ld} sel={r.step === now.step} onPick={pick} />)}
             {projected.length > applied.length && <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 14px 2px' }}><span className="lbl">{tr('timecost.projected_from_step', { step: now.step })}</span><div style={{ flexGrow: 1, borderTop: '1px dashed #D8CDB8' }} /></div>}
             {projected.slice(applied.length).map(r => <LogRow key={'p' + r.step} r={r} names={names} lc={lc} ld={ld} projected onPick={pick} />)}
-            {(full[full.length - 1].stop || cur.stop) && <div className="mono" style={{ padding: '4px 14px', fontSize: 9.5, color: '#8A8264' }}>{tr('timecost.stops', { v0: cur.stop || full[full.length - 1].stop })}</div>}
+            {(full[full.length - 1].stop || cur.stop) && <div className="mono" data-testid="tc-log-end" style={{ padding: '4px 14px', fontSize: 9.5, color: '#8A8264' }}><b style={{ color: '#3E4B41' }}>{tr('timecost.no_further_crashing')}</b> · {tr('timecost.stops', { v0: cur.stop || full[full.length - 1].stop })}</div>}
           </div>
           <Acceleration ctx={ctx} C={C} />
         </div>
