@@ -40,6 +40,15 @@ export function ldDate(ms) {
 // contract-date view for other screens (CPLI, LD exposure, time–cost): read-only copies
 export const contractDates = (reg) => ((withNoticeDefault(reg) || {}).milestones || []).map(ms => ({ id: ms.id, act: ms.act, name: ms.name, contract: ms.contract, ld: ldDate(ms).iso }));
 
+// Read-only contract-dates selector for other screens. The governing milestone is reg.governing (a milestone id)
+// when set, else the milestone linked to the schedule's finish activity; nothing is guessed from the schedule.
+// → frozen { milestone, ldDate (LD exposure), cpliDate (CPLI contract date), deadline (time–cost), all } — nulls when not set.
+export function contractSelector(reg, finishId) {
+  const all = contractDates(reg).filter(m => m.contract).map(m => Object.freeze(m));
+  const g = (reg && reg.governing && all.find(m => m.id === reg.governing)) || (finishId && all.find(m => m.act === finishId)) || null;
+  return Object.freeze({ milestone: g, ldDate: g ? g.ld : null, cpliDate: g ? g.contract : null, deadline: g ? g.ld : null, all: Object.freeze(all) });
+}
+
 const KEY = 'schedmate.forensics.eot.v1:';
 export function loadRegister(key) {
   try { const v = localStorage.getItem(KEY + key); return v ? JSON.parse(v) : null; } catch { return null; }
