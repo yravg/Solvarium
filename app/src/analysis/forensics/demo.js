@@ -85,6 +85,15 @@ export const HALFSTEP_CHANGES = { counts: { added: 1, deleted: 0, logic: 2, dura
   { kind: 'logic', id: 'A1260 → A1270', item: 'Landscaping → Snagging', field: 'Type', a: 'SS', b: 'FS', note: '' },
   { kind: 'duration', id: 'A1270', item: 'Snagging', field: 'Duration', a: '4 d', b: '6 d', note: '' },
 ] };
+// Past half-step analyses (records as saved by saveHalfStep), newest first
+const hsRec = (id, at, A, dA, B, dB, fin, P, R, changes) => ({ id, v: 1, at, baseline: { cid: null, label: A, dataDate: dA }, current: { cid: null, label: B, dataDate: dB }, milestones: ['A1300'],
+  finish: { id: 'A1300', name: 'Handover', a: fin[0], s: fin[1], b: fin[2], progress: P, revision: R, total: P + R, finish: true },
+  rows: [{ id: 'A1300', name: 'Handover', a: fin[0], s: fin[1], b: fin[2], progress: P, revision: R, total: P + R, finish: true }], optionsChanged: null, changes,
+  counts: { added: 0, deleted: 0, logic: 0, duration: 0, constraint: 0, calendar: 0, ...Object.fromEntries(changes.map(c => [c.kind, changes.filter(x => x.kind === c.kind).length])) } });
+export const HALFSTEP_PAST = [
+  hsRec(2, '2024-10-16T09:12:00Z', 'rev 06', '2024-09-30', 'rev 07', '2024-10-15', ['2024-11-29', '2024-12-03', '2024-12-06'], 2, 3, HALFSTEP_CHANGES.changes),
+  hsRec(1, '2024-10-01T08:40:00Z', 'rev 05', '2024-09-13', 'rev 06', '2024-09-30', ['2024-11-28', '2024-11-28', '2024-11-29'], 0, 1, [{ kind: 'duration', id: 'A1260', item: 'Landscaping', field: 'Duration', a: '6 d', b: '7 d', note: '' }]),
+];
 export const HALFSTEP = {
   w: 'W6', A: 'rev 06', B: 'rev 07', ref: 'rev 01 finish 21/11/2024',
   bars: { a: 6, p: 2, r: 3, b: 11 }, aFin: '29/11/2024', sFin: '03/12/2024', bFin: '06/12/2024', progress: 2, revision: 3, total: 5,
