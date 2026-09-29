@@ -143,7 +143,9 @@ export { saveScenario, loadScenarios } from ${norm(join(here, '../src/views/anal
 export { records } from ${norm(join(here, '../src/analysis/timecost/model.js'))};
 export { registerStore } from ${norm(join(here, '../src/analysis/risk/register.js'))};
 export { isStale, projectChanged, cancelRun, saveInputs, savedInputs, riskState } from ${norm(join(here, '../src/views/analysis/risk/common.jsx'))};
-export { default as DataTab } from ${norm(join(here, '../src/views/DataTab.jsx'))};`);
+export { default as DataTab } from ${norm(join(here, '../src/views/DataTab.jsx'))};
+export { ImportReview } from ${norm(join(here, '../src/views/analysis/risk/Inputs.jsx'))};
+export { uncertaintyToWorkbook, readUncertaintyWorkbook } from ${norm(join(here, '../src/io/xlsxGantt.js'))};`);
 const out = join(tmp, 'bundle.mjs');
 let M = null;
 try {
@@ -490,6 +492,14 @@ console.log('F25 ranges on the Data tab (T-46-01/04/07)');
   ok(/Show deterministic only/.test(h), 'deterministic-only filter is offered');
   const e = M.renderToString(M.createElement(M.DataTab, { v: { ...rv, dActsRo: [] }, ctx: makeAnalysisContext({ tab: 'data', subState: {}, go: () => {}, v: {}, E: null, project: { ...P, activities: [] }, cpm: null, datasetKey: 'custom', realMeta: { name: 'Empty' }, an: {}, setAn: () => {}, toast: () => {} }) }));
   ok(/No activities yet: add or import a schedule first/.test(e) && !/unc-counter/.test(e), 'an empty project shows the add-or-import message instead of the columns');
+  // Excel import review (T-46-03/09): parsed rows and per-row skip reasons, applied through the same store as Save
+  const live2 = P.activities.filter(a => a.status !== 'Complete' && a.kind !== 'LOE' && a.dur > 0);
+  const wb = M.uncertaintyToWorkbook(P, { [live2[1].id]: { o: 1, ml: live2[1].dur, p: live2[1].dur + 2, dist: 'tri' }, [live2[2].id]: { o: 9, ml: 1, p: 12 } });
+  const rv2 = M.readUncertaintyWorkbook(wb, P);
+  const rh = M.renderToString(M.createElement(M.ImportReview, { review: { name: 'ranges.xlsx', rows: rv2.rows, skipped: [...rv2.skipped, { row: 40, id: 'ZZ9', reason: 'unknown' }] }, onApply: () => {}, onCancel: () => {} }));
+  ok(rv2.rows.length === 1 && /ranges.xlsx · <!-- -->?1<!-- -->? rows to apply · <!-- -->?2<!-- -->? skipped|ranges.xlsx · 1 rows to apply · 2 skipped/.test(rh) && (rh.match(/data-testid="risk-import-skip"/g) || []).length === 2
+    && /O \(9\) is greater than ML \(1\)/.test(rh) && /Activity ID is not in this schedule/.test(rh) && /Apply <!-- -->?1<!-- -->? ranges|Apply 1 ranges/.test(rh), 'import review lists the rows to apply and each skipped row with its reason');
+  ok(M.saveInputs(dctx('Alpha'), { ...M.savedInputs(dctx('Alpha')), ...Object.fromEntries(rv2.rows.map(r => [r.id, r])) }) && M.savedInputs(dctx('Alpha'))[live2[1].id].p === live2[1].dur + 2 && P.activities.map(a => a.dur).join() === durs, 'applied Excel ranges persist and leave planned durations alone');
   delete globalThis.localStorage; }
 { const E = await import('../src/engine/engine.js'), { readFileSync } = await import('fs');
   ok(E.solveCPM(E.buildJ30()).makespan === 38, 'engine self-test: j30 CPM 38');
