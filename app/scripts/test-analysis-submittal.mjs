@@ -1,7 +1,7 @@
 // Submittal gate suite (T-57-06): scheme scores → disposition and deficiency list. Usage: npm run test:submittal
 import * as E from '../src/engine/engine.js';
 import { runDcma } from '../src/agent/dcma.js';
-import { scoreSubmission, deficiencyCsv, deficiencyMd, DEFAULT_GATES, submittalStore, submittalRecord, checkGates, SUBMITTAL_CAP } from '../src/analysis/reports/portfolio.js';
+import { scoreSubmission, deficiencyCsv, deficiencyMd, deficiencyText, DEFAULT_GATES, submittalStore, submittalRecord, checkGates, SUBMITTAL_CAP } from '../src/analysis/reports/portfolio.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -24,6 +24,7 @@ ok(d0.threshold === 0 && d0.value === 14, 'line carries the threshold and the me
 ok(d0.ids.length === 10 && d0.more === 4, 'at most 10 example IDs, with the rest counted');
 const csv = deficiencyCsv(hs, { name: 'X', rev: 'r1' }), md = deficiencyMd(hs, { name: 'X', rev: 'r1' });
 ok(/Threshold,Measured/.test(csv) && /A1 A2 .* \+4/.test(csv), 'CSV has threshold, measured and IDs');
+{ const tx = deficiencyText(hs, { name: 'X', rev: 'r1' }); ok(/^Deficiencies · X · r1/.test(tx) && tx.split('\n')[3].startsWith('[Hard stop]') && /IDs: A1 A2 .* \+4/.test(tx) && !/[|*]/.test(tx), 'plain-text copy: hard stop first, IDs, no Markdown marks (' + tx.length + ' characters)'); }
 ok(/\*\*Hard stop\*\*/.test(md) && md.split('\n').filter(l => l.startsWith('| ')).length === hs.deficiencies.length + 1, 'Markdown table: one row per deficiency, hard stop tagged');
 
 console.log('stored records');
