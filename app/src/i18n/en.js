@@ -2370,4 +2370,7 @@ export default {
   'forensics.hs_err_same_date': "Both updates have the same data date ({date}).",
   'forensics.hs_err_reversed': "Current data date ({cur}) is earlier than Baseline ({base})",
   'forensics.hs_err_no_shared': "The two updates share no activity IDs.",
+  'timecost.no_wbs': "(no WBS)",
+  'timecost.wbs_band': "WBS band",
+  'timecost.wbs_bands': "WBS bands",
 };
