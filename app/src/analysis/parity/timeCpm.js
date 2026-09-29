@@ -112,7 +112,9 @@ function prepared(net) {
   if (net._prep) return net._prep;
   const n = net.tasks.length;
   const isLoe = (i) => net.tasks[i].type === 'loe' || net.tasks[i].type === 'wbs';
-  const drive = net.links.filter(l => !isLoe(l.from) && !isLoe(l.to)); // LOE / WBS summary never drive
+  // LOE / WBS summary never drive; a completed activity keeps its actual dates, so links into it
+  // carry no logic (P6 schedules files whose only loops run through completed work)
+  const drive = net.links.filter(l => !isLoe(l.from) && !isLoe(l.to) && net.tasks[l.to].status !== 'Complete');
   const order = topoOrder(n, drive);
   const pred = Array.from({ length: n }, () => []), succ = Array.from({ length: n }, () => []);
   for (const l of drive) { pred[l.to].push(l); succ[l.from].push(l); }
