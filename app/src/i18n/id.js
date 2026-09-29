@@ -858,6 +858,8 @@ export default {
   'quality.redundant_links': 'Relasi berlebih',
   'quality.reject': 'Tolak',
   'quality.reject_all_pending': 'Tolak semua yang menunggu',
+  'quality.accept_all_n': 'Terima semua {n}',
+  'quality.reject_all_n': 'Tolak semua {n}',
   'quality.rejected': 'ditolak {v0}',
   'quality.relationships_constraints': 'Relasi & constraint',
   'quality.remove': 'Hapus ',

@@ -64,7 +64,9 @@ export default function Cleanse({ ctx }) {
     if (s) next[id] = { st: s, at: nowTxt() }; else delete next[id];
     if (ctx.isDemo) setLocal(next); else put({ decisions: next });
   };
-  const rejectAll = () => { const next = { ...decisions }; for (const p of base.props) if (st(p.id) === 'pending') next[p.id] = { st: 'rejected', at: nowTxt() }; ctx.isDemo ? setLocal(next) : put({ decisions: next }); };
+  // Decide every pending proposal at once, or only those of one rule.
+  const bulk = (to, rule) => { const next = { ...decisions }; for (const p of base.props) if (st(p.id) === 'pending' && (!rule || p.rule === rule)) next[p.id] = { st: to, at: nowTxt() }; ctx.isDemo ? setLocal(next) : put({ decisions: next }); };
+  const rejectAll = () => bulk('rejected');
   const toggleRule = k => { if (ctx.isDemo) return ctx.toast(tr('quality.demo_project_rules_run_on_your_own')); const n = new Set(off); n.has(k) ? n.delete(k) : n.add(k); put({ off: [...n] }); };
 
   const before = base.before, acc = base.demo ? base.accepted : scored.acc, after = base.demo ? base.after : scored.after;
@@ -118,10 +120,15 @@ export default function Cleanse({ ctx }) {
         <div className="tr" style={{ gridTemplateColumns: '12px minmax(0, 1fr) 40px 44px', height: 22, padding: '0 14px' }}><span /><span className="th">{tr('quality.rule_proposes')}</span><span className="th" style={{ textAlign: 'right' }}>{tr('quality.found')}</span><span className="th" style={{ textAlign: 'right' }}>{tr('quality.gain')}</span></div>
         {RULES.map(r => {
           const n = base.found[r.key] || 0, g = r.report ? null : base.ruleGain[r.key] || '—';
+          const pendN = base.props.filter(p => p.rule === r.key && st(p.id) === 'pending').length;
           return (
             <div key={r.key} className="tr" style={{ gridTemplateColumns: '12px minmax(0, 1fr) 40px 44px', padding: '6px 14px', minHeight: 44, boxSizing: 'border-box' }} data-testid={'cleanse-rule-' + r.key}>
               <span className={'cb' + (off.has(r.key) ? '' : ' on')} onClick={() => toggleRule(r.key)} style={{ cursor: 'pointer' }} />
-              <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}><b style={{ fontSize: 12, fontWeight: 600 }}>{r.name}</b><span className="code" style={{ fontSize: 10, lineHeight: 1.35 }}>{(base.ruleDesc && base.ruleDesc[r.key]) || r.desc}</span></span>
+              <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}><b style={{ fontSize: 12, fontWeight: 600 }}>{r.name}</b><span className="code" style={{ fontSize: 10, lineHeight: 1.35 }}>{(base.ruleDesc && base.ruleDesc[r.key]) || r.desc}</span>
+                {pendN && !r.report ? <span style={{ display: 'flex', gap: 10 }} data-testid={'cleanse-bulk-' + r.key}>
+                  <button type="button" className="lnk m" style={{ fontSize: 10, color: '#2F6B4F' }} onClick={() => bulk('accepted', r.key)}>{tr('quality.accept_all_n', { n: pendN })}</button>
+                  <button type="button" className="lnk m" style={{ fontSize: 10, color: '#8A8264' }} onClick={() => bulk('rejected', r.key)}>{tr('quality.reject_all_n', { n: pendN })}</button>
+                </span> : null}</span>
               <span className="mono" style={{ fontSize: 13, fontWeight: 600, textAlign: 'right', ...(n ? {} : { color: '#B3A88C' }) }}>{n}</span>
               {r.report ? <span className="mono" style={{ fontSize: 9.5, color: '#B63A20', textAlign: 'right', lineHeight: 1.2 }}>{tr('quality.report')}<br />{tr('quality.only')}</span>
                 : <span className="mono" style={{ fontSize: 11.5, textAlign: 'right', ...(!n || g === '—' ? { color: '#B3A88C' } : /^\+/.test(g) ? { fontWeight: 600, color: '#2F6B4F' } : { fontWeight: 600, color: '#8A8264' }) }}>{n ? g : '—'}</span>}
