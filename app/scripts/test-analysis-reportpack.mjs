@@ -1,6 +1,9 @@
 // F37 report pack: source block, manifest, recent exports. Usage: node scripts/test-analysis-reportpack.mjs
 import { sourceBlock, checkSource, sourceRows, sourceHtml, sourceMd, manifest, recentExports, parityLabel, RECENT_CAP, MANIFEST_SCHEMA } from '../src/analysis/reports/manifest.js';
 
+import * as E from '../src/engine/engine.js';
+import { facts, traced, narrative, stamp, execHtml, riskHtml, dcmaHtml, dcmaIds, forensicHtml, forensicIds, simFacts } from '../src/analysis/reports/pack.js';
+
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
@@ -31,6 +34,30 @@ ok(re.list().length === RECENT_CAP && re.list()[0].name === '29.html', 'capped a
 ok(recentExports({ getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); } }).add({ report: 'exec' }).length === 1, 'blocked storage: no throw');
 st.setItem('schedmate.reports.recent', '{bad'); ok(re.list().length === 0, 'corrupt value reads as empty');
 ok(re.clear().length === 0 && re.list().length === 0, 'clear');
+
+console.log('T-59-07 PDF-ready HTML');
+{
+  const START = '2024-07-01', m2 = { ...meta, startDate: START };
+  const cur = E.datasets.construction(); cur.activities = cur.activities.map(a => (a.dur > 3 ? { ...a, dur: a.dur + 2 } : a));
+  const F = facts(E, cur, START, { project: E.datasets.construction(), label: 'Update 1' });
+  const st = stamp(m2, { state: 'passed', mismatches: 0 }, T(2026, 9, 29, 10, 12));
+  const blk = (ids) => sourceBlock({ projectCode: 'RIV30', meta: m2, parity: { state: 'passed' }, activityIds: ids, now: T(2026, 9, 29, 10, 12) });
+  const pdfReady = (h) => /@page\{size:A4/.test(h) && /thead\{display:table-header-group\}/.test(h) && /<footer>Update 2 · DD 15\/10\/2024 08:00 · parity passed/.test(h);
+  const firstIsSource = (h) => h.indexOf('class="source"') > -1 && h.indexOf('class="source"') < h.indexOf('<h1>');
+  const d = dcmaHtml(cur, F, st, blk(dcmaIds(F)));
+  const flagged = F.findings.find(f => f.status !== 'pass' && f.ids && f.ids.length);
+  ok(pdfReady(d) && firstIsSource(d) && d.includes('<th>Project</th><td>RIV30</td>'), 'DCMA: printable page, source block first, footer stamp');
+  ok(F.findings.every(f => d.includes(f.title.replace(/&/g, '&amp;').replace(/</g, '&lt;'))) && (!flagged || d.includes(flagged.ids.join(' '))), 'DCMA: every check listed with its offending activity IDs');
+  const fx = forensicHtml(cur, m2, F, st, { block: blk(forensicIds(cur, F)), halfStep: { at: 'T', baseline: { label: 'Update 1' }, current: { label: 'Update 2' }, rows: [{ id: 'A30', name: 'Handover', progress: 1, revision: 2, total: 3 }] }, tia: { name: 'TIA 1', events: ['E1'], total: 4, mode: 'sequential', rows: [['Window', 'Event'], ['W1', 'E1']] } });
+  ok(pdfReady(fx) && firstIsSource(fx) && /MIP 3\.3/.test(fx) && /MIP 3\.4/.test(fx) && /MIP 3\.6\/3\.7/.test(fx), 'forensic: printable, source block first, diff / half-step / TIA with MIP labels');
+  const movedId = forensicIds(cur, F)[0];
+  ok(movedId && fx.includes('<td>' + movedId + '</td>') && fx.includes('<b>+' + F.attr.totalWd + '</b>'), 'forensic: moved activities by ID, attribution totals the slip');
+  ok(forensicHtml(cur, m2, facts(E, cur, START, null), st) === null, 'forensic: no previous revision → nothing to generate');
+  const ex = execHtml(narrative(cur, m2, F, null), traced(cur, F, null), st, null, blk(['A1']));
+  const sim = simFacts({ ok: true, finish: [[100, 110, 120]], crit: { A25: 0.8 }, iterations: 3, seed: 1 }, START);
+  const rk = riskHtml(cur, m2, sim, st, blk(['A25']));
+  ok(pdfReady(ex) && firstIsSource(ex) && pdfReady(rk) && firstIsSource(rk), 'executive summary and risk package: printable with the source block first');
+}
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);

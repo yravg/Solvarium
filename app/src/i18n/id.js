@@ -1151,6 +1151,7 @@ export default {
   'reports.report_pack': 'Paket laporan',
   'reports.review_before_issue': 'Tinjau sebelum terbit',
   'reports.reviewed': 'Ditinjau · {at}',
+  'reports.needs_a_second_revision': 'Perlu revisi kedua untuk dibandingkan.',
   'reports.banner_review': 'Draf: periksa setiap temuan terhadap sumbernya sebelum diterbitkan.',
   'reports.banner_issued': 'Diterbitkan {at} oleh {by}. Dikunci: hasil yang lebih baru tidak mengubahnya.',
   'reports.banner_stale': 'Sumber berubah setelah ditinjau: {sources}. Buang dan susun draf lagi untuk memakainya.',

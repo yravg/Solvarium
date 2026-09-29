@@ -6,12 +6,13 @@ import { writeXlsx } from '../forensics/xlsx.js';
 import { CATEGORIES, isoAdd, dmy } from './portfolio.js';
 import { fmtDmyHm } from './plan.js';
 import { loopBlock, runGuards, logicIntegrityMd } from '../quality/integrity.js';
+import { sourceHtml } from './manifest.js';
 
 export const VERSION = 'SchedMate 1.1.0'; // keep equal to package.json "version" (test-analysis-reports checks it)
 export const PACKS = [
   { key: 'exec', name: 'Executive summary', fmt: 'PDF · HTML', desc: '2 pages · score, slip, P80, top drivers' },
   { key: 'workbook', name: 'Scheduler workbook', fmt: 'XLSX', desc: 'one sheet per category, activity lists' },
-  { key: 'dcma', name: 'DCMA report', fmt: 'PDF · MD', desc: '14 checks with offending activity IDs' },
+  { key: 'dcma', name: 'DCMA report', fmt: 'PDF · HTML', desc: '14 checks with offending activity IDs' },
   { key: 'forensic', name: 'Forensic package', fmt: 'PDF', desc: 'diff · windows · half-step · TIA, MIP labels' },
   { key: 'risk', name: 'Risk package', fmt: 'PDF', desc: 'P-dates, curves, tornados, register' },
 ];
@@ -196,16 +197,19 @@ export function trace(project, meta, F, sim, id) {
 // ---------- exports ----------
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const footerHtml = (st) => `<footer>${esc(st.rev)} · DD ${esc(st.dataDate)} · parity ${esc(st.parity)} · ${esc(st.version)} · generated ${esc(st.generated)}</footer>`;
-const page = (title, body, st, recipient) => `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>
-body{font:13px/1.55 system-ui,sans-serif;color:#16261F;max-width:760px;margin:24px auto;padding:0 16px}h1{font-size:20px}h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#14332C;margin:18px 0 4px}
-.cite{font:10px monospace;border:1px solid #D8CDB8;border-radius:4px;padding:0 5px;margin-left:4px;color:#5C6B60;white-space:nowrap}table{border-collapse:collapse;width:100%;font-size:12px}td,th{border-bottom:1px solid #EAE0CC;padding:3px 6px;text-align:left}
-footer{margin-top:24px;border-top:2px solid #14332C;padding-top:6px;font:10px monospace;color:#5C6B60}@media print{footer{position:fixed;bottom:0}}</style></head><body>
-${recipient ? `<p style="color:#8A8264">For: ${esc(recipient)}</p>` : ''}${body}${footerHtml(st)}</body></html>`;
+// PDF-ready page: A4 margins, repeated table heads, rows kept whole; the source block (manifest.js) opens page one.
+const page = (title, body, st, recipient, block) => `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>
+@page{size:A4;margin:16mm 14mm 20mm}body{font:13px/1.55 system-ui,sans-serif;color:#16261F;max-width:760px;margin:24px auto;padding:0 16px}h1{font-size:20px}h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#14332C;margin:18px 0 4px;break-after:avoid}
+.cite{font:10px monospace;border:1px solid #D8CDB8;border-radius:4px;padding:0 5px;margin-left:4px;color:#5C6B60;white-space:nowrap}table{border-collapse:collapse;width:100%;font-size:12px}td,th{border-bottom:1px solid #EAE0CC;padding:3px 6px;text-align:left;vertical-align:top}
+thead{display:table-header-group}tr{break-inside:avoid}table.source{width:auto;margin:0 0 14px;font:11px monospace;background:#F6F0E2}table.source th{color:#5C6B60;font-weight:500;padding-right:14px}
+.pass{color:#2F6B4F}.warn{color:#9A6A12}.fail{color:#B4451F}footer{margin-top:24px;border-top:2px solid #14332C;padding-top:6px;font:10px monospace;color:#5C6B60}@media print{body{margin:0;max-width:none}footer{position:fixed;bottom:0;left:0;right:0}}</style></head><body>
+${recipient ? `<p style="color:#8A8264">For: ${esc(recipient)}</p>` : ''}${block ? sourceHtml(block) : ''}${body}${footerHtml(st)}</body></html>`;
+const table = (head, rows) => `<table><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 
-export function execHtml(nar, rows, st, recipient) {
+export function execHtml(nar, rows, st, recipient, block) {
   const body = `<h1>${esc(nar.title)}</h1>` + nar.sections.map(s => `<h2>${esc(s.label)}</h2><p>${s.lines.map(l => `${esc(l.text)}<span class="cite">${esc(l.cite)}</span>`).join(' ')}</p>`).join('')
     + `<h2>Activities driving quality, delay and exposure</h2><table><tr><th>ID</th><th>Activity</th><th>Checks failed</th><th>Days to slip</th><th>Share</th></tr>${rows.map(r => `<tr><td>${esc(r.id)}</td><td>${esc(r.name)}</td><td>${r.checks}</td><td>${(r.contribWd ?? r.slipWd) == null ? '—' : (r.contribWd ?? r.slipWd) + ' wd'}</td><td>${r.share == null ? 'not run' : Math.round(r.share * 100) + '%'}</td></tr>`).join('')}</table>`;
-  return page(nar.title, body, st, recipient);
+  return page(nar.title, body, st, recipient, block);
 }
 export function dcmaMd(project, F, st) {
   return buildHealthReportMd(project, F.cpm, F.findings) + '\n' + logicIntegrityMd(runGuards(project)) + `\n---\n${st.rev} · DD ${st.dataDate} · parity ${st.parity} · ${st.version} · generated ${st.generated}\n`;
@@ -222,12 +226,43 @@ export function workbook(project, F, st) {
     ...project.activities.map(a => [a.id, a.name, a.wbs || '', a.dur, a.status || '', F.cpm.ES[a.id] ?? '', F.cpm.EF[a.id] ?? '', F.cpm.TF[a.id] ?? '', (F.failedBy[a.id] || []).map(f => f.title).join(' · ')])] });
   return writeXlsx(sheets);
 }
-export function riskHtml(project, meta, sim, st) {
+export function riskHtml(project, meta, sim, st, block) {
   if (!sim) return null;
   const body = `<h1>Risk package · ${esc(meta.name)}</h1><h2>P-dates</h2><table><tr><th>P50</th><th>P80</th><th>P90</th><th>Iterations</th><th>Seed</th></tr><tr><td>${sim.p50}</td><td>${sim.p80}</td><td>${sim.p90}</td><td>${sim.iterations}</td><td>${sim.seed}</td></tr></table>`
     + `<h2>Criticality</h2><table><tr><th>ID</th><th>Activity</th><th>Index</th></tr>${sim.crit.slice(0, 15).map(([id, v]) => `<tr><td>${esc(id)}</td><td>${esc((project.activities.find(a => a.id === id) || {}).name)}</td><td>${v.toFixed(2)}</td></tr>`).join('')}</table>`;
-  return page('Risk package', body, st);
+  return page('Risk package', body, st, null, block);
 }
+
+// DCMA report as a printable page: score, pass/warn/fail counts and each check with its offending activity IDs.
+export function dcmaHtml(project, F, st, block) {
+  const body = `<h1>DCMA report · ${esc(project.name || '')}</h1>`
+    + table(['Score', 'Pass', 'Warn', 'Fail'], [[F.score, F.sum.pass, F.sum.warn, F.sum.fail]])
+    + '<h2>Checks</h2>' + table(['Check', 'Status', 'Metric', 'Threshold', 'Detail', 'Activity IDs'], F.findings.map(f => [esc(f.title), `<b class="${esc(f.status)}">${esc(f.status.toUpperCase())}</b>`, esc(f.metric ?? ''), esc(f.threshold ?? ''), esc(f.message), esc((f.ids || []).join(' '))]));
+  return page('DCMA report', body, st, null, block);
+}
+export const dcmaIds = (F) => [...new Set(F.findings.filter(f => f.status !== 'pass').flatMap(f => f.ids || []))];
+
+// Forensic package: diff of the open revision against the previous one (MIP 3.3) with the slip attribution, plus the
+// newest saved half-step (MIP 3.4) and TIA (MIP 3.6/3.7) runs. null without a previous revision (nothing to compare).
+// saved: { halfStep (halfstep-analysis record) | null, tia (tia-analysis record) | null }
+export function forensicHtml(project, meta, F, st, { halfStep = null, tia = null, block = null } = {}) {
+  if (!F.attr) return null;
+  const moved = project.activities.map(a => ({ a, d: F.slipOf(a.id) })).filter(x => x.d).sort((x, y) => y.d - x.d);
+  const sg = (v) => (v == null ? '—' : (v > 0 ? '+' : '') + v);
+  let body = `<h1>Forensic package · ${esc(meta.name || '')}</h1>`
+    + `<h2>Diff · MIP 3.3 · ${esc(F.prevLabel)} → ${esc(meta.rev)}</h2><p>The finish moved ${sg(F.slipWd)} wd. Responsibility is not assigned.</p>`
+    + table(['ID', 'Activity', 'Finish moved (wd)', 'Added to slip (wd)'], moved.map(({ a, d }) => [esc(a.id), esc(a.name), sg(d), sg(F.contribOf(a.id) || 0)]))
+    + `<h2>Slip attribution</h2>` + table(['Part', 'wd'], [...Object.entries(F.attr.byId).map(([id, v]) => [esc(id), sg(v)]), ['Logic gaps', sg(F.attr.logicWd)], ['Chain start', sg(F.attr.startWd)], ['Other', sg(F.attr.otherWd)], ['<b>Total</b>', `<b>${sg(F.attr.totalWd)}</b>`]]);
+  body += '<h2>Half-step · MIP 3.4</h2>' + (halfStep && halfStep.rows
+    ? table(['ID', 'Activity', 'Progress (wd)', 'Revision (wd)', 'Total (wd)'], halfStep.rows.map(r => [esc(r.id), esc(r.name), sg(r.progress), sg(r.revision), sg(r.total)])) + `<p class="cite">${esc(halfStep.baseline.label)} → ${esc(halfStep.current.label)} · ${esc(halfStep.at)}</p>`
+    : '<p>No half-step analysis is saved for this version.</p>');
+  body += '<h2>Time impact analysis · MIP 3.6/3.7</h2>' + (tia
+    ? `<p>${esc(tia.name)}: ${tia.events.length} event(s), ${sg(tia.total)} wd to completion (${esc(tia.mode)}).</p>` + table(tia.rows[0].map(esc), tia.rows.slice(1).map(r => r.map(esc)))
+    : '<p>No time impact analysis is saved for this version.</p>');
+  body += '<h2>Update windows</h2><p>Window analysis is read on the Forensics › Windows page; it is not stored with the version.</p>';
+  return page('Forensic package', body, st, null, block);
+}
+export const forensicIds = (project, F) => project.activities.filter(a => F.slipOf(a.id)).map(a => a.id);
 
 // Chart → SVG: serialise the first <svg> in a DOM node.
 export function svgOf(node) {
