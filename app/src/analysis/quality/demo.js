@@ -148,3 +148,31 @@ export const RIBBON = {
     down: '1.5 and 1.6 score lowest (70); 1.6 holds all 3 negative-float activities (−4 wd).',
   },
 };
+
+// Cleanse.dc.html (F19): Riverside rev 07 → rev 08 draft, 2 accepted · 1 rejected · 3 pending.
+const dc = s => s.split(' ').map(t => ({ result: { p: 'pass', w: 'warn', f: 'fail' }[t[0]], fmt: t.slice(2) }));
+export const CLEANSE = {
+  caption: 'Proposal-only · rev 07 15/10/2024 08:00 → rev 08 draft · Accept or Reject per row',
+  draft: 'rev 08 draft', src: 'rev 07', dataDate: '15/10/2024 08:00',
+  before: 78.0, accepted: 78.0, after: 90.0,
+  found: { open: 0, leads: 0, lags: 2, hard: 3, float: 1, dur: 0, neg: 3 },
+  ruleGain: { lags: '+6.0', hard: '0.0', float: '+6.0' },
+  ruleDesc: { hard: 'SO · MSO → SNET · FOB → target line · A1300 handover kept' },
+  note: 'Gains move only when a check changes band: the constraint changes leave #5 failing while A1300 keeps its FOB, and SNET lets negative float reach further upstream. SchedMate never invents logic.',
+  props: [
+    { id: 'd1', rule: 'lags', tag: 'lag', title: 'A1220 MEP second fix → A1250 Testing', detail: 'FS+12 → insert A1245 Flush & pressure hold · 12 wd, FS 0 both sides', gain: 6 },
+    { id: 'd2', rule: 'lags', tag: 'lag', title: 'A1260 Commissioning → A1270 Snagging', detail: 'FS+2 → insert A1265 Commissioning report · 2 wd · planner: genuine wait', gain: 0 },
+    { id: 'd3', rule: 'hard', tag: 'constraint', title: 'A1250 Testing', detail: 'SO 11/11/2024 08:00 → SNET 11/11/2024 08:00', gain: 0 },
+    { id: 'd4', rule: 'hard', tag: 'constraint', title: 'A1260 Commissioning', detail: 'MSO 18/11/2024 08:00 → SNET 18/11/2024 08:00', gain: 0 },
+    { id: 'd5', rule: 'hard', tag: 'constraint', title: 'A1160 MEP first fix · new in rev 07', detail: 'FOB 31/10/2024 17:00 → none · date kept as a target line', gain: 0 },
+    { id: 'd6', rule: 'float', tag: 'high float', title: 'A1280 Screed drying · TF 44d 09:00', detail: 'flag: missing successor → link to A1230 Fit-out, FS 0', gain: 6 },
+  ],
+  decisions: { d2: { st: 'rejected' }, d3: { st: 'accepted', at: '16/10 10:42' }, d4: { st: 'accepted', at: '16/10 10:44' } },
+  excluded: [{ id: 'A1300', name: 'Handover M060', text: 'FOB 02/12/2024 17:00', why: 'kept · handover target' }, { id: 'A1010', name: 'Site possession', text: 'MSO 15/07/2024 08:00', why: 'complete · not counted' }],
+  neg: { title: 'A1270 · A1290 · A1300 at TF −4 wd', detail: 'driving constraint: FOB 02/12/2024 17:00 on A1300 Handover (planner target; contract 29/11, LD date 05/12) · reported only, not relaxed' },
+  dcmaNames: ['Logic', 'Leads', 'Lags', 'Relationship types (FS)', 'Hard constraints', 'High float', 'Negative float', 'High duration', 'Invalid dates', 'Resources', 'Missed tasks', 'Critical path test', 'CPLI', 'BEI'],
+  dcmaBefore: dc('p:0.0% p:0 w:10.3% w:89.7% f:26.7% f:6.7% f:3 p:0.0% p:0 p:0.0% p:0.0% p:pass p:0.97 p:1.00'),
+  dcmaAfter: dc('p:0.0% p:0 p:6.7% p:90.0% f:6.3% p:0.0% f:7 p:0.0% p:0 p:0.0% p:0.0% p:pass p:0.97 p:1.00'),
+  worseNote: ['Check 7 gets worse.', 'SNET on A1260 no longer cuts the path to A1300, so A1220, A1230, A1250 and A1260 also show TF −4 wd. Reported for review.'],
+  log: [{ rule: 'constr.', id: 'A1250', after: 'SO → SNET 11/11/2024 08:00', by: 'SM', at: '16/10 10:42' }, { rule: 'constr.', id: 'A1260', after: 'MSO → SNET 18/11/2024 08:00', by: 'SM', at: '16/10 10:44' }],
+};
