@@ -90,9 +90,9 @@ console.log('Portfolio tab (server render)');
   rmSync(tmp, { recursive: true, force: true });
   globalThis.__pf = { M, makeAnalysisContext };
 }
-const render = async ({ demo, rows = [], an = {}, sub = {}, view = 'Portfolio' }) => {
+const render = async ({ demo, rows = [], an = {}, sub = {}, view = 'Portfolio', openId = null }) => {
   const { M, makeAnalysisContext } = globalThis.__pf;
-  const ctx = makeAnalysisContext({ tab: 'projects', subState: sub, go: () => {}, v: {}, E, project: demo ? null : E.datasets.construction(), cpm: null, startDate: '2024-07-01', datasetKey: demo ? 'construction' : 'mine', realMeta: { name: 'Riv', rev: 'Update 2', dataDate: '15/10/2024', source: 'test' }, an, setAn: () => {}, toast: () => {}, store: { api: st, rows, open: () => {}, reload: () => {}, openId: null } });
+  const ctx = makeAnalysisContext({ tab: 'projects', subState: sub, go: () => {}, v: {}, E, project: demo ? null : E.datasets.construction(), cpm: null, startDate: '2024-07-01', datasetKey: demo ? 'construction' : 'mine', realMeta: { name: 'Riv', rev: 'Update 2', dataDate: '15/10/2024', source: 'test' }, an, setAn: () => {}, toast: () => {}, store: { api: st, rows, open: () => {}, reload: () => {}, openId } });
   try { return M.renderToString(M.createElement(M[view], { ctx })); } catch (e) { return 'THROW ' + e.message; }
 };
 const count = (html, id) => (html.match(new RegExp('data-testid="' + id + '"', 'g')) || []).length;
@@ -168,7 +168,12 @@ console.log('submittal and gate records on the store API (T-57-05)');
   for (let i = 0; i < PF.SUBMITTAL_CAP + 3; i++) sub2.add(PF.submittalRecord({ rev: 'U' + i, received: '', res }));
   ok(sub2.list().length === PF.SUBMITTAL_CAP && sub2.list()[0].rev === 'U' + (PF.SUBMITTAL_CAP + 2), `register keeps the newest ${PF.SUBMITTAL_CAP}`);
   const broken = PF.submittalRecords({ ...st, loadRecords: () => [], saveRecord: () => { throw new Error('Storage is full'); } }, cid);
-  ok(/Storage is full/.test(broken.add(a).error) && /Storage is full/.test(broken.saveGates(PF.DEFAULT_GATES).error), 'a store failure comes back as an error, not a throw'); }
+  ok(/Storage is full/.test(broken.add(a).error) && /Storage is full/.test(broken.saveGates(PF.DEFAULT_GATES).error), 'a store failure comes back as an error, not a throw');
+  // T-57-08: the Submittals view reads the register and the rule set from the store, not from localStorage
+  const rows = await st.projects();
+  const html = await render({ demo: false, rows, openId: pr.id });
+  ok(/Contract B/.test(html) && html.includes('U' + (PF.SUBMITTAL_CAP + 2)) && !/Riverside|Contract A · set A/.test(html.match(/data-testid="edit-gates"[\s\S]{0,4000}/)?.[0] || ''), 'Submittals view shows the stored rule set and register of the open project');
+  ok(globalThis.localStorage == null || !globalThis.localStorage.getItem(PF.SUBMITTAL_KEY), 'nothing written to the old localStorage keys'); }
 
 console.log(fails ? `\n✗ ${fails} failed` : '\n✓ portfolio suite passed');
 process.exit(fails ? 1 : 0);
