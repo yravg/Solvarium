@@ -1,0 +1,15 @@
+// Run fingerprint (F24): a short hash of what a run was given and what it drew. Same project
+// version, seed, iteration count and inputs give the same fingerprint; any change gives another.
+// The seeded random stream is makeRng in sample.js (mulberry32).
+
+// FNV-1a 32-bit over a string, as 8 hex digits.
+export function fnv1a(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
+
+// res: a run() / simulate() result. Hashes the seed, iteration count and every sampled array.
+export function runFingerprint(res) {
+  return fnv1a(JSON.stringify([res.seed, res.iterations, res.tracked, res.finish, res.cost, res.firedBits]));
+}
