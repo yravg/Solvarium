@@ -9,6 +9,7 @@ import { LIBRARY, CATEGORIES, validateDef, validateFields, SCHEME_FORMAT, evalua
 import { buildRibbon, cellActs, actsCsv, ribbonOrder, ribbonCsv, ribbonMarkdown } from '../src/analysis/quality/ribbon.js';
 import { proposeCleanse, applyProposals, scoreProject } from '../src/analysis/quality/cleanse.js';
 import { BENCH, benchValues, entryOf, pct, quartilesOf, quartile, positionAll, narrative, scoreBands, loadLibrary, saveLibrary, demoLibrary, inSet, verdict, MIN_SET, exportLibrary, importLibrary } from '../src/analysis/quality/benchmark.js';
+import { loadSchemes, saveSchemes, createSet, updateSet, duplicateSet, deleteSet, attachSet, attachedSet, exportSet, importSet, STORE_KEY as SCHEME_STORE } from '../src/analysis/quality/schemeStore.js';
 import { HEADLINE, DEFAULT_WEIGHTS, maturity, compositeOf, buildScorecard, headerScore } from '../src/analysis/quality/scorecard.js';
 import * as E from '../src/engine/engine.js';
 import { makeAnalysisContext } from '../src/analysis/context.js';
@@ -220,6 +221,36 @@ console.log('F08/F09 Metrics screen');
   ok(r2.includes('data-testid="weight-total"') && /Weight total<\/span><span class="v"[^>]*>\d+</.test(r2) && r2.includes('information only') && !/must total 100/i.test(r2), 'T-27-02: weight total shown as information, no 100 rule');
   const csv = actsCsv([{ id: 'A1', name: 'Pour, slab "B"', wbs: '1.2', value: 'TF 3 wd', start: 'd1', finish: 'd2', tf: 3 }]);
   ok(csv.split('\r\n')[0] === 'ID,Name,WBS,Value,Start,Finish,TF wd' && csv.includes('"Pour, slab ""B"""') && csv.endsWith('\r\n'), 'T-26-03: drill CSV header and quoting');
+}
+
+console.log('metric sets store (T-27-06, T-27-08, T-26-08)');
+{
+  const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), m }; };
+  const st = mem();
+  let lib = loadSchemes(st);
+  ok(lib.sets.length === 0 && lib.version === 1, 'empty storage reads as an empty v1 library');
+  const gao = presetScheme('GAO');
+  let r = createSet(lib, 'Contract 12', gao, 1); lib = attachSet(r.lib, 'p1', r.id);
+  const d = duplicateSet(lib, r.id, 2); lib = d.lib;
+  ok(lib.sets.length === 2 && lib.sets[1].name === 'Contract 12 copy' && lib.sets[1].metrics.length === gao.metrics.length && lib.sets[1].metrics !== lib.sets[0].metrics, 'create + duplicate: independent copy');
+  ok(createSet(lib, 'Contract 12', gao).lib.sets.at(-1).name === 'Contract 12 (2)', 'duplicate names get a suffix');
+  ok(saveSchemes(st, lib) && JSON.parse(st.m.get(SCHEME_STORE)).format === SCHEME_STORE, 'saved under its own key with format + version');
+  const back = loadSchemes(st);
+  ok(attachedSet(back, 'p1').name === 'Contract 12' && attachedSet(back, 'p2') === null, 'attachment survives a reload, per project');
+  const w = { ...gao, metrics: gao.metrics.map((m, i) => (i ? m : { ...m, weight: 37 })) };
+  ok(updateSet(back, r.id, w).sets[0].metrics[0].weight === 37, 'update keeps any weight total (no 100 rule)');
+  const del = deleteSet(back, r.id);
+  ok(del.sets.length === 1 && attachedSet(del, 'p1') === null, 'delete drops the set and its attachments');
+  const file = exportSet(back.sets[0]);
+  const imp = importSet(del, file, 'x', 3);
+  ok(imp.lib.sets.at(-1).name === 'Contract 12 (2)' || imp.lib.sets.at(-1).name === 'Contract 12', 'import round trip keeps the set name');
+  ok(JSON.stringify(imp.lib.sets.at(-1).metrics) === JSON.stringify(back.sets[0].metrics), 'import round trip keeps metrics and weights');
+  let msg = ''; try { importSet(del, '{"format":"schedmate.scheme.v9","metrics":[]}'); } catch (e) { msg = e.message; }
+  ok(/unsupported format/.test(msg) && del.sets.length === 1, 'unknown version refused, library untouched');
+  const bad = mem(); bad.setItem(SCHEME_STORE, '{broken'); ok(loadSchemes(bad).sets.length === 0, 'corrupt storage reads as empty');
+  ok(saveSchemes({ setItem: () => { throw new Error('quota'); } }, lib) === false, 'blocked storage reports false, no throw');
+  const h = render('metrics', ctxOf('metrics', buildConstruction()));
+  ok(h.includes('data-testid="metric-set-picker"') && h.includes('Save as set') && h.includes('data-testid="metric-set-delete"'), 'Metrics view shows the metric set picker');
 }
 
 console.log('F10 scorecard');

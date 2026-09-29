@@ -7,6 +7,7 @@ import { LIBRARY, CATEGORIES, PRESETS, presetScheme, defOf, evaluate, runScheme,
 import { download } from '../../../analysis/quality/xlsx.js';
 import { cellActs, actsCsv } from '../../../analysis/quality/ribbon.js';
 import { tr } from '../../../i18n/index.js';
+import { loadSchemes, saveSchemes, createSet, updateSet, duplicateSet, deleteSet, attachSet, attachedSet, schemeOfSet } from '../../../analysis/quality/schemeStore.js';
 
 // Assurance · Metrics (Metrics.dc.html, F08/F09): metric library, the project's scheme, edit one metric, JSON profile.
 const COLS = '34px 160px 1fr 136px 30px 132px 44px 12px';
@@ -33,11 +34,16 @@ export function Stepper({ on, ctx }) {
   );
 }
 
+const browserStore = () => { try { return typeof window !== 'undefined' ? window.localStorage : null; } catch { return null; } };
+export const projectKeyOf = ctx => (ctx.store && ctx.store.openId) || (ctx.meta && ctx.meta.name) || '';
+
 export function schemeOf(ctx) {
   const bag = (ctx.an && ctx.an.quality) || {};
   if (bag.scheme) return bag.scheme;
   if (ctx.isDemo) return METRICS.scheme;
-  return (ctx.project && ctx.project.assurance && ctx.project.assurance.scheme) || presetScheme('DCMA');
+  if (ctx.project && ctx.project.assurance && ctx.project.assurance.scheme) return ctx.project.assurance.scheme;
+  const set = attachedSet(loadSchemes(browserStore()), projectKeyOf(ctx));
+  return set ? schemeOfSet(set) : presetScheme('DCMA');
 }
 export function setScheme(ctx, next) {
   if (!ctx.isDemo && ctx.project) ctx.project.assurance = { ...(ctx.project.assurance || {}), scheme: next };
@@ -107,6 +113,8 @@ export default function Metrics({ ctx }) {
   const [sel, setSel] = useState(ctx.isDemo ? METRICS.selected : null);
   const [draft, setDraft] = useState(null);
   const fileRef = useRef(null);
+  const [lib, setLib] = useState(() => loadSchemes(browserStore()));
+  const [setName, setSetName] = useState('');
   if (model.blocked) {
     return <div className="anq"><div className="panel" style={{ padding: 14, fontSize: 12, color: '#5C6B60' }} data-testid="metrics-blocked"><b style={{ color: '#B4451F' }}>{tr('quality.not_scored_circular_logic')}</b>{' '}{tr('quality.fix_the_loop_on_the_quality_screen_first', { v0: model.blocked.ids.join(' → '), v1: model.blocked.ids[0] })}</div></div>;
   }
@@ -158,6 +166,36 @@ export default function Metrics({ ctx }) {
     if (!f) return;
     if (ctx.isDemo) return demoToast();
     f.text().then(t => { const next = importScheme(t); setScheme(ctx, next); ctx.toast(tr('quality.scheme_imported_metrics', { length: next.metrics.length })); }).catch(err => ctx.toast(tr('quality.import_refused', { message: err.message })));
+  };
+
+  // Metric sets: named schemes kept in browser storage, one attached per project.
+  const pKey = projectKeyOf(ctx);
+  const cur = ctx.isDemo ? null : attachedSet(lib, pKey);
+  const keep = next => { setLib(next); if (!saveSchemes(browserStore(), next)) ctx.toast(tr('quality.set_storage_blocked')); };
+  const pickSet = id => {
+    if (ctx.isDemo) return demoToast();
+    const next = attachSet(lib, pKey, id || null); keep(next);
+    const s = attachedSet(next, pKey);
+    if (s) { setScheme(ctx, schemeOfSet(s)); setDraft(null); ctx.toast(tr('quality.set_attached', { name: s.name })); }
+  };
+  const saveSet = () => {
+    if (ctx.isDemo) return demoToast();
+    if (cur && !setName.trim()) { keep(updateSet(lib, cur.id, scheme)); return ctx.toast(tr('quality.set_saved', { name: cur.name })); }
+    if (!setName.trim()) return ctx.toast(tr('quality.set_name_first'));
+    const r = createSet(lib, setName, scheme); keep(attachSet(r.lib, pKey, r.id)); setSetName('');
+    ctx.toast(tr('quality.set_saved', { name: r.lib.sets.find(x => x.id === r.id).name }));
+  };
+  const dupSet = () => {
+    if (ctx.isDemo) return demoToast();
+    if (!cur) return;
+    const r = duplicateSet(lib, cur.id); keep(attachSet(r.lib, pKey, r.id));
+    ctx.toast(tr('quality.set_saved', { name: r.lib.sets.find(x => x.id === r.id).name }));
+  };
+  const delSet = () => {
+    if (ctx.isDemo) return demoToast();
+    if (!cur) return;
+    if (typeof window !== 'undefined' && window.confirm && !window.confirm(tr('quality.set_delete_confirm', { name: cur.name }))) return;
+    keep(deleteSet(lib, cur.id)); ctx.toast(tr('quality.set_deleted', { name: cur.name }));
   };
 
   // Edit-card preview: composite after the draft, on a real project.
@@ -240,6 +278,17 @@ export default function Metrics({ ctx }) {
             {(() => { const n = ctx.isDemo ? METRICS.edited : editedNote(scheme); return <span className="mono" style={{ fontSize: 9.5, color: '#8A8264', lineHeight: 1.4 }}>{n[0]}{n[1] ? <><br />{n[1]}</> : null}</span>; })()}
           </div>
           <span style={{ fontSize: 11, color: '#8A8264' }}>{tr('quality.generic_presets_no_contract_claims_are')}</span>
+          <span className="lbl" style={{ marginTop: 4 }}>{tr('quality.metric_set')}</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }} data-testid="metric-set-picker">
+            <select className="inp" aria-label={tr('quality.metric_set')} value={cur ? cur.id : ''} onChange={e => pickSet(e.target.value)} style={{ fontSize: 11.5, maxWidth: 170 }}>
+              <option value="">{tr('quality.set_unsaved')}</option>
+              {lib.sets.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+            <input className="inp" aria-label={tr('quality.set_name')} placeholder={tr('quality.set_name_placeholder')} value={setName} onChange={e => setSetName(e.target.value)} style={{ fontSize: 11.5, width: 120 }} />
+            <button className="btn sm" type="button" onClick={saveSet} data-testid="metric-set-save">{cur && !setName.trim() ? tr('quality.set_save') : tr('quality.set_save_as')}</button>
+            <button className="btn ghost sm" type="button" onClick={dupSet} disabled={!cur} data-testid="metric-set-duplicate">{tr('quality.set_duplicate')}</button>
+            <button className="btn ghost sm" type="button" onClick={delSet} disabled={!cur} data-testid="metric-set-delete">{tr('quality.set_delete')}</button>
+          </div>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, padding: '10px 14px 0' }}>
           <div className="kpi" style={{ minWidth: 0, height: 58, padding: '0 10px', border: '1px solid #E0D6C2', borderRadius: 12, background: '#FBF7EE' }}><span className="lbl">{tr('quality.composite')}</span><span className="v" style={{ fontSize: 20 }}>{model.composite}<small style={{ fontSize: 11, fontWeight: 500, color: '#8A8264', marginLeft: 4 }}>/100</small></span><span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }}>{tr('quality.weighted', { rev: ctx.meta.rev })}</span></div>
