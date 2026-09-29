@@ -8,7 +8,7 @@ import { parse } from '@babel/parser';
 import _traverse from '@babel/traverse';
 import en from '../src/i18n/en.js';
 import id from '../src/i18n/id.js';
-import { GLOSSARY } from '../src/i18n/glossary.js';
+import { GLOSSARY, glossaryGuard, guardTranslation } from '../src/i18n/glossary.js';
 import { fmt, localeFromNavigator, LOCALES, translationCoverage } from '../src/i18n/index.js';
 import { AREAS, ANALYSIS_TABS, makeAnalysisContext } from '../src/analysis/context.js';
 const traverse = _traverse.default;
@@ -29,6 +29,19 @@ const glossRe = GLOSSARY.map(t => [t, new RegExp('(^|[^A-Za-z])' + esc(t) + '(?!
 const glossBad = ek.filter(k => k in id && glossRe.some(([, re]) => re.test(en[k]) && !re.test(id[k])));
 ok(glossBad.length === 0, 'no locked glossary term translated' + (glossBad.length ? ' · ' + glossBad.slice(0, 5).map(k => k + ' → ' + id[k]).join(' | ') : ''));
 ok(LOCALES.length === 12 && LOCALES.filter(l => l.rtl).map(l => l.code).join() === 'ar,ur', 'twelve locales, ar and ur right-to-left');
+
+console.log('glossary guard on agent and report output (T-17-10)');
+{
+  const src = 'The Critical Path runs through A1200 and A1220; Data Date 2024-10-14 08:00, TF 0 on the FS link. P80 finish 2024-12-02.', ids = ['A1200', 'A1220'];
+  const good = 'Critical Path melewati A1200 dan A1220; Data Date 2024-10-14 08:00, TF 0 pada tautan FS. Selesai P80 2024-12-02.';
+  const bad = 'Jalur kritis melewati A1200 dan A-1220; tanggal data 14/10/2024 08:00, TF 0 pada tautan FS. Selesai P80 2024-12-02.';
+  ok(glossaryGuard(src, good, ids).ok, 'a translation that keeps terms, activity IDs and ISO dates passes');
+  const g = glossaryGuard(src, bad, ids);
+  ok(!g.ok && ['Critical Path', 'Data Date', 'A1220', '2024-10-14 08:00'].every(k => g.missing.includes(k)) && !g.missing.includes('P80') && !g.missing.includes('A1200'), 'a translated term, a changed activity ID and a reformatted date are each named');
+  const r = guardTranslation(src, bad, ids);
+  ok(r.text === src && !r.ok && guardTranslation(src, good, ids).text === good, 'a failing output falls back to the English source; a passing one is kept');
+  ok(!glossaryGuard('FFS and TFX are not terms', 'x', []).missing.length, 'terms match whole words only');
+}
 
 console.log('locale choice and templates');
 ok(localeFromNavigator(['id-ID', 'en']) === 'id' && localeFromNavigator(['pt-BR']) === 'pt' && localeFromNavigator(['zh-CN']) === 'zh-CN' && localeFromNavigator(['xx']) === 'en', 'navigator languages → locale, English last');
