@@ -1,0 +1,25 @@
+import React from 'react';
+import { tr } from '../i18n/index.js';
+
+// The five parity states of a stored version (Assurance · Parity): Passed, Failed with N mismatches,
+// Stale, Not checked, Not applicable. `parity` is the cutoff's recorded result (store.readParity shape).
+export function parityState(parity, applicable = true) {
+  if (!applicable) return { key: 'na', color: '#8A8264', text: tr('nav.parity_na') };
+  const s = parity && parity.state;
+  if (s === 'passed') return { key: 'passed', color: '#2F7D4F', text: tr('nav.parity_passed') };
+  if (s === 'failed') return { key: 'failed', color: '#B4412C', text: tr('nav.parity_failed', { n: parity.mismatches ?? '?' }) };
+  if (s === 'loop') return { key: 'failed', color: '#B4412C', text: tr('nav.parity_loop') };
+  if (s === 'stale') return { key: 'stale', color: '#B7791F', text: tr('nav.parity_stale') };
+  if (s === 'rejected' || s === 'unknown') return { key: 'na', color: '#8A8264', text: tr('nav.parity_na') };
+  return { key: 'none', color: '#8A8264', text: tr('nav.parity_not_checked') };
+}
+
+export default function ParityBadge({ parity, applicable = true, onClick, testid = 'parity-state' }) {
+  const p = parityState(parity, applicable);
+  const title = parity && parity.reason ? parity.reason : undefined;
+  const body = <><span style={{ display: 'inline-block', width: 7, height: 7, borderRadius: 4, background: p.color, marginRight: 5 }} />{p.text}</>;
+  const style = { display: 'inline-flex', alignItems: 'center', fontSize: 11, color: p.color, whiteSpace: 'nowrap', background: 'none', border: 0, padding: 0, font: 'inherit', cursor: onClick ? 'pointer' : 'default' };
+  return onClick
+    ? <button type="button" data-testid={testid} data-state={p.key} title={title} style={style} onClick={onClick}>{body}</button>
+    : <span data-testid={testid} data-state={p.key} title={title} style={style}>{body}</span>;
+}

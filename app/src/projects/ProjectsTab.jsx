@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import './projects.css';
 import { CATALOG, isTutorial, isDemoGalleryProject, latestCutoff, fmtDate, ago } from './store.js';
+import ParityBadge from './ParityBadge.jsx';
+import { tr } from '../i18n/index.js';
 
 // Project folders (library.mjs): every file under the configured folders, read in
 // place, grouped by the origin of the import file. Without the dev server's
@@ -323,14 +325,14 @@ function Navigator({ pv }) {
           </div>
           <div className="nav-scroll">
             <table className="nav-table">
-              <thead><tr><th>CODE</th><th>NAME</th><th>INDUSTRY</th><th>VERSION</th><th>DATA DATE</th></tr></thead>
+              <thead><tr><th>CODE</th><th>NAME</th><th>INDUSTRY</th><th>VERSION</th><th>DATA DATE</th><th>{tr('nav.parity').toUpperCase()}</th></tr></thead>
               <tbody>
                 {rows.map(r => (
                   <tr key={r.key} className={(r.key === selKey ? 'selected ' : '') + (r.catalog ? 'catalog' : '')} onClick={() => setSelKey(r.key)} onDoubleClick={() => openRow(r)}>
-                    <td className="mono">{r.code}</td><td>{r.name}</td><td>{r.industry}</td><td>{r.label}</td><td className="mono">{r.date}</td>
+                    <td className="mono">{r.code}</td><td>{r.name}</td><td>{r.industry}</td><td>{r.label}</td><td className="mono">{r.date}</td><td><ParityBadge parity={r.cutoff && r.cutoff.parity} applicable={!r.catalog} /></td>
                   </tr>
                 ))}
-                {!rows.length ? <tr><td colSpan={5} style={{ color: 'var(--text-dim)' }}>No projects here yet. Open a Template or Demo to create one.</td></tr> : null}
+                {!rows.length ? <tr><td colSpan={6} style={{ color: 'var(--text-dim)' }}>No projects here yet. Open a Template or Demo to create one.</td></tr> : null}
               </tbody>
             </table>
           </div>
