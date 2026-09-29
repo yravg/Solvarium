@@ -24,16 +24,48 @@ const isLOE = a => a.kind === 'LOE';
  *   mode:     'pre' | 'post'   mitigation state of the register
  * }
  */
+// A branch's fragnet in chain order: the branch itself (name, O/ML/P), then its steps [{ name, o, ml, p }].
+// aid = the simulation-only activity id ('BR:B1', 'BR:B1.1', …); these never reach the deterministic schedule.
+export const fragnetOf = b => [{ name: b.name, o: b.o, ml: b.ml, p: b.p }, ...(b.steps || [])].map((f, i) => ({ ...f, aid: 'BR:' + b.id + (i ? '.' + i : '') }));
+
+// Branches that cannot be simulated: [{ id, code: 'rejoin-self' | 'loop' | 'unknown-rejoin' | 'step-range', at }].
+// A rejoin activity that already leads into `after` would close a loop through the fragnet.
+export function branchProblems(project, branches) {
+  const byId = new Map(project.activities.map(a => [a.id, a])), out = [];
+  for (const b of branches || []) {
+    const bad = fragnetOf(b).find(f => !(+f.o >= 0 && +f.o <= +f.ml && +f.ml <= +f.p));
+    if (bad) { out.push({ id: b.id, code: 'step-range', at: bad.name || bad.aid }); continue; }
+    if (!b.rejoin) continue;
+    if (!byId.has(b.rejoin)) { out.push({ id: b.id, code: 'unknown-rejoin', at: b.rejoin }); continue; }
+    if (b.rejoin === b.after) { out.push({ id: b.id, code: 'rejoin-self', at: b.rejoin }); continue; }
+    const seen = new Set(), stack = [b.after];
+    while (stack.length) {
+      const id = stack.pop();
+      if (seen.has(id)) continue; seen.add(id);
+      for (const q of (byId.get(id) || { preds: [] }).preds) stack.push(q.id);
+    }
+    if (seen.has(b.rejoin)) out.push({ id: b.id, code: 'loop', at: b.rejoin });
+  }
+  return out;
+}
+
 export function prepare(project, cfg = {}) {
   const acts = project.activities.map(a => ({ ...a, preds: a.preds.map(p => ({ ...p })) }));
   const byId = new Map(acts.map(a => [a.id, a]));
-  // conditional branches: a zero-duration fragnet activity after `after`, driving its successors
+  // conditional branches: a fragnet chain of zero-duration activities after `after` (the branch itself, then
+  // its steps), driving `rejoin` or, without one, every successor of `after`. A branch that loops back is refused.
   const branches = (cfg.branches || []).filter(b => byId.has(b.after) && +b.prob > 0);
+  const bad = branchProblems(project, branches)[0];
+  if (bad) return { ok: false, error: `${bad.id}: ${bad.code}`, branch: bad };
   for (const b of branches) {
-    const bid = 'BR:' + b.id, after = byId.get(b.after);
-    for (const s of acts) if (s.preds.some(p => p.id === b.after)) s.preds.push({ id: bid, type: 'FS', lag: 0 });
-    const na = { id: bid, name: b.name || bid, dur: 0, preds: [{ id: b.after, type: 'FS', lag: 0 }], req: {}, cal: after.cal };
-    acts.push(na); byId.set(bid, na);
+    const after = byId.get(b.after), chain = fragnetOf(b);
+    const succ = b.rejoin && byId.has(b.rejoin) ? [byId.get(b.rejoin)] : acts.filter(s => s.preds.some(p => p.id === b.after));
+    let prev = b.after;
+    for (const f of chain) {
+      const na = { id: f.aid, name: f.name || f.aid, dur: 0, preds: [{ id: prev, type: 'FS', lag: 0 }], req: {}, cal: after.cal };
+      acts.push(na); byId.set(f.aid, na); prev = f.aid;
+    }
+    for (const s of succ) s.preds.push({ id: prev, type: 'FS', lag: 0 });
   }
   // wider calendar horizon so sampled overruns never clip at the grid edge
   const H = (project.horizon || 365) * 3 + 120;
@@ -166,7 +198,7 @@ export function run(prep, opts = {}) {
     branches.forEach((b, k) => {
       if (rng() >= +b.prob) return;
       branchFired[k]++;
-      ov['BR:' + b.id] = Math.max(0, Math.round(sample({ o: +b.o, ml: +b.ml, p: +b.p }, rng)));
+      for (const f of fragnetOf(b)) ov[f.aid] = Math.max(0, Math.round(sample({ o: +f.o, ml: +f.ml, p: +f.p }, rng)));
     });
     if (wx) {
       let down = 0, claim = 0;
