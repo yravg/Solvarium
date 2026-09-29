@@ -1,0 +1,112 @@
+// Time–Cost area: F42 setup/costs, F20 crash engine, F21/F22/F23 screens, F44 acceleration + XER write-back.
+import { build } from 'esbuild';
+import { mkdtempSync, writeFileSync, rmSync } from 'fs';
+import { join, dirname } from 'path';
+import { fileURLToPath, pathToFileURL } from 'url';
+import { zipSync, strToU8 } from 'fflate';
+import { solveCPM } from '../src/engine/engine.js';
+import { DEMO, demoInputs } from '../src/analysis/timecost/demo.js';
+import * as C from '../src/analysis/timecost/costs.js';
+
+let fails = 0;
+const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
+const near = (a, b, e = 1e-6) => a != null && b != null && Math.abs(a - b) < e;
+const P = DEMO.project, cpm = solveCPM(P);
+const act = (id) => P.activities.find(a => a.id === id);
+
+// ------------------------------------------------------------------ F42
+console.log('F42 demo project');
+ok(cpm.ok && DEMO.day0 === '2024-07-04', 'Riverside rev 07 solves; day 0 04/07/2024');
+const inp = demoInputs();
+const pr = C.priceProject(P, cpm, inp, null);
+ok(near(pr.direct, 410, 0.05) && pr.missing.length === 0 && pr.coverage.state === 'full', 'demo direct cost of remaining work = 410.0k, driving path fully priced');
+ok(P.activities.filter(a => a.status === 'Complete').every(a => !pr.per[a.id]), 'completed work is never priced');
+
+console.log('F42 store + audit');
+C.clearInputs('t-proj');
+ok(C.loadInputs('t-proj', 'r1') === null, 'nothing stored → null');
+const s1 = C.saveInputs('t-proj', 'r1', { ...C.emptyInputs(), money: { ...C.emptyInputs().money, ldRate: 10 } }, { role: 'Planner', when: '2026-09-29T10:00' });
+ok(s1.audit.length === 1 && s1.audit[0].field === 'LD rate' && s1.audit[0].old === null && s1.audit[0].new === 10 && s1.audit[0].role === 'Planner', 'LD rate change writes one audit row with role, old and new');
+const s2 = C.saveInputs('t-proj', 'r1', { ...s1, money: { ...s1.money, ldRate: 12 } }, { role: 'Contract engineer', when: '2026-09-29T11:00' });
+ok(s2.audit.length === 2 && s2.audit[0].text === 'LD rate 10 → 12' && s2.audit[0].when === '2026-09-29T11:00', 'second change appends, newest first');
+const inh = C.loadInputs('t-proj', 'r2');
+ok(inh.inherited === 'r1' && inh.money.ldRate === 12, 'new revision inherits the latest stored inputs');
+C.saveInputs('t-proj', 'r2', { ...inh, money: { ...inh.money, ldRate: 20 } }, { when: '2026-09-30T09:00' });
+ok(C.loadInputs('t-proj', 'r1').money.ldRate === 12 && C.loadInputs('t-proj', 'r2').money.ldRate === 20, 'old revision keeps its own inputs');
+ok(C.ldExposure({ ldRate: 12, ldCap: 30 }, 4) === 30 && C.ldExposure({ ldRate: 12, ldCap: null }, 2) === 24 && C.ldExposure({ ldRate: null }, 3) === null, 'LD exposure caps; no rate → null (not 0)');
+
+console.log('F42 cost template');
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const col = (i) => String.fromCharCode(65 + i);
+const sheetXml = (rows) => '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>' + rows.map((r, ri) => '<row r="' + (ri + 1) + '">' + r.map((v, ci) => v == null ? '' : typeof v === 'number'
+  ? '<c r="' + col(ci) + (ri + 1) + '"><v>' + v + '</v></c>' : '<c r="' + col(ci) + (ri + 1) + '" t="inlineStr"><is><t>' + esc(v) + '</t></is></c>').join('') + '</row>').join('') + '</sheetData></worksheet>';
+function xlsx(sheets) {
+  const names = Object.keys(sheets), files = {};
+  files['xl/workbook.xml'] = strToU8('<workbook xmlns:r="r"><sheets>' + names.map((n, i) => '<sheet name="' + n + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>').join('') + '</sheets></workbook>');
+  files['xl/_rels/workbook.xml.rels'] = strToU8('<Relationships>' + names.map((n, i) => '<Relationship Id="rId' + (i + 1) + '" Target="worksheets/sheet' + (i + 1) + '.xml"/>').join('') + '</Relationships>');
+  names.forEach((n, i) => { files['xl/worksheets/sheet' + (i + 1) + '.xml'] = strToU8(sheetXml(sheets[n])); });
+  return zipSync(files);
+}
+const book = xlsx({
+  Project: [['field', 'value'], ['indirect_rate_week', 21], ['indirect_end_milestone', 'A1300']],
+  Rates: [['rsrc_short_name', 'rate_per_unit', 'exclude'], ['CREW', 0.05, null], ['PROG', 1, 'Y']],
+  Spreads: [['spread_id', 'day_rate'], ['VESSEL', 2]],
+  Spread_Tags: [['spread_id', 'task_code', 'wbs_code'], ['VESSEL', 'A1220', null], ['VESSEL', 'A1250', null], ['GHOST', 'A1250', null]],
+  LumpSums: [['task_code', 'wbs_code', 'amount'], ['A1270', null, 6]],
+  WBSEstimate: [['wbs_code', 'td_cost_total', 'fixed_cost']],
+  Crash_Options: [['option_id', 'task_code', 'mode', 'days_saved', 'total_cost', 'exclusive_group', 'min_rem_days'], ['O1', 'A1230', 'LINEAR', 2, 5, null, 1], ['O2', 'A1230', 'STEP', 99, 1, null, 1], ['O3', 'A1100', 'LINEAR', 1, 1, null, 1]],
+});
+const sheets = C.readTemplate(book);
+ok(C.TEMPLATE_SHEETS.every(s => Array.isArray(sheets[s])) && sheets.Rates.length === 2 && sheets.Rates[0].rate_per_unit === 0.05, 'template reader returns every sheet as rows keyed by header');
+const ap = C.applyTemplate(C.emptyInputs(), sheets, P);
+ok(ap.inputs.money.indirectRateWeek === 21 && ap.inputs.indirectEndMilestone === 'A1300', 'Project sheet sets indirect rate and end milestone');
+ok(ap.errors.some(e => /unknown spread GHOST/.test(e)) && ap.errors.some(e => /days_saved 99/.test(e)), 'unknown spread and over-long crash option are refused with the row');
+ok(ap.inputs.crashOptions.length === 1 && ap.warnings.some(w => /A1100 is complete/.test(w)), 'crash option on completed work is ignored');
+const pr2 = C.priceProject(P, cpm, ap.inputs, null);
+const a1220 = pr2.per.A1220, a1270 = pr2.per.A1270;
+ok(a1220.sources.includes('rates') && a1220.sources.includes('spreads'), 'rates and spreads add on the same activity');
+ok(near(a1270.fixed, 6) && a1270.sources.includes('lump sums'), 'lump sum lands as fixed cost');
+// spread charged once over the union of A1220 ∪ A1250 dates
+const iv = ['A1220', 'A1250'].map(id => [Math.max(P.dataDate, cpm.S[id]), cpm.F[id]]).sort((x, y) => x[0] - y[0]);
+const span = iv[1][0] >= iv[0][1] ? (iv[0][1] - iv[0][0]) + (iv[1][1] - iv[1][0]) : Math.max(iv[0][1], iv[1][1]) - iv[0][0];
+const rateOnly = (id) => { const a = act(id), q = (a.status === 'Active' ? a.remain : a.dur) * 8; return q * 0.05; };
+ok(near(pr2.per.A1220.td + pr2.per.A1250.td - rateOnly('A1220') - rateOnly('A1250'), 2 * span, 1e-6), 'spread = day rate × union of tagged days, charged once');
+// WBS estimate only fills unpriced work; missing stays null
+const wb = C.priceProject(P, cpm, { ...C.emptyInputs(), wbsEstimate: [{ wbs: act('A1290').wbs, td: 10, fixed: 0 }], lumpSums: [{ act: 'A1290', amount: 3 }] }, null);
+ok(wb.per.A1290.sources.join() === 'lump sums' && !wb.per.A1290.sources.includes('WBS estimate'), 'WBS estimate never overwrites priced work');
+ok(C.priceProject(P, cpm, C.emptyInputs(), null).direct === null && C.priceProject(P, cpm, C.emptyInputs(), null).coverage.state === 'none', 'no inputs → direct null, coverage "none" (never 0)');
+const part = C.priceProject(P, cpm, { ...C.emptyInputs(), lumpSums: [{ act: 'A1270', amount: 1 }] }, null);
+ok(part.coverage.state === 'partial' && part.per.A1230.total === null, 'partial cost on the driving path → "partial", unpriced total null');
+const xr = { A1230: { cost: 7, qty: { CREW: 1 } } };
+ok(C.priceProject(P, cpm, ap.inputs, xr).per.A1230.sources.join() === 'xer' && near(C.priceProject(P, cpm, ap.inputs, xr).per.A1230.td, 7), 'XER cost wins over the rate card');
+
+
+// ------------------------------------------------------------------ screens (render smoke)
+const here = dirname(fileURLToPath(import.meta.url));
+const tmp = mkdtempSync(join(here, '../node_modules/.an-tc-'));
+const entry = join(tmp, 'entry.jsx');
+const p = (f) => JSON.stringify(join(here, f).split(String.fromCharCode(92)).join('/'));
+writeFileSync(entry, `export { default as SetupMoney } from ${p('../src/views/analysis/timecost/SetupMoney.jsx')};
+export { default as TC } from ${p('../src/views/analysis/timecost/index.js')};
+export { makeAnalysisContext } from ${p('../src/analysis/context.js')};
+export { renderToString } from 'react-dom/server';
+export { createElement } from 'react';`);
+const out = join(tmp, 'bundle.mjs');
+await build({ entryPoints: [entry], bundle: true, format: 'esm', platform: 'node', outfile: out, jsx: 'automatic', loader: { '.js': 'jsx' }, external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'error' });
+const M = await import(pathToFileURL(out).href);
+rmSync(tmp, { recursive: true, force: true });
+const ctx = (tab, sub) => M.makeAnalysisContext({ tab, subState: { [tab]: sub }, go: () => {}, v: {}, E: null, project: null, datasetKey: 'construction', an: {}, setAn: () => {}, toast: () => {} });
+const html = (C2, c) => { try { return M.renderToString(M.createElement(C2, { ctx: c })); } catch (e) { return 'THROW ' + e.stack; } };
+
+console.log('F42 screen');
+const h = html(M.SetupMoney, ctx('projects', 'setup'));
+ok(h.includes('DEMO PROJECT') && h.includes('B · Contract dates') && h.includes('C · Money inputs') && h.includes('D · Who and when'), 'setup renders banner and sections B, C, D');
+ok(h.includes('06/12/2024 17:00') && h.includes('1 wd past') && h.includes('time-barred'), 'M060 forecast 06/12/2024 17:00 · 1 wd past the LD date · EV-03 time-barred');
+ok(!h.includes('analysis-preview'), 'no preview tag on the setup section');
+const hr = html(M.SetupMoney, M.makeAnalysisContext({ tab: 'projects', subState: { projects: 'setup' }, go: () => {}, project: P, cpm, startDate: DEMO.day0, datasetKey: 'custom', realMeta: { name: 'Real-1', rev: 'U1' }, an: {}, setAn: () => {} }));
+ok(hr.includes('PROJECT SETUP') && hr.includes('no cost') && hr.includes('‹LD rate›'), 'real project starts empty: placeholders and "no cost"');
+
+// @@NEXT
+
+console.log(fails ? `\n${fails} FAILED` : '\nall passed');
+process.exit(fails ? 1 : 0);

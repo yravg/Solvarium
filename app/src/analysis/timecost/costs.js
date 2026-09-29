@@ -1,0 +1,270 @@
+// Project contract + money inputs (F42): sidecar store, audit, cost template import and pricing.
+// Digest s7 item 4 and s8 (cost spec v0.4): cost source per activity, first match wins —
+//   1 XER resource/expense cost > 0 · 2 rate card × remaining quantity (resource short name, `exclude` skips
+//   progress-weight resources) · 3 spreads charged once over the union of their tagged activities' dates ·
+//   4 lump sums per activity or split over a WBS (add as fixed cost) · 5 WBS estimate fills only unpriced work.
+// Anything unpriced stays null ("missing"), never 0. Keyed on project ID + activity ID; the XER is never modified.
+import { unzipSync, strFromU8 } from 'fflate';
+import { unxml, colToIdx } from '../../io/xlsxGantt.js';
+import { parseXER, xerToProject } from '../../io/xer.js';
+import { wdBetween } from '../../engine/engine.js';
+
+export const TEMPLATE_SHEETS = ['Project', 'Rates', 'Spreads', 'Spread_Tags', 'LumpSums', 'WBSEstimate', 'Crash_Options'];
+
+export function emptyInputs() {
+  return {
+    demo: false,
+    money: { ldRate: null, ldCap: null, sectional: {}, vesselDayRate: null, indirectRateWeek: null, weatherAllowance: null, tdShare: null },
+    indirectEndMilestone: null, crashLimitPct: 20, contract: [], activities: {},
+    rates: [], spreads: [], spreadTags: [], lumpSums: [], wbsEstimate: [], crashOptions: [], audit: [], entered: null, reviewed: null,
+  };
+}
+
+// ---------------------------------------------------------------- sidecar store (per project, per revision)
+const KEY = 'schedmate.costs.v1:';
+const mem = new Map(); // node / blocked storage fallback
+function rd(k) { try { const s = globalThis.localStorage && localStorage.getItem(k); if (s != null) return JSON.parse(s); } catch { /* ignore */ } return mem.has(k) ? JSON.parse(mem.get(k)) : null; }
+function wr(k, v) { const s = JSON.stringify(v); mem.set(k, s); try { globalThis.localStorage && localStorage.setItem(k, s); } catch { /* ignore */ } }
+
+/** Inputs stored for (project, rev); a revision with nothing stored inherits the latest stored revision. */
+export function loadInputs(projectId, rev) {
+  const doc = rd(KEY + projectId);
+  if (!doc || !doc.order || !doc.order.length) return null;
+  if (doc.revs[rev]) return { ...doc.revs[rev], rev, inherited: null };
+  const last = doc.order[doc.order.length - 1];
+  return { ...doc.revs[last], rev, inherited: last };
+}
+
+const FIELDS = [
+  ['money.ldRate', 'LD rate'], ['money.ldCap', 'LD cap'], ['money.vesselDayRate', 'Vessel day rate'],
+  ['money.indirectRateWeek', 'Indirect rate / week'], ['money.weatherAllowance', 'Weather allowance'], ['money.tdShare', 'Time-dependent share'],
+  ['indirectEndMilestone', 'Indirect end milestone'], ['crashLimitPct', 'Crash limit %'],
+];
+const get = (o, p) => p.split('.').reduce((x, k) => (x == null ? x : x[k]), o);
+
+/** Field-level differences old → new, as audit rows { when, role, field, old, new, text }. */
+export function diffAudit(before, after, role, when) {
+  const rows = [], add = (field, o, n) => {
+    if (JSON.stringify(o ?? null) === JSON.stringify(n ?? null)) return;
+    rows.push({ when, role, field, old: o ?? null, new: n ?? null, text: field + ' ' + fmtV(o) + ' → ' + fmtV(n) });
+  };
+  for (const [p, label] of FIELDS) add(label, get(before, p), get(after, p));
+  const sec = new Set([...Object.keys(before.money?.sectional || {}), ...Object.keys(after.money?.sectional || {})]);
+  for (const k of sec) add('Sectional LD ' + k, before.money?.sectional?.[k], after.money?.sectional?.[k]);
+  const ids = new Set([...Object.keys(before.activities || {}), ...Object.keys(after.activities || {})]);
+  for (const id of ids) add('Cost slope ' + id, before.activities?.[id]?.slope, after.activities?.[id]?.slope);
+  return rows;
+}
+const fmtV = (v) => (v == null || v === '' ? 'empty' : String(v));
+
+/** Save inputs for (project, rev); appends one audit row per changed field. Returns the saved inputs. */
+export function saveInputs(projectId, rev, inputs, { role = 'Planner', when = new Date().toISOString().slice(0, 16), note } = {}) {
+  const doc = rd(KEY + projectId) || { revs: {}, order: [] };
+  const before = doc.revs[rev] || (doc.order.length ? doc.revs[doc.order[doc.order.length - 1]] : emptyInputs());
+  const rows = diffAudit(before, inputs, role, when);
+  if (note) rows.push({ when, role, field: null, old: null, new: null, text: note });
+  const { inherited, ...clean } = inputs;
+  const saved = { ...clean, rev, audit: [...rows.reverse(), ...(before.audit || [])], entered: { by: role, when } };
+  doc.revs[rev] = saved;
+  doc.order = [...doc.order.filter(r => r !== rev), rev];
+  wr(KEY + projectId, doc);
+  return saved;
+}
+export function clearInputs(projectId) { mem.delete(KEY + projectId); try { globalThis.localStorage && localStorage.removeItem(KEY + projectId); } catch { /* ignore */ } }
+
+// ---------------------------------------------------------------- cost template (xlsx) reader
+/** Parse the cost template workbook into { sheetName: [ {header: value, _row} ] }. */
+export function readTemplate(bytes) {
+  const pkg = unzipSync(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes));
+  const txt = (p) => (pkg[p] ? strFromU8(pkg[p]) : '');
+  const sst = [...txt('xl/sharedStrings.xml').matchAll(/<si>([\s\S]*?)<\/si>/g)].map(m => unxml([...m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(x => x[1]).join('')));
+  const rel = {};
+  for (const m of txt('xl/_rels/workbook.xml.rels').matchAll(/<Relationship\b([^>]*)\/>/g)) {
+    const id = (m[1].match(/Id="([^"]+)"/) || [])[1], t = (m[1].match(/Target="([^"]+)"/) || [])[1];
+    if (id && t) rel[id] = t.startsWith('/') ? t.slice(1) : 'xl/' + t.replace(/^\.\//, '');
+  }
+  const out = {};
+  for (const m of txt('xl/workbook.xml').matchAll(/<sheet\b([^>]*)\/>/g)) {
+    const name = unxml((m[1].match(/name="([^"]*)"/) || [])[1] || ''), rid = (m[1].match(/r:id="([^"]+)"/) || [])[1];
+    const grid = [];
+    for (const rm of txt(rel[rid]).matchAll(/<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g)) {
+      const r = +(rm[1].match(/\br="(\d+)"/) || [0, 0])[1], cells = [];
+      for (const cm of (rm[2] || '').matchAll(/<c r="([A-Z]+)\d+"([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+        const t = (cm[2].match(/\bt="(\w+)"/) || [])[1], inner = cm[3] || '', vm = inner.match(/<v>([\s\S]*?)<\/v>/);
+        let v = null;
+        if (t === 'inlineStr') v = unxml([...inner.matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(x => x[1]).join(''));
+        else if (vm) v = t === 's' ? sst[+vm[1]] : t === 'str' ? unxml(vm[1]) : t === 'b' ? vm[1] === '1' : t === 'e' ? null : Number(vm[1]);
+        if (typeof v === 'string' && !v.trim()) v = null;
+        cells[colToIdx(cm[1]) - 1] = v;
+      }
+      grid.push({ r, cells });
+    }
+    if (!grid.length) { out[name] = []; continue; }
+    const head = grid[0].cells.map(h => (h == null ? null : String(h).trim()));
+    out[name] = grid.slice(1).filter(g => g.cells.some(v => v != null)).map(g => {
+      const o = { _row: g.r }; head.forEach((h, i) => { if (h) o[h] = g.cells[i] ?? null; }); return o;
+    });
+  }
+  return out;
+}
+
+const num = (v) => (v == null || v === '' || !isFinite(+v) ? null : +v);
+const str = (v) => (v == null ? '' : String(v).trim());
+const yes = (v) => ['Y', 'YES', 'TRUE', '1'].includes(str(v).toUpperCase());
+
+/** Merge a parsed template into inputs. Returns { inputs, errors, warnings, counts }. */
+export function applyTemplate(base, sheets, project) {
+  const errors = [], warnings = [], inputs = { ...base, money: { ...base.money } };
+  const ids = new Set((project?.activities || []).map(a => a.id));
+  const P = Object.fromEntries((sheets.Project || []).filter(r => r.field).map(r => [str(r.field), r.value]));
+  if (P.indirect_rate_week != null) inputs.money.indirectRateWeek = num(P.indirect_rate_week);
+  if (P.indirect_end_milestone != null) inputs.indirectEndMilestone = str(P.indirect_end_milestone);
+  for (const req of ['indirect_rate_week', 'indirect_end_milestone']) if (P[req] == null) warnings.push('Project: ' + req + ' is empty · no least-cost point until it is set');
+  if (inputs.indirectEndMilestone && ids.size && !ids.has(inputs.indirectEndMilestone)) errors.push('Project: indirect_end_milestone ' + inputs.indirectEndMilestone + ' is not in the schedule');
+  const seen = new Set();
+  inputs.rates = [];
+  for (const r of sheets.Rates || []) {
+    const k = str(r.rsrc_short_name); if (!k) continue;
+    if (seen.has(k)) { errors.push('Rates row ' + r._row + ': duplicate resource ' + k); continue; }
+    seen.add(k); inputs.rates.push({ rsrc: k, rate: num(r.rate_per_unit), exclude: yes(r.exclude) });
+  }
+  inputs.spreads = (sheets.Spreads || []).filter(r => r.spread_id != null).map(r => ({ id: str(r.spread_id), dayRate: num(r.day_rate) }));
+  const sp = new Set(inputs.spreads.map(s => s.id));
+  inputs.spreadTags = [];
+  for (const r of sheets.Spread_Tags || []) {
+    const sid = str(r.spread_id), act = str(r.task_code), wbs = str(r.wbs_code);
+    if (!sp.has(sid)) { errors.push('Spread_Tags row ' + r._row + ': unknown spread ' + sid); continue; }
+    if (!!act === !!wbs) { errors.push('Spread_Tags row ' + r._row + ': give task_code or wbs_code, not both'); continue; }
+    inputs.spreadTags.push({ spread: sid, act: act || null, wbs: wbs || null });
+  }
+  inputs.lumpSums = [];
+  for (const r of sheets.LumpSums || []) {
+    const act = str(r.task_code), wbs = str(r.wbs_code), amt = num(r.amount);
+    if (amt == null || !!act === !!wbs) { errors.push('LumpSums row ' + r._row + ': amount and one of task_code / wbs_code required'); continue; }
+    inputs.lumpSums.push({ act: act || null, wbs: wbs || null, amount: amt });
+  }
+  inputs.wbsEstimate = (sheets.WBSEstimate || []).filter(r => str(r.wbs_code)).map(r => ({ wbs: str(r.wbs_code), td: num(r.td_cost_total) || 0, fixed: num(r.fixed_cost) || 0, fixedTarget: str(r.fixed_target_task_code) || null }));
+  inputs.crashOptions = [];
+  const oids = new Set();
+  for (const r of sheets.Crash_Options || []) {
+    const oid = str(r.option_id), mode = str(r.mode).toUpperCase(), ds = num(r.days_saved), tc = num(r.total_cost), act = str(r.task_code);
+    if (!oid || oids.has(oid)) { errors.push('Crash_Options row ' + r._row + ': option_id missing or duplicate'); continue; }
+    oids.add(oid);
+    if (!['LINEAR', 'STEP'].includes(mode) || ds == null || tc == null) { errors.push('Crash_Options row ' + r._row + ': mode, days_saved and total_cost required'); continue; }
+    const a = project?.activities.find(x => x.id === act);
+    if (a && a.status === 'Complete') { warnings.push('Crash_Options row ' + r._row + ': ' + act + ' is complete, option ignored'); continue; }
+    const minRem = num(r.min_rem_days) || 1, rem = a ? (a.status === 'Active' ? a.remain : a.dur) : null;
+    if (rem != null && ds > rem - minRem + 1e-9) { errors.push('Crash_Options row ' + r._row + ': days_saved ' + ds + ' > remaining ' + rem + ' - floor ' + minRem); continue; }
+    inputs.crashOptions.push({ optionId: oid, act, label: str(r.label) || oid, mode, daysSaved: ds, totalCost: tc, group: str(r.exclusive_group) || null, minRem });
+  }
+  const counts = Object.fromEntries(TEMPLATE_SHEETS.map(s => [s, (sheets[s] || []).length]));
+  return { inputs, errors, warnings, counts };
+}
+
+// ---------------------------------------------------------------- XER cost + remaining quantity per activity
+/** { actId: { cost, qty: { rsrcShortName: remaining qty } } } from an XER's TASKRSRC / PROJCOST (text or parsed). */
+export function xerCostRows(xerTextOrParsed, meta) {
+  const px = typeof xerTextOrParsed === 'string' ? parseXER(xerTextOrParsed) : xerTextOrParsed;
+  const m = meta || xerToProject(px).meta;
+  const T = (n) => (px.tables[n] && px.tables[n].rows) || [];
+  const rs = Object.fromEntries(T('RSRC').map(r => [r.rsrc_id, r]));
+  const out = {};
+  const slot = (tid) => { const id = m.taskIdMap[tid]; return id ? (out[id] || (out[id] = { cost: 0, qty: {} })) : null; };
+  for (const x of T('TASKRSRC')) {
+    const s = slot(x.task_id); if (!s) continue;
+    s.cost += num(x.remain_cost) || num(x.target_cost) || 0;
+    const k = rs[x.rsrc_id] && str(rs[x.rsrc_id].rsrc_short_name);
+    if (k) s.qty[k] = (s.qty[k] || 0) + (num(x.remain_qty) || 0);
+  }
+  for (const x of T('PROJCOST')) { const s = slot(x.task_id); if (s) s.cost += num(x.remain_cost) || num(x.target_cost) || 0; }
+  return out;
+}
+
+// ---------------------------------------------------------------- pricing
+const under = (code, node) => !!code && (code === node || code.startsWith(node + '.'));
+const remOf = (a) => (a.status === 'Active' ? (a.remain ?? a.dur) : a.dur);
+
+/**
+ * Price the remaining work. cpm = solveCPM(project) (for dates and float); xer = xerCostRows() or null.
+ * Returns { per: {id: {td, fixed, total, sources[], unrated[]}}, missing[], coverage: {state, priced, of, missing[]}, direct }
+ */
+export function priceProject(project, cpm, inputs, xer) {
+  const live = project.activities.filter(a => a.status !== 'Complete' && a.kind !== 'LOE' && remOf(a) > 0);
+  const per = {};
+  const slot = (id) => per[id] || (per[id] = { td: 0, fixed: 0, sources: [], unrated: [] });
+  const src = (s, n) => { if (!s.sources.includes(n)) s.sources.push(n); };
+  const cal = (a) => project.calendars[a.cal || project.defaultCal];
+  const hpd = (a) => cal(a).hoursPerDay || 8;
+  const DD = project.dataDate | 0;
+  const startOf = (a) => Math.max(DD, cpm.S[a.id]), remCd = (a) => Math.max(0, cpm.F[a.id] - startOf(a));
+  // 1 XER cost
+  const xerPriced = new Set();
+  for (const a of live) { const c = xer && xer[a.id] && xer[a.id].cost; if (c > 0) { const s = slot(a.id); s.td += c; src(s, 'xer'); xerPriced.add(a.id); } }
+  const open = live.filter(a => !xerPriced.has(a.id));
+  // 2 rate card × remaining quantity (XER quantity, else units × remaining wd × hours/day)
+  const rate = Object.fromEntries((inputs.rates || []).map(r => [r.rsrc, r]));
+  if ((inputs.rates || []).length) for (const a of open) {
+    const qty = xer && xer[a.id] ? xer[a.id].qty : Object.fromEntries(Object.entries(a.req || {}).map(([k, u]) => [k, u * remOf(a) * hpd(a)]));
+    for (const [k, q] of Object.entries(qty)) {
+      const r = rate[k]; if (r && r.exclude) continue;
+      const s = slot(a.id);
+      if (!r || r.rate == null) { s.unrated.push(k); continue; }
+      s.td += q * r.rate; src(s, 'rates');
+    }
+  }
+  // 3 spreads: day rate × union of tagged calendar days, shared by remaining calendar days
+  const members = {};
+  for (const t of inputs.spreadTags || []) {
+    const set = members[t.spread] || (members[t.spread] = new Set());
+    for (const a of open) if (t.act ? a.id === t.act : under(a.wbs, t.wbs)) set.add(a);
+  }
+  for (const sp of inputs.spreads || []) {
+    const acts = [...(members[sp.id] || [])]; if (!acts.length || sp.dayRate == null) continue;
+    const iv = acts.map(a => [startOf(a), cpm.F[a.id]]).filter(([s, f]) => f > s).sort((x, y) => x[0] - y[0]);
+    let span = 0, cs = null, ce = null;
+    for (const [s, f] of iv) { if (ce == null || s > ce) { if (ce != null) span += ce - cs; cs = s; ce = f; } else ce = Math.max(ce, f); }
+    if (ce != null) span += ce - cs;
+    const w = acts.reduce((t, a) => t + remCd(a), 0); if (!(w > 0)) continue;
+    for (const a of acts) { const s = slot(a.id); s.td += sp.dayRate * span * remCd(a) / w; src(s, 'spreads'); }
+  }
+  // 4 lump sums (fixed)
+  for (const l of inputs.lumpSums || []) {
+    const tg = open.filter(a => (l.act ? a.id === l.act : under(a.wbs, l.wbs)));
+    for (const a of tg) { const s = slot(a.id); s.fixed += l.amount / tg.length; src(s, 'lump sums'); }
+  }
+  // setup entries (manual per-activity split, or demo values) price what the template did not
+  const has = (id) => per[id] && (per[id].td || per[id].fixed);
+  for (const a of open) {
+    const e = inputs.activities && inputs.activities[a.id];
+    if (!has(a.id) && e && (e.td != null || e.fixed != null)) { const s = slot(a.id); s.td += e.td || 0; s.fixed += e.fixed || 0; (e.sources || ['setup']).forEach(n => src(s, n)); }
+  }
+  // 5 WBS estimate fills only unpriced work
+  for (const w of inputs.wbsEstimate || []) {
+    const tg = open.filter(a => under(a.wbs, w.wbs) && !has(a.id)); if (!tg.length) continue;
+    const wd = tg.reduce((t, a) => t + remOf(a), 0);
+    for (const a of tg) { const s = slot(a.id); if (wd > 0) s.td += w.td * remOf(a) / wd; src(s, 'WBS estimate'); }
+    const ft = w.fixedTarget ? tg.filter(a => a.id === w.fixedTarget) : tg;
+    for (const a of ft) slot(a.id).fixed += w.fixed / ft.length;
+  }
+  const missing = [];
+  let direct = 0;
+  for (const a of live) {
+    const s = per[a.id];
+    if (!s || (!s.td && !s.fixed)) { if (s) s.total = null; else per[a.id] = { td: null, fixed: null, total: null, sources: [], unrated: [] }; missing.push(a.id); continue; }
+    s.total = s.td + s.fixed; direct += s.total;
+  }
+  // coverage on the driving path (zero float, remaining, with duration)
+  const path = live.filter(a => (cpm.TF[a.id] | 0) <= 0);
+  const pm = path.filter(a => missing.includes(a.id) || (per[a.id].unrated || []).length);
+  const state = !path.length ? 'none' : pm.length === 0 ? 'full' : pm.length === path.length ? 'none' : 'partial';
+  return { per, missing, direct: missing.length === live.length ? null : direct, coverage: { state, priced: path.length - pm.length, of: path.length, missing: pm.map(a => a.id) } };
+}
+
+/** Days past the LD date → LD exposure, capped. Null when the rate is not set. */
+export function ldExposure(money, daysLate) {
+  if (money == null || money.ldRate == null) return null;
+  const v = Math.max(0, daysLate) * money.ldRate;
+  return money.ldCap != null ? Math.min(v, money.ldCap) : v;
+}
+
+export const wdLate = (cal, ldIdx, finishIdx) => (finishIdx > ldIdx ? wdBetween(cal, ldIdx, finishIdx) : 0);
