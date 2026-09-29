@@ -2372,6 +2372,8 @@ export default {
   'models.key_stored_hosted': "Stored on: SchedMate server, encrypted",
   'models.key_storage_hosted': "Keys are encrypted on the SchedMate server; the page only sees the last 4 characters and every model call goes through the server.",
   'models.ai_limit': "AI limit reached, resets at {time}. Using the rule-based agent.",
+  'models.ai_usage': "AI requests",
+  'models.ai_usage_detail': "{used} of {limit} used this window; resets at {time}.",
   'import.flag_constraints_applied': "{n} date constraints applied",
   'import.flag_constraints_skipped': "{n} undated or unknown constraints skipped",
   'import.guard_too_big': "The file is {mb} MB; SchedMate opens files up to {max} MB. Export a smaller schedule or split it.",
