@@ -28,7 +28,6 @@ export class WorkCalendar {
   constructor(shiftsOf, fromMs, toMs, unit = 60000) {
     const starts = [], ends = [], cum = [];
     let total = 0;
-    const perMin = 60000 / unit;
     for (let d = Math.floor(fromMs / DAY) * DAY; d <= toMs; d += DAY) {
       const shifts = (shiftsOf(d) || []).slice().sort((x, y) => x[0] - y[0]);
       for (let [s, e] of shifts) {
@@ -36,10 +35,11 @@ export class WorkCalendar {
         if (e <= s) continue;
         const a = d + s * 60000, b = d + e * 60000;
         if (ends.length && ends[ends.length - 1] === a) ends[ends.length - 1] = b; // contiguous (24h calendars)
-        else { starts.push(a); ends.push(b); cum.push(total); }
-        total += (e - s) * perMin;
+        else { starts.push(a); ends.push(b); }
       }
     }
+    // cumulative units per merged interval (whole units, so an hour step on a 07:30 shift stays consistent)
+    for (let i = 0; i < starts.length; i++) { cum.push(total); total += Math.floor((ends[i] - starts[i]) / unit); }
     if (!starts.length) { starts.push(fromMs); ends.push(fromMs + DAY); cum.push(0); } // no working time at all: treat as 24h
     this.starts = starts; this.ends = ends; this.cum = cum; this.unit = unit; this.total = total;
   }

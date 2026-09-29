@@ -1,7 +1,90 @@
 import React from 'react';
-import Preview from '../Preview.jsx';
+import { parityFor } from '../../../analysis/parity/api.js';
+import { RESOLUTIONS, DISPLAYS, DEFAULT_UNITS, fmtDate, fmtWork } from '../../../analysis/parity/units.js';
+import { UNITS_DEMO } from './demo.js';
 
-// Placeholder section of Projects · Setup — artboard Setup.dc.html. Replace with the ported section; keep the default export.
+// Projects · Setup, section A · Time units (Setup.dc.html, F01 task 7 / F42): CPM resolution,
+// default display and the calendars the float converts on. Choices live in ctx.an.parity.units.
+const CCOLS = 'minmax(0, 1fr) 40px 44px 96px 84px';
+const DAYN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const hhmm = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+
+// week as 7 booleans Mon..Sun -> 'Mon–Fri' · 'all' · 'Mon, Wed'
+function dayRange(on) {
+  const n = on.filter(Boolean).length;
+  if (n === 7) return 'all';
+  if (!n) return 'none';
+  const first = on.indexOf(true), last = on.lastIndexOf(true);
+  if (last - first + 1 === n) return n === 1 ? DAYN[first] : DAYN[first] + '–' + DAYN[last];
+  return DAYN.filter((_, i) => on[i]).join(', ');
+}
+
+// Calendars of the open file (P6 shifts) or of the engine project (whole days from 08:00).
+export function calendarRows(ctx) {
+  const xer = ctx.source && ctx.source.xer;
+  const p = xer ? parityFor(xer) : null;
+  if (p && p.net) {
+    const used = new Set(p.net.tasks.map(t => t.cal));
+    return Object.values(p.net.calMeta).filter(c => used.has(c.id)).map(c => {
+      const wk = [2, 3, 4, 5, 6, 7, 1].map(d => (c.week[d] || []).map(([s, e]) => [s, e === 0 ? 1440 : e]).filter(([s, e]) => e > s));
+      const day = wk.find(x => x.length) || [];
+      const breaks = day.slice(1).map((x, i) => hhmm(day[i][1]) + '–' + hhmm(x[0]));
+      const on = wk.map(x => x.length > 0);
+      return { name: c.name, shape: on.filter(Boolean).length + 'd×' + c.hoursPerDay + 'h', days: dayRange(on), hpd: c.hoursPerDay,
+        hours: day.length ? hhmm(day[0][0]) + '–' + hhmm(day[day.length - 1][1]) : '—', brk: breaks.join(' · ') || 'none' };
+    });
+  }
+  return Object.values((ctx.project && ctx.project.calendars) || {}).map(c => {
+    const hpd = c.hoursPerDay || 8, on = (c.week || []).map(Boolean);
+    return { name: c.name || c.id, shape: on.filter(Boolean).length + 'd×' + hpd + 'h', days: dayRange(on), hpd,
+      hours: hpd >= 24 ? '00:00–24:00' : '08:00–' + hhmm(480 + Math.round(hpd * 60)), brk: 'none' };
+  });
+}
+
 export default function SetupUnits({ ctx }) {
-  return <Preview ctx={ctx} board="Projects · setup: time units (F01)" file="Setup.dc.html" section />;
+  const demo = ctx.isDemo;
+  const units = { ...DEFAULT_UNITS, ...((ctx.an.parity && ctx.an.parity.units) || {}) };
+  const set = (patch) => {
+    const next = { ...units, ...patch };
+    ctx.setAn('parity', { units: next, display: next.display });
+    ctx.toast(patch.resolution ? 'CPM step · ' + patch.resolution + (patch.resolution === 'hour' ? ' (coarse: minutes inside a shift are dropped)' : '') : 'Default display · ' + patch.display);
+  };
+  const rows = demo ? UNITS_DEMO.cals : calendarRows(ctx);
+  const perDay = 8 * 3600000 / RESOLUTIONS.minute; // sample: 3d 04:30 on an 8 h day
+  const sample = demo && units.display === 'h:mm' ? UNITS_DEMO.sample
+    : fmtDate(Date.UTC(2024, 9, 15, 8), units.display, { year4: true }) + ' · ' + fmtWork(3 * perDay + 270, RESOLUTIONS.minute, perDay, units.display);
+  const step = { hour: 'to the hour', minute: 'to the minute', second: 'to the second' }[units.resolution];
+
+  return (
+    <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', alignSelf: 'start' }} data-testid="setup-units">
+      <div className="ph"><span className="lbl">A · Time units</span><span className="cap">calculation and display</span><div style={{ flexGrow: 1 }} />
+        {demo ? <span className="tag"><span className="dot" style={{ background: '#8A8264' }} />demo value</span> : <span className="tag ok"><span className="dot" />this project</span>}
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr', alignItems: 'center', rowGap: 8, padding: '10px 14px 8px', fontSize: 11.5 }}>
+        <span className="lbl">Resolution</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div className="seg">{Object.keys(RESOLUTIONS).map(r => <button key={r} type="button" className={'pill' + (units.resolution === r ? ' on' : '')} onClick={() => set({ resolution: r })}>{r}</button>)}</div>
+          <span className="cap">CPM step</span>
+        </div>
+        <span className="lbl">Default display</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div className="seg">{DISPLAYS.map(d => <button key={d} type="button" className={'pill' + (units.display === d ? ' on' : '')} onClick={() => set({ display: d })}>{d}</button>)}</div>
+          <span className="mono" style={{ fontSize: 10, color: '#5C6B60' }}>{sample}</span>
+        </div>
+      </div>
+      <div className="tr h" style={{ gridTemplateColumns: CCOLS }}><span>Calendar</span><span className="n">Days</span><span className="n">h/day</span><span>Working hours</span><span>Break</span></div>
+      <div style={{ maxHeight: 180, overflow: 'auto' }}>
+        {rows.map((c, i) => (
+          <div key={c.name + i} className="tr" style={{ gridTemplateColumns: CCOLS }}>
+            <b style={{ fontSize: 11.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={c.name}>{c.name}{c.shape ? ' ' + c.shape : ''}</b>
+            <span className="n">{c.days}</span><span className="n">{c.hpd}</span><span className="m">{c.hours}</span><span className="m" style={{ color: '#8A8264' }}>{c.brk}</span>
+          </div>
+        ))}
+        {!rows.length ? <div style={{ padding: '6px 14px', fontSize: 11, color: '#8A8264' }}>No calendars in the open project.</div> : null}
+      </div>
+      <div style={{ margin: '8px 14px 10px', padding: '6px 10px', border: '1px solid #B7CFC0', borderLeft: '3px solid #2F6B4F', borderRadius: 6, background: '#EEF4EC', fontSize: 11, lineHeight: 1.5, color: '#2F4A3E' }}>
+        CPM computes {step} · seconds optional · drives Gantt, KPIs and analysis once parity passes. Float converts on each activity's own calendar.
+      </div>
+    </div>
+  );
 }
