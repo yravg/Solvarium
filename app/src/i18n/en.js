@@ -1533,6 +1533,7 @@ export default {
   'timecost.no_cost_set_in_project_setup': 'no cost · set in project setup',
   'timecost.no_main_milestone_linked_to_an_activity': 'No main milestone linked to an activity',
   'timecost.none': 'none',
+  'timecost.net_of_ld_avoided': 'net of LD avoided · {v0} saved at least duration',
   'timecost.normal': 'Normal',
   'timecost.normal_2': 'Normal · {v0}',
   'timecost.not_a_cost_template': 'Not a cost template: {message}',

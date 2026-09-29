@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { RiskStyle, riskState, currentResult, fmtFinish, dayIndex, dayDate, pctS, download } from './common.jsx';
+import { RiskStyle, riskState, currentResult, fmtFinish, dayIndex, dayDate, pctS, download, setupMoney, Rate, num } from './common.jsx';
+import { ldExposure } from '../../../analysis/timecost/costs.js';
 import { riskCaption } from './Results.jsx';
 import { RegisterPanel, Heatmap } from './Register.jsx';
 import { ldDays, ldSummary, ldHistogram, LD_BINS, weatherSummary, parseHindcast } from '../../../analysis/risk/exposure.js';
@@ -8,7 +9,6 @@ import { tr } from '../../../i18n/index.js';
 
 // Risk · exposure (F29 weather windows, F30 LD and standby exposure). Port of Exposure.dc.html.
 // Every money figure is "N × ‹rate›" until a confirmed rate exists; the LD date is an input only.
-const PH = ({ children }) => <span style={{ color: '#9A6E12' }}>{children}</span>;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const wCol = w => (w >= 0.65 ? '#F3E5C3' : w >= 0.5 ? '#F2CBBE' : '#E7A08C');
 
@@ -67,7 +67,9 @@ function LdPanel({ ctx, st, res }) {
   const [whole, setWhole] = useState(true);
   const c = st.contract;
   let hist, bins = LD_BINS, rows, pLd, capLine, capBar, capHits, note, markers = {};
-  const capDays = c && c.capDays != null ? c.capDays : ctx.isDemo ? 20 : null;
+  const m = setupMoney(ctx);
+  const capDays = c && c.capDays != null ? c.capDays : m.ldRate > 0 && m.ldCap != null ? Math.floor(m.ldCap / m.ldRate) : ctx.isDemo ? 20 : null;
+  const secAct = ((c && c.sections) || [])[0]?.act || 'M040', secRate = m.sectional && m.sectional[secAct];
   if (!res && ctx.isDemo) {
     hist = DEMO_LD.hist.map(h => h[0]); markers = Object.fromEntries(DEMO_LD.hist.map((h, i) => [i, h[3]]).filter(x => x[1]));
     rows = [['LD date', '25/10', '05/12'], ['P50', '0 d · none', 2], ['P80', 2, 5], ['P90', 4, 8]]; pLd = DEMO_LD.pLd;
@@ -91,7 +93,13 @@ function LdPanel({ ctx, st, res }) {
   }
   const max = hist ? Math.max(1, ...hist) : 1;
   const n = res ? res.iterations : DEMO_RUN.iterations;
-  const money = (v, sec) => (typeof v === 'number' ? <>{v} × <PH>{sec ? tr('risk.ld_rate_a') : tr('risk.ld_rate')}</PH></> : v);
+  const money = (v, sec) => {
+    if (typeof v !== 'number') return v;
+    const r = sec ? secRate : m.ldRate;
+    if (r != null) return `${v} × ${num(r)} = ${num(ldExposure(sec ? { ldRate: r } : m, v))}`;
+    return <>{v} × <Rate ctx={ctx} v={null} field={sec ? 'sec:' + secAct : 'ldRate'} label={sec ? tr('risk.ld_rate_a') : tr('risk.ld_rate')} /></>;
+  };
+  const rated = m.ldRate != null && m.ldCap != null;
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }} data-testid="risk-ld">
       <div className="hd"><span className="lbl">{tr('risk.ld_exposure')}</span><span className="cap">{tr('risk.ld_days_per_iteration')}</span><div style={{ flexGrow: 1 }} /><div className="seg cream"><button type="button" className={whole ? '' : 'on'} onClick={() => setWhole(false)}>{tr('risk.sectional_a')}</button><button type="button" className={whole ? 'on' : ''} onClick={() => setWhole(true)}>{tr('risk.whole_works_2')}</button></div></div>
@@ -115,12 +123,12 @@ function LdPanel({ ctx, st, res }) {
             <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 4 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}><span className="lbl">{tr('risk.cap_use_at_p90')}</span><span className="mono" style={{ fontSize: 10 }}>{capLine}</span></div>
               <div className="trk"><i style={{ width: capBar * 100 + '%', background: '#D9482B' }} /><i style={{ left: '100%', width: 2, marginLeft: -2, background: '#14332C' }} /></div>
-              <span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }}>{tr('risk.cap_2')}{' '}<PH>{tr('risk.ld_cap')}</PH> ÷ <PH>{tr('risk.ld_rate')}</PH>{' '}{tr('risk.of_hit_the_cap', { capHits, v1: n.toLocaleString('en-GB') })}</span>
+              <span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }}>{tr('risk.cap_2')}{' '}<Rate ctx={ctx} v={m.ldCap} field="ldCap" label={tr('risk.ld_cap')} /> ÷ <Rate ctx={ctx} v={m.ldRate} field="ldRate" label={tr('risk.ld_rate')} />{' '}{tr('risk.of_hit_the_cap', { capHits, v1: n.toLocaleString('en-GB') })}</span>
             </div>
           </div>
         </div>
         <div style={{ flexGrow: 1 }} />
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 14px 10px 14px' }}><span className="tag warn sm"><span className="dot" />{tr('risk.placeholder_rate')}</span><span style={{ fontSize: 10, color: '#5C6B60', lineHeight: 1.35 }}>{tr('risk.ld_dates_come_from_the_register_rates')}</span></div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 14px 10px 14px' }}>{rated ? null : <span className="tag warn sm"><span className="dot" />{tr('risk.placeholder_rate')}</span>}<span style={{ fontSize: 10, color: '#5C6B60', lineHeight: 1.35 }}>{tr('risk.ld_dates_come_from_the_register_rates')}</span></div>
       </>}
     </div>
   );
@@ -131,6 +139,7 @@ function Standby({ ctx, st, res }) {
   const demo = !res && ctx.isDemo;
   const p = demo ? DEMO_STANDBY.p : W ? [W.claim.p50, W.claim.p80, W.claim.p90] : null;
   const ld80 = demo ? 5 : null;
+  const vr = setupMoney(ctx).vesselDayRate;
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }} data-testid="risk-standby">
       <div className="hd"><span className="lbl">{tr('risk.vessel_standby')}</span><span className="cap">{demo ? tr('risk.work_barge_a1240_external_works') : W ? tr('risk.weather_exposed', { v0: W.acts.join(', ') }) : tr('risk.weather_exposed_spread')}</span><div style={{ flexGrow: 1 }} /><span className="tag warn sm"><span className="dot" />{tr('risk.placeholder_rate')}</span></div>
@@ -142,7 +151,7 @@ function Standby({ ctx, st, res }) {
         </> : <span className="cap">{tr('risk.needs_the_excel_vessel_gantt_import_for')}</span>}
       </div>
       {p ? <div style={{ margin: '10px 14px 0px 14px', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
-        {['P50', 'P80', 'P90'].map((l, i) => <div key={l} style={{ border: '1px solid ' + (i === 1 ? '#14332C' : '#E0D6C2'), borderRadius: 8, padding: '6px 9px', background: '#F6F0E2' }}><span className="lbl">{tr('risk.standby', { l })}</span><br /><b style={{ fontSize: 16 }}>{p[i]}<small style={{ fontSize: 10, color: '#8A8264', fontWeight: 500 }}> d</small></b><br /><span className="mono" style={{ fontSize: 9, color: '#9A6E12' }}>{tr('risk.vessel_day_rate')}</span></div>)}
+        {['P50', 'P80', 'P90'].map((l, i) => <div key={l} style={{ border: '1px solid ' + (i === 1 ? '#14332C' : '#E0D6C2'), borderRadius: 8, padding: '6px 9px', background: '#F6F0E2' }}><span className="lbl">{tr('risk.standby', { l })}</span><br /><b style={{ fontSize: 16 }}>{p[i]}<small style={{ fontSize: 10, color: '#8A8264', fontWeight: 500 }}> d</small></b><br /><span className="mono" style={{ fontSize: 9, color: '#9A6E12' }}>{vr != null && typeof p[i] === 'number' ? `× ${num(vr)} = ${num(p[i] * vr)}` : tr('risk.vessel_day_rate')}</span></div>)}
       </div> : <div className="cap" style={{ padding: '10px 14px' }}>{tr('risk.standby_comes_from_weather_downtime')}</div>}
       <div style={{ flexGrow: 1 }} />
       {p ? <div style={{ margin: '0px 14px 10px 14px', padding: '7px 10px', borderRadius: 8, background: '#F3EAD8', fontSize: 10.5, lineHeight: 1.45, color: '#3E4B41' }}>{tr('risk.sits_beside_ld_at_p80_standby_days', { v0: p[1] })}{' '}<span className="mono" style={{ color: '#9A6E12' }}>{tr('risk.vessel_day_rate_2')}</span>{ld80 != null ? <>{' '}{tr('risk.vs_ld_days', { ld80 })}{' '}<span className="mono" style={{ color: '#9A6E12' }}>{tr('risk.ld_rate')}</span></> : null}{tr('risk.in_marine_work_standby_is_often_the')}</div> : null}
@@ -232,4 +241,4 @@ export default function Exposure({ ctx }) {
   );
 }
 Exposure.caption = riskCaption;
-Exposure.tags = () => <span className="tag warn"><span className="dot" />{tr('risk.rates_are_placeholders')}</span>;
+Exposure.tags = ctx => { const m = setupMoney(ctx); return m.ldRate != null && m.ldCap != null ? null : <span className="tag warn"><span className="dot" />{tr('risk.rates_are_placeholders')}</span>; };
