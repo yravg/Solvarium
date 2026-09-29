@@ -1,0 +1,216 @@
+import React, { useState } from 'react';
+import { RiskStyle, riskState, dayDate, pctS } from './common.jsx';
+import { riskCaption } from './Results.jsx';
+import { parseHindcastSeries } from '../../../analysis/risk/exposure.js';
+import { weatherStore, monthlyWorkability, waitingTime, weatherDelays } from '../../../analysis/risk/weather.js';
+import { baseOf, records } from '../../../analysis/timecost/model.js';
+import { tr } from '../../../i18n/index.js';
+
+// Risk · Weather windows (F50): marine operations with Hs / Tp limits and alpha, a hindcast import with its
+// summary, monthly workability per operation, P50/P90 waiting-time downtime for the planned start month, and
+// the allowance and delay table. Records live in the Projects-store version (weather.js weatherStore); outside
+// the store (demo, unsaved file) the same records live in the analysis bag for the session.
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const wCol = w => (w == null ? '#EFE6D4' : w >= 0.65 ? '#F3E5C3' : w >= 0.5 ? '#F2CBBE' : '#E7A08C');
+const DEFAULT_OP = { hs: 1.5, tpMin: null, tpMax: null, alpha: 0.8, hours: 12 };
+const LIMIT_ERR = {
+  'Hs limit must be above 0 m': 'risk.wx_err_hs', 'alpha must be above 0 and at most 1': 'risk.wx_err_alpha',
+  'Tp minimum is above the maximum': 'risk.wx_err_tp', 'window length must be above 0 h': 'risk.wx_err_hours',
+};
+// ponytail: the raw series stays in memory for this session only (see the weather.js store note); the stored
+// hindcast keeps monthly workability and waiting times, so figures survive a reload but a limit change after
+// a reload needs the file again.
+const SERIES = new Map();
+const warnText = (w, gaps) => (/no Tp/.test(w) ? tr('risk.wx_no_tp') : /gap/.test(w) ? tr('risk.wx_gaps', { n: gaps }) : w);
+
+// Store over the Projects-store version, or over ctx.an.risk.wxMem when no version is open.
+export function wxStore(ctx) {
+  const cid = ctx.isDemo || !ctx.project ? null : baseOf(ctx).cid;
+  const r = ctx.an.risk || {}, mem = r.wxMem || {};
+  const S = cid ? records() : {
+    saveRecord(c, k, rec) {
+      const rows = (mem[k] = [...(mem[k] || [])]), id = rec.id ?? rows.reduce((m, x) => Math.max(m, +x.id || 0), 0) + 1;
+      const row = { ...rec, id }, i = rows.findIndex(x => x.id === id);
+      if (i >= 0) rows[i] = row; else rows.push(row);
+      return row;
+    },
+    loadRecords: (c, k) => mem[k] || [],
+    deleteRecord(c, k, id) { mem[k] = (mem[k] || []).filter(x => x.id !== id); return true; },
+  };
+  const key = cid || 'mem';
+  return { ws: weatherStore(S, key), key, commit: () => ctx.setAn('risk', cid ? { wxRev: (r.wxRev || 0) + 1 } : { wxMem: { ...mem } }) };
+}
+
+// Operations: activities with a stored limit, plus the weather-exposed activities of the risk bag.
+export function wxOps(ctx, ws) {
+  const byId = new Map(((ctx.project && ctx.project.activities) || []).map(a => [a.id, a]));
+  const lim = ws.limits(), st = riskState(ctx);
+  const ids = [...new Set([...lim.map(l => l.actId), ...((st.weather && st.weather.acts) || [])])].filter(id => byId.has(id));
+  return ids.map(id => ({ act: byId.get(id), limit: lim.find(l => l.actId === id) || { actId: id, ...DEFAULT_OP, unsaved: true } }));
+}
+
+// Monthly workability and 12 monthly waiting times for one operation from the in-memory series.
+function derive(series, op) {
+  return { monthly: monthlyWorkability(series.rows, op), wait: MONTHS.map((m, k) => waitingTime(series.rows, series.stepH, op, k, { samples: 300, seed: 1 })) };
+}
+function saveDerived(ws, h, ops, series) {
+  const monthly = { ...(h.monthly || {}) }, wait = { ...(h.wait || {}) };
+  for (const o of ops) { const d = derive(series, o); monthly[o.actId] = d.monthly; wait[o.actId] = d.wait; }
+  return ws.saveHindcast({ ...h, monthly, wait });
+}
+
+// Planned start month (0–11) of an activity from the deterministic CPM.
+const startMonth = (ctx, id) => { const es = ctx.cpm && ctx.cpm.ES ? ctx.cpm.ES[id] : null; return es == null ? null : dayDate(ctx.startDate, es).getUTCMonth(); };
+// Downtime in days at P50 / P90 for the planned start month, or null without a hindcast result.
+export function downtimeOf(h, id, month) {
+  const w = h && h.wait && h.wait[id] && month != null ? h.wait[id][month] : null;
+  return w && w.p50 != null ? { p50: Math.round(w.p50 / 24 * 10) / 10, p90: Math.round(w.p90 / 24 * 10) / 10 } : null;
+}
+
+function ImportDialog({ ctx, W, ops, onClose }) {
+  const [p, setP] = useState(null);
+  const read = async e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    const r = parseHindcastSeries(await f.text());
+    setP({ ...r, name: f.name });
+    e.target.value = '';
+  };
+  const use = () => {
+    SERIES.set(W.key, { rows: p.rows, stepH: p.stepH });
+    const h = { name: p.name, importedAt: new Date().toISOString().slice(0, 10), stepH: p.stepH, spanDays: Math.round(p.spanDays), from: new Date(p.rows[0].t).toISOString().slice(0, 10), to: new Date(p.rows[p.rows.length - 1].t).toISOString().slice(0, 10), gaps: p.gaps.length, warnings: p.warnings, monthly: {}, wait: {} };
+    saveDerived(W.ws, h, ops.map(o => o.limit), SERIES.get(W.key));
+    W.commit(); ctx.toast(tr('risk.wx_hindcast_saved', { name: p.name })); onClose();
+  };
+  return (
+    <div className="panel" style={{ padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 8, fontSize: 11.5 }} data-testid="wx-import-dialog">
+      <span className="lbl">{tr('risk.wx_import_hindcast')}</span>
+      <span className="cap">{tr('risk.wx_import_help')}</span>
+      <input type="file" accept=".csv,text/csv" aria-label={tr('risk.wx_hindcast_file')} onChange={read} />
+      {p && p.error ? <div style={{ color: '#B23A20' }} data-testid="wx-import-refused">{tr('risk.wx_refused', { error: p.error })}</div> : null}
+      {p && !p.error ? <div className="mono" style={{ fontSize: 10.5 }} data-testid="wx-import-preview">
+        {tr('risk.wx_preview', { rows: p.rows.length.toLocaleString('en-GB'), days: Math.round(p.spanDays), step: p.stepH })}
+        {p.warnings.map(w => <div key={w} style={{ color: '#9A6E12' }}>{warnText(w, p.gaps.length)}</div>)}
+      </div> : null}
+      <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+        <button type="button" className="btn cream sm" onClick={onClose}>{tr('risk.cancel')}</button>
+        <button type="button" className="btn ink sm" disabled={!p || !!p.error} onClick={use}>{tr('risk.wx_use_hindcast')}</button>
+      </div>
+    </div>
+  );
+}
+
+function Summary({ h, series, onImport }) {
+  return (
+    <div className="panel" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 14px', flexWrap: 'wrap', fontSize: 11 }} data-testid="wx-summary">
+      <span className="lbl">{tr('risk.wx_hindcast')}</span>
+      <b>{h.name}</b>
+      <span className="mono">{h.from} → {h.to} · {tr('risk.wx_span', { days: h.spanDays, step: h.stepH })}</span>
+      {h.gaps ? <span className="tag warn sm" data-testid="wx-gaps"><span className="dot" />{tr('risk.wx_gaps', { n: h.gaps })}</span> : <span className="tag ok sm"><span className="dot" />{tr('risk.wx_no_gaps')}</span>}
+      {(h.warnings || []).filter(w => !/gap/.test(w)).map(w => <span key={w} className="tag warn sm">{warnText(w, 0)}</span>)}
+      {series ? null : <span className="cap">{tr('risk.wx_reimport_to_edit')}</span>}
+      <div style={{ flexGrow: 1 }} />
+      <button type="button" className="btn cream sm" onClick={onImport}>{tr('risk.wx_replace_hindcast')}</button>
+    </div>
+  );
+}
+
+function Limits({ ctx, W, ops, h, series }) {
+  const [draft, setDraft] = useState({});
+  const [err, setErr] = useState({});
+  const val = (o, k) => (draft[o.act.id] && k in draft[o.act.id] ? draft[o.act.id][k] : o.limit[k] ?? '');
+  const edit = (o, k, v) => {
+    const d = { ...o.limit, ...(draft[o.act.id] || {}), [k]: v === '' ? (k === 'tpMin' || k === 'tpMax' ? null : '') : +v };
+    setDraft({ ...draft, [o.act.id]: d });
+    const r = W.ws.saveLimit(d);
+    setErr({ ...err, [o.act.id]: r.error || null });
+    if (r.error) return;
+    if (series && h) saveDerived(W.ws, h, [r.row], series);
+    W.commit();
+  };
+  const cell = (o, k, w = 44) => <input className={'cell mono' + (err[o.act.id] ? ' err' : '')} style={{ width: w }} aria-label={`${o.act.id} ${k}`} value={val(o, k) ?? ''} onChange={e => edit(o, k, e.target.value)} />;
+  const G = { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 56px 104px 50px 56px 76px 280px', columnGap: 8, alignItems: 'center', padding: '0 14px' };
+  return (
+    <div className="panel" style={{ overflow: 'hidden' }} data-testid="wx-limits">
+      <div className="hd"><span className="lbl">{tr('risk.wx_operation_limits')}</span><span className="cap">{tr('risk.wx_limits_caption')}</span></div>
+      <div className="th" style={G}><span className="lbl">{tr('risk.wx_operation')}</span><span className="lbl">{tr('risk.wx_hs_m')}</span><span className="lbl">{tr('risk.wx_tp_s')}</span><span className="lbl">{tr('risk.wx_alpha')}</span><span className="lbl">{tr('risk.wx_window_h')}</span><span className="lbl">{tr('risk.wx_working_limit')}</span><span className="lbl">{tr('risk.wx_workable_by_month')}</span></div>
+      {ops.map(o => {
+        const l = { ...o.limit, ...(draft[o.act.id] || {}) }, m = h && h.monthly && h.monthly[o.act.id];
+        return <React.Fragment key={o.act.id}>
+          <div className="tr" style={{ ...G, height: 28 }} data-testid="wx-limit-row">
+            <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{o.act.id} {o.act.name}{o.limit.unsaved ? <span className="cap">{' · '}{tr('risk.wx_default_limits')}</span> : null}</span>
+            {cell(o, 'hs')}<span style={{ display: 'flex', gap: 3, alignItems: 'center' }}>{cell(o, 'tpMin', 40)}–{cell(o, 'tpMax', 40)}</span>{cell(o, 'alpha', 42)}{cell(o, 'hours')}
+            <b className="mono" data-testid="wx-working-limit">{+l.hs > 0 && +l.alpha > 0 ? (l.hs * l.alpha).toFixed(2) + ' m' : '—'}</b>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(12, minmax(0, 1fr))', gap: 1 }} data-testid="wx-strip">{MONTHS.map((mo, k) => <span key={mo} className="mono" title={`${mo} ${m ? pctS(m[k]) : ''}`} style={{ fontSize: 8.5, textAlign: 'center', lineHeight: '16px', borderRadius: 2, background: wCol(m ? m[k] : null) }}>{m && m[k] != null ? Math.round(m[k] * 100) : '·'}</span>)}</div>
+          </div>
+          {err[o.act.id] ? <div className="cap" style={{ padding: '2px 14px', color: '#B23A20' }} data-testid="wx-limit-error">{tr(LIMIT_ERR[err[o.act.id]] || 'risk.wx_err_other', { error: err[o.act.id] })}</div> : null}
+        </React.Fragment>;
+      })}
+    </div>
+  );
+}
+
+function Delays({ ctx, W, ops, h }) {
+  const basis = (ctx.an.risk || {}).wxBasis === 'p50' ? 'p50' : 'p90';
+  const al = W.ws.allowances();
+  const rows = ops.map(o => {
+    const month = startMonth(ctx, o.act.id), down = downtimeOf(h, o.act.id, month), a = al.find(x => x.actId === o.act.id);
+    return { o, month, down, allowanceD: a ? a.allowanceD : 0 };
+  });
+  const d = weatherDelays(ctx.project, rows.filter(r => r.down).map(r => ({ actId: r.o.act.id, allowanceD: r.allowanceD, downtimeD: r.down })), basis);
+  const setAllowance = (id, v) => { const r = W.ws.saveAllowance({ actId: id, allowanceD: v === '' ? 0 : +v, basis }); if (r.error) ctx.toast(tr('risk.wx_err_allowance')); else W.commit(); };
+  const G = { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 48px 64px 64px 70px minmax(150px, 190px) 110px', columnGap: 8, alignItems: 'center', padding: '0 14px' };
+  return (
+    <div className="panel" style={{ overflow: 'hidden' }} data-testid="wx-delays">
+      <div className="hd"><span className="lbl">{tr('risk.wx_allowance_and_delay')}</span><span className="cap">{tr('risk.wx_delay_caption')}</span><div style={{ flexGrow: 1 }} />
+        <div className="seg cream" data-testid="wx-basis"><button type="button" className={basis === 'p50' ? 'on' : ''} onClick={() => ctx.setAn('risk', { wxBasis: 'p50' })}>P50</button><button type="button" className={basis === 'p90' ? 'on' : ''} onClick={() => ctx.setAn('risk', { wxBasis: 'p90' })}>P90</button></div></div>
+      <div className="th" style={G}><span className="lbl">{tr('risk.wx_operation')}</span><span className="lbl">{tr('risk.wx_start')}</span><span className="lbl">{tr('risk.wx_down_p50')}</span><span className="lbl">{tr('risk.wx_down_p90')}</span><span className="lbl">{tr('risk.wx_allowance_d')}</span><span className="lbl">{tr('risk.wx_delay', { basis: basis.toUpperCase() })}</span><span /></div>
+      {rows.map(r => {
+        const x = d.find(y => y.actId === r.o.act.id);
+        return <div key={r.o.act.id} className="tr" style={{ ...G, height: 28 }} data-testid="wx-delay-row">
+          <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.o.act.id} {r.o.act.name}</span>
+          <span className="mono">{r.month == null ? '—' : MONTHS[r.month]}</span>
+          <span className="mono" style={basis === 'p50' ? { fontWeight: 700 } : null}>{r.down ? r.down.p50 + ' d' : '—'}</span>
+          <span className="mono" style={basis === 'p90' ? { fontWeight: 700 } : null}>{r.down ? r.down.p90 + ' d' : '—'}</span>
+          <input className="cell mono" style={{ width: 56 }} aria-label={`${r.o.act.id} ${tr('risk.wx_allowance_d')}`} defaultValue={r.allowanceD} onBlur={e => setAllowance(r.o.act.id, e.target.value)} />
+          {!x ? <span className="cap">{tr('risk.wx_no_downtime')}</span> : x.within ? <b className="mono" style={{ color: '#1F7A4D' }} data-testid="wx-within">{tr('risk.wx_within_allowance')}</b> : <b className="mono" style={{ color: '#B23A20' }} data-testid="wx-delay-days">{x.delay} d</b>}
+          <button type="button" className="btn cream sm" data-testid="wx-propose" disabled={!x || x.within || !ctx.proposeEdits}
+            title={!x || x.within ? tr('risk.wx_nothing_to_propose') : !ctx.proposeEdits ? tr('risk.wx_propose_unavailable') : x.summary}
+            onClick={() => ctx.proposeEdits({ summary: x.summary, edits: x.edits, kind: 'weather_lag' })}>{tr('risk.wx_propose_delay')}</button>
+        </div>;
+      })}
+    </div>
+  );
+}
+
+export default function Weather({ ctx }) {
+  const [importing, setImporting] = useState(false);
+  const W = wxStore(ctx), ops = wxOps(ctx, W.ws), h = W.ws.hindcast(), series = SERIES.get(W.key) || null;
+  const [addId, setAddId] = useState('');
+  const add = () => {
+    const a = ctx.project && ctx.project.activities.find(x => x.id === addId.trim());
+    if (!a) { ctx.toast(tr('risk.wx_unknown_activity', { id: addId })); return; }
+    const r = W.ws.saveLimit({ actId: a.id, ...DEFAULT_OP });
+    if (series && h) saveDerived(W.ws, h, [r.row], series);
+    W.commit(); setAddId('');
+  };
+  return (
+    <div className="rk" style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }} data-testid="risk-weather-windows">
+      <RiskStyle />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '10px 14px 12px 14px', flexGrow: 1, minHeight: 0, overflow: 'auto' }}>
+        {importing ? <ImportDialog ctx={ctx} W={W} ops={ops} onClose={() => setImporting(false)} /> : null}
+        {!h ? <div className="panel" style={{ padding: 14, display: 'flex', alignItems: 'center', gap: 12, fontSize: 12 }} data-testid="wx-empty">
+          <span>{tr('risk.wx_empty')}</span><button type="button" className="btn ink sm" onClick={() => setImporting(true)}>{tr('risk.wx_import')}</button></div>
+          : <Summary h={h} series={series} onImport={() => setImporting(true)} />}
+        {!ctx.project ? <div className="panel cap" style={{ padding: 14 }}>{tr('risk.wx_no_project')}</div> : <>
+          {ops.length ? <Limits ctx={ctx} W={W} ops={ops} h={h} series={series} /> : <div className="panel cap" style={{ padding: 14 }} data-testid="wx-no-ops">{tr('risk.wx_no_operations')}</div>}
+          <div style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 11 }}>
+            <input className="cell mono" style={{ width: 90 }} aria-label={tr('risk.wx_add_operation')} placeholder={tr('risk.wx_activity_id')} value={addId} onChange={e => setAddId(e.target.value)} />
+            <button type="button" className="btn cream sm" onClick={add} disabled={!addId.trim()}>{tr('risk.wx_add_operation')}</button>
+          </div>
+          {h && ops.length ? <Delays ctx={ctx} W={W} ops={ops} h={h} /> : null}
+        </>}
+      </div>
+    </div>
+  );
+}
+Weather.caption = riskCaption;
