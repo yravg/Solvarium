@@ -1,0 +1,119 @@
+// Read-outs of a simulation result (F27, F28): percentiles, milestone probabilities, cruciality and
+// SSI tornados, driving paths with hidden-critical flags, merge bias and the pre-run heuristic.
+// Tornados are ranked by cruciality or SSI, never by correlation (F27 acceptance).
+import { pct } from './sample.js';
+
+export const PLEVELS = [10, 20, 30, 40, 50, 60, 70, 80, 90];
+
+export const wdAt = (r, t) => r.wdIdx[Math.max(0, Math.min(t, r.wdIdx.length - 1))];
+
+// Finish percentiles (engine day index, exclusive finish) for tracked activity k.
+export function percentiles(r, k = 0, arr) {
+  const s = Array.from(arr || r.finish[k]).sort((a, b) => a - b);
+  const out = {};
+  for (const q of PLEVELS) out[q] = pct(s, q / 100);
+  return out;
+}
+
+// Share of iterations finishing on or before day index `day` (exclusive finish ≤ day + 1).
+export function probBy(r, k, day) {
+  if (day == null) return null;
+  const a = r.finish[k];
+  let c = 0;
+  for (let i = 0; i < a.length; i++) if (a[i] <= day + 1) c++;
+  return c / a.length;
+}
+
+// Percentile rank of the deterministic finish (the "det. · P36" marker).
+export function detRank(r, k = 0) {
+  const d = r.det.EF[r.tracked[k]], a = r.finish[k];
+  let c = 0;
+  for (let i = 0; i < a.length; i++) if (a[i] <= d) c++;
+  return c / a.length;
+}
+
+// Histogram of finishes in working days, bins of `w` wd. Returns [{ from, to, n }] with day indices.
+export function histogram(r, k = 0, bins = 24) {
+  const xs = r.finish[k];
+  let lo = Infinity, hi = -Infinity;
+  for (const x of xs) { if (x < lo) lo = x; if (x > hi) hi = x; }
+  const span = Math.max(1, hi - lo + 1), w = Math.max(1, Math.ceil(span / bins));
+  const out = [];
+  for (let b = lo; b <= hi; b += w) out.push({ from: b, to: b + w - 1, n: 0 });
+  for (const x of xs) out[Math.min(out.length - 1, Math.floor((x - lo) / w))].n++;
+  return out;
+}
+
+// Duration tornado: SSI = criticality index × σ activity ÷ σ project (σ in working days).
+export function ssiTornado(r, top = 6) {
+  const sp = r.projSdWd || 0;
+  return r.durStats.map(d => {
+    const ci = r.crit[d.id] || 0;
+    return { id: d.id, name: r.names[d.id], ci, sd: d.sd, ssi: sp > 0 ? ci * d.sd / sp : 0 };
+  }).sort((a, b) => b.ssi - a.ssi).slice(0, top);
+}
+
+// Risk-event tornado: cruciality = share of iterations in which the event fired and a mapped activity was critical.
+export function crucialityTornado(r, top = 6) {
+  return r.events.slice().sort((a, b) => b.cruciality - a.cruciality).slice(0, top);
+}
+
+// Driving paths grouped over iterations. Remaining = working days from the path's first start to its end;
+// det. TF = smallest deterministic float on the path in working days. Hidden critical = TF > 0 and index ≥ 5%.
+export function pathTable(r, top = 4) {
+  const tfWd = id => {
+    const es = r.det.ES[id], tf = r.det.TF[id] || 0;
+    return wdAt(r, es + tf) - wdAt(r, es);
+  };
+  const rows = r.paths.map((p, i) => {
+    const first = p.acts[0], last = p.acts[p.acts.length - 1];
+    const tf = Math.min(...p.acts.map(tfWd));
+    return {
+      n: i + 1, acts: p.acts, terminal: last, index: p.index, tf,
+      remaining: wdAt(r, r.det.EF[last]) - wdAt(r, r.det.ES[first]),
+      hidden: tf > 0 && p.index >= 0.05, critical: tf <= 0,
+    };
+  });
+  const rest = rows.slice(top);
+  return { rows: rows.slice(0, top), other: { count: rest.length, index: rest.reduce((s, x) => s + x.index, 0) } };
+}
+
+// Near-critical activities: criticality index between 10% and 90% with positive deterministic float.
+export function nearCritical(r, top = 8) {
+  return Object.entries(r.crit).filter(([id, ci]) => ci >= 0.1 && (r.det.TF[id] || 0) > 0)
+    .map(([id, ci]) => ({ id, name: r.names[id], ci, tf: wdAt(r, r.det.ES[id] + r.det.TF[id]) - wdAt(r, r.det.ES[id]) }))
+    .sort((a, b) => b.ci - a.ci).slice(0, top);
+}
+
+// Merge-bias points: merge nodes whose P80 start is later than their deterministic start (working days).
+export function mergeBias(r, top = 5) {
+  return r.merges.map(m => {
+    const p80 = pct(Array.from(m.es).sort((a, b) => a - b), 0.8), det = r.det.ES[m.id];
+    return { id: m.id, name: r.names[m.id], det, p80, gap: wdAt(r, p80) - wdAt(r, det) };
+  }).filter(x => x.gap > 0).sort((a, b) => b.gap - a.gap).slice(0, top);
+}
+
+// Convergence: P80 movement over the last 20% of iterations, in working days.
+export function convergence(r) {
+  const c = r.conv;
+  if (c.length < 2) return { delta: 0, converged: false, points: c };
+  const last = c[c.length - 1], ref = c[Math.max(0, Math.floor(c.length * 0.8) - 1)];
+  const delta = Math.abs(last.p80 - ref.p80);
+  return { delta, converged: delta <= 0.5, window: last.n - ref.n, points: c };
+}
+
+// Pre-run criticality heuristic per WBS chain (never called an index): 1 − min TF ÷ max TF.
+export function heuristic(project, cpm) {
+  if (!project || !cpm || !cpm.TF) return [];
+  const groups = new Map();
+  for (const a of project.activities) {
+    if (a.status === 'Complete' || a.kind === 'LOE') continue;
+    const k = a.wbs || 'All activities';
+    const g = groups.get(k) || { wbs: k, acts: [], minTF: Infinity };
+    g.acts.push(a.id); g.minTF = Math.min(g.minTF, cpm.TF[a.id] ?? Infinity);
+    groups.set(k, g);
+  }
+  const maxTF = Math.max(1, ...[...groups.values()].map(g => (isFinite(g.minTF) ? g.minTF : 0)));
+  return [...groups.values()].map(g => ({ ...g, score: isFinite(g.minTF) ? Math.max(0, 1 - g.minTF / maxTF) : 0 }))
+    .sort((a, b) => b.score - a.score);
+}
