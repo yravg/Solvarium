@@ -141,7 +141,47 @@ export const SECTIONS = {
     const acts = ((await pg.locator('[data-testid="import-panel"]').innerText()).match(/ACTIVITIES\s+(\d+)/i) || [])[1];
     ok(+acts === rt.counts.activities, 're-import shows the same ' + acts + ' activities');
   },
+
+  // T-30-12: two versions differing in one duration → grouped change list, exports, self-compare, nothing else moves
+  async compare(pg, ok) {
+    await demoVersions(pg, 1);
+    await editDuration(pg, 'J2', 12);
+    await pg.click('[data-testid="version-picker"] button:text-is("Save version")');
+    await pg.waitForFunction(() => document.querySelectorAll('[data-testid="version-picker"] option').length === 2);
+    const before = { store: await storeSnap(pg), projects: await projectsSnap(pg) };
+    await sub(pg, 'Forensics', 'compare');
+    const fx = pg.locator('[data-testid="fx-compare"]');
+    await fx.waitFor();
+    await fx.locator('select[aria-label="Base"]').selectOption('0');
+    await fx.locator('select[aria-label="Compare"]').selectOption('1');
+    await runIfEnabled(pg, '[data-testid="fx-compare-run"]'); // enabled only when the pick changed
+    const t = await fx.innerText();
+    const total = +(t.match(/(\d+) changes/) || [])[1], inputs = +(t.match(/Inputs\s+(\d+)/) || [])[1], outputs = +(t.match(/Outputs\s+(\d+)/) || [])[1];
+    ok(total > 0 && new RegExp('All changes\\s+' + total).test(t), 'summary shows ' + total + ' changes');
+    ok(inputs === 1 && inputs + outputs === total, 'group counts add up: Inputs ' + inputs + ' + Outputs ' + outputs);
+    ok(/Original duration\s+8 d\s+12 d/.test(t), 'the edited duration reads 8 d → 12 d');
+    const [md] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="fx-compare-md"]')]);
+    const mdTxt = await readDownload(md);
+    ok(/Update 1/.test(mdTxt) && /Update 2/.test(mdTxt) && mdTxt.includes('J2'), 'Markdown report names both revisions and the rows');
+    const [csv] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="fx-compare-csv"]')]);
+    const csvRows = (await readDownload(csv)).trim().split('\n').filter(l => /J\d+/.test(l)).length;
+    ok(csvRows === total, 'CSV carries the same ' + csvRows + ' rows');
+    await fx.locator('select[aria-label="Compare"]').selectOption('0');
+    await runIfEnabled(pg, '[data-testid="fx-compare-run"]');
+    ok(/No differences between these revisions/.test(await fx.innerText()), 'a revision against itself: no differences');
+    ok(await storeSnap(pg) === before.store, 'saved versions unchanged');
+    ok(await projectsSnap(pg) === before.projects, 'Projects tab unchanged');
+    const { execSync } = await import('node:child_process');
+    ok(execSync('git status --porcelain -- src/engine/engine.js', { cwd: new URL('..', import.meta.url) }).toString() === '', 'engine file unchanged');
+  },
 };
+const runIfEnabled = async (pg, sel) => { if (await pg.locator(sel).isEnabled()) await pg.click(sel); };
+// Data tab: set one activity's duration and re-solve
+async function editDuration(pg, id, d) {
+  await tab(pg, 'Data');
+  await pg.locator('[data-testid="pred-' + id + '"]').locator('xpath=ancestor::*[count(.//input)>=3][1]').locator('input').nth(1).fill(String(d));
+  await pg.click('button:has-text("Apply & re-solve")');
+}
 const readDownload = async (d) => (await import('node:fs')).readFileSync(await d.path(), 'utf8');
 
 // run the named sections (all when none) in fresh contexts; ok(cond, msg) reports, errors collects page errors
