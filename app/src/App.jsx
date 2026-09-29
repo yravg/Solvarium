@@ -13,6 +13,7 @@ import { MODES_SAMPLE } from './agent/samples/modesSample.js';
 import { createSessions, bucketSessions, agoLabel, providerOf } from './agent/sessions.js';
 import { PRESETS, fillPreset, buildPrompt } from './agent/presets.js';
 import { createLessons, chipNodeIds, buildBrain, localGraph, refsFor } from './agent/brain.js';
+import { createAuditLog, diffProjects } from './projects/auditLog.js';
 import { pillText } from './agent/mentions.js';
 import { classifyQuery } from './agent/templates.js';
 import { buildProcessingSteps, buildMatchGroups, chatToMarkdown } from './agent/steps.js';
@@ -2359,6 +2360,7 @@ export default class App extends React.Component {
       return;
     }
     this.snapUndo('Accept');
+    const auditChanges = diffProjects(this.project, proj);
     this.project = proj; this.baseline = cpm;
     this.leveled = null; this.levelEvents = null; this._opt = null; this._dragCache = {}; this._critCache = null; this._bk = null;
     if (prop.structural) { this.order = E.makeOrder(proj, 'LST'); this.orderRule = 'LST'; }
@@ -2411,6 +2413,7 @@ export default class App extends React.Component {
     });
     this.parityStale('agent proposal accepted');
     this.pushUpdate('accepted', 'Scenario · ' + scenarioName, `${prop.summary} · ${before}${unit} → ${after}${unit}`);
+    { const t = this.agentProjectTag(); (this.auditLog || (this.auditLog = createAuditLog())).append({ user: 'local user', project: t.project, version: t.version, text: prop.summary, before: before + unit, after: after + unit, changes: auditChanges }); }
     if (this.lessons) {
       const userMsg = ag.msgs.slice(0, idx).reverse().find(m => m.role === 'user');
       const tag = this.agentProjectTag();
