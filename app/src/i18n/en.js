@@ -340,6 +340,8 @@ export default {
   'forensics.snap_count': 'Count per version',
   'forensics.snap_no_match': 'No activity matches “{label}” in these versions.',
   'forensics.snap_legend': '● {label} · ▲ entered · ▽ left · — not in this version',
+  'forensics.select_in_gantt_latest': 'Select {id} in the Gantt (latest version)',
+  'forensics.not_in_latest_version': 'Not in the latest version, so not in the Gantt',
   'forensics.snapshot_matrix_critical': 'Snapshot matrix · critical',
   'forensics.source_document': 'Source document',
   'forensics.spi_t_and_bei': 'SPI(t) and BEI',
