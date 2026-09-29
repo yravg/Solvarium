@@ -35,7 +35,8 @@
     "test:guards": "node scripts/test-analysis-quality.mjs guards",
     "test:metrics": "node scripts/test-analysis-quality.mjs metrics",
     "test:scorecard": "node scripts/test-analysis-quality.mjs scorecard",
-    "test:cleanse": "node scripts/test-analysis-quality.mjs cleanse"
+    "test:cleanse": "node scripts/test-analysis-quality.mjs cleanse",
+    "test:reports": "node scripts/test-reports.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3",
