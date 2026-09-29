@@ -37,7 +37,9 @@ import { ProjectsHome, ProjectsDialogs } from './projects/ProjectsTab.jsx';
 import AnalysisShell from './views/analysis/Shell.jsx';
 import { makeAnalysisContext, ANALYSIS_TABS } from './analysis/context.js';
 import { createStore, catalogEntry, isTutorial, latestCutoff } from './projects/store.js';
-import { decodeXERBytes, xerToProject, writeBackXER } from './io/xer.js';
+import { decodeXERBytes, xerToProject, writeBackXER, writeXER } from './io/xer.js';
+import { p6xmlToProject } from './io/p6xml.js';
+import { mspxmlToProject, isMSPXML } from './io/mspxml.js';
 import { spiderToProject, projectToSpiderJSON, projectToSpiderTabText } from './io/spider.js';
 import { readGanttWorkbook, ganttToProject, taskSheetToProject, projectToGanttWorkbook } from './io/xlsxGantt.js';
 import * as fflate from 'fflate';
@@ -151,7 +153,7 @@ export default class App extends React.Component {
   tw() { return this.state.tweaks || TW_DEFAULTS; }
 
   // ---------- universal import (.sm / .xer / Spider .json / .xlsx|.xlsm) · export menu ----------
-  // this._custom = { kind:'SM'|'XER'|'SPJ'|'XLSX', name, project, meta, raw } — loadProject('custom') deep-clones project.
+  // this._custom = { kind:'SM'|'XER'|'P6XML'|'MSPXML'|'SPJ'|'XLSX', name, project, meta, raw } — loadProject('custom') deep-clones project.
   setCustom(kind, name, project, meta, raw) {
     this._custom = { kind, name, project, meta: meta || {}, raw: raw || null };
     // legacy fields kept for code paths that only check "is there a custom dataset"
@@ -191,6 +193,13 @@ export default class App extends React.Component {
         kind = 'XER';
         xerText = decodeXERBytes(bytes);
         ({ project, meta } = xerToProject(xerText, {}));
+      } else if (head.startsWith('<') || ext === 'xml') {
+        // P6 XML or MS Project XML: mapped onto XER tables, so parity and write-back read it like an XER (F04)
+        const text = new TextDecoder('utf-8').decode(bytes).replace(/^﻿/, '');
+        const msp = isMSPXML(text.slice(0, 4096));
+        kind = msp ? 'MSPXML' : 'P6XML';
+        let px; ({ project, meta, px } = msp ? mspxmlToProject(text, {}) : p6xmlToProject(text, {}));
+        xerText = writeXER(px);
       } else if (head.startsWith('{') || head.startsWith('[') || ext === 'json') {
         kind = 'SPJ';
         const text = new TextDecoder('utf-8').decode(bytes);
@@ -2508,7 +2517,7 @@ export default class App extends React.Component {
       ...(openItems.length ? [{ key: 'open', label: 'Open & recent', items: openItems }] : []),
       { key: 'demo', label: 'Demos & benchmarks', items: Object.entries(DS_LABEL).map(([k, l]) => dsItem(k, l)) },
       { key: 'act', label: 'Actions', items: [
-        { key: 'import', label: '⬆ Import file… (.xer .xlsx .sm .json)', onClick: pick(importClick) },
+        { key: 'import', label: '⬆ Import file… (.xer .xml .xlsx .sm .json)', onClick: pick(importClick) },
         { key: 'home', label: '▤ Projects home', onClick: pick(() => this.setState({ tab: 'projects', tour: -1 })) },
       ] },
     ];
@@ -3447,7 +3456,7 @@ export default class App extends React.Component {
     const pv = this.projApi ? this.projVals() : null;
     return (
       <div onDragOver={this.onDragOver} onDragLeave={this.onDragLeave} onDrop={this.onDrop} style={{ height: '100vh', minWidth: 1340, display: 'flex', flexDirection: 'column', overflow: 'hidden', background: '#F2EBDD', color: '#16261F', fontFamily: "'Space Grotesk',sans-serif", position: 'relative' }}>
-        {v.dropOver ? <div className="drop-overlay"><div className="drop-overlay-box">⬆ Drop schedule file<div className="drop-overlay-sub">.xer · Spider .json · .xlsx / .xlsm · PSPLIB .sm</div></div></div> : null}
+        {v.dropOver ? <div className="drop-overlay"><div className="drop-overlay-box">⬆ Drop schedule file<div className="drop-overlay-sub">.xer · P6 / MS Project .xml · Spider .json · .xlsx / .xlsm · PSPLIB .sm</div></div></div> : null}
         {v.importSummary ? <ImportPanel s={v.importSummary} onClose={v.onImportPanelClose} onAction={v.onImportAction} /> : null}
         <Header v={v} pv={pv} />
         {v.kpiVisible ? <KpiStrip v={v} /> : null}
