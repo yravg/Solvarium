@@ -488,6 +488,41 @@ export { createElement } from 'react';`);
   M.setLocale('en');
 }
 
+// ---------------------------------------------------------------- dialog wired to the real exporter (F03)
+console.log('\n— Export dialog wired to the exporter and validator —');
+{
+  const { readFileSync: rf } = await import('node:fs');
+  const app = rf(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  ok(/exportVersionXER\(this\.E, this\.projApi, cid\)/.test(app) && /<ExportP6Dialog \{\.\.\.this\.state\.xerDlg\} onSelect=\{this\.xerSelect\}/.test(app), 'App runs exportVersionXER for the version picked in the dialog');
+  ok(/key: 'xer', label: 'Primavera P6 \.xer', onClick: \(\) => this\.openXerDialog\(\)/.test(app) && /if \(!p \|\| !this\.projApi\) \{ this\.onExportXER\(\); return; \}/.test(app), 'Gantt export menu opens the dialog; with no saved project it downloads the open schedule');
+  ok(/this\.downloadText\(r\.name, r\.text, 'application\/octet-stream'\)/.test(app) && /if \(!r \|\| !r\.text\) return;/.test(app), 'Continue downloads the checked file; a blocked version has no file to download');
+  // the dialog renders a real exportVersionXER report
+  const { exportVersionXER } = await import('../src/io/xerExport.js');
+  const { createStore } = await import('../src/projects/store.js');
+  const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), key: i => [...m.keys()][i], get length() { return m.size; } }; };
+  const store = createStore({ E, storage: mem(), fetchText: async () => '' });
+  const base = E.buildConstruction();
+  const bad = { ...base, activities: base.activities.map((a, i) => (i === 3 ? { ...a, dur: 1.01 } : a)) };
+  const pr = await store.createProject({ code: 'RVD', name: 'Riverside', project: bad, startDate: '2024-07-15', cutoff_date: '2024-07-15' });
+  const rep = await exportVersionXER(E, store, pr.cutoffs[0].id);
+  const { build } = await import('esbuild');
+  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
+  const { join, dirname } = await import('node:path');
+  const { fileURLToPath, pathToFileURL } = await import('node:url');
+  const here = dirname(fileURLToPath(import.meta.url));
+  const tmp = mkdtempSync(join(here, '../node_modules/.xer-dlg-'));
+  const fwd = (p) => JSON.stringify(join(here, p).split(String.fromCharCode(92)).join('/'));
+  writeFileSync(join(tmp, 'entry.jsx'), `export { default as Dialog } from ${fwd('../src/views/ExportP6Dialog.jsx')};
+export { renderToString } from 'react-dom/server';
+export { createElement } from 'react';`);
+  const out = join(tmp, 'bundle.mjs');
+  await build({ entryPoints: [join(tmp, 'entry.jsx')], bundle: true, format: 'esm', platform: 'node', outfile: out, jsx: 'automatic', loader: { '.js': 'jsx' }, external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'error' });
+  const M = await import(pathToFileURL(out).href);
+  rmSync(tmp, { recursive: true, force: true });
+  const h = M.renderToString(M.createElement(M.Dialog, { versions: [{ id: pr.cutoffs[0].id, label: 'Update 1', dataDate: '2024-07-15' }], selected: pr.cutoffs[0].id, report: rep })).replace(/<!-- -->/g, '');
+  ok(h.includes(rep.name) && h.includes('xer-warning-sub-hour') && h.includes('A4') && h.includes('30 activities'), 'dialog shows the real report: file name, sub-hour warning on A4, carried counts');
+}
+
 console.log('\n— measured —');
 for (const m of measured) console.log('  ' + m);
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
