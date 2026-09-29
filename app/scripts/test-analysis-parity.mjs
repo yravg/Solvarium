@@ -172,6 +172,25 @@ const r0 = solveTimeCpm(n0);
   ok(rc.ok && rc.ES[code(cl, 'C')] === U(2024, 10, 14, 8), 'a loop made only of completed activities carries no logic: scheduled, C starts at the data date');
 }
 
+console.log('completed activities out of sequence');
+{
+  // M finished Mon 07/10 17:00 but its FF predecessor P still runs to Tue 15/10 17:00: P6 pushes M there.
+  // Of the 48 h lag to B, 32 h elapsed before the data date (Mon 14/10 08:00); the last 16 h run from
+  // Tue 17:00, so B starts Fri 08:00 (not Wed 08:00 from the actual date, not 6 days after Tue)
+  const net = networkFromXer(xer({ tasks: [
+    { code: 'P', h: 24, status: 'TK_Active', p6: { act_start_date: '2024-10-07 08:00', remain_drtn_hr_cnt: '16' } },
+    { code: 'M', h: 0, type: 'TT_FinMile', status: 'TK_Complete', p6: { act_start_date: '2024-10-07 17:00', act_end_date: '2024-10-07 17:00', remain_drtn_hr_cnt: '0' } },
+    { code: 'B', h: 8 }], links: [['P', 'M', 'FF'], ['M', 'B', 'FS', 48]] }));
+  const r = solveTimeCpm(net);
+  ok(r.ok && r.ES[code(net, 'B')] === U(2024, 10, 18, 8), 'a pushed completed milestone passes on only the lag left after the data date');
+  ok(r.EF[code(net, 'M')] === U(2024, 10, 7, 17), 'the pushed milestone still reports its actual finish');
+  // C finished after the data date (Mon 14/10 17:00): its 16 h FF lag runs from the data date, so D ends Tue 17:00
+  const late = networkFromXer(xer({ tasks: [
+    { code: 'C', h: 16, status: 'TK_Complete', p6: { act_start_date: '2024-10-10 08:00', act_end_date: '2024-10-14 17:00', remain_drtn_hr_cnt: '0' } },
+    { code: 'D', h: 8 }], links: [['C', 'D', 'FF', 16]] }));
+  ok(solveTimeCpm(late).EF[code(late, 'D')] === U(2024, 10, 15, 17), 'a completed predecessor\'s lag runs from the data date at the latest');
+}
+
 console.log('P6 late-date moments');
 {
   // start milestone with a start-on constraint on a Saturday: its late date moves back to Fri 17:00,
