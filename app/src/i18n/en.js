@@ -1406,6 +1406,8 @@ export default {
   'shell.parity_failed_mismatches': 'Parity failed · {mismatches} mismatches · {rev}',
   'shell.parity_logic_loop': 'Parity: logic loop · {rev}',
   'shell.parity_not_checked': 'Parity not checked · {rev}',
+  'shell.score_tag': 'Score {score} · {level}',
+  'shell.score_not_scored': 'Not scored · loop in logic',
   'shell.parity_passed_mismatches': 'Parity passed · {mismatches} mismatches · {rev}',
   'shell.parity_rejected': 'Parity rejected · {rev}',
   'shell.preview': 'preview',
