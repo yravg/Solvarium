@@ -179,7 +179,7 @@ export default class App extends React.Component {
       const bytes = new Uint8Array(buf);
       const head = new TextDecoder('latin1').decode(bytes.subarray(0, 4096)).trimStart();
       const isZip = bytes[0] === 0x50 && bytes[1] === 0x4B;
-      let kind, project, meta;
+      let kind, project, meta, xerText = null;
       if (isZip || ext === 'xlsx' || ext === 'xlsm') {
         kind = 'XLSX';
         let gantt = null;
@@ -189,7 +189,8 @@ export default class App extends React.Component {
         meta.sheetNames = meta.sheetNames || [meta.sheetName];
       } else if (head.startsWith('ERMHDR') || ext === 'xer') {
         kind = 'XER';
-        ({ project, meta } = xerToProject(decodeXERBytes(bytes), {}));
+        xerText = decodeXERBytes(bytes);
+        ({ project, meta } = xerToProject(xerText, {}));
       } else if (head.startsWith('{') || head.startsWith('[') || ext === 'json') {
         kind = 'SPJ';
         const text = new TextDecoder('utf-8').decode(bytes);
@@ -200,7 +201,9 @@ export default class App extends React.Component {
         return this.importSM(new TextDecoder('utf-8').decode(bytes), name, opts);
       }
       meta = meta || {}; meta.parseMs = Math.round(performance.now() - t0);
-      this.finishImport(kind, name, project, meta, kind === 'XLSX' && !meta.taskSheet ? buf : null, opts);    } catch (err) {
+      this.finishImport(kind, name, project, meta, kind === 'XLSX' && !meta.taskSheet ? buf : null, opts);
+      if (xerText && this._custom) this._custom.xer = xerText; // parity reads the file's own dates and options (analysis/parity)
+    } catch (err) {
       console.warn('import failed', err);
       const msg = name + ': ' + (err && err.message || String(err));
       this.setState({ importError: msg });
@@ -3427,6 +3430,7 @@ export default class App extends React.Component {
     return makeAnalysisContext({
       tab: st.tab, subState: st.sub, v, E: this.E, project: this.project, cpm: this.baseline, plan: this.leveled,
       startDate: st.startDate, datasetKey: st.datasetKey,
+      source: c && this.project && this.project.key === 'custom' ? { kind: c.kind, name: c.name, xer: c.xer || null } : null,
       realMeta: { name: v.switchLabel, rev: c && c.proj ? c.proj.label : '—', dataDate: (c && c.meta && c.meta.dataDate) || st.startDate, source: c ? c.kind : st.datasetKey },
       go: (tab, sub) => this.setState(s => ({ tab, menu: null, sub: sub ? { ...s.sub, [tab]: sub } : s.sub })),
       an: st.an,

@@ -1,6 +1,7 @@
 // Analysis areas: navigation config + the one context object every analysis screen receives.
 // Plain JS (no JSX) so node test scripts can import it directly.
 import { RIVERSIDE } from './demo/riverside.js';
+import { parityFor } from './parity/api.js';
 
 // Main tabs and their sub-tab strips, in the order the artboards draw them (design note s3).
 // `area` = the folder under views/analysis/ whose index.js registers the sub-tab's component.
@@ -53,15 +54,26 @@ export function subOf(tab, subState) {
  *   demo                      RIVERSIDE demo dataset (design note s4)
  *   isDemo                    true when the open project is the Riverside · 30 demo → render from `demo`
  *   meta                      { name, rev, dataDate, source } of what is on screen (demo or real)
- *   parity                    { state: 'passed'|'failed'|'unknown', mismatches, rev } → strip badge
+ *   source                    { kind, name, xer } of the open imported file, xer = the XER text (null otherwise)
+ *   parity                    { state: 'passed'|'failed'|'rejected'|'loop'|'unknown', mismatches, rev, reason } → strip badge
  *   an                        per-area state bag: an[area] (survives tab switches, not reloads)
  *   setAn(area, patch|fn)     merge into an[area]; fn form gets the previous bag (functional setState)
  *   toast(text)               show the header toast
  *   store                     projects store { api, rows, open(row), reload(), openId } or null (F34–F36, F46)
  * }
  * Parity builders publish their result with setAn('parity', { result: { state, mismatches, rev } }).
+ * An open XER is checked here directly (parityFor, cached on the text), so the badge is right on every tab.
+ *
+ * Analysis dates for the open project (parity area, F01), callable from any area:
+ *   import { analysisDates } from './parity/api.js';
+ *   const d = analysisDates(ctx, { unit: 60000 });   // 60000 = minute CPM, 1000 = seconds
+ *   d.source   'xer' | 'project' | 'demo' | null     (xer = the imported P6 file with all its options)
+ *   d.parity   { state, mismatches, reason }         use d.rows as the truth only when state === 'passed'
+ *   d.rows     [{ code, name, calName, status, ES, EF, LS, LF (UTC ms), TF (units), TFh, TFwd, critical }]
+ *   d.byCode   Map(code → row) · d.finish (ms) · d.net / d.res for the raw analysis CPM
+ * Cached per project and source text; the demo returns source 'demo' and no rows (screens use ctx.demo).
  */
-export function makeAnalysisContext({ tab, subState, go, v, E, project, cpm, plan, startDate, datasetKey, realMeta, an, setAn, toast, store }) {
+export function makeAnalysisContext({ tab, subState, go, v, E, project, cpm, plan, startDate, datasetKey, realMeta, source, an, setAn, toast, store }) {
   const sub = subOf(tab, subState);
   const isDemo = datasetKey === 'construction' || !project;
   const bags = an || {};
@@ -69,11 +81,13 @@ export function makeAnalysisContext({ tab, subState, go, v, E, project, cpm, pla
     ? { name: RIVERSIDE.name, rev: RIVERSIDE.rev, dataDate: RIVERSIDE.dataDate, source: RIVERSIDE.source }
     : { name: '—', rev: '—', dataDate: '—', source: '—', ...(realMeta || {}) };
   const pr = bags.parity && bags.parity.result;
-  const parity = pr ? { rev: meta.rev, ...pr }
+  const xp = !isDemo && source && source.xer ? parityFor(source.xer) : null;
+  const parity = xp ? { rev: meta.rev, state: xp.state, mismatches: xp.mismatches, reason: xp.reason || null }
+    : pr ? { rev: meta.rev, ...pr }
     : isDemo ? { ...RIVERSIDE.parity } : { state: 'unknown', mismatches: null, rev: meta.rev };
   return {
     tab, sub: sub ? sub.key : null, area: sub ? sub.area : null, go,
     v, E, project: project || null, cpm: cpm || null, plan: plan || null, startDate,
-    demo: RIVERSIDE, isDemo, meta, parity, an: bags, setAn, toast, store: store || null,
+    demo: RIVERSIDE, isDemo, meta, source: source || null, parity, an: bags, setAn, toast, store: store || null,
   };
 }
