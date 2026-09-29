@@ -1,0 +1,107 @@
+// Normalised read-only view of an engine project + its CPM, shared by every quality check.
+// Units: durations and float in working days on each activity's OWN calendar; dates are engine day indices.
+import { solveCPM, wdBetween } from '../../engine/engine.js';
+
+// P6 hard/soft constraint classes (spec s2 point 5). Engine codes: SO = Start On, FO = Finish On,
+// SNLT = Start On or Before, FNLT = Finish On or Before, MSO/MFO = Mandatory; SNET/FNET = On or After.
+export const HARD = new Set(['SO', 'FO', 'SNLT', 'FNLT', 'MSO', 'MFO']);
+export const SOFT = new Set(['SNET', 'FNET', 'ALAP']);
+export const CSTR_LABEL = {
+  SO: 'Start On', FO: 'Finish On', SNLT: 'Start On or Before', FNLT: 'Finish On or Before', MSO: 'Mandatory Start',
+  MFO: 'Mandatory Finish', SNET: 'Start On or After', FNET: 'Finish On or After', ALAP: 'As Late As Possible',
+};
+export const CSTR_ORDER = ['SO', 'FO', 'SNLT', 'FNLT', 'MSO', 'MFO', 'SNET', 'FNET', 'ALAP'];
+
+const signedWd = (cal, a, b) => (b >= a ? wdBetween(cal, a, b) : -wdBetween(cal, b, a));
+
+export function scheduleOf(project, cpm) {
+  if (!project) return null;
+  const cals = project.calendars || {};
+  const defCal = cals[project.defaultCal] || Object.values(cals)[0];
+  const calOf = a => cals[a.cal || project.defaultCal] || defCal;
+  const DD = project.dataDate | 0;
+  const ok = !!(cpm && cpm.ok);
+  const known = new Set(project.activities.map(a => a.id));
+  const links = [];
+  const nPred = {}, nSucc = {};
+  for (const a of project.activities) for (const p of a.preds || []) {
+    if (!known.has(p.id)) continue;
+    links.push({ from: p.id, to: a.id, type: p.type || 'FS', lag: p.lag || 0 });
+    nPred[a.id] = (nPred[a.id] || 0) + 1; nSucc[p.id] = (nSucc[p.id] || 0) + 1;
+  }
+  const acts = project.activities.map(a => {
+    const status = a.status || 'NotStart';
+    const loe = a.kind === 'LOE';
+    const cal = calOf(a);
+    const cstr = [a.cstr, a.cstr2].filter(c => c && c.type);
+    const tf = ok && cpm.TF[a.id] != null ? cpm.TF[a.id] : null;
+    const es = ok ? cpm.ES[a.id] : null, ls = ok ? cpm.LS[a.id] : null;
+    return {
+      id: a.id, name: a.name || a.id, wbs: a.wbs || '', wbs1: (a.wbs || '').split(' / ')[0] || '—',
+      calId: a.cal || project.defaultCal, calName: (cal && cal.name) || a.cal || '—', cal,
+      dur: a.dur, rem: status === 'Complete' ? 0 : status === 'Active' ? (a.remain != null ? a.remain : a.dur) : a.dur,
+      status, done: status === 'Complete', incomplete: status !== 'Complete', loe, ms: !loe && a.dur <= 0, task: !loe && a.dur > 0,
+      cstr, hard: cstr.some(c => HARD.has(c.type)), soft: cstr.some(c => SOFT.has(c.type)),
+      nPred: nPred[a.id] || 0, nSucc: nSucc[a.id] || 0,
+      hasRes: Object.values(a.req || {}).some(u => u > 0),
+      aS: a.actStart != null ? a.actStart : null, aF: a.actFinish != null ? a.actFinish : null,
+      blS: a.blStart != null ? a.blStart : null, blF: a.blFinish != null ? a.blFinish : null,
+      es, ef: ok ? cpm.EF[a.id] : null, ls, lf: ok ? cpm.LF[a.id] : null,
+      tf, tfWd: tf == null ? null : signedWd(cal, es, ls),
+      crit: ok && cpm.critical.has(a.id),
+    };
+  });
+  const byId = new Map(acts.map(a => [a.id, a]));
+  // One open start (lowest id) and one sink (latest finish) are the project's own ends, not open ends.
+  const starts = acts.filter(a => !a.nPred).sort((x, y) => (x.id < y.id ? -1 : 1));
+  const ends = acts.filter(a => !a.nSucc);
+  const sink = ends.length ? ends.reduce((m, a) => ((a.ef || 0) > (m.ef || 0) || ((a.ef || 0) === (m.ef || 0) && a.id > m.id) ? a : m)) : null;
+  const startId = starts.length ? starts[0].id : null, sinkId = sink ? sink.id : null;
+  for (const a of acts) a.openEnd = (!a.nPred && a.id !== startId) || (!a.nSucc && a.id !== sinkId);
+  const makespan = ok ? cpm.makespan : null;
+  return {
+    project, cpm: ok ? cpm : null, acts, links, byId, DD, defCal, startId, sinkId, makespan,
+    finishWd: ok ? wdBetween(defCal, 0, makespan) : null,
+    remainWd: ok ? wdBetween(defCal, DD, makespan) : null,
+    deadlineWd: project.deadlineWd != null ? project.deadlineWd : null,
+    hasBaseline: acts.some(a => a.blF != null),
+    hasResources: (project.resources || []).length > 0,
+    hasProgress: DD > 0 || acts.some(a => a.status !== 'NotStart'),
+    hasCost: project.activities.some(a => (a.cost || 0) > 0),
+  };
+}
+
+// DCMA default population: incomplete normal activities + milestones (LOE / WBS summary out).
+export const population = s => s.acts.filter(a => a.incomplete && !a.loe);
+// Relationship population for #2-4: links whose successor is incomplete.
+export const linkPopulation = s => s.links.filter(l => { const b = s.byId.get(l.to); return b && b.incomplete; });
+
+/** Critical path test: delay the earliest not-started critical activity and re-run CPM. */
+export function criticalPathTest(s, delay = 10) {
+  if (!s.cpm) return null;
+  const cand = s.acts.filter(a => a.crit && a.dur > 0 && a.status === 'NotStart' && !a.loe)
+    .sort((x, y) => x.es - y.es || x.tf - y.tf || (x.id < y.id ? -1 : 1))[0];
+  if (!cand) return { id: null, delay, finishShift: 0, actShift: 0, pass: false };
+  const re = solveCPM(s.project, { durOverride: { [cand.id]: cand.dur + delay } });
+  if (!re.ok) return { id: cand.id, delay, finishShift: 0, actShift: 0, pass: false };
+  const finishShift = wdBetween(s.defCal, s.makespan, re.makespan);
+  const actShift = wdBetween(cand.cal, s.cpm.EF[cand.id], re.EF[cand.id]);
+  return { id: cand.id, name: cand.name, delay, finishShift, actShift, pass: finishShift > 0 && finishShift === actShift };
+}
+
+/** CPLI = (critical path length + finish float) / critical path length, against the contract / baseline finish (wd from day 0). */
+export function cpli(s, targetWd = s.deadlineWd) {
+  if (!s.cpm || targetWd == null || !s.remainWd) return null;
+  const ff = targetWd - s.finishWd;
+  return { cp: s.remainWd, ff, value: (s.remainWd + ff) / s.remainWd };
+}
+
+// Day index → 'dd/mm/yy' from the engine start date ('YYYY-MM-DD' = day 0).
+export function dayFmt(startDate, day, full) {
+  if (day == null || !startDate) return '—';
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(startDate);
+  if (!m) return String(day);
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + day));
+  const p = n => String(n).padStart(2, '0');
+  return p(d.getUTCDate()) + '/' + p(d.getUTCMonth() + 1) + '/' + (full ? d.getUTCFullYear() : String(d.getUTCFullYear()).slice(2));
+}
