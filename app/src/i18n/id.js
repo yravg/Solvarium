@@ -1361,6 +1361,7 @@ export default {
   'risk.proposed_from_schedule_analysis': 'Diusulkan dari analisis jadwal',
   'risk.proposed_risk_accepted_into_the': 'Risiko usulan diterima ke register · atur probabilitas dan dampaknya',
   'risk.proposed_risk_rejected': 'Risiko usulan ditolak',
+  'risk.register_not_saved': 'Register tidak tersimpan ke versi proyek: {error}',
   'risk.proposed_risk_stay_off_the_map_until': '{nProp} risiko usulan{v1} tetap di luar peta sampai diterima. Klik sel untuk menyaring register.',
   'risk.ranked_by': 'diperingkat menurut {method}',
   'risk.rates_are_placeholders': 'tarif masih sementara',

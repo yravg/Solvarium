@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { RiskStyle, RunStamp, riskState, download, startRun, fmtFinish, fmt1 } from './common.jsx';
+import { RiskStyle, RunStamp, riskState, download, startRun, fmtFinish, fmt1, regStore } from './common.jsx';
 import { riskTags, riskCaption } from './Results.jsx';
 import { PROB_BANDS, IMPACT_BANDS, cellOf, score, heat, proposeRisks, acceptProposal, validateRisk, registerToCsv, registerFromCsv } from '../../../analysis/risk/register.js';
 import { DEMO_PROPOSED, DEMO_ACT_MAP } from '../../../analysis/risk/demo.js';
@@ -17,7 +17,12 @@ export function proposals(ctx, st) {
   return list.filter(p => !done[p.text]);
 }
 
-function setReg(ctx, register) { ctx.setAn('risk', { register }); }
+// into the session and, for a Projects-store version, its 'risk' records (kept across reloads)
+function setReg(ctx, register, extra) {
+  ctx.setAn('risk', { ...extra, register });
+  const rs = regStore(ctx);
+  if (rs) try { rs.replace(register); } catch (e) { ctx.toast(tr('risk.register_not_saved', { error: e.message })); }
+}
 
 export function RegisterPanel({ ctx, st, edit, onEdit, style }) {
   const cell = ctx.an.risk && ctx.an.risk.cell;
@@ -26,7 +31,7 @@ export function RegisterPanel({ ctx, st, edit, onEdit, style }) {
   const props = proposals(ctx, st);
   const decide = (p, ok) => {
     const decided = { ...((ctx.an.risk && ctx.an.risk.decided) || {}), [p.text]: ok ? 'accepted' : 'rejected' };
-    ctx.setAn('risk', ok ? { decided, register: acceptProposal(st.register, p).map((r, i, a) => (i === a.length - 1 ? { ...r, actsShown: p.actsShown } : r)) } : { decided });
+    if (ok) setReg(ctx, acceptProposal(st.register, p).map((r, i, a) => (i === a.length - 1 ? { ...r, actsShown: p.actsShown } : r)), { decided }); else ctx.setAn('risk', { decided });
     ctx.toast(ok ? tr('risk.proposed_risk_accepted_into_the') : tr('risk.proposed_risk_rejected'));
   };
   const importCsv = async e => {
@@ -117,7 +122,7 @@ function Editor({ ctx, st, id, onClose }) {
   const save = () => {
     if (err) return;
     const register = orig ? st.register.map(x => (x.id === id ? r : x)) : [...st.register, r];
-    if (prop) { ctx.setAn('risk', { register, decided: { ...((ctx.an.risk && ctx.an.risk.decided) || {}), [prop.text]: 'accepted' } }); ctx.toast(tr('risk.proposed_risk_accepted_into_the')); } else setReg(ctx, register);
+    if (prop) { setReg(ctx, register, { decided: { ...((ctx.an.risk && ctx.an.risk.decided) || {}), [prop.text]: 'accepted' } }); ctx.toast(tr('risk.proposed_risk_accepted_into_the')); } else setReg(ctx, register);
     onClose();
   };
   return (
