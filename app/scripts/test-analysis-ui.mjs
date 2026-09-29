@@ -1179,6 +1179,44 @@ SECTIONS.ganttcurve = async function (pg, ok) {
   ok(!(await pg.locator('[data-testid="gantt-scurve"]').count()), 'unticking S-curve closes the strip');
 };
 
+// T-57-07: Submittals Receive reads a Spider .json and an Excel task sheet through the same readers as the header
+// import and scores each against the contract scheme; an unsupported file and a malformed JSON each get a plain
+// message and add no submittal record
+SECTIONS.receive = async function (pg, ok) {
+  const fs = await import('node:fs');
+  const { writeXlsx } = await import(new URL('../src/analysis/quality/xlsx.js', import.meta.url));
+  await openDemo(pg, 'DEMO-RIV');
+  await sub(pg, 'Projects', 'portfolio');
+  const G = pg.locator('#pf-submittals');
+  await G.waitFor();
+  const hist = async () => (await G.innerText()).replace(/\s+/g, ' ').split('DECIDING GATE ').pop();
+  const receive = async (name, buffer) => G.locator('input[type=file]').setInputFiles({ name, mimeType: 'application/octet-stream', buffer });
+  const scored = async (label) => {
+    await pg.waitForFunction(l => new RegExp(l + '\\s+received').test(document.querySelector('#pf-submittals').innerText), label, { timeout: 30000 });
+    const g = (await G.innerText()).replace(/\s+/g, ' ');
+    return (g.match(new RegExp(label + ' received .*? score (\\d+)')) || [])[1];
+  };
+  const spider = fs.readFileSync(new URL('../public/uploads/spider-demo/1km_road_1.json', import.meta.url));
+  await receive('1km_road_1.json', spider);
+  const s1 = await scored('1km_road_1');
+  ok(s1 != null && /Pass|Return|Revise|Comments/i.test(await hist()), 'a Spider .json is received and scored against the scheme: score ' + s1);
+  const d = n => 46000 + n; // Excel serial days
+  const xlsx = writeXlsx([{ name: 'Tasks', rows: [['Task', 'Start', 'End', 'Progress'], ['Earthworks'], ['Clear site', d(0), d(4), 0], ['Excavate', d(5), d(12), 0], ['Pave', d(13), d(20), 0]] }]);
+  await receive('road-tasks.xlsx', Buffer.from(xlsx));
+  const s2 = await scored('road-tasks');
+  ok(s2 != null, 'an Excel task sheet (.xlsx) is received and scored: score ' + s2);
+  const h0 = await hist();
+  const refused = async (name, buffer, re, what) => {
+    await receive(name, buffer);
+    const err = pg.locator('[data-testid="sub-error"]');
+    await pg.waitForFunction(n => (document.querySelector('[data-testid="sub-error"]') || {}).innerText?.includes(n), name);
+    const msg = await err.innerText();
+    ok(re.test(msg) && await hist() === h0, what + ': "' + msg.slice(0, 90) + '" and no submittal is added');
+  };
+  await refused('notes.txt', Buffer.from('just some meeting notes, not a schedule'), /cannot be received/, 'an unsupported file');
+  await refused('broken.json', Buffer.from('{"activities": [ {"id": '), /malformed/i, 'a malformed JSON');
+};
+
 // run the named sections (all when none) in fresh contexts; ok(cond, msg) reports, errors collects page errors
 export async function runAnalysisChecks(browser, ok, errors, names) {
   for (const name of names && names.length ? names : Object.keys(SECTIONS)) {
