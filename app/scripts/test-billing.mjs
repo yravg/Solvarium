@@ -24,5 +24,18 @@ console.log('plans (T-13-01)');
   ok(rp.every(x => !(x instanceof Error)) && s.used === 3 && s.limit === Infinity && s.readOnlyIds.length === 0, 'pro: three projects, none read-only, limit unlimited');
 }
 
+console.log('offline single-file build shows no plan UI (T-14-05)');
+{
+  globalThis.window = { __AIRL_EMBED__: {} }; // what build-singlefile.mjs sets before the bundle runs
+  const off = await import('../src/analysis/context.js?offline');
+  delete globalThis.window;
+  const on = await import('../src/analysis/context.js');
+  ok(off.OFFLINE_BUILD && !off.AREAS.projects.subs.some(x => x.key === 'limits'), 'offline: no Plan & limits screen (slot counter, limit messages)');
+  ok(!on.OFFLINE_BUILD && on.AREAS.projects.subs.some(x => x.key === 'limits'), 'web build keeps Plan & limits');
+  const local = createStore({ E, storage: mem(), fetchText: async () => '' }); // App.jsx creates the store without a plan
+  const r = [...await three(local), ...await three(local)].slice(0, 5);
+  ok(r.every(x => !(x instanceof Error)) && local.planStatus().enforced === false, 'offline store imports a third, fourth and fifth project without refusal');
+}
+
 if (fails) { console.log(`\n${fails} failed`); process.exit(1); }
 console.log('\nall billing checks passed');
