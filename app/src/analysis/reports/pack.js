@@ -53,12 +53,51 @@ export function facts(E, project, startDate, prev) {
   const failedBy = {};
   for (const f of findings) if (f.status !== 'pass') for (const id of f.ids || []) (failedBy[id] = failedBy[id] || []).push(f);
   const slipOf = (id) => (prevCpm && prevCpm.EF[id] != null && cpm.EF[id] != null ? wd(prevCpm.EF[id], cpm.EF[id]) : null);
+  const attr = prevCpm ? slipAttribution(project, cpm, prevCpm, wd) : null;
+  const contribOf = (id) => (attr ? attr.byId[id] || 0 : null);
   return {
     ok: true, cpm, findings, sum: dcmaSummary(findings), score: dcmaHealthScore(findings),
     finish: dmy(isoAdd(startDate, Math.max(0, cpm.makespan - 1))), finishT: cpm.makespan,
     slipWd: prevCpm ? wd(prevCpm.makespan, cpm.makespan) : null, prevLabel: prev ? prev.label : null,
-    failedBy, slipOf, cal,
+    failedBy, slipOf, cal, attr, contribOf,
   };
+}
+
+// Slip attribution between two updates. Walks the current driving chain back from the finish; each activity on it
+// gets the working days it added itself (finish movement minus start movement). Link gaps go to logicWd, the chain
+// start's movement to startWd and any residue (a different finisher last time) to otherWd, so
+// sum(byId) + logicWd + startWd + otherWd === totalWd exactly. Responsibility is not assigned.
+// ponytail: driving predecessor = the one with the latest implied start (ES for S*, EF for F*, + lag); ties by order.
+export function slipAttribution(project, cpm, prevCpm, wd) {
+  const map = new Map(project.activities.map(a => [a.id, a]));
+  const live = project.activities.filter(a => cpm.EF[a.id] != null && a.status !== 'Complete');
+  const end = (live.length ? live : project.activities).reduce((m, a) => (cpm.EF[a.id] > (m ? cpm.EF[m.id] : -Infinity) ? a : m), null);
+  const chain = [];
+  for (let cur = end, guard = 0; cur && guard++ <= project.activities.length; ) {
+    chain.unshift(cur.id);
+    let best = null, bestT = -Infinity;
+    for (const p of cur.preds || []) {
+      if (cpm.EF[p.id] == null || chain.includes(p.id)) continue;
+      const t = ((p.type || 'FS')[0] === 'S' ? cpm.ES[p.id] : cpm.EF[p.id]) + (p.lag || 0);
+      if (t > bestT) { bestT = t; best = map.get(p.id); }
+    }
+    cur = best;
+  }
+  const byId = {}, mv = {};
+  let prevAnchor = null;
+  for (const id of chain) {
+    const pes = prevCpm.ES[id] ?? prevAnchor ?? cpm.ES[id], pef = prevCpm.EF[id] ?? prevAnchor ?? cpm.ES[id];
+    mv[id] = { s: wd(pes, cpm.ES[id]), f: wd(pef, cpm.EF[id]) };
+    byId[id] = mv[id].f - mv[id].s;
+    prevAnchor = pef;
+  }
+  let logicWd = 0;
+  for (let i = 1; i < chain.length; i++) logicWd += mv[chain[i]].s - mv[chain[i - 1]].f;
+  const startWd = chain.length ? mv[chain[0]].s : 0;
+  const totalWd = wd(prevCpm.makespan, cpm.makespan);
+  const otherWd = totalWd - (chain.length ? mv[chain[chain.length - 1]].f : 0);
+  for (const id of Object.keys(byId)) if (!byId[id]) delete byId[id];
+  return { chain, byId, logicWd, startWd, otherWd, totalWd };
 }
 
 // Top activities by checks failed, slip since the previous revision and criticality share.
@@ -66,9 +105,9 @@ export function traced(project, F, sim, top = 3) {
   const critSum = sim ? sim.crit.reduce((s, [, v]) => s + v, 0) : 0;
   const share = (id) => (sim && critSum ? (sim.crit.find(c => c[0] === id) || [0, 0])[1] / critSum : null);
   return project.activities.filter(a => a.status !== 'Complete' && a.dur > 0).map(a => ({
-    id: a.id, name: a.name, checks: (F.failedBy[a.id] || []).length, slipWd: F.slipOf(a.id), share: share(a.id),
+    id: a.id, name: a.name, checks: (F.failedBy[a.id] || []).length, slipWd: F.slipOf(a.id), contribWd: F.contribOf ? F.contribOf(a.id) : null, share: share(a.id),
     critical: F.cpm.TF[a.id] != null && F.cpm.TF[a.id] <= 0,
-  })).map(r => ({ ...r, rank: r.checks * 2 + Math.max(0, r.slipWd || 0) + (r.share || 0) * 10 + (r.critical ? 1 : 0) }))
+  })).map(r => ({ ...r, rank: r.checks * 2 + Math.max(0, r.contribWd || 0) + (r.share || 0) * 10 + (r.critical ? 1 : 0) }))
     .sort((x, y) => y.rank - x.rank).slice(0, top);
 }
 
@@ -80,6 +119,10 @@ export function narrative(project, meta, F, sim) {
   for (const f of [...fails, ...warns].slice(0, 2)) q.push({ text: `${f.title}: ${f.message}${f.ids && f.ids.length ? ' (' + f.ids.slice(0, 3).join(', ') + (f.ids.length > 3 ? ' and ' + (f.ids.length - 3) + ' more' : '') + ')' : ''}.`.replace(/\.\.$/, '.'), cite: 'DCMA · ' + rev });
   const p = [{ text: `The forecast finish is ${F.finish} 17:00.`, cite: 'CPM · ' + rev }];
   if (F.slipWd != null) p.push({ text: `Since ${F.prevLabel} the finish moved ${F.slipWd > 0 ? '+' : ''}${F.slipWd} wd; responsibility is not assigned.`, cite: 'Compare · ' + F.prevLabel + '→' + rev.replace(/^rev /, '') });
+  if (F.attr && F.slipWd) {
+    const top = Object.entries(F.attr.byId).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    if (top.length) p.push({ text: `Of that, ${top.map(([id, v]) => `${id} added +${v} wd`).join(', ')} on the driving path.`, cite: 'Slip attribution · ' + F.prevLabel + '→' + rev.replace(/^rev /, '') });
+  }
   else p.push({ text: 'No earlier revision is saved, so slip is not measured.', cite: 'Compare · ' + rev });
   const r = sim
     ? [{ text: `The P80 finish is ${sim.p80} (P50 ${sim.p50}, P90 ${sim.p90}) from ${sim.iterations.toLocaleString('en-GB')} iterations, seed ${sim.seed}.`, cite: 'Risk · ' + rev },
@@ -102,10 +145,10 @@ export function trace(project, meta, F, sim, id) {
   const rank = sim ? sim.crit.findIndex(c => c[0] === id) + 1 : 0;
   const t = traced(project, F, sim, project.activities.length).find(r => r.id === id);
   return {
-    id, name: a.name, checks: fs.length, slipWd: slip, projSlipWd: F.slipWd, share: t ? t.share : null,
+    id, name: a.name, checks: fs.length, slipWd: slip, contribWd: F.contribOf ? F.contribOf(id) : null, projSlipWd: F.slipWd, share: t ? t.share : null,
     lines: [
       { label: 'Quality', text: fs.length ? fs.map(f => f.title).join(' · ') : 'No DCMA check flags this activity', cite: 'DCMA · ' + meta.rev },
-      { label: 'Delay', text: `Finish ${dmy(isoAdd(meta.startDate, Math.max(0, F.cpm.EF[id] - 1)))} · total float ${F.cpm.TF[id]} d${slip != null ? ' · moved ' + (slip > 0 ? '+' : '') + slip + ' wd since ' + F.prevLabel : ''} · responsibility not assigned`, cite: 'CPM · ' + meta.rev },
+      { label: 'Delay', text: `Finish ${dmy(isoAdd(meta.startDate, Math.max(0, F.cpm.EF[id] - 1)))} · total float ${F.cpm.TF[id]} d${slip != null ? ' · moved ' + (slip > 0 ? '+' : '') + slip + ' wd since ' + F.prevLabel : ''}${F.attr ? ' · added ' + (F.contribOf(id) > 0 ? '+' : '') + F.contribOf(id) + ' wd to the slip' : ''} · responsibility not assigned`, cite: 'CPM · ' + meta.rev },
       { label: 'Risk', text: sim ? `Criticality index ${critIdx.toFixed(2)}${rank ? ' · rank ' + rank + ' of ' + sim.crit.length : ''}` : 'Simulation not run', cite: sim ? `Risk · ${sim.iterations.toLocaleString('en-GB')} it · seed ${sim.seed} · ${meta.rev}` : 'Risk · not run' },
     ],
   };
@@ -122,7 +165,7 @@ ${recipient ? `<p style="color:#8A8264">For: ${esc(recipient)}</p>` : ''}${body}
 
 export function execHtml(nar, rows, st, recipient) {
   const body = `<h1>${esc(nar.title)}</h1>` + nar.sections.map(s => `<h2>${esc(s.label)}</h2><p>${s.lines.map(l => `${esc(l.text)}<span class="cite">${esc(l.cite)}</span>`).join(' ')}</p>`).join('')
-    + `<h2>Activities driving quality, delay and exposure</h2><table><tr><th>ID</th><th>Activity</th><th>Checks failed</th><th>Slip</th><th>Share</th></tr>${rows.map(r => `<tr><td>${esc(r.id)}</td><td>${esc(r.name)}</td><td>${r.checks}</td><td>${r.slipWd == null ? '—' : r.slipWd + ' wd'}</td><td>${r.share == null ? 'not run' : Math.round(r.share * 100) + '%'}</td></tr>`).join('')}</table>`;
+    + `<h2>Activities driving quality, delay and exposure</h2><table><tr><th>ID</th><th>Activity</th><th>Checks failed</th><th>Days to slip</th><th>Share</th></tr>${rows.map(r => `<tr><td>${esc(r.id)}</td><td>${esc(r.name)}</td><td>${r.checks}</td><td>${(r.contribWd ?? r.slipWd) == null ? '—' : (r.contribWd ?? r.slipWd) + ' wd'}</td><td>${r.share == null ? 'not run' : Math.round(r.share * 100) + '%'}</td></tr>`).join('')}</table>`;
   return page(nar.title, body, st, recipient);
 }
 export function dcmaMd(project, F, st) {
