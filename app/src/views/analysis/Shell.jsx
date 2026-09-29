@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useMemo } from 'react';
+import { headerScore } from '../../analysis/quality/scorecard.js';
 import { AREAS } from '../../analysis/context.js';
 import parity from './parity/index.js';
 import quality from './quality/index.js';
@@ -23,6 +24,14 @@ function ParityTag({ p }) {
   return <span className="tag warn" data-testid="parity-tag"><span className="dot" />{tr('shell.parity_not_checked', { rev: p.rev })}</span>;
 }
 
+// Current score of what is on screen: the demo's figure, the real scorecard composite, or "not scored" on a loop.
+function ScoreTag({ ctx }) {
+  const h = useMemo(() => (ctx.isDemo ? { score: ctx.demo.quality.score, level: ctx.demo.quality.level } : headerScore(ctx.project, ctx.cpm)), [ctx.isDemo, ctx.project, ctx.cpm]);
+  if (!h) return null;
+  if (h.blocked || h.score == null) return <span className="tag warn" data-testid="score-tag"><span className="dot" />{tr('shell.score_not_scored')}</span>;
+  return <span className={'tag ' + (h.score >= 65 ? 'ok' : h.score >= 40 ? 'warn' : 'bad')} data-testid="score-tag"><span className="dot" />{tr('shell.score_tag', { score: h.score.toFixed(1), level: h.level || '—' })}</span>;
+}
+
 // Sub-tab strip as every analysis artboard draws it: [area label] · cream seg · caption · spacer · tags · parity badge.
 // A screen customises the middle with static `Comp.caption = ctx => node` and `Comp.tags = ctx => node`.
 function SubStrip({ ctx, Comp }) {
@@ -38,6 +47,7 @@ function SubStrip({ ctx, Comp }) {
       {Comp && Comp.caption ? Comp.caption(ctx) : <span className="mono" style={{ fontSize: 10.5, color: '#5C6B60' }}>{tr('shell.data_date_2', { rev: m.rev, dataDate: m.dataDate, source: m.source })}</span>}
       <div style={{ flexGrow: 1 }} />
       {Comp && Comp.tags ? Comp.tags(ctx) : null}
+      <ScoreTag ctx={ctx} />
       <ParityTag p={ctx.parity} />
       <LangPick />
     </div>

@@ -9,7 +9,7 @@ import { LIBRARY, CATEGORIES, validateDef, validateFields, SCHEME_FORMAT, evalua
 import { buildRibbon, cellActs } from '../src/analysis/quality/ribbon.js';
 import { proposeCleanse, applyProposals, scoreProject } from '../src/analysis/quality/cleanse.js';
 import { BENCH, benchValues, entryOf, pct, quartilesOf, quartile, positionAll, narrative, scoreBands, loadLibrary, saveLibrary, demoLibrary, inSet, verdict, MIN_SET } from '../src/analysis/quality/benchmark.js';
-import { HEADLINE, DEFAULT_WEIGHTS, maturity, compositeOf, buildScorecard } from '../src/analysis/quality/scorecard.js';
+import { HEADLINE, DEFAULT_WEIGHTS, maturity, compositeOf, buildScorecard, headerScore } from '../src/analysis/quality/scorecard.js';
 import * as E from '../src/engine/engine.js';
 import { makeAnalysisContext } from '../src/analysis/context.js';
 import { build } from 'esbuild';
@@ -283,6 +283,17 @@ console.log('F19 cleanse');
   ok(h.includes('data-testid="cleanse-screen"') && h.includes('A1220 MEP second fix → A1250 Testing') && h.includes('78.0') && h.includes('90.0') && h.includes('6 · 2 accepted · 1 rejected · 3 pending'), 'demo renders the artboard values');
   const rr = render('cleanse', ctxOf('cleanse', p));
   ok(rr.includes('A-L') === false && rr.includes('D-L') && rr.includes('SNET') && (rr.match(/data-testid="cleanse-prop"/g) || []).length === r.props.length && rr.includes('cleansed draft'), 'real project: computed proposals, draft named');
+}
+
+console.log('analysis header score');
+{
+  const p = buildConstruction(), cpm = solveCPM(p);
+  const h = headerScore(p, cpm), sc = buildScorecard(scheduleOf(p, cpm), {});
+  ok(h && !h.blocked && Math.abs(h.score - sc.score) < 1e-9 && h.level === maturity(sc.score).code, 'header score equals the scorecard composite and its maturity level (' + h.score.toFixed(1) + ' ' + h.level + ')');
+  const w = { ...p, assurance: { weights: { 1: 0 } } };
+  ok(Math.abs(headerScore(w, cpm).score - buildScorecard(scheduleOf(w, cpm), { weights: { 1: 0 } }).score) < 1e-9, 'header score uses the saved weights');
+  const loop = mk([['A', 1, ''], ['B', 1, 'A,C'], ['C', 1, 'B']]);
+  ok(headerScore(loop, {}).blocked && headerScore(null, null) === null, 'loop: not scored; no project: no score');
 }
 
 console.log('F33 benchmark');
