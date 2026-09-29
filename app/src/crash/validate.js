@@ -1,0 +1,39 @@
+// Crash input validator: checks the time-cost inputs (costs.js shape) against the schedule
+// and returns plain-English messages, same register as crashModel's warnings.
+// → { errors: [{ id?, msg }], warnings: [{ id?, msg }], ok }
+const num = (v) => typeof v === 'number' && isFinite(v);
+
+export function validateCrashInputs(project, inputs = {}) {
+  const errors = [], warnings = [];
+  const E = (msg, id) => errors.push({ id, msg }), W = (msg, id) => warnings.push({ id, msg });
+  const acts = new Map((project?.activities || []).map(a => [a.id, a]));
+  const money = inputs.money || {};
+
+  const pct = inputs.crashLimitPct;
+  if (pct != null && (!num(pct) || pct < 0 || pct > 100)) E(`The crash limit must be a percentage between 0 and 100; it is ${pct}.`);
+  else if (pct === 0) W('The crash limit is 0%, so no activity can be shortened.');
+
+  for (const [k, label] of [['ldRate', 'LD rate'], ['ldCap', 'LD cap'], ['indirectRateWeek', 'indirect rate per week']]) {
+    const v = money[k];
+    if (v != null && (!num(v) || v < 0)) E(`The ${label} must be zero or more; it is ${v}.`);
+  }
+  if (inputs.indirectEndMilestone && !acts.has(inputs.indirectEndMilestone)) E(`The indirect end milestone ${inputs.indirectEndMilestone} is not in this schedule.`);
+  else if (!inputs.indirectEndMilestone) W('No indirect end milestone is set, so the curve shows no least-cost point.');
+
+  for (const [id, a] of Object.entries(inputs.activities || {})) {
+    const s = a?.slope, act = acts.get(id);
+    if (s == null) continue;
+    if (!num(s) || s < 0) { E(`${id}: the cost slope must be zero or more per day; it is ${s}.`, id); continue; }
+    if (!act) W(`${id} has a cost slope but is not in this schedule; it is ignored.`, id);
+    else if (act.status === 'Complete') W(`${id} is complete, so its cost slope is ignored.`, id);
+    else if (act.kind === 'LOE') W(`${id} is a level-of-effort activity and cannot be crashed; its cost slope is ignored.`, id);
+  }
+
+  (inputs.crashOptions || []).forEach((o, i) => {
+    const tag = o?.optionId || `Option ${i + 1}`;
+    if (!acts.has(o?.act)) E(`${tag} points at activity ${o?.act ?? '(none)'}, which is not in this schedule.`, o?.act);
+    if (!num(o?.daysSaved) || o.daysSaved <= 0) E(`${tag} must save at least one day; it saves ${o?.daysSaved}.`, o?.act);
+    if (o?.totalCost != null && (!num(o.totalCost) || o.totalCost < 0)) E(`${tag} must cost zero or more; it costs ${o.totalCost}.`, o?.act);
+  });
+  return { errors, warnings, ok: !errors.length };
+}
