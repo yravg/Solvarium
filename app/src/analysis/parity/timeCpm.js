@@ -203,7 +203,9 @@ export function solveTimeCpm(net, over = {}) {
       continue;
     }
     ES[i] = es;
-    EF[i] = d > 0 ? c.add(es, d, false) : (t.type === 'finish' ? c.snapFinish(es) : es);
+    // a finish milestone held only by the data date sits on the data date's working moment (P6)
+    const atDD = !drv[i].length && efMin == null && !(t.cstr || []).length;
+    EF[i] = d > 0 ? c.add(es, d, false) : (t.type === 'finish' && !atDD ? c.snapFinish(es) : es);
     if (t.type === 'finish') ES[i] = EF[i];
   }
 
