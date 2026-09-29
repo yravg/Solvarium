@@ -168,6 +168,22 @@ const r0 = solveTimeCpm(n0);
   ok(runParity(loop).state === 'loop', 'parity state for a loop is "loop"');
 }
 
+console.log('P6 late-date moments');
+{
+  // start milestone with a start-on constraint on a Saturday: its late date moves back to Fri 17:00,
+  // so a 24 h predecessor must finish by Fri 17:00, not Mon 08:00
+  const ms = networkFromXer(xer({ tasks: [{ code: 'A', h: 8, cal: 2 }, { code: 'M', h: 0, type: 'TT_Mile', cstr: 'CS_MSO', cstrDate: '2024-10-19 00:00' }, { code: 'B', h: 8 }], links: [['A', 'M'], ['M', 'B']] }));
+  const r = solveTimeCpm(ms);
+  ok(r.ES[code(ms, 'M')] === U(2024, 10, 21, 8) && r.LS[code(ms, 'M')] === U(2024, 10, 18, 17), 'start milestone on a Saturday start-on: early Mon 08:00, late Fri 17:00');
+  ok(r.LF[code(ms, 'A')] === U(2024, 10, 18, 17), '24 h predecessor of that milestone finishes late by Fri 17:00');
+  // an SS successor whose late start is Saturday on a 24 h calendar: the 5-day predecessor keeps a
+  // late start of Fri 17:00 (not Mon 08:00), and its own FS predecessor on 24 h finishes by Fri 17:00
+  const ss = networkFromXer(xer({ tasks: [{ code: 'C', h: 8, cal: 2 }, { code: 'A', h: 16 }, { code: 'B', h: 8, cal: 2, cstr: 'CS_MSO', cstrDate: '2024-10-19 10:00' }, { code: 'Z', h: 240, cal: 2 }], links: [['C', 'A'], ['A', 'B', 'SS']] }));
+  const q = solveTimeCpm(ss);
+  ok(q.LS[code(ss, 'A')] === U(2024, 10, 18, 17) && q.LF[code(ss, 'A')] === U(2024, 10, 22, 17), 'SS-driven late start stays at Fri 17:00; late finish Tue 17:00');
+  ok(q.LF[code(ss, 'C')] === U(2024, 10, 18, 17), 'its 24 h FS predecessor finishes late by Fri 17:00');
+}
+
 console.log('parity round trip');
 const withDates = (spec, net, res, tweak = {}) => ({
   ...spec,
