@@ -1,0 +1,76 @@
+// Acceleration (F44): the accepted crash cuts as an acceleration plan, capped at 20% of each remaining duration,
+// its days saved against the contract variance, its price against the LD avoided, and the write-back into a
+// copy of the original XER that changes only TASK durations (logic, lags and constraints untouched).
+import { wdBetween } from '../../engine/engine.js';
+import { xerToProject } from '../../io/xer.js';
+import { ldExposure } from './costs.js';
+import { dateIdx } from './model.js';
+
+export const ACCEL_PCT = 20;
+const remOf = (a) => (a.status === 'Active' ? (a.remain ?? a.dur) : a.dur);
+
+/** Rows per cut activity: {id, name, rem, cut, cap, take, why}. take = what the plan applies (never > cap, 0 if complete). */
+export function accelPlan(project, cuts) {
+  const map = new Map(project.activities.map(a => [a.id, a]));
+  return Object.entries(cuts || {}).filter(([, c]) => c > 0).map(([id, cut]) => {
+    const a = map.get(id);
+    if (!a) return { id, name: id, rem: 0, cut, cap: 0, take: 0, why: 'not in the schedule' };
+    const rem = remOf(a), cap = Math.floor(rem * ACCEL_PCT / 100 + 1e-9);
+    if (a.status === 'Complete') return { id, name: a.name, rem: 0, cut, cap: 0, take: 0, why: 'complete' };
+    return { id, name: a.name, rem, cut, cap, take: Math.min(cut, cap), why: cut > cap ? 'capped at ' + ACCEL_PCT + '%' : '' };
+  });
+}
+export const planCuts = (rows) => Object.fromEntries(rows.filter(r => r.take > 0).map(r => [r.id, r.take]));
+
+// working days from a to b on cal, negative when b is before a
+const signedWd = (cal, a, b) => (b >= a ? wdBetween(cal, a, b) : -wdBetween(cal, b, a));
+
+/**
+ * normal / now = crash log rows ({end, wd, added}); main = the register's main milestone {contractDate, ldDate};
+ * money = setup money. Dates come from the register only, never from the schedule.
+ */
+export function accelSummary({ cal, day0, main, money, normal, now }) {
+  const saved = normal.wd - now.wd;
+  const cIdx = main && main.contractDate ? dateIdx(day0, main.contractDate) + 1 : null; // exclusive: end of that day
+  const lIdx = main && main.ldDate ? dateIdx(day0, main.ldDate) + 1 : null;
+  const variance = cIdx == null ? null : signedWd(cal, cIdx, normal.end); // + = late
+  const lateBefore = lIdx == null ? null : Math.max(0, signedWd(cal, lIdx, normal.end));
+  const lateAfter = lIdx == null ? null : Math.max(0, signedWd(cal, lIdx, now.end));
+  const ldBefore = lateBefore == null ? null : ldExposure(money || {}, lateBefore);
+  const ldAfter = lateAfter == null ? null : ldExposure(money || {}, lateAfter);
+  return {
+    saved, variance, net: variance == null ? null : saved - Math.max(0, variance), lateBefore, lateAfter,
+    price: now.added ?? null, ldBefore, ldAfter, ldAvoided: ldBefore == null || ldAfter == null ? null : ldBefore - ldAfter,
+  };
+}
+
+/**
+ * Patch the TASK durations of an XER text by cuts {activityId: working days}. Not-started work loses the days
+ * from both planned and remaining duration, in-progress work from remaining only; completed work is untouched.
+ * Every other line is copied byte for byte.
+ */
+export function patchXER(text, cuts) {
+  const { project, meta } = xerToProject(text);
+  const taskOf = new Map(Object.entries(meta.taskIdMap).map(([t, id]) => [id, t]));
+  const byTask = new Map();
+  for (const a of project.activities) {
+    const c = cuts[a.id]; if (!(c > 0) || a.status === 'Complete') continue;
+    const hpd = (project.calendars[a.cal] && project.calendars[a.cal].hoursPerDay) || 8;
+    byTask.set(String(taskOf.get(a.id)), { hrs: c * hpd, active: a.status === 'Active' });
+  }
+  const lines = String(text).split(/(\r?\n)/); // keep the original line endings
+  let table = null, f = null, n = 0;
+  for (let i = 0; i < lines.length; i += 2) {
+    const L = lines[i];
+    if (L.startsWith('%T')) { table = L.slice(3).trim(); f = null; continue; }
+    if (table !== 'TASK') continue;
+    if (L.startsWith('%F')) { const fs = L.slice(3).split('\t').map(s => s.trim()); f = { id: fs.indexOf('task_id'), tgt: fs.indexOf('target_drtn_hr_cnt'), rem: fs.indexOf('remain_drtn_hr_cnt') }; continue; }
+    if (!L.startsWith('%R') || !f) continue;
+    const v = L.slice(3).split('\t'), p = byTask.get(v[f.id]); if (!p) continue;
+    const cut = (k) => { if (k >= 0 && v[k] !== '') v[k] = String(Math.max(0, +v[k] - p.hrs)); };
+    if (!p.active) cut(f.tgt);
+    cut(f.rem);
+    lines[i] = '%R\t' + v.join('\t'); n++;
+  }
+  return { text: lines.join(''), patched: n };
+}
