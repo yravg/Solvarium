@@ -224,6 +224,7 @@ const fwd = f => JSON.stringify(join(here, f).split(String.fromCharCode(92)).joi
 writeFileSync(entry, `export { default as Q } from ${fwd('../src/views/analysis/quality/index.js')};
 export { WriteConfirm } from ${fwd('../src/views/analysis/quality/Cleanse.jsx')};
 export { default as DcmaDrill, itemValue } from ${fwd('../src/views/DcmaDrill.jsx')};
+export { default as ImportPanel } from ${fwd('../src/views/ImportPanel.jsx')};
 export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';`);
 const out = join(tmp, 'bundle.mjs');
@@ -351,6 +352,14 @@ if (sec('F10 scorecard', 'scorecard')) {
     const z = render('scorecard', ctxOf('scorecard', { ...buildConstruction(), activities: [] }));
     ok(z.includes('data-testid="scorecard-not-rated"') && !z.includes('data-testid="composite"'), 'T-28-02: a project with zero activities is not rated, no partial score');
     const d = render('scorecard', ctxOf('scorecard', null));
+    {
+      // T-28-09: 'Open health scorecard' on the import confirmation and the Validation tab DCMA card.
+      const S = { kind: 'XER', name: 'depot.xer', rows: [], flags: [], warnings: [] };
+      const ip = on => M.renderToString(M.createElement(M.ImportPanel, { s: S, onClose: () => {}, onScorecard: on }));
+      ok(ip(() => {}).includes('data-testid="import-open-scorecard"') && ip(() => {}).includes('Open health scorecard') && !ip(undefined).includes('import-open-scorecard'), 'T-28-09: the import confirmation offers Open health scorecard');
+      const vs = readFileSync(new URL('../src/views/ValidationTab.jsx', import.meta.url), 'utf8'), as = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+      ok(vs.includes('onClick={v.onOpenScorecard} data-testid="validation-open-scorecard"') && as.includes("onOpenScorecard: () => this.setState(s => ({ tab: 'assurance', menu: null, importPanel: false, sub: { ...s.sub, assurance: 'scorecard' } }))") && as.includes('onScorecard={v.onOpenScorecard}'), 'T-28-09: both open the Assurance > Scorecard sub-tab and close the import panel');
+    }
     ok(d.includes('data-testid="scorecard-empty"') && d.includes('Open Projects') && !render('scorecard', ctxOf('scorecard', buildConstruction())).includes('data-testid="scorecard-empty"'), 'T-28-02: no project open: empty-state strip links to the Projects tab');
   }
 
