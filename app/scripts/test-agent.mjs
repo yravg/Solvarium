@@ -4,6 +4,7 @@ import * as E from '../src/engine/engine.js';
 import * as A from '../src/agent/agent.js';
 import * as T from '../src/agent/templates.js';
 import * as S from '../src/agent/steps.js';
+const chatToMd = S.chatToMarkdown;
 import * as M from '../src/agent/mentions.js';
 import * as ML from '../src/agent/models.js';
 import * as EV from '../src/agent/evalset.js';
@@ -625,6 +626,8 @@ const p = E.buildConstruction();
   // demo: every preset answers, the schedule-changing ones as mock proposal cards
   const dm = AT.ANALYSIS_PRESETS.map(pr => AT.answerAnalysis(pr.q, { isDemo: true, demo: RIVERSIDE }));
   check('demo: every preset answers; cleanse, fragnet, uncertainty and progress show mock proposals', dm.every(a => a && a.record.parity === 'pass') && ['cleanse', 'fragnet', 'uncertainty', 'progress', 'crash'].every(k => dm.find(a => a.key === k).proposal.demo));
+  check('demo tags (T-22-11): demo answers are marked demo, real ones are not; Save .md lists the reference chips', dm.every(a => a.record.demo === true) && runs.every(r => r.a.record.demo === false)
+    && chatToMd([{ role: 'agent', text: 'P80', refs: [{ label: 'Risk · Simulation results · rev 07' }, { label: 'demo value' }] }]).includes('**References:** Risk · Simulation results · rev 07 · demo value'));
   // T-61-05 / T-61-10: answers saved as lessons and in sessions; the next run compares with the earlier one
   const mem = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
   const { createLessons, buildBrain } = await import('../src/agent/brain.js');
