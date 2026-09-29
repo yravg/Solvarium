@@ -136,6 +136,17 @@ const p = E.buildConstruction();
   check('health score empty → null', dcmaHealthScore([]) === null);
   const md = buildHealthReportMd(p, cpmP, f);
   check('health report lists every check and the score', md.startsWith('# DCMA Schedule Health Report') && f.every(x => md.includes(x.title)) && md.includes(`Overall Score: ${dcmaHealthScore(f)}/100`));
+
+  // failing items beside the result: scores and statuses unchanged on construction
+  check('construction health score stays 88 with the same pass/warn/fail', dcmaHealthScore(f) === 88 && f.map(x => x.status[0]).join('') === 'pppwwppppwppp', `${dcmaHealthScore(f)} ${f.map(x => x.status[0]).join('')}`);
+  check('every check carries one item per flagged id', f.every(x => Array.isArray(x.items) && x.items.map(i => i.item).join() === x.ids.join() && x.items.every(i => i.check === x.id)));
+  const lagIt = f.find(x => x.id === 'dcma-lag-presence').items;
+  check('lag items: A6 +3 d lag against 0', lagIt.length === 3 && lagIt[0].item === 'A6' && lagIt[0].value === 3 && lagIt[0].unit === 'd lag' && lagIt[0].threshold === 0 && lagIt[0].name === 'Drainage trenching', JSON.stringify(lagIt[0]));
+  const fsIt = f.find(x => x.id === 'dcma-fs-only').items;
+  check('non-FS items name the link type', fsIt.length === 2 && fsIt.every(i => i.value && i.value !== 'FS' && i.threshold === 'FS'), JSON.stringify(fsIt));
+  const denIt = f.find(x => x.id === 'dcma-critical-density').items;
+  check('critical density items are the 12 zero-float activities', denIt.length === 12 && denIt.every(i => i.value <= 0), denIt.map(i => i.item + ':' + i.value).join());
+  check('passing checks carry no items', f.filter(x => x.status === 'pass').every(x => !x.items.length));
 }
 
 // 10. PlanLab-learned pack v1.0001
