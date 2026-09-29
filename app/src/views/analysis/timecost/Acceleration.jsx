@@ -34,6 +34,7 @@ export default function Acceleration({ ctx, C }) {
 
   const write = (text, from) => {
     const out = patchXER(text, cuts);
+    if (!out.check.ok) return setMsg(tr('timecost.self_check_failed', { problems: out.check.problems.join(' · ') }));
     download(name, out.text);
     setMsg(tr('timecost.wrote_from_task_durations_changed_logic', { name, from, patched: out.patched }));
   };
