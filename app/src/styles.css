@@ -167,7 +167,7 @@ input:focus, select:focus { outline: 2px solid #D9482B; outline-offset: -1px; }
 .hist-x:hover { background: #F7E9DC; color: var(--bad-ink); }
 .ref-chip { font: 500 10px var(--font-mono); padding: 2px 7px; border-radius: 10px; border: 1px solid var(--line-2); background: #FFFDF8; color: var(--muted); cursor: pointer; }
 .ref-chip:disabled { cursor: default; }
-.ref-chip.activity { color: #2F6B4F; } .ref-chip.wbs { color: #7D5BA6; } .ref-chip.resource { color: #3E7CB1; } .ref-chip.lesson { color: var(--accent-ink); border-color: #E4C4A4; } .ref-chip.version { color: var(--ink); }
+.ref-chip.activity { color: #2F6B4F; } .ref-chip.wbs { color: #7D5BA6; } .ref-chip.resource { color: #3E7CB1; } .ref-chip.lesson { color: var(--accent-ink); border-color: #E4C4A4; } .ref-chip.version { color: var(--ink); } .ref-chip.screen { color: #14332C; border-color: #B7CFC0; }
 .hist-sec { display: block; width: 100%; text-align: left; padding: 6px 12px 3px; border: none; background: none; cursor: pointer; font: 600 11px var(--font-sans); color: #5C6B60; }
 .msg-tools { display: flex; gap: 2px; margin-top: 3px; opacity: .75; transition: opacity .15s; }
 .msg-tools:hover { opacity: 1; }
