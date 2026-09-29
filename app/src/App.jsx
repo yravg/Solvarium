@@ -126,6 +126,7 @@ export default class App extends React.Component {
     openModelStore(store).then(ms => {
       this.modelStore = ms;
       this.setState(s => ({ agent: { ...s.agent, model: ms.initial, modelMode: ms.mode } }));
+      this.refreshAiUsage();
       const prov = activeProvider(ms.initial);
       if (ms.initial.on && !providerReady(prov)) this.agentModelTest(prov.id);
     });
@@ -150,6 +151,10 @@ export default class App extends React.Component {
     window.addEventListener('keydown', this.onProjEsc);
   }
   componentWillUnmount() { if (this._unLoc) this._unLoc(); clearInterval(this._playH); this.stopLoop(); window.removeEventListener('keydown', this.onProjEsc); }
+  /** Hosted: the organisation's model requests against its limit (T-12-02); a no-op elsewhere. */
+  refreshAiUsage() {
+    if (this.modelStore && this.modelStore.usage) this.modelStore.usage().then(aiUsage => this.setState(s => ({ agent: { ...s.agent, aiUsage } }))).catch(() => {});
+  }
   componentDidUpdate(prevProps, prevState) {
     if (this.state.dcmaBlocked && this.state.editRev !== prevState.editRev && !loopBlock(this.project)) this.runDcmaChecks();
     // T-26-11: a band, weight or set change re-scores the open health results at once
@@ -2203,7 +2208,7 @@ export default class App extends React.Component {
           const tag = this.agentProjectTag();
           const lessons = this.lessons ? this.lessons.forNodes(chipNodeIds(tag.project, Agent.collectChips(p, msg))).slice(-5) : [];
           const grounding = buildGrounding({ project: p, message: msg, projectCode: tag.project, brain: this._brain, lessons, trainVersion: LIVE_TRAIN_VERSION, cpm: this.baseline });
-          const out = await this.modelStore.chat(prov.id, prov.model, grounding.system, [...history, { role: 'user', content: msg }]);
+          const out = await this.modelStore.chat(prov.id, prov.model, grounding.system, [...history, { role: 'user', content: msg }]).finally(() => this.refreshAiUsage());
           const modeTag = 'llm:' + prov.id + '/' + prov.model;
           if (out.toolArgs) {
             // The model phrases the edit; agent.js decides it (wording and #mentions win).
@@ -2481,6 +2486,7 @@ export default class App extends React.Component {
           readiness: [
             { label: 'Rule parser', ok: true, detail: 'Built in and always available; answers when no model is connected or a model call fails.' },
             { label: tr('models.key_storage'), ok: true, detail: ag.modelMode === 'hosted' ? tr('models.key_storage_hosted') : ag.modelMode === 'server' ? tr('models.key_storage_server') : tr('models.key_storage_browser') },
+            ...(ag.aiUsage ? [{ label: tr('models.ai_usage'), ok: ag.aiUsage.used < ag.aiUsage.limit, detail: tr('models.ai_usage_detail', { used: ag.aiUsage.used, limit: ag.aiUsage.limit, time: new Date(ag.aiUsage.resetsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }) }] : []),
             { label: 'Models connected', ok: ready.length > 0, detail: ready.length ? ready.map(p => p.name).join(', ') : 'None yet. Fill a card and press Save & test.' },
             { label: 'Chat default', ok: !cfg.on || !!(act && act.ready), detail: !cfg.on ? 'Rules (built-in).' : act && act.ready ? act.name + ' · ' + act.model : (act ? act.name : 'Provider') + ' is not connected, so the chat falls back to rules.' },
           ],
