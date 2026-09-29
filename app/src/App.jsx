@@ -2212,7 +2212,7 @@ export default class App extends React.Component {
             return;
           }
         } catch (e) {
-          await this.agentReply({ role: 'agent', text: prov.name + ' unavailable (' + e.message + ') — using the rule-based agent.', chips: [], mode: 'rules', warn: true });
+          await this.agentReply({ role: 'agent', text: e.resetsAt ? tr('models.ai_limit', { time: new Date(e.resetsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }) : prov.name + ' unavailable (' + e.message + ') — using the rule-based agent.', chips: [], mode: 'rules', warn: true });
         }
       }
       const r = Agent.resolveEditIntent(p, msg);
@@ -2457,7 +2457,7 @@ export default class App extends React.Component {
           const p = providerFor(cfg, x.id);
           return {
             id: p.id, name: p.name, kind: p.kind, note: p.note, baseUrl: p.baseUrl, model: p.model,
-            models: p.models || [], needsKey: p.needsKey, keySet: p.keySet, keyHint: p.keyHint, connected: p.connected, storedIn: ag.modelMode === 'server' ? 'server' : 'browser',
+            models: p.models || [], needsKey: p.needsKey, keySet: p.keySet, keyHint: p.keyHint, connected: p.connected, storedIn: ag.modelMode === 'server' || ag.modelMode === 'hosted' ? ag.modelMode : 'browser',
             ready: providerReady(p), active: !!cfg.on && cfg.providerId === p.id, test: (ag.modelTests || {})[p.id],
             rev: [p.baseUrl, p.model, p.keyHint, p.connected].join('|'),
             onSave: (f) => this.agentModelSet({ provider: { id: p.id, ...f } }),
@@ -2471,7 +2471,7 @@ export default class App extends React.Component {
           providers, bench: ag.bench, benchCases: EVAL_CASES.length, onBench: (id) => this.agentBench(id),
           readiness: [
             { label: 'Rule parser', ok: true, detail: 'Built in and always available; answers when no model is connected or a model call fails.' },
-            { label: tr('models.key_storage'), ok: true, detail: ag.modelMode === 'server' ? tr('models.key_storage_server') : tr('models.key_storage_browser') },
+            { label: tr('models.key_storage'), ok: true, detail: ag.modelMode === 'hosted' ? tr('models.key_storage_hosted') : ag.modelMode === 'server' ? tr('models.key_storage_server') : tr('models.key_storage_browser') },
             { label: 'Models connected', ok: ready.length > 0, detail: ready.length ? ready.map(p => p.name).join(', ') : 'None yet. Fill a card and press Save & test.' },
             { label: 'Chat default', ok: !cfg.on || !!(act && act.ready), detail: !cfg.on ? 'Rules (built-in).' : act && act.ready ? act.name + ' · ' + act.model : (act ? act.name : 'Provider') + ' is not connected, so the chat falls back to rules.' },
           ],
