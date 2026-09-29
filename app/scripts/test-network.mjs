@@ -32,6 +32,19 @@ console.log('leads and lags');
   ok(r.S.B === 3, 'the lead starts B 2 days before A finishes');
 }
 
+console.log('WBS bands (T-43-02)');
+{
+  const p = mk([['A', 2, []], ['B', 3, ['A']], ['C', 2, ['A']], ['D', 1, ['B', 'C']]]);
+  Object.assign(p.activities[0], { wbs: 'W1' }); Object.assign(p.activities[1], { wbs: 'W2' }); Object.assign(p.activities[2], { wbs: 'W1' }); Object.assign(p.activities[3], { wbs: 'W2' });
+  const r = solve(p), g = aon(p, r, null, 0, true), lane = Object.fromEntries(g.nodes.map(n => [n.id, n.lane]));
+  const b1 = g.bands.find(b => b.wbs === 'W1'), b2 = g.bands.find(b => b.wbs === 'W2');
+  const inside = (id, b) => lane[id] >= b.lane0 && lane[id] < b.lane0 + b.lanes;
+  ok(g.bands.length === 2 && inside('A', b1) && inside('C', b1) && inside('B', b2) && inside('D', b2) && b2.lane0 === b1.lane0 + b1.lanes, 'each WBS code owns a contiguous block of lanes, in start order');
+  ok(aon(p, r).bands.length === 0 && g.links.length === aon(p, r).links.length, 'bands off: no bands, same links');
+  const src = (await import('fs')).readFileSync(new URL('../src/views/analysis/timecost/Network.jsx', import.meta.url), 'utf8');
+  ok(/data-testid="tc-wbs-bands"/.test(src) && /data-testid="tc-date-scale"/.test(src) && /data-testid="tc-net-wbs"/.test(src), 'Network tab draws WBS bands, a date scale strip and a WBS toggle');
+}
+
 console.log('loop detection');
 {
   const loop = mk([['S', 0, []], ['A', 2, ['S', 'C']], ['B', 2, ['A']], ['C', 2, ['B']], ['D', 1, ['S']]]);

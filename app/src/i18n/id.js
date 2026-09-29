@@ -2370,4 +2370,7 @@ export default {
   'forensics.hs_err_same_date': "Kedua pembaruan memiliki data date yang sama ({date}).",
   'forensics.hs_err_reversed': "Data date saat ini ({cur}) lebih awal dari Baseline ({base})",
   'forensics.hs_err_no_shared': "Kedua pembaruan tidak memiliki Activity ID yang sama.",
+  'timecost.no_wbs': "(tanpa WBS)",
+  'timecost.wbs_band': "Pita WBS",
+  'timecost.wbs_bands': "Pita WBS",
 };

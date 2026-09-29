@@ -14,8 +14,11 @@ import { loopBlock } from '../../../analysis/quality/integrity.js';
 // Shows the current crash state; the selection lives in ctx.an.timecost.sel so it survives AON ⇄ AOA and tab switches.
 const RED = '#D9482B', INK = '#14332C', MUTED = '#8A8264';
 
+// T-43-02 · WBS bands are on when the project has WBS codes, unless the planner turned them off
+const wbsOn = (ctx, p) => !!(p && p.activities.some(a => a.wbs)) && !(ctx.an.timecost && ctx.an.timecost.netWbs === false);
 function useNet(ctx, C, only) {
   const { cur, model } = C;
+  const bands = !only && wbsOn(ctx, cur.m.p);
   return useMemo(() => {
     const p = cur.m.p, res = cur.m.res;
     const drv = model.endId ? drivingNet(p, res, model.endId).acts : new Set();
@@ -30,8 +33,8 @@ function useNet(ctx, C, only) {
     const PX = only ? Math.max(4, 470 / (t1 - t0 + 2)) : Math.max(12, Math.min(26, 1400 / (t1 - t0 + 2)));
     // T-43-12 · red = the Gantt's critical path until a crash step changes durations, then the driving path to the end
     const crit = !only && !ctx.isDemo && !Object.keys(cur.cuts).length && ctx.cpm && ctx.cpm.critical ? ctx.cpm.critical : drv;
-    return { proj, res, drv, PX, t0, t1, on: aon(proj, res, crit, Math.ceil((only ? 38 : 44) / PX)), oa: aoa(proj, res, crit), total: p.activities.length };
-  }, [cur, model, only, ctx.cpm, ctx.isDemo]);
+    return { proj, res, drv, PX, t0, t1, on: aon(proj, res, crit, Math.ceil((only ? 38 : 44) / PX), bands), oa: aoa(proj, res, crit), total: p.activities.length };
+  }, [cur, model, only, bands, ctx.cpm, ctx.isDemo]);
 }
 
 function Graph({ ctx, net, mode, height, compact, day0, play }) {
@@ -49,8 +52,13 @@ function Graph({ ctx, net, mode, height, compact, day0, play }) {
   const y = (l) => TOP + l * LANE + 14;
   const ticks = []; const every = Math.max(1, Math.ceil(60 / PX / 7)) * 7;
   for (let t = t0; t <= t1; t += every) ticks.push(t);
-  const axis = <g>{ticks.map(t => <g key={t}><line x1={x(t)} y1={14} x2={x(t)} y2={H - 16} stroke="#EFE6D4" /><text x={x(t) + 2} y={H - 4} fontSize="9" fill={MUTED}>{idxDate(day0, t, { short: true, time: false })}</text></g>)}
-    {DD > t0 - 1 && <><line x1={x(DD)} y1={10} x2={x(DD)} y2={H - 16} stroke={RED} strokeDasharray="3 3" /><text x={x(DD) + 3} y={10} fontSize="9" fill="#B23A20">{tr('timecost.data_date')}</text></>}
+  const bandBg = !compact && on.bands && on.bands.length ? <g data-testid="tc-wbs-bands">{on.bands.map((b, i) => <g key={b.wbs + i} data-band={b.wbs}>
+      <rect x={0} y={TOP + b.lane0 * LANE} width={W} height={b.lanes * LANE} fill={i % 2 ? '#F4EEE0' : '#FBF7EE'} stroke="#E6DCC8" strokeWidth="0.5" />
+      <text x={4} y={TOP + b.lane0 * LANE + 9} fontSize="8.5" fontWeight="600" fill={MUTED}>{b.wbs || tr('timecost.no_wbs')}</text></g>)}</g> : null;
+  // T-43-02 · date scale: a header strip above the drawing with one label per tick, plus the grid lines
+  const scale = !compact ? <g data-testid="tc-date-scale"><rect x={0} y={0} width={W} height={16} fill="#EFE6D4" />{ticks.map(t => <text key={t} x={x(t) + 2} y={11} fontSize="9" fill="#5C6B60">{idxDate(day0, t, { short: true, time: false })}</text>)}</g> : null;
+  const axis = <g>{bandBg}{scale}{ticks.map(t => <g key={t}><line x1={x(t)} y1={compact ? 14 : 16} x2={x(t)} y2={H - 16} stroke="#EFE6D4" /><text x={x(t) + 2} y={H - 4} fontSize="9" fill={MUTED}>{idxDate(day0, t, { short: true, time: false })}</text></g>)}
+    {DD > t0 - 1 && <><line x1={x(DD)} y1={10} x2={x(DD)} y2={H - 16} stroke={RED} strokeDasharray="3 3" /><text x={x(DD) + 3} y={compact ? 10 : 25} fontSize="9" fill="#B23A20">{tr('timecost.data_date')}</text></>}
     {play != null && <g data-testid="tc-play-line" data-t={play}><line x1={x(play)} y1={4} x2={x(play)} y2={H - 16} stroke={RED} strokeWidth="2" /><text x={x(play) + 3} y={22} fontSize="9" fontWeight="600" fill="#B23A20">{idxDate(day0, play, { short: true, time: false })}</text></g>}</g>;
   const arrowHead = (id, color) => <marker id={id} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill={color} /></marker>;
 
@@ -107,12 +115,13 @@ function Graph({ ctx, net, mode, height, compact, day0, play }) {
 }
 const short = (s) => (s && s.length > 16 ? s.slice(0, 15) + '…' : s || '');
 
-function Legend({ mode }) {
+function Legend({ mode, bands }) {
   return (
     <div className="mono" style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '4px 14px 10px', fontSize: 10, color: '#5C6B60', flexWrap: 'wrap' }}>
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><i style={{ width: 14, height: 2, background: RED, display: 'inline-block' }} />{tr('timecost.critical')}</span>
       {mode === 'aoa' ? <><span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><i style={{ width: 14, height: 0, borderTop: '1.5px dashed ' + MUTED, display: 'inline-block' }} />{tr('timecost.dummy')}</span><span>{tr('timecost.events_circles_one_arrow_per_activity')}</span></>
         : <span>{tr('timecost.bars_on_the_time_scale_links_elbow_from')}</span>}
+      {bands ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><i style={{ width: 14, height: 9, background: '#F4EEE0', border: '1px solid #E6DCC8', display: 'inline-block' }} />{tr('timecost.wbs_band')}</span> : null}
     </div>);
 }
 function ModeSeg({ ctx }) {
@@ -175,11 +184,13 @@ export default function Network({ ctx }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '10px 14px 12px', height: '100%', minHeight: 0, boxSizing: 'border-box' }} data-testid="tc-network">
       {loop ? <div className="panel" style={{ padding: '8px 14px', background: '#FBE3DA', borderColor: RED, color: '#B23A20', flex: 'none', fontSize: 11.5 }} data-testid="tc-net-loop">{tr('timecost.net_loop', { loop: [...loop.ids, loop.ids[0]].map(id => id + ' ' + (nameOf.get(id) || '')).join(' → ') })}</div> : null}
       <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden', flex: '1 1 auto' }}>
-        <div className="ph"><span className="lbl">{tr('timecost.logic_network')}</span><span className="cap">{tr('timecost.time_scaled_activities', { length: net.proj.activities.length, v1: mode === 'aoa' ? tr('timecost.events_dummies', { length: net.oa.events.length, length_: net.oa.dummies.length }) : on(net) + ' links', v2: crashed ? tr('timecost.current_crash_state_crashed', { crashed }) : '' })}</span><div style={{ flexGrow: 1 }} /><ModeSeg ctx={ctx} />
+        <div className="ph"><span className="lbl">{tr('timecost.logic_network')}</span><span className="cap">{tr('timecost.time_scaled_activities', { length: net.proj.activities.length, v1: mode === 'aoa' ? tr('timecost.events_dummies', { length: net.oa.events.length, length_: net.oa.dummies.length }) : on(net) + ' links', v2: crashed ? tr('timecost.current_crash_state_crashed', { crashed }) : '' })}</span><div style={{ flexGrow: 1 }} />
+          {net.proj.activities.some(x => x.wbs) ? <button className={'btn sm' + (wbsOn(ctx, net.proj) ? ' ink' : ' ghost')} type="button" aria-pressed={wbsOn(ctx, net.proj)} onClick={() => ctx.setAn('timecost', { netWbs: !wbsOn(ctx, net.proj) })} data-testid="tc-net-wbs">{tr('timecost.wbs_bands')}</button> : null}
+          <ModeSeg ctx={ctx} />
           <button className="btn ghost sm" type="button" title={tr('timecost.export_svg_title')} onClick={() => exportNet(box.current, 'svg', 'network-' + mode)} data-testid="tc-net-svg">{tr('timecost.export_svg')}</button>
           <button className="btn ghost sm" type="button" title={tr('timecost.export_png_title')} onClick={() => exportNet(box.current, 'png', 'network-' + mode)} data-testid="tc-net-png">{tr('timecost.export_png')}</button></div>
         <div ref={box} style={{ overflow: 'auto', flex: '1 1 auto', minHeight: 0, padding: '6px 8px 0' }}><Graph ctx={ctx} net={net} mode={mode} day0={C.mo.day0} play={playDay(ctx, net)} /></div>
-        <Legend mode={mode} />
+        <Legend mode={mode} bands={mode === 'aon' && net.on.bands.length > 0} />
       </div>
       <div className="panel" style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '8px 14px', flex: 'none', fontSize: 11.5, flexWrap: 'wrap' }} data-testid="tc-net-sel">
         <span className="lbl">{tr('timecost.selected')}</span>
