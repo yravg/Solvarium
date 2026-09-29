@@ -132,5 +132,22 @@ console.log('T-36-05/06 register per project version in the Projects store');
   ok(!res.ok && /^Storage is full/.test(res.error) && JSON.stringify(EOT.readRegister(S, v2.id)) === before, 'storage full → { ok: false, "Storage is full: …" }, register unchanged');
 }
 
+{
+  console.log('setup import preview (T-37-09)');
+  const { contractRowsFromRegister, contractImportPreview } = await import('../src/analysis/timecost/model.js');
+  const rows = contractRowsFromRegister(register(), 'E');
+  const m60 = rows.find(r => r.id === 'M060');
+  ok(rows.length === 2 && m60.main === true && m60.contractDate === '2024-11-29' && m60.eotWd === 3 && m60.ldDate === '2024-12-04' && !rows.find(r => r.id === 'M040').main,
+    'register rows: contract date, in-time awarded EoT, current LD date; the milestone on the finish is main');
+  const first = contractImportPreview([], rows);
+  ok(first.counts.new === 2 && first.rows.every(r => r.status === 'new'), 'empty setup: every register row is New');
+  const again = contractImportPreview(rows.map(r => ({ ...r })), rows);
+  ok(again.counts.same === 2 && again.counts.new + again.counts.changed + again.counts.removed === 0, 'same rows again: every row is Same');
+  const cur = [{ ...m60, contractDate: '2024-11-20', ldDate: '2024-11-25' }, { id: 'M999', name: 'Old', contractDate: '2024-09-01' }];
+  const p = contractImportPreview(cur, rows), ch = p.rows.find(r => r.id === 'M060');
+  ok(ch.status === 'changed' && ch.fields.join() === 'contractDate,ldDate' && ch.was.contractDate === '2024-11-20', 'changed row lists the fields that differ with the old value');
+  ok(p.counts.new === 1 && p.rows.find(r => r.id === 'M999').status === 'removed' && JSON.stringify(cur[0].contractDate) === '"2024-11-20"', 'setup rows missing from the register read Removed; the preview changes nothing');
+}
+
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');
 process.exit(fails ? 1 : 0);
