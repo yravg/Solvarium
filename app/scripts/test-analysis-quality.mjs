@@ -237,6 +237,34 @@ export const render = (key, ctx) => { try { return M.renderToString(M.createElem
 export const ctxOf = (sub, project, extra) => makeAnalysisContext({ tab: 'assurance', subState: { assurance: sub }, go: () => {}, v: {}, E, project, cpm: project ? solveCPM(project) : null,
   startDate: '2024-06-03', datasetKey: project ? 'custom' : 'construction', realMeta: { name: 'Test', rev: 'Update 1' }, an: {}, setAn: () => {}, toast: () => {}, ...extra });
 
+if (sec('F05 guard finding format and fixture networks', 'guards')) {
+  const { guardFindings, guardRows, GUARDS } = await import('../src/analysis/quality/integrity.js');
+  // One fixture network per issue type; each must raise its own guard and no other.
+  const FIX = {
+    clean: mk([['A', 0, ''], ['B', 3, 'A'], ['C', 2, 'B'], ['D', 0, 'C']]),
+    loops: mk([['A', 0, ''], ['B', 3, 'A,D'], ['C', 2, 'B'], ['D', 2, 'C'], ['E', 0, 'D']]),
+    reverse: mk([['A', 0, '', { status: 'Complete', actStart: 0, actFinish: 0 }], ['B', 5, 'A', { status: 'Complete', actStart: 0, actFinish: 8 }],
+      ['C', 4, 'B', { status: 'Complete', actStart: 3, actFinish: 7 }], ['D', 0, 'C']], { dataDate: 12 }),
+    redundant: mk([['A', 0, ''], ['B', 2, 'A'], ['C', 2, 'B'], ['D', 2, 'C,A'], ['E', 0, 'D']]),
+    oos: mk([['A', 0, '', { status: 'Complete', actStart: 0, actFinish: 0 }], ['B', 4, 'A', { status: 'Active', actStart: 0 }],
+      ['C', 3, 'B', { status: 'Active', actStart: 2 }], ['D', 0, 'C']], { dataDate: 5 }),
+    openEnds: mk([['A', 0, ''], ['B', 2, 'A'], ['C', 2, ''], ['D', 0, 'B']]),
+  };
+  const shape = f => GUARDS.includes(f.guard) && (f.status === 'Blocked' || f.status === 'Warning') && Array.isArray(f.ids) && f.ids.length > 0 && typeof f.text === 'string' && f.text.length > 0;
+  for (const [k, p] of Object.entries(FIX)) {
+    const f = guardFindings(runGuards(p));
+    const kinds = [...new Set(f.map(x => x.guard))].join();
+    ok(f.every(shape) && kinds === (k === 'clean' ? '' : k), `fixture ${k}: findings use one format and name only ${k === 'clean' ? 'nothing' : k}`, kinds);
+  }
+  const fl = guardFindings(runGuards(FIX.loops));
+  ok(fl.length === 1 && fl[0].status === 'Blocked' && fl[0].ids.join() === 'B,C,D' && fl[0].text === 'B → C → D → B', 'loop finding is Blocked and closes on its first activity');
+  ok(guardFindings(runGuards(FIX.redundant))[0].ids.join() === 'A,B,C,D', 'redundant finding lists the link ends and the path between');
+  ok(guardFindings(runGuards(FIX.openEnds)).map(x => x.text).join('|') === 'C has no predecessor|C has no successor', 'open-end findings name each dangling side');
+  const rows = guardRows(fl);
+  ok(rows.length === 5 && rows[0].status === 'Blocked' && rows[0].n === 1 && rows.slice(1).every(r => r.status === 'Pass' && r.n === 0), 'panel rows: one per guard, Pass / Warning / Blocked');
+  ok(guardRows(guardFindings(runGuards(FIX.oos))).find(r => r.guard === 'oos').status === 'Warning', 'out-of-sequence row is a Warning');
+}
+
 if (sec("F05–F07 Quality screen", 'dcma', 'guards')) {
   const many = mk(Array.from({ length: 30 }, (_, i) => ['M' + String(i).padStart(2, '0'), 2, '']));
   const hp = render('quality', ctxOf('quality', many, { an: { quality: { openRow: 1 } } }));

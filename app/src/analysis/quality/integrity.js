@@ -157,3 +157,24 @@ export function runGuards(project) {
     blocked: blockOf(loops),
   };
 }
+
+/** One finding format for every guard: { guard, status: 'Blocked' | 'Warning', ids (activities involved, in order), text }.
+ * A loop is Blocked (scoring must not run); every other issue is a Warning. A guard with no findings passes. */
+export const GUARDS = ['loops', 'reverse', 'redundant', 'oos', 'openEnds'];
+export function guardFindings(g) {
+  const oe = g.openEnds;
+  return [
+    ...g.loops.map(l => ({ guard: 'loops', status: 'Blocked', ids: l, text: [...l, l[0]].join(' → ') })),
+    ...g.reverse.map(r => ({ guard: 'reverse', status: 'Warning', ids: [r.from, r.to], text: r.note })),
+    ...g.redundant.map(r => ({ guard: 'redundant', status: 'Warning', ids: [r.from, ...r.via, r.to], text: r.note })),
+    ...g.oos.map(r => ({ guard: 'oos', status: 'Warning', ids: [r.from, r.to], text: r.note })),
+    ...oe.noPred.map(id => ({ guard: 'openEnds', status: 'Warning', ids: [id], text: `${id} has no predecessor` })),
+    ...oe.noSucc.map(id => ({ guard: 'openEnds', status: 'Warning', ids: [id], text: `${id} has no successor` })),
+  ];
+}
+
+/** Per-guard row for the Logic integrity panel: { guard, n, status: 'Pass' | 'Warning' | 'Blocked' }. */
+export const guardRows = findings => GUARDS.map(guard => {
+  const f = findings.filter(x => x.guard === guard);
+  return { guard, n: f.length, status: f.some(x => x.status === 'Blocked') ? 'Blocked' : f.length ? 'Warning' : 'Pass' };
+});
