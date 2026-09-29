@@ -260,6 +260,14 @@ ok(M.near.v === tfs.filter(x => x <= 30).length && M.neg.v === tfs.filter(x => x
 ok(Math.abs(M.spit.v - mrun.this.spit.bl / mrun.this.spit.cur) < 1e-9 && M.spit.v > 0.8 && M.spit.v <= 1.25, 'SPI(t) = Σ baseline duration ÷ Σ (actual + remaining)');
 ok(M.cps.ids.every(id => planS.includes(id)) && M.fin.kind === 'date', 'critical planned starts ⊂ planned starts; finish forecast listed');
 ok(MO.workbookSheets(mrun).map(s => s.name).join() === 'Control_Log,Ribbon_Input,Tables,Dashboard', 'workbook sheets Control_Log, Ribbon_Input, Tables, Dashboard');
+{ // T-38-02: the Dashboard sheet holds the nine chart series, one row per period (at most 12)
+  const dash = MO.workbookSheets(mrun)[3].rows, keys = MO.DASHBOARD_CHARTS.map(c => c[0]);
+  ok(MO.DASHBOARD_CHARTS.length === 9 && keys.every(k => M[k]) && dash[0].length === 11 && dash.length - 1 === Math.min(12, mrun.trends.length), 'Dashboard sheet: 9 chart series (all ribbon metrics) × ' + (dash.length - 1) + ' periods');
+  const lastRow = dash[dash.length - 1], cur = mrun.trends[mrun.trends.length - 1];
+  ok(lastRow[2] === cur.vals.spit && lastRow[3] === cur.vals.neg && lastRow[10] === cur.vals.pf, 'Dashboard rows carry the same values the nine mini charts draw');
+  const many = { ...mrun, trends: Array.from({ length: 15 }, (_, i) => ({ label: 'P' + i, rev: 'r' + i, vals: { spit: i } })) };
+  ok(MO.workbookSheets(many)[3].rows.length === 13 && MO.workbookSheets(many)[3].rows[1][0] === 'P3', 'only the most recent 12 periods');
+}
 
 // ---- screens: demo ctx and a real ctx (revisions primed) both render
 console.log('screens');
