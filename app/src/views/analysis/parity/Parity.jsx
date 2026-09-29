@@ -110,8 +110,9 @@ export default function Parity({ ctx }) {
     if (demo || !openCid || real.empty) return;
     const c = row.cutoffs.find(x => x.id === openCid);
     if (!c || (c.parity && c.parity.state === real.state && c.parity.mismatches === (real.mismatches ?? null))) return;
+    if (c.parity && c.parity.state === 'stale' && !run) return; // data changed since the check: only Re-run clears it
     (store.api.runParity ? store.api.runParity(openCid, () => real) : store.api.patchCutoff(openCid, { parity: { state: real.state, mismatches: real.mismatches ?? null } })).then(() => store.reload()).catch(() => {});
-  }, [demo, openCid, real && real.state, real && real.mismatches]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [demo, openCid, run, real && real.state, real && real.mismatches]); // eslint-disable-line react-hooks/exhaustive-deps
   const m = ctx.meta;
   const state = demo ? 'passed' : real.state;
   const mis = demo ? 0 : real.mismatches;
