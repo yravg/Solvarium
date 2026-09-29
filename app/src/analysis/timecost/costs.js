@@ -20,6 +20,41 @@ export function emptyInputs() {
   };
 }
 
+// ---------------------------------------------------------------- setup schema (T-37-05)
+// One row per scalar setup field: section, unit, and the rule it must pass. `pct100`: stored as a fraction 0–1.
+// Crash limit is a % of remaining duration, so 0–100 keeps every activity's limit within its own duration.
+export const SETUP_SCHEMA = [
+  { key: 'main', section: 'contract', label: 'Main contract milestone', unit: 'date', rule: 'required' },
+  { key: 'money.ldRate', section: 'contract', label: 'LD rate', unit: 'per day', rule: 'min0' },
+  { key: 'money.ldCap', section: 'contract', label: 'LD cap', unit: 'total', rule: 'min0' },
+  { key: 'money.weatherAllowance', section: 'contract', label: 'Weather allowance', unit: 'text', rule: null },
+  { key: 'money.vesselDayRate', section: 'cost', label: 'Vessel day rate', unit: 'per day', rule: 'min0' },
+  { key: 'money.indirectRateWeek', section: 'cost', label: 'Indirect rate', unit: 'per week', rule: 'min0' },
+  { key: 'money.tdShare', section: 'cost', label: 'Time-dependent share', unit: '%', rule: 'pct100', fraction: true },
+  { key: 'indirectEndMilestone', section: 'cost', label: 'Indirect end milestone', unit: 'activity', rule: null },
+  { key: 'crashLimitPct', section: 'cost', label: 'Crash limit', unit: '% of remaining duration', rule: 'pct100' },
+];
+const setupValue = (inputs, key) => (key === 'main' ? ((inputs.contract || []).find(c => c.main) || {}).ldDate || null : key.split('.').reduce((x, k) => (x == null ? x : x[k]), inputs));
+
+/** Field errors → { key: 'min0' | 'pct100' }; empty fields are not errors (they count as missing). */
+export function validateSetup(inputs) {
+  const out = {};
+  for (const f of SETUP_SCHEMA) {
+    const v = setupValue(inputs || {}, f.key);
+    if (v == null || v === '' || !f.rule || f.rule === 'required') continue;
+    const n = f.fraction ? v * 100 : v;
+    if (typeof n !== 'number' || !isFinite(n) || n < 0 || (f.rule === 'pct100' && n > 100)) out[f.key] = f.rule;
+  }
+  for (const [k, v] of Object.entries((inputs && inputs.money && inputs.money.sectional) || {})) if (v != null && (!isFinite(v) || v < 0)) out['sec:' + k] = 'min0';
+  return out;
+}
+
+/** How many schema fields hold a value → { filled, total, missing: [key] }. */
+export function setupCompleteness(inputs) {
+  const missing = SETUP_SCHEMA.filter(f => { const v = setupValue(inputs || {}, f.key); return v == null || v === ''; }).map(f => f.key);
+  return { filled: SETUP_SCHEMA.length - missing.length, total: SETUP_SCHEMA.length, missing };
+}
+
 // ---------------------------------------------------------------- sidecar store (per project, per revision)
 const KEY = 'schedmate.costs.v1:';
 const mem = new Map(); // node / blocked storage fallback

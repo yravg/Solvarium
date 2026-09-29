@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { solveCPM, wdBetween } from '../../../engine/engine.js';
 import { demoInputs } from '../../../analysis/timecost/demo.js';
-import { emptyInputs, readTemplate, applyTemplate, priceProject, templateSheets } from '../../../analysis/timecost/costs.js';
+import { emptyInputs, readTemplate, applyTemplate, priceProject, templateSheets, validateSetup, setupCompleteness, SETUP_SCHEMA } from '../../../analysis/timecost/costs.js';
 import { writeXlsx, download } from '../../../analysis/forensics/xlsx.js';
 import { baseOf, inputsFor, saveSetup, markSetupReviewed, idxDate, dateIdx, isoDate, contractRowsFromRegister, contractImportPreview } from '../../../analysis/timecost/model.js';
 import { loadRegister } from '../../../analysis/forensics/eot.js';
@@ -50,6 +50,9 @@ export default function SetupMoney({ ctx, left = null }) {
 
   const cpm = useMemo(() => solveCPM(base.project), [base.project]);
   const check = useMemo(() => validateCrashInputs(base.project, draft), [base.project, draft]);
+  const bad = useMemo(() => validateSetup(draft), [draft]); // T-37-05: field -> rule broken; Save waits until empty
+  const done = useMemo(() => setupCompleteness(draft), [draft]);
+  const errRow = (k, label) => (bad[k] ? <div className="tr" data-testid="tc-field-error" style={{ gridTemplateColumns: '1fr', padding: '2px 14px', fontSize: 11, color: '#B3261E', borderBottom: 0 }}><span>{tr('timecost.v_' + bad[k], { field: label })}</span></div> : null);
   const price = useMemo(() => (cpm.ok ? priceProject(base.project, cpm, draft, null) : null), [base.project, cpm, draft]);
   const edit = (fn) => { setDraft(d => fn(structuredClone(d))); setDirty(true); };
   const demoVals = draft.demo;
@@ -119,7 +122,8 @@ export default function SetupMoney({ ctx, left = null }) {
           onClick={() => download('cost-crash-template' + (base.projectId ? '-' + base.projectId : '') + '.xlsx', writeXlsx(templateSheets(draft, base.project)), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}>{tr('timecost.download_template')}</button>
         <button className="btn sm" type="button" onClick={() => fileRef.current && fileRef.current.click()} data-testid="tc-import-template">{tr('timecost.cost_template')}</button>
         <input ref={fileRef} type="file" accept=".xlsx" style={{ display: 'none' }} onChange={onFile} />
-        <button className="btn primary sm" type="button" onClick={save} disabled={!dirty} data-testid="tc-save">{tr('timecost.save')}</button>
+        <span className={'tag ' + (done.filled === done.total ? 'ok' : 'warn')} data-testid="tc-completeness" title={done.missing.length ? tr('timecost.setup_missing', { v0: SETUP_SCHEMA.filter(f => done.missing.includes(f.key)).map(f => f.label + ' (' + f.unit + ')').join(', ') }) : undefined}><span className="dot" />{tr('timecost.setup_complete', { filled: done.filled, total: done.total })}</span>
+        <button className="btn primary sm" type="button" onClick={save} disabled={!dirty || Object.keys(bad).length > 0} data-testid="tc-save">{tr('timecost.save')}</button>
         {preview && <div data-testid="tc-import-preview" style={{ flexBasis: '100%', display: 'flex', flexDirection: 'column', gap: 4, borderTop: '1px solid var(--line)', paddingTop: 6 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <b style={{ fontSize: 12 }}>{tr('timecost.import_preview')}</b>
@@ -171,11 +175,14 @@ export default function SetupMoney({ ctx, left = null }) {
           <div style={{ display: 'flex', flexDirection: 'column', borderRight: '1px solid #EAE0CC' }}>
             <div className="tr h" style={{ gridTemplateColumns: ROW }}><span>{tr('timecost.input')}</span><span>{tr('timecost.value_k')}</span><span>{tr('timecost.tag')}</span></div>
             {MONEY.map(([f, label, ph]) => (
-              <div key={f} className="tr" style={{ gridTemplateColumns: ROW }}>
+              <React.Fragment key={f}>
+              <div className="tr" style={{ gridTemplateColumns: ROW, borderBottom: bad[f.startsWith('sec:') ? f : 'money.' + f] ? 0 : undefined }}>
                 <span>{label}</span>
-                <span><input id={'tc-f-' + f} style={inp} type={f === 'weatherAllowance' ? 'text' : 'number'} step="0.1" placeholder={'‹' + ph + '›'} value={getMoney(f) ?? ''} onChange={e => setMoney(f, e.target.value)} /></span>
+                <span><input id={'tc-f-' + f} style={bad[f.startsWith('sec:') ? f : 'money.' + f] ? { ...inp, borderColor: '#B3261E' } : inp} type={f === 'weatherAllowance' ? 'text' : 'number'} step="0.1" placeholder={'‹' + ph + '›'} value={getMoney(f) ?? ''} onChange={e => setMoney(f, e.target.value)} /></span>
                 {tagCell(getMoney(f))}
               </div>
+              {errRow(f.startsWith('sec:') ? f : 'money.' + f, label)}
+              </React.Fragment>
             ))}
             <div className="tr" style={{ gridTemplateColumns: ROW }}><span>{tr('timecost.indirect_end_milestone')}</span>
               <span><select id="tc-f-indirectEndMilestone" style={inp} value={draft.indirectEndMilestone || ''} onChange={e => edit(d => { d.indirectEndMilestone = e.target.value || null; d.demo = false; return d; })}>
@@ -183,9 +190,10 @@ export default function SetupMoney({ ctx, left = null }) {
                 {base.project.activities.filter(a => a.dur === 0 || (draft.contract || []).some(c => c.act === a.id)).map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}
               </select></span>{tagCell(draft.indirectEndMilestone)}</div>
             <div style={{ padding: '9px 14px 4px', display: 'flex', alignItems: 'center', gap: 8 }}><span className="lbl">{tr('timecost.indirect_cost_split')}</span><div style={{ flexGrow: 1 }} />
-              <input id="tc-f-tdShare" type="number" min="0" max="100" style={{ ...inp, width: 54 }} value={draft.money.tdShare == null ? '' : Math.round(draft.money.tdShare * 100)} placeholder="%" onChange={e => edit(d => { const v = numOrNull(e.target.value); d.money.tdShare = v == null ? null : Math.min(100, Math.max(0, v)) / 100; d.demo = false; return d; })} />
+              <input id="tc-f-tdShare" type="number" min="0" max="100" style={{ ...inp, width: 54 }} value={draft.money.tdShare == null ? '' : Math.round(draft.money.tdShare * 100)} placeholder="%" onChange={e => edit(d => { const v = numOrNull(e.target.value); d.money.tdShare = v == null ? null : v / 100; d.demo = false; return d; })} />
               <span className="cite">{demoVals ? tr('timecost.demo_value') : 'entered'}</span></div>
-            {draft.money.tdShare != null ? (
+            {errRow('money.tdShare', tr('timecost.indirect_cost_split') + ' %')}
+            {draft.money.tdShare != null && !bad['money.tdShare'] ? (
               <div style={{ display: 'flex', height: 18, margin: '0 14px', borderRadius: 4, overflow: 'hidden', fontFamily: "'IBM Plex Mono', monospace", fontSize: 9.5 }}>
                 <div style={{ width: draft.money.tdShare * 100 + '%', background: '#14332C', color: '#F2EBDD', display: 'flex', alignItems: 'center', paddingLeft: 7, whiteSpace: 'nowrap' }}>{tr('timecost.time_dependent', { v0: Math.round(draft.money.tdShare * 100) })}</div>
                 <div style={{ flexGrow: 1, background: '#EFE6D4', color: '#5C6B60', display: 'flex', alignItems: 'center', paddingLeft: 7, border: '1px solid #E0D6C2', whiteSpace: 'nowrap' }}>{tr('timecost.fixed', { v0: 100 - Math.round(draft.money.tdShare * 100) })}</div>
@@ -197,6 +205,7 @@ export default function SetupMoney({ ctx, left = null }) {
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 14px', borderBottom: '1px solid #E0D6C2' }}><span className="lbl">{tr('timecost.crash_limit')}</span>
               <input id="tc-f-crashLimitPct" type="number" min="0" max="100" style={{ ...inp, width: 54 }} value={pct} onChange={e => edit(d => { d.crashLimitPct = numOrNull(e.target.value) ?? 0; d.demo = false; return d; })} />
               <span className="cap">{tr('timecost.of_remaining_duration_remaining', { rev: base.rev })}</span></div>
+            {errRow('crashLimitPct', tr('timecost.crash_limit'))}
             <div className="tr h" style={{ gridTemplateColumns: SROW }}><span>ID</span><span>{tr('timecost.activity')}</span><span className="n">{tr('timecost.rem')}</span><span className="n">{tr('timecost.crash_max')}</span><span>{tr('timecost.normal_cost')}</span><span>{tr('timecost.cost_slope_day')}</span></div>
             <div style={{ maxHeight: 260, overflow: 'auto' }}>
               {remaining.map(a => {
