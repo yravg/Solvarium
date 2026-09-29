@@ -752,6 +752,7 @@ export default {
   'quality.if_every_pending_one_is_accepted': 'jika semua yang menunggu diterima',
   'quality.import': '⤒ Impor',
   'quality.import_refused': 'Impor ditolak: {message}',
+  'quality.library_imported': '{n} entri pustaka diimpor (hanya nilai turunan)',
   'quality.in_file': 'Di file',
   'quality.in_scheme': 'Dalam skema · {nIn}',
   'quality.in_this_project_s_scheme': 'dalam skema proyek ini',

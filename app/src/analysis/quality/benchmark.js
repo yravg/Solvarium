@@ -125,6 +125,33 @@ export function saveLibrary(storage, entries) {
   try { storage.setItem(STORE_KEY, JSON.stringify({ format: STORE_KEY, entries })); return true; } catch { return false; }
 }
 
+// Library file: labels, tags, dates and the nine values only. Import refuses anything else, so schedule content
+// (activities, names, IDs, WBS, resources, durations) can never enter the library through a file.
+const ENTRY_KEYS = new Set(['id', 'label', 'rev', 'sector', 'contractor', 'added', 'demo', 'tags']);
+export const exportLibrary = entries => JSON.stringify({ format: STORE_KEY, entries }, null, 2);
+export function importLibrary(text) {
+  let j; try { j = JSON.parse(text); } catch { throw new Error('not JSON'); }
+  if (!j || j.format !== STORE_KEY) throw new Error('not a benchmark library (format must be ' + STORE_KEY + ')');
+  const extra = Object.keys(j).filter(k => k !== 'format' && k !== 'entries');
+  if (extra.length) throw new Error('unexpected content: ' + extra.join(', '));
+  if (!Array.isArray(j.entries)) throw new Error('missing "entries" list');
+  const keys = new Set(BENCH.map(m => m.key));
+  return j.entries.map((e, i) => {
+    const at = 'entry ' + (i + 1) + ': ';
+    if (!e || typeof e !== 'object' || Array.isArray(e)) throw new Error(at + 'not an object');
+    const bad = Object.keys(e).filter(k => k !== 'values' && !ENTRY_KEYS.has(k));
+    if (bad.length) throw new Error(at + 'schedule content is not allowed (' + bad.join(', ') + ')');
+    for (const k of ['label', 'rev', 'sector', 'contractor', 'added']) if (e[k] != null && typeof e[k] !== 'string') throw new Error(at + k + ' must be text');
+    if (e.tags != null && !(Array.isArray(e.tags) && e.tags.every(t => typeof t === 'string'))) throw new Error(at + 'tags must be a list of text');
+    const v = e.values;
+    if (!v || typeof v !== 'object' || Array.isArray(v)) throw new Error(at + 'missing values');
+    const vb = Object.keys(v).filter(k => !keys.has(k));
+    if (vb.length) throw new Error(at + 'unknown value ' + vb.join(', '));
+    for (const k of Object.keys(v)) if (v[k] != null && !(typeof v[k] === 'number' && isFinite(v[k]))) throw new Error(at + k + ' must be a number');
+    return { ...e, id: typeof e.id === 'string' && e.id ? e.id : 'i' + i + Date.now().toString(36) };
+  });
+}
+
 /** Markdown export of a positioning. */
 export function benchMarkdown(pos, nar, { rev, name, set }) {
   return [`# Benchmark · ${name} ${rev}`, '', `Comparison set: ${set} · n = ${pos.n}${pos.thin ? ' (thin)' : ''}`, '', '| Metric | Value | P25 · P50 · P75 | Quartile |', '|---|---|---|---|',
