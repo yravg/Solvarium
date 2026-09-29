@@ -18,7 +18,8 @@
     "test:projects": "node scripts/test-projects.mjs",
     "test:arcl": "node scripts/test-arcl.mjs",
     "test:shell": "node scripts/test-shell.mjs",
-    "test:analysis": "node scripts/test-analysis.mjs"
+    "test:analysis": "node scripts/test-analysis.mjs",
+    "test:parity": "node scripts/test-analysis-parity.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3",
