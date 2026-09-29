@@ -7,6 +7,8 @@
 // is given). See README-xlsx.md for the layout contract and measured numbers.
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
 import { makeCalendar, solveCPM } from '../engine/engine.js';
+import { writeXlsx } from '../analysis/quality/xlsx.js';
+import { DISTS } from '../analysis/risk/sample.js';
 
 // ───────────────────────── small helpers ─────────────────────────
 const XML_ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
@@ -785,4 +787,64 @@ export function roundTrip(buf, opts = {}) {
     }
   }
   return { ok: mismatches.length === 0, diff, mismatches, gantt: g1, reread: g2, project, meta, cpm, workbook: out };
+}
+
+// ───────────────────────── uncertainty template (F25) ─────────────────────────
+// One "Uncertainty" sheet: Activity ID · Name · Planned duration · O · ML · P · Distribution · Basis.
+// Live activities only (not complete, not LOE, duration > 0); stored ranges are pre-filled.
+const UNC_HEAD = ['Activity ID', 'Name', 'Planned duration', 'O', 'ML', 'P', 'Distribution', 'Basis'];
+const liveAct = a => a.status !== 'Complete' && a.kind !== 'LOE' && ((a.status === 'Active' ? a.remain ?? a.dur : a.dur) || 0) > 0;
+export function uncertaintyToWorkbook(project, inputs = {}) {
+  const rows = [UNC_HEAD, ...project.activities.filter(liveAct).map(a => {
+    const r = inputs[a.id] || {};
+    return [a.id, a.name || '', a.status === 'Active' ? a.remain ?? a.dur : a.dur, r.o ?? '', r.ml ?? '', r.p ?? '', r.dist || '', r.basis || ''];
+  })];
+  return writeXlsx([{ name: 'Uncertainty', rows }]);
+}
+
+// Read a filled template back. Nothing is written: the caller shows the review and applies `rows`.
+// → { ok, reason?, rows: [{ row, id, name, o, ml, p, dist, basis }], skipped: [{ row, id, reason, detail }] }
+// skip reasons: 'unknown' (id not in the project), 'complete' (complete / LOE / zero duration), 'numbers'
+// (O, ML or P not a number), 'range' (O ≤ ML ≤ P broken; detail names the activity), 'duplicate' (id seen above).
+// A row with O, ML and P all blank is left out silently (the activity stays deterministic).
+export function readUncertaintyWorkbook(input, project) {
+  let pkg;
+  try { pkg = unzipSync(toU8(input)); } catch { return { ok: false, reason: 'not-xlsx', rows: [], skipped: [] }; }
+  if (!pkg['xl/workbook.xml']) return { ok: false, reason: 'not-xlsx', rows: [], skipped: [] };
+  const sst = parseSharedStrings(pkg['xl/sharedStrings.xml'] && strFromU8(pkg['xl/sharedStrings.xml']));
+  const byId = new Map(project.activities.map(a => [String(a.id), a]));
+  for (const sheet of listSheets(pkg).filter(s => pkg[s.path])) {
+    const { rows } = parseSheet(strFromU8(pkg[sheet.path]), sst);
+    let hdr = 0, c = null;
+    for (let r = 1; r <= 20 && !c; r++) {
+      const cells = rows.get(r); if (!cells) continue;
+      const at = re => { for (const [k, cell] of cells) if (typeof cell.v === 'string' && re.test(cell.v.trim())) return k; return 0; };
+      const m = { id: at(/^activity[ _]?id$/i), name: at(/^name$/i), o: at(/^(o|optimistic)$/i), ml: at(/^(ml|most likely)$/i), p: at(/^(p|pessimistic)$/i), dist: at(/^dist(ribution)?$/i), basis: at(/^basis$/i) };
+      if (m.id && m.o && m.ml && m.p) { hdr = r; c = m; }
+    }
+    if (!c) continue;
+    const out = [], skipped = [], seen = new Set();
+    for (const r of [...rows.keys()].filter(r => r > hdr).sort((a, b) => a - b)) {
+      const cells = rows.get(r), get = k => (c[k] ? cells.get(c[k])?.v ?? null : null);
+      const id = get('id') == null ? '' : String(get('id')).trim();
+      if (!id) continue;
+      const raw = { o: get('o'), ml: get('ml'), p: get('p') };
+      if (raw.o == null && raw.ml == null && raw.p == null) continue;
+      const a = byId.get(id);
+      const skip = (reason, detail = '') => skipped.push({ row: r, id, reason, detail });
+      if (!a) { skip('unknown'); continue; }
+      if (seen.has(id)) { skip('duplicate'); continue; }
+      seen.add(id);
+      if (!liveAct(a)) { skip('complete'); continue; }
+      const num = v => (v == null ? null : Number(v));
+      if (['o', 'ml', 'p'].some(k => raw[k] != null && !Number.isFinite(num(raw[k])))) { skip('numbers', `${id}: O, ML and P must be numbers`); continue; }
+      const ml = num(raw.ml) ?? (a.status === 'Active' ? a.remain ?? a.dur : a.dur);
+      const rec = { o: num(raw.o) ?? ml, ml, p: num(raw.p) ?? ml };
+      const bad = rec.o < 0 ? `${id}: O is negative` : rec.o > rec.ml ? `${id}: O (${rec.o}) is greater than ML (${rec.ml})` : rec.ml > rec.p ? `${id}: ML (${rec.ml}) is greater than P (${rec.p})` : '';
+      if (bad) { skip('range', bad); continue; }
+      out.push({ row: r, id, name: a.name || '', ...rec, dist: DISTS[String(get('dist') || '').trim().toLowerCase()] ? String(get('dist')).trim().toLowerCase() : 'tri', basis: String(get('basis') || 'template').trim() || 'template' });
+    }
+    return { ok: true, sheet: sheet.name, rows: out, skipped };
+  }
+  return { ok: false, reason: 'no-header', rows: [], skipped: [] };
 }
