@@ -74,14 +74,14 @@ function refreshReadOnly(db, accountId, now) {
 }
 
 // Downgrade or upgrade (T-14-09): a downgrade marks the projects beyond the new limit read-only, never deletes.
-export function setPlan(db, { accountId, user, tier, now = Date.now() }) {
-  return tx(db, () => {
-    db.prepare('UPDATE accounts SET plan_tier = ? WHERE id = ?').run(tier, accountId);
-    const readOnlyIds = refreshReadOnly(db, accountId, now);
-    const message = 'plan ' + tier + (readOnlyIds.length ? ' · ' + readOnlyIds.length + ' project(s) read-only beyond the limit' : '');
-    audit(db, accountId, user, 'plan', tier, { allow: true, message }, new Date(now).toISOString());
-    return { tier, readOnlyIds, message };
-  });
+export const setPlan = (db, args) => tx(db, () => applyPlan(db, args));
+// Same, inside a caller's transaction (billing webhooks).
+export function applyPlan(db, { accountId, user, tier, now = Date.now() }) {
+  db.prepare('UPDATE accounts SET plan_tier = ? WHERE id = ?').run(tier, accountId);
+  const readOnlyIds = refreshReadOnly(db, accountId, now);
+  const message = 'plan ' + tier + (readOnlyIds.length ? ' · ' + readOnlyIds.length + ' project(s) read-only beyond the limit' : '');
+  audit(db, accountId, user, 'plan', tier, { allow: true, message }, new Date(now).toISOString());
+  return { tier, readOnlyIds, message };
 }
 export const isReadOnly = (db, projectId) => { const r = db.prepare('SELECT archived_at, read_only FROM projects WHERE id = ?').get(projectId); return !r || !!r.archived_at || !!r.read_only; };
 
