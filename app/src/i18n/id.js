@@ -160,6 +160,7 @@ export default {
   'forensics.export_md_title': 'Unduh sebagai laporan Markdown',
   'forensics.export_history_md_title': 'Simpan grid milestone, pergeseran terbesar dan matriks snapshot sebagai satu laporan Markdown',
   'forensics.unreadable_versions': '{n} versi tersimpan tidak dapat dibaca dan tidak disertakan dalam perbandingan ini: {labels}. Buka di tab Proyek untuk memeriksa filenya.',
+  'forensics.unschedulable_versions': '{n} versi tersimpan tidak dapat dijadwalkan (misalnya ada loop logika) dan tidak disertakan dalam jendela pembaruan: {labels}.',
   'forensics.save_two_versions_history': 'Simpan setidaknya dua versi untuk membandingkan riwayat milestone.',
   'forensics.open_projects_tab': 'Buka tab Proyek',
   'forensics.no_milestones_found': 'Tidak ada milestone di versi ini. Tambahkan milestone (durasi nol) untuk melacaknya di sini.',

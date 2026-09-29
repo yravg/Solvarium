@@ -16,7 +16,7 @@ const HS = 'minmax(0,1fr) 42px 42px 42px 56px 58px 38px';
 
 // real-project analysis shared by Windows and Half-step: every window, and the selected one in full
 export function useWindows(ctx, sel) {
-  const { revs, loading } = usePrepped(ctx);
+  const { revs, loading, skipped } = usePrepped(ctx);
   const key = projectKey(ctx);
   const data = useMemo(() => {
     if (ctx.isDemo || revs.length < 2) return null;
@@ -31,7 +31,7 @@ export function useWindows(ctx, sel) {
     const regActs = data.register ? data.register.milestones.map(m => m.act).filter(Boolean) : null;
     return { w, paths, erosion: floatErosion(w.A, w.B, data.register), conc: concurrency(w.A, w.B, data.events, paths), hs: halfStep(w.A, w.B, regActs && regActs.length ? regActs : null) };
   }, [data, i]);
-  return { revs, loading, data, i, cur };
+  return { revs, loading, data, i, cur, skipped };
 }
 
 function WindowCards({ ctx, data, i, setSel }) {
@@ -244,12 +244,13 @@ export function HalfStepPanel({ ctx, cur, revs }) {
 
 export default function Windows({ ctx }) {
   const [sel, setSel] = useState(null);
-  const { revs, loading, data, i, cur } = useWindows(ctx, sel);
+  const { revs, loading, data, i, cur, skipped } = useWindows(ctx, sel);
   if (!ctx.isDemo && loading) return <div className="fx"><div className="panel" style={{ padding: 14 }}><span className="cap">{tr('forensics.loading_revisions')}</span></div></div>;
   return (
     <div className="fx" data-testid="fx-windows">
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 468px', gap: 10, flexGrow: 1, minHeight: 0 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0, minWidth: 0 }}>
+          {!ctx.isDemo && skipped.length ? <div className="panel" style={{ padding: '7px 12px', background: '#FBF1DC', fontSize: 11.5 }} data-testid="fx-unschedulable">{tr('forensics.unschedulable_versions', { n: skipped.length, labels: skipped.join(', ') })}</div> : null}
           <WindowCards ctx={ctx} data={data} i={i} setSel={setSel} />
           <PathPanel ctx={ctx} cur={cur} />
           <ErosionPanel ctx={ctx} cur={cur} trend={data && data.trend} />
