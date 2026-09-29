@@ -97,6 +97,12 @@ ok(rcst.hasCost && rcst.cost.length === 500 && rcst.cost.every(Number.isFinite),
   ok(ct.filter(x => x.kind === 'activity').every(x => x.id in cost.items ? x.r > 0 : true) && costTornado({ ...rcst, hasCost: false }).length === 0, 'cost tornado: time-dependent activities correlate positively; no cost, no bars'); }
 { const cp = rcst.costParts; ok(['risk', 'time', 'fixed'].every(k => cp[k].length === 500) && rcst.cost.every((c, i) => Math.abs(c - cp.risk[i] - cp.time[i] - cp.fixed[i]) < 1e-9) && cp.risk.some(x => x > 0) && cp.time.every(x => x > 0), 'per-iteration cost breakdown (risk + time + fixed) adds up to the cost'); }
 
+{ const S = await import('../src/analysis/risk/sensitivity.js');
+  const cr = S.confidenceResults(rcst, { targets: { 0: solveCPM(P).EF[rcst.tracked[0]] } }), r0 = cr.rows[0];
+  ok(cr.schema === 'confidence.v1' && cr.iterations === 500 && cr.rows.length === rcst.tracked.length && r0.p[10] <= r0.p[50] && r0.p[80] <= r0.p[90] && r0.cost && r0.cost[50] <= r0.cost[90] && cr.rows.slice(1).every(x => x.cost === null), 'confidence record: P10–P90 dates per tracked row, cost on completion only');
+  ok(r0.bins.reduce((a, b) => a + b.n, 0) === 500 && r0.probTarget === S.probBy(rcst, 0, r0.target) && cr.rows[1].probTarget === null, 'confidence record: histogram bins cover every iteration; probability only where a target is set');
+  ok(cr.drivers.duration.length > 0 && cr.drivers.risk.length === 2 && cr.drivers.cost.length > 0 && JSON.stringify(S.confidenceResults(rcst)) === JSON.stringify(S.confidenceResults(rcst)), 'confidence record: duration, risk and cost drivers; same run → same record'); }
+
 // Screens: every risk sub-tab renders server-side with the demo context (no window / Worker).
 const here = dirname(fileURLToPath(import.meta.url));
 const tmp = mkdtempSync(join(here, '../node_modules/.an-risk-'));
