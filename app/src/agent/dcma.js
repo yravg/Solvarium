@@ -133,7 +133,39 @@ export function runDcma(project, cpm) {
     `Peak starts per day: ${maxStartsPerDay} (${(densityPct * 100).toFixed(0)}% of ${working.length} working activities); days above 10% flagged`,
     densityPct > 0.20 ? densityHot.slice(0, 12) : [], maxStartsPerDay, Math.ceil(nWork * 0.20));
 
+  // failing items: one record per flagged activity, beside the unchanged
+  // status / metric / ids (scores never read `items`)
+  const byId = new Map(acts.map(a => [a.id, a]));
+  for (const f of F) f.items = failingItems(f, byId, cpm, cpt);
   return F;
+}
+
+// per check: [value of one activity, unit, threshold that value is tested against]
+const lagsOf = a => (a.preds || []).map(p => p.lag || 0);
+const ITEM_RULES = {
+  'dcma-missing-logic': a => [(a.preds || []).length, 'predecessors', 1],
+  'dcma-missing-successors': () => [0, 'successors', 1],
+  'dcma-leads': a => [Math.min(...lagsOf(a)), 'd lag', 0],
+  'dcma-lag-presence': a => [Math.max(...lagsOf(a)), 'd lag', 0],
+  'dcma-fs-only': a => [[...new Set((a.preds || []).map(p => p.type || 'FS').filter(t => t !== 'FS'))].join(' '), 'link type', 'FS'],
+  'dcma-high-float': (a, cpm) => [cpm.TF[a.id], 'd total float', 40],
+  'dcma-negative-float': (a, cpm) => [cpm.TF[a.id], 'd total float', 0],
+  'dcma-long-duration': a => [a.dur, 'd duration', 20],
+  'dcma-short-duration': a => [Object.keys(a.req || {}).length, 'crews on a zero-duration activity', 0],
+  'dcma-critical-density': (a, cpm) => [cpm.TF[a.id], 'd total float', 0],
+  'dcma-unassigned-work': () => [0, 'crews', 1],
+  'dcma-critical-path-test': (a, cpm, cpt) => [cpt ? cpt.finishShift : null, 'd finish shift', cpt ? cpt.actShift : null],
+  'dcma-schedule-density': (a, cpm) => [cpm.ES[a.id], 'start day', null],
+};
+
+/** Failing-item records { check, item, name, wbs, value, unit, threshold } for one finding. */
+export function failingItems(f, byId, cpm, cpt) {
+  const rule = ITEM_RULES[f.id];
+  return (f.ids || []).map(id => {
+    const a = byId.get(id) || { id };
+    const [value, unit, threshold] = rule ? rule(a, cpm, cpt) : [null, '', f.threshold];
+    return { check: f.id, item: id, name: a.name || '', wbs: a.wbs || '', value, unit, threshold };
+  });
 }
 
 export function dcmaSummary(findings) {
