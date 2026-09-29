@@ -4,6 +4,7 @@ import { BENCHMARK } from '../../../analysis/quality/demo.js';
 import { scheduleOf } from '../../../analysis/quality/schedule.js';
 import { runGuards } from '../../../analysis/quality/integrity.js';
 import { maturity } from '../../../analysis/quality/scorecard.js';
+import { schemeOf } from './Metrics.jsx';
 import { BENCH, SECTORS, CONTRACTORS, THIN, QLABEL, benchValues, entryOf, positionAll, MIN_SET, inSet, fmtV, fmtQ, narrative, scoreBands, loadLibrary, saveLibrary, benchMarkdown, demoLibrary, exportLibrary, importLibrary, sameEntry, addOrReplace, retag } from '../../../analysis/quality/benchmark.js';
 import { download } from '../../../analysis/quality/xlsx.js';
 import { tr } from '../../../i18n/index.js';
@@ -70,7 +71,7 @@ export default function Benchmark({ ctx, compact }) {
     const g = runGuards(ctx.project);
     if (g.blocked) return { blocked: g.blocked };
     const s = scheduleOf(ctx.project, ctx.cpm);
-    return { s, ...benchValues(s) };
+    return { s, ...benchValues(s, schemeOf(ctx)) };
   }, [fixed, ctx.project, ctx.cpm, runN]);
   if (cur && cur.blocked) return <div className="anq"><div className="panel" style={{ padding: 14, fontSize: 12, color: '#5C6B60' }} data-testid="benchmark-blocked"><b style={{ color: '#B4451F' }}>{tr('quality.not_positioned_circular_logic')}</b> {cur.blocked.ids.join(' → ')} → {cur.blocked.ids[0]}.</div></div>;
 
@@ -103,7 +104,7 @@ export default function Benchmark({ ctx, compact }) {
     setAdding(true);
   };
   const submitAdd = (t) => {
-    const e = entryOf(cur.s, { label: t.label, rev: ctx.meta.rev, sector: t.sector, contractor: t.contractor });
+    const e = entryOf(cur.s, { label: t.label, rev: ctx.meta.rev, sector: t.sector, contractor: t.contractor, scheme: schemeOf(ctx) });
     setAdding(false);
     const old = sameEntry(lib, e.label, e.rev);
     if (old) return setClash({ e, old });

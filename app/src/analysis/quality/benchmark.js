@@ -2,6 +2,7 @@
 // dates or names kept), tagged by sector and contractor; a revision is positioned against the set's quartiles.
 import { runDcma14 } from './dcma14.js';
 import { compositeOf, DEFAULT_WEIGHTS } from './scorecard.js';
+import { runScheme } from './metrics.js';
 
 export const STORE_KEY = 'schedmate.benchmark.v1';
 export const THIN = 8;
@@ -21,8 +22,9 @@ export const BENCH = [
   { key: 'score', name: 'Overall score', dir: 'higher', unit: 'score', note: '0–100' },
 ];
 
-/** The nine values of one solved schedule (scheduleOf output). Counts ride along for the narrative. */
-export function benchValues(s) {
+/** The nine values of one solved schedule (scheduleOf output). Counts ride along for the narrative.
+ * scheme (optional, T-26-11) = the active metric set: the overall score is its composite. */
+export function benchValues(s, scheme = null) {
   const pop = s.acts.filter(a => a.incomplete && !a.loe);
   const inc = new Set(pop.map(a => a.id));
   const lpop = s.links.filter(l => inc.has(l.to));
@@ -33,16 +35,16 @@ export function benchValues(s) {
     neg: cpm ? r(pop, a => a.tfWd != null && a.tfWd < 0) : null, float: cpm ? r(pop, a => a.tfWd != null && a.tfWd > 44) : null,
     lags: r(lpop, l => l.lag > 0), nonfs: r(lpop, l => l.type !== 'FS'), dur: r(pop, a => a.task && a.rem > 44),
     density: s.acts.length ? s.links.length / s.acts.length : null,
-    score: cpm ? compositeOf(runDcma14(s).rows, DEFAULT_WEIGHTS) : null,
+    score: !cpm ? null : scheme ? runScheme(scheme, s).composite : compositeOf(runDcma14(s).rows, DEFAULT_WEIGHTS),
   };
   const counts = { pop: pop.length, links: lpop.length, hard: pop.filter(a => a.hard).length, neg: pop.filter(a => a.tfWd < 0).length, float: pop.filter(a => a.tfWd > 44).length };
   return { values, counts };
 }
 
 /** A library entry: derived values only. */
-export const entryOf = (s, { label, rev, sector, contractor, added }) => ({
+export const entryOf = (s, { label, rev, sector, contractor, added, scheme = null }) => ({
   id: 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), label, rev, sector: sector || null, contractor: contractor || null,
-  added: added || new Date().toISOString().slice(0, 10), values: benchValues(s).values,
+  added: added || new Date().toISOString().slice(0, 10), values: benchValues(s, scheme).values,
 });
 
 /** Library edits (Benchmark library list): the entry already stored for this label + revision, add-or-replace, retag. */
