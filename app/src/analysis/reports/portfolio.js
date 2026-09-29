@@ -127,27 +127,47 @@ export function deficiencyText(sub, meta) {
 
 // ---------- F36 progress proposals ----------
 export const pctOf = (a) => (a.status === 'Complete' ? 100 : a.status === 'Active' && a.dur > 0 ? Math.round((1 - (a.remain ?? a.dur) / a.dur) * 100) : 0);
-export function returnTemplateCsv(project) {
-  return ['Activity ID,Activity,WBS,Current %,Proposed %,Lead', ...project.activities.filter(a => a.status !== 'Complete' && a.dur > 0)
+// Return sheet. The "# project:" and "# round:" lines tie a return to one project and one progress round (data date).
+export function returnTemplateCsv(project, { projectCode = '', round = '' } = {}) {
+  return [...(projectCode ? ['# project: ' + projectCode] : []), ...(round ? ['# round: ' + round] : []),
+    'Activity ID,Activity,WBS,Current %,Proposed %,Lead', ...project.activities.filter(a => a.status !== 'Complete' && a.dur > 0)
     .map(a => [a.id, '"' + a.name.replace(/"/g, '""') + '"', '"' + (a.wbs || '') + '"', pctOf(a), '', ''].join(','))].join('\n');
 }
+// A refused return: err.code names the problem, err.args fills the message; nothing is staged.
+export const RETURN_ERRORS = { unreadable: 'The file is not a CSV return sheet', columns: 'Return needs "Activity ID" and "Proposed %" columns', project: 'This return is for project {got}, not {want}', round: 'This return is for round {got}, not {want}', 'no-known': 'The return lists no activities of this project' };
+const refuse = (code, args = {}) => Object.assign(new Error(RETURN_ERRORS[code].replace(/\{(\w+)\}/g, (_, k) => args[k])), { code, args });
 // CSV return (Activity ID, Proposed %, Lead columns by header name) → proposals; nothing is written.
-export function proposalsFromCsv(text, project) {
-  const lines = String(text).split(/\r?\n/).filter(l => l.trim() && !l.startsWith('#'));
+// Checks project and round when both sides name one; rows with an unknown ID or a % outside 0–100 go to .skipped.
+export function proposalsFromCsv(text, project, { projectCode = '', round = '' } = {}) {
+  const raw = String(text ?? '');
+  if (!raw.trim() || /\u0000/.test(raw) || raw.startsWith('PK')) throw refuse('unreadable');
+  const all = raw.split(/\r?\n/).filter(l => l.trim());
+  const tag = (k) => { const l = all.find(x => new RegExp('^#\\s*' + k + ':', 'i').test(x)); return l ? l.replace(/^#[^:]*:/, '').trim() : ''; };
+  const fp = tag('project'), fr = tag('round');
+  if (fp && projectCode && fp.toUpperCase() !== String(projectCode).toUpperCase()) throw refuse('project', { got: fp, want: projectCode });
+  if (fr && round && fr !== round) throw refuse('round', { got: fr, want: round });
+  const lines = all.filter(l => !l.startsWith('#'));
   const split = (l) => (l.match(/("([^"]|"")*"|[^,]*)(,|$)/g) || []).map(c => c.replace(/,$/, '').replace(/^"|"$/g, '').replace(/""/g, '"').trim());
   const head = split(lines.shift() || '').map(h => h.toLowerCase());
   const col = (re) => head.findIndex(h => re.test(h));
   const ci = col(/activity id|^id$|task code/), pi = col(/proposed/), li = col(/lead|from|discipline/);
-  if (ci < 0 || pi < 0) throw new Error('Return needs "Activity ID" and "Proposed %" columns');
+  if (ci < 0 || pi < 0) throw refuse('columns');
   const byId = new Map(project.activities.map(a => [a.id, a]));
-  const out = [];
+  const out = [], skipped = [];
+  let known = 0;
   for (const l of lines) {
-    const c = split(l); const a = byId.get(c[ci]); const v = parseFloat(c[pi]);
-    if (!a || !isFinite(v)) continue;
-    const now = pctOf(a), prop = Math.max(0, Math.min(100, Math.round(v)));
+    const c = split(l); const a = byId.get(c[ci]);
+    if (!a) { skipped.push({ id: c[ci], reason: 'unknown' }); continue; }
+    known++;
+    if (c[pi] === '' || c[pi] == null) continue;
+    const v = Number(c[pi]);
+    if (!isFinite(v) || v < 0 || v > 100) { skipped.push({ id: a.id, reason: 'percent' }); continue; }
+    const now = pctOf(a), prop = Math.round(v);
     if (prop === now) continue;
     out.push({ id: a.id, name: a.name, now, prop, var: prop - now, from: (li >= 0 && c[li]) || a.wbs || '', notDue: false });
   }
+  if (!known) throw refuse('no-known');
+  out.skipped = skipped;
   return out;
 }
 // Accept selected proposals into a copy of the project (the caller saves it as a new revision).
