@@ -54,6 +54,18 @@ console.log('T-38-06 storage full');
   try { MO.savePeriod(SF, p.cutoffs[0].id, rec3); } catch (e) { msg = e.message; }
   full.setItem = real;
   ok(/Storage is full/.test(msg) && MO.loadPeriods(SF, p.cutoffs[0].id).length === 0, 'full storage: a clear error and nothing half-written');
+  full.setItem = () => { const e = new Error('quota'); e.name = 'QuotaExceededError'; throw e; };
+  const bad = MO.storeRun(SF, p.cutoffs[0].id, r3);
+  full.setItem = real;
+  ok(/Storage is full/.test(bad.err || '') && bad.n === undefined, 'T-38-09 the screen save reports the storage error instead of throwing');
+}
+
+console.log('T-38-09 Monthly screen stores each run');
+{
+  const ls3 = mem(), S3 = createStore({ E, fetchText: async () => '', storage: ls3 });
+  const p3 = await S3.createProject({ project: base, cutoff_date: '2024-09-30' }), c3 = p3.cutoffs[0].id;
+  ok(MO.storeRun(S3, c3, r2).n === 1 && MO.storeRun(S3, c3, r3).n === 2, 'each run shown is saved as its month; the count grows');
+  ok(MO.storeRun(S3, c3, r3).n === 2 && MO.getPeriod(S3, c3, '2024-09').rev === 'm4', 'running the same month again replaces it');
 }
 
 done('monthly periods');

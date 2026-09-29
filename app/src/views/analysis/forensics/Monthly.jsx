@@ -1,8 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import './forensics.css';
-import { usePrepped } from './useRevisions.js';
+import { usePrepped, recordsFor } from './useRevisions.js';
 import { UnitSeg, showInGantt, fxCaption } from './Compare.jsx';
-import { runPeriod, drillRows, workbookSheets } from '../../../analysis/forensics/monthly.js';
+import { runPeriod, drillRows, workbookSheets, storeRun } from '../../../analysis/forensics/monthly.js';
 import { writeXlsx, download } from '../../../analysis/forensics/xlsx.js';
 import { dmy, dm, sta, fin, sgn } from '../../../analysis/forensics/rev.js';
 import { MONTHLY } from '../../../analysis/forensics/demo.js';
@@ -97,6 +97,13 @@ export default function Monthly({ ctx }) {
     if (revs.length < 2) return null;
     try { return runPeriod(revs, applied.k, applied.b); } catch (e) { return { error: e.message }; }
   }, [demo, revs, applied]);
+  // T-38-09 · every real run is kept as its month's period record on the open version
+  const [saved, setSaved] = useState(null);
+  useEffect(() => {
+    if (demo || !run || run.error) return;
+    const at = recordsFor(ctx);
+    setSaved(at ? storeRun(at.store, at.cid, run) : null);
+  }, [demo, run]);
   if (!demo && loading) return <div className="fx"><div className="panel" style={{ padding: 14 }}><span className="cap">{tr('forensics.loading_revisions')}</span></div></div>;
   if (!run || run.error) return <div className="fx" data-testid="fx-monthly"><div className="panel" style={{ padding: 14 }}><span className="cap">{run ? tr('forensics.could_not_measure_this_period', { error: run.error }) : tr('forensics.save_at_least_two_versions_of_this_2')}</span></div></div>;
 
@@ -147,11 +154,14 @@ export default function Monthly({ ctx }) {
         <div style={{ width: 1, height: 22, background: '#E0D6C2' }} />
         <span className="lbl">{tr('forensics.scheme')}</span><span style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }}>{tr('forensics.monthly_18_metrics')}</span>
         <div style={{ flexGrow: 1 }} />
+        {saved && (saved.err ? <span className="tag sm" style={{ color: RED }} data-testid="fx-monthly-saved" title={saved.err}>{tr('forensics.period_not_saved')}</span>
+          : <span className="tag ok sm" data-testid="fx-monthly-saved">{tr('forensics.periods_saved', { n: saved.n })}</span>)}
         <span className="mono" style={{ fontSize: 9.5, color: MUT, whiteSpace: 'nowrap' }}>{tr('forensics.cpm_to_the_minute_seconds_optional')}</span>
         <UnitSeg unit={unit} set={setUnit} />
         <button className="btn ink sm" type="button" onClick={() => (demo ? ctx.toast(tr('forensics.demo_data_oct_2024_is_already_measured')) : setApplied({ ...pend }))} data-testid="fx-monthly-run">{tr('forensics.run_period')}</button>
       </div>
 
+      {!L && <div className="panel cap" style={{ padding: '6px 14px' }} data-testid="fx-monthly-nolast">{tr('forensics.no_previous_month_end')}</div>}
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 420px', gap: 10, flexGrow: 1, minHeight: 0 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0, minWidth: 0 }}>
           <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
@@ -164,7 +174,7 @@ export default function Monthly({ ctx }) {
                 const same = x.same === null ? <span style={{ color: MUT }}>{tr('forensics.reference_run')}</span> : x.same === true ? <span>{tr('forensics.yes')}</span> : <span style={diff ? { color: RED, fontWeight: 600 } : { color: MUT }}>{x.same === false ? 'no' : x.same}</span>;
                 return (
                   <div key={x.rev + i} className="tr2 mono" style={st}>
-                    <span style={x.measured ? { fontWeight: 600 } : null}>{x.measured ? '▸ ' : ''}{x.period}</span>{x.measured ? <b>{x.rev}</b> : <span>{x.rev}</span>}<span>{x.file}</span><span>{sta(x.dd)}</span><span>{x.acts}</span>{same}<span>{x.baseline}</span>
+                    <span style={x.measured ? { fontWeight: 600 } : null}>{diff ? <span style={{ color: RED }} title={tr('forensics.options_differ')}>⚠ </span> : x.measured ? '▸ ' : ''}{x.period}</span>{x.measured ? <b>{x.rev}</b> : <span>{x.rev}</span>}<span>{x.file}</span><span>{sta(x.dd)}</span><span>{x.acts}</span>{same}<span>{x.baseline}</span>
                     <span style={{ color: x.pcls === 'ok' ? OK : x.pcls === 'bad' ? RED : x.pcls === 'warn' ? '#9A6E12' : MUT }}>{x.parity || tr('forensics.run_parity')}</span>
                   </div>
                 );

@@ -93,6 +93,12 @@ export function tiaStoreFor(ctx) {
   try { const s = createStore({ E: ctx.E, fetchText: async () => '' }), ss = s.session(); return tiaStore(key, { store: s, cid: ss && ss.cutoff_id }); } catch { return tiaStore(key); }
 }
 
+// the Projects store and the open version for records of a real project (monthly periods), else null
+export function recordsFor(ctx) {
+  if (ctx.isDemo) return null;
+  try { const s = createStore({ E: ctx.E, fetchText: async () => '' }), ss = s.session(); return ss && ss.cutoff_id ? { store: s, cid: ss.cutoff_id } : null; } catch { return null; }
+}
+
 // key for per-project stores (EoT register, event library): the session project id, else the project name
 export function projectKey(ctx) {
   if (ctx.isDemo) return 'demo';
