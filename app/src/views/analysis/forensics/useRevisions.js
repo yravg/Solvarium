@@ -14,6 +14,7 @@ export async function loadRevisions(ctx) {
   if (cache.has(ctx.project)) return cache.get(ctx.project);
   const current = { key: 'open', label: ctx.meta.rev && ctx.meta.rev !== '—' ? ctx.meta.rev : tr('forensics.open'), cutoff: null, file: ctx.meta.name, project: ctx.project, startDate: ctx.startDate };
   let revs = [current];
+  const unreadable = []; // labels of saved versions whose data could not be loaded (screens say so instead of dropping them silently)
   try {
     const store = createStore({ E: ctx.E, fetchText: async () => '' });
     const s = store.session();
@@ -23,11 +24,12 @@ export async function loadRevisions(ctx) {
       revs = [];
       for (const c of cuts) {
         if (c.id === s.cutoff_id) { revs.push({ ...current, key: c.id, label: c.label, cutoff: c.cutoff_date, cid: c.id, pid: p.id }); continue; }
-        try { const v = await store.loadVersion(c.id); revs.push({ key: c.id, label: c.label, cutoff: c.cutoff_date, cid: c.id, pid: p.id, tia: /^tia/.test(c.notes || ''), file: p.code + ' · ' + c.label, project: v.project, startDate: v.startDate || ctx.startDate }); } catch { /* version without data: skip */ }
+        try { const v = await store.loadVersion(c.id); revs.push({ key: c.id, label: c.label, cutoff: c.cutoff_date, cid: c.id, pid: p.id, tia: /^tia/.test(c.notes || ''), file: p.code + ' · ' + c.label, project: v.project, startDate: v.startDate || ctx.startDate }); } catch { unreadable.push(c.label); }
       }
       if (!revs.some(r => r.key === s.cutoff_id)) revs.push(current);
     }
   } catch { /* no store (private window): the open project alone */ }
+  revs.unreadable = unreadable;
   cache.set(ctx.project, revs);
   return revs;
 }
