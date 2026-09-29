@@ -2354,4 +2354,13 @@ export default {
   'timecost.crash_proposal_sent': "Sent to the agent for review. Nothing changes until you press Accept.",
   'timecost.crash_proposal_unavailable': "The agent cannot take proposals here. Open a project first.",
   'timecost.crash_review_update': "Crash step sent to review",
+  'forensics.hs_baseline': "Baseline update",
+  'forensics.hs_current': "Current update",
+  'forensics.hs_run': "Run",
+  'forensics.hs_showing': "Showing {pair}",
+  'forensics.hs_err_missing': "Pick a Baseline update and a Current update.",
+  'forensics.hs_err_project': "The two updates belong to different projects.",
+  'forensics.hs_err_same_date': "Both updates have the same data date ({date}).",
+  'forensics.hs_err_reversed': "Current data date ({cur}) is earlier than Baseline ({base})",
+  'forensics.hs_err_no_shared': "The two updates share no activity IDs.",
 };
