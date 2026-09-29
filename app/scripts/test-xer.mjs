@@ -280,6 +280,32 @@ function compareP6(project, meta, cpm, legacy = null) {
     short: `P6 ${p6Makespan} cd vs ours ${oursFromDD} d; ES±1d not-started ${before.pct}% → ${after.pct}% (n=${after.n}), all ${beforeAll.pct}% → ${afterAll.pct}%` };
 }
 
+// Accelerated write-back round trip (F44): a crash plan patched into an XER with a lag and a constraint re-imports
+// with the same logic, lags, constraints and statuses, and only the planned activities shorter by the planned days.
+{
+  const { DEMO, demoInputs } = await import('../src/analysis/timecost/demo.js');
+  const { crashModel } = await import('../src/analysis/timecost/crash.js');
+  const { accelPlan, planCuts, patchXER } = await import('../src/analysis/timecost/accel.js');
+  const { diffProjects } = await import('../src/io/xer.js');
+  const P = DEMO.project, m = crashModel(P, demoInputs(), { normalDirect: null, coverage: 'none' });
+  const st = m.step(m.step(m.start()));
+  const cuts = planCuts(accelPlan(P, st.cuts));
+  const NL = String.fromCharCode(10), TAB = String.fromCharCode(9);
+  const ls = projectToXER(P, E.solveCPM(P), { start: DEMO.day0 }).split(NL); let inTask = false, first = true;
+  for (let i = 0; i < ls.length; i++) {
+    if (ls[i].startsWith('%T')) inTask = ls[i].slice(3).trim() === 'TASK';
+    else if (inTask && ls[i].startsWith('%F')) ls[i] += TAB + 'cstr_type' + TAB + 'cstr_date';
+    else if (inTask && ls[i].startsWith('%R')) { ls[i] += first ? TAB + 'CS_MSOA' + TAB + '2024-10-21 08:00' : TAB + TAB; first = false; }
+  }
+  const x = ls.join(NL), out = patchXER(x, cuts);
+  const A = xerToProject(x).project, B = xerToProject(out.text).project, d = diffProjects(A, B);
+  const rem = (p, id) => { const a = p.activities.find(z => z.id === id); return a.status === 'Active' ? a.remain : a.dur; };
+  ok(d.mismatches.links === 0 && d.mismatches.lags === 0 && d.mismatches.activities === 0 && d.mismatches.wbs === 0, 'accelerated XER round trip: same relationships, lags, activities and WBS');
+  ok(A.activities.some(a => a.cstr) && JSON.stringify(A.activities.map(a => [a.cstr || null, a.status || null])) === JSON.stringify(B.activities.map(a => [a.cstr || null, a.status || null])), 'accelerated XER round trip: constraints and statuses unchanged');
+  ok(Object.keys(cuts).length > 0 && out.patched === Object.keys(cuts).length && A.activities.every(a => rem(B, a.id) === rem(A, a.id) - (cuts[a.id] || 0)), 'accelerated XER round trip: only planned activities shorter, by exactly the planned days (' + Object.keys(cuts).length + ')');
+  ok(out.check.ok, 'accelerated XER round trip: self-check passes');
+}
+
 console.log('\n— measured —');
 for (const m of measured) console.log('  ' + m);
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
