@@ -197,10 +197,43 @@ Regenerate its payload with `node scripts/build-singlefile.mjs out.html`.
   updates feed persists in `airl.updates.v1`. Chat switching is blocked
   while a reply is pending.
 
+## Analysis suite (2026-09-29)
+
+Six builder agents (parity, quality, forensics, timecost, risk, reports) ported
+the Acumen / TimeCostCurve spec (`docs/references/acumen-timecost.md`, F01-F46)
+on `main`; an integrate pass ran every suite, clicked all 27 analysis sub-tabs
+on the Riverside demo with no page errors, compared them to the artboards in
+`.checkpoints/design/project/` and fixed the mismatches. Code lives in
+`app/src/analysis/<area>/` and `app/src/views/analysis/<area>/`; the tab and
+sub-tab map is `AREAS` in `app/src/analysis/context.js`. Per-agent notes are in
+`.checkpoints/build-*.md`.
+
+Open, by area:
+- Parity: 9 of 52 local P6 fixtures pass; 36 fail, 5 loop, 2 rejected (start-
+  milestone late dates, Spider exports, out-of-sequence progress). The analysis
+  CPM dates do not yet drive the Gantt and KPI tiles; no P6 XML writer.
+- Quality: Ribbon and Cleanse compare against this file only (no revision
+  store); Cleanse writes a JSON draft, not a new store version. Benchmark library
+  is per browser.
+- Forensics: "Show in Gantt" opens the Gantt with a toast, not a filter by ids
+  (needs `ctx.showInGantt` in App.jsx); F43 reference-workbook match untested;
+  EoT contract calendar is Mon-Fri with no holidays.
+- Time-Cost: crash cuts and playback are not shown on the main Gantt, KPI strip
+  or header; the Crash demo is computed from the Riverside project, so its
+  figures differ from the artboard literals (39/34 wd vs 39/35/32 wd).
+- Risk: cost tornado, delay-vs-cost chart and LD overlay on the time-cost curve
+  not built; register import/export is CSV, not xlsx.
+- Reports: PDF is print-to-PDF from HTML; forensic package and "Rewrite with
+  model" not connected; main Agent tab does not route to the analysis answers.
+- F46 limits are enforced only when the store is created with `plan: 'free'`
+  (the local build is unlimited).
+
 ## Verification status (all green at handoff)
 
 v1.1.0 (2026-09-24): all 9 `npm run test:*` suites, `npm run build`, and both
-Playwright UI scripts pass. The original 2026-07-12 notes follow.
+Playwright UI scripts pass. 2026-09-29: all 14 `test:*` suites (including
+`test:analysis`, `test:parity`, `test:xml`) and `npm run build` pass. The
+original 2026-07-12 notes follow.
 
 
 - `npm run test:engine`: 9/9 self-tests; j30 memetic search = 43 (proven
