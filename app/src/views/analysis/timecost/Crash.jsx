@@ -34,7 +34,7 @@ export default function Crash({ ctx }) {
   const pick = (s) => (s < applied.length ? setHist(hist.slice(0, s + 1)) : push(full.slice(1, s - now.step + 1)));
   const csvLog = () => download('step-log.csv', rowsCsv(logRows(projected, applied.length, fin, ['#', tr('timecost.type'), tr('timecost.activity'), tr('timecost.paths_cut'), tr('timecost.cut'), tr('timecost.slope'), 'wd', tr('timecost.finish'), tr('timecost.total'), tr('timecost.log_state')], { applied: tr('timecost.applied'), projected: tr('timecost.projected') })), 'text/csv');
   const toLeast = () => { if (lc && lc.step > now.step) push(full.slice(1, lc.step - now.step + 1)); };
-  const main = (mo.inputs.contract || []).find(c => c.main);
+  const main = C.main;
   const indirectSet = mo.inputs.money && mo.inputs.money.indirectRateWeek > 0;
   const placeholder = mo.inputs.demo;
   const hard = hist.length === 1 && cur.stop && /hard constraint/.test(cur.stop);
@@ -109,6 +109,7 @@ export default function Crash({ ctx }) {
             <button className="btn ink sm" type="button" disabled={!lc || lc.step <= now.step} onClick={toLeast} data-testid="tc-least">{tr('timecost.to_least_cost')}</button>
             <button className="btn sm" type="button" disabled={full.length < 2} onClick={() => push(full.slice(1))} data-testid="tc-full">{tr('timecost.fully_crash')}</button></div>
           <Curve applied={applied} projected={projected} lc={lc} ld={ld} now={now} fin={fin} mo={mo} main={main} defCal={defCal} />
+          {!main && <div className="cap" data-testid="tc-no-contract" style={{ padding: '2px 14px', color: '#9A6E12' }}>{tr('timecost.contract_date_not_set')}{' '}<button type="button" className="mono" onClick={() => ctx.go('forensics', 'eot')} style={{ border: 0, background: 'none', padding: 0, cursor: 'pointer', color: '#9A6E12', fontSize: 'inherit', textDecoration: 'underline dotted' }}>‹{tr('timecost.open_eot_register')}›</button></div>}
           <div className="mono" style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '4px 14px 8px', fontSize: 10.5, color: '#5C6B60', flexWrap: 'wrap' }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><i style={{ width: 16, height: 2, background: '#14332C', display: 'inline-block' }} />{tr('timecost.applied')}</span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><i style={{ width: 16, height: 0, borderTop: '2px dashed #14332C', display: 'inline-block' }} />{tr('timecost.projected')}</span>
