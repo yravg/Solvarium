@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { RiskStyle, RunBar, riskState, currentResult, fmtFinish, loadScenarios, storeScenarios, saveScenario } from './common.jsx';
+import { RiskStyle, RunBar, riskState, currentResult, fmtFinish, loadScenarios, saveScenario, scenarioKey } from './common.jsx';
+import { renameScenario, deleteScenario } from '../../../analysis/risk/scenarios.js';
 import { riskCaption, riskTags } from './Results.jsx';
 import { tr } from '../../../i18n/index.js';
 
@@ -7,14 +8,16 @@ import { tr } from '../../../i18n/index.js';
 // comparison table. Reopening a scenario restores its inputs and seed, so a re-run gives the same P-values.
 // No artboard yet: built from the Results panel vocabulary.
 const COLORS = ['#14332C', '#D9482B', '#C08A1E', '#2F6B4F', '#5C6B60', '#9A6E12'];
-const TB = { gridTemplateColumns: '14px minmax(0, 1fr) 56px 44px repeat(4, 58px) repeat(3, 44px) 54px 54px 118px', gap: 8 };
+const TB = { gridTemplateColumns: '14px minmax(0, 1fr) 56px 44px repeat(4, 58px) repeat(3, 44px) 54px 54px 144px', gap: 8 };
 
 export default function Scenarios({ ctx }) {
   const st = riskState(ctx);
   const res = currentResult(ctx, st);
   const [name, setName] = useState('');
   const list = loadScenarios(ctx); // re-read on every render; scenariosRev bumps after a save
-  const remove = id => { storeScenarios(ctx, list.filter(s => s.id !== id)); ctx.setAn('risk', { scenariosRev: Date.now() }); };
+  const [editing, setEditing] = useState(null); // { id, name } while a scenario is being renamed
+  const remove = id => { deleteScenario(scenarioKey(ctx), id); ctx.setAn('risk', { scenariosRev: Date.now() }); };
+  const rename = () => { if (editing && renameScenario(scenarioKey(ctx), editing.id, editing.name)) ctx.setAn('risk', { scenariosRev: Date.now() }); setEditing(null); };
   const reopen = s => { ctx.setAn('risk', { ...s.state, result: null, resultPost: null }); ctx.toast(`Reopened ${s.name} · seed ${s.seed} · run to reproduce`); };
   const all = list.flatMap(s => s.curve.filter(Number.isFinite));
   const lo = all.length ? Math.min(...all) : 0, hi = all.length ? Math.max(...all) : 1;
@@ -46,12 +49,14 @@ export default function Scenarios({ ctx }) {
             <div className="th" style={TB}><span /><span className="lbl">{tr('risk.scenario_2')}</span><span className="lbl">Rev</span><span className="lbl">{tr('risk.seed_2')}</span><span className="lbl">P10</span><span className="lbl">P50</span><span className="lbl">P80</span><span className="lbl">P90</span><span className="lbl">C50</span><span className="lbl">C80</span><span className="lbl">C90</span><span className="lbl">LD P80</span><span className="lbl">{tr('risk.wx_p80')}</span><span /></div>
             {list.map((s, i) => <div key={s.id} className="tr mono" style={{ ...TB, height: 24 }}>
               <i style={{ width: 10, height: 3, background: COLORS[i % COLORS.length], alignSelf: 'center' }} />
-              <span style={{ fontFamily: "'Space Grotesk', sans-serif", whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={tr('risk.it_mitigation', { iterations: s.iterations, mode: s.mode, v2: s.state.rc ? ' · resource-constrained' : '' })}><b>{s.name}</b></span>
+              {editing && editing.id === s.id
+                ? <input className="cell" autoFocus aria-label={tr('risk.rename_scenario', { name: s.name })} value={editing.name} onChange={e => setEditing({ id: s.id, name: e.target.value })} onBlur={rename} onKeyDown={e => { if (e.key === 'Enter') rename(); if (e.key === 'Escape') setEditing(null); }} style={{ minWidth: 0 }} />
+                : <span style={{ fontFamily: "'Space Grotesk', sans-serif", whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={tr('risk.it_mitigation', { iterations: s.iterations, mode: s.mode, v2: s.state.rc ? ' · resource-constrained' : '' })}><b>{s.name}</b></span>}
               <span>{s.rev}</span><span>{s.seed}</span>
               {[10, 50, 80, 90].map(q => <span key={q} style={q === 80 ? { fontWeight: 700 } : {}}>{d(s.p[q])}</span>)}
               {[50, 80, 90].map(q => <span key={q}>{s.cost ? Math.round(s.cost[q]) : '—'}</span>)}
               <span>{s.ldP80 == null ? '—' : s.ldP80 + ' d'}</span><span>{s.weatherP80 == null ? '—' : s.weatherP80 + ' wd'}</span>
-              <span style={{ display: 'flex', gap: 4 }}><button type="button" className="btn cream sm" onClick={() => reopen(s)}>{tr('risk.reopen')}</button><button type="button" className="btn cream ghost sm" aria-label={tr('risk.delete', { name: s.name })} onClick={() => remove(s.id)}>×</button></span>
+              <span style={{ display: 'flex', gap: 4 }}><button type="button" className="btn cream sm" onClick={() => reopen(s)}>{tr('risk.reopen')}</button><button type="button" className="btn cream ghost sm" aria-label={tr('risk.rename_scenario', { name: s.name })} title={tr('risk.rename_scenario', { name: s.name })} onClick={() => setEditing({ id: s.id, name: s.name })}>✎</button><button type="button" className="btn cream ghost sm" aria-label={tr('risk.delete', { name: s.name })} onClick={() => remove(s.id)}>×</button></span>
             </div>)}
           </div>
         </>}

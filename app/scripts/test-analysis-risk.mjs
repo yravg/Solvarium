@@ -228,6 +228,14 @@ console.log('F32 scenarios');
   const again = simulate(P, { inputs: s0.inputs, events, cost: s0.cost }, { iterations: s0.iterations, seed: s0.seed });
   const pv2 = percentiles(again, 0), srt = again.finish[0].slice().sort((a, b) => a - b), q = x => srt[Math.ceil(x * srt.length) - 1];
   ok(q(0.5) === saved.p[50] && q(0.8) === saved.p[80] && q(0.9) === saved.p[90] && pv2[80] >= pv2[50], 'reopened scenario (stored state and seed) reproduces its P-values');
+  ok(scHtml.includes('aria-label="Rename Base"'), 'Scenarios rows carry a Rename button');
+  const S = await import('../src/analysis/risk/scenarios.js');
+  const mem = {}, st2 = { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); } };
+  const key = S.scenarioStoreKey('P1');
+  ok(S.addScenario(key, { id: 'a', name: 'One' }, st2) && S.addScenario(key, { id: 'b', name: 'Two' }, st2) && S.listScenarios(key, st2).map(x => x.name).join() === 'One,Two', 'scenario store: save and list in order');
+  ok(S.renameScenario(key, 'a', '  Base case ', st2) && S.listScenarios(key, st2)[0].name === 'Base case' && !S.renameScenario(key, 'a', '  ', st2) && !S.renameScenario(key, 'zz', 'X', st2), 'scenario store: rename trims, refuses blank names and unknown ids');
+  ok(S.deleteScenario(key, 'b', st2) && S.listScenarios(key, st2).map(x => x.id).join() === 'a', 'scenario store: delete removes only that scenario');
+  ok(!S.writeScenarios(key, [], { getItem: () => null, setItem: () => { throw new Error('QuotaExceededError'); } }), 'scenario store: full storage reports false');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');

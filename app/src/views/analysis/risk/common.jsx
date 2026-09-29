@@ -1,6 +1,7 @@
 import React from 'react';
 import { simulate } from '../../../analysis/risk/mc.js';
 import { fnv1a } from '../../../analysis/risk/fingerprint.js';
+import { scenarioStoreKey, listScenarios, writeScenarios } from '../../../analysis/risk/scenarios.js';
 import { DEMO_REGISTER, DEMO_ACT_MAP, DEMO_RUN } from '../../../analysis/risk/demo.js';
 import { convergence } from '../../../analysis/risk/sensitivity.js';
 import { tr } from '../../../i18n/index.js';
@@ -239,13 +240,9 @@ export function RunStamp({ ctx, res }) {
 
 // ---------------------------------------------------------------- scenarios (F32)
 // Stored beside the plan scenarios, under the same airl.scenarios.v1 namespace, per project.
-export const scenarioKey = ctx => 'airl.scenarios.v1:risk:' + ((ctx.project && ctx.project.name) || ctx.meta.name || 'demo');
-export function loadScenarios(ctx) {
-  try { return JSON.parse(localStorage.getItem(scenarioKey(ctx)) || '[]'); } catch { return []; }
-}
-export function storeScenarios(ctx, list) {
-  try { localStorage.setItem(scenarioKey(ctx), JSON.stringify(list.slice(-20))); return true; } catch { return false; }
-}
+export const scenarioKey = ctx => scenarioStoreKey((ctx.project && ctx.project.name) || ctx.meta.name);
+export const loadScenarios = ctx => listScenarios(scenarioKey(ctx));
+export const storeScenarios = (ctx, list) => writeScenarios(scenarioKey(ctx), list);
 export function scenarioOf(ctx, name) {
   const st = riskState(ctx), res = currentResult(ctx, st);
   if (!res) return null;

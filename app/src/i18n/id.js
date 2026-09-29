@@ -1082,6 +1082,7 @@ export default {
   'risk.dd_dates': '{rev} · DD {dataDate} · tanggal {v2}',
   'risk.dd_mm': 'dd/mm',
   'risk.delete': 'Hapus {name}',
+  'risk.rename_scenario': 'Ganti nama {name}',
   'risk.demo_value': 'nilai demo',
   'risk.demo_value_10_40_template': 'nilai demo · template −10% / +40%',
   'risk.demo_value_2': ' · nilai demo',
