@@ -6,6 +6,7 @@ import { runGuards, findLoops } from '../src/analysis/quality/integrity.js';
 import { runDcma14, constraintMap, drillRows, dcmaReportHtml } from '../src/analysis/quality/dcma14.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 import { LIBRARY, CATEGORIES, validateDef, evaluate, libraryByCode, DCMA_MAP, presetScheme, exportScheme, importScheme, runScheme, composite, compile } from '../src/analysis/quality/metrics.js';
+import { buildRibbon, cellActs } from '../src/analysis/quality/ribbon.js';
 import { HEADLINE, DEFAULT_WEIGHTS, maturity, compositeOf, buildScorecard } from '../src/analysis/quality/scorecard.js';
 import * as E from '../src/engine/engine.js';
 import { makeAnalysisContext } from '../src/analysis/context.js';
@@ -199,6 +200,30 @@ console.log('F10 scorecard');
   ok(h.includes('78.0') && h.includes('L3 · Defined') && h.includes('Screed drying') && h.includes('RVS-30'), 'demo renders the artboard values');
   const r = render('scorecard', ctxOf('scorecard', buildConstruction()));
   ok(r.includes('data-testid="scorecard-reading"') && (r.match(/data-testid="headline-\d+"/g) || []).length === 12 && !r.includes('RVS-30'), 'real project: 12 computed headline cards');
+}
+
+console.log('F11 ribbon');
+{
+  const p = buildConstruction();
+  const s = scheduleOf(p, solveCPM(p));
+  const r = buildRibbon(s, presetScheme('DCMA'), { axis: 'wbs', startDate: '2024-06-03', rev: 'Update 1' });
+  ok(r.cols.reduce((a, c) => a + c.ids.length, 0) === s.acts.length && r.cols.length === new Set(s.acts.map(a => a.wbs1)).size, 'WBS columns partition the activities');
+  const lg3 = r.rows.find(x => x.def.code === 'LG3');
+  ok(lg3.cells.reduce((a, c) => a + (c.num || 0), 0) === lg3.total.num && lg3.cells.reduce((a, c) => a + (c.den || 0), 0) === lg3.total.den, 'column cells add up to the Project cell (lags)');
+  ok(r.rows.find(x => x.def.code === 'PR1').total.text.startsWith('n/c · no baseline') && r.rows.find(x => x.def.code === 'CP1').cells.every(c => c.result === 'empty'), 'n/c named; project-level metrics show — per column');
+  ok(r.scores.every(x => x.score == null || x.score === Math.round(100 * x.pass / x.scored)), 'column score = pass share of scored cells');
+  const per = buildRibbon(s, presetScheme('DCMA'), { axis: 'period', startDate: '2024-06-03' });
+  ok(per.cols.length >= 2 && per.cols.reduce((a, c) => a + c.ids.length, 0) === s.acts.length && /^[A-Z][a-z]{2} \d{4}$/.test(per.cols[0].lbl), 'period columns are months and cover every activity');
+  ok(buildRibbon(s, presetScheme('DCMA'), { axis: 'revision', rev: 'Update 1' }).cols.length === 1, 'revision axis: one column for a single file');
+  const done = mk([['A', 0, '', { status: 'Complete', actStart: 0, actFinish: 0, wbs: 'Done' }], ['B', 5, 'A', { status: 'Complete', actStart: 0, actFinish: 7, wbs: 'Done' }], ['C', 5, 'B', { wbs: 'Open' }], ['D', 0, 'C', { wbs: 'Open' }]], { dataDate: 7 });
+  const rd = buildRibbon(scheduleOf(done, solveCPM(done)), presetScheme('DCMA'), { axis: 'wbs' });
+  ok(rd.rows.find(x => x.def.code === 'LG1').cells[0].result === 'empty' && rd.rows.find(x => x.def.code === 'FL2').cells[0].text === '—', 'all-done column shows — (no denominator)');
+  const cl = cellActs(s, libraryByCode.get('LG3'), lg3.total.ids, '2024-06-03');
+  ok(cl.length === new Set(lg3.total.ids).size && cl.every(a => /from /.test(a.value)), 'cell list: one row per activity, failing value names the lag');
+  const h = render('ribbon', ctxOf('ribbon', null));
+  ok(h.includes('data-testid="ribbon-screen"') && h.includes('CN1 Hard constraints × 1.5 Services &amp; commissioning') && h.includes('MEP first fix') && h.includes('12 scored · 1 n/c'), 'demo renders the artboard values');
+  const rr = render('ribbon', ctxOf('ribbon', buildConstruction()));
+  ok(rr.includes('data-testid="ribbon-LG3"') && !rr.includes('MEP first fix') && rr.includes('Update 1') && rr.includes('Lags fail in'), 'real project: computed ribbon and reading');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');

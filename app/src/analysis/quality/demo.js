@@ -113,3 +113,38 @@ export const SCORECARD = {
     ],
   },
 };
+
+// Ribbon.dc.html (F11): Riverside rev 07, WBS axis, the CN1 × 1.5 cell open.
+const rc = s => s.split(' ').map(t => (t === '—' ? { result: 'empty', text: '—' } : { result: { p: 'pass', w: 'warn', f: 'fail', n: 'n/c' }[t[0]], text: t.slice(2).replace(/_/g, ' ') }));
+export const RIBBON = {
+  caption: 'scheme DCMA preset (edited) · rev 07 · data date 15/10/2024 08:00 · vs rev 06 30/09/2024 08:00 · 12 scored, 1 not computable',
+  cols: [['1.1 Site preparation', '4 acts · all done'], ['1.2 Substructure', '6 acts · all done'], ['1.3 Superstructure', '6 acts · 4 open'], ['1.4 Envelope', '4 acts · 4 open'],
+    ['1.5 Services & commissioning', '6 acts · 6 open'], ['1.6 External works & handover', '4 acts · 4 open']].map(([lbl, sub], i) => ({ key: 'c' + i, lbl, sub, ids: [] })),
+  totalSub: '30 acts · 18 open',
+  rows: [
+    ['LG1', 'Missing logic', '— — p:0% p:0% p:0% p:0%', 'p:0.0%'], ['LG2', 'Leads', '— — p:0 p:0 p:0 p:0', 'p:0'],
+    ['LG3', 'Lags', '— — f:14.3% p:0% f:20.0% p:0%', 'w:10.3%'], ['CN1', 'Hard constraints', '— — p:0% p:0% f:50% f:25%', 'f:26.7%'],
+    ['FL1', 'High float', '— — f:25% p:0% p:0% p:0%', 'f:6.7%'], ['FL2', 'Negative float', '— — p:0 p:0 p:0 f:3', 'f:3'],
+    ['DU1', 'High duration', '— — p:0% p:0% p:0% p:0%', 'p:0.0%'], ['DU2', 'Zero-duration tasks', 'p:0 p:0 p:0 p:0 p:0 p:0', 'p:0'],
+    ['PR1', 'Missed tasks', 'p:0% p:0% p:0% — — —', 'p:0.0%'], ['PR2', 'BEI', 'p:1.00 p:1.00 p:1.00 — — —', 'p:1.00'],
+    ['RC1', 'Unassigned work', '— — p:0% p:0% p:0% p:0%', 'p:0.0%'], ['BL2', 'Finish variance vs BL', 'p:0 p:0 w:+4 w:+6 w:+9 f:+11', 'f:+11_wd'],
+    ['RC2', 'Cost-loaded activities', 'n:n/c n:n/c n:n/c n:n/c n:n/c n:n/c', 'n:n/c_·_no_cost'],
+  ].map(([code, name, cells, total]) => ({ def: { code, name }, cells: rc(cells), total: rc(total)[0] })),
+  scores: [[4, 0, 0, 100, '4 scored · rest —'], [4, 0, 0, 100, '4 scored · rest —'], [9, 1, 2, 75, '12 scored'], [9, 1, 0, 90, '10 scored'], [7, 1, 2, 70, '10 scored'], [7, 0, 3, 70, '10 scored']]
+    .map(([pass, warn, fail, score, note]) => ({ pass, warn, fail, score, note })),
+  total: { pass: 7, warn: 1, fail: 4, score: 58, note: '12 scored · 1 n/c' },
+  open: { row: 3, col: 4 },
+  cell: {
+    title: 'CN1 Hard constraints × 1.5 Services & commissioning', chip: 'fail · 50%', note: '3 of 6 activities · list count = cell count',
+    acts: [
+      { id: 'A1160', name: 'MEP first fix', tag: 'new in rev 07', wbs: '1.5 Services & comm.', value: 'FOB 31/10/2024 17:00', start: '30/09/24 08:00', finish: '29/10/24 17:00', tf: 2 },
+      { id: 'A1250', name: 'Testing', wbs: '1.5 Services & comm.', value: 'SO 11/11/2024 08:00', start: '11/11/24 08:00', finish: '15/11/24 17:00', tf: 0 },
+      { id: 'A1260', name: 'Commissioning', wbs: '1.5 Services & comm.', value: 'MSO 18/11/2024 08:00', start: '18/11/24 08:00', finish: '26/11/24 17:00', tf: 0 },
+    ],
+    other: ['Period Oct 2024 · 4 of 15', 'Revision rev 07 · 4 of 15 (rev 06 · 3)'],
+  },
+  reading: {
+    across: 'Hard constraints fail in 2 of 6 WBS nodes; the heaviest is 1.5 Services & commissioning (3 of 6).',
+    down: '1.5 and 1.6 score lowest (70); 1.6 holds all 3 negative-float activities (−4 wd).',
+  },
+};
