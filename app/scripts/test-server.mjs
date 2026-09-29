@@ -5,6 +5,8 @@ import { mkdtempSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { openDb, migrate } from '../../server/db/migrate.mjs';
+import { importProject, archiveProject, unarchiveProject, planStatus, auditLog } from '../../server/plans.mjs';
+import { Worker } from 'worker_threads';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -30,6 +32,67 @@ console.log('schema (T-14-06)');
   ok(throws(() => addP('OTHER', 'x', 'SM-1'), /UNIQUE/), 'one row per SchedMate project ID');
   db.prepare('INSERT INTO plan_audit (account_id, user, action, result, at) VALUES (?, ?, ?, ?, ?)').run(acc, 'u', 'import', 'allow', now);
   ok(throws(() => db.exec('UPDATE plan_audit SET result = \'refuse\''), /append-only/) && throws(() => db.exec('DELETE FROM plan_audit'), /append-only/), 'the plan audit refuses update and delete');
+}
+
+console.log('limit check at import and un-archive (T-14-07)');
+const MON = Date.UTC(2026, 8, 28, 9); // Mon 28/09/2026 09:00
+const account = (db, name = 'Org') => Number(db.prepare('INSERT INTO accounts (name, created_at) VALUES (?, ?)').run(name, new Date(MON).toISOString()).lastInsertRowid);
+{
+  const db = fresh('b.db');
+  const acc = account(db);
+  const imp = (short, o = {}) => importProject(db, { accountId: acc, user: 'ana', identity: { short, db: 'p6prod', ...o }, name: short, now: MON });
+  ok(imp('RIV').allow && imp('DEPOT').allow, 'two projects import on the free plan');
+  const third = imp('HARB');
+  ok(!third.allow && /2 active projects/.test(third.message) && /2 archives left this week/.test(third.message) && /upgrade/.test(third.message), 'a third is refused: states the limit, archives left and upgrade');
+  ok(db.prepare('SELECT count(*) n FROM projects WHERE account_id = ?').get(acc).n === 2, 'no third project row');
+  const rev = imp('riv');
+  ok(rev.allow && rev.revisionOf === 1 && planStatus(db, acc, MON).used === 2, 'a new revision of RIV imports on a full account; counter still 2 of 2');
+  const renamed = importProject(db, { accountId: acc, user: 'ana', identity: { short: 'RIV-OCT', db: 'p6prod' }, now: MON });
+  ok(!renamed.allow, 'a monthly short-name change without the SchedMate ID is a new identity (refused when full)');
+  db.prepare("UPDATE projects SET schedmate_id = 'SM-RIV' WHERE id = 1").run();
+  ok(importProject(db, { accountId: acc, user: 'ana', identity: { short: 'RIV-OCT', db: 'p6prod', schedmateId: 'SM-RIV' }, now: MON }).revisionOf === 1, 'with the SchedMate project ID it stays a revision of RIV');
+  ok(archiveProject(db, { accountId: acc, user: 'ana', projectId: 2, now: MON }).allow && planStatus(db, acc, MON).used === 1, 'archiving frees a slot: 1 of 2');
+  ok(imp('HARB').allow, 'the next import goes through');
+  ok(archiveProject(db, { accountId: acc, user: 'ana', projectId: 1, now: MON + 3600e3 }).allow, 'second archive this week');
+  const a3 = archiveProject(db, { accountId: acc, user: 'ana', projectId: 3, now: MON + 7200e3 });
+  ok(!a3.allow && /Resets Mon .* 00:00/.test(a3.message), 'a third archive in the week is refused with the Monday 00:00 reset');
+  const un = unarchiveProject(db, { accountId: acc, user: 'ana', projectId: 2, now: MON + 7200e3 });
+  ok(un.allow && planStatus(db, acc, MON).used === 2, 'un-archive takes the free slot');
+  ok(!unarchiveProject(db, { accountId: acc, user: 'ana', projectId: 1, now: MON + 7200e3 }).allow, 'un-archive with no free slot is refused');
+  const log = auditLog(db, acc);
+  ok(log.length === 12 && log.every(r => r.user === 'ana' && r.at) && log.filter(r => r.result === 'refuse').length === 4, 'every decision is in the plan audit with user and time (8 allow, 4 refuse)');
+}
+{
+  // two imports at the same moment, from two connections in two threads, with one free slot
+  const file = join(tmp, 'race.db');
+  const db = fresh('race.db');
+  const acc = account(db);
+  importProject(db, { accountId: acc, user: 'ana', identity: { short: 'RIV' }, now: MON });
+  const gate = new Int32Array(new SharedArrayBuffer(4));
+  const src = `
+    const { workerData, parentPort } = require('worker_threads');
+    (async () => {
+      const { openDb } = await import(workerData.migrate);
+      const { importProject } = await import(workerData.plans);
+      const db = openDb(workerData.file);
+      Atomics.wait(workerData.gate, 0, 0);
+      const r = importProject(db, { accountId: workerData.acc, user: workerData.user, identity: { short: workerData.user }, now: ${MON} });
+      db.close();
+      parentPort.postMessage(r.allow);
+    })();`;
+  const url = (p) => new URL(p, import.meta.url).href;
+  const run = (user) => new Promise((res, rej) => {
+    const w = new Worker(src, { eval: true, workerData: { file, acc, user, gate, migrate: url('../../server/db/migrate.mjs'), plans: url('../../server/plans.mjs') } });
+    w.on('message', res); w.on('error', rej);
+  });
+  const both = [run('BOB'), run('CAT')];
+  await new Promise(r => setTimeout(r, 400));
+  Atomics.store(gate, 0, 1); Atomics.notify(gate, 0);
+  const res = await Promise.all(both);
+  ok(res.filter(Boolean).length === 1, 'two parallel imports for one slot: exactly one succeeds');
+  ok(db.prepare('SELECT count(*) n FROM projects').get().n === 2, 'exactly one new project');
+  const log = auditLog(db, acc).slice(1);
+  ok(log.length === 2 && log.filter(r => r.result === 'allow').length === 1 && log.filter(r => r.result === 'refuse').length === 1, 'the audit shows one allow and one refuse');
 }
 
 dbs.forEach(d => d.close());

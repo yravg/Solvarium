@@ -1,0 +1,71 @@
+// F46 on the server (T-14-07, T-14-09): the limit check at import and un-archive, archives per week,
+// and downgrade. Each action is one write transaction (see tx in db/migrate.mjs), so two imports racing
+// for one free slot create exactly one project. The rules are the app's own decide() (analysis/reports/plan.js),
+// never a second copy. Every allow and refuse decision is written to plan_audit with the user and the time.
+// ponytail: the Monday 00:00 archive reset uses the server's time zone (UTC on the VPS, the D8 fallback);
+// accounts.time_zone is stored for when per-account resets are needed.
+import { decide, planStatus as status } from '../app/src/analysis/reports/plan.js';
+import { tx } from './db/migrate.mjs';
+
+const INF = (n) => (n == null ? Infinity : n);
+const planOf = (db, accountId) => {
+  const r = db.prepare('SELECT p.tier, p.active_limit, p.archives_per_week FROM accounts a JOIN plans p ON p.tier = a.plan_tier WHERE a.id = ?').get(accountId);
+  if (!r) throw new Error('Account not found');
+  return { tier: r.tier, activeLimit: INF(r.active_limit), archivesPerWeek: INF(r.archives_per_week) };
+};
+// Rows in the shape decide() reads: { id, name, archived_at, identity: { short, db } }
+const state = (db, accountId) => ({
+  projects: db.prepare('SELECT id, schedmate_id, short_name, source_db, name, archived_at FROM projects WHERE account_id = ? ORDER BY id').all(accountId)
+    .map(r => ({ id: Number(r.id), name: r.name, archived_at: r.archived_at, schedmate_id: r.schedmate_id, identity: { short: r.short_name, db: r.source_db } })),
+  archives: db.prepare("SELECT at FROM archive_events WHERE account_id = ? AND action = 'archive'").all(accountId).map(r => r.at),
+});
+const audit = (db, accountId, user, action, subject, d, at) =>
+  db.prepare('INSERT INTO plan_audit (account_id, user, action, subject, result, message, at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .run(accountId, user, action, subject, d.allow ? 'allow' : 'refuse', d.message, at);
+
+// Returns { allow, message, projectId?, revisionOf? }. Refusals are audited and returned, not thrown.
+export function importProject(db, { accountId, user, identity, name, now = Date.now() }) {
+  return tx(db, () => {
+    const at = new Date(now).toISOString();
+    const { projects, archives } = state(db, accountId);
+    // identity: the SchedMate project ID first, so a monthly short-name change stays one project (spec section 8)
+    const bySid = identity.schedmateId && projects.find(p => p.schedmate_id === identity.schedmateId);
+    const idn = bySid ? bySid.identity : { short: identity.short, db: identity.db || 'local' };
+    const d = decide('import', { projects, archives, now, plan: planOf(db, accountId), identity: idn });
+    audit(db, accountId, user, 'import', name || identity.short, d, at);
+    if (!d.allow) return d;
+    if (d.revisionOf) {
+      db.prepare('UPDATE projects SET revisions = revisions + 1 WHERE id = ?').run(d.revisionOf);
+      return { ...d, projectId: d.revisionOf };
+    }
+    const id = db.prepare('INSERT INTO projects (account_id, schedmate_id, short_name, source_db, name, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(accountId, identity.schedmateId || null, idn.short, idn.db, name || idn.short, at).lastInsertRowid;
+    return { ...d, projectId: Number(id) };
+  });
+}
+
+function toggle(action, db, { accountId, user, projectId, now = Date.now() }) {
+  return tx(db, () => {
+    const at = new Date(now).toISOString();
+    const { projects, archives } = state(db, accountId);
+    const d = decide(action, { projects, archives, now, plan: planOf(db, accountId), projectId });
+    const p = projects.find(x => x.id === projectId);
+    audit(db, accountId, user, action, p ? p.name : String(projectId), d, at);
+    if (!d.allow) return d;
+    db.prepare('UPDATE projects SET archived_at = ? WHERE id = ?').run(action === 'archive' ? at : null, projectId);
+    db.prepare('INSERT INTO archive_events (account_id, project_id, action, at) VALUES (?, ?, ?, ?)').run(accountId, projectId, action, at);
+    if (action === 'archive') db.prepare('UPDATE projects SET read_only = 0 WHERE id = ?').run(projectId); // archived = read-only anyway
+    return d;
+  });
+}
+export const archiveProject = (db, args) => toggle('archive', db, args);
+export const unarchiveProject = (db, args) => toggle('unarchive', db, args);
+
+// Slot counter: "2 of 2 active", archives left this week and when they reset.
+export function planStatus(db, accountId, now = Date.now()) {
+  const { projects, archives } = state(db, accountId);
+  const s = status(projects, archives, now, planOf(db, accountId));
+  return { tier: s.plan.tier, used: s.used, limit: s.limit, free: s.free, archivesLeft: s.archivesLeft, resetsAt: s.resetsAt };
+}
+
+export const auditLog = (db, accountId) => db.prepare('SELECT user, action, subject, result, message, at FROM plan_audit WHERE account_id = ? ORDER BY id').all(accountId);
