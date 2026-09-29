@@ -19,6 +19,7 @@
     "test:arcl": "node scripts/test-arcl.mjs",
     "test:shell": "node scripts/test-shell.mjs",
     "test:analysis": "node scripts/test-analysis.mjs",
+    "test:montecarlo": "node scripts/test-analysis-montecarlo.mjs",
     "test:parity": "node scripts/test-analysis-parity.mjs",
     "test:xml": "node scripts/test-analysis-parity.mjs xml"
   },
