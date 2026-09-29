@@ -2179,6 +2179,18 @@ export default class App extends React.Component {
     };
   }
 
+  // An analysis screen hands the agent a ready proposal (weather lag, acceleration plan): it lands as a normal
+  // pending proposal card in the thread; nothing changes until the planner presses Accept.
+  proposeFromAnalysis = ({ summary, edits, kind, scenarioName }) => {
+    if (!this.project || !edits || !edits.length) return false;
+    const ids = [...new Set(edits.map(e => e.activityId))];
+    const matches = [{ label: kind || 'analysis', count: ids.length, ids }];
+    this.agentPush({ role: 'agent', text: summary, chips: [], mode: 'rules', matches,
+      proposal: this.attachProposalImpact({ id: 'an' + Date.now(), status: 'pending', summary, kind: kind || 'analysis', edits, chips: [], matches, scenarioName: scenarioName || summary, editCount: edits.length }) });
+    this.setState(s => ({ tab: 'agent', menu: null, agent: { ...s.agent, view: 'thread' } }));
+    return true;
+  };
+
   agentDecide = (msgT, accept) => {
     const ag = this.state.agent;
     const idx = ag.msgs.findIndex(m => m.t === msgT);
@@ -3614,6 +3626,7 @@ export default class App extends React.Component {
       toast: (text) => this.toastUndo(text),
       showInGantt: this.showInGantt, pushUpdate: (kind, title, detail) => this.pushUpdate(kind, title, detail),
       selection: st.selection, select: (id) => this.setState({ selection: id || null }),
+      proposeEdits: this.proposeFromAnalysis,
       refAgent: (ids) => this.setState(s => ({ tab: 'agent', menu: null, agent: { ...s.agent, view: 'thread', draft: [String(s.agent.draft || '').trim(), ...ids.map(pillText)].filter(Boolean).join(' ') + ' ', draftRev: s.agent.draftRev + 1 } })),
       store: this.projApi ? { api: this.projApi, rows: st.projRows, open: this.projGo, reload: () => this.projLoad(), openId: c && c.proj ? c.proj.id : null, openCutoffId: c && c.proj ? c.proj.cutoffId : null } : null,
     });

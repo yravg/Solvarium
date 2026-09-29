@@ -33,7 +33,7 @@ console.log('screen');
 const here = dirname(fileURLToPath(import.meta.url));
 const tmp = mkdtempSync(join(here, '../node_modules/.an-wx-'));
 const norm = p => JSON.stringify(p.split(String.fromCharCode(92)).join('/'));
-writeFileSync(join(tmp, 'entry.jsx'), `export { default as Weather, wxStore, wxOps, downtimeOf } from ${norm(join(here, '../src/views/analysis/risk/Weather.jsx'))};
+writeFileSync(join(tmp, 'entry.jsx'), `export { default as Weather, wxStore, wxOps, downtimeOf, delayProposal } from ${norm(join(here, '../src/views/analysis/risk/Weather.jsx'))};
 export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';`);
 const out = join(tmp, 'bundle.mjs');
@@ -81,6 +81,12 @@ ok(h.includes('Delay (P90)') && /class="on"[^>]*>P90</.test(h), 'P90 basis by de
 an.risk.wxBasis = 'p50';
 const h50 = html(), exp50 = weatherDelays(P, [{ actId: 'A18', allowanceD: 0, downtimeD: d18 }], 'p50')[0];
 ok(h50.includes('Delay (P50)') && (exp50.delay > 0 ? h50.includes(`>${exp50.delay} d</b>`) : true), `P50 toggle recomputes the delay (${exp50.delay} d)`);
+
+const hooked = makeAnalysisContext({ tab: 'risk', subState: { risk: 'weather' }, go: () => {}, v: {}, E: null, project: P, cpm, startDate: '2024-07-15', datasetKey: 'construction', an: { ...an, risk: { ...an.risk, wxBasis: 'p90' } }, setAn: () => {}, toast: () => {}, proposeEdits: () => true });
+const hh = M.renderToString(M.createElement(M.Weather, { ctx: hooked }));
+ok(hooked.proposeEdits && (hh.match(/data-testid="wx-propose"[^>]*>/g) || []).filter(b => !/disabled/.test(b)).length === 1, 'with the agent hook, Propose delay is enabled only on the row with a delay');
+const prop = M.delayProposal(exp);
+ok(prop.kind === 'weather_lag' && prop.summary === exp.summary && prop.edits.length > 0 && prop.edits.every(e => e.field === 'lag_before' && e.after - e.before === exp.delay), `proposal card: "${prop.summary}" as lag_before edits`);
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
