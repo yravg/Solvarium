@@ -6,7 +6,7 @@ import { runGuards, findLoops, findOutOfSequence } from '../src/analysis/quality
 import { runDcma14, constraintMap, drillRows, dcmaReportHtml } from '../src/analysis/quality/dcma14.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 import { LIBRARY, CATEGORIES, validateDef, validateFields, SCHEME_FORMAT, evaluate, libraryByCode, DCMA_MAP, presetScheme, exportScheme, importScheme, runScheme, composite, compile, schemeMarkdown } from '../src/analysis/quality/metrics.js';
-import { buildRibbon, cellActs, ribbonOrder, ribbonCsv, ribbonMarkdown } from '../src/analysis/quality/ribbon.js';
+import { buildRibbon, cellActs, actsCsv, ribbonOrder, ribbonCsv, ribbonMarkdown } from '../src/analysis/quality/ribbon.js';
 import { proposeCleanse, applyProposals, scoreProject } from '../src/analysis/quality/cleanse.js';
 import { BENCH, benchValues, entryOf, pct, quartilesOf, quartile, positionAll, narrative, scoreBands, loadLibrary, saveLibrary, demoLibrary, inSet, verdict, MIN_SET, exportLibrary, importLibrary } from '../src/analysis/quality/benchmark.js';
 import { HEADLINE, DEFAULT_WEIGHTS, maturity, compositeOf, buildScorecard, headerScore } from '../src/analysis/quality/scorecard.js';
@@ -207,6 +207,10 @@ console.log('F08/F09 Metrics screen');
   bag.quality.scheme = importScheme(JSON.stringify({ ...presetScheme('GAO'), metrics: [...presetScheme('GAO').metrics, { code: 'ZZ1', weight: 4 }], custom: [custom] }));
   const r2 = render('metrics', ctxOf('metrics', buildConstruction(), { an: bag }));
   ok(r2.includes('data-testid="metric-ZZ1"') && r2.includes('14 metrics · JSON') && r2.includes('GAO-style'), 'imported profile: custom metric listed, scheme size follows');
+  ok(h.includes('data-testid="metric-drill"') && h.includes('A1280') && h.includes('Screed drying') && h.includes('data-testid="metric-drill-csv"'), 'T-26-03: demo drill-down list panel with CSV button');
+  ok(r.includes('lists 0 activities') && !r.includes('data-testid="metric-drill"'), 'T-26-03: no list panel when the metric counted nothing');
+  const csv = actsCsv([{ id: 'A1', name: 'Pour, slab "B"', wbs: '1.2', value: 'TF 3 wd', start: 'd1', finish: 'd2', tf: 3 }]);
+  ok(csv.split('\r\n')[0] === 'ID,Name,WBS,Value,Start,Finish,TF wd' && csv.includes('"Pour, slab ""B"""') && csv.endsWith('\r\n'), 'T-26-03: drill CSV header and quoting');
 }
 
 console.log('F10 scorecard');

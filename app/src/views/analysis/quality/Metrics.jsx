@@ -5,6 +5,7 @@ import { scheduleOf } from '../../../analysis/quality/schedule.js';
 import { runGuards } from '../../../analysis/quality/integrity.js';
 import { LIBRARY, CATEGORIES, PRESETS, presetScheme, defOf, evaluate, runScheme, bandText, storedText, validateDef, exportScheme, importScheme, libraryByCode, schemeMarkdown } from '../../../analysis/quality/metrics.js';
 import { download } from '../../../analysis/quality/xlsx.js';
+import { cellActs, actsCsv } from '../../../analysis/quality/ribbon.js';
 import { tr } from '../../../i18n/index.js';
 
 // Assurance · Metrics (Metrics.dc.html, F08/F09): metric library, the project's scheme, edit one metric, JSON profile.
@@ -172,6 +173,11 @@ export default function Metrics({ ctx }) {
   if (!ctx.isDemo && draft) { try { ev = evaluate(d, model.s); } catch (err) { ev = { result: 'n/c', text: '—', why: err.message, ids: [] }; } }
   const drill = ctx.isDemo ? (selRow.def.code === METRICS.selected ? [METRICS.drillN, METRICS.drill] : [0, '—'])
     : [ev.ids ? ev.ids.length : 0, ev.ids && ev.ids.length ? ev.ids.slice(0, 2).map(id => { const a = model.s.byId.get(id); return id + ' ' + (a ? a.name : '') + (a && (d.code === 'FL1' || d.code === 'FL2') ? ' · TF ' + a.tfWd + ' wd' : ''); }).join(' · ') + (ev.ids.length > 2 ? ' …' : '') : '—'];
+  // Drill-down list: exactly the activities or links the metric counted (demo: the artboard's one row).
+  const drillRows = ctx.isDemo ? (selRow.def.code === METRICS.selected ? [{ id: 'A1280', name: 'Screed drying', wbs: '1.3', value: 'TF 44d 09:00', start: '—', finish: '—', tf: 44 }] : [])
+    : cellActs(model.s, d, ev.ids || [], ctx.startDate);
+  const toGantt = (ids, title) => { if (!ids.length) return; if (ctx.showInGantt) ctx.showInGantt(ids, title); else ctx.toast(title); };
+  const drillCsv = () => { if (ctx.isDemo) return demoToast(); download('metric-' + d.code + '-drill.csv', actsCsv(drillRows), 'text/csv'); };
   const chipTxt = r => (r.result === 'n/c' ? 'n/c' : r.result) + (r.value != null && r.result !== 'n/c' && r.def.denominator ? ' · ' + (r.def.unit === 'ratio' ? r.value.toFixed(2) : (100 * r.value).toFixed(1) + '%') : '');
   const selChip = ctx.isDemo && selRow.def.code === 'FL1' ? tr('quality.fail_6_7') : chipTxt(ev.def ? ev : { ...ev, def: d });
 
@@ -274,6 +280,24 @@ export default function Metrics({ ctx }) {
             <span className="lbl">{tr('quality.drill_down')}</span>
             <span style={{ color: '#3E4B41' }}>{tr('quality.lists', { v0: drill[0], v1: selRow.def.scope === 'links' ? 'link' + (drill[0] === 1 ? '' : 's') : drill[0] === 1 ? 'activity' : 'activities' })}{' '}<span className="mono" style={{ fontSize: 10.5 }}>{drill[1]}</span></span>
           </div>
+          {drillRows.length ? (
+            <div style={{ margin: '0 12px 8px', border: '1px solid #E0D6C2', borderRadius: 8, background: '#FFFDF6' }} data-testid="metric-drill">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 8px' }}>
+                <span className="mono" style={{ fontSize: 10, color: '#8A8264' }}>{d.code} · {drillRows.length}</span><div style={{ flexGrow: 1 }} />
+                <button type="button" className="btn ghost sm" data-testid="metric-drill-gantt" onClick={() => toGantt(drillRows.map(a => a.id), d.code + ' ' + d.name)}>{tr('forensics.show_in_gantt')}</button>
+                <button type="button" className="btn ghost sm" data-testid="metric-drill-csv" onClick={drillCsv}>{tr('quality.csv_export')}</button>
+              </div>
+              <div style={{ maxHeight: 180, overflow: 'auto' }}>
+                {drillRows.map((a, j) => (
+                  <div key={a.id + j} className="tr click" data-testid="metric-drill-row" onClick={() => toGantt([a.id], a.id + ' ' + a.name)} style={{ gridTemplateColumns: '64px minmax(0, 1fr) minmax(0, 120px) 54px', padding: '0 8px', ...(j === drillRows.length - 1 ? { borderBottom: 0 } : null) }}>
+                    <span className="m">{a.id}</span><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.name}</span>
+                    <span className="mono" style={{ fontSize: 10, color: '#B4451F', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.value}</span>
+                    <span className="lnk m" style={{ color: '#2F6B4F' }}>{tr('quality.gantt')}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderTop: '1px solid #EFE6D4' }}>
             <span className="mono" style={{ fontSize: 10, color: '#8A8264' }}>{footer}</span><div style={{ flexGrow: 1 }} />
             <button className="btn ghost sm" type="button" onClick={() => setDraft(null)}>{tr('quality.cancel')}</button>

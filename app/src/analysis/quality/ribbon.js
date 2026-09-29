@@ -153,6 +153,12 @@ function reading(cols, rows, scores, axis) {
 }
 
 /** Rows of a cell's activity list: id, name, WBS, failing value, start, finish, TF. */
+/** CSV of a drill-down list (cellActs rows): ID, name, WBS, value, start, finish, TF. */
+export function actsCsv(rows) {
+  const q = v => { const t = v == null ? '' : String(v); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  return [['ID', 'Name', 'WBS', 'Value', 'Start', 'Finish', 'TF wd'], ...rows.map(a => [a.id, a.name, a.wbs, a.value, a.start, a.finish, a.tf])].map(r => r.map(q).join(',')).join('\r\n') + '\r\n';
+}
+
 export function cellActs(s, def, ids, startDate) {
   const d = v => dayFmt(startDate, v);
   const val = a => {
