@@ -129,7 +129,7 @@ export { createElement } from 'react';
 export { saveScenario, loadScenarios } from ${norm(join(here, '../src/views/analysis/risk/common.jsx'))};
 export { records } from ${norm(join(here, '../src/analysis/timecost/model.js'))};
 export { registerStore } from ${norm(join(here, '../src/analysis/risk/register.js'))};
-export { isStale } from ${norm(join(here, '../src/views/analysis/risk/common.jsx'))};`);
+export { isStale, projectChanged } from ${norm(join(here, '../src/views/analysis/risk/common.jsx'))};`);
 const out = join(tmp, 'bundle.mjs');
 let M = null;
 try {
@@ -166,6 +166,7 @@ const corrIn = txt(M.renderToString(M.createElement(M.RISK.inputs, { ctx: mkCtx(
   ok(bad.includes('Run blocked: the correlation strengths contradict each other') && /A25–A26 0\.90 → 0\.4\d/.test(bad), 'Inputs: contradicting groups show a run-blocked message with the nearest valid values'); }
 { const fx = txt(M.renderToString(M.createElement(M.RISK.inputs, { ctx: mkCtx('inputs', { risk: { inputs, branches: [{ id: 'B1', name: 'Rework weld', prob: 0.3, after: 'A20', o: 3, ml: 5, p: 8, steps: [{ name: 'Re-inspect', o: 2, ml: 3, p: 5 }], rejoin: 'A18' }] } }, P) })));
   ok(fx.includes('Fragnet: A20 → Rework weld → Re-inspect → A18') && fx.includes('value="Re-inspect"') && fx.includes('Run blocked: branch B1 ties back into A18'), 'Inputs: branch editor shows the fragnet table and blocks a looping tie-back with a plain message'); }
+ok(M.projectChanged({ cid: 1, sched: 'a' }, { cid: 2, sched: 'a' }) && M.projectChanged({ cid: 1, sched: 'a' }, { cid: 1, sched: 'b' }) && !M.projectChanged({ cid: 1, sched: 'a' }, { cid: 1, sched: 'a' }) && !M.projectChanged(null, { cid: 2 }), 'a running simulation is cancelled when another version opens or the schedule changes, and only then');
 ok(corrIn.includes('P80 with correlation') && corrIn.includes('without'), 'Inputs: P80 with and without correlation shown after a run');
 
 console.log('F26 register');
