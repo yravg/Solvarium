@@ -3047,11 +3047,13 @@ export default class App extends React.Component {
           lblStyle: showLbl && placed ? 'position:absolute; left:' + (isMs ? x + 9 : x + w + (dd.kind === 'cpm' && fl > 0.5 ? fl : 0) + 7).toFixed(1) + 'px; top:0; line-height:' + rowH + 'px; font-size:' + (fsN - 1.5) + 'px; color:#8A8264; white-space:nowrap; z-index:3; pointer-events:none;' : 'display:none;',
         };
       };
+      const focusIds = gt.focus ? new Set(gt.focus.ids) : null;
+      const gtActs = focusIds ? p.activities.filter(a => focusIds.has(a.id)) : p.activities;
       let gtRows = [];
       if (view === 'act') {
         if (useWbs) {
           const order = [], byG = new Map();
-          for (const a of p.activities) { const k = a.wbs || 'Other'; if (!byG.has(k)) { byG.set(k, []); order.push(k); } byG.get(k).push(a); }
+          for (const a of gtActs) { const k = a.wbs || 'Other'; if (!byG.has(k)) { byG.set(k, []); order.push(k); } byG.get(k).push(a); }
           for (const g of order) {
             const list = byG.get(g);
             const isCol = !!collapsed[g];
@@ -3071,7 +3073,7 @@ export default class App extends React.Component {
             });
             if (!isCol) for (const a of list) gtRows.push(mkActRow(a));
           }
-        } else gtRows = p.activities.map(mkActRow);
+        } else gtRows = gtActs.map(mkActRow);
       }
       const yMid = new Map(); let rowsH = 0;
       for (const r of gtRows) { if (r.isAct) yMid.set(r.aid, rowsH + r.h / 2); rowsH += r.h; }
@@ -3251,6 +3253,7 @@ export default class App extends React.Component {
           : view === 'act'
           ? 'finish ' + this.fmtDate(dd.makespan) + ' · click a row to highlight it here and in Simulate'
           : (overN ? overN + ' res-days over capacity — Level or Optimize to clear' : 'all demand within capacity') + ' · click a bar to select the activity',
+        gtFocus: gt.focus ? { label: gt.focus.label, n: gtActs.length, of: gt.focus.ids.length, onClear: () => this.setState(s => ({ gantt: { ...(s.gantt || {}), focus: null } })) } : null,
         gtHasChangeBaseline: !!chgBase,
         gtSetBaseline: this.setChangeBaselineNow,
         gtSum: {
@@ -3442,6 +3445,9 @@ export default class App extends React.Component {
     };
   }
 
+  // Analysis drill-downs: open the Gantt (activity view) filtered to these activity ids; the chip clears it.
+  showInGantt = (ids, label) => this.setState(s => ({ tab: 'gantt', menu: null, gantt: { ...(s.gantt || {}), view: 'act', focus: { ids: [...new Set(ids || [])], label: label || '' } } }));
+
   // One context object for every analysis screen (shape documented in analysis/context.js).
   analysisCtx(v) {
     const st = this.state;
@@ -3455,6 +3461,7 @@ export default class App extends React.Component {
       an: st.an,
       setAn: (area, patch) => this.setState(s => { const prev = s.an[area] || {}; return { an: { ...s.an, [area]: { ...prev, ...(typeof patch === 'function' ? patch(prev) : patch) } } }; }),
       toast: (text) => this.toastUndo(text),
+      showInGantt: this.showInGantt,
       store: this.projApi ? { api: this.projApi, rows: st.projRows, open: this.projGo, reload: () => this.projLoad(), openId: c && c.proj ? c.proj.id : null } : null,
     });
   }
