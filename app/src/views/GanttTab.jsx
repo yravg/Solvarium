@@ -1,10 +1,12 @@
 import React from 'react';
 import sx from '../util/sx.js';
 import TimelineView from './TimelineView.jsx';
+import { critSource, critBar, critLegend, CritPanel } from './GanttCrit.jsx';
+import { tr } from '../i18n/index.js';
 
 const mono = "'IBM Plex Mono',monospace";
 
-export default function GanttTab({ v }) {
+export default function GanttTab({ v, ctx }) {
   // follow the Time–Cost playback line: keep it in view as it moves
   const scRef = React.useRef(null);
   const playX = v.gtPlay ? v.gtPlay.x : null;
@@ -13,7 +15,12 @@ export default function GanttTab({ v }) {
     const x = v.gtTableW + playX, left = el.scrollLeft + v.gtTableW, right = el.scrollLeft + el.clientWidth - 40;
     if (x < left || x > right) el.scrollLeft = Math.max(0, x - v.gtTableW - 80);
   }, [playX]); // eslint-disable-line react-hooks/exhaustive-deps
-  return (
+  // Criticality colour mode (T-49-02/10): same rows and geometry, fill and tooltip from the last Monte Carlo run
+  const critOn = !!(ctx && v.gtActMode && (ctx.an.risk || {}).ganttColor === 'crit');
+  const csrc = critOn ? critSource(ctx) : null;
+  const rows = csrc ? v.gtRows.map(r => (r.isAct ? { ...r, ...critBar(r, csrc) } : r)) : v.gtRows;
+  const legend = critOn ? (csrc ? critLegend : []) : v.gtLegend;
+  const body = (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', padding: '12px 18px' }}>
       <div style={{ flex: 1, minHeight: 0, background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
 
@@ -33,13 +40,14 @@ export default function GanttTab({ v }) {
             </button>
           ) : null}
           <div style={{ flex: 1 }} />
-          {v.gtLegend.map(l => (
+          {legend.map(l => (
             <span key={l.key} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 10.5, color: '#5C6B60' }}><span style={sx(l.swatch)} />{l.label}</span>
           ))}
           <div style={{ width: 1, height: 20, background: '#E0D6C2' }} />
           <div style={{ display: 'flex', gap: 3, background: '#EFE6D4', borderRadius: 7, padding: 3 }}>
             {v.gtModeChips.map(mc => <button key={mc.key} onClick={mc.onClick} style={sx(mc.style)}>{mc.label}</button>)}
           </div>
+          {ctx && v.gtActMode ? <button type="button" data-testid="gantt-crit-toggle" aria-pressed={critOn} onClick={() => ctx.setAn('risk', { ganttColor: critOn ? null : 'crit' })} title={tr('gantt.crit_toggle_title')} style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid ' + (critOn ? '#D9482B' : '#D8CDB8'), background: critOn ? '#D9482B' : 'transparent', color: critOn ? '#FFF3E8' : '#5C6B60', cursor: 'pointer' }}>{tr('gantt.crit_toggle')}</button> : null}
           {v.gtHasWbs ? <button onClick={v.gtWbsToggle} style={sx(v.gtWbsStyle)}>{v.gtWbsLabel}</button> : null}
           {v.gtTlMode ? (
             <div style={{ display: 'flex', gap: 3, background: '#EFE6D4', borderRadius: 7, padding: 3 }} data-testid="tl-style">
@@ -135,7 +143,7 @@ export default function GanttTab({ v }) {
                   </div>
                 </div>
 
-                {v.gtRows.map(r => r.isGroup ? (
+                {rows.map(r => r.isGroup ? (
                   <div key={r.key} onClick={r.onClick} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
                     <div style={{ position: 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: '#EFE6D4', borderRight: '2px solid #D8CDB8', borderBottom: '1px solid #E0D6C2' }}>
                       <span style={{ width: v.gtGrpNameW, flex: 'none', display: 'flex', alignItems: 'baseline', gap: 7, padding: '0 6px 0 10px', minWidth: 0 }}>
@@ -250,4 +258,10 @@ export default function GanttTab({ v }) {
       </div>
     </div>
   );
+  return critOn ? (
+    <div style={{ display: 'flex', height: '100%', minHeight: 0 }}>
+      <div style={{ flex: 1, minWidth: 0 }}>{body}</div>
+      <CritPanel ctx={ctx} src={csrc} />
+    </div>
+  ) : body;
 }
