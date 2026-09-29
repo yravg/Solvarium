@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { openDb, migrate } from '../../server/db/migrate.mjs';
-import { importProject, archiveProject, unarchiveProject, planStatus, auditLog } from '../../server/plans.mjs';
+import { importProject, archiveProject, unarchiveProject, planStatus, auditLog, setPlan, isReadOnly } from '../../server/plans.mjs';
 import { Worker } from 'worker_threads';
 
 let fails = 0;
@@ -93,6 +93,25 @@ const account = (db, name = 'Org') => Number(db.prepare('INSERT INTO accounts (n
   ok(db.prepare('SELECT count(*) n FROM projects').get().n === 2, 'exactly one new project');
   const log = auditLog(db, acc).slice(1);
   ok(log.length === 2 && log.filter(r => r.result === 'allow').length === 1 && log.filter(r => r.result === 'refuse').length === 1, 'the audit shows one allow and one refuse');
+}
+
+console.log('downgrade (T-14-09)');
+{
+  const db = fresh('c.db');
+  const acc = account(db);
+  const up = setPlan(db, { accountId: acc, user: 'ana', tier: 'pro', now: MON });
+  const imp = (short) => importProject(db, { accountId: acc, user: 'ana', identity: { short }, now: MON });
+  ok(up.readOnlyIds.length === 0 && ['A', 'B', 'C', 'D'].every(s => imp(s).allow), 'on Pro, four projects import');
+  const down = setPlan(db, { accountId: acc, user: 'ana', tier: 'free', now: MON });
+  ok(down.readOnlyIds.join() === '3,4' && isReadOnly(db, 3) && isReadOnly(db, 4) && !isReadOnly(db, 1), 'downgrade to free: the two newest are read-only, the first two stay writable');
+  ok(db.prepare('SELECT count(*) n FROM projects WHERE account_id = ?').get(acc).n === 4, 'no project is deleted');
+  const rev = imp('C');
+  ok(!rev.allow && /read-only/.test(rev.message), 'a new revision of a read-only project is refused');
+  ok(!imp('E').allow, 'a fifth project is refused (4 active on a 2 limit)');
+  archiveProject(db, { accountId: acc, user: 'ana', projectId: 1, now: MON });
+  ok(isReadOnly(db, 4) && !isReadOnly(db, 3), 'archiving one frees one read-only project');
+  ok(auditLog(db, acc).some(r => r.action === 'plan' && r.subject === 'free' && /2 project\(s\) read-only/.test(r.message)), 'the plan change is in the audit');
+  ok(setPlan(db, { accountId: acc, user: 'ana', tier: 'pro', now: MON }).readOnlyIds.length === 0 && !isReadOnly(db, 4), 'upgrading again makes every active project writable');
 }
 
 dbs.forEach(d => d.close());
