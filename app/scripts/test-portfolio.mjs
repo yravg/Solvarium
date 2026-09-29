@@ -1,7 +1,7 @@
 // Portfolio suite: snapshot shape and values (src/portfolio/schema.js, portfolioRow). Usage: npm run test:portfolio
 import * as E from '../src/engine/engine.js';
 import { createStore } from '../src/projects/store.js';
-import { portfolioRow } from '../src/analysis/reports/portfolio.js';
+import { portfolioRow, sortBy } from '../src/analysis/reports/portfolio.js';
 import { SNAPSHOT_FIELDS, TREND_MAX, makeSnapshot, failedSnapshot, checkSnapshot } from '../src/portfolio/schema.js';
 
 let fails = 0;
@@ -65,6 +65,14 @@ console.log('store portfolio API');
   ok(seen.join() === '1/2,2/2', 'progress count per project: ' + seen.join(' '));
   m.setItem(PF, '{broken');
   ok((await s.portfolio()).snapshots.length === 2, 'a corrupt cache is ignored and rebuilt'); }
+
+console.log('column sort');
+{ const R = [{ name: 'b', score: '78.0', slip: '+11 wd', p80: '12/12/2024', at: '15/10/2024 08:00', rag: 'amber' }, { name: 'A', score: 88, slip: '−2 wd', p80: null, at: '02/09/2024 08:55', rag: 'green' }, { name: 'c', error: 'x' }, { name: 'd', score: 69, slip: '+3 wd', p80: '28/01/2025', at: '09/09/2024 11:20', rag: 'red' }];
+  const names = (k, d) => sortBy(R, k, d).map(r => r.name).join('');
+  ok(names('name', 1) === 'Abdc' && names('name', -1) === 'dbAc', 'name ↑ / ↓, the unreadable row last either way');
+  ok(names('score', 1) === 'dbAc' && names('slip', -1) === 'bdAc', 'score and slip sort as numbers ("78.0", "−2 wd")');
+  ok(names('p80', 1) === 'bdAc' && names('at', -1) === 'bdAc', 'P80 and update dates sort by date; no simulation last');
+  ok(sortBy(R, 'rag', 1) === R && names('rag', -1) === 'Abdc', 'RAG ↑ keeps the default order; ↓ green first'); }
 
 console.log('Portfolio tab (server render)');
 { const { build } = await import('esbuild');
