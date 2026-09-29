@@ -1,0 +1,100 @@
+import React, { useEffect, useState } from 'react';
+import { tr } from '../i18n/index.js';
+import { PLANS } from './plans.js';
+import { billing, tierOf, PLAN_EVENT } from './checkout.js';
+
+// Pricing and Billing (T-13-02), shown in the help overlay. Checkout runs on the sandbox provider:
+// no card is taken and no money moves until decision D3 picks a hosted provider.
+const day = (iso) => (iso ? String(iso).slice(0, 10) : '');
+const money = (cents, cur) => (cents / 100).toFixed(2) + ' ' + (cur || '');
+
+// Re-read the subscription whenever any screen changes the plan.
+function useSubscription(provider) {
+  const [sub, setSub] = useState(() => provider.subscription());
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const on = () => setSub(provider.subscription());
+    window.addEventListener(PLAN_EVENT, on);
+    return () => window.removeEventListener(PLAN_EVENT, on);
+  }, [provider]);
+  return [sub, () => setSub(provider.subscription())];
+}
+
+const SandboxNote = () => <div className="card" data-testid="billing-sandbox" style={{ background: '#F5E9CC', borderColor: '#E3CD98', fontSize: 11.5 }}>{tr('billing.sandbox_note')}</div>;
+
+export function Pricing({ provider = billing(), onBilling }) {
+  const [sub, refresh] = useSubscription(provider);
+  const [email, setEmail] = useState('');
+  const [step, setStep] = useState(null); // null | 'pay' | 'done'
+  const tier = tierOf(sub);
+  const pay = async () => { const r = await provider.checkout({ tier: 'pro', email }); refresh(); if (r.ok) setStep('done'); };
+  const card = (key, price, lines, action) => (
+    <div className="card" data-testid={'plan-' + key} style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '12px 14px', borderColor: tier === key ? 'var(--accent)' : undefined }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}><b style={{ fontSize: 15 }}>{tr('billing.plan_' + key)}</b>{tier === key ? <span className="tag">{tr('billing.current')}</span> : null}</div>
+      <b className="mono" style={{ fontSize: 18 }}>{price}</b>
+      {lines.map(l => <span key={l} className="cap">{l}</span>)}
+      <div style={{ flexGrow: 1 }} />
+      {action}
+    </div>
+  );
+  const pro = PLANS.pro;
+  return (
+    <div data-testid="pricing" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <SandboxNote />
+      <span style={{ fontSize: 12.5 }}>{tr('billing.every_feature')}</span>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
+        {card('free', '0', [tr('billing.free_slots', { n: PLANS.free.activeLimit, a: PLANS.free.archivesPerWeek })], null)}
+        {card('pro', pro.price + ' ' + pro.currency + ' / ' + tr('billing.month'), [tr('billing.pro_slots'), tr('billing.draft_price')],
+          tier === 'pro' ? <button className="btn sm" type="button" onClick={onBilling}>{tr('billing.manage')}</button>
+            : <button className="btn primary sm" type="button" data-testid="pricing-upgrade" onClick={() => setStep('pay')}>{tr('projects.upgrade')}</button>)}
+        {card('team', '—', [tr('billing.team_later')], null)}
+      </div>
+      {step === 'pay' && tier !== 'pro' ? (
+        <div className="card" data-testid="checkout" style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '12px 14px', maxWidth: 460 }}>
+          <b>{tr('billing.checkout_title', { price: pro.price + ' ' + pro.currency })}</b>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 3 }}><span className="lbl">{tr('billing.email')}</span>
+            <input type="email" value={email} onChange={e => setEmail(e.target.value)} style={{ font: 'inherit', padding: '6px 9px', border: '1px solid var(--line)', borderRadius: 8 }} /></label>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button className="btn primary sm" type="button" data-testid="checkout-pay" onClick={pay}>{tr('billing.pay_sandbox')}</button>
+            <button className="btn ghost sm" type="button" onClick={() => setStep(null)}>{tr('projects.cancel')}</button>
+          </div>
+        </div>
+      ) : null}
+      {step === 'done' && tier === 'pro' ? <div className="card" data-testid="checkout-done" style={{ fontSize: 12.5 }}>{tr('billing.upgraded')}</div> : null}
+    </div>
+  );
+}
+
+export function Billing({ provider = billing() }) {
+  const [sub, refresh] = useSubscription(provider);
+  const tier = tierOf(sub);
+  const invoices = provider.invoices();
+  const act = (fn) => async () => { await fn(); refresh(); };
+  return (
+    <div data-testid="billing" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <SandboxNote />
+      <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 3, flexGrow: 1 }}>
+          <b data-testid="billing-plan">{tr('billing.plan_' + tier)}</b>
+          <span className="cap" data-testid="billing-status">{tier === 'free' ? tr('billing.free_slots', { n: PLANS.free.activeLimit, a: PLANS.free.archivesPerWeek })
+            : sub.cancelAtPeriodEnd ? tr('billing.ends_on', { date: day(sub.renewsAt) }) : tr('billing.renews_on', { date: day(sub.renewsAt) })}</span>
+        </div>
+        {tier === 'pro' ? (sub.cancelAtPeriodEnd
+          ? <button className="btn sm" type="button" data-testid="billing-resume" onClick={act(() => provider.resume())}>{tr('billing.resume')}</button>
+          : <button className="btn ghost sm" type="button" data-testid="billing-cancel" onClick={act(() => provider.cancel())}>{tr('billing.cancel_period_end')}</button>) : null}
+      </div>
+      {tier === 'pro' && sub.cancelAtPeriodEnd ? <span className="cap">{tr('billing.cancel_effect')}</span> : null}
+      <div className="lbl">{tr('billing.invoices')}</div>
+      {invoices.length ? (
+        <table className="mono" data-testid="billing-invoices" style={{ fontSize: 12, borderCollapse: 'collapse' }}>
+          <tbody>{invoices.map(i => (
+            <tr key={i.id} data-testid={'invoice-' + i.id} style={{ borderBottom: '1px solid var(--line)' }}>
+              <td style={{ padding: '4px 8px' }}>{day(i.issuedAt)}</td><td style={{ padding: '4px 8px' }}>{i.id}</td>
+              <td style={{ padding: '4px 8px', textAlign: 'right' }}>{money(i.amountCents, i.currency)}</td><td style={{ padding: '4px 8px' }}>{tr('billing.paid')}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      ) : <span className="cap">{tr('billing.no_invoices')}</span>}
+    </div>
+  );
+}
