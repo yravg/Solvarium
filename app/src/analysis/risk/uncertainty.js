@@ -12,6 +12,15 @@ export function withFallback(range, a) {
   return { ...range, o: num(range && range.o) ?? ml, ml, p: num(range && range.p) ?? ml, dist: (range && range.dist) || 'tri' };
 }
 
+// Starter templates (percent of ML). Round illustrative spreads, not calibrated benchmarks; 'custom' takes typed values.
+export const TEMPLATES = [
+  { id: 'marine', lo: 0.9, hi: 1.5 },
+  { id: 'civil', lo: 0.9, hi: 1.3 },
+  { id: 'mep', lo: 0.95, hi: 1.2 },
+  { id: 'procure', lo: 0.95, hi: 1.4 },
+  { id: 'custom', lo: 0.9, hi: 1.4 },
+];
+
 // Percent template → days: O = ML × lo, P = ML × hi (0.1 d). Skips complete, LOE and short activities.
 export function expandTemplate(project, { lo = 0.9, hi = 1.4, minDur = 3, filter, basis = 'template' } = {}) {
   const out = {};
