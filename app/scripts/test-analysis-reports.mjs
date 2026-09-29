@@ -166,6 +166,10 @@ console.log('screens render (real project)');
       let html = '';
       try { html = M.renderToString(M.createElement(M[k], { ctx })); } catch (e) { html = 'THROW ' + e.message; }
       ok(!html.startsWith('THROW') && html.length > 200, `${demo ? 'demo' : 'real'} ${k} renders${html.startsWith('THROW') ? ': ' + html : ''}`);
+      if (k === 'Reports') {
+        const pv = M.renderToString(M.createElement(M.Reports, { ctx: { ...ctx, an: { reports: { preview: { key: 'dcma', html: '<p>x</p>' } } } } }));
+        ok(/data-testid="report-preview"/.test(pv) && /srcDoc|srcdoc/i.test(pv), `${demo ? 'demo' : 'real'} Reports shows the print preview dialog`);
+      }
       if (!demo && k === 'Reports') ok(/Update 2/.test(html) && /cite/.test(html) && !/Riverside · 30/.test(html), 'real Reports shows the open revision, cited, no demo text');
     }
   }
