@@ -65,7 +65,7 @@ export function RegisterPanel({ ctx, st, edit, onEdit, style }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '0px 14px 10px 14px' }} data-testid="risk-proposed">
         {props.map(p => <div key={p.id + p.text} style={{ display: 'grid', gridTemplateColumns: '44px 150px minmax(0, 1fr) 110px auto', gap: 8, alignItems: 'center', height: 28, padding: '0px 6px 0px 10px', border: '1px dashed #D9B868', borderRadius: 7, background: '#FDF7E8', fontSize: 11 }}>
           <b className="mono" style={{ color: '#9A6E12' }}>{p.id}</b><span className="tag sm">{p.kind}</span><span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={p.text}>{p.text}</span><span className="mono" style={{ color: '#5C6B60' }}>{shown(p)}</span>
-          <div style={{ display: 'flex', gap: 4 }}><button className="btn primary sm" type="button" style={{ height: 22, boxShadow: 'none' }} onClick={() => decide(p, true)}>{tr('risk.accept')}</button><button className="btn cream ghost sm" type="button" style={{ height: 22 }} onClick={() => decide(p, false)}>{tr('risk.reject')}</button></div></div>)}
+          <div style={{ display: 'flex', gap: 4 }}><button className="btn primary sm" type="button" style={{ height: 22, boxShadow: 'none' }} onClick={() => decide(p, true)}>{tr('risk.accept')}</button>{onEdit ? <button className="btn cream sm" type="button" style={{ height: 22 }} onClick={() => onEdit({ proposal: p })}>{tr('risk.edit_then_accept')}</button> : null}<button className="btn cream ghost sm" type="button" style={{ height: 22 }} onClick={() => decide(p, false)}>{tr('risk.reject')}</button></div></div>)}
         {!props.length ? <div className="cap">{tr('risk.no_open_proposals')}</div> : null}
       </div>
     </div>
@@ -105,14 +105,21 @@ export function Heatmap({ ctx, st }) {
 
 const L = ({ l, children, w }) => <label style={{ display: 'flex', flexDirection: 'column', gap: 2, width: w, fontSize: 11 }}><span className="lbl">{l}</span>{children}</label>;
 const BLANK = { title: '', acts: [], prob: 30, postProb: 30, o: 1, ml: 3, p: 6, cost: 0, mitigationCost: 0, owner: '', due: '', mitigation: '', status: 'accepted' };
+// id: a register id, 'new', or { proposal } for Edit then accept (the proposal enters the register on Save only).
 function Editor({ ctx, st, id, onClose }) {
-  const orig = id === 'new' ? null : st.register.find(r => r.id === id);
+  const prop = id && id.proposal;
+  const orig = id === 'new' || prop ? null : st.register.find(r => r.id === id);
   const next = 'R-' + String(Math.max(0, ...st.register.map(r => +String(r.id).replace(/\D/g, '') || 0)) + 1).padStart(2, '0');
-  const [r, setR] = useState(orig ? { ...orig } : { ...BLANK, id: next });
+  const [r, setR] = useState(orig ? { ...orig } : prop ? { ...acceptProposal(st.register, prop).pop(), actsShown: prop.actsShown } : { ...BLANK, id: next });
   const ids = ctx.project ? new Set(ctx.project.activities.map(a => a.id)) : null;
   const err = validateRisk(r, ids);
   const f = (k, num) => ({ value: Array.isArray(r[k]) ? r[k].join(' ') : r[k] ?? '', onChange: e => setR({ ...r, [k]: k === 'acts' ? e.target.value.split(/[\s,]+/).filter(Boolean) : num ? (e.target.value === '' ? null : +e.target.value) : e.target.value, ...(k === 'acts' ? { actsShown: undefined } : {}) }) });
-  const save = () => { if (err) return; setReg(ctx, orig ? st.register.map(x => (x.id === id ? r : x)) : [...st.register, r]); onClose(); };
+  const save = () => {
+    if (err) return;
+    const register = orig ? st.register.map(x => (x.id === id ? r : x)) : [...st.register, r];
+    if (prop) { ctx.setAn('risk', { register, decided: { ...((ctx.an.risk && ctx.an.risk.decided) || {}), [prop.text]: 'accepted' } }); ctx.toast(tr('risk.proposed_risk_accepted_into_the')); } else setReg(ctx, register);
+    onClose();
+  };
   return (
     <div className="panel" style={{ padding: '8px 14px 10px 14px' }} data-testid="risk-editor">
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}><span className="lbl">{orig ? tr('risk.edit_2', { id: r.id }) : tr('risk.new_risk', { id: r.id })}</span><div style={{ flexGrow: 1 }} />
@@ -162,7 +169,7 @@ export default function Register({ ctx }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 360px', gridTemplateRows: 'auto minmax(0, 1fr)', gap: 10, padding: '10px 14px 12px 14px', flexGrow: 1, minHeight: 0 }}>
         <div style={{ gridColumn: '1 / 3', display: 'flex', flexDirection: 'column', gap: 10 }}>
           <PrePost ctx={ctx} st={st} />
-          {editing ? <Editor key={editing} ctx={ctx} st={st} id={editing} onClose={() => setEditing(null)} /> : null}
+          {editing ? <Editor key={editing.proposal ? 'prop:' + editing.proposal.text : editing} ctx={ctx} st={st} id={editing} onClose={() => setEditing(null)} /> : null}
         </div>
         <RegisterPanel ctx={ctx} st={st} edit onEdit={setEditing} />
         <Heatmap ctx={ctx} st={st} />
