@@ -2217,4 +2217,12 @@ export default {
   'export.finding_missing_resource': "Resources not in the version, assignment left out",
   'export.finding_code_length': "Activity IDs longer than 40 characters",
   'export.finding_text_cleaned': "Tabs or line breaks in names, replaced by spaces",
+  'export.rt_ok': "Round trip matches: {n} activities re-imported with zero differences.",
+  'export.rt_diff': "{n} differences across {m} activities after re-import.",
+  'export.rt_unreadable': "The exported file could not be read back.",
+  'export.rt_activity': "ACTIVITY",
+  'export.rt_field': "FIELD",
+  'export.rt_source': "VERSION",
+  'export.rt_file': "EXPORTED FILE",
+  'export.rt_run': "Check round trip",
 };
