@@ -6,6 +6,7 @@ import { ldDate, claimStatus, wdBetweenIso, loadRegister, saveRegister, blankReg
 import { writeXlsx, download } from '../../../analysis/forensics/xlsx.js';
 import { dmy, dm, fin, wdDiff, finishIso, milestoneIds } from '../../../analysis/forensics/rev.js';
 import { EOT_REGISTER } from '../../../analysis/forensics/demo.js';
+import { tr } from '../../../i18n/index.js';
 
 const G = 'minmax(0,1fr) 76px 70px 72px 50px 80px';
 const statusTag = (c) => { const s = claimStatus(c); return <span className={'tag sm ' + (s === 'in time' ? 'ok' : 'bad')}>{s}</span>; };
@@ -26,11 +27,11 @@ export function EotPanel({ ctx, reg, fc, last, onEdit, onExport }) {
   const [main, ...rest] = withLd;
   return (
     <div className="panel t-eot" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
-      <div className="ph"><span className="lbl">Contract / EoT register</span><span className="cap">read-only to schedule calculations</span><div style={{ flexGrow: 1 }} />
-        <button className="btn sm" type="button" onClick={onEdit}>＋ Claim</button><button className="btn ghost sm" type="button" onClick={onExport}>Export</button>
+      <div className="ph"><span className="lbl">{tr('forensics.contract_eot_register')}</span><span className="cap">{tr('forensics.read_only_to_schedule_calculations')}</span><div style={{ flexGrow: 1 }} />
+        <button className="btn sm" type="button" onClick={onEdit}>{tr('forensics.claim')}</button><button className="btn ghost sm" type="button" onClick={onExport}>{tr('forensics.export')}</button>
       </div>
       <div style={{ overflow: 'auto', minHeight: 0, flexShrink: 1 }}>
-        <div className="r h" style={{ gridTemplateColumns: G, columnGap: 6, padding: '0 10px', letterSpacing: '.05em' }}><span>Milestone</span><span>Contract date</span><span style={{ textAlign: 'right' }}>EoT claimed</span><span style={{ textAlign: 'right' }}>EoT awarded</span><span>Notice ref</span><span>Time-bar</span></div>
+        <div className="r h" style={{ gridTemplateColumns: G, columnGap: 6, padding: '0 10px', letterSpacing: '.05em' }}><span>{tr('forensics.milestone')}</span><span>{tr('forensics.contract_date')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.eot_claimed')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.eot_awarded')}</span><span>{tr('forensics.notice_ref')}</span><span>{tr('forensics.time_bar')}</span></div>
         {ms.map(m => (
           <React.Fragment key={m.id}>
             <div className="r" style={{ gridTemplateColumns: G, columnGap: 6, padding: '0 10px', background: '#F6F0E2', fontWeight: 600 }}><span>{m.id} {m.name}</span><span className="num">{dmy(m.contract)}</span><span /><span /><span /><span className="mono mut" style={{ fontSize: 9.5 }}>{m.ld || ''}</span></div>
@@ -47,33 +48,33 @@ export function EotPanel({ ctx, reg, fc, last, onEdit, onExport }) {
             })}
           </React.Fragment>
         ))}
-        {!ms.length ? <div className="foot">No contract milestones yet. Add them in Forensics → EoT register.</div> : null}
-        {excluded.map(({ m, c }, k) => <div key={k} style={{ padding: '6px 12px 0', fontSize: 10.5, color: '#B23A20' }}>{c.ev} · notice {c.notice || '—'}{c.noticeDays != null ? ' served ' + c.noticeDays + ' days after the event, limit ' + c.limitDays + ' days' : ' marked ' + claimStatus(c)} · excluded from the {m.id} LD date.</div>)}
+        {!ms.length ? <div className="foot">{tr('forensics.no_contract_milestones_yet_add_them_in')}</div> : null}
+        {excluded.map(({ m, c }, k) => <div key={k} style={{ padding: '6px 12px 0', fontSize: 10.5, color: '#B23A20' }}>{tr('forensics.notice_excluded_from_the_ld_date', { ev: c.ev, v1: c.notice || '—', v2: c.noticeDays != null ? tr('forensics.served_days_after_the_event_limit_days', { noticeDays: c.noticeDays, limitDays: c.limitDays }) : ' marked ' + claimStatus(c), id: m.id })}</div>)}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 12px 12px', flexGrow: 1, minHeight: 0 }}>
         {main ? (() => {
           const l = ldDate(main), p = past(main);
           return (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 5, padding: '10px 12px', border: '1px solid #14332C', borderRadius: 9, background: '#FFFDF6' }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}><span className="lbl">{main.id} · LD date</span><b style={{ fontSize: 20, letterSpacing: '-.3px' }} className="mono">{fin(l.iso)}</b><div style={{ flexGrow: 1 }} /><span className="tag sm">from register</span></div>
-              <span className="mono" style={{ fontSize: 11, color: '#3E4B41' }}>= contract {fin(main.contract)} + {l.awarded} wd awarded{l.counted.length ? ' (' + l.counted.map(c => c.ev + ' ' + c.awarded).join(' + ') + ')' : ''}</span>
-              {l.excluded.map(c => <span key={c.ev} style={{ fontSize: 11, color: '#B23A20' }}>{c.ev} marked {claimStatus(c)} · LD date unchanged at {dmy(l.iso)}</span>)}
-              {l.pending.map(c => <span key={c.ev} style={{ fontSize: 11, color: '#8A8264' }}>{c.ev} pending · not counted until awarded</span>)}
-              {fc[main.id] ? <span style={{ fontSize: 11, color: '#3E4B41' }}>{ctx.isDemo ? 'rev 07' : last ? last.label : ''} forecast {fin(fc[main.id])} · <b className={p > 0 ? 'up' : 'dn'}>{p > 0 ? p + ' wd past the LD date' : 'within the LD date'}</b></span> : null}
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}><span className="lbl">{tr('forensics.ld_date', { id: main.id })}</span><b style={{ fontSize: 20, letterSpacing: '-.3px' }} className="mono">{fin(l.iso)}</b><div style={{ flexGrow: 1 }} /><span className="tag sm">{tr('forensics.from_register')}</span></div>
+              <span className="mono" style={{ fontSize: 11, color: '#3E4B41' }}>{tr('forensics.contract_wd_awarded', { v0: fin(main.contract), awarded: l.awarded, v2: l.counted.length ? ' (' + l.counted.map(c => c.ev + ' ' + c.awarded).join(' + ') + ')' : '' })}</span>
+              {l.excluded.map(c => <span key={c.ev} style={{ fontSize: 11, color: '#B23A20' }}>{tr('forensics.marked_ld_date_unchanged_at', { ev: c.ev, v1: claimStatus(c), v2: dmy(l.iso) })}</span>)}
+              {l.pending.map(c => <span key={c.ev} style={{ fontSize: 11, color: '#8A8264' }}>{tr('forensics.pending_not_counted_until_awarded', { ev: c.ev })}</span>)}
+              {fc[main.id] ? <span style={{ fontSize: 11, color: '#3E4B41' }}>{tr('forensics.forecast', { v0: ctx.isDemo ? 'rev 07' : last ? last.label : '', v1: fin(fc[main.id]) })}{' '}<b className={p > 0 ? 'up' : 'dn'}>{p > 0 ? tr('forensics.wd_past_the_ld_date', { p }) : tr('forensics.within_the_ld_date')}</b></span> : null}
             </div>
           );
         })() : null}
         {rest.map(m => { const l = ldDate(m), p = past(m); return (
           <div key={m.id} style={{ display: 'flex', alignItems: 'baseline', gap: 10, padding: '8px 12px', border: '1px solid #E0D6C2', borderRadius: 9, background: '#FFFDF6' }}>
-            <span className="lbl">{m.id} · LD date</span><b className="mono" style={{ fontSize: 14 }}>{dmy(l.iso)}</b><span className="mono" style={{ fontSize: 10.5, color: '#8A8264' }}>= {dmy(m.contract)} + {l.awarded} wd</span><div style={{ flexGrow: 1 }} />
-            {fc[m.id] ? <span style={{ fontSize: 11, color: p > 0 ? '#B23A20' : '#2F6B4F' }}>forecast {dm(fc[m.id])} · {Math.max(0, p || 0)} wd past</span> : null}
+            <span className="lbl">{tr('forensics.ld_date', { id: m.id })}</span><b className="mono" style={{ fontSize: 14 }}>{dmy(l.iso)}</b><span className="mono" style={{ fontSize: 10.5, color: '#8A8264' }}>= {dmy(m.contract)} + {l.awarded} wd</span><div style={{ flexGrow: 1 }} />
+            {fc[m.id] ? <span style={{ fontSize: 11, color: p > 0 ? '#B23A20' : '#2F6B4F' }}>{tr('forensics.forecast_wd_past', { v0: dm(fc[m.id]), v1: Math.max(0, p || 0) })}</span> : null}
           </div>
         ); })}
         <div style={{ flexGrow: 1 }} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 5, padding: '8px 12px', borderRadius: 8, background: '#F6F0E2', fontSize: 10.5, lineHeight: 1.5, color: '#5C6B60' }}>
-          <span>Contract dates are typed from the contract, never computed from the schedule. LD date = contract date + EoT awarded; time-barred or non-compliant claims are excluded.</span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>Feeds CPLI, Time–Cost and Risk exposure at <span className="mono" style={{ color: '#16261F' }}>‹LD rate›</span><span className="tag sm warn">placeholder rate</span></span>
-          <span className="mono" style={{ fontSize: 10, color: '#8A8264' }}>set in Project setup by the planner / contract engineer · demo value on demo projects</span>
+          <span>{tr('forensics.contract_dates_are_typed_from_the')}</span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>{tr('forensics.feeds_cpli_time_cost_and_risk_exposure')}{' '}<span className="mono" style={{ color: '#16261F' }}>{tr('forensics.ld_rate')}</span><span className="tag sm warn">{tr('forensics.placeholder_rate')}</span></span>
+          <span className="mono" style={{ fontSize: 10, color: '#8A8264' }}>{tr('forensics.set_in_project_setup_by_the_planner')}</span>
         </div>
       </div>
     </div>
@@ -83,7 +84,7 @@ export function EotPanel({ ctx, reg, fc, last, onEdit, onExport }) {
 export function useRegister(ctx) {
   const key = projectKey(ctx);
   const [reg, setReg] = useState(() => (ctx.isDemo ? EOT_REGISTER : loadRegister(key) || blankRegister()));
-  const save = (r) => { setReg(r); if (!ctx.isDemo && !saveRegister(key, r)) ctx.toast('Could not save the register in this browser'); };
+  const save = (r) => { setReg(r); if (!ctx.isDemo && !saveRegister(key, r)) ctx.toast(tr('forensics.could_not_save_the_register_in_this')); };
   return [reg, save];
 }
 export const exportRegister = (reg, name) => download((name || 'eot-register') + '.xlsx', writeXlsx([{ name: 'EoT register', rows: eotRows(reg) }]), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
@@ -101,50 +102,50 @@ export default function EotRegister({ ctx }) {
   const setMs = (i, patch) => save({ ...reg, milestones: reg.milestones.map((m, k) => (k === i ? { ...m, ...patch } : m)) });
   const setClaim = (i, j, patch) => setMs(i, { claims: reg.milestones[i].claims.map((c, k) => (k === j ? { ...c, ...patch } : c)) });
   const num = (v) => (v === '' ? null : Number(v));
-  if (!demo && loading) return <div className="fx"><div className="panel" style={{ padding: 14 }}><span className="cap">Loading revisions…</span></div></div>;
+  if (!demo && loading) return <div className="fx"><div className="panel" style={{ padding: 14 }}><span className="cap">{tr('forensics.loading_revisions')}</span></div></div>;
   return (
     <div className="fx" data-testid="fx-eot">
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 500px', gap: 10, flexGrow: 1, minHeight: 0 }}>
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
-          <div className="ph"><span className="lbl">Edit register</span><span className="cap">contract milestones and claims · typed from the contract and the notices</span><div style={{ flexGrow: 1 }} />
-            {demo ? <span className="tag sm warn">demo · read-only</span> : <button className="btn sm" type="button" onClick={() => save({ ...reg, milestones: [...reg.milestones, { id: 'M' + String((reg.milestones.length + 1) * 10).padStart(3, '0'), name: '', act: '', contract: '', ld: '', claims: [] }] })}>＋ Milestone</button>}
+          <div className="ph"><span className="lbl">{tr('forensics.edit_register')}</span><span className="cap">{tr('forensics.contract_milestones_and_claims_typed')}</span><div style={{ flexGrow: 1 }} />
+            {demo ? <span className="tag sm warn">{tr('forensics.demo_read_only')}</span> : <button className="btn sm" type="button" onClick={() => save({ ...reg, milestones: [...reg.milestones, { id: 'M' + String((reg.milestones.length + 1) * 10).padStart(3, '0'), name: '', act: '', contract: '', ld: '', claims: [] }] })}>{tr('forensics.milestone_2')}</button>}
           </div>
           <div style={{ overflow: 'auto', minHeight: 0 }}>
-            <div className="r h" style={{ gridTemplateColumns: EG }}><span>ID</span><span>Name</span><span>Schedule activity</span><span>Contract date</span><span>LD type</span><span /></div>
+            <div className="r h" style={{ gridTemplateColumns: EG }}><span>ID</span><span>{tr('forensics.name')}</span><span>{tr('forensics.schedule_activity')}</span><span>{tr('forensics.contract_date')}</span><span>{tr('forensics.ld_type')}</span><span /></div>
             {reg.milestones.map((m, i) => (
               <React.Fragment key={i}>
                 <div className="r" style={{ gridTemplateColumns: EG, height: 30, background: '#F6F0E2' }}>
-                  <input className="inp cellin" aria-label="Milestone id" value={m.id} disabled={demo} onChange={e => setMs(i, { id: e.target.value })} />
-                  <input className="inp cellin" aria-label="Milestone name" value={m.name} disabled={demo} onChange={e => setMs(i, { name: e.target.value })} />
-                  <select className="inp cellin" aria-label="Linked activity" value={m.act} disabled={demo} onChange={e => setMs(i, { act: e.target.value })}>
-                    <option value="">— not linked —</option>
+                  <input className="inp cellin" aria-label={tr('forensics.milestone_id')} value={m.id} disabled={demo} onChange={e => setMs(i, { id: e.target.value })} />
+                  <input className="inp cellin" aria-label={tr('forensics.milestone_name')} value={m.name} disabled={demo} onChange={e => setMs(i, { name: e.target.value })} />
+                  <select className="inp cellin" aria-label={tr('forensics.linked_activity')} value={m.act} disabled={demo} onChange={e => setMs(i, { act: e.target.value })}>
+                    <option value="">{tr('forensics.not_linked')}</option>
                     {acts.filter(a => msIds.has(a.id)).map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}
-                    <optgroup label="all activities">{acts.filter(a => !msIds.has(a.id)).map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}</optgroup>
+                    <optgroup label={tr('forensics.all_activities')}>{acts.filter(a => !msIds.has(a.id)).map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}</optgroup>
                   </select>
-                  <input className="inp cellin" type="date" aria-label="Contract date" value={m.contract} disabled={demo} onChange={e => setMs(i, { contract: e.target.value })} />
-                  <input className="inp cellin" aria-label="LD type" value={m.ld || ''} disabled={demo} onChange={e => setMs(i, { ld: e.target.value })} placeholder="whole-works LD" />
-                  {demo ? <span /> : <button className="btn ghost sm" type="button" title="Remove milestone" onClick={() => save({ ...reg, milestones: reg.milestones.filter((_, k) => k !== i) })}>×</button>}
+                  <input className="inp cellin" type="date" aria-label={tr('forensics.contract_date')} value={m.contract} disabled={demo} onChange={e => setMs(i, { contract: e.target.value })} />
+                  <input className="inp cellin" aria-label={tr('forensics.ld_type')} value={m.ld || ''} disabled={demo} onChange={e => setMs(i, { ld: e.target.value })} placeholder={tr('forensics.whole_works_ld')} />
+                  {demo ? <span /> : <button className="btn ghost sm" type="button" title={tr('forensics.remove_milestone')} onClick={() => save({ ...reg, milestones: reg.milestones.filter((_, k) => k !== i) })}>×</button>}
                 </div>
-                <div className="r h" style={{ gridTemplateColumns: CG, height: 20 }}><span /><span>Event</span><span>Claimed wd</span><span>Awarded wd</span><span>Notice</span><span>Notice d</span><span>Limit d</span><span>Status</span><span /></div>
+                <div className="r h" style={{ gridTemplateColumns: CG, height: 20 }}><span /><span>{tr('forensics.event')}</span><span>{tr('forensics.claimed_wd')}</span><span>{tr('forensics.awarded_wd')}</span><span>{tr('forensics.notice')}</span><span>{tr('forensics.notice_d')}</span><span>{tr('forensics.limit_d')}</span><span>{tr('forensics.status')}</span><span /></div>
                 {(m.claims || []).map((c, j) => (
                   <div key={j} className="r" style={{ gridTemplateColumns: CG, height: 28 }}>
                     <span />
-                    <input className="inp cellin" aria-label="Event" value={c.ev} disabled={demo} onChange={e => setClaim(i, j, { ev: e.target.value })} />
-                    <input className="inp cellin" type="number" min="0" aria-label="EoT claimed" value={c.claimed ?? ''} disabled={demo} onChange={e => setClaim(i, j, { claimed: num(e.target.value) })} />
-                    <input className="inp cellin" type="number" min="0" aria-label="EoT awarded" placeholder="pending" value={c.awarded ?? ''} disabled={demo} onChange={e => setClaim(i, j, { awarded: num(e.target.value) })} />
-                    <input className="inp cellin" aria-label="Notice ref" value={c.notice || ''} disabled={demo} onChange={e => setClaim(i, j, { notice: e.target.value })} />
-                    <input className="inp cellin" type="number" min="0" aria-label="Notice served after (days)" value={c.noticeDays ?? ''} disabled={demo} onChange={e => setClaim(i, j, { noticeDays: num(e.target.value) })} />
-                    <input className="inp cellin" type="number" min="0" aria-label="Time-bar limit (days)" value={c.limitDays ?? ''} disabled={demo} onChange={e => setClaim(i, j, { limitDays: num(e.target.value) })} />
-                    <select className="inp cellin" aria-label="Status" value={c.status || ''} disabled={demo} onChange={e => setClaim(i, j, { status: e.target.value || undefined })}>
-                      <option value="">{claimStatus({ ...c, status: undefined })} · from dates</option><option value="time-barred">time-barred</option><option value="non-compliant">non-compliant</option>
+                    <input className="inp cellin" aria-label={tr('forensics.event')} value={c.ev} disabled={demo} onChange={e => setClaim(i, j, { ev: e.target.value })} />
+                    <input className="inp cellin" type="number" min="0" aria-label={tr('forensics.eot_claimed')} value={c.claimed ?? ''} disabled={demo} onChange={e => setClaim(i, j, { claimed: num(e.target.value) })} />
+                    <input className="inp cellin" type="number" min="0" aria-label={tr('forensics.eot_awarded')} placeholder={tr('forensics.pending')} value={c.awarded ?? ''} disabled={demo} onChange={e => setClaim(i, j, { awarded: num(e.target.value) })} />
+                    <input className="inp cellin" aria-label={tr('forensics.notice_ref')} value={c.notice || ''} disabled={demo} onChange={e => setClaim(i, j, { notice: e.target.value })} />
+                    <input className="inp cellin" type="number" min="0" aria-label={tr('forensics.notice_served_after_days')} value={c.noticeDays ?? ''} disabled={demo} onChange={e => setClaim(i, j, { noticeDays: num(e.target.value) })} />
+                    <input className="inp cellin" type="number" min="0" aria-label={tr('forensics.time_bar_limit_days')} value={c.limitDays ?? ''} disabled={demo} onChange={e => setClaim(i, j, { limitDays: num(e.target.value) })} />
+                    <select className="inp cellin" aria-label={tr('forensics.status')} value={c.status || ''} disabled={demo} onChange={e => setClaim(i, j, { status: e.target.value || undefined })}>
+                      <option value="">{tr('forensics.from_dates', { v0: claimStatus({ ...c, status: undefined }) })}</option><option value="time-barred">{tr('forensics.time_barred')}</option><option value="non-compliant">{tr('forensics.non_compliant')}</option>
                     </select>
-                    {demo ? <span /> : <button className="btn ghost sm" type="button" title="Remove claim" onClick={() => setMs(i, { claims: m.claims.filter((_, k) => k !== j) })}>×</button>}
+                    {demo ? <span /> : <button className="btn ghost sm" type="button" title={tr('forensics.remove_claim')} onClick={() => setMs(i, { claims: m.claims.filter((_, k) => k !== j) })}>×</button>}
                   </div>
                 ))}
-                {!demo ? <div style={{ padding: '4px 12px 8px' }}><button className="btn ghost sm" type="button" onClick={() => setMs(i, { claims: [...(m.claims || []), { ev: 'EV-' + String((m.claims || []).length + 1).padStart(2, '0'), claimed: null, awarded: null, notice: '' }] })}>＋ Claim on {m.id}</button></div> : null}
+                {!demo ? <div style={{ padding: '4px 12px 8px' }}><button className="btn ghost sm" type="button" onClick={() => setMs(i, { claims: [...(m.claims || []), { ev: 'EV-' + String((m.claims || []).length + 1).padStart(2, '0'), claimed: null, awarded: null, notice: '' }] })}>{tr('forensics.claim_on', { id: m.id })}</button></div> : null}
               </React.Fragment>
             ))}
-            {!reg.milestones.length ? <div className="foot">Add the contract milestones with the dates written in the contract. The schedule never fills this column.</div> : null}
+            {!reg.milestones.length ? <div className="foot">{tr('forensics.add_the_contract_milestones_with_the')}</div> : null}
           </div>
         </div>
         <EotPanel ctx={ctx} reg={reg} fc={fc} last={demo ? null : last} onEdit={() => { if (!demo && reg.milestones.length) setMs(reg.milestones.length - 1, { claims: [...(reg.milestones[reg.milestones.length - 1].claims || []), { ev: 'EV-new', claimed: null, awarded: null, notice: '' }] }); }} onExport={() => exportRegister(reg)} />
