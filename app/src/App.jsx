@@ -55,7 +55,8 @@ import { createStore, catalogEntry, isTutorial, latestCutoff } from './projects/
 import { decodeXERBytes, xerToProject, writeBackXER, writeXER } from './io/xer.js';
 import { p6xmlToProject } from './io/p6xml.js';
 import { mspxmlToProject, isMSPXML } from './io/mspxml.js';
-import { precheck, xmlProblem, noActivities } from './io/importCheck.js';
+import { xmlProblem, noActivities } from './io/importCheck.js';
+import { guardUpload, sizeProblem } from './io/uploadGuard.js';
 import { tr } from './i18n/index.js';
 import { dataCrashError as crashError } from './crash/validate.js';
 const contractError = (a, dur) => !a.contract ? '' : dur > 0 ? tr('data.contract_not_milestone')
@@ -199,9 +200,11 @@ export default class App extends React.Component {
     const ext = (name.match(/\.([^.]+)$/) || [, ''])[1].toLowerCase();
     const t0 = performance.now();
     try {
+      const big = sizeProblem(file.size || 0); // refuse before reading the bytes
+      if (big) throw new Error(big);
       const buf = await file.arrayBuffer();
       const bytes = new Uint8Array(buf);
-      const pre = precheck(bytes, name);
+      const pre = guardUpload(bytes, name);
       if (pre) throw new Error(pre);
       const head = new TextDecoder('latin1').decode(bytes.subarray(0, 4096)).trimStart();
       const isZip = bytes[0] === 0x50 && bytes[1] === 0x4B;

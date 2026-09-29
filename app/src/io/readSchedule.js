@@ -4,7 +4,8 @@
 import { decodeXERBytes, xerToProject, writeXER } from './xer.js';
 import { p6xmlToProject } from './p6xml.js';
 import { mspxmlToProject, isMSPXML } from './mspxml.js';
-import { precheck, xmlProblem, noActivities } from './importCheck.js';
+import { xmlProblem, noActivities } from './importCheck.js';
+import { guardUpload } from './uploadGuard.js';
 import { spiderToProject } from './spider.js';
 import { readGanttWorkbook, ganttToProject, taskSheetToProject } from './xlsxGantt.js';
 import { tr } from '../i18n/index.js';
@@ -13,7 +14,7 @@ import { tr } from '../i18n/index.js';
 export function readSchedule(buf, name = '', opts = {}) {
   const ext = (name.match(/\.([^.]+)$/) || [, ''])[1].toLowerCase();
   const bytes = new Uint8Array(buf);
-  const pre = precheck(bytes, name);
+  const pre = guardUpload(bytes, name);
   if (pre) throw new Error(pre);
   const head = new TextDecoder('latin1').decode(bytes.subarray(0, 4096)).trimStart();
   const isZip = bytes[0] === 0x50 && bytes[1] === 0x4B;
