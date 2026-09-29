@@ -7,6 +7,7 @@ import { MIP_WINDOW } from '../../../analysis/forensics/windows.js';
 import { loadRegister } from '../../../analysis/forensics/eot.js';
 import { finishActivity, dm, dmy, sgn } from '../../../analysis/forensics/rev.js';
 import { TREND } from '../../../analysis/forensics/demo.js';
+import { tr } from '../../../i18n/index.js';
 
 // F17 · trend and forecasting across revisions. No artboard of its own: built from the Windows/Compare panel language.
 const INK = '#14332C', MUT = '#8A8264', UP = '#B4412A', GRID = '#EFE6D4', AMB = '#9A6B12';
@@ -55,16 +56,16 @@ function SCurve({ t, sel, pick }) {
   const s = pts[sel];
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }} data-testid="fx-trend-scurve">
-      <div className="ph"><span className="lbl">S-curve</span><span className="tag sm">{t.basis}</span><span className="cap">completed activities · baseline {t.baseline}</span></div>
+      <div className="ph"><span className="lbl">{tr('forensics.s_curve')}</span><span className="tag sm">{t.basis}</span><span className="cap">{tr('forensics.completed_activities_baseline', { baseline: t.baseline })}</span></div>
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', fontFamily: "'IBM Plex Mono', monospace", fontSize: 10 }}>
         {[0, Math.round(t.total / 2), t.total].map((v, k) => <g key={k}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke={GRID} /><text x={L - 4} y={y(v) + 3} textAnchor="end" fill={MUT}>{v}</text></g>)}
         <polyline points={step.map(([a, b]) => x(a) + ',' + y(b)).join(' ')} fill="none" stroke={INK} strokeWidth="1.4" strokeDasharray="4 3" />
         <polyline points={pts.map(p => x(p.at) + ',' + y(p.actual)).join(' ')} fill="none" stroke={AMB} strokeWidth="1.8" />
         {s && <line x1={x(s.at)} x2={x(s.at)} y1={T - 4} y2={H - B} stroke={UP} />}
-        {pts.map((p, i) => <circle key={i} cx={x(p.at)} cy={y(p.actual)} r={i === sel ? 4 : 3} fill={i === sel ? UP : '#FBF7EE'} stroke={AMB} strokeWidth="1.5" onClick={() => pick(i)} style={{ cursor: 'pointer' }}><title>{p.label + ' · DD ' + dm(p.dd) + ' · ' + p.actual + ' of ' + p.planned + ' planned'}</title></circle>)}
+        {pts.map((p, i) => <circle key={i} cx={x(p.at)} cy={y(p.actual)} r={i === sel ? 4 : 3} fill={i === sel ? UP : '#FBF7EE'} stroke={AMB} strokeWidth="1.5" onClick={() => pick(i)} style={{ cursor: 'pointer' }}><title>{tr('forensics.dd_of_planned', { label: p.label, v1: dm(p.dd), actual: p.actual, planned: p.planned })}</title></circle>)}
         <text x={L} y={H - 5} fill={MUT}>{dm(t.blStart)}</text><text x={W - R} y={H - 5} textAnchor="end" fill={MUT}>{dm(t.blFin)}</text>
       </svg>
-      <div className="foot" style={{ paddingTop: 2 }}><span className="mono" style={{ fontSize: 9.5, color: INK }}>╌ baseline planned</span><span className="mono" style={{ fontSize: 9.5, color: AMB }}>— actual</span></div>
+      <div className="foot" style={{ paddingTop: 2 }}><span className="mono" style={{ fontSize: 9.5, color: INK }}>{tr('forensics.baseline_planned')}</span><span className="mono" style={{ fontSize: 9.5, color: AMB }}>{tr('forensics.actual_2')}</span></div>
     </div>
   );
 }
@@ -81,33 +82,33 @@ export default function Trend({ ctx }) {
     try { return trendSeries(revs, m ? m.contract : null); } catch { return null; }
   }, [ctx.isDemo, revs, key]);
   const [pick, setPick] = useState(null);
-  if (!ctx.isDemo && loading) return <div className="fx"><div className="panel" style={{ padding: 14 }}><span className="cap">Loading revisions…</span></div></div>;
-  if (!t || t.points.length < 2) return <div className="fx" data-testid="fx-trend"><div className="panel" style={{ padding: 14 }}><span className="cap">Save at least two versions of this project to see trends across revisions.</span></div></div>;
+  if (!ctx.isDemo && loading) return <div className="fx"><div className="panel" style={{ padding: 14 }}><span className="cap">{tr('forensics.loading_revisions')}</span></div></div>;
+  if (!t || t.points.length < 2) return <div className="fx" data-testid="fx-trend"><div className="panel" style={{ padding: 14 }}><span className="cap">{tr('forensics.save_at_least_two_versions_of_this_3')}</span></div></div>;
   const P = t.points, sel = pick == null || pick >= P.length ? P.length - 1 : pick, s = P[sel];
   const charts = [
-    { title: 'SPI(t) and BEI', cap: 'earned schedule · 1.00 = on plan', refY: 1, fmt: f2, series: [{ name: 'SPI(t)', v: p => p.spit, c: INK }, { name: 'BEI', v: p => p.bei, c: AMB, dash: '5 3' }] },
-    { title: 'CPLI', cap: '(CPL + TF) ÷ CPL · 1.00 = on the contract date', refY: 1, fmt: f2, series: [{ name: 'CPLI', v: p => p.cpli, c: INK }] },
-    { title: 'TF on the finish', cap: `${t.finishId} vs contract ${dm(t.contract)} · wd`, refY: 0, fmt: v => sgn(Math.round(v)), series: [{ name: 'TF', v: p => p.tf, c: INK }] },
-    { title: 'Forecast finish Δ', cap: `vs baseline ${dm(t.blFin)} · wd`, refY: 0, fmt: v => sgn(Math.round(v)), series: [{ name: 'Δ', v: p => p.dFinish, c: UP }] },
-    { title: 'Critical path volatility', cap: 'entered + left ÷ critical in either', fmt: pct, bars: true, series: [{ name: 'volatility', v: p => p.volatility, c: '#C9BFA6' }] },
+    { title: tr('forensics.spi_t_and_bei'), cap: tr('forensics.earned_schedule_1_00_on_plan'), refY: 1, fmt: f2, series: [{ name: 'SPI(t)', v: p => p.spit, c: INK }, { name: 'BEI', v: p => p.bei, c: AMB, dash: '5 3' }] },
+    { title: 'CPLI', cap: tr('forensics.cpl_tf_cpl_1_00_on_the_contract_date'), refY: 1, fmt: f2, series: [{ name: 'CPLI', v: p => p.cpli, c: INK }] },
+    { title: tr('forensics.tf_on_the_finish'), cap: `${t.finishId} vs contract ${dm(t.contract)} · wd`, refY: 0, fmt: v => sgn(Math.round(v)), series: [{ name: 'TF', v: p => p.tf, c: INK }] },
+    { title: tr('forensics.forecast_finish'), cap: `vs baseline ${dm(t.blFin)} · wd`, refY: 0, fmt: v => sgn(Math.round(v)), series: [{ name: 'Δ', v: p => p.dFinish, c: UP }] },
+    { title: tr('forensics.critical_path_volatility'), cap: tr('forensics.entered_left_critical_in_either'), fmt: pct, bars: true, series: [{ name: 'volatility', v: p => p.volatility, c: '#C9BFA6' }] },
   ];
   return (
     <div className="fx" data-testid="fx-trend">
       <div className="panel" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px' }}>
-        <span className="lbl">Trend and forecasting</span><span className="tag sm ink">{MIP_WINDOW}</span>
-        <span className="cap">{P.length} revisions · baseline {t.baseline} · contract {dmy(t.contract)} {t.contractFromRegister ? '(EoT register)' : '(no register entry for ' + t.finishId + ' · baseline finish used)'}</span>
+        <span className="lbl">{tr('forensics.trend_and_forecasting')}</span><span className="tag sm ink">{MIP_WINDOW}</span>
+        <span className="cap">{tr('forensics.revisions_baseline_contract', { length: P.length, baseline: t.baseline, v2: dmy(t.contract), v3: t.contractFromRegister ? tr('forensics.eot_register') : tr('forensics.no_register_entry_for_baseline_finish', { finishId: t.finishId }) })}</span>
         <div style={{ flexGrow: 1 }} />
-        <span className="mono" style={{ fontSize: 10, color: MUT }}>click any point to move the data-date cursor</span>
+        <span className="mono" style={{ fontSize: 10, color: MUT }}>{tr('forensics.click_any_point_to_move_the_data_date')}</span>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
         <SCurve t={t} sel={sel} pick={setPick} />
         {charts.map(c => <Chart key={c.title} {...c} pts={P} sel={sel} pick={setPick} testid={'fx-trend-' + c.title.split(' ')[0].toLowerCase()} />)}
       </div>
       <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
-        <div className="ph"><span className="lbl">Per revision</span><span className="cap">selected {s.label} · DD {dmy(s.dd)} · finish {dmy(s.finish)}</span><div style={{ flexGrow: 1 }} />
-          <button className="btn ghost sm" type="button" onClick={() => ctx.go('forensics', 'compare')}>Compare revisions →</button>
-          <button className="btn ghost sm" type="button" onClick={() => ctx.go('forensics', 'windows')}>Update windows →</button></div>
-        <div className="r h" style={{ gridTemplateColumns: G }}><span>Revision</span><span>DD</span><span style={{ textAlign: 'right' }}>Planned</span><span style={{ textAlign: 'right' }}>Actual</span><span style={{ textAlign: 'right' }}>BEI</span><span style={{ textAlign: 'right' }}>SPI(t)</span><span style={{ textAlign: 'right' }}>CPLI</span><span style={{ textAlign: 'right' }}>TF</span><span style={{ textAlign: 'right' }}>Finish Δ</span><span style={{ textAlign: 'right' }}>Crit.</span><span style={{ textAlign: 'right' }}>Volat.</span></div>
+        <div className="ph"><span className="lbl">{tr('forensics.per_revision')}</span><span className="cap">{tr('forensics.selected_dd_finish', { label: s.label, v1: dmy(s.dd), v2: dmy(s.finish) })}</span><div style={{ flexGrow: 1 }} />
+          <button className="btn ghost sm" type="button" onClick={() => ctx.go('forensics', 'compare')}>{tr('forensics.compare_revisions')}</button>
+          <button className="btn ghost sm" type="button" onClick={() => ctx.go('forensics', 'windows')}>{tr('forensics.update_windows')}</button></div>
+        <div className="r h" style={{ gridTemplateColumns: G }}><span>{tr('forensics.revision')}</span><span>DD</span><span style={{ textAlign: 'right' }}>{tr('forensics.planned')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.actual_3')}</span><span style={{ textAlign: 'right' }}>BEI</span><span style={{ textAlign: 'right' }}>SPI(t)</span><span style={{ textAlign: 'right' }}>CPLI</span><span style={{ textAlign: 'right' }}>TF</span><span style={{ textAlign: 'right' }}>{tr('forensics.finish_3')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.crit')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.volat')}</span></div>
         <div style={{ overflow: 'auto' }}>
           {P.map((p, i) => (
             <div key={p.label + i} className="r click" onClick={() => setPick(i)} style={{ gridTemplateColumns: G, background: i === sel ? '#EFE6D4' : undefined, fontWeight: i === sel ? 600 : undefined }}>
@@ -119,7 +120,7 @@ export default function Trend({ ctx }) {
             </div>
           ))}
         </div>
-        <div className="foot"><span>{t.basis} · planned = baseline finishes before the data date · SPI(t) = ES ÷ AT · TF and Δ in working days, never money</span></div>
+        <div className="foot"><span>{tr('forensics.planned_baseline_finishes_before_the', { basis: t.basis })}</span></div>
       </div>
     </div>
   );

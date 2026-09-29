@@ -2,6 +2,7 @@ import React from 'react';
 import { parityFor } from '../../../analysis/parity/api.js';
 import { RESOLUTIONS, DISPLAYS, DEFAULT_UNITS, fmtDate, fmtWork } from '../../../analysis/parity/units.js';
 import { UNITS_DEMO } from './demo.js';
+import { tr } from '../../../i18n/index.js';
 
 // Projects · Setup, section A · Time units (Setup.dc.html, F01 task 7 / F42): CPM resolution,
 // default display and the calendars the float converts on. Choices live in ctx.an.parity.units.
@@ -47,7 +48,7 @@ export default function SetupUnits({ ctx }) {
   const set = (patch) => {
     const next = { ...units, ...patch };
     ctx.setAn('parity', { units: next, display: next.display });
-    ctx.toast(patch.resolution ? 'CPM step · ' + patch.resolution + (patch.resolution === 'hour' ? ' (coarse: minutes inside a shift are dropped)' : '') : 'Default display · ' + patch.display);
+    ctx.toast(patch.resolution ? tr('parity.cpm_step', { resolution: patch.resolution, v1: patch.resolution === 'hour' ? ' (coarse: minutes inside a shift are dropped)' : '' }) : tr('parity.default_display', { display: patch.display }));
   };
   const rows = demo ? UNITS_DEMO.cals : calendarRows(ctx);
   const perDay = 8 * 3600000 / RESOLUTIONS.minute; // sample: 3d 04:30 on an 8 h day
@@ -57,22 +58,22 @@ export default function SetupUnits({ ctx }) {
 
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', alignSelf: 'start' }} data-testid="setup-units">
-      <div className="ph"><span className="lbl">A · Time units</span><span className="cap">calculation and display</span><div style={{ flexGrow: 1 }} />
-        {demo ? <span className="tag"><span className="dot" style={{ background: '#8A8264' }} />demo value</span> : <span className="tag ok"><span className="dot" />this project</span>}
+      <div className="ph"><span className="lbl">{tr('parity.a_time_units')}</span><span className="cap">{tr('parity.calculation_and_display')}</span><div style={{ flexGrow: 1 }} />
+        {demo ? <span className="tag"><span className="dot" style={{ background: '#8A8264' }} />{tr('parity.demo_value')}</span> : <span className="tag ok"><span className="dot" />{tr('parity.this_project')}</span>}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr', alignItems: 'center', rowGap: 8, padding: '10px 14px 8px', fontSize: 11.5 }}>
-        <span className="lbl">Resolution</span>
+        <span className="lbl">{tr('parity.resolution')}</span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <div className="seg">{Object.keys(RESOLUTIONS).map(r => <button key={r} type="button" className={'pill' + (units.resolution === r ? ' on' : '')} onClick={() => set({ resolution: r })}>{r}</button>)}</div>
-          <span className="cap">CPM step</span>
+          <span className="cap">{tr('parity.cpm_step_2')}</span>
         </div>
-        <span className="lbl">Default display</span>
+        <span className="lbl">{tr('parity.default_display_2')}</span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <div className="seg">{DISPLAYS.map(d => <button key={d} type="button" className={'pill' + (units.display === d ? ' on' : '')} onClick={() => set({ display: d })}>{d}</button>)}</div>
           <span className="mono" style={{ fontSize: 10, color: '#5C6B60' }}>{sample}</span>
         </div>
       </div>
-      <div className="tr h" style={{ gridTemplateColumns: CCOLS }}><span>Calendar</span><span className="n">Days</span><span className="n">h/day</span><span>Working hours</span><span>Break</span></div>
+      <div className="tr h" style={{ gridTemplateColumns: CCOLS }}><span>{tr('parity.calendar')}</span><span className="n">{tr('parity.days')}</span><span className="n">{tr('parity.h_day')}</span><span>{tr('parity.working_hours')}</span><span>{tr('parity.break')}</span></div>
       <div style={{ maxHeight: 180, overflow: 'auto' }}>
         {rows.map((c, i) => (
           <div key={c.name + i} className="tr" style={{ gridTemplateColumns: CCOLS }}>
@@ -80,11 +81,9 @@ export default function SetupUnits({ ctx }) {
             <span className="n">{c.days}</span><span className="n">{c.hpd}</span><span className="m">{c.hours}</span><span className="m" style={{ color: '#8A8264' }}>{c.brk}</span>
           </div>
         ))}
-        {!rows.length ? <div style={{ padding: '6px 14px', fontSize: 11, color: '#8A8264' }}>No calendars in the open project.</div> : null}
+        {!rows.length ? <div style={{ padding: '6px 14px', fontSize: 11, color: '#8A8264' }}>{tr('parity.no_calendars_in_the_open_project')}</div> : null}
       </div>
-      <div style={{ margin: '8px 14px 10px', padding: '6px 10px', border: '1px solid #B7CFC0', borderLeft: '3px solid #2F6B4F', borderRadius: 6, background: '#EEF4EC', fontSize: 11, lineHeight: 1.5, color: '#2F4A3E' }}>
-        CPM computes {step} · seconds optional · drives Gantt, KPIs and analysis once parity passes. Float converts on each activity's own calendar.
-      </div>
+      <div style={{ margin: '8px 14px 10px', padding: '6px 10px', border: '1px solid #B7CFC0', borderLeft: '3px solid #2F6B4F', borderRadius: 6, background: '#EEF4EC', fontSize: 11, lineHeight: 1.5, color: '#2F4A3E' }}>{tr('parity.cpm_computes_seconds_optional_drives', { step })}</div>
     </div>
   );
 }

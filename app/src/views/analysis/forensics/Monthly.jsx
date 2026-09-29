@@ -6,6 +6,7 @@ import { runPeriod, drillRows, workbookSheets } from '../../../analysis/forensic
 import { writeXlsx, download } from '../../../analysis/forensics/xlsx.js';
 import { dmy, dm, sta, fin, sgn } from '../../../analysis/forensics/rev.js';
 import { MONTHLY } from '../../../analysis/forensics/demo.js';
+import { tr } from '../../../i18n/index.js';
 
 // F43 · Monthly report metrics, ported from Monthly.dc.html (Reports → Monthly).
 const LOG = '58px 50px 146px 118px 34px minmax(0, 1fr) 110px 140px';
@@ -96,8 +97,8 @@ export default function Monthly({ ctx }) {
     if (revs.length < 2) return null;
     try { return runPeriod(revs, applied.k, applied.b); } catch (e) { return { error: e.message }; }
   }, [demo, revs, applied]);
-  if (!demo && loading) return <div className="fx"><div className="panel" style={{ padding: 14 }}><span className="cap">Loading revisions…</span></div></div>;
-  if (!run || run.error) return <div className="fx" data-testid="fx-monthly"><div className="panel" style={{ padding: 14 }}><span className="cap">{run ? 'Could not measure this period: ' + run.error : 'Save at least two versions of this project (one per month end) to run the monthly metrics.'}</span></div></div>;
+  if (!demo && loading) return <div className="fx"><div className="panel" style={{ padding: 14 }}><span className="cap">{tr('forensics.loading_revisions')}</span></div></div>;
+  if (!run || run.error) return <div className="fx" data-testid="fx-monthly"><div className="panel" style={{ padding: 14 }}><span className="cap">{run ? tr('forensics.could_not_measure_this_period', { error: run.error }) : tr('forensics.save_at_least_two_versions_of_this_2')}</span></div></div>;
 
   const T = run.this, L = run.last, lastBy = new Map((L ? L.metrics : []).map(m => [m.key, m]));
   const period = run.periods[run.at], prevP = run.periods[run.at - 1];
@@ -108,7 +109,7 @@ export default function Monthly({ ctx }) {
   const fileName = (ctx.meta.name || 'project').replace(/[^\w]+/g, '_').toLowerCase() + '_' + period.ym + '_monthly.xlsx';
   const fmtCell = (m) => (m.v == null ? '' : m.kind === 'date' ? m.v : m.kind === 'float' ? +m.v.toFixed(3) : m.kind === 'ratio' ? m.num + ' / ' + m.den : +(+m.v).toFixed(4));
   const exportWb = () => {
-    if (demo) { ctx.toast('Demo data · open a project to export its monthly workbook'); return; }
+    if (demo) { ctx.toast(tr('forensics.demo_data_open_a_project_to_export_its')); return; }
     download(fileName, writeXlsx(workbookSheets(run, fmtCell)), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   };
   const tile = (m) => {
@@ -117,7 +118,7 @@ export default function Monthly({ ctx }) {
       <button type="button" key={m.key} className={'mt' + (bad ? ' bad' : '') + (m.key === pick ? ' sel' : '')} onClick={() => setPick(m.key)}
         style={{ ...(m.key === 'neg' && bad ? { boxShadow: 'inset 3px 0 0 #D9482B' + (m.key === pick ? ', 0 0 0 1.5px #14332C' : '') } : null), ...(m.key === 'score' && m.v != null ? { borderColor: '#B7CFC0' } : null) }}>
         <span className="n">{m.label}</span>{delta(m, l, unit) || <span className="dg nt">—</span>}
-        <span className="v" style={{ ...(m.kind === 'date' ? { fontSize: 13 } : null), ...(m.result === 'fail' ? { color: RED } : null) }}>{val(m, unit)}{m.preview ? <span className="prev" style={{ marginLeft: 6 }}>preview</span> : null}</span>
+        <span className="v" style={{ ...(m.kind === 'date' ? { fontSize: 13 } : null), ...(m.result === 'fail' ? { color: RED } : null) }}>{val(m, unit)}{m.preview ? <span className="prev" style={{ marginLeft: 6 }}>{tr('forensics.preview')}</span> : null}</span>
         <span className="l">{m.kind === 'date' && L ? 'last ' + dm(l && l.v) : lastTxt(l, unit)}</span>
       </button>
     );
@@ -128,7 +129,7 @@ export default function Monthly({ ctx }) {
       <div key={g} style={{ ...(span2 ? { gridRow: 'span 2' } : null), display: 'flex', flexDirection: 'column', gap: 5 }}>
         <div className="gh"><span className="lbl" style={{ color: '#14332C' }}>{name}</span><span className="mono">{ms.length}</span></div>
         {ms.map(tile)}
-        {g === 1 && <div className="mono" style={{ fontSize: 9.5, color: MUT, lineHeight: 1.45 }}>SPI(t) = BL duration ÷ (actual + remaining duration) = {T.spit.bl} ÷ {T.spit.cur} wd</div>}
+        {g === 1 && <div className="mono" style={{ fontSize: 9.5, color: MUT, lineHeight: 1.45 }}>{tr('forensics.spi_t_bl_duration_actual_remaining', { bl: T.spit.bl, cur: T.spit.cur })}</div>}
       </div>
     );
   };
@@ -136,57 +137,57 @@ export default function Monthly({ ctx }) {
   return (
     <div className="fx" data-testid="fx-monthly">
       <div className="panel" style={{ display: 'flex', alignItems: 'center', gap: 12, height: 44, padding: '0 10px 0 14px' }}>
-        <span className="lbl">Period</span>
+        <span className="lbl">{tr('forensics.period')}</span>
         {demo ? <span className="inp" style={{ width: 'auto', height: 28, fontSize: 12.5, fontWeight: 700 }}>{period.label} <span style={{ color: MUT, fontSize: 10 }}>▾</span></span>
           : <select className="inp" style={{ width: 110, height: 28, fontSize: 12.5, fontWeight: 700 }} value={pend.k ?? run.at} onChange={e => setPend({ k: +e.target.value, b: null })} data-testid="fx-monthly-period">
             {run.periods.map((p, i) => <option key={p.ym} value={i}>{p.label}</option>)}</select>}
-        <span className="mono" style={{ fontSize: 11, color: '#3E4B41', whiteSpace: 'nowrap' }}><b style={{ color: '#16261F' }}>{T.cur}</b> {sta(T.to)} <span style={{ color: MUT }}>measured against</span>{' '}
-          {demo ? <b style={{ color: '#16261F' }}>{T.base}</b> : <select className="inp cellin" style={{ width: 'auto', display: 'inline-flex' }} value={pend.b ?? run.baseIdx} onChange={e => setPend({ ...pend, k: pend.k ?? run.at, b: +e.target.value })} title="Baseline: the previous month-end revision, or pick another">
+        <span className="mono" style={{ fontSize: 11, color: '#3E4B41', whiteSpace: 'nowrap' }}><b style={{ color: '#16261F' }}>{T.cur}</b> {sta(T.to)} <span style={{ color: MUT }}>{tr('forensics.measured_against')}</span>{' '}
+          {demo ? <b style={{ color: '#16261F' }}>{T.base}</b> : <select className="inp cellin" style={{ width: 'auto', display: 'inline-flex' }} value={pend.b ?? run.baseIdx} onChange={e => setPend({ ...pend, k: pend.k ?? run.at, b: +e.target.value })} title={tr('forensics.baseline_the_previous_month_end')}>
             {run.log.filter(x => x.i < run.periods[pend.k ?? run.at].idx).map(x => <option key={x.i} value={x.i}>{x.rev}</option>)}</select>} {sta(T.from)}</span>
         <div style={{ width: 1, height: 22, background: '#E0D6C2' }} />
-        <span className="lbl">Scheme</span><span style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }}>Monthly · 18 metrics</span>
+        <span className="lbl">{tr('forensics.scheme')}</span><span style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }}>{tr('forensics.monthly_18_metrics')}</span>
         <div style={{ flexGrow: 1 }} />
-        <span className="mono" style={{ fontSize: 9.5, color: MUT, whiteSpace: 'nowrap' }}>CPM to the minute · seconds optional</span>
+        <span className="mono" style={{ fontSize: 9.5, color: MUT, whiteSpace: 'nowrap' }}>{tr('forensics.cpm_to_the_minute_seconds_optional')}</span>
         <UnitSeg unit={unit} set={setUnit} />
-        <button className="btn ink sm" type="button" onClick={() => (demo ? ctx.toast('Demo data · Oct 2024 is already measured') : setApplied({ ...pend }))} data-testid="fx-monthly-run">Run period ▸</button>
+        <button className="btn ink sm" type="button" onClick={() => (demo ? ctx.toast(tr('forensics.demo_data_oct_2024_is_already_measured')) : setApplied({ ...pend }))} data-testid="fx-monthly-run">{tr('forensics.run_period')}</button>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 420px', gap: 10, flexGrow: 1, minHeight: 0 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0, minWidth: 0 }}>
           <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-            <div className="hd"><span className="lbl">Control log</span><span className="cap">one row per revision · rolling {span} · ▸ marks the revision measured for its period</span><div style={{ flexGrow: 1 }} /><span className="tag sm">{run.log.length} revisions</span></div>
-            <div className="th" style={{ gridTemplateColumns: LOG, gap: 8 }}>{['Period', 'Rev', 'Schedule file', 'Data date', 'Act.', 'Scheduling options identical', 'Baseline', 'Parity'].map(h => <span key={h} className="lbl">{h}</span>)}</div>
+            <div className="hd"><span className="lbl">{tr('forensics.control_log_2')}</span><span className="cap">{tr('forensics.one_row_per_revision_rolling_marks_the', { span })}</span><div style={{ flexGrow: 1 }} /><span className="tag sm">{tr('forensics.revisions_3', { length: run.log.length })}</span></div>
+            <div className="th" style={{ gridTemplateColumns: LOG, gap: 8 }}>{[tr('forensics.period'), 'Rev', tr('forensics.schedule_file'), tr('forensics.data_date_2'), tr('forensics.act'), tr('forensics.scheduling_options_identical'), 'Baseline', tr('forensics.parity')].map(h => <span key={h} className="lbl">{h}</span>)}</div>
             <div style={{ maxHeight: 180, overflow: 'auto' }}>
               {run.log.map((x, i) => {
                 const isCur = demo ? i === run.log.length - 1 : x.i === run.periods[run.at].idx, diff = x.same === false || typeof x.same === 'string' && /^no/.test(x.same);
                 const st = { gridTemplateColumns: LOG, gap: 8, height: 20, fontSize: 10.5, ...(!x.measured ? { color: MUT } : null), ...(diff ? { background: '#FBE9E3', boxShadow: 'inset 3px 0 0 #D9482B' } : null), ...(isCur ? { fontWeight: 600, background: '#F3EAD8', boxShadow: 'inset 3px 0 0 #14332C' } : null) };
-                const same = x.same === null ? <span style={{ color: MUT }}>— reference run</span> : x.same === true ? <span>yes</span> : <span style={diff ? { color: RED, fontWeight: 600 } : { color: MUT }}>{x.same === false ? 'no' : x.same}</span>;
+                const same = x.same === null ? <span style={{ color: MUT }}>{tr('forensics.reference_run')}</span> : x.same === true ? <span>{tr('forensics.yes')}</span> : <span style={diff ? { color: RED, fontWeight: 600 } : { color: MUT }}>{x.same === false ? 'no' : x.same}</span>;
                 return (
                   <div key={x.rev + i} className="tr2 mono" style={st}>
                     <span style={x.measured ? { fontWeight: 600 } : null}>{x.measured ? '▸ ' : ''}{x.period}</span>{x.measured ? <b>{x.rev}</b> : <span>{x.rev}</span>}<span>{x.file}</span><span>{sta(x.dd)}</span><span>{x.acts}</span>{same}<span>{x.baseline}</span>
-                    <span style={{ color: x.pcls === 'ok' ? OK : x.pcls === 'bad' ? RED : x.pcls === 'warn' ? '#9A6E12' : MUT }}>{x.parity || '— run Parity'}</span>
+                    <span style={{ color: x.pcls === 'ok' ? OK : x.pcls === 'bad' ? RED : x.pcls === 'warn' ? '#9A6E12' : MUT }}>{x.parity || tr('forensics.run_parity')}</span>
                   </div>
                 );
               })}
             </div>
-            <div className="mono" style={{ padding: '6px 14px 8px', fontSize: 9.5, color: MUT, borderTop: '1px solid #E0D6C2' }}>{demo ? MONTHLY.note : `${run.periods.length} periods · each measured on its month-end revision · a red row ran with scheduling options different from the revision before it`}</div>
+            <div className="mono" style={{ padding: '6px 14px 8px', fontSize: 9.5, color: MUT, borderTop: '1px solid #E0D6C2' }}>{demo ? MONTHLY.note : tr('forensics.periods_each_measured_on_its_month_end', { length: run.periods.length })}</div>
           </div>
 
           <div className="panel" style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0, overflow: 'hidden' }}>
-            <div className="hd"><span className="lbl">Ribbon · {period.label}</span><span className="cap">this · last ({prevP ? prevP.label.slice(0, 3) + ', ' + (L ? L.cur : '—') : 'none'}) · change · TF converted with each activity's own calendar hours per day</span></div>
+            <div className="hd"><span className="lbl">{tr('forensics.ribbon', { label: period.label })}</span><span className="cap">{tr('forensics.this_last_change_tf_converted_with_each', { v0: prevP ? prevP.label.slice(0, 3) + ', ' + (L ? L.cur : '—') : 'none' })}</span></div>
             <div style={{ padding: '8px 12px 10px', display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gridTemplateRows: 'auto minmax(0, 1fr)', gap: 8, flexGrow: 1, minHeight: 0 }}>
               {GROUPS.map(([g, name]) => group(g, name, g <= 2))}
               <div style={{ gridColumn: '3 / 5', border: '1px solid #E0D6C2', borderRadius: 8, background: '#FFFDF6', display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }} data-testid="fx-monthly-drill">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', borderBottom: '1px solid #EAE0CC' }}><span className="lbl">Drill-down</span><span style={{ fontSize: 11.5, fontWeight: 700, whiteSpace: 'nowrap' }}>{sel.label} · {sel.ids.length}</span><div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 9.5, color: MUT }}>{T.cur} · own calendar</span></div>
-                <div className="th" style={{ gridTemplateColumns: DR, gap: 8, padding: '0 10px', height: 20 }}><span className="lbl">ID</span><span className="lbl">Activity</span><span className="lbl">TF</span><span className="lbl">Finish</span></div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', borderBottom: '1px solid #EAE0CC' }}><span className="lbl">{tr('forensics.drill_down')}</span><span style={{ fontSize: 11.5, fontWeight: 700, whiteSpace: 'nowrap' }}>{sel.label} · {sel.ids.length}</span><div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 9.5, color: MUT }}>{tr('forensics.own_calendar', { cur: T.cur })}</span></div>
+                <div className="th" style={{ gridTemplateColumns: DR, gap: 8, padding: '0 10px', height: 20 }}><span className="lbl">ID</span><span className="lbl">{tr('forensics.activity')}</span><span className="lbl">TF</span><span className="lbl">{tr('forensics.finish_2')}</span></div>
                 <div style={{ overflow: 'auto', minHeight: 0 }}>
                   {rows.map(r => (
                     <div key={r.id} className="tr2 mono" style={{ gridTemplateColumns: DR, gap: 8, padding: '0 10px', height: 20 }}><b>{r.id}</b><span style={{ fontFamily: "'Space Grotesk', sans-serif" }}>{r.name}</span><span style={r.tf < 0 ? { color: RED } : null}>{r.tf == null ? '—' : fdays(r.tf, unit)}</span><span>{unit === 'd' ? dmy(r.finish) : fin(r.finish)}</span></div>
                   ))}
-                  {!rows.length && <div className="mono" style={{ padding: '6px 10px', fontSize: 10, color: MUT }}>{sel.kind === 'float' && sel.key === 'avgf' ? 'an average over every incomplete activity · no list' : 'no activities'}</div>}
+                  {!rows.length && <div className="mono" style={{ padding: '6px 10px', fontSize: 10, color: MUT }}>{sel.kind === 'float' && sel.key === 'avgf' ? tr('forensics.an_average_over_every_incomplete') : tr('forensics.no_activities')}</div>}
                 </div>
                 <div style={{ flexGrow: 1 }} />
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '4px 10px 6px' }}><span className="mono" style={{ fontSize: 9.5, color: MUT }}>click any tile to list its activities</span><div style={{ flexGrow: 1 }} /><button className="btn ghost sm" type="button" disabled={!sel.ids.length} onClick={() => showInGantt(ctx, sel.ids, sel.label)}>Show in Gantt ▸</button></div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '4px 10px 6px' }}><span className="mono" style={{ fontSize: 9.5, color: MUT }}>{tr('forensics.click_any_tile_to_list_its_activities')}</span><div style={{ flexGrow: 1 }} /><button className="btn ghost sm" type="button" disabled={!sel.ids.length} onClick={() => showInGantt(ctx, sel.ids, sel.label)}>{tr('forensics.show_in_gantt')}</button></div>
               </div>
             </div>
           </div>
@@ -194,9 +195,9 @@ export default function Monthly({ ctx }) {
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
           <div className="panel" style={{ display: 'flex', flexDirection: 'column' }}>
-            <div className="hd"><span className="lbl">Trends</span><span className="cap">rolling 12 periods · {run.trends.length ? run.trends[0].label + ' onward' : '—'}</span></div>
+            <div className="hd"><span className="lbl">{tr('forensics.trends')}</span><span className="cap">{tr('forensics.rolling_12_periods', { v0: run.trends.length ? run.trends[0].label + ' onward' : '—' })}</span></div>
             <div style={{ padding: '6px 14px 8px', display: 'flex', flexDirection: 'column', gap: 4 }}>
-              {[['spit', 'SPI(t)', 'dashed = 1.00', 1, v => v.toFixed(2), '#14332C'], ['neg', 'Negative Float Count', (T.metrics.find(m => m.key === 'neg').ids.slice(0, 3).join(' · ')) || 'none', null, v => String(v), '#D9482B'], ['score', 'Score', run.trends.map(t => (t.score == null ? '—' : t.score.toFixed(1))).slice(-4).join(' → '), null, v => v.toFixed(1), OK]].map(([k, name, cap, dashed, f, c]) => {
+              {[['spit', 'SPI(t)', tr('forensics.dashed_1_00'), 1, v => v.toFixed(2), '#14332C'], ['neg', tr('forensics.negative_float_count'), (T.metrics.find(m => m.key === 'neg').ids.slice(0, 3).join(' · ')) || 'none', null, v => String(v), '#D9482B'], ['score', tr('forensics.score'), run.trends.map(t => (t.score == null ? '—' : t.score.toFixed(1))).slice(-4).join(' → '), null, v => v.toFixed(1), OK]].map(([k, name, cap, dashed, f, c]) => {
                 const lastV = run.trends.length ? run.trends[run.trends.length - 1][k] : null;
                 return (
                   <React.Fragment key={k}>
@@ -205,15 +206,15 @@ export default function Monthly({ ctx }) {
                   </React.Fragment>
                 );
               })}
-              <span className="mono" style={{ fontSize: 9.5, color: MUT }}>{demo ? 'Jul rev 01 · Aug rev 04 · Sep rev 06 · Oct rev 07 · Nov–Jun open' : measuredLbl}</span>
+              <span className="mono" style={{ fontSize: 9.5, color: MUT }}>{demo ? tr('forensics.jul_rev_01_aug_rev_04_sep_rev_06_oct') : measuredLbl}</span>
             </div>
           </div>
 
           <div className="panel" style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0, overflow: 'hidden' }}>
-            <div className="hd"><span className="lbl">Output</span><span className="cap">Fill monthly slide workbook</span><div style={{ flexGrow: 1 }} />{demo ? <span className="tag ok sm"><span className="dot" />matches reference · Aug 2024</span> : <span className="prev">reference match · open</span>}</div>
+            <div className="hd"><span className="lbl">{tr('forensics.output')}</span><span className="cap">{tr('forensics.fill_monthly_slide_workbook')}</span><div style={{ flexGrow: 1 }} />{demo ? <span className="tag ok sm"><span className="dot" />{tr('forensics.matches_reference_aug_2024')}</span> : <span className="prev">{tr('forensics.reference_match_open')}</span>}</div>
             <div style={{ padding: '8px 14px 0', display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <div className="th" style={{ gridTemplateColumns: OUT, gap: 8, padding: 0, height: 20 }}><span className="lbl">Sheet</span><span className="lbl">Filled with</span><span className="lbl" style={{ textAlign: 'right' }}>Status</span></div>
-              {[['Control_Log', `${run.log.length} revision rows · ${span}`, 'ready'], ['Ribbon_Input', '18 metrics × this and last period', L ? 'ready' : 'this only'], ['Tables', 'drill-down activity lists per metric', 'ready'], ['Dashboard', `9 charts · rolling ${Math.min(12, run.trends.length)} periods`, demo ? 'ready' : 'data']].map(([s, w, st], i) => (
+              <div className="th" style={{ gridTemplateColumns: OUT, gap: 8, padding: 0, height: 20 }}><span className="lbl">{tr('forensics.sheet')}</span><span className="lbl">{tr('forensics.filled_with')}</span><span className="lbl" style={{ textAlign: 'right' }}>{tr('forensics.status')}</span></div>
+              {[[tr('forensics.control_log'), tr('forensics.revision_rows', { length: run.log.length, span }), 'ready'], [tr('forensics.ribbon_input'), tr('forensics.18_metrics_this_and_last_period'), L ? 'ready' : tr('forensics.this_only')], [tr('forensics.tables'), tr('forensics.drill_down_activity_lists_per_metric'), 'ready'], [tr('forensics.dashboard'), tr('forensics.9_charts_rolling_periods', { v0: Math.min(12, run.trends.length) }), demo ? 'ready' : 'data']].map(([s, w, st], i) => (
                 <div key={s} className="tr2" style={{ gridTemplateColumns: OUT, gap: 8, padding: 0, height: 21, ...(i === 3 ? { borderBottom: 0 } : null) }}><b className="mono" style={{ fontSize: 10.5 }}>{s}</b><span style={{ color: '#3E4B41' }}>{w}</span><span className="mono" style={{ textAlign: 'right', color: st === 'ready' ? OK : '#9A6E12' }}>{st}</span></div>
               ))}
             </div>
@@ -221,15 +222,15 @@ export default function Monthly({ ctx }) {
               {NINE.map(([k, kind, c]) => <Mini key={k} pts={run.trends} k={k} kind={kind} color={c} />)}
             </div>
             <div style={{ padding: '8px 14px 0', display: 'grid', gridTemplateColumns: '70px minmax(0, 1fr)', gap: '4px 8px', fontSize: 11, alignItems: 'baseline' }}>
-              <span className="lbl">File</span><span className="mono" style={{ fontSize: 10.5 }}>{demo ? 'riverside30_2024-10_monthly.xlsx' : fileName}</span>
-              <span className="lbl">Check</span><span style={{ color: '#3E4B41' }}>{demo ? 'Aug 2024 (rev 04) reproduces the reference workbook cell for cell · 18 of 18 metrics' : 'reference-workbook match needs a local fixture · open'}</span>
-              <span className="lbl">Stamp</span><span className="mono" style={{ fontSize: 10.5 }}>{T.cur} · DD {sta(T.to)}{demo ? ' · parity passed' : ''}</span>
+              <span className="lbl">{tr('forensics.file')}</span><span className="mono" style={{ fontSize: 10.5 }}>{demo ? 'riverside30_2024-10_monthly.xlsx' : fileName}</span>
+              <span className="lbl">{tr('forensics.check')}</span><span style={{ color: '#3E4B41' }}>{demo ? tr('forensics.aug_2024_rev_04_reproduces_the') : tr('forensics.reference_workbook_match_needs_a_local')}</span>
+              <span className="lbl">{tr('forensics.stamp')}</span><span className="mono" style={{ fontSize: 10.5 }}>{T.cur} · DD {sta(T.to)}{demo ? tr('forensics.parity_passed') : ''}</span>
             </div>
             <div style={{ flexGrow: 1 }} />
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px 10px' }}>
-              <span className="mono" style={{ fontSize: 9.5, color: MUT, whiteSpace: 'nowrap' }}>slides read the Dashboard sheet</span><div style={{ flexGrow: 1 }} />
-              <button className="btn primary sm" type="button" onClick={exportWb} data-testid="fx-monthly-export">⤓ Export workbook</button>
-              <button className="btn ghost sm" type="button" onClick={() => ctx.go('reports', 'reports')}>Save to report pack</button>
+              <span className="mono" style={{ fontSize: 9.5, color: MUT, whiteSpace: 'nowrap' }}>{tr('forensics.slides_read_the_dashboard_sheet')}</span><div style={{ flexGrow: 1 }} />
+              <button className="btn primary sm" type="button" onClick={exportWb} data-testid="fx-monthly-export">{tr('forensics.export_workbook')}</button>
+              <button className="btn ghost sm" type="button" onClick={() => ctx.go('reports', 'reports')}>{tr('forensics.save_to_report_pack')}</button>
             </div>
           </div>
         </div>

@@ -7,6 +7,7 @@ import { download } from '../../../analysis/quality/xlsx.js';
 import { serializeProject } from '../../../projects/store.js';
 import { schemeOf } from './Metrics.jsx';
 import { thresholdsOf } from './Quality.jsx';
+import { tr } from '../../../i18n/index.js';
 
 // Assurance · Cleanse (Cleanse.dc.html, F19): rules → proposals → accept or reject per row → draft revision with a change log.
 // Proposal-only: the open project is never modified.
@@ -40,7 +41,7 @@ export default function Cleanse({ ctx }) {
     const gains = gainsOf(ctx.project, r.props, scheme, T, b.composite);
     const props = r.props.map(p => ({ ...p, gain: gains[p.id] }));
     const ruleGain = Object.fromEntries(RULES.map(x => { const g2 = props.filter(p => p.rule === x.key).map(p => p.gain); return [x.key, g2.length && g2.every(v => v != null) ? sg(g2.reduce((a, v) => a + v, 0)) : '—']; }));
-    return { ...r, props, ruleGain, before: b.composite, dcmaB: b.dcma, rev: ctx.meta.rev, draft: ctx.meta.rev + ' cleansed draft', caption: `Proposal-only · ${ctx.meta.rev} ${ctx.meta.dataDate} → draft · Accept or Reject per row` };
+    return { ...r, props, ruleGain, before: b.composite, dcmaB: b.dcma, rev: ctx.meta.rev, draft: tr('quality.cleansed_draft', { rev: ctx.meta.rev }), caption: `Proposal-only · ${ctx.meta.rev} ${ctx.meta.dataDate} → draft · Accept or Reject per row` };
   }, [ctx.isDemo, ctx.project, ctx.cpm, JSON.stringify([...off]), JSON.stringify(scheme), JSON.stringify(T), runN]);
 
   const st = id => (decisions[id] && decisions[id].st) || 'pending';
@@ -54,7 +55,7 @@ export default function Cleanse({ ctx }) {
   }, [base, JSON.stringify(decisions)]);
 
   if (base.blocked) {
-    return <div className="anq"><div className="panel" style={{ padding: 14, fontSize: 12, color: '#5C6B60' }} data-testid="cleanse-blocked"><b style={{ color: '#B4451F' }}>Not cleansed: circular logic.</b> {base.blocked.ids.join(' → ')} → {base.blocked.ids[0]}. Break the loop first; no rule runs on a looped network.</div></div>;
+    return <div className="anq"><div className="panel" style={{ padding: 14, fontSize: 12, color: '#5C6B60' }} data-testid="cleanse-blocked"><b style={{ color: '#B4451F' }}>{tr('quality.not_cleansed_circular_logic')}</b>{' '}{tr('quality.break_the_loop_first_no_rule_runs_on_a', { v0: base.blocked.ids.join(' → '), v1: base.blocked.ids[0] })}</div></div>;
   }
 
   const decide = (id, s) => {
@@ -63,7 +64,7 @@ export default function Cleanse({ ctx }) {
     if (ctx.isDemo) setLocal(next); else put({ decisions: next });
   };
   const rejectAll = () => { const next = { ...decisions }; for (const p of base.props) if (st(p.id) === 'pending') next[p.id] = { st: 'rejected', at: nowTxt() }; ctx.isDemo ? setLocal(next) : put({ decisions: next }); };
-  const toggleRule = k => { if (ctx.isDemo) return ctx.toast('Demo project · rules run on your own projects'); const n = new Set(off); n.has(k) ? n.delete(k) : n.add(k); put({ off: [...n] }); };
+  const toggleRule = k => { if (ctx.isDemo) return ctx.toast(tr('quality.demo_project_rules_run_on_your_own')); const n = new Set(off); n.has(k) ? n.delete(k) : n.add(k); put({ off: [...n] }); };
 
   const before = base.before, acc = base.demo ? base.accepted : scored.acc, after = base.demo ? base.after : scored.after;
   const rejGain = base.props.filter(p => st(p.id) === 'rejected').reduce((a, p) => a + (p.gain || 0), 0);
@@ -78,33 +79,33 @@ export default function Cleanse({ ctx }) {
   const W = v => Math.max(0, Math.min(100, v || 0));
 
   const writeDraft = () => {
-    if (ctx.isDemo) return ctx.toast('Demo project · drafts write on your own projects');
-    if (!accepted.length) return ctx.toast('Nothing accepted · no revision is written');
+    if (ctx.isDemo) return ctx.toast(tr('quality.demo_project_drafts_write_on_your_own'));
+    if (!accepted.length) return ctx.toast(tr('quality.nothing_accepted_no_revision_is_written'));
     const { project } = applyProposals(ctx.project, accepted);
     const name = (ctx.meta.name || 'project').replace(/\W+/g, '-');
     download(name + '-cleansed-draft.json', serializeProject({ ...project, name: (project.name || 'Project') + ' · cleansed draft' }), 'application/json');
-    ctx.toast('Draft downloaded · ' + accepted.length + ' change' + (accepted.length === 1 ? '' : 's') + ' · source left untouched');
+    ctx.toast(tr('quality.draft_downloaded_change_source_left', { length: accepted.length, v1: accepted.length === 1 ? '' : 's' }));
   };
   const logDl = () => download((ctx.meta.name || 'project').replace(/\W+/g, '-') + '-cleanse-log.csv', logCsv(log.map(l => ({ ...l, before: '' }))), 'text/csv');
 
   return (
     <div className="anq" data-testid="cleanse-screen" style={{ display: 'grid', gridTemplateColumns: '392px minmax(0, 1fr) 372px', gap: 10, minHeight: 0 }}>
       <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
-        <div className="ph"><span className="lbl">Cleanse rules</span><span style={{ fontSize: 11.5, color: '#8A8264' }}>on {base.demo ? base.src : base.rev} · {RULES.length} rules</span><div style={{ flexGrow: 1 }} />
-          <button className="btn ink sm" type="button" onClick={() => { setRunN(n => n + 1); ctx.toast(ctx.isDemo ? 'Demo project · cleanse runs on your own projects' : 'Cleanse re-run · ' + base.props.length + ' proposals'); }}>Run cleanse</button></div>
+        <div className="ph"><span className="lbl">{tr('quality.cleanse_rules')}</span><span style={{ fontSize: 11.5, color: '#8A8264' }}>{tr('quality.on_rules', { v0: base.demo ? base.src : base.rev, length: RULES.length })}</span><div style={{ flexGrow: 1 }} />
+          <button className="btn ink sm" type="button" onClick={() => { setRunN(n => n + 1); ctx.toast(ctx.isDemo ? tr('quality.demo_project_cleanse_runs_on_your_own') : tr('quality.cleanse_re_run_proposals', { length: base.props.length })); }}>{tr('quality.run_cleanse')}</button></div>
         <div style={{ padding: '10px 14px 12px', display: 'flex', flexDirection: 'column', gap: 7, borderBottom: '1px solid #EAE0CC' }}>
-          <span className="lbl">Projected score · scheme composite</span>
+          <span className="lbl">{tr('quality.projected_score_scheme_composite')}</span>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }} data-testid="cleanse-projected">
             <span style={{ fontSize: 30, fontWeight: 700, letterSpacing: -0.5, color: '#8A8264' }}>{f1(before)}</span><span className="mono" style={{ fontSize: 14, color: '#B3A88C' }}>→</span>
             <span style={{ fontSize: 30, fontWeight: 700, letterSpacing: -0.5, color: '#2F6B4F' }}>{f1(after)}</span>
-            <span className="mono" style={{ fontSize: 10, color: '#8A8264', lineHeight: 1.35 }}>before → after,<br />if every pending one is accepted</span></div>
+            <span className="mono" style={{ fontSize: 10, color: '#8A8264', lineHeight: 1.35 }}>{tr('quality.before_after')}<br />{tr('quality.if_every_pending_one_is_accepted')}</span></div>
           <div style={{ position: 'relative', height: 8, borderRadius: 4, background: '#EFE6D4' }}>
             <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: W(before) + '%', borderRadius: '4px 0 0 4px', background: '#B3A88C' }} />
             <div style={{ position: 'absolute', left: W(before) + '%', top: 0, bottom: 0, width: W(acc - before) + '%', background: '#2F6B4F' }} />
             <div style={{ position: 'absolute', left: W(Math.max(acc, before)) + '%', top: 0, bottom: 0, width: W(after - Math.max(acc, before)) + '%', background: 'repeating-linear-gradient(135deg, #9CC0AA 0px, #9CC0AA 3px, #D5E4D9 3px, #D5E4D9 6px)' }} /></div>
-          <div className="mono" style={{ display: 'flex', gap: 12, fontSize: 10, color: '#5C6B60' }}><span><b style={{ color: '#2F6B4F' }}>■</b> accepted {f1(acc)}</span><span><b style={{ color: '#9CC0AA' }}>■</b> pending {sg(after - acc)}</span><span style={{ color: '#8A8264' }}>rejected {f1(rejGain)}</span></div>
+          <div className="mono" style={{ display: 'flex', gap: 12, fontSize: 10, color: '#5C6B60' }}><span><b style={{ color: '#2F6B4F' }}>■</b>{' '}{tr('quality.accepted', { v0: f1(acc) })}</span><span><b style={{ color: '#9CC0AA' }}>■</b>{' '}{tr('quality.pending_2', { v0: sg(after - acc) })}</span><span style={{ color: '#8A8264' }}>{tr('quality.rejected', { v0: f1(rejGain) })}</span></div>
         </div>
-        <div className="tr" style={{ gridTemplateColumns: '12px minmax(0, 1fr) 40px 44px', height: 22, padding: '0 14px' }}><span /><span className="th">Rule · proposes</span><span className="th" style={{ textAlign: 'right' }}>Found</span><span className="th" style={{ textAlign: 'right' }}>Gain</span></div>
+        <div className="tr" style={{ gridTemplateColumns: '12px minmax(0, 1fr) 40px 44px', height: 22, padding: '0 14px' }}><span /><span className="th">{tr('quality.rule_proposes')}</span><span className="th" style={{ textAlign: 'right' }}>{tr('quality.found')}</span><span className="th" style={{ textAlign: 'right' }}>{tr('quality.gain')}</span></div>
         {RULES.map(r => {
           const n = base.found[r.key] || 0, g = r.report ? null : base.ruleGain[r.key] || '—';
           return (
@@ -112,18 +113,18 @@ export default function Cleanse({ ctx }) {
               <span className={'cb' + (off.has(r.key) ? '' : ' on')} onClick={() => toggleRule(r.key)} style={{ cursor: 'pointer' }} />
               <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}><b style={{ fontSize: 12, fontWeight: 600 }}>{r.name}</b><span className="code" style={{ fontSize: 10, lineHeight: 1.35 }}>{(base.ruleDesc && base.ruleDesc[r.key]) || r.desc}</span></span>
               <span className="mono" style={{ fontSize: 13, fontWeight: 600, textAlign: 'right', ...(n ? {} : { color: '#B3A88C' }) }}>{n}</span>
-              {r.report ? <span className="mono" style={{ fontSize: 9.5, color: '#B63A20', textAlign: 'right', lineHeight: 1.2 }}>report<br />only</span>
+              {r.report ? <span className="mono" style={{ fontSize: 9.5, color: '#B63A20', textAlign: 'right', lineHeight: 1.2 }}>{tr('quality.report')}<br />{tr('quality.only')}</span>
                 : <span className="mono" style={{ fontSize: 11.5, textAlign: 'right', ...(!n || g === '—' ? { color: '#B3A88C' } : /^\+/.test(g) ? { fontWeight: 600, color: '#2F6B4F' } : { fontWeight: 600, color: '#8A8264' }) }}>{n ? g : '—'}</span>}
             </div>
           );
         })}
         <div style={{ flexGrow: 1 }} />
-        <div style={{ padding: '8px 14px', borderTop: '1px solid #EAE0CC', fontSize: 10.5, lineHeight: 1.45, color: '#8A8264' }}>{base.demo ? base.note : 'Gains move only when a check changes band. Hard constraints on the project finish stay; negative float is reported, never relaxed. SchedMate never invents logic: every link it proposes is yours to accept.'}</div>
+        <div style={{ padding: '8px 14px', borderTop: '1px solid #EAE0CC', fontSize: 10.5, lineHeight: 1.45, color: '#8A8264' }}>{base.demo ? base.note : tr('quality.gains_move_only_when_a_check_changes')}</div>
       </div>
 
       <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
-        <div className="ph"><span className="lbl">Proposals</span><span style={{ fontSize: 11.5, color: '#8A8264' }}>{base.props.length} · {counts.accepted} accepted · {counts.rejected} rejected · {counts.pending} pending</span><div style={{ flexGrow: 1 }} />
-          <div className="seg">{[['all', 'All'], ['pending', 'Pending'], ['decided', 'Decided']].map(([k, t]) => <button key={k} type="button" className={'pill' + (view === k ? ' on' : '')} onClick={() => setView(k)}>{t}</button>)}</div></div>
+        <div className="ph"><span className="lbl">{tr('quality.proposals')}</span><span style={{ fontSize: 11.5, color: '#8A8264' }}>{tr('quality.accepted_rejected_pending', { length: base.props.length, accepted: counts.accepted, rejected: counts.rejected, pending: counts.pending })}</span><div style={{ flexGrow: 1 }} />
+          <div className="seg">{[['all', tr('quality.all')], ['pending', tr('quality.pending')], ['decided', tr('quality.decided')]].map(([k, t]) => <button key={k} type="button" className={'pill' + (view === k ? ' on' : '')} onClick={() => setView(k)}>{t}</button>)}</div></div>
         <div style={{ overflow: 'auto', minHeight: 0 }}>
           {shown.map(p => {
             const s = st(p.id);
@@ -133,33 +134,33 @@ export default function Cleanse({ ctx }) {
                 <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}><b style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.title}</b><span className="code" style={{ fontSize: 10.5, color: '#3E4B41' }}>{p.detail}</span></span>
                 <span className="mono" style={{ fontSize: 11, fontWeight: 600, textAlign: 'right', color: s === 'rejected' || !(p.gain > 0) ? '#8A8264' : '#2F6B4F' }}>{p.gain == null ? '—' : f1(p.gain) === '0.0' ? '0.0' : sg(p.gain)}</span>
                 <span style={{ display: 'flex', gap: 4, justifyContent: 'flex-end', alignItems: 'center' }}>
-                  {s === 'pending' ? <><button className="btn primary sm" type="button" onClick={() => decide(p.id, 'accepted')}>Accept</button><button className="btn ghost sm" type="button" onClick={() => decide(p.id, 'rejected')}>Reject</button></>
-                    : <><span className={'tag ' + (s === 'accepted' ? 'ok' : 'bad')} style={{ height: 20 }}><span className="dot" />{s}</span><button className="btn ghost sm" type="button" onClick={() => decide(p.id, null)}>Undo</button></>}
+                  {s === 'pending' ? <><button className="btn primary sm" type="button" onClick={() => decide(p.id, 'accepted')}>{tr('quality.accept')}</button><button className="btn ghost sm" type="button" onClick={() => decide(p.id, 'rejected')}>{tr('quality.reject')}</button></>
+                    : <><span className={'tag ' + (s === 'accepted' ? 'ok' : 'bad')} style={{ height: 20 }}><span className="dot" />{s}</span><button className="btn ghost sm" type="button" onClick={() => decide(p.id, null)}>{tr('quality.undo')}</button></>}
                 </span>
               </div>
             );
           })}
           {view !== 'pending' ? base.excluded.map(x => (
             <div key={'x' + x.id} className="tr" style={{ gridTemplateColumns: PCOLS, padding: '0 14px', height: 28, background: '#F7F2E6', color: '#8A8264' }}>
-              <span className="tag" style={{ height: 19, padding: '0 7px', fontSize: 9, justifyContent: 'center', borderStyle: 'dashed' }}>excluded</span>
+              <span className="tag" style={{ height: 19, padding: '0 7px', fontSize: 9, justifyContent: 'center', borderStyle: 'dashed' }}>{tr('quality.excluded')}</span>
               <span style={{ fontSize: 11.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{x.id} {x.name} · <span className="code" style={{ color: '#8A8264' }}>{x.text}</span></span><span />
               <span className="mono" style={{ fontSize: 10, textAlign: 'right' }}>{x.why}</span></div>
           )) : null}
           {base.neg ? (
             <div style={{ display: 'grid', gridTemplateColumns: '76px minmax(0, 1fr)', columnGap: 10, alignItems: 'center', padding: '7px 14px', background: '#FBEDE7', borderBottom: '1px solid #EFE6D4' }} data-testid="cleanse-neg">
-              <span className="tag bad" style={{ height: 19, padding: '0 7px', fontSize: 9, justifyContent: 'center' }}>neg. float</span>
+              <span className="tag bad" style={{ height: 19, padding: '0 7px', fontSize: 9, justifyContent: 'center' }}>{tr('quality.neg_float')}</span>
               <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}><b style={{ fontSize: 12, fontWeight: 600 }}>{base.neg.title}</b><span className="code" style={{ fontSize: 10.5, color: '#3E4B41' }}>{base.neg.detail}</span></span></div>
           ) : null}
-          {!base.props.length && !base.neg ? <div style={{ padding: 14, fontSize: 12, color: '#8A8264' }}>No rule finds anything to propose on this file.</div> : null}
+          {!base.props.length && !base.neg ? <div style={{ padding: 14, fontSize: 12, color: '#8A8264' }}>{tr('quality.no_rule_finds_anything_to_propose_on')}</div> : null}
         </div>
         <div style={{ flexGrow: 1 }} />
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px', borderTop: '1px solid #EAE0CC', fontSize: 11, color: '#8A8264' }}><span>Every change is proposed; nothing is written until you accept it.</span><div style={{ flexGrow: 1 }} /><button className="btn ghost sm" type="button" onClick={rejectAll} disabled={!counts.pending}>Reject all pending</button></div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px', borderTop: '1px solid #EAE0CC', fontSize: 11, color: '#8A8264' }}><span>{tr('quality.every_change_is_proposed_nothing_is')}</span><div style={{ flexGrow: 1 }} /><button className="btn ghost sm" type="button" onClick={rejectAll} disabled={!counts.pending}>{tr('quality.reject_all_pending')}</button></div>
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }} data-testid="cleanse-dcma">
-          <div className="ph"><span className="lbl">DCMA before → after</span><span style={{ fontSize: 11.5, color: '#8A8264' }}>{base.demo ? base.src : base.rev} → {base.draft} · all pending accepted</span></div>
-          <div className="tr" style={{ gridTemplateColumns: DCOLS, height: 22, padding: '0 14px' }}><span className="th">#</span><span className="th">Check</span><span className="th">Before</span><span /><span className="th">After</span></div>
+          <div className="ph"><span className="lbl">{tr('quality.dcma_before_after')}</span><span style={{ fontSize: 11.5, color: '#8A8264' }}>{tr('quality.all_pending_accepted', { v0: base.demo ? base.src : base.rev, draft: base.draft })}</span></div>
+          <div className="tr" style={{ gridTemplateColumns: DCOLS, height: 22, padding: '0 14px' }}><span className="th">#</span><span className="th">{tr('quality.check')}</span><span className="th">{tr('quality.before')}</span><span /><span className="th">{tr('quality.after')}</span></div>
           {dB.map((b, i) => {
             const a = dA[i];
             const worseRow = base.demo ? i === 6 : worseRows.some(w => w.no === a.no);
@@ -175,16 +176,15 @@ export default function Cleanse({ ctx }) {
           })}
           <div style={{ padding: '7px 14px 9px', fontSize: 10.5, lineHeight: 1.45, color: '#5C6B60' }}>
             {base.demo ? <><b style={{ color: '#B63A20' }}>{base.worseNote[0]}</b> {base.worseNote[1]}</>
-              : worseRows.length ? <><b style={{ color: '#B63A20' }}>Check{worseRows.length > 1 ? 's' : ''} {worseRows.map(w => w.no).join(', ')} get{worseRows.length > 1 ? '' : 's'} worse.</b> Reported for review before you write the draft.</>
-                : 'No check gets worse with every pending proposal accepted.'}
+              : worseRows.length ? <><b style={{ color: '#B63A20' }}>{tr('quality.check_get_worse', { v0: worseRows.length > 1 ? 's' : '', v1: worseRows.map(w => w.no).join(', '), v2: worseRows.length > 1 ? '' : 's' })}</b>{' '}{tr('quality.reported_for_review_before_you_write')}</>
+                : tr('quality.no_check_gets_worse_with_every_pending')}
           </div>
         </div>
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0, overflow: 'hidden' }}>
-          <div className="ph"><span className="lbl">Write revision</span><span style={{ fontSize: 11.5, color: '#8A8264' }}>{accepted.length} accepted change{accepted.length === 1 ? '' : 's'}</span></div>
-          <div style={{ margin: '9px 14px 0', padding: '7px 10px', borderRadius: 8, border: '1px solid #E0D6C2', background: '#F3ECDD', fontSize: 11, lineHeight: 1.45, color: '#3E4B41' }}>
-            Accepted changes write a new revision <b>{base.draft}</b> with a change log; its data date stays {base.demo ? base.dataDate : ctx.meta.dataDate}. The source ({base.demo ? base.src : base.rev}) is never modified. Reject everything and no revision is written.</div>
+          <div className="ph"><span className="lbl">{tr('quality.write_revision')}</span><span style={{ fontSize: 11.5, color: '#8A8264' }}>{tr('quality.accepted_change', { length: accepted.length, v1: accepted.length === 1 ? '' : 's' })}</span></div>
+          <div style={{ margin: '9px 14px 0', padding: '7px 10px', borderRadius: 8, border: '1px solid #E0D6C2', background: '#F3ECDD', fontSize: 11, lineHeight: 1.45, color: '#3E4B41' }}>{tr('quality.accepted_changes_write_a_new_revision')}{' '}<b>{base.draft}</b>{' '}{tr('quality.with_a_change_log_its_data_date_stays', { v0: base.demo ? base.dataDate : ctx.meta.dataDate, v1: base.demo ? base.src : base.rev })}</div>
           <div style={{ padding: '8px 14px 0', display: 'flex', flexDirection: 'column' }} data-testid="cleanse-log">
-            <div className="tr" style={{ gridTemplateColumns: '50px minmax(0, 1fr) 72px', height: 20, columnGap: 8 }}><span className="th">Rule</span><span className="th">Activity · before → after</span><span className="th">By · when</span></div>
+            <div className="tr" style={{ gridTemplateColumns: '50px minmax(0, 1fr) 72px', height: 20, columnGap: 8 }}><span className="th">{tr('quality.rule')}</span><span className="th">{tr('quality.activity_before_after')}</span><span className="th">{tr('quality.by_when')}</span></div>
             {log.map((l, i) => (
               <div key={i} className="tr" style={{ gridTemplateColumns: '50px minmax(0, 1fr) 72px', minHeight: 30, columnGap: 8, fontSize: 10.5 }}>
                 <span className="code">{l.rule}</span><span className="mono" style={{ fontSize: 10, lineHeight: 1.35 }}>{l.id}<br />{l.after}</span><span className="mono" style={{ fontSize: 9.5, color: '#8A8264', textAlign: 'right', lineHeight: 1.35 }}>{l.by}<br />{l.at}</span></div>
@@ -192,11 +192,11 @@ export default function Cleanse({ ctx }) {
           </div>
           <div style={{ flexGrow: 1 }} />
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '9px 14px', borderTop: '1px solid #EAE0CC' }}>
-            <button className="btn ghost sm" type="button" onClick={logDl}>⤓ Change log</button><div style={{ flexGrow: 1 }} />
-            <button className="btn primary sm" type="button" onClick={writeDraft} disabled={!accepted.length}>Write {base.draft} · {accepted.length} change{accepted.length === 1 ? '' : 's'}</button></div>
+            <button className="btn ghost sm" type="button" onClick={logDl}>{tr('quality.change_log')}</button><div style={{ flexGrow: 1 }} />
+            <button className="btn primary sm" type="button" onClick={writeDraft} disabled={!accepted.length}>{tr('quality.write_change', { draft: base.draft, length: accepted.length, v2: accepted.length === 1 ? '' : 's' })}</button></div>
         </div>
       </div>
     </div>
   );
 }
-Cleanse.caption = ctx => <span style={{ fontSize: 11.5, color: '#8A8264' }}>{ctx.isDemo ? CLEANSE.caption : `Proposal-only · ${ctx.meta.rev} ${ctx.meta.dataDate} → cleansed draft · Accept or Reject per row`}</span>;
+Cleanse.caption = ctx => <span style={{ fontSize: 11.5, color: '#8A8264' }}>{ctx.isDemo ? CLEANSE.caption : tr('quality.proposal_only_cleansed_draft_accept_or', { rev: ctx.meta.rev, dataDate: ctx.meta.dataDate })}</span>;

@@ -5,6 +5,7 @@ import { idxDate } from '../../../analysis/timecost/model.js';
 import { useCrash } from './useCrash.js';
 import Playback, { playDay } from './Playback.jsx';
 import { progressAt } from '../../../analysis/timecost/playback.js';
+import { tr } from '../../../i18n/index.js';
 
 // Time–Cost · Network (F22): time-scaled logic network, activity-on-node by default, AOA toggle.
 // Shows the current crash state; the selection lives in ctx.an.timecost.sel so it survives AON ⇄ AOA and tab switches.
@@ -43,7 +44,7 @@ function Graph({ ctx, net, mode, height, compact, day0, play }) {
   const ticks = []; const every = Math.max(1, Math.ceil(60 / PX / 7)) * 7;
   for (let t = t0; t <= t1; t += every) ticks.push(t);
   const axis = <g>{ticks.map(t => <g key={t}><line x1={x(t)} y1={14} x2={x(t)} y2={H - 16} stroke="#EFE6D4" /><text x={x(t) + 2} y={H - 4} fontSize="9" fill={MUTED}>{idxDate(day0, t, { short: true, time: false })}</text></g>)}
-    {DD > t0 - 1 && <><line x1={x(DD)} y1={10} x2={x(DD)} y2={H - 16} stroke={RED} strokeDasharray="3 3" /><text x={x(DD) + 3} y={10} fontSize="9" fill="#B23A20">data date</text></>}
+    {DD > t0 - 1 && <><line x1={x(DD)} y1={10} x2={x(DD)} y2={H - 16} stroke={RED} strokeDasharray="3 3" /><text x={x(DD) + 3} y={10} fontSize="9" fill="#B23A20">{tr('timecost.data_date')}</text></>}
     {play != null && <g data-testid="tc-play-line" data-t={play}><line x1={x(play)} y1={4} x2={x(play)} y2={H - 16} stroke={RED} strokeWidth="2" /><text x={x(play) + 3} y={22} fontSize="9" fontWeight="600" fill="#B23A20">{idxDate(day0, play, { short: true, time: false })}</text></g>}</g>;
   const arrowHead = (id, color) => <marker id={id} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill={color} /></marker>;
 
@@ -102,9 +103,9 @@ const short = (s) => (s && s.length > 16 ? s.slice(0, 15) + '…' : s || '');
 function Legend({ mode }) {
   return (
     <div className="mono" style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '4px 14px 10px', fontSize: 10, color: '#5C6B60', flexWrap: 'wrap' }}>
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><i style={{ width: 14, height: 2, background: RED, display: 'inline-block' }} />critical</span>
-      {mode === 'aoa' ? <><span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><i style={{ width: 14, height: 0, borderTop: '1.5px dashed ' + MUTED, display: 'inline-block' }} />dummy</span><span>events = circles · one arrow per activity</span></>
-        : <span>bars on the time scale · links elbow from finish to start · lags labelled</span>}
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><i style={{ width: 14, height: 2, background: RED, display: 'inline-block' }} />{tr('timecost.critical')}</span>
+      {mode === 'aoa' ? <><span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><i style={{ width: 14, height: 0, borderTop: '1.5px dashed ' + MUTED, display: 'inline-block' }} />{tr('timecost.dummy')}</span><span>{tr('timecost.events_circles_one_arrow_per_activity')}</span></>
+        : <span>{tr('timecost.bars_on_the_time_scale_links_elbow_from')}</span>}
     </div>);
 }
 function ModeSeg({ ctx }) {
@@ -119,10 +120,10 @@ export function NetworkPreview({ ctx, C }) {
   const sel = ctx.an.timecost && ctx.an.timecost.sel;
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
-      <div className="ph"><span className="lbl">Logic network</span><span className="cap">preview · {net.proj.activities.length} of {net.total}</span><div style={{ flexGrow: 1 }} /><ModeSeg ctx={ctx} />
-        <button className="btn ghost sm" type="button" onClick={() => ctx.go('timecost', 'network')}>Open ▸</button></div>
+      <div className="ph"><span className="lbl">{tr('timecost.logic_network')}</span><span className="cap">{tr('timecost.preview_of', { length: net.proj.activities.length, total: net.total })}</span><div style={{ flexGrow: 1 }} /><ModeSeg ctx={ctx} />
+        <button className="btn ghost sm" type="button" onClick={() => ctx.go('timecost', 'network')}>{tr('timecost.open')}</button></div>
       <div style={{ overflow: 'auto', margin: '8px 14px 0', flex: '1 1 auto', minHeight: 0 }}><Graph ctx={ctx} net={net} mode={mode} compact day0={C.mo.day0} /></div>
-      <div className="mono" style={{ padding: '2px 14px', fontSize: 9.5, color: MUTED }}>{sel ? 'selected ' + sel + ' stays selected across AON ⇄ AOA · ' : ''}data date {C.mo.demo ? '15/10 08:00' : ''} = event {net.oa.dataDateEvent}</div>
+      <div className="mono" style={{ padding: '2px 14px', fontSize: 9.5, color: MUTED }}>{tr('timecost.data_date_event', { v0: sel ? tr('timecost.selected_stays_selected_across_aon_aoa', { sel }) : '', v1: C.mo.demo ? '15/10 08:00' : '', dataDateEvent: net.oa.dataDateEvent })}</div>
       <Legend mode={mode} />
     </div>);
 }
@@ -138,23 +139,23 @@ export default function Network({ ctx }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '10px 14px 12px', height: '100%', minHeight: 0, boxSizing: 'border-box' }} data-testid="tc-network">
       <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden', flex: '1 1 auto' }}>
-        <div className="ph"><span className="lbl">Logic network</span><span className="cap">time-scaled · {net.proj.activities.length} activities · {mode === 'aoa' ? net.oa.events.length + ' events · ' + net.oa.dummies.length + ' dummies' : on(net) + ' links'}{crashed ? ' · current crash state (' + crashed + ' crashed)' : ''}</span><div style={{ flexGrow: 1 }} /><ModeSeg ctx={ctx} /></div>
+        <div className="ph"><span className="lbl">{tr('timecost.logic_network')}</span><span className="cap">{tr('timecost.time_scaled_activities', { length: net.proj.activities.length, v1: mode === 'aoa' ? tr('timecost.events_dummies', { length: net.oa.events.length, length_: net.oa.dummies.length }) : on(net) + ' links', v2: crashed ? tr('timecost.current_crash_state_crashed', { crashed }) : '' })}</span><div style={{ flexGrow: 1 }} /><ModeSeg ctx={ctx} /></div>
         <div style={{ overflow: 'auto', flex: '1 1 auto', minHeight: 0, padding: '6px 8px 0' }}><Graph ctx={ctx} net={net} mode={mode} day0={C.mo.day0} play={playDay(ctx, net)} /></div>
         <Legend mode={mode} />
       </div>
       <div className="panel" style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '8px 14px', flex: 'none', fontSize: 11.5, flexWrap: 'wrap' }} data-testid="tc-net-sel">
-        <span className="lbl">Selected</span>
+        <span className="lbl">{tr('timecost.selected')}</span>
         {a ? <>
           <b className="mono">{a.id}</b><span>{a.name}</span>
           <span className="mono" style={{ fontSize: 10.5 }}>{a.status === 'Complete' ? 'complete' : 'ES ' + idxDate(C.mo.day0, res.S[a.id]) + ' · EF ' + idxDate(C.mo.day0, res.F[a.id], { finish: true })}</span>
           <span className="mono" style={{ fontSize: 10.5 }}>TF {res.TF[a.id]} d{net.drv.has(a.id) ? ' · driving' : ''}</span>
-          <span className="mono" style={{ fontSize: 10.5, color: '#5C6B60' }}>preds {(a.preds || []).map(p => p.id + ((p.type || 'FS') !== 'FS' ? ' ' + p.type : '') + (p.lag ? (p.lag > 0 ? '+' : '') + p.lag : '')).join(', ') || 'none'}</span>
-          <button className="btn ghost sm" type="button" onClick={() => ctx.setAn('timecost', { sel: null })}>Clear</button>
-        </> : <span className="cap">Click an activity on the network to select it.</span>}
+          <span className="mono" style={{ fontSize: 10.5, color: '#5C6B60' }}>{tr('timecost.preds', { v0: (a.preds || []).map(p => p.id + ((p.type || 'FS') !== 'FS' ? ' ' + p.type : '') + (p.lag ? (p.lag > 0 ? '+' : '') + p.lag : '')).join(', ') || 'none' })}</span>
+          <button className="btn ghost sm" type="button" onClick={() => ctx.setAn('timecost', { sel: null })}>{tr('timecost.clear')}</button>
+        </> : <span className="cap">{tr('timecost.click_an_activity_on_the_network_to')}</span>}
       </div>
       <Playback ctx={ctx} C={C} net={net} />
     </div>);
 }
 const on = (net) => net.on.links.length;
 
-Network.caption = (ctx) => <span className="mono" style={{ fontSize: 10.5, color: '#8A8264' }}>{ctx.meta.rev} · DD {ctx.meta.dataDate} · AON default · AOA with dummies · selection shared with the Crash preview</span>;
+Network.caption = (ctx) => <span className="mono" style={{ fontSize: 10.5, color: '#8A8264' }}>{tr('timecost.dd_aon_default_aoa_with_dummies', { rev: ctx.meta.rev, dataDate: ctx.meta.dataDate })}</span>;

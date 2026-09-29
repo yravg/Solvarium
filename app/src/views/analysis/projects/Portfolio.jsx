@@ -4,34 +4,35 @@ import { portfolioRow, sortRows, scoreSubmission, deficiencyCsv, DEFAULT_GATES, 
 import { runDcma } from '../../../agent/dcma.js';
 import { latestCutoff } from '../../../projects/store.js';
 import { decodeXERBytes, xerToProject } from '../../../io/xer.js';
+import { tr } from '../../../i18n/index.js';
 
 // Projects · Portfolio (Portfolio.dc.html, F34–F36): portfolio assurance table, submittal gate, progress collection.
 const RAGC = { red: '#D9482B', amber: '#C08A1E', green: '#2F6B4F' };
 const COLS = 'minmax(0, 1fr) 96px 54px 144px 88px 150px 118px 40px';
-const NOT_RUN = <span className="mono" style={{ fontSize: 11, color: 'var(--muted)', fontStyle: 'italic' }}>not run</span>;
+const NOT_RUN = <span className="mono" style={{ fontSize: 11, color: 'var(--muted)', fontStyle: 'italic' }}>{tr('projects.not_run')}</span>;
 const Spark = ({ pts, color }) => {
   const v = pts.filter(x => x != null); if (v.length < 2) return <svg width="46" height="16" />;
   const lo = Math.min(...v), hi = Math.max(...v), sp = hi - lo || 1;
   return <svg width="46" height="16" viewBox="0 0 46 16"><polyline points={v.map((y, i) => `${1 + i * 44 / (v.length - 1)},${14 - (y - lo) / sp * 12}`).join(' ')} fill="none" stroke={color} strokeWidth="1.5" /></svg>;
 };
-const Ld = ({ wd, rate }) => <><div className="mono" style={{ fontSize: 11 }}>{wd} × ‹{rate || 'LD rate'}›</div><Mark>placeholder rate</Mark></>;
+const Ld = ({ wd, rate }) => <><div className="mono" style={{ fontSize: 11 }}>{wd} × ‹{rate || tr('projects.ld_rate')}›</div><Mark>{tr('projects.placeholder_rate')}</Mark></>;
 
 const DEMO_ROWS = [
-  { name: 'Demo · Depot B', sub: '42 activities · subcontract', score: 81, trend: [4, 7, 9, 6, 11], slip: '+11 wd', rag: 'red', ms: 'Section 1 handover', msSub: '30/10/2024 · TF −4 wd', rev: 'rev 04', at: '22/09/2024 14:10', status: 'active' },
-  { name: 'Riverside · 30', open: true, sub: '30 activities · demo', score: '78.0', trend: [12, 10, 11, 7, 5, 7, 8], slip: '+11 wd', rag: 'amber', ms: 'M040 Structure complete', msSub: '30/10/2024 17:00 · −3 wd', p80: '12/12/2024', p80Sub: 'LD 05/12/2024', exp: <Ld wd="5.0 wd" />, rev: 'rev 07', at: '15/10/2024 08:00', status: 'active' },
-  { name: 'Demo · Jetty E', sub: '118 activities · marine', score: 74, trend: [10, 9, 6, 7, 5], slip: '+4 wd', rag: 'amber', ms: 'Deck pour 1', msSub: '04/11/2024 · TF 1 wd', p80: '19/03/2025', exp: <Ld wd="7.1 d" rate="vessel day rate" />, rev: 'rev 11', at: '20/09/2024 17:25', status: 'active' },
-  { name: 'Demo · Pump station C', sub: '64 activities · main contract', score: 69, trend: [6, 8, 7, 4, 4], slip: '+3 wd', rag: 'amber', ms: 'Commissioning start', msSub: '18/11/2024 · TF 5 wd', p80: '28/01/2025', exp: <Ld wd="2.4 wd" />, rev: 'rev 09', at: '09/09/2024 11:20', status: 'active' },
-  { name: 'Demo · Warehouse A', sub: '210 activities · main contract', score: 84, trend: [5, 7, 8, 10, 12], slip: '+0 wd', rag: 'green', ms: 'Practical completion', msSub: '06/12/2024 · TF 9 wd', p80: '20/12/2024', exp: <><div className="mono" style={{ fontSize: 11 }}>0.0 wd × ‹LD rate›</div><span className="mono" style={{ fontSize: 9, color: 'var(--muted)' }}>P80 before LD date</span></>, rev: 'rev 12', at: '13/09/2024 16:05', status: 'active' },
-  { name: 'Demo · Car park F', sub: '88 activities · design & build', score: 79, trend: [7, 7, 8, 8, 9], slip: '+0 wd', rag: 'green', ms: 'Frame complete', msSub: '20/12/2024 · TF 12 wd', rev: 'rev 05', at: '18/09/2024 10:00', status: 'active' },
-  { name: 'Demo · School block D', sub: '156 activities · in defects', score: 88, trend: [8, 10, 10, 11, 12], slip: '−2 wd', rag: 'green', ms: 'End of defects', msSub: '15/08/2025 · fixed date', rev: 'rev 03', at: '02/09/2024 08:55', status: 'defects' },
+  { name: 'Demo · Depot B', get sub() { return tr('projects.42_activities_subcontract'); }, score: 81, trend: [4, 7, 9, 6, 11], slip: '+11 wd', rag: 'red', ms: 'Section 1 handover', msSub: '30/10/2024 · TF −4 wd', rev: 'rev 04', at: '22/09/2024 14:10', status: 'active' },
+  { name: 'Riverside · 30', open: true, get sub() { return tr('projects.30_activities_demo'); }, score: '78.0', trend: [12, 10, 11, 7, 5, 7, 8], slip: '+11 wd', rag: 'amber', ms: 'M040 Structure complete', msSub: '30/10/2024 17:00 · −3 wd', p80: '12/12/2024', p80Sub: 'LD 05/12/2024', exp: <Ld wd="5.0 wd" />, rev: 'rev 07', at: '15/10/2024 08:00', status: 'active' },
+  { name: 'Demo · Jetty E', get sub() { return tr('projects.118_activities_marine'); }, score: 74, trend: [10, 9, 6, 7, 5], slip: '+4 wd', rag: 'amber', ms: 'Deck pour 1', msSub: '04/11/2024 · TF 1 wd', p80: '19/03/2025', exp: <Ld wd="7.1 d" rate={tr('projects.vessel_day_rate')} />, rev: 'rev 11', at: '20/09/2024 17:25', status: 'active' },
+  { name: 'Demo · Pump station C', get sub() { return tr('projects.64_activities_main_contract'); }, score: 69, trend: [6, 8, 7, 4, 4], slip: '+3 wd', rag: 'amber', ms: 'Commissioning start', msSub: '18/11/2024 · TF 5 wd', p80: '28/01/2025', exp: <Ld wd="2.4 wd" />, rev: 'rev 09', at: '09/09/2024 11:20', status: 'active' },
+  { name: 'Demo · Warehouse A', get sub() { return tr('projects.210_activities_main_contract'); }, score: 84, trend: [5, 7, 8, 10, 12], slip: '+0 wd', rag: 'green', ms: 'Practical completion', msSub: '06/12/2024 · TF 9 wd', p80: '20/12/2024', exp: <><div className="mono" style={{ fontSize: 11 }}>{tr('projects.0_0_wd_ld_rate')}</div><span className="mono" style={{ fontSize: 9, color: 'var(--muted)' }}>{tr('projects.p80_before_ld_date')}</span></>, rev: 'rev 12', at: '13/09/2024 16:05', status: 'active' },
+  { name: 'Demo · Car park F', get sub() { return tr('projects.88_activities_design_build'); }, score: 79, trend: [7, 7, 8, 8, 9], slip: '+0 wd', rag: 'green', ms: 'Frame complete', msSub: '20/12/2024 · TF 12 wd', rev: 'rev 05', at: '18/09/2024 10:00', status: 'active' },
+  { name: 'Demo · School block D', get sub() { return tr('projects.156_activities_in_defects'); }, score: 88, trend: [8, 10, 10, 11, 12], slip: '−2 wd', rag: 'green', ms: 'End of defects', msSub: '15/08/2025 · fixed date', rev: 'rev 03', at: '02/09/2024 08:55', status: 'defects' },
 ];
 const DEMO_SUB = {
-  label: 'Depot B · set A',
-  current: { rev: 'rev 04', received: '22/09/2024 14:10', score: 81, disposition: 'Return', text: <>Failed hard-stop <b>negative float</b>: 3 activities (B2040, B2060, B2110) at −4 wd, required 0. Returned whatever the overall score (81 ≥ 70). All category minimums met.</> },
+  get label() { return tr('projects.depot_b_set_a'); },
+  current: { rev: 'rev 04', received: '22/09/2024 14:10', score: 81, disposition: 'Return', text: <>{tr('projects.failed_hard_stop')}{' '}<b>{tr('projects.negative_float')}</b>{tr('projects.3_activities_b2040_b2060_b2110_at_4_wd')}</> },
   history: [['rev 04', '22/09/2024', 81, 'Return', 'hard-stop · negative float'], ['rev 03', '25/08/2024', 74, 'Conditional', 'durations 55 < 60'], ['rev 02', '28/07/2024', 77, 'Pass', 'all gates met'], ['rev 01', '30/06/2024', 68, 'Return', 'minimum score 68 < 70']],
 };
 const DEMO_PROG = {
-  label: 'Riverside · to 31/10/2024 · for rev 08',
+  get label() { return tr('projects.riverside_to_31_10_2024_for_rev_08'); },
   rows: [
     { id: 'A1210', name: 'Roof sheeting', now: 70, prop: 100, var: 30, from: 'Envelope', sel: true },
     { id: 'A1200', name: 'Cladding', now: 40, prop: 60, var: 20, from: 'Envelope', sel: true },
@@ -91,7 +92,7 @@ export default function Portfolio({ ctx }) {
     slip: (r.slipWd > 0 ? '+' : r.slipWd < 0 ? '−' : '+') + Math.abs(r.slipWd) + ' wd',
     ms: r.next ? r.next.id + ' ' + r.next.name : '—', msSub: r.next ? dmy(r.next.date) + (r.next.tf != null ? ' · TF ' + r.next.tf + ' d' : '') : '',
     p80: r.p80 || null, exp: r.p80 ? <Ld wd="—" /> : null, rev: r.from.rev, at: dmy(r.from.at), onOpen: () => ctx.store.open(r.row),
-  })) : DEMO_ROWS.map((r, i) => ({ ...r, key: i, onOpen: () => (r.open ? ctx.go('dashboard') : ctx.toast(r.name + ' is a demo row · open your own projects from Projects')) }));
+  })) : DEMO_ROWS.map((r, i) => ({ ...r, key: i, onOpen: () => (r.open ? ctx.go('dashboard') : ctx.toast(tr('projects.is_a_demo_row_open_your_own_projects', { name: r.name }))) }));
   const shown = rows.filter(r => (status === 'all' || r.status === status) && (ragF === 'all' || r.rag === ragF));
   const count = k => rows.filter(r => r.rag === k).length;
   const sims = rows.filter(r => r.p80).length;
@@ -101,13 +102,13 @@ export default function Portfolio({ ctx }) {
   const [subs, setSubs] = useState(readSubs);
   const history = real ? (projKey && subs[projKey]) || [] : null;
   const scoreProject = (project, label) => {
-    const cpm = ctx.E.solveCPM(project); if (!cpm.ok) return ctx.toast('Cannot score: ' + cpm.error);
+    const cpm = ctx.E.solveCPM(project); if (!cpm.ok) return ctx.toast(tr('projects.cannot_score', { error: cpm.error }));
     const res = scoreSubmission(runDcma(project, cpm), DEFAULT_GATES);
     const at = new Date(); const pad = n => String(n).padStart(2, '0');
     const row = { rev: label, received: pad(at.getDate()) + '/' + pad(at.getMonth() + 1) + '/' + at.getFullYear() + ' ' + pad(at.getHours()) + ':' + pad(at.getMinutes()), score: res.score, disposition: res.disposition, deciding: res.deciding, res };
     const next = { ...subs, [projKey]: [row, ...(subs[projKey] || [])].slice(0, 30) };
     setSubs(next); writeSubs(next);
-    ctx.toast(label + ' · score ' + res.score + ' · ' + res.disposition);
+    ctx.toast(tr('projects.score', { label, score: res.score, disposition: res.disposition }));
   };
   const onScoreFile = async (e) => {
     const f = e.target.files && e.target.files[0]; e.target.value = '';
@@ -116,8 +117,8 @@ export default function Portfolio({ ctx }) {
     catch (err) { ctx.toast(f.name + ': ' + err.message); }
   };
   const scoreClick = () => {
-    if (!real) return ctx.toast('Demo · open your own project to score a received file');
-    if (!projKey) return ctx.toast('Open a saved project first (Projects home)');
+    if (!real) return ctx.toast(tr('projects.demo_open_your_own_project_to_score_a'));
+    if (!projKey) return ctx.toast(tr('projects.open_a_saved_project_first_projects_home'));
     fileRef.current && fileRef.current.click();
   };
   const cur = real ? history[0] : null;
@@ -131,14 +132,14 @@ export default function Portfolio({ ctx }) {
   const onReturn = async (e) => {
     const f = e.target.files && e.target.files[0]; e.target.value = '';
     if (!f || !ctx.project) return;
-    try { const ps = proposalsFromCsv(await f.text(), ctx.project); setProg({ rows: ps, sel: ps.map(p => p.id), file: f.name }); ctx.toast(ps.length + ' proposals from ' + f.name + ' · nothing written yet'); }
+    try { const ps = proposalsFromCsv(await f.text(), ctx.project); setProg({ rows: ps, sel: ps.map(p => p.id), file: f.name }); ctx.toast(tr('projects.proposals_from_nothing_written_yet', { length: ps.length, name: f.name })); }
     catch (err) { ctx.toast(f.name + ': ' + err.message); }
   };
   const accept = async () => {
-    if (!real) return ctx.toast('Demo · accepting writes a new revision on your own project');
+    if (!real) return ctx.toast(tr('projects.demo_accepting_writes_a_new_revision_on'));
     const chosen = prog.rows.filter(r => prog.sel.includes(r.id)); if (!chosen.length) return;
     const row = (ctx.store.rows || []).find(r => r.id === ctx.store.openId); const c = row && latestCutoff(row);
-    if (!c) return ctx.toast('Open a saved project first');
+    if (!c) return ctx.toast(tr('projects.open_a_saved_project_first'));
     const at = new Date().toISOString().slice(0, 16).replace('T', ' ');
     try {
       const nv = await ctx.store.api.saveVersion(c.id, { project: applyProposals(ctx.project, chosen), startDate: ctx.startDate, notes: acceptNote(chosen, at) });
@@ -146,43 +147,43 @@ export default function Portfolio({ ctx }) {
       setProg({ rows: prog.rows.filter(r => !prog.sel.includes(r.id)), sel: [] });
       const fresh = (ctx.store.rows || []).find(r => r.id === row.id) || row;
       ctx.store.open({ ...fresh, cutoffs: [...fresh.cutoffs.filter(x => x.id !== nv.id), nv] }, nv.id);
-      ctx.toast(chosen.length + ' proposals accepted into ' + nv.label);
+      ctx.toast(tr('projects.proposals_accepted_into', { length: chosen.length, label: nv.label }));
     } catch (err) { ctx.toast(err.message); }
   };
-  const progLabel = real ? (ctx.meta.name + (prog.file ? ' · ' + prog.file : ' · no return imported')) : DEMO_PROG.label;
+  const progLabel = real ? (ctx.meta.name + (prog.file ? ' · ' + prog.file : tr('projects.no_return_imported'))) : DEMO_PROG.label;
 
   const focus = (id) => { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 450px', gap: 10, padding: '10px 14px 12px', minHeight: '100%', boxSizing: 'border-box' }} data-testid="portfolio">
       <div style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: 10 }}>
-        <Seg items={[['portfolio', 'Portfolio'], ['submittals', 'Submittals'], ['progress', 'Progress']]} value="portfolio" onPick={k => focus('pf-' + k)} />
-        <span style={{ fontSize: 11.5, color: 'var(--muted)' }}>Every project on one screen · click a row to open it</span>
-        <Tag kind="warn" style={{ height: 20, fontSize: 9.5 }}>More than 2 projects needs a paid plan</Tag>
-        {busy ? <span className="cap">scoring revisions…</span> : null}
+        <Seg items={[['portfolio', tr('projects.portfolio')], ['submittals', tr('projects.submittals')], ['progress', tr('projects.progress')]]} value="portfolio" onPick={k => focus('pf-' + k)} />
+        <span style={{ fontSize: 11.5, color: 'var(--muted)' }}>{tr('projects.every_project_on_one_screen_click_a_row')}</span>
+        <Tag kind="warn" style={{ height: 20, fontSize: 9.5 }}>{tr('projects.more_than_2_projects_needs_a_paid_plan')}</Tag>
+        {busy ? <span className="cap">{tr('projects.scoring_revisions')}</span> : null}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }} id="pf-portfolio">
         <div style={{ display: 'flex', alignItems: 'stretch', gap: 10 }}>
-          <div className="kpi"><span className="lbl">Projects</span><span className="v">{rows.length}</span><span className="d">{real ? rows.filter(r => r.status === 'active').length + ' active · ' + rows.filter(r => r.status === 'archived').length + ' archived' : '6 active · 1 in defects'}</span></div>
-          <div className="kpi"><span className="lbl">RAG</span><span className="v" style={{ display: 'flex', gap: 10 }}><span style={{ color: RAGC.red }}>{count('red')}</span><span style={{ color: RAGC.amber }}>{count('amber')}</span><span style={{ color: RAGC.green }}>{count('green')}</span></span><span className="d">red · amber · green</span></div>
-          <div className="kpi"><span className="lbl">Simulations</span><span className="v">{sims}<small>of {rows.length}</small></span><span className="d">{rows.length - sims} projects show “not run”</span></div>
-          <div className="kpi"><span className="lbl">Submittals</span>{real
-            ? <><span className="v" style={{ color: history.filter(h => h.disposition === 'Return').length ? RAGC.red : undefined }}>{history.filter(h => h.disposition === 'Return').length}<small>returned</small></span><span className="d">{cur ? cur.rev + ' · ' + cur.deciding : 'none scored yet'}</span></>
-            : <><span className="v" style={{ color: RAGC.red }}>1<small>returned</small></span><span className="d">Depot B · rev 04 · hard-stop</span></>}</div>
-          <div className="kpi"><span className="lbl">Progress returns</span>{real
-            ? <><span className="v" style={{ color: pRows.length ? RAGC.amber : undefined }}>{pRows.length}<small>proposals</small></span><span className="d">{prog.file || 'no return imported'}</span></>
-            : <><span className="v" style={{ color: RAGC.amber }}>2<small>outstanding</small></span><span className="d">Riverside · period to 31/10</span></>}</div>
+          <div className="kpi"><span className="lbl">{tr('projects.projects')}</span><span className="v">{rows.length}</span><span className="d">{real ? tr('projects.active_archived', { length: rows.filter(r => r.status === 'active').length, length_: rows.filter(r => r.status === 'archived').length }) : tr('projects.6_active_1_in_defects')}</span></div>
+          <div className="kpi"><span className="lbl">RAG</span><span className="v" style={{ display: 'flex', gap: 10 }}><span style={{ color: RAGC.red }}>{count('red')}</span><span style={{ color: RAGC.amber }}>{count('amber')}</span><span style={{ color: RAGC.green }}>{count('green')}</span></span><span className="d">{tr('projects.red_amber_green')}</span></div>
+          <div className="kpi"><span className="lbl">{tr('projects.simulations')}</span><span className="v">{sims}<small>{tr('projects.of_2', { length: rows.length })}</small></span><span className="d">{tr('projects.projects_show_not_run', { v0: rows.length - sims })}</span></div>
+          <div className="kpi"><span className="lbl">{tr('projects.submittals')}</span>{real
+            ? <><span className="v" style={{ color: history.filter(h => h.disposition === 'Return').length ? RAGC.red : undefined }}>{history.filter(h => h.disposition === 'Return').length}<small>{tr('projects.returned')}</small></span><span className="d">{cur ? cur.rev + ' · ' + cur.deciding : tr('projects.none_scored_yet')}</span></>
+            : <><span className="v" style={{ color: RAGC.red }}>1<small>{tr('projects.returned')}</small></span><span className="d">{tr('projects.depot_b_rev_04_hard_stop')}</span></>}</div>
+          <div className="kpi"><span className="lbl">{tr('projects.progress_returns')}</span>{real
+            ? <><span className="v" style={{ color: pRows.length ? RAGC.amber : undefined }}>{pRows.length}<small>{tr('projects.proposals')}</small></span><span className="d">{prog.file || tr('projects.no_return_imported_2')}</span></>
+            : <><span className="v" style={{ color: RAGC.amber }}>2<small>{tr('projects.outstanding')}</small></span><span className="d">{tr('projects.riverside_period_to_31_10')}</span></>}</div>
         </div>
 
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0 }}>
-          <Head label="Portfolio assurance" cap="sorted by RAG, then slip">
-            <span className="lbl">Status</span><Seg items={[['all', 'All'], ['active', 'Active'], [real ? 'archived' : 'defects', real ? 'Archived' : 'Defects']]} value={status} onPick={setStatus} />
-            <span className="lbl" style={{ marginLeft: 6 }}>RAG</span><Seg items={[['all', 'All'], ['red', 'Red'], ['amber', 'Amber'], ['green', 'Green']]} value={ragF} onPick={setRagF} />
+          <Head label={tr('projects.portfolio_assurance')} cap={tr('projects.sorted_by_rag_then_slip')}>
+            <span className="lbl">{tr('projects.status')}</span><Seg items={[['all', tr('projects.all')], ['active', tr('projects.active_2')], [real ? 'archived' : 'defects', real ? tr('projects.archived_2') : tr('projects.defects')]]} value={status} onPick={setStatus} />
+            <span className="lbl" style={{ marginLeft: 6 }}>RAG</span><Seg items={[['all', tr('projects.all')], ['red', tr('projects.red')], ['amber', tr('projects.amber')], ['green', tr('projects.green')]]} value={ragF} onPick={setRagF} />
           </Head>
           <div style={{ padding: '2px 14px 0', display: 'flex', flexDirection: 'column' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: COLS, gap: 10, alignItems: 'center', height: 26, borderBottom: '1px solid #EAE0CC' }}><Th>Project</Th><Th>Score · trend</Th><Th>Slip</Th><Th>Next milestone</Th><Th>P80 finish</Th><Th>Exposure @ P80</Th><Th>Numbers from</Th><Th>RAG</Th></div>
+            <div style={{ display: 'grid', gridTemplateColumns: COLS, gap: 10, alignItems: 'center', height: 26, borderBottom: '1px solid #EAE0CC' }}><Th>{tr('projects.project')}</Th><Th>{tr('projects.score_trend')}</Th><Th>{tr('projects.slip')}</Th><Th>{tr('projects.next_milestone')}</Th><Th>{tr('projects.p80_finish')}</Th><Th>{tr('projects.exposure_p80')}</Th><Th>{tr('projects.numbers_from')}</Th><Th>RAG</Th></div>
             {shown.map((r, i) => (
               <div key={r.key} onClick={r.onOpen} data-testid="portfolio-row" style={{ display: 'grid', gridTemplateColumns: COLS, gap: 10, alignItems: 'center', height: 54, borderBottom: i < shown.length - 1 ? '1px solid #F0E8D8' : 0, background: r.rag === 'red' ? '#FFF8EE' : undefined, cursor: 'pointer' }}>
-                <div style={{ minWidth: 0 }}><div style={{ fontSize: 12.5, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name} {r.open ? <span className="tag" style={{ height: 16, padding: '0 6px', fontSize: 9 }}>open</span> : null}</div><div className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{r.sub}</div></div>
+                <div style={{ minWidth: 0 }}><div style={{ fontSize: 12.5, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name} {r.open ? <span className="tag" style={{ height: 16, padding: '0 6px', fontSize: 9 }}>{tr('projects.open')}</span> : null}</div><div className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{r.sub}</div></div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><b className="mono" style={{ fontSize: 13 }}>{r.score ?? '—'}</b><Spark pts={r.trend} color={RAGC[r.rag]} /></div>
                 <b className="mono" style={{ fontSize: 12, color: RAGC[r.rag] }}>{r.slip}</b>
                 <div style={{ minWidth: 0 }}><div style={{ fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.ms}</div><div className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{r.msSub}</div></div>
@@ -192,51 +193,51 @@ export default function Portfolio({ ctx }) {
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><span style={{ width: 12, height: 12, borderRadius: '50%', background: RAGC[r.rag] }} /><span style={{ color: 'var(--muted)' }}>›</span></span>
               </div>
             ))}
-            {real && !realRows ? <div className="cap" style={{ padding: '12px 0' }}>Scoring every project's latest revisions…</div> : null}
-            {real && realRows && !rows.length ? <div className="cap" style={{ padding: '12px 0' }}>No saved projects yet. Import a schedule or create one on Projects.</div> : null}
+            {real && !realRows ? <div className="cap" style={{ padding: '12px 0' }}>{tr('projects.scoring_every_project_s_latest_revisions')}</div> : null}
+            {real && realRows && !rows.length ? <div className="cap" style={{ padding: '12px 0' }}>{tr('projects.no_saved_projects_yet_import_a_schedule')}</div> : null}
           </div>
           <div style={{ flexGrow: 1 }} />
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 14, padding: '10px 14px 12px', borderTop: '1px solid #EAE0CC', fontSize: 11, lineHeight: 1.5, color: '#5C6B60' }}>
-            <span><b style={{ color: 'var(--ink)' }}>Numbers from.</b> Every figure on a row comes from the revision and timestamp shown on that row.</span>
-            <span><b style={{ color: 'var(--ink)' }}>“not run”.</b> No simulation exists for that revision. P80 and exposure are never shown as zero.</span>
-            <span><b style={{ color: 'var(--ink)' }}>Exposure.</b> Days past the LD date from the Contract/EoT register, times a placeholder rate until the contract rate is confirmed. Rates are set in Project setup by the planner / contract engineer · demo value on demo projects.</span>
+            <span><b style={{ color: 'var(--ink)' }}>{tr('projects.numbers_from_2')}</b>{' '}{tr('projects.every_figure_on_a_row_comes_from_the')}</span>
+            <span><b style={{ color: 'var(--ink)' }}>{tr('projects.not_run_2')}</b>{' '}{tr('projects.no_simulation_exists_for_that_revision')}</span>
+            <span><b style={{ color: 'var(--ink)' }}>{tr('projects.exposure')}</b>{' '}{tr('projects.days_past_the_ld_date_from_the_contract')}</span>
           </div>
         </div>
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
         <div className="panel" style={{ display: 'flex', flexDirection: 'column' }} id="pf-submittals">
-          <Head label="Submittal gate" cap={real ? ctx.meta.name + ' · ' + DEFAULT_GATES.name : DEMO_SUB.label}>
-            <button className="btn sm" type="button" onClick={() => ctx.toast('Gates: minimum score ' + DEFAULT_GATES.minScore + ' · hard-stops ' + DEFAULT_GATES.hardStops.map(h => h.label).join(', ') + ' · editing comes with contract schemes')}>Edit gates</button>
-            {real && projKey ? <button className="btn sm" type="button" onClick={() => scoreProject(ctx.project, ctx.meta.rev)}>Score current</button> : null}
-            <button className="btn ink sm" type="button" onClick={scoreClick}>⬆ Score file</button>
+          <Head label={tr('projects.submittal_gate')} cap={real ? ctx.meta.name + ' · ' + DEFAULT_GATES.name : DEMO_SUB.label}>
+            <button className="btn sm" type="button" onClick={() => ctx.toast(tr('projects.gates_minimum_score_hard_stops_editing', { minScore: DEFAULT_GATES.minScore, v1: DEFAULT_GATES.hardStops.map(h => h.label).join(', ') }))}>{tr('projects.edit_gates')}</button>
+            {real && projKey ? <button className="btn sm" type="button" onClick={() => scoreProject(ctx.project, ctx.meta.rev)}>{tr('projects.score_current')}</button> : null}
+            <button className="btn ink sm" type="button" onClick={scoreClick}>{tr('projects.score_file')}</button>
             <input ref={fileRef} type="file" accept=".xer" style={{ display: 'none' }} onChange={onScoreFile} />
           </Head>
           <div style={{ padding: '8px 14px 0', display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div style={{ display: 'grid', gridTemplateColumns: '96px minmax(0, 1fr)', gap: '4px 10px', fontSize: 11.5, alignItems: 'baseline' }}>
-              <span className="lbl">Minimum score</span><span className="mono" style={{ fontSize: 11 }}>≥ {DEFAULT_GATES.minScore}</span>
-              <span className="lbl">Hard-stop</span><span className="mono" style={{ fontSize: 11 }}>{real ? DEFAULT_GATES.hardStops.map(h => h.label + ' = fail').join(' · ') : 'missing logic ≤ 5% · negative float = 0 · hard constraints ≤ 5%'}</span>
-              <span className="lbl">Category min.</span><span className="mono" style={{ fontSize: 11 }}>{real ? Object.entries(DEFAULT_GATES.categoryMin).map(([k, v]) => k + ' ≥ ' + v).join(' · ') : 'logic ≥ 75 · float ≥ 60 · durations ≥ 60 · constraints ≥ 70'}</span>
+              <span className="lbl">{tr('projects.minimum_score')}</span><span className="mono" style={{ fontSize: 11 }}>≥ {DEFAULT_GATES.minScore}</span>
+              <span className="lbl">{tr('projects.hard_stop')}</span><span className="mono" style={{ fontSize: 11 }}>{real ? DEFAULT_GATES.hardStops.map(h => h.label + ' = fail').join(' · ') : tr('projects.missing_logic_5_negative_float_0_hard')}</span>
+              <span className="lbl">{tr('projects.category_min')}</span><span className="mono" style={{ fontSize: 11 }}>{real ? Object.entries(DEFAULT_GATES.categoryMin).map(([k, v]) => k + ' ≥ ' + v).join(' · ') : tr('projects.logic_75_float_60_durations_60')}</span>
             </div>
             {(real ? cur : DEMO_SUB.current) ? (() => {
               const c = real ? cur : DEMO_SUB.current;
               const bad = c.disposition === 'Return', cond = c.disposition === 'Conditional';
-              const text = real ? <>{c.res.hard.length ? <>Failed hard-stop <b>{c.res.hard.map(h => h.label).join(', ')}</b>: {c.res.hard.map(h => (h.f.ids || []).slice(0, 6).join(', ')).join('; ')}. Returned whatever the overall score ({c.score}).</> : c.deciding}{!c.res.lowCats.length ? ' All category minimums met.' : ''}</> : c.text;
+              const text = real ? <>{c.res.hard.length ? <>{tr('projects.failed_hard_stop')}{' '}<b>{c.res.hard.map(h => h.label).join(', ')}</b>{tr('projects.returned_whatever_the_overall_score', { v0: c.res.hard.map(h => (h.f.ids || []).slice(0, 6).join(', ')).join('; '), score: c.score })}</> : c.deciding}{!c.res.lowCats.length ? tr('projects.all_category_minimums_met') : ''}</> : c.text;
               return (
                 <div style={{ border: '1px solid ' + (bad ? '#EDB9A9' : cond ? '#E4CD98' : '#B7CFC0'), borderRadius: 8, background: bad ? '#FBE9E2' : cond ? '#FBF1DA' : '#EEF5F0', padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: 5 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><b style={{ fontSize: 12.5 }}>{c.rev}</b><span className="mono" style={{ fontSize: 10, color: 'var(--muted)' }}>received {c.received} · score {c.score}</span><div style={{ flexGrow: 1 }} /><Tag kind={bad ? 'bad' : cond ? 'warn' : 'ok'}>{c.disposition}</Tag></div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><b style={{ fontSize: 12.5 }}>{c.rev}</b><span className="mono" style={{ fontSize: 10, color: 'var(--muted)' }}>{tr('projects.received_score', { received: c.received, score: c.score })}</span><div style={{ flexGrow: 1 }} /><Tag kind={bad ? 'bad' : cond ? 'warn' : 'ok'}>{c.disposition}</Tag></div>
                   <div style={{ fontSize: 11.5, lineHeight: 1.5, color: '#3E4B41' }}>{text}</div>
                   <div style={{ display: 'flex', gap: 6 }}>
-                    <button className="btn sm" type="button" onClick={() => (real ? download('deficiencies-' + c.rev + '.csv', deficiencyCsv(c.res, { name: ctx.meta.name, rev: c.rev }), 'text/csv') : ctx.toast('Demo · the deficiency list exports on your own project'))}>↓ Deficiency list</button>
-                    <button className="btn ghost sm" type="button" onClick={() => real && download('submittals.csv', ['Rev,Received,Score,Disposition,Deciding gate', ...history.map(h => [h.rev, h.received, h.score, h.disposition, '"' + h.deciding + '"'].join(','))].join('\n'), 'text/csv')}>Export</button>
+                    <button className="btn sm" type="button" onClick={() => (real ? download('deficiencies-' + c.rev + '.csv', deficiencyCsv(c.res, { name: ctx.meta.name, rev: c.rev }), 'text/csv') : ctx.toast(tr('projects.demo_the_deficiency_list_exports_on')))}>{tr('projects.deficiency_list')}</button>
+                    <button className="btn ghost sm" type="button" onClick={() => real && download('submittals.csv', ['Rev,Received,Score,Disposition,Deciding gate', ...history.map(h => [h.rev, h.received, h.score, h.disposition, '"' + h.deciding + '"'].join(','))].join('\n'), 'text/csv')}>{tr('projects.export_2')}</button>
                   </div>
                 </div>
               );
-            })() : <div className="cap">No submission scored yet. Score the current revision or a received XER.</div>}
+            })() : <div className="cap">{tr('projects.no_submission_scored_yet_score_the')}</div>}
           </div>
           <div style={{ padding: '6px 14px 10px', display: 'flex', flexDirection: 'column' }}>
-            <div className="lbl" style={{ marginBottom: 2 }}>Submission history</div>
-            <div style={{ display: 'grid', gridTemplateColumns: '46px 80px 36px 88px minmax(0, 1fr)', gap: 8, alignItems: 'center', height: 22, borderBottom: '1px solid #EAE0CC' }}><Th>Rev</Th><Th>Received</Th><Th>Score</Th><Th>Disposition</Th><Th>Deciding gate</Th></div>
+            <div className="lbl" style={{ marginBottom: 2 }}>{tr('projects.submission_history')}</div>
+            <div style={{ display: 'grid', gridTemplateColumns: '46px 80px 36px 88px minmax(0, 1fr)', gap: 8, alignItems: 'center', height: 22, borderBottom: '1px solid #EAE0CC' }}><Th>Rev</Th><Th>{tr('projects.received')}</Th><Th>{tr('projects.score_2')}</Th><Th>{tr('projects.disposition')}</Th><Th>{tr('projects.deciding_gate')}</Th></div>
             {(real ? history.map(h => [h.rev, h.received.slice(0, 10), h.score, h.disposition, h.deciding]) : DEMO_SUB.history).map((h, i, a) => (
               <div key={i} style={{ display: 'grid', gridTemplateColumns: '46px 80px 36px 88px minmax(0, 1fr)', gap: 8, alignItems: 'center', height: 26, borderBottom: i < a.length - 1 ? '1px solid #F0E8D8' : 0, fontSize: 11.5 }}>
                 <span className="mono" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{h[0]}</span><span className="mono" style={{ fontSize: 10.5 }}>{h[1]}</span><span className="mono">{h[2]}</span><span style={{ color: DISP[h[3]], fontWeight: 600 }}>{h[3]}</span><span className="mono" style={{ fontSize: 10, color: '#5C6B60', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{h[4]}</span>
@@ -246,33 +247,33 @@ export default function Portfolio({ ctx }) {
         </div>
 
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0 }} id="pf-progress">
-          <Head label="Progress collection" cap={progLabel}><Tag kind="warn">proposals · not written</Tag></Head>
+          <Head label={tr('projects.progress_collection')} cap={progLabel}><Tag kind="warn">{tr('projects.proposals_not_written')}</Tag></Head>
           <div style={{ padding: '4px 14px 0', display: 'flex', flexDirection: 'column' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '14px minmax(0, 1fr) 44px 50px 36px 76px', gap: 8, alignItems: 'center', height: 22, borderBottom: '1px solid #EAE0CC' }}><span /><Th>Activity</Th><Th>Now</Th><Th>Prop.</Th><Th>Var</Th><Th>From</Th></div>
+            <div style={{ display: 'grid', gridTemplateColumns: '14px minmax(0, 1fr) 44px 50px 36px 76px', gap: 8, alignItems: 'center', height: 22, borderBottom: '1px solid #EAE0CC' }}><span /><Th>{tr('projects.activity')}</Th><Th>{tr('projects.now')}</Th><Th>{tr('projects.prop')}</Th><Th>{tr('projects.var')}</Th><Th>{tr('projects.from')}</Th></div>
             {pRows.map(r => (
               <div key={r.id} onClick={() => toggle(r.id)} style={{ display: 'grid', gridTemplateColumns: '14px minmax(0, 1fr) 44px 50px 36px 76px', gap: 8, alignItems: 'center', height: 25, borderBottom: '1px solid #F0E8D8', fontSize: 11.5, cursor: real ? 'pointer' : 'default' }}>
                 {r.sel ? <span style={{ width: 12, height: 12, borderRadius: 3, background: 'var(--ink)', color: 'var(--on-ink-2)', fontSize: 9, display: 'grid', placeItems: 'center' }}>✓</span> : <span style={{ width: 12, height: 12, borderRadius: 3, border: '1px solid #C9BCA3', boxSizing: 'border-box' }} />}
-                <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}><span className="mono" style={{ fontSize: 10, color: 'var(--muted)' }}>{r.id}</span> {r.name} {r.notDue ? <span className="mono" style={{ fontSize: 9, color: '#C08A1E' }}>start not due</span> : null}</span>
+                <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}><span className="mono" style={{ fontSize: 10, color: 'var(--muted)' }}>{r.id}</span> {r.name} {r.notDue ? <span className="mono" style={{ fontSize: 9, color: '#C08A1E' }}>{tr('projects.start_not_due')}</span> : null}</span>
                 <span className="mono">{r.now}%</span><b className="mono">{r.prop}%</b><span className="mono" style={{ color: r.notDue ? '#C08A1E' : r.var >= 0 ? '#2F6B4F' : '#B4451F' }}>{r.var > 0 ? '+' : ''}{r.var}</span><span style={{ fontSize: 10.5, color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.from}</span>
               </div>
             ))}
             {real ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 32, fontSize: 11.5 }}>
-                <button className="btn sm" type="button" disabled={!ctx.project} onClick={() => download((ctx.meta.name || 'project').replace(/\W+/g, '-') + '-return.csv', returnTemplateCsv(ctx.project), 'text/csv')}>↓ Return template</button>
-                <button className="btn sm" type="button" disabled={!ctx.project} onClick={() => retRef.current && retRef.current.click()}>⬆ Import return</button>
+                <button className="btn sm" type="button" disabled={!ctx.project} onClick={() => download((ctx.meta.name || 'project').replace(/\W+/g, '-') + '-return.csv', returnTemplateCsv(ctx.project), 'text/csv')}>{tr('projects.return_template')}</button>
+                <button className="btn sm" type="button" disabled={!ctx.project} onClick={() => retRef.current && retRef.current.click()}>{tr('projects.import_return')}</button>
                 <input ref={retRef} type="file" accept=".csv,.txt" style={{ display: 'none' }} onChange={onReturn} />
               </div>
             ) : (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 28, fontSize: 11.5, color: '#3E4B41' }}><span className="lbl">Outstanding</span><b>{DEMO_PROG.outstanding}</b><span className="mono" style={{ fontSize: 10, color: 'var(--muted)' }}>{DEMO_PROG.who}</span></div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 28, fontSize: 11.5, color: '#3E4B41' }}><span className="lbl">{tr('projects.outstanding_2')}</span><b>{DEMO_PROG.outstanding}</b><span className="mono" style={{ fontSize: 10, color: 'var(--muted)' }}>{DEMO_PROG.who}</span></div>
             )}
           </div>
           <div style={{ flexGrow: 1 }} />
-          <div style={{ fontSize: 10.5, color: 'var(--muted)', padding: '4px 14px 0' }}>Nothing writes until accepted · {real ? 'the new revision' : 'rev 08'} logs what was accepted and when.</div>
+          <div style={{ fontSize: 10.5, color: 'var(--muted)', padding: '4px 14px 0' }}>{tr('projects.nothing_writes_until_accepted_logs_what', { v0: real ? tr('projects.the_new_revision') : 'rev 08' })}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px 10px' }}>
             <div style={{ flexGrow: 1 }} />
-            <button className="btn ghost sm" type="button" onClick={() => (real ? setProg({ rows: prog.rows.filter(r => !prog.sel.includes(r.id)), sel: [] }) : ctx.toast('Demo · nothing to reject'))}>Reject</button>
-            <button className="btn sm" type="button" onClick={() => ctx.toast(real ? 'Send the return template to the leads who have not replied' : 'Chased fit-out lead and commissioning lead')}>{real ? 'Chase' : 'Chase 2'}</button>
-            <button className="btn primary sm" type="button" disabled={real && !nSel} onClick={accept}>Accept {nSel} · batch</button>
+            <button className="btn ghost sm" type="button" onClick={() => (real ? setProg({ rows: prog.rows.filter(r => !prog.sel.includes(r.id)), sel: [] }) : ctx.toast(tr('projects.demo_nothing_to_reject')))}>{tr('projects.reject')}</button>
+            <button className="btn sm" type="button" onClick={() => ctx.toast(real ? tr('projects.send_the_return_template_to_the_leads') : tr('projects.chased_fit_out_lead_and_commissioning'))}>{real ? tr('projects.chase') : tr('projects.chase_2')}</button>
+            <button className="btn primary sm" type="button" disabled={real && !nSel} onClick={accept}>{tr('projects.accept_batch', { nSel })}</button>
           </div>
         </div>
       </div>

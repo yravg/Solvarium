@@ -2,6 +2,7 @@ import React from 'react';
 import { RiskStyle, RunBar, RunStamp, riskState, currentResult, pctS, fmtFinish } from './common.jsx';
 import { PathsPanel, riskCaption, riskTags } from './Results.jsx';
 import { nearCritical, mergeBias, heuristic, wdAt } from '../../../analysis/risk/sensitivity.js';
+import { tr } from '../../../i18n/index.js';
 
 // Risk · probabilistic critical paths (F28): criticality Gantt, near-critical list, merge bias,
 // optional resource-constrained run. Before a run only the WBS "criticality heuristic" is shown.
@@ -16,7 +17,7 @@ function Gantt({ ctx, res }) {
   const W = 520, X = t => 150 + (t - lo) / Math.max(1, hi - lo) * (W - 160), rh = 14;
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }} data-testid="risk-ci-gantt">
-      <div className="hd"><span className="lbl">Criticality Gantt</span><span className="cap">deterministic bars coloured by criticality index</span><div style={{ flexGrow: 1 }} />
+      <div className="hd"><span className="lbl">{tr('risk.criticality_gantt')}</span><span className="cap">{tr('risk.deterministic_bars_coloured_by')}</span><div style={{ flexGrow: 1 }} />
         {[['≥ 60%', '#14332C'], ['30–60%', '#D9482B'], ['10–30%', '#C08A1E'], ['< 10%', '#B7CFC0']].map(([l, c]) => <span key={l} className="mono" style={{ fontSize: 9.5, display: 'inline-flex', alignItems: 'center', gap: 4 }}><i style={{ width: 10, height: 8, background: c, display: 'inline-block' }} />{l}</span>)}</div>
       <div style={{ overflow: 'auto', padding: '4px 10px 8px 10px' }}>
         <svg viewBox={`0 0 ${W} ${acts.length * rh + 6}`} width="100%" style={{ display: 'block', fontFamily: "'IBM Plex Mono', monospace" }}>
@@ -39,12 +40,12 @@ function Side({ ctx, st, res }) {
     const h = heuristic(ctx.project, ctx.cpm);
     return (
       <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }} data-testid="risk-heuristic">
-        <div className="hd"><span className="lbl">Criticality heuristic</span><span className="cap">per WBS chain · before a run</span><div style={{ flexGrow: 1 }} /><span className="tag warn sm">heuristic, not an index</span></div>
+        <div className="hd"><span className="lbl">{tr('risk.criticality_heuristic')}</span><span className="cap">{tr('risk.per_wbs_chain_before_a_run')}</span><div style={{ flexGrow: 1 }} /><span className="tag warn sm">{tr('risk.heuristic_not_an_index')}</span></div>
         {h.length ? h.map(g => <div key={g.wbs} className="tr" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 80px 110px', height: 24, padding: '0 14px' }}>
           <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{g.wbs}</span><span className="mono">min TF {g.minTF}</span>
           <div className="trk"><i style={{ width: g.score * 100 + '%', background: '#8A8264' }} /></div></div>)
-          : <div className="cap" style={{ padding: 14 }}>{ctx.isDemo ? 'Demo view: run the simulation to replace the Riverside figures with indices from iterations.' : 'Open a schedule to see the heuristic.'}</div>}
-        <div className="cap" style={{ padding: '8px 14px' }}>Score = 1 − smallest float in the chain ÷ largest chain float. Only a run gives a criticality index.</div>
+          : <div className="cap" style={{ padding: 14 }}>{ctx.isDemo ? tr('risk.demo_view_run_the_simulation_to_replace') : tr('risk.open_a_schedule_to_see_the_heuristic')}</div>}
+        <div className="cap" style={{ padding: '8px 14px' }}>{tr('risk.score_1_smallest_float_in_the_chain')}</div>
       </div>
     );
   }
@@ -52,33 +53,33 @@ function Side({ ctx, st, res }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
       <div className="panel" style={{ overflow: 'hidden' }} data-testid="risk-near-critical">
-        <div className="hd"><span className="lbl">Near-critical activities</span><span className="cap">index 10–90% with positive float</span></div>
+        <div className="hd"><span className="lbl">{tr('risk.near_critical_activities')}</span><span className="cap">{tr('risk.index_10_90_with_positive_float')}</span></div>
         {nc.length ? nc.map(a => <div key={a.id} className="tr" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 60px 110px', height: 22, padding: '0 14px' }}>
           <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.id} {a.name}</span><span className="mono">TF +{a.tf}</span>
           <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}><div className="trk" style={{ flexGrow: 1 }}><i style={{ width: a.ci * 100 + '%', background: ciColor(a.ci) }} /></div><b className="mono" style={{ fontSize: 10.5 }}>{pctS(a.ci)}</b></div></div>)
-          : <div className="cap" style={{ padding: '8px 14px' }}>None: every activity with float stayed off the critical path in 90% or more of iterations.</div>}
+          : <div className="cap" style={{ padding: '8px 14px' }}>{tr('risk.none_every_activity_with_float_stayed')}</div>}
       </div>
       <div className="panel" style={{ overflow: 'hidden' }} data-testid="risk-merge-bias">
-        <div className="hd"><span className="lbl">Merge bias</span><span className="cap">P80 start later than the deterministic start</span></div>
+        <div className="hd"><span className="lbl">{tr('risk.merge_bias')}</span><span className="cap">{tr('risk.p80_start_later_than_the_deterministic')}</span></div>
         {mb.length ? mb.map(m => <div key={m.id} className="tr" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 90px 90px 60px', height: 22, padding: '0 14px' }}>
-          <span>{m.id} {m.name}</span><span className="mono">det {fmtFinish(ctx.startDate, m.det + 1, 'd')}</span><span className="mono">P80 {fmtFinish(ctx.startDate, m.p80 + 1, 'd')}</span><b className="mono" style={{ color: '#B23A20' }}>+{m.gap} wd</b></div>)
-          : <div className="cap" style={{ padding: '8px 14px' }}>No merge point starts later at P80 than planned.</div>}
+          <span>{m.id} {m.name}</span><span className="mono">{tr('risk.det_2', { v0: fmtFinish(ctx.startDate, m.det + 1, 'd') })}</span><span className="mono">P80 {fmtFinish(ctx.startDate, m.p80 + 1, 'd')}</span><b className="mono" style={{ color: '#B23A20' }}>+{m.gap} wd</b></div>)
+          : <div className="cap" style={{ padding: '8px 14px' }}>{tr('risk.no_merge_point_starts_later_at_p80_than')}</div>}
       </div>
-      <div className="cap" style={{ padding: '0 4px' }}>Project σ {res.projSdWd.toFixed(1)} wd · {res.paths.length} distinct driving paths · {res.rc ? 'resource-constrained (AIRL placement)' : 'CPM, resources unconstrained'} · finish at P80 {wdAt(res, res.finish[0].slice().sort((a, b) => a - b)[Math.ceil(0.8 * res.iterations) - 1])} wd</div>
+      <div className="cap" style={{ padding: '0 4px' }}>{tr('risk.project_wd_distinct_driving_paths', { v0: res.projSdWd.toFixed(1), length: res.paths.length, v2: res.rc ? tr('risk.resource_constrained_airl_placement') : tr('risk.cpm_resources_unconstrained'), v3: wdAt(res, res.finish[0].slice().sort((a, b) => a - b)[Math.ceil(0.8 * res.iterations) - 1]) })}</div>
     </div>
   );
 }
 
 export default function Paths({ ctx }) {
   const st = riskState(ctx), res = currentResult(ctx, st);
-  const rcToggle = <label className="mono" style={{ fontSize: 10.5, color: '#3E4B41', display: 'inline-flex', alignItems: 'center', gap: 5 }} title="Each iteration places work with AIRL (read-only) instead of CPM">
-    <input type="checkbox" checked={st.rc} onChange={e => ctx.setAn('risk', { rc: e.target.checked })} />resource-constrained</label>;
+  const rcToggle = <label className="mono" style={{ fontSize: 10.5, color: '#3E4B41', display: 'inline-flex', alignItems: 'center', gap: 5 }} title={tr('risk.each_iteration_places_work_with_airl')}>
+    <input type="checkbox" checked={st.rc} onChange={e => ctx.setAn('risk', { rc: e.target.checked })} />{tr('risk.resource_constrained')}</label>;
   return (
     <div className="rk" style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }} data-testid="risk-paths-screen">
       <RiskStyle />
-      <RunBar ctx={ctx} note={st.rc ? 'AIRL placement per iteration · whole working days' : 'CPM on native calendars · whole working days'}>{rcToggle}<RunStamp ctx={ctx} res={res} /></RunBar>
+      <RunBar ctx={ctx} note={st.rc ? tr('risk.airl_placement_per_iteration_whole') : tr('risk.cpm_on_native_calendars_whole_working')}>{rcToggle}<RunStamp ctx={ctx} res={res} /></RunBar>
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 420px', gridTemplateRows: 'auto minmax(0, 1fr)', gap: 10, padding: '10px 14px 12px 14px', flexGrow: 1, minHeight: 0, overflow: 'auto' }}>
-        {res || ctx.isDemo ? <PathsPanel ctx={ctx} res={res} top={8} /> : <div className="panel" style={{ padding: 14 }} data-testid="risk-paths"><span className="lbl">Driving paths</span><div className="cap" style={{ marginTop: 6 }}>No run yet: the criticality heuristic on the right is all that exists before a simulation.</div></div>}
+        {res || ctx.isDemo ? <PathsPanel ctx={ctx} res={res} top={8} /> : <div className="panel" style={{ padding: 14 }} data-testid="risk-paths"><span className="lbl">{tr('risk.driving_paths')}</span><div className="cap" style={{ marginTop: 6 }}>{tr('risk.no_run_yet_the_criticality_heuristic_on')}</div></div>}
         <Side ctx={ctx} st={st} res={res} />
         {res ? <div style={{ gridColumn: '1 / 3' }}><Gantt ctx={ctx} res={res} /></div> : null}
       </div>

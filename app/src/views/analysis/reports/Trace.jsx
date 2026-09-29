@@ -2,6 +2,7 @@ import React from 'react';
 import { Th } from './bits.jsx';
 import { useReport } from './useReport.js';
 import { TracePanel } from './Reports.jsx';
+import { tr } from '../../../i18n/index.js';
 
 // Reports · Trace (F38): one activity across quality, delay and risk, plus the top traced activities.
 export default function Trace({ ctx }) {
@@ -14,12 +15,12 @@ export default function Trace({ ctx }) {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 430px', gap: 10, padding: '10px 14px 12px', alignItems: 'start' }} data-testid="trace">
       <div className="panel">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 14px 8px', borderBottom: '1px solid var(--track)' }}><span className="lbl">Top traced activities</span><span className="cap">checks failed · slip since the previous revision · criticality share · click to trace</span></div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 14px 8px', borderBottom: '1px solid var(--track)' }}><span className="lbl">{tr('reports.top_traced_activities')}</span><span className="cap">{tr('reports.checks_failed_slip_since_the_previous')}</span></div>
         <div style={{ padding: '2px 14px 10px' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '64px minmax(0, 1fr) 100px 90px 110px', gap: 8, height: 24, alignItems: 'center', borderBottom: '1px solid #EAE0CC' }}><Th>ID</Th><Th>Activity</Th><Th>Checks failed</Th><Th>Slip</Th><Th>Exposure share</Th></div>
+          <div style={{ display: 'grid', gridTemplateColumns: '64px minmax(0, 1fr) 100px 90px 110px', gap: 8, height: 24, alignItems: 'center', borderBottom: '1px solid #EAE0CC' }}><Th>ID</Th><Th>{tr('reports.activity')}</Th><Th>{tr('reports.checks_failed')}</Th><Th>{tr('reports.slip')}</Th><Th>{tr('reports.exposure_share')}</Th></div>
           {rows.map(r => (
             <div key={r.id} className="mono" onClick={() => ctx.setAn('reports', { traceId: r.id })} style={{ display: 'grid', gridTemplateColumns: '64px minmax(0, 1fr) 100px 90px 110px', gap: 8, height: 26, alignItems: 'center', borderBottom: '1px solid #F0E8D8', fontSize: 11, cursor: 'pointer' }}>
-              <b>{r.id}</b><span style={{ fontFamily: 'inherit', fontSize: 12 }}>{r.name}</span><span>{r.checks}</span><span>{r.slipWd == null ? '—' : r.slipWd + ' wd'}</span><span>{r.share == null ? 'not run' : Math.round(r.share * 100) + '%'}</span>
+              <b>{r.id}</b><span style={{ fontFamily: 'inherit', fontSize: 12 }}>{r.name}</span><span>{r.checks}</span><span>{r.slipWd == null ? '—' : r.slipWd + ' wd'}</span><span>{r.share == null ? tr('reports.not_run') : Math.round(r.share * 100) + '%'}</span>
             </div>
           ))}
         </div>

@@ -6,6 +6,7 @@ import { milestoneGrid, finishMovements, snapshotMatrix } from '../../../analysi
 import { prep, dataDateIso, dmy, dm, dmyShort, sgn } from '../../../analysis/forensics/rev.js';
 import { COMPARE, HISTORY, MOVEMENTS } from '../../../analysis/forensics/demo.js';
 import { writeXlsx, download } from '../../../analysis/forensics/xlsx.js';
+import { tr } from '../../../i18n/index.js';
 
 export const UNITS = ['d', 'h:mm', 'h:mm:ss'];
 export function UnitSeg({ unit, set }) {
@@ -19,7 +20,7 @@ export const inUnit = (v, unit) => {
 const Mip = ({ m }) => <span className="tag sm ink">{m}</span>;
 export const showInGantt = (ctx, ids, label) => {
   if (ctx.showInGantt) ctx.showInGantt(ids, label);
-  else { ctx.go('gantt'); ctx.toast('Gantt · ' + ids.length + ' changed activities: ' + ids.slice(0, 6).join(', ') + (ids.length > 6 ? ' …' : '')); }
+  else { ctx.go('gantt'); ctx.toast(tr('forensics.gantt_changed_activities', { length: ids.length, v1: ids.slice(0, 6).join(', '), v2: ids.length > 6 ? ' …' : '' })); }
 };
 
 function Pick({ lbl, rev, revs, value, onChange, on }) {
@@ -35,7 +36,7 @@ function Fields({ settings, set, close }) {
   return (
     <div className="panel" style={{ position: 'absolute', right: 110, top: 38, zIndex: 20, width: 300, padding: '8px 12px', boxShadow: '0 12px 30px -12px rgba(20,40,32,.4)' }}>
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 56px 64px', gap: 4, alignItems: 'center', fontSize: 11.5 }}>
-        <span className="lbl">Field</span><span className="lbl">Shown</span><span className="lbl">Compared</span>
+        <span className="lbl">{tr('forensics.field')}</span><span className="lbl">{tr('forensics.shown')}</span><span className="lbl">{tr('forensics.compared')}</span>
         {FIELDS.map(f => (
           <React.Fragment key={f.key}>
             <span>{f.label} <span className="mut" style={{ fontSize: 10 }}>· {CAT_LABEL[f.cat]}</span></span>
@@ -44,7 +45,7 @@ function Fields({ settings, set, close }) {
           </React.Fragment>
         ))}
       </div>
-      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 6 }}><button className="btn sm" type="button" onClick={close}>Done</button></div>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 6 }}><button className="btn sm" type="button" onClick={close}>{tr('forensics.done')}</button></div>
     </div>
   );
 }
@@ -96,46 +97,46 @@ export default function Compare({ ctx }) {
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   };
 
-  if (!demo && loading) return <div className="fx"><div className="panel" style={{ padding: 14 }}><span className="cap">Loading revisions…</span></div></div>;
+  if (!demo && loading) return <div className="fx"><div className="panel" style={{ padding: 14 }}><span className="cap">{tr('forensics.loading_revisions')}</span></div></div>;
 
   return (
     <div className="fx" data-testid="fx-compare">
       <div className="panel" style={{ display: 'flex', flexDirection: 'column', height: 400, flexShrink: 0, position: 'relative' }}>
-        <div className="ph"><span className="lbl">Change register</span><Mip m={MIP_DIFF} /><span className="cap">{base.label} → {cmp.label} · {total} changes · only changes shown</span><div style={{ flexGrow: 1 }} />
+        <div className="ph"><span className="lbl">{tr('forensics.change_register')}</span><Mip m={MIP_DIFF} /><span className="cap">{tr('forensics.changes_only_changes_shown', { label: base.label, label_: cmp.label, total })}</span><div style={{ flexGrow: 1 }} />
           <UnitSeg unit={unit} set={setU} />
-          <button className="btn sm cream-on" type="button" disabled={!changed.length} onClick={() => showInGantt(ctx, changed, base.label + ' → ' + cmp.label)} data-testid="fx-show-gantt">◧ Show in Gantt · {changed.length} activities</button>
-          <button className="btn ghost sm" type="button" onClick={() => setFields(!fields)}>Fields · shown / compared</button>
-          <button className="btn ghost sm" type="button" onClick={exportXlsx}>⤓ Export .xlsx</button>
-          <button className="btn ink sm" type="button" disabled={demo || !draft} onClick={() => { setSel(draft); setDraft(null); }} data-testid="fx-compare-run">Compare</button>
+          <button className="btn sm cream-on" type="button" disabled={!changed.length} onClick={() => showInGantt(ctx, changed, base.label + ' → ' + cmp.label)} data-testid="fx-show-gantt">{tr('forensics.show_in_gantt_activities', { length: changed.length })}</button>
+          <button className="btn ghost sm" type="button" onClick={() => setFields(!fields)}>{tr('forensics.fields_shown_compared')}</button>
+          <button className="btn ghost sm" type="button" onClick={exportXlsx}>{tr('forensics.export_xlsx')}</button>
+          <button className="btn ink sm" type="button" disabled={demo || !draft} onClick={() => { setSel(draft); setDraft(null); }} data-testid="fx-compare-run">{tr('forensics.compare')}</button>
         </div>
         {fields ? <Fields settings={settings} set={setS} close={() => setFields(false)} /> : null}
         <div style={{ display: 'grid', gridTemplateColumns: '236px minmax(0, 1fr)', flexGrow: 1, minHeight: 0 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 12px', borderRight: '1px solid #EAE0CC' }}>
-            <span className="lbl">Revisions</span>
+            <span className="lbl">{tr('forensics.revisions_2')}</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-              <Pick lbl="Base" rev={draft && !demo ? { label: revs[dr[0]].label, dd: dmy(revs[dr[0]].ddIso) } : base} revs={demo ? null : revs} value={dr[0]} onChange={i => setDraft([i, dr[1]])} />
+              <Pick lbl={tr('forensics.base')} rev={draft && !demo ? { label: revs[dr[0]].label, dd: dmy(revs[dr[0]].ddIso) } : base} revs={demo ? null : revs} value={dr[0]} onChange={i => setDraft([i, dr[1]])} />
               <span style={{ color: '#8A8264' }}>→</span>
-              <Pick lbl="Compare" on rev={draft && !demo ? { label: revs[dr[1]].label, dd: dmy(revs[dr[1]].ddIso) } : cmp} revs={demo ? null : revs} value={dr[1]} onChange={i => setDraft([dr[0], i])} />
+              <Pick lbl={tr('forensics.compare')} on rev={draft && !demo ? { label: revs[dr[1]].label, dd: dmy(revs[dr[1]].ddIso) } : cmp} revs={demo ? null : revs} value={dr[1]} onChange={i => setDraft([dr[0], i])} />
             </div>
-            <span className="lbl" style={{ marginTop: 4 }}>Change type</span>
+            <span className="lbl" style={{ marginTop: 4 }}>{tr('forensics.change_type')}</span>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <button type="button" className={'cat' + (cat === 'all' ? ' on' : '')} onClick={() => setCat('all')}>All changes<b>{total}</b></button>
+              <button type="button" className={'cat' + (cat === 'all' ? ' on' : '')} onClick={() => setCat('all')}>{tr('forensics.all_changes')}<b>{total}</b></button>
               {CATS.map(([k, l]) => (
-                <button type="button" key={k} className={'cat' + (cat === k ? ' on' : '')} onClick={() => setCat(k)}>{l}{k === 'general' && red ? <span className="tag sm bad">{red} red flag{red > 1 ? 's' : ''}</span> : null}<b>{counts[k] || 0}</b></button>
+                <button type="button" key={k} className={'cat' + (cat === k ? ' on' : '')} onClick={() => setCat(k)}>{l}{k === 'general' && red ? <span className="tag sm bad">{tr('forensics.red_flag', { red, v1: red > 1 ? 's' : '' })}</span> : null}<b>{counts[k] || 0}</b></button>
               ))}
             </div>
             <select className="mono" value={wbs} onChange={e => setWbs(e.target.value)} disabled={demo} style={{ fontSize: 10, color: '#8A8264', border: 0, background: 'transparent', padding: 0, cursor: 'pointer', alignSelf: 'flex-start' }}>
-              <option value="">WBS · all ▾</option>{wbsList.map(w => <option key={w} value={w}>{w}</option>)}
+              <option value="">{tr('forensics.wbs_all')}</option>{wbsList.map(w => <option key={w} value={w}>{w}</option>)}
             </select>
           </div>
           <div className="t-reg" style={{ display: 'flex', flexDirection: 'column', minWidth: 0, overflow: 'hidden' }}>
-            <div className="r h" style={{ gridTemplateColumns: REG }}><span>Flag</span><span>Type</span><span>ID</span><span>Activity / item</span><span>Field</span><span>{base.label}</span><span>{cmp.label}</span><span>Note</span></div>
+            <div className="r h" style={{ gridTemplateColumns: REG }}><span>{tr('forensics.flag')}</span><span>{tr('forensics.type')}</span><span>ID</span><span>{tr('forensics.activity_item')}</span><span>{tr('forensics.field')}</span><span>{base.label}</span><span>{cmp.label}</span><span>{tr('forensics.note')}</span></div>
             <div style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
               {shownRows.map((r, i) => {
                 const redRow = r.flag === 'red', ren = r.flag === 'renumbered';
                 return (
                   <div key={i} className="r" style={{ gridTemplateColumns: REG, background: redRow ? '#FBE9E3' : ren ? '#FBF1DC' : undefined, boxShadow: redRow ? 'inset 3px 0 0 #D9482B' : undefined }}>
-                    <span>{redRow ? <span className="tag sm bad">⚑ red flag</span> : ren ? <span className="tag sm warn">renumbered</span> : null}</span>
+                    <span>{redRow ? <span className="tag sm bad">{tr('forensics.red_flag_2')}</span> : ren ? <span className="tag sm warn">{tr('forensics.renumbered')}</span> : null}</span>
                     <span>{CAT_LABEL[r.cat]}</span>
                     <span className={'num' + (r.id === '—' ? ' mut' : '')}>{r.id}</span>
                     <span style={{ fontWeight: redRow || ren || r.bold ? 600 : undefined }}>{r.item}</span>
@@ -146,9 +147,9 @@ export default function Compare({ ctx }) {
                   </div>
                 );
               })}
-              {!shownRows.length ? <div className="foot">{n < 2 && !demo ? 'Save a second version of this project (Projects → Save version) to compare two revisions.' : 'No changes in this filter.'}</div> : null}
+              {!shownRows.length ? <div className="foot">{n < 2 && !demo ? tr('forensics.save_a_second_version_of_this_project') : tr('forensics.no_changes_in_this_filter')}</div> : null}
             </div>
-            <div className="foot"><span className="mono" style={{ fontSize: 10 }}>showing {shownRows.length} of {total}</span><span>·</span><span>Gantt filters to the {changed.length} changed activities</span><div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 10 }}>activities matched on code · links on (pred, succ, type) · export carries {MIP_DIFF}</span></div>
+            <div className="foot"><span className="mono" style={{ fontSize: 10 }}>{tr('forensics.showing_of', { length: shownRows.length, total })}</span><span>·</span><span>{tr('forensics.gantt_filters_to_the_changed_activities', { length: changed.length })}</span><div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 10 }}>{tr('forensics.activities_matched_on_code_links_on', { MIP_DIFF })}</span></div>
           </div>
         </div>
       </div>
@@ -156,21 +157,21 @@ export default function Compare({ ctx }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.15fr) minmax(0, 1fr)', gap: 10, flexGrow: 1, minHeight: 0 }}>
         <History ctx={ctx} real={real} mode={msMode} setMode={setMsMode} />
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
-          <div className="ph"><span className="lbl">Largest finish movements</span><Mip m={MIP_DIFF} /><span className="cap">{base.label} → {cmp.label} · working days</span><div style={{ flexGrow: 1 }} />
-            <select className="btn ghost sm" style={{ appearance: 'none' }} value={top} onChange={e => setTop(Number(e.target.value))} disabled={demo}>{[6, 10, 20].map(k => <option key={k} value={k}>Top {k} ▾</option>)}</select>
+          <div className="ph"><span className="lbl">{tr('forensics.largest_finish_movements')}</span><Mip m={MIP_DIFF} /><span className="cap">{tr('forensics.working_days', { label: base.label, label_: cmp.label })}</span><div style={{ flexGrow: 1 }} />
+            <select className="btn ghost sm" style={{ appearance: 'none' }} value={top} onChange={e => setTop(Number(e.target.value))} disabled={demo}>{[6, 10, 20].map(k => <option key={k} value={k}>{tr('forensics.top', { k })}</option>)}</select>
           </div>
-          <div className="r h" style={{ gridTemplateColumns: MV }}><span>ID</span><span>Activity</span><span>Was</span><span>Now</span><span>Δ finish</span><span style={{ textAlign: 'right' }}>Δ TF</span></div>
+          <div className="r h" style={{ gridTemplateColumns: MV }}><span>ID</span><span>{tr('forensics.activity')}</span><span>{tr('forensics.was')}</span><span>{tr('forensics.now')}</span><span>{tr('forensics.finish')}</span><span style={{ textAlign: 'right' }}>Δ TF</span></div>
           <div style={{ overflow: 'auto', minHeight: 0 }}>
             {(demo ? MOVEMENTS : real ? real.mv.map(m => ({ id: m.id, name: m.name, was: dmyShort(m.wasIso), now: dmyShort(m.nowIso), dF: m.dF, dTF: m.dTF, wasId: m.was })) : []).map(m => (
               <div key={m.id} className="r" style={{ gridTemplateColumns: MV, fontWeight: m.bold ? 600 : undefined }}>
-                <span className="num">{m.id}</span><span>{m.name}{m.wasId ? <span className="tag sm warn" style={{ marginLeft: 4 }}>was {m.wasId}</span> : null}</span>
+                <span className="num">{m.id}</span><span>{m.name}{m.wasId ? <span className="tag sm warn" style={{ marginLeft: 4 }}>{tr('forensics.was_2', { wasId: m.wasId })}</span> : null}</span>
                 <span className="num">{m.was}</span><span className="num">{m.now}</span>
                 <span className={'num ' + (m.dF > 0 ? 'up' : 'dn')} style={{ display: 'flex', alignItems: 'center', gap: 6 }}><i className="bar" style={{ width: Math.min(70, Math.abs(m.dF) * 7), background: m.dF > 0 ? '#D9482B' : '#2F6B4F' }} />{sgn(m.dF)}</span>
                 <span className={'num ' + (m.dTF > 0 ? 'dn' : m.dTF < 0 ? 'up' : 'mut')} style={{ textAlign: 'right' }}>{sgn(m.dTF)}</span>
               </div>
             ))}
           </div>
-          <div style={{ padding: '7px 12px', fontSize: 10.5, color: '#8A8264' }}>Δ TF: negative = float lost.{demo ? ' Cladding left the longest path in rev 07 (see Windows).' : ''}</div>
+          <div style={{ padding: '7px 12px', fontSize: 10.5, color: '#8A8264' }}>{tr('forensics.tf_negative_float_lost', { v0: demo ? tr('forensics.cladding_left_the_longest_path_in_rev') : '' })}</div>
         </div>
       </div>
     </div>
@@ -188,16 +189,16 @@ function History({ ctx, real, mode, setMode }) {
   const cellCls = (c) => 'num cell' + (c.actual ? ' a' : c.moved ? ' mv' : '');
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
-      <div className="ph"><span className="lbl">{mode === 'snap' ? 'Snapshot matrix · critical' : 'Milestone history'}</span><Mip m={MIP_DIFF} /><span className="cap">one column per revision</span><div style={{ flexGrow: 1 }} />
+      <div className="ph"><span className="lbl">{mode === 'snap' ? tr('forensics.snapshot_matrix_critical') : tr('forensics.milestone_history')}</span><Mip m={MIP_DIFF} /><span className="cap">{tr('forensics.one_column_per_revision')}</span><div style={{ flexGrow: 1 }} />
         <div className="seg">
           <button type="button" className={'pill' + (mode === 'prev' ? ' on' : '')} onClick={() => setMode('prev')}>Δ vs {vsPrev}</button>
           <button type="button" className={'pill' + (mode === 'first' ? ' on' : '')} onClick={() => setMode('first')}>Δ vs {vsFirst}</button>
-          <button type="button" className={'pill' + (mode === 'snap' ? ' on' : '')} onClick={() => setMode('snap')} disabled={demo} title="activity × revision: critical (TF ≤ 0)">Snapshot</button>
+          <button type="button" className={'pill' + (mode === 'snap' ? ' on' : '')} onClick={() => setMode('snap')} disabled={demo} title={tr('forensics.activity_revision_critical_tf_0')}>{tr('forensics.snapshot')}</button>
         </div>
       </div>
       <div style={{ overflow: 'auto', minHeight: 0 }}>
-        <div className="r h" style={{ gridTemplateColumns: GRID, columnGap: 6 }}><span>{mode === 'snap' ? 'Activity' : 'Milestone'}</span>{cols.map(c => <span key={c} style={{ textAlign: 'center' }}>{c}</span>)}<span style={{ textAlign: 'right' }}>{mode === 'snap' ? '' : 'Δ wd'}</span></div>
-        {mode !== 'snap' ? <div className="r" style={{ gridTemplateColumns: GRID, columnGap: 6, height: 17, borderBottom: '1px solid #EAE0CC', fontSize: 9, color: '#B3A88C' }}><span className="mono">data date</span>{(demo ? HISTORY.dd : real ? real.hist.cols.map(c => dm(c.dd)) : []).map((d, i) => <span key={i} className="mono" style={{ textAlign: 'center' }}>{d}</span>)}<span /></div> : null}
+        <div className="r h" style={{ gridTemplateColumns: GRID, columnGap: 6 }}><span>{mode === 'snap' ? tr('forensics.activity') : tr('forensics.milestone')}</span>{cols.map(c => <span key={c} style={{ textAlign: 'center' }}>{c}</span>)}<span style={{ textAlign: 'right' }}>{mode === 'snap' ? '' : 'Δ wd'}</span></div>
+        {mode !== 'snap' ? <div className="r" style={{ gridTemplateColumns: GRID, columnGap: 6, height: 17, borderBottom: '1px solid #EAE0CC', fontSize: 9, color: '#B3A88C' }}><span className="mono">{tr('forensics.data_date')}</span>{(demo ? HISTORY.dd : real ? real.hist.cols.map(c => dm(c.dd)) : []).map((d, i) => <span key={i} className="mono" style={{ textAlign: 'center' }}>{d}</span>)}<span /></div> : null}
         {demo ? HISTORY.rows.map(([name, cells, mask, dPrev, dFirst, bold]) => (
           <div key={name} className="r" style={{ gridTemplateColumns: GRID, columnGap: 6, fontWeight: bold ? 600 : undefined }}>
             <span>{name}</span>{cells.map((c, i) => <span key={i} className={'num cell' + (c.endsWith('A') ? ' a' : mask[i] === '1' ? ' mv' : '')}>{c}</span>)}
@@ -212,15 +213,15 @@ function History({ ctx, real, mode, setMode }) {
         )) : null}
         {!demo && real && mode === 'snap' ? real.snap.rows.map(r => (
           <div key={r.id} className="r" style={{ gridTemplateColumns: GRID, columnGap: 6 }}>
-            <span>{r.id} {r.name}</span>{r.cells.map((c, i) => <span key={i} className={'num cell' + (c === 'present' ? ' pr' : c === 'not in file' ? ' nf' : '')} title={r.moves[i] ? r.moves[i] + ' the critical path' : c}>{c === 'present' ? (r.moves[i] === 'entered' ? '▲' : '●') : c === 'not in file' ? '—' : r.moves[i] === 'left' ? '▽' : '·'}</span>)}<span />
+            <span>{r.id} {r.name}</span>{r.cells.map((c, i) => <span key={i} className={'num cell' + (c === 'present' ? ' pr' : c === 'not in file' ? ' nf' : '')} title={r.moves[i] ? tr('forensics.the_critical_path', { v0: r.moves[i] }) : c}>{c === 'present' ? (r.moves[i] === 'entered' ? '▲' : '●') : c === 'not in file' ? '—' : r.moves[i] === 'left' ? '▽' : '·'}</span>)}<span />
           </div>
         )) : null}
       </div>
       <div className="foot" style={{ fontSize: 10.5 }}>
         {mode === 'snap'
-          ? <><span>● critical (TF ≤ 0 wd) · ▲ entered · ▽ left · — not in file</span></>
-          : <><span><span className="mono" style={{ color: '#2F6B4F' }}>A</span> actual</span><span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: '#FBE9E3', verticalAlign: -1 }} /> moved vs previous revision</span></>}
-        <div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 10 }}>{demo ? 'all dates 2024 · finishes 17:00' : 'finishes 17:00'}</span>
+          ? <><span>{tr('forensics.critical_tf_0_wd_entered_left_not_in')}</span></>
+          : <><span><span className="mono" style={{ color: '#2F6B4F' }}>A</span>{' '}{tr('forensics.actual')}</span><span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: '#FBE9E3', verticalAlign: -1 }} />{' '}{tr('forensics.moved_vs_previous_revision')}</span></>}
+        <div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 10 }}>{demo ? tr('forensics.all_dates_2024_finishes_17_00') : tr('forensics.finishes_17_00')}</span>
       </div>
     </div>
   );
@@ -229,7 +230,6 @@ function History({ ctx, real, mode, setMode }) {
 // Strip caption shared by the forensic sub-tabs (artboards: "7 revisions · rev 07 · DD … · CPM to the minute · seconds optional").
 export const fxCaption = (ctx) => (
   <span className="mono" style={{ fontSize: 10.5, color: '#8A8264' }}>
-    {ctx.isDemo ? ctx.demo.revisions.length + ' revisions · ' : ''}{ctx.meta.rev} · DD {ctx.meta.dataDate} · CPM to the minute · seconds optional
-  </span>
+    {tr('forensics.dd_cpm_to_the_minute_seconds_optional', { v0: ctx.isDemo ? tr('forensics.revisions', { length: ctx.demo.revisions.length }) : '', rev: ctx.meta.rev, dataDate: ctx.meta.dataDate })}</span>
 );
 Compare.caption = fxCaption;
