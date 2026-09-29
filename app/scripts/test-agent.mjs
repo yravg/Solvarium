@@ -595,5 +595,19 @@ const p = E.buildConstruction();
   const app = (await import('fs')).readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
   check('analysis: main Agent tab routes analysis questions to answerAnalysis', /await this\.agentAnalysis\(msg, q\)/.test(app) && /answerAnalysis\(msg, env\)/.test(app));
 }
+// 9b. DCMA 14-point to specification (Assurance > Quality): the construction dataset as the fixture
+{
+  const { scheduleOf } = await import('../src/analysis/quality/schedule.js');
+  const { runDcma14, dcmaMarkdown, DEFAULT_THRESHOLDS } = await import('../src/analysis/quality/dcma14.js');
+  const s = scheduleOf(p, E.solveCPM(p));
+  const res = runDcma14(s);
+  const names = ['Logic', 'Leads', 'Lags', 'Relationship types', 'Hard constraints', 'High float', 'Negative float', 'High duration', 'Invalid dates', 'Resources', 'Missed tasks', 'Critical path test', 'CPLI', 'BEI'];
+  check('DCMA 14-point: 14 checks in specification order', res.rows.length === 14 && res.rows.every((r, i) => r.no === i + 1 && r.name.startsWith(names[i])), res.rows.map(r => r.name.split(' ·')[0]).join(', '));
+  check('DCMA 14-point: every check has numerator, denominator, value, threshold and a result', res.rows.every(r => 'num' in r && 'den' in r && r.fmt != null && r.thr && ['pass', 'warn', 'fail', 'n/c'].includes(r.result)));
+  const hf = res.rows[5], strict = runDcma14(s, { floatWd: 0 }).rows[5];
+  check('DCMA 14-point: a stricter High float limit flags more activities', DEFAULT_THRESHOLDS.floatWd === 44 && strict.num > hf.num && strict.ids.length === strict.num, `${hf.num} → ${strict.num}`);
+  const md = dcmaMarkdown({ name: 'Construction', rev: 'Update 1', dataDate: '2024-07-15' }, res);
+  check('DCMA 14-point: issue report holds project, version, data date, scheme and 14 table rows', /- Project: Construction/.test(md) && /- Version: Update 1/.test(md) && /- Data date: 2024-07-15/.test(md) && /- Scheme: DCMA 14-point/.test(md) && md.split('\n').filter(l => /^\| \d+ \|/.test(l)).length === 14);
+}
 console.log(fail ? `\n${fail} check(s) FAILED` : '\nAll agent checks passed');
 process.exit(fail ? 1 : 0);
