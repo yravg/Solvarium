@@ -95,7 +95,7 @@ const bad = async (spec, kind, m) => {
 const loopSpec = { activities: [{ id: 'S', dur: 0, preds: [] }, { id: 'X', dur: 2, preds: ['S', 'Y'] }, { id: 'Y', dur: 2, preds: ['X'] }, { id: 'F', dur: 0, preds: ['Y'] }] };
 const rl = await bad(loopSpec, 'loop', 'a loop is refused');
 ok(rl.problems.filter(p => p.kind === 'loop').map(p => p.id).sort().join() === 'X,Y', 'the loop names X and Y');
-await bad({ activities: [{ id: 'S', dur: 0, preds: [] }, { id: 'B', dur: 2, preds: ['S', 'Q9'] }, { id: 'F', dur: 0, preds: ['B'] }] }, 'missing_pred', 'a missing predecessor is refused');
+const rm = await bad({ activities: [{ id: 'S', dur: 0, preds: [] }, { id: 'B', dur: 2, preds: ['S', 'Q9'] }, { id: 'F', dur: 0, preds: ['B'] }] }, 'missing_pred', 'a missing predecessor is refused');
 await bad({ activities: [{ id: 'S', dur: 0, preds: [] }, { id: 'B', dur: 2, preds: ['S'] }, { id: 'L', dur: 3, preds: [] }, { id: 'F', dur: 0, preds: ['B'] }] }, 'no_logic', 'an activity without logic is refused');
 await bad({ activities: [{ id: 'S', dur: 0, preds: [] }, { id: 'B', dur: 2.5, preds: ['S'] }, { id: 'F', dur: 0, preds: ['B'] }] }, 'bad_duration', 'a fractional duration is refused');
 const rj = await bad('Sorry, I cannot {do} that', 'invalid_json', 'invalid JSON is refused');
@@ -119,9 +119,9 @@ console.log('open as project / version, Undo');
   ok((await store.projects())[0].cutoffs.map(c => c.id).join() === String(n.cutoffId), 'Undo removes only the new version');
   await n.undo();
   ok((await store.projects()).length === 0, 'Undo removes the new project (even the only one)');
-  let refused = false;
-  try { await openBuilt(store, rl, 'new', { today: TODAY }); } catch { refused = true; }
-  ok(refused && (await store.projects()).length === 0, 'a schedule with problems never opens');
+  let refused = 0;
+  for (const x of [rl, rm, rj]) { try { await openBuilt(store, x, 'new', { today: TODAY }); } catch { refused++; } }
+  ok(refused === 3 && (await store.projects()).length === 0, 'a loop, a missing predecessor or invalid JSON never opens');
 }
 
 ok(engineHash() === hash0, 'engine.js is unchanged by the builder');
