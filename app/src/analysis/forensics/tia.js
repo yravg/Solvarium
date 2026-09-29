@@ -86,7 +86,12 @@ const KEY = 'schedmate.forensics.events.v1:';
 export function loadEvents(key) { try { const v = localStorage.getItem(KEY + key); return v ? JSON.parse(v) : null; } catch { return null; } }
 export function saveEvents(key, evs) { try { localStorage.setItem(KEY + key, JSON.stringify(evs)); return true; } catch { return false; } }
 
-// ---- TIA store: events (each with its fragnet) and saved analyses.
+// ---- milestone selection for the days-of-impact table (per project, this browser): activity ids
+const MS_KEY = 'schedmate.forensics.tia-milestones.v1:';
+
+// ---- TIA store: events (each with its fragnet), the chosen milestones and saved analyses.
+// Chosen milestones: one 'tia-milestones' record { id: 1, ids } carried into the next version (fallback: MS_KEY);
+// null = none chosen yet (the screen picks register links, else the latest milestones).
 // With a Projects-store version (store + cid) they are records of that version: 'tia-event' rows (id = event id,
 // carried into the next saved version) and 'tia-analysis' rows (stay on the version they were run on).
 // Without one they fall back to the per-project localStorage library above (events only; analyses in memory).
@@ -116,6 +121,22 @@ export function tiaStore(key, { store = null, cid = null } = {}) {
     },
     saveEvent(ev) { return this.saveEvents([...events().filter(e => e.id !== ev.id), ev]); },
     deleteEvent(id) { return this.saveEvents(events().filter(e => e.id !== id)); },
+    milestones() {
+      try {
+        if (!rec) { const v = localStorage.getItem(MS_KEY + key); return v ? JSON.parse(v) : null; }
+        const r = rec.loadRecords(cid, 'tia-milestones')[0];
+        return r ? r.ids.slice() : null;
+      } catch { return null; }
+    },
+    // → false when storage refused it; an empty list clears the choice
+    saveMilestones(ids) {
+      const clean = [...new Set((ids || []).filter(x => typeof x === 'string' && x))];
+      try {
+        if (!rec) { if (clean.length) localStorage.setItem(MS_KEY + key, JSON.stringify(clean)); else localStorage.removeItem(MS_KEY + key); return true; }
+        if (clean.length) rec.saveRecord(cid, 'tia-milestones', { id: 1, ids: clean }, { carry: true }); else rec.deleteRecord(cid, 'tia-milestones', 1);
+        return true;
+      } catch { return false; }
+    },
     analyses() { return rec ? rec.loadRecords(cid, 'tia-analysis') : mem.slice(); },
     // a run as a saved analysis: mode, milestones, events used and the impact rows (working days)
     saveAnalysis(run, { name, mode, milestones, at = new Date().toISOString() } = {}) {
