@@ -97,7 +97,8 @@ const entry = join(tmp, 'entry.jsx');
 const norm = p => JSON.stringify(p.split(String.fromCharCode(92)).join('/'));
 writeFileSync(entry, `export { default as RISK } from ${norm(join(here, '../src/views/analysis/risk/index.js'))};
 export { renderToString } from 'react-dom/server';
-export { createElement } from 'react';`);
+export { createElement } from 'react';
+export { saveScenario, loadScenarios } from ${norm(join(here, '../src/views/analysis/risk/common.jsx'))};`);
 const out = join(tmp, 'bundle.mjs');
 let M = null;
 try {
@@ -166,6 +167,48 @@ console.log('F29/F30 exposure');
   ok(exHtml.includes('allowance treatment · included in programme'), 'Exposure: results state the allowance treatment');
   const exReal = txt(M.renderToString(M.createElement(M.RISK.exposure, { ctx: mkCtx('exposure', { risk: { result: expRun } }, P, 'custom') })));
   ok(exReal.includes('LD exposure refused') && /Missing input: (<b>)?hindcast dataset/.test(exReal), 'Exposure on a real project without contract or hindcast refuses and names the input');
+}
+
+console.log('F45 cost risk and JCL');
+{
+  const J = await import('../src/analysis/risk/jcl.js');
+  const budget = J.detCost(cost);
+  ok(budget === 25, 'deterministic cost = time-dependent + fixed at base');
+  const S = J.costSummary(rcst, budget);
+  ok(S.p50 <= S.p80 && S.p80 <= S.p90 && Math.abs(S.contingency - (S.p80 - budget)) < 1e-9, 'contingency at P80 = P80 cost − budget, cost risk only');
+  const Pf = percentiles(rcst, 0);
+  const j1 = J.jcl(rcst, 0, Pf[80] - 1, S.p80), j2 = J.jcl(rcst, 0, Pf[90] - 1, S.p80), j3 = J.jcl(rcst, 0, Pf[80] - 1, S.p90);
+  ok(j1 <= 0.8 + 1e-9 && j2 >= j1 && j3 >= j1, `JCL moves with the date and the budget (${j1} → ${j2} / ${j3})`);
+  const ldDay = solveCPM(P).EF[rcst.tracked[0]] - 1;
+  const b = J.lateBuckets(rcst, 0, ldDay);
+  ok(Math.abs(b.reduce((a, x) => a + x, 0) - 1) < 1e-9 && Math.abs(b[0] - probBy(rcst, 0, ldDay)) < 1e-9, 'late buckets cover every iteration; on time = P(meet LD date)');
+  const rcst2 = simulate(P, { inputs, events, cost }, { iterations: 500, seed: 6 });
+  ok(JSON.stringify(rcst2.cost) === JSON.stringify(rcst.cost) && JSON.stringify(rcst2.finish[0]) === JSON.stringify(rcst.finish[0]), 'cost and finish come from the same seeded run');
+  rcst.stamp = { iterations: 500, seed: 6, mode: 'pre', parity: 'passed', rev: 'rev 07' };
+  const crHtml = txt(M.renderToString(M.createElement(M.RISK.costrisk, { ctx: mkCtx('costrisk', { risk: { result: rcst, cost, contract: { contractDate: '2024-11-29', eotWd: 0, ldDate: '2024-12-05' } } }, P) })));
+  ok(crHtml.includes('Joint confidence') && crHtml.includes('LD is never netted into contingency') && crHtml.includes('500 it · seed 6'), 'Cost risk renders JCL, LD apart and the run stamp from the real run');
+  ok(html.costrisk.includes('71%') && html.costrisk.includes('demo value'), 'Cost risk demo shows the artboard JCL marked demo value');
+  const crNo = txt(M.renderToString(M.createElement(M.RISK.costrisk, { ctx: mkCtx('costrisk', {}, P, 'custom') })));
+  ok(crNo.includes('No cost model') && crNo.includes('No LD date'), 'Cost risk on a real project without cost or LD date names the missing inputs');
+}
+
+console.log('F32 scenarios');
+{
+  const store = {};
+  globalThis.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } };
+  let an = { risk: { result: rcst, inputs, register: [], cost, iterations: 500, seed: 6 } };
+  const toasts = [];
+  const sctx = () => makeAnalysisContext({ tab: 'risk', subState: { risk: 'scenarios' }, go: () => {}, v: {}, E: null, project: P, cpm: solveCPM(P), datasetKey: 'custom', an, setAn: (k, patch) => { an = { ...an, [k]: { ...an[k], ...patch } }; }, toast: t => toasts.push(t) });
+  const scHtml0 = txt(M.renderToString(M.createElement(M.RISK.scenarios, { ctx: sctx() })));
+  ok(scHtml0.includes('No saved scenarios'), 'Scenarios empty state');
+  const saved = M.saveScenario(sctx(), 'Base');
+  ok(saved && M.loadScenarios(sctx()).length === 1 && Object.keys(store)[0] === 'airl.scenarios.v1:risk:' + P.name && /Saved Base · .* · seed 6/.test(toasts[0]), 'save stores the scenario per project with rev and seed');
+  const scHtml = txt(M.renderToString(M.createElement(M.RISK.scenarios, { ctx: sctx() })));
+  ok(scHtml.includes('Cumulative finish') && scHtml.includes('Base') && scHtml.includes('Reopen'), 'Scenarios lists saved runs with curves and comparison');
+  const s0 = M.loadScenarios(sctx())[0].state;
+  const again = simulate(P, { inputs: s0.inputs, events, cost: s0.cost }, { iterations: s0.iterations, seed: s0.seed });
+  const pv2 = percentiles(again, 0), srt = again.finish[0].slice().sort((a, b) => a - b), q = x => srt[Math.ceil(x * srt.length) - 1];
+  ok(q(0.5) === saved.p[50] && q(0.8) === saved.p[80] && q(0.9) === saved.p[90] && pv2[80] >= pv2[50], 'reopened scenario (stored state and seed) reproduces its P-values');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
