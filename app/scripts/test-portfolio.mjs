@@ -98,5 +98,9 @@ const count = (html, id) => (html.match(new RegExp('data-testid="' + id + '"', '
   const html = await render({ demo: false, rows, an: { reports: { portfolio: { sig, snapshots: [...pf.snapshots, bad], failures: [] } } } });
   ok(!html.startsWith('THROW') && count(html, 'portfolio-row') === pf.snapshots.length && count(html, 'portfolio-row-failed') === 1 && /Retry/.test(html), 'real: store snapshots listed, the unreadable one with Retry' + (html.startsWith('THROW') ? ' · ' + html : '')); }
 
+{ const html = await render({ demo: false, rows: [], an: { reports: { portfolio: { sig: '', snapshots: [], failures: [] } } } });
+  ok(count(html, 'portfolio-empty') === 1 && /No projects yet/.test(html) && /Open Projects tab/.test(html) && /Load demo/.test(html), 'empty store: "No projects yet" with Open Projects tab and Load demo');
+  ok(count(html, 'portfolio-row') === 0 && !/kpi/.test(html) && !/>0</.test(html) && !/error/i.test(html), 'empty store: no table, no zeros, no error text'); }
+
 console.log(fails ? `\n✗ ${fails} failed` : '\n✓ portfolio suite passed');
 process.exit(fails ? 1 : 0);
