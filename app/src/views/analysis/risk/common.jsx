@@ -53,7 +53,7 @@ export function riskState(ctx) {
   const r = ctx.an.risk || {};
   const demo = ctx.isDemo;
   return {
-    iterations: r.iterations || 5000, seed: r.seed ?? 42, mode: r.mode || 'pre', unit: r.unit || 'h:mm',
+    iterations: r.iterations || 5000, seed: r.seed ?? 42, mode: r.mode || 'pre', unit: r.unit || 'h:mm', rc: !!r.rc,
     inputs: r.inputs || (demo && ctx.project ? templateInputs(ctx.project) : {}),
     register: r.register || (demo ? DEMO_REGISTER.map(x => ({ ...x, acts: x.acts.map(a => DEMO_ACT_MAP[a] || a), cost: x.cost ?? 1.5 })) : []),
     proposed: r.proposed || null,
@@ -101,7 +101,7 @@ export function buildCfg(st, mode) {
 // ---------------------------------------------------------------- running (worker)
 let worker = null;
 function portable(p) {
-  return { name: p.name, activities: p.activities, calendars: p.calendars, defaultCal: p.defaultCal, horizon: p.horizon, dataDate: p.dataDate, resources: p.resources || [] };
+  return { name: p.name, activities: p.activities, calendars: p.calendars, defaultCal: p.defaultCal, horizon: p.horizon, dataDate: p.dataDate, resources: p.resources || [], dayCost: p.dayCost };
 }
 export function startRun(ctx, mode) {
   const st = riskState(ctx);
@@ -109,8 +109,8 @@ export function startRun(ctx, mode) {
   const cfg = buildCfg(st, mode);
   const month0 = dayDate(ctx.startDate, 0).getUTCMonth();
   if (cfg.weather) cfg.weather = { ...cfg.weather, day0Month: month0 };
-  const opts = { iterations: st.iterations, seed: st.seed };
-  const stamp = { iterations: st.iterations, seed: st.seed, mode, parity: ctx.parity.state, rev: ctx.meta.rev, at: new Date().toISOString(), weatherRefused: st.weather && !st.weather.monthly ? 'no hindcast dataset' : (!st.weather ? 'no hindcast dataset' : null), contract: st.contract, costDemo: !!(st.cost && st.cost.demoValue) };
+  const opts = { iterations: st.iterations, seed: st.seed, rc: st.rc };
+  const stamp = { iterations: st.iterations, seed: st.seed, mode, rc: st.rc, parity: ctx.parity.state, rev: ctx.meta.rev, at: new Date().toISOString(), weatherRefused: st.weather && !st.weather.monthly ? 'no hindcast dataset' : (!st.weather ? 'no hindcast dataset' : null), contract: st.contract, costDemo: !!(st.cost && st.cost.demoValue) };
   const key = mode === 'post' ? 'resultPost' : 'result';
   // keep the analyst data that produced the run, so demo defaults become explicit state
   const keep = { inputs: st.inputs, register: st.register, weather: st.weather, contract: st.contract, cost: st.cost };
