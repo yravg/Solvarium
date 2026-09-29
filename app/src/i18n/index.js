@@ -65,3 +65,14 @@ export function tr(key, vals) {
 
 // BCP 47 tag for Intl date/number formatting in the chosen locale.
 export const intlTag = (code = locale) => (code === 'zh-CN' ? 'zh-CN' : code);
+
+// Translation coverage per locale (T-17-03): keys of the English source table that the locale's own table
+// fills with a non-empty string. A locale with no table reads 0 % and falls back to English.
+export function translationCoverage(tables = TABLES) {
+  const keys = Object.keys(tables.en || en);
+  return LOCALES.map(l => {
+    const tb = tables[l.code];
+    const done = tb ? keys.filter(k => typeof tb[k] === 'string' && tb[k] !== '').length : 0;
+    return { code: l.code, name: l.name, rtl: !!l.rtl, done, total: keys.length, pct: keys.length ? Math.floor(done * 1000 / keys.length) / 10 : 0, fallback: !tb, missing: tb ? keys.length - done : keys.length };
+  });
+}
