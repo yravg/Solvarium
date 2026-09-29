@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import './quality.css';
 import { CLEANSE } from '../../../analysis/quality/demo.js';
 import { runGuards } from '../../../analysis/quality/integrity.js';
-import { RULES, proposeCleanse, applyProposals, scoreProject, gainsOf, worse, logCsv, sourceKey } from '../../../analysis/quality/cleanse.js';
+import { RULES, proposeCleanse, applyProposals, scoreProject, gainsOf, worse, logCsv, sourceKey, cleanseRecords, saveCleanseRecords } from '../../../analysis/quality/cleanse.js';
 import { download } from '../../../analysis/quality/xlsx.js';
 import { serializeProject, latestCutoff } from '../../../projects/store.js';
 import { forgetRevisions } from '../forensics/useRevisions.js';
@@ -90,11 +90,12 @@ export default function Cleanse({ ctx }) {
     if (ctx.isDemo) return ctx.toast(tr('quality.demo_project_drafts_write_on_your_own'));
     if (stale) return ctx.toast(tr('quality.cleanse_stale_title'));
     if (!accepted.length) return ctx.toast(tr('quality.nothing_accepted_no_revision_is_written'));
-    const { project } = applyProposals(ctx.project, accepted);
+    const { project, log: applied } = applyProposals(ctx.project, accepted);
     const row = ctx.store && (ctx.store.rows || []).find(r => r.id === ctx.store.openId), c = row && latestCutoff(row);
     if (c) {
       try {
         const nv = await ctx.store.api.saveVersion(c.id, { project, startDate: ctx.startDate, notes: 'cleanse draft · ' + accepted.length + ' change' + (accepted.length === 1 ? '' : 's') + ' · source ' + (ctx.meta.rev || '') + ' unchanged' });
+        saveCleanseRecords(ctx.store.api, nv.id, cleanseRecords(base.props, decisions, applied, { rev: ctx.meta.rev || '', key: src, version: c.id }));
         forgetRevisions(ctx.project); await ctx.store.reload();
         return ctx.toast(tr('quality.draft_saved_as_version', { label: nv.label, length: accepted.length, v1: accepted.length === 1 ? '' : 's' }));
       } catch (err) { return ctx.toast(err.message); }
