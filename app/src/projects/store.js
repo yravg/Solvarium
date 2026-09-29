@@ -151,6 +151,20 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
     return E.buildFromSMText(text, entry.sm);
   };
 
+  // Snapshot cache (T-56-07): KEY.portfolio = { [projectId]: { sig, snap } } beside the index. The signature holds
+  // every version id and date, the last update and the simulation, so saving or deleting a version rebuilds
+  // that project on the next read. Failed snapshots are not cached, so Retry reads the project again.
+  const PF = KEY + '.portfolio';
+  const readPf = () => { try { return JSON.parse(st.getItem(PF) || 'null') || {}; } catch { return {}; } };
+  const pfSig = (row, s) => JSON.stringify([row.updated_at, row.archived_at || null, row.cutoffs.map(c => c.id + '@' + c.cutoff_date), s || null]);
+  const cachedSnapshot = (row, sim, all, force) => {
+    const s = sim ? sim(row) : null, sig = pfSig(row, s);
+    if (!force && all[row.id] && all[row.id].sig === sig) return all[row.id].snap;
+    const snap = snapshotOf(row, () => s);
+    if (snap.error) delete all[row.id]; else all[row.id] = { sig, snap };
+    return snap;
+  };
+  const writePf = (all) => { try { st.setItem(PF, JSON.stringify(all)); } catch { /* storage full: the cache is only a speed-up */ } };
   const snapshotOf = (row, sim) => {
     try {
       const versions = []; let err = null;
@@ -305,11 +319,13 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
     // latest TREND_MAX versions. A project that cannot be read becomes a failed snapshot and is listed in
     // `failures`; the others still load. sim(row) → { p80, exposure } | null supplies Monte Carlo results.
     async portfolio({ sim } = {}) {
-      const snapshots = [];
-      for (const row of read().projects.filter(p => p.kind !== 'catalog')) snapshots.push(snapshotOf(row, sim));
+      const rows = read().projects.filter(p => p.kind !== 'catalog'), old = readPf(), all = {};
+      for (const row of rows) if (old[row.id]) all[row.id] = old[row.id]; // deleted projects drop out of the cache
+      const snapshots = rows.map(row => cachedSnapshot(row, sim, all, false));
+      writePf(all);
       return { snapshots, failures: snapshots.filter(s => s.error).map(s => ({ projectId: s.projectId, name: s.name, error: s.error })) };
     },
-    async refreshPortfolio(id, { sim } = {}) { return snapshotOf(find(read(), id), sim); },
+    async refreshPortfolio(id, { sim } = {}) { const all = readPf(), snap = cachedSnapshot(find(read(), id), sim, all, true); writePf(all); return snap; },
     session() { try { return JSON.parse(st.getItem(KEY + '.session') || 'null'); } catch { return null; } },
     setSession(project_id, cutoff_id) { st.setItem(KEY + '.session', JSON.stringify({ project_id, cutoff_id })); },
     audit() { return read().audit || []; },
