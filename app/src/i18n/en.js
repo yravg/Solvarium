@@ -670,6 +670,12 @@ export default {
   'projects.demo_loaded': '{name} loaded',
   'projects.no_project_matches': 'No project matches these filters.',
   'projects.clear_filters': 'Clear filters',
+  'projects.tip_sort': 'Sort by this column; click again to reverse',
+  'projects.filter_projects': 'Filter projects',
+  'projects.tip_score': 'DCMA health score {score} of 100 · trend over the last versions: {trend}',
+  'projects.tip_slip': 'Working days the finish moved since the first version in the trend (+ = later)',
+  'projects.tip_from': 'Every figure on this row comes from {rev}, data date {at}',
+  'projects.tip_rag': 'Red: score under 70 or slip over 10 wd · Amber: score under 80 or any slip · Green: otherwise',
   // quality
   'quality.1_pick_scheme': '1 Pick scheme',
   'quality.4_drill_down_to_activities': '4 Drill-down to activities',

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Th, Mark, Tag, Seg, Head, download } from '../reports/bits.jsx';
-import { sortRows, scoreSubmission, deficiencyCsv, deficiencyMd, deficiencyText, DEFAULT_GATES, submittalStore, submittalRecord, returnTemplateCsv, proposalsFromCsv, applyProposals, acceptNote, dmy } from '../../../analysis/reports/portfolio.js';
+import { sortRows, sortBy, scoreSubmission, deficiencyCsv, deficiencyMd, deficiencyText, DEFAULT_GATES, submittalStore, submittalRecord, returnTemplateCsv, proposalsFromCsv, applyProposals, acceptNote, dmy } from '../../../analysis/reports/portfolio.js';
 import { runDcma } from '../../../agent/dcma.js';
 import { latestCutoff } from '../../../projects/store.js';
 import { decodeXERBytes, xerToProject } from '../../../io/xer.js';
@@ -92,6 +92,8 @@ function simFor(ctx, row) {
 export default function Portfolio({ ctx }) {
   const [status, setStatus] = useState('all');
   const [ragF, setRagF] = useState('all');
+  const [text, setText] = useState('');
+  const [sort, setSort] = useState({ key: 'rag', dir: 1 }); // rag ↑ = the default RAG-then-slip order
   const fileRef = useRef(null), retRef = useRef(null);
   const bag = ctx.an.reports || {};
   const real = !ctx.isDemo && !!ctx.store;
@@ -108,7 +110,9 @@ export default function Portfolio({ ctx }) {
     stale: newest && (Date.parse(newest) - Date.parse(r.version.dataDate)) / 864e5 > STALE_DAYS, single: r.trend.length === 1,
     p80: r.p80 ? dmy(r.p80) : null, exp: r.p80 ? <Ld wd={r.exposure != null ? r.exposure + ' wd' : '—'} /> : null, rev: r.version.label, at: dmy(r.version.dataDate), onRun: () => runSim(r.projectId), onOpen: () => rowOf(r.projectId) && ctx.store.open(rowOf(r.projectId)),
   }) : DEMO_ROWS.map((r, i) => ({ ...r, key: i, onRun: () => runSim(null), onRetry: r.error ? () => ctx.toast(tr('projects.demo_retry')) : null, onOpen: () => (r.open ? ctx.go('dashboard') : ctx.toast(tr('projects.is_a_demo_row_open_your_own_projects', { name: r.name }))) }));
-  const shown = rows.filter(r => (status === 'all' || r.status === status) && (ragF === 'all' || r.rag === ragF));
+  const q = text.trim().toLowerCase();
+  const shown = sortBy(rows.filter(r => (status === 'all' || r.status === status) && (ragF === 'all' || r.rag === ragF) && (!q || [r.name, r.sub, r.ms].some(x => String(x || '').toLowerCase().includes(q)))), sort.key, sort.dir);
+  const SortTh = ({ k, children }) => <button type="button" data-testid={'sort-' + k} onClick={() => setSort(sort.key === k ? { key: k, dir: -sort.dir } : { key: k, dir: 1 })} title={tr('projects.tip_sort')} style={{ padding: 0, border: 0, background: 'none', cursor: 'pointer', textAlign: 'left' }}><Th>{children}{sort.key === k ? (sort.dir === 1 ? ' ↑' : ' ↓') : ''}</Th></button>;
   const count = k => rows.filter(r => r.rag === k).length;
   const sims = rows.filter(r => r.p80).length;
 
@@ -188,7 +192,7 @@ export default function Portfolio({ ctx }) {
       </div>
     </div>
   );
-  const clearFilters = () => { setStatus('all'); setRagF('all'); };
+  const clearFilters = () => { setStatus('all'); setRagF('all'); setText(''); };
   const focus = (id) => { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 450px', gap: 10, padding: '10px 14px 12px', minHeight: '100%', boxSizing: 'border-box' }} data-testid="portfolio">
@@ -213,12 +217,13 @@ export default function Portfolio({ ctx }) {
         </div>
 
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0 }}>
-          <Head label={tr('projects.portfolio_assurance')} cap={tr('projects.sorted_by_rag_then_slip')}>
+          <Head label={tr('projects.portfolio_assurance')} cap={sort.key === 'rag' && sort.dir === 1 ? tr('projects.sorted_by_rag_then_slip') : null}>
+            <input type="search" value={text} onChange={e => setText(e.target.value)} placeholder={tr('projects.filter_projects')} aria-label={tr('projects.filter_projects')} data-testid="portfolio-filter" style={{ height: 24, width: 150, fontSize: 11.5, padding: '0 8px', border: '1px solid #D8CCB4', borderRadius: 6, background: 'var(--paper, #fff)' }} />
             <span className="lbl">{tr('projects.status')}</span><Seg items={[['all', tr('projects.all')], ['active', tr('projects.active_2')], [real ? 'archived' : 'defects', real ? tr('projects.archived_2') : tr('projects.defects')]]} value={status} onPick={setStatus} />
             <span className="lbl" style={{ marginLeft: 6 }}>RAG</span><Seg items={[['all', tr('projects.all')], ['red', tr('projects.red')], ['amber', tr('projects.amber')], ['green', tr('projects.green')]]} value={ragF} onPick={setRagF} />
           </Head>
           <div style={{ padding: '2px 14px 0', display: 'flex', flexDirection: 'column' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: COLS, gap: 10, alignItems: 'center', height: 26, borderBottom: '1px solid #EAE0CC' }}><Th>{tr('projects.project')}</Th><Th>{tr('projects.score_trend')}</Th><Th>{tr('projects.slip')}</Th><Th>{tr('projects.next_milestone')}</Th><Th>{tr('projects.p80_finish')}</Th><Th>{tr('projects.exposure_p80')}</Th><Th>{tr('projects.numbers_from')}</Th><Th>RAG</Th></div>
+            <div style={{ display: 'grid', gridTemplateColumns: COLS, gap: 10, alignItems: 'center', height: 26, borderBottom: '1px solid #EAE0CC' }}><SortTh k="name">{tr('projects.project')}</SortTh><SortTh k="score">{tr('projects.score_trend')}</SortTh><SortTh k="slip">{tr('projects.slip')}</SortTh><Th>{tr('projects.next_milestone')}</Th><SortTh k="p80">{tr('projects.p80_finish')}</SortTh><Th>{tr('projects.exposure_p80')}</Th><SortTh k="at">{tr('projects.numbers_from')}</SortTh><SortTh k="rag">RAG</SortTh></div>
             {shown.map((r, i) => r.error ? (
               <div key={r.key} data-testid="portfolio-row-failed" style={{ display: 'flex', alignItems: 'center', gap: 10, height: 54, borderBottom: i < shown.length - 1 ? '1px solid #F0E8D8' : 0 }}>
                 <div style={{ minWidth: 0, flexGrow: 1 }}><div style={{ fontSize: 12.5, fontWeight: 700 }}>{r.name}</div><div className="mono" style={{ fontSize: 9.5, color: 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.sub} · {r.error}</div></div>
@@ -228,13 +233,13 @@ export default function Portfolio({ ctx }) {
             ) : (
               <div key={r.key} onClick={r.onOpen} data-testid="portfolio-row" style={{ display: 'grid', gridTemplateColumns: COLS, gap: 10, alignItems: 'center', height: 54, borderBottom: i < shown.length - 1 ? '1px solid #F0E8D8' : 0, background: r.rag === 'red' ? '#FFF8EE' : undefined, cursor: 'pointer' }}>
                 <div style={{ minWidth: 0 }}><div style={{ fontSize: 12.5, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name} {r.open ? <span className="tag" style={{ height: 16, padding: '0 6px', fontSize: 9 }}>{tr('projects.open')}</span> : null}</div><div className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{r.sub}</div></div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><b className="mono" style={{ fontSize: 13 }}>{r.score ?? '—'}</b><span style={{ fontSize: 9, color: RAGC[r.rag] }}>{arrow(r.trend)}</span>{r.single ? <span className="mono" style={{ fontSize: 9, color: 'var(--muted)' }}>{tr('projects.single_version')}</span> : <Spark pts={r.trend} color={RAGC[r.rag]} />}</div>
-                <b className="mono" style={{ fontSize: 12, color: RAGC[r.rag] }}>{r.slip}</b>
+                <div title={tr('projects.tip_score', { score: r.score ?? '—', trend: (r.trend || []).filter(x => x != null).join(' → ') })} style={{ display: 'flex', alignItems: 'center', gap: 6 }}><b className="mono" style={{ fontSize: 13 }}>{r.score ?? '—'}</b><span style={{ fontSize: 9, color: RAGC[r.rag] }}>{arrow(r.trend)}</span>{r.single ? <span className="mono" style={{ fontSize: 9, color: 'var(--muted)' }}>{tr('projects.single_version')}</span> : <Spark pts={r.trend} color={RAGC[r.rag]} />}</div>
+                <b className="mono" title={tr('projects.tip_slip')} style={{ fontSize: 12, color: RAGC[r.rag] }}>{r.slip}</b>
                 <div style={{ minWidth: 0 }}><div style={{ fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.ms}</div><div className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{r.msSub}</div></div>
                 {r.p80 ? <div><div className="mono" style={{ fontSize: 11.5, fontWeight: 600 }}>{r.p80}</div>{r.p80Sub ? <div className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{r.p80Sub}</div> : null}</div> : <NoSim onRun={r.onRun} />}
                 {r.p80 && r.exp ? <div>{r.exp}</div> : <NoSim onRun={r.onRun} />}
-                <div className="mono" style={{ fontSize: 10, color: '#5C6B60', lineHeight: 1.4 }}>{r.rev}<br />{r.at}{r.stale ? <> <Tag kind="warn" style={{ height: 15, fontSize: 8.5, padding: '0 5px' }}>{tr('projects.stale')}</Tag></> : null}</div>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><span style={{ width: 12, height: 12, borderRadius: '50%', background: RAGC[r.rag] }} /><span style={{ color: 'var(--muted)' }}>›</span></span>
+                <div className="mono" title={tr('projects.tip_from', { rev: r.rev, at: r.at })} style={{ fontSize: 10, color: '#5C6B60', lineHeight: 1.4 }}>{r.rev}<br />{r.at}{r.stale ? <> <Tag kind="warn" style={{ height: 15, fontSize: 8.5, padding: '0 5px' }}>{tr('projects.stale')}</Tag></> : null}</div>
+                <span title={tr('projects.tip_rag')} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><span style={{ width: 12, height: 12, borderRadius: '50%', background: RAGC[r.rag] }} /><span style={{ color: 'var(--muted)' }}>›</span></span>
               </div>
             ))}
             {rows.length && !shown.length ? <div data-testid="portfolio-nomatch" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 0' }}><span className="cap">{tr('projects.no_project_matches')}</span><button className="btn sm" type="button" onClick={clearFilters}>{tr('projects.clear_filters')}</button></div> : null}
