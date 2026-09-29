@@ -81,5 +81,18 @@ console.log('T-35-08 float bands and float losers');
   ok(same.points[1].losers.length === 0 && same.points[1].bands.join() === same.points[0].bands.join(), 'identical revisions: same bands, no losers');
 }
 
+console.log('T-35-03 S-curve count / cost basis');
+{
+  const ts = TR.trendSeries([R1, R2]);
+  ok(!ts.hasCost && ts.totalCost === 0 && ts.points.every(p => p.actualCost === 0), 'no cost loading → hasCost false (Cost option greyed out)');
+  const costed = (r) => ({ ...r, project: { ...r.project, activities: r.project.activities.map((a, i) => ({ ...a, cost: i % 3 ? 100 : 0 })) } });
+  const R2done = rv('rev 02', edit(b0, (q) => { q.dataDate = 40; for (const a of q.activities.slice(0, 4)) Object.assign(a, { status: 'Complete', actStart: 0, actFinish: 3 }); }));
+  const tc = TR.trendSeries([costed(R1), costed(R2done)]);
+  const want = costed(R2done).project.activities.slice(0, 4).reduce((s, a) => s + a.cost, 0);
+  ok(tc.hasCost && tc.totalCost === tc.curve.at(-1).c && tc.curve.every((c, k) => k === 0 || c.c >= tc.curve[k - 1].c), 'cost curve is cumulative and ends at the total cost');
+  ok(tc.points[1].actualCost === want && tc.points[1].actual === 4, 'actual cost = cost of completed activities (' + want + '), count basis unchanged');
+  ok(tc.points[1].plannedCost === tc.curve.filter(c => c.t <= tc.points[1].at).reduce((m, c) => c.c, 0), 'planned cost = baseline cost curve at the data date');
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
