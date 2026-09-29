@@ -26,7 +26,7 @@ export default function Crash({ ctx }) {
   const normal = applied[0], now = applied[applied.length - 1], last = projected[projected.length - 1];
   const lc = model.leastCost(projected);
   const ld = last; // least duration = end of the fully crashed curve
-  const fin = (r) => idxDate(mo.day0, r.end, { finish: true, short: true });
+  const fin = (r) => idxDate(mo.day0, r.end, { finish: true, short: true, time: false });
   const push = (states) => setHist([...hist, ...states]);
   const toLeast = () => { if (lc && lc.step > now.step) push(full.slice(1, lc.step - now.step + 1)); };
   const main = (mo.inputs.contract || []).find(c => c.main);
@@ -201,7 +201,7 @@ function Curve({ applied, projected, lc, ld, now, fin, mo, main, defCal }) {
   const lbl = (r) => r.wd + ' wd · ' + fin(r) + ' · ' + (priced ? k(val(r)) : '+' + k(val(r)));
   return (
     <div style={{ padding: '6px 14px 0 8px' }}>
-      <svg viewBox={`0 0 ${W} 236`} width="100%" style={{ display: 'block', fontFamily: "'IBM Plex Mono', monospace" }} data-testid="tc-curve">
+      <svg viewBox={`0 0 ${W} 236`} width="100%" height="236" style={{ display: 'block', fontFamily: "'IBM Plex Mono', monospace" }} data-testid="tc-curve">
         <line x1={X0} y1={H1} x2={X1} y2={H1} stroke="#C9BDA3" />
         {ticks.map(v => <g key={v}><line x1={X0} y1={y(v)} x2={X1} y2={y(v)} stroke="#EFE6D4" /><text x={44} y={y(v) + 3} fontSize="9" fill="#8A8264" textAnchor="end">{v.toFixed(stepV < 1 ? 1 : 0)}k</text></g>)}
         {ldWd != null && ldWd >= lo && ldWd <= hi && <><line x1={x(ldWd)} y1={H0} x2={x(ldWd)} y2={H1} stroke="#D9482B" strokeWidth="1.2" /><text x={x(ldWd) + 5} y={16} fontSize="9" fill="#B23A20" fontWeight="600">LD date {main.ldDate.slice(8, 10)}/{main.ldDate.slice(5, 7)} · register</text></>}
@@ -211,13 +211,13 @@ function Curve({ applied, projected, lc, ld, now, fin, mo, main, defCal }) {
         <g fill="#14332C">{applied.map(r => <circle key={r.step} cx={x(r.wd)} cy={y(val(r))} r="4" />)}</g>
         <g fill="#FBF7EE" stroke="#14332C" strokeWidth="1.5">{proj.slice(1).map(r => <circle key={r.step} cx={x(r.wd)} cy={y(val(r))} r="3.5" />)}</g>
         {lc && <><circle cx={x(lc.wd)} cy={y(val(lc))} r="4.5" fill="#2F6B4F" /><circle cx={x(lc.wd)} cy={y(val(lc))} r="9" fill="none" stroke="#2F6B4F" strokeWidth="1.5" />
-          <text x={x(lc.wd)} y={H1 - 7} fontSize="10" fill="#2F6B4F" textAnchor="middle" fontWeight="700">Least cost · {lbl(lc)}</text></>}
+          <text x={Math.min(700, Math.max(160, x(lc.wd)))} y={H1 - 7} fontSize="10" fill="#2F6B4F" textAnchor="middle" fontWeight="700">Least cost{lc.step === ld.step ? ' = least duration' : ''} · {lbl(lc)}</text></>}
         {ld.step !== 0 && <><circle cx={x(ld.wd)} cy={y(val(ld))} r="9" fill="none" stroke="#14332C" strokeWidth="1.5" />
-          <text x={x(ld.wd) + 14} y={Math.max(28, y(val(ld)) - 14)} fontSize="10" fill="#14332C" fontWeight="600">Least duration · {lbl(ld)}</text></>}
+          {!(lc && lc.step === ld.step) && <text x={Math.min(560, x(ld.wd) + 14)} y={Math.max(44, y(val(ld)) - 14)} fontSize="10" fill="#14332C" fontWeight="600">Least duration · {lbl(ld)}</text>}</>}
         <text x={820} y={32} fontSize="10" fill="#14332C" textAnchor="end" fontWeight="600">Normal · {lbl(projected[0])}</text>
         <circle cx={x(now.wd)} cy={y(val(now))} r="5" fill="#D9482B" />
-        {now.step > 0 && <text x={x(now.wd) - 11} y={y(val(now)) - 6} fontSize="10" fill="#B23A20" fontWeight="700" textAnchor="end">Current · {now.wd} wd · {priced ? k(val(now)) : '+' + k(val(now))}</text>}
-        {now.noTime && <text x={x(now.wd) - 11} y={y(val(now)) + 7} fontSize="9" fill="#B23A20" textAnchor="end">step {now.step} · {now.acts[0]} cut bought no time</text>}
+        {now.step > 0 && <text x={Math.max(250, x(now.wd) - 11)} y={y(val(now)) - 6} fontSize="10" fill="#B23A20" fontWeight="700" textAnchor="end">Current · {now.wd} wd · {priced ? k(val(now)) : '+' + k(val(now))}</text>}
+        {now.noTime && <text x={Math.max(250, x(now.wd) - 11)} y={y(val(now)) + 7} fontSize="9" fill="#B23A20" textAnchor="end">step {now.step} · {now.acts[0]} cut bought no time</text>}
         {xs.map((w, i) => (i % everyX === 0 ? <text key={w} x={x(w)} y={222} fontSize="9" fill="#8A8264" textAnchor="middle">{w}</text> : null))}
         <text x={830} y={234} fontSize="9" fill="#8A8264" textAnchor="end">remaining duration from {idxDate(mo.day0, DD, { short: true })} · wd{priced ? '' : ' · y = added direct cost (not priced)'}</text>
       </svg>

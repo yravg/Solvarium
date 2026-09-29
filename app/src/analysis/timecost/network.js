@@ -1,0 +1,105 @@
+// Logic network models (F22): time-scaled activity-on-node, and the activity-on-arrow event graph derived from it.
+// AOA rules: one arrow per activity (start event → finish event); a zero-lag FS link is a dummy from the
+// predecessor's finish event to the successor's start event, contracted away when that cannot merge two
+// independent dependencies or create parallel arrows; what is left is drawn as a dashed dummy. Non-FS links and
+// lagged links stay dummies with their type/lag label (leads and lags dashed). Events are numbered in
+// topological order; event 1 is the data date (every activity with no predecessor starts there).
+
+const tightOf = (res, a, p) => res.TF[a.id] <= 0 && res.TF[p.id] <= 0;
+
+/** AON: nodes {id, name, x0, x1, lane, crit, done}; links {from, to, type, lag, crit}. x in day indices. */
+export function aon(project, res, critSet, minSpan = 0) {
+  const acts = project.activities.filter(a => a.kind !== 'LOE');
+  const byId = new Map(acts.map(a => [a.id, a]));
+  const nodes = acts.map(a => ({ id: a.id, name: a.name, x0: res.S[a.id], x1: Math.max(res.F[a.id], res.S[a.id]), crit: (critSet ? critSet.has(a.id) : res.TF[a.id] <= 0) && a.status !== 'Complete', done: a.status === 'Complete', ms: a.dur === 0 }))
+    .sort((p, q) => p.x0 - q.x0 || p.x1 - q.x1 || String(p.id).localeCompare(String(q.id)));
+  // critical chain first on lane 0, then greedy first-fit lanes (min gap so labels fit)
+  const lanes = [];
+  const order = [...nodes.filter(n => n.crit), ...nodes.filter(n => !n.crit)];
+  for (const n of order) {
+    let l = n.crit ? 0 : 1;
+    for (;; l++) { const L = lanes[l] || (lanes[l] = []); const e = (q) => Math.max(q.x1, q.x0 + minSpan); // a label needs minSpan days of room
+      if (L.every(m => n.x0 >= e(m) || e(n) <= m.x0)) { L.push(n); n.lane = l; break; } }
+  }
+  const links = [];
+  for (const a of acts) for (const p of a.preds || []) if (byId.has(p.id)) links.push({ from: p.id, to: a.id, type: p.type || 'FS', lag: p.lag || 0, crit: (critSet ? critSet.has(a.id) && critSet.has(p.id) : tightOf(res, a, byId.get(p.id))) && a.status !== 'Complete' });
+  return { nodes, links, lanes: lanes.length };
+}
+
+/** AOA: events [{n, t}], arrows [{id, from, to, crit}] one per activity, dummies [{from, to, label}]. */
+export function aoa(project, res, critSet) {
+  const acts = project.activities.filter(a => a.kind !== 'LOE');
+  const ids = new Set(acts.map(a => a.id));
+  const parent = new Map();
+  const find = (x) => { while (parent.get(x) !== x) { parent.set(x, parent.get(parent.get(x))); x = parent.get(x); } return x; };
+  const union = (a, b) => parent.set(find(a), find(b));
+  for (const a of acts) { parent.set('s:' + a.id, 's:' + a.id); parent.set('f:' + a.id, 'f:' + a.id); }
+  parent.set('DD', 'DD');
+  const dums = [];
+  for (const a of acts) {
+    const ps = (a.preds || []).filter(p => ids.has(p.id));
+    if (!ps.length) union('s:' + a.id, 'DD');
+    for (const p of ps) {
+      const type = p.type || 'FS', lag = p.lag || 0;
+      const from = (type[0] === 'S' ? 's:' : 'f:') + p.id, to = (type[1] === 'S' ? 's:' : 'f:') + a.id;
+      dums.push({ from, to, pure: type === 'FS' && lag === 0, label: type === 'FS' && lag === 0 ? '' : type + (lag ? (lag > 0 ? '+' : '') + lag : '') });
+    }
+  }
+  // contract pure dummies f:p → s:a where s:a has only that incoming dependency (all of a's preds = {p}),
+  // or the preds sets are identical (activities sharing exactly the same predecessors share a start event)
+  const predSet = new Map(acts.map(a => [a.id, (a.preds || []).filter(p => ids.has(p.id) && (p.type || 'FS') === 'FS' && !p.lag).map(p => p.id).sort().join('|')]));
+  const allPure = (a) => (a.preds || []).filter(p => ids.has(p.id)).every(p => (p.type || 'FS') === 'FS' && !p.lag);
+  const bySet = new Map();
+  for (const a of acts) if (predSet.get(a.id) && allPure(a)) { const k = predSet.get(a.id); if (bySet.has(k)) union('s:' + a.id, 's:' + bySet.get(k)); else bySet.set(k, a.id); }
+  // a finish event can absorb the successors' shared start event when it feeds only that set
+  const succSets = new Map();
+  const groupOf = new Map(acts.map(a => [a.id, allPure(a) ? predSet.get(a.id) : null]));
+  const hasOtherSucc = (p, k) => acts.some(a => (a.preds || []).some(x => x.id === p) && groupOf.get(a.id) !== k);
+  for (const [k, first] of bySet) for (const p of k.split('|')) (succSets.get(p) || succSets.set(p, []).get(p)).push(first);
+  // (a lone predecessor always; else one that feeds only this group, critical first; the others keep their dummies)
+  const nonPureFrom = new Set(dums.filter(d => !d.pure).map(d => d.from));
+  for (const [k, first] of bySet) {
+    const all = k.split('|'), ps = all.filter(p => !nonPureFrom.has('f:' + p) && (all.length === 1 || (succSets.get(p).length === 1 && !hasOtherSucc(p, k))))
+      .sort((x, y) => (res.TF[x] ?? 0) - (res.TF[y] ?? 0));
+    if (ps.length) union('f:' + ps[0], 's:' + first);
+  }
+  // an end activity (no successors) finishes on the project end event
+  const hasSucc = new Set(); for (const a of acts) for (const p of a.preds || []) hasSucc.add(p.id);
+  const ends = acts.filter(a => !hasSucc.has(a.id));
+  for (const a of ends.slice(1)) union('f:' + a.id, 'f:' + ends[0].id);
+  // parallel arrows (same start and finish event): split the later one's finish with a dummy
+  const seen = new Map(), extra = [], splitF = new Map();
+  for (const a of acts) {
+    const k = find('s:' + a.id) + '>' + find('f:' + a.id);
+    if (seen.has(k)) { parent.set('f*:' + a.id, 'f*:' + a.id); extra.push({ from: 'f*:' + a.id, to: find('f:' + a.id), label: '' }); splitF.set(a.id, 'f*:' + a.id); } else seen.set(k, a.id);
+  }
+  const fin = (a) => splitF.get(a.id) || 'f:' + a.id;
+  const arrows = acts.map(a => ({ id: a.id, name: a.name, from: find('s:' + a.id), to: find(fin(a)), crit: (critSet ? critSet.has(a.id) : res.TF[a.id] <= 0) && a.status !== 'Complete', done: a.status === 'Complete', t0: res.S[a.id], t1: res.F[a.id] }));
+  const dummies = [...dums.map(d => ({ from: find(d.from), to: find(d.to), label: d.label })), ...extra.map(d => ({ from: find(d.from), to: find(d.to), label: '' }))]
+    .filter(d => d.from !== d.to)
+    .filter((d, i, arr) => arr.findIndex(e => e.from === d.from && e.to === d.to && e.label === d.label) === i);
+  // event times: start events at their arrows' start, finish events at the latest arrow finish
+  const t = new Map();
+  const at = (e, v) => t.set(e, Math.max(t.has(e) ? t.get(e) : -Infinity, v));
+  at(find('DD'), project.dataDate | 0);
+  for (const a of arrows) { at(a.from, a.done ? a.t0 : Math.max(a.t0, project.dataDate | 0)); at(a.to, a.t1); }
+  // topological numbering over arrows + dummies
+  const nodes = [...new Set([...arrows.flatMap(a => [a.from, a.to]), ...dummies.flatMap(d => [d.from, d.to]), find('DD')])];
+  const indeg = new Map(nodes.map(n => [n, 0])), out = new Map(nodes.map(n => [n, []]));
+  for (const e of [...arrows, ...dummies]) { indeg.set(e.to, indeg.get(e.to) + 1); out.get(e.from).push(e.to); }
+  const q = nodes.filter(n => !indeg.get(n)).sort((x, y) => (x === find('DD') ? -1 : y === find('DD') ? 1 : t.get(x) - t.get(y)));
+  const num = new Map();
+  while (q.length) {
+    q.sort((x, y) => (x === find('DD') ? -1 : y === find('DD') ? 1 : (t.get(x) ?? 0) - (t.get(y) ?? 0)));
+    const n = q.shift(); num.set(n, num.size + 1);
+    for (const m of out.get(n)) { indeg.set(m, indeg.get(m) - 1); if (!indeg.get(m)) q.push(m); }
+  }
+  const events = nodes.map(n => ({ key: n, n: num.get(n), t: t.get(n) ?? 0 })).sort((a, b) => a.n - b.n);
+  const N = (k) => num.get(k);
+  return {
+    events,
+    arrows: arrows.map(a => ({ ...a, from: N(a.from), to: N(a.to) })),
+    dummies: dummies.map(d => ({ ...d, from: N(d.from), to: N(d.to) })),
+    dataDateEvent: N(find('DD')),
+  };
+}
