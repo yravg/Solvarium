@@ -8,7 +8,8 @@ import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 import { LIBRARY, CATEGORIES, validateDef, validateFields, SCHEME_FORMAT, evaluate, libraryByCode, DCMA_MAP, presetScheme, exportScheme, importScheme, runScheme, composite, compile, schemeMarkdown } from '../src/analysis/quality/metrics.js';
 import { failingFirst, versionDelta } from '../src/analysis/quality/metrics.js';
 import { buildRibbon, cellActs, actsCsv, ribbonOrder, ribbonCsv, ribbonMarkdown } from '../src/analysis/quality/ribbon.js';
-import { proposeCleanse, applyProposals, scoreProject } from '../src/analysis/quality/cleanse.js';
+import { proposeCleanse, applyProposals, scoreProject, cleanseRecords, saveCleanseRecords, CLEANSE_KINDS, sourceKey } from '../src/analysis/quality/cleanse.js';
+import { createStore } from '../src/projects/store.js';
 import { BENCH, benchValues, entryOf, pct, quartilesOf, quartile, positionAll, narrative, scoreBands, loadLibrary, saveLibrary, demoLibrary, inSet, verdict, MIN_SET, exportLibrary, importLibrary, sameEntry, addOrReplace, retag } from '../src/analysis/quality/benchmark.js';
 import { loadSchemes, saveSchemes, createSet, updateSet, duplicateSet, deleteSet, attachSet, attachedSet, exportSet, importSet, STORE_KEY as SCHEME_STORE } from '../src/analysis/quality/schemeStore.js';
 import { HEADLINE, DEFAULT_WEIGHTS, maturity, compositeOf, buildScorecard, headerScore } from '../src/analysis/quality/scorecard.js';
@@ -438,6 +439,20 @@ if (sec('F19 cleanse', 'cleanse')) {
   ok(JSON.stringify(p.activities) === before, 'source project untouched by apply');
   const m = new Map(all.project.activities.map(a => [a.id, a]));
   ok(m.get('D').preds[0].id === 'D-L' && m.get('D-L').dur === 5 && m.get('C').preds[0].type === 'SS' && m.get('E').cstr.type === 'SNET' && m.get('G').dur === 30 && m.get('G-2').dur === 30 && m.get('Z').preds.some(x => x.id === 'G-2'), 'apply: insert, relink, soften, split');
+  {
+    // T-39-04: proposals and change log stored as records beside the draft version.
+    const m2 = new Map(), api = createStore({ E, storage: { getItem: k => (m2.has(k) ? m2.get(k) : null), setItem: (k, v) => m2.set(k, String(v)), removeItem: k => m2.delete(k) } });
+    const pr = await api.createProject({ project: p, code: 'CL', name: 'Cleanse fixture' });
+    const acc = r.props.slice(0, 2), dec = { [acc[0].id]: { st: 'accepted', at: '29/09 10:00' }, [acc[1].id]: { st: 'accepted', at: '29/09 10:01' }, [r.props[2].id]: { st: 'rejected', at: '29/09 10:02' } };
+    const ap = applyProposals(p, acc), nv = await api.saveVersion(pr.cutoffs[0].id, { project: ap.project });
+    const src = { rev: 'Update 1', key: sourceKey(p, 'Update 1'), version: pr.cutoffs[0].id };
+    saveCleanseRecords(api, nv.id, cleanseRecords(r.props, dec, ap.log, src));
+    const P = api.loadRecords(nv.id, CLEANSE_KINDS.proposal), L = api.loadRecords(nv.id, CLEANSE_KINDS.log);
+    ok(P.length === r.props.length && P.filter(x => x.status === 'accepted').length === 2 && P.filter(x => x.status === 'rejected').length === 1 && P.every(x => x.rule && x.change && x.source.key === src.key), 'T-39-04: every proposal stored with rule, change, status and source fingerprint');
+    ok(L.length === ap.log.length && L.every((x, i) => x.id === i + 1 && x.proposal && x.act && x.before && x.after && x.at) && api.loadRecords(pr.cutoffs[0].id, CLEANSE_KINDS.log).length === 0, 'T-39-04: change log stored on the draft version only, source version untouched');
+    const csrc = readFileSync(new URL('../src/views/analysis/quality/Cleanse.jsx', import.meta.url), 'utf8');
+    ok(csrc.includes('saveCleanseRecords(ctx.store.api, nv.id, cleanseRecords(base.props, decisions, applied,'), 'T-39-04: Write revision stores the records on the new version');
+  }
   ok(all.log.length === r.props.length && all.log.every(l => l.pid && l.before && l.after), 'change log: one line per applied proposal');
   ok(!runGuards(all.project).blocked && solveCPM(all.project).ok !== false, 'draft network stays loop-free and solvable');
   const sc = presetScheme('DCMA');
