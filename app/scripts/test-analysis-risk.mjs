@@ -9,7 +9,7 @@ import { simulate, prepare } from '../src/analysis/risk/mc.js';
 import { checkOmlp, makeRng, inverse, pct } from '../src/analysis/risk/sample.js';
 import { spearman } from '../src/analysis/risk/correlate.js';
 import { fnv1a } from '../src/analysis/risk/fingerprint.js';
-import { percentiles, probBy, ssiTornado, crucialityTornado, costTornado, pathTable, convergence, heuristic } from '../src/analysis/risk/sensitivity.js';
+import { confidenceMd, confidenceResults, percentiles, probBy, ssiTornado, crucialityTornado, costTornado, pathTable, convergence, heuristic } from '../src/analysis/risk/sensitivity.js';
 import { makeAnalysisContext } from '../src/analysis/context.js';
 
 let fails = 0;
@@ -150,6 +150,11 @@ ok(html.results.includes('hidden critical'), 'Results flags a hidden critical pa
 const real = simulate(P, { inputs, events }, { iterations: 300, seed: 42 });
 real.stamp = { iterations: 300, seed: 42, mode: 'pre', parity: 'passed', rev: 'rev 07' };
 const withRun = M.renderToString(M.createElement(M.RISK.results, { ctx: mkCtx('results', { risk: { result: real } }, P) }));
+ok(withRun.includes('data-testid="risk-confidence-md"') && withRun.includes('⤓ PNG') && withRun.includes('⤓ SVG'), 'confidence panel offers a Markdown download; tornado charts offer SVG and PNG (T-48-09)');
+{ const cr = confidenceResults(real, { targets: { 0: real.det.EF[real.tracked[0]] } }), md = confidenceMd(cr, { fmt: t => 'd' + t, title: 'T' }).split('\n');
+  const row = md.find(l => l.startsWith('| ' + cr.rows[0].name + ' |'));
+  ok(md[0] === '# T' && md[2].includes('seed 42') && md.filter(l => l.startsWith('| ') && !l.startsWith('| Finish')).length === cr.rows.length && row && row.includes('| d' + cr.rows[0].p[80] + ' |') && /\d+ %/.test(row), 'Markdown export has one row per finish with P10–P90 dates and P(meet target) as a percentage');
+  ok(!md.includes('undefined') && md.join('').indexOf('NaN') < 0, 'Markdown export has no undefined or NaN cells'); }
 ok(withRun.includes('data-testid="risk-stamp"') && /seed (<!-- -->)?42/.test(withRun), 'run result shows its seed and parity stamp');
 const txt = h => h.replace(/<!-- -->/g, '');
 

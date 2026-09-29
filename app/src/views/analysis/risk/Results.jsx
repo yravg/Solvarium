@@ -1,6 +1,6 @@
 import React from 'react';
-import { RiskStyle, RunBar, RunStamp, isStale, riskState, currentResult, unmodelledCount, fmtFinish, dayIndex, pctS, download } from './common.jsx';
-import { percentiles, probBy, detRank, histogram, ssiTornado, crucialityTornado, costTornado, pathTable, mergeBias, PLEVELS, wdAt } from '../../../analysis/risk/sensitivity.js';
+import { RiskStyle, RunBar, RunStamp, isStale, riskState, currentResult, unmodelledCount, fmtFinish, dayIndex, pctS, download, downloadPng } from './common.jsx';
+import { percentiles, probBy, detRank, histogram, ssiTornado, crucialityTornado, costTornado, pathTable, mergeBias, PLEVELS, wdAt, confidenceResults, confidenceMd } from '../../../analysis/risk/sensitivity.js';
 import { DEMO_CONF, DEMO_EVENTS, DEMO_SSI, DEMO_PATHS, DEMO_RUN } from '../../../analysis/risk/demo.js';
 import { tr } from '../../../i18n/index.js';
 
@@ -40,7 +40,7 @@ function Confidence({ ctx, st, res }) {
   const G = { gridTemplateColumns: `58px repeat(${cols.length}, minmax(0, 1fr))` };
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }} data-testid="risk-confidence">
-      <div className="hd"><span className="lbl">{tr('risk.confidence_dates')}</span><span className="cap">P10–P90</span><div style={{ flexGrow: 1 }} /><Unit ctx={ctx} st={st} /></div>
+      <div className="hd"><span className="lbl">{tr('risk.confidence_dates')}</span><span className="cap">P10–P90</span><div style={{ flexGrow: 1 }} />{res ? <button type="button" className="btn cream ghost sm" data-testid="risk-confidence-md" style={{ height: 20, padding: '0 4px' }} title={tr('risk.export_md_hint')} onClick={() => exportConfidenceMd(ctx, st, res)}>⤓ MD</button> : null}<Unit ctx={ctx} st={st} /></div>
       <div className="th" style={G}><span className="lbl">P</span>{cols.map(c => <span key={c} className="lbl" style={{ overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>{c}</span>)}</div>
       {rows.map(r => {
         const hi = r[0] === 'P80', bold = r[0] === 'P50' || r[0] === 'P90';
@@ -60,6 +60,11 @@ function Confidence({ ctx, st, res }) {
 }
 
 // Histogram + cumulative curve with contract, LD, deterministic and P-markers (F27 task 2).
+export function exportConfidenceMd(ctx, st, res) {
+  const c = st.contract, cd = c && dayIndex(ctx.startDate, c.contractDate);
+  const md = confidenceMd(confidenceResults(res, { targets: c ? { 0: cd } : {} }), { fmt: t => fmtFinish(ctx.startDate, t, 'd'), title: `${tr('risk.confidence_dates')} · ${ctx.meta.name} · ${ctx.meta.rev}` });
+  download(`confidence-seed${res.seed}-${res.iterations}it.md`, md, 'text/markdown');
+}
 function Distribution({ ctx, st, res }) {
   const k = Math.min(st.distK || 0, res ? res.tracked.length - 1 : 2);
   const tabs = res ? res.tracked.slice(0, 3) : ['M060', 'M040', 'M050'];
@@ -161,6 +166,7 @@ function Tornado({ title, cap, method, tagCls, tagStyle, head, rows, foot, top, 
         {switcher}
         {onTop ? <button type="button" className="btn cream ghost sm" style={{ height: 20, padding: '0 4px' }} onClick={onTop} title={tr('risk.top_n')}>{tr('risk.top', { top })}</button> : null}
         {onTop ? <button type="button" className="btn cream ghost sm" style={{ height: 20, padding: '0 4px' }} onClick={() => download(`tornado-${method}.svg`, tornadoSvg(title, method, rows.map(r => ({ ...r, color }))), 'image/svg+xml')}>⤓ SVG</button> : null}
+        {onTop ? <button type="button" className="btn cream ghost sm" style={{ height: 20, padding: '0 4px' }} onClick={() => downloadPng(`tornado-${method}.png`, tornadoSvg(title, method, rows.map(r => ({ ...r, color }))))}>⤓ PNG</button> : null}
         <span className={'tag sm ' + (tagCls || '')} style={tagStyle}>{tr('risk.ranked_by', { method })}</span></div>
       <div style={{ padding: '6px 14px 2px 14px', display: 'grid', gridTemplateColumns: '170px minmax(0, 1fr) 36px', gap: '0px 8px' }}><span className="lbl">{head}</span><span className="lbl">{method}</span><span className="lbl" style={{ textAlign: 'right' }}>{tr('risk.idx')}</span></div>
       <div style={{ padding: '0px 14px', display: 'flex', flexDirection: 'column' }}>
