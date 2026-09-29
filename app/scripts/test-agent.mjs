@@ -6,6 +6,8 @@ import * as T from '../src/agent/templates.js';
 import * as S from '../src/agent/steps.js';
 import * as M from '../src/agent/mentions.js';
 import * as ML from '../src/agent/models.js';
+import * as EV from '../src/agent/evalset.js';
+import * as MS from '../modelsetup.mjs';
 
 let fail = 0;
 const check = (name, cond, got) => {
@@ -392,7 +394,7 @@ const p = E.buildConstruction();
   const h = await ML.providerHealth(ML.presetById('ollama'), fakeOl);
   check('models: ollama health via /api/tags', /\/api\/tags$/.test(captured.url) && h.ok && ML.pickModel('scheduling-agent-3b', h.models) === 'scheduling-agent-3b:latest');
   check('models: pickModel openai falls to first listed', ML.pickModel('', ['a', 'b'], '') === 'a' && ML.pickModel('', [], '') === '');
-  check('App routes chat through models.js', /modelChat\(/.test(appSrc) && /buildGrounding\(/.test(appSrc) && !/ollamaChat\(/.test(appSrc));
+  check('App routes chat through models.js', /this\.modelStore\.chat\(/.test(appSrc) && /buildGrounding\(/.test(appSrc) && /resolveEditIntent\(p, msg, norm\.filter, norm\)/.test(appSrc) && !/ollamaChat\(/.test(appSrc));
   check('AgentTab has provider select', /agent-model-provider/.test(agentTabSrc));
 
   check('AgentTab uses MentionInput', /MentionInput/.test(agentTabSrc));
@@ -448,6 +450,92 @@ const p = E.buildConstruction();
   check('App answers crash_advice with a duration proposal', /q\.type === 'crash_advice'/.test(appSrc) && /Agent\.crashAdvice\(/.test(appSrc));
   check('App blocks chat switching while a reply is pending', /agentSessionNew = \(\) => !this\.state\.agent\.busy/.test(appSrc) && /agentSessionOpen = \(id\) => \{\s*if \(this\.state\.agent\.busy\) return;/.test(appSrc));
   check('App persists updates feed and scenarios', /lsWrite\(UPDATES_KEY/.test(appSrc) && /this\.saveScenarios\(\)/.test(appSrc) && /this\.scenarios = this\.loadScenarios\(\)/.test(appSrc));
+}
+
+// Accuracy benchmark (evalset.js): the rule parser must answer every case.
+{
+  const r = await EV.runEval(q => EV.rulesAnswer(p, q));
+  check(`eval: rule parser ${r.pass}/${r.total}`, r.pass === r.total, r.rows.filter(x => !x.pass).map(x => x.q + ' — ' + x.why).join(' | '));
+  // model op is used only when the wording names none; the wording wins otherwise
+  const byModel = A.resolveEditIntent(p, 'Deal with #A7 like we discussed', null, { kind: 'add_duration_days', value: 4 });
+  check('eval: model op fills in when the rules find none', byModel.ok && byModel.kind === 'add_duration_days' && byModel.value === 4 && byModel.proposal.edits[0].activityId === 'A7', byModel.kind);
+  const wording = A.resolveEditIntent(p, 'Extend #A7 by 3 days', null, { kind: 'delay_start', value: 9 });
+  check('eval: wording beats the model op', wording.kind === 'add_duration_days' && wording.value === 3, wording.kind);
+  const crewOp = ML.editFromModel(p, 'Put the steel crew on it for #A14', { op: 'set_resource', value: 2, crew_resource_id: 'STL' });
+  check('eval: model set_resource needs a real crew id', crewOp && crewOp.kind === 'set_resource' && crewOp.value === 2, crewOp && crewOp.kind);
+  check('eval: model set_resource with an unknown crew is refused', ML.editFromModel(p, 'Put someone on #A14', { op: 'set_resource', value: 2, crew_resource_id: 'NOPE' }) === null);
+  // a perfect model answer scores 100 %
+  const perfect = await EV.runEval(q => EV.EVAL_CASES.find(c => c.q === q));
+  check('eval: scoring accepts exact answers', perfect.pass === perfect.total);
+  check('eval: scoring rejects a wrong scope', !EV.scoreCase(EV.EVAL_CASES[0], { ...EV.EVAL_CASES[0], ids: ['A7'] }).pass);
+}
+
+// normalizeArgs: percent coercion, whole days, #mentions win, bogus ids dropped
+{
+  const n1 = ML.normalizeArgs(p, { op: 'multiply_duration', value: 20, activity_ids: ['A7'] }, 'do the thing to #A7');
+  check('normalize: percent 20 becomes factor 1.2', Math.abs(n1.value - 1.2) < 1e-9, n1.value);
+  const n2 = ML.normalizeArgs(p, { op: 'add_duration_days', value: 2.6, activity_ids: ['A7'] }, 'something about #A7');
+  check('normalize: day values round to whole days', n2.value === 3, n2.value);
+  const n3 = ML.normalizeArgs(p, { op: 'delay_start', value: 2, activity_ids: ['A9'] }, 'hold #A12 a little');
+  check('normalize: explicit #mention beats the model scope', n3.filter.activityIds.join() === 'A12', JSON.stringify(n3.filter));
+  const n4 = ML.normalizeArgs(p, { op: 'rm_rf', value: 1, activity_ids: ['ZZ9'], wbs_ids: ['Nope'], name_contains: 'qqqq' }, 'hmm');
+  check('normalize: unknown op / ids / names are dropped', n4.kind === 'unknown' && !n4.filter.activityIds.length && !n4.filter.wbsIds.length && !n4.filter.nameContains, JSON.stringify(n4));
+  const g2 = ML.buildGrounding({ project: p, message: 'When does #A7 finish?', cpm: E.solveCPM(p) });
+  check('grounding: activity catalog with CPM facts', /--- ACTIVITIES ---/.test(g2.system) && /A7 [^\n]*TF 0 critical/.test(g2.system) && /CPM finish day 129/.test(g2.system), (g2.system.match(/A7 [^\n]*/) || [''])[0]);
+  const hist = ML.chatHistory([{ role: 'user', text: 'a' }, { role: 'agent', text: 'b' }, { role: 'system', text: 'x' }]);
+  check('history: user/agent turns map to user/assistant', hist.length === 2 && hist[1].role === 'assistant');
+}
+
+// Anthropic wire + parse
+{
+  let cap = null;
+  const fake = async (url, init) => { cap = { url, init }; return { ok: true, json: async () => ({ stop_reason: 'tool_use', content: [{ type: 'thinking', thinking: '…' }, { type: 'text', text: 'Proposing.' }, { type: 'tool_use', name: 'propose_edits', input: { op: 'delay_start', value: 5, activity_ids: ['A18'] } }] }) }; };
+  const claude = { ...ML.presetById('claude'), apiKey: 'sk-ant-xyz', model: 'claude-opus-5-5' };
+  const out = await ML.modelChat(claude, { system: 'SYS' }, 'Push #A18 back 5 days', fake, [{ role: 'assistant', content: 'hello' }, { role: 'user', content: 'earlier' }]);
+  const body = JSON.parse(cap.init.body);
+  check('anthropic: /messages with x-api-key + version', /\/v1\/messages$/.test(cap.url) && cap.init.headers['x-api-key'] === 'sk-ant-xyz' && cap.init.headers['anthropic-version'] === '2023-06-01', cap.url);
+  check('anthropic: system top-level, tools input_schema, no temperature', body.system === 'SYS' && body.tools[0].name === 'propose_edits' && body.tools[0].input_schema && !('temperature' in body) && body.max_tokens > 0);
+  check('anthropic: history starts with user and alternates', body.messages[0].role === 'user' && body.messages.every((m, i) => i === 0 || m.role !== body.messages[i - 1].role), JSON.stringify(body.messages.map(m => m.role)));
+  check('anthropic: tool_use parsed, thinking ignored', out.toolArgs && out.toolArgs.op === 'delay_start' && out.text === 'Proposing.', JSON.stringify(out));
+  let threw = '';
+  try { ML.parseChatResponse('anthropic', { stop_reason: 'refusal', content: [] }); } catch (e) { threw = e.message; }
+  check('anthropic: refusal surfaces as an error', /declined/.test(threw));
+  check('claude preset needs a key and lists current models', claude.needsKey && ML.CLAUDE_MODELS.includes('claude-opus-5-5'));
+}
+
+// Model setup server: keys never leave, blank keeps, disconnect clears, unknown provider rejected
+{
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'airl-ms-')), 'model-setup.local.json');
+  const upstream = [];
+  const fakeFetch = async (url, init) => { upstream.push({ url, init }); return { ok: true, status: 200, json: async () => (/models$/.test(url) ? { data: [{ id: 'claude-opus-5-5' }, { id: 'claude-haiku-4-5' }] } : { content: [{ type: 'text', text: 'hi' }] }) }; };
+  const mw = MS.modelSetupMiddleware(file, fakeFetch);
+  const call = (method, url, body, headers = {}) => new Promise((resolve) => {
+    const chunks = body ? [Buffer.from(JSON.stringify(body))] : [];
+    const req = { method, url, headers, on(ev, fn) { if (ev === 'data') chunks.forEach(fn); if (ev === 'end') setTimeout(fn, 0); return req; }, destroy() {} };
+    const res = { statusCode: 200, setHeader() {}, end(t) { resolve({ status: res.statusCode, json: JSON.parse(t || '{}'), raw: t || '' }); } };
+    mw(req, res, () => resolve({ status: 'next' }));
+  });
+  const secret = 'sk-ant-api03-SECRETSECRET-9999';
+  let r = await call('PUT', '/api/model-setup', { provider: { id: 'claude', apiKey: secret } });
+  check('setup: save hides the key', r.status === 200 && !r.raw.includes(secret) && r.json.providers.claude.keySet && r.json.providers.claude.keyHint === 'sk-a…9999', r.raw);
+  r = await call('PUT', '/api/model-setup', { provider: { id: 'claude', apiKey: '', model: 'claude-haiku-4-5' } });
+  check('setup: blank key keeps the stored key', JSON.parse(fs.readFileSync(file, 'utf8')).providers.claude.apiKey === secret && r.json.providers.claude.model === 'claude-haiku-4-5');
+  r = await call('POST', '/api/model-setup/test', { id: 'claude' });
+  check('setup: test connects and lists models', r.json.ok && r.json.cfg.providers.claude.connected && r.json.models.length === 2 && upstream[0].init.headers['x-api-key'] === secret && !r.raw.includes(secret));
+  r = await call('POST', '/api/llm/chat', { id: 'claude', system: 's', messages: [{ role: 'user', content: 'hi' }] });
+  check('setup: chat goes through the server', r.status === 200 && r.json.text === 'hi' && /\/messages$/.test(upstream[upstream.length - 1].url));
+  r = await call('PUT', '/api/model-setup', { provider: { id: 'evil', apiKey: 'x' } });
+  check('setup: unknown provider rejected', r.status === 400);
+  r = await call('GET', '/api/model-setup', null, { 'sec-fetch-site': 'cross-site' });
+  check('setup: cross-site blocked', r.status === 403);
+  r = await call('PUT', '/api/model-setup', { provider: { id: 'claude', disconnect: true } });
+  const saved = JSON.parse(fs.readFileSync(file, 'utf8')).providers.claude;
+  check('setup: disconnect clears key and connection', saved.apiKey === '' && saved.connected === false && !r.json.providers.claude.keySet);
+  check('setup: other paths fall through', (await call('GET', '/api/library')).status === 'next');
+  check('setup: local file is gitignored', /model-setup\.local\.json/.test(fs.readFileSync(new URL('../../.gitignore', import.meta.url), 'utf8')));
 }
 
 console.log(fail ? `\n${fail} check(s) FAILED` : '\nAll agent checks passed');

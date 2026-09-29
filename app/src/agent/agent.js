@@ -91,8 +91,11 @@ export function inferPlainEntities(project, message) {
   if (!chips.some(c => c.kind === 'activity' || c.kind === 'name')) {
     const words = [...new Set((lower.match(/[a-z]{4,}/g) || []))];
     const stop = new Set(['duration', 'days', 'weeks', 'delay', 'every', 'each', 'activities', 'activity', 'add', 'reduce', 'increase', 'after', 'before', 'lag', 'all', 'the', 'with', 'start', 'finish', 'critical', 'path', 'project', 'level', 'resources', 'resource', 'schedule', 'what', 'when', 'does', 'show', 'set', 'zero', 'float', 'optimize', 'weather', 'downtime', 'during', 'there'].map(String));
+    // a word that already named a WBS phase or crew is not also a name filter
+    // ("#Envelope" must not narrow to activities called "Envelope …")
+    const named = chips.map(c => String(c.label).toLowerCase()).join(' ');
     for (const w of words) {
-      if (stop.has(w)) continue;
+      if (stop.has(w) || named.includes(w)) continue;
       const hits = project.activities.filter(a => a.name.toLowerCase().includes(w));
       if (hits.length >= 2) chips.push({ id: w, label: w, kind: 'name' });
       else if (hits.length === 1) chips.push({ id: hits[0].id, label: hits[0].id + ' ' + hits[0].name, kind: 'activity' });
@@ -197,6 +200,8 @@ export function parseLagIntent(message) {
   let m = lower.match(/(?:add|increase|set|put|insert)\s+(\d+(?:\.\d+)?)\s*(day|days|week|weeks)?\s*(?:of\s+)?lag\s+(after|before)\s+(?:every|each|all\s+)?/);
   if (!m) m = lower.match(/lag\s+(?:of\s+)?(\d+(?:\.\d+)?)\s*(day|days|week|weeks)?\s+(after|before)\s+(?:every|each|all\s+)?/);
   if (!m) m = lower.match(/(\d+(?:\.\d+)?)\s*(day|days|week|weeks)\s+lag\s+(after|before)\s+(?:every|each|all\s+)?/);
+  // plain-language lag: "a 2 day gap after X", "3 days buffer before X"
+  if (!m) m = lower.match(/(\d+(?:\.\d+)?)[\s-]*(day|days|week|weeks)?\s+(?:of\s+)?(?:gap|buffer|wait(?:ing)?(?:\s+time)?)\s+(after|before)\b/);
   if (!m) return null;
   const days = daysFrom(parseFloat(m[1]), m[2] || 'days');
   return { kind: m[3] === 'after' ? 'add_lag_after' : 'add_lag_before', value: days };
@@ -227,6 +232,32 @@ export function parseDurationIntent(message) {
   if (m) return { kind: 'add_duration_days', value: parseFloat(m[1]) };
   m = lower.match(/set\s+(?:the\s+)?duration\s+(?:to\s+|of\s+)?(\d+(?:\.\d+)?)\s*(?:day|days)?/);
   if (m) return { kind: 'set_duration', value: parseFloat(m[1]) };
+  return parsePlainDuration(lower);
+}
+
+// Everyday wording the PlanLab templates do not cover. Runs only after every
+// canonical pattern missed, so template phrasing keeps its exact meaning.
+const N = String.raw`(\d+(?:\.\d+)?)`;
+const UNIT = String.raw`\s*(day|days|week|weeks)\b`;
+const LONGER = new RegExp(String.raw`\b(?:extend|lengthen|prolong|stretch)\s+.+?\s+by\s+${N}${UNIT}|${N}${UNIT}\s+(?:longer|more)\b|${N}\s+(?:more|extra|additional)\s+(day|days|week|weeks)\b`);
+const SHORTER = new RegExp(String.raw`\b(?:reduce|decrease|shorten|cut|compress|crash|accelerate|expedite|speed\s+up|pull\s+in)\s+.+?\s+by\s+${N}${UNIT}|\b(?:cut|take|knock|shave)\s+${N}${UNIT}\s+off\b|${N}${UNIT}\s+(?:shorter|less|fewer|quicker|faster|earlier)\b`);
+const PCT_UP = new RegExp(String.raw`\b(?:extend|lengthen|prolong|stretch|increase)\s+.+?\s+by\s+${N}\s*%|${N}\s*%\s+(?:longer|slower|more\s+time)\b`);
+const PCT_DOWN = new RegExp(String.raw`\b(?:speed\s+up|expedite)\s+.+?\s+by\s+${N}\s*%|${N}\s*%\s+(?:shorter|faster|quicker|less\s+time)\b`);
+const SET_TO = new RegExp(String.raw`\b(?:set|change)\s+(?:the\s+)?duration\s+of\s+.+?\s+to\s+${N}|\b(?:should|will|must|to|make\s+\S+|let\s+\S+)\s+(?:only\s+)?(?:take|last)\s+${N}\s*(?:working\s+)?days?\b|\b(?:change|set|make)\s+.+?\s+(?:duration\s+)?(?:to|into)\s+${N}\s*(?:working\s+)?days?\s*[.!]?$`);
+function parsePlainDuration(lower) {
+  const num = (m) => { const i = m.findIndex((x, k) => k > 0 && x != null && /^\d/.test(x)); return { v: parseFloat(m[i]), unit: m[i + 1] }; };
+  let m = lower.match(LONGER);
+  if (m) { const { v, unit } = num(m); return { kind: 'add_duration_days', value: daysFrom(v, unit) }; }
+  m = lower.match(SHORTER);
+  if (m) { const { v, unit } = num(m); return { kind: 'add_duration_days', value: -daysFrom(v, unit) }; }
+  m = lower.match(PCT_UP);
+  if (m) return { kind: 'multiply_duration', value: 1 + num(m).v / 100 };
+  m = lower.match(PCT_DOWN);
+  if (m) return { kind: 'multiply_duration', value: Math.max(0, 1 - num(m).v / 100) };
+  if (/\btwice\s+as\s+long\b/.test(lower)) return { kind: 'multiply_duration', value: 2 };
+  if (/\bhalf\s+as\s+long\b/.test(lower)) return { kind: 'multiply_duration', value: 0.5 };
+  m = lower.match(SET_TO);
+  if (m) return { kind: 'set_duration', value: num(m).v };
   return null;
 }
 
@@ -235,6 +266,8 @@ export function parseDelayIntent(message) {
   let m = lower.match(/delay\s+.+?\s+by\s+(\d+(?:\.\d+)?)\s*(day|days|week|weeks)/);
   if (m) return daysFrom(parseFloat(m[1]), m[2]);
   m = lower.match(/(?:push(?:\s+out)?|force)\s+(?:the\s+)?(?:start|finish)\s+(?:of\s+.+?\s+)?(?:by\s+)?(\d+(?:\.\d+)?)\s*(day|days|week|weeks)/);
+  if (m) return daysFrom(parseFloat(m[1]), m[2]);
+  m = lower.match(/\b(?:push|move|shift|slip|postpone|defer|hold)\s+.+?\s+(?:back\s+|out\s+|later\s+)?(?:by|for)\s+(\d+(?:\.\d+)?)\s*(day|days|week|weeks)\b/);
   if (m) return daysFrom(parseFloat(m[1]), m[2]);
   m = lower.match(/(?:weather\s+)?(?:downtime|delay|hold|stoppage)\s+(?:of\s+)?(\d+(?:\.\d+)?)\s*(day|days|week|weeks)/);
   if (m && (lower.includes('weather') || lower.includes('downtime'))) return daysFrom(parseFloat(m[1]), m[2]);
@@ -435,9 +468,23 @@ export function buildSummary(kind, value, chips, targetCount, every, resourceNam
 
 // ----------------------------------------------------------- full resolution
 let seq = 0;
-export function resolveEditIntent(project, message, filtOverride) {
-  const crew = parseCrewIntent(project, message);
-  const { kind, value } = crew ? { kind: 'set_resource', value: crew.qty } : detectIntent(message);
+export const EDIT_OPS = ['multiply_duration', 'add_duration_days', 'set_duration', 'delay_start', 'add_lag_after', 'add_lag_before', 'set_resource'];
+
+// opOverride = { kind, value, resourceId? } from a model's tool call. It is
+// used only when the rule parser finds no operation in the message, so the
+// wording always wins over the model.
+export function resolveEditIntent(project, message, filtOverride, opOverride) {
+  let crew = parseCrewIntent(project, message);
+  let { kind, value } = crew ? { kind: 'set_resource', value: crew.qty } : detectIntent(message);
+  if (kind === 'unknown' && opOverride && EDIT_OPS.includes(opOverride.kind) && Number.isFinite(opOverride.value)) {
+    ({ kind, value } = opOverride);
+    if (kind === 'set_resource') {
+      const r = project.resources.find(x => eqi(x.id, opOverride.resourceId || ''));
+      if (!r) return { kind: 'unknown', ok: false };
+      crew = { qty: Math.max(0, Math.round(value)), resource: r, scopeText: message };
+      value = crew.qty;
+    }
+  }
   if (kind === 'unknown') return { kind, ok: false };
   // the crew words name the resource being set, not the scope
   const chips = collectChips(project, crew ? crew.scopeText : message);
