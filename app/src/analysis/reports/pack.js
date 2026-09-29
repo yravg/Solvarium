@@ -131,7 +131,9 @@ export function traced(project, F, sim, top = 3) {
 }
 
 // Cited narrative. Each line { text, cite }. Sections: Quality, Progress and slip, Risk, Benchmark.
-export function narrative(project, meta, F, sim) {
+// collected: collectFindings() output — each module's saved result adds its lines to its section (a saved
+// Monte Carlo run stands in for the risk lines only when no live simulation is open).
+export function narrative(project, meta, F, sim, collected) {
   const rev = meta.rev;
   const fails = F.findings.filter(f => f.status === 'fail'), warns = F.findings.filter(f => f.status === 'warn');
   const q = [{ text: `Schedule quality scores ${F.score}: ${F.sum.pass} of ${F.findings.length} DCMA checks pass, ${F.sum.warn} warn, ${F.sum.fail} fail.`, cite: 'Quality · ' + rev }];
@@ -151,8 +153,19 @@ export function narrative(project, meta, F, sim) {
   const b = [{ text: 'No benchmark set is loaded for this project.', cite: 'Benchmark · not run' }];
   return {
     title: `${meta.name} · update ${rev}, data date ${meta.dataDate}`,
-    sections: [{ label: 'Quality', lines: q }, { label: 'Progress and slip', lines: p }, { label: 'Risk', lines: r }, { label: 'Benchmark', lines: b }],
+    sections: withCollected([{ label: 'Quality', lines: q }, { label: 'Progress and slip', lines: p }, { label: 'Risk', lines: r }, { label: 'Benchmark', lines: b }], collected, !!sim),
   };
+}
+
+function withCollected(sections, collected, liveSim) {
+  if (!collected) return sections;
+  for (const f of collected.found) {
+    const s = sections.find(x => x.label === f.section);
+    if (!s || (f.module === 'Monte Carlo' && liveSim)) continue;
+    if (f.module === 'Monte Carlo') s.lines = s.lines.filter(l => l.cite !== 'Risk · not run');
+    s.lines.push(...f.lines);
+  }
+  return sections;
 }
 
 function exposureLine(project, sim, rev) {
