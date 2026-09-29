@@ -2354,4 +2354,13 @@ export default {
   'timecost.crash_proposal_sent': "Dikirim ke agen untuk ditinjau. Tidak ada yang berubah sampai Anda menekan Terima.",
   'timecost.crash_proposal_unavailable': "Agen tidak bisa menerima usulan di sini. Buka proyek terlebih dahulu.",
   'timecost.crash_review_update': "Langkah crash dikirim untuk ditinjau",
+  'forensics.hs_baseline': "Pembaruan Baseline",
+  'forensics.hs_current': "Pembaruan saat ini",
+  'forensics.hs_run': "Jalankan",
+  'forensics.hs_showing': "Menampilkan {pair}",
+  'forensics.hs_err_missing': "Pilih pembaruan Baseline dan pembaruan saat ini.",
+  'forensics.hs_err_project': "Kedua pembaruan berasal dari proyek yang berbeda.",
+  'forensics.hs_err_same_date': "Kedua pembaruan memiliki data date yang sama ({date}).",
+  'forensics.hs_err_reversed': "Data date saat ini ({cur}) lebih awal dari Baseline ({base})",
+  'forensics.hs_err_no_shared': "Kedua pembaruan tidak memiliki Activity ID yang sama.",
 };
