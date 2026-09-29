@@ -21,6 +21,12 @@ export function accelPlan(project, cuts) {
   });
 }
 export const planCuts = (rows) => Object.fromEntries(rows.filter(r => r.take > 0).map(r => [r.id, r.take]));
+// Agent proposal edits for a plan (T-51-11): one duration edit per activity that takes a cut; the schedule
+// changes only when the planner accepts the proposal card.
+export function accelEdits(project, rows) {
+  const map = new Map(project.activities.map(a => [a.id, a]));
+  return rows.filter(r => r.take > 0 && map.has(r.id)).map(r => { const a = map.get(r.id); return { activityId: a.id, activityName: a.name, field: 'duration', before: a.dur, after: Math.max(0, a.dur - r.take) }; });
+}
 
 // working days from a to b on cal, negative when b is before a
 const signedWd = (cal, a, b) => (b >= a ? wdBetween(cal, a, b) : -wdBetween(cal, b, a));
