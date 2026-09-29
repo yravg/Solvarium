@@ -48,5 +48,20 @@ ok(!real.isDemo && real.parity.state === 'unknown' && real.sub === 'inputs', 're
 const pub = makeAnalysisContext({ tab: 'risk', subState: {}, project: { activities: [] }, datasetKey: 'custom', an: { parity: { result: { state: 'failed', mismatches: 4 } } } });
 ok(pub.parity.state === 'failed' && pub.parity.mismatches === 4, 'parity result from an.parity drives the badge');
 
+console.log('show in Gantt');
+{
+  const calls = [];
+  const c = makeAnalysisContext({ tab: 'forensics', subState: {}, project: { activities: [] }, datasetKey: 'custom', an: {}, setAn: () => {}, showInGantt: (ids, label) => calls.push([ids, label]) });
+  c.showInGantt(['A1', 'A2'], 'rev 1 → rev 2');
+  ok(calls.length === 1 && calls[0][0].length === 2 && calls[0][1] === 'rev 1 → rev 2', 'ctx.showInGantt passes ids and label through');
+  const { readFileSync } = await import('fs');
+  const app = readFileSync(join(here, '../src/App.jsx'), 'utf8'), gt = readFileSync(join(here, '../src/views/GanttTab.jsx'), 'utf8');
+  ok(/showInGantt: this\.showInGantt/.test(app) && /gtActs = focusIds \? p\.activities\.filter/.test(app), 'App wires showInGantt and filters the activity rows');
+  ok(/gantt-focus-chip/.test(gt) && /gtFocus\.onClear/.test(gt), 'Gantt shows a clear-filter chip');
+  const src = f => readFileSync(join(here, '../src/views/analysis/' + f), 'utf8');
+  for (const f of ['forensics/Compare.jsx', 'forensics/Windows.jsx', 'forensics/Monthly.jsx', 'quality/Quality.jsx', 'quality/Ribbon.jsx', 'risk/Results.jsx'])
+    ok(/showInGantt/.test(src(f)) && !/onAgMatchFocus/.test(src(f)), f + ' drills into the filtered Gantt');
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
