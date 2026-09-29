@@ -1,0 +1,269 @@
+// F08/F09 metric library + schemes. A metric is data (JSON), not code: a filter expression over activities or
+// links, a denominator expression, bands, direction and weight. Four metrics need a CPM re-run or a scalar and
+// use a named `special` instead of a filter. Adding a metric = adding a row here or importing a JSON profile.
+import { criticalPathTest, cpli } from './schedule.js';
+import { runGuards } from './integrity.js';
+import { wdBetween } from '../../engine/engine.js';
+
+// ---------- tiny filter language: identifiers, numbers, = ≠ != < ≤ <= > ≥ >=, AND OR NOT, parentheses ----------
+const TOK = /\s*(-?\d+(?:\.\d+)?|[A-Za-z_][A-Za-z0-9_]*|<=|>=|!=|[=≠<>≤≥()])/y;
+function lex(src) {
+  const out = []; TOK.lastIndex = 0;
+  const s = String(src || '');
+  while (TOK.lastIndex < s.length) {
+    if (/^\s*$/.test(s.slice(TOK.lastIndex))) break;
+    const at = TOK.lastIndex, m = TOK.exec(s);
+    if (!m) throw new Error('cannot read "' + s.slice(at).trim().slice(0, 12) + '"');
+    out.push(m[1]);
+  }
+  return out;
+}
+const OPS = { '=': (a, b) => a === b, '≠': (a, b) => a !== b, '!=': (a, b) => a !== b, '<': (a, b) => a < b, '≤': (a, b) => a <= b, '<=': (a, b) => a <= b, '>': (a, b) => a > b, '≥': (a, b) => a >= b, '>=': (a, b) => a >= b };
+
+/** Compile an expression to row → value. Unknown identifiers are an error (named). */
+export function compile(src, fields) {
+  const t = lex(src); let i = 0;
+  const peek = () => t[i], take = () => t[i++];
+  const up = x => (x || '').toUpperCase();
+  const or = () => { let a = and(); while (up(peek()) === 'OR') { take(); const l = a, r = and(); a = x => !!l(x) || !!r(x); } return a; };
+  const and = () => { let a = not(); while (up(peek()) === 'AND') { take(); const l = a, r = not(); a = x => !!l(x) && !!r(x); } return a; };
+  const not = () => { if (up(peek()) === 'NOT') { take(); const f = not(); return x => !f(x); } return cmp(); };
+  const cmp = () => { const a = atom(); if (OPS[peek()]) { const op = OPS[take()], b = atom(); return x => { const u = a(x), v = b(x); return u != null && v != null && op(u, v); }; } return a; };
+  const atom = () => {
+    const k = take();
+    if (k == null) throw new Error('expression ends early');
+    if (k === '(') { const e = or(); if (take() !== ')') throw new Error('missing )'); return e; }
+    if (/^-?\d/.test(k)) { const n = +k; return () => n; }
+    if (!(k in fields)) throw new Error('unknown field "' + k + '"');
+    return x => x[k];
+  };
+  if (!t.length) return () => true;
+  const f = or();
+  if (i < t.length) throw new Error('unexpected "' + t[i] + '"');
+  return f;
+}
+
+// ---------- rows the language sees ----------
+export const ACT_FIELDS = {
+  incomplete: 'not complete', done: 'complete', active: 'in progress', normal: 'not LOE / WBS summary', loe: 'level of effort', ms: 'milestone', task: 'task (duration > 0)',
+  dur: 'original duration, wd', rem: 'remaining duration, wd', tf_wd: 'total float, wd on own calendar', crit: 'on the critical path',
+  no_pred: 'no predecessor', no_succ: 'no successor', open_end: 'open end (not the project start or finish)',
+  hard: 'hard constraint in either slot', soft: 'soft constraint', mandatory: 'MSO / MFO', alap: 'as late as possible',
+  has_res: 'resource assigned', cost_loaded: 'budget cost > 0', invalid: 'actual after data date or forecast before it', oos: 'started before an FS predecessor finished',
+  has_bl: 'baseline start and finish', due: 'baseline finish ≤ data date', late: 'actual finish after baseline finish', slipped: 'forecast finish after baseline finish', started_late: 'actual start after baseline start',
+  cal_other: 'calendar ≠ project calendar', cal_7day: 'calendar works weekends',
+};
+export const LINK_FIELDS = { lag: 'lag, wd', fs: 'finish-to-start', ss: 'start-to-start', ff: 'finish-to-finish', sf: 'start-to-finish', succ_incomplete: 'successor not complete' };
+
+export function rowsOf(s) {
+  if (s._rows) return s._rows;
+  const oos = new Set(runGuards(s.project).oos.map(o => o.to));
+  const DD = s.DD;
+  const acts = s.acts.map(a => ({
+    id: a.id, incomplete: a.incomplete, done: a.done, active: a.status === 'Active', normal: !a.loe, loe: a.loe, ms: a.ms, task: a.task,
+    dur: a.dur, rem: a.rem, tf_wd: a.tfWd, crit: a.crit, no_pred: !a.nPred, no_succ: !a.nSucc, open_end: a.openEnd,
+    hard: a.hard, soft: a.soft, mandatory: a.cstr.some(c => c.type === 'MSO' || c.type === 'MFO'), alap: a.cstr.some(c => c.type === 'ALAP'),
+    has_res: a.hasRes, cost_loaded: (s.project.activities.find(x => x.id === a.id).cost || 0) > 0,
+    invalid: (a.aS != null && a.aS > DD) || (a.aF != null && a.aF > DD) || (a.status === 'NotStart' && a.es != null && a.es < DD), oos: oos.has(a.id),
+    has_bl: a.blS != null && a.blF != null, due: a.blF != null && a.blF <= DD, late: a.aF != null && a.blF != null && a.aF > a.blF,
+    slipped: a.blF != null && a.ef != null && a.ef > a.blF, started_late: a.aS != null && a.blS != null && a.aS > a.blS,
+    cal_other: a.calId !== s.project.defaultCal, cal_7day: !!(a.cal && a.cal.week && a.cal.week[5] && a.cal.week[6]),
+  }));
+  const byId = new Map(s.acts.map(a => [a.id, a]));
+  const links = s.links.map(l => ({ id: l.from + '→' + l.to, from: l.from, to: l.to, type: l.type, lag: l.lag, fs: l.type === 'FS', ss: l.type === 'SS', ff: l.type === 'FF', sf: l.type === 'SF', succ_incomplete: !!(byId.get(l.to) || {}).incomplete }));
+  return (s._rows = { acts, links });
+}
+
+// ---------- the library: 44 metrics in 9 categories ----------
+export const CATEGORIES = ['Logic', 'Constraints', 'Float', 'Duration', 'Progress', 'Resources & cost', 'Critical path', 'Calendars', 'Baseline'];
+const POP = 'incomplete AND normal', LPOP = 'succ_incomplete';
+const M = (code, name, cat, filter, den, bands, dir, formula, x) => ({ code, name, cat, scope: 'acts', filter, denominator: den, aggregate: den ? 'ratio' : 'count', bands, direction: dir, formula, ...x });
+const LK = (code, name, filter, bands, dir, formula, x) => M(code, name, 'Logic', filter, LPOP, bands, dir, formula, { scope: 'links', ...x });
+const REPORT = { report: true };
+export const LIBRARY = [
+  M('LG1', 'Missing logic', 'Logic', POP + ' AND open_end', POP, { pass: 0.05, warn: 0.08 }, 'lower', 'count(no pred OR no succ) ÷ incomplete tasks + ms'),
+  LK('LG2', 'Leads (negative lag)', LPOP + ' AND lag < 0', { pass: 0, warn: 0 }, 'lower', 'count(lag < 0) ÷ rels with successor incomplete'),
+  LK('LG3', 'Lags', LPOP + ' AND lag > 0', { pass: 0.10, warn: 0.11 }, 'lower', 'count(lag > 0) ÷ rels with successor incomplete'),
+  LK('LG4', 'FS relationship share', LPOP + ' AND fs', { pass: 0.90, warn: 0.89 }, 'higher', 'count(FS) ÷ rels with successor incomplete'),
+  LK('LG5', 'SS relationships', LPOP + ' AND ss', { pass: 0.10, warn: 0.15 }, 'lower', 'count(SS) ÷ rels with successor incomplete'),
+  LK('LG6', 'FF relationships', LPOP + ' AND ff', null, 'lower', 'count(FF) · reported', REPORT),
+  LK('LG7', 'SF relationships', LPOP + ' AND sf', { pass: 0, warn: 0 }, 'lower', 'count(SF) ÷ rels with successor incomplete'),
+  M('LG8', 'Open starts', 'Logic', POP + ' AND no_pred AND open_end', null, { pass: 0, warn: 1 }, 'lower', 'count(no predecessor), project start excluded'),
+  M('LG9', 'Open finishes', 'Logic', POP + ' AND no_succ AND open_end', null, { pass: 0, warn: 1 }, 'lower', 'count(no successor), project finish excluded'),
+  M('CN1', 'Hard constraints', 'Constraints', POP + ' AND hard', POP, { pass: 0.05, warn: 0.08 }, 'lower', 'count(hard, primary OR secondary slot) ÷ incomplete tasks + ms'),
+  M('CN2', 'Soft constraints', 'Constraints', POP + ' AND soft', null, null, 'lower', 'count(SNET, FNET, ALAP in either slot) · reported', REPORT),
+  M('CN3', 'Mandatory constraints', 'Constraints', POP + ' AND mandatory', null, { pass: 0, warn: 0 }, 'lower', 'count(MSO OR MFO)'),
+  M('CN4', 'As late as possible', 'Constraints', POP + ' AND alap', null, null, 'lower', 'count(ALAP) · reported', REPORT),
+  M('FL1', 'High float', 'Float', POP + ' AND tf_wd > 44', POP, { pass: 0.05, warn: 0.05 }, 'lower', 'count(TF > 44 wd, own calendar) ÷ incomplete tasks + ms'),
+  M('FL2', 'Negative float', 'Float', POP + ' AND tf_wd < 0', null, { pass: 0, warn: 0 }, 'lower', 'count(TF < 0) ÷ incomplete tasks + ms'),
+  M('FL3', 'Very high float', 'Float', POP + ' AND tf_wd > 88', null, null, 'lower', 'count(TF > 88 wd) · reported', REPORT),
+  M('FL4', 'Deep negative float', 'Float', POP + ' AND tf_wd < -10', null, { pass: 0, warn: 0 }, 'lower', 'count(TF < −10 wd)'),
+  M('FL5', 'Zero float share', 'Float', POP + ' AND tf_wd = 0', POP, null, 'lower', 'count(TF = 0) ÷ incomplete tasks + ms · reported', REPORT),
+  M('DU1', 'High duration', 'Duration', POP + ' AND task AND rem > 44', POP, { pass: 0.05, warn: 0.08 }, 'lower', 'count(rem dur > 44 wd, own calendar) ÷ incomplete tasks + ms'),
+  M('DU2', 'Zero-duration tasks', 'Duration', POP + ' AND task AND dur = 0', null, { pass: 0, warn: 0 }, 'lower', 'count(dur = 0 AND type = task)', { weight: 2 }),
+  M('DU3', 'Long tasks (> 20 wd)', 'Duration', POP + ' AND task AND rem > 20', POP, null, 'lower', 'count(rem dur > 20 wd) ÷ incomplete tasks + ms · reported', REPORT),
+  M('DU4', 'Level-of-effort activities', 'Duration', 'incomplete AND loe', null, null, 'lower', 'count(LOE) · reported', REPORT),
+  M('PR1', 'Missed tasks', 'Progress', 'normal AND due AND (NOT done OR late)', 'normal AND due', { pass: 0.05, warn: 0.10 }, 'lower', 'count(late finish) ÷ BL finish ≤ data date', { needs: ['baseline'] }),
+  M('PR2', 'BEI', 'Progress', 'normal AND due AND done', 'normal AND due', { pass: 0.95, warn: 0.90 }, 'higher', 'finished ÷ BL finish ≤ data date', { needs: ['baseline'], unit: 'ratio' }),
+  M('PR3', 'Invalid dates', 'Progress', POP + ' AND invalid', POP, { pass: 0, warn: 0 }, 'lower', 'count(actual > data date OR forecast < data date) ÷ incomplete'),
+  M('PR4', 'Out-of-sequence progress', 'Progress', 'normal AND oos', null, { pass: 0, warn: 2 }, 'lower', 'count(started before an FS predecessor finished)'),
+  M('PR5', 'Activities in progress', 'Progress', 'normal AND active', 'normal', null, 'lower', 'count(in progress) ÷ activities · reported', REPORT),
+  M('PR6', 'Complete share', 'Progress', 'normal AND done', 'normal', null, 'higher', 'count(complete) ÷ activities · reported', REPORT),
+  M('RC1', 'Unassigned work', 'Resources & cost', POP + ' AND task AND NOT has_res', POP, { pass: 0.10, warn: 0.15 }, 'lower', 'count(task AND no resource) ÷ incomplete tasks + ms', { needs: ['resources'] }),
+  M('RC2', 'Cost-loaded activities', 'Resources & cost', 'normal AND task AND cost_loaded', 'normal AND task', { pass: 0.90, warn: 0.75 }, 'higher', 'count(budget cost > 0) ÷ tasks', { needs: ['cost'] }),
+  M('RC3', 'Cost variance at DD', 'Resources & cost', null, null, { pass: -0.05, warn: -0.10 }, 'higher', '(BCWP − ACWP) ÷ BCWP', { special: 'cost_var', needs: ['cost'], unit: 'pct' }),
+  M('RC4', 'Resource-loaded milestones', 'Resources & cost', 'normal AND ms AND has_res', null, { pass: 0, warn: 0 }, 'lower', 'count(milestone AND resource)', { needs: ['resources'] }),
+  M('CP1', 'Critical path test', 'Critical path', null, null, null, 'higher', 'delay one CP activity +10 wd → re-run CPM', { special: 'cpt' }),
+  M('CP2', 'CPLI', 'Critical path', null, null, { pass: 0.95, warn: 0.90 }, 'higher', '(CP length + finish float) ÷ CP length', { special: 'cpli', needs: ['deadline'], unit: 'ratio' }),
+  M('CP3', 'Critical path density', 'Critical path', POP + ' AND tf_wd <= 0', POP, { pass: 0.40, warn: 0.50 }, 'lower', 'count(TF ≤ 0) ÷ incomplete tasks + ms', { weight: 2 }),
+  M('CP4', 'Constrained critical activities', 'Critical path', POP + ' AND crit AND hard', null, null, 'lower', 'count(critical AND hard constraint) · reported', REPORT),
+  M('CA1', 'Off-project calendars', 'Calendars', 'normal AND cal_other', null, null, 'lower', 'count(calendar ≠ project calendar) · reported', REPORT),
+  M('CA2', '7-day calendar work', 'Calendars', POP + ' AND task AND cal_7day', null, null, 'lower', 'count(task on a weekend-working calendar) · reported', REPORT),
+  M('CA3', 'Critical off-calendar work', 'Calendars', POP + ' AND crit AND cal_other', null, null, 'lower', 'count(critical AND calendar ≠ project) · reported', REPORT),
+  M('BL1', 'Baseline coverage', 'Baseline', 'normal AND has_bl', 'normal', { pass: 1, warn: 0.95 }, 'higher', 'count(BL start AND BL finish) ÷ tasks + ms', { needs: ['baseline'] }),
+  M('BL2', 'Finish variance vs BL', 'Baseline', null, null, { pass: 0, warn: 10 }, 'lower', 'forecast finish − BL finish, working days', { special: 'finish_var', needs: ['baseline'], unit: 'wd' }),
+  M('BL3', 'Slipped finishes', 'Baseline', POP + ' AND slipped', POP + ' AND has_bl', { pass: 0.10, warn: 0.20 }, 'lower', 'count(forecast finish > BL finish) ÷ incomplete with BL', { needs: ['baseline'] }),
+  M('BL4', 'Late starts vs BL', 'Baseline', 'normal AND started_late', 'normal AND has_bl', null, 'lower', 'count(actual start > BL start) · reported', { needs: ['baseline'], report: true }),
+  M('BL5', 'Added since baseline', 'Baseline', 'normal AND NOT has_bl', null, null, 'lower', 'count(no baseline dates) · reported', { needs: ['baseline'], report: true }),
+];
+export const libraryByCode = new Map(LIBRARY.map(m => [m.code, m]));
+
+// DCMA-14 check → library metric (the test proves the numbers are the same).
+export const DCMA_MAP = { 1: 'LG1', 2: 'LG2', 3: 'LG3', 4: 'LG4', 5: 'CN1', 6: 'FL1', 7: 'FL2', 8: 'DU1', 9: 'PR3', 10: 'RC1', 11: 'PR1', 12: 'CP1', 13: 'CP2', 14: 'PR2' };
+
+// ---------- presets (generic; no contract claims) ----------
+const P = (entries) => entries.map(([code, weight]) => ({ code, weight }));
+export const PRESETS = {
+  DCMA: { label: 'DCMA', metrics: P([['LG1', 10], ['LG2', 8], ['LG3', 5], ['CN1', 8], ['FL1', 8], ['FL2', 10], ['DU1', 5], ['PR1', 8], ['PR2', 8], ['RC1', 3], ['RC2', 4], ['RC3', 4], ['CP1', 10], ['CP2', 10], ['BL1', 3], ['BL2', 6]]) },
+  GAO: { label: 'GAO-style', metrics: P([['LG1', 12], ['LG2', 6], ['LG4', 6], ['CN1', 8], ['FL1', 8], ['FL2', 10], ['DU1', 6], ['PR3', 6], ['RC1', 8], ['CP1', 12], ['CP3', 6], ['BL1', 6], ['BL3', 6]]) },
+  AACE: { label: 'AACE-style', metrics: P([['LG1', 12], ['LG3', 6], ['LG7', 4], ['CN1', 10], ['CN3', 6], ['FL2', 12], ['DU1', 8], ['PR4', 8], ['CP1', 14], ['CP2', 10], ['BL2', 10]]) },
+};
+export const presetScheme = key => ({ preset: key, metrics: PRESETS[key].metrics.map(m => ({ ...m })), custom: [] });
+
+/** Effective definition of one scheme entry: library (or custom) definition with the scheme's overrides. */
+export function defOf(entry, custom = []) {
+  const base = libraryByCode.get(entry.code) || custom.find(c => c.code === entry.code) || {};
+  return { ...base, ...entry };
+}
+
+const fmtPct = v => (100 * v).toFixed(1) + '%';
+export function bandOf(def, v) {
+  if (v == null || !def.bands) return null;
+  const { pass, warn } = def.bands;
+  if (def.direction === 'higher') return v >= pass ? 'pass' : v >= (warn ?? pass) ? 'warn' : 'fail';
+  return v <= pass ? 'pass' : v <= (warn ?? pass) ? 'warn' : 'fail';
+}
+
+/** Evaluate one metric definition. Returns { value, num, den, ids, result pass|warn|fail|info|n/c, text, why }. */
+export function evaluate(def, s) {
+  const need = (def.needs || []).find(n => (n === 'baseline' && !s.hasBaseline) || (n === 'cost' && !s.hasCost) || (n === 'resources' && !s.hasResources) || (n === 'deadline' && s.deadlineWd == null));
+  if (need) return { value: null, num: null, den: null, ids: [], result: 'n/c', text: '—', why: { baseline: 'no baseline dates', cost: 'no cost loaded', resources: 'no resources loaded', deadline: 'no contract finish set' }[need] };
+  if (def.special) return special(def, s);
+  const rows = rowsOf(s)[def.scope === 'links' ? 'links' : 'acts'];
+  const fields = def.scope === 'links' ? LINK_FIELDS : ACT_FIELDS;
+  const f = compile(def.filter, fields);
+  const hit = rows.filter(f);
+  const ids = hit.map(r => (def.scope === 'links' ? r.to : r.id));
+  if (!def.denominator) {
+    const v = hit.length;
+    return { value: v, num: v, den: null, ids, links: def.scope === 'links' ? hit : null, result: def.report || !def.bands ? 'info' : bandOf(def, v), text: String(v) };
+  }
+  const den = rows.filter(compile(def.denominator, fields)).length;
+  if (!den) return { value: null, num: hit.length, den: 0, ids, result: 'n/c', text: '—', why: 'denominator is 0' };
+  const v = hit.length / den;
+  return { value: v, num: hit.length, den, ids, links: def.scope === 'links' ? hit : null, result: def.report || !def.bands ? 'info' : bandOf(def, v),
+    text: def.unit === 'ratio' ? v.toFixed(2) + ' · ' + hit.length + '/' + den : fmtPct(v) + ' · ' + hit.length + '/' + den };
+}
+
+function special(def, s) {
+  if (!s.cpm) return { value: null, ids: [], result: 'n/c', text: '—', why: 'no CPM result' };
+  if (def.special === 'cpt') {
+    const t = criticalPathTest(s);
+    if (!t || !t.id) return { value: null, ids: [], result: 'n/c', text: '—', why: 'no not-started critical activity' };
+    return { value: t.finishShift, num: t.finishShift, ids: t.pass ? [] : [t.id], result: t.pass ? 'pass' : 'fail', text: 'finish +' + t.finishShift + ' wd', cpt: t };
+  }
+  if (def.special === 'cpli') {
+    const c = cpli(s);
+    return c ? { value: c.value, num: c.cp + c.ff, den: c.cp, ids: [], result: bandOf(def, c.value), text: c.value.toFixed(2) } : { value: null, ids: [], result: 'n/c', text: '—', why: 'no contract finish set' };
+  }
+  if (def.special === 'finish_var') {
+    const sink = s.byId.get(s.sinkId);
+    if (!sink || sink.blF == null) return { value: null, ids: [], result: 'n/c', text: '—', why: 'no baseline finish on the project finish' };
+    const v = sink.ef >= sink.blF ? wdBetween(s.defCal, sink.blF, sink.ef) : -wdBetween(s.defCal, sink.ef, sink.blF);
+    return { value: v, ids: v > 0 ? [sink.id] : [], result: bandOf(def, v), text: (v > 0 ? '+' : '') + v + ' wd' };
+  }
+  // cost_var needs earned value (BCWP/ACWP) the engine does not carry yet.
+  return { value: null, ids: [], result: 'n/c', text: '—', why: 'no earned value in the file' };
+}
+
+/** Run a scheme. Composite = Σ w·(pass 1, warn ½, fail 0) ÷ Σ w over scored metrics; n/c and report-only excluded. */
+export function runScheme(scheme, s) {
+  const rows = scheme.metrics.map(e => { const def = defOf(e, scheme.custom); return { def, weight: e.weight || 0, ...evaluate(def, s) }; });
+  return { rows, ...composite(rows) };
+}
+export function composite(rows) {
+  let w = 0, got = 0; const excluded = [];
+  for (const r of rows) {
+    if (r.result === 'n/c') { excluded.push(r.def.code); continue; }
+    if (!['pass', 'warn', 'fail'].includes(r.result)) continue;
+    w += r.weight; got += r.weight * (r.result === 'pass' ? 1 : r.result === 'warn' ? 0.5 : 0);
+  }
+  return { composite: w ? (100 * got) / w : null, weights: w, excluded };
+}
+
+/** Validate a definition before it is saved or imported. Returns an error string or null. */
+export function validateDef(d) {
+  if (!d || !/^[A-Z]{1,3}\d{1,2}$/.test(d.code || '')) return 'code must look like AB1';
+  if (!d.name) return 'name is required';
+  if (d.special) return ['cpt', 'cpli', 'finish_var', 'cost_var'].includes(d.special) ? null : 'unknown special "' + d.special + '"';
+  const fields = d.scope === 'links' ? LINK_FIELDS : ACT_FIELDS;
+  try { compile(d.filter, fields); if (d.denominator) compile(d.denominator, fields); } catch (e) { return e.message; }
+  if (d.bands && (typeof d.bands.pass !== 'number')) return 'bands.pass must be a number';
+  if (!['lower', 'higher'].includes(d.direction)) return 'direction must be lower or higher';
+  return null;
+}
+
+/** Scheme ⇄ JSON profile. Import validates every custom definition and every code. */
+export const exportScheme = scheme => JSON.stringify({ format: 'schedmate.scheme.v1', ...scheme }, null, 2);
+export function importScheme(text) {
+  let j; try { j = JSON.parse(text); } catch { throw new Error('not JSON'); }
+  if (!j || !Array.isArray(j.metrics)) throw new Error('missing "metrics" list');
+  const custom = Array.isArray(j.custom) ? j.custom : [];
+  for (const c of custom) { const e = validateDef(c); if (e) throw new Error((c.code || '?') + ': ' + e); }
+  for (const m of j.metrics) if (!libraryByCode.has(m.code) && !custom.some(c => c.code === m.code)) throw new Error('unknown metric ' + m.code);
+  return { preset: j.preset || null, metrics: j.metrics.map(m => ({ ...m, weight: +m.weight || 0 })), custom };
+}
+
+/** Stored form of one definition, as the scheme.json panel shows it. */
+export function storedJson(def, weight) {
+  const o = { code: def.code, name: def.name };
+  if (def.special) o.special = def.special; else { o.filter = def.filter; o.aggregate = 'count'; if (def.denominator) o.denominator = def.denominator; }
+  if (def.bands) o.bands = def.bands;
+  o.direction = def.direction; o.weight = weight;
+  return o;
+}
+
+/** Band text as the library shows it: "≤5% · ≤8% · >8%", "0 · — · >0", "≥0.95 · ≥0.90 · <0.90", "report only". */
+export function bandText(d) {
+  if (d.special === 'cpt') return 'moves · — · no move';
+  if (d.report || !d.bands) return 'report only';
+  const pct = (d.denominator && d.unit !== 'ratio') || d.unit === 'pct';
+  const f = v => (v === 0 ? '0' : pct ? +(100 * v).toFixed(1) + '%' : d.unit === 'ratio' ? v.toFixed(2) : String(v)).replace('-', '−');
+  const { pass } = d.bands, warn = d.bands.warn ?? pass;
+  if (d.direction === 'higher') {
+    const p = pct && pass === 1 ? '100%' : '≥' + f(pass);
+    return warn === pass ? `${p} · — · <${f(pass)}` : `${p} · ≥${f(warn)} · <${f(warn)}`;
+  }
+  const p = pass === 0 && !pct && d.unit !== 'wd' ? '0' : pass === 0 && pct ? '0' : '≤' + f(pass);
+  return warn === pass ? `${p} · — · >${f(pass)}` : `${p} · ≤${f(warn)} · >${f(warn)}`;
+}
+
+/** Stored definition pretty-printed the way the scheme.json panel draws it. */
+export function storedText(def, weight) {
+  const o = storedJson(def, weight), q = JSON.stringify;
+  const l1 = `{ "code": ${q(o.code)}, "name": ${q(o.name)},`;
+  const l2 = o.special ? `  "special": ${q(o.special)},` : `  "filter": ${q(o.filter)},`;
+  const l3 = o.special ? null : `  "aggregate": "count"${o.denominator ? `, "denominator": ${q(o.denominator)}` : ''},`;
+  const l4 = o.bands ? `  "bands": { "pass": ${o.bands.pass}, "warn": ${o.bands.warn ?? o.bands.pass} },` : null;
+  return [l1, l2, l3, l4, `  "direction": ${q(o.direction)}, "weight": ${o.weight} }`].filter(Boolean).join('\n');
+}

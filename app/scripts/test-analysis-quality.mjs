@@ -5,6 +5,7 @@ import { scheduleOf } from '../src/analysis/quality/schedule.js';
 import { runGuards, findLoops } from '../src/analysis/quality/integrity.js';
 import { runDcma14, constraintMap, drillRows, dcmaReportHtml } from '../src/analysis/quality/dcma14.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
+import { LIBRARY, CATEGORIES, validateDef, evaluate, libraryByCode, DCMA_MAP, presetScheme, exportScheme, importScheme, runScheme, composite, compile } from '../src/analysis/quality/metrics.js';
 import * as E from '../src/engine/engine.js';
 import { makeAnalysisContext } from '../src/analysis/context.js';
 import { build } from 'esbuild';
@@ -96,6 +97,43 @@ console.log('F07 drill-down and report');
   ok(/<table>/.test(dcmaReportHtml({ name: 'x', rev: 'r', dataDate: 'd' }, res)), 'printable HTML report');
 }
 
+console.log('F08/F09 metric library and schemes');
+{
+  ok(LIBRARY.length === 44 && CATEGORIES.every(c => LIBRARY.some(m => m.cat === c)), '44 metrics in 9 categories');
+  ok(LIBRARY.every(m => validateDef(m) === null), 'every library definition validates');
+  // A project with baseline, progress, resources and a deadline so all 14 checks compute.
+  const p = buildConstruction();
+  const cpm0 = solveCPM(p);
+  p.dataDate = Math.round(cpm0.makespan / 3);
+  p.activities.forEach((a, i) => { a.blStart = cpm0.ES[a.id]; a.blFinish = cpm0.EF[a.id] - (i % 4 === 0 ? 3 : 0); if (cpm0.EF[a.id] <= p.dataDate && i % 5) { a.status = 'Complete'; a.actStart = cpm0.ES[a.id]; a.actFinish = cpm0.EF[a.id]; } });
+  p.deadlineWd = 400;
+  const s = scheduleOf(p, solveCPM(p));
+  const d = runDcma14(s);
+  for (const r of d.rows) {
+    const e = evaluate(libraryByCode.get(DCMA_MAP[r.no]), s);
+    const same = r.result === 'n/c' ? e.result === 'n/c' : r.key === 'cpt' ? e.value === r.value : r.key === 'cpli' ? Math.abs(e.value - r.value) < 1e-9 : e.num === r.num && (e.den == null || e.den === r.den);
+    ok(same, `DCMA #${r.no} = ${DCMA_MAP[r.no]} (${r.num}/${r.den} vs ${e.num}/${e.den})`);
+  }
+  ok(d.rows.filter(r => r.result === 'n/c').length === 0, 'fixture computes all 14');
+  // A new metric added as data shows up in the scheme run with no code change.
+  const custom = { code: 'ZZ1', name: 'Milestones with hard constraints', cat: 'Constraints', scope: 'acts', filter: 'incomplete AND ms AND hard', denominator: null, bands: { pass: 0, warn: 0 }, direction: 'lower' };
+  ok(validateDef(custom) === null && validateDef({ ...custom, filter: 'incomplete AND bogus' }) === 'unknown field "bogus"', 'custom definition validates; unknown field named');
+  const sc = presetScheme('DCMA');
+  const json = exportScheme({ ...sc, metrics: [...sc.metrics, { code: 'ZZ1', weight: 5 }], custom: [custom] });
+  const back = importScheme(json);
+  const run = runScheme(back, s);
+  ok(back.metrics.length === 17 && run.rows.some(r => r.def.code === 'ZZ1'), 'JSON export → import round trip keeps the custom metric');
+  let threw = ''; try { importScheme('{"metrics":[{"code":"QQ9"}]}'); } catch (e) { threw = e.message; }
+  ok(/QQ9/.test(threw), 'import names the unknown metric');
+  // Composite: n/c excluded from weights, warn counts half.
+  const c = composite([{ def: {}, weight: 10, result: 'pass' }, { def: {}, weight: 10, result: 'warn' }, { def: {}, weight: 20, result: 'fail' }, { def: { code: 'X' }, weight: 50, result: 'n/c' }]);
+  ok(c.composite === 37.5 && c.weights === 40 && c.excluded.join() === 'X', 'composite 37.5 over 40 weight, n/c excluded');
+  const noBl = scheduleOf(buildConstruction(), solveCPM(buildConstruction()));
+  const pr1 = evaluate(libraryByCode.get('PR1'), noBl);
+  ok(pr1.result === 'n/c' && pr1.why === 'no baseline dates', 'missing data is named, never a pass');
+  ok(compile('NOT (a > 2 OR b = 1) AND c', { a: 1, b: 1, c: 1 })({ a: 1, b: 0, c: true }) === true, 'filter language: NOT, OR, AND, parentheses');
+}
+
 // Screens: bundle the quality registry (react external) and render demo + real contexts.
 const here = dirname(fileURLToPath(import.meta.url));
 const tmp = mkdtempSync(join(here, '../node_modules/.an-quality-'));
@@ -108,7 +146,7 @@ const out = join(tmp, 'bundle.mjs');
 await build({ entryPoints: [entry], bundle: true, format: 'esm', platform: 'node', outfile: out, jsx: 'automatic', loader: { '.js': 'jsx' }, external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'error' });
 const M = await import(pathToFileURL(out).href);
 rmSync(tmp, { recursive: true, force: true });
-export const render = (key, ctx) => { try { return M.renderToString(M.createElement(M.Q[key], { ctx })); } catch (e) { return 'THROW ' + e.stack; } };
+export const render = (key, ctx) => { try { return M.renderToString(M.createElement(M.Q[key], { ctx })).replace(/<!-- -->/g, ''); } catch (e) { return 'THROW ' + e.stack; } };
 export const ctxOf = (sub, project, extra) => makeAnalysisContext({ tab: 'assurance', subState: { assurance: sub }, go: () => {}, v: {}, E, project, cpm: project ? solveCPM(project) : null,
   startDate: '2024-06-03', datasetKey: project ? 'custom' : 'construction', realMeta: { name: 'Test', rev: 'Update 1' }, an: {}, setAn: () => {}, toast: () => {}, ...extra });
 
@@ -125,6 +163,20 @@ console.log("F05–F07 Quality screen");
   const p2 = buildConstruction(); p2.assurance = { thresholds: { hardPct: 99 } };
   const oh = render('quality', ctxOf('quality', p2));
   ok(oh.includes('1 override') && oh.includes('≤ 99%'), 'saved threshold shows as override');
+}
+
+console.log('F08/F09 Metrics screen');
+{
+  const h = render('metrics', ctxOf('metrics', null));
+  ok(h.includes('data-testid="metrics-screen"') && h.includes('10.3% · 3/29') && h.includes('78.0') && h.includes('showing 20 of 44') && h.includes('FL1 · High float'), 'demo renders the artboard values');
+  const bag = { quality: {} };
+  const ctx = ctxOf('metrics', buildConstruction(), { an: bag, setAn: (a, p) => { bag[a] = { ...bag[a], ...p }; } });
+  const r = render('metrics', ctx);
+  ok((r.match(/data-testid="metric-[A-Z]+\d+"/g) || []).length === 44 && r.includes('showing 44 of 44') && r.includes('not computable · no baseline dates'), 'real project: 44 computed rows, missing baseline named');
+  const custom = { code: 'ZZ1', name: 'Milestones with hard constraints', cat: 'Constraints', scope: 'acts', filter: 'incomplete AND ms AND hard', denominator: null, bands: { pass: 0, warn: 0 }, direction: 'lower', formula: 'count(ms AND hard)' };
+  bag.quality.scheme = importScheme(JSON.stringify({ ...presetScheme('GAO'), metrics: [...presetScheme('GAO').metrics, { code: 'ZZ1', weight: 4 }], custom: [custom] }));
+  const r2 = render('metrics', ctxOf('metrics', buildConstruction(), { an: bag }));
+  ok(r2.includes('data-testid="metric-ZZ1"') && r2.includes('14 metrics · JSON') && r2.includes('GAO-style'), 'imported profile: custom metric listed, scheme size follows');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
