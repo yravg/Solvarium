@@ -207,25 +207,27 @@ function Curve({ applied, projected, lc, ld, now, fin, mo, main, defCal }) {
   const xs = []; for (let w = lo; w <= hi; w++) xs.push(w);
   const everyX = Math.ceil(xs.length / 16);
   const lbl = (r) => r.wd + ' wd · ' + fin(r) + ' · ' + (priced ? k(val(r)) : '+' + k(val(r)));
+  // hover tooltip (native SVG <title>) on every point: role, step, finish, cost, what was cut
+  const tip = (r, role) => <title>{(role ? role + ' · ' : '') + tr('timecost.tip_step', { step: r.step }) + ' · ' + lbl(r) + (showLd ? ' · ' + tr('timecost.tip_net_of_ld', { v: k(net(r)) }) : '') + (r.acts && r.acts.length ? ' · ' + tr('timecost.tip_cut', { acts: r.acts.join(', ') }) : '')}</title>;
   return (
     <div style={{ padding: '6px 14px 0 8px' }}>
       <svg viewBox={`0 0 ${W} 236`} width="100%" height="236" style={{ display: 'block', fontFamily: "'IBM Plex Mono', monospace" }} data-testid="tc-curve">
         <line x1={X0} y1={H1} x2={X1} y2={H1} stroke="#C9BDA3" />
         {ticks.map(v => <g key={v}><line x1={X0} y1={y(v)} x2={X1} y2={y(v)} stroke="#EFE6D4" /><text x={44} y={y(v) + 3} fontSize="9" fill="#8A8264" textAnchor="end">{v.toFixed(stepV < 1 ? 1 : 0)}k</text></g>)}
-        {ldWd != null && ldWd >= lo && ldWd <= hi && <><line x1={x(ldWd)} y1={H0} x2={x(ldWd)} y2={H1} stroke="#D9482B" strokeWidth="1.2" /><text x={x(ldWd) + 5} y={16} fontSize="9" fill="#B23A20" fontWeight="600">{tr('timecost.ld_date_register', { v0: main.ldDate.slice(8, 10), v1: main.ldDate.slice(5, 7) })}</text></>}
-        {cWd != null && cWd >= lo && cWd <= hi && cWd !== ldWd && <><line x1={x(cWd)} y1={H0} x2={x(cWd)} y2={H1} stroke="#B23A20" strokeDasharray="1 3" /><text x={x(cWd) + 5} y={16} fontSize="9" fill="#B23A20">{tr('timecost.contract', { v0: main.contractDate.slice(8, 10), v1: main.contractDate.slice(5, 7) })}</text></>}
+        {ldWd != null && ldWd >= lo && ldWd <= hi && <><line x1={x(ldWd)} y1={H0} x2={x(ldWd)} y2={H1} stroke="#D9482B" strokeWidth="1.2"><title>{tr('timecost.tip_ld_line', { d: main.ldDate, wd: ldWd })}</title></line><text x={x(ldWd) + 5} y={16} fontSize="9" fill="#B23A20" fontWeight="600">{tr('timecost.ld_date_register', { v0: main.ldDate.slice(8, 10), v1: main.ldDate.slice(5, 7) })}</text></>}
+        {cWd != null && cWd >= lo && cWd <= hi && cWd !== ldWd && <><line x1={x(cWd)} y1={H0} x2={x(cWd)} y2={H1} stroke="#B23A20" strokeDasharray="1 3"><title>{tr('timecost.tip_contract_line', { d: main.contractDate, wd: cWd })}</title></line><text x={x(cWd) + 5} y={16} fontSize="9" fill="#B23A20">{tr('timecost.contract', { v0: main.contractDate.slice(8, 10), v1: main.contractDate.slice(5, 7) })}</text></>}
         {showLd && <g data-testid="tc-ld-avoided"><polyline points={projected.map(r => x(r.wd).toFixed(2) + ',' + y(net(r)).toFixed(2)).join(' ')} fill="none" stroke="#2F6B4F" strokeWidth="1.4" strokeDasharray="2 3" />
           <text x={x(ld.wd) + 6} y={y(net(ld)) + 12} fontSize="9" fill="#2F6B4F">{tr('timecost.net_of_ld_avoided', { v0: k(saved(ld)) })}</text></g>}
         <polyline points={pts(applied)} fill="none" stroke="#14332C" strokeWidth="2.2" />
         {proj.length > 1 && <polyline points={pts(proj)} fill="none" stroke="#14332C" strokeWidth="1.6" strokeDasharray="6 4" />}
-        <g fill="#14332C">{applied.map(r => <circle key={r.step} cx={x(r.wd)} cy={y(val(r))} r="4" />)}</g>
-        <g fill="#FBF7EE" stroke="#14332C" strokeWidth="1.5">{proj.slice(1).map(r => <circle key={r.step} cx={x(r.wd)} cy={y(val(r))} r="3.5" />)}</g>
-        {lc && <><circle cx={x(lc.wd)} cy={y(val(lc))} r="4.5" fill="#2F6B4F" /><circle cx={x(lc.wd)} cy={y(val(lc))} r="9" fill="none" stroke="#2F6B4F" strokeWidth="1.5" />
+        <g fill="#14332C">{applied.map(r => <circle key={r.step} cx={x(r.wd)} cy={y(val(r))} r="4">{tip(r)}</circle>)}</g>
+        <g fill="#FBF7EE" stroke="#14332C" strokeWidth="1.5">{proj.slice(1).map(r => <circle key={r.step} cx={x(r.wd)} cy={y(val(r))} r="3.5">{tip(r, tr('timecost.tip_projected'))}</circle>)}</g>
+        {lc && <><circle cx={x(lc.wd)} cy={y(val(lc))} r="4.5" fill="#2F6B4F" /><circle cx={x(lc.wd)} cy={y(val(lc))} r="9" fill="transparent" stroke="#2F6B4F" strokeWidth="1.5">{tip(lc, tr('timecost.least_cost'))}</circle>
           <text x={Math.min(700, Math.max(160, x(lc.wd)))} y={H1 - 7} fontSize="10" fill="#2F6B4F" textAnchor="middle" fontWeight="700">{tr('timecost.least_cost_3', { v0: lc.step === ld.step ? tr('timecost.least_duration') : '', v1: lbl(lc) })}</text></>}
-        {ld.step !== 0 && <><circle cx={x(ld.wd)} cy={y(val(ld))} r="9" fill="none" stroke="#14332C" strokeWidth="1.5" />
+        {ld.step !== 0 && <><circle cx={x(ld.wd)} cy={y(val(ld))} r="9" fill="transparent" stroke="#14332C" strokeWidth="1.5">{tip(ld, tr('timecost.least_duration_2'))}</circle>
           {!(lc && lc.step === ld.step) && <text x={Math.min(560, x(ld.wd) + 14)} y={Math.max(44, y(val(ld)) - 14)} fontSize="10" fill="#14332C" fontWeight="600">{tr('timecost.least_duration_4', { v0: lbl(ld) })}</text>}</>}
         <text x={820} y={32} fontSize="10" fill="#14332C" textAnchor="end" fontWeight="600">{tr('timecost.normal_2', { v0: lbl(projected[0]) })}</text>
-        <circle cx={x(now.wd)} cy={y(val(now))} r="5" fill="#D9482B" />
+        <circle cx={x(now.wd)} cy={y(val(now))} r="5" fill="#D9482B">{tip(now, tr('timecost.current'))}</circle>
         {now.step > 0 && <text x={Math.max(250, x(now.wd) - 11)} y={y(val(now)) - 6} fontSize="10" fill="#B23A20" fontWeight="700" textAnchor="end">{tr('timecost.current_wd', { wd: now.wd, v1: priced ? k(val(now)) : '+' + k(val(now)) })}</text>}
         {now.noTime && <text x={Math.max(250, x(now.wd) - 11)} y={y(val(now)) + 7} fontSize="9" fill="#B23A20" textAnchor="end">{tr('timecost.step_cut_bought_no_time', { step: now.step, v1: now.acts[0] })}</text>}
         {xs.map((w, i) => (i % everyX === 0 ? <text key={w} x={x(w)} y={222} fontSize="9" fill="#8A8264" textAnchor="middle">{w}</text> : null))}
