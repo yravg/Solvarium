@@ -3,6 +3,7 @@
 import { solveCPM } from '../../engine/engine.js';
 import { DEMO, demoInputs, isoToUtc } from './demo.js';
 import { loadInputs, emptyInputs, priceProject } from './costs.js';
+import { optionsFor } from './crash.js';
 
 const DAY = 86400000;
 export function baseOf(ctx) {
@@ -11,6 +12,15 @@ export function baseOf(ctx) {
 }
 export function inputsFor(base) {
   return loadInputs(base.projectId, base.rev) || (base.demo ? demoInputs() : emptyInputs());
+}
+/** Crash slopes from Project setup for the agent's least-cost tool: one {id, maxCutWd, slope} per activity. */
+// ponytail: multi-segment options average into one slope per activity; feed crashModel instead if step costs matter.
+export function crashSlopes(ctx) {
+  const base = baseOf(ctx);
+  return Object.entries(optionsFor(base.project, inputsFor(base))).map(([id, os]) => {
+    const cap = os.reduce((s, o) => s + o.cap, 0);
+    return { id, maxCutWd: cap, slope: os.reduce((s, o) => s + o.total, 0) / cap };
+  });
 }
 export function modelOf(ctx, inputsOverride) {
   const base = baseOf(ctx);
