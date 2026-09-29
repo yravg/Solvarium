@@ -4,7 +4,7 @@ import { usePrepped, projectKey } from './useRevisions.js';
 import { fxCaption } from './Compare.jsx';
 import { trendSeries } from '../../../analysis/forensics/trend.js';
 import { MIP_WINDOW } from '../../../analysis/forensics/windows.js';
-import { loadRegister } from '../../../analysis/forensics/eot.js';
+import { loadRegister, contractSelector } from '../../../analysis/forensics/eot.js';
 import { finishActivity, dm, dmy, sgn } from '../../../analysis/forensics/rev.js';
 import { TREND } from '../../../analysis/forensics/demo.js';
 import { tr } from '../../../i18n/index.js';
@@ -80,9 +80,8 @@ export default function Trend({ ctx }) {
   const t = useMemo(() => {
     if (ctx.isDemo) return TREND;
     if (!revs.length) return null;
-    const reg = loadRegister(key), fid = finishActivity(revs[revs.length - 1]);
-    const m = reg && reg.milestones.find(x => x.act === fid && x.contract);
-    try { return trendSeries(revs, m ? m.contract : null); } catch { return null; }
+    const c = contractSelector(loadRegister(key), finishActivity(revs[revs.length - 1]));
+    try { return trendSeries(revs, c.cpliDate); } catch { return null; }
   }, [ctx.isDemo, revs, key]);
   const [pick, setPick] = useState(null);
   if (!ctx.isDemo && loading) return <div className="fx"><div className="panel" style={{ padding: 14 }}><span className="cap">{tr('forensics.loading_revisions')}</span></div></div>;

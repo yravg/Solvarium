@@ -170,6 +170,17 @@ const ms = { id: 'M060', name: 'Handover', contract: '2024-11-29', claims: [
 ok(EOT.ldDate(ms).iso === '2024-12-05' && EOT.ldDate(ms).awarded === 4, 'LD date = contract 29/11 + 4 wd = 05/12 (time-barred and pending excluded)');
 ok(EOT.ldDate({ ...ms, claims: ms.claims.map(c => c.ev === 'EV-04' ? { ...c, status: 'time-barred', awarded: 3 } : c) }).iso === '2024-12-05', 'marking a claim time-barred leaves the LD date unchanged');
 ok(EOT.ldDate({ ...ms, claims: [{ ev: 'x', awarded: 5, status: 'non-compliant' }] }).iso === '2024-11-29', 'non-compliant claims excluded');
+{
+  const reg = { milestones: [{ ...ms, act: 'A1300' }, { id: 'M040', name: 'Structure', act: 'A1100', contract: '2024-10-25', claims: [] }] };
+  const before = JSON.stringify(reg);
+  const c = EOT.contractSelector(reg, 'A1300');
+  ok(c.milestone.id === ms.id && c.ldDate === '2024-12-05' && c.cpliDate === '2024-11-29' && c.deadline === '2024-12-05', 'selector: LD date, CPLI contract date and time–cost deadline from the finish milestone');
+  ok(EOT.contractSelector({ ...reg, governing: 'M040' }, 'A1300').cpliDate === '2024-10-25', 'selector: the governing milestone wins over the finish link');
+  const none = EOT.contractSelector(null, 'A1300');
+  ok(none.milestone === null && none.ldDate === null && none.cpliDate === null && none.all.length === 0, 'selector: no register → nulls, nothing guessed');
+  let threw = false; try { c.milestone.contract = '2030-01-01'; } catch { threw = true; }
+  ok(Object.isFrozen(c) && Object.isFrozen(c.milestone) && JSON.stringify(reg) === before && (threw || c.milestone.contract === '2024-11-29'), 'selector is read-only: frozen copies, register unchanged');
+}
 ok(EOT.addWd('2024-10-25', 3) === '2024-10-30', 'M040 25/10 + 3 wd = 30/10');
 
 console.log('F17 trend');
