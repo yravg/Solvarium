@@ -66,5 +66,37 @@ console.log('store portfolio API');
   m.setItem(PF, '{broken');
   ok((await s.portfolio()).snapshots.length === 2, 'a corrupt cache is ignored and rebuilt'); }
 
+console.log('Portfolio tab (server render)');
+{ const { build } = await import('esbuild');
+  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
+  const { join, dirname } = await import('node:path');
+  const { fileURLToPath, pathToFileURL } = await import('node:url');
+  const { makeAnalysisContext } = await import('../src/analysis/context.js');
+  const here = dirname(fileURLToPath(import.meta.url));
+  const tmp = mkdtempSync(join(here, '../node_modules/.pf-'));
+  const src = JSON.stringify(join(here, '../src/views/analysis/projects/Portfolio.jsx').split(String.fromCharCode(92)).join('/'));
+  writeFileSync(join(tmp, 'entry.jsx'), `export { default as Portfolio } from ${src};\nexport { renderToString } from 'react-dom/server';\nexport { createElement } from 'react';`);
+  await build({ entryPoints: [join(tmp, 'entry.jsx')], bundle: true, format: 'esm', platform: 'node', outfile: join(tmp, 'b.mjs'), jsx: 'automatic', loader: { '.js': 'jsx' }, external: ['react', 'react/*', 'react-dom', 'react-dom/*', 'fflate'], logLevel: 'error' });
+  const M = await import(pathToFileURL(join(tmp, 'b.mjs')).href);
+  rmSync(tmp, { recursive: true, force: true });
+  globalThis.__pf = { M, makeAnalysisContext };
+}
+const render = async ({ demo, rows = [], an = {}, sub = {} }) => {
+  const { M, makeAnalysisContext } = globalThis.__pf;
+  const ctx = makeAnalysisContext({ tab: 'projects', subState: sub, go: () => {}, v: {}, E, project: demo ? null : E.datasets.construction(), cpm: null, startDate: '2024-07-01', datasetKey: demo ? 'construction' : 'mine', realMeta: { name: 'Riv', rev: 'Update 2', dataDate: '15/10/2024', source: 'test' }, an, setAn: () => {}, toast: () => {}, store: { api: st, rows, open: () => {}, reload: () => {}, openId: null } });
+  try { return M.renderToString(M.createElement(M.Portfolio, { ctx })); } catch (e) { return 'THROW ' + e.message; }
+};
+const count = (html, id) => (html.match(new RegExp('data-testid="' + id + '"', 'g')) || []).length;
+{ const html = await render({ demo: true });
+  ok(count(html, 'portfolio-row') === 9 && count(html, 'portfolio-row-failed') === 1, 'demo: 9 readable rows and 1 unreadable');
+  ok(/Could not read project/.test(html) && /stale/.test(html) && /1 version/.test(html) && /No simulation/.test(html) && /Run simulation/.test(html), 'demo covers unreadable, stale, single-version and no-simulation projects');
+  ok(!/not run</.test(html), 'no-simulation cells say "No simulation", not a blank or zero'); }
+{ const rows = await st.projects();
+  const pf = await st.portfolio();
+  const bad = failedSnapshot(rows[0], 'boom'); bad.projectId = 999; bad.name = 'Broken one';
+  const sig = rows.map(r => r.id + ':' + r.updated_at + ':' + (r.archived_at || '')).join('|');
+  const html = await render({ demo: false, rows, an: { reports: { portfolio: { sig, snapshots: [...pf.snapshots, bad], failures: [] } } } });
+  ok(!html.startsWith('THROW') && count(html, 'portfolio-row') === pf.snapshots.length && count(html, 'portfolio-row-failed') === 1 && /Retry/.test(html), 'real: store snapshots listed, the unreadable one with Retry' + (html.startsWith('THROW') ? ' · ' + html : '')); }
+
 console.log(fails ? `\n✗ ${fails} failed` : '\n✓ portfolio suite passed');
 process.exit(fails ? 1 : 0);
