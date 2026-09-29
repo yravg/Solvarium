@@ -1,7 +1,7 @@
 import React from 'react';
 import sx from '../util/sx.js';
 import TimelineView from './TimelineView.jsx';
-import { critSource, critBar, critLegend, CritPanel } from './GanttCrit.jsx';
+import { critSource, critMarks, critBar, critLegend, CritPanel } from './GanttCrit.jsx';
 import { tr } from '../i18n/index.js';
 
 const mono = "'IBM Plex Mono',monospace";
@@ -18,7 +18,8 @@ export default function GanttTab({ v, ctx }) {
   // Criticality colour mode (T-49-02/10): same rows and geometry, fill and tooltip from the last Monte Carlo run
   const critOn = !!(ctx && v.gtActMode && (ctx.an.risk || {}).ganttColor === 'crit');
   const csrc = critOn ? critSource(ctx) : null;
-  const rows = csrc ? v.gtRows.map(r => (r.isAct ? { ...r, ...critBar(r, csrc) } : r)) : v.gtRows;
+  const marks = csrc ? critMarks(ctx, csrc) : null;
+  const rows = csrc ? v.gtRows.map(r => (r.isAct ? { ...r, ...critBar(r, csrc, marks) } : r)) : v.gtRows;
   const legend = critOn ? (csrc ? critLegend : []) : v.gtLegend;
   const body = (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', padding: '12px 18px' }}>
