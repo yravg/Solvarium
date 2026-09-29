@@ -1,5 +1,6 @@
 import React from 'react';
 import ParityBadge from '../projects/ParityBadge.jsx';
+import { tr } from '../i18n/index.js';
 
 // Project dashboard (PlanLab-style overview): KPIs, health checks, critical
 // path, milestones/phases, float distribution, resources, scenarios, updates.
@@ -53,13 +54,13 @@ export default function DashboardTab({ v }) {
       {/* row 2 */}
       <div style={{ display: 'grid', gridTemplateColumns: '1.15fr 1fr 1fr', gap: 12, minHeight: 300, height: 340, flex: 'none' }}>
         <div style={card} data-testid="dash-health">
-          <div style={hd}>HEALTH CHECKS <span style={{ ...dim, fontWeight: 400, letterSpacing: 0 }}>{d.healthLine}</span><div style={{ flex: 1 }} />
+          <div style={hd}>{tr('dashboardtab.health_checks')}{' '}<span style={{ ...dim, fontWeight: 400, letterSpacing: 0 }}>{d.healthLine}</span><div style={{ flex: 1 }} />
             {v.parityBadge ? <ParityBadge {...v.parityBadge} testid="dash-parity" /> : null}
-            <button onClick={d.onRunChecks} style={btn}>{d.healthRows.length ? '↻ Re-run' : '▶ Run checks'}</button>
-            {d.onReport ? <button onClick={d.onReport} style={btn}>⤓ Report</button> : null}
+            <button onClick={d.onRunChecks} style={btn}>{d.healthRows.length ? tr('dashboardtab.re_run') : tr('dashboardtab.run_checks')}</button>
+            {d.onReport ? <button onClick={d.onReport} style={btn}>{tr('dashboardtab.report')}</button> : null}
           </div>
           <div style={body}>
-            {d.healthRows.length === 0 ? <Empty text="Schedule health not run yet. Run checks to score this schedule with the active metric set." /> : d.healthRows.map(r => (
+            {d.healthRows.length === 0 ? <Empty text={tr('dashboardtab.schedule_health_not_run_yet_run_checks')} /> : d.healthRows.map(r => (
               <div key={r.key} style={row} title={r.message}>
                 <Mark status={r.status} />
                 <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.title}</span>
@@ -69,9 +70,9 @@ export default function DashboardTab({ v }) {
           </div>
         </div>
         <div style={card} data-testid="dash-critical">
-          <div style={hd}>CRITICAL PATH <span style={{ ...dim, fontWeight: 400, letterSpacing: 0 }}>{d.critLine}</span><div style={{ flex: 1 }} /><button onClick={d.onOpenGantt} style={btn}>Gantt ▸</button></div>
+          <div style={hd}>{tr('dashboardtab.critical_path')}{' '}<span style={{ ...dim, fontWeight: 400, letterSpacing: 0 }}>{d.critLine}</span><div style={{ flex: 1 }} /><button onClick={d.onOpenGantt} style={btn}>{tr('dashboardtab.gantt')}</button></div>
           <div style={body}>
-            {d.critRows.length === 0 ? <Empty text="No zero-float activities." /> : d.critRows.map(r => (
+            {d.critRows.length === 0 ? <Empty text={tr('dashboardtab.no_zero_float_activities')} /> : d.critRows.map(r => (
               <div key={r.key} style={{ ...row, cursor: 'pointer' }} onClick={r.onClick}>
                 <span style={{ ...dim, color: '#D9482B', fontWeight: 700, minWidth: 44 }}>{r.id}</span>
                 <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
@@ -84,7 +85,7 @@ export default function DashboardTab({ v }) {
           <div style={{ ...card, flex: 1 }} data-testid="dash-milestones">
             <div style={hd}>{d.msLabel}</div>
             <div style={body}>
-              {d.msRows.length === 0 ? <Empty text="No milestones or WBS phases." /> : d.msRows.map(r => (
+              {d.msRows.length === 0 ? <Empty text={tr('dashboardtab.no_milestones_or_wbs_phases')} /> : d.msRows.map(r => (
                 <div key={r.key} style={{ ...row, cursor: r.onClick ? 'pointer' : 'default' }} onClick={r.onClick}>
                   <span style={{ width: 8, height: 8, borderRadius: 2, background: r.color, flex: 'none' }} />
                   <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
@@ -95,7 +96,7 @@ export default function DashboardTab({ v }) {
             </div>
           </div>
           <div style={{ ...card, flex: 'none' }} data-testid="dash-float">
-            <div style={hd}>FLOAT DISTRIBUTION</div>
+            <div style={hd}>{tr('dashboardtab.float_distribution')}</div>
             <div style={{ padding: '6px 12px 8px', display: 'flex', flexDirection: 'column', gap: 3 }}>
               {d.floatRows.map(r => (
                 <div key={r.key} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11 }}>
@@ -112,23 +113,23 @@ export default function DashboardTab({ v }) {
       {/* row 3 */}
       <div style={{ display: 'grid', gridTemplateColumns: '1.15fr 1fr 1fr', gap: 12, minHeight: 240, height: 280, flex: 'none' }}>
         <div style={card} data-testid="dash-resources">
-          <div style={hd}>RESOURCES <span style={{ ...dim, fontWeight: 400, letterSpacing: 0 }}>{d.resLine}</span></div>
+          <div style={hd}>{tr('dashboardtab.resources')}{' '}<span style={{ ...dim, fontWeight: 400, letterSpacing: 0 }}>{d.resLine}</span></div>
           <div style={body}>
-            {d.resRows.length === 0 ? <Empty text="No resources on this project." /> : d.resRows.map(r => (
+            {d.resRows.length === 0 ? <Empty text={tr('dashboardtab.no_resources_on_this_project')} /> : d.resRows.map(r => (
               <div key={r.key} style={row}>
                 <span style={{ width: 8, height: 8, borderRadius: 2, background: r.color, flex: 'none' }} />
                 <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
                 <Bar pct={r.utilPct} color={r.utilColor} />
                 <span style={{ ...dim, minWidth: 34, textAlign: 'right' }}>{r.util}</span>
-                <span style={{ ...dim, color: r.peakColor, minWidth: 64, textAlign: 'right' }}>peak {r.peak}/{r.cap}</span>
+                <span style={{ ...dim, color: r.peakColor, minWidth: 64, textAlign: 'right' }}>{tr('dashboardtab.peak', { peak: r.peak, cap: r.cap })}</span>
               </div>
             ))}
           </div>
         </div>
         <div style={card} data-testid="dash-scenarios">
-          <div style={hd}>SCENARIOS <span style={{ ...dim, fontWeight: 400, letterSpacing: 0 }}>{d.scenLine}</span><div style={{ flex: 1 }} /><button onClick={d.onOpenAgent} style={btn}>✦ Agent</button></div>
+          <div style={hd}>{tr('dashboardtab.scenarios')}{' '}<span style={{ ...dim, fontWeight: 400, letterSpacing: 0 }}>{d.scenLine}</span><div style={{ flex: 1 }} /><button onClick={d.onOpenAgent} style={btn}>{tr('dashboardtab.agent')}</button></div>
           <div style={body}>
-            {d.scenRows.length === 0 ? <Empty text="No scenarios yet. Accept an agent proposal to fork one." /> : d.scenRows.map(r => (
+            {d.scenRows.length === 0 ? <Empty text={tr('dashboardtab.no_scenarios_yet_accept_an_agent')} /> : d.scenRows.map(r => (
               <div key={r.key} style={{ ...row, cursor: 'pointer', background: r.active ? '#EFE6D4' : 'transparent' }} onClick={r.onClick}>
                 <span style={{ ...dim, color: r.active ? '#2F6B4F' : '#B3A88C', fontWeight: 700 }}>{r.active ? '●' : '○'}</span>
                 <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
@@ -138,9 +139,9 @@ export default function DashboardTab({ v }) {
           </div>
         </div>
         <div style={card} data-testid="dash-updates">
-          <div style={hd}>UPDATES <span style={{ ...dim, fontWeight: 400, letterSpacing: 0 }}>{d.updates.length} logged</span></div>
+          <div style={hd}>{tr('dashboardtab.updates')}{' '}<span style={{ ...dim, fontWeight: 400, letterSpacing: 0 }}>{tr('dashboardtab.logged', { length: d.updates.length })}</span></div>
           <div style={body}>
-            {d.updates.length === 0 ? <Empty text="No updates yet." /> : d.updates.map(u => (
+            {d.updates.length === 0 ? <Empty text={tr('dashboardtab.no_updates_yet')} /> : d.updates.map(u => (
               <div key={u.key} style={{ ...row, alignItems: 'flex-start' }}>
                 <span style={{ fontFamily: mono, fontSize: 9, fontWeight: 700, color: u.color, minWidth: 56 }}>{u.kind}</span>
                 <span style={{ flex: 1, minWidth: 0 }}>{u.title}<div style={{ ...dim, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{u.detail}</div></span>
