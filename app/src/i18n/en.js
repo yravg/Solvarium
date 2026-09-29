@@ -97,6 +97,8 @@ export default {
   'forensics.events_explain': '· events explain',
   'forensics.existing': 'existing',
   'forensics.export': 'Export',
+  'forensics.export_csv_title': 'Download as CSV',
+  'forensics.export_md_title': 'Download as a Markdown report',
   'forensics.export_workbook': '⤓ Export workbook',
   'forensics.export_xlsx': '⤓ Export .xlsx',
   'forensics.feeds_cpli_time_cost_and_risk_exposure': 'Feeds CPLI, Time–Cost and Risk exposure at',

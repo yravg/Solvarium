@@ -3,7 +3,7 @@ import './forensics.css';
 import { fxCaption } from './Compare.jsx';
 import { usePrepped, projectKey } from './useRevisions.js';
 import { ldDate, claimStatus, wdBetweenIso, loadRegister, saveRegister, blankRegister, eotRows } from '../../../analysis/forensics/eot.js';
-import { writeXlsx, download } from '../../../analysis/forensics/xlsx.js';
+import { writeXlsx, download, rowsCsv, rowsMd } from '../../../analysis/forensics/xlsx.js';
 import { dmy, dm, fin, wdDiff, finishIso, milestoneIds } from '../../../analysis/forensics/rev.js';
 import { EOT_REGISTER } from '../../../analysis/forensics/demo.js';
 import { tr } from '../../../i18n/index.js';
@@ -28,7 +28,7 @@ export function EotPanel({ ctx, reg, fc, last, onEdit, onExport }) {
   return (
     <div className="panel t-eot" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
       <div className="ph"><span className="lbl">{tr('forensics.contract_eot_register')}</span><span className="cap">{tr('forensics.read_only_to_schedule_calculations')}</span><div style={{ flexGrow: 1 }} />
-        <button className="btn sm" type="button" onClick={onEdit}>{tr('forensics.claim')}</button><button className="btn ghost sm" type="button" onClick={onExport}>{tr('forensics.export')}</button>
+        <button className="btn sm" type="button" onClick={onEdit}>{tr('forensics.claim')}</button><button className="btn ghost sm" type="button" onClick={() => onExport('xlsx')}>{tr('forensics.export')}</button><button className="btn ghost sm" type="button" title={tr('forensics.export_csv_title')} onClick={() => onExport('csv')}>.csv</button><button className="btn ghost sm" type="button" title={tr('forensics.export_md_title')} onClick={() => onExport('md')}>.md</button>
       </div>
       <div style={{ overflow: 'auto', minHeight: 0, flexShrink: 1 }}>
         <div className="r h" style={{ gridTemplateColumns: G, columnGap: 6, padding: '0 10px', letterSpacing: '.05em' }}><span>{tr('forensics.milestone')}</span><span>{tr('forensics.contract_date')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.eot_claimed')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.eot_awarded')}</span><span>{tr('forensics.notice_ref')}</span><span>{tr('forensics.time_bar')}</span></div>
@@ -87,7 +87,12 @@ export function useRegister(ctx) {
   const save = (r) => { setReg(r); if (!ctx.isDemo && !saveRegister(key, r)) ctx.toast(tr('forensics.could_not_save_the_register_in_this')); };
   return [reg, save];
 }
-export const exportRegister = (reg, name) => download((name || 'eot-register') + '.xlsx', writeXlsx([{ name: 'EoT register', rows: eotRows(reg) }]), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+export const exportRegister = (reg, fmt = 'xlsx', name = 'eot-register') => {
+  const rows = eotRows(reg);
+  if (fmt === 'csv') return download(name + '.csv', rowsCsv(rows), 'text/csv');
+  if (fmt === 'md') return download(name + '.md', `# ${tr('forensics.contract_eot_register')}\n\n` + rowsMd(rows), 'text/markdown');
+  download(name + '.xlsx', writeXlsx([{ name: 'EoT register', rows }]), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+};
 
 const EG = '70px minmax(0,1fr) 120px 128px 110px 30px';
 const CG = '28px 70px 70px 80px 80px 64px 64px 150px 30px';
@@ -148,7 +153,7 @@ export default function EotRegister({ ctx }) {
             {!reg.milestones.length ? <div className="foot">{tr('forensics.add_the_contract_milestones_with_the')}</div> : null}
           </div>
         </div>
-        <EotPanel ctx={ctx} reg={reg} fc={fc} last={demo ? null : last} onEdit={() => { if (!demo && reg.milestones.length) setMs(reg.milestones.length - 1, { claims: [...(reg.milestones[reg.milestones.length - 1].claims || []), { ev: 'EV-new', claimed: null, awarded: null, notice: '' }] }); }} onExport={() => exportRegister(reg)} />
+        <EotPanel ctx={ctx} reg={reg} fc={fc} last={demo ? null : last} onEdit={() => { if (!demo && reg.milestones.length) setMs(reg.milestones.length - 1, { claims: [...(reg.milestones[reg.milestones.length - 1].claims || []), { ev: 'EV-new', claimed: null, awarded: null, notice: '' }] }); }} onExport={(f) => exportRegister(reg, f)} />
       </div>
     </div>
   );
