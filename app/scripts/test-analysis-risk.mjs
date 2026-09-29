@@ -145,6 +145,7 @@ export { registerStore } from ${norm(join(here, '../src/analysis/risk/register.j
 export { isStale, projectChanged, cancelRun, saveInputs, savedInputs, riskState } from ${norm(join(here, '../src/views/analysis/risk/common.jsx'))};
 export { default as DataTab } from ${norm(join(here, '../src/views/DataTab.jsx'))};
 export { ImportReview } from ${norm(join(here, '../src/views/analysis/risk/Inputs.jsx'))};
+export { SsiTornado, EventTornado } from ${norm(join(here, '../src/views/analysis/risk/Results.jsx'))};
 export { uncertaintyToWorkbook, readUncertaintyWorkbook } from ${norm(join(here, '../src/io/xlsxGantt.js'))};`);
 const out = join(tmp, 'bundle.mjs');
 let M = null;
@@ -489,6 +490,20 @@ console.log('F27 results store after a reload (T-48-10)');
     'after a reload the Results screen shows the stored run of the open version (no session result)');
   ok(/300/.test(txt(fresh)) && /2026-09-30 08:15/.test(txt(fresh)) && p80 > 0, 'stored run lists iterations, run time and P-values from the results store');
   ok(old.includes('data-testid="risk-out-of-date"') && old.includes('risk-saved-run'), 'a stored run whose schedule changed stays visible under the out-of-date banner'); }
+
+console.log('F27 tornado clicks (T-48-11)');
+{ const calls = []; let an = { risk: { result: real } };
+  const tctx = makeAnalysisContext({ tab: 'risk', subState: { risk: 'results' }, go: (t, s) => calls.push('go:' + t + '/' + s), v: {}, E: null, project: P, cpm: solveCPM(P), datasetKey: 'custom', an,
+    setAn: (k, patch) => { an = { ...an, [k]: { ...an[k], ...patch } }; }, toast: () => {}, select: id => calls.push('select:' + id), showInGantt: (ids, l) => calls.push('gantt:' + ids.join(',')) });
+  const st0 = { ...tctx.an.risk, inputs, register: [], topN: 6 };
+  const bar = M.SsiTornado({ ctx: tctx, st: st0, res: real }).props.rows[0];
+  bar.onClick();
+  const id0 = bar.label.split(' ')[0];
+  ok(calls.join() === 'select:' + id0 + ',gantt:' + id0 && an.risk.focus === id0, 'duration tornado bar selects the activity and opens it in the Gantt (' + calls.join() + ')');
+  calls.length = 0;
+  const erows = M.EventTornado({ ctx: tctx, st: { ...st0, register: [{ id: 'R-1', title: 'Crane' }] }, res: re }).props.rows;
+  if (erows[0]) erows[0].onClick();
+  ok(erows.length > 0 && calls.join() === 'go:risk/register', 'risk-event tornado bar opens the risk register (' + calls.join() + ')'); }
 
 console.log('F25 ranges on the Data tab (T-46-01/04/07)');
 { const mem = new Map(); globalThis.localStorage = { getItem: k => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: k => mem.delete(k) };
