@@ -554,6 +554,16 @@ const p = E.buildConstruction();
   const before = E.solveCPM(p).makespan;
   const r = AT.answerAnalysis('Crash to least cost', { ...env, crash });
   check('analysis: crash returns a proposal, project unchanged', r.proposal && r.proposal.cuts.length > 0 && E.solveCPM(p).makespan === before && E.solveCPM(r.proposal.project).makespan < before);
+  {
+    const TM = await import('../src/analysis/timecost/model.js'), TC = await import('../src/analysis/timecost/costs.js');
+    const inp = TC.emptyInputs(); for (const a of p.activities.filter(a => a.dur >= 5)) inp.activities[a.id] = { slope: 3 };
+    TC.saveInputs('P', 'rev 01', inp);
+    const slopes = TM.crashSlopes({ isDemo: false, project: p, meta, startDate: '2024-07-01' });
+    const rs = AT.answerAnalysis('Crash to least cost', { ...env, crash: slopes });
+    check('analysis: crash slopes come from Project setup (slope 3, cap 20% of remaining)', slopes.length > 0 && slopes.every(c => c.slope === 3 && c.maxCutWd === Math.floor(p.activities.find(a => a.id === c.id).dur * 0.2 + 1e-9)) && rs.proposal && rs.proposal.cuts.length > 0);
+    const fs = await import('fs');
+    check('analysis: App and Reports agents read crash slopes from setup', /crash: ctx\.isDemo \? \[\] : crashSlopes\(ctx\)/.test(fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8')) && /crash: R\.real \? crashSlopes\(ctx\)/.test(fs.readFileSync(new URL('../src/views/analysis/reports/Reports.jsx', import.meta.url), 'utf8')));
+  }
   check('analysis: quality answer cites DCMA', /DCMA · rev 01/.test(AT.answerAnalysis('quality score', env).meta));
   const mo = AT.answerAnalysis('Show the monthly metrics', { isDemo: true, demo: RIVERSIDE });
   check('analysis: demo monthly cites the period and links Reports · Monthly', /Oct 2024/.test(mo.text[0]) && /SPI\(t\) 0\.89/.test(mo.text[1].b) && mo.ref.to.join('/') === 'reports/monthly');
