@@ -3,7 +3,7 @@ import { makeCalendar, solveCPM, buildConstruction } from '../src/engine/engine.
 import { unzipSync, strFromU8 } from 'fflate';
 import { scheduleOf } from '../src/analysis/quality/schedule.js';
 import { runGuards, findLoops, findOutOfSequence } from '../src/analysis/quality/integrity.js';
-import { runDcma14, constraintMap, drillRows, dcmaReportHtml } from '../src/analysis/quality/dcma14.js';
+import { runDcma14, constraintMap, drillRows, dcmaReportHtml, dcmaMarkdown, drillCsv } from '../src/analysis/quality/dcma14.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 import { LIBRARY, CATEGORIES, validateDef, validateFields, SCHEME_FORMAT, evaluate, libraryByCode, DCMA_MAP, presetScheme, exportScheme, importScheme, runScheme, composite, compile, schemeMarkdown } from '../src/analysis/quality/metrics.js';
 import { buildRibbon, cellActs, actsCsv, ribbonOrder, ribbonCsv, ribbonMarkdown } from '../src/analysis/quality/ribbon.js';
@@ -109,6 +109,13 @@ console.log('F07 drill-down and report');
   const s3 = strFromU8(z['xl/worksheets/sheet3.xml']);
   ok((s3.match(/<row /g) || []).length === 1 + drillRows(s, res.rows[2]).length, 'Excel row count matches the panel');
   ok(/<table>/.test(dcmaReportHtml({ name: 'x', rev: 'r', dataDate: 'd' }, res)), 'printable HTML report');
+  const md = dcmaMarkdown({ name: 'P-01', rev: 'R3', dataDate: '2026-09-01' }, res);
+  const tRows = md.split('\n').filter(l => /^\| \d+ \|/.test(l));
+  ok(md.includes('Project: P-01') && md.includes('Version: R3') && md.includes('Data date: 2026-09-01') && md.includes('Scheme: DCMA 14-point') && md.includes('## Thresholds used'), 'T-24-11: issue report header holds project, version, data date, scheme, thresholds');
+  ok(tRows.length === 14 && res.rows.every((r, i) => tRows[i].includes('| ' + r.fmt + ' |') && tRows[i].endsWith('| ' + r.result + ' |')), 'T-24-11: issue report table has 14 rows matching the ribbon');
+  const r3 = res.rows[2];
+  const dc = drillCsv(drillRows(s, r3));
+  ok(dc.split('\r\n')[0] === 'ID,Name,Calendar,EF,LF,Value' && dc.split('\r\n').length - 2 === drillRows(s, r3).length, 'T-24-11: drill-down CSV has one line per panel row');
 }
 
 console.log('F08/F09 metric library and schemes');
@@ -182,6 +189,7 @@ console.log("F05–F07 Quality screen");
   ok(hp.includes('data-testid="dcma-drill-all"') && hp.includes('Show all 30') && shown === 25, 'drill-down pages at 25 rows with "Show all 30" (' + shown + ' shown)');
   const few = render('quality', ctxOf('quality', mk([['A', 2, ''], ['B', 2, '']]), { an: { quality: { openRow: 1 } } }));
   ok(few.includes('data-testid="dcma-drill"') && !few.includes('dcma-drill-all'), 'a short drill-down has no paging');
+  ok(few.includes('data-testid="dcma-drill-csv"') && few.includes('data-testid="dcma-issue-report"') && few.includes('Issue report'), 'T-24-11: Issue report button and drill-down CSV button render');
   const h = render('quality', ctxOf('quality', null));
   ok(h.includes('data-testid="quality-screen"') && h.includes('A1070 AF after A1080 AS · FS') && h.includes("Screed drying") && /9(<!-- -->)? pass/.test(h), 'demo renders the artboard values');
   const p = buildConstruction();
