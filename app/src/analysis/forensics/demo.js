@@ -47,3 +47,73 @@ export const MOVEMENTS = [
   { id: 'A1260', name: 'Commissioning', was: '18/11/24', now: '22/11/24', dF: 4, dTF: -4 },
   { id: 'A1210', name: 'Roof sheeting', was: '11/10/24', now: '16/10/24', dF: 3, dTF: -3, wasId: 'A1205' },
 ];
+
+// ---- Windows artboard (F14 / F15)
+export const WINDOWS = [
+  { label: 'W1', dF: 0, pair: 'rev 01 → 02 · 31/07', P: 0, R: 0 },
+  { label: 'W2', dF: 2, pair: 'rev 02 → 03 · 15/08', P: 1, R: 1 },
+  { label: 'W3', dF: 1, pair: 'rev 03 → 04 · 30/08', P: 1, R: 0 },
+  { label: 'W4', dF: 2, pair: 'rev 04 → 05 · 13/09', P: 0, R: 2 },
+  { label: 'W5', dF: 1, pair: 'rev 05 → 06 · 30/09', P: 1, R: 0 },
+  { label: 'W6', dF: 5, pair: 'rev 06 → 07 · 15/10', P: 2, R: 3, flags: 1 },
+];
+const C = (id, name, ef, cls, x) => ({ id, name, efTxt: ef, cls: cls || '', ...x });
+export const PATHS = {
+  A: { label: 'rev 06', dd: '30/09/2024' }, B: { label: 'rev 07', dd: '15/10/2024' },
+  before: [C('A1120', 'Steel erection', 'EF 04/10 · TF 0', 'done'), C('A1205', 'Roof sheeting', 'EF 11/10 · TF 0'), C('A1160', 'MEP first fix', 'EF 25/10 · TF 0'),
+    C('A1200', 'Cladding', 'EF 01/11 · TF 0', 'out'), C('A1260', 'Commissioning', 'EF 18/11 · TF 0'), C('A1290', 'Documentation', 'EF 29/11 · TF 0'), C('M060', 'Handover', '29/11/2024 17:00', 'end')],
+  after: [C('A1210', 'Roof sheeting', 'EF 16/10 · TF 0', 'ren', { was: 'A1205' }), C('A1150', 'Roof drainage', 'EF 21/10 · TF 0', 'in'), C('A1160', 'MEP first fix', 'EF 31/10 · TF 0'),
+    C('A1220', 'MEP second fix', 'EF 14/11 · TF 0', 'in'), C('A1260', 'Commissioning', 'EF 22/11 · TF 0'), C('A1290', 'Documentation', 'EF 06/12 · TF 0'), C('M060', 'Handover', '06/12/2024 17:00', 'end', { up: true })],
+  summary: { entered: 'A1150, A1220', left: 'A1200 Cladding, TF now +2', completed: 'A1120', renumbered: 'A1205 → A1210', counts: [2, 1, 1, 1], volatility: '3 / 7' },
+};
+export const EROSION = [
+  { name: 'M040 Structure complete', contract: '25/10/2024 17:00', finA: '25/10/2024 17:00', tfA: 0, finB: '30/10/2024 17:00', tfB: -3, erosion: -3 },
+  { name: 'M050 Mechanical complete', contract: '15/11/2024 17:00', finA: '18/11/2024 17:00', tfA: -1, finB: '22/11/2024 17:00', tfB: -5, erosion: -4 },
+  { name: 'M060 Handover', contract: '29/11/2024 17:00', finA: '29/11/2024 17:00', tfA: 0, finB: '06/12/2024 17:00', tfB: -5, erosion: -5, bold: true },
+];
+export const CONCURRENCY = {
+  cap: 'W6 · two tagged events reach the longest path, 07/10 – 11/10/2024',
+  events: [
+    { id: 'EV-04', title: 'Instructed change · roof plant platform', line: 'tag: employer · via A1210 Roof sheeting · 01/10 – 15/10' },
+    { id: 'EV-05', title: 'Roof drainage crew shortfall', line: 'tag: contractor · via A1150 Roof drainage · 07/10 – 11/10' },
+  ],
+};
+export const HALFSTEP = {
+  w: 'W6', A: 'rev 06', B: 'rev 07', ref: 'rev 01 finish 21/11/2024',
+  bars: { a: 6, p: 2, r: 3, b: 11 }, aFin: '29/11/2024', sFin: '03/12/2024', bFin: '06/12/2024', progress: 2, revision: 3, total: 5,
+  rows: [
+    { name: 'M040 Structure', a: '25/10', s: '28/10', b: '30/10', progress: 1, revision: 2, total: 3 },
+    { name: 'M050 Mech. complete', a: '18/11', s: '20/11', b: '22/11', progress: 2, revision: 2, total: 4 },
+    { name: 'M060 Handover', a: '29/11', s: '03/12', b: '06/12', progress: 2, revision: 3, total: 5, bold: true },
+  ],
+  options: 'revision effect includes 1 scheduling-option change · retained logic → progress override · see Compare',
+};
+
+// ---- TIA artboard (F16 / F18)
+export const TIA_EVENT = {
+  id: 'EV-04', title: 'Roof plant platform', date: '2024-10-01', time: '09:30', source: 'SI-014 · site instruction · 01/10/2024', tag: 'employer', into: 'rev 06 · DD 30/09/2024 08:00 · W6',
+  fragnet: {
+    acts: [{ id: 'F-01', name: 'Design plant platform', dur: 4, cal: 'CAL-01 · 5d × 8h' }, { id: 'F-02', name: 'Fabricate platform steel', dur: 6, cal: 'CAL-01 · 5d × 8h' }, { id: 'F-03', name: 'Install platform', dur: 3, cal: 'CAL-02 · 5d × 8h' }],
+    links: [{ from: 'F-01', to: 'F-02', type: 'FS', lag: 0 }, { from: 'F-02', to: 'F-03', type: 'FS', lag: 0 }],
+    ties: [{ from: 'A1120', fromName: 'Steel erection', to: 'F-03', type: 'FS', lag: 0 }, { from: 'F-03', to: 'A1205', toName: 'Roof sheeting', type: 'FS', lag: 0 }],
+    snet: { act: 'F-01', iso: '2024-10-01' },
+  },
+};
+export const TIA_ROWS = [
+  { w: 'W2 · rev 02 → 03', ev: 'EV-01', title: 'Late access to north bay', into: 'rev 02', d: [2, 2, 2], sum: 2, saved: 'rev 02 · TIA EV-01' },
+  { w: 'W4 · rev 04 → 05', ev: 'EV-02', title: 'Late approval of cladding samples', into: 'rev 04', d: [1, 2, 2], sum: 4, saved: 'rev 04 · TIA EV-02' },
+  { w: 'W5 · rev 05 → 06', ev: 'EV-03', title: 'Utility diversion on access road', into: 'rev 05', d: [0, 1, 1], sum: 5, saved: 'rev 05 · TIA EV-03' },
+  { w: 'W6 · rev 06 → 07', ev: 'EV-04', title: 'Roof plant platform · SI-014', into: 'rev 06', d: [3, 4, 4], sum: 9, saved: 'rev 06 · TIA EV-04', cur: true },
+];
+export const TIA_FOOT = { observed: 11, explained: 9 };
+export const EOT_REGISTER = {
+  milestones: [
+    { id: 'M040', name: 'Structure', act: '', contract: '2024-10-25', ld: 'sectional LD', claims: [
+      { ev: 'EV-01', claimed: 2, awarded: 2, notice: 'N-002' }, { ev: 'EV-02', claimed: 1, awarded: 1, notice: 'N-004' }, { ev: 'EV-04', claimed: 3, awarded: null, notice: 'N-009' }] },
+    { id: 'M050', name: 'Mech. compl.', act: '', contract: '2024-11-15', ld: 'no LD · no claims', claims: [] },
+    { id: 'M060', name: 'Handover', act: '', contract: '2024-11-29', ld: 'whole-works LD', claims: [
+      { ev: 'EV-01', claimed: 2, awarded: 2, notice: 'N-002' }, { ev: 'EV-02', claimed: 2, awarded: 2, notice: 'N-004' },
+      { ev: 'EV-03', claimed: 1, awarded: 0, notice: 'N-007', noticeDays: 41, limitDays: 28 }, { ev: 'EV-04', claimed: 4, awarded: null, notice: 'N-009' }] },
+  ],
+  forecast: { M060: '2024-12-06', M040: '2024-10-30' },
+};
