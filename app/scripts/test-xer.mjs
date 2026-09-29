@@ -4,7 +4,7 @@
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { P6_DIR, clientFixture } from './fixtures.mjs';
-import { parseXER, xerToProject, projectToXER, roundTrip, decodeXERBytes, parseCalendarData } from '../src/io/xer.js';
+import { parseXER, xerToProject, projectToXER, roundTrip, diffProjects, decodeXERBytes, parseCalendarData } from '../src/io/xer.js';
 
 let fail = 0, pass = 0;
 const ok = (cond, msg) => { if (cond) pass++; else fail++; console.log((cond ? 'PASS  ' : 'FAIL  ') + msg); };
@@ -304,6 +304,70 @@ function compareP6(project, meta, cpm, legacy = null) {
   ok(A.activities.some(a => a.cstr) && JSON.stringify(A.activities.map(a => [a.cstr || null, a.status || null])) === JSON.stringify(B.activities.map(a => [a.cstr || null, a.status || null])), 'accelerated XER round trip: constraints and statuses unchanged');
   ok(Object.keys(cuts).length > 0 && out.patched === Object.keys(cuts).length && A.activities.every(a => rem(B, a.id) === rem(A, a.id) - (cuts[a.id] || 0)), 'accelerated XER round trip: only planned activities shorter, by exactly the planned days (' + Object.keys(cuts).length + ')');
   ok(out.check.ok, 'accelerated XER round trip: self-check passes');
+}
+
+// ---------------------------------------------------------------- version round trips (F03 fidelity)
+// Each kind of saved version is exported and re-imported; every activity must come back the same.
+console.log('\n— version round trips: in progress, complete, hour durations, calendar exceptions, proposal-built —');
+{
+  const { proposeCleanse, applyProposals } = await import('../src/analysis/quality/cleanse.js');
+  const base = E.buildConstruction();
+  const clone = (p) => ({ ...p, calendars: { ...p.calendars }, activities: p.activities.map(a => ({ ...a, preds: (a.preds || []).map(x => ({ ...x })) })) });
+  const pick = (p) => p.activities.map(a => [a.id, a.status || 'NotStart', a.actStart ?? '', a.actFinish ?? '', a.remain ?? '', a.dur].join(',')).join('|');
+  const trip = (p, opts = {}) => { const x = projectToXER(p, E.solveCPM(p), { start: '2024-07-15', ...opts }); return { x, back: xerToProject(x) }; };
+  const days = (p) => { const c = E.solveCPM(p); return c.makespan; };
+
+  // in progress + complete: statuses, actual start and finish, remaining duration and data date
+  const prog = clone(base); prog.dataDate = 12;
+  const [a1, a2, a3] = prog.activities;
+  Object.assign(a1, { status: 'Complete', actStart: 0, actFinish: 0 });
+  Object.assign(a2, { status: 'Complete', actStart: 0, actFinish: 5 });
+  Object.assign(a3, { status: 'Active', actStart: 5, remain: 2 });
+  const P = trip(prog);
+  ok(pick(P.back.project) === pick(prog), 'in-progress version: status, actuals and remaining duration identical after re-import');
+  ok(P.back.project.activities.filter(a => a.status === 'Complete').map(a => a.id).join() === 'A1,A2' && P.back.project.activities.find(a => a.id === 'A3').status === 'Active', 'complete and in-progress activities keep their status');
+  ok(P.back.project.dataDate === 12, 'data date identical after re-import (' + P.back.project.dataDate + ')');
+  const done = clone(base); done.dataDate = days(base) + 1;
+  const cd = E.solveCPM(base);
+  for (const a of done.activities) Object.assign(a, { status: 'Complete', actStart: cd.S[a.id], actFinish: cd.F[a.id] });
+  const D = trip(done);
+  ok(pick(D.back.project) === pick(done) && D.back.project.activities.every(a => a.status === 'Complete'), 'complete version: every activity comes back Complete with its actual dates');
+
+  // calendar exceptions: a weekday holiday and a worked Saturday survive on the calendar
+  const exc = clone(base), w = exc.calendars.wd5;
+  exc.calendars.wd5 = Object.assign(E.makeCalendarWithExceptions(w.id, w.name, w.week, w.day0, w.horizon, [9], [12]), { exceptions: [9], workExceptions: [12] });
+  const X = trip(exc);
+  const bc = X.back.project.calendars[X.back.project.activities.find(a => a.id === 'A2').cal];
+  ok(bc.isWork[9] === 0 && bc.isWork[12] === 1 && bc.isWork[8] === 1 && bc.isWork[13] === 0, 'calendar exceptions identical after re-import (holiday day 9, worked day 12)');
+  ok(days(X.back.project) === days(exc), 'calendar-exception version: same project finish (' + days(exc) + ' d)');
+
+  // hour durations: a 7.5 h task edited in the XER survives a re-export against its source file
+  const T = '\t', R = String.fromCharCode(13) + String.fromCharCode(10);
+  const lines = trip(base).x.split(R); let fields = null;
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].startsWith('%T')) fields = lines[i].slice(3).trim() === 'TASK' ? [] : null;
+    else if (fields && lines[i].startsWith('%F')) fields = lines[i].split(T).slice(1);
+    else if (fields && fields.length && lines[i].startsWith('%R')) {
+      const v = lines[i].split(T).slice(1);
+      if (v[fields.indexOf('task_code')] === 'A2') { v[fields.indexOf('target_drtn_hr_cnt')] = '7.5'; v[fields.indexOf('remain_drtn_hr_cnt')] = '7.5'; lines[i] = '%R' + T + v.join(T); }
+    }
+  }
+  const hx = lines.join(R), H = xerToProject(hx);
+  const hout = parseXER(projectToXER(H.project, null, { start: H.meta.day0, source: hx, taskIdMap: H.meta.taskIdMap }));
+  const hrow = hout.tables.TASK.rows.find(r => r.task_code === 'A2');
+  ok(hrow && hrow.target_drtn_hr_cnt === '7.5' && hrow.remain_drtn_hr_cnt === '7.5', 'hour-duration version: 7.5 h duration written back exactly (' + (hrow && hrow.target_drtn_hr_cnt) + ' h)');
+
+  // proposal-built: cleanse proposals applied, one inserted activity and a bridged link
+  const r = proposeCleanse(base, E.solveCPM(base), { startDate: '2024-07-15' });
+  const built = clone(applyProposals(base, r.props).project);
+  const tail = built.activities[built.activities.length - 1], prev = built.activities[built.activities.length - 2];
+  built.activities.splice(built.activities.length - 1, 0, { id: 'NEW1', name: 'Inserted by proposal', dur: 3, preds: [{ id: prev.id, type: 'FS', lag: 0 }], req: {}, cal: prev.cal, wbs: prev.wbs || '' });
+  tail.preds = [...tail.preds.filter(x => x.id !== prev.id), { id: 'NEW1', type: 'FS', lag: 0 }];
+  const B = trip(built), dB = diffProjects(built, B.back.project);
+  ok(dB.ok, 'proposal-built version: activities, durations and links identical after re-import ' + JSON.stringify(dB.mismatches));
+  ok(B.back.project.activities.some(a => a.id === 'NEW1') && B.back.project.activities.find(a => a.id === tail.id).preds.some(x => x.id === 'NEW1'), 'inserted activity and its bridged link are in the export');
+  ok(days(B.back.project) === days(built), 'proposal-built version: exported finish equals the SchedMate finish (' + days(built) + ' d)');
+  ok(pick(base) === pick(E.buildConstruction()), 'export leaves the source version unchanged');
 }
 
 console.log('\n— measured —');
