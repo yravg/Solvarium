@@ -24,17 +24,17 @@ double-click.
 
 ## Tests
 
-Eleven suites must stay green; `app/README.md` lists them. CI
-(`.github/workflows/test.yml`) runs all eleven plus the build on every push to
+Fifteen suites must stay green; `docs/TESTS.md` maps each one. CI
+(`.github/workflows/test.yml`) runs all fifteen plus the build on every push to
 `main` and on pull requests. `app/package.json` holds more `test:*` area
 suites (analysis, forensics, reports and others) that run on a laptop only.
 Real P6 and Excel client files are read from `AIRL_P6_DIR` on the owner's
 machine only; the suites skip them when missing.
 
-To run the eleven CI suites from `app/`:
+To run the fifteen CI suites from `app/`:
 
 ```bash
-for s in engine agent timeline xer spider xlsx progress projects arcl agent-sessions shell; do npm run test:$s || break; done
+for s in engine agent timeline xer spider xlsx progress projects arcl agent-sessions shell cpm-minutes server server-auth server-ai; do npm run test:$s || break; done
 ```
 
 To see the Riverside Depot demo: open http://localhost:33033, go to the
@@ -42,6 +42,12 @@ Projects tab, open the **Demos** shelf and pick **Riverside Depot — new build*
 
 ## Where to read next
 
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — engine, agent, io and store
+  boundaries, and which features need the dev server
+- [docs/TESTS.md](docs/TESTS.md) — every test suite, what it covers and how to
+  run it
+- [docs/RELEASE.md](docs/RELEASE.md) — build, offline checks and tagging a
+  release
 - `app/README.md` — features, tests and single-file build
 - `CLAUDE.md` — short project context and invariants
 - `HANDOFF.md` — design decisions and history
