@@ -53,3 +53,23 @@ export function trendSeries(revs0, contractIso) {
   const curve = blF.map((x, k) => ({ t: x.t, n: k + 1 }));
   return { basis: 'activity-count basis' /* ponytail: cost S-curve waits for loaded cost (F42) */, baseline: BL.label, blStart, blFin, contract, contractFromRegister: !!contractIso, finishId: fid, total: blF.length, curve, points };
 }
+
+// T-35-07 · Per-version trend snapshot, stored as the 'trend-snapshot' record of each Projects store version
+// (not carried: every version keeps its own). Only baseline-independent facts, so BEI, SPI(t), CPLI and
+// volatility can be recomputed against any baseline or contract date without re-solving old versions.
+// → { id: 1, v: 1, label, dataDate, startDate, finishId, finish (ISO), total, complete, critical: [ids], cost (sum | null = not cost-loaded) }
+export const SNAPSHOT_KIND = 'trend-snapshot';
+export function trendSnapshot(rev0) {
+  const r = prep(rev0), acts = r.project.activities.filter(a => !isLOE(a)), f = finishActivity(r);
+  const cost = acts.reduce((s, a) => s + (a.cost > 0 ? a.cost : 0), 0);
+  return { id: 1, v: 1, label: r.label, dataDate: dataDateIso(r), startDate: r.startDate, finishId: f, finish: finishIso(r, f), total: acts.length,
+    complete: acts.filter(isDone).length, critical: acts.filter(a => { const t = tfWd(r, a.id); return t != null && t <= 0; }).map(a => a.id), cost: cost > 0 ? cost : null };
+}
+// Stored snapshot of version cid, else built from rev and stored. fresh: rebuild (the open version, which still changes).
+// store = Projects store (sync record calls). An archived project cannot be written: the snapshot is returned unstored.
+export function versionSnapshot(store, cid, rev, { fresh = false } = {}) {
+  const have = fresh ? null : store.loadRecords(cid, SNAPSHOT_KIND).find(x => x.v === 1);
+  if (have) return have;
+  const s = trendSnapshot(rev);
+  try { return store.saveRecord(cid, SNAPSHOT_KIND, s); } catch { return s; }
+}
