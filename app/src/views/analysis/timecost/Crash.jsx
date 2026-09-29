@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { wdBetween } from '../../../engine/engine.js';
-import { idxDate, dateIdx, k, opsOf, replay, listScenarios, saveScenario, logRows } from '../../../analysis/timecost/model.js';
+import { idxDate, dateIdx, k, replay, listScenarios, saveScenario, scenarioRecord, logRows } from '../../../analysis/timecost/model.js';
 import { crashModel } from '../../../analysis/timecost/crash.js';
 import { priceProject, ldAvoided } from '../../../analysis/timecost/costs.js';
 import { useCrash } from './useCrash.js';
@@ -40,8 +40,7 @@ export default function Crash({ ctx }) {
   const hard = hist.length === 1 && cur.stop && /hard constraint/.test(cur.stop);
 
   const saveSc = () => {
-    const sc = { id: 'cs-' + Date.now(), name: tr('timecost.crash_wd', { wd: now.wd, v1: now.total == null ? 'no cost' : k(now.total) }), createdAt: new Date().toISOString(), rev: mo.rev,
-      inputs: mo.inputs, ops: opsOf(cur), softened: cur.softened && cur.softened.length > 0, end: now.end, wd: now.wd, total: now.total };
+    const sc = scenarioRecord({ name: tr('timecost.crash_wd', { wd: now.wd, v1: now.total == null ? 'no cost' : k(now.total) }), rev: mo.rev, inputs: mo.inputs, state: cur });
     saveScenario(mo.projectId, sc, mo.cid);
     ctx.toast && ctx.toast(tr('timecost.saved_scenario', { name: sc.name }));
   };

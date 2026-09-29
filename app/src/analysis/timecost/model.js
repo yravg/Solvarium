@@ -82,6 +82,20 @@ export function replay(model, ops, softened) {
   for (const o of ops) s = o.type === 'manual' ? model.manual(s, o.id, o.days) : model.step(s);
   return s;
 }
+// Projects-store record shapes of the Time–Cost area (kind → rows, one list per version):
+//   'setup'          one row (id 1, carried): the costs.js emptyInputs() fields + rev, audit[], entered, reviewed
+//   'crash-scenario' { id, name, createdAt, rev, inputs, ops, softened, result, end, wd, total } (carried)
+//   result (a time–cost result) = { normal: point, now: point, steps }
+//   point = { wd, end, calDays, direct, indirect, total } (money null when unpriced, never 0)
+const point = (r) => ({ wd: r.wd, end: r.end, calDays: r.calDays ?? null, direct: r.direct ?? null, indirect: r.indirect ?? null, total: r.total ?? null });
+export const tcResult = (state) => ({ normal: point(state.log[0]), now: point(state.log[state.log.length - 1]), steps: state.log.length - 1 });
+/** Crash scenario record from a crash state; replay(model, ops, softened) rebuilds the state. */
+export function scenarioRecord({ id, name, createdAt, rev, inputs, state }) {
+  if (!String(name || '').trim()) throw new Error('Scenario name is required');
+  const result = tcResult(state);
+  return { id: id || 'cs-' + Date.now(), name: String(name).trim(), createdAt: createdAt || new Date().toISOString(), rev: rev ?? null, inputs,
+    ops: opsOf(state), softened: !!(state.softened && state.softened.length), result, end: result.now.end, wd: result.now.wd, total: result.now.total };
+}
 // With a store version (cid) scenarios are 'crash-scenario' records of that version, carried forward; else localStorage.
 const SC = 'crash-scenario';
 export function listScenarios(projectId, cid) {
