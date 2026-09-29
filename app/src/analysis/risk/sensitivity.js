@@ -155,6 +155,16 @@ export function confidenceResults(r, { targets = {}, bins = 24, top = 10 } = {})
   };
 }
 
+// Markdown table of a confidence record (T-48-09): one row per tracked finish with P10–P90 dates, P50/P80 cost
+// and the chance of meeting its target. fmt turns an engine day into a date string.
+export function confidenceMd(cr, { fmt = t => String(t), title = 'Confidence results' } = {}) {
+  const pc = p => (p == null ? '—' : Math.round(p * 100) + ' %'), c = x => (x == null ? '—' : Math.round(x).toLocaleString('en-GB'));
+  const lines = [`# ${title}`, '', `${cr.iterations} iterations · seed ${cr.seed}${cr.fingerprint ? ' · #' + cr.fingerprint : ''}`, '',
+    '| Finish | P10 | P50 | P80 | P90 | Cost P50 | Cost P80 | Target | P(meet) |', '|---|---|---|---|---|---|---|---|---|'];
+  for (const r of cr.rows) lines.push(`| ${String(r.name).replace(/\|/g, '/')} | ${[10, 50, 80, 90].map(q => fmt(r.p[q])).join(' | ')} | ${r.cost ? c(r.cost[50]) : '—'} | ${r.cost ? c(r.cost[80]) : '—'} | ${r.target == null ? '—' : fmt(r.target + 1)} | ${pc(r.probTarget)} |`);
+  return lines.join('\n') + '\n';
+}
+
 // Criticality record of a run, schema criticality.v1: per-activity index, driving paths ranked by share with
 // deterministic float (wd) and the hidden-critical flag, merge-bias points, mode, iteration count and data date.
 export function criticalityResults(r, { mode = 'pre', dataDate = null, hiddenAt = 0.1 } = {}) {
