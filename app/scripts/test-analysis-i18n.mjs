@@ -66,7 +66,7 @@ console.log('screens in Indonesian');
 const tmp = mkdtempSync(join(here, '../node_modules/.an-i18n-'));
 const fwd = (p) => JSON.stringify(join(here, p).split(String.fromCharCode(92)).join('/'));
 writeFileSync(join(tmp, 'entry.jsx'), `export { REGISTRY, default as Shell } from ${fwd('../src/views/analysis/Shell.jsx')};
-export { setLocale, getLocale } from ${fwd('../src/i18n/index.js')};
+export { setLocale, getLocale, loadTable, loadError, TABLES, tr } from ${fwd('../src/i18n/index.js')};
 export { default as Coverage } from ${fwd('../src/views/TranslationCoverage.jsx')};
 export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';`);
@@ -106,6 +106,22 @@ console.log('translation coverage (T-17-03)');
 M.setLocale('ja');
 ok(render('assurance', 'parity').includes('Parity passed'), 'a locale without a table falls back to English');
 M.setLocale('en');
+
+console.log('on-demand table loader (T-17-07)');
+{
+  let calls = 0;
+  const fr = await M.loadTable('fr', async () => { calls++; return { default: { 'shell.language': 'Langue' } }; });
+  M.setLocale('fr');
+  ok(fr && M.TABLES.fr === fr && M.tr('shell.language') === 'Langue' && M.tr('shell.english_fallback') === en['shell.english_fallback'] && M.loadError('fr') === null, 'a loaded table is used; its missing keys fall back to English');
+  await M.loadTable('fr', async () => { calls++; return {}; });
+  ok(calls === 1, 'a table loads once');
+  const ru = await M.loadTable('ru', async () => { throw new Error('network down'); });
+  M.setLocale('ru');
+  const h = render('assurance', 'parity');
+  ok(ru === null && M.loadError('ru') === 'network down' && h.includes('table failed to load') && h.includes('network down') && h.includes('Parity passed'), 'a failed load names the reason in the picker and the screens stay in English');
+  ok(await M.loadTable('ja') === null && M.loadError('ja') === null, 'a locale with no table yet is English fallback, not an error');
+  delete M.TABLES.fr; M.setLocale('en');
+}
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
