@@ -210,6 +210,9 @@ const withDates = (spec, net, res, tweak = {}) => ({
   ok(fri.state === 'passed', 'a stored Tue 17:00 equals our Wed 08:00 (same working moment)');
   const stale = runParity(xer(withDates(base, n0, r0, { C: { early_start_date: '2024-10-11 08:00' } })));
   ok(stale.state === 'rejected' && /reschedule/.test(stale.reason), 'stored start before the data date: rejected, not scored');
+  const noLate = { late_start_date: '', late_end_date: '', total_float_hr_cnt: '' };
+  const spider = runParity(xer(withDates(base, n0, r0, Object.fromEntries(base.tasks.map(t => [t.code, noLate])))));
+  ok(spider.state === 'rejected' && /not scheduled by P6/.test(spider.reason), 'no late dates or float anywhere (Spider export): rejected, not scored');
   ok(parityFor(good).state === 'passed' && parityFor(good) === parityFor(good), 'parityFor caches on the text');
   const ad = analysisDates({ source: { xer: good }, project: null });
   ok(ad.source === 'xer' && ad.rows.length === 5 && ad.byCode.get('B').TFh === 0 && ad.parity.state === 'passed', 'analysisDates on an XER source: rows, float in hours, parity');
