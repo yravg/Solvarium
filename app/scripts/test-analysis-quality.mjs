@@ -14,11 +14,16 @@ import { HEADLINE, DEFAULT_WEIGHTS, maturity, compositeOf, buildScorecard, heade
 import * as E from '../src/engine/engine.js';
 import { makeAnalysisContext } from '../src/analysis/context.js';
 import { build } from 'esbuild';
-import { mkdtempSync, writeFileSync, rmSync } from 'fs';
+import { mkdtempSync, writeFileSync, rmSync, readFileSync } from 'fs';
+import { execFileSync } from 'child_process';
 import { join, dirname } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 
 let fails = 0;
+// Optional suite filter: node test-analysis-quality.mjs guards|dcma|metrics|scorecard|ribbon|cleanse|benchmark
+// (npm run test:guards, test:metrics, test:scorecard, test:cleanse). No argument runs everything.
+const only = process.argv[2] || '';
+const sec = (title, ...tags) => { if (only && !tags.includes(only)) return false; console.log(title); return true; };
 export const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 
 // Tiny project builder: rows [id, dur, preds 'A,B:SS+2', extra]
@@ -29,8 +34,7 @@ export function mk(rows, extra = {}) {
     activities: rows.map(([id, dur, preds, x]) => ({ id, name: 'Act ' + id, dur, preds: P(preds), req: {}, cal: 'wd5', ...(x || {}) })), ...extra };
 }
 
-console.log('F05 integrity guards');
-{
+if (sec('F05 integrity guards', 'guards')) {
   const loop = mk([['A', 0, ''], ['B', 3, 'A,D'], ['C', 2, 'B'], ['D', 2, 'C'], ['E', 0, 'D']]);
   const g = runGuards(loop);
   ok(g.blocked && g.blocked.reason === 'circular logic', 'loop blocks scoring');
@@ -58,8 +62,7 @@ console.log('F05 integrity guards');
   ok(oe2.start === 'A' && oe2.finish === 'C' && oe2.noSucc.join() === 'B', 'open ends without milestones: first and last in file order exempt');
 }
 
-console.log('F06 DCMA 14-point');
-{
+if (sec('F06 DCMA 14-point', 'dcma')) {
   // 10 activities, one Start-On-or-After (soft) and one Start On (hard); a lag, an SS link, a long task.
   const p = mk([
     ['S', 0, ''], ['A', 5, 'S', { cstr: { type: 'SNET', day: 3 } }], ['B', 5, 'A', { cstr: { type: 'SO', day: 14 } }], ['C', 60, 'A'],
@@ -93,8 +96,7 @@ console.log('F06 DCMA 14-point');
   ok(b.num === 2 && b.den === 3 && b.fmt === '0.67', 'BEI 2/3');
 }
 
-console.log('F07 drill-down and report');
-{
+if (sec('F07 drill-down and report', 'dcma')) {
   const p = buildConstruction();
   const s = scheduleOf(p, solveCPM(p));
   const res = runDcma14(s);
@@ -119,8 +121,7 @@ console.log('F07 drill-down and report');
   ok(dc.split('\r\n')[0] === 'ID,Name,Calendar,EF,LF,Value' && dc.split('\r\n').length - 2 === drillRows(s, r3).length, 'T-24-11: drill-down CSV has one line per panel row');
 }
 
-console.log('F08/F09 metric library and schemes');
-{
+if (sec('F08/F09 metric library and schemes', 'metrics')) {
   ok(LIBRARY.length === 44 && CATEGORIES.every(c => LIBRARY.some(m => m.cat === c)), '44 metrics in 9 categories');
   ok(LIBRARY.every(m => validateDef(m) === null), 'every library definition validates');
   // A project with baseline, progress, resources and a deadline so all 14 checks compute.
@@ -182,8 +183,7 @@ export const render = (key, ctx) => { try { return M.renderToString(M.createElem
 export const ctxOf = (sub, project, extra) => makeAnalysisContext({ tab: 'assurance', subState: { assurance: sub }, go: () => {}, v: {}, E, project, cpm: project ? solveCPM(project) : null,
   startDate: '2024-06-03', datasetKey: project ? 'custom' : 'construction', realMeta: { name: 'Test', rev: 'Update 1' }, an: {}, setAn: () => {}, toast: () => {}, ...extra });
 
-console.log("F05–F07 Quality screen");
-{
+if (sec("F05–F07 Quality screen", 'dcma', 'guards')) {
   const many = mk(Array.from({ length: 30 }, (_, i) => ['M' + String(i).padStart(2, '0'), 2, '']));
   const hp = render('quality', ctxOf('quality', many, { an: { quality: { openRow: 1 } } }));
   const shown = (hp.match(/data-testid="dcma-drill"[\s\S]*/)[0].match(/>M\d\d</g) || []).length;
@@ -204,8 +204,7 @@ console.log("F05–F07 Quality screen");
   ok(oh.includes('1 override') && oh.includes('≤ 99%'), 'saved threshold shows as override');
 }
 
-console.log('F08/F09 Metrics screen');
-{
+if (sec('F08/F09 Metrics screen', 'metrics')) {
   const h = render('metrics', ctxOf('metrics', null));
   ok(h.includes('data-testid="metrics-screen"') && h.includes('10.3% · 3/29') && h.includes('78.0') && h.includes('showing 20 of 44') && h.includes('FL1 · High float'), 'demo renders the artboard values');
   const bag = { quality: {} };
@@ -223,8 +222,7 @@ console.log('F08/F09 Metrics screen');
   ok(csv.split('\r\n')[0] === 'ID,Name,WBS,Value,Start,Finish,TF wd' && csv.includes('"Pour, slab ""B"""') && csv.endsWith('\r\n'), 'T-26-03: drill CSV header and quoting');
 }
 
-console.log('metric sets store (T-27-06, T-27-08, T-26-08)');
-{
+if (sec('metric sets store (T-27-06, T-27-08, T-26-08)', 'metrics')) {
   const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), m }; };
   const st = mem();
   let lib = loadSchemes(st);
@@ -253,8 +251,7 @@ console.log('metric sets store (T-27-06, T-27-08, T-26-08)');
   ok(h.includes('data-testid="metric-set-picker"') && h.includes('Save as set') && h.includes('data-testid="metric-set-delete"'), 'Metrics view shows the metric set picker');
 }
 
-console.log('F10 scorecard');
-{
+if (sec('F10 scorecard', 'scorecard')) {
   ok(Object.values(DEFAULT_WEIGHTS).reduce((a, b) => a + b, 0) === 100 && HEADLINE.length === 12, '12 headline checks, weights sum to 100');
   ok(maturity(39.9).code === 'L1' && maturity(40).code === 'L2' && maturity(65).code === 'L3' && maturity(80).code === 'L4' && maturity(90).code === 'L5', 'maturity cut-offs 40 / 65 / 80 / 90');
   const rows = [{ no: 1, result: 'pass' }, { no: 2, result: 'warn' }, { no: 3, result: 'fail' }, { no: 11, result: 'n/c' }];
@@ -274,8 +271,7 @@ console.log('F10 scorecard');
   ok(r.includes('data-testid="scorecard-reading"') && (r.match(/data-testid="headline-\d+"/g) || []).length === 12 && !r.includes('RVS-30'), 'real project: 12 computed headline cards');
 }
 
-console.log('F11 ribbon');
-{
+if (sec('F11 ribbon', 'ribbon')) {
   const p = buildConstruction();
   const s = scheduleOf(p, solveCPM(p));
   const r = buildRibbon(s, presetScheme('DCMA'), { axis: 'wbs', startDate: '2024-06-03', rev: 'Update 1' });
@@ -315,8 +311,7 @@ console.log('F11 ribbon');
   ok(rr.includes('data-testid="ribbon-LG3"') && !rr.includes('MEP first fix') && rr.includes('Update 1') && rr.includes('Lags fail in'), 'real project: computed ribbon and reading');
 }
 
-console.log('F19 cleanse');
-{
+if (sec('F19 cleanse', 'cleanse')) {
   // S start · B lead into C · C lag into D · E hard SO · F open end · G long · Z finish with FNLT (kept) · X done with MSO (excluded)
   const p = mk([['S', 0, ''], ['B', 6, 'S'], ['C', 4, 'B-2'], ['D', 3, 'C+5'], ['E', 2, 'D', { cstr: { type: 'SO', day: 30 } }], ['F', 3, 'S'],
     ['G', 60, 'S'], ['X', 2, 'S', { status: 'Complete', actStart: 0, actFinish: 2, cstr: { type: 'MSO', day: 0 } }], ['Z', 0, 'E,G,X', { cstr: { type: 'FNLT', day: 20 } }]]);
@@ -348,8 +343,7 @@ console.log('F19 cleanse');
   ok(byRule.size > 0 && bulkOk, 'per-rule bulk Accept all N / Reject all N on every rule with pending proposals (' + [...byRule].map(([k, n]) => k + ' ' + n).join(', ') + ')');
 }
 
-console.log('analysis header score');
-{
+if (sec('analysis header score', 'scorecard')) {
   const p = buildConstruction(), cpm = solveCPM(p);
   const h = headerScore(p, cpm), sc = buildScorecard(scheduleOf(p, cpm), {});
   ok(h && !h.blocked && Math.abs(h.score - sc.score) < 1e-9 && h.level === maturity(sc.score).code, 'header score equals the scorecard composite and its maturity level (' + h.score.toFixed(1) + ' ' + h.level + ')');
@@ -359,8 +353,7 @@ console.log('analysis header score');
   ok(headerScore(loop, {}).blocked && headerScore(null, null) === null, 'loop: not scored; no project: no score');
 }
 
-console.log('F33 benchmark');
-{
+if (sec('F33 benchmark', 'benchmark')) {
   const p = buildConstruction();
   const s = scheduleOf(p, solveCPM(p));
   const { values } = benchValues(s);
@@ -399,6 +392,55 @@ console.log('F33 benchmark');
   ok(h.includes('data-testid="bench-import"') && h.includes('data-testid="benchmark-screen"') && h.includes('3 of 9 in bottom quartile') && h.includes('1.2 · 2.8 · 5.1 %') && h.includes('Demo · Warehouse A') && h.includes('14 of 22'), 'demo renders the artboard values');
   const rr = render('benchmark', ctxOf('benchmark', buildConstruction()));
   ok(rr.includes('The library is empty') && rr.includes('0 of 0') && (rr.match(/data-testid="bench-[a-z]+"/g) || []).length >= 9, 'real project with an empty library: positions shown, seed offered');
+}
+
+if (sec('shipped datasets (Riverside Depot, j301_1, j1201_1, j12051_2)', 'guards', 'metrics')) {
+  const sm = readFileSync(join(here, '../public/uploads/j12051_2.sm'), 'utf8');
+  const ds = { 'Riverside Depot': buildConstruction(), j301_1: E.buildJ30(), j1201_1: E.buildJ120(), j12051_2: E.buildFromSMText(sm, 'j12051_2.sm') };
+  for (const [k, p] of Object.entries(ds)) {
+    const s = scheduleOf(p, solveCPM(p));
+    const g = runGuards(p);
+    ok(!g.blocked && g.loops.length === 0, k + ': guards report no loop');
+    const d = runDcma14(s);
+    const same = d.rows.every(r => { const e = evaluate(libraryByCode.get(DCMA_MAP[r.no]), s); return r.result === 'n/c' ? e.result === 'n/c' : r.key === 'cpt' ? e.value === r.value : r.key === 'cpli' ? Math.abs(e.value - r.value) < 1e-9 : e.num === r.num && (e.den == null || e.den === r.den); });
+    ok(same, k + ': DCMA metric set gives the same count and result as the DCMA-14 check on every row');
+    const a = runScheme(presetScheme('DCMA'), s), b = runScheme(presetScheme('DCMA'), scheduleOf(p, solveCPM(p)));
+    ok(a.composite != null && a.composite >= 0 && a.composite <= 100 && a.composite === b.composite, k + ': DCMA scheme scores 0–100, same on a re-run (' + a.composite.toFixed(1) + ')');
+  }
+}
+
+if (sec('empty project', 'metrics')) {
+  const e = mk([]);
+  const run = runScheme(presetScheme('DCMA'), scheduleOf(e, solveCPM(e)));
+  ok(run.composite === null && run.rows.every(r => r.result === 'n/c' && r.why === 'no activities in the file'), 'no activities: every metric not applicable, no score (never 100)');
+}
+
+if (sec('scorecard edge files', 'scorecard')) {
+  const nw = buildConstruction(); nw.activities.forEach(a => { delete a.wbs; });
+  const s1 = scheduleOf(nw, solveCPM(nw)), c1 = buildScorecard(s1, {});
+  ok(c1.wbs.reduce((a, w) => a + w.n, 0) === s1.acts.length && c1.score != null, 'no-WBS file: WBS rows still cover every activity, score computed');
+  const nd = buildConstruction(); delete nd.dataDate;
+  const c2 = buildScorecard(scheduleOf(nd, solveCPM(nd)), {});
+  ok(c2.score != null && c2.facts.some(f => f[0] === 'Data date' && f[1] === '—'), 'no-data-date file: data date shown as —, score computed');
+  const pf = mk([['S', 0, ''], ['A', 5, 'S'], ['B', 8, 'A'], ['C', 6, 'A'], ['F', 0, 'B,C']]);
+  const c3 = buildScorecard(scheduleOf(pf, solveCPM(pf)), {});
+  ok(c3.score === 100 && c3.maturity.code === 'L5' && c3.res.rows.every(r => r.result === 'pass' || r.result === 'n/c'), 'perfect schedule: 100, L5, nothing fails');
+  const p = buildConstruction();
+  const once = () => { const x = buildScorecard(scheduleOf(p, solveCPM(p)), { meta: { rev: 'r1', dataDate: 'd' }, startDate: '2024-06-03' }); return JSON.stringify({ score: x.score, m: x.maturity, wbs: x.wbs, bins: x.floatBins, types: x.types, cstr: x.cstr, facts: x.facts, n: x.narrative }); };
+  ok(once() === once(), 'determinism: a re-run gives identical numbers, headline and maturity');
+}
+
+if (sec('engine invariants', 'guards', 'metrics', 'scorecard', 'cleanse')) {
+  const opt = E.createOptimizer(E.buildJ30(), { objective: 'time', seed: 12, iters: 20000 });
+  while (opt.iter < opt.total) opt.step();
+  ok(opt.best.res.makespan === 43, 'j30 search still hits the optimum 43');
+  const sm = readFileSync(join(here, '../public/uploads/j12051_2.sm'), 'utf8');
+  const bo = JSON.parse(readFileSync(join(here, '../public/best-order-227.json'), 'utf8'));
+  const jp = E.buildFromSMText(sm, 'j12051_2.sm');
+  const res = E.airl(jp, bo.order);
+  ok(res.ok && res.makespan === 227 && E.auditSchedule(jp, res).ok, 'j12051_2 stored order still replays at 227 d');
+  let diff = null; try { diff = execFileSync('git', ['diff', '--name-only', 'HEAD', '--', 'src/engine/engine.js'], { cwd: join(here, '..'), encoding: 'utf8' }).trim(); } catch { diff = null; }
+  ok(diff === '' || diff === null, 'src/engine/engine.js has no uncommitted edits' + (diff === null ? ' (git not available, skipped)' : ''));
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
