@@ -30,3 +30,21 @@ export function fromRecords(recs) {
     money: m.money, crash: recs.crash || [], threePoint: recs.threePoint || [], riskRegister: recs.risks || [],
   };
 }
+
+// T-22-09 store API. Generated inputs are written only to the construction demo (a Riverside clone from the
+// Demos shelf or the tutorial); any other project is refused, so real projects keep "set in project setup".
+export const isConstructionDemo = (p) => !!p && p.kind === 'demo' && /^(DEMO-RIV|TUT1)(-\d+)?$/.test(p.code || '');
+
+/** Replace the demo inputs stored on version `cid` of `project` (regenerate = same call). Kinds carry into new versions. */
+export function saveDemoInputs(store, project, cid, inputs) {
+  if (!isConstructionDemo(project)) throw new Error('Generated inputs are saved only to the construction demo; ' + ((project && project.code) || 'this project') + ' keeps its inputs "set in project setup"');
+  if (!(project.cutoffs || []).some(c => c.id === cid)) throw new Error('Version ' + cid + ' is not part of ' + project.code);
+  const recs = toRecords(inputs);
+  for (const k of INPUT_KINDS) {
+    const kind = kindOf(k);
+    for (const r of store.loadRecords(cid, kind)) store.deleteRecord(cid, kind, r.id);
+    for (const r of recs[k]) store.saveRecord(cid, kind, r, { carry: true });
+  }
+  return recs;
+}
+export const loadDemoInputs = (store, cid) => fromRecords(Object.fromEntries(INPUT_KINDS.map(k => [k, store.loadRecords(cid, kindOf(k))])));
