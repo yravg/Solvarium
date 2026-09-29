@@ -306,7 +306,7 @@ export function scenarioOf(ctx, name, note = '') {
   const ld = st.contract && st.contract.ldDate ? dayIndex(ctx.startDate, st.contract.ldDate) : null;
   const wx = res.weather ? res.weather.claim.slice().sort((a, b) => a - b) : null;
   return {
-    id: 'S' + Date.now().toString(36), name, note: String(note || '').trim(), at: new Date().toISOString(), project: (ctx.project && ctx.project.name) || ctx.meta.name, rev: ctx.meta.rev, dataDate: ctx.meta.dataDate, seed: res.seed, iterations: res.iterations,
+    id: 'S' + Date.now().toString(36), name, note: String(note || '').trim(), at: new Date().toISOString(), project: (ctx.project && ctx.project.name) || ctx.meta.name, rev: ctx.meta.rev, cid: openCid(ctx), dataDate: ctx.meta.dataDate, seed: res.seed, iterations: res.iterations,
     mode: (res.stamp && res.stamp.mode) || st.mode, parity: res.stamp && res.stamp.parity, tracked: res.tracked[0],
     p: { 10: q(0.1), 50: q(0.5), 80: q(0.8), 90: q(0.9) }, cost: c ? { 50: cq(0.5), 80: cq(0.8), 90: cq(0.9) } : null,
     ldP80: ld != null ? Math.max(0, q(0.8) - 1 - ld) : null, weatherP80: wx ? wx[Math.ceil(0.8 * wx.length) - 1] : null,
