@@ -45,6 +45,11 @@ export const entryOf = (s, { label, rev, sector, contractor, added }) => ({
   added: added || new Date().toISOString().slice(0, 10), values: benchValues(s).values,
 });
 
+/** Library edits (Benchmark library list): the entry already stored for this label + revision, add-or-replace, retag. */
+export const sameEntry = (lib, label, rev) => lib.find(e => e.label === label && e.rev === rev) || null;
+export const addOrReplace = (lib, e, replaceId = null) => (replaceId ? lib.map(x => (x.id === replaceId ? { ...e, id: replaceId } : x)) : [...lib, e]);
+export const retag = (lib, id, { sector, contractor }) => lib.map(e => (e.id === id ? { ...e, sector: sector || null, contractor: contractor || null } : e));
+
 /** Linear-interpolated percentile of a sorted array. */
 export function pct(sorted, p) {
   if (!sorted.length) return null;

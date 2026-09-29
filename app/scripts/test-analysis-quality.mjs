@@ -8,7 +8,7 @@ import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 import { LIBRARY, CATEGORIES, validateDef, validateFields, SCHEME_FORMAT, evaluate, libraryByCode, DCMA_MAP, presetScheme, exportScheme, importScheme, runScheme, composite, compile, schemeMarkdown } from '../src/analysis/quality/metrics.js';
 import { buildRibbon, cellActs, actsCsv, ribbonOrder, ribbonCsv, ribbonMarkdown } from '../src/analysis/quality/ribbon.js';
 import { proposeCleanse, applyProposals, scoreProject } from '../src/analysis/quality/cleanse.js';
-import { BENCH, benchValues, entryOf, pct, quartilesOf, quartile, positionAll, narrative, scoreBands, loadLibrary, saveLibrary, demoLibrary, inSet, verdict, MIN_SET, exportLibrary, importLibrary } from '../src/analysis/quality/benchmark.js';
+import { BENCH, benchValues, entryOf, pct, quartilesOf, quartile, positionAll, narrative, scoreBands, loadLibrary, saveLibrary, demoLibrary, inSet, verdict, MIN_SET, exportLibrary, importLibrary, sameEntry, addOrReplace, retag } from '../src/analysis/quality/benchmark.js';
 import { loadSchemes, saveSchemes, createSet, updateSet, duplicateSet, deleteSet, attachSet, attachedSet, exportSet, importSet, STORE_KEY as SCHEME_STORE } from '../src/analysis/quality/schemeStore.js';
 import { HEADLINE, DEFAULT_WEIGHTS, maturity, compositeOf, buildScorecard, headerScore } from '../src/analysis/quality/scorecard.js';
 import * as E from '../src/engine/engine.js';
@@ -479,6 +479,14 @@ if (sec('F33 benchmark', 'benchmark')) {
   const refuse = j => { try { importLibrary(typeof j === 'string' ? j : JSON.stringify(j)); return ''; } catch (x) { return x.message; } };
   const F = 'schedmate.benchmark.v1';
   ok(/schedule content is not allowed \(activities\)/.test(refuse({ format: F, entries: [{ ...e, activities: [{ id: 'A1' }] }] })) && /unexpected content: project/.test(refuse({ format: F, entries: [], project: {} })) && /unknown value durations/.test(refuse({ format: F, entries: [{ label: 'x', values: { durations: [3] } }] })) && /hard must be a number/.test(refuse({ format: F, entries: [{ label: 'x', values: { hard: 'A1 Piling' } }] })) && /not a benchmark library/.test(refuse({ entries: [] })) && refuse('{') === 'not JSON', 'import refuses schedule content, unknown values, bad types and other files');
+  {
+    const L = [{ id: 'x1', label: 'Depot', rev: 'r1', sector: 'Civils', contractor: null, values: {} }, { id: 'x2', label: 'Depot', rev: 'r2', sector: null, contractor: null, values: {} }];
+    const e2 = { id: 'new', label: 'Depot', rev: 'r2', sector: 'Industrial', contractor: 'D&B', values: { score: 70 } };
+    const rep = addOrReplace(L, e2, sameEntry(L, 'Depot', 'r2').id);
+    ok(sameEntry(L, 'Depot', 'r2').id === 'x2' && !sameEntry(L, 'Depot', 'r3') && rep.length === 2 && rep[1].id === 'x2' && rep[1].values.score === 70 && addOrReplace(L, e2).length === 3, 'T-55-02: replace keeps the entry slot, add-as-new appends');
+    const rt = retag(L, 'x1', { sector: '', contractor: 'Specialist' });
+    ok(rt[0].sector === null && rt[0].contractor === 'Specialist' && rt[1] === L[1] && L[0].sector === 'Civils', 'T-55-02: tag editor retags one entry, others untouched');
+  }
   const h = render('benchmark', ctxOf('benchmark', null));
   ok(h.includes('data-testid="bench-import"') && h.includes('data-testid="benchmark-screen"') && h.includes('3 of 9 in bottom quartile') && h.includes('1.2 · 2.8 · 5.1 %') && h.includes('Demo · Warehouse A') && h.includes('14 of 22'), 'demo renders the artboard values');
   const rr = render('benchmark', ctxOf('benchmark', buildConstruction()));
