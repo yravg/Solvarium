@@ -1,6 +1,10 @@
 // Time-lapse playback and S-curve strip (F23 / T-44-08, T-44-09): planned progress, cost and labour-hours
 // curve totals, the baseline picked from saved Projects-store versions, calendars, an empty project and
 // a missing baseline. Usage: npm run test:timelapse
+import { build } from 'esbuild';
+import { mkdtempSync, writeFileSync, rmSync } from 'fs';
+import { join, dirname } from 'path';
+import { fileURLToPath, pathToFileURL } from 'url';
 import { datasets, solveCPM } from '../src/engine/engine.js';
 import { progressAt, sCurve, hoursCurve, pickBaseline, shiftRes, baselineCurves } from '../src/analysis/timecost/playback.js';
 
@@ -47,6 +51,42 @@ console.log('baseline from saved versions (T-44-08)');
   ok(bc.cost[mid].v <= cur[mid].v + 1e-9, 'a slower baseline sits on or under the plan mid-way');
   const shifted = baselineCurves(base, bres, per, 5, DD, end + 10);
   ok(shifted.cost[5].v === 0 || shifted.cost[5].v <= bc.cost[5].v, 'a baseline that starts later spends later');
+}
+
+console.log('playback strip wiring and states (T-44-05, T-44-10)');
+{
+  const here = dirname(fileURLToPath(import.meta.url));
+  const tmp = mkdtempSync(join(here, '../node_modules/.tl-'));
+  const f = x => JSON.stringify(join(here, x).split(String.fromCharCode(92)).join('/'));
+  writeFileSync(join(tmp, 'entry.jsx'), `export { default as TC } from ${f('../src/views/analysis/timecost/index.js')};
+export { makeAnalysisContext } from ${f('../src/analysis/context.js')};
+export { primeRevisions } from ${f('../src/views/analysis/forensics/useRevisions.js')};
+export { renderToString } from 'react-dom/server';
+export { createElement } from 'react';`);
+  const out = join(tmp, 'bundle.mjs');
+  await build({ entryPoints: [join(tmp, 'entry.jsx')], bundle: true, format: 'esm', platform: 'node', outfile: out, jsx: 'automatic', loader: { '.js': 'jsx' }, external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'error' });
+  const M = await import(pathToFileURL(out).href);
+  rmSync(tmp, { recursive: true, force: true });
+  const view = (project, tcBag = {}) => {
+    const c = M.makeAnalysisContext({ tab: 'timecost', subState: { timecost: 'network' }, go: () => {}, v: {}, E: null, project, startDate: '2026-01-12', realMeta: project ? { name: 'TL', rev: 'Update 1' } : undefined, datasetKey: project ? 'custom' : 'construction', an: { timecost: { netMode: 'aon', ...tcBag } }, setAn: () => {}, toast: () => {} });
+    try { return M.renderToString(M.createElement(M.TC.network, { ctx: c })).replace(/<!-- -->/g, ''); } catch (e) { return 'THROW ' + e.stack; }
+  };
+  const demo = view(null, { playT: DD + 14 });
+  ok(demo.includes('data-curve="baseline"') && demo.includes('baseline (normal)') && demo.includes('data-curve="planned"'), 'demo: plan and normal-duration baseline curves');
+  const Q = datasets.construction();
+  const noBase = view(Q, { playT: DD + 7 });
+  ok(!noBase.startsWith('THROW') && noBase.includes('No baseline version saved — showing current plan only') && noBase.includes('data-curve="planned"') && !noBase.includes('data-curve="baseline"'), 'no saved version: plan curve only, with the plain no-baseline note' + (noBase.startsWith('THROW') ? ' · ' + noBase.slice(0, 300) : ''));
+  ok(noBase.includes('data-testid="tc-curve-mode"') && / h · /.test(noBase) === false && /\d h/.test(noBase), 'an unpriced project opens on the labour-hours curve');
+  const B = datasets.construction(); B.activities.forEach(a => { if (a.id === 'A4') a.dur += 5; });
+  M.primeRevisions(Q, [{ key: 'c1', cid: 'c1', label: 'Baseline R0', project: B, startDate: '2026-01-05' }, { key: 'open', label: 'Update 1', project: Q, startDate: '2026-01-12' }]);
+  const withBase = view(Q, { playT: DD + 7 });
+  ok(withBase.includes('data-curve="baseline"') && withBase.includes('baseline (Baseline R0)') && withBase.includes('Δ') && !withBase.includes('No baseline version saved'), 'a saved earlier version is drawn as the grey baseline, labelled, with the difference at the cursor');
+  const empty = view({ ...datasets.construction(), activities: [] });
+  ok(empty.includes('No activities yet — nothing to play back') && !empty.includes('data-testid="tc-scurve"'), 'empty project: a plain note, no empty chart' + (empty.startsWith('THROW') ? ' · ' + empty.slice(0, 300) : ''));
+  const rm = view(null, { reducedMotion: true, playT: DD + 7 });
+  ok(rm.includes('data-testid="tc-play-reduced"') && !rm.includes('data-testid="tc-play"') && rm.includes('data-testid="tc-play-fwd"') && rm.includes('data-testid="tc-play-back"'), 'reduced motion: no auto-play, Step back / Step forward and a note instead');
+  const unpriced = view(Q, { playT: DD + 7 });
+  ok(!unpriced.includes('THROW'), 'rendering never throws');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
