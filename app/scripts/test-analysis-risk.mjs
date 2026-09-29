@@ -111,7 +111,9 @@ const norm = p => JSON.stringify(p.split(String.fromCharCode(92)).join('/'));
 writeFileSync(entry, `export { default as RISK } from ${norm(join(here, '../src/views/analysis/risk/index.js'))};
 export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';
-export { saveScenario, loadScenarios } from ${norm(join(here, '../src/views/analysis/risk/common.jsx'))};`);
+export { saveScenario, loadScenarios } from ${norm(join(here, '../src/views/analysis/risk/common.jsx'))};
+export { records } from ${norm(join(here, '../src/analysis/timecost/model.js'))};
+export { registerStore } from ${norm(join(here, '../src/analysis/risk/register.js'))};`);
 const out = join(tmp, 'bundle.mjs');
 let M = null;
 try {
@@ -176,6 +178,16 @@ console.log('F26 register');
     ok(r2.list().map(r => r.id).join() === 'R-01' && rs.list().length === 2, 'new version carries open risks only; the closed risk stays on the version it was closed on');
     r2.saveRisk({ ...r1, prob: 10 });
     ok(rs.list().find(r => r.id === 'R-01').prob === 40, 'editing the carried risk leaves the older version unchanged'); }
+  { const E = await import('../src/engine/engine.js'), st = M.records(), Q = E.datasets.construction();
+    const pj = await st.createProject({ project: Q, name: 'Stored', startDate: '2024-07-01' }), cid = pj.cutoffs[0].id;
+    M.registerStore(st, cid).saveRisk({ id: 'R-07', title: 'Stored crane risk', acts: ['A18'], prob: 60, postProb: 30, o: 2, ml: 12, p: 20, status: 'accepted' });
+    st.setSession(pj.id, cid);
+    const h = txt(M.renderToString(M.createElement(M.RISK.register, { ctx: mkCtx('register', {}, Q, 'stored') })));
+    const cellH = k => txt(M.renderToString(M.createElement(M.RISK.register, { ctx: mkCtx('register', { risk: { cell: k } }, Q, 'stored') })));
+    const inCell = cellH('H:3'), outCell = cellH('VL:0');
+    st.setSession(null, null);
+    ok(inCell.includes('Stored crane risk') && !outCell.includes('Stored crane risk'), 'heatmap cell filter works on the stored risks (H × 10–19 wd holds it, VL × <2 does not)');
+    ok(h.includes('Stored crane risk') && !h.includes('R-09'), 'Register screen reads the stored risks of the open version after a reload (no session state)'); }
 }
 
 console.log('F29/F30 exposure');
