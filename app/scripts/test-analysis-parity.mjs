@@ -204,6 +204,11 @@ console.log('completed activities out of sequence');
     { code: 'A', h: 24, status: 'TK_Active', p6: { act_start_date: '2024-10-15 08:00', remain_drtn_hr_cnt: '16' } },
     { code: 'B', h: 8 }], links: [['A', 'B', 'SS', 8]] }));
   ok(solveTimeCpm(lateStart).ES[code(lateStart, 'B')] === U(2024, 10, 15, 8), 'an actual start after the data date counts as the data date for SS successors');
+  // retained logic holds A's remaining work behind the unstarted R (to Wed 08:00): its SS successor waits too
+  const held = networkFromXer(xer({ tasks: [
+    { code: 'R', h: 16 }, { code: 'A', h: 24, status: 'TK_Active', p6: { act_start_date: '2024-10-07 08:00', remain_drtn_hr_cnt: '16' } },
+    { code: 'B', h: 8 }], links: [['R', 'A'], ['A', 'B', 'SS']] }));
+  ok(solveTimeCpm(held).ES[code(held, 'B')] === U(2024, 10, 16, 8), 'an SS successor of an in-progress activity waits for its remaining work to start');
 }
 
 console.log('progress override');
