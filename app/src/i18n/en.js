@@ -1547,6 +1547,7 @@ export default {
   'timecost.not_priced': '{label} · not priced',
   'timecost.not_reviewed': 'not reviewed',
   'timecost.not_written': 'Not written: {message}',
+  'timecost.self_check_failed': 'Self-check failed, nothing downloaded: {problems}',
   'timecost.note': 'Note',
   'timecost.of_remaining_duration_remaining': '% of remaining duration · remaining activities at {rev}',
   'timecost.one_week_per_tick': 'one week per tick',

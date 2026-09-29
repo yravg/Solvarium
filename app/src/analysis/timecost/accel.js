@@ -2,7 +2,7 @@
 // its days saved against the contract variance, its price against the LD avoided, and the write-back into a
 // copy of the original XER that changes only TASK durations (logic, lags and constraints untouched).
 import { wdBetween } from '../../engine/engine.js';
-import { xerToProject } from '../../io/xer.js';
+import { xerToProject, diffProjects } from '../../io/xer.js';
 import { ldExposure } from './costs.js';
 import { dateIdx } from './model.js';
 
@@ -72,5 +72,26 @@ export function patchXER(text, cuts) {
     cut(f.rem);
     lines[i] = '%R\t' + v.join('\t'); n++;
   }
-  return { text: lines.join(''), patched: n };
+  const out = lines.join('');
+  return { text: out, patched: n, check: checkPatched(project, xerToProject(out).project, cuts) };
+}
+
+// Self-check run before every download: same activities, relationships, lags, WBS, constraints and statuses,
+// and only the cut activities shorter, by exactly their cut. → { ok, problems: ['links: …', …] }
+export function checkPatched(A, B, cuts) {
+  const d = diffProjects(A, B), problems = [];
+  for (const k of ['activities', 'links', 'lags', 'wbs']) if (d.mismatches[k]) problems.push(k + ': ' + d.details[k].slice(0, 3).join('; '));
+  const byB = new Map(B.activities.map(b => [b.id, b]));
+  const key = (a) => JSON.stringify([a.cstr || null, a.cstr2 || null, a.status || null]);
+  const rem = (a) => (a.status === 'Active' ? a.remain : a.dur);
+  const cons = [], durs = [];
+  for (const a of A.activities) {
+    const b = byB.get(a.id); if (!b) continue;
+    if (key(a) !== key(b)) cons.push(a.id);
+    const want = rem(a) - (a.status === 'Complete' ? 0 : Math.max(0, cuts[a.id] || 0));
+    if (rem(b) !== Math.max(0, want)) durs.push(a.id + ' ' + rem(a) + ' → ' + rem(b));
+  }
+  if (cons.length) problems.push('constraints: ' + cons.slice(0, 3).join(', '));
+  if (durs.length) problems.push('durations: ' + durs.slice(0, 3).join('; '));
+  return { ok: !problems.length, problems };
 }
