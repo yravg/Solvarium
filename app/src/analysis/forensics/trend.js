@@ -6,9 +6,18 @@
 //   ES       = time at which the baseline curve reached `actual` (linear between days); SPI(t) = ES ÷ AT
 //   CPLI     = (CPL + TF) ÷ CPL, CPL = working days data date → forecast finish, TF = forecast finish → contract date
 //   volatility = critical activities that entered or left since the previous revision ÷ critical in either
+//   float bands = open (not complete) activities counted by total float in working days, FLOAT_BANDS
+//   float losers = activities whose total float fell most since the previous revision (matched through renumbers)
 import { prep, finishIso, dataDateIso, tfWd, wdDiff, finishActivity, isLOE, isDone, daysBetweenIso } from './rev.js';
 import { matchActivities } from './diff.js';
 
+// total float bands in working days: negative, zero, 1–10, 11–20, 21–44, over 44 (DCMA high float)
+export const FLOAT_BANDS = [
+  { key: 'neg', label: '< 0', hi: -1 }, { key: 'zero', label: '0', hi: 0 }, { key: 'b10', label: '1–10', hi: 10 },
+  { key: 'b20', label: '11–20', hi: 20 }, { key: 'b44', label: '21–44', hi: 44 }, { key: 'high', label: '> 44', hi: Infinity },
+];
+export const bandOf = (tf) => FLOAT_BANDS.findIndex(b => tf <= b.hi);
+export const LOSERS_MAX = 10;
 
 export function trendSeries(revs0, contractIso) {
   const revs = revs0.map(prep), BL = revs[0];
@@ -26,7 +35,7 @@ export function trendSeries(revs0, contractIso) {
   const blFin = finishIso(BL, BL.byId.has(fid) ? fid : finishActivity(BL));
   const contract = contractIso || blFin;
   const points = [];
-  let prevCrit = null, prevRev = null;
+  let prevCrit = null, prevRev = null, prevTf = null;
   revs.forEach((r, i) => {
     const dd = dataDateIso(r), at = daysBetweenIso(blStart, dd);
     const acts = r.project.activities.filter(a => !isLOE(a));
@@ -35,9 +44,16 @@ export function trendSeries(revs0, contractIso) {
     const f = r.byId.has(fid) ? fid : finishActivity(r), fin = finishIso(r, f);
     const cpl = Math.max(1, wdDiff(r, dd, fin)), tf = wdDiff(r, fin, contract);
     const crit = new Set(acts.filter(a => { const t = tfWd(r, a.id); return t != null && t <= 0; }).map(a => a.id));
-    let vol = null, entered = [], left = [];
+    const tfs = new Map(acts.filter(a => !isDone(a)).map(a => [a.id, tfWd(r, a.id)]).filter(([, t]) => t != null));
+    const bands = FLOAT_BANDS.map(() => 0); for (const t of tfs.values()) bands[bandOf(t)]++;
+    let vol = null, entered = [], left = [], losers = [];
     if (prevCrit) {
       const m = matchActivities(prevRev, r), ab = new Map(m.pairs);
+      for (const [a, tf0] of prevTf) {
+        const b = ab.get(a) || a, tf1 = tfs.get(b);
+        if (tf1 != null && tf1 < tf0) losers.push({ id: b, name: (r.byId.get(b) || { name: '' }).name, from: tf0, to: tf1, loss: tf0 - tf1 });
+      }
+      losers = losers.sort((x, y) => y.loss - x.loss || x.id.localeCompare(y.id)).slice(0, LOSERS_MAX);
       const prevMapped = new Set([...prevCrit].map(x => ab.get(x) || x));
       const union = new Set([...prevMapped, ...crit]);
       const changed = [...union].filter(x => prevMapped.has(x) !== crit.has(x)).length;
@@ -47,8 +63,8 @@ export function trendSeries(revs0, contractIso) {
       left = [...prevMapped].filter(x => !crit.has(x)).map(id => ({ id, name: nm(id) || ((prevRev.byId.get(id) || {}).name || '') }));
     }
     points.push({ i, label: r.label, dd, planned, actual, total: acts.length, bei: planned ? actual / planned : null, es, at, spit: at > 0 ? es / at : null,
-      finish: fin, dFinish: wdDiff(r, blFin, fin), tf, cpli: (cpl + tf) / cpl, critical: crit.size, volatility: vol, entered, left });
-    prevCrit = crit; prevRev = r;
+      finish: fin, dFinish: wdDiff(r, blFin, fin), tf, cpli: (cpl + tf) / cpl, critical: crit.size, volatility: vol, entered, left, bands, losers });
+    prevCrit = crit; prevRev = r; prevTf = tfs;
   });
   const curve = blF.map((x, k) => ({ t: x.t, n: k + 1 }));
   return { basis: 'activity-count basis' /* ponytail: cost S-curve waits for loaded cost (F42) */, baseline: BL.label, blStart, blFin, contract, contractFromRegister: !!contractIso, finishId: fid, total: blF.length, curve, points };

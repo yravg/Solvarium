@@ -54,5 +54,32 @@ ok(dl[1].ev === 'EV-1' && dl[1].due === '2024-10-15' && dl[1].left === 3, 'regis
 ok(withNoticeDefault(nreg).milestones[0].claims[0].limitDays === 10 && nreg.milestones[0].claims[0].limitDays === undefined, 'default applied to a copy, register itself unchanged');
 ok(eotRows({ noticeLimitDays: 5, milestones: [{ id: 'M', name: 'x', contract: '2024-10-25', claims: [{ ev: 'E', awarded: 1, noticeDays: 7 }] }] }).at(-1)[7] === 'time-barred', 'register notice period time-bars a late notice');
 
+// Riverside revisions (same fixture as test-analysis-forensics.mjs)
+const E = await import('../src/engine/engine.js');
+const { RIVERSIDE } = await import('../src/analysis/demo/riverside.js');
+const RV = await import('../src/analysis/forensics/rev.js');
+const cal = (id, week) => E.makeCalendar(id, id, week, 0, 320);
+const riv = () => ({ key: 'riverside', name: 'Riverside', unit: 'd', horizon: 320, defaultCal: 'Std',
+  calendars: { Std: cal('Std', [1, 1, 1, 1, 1, 0, 0]), Site: cal('Site', [1, 1, 1, 1, 1, 1, 0]), Curing: cal('Curing', [1, 1, 1, 1, 1, 1, 1]) },
+  resources: [], activities: RIVERSIDE.activities.map(a => ({ id: a.id, name: a.name, wbs: a.wbs, dur: a.dur, cal: a.cal, preds: a.preds.map(p => ({ ...p })), req: {} })), dataDate: 0 });
+const rv = (label, project) => ({ label, project, startDate: '2024-07-15', options: { retainedLogic: true } });
+const edit = (p, fn) => { const q = RV.cloneProject(p); fn(q, id => q.activities.find(a => a.id === id)); return q; };
+const TR = await import('../src/analysis/forensics/trend.js');
+const b0 = riv(), R1 = rv('rev 01', b0);
+const R2 = rv('rev 02', edit(b0, (q, A) => { A('A1200').dur += 12; }));
+
+console.log('T-35-08 float bands and float losers');
+{
+  const ts = TR.trendSeries([R1, R2]), P1 = RV.prep(R1), P2 = RV.prep(R2);
+  const open = P2.project.activities.filter(a => !RV.isLOE(a) && !RV.isDone(a) && RV.tfWd(P2, a.id) != null);
+  ok(ts.points.every(p => p.bands.length === TR.FLOAT_BANDS.length) && ts.points[1].bands.reduce((a, b) => a + b, 0) === open.length, 'every open activity sits in exactly one float band');
+  ok(TR.bandOf(-3) === 0 && TR.bandOf(0) === 1 && TR.bandOf(10) === 2 && TR.bandOf(11) === 3 && TR.bandOf(44) === 4 && TR.bandOf(45) === 5, 'band edges: <0, 0, 1–10, 11–20, 21–44, >44');
+  const L = ts.points[1].losers;
+  ok(ts.points[0].losers.length === 0 && L.length > 0 && L.length <= TR.LOSERS_MAX, 'losers blank on the baseline, capped at ' + TR.LOSERS_MAX);
+  ok(L.every((x, i) => x.loss === x.from - x.to && x.loss > 0 && x.from === RV.tfWd(P1, x.id) && x.to === RV.tfWd(P2, x.id) && (i === 0 || L[i - 1].loss >= x.loss)), 'each loser: TF before and after, loss = difference, largest first');
+  const same = TR.trendSeries([R1, rv('rev 02', b0)]);
+  ok(same.points[1].losers.length === 0 && same.points[1].bands.join() === same.points[0].bands.join(), 'identical revisions: same bands, no losers');
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
