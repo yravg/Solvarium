@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { RiskStyle, riskState, modelStore, matrixProblem, branchProblem, currentResult, templateInputs, download, fmtFinish, pctS, saveInputs } from './common.jsx';
 import { riskTags, riskCaption } from './Results.jsx';
 import { checkOmlp, DISTS, pct } from '../../../analysis/risk/sample.js';
-import { TEMPLATES } from '../../../analysis/risk/uncertainty.js';
+import { TEMPLATES, applyTemplate } from '../../../analysis/risk/uncertainty.js';
 import { tr } from '../../../i18n/index.js';
 import { spearman, checkMatrix } from '../../../analysis/risk/correlate.js';
 
@@ -54,6 +54,10 @@ function Templates({ ctx, draft, setDraft }) {
   const wbs = [...new Set(acts.map(a => a.wbs || tr('risk.all_activities')))];
   const [t, setT] = useState({ wbs: 'all', tpl: 'custom', lo: 90, hi: 140 });
   const [proposal, setProposal] = useState(null);
+  const [over, setOver] = useState(false);
+  // single-step Undo: offered only while the draft is still exactly what the last Accept produced
+  const [undo, setUndo] = useState(null);
+  const accept = () => { const { next, applied } = applyTemplate(draft, proposal, over); setUndo({ prev: draft, after: next, n: applied.length }); setDraft(next); setProposal(null); };
   const pick = id => { const x = TEMPLATES.find(y => y.id === id); setT({ ...t, tpl: id, lo: Math.round(x.lo * 100), hi: Math.round(x.hi * 100) }); setProposal(null); };
   const propose = () => {
     const p = templateInputs(ctx.project, t.lo / 100, t.hi / 100, 1, a => t.wbs === 'all' || (a.wbs || 'All activities') === t.wbs);
@@ -74,12 +78,14 @@ function Templates({ ctx, draft, setDraft }) {
         <button type="button" className="btn cream sm" onClick={propose} disabled={!ctx.project}>{tr('risk.propose')}</button>
       </div>
       {proposal ? <div style={{ padding: '0 14px 10px 14px', fontSize: 11 }}>
-        <div style={{ marginBottom: 6 }}><b>{Object.keys(proposal).length}</b>{' '}{tr('risk.activities_proposed', { v0: Object.keys(proposal).filter(id => draft[id]).length ? tr('risk.already_have_values_and_are_kept', { length: Object.keys(proposal).filter(id => draft[id]).length }) : '' })}</div>
-        <div data-testid="risk-template-preview" style={{ marginBottom: 6, maxHeight: 150, overflow: 'auto', border: '1px solid #EFE6D4', borderRadius: 4 }}><div className="th" style={{ gridTemplateColumns: '60px minmax(0, 1fr) 44px 44px 44px 70px', padding: '0 6px' }}><span className="lbl">ID</span><span className="lbl">{tr('risk.activity')}</span><span className="lbl">O</span><span className="lbl">ML</span><span className="lbl">P</span><span /></div>{rows.slice(0, 40).map(([id, r]) => <div key={id} className="tr mono" style={{ display: 'grid', gridTemplateColumns: '60px minmax(0, 1fr) 44px 44px 44px 70px', padding: '0 6px', alignItems: 'center', color: draft[id] ? '#8A8264' : undefined }}><span>{id}</span><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: 'inherit' }}>{(acts.find(a => a.id === id) || {}).name}</span><span>{r.o}</span><span>{r.ml}</span><span>{r.p}</span>{draft[id] ? <span className="tag sm">{tr('risk.tpl_kept')}</span> : <span />}</div>)}{rows.length > 40 ? <div className="cap" style={{ padding: '2px 6px' }}>{tr('risk.corr_matrix_more', { n: rows.length - 40 })}</div> : null}{!rows.length ? <div className="cap" style={{ padding: '4px 6px' }}>{tr('risk.tpl_none_match')}</div> : null}</div>
+        <div style={{ marginBottom: 6 }}><b>{Object.keys(proposal).length}</b>{' '}{tr('risk.activities_proposed', { v0: !over && Object.keys(proposal).filter(id => draft[id]).length ? tr('risk.already_have_values_and_are_kept', { length: Object.keys(proposal).filter(id => draft[id]).length }) : '' })}</div>
+        <div data-testid="risk-template-preview" style={{ marginBottom: 6, maxHeight: 150, overflow: 'auto', border: '1px solid #EFE6D4', borderRadius: 4 }}><div className="th" style={{ gridTemplateColumns: '60px minmax(0, 1fr) 44px 44px 44px 70px', padding: '0 6px' }}><span className="lbl">ID</span><span className="lbl">{tr('risk.activity')}</span><span className="lbl">O</span><span className="lbl">ML</span><span className="lbl">P</span><span /></div>{rows.slice(0, 40).map(([id, r]) => <div key={id} className="tr mono" style={{ display: 'grid', gridTemplateColumns: '60px minmax(0, 1fr) 44px 44px 44px 70px', padding: '0 6px', alignItems: 'center', color: draft[id] && !over ? '#8A8264' : undefined }}><span>{id}</span><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: 'inherit' }}>{(acts.find(a => a.id === id) || {}).name}</span><span>{r.o}</span><span>{r.ml}</span><span>{r.p}</span>{draft[id] ? <span className={'tag sm' + (over ? ' warn' : '')}>{tr(over ? 'risk.tpl_replaced' : 'risk.tpl_kept')}</span> : <span />}</div>)}{rows.length > 40 ? <div className="cap" style={{ padding: '2px 6px' }}>{tr('risk.corr_matrix_more', { n: rows.length - 40 })}</div> : null}{!rows.length ? <div className="cap" style={{ padding: '4px 6px' }}>{tr('risk.tpl_none_match')}</div> : null}</div>
         <div style={{ display: 'flex', gap: 6 }}>
-          <button type="button" className="btn ink sm" onClick={() => { setDraft(d => ({ ...proposal, ...d })); setProposal(null); }}>{tr('risk.accept_proposal')}</button>
+          <button type="button" className="btn ink sm" data-testid="risk-template-accept" onClick={accept}>{tr('risk.accept_proposal')}</button>
           <button type="button" className="btn cream ghost sm" onClick={() => setProposal(null)}>{tr('risk.reject')}</button>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 4, marginLeft: 'auto' }}><input type="checkbox" data-testid="risk-template-overwrite" checked={over} onChange={e => setOver(e.target.checked)} />{tr('risk.tpl_overwrite')}</label>
         </div></div> : null}
+      {undo && undo.after === draft ? <div data-testid="risk-template-undo" style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '0 14px 10px 14px', fontSize: 11 }}><span>{tr('risk.tpl_applied', { n: undo.n })}</span><button type="button" className="btn cream sm" onClick={() => { setDraft(undo.prev); setUndo(null); }}>{tr('risk.tpl_undo')}</button></div> : null}
     </div>
   );
 }
