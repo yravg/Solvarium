@@ -5,6 +5,7 @@
 // on B's calendar, so progress + revision = total to the day.
 import { prep, cloneProject, daysBetweenIso, dataDateIso, finishIso, wdDiff, finishActivity, milestoneIds, optionsOf, progressMode } from './rev.js';
 import { matchActivities, diffRevisions } from './diff.js';
+import { rowsMd } from './xlsx.js';
 
 export const MIP_HALFSTEP = 'MIP 3.4';
 export const RESPONSIBILITY_NOTE = 'Responsibility not assigned — needs an event log';
@@ -75,4 +76,21 @@ export function planChanges(A0, B0, S0) {
     .filter(r => r.kind).sort((x, y) => rank(x.kind) - rank(y.kind));
   const counts = Object.fromEntries(PLAN_KINDS.map(k => [k, changes.filter(r => r.kind === k).length]));
   return { changes, counts };
+}
+
+// T-33-09 · Markdown report of a half-step analysis h = halfStep(A, B) with pc = planChanges(A, B, h.S).
+export function halfStepMd(h, pc) {
+  const s = (v) => (v == null ? '—' : v > 0 ? '+' + v : String(v)), f = h.finish;
+  const out = [`# Half-step analysis: ${h.A.label} → ${h.B.label}`, '', `${h.mip} (bifurcated) · working days`, '',
+    rowsMd([['Update', 'Role', 'Data date'], [h.A.label, 'Baseline', dataDateIso(h.A)], [h.B.label, 'Current', dataDateIso(h.B)]])];
+  if (f) out.push(`## Finish ${f.id} ${f.name}`, '', rowsMd([['Baseline', 'Half-step', 'Current'], [f.a, f.s, f.b]]),
+    `Progress effect ${s(f.progress)} wd + revision effect ${s(f.revision)} wd = total ${s(f.total)} wd.`, '');
+  out.push('## Tracked milestones', '', rowsMd([['Milestone', 'Baseline', 'Half-step', 'Current', 'Progress effect (wd)', 'Revision effect (wd)', 'Total (wd)'],
+    ...h.rows.map(r => [r.id + ' ' + r.name, r.a, r.s, r.b, s(r.progress), s(r.revision), s(r.total)])]));
+  if (h.optionsChanged) out.push(`Scheduling option changed: ${h.optionsChanged.join(' → ')}; the revision effect includes it.`, '');
+  out.push(`## Plan changes (${pc.changes.length})`, '');
+  out.push(pc.changes.length ? rowsMd([['Kind', 'ID', 'Activity / item', 'Field', 'Half-step', 'Current'], ...pc.changes.map(c => [c.kind, c.id, c.item, c.field, c.a, c.b])])
+    : 'No plan changes: the whole movement came from progress.\n');
+  out.push(`> ${h.note}`, '');
+  return out.join('\n');
 }

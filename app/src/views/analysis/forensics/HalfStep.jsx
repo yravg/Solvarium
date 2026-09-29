@@ -2,9 +2,10 @@ import React, { useMemo, useState } from 'react';
 import './forensics.css';
 import { fxCaption } from './Compare.jsx';
 import { useWindows, HalfStepPanel } from './Windows.jsx';
-import { MIP_HALFSTEP, PLAN_KINDS, planChanges } from '../../../analysis/forensics/halfStep.js';
+import { MIP_HALFSTEP, PLAN_KINDS, planChanges, halfStepMd } from '../../../analysis/forensics/halfStep.js';
 import { sgn } from '../../../analysis/forensics/rev.js';
 import { WINDOWS, HALFSTEP_CHANGES } from '../../../analysis/forensics/demo.js';
+import { download } from '../../../analysis/forensics/xlsx.js';
 import { tr } from '../../../i18n/index.js';
 
 // Half-step sub-tab: the Windows artboard's half-step panel, with the split for every window beside it.
@@ -12,11 +13,12 @@ const G = '48px minmax(0,1fr) 56px 56px 56px';
 const PG = '78px 110px minmax(0,1fr) 92px 72px 72px';
 
 // T-33-01 · plan edits between the Half-step schedule and Current: what the revision effect is made of
-function PlanChanges({ pc, A, B }) {
+function PlanChanges({ pc, A, B, onMd }) {
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }} data-testid="fx-halfstep-changes">
       <div className="ph"><span className="lbl">{tr('forensics.plan_changes')}</span><span className="cap">{tr('forensics.plan_changes_cap', { A, B, n: pc.changes.length })}</span><div style={{ flexGrow: 1 }} />
-        {PLAN_KINDS.filter(k => pc.counts[k]).map(k => <span key={k} className="tag sm">{tr('forensics.plan_kind_' + k)} {pc.counts[k]}</span>)}</div>
+        {PLAN_KINDS.filter(k => pc.counts[k]).map(k => <span key={k} className="tag sm">{tr('forensics.plan_kind_' + k)} {pc.counts[k]}</span>)}
+        <button className="btn ghost sm" type="button" disabled={!onMd} onClick={onMd} data-testid="fx-halfstep-md">{tr('forensics.save_md')}</button></div>
       {!pc.changes.length ? <div className="foot">{tr('forensics.plan_changes_none')}</div> : <>
         <div className="r h" style={{ gridTemplateColumns: PG }}><span>{tr('forensics.plan_change_kind')}</span><span>ID</span><span>{tr('forensics.activity')}</span><span>{tr('forensics.plan_change_field')}</span><span>A*</span><span>{B}</span></div>
         <div style={{ overflow: 'auto', maxHeight: 260 }}>
@@ -50,7 +52,8 @@ export default function HalfStep({ ctx }) {
         </div>
         <HalfStepPanel ctx={ctx} cur={cur} revs={revs} />
       </div>
-      {pc ? <PlanChanges pc={pc} A={ctx.isDemo ? 'rev 06' : cur.hs.A.label} B={ctx.isDemo ? 'rev 07' : cur.hs.B.label} /> : null}
+      {pc ? <PlanChanges pc={pc} A={ctx.isDemo ? 'rev 06' : cur.hs.A.label} B={ctx.isDemo ? 'rev 07' : cur.hs.B.label}
+        onMd={ctx.isDemo ? null : () => download(('halfstep-' + cur.hs.A.label + '-' + cur.hs.B.label).replace(/[^\w-]+/g, '_') + '.md', halfStepMd(cur.hs, pc), 'text/markdown')} /> : null}
     </div>
   );
 }
