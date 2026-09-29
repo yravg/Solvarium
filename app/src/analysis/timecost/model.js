@@ -50,3 +50,18 @@ export function saveScenario(projectId, sc) {
   sset(SKEY + projectId, [...all, sc]);
   return sc;
 }
+
+// ---- the rest of the app (main Gantt, KPI strip, header): the crash on show is the newer of the applied
+// steps and an opened scenario, and only for the project it was run on (tc = ctx.an.timecost).
+export function activeCrash(tc, project) {
+  if (!tc || !project) return null;
+  const c = tc.crash, sc = tc.scenario;
+  const h = c && c.project === project && c.hist && c.hist.length > 1 ? { state: c.hist[c.hist.length - 1], at: c.at || 0, name: null, day0: c.day0 } : null;
+  const o = sc && sc.project === project && sc.state ? { state: sc.state, at: sc.at || 0, name: sc.name, day0: sc.day0 } : null;
+  const pick = h && o ? (o.at >= h.at ? o : h) : h || o;
+  if (!pick) return null;
+  const log = pick.state.log, normal = log[0], now = log[log.length - 1];
+  return { cuts: pick.state.cuts || {}, normal, now, name: pick.name, day0: pick.day0, saved: (normal.wd ?? 0) - (now.wd ?? 0) };
+}
+// Playback day (index on the time-cost grid from day0) as a day index on another grid starting at startIso.
+export const shiftDay = (t, day0, startIso) => (t == null || !day0 || !startIso ? null : t + Math.round((isoToUtc(day0) - isoToUtc(startIso)) / DAY));
