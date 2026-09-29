@@ -85,6 +85,13 @@ console.log('F42 setup inside Projects store versions');
   M.saveSetup(sb, { ...C.emptyInputs(), crashLimitPct: 12 }, { role: 'Planner', when: '2030-02-01T08:00' });
   M.markSetupReviewed(sb, 'Contract engineer', '2030-02-02T08:00');
   ok(C.loadInputs('Side-1', 'U1').reviewed?.by === 'Contract engineer' && C.loadInputs('Side-1', 'U1').entered.by === 'Planner', 'read / save / mark reviewed also work outside the store (sidecar)');
+  {
+    const reg = { milestones: [{ id: 'M060', name: 'Handover', act: 'A1300', contract: '2024-11-29', claims: [{ ev: 'EV-01', awarded: 4 }] }] };
+    const fromReg = M.mainMilestone(C.emptyInputs(), reg, 'A1300');
+    ok(fromReg && fromReg.contractDate === '2024-11-29' && fromReg.ldDate === '2024-12-05' && fromReg.fromRegister, 'time–cost main milestone falls back to the EoT register selector');
+    ok(M.mainMilestone(demoInputs(), reg, 'A1300').fromRegister === undefined, 'setup main milestone wins over the register');
+    ok(M.mainMilestone(C.emptyInputs(), null, 'A1300') === null && M.mainMilestone(C.emptyInputs(), reg, 'OTHER') === null, 'no contract date → null (Contract date not set), nothing assumed');
+  }
   ok(M.listScenarios('Store-1', c1).length === 1 && M.listScenarios('Store-1', v2.id).length === 0 && M.listScenarios('Store-1').length === 0, 'crash scenario is a record of its version');
 }
 
