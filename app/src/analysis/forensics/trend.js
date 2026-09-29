@@ -35,16 +35,19 @@ export function trendSeries(revs0, contractIso) {
     const f = r.byId.has(fid) ? fid : finishActivity(r), fin = finishIso(r, f);
     const cpl = Math.max(1, wdDiff(r, dd, fin)), tf = wdDiff(r, fin, contract);
     const crit = new Set(acts.filter(a => { const t = tfWd(r, a.id); return t != null && t <= 0; }).map(a => a.id));
-    let vol = null;
+    let vol = null, entered = [], left = [];
     if (prevCrit) {
       const m = matchActivities(prevRev, r), ab = new Map(m.pairs);
       const prevMapped = new Set([...prevCrit].map(x => ab.get(x) || x));
       const union = new Set([...prevMapped, ...crit]);
       const changed = [...union].filter(x => prevMapped.has(x) !== crit.has(x)).length;
       vol = union.size ? changed / union.size : 0;
+      const nm = (id) => (r.byId.get(id) || { name: '' }).name;
+      entered = [...crit].filter(x => !prevMapped.has(x)).map(id => ({ id, name: nm(id) }));
+      left = [...prevMapped].filter(x => !crit.has(x)).map(id => ({ id, name: nm(id) || ((prevRev.byId.get(id) || {}).name || '') }));
     }
     points.push({ i, label: r.label, dd, planned, actual, total: acts.length, bei: planned ? actual / planned : null, es, at, spit: at > 0 ? es / at : null,
-      finish: fin, dFinish: wdDiff(r, blFin, fin), tf, cpli: (cpl + tf) / cpl, critical: crit.size, volatility: vol });
+      finish: fin, dFinish: wdDiff(r, blFin, fin), tf, cpli: (cpl + tf) / cpl, critical: crit.size, volatility: vol, entered, left });
     prevCrit = crit; prevRev = r;
   });
   const curve = blF.map((x, k) => ({ t: x.t, n: k + 1 }));
