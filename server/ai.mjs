@@ -1,0 +1,76 @@
+// /api/ai proxy (T-12-01): each organisation's model keys are encrypted at rest and every model call goes
+// through the server, so the browser never sees a key or talks to a provider. Per-organisation request
+// limit per window; over it, the call is refused with the reset time and the chat falls back to rules.
+// Same setup shape as the dev server's modelsetup.mjs (publicSetup: keySet + keyHint only).
+import { createCipheriv, createDecipheriv, randomBytes, createHash } from 'node:crypto';
+import { applyPatch, publicSetup } from '../app/modelsetup.mjs';
+import { providerFor, providerHealth, callModel, presetById, pickModel } from '../app/src/agent/models.js';
+import { tx } from './db/migrate.mjs';
+import { HttpError } from './auth.mjs';
+
+export const DEFAULT_LIMIT = { requests: 60, windowMin: 60 };
+const EMPTY = { on: false, providerId: 'ollama', providers: {} };
+
+/** secret: SCHEDMATE_AI_SECRET (any string; hashed to a 256-bit key). Without it no key can be stored. */
+export function keyFrom(secret) { return secret ? createHash('sha256').update(String(secret)).digest() : null; }
+export function seal(key, obj) {
+  const iv = randomBytes(12), c = createCipheriv('aes-256-gcm', key, iv);
+  const data = Buffer.concat([c.update(JSON.stringify(obj), 'utf8'), c.final()]);
+  return [iv, c.getAuthTag(), data].map(b => b.toString('base64')).join('.');
+}
+export function open(key, text) {
+  const [iv, tag, data] = text.split('.').map(s => Buffer.from(s, 'base64'));
+  const d = createDecipheriv('aes-256-gcm', key, iv); d.setAuthTag(tag);
+  return JSON.parse(Buffer.concat([d.update(data), d.final()]).toString('utf8'));
+}
+
+export function createAi({ db, secret = process.env.SCHEDMATE_AI_SECRET, limit = DEFAULT_LIMIT, now = () => Date.now(), fetchImpl = globalThis.fetch }) {
+  const key = keyFrom(secret);
+  const load = (acc) => {
+    const row = db.prepare('SELECT cfg_enc FROM ai_setup WHERE account_id = ?').get(acc);
+    return row && key ? open(key, row.cfg_enc) : { ...EMPTY };
+  };
+  const store = (acc, cfg) => {
+    if (!key) throw new HttpError(503, 'Model keys cannot be stored: the server has no SCHEDMATE_AI_SECRET.');
+    db.prepare('INSERT INTO ai_setup (account_id, cfg_enc, updated_at) VALUES (?, ?, ?) ON CONFLICT (account_id) DO UPDATE SET cfg_enc = excluded.cfg_enc, updated_at = excluded.updated_at')
+      .run(acc, seal(key, cfg), new Date(now()).toISOString());
+  };
+  const patch = (cfg, p) => { try { return applyPatch(cfg, p); } catch (e) { throw new HttpError(400, e.message); } };
+  const windowOf = () => { const ms = limit.windowMin * 60000, start = Math.floor(now() / ms) * ms; return { start: new Date(start).toISOString(), resetsAt: new Date(start + ms).toISOString() }; };
+
+  const ai = {
+    setup: (acc) => publicSetup(load(acc)),
+    save(acc, p) { const next = patch(load(acc), p); store(acc, next); return publicSetup(next); },
+    async test(acc, id, p = {}) {
+      let next = patch(load(acc), { provider: { id, ...p } });
+      const h = await providerHealth(providerFor(next, id), fetchImpl);
+      const cur = next.providers[id] || {};
+      const model = h.ok && !cur.model && h.models.length ? pickModel(presetById(id).model, h.models, '') : cur.model;
+      next = patch(next, { provider: { id, connected: h.ok, ...(h.ok ? { models: h.models } : {}), ...(model ? { model } : {}) } });
+      store(acc, next);
+      return { ...h, cfg: publicSetup(next) };
+    },
+    usage(acc) {
+      const w = windowOf();
+      const row = db.prepare('SELECT count FROM ai_usage WHERE account_id = ? AND window_start = ?').get(acc, w.start);
+      return { used: row ? row.count : 0, limit: limit.requests, windowMin: limit.windowMin, resetsAt: w.resetsAt };
+    },
+    /** Count the request first (inside one write transaction), then call the provider with the stored key. */
+    async chat(acc, { id, model, system, messages }) {
+      const w = windowOf();
+      const allowed = tx(db, () => {
+        const row = db.prepare('SELECT count FROM ai_usage WHERE account_id = ? AND window_start = ?').get(acc, w.start);
+        if (row && row.count >= limit.requests) return false;
+        db.prepare('INSERT INTO ai_usage (account_id, window_start, count) VALUES (?, ?, 1) ON CONFLICT (account_id, window_start) DO UPDATE SET count = count + 1').run(acc, w.start);
+        return true;
+      });
+      if (!allowed) { const e = new HttpError(429, 'AI limit reached, resets at ' + w.resetsAt.slice(11, 16) + ' UTC.'); e.extra = { resetsAt: w.resetsAt }; throw e; }
+      const p = providerFor(load(acc), String(id || ''));
+      if (p.needsKey && !p.apiKey) throw new HttpError(400, p.name + ' has no API key. An owner adds one on the Model setup screen.');
+      try {
+        return await callModel({ ...p, ...(model ? { model: String(model) } : {}) }, String(system || ''), Array.isArray(messages) ? messages : [], fetchImpl);
+      } catch (e) { throw new HttpError(502, e.message); }
+    },
+  };
+  return ai;
+}

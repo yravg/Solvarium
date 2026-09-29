@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { openDb } from './db/migrate.mjs';
 import { createAuth, memoryMailer, HttpError } from './auth.mjs';
+import { createAi } from './ai.mjs';
 
 export const VERSION = JSON.parse(readFileSync(new URL('../app/package.json', import.meta.url), 'utf8')).version;
 const COOKIE = 'sm_session';
@@ -29,8 +30,17 @@ const send = (res, status, data, headers = {}) => {
 };
 
 /** The request handler, so tests and a host process can mount it. */
-export function createApp({ db = openDb(), mailer = memoryMailer(), now, appUrl } = {}) {
+export function createApp({ db = openDb(), mailer = memoryMailer(), now, appUrl, ai: aiOpts = {} } = {}) {
   const auth = createAuth({ db, mailer, now, appUrl });
+  const ai = createAi({ db, now, ...aiOpts });
+  // /api/ai/* acts for ?org=<id>, or the user's first organisation. Owners change the setup; any member chats.
+  const orgFor = (req, user, roles) => {
+    const q = new URL(req.url, 'http://x').searchParams.get('org');
+    const orgs = auth.orgsOf(user), org = q ? orgs.find(o => String(o.id) === q) : orgs[0];
+    if (!org) throw new HttpError(404, 'Organisation not found.');
+    if (roles && !roles.includes(org.role)) throw new HttpError(403, 'Only an owner can change the model setup.');
+    return org.id;
+  };
   const routes = [
     ['GET', /^\/health$/, () => ({ ok: true, version: VERSION })],
     ['POST', /^\/api\/auth\/link$/, async ({ body }) => auth.requestLink(body.email)],
@@ -46,6 +56,11 @@ export function createApp({ db = openDb(), mailer = memoryMailer(), now, appUrl 
     ['POST', /^\/api\/orgs\/([\w-]+)\/invites$/, ({ user, body, m }) => auth.invite(user, m[1], body.email, body.role), true],
     ['PUT', /^\/api\/orgs\/([\w-]+)\/members\/([\w-]+)$/, ({ user, body, m }) => auth.setRole(user, m[1], m[2], body.role), true],
     ['POST', /^\/api\/invites\/accept$/, ({ user, body }) => auth.acceptInvite(user, body.token), true],
+    ['GET', /^\/api\/ai\/setup$/, ({ req, user }) => ai.setup(orgFor(req, user)), true],
+    ['PUT', /^\/api\/ai\/setup$/, ({ req, user, body }) => ai.save(orgFor(req, user, ['owner']), body), true],
+    ['POST', /^\/api\/ai\/setup\/test$/, ({ req, user, body }) => { const { id, ...rest } = body; return ai.test(orgFor(req, user, ['owner']), id, rest); }, true],
+    ['GET', /^\/api\/ai\/usage$/, ({ req, user }) => ai.usage(orgFor(req, user)), true],
+    ['POST', /^\/api\/ai\/chat$/, ({ req, user, body }) => ai.chat(orgFor(req, user), body), true],
   ];
   const handler = async (req, res) => {
     try {
@@ -58,12 +73,12 @@ export function createApp({ db = openDb(), mailer = memoryMailer(), now, appUrl 
       const body = req.method === 'GET' ? {} : await bodyOf(req);
       send(res, 200, await r.fn({ req, res, body, user, m: r.m }));
     } catch (e) {
-      if (e instanceof HttpError) return send(res, e.status, { error: e.message });
+      if (e instanceof HttpError) return send(res, e.status, { error: e.message, ...(e.extra || {}) });
       send(res, 500, { error: 'Server error.' }); // details stay in the server log, never in the response
       console.error(e);
     }
   };
-  handler.auth = auth;
+  handler.auth = auth; handler.ai = ai;
   return handler;
 }
 

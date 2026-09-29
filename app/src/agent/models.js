@@ -334,7 +334,7 @@ export function editFromModel(project, message, toolArgs) {
 async function api(path, init) {
   const r = await fetch(path, { ...init, headers: { 'Content-Type': 'application/json', ...(init && init.headers) } });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+  if (!r.ok) throw Object.assign(new Error(j.error || 'HTTP ' + r.status), { status: r.status, resetsAt: j.resetsAt || null });
   return j;
 }
 
@@ -345,6 +345,10 @@ async function api(path, init) {
  * test(id) → health, chat(id, model, system, messages) → { toolArgs, text }.
  */
 export async function openModelStore(storage) {
+  try { // hosted and signed in: the SchedMate server holds the keys and makes every model call (T-12-01)
+    const cfg = await api(HOSTED_API.setup);
+    if (cfg && cfg.providers) return serverStore(cfg, HOSTED_API);
+  } catch { /* not hosted, or signed out */ }
   try {
     const cfg = await api('/api/model-setup');
     const local = readModelConfig(storage);
@@ -361,12 +365,15 @@ export async function openModelStore(storage) {
   }
 }
 
-function serverStore(initial) {
+const DEV_API = { mode: 'server', setup: '/api/model-setup', test: '/api/model-setup/test', chat: '/api/llm/chat' };
+export const HOSTED_API = { mode: 'hosted', setup: '/api/ai/setup', test: '/api/ai/setup/test', chat: '/api/ai/chat', usage: '/api/ai/usage' };
+function serverStore(initial, P = DEV_API) {
   return {
-    mode: 'server', initial,
-    save: (patch) => api('/api/model-setup', { method: 'PUT', body: JSON.stringify(patch) }),
-    test: (id, patch) => api('/api/model-setup/test', { method: 'POST', body: JSON.stringify({ id, ...(patch || {}) }) }),
-    chat: (id, model, system, messages) => api('/api/llm/chat', { method: 'POST', body: JSON.stringify({ id, model, system, messages }) }),
+    mode: P.mode, initial,
+    save: (patch) => api(P.setup, { method: 'PUT', body: JSON.stringify(patch) }),
+    test: (id, patch) => api(P.test, { method: 'POST', body: JSON.stringify({ id, ...(patch || {}) }) }),
+    chat: (id, model, system, messages) => api(P.chat, { method: 'POST', body: JSON.stringify({ id, model, system, messages }) }),
+    ...(P.usage ? { usage: () => api(P.usage) } : {}),
   };
 }
 
