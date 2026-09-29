@@ -2311,4 +2311,8 @@ export default {
   'export.rt_source': "VERSI",
   'export.rt_file': "BERKAS EKSPOR",
   'export.rt_run': "Periksa pulang-pergi",
+  'data.contract_head': "MILESTONE KONTRAK · TANGGAL",
+  'data.contract_tip': "Centang untuk menandai milestone ini sebagai milestone kontrak dan isi tanggal kontraknya. Jendela pembaruan melacak erosi float-nya.",
+  'data.contract_not_milestone': "hanya milestone (durasi 0) yang bisa menjadi milestone kontrak",
+  'data.contract_date_required': "milestone kontrak memerlukan tanggal kontrak (YYYY-MM-DD)",
 };

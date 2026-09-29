@@ -2311,4 +2311,8 @@ export default {
   'export.rt_source': "VERSION",
   'export.rt_file': "EXPORTED FILE",
   'export.rt_run': "Check round trip",
+  'data.contract_head': "CONTRACT MILESTONE · DATE",
+  'data.contract_tip': "Tick to flag this milestone as contractual and type its contract date. Update windows track its float erosion.",
+  'data.contract_not_milestone': "only a milestone (duration 0) can be a contract milestone",
+  'data.contract_date_required': "a contract milestone needs a contract date (YYYY-MM-DD)",
 };

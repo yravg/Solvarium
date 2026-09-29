@@ -95,6 +95,11 @@ ok(wp.before.filter(c => c.cls === 'done').map(c => c.id).join() === 'A1010,A102
 const reg = { milestones: [{ id: 'M060', name: 'Handover', act: 'A1300', contract: finishIso(pb, 'A1300'), claims: [] }] };
 const er = W.floatErosion(r1, r2, reg);
 ok(er.length === 1 && er[0].tfA === 0 && er[0].erosion === er[0].tfB, 'float erosion to the typed contract date');
+{ // T-32-05: a milestone flagged in the Data tab joins the erosion table; one the register already names does not repeat
+  const flagged = { ...r2, project: { ...r2.project, activities: r2.project.activities.map(a => a.id === 'A1300' ? { ...a, contract: true, contractDate: finishIso(pb, 'A1300') } : a) } };
+  const e1 = W.floatErosion(r1, flagged, null), e2 = W.floatErosion(r1, flagged, reg);
+  ok(e1.length === 1 && e1[0].act === 'A1300' && e1[0].tfB === er[0].tfB && e2.length === 1 && e2[0].id === 'M060', 'Data-tab contract milestone flag + date feed float erosion, register rows win (T-32-05)');
+}
 const ft = W.floatTrend([r1, r2], reg);
 ok(ft.length === 1 && ft[0].points.map(p => p.label).join() === 'rev 01,rev 02' && ft[0].points[0].tf === er[0].tfA && ft[0].points[1].tf === er[0].tfB, 'per-milestone float trend: one point per version, matching the erosion table (T-32-03)');
 const evs = [
