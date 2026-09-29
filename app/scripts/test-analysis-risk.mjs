@@ -9,7 +9,7 @@ import { simulate, prepare } from '../src/analysis/risk/mc.js';
 import { checkOmlp, makeRng, inverse, pct } from '../src/analysis/risk/sample.js';
 import { spearman } from '../src/analysis/risk/correlate.js';
 import { fnv1a } from '../src/analysis/risk/fingerprint.js';
-import { confidenceMd, confidenceResults, percentiles, probBy, ssiTornado, crucialityTornado, costTornado, pathTable, convergence, heuristic } from '../src/analysis/risk/sensitivity.js';
+import { confidenceMd, confidenceResults, percentiles, probBy, ssiTornado, crucialityTornado, costTornado, pathTable, nearCritical, mergeBias, convergence, heuristic } from '../src/analysis/risk/sensitivity.js';
 import { makeAnalysisContext } from '../src/analysis/context.js';
 
 let fails = 0;
@@ -58,7 +58,10 @@ ok(!('correlation' in (ct[0] || {})) && !('correlation' in (st[0] || {})), 'torn
 console.log('F28 paths');
 const pt = pathTable(re, 4);
 ok(pt.rows.length > 0 && pt.rows[0].acts.length > 1 && Math.abs(re.paths.reduce((s, p) => s + p.index, 0) - 1) < 1e-9, 'driving paths cover every iteration');
-ok(pt.rows.every(r => r.hidden === (r.tf > 0 && r.index >= 0.05)), 'hidden critical = positive float and index ≥ 5%');
+ok(pt.rows.every(r => r.hidden === (r.tf > 0 && r.index >= 0.1)), 'hidden critical = positive float and index ≥ 10% (default)');
+ok(pathTable(re, 4, 0).rows.every(r => r.hidden === r.tf > 0) && pathTable(re, 4, 1.01).rows.every(r => !r.hidden), 'hidden-critical threshold is adjustable');
+ok(nearCritical(re, Infinity, 0.5).every(a => a.ci >= 0.5) && nearCritical(re, Infinity, 0.5).length <= nearCritical(re, Infinity, 0.1).length, 'near-critical threshold narrows the list');
+ok(mergeBias(re, Infinity, 3).every(m => m.gap >= 3) && mergeBias(re, Infinity, 0).every(m => m.gap >= 1), 'merge-bias gap threshold, never below 1 wd');
 ok(heuristic(P, solveCPM(P)).length > 0, 'pre-run criticality heuristic per WBS');
 const rc = simulate(P, { inputs }, { iterations: 60, seed: 2, rc: true });
 ok(rc.ok && rc.rc && percentiles(rc, 0)[50] >= percentiles(simulate(P, { inputs }, { iterations: 60, seed: 2 }), 0)[50], 'resource-constrained mode runs and is no earlier');
