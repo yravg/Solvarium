@@ -211,25 +211,47 @@ export function composite(rows) {
   return { composite: w ? (100 * got) / w : null, weights: w, excluded };
 }
 
-/** Validate a definition before it is saved or imported. Returns an error string or null. */
-export function validateDef(d) {
-  if (!d || !/^[A-Z]{1,3}\d{1,2}$/.test(d.code || '')) return 'code must look like AB1';
-  if (!d.name) return 'name is required';
-  if (d.special) return ['cpt', 'cpli', 'finish_var', 'cost_var'].includes(d.special) ? null : 'unknown special "' + d.special + '"';
+export const SCHEME_FORMAT = 'schedmate.scheme.v1';
+
+/** Field-level validation of one metric definition: every problem as { field, message }; [] when valid. */
+export function validateFields(d) {
+  if (!d || typeof d !== 'object') return [{ field: '', message: 'definition must be an object' }];
+  const errs = [], add = (field, message) => errs.push({ field, message });
+  if (!/^[A-Z]{1,3}\d{1,2}$/.test(d.code || '')) add('code', 'code must look like AB1');
+  if (!d.name) add('name', 'name is required');
+  if (d.special) {
+    if (!['cpt', 'cpli', 'finish_var', 'cost_var'].includes(d.special)) add('special', 'unknown special "' + d.special + '"');
+    return errs;
+  }
+  if (d.scope != null && !['acts', 'links'].includes(d.scope)) add('scope', 'scope must be acts or links');
   const fields = d.scope === 'links' ? LINK_FIELDS : ACT_FIELDS;
-  try { compile(d.filter, fields); if (d.denominator) compile(d.denominator, fields); } catch (e) { return e.message; }
-  if (d.bands && (typeof d.bands.pass !== 'number')) return 'bands.pass must be a number';
-  if (!['lower', 'higher'].includes(d.direction)) return 'direction must be lower or higher';
-  return null;
+  for (const f of ['filter', 'denominator']) {
+    if (f === 'denominator' && !d[f]) continue;
+    try { compile(d[f], fields); } catch (e) { add(f, e.message); }
+  }
+  if (d.bands) {
+    if (typeof d.bands.pass !== 'number') add('bands.pass', 'bands.pass must be a number');
+    if (d.bands.warn != null && typeof d.bands.warn !== 'number') add('bands.warn', 'bands.warn must be a number');
+  }
+  if (!['lower', 'higher'].includes(d.direction)) add('direction', 'direction must be lower or higher');
+  if (d.weight != null && !(typeof d.weight === 'number' && d.weight >= 0)) add('weight', 'weight must be a number of 0 or more');
+  return errs;
+}
+
+/** Validate a definition before it is saved or imported. Returns the first error string or null. */
+export function validateDef(d) {
+  const e = validateFields(d);
+  return e.length ? e[0].message : null;
 }
 
 /** Scheme ⇄ JSON profile. Import validates every custom definition and every code. */
-export const exportScheme = scheme => JSON.stringify({ format: 'schedmate.scheme.v1', ...scheme }, null, 2);
+export const exportScheme = scheme => JSON.stringify({ format: SCHEME_FORMAT, ...scheme }, null, 2);
 export function importScheme(text) {
   let j; try { j = JSON.parse(text); } catch { throw new Error('not JSON'); }
+  if (j && j.format != null && j.format !== SCHEME_FORMAT) throw new Error('unsupported format "' + j.format + '" (expected ' + SCHEME_FORMAT + ')');
   if (!j || !Array.isArray(j.metrics)) throw new Error('missing "metrics" list');
   const custom = Array.isArray(j.custom) ? j.custom : [];
-  for (const c of custom) { const e = validateDef(c); if (e) throw new Error((c.code || '?') + ': ' + e); }
+  for (const c of custom) { const e = validateFields(c); if (e.length) throw new Error((c.code || '?') + ': ' + e.map(x => (x.field ? x.field + ': ' : '') + x.message).join('; ')); }
   for (const m of j.metrics) if (!libraryByCode.has(m.code) && !custom.some(c => c.code === m.code)) throw new Error('unknown metric ' + m.code);
   return { preset: j.preset || null, metrics: j.metrics.map(m => ({ ...m, weight: +m.weight || 0 })), custom };
 }
