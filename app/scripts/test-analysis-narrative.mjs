@@ -117,5 +117,32 @@ ok(narrativeBanners(rv, { live: liveChanged })[0].sources.join() === 'schedule',
 const is1 = narrativeBanners({ ...rv, status: 'issued', issuedAt: '2026-09-29T12:00:00Z', issuedBy: 'enrico' }, { ranAt: { TIA: '2026-09-30T08:00:00Z' } });
 ok(kinds(is1) === 'issued,stale' && is1[0].by === 'enrico', 'issued shows the issue banner, plus stale when a source moved on');
 
+console.log('T-60-12 totals, determinism, engine unchanged');
+{
+  const cur = grown(), prev = base();
+  const before = JSON.stringify(cur), prevBefore = JSON.stringify(prev);
+  const c0 = E.solveCPM(cur);
+  const sig = (c) => JSON.stringify({ m: c.makespan, crit: [...c.critical].sort(), ES: c.ES, EF: c.EF, TF: c.TF });
+  const run = () => {
+    const Fx = facts(E, cur, START, { project: prev, label: 'Update 1' });
+    const n = narrative(cur, meta, Fx, s1, c1);
+    const r = narrativeRecord(n, { cid: 'c9', rev: meta.rev, now: 'T', ranAt: c1.ranAt });
+    return { Fx, n, r, rows: traced(cur, Fx, s1, cur.activities.length), tr: cur.activities.map(a => trace(cur, meta, Fx, s1, a.id)) };
+  };
+  const r1 = run(), r2 = run();
+  ok(JSON.stringify(r1.n) === JSON.stringify(r2.n) && JSON.stringify(r1.r) === JSON.stringify(r2.r) && JSON.stringify(r1.tr) === JSON.stringify(r2.tr), 'deterministic: two runs give the same narrative, record and traces');
+  ok(JSON.stringify(cur) === before && JSON.stringify(prev) === prevBefore, 'no activity edited: both revisions byte-identical after drafting');
+  ok(sig(E.solveCPM(cur)) === sig(c0), 'engine unchanged: finish, critical path, ES/EF/TF identical after drafting');
+  const A = r1.Fx.attr;
+  ok(Object.values(A.byId).reduce((s, v) => s + v, 0) + A.logicWd + A.startWd + A.otherWd === r1.Fx.slipWd, 'totals: attributed days add up to the ' + r1.Fx.slipWd + ' wd slip');
+  ok(Math.abs(r1.rows.reduce((s, x) => s + (x.share || 0), 0) - 1) < 1e-9, 'totals: exposure shares over all activities = 100%');
+  ok(r1.tr.filter(t => r1.rows.some(x => x.id === t.id)).every(t => t.contribWd === r1.rows.find(x => x.id === t.id).contribWd && t.share === r1.rows.find(x => x.id === t.id).share), 'every trace matches its table row (days to slip, share)');
+  const texts = r1.n.sections.flatMap(x => x.lines);
+  ok(texts.every(l => l.cite && / · /.test(l.cite)), 'every sentence ends with a module · revision citation (' + texts.length + ')');
+  const saved = narrativeStore(sapi, other.id); saved.save(r1.r);
+  const back = toNarrative(narrativeStore(sapi, other.id).read());
+  ok(JSON.stringify(back) === JSON.stringify({ title: r1.n.title, sections: r1.n.sections.map(x => ({ label: x.label, lines: x.lines.map(l => ({ text: l.text, cite: l.cite })) })) }), 'after a store reload the narrative reads back word for word');
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
