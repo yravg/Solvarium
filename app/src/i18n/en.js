@@ -1955,4 +1955,6 @@ export default {
   'validation.dcma_none_fail': "No activities fail this check.",
   'validation.dcma_no_list': "No activity list: {reason}",
   'import.open_scorecard': "Open health scorecard",
+  'projects.import_version': "Import as version",
+  'projects.import_version_hint': "Imports a schedule file (.xer, P6 or MS Project .xml, Spider, Excel) as the next version of the selected project",
 };

@@ -1955,4 +1955,6 @@ export default {
   'validation.dcma_none_fail': "Tidak ada aktivitas yang gagal pada pemeriksaan ini.",
   'validation.dcma_no_list': "Tidak ada daftar aktivitas: {reason}",
   'import.open_scorecard': "Buka kartu skor kesehatan",
+  'projects.import_version': "Impor sebagai versi",
+  'projects.import_version_hint': "Mengimpor file jadwal (.xer, .xml P6 atau MS Project, Spider, Excel) sebagai versi berikutnya dari proyek terpilih",
 };
