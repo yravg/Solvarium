@@ -282,6 +282,13 @@ for (const [key, C] of Object.entries(V.registry)) {
   ok(h.includes('fx-trend-tiles') && tiles >= 5 && h.includes('SPI(t)') && h.includes('Forecast finish') && h.includes('vs baseline'), 'Trends headline tiles: SPI(t), BEI, CPLI, forecast finish, critical (' + tiles + ')');
   const helps = h.split('class="fx-help"').length - 1;
   ok(helps === 6 && h.includes('earned schedule ÷ actual time') && h.includes('critical path length + total float'), 'every index chart has an explanation popover (' + helps + ')'); }
+{ // T-36-04 · governing-milestone selector and the linked-activity variance column (demo register, mock forecasts)
+  const c = makeAnalysisContext({ tab: 'forensics', subState: {}, go: () => {}, v: {}, E, project: null, startDate: '2024-07-15', datasetKey: 'construction', an: {}, setAn: () => {}, toast: () => {} });
+  const h = V.renderToString(V.createElement(V.registry.eot, { ctx: c })).replace(/<!-- -->/g, '');
+  const vars = [...h.matchAll(/data-testid="fx-eot-var"><span class="num ?([a-z]*)">([^<]*)</g)].map(m => m[2] + (m[1] ? ':' + m[1] : ''));
+  ok(vars.join('|') === '0 wd:dn|—:mut|+1 wd:up', 'variance column: forecast vs current contract date per milestone, + late in red (' + vars.join('|') + ')');
+  ok(h.includes('data-testid="fx-eot-governing"') && h.includes('automatic: none linked to the finish'), 'governing milestone selector with the automatic choice named');
+}
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
