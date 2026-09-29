@@ -133,6 +133,11 @@ const blockOf = loops => (loops.length ? { reason: 'circular logic', ids: loops[
 
 /** Loop check alone, for callers that must refuse to run (DCMA chat command, report export). */
 export const loopBlock = project => blockOf(findLoops(project));
+// copy of the project without the link that closes each loop (last → first), so the rest of the network still solves
+export function breakLoops(project) {
+  const cut = new Set(findLoops(project).map(l => l[l.length - 1] + '>' + l[0]));
+  return { ...project, activities: project.activities.map(a => ({ ...a, preds: (a.preds || []).filter(p => !cut.has(p.id + '>' + a.id)) })) };
+}
 
 /** "## Logic integrity" Markdown section from runGuards output: one line per guard, then each finding. */
 export function logicIntegrityMd(g) {

@@ -834,6 +834,72 @@ SECTIONS.trends = async function (pg, ok) {
   ok(tips2.length === 2 && /^Update 1 · DD \d\d\/\d\d/.test(tips2[0]) && /^Update 2 · DD \d\d\/\d\d/.test(tips2[1]), 'Save version redraws with both versions by name and data date: ' + tips2.join(' | '));
 };
 
+// T-43-12: Time–Cost > Network on DEMO-RIV: every activity drawn, links match the project's logic, critical in red
+// matches the Dashboard's critical count, AON ⇄ AOA keeps scroll and selection, AOA arrows carry ID and duration,
+// the side card (dates, TF, crew, preds, succs) links to the Gantt; a version with no activities or a loop
+const netRed = (pg) => pg.locator('[data-testid="tc-aon"] [data-node]').evaluateAll(els => els.filter(g => [...g.querySelectorAll('rect, path')].some(e => e.getAttribute('stroke') === '#D9482B' || e.getAttribute('fill') === '#D9482B')).map(g => g.dataset.node).sort());
+async function storedVersion(pg, edit) { // rewrite the open stored version, then reload into Time–Cost > Network
+  await pg.evaluate((src) => {
+    const k = Object.keys(localStorage).find(x => /^airl\.projects\.v1\.p\./.test(x));
+    const raw = JSON.parse(localStorage[k]), P = JSON.parse(raw.project);
+    new Function('P', src)(P);
+    raw.project = JSON.stringify(P); localStorage[k] = JSON.stringify(raw);
+  }, edit);
+  await pg.reload(); await pg.waitForSelector('.gtop');
+  await sub(pg, 'Time–Cost', 'network');
+}
+SECTIONS.network = async function (pg, ok) {
+  await openDemo(pg, 'DEMO-RIV');
+  const store = await pg.evaluate(() => { const k = Object.keys(localStorage).find(x => /^airl\.projects\.v1\.p\./.test(x)); const P = JSON.parse(JSON.parse(localStorage[k]).project); return { n: P.activities.length, links: P.activities.reduce((s, a) => s + (a.preds || []).length, 0), lead: P.activities.some(a => (a.preds || []).some(p => p.lag < 0)) }; });
+  const before = { store: await storeSnap(pg), gantt: await ganttSnap(pg) };
+  await sub(pg, 'Time–Cost', 'network');
+  await pg.waitForSelector('[data-testid="tc-aon"] [data-node]');
+  const nodes = await pg.locator('[data-testid="tc-aon"] [data-node]').count();
+  const cap = await pg.locator('[data-testid="tc-network"] .ph .cap').first().innerText();
+  ok(nodes === store.n && new RegExp(store.n + ' activities · ' + store.links + ' links').test(cap), 'every activity is a box (' + nodes + ') and the arrows match the project logic: ' + cap);
+  ok(await pg.locator('[data-testid="tc-aon"] text:text-is("data date")').count() === 1 && (await pg.locator('[data-testid="tc-aon"] text').allTextContents()).filter(t => /^\d\d\/\d\d$/.test(t)).length > 3, 'boxes sit on a date axis with the data date marked');
+  const red = await netRed(pg);
+  await tab(pg, 'Dashboard');
+  const crit = await pg.locator('.kpi:has-text("Critical"), [class*="kpi"]:has-text("CRITICAL")').first().innerText().catch(() => '');
+  const nCrit = +((crit.match(/(\d+)\s*act/) || [])[1]);
+  ok(red.length > 0 && red.length === nCrit, 'critical drawn in red: ' + red.length + ' activities, Dashboard critical ' + nCrit + ' act');
+  // select, scroll, switch to AOA and back
+  await sub(pg, 'Time–Cost', 'network');
+  await pg.waitForSelector('[data-testid="tc-aon"] [data-node]');
+  const id = red[Math.floor(red.length / 2)];
+  await pg.locator('[data-testid="tc-aon"] [data-node="' + id + '"] rect, [data-testid="tc-aon"] [data-node="' + id + '"] path').first().dispatchEvent('click');
+  const card = (await pg.locator('[data-testid="tc-net-sel"]').innerText()).replace(/\s+/g, ' ');
+  ok(new RegExp(id + ' .*ES \\d\\d/\\d\\d/\\d{4} .* EF \\d\\d/\\d\\d/\\d{4} .*TF -?\\d+ d.*preds .* succs .* crew ').test(card) && /Show in Gantt/.test(card), 'side card of ' + id + ': ' + card.slice(0, 160));
+  const box = pg.locator('[data-testid="tc-aon"]').locator('xpath=..');
+  await box.evaluate(e => { e.scrollLeft = 150; });
+  const sl = await box.evaluate(e => e.scrollLeft);
+  await pg.click('[data-testid="tc-mode-aoa"]');
+  await pg.waitForSelector('[data-testid="tc-aoa"]');
+  const aoaBox = pg.locator('[data-testid="tc-aoa"]').locator('xpath=..');
+  const circles = await pg.locator('[data-testid="tc-aoa"] circle + text').allTextContents();
+  const labels = await pg.locator('[data-testid="tc-aoa"] [data-arrow] text').allTextContents();
+  ok(circles.length > 1 && circles.every(t => /^\d+$/.test(t)) && labels.length === store.n && labels.every(t => /^\S+ \d+d/.test(t)), 'AOA: numbered event circles and one arrow per activity labelled with ID and duration (' + labels.slice(0, 3).join(', ') + ')');
+  const dashed = await pg.locator('[data-testid="tc-aoa"] path[data-dummy]').evaluateAll(els => els.every(e => e.getAttribute('stroke-dasharray')));
+  ok(dashed && await pg.locator('[data-testid="tc-aoa"] path[data-dummy]').count() > 0, 'dummies are dashed');
+  ok(await aoaBox.evaluate(e => e.scrollLeft) === sl && (await pg.locator('[data-testid="tc-net-sel"]').innerText()).includes(id), 'AOA keeps the scroll position (' + sl + ') and the selected ' + id);
+  await pg.click('[data-testid="tc-mode-aon"]');
+  ok(await box.evaluate(e => e.scrollLeft) === sl && (await pg.locator('[data-testid="tc-net-sel"]').innerText()).includes(id), 'back to AON: same scroll and selection');
+  await pg.click('[data-testid="tc-net-gantt"]');
+  await pg.waitForSelector('[data-testid="gantt-focus-chip"]');
+  ok(new RegExp(id).test(await pg.locator('[data-testid="gantt-focus-chip"]').innerText()), 'Show in Gantt opens ' + id + ' on the Gantt');
+  await pg.click('[data-testid="gantt-focus-chip"]');
+  ok(await storeSnap(pg) === before.store && await ganttSnap(pg) === before.gantt, 'the saved version and the Gantt are unchanged by the view');
+  // a logic loop: red banner naming it in order, the rest drawn
+  await storedVersion(pg, "const a = P.activities.find(x => x.id === 'A5'), b = P.activities.find(x => (x.preds || []).some(p => p.id === 'A5')); a.preds = [...(a.preds || []), { id: b.id, type: 'FS', lag: 0 }];");
+  await pg.waitForSelector('[data-testid="tc-net-loop"]');
+  const loop = await pg.locator('[data-testid="tc-net-loop"]').innerText();
+  ok(/^Logic loop: A5 .+ → .*A5 /.test(loop) && await pg.locator('[data-testid="tc-aon"] [data-node]').count() === store.n, 'loop: "' + loop.slice(0, 90) + '…", all ' + store.n + ' activities still drawn');
+  // no activities: the message instead of an empty canvas
+  await storedVersion(pg, 'P.activities = [];');
+  await pg.waitForSelector('[data-testid="tc-net-empty"]');
+  ok(await pg.locator('[data-testid="tc-net-empty"]').innerText() === 'No activities to draw. Open a project or add activities in the Data tab.' && !(await pg.locator('[data-testid="tc-aon"]').count()), 'no activities: "No activities to draw…" and no canvas');
+};
+
 // run the named sections (all when none) in fresh contexts; ok(cond, msg) reports, errors collects page errors
 export async function runAnalysisChecks(browser, ok, errors, names) {
   for (const name of names && names.length ? names : Object.keys(SECTIONS)) {
