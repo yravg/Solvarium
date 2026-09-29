@@ -10,7 +10,7 @@ There are three kinds:
 
 ## 1. CI suites
 
-CI runs these twelve npm scripts in this order, then `npm run build`, then checks that `dist/data` does not exist.
+CI runs these fifteen npm scripts in this order, then `npm run build`, then checks that `dist/data` does not exist.
 
 | npm script | Script | What it covers |
 |---|---|---|
@@ -26,11 +26,14 @@ CI runs these twelve npm scripts in this order, then `npm run build`, then check
 | `test:agent-sessions` | `test-agent-sessions.mjs` | Saved agent chat sessions: create, bucket by date, age labels and provider names. |
 | `test:shell` | `test-shell.mjs` | App shell helpers: predecessor text, the P6 date format and the next-step picker. |
 | `test:cpm-minutes` | `test-cpm-minutes.mjs` | The minute-resolution CPM: calendars, holidays, scheduling options, P6 parity and repeat-run timing. |
+| `test:server` | `test-server.mjs` | The API server modules on throwaway `node:sqlite` databases: migrations, plans, plan limits and the append-only plan audit. |
+| `test:server-auth` | `test-server-auth.mjs` | API accounts over real HTTP on a random port: `/health`, register, sign-in, sign-out, organisations, invites and roles. |
+| `test:server-ai` | `test-server-ai.mjs` | The `/api/ai` proxy: encrypted key storage, last-4 display, calls through the server with a fake provider, and the per-organisation request limit. |
 
-Run all twelve in one line:
+Run all fifteen in one line:
 
 ```bash
-for s in engine agent timeline xer spider xlsx progress projects arcl agent-sessions shell cpm-minutes; do npm run test:$s || break; done
+for s in engine agent timeline xer spider xlsx progress projects arcl agent-sessions shell cpm-minutes server server-auth server-ai; do npm run test:$s || break; done
 ```
 
 ## 2. Other unit suites
@@ -47,6 +50,7 @@ for s in engine agent timeline xer spider xlsx progress projects arcl agent-sess
 | `test:contract`, `test:history`, `test:halfstep`, `test:tia`, `test:revision-diff` | Forensics: the EoT register, milestone history, half-step, time impact analysis and the change list. |
 | `test:uncertainty`, `test:montecarlo`, `test:risk-correlation`, `test:risks`, `test:scenarios` | Risk: ranges, Monte Carlo, correlation, the risk screens and saved scenarios. |
 | `test:submittal`, `test:portfolio`, `test:demo-data`, `test:reports` | The submittal gate, the portfolio, the demo analysis inputs and the report pack. |
+| `test:server-tenants`, `test:server-backup` | The API: one organisation can never read or change another's records; daily database backups, retention and the restore test. |
 | `test:billing`, `test:help` | Plans, billing and legal pages; the help centre and release notes. |
 | `test:locale-parity` | The UI language never changes engine results or exports, in all twelve languages. |
 | `test:reports-offline` | Builds the single-file HTML and generates every report in a headless browser with the network cut off. It needs Playwright's Chromium. |

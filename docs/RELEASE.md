@@ -18,7 +18,7 @@ Tick every box in order. When a step fails, stop and fix the cause before you co
 
 ## 2. Tests
 
-- [ ] Run the eleven CI suites. Each prints its pass count and exits with code 0. `docs/TESTS.md` says what each suite covers.
+- [ ] Run the fifteen CI suites. Each prints its pass count and exits with code 0. `docs/TESTS.md` says what each suite covers.
 
   ```bash
   npm run test:engine
@@ -32,6 +32,10 @@ Tick every box in order. When a step fails, stop and fix the cause before you co
   npm run test:arcl
   npm run test:agent-sessions
   npm run test:shell
+  npm run test:cpm-minutes
+  npm run test:server
+  npm run test:server-auth
+  npm run test:server-ai
   ```
 
 - [ ] `npm run test:engine` reports the j30 optimum 43 and the j12051_2 replay at 227 days.
