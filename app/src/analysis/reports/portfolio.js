@@ -89,6 +89,12 @@ export function deficiencyMd(sub, meta) {
     ...sub.deficiencies.map(d => `| ${d.hardStop ? '**Hard stop** · ' : ''}${d.check} | ${d.status} | ${d.threshold ?? '—'} | ${d.value ?? '—'} | ${idList(d) || '—'} |`)].join('\n');
 }
 
+// Plain-text list for the clipboard (T-57-09): one block per deficiency, hard stops first.
+export function deficiencyText(sub, meta) {
+  return [`Deficiencies · ${meta.name} · ${meta.rev}`, `Score ${sub.score}/100 · ${sub.disposition} (${sub.deciding})`, '',
+    ...sub.deficiencies.map(d => `${d.hardStop ? '[Hard stop] ' : ''}${d.check} · ${d.status} · threshold ${d.threshold ?? '-'} · measured ${d.value ?? '-'}${d.ids.length ? '\n  IDs: ' + idList(d) : ''}`)].join('\n');
+}
+
 // ---------- F36 progress proposals ----------
 export const pctOf = (a) => (a.status === 'Complete' ? 100 : a.status === 'Active' && a.dur > 0 ? Math.round((1 - (a.remain ?? a.dur) / a.dur) * 100) : 0);
 export function returnTemplateCsv(project) {

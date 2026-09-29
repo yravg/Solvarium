@@ -624,6 +624,10 @@ export default {
   'projects.week_of': 'week of {weekOf}',
   'projects.when': 'When',
   'projects.when_action_subject_result': 'When,Action,Subject,Result',
+  'projects.deficiency_md': '↓ Markdown',
+  'projects.copy_deficiencies': 'Copy',
+  'projects.copied_deficiencies': 'Deficiency list copied · {n} characters',
+  'projects.copy_blocked': 'The browser blocked the clipboard: {error}',
   // quality
   'quality.1_pick_scheme': '1 Pick scheme',
   'quality.4_drill_down_to_activities': '4 Drill-down to activities',
