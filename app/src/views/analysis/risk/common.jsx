@@ -55,7 +55,7 @@ export function riskState(ctx) {
   return {
     iterations: r.iterations || 5000, seed: r.seed ?? 42, mode: r.mode || 'pre', unit: r.unit || 'h:mm', rc: !!r.rc,
     inputs: r.inputs || (demo && ctx.project ? templateInputs(ctx.project) : {}),
-    register: r.register || (demo ? DEMO_REGISTER.map(x => ({ ...x, acts: x.acts.map(a => DEMO_ACT_MAP[a] || a), cost: x.cost ?? 1.5 })) : []),
+    register: r.register || (demo ? DEMO_REGISTER.map(x => ({ ...x, actsShown: x.acts, acts: x.acts.map(a => DEMO_ACT_MAP[a] || a), cost: x.cost ?? 1.5, mitigationCost: x.postProb < x.prob ? 0.4 : 0 })) : []),
     proposed: r.proposed || null,
     groups: r.groups || [], branches: r.branches || [],
     weather: r.weather !== undefined ? r.weather : (demo ? demoWeather() : null),
