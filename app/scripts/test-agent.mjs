@@ -579,6 +579,19 @@ const p = E.buildConstruction();
   const mo = AT.answerAnalysis('Show the monthly metrics', { isDemo: true, demo: RIVERSIDE });
   check('analysis: demo monthly cites the period and links Reports · Monthly', /Oct 2024/.test(mo.text[0]) && /SPI\(t\) 0\.89/.test(mo.text[1].b) && mo.ref.to.join('/') === 'reports/monthly');
   check('analysis: monthly with one version asks for two', /two versions/.test(AT.answerAnalysis('monthly metrics', env).text[0]));
+  // T-61-03 answer states, on fixtures: unavailable, parity fail, expired proposal.
+  check('states: unavailable answers carry state and a link', ['P80?', 'crash to least cost', 'monthly metrics'].every(x => { const a = AT.answerAnalysis(x, env); return a.state === 'unavailable' && a.ref; }));
+  const pf = { ...env, parity: { state: 'failed', mismatches: 3 } };
+  const qa = AT.answerAnalysis('quality score', pf);
+  check('states: parity fail keeps the answer and warns', qa.state === 'parity-fail' && /Parity failed on rev 01 \(3 mismatches\)/.test(qa.warn) && /DCMA/.test(qa.meta));
+  check('states: parity fail does not mask unavailable', AT.answerAnalysis('P80?', pf).state === 'unavailable');
+  check('states: parity passed adds no warning', !AT.answerAnalysis('quality score', env).warn);
+  check('states: fresh proposal is not expired', r.proposal.basis.rev === 'rev 01' && AT.proposalExpired(r.proposal, { ...env, crash }) === null);
+  check('states: proposal expires on another revision', /Made on rev 01; rev 02 is open/.test(AT.proposalExpired(r.proposal, { ...env, meta: { ...meta, rev: 'rev 02' } })));
+  const moved = { ...p, activities: p.activities.map((a, k) => (k === p.activities.length - 1 ? { ...a, dur: a.dur + 5 } : a)) };
+  check('states: proposal expires when the finish moved', /schedule changed/.test(AT.proposalExpired(r.proposal, { ...env, project: moved }) || ''));
+  const rj = (await import('fs')).readFileSync(new URL('../src/views/analysis/reports/Reports.jsx', import.meta.url), 'utf8');
+  check('states: Reports agent refuses an expired proposal and shows the warning', /const gone = proposalExpired\(p, env\)/.test(rj) && /c\.a\.warn \?/.test(rj));
   const app = (await import('fs')).readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
   check('analysis: main Agent tab routes analysis questions to answerAnalysis', /await this\.agentAnalysis\(msg, q\)/.test(app) && /answerAnalysis\(msg, env\)/.test(app));
 }

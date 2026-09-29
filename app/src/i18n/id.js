@@ -659,6 +659,7 @@ export default {
   'projects.proposals': 'usulan',
   'projects.proposals_accepted_into': '{length} usulan diterima ke {label}',
   'projects.proposals_from_nothing_written_yet': '{length} usulan dari {name} · belum ada yang ditulis',
+  'reports.proposal_expired': 'kedaluwarsa',
   'projects.filter_by_lead': 'Saring per penanggung jawab',
   'projects.all_leads': 'Semua penanggung jawab',
   'projects.flagged_only': 'Hanya yang ditandai',

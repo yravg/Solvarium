@@ -659,6 +659,7 @@ export default {
   'projects.proposals': 'proposals',
   'projects.proposals_accepted_into': '{length} proposals accepted into {label}',
   'projects.proposals_from_nothing_written_yet': '{length} proposals from {name} · nothing written yet',
+  'reports.proposal_expired': 'expired',
   'projects.filter_by_lead': 'Filter by lead',
   'projects.all_leads': 'All leads',
   'projects.flagged_only': 'Flagged only',
