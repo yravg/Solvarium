@@ -3,47 +3,71 @@ import './projects.css';
 import { CATALOG, isTutorial, isDemoGalleryProject, latestCutoff, fmtDate, ago } from './store.js';
 import ParityBadge from './ParityBadge.jsx';
 import { tr } from '../i18n/index.js';
+import { TOP, shapeLibrary, pickedLibrary, entriesFromInput, entriesFromHandle } from './libraryCats.js';
 
 // Project folders (library.mjs): every file under the configured folders, read in
 // place, grouped by the origin of the import file. Without the dev server's
-// /api/library (static build) the shelf is hidden.
+// /api/library (static or single-file build) the shelf offers "Pick a folder":
+// showDirectoryPicker() where the browser has it, <input webkitdirectory> elsewhere.
 const LIB_CATS = [['p6', 'P6', '.xer'], ['excel', 'Excel', '.xlsx · .xlsm · .xlsb'], ['spider', 'Spider Project', '.json · .sprj'], ['psplib', 'PSPLIB', '.sm · PSPLIB .xer'], ['other', 'Other files', 'decks, mail, archives']];
 const OPENABLE = /\.(xer|sm|json|xlsx|xlsm)$/i;
 const WHY_NOT = { xlsb: 'binary workbook: save as .xlsx', sprj: 'Spider native: export .json', xls: 'old workbook: save as .xlsx' };
 const LIB_CAP = 500;
-const TOP = '(top folder)';
 const fmtSize = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
 
+// served: null while asking, true with the dev server's /api/library, false without it (pick a folder instead).
 function useFolderLibrary() {
   const [lib, setLib] = useState(null);
+  const [served, setServed] = useState(null);
   const [scan, setScan] = useState(0);
   useEffect(() => {
     let live = true;
     fetch('/api/library')
       .then(r => (r.ok ? r.json() : null))
       .then(m => {
-        if (!live || !m || !Array.isArray(m.files)) return;
-        const many = m.roots.length > 1;
-        const files = m.files.map(f => {
-          const i = f.rel.lastIndexOf('/');
-          const base = m.roots[f.root].dir.split(/[\\/]/).pop();
-          return { ...f, id: f.root + ':' + f.rel, name: f.rel.slice(i + 1), dir: (many ? base + ' / ' : '') + (i < 0 ? TOP : f.rel.slice(0, i)) };
-        });
-        setLib({ roots: m.roots, files });
+        if (!live) return;
+        if (!m || !Array.isArray(m.files)) { setServed(false); return; }
+        setServed(true); setLib(shapeLibrary(m));
       })
-      .catch(() => {}); // no /api (static build) or not JSON → no shelf
+      .catch(() => { if (live) setServed(false); }); // no /api (static build, file://) or not JSON
     return () => { live = false; };
   }, [scan]);
-  return [lib, () => setScan(n => n + 1)];
+  return [lib, () => setScan(n => n + 1), served, setLib];
+}
+
+// Pick a folder in the browser. The directory handle is not kept, so a reload asks again.
+function PickFolder({ onPicked, again }) {
+  const ref = React.useRef(null);
+  const pick = async () => {
+    if (typeof window !== 'undefined' && window.showDirectoryPicker) {
+      try { const h = await window.showDirectoryPicker(); onPicked(pickedLibrary(h.name, await entriesFromHandle(h))); } catch { /* cancelled */ }
+    } else if (ref.current) ref.current.click();
+  };
+  const onInput = (e) => { const { dir, entries } = entriesFromInput(e.target.files || []); if (entries.length) onPicked(pickedLibrary(dir, entries)); e.target.value = ''; };
+  return (
+    <>
+      <button className="linkish" onClick={pick} data-testid="lib-pick">{again ? tr('projects.pick_folder_again') : tr('projects.pick_folder')}</button>
+      <input ref={ref} type="file" webkitdirectory="" directory="" multiple hidden onChange={onInput} data-testid="lib-pick-input" />
+    </>
+  );
 }
 
 function FolderLibrary({ pv }) {
-  const [lib, rescan] = useFolderLibrary();
+  const [lib, rescan, served, setLib] = useFolderLibrary();
   const [cat, setCat] = useState('p6');
   const [dir, setDir] = useState(null);
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(null);
-  if (!lib) return null;
+  if (served === null) return null;
+  if (!lib) {
+    return (
+      <>
+        <h3>Project folders</h3>
+        <p className="projects-lead" data-testid="folder-library-pick">{tr('projects.pick_folder_lead')} <PickFolder onPicked={setLib} /></p>
+      </>
+    );
+  }
+  const picked = !!lib.roots[0].picked;
   const inCat = lib.files.filter(f => f.cat === cat);
   const byDir = new Map();
   for (const f of inCat) byDir.set(f.dir, (byDir.get(f.dir) || 0) + 1);
@@ -63,7 +87,8 @@ function FolderLibrary({ pv }) {
       <h3>Project folders</h3>
       <p className="projects-lead">
         {lib.roots.map(r => r.dir + (r.error ? ' (' + r.error + ')' : '')).join(' · ')} · {lib.files.length} files{hidden ? ' · ' + hidden + ' macOS metadata files (._*, .DS_Store) not listed' : ''} · read in place, nothing copied ·{' '}
-        <button className="linkish" onClick={rescan}>Rescan</button>
+        {picked ? <PickFolder onPicked={setLib} again /> : <button className="linkish" onClick={rescan}>Rescan</button>}
+        {picked ? <span className="lib-note" data-testid="lib-pick-note"> · {tr('projects.pick_folder_note')}</span> : null}
       </p>
       <div className="lib-panel" data-testid="folder-library">
         <div className="nav-storages">

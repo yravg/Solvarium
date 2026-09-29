@@ -1,8 +1,8 @@
 // Project folders: the dev/preview server lists every file under the folders
 // named in app/library.local.json ({ "folders": ["C:/…", …] }, gitignored;
 // default AIRL_P6_DIR) and streams one on open. Files are read in place and
-// never copied into the repo; a production build has no /api, so the Projects
-// tab hides the shelf there.
+// never copied into the repo; a static build has no /api, so the Projects
+// tab offers "Pick a folder" there instead (src/projects/libraryCats.js).
 import { existsSync, readFileSync, createReadStream } from 'node:fs';
 import { readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
@@ -15,18 +15,9 @@ export function libraryFolders() {
   return (Array.isArray(cfg.folders) && cfg.folders.length ? cfg.folders : [P6_DIR]).map(f => path.resolve(f));
 }
 
-// Category = origin of the import file. XER exports of PSPLIB instances keep the
-// instance name (j301_1.xer) or sit in a PSPLIB / PlanLab dataset folder.
-const PSPLIB_XER = /(^|\/)(psplib|planlab|sm_and_xer)[^/]*\/|(^|\/)j\d+_\d+[^/]*$/i;
-const EXCEL = new Set(['xlsx', 'xlsm', 'xlsb', 'xls', 'csv']);
-export function categorize(rel) {
-  const ext = path.extname(rel).slice(1).toLowerCase();
-  if (ext === 'sm') return 'psplib';
-  if (ext === 'xer') return PSPLIB_XER.test(rel) ? 'psplib' : 'p6';
-  if (EXCEL.has(ext)) return 'excel';
-  if (ext === 'json' || ext === 'sprj') return 'spider';
-  return 'other';
-}
+// Categories are shared with the browser folder picker (src/projects/libraryCats.js).
+import { categorize } from './src/projects/libraryCats.js';
+export { categorize };
 
 // Dot files (.DS_Store, macOS ._ resource forks) are OS metadata, not schedules:
 // counted in `hidden`, not listed.
