@@ -12,6 +12,8 @@
 
 import { spiderToProject } from '../io/spider.js';
 import { FREE_PLAN, decide, planStatus } from '../analysis/reports/plan.js';
+import { portfolioRow } from '../analysis/reports/portfolio.js';
+import { SNAPSHOT_FIELDS, TREND_MAX, failedSnapshot } from '../portfolio/schema.js';
 
 const KEY = 'airl.projects.v1';
 const DAY = 86400000;
@@ -149,6 +151,21 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
     return E.buildFromSMText(text, entry.sm);
   };
 
+  const snapshotOf = (row, sim) => {
+    try {
+      const versions = []; let err = null;
+      for (const c of [...row.cutoffs].sort((a, b) => a.cutoff_date.localeCompare(b.cutoff_date)).slice(-TREND_MAX)) {
+        try {
+          const raw = JSON.parse(st.getItem(pkey(c.id)) || 'null'); if (!raw) throw new Error('version ' + c.label + ' has no data');
+          versions.push({ cutoff: c, project: reviveProject(E, raw.project), startDate: raw.startDate });
+        } catch (e) { err = e.message; }
+      }
+      if (!versions.length) return failedSnapshot(row, err || 'no versions');
+      const r = portfolioRow(E, row, versions, sim ? sim(row) : null);
+      return Object.fromEntries(SNAPSHOT_FIELDS.map(k => [k, r[k]]));
+    } catch (e) { return failedSnapshot(row, e.message); }
+  };
+
   return {
     // GET /api/projects — my + demo, newest first
     async projects() {
@@ -284,6 +301,15 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       st.setItem(rkey(cid), JSON.stringify(all));
       return !!b && b.rows.length < n;
     },
+    // Read-only portfolio (T-56-08): one snapshot per project (shape: src/portfolio/schema.js), built from its
+    // latest TREND_MAX versions. A project that cannot be read becomes a failed snapshot and is listed in
+    // `failures`; the others still load. sim(row) → { p80, exposure } | null supplies Monte Carlo results.
+    async portfolio({ sim } = {}) {
+      const snapshots = [];
+      for (const row of read().projects.filter(p => p.kind !== 'catalog')) snapshots.push(snapshotOf(row, sim));
+      return { snapshots, failures: snapshots.filter(s => s.error).map(s => ({ projectId: s.projectId, name: s.name, error: s.error })) };
+    },
+    async refreshPortfolio(id, { sim } = {}) { return snapshotOf(find(read(), id), sim); },
     session() { try { return JSON.parse(st.getItem(KEY + '.session') || 'null'); } catch { return null; } },
     setSession(project_id, cutoff_id) { st.setItem(KEY + '.session', JSON.stringify({ project_id, cutoff_id })); },
     audit() { return read().audit || []; },
