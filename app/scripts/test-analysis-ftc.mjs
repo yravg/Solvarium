@@ -1,6 +1,6 @@
 // Forensics / time-cost exports and small calculators (Hub cards T-3x, T-4x). Runs under npm run test:analysis.
 import { rowsCsv, rowsMd } from '../src/analysis/forensics/xlsx.js';
-import { eotRows } from '../src/analysis/forensics/eot.js';
+import { eotRows, noticeDeadlines, withNoticeDefault } from '../src/analysis/forensics/eot.js';
 import { tiaRows } from '../src/analysis/forensics/tia.js';
 import { validateCrashInputs } from '../src/crash/validate.js';
 import { logRows } from '../src/analysis/timecost/model.js';
@@ -44,6 +44,15 @@ const lr = logRows(lg, 2, r => 'd' + r.wd, ['h']);
 ok(lr.length === 3 && lr[1].join() === '1,auto,A1,1,1,2.5,99,d99,895.3,applied', 'one row per step after Normal, applied step carries its figures');
 ok(lr[2][3] === 2 && lr[2][2] === 'A2 + A3' && lr[2][8] === '' && lr[2][9] === 'projected', 'parallel step counts both paths, unpriced total left blank, projected labelled');
 ok(rowsCsv(lr).split('\r\n').filter(Boolean).length === 3, 'CSV has the same rows');
+
+console.log('T-36-03 notice period and deadline banner');
+const nreg = { noticeLimitDays: 10, milestones: [{ id: 'M1', contract: '2024-10-25', claims: [{ ev: 'EV-1', claimed: 2, awarded: null }, { ev: 'EV-2', claimed: 1, awarded: null, limitDays: 3 }, { ev: 'EV-3', noticeDays: 2 }, { ev: 'EV-9' }] }] };
+const evs = [{ id: 'EV-1', date: '2024-10-01' }, { id: 'EV-2', date: '2024-10-01' }, { id: 'EV-3', date: '2024-10-01' }];
+const dl = noticeDeadlines(nreg, evs, '2024-10-10');
+ok(dl.length === 2 && dl[0].ev === 'EV-2' && dl[0].left === -4 && dl[0].due === '2024-10-04', 'own limit wins; overdue claim listed first with its due date');
+ok(dl[1].ev === 'EV-1' && dl[1].due === '2024-10-15' && dl[1].left === 3, 'register notice period fills claims with no limit; served notices and undated events left out');
+ok(withNoticeDefault(nreg).milestones[0].claims[0].limitDays === 10 && nreg.milestones[0].claims[0].limitDays === undefined, 'default applied to a copy, register itself unchanged');
+ok(eotRows({ noticeLimitDays: 5, milestones: [{ id: 'M', name: 'x', contract: '2024-10-25', claims: [{ ev: 'E', awarded: 1, noticeDays: 7 }] }] }).at(-1)[7] === 'time-barred', 'register notice period time-bars a late notice');
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
