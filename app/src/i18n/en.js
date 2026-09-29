@@ -1742,6 +1742,7 @@ export default {
   'risk.wx_within_allowance': '0 d delay — within allowance',
   'risk.wx_nothing_to_propose': 'Nothing to propose: the downtime fits the allowance',
   'risk.wx_propose_unavailable': 'Open the schedule in the main view to send proposals to the agent',
+  'risk.wx_report_md': '↓ Report .md',
   'risk.wx_propose_delay': 'Propose delay',
   'risk.wx_unknown_activity': 'No activity {id} in this schedule',
   'risk.wx_empty': 'Import hindcast data (CSV) to simulate weather windows',
