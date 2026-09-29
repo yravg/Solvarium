@@ -635,6 +635,7 @@ export default {
   'projects.proposals': 'usulan',
   'projects.proposals_accepted_into': '{length} usulan diterima ke {label}',
   'projects.proposals_from_nothing_written_yet': '{length} usulan dari {name} · belum ada yang ditulis',
+  'projects.pick_lead_for_return': 'Pilih dulu penanggung jawab asal lembar ini di putaran',
   'projects.lead_status_not_sent': 'Belum dikirim',
   'projects.lead_status_awaiting': 'Menunggu',
   'projects.lead_status_returned': 'Dikembalikan',

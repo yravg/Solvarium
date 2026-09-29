@@ -8,6 +8,7 @@ import { tr } from '../../../i18n/index.js';
 import GateEditor from './GateEditor.jsx';
 import Deficiencies from './Deficiencies.jsx';
 import ProgressRounds from './ProgressRounds.jsx';
+import { listRounds, stageReturn, proposalsOf, rejectProposals, acceptProposals } from '../../../analysis/reports/progressStore.js';
 
 // Projects · Portfolio (Portfolio.dc.html, F34–F36): portfolio assurance table, submittal gate, progress collection.
 const RAGC = { red: '#D9482B', amber: '#C08A1E', green: '#2F6B4F' };
@@ -183,17 +184,29 @@ export default function Portfolio({ ctx }) {
   };
 
   // ---- progress collection
-  const prog = real ? (bag.progress && bag.progress.pid === ctx.store.openId ? bag.progress : { pid: ctx.store.openId, rows: [], sel: [] }) : null;
+  const prog0 = real ? (bag.progress && bag.progress.pid === ctx.store.openId ? bag.progress : { pid: ctx.store.openId, rows: [], sel: [] }) : null;
+  // A round picked in the rounds panel: returns are staged into the Projects store under the picked lead and the
+  // review table reads that round's staged proposals; with no round the return is staged in this session only.
+  const [, setPv] = useState(0);
+  const openRow = real ? (ctx.store.rows || []).find(r => r.id === ctx.store.openId) : null;
+  const rCid = openRow && latestCutoff(openRow) ? latestCutoff(openRow).id : null;
+  const rnd = real && rCid && rsel ? (listRounds(ctx.store.api, rCid).find(r => r.id === rsel.roundId && r.status === 'open') || null) : null;
+  const staged = rnd ? proposalsOf(ctx.store.api, rCid, rnd.id, 'staged').map(p => ({ id: p.actId, recId: p.id, name: p.name, now: p.now, prop: p.prop, var: p.var, from: (rnd.leads.find(l => l.id === p.leadId) || {}).discipline || '', notDue: false })) : null;
+  const prog = staged ? { ...prog0, rows: staged, sel: prog0.sel.filter(id => staged.some(r => r.id === id)), file: rnd.leads.map(l => l.file).filter(Boolean).join(', ') } : prog0;
   const pRows = real ? prog.rows.map(r => ({ ...r, sel: prog.sel.includes(r.id) })) : DEMO_PROG.rows;
   const nSel = pRows.filter(r => r.sel).length;
-  const setProg = (patch) => ctx.setAn('reports', b => ({ progress: { ...(b.progress && b.progress.pid === ctx.store.openId ? b.progress : prog), ...patch } }));
+  const setProg = (patch) => ctx.setAn('reports', b => ({ progress: { ...(b.progress && b.progress.pid === ctx.store.openId ? b.progress : prog0), ...patch } }));
   const toggle = (id) => real && setProg({ sel: prog.sel.includes(id) ? prog.sel.filter(x => x !== id) : [...prog.sel, id] });
   // Return sheets carry the project code and round (the open version's data date); a mismatching return is refused.
-  const retTag = () => { const row = (ctx.store.rows || []).find(r => r.id === ctx.store.openId); const c = row && latestCutoff(row); return { projectCode: (row && row.code) || '', round: (c && c.cutoff_date) || '' }; };
+  const retTag = () => { const row = (ctx.store.rows || []).find(r => r.id === ctx.store.openId); const c = row && latestCutoff(row); return { projectCode: (row && row.code) || '', round: rnd ? rnd.dataDate : (c && c.cutoff_date) || '' }; };
   const onReturn = async (e) => {
     const f = e.target.files && e.target.files[0]; e.target.value = '';
     if (!f || !ctx.project) return;
-    try { const ps = proposalsFromCsv(await f.text(), ctx.project, retTag()); setProg({ rows: ps, sel: ps.map(p => p.id), file: f.name }); ctx.toast(tr('projects.proposals_from_nothing_written_yet', { length: ps.length, name: f.name }) + (ps.skipped.length ? ' · ' + tr('projects.return_rows_skipped', { n: ps.skipped.length }) : '')); }
+    if (rnd && !(rsel && rsel.leadId)) return ctx.toast(tr('projects.pick_lead_for_return'));
+    try {
+      const ps = proposalsFromCsv(await f.text(), ctx.project, retTag());
+      if (rnd) { stageReturn(ctx.store.api, rCid, rnd.id, rsel.leadId, ps, { file: f.name }); setPv(n => n + 1); setProg({ sel: ps.map(p => p.id) }); }
+      else setProg({ rows: ps, sel: ps.map(p => p.id), file: f.name }); ctx.toast(tr('projects.proposals_from_nothing_written_yet', { length: ps.length, name: f.name }) + (ps.skipped.length ? ' · ' + tr('projects.return_rows_skipped', { n: ps.skipped.length }) : '')); }
     catch (err) { ctx.toast(f.name + ': ' + (err.code ? tr('projects.return_err_' + err.code.replace('-', '_'), err.args) : err.message)); }
   };
   const accept = async () => {
@@ -203,9 +216,12 @@ export default function Portfolio({ ctx }) {
     if (!c) return ctx.toast(tr('projects.open_a_saved_project_first'));
     const at = new Date().toISOString().slice(0, 16).replace('T', ' ');
     try {
-      const nv = await ctx.store.api.saveVersion(c.id, { project: applyProposals(ctx.project, chosen), startDate: ctx.startDate, notes: acceptNote(chosen, at) });
+      const nv = rnd
+        ? await acceptProposals(ctx.store.api, rCid, rnd.id, chosen.map(r => r.recId), applyProposals, { feed: ctx.pushUpdate || null })
+        : await ctx.store.api.saveVersion(c.id, { project: applyProposals(ctx.project, chosen), startDate: ctx.startDate, notes: acceptNote(chosen, at) });
       await ctx.store.reload();
-      setProg({ rows: prog.rows.filter(r => !prog.sel.includes(r.id)), sel: [] });
+      setProg({ rows: rnd ? prog0.rows : prog.rows.filter(r => !prog.sel.includes(r.id)), sel: [] });
+      if (rnd) setRsel(null);
       const fresh = (ctx.store.rows || []).find(r => r.id === row.id) || row;
       ctx.store.open({ ...fresh, cutoffs: [...fresh.cutoffs.filter(x => x.id !== nv.id), nv] }, nv.id);
       ctx.toast(tr('projects.proposals_accepted_into', { length: chosen.length, label: nv.label }));
@@ -355,7 +371,7 @@ export default function Portfolio({ ctx }) {
 
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0 }} id="pf-progress">
           <Head label={tr('projects.progress_collection')} cap={progLabel}><Tag kind="warn">{tr('projects.proposals_not_written')}</Tag></Head>
-          <ProgressRounds ctx={ctx} real={real} sel={rsel} setSel={setRsel} />
+          <ProgressRounds ctx={ctx} real={real} sel={rsel} setSel={setRsel} onChange={() => setPv(n => n + 1)} />
           <div style={{ padding: '4px 14px 0', display: 'flex', flexDirection: 'column' }}>
             <div style={{ display: 'grid', gridTemplateColumns: '14px minmax(0, 1fr) 44px 50px 36px 76px', gap: 8, alignItems: 'center', height: 22, borderBottom: '1px solid #EAE0CC' }}><span /><Th>{tr('projects.activity')}</Th><Th>{tr('projects.now')}</Th><Th>{tr('projects.prop')}</Th><Th>{tr('projects.var')}</Th><Th>{tr('projects.from')}</Th></div>
             {pRows.map(r => (
@@ -377,7 +393,7 @@ export default function Portfolio({ ctx }) {
           <div style={{ fontSize: 10.5, color: 'var(--muted)', padding: '4px 14px 0' }}>{tr('projects.nothing_writes_until_accepted_logs_what', { v0: real ? tr('projects.the_new_revision') : 'rev 08' })}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px 10px' }}>
             <div style={{ flexGrow: 1 }} />
-            <button className="btn ghost sm" type="button" onClick={() => (real ? setProg({ rows: prog.rows.filter(r => !prog.sel.includes(r.id)), sel: [] }) : ctx.toast(tr('projects.demo_nothing_to_reject')))}>{tr('projects.reject')}</button>
+            <button className="btn ghost sm" type="button" onClick={() => (!real ? ctx.toast(tr('projects.demo_nothing_to_reject')) : rnd ? (rejectProposals(ctx.store.api, rCid, rnd.id, prog.rows.filter(r => prog.sel.includes(r.id)).map(r => r.recId)), setPv(n => n + 1), setProg({ sel: [] })) : setProg({ rows: prog.rows.filter(r => !prog.sel.includes(r.id)), sel: [] }))}>{tr('projects.reject')}</button>
             <button className="btn sm" type="button" onClick={() => ctx.toast(real ? tr('projects.send_the_return_template_to_the_leads') : tr('projects.chased_fit_out_lead_and_commissioning'))}>{real ? tr('projects.chase') : tr('projects.chase_2')}</button>
             <button className="btn primary sm" type="button" disabled={real && !nSel} onClick={accept}>{tr('projects.accept_batch', { nSel })}</button>
           </div>
