@@ -30,7 +30,8 @@ const CROW = '50px minmax(0, 1fr) 118px 110px 118px 200px';
 const SROW = '50px minmax(0, 1fr) 60px 70px 118px';
 const inp = { width: '100%', height: 20, boxSizing: 'border-box', border: '1px solid var(--line)', borderRadius: 4, background: 'var(--card)', color: 'var(--text)', font: '10.5px var(--font-mono)', padding: '0 6px' };
 
-export default function SetupMoney({ ctx }) {
+// `left` = panel A (time units), stacked over D in the left column; B over C on the right.
+export default function SetupMoney({ ctx, left = null }) {
   const base = baseOf(ctx);
   const key = base.projectId + '|' + base.rev;
   const [draft, setDraft] = useState(() => inputsFor(base));
@@ -106,7 +107,8 @@ export default function SetupMoney({ ctx }) {
         <button className="btn primary sm" type="button" onClick={save} disabled={!dirty} data-testid="tc-save">{tr('timecost.save')}</button>
       </div>
 
-      <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', flex: 'none', gridArea: 'b' }}>
+      <div style={{ gridArea: 'r', display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
+      <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', flex: 'none' }}>
         <div className="ph"><span className="lbl">{tr('timecost.b_contract_dates')}</span><span className="cap">{tr('timecost.from_the_contract_eot_register_read')}</span><div style={{ flexGrow: 1 }} /><span className="cite">{tr('timecost.register', { rev: base.rev })}</span></div>
         <div className="tr h" style={{ gridTemplateColumns: CROW }}><span>ID</span><span>{tr('timecost.milestone')}</span><span>{tr('timecost.contract_date_2')}</span><span>EoT</span><span>{tr('timecost.ld_date')}</span><span>{tr('timecost.note')}</span></div>
         {(draft.contract || []).length === 0 && <div className="tr" style={{ gridTemplateColumns: '1fr', borderBottom: 0 }}><span className="cap">{tr('timecost.no_contract_dates_import_them_from_the')}</span></div>}
@@ -127,7 +129,7 @@ export default function SetupMoney({ ctx }) {
         </div>
       </div>
 
-      <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', flex: 'none', gridArea: 'c' }}>
+      <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', flex: 'none' }}>
         <div className="ph"><span className="lbl">{tr('timecost.c_money_inputs')}</span><span className="cap">{tr('timecost.set_in_project_setup_by_the_planner')}</span><div style={{ flexGrow: 1 }} />
           {demoVals ? <span className="tag"><span className="dot" style={{ background: '#8A8264' }} />{tr('timecost.all_demo_values')}</span>
             : cov && <span className={'tag ' + (cov.state === 'full' ? 'ok' : cov.state === 'partial' ? 'warn' : 'bad')} data-testid="tc-coverage"><span className="dot" />{tr('timecost.driving_path', { v0: cov.state === 'none' ? tr('timecost.no_cost') : cov.state, priced: cov.priced, of: cov.of })}</span>}
@@ -179,8 +181,11 @@ export default function SetupMoney({ ctx }) {
           </div>
         </div>
       </div>
+      </div>
 
-      <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', flex: 'none', gridArea: 'd' }}>
+      <div style={{ gridArea: 'l', display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
+      {left}
+      <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', flex: 'none' }}>
         <div className="ph"><span className="lbl">{tr('timecost.d_who_and_when')}</span><div style={{ flexGrow: 1 }} />
           <div className="seg">{['Planner', 'Contract engineer'].map(r => <button key={r} type="button" className={'pill' + (role === r ? ' on' : '')} onClick={() => setRole(r)}>{r}</button>)}</div>
           {draft.reviewed ? <span className="tag ok"><span className="dot" />{tr('timecost.reviewed')}</span> : <span className="tag warn"><span className="dot" />{tr('timecost.not_reviewed')}</span>}
@@ -195,6 +200,7 @@ export default function SetupMoney({ ctx }) {
           {(draft.audit || []).map((r, i) => <div key={i} className="tr" style={{ gridTemplateColumns: '104px 104px minmax(0, 1fr)' }}><span className="m">{fmtWhen(r.when)}</span><span>{r.role === 'Contract engineer' ? tr('timecost.contract_eng') : r.role}</span><span title={r.text}>{r.text}</span></div>)}
         </div>
         <div style={{ padding: '6px 14px 8px', fontSize: 11, color: '#8A8264' }}>{dirty ? tr('timecost.unsaved_changes_save_writes_one_audit', { role }) : tr('timecost.every_save_writes_one_audit_line_field')}</div>
+      </div>
       </div>
     </div>
   );
