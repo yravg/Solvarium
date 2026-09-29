@@ -88,5 +88,41 @@ console.log('read-only guarantee');
   ok(!/forensics|register/i.test(engine.replace(/\/\/.*$/gm, '')), 'the scheduling engine does not reference the register');
 }
 
+console.log('T-36-05/06 register per project version in the Projects store');
+{
+  const { createStore } = await import('../src/projects/store.js');
+  const S = createStore({ E, fetchText: async () => '' }); // same (shimmed) localStorage as eot.js
+  const cal = E.makeCalendar('D5', 'D5', [1, 1, 1, 1, 1, 0, 0], 0, 100);
+  const proj = { key: 'k', name: 'k', horizon: 100, defaultCal: 'D5', calendars: { D5: cal }, dataDate: 0, resources: [], activities: [{ id: 'A', name: 'A', dur: 3, cal: 'D5', preds: [], req: {} }] };
+  const p = await S.createProject({ name: 'Contract test', project: proj, cutoff_date: '2024-07-15' }), v1 = p.cutoffs[0].id, key = 'p' + p.id;
+  EOT.saveRegister(key, { noticeLimitDays: 15, milestones: [{ id: 'LEG', name: 'Legacy', contract: '2024-12-01', claims: [] }] }); // no session yet → legacy copy
+  S.setSession(p.id, v1);
+  ok(EOT.loadRegister(key).milestones[0].id === 'LEG' && EOT.readRegister(S, v1) === null, 'a version without a register shows the legacy per-project copy (no data lost)');
+  ok(EOT.saveRegister(key, register()) === true && EOT.readRegister(S, v1).milestones.map(m => m.id).join() === 'M060,M040', 'the first save writes the register into the open version');
+  ok(JSON.stringify(EOT.loadRegister(key)) === JSON.stringify(register()), 'reload returns the same milestones, awards, notices and order');
+  const v2 = await S.saveVersion(v1, { cutoff_date: '2024-07-22' });
+  ok(JSON.stringify(EOT.readRegister(S, v2.id)) === JSON.stringify(register()), 'Save version copies the register forward');
+  S.setSession(p.id, v2.id);
+  const r2 = EOT.loadRegister(key); r2.milestones[0].claims.push({ ev: 'EV-10', claimed: 10, awarded: 10 }); r2.milestones.pop();
+  EOT.saveRegister(key, r2);
+  ok(EOT.readRegister(S, v2.id).milestones.length === 1 && EOT.readRegister(S, v1).milestones.length === 2 && EOT.readRegister(S, v1).milestones[0].claims.length === 3, 'editing the new version leaves the earlier version\'s copy unchanged');
+  ok(EOT.ldDate(EOT.readRegister(S, v2.id).milestones[0]).iso !== EOT.ldDate(EOT.readRegister(S, v1).milestones[0]).iso, 'a 10-day award moves the LD date of the new version only');
+  ok(EOT.listMilestones(S, v2.id).map(m => m.id).join() === 'M060', 'list');
+  EOT.createMilestone(S, v2.id, { id: 'M070', name: 'Final', contract: '2025-01-10' });
+  ok(EOT.listMilestones(S, v2.id).map(m => m.id).join() === 'M060,M070' && EOT.listMilestones(S, v2.id)[1].claims.length === 0, 'create appends a milestone with no claims');
+  let err = ''; try { EOT.createMilestone(S, v2.id, { id: 'M070' }); } catch (e) { err = e.message; }
+  ok(err === 'Milestone M070 already exists', 'create refuses a duplicate id');
+  EOT.updateMilestone(S, v2.id, { id: 'M060', name: 'Handover (rev)', contract: '2024-11-29', claims: [] });
+  ok(EOT.listMilestones(S, v2.id).map(m => m.id + ':' + m.name).join() === 'M060:Handover (rev),M070:Final', 'update keeps the position');
+  err = ''; try { EOT.updateMilestone(S, v2.id, { id: 'NOPE' }); } catch (e) { err = e.message; }
+  ok(err === 'Milestone NOPE not found', 'update of an unknown id is refused');
+  ok(EOT.deleteMilestone(S, v2.id, 'M070') === true && EOT.deleteMilestone(S, v2.id, 'M070') === false, 'delete removes one milestone once');
+  const before = JSON.stringify(EOT.readRegister(S, v2.id)), realSet = globalThis.localStorage.setItem;
+  globalThis.localStorage.setItem = (k, v) => { if (k.includes('.r.')) { const e = new Error('quota'); e.name = 'QuotaExceededError'; throw e; } realSet(k, v); };
+  const res = EOT.saveRegisterResult(key, { milestones: [...register().milestones, { id: 'BIG', name: 'x'.repeat(50), contract: '2025-02-01', claims: [] }] });
+  globalThis.localStorage.setItem = realSet;
+  ok(!res.ok && /^Storage is full/.test(res.error) && JSON.stringify(EOT.readRegister(S, v2.id)) === before, 'storage full → { ok: false, "Storage is full: …" }, register unchanged');
+}
+
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');
 process.exit(fails ? 1 : 0);
