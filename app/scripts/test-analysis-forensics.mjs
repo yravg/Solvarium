@@ -148,6 +148,17 @@ console.log('T-34-06 TIA store');
   const t2 = TIA.tiaStore('p' + pr.id, { store: S, cid: v2.id });
   ok(t2.events().map(e => e.id).join() === 'EV-05' && t2.analyses().length === 0, 'next version carries the events, not the analyses');
   ok(t.deleteAnalysis(1) && t.analyses().length === 0, 'deleteAnalysis');
+  // T-32-06: delay party tags: normalised on save, migrated from the old browser library into a version
+  ok(t.saveEvent({ ...ev, id: 'EV-09', tag: 'owner?' }) && t.events().find(e => e.id === 'EV-09').tag === 'neutral' && TIA.PARTIES.join() === 'employer,contractor,neutral', 'party tag outside employer / contractor / neutral is stored as neutral');
+  const m = new Map(); globalThis.localStorage = { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) };
+  try {
+    TIA.saveEvents('p-old', [{ ...ev, id: 'EV-01', tag: 'employer', via: 'A1300' }, { ...ev, id: 'EV-02', tag: undefined }]);
+    const pr2 = await S.createProject({ project: riverside(), cutoff_date: '2024-07-15' });
+    const tm = TIA.tiaStore('p-old', { store: S, cid: pr2.cutoffs[0].id });
+    const got = tm.events();
+    ok(got.length === 2 && got[0].tag === 'employer' && got[0].via === 'A1300' && got[1].tag === 'neutral', 'existing project: old library events migrate with their party tags');
+    ok(S.loadRecords(pr2.cutoffs[0].id, 'tia-event').length === 2, 'migrated events are now records of the version');
+  } finally { delete globalThis.localStorage; }
   const loose = TIA.tiaStore('no-store');
   ok(loose.events().length === 0 && loose.saveAnalysis(run).id === 1 && loose.analyses().length === 1, 'without a store version: library fallback, analyses kept in memory');
 }
