@@ -1,10 +1,14 @@
 // Progress rounds in the Projects store. Usage: node scripts/test-analysis-progress.mjs
 import * as E from '../src/engine/engine.js';
-import { assignLeads, leadOf, roundRecord, proposalRecord, LEAD_STATUS } from '../src/analysis/reports/progressStore.js';
+import { assignLeads, leadOf, roundRecord, proposalRecord, LEAD_STATUS, openRound, listRounds, markSent, stageReturn, proposalsOf, rejectProposals, chase, chaseLog, overdue, acceptProposals } from '../src/analysis/reports/progressStore.js';
+import { createStore } from '../src/projects/store.js';
+import { returnTemplateCsv, proposalsFromCsv, applyProposals, pctOf } from '../src/analysis/reports/portfolio.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 const throws = (f, re) => { try { f(); return false; } catch (e) { return re.test(e.message); } };
+const rejects = async (f, re) => { try { await f(); return false; } catch (e) { return re.test(e.message); } };
+const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
 const project = E.datasets.construction();
 
 console.log('T-58-05 round, lead and proposal schema');
@@ -18,6 +22,27 @@ ok(leadOf(r, a).discipline === 'MEP' && leadOf(r, { wbs: 'ZZ' }) === null, 'acti
 ok(throws(() => roundRecord({ dataDate: '15/10/2024', leads }), /yyyy-mm-dd/) && throws(() => roundRecord({ dataDate: '2024-10-15', leads: [] }), /lead/), 'bad date or no leads refused');
 const pr = proposalRecord(1, 2, { id: a.id, name: a.name, now: 0, prop: 40, var: 40 }, 'mep.csv', 't');
 ok(pr.state === 'staged' && pr.actId === a.id && pr.roundId === 1 && LEAD_STATUS.length === 4, 'proposal record staged with its round and lead');
+
+console.log('T-58-06 progress store API');
+const store = createStore({ E, storage: mem() });
+const P = await store.createProject({ from_template: 'blank', project, name: 'Riv', code: 'RIV30', cutoff_date: '2024-10-08' });
+const cid = P.cutoffs[0].id;
+const rd = openRound(store, cid, { dataDate: '2024-10-15', leads, at: '2026-09-29T10:00:00Z' });
+ok(listRounds(store, cid).length === 1 && rd.id === 1 && throws(() => openRound(store, cid, { dataDate: '2024-10-15', leads }), /already exists/), 'open a round; a second round on the same date refused');
+markSent(store, cid, rd.id, 1, '2026-09-29T11:00:00Z');
+ok(listRounds(store, cid)[0].leads[0].status === 'awaiting', 'send → Awaiting');
+ok(overdue(listRounds(store, cid)[0], '2024-10-23').map(o => o.lead.discipline + o.days).join() === 'Civils3,MEP3' && overdue(listRounds(store, cid)[0], '2024-10-20').length === 0, 'overdue leads with days late after the due date');
+chase(store, cid, rd.id, 1, { at: '2026-09-30T09:00:00Z', note: 'reminder copied' }); chase(store, cid, rd.id, 2, { at: '2026-09-30T08:00:00Z' });
+ok(chaseLog(store, cid, rd.id).map(c => c.leadId).join() === '2,1', 'chase log per round, oldest first');
+const work = project.activities.filter(a => a.status !== 'Complete' && a.dur > 0);
+const tag = { projectCode: 'RIV30', round: '2024-10-15' };
+const csv = returnTemplateCsv(project, tag).split('\n').map(l => (l.startsWith(work[0].id + ',') ? l.replace(/,,$/, ',50,Civils') : l.startsWith(work[1].id + ',') ? l.replace(/,,$/, ',100,Civils') : l)).join('\n');
+const staged = stageReturn(store, cid, rd.id, 1, proposalsFromCsv(csv, project, tag), { file: 'civils.csv' });
+ok(staged.length === 2 && proposalsOf(store, cid, rd.id, 'staged').length === 2 && listRounds(store, cid)[0].leads[0].status === 'returned', 'staged proposals saved, lead Returned');
+stageReturn(store, cid, rd.id, 1, proposalsFromCsv(csv, project, tag), { file: 'civils-2.csv' });
+ok(proposalsOf(store, cid, rd.id, 'staged').length === 2, 'a second return from the same lead replaces its staged rows');
+const idA = proposalsOf(store, cid, rd.id, 'staged').find(p => p.actId === work[0].id).id, idB = proposalsOf(store, cid, rd.id, 'staged').find(p => p.actId === work[1].id).id;
+ok(rejectProposals(store, cid, rd.id, [idB]).length === 1 && proposalsOf(store, cid, rd.id, 'rejected').length === 1, 'reject marks a staged row Rejected');
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
