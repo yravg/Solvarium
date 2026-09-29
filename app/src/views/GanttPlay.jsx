@@ -17,13 +17,15 @@ export function playState(ctx) {
   const t = cur == null ? t0 : Math.max(t0, Math.min(t1, cur));
   const put = patch => ctx.setAn('timecost', { playDay0: ctx.startDate, playEnd: t1, playMs: 1000, ...patch });
   return {
-    t, t0, t1, step, playing: !!tc.playing, on: cur != null,
+    t, t0, t1, step, playing: !!tc.playing, on: cur != null, keep: tc.keepPlaying !== false,
     date: idxDate(ctx.startDate, t, { time: false }),
     play: () => put(tc.playing ? { playing: false, playT: t } : { playing: true, playT: t >= t1 ? t0 : t, playStep: step }),
     back: () => put({ playing: false, playT: Math.max(t0, t - step) }),
     fwd: () => put({ playing: false, playT: Math.min(t1, t + step) }),
     reset: () => ctx.setAn('timecost', { playing: false, playT: null }),
     speed: s => put({ playStep: s }),
+    // T-44-11 owner decision: on by default (playback keeps running on any tab); off = App pauses it on a tab switch
+    setKeep: on => ctx.setAn('timecost', { keepPlaying: on }),
   };
 }
 
@@ -43,6 +45,10 @@ export function PlayBar({ ctx }) {
         {GANTT_SPEEDS.map(([k, s]) => <option key={k} value={s}>{tr('gantt.play_speed_' + k)}</option>)}
       </select>
       <span className="mono" data-testid="gantt-play-date" style={{ fontSize: 11, color: p.playing ? '#D9482B' : '#14332C' }}>{p.on ? p.date : '—'}</span>
+      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginLeft: 8, color: '#5C6B60', cursor: 'pointer' }}>
+        <input type="checkbox" data-testid="gantt-play-keep" checked={p.keep} onChange={e => p.setKeep(e.target.checked)} />
+        {tr('gantt.play_keep')}
+      </label>
     </div>
   );
 }

@@ -145,6 +145,9 @@ export default class App extends React.Component {
   componentDidUpdate(prevProps, prevState) {
     if (this.state.dcmaBlocked && this.state.editRev !== prevState.editRev && !loopBlock(this.project)) this.runDcmaChecks();
     if (this.state.an !== prevState.an) this.syncPlayClock();
+    // T-44-11: "Keep playing when switching tabs" off (default on) pauses playback on a tab switch
+    const tcp = this.state.an.timecost;
+    if (this.state.tab !== prevState.tab && tcp && tcp.playing && tcp.keepPlaying === false) this.setState(s => ({ an: { ...s.an, timecost: { ...s.an.timecost, playing: false } } }));
     if (this.state.updates !== prevState.updates) lsWrite(UPDATES_KEY, this.state.updates);
     const ag = this.state.agent;
     if (ag.view === 'network' && this.state.ready && !this._brainBuilding) {
