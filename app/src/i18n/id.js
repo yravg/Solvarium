@@ -1320,6 +1320,7 @@ export default {
   'risk.scenario': 'Skenario {v0}',
   'risk.scenario_2': 'Skenario',
   'risk.scenario_name': 'Nama skenario',
+  'risk.scenario_note': 'Catatan (opsional)',
   'risk.scenario_probability_of_finishing_by': '{length} skenario{v1} · probabilitas finish paling lambat pada tanggal',
   'risk.schedule_tornado': 'tornado jadwal',
   'risk.score': 'Skor',
