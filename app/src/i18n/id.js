@@ -1244,6 +1244,8 @@ export default {
   'risk.no_run_yet_2': 'Belum ada run',
   'risk.no_run_yet_the_criticality_heuristic_on': 'Belum ada run: heuristik kritikalitas di kanan adalah satu-satunya yang ada sebelum simulasi.',
   'risk.no_saved_scenarios': 'Tidak ada skenario tersimpan.',
+  'risk.scenarios_too_few': 'Pilih minimal dua skenario untuk dibandingkan. Simpan run lain agar kurvanya terlihat berdampingan.',
+  'risk.scenarios_too_many': '{n} skenario tersimpan, batas maksimal peramban ini. Menyimpan lagi akan menghapus yang terlama ({oldest}); hapus satu dulu untuk mempertahankannya.',
   'risk.no_weather_exposed_activities': 'tidak ada aktivitas terpapar cuaca',
   'risk.none_every_activity_with_float_stayed': 'Tidak ada: setiap aktivitas dengan float tetap di luar critical path pada 90% iterasi atau lebih.',
   'risk.not_converged': 'belum konvergen',
