@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Th, Mark, Tag, Seg, Head, download } from '../reports/bits.jsx';
-import { compareSubmittals, filterSubmittals, sortRows, sortBy, scoreSubmission, deficiencyCsv, deficiencyMd, deficiencyText, DEFAULT_GATES, submittalStore, submittalRecord, returnTemplateCsv, proposalsFromCsv, applyProposals, acceptNote, dmy } from '../../../analysis/reports/portfolio.js';
+import { compareSubmittals, filterSubmittals, sortRows, sortBy, scoreSubmission, deficiencyCsv, deficiencyMd, deficiencyText, DEFAULT_GATES, submittalStore, submittalRecord, returnTemplateCsv, proposalsFromCsv, applyProposals, acceptNote, dmy, filterProposals, flagged, finishPreview } from '../../../analysis/reports/portfolio.js';
 import { runDcma } from '../../../agent/dcma.js';
 import { latestCutoff } from '../../../projects/store.js';
 import { decodeXERBytes, xerToProject } from '../../../io/xer.js';
@@ -144,6 +144,7 @@ export default function Portfolio({ ctx }) {
   const [editGates, setEditGates] = useState(false);
   const [regQ, setRegQ] = useState(''), [regD, setRegD] = useState('all');
   const [rsel, setRsel] = useState(null); // progress round + lead picked in the rounds panel
+  const [pf, setPf] = useState({ from: 'all', flag: false, text: '' }); // review table filters
   const [gatesRev, setGatesRev] = useState(0); // re-read the rule set after a save
   const gates = (() => { if (!real || !projKey) return DEMO_GATES; try { return submittalStore().gates(projKey); } catch { return DEFAULT_GATES; } })();
   const saveGates = (g) => {
@@ -195,6 +196,11 @@ export default function Portfolio({ ctx }) {
   const prog = staged ? { ...prog0, rows: staged, sel: prog0.sel.filter(id => staged.some(r => r.id === id)), file: rnd.leads.map(l => l.file).filter(Boolean).join(', ') } : prog0;
   const pRows = real ? prog.rows.map(r => ({ ...r, sel: prog.sel.includes(r.id) })) : DEMO_PROG.rows;
   const nSel = pRows.filter(r => r.sel).length;
+  const shownRows = filterProposals(pRows, pf), fromOpts = [...new Set(pRows.map(r => r.from).filter(Boolean))];
+  // Finish preview: CPM finish now and with the ticked rows accepted (reads only; rows not in this project are ignored).
+  const known = ctx.project ? new Set(ctx.project.activities.map(a => a.id)) : new Set();
+  const pick = pRows.filter(r => r.sel && known.has(r.id));
+  const fin = pick.length && ctx.E ? finishPreview(ctx.E, ctx.project, pick, ctx.startDate) : null;
   const setProg = (patch) => ctx.setAn('reports', b => ({ progress: { ...(b.progress && b.progress.pid === ctx.store.openId ? b.progress : prog0), ...patch } }));
   const toggle = (id) => real && setProg({ sel: prog.sel.includes(id) ? prog.sel.filter(x => x !== id) : [...prog.sel, id] });
   // Return sheets carry the project code and round (the open version's data date); a mismatching return is refused.
@@ -374,13 +380,22 @@ export default function Portfolio({ ctx }) {
           <ProgressRounds ctx={ctx} real={real} sel={rsel} setSel={setRsel} onChange={() => setPv(n => n + 1)} />
           <div style={{ padding: '4px 14px 0', display: 'flex', flexDirection: 'column' }}>
             <div style={{ display: 'grid', gridTemplateColumns: '14px minmax(0, 1fr) 44px 50px 36px 76px', gap: 8, alignItems: 'center', height: 22, borderBottom: '1px solid #EAE0CC' }}><span /><Th>{tr('projects.activity')}</Th><Th>{tr('projects.now')}</Th><Th>{tr('projects.prop')}</Th><Th>{tr('projects.var')}</Th><Th>{tr('projects.from')}</Th></div>
-            {pRows.map(r => (
-              <div key={r.id} onClick={() => toggle(r.id)} style={{ display: 'grid', gridTemplateColumns: '14px minmax(0, 1fr) 44px 50px 36px 76px', gap: 8, alignItems: 'center', height: 25, borderBottom: '1px solid #F0E8D8', fontSize: 11.5, cursor: real ? 'pointer' : 'default' }}>
+            <div data-testid="review-filters" style={{ display: 'flex', alignItems: 'center', gap: 8, height: 30, fontSize: 11.5 }}>
+              <select value={pf.from} onChange={e => setPf({ ...pf, from: e.target.value })} aria-label={tr('projects.filter_by_lead')} style={{ height: 24, fontSize: 11.5, border: '1px solid #D8CCB4', borderRadius: 5 }}>
+                <option value="all">{tr('projects.all_leads')}</option>{fromOpts.map(f => <option key={f} value={f}>{f}</option>)}
+              </select>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer' }}><input type="checkbox" checked={pf.flag} onChange={e => setPf({ ...pf, flag: e.target.checked })} />{tr('projects.flagged_only')}</label>
+              <input value={pf.text} onChange={e => setPf({ ...pf, text: e.target.value })} placeholder={tr('projects.find_activity')} aria-label={tr('projects.find_activity')} style={{ height: 24, fontSize: 11.5, padding: '0 6px', border: '1px solid #D8CCB4', borderRadius: 5, minWidth: 0, flexGrow: 1 }} />
+              {shownRows.length < pRows.length ? <span className="mono" style={{ fontSize: 10, color: 'var(--muted)' }}>{tr('projects.shown_of', { n: shownRows.length, total: pRows.length })}</span> : null}
+            </div>
+            {shownRows.map(r => (
+              <div key={r.id} data-flagged={flagged(r) ? 'yes' : undefined} title={flagged(r) ? tr('projects.variance_flagged') : undefined} onClick={() => toggle(r.id)} style={{ background: flagged(r) ? '#FBEFE6' : undefined, display: 'grid', gridTemplateColumns: '14px minmax(0, 1fr) 44px 50px 36px 76px', gap: 8, alignItems: 'center', height: 25, borderBottom: '1px solid #F0E8D8', fontSize: 11.5, cursor: real ? 'pointer' : 'default' }}>
                 {r.sel ? <span style={{ width: 12, height: 12, borderRadius: 3, background: 'var(--ink)', color: 'var(--on-ink-2)', fontSize: 9, display: 'grid', placeItems: 'center' }}>✓</span> : <span style={{ width: 12, height: 12, borderRadius: 3, border: '1px solid #C9BCA3', boxSizing: 'border-box' }} />}
                 <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}><span className="mono" style={{ fontSize: 10, color: 'var(--muted)' }}>{r.id}</span> {r.name} {r.notDue ? <span className="mono" style={{ fontSize: 9, color: '#C08A1E' }}>{tr('projects.start_not_due')}</span> : null}</span>
                 <span className="mono">{r.now}%</span><b className="mono">{r.prop}%</b><span className="mono" style={{ color: r.notDue ? '#C08A1E' : r.var >= 0 ? '#2F6B4F' : '#B4451F' }}>{r.var > 0 ? '+' : ''}{r.var}</span><span style={{ fontSize: 10.5, color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.from}</span>
               </div>
             ))}
+            {fin ? <div data-testid="finish-preview" className="mono" style={{ fontSize: 10.5, padding: '4px 0', color: fin.delta < 0 ? '#2F6B4F' : fin.delta > 0 ? '#B4451F' : 'var(--muted)' }}>{tr('projects.finish_preview', { now: dmy(fin.now), next: dmy(fin.next), delta: (fin.delta > 0 ? '+' : '') + fin.delta, n: pick.length })}</div> : null}
             {real ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 32, fontSize: 11.5 }}>
                 <button className="btn sm" type="button" disabled={!ctx.project} onClick={() => download((ctx.meta.name || 'project').replace(/\W+/g, '-') + '-return.csv', returnTemplateCsv(ctx.project, retTag()), 'text/csv')}>{tr('projects.return_template')}</button>
