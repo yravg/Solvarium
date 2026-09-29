@@ -91,3 +91,24 @@ export function registerFromCsv(text) {
     return r;
   }).filter(r => r.id);
 }
+
+// Register rows per Projects-store version: record kind 'risk' (id = register id, e.g. 'R-03'), carried into the
+// next saved version. Only open risks carry forward: a closed risk is stamped closedIn = the version it was closed
+// on, and a read on any other version leaves it out, so the older version keeps it and the newer one does not.
+export const RISK_KIND = 'risk';
+export function registerStore(store, cid) {
+  const rows = () => { try { return store.loadRecords(cid, RISK_KIND); } catch { return []; } };
+  const put = r => store.saveRecord(cid, RISK_KIND, r.status === 'closed' ? { ...r, closedIn: r.closedIn ?? cid } : { ...r, closedIn: undefined }, { carry: true });
+  return {
+    list: () => rows().filter(r => r.status !== 'closed' || r.closedIn === cid),
+    // → { row } or { error } naming the risk and the problem
+    saveRisk(r, actIds) { const e = validateRisk(r, actIds); return e ? { error: e } : { row: put(r) }; },
+    deleteRisk: id => store.deleteRecord(cid, RISK_KIND, id),
+    // the editor saves the whole register: rows missing from the list are deleted
+    replace(list) {
+      const keep = new Set(list.map(r => r.id));
+      for (const r of rows()) if (!keep.has(r.id)) store.deleteRecord(cid, RISK_KIND, r.id);
+      for (const r of list) put(r);
+    },
+  };
+}
