@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Th, Mark, Tag, Seg, Head, download } from '../reports/bits.jsx';
-import { compareSubmittals, filterSubmittals, sortRows, sortBy, scoreSubmission, deficiencyCsv, deficiencyMd, deficiencyText, DEFAULT_GATES, submittalStore, submittalRecords, submittalRecord, returnTemplateCsv, proposalsFromCsv, applyProposals, acceptNote, dmy, filterProposals, flagged, finishPreview } from '../../../analysis/reports/portfolio.js';
-import { runDcma } from '../../../agent/dcma.js';
+import { compareSubmittals, filterSubmittals, sortRows, sortBy, scoreScheme, deficiencyCsv, deficiencyMd, deficiencyText, DEFAULT_GATES, submittalStore, submittalRecords, submittalRecord, returnTemplateCsv, proposalsFromCsv, applyProposals, acceptNote, dmy, filterProposals, flagged, finishPreview } from '../../../analysis/reports/portfolio.js';
+import { runScheme, presetScheme, PRESETS } from '../../../analysis/quality/metrics.js';
+import { scheduleOf } from '../../../analysis/quality/schedule.js';
+import { loadSchemes, schemeOfSet } from '../../../analysis/quality/schemeStore.js';
+import { readSchedule } from '../../../io/readSchedule.js';
 import { latestCutoff } from '../../../projects/store.js';
-import { decodeXERBytes, xerToProject } from '../../../io/xer.js';
 import { tr } from '../../../i18n/index.js';
 import GateEditor from './GateEditor.jsx';
 import Deficiencies from './Deficiencies.jsx';
@@ -144,6 +146,19 @@ export default function Portfolio({ ctx }) {
   const projKey = real && ctx.store.openId != null ? 'p' + ctx.store.openId : null;
   const [subs, setSubs] = useState(readSubs);
   const [editGates, setEditGates] = useState(false);
+  // T-57-07: the contract scheme a submittal is scored against: the Validation-tab set (default, same score as the
+  // Validation tab), a preset, or a set saved in Assurance › Metrics. An empty or vanished pick is refused.
+  const [schemeKey, setSchemeKey] = useState('preset:VALIDATION');
+  const [subErr, setSubErr] = useState(null);
+  const savedSets = (() => { try { return loadSchemes(typeof window !== 'undefined' ? window.localStorage : null).sets; } catch { return []; } })();
+  const schemeOpts = [...Object.entries(PRESETS).sort(([a], [b]) => (a === 'VALIDATION' ? -1 : b === 'VALIDATION' ? 1 : 0)).map(([k, p]) => ['preset:' + k, p.label]), ...savedSets.map(s => ['set:' + s.id, s.name])];
+  const schemePicked = () => {
+    const [kind, id] = String(schemeKey || '').split(/:(.*)/);
+    if (kind === 'preset' && PRESETS[id]) return { name: PRESETS[id].label, scheme: presetScheme(id) };
+    const set = kind === 'set' && savedSets.find(s => String(s.id) === id);
+    return set ? { name: set.name, scheme: schemeOfSet(set) } : null;
+  };
+  const refuse = (msg) => { setSubErr(msg); ctx.toast(msg); return null; };
   const [regQ, setRegQ] = useState(''), [regD, setRegD] = useState('all');
   const [rsel, setRsel] = useState(null); // progress round + lead picked in the rounds panel
   const [pf, setPf] = useState({ from: 'all', flag: false, text: '' }); // review table filters
@@ -158,11 +173,14 @@ export default function Portfolio({ ctx }) {
     setEditGates(false); setGatesRev(gatesRev + 1); ctx.toast(tr('projects.gates_saved', { name: g.name })); return null;
   };
   const history = real ? (subApi ? subApi.list() : (projKey && subs[projKey]) || []) : null;
-  const scoreProject = (project, label) => {
-    const cpm = ctx.E.solveCPM(project); if (!cpm.ok) return ctx.toast(tr('projects.cannot_score', { error: cpm.error }));
-    const res = scoreSubmission(runDcma(project, cpm), gates);
+  const scoreProject = (project, label, file = null) => {
+    const sch = schemePicked(); if (!sch) return refuse(tr('projects.receive_no_scheme'));
+    const cpm = ctx.E.solveCPM(project); if (!cpm.ok) return refuse(tr('projects.cannot_score', { error: cpm.error }));
+    let res; try { res = scoreScheme(runScheme(sch.scheme, scheduleOf(project, cpm)), gates); } catch (err) { return refuse(tr('projects.cannot_score', { error: err.message })); }
+    if (!res) return refuse(tr('projects.receive_nothing_scored', { scheme: sch.name }));
+    setSubErr(null);
     const at = new Date(); const pad = n => String(n).padStart(2, '0');
-    const row = submittalRecord({ rev: label, scheme: gates.name, received: pad(at.getDate()) + '/' + pad(at.getMonth() + 1) + '/' + at.getFullYear() + ' ' + pad(at.getHours()) + ':' + pad(at.getMinutes()), res });
+    const row = submittalRecord({ rev: label, file, scheme: sch.name + ' · ' + gates.name, received: pad(at.getDate()) + '/' + pad(at.getMonth() + 1) + '/' + at.getFullYear() + ' ' + pad(at.getHours()) + ':' + pad(at.getMinutes()), res });
     if (subApi) { const next = subApi.add(row); if (next.error) return ctx.toast(next.error); setSubs({ ...subs }); } // re-render re-reads the store
     else { let next = null; try { next = submittalStore().add(projKey, row); } catch { /* storage off */ } setSubs(next || { ...subs, [projKey]: [row, ...(subs[projKey] || [])] }); }
     ctx.toast(tr('projects.score', { label, score: res.score, disposition: res.disposition }));
@@ -170,8 +188,9 @@ export default function Portfolio({ ctx }) {
   const onScoreFile = async (e) => {
     const f = e.target.files && e.target.files[0]; e.target.value = '';
     if (!f) return;
-    try { const { project } = xerToProject(decodeXERBytes(new Uint8Array(await f.arrayBuffer())), {}); scoreProject(project, f.name.replace(/\.[^.]+$/, '')); }
-    catch (err) { ctx.toast(f.name + ': ' + err.message); }
+    let read; try { read = readSchedule(await f.arrayBuffer(), f.name); } catch (err) { return refuse(f.name + ': ' + err.message); }
+    if (read.kind === 'SM') return refuse(f.name + ': ' + tr('projects.receive_unsupported'));
+    scoreProject(read.project, f.name.replace(/\.[^.]+$/, ''), f.name);
   };
   const scoreClick = () => {
     if (!real) return ctx.toast(tr('projects.demo_open_your_own_project_to_score_a'));
@@ -323,9 +342,16 @@ export default function Portfolio({ ctx }) {
             <button className="btn sm" type="button" data-testid="edit-gates" onClick={() => setEditGates(!editGates)}>{tr('projects.edit_gates')}</button>
             {real && projKey ? <button className="btn sm" type="button" onClick={() => scoreProject(ctx.project, ctx.meta.rev)}>{tr('projects.score_current')}</button> : null}
             <button className="btn ink sm" type="button" onClick={scoreClick}>{tr('projects.score_file')}</button>
-            <input ref={fileRef} type="file" accept=".xer" style={{ display: 'none' }} onChange={onScoreFile} />
+            <input ref={fileRef} type="file" accept=".xer,.json,.xlsx,.xlsm,.xml" style={{ display: 'none' }} onChange={onScoreFile} />
           </Head>
           <div style={{ padding: '8px 14px 0', display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11.5 }}><span className="lbl">{tr('projects.contract_scheme')}</span>
+              <select data-testid="sub-scheme" value={schemeKey} onChange={e => { setSchemeKey(e.target.value); setSubErr(null); }} style={{ fontSize: 11.5 }}>
+                <option value="">{tr('projects.pick_a_scheme')}</option>
+                {schemeOpts.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+              </select>
+              <span className="mono" style={{ fontSize: 10, color: 'var(--muted)' }}>{tr('projects.receive_formats')}</span></label>
+            {subErr ? <div role="alert" data-testid="sub-error" style={{ fontSize: 11.5, color: '#B4451F', background: '#FBE9E2', border: '1px solid #EDB9A9', borderRadius: 6, padding: '5px 8px' }}>{subErr}</div> : null}
             <div style={{ display: 'grid', gridTemplateColumns: '96px minmax(0, 1fr)', gap: '4px 10px', fontSize: 11.5, alignItems: 'baseline' }}>
               <span className="lbl">{tr('projects.minimum_score')}</span><span className="mono" style={{ fontSize: 11 }}>≥ {gates.minScore}</span>
               <span className="lbl">{tr('projects.hard_stop')}</span><span className="mono" style={{ fontSize: 11 }}>{gates.hardStops.map(h => h.label + ' = fail').join(' · ') || '—'}</span>
