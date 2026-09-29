@@ -35,7 +35,7 @@ import AgentDrawer from './views/AgentDrawer.jsx';
 import Rail from './views/Rail.jsx';
 import ImportPanel from './views/ImportPanel.jsx';
 import ExportP6Dialog from './views/ExportP6Dialog.jsx';
-import { exportVersionXER } from './io/xerExport.js';
+import { exportVersionXER, roundTripCheck } from './io/xerExport.js';
 import { ProjectsHome, ProjectsDialogs } from './projects/ProjectsTab.jsx';
 import AnalysisShell from './views/analysis/Shell.jsx';
 import { makeAnalysisContext, ANALYSIS_TABS, AREAS } from './analysis/context.js';
@@ -337,10 +337,15 @@ export default class App extends React.Component {
     this.xerSelect(sel);
   };
   xerSelect = (cid) => {
-    this.setState(s => (s.xerDlg ? { xerDlg: { ...s.xerDlg, selected: cid, report: null } } : null));
+    this.setState(s => (s.xerDlg ? { xerDlg: { ...s.xerDlg, selected: cid, report: null, check: null } } : null));
     exportVersionXER(this.E, this.projApi, cid)
       .then(report => this.setState(s => (s.xerDlg && s.xerDlg.selected === cid ? { xerDlg: { ...s.xerDlg, report } } : null)))
       .catch(e => { this.setState({ xerDlg: null }); this.toastUndo('Export to P6: ' + e.message); });
+  };
+  // Round trip: re-import the exported text through the XER importer and diff it against the stored version.
+  xerRoundTrip = () => {
+    const r = this.state.xerDlg && this.state.xerDlg.report;
+    if (r && r.text) this.setState(s => ({ xerDlg: { ...s.xerDlg, check: roundTripCheck(r.project, r.text) } }));
   };
   xerDownload = () => {
     const r = this.state.xerDlg && this.state.xerDlg.report;
@@ -3718,7 +3723,7 @@ export default class App extends React.Component {
         </div>
         {v.simVisible ? <Footer v={v} /> : null}
         {pv ? <ProjectsDialogs pv={pv} /> : null}
-        {this.state.xerDlg ? <ExportP6Dialog {...this.state.xerDlg} onSelect={this.xerSelect} onCancel={() => this.setState({ xerDlg: null })} onExport={this.xerDownload} /> : null}
+        {this.state.xerDlg ? <ExportP6Dialog {...this.state.xerDlg} onSelect={this.xerSelect} onCheck={this.xerRoundTrip} onCancel={() => this.setState({ xerDlg: null })} onExport={this.xerDownload} /> : null}
       </div>
     );
   }

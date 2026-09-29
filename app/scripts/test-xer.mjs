@@ -562,6 +562,31 @@ export { createElement } from 'react';`);
   M.setLocale('en');
 }
 
+// ---------------------------------------------------------------- round-trip check wired (F03)
+console.log('\n— round-trip check: re-import the exported file and diff it against the version —');
+{
+  const { exportVersionXER, roundTripCheck } = await import('../src/io/xerExport.js');
+  const { createStore } = await import('../src/projects/store.js');
+  const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), key: i => [...m.keys()][i], get length() { return m.size; } }; };
+  const store = createStore({ E, storage: mem(), fetchText: async () => '' });
+  const base = E.buildConstruction(), w = base.calendars.wd5;
+  const prog = { ...base, dataDate: 12, calendars: { ...base.calendars, wd5: Object.assign(E.makeCalendarWithExceptions(w.id, w.name, w.week, w.day0, w.horizon, [9], []), { exceptions: [9] }) }, activities: base.activities.map(a => ({ ...a })) };
+  Object.assign(prog.activities[1], { status: 'Complete', actStart: 0, actFinish: 5 });
+  Object.assign(prog.activities[2], { status: 'Active', actStart: 5, remain: 2 });
+  const pr = await store.createProject({ code: 'RVD', name: 'Riverside', project: prog, startDate: '2024-07-15', cutoff_date: '2024-07-15' });
+  const rep = await exportVersionXER(E, store, pr.cutoffs[0].id);
+  const r0 = roundTripCheck(rep.project, rep.text);
+  ok(r0.state === 'ok' && r0.rows.length === 0 && r0.checked === base.activities.length, 'exported version re-imports with zero differences (status, actuals, remaining, holiday, data date)');
+  const tampered = rep.text.replace(/TK_Active/, 'TK_NotStart');
+  const r1 = roundTripCheck(rep.project, tampered);
+  ok(r1.state === 'diff' && r1.rows.some(r => r.id === 'A3' && r.field === 'status' && r.source === 'Active' && r.file === 'NotStart'), 'a changed file shows the difference row (A3 status Active → NotStart)');
+  const r2 = roundTripCheck(rep.project, 'not a schedule');
+  ok(r2.state === 'unreadable' && /ERMHDR/.test(r2.error), 'an unreadable file gives the unreadable state with the reason');
+  const { readFileSync: rf } = await import('node:fs');
+  const app = rf(new URL('../src/App.jsx', import.meta.url), 'utf8'), dlg = rf(new URL('../src/views/ExportP6Dialog.jsx', import.meta.url), 'utf8');
+  ok(/check: roundTripCheck\(r\.project, r\.text\)/.test(app) && /onCheck=\{this\.xerRoundTrip\}/.test(app) && /<RoundTripCheck result=\{rt\} \/>/.test(dlg), 'dialog Check round trip runs roundTripCheck on the file it will download and shows the result');
+}
+
 console.log('\n— measured —');
 for (const m of measured) console.log('  ' + m);
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

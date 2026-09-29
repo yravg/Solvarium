@@ -1,5 +1,6 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
+import RoundTripCheck from './RoundTripCheck.jsx';
 
 // Export to P6 (.xer) dialog (F03). The planner picks a saved version, reads the fidelity report
 // (what the file carries, named warnings with activity IDs, blocking errors) and cancels or exports.
@@ -23,7 +24,7 @@ export const MOCK_EXPORT = {
 
 const mono = { fontFamily: "'IBM Plex Mono',monospace" };
 
-export default function ExportP6Dialog({ versions, selected, report, onSelect, onCancel, onExport }) {
+export default function ExportP6Dialog({ versions, selected, report, check: rt, onSelect, onCancel, onExport, onCheck }) {
   const check = report && report.check;
   const blocked = check && check.errors.length > 0;
   const Finding = ({ f, tone }) => (
@@ -64,7 +65,9 @@ export default function ExportP6Dialog({ versions, selected, report, onSelect, o
             ) : <span data-testid="xer-export-clean">{tr('export.no_warnings')}</span>}
           </>
         )}
+        <RoundTripCheck result={rt} />
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 4 }}>
+          {onCheck && report && report.text ? <button className="btn ghost sm" type="button" data-testid="xer-roundtrip-run" onClick={onCheck}>{tr('export.rt_run')}</button> : null}
           <button className="btn ghost sm" type="button" data-testid="xer-export-cancel" onClick={onCancel}>{tr('export.cancel')}</button>
           <button className="btn primary sm" type="button" data-testid="xer-export-go" disabled={!report || blocked} onClick={onExport} autoFocus>
             {blocked ? tr('export.blocked') : check && check.warnings.length ? tr('export.continue') : tr('export.download')}

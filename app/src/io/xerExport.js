@@ -4,7 +4,7 @@
 // Revision provenance: against the version it came from (the previous one by default) the export keeps each
 // surviving activity's task_id, lists inserted / removed / re-timed activities and the links bridged across a
 // removed one, and writes that as a "Revision note" project notebook (MEMOTYPE + WBSMEMO on the project WBS node).
-import { projectToXER, parseXER, writeXER } from './xer.js';
+import { projectToXER, parseXER, writeXER, xerToProject, diffProjects } from './xer.js';
 import { checkExport } from './xerCheck.js';
 
 const addDays = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
@@ -68,5 +68,33 @@ export async function exportVersionXER(E, store, cid, { from } = {}) {
     prov = provenance(prev, project); note = changeNote(prov, src.label, c.label);
     if (text) text = stableIds(parseXER(text), prev, note);
   }
-  return { name: [p.code, c.label, dataDate].map(slug).join('_') + '.xer', text, check, dataDate, label: c.label, code: p.code, provenance: prov, note };
+  return { name: [p.code, c.label, dataDate].map(slug).join('_') + '.xer', text, check, dataDate, label: c.label, code: p.code, provenance: prov, note, project };
+}
+
+/** Round-trip check: read the exported text back through the XER importer and list every difference from the
+ * source version: activities, status, actual start / finish, remaining and original duration, links and lags,
+ * working days on each activity calendar, and the data date. -> { state: 'ok' | 'diff' | 'unreadable', checked, rows, error } */
+export function roundTripCheck(src, text) {
+  let back;
+  try { back = xerToProject(text).project; } catch (e) { return { state: 'unreadable', checked: 0, rows: [], error: e.message }; }
+  const rows = [], B = new Map(back.activities.map(a => [a.id, a])), S = new Set(src.activities.map(a => a.id));
+  const v = (a, f) => (f === 'status' ? a.status || 'NotStart' : a[f] ?? '—');
+  const calPairs = new Map();
+  for (const a of src.activities) {
+    const b = B.get(a.id);
+    if (!b) { rows.push({ id: a.id, field: 'activity', source: 'present', file: 'missing' }); continue; }
+    for (const f of ['status', 'actStart', 'actFinish', 'remain', 'dur']) if (String(v(a, f)) !== String(v(b, f))) rows.push({ id: a.id, field: f, source: String(v(a, f)), file: String(v(b, f)) });
+    const ca = src.calendars[a.cal || src.defaultCal], cb = back.calendars[b.cal || back.defaultCal];
+    if (ca && cb && !calPairs.has(ca)) calPairs.set(ca, [cb, a.id]);
+  }
+  for (const b of back.activities) if (!S.has(b.id)) rows.push({ id: b.id, field: 'activity', source: 'missing', file: 'present' });
+  const d = diffProjects(src, back);
+  for (const k of d.details.links) rows.push({ id: k.replace(/^(missing|extra) in B: /, ''), field: 'link', source: /^missing/.test(k) ? 'present' : 'missing', file: /^missing/.test(k) ? 'missing' : 'present' });
+  for (const k of d.details.lags) { const [id, lag] = k.split(': '); const [x, y] = lag.split(' → '); rows.push({ id, field: 'lag', source: x, file: y }); }
+  for (const [ca, [cb, id]] of calPairs) {
+    const n = Math.min(ca.isWork.length, cb.isWork.length);
+    for (let t = 0; t < n; t++) if (ca.isWork[t] !== cb.isWork[t]) { rows.push({ id, field: 'calendar day ' + t, source: ca.isWork[t] ? 'work' : 'off', file: cb.isWork[t] ? 'work' : 'off' }); break; }
+  }
+  if ((src.dataDate || 0) !== (back.dataDate || 0)) rows.push({ id: '—', field: 'dataDate', source: String(src.dataDate || 0), file: String(back.dataDate || 0) });
+  return { state: rows.length ? 'diff' : 'ok', checked: src.activities.length, rows };
 }
