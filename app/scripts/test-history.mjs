@@ -1,0 +1,48 @@
+// test:history — milestone history grid, largest movements and the field snapshot matrix (F13, Hub T-31-07).
+import { ok, done, riverside, rev, edit } from './forensics-fixture.mjs';
+import { prep, finishIso, tfWd, wdDiff, milestoneIds } from '../src/analysis/forensics/rev.js';
+import { serializeProject } from '../src/projects/store.js';
+import { milestoneGrid, finishMovements, snapshotMatrix, SNAP_FIELDS, NEAR_WD } from '../src/analysis/forensics/history.js';
+
+const base = riverside();
+const v2 = edit(base, (q, A) => { A('A1200').dur = 14; A('A1220').preds[0].lag = 3; A('A1250').cstr = { type: 'SNET', day: 40 }; });
+const v3 = edit(v2, (q, A) => { A('A1250').dur = 8; q.activities = q.activities.filter(a => a.id !== 'A1010'); for (const a of q.activities) a.preds = a.preds.filter(p => p.id !== 'A1010'); });
+const revs = [rev('Update 1', base), rev('Update 2', v2), rev('Update 3', v3)];
+const before = revs.map(r => serializeProject(r.project));
+const P = revs.map(prep);
+
+console.log('milestone grid');
+const ms = milestoneIds(P[0]);
+const g = milestoneGrid(revs, ms, 0);
+ok(ms.length > 1 && g.rows.length === ms.length && g.cols.map(c => c.label).join() === 'Update 1,Update 2,Update 3', `one row per milestone (${ms.length}), one column per version in order`);
+ok(g.rows.every(r => r.cells.every((c, i) => c.iso === (P[i].byId.has(r.id) ? finishIso(P[i], r.id) : null))), 'each cell is that version\'s finish date');
+const gone = g.rows.find(r => r.id === 'A1010');
+ok(gone && gone.cells[2].iso === null && gone.cells[0].iso, 'a milestone missing from a version has no date there (the view shows "not in this version")');
+ok(g.rows.every(r => r.delta == null || r.delta === wdDiff(P[2], r.cells[0].iso, r.cells[2].iso)), 'delta is latest vs chosen version in working days');
+
+console.log('largest movements');
+const mv = finishMovements(revs[0], revs[2], 50);
+ok(mv.length > 0 && mv.every((r, i) => i === 0 || Math.abs(mv[i - 1].dF) >= Math.abs(r.dF)), `ranked by |Δ finish| (${mv.length} moved)`);
+ok(mv.every(r => r.dF === wdDiff(P[2], finishIso(P[0], r.id), finishIso(P[2], r.id), P[2].byId.get(r.id).cal)), 'Δ finish in working days, first → latest');
+ok(mv.some(r => r.dF > 0), 'slips are positive (red in the view)');
+const mv12 = finishMovements(revs[0], revs[1], 50);
+ok(mv12.length && JSON.stringify(mv12) !== JSON.stringify(mv), 'two chosen versions give their own movements');
+
+console.log('snapshot matrix per field');
+for (const [f, t] of [['critical', (r, id) => tfWd(r, id) != null && tfWd(r, id) <= 0], ['negative', (r, id) => tfWd(r, id) != null && tfWd(r, id) < 0],
+  ['constrained', (r, id) => !!(r.byId.get(id).cstr && r.byId.get(id).cstr.type)], ['zero', (r, id) => tfWd(r, id) === 0],
+  ['near', (r, id) => tfWd(r, id) > 0 && tfWd(r, id) <= NEAR_WD]]) {
+  const sm = snapshotMatrix(revs, f, 0);
+  let exact = true;
+  for (const row of sm.rows) row.cells.forEach((c, i) => { const want = !P[i].byId.has(row.id) ? 'not in file' : t(P[i], row.id) ? 'present' : 'absent'; if (c !== want) exact = false; });
+  ok(sm.label === SNAP_FIELDS[f].label && exact && sm.counts.every((n, i) => n === sm.rows.filter(r => r.cells[i] === 'present').length), `${sm.label}: marks exactly where the field holds, count per version ${sm.counts.join('/')}`);
+}
+ok(snapshotMatrix(revs, 'constrained').counts.join() === '0,1,1', 'a constraint added in Update 2 shows from Update 2 on');
+ok(snapshotMatrix(revs, 'critical').rows.find(r => r.id === 'A1010')?.cells.join() === 'present,present,not in file', 'an activity missing from a version reads "not in file"');
+
+console.log('one version and read-only');
+const one = milestoneGrid([revs[0]], ms);
+ok(one.cols.length === 1 && one.rows.every(r => r.delta === null || r.delta === 0), 'a single version gives one column and no movement (the view asks for a second version)');
+ok(revs.every((r, i) => serializeProject(r.project) === before[i]), 'versions are unchanged after every calculation');
+
+done('test:history');
