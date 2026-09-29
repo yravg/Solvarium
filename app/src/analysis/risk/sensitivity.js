@@ -77,7 +77,8 @@ export function costTornado(r, top = 6) {
 
 // Driving paths grouped over iterations. Remaining = working days from the path's first start to its end;
 // det. TF = smallest deterministic float on the path in working days. Hidden critical = TF > 0 and index ≥ 5%.
-export function pathTable(r, top = 4) {
+// hiddenAt: share of iterations from which a path with positive float is flagged hidden critical (default 10%).
+export function pathTable(r, top = 4, hiddenAt = 0.1) {
   const tfWd = id => {
     const es = r.det.ES[id], tf = r.det.TF[id] || 0;
     return wdAt(r, es + tf) - wdAt(r, es);
@@ -88,7 +89,7 @@ export function pathTable(r, top = 4) {
     return {
       n: i + 1, acts: p.acts, terminal: last, index: p.index, tf,
       remaining: wdAt(r, r.det.EF[last]) - wdAt(r, r.det.ES[first]),
-      hidden: tf > 0 && p.index >= 0.05, critical: tf <= 0,
+      hidden: tf > 0 && p.index >= hiddenAt, critical: tf <= 0,
     };
   });
   const rest = rows.slice(top);
@@ -96,18 +97,18 @@ export function pathTable(r, top = 4) {
 }
 
 // Near-critical activities: criticality index between 10% and 90% with positive deterministic float.
-export function nearCritical(r, top = 8) {
-  return Object.entries(r.crit).filter(([id, ci]) => ci >= 0.1 && (r.det.TF[id] || 0) > 0)
+export function nearCritical(r, top = 8, min = 0.1) {
+  return Object.entries(r.crit).filter(([id, ci]) => ci >= min && (r.det.TF[id] || 0) > 0)
     .map(([id, ci]) => ({ id, name: r.names[id], ci, tf: wdAt(r, r.det.ES[id] + r.det.TF[id]) - wdAt(r, r.det.ES[id]) }))
     .sort((a, b) => b.ci - a.ci).slice(0, top);
 }
 
 // Merge-bias points: merge nodes whose P80 start is later than their deterministic start (working days).
-export function mergeBias(r, top = 5) {
+export function mergeBias(r, top = 5, minGap = 1) {
   return r.merges.map(m => {
     const p80 = pct(Array.from(m.es).sort((a, b) => a - b), 0.8), det = r.det.ES[m.id];
     return { id: m.id, name: r.names[m.id], det, p80, gap: wdAt(r, p80) - wdAt(r, det) };
-  }).filter(x => x.gap > 0).sort((a, b) => b.gap - a.gap).slice(0, top);
+  }).filter(x => x.gap >= Math.max(1, minGap)).sort((a, b) => b.gap - a.gap).slice(0, top);
 }
 
 // Convergence: P80 movement over the last 20% of iterations, in working days.
@@ -168,7 +169,7 @@ export function confidenceMd(cr, { fmt = t => String(t), title = 'Confidence res
 // Criticality record of a run, schema criticality.v1: per-activity index, driving paths ranked by share with
 // deterministic float (wd) and the hidden-critical flag, merge-bias points, mode, iteration count and data date.
 export function criticalityResults(r, { mode = 'pre', dataDate = null, hiddenAt = 0.1 } = {}) {
-  const paths = pathTable(r, Infinity).rows.map(p => ({ acts: p.acts, share: p.index, tf: p.tf, hidden: p.tf > 0 && p.index >= hiddenAt }));
+  const paths = pathTable(r, Infinity, hiddenAt).rows.map(p => ({ acts: p.acts, share: p.index, tf: p.tf, hidden: p.tf > 0 && p.index >= hiddenAt }));
   return { schema: 'criticality.v1', mode, iterations: r.iterations, seed: r.seed, dataDate, index: { ...r.crit },
     paths, hidden: [...new Set(paths.filter(p => p.hidden).flatMap(p => p.acts))], merges: mergeBias(r, Infinity) };
 }

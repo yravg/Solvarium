@@ -1,6 +1,6 @@
 import React from 'react';
 import { RiskStyle, RunBar, RunStamp, riskState, currentResult, pctS, fmtFinish } from './common.jsx';
-import { PathsPanel, riskCaption, riskTags } from './Results.jsx';
+import { PathsPanel, riskCaption, riskTags, pathThresholds } from './Results.jsx';
 import { nearCritical, mergeBias, heuristic, wdAt } from '../../../analysis/risk/sensitivity.js';
 import { tr } from '../../../i18n/index.js';
 
@@ -35,6 +35,20 @@ function Gantt({ ctx, res }) {
   );
 }
 
+// Threshold and filter controls for the near-critical, driving-path and merge-bias tables.
+function Thresholds({ ctx, thr }) {
+  const set = patch => ctx.setAn('risk', { thr: { ...thr, ...patch } });
+  const num = (k, label, unit, max) => <label className="mono" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>{label}
+    <input className="cell mono" style={{ width: 40 }} type="number" min="0" max={max} aria-label={label} value={thr[k]} onChange={e => set({ [k]: Math.min(max, Math.max(0, +e.target.value || 0)) })} />{unit}</label>;
+  return (
+    <div className="panel" style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: '8px 14px', fontSize: 10.5 }} data-testid="risk-thresholds">
+      <span className="lbl">{tr('risk.thresholds_and_filter')}</span>
+      {num('nc', tr('risk.near_critical_from'), '%', 100)}{num('hidden', tr('risk.hidden_critical_from'), '%', 100)}{num('gap', tr('risk.merge_gap_from'), 'wd', 999)}
+      <input className="cell" style={{ width: 120 }} aria-label={tr('risk.filter_by_id_or_name')} placeholder={tr('risk.filter_by_id_or_name')} value={thr.q} onChange={e => set({ q: e.target.value })} />
+    </div>
+  );
+}
+
 function Side({ ctx, st, res }) {
   if (!res) {
     const h = heuristic(ctx.project, ctx.cpm);
@@ -49,11 +63,13 @@ function Side({ ctx, st, res }) {
       </div>
     );
   }
-  const nc = nearCritical(res, 10), mb = mergeBias(res, 6);
+  const thr = pathThresholds(ctx), q = thr.q.trim().toLowerCase(), hit = m => !q || (m.id + ' ' + (m.name || '')).toLowerCase().includes(q);
+  const nc = nearCritical(res, Infinity, thr.nc / 100).filter(hit).slice(0, 10), mb = mergeBias(res, Infinity, thr.gap).filter(hit).slice(0, 6);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
+      <Thresholds ctx={ctx} thr={thr} />
       <div className="panel" style={{ overflow: 'hidden' }} data-testid="risk-near-critical">
-        <div className="hd"><span className="lbl">{tr('risk.near_critical_activities')}</span><span className="cap">{tr('risk.index_10_90_with_positive_float')}</span></div>
+        <div className="hd"><span className="lbl">{tr('risk.near_critical_activities')}</span><span className="cap">{tr('risk.index_from_with_positive_float', { v0: thr.nc })}</span></div>
         {nc.length ? nc.map(a => <div key={a.id} className="tr" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 60px 110px', height: 22, padding: '0 14px' }}>
           <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.id} {a.name}</span><span className="mono">TF +{a.tf}</span>
           <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}><div className="trk" style={{ flexGrow: 1 }}><i style={{ width: a.ci * 100 + '%', background: ciColor(a.ci) }} /></div><b className="mono" style={{ fontSize: 10.5 }}>{pctS(a.ci)}</b></div></div>)
