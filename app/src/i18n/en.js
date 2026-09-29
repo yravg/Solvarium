@@ -1985,4 +1985,9 @@ export default {
   'import.open_scorecard': "Open health scorecard",
   'projects.import_version': "Import as version",
   'projects.import_version_hint': "Imports a schedule file (.xer, P6 or MS Project .xml, Spider, Excel) as the next version of the selected project",
+  'coverage.title': "TRANSLATION COVERAGE",
+  'coverage.keys': "{n} source keys",
+  'coverage.fallback': "No table yet: every string shows in English",
+  'coverage.fallback_short': "English",
+  'coverage.missing': "{n} strings fall back to English",
 };
