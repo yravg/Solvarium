@@ -33,9 +33,28 @@ export function simFacts(res, startDate) {
   const f = res.finish[0];
   const day = (t) => dmy(isoAdd(startDate, Math.max(0, t - 1)));
   const crit = Object.entries(res.crit || {}).sort((a, b) => b[1] - a[1]);
+  const cost = res.hasCost && res.durStats ? Object.fromEntries(res.durStats.filter(d => d.costCorr > 0).map(d => [d.id, d.costCorr])) : null;
   return {
     p50: day(pctOf(f, 0.5)), p80: day(pctOf(f, 0.8)), p90: day(pctOf(f, 0.9)), p80t: pctOf(f, 0.8),
-    iterations: res.iterations, seed: res.seed, crit, stamp: res.stamp || {},
+    iterations: res.iterations, seed: res.seed, crit, cost, stamp: res.stamp || {},
+  };
+}
+
+// Exposure share per activity: its Monte Carlo criticality as a share of all criticality, averaged with its share
+// of the positive duration-to-cost correlation when the run carried cost. Shares over all activities sum to 1.
+// → { basis: 'Monte Carlo' | 'Monte Carlo + cost', of(id) → 0–1 | null }; null without a simulation.
+export function exposureShare(sim) {
+  if (!sim) return null;
+  const critSum = sim.crit.reduce((s, [, v]) => s + v, 0);
+  const crit = Object.fromEntries(sim.crit);
+  const costSum = sim.cost ? Object.values(sim.cost).reduce((s, v) => s + v, 0) : 0;
+  const withCost = costSum > 0;
+  return {
+    basis: withCost ? 'Monte Carlo + cost' : 'Monte Carlo',
+    of(id) {
+      const c = critSum ? (crit[id] || 0) / critSum : null, k = withCost ? (sim.cost[id] || 0) / costSum : null;
+      return c == null ? k : k == null ? c : (c + k) / 2;
+    },
   };
 }
 
@@ -102,8 +121,8 @@ export function slipAttribution(project, cpm, prevCpm, wd) {
 
 // Top activities by checks failed, slip since the previous revision and criticality share.
 export function traced(project, F, sim, top = 3) {
-  const critSum = sim ? sim.crit.reduce((s, [, v]) => s + v, 0) : 0;
-  const share = (id) => (sim && critSum ? (sim.crit.find(c => c[0] === id) || [0, 0])[1] / critSum : null);
+  const ex = exposureShare(sim);
+  const share = (id) => (ex ? ex.of(id) : null);
   return project.activities.filter(a => a.status !== 'Complete' && a.dur > 0).map(a => ({
     id: a.id, name: a.name, checks: (F.failedBy[a.id] || []).length, slipWd: F.slipOf(a.id), contribWd: F.contribOf ? F.contribOf(a.id) : null, share: share(a.id),
     critical: F.cpm.TF[a.id] != null && F.cpm.TF[a.id] <= 0,
@@ -126,13 +145,20 @@ export function narrative(project, meta, F, sim) {
   else p.push({ text: 'No earlier revision is saved, so slip is not measured.', cite: 'Compare · ' + rev });
   const r = sim
     ? [{ text: `The P80 finish is ${sim.p80} (P50 ${sim.p50}, P90 ${sim.p90}) from ${sim.iterations.toLocaleString('en-GB')} iterations, seed ${sim.seed}.`, cite: 'Risk · ' + rev },
-      ...(sim.crit.length ? [{ text: `${sim.crit.slice(0, 3).map(([id]) => id + ' ' + ((project.activities.find(a => a.id === id) || {}).name || '')).join(', ')} rank highest by criticality.`, cite: 'Risk · ' + rev }] : [])]
+      ...(sim.crit.length ? [{ text: `${sim.crit.slice(0, 3).map(([id]) => id + ' ' + ((project.activities.find(a => a.id === id) || {}).name || '')).join(', ')} rank highest by criticality.`, cite: 'Risk · ' + rev }] : []),
+      ...exposureLine(project, sim, rev)]
     : [{ text: 'No simulation has run on this revision; P-dates are not reported.', cite: 'Risk · not run' }];
   const b = [{ text: 'No benchmark set is loaded for this project.', cite: 'Benchmark · not run' }];
   return {
     title: `${meta.name} · update ${rev}, data date ${meta.dataDate}`,
     sections: [{ label: 'Quality', lines: q }, { label: 'Progress and slip', lines: p }, { label: 'Risk', lines: r }, { label: 'Benchmark', lines: b }],
   };
+}
+
+function exposureLine(project, sim, rev) {
+  const ex = exposureShare(sim);
+  const top = project.activities.map(a => [a.id, ex.of(a.id)]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  return top.length ? [{ text: `${top.map(([id, v]) => `${id} carries ${Math.round(v * 100)}%`).join(', ')} of the exposure.`, cite: 'Exposure · ' + ex.basis + ' · ' + rev }] : [];
 }
 
 // One activity's trace: what quality, delay and risk say about it.
@@ -149,7 +175,7 @@ export function trace(project, meta, F, sim, id) {
     lines: [
       { label: 'Quality', text: fs.length ? fs.map(f => f.title).join(' · ') : 'No DCMA check flags this activity', cite: 'DCMA · ' + meta.rev },
       { label: 'Delay', text: `Finish ${dmy(isoAdd(meta.startDate, Math.max(0, F.cpm.EF[id] - 1)))} · total float ${F.cpm.TF[id]} d${slip != null ? ' · moved ' + (slip > 0 ? '+' : '') + slip + ' wd since ' + F.prevLabel : ''}${F.attr ? ' · added ' + (F.contribOf(id) > 0 ? '+' : '') + F.contribOf(id) + ' wd to the slip' : ''} · responsibility not assigned`, cite: 'CPM · ' + meta.rev },
-      { label: 'Risk', text: sim ? `Criticality index ${critIdx.toFixed(2)}${rank ? ' · rank ' + rank + ' of ' + sim.crit.length : ''}` : 'Simulation not run', cite: sim ? `Risk · ${sim.iterations.toLocaleString('en-GB')} it · seed ${sim.seed} · ${meta.rev}` : 'Risk · not run' },
+      { label: 'Risk', text: sim ? `Criticality index ${critIdx.toFixed(2)}${rank ? ' · rank ' + rank + ' of ' + sim.crit.length : ''}${t && t.share != null ? ' · exposure share ' + Math.round(t.share * 100) + '% (' + exposureShare(sim).basis + ')' : ''}` : 'Simulation not run', cite: sim ? `Risk · ${sim.iterations.toLocaleString('en-GB')} it · seed ${sim.seed} · ${meta.rev}` : 'Risk · not run' },
     ],
   };
 }
