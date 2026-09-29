@@ -124,6 +124,23 @@ export const SECTIONS = {
     await pg.waitForSelector('text=Import refused', { timeout: 3000 }).catch(() => {});
     ok(await pg.isVisible('text=Import refused') && await L.locator('text=23 schedules').count() > 0, 'a bad file is refused and the library keeps 23 entries');
   },
+
+  // T-20-12: export a saved version to .xer, round-trip it and re-import it: zero differences, schedule untouched
+  async roundtrip(pg, ok) {
+    await demoVersions(pg, 2);
+    const gantt0 = await ganttSnap(pg);
+    await pg.click('[data-testid="export-toggle"]');
+    const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="export-xer"]')]);
+    const file = await dl.path(), xer = await readDownload(dl);
+    ok(/%T\s+TASK/.test(xer), 'version exported as ' + dl.suggestedFilename());
+    ok(await ganttSnap(pg) === gantt0, 'export leaves the Gantt unchanged');
+    const rt = await pg.evaluate(async (text) => { const m = await import('/src/io/xer.js'); const r = m.roundTrip(text); return { ok: r.ok, counts: r.counts, mismatches: r.mismatches }; }, xer);
+    ok(rt.ok && rt.counts.activities > 0, 'round-trip check: ' + rt.counts.activities + ' activities, zero differences ' + JSON.stringify(rt.mismatches));
+    await pg.setInputFiles('[data-testid="import-input"]', file);
+    await pg.waitForSelector('[data-testid="import-panel"]', { timeout: 60000 });
+    const acts = ((await pg.locator('[data-testid="import-panel"]').innerText()).match(/ACTIVITIES\s+(\d+)/i) || [])[1];
+    ok(+acts === rt.counts.activities, 're-import shows the same ' + acts + ' activities');
+  },
 };
 const readDownload = async (d) => (await import('node:fs')).readFileSync(await d.path(), 'utf8');
 
