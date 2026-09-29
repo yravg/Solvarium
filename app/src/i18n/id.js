@@ -1866,4 +1866,12 @@ export default {
   'nav.parity_not_checked': 'Belum dicek',
   'nav.parity_na': 'Tidak berlaku',
   'gantt.back_to': 'Kembali ke {label}',
+  'quality.ribbon_wbs_level': 'Level WBS',
+  'quality.ribbon_wbs_level_n': 'Level WBS {n}',
+  'quality.ribbon_period_size': 'Ukuran periode',
+  'quality.ribbon_period_auto': 'Otomatis (bulan, semester jika lebih dari 8 bulan)',
+  'quality.ribbon_period_month': 'Bulan',
+  'quality.ribbon_period_quarter': 'Kuartal',
+  'quality.ribbon_period_half': 'Semester',
+  'quality.ribbon_period_year': 'Tahun',
 };
