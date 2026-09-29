@@ -395,6 +395,32 @@ console.log('\n— pre-export validator: fidelity warnings and blocking errors �
   ok(JSON.stringify(E.buildConstruction().activities) === JSON.stringify(base.activities), 'the validator never changes the version');
 }
 
+// ---------------------------------------------------------------- export a stored version (F03)
+console.log('\n— export from a stored project version —');
+{
+  const { exportVersionXER } = await import('../src/io/xerExport.js');
+  const { createStore } = await import('../src/projects/store.js');
+  const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), key: i => [...m.keys()][i], get length() { return m.size; } }; };
+  const store = createStore({ E, storage: mem(), fetchText: async () => '' });
+  const base = E.buildConstruction();
+  const pr = await store.createProject({ code: 'RVD', name: 'Riverside', project: base, startDate: '2024-07-15', cutoff_date: '2024-07-15' });
+  const prog = { ...base, dataDate: 12, activities: base.activities.map(a => ({ ...a })) };
+  Object.assign(prog.activities[0], { status: 'Complete', actStart: 0, actFinish: 0 });
+  Object.assign(prog.activities[1], { status: 'Complete', actStart: 0, actFinish: 5 });
+  Object.assign(prog.activities[2], { status: 'Active', actStart: 5, remain: 2 });
+  const v7 = await store.saveVersion(pr.cutoffs[0].id, { project: prog, startDate: '2024-07-15', cutoff_date: '2024-07-27', label: 'Update 7' });
+  const before = JSON.stringify((await store.loadVersion(v7.id)).project.activities);
+  const out = await exportVersionXER(E, store, v7.id);
+  ok(out.name === 'RVD_Update-7_2024-07-27.xer', 'file name carries project code, version label and data date (' + out.name + ')');
+  const back = xerToProject(out.text).project, t = parseXER(out.text).tables.TASK.rows;
+  const st = id => t.find(r => r.task_code === id);
+  ok(st('A1').status_code === 'TK_Complete' && st('A2').status_code === 'TK_Complete' && st('A3').status_code === 'TK_Active' && st('A4').status_code === 'TK_NotStart', 'TASK status written from the stored version');
+  ok(st('A3').act_start_date && !st('A3').act_end_date && +st('A3').remain_drtn_hr_cnt === 16 && st('A2').act_end_date, 'actual start / finish and remaining hours written');
+  ok(back.dataDate === 12 && back.activities.slice(0, 3).map(a => [a.status, a.actStart, a.actFinish ?? '', a.remain ?? ''].join()).join('|') === 'Complete,0,0,|Complete,0,5,|Active,5,,2', 'stored version re-imports with the same progress and data date');
+  ok(out.check.ok && out.check.carries.activities === base.activities.length, 'export carries the pre-export check');
+  ok(JSON.stringify((await store.loadVersion(v7.id)).project.activities) === before, 'exporting never changes the stored version');
+}
+
 console.log('\n— measured —');
 for (const m of measured) console.log('  ' + m);
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
