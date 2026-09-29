@@ -62,7 +62,7 @@ import { p6xmlToProject } from './io/p6xml.js';
 import { mspxmlToProject, isMSPXML } from './io/mspxml.js';
 import { xmlProblem, noActivities } from './io/importCheck.js';
 import { guardUpload, sizeProblem } from './io/uploadGuard.js';
-import { tr, getLocale } from './i18n/index.js';
+import { tr, getLocale, onLocale } from './i18n/index.js';
 import { fmtDay, monthShort, dayMonth, fmtNum, parseNum } from './i18n/format.js';
 import { dataCrashError as crashError } from './crash/validate.js';
 const contractError = (a, dur) => !a.contract ? '' : dur > 0 ? tr('data.contract_not_milestone')
@@ -110,6 +110,7 @@ export default class App extends React.Component {
   // ---------- lifecycle ----------
   smFileRef = React.createRef();
   componentDidMount() {
+    this._unLoc = onLocale(() => this.forceUpdate()); // T-17-01: a language change re-renders every tab, no reload
     this.E = Engine;
     const store = typeof localStorage !== 'undefined' ? localStorage : { getItem: () => null, setItem: () => {} };
     this.sessions = createSessions(store);
@@ -147,7 +148,7 @@ export default class App extends React.Component {
     });
     window.addEventListener('keydown', this.onProjEsc);
   }
-  componentWillUnmount() { clearInterval(this._playH); this.stopLoop(); window.removeEventListener('keydown', this.onProjEsc); }
+  componentWillUnmount() { if (this._unLoc) this._unLoc(); clearInterval(this._playH); this.stopLoop(); window.removeEventListener('keydown', this.onProjEsc); }
   componentDidUpdate(prevProps, prevState) {
     if (this.state.dcmaBlocked && this.state.editRev !== prevState.editRev && !loopBlock(this.project)) this.runDcmaChecks();
     // T-26-11: a band, weight or set change re-scores the open health results at once

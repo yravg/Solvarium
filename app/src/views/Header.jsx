@@ -1,11 +1,23 @@
 import ParityBadge from '../projects/ParityBadge.jsx';
-import React from 'react';
+import React, { useState } from 'react';
+import { LangPick, LangSettings } from './LangPick.jsx';
 import { VersionPicker } from '../projects/ProjectsTab.jsx';
 import HelpDot from '../help/HelpDot.jsx';
 import { openHelp } from '../help/open.js';
 import { tr } from '../i18n/index.js';
 
 const RULES = [['LST', 'LST — latest start'], ['LFT', 'LFT — latest finish'], ['SLK', 'SLK — min slack'], ['ES', 'ES — earliest start'], ['MTS', 'MTS — most total successors']];
+
+// T-17-01: Settings behind the avatar. Language is its first section.
+function SettingsMenu() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div style={{ position: 'relative' }}>
+      <button type="button" className="avatar" data-testid="settings-toggle" title={tr('shell.settings')} aria-label={tr('shell.settings')} aria-expanded={open ? 'true' : 'false'} onClick={() => setOpen(o => !o)} style={{ border: 0, cursor: 'pointer' }}>SM</button>
+      {open ? <div className="export-menu" data-testid="settings-panel" style={{ width: 260 }}><div className="menu-hd">{tr('shell.settings')}</div><LangSettings /></div> : null}
+    </div>
+  );
+}
 
 function SearchSettings({ v }) {
   return (
@@ -97,7 +109,8 @@ export default function Header({ v, pv }) {
             {v.moreOpen ? <Menu items={v.moreItems} testid="more" /> : null}
           </div>
           <button type="button" onClick={() => openHelp('help')} className="btn ghost" data-testid="help-link" title={tr('help.help_link_title')}>{tr('help.help')}</button>
-          <div className="avatar" title="SchedMate">SM</div>
+          <LangPick testid="header-lang-pick" />
+          <SettingsMenu />
         </div>
         <div className="gt-rule" />
         <div className="gt-tabs">
