@@ -156,6 +156,7 @@ export function bandOf(def, v) {
 
 /** Evaluate one metric definition. Returns { value, num, den, ids, result pass|warn|fail|info|n/c, text, why }. */
 export function evaluate(def, s) {
+  if (!s.acts || !s.acts.length) return { value: null, num: null, den: null, ids: [], result: 'n/c', text: '—', why: 'no activities in the file' };
   const need = (def.needs || []).find(n => (n === 'baseline' && !s.hasBaseline) || (n === 'cost' && !s.hasCost) || (n === 'resources' && !s.hasResources) || (n === 'deadline' && s.deadlineWd == null));
   if (need) return { value: null, num: null, den: null, ids: [], result: 'n/c', text: '—', why: { baseline: 'no baseline dates', cost: 'no cost loaded', resources: 'no resources loaded', deadline: 'no contract finish set' }[need] };
   if (def.special) return special(def, s);
