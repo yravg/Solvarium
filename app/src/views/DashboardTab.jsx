@@ -1,4 +1,5 @@
 import React from 'react';
+import ParityBadge from '../projects/ParityBadge.jsx';
 
 // Project dashboard (PlanLab-style overview): KPIs, health checks, critical
 // path, milestones/phases, float distribution, resources, scenarios, updates.
@@ -53,6 +54,7 @@ export default function DashboardTab({ v }) {
       <div style={{ display: 'grid', gridTemplateColumns: '1.15fr 1fr 1fr', gap: 12, minHeight: 300, height: 340, flex: 'none' }}>
         <div style={card} data-testid="dash-health">
           <div style={hd}>HEALTH CHECKS <span style={{ ...dim, fontWeight: 400, letterSpacing: 0 }}>{d.healthLine}</span><div style={{ flex: 1 }} />
+            {v.parityBadge ? <ParityBadge {...v.parityBadge} testid="dash-parity" /> : null}
             <button onClick={d.onRunChecks} style={btn}>{d.healthRows.length ? '↻ Re-run' : '▶ Run checks'}</button>
             {d.onReport ? <button onClick={d.onReport} style={btn}>⤓ Report</button> : null}
           </div>

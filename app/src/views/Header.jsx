@@ -1,3 +1,4 @@
+import ParityBadge from '../projects/ParityBadge.jsx';
 import React from 'react';
 import { VersionPicker } from '../projects/ProjectsTab.jsx';
 
@@ -65,6 +66,7 @@ export default function Header({ v, pv }) {
               </div>
             ) : null}
           </div>
+          {v.parityBadge ? <ParityBadge {...v.parityBadge} testid="header-parity" /> : null}
           <input type="file" accept=".sm,.SM,.txt,.xer,.XER,.xml,.XML,.json,.xlsx,.xlsm" ref={v.smFileRef} onChange={v.onImportFile} style={{ display: 'none' }} data-testid="import-input" />
           {v.importError ? <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#F0A48E', maxWidth: 230, lineHeight: 1.35 }}>{v.importError}</div> : null}
           <div className="spacer" />
