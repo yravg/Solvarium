@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { sCurve, tick } from '../../../analysis/timecost/playback.js';
+import React, { useMemo } from 'react';
+import { sCurve } from '../../../analysis/timecost/playback.js';
 import { idxDate, k } from '../../../analysis/timecost/model.js';
 import { tr } from '../../../i18n/index.js';
 
@@ -14,23 +14,15 @@ export const playDay = (ctx, net) => {
   return t == null ? null : Math.max(net.t0, Math.min(net.t1, t));
 };
 
+// The clock itself runs in App (playClock) so playback keeps going, and the main Gantt follows it, on other tabs.
 export default function Playback({ ctx, C, net }) {
-  const [playing, setPlaying] = useState(false);
-  const [speed, setSpeed] = useState(1);
+  const tc = ctx.an.timecost || {};
+  const playing = !!tc.playing, speed = tc.playSpeed || 1;
   const DD = net.proj.dataDate | 0, { t0, t1 } = net;
   const t = playDay(ctx, net) ?? DD;
-  const tRef = useRef(t); tRef.current = t;
   const set = (v) => ctx.setAn('timecost', { playT: v });
-  useEffect(() => {
-    if (!playing) return undefined;
-    const ms = SPEEDS.find(s => s[0] === speed)[1];
-    const h = setInterval(() => {
-      const n = tick(tRef.current, t1);
-      set(n);
-      if (n >= t1) setPlaying(false);
-    }, ms);
-    return () => clearInterval(h);
-  }, [playing, speed, t1]); // eslint-disable-line react-hooks/exhaustive-deps
+  const setPlaying = (on) => ctx.setAn('timecost', { playing: on, playEnd: t1, playMs: SPEEDS.find(s => s[0] === speed)[1], playDay0: C.mo.day0 });
+  const setSpeed = (s) => ctx.setAn('timecost', { playSpeed: s, playMs: SPEEDS.find(x => x[0] === s)[1] });
 
   const per = C.mo.price ? C.mo.price.per : null;
   const cur = useMemo(() => sCurve(C.cur.m.p, C.cur.m.res, per, t0, t1), [C.cur, per, t0, t1]);
@@ -48,9 +40,9 @@ export default function Playback({ ctx, C, net }) {
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', flex: 'none', overflow: 'hidden' }} data-testid="tc-playback">
       <div className="ph" style={{ gap: 8 }}>
         <span className="lbl">{tr('timecost.playback_s_curve')}</span>
-        <button className="btn sm" type="button" data-testid="tc-play" onClick={() => { if (!playing && t >= t1) set(DD); setPlaying(!playing); }}>{playing ? tr('timecost.pause') : tr('timecost.play')}</button>
+        <button className="btn sm" type="button" data-testid="tc-play" onClick={() => { if (!playing && t >= t1) set(DD); else if (!playing && tc.playT == null) set(t); setPlaying(!playing); }}>{playing ? tr('timecost.pause') : tr('timecost.play')}</button>
         <div className="seg">{SPEEDS.map(([s]) => <button key={s} type="button" className={'pill' + (speed === s ? ' on' : '')} onClick={() => setSpeed(s)}>{s}×</button>)}</div>
-        <button className="btn ghost sm" type="button" data-testid="tc-play-reset" onClick={() => { setPlaying(false); set(null); }}>{tr('timecost.reset')}</button>
+        <button className="btn ghost sm" type="button" data-testid="tc-play-reset" onClick={() => ctx.setAn('timecost', { playing: false, playT: null })}>{tr('timecost.reset')}</button>
         <span className="mono" style={{ fontSize: 11, color: playing ? RED : INK }} data-testid="tc-play-date">{date}</span>
         <span className="cap">{tr('timecost.one_week_per_tick')}</span>
         <div style={{ flexGrow: 1 }} />

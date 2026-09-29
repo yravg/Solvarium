@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { wdBetween } from '../../../engine/engine.js';
 import { idxDate, dateIdx, k, opsOf, replay, listScenarios, saveScenario } from '../../../analysis/timecost/model.js';
 import { crashModel } from '../../../analysis/timecost/crash.js';
@@ -46,11 +46,14 @@ export default function Crash({ ctx }) {
     const m2 = crashModel(mo.project, sc.inputs, { normalDirect: price.direct, coverage: price.coverage.state });
     const s = replay(m2, sc.ops, sc.softened);
     ctx.toast && ctx.toast(tr('timecost.reopened_wd', { name: sc.name, wd: s.log[s.log.length - 1].wd, v2: k(s.log[s.log.length - 1].total), v3: JSON.stringify(sc.inputs) !== JSON.stringify(mo.inputs) ? ' · with the inputs it was run with' : '' }));
-    ctx.setAn('timecost', { scenario: { name: sc.name, state: s } });
+    ctx.setAn('timecost', { scenario: { id: sc.id, name: sc.name, state: s, project: mo.project, day0: mo.day0, at: Date.now() }, openScenario: null });
     setScOpen(false);
   };
   const scenarios = listScenarios(mo.projectId);
   const opened = ctx.an.timecost && ctx.an.timecost.scenario;
+  // the app scenario list (Dashboard / Agent) opens a crash scenario by id
+  const want = ctx.an.timecost && ctx.an.timecost.openScenario;
+  useEffect(() => { if (!want) return; const sc = scenarios.find(x => x.id === want); if (sc) openSc(sc); else ctx.setAn('timecost', { openScenario: null }); }, [want]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const kpi = (lbl, r, d, extra) => (
     <div className="kpi" style={{ width: 186, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 2, height: 62, padding: '0 14px', ...(extra || {}) }}>

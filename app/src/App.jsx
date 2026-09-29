@@ -38,6 +38,8 @@ import AnalysisShell from './views/analysis/Shell.jsx';
 import { makeAnalysisContext, ANALYSIS_TABS } from './analysis/context.js';
 import { analysisDates } from './analysis/parity/api.js';
 import { fmtDate as fmtMoment } from './analysis/parity/units.js';
+import { baseOf as tcBaseOf, activeCrash, shiftDay, idxDate as tcDate, k as tcK, listScenarios as listCrashScenarios } from './analysis/timecost/model.js';
+import { tick as playTick } from './analysis/timecost/playback.js';
 import { createStore, catalogEntry, isTutorial, latestCutoff } from './projects/store.js';
 import { decodeXERBytes, xerToProject, writeBackXER, writeXER } from './io/xer.js';
 import { p6xmlToProject } from './io/p6xml.js';
@@ -122,8 +124,9 @@ export default class App extends React.Component {
     });
     window.addEventListener('keydown', this.onProjEsc);
   }
-  componentWillUnmount() { this.stopLoop(); window.removeEventListener('keydown', this.onProjEsc); }
+  componentWillUnmount() { clearInterval(this._playH); this.stopLoop(); window.removeEventListener('keydown', this.onProjEsc); }
   componentDidUpdate(prevProps, prevState) {
+    if (this.state.an !== prevState.an) this.syncPlayClock();
     if (this.state.updates !== prevState.updates) lsWrite(UPDATES_KEY, this.state.updates);
     const ag = this.state.agent;
     if (ag.view === 'network' && this.state.ready && !this._brainBuilding) {
@@ -2349,7 +2352,7 @@ export default class App extends React.Component {
     out.agScenarios = scenarios.map(s => ({
       key: s.id, id: s.id, name: s.name, active: s.id === this.activeScenarioId,
       onClick: () => this.restoreScenario(s.id),
-    }));
+    })).concat(this.crashScenRows());
     out.agActiveScenarioId = this.activeScenarioId;
     out.onAgRestoreScenario = this.restoreScenario;
     out.onAgSetBaseline = this.setChangeBaselineNow;
@@ -2564,6 +2567,13 @@ export default class App extends React.Component {
     }
 
     const p = this.project;
+    // Time–Cost outside its tab: the active crash (KPI card, marked Gantt bars) and the playback day (header chip, Gantt line)
+    const tcState = st.an.timecost || null;
+    this._tcBase = tcBaseOf({ isDemo: st.datasetKey === 'construction' || !p, project: p, startDate: st.startDate, meta: { name: chrome.switchLabel, rev: this._custom && this._custom.proj ? this._custom.proj.label : '—' } });
+    const crash = activeCrash(tcState, this._tcBase.project);
+    const playback = tcState && tcState.playT != null && tcState.playDay0
+      ? { date: tcDate(tcState.playDay0, tcState.playT, { time: false }), playing: !!tcState.playing, t: shiftDay(tcState.playT, tcState.playDay0, st.startDate) } : null;
+    const goTimecost = () => this.setState(s => ({ tab: 'timecost', menu: null, sub: { ...s.sub, timecost: 'crash' } }));
     const dd = this.displayData();
     const geom = this.ganttGeom(dd);
     const histos = this.histoGeom(dd, geom);
@@ -2603,6 +2613,8 @@ export default class App extends React.Component {
         color: '#16261F', onClick: toGantt,
         action: act('accelerate', 'Ask agent to accelerate', () => this.startPreset(PRESETS.find(x => x.id === 'accelerate'), { tab: 'agent', tour: -1 })) },
     ];
+    if (crash) kpis.push({ key: 'crash', label: crash.name ? 'Crash scenario' : 'Crashed finish', value: tcDate(crash.day0, crash.now.end, { finish: true, time: false }), unit: '',
+      sub: '−' + crash.saved + ' wd · crash cost ' + tcK(crash.now.added) + (crash.now.total != null ? ' · total ' + tcK(crash.now.total) : ''), color: '#D9482B', onClick: goTimecost });
     const stageAt = phase === 'placing' || dd.kind === 'cpm' ? 0 : phase === 'done' ? 2 : 1;
     const stages = ['CPM', 'Leveled', 'Optimized ✓'].map((label, i) => ({ key: 's' + i, label, on: i === stageAt, done: i < stageAt }));
 
@@ -3024,7 +3036,8 @@ export default class App extends React.Component {
             changeColor = (dS > 0 || dDur > 0 || dF > 0) ? '#B4451F' : '#2F6B4F';
           }
         }
-        const barEdge = changed ? 'box-shadow:inset 0 0 0 1.5px #C88A2D;' : '';
+        const cut = crash ? crash.cuts[a.id] || 0 : 0;
+        const barEdge = (changed ? 'box-shadow:inset 0 0 0 1.5px #C88A2D;' : '') + (cut ? 'outline:1.5px dashed #D9482B; outline-offset:1px;' : '');
         const shortCode = (a.codes || []).find(c => /^[A-Z]{2,5}$/.test(String(c)))
           || (a.codes || [])[0]
           || '';
@@ -3038,7 +3051,8 @@ export default class App extends React.Component {
           tblBg: sel ? '#EFE6D4' : '#FBF7EE',
           chartBg: sel ? 'rgba(239,230,212,.5)' : 'transparent',
           onClick: () => this.setState({ selection: sel ? null : a.id }),
-          tip: a.id + ' — ' + a.name + ' · ' + a.dur + unit + ' · ' + sd + ' → ' + fd + (shortCode ? ' · ' + shortCode : '') + (changed ? ' · change ' + change : ''),
+          tip: a.id + ' — ' + a.name + ' · ' + a.dur + unit + ' · ' + sd + ' → ' + fd + (shortCode ? ' · ' + shortCode : '') + (changed ? ' · change ' + change : '') + (cut ? ' · crashed −' + cut + ' wd' : ''),
+          crashed: cut ? '−' + cut : '',
           barStyle: placed && !isMs ? 'position:absolute; left:' + x.toFixed(1) + 'px; top:' + yPad + 'px; width:' + w.toFixed(1) + 'px; height:' + barH + 'px; border-radius:2px; background:' + (isCrit ? '#D9482B' : '#2F5347') + '; z-index:2; ' + barEdge + ' transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
           msStyle: placed && isMs ? 'position:absolute; left:' + (x - 4.5).toFixed(1) + 'px; top:' + (rowH / 2 - 4.5).toFixed(1) + 'px; width:9px; height:9px; transform:rotate(45deg); background:' + (isCrit ? '#D9482B' : '#16261F') + '; z-index:2;' : 'display:none;',
           ghostStyle: showBase && bl.S[a.id] !== undefined && !isMs ? 'position:absolute; left:' + (bl.S[a.id] * ppd).toFixed(1) + 'px; bottom:1px; width:' + Math.max(2, (bl.F[a.id] - bl.S[a.id]) * ppd).toFixed(1) + 'px; height:3px; border-radius:1px; background:#C2B695; z-index:1;' : 'display:none;',
@@ -3232,6 +3246,7 @@ export default class App extends React.Component {
           { key: 'c', label: 'critical', swatch: 'width:10px; height:10px; border-radius:2px; background:#D9482B; display:inline-block;' },
           ...(showBase ? [{ key: 'g', label: 'CPM baseline', swatch: 'width:12px; height:3px; border-radius:1px; background:#C2B695; display:inline-block;' }] : []),
           ...(chgBase ? [{ key: 'ch', label: 'Change = vs last accept', swatch: 'width:10px; height:10px; border-radius:2px; box-shadow:inset 0 0 0 1.5px #C88A2D; display:inline-block;' }] : []),
+          ...(crash ? [{ key: 'cr', label: 'crashed (' + Object.keys(crash.cuts).length + ')', swatch: 'width:10px; height:10px; border-radius:2px; outline:1.5px dashed #D9482B; outline-offset:1px; display:inline-block;' }] : []),
           ...(dlElapsed ? [{ key: 'd', label: 'deadline', swatch: 'width:0; height:10px; border-left:2px dashed #B4451F; display:inline-block;' }] : []),
         ] : [
           { key: 'as', label: 'assignment (resource colour)', swatch: 'width:10px; height:10px; border-radius:2px; background:#5C8A72; display:inline-block;' },
@@ -3253,6 +3268,7 @@ export default class App extends React.Component {
           : view === 'act'
           ? 'finish ' + this.fmtDate(dd.makespan) + ' · click a row to highlight it here and in Simulate'
           : (overN ? overN + ' res-days over capacity — Level or Optimize to clear' : 'all demand within capacity') + ' · click a bar to select the activity',
+        gtPlay: playback && playback.t != null && playback.t >= 0 && playback.t <= win ? { x: +(playback.t * ppd).toFixed(1), label: (playback.playing ? '▶ ' : '⏸ ') + playback.date } : null,
         gtFocus: gt.focus ? { label: gt.focus.label, n: gtActs.length, of: gt.focus.ids.length, onClear: () => this.setState(s => ({ gantt: { ...(s.gantt || {}), focus: null } })) } : null,
         gtHasChangeBaseline: !!chgBase,
         gtSetBaseline: this.setChangeBaselineNow,
@@ -3269,7 +3285,7 @@ export default class App extends React.Component {
 
     return {
       // chrome
-      ...chrome, kpis, stages, kpiVisible: !['projects', 'how', 'valid', 'models', ...ANALYSIS_TABS].includes(st.tab), statusText, statusBg, statusColor, refChip, domainBadge,
+      ...chrome, kpis, playChip: playback ? { label: (playback.playing ? '▶ ' : '⏸ ') + 'Playback ' + playback.date, onClick: goTimecost } : null, stages, kpiVisible: !['projects', 'how', 'valid', 'models', ...ANALYSIS_TABS].includes(st.tab), statusText, statusBg, statusColor, refChip, domainBadge,
       onScenSetBaseline: this.setChangeBaselineNow,
       startDate: st.startDate, startLabel: this.fmtDate(0), onStartDate: (e) => this.setState({ startDate: e.target.value || '2024-07-15' }),
       smFileRef: this.smFileRef, importError: st.importError || '', onImportFile: this.onImportFile, onExportCSV: this.onExportCSV, onExportXER: this.onExportXER,
@@ -3439,10 +3455,36 @@ export default class App extends React.Component {
       msLabel, msRows, floatRows,
       resLine: overRes ? overRes + ' over capacity' : 'within capacity',
       resRows,
-      scenLine: (this.scenarios || []).length + ' forks',
-      scenRows: (this.scenarios || []).map(s => ({ key: s.id, name: s.name, active: s.id === this.activeScenarioId, when: new Date(s.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }), onClick: () => this.restoreScenario(s.id) })),
+      scenLine: (this.scenarios || []).length + ' forks' + (this.crashScenRows().length ? ' · ' + this.crashScenRows().length + ' crash' : ''),
+      scenRows: (this.scenarios || []).map(s => ({ key: s.id, name: s.name, active: s.id === this.activeScenarioId, when: new Date(s.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }), onClick: () => this.restoreScenario(s.id) })).concat(this.crashScenRows()),
       updates: st.updates.slice(0, 30).map(u => ({ key: u.t, title: u.title, detail: u.detail, kind: KIND_LBL[u.kind] || u.kind.toUpperCase(), color: KIND_CLR[u.kind] || '#5C6B60', time: String(u.when.getHours()).padStart(2, '0') + ':' + String(u.when.getMinutes()).padStart(2, '0') })),
     };
+  }
+
+  // Time–Cost playback clock: runs here, not in the Playback panel, so it keeps going (and the Gantt follows) on any tab.
+  syncPlayClock() {
+    const tc = this.state.an.timecost || {};
+    const ms = tc.playing ? tc.playMs || 900 : 0;
+    if (ms === (this._playMs || 0)) return;
+    clearInterval(this._playH); this._playH = null; this._playMs = ms;
+    if (!ms) return;
+    this._playH = setInterval(() => this.setState(s => {
+      const t = s.an.timecost || {};
+      if (!t.playing) return null;
+      const n = playTick(t.playT ?? 0, t.playEnd ?? 0);
+      return { an: { ...s.an, timecost: { ...t, playT: n, playing: n < (t.playEnd ?? 0) } } };
+    }), ms);
+  }
+
+  // Crash scenarios saved on the Time–Cost tab, as rows for the app scenario lists (Dashboard, Agent).
+  crashScenRows() {
+    const b = this._tcBase; if (!b) return [];
+    const tc = this.state.an.timecost || {};
+    return listCrashScenarios(b.projectId).map(sc => ({
+      key: sc.id, id: sc.id, name: '⚡ ' + sc.name, active: !!(tc.scenario && tc.scenario.id === sc.id && tc.scenario.project === b.project),
+      when: new Date(sc.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+      onClick: () => this.setState(s => ({ tab: 'timecost', menu: null, sub: { ...s.sub, timecost: 'crash' }, an: { ...s.an, timecost: { ...(s.an.timecost || {}), openScenario: sc.id } } })),
+    }));
   }
 
   // Analysis drill-downs: open the Gantt (activity view) filtered to these activity ids; the chip clears it.
