@@ -36,6 +36,10 @@ import ImportPanel from './views/ImportPanel.jsx';
 import { ProjectsHome, ProjectsDialogs } from './projects/ProjectsTab.jsx';
 import AnalysisShell from './views/analysis/Shell.jsx';
 import { makeAnalysisContext, ANALYSIS_TABS } from './analysis/context.js';
+import { answerAnalysis, detectAnalysisIntent } from './agent/analysisTools.js';
+import { facts as anFacts, simFacts as anSimFacts } from './analysis/reports/pack.js';
+import { runPeriod } from './analysis/forensics/monthly.js';
+import { loadRevisions } from './views/analysis/forensics/useRevisions.js';
 import { analysisDates } from './analysis/parity/api.js';
 import { fmtDate as fmtMoment } from './analysis/parity/units.js';
 import { baseOf as tcBaseOf, activeCrash, shiftDay, idxDate as tcDate, k as tcK, listScenarios as listCrashScenarios } from './analysis/timecost/model.js';
@@ -2041,6 +2045,8 @@ export default class App extends React.Component {
         });
         return;
       }
+      const an = await this.agentAnalysis(msg, q);
+      if (an) { await this.agentReply(an); return; }
       const ag = this.state.agent;
       if (ag.model && ag.model.on && providerReady(activeProvider(ag.model))) {
         const prov = activeProvider(ag.model);
@@ -2093,6 +2099,46 @@ export default class App extends React.Component {
       this.setState(s => ({ agent: { ...s.agent, busy: false, busySteps: [] } }));
     }
   };
+
+  // F39: analysis questions (P-dates, quality score, trace <ID>, least-cost crash, monthly metrics)
+  // answered by agent/analysisTools.js with the same facts the analysis screens use. Questions the
+  // schedule agent already matches (dcma, driving path, what to crash) and edit commands keep their path.
+  async agentAnalysis(msg, q) {
+    const key = detectAnalysisIntent(msg);
+    if (!key || (q && q.type !== 'count') || msg.includes('#')) return null;
+    if (key === 'trace' && !/\btrace\b/i.test(msg)) return null;
+    const p = this.project;
+    if (Agent.resolveEditIntent(p, msg).kind !== 'unknown') return null;
+    const ctx = this.analysisCtx(this.renderVals());
+    const meta = { ...ctx.meta, startDate: ctx.startDate };
+    const env = { E: this.E, project: p, meta, parity: ctx.parity, crash: [], isDemo: ctx.isDemo, demo: ctx.demo, F: null, sim: null, monthly: null };
+    if (!ctx.isDemo && p) {
+      const risk = this.state.an.risk || {};
+      if (key !== 'crash' && key !== 'monthly') env.F = anFacts(this.E, p, ctx.startDate, null);
+      env.sim = anSimFacts(risk.mode === 'post' ? risk.resultPost : risk.result, ctx.startDate);
+      if (key === 'monthly') {
+        const revs = (await loadRevisions({ E: this.E, project: p, meta: ctx.meta, startDate: ctx.startDate })).filter(r => !r.tia);
+        if (revs.length > 1) { try { env.monthly = runPeriod(revs); } catch (e) { env.monthly = { error: e.message }; } }
+      }
+    }
+    const a = answerAnalysis(msg, env);
+    if (!a) return null;
+    const md = (parts) => (parts || []).map(x => (typeof x === 'string' ? x : '**' + x.b + '**')).join('');
+    const refs = a.ref ? [{ kind: 'screen', label: a.ref.label, to: a.ref.to }] : [];
+    const out = { role: 'agent', chips: [], mode: 'rules', refs, analysis: a.key };
+    if (a.traceId) this.setState(s => ({ an: { ...s.an, reports: { ...(s.an.reports || {}), traceId: a.traceId } } }));
+    if (!a.proposal) return { ...out, text: md(a.text) + (a.meta ? '\n\n' + a.meta : '') };
+    const P = a.proposal, byId = new Map((p ? p.activities : []).map(x => [x.id, x]));
+    const lines = P.cuts.map(c => `- ${c.id} ${c.name}: −${c.wd} wd`).join('\n');
+    const text = `${P.title}:\n${lines}\n\n${md(P.summary)}${P.placeholder ? ' ' + P.placeholder : ''}`;
+    const edits = P.cuts.filter(c => byId.has(c.id)).map(c => { const x = byId.get(c.id); return { activityId: c.id, activityName: x.name, field: 'duration', before: x.dur, after: Math.max(0, x.dur - c.wd) }; });
+    if (P.demo || !edits.length) return { ...out, text: text + '\n\nDemo data: nothing to accept on this project.' };
+    const matches = [{ label: 'least-cost crash', count: edits.length, ids: edits.map(e => e.activityId) }];
+    return {
+      ...out, text, matches,
+      proposal: this.attachProposalImpact({ id: 'lc' + Date.now(), status: 'pending', summary: text, kind: 'set_duration', edits, chips: [], matches, scenarioName: 'Crash to least cost', editCount: edits.length }),
+    };
+  }
 
   agentDecide = (msgT, accept) => {
     const ag = this.state.agent;
@@ -2309,6 +2355,7 @@ export default class App extends React.Component {
         key: r.kind + i, kind: r.kind, label: r.label,
         onClick: r.kind === 'activity' && r.id ? () => this.setState({ tab: 'gantt', selection: r.id })
           : r.kind === 'lesson' && r.session ? () => this.agentSessionOpen(r.session)
+          : r.kind === 'screen' && r.to ? () => this.setState(s => ({ tab: r.to[0], menu: null, sub: r.to[1] ? { ...s.sub, [r.to[0]]: r.to[1] } : s.sub }))
           : null,
       })),
       onFork: m.role === 'agent' && ag.sessionId ? () => this.agentFork(m.t) : null,

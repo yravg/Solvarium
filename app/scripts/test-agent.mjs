@@ -555,6 +555,11 @@ const p = E.buildConstruction();
   const r = AT.answerAnalysis('Crash to least cost', { ...env, crash });
   check('analysis: crash returns a proposal, project unchanged', r.proposal && r.proposal.cuts.length > 0 && E.solveCPM(p).makespan === before && E.solveCPM(r.proposal.project).makespan < before);
   check('analysis: quality answer cites DCMA', /DCMA · rev 01/.test(AT.answerAnalysis('quality score', env).meta));
+  const mo = AT.answerAnalysis('Show the monthly metrics', { isDemo: true, demo: RIVERSIDE });
+  check('analysis: demo monthly cites the period and links Reports · Monthly', /Oct 2024/.test(mo.text[0]) && /SPI\(t\) 0\.89/.test(mo.text[1].b) && mo.ref.to.join('/') === 'reports/monthly');
+  check('analysis: monthly with one version asks for two', /two versions/.test(AT.answerAnalysis('monthly metrics', env).text[0]));
+  const app = (await import('fs')).readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  check('analysis: main Agent tab routes analysis questions to answerAnalysis', /await this\.agentAnalysis\(msg, q\)/.test(app) && /answerAnalysis\(msg, env\)/.test(app));
 }
 console.log(fail ? `\n${fail} check(s) FAILED` : '\nAll agent checks passed');
 process.exit(fail ? 1 : 0);
