@@ -22,6 +22,19 @@ export function SetInSetup({ ctx, field, label }) {
   );
 }
 
+/** T-37-11 · Land on a setup field: scroll it to the middle, focus it, and highlight it for a few seconds.
+ *  Returns the element, or null when this screen has no such field. */
+export function revealField(field, doc = typeof document !== 'undefined' ? document : null, ms = 2500) {
+  const el = doc && field ? doc.getElementById('tc-f-' + field) : null;
+  if (!el) return null;
+  if (el.scrollIntoView) el.scrollIntoView({ block: 'center' });
+  if (el.focus) el.focus({ preventScroll: true });
+  el.setAttribute('data-setup-highlight', '1');
+  Object.assign(el.style, { outline: '2px solid #E0A43A', outlineOffset: '2px', boxShadow: '0 0 0 5px rgba(224,164,58,.25)' });
+  setTimeout(() => { el.removeAttribute('data-setup-highlight'); Object.assign(el.style, { outline: '', outlineOffset: '', boxShadow: '' }); }, ms);
+  return el;
+}
+
 const MONEY = [
   ['ldRate', 'LD rate · per day', 'LD rate'], ['ldCap', 'LD cap · total', 'LD cap'],
   ['sec:M040', 'Sectional LD · M040 per day', 'sectional LD M040'], ['sec:M050', 'Sectional LD · M050 per day', 'sectional LD M050'],
@@ -46,7 +59,7 @@ export default function SetupMoney({ ctx, left = null }) {
   const loaded = useRef(key);
   useEffect(() => { if (loaded.current !== key) { loaded.current = key; setDraft(inputsFor(base)); setDirty(false); } }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   const focus = ctx.an.timecost && ctx.an.timecost.focus;
-  useEffect(() => { if (focus) { const el = document.getElementById('tc-f-' + focus); if (el) el.focus(); ctx.setAn('timecost', { focus: null }); } }, [focus]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (focus) { revealField(focus); ctx.setAn('timecost', { focus: null }); } }, [focus]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const cpm = useMemo(() => solveCPM(base.project), [base.project]);
   const check = useMemo(() => validateCrashInputs(base.project, draft), [base.project, draft]);
@@ -145,7 +158,7 @@ export default function SetupMoney({ ctx, left = null }) {
       </div>
 
       <div style={{ gridArea: 'r', display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
-      <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', flex: 'none' }}>
+      <div className="panel" id="tc-f-contract" tabIndex={-1} style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', flex: 'none' }}>
         <div className="ph"><span className="lbl">{tr('timecost.b_contract_dates')}</span><span className="cap">{tr('timecost.from_the_contract_eot_register_read')}</span><div style={{ flexGrow: 1 }} /><span className="cite">{tr('timecost.register', { rev: base.rev })}</span></div>
         <div className="tr h" style={{ gridTemplateColumns: CROW }}><span>ID</span><span>{tr('timecost.milestone')}</span><span>{tr('timecost.contract_date_2')}</span><span>EoT</span><span>{tr('timecost.ld_date')}</span><span>{tr('timecost.note')}</span></div>
         {(draft.contract || []).length === 0 && <div className="tr" style={{ gridTemplateColumns: '1fr', borderBottom: 0 }}><span className="cap">{tr('timecost.no_contract_dates_import_them_from_the')}</span></div>}
@@ -207,7 +220,7 @@ export default function SetupMoney({ ctx, left = null }) {
               <span className="cap">{tr('timecost.of_remaining_duration_remaining', { rev: base.rev })}</span></div>
             {errRow('crashLimitPct', tr('timecost.crash_limit'))}
             <div className="tr h" style={{ gridTemplateColumns: SROW }}><span>ID</span><span>{tr('timecost.activity')}</span><span className="n">{tr('timecost.rem')}</span><span className="n">{tr('timecost.crash_max')}</span><span>{tr('timecost.normal_cost')}</span><span>{tr('timecost.cost_slope_day')}</span></div>
-            <div style={{ maxHeight: 260, overflow: 'auto' }}>
+            <div id="tc-f-costs" tabIndex={-1} style={{ maxHeight: 260, overflow: 'auto' }}>
               {remaining.map(a => {
                 const rem = a.status === 'Active' ? a.remain : a.dur, max = Math.floor(rem * pct / 100 + 1e-9), s = draft.activities?.[a.id]?.slope, nc = draft.activities?.[a.id]?.normal;
                 return (
