@@ -95,15 +95,23 @@ export function findRedundant(project, cap = 20000) {
   return out;
 }
 
-/** Out-of-sequence progress: work started while an FS predecessor is not complete. */
+/** Out-of-sequence progress as of the version data date: by the data date the successor has started while an FS
+ * predecessor has not finished (or an SS predecessor has not started). Actual dates after the data date do not count
+ * as progress yet; an activity without actual dates falls back to its status. */
 export function findOutOfSequence(project) {
+  const dd = project.dataDate;
   const by = new Map(project.activities.map(a => [a.id, a]));
+  const at = x => (x != null ? dd == null || x <= dd : null);
+  const started = a => at(a.actStart) ?? ((a.status || 'NotStart') !== 'NotStart');
+  const finished = a => at(a.actFinish) ?? (a.status === 'Complete');
   const out = [];
   for (const b of project.activities) {
-    if (!b.status || b.status === 'NotStart') continue;
+    if (!started(b)) continue;
     for (const p of b.preds || []) {
-      const a = by.get(p.id);
-      if (a && (p.type || 'FS') === 'FS' && (a.status || 'NotStart') !== 'Complete') out.push({ from: a.id, to: b.id, note: `${b.id} began before ${a.id} done` });
+      const a = by.get(p.id), type = p.type || 'FS';
+      if (!a) continue;
+      if (type === 'FS' && !finished(a)) out.push({ from: a.id, to: b.id, type, note: `${b.id} began before ${a.id} done` });
+      else if (type === 'SS' && !started(a)) out.push({ from: a.id, to: b.id, type, note: `${b.id} began before ${a.id} started` });
     }
   }
   return out;
