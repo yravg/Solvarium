@@ -2385,4 +2385,12 @@ export default {
   'timecost.no_wbs': "(tanpa WBS)",
   'timecost.wbs_band': "Pita WBS",
   'timecost.wbs_bands': "Pita WBS",
+  'timecost.net_search': "Cari aktivitas",
+  'timecost.net_search_none': "Tidak ada aktivitas yang cocok dengan \"{q}\"",
+  'timecost.zoom_in': "Perbesar",
+  'timecost.zoom_out': "Perkecil",
+  'timecost.zoom_fit': "Pas",
+  'timecost.zoom_fit_title': "Tampilkan seluruh jadwal di jendela",
+  'timecost.trace': "Telusuri",
+  'timecost.trace_title': "Tampilkan hanya aktivitas terpilih dan aktivitas yang terhubung dengannya, sebelum dan sesudah",
 };
