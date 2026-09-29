@@ -6,6 +6,7 @@
 //   runParity(xerTextOrParsed, o)    -> { state: 'passed'|'failed'|'rejected'|'loop', mismatches, net, res, pre, cmp }
 import { networkFromXer } from './network.js';
 import { solveTimeCpm } from './timeCpm.js';
+import { fmtDate, fmtHours } from './units.js';
 
 const FIELDS = ['ES', 'EF', 'LS', 'LF'];
 const scored = (t) => t.status === 'NotStart' && t.type !== 'loe' && t.type !== 'wbs';
@@ -103,4 +104,24 @@ export function fmtMoment(t, withYear4 = true) {
   const d = new Date(t);
   const y = withYear4 ? d.getUTCFullYear() : pad(d.getUTCFullYear() % 100);
   return pad(d.getUTCDate()) + '/' + pad(d.getUTCMonth() + 1) + '/' + y + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes());
+}
+
+/** Markdown parity report from the Parity screen model (rows, mism) and the open version's meta. */
+export function parityMarkdown(model, meta, display = 'h:mm') {
+  const esc = x => String(x ?? '—').replace(/\|/g, '\|').replace(/\r?\n/g, ' ');
+  const d = t => fmtDate(t, display);
+  return [
+    `# P6 parity report · ${esc(meta.name)}`, '',
+    `- Version: ${esc(meta.rev)}`, `- Data date: ${d(model.dataDate)}`,
+    `- Parity: ${model.state}${model.mismatches != null ? ' · ' + model.mismatches + ' mismatches' : ''}${model.reason ? ' · ' + esc(model.reason) : ''}`,
+    `- Finish: ${d(model.finish)}${model.finishCode ? ' (' + esc(model.finishCode) + ')' : ''}`, '',
+    '## Mismatches', '',
+    ...(model.mism.length
+      ? ['| ID | Activity | Field | P6 value | SchedMate | Delta | Calendar | Option in play |', '|---|---|---|---|---|---|---|---|',
+        ...model.mism.map(m => `| ${esc(m.id)} | ${esc(m.name)} | ${esc(m.field)} | ${esc(m.p6)} | ${esc(m.ours)} | ${esc(m.delta)} | ${esc(m.cal)} | ${esc(m.option)} |`)]
+      : ['None: every compared date and float matches the file.']), '',
+    '## Activities', '',
+    '| ID | Activity | Calendar | ES | EF | LS | LF | TF h | TF wd | P6 |', '|---|---|---|---|---|---|---|---|---|---|',
+    ...model.rows.map(r => `| ${esc(r.id)} | ${esc(r.name)} | ${esc(r.cal)} | ${d(r.es)} | ${d(r.ef)} | ${d(r.ls)} | ${d(r.lf)} | ${fmtHours(r.tfh)} | ${r.tfwd == null ? '—' : r.tfwd.toFixed(1)} | ${esc(r.p6)} |`), '',
+  ].join('\n');
 }
