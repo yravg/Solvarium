@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Th, Mark, Tag, Head, Ref, Cite, download } from './bits.jsx';
 import { useReport } from './useReport.js';
 import { PACKS, execHtml, dcmaMd, workbook, riskHtml, trace as traceOf, svgOf } from '../../../analysis/reports/pack.js';
@@ -213,7 +213,8 @@ export function TracePanel({ ctx, R, grow }) {
 const Parts = ({ parts }) => <>{parts.map((p, i) => (typeof p === 'string' ? <React.Fragment key={i}>{p}</React.Fragment> : <b key={i}>{p.b}</b>))}</>;
 export function AgentPanel({ ctx, R }) {
   const b = bag(ctx);
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(b.draft || ''); // a question handed over by another screen (Portfolio › Ask the agent)
+  useEffect(() => { if (b.draft) ctx.setAn('reports', { draft: null }); }, []);
   const env = { E: ctx.E, project: ctx.project, meta: R.meta || ctx.meta, parity: ctx.parity, F: R.F, sim: R.sim, crash: R.real ? crashSlopes(ctx) : [], isDemo: !R.real, demo: ctx.demo };
   const chat = b.chat || (R.real ? [] : DEMO_CHAT.map(c => ({ ...c, a: answerAnalysis(c.q, env) })));
   const setChat = (c) => ctx.setAn('reports', { chat: c });
