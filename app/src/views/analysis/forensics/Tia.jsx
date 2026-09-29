@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import './forensics.css';
 import { fxCaption } from './Compare.jsx';
-import { usePrepped, projectKey, forgetRevisions } from './useRevisions.js';
+import { usePrepped, projectKey, forgetRevisions, tiaStoreFor } from './useRevisions.js';
 import { EotPanel, useRegister, exportRegister } from './EotRegister.jsx';
 import { withNoticeDefault } from '../../../analysis/forensics/eot.js';
-import { MIP_TIA, insertFragnets, impact, tiaRun, updateBefore, tiaStore, tiaPackHtml, tiaRows } from '../../../analysis/forensics/tia.js';
+import { MIP_TIA, PARTIES, insertFragnets, impact, tiaRun, updateBefore, tiaPackHtml, tiaRows } from '../../../analysis/forensics/tia.js';
 import { download, rowsCsv, rowsMd } from '../../../analysis/forensics/xlsx.js';
 import { dmy, dm, sgn, wdDiff, finishIso, finishActivity, milestoneIds, addDaysIso } from '../../../analysis/forensics/rev.js';
 import { createStore } from '../../../projects/store.js';
@@ -14,7 +14,7 @@ import { tr } from '../../../i18n/index.js';
 const FA = '64px minmax(0,1fr) 48px 120px 24px';
 const LN = 'minmax(0,1fr) 44px 40px 24px', LN_DEMO = 'minmax(0,1fr) 34px 40px';
 const RES = '112px minmax(0,1fr) 78px repeat(var(--n), 44px) 52px 164px';
-const TAGS = ['employer', 'contractor', 'neutral'];
+const TAGS = PARTIES;
 const TYPES = ['FS', 'SS', 'FF', 'SF'];
 
 const blankEvent = (n, date) => ({ id: 'EV-' + String(n).padStart(2, '0'), title: tr('forensics.new_delay_event'), date, source: '', tag: 'employer', via: '',
@@ -56,9 +56,7 @@ export default function Tia({ ctx }) {
   const { revs, raw, loading } = usePrepped(ctx);
   const [reg] = useRegister(ctx);
   // events + saved analyses: records of the open Projects-store version, else this browser's library
-  const tia = useMemo(() => {
-    try { const s = createStore({ E: ctx.E, fetchText: async () => '' }), ss = s.session(); return tiaStore(key, { store: s, cid: ss && ss.cutoff_id }); } catch { return tiaStore(key); }
-  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tia = useMemo(() => tiaStoreFor(ctx), [key]); // eslint-disable-line react-hooks/exhaustive-deps
   const [events, setEvents] = useState(() => (demo ? [TIA_EVENT] : tia.events()));
   const [cur, setCur] = useState(0);
   const [into, setInto] = useState(null);

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { createStore } from '../../../projects/store.js';
 import { prep, dataDateIso } from '../../../analysis/forensics/rev.js';
 import { tr } from '../../../i18n/index.js';
+import { tiaStore } from '../../../analysis/forensics/tia.js';
 
 // Revisions of the open project for the forensic screens: every saved version of the session
 // project, oldest first, with the working state standing in for the open version.
@@ -45,6 +46,12 @@ export function useRevisions(ctx) {
 
 export const forgetRevisions = (project) => cache.delete(project);
 export const primeRevisions = (project, revs) => cache.set(project, revs); // tests
+
+// TIA events (with delay party tags) and analyses of the open project: records of the open store version
+export function tiaStoreFor(ctx) {
+  const key = projectKey(ctx);
+  try { const s = createStore({ E: ctx.E, fetchText: async () => '' }), ss = s.session(); return tiaStore(key, { store: s, cid: ss && ss.cutoff_id }); } catch { return tiaStore(key); }
+}
 
 // key for per-project stores (EoT register, event library): the session project id, else the project name
 export function projectKey(ctx) {
