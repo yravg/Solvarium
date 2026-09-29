@@ -1176,6 +1176,7 @@ export default {
   'risk.excel': '⤓ Excel',
   'risk.export': '⤓ Export',
   'risk.export_md': '⤓ Markdown',
+  'risk.export_csv': '⤓ CSV',
   'risk.exposure': 'Exposure',
   'risk.factor': 'α-factor',
   'risk.filter_the_register_to_this_cell': 'Filter the register to this cell',

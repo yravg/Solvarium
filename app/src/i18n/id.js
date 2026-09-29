@@ -1176,6 +1176,7 @@ export default {
   'risk.excel': '⤓ Excel',
   'risk.export': '⤓ Ekspor',
   'risk.export_md': '⤓ Markdown',
+  'risk.export_csv': '⤓ CSV',
   'risk.exposure': 'Eksposur',
   'risk.factor': 'Faktor α',
   'risk.filter_the_register_to_this_cell': 'Saring register ke sel ini',
