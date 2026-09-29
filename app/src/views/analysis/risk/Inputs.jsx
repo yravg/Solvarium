@@ -5,6 +5,25 @@ import { checkOmlp, DISTS, pct } from '../../../analysis/risk/sample.js';
 import { TEMPLATES, applyTemplate, coverage } from '../../../analysis/risk/uncertainty.js';
 import { tr } from '../../../i18n/index.js';
 import { spearman, checkMatrix } from '../../../analysis/risk/correlate.js';
+import { uncertaintyToWorkbook, readUncertaintyWorkbook } from '../../../io/xlsxGantt.js';
+import { XLSX_MIME } from '../../../analysis/quality/xlsx.js';
+
+// Excel import review (F25): parsed rows that will be applied and the rows skipped with their reason.
+// Nothing reaches the ranges until Apply; Apply saves to the open version like Save does.
+const SKIP_KEY = { unknown: 'risk.skip_unknown', complete: 'risk.skip_complete', numbers: 'risk.skip_numbers', duplicate: 'risk.skip_duplicate' };
+export function ImportReview({ review, onApply, onCancel }) {
+  const G = { display: 'grid', gridTemplateColumns: '44px 70px minmax(0, 1fr) 50px 50px 50px 70px', alignItems: 'center', gap: 6, padding: '0 14px', fontSize: 11, minHeight: 22 };
+  return <div className="panel" style={{ marginTop: 8, overflow: 'hidden' }} data-testid="risk-import-review">
+    <div className="hd"><span className="lbl">{tr('risk.import_review')}</span><span className="cap">{tr('risk.import_review_cap', { file: review.name, n: review.rows.length, k: review.skipped.length })}</span><div style={{ flexGrow: 1 }} />
+      <button type="button" className="btn cream sm" onClick={onCancel}>{tr('risk.import_cancel')}</button>
+      <button type="button" className="btn ink sm" data-testid="risk-import-apply" disabled={!review.rows.length} onClick={onApply}>{tr('risk.import_apply', { n: review.rows.length })}</button></div>
+    <div style={{ maxHeight: 220, overflow: 'auto' }}>
+      <div className="th" style={G}><span className="lbl">{tr('risk.row')}</span><span className="lbl">ID</span><span className="lbl">{tr('risk.activity')}</span><span className="lbl">O</span><span className="lbl">ML</span><span className="lbl">P</span><span className="lbl">{tr('risk.dist')}</span></div>
+      {review.rows.map(r => <div key={'r' + r.row} style={{ ...G, borderBottom: '1px solid #EFE6D4' }}><span className="mono">{r.row}</span><span className="mono">{r.id}</span><span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</span><span className="mono">{r.o}</span><span className="mono">{r.ml}</span><span className="mono">{r.p}</span><span className="mono">{DISTS[r.dist] || r.dist}</span></div>)}
+      {review.skipped.map(r => <div key={'s' + r.row} data-testid="risk-import-skip" style={{ ...G, gridTemplateColumns: '44px 70px minmax(0, 1fr)', borderBottom: '1px solid #EFE6D4', background: '#FBF1E6' }}><span className="mono">{r.row}</span><span className="mono">{r.id}</span><span style={{ color: '#B4451F' }}>{r.reason === 'range' ? r.detail : tr(SKIP_KEY[r.reason] || 'risk.skip_numbers')}</span></div>)}
+    </div>
+  </div>;
+}
 
 // Risk · uncertainty inputs (F25) with correlation groups and conditional branches (F31).
 // Edits stay in a draft until Save; any O/ML/P error names the activity and blocks saving.
@@ -292,8 +311,21 @@ export default function Inputs({ ctx }) {
   const save = () => { if (Object.keys(errors).length) { ctx.toast(Object.values(errors)[0]); return; } if (!saveInputs(ctx, draft)) { ctx.toast(tr('risk.inputs_not_saved')); return; } ctx.toast(`Saved O/ML/P for ${Object.keys(draft).length} activities`); };
   const exportCsv = () => download(`uncertainty-template-${(ctx.meta.rev || 'rev').replace(/\s+/g, '')}.csv`,
     ['activity_id,name,duration,O,ML,P,dist,basis', ...acts.map(a => { const r = draft[a.id] || {}; return [a.id, '"' + String(a.name).replace(/"/g, "'") + '"', mlOf(a), r.o ?? '', r.ml ?? '', r.p ?? '', r.dist || '', r.basis || ''].join(','); })].join('\n'));
+  const [review, setReview] = useState(null);
+  const exportXlsx = () => download(`uncertainty-template-${(ctx.meta.rev || 'rev').replace(/\s+/g, '')}.xlsx`, uncertaintyToWorkbook(ctx.project, draft), XLSX_MIME);
+  const applyReview = () => {
+    const next = { ...draft };
+    for (const r of review.rows) next[r.id] = { o: r.o, ml: r.ml, p: r.p, dist: r.dist, basis: r.basis };
+    if (!saveInputs(ctx, next)) { ctx.toast(tr('risk.inputs_not_saved')); return; }
+    setDraft(next); setReview(null); ctx.toast(tr('risk.import_applied', { n: review.rows.length, k: review.skipped.length }));
+  };
   const importCsv = async e => {
     const f = e.target.files && e.target.files[0]; if (!f) return;
+    if (/\.xlsx$/i.test(f.name)) {
+      const res = readUncertaintyWorkbook(new Uint8Array(await f.arrayBuffer()), ctx.project); e.target.value = '';
+      if (!res.ok) { ctx.toast(tr(res.reason === 'no-header' ? 'risk.import_no_header' : 'risk.import_not_workbook')); return; }
+      setReview({ name: f.name, rows: res.rows, skipped: res.skipped }); return;
+    }
     // an Excel workbook (.xlsx/.xlsm/.xls, or any zip) is refused whole instead of read as garbage rows
     if (!/\.csv$/i.test(f.name) || new Uint8Array(await f.slice(0, 2).arrayBuffer()).join() === '80,75') { e.target.value = ''; ctx.toast(tr('risk.import_csv_only')); return; }
     const rows = parseCsv((await f.text()).replace(/"[^"]*"/g, ''));
@@ -313,12 +345,14 @@ export default function Inputs({ ctx }) {
           <span className={'tag sm ' + (unmodelled.length ? 'warn' : 'ok')} data-testid="risk-unmodelled-count"><span className="dot" />{tr('risk.unmodelled_deterministic_2', { length: unmodelled.length })}</span>
           {ctx.isDemo && !ctx.an.risk?.inputs ? <span className="tag sm">{tr('risk.demo_value_10_40_template')}</span> : null}
           <div style={{ flexGrow: 1 }} />
-          <label className="btn cream ghost sm" style={{ cursor: 'pointer' }}>{tr('risk.import_csv')}<input type="file" accept=".csv,text/csv" onChange={importCsv} style={{ display: 'none' }} /></label>
+          <label className="btn cream ghost sm" style={{ cursor: 'pointer' }}>{tr('risk.import_file')}<input type="file" accept=".csv,.xlsx,text/csv" onChange={importCsv} style={{ display: 'none' }} /></label>
+          <button type="button" className="btn cream ghost sm" data-testid="risk-xlsx-template" onClick={exportXlsx} disabled={!ctx.project}>{tr('risk.xlsx_template')}</button>
           <button type="button" className="btn cream ghost sm" onClick={exportCsv} disabled={!ctx.project}>{tr('risk.csv_template')}</button>
           <button type="button" className="btn cream sm" disabled={!dirty} onClick={() => setDraft(st.inputs)}>{tr('risk.discard')}</button>
           <button type="button" className="btn ink sm" data-testid="risk-inputs-save" disabled={!dirty || Object.keys(errors).length > 0} onClick={save}>{tr('risk.save')}</button>
         </div>
         <CritCoverage ctx={ctx} draft={draft} />
+        {review ? <ImportReview review={review} onApply={applyReview} onCancel={() => setReview(null)} /> : null}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 440px', gap: 10, padding: '10px 14px 12px 14px', flexGrow: 1, minHeight: 0 }}>
         <Grid ctx={ctx} draft={draft} setDraft={setDraft} errors={errors} />

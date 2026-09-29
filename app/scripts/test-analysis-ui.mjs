@@ -454,8 +454,8 @@ SECTIONS.uncertainty = async function (pg, ok) {
   ok(await unmodelled(pg) === 0 && j2.join() === [Math.max(1, d2 - 1), d2, +d2 + 3].join(), 'template applied: 0 deterministic, J2 keeps ' + j2.join('/'));
   // an Excel workbook is refused and changes nothing
   await pg.locator('[data-testid="risk-prerun"] input[type=file]').setInputFiles({ name: 'ranges.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from('PK\x03\x04 not a csv') });
-  await pg.waitForSelector('[data-testid="toast"]:has-text("Only .csv files")');
-  ok(await pg.locator('[data-testid="risk-inputs-save"]').isDisabled() && (await omlp(pg, 'J2')).join() === j2.join(), 'an .xlsx file is refused with a message and leaves the inputs as saved');
+  await pg.waitForSelector('[data-testid="toast"]:has-text("Not a readable Excel workbook")');
+  ok(await pg.locator('[data-testid="risk-inputs-save"]').isDisabled() && (await omlp(pg, 'J2')).join() === j2.join(), 'a broken .xlsx file is refused with a message and leaves the inputs as saved');
   await pg.reload(); await pg.waitForSelector('.gtop');
   await riskInputs(pg);
   ok(await unmodelled(pg) === 0 && (await omlp(pg, 'J2')).join() === j2.join(), 'after a reload the ranges reopen with the same values');
