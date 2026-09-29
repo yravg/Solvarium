@@ -421,6 +421,40 @@ console.log('\n— export from a stored project version —');
   ok(JSON.stringify((await store.loadVersion(v7.id)).project.activities) === before, 'exporting never changes the stored version');
 }
 
+// ---------------------------------------------------------------- revision provenance (F03)
+console.log('\n— revision provenance: stable IDs, bridged links, change note —');
+{
+  const { exportVersionXER } = await import('../src/io/xerExport.js');
+  const { createStore } = await import('../src/projects/store.js');
+  const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), key: i => [...m.keys()][i], get length() { return m.size; } }; };
+  const store = createStore({ E, storage: mem(), fetchText: async () => '' });
+  const base = E.buildConstruction();
+  const pr = await store.createProject({ code: 'RVD', name: 'Riverside', project: base, startDate: '2024-07-15', cutoff_date: '2024-07-15' });
+  // remove an activity that has both predecessors and successors, bridge its links, insert one, shorten one
+  const X = base.activities.find(a => a.preds.length && base.activities.some(s => s.preds.some(p => p.id === a.id)));
+  const rev = { ...base, activities: base.activities.filter(a => a.id !== X.id).map(a => ({ ...a, preds: a.preds.some(p => p.id === X.id) ? [...a.preds.filter(p => p.id !== X.id), ...X.preds.map(p => ({ ...p }))] : a.preds.map(p => ({ ...p })) })) };
+  const last = rev.activities[rev.activities.length - 1];
+  rev.activities.splice(rev.activities.length - 1, 0, { id: 'NEW1', name: 'Inserted', dur: 2, preds: [{ id: rev.activities[rev.activities.length - 2].id, type: 'FS', lag: 0 }], req: {}, cal: 'wd5', wbs: '' });
+  last.preds = [...last.preds, { id: 'NEW1', type: 'FS', lag: 0 }];
+  rev.activities.find(a => a.id === 'A3').dur = 4;
+  const v1 = await exportVersionXER(E, store, pr.cutoffs[0].id);
+  const v2c = await store.saveVersion(pr.cutoffs[0].id, { project: rev, startDate: '2024-07-15', cutoff_date: '2024-07-22', label: 'Update 2' });
+  const v2 = await exportVersionXER(E, store, v2c.id);
+  const T1 = parseXER(v1.text).tables, T2 = parseXER(v2.text).tables;
+  const tid = (T, code) => (T.TASK.rows.find(r => r.task_code === code) || {}).task_id;
+  ok(rev.activities.filter(a => a.id !== 'NEW1').every(a => tid(T2, a.id) === tid(T1, a.id)), 'every surviving activity keeps its task_id from the previous version');
+  ok(!T1.TASK.rows.some(r => r.task_id === tid(T2, 'NEW1')) && new Set(T2.TASK.rows.map(r => r.task_id)).size === T2.TASK.rows.length, 'the inserted activity gets a new, unique task_id');
+  const P = v2.provenance;
+  ok(P.inserted.join() === 'NEW1' && P.removed.join() === X.id && P.durations.some(d => d.id === 'A3' && d.after === 4), 'provenance lists inserted, removed and re-timed activities');
+  ok(P.bridged.length > 0 && P.bridged.every(b => b.removed === X.id && T2.TASKPRED.rows.some(r => r.pred_task_id === tid(T2, b.from) && r.task_id === tid(T2, b.to))), 'bridged links across the removed activity are in TASKPRED (' + P.bridged.map(b => b.from + '→' + b.to).join(', ') + ')');
+  const memo = (T2.WBSMEMO || { rows: [] }).rows[0];
+  ok(memo && T2.MEMOTYPE.rows[0].memo_type === 'Revision note' && memo.wbs_id === T2.PROJWBS.rows.find(w => w.proj_node_flag === 'Y').wbs_id && memo.wbs_memo === v2.note, 'change note written as the project notebook "Revision note"');
+  ok(/^Update 2 from Update 1\./.test(v2.note) && v2.note.includes('Inserted (1): NEW1') && v2.note.includes('across ' + X.id), 'change note names the source version, inserted activity and bridged links: ' + v2.note.slice(0, 90));
+  const back = xerToProject(v2.text).project;
+  ok(diffProjects(rev, back).ok && E.solveCPM(back).makespan === E.solveCPM(rev).makespan, 'renumbered export re-imports with the same activities, links and finish');
+  ok(v1.provenance === null && !parseXER(v1.text).tables.WBSMEMO, 'the first version has no provenance note');
+}
+
 console.log('\n— measured —');
 for (const m of measured) console.log('  ' + m);
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
