@@ -8,6 +8,7 @@ import { fmtDmyHm } from './plan.js';
 import { loopBlock, runGuards, logicIntegrityMd } from '../quality/integrity.js';
 import { sourceHtml, sourceRows } from './manifest.js';
 import { costSummary, jcl } from '../risk/jcl.js';
+import { DEMO_TAG } from './demoInputs.js';
 
 export const VERSION = 'SchedMate 1.1.0'; // keep equal to package.json "version" (test-analysis-reports checks it)
 export const PACKS = [
@@ -19,12 +20,13 @@ export const PACKS = [
 ];
 
 // Footer stamp printed on every page.
-export function stamp(meta, parity, now = Date.now()) {
+// demo: the open project is the demo, so every generated input is tagged "demo value" in the footer.
+export function stamp(meta, parity, now = Date.now(), demo = false) {
   const ok = parity && parity.state === 'passed';
   return {
     revision: meta.rev + ' · ' + meta.name, rev: meta.rev, dataDate: meta.dataDate,
     parity: ok ? 'passed · ' + (parity.mismatches || 0) + ' mismatches' : 'not passed' + (parity && parity.state ? ' · ' + parity.state : ''), parityOk: ok,
-    version: VERSION, generated: fmtDmyHm(now),
+    version: VERSION, generated: fmtDmyHm(now), demo: !!demo,
   };
 }
 
@@ -201,7 +203,8 @@ export function trace(project, meta, F, sim, id) {
 
 // ---------- exports ----------
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const footerHtml = (st) => `<footer>${esc(st.rev)} · DD ${esc(st.dataDate)} · parity ${esc(st.parity)} · ${esc(st.version)} · generated ${esc(st.generated)}</footer>`;
+const demoMark = (st) => (st.demo ? ' · ' + DEMO_TAG : '');
+const footerHtml = (st) => `<footer>${esc(st.rev)} · DD ${esc(st.dataDate)} · parity ${esc(st.parity)} · ${esc(st.version)} · generated ${esc(st.generated)}${demoMark(st)}</footer>`;
 // PDF-ready page: A4 margins, repeated table heads, rows kept whole; the source block (manifest.js) opens page one.
 const page = (title, body, st, recipient, block) => `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>
 @page{size:A4;margin:16mm 14mm 20mm}body{font:13px/1.55 system-ui,sans-serif;color:#16261F;max-width:760px;margin:24px auto;padding:0 16px}h1{font-size:20px}h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#14332C;margin:18px 0 4px;break-after:avoid}
@@ -217,13 +220,13 @@ export function execHtml(nar, rows, st, recipient, block) {
   return page(nar.title, body, st, recipient, block);
 }
 export function dcmaMd(project, F, st) {
-  return buildHealthReportMd(project, F.cpm, F.findings) + '\n' + logicIntegrityMd(runGuards(project)) + `\n---\n${st.rev} · DD ${st.dataDate} · parity ${st.parity} · ${st.version} · generated ${st.generated}\n`;
+  return buildHealthReportMd(project, F.cpm, F.findings) + '\n' + logicIntegrityMd(runGuards(project)) + `\n---\n${st.rev} · DD ${st.dataDate} · parity ${st.parity} · ${st.version} · generated ${st.generated}${demoMark(st)}\n`;
 }
 // block (optional): the source block, which then opens the first sheet.
 export function workbook(project, F, st, block = null) {
   const byId = new Map(F.findings.map(f => [f.id, f]));
   const facts = [['Score', F.score], ['Pass', F.sum.pass], ['Warn', F.sum.warn], ['Fail', F.sum.fail], ['Version', st.version]];
-  const sheets = [{ name: 'Summary', rows: block ? [...sourceRows(block), ...facts] : [['Project', project.name || ''], ['Revision', st.rev], ['Data date', st.dataDate], ['Parity', st.parity], ...facts, ['Generated', st.generated]] }];
+  const sheets = [{ name: 'Summary', rows: block ? [...sourceRows(block), ...facts] : [['Project', project.name || ''], ['Revision', st.rev], ['Data date', st.dataDate], ['Parity', st.parity], ...facts, ['Generated', st.generated], ...(st.demo ? [['Inputs', DEMO_TAG]] : [])] }];
   for (const [cat, ids] of Object.entries(CATEGORIES)) {
     const rows = [['Check', 'Status', 'Metric', 'Threshold', 'Message', 'Activity IDs']];
     for (const id of ids) { const f = byId.get(id); if (f) rows.push([f.title, f.status, f.metric ?? '', f.threshold ?? '', f.message, (f.ids || []).join(' ')]); }

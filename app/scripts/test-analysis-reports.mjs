@@ -138,6 +138,8 @@ ok(/not run/.test(nar.sections[2].lines[0].cite), 'no simulation: risk cited as 
 const html = execHtml(nar, traced(p2, Fp, null), stm, 'Client PM');
 ok(/Update 2/.test(html) && /SchedMate 1/.test(html) && /parity passed/.test(html) && /For: Client PM/.test(html), 'executive summary HTML carries the footer stamp and recipient');
 ok(/Update 2 · DD 15\/10\/2024/.test(dcmaMd(p2, Fp, stm)), 'DCMA markdown ends with the stamp');
+const stD = stamp(meta, { state: 'passed' }, T(2026, 9, 29, 10, 12), true);
+ok(!/demo value/.test(dcmaMd(p2, Fp, stm)) && /demo value/.test(dcmaMd(p2, Fp, stD)) && /demo value<\/footer>/.test(execHtml(nar, traced(p2, Fp, null), stD)), 'demo stamp (T-22-11): report footers carry the demo value tag only on the demo');
 const wb = unzipSync(workbook(p2, Fp, stm));
 ok(Object.keys(wb).filter(k => /worksheets\/sheet/.test(k)).length === 6 && /Update 2/.test(strFromU8(wb['xl/worksheets/sheet1.xml'])), 'workbook: summary + 4 category sheets + activities');
 ok(riskHtml(p2, meta, null, stm) === null, 'risk package refused without a simulation');

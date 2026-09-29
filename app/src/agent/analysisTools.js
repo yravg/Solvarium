@@ -100,7 +100,7 @@ export function withRecord(q, a, env) {
   const P = a.proposal;
   const ids = a.ids || (a.traceId ? [a.traceId] : P ? (P.cuts || P.rows || []).map(c => c.id) : []);
   const meta = env.isDemo ? { rev: env.demo.rev, dataDate: env.demo.dataDate } : env.meta || {};
-  return { ...a, record: { v: 1, key: a.key, module: MODULE[a.key], q, rev: meta.rev || '—', dataDate: meta.dataDate || '—', parity: parityOf(env), ids: [...new Set(ids)].slice(0, 10), headline: a.state === 'unavailable' ? null : boldOf(a.text) || (P ? boldOf(P.summary) : null), state: a.state || 'ok' } };
+  return { ...a, record: { v: 1, key: a.key, module: MODULE[a.key], q, rev: meta.rev || '—', dataDate: meta.dataDate || '—', parity: parityOf(env), ids: [...new Set(ids)].slice(0, 10), headline: a.state === 'unavailable' ? null : boldOf(a.text) || (P ? boldOf(P.summary) : null), state: a.state || 'ok', demo: !!env.isDemo } };
 }
 // T-61-08 logic guard: a proposal that would leave a loop in the schedule is never offered; other guard
 // findings are counted on the proposal so the card can say so.

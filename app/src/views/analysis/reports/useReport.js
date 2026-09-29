@@ -23,7 +23,7 @@ export function useReport(ctx) {
   const risk = ctx.an.risk || {};
   const res = risk.mode === 'post' ? risk.resultPost : risk.result;
   return useMemo(() => {
-    const st = stamp(ctx.meta, ctx.parity);
+    const st = stamp(ctx.meta, ctx.parity, Date.now(), ctx.isDemo);
     if (!real) return { real, st, cuts, cid: null };
     const meta = { ...ctx.meta, startDate: ctx.startDate };
     const F = facts(ctx.E, ctx.project, ctx.startDate, prev);
