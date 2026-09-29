@@ -716,6 +716,64 @@ SECTIONS.submittal = async function (pg, ok) {
   ok(await ganttSnap(pg) === before.gantt && await scheduleCsv(pg) === before.csv, 'the Gantt and the schedule export are unchanged');
 };
 
+// T-58-12: Projects > Portfolio progress collection on DEMO-RIV: open a round (one row per lead with its status),
+// import a lead's return, and the Gantt, the schedule export and the version list stay as they were until Accept;
+// unusable returns are refused with nothing staged; Accept saves the next version at the round's data date
+SECTIONS.returns = async function (pg, ok) {
+  const fs = await import('node:fs');
+  await openDemo(pg, 'DEMO-RIV');
+  const vers = () => pg.locator('[data-testid="version-picker"] option').allInnerTexts();
+  const before = { gantt: await ganttSnap(pg), csv: await scheduleCsv(pg), vers: await vers() };
+  await sub(pg, 'Projects', 'portfolio');
+  const P = pg.locator('#pf-progress');
+  await P.locator('[data-testid="new-round"]').click();
+  await P.locator('[data-testid="new-round-dialog"] button.primary').click();
+  const leads = P.locator('[data-testid="round-lead"]');
+  await leads.first().waitFor();
+  await leads.first().locator('button:has-text("Mark sent")').click();
+  await pg.waitForFunction(() => /Awaiting/.test((document.querySelector('#pf-progress [data-testid="round-lead"]') || {}).textContent));
+  const st = async () => (await leads.allInnerTexts()).map(t => t.replace(/\s+/g, ' ').match(/(Not sent|Awaiting|Returned|Accepted)/)[1]);
+  const round = (await P.locator('[data-testid="progress-rounds"] button:has-text("returned")').first().innerText()).trim().split(' ')[0];
+  let s = await st();
+  ok(s.length === 6 && s[0] === 'Awaiting' && s.slice(1).every(x => x === 'Not sent'), 'a round for ' + round + ' lists 6 discipline leads: ' + s.join(', '));
+  // the Set-up lead's return: A2 to 100 %, A3 to 10 %
+  await leads.filter({ hasText: 'Set-up' }).click();
+  const tpl = fs.readFileSync(await (await Promise.all([pg.waitForEvent('download'), P.locator('button:has-text("Return template")').click()]))[0].path(), 'utf8');
+  const ret = tpl.replace(/^(A2,.*),0,,$/m, '$1,0,100,').replace(/^(A3,.*),0,,$/m, '$1,0,10,');
+  const imp = async (name, text) => { await P.locator('input[type=file]').setInputFiles({ name, mimeType: 'text/csv', buffer: Buffer.from(text) }); return (await (await pg.waitForSelector('[data-testid="toast"]:has-text("' + name + '")')).innerText()).split('\n')[0]; };
+  await imp('setup-return.csv', ret);
+  s = await st();
+  const g = (await P.innerText()).replace(/\s+/g, ' ');
+  ok(s[4] === 'Returned' && (await P.locator('[data-testid="round-proposed-banner"]').innerText()) === 'Proposed only — schedule unchanged', 'the return marks Set-up Returned and the round shows "Proposed only — schedule unchanged"');
+  ok(/A2 Mobilise & site setup 0% 100% \+100/.test(g) && /A3 Site clearing 0% 10% \+10/.test(g) && await P.locator('[data-flagged="yes"]').count() === 1 && /A2/.test(await P.locator('[data-flagged="yes"]').innerText()), 'each proposal sits beside its current % with the variance, and only A2 (+100, over the flag threshold) is highlighted');
+  // unusable returns: refused with a plain message, nothing staged
+  const staged = g.match(/Accept (\d+)/)[1];
+  const msgs = [
+    await imp('other-project.csv', ret.replace('# project: DEMO-RIV', '# project: DEMO-J30')),
+    await imp('other-round.csv', ret.replace(/# round: .*/, '# round: 2020-01-01')),
+    await imp('packed.csv', 'PK\u0003\u0004junk'),
+    await imp('unknown-ids.csv', 'Activity ID,Proposed %\nZZ1,50\n'),
+  ];
+  ok(msgs.every(m => /nothing was staged/.test(m)) && /DEMO-J30/.test(msgs[0]) && /round 2020-01-01/.test(msgs[1]) && /not a CSV/.test(msgs[2]) && /no activities/.test(msgs[3]), 'four unusable returns are refused: ' + msgs.map(m => m.replace(/;.*/, '')).join(' | '));
+  ok((await P.innerText()).replace(/\s+/g, ' ').match(/Accept (\d+)/)[1] === staged, 'the refused files stage nothing (' + staged + ' proposals still staged)');
+  await pg.waitForSelector('[data-testid="toast"]', { state: 'detached', timeout: 10000 }).catch(() => {});
+  ok(await ganttSnap(pg) === before.gantt && await scheduleCsv(pg) === before.csv && JSON.stringify(await vers()) === JSON.stringify(before.vers), 'before Accept the Gantt, the schedule export and the version list (' + before.vers.join(', ') + ') are unchanged');
+  // Accept: the next version at the round's data date, holding the accepted rows only
+  await sub(pg, 'Projects', 'portfolio');
+  // each saved version's project, by storage key
+  const saved = () => pg.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter(k => /^airl\.projects\.v1\.p\./.test(k)).map(k => [k, JSON.parse(JSON.parse(localStorage[k]).project).activities])));
+  const s0 = await saved();
+  await leads.filter({ hasText: 'Set-up' }).click();
+  await P.locator('button.primary:has-text("Accept 2")').click();
+  await pg.waitForFunction((n) => document.querySelectorAll('[data-testid="version-picker"] option').length === n, before.vers.length + 1);
+  const after = await vers();
+  const s1 = await saved();
+  const [oldKey] = Object.keys(s0), newKey = Object.keys(s1).find(k => !(k in s0));
+  const changed = newKey ? s1[newKey].filter((a, i) => JSON.stringify(a) !== JSON.stringify(s1[oldKey][i])) : [];
+  ok(/^Update 2 · Tue 06-Oct-26/.test(after[0]) && after[1] === before.vers[0] && JSON.stringify(s1[oldKey]) === JSON.stringify(s0[oldKey]), 'Accept adds "' + after[0] + '" at the round\'s data date; ' + after[1] + ' is stored unchanged');
+  ok(changed.map(a => a.id + ' ' + a.status).join(', ') === 'A2 Complete, A3 Active', 'the new version holds only the accepted rows: ' + changed.map(a => a.id + ' ' + a.status).join(', '));
+};
+
 // the open schedule as the export menu's CSV (activity dates and durations)
 async function scheduleCsv(pg) {
   await pg.click('[data-testid="export-toggle"]');
