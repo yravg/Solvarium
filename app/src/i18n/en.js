@@ -1062,6 +1062,7 @@ export default {
   'risk.could_not_save_browser_storage': 'Could not save: browser storage unavailable',
   'risk.cpm_on_native_calendars_whole_working': 'CPM on native calendars · whole working days',
   'risk.cpm_resources_unconstrained': 'CPM, resources unconstrained',
+  'risk.cpm_to_the_minute_seconds_optional': 'CPM to the minute · seconds optional',
   'risk.critical': 'critical',
   'risk.criticality_gantt': 'Criticality Gantt',
   'risk.criticality_heuristic': 'Criticality heuristic',

@@ -154,7 +154,8 @@ export function unmodelledCount(ctx, st = riskState(ctx)) {
 }
 
 // Run strip (Risk / CostRisk boards): Run · iterations · seed · note · convergence · Pre/Post · Re-run · Export.
-export function RunBar({ ctx, note, children, showConv = true, runLabel = 'Re-run ▸' }) {
+// convTag: the converged tag without the sparkline (Cost risk); right: items after the spacer.
+export function RunBar({ ctx, note, children, showConv = true, convTag = false, right = null, runLabel = 'Re-run ▸' }) {
   const st = riskState(ctx), res = currentResult(ctx, st);
   const demoView = !res && ctx.isDemo;
   const conv = res ? convergence(res) : null;
@@ -167,6 +168,7 @@ export function RunBar({ ctx, note, children, showConv = true, runLabel = 'Re-ru
     poly = pts.map((p, i) => `${(i * 64 / (pts.length - 1)).toFixed(1)},${(10 + (p.p80 - last) / span * 8).toFixed(1)}`).join(' ');
   }
   const noParity = ctx.parity.state !== 'passed';
+  const tag = demoView || (conv && conv.converged) ? <span className="tag ok sm"><span className="dot" />{tr('risk.converged')}</span> : conv ? <span className="tag warn sm"><span className="dot" />{tr('risk.not_converged')}</span> : null;
   return (
     <div style={{ padding: '10px 14px 0px 14px' }}>
       <div className="panel" style={{ display: 'flex', alignItems: 'center', gap: 14, height: 44, padding: '0px 10px 0px 14px' }} data-testid="risk-runbar">
@@ -180,11 +182,12 @@ export function RunBar({ ctx, note, children, showConv = true, runLabel = 'Re-ru
           <span className="lbl">{tr('risk.convergence')}</span>
           <svg width="64" height="20" viewBox="0 0 64 20" style={{ display: 'block' }}><polyline points={poly} fill="none" stroke="#2F6B4F" strokeWidth="1.4" /><line x1="0" y1="10" x2="64" y2="10" stroke="#B7CFC0" strokeDasharray="2 2" /></svg>
           <span className="mono" style={{ fontSize: 10.5, color: '#3E4B41' }}>{demoView ? tr('risk.p80_wd_last', { delta: DEMO_RUN.delta, v1: DEMO_RUN.window.toLocaleString('en-GB') }) : conv ? tr('risk.p80_wd_last', { delta: conv.delta, v1: conv.window.toLocaleString('en-GB') }) : tr('risk.no_run_yet')}</span>
-          {demoView || (conv && conv.converged) ? <span className="tag ok sm"><span className="dot" />{tr('risk.converged')}</span> : conv ? <span className="tag warn sm"><span className="dot" />{tr('risk.not_converged')}</span> : null}
-        </> : null}
+          {tag}
+        </> : convTag ? tag : null}
         {children}
         {noParity ? <span className="tag warn sm" data-testid="risk-parity-warn"><span className="dot" />{tr('risk.parity_not_passed')}</span> : null}
         <div style={{ flexGrow: 1 }} />
+        {right}
         <div className="seg cream"><button type="button" className={st.mode === 'pre' ? 'on' : ''} onClick={() => set({ mode: 'pre' })}>{tr('risk.pre_mitigation')}</button><button type="button" className={st.mode === 'post' ? 'on' : ''} onClick={() => set({ mode: 'post' })}>{tr('risk.post')}</button></div>
         {running ? <>
           <span className="mono" style={{ fontSize: 10.5, color: '#3E4B41' }} data-testid="risk-progress">{running.done.toLocaleString('en-GB')} / {running.total.toLocaleString('en-GB')}</span>
