@@ -687,6 +687,10 @@ export default {
   'projects.tip_slip': 'Working days the finish moved since the first version in the trend (+ = later)',
   'projects.tip_from': 'Every figure on this row comes from {rev}, data date {at}',
   'projects.tip_rag': 'Red: score under 70 or slip over 10 wd · Amber: score under 80 or any slip · Green: otherwise',
+  'projects.open_in_projects_tab': 'Open in Projects tab',
+  'projects.ask_the_agent': 'Ask the agent',
+  'projects.demo_ask_agent': 'Demo · open your own project to ask the agent about it',
+  'projects.ask_about_project': 'Why is {name} at score {score} with {slip} wd slip at {rev}, and what should I check first?',
   // quality
   'quality.1_pick_scheme': '1 Pick scheme',
   'quality.4_drill_down_to_activities': '4 Drill-down to activities',
