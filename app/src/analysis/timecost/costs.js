@@ -59,13 +59,13 @@ const fmtV = (v) => (v == null || v === '' ? 'empty' : String(v));
 
 /** Save inputs for (project, rev); appends one audit row per changed field. Returns the saved inputs. */
 // before: the inputs being replaced (default: this sidecar's); write: false returns the stamped inputs without storing them.
-export function saveInputs(projectId, rev, inputs, { role = 'Planner', when = new Date().toISOString().slice(0, 16), note, before: prev, write = true } = {}) {
+export function saveInputs(projectId, rev, inputs, { role = 'Planner', when = new Date().toISOString().slice(0, 16), note, before: prev, write = true, keepEntered = false } = {}) {
   const doc = rd(KEY + projectId) || { revs: {}, order: [] };
   const before = prev || doc.revs[rev] || (doc.order.length ? doc.revs[doc.order[doc.order.length - 1]] : emptyInputs());
   const rows = diffAudit(before, inputs, role, when);
   if (note) rows.push({ when, role, field: null, old: null, new: null, text: note });
   const { inherited, ...clean } = inputs;
-  const saved = { ...clean, rev, audit: [...rows.reverse(), ...(before.audit || [])], entered: { by: role, when } };
+  const saved = { ...clean, rev, audit: [...rows.reverse(), ...(before.audit || [])], entered: keepEntered && before.entered ? before.entered : { by: role, when } };
   if (!write) return saved;
   doc.revs[rev] = saved;
   doc.order = [...doc.order.filter(r => r !== rev), rev];

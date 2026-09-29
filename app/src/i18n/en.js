@@ -1626,6 +1626,8 @@ export default {
   'timecost.not_a_cost_template': 'Not a cost template: {message}',
   'timecost.not_crashable': 'not crashable',
   'timecost.not_priced': '{label} · not priced',
+  'timecost.mark_reviewed': 'Mark reviewed',
+  'timecost.marked_reviewed': 'Setup marked reviewed by {by}',
   'timecost.not_reviewed': 'not reviewed',
   'timecost.not_written': 'Not written: {message}',
   'timecost.self_check_failed': 'Self-check failed, nothing downloaded: {problems}',

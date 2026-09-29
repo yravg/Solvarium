@@ -23,8 +23,19 @@ export function inputsFor(base) {
   if (row) { const { id, ...v } = row; return { ...v, rev: base.rev, inherited: v.rev && v.rev !== base.rev ? v.rev : null }; }
   return loadInputs(base.projectId, base.rev) || (base.demo ? demoInputs() : emptyInputs());
 }
-/** Save setup inputs: into the open version's Projects-store record when there is one, else the costs sidecar. */
+// Setup calls over the store records: read = inputsFor(base), saveSetup, markSetupReviewed.
+const minute = () => new Date().toISOString().slice(0, 16);
+/** Save setup inputs. A Contract engineer's save counts as reviewed; anyone else's save needs a new review. */
 export function saveSetup(base, inputs, opts = {}) {
+  const role = opts.role || 'Planner', when = opts.when || minute();
+  return persistSetup(base, { ...inputs, reviewed: role === 'Contract engineer' ? { by: role, when } : null }, { ...opts, role, when });
+}
+/** Mark the saved setup reviewed: reviewer and time, one audit line; who entered the values is kept. */
+export function markSetupReviewed(base, by, when = minute()) {
+  return persistSetup(base, { ...inputsFor(base), reviewed: { by, when } }, { role: by, when, note: 'Reviewed by ' + by, keepEntered: true });
+}
+// into the open version's Projects-store record when there is one, else the costs sidecar
+function persistSetup(base, inputs, opts) {
   if (!base.cid) return saveInputs(base.projectId, base.rev, inputs, opts);
   const saved = saveInputs(base.projectId, base.rev, inputs, { ...opts, before: inputsFor(base), write: false });
   records().saveRecord(base.cid, SETUP, { ...saved, id: 1 }, { carry: true });
