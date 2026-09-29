@@ -2241,6 +2241,8 @@ export default {
   'gantt.crit_stale': 'Hasil sudah usang — jalankan ulang',
   'gantt.crit_path': 'Jalur {n}',
   'gantt.crit_hidden': 'Kritis tersembunyi · +{tf} hk',
+  'gantt.crit_merge_tip': 'bias penggabungan +{gap} hk pada P80',
+  'gantt.crit_merge_legend': 'titik bias penggabungan',
   'quality.ribbon_wbs_level': 'Level WBS',
   'quality.ribbon_wbs_level_n': 'Level WBS {n}',
   'quality.ribbon_period_size': 'Ukuran periode',
