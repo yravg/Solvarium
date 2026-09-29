@@ -6,7 +6,7 @@ import { runGuards, findLoops, findOutOfSequence } from '../src/analysis/quality
 import { runDcma14, constraintMap, drillRows, dcmaReportHtml } from '../src/analysis/quality/dcma14.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 import { LIBRARY, CATEGORIES, validateDef, validateFields, SCHEME_FORMAT, evaluate, libraryByCode, DCMA_MAP, presetScheme, exportScheme, importScheme, runScheme, composite, compile, schemeMarkdown } from '../src/analysis/quality/metrics.js';
-import { buildRibbon, cellActs } from '../src/analysis/quality/ribbon.js';
+import { buildRibbon, cellActs, ribbonOrder, ribbonCsv, ribbonMarkdown } from '../src/analysis/quality/ribbon.js';
 import { proposeCleanse, applyProposals, scoreProject } from '../src/analysis/quality/cleanse.js';
 import { BENCH, benchValues, entryOf, pct, quartilesOf, quartile, positionAll, narrative, scoreBands, loadLibrary, saveLibrary, demoLibrary, inSet, verdict, MIN_SET, exportLibrary, importLibrary } from '../src/analysis/quality/benchmark.js';
 import { HEADLINE, DEFAULT_WEIGHTS, maturity, compositeOf, buildScorecard, headerScore } from '../src/analysis/quality/scorecard.js';
@@ -255,6 +255,16 @@ console.log('F11 ribbon');
   ok(rd.rows.find(x => x.def.code === 'LG1').cells[0].result === 'empty' && rd.rows.find(x => x.def.code === 'FL2').cells[0].text === '—', 'all-done column shows — (no denominator)');
   const cl = cellActs(s, libraryByCode.get('LG3'), lg3.total.ids, '2024-06-03');
   ok(cl.length === new Set(lg3.total.ids).size && cl.every(a => /from /.test(a.value)), 'cell list: one row per activity, failing value names the lag');
+  {
+    const rows = [['B1', 'pass', 0], ['A1', 'fail', 2], ['C1', 'n/c', null], ['D1', 'fail', 5], ['E1', 'warn', 1]].map(([code, result, num]) => ({ def: { code, name: code + ' name' }, cells: [{ result, num, text: String(num) }], total: { result, num, text: String(num) } }));
+    const code = o => o.map(i => rows[i].def.code).join();
+    ok(code(ribbonOrder(rows, null)) === 'B1,A1,C1,D1,E1' && code(ribbonOrder(rows, 'code')) === 'A1,B1,C1,D1,E1' && code(ribbonOrder(rows, 0)) === 'D1,A1,E1,B1,C1' && code(ribbonOrder(rows, 'total')) === 'D1,A1,E1,B1,C1', 'header sort: code, and worst first per column or project');
+    const m = { axis: 'wbs', cols: [{ lbl: 'Zone, "A"' }], rows, scores: [{ score: 40 }], total: { score: 40 }, reading: { across: 'Across.', down: 'Down.' } };
+    const csv = ribbonCsv(m, ribbonOrder(rows, 0)).split('\r\n');
+    ok(csv[0] === 'Metric,Name,"Zone, ""A""",Project' && csv[1] === 'D1,D1 name,fail 5,fail 5' && csv[6] === 'Score,pass share %,40,40' && csv.length === 8, 'CSV export: quoted headers, rows in the shown order, score line');
+    const md = ribbonMarkdown(m, { name: 'Depot', rev: 'r2' });
+    ok(md.startsWith('# Ribbon · Depot r2') && md.includes('| B1 B1 name | pass 0 | pass 0 |') && md.includes('| **Score** | 40 | 40 |') && md.includes('Across.'), 'Markdown export: table, score row and reading');
+  }
   const h = render('ribbon', ctxOf('ribbon', null));
   ok(h.includes('data-testid="ribbon-screen"') && h.includes('CN1 Hard constraints × 1.5 Services &amp; commissioning') && h.includes('MEP first fix') && h.includes('12 scored · 1 n/c'), 'demo renders the artboard values');
   const rr = render('ribbon', ctxOf('ribbon', buildConstruction()));

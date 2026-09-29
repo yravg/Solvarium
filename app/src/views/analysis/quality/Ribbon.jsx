@@ -4,7 +4,7 @@ import { RIBBON } from '../../../analysis/quality/demo.js';
 import { scheduleOf } from '../../../analysis/quality/schedule.js';
 import { runGuards } from '../../../analysis/quality/integrity.js';
 import { PRESETS } from '../../../analysis/quality/metrics.js';
-import { buildRibbon, cellActs } from '../../../analysis/quality/ribbon.js';
+import { buildRibbon, cellActs, ribbonOrder, ribbonCsv, ribbonMarkdown } from '../../../analysis/quality/ribbon.js';
 import { writeXlsx, download, XLSX_MIME } from '../../../analysis/quality/xlsx.js';
 import { Stepper, schemeOf } from './Metrics.jsx';
 import { useRevisions } from '../forensics/useRevisions.js';
@@ -38,6 +38,7 @@ const noteOf = (x, n) => (x.scored === n ? x.scored + ' scored' : x.scored + ' s
 export default function Ribbon({ ctx }) {
   const [axis, setAxis] = useState('wbs');
   const [pick, setPick] = useState(null);
+  const [sortBy, setSortBy] = useState(null); // null scheme order · 'code' · column index · 'total' (worst first)
   const scheme = schemeOf(ctx);
   const { revs: saved } = useRevisions(ctx);
   // Revision axis: every saved version of the project (Projects store), the open one solved as shown.
@@ -103,6 +104,11 @@ export default function Ribbon({ ctx }) {
     ...model.rows.map(r => [r.def.code, r.def.name, ...r.cells.map(c => c.text), r.total.text]),
     ['Score', 'pass share', ...model.scores.map(x => x.score), model.total.score],
   ] }]), XLSX_MIME);
+  const order = ribbonOrder(model.rows, sortBy);
+  const sortOn = k => setSortBy(sortBy === k ? null : k);
+  const base = (ctx.meta.name || 'project').replace(/[^A-Za-z0-9]+/g, '-') + '-ribbon-' + axis;
+  const csvRibbon = () => download(base + '.csv', ribbonCsv(model, order), 'text/csv');
+  const mdRibbon = () => download(base + '.md', ribbonMarkdown(model, { name: ctx.meta.name, rev: ctx.meta.rev, axis }, order), 'text/markdown');
   const excelCell = () => cell && download(xname('ribbon-cell'), writeXlsx([{ name: 'Cell', rows: [[cell.title], ['ID', 'Name', 'WBS', 'Failing value', 'Start', 'Finish', 'TF'], ...cell.acts.map(a => [a.id, a.name, a.wbs, a.value, a.start, a.finish, a.tf])] }]), XLSX_MIME);
 
   return (
@@ -111,17 +117,19 @@ export default function Ribbon({ ctx }) {
         <div className="ph"><span className="lbl">{tr('quality.ribbon_analyzer')}</span><span style={{ fontSize: 11.5, color: '#8A8264' }}>{model.caption}</span><div style={{ flexGrow: 1 }} />
           <span className="lbl">{tr('quality.axis')}</span>
           <div className="seg">{AXES.map(([k, t]) => <button key={k} type="button" className={'pill' + (axis === k ? ' on' : '')} onClick={() => chooseAxis(k)}>{t}</button>)}</div>
-          <button className="btn ghost sm" type="button" onClick={excelRibbon}>{tr('quality.excel')}</button></div>
+          <button className="btn ghost sm" type="button" onClick={excelRibbon}>{tr('quality.excel')}</button>
+          <button className="btn ghost sm" type="button" data-testid="ribbon-csv" onClick={csvRibbon}>{tr('quality.csv_export')}</button>
+          <button className="btn ghost sm" type="button" data-testid="ribbon-md" onClick={mdRibbon}>{tr('quality.md_export')}</button></div>
         <div className="tr" style={{ gridTemplateColumns: COLS, columnGap: 8, padding: '0 14px', height: 40, background: '#F3ECDD' }}>
-          <span className="th">{AXIS_HEAD[axis]}</span>
-          {model.cols.map(c => (
-            <div key={c.key} style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
-              <b style={{ fontSize: 11.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={c.lbl}>{c.lbl}</b>
+          <span className="th" role="button" tabIndex={0} style={{ cursor: 'pointer' }} data-testid="ribbon-sort-code" aria-sort={sortBy === 'code' ? 'ascending' : 'none'} onClick={() => sortOn('code')}>{AXIS_HEAD[axis]}{sortBy === 'code' ? ' ▾' : ''}</span>
+          {model.cols.map((c, j) => (
+            <div key={c.key} role="button" tabIndex={0} data-testid={'ribbon-sort-' + j} aria-sort={sortBy === j ? 'descending' : 'none'} title={tr('quality.sort_worst_first')} onClick={() => sortOn(j)} style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0, cursor: 'pointer' }}>
+              <b style={{ fontSize: 11.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={c.lbl}>{c.lbl}{sortBy === j ? ' ▾' : ''}</b>
               <span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }}>{c.sub}</span></div>
           ))}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}><b style={{ fontSize: 11.5 }}>{tr('quality.project')}</b><span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }}>{model.totalSub}</span></div>
+          <div role="button" tabIndex={0} data-testid="ribbon-sort-total" aria-sort={sortBy === 'total' ? 'descending' : 'none'} title={tr('quality.sort_worst_first')} onClick={() => sortOn('total')} style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0, cursor: 'pointer' }}><b style={{ fontSize: 11.5 }}>{tr('quality.project')}{sortBy === 'total' ? ' ▾' : ''}</b><span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }}>{model.totalSub}</span></div>
         </div>
-        {model.rows.map((r, i) => (
+        {order.map(i => [model.rows[i], i]).map(([r, i]) => (
           <div key={r.def.code} className="tr" style={{ gridTemplateColumns: COLS, columnGap: 8, padding: '0 14px', height: 25 }} data-testid={'ribbon-' + r.def.code}>
             <span style={{ display: 'flex', gap: 8, alignItems: 'baseline', whiteSpace: 'nowrap', overflow: 'hidden' }}><span className="code" style={{ width: 28 }}>{r.def.code}</span><b style={{ fontWeight: 600 }}>{r.def.name}</b></span>
             {r.cells.map((c, j) => <Cell key={j} c={c} on={open && open.row === i && open.col === j} onClick={c.result === 'empty' ? undefined : () => setPick({ row: i, col: j })} />)}
