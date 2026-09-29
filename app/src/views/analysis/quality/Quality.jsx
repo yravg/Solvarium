@@ -3,7 +3,7 @@ import './quality.css';
 import { QUALITY } from '../../../analysis/quality/demo.js';
 import { scheduleOf, dayFmt } from '../../../analysis/quality/schedule.js';
 import { runGuards } from '../../../analysis/quality/integrity.js';
-import { runDcma14, constraintMap, drillRows, dcmaReportHtml, DEFAULT_THRESHOLDS, THRESHOLD_ROWS, parseThreshold } from '../../../analysis/quality/dcma14.js';
+import { runDcma14, constraintMap, drillRows, dcmaReportHtml, dcmaMarkdown, drillCsv, DEFAULT_THRESHOLDS, THRESHOLD_ROWS, parseThreshold } from '../../../analysis/quality/dcma14.js';
 import { writeXlsx, download, XLSX_MIME } from '../../../analysis/quality/xlsx.js';
 import { tr } from '../../../i18n/index.js';
 
@@ -115,6 +115,13 @@ export default function Quality({ ctx }) {
     const w = typeof window !== 'undefined' && window.open('', '_blank');
     if (w) { w.document.write(html); w.document.close(); w.focus(); w.print(); } else download('dcma-14.html', html, 'text/html');
   };
+  const slug = (ctx.meta.name || 'project').replace(/\W+/g, '-');
+  const issueReport = () => {
+    const res = model.report || { rows: model.rows, counts: model.counts };
+    download('dcma-14-issues-' + slug + '.md', dcmaMarkdown(ctx.meta, res), 'text/markdown');
+    if (ctx.pushUpdate) ctx.pushUpdate('export', tr('quality.issue_report_feed', { name: ctx.meta.name }), res.counts ? res.counts.fail + ' fail · ' + res.counts.warn + ' warn · ' + res.counts.pass + ' pass' : '');
+  };
+  const drillCsvOf = r => download('dcma-' + String(r.no).padStart(2, '0') + '-' + r.key + '-' + slug + '.csv', drillCsv(r.drill), 'text/csv');
   const rerun = () => { setRunN(n => n + 1); ctx.toast(model.demo ? tr('quality.re_run_demo_values') : tr('quality.re_run_guards_and_14_checks_recomputed')); };
 
   const g = model.guards;
@@ -147,6 +154,7 @@ export default function Quality({ ctx }) {
           <div className="ph"><span className="lbl">{model.title}</span>
             {c ? <span className="cap"><span style={{ color: '#2F6B4F' }}>{tr('quality.pass_2', { pass: c.pass })}</span> · <span style={{ color: '#9A6C12' }}>{tr('quality.warn_2', { warn: c.warn })}</span> · <span style={{ color: '#B4451F' }}>{tr('quality.fail_2', { fail: c.fail })}</span>{c['n/c'] ? <>{' '}{tr('quality.not_computable_3', { v0: c['n/c'] })}</> : null}</span> : <span className="cap" style={{ color: '#B4451F' }}>{tr('quality.not_scored')}</span>}
             <div style={{ flexGrow: 1 }} />
+            <button className="btn ghost sm" type="button" data-testid="dcma-issue-report" onClick={issueReport} disabled={!c}>{tr('quality.issue_report')}</button>
             <button className="btn ghost sm" type="button" onClick={printable} disabled={!c}>{tr('quality.printable_report')}</button>
             <button className="btn ghost sm" type="button" onClick={excel} disabled={!c}>{tr('quality.excel_one_sheet_per_check')}</button>
             <button className="btn ink sm" type="button" onClick={rerun}>{tr('quality.re_run')}</button>
@@ -174,7 +182,7 @@ export default function Quality({ ctx }) {
                     </div>
                     {isOpen ? (
                       <div style={{ margin: '0 14px', border: '1px solid #EBB9AC', borderTop: 0, borderRadius: '0 0 8px 8px', background: '#FFFDF6' }} data-testid="dcma-drill">
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '5px 10px' }}><span className="lbl">{tr('quality.drill_down_2', { length: r.drill.length, v1: r.links ? 'link' : 'activit', v2: r.links ? (r.drill.length === 1 ? '' : 's') : (r.drill.length === 1 ? 'y' : 'ies'), v3: r.key === 'fs' ? tr('quality.not_fs') : ' = numerator' })}</span><div style={{ flexGrow: 1 }} /><button type="button" className="btn ghost sm" data-testid="dcma-drill-gantt" onClick={() => focus(ctx, r.drill.map(x => x.id), String(r.no).padStart(2, '0') + ' ' + r.name)}>{tr('forensics.show_in_gantt')}</button><span className="mono" style={{ fontSize: 10, color: '#8A8264' }}>{tr('quality.sheet_row', { sheet: r.sheet, length: r.drill.length, v2: r.drill.length === 1 ? '' : 's' })}</span></div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '5px 10px' }}><span className="lbl">{tr('quality.drill_down_2', { length: r.drill.length, v1: r.links ? 'link' : 'activit', v2: r.links ? (r.drill.length === 1 ? '' : 's') : (r.drill.length === 1 ? 'y' : 'ies'), v3: r.key === 'fs' ? tr('quality.not_fs') : ' = numerator' })}</span><div style={{ flexGrow: 1 }} /><button type="button" className="btn ghost sm" data-testid="dcma-drill-gantt" onClick={() => focus(ctx, r.drill.map(x => x.id), String(r.no).padStart(2, '0') + ' ' + r.name)}>{tr('forensics.show_in_gantt')}</button><button type="button" className="btn ghost sm" data-testid="dcma-drill-csv" onClick={() => drillCsvOf(r)}>{tr('quality.csv_export')}</button><span className="mono" style={{ fontSize: 10, color: '#8A8264' }}>{tr('quality.sheet_row', { sheet: r.sheet, length: r.drill.length, v2: r.drill.length === 1 ? '' : 's' })}</span></div>
                         <div className="tr h" style={{ gridTemplateColumns: DCOLS, padding: '0 10px' }}><span>ID</span><span>{tr('quality.name')}</span><span>{tr('quality.calendar')}</span><span>EF</span><span>LF</span><span className="n">{r.valueHead || tr('quality.tf_own_cal')}</span><span></span></div>
                         <div style={{ maxHeight: 220, overflow: 'auto' }}>
                           {(allOf === r.no ? r.drill : r.drill.slice(0, DRILL_PAGE)).map((x, j, shown) => (

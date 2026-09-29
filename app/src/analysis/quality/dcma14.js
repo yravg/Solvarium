@@ -93,6 +93,28 @@ export function drillRows(s, row) {
 }
 
 /** Printable DCMA-format tabular report (HTML). */
+/** Issue report: project, version, data date, scheme, thresholds used and the 14-row table, as on screen. */
+export function dcmaMarkdown(meta, res, scheme = 'DCMA 14-point') {
+  const esc = x => String(x ?? '—').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+  const c = res.counts || {};
+  return [
+    `# Issue report · ${esc(meta.name)}`, '',
+    `- Project: ${esc(meta.name)}`, `- Version: ${esc(meta.rev)}`, `- Data date: ${esc(meta.dataDate)}`, `- Scheme: ${esc(scheme)}`,
+    `- Result: ${c.pass ?? 0} pass · ${c.warn ?? 0} warn · ${c.fail ?? 0} fail`, '',
+    '## Thresholds used', '',
+    ...res.rows.map(r => `- ${String(r.no).padStart(2, '0')} ${esc(r.name)}: ${esc(r.thr)}${r.overridden ? ' (override)' : ''}`), '',
+    '## Checks', '',
+    '| # | Check | Num | Denom | Value | Threshold | Counted over | Result |', '|---|---|---|---|---|---|---|---|',
+    ...res.rows.map(r => `| ${r.no} | ${esc(r.name)} | ${esc(r.num)} | ${esc(r.den)} | ${esc(r.fmt)} | ${esc(r.thr)} | ${esc(r.over)} | ${r.result} |`), '',
+  ].join('\n');
+}
+
+/** CSV of one check's drill-down rows (ID, name, calendar, EF, LF, value). */
+export function drillCsv(rows) {
+  const q = v => { const t = v == null ? '' : String(v); return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  return [['ID', 'Name', 'Calendar', 'EF', 'LF', 'Value'], ...rows.map(x => [x.id, x.name, x.cal, x.ef, x.lf, x.value])].map(r => r.map(q).join(',')).join('\r\n') + '\r\n';
+}
+
 export function dcmaReportHtml(meta, res, esc = x => String(x).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))) {
   const tr = res.rows.map(r => `<tr><td>${r.no}</td><td>${esc(r.name)}</td><td>${r.num ?? '—'}</td><td>${r.den ?? '—'}</td><td>${esc(r.fmt)}</td><td>${esc(r.thr)}</td><td>${esc(r.over)}</td><td class="${r.result.replace('/', '')}">${r.result}</td></tr>`).join('');
   return `<!doctype html><html><head><meta charset="utf-8"><title>DCMA 14-point · ${esc(meta.name)}</title><style>body{font:13px system-ui,sans-serif;margin:24px;color:#16261F}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 6px;text-align:left}th{background:#EFE6D4}.pass{color:#2F6B4F}.warn{color:#9A6C12}.fail{color:#B4451F;font-weight:700}</style></head><body><h1>DCMA 14-point assessment</h1><p>${esc(meta.name)} · ${esc(meta.rev)} · data date ${esc(meta.dataDate)} · ${res.counts.pass} pass · ${res.counts.warn} warn · ${res.counts.fail} fail</p><p>${esc(res.denomNote)}</p><table><tr><th>#</th><th>Check</th><th>Num</th><th>Denom</th><th>Value</th><th>Threshold</th><th>Counted over</th><th>Result</th></tr>${tr}</table></body></html>`;
