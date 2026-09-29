@@ -1967,6 +1967,7 @@ export default {
   'quality.sc_no_activities': "Proyek yang terbuka tidak punya aktivitas untuk dinilai.",
   'quality.sc_no_project': "Belum ada proyek yang terbuka. Scorecard di bawah memakai data demo.",
   'quality.sc_unscored': "Belum dinilai: tidak ada pemeriksaan utama yang dapat dihitung pada berkas ini.",
+  'validation.dcma_items_csv': "↓ Aktivitas gagal .csv",
   'validation.dcma_limit': "batas {v}",
   'validation.dcma_id': "ID",
   'validation.dcma_name': "Nama",
