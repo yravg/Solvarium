@@ -133,3 +133,16 @@ export function dcmaReportHtml(meta, res, esc = x => String(x).replace(/[&<>]/g,
   const tr = res.rows.map(r => `<tr><td>${r.no}</td><td>${esc(r.name)}</td><td>${r.num ?? '—'}</td><td>${r.den ?? '—'}</td><td>${esc(r.fmt)}</td><td>${esc(r.thr)}</td><td>${esc(r.over)}</td><td class="${r.result.replace('/', '')}">${r.result}</td></tr>`).join('');
   return `<!doctype html><html><head><meta charset="utf-8"><title>DCMA 14-point · ${esc(meta.name)}</title><style>body{font:13px system-ui,sans-serif;margin:24px;color:#16261F}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 6px;text-align:left}th{background:#EFE6D4}.pass{color:#2F6B4F}.warn{color:#9A6C12}.fail{color:#B4451F;font-weight:700}</style></head><body><h1>DCMA 14-point assessment</h1><p>${esc(meta.name)} · ${esc(meta.rev)} · data date ${esc(meta.dataDate)} · ${res.counts.pass} pass · ${res.counts.warn} warn · ${res.counts.fail} fail</p><p>${esc(res.denomNote)}</p><table><tr><th>#</th><th>Check</th><th>Num</th><th>Denom</th><th>Value</th><th>Threshold</th><th>Counted over</th><th>Result</th></tr>${tr}</table></body></html>`;
 }
+
+// Version schema (Projects store records): one carried 'assurance' row per version,
+// { id: 'dcma', scheme, thresholds } — thresholds hold only the values that differ from DEFAULT_THRESHOLDS.
+// Carried, so a new version starts from its parent's thresholds and an older version keeps its own.
+export const DCMA_SCHEME = 'DCMA 14-point';
+export function loadAssurance(api, cid) {
+  try {
+    const r = api && cid ? api.loadRecords(cid, 'assurance').find(x => x.id === 'dcma') : null;
+    return r ? { scheme: r.scheme || DCMA_SCHEME, thresholds: r.thresholds || {} } : null;
+  } catch { return null; }
+}
+export const saveAssurance = (api, cid, thresholds, scheme = DCMA_SCHEME) =>
+  api.saveRecord(cid, 'assurance', { id: 'dcma', scheme, thresholds: { ...thresholds } }, { carry: true });
