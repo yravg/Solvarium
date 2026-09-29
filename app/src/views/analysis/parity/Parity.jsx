@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { parityFor, runParity } from '../../../analysis/parity/api.js';
-import { checkPreconditions, optionInPlay } from '../../../analysis/parity/parity.js';
+import { checkPreconditions, optionInPlay, parityMarkdown } from '../../../analysis/parity/parity.js';
 import { solveTimeCpm } from '../../../analysis/parity/timeCpm.js';
 import { RESOLUTIONS, DEFAULT_UNITS, DISPLAYS, fmtDate, fmtHours } from '../../../analysis/parity/units.js';
 import { PARITY_DEMO } from './demo.js';
@@ -83,10 +83,10 @@ function csv(model, meta) {
   if (model.mism.length) { lines.push(''); lines.push(['ID', tr('parity.activity'), tr('parity.field'), 'P6 value', 'SchedMate', tr('parity.delta'), tr('parity.calendar'), tr('parity.option_in_play')].map(q).join(',')); for (const m of model.mism) lines.push([m.id, m.name, m.field, m.p6, m.ours, m.delta, m.cal, m.option].map(q).join(',')); }
   return lines.join('\r\n');
 }
-function download(name, text) {
+function download(name, text, type = 'text/csv') {
   if (typeof document === 'undefined') return;
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
+  a.href = URL.createObjectURL(new Blob([text], { type }));
   a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
@@ -124,6 +124,7 @@ export default function Parity({ ctx }) {
     ctx.toast(selFloat === real.floatType ? tr('parity.copy_matches_the_file_option') : tr('parity.copy_recalculated_float_untouched', { v0: FLOAT.find(f => f[0] === selFloat)[1].toLowerCase(), rev: m.rev }));
   };
   const exp = () => { if (demo) return ctx.toast(tr('parity.demo_project_open_a_p6_file_to_export')); download('parity-' + String(m.name || 'project').replace(/\W+/g, '-') + '.csv', csv(real, m)); };
+  const expMd = () => { if (demo) return ctx.toast(tr('parity.demo_project_open_a_p6_file_to_export')); download('parity-' + String(m.name || 'project').replace(/\W+/g, '-') + '.md', parityMarkdown(real, m, display), 'text/markdown'); };
   const setDisp = (d) => { setDisplay(d); ctx.setAn('parity', { display: d }); };
   const dt = (t) => fmtDate(t, display);
 
@@ -188,6 +189,7 @@ export default function Parity({ ctx }) {
           <div className="ph"><span className="lbl">{tr('parity.parity_result_vs_file_dates', { rev: m.rev })}</span><span className="cap">{tr('parity.zero_tolerance_es_ef_ls_lf_tf')}</span><div style={{ flexGrow: 1 }} />
             <div className="seg">{DISPLAYS.map(d => <button key={d} type="button" className={'pill' + (display === d ? ' on' : '')} onClick={() => setDisp(d)}>{d}</button>)}</div>
             <button className="btn ghost sm" type="button" onClick={exp}>{tr('parity.export_report')}</button>
+            <button className="btn ghost sm" type="button" onClick={expMd} data-testid="parity-export-md">{tr('parity.export_md')}</button>
             <button className="btn ink sm" type="button" onClick={rerun} data-testid="parity-rerun">{tr('parity.re_run_check')}</button>
           </div>
           <div style={{ display: 'flex', alignItems: 'stretch', gap: 10, padding: '10px 14px 8px' }}>
