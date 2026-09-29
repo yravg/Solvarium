@@ -3,6 +3,9 @@ import { tr, useLocale } from '../i18n/index.js';
 import { HELP_EVENT } from './open.js';
 import { parseChangelog, latestRelease, whatsNewDue } from './releases.js';
 import ReleaseNotes from './ReleaseNotes.jsx';
+import HelpTab from './HelpTab.jsx';
+import { loadGuides, guideForTab } from './guides.js';
+import guideSources from './guideSources.js';
 import changelog from '../../../CHANGELOG.md?raw';
 import pkg from '../../package.json';
 
@@ -10,11 +13,16 @@ import pkg from '../../package.json';
 // Opened with openHelp(view, section) from anywhere; bundled, so it works in the single-file build.
 export const VERSION = pkg.version;
 const VIEWS = [
+  ['help', 'help.help_centre'],
   ['notes', 'help.whats_new'],
 ];
 
+// 'import-xer#panel' → { guide, section }; no section → the guide of the current tab.
+const helpTarget = (sec, tab) => { const [guide, section] = String(sec || '').split('#'); return { guide: guide || guideForTab(tab) || undefined, section: section || undefined }; };
+
 export default function HelpHost({ tab }) {
-  useLocale();
+  const locale = useLocale();
+  const guides = useMemo(() => loadGuides(guideSources, locale), [locale]);
   const releases = useMemo(() => parseChangelog(changelog), []);
   const [open, setOpen] = useState(null); // { view, section }
   const [notice, setNotice] = useState(false);
@@ -46,6 +54,7 @@ export default function HelpHost({ tab }) {
               <button className="btn ghost sm" type="button" aria-label={tr('help.close')} onClick={() => setOpen(null)}>×</button>
             </div>
             <div className="an-body" style={{ padding: '12px 16px' }}>
+              {open.view === 'help' ? <HelpTab guides={guides} {...helpTarget(open.section, tab)} /> : null}
               {open.view === 'notes' ? <ReleaseNotes releases={releases} version={VERSION} /> : null}
             </div>
           </div>
