@@ -48,6 +48,8 @@ import { createStore, catalogEntry, isTutorial, latestCutoff } from './projects/
 import { decodeXERBytes, xerToProject, writeBackXER, writeXER } from './io/xer.js';
 import { p6xmlToProject } from './io/p6xml.js';
 import { mspxmlToProject, isMSPXML } from './io/mspxml.js';
+import { precheck, xmlProblem, noActivities } from './io/importCheck.js';
+import { tr } from './i18n/index.js';
 import { spiderToProject, projectToSpiderJSON, projectToSpiderTabText } from './io/spider.js';
 import { readGanttWorkbook, ganttToProject, taskSheetToProject, projectToGanttWorkbook } from './io/xlsxGantt.js';
 import * as fflate from 'fflate';
@@ -188,6 +190,8 @@ export default class App extends React.Component {
     try {
       const buf = await file.arrayBuffer();
       const bytes = new Uint8Array(buf);
+      const pre = precheck(bytes, name);
+      if (pre) throw new Error(pre);
       const head = new TextDecoder('latin1').decode(bytes.subarray(0, 4096)).trimStart();
       const isZip = bytes[0] === 0x50 && bytes[1] === 0x4B;
       let kind, project, meta, xerText = null;
@@ -205,6 +209,8 @@ export default class App extends React.Component {
       } else if (head.startsWith('<') || ext === 'xml') {
         // P6 XML or MS Project XML: mapped onto XER tables, so parity and write-back read it like an XER (F04)
         const text = new TextDecoder('utf-8').decode(bytes).replace(/^﻿/, '');
+        const bad = xmlProblem(text);
+        if (bad) throw new Error(bad);
         const msp = isMSPXML(text.slice(0, 4096));
         kind = msp ? 'MSPXML' : 'P6XML';
         let px; ({ project, meta, px } = msp ? mspxmlToProject(text, {}) : p6xmlToProject(text, {}));
@@ -212,12 +218,14 @@ export default class App extends React.Component {
       } else if (head.startsWith('{') || head.startsWith('[') || ext === 'json') {
         kind = 'SPJ';
         const text = new TextDecoder('utf-8').decode(bytes);
-        const obj = JSON.parse(text);
+        let obj; try { obj = JSON.parse(text); } catch (e) { throw new Error(tr('parity.import_json_malformed', { detail: e.message })); }
         if (!obj || !Array.isArray(obj.activities)) throw new Error('JSON has no "activities" array (expected a Spider Project export)');
         ({ project, meta } = spiderToProject(obj, {}));
       } else {
         return this.importSM(new TextDecoder('utf-8').decode(bytes), name, opts);
       }
+      const none = noActivities(project);
+      if (none) throw new Error(none);
       meta = meta || {}; meta.parseMs = Math.round(performance.now() - t0);
       this.finishImport(kind, name, project, meta, kind === 'XLSX' && !meta.taskSheet ? buf : null, opts);
       if (xerText && this._custom) this._custom.xer = xerText; // parity reads the file's own dates and options (analysis/parity)
