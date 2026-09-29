@@ -16,7 +16,7 @@ const wCol = w => (w >= 0.65 ? '#F3E5C3' : w >= 0.5 ? '#F2CBBE' : '#E7A08C');
 
 // Markdown and CSV of the whole-works LD exposure, with the placeholder header while rates are unset.
 export function exposureFile(ctx, res, c) {
-  const m = setupMoney(ctx);
+  const m = moneyOf(ctx, res);
   const capDays = c.capDays != null ? c.capDays : m.ldRate > 0 && m.ldCap != null ? Math.floor(m.ldCap / m.ldRate) : null;
   const ld = dayIndex(ctx.startDate, c.ldDate);
   const x = exposureExport(res, ld, capDays, m, { project: ctx.meta.name, rev: ctx.meta.rev, seed: res.seed, iterations: res.iterations, ldDate: fmtFinish(ctx.startDate, ld + 1, 'd', true), fmt: t => fmtFinish(ctx.startDate, t, 'd', true) });
@@ -79,7 +79,7 @@ function LdPanel({ ctx, st, res }) {
   const [whole, setWhole] = useState(true);
   const c = st.contract;
   let hist, bins = LD_BINS, rows, pLd, capLine, capBar, capHits, note, markers = {};
-  const m = setupMoney(ctx);
+  const m = moneyOf(ctx, res);
   const capDays = c && c.capDays != null ? c.capDays : m.ldRate > 0 && m.ldCap != null ? Math.floor(m.ldCap / m.ldRate) : ctx.isDemo ? 20 : null;
   const secAct = ((c && c.sections) || [])[0]?.act || 'M040', secRate = m.sectional && m.sectional[secAct];
   if (!res && ctx.isDemo) {
@@ -111,7 +111,7 @@ function LdPanel({ ctx, st, res }) {
     if (r != null) return `${v} × ${num(r)} = ${num(ldExposure(sec ? { ldRate: r } : m, v))}`;
     return <>{v} × <Rate ctx={ctx} v={null} field={sec ? 'sec:' + secAct : 'ldRate'} label={sec ? tr('risk.ld_rate_a') : tr('risk.ld_rate')} /></>;
   };
-  const rated = m.ldRate != null && m.ldCap != null;
+  const rated = m.ldRate != null && m.ldCap != null && m.confirmed.ldRate && m.confirmed.ldCap; // placeholder until both are confirmed
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }} data-testid="risk-ld">
       <div className="hd"><span className="lbl">{tr('risk.ld_exposure')}</span><span className="cap">{tr('risk.ld_days_per_iteration')}</span><div style={{ flexGrow: 1 }} /><div className="seg cream"><button type="button" className={whole ? '' : 'on'} onClick={() => setWhole(false)}>{tr('risk.sectional_a')}</button><button type="button" className={whole ? 'on' : ''} onClick={() => setWhole(true)}>{tr('risk.whole_works_2')}</button></div></div>
@@ -166,6 +166,18 @@ function rateStoreFor(ctx) {
   }
   return s;
 }
+// Money for the exposure panels (T-51-10): each rate from the Rates table (the open version's rate records),
+// else Project setup money; a rate counts as confirmed only when its rate record is confirmed.
+function moneyOf(ctx, res) {
+  const m = setupMoney(ctx), whole = ctx.isDemo ? 'M060' : res ? res.tracked[0] : null;
+  const rows = rateStoreFor(ctx).rates(), get = id => rows.find(r => r.id === id) || null;
+  const pick = (id, fb) => { const r = id && get(id); return r ? [r.value, !!r.confirmed] : [fb ?? null, false]; };
+  const [ldRate, cR] = pick(whole && 'ldRate:' + whole, m.ldRate), [ldCap, cC] = pick(whole && 'ldCap:' + whole, m.ldCap);
+  const [vesselDayRate, cD] = pick('dayRate:vessel', m.vesselDayRate);
+  const sectional = { ...(m.sectional || {}) }, sec = {};
+  rows.filter(r => r.type === 'ldRate' && r.target !== whole).forEach(r => { sectional[r.target] = r.value; sec[r.target] = !!r.confirmed; });
+  return { ...m, ldRate, ldCap, vesselDayRate, sectional, confirmed: { ldRate: cR, ldCap: cC, dayRate: cD, sec } };
+}
 const rateLabel = { ldRate: 'risk.rate_type_ld', ldCap: 'risk.rate_type_cap', dayRate: 'risk.rate_type_day' };
 const rateErr = e => (e ? (/currency/.test(e) ? tr('risk.rate_err_currency') : tr('risk.rate_err_value')) : null);
 
@@ -219,15 +231,13 @@ function RatesTable({ ctx, st, res }) {
 // Demo: DEMO_ACCEL options. Real project: the acceleration plans saved on this version (Time–Cost · Acceleration).
 function AccelCompare({ ctx, st, res }) {
   const c = st.contract, demo = !res && ctx.isDemo, base = baseOf(ctx);
-  const whole = demo ? 'M060' : res ? res.tracked[0] : null;
-  const rate = whole ? rateStoreFor(ctx).rates().find(r => r.id === 'ldRate:' + whole) : null;
-  const ldRate = rate ? rate.value : setupMoney(ctx).ldRate ?? null;
+  const mo = moneyOf(ctx, res), ldRate = mo.ldRate;
   let options = null, p80Days = null, why = null;
   if (demo) ({ options, p80Days } = DEMO_ACCEL);
   else if (!res) why = tr('risk.accel_run_first');
   else if (!c || !c.ldDate) why = tr('risk.ld_exposure_refused_no_ld_date_in_the');
   else {
-    const m = setupMoney(ctx), capDays = c.capDays != null ? c.capDays : m.ldRate > 0 && m.ldCap != null ? Math.floor(m.ldCap / m.ldRate) : null;
+    const m = mo, capDays = c.capDays != null ? c.capDays : m.ldRate > 0 && m.ldCap != null ? Math.floor(m.ldCap / m.ldRate) : null;
     p80Days = ldSummary(ldDays(res, 0, dayIndex(ctx.startDate, c.ldDate)), capDays).p80;
     let plans = []; try { plans = base.cid ? loadAccelPlans(records(), base.cid) : []; } catch { /* no store */ }
     options = plans.map(p => ({ name: p.name, saved: p.saved || 0, price: p.price }));
@@ -239,7 +249,7 @@ function AccelCompare({ ctx, st, res }) {
   return (
     <div className="panel" style={{ gridColumn: '1 / 4', display: 'flex', flexDirection: 'column' }} data-testid="risk-accel">
       <div className="hd"><span className="lbl">{tr('risk.accel_title')}</span><span className="cap">{tr('risk.accel_cap', { v0: p80Days ?? '—' })}</span><div style={{ flexGrow: 1 }} />
-        {rate && rate.confirmed ? <span className="tag ok sm"><span className="dot" />{tr('risk.rate_confirmed_short')}</span> : <span className="tag warn sm" data-testid="risk-accel-placeholder"><span className="dot" />{tr('risk.rate_placeholder')}</span>}</div>
+        {mo.confirmed.ldRate ? <span className="tag ok sm"><span className="dot" />{tr('risk.rate_confirmed_short')}</span> : <span className="tag warn sm" data-testid="risk-accel-placeholder"><span className="dot" />{tr('risk.rate_placeholder')}</span>}</div>
       {!cmp ? <div className="cap" style={{ padding: '10px 14px' }} data-testid="risk-accel-note">{why}</div> :
         <div className="mono" style={{ display: 'grid', gridTemplateColumns: cols, gap: '3px 10px', alignItems: 'center', padding: '6px 14px 10px 14px', fontSize: 10.5 }}>
           {['accel_col_option', 'accel_col_saved', 'accel_col_price', 'accel_col_avoided', 'accel_col_net', 'accel_col_verdict'].map(k => <span key={k} className="lbl">{tr('risk.' + k)}</span>)}
@@ -258,10 +268,10 @@ function Standby({ ctx, st, res }) {
   const demo = !res && ctx.isDemo;
   const p = demo ? DEMO_STANDBY.p : W ? [W.claim.p50, W.claim.p80, W.claim.p90] : null;
   const ld80 = demo ? 5 : null;
-  const vr = setupMoney(ctx).vesselDayRate;
+  const mo = moneyOf(ctx, res), vr = mo.vesselDayRate;
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }} data-testid="risk-standby">
-      <div className="hd"><span className="lbl">{tr('risk.vessel_standby')}</span><span className="cap">{demo ? tr('risk.work_barge_a1240_external_works') : W ? tr('risk.weather_exposed', { v0: W.acts.join(', ') }) : tr('risk.weather_exposed_spread')}</span><div style={{ flexGrow: 1 }} /><span className="tag warn sm"><span className="dot" />{tr('risk.placeholder_rate')}</span></div>
+      <div className="hd"><span className="lbl">{tr('risk.vessel_standby')}</span><span className="cap">{demo ? tr('risk.work_barge_a1240_external_works') : W ? tr('risk.weather_exposed', { v0: W.acts.join(', ') }) : tr('risk.weather_exposed_spread')}</span><div style={{ flexGrow: 1 }} />{mo.confirmed.dayRate ? <span className="tag ok sm"><span className="dot" />{tr('risk.rate_confirmed_short')}</span> : <span className="tag warn sm"><span className="dot" />{tr('risk.placeholder_rate')}</span>}</div>
       <div style={{ padding: '8px 14px 0px 14px', display: 'flex', flexDirection: 'column', gap: 5 }}>
         <span className="lbl">{tr('risk.vessel_days_on_hire_by_revision')}</span>
         {demo ? <>
@@ -362,4 +372,4 @@ export default function Exposure({ ctx }) {
   );
 }
 Exposure.caption = riskCaption;
-Exposure.tags = ctx => { const m = setupMoney(ctx); return m.ldRate != null && m.ldCap != null ? null : <span className="tag warn"><span className="dot" />{tr('risk.rates_are_placeholders')}</span>; };
+Exposure.tags = ctx => { const m = moneyOf(ctx, currentResult(ctx, riskState(ctx))); return m.confirmed.ldRate && m.confirmed.ldCap ? null : <span className="tag warn"><span className="dot" />{tr('risk.rates_are_placeholders')}</span>; };
