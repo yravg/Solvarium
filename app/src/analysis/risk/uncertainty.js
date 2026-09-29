@@ -12,6 +12,18 @@ export function withFallback(range, a) {
   return { ...range, o: num(range && range.o) ?? ml, ml, p: num(range && range.p) ?? ml, dist: (range && range.dist) || 'tri' };
 }
 
+// Uncertainty coverage (T-46-10): how many live activities (not complete, not LOE, duration > 0) carry O/ML/P,
+// overall and on the critical path. critical: Set of ids (solveCPM().critical) or null.
+// → { total, ranged, det, crit: [{ id, ranged }] in ES order when es is given }
+export function coverage(project, inputs, critical, es) {
+  const live = (project ? project.activities : []).filter(a => a.status !== 'Complete' && a.kind !== 'LOE' && mostLikely(a) > 0);
+  const has = a => !!(inputs && inputs[a.id]);
+  const ranged = live.filter(has).length;
+  const crit = critical ? live.filter(a => critical.has(a.id)).map(a => ({ id: a.id, ranged: has(a) })) : [];
+  if (es) crit.sort((x, y) => (es[x.id] ?? 0) - (es[y.id] ?? 0));
+  return { total: live.length, ranged, det: live.length - ranged, crit };
+}
+
 // Starter templates (percent of ML). Round illustrative spreads, not calibrated benchmarks; 'custom' takes typed values.
 export const TEMPLATES = [
   { id: 'marine', lo: 0.9, hi: 1.5 },
