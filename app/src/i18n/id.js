@@ -1928,4 +1928,11 @@ export default {
   'quality.sc_offending_none': "Tidak ada aktivitas yang ditandai di sini.",
   'quality.sc_offending_demo': "Demo tidak mencantumkan aktivitas; buka proyek untuk melihatnya.",
   'quality.sc_open_in_gantt': "Buka terpilih di tab Gantt",
+  'quality.sc_read_error': "Berkas ini tidak dapat dibaca, jadi tidak dinilai",
+  'quality.sc_import_another': "Impor berkas lain",
+  'quality.sc_open_projects': "Buka Proyek",
+  'quality.sc_not_rated': "Belum dinilai",
+  'quality.sc_no_activities': "Proyek yang terbuka tidak punya aktivitas untuk dinilai.",
+  'quality.sc_no_project': "Belum ada proyek yang terbuka. Scorecard di bawah memakai data demo.",
+  'quality.sc_unscored': "Belum dinilai: tidak ada pemeriksaan utama yang dapat dihitung pada berkas ini.",
 };

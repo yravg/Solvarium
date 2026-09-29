@@ -12,6 +12,7 @@ import { proposeCleanse, applyProposals, scoreProject } from '../src/analysis/qu
 import { BENCH, benchValues, entryOf, pct, quartilesOf, quartile, positionAll, narrative, scoreBands, loadLibrary, saveLibrary, demoLibrary, inSet, verdict, MIN_SET, exportLibrary, importLibrary, sameEntry, addOrReplace, retag } from '../src/analysis/quality/benchmark.js';
 import { loadSchemes, saveSchemes, createSet, updateSet, duplicateSet, deleteSet, attachSet, attachedSet, exportSet, importSet, STORE_KEY as SCHEME_STORE } from '../src/analysis/quality/schemeStore.js';
 import { HEADLINE, DEFAULT_WEIGHTS, maturity, compositeOf, buildScorecard, headerScore } from '../src/analysis/quality/scorecard.js';
+import { precheck, xmlProblem, noActivities } from '../src/io/importCheck.js';
 import * as E from '../src/engine/engine.js';
 import { makeAnalysisContext } from '../src/analysis/context.js';
 import { build } from 'esbuild';
@@ -325,6 +326,21 @@ if (sec('F10 scorecard', 'scorecard')) {
     ok(/const toGantt = id => \{ if \(ctx\.showInGantt\) ctx\.showInGantt\(\[id\], id\); \}/.test(src) && /data-testid="offending-act"[^\n]*onClick=\{\(\) => toGantt\(id\)\}/.test(src), 'T-28-10: an activity in a scorecard list opens selected in the Gantt tab (back chip returns to the scorecard)');
   }
 }
+  {
+    // T-28-02 fixtures: an unsupported extension, a corrupt (cut-off) file and a file with zero activities.
+    const enc = t => new TextEncoder().encode(t);
+    const FIX = { 'plan.pdf': precheck(enc('%PDF-1.7 binary'), 'plan.pdf'), 'cut.xml': xmlProblem('<?xml version="1.0"?><APIBusinessObjects><Project>'), 'empty.xer': noActivities({ activities: [] }) };
+    ok(Object.values(FIX).every(Boolean), 'T-28-02: each fixture file is refused with a reason');
+    for (const [name, why] of Object.entries(FIX)) {
+      const msg = name + ': ' + why;
+      const hr = render('scorecard', ctxOf('scorecard', buildConstruction(), { v: { importError: msg } }));
+      ok(hr.includes('data-testid="scorecard-read-error"') && hr.includes(msg.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')) && hr.includes('Import another file') && !hr.includes('data-testid="composite"'), 'T-28-02: ' + name + ' names the reason, offers Import another file, shows no score');
+    }
+    const z = render('scorecard', ctxOf('scorecard', { ...buildConstruction(), activities: [] }));
+    ok(z.includes('data-testid="scorecard-not-rated"') && !z.includes('data-testid="composite"'), 'T-28-02: a project with zero activities is not rated, no partial score');
+    const d = render('scorecard', ctxOf('scorecard', null));
+    ok(d.includes('data-testid="scorecard-empty"') && d.includes('Open Projects') && !render('scorecard', ctxOf('scorecard', buildConstruction())).includes('data-testid="scorecard-empty"'), 'T-28-02: no project open: empty-state strip links to the Projects tab');
+  }
 
 if (sec('T-27-03 score panel', 'metrics')) {
   const rows = [['A', 'pass', 5], ['B', 'fail', 2], ['C', 'n/c', 9], ['D', 'warn', 4], ['E', 'fail', 8], ['F', 'fail', 8, false]].map(([code, result, weight, on = true]) => ({ def: { code }, result, weight, on }));
