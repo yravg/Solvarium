@@ -289,6 +289,9 @@ console.log('F19 cleanse');
   ok(h.includes('data-testid="cleanse-screen"') && h.includes('A1220 MEP second fix → A1250 Testing') && h.includes('78.0') && h.includes('90.0') && h.includes('6 · 2 accepted · 1 rejected · 3 pending'), 'demo renders the artboard values');
   const rr = render('cleanse', ctxOf('cleanse', p));
   ok(rr.includes('A-L') === false && rr.includes('D-L') && rr.includes('SNET') && (rr.match(/data-testid="cleanse-prop"/g) || []).length === r.props.length && rr.includes('cleansed draft'), 'real project: computed proposals, draft named');
+  const byRule = r.props.reduce((m, x) => m.set(x.rule, (m.get(x.rule) || 0) + 1), new Map());
+  const bulkOk = [...byRule].every(([k, n]) => new RegExp('data-testid="cleanse-bulk-' + k + '"[\\s\\S]*?Accept all (<!-- -->)?' + n + '[\\s\\S]*?Reject all (<!-- -->)?' + n).test(rr));
+  ok(byRule.size > 0 && bulkOk, 'per-rule bulk Accept all N / Reject all N on every rule with pending proposals (' + [...byRule].map(([k, n]) => k + ' ' + n).join(', ') + ')');
 }
 
 console.log('analysis header score');
