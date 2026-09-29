@@ -47,7 +47,8 @@
     "test:reports": "node scripts/test-reports.mjs",
     "test:reports-offline": "node scripts/test-reports-offline.mjs",
     "test:billing": "node scripts/test-billing.mjs",
-    "test:help": "node scripts/test-help.mjs"
+    "test:help": "node scripts/test-help.mjs",
+    "test:locale-parity": "node scripts/test-locale-parity.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3",

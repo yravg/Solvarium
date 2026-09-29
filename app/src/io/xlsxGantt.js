@@ -9,6 +9,8 @@ import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
 import { makeCalendar, solveCPM } from '../engine/engine.js';
 import { writeXlsx } from '../analysis/quality/xlsx.js';
 import { DISTS } from '../analysis/risk/sample.js';
+// T-17-13: a fixed zip timestamp so the same schedule always exports the same bytes, in any language and at any time.
+const ZIP_MTIME = new Date(2000, 0, 1);
 
 // ───────────────────────── small helpers ─────────────────────────
 const XML_ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
@@ -679,7 +681,7 @@ export function projectToGanttWorkbook(project, res, opts = {}) {
     'xl/styles.xml': stylesXml(colors),
     'xl/worksheets/sheet1.xml': sheet,
   };
-  const zipped = zipSync(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, strToU8(v)])), { level: 6 });
+  const zipped = zipSync(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, strToU8(v)])), { level: 6, mtime: ZIP_MTIME });
   return zipped.buffer.slice(zipped.byteOffset, zipped.byteOffset + zipped.byteLength);
 }
 // Rewrite only the schedule sheet inside the original package (keeps NTP, calendars, macros…).
@@ -740,7 +742,7 @@ function rewriteTemplate(template, model, colors, opts) {
     pkg['[Content_Types].xml'] = strToU8(strFromU8(pkg['[Content_Types].xml']).replace(/<Override PartName="\/xl\/calcChain.xml"[^>]*\/>/, ''));
     pkg['xl/_rels/workbook.xml.rels'] = strToU8(strFromU8(pkg['xl/_rels/workbook.xml.rels']).replace(/<Relationship [^>]*calcChain.xml"[^>]*\/>/, ''));
   }
-  const zipped = zipSync(pkg, { level: 6 });
+  const zipped = zipSync(pkg, { level: 6, mtime: ZIP_MTIME });
   return zipped.buffer.slice(zipped.byteOffset, zipped.byteOffset + zipped.byteLength);
 }
 
