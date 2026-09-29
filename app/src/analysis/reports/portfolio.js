@@ -1,6 +1,7 @@
 // F34 portfolio rows, F35 submittal gate, F36 progress proposals (accept-then-write).
 // Plain JS: node tests import it; screens call it with the engine module E.
 import { runDcma, dcmaHealthScore } from '../../agent/dcma.js';
+import { makeSnapshot, failedSnapshot } from '../../portfolio/schema.js';
 
 const DAY = 86400000;
 export const isoAdd = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10);
@@ -33,15 +34,18 @@ export function rag(score, slipWd) {
 // row: store project row; versions: [{ cutoff, project, startDate }] oldest → newest; sim: { p80, exposure } or null.
 export function portfolioRow(E, row, versions, sim) {
   const scored = versions.map(v => ({ v, s: scoreVersion(E, v.project, v.startDate) })).filter(x => x.s.ok);
-  if (!scored.length) return { id: row.id, name: row.name, error: 'no version solves', row };
+  if (!scored.length) return { ...failedSnapshot(row, 'no version solves'), id: row.id, row };
   const last = scored[scored.length - 1], base = scored[0];
   const slipWd = E.wdBetween ? E.wdBetween(last.s.cal, Math.min(base.s.finish, last.s.finish), Math.max(base.s.finish, last.s.finish)) * Math.sign(last.s.finish - base.s.finish) : last.s.finish - base.s.finish;
+  // Snapshot shape: src/portfolio/schema.js; id, row and from are kept for the screen.
   return {
-    id: row.id, row, name: row.name, sub: last.v.project.activities.length + ' activities · ' + (row.kind === 'demo' ? 'demo' : row.industry || 'project'),
-    score: last.s.score, trend: scored.map(x => x.s.score), slipWd,
-    next: last.s.next, p80: sim ? sim.p80 : null, exposure: sim ? sim.exposure : null,
-    from: { rev: last.v.cutoff.label, at: last.v.cutoff.cutoff_date },
-    status: row.archived_at ? 'archived' : 'active', rag: rag(last.s.score, slipWd),
+    ...makeSnapshot({
+      projectId: row.id, code: row.code, name: row.name, sub: last.v.project.activities.length + ' activities · ' + (row.kind === 'demo' ? 'demo' : row.industry || 'project'),
+      status: row.archived_at ? 'archived' : 'active', version: { id: last.v.cutoff.id, label: last.v.cutoff.label, dataDate: last.v.cutoff.cutoff_date },
+      score: last.s.score, trend: scored.map(x => x.s.score), slipWd, next: last.s.next,
+      p80: sim ? sim.p80 : null, exposure: sim ? sim.exposure ?? null : null, updatedAt: row.updated_at, rag: rag(last.s.score, slipWd),
+    }),
+    id: row.id, row, from: { rev: last.v.cutoff.label, at: last.v.cutoff.cutoff_date },
   };
 }
 const RAG_ORDER = { red: 0, amber: 1, green: 2 };
