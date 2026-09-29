@@ -94,7 +94,7 @@ export function drillRows(s, row) {
 
 /** Printable DCMA-format tabular report (HTML). */
 /** Issue report: project, version, data date, scheme, thresholds used and the 14-row table, as on screen. */
-export function dcmaMarkdown(meta, res, scheme = 'DCMA 14-point') {
+export function dcmaMarkdown(meta, res, scheme = 'DCMA 14-point', logicMd = '') {
   const esc = x => String(x ?? '—').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
   const c = res.counts || {};
   return [
@@ -109,6 +109,7 @@ export function dcmaMarkdown(meta, res, scheme = 'DCMA 14-point') {
     ...res.rows.map(r => `| ${r.no} | ${esc(r.name)} | ${esc(r.num)} | ${esc(r.den)} | ${esc(r.fmt)} | ${esc(r.thr)} | ${esc(r.over)} | ${r.result} |`), '',
     ...failing(res).flatMap(r => [`## ${String(r.no).padStart(2, '0')} ${esc(r.name)} · ${r.result} · threshold ${esc(r.thr)}`, '',
       '| ID | Name | WBS | Value |', '|---|---|---|---|', ...r.drill.map(x => `| ${esc(x.id)} | ${esc(x.name)} | ${esc(x.wbs)} | ${esc(x.value)} |`), '']),
+    ...(logicMd ? [logicMd] : []),
   ].join('\n');
 }
 
