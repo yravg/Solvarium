@@ -1,5 +1,5 @@
 import React from 'react';
-import { simulate } from '../../../analysis/risk/mc.js';
+import { simulate, branchProblems } from '../../../analysis/risk/mc.js';
 import { fnv1a } from '../../../analysis/risk/fingerprint.js';
 import { scenarioStoreKey, listScenarios, writeScenarios } from '../../../analysis/risk/scenarios.js';
 import { DEMO_REGISTER, DEMO_ACT_MAP, DEMO_RUN } from '../../../analysis/risk/demo.js';
@@ -160,10 +160,16 @@ export function matrixProblem(groups) {
   if (c) return tr('risk.corr_conflict', { a: c.a, b: c.b, g1: c.groups[0], v1: c.values[0], g2: c.groups[1], v2: c.values[1] });
   return tr('risk.corr_inconsistent', { v0: m.suggestion.changes.map(x => `${x.a}–${x.b} ${x.from.toFixed(2)} → ${x.to.toFixed(2)}`).join(', ') });
 }
+// Plain reason a conditional branch cannot be simulated (loop, bad tie-back, step range), or null.
+export function branchProblem(project, branches) {
+  const ids = new Set(project ? project.activities.map(a => a.id) : []);
+  const b = project && branchProblems(project, (branches || []).filter(x => ids.has(x.after) && +x.prob > 0))[0];
+  return b ? tr('risk.branch_' + b.code.replace('-', '_'), { id: b.id, at: b.at }) : null;
+}
 export function startRun(ctx, mode) {
   const st = riskState(ctx);
   if (!ctx.project) { ctx.toast(tr('risk.open_a_project_to_run_the_simulation')); return; }
-  const why = matrixProblem(st.groups);
+  const why = matrixProblem(st.groups) || branchProblem(ctx.project, st.branches);
   if (why) { ctx.toast(why); return; }
   const cfg = buildCfg(st, mode);
   const month0 = dayDate(ctx.startDate, 0).getUTCMonth();
