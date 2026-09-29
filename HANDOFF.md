@@ -14,8 +14,8 @@ v1.1.0 release (see "Since the first handoff" and `CHANGELOG.md`). Read
   README.md        project overview: run, tests, where to read next
   DESIGN-BRIEF.md  original Claude Design handoff instructions (reference)
   .github/workflows/test.yml  CI: all 9 suites + build (fixture-free)
-  start.bat        Windows: install deps if needed + run dev server (port 5174)
-  stop.bat         Windows: stop whatever is listening on port 5174
+  start.bat        Windows: install deps if needed + run dev server (port 33033)
+  stop.bat         Windows: stop whatever is listening on port 33033
   chats/           7 design-session transcripts (the design intent)
   project/         Claude Design prototype: AIRL Scheduling Engine.dc.html,
                    engine.js (verified math), harnesses, uploads (j12051_2.sm)
@@ -79,10 +79,10 @@ Regenerate its payload with `node scripts/build-singlefile.mjs out.html`.
 6. **Ollama**: browser calls Ollama directly (`/api/chat`, one
    `propose_edits` tool, temperature 0); args coerced through the same
    pipeline (`normalizeArgs`), rule parser is the no-model fallback. CORS:
-   `OLLAMA_ORIGINS=http://localhost:5174 ollama serve`. A model fine-tuned
+   `OLLAMA_ORIGINS=http://localhost:33033 ollama serve`. A model fine-tuned
    with the Scheduling Agents `training/` QLoRA pipeline plugs in by name
    in the Agent tab's Model field (`ollama create` from its Modelfile).
-7. **Dev port 5174** — user request (was 5173).
+7. **Dev port 33033** — user request (was 5173, then 5174).
 8. **Single-file export** embeds j12051_2.sm + best-order-227.json via
    `window.__AIRL_EMBED__` (App checks it before fetching) so the artifact
    runs with zero network. In the artifact, webfonts fall back to system
@@ -218,9 +218,9 @@ Playwright UI scripts pass. The original 2026-07-12 notes follow.
 ## Continuing locally
 
 1. Double-click `start.bat` (or `cd app && npm install && npm run dev`)
-   → http://localhost:5174. Use `stop.bat` to free the port.
+   → http://localhost:33033. Use `stop.bat` to free the port.
 2. Optional model: MODEL card on the Agent tab. Ollama needs
-   `OLLAMA_ORIGINS=http://localhost:5174 ollama serve`; 9router / andalai /
+   `OLLAMA_ORIGINS=http://localhost:33033 ollama serve`; 9router / andalai /
    OpenRouter / LM Studio take a base URL + model id (+ key). Default model tag is
    **`scheduling-agent-3b`** (fine-tuned from the Scheduling Agents QLoRA
    pipeline). Fallback: `scheduling-agent`, then first installed tag.

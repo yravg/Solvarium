@@ -1,8 +1,8 @@
 // UI smoke for the app shell: landing, switcher, Lab menu, KPI strip, next step + undo, predecessor check.
-// Usage: node scripts/test-shell-ui.mjs   (dev server on :5174, or UI_URL=...)
+// Usage: node scripts/test-shell-ui.mjs   (dev server on :33033, or UI_URL=...)
 import { chromium } from 'playwright';
 
-const BASE = process.env.UI_URL || 'http://localhost:5174';
+const BASE = process.env.UI_URL || 'http://localhost:33033';
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 const lab = async (pg, name) => { await pg.click('[data-testid="lab-toggle"]'); await pg.click('[data-testid="lab"] button:text-is("' + name + '")'); };

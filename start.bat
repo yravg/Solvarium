@@ -30,10 +30,10 @@ if not exist "node_modules\" (
 
 echo.
 echo AIRL Scheduling Engine
-echo Open: http://localhost:5174
+echo Open: http://localhost:33033
 echo Press Ctrl+C in this window to stop, or run stop.bat
 echo.
 
-start "" "http://localhost:5174"
+start "" "http://localhost:33033"
 call npm run dev
 endlocal

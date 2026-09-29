@@ -23,7 +23,7 @@ export const PREFERRED_OLLAMA_MODEL = 'scheduling-agent-3b';
 /** Built-in provider presets. `kind` decides the wire protocol. */
 export const PROVIDER_PRESETS = [
   { id: 'ollama', name: 'Ollama (local)', kind: 'ollama', baseUrl: 'http://localhost:11434', model: PREFERRED_OLLAMA_MODEL, needsKey: false,
-    note: 'Start with OLLAMA_ORIGINS=http://localhost:5174 ollama serve. Fine-tuned tag scheduling-agent-3b preferred.' },
+    note: 'Start with OLLAMA_ORIGINS=http://localhost:33033 ollama serve. Fine-tuned tag scheduling-agent-3b preferred.' },
   { id: '9router', name: '9router (local router)', kind: 'openai', baseUrl: 'http://localhost:20128/v1', model: '', needsKey: false,
     note: 'OpenAI-compatible local router; pick any routed model id. Add the router API key if one is configured.' },
   { id: 'andalai', name: 'andalai.com', kind: 'openai', baseUrl: 'https://api.andalai.com/v1', model: '', needsKey: true,
