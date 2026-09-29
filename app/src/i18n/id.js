@@ -822,6 +822,7 @@ export default {
   'projects.tip_score': 'Skor kesehatan DCMA {score} dari 100 · tren pada versi terakhir: {trend}',
   'projects.tip_slip': 'Hari kerja pergeseran selesai sejak versi pertama dalam tren (+ = lebih lambat)',
   'projects.tip_from': 'Setiap angka di baris ini berasal dari {rev}, tanggal data {at}',
+  'projects.updated_at': "diperbarui {at}",
   'projects.tip_rag': 'Merah: skor di bawah 70 atau slip lebih dari 10 wd · Kuning: skor di bawah 80 atau ada slip · Hijau: selain itu',
   'projects.open_in_projects_tab': 'Buka di tab Proyek',
   'projects.ask_the_agent': 'Tanya agen',

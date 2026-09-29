@@ -947,6 +947,53 @@ SECTIONS.loopguard = async function (pg, ok) {
   ok((await guardRow(pg, 'loops'))[2] === 'Pass' && await pg.locator('text="HEALTH SCORE"').count() === 1 && await pg.evaluate(() => window.__noReload === 1), 'loop link removed: banner gone in ' + ms + ' ms, Loops Pass, health score back, same page');
 };
 
+// T-56-12: Projects > Portfolio on the real store: the empty state, one row per stored project with every column,
+// sort, filter, an unreadable project, and a row click opening that project on the Gantt
+SECTIONS.portfolio = async function (pg, ok) {
+  const rowsOf = async () => (await pg.locator('[data-testid="portfolio-row"]').allInnerTexts()).map(t => t.replace(/\s+/g, ' '));
+  // a built-in dataset with nothing stored: the empty state only
+  await pg.click('[data-testid="switcher"]'); await pg.click('[data-testid="switch-j30"]');
+  await sub(pg, 'Projects', 'portfolio');
+  const empty = (await pg.locator('[data-testid="portfolio-empty"]').innerText()).replace(/\s+/g, ' ');
+  ok(/^No projects yet/.test(empty) && /Open Projects tab/.test(empty) && /Load demo/.test(empty) && !/\d/.test(empty) && !(await pg.locator('[data-testid="portfolio"]').count()), 'empty store: "' + empty.slice(0, 40) + '…" with Open Projects tab and Load demo, no table or zeros');
+  await pg.click('[data-testid="portfolio-empty"] button:text-is("Load demo")');
+  await pg.waitForSelector('[data-testid="portfolio-row"]');
+  await sub(pg, 'Projects', 'home'); await openDemo(pg, 'DEMO-J30');
+  const gantt0 = await ganttSnap(pg);
+  await sub(pg, 'Projects', 'portfolio');
+  await pg.waitForFunction(() => document.querySelectorAll('[data-testid="portfolio-row"]').length === 2);
+  const rows = await rowsOf();
+  const full = /^.+ DEMO-\S+ · \d+ activities.* \d+(\.\d)? .* [+−]\d+ wd \S+ .+ \d\d\/\d\d\/\d{4} · TF -?\d+ d No simulation Run simulation › No simulation Run simulation › Update \d+ \d\d\/\d\d\/\d{4} updated \d\d\/\d\d\/\d{4} \d\d:\d\d/;
+  ok(rows.length === 2 && rows.every(r => full.test(r)), 'one row per stored project with name, code, version, data date, score and trend, slip, next milestone and date, "No simulation" + Run simulation, last update: ' + rows[0].slice(0, 170));
+  // sort and filter
+  const names = async () => (await rowsOf()).map(r => r.split(' DEMO-')[0]);
+  await pg.click('[data-testid="sort-name"]'); const up = await names();
+  await pg.click('[data-testid="sort-name"]'); const down = await names();
+  ok(up.join('|') === [...up].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase())).join('|') && down.join('|') === [...up].reverse().join('|'), 'sort by project: ' + up.join(', ') + ' then reversed');
+  await pg.fill('[data-testid="portfolio-filter"]', 'j301');
+  const one = await rowsOf();
+  await pg.fill('[data-testid="portfolio-filter"]', 'zzz-nothing');
+  ok(one.length === 1 && /DEMO-J30/.test(one[0]) && await pg.locator('[data-testid="portfolio-nomatch"]').count() === 1, 'filter "j301" keeps one row; a filter with no match says so');
+  await pg.fill('[data-testid="portfolio-filter"]', '');
+  ok(await ganttSnap(pg) === gantt0, 'the open project Gantt is unchanged after the Portfolio visit');
+  await sub(pg, 'Projects', 'portfolio');
+  // row click: that project at its latest version on the Gantt, header matching the row
+  const riv = (await rowsOf()).find(r => /DEMO-RIV/.test(r));
+  await pg.locator('[data-testid="portfolio-row"]', { hasText: 'DEMO-RIV' }).locator('div').first().click();
+  await pg.waitForFunction(() => /DEMO-RIV/.test(document.querySelector('[data-testid="switcher"]').textContent));
+  const pick = await pg.locator('[data-testid="version-picker"] option:checked').innerText();
+  const [, rev, d] = riv.match(/(Update \d+) (\d\d\/\d\d\/\d{4})/);
+  const hd = new Date(Date.UTC(+d.slice(6), +d.slice(3, 5) - 1, +d.slice(0, 2))).toUTCString().split(' '); // "Tue, 29 Sep 2026" → 29-Sep-26
+  ok(await pg.locator('.gt-tabs button[aria-selected="true"]').first().innerText() === 'Gantt', 'the row opens the Gantt tab');
+  ok(pick.startsWith(rev) && pick.includes(hd[1] + '-' + hd[2] + '-' + hd[3].slice(2)), 'header: DEMO-RIV, ' + pick + ' (row: ' + rev + ', ' + d + ')');
+  // an unreadable project: its badge, the other row still loads
+  await pg.evaluate(() => { const k = Object.keys(localStorage).filter(x => /^airl\.projects\.v1\.p\./.test(x)).sort()[0]; localStorage[k] = '{not json'; });
+  await sub(pg, 'Projects', 'portfolio');
+  await pg.click('[data-testid="portfolio"] button:text-is("Refresh")');
+  await pg.waitForSelector('[data-testid="portfolio-row-failed"]');
+  ok(/Could not read project/.test(await pg.locator('[data-testid="portfolio-row-failed"]').innerText()) && (await rowsOf()).length === 1, 'an unreadable project shows "Could not read project" and the other row still loads');
+};
+
 // run the named sections (all when none) in fresh contexts; ok(cond, msg) reports, errors collects page errors
 export async function runAnalysisChecks(browser, ok, errors, names) {
   for (const name of names && names.length ? names : Object.keys(SECTIONS)) {
