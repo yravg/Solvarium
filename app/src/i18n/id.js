@@ -2681,4 +2681,8 @@ export default {
   'help.open_guide': "Buka panduan untuk bagian ini",
   'help.help': "? Bantuan",
   'help.help_link_title': "Pusat bantuan: membuka panduan untuk tab ini",
+  'projects.pick_folder': "Pilih folder",
+  'projects.pick_folder_again': "Pilih folder lain",
+  'projects.pick_folder_lead': "Tampilkan berkas P6, Excel, Spider dan PSPLIB dalam satu folder di komputer ini, dikelompokkan menurut jenis, lalu buka langsung. Tidak ada yang diunggah.",
+  'projects.pick_folder_note': "Browser ini melupakan folder setelah halaman dimuat ulang: pilih lagi.",
 };
