@@ -1062,6 +1062,7 @@ export default {
   'risk.could_not_save_browser_storage': 'Tidak bisa menyimpan: penyimpanan browser tidak tersedia',
   'risk.cpm_on_native_calendars_whole_working': 'CPM pada kalender asli · hari kerja utuh',
   'risk.cpm_resources_unconstrained': 'CPM, sumber daya tanpa batasan',
+  'risk.cpm_to_the_minute_seconds_optional': 'CPM hingga menit · detik opsional',
   'risk.critical': 'kritis',
   'risk.criticality_gantt': 'Gantt kritikalitas',
   'risk.criticality_heuristic': 'Heuristik kritikalitas',
