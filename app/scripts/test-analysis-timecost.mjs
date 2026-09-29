@@ -10,6 +10,7 @@ import * as C from '../src/analysis/timecost/costs.js';
 import { makeCalendar } from '../src/engine/engine.js';
 import { crashModel } from '../src/analysis/timecost/crash.js';
 import { aon, aoa } from '../src/analysis/timecost/network.js';
+import { progressAt, sCurve, tick, PERIOD } from '../src/analysis/timecost/playback.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -228,6 +229,26 @@ console.log('F22 network');
   ok(h1.includes('data-testid="tc-aon"') && h2.includes('data-testid="tc-aoa"'), 'AON | AOA toggle switches the view' + (h1.startsWith('THROW') ? h1.slice(0, 300) : ''));
   ok(h1.includes('<b class="mono">A1260</b>') && h2.includes('<b class="mono">A1260</b>') && h2.includes('stroke-width="4"'), 'A1260 stays selected (and highlighted) across AON ⇄ AOA');
   ok(h2.includes('data-dummy="1"') && /stroke-dasharray="4 3"[^>]*data-dummy/.test(h2), 'dummy arrows are dashed');
+}
+
+// ------------------------------------------------------------------ F23
+console.log('F23 playback + S-curve');
+{
+  const DD = P.dataDate | 0, live = P.activities.filter(a => a.status !== 'Complete' && a.dur > 0);
+  const a0 = live[0];
+  ok(progressAt(a0, cpm, cpm.S[a0.id]) === 0 && progressAt(a0, cpm, cpm.F[a0.id]) === 1 && P.activities.filter(a => a.status === 'Complete').every(a => progressAt(a, cpm, DD) === 1), 'planned progress: 0 at start, 1 at finish, completed work always 1');
+  const end = Math.max(...P.activities.map(a => cpm.F[a.id]));
+  const sc = sCurve(P, cpm, pr.per, DD, end);
+  ok(sc[0].v === 0 && near(sc[sc.length - 1].v, pr.direct, 0.01) && sc.every((r, i) => !i || r.v >= sc[i - 1].v), 'S-curve starts at 0 at the data date, never falls, ends at the priced total');
+  ok(sCurve(P, cpm, {}, DD, end).every(r => r.v === null), 'no priced activity → curve is null (no cost), not 0');
+  ok(tick(DD, end) === DD + PERIOD && tick(end - 1, end) === end, 'one tick = one period, clamped at the end');
+  const mkp = (playT) => M.makeAnalysisContext({ tab: 'timecost', subState: { timecost: 'network' }, go: () => {}, project: null, datasetKey: 'construction', an: { timecost: { playT, netMode: 'aon' } }, setAn: () => {} });
+  const h = html(M.TC.network, mkp(DD + 14)).replace(/<!-- -->/g, '');
+  const line = /data-testid="tc-play-line" data-t="(\d+)"/.exec(h), cur = /data-cursor="(\d+)"/.exec(h);
+  ok(line && cur && line[1] === cur[1] && +line[1] === DD + 14, 'network date line and S-curve cursor show the same day');
+  ok(/data-fill="/.test(h) && h.includes('data-curve="baseline"') && h.includes('data-curve="planned"'), 'bars fill with planned progress; S-curve has baseline and planned');
+  const h0 = html(M.TC.network, mkp(null)).replace(/<!-- -->/g, '');
+  ok(!h0.includes('tc-play-line') && !/data-fill="/.test(h0), 'reset: no playback line, no fill');
 }
 
 // @@NEXT
