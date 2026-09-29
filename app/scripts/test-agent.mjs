@@ -682,6 +682,23 @@ const p = E.buildConstruction();
   const reloaded = browserStore(storage);
   const p = reloaded.initial.providers.openrouter || {};
   check('static build: a saved key is still there after a reload (new store on the same localStorage)', p.apiKey === 'sk-or-test-1234abcd');
+  // T-12-01/02: hosted and signed in, the store talks only to /api/ai/* and reads usage against the limit
+  const realFetch = globalThis.fetch, seen = [];
+  globalThis.fetch = async (url, init = {}) => {
+    seen.push(String(url));
+    if (url === '/api/ai/setup') return new Response(JSON.stringify({ on: true, providerId: 'openrouter', providers: { openrouter: { keySet: true, keyHint: '…abcd' } } }), { status: 200 });
+    if (url === '/api/ai/usage') return new Response(JSON.stringify({ used: 60, limit: 60, windowMin: 60, resetsAt: '2026-09-30T10:00:00.000Z' }), { status: 200 });
+    return new Response(JSON.stringify({ error: 'AI limit reached, resets at 10:00 UTC.', resetsAt: '2026-09-30T10:00:00.000Z' }), { status: 429 });
+  };
+  try {
+    const hs = await openModelStore(storage);
+    check('hosted: signed in, the model store uses the SchedMate server (/api/ai)', hs.mode === 'hosted' && !JSON.stringify(hs.initial).includes('sk-'));
+    const u = await hs.usage();
+    check('hosted: usage reads used, limit and reset time', u.used === 60 && u.limit === 60 && !!u.resetsAt);
+    let err = null; try { await hs.chat('openrouter', 'm', 's', []); } catch (e) { err = e; }
+    check('hosted: over the limit the chat error carries the reset time', err && err.status === 429 && err.resetsAt === '2026-09-30T10:00:00.000Z');
+    check('hosted: no request goes to a provider domain', seen.every(x => x.startsWith('/api/ai/')));
+  } finally { globalThis.fetch = realFetch; }
 }
 console.log(fail ? `\n${fail} check(s) FAILED` : '\nAll agent checks passed');
 process.exit(fail ? 1 : 0);
