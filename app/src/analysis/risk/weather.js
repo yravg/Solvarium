@@ -35,3 +35,18 @@ export function waitingTime(rows, stepH, op, month, { samples = 500, seed = 1 } 
   waits.sort((a, b) => a - b);
   return waits.length ? { p50: pct(waits, 0.5), p90: pct(waits, 0.9), samples: waits.length, noWindow } : { p50: null, p90: null, samples: 0, noWindow };
 }
+
+// Weather delay (F50): delay = downtime − allowance, never below zero, rounded up to whole days, at the
+// chosen basis ('p50' | 'p90'). An excess becomes agent lag edits (lag_before on every incoming link, the
+// shape agent.js applyEdits takes), so the schedule changes only when the planner accepts the proposal.
+// ops: [{ actId, allowanceD, downtimeD: { p50, p90 } }] → [{ actId, name, allowance, downtime, delay, within, summary, edits }]
+export function weatherDelays(project, ops, basis = 'p90') {
+  const byId = new Map(project.activities.map(a => [a.id, a]));
+  return ops.filter(o => byId.has(o.actId)).map(o => {
+    const a = byId.get(o.actId), downtime = (o.downtimeD && o.downtimeD[basis]) ?? 0, allowance = +o.allowanceD || 0;
+    const delay = Math.max(0, Math.ceil(downtime - allowance - 1e-9));
+    const edits = delay ? (a.preds || []).map(l => ({ activityId: a.id, activityName: a.name, field: 'lag_before', before: l.lag || 0, after: (l.lag || 0) + delay, relatedId: l.id, relatedName: (byId.get(l.id) || {}).name || l.id })) : [];
+    return { actId: a.id, name: a.name, allowance, downtime, delay, within: !delay, edits,
+      summary: delay ? `Add ${delay} d weather lag before #${a.id} ${a.name} (${basis.toUpperCase()})` : `0 d delay — within allowance (#${a.id})` };
+  });
+}
