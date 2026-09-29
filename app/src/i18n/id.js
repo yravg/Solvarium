@@ -2091,4 +2091,8 @@ export default {
   'coverage.missing': "{n} teks kembali ke bahasa Inggris",
   'shell.table_load_failed': "Tabel {name} gagal dimuat ({reason}), jadi layar tampil dalam bahasa Inggris.",
   'shell.table_load_failed_short': "Inggris (tabel gagal dimuat)",
+  'quality.export_report': "Ekspor laporan",
+  'quality.export_out_of_date': "kedaluwarsa",
+  'quality.export_disabled': "Tidak ada yang bisa diekspor: pemeriksaan tidak dinilai (perbaiki logika melingkar dulu).",
+  'quality.export_stale': "Jadwal berubah sejak run terakhir. Jalankan ulang sebelum mengekspor.",
 };
