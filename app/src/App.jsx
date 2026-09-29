@@ -36,6 +36,8 @@ import ImportPanel from './views/ImportPanel.jsx';
 import { ProjectsHome, ProjectsDialogs } from './projects/ProjectsTab.jsx';
 import AnalysisShell from './views/analysis/Shell.jsx';
 import { makeAnalysisContext, ANALYSIS_TABS } from './analysis/context.js';
+import { analysisDates } from './analysis/parity/api.js';
+import { fmtDate as fmtMoment } from './analysis/parity/units.js';
 import { createStore, catalogEntry, isTutorial, latestCutoff } from './projects/store.js';
 import { decodeXERBytes, xerToProject, writeBackXER, writeXER } from './io/xer.js';
 import { p6xmlToProject } from './io/p6xml.js';
@@ -2584,13 +2586,19 @@ export default class App extends React.Component {
       overN, penalty: costs.penalty, gap: delta, hasDeadline: !!p.deadlineWd && !p.domain,
     });
     const act = (k, label, onClick) => (next === k ? { label, onClick } : null);
+    // F01 task 8: an imported P6 file whose parity passed shows the P6-parity CPM finish (to the minute)
+    // on the baseline; any other file keeps the engine dates and says why
+    const xerSrc = p.key === 'custom' && this._custom ? this._custom.xer : null;
+    const an = xerSrc && dd.kind === 'cpm' ? analysisDates({ project: p, source: { xer: xerSrc }, startDate: st.startDate, an: st.an }) : null;
+    const anFinish = an && an.parity.state === 'passed' && an.finish != null ? an.finish : null;
     const kpis = [
       { key: 'dur', label: 'Duration', value: String(spanShown), unit, sub: isCon ? shownRes.makespan + ' elapsed · ' + Math.ceil(shownRes.makespan / 7) + ' weeks' : 'elapsed days', color: '#16261F', onClick: toGantt },
       { key: 'cost', label: 'Total cost', value: this.fmtMoney(costs.total), unit: '', sub: `time ${this.fmtMoney(costs.timeCost)} · idle ${this.fmtMoney(costs.idleCost)} · LDs ${this.fmtMoney(costs.penalty)}`, color: st.objective === 'cost' ? '#D9482B' : '#16261F', onClick: () => this.setState({ tab: 'data', tour: -1 }) },
       { key: 'over', label: 'Overloaded res-days', value: String(overN), unit: '', sub: overN ? 'plan not executable' : 'within capacity', color: overN ? '#D9482B' : '#2F6B4F', onClick: () => this.setState(s => ({ tab: 'gantt', tour: -1, gantt: { ...(s.gantt || {}), view: 'res' } })), action: act('level', 'Level now', () => this.runLevel(st.tab === 'sim')) },
       { key: 'cpm', label: 'vs CPM logic bound', value: (delta >= 0 ? '+' : '−') + Math.abs(delta), unit: unit, sub: 'CPM ' + baseSpan + unit + ' ignores crews', color: delta > 0 ? '#B4451F' : '#2F6B4F', onClick: () => this.setState({ tab: 'sim', tour: -1 }), action: act('optimize', 'Optimize', () => this.runOptimize()) },
-      { key: 'finish', label: 'Finish date', value: this.fmtDate(dd.makespan), unit: '',
-        sub: blVar == null ? 'start ' + this.fmtDate(0) + ' · ' + dd.makespan + ' elapsed d' : (blVar > 0 ? '+' : blVar < 0 ? '−' : '±') + Math.abs(blVar) + ' ' + unit + ' vs baseline',
+      { key: 'finish', label: 'Finish date', value: anFinish != null ? fmtMoment(anFinish, 'h:mm', { year4: true }) : this.fmtDate(dd.makespan), unit: '',
+        sub: anFinish != null ? 'P6-parity CPM · minute calendars' : an ? 'engine dates · P6 parity ' + an.parity.state + (an.parity.reason ? ': ' + an.parity.reason : an.parity.mismatches ? ' (' + an.parity.mismatches + ' mismatches)' : '')
+          : blVar == null ? 'start ' + this.fmtDate(0) + ' · ' + dd.makespan + ' elapsed d' : (blVar > 0 ? '+' : blVar < 0 ? '−' : '±') + Math.abs(blVar) + ' ' + unit + ' vs baseline',
         subColor: blVar == null ? null : blVar <= 0 ? '#2F6B4F' : blVar <= 7 ? '#C88A2D' : '#D9482B',
         color: '#16261F', onClick: toGantt,
         action: act('accelerate', 'Ask agent to accelerate', () => this.startPreset(PRESETS.find(x => x.id === 'accelerate'), { tab: 'agent', tour: -1 })) },
