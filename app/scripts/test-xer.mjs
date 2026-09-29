@@ -455,6 +455,39 @@ console.log('\n— revision provenance: stable IDs, bridged links, change note �
   ok(v1.provenance === null && !parseXER(v1.text).tables.WBSMEMO, 'the first version has no provenance note');
 }
 
+// ---------------------------------------------------------------- Export to P6 dialog (F03)
+console.log('\n— Export to P6 dialog —');
+{
+  const { build } = await import('esbuild');
+  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
+  const { join, dirname } = await import('node:path');
+  const { fileURLToPath, pathToFileURL } = await import('node:url');
+  const here = dirname(fileURLToPath(import.meta.url));
+  const tmp = mkdtempSync(join(here, '../node_modules/.xer-dlg-'));
+  const fwd = (p) => JSON.stringify(join(here, p).split(String.fromCharCode(92)).join('/'));
+  writeFileSync(join(tmp, 'entry.jsx'), `export { default as Dialog, MOCK_EXPORT } from ${fwd('../src/views/ExportP6Dialog.jsx')};
+export { setLocale } from ${fwd('../src/i18n/index.js')};
+export { renderToString } from 'react-dom/server';
+export { createElement } from 'react';`);
+  const out = join(tmp, 'bundle.mjs');
+  await build({ entryPoints: [join(tmp, 'entry.jsx')], bundle: true, format: 'esm', platform: 'node', outfile: out, jsx: 'automatic', loader: { '.js': 'jsx' }, external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'error' });
+  const M = await import(pathToFileURL(out).href);
+  rmSync(tmp, { recursive: true, force: true });
+  const html = (props) => M.renderToString(M.createElement(M.Dialog, props)).replace(/<!-- -->/g, '');
+  M.setLocale('en');
+  const h = html(M.MOCK_EXPORT);
+  ok(h.includes('Export to P6 (.xer)') && h.includes('Update 7 · 2024-10-14') && h.includes('RVD_Update-7_2024-10-14.xer'), 'mock dialog: version picker and file name with code, version label and data date');
+  ok(h.includes('30 activities · 41 links · 2 calendars · 6 resources'), 'mock dialog: report lists what the file carries');
+  ok(h.includes('data-testid="xer-warning-link-type"') && h.includes('data-testid="xer-warning-sub-hour"') && h.includes('A14, A17') && h.includes('Continue and download') && h.includes('Cancel'), 'mock dialog: named warnings with activity IDs, Cancel or Continue');
+  const blocked = html({ ...M.MOCK_EXPORT, report: { ...M.MOCK_EXPORT.report, check: { ...M.MOCK_EXPORT.report.check, errors: [{ code: 'loop', ids: ['A12', 'A14', 'A17'], text: '' }] } } });
+  ok(blocked.includes('xer-error-loop') && blocked.includes('Fix the errors first') && /data-testid="xer-export-go" disabled/.test(blocked), 'a blocking error disables the export');
+  ok(html({ ...M.MOCK_EXPORT, report: null }).includes('xer-export-loading'), 'loading state while the version is checked');
+  M.setLocale('id');
+  const hi = html(M.MOCK_EXPORT);
+  ok(hi.includes('Ekspor ke P6 (.xer)') && hi.includes('Lanjutkan dan unduh') && hi.includes('30 aktivitas'), 'dialog renders in Indonesian');
+  M.setLocale('en');
+}
+
 console.log('\n— measured —');
 for (const m of measured) console.log('  ' + m);
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
