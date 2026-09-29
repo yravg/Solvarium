@@ -1,7 +1,7 @@
 // Forensics area (F12–F18, F43): logic checks on revisions built from the Riverside demo network.
 import * as E from '../src/engine/engine.js';
 import { RIVERSIDE } from '../src/analysis/demo/riverside.js';
-import { prep, cloneProject, finishIso, tfWd } from '../src/analysis/forensics/rev.js';
+import { prep, cloneProject, finishIso, tfWd, wdDiff } from '../src/analysis/forensics/rev.js';
 import { diffRevisions } from '../src/analysis/forensics/diff.js';
 import { milestoneGrid, finishMovements, snapshotMatrix } from '../src/analysis/forensics/history.js';
 
@@ -61,6 +61,77 @@ for (const row of sm.rows) row.cells.forEach((c, i) => { const t = P[i].byId.has
 ok(sm.rows.length > 0 && exact, 'snapshot "critical" = present exactly where TF ≤ threshold');
 const sm5 = snapshotMatrix(revs, 'critical', 5);
 ok(sm5.rows.length >= sm.rows.length, 'a higher threshold never marks fewer activities');
+
+console.log('F14 update windows');
+const W = await import('../src/analysis/forensics/windows.js');
+const HS = await import('../src/analysis/forensics/halfStep.js');
+const EOT = await import('../src/analysis/forensics/eot.js');
+const TIA = await import('../src/analysis/forensics/tia.js');
+const pb = prep(r1);
+const lp = W.longestPath(pb);
+ok(lp[lp.length - 1] === 'A1300' && lp[0] === 'A1010', 'longest path runs from the start to the finish activity');
+const one = prep(rev('std', edit(base, q => q.activities.forEach(a => { a.cal = 'Std'; }))));
+ok(W.longestPath(one).every(id => (tfWd(one, id) ?? 0) <= 0), 'on one calendar every longest-path activity has zero float');
+ok(lp.slice(1).every((id, i) => pb.byId.get(id).preds.some(p => p.id === lp[i])), 'each step follows a real link');
+// progressed update: A1010, A1020 complete as planned; A1030 started, behind; data date 3 d after A1020 finish
+const c0 = pb.cpm, dd = c0.F.A1020 + 3;
+const progOnly = edit(base, (q, A) => {
+  q.dataDate = dd;
+  Object.assign(A('A1010'), { status: 'Complete', actStart: c0.S.A1010, actFinish: c0.F.A1010 });
+  Object.assign(A('A1020'), { status: 'Complete', actStart: c0.S.A1020, actFinish: c0.F.A1020 });
+  Object.assign(A('A1030'), { status: 'Active', actStart: c0.S.A1030, remain: 5 });
+});
+const r2 = rev('rev 02', progOnly, { retainedLogic: true });
+const wp = W.windowPaths(r1, r2);
+ok(wp.before.length > 0 && wp.after.length > 0 && wp.mip === 'MIP 3.3', 'window shows the longest path before and after as activity lists');
+ok(wp.before.filter(c => c.cls === 'done').map(c => c.id).join() === 'A1010,A1020', 'activities completed in the window are marked completed');
+const reg = { milestones: [{ id: 'M060', name: 'Handover', act: 'A1300', contract: finishIso(pb, 'A1300'), claims: [] }] };
+const er = W.floatErosion(r1, r2, reg);
+ok(er.length === 1 && er[0].tfA === 0 && er[0].erosion === er[0].tfB, 'float erosion to the typed contract date');
+const evs = [
+  { id: 'EV-1', title: 'x', date: '2024-07-15', from: '2024-07-15', to: '2024-08-30', tag: 'employer', via: 'A1030' },
+  { id: 'EV-2', title: 'y', date: '2024-07-20', from: '2024-07-20', to: '2024-08-10', tag: 'contractor', via: 'A1040' },
+];
+const cc = W.concurrency(r1, r2, evs);
+ok(cc.flag && /flag · for review/.test(cc.wording) && /does not state responsibility/.test(cc.note), 'two parties on the path in one window: flag worded "for review", no responsibility');
+ok(!W.concurrency(r1, r2, evs.slice(0, 1)).flag, 'one party alone raises no flag');
+
+console.log('F15 half-step');
+const h1 = HS.halfStep(r1, r2);
+ok(h1.rows.every(x => x.revision === 0), 'progress-only update: revision effect 0 everywhere');
+ok(h1.finish && h1.finish.progress === h1.finish.total, 'progress-only update: progress effect = total');
+const revB = edit(progOnly, (q, A) => { A('A1250').dur = 9; A('A1290').preds.push({ id: 'A1270', type: 'FS', lag: 2 }); });
+const r3 = rev('rev 03', revB, { progressOverride: true });
+const h2 = HS.halfStep(r1, r3);
+ok(h2.rows.length > 0 && h2.rows.every(x => x.progress + x.revision === x.total), 'progress + revision = total, to the day, at every milestone');
+ok(h2.finish.revision > 0 && h2.finish.progress === h1.finish.progress, 'revisions land in the revision effect only');
+ok(h2.mip === 'MIP 3.4' && /Responsibility not assigned/.test(h2.note) && h2.optionsChanged, 'MIP 3.4 label, responsibility note, option change reported');
+ok(r1.project.activities.every(a => !a.status), 'A* never changes update A');
+
+console.log('F16 time impact analysis');
+const ev = { id: 'EV-04', title: 'Roof plant platform', date: '2024-07-16', tag: 'employer', fragnet: {
+  acts: [{ id: 'F-01', name: 'Design', dur: 4 }, { id: 'F-02', name: 'Fabricate', dur: 6 }, { id: 'F-03', name: 'Install', dur: 3 }],
+  links: [{ from: 'F-01', to: 'F-02' }, { from: 'F-02', to: 'F-03' }],
+  ties: [{ from: 'A1120', to: 'F-03' }, { from: 'F-03', to: 'A1210' }], snet: { act: 'F-01', iso: '2024-07-16' } } };
+const before = JSON.stringify(r1.project.activities);
+const im = TIA.impact(r1, ev, ['A1300']);
+ok(JSON.stringify(r1.project.activities) === before, 'inserting a fragnet never changes the source update');
+ok(im.impacted.project.activities.length === r1.project.activities.length + 3 && im.impacted.tia, 'impacted copy holds the fragnet (a proposal)');
+const hand2 = wdDiff(prep(r1), finishIso(prep(r1), 'A1300'), finishIso(im.impacted, 'A1300'));
+ok(im.finish.days === hand2 && im.finish.days >= 0, 'days of impact at completion = impacted minus unimpacted finish (wd)');
+const run = TIA.tiaRun([r1, r2], [ev, { ...ev, id: 'EV-05', date: '2024-08-15', fragnet: { ...ev.fragnet, snet: null } }], ['A1300']);
+ok(run.mip === 'MIP 3.7' && run.rows.length === 2 && run.rows[1].sum === run.rows[0].finish.days + run.rows[1].finish.days, 'sequential run: each window into its own update, running sum');
+const pack = TIA.tiaPackHtml(run, 'TIA');
+ok(/<table>/.test(pack) && !/[$€£]|\bIDR\b|\bUSD\b|\brate\b/i.test(pack.replace(/<style>.*<\/style>/s, '')), 'TIA pack is printable HTML with no currency in the days table');
+
+console.log('F18 EoT register');
+const ms = { id: 'M060', name: 'Handover', contract: '2024-11-29', claims: [
+  { ev: 'EV-01', claimed: 2, awarded: 2, notice: 'N-002' }, { ev: 'EV-02', claimed: 2, awarded: 2, notice: 'N-004' },
+  { ev: 'EV-03', claimed: 1, awarded: 1, notice: 'N-007', noticeDays: 41, limitDays: 28 }, { ev: 'EV-04', claimed: 4, awarded: null, notice: 'N-009' }] };
+ok(EOT.ldDate(ms).iso === '2024-12-05' && EOT.ldDate(ms).awarded === 4, 'LD date = contract 29/11 + 4 wd = 05/12 (time-barred and pending excluded)');
+ok(EOT.ldDate({ ...ms, claims: ms.claims.map(c => c.ev === 'EV-04' ? { ...c, status: 'time-barred', awarded: 3 } : c) }).iso === '2024-12-05', 'marking a claim time-barred leaves the LD date unchanged');
+ok(EOT.ldDate({ ...ms, claims: [{ ev: 'x', awarded: 5, status: 'non-compliant' }] }).iso === '2024-11-29', 'non-compliant claims excluded');
+ok(EOT.addWd('2024-10-25', 3) === '2024-10-30', 'M040 25/10 + 3 wd = 30/10');
 
 // ---- screens: demo ctx and a real ctx (revisions primed) both render
 console.log('screens');
