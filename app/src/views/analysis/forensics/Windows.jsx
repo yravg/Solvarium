@@ -1,11 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import './forensics.css';
-import { usePrepped, projectKey } from './useRevisions.js';
+import { usePrepped, projectKey, tiaStoreFor } from './useRevisions.js';
 import { fxCaption, showInGantt } from './Compare.jsx';
 import { MIP_WINDOW, CONCURRENCY_WORDING, CONCURRENCY_NOTE, windowList, windowPaths, floatErosion, concurrency } from '../../../analysis/forensics/windows.js';
 import { MIP_HALFSTEP, RESPONSIBILITY_NOTE, halfStep } from '../../../analysis/forensics/halfStep.js';
 import { loadRegister } from '../../../analysis/forensics/eot.js';
-import { loadEvents } from '../../../analysis/forensics/tia.js';
 import { dmy, dm, fin, sgn, wdDiff, finishIso, finishActivity } from '../../../analysis/forensics/rev.js';
 import { WINDOWS, PATHS, EROSION, CONCURRENCY, HALFSTEP } from '../../../analysis/forensics/demo.js';
 import { download } from '../../../analysis/forensics/xlsx.js';
@@ -22,7 +21,7 @@ export function useWindows(ctx, sel) {
   const data = useMemo(() => {
     if (ctx.isDemo || revs.length < 2) return null;
     const wins = windowList(revs).map(w => { try { const h = halfStep(w.A, w.B, [w.finishId]); return { ...w, P: h.finish ? h.finish.progress : null, R: h.finish ? h.finish.revision : null }; } catch { return { ...w, P: null, R: null }; } });
-    return { wins, register: loadRegister(key), events: loadEvents(key) || [] };
+    return { wins, register: loadRegister(key), events: tiaStoreFor(ctx).events() };
   }, [ctx.isDemo, revs, key]);
   const i = data ? (sel == null || sel >= data.wins.length ? data.wins.length - 1 : sel) : 0;
   const cur = useMemo(() => {
