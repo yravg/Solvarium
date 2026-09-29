@@ -41,6 +41,30 @@ C.saveInputs('t-proj', 'r2', { ...inh, money: { ...inh.money, ldRate: 20 } }, { 
 ok(C.loadInputs('t-proj', 'r1').money.ldRate === 12 && C.loadInputs('t-proj', 'r2').money.ldRate === 20, 'old revision keeps its own inputs');
 ok(C.ldExposure({ ldRate: 12, ldCap: 30 }, 4) === 30 && C.ldExposure({ ldRate: 12, ldCap: null }, 2) === 24 && C.ldExposure({ ldRate: null }, 3) === null, 'LD exposure caps; no rate → null (not 0)');
 
+console.log('F42 setup inside Projects store versions');
+{
+  const M = await import('../src/analysis/timecost/model.js');
+  const S = M.records();
+  const pr = await S.createProject({ project: DEMO.project, cutoff_date: '2030-01-06' });
+  const c1 = pr.cutoffs[0].id; S.setSession(pr.id, c1);
+  const b1 = M.baseOf({ project: DEMO.project, startDate: DEMO.day0, meta: { name: 'Store-1', rev: 'Update 1' } });
+  ok(b1.cid === c1, 'open store version gives the setup its version id');
+  const i1 = { ...M.inputsFor(b1), money: { ...C.emptyInputs().money, ldRate: 10 } };
+  const s1 = M.saveSetup(b1, i1, { role: 'Planner', when: '2030-01-06T08:00' });
+  ok(S.loadRecords(c1, 'setup')[0]?.money.ldRate === 10 && C.loadInputs('Store-1', 'Update 1') === null, 'setup saved as a record of the version, not the sidecar');
+  ok(s1.audit.some(r => r.field === 'LD rate' && r.new === 10 && r.role === 'Planner'), 'audit row written into the record');
+  const v2 = await S.saveVersion(c1, {}); S.setSession(pr.id, v2.id);
+  const b2 = M.baseOf({ project: DEMO.project, startDate: DEMO.day0, meta: { name: 'Store-1', rev: 'Update 2' } });
+  const i2 = M.inputsFor(b2);
+  ok(i2.money.ldRate === 10 && i2.inherited === 'Update 1', 'new version carries the inputs, marked as carried');
+  M.saveSetup(b2, { ...i2, money: { ...i2.money, ldRate: 25 } }, { role: 'Contract engineer', when: '2030-01-13T08:00' });
+  S.setSession(pr.id, c1);
+  ok(M.inputsFor(M.baseOf({ project: DEMO.project, meta: { name: 'Store-1', rev: 'Update 1' } })).money.ldRate === 10, 'changing the latest version leaves the older version as saved');
+  ok(M.inputsFor(b2).audit[0].old === 10 && M.inputsFor(b2).audit[0].new === 25, 'audit on the new version: 10 → 25');
+  M.saveScenario('Store-1', { id: 'sc1', name: 'A', inputs: i1, ops: [] }, c1);
+  ok(M.listScenarios('Store-1', c1).length === 1 && M.listScenarios('Store-1', v2.id).length === 0 && M.listScenarios('Store-1').length === 0, 'crash scenario is a record of its version');
+}
+
 console.log('F42 cost template');
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const col = (i) => String.fromCharCode(65 + i);
