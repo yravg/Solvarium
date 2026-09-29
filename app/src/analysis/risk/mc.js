@@ -101,7 +101,11 @@ function weatherDown(rng, dur, w) {
 /**
  * opts = { iterations, seed, correlation (default true), rc (resource-constrained via airl),
  *          onProgress(done, total, partial) , progressEvery }
- * Returns plain arrays so the worker can post them.
+ * Returns plain arrays so the worker can post them. The result record, per iteration i:
+ *   finish[k][i]   engine day index of tracked[k]'s finish (tracked[0] = project finish)
+ *   cost[i]        total cost = costParts.risk[i] + costParts.time[i] + costParts.fixed[i]
+ *                  (risk-event cost, time-dependent cost scaled by sampled duration, fixed cost with its spread)
+ * plus seed, iterations and, from simulate(), fingerprint; the UI adds the run stamp (common.jsx).
  */
 export function run(prep, opts = {}) {
   const N = Math.max(1, opts.iterations | 0 || 1000), seed = opts.seed | 0 || 1;
@@ -123,6 +127,7 @@ export function run(prep, opts = {}) {
 
   const finish = tracked.map(() => new Int32Array(N));
   const cost = new Float64Array(N);
+  const costRisk = new Float64Array(N), costTime = new Float64Array(N), costFixed = new Float64Array(N); // per-iteration breakdown of cost
   const wxDown = new Float32Array(N), wxClaim = new Float32Array(N);
   const fired = new Uint8Array(N * Math.max(1, events.length));
   const branchFired = new Uint32Array(branches.length);
@@ -194,14 +199,15 @@ export function run(prep, opts = {}) {
     if (!pe) { pe = { idx: paths.size, acts: path, count: 0 }; paths.set(key, pe); }
     pe.count++; pathOf[it] = pe.idx;
     if (costItems.length || events.length) {
-      let c = evCost;
+      let ct = 0, cf = 0;
       for (const [id, ci] of costItems) {
         const b = prep.baseDur(id), a = byId.get(id);
         const sd = id in ov ? ov[id] : (a.status === 'Active' ? a.remain : a.dur);
-        c += (+ci.timeDep || 0) * (b > 0 ? sd / b : 1);
-        if (+ci.fixed) c += +ci.fixed * (1 + sample({ o: fixedLo, ml: 0, p: fixedHi }, rng));
+        ct += (+ci.timeDep || 0) * (b > 0 ? sd / b : 1);
+        if (+ci.fixed) cf += +ci.fixed * (1 + sample({ o: fixedLo, ml: 0, p: fixedHi }, rng));
       }
-      cost[it] = c;
+      costRisk[it] = evCost; costTime[it] = ct; costFixed[it] = cf;
+      cost[it] = evCost + ct + cf;
     }
     if ((it + 1) % every === 0 || it === N - 1) {
       const done = it + 1;
@@ -217,7 +223,7 @@ export function run(prep, opts = {}) {
   const tSd = Math.sqrt(tF.reduce((a, b) => a + (b - tMean) ** 2, 0) / n);
   return {
     ok: true, iterations: N, seed, correlation: useCorr && nGroups > 0, rc: !!opts.rc,
-    tracked, finish: finish.map(a => Array.from(a)), cost: Array.from(cost), hasCost: costItems.length > 0 || events.some(e => e.cost),
+    tracked, finish: finish.map(a => Array.from(a)), cost: Array.from(cost), costParts: { risk: Array.from(costRisk), time: Array.from(costTime), fixed: Array.from(costFixed) }, hasCost: costItems.length > 0 || events.some(e => e.cost),
     weather: wx ? { down: Array.from(wxDown), claim: Array.from(wxClaim), treatment: wx.treatment || 'included', acts: wxActs } : null,
     events: events.map((e, k) => ({ id: e.id, acts: e.acts, prob: e.prob, fired: countFired(fired, events.length, k, n), cruciality: eventCrit[k] / n })),
     firedBits: Array.from(fired),
