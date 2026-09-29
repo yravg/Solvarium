@@ -24,7 +24,8 @@ export function trendSeries(revs0, contractIso) {
   if (!BL) return null;
   const blStart = BL.startDate;
   // baseline finish per activity as a day offset from the baseline start (finish moment = end of that day)
-  const blF = BL.project.activities.filter(a => !isLOE(a)).map(a => ({ id: a.id, t: daysBetweenIso(blStart, finishIso(BL, a.id)) + 1 })).sort((x, y) => x.t - y.t);
+  const blF = BL.project.activities.filter(a => !isLOE(a)).map(a => ({ id: a.id, t: daysBetweenIso(blStart, finishIso(BL, a.id)) + 1, c: a.cost > 0 ? a.cost : 0 })).sort((x, y) => x.t - y.t);
+  const costOf = (acts) => acts.reduce((s, a) => s + (a.cost > 0 ? a.cost : 0), 0);
   const plannedBy = (t) => { let n = 0; for (const x of blF) if (x.t <= t) n++; else break; return n; };
   const esOf = (count) => { // earned schedule: first time the baseline curve reaches `count`
     if (count <= 0) return 0;
@@ -62,12 +63,15 @@ export function trendSeries(revs0, contractIso) {
       entered = [...crit].filter(x => !prevMapped.has(x)).map(id => ({ id, name: nm(id) }));
       left = [...prevMapped].filter(x => !crit.has(x)).map(id => ({ id, name: nm(id) || ((prevRev.byId.get(id) || {}).name || '') }));
     }
-    points.push({ i, label: r.label, dd, planned, actual, total: acts.length, bei: planned ? actual / planned : null, es, at, spit: at > 0 ? es / at : null,
+    const plannedCost = blF.reduce((s, x) => s + (x.t <= at ? x.c : 0), 0), actualCost = costOf(acts.filter(isDone));
+    points.push({ i, label: r.label, dd, planned, actual, plannedCost, actualCost, totalCost: costOf(acts), total: acts.length, bei: planned ? actual / planned : null, es, at, spit: at > 0 ? es / at : null,
       finish: fin, dFinish: wdDiff(r, blFin, fin), tf, cpli: (cpl + tf) / cpl, critical: crit.size, volatility: vol, entered, left, bands, losers });
     prevCrit = crit; prevRev = r; prevTf = tfs;
   });
-  const curve = blF.map((x, k) => ({ t: x.t, n: k + 1 }));
-  return { basis: 'activity-count basis' /* ponytail: cost S-curve waits for loaded cost (F42) */, baseline: BL.label, blStart, blFin, contract, contractFromRegister: !!contractIso, finishId: fid, total: blF.length, curve, points };
+  let cum = 0;
+  const curve = blF.map((x, k) => ({ t: x.t, n: k + 1, c: (cum += x.c) }));
+  const totalCost = cum; // T-35-03 · cost S-curve: same baseline finishes weighted by activity cost; 0 = not cost-loaded
+  return { basis: 'activity-count basis' /* indices count activities; the S-curve can switch to cost when hasCost */, baseline: BL.label, blStart, blFin, contract, contractFromRegister: !!contractIso, finishId: fid, total: blF.length, totalCost, hasCost: totalCost > 0, curve, points };
 }
 
 // T-35-07 · Per-version trend snapshot, stored as the 'trend-snapshot' record of each Projects store version
