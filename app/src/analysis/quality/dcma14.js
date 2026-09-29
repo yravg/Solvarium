@@ -1,0 +1,99 @@
+// F06/F07 DCMA 14-point to specification (spec s2 point 4). Beside agent/dcma.js (the agent's 13-check suite, unchanged).
+import { population, linkPopulation, criticalPathTest, cpli, CSTR_LABEL, CSTR_ORDER, HARD } from './schedule.js';
+
+export const DEFAULT_THRESHOLDS = { logicPct: 5, lagsPct: 5, fsPct: 90, hardPct: 5, floatWd: 44, floatPct: 5, durWd: 44, durPct: 5, missedPct: 5, cpli: 0.95, bei: 0.95, warnPt: 1 };
+
+// Editable rows of the Thresholds panel (artboard order).
+export const THRESHOLD_ROWS = [
+  { key: 'lagsPct', label: '#3 Lags', fmt: v => '≤ ' + v + '%' },
+  { key: 'floatWd', label: '#6 High float limit', fmt: v => v + ' wd' },
+  { key: 'durWd', label: '#8 High duration limit', fmt: v => v + ' wd' },
+  { key: 'hardPct', label: '#5 Hard constraints', fmt: v => '≤ ' + v + '%' },
+  { key: 'cpli', label: '#13 CPLI', fmt: v => '≥ ' + v.toFixed(2) },
+  { key: 'bei', label: '#14 BEI', fmt: v => '≥ ' + v.toFixed(2) },
+  { key: 'warnPt', label: 'Warn band', fmt: v => '± ' + v + ' pt' },
+];
+export const parseThreshold = s => { const m = /-?\d+(\.\d+)?/.exec(String(s)); return m ? parseFloat(m[0]) : null; };
+
+const pct = (n, d) => (d ? (100 * n) / d : 0);
+// lower-is-better % check with a warn band of `w` points above the limit; `= 0` limits have no warn band.
+const bandLow = (v, lim, w) => (v <= lim ? 'pass' : lim > 0 && v <= lim + w ? 'warn' : 'fail');
+const bandHigh = (v, lim, w) => (v >= lim ? 'pass' : v >= lim - w ? 'warn' : 'fail');
+
+/** Run the 14 checks. Returns rows { no, key, name, num, den, value, fmt, thr, over, result, ids, cols } plus counts. */
+export function runDcma14(s, thresholds) {
+  const T = { ...DEFAULT_THRESHOLDS, ...(thresholds || {}) };
+  const pop = population(s), P = pop.length;
+  const lp = linkPopulation(s), L = lp.length;
+  const rows = [];
+  const act = (no, key, name, ids, lim, thrTxt, extra) => {
+    const v = pct(ids.length, P);
+    rows.push({ no, key, name, num: ids.length, den: P, value: v, fmt: v.toFixed(1) + '%', thr: thrTxt, over: 'incomplete normal + milestones', result: P ? (lim === 0 ? (ids.length ? 'fail' : 'pass') : bandLow(v, lim, T.warnPt)) : 'n/c', ids, ...extra });
+  };
+  const w = T.warnPt;
+  act(1, 'logic', 'Logic · missing predecessor or successor', pop.filter(a => a.openEnd).map(a => a.id), T.logicPct, '≤ ' + T.logicPct + '%');
+  const leads = lp.filter(l => l.lag < 0), lags = lp.filter(l => l.lag > 0), fs = lp.filter(l => l.type === 'FS');
+  const lk = (ls) => [...new Set(ls.map(l => l.to))];
+  rows.push({ no: 2, key: 'leads', name: 'Leads', num: leads.length, den: L, value: pct(leads.length, L), fmt: pct(leads.length, L).toFixed(1) + '%', thr: '= 0%', over: 'links, successor incomplete', result: leads.length ? 'fail' : 'pass', ids: lk(leads), links: leads });
+  rows.push({ no: 3, key: 'lags', name: 'Lags', num: lags.length, den: L, value: pct(lags.length, L), fmt: pct(lags.length, L).toFixed(1) + '%', thr: '≤ ' + T.lagsPct + '%', over: 'links, successor incomplete', result: L ? bandLow(pct(lags.length, L), T.lagsPct, w) : 'n/c', ids: lk(lags), links: lags, overridden: T.lagsPct !== DEFAULT_THRESHOLDS.lagsPct });
+  rows.push({ no: 4, key: 'fs', name: 'Relationship types · FS share', num: fs.length, den: L, value: pct(fs.length, L), fmt: pct(fs.length, L).toFixed(1) + '%', thr: '≥ ' + T.fsPct + '%', over: 'links, successor incomplete', result: L ? bandHigh(pct(fs.length, L), T.fsPct, w) : 'n/c', ids: lk(lp.filter(l => l.type !== 'FS')), links: lp.filter(l => l.type !== 'FS') });
+  act(5, 'hard', 'Hard constraints · primary + secondary', pop.filter(a => a.hard).map(a => a.id), T.hardPct, '≤ ' + T.hardPct + '%');
+  act(6, 'float', `High float · TF > ${T.floatWd} wd on own calendar`, s.cpm ? pop.filter(a => a.tfWd > T.floatWd).map(a => a.id) : [], T.floatPct, '≤ ' + T.floatPct + '%');
+  const neg = s.cpm ? pop.filter(a => a.tfWd < 0) : [];
+  act(7, 'neg', 'Negative float' + (neg.length ? ' · ' + neg.slice(0, 3).map(a => a.id).join(', ') + (neg.length > 3 ? ' …' : '') : ''), neg.map(a => a.id), 0, '= 0%');
+  act(8, 'dur', `High duration · > ${T.durWd} wd on own calendar`, pop.filter(a => a.task && a.rem > T.durWd).map(a => a.id), T.durPct, '≤ ' + T.durPct + '%');
+  act(9, 'invalid', 'Invalid dates', pop.filter(a => (a.aS != null && a.aS > s.DD) || (a.aF != null && a.aF > s.DD) || (a.status === 'NotStart' && a.es != null && a.es < s.DD)).map(a => a.id), 0, '= 0%');
+  if (s.hasResources) act(10, 'res', 'Resources · work without resources', pop.filter(a => a.task && !a.hasRes).map(a => a.id), 0, '= 0%');
+  else rows.push({ no: 10, key: 'res', name: 'Resources · work without resources', num: null, den: P, value: null, fmt: '—', thr: '= 0%', over: 'no resources loaded', result: 'n/c', ids: [] });
+  // #11 / #14 need baseline finishes on or before the data date.
+  const due = s.acts.filter(a => !a.loe && a.blF != null && a.blF <= s.DD);
+  if (due.length) {
+    const missed = due.filter(a => !a.done || (a.aF != null && a.aF > a.blF));
+    const done = due.filter(a => a.done);
+    rows.push({ no: 11, key: 'missed', name: 'Missed tasks', num: missed.length, den: due.length, value: pct(missed.length, due.length), fmt: pct(missed.length, due.length).toFixed(1) + '%', thr: '≤ ' + T.missedPct + '%', over: 'baseline finish ≤ data date', result: bandLow(pct(missed.length, due.length), T.missedPct, w), ids: missed.map(a => a.id) });
+    const bei = done.length / due.length;
+    rows.push({ no: 14, key: 'bei', name: 'BEI · baseline execution index', num: done.length, den: due.length, value: bei, fmt: bei.toFixed(2), thr: '≥ ' + T.bei.toFixed(2), over: 'done ÷ baseline finish ≤ data date', result: bandHigh(bei, T.bei, w / 100), ids: due.filter(a => !a.done).map(a => a.id) });
+  } else {
+    for (const [no, key, name, thr] of [[11, 'missed', 'Missed tasks', '≤ ' + T.missedPct + '%'], [14, 'bei', 'BEI · baseline execution index', '≥ ' + T.bei.toFixed(2)]])
+      rows.push({ no, key, name, num: null, den: null, value: null, fmt: '—', thr, over: 'no baseline dates in the file', result: 'n/c', ids: [] });
+  }
+  const cpt = criticalPathTest(s);
+  rows.push({ no: 12, key: 'cpt', name: 'Critical path test · delay inserted, CPM re-run', num: cpt ? '+' + cpt.finishShift : null, den: null, value: cpt ? cpt.finishShift : null, fmt: cpt ? '+' + cpt.finishShift : '—', thr: 'finish moves', over: cpt && cpt.id ? `wd, +${cpt.delay} wd at ${cpt.id}` : 'no not-started critical activity', result: !cpt ? 'n/c' : cpt.pass ? 'pass' : 'fail', ids: cpt && cpt.id && !cpt.pass ? [cpt.id] : [], cpt });
+  const c = cpli(s);
+  rows.push(c
+    ? { no: 13, key: 'cpli', name: 'CPLI · vs contract / baseline completion', num: c.cp + c.ff, den: c.cp, value: c.value, fmt: c.value.toFixed(2), thr: '≥ ' + T.cpli.toFixed(2), over: 'CP wd + finish float ÷ CP wd', result: bandHigh(c.value, T.cpli, w / 100), ids: [] }
+    : { no: 13, key: 'cpli', name: 'CPLI · vs contract / baseline completion', num: null, den: null, value: null, fmt: '—', thr: '≥ ' + T.cpli.toFixed(2), over: 'no contract or baseline finish set', result: 'n/c', ids: [] });
+  rows.sort((a, b) => a.no - b.no);
+  const counts = { pass: 0, warn: 0, fail: 0, 'n/c': 0 };
+  for (const r of rows) counts[r.result]++;
+  const loe = s.acts.filter(a => a.loe && a.incomplete).length;
+  return {
+    rows, counts, thresholds: T,
+    denomNote: `denominators: ${s.acts.length} activities · ${s.acts.filter(a => a.incomplete).length} incomplete → ${P} normal + milestones (LOE / WBS summary ${loe} excluded) · #2–4: ${L} links` + (due.length ? ` · #11/#14: ${due.length} with baseline finish ≤ data date` : ''),
+  };
+}
+
+/** Constraint mapping panel: every P6 constraint type, hard/soft, count in either slot, ids. */
+export function constraintMap(s) {
+  const pop = new Set(s.acts.filter(a => a.incomplete && !a.loe).map(a => a.id));
+  return CSTR_ORDER.map(t => {
+    const ids = s.acts.filter(a => pop.has(a.id) && a.cstr.some(c => c.type === t)).map(a => a.id);
+    return { type: t, label: CSTR_LABEL[t], cls: HARD.has(t) ? 'hard' : 'soft', n: ids.length, ids };
+  });
+}
+
+/** Drill-down rows for one check: ID, name, WBS, calendar, dates and the failing value. */
+export function drillRows(s, row) {
+  if (row.links) return row.links.map(l => { const b = s.byId.get(l.to); return { id: l.to, name: b ? b.name : '', wbs: b ? b.wbs : '', cal: b ? b.calName : '', es: b && b.es, ef: b && b.ef, lf: b && b.lf, value: `${l.from} → ${l.to} ${l.type}${l.lag ? (l.lag > 0 ? '+' : '') + l.lag : ''}` }; });
+  return row.ids.map(id => {
+    const a = s.byId.get(id);
+    const value = row.key === 'float' || row.key === 'neg' ? a.tfWd + ' wd' : row.key === 'dur' ? a.rem + ' wd' : row.key === 'hard' ? a.cstr.filter(c => HARD.has(c.type)).map(c => c.type).join(' ') : row.key === 'logic' ? (!a.nPred ? 'no predecessor' : 'no successor') : a.status;
+    return { id, name: a.name, wbs: a.wbs, cal: a.calName, es: a.es, ef: a.ef, lf: a.lf, value };
+  });
+}
+
+/** Printable DCMA-format tabular report (HTML). */
+export function dcmaReportHtml(meta, res, esc = x => String(x).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))) {
+  const tr = res.rows.map(r => `<tr><td>${r.no}</td><td>${esc(r.name)}</td><td>${r.num ?? '—'}</td><td>${r.den ?? '—'}</td><td>${esc(r.fmt)}</td><td>${esc(r.thr)}</td><td>${esc(r.over)}</td><td class="${r.result.replace('/', '')}">${r.result}</td></tr>`).join('');
+  return `<!doctype html><html><head><meta charset="utf-8"><title>DCMA 14-point · ${esc(meta.name)}</title><style>body{font:13px system-ui,sans-serif;margin:24px;color:#16261F}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 6px;text-align:left}th{background:#EFE6D4}.pass{color:#2F6B4F}.warn{color:#9A6C12}.fail{color:#B4451F;font-weight:700}</style></head><body><h1>DCMA 14-point assessment</h1><p>${esc(meta.name)} · ${esc(meta.rev)} · data date ${esc(meta.dataDate)} · ${res.counts.pass} pass · ${res.counts.warn} warn · ${res.counts.fail} fail</p><p>${esc(res.denomNote)}</p><table><tr><th>#</th><th>Check</th><th>Num</th><th>Denom</th><th>Value</th><th>Threshold</th><th>Counted over</th><th>Result</th></tr>${tr}</table></body></html>`;
+}
