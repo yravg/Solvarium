@@ -168,6 +168,14 @@ console.log('F29/F30 exposure');
   const d0 = X.ldDays(re, 0, det), s0 = X.ldSummary(d0, 20);
   ok(d0.every((d, i) => d === Math.max(0, re.finish[0][i] - 1 - det)) && s0.p50 <= s0.p80 && s0.p80 <= s0.p90, 'LD-days per iteration from the entered LD date');
   ok(X.ldHistogram(d0).reduce((a, b) => a + b, 0) === re.iterations, 'LD histogram covers every iteration');
+  { const m = X.exposureMoney(rw, { ldDay: det, capDays: 20, ldRate: 10000, ldCap: 150000, dayRate: 5000, confirmed: { ldRate: true, ldCap: true } });
+    ok(m.ld.every(v => v <= 150000) && m.ld.every((v, i) => v === Math.min(Math.min(Math.max(0, rw.finish[0][i] - 1 - det), 20) * 10000, 150000)), 'LD money per iteration = LD days (capped at 20) × rate, never above the money cap');
+    ok(m.standby.every((v, i) => v === rw.weather.down[i] * 5000) && m.total.every((v, i) => v === m.ld[i] + m.standby[i]) && m.totalP.p50 <= m.totalP.p80, 'standby = weather downtime × day rate; total = LD + standby');
+    ok(m.placeholder && !X.exposureMoney(rw, { ldDay: det, ldRate: 10000, dayRate: 5000, confirmed: { ldRate: true, dayRate: true } }).placeholder, 'one unconfirmed rate keeps the total a placeholder; all confirmed clears it');
+    const nr = X.exposureMoney(rw, { ldDay: det });
+    ok(nr.noLdRate && nr.noDayRate && nr.ld === null && nr.standby === null && nr.totalP === null, 'missing LD and day rates → null ("No rate set"), never zero');
+    const sec = X.exposureMoney(re, { ldDay: det - 10, k: 1, ldRate: 1000 }), whole = X.exposureMoney(re, { ldDay: det - 10, k: 0, ldRate: 1000 });
+    ok(sec.ld.every((v, i) => v === Math.max(0, re.finish[1][i] - 1 - (det - 10)) * 1000) && whole.ld.every((v, i) => v === Math.max(0, re.finish[0][i] - 1 - (det - 10)) * 1000), 'sectional mode reads the milestone finish; whole-works reads the project finish'); }
   { const meta = { project: 'P', rev: 'rev 1', seed: re.seed, iterations: re.iterations, ldDate: 'D' };
     const ph = X.exposureExport(re, det, 20, {}, meta), ok2 = X.exposureExport(re, det, 20, { ldRate: 10000, ldCap: 150000 }, meta);
     ok(ph.placeholder && ph.md.startsWith('> **PLACEHOLDER RATES') && ph.csv.startsWith('# PLACEHOLDER RATES') && /\| P80 \| \d+ \| no rate set \|/.test(ph.md), 'exposure export: placeholder header on Markdown and CSV; no rate reads "no rate set", not zero');
