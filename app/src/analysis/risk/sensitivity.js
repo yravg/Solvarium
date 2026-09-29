@@ -58,6 +58,23 @@ export function crucialityTornado(r, top = 6) {
   return r.events.slice().sort((a, b) => b.cruciality - a.cruciality).slice(0, top);
 }
 
+// Cost tornado: Pearson correlation of each activity's sampled duration and each risk event's firing
+// with total cost, ranked by |r|. Returns [{ id, name, kind: 'activity' | 'event', r }]; [] without cost.
+export function costTornado(r, top = 6) {
+  if (!r.hasCost) return [];
+  const n = r.iterations, c = r.cost, cm = c.reduce((a, b) => a + b, 0) / n;
+  const cs = Math.sqrt(c.reduce((a, b) => a + (b - cm) ** 2, 0) / n);
+  const E = r.events.length;
+  const ev = r.events.map((e, k) => {
+    let f = 0, fc = 0;
+    for (let i = 0; i < n; i++) if (r.firedBits[i * E + k]) { f++; fc += c[i]; }
+    const p = f / n, sd = Math.sqrt(p * (1 - p));
+    return { id: e.id, name: e.id, kind: 'event', r: sd > 0 && cs > 0 ? (fc / n - p * cm) / (sd * cs) : 0 };
+  });
+  const acts = r.durStats.map(d => ({ id: d.id, name: r.names ? r.names[d.id] : d.id, kind: 'activity', r: d.costCorr || 0 }));
+  return [...acts, ...ev].filter(x => x.r !== 0).sort((a, b) => Math.abs(b.r) - Math.abs(a.r)).slice(0, top);
+}
+
 // Driving paths grouped over iterations. Remaining = working days from the path's first start to its end;
 // det. TF = smallest deterministic float on the path in working days. Hidden critical = TF > 0 and index ≥ 5%.
 export function pathTable(r, top = 4) {

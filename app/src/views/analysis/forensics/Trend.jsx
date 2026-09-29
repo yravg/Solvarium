@@ -120,6 +120,13 @@ export default function Trend({ ctx }) {
             </div>
           ))}
         </div>
+        {s.entered && sel > 0 ? <div className="r" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'baseline', padding: '5px 10px', borderTop: '1px solid #E6DCC8' }} data-testid="fx-trend-cp-changes">
+          <span className="lbl">{tr('forensics.cp_changes_since', { label: s.label, prev: P[sel - 1].label })}</span>
+          {!s.entered.length && !s.left.length ? <span className="cap">{tr('forensics.cp_no_change')}</span> : null}
+          {s.entered.map(x => <span key={'e' + x.id} className="tag sm bad" title={x.name}>+ {x.id}</span>)}
+          {s.left.map(x => <span key={'l' + x.id} className="tag sm ok" title={x.name}>− {x.id}</span>)}
+          {s.entered.length || s.left.length ? <span className="cap">{tr('forensics.cp_entered_left', { e: s.entered.length, l: s.left.length })}</span> : null}
+        </div> : null}
         <div className="foot"><span>{tr('forensics.planned_baseline_finishes_before_the', { basis: t.basis })}</span></div>
       </div>
     </div>

@@ -135,6 +135,7 @@ export function run(prep, opts = {}) {
   const critCount = {}; for (const id of prep.live) critCount[id] = 0;
   const dSum = new Float64Array(modelled.length), dSq = new Float64Array(modelled.length);
   const dxT = new Float64Array(modelled.length); // Σ dur·finish for the SSI correlation sign check
+  const dxC = new Float64Array(modelled.length); // Σ dur·cost for the cost tornado correlation
   const mergeEs = merges.map(() => new Int32Array(N));
   const paths = new Map(); // key → { acts, count }
   const pathOf = new Int32Array(N);
@@ -208,6 +209,7 @@ export function run(prep, opts = {}) {
       }
       costRisk[it] = evCost; costTime[it] = ct; costFixed[it] = cf;
       cost[it] = evCost + ct + cf;
+      for (let i = 0; i < modelled.length; i++) dxC[i] += dur[i] * cost[it];
     }
     if ((it + 1) % every === 0 || it === N - 1) {
       const done = it + 1;
@@ -221,6 +223,9 @@ export function run(prep, opts = {}) {
   const tF = Array.from(finish[0], f => wdBefore(defCal, f));
   const tMean = tF.reduce((a, b) => a + b, 0) / n;
   const tSd = Math.sqrt(tF.reduce((a, b) => a + (b - tMean) ** 2, 0) / n);
+  const cMean = cost.reduce((a, b) => a + b, 0) / n, cSd = Math.sqrt(cost.reduce((a, b) => a + (b - cMean) ** 2, 0) / n);
+  // Pearson correlation of a sampled duration with total cost (0 when either does not vary)
+  const costCorr = i => { const sd = sigma(dSum[i], dSq[i]); return sd > 0 && cSd > 0 ? (dxC[i] / n - (dSum[i] / n) * cMean) / (sd * cSd) : 0; };
   return {
     ok: true, iterations: N, seed, correlation: useCorr && nGroups > 0, rc: !!opts.rc,
     tracked, finish: finish.map(a => Array.from(a)), cost: Array.from(cost), costParts: { risk: Array.from(costRisk), time: Array.from(costTime), fixed: Array.from(costFixed) }, hasCost: costItems.length > 0 || events.some(e => e.cost),
@@ -229,7 +234,7 @@ export function run(prep, opts = {}) {
     firedBits: Array.from(fired),
     branches: branches.map((b, k) => ({ id: b.id, fired: branchFired[k] })),
     crit: Object.fromEntries(Object.entries(critCount).map(([id, c]) => [id, c / n])),
-    durStats: modelled.map((id, i) => ({ id, mean: dSum[i] / n, sd: sigma(dSum[i], dSq[i]) })),
+    durStats: modelled.map((id, i) => ({ id, mean: dSum[i] / n, sd: sigma(dSum[i], dSq[i]), costCorr: costCorr(i) })),
     projSdWd: tSd,
     paths: [...paths.values()].sort((a, b) => b.count - a.count).map(p => ({ acts: p.acts, index: p.count / n })),
     pathOf: Array.from(pathOf),
