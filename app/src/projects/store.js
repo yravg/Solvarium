@@ -318,10 +318,15 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
     // Read-only portfolio (T-56-08): one snapshot per project (shape: src/portfolio/schema.js), built from its
     // latest TREND_MAX versions. A project that cannot be read becomes a failed snapshot and is listed in
     // `failures`; the others still load. sim(row) → { p80, exposure } | null supplies Monte Carlo results.
-    async portfolio({ sim } = {}) {
+    // onProgress(done, total) is called after each project (the screen shows the count); force skips the cache.
+    async portfolio({ sim, onProgress, force = false } = {}) {
       const rows = read().projects.filter(p => p.kind !== 'catalog'), old = readPf(), all = {};
       for (const row of rows) if (old[row.id]) all[row.id] = old[row.id]; // deleted projects drop out of the cache
-      const snapshots = rows.map(row => cachedSnapshot(row, sim, all, false));
+      const snapshots = [];
+      for (const row of rows) {
+        snapshots.push(cachedSnapshot(row, sim, all, force));
+        if (onProgress) { onProgress(snapshots.length, rows.length); await new Promise(res => setTimeout(res, 0)); }
+      }
       writePf(all);
       return { snapshots, failures: snapshots.filter(s => s.error).map(s => ({ projectId: s.projectId, name: s.name, error: s.error })) };
     },

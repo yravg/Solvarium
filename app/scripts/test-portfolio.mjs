@@ -61,6 +61,8 @@ console.log('store portfolio API');
   await s.deleteProject(c.id, 'TWO');
   const after = await s.portfolio();
   ok(after.snapshots.length === 2 && !cache()[c.id], 'deleting a project drops it from the list and the cache');
+  const seen = []; await s.portfolio({ force: true, onProgress: (d, n) => seen.push(d + '/' + n) });
+  ok(seen.join() === '1/2,2/2', 'progress count per project: ' + seen.join(' '));
   m.setItem(PF, '{broken');
   ok((await s.portfolio()).snapshots.length === 2, 'a corrupt cache is ignored and rebuilt'); }
 
