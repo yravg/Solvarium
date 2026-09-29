@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Th, Mark, Tag, Head, Ref, Cite, download } from './bits.jsx';
 import { useReport } from './useReport.js';
 import { PACKS, execHtml, dcmaHtml, dcmaIds, forensicHtml, forensicIds, workbook, riskHtml, trace as traceOf, svgOf } from '../../../analysis/reports/pack.js';
-import { sourceBlock } from '../../../analysis/reports/manifest.js';
+import { sourceBlock, recentExports } from '../../../analysis/reports/manifest.js';
 import { HALFSTEP_KIND } from '../../../analysis/forensics/halfStep.js';
 import { answerAnalysis } from '../../../agent/analysisTools.js';
 import { latestCutoff } from '../../../projects/store.js';
@@ -49,15 +49,29 @@ const wdS = (x) => (x == null ? '—' : x + ' wd');
 const bag = (ctx) => ctx.an.reports || {};
 
 // ---------------------------------------------------------------- report pack
+// What each report needs before it can run → the missing-requirement message, or null.
+const DEMO_REVS = ['rev 05', 'rev 06', 'rev 07'];
+function needOf(key, R) {
+  if (!R.real) return null;
+  if (!R.F) return tr('reports.needs_a_solving_schedule');
+  if (key === 'forensic' && !R.F.attr) return tr('reports.needs_a_second_revision');
+  if (key === 'risk' && !R.sim) return tr('reports.run_monte_carlo_first');
+  return null;
+}
 function PackPanel({ ctx, R }) {
   const b = bag(ctx);
   const pick = b.pack || 'exec';
+  const [recent, setRecent] = useState(() => recentExports().list());
+  const need = needOf(pick, R);
   const logoRef = useRef(null);
   const set = (patch) => ctx.setAn('reports', patch);
   const st = R.st;
   const generate = () => {
     if (!R.real) return ctx.toast(tr('reports.demo_open_your_own_project_to_generate'));
     if (!R.F) return ctx.toast(tr('reports.the_schedule_does_not_solve', { error: R.error }));
+    if (need) return ctx.toast(need);
+    const file = { exec: '-summary.html', workbook: '-workbook.xlsx', dcma: '-dcma.html', forensic: '-forensic.html', risk: '-risk.html' }[pick];
+    const log = () => setRecent(recentExports().add({ report: pick, name: base + file, projectCode: (R.row && R.row.code) || ctx.meta.name, revision: ctx.meta.rev, parity: st.parityOk ? 'Passed' : ctx.parity && ctx.parity.state && ctx.parity.state !== 'idle' ? 'Failed' : 'Not run' }));
     const base = (ctx.meta.name || 'project').replace(/\W+/g, '-') + '-' + String(ctx.meta.rev).replace(/\W+/g, '');
     const withLogo = (html) => (b.logo ? html.replace('<body>', `<body><img src="${b.logo}" alt="" style="max-height:48px">`) : html);
     const row = ctx.store && (ctx.store.rows || []).find(r => r.id === ctx.store.openId);
@@ -72,6 +86,7 @@ function PackPanel({ ctx, R }) {
       if (!h) return ctx.toast(tr('reports.needs_a_second_revision'));
       download(base + '-forensic.html', withLogo(h), 'text/html');
     }
+    log();
     ctx.toast(tr('reports.generated', { name: PACKS.find(p => p.key === pick).name }));
   };
   const chart = () => {
@@ -88,6 +103,14 @@ function PackPanel({ ctx, R }) {
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
       <Head label={tr('reports.report_pack')} cap={tr('reports.pick_one')} />
+      <div style={{ padding: '10px 12px 0', display: 'grid', gridTemplateColumns: '72px minmax(0, 1fr) auto', gap: 8, alignItems: 'center' }}>
+        <span className="lbl">{tr('reports.revision')}</span>
+        <select data-testid="pack-revision" value={R.real ? R.cid || '' : DEMO_REVS[DEMO_REVS.length - 1]} onChange={e => (R.real && R.row ? ctx.store.open(R.row, e.target.value) : ctx.toast(tr('reports.demo_revision')))}
+          className="mono" style={{ height: 26, fontSize: 11, borderRadius: 6, border: '1px solid #D8CDB8', background: '#FFFDF6', minWidth: 0 }}>
+          {R.real ? (R.cuts || []).map(c => <option key={c.id} value={c.id}>{c.label} · {c.cutoff_date}</option>) : DEMO_REVS.map(r => <option key={r} value={r}>{r}</option>)}
+        </select>
+        <Tag kind={st.parityOk ? 'ok' : 'warn'} style={{ height: 20, fontSize: 9.5 }}>{tr('reports.parity_2', { v0: st.parityOk ? 'passed' : tr('reports.not_passed') })}</Tag>
+      </div>
       <div style={{ padding: '10px 12px 0', display: 'flex', flexDirection: 'column', gap: 6 }}>
         {PACKS.map(p => {
           const on = p.key === pick;
@@ -98,6 +121,7 @@ function PackPanel({ ctx, R }) {
               <b style={{ fontSize: 12.5, fontWeight: on ? 700 : 600 }}>{p.name}</b>
               <span className="mono" style={{ fontSize: 9.5, color: '#5C6B60' }}>{p.fmt}</span>
               <span /><span style={{ fontSize: 10.5, color: 'var(--muted)' }}>{p.desc}</span><span />
+              {needOf(p.key, R) ? <><span /><span data-testid={'pack-need-' + p.key} style={{ fontSize: 10.5, color: '#B4451F' }}>{needOf(p.key, R)}</span><span /></> : null}
             </div>
           );
         })}
@@ -119,9 +143,17 @@ function PackPanel({ ctx, R }) {
           <span style={{ color: 'var(--muted)' }}>{tr('reports.generated_2')}</span><span>{st.generated}</span>
         </div>
       </div>
+      <div style={{ padding: '12px 12px 0' }} data-testid="pack-recent">
+        <div className="lbl" style={{ marginBottom: 5 }}>{tr('reports.recent_exports')}</div>
+        {recent.length ? recent.slice(0, 5).map((e, i) => (
+          <div key={i} className="mono" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 8, fontSize: 10.5, color: e.ok ? '#3E4B41' : '#B4451F', padding: '2px 0', borderBottom: '1px solid #F0E8D8' }}>
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.ok ? e.name : e.report + ' · ' + e.error}</span><span style={{ color: 'var(--muted)' }}>{e.revision} · {fmtDmyHm(Date.parse(e.at))}</span>
+          </div>
+        )) : <span className="cap">{tr('reports.no_exports_yet')}</span>}
+      </div>
       <div style={{ flexGrow: 1 }} />
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '10px 12px 12px' }}>
-        <button className="btn ink sm" type="button" data-testid="pack-generate" onClick={generate}>{tr('reports.generate')}</button>
+        <button className="btn ink sm" type="button" data-testid="pack-generate" disabled={!!need} title={need || undefined} onClick={generate}>{tr('reports.generate')}</button>
         <div style={{ flexGrow: 1 }} />
         <button className="btn ghost sm" type="button" onClick={chart}>{tr('reports.chart_svg')}</button>
       </div>

@@ -3596,7 +3596,7 @@ export default class App extends React.Component {
       setAn: (area, patch) => this.setState(s => { const prev = s.an[area] || {}; return { an: { ...s.an, [area]: { ...prev, ...(typeof patch === 'function' ? patch(prev) : patch) } } }; }),
       toast: (text) => this.toastUndo(text),
       showInGantt: this.showInGantt, pushUpdate: (kind, title, detail) => this.pushUpdate(kind, title, detail),
-      store: this.projApi ? { api: this.projApi, rows: st.projRows, open: this.projGo, reload: () => this.projLoad(), openId: c && c.proj ? c.proj.id : null } : null,
+      store: this.projApi ? { api: this.projApi, rows: st.projRows, open: this.projGo, reload: () => this.projLoad(), openId: c && c.proj ? c.proj.id : null, openCutoffId: c && c.proj ? c.proj.cutoffId : null } : null,
     });
   }
 
