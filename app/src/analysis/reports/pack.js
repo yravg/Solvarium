@@ -1,0 +1,182 @@
+// F37 report pack, F38 cited narrative + activity trace, F39 crash-to-least-cost proposal.
+// Plain JS over engine output: screens and the agent tools call the same functions.
+// Every sentence carries a cite "<module> · <revision>"; nothing here writes to the project.
+import { runDcma, dcmaHealthScore, dcmaSummary, buildHealthReportMd } from '../../agent/dcma.js';
+import { writeXlsx } from '../forensics/xlsx.js';
+import { CATEGORIES, isoAdd, dmy } from './portfolio.js';
+import { fmtDmyHm } from './plan.js';
+
+export const VERSION = 'SchedMate 1.1.0'; // keep equal to package.json "version" (test-analysis-reports checks it)
+export const PACKS = [
+  { key: 'exec', name: 'Executive summary', fmt: 'PDF · HTML', desc: '2 pages · score, slip, P80, top drivers' },
+  { key: 'workbook', name: 'Scheduler workbook', fmt: 'XLSX', desc: 'one sheet per category, activity lists' },
+  { key: 'dcma', name: 'DCMA report', fmt: 'PDF · MD', desc: '14 checks with offending activity IDs' },
+  { key: 'forensic', name: 'Forensic package', fmt: 'PDF', desc: 'diff · windows · half-step · TIA, MIP labels' },
+  { key: 'risk', name: 'Risk package', fmt: 'PDF', desc: 'P-dates, curves, tornados, register' },
+];
+
+// Footer stamp printed on every page.
+export function stamp(meta, parity, now = Date.now()) {
+  const ok = parity && parity.state === 'passed';
+  return {
+    revision: meta.rev + ' · ' + meta.name, rev: meta.rev, dataDate: meta.dataDate,
+    parity: ok ? 'passed · ' + (parity.mismatches || 0) + ' mismatches' : 'not passed' + (parity && parity.state ? ' · ' + parity.state : ''), parityOk: ok,
+    version: VERSION, generated: fmtDmyHm(now),
+  };
+}
+
+// ---------- simulation read-outs (result published by the Risk area into an.risk.result) ----------
+const pctOf = (arr, q) => { const s = Array.from(arr).sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.max(0, Math.ceil(q * s.length) - 1))]; };
+export function simFacts(res, startDate) {
+  if (!res || !res.ok || !res.finish || !res.finish[0]) return null;
+  const f = res.finish[0];
+  const day = (t) => dmy(isoAdd(startDate, Math.max(0, t - 1)));
+  const crit = Object.entries(res.crit || {}).sort((a, b) => b[1] - a[1]);
+  return {
+    p50: day(pctOf(f, 0.5)), p80: day(pctOf(f, 0.8)), p90: day(pctOf(f, 0.9)), p80t: pctOf(f, 0.8),
+    iterations: res.iterations, seed: res.seed, crit, stamp: res.stamp || {},
+  };
+}
+
+// ---------- facts of the open revision ----------
+export function facts(E, project, startDate, prev) {
+  const cpm = E.solveCPM(project);
+  if (!cpm.ok) return { ok: false, error: cpm.error };
+  const findings = runDcma(project, cpm);
+  const cal = project.calendars[project.defaultCal] || Object.values(project.calendars)[0];
+  const wd = (a, b) => (E.wdBetween ? E.wdBetween(cal, Math.min(a, b), Math.max(a, b)) * Math.sign(b - a) : b - a);
+  let prevCpm = null;
+  if (prev && prev.project) { const c = E.solveCPM(prev.project); if (c.ok) prevCpm = c; }
+  const failedBy = {};
+  for (const f of findings) if (f.status !== 'pass') for (const id of f.ids || []) (failedBy[id] = failedBy[id] || []).push(f);
+  const slipOf = (id) => (prevCpm && prevCpm.EF[id] != null && cpm.EF[id] != null ? wd(prevCpm.EF[id], cpm.EF[id]) : null);
+  return {
+    ok: true, cpm, findings, sum: dcmaSummary(findings), score: dcmaHealthScore(findings),
+    finish: dmy(isoAdd(startDate, Math.max(0, cpm.makespan - 1))), finishT: cpm.makespan,
+    slipWd: prevCpm ? wd(prevCpm.makespan, cpm.makespan) : null, prevLabel: prev ? prev.label : null,
+    failedBy, slipOf, cal,
+  };
+}
+
+// Top activities by checks failed, slip since the previous revision and criticality share.
+export function traced(project, F, sim, top = 3) {
+  const critSum = sim ? sim.crit.reduce((s, [, v]) => s + v, 0) : 0;
+  const share = (id) => (sim && critSum ? (sim.crit.find(c => c[0] === id) || [0, 0])[1] / critSum : null);
+  return project.activities.filter(a => a.status !== 'Complete' && a.dur > 0).map(a => ({
+    id: a.id, name: a.name, checks: (F.failedBy[a.id] || []).length, slipWd: F.slipOf(a.id), share: share(a.id),
+    critical: F.cpm.TF[a.id] != null && F.cpm.TF[a.id] <= 0,
+  })).map(r => ({ ...r, rank: r.checks * 2 + Math.max(0, r.slipWd || 0) + (r.share || 0) * 10 + (r.critical ? 1 : 0) }))
+    .sort((x, y) => y.rank - x.rank).slice(0, top);
+}
+
+// Cited narrative. Each line { text, cite }. Sections: Quality, Progress and slip, Risk, Benchmark.
+export function narrative(project, meta, F, sim) {
+  const rev = meta.rev;
+  const fails = F.findings.filter(f => f.status === 'fail'), warns = F.findings.filter(f => f.status === 'warn');
+  const q = [{ text: `Schedule quality scores ${F.score}: ${F.sum.pass} of ${F.findings.length} DCMA checks pass, ${F.sum.warn} warn, ${F.sum.fail} fail.`, cite: 'Quality · ' + rev }];
+  for (const f of [...fails, ...warns].slice(0, 2)) q.push({ text: `${f.title}: ${f.message}${f.ids && f.ids.length ? ' (' + f.ids.slice(0, 3).join(', ') + (f.ids.length > 3 ? ' and ' + (f.ids.length - 3) + ' more' : '') + ')' : ''}.`.replace(/\.\.$/, '.'), cite: 'DCMA · ' + rev });
+  const p = [{ text: `The forecast finish is ${F.finish} 17:00.`, cite: 'CPM · ' + rev }];
+  if (F.slipWd != null) p.push({ text: `Since ${F.prevLabel} the finish moved ${F.slipWd > 0 ? '+' : ''}${F.slipWd} wd; responsibility is not assigned.`, cite: 'Compare · ' + F.prevLabel + '→' + rev.replace(/^rev /, '') });
+  else p.push({ text: 'No earlier revision is saved, so slip is not measured.', cite: 'Compare · ' + rev });
+  const r = sim
+    ? [{ text: `The P80 finish is ${sim.p80} (P50 ${sim.p50}, P90 ${sim.p90}) from ${sim.iterations.toLocaleString('en-GB')} iterations, seed ${sim.seed}.`, cite: 'Risk · ' + rev },
+      ...(sim.crit.length ? [{ text: `${sim.crit.slice(0, 3).map(([id]) => id + ' ' + ((project.activities.find(a => a.id === id) || {}).name || '')).join(', ')} rank highest by criticality.`, cite: 'Risk · ' + rev }] : [])]
+    : [{ text: 'No simulation has run on this revision; P-dates are not reported.', cite: 'Risk · not run' }];
+  const b = [{ text: 'No benchmark set is loaded for this project.', cite: 'Benchmark · not run' }];
+  return {
+    title: `${meta.name} · update ${rev}, data date ${meta.dataDate}`,
+    sections: [{ label: 'Quality', lines: q }, { label: 'Progress and slip', lines: p }, { label: 'Risk', lines: r }, { label: 'Benchmark', lines: b }],
+  };
+}
+
+// One activity's trace: what quality, delay and risk say about it.
+export function trace(project, meta, F, sim, id) {
+  const a = project.activities.find(x => x.id === id);
+  if (!a) return null;
+  const fs = F.failedBy[id] || [];
+  const slip = F.slipOf(id);
+  const critIdx = sim ? (sim.crit.find(c => c[0] === id) || [0, 0])[1] : null;
+  const rank = sim ? sim.crit.findIndex(c => c[0] === id) + 1 : 0;
+  const t = traced(project, F, sim, project.activities.length).find(r => r.id === id);
+  return {
+    id, name: a.name, checks: fs.length, slipWd: slip, projSlipWd: F.slipWd, share: t ? t.share : null,
+    lines: [
+      { label: 'Quality', text: fs.length ? fs.map(f => f.title).join(' · ') : 'No DCMA check flags this activity', cite: 'DCMA · ' + meta.rev },
+      { label: 'Delay', text: `Finish ${dmy(isoAdd(meta.startDate, Math.max(0, F.cpm.EF[id] - 1)))} · total float ${F.cpm.TF[id]} d${slip != null ? ' · moved ' + (slip > 0 ? '+' : '') + slip + ' wd since ' + F.prevLabel : ''} · responsibility not assigned`, cite: 'CPM · ' + meta.rev },
+      { label: 'Risk', text: sim ? `Criticality index ${critIdx.toFixed(2)}${rank ? ' · rank ' + rank + ' of ' + sim.crit.length : ''}` : 'Simulation not run', cite: sim ? `Risk · ${sim.iterations.toLocaleString('en-GB')} it · seed ${sim.seed} · ${meta.rev}` : 'Risk · not run' },
+    ],
+  };
+}
+
+// ---------- exports ----------
+const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const footerHtml = (st) => `<footer>${esc(st.rev)} · DD ${esc(st.dataDate)} · parity ${esc(st.parity)} · ${esc(st.version)} · generated ${esc(st.generated)}</footer>`;
+const page = (title, body, st, recipient) => `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>
+body{font:13px/1.55 system-ui,sans-serif;color:#16261F;max-width:760px;margin:24px auto;padding:0 16px}h1{font-size:20px}h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#14332C;margin:18px 0 4px}
+.cite{font:10px monospace;border:1px solid #D8CDB8;border-radius:4px;padding:0 5px;margin-left:4px;color:#5C6B60;white-space:nowrap}table{border-collapse:collapse;width:100%;font-size:12px}td,th{border-bottom:1px solid #EAE0CC;padding:3px 6px;text-align:left}
+footer{margin-top:24px;border-top:2px solid #14332C;padding-top:6px;font:10px monospace;color:#5C6B60}@media print{footer{position:fixed;bottom:0}}</style></head><body>
+${recipient ? `<p style="color:#8A8264">For: ${esc(recipient)}</p>` : ''}${body}${footerHtml(st)}</body></html>`;
+
+export function execHtml(nar, rows, st, recipient) {
+  const body = `<h1>${esc(nar.title)}</h1>` + nar.sections.map(s => `<h2>${esc(s.label)}</h2><p>${s.lines.map(l => `${esc(l.text)}<span class="cite">${esc(l.cite)}</span>`).join(' ')}</p>`).join('')
+    + `<h2>Activities driving quality, delay and exposure</h2><table><tr><th>ID</th><th>Activity</th><th>Checks failed</th><th>Slip</th><th>Share</th></tr>${rows.map(r => `<tr><td>${esc(r.id)}</td><td>${esc(r.name)}</td><td>${r.checks}</td><td>${r.slipWd == null ? '—' : r.slipWd + ' wd'}</td><td>${r.share == null ? 'not run' : Math.round(r.share * 100) + '%'}</td></tr>`).join('')}</table>`;
+  return page(nar.title, body, st, recipient);
+}
+export function dcmaMd(project, F, st) {
+  return buildHealthReportMd(project, F.cpm, F.findings) + `\n---\n${st.rev} · DD ${st.dataDate} · parity ${st.parity} · ${st.version} · generated ${st.generated}\n`;
+}
+export function workbook(project, F, st) {
+  const byId = new Map(F.findings.map(f => [f.id, f]));
+  const sheets = [{ name: 'Summary', rows: [['Project', project.name || ''], ['Revision', st.rev], ['Data date', st.dataDate], ['Parity', st.parity], ['Score', F.score], ['Pass', F.sum.pass], ['Warn', F.sum.warn], ['Fail', F.sum.fail], ['Version', st.version], ['Generated', st.generated]] }];
+  for (const [cat, ids] of Object.entries(CATEGORIES)) {
+    const rows = [['Check', 'Status', 'Metric', 'Threshold', 'Message', 'Activity IDs']];
+    for (const id of ids) { const f = byId.get(id); if (f) rows.push([f.title, f.status, f.metric ?? '', f.threshold ?? '', f.message, (f.ids || []).join(' ')]); }
+    sheets.push({ name: cat[0].toUpperCase() + cat.slice(1), rows });
+  }
+  sheets.push({ name: 'Activities', rows: [['ID', 'Name', 'WBS', 'Duration', 'Status', 'ES', 'EF', 'Total float', 'Checks failed'],
+    ...project.activities.map(a => [a.id, a.name, a.wbs || '', a.dur, a.status || '', F.cpm.ES[a.id] ?? '', F.cpm.EF[a.id] ?? '', F.cpm.TF[a.id] ?? '', (F.failedBy[a.id] || []).map(f => f.title).join(' · ')])] });
+  return writeXlsx(sheets);
+}
+export function riskHtml(project, meta, sim, st) {
+  if (!sim) return null;
+  const body = `<h1>Risk package · ${esc(meta.name)}</h1><h2>P-dates</h2><table><tr><th>P50</th><th>P80</th><th>P90</th><th>Iterations</th><th>Seed</th></tr><tr><td>${sim.p50}</td><td>${sim.p80}</td><td>${sim.p90}</td><td>${sim.iterations}</td><td>${sim.seed}</td></tr></table>`
+    + `<h2>Criticality</h2><table><tr><th>ID</th><th>Activity</th><th>Index</th></tr>${sim.crit.slice(0, 15).map(([id, v]) => `<tr><td>${esc(id)}</td><td>${esc((project.activities.find(a => a.id === id) || {}).name)}</td><td>${v.toFixed(2)}</td></tr>`).join('')}</table>`;
+  return page('Risk package', body, st);
+}
+
+// Chart → SVG: serialise the first <svg> in a DOM node.
+export function svgOf(node) {
+  const svg = node && node.querySelector('svg');
+  if (!svg) return null;
+  const c = svg.cloneNode(true); c.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  return new XMLSerializer().serializeToString(c);
+}
+
+// ---------- F39 crash to least cost (a proposal; nothing is applied) ----------
+// crash: [{ id, maxCutWd, slope }] (slope = cost per wd). Greedy: shorten the cheapest critical activity by 1 wd,
+// re-solve, repeat until the finish stops moving or targetWd is reached.
+// ponytail: single-activity greedy steps; parallel critical paths need a min-cut step, add when a crash stalls.
+export function crashLeastCost(E, project, crash, targetWd = Infinity) {
+  const base = E.solveCPM(project);
+  if (!base.ok) return { ok: false, error: base.error };
+  const left = new Map(crash.filter(c => c.maxCutWd > 0 && c.slope != null).map(c => [c.id, { ...c, left: c.maxCutWd }]));
+  let p = project, cpm = base, cost = 0;
+  const cuts = {}, steps = [];
+  while (steps.length < targetWd) {
+    const cand = [...left.values()].filter(c => c.left > 0 && cpm.TF[c.id] != null && cpm.TF[c.id] <= 0).sort((a, b) => a.slope - b.slope);
+    let moved = false;
+    for (const c of cand) {
+      const q = { ...p, activities: p.activities.map(a => (a.id === c.id ? { ...a, dur: a.dur - 1, remain: a.remain != null ? Math.max(0, a.remain - 1) : a.remain } : a)) };
+      const n = E.solveCPM(q);
+      if (!n.ok || n.makespan >= cpm.makespan) continue;
+      p = q; cpm = n; c.left--; cost += c.slope; cuts[c.id] = (cuts[c.id] || 0) + 1;
+      steps.push({ id: c.id, finish: n.makespan, cost }); moved = true; break;
+    }
+    if (!moved) break;
+  }
+  return {
+    ok: true, before: base.makespan, after: cpm.makespan, cost, steps,
+    cuts: Object.entries(cuts).map(([id, wd]) => ({ id, name: (project.activities.find(a => a.id === id) || {}).name, wd })),
+    project: p,
+  };
+}
