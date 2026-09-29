@@ -131,6 +131,27 @@ ok(run.mip === 'MIP 3.7' && run.rows.length === 2 && run.rows[1].sum === run.row
 const pack = TIA.tiaPackHtml(run, 'TIA');
 ok(/<table>/.test(pack) && !/[$€£]|\bIDR\b|\bUSD\b|\brate\b/i.test(pack.replace(/<style>.*<\/style>/s, '')), 'TIA pack is printable HTML with no currency in the days table');
 
+console.log('T-34-06 TIA store');
+{
+  const { createStore } = await import('../src/projects/store.js');
+  const S = createStore({ E, fetchText: async () => '' });
+  const pr = await S.createProject({ project: riverside(), cutoff_date: '2024-07-15' });
+  const c1 = pr.cutoffs[0].id;
+  const t = TIA.tiaStore('p' + pr.id, { store: S, cid: c1 });
+  const ev2 = { ...ev, id: 'EV-05', date: '2024-08-15' };
+  ok(t.saveEvents([ev, ev2]) && t.events().map(e => e.id).join() === ev.id + ',EV-05' && t.events()[0].fragnet.acts.length === ev.fragnet.acts.length, 'events with their fragnets saved as version records');
+  ok(t.saveEvent({ ...ev2, title: 'Late access' }) && t.events().find(e => e.id === 'EV-05').title === 'Late access' && t.events().length === 2, 'saveEvent updates one event in place');
+  ok(t.deleteEvent(ev.id) && t.events().map(e => e.id).join() === 'EV-05', 'deleteEvent removes one event');
+  const a = t.saveAnalysis(run, { name: 'Two windows', mode: 'sequential', milestones: ['A1300'], at: '2024-09-01T10:00:00Z' });
+  ok(a.id === 1 && a.events.join() === ev.id + ',EV-05' && a.rows.length === 3 && a.total === run.rows[1].sum && t.analyses().length === 1, 'analysis saved with events, rows and running total');
+  const v2 = await S.saveVersion(c1, { cutoff_date: '2024-08-19' });
+  const t2 = TIA.tiaStore('p' + pr.id, { store: S, cid: v2.id });
+  ok(t2.events().map(e => e.id).join() === 'EV-05' && t2.analyses().length === 0, 'next version carries the events, not the analyses');
+  ok(t.deleteAnalysis(1) && t.analyses().length === 0, 'deleteAnalysis');
+  const loose = TIA.tiaStore('no-store');
+  ok(loose.events().length === 0 && loose.saveAnalysis(run).id === 1 && loose.analyses().length === 1, 'without a store version: library fallback, analyses kept in memory');
+}
+
 console.log('F18 EoT register');
 const ms = { id: 'M060', name: 'Handover', contract: '2024-11-29', claims: [
   { ev: 'EV-01', claimed: 2, awarded: 2, notice: 'N-002' }, { ev: 'EV-02', claimed: 2, awarded: 2, notice: 'N-004' },
