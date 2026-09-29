@@ -3,6 +3,7 @@
 //   parseXER(text)                 -> { header, tables }          generic, lossless
 //   xerToProject(textOrParsed, o)  -> { project, meta }           engine project model
 //   projectToXER(project, res, o)  -> string                      hardened toXER
+//   writeBackXER(xer, project, o)  -> string                      status, actuals, calendars, options (F03)
 //   roundTrip(text, o)             -> diff report
 //   decodeXERBytes(bytes)          -> string (utf-8 → cp1252 / cp1251 / gb18030 fallback)
 //
@@ -371,7 +372,131 @@ export function projectToXER(project, res, opts = {}) {
     const S = {}, F = {}; for (const a of project.activities) { S[a.id] = 0; F[a.id] = a.dur; }
     r = Object.assign({ ok: true, S, F, makespan: Math.max(0, ...Object.values(F)) }, res || {});
   }
-  return toXER(project, r, opts);
+  const out = toXER(project, r, opts);
+  return opts.fidelity === false ? out : writeBackXER(out, project, opts); // opts.source = imported XER text, opts.taskIdMap = meta.taskIdMap
+}
+
+// ------------------------------------------------------------ write-back fidelity (F03)
+// writeBackXER(xer, project, { source }) patches an engine export so P6 keeps what the day grid
+// cannot hold: status, actuals and remaining work; each calendar's own hours and exceptions;
+// the source file's minute-level durations, lags, shifts and scheduling options (source = the
+// imported XER text). Values the planner did not change are copied verbatim from the source.
+export function writeXER(px) {
+  const L = [px.header.raw];
+  for (const [name, t] of Object.entries(px.tables)) {
+    L.push('%T\t' + name, '%F\t' + t.fields.join('\t'));
+    for (const r of t.rows) L.push('%R\t' + t.fields.map(f => String(r[f] == null ? '' : r[f]).replace(/[\t\r\n]/g, ' ')).join('\t'));
+  }
+  L.push('%E');
+  return L.join('\r\n');
+}
+const EPOCH_UTC = Date.UTC(1899, 11, 30);
+const hhmmOf = (h) => String(Math.floor(h) % 24).padStart(2, '0') + ':' + String(Math.round((h % 1) * 60)).padStart(2, '0');
+const p6Stamp = (ms, hh) => { const d = new Date(ms); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0') + ' ' + hh; };
+export function writeBackXER(xer, project, opts = {}) {
+  const px = typeof xer === 'string' ? parseXER(xer) : xer;
+  const src = opts.source ? (typeof opts.source === 'string' ? parseXER(opts.source) : opts.source) : null;
+  const S = (n) => (src && src.tables[n] && src.tables[n].rows) || [];
+  const T = (n) => px.tables[n] || (px.tables[n] = { fields: [], rows: [] });
+  const field = (t, f) => { if (!t.fields.includes(f)) t.fields.push(f); };
+  const projRow = T('PROJECT').rows[0];
+  const d0 = parseP6Date(projRow.plan_start_date); // day 0 of the export
+  const day0 = Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth(), d0.getUTCDate());
+  const dayMs = (i) => day0 + i * 86400000;
+  const srcProj = src ? (S('PROJECT').find(p => p.export_flag === 'Y') || S('PROJECT')[0]) : null;
+  const srcCal = {}; for (const c of S('CALENDAR')) srcCal[c.clndr_id] = c;
+
+  // calendars: rows follow Object.keys(project.calendars) order (engine toXER)
+  const calRows = T('CALENDAR').rows, calKeys = Object.keys(project.calendars || {});
+  const calRowOf = {}; const hpdOf = {};
+  calKeys.forEach((k, i) => {
+    const cal = project.calendars[k], row = calRows[i]; if (!row) return;
+    calRowOf[k] = row;
+    const hpd = hpdOf[k] = cal.hoursPerDay > 0 ? cal.hoursPerDay : num(row.day_hr_cnt, 8);
+    const s = cal.p6Id != null ? srcCal[cal.p6Id] : null;
+    if (s) { for (const f of ['day_hr_cnt', 'week_hr_cnt', 'month_hr_cnt', 'year_hr_cnt', 'clndr_data']) row[f] = s[f]; return; }
+    const week = cal.week || [1, 1, 1, 1, 1, 0, 0];
+    const h0 = hpd >= 24 ? '00:00' : '08:00', h1 = hpd >= 24 ? '00:00' : hhmmOf(8 + hpd);
+    const shift = '(0||0(s|' + h0 + '|f|' + h1 + ')())';
+    const p6 = [week[6], week[0], week[1], week[2], week[3], week[4], week[5]];
+    const days = p6.map((w, j) => '(0||' + (j + 1) + '()(' + (w ? shift : '') + '))').join('');
+    const exc = [];
+    const n = Math.min((cal.isWork || []).length, 40000);
+    for (let t = 0; t < n; t++) {
+      const w = week[((cal.day0 || 0) + t) % 7] ? 1 : 0;
+      if ((cal.isWork[t] ? 1 : 0) === w) continue;
+      const serial = Math.round((dayMs(t) - EPOCH_UTC) / 86400000);
+      exc.push('(0||' + exc.length + '(d|' + serial + ')(' + (cal.isWork[t] ? shift : '') + '))');
+    }
+    row.day_hr_cnt = hpd; row.week_hr_cnt = hpd * week.filter(Boolean).length;
+    row.clndr_data = '(0||CalendarData()((0||DaysOfWeek()(' + days + '))(0||Exceptions()(' + exc.join('') + '))))';
+  });
+  const defCal = project.defaultCal;
+  const hpd = (k) => hpdOf[k] || hpdOf[defCal] || 8;
+  const shiftStart = (k) => (hpd(k) >= 24 ? '00:00' : '08:00');
+  const shiftEnd = (k) => (hpd(k) >= 24 ? '23:59' : hhmmOf(8 + hpd(k)));
+
+  // tasks: status, actuals, remaining, per-calendar hours; untouched source values kept verbatim
+  const srcTaskById = {}; for (const t of S('TASK')) srcTaskById[t.task_id] = t;
+  const srcByCode = {};
+  if (opts.taskIdMap) for (const [tid, id] of Object.entries(opts.taskIdMap)) if (srcTaskById[tid]) srcByCode[id] = srcTaskById[tid];
+  else for (const t of S('TASK')) srcByCode[t.task_code] = t;
+  const task = T('TASK');
+  for (const f of ['act_start_date', 'act_end_date', 'restart_date', 'reend_date']) field(task, f);
+  const actOf = {}; for (const a of project.activities) actOf[a.id] = a;
+  const codeOfTaskId = {};
+  for (const row of task.rows) {
+    const a = actOf[row.task_code]; codeOfTaskId[row.task_id] = row.task_code; if (!a) continue;
+    const k = a.cal && project.calendars[a.cal] ? a.cal : defCal, h = hpd(k), s = srcByCode[a.id];
+    const st = a.status === 'Complete' ? 'TK_Complete' : a.status === 'Active' ? 'TK_Active' : 'TK_NotStart';
+    const remDays = st === 'TK_Complete' ? 0 : st === 'TK_Active' ? (a.remain != null ? a.remain : a.dur) : a.dur;
+    const same = (hours, days) => hours !== '' && hours != null && Math.round(num(hours) / h) === days;
+    row.status_code = st;
+    row.target_drtn_hr_cnt = s && same(s.target_drtn_hr_cnt, a.dur) ? s.target_drtn_hr_cnt : h * a.dur;
+    row.remain_drtn_hr_cnt = s && same(s.remain_drtn_hr_cnt, remDays) ? s.remain_drtn_hr_cnt : h * remDays;
+    if (s && s.task_type) row.task_type = s.task_type;
+    if (s && s.phys_complete_pct != null) row.phys_complete_pct = s.phys_complete_pct;
+    else row.phys_complete_pct = st === 'TK_Complete' ? 100 : 0;
+    row.act_start_date = row.act_end_date = '';
+    if (st !== 'TK_NotStart') {
+      const sa = s && parseP6Date(s.act_start_date);
+      row.act_start_date = sa && Math.round((Date.UTC(sa.getUTCFullYear(), sa.getUTCMonth(), sa.getUTCDate()) - day0) / 86400000) === a.actStart ? s.act_start_date : p6Stamp(dayMs(a.actStart || 0), shiftStart(k));
+    }
+    if (st === 'TK_Complete') {
+      const fa = s && parseP6Date(s.act_end_date);
+      const fin = a.actFinish != null ? a.actFinish : (a.actStart || 0) + a.dur;
+      const fIdx = fa ? Math.round((Date.UTC(fa.getUTCFullYear(), fa.getUTCMonth(), fa.getUTCDate()) - day0) / 86400000) + (fa.getUTCHours() + fa.getUTCMinutes() > 0 ? 1 : 0) : null;
+      row.act_end_date = fa && fIdx === fin ? s.act_end_date : fin > (a.actStart || 0) ? p6Stamp(dayMs(fin - 1), shiftEnd(k)) : p6Stamp(dayMs(fin), shiftStart(k));
+    }
+  }
+
+  // lags on the lag calendar in hours; unchanged source lags verbatim
+  const srcLag = {};
+  const srcCode = {}; for (const [id, t] of Object.entries(srcByCode)) srcCode[t.task_id] = id;
+  for (const r of S('TASKPRED')) if (srcCode[r.task_id] && srcCode[r.pred_task_id]) srcLag[srcCode[r.pred_task_id] + '|' + srcCode[r.task_id] + '|' + (r.pred_type || 'PR_FS')] = r.lag_hr_cnt;
+  const lagRule = (S('SCHEDOPTIONS')[0] || {}).sched_calendar_on_relationship_lag || 'rcal_Successor'; // no options in the file: the importer's default
+  for (const r of T('TASKPRED').rows) {
+    const from = codeOfTaskId[r.pred_task_id], to = codeOfTaskId[r.task_id]; if (!from || !to) continue;
+    const pred = (actOf[to].preds || []).find(p => p.id === from && 'PR_' + (p.type || 'FS') === r.pred_type); if (!pred) continue;
+    const lk = lagRule === 'rcal_24hr' ? null : lagRule === 'rcal_Successor' ? actOf[to].cal : lagRule === 'rcal_Project' ? defCal : actOf[from].cal;
+    const h = lk === null ? 24 : hpd(lk || defCal);
+    const sv = srcLag[from + '|' + to + '|' + r.pred_type];
+    r.lag_hr_cnt = sv != null && Math.round(num(sv) / h) === (pred.lag || 0) ? sv : h * (pred.lag || 0);
+  }
+
+  // project row: data date and the source file's scheduling options
+  const P = T('PROJECT');
+  for (const f of ['last_recalc_date', 'critical_path_type', 'critical_drtn_hr_cnt']) field(P, f);
+  const ddIdx = project.dataDate || 0;
+  const sdd = srcProj && parseP6Date(srcProj.last_recalc_date);
+  projRow.last_recalc_date = sdd && Math.round((Date.UTC(sdd.getUTCFullYear(), sdd.getUTCMonth(), sdd.getUTCDate()) - day0) / 86400000) === ddIdx ? srcProj.last_recalc_date : p6Stamp(dayMs(ddIdx), shiftStart(defCal));
+  if (srcProj) { projRow.critical_path_type = srcProj.critical_path_type || ''; projRow.critical_drtn_hr_cnt = srcProj.critical_drtn_hr_cnt || ''; }
+  const so = src ? (S('SCHEDOPTIONS').find(r => srcProj && r.proj_id === srcProj.proj_id) || S('SCHEDOPTIONS')[0]) : null;
+  if (so) {
+    const fields = Object.keys(so);
+    px.tables.SCHEDOPTIONS = { fields, rows: [{ ...so, proj_id: projRow.proj_id }] };
+  }
+  return writeXER(px);
 }
 
 // ------------------------------------------------------------ round trip
@@ -395,7 +520,7 @@ export function diffProjects(A, B) {
 }
 export function roundTrip(text, opts = {}) {
   const first = xerToProject(text, opts);
-  const xer = projectToXER(first.project, opts.res || null, { start: first.meta.day0, hoursPerDay: opts.hoursPerDay });
+  const xer = projectToXER(first.project, opts.res || null, { start: first.meta.day0, hoursPerDay: opts.hoursPerDay, source: text, taskIdMap: first.meta.taskIdMap });
   const second = xerToProject(xer, {});
   return Object.assign(diffProjects(first.project, second.project), { xer, first, second });
 }
