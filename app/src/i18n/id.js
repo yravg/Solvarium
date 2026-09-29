@@ -311,6 +311,7 @@ export default {
   'forensics.rolling_12_periods': '12 periode bergulir · {v0}',
   'forensics.run_parity': '— jalankan Paritas',
   'forensics.run_period': 'Jalankan periode ▸',
+  'forensics.select_in_gantt': 'Pilih aktivitas ini di Gantt',
   'forensics.variance': 'Selisih',
   'forensics.variance_title': 'Perkiraan selesai aktivitas tertaut terhadap tanggal kontrak saat ini (kontrak + EoT yang diberikan), hari kerja. + = terlambat.',
   'forensics.governing': 'penentu',

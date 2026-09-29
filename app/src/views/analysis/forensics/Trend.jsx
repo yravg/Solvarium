@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import './forensics.css';
 import { usePrepped, projectKey } from './useRevisions.js';
-import { fxCaption } from './Compare.jsx';
+import { fxCaption, showInGantt } from './Compare.jsx';
 import { trendSeries, trendMd, FLOAT_BANDS } from '../../../analysis/forensics/trend.js';
 import { MIP_WINDOW } from '../../../analysis/forensics/windows.js';
 import { loadRegister, contractSelector } from '../../../analysis/forensics/eot.js';
@@ -101,16 +101,17 @@ function FloatBands({ P, sel, pick }) {
     </div>
   );
 }
-function FloatLosers({ P, sel }) {
+function FloatLosers({ P, sel, ctx }) {
   const s = P[sel], prev = P[sel - 1], L = s.losers || [], LG = '64px minmax(0,1fr) 56px 56px 52px';
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }} data-testid="fx-trend-losers">
-      <div className="ph"><span className="lbl">{tr('forensics.float_losers')}</span><span className="cap">{prev ? tr('forensics.float_losers_cap', { label: s.label, prev: prev.label }) : ''}</span></div>
+      <div className="ph"><span className="lbl">{tr('forensics.float_losers')}</span><span className="cap">{prev ? tr('forensics.float_losers_cap', { label: s.label, prev: prev.label }) : ''}</span><div style={{ flexGrow: 1 }} />
+        <button className="btn ghost sm" type="button" disabled={!prev || !L.length} onClick={() => showInGantt(ctx, L.map(x => x.id), tr('forensics.float_losers'))} data-testid="fx-trend-losers-gantt">{tr('forensics.show_in_gantt')}</button></div>
       {!prev ? <div className="r"><span className="cap">{tr('forensics.float_losers_baseline')}</span></div>
         : !L.length ? <div className="r"><span className="cap">{tr('forensics.float_losers_none', { prev: prev.label })}</span></div>
         : <>
           <div className="r h" style={{ gridTemplateColumns: LG }}><span>ID</span><span>{tr('forensics.activity')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.tf_before')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.tf_after')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.tf_loss')}</span></div>
-          {L.map(x => <div key={x.id} className="r" style={{ gridTemplateColumns: LG }}><span className="mono">{x.id}</span><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.name}</span>
+          {L.map(x => <div key={x.id} className="r click" title={tr('forensics.select_in_gantt')} onClick={() => showInGantt(ctx, [x.id], x.id)} style={{ gridTemplateColumns: LG }}><span className="mono">{x.id}</span><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.name}</span>
             <span className="num" style={{ textAlign: 'right' }}>{sgn(x.from)}</span><span className={'num' + (x.to < 0 ? ' up' : '')} style={{ textAlign: 'right' }}>{sgn(x.to)}</span><span className="num up" style={{ textAlign: 'right' }}>−{x.loss}</span></div>)}
         </>}
     </div>
@@ -162,7 +163,7 @@ export default function Trend({ ctx }) {
         {charts.map(c => <Chart key={c.title} {...c} pts={P} sel={sel} pick={setPick} testid={'fx-trend-' + c.title.split(' ')[0].toLowerCase()} />)}
       </div>
       {s.bands ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
-        <FloatBands P={P} sel={sel} pick={setPick} /><FloatLosers P={P} sel={sel} />
+        <FloatBands P={P} sel={sel} pick={setPick} /><FloatLosers P={P} sel={sel} ctx={ctx} />
       </div> : null}
       <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
         <div className="ph"><span className="lbl">{tr('forensics.per_revision')}</span><span className="cap">{tr('forensics.selected_dd_finish', { label: s.label, v1: dmy(s.dd), v2: dmy(s.finish) })}</span><div style={{ flexGrow: 1 }} />
@@ -186,6 +187,7 @@ export default function Trend({ ctx }) {
           {s.entered.map(x => <span key={'e' + x.id} className="tag sm bad" title={x.name}>+ {x.id}</span>)}
           {s.left.map(x => <span key={'l' + x.id} className="tag sm ok" title={x.name}>− {x.id}</span>)}
           {s.entered.length || s.left.length ? <span className="cap">{tr('forensics.cp_entered_left', { e: s.entered.length, l: s.left.length })}</span> : null}
+          {s.entered.length || s.left.length ? <button className="btn ghost sm" type="button" onClick={() => showInGantt(ctx, [...s.entered, ...s.left].map(x => x.id), tr('forensics.cp_changes_since', { label: s.label, prev: P[sel - 1].label }))} data-testid="fx-trend-cp-gantt">{tr('forensics.show_in_gantt')}</button> : null}
         </div> : null}
         <div className="foot"><span>{tr('forensics.planned_baseline_finishes_before_the', { basis: t.basis })}</span></div>
       </div>

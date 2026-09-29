@@ -281,7 +281,9 @@ for (const [key, C] of Object.entries(V.registry)) {
   const h = V.renderToString(V.createElement(V.registry.trend, { ctx: c })).replace(/<!-- -->/g, ''), tiles = h.slice(h.indexOf('fx-trend-tiles')).split('class="kpi"').length - 1;
   ok(h.includes('fx-trend-tiles') && tiles >= 5 && h.includes('SPI(t)') && h.includes('Forecast finish') && h.includes('vs baseline'), 'Trends headline tiles: SPI(t), BEI, CPLI, forecast finish, critical (' + tiles + ')');
   const helps = h.split('class="fx-help"').length - 1;
-  ok(helps === 6 && h.includes('earned schedule ÷ actual time') && h.includes('critical path length + total float'), 'every index chart has an explanation popover (' + helps + ')'); }
+  ok(helps === 6 && h.includes('earned schedule ÷ actual time') && h.includes('critical path length + total float'), 'every index chart has an explanation popover (' + helps + ')');
+  const cp = ts.points[ts.points.length - 1];
+  ok(h.includes('data-testid="fx-trend-losers-gantt"') && h.includes('data-testid="fx-trend-cp-gantt"') === (cp.entered.length + cp.left.length > 0), 'T-35-11 float losers and critical path changes of the selected version open in the Gantt'); }
 { // T-36-04 · governing-milestone selector and the linked-activity variance column (demo register, mock forecasts)
   const c = makeAnalysisContext({ tab: 'forensics', subState: {}, go: () => {}, v: {}, E, project: null, startDate: '2024-07-15', datasetKey: 'construction', an: {}, setAn: () => {}, toast: () => {} });
   const h = V.renderToString(V.createElement(V.registry.eot, { ctx: c })).replace(/<!-- -->/g, '');
