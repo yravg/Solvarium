@@ -154,3 +154,39 @@ export function confidenceResults(r, { targets = {}, bins = 24, top = 10 } = {})
     drivers: { duration: ssiTornado(r, top), risk: crucialityTornado(r, top), cost: costTornado(r, top) },
   };
 }
+
+// Criticality record of a run, schema criticality.v1: per-activity index, driving paths ranked by share with
+// deterministic float (wd) and the hidden-critical flag, merge-bias points, mode, iteration count and data date.
+export function criticalityResults(r, { mode = 'pre', dataDate = null, hiddenAt = 0.1 } = {}) {
+  const paths = pathTable(r, Infinity).rows.map(p => ({ acts: p.acts, share: p.index, tf: p.tf, hidden: p.tf > 0 && p.index >= hiddenAt }));
+  return { schema: 'criticality.v1', mode, iterations: r.iterations, seed: r.seed, dataDate, index: { ...r.crit },
+    paths, hidden: [...new Set(paths.filter(p => p.hidden).flatMap(p => p.acts))], merges: mergeBias(r, Infinity) };
+}
+
+// Why a run no longer matches what is open: 'version' | 'schedule' | 'cost', or null when it still does.
+// stamp and now: { cid, sched (schedule signature), cost (cost-input signature) }; a field missing on either side is not compared.
+export function staleReason(stamp, now) {
+  if (!stamp || !now) return null;
+  const diff = k => stamp[k] != null && now[k] != null && stamp[k] !== now[k];
+  return diff('cid') ? 'version' : diff('sched') ? 'schedule' : diff('cost') ? 'cost' : null;
+}
+
+// Results store per Projects-store version: record kind 'risk-result', one row per mode ('pre' / 'post'),
+// not carried into a new version (a run belongs to the schedule it ran on). Rows keep the confidence and
+// criticality records and the run stamp, not the per-iteration arrays.
+export const RESULT_KIND = 'risk-result';
+export function resultsStore(store, cid) {
+  const rows = () => { try { return store.loadRecords(cid, RESULT_KIND); } catch { return []; } };
+  return {
+    // run: keep a finished run → the stored row
+    save(r, stamp, { targets, dataDate } = {}) {
+      const mode = stamp.mode === 'post' ? 'post' : 'pre';
+      return store.saveRecord(cid, RESULT_KIND, { id: mode, at: stamp.at || new Date().toISOString(), stamp: { ...stamp, cid },
+        confidence: confidenceResults(r, { targets }), criticality: criticalityResults(r, { mode, dataDate }) });
+    },
+    // read: the last run of a mode, or null ('No simulation yet')
+    read: (mode = 'pre') => rows().find(x => x.id === mode) || null,
+    // stale check against what is open now → 'version' | 'schedule' | 'cost' | null
+    stale(mode, now) { const row = this.read(mode); return row ? staleReason(row.stamp, { cid, ...now }) : null; },
+  };
+}
