@@ -1,6 +1,6 @@
-// Time units (F01 task 7): the CPM resolution (minute default, second optional) and the
+// Time units (F01 task 7): the CPM resolution (minute default, second optional, hour coarse) and the
 // display switch d · h:mm · h:mm:ss (h:mm default). Display never recalculates.
-export const RESOLUTIONS = { minute: 60000, second: 1000 };
+export const RESOLUTIONS = { hour: 3600000, minute: 60000, second: 1000 };
 export const DISPLAYS = ['d', 'h:mm', 'h:mm:ss'];
 export const DEFAULT_UNITS = { resolution: 'minute', display: 'h:mm' };
 

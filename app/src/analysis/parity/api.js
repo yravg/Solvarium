@@ -8,7 +8,7 @@
 //     finish,                               // latest early finish (ms)
 //     byCode: Map(code -> row),
 //   }
-//   parityFor(xerText)            -> runParity result, cached on the text (one entry)
+//   parityFor(xerText, unit)      -> runParity result, cached on the text (last file per unit)
 //
 // Source order: the XER text the project was imported from (full P6 options, parity checkable),
 // else the engine project on its day calendars (08:00 + hours per day; parity 'unknown').
@@ -16,19 +16,23 @@
 import { networkFromXer, networkFromProject } from './network.js';
 import { solveTimeCpm } from './timeCpm.js';
 import { runParity } from './parity.js';
+import { RESOLUTIONS } from './units.js';
 
-let lastParity = { key: null, val: null };
+const lastParity = new Map(); // unit -> { key: text, val }: the last file per resolution
 export function parityFor(xerText, unit = 60000) {
   if (!xerText) return null;
-  if (lastParity.key === xerText && lastParity.unit === unit) return lastParity.val;
+  const hit = lastParity.get(unit);
+  if (hit && hit.key === xerText) return hit.val;
   let val;
   try { val = runParity(xerText, { unit }); } catch (e) { val = { state: 'rejected', mismatches: null, reason: 'could not read the file: ' + e.message }; }
-  lastParity = { key: xerText, unit, val };
+  lastParity.set(unit, { key: xerText, val });
   return val;
 }
 
 const cache = new WeakMap();
-export function analysisDates(ctx, { unit = 60000 } = {}) {
+export function analysisDates(ctx, o = {}) {
+  const res = ctx && ctx.an && ctx.an.parity && ctx.an.parity.units && ctx.an.parity.units.resolution;
+  const unit = o.unit || RESOLUTIONS[res] || 60000; // Setup · time units, minute by default
   const project = ctx && ctx.project;
   const xer = ctx && ctx.source && ctx.source.xer;
   if (ctx && ctx.isDemo && !xer) return { source: 'demo', parity: { state: 'passed', mismatches: 0 }, unit, net: null, res: null, rows: [], finish: null, byCode: new Map() };
