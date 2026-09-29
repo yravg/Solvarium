@@ -210,6 +210,15 @@ console.log('F26 register');
     ok(h.includes('Stored crane risk') && !h.includes('R-09'), 'Register screen reads the stored risks of the open version after a reload (no session state)'); }
 }
 
+{ const E = await import('../src/engine/engine.js'), C = await import('../src/analysis/risk/correlate.js'), st = M.records(), Q = E.datasets.construction();
+  const pj = await st.createProject({ project: Q, name: 'StoredModel', startDate: '2024-07-01' }), cid = pj.cutoffs[0].id, rm = C.riskModelStore(st, cid);
+  rm.saveGroup({ id: 'G7', name: 'Marine works', acts: ['A25', 'A26', 'ZZ9'], rho: 0.7 }); rm.saveBranch({ id: 'B4', name: 'Rework weld', prob: 0.3, after: 'A20', o: 1, ml: 2, p: 4 });
+  st.setSession(pj.id, cid);
+  const h = txt(M.renderToString(M.createElement(M.RISK.inputs, { ctx: mkCtx('inputs', {}, Q, 'stored') })));
+  st.setSession(null, null);
+  ok(h.includes('A25, A26, ZZ9') && h.includes('Rework weld') && h.includes('value="0.7"'), 'Inputs reads the stored groups and branches of the open version after a reload (no session state)');
+  ok(h.includes('missing: ZZ9 · left out of the run'), 'a group member missing from the version is tagged missing, not dropped'); }
+
 console.log('F29/F30 exposure');
 {
   const X = await import('../src/analysis/risk/exposure.js');
