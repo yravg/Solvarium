@@ -6,13 +6,17 @@ import { normal, normCdf } from './sample.js';
 // Spearman ρs → Pearson r of the underlying normals: r = 2·sin(π·ρs / 6).
 export const pearsonFor = rhoS => 2 * Math.sin(Math.PI * Math.max(-1, Math.min(1, rhoS)) / 6);
 
-// groups: [{ id, name, acts: [actId], rho }] → Map actId → { g: index, w: sqrt(r) } (first group wins).
+// groups: [{ id, name, acts: [actId], rho }] → Map actId → { g: index, w: ±sqrt(|r|) } (first group wins).
+// A negative ρs alternates the loading sign between members, so a two-member group gets exactly ρs.
+// ponytail: in a negative group of 3+ members, same-sign pairs move together (+|ρs|); only opposite-sign
+// pairs get ρs. A full correlation matrix (Iman-Conover) would lift that if planners need it.
 export function groupIndex(groups) {
   const m = new Map();
   (groups || []).forEach((g, gi) => {
     const r = pearsonFor(+g.rho || 0);
-    if (r <= 0) return; // ponytail: positive correlation only (shared cause); negative needs a second factor
-    for (const id of g.acts || []) if (!m.has(id)) m.set(id, { g: gi, w: Math.sqrt(r) });
+    if (!r) return;
+    let k = 0;
+    for (const id of g.acts || []) if (!m.has(id)) m.set(id, { g: gi, w: (r < 0 && k++ % 2 ? -1 : 1) * Math.sqrt(Math.abs(r)) });
   });
   return m;
 }
