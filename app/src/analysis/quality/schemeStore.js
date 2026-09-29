@@ -1,0 +1,69 @@
+// Metric-set (scheme) library in browser storage, beside the Projects store (F08/F09, T-27-06/T-27-08, T-26-08).
+// Stored shape under STORE_KEY (schema version 1):
+//   { format: 'schedmate.schemes', version: 1,
+//     sets:   [{ id, name, preset, metrics: [{ code, weight, ...band overrides }], custom: [metric defs], updated }],
+//     attach: { [projectKey]: setId } }          projectKey = Projects store id of the open project, else its name
+// Every function below is pure on the library object except load/save, which guard every storage access
+// (a blocked or corrupt store reads as an empty library). Weights are never forced to total 100 (owner decision).
+import { exportScheme, importScheme } from './metrics.js';
+
+export const STORE_KEY = 'schedmate.schemes';
+export const STORE_VERSION = 1;
+export const emptyLib = () => ({ format: STORE_KEY, version: STORE_VERSION, sets: [], attach: {} });
+
+export function loadSchemes(storage) {
+  try {
+    const t = storage && storage.getItem(STORE_KEY);
+    const j = t ? JSON.parse(t) : null;
+    if (!j || j.format !== STORE_KEY || j.version !== STORE_VERSION || !Array.isArray(j.sets)) return emptyLib();
+    return { ...emptyLib(), sets: j.sets, attach: j.attach && typeof j.attach === 'object' ? j.attach : {} };
+  } catch { return emptyLib(); }
+}
+export function saveSchemes(storage, lib) {
+  try { storage.setItem(STORE_KEY, JSON.stringify({ ...lib, format: STORE_KEY, version: STORE_VERSION })); return true; } catch { return false; }
+}
+
+const newId = lib => { let n = lib.sets.length + 1; while (lib.sets.some(s => s.id === 's' + n)) n++; return 's' + n; };
+const clean = scheme => ({ preset: scheme.preset || null, metrics: scheme.metrics.map(m => ({ ...m })), custom: (scheme.custom || []).map(c => ({ ...c })) });
+const uniqueName = (lib, name) => { let n = name, i = 2; while (lib.sets.some(s => s.name === n)) n = name + ' (' + i++ + ')'; return n; };
+
+/** Save a scheme as a new named set. Returns { lib, id }. */
+export function createSet(lib, name, scheme, now = Date.now()) {
+  const nm = String(name || '').trim();
+  if (!nm) throw new Error('name is required');
+  const id = newId(lib);
+  return { lib: { ...lib, sets: [...lib.sets, { id, name: uniqueName(lib, nm), ...clean(scheme), updated: now }] }, id };
+}
+/** Overwrite an existing set's metrics with the scheme on screen. */
+export function updateSet(lib, id, scheme, now = Date.now()) {
+  if (!lib.sets.some(s => s.id === id)) throw new Error('no set ' + id);
+  return { ...lib, sets: lib.sets.map(s => (s.id === id ? { ...s, ...clean(scheme), updated: now } : s)) };
+}
+export function duplicateSet(lib, id, now = Date.now()) {
+  const s = lib.sets.find(x => x.id === id);
+  if (!s) throw new Error('no set ' + id);
+  return createSet(lib, s.name + ' copy', s, now);
+}
+/** Delete a set; projects attached to it fall back to the default. */
+export function deleteSet(lib, id) {
+  const attach = Object.fromEntries(Object.entries(lib.attach).filter(([, v]) => v !== id));
+  return { ...lib, sets: lib.sets.filter(s => s.id !== id), attach };
+}
+export function attachSet(lib, projectKey, id) {
+  if (id != null && !lib.sets.some(s => s.id === id)) throw new Error('no set ' + id);
+  const attach = { ...lib.attach };
+  if (id == null) delete attach[projectKey]; else attach[projectKey] = id;
+  return { ...lib, attach };
+}
+export const attachedSet = (lib, projectKey) => lib.sets.find(s => s.id === lib.attach[projectKey]) || null;
+export const schemeOfSet = s => clean(s);
+
+/** One set as a scheme file (format schedmate.scheme.v1, plus its name). */
+export const exportSet = s => exportScheme({ name: s.name, ...clean(s) });
+/** Import a scheme file as a new set. Throws a readable error and leaves `lib` untouched when the file is refused. */
+export function importSet(lib, text, fallbackName = 'Imported', now = Date.now()) {
+  const scheme = importScheme(text);
+  let name = fallbackName;
+  try { const j = JSON.parse(text); if (j && typeof j.name === 'string' && j.name.trim()) name = j.name; } catch { /* importScheme already parsed it */ }
+  return createSet(lib, name, scheme, now);
+}
