@@ -40,7 +40,7 @@ import { exportVersionXER, roundTripCheck } from './io/xerExport.js';
 import { ProjectsHome, ProjectsDialogs } from './projects/ProjectsTab.jsx';
 import AnalysisShell from './views/analysis/Shell.jsx';
 import { makeAnalysisContext, ANALYSIS_TABS, AREAS } from './analysis/context.js';
-import { loopBlock, breakLoops } from './analysis/quality/integrity.js';
+import { loopBlock, breakLoops, runGuards, guardFindings, guardRows } from './analysis/quality/integrity.js';
 import { DEMO_TAG } from './analysis/reports/demoInputs.js';
 import { answerAnalysis, detectAnalysisIntent, ANALYSIS_PRESETS, presetQuestion, analysisLesson, earlierRuns, compareEarlier } from './agent/analysisTools.js';
 import { applyProposals as cleanseApply } from './analysis/quality/cleanse.js';
@@ -142,6 +142,7 @@ export default class App extends React.Component {
   }
   componentWillUnmount() { clearInterval(this._playH); this.stopLoop(); window.removeEventListener('keydown', this.onProjEsc); }
   componentDidUpdate(prevProps, prevState) {
+    if (this.state.dcmaBlocked && this.state.editRev !== prevState.editRev && !loopBlock(this.project)) this.runDcmaChecks();
     if (this.state.an !== prevState.an) this.syncPlayClock();
     if (this.state.updates !== prevState.updates) lsWrite(UPDATES_KEY, this.state.updates);
     const ag = this.state.agent;
@@ -1687,13 +1688,13 @@ export default class App extends React.Component {
     if (!this.state.ready) return;
     const blocked = loopBlock(this.project);
     if (blocked) {
-      this.setState({ dcma: null });
+      this.setState({ dcma: null, dcmaBlocked: true });
       this.pushUpdate('dcma', 'DCMA checks blocked', blocked.text);
       return { blocked };
     }
     const findings = runDcma(this.project, this.baseline);
     const c = dcmaSummary(findings);
-    this.setState({ dcma: findings });
+    this.setState({ dcma: findings, dcmaBlocked: false });
     this.pushUpdate('dcma', 'DCMA checks run', `${c.pass} pass · ${c.warn} warn · ${c.fail} fail`);
     return { findings, c };
   };
@@ -3129,6 +3130,14 @@ export default class App extends React.Component {
     ].map((s, i) => ({ ...s, key: 'S' + i }));
 
     // ------- DCMA (Validation tab) -------
+    // T-23-12 · logic integrity guards, live on the open project: a loop blocks the health score
+    let vGuards = null, vLoop = null;
+    if (st.tab === 'valid') {
+      const gf = guardFindings(runGuards(p)), byId = new Map(p.activities.map(a => [a.id, a.name]));
+      vGuards = guardRows(gf).map(r => ({ ...r, ids: [...new Set(gf.filter(x => x.guard === r.guard).flatMap(x => x.ids))] }));
+      const lb = loopBlock(p);
+      vLoop = lb ? lb.ids.map(id => ({ id, name: byId.get(id) || '' })) : null;
+    }
     const dcmaF = st.dcma;
     const DCMA_CLR = { pass: '#2F6B4F', warn: '#C88A2D', fail: '#D9482B' };
     const vDcmaRows = (dcmaF || []).map(f => ({
@@ -3585,6 +3594,7 @@ export default class App extends React.Component {
       // drill-down: the open check survives a trip to the Gantt and back
       vDcmaOpen: st.dcmaOpen, onDcmaToggle: key => this.setState(s => ({ dcmaOpen: s.dcmaOpen === key ? null : key })), onDcmaAct: id => this.showInGantt([id], id),
       vDcmaScore, onExportHealthReport, onExportHealthCsv,
+      vGuards, vLoop, onGuardPick: id => { this.showInGantt([id], id); this.setState({ selection: id }); },
       vParity: this.parityVals(),
       parityBadge: this.parityBadgeVals(),
       // search settings
