@@ -8,7 +8,8 @@
 // recent export (localStorage 'schedmate.reports.recent', newest first, RECENT_CAP kept):
 //   { report, name, projectCode, revision, parity, at (ISO), ok, error? }
 import { fmtDmyHm } from './plan.js';
-import { VERSION } from './pack.js';
+import { VERSION, buildReport } from './pack.js';
+import { zipSync, strToU8 } from 'fflate';
 
 export const SOURCE_SCHEMA = 'report-source.v1';
 export const MANIFEST_SCHEMA = 'report-manifest.v1';
@@ -54,4 +55,16 @@ export function recentExports(storage = typeof localStorage !== 'undefined' ? lo
     },
     clear() { try { storage.removeItem(RECENT_KEY); } catch { /* ignore */ } return []; },
   };
+}
+
+// Build pack: each ticked report as its own file plus manifest.json in one .zip. A report that fails is left out of
+// the zip and named in the manifest with its reason; the zip is produced whatever fails. x = buildReport inputs.
+// → { name, data (Uint8Array), manifest, failed: [report] }
+export function buildPack(keys, x) {
+  const results = keys.map(k => { try { return buildReport(k, x); } catch (e) { return { report: k, ok: false, error: e.message || 'failed' }; } });
+  const block = x.block([]);
+  const man = manifest(block, results);
+  const files = { 'manifest.json': strToU8(JSON.stringify(man, null, 2)) };
+  for (const r of results) if (r.ok) files[r.name] = typeof r.data === 'string' ? strToU8(r.data) : r.data;
+  return { name: x.base + '-pack.zip', data: zipSync(files), manifest: man, failed: results.filter(r => !r.ok).map(r => r.report) };
 }

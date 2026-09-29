@@ -1,7 +1,8 @@
 // F37 report pack: source block, manifest, recent exports. Usage: node scripts/test-analysis-reportpack.mjs
-import { sourceBlock, checkSource, sourceRows, sourceHtml, sourceMd, manifest, recentExports, parityLabel, RECENT_CAP, MANIFEST_SCHEMA } from '../src/analysis/reports/manifest.js';
+import { sourceBlock, checkSource, sourceRows, sourceHtml, sourceMd, manifest, recentExports, parityLabel, RECENT_CAP, MANIFEST_SCHEMA, buildPack } from '../src/analysis/reports/manifest.js';
 
 import * as E from '../src/engine/engine.js';
+import { unzipSync, strFromU8 } from 'fflate';
 import { facts, traced, narrative, stamp, execHtml, riskHtml, dcmaHtml, dcmaIds, forensicHtml, forensicIds, simFacts, buildReport } from '../src/analysis/reports/pack.js';
 
 let fails = 0;
@@ -72,6 +73,16 @@ console.log('T-59-02 print previews on fixture results');
   ok(buildReport('risk', x).code === 'needs-sim' && buildReport('forensic', x).code === 'needs-prev' && buildReport('exec', { ...x, F: null }).code === 'unsolved', 'missing inputs → coded reason, no file');
   ok(buildReport('workbook', x).ok && buildReport('workbook', x).data instanceof Uint8Array, 'workbook builds as bytes (no preview)');
   ok(JSON.stringify(project) === before, 'previews leave the fixture unchanged');
+
+  console.log('T-59-08 Build pack .zip');
+  const pk = buildPack(['exec', 'workbook', 'dcma', 'risk', 'forensic'], x);
+  const z = unzipSync(pk.data), man = JSON.parse(strFromU8(z['manifest.json']));
+  ok(pk.name === 'demo-pack.zip' && Object.keys(z).sort().join() === ['demo-dcma.html', 'demo-summary.html', 'demo-workbook.xlsx', 'manifest.json'].join(), 'zip: one file per built report plus manifest.json');
+  ok(man.revision === 'rev 07' && man.parity === 'Passed' && man.files.filter(f => f.ok).map(f => f.name).join() === 'demo-summary.html,demo-workbook.xlsx,demo-dcma.html', 'manifest: revision, parity and file names');
+  ok(pk.failed.join() === 'risk,forensic' && man.files.find(f => f.report === 'risk').error === 'Run a Monte Carlo simulation first' && man.files.find(f => f.report === 'forensic').error === 'Needs a second revision to compare', 'failed reports named in the manifest with the reason; zip still produced');
+  const allFail = buildPack(['risk'], x);
+  ok(Object.keys(unzipSync(allFail.data)).join() === 'manifest.json' && allFail.manifest.files[0].ok === false, 'every report failing still gives a zip with the manifest');
+  ok(JSON.stringify(project) === before, 'building the pack leaves the project unchanged');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
