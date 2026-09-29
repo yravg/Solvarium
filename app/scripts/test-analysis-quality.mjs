@@ -44,7 +44,11 @@ console.log('F05 integrity guards');
   const gp = runGuards(prog);
   ok(gp.reverse.length === 1 && gp.reverse[0].note === 'B AF after C AS · FS', 'reverse logic: C started before B finished');
   ok(gp.oos.length === 1 && gp.oos[0].to === 'E' && gp.oos[0].from === 'D', 'out of sequence: E began before D done');
-  ok(gp.openEnds.noPred.join() === 'A' && gp.openEnds.noSucc.join() === 'F', 'open ends: project start and finish');
+  ok(gp.openEnds.start === 'A' && gp.openEnds.finish === 'F' && gp.openEnds.n === 0, 'open ends: project start and finish are exempt');
+  const oe = runGuards(mk([['S', 0, ''], ['X', 3, ''], ['B', 2, 'S'], ['Y', 2, 'B'], ['C', 2, 'B,X'], ['F', 0, 'C']])).openEnds;
+  ok(oe.start === 'S' && oe.finish === 'F' && oe.noPred.join() === 'X' && oe.noSucc.join() === 'Y' && oe.n === 2, 'open ends: dangling X (no predecessor) and Y (no successor) listed, start/finish milestones exempt');
+  const oe2 = runGuards(mk([['A', 2, ''], ['B', 2, 'A'], ['C', 2, 'A']])).openEnds;
+  ok(oe2.start === 'A' && oe2.finish === 'C' && oe2.noSucc.join() === 'B', 'open ends without milestones: first and last in file order exempt');
 }
 
 console.log('F06 DCMA 14-point');

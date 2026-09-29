@@ -109,12 +109,16 @@ export function findOutOfSequence(project) {
   return out;
 }
 
+/** Open ends. The project start (a zero-duration no-predecessor activity, else the first in file order) and the
+ * project finish (a zero-duration no-successor activity, else the last) are exempt; every other one is listed. */
 export function findOpenEnds(project) {
-  const hasSucc = new Set();
-  for (const a of project.activities) for (const p of a.preds || []) hasSucc.add(p.id);
-  const noPred = project.activities.filter(a => !(a.preds || []).length).map(a => a.id);
-  const noSucc = project.activities.filter(a => !hasSucc.has(a.id)).map(a => a.id);
-  return { noPred, noSucc, n: noPred.length + noSucc.length };
+  const acts = project.activities, hasSucc = new Set();
+  for (const a of acts) for (const p of a.preds || []) hasSucc.add(p.id);
+  const starts = acts.filter(a => !(a.preds || []).length), ends = acts.filter(a => !hasSucc.has(a.id));
+  const start = (starts.find(a => !a.dur) || starts[0] || {}).id || null;
+  const finish = (ends.find(a => !a.dur) || ends[ends.length - 1] || {}).id || null;
+  const noPred = starts.map(a => a.id).filter(id => id !== start), noSucc = ends.map(a => a.id).filter(id => id !== finish);
+  return { noPred, noSucc, start, finish, n: noPred.length + noSucc.length };
 }
 
 /** Run every guard. `blocked` is set when a loop exists: scoring must not run. */
