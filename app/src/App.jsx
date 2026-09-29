@@ -24,6 +24,7 @@ import Header from './views/Header.jsx';
 import AgentTab from './views/AgentTab.jsx';
 import { openBuilt, trIn } from './agent/scheduleBuilder.js';
 import ModelSetupTab from './views/ModelSetupTab.jsx';
+import { APP_VERSION, APP_COMMIT } from './version.js';
 import KpiStrip from './views/KpiStrip.jsx';
 import SimulateTab from './views/SimulateTab.jsx';
 import HowTab from './views/HowTab.jsx';
@@ -3847,6 +3848,7 @@ export default class App extends React.Component {
           <HelpHost tab={this.state.tab} />
         </div>
         {v.simVisible ? <Footer v={v} /> : null}
+        <div data-testid="app-version" style={{ flex: 'none', padding: '2px 12px', fontFamily: "'IBM Plex Mono',monospace", fontSize: 9.5, color: '#8A8264', textAlign: 'right', borderTop: '1px solid #EAE0CC' }}>{tr('app.version', { version: APP_VERSION, commit: APP_COMMIT })}</div>
         {pv ? <ProjectsDialogs pv={pv} /> : null}
         {this.state.xerDlg ? <ExportP6Dialog {...this.state.xerDlg} onSelect={this.xerSelect} onCheck={this.xerRoundTrip} onCancel={() => this.setState({ xerDlg: null })} onExport={this.xerDownload} /> : null}
       </div>
