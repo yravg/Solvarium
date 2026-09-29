@@ -223,6 +223,7 @@ const entry = join(tmp, 'entry.jsx');
 const fwd = f => JSON.stringify(join(here, f).split(String.fromCharCode(92)).join('/'));
 writeFileSync(entry, `export { default as Q } from ${fwd('../src/views/analysis/quality/index.js')};
 export { WriteConfirm } from ${fwd('../src/views/analysis/quality/Cleanse.jsx')};
+export { default as DcmaDrill, itemValue } from ${fwd('../src/views/DcmaDrill.jsx')};
 export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';`);
 const out = join(tmp, 'bundle.mjs');
@@ -326,6 +327,17 @@ if (sec('F10 scorecard', 'scorecard')) {
     ok(/const toGantt = id => \{ if \(ctx\.showInGantt\) ctx\.showInGantt\(\[id\], id\); \}/.test(src) && /data-testid="offending-act"[^\n]*onClick=\{\(\) => toGantt\(id\)\}/.test(src), 'T-28-10: an activity in a scorecard list opens selected in the Gantt tab (back chip returns to the scorecard)');
   }
 }
+  {
+    // T-25-01: Validation tab drill-down against a fixture of failing items.
+    const FIX = { key: 'dcma-high-float', title: 'High total float', message: '2 activities with total float > 40', mark: 'WARN', color: '#C88A2D',
+      items: [{ item: 'A100', name: 'Fit-out', wbs: '1.3', value: 62, unit: 'd total float', threshold: 40 }, { item: 'A200', name: 'Landscaping', wbs: '1.6', value: 51, unit: 'd total float', threshold: 40 }] };
+    const el = (row, open) => M.renderToString(M.createElement(M.DcmaDrill, { row, open, onToggle: () => {}, onAct: () => {} })).replace(/<!-- -->/g, '');
+    const o = el(FIX, true);
+    ok((o.match(/data-testid="dcma-drill-row"/g) || []).length === 2 && o.includes('A100') && o.includes('Fit-out') && o.includes('62 d total float, limit 40') && !el(FIX, false).includes('dcma-drill-table'), 'T-25-01: an open failing check lists one row per activity with id, name, WBS and value against its limit; closed shows no table');
+    ok(el({ ...FIX, mark: 'PASS', items: [] }, true).includes('No activities fail this check') && el({ ...FIX, mark: 'WARN', message: 'No not-started critical activity to test', items: [] }, true).includes('No not-started critical activity to test'), 'T-25-01: a passing check says none fail; a check that could not run gives its reason');
+    const vsrc = readFileSync(new URL('../src/views/ValidationTab.jsx', import.meta.url), 'utf8'), asrc = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+    ok(vsrc.includes('open={v.vDcmaOpen === r.key}') && asrc.includes('onDcmaAct: id => this.showInGantt([id], id)') && /dcmaOpen: null/.test(asrc), 'T-25-01: rows open the activity in the Gantt; the open check lives in App state so it survives the round trip');
+  }
   {
     // T-28-02 fixtures: an unsupported extension, a corrupt (cut-off) file and a file with zero activities.
     const enc = t => new TextEncoder().encode(t);

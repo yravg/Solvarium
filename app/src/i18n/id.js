@@ -1935,4 +1935,11 @@ export default {
   'quality.sc_no_activities': "Proyek yang terbuka tidak punya aktivitas untuk dinilai.",
   'quality.sc_no_project': "Belum ada proyek yang terbuka. Scorecard di bawah memakai data demo.",
   'quality.sc_unscored': "Belum dinilai: tidak ada pemeriksaan utama yang dapat dihitung pada berkas ini.",
+  'validation.dcma_limit': "batas {v}",
+  'validation.dcma_id': "ID",
+  'validation.dcma_name': "Nama",
+  'validation.dcma_value': "Nilai vs batas",
+  'validation.dcma_open_in_gantt': "Buka terpilih di tab Gantt",
+  'validation.dcma_none_fail': "Tidak ada aktivitas yang gagal pada pemeriksaan ini.",
+  'validation.dcma_no_list': "Tidak ada daftar aktivitas: {reason}",
 };
