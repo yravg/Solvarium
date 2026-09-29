@@ -28,7 +28,7 @@ for (const [label, code, project] of [['Riverside Depot', 'RIV30', E.datasets.co
     ok(r.ok && /^\s*<table class="source"/.test(body) && body.includes(`<td>${code}</td>`) && body.includes('<td>rev 01</td>') && body.includes('<td>Passed</td>') && body.includes('<td>29/09/2026 10:12</td>'), `${k}: source block opens the page with project, revision, parity and time`);
   }
   const wb = unzipSync(buildReport('workbook', x).data), s1 = strFromU8(wb['xl/worksheets/sheet1.xml']);
-  ok(/rev 01/.test(s1) && /01\/07\/2024/.test(s1) && /passed/.test(s1), 'workbook: first sheet carries revision, data date and parity');
+  ok(/rev 01/.test(s1) && /01\/07\/2024/.test(s1) && /Passed/.test(s1) && s1.includes(code) && /Activity IDs/.test(s1), 'workbook: first sheet opens with the source block (project code, revision, data date, parity, activity IDs)');
 
   // empty categories: every category sheet exists with its header even when no check lands there
   const sheets = Object.keys(wb).filter(k => /worksheets\/sheet\d+\.xml$/.test(k));

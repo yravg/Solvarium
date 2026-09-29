@@ -184,8 +184,9 @@ export function startRun(ctx, mode) {
   };
   if (worker) worker.terminate();
   runFor = { cid: stamp.cid, sched: stamp.sched };
-  if (typeof Worker === 'undefined') { finish(simulate(portable(ctx.project), cfg, opts)); return; }
-  worker = new Worker(new URL('../../../analysis/risk/mc.worker.js', import.meta.url), { type: 'module' });
+  // the single-file build has no worker file to load (file:// page, origin null): run on the page instead
+  try { worker = typeof Worker === 'undefined' ? null : new Worker(new URL('../../../analysis/risk/mc.worker.js', import.meta.url), { type: 'module' }); } catch { worker = null; }
+  if (!worker) { runFor = null; finish(simulate(portable(ctx.project), cfg, opts)); return; }
   ctx.setAn('risk', { ...keep, running: { done: 0, total: st.iterations, mode } });
   worker.onmessage = (e) => {
     const m = e.data;
