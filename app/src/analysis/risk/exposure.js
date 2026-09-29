@@ -57,7 +57,7 @@ export function exposureExport(res, ldDay, capDays, money, meta) {
   const days = ldDays(res, 0, ldDay);
   if (!days) return null;
   const S = ldSummary(days, capDays), m = money || {};
-  const placeholder = m.ldRate == null || m.ldCap == null;
+  const placeholder = m.ldRate == null || m.ldCap == null || (m.confirmed && !(m.confirmed.ldRate && m.confirmed.ldCap)); // confirmed: from the Rates table (T-51-10)
   const warn = 'PLACEHOLDER RATES: the LD rate or cap is not confirmed in Project setup; money figures are indicative only.';
   const money$ = d => { if (m.ldRate == null) return 'no rate set'; const v = d * m.ldRate; return String(m.ldCap != null ? Math.min(v, m.ldCap) : v); };
   const head = `${meta.project} · ${meta.rev} · seed ${meta.seed} · ${meta.iterations} iterations · LD date ${meta.ldDate}`;

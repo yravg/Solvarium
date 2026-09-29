@@ -361,6 +361,24 @@ console.log('F29/F30 exposure');
     { const nx = txt(M.renderToString(M.createElement(M.RISK.exposure, { ctx: mkCtx('exposure', {}, P, 'custom') })));
       ok(nx.includes('Run a simulation to compare acceleration against LD') && !nx.includes('data-testid="risk-accel-verdict"'), 'Acceleration vs LD before any run: asks for a simulation, shows no numbers'); }
     ok(nr.includes('data-testid="risk-accel-note"') && nr.includes('No acceleration plan saved') && !nr.includes('data-testid="risk-accel-verdict"'), 'Acceleration vs LD (real project, no plan): a plain note, no numbers');
+    { // T-51-10: a project opened from the Projects store reads its rate records into every exposure panel
+      const E = await import('../src/engine/engine.js'), st = M.records(), Q = E.datasets.construction();
+      const pj = await st.createProject({ project: Q, name: 'RatesWire', startDate: '2024-07-01' }), cid = pj.cutoffs[0].id, rt = X.ratesStore(st, cid), t0 = expRun.tracked[0];
+      st.setSession(pj.id, cid);
+      rt.saveRate({ type: 'ldRate', target: t0, value: 10000, currency: 'USD' }); rt.saveRate({ type: 'ldCap', target: t0, value: 500000, currency: 'USD' }); rt.saveRate({ type: 'dayRate', target: 'vessel', value: 5000, currency: 'USD' });
+      const an = { risk: { result: expRun, weather: wx, contract: { contractDate: '', eotWd: 0, ldDate: '2024-07-20', sections: [], capDays: null } } };
+      const before = JSON.stringify(Q.activities), cx = () => mkCtx('exposure', an, Q, 'custom');
+      const r0 = txt(M.renderToString(M.createElement(M.RISK.exposure, { ctx: cx() })));
+      ok(/ × 10,000 = /.test(r0) && r0.includes('placeholder rate') && M.RISK.exposure.tags(cx()) !== null, 'wired: LD money uses the version\'s rate records (× 10,000), still placeholder until confirmed');
+      rt.confirm('ldRate:' + t0, 'R. Owner', '2026-09-01');
+      ok(M.RISK.exposure.tags(cx()) !== null, 'wired: LD rate confirmed but cap not → the total keeps the placeholder tag');
+      rt.confirm('ldCap:' + t0, 'R. Owner', '2026-09-01'); rt.confirm('dayRate:vessel', 'R. Owner', '2026-09-01');
+      const r1 = txt(M.renderToString(M.createElement(M.RISK.exposure, { ctx: cx() })));
+      ok(!r1.includes('placeholder rate') && M.RISK.exposure.tags(cx()) === null && r1.includes('Confirmed 2026-09-01 · R. Owner') && /× 5,000 = /.test(r1), 'wired: all rates confirmed → LD, standby and header lose the placeholder badge; standby uses the vessel day rate');
+      ok(X.exposureExport(expRun, 10, 20, { ldRate: 10000, ldCap: 500000, confirmed: { ldRate: true, ldCap: false } }, { project: 'P', rev: 'r', seed: 1, iterations: 1, ldDate: 'D', fmt: String }).placeholder, 'export keeps the PLACEHOLDER header while the cap is unconfirmed');
+      ok(JSON.stringify(Q.activities) === before, 'opening Exposure never changes the schedule');
+      st.setSession(null, null);
+    }
     ok(nr.includes('data-testid="rate-status-ldRate:A3"') && (nr.match(/data-status="none"/g) || []).length >= 3 && nr.includes('No rate set') && !nr.includes('data-status="confirmed"'), 'Rates table (real project, no rates): every milestone row reads "No rate set", not 0');
   }
 }
