@@ -370,6 +370,31 @@ console.log('\n— version round trips: in progress, complete, hour durations, c
   ok(pick(base) === pick(E.buildConstruction()), 'export leaves the source version unchanged');
 }
 
+// ---------------------------------------------------------------- pre-export validator (F03)
+console.log('\n— pre-export validator: fidelity warnings and blocking errors —');
+{
+  const { checkExport } = await import('../src/io/xerCheck.js');
+  const base = E.buildConstruction();
+  const c0 = checkExport(base);
+  ok(c0.ok && c0.warnings.length === 0 && c0.carries.activities === base.activities.length && c0.carries.calendars === Object.keys(base.calendars).length, 'construction: no warnings, report lists activities / calendars / resources / links ' + JSON.stringify(c0.carries));
+  const w = { ...base, activities: base.activities.map(a => ({ ...a, preds: (a.preds || []).map(p => ({ ...p })) })) };
+  w.activities[2].preds[0].type = 'XX';
+  w.activities[3].dur = 1.01;
+  w.activities[4].preds.push({ id: 'GONE', type: 'FS', lag: 0 });
+  w.activities[5].cal = 'nocal';
+  w.activities[6].req = { NOPE: 1 };
+  const cw = checkExport(w), byCode = Object.fromEntries(cw.warnings.map(x => [x.code, x.ids.join()]));
+  ok(cw.ok && byCode['link-type'] === 'A3' && byCode['sub-hour'] === 'A4' && byCode['dangling-link'] === 'A5' && byCode['missing-calendar'] === 'A6' && byCode['missing-resource'] === 'A7', 'each lossy value is a named warning with the affected activity IDs ' + JSON.stringify(byCode));
+  ok(cw.warnings.every(x => x.text.includes(x.ids[0])), 'warning text names the activities');
+  const loop = { ...w, activities: w.activities.map(a => a.id === 'A2' ? { ...a, preds: [...a.preds, { id: 'A3', type: 'FS', lag: 0 }] } : a) };
+  const cl = checkExport(loop);
+  ok(!cl.ok && cl.errors.some(e => e.code === 'loop' && e.ids.includes('A2')), 'a loop is a blocking error');
+  const dup = { ...base, activities: [...base.activities, { ...base.activities[1] }] };
+  ok(!checkExport(dup).ok && checkExport(dup).errors[0].code === 'duplicate-id' && checkExport(dup).errors[0].ids.join() === 'A2', 'duplicate activity IDs block the export');
+  ok(checkExport({ activities: [], calendars: {} }).errors[0].code === 'no-activities', 'an empty version blocks the export');
+  ok(JSON.stringify(E.buildConstruction().activities) === JSON.stringify(base.activities), 'the validator never changes the version');
+}
+
 console.log('\n— measured —');
 for (const m of measured) console.log('  ' + m);
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
