@@ -39,10 +39,10 @@ function Chart({ title, cap, series, pts, sel, pick, refY, bars, fmt, testid, he
         {pts.map((p, i) => <text key={i} x={x(i)} y={H - 5} textAnchor="middle" fill={i === sel ? INK : MUT} fontWeight={i === sel ? 600 : 400}>{p.label.replace(/^rev\s*/, 'r')}</text>)}
         {series.map((s, si) => {
           const xs = pts.map((p, i) => [i, s.v(p)]).filter(([, v]) => v != null);
-          if (bars) return xs.map(([i, v]) => <rect key={si + '-' + i} x={x(i) - bw / 2} width={bw} y={Math.min(y(v), y(0))} height={Math.max(1, Math.abs(y(0) - y(v)))} fill={i === sel ? UP : s.c} onClick={() => pick(i)} style={{ cursor: 'pointer' }}><title>{pts[i].label + ' · ' + fmt(v)}</title></rect>);
+          if (bars) return xs.map(([i, v]) => <rect key={si + '-' + i} x={x(i) - bw / 2} width={bw} y={Math.min(y(v), y(0))} height={Math.max(1, Math.abs(y(0) - y(v)))} fill={i === sel ? UP : s.c} onClick={() => pick(i)} style={{ cursor: 'pointer' }}><title>{pts[i].label + ' · ' + dm(pts[i].dd) + ' · ' + fmt(v)}</title></rect>);
           return <g key={si}>
             <polyline points={xs.map(([i, v]) => x(i) + ',' + y(v)).join(' ')} fill="none" stroke={s.c} strokeWidth="1.8" strokeDasharray={s.dash} />
-            {xs.map(([i, v]) => <circle key={i} cx={x(i)} cy={y(v)} r={i === sel ? 4 : 3} fill={i === sel ? UP : '#FBF7EE'} stroke={s.c} strokeWidth="1.5" onClick={() => pick(i)} style={{ cursor: 'pointer' }}><title>{pts[i].label + ' · ' + s.name + ' ' + fmt(v)}</title></circle>)}
+            {xs.map(([i, v]) => <circle key={i} cx={x(i)} cy={y(v)} r={i === sel ? 4 : 3} fill={i === sel ? UP : '#FBF7EE'} stroke={s.c} strokeWidth="1.5" onClick={() => pick(i)} style={{ cursor: 'pointer' }}><title>{pts[i].label + ' · ' + dm(pts[i].dd) + ' · ' + s.name + ' ' + fmt(v)}</title></circle>)}
           </g>;
         })}
       </svg>
@@ -131,8 +131,17 @@ export default function Trend({ ctx }) {
   }, [ctx.isDemo, revs, key]);
   const [pick, setPick] = useState(null);
   if (!ctx.isDemo && loading) return <div className="fx"><div className="panel" style={{ padding: 14 }}><span className="cap">{tr('forensics.loading_revisions')}</span></div></div>;
-  if (!t || t.points.length < 2) return <div className="fx" data-testid="fx-trend"><div className="panel" style={{ padding: 14 }}><span className="cap">{tr('forensics.save_at_least_two_versions_of_this_3')}</span></div></div>;
+  if (!t || !t.points.length) return <div className="fx" data-testid="fx-trend"><div className="panel" style={{ padding: 14 }}><span className="cap">{tr('forensics.save_at_least_two_versions_of_this_3')}</span></div></div>;
+  // T-35-12 · one version: its single-point S-curve, and the trend charts give way to a message (never drawn empty)
+  if (t.points.length < 2) return (
+    <div className="fx" data-testid="fx-trend">
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}><SCurve t={t} sel={0} pick={() => {}} /></div>
+      <div className="panel" style={{ padding: 14 }} data-testid="fx-trend-one"><span className="cap">{tr('forensics.save_another_version_trends')}</span></div>
+    </div>);
   const P = t.points, sel = pick == null || pick >= P.length ? P.length - 1 : pick, s = P[sel];
+  // T-35-12 · index tiles: two decimals, an arrow against the previous version, amber below 0.95 and red below 0.90
+  const tone = (v) => (v == null ? undefined : v < 0.9 ? UP : v < 0.95 ? AMB : undefined);
+  const arrow = (k) => { const a = s[k], b = sel > 0 ? P[sel - 1][k] : null; if (a == null || b == null) return ''; const d = Math.round(a * 100) - Math.round(b * 100); return d > 0 ? ' ▲' : d < 0 ? ' ▼' : ' ▬'; };
   const charts = [
     { title: tr('forensics.spi_t_and_bei'), cap: tr('forensics.earned_schedule_1_00_on_plan'), refY: 1, fmt: f2, help: tr('forensics.help_spit_bei'), series: [{ name: 'SPI(t)', v: p => p.spit, c: INK }, { name: 'BEI', v: p => p.bei, c: AMB, dash: '5 3' }] },
     { title: 'CPLI', cap: tr('forensics.cpl_tf_cpl_1_00_on_the_contract_date'), refY: 1, fmt: f2, help: tr('forensics.help_cpli'), series: [{ name: 'CPLI', v: p => p.cpli, c: INK }] },
@@ -151,12 +160,12 @@ export default function Trend({ ctx }) {
       </div>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }} data-testid="fx-trend-tiles">
         {[
-          ['SPI(t)', f2(s.spit), sel > 0 && s.spit != null && P[sel - 1].spit != null ? tr('forensics.tile_vs_prev', { v: sgn(Math.round((s.spit - P[sel - 1].spit) * 100) / 100) }) : tr('forensics.earned_schedule_1_00_on_plan'), s.spit != null && s.spit < 1],
-          ['BEI', f2(s.bei), tr('forensics.tile_actual_of_planned', { a: s.actual, p: s.planned }), s.bei != null && s.bei < 1],
-          ['CPLI', f2(s.cpli), t.contract ? tr('forensics.tile_contract', { d: dm(t.contract) }) : tr('forensics.contract_date_not_set'), s.cpli != null && s.cpli < 1],
-          [tr('forensics.forecast_finish'), dm(s.finish), tr('forensics.tile_vs_baseline', { v: sgn(s.dFinish) }), s.dFinish > 0],
-          [tr('forensics.tile_critical'), String(s.critical), tr('forensics.tile_volatility', { v: pct(s.volatility) }), false],
-        ].map(([k, v, d, bad]) => <div key={k} className="kpi" style={{ flex: '1 1 120px' }}><div className="k">{k}</div><div className="v" style={{ color: bad ? UP : undefined }}>{v}</div><div className="d">{d}</div></div>)}
+          ['SPI(t)', f2(s.spit) + arrow('spit'), sel > 0 && s.spit != null && P[sel - 1].spit != null ? tr('forensics.tile_vs_prev', { v: sgn(Math.round((s.spit - P[sel - 1].spit) * 100) / 100) }) : tr('forensics.earned_schedule_1_00_on_plan'), tone(s.spit), 'spit'],
+          ['BEI', f2(s.bei) + arrow('bei'), tr('forensics.tile_actual_of_planned', { a: s.actual, p: s.planned }), tone(s.bei), 'bei'],
+          ['CPLI', f2(s.cpli) + arrow('cpli'), t.contract ? tr('forensics.tile_contract', { d: dm(t.contract) }) : tr('forensics.contract_date_not_set'), tone(s.cpli), 'cpli'],
+          [tr('forensics.forecast_finish'), dm(s.finish), tr('forensics.tile_vs_baseline', { v: sgn(s.dFinish) }), s.dFinish > 0 ? UP : undefined],
+          [tr('forensics.tile_critical'), String(s.critical), tr('forensics.tile_volatility', { v: pct(s.volatility) })],
+        ].map(([k, v, d, color, id]) => <div key={k} className="kpi" style={{ flex: '1 1 120px' }} data-testid={id ? 'fx-trend-tile-' + id : undefined}><div className="k">{k}</div><div className="v" style={{ color }}>{v}</div><div className="d">{d}</div></div>)}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
         <SCurve t={t} sel={sel} pick={setPick} />
