@@ -1,5 +1,5 @@
 import React from 'react';
-import { RiskStyle, RunBar, RunStamp, isStale, riskState, currentResult, unmodelledCount, fmtFinish, dayIndex, pctS, download, downloadPng } from './common.jsx';
+import { RiskStyle, RunBar, RunStamp, isStale, storedRun, riskState, currentResult, unmodelledCount, fmtFinish, dayIndex, pctS, download, downloadPng } from './common.jsx';
 import { percentiles, probBy, detRank, histogram, ssiTornado, crucialityTornado, costTornado, pathTable, mergeBias, PLEVELS, wdAt, confidenceResults, confidenceMd } from '../../../analysis/risk/sensitivity.js';
 import { DEMO_CONF, DEMO_EVENTS, DEMO_SSI, DEMO_PATHS, DEMO_RUN } from '../../../analysis/risk/demo.js';
 import { tr } from '../../../i18n/index.js';
@@ -251,13 +251,31 @@ export function PathsPanel({ ctx, res, style, top = 4 }) {
 
 // ponytail: fixed 1,000-iteration floor; derive from the convergence trace if analysts want it adaptive.
 const LOW_ITERATIONS = 1000;
+// After a reload the session run is gone; the results store still holds the version's last run (confidence
+// records only). Show those P-values, flagged out of date when the schedule changed; rerun for the charts.
+export function SavedRun({ ctx, st, row }) {
+  const f = t => fmtFinish(ctx.startDate, t, st.unit), c = row.confidence || { rows: [] };
+  const G = { gridTemplateColumns: 'minmax(0, 1.4fr) repeat(4, minmax(0, 1fr)) 70px' };
+  return <div style={{ padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+    {isStale(ctx, row) ? <div className="panel" style={{ padding: '8px 14px', fontSize: 11.5, borderColor: '#D9B868', background: '#FDF7E8' }} data-testid="risk-out-of-date">{tr('risk.results_out_of_date')}</div> : null}
+    <div className="panel" style={{ overflow: 'hidden' }} data-testid="risk-saved-run">
+      <div className="hd"><span className="lbl">{tr('risk.saved_run')}</span><span className="cap">{tr('risk.saved_run_cap', { at: String(row.at || '').slice(0, 16).replace('T', ' '), n: (c.iterations || 0).toLocaleString('en-GB'), seed: c.seed ?? '—' })}</span></div>
+      <div className="th" style={G}><span className="lbl">{tr('risk.finish')}</span>{[10, 50, 80, 90].map(q => <span key={q} className="lbl">P{q}</span>)}<span className="lbl">{tr('risk.p_meet_date')}</span></div>
+      {c.rows.map(r => <div key={r.id} className="tr mono" style={G} data-testid={'saved-' + r.id}><span style={{ overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>{r.name}</span>{[10, 50, 80, 90].map(q => <span key={q}>{f(r.p[q])}</span>)}<span>{pctS(r.probTarget)}</span></div>)}
+      <div className="cap" style={{ padding: '6px 14px 8px' }}>{tr('risk.saved_run_note')}</div>
+    </div>
+  </div>;
+}
+
+
 export default function Results({ ctx }) {
-  const st = riskState(ctx), res = currentResult(ctx, st);
+  const st = riskState(ctx), res = currentResult(ctx, st), saved = res || ctx.isDemo ? null : storedRun(ctx, st.mode);
   return (
     <div className="rk" style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }} data-testid="risk-results">
       <RiskStyle />
       <RunBar ctx={ctx} note={tr('risk.cpm_on_native_calendars_whole_working')}><RunStamp ctx={ctx} res={res} /></RunBar>
-      {!res && !ctx.isDemo ? <div className="panel" style={{ margin: '10px 14px' , padding: 14 }}><span className="lbl">{tr('risk.no_run_yet_2')}</span><div className="cap" style={{ marginTop: 6 }}>{tr('risk.enter_o_ml_p_on_inputs_or_apply_a', { v0: ctx.parity.state !== 'passed' ? tr('risk.parity_has_not_passed_for_this_revision') : '' })}</div></div> : null}
+      {!res && !ctx.isDemo && saved ? <SavedRun ctx={ctx} st={st} row={saved} /> : null}
+      {!res && !ctx.isDemo && !saved ? <div className="panel" style={{ margin: '10px 14px' , padding: 14 }}><span className="lbl">{tr('risk.no_run_yet_2')}</span><div className="cap" style={{ marginTop: 6 }}>{tr('risk.enter_o_ml_p_on_inputs_or_apply_a', { v0: ctx.parity.state !== 'passed' ? tr('risk.parity_has_not_passed_for_this_revision') : '' })}</div></div> : null}
       {res && isStale(ctx, res) ? <div className="panel" style={{ margin: '10px 14px 0', padding: '8px 14px', fontSize: 11.5, borderColor: '#D9B868', background: '#FDF7E8' }} data-testid="risk-out-of-date">{tr('risk.results_out_of_date')}</div> : null}
       {res && res.iterations < LOW_ITERATIONS ? <div className="panel" style={{ margin: '10px 14px 0', padding: '8px 14px', fontSize: 11.5, borderColor: '#D9B868', background: '#FDF7E8' }} data-testid="risk-low-iterations">{tr('risk.low_iterations', { n: res.iterations.toLocaleString('en-GB'), min: LOW_ITERATIONS.toLocaleString('en-GB') })}</div> : null}
       {res || ctx.isDemo ? <div style={{ display: 'grid', gridTemplateColumns: '430px minmax(0, 1fr) 400px', gridTemplateRows: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 10, padding: '10px 14px 12px 14px', flexGrow: 1, minHeight: 0 }}>

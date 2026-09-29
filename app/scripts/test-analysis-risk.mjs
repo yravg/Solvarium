@@ -473,6 +473,23 @@ console.log('F28 cancel and engine self-tests (T-49-11)');
   M.cancelRun(cctx, 'Run cancelled');
   ok(an.risk.running === null && an.risk.result === real && toasts[0] === 'Run cancelled', 'cancel stops the run, keeps the previous result and says why');
   M.cancelRun(cctx); ok(toasts.length === 1 && an.risk.running === null, 'a second cancel with nothing running is harmless and silent'); }
+console.log('F27 results store after a reload (T-48-10)');
+{ const S = await import('../src/analysis/risk/sensitivity.js'), st = M.records(), Q = datasets.construction();
+  const run = simulate(Q, { inputs: tri(0.9, 1.4) }, { iterations: 300, seed: 9 });
+  const pj = await st.createProject({ project: Q, name: 'Stored run', startDate: '2024-07-01' }), cid = pj.cutoffs[0].id;
+  st.setSession(pj.id, cid);
+  const none = txt(M.renderToString(M.createElement(M.RISK.results, { ctx: mkCtx('results', {}, Q, 'stored') })));
+  S.resultsStore(st, cid).save(run, { mode: 'pre', cid, iterations: 300, seed: 9, at: '2026-09-30T08:15:00Z' });
+  const fresh = M.renderToString(M.createElement(M.RISK.results, { ctx: mkCtx('results', {}, Q, 'stored') }));
+  const p80 = S.confidenceResults(run).rows[0].p[80];
+  S.resultsStore(st, cid).save(run, { mode: 'pre', cid, sched: 'deadbeef', iterations: 300, seed: 9, at: '2026-09-30T08:15:00Z' });
+  const old = M.renderToString(M.createElement(M.RISK.results, { ctx: mkCtx('results', {}, Q, 'stored') }));
+  st.setSession(null, null);
+  ok(!none.includes('risk-saved-run') && fresh.includes('data-testid="risk-saved-run"') && fresh.includes('data-testid="saved-' + run.tracked[0] + '"') && !fresh.includes('risk-out-of-date'),
+    'after a reload the Results screen shows the stored run of the open version (no session result)');
+  ok(/300/.test(txt(fresh)) && /2026-09-30 08:15/.test(txt(fresh)) && p80 > 0, 'stored run lists iterations, run time and P-values from the results store');
+  ok(old.includes('data-testid="risk-out-of-date"') && old.includes('risk-saved-run'), 'a stored run whose schedule changed stays visible under the out-of-date banner'); }
+
 console.log('F25 ranges on the Data tab (T-46-01/04/07)');
 { const mem = new Map(); globalThis.localStorage = { getItem: k => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: k => mem.delete(k) };
   let an = {}; const toasts = [];
