@@ -103,6 +103,16 @@ export function concurrency(A0, B0, events, paths) {
   return { flag: true, wording: CONCURRENCY_WORDING, note: CONCURRENCY_NOTE, events: hits, overlap: s <= f ? [s, f] : null, from, to };
 }
 
+// T-32-04 · delay list of one window: every event whose dates overlap the window, whatever its party tag,
+// date order; onPath = its via activity is on the longest path before or after (the concurrency test uses these)
+export function windowEvents(A0, B0, events, paths) {
+  const A = prep(A0), B = prep(B0), p = paths || windowPaths(A, B), from = dataDateIso(A), to = dataDateIso(B);
+  const path = new Set([...p.before.map(c => c.id), ...p.before.map(c => c.now).filter(Boolean), ...p.after.map(c => c.id)]);
+  return (events || []).filter(ev => (ev.from || ev.date) <= to && (ev.to || ev.from || ev.date) >= from)
+    .map(ev => ({ ...ev, onPath: !!(ev.via && path.has(ev.via)) }))
+    .sort((x, y) => String(x.from || x.date).localeCompare(String(y.from || y.date)) || String(x.id).localeCompare(String(y.id)));
+}
+
 // every consecutive window: finish movement of the latest revision's finish activity (wd)
 // versions are taken in data-date order (stable), so a version saved out of order still lands in its own window
 export function windowList(revs0) {

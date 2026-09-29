@@ -104,6 +104,12 @@ const evs = [
 const cc = W.concurrency(r1, r2, evs);
 ok(cc.flag && /flag · for review/.test(cc.wording) && /does not state responsibility/.test(cc.note), 'two parties on the path in one window: flag worded "for review", no responsibility');
 ok(!W.concurrency(r1, r2, evs.slice(0, 1)).flag, 'one party alone raises no flag');
+{ // T-32-04 · delay list of a window
+  const we = W.windowEvents(r1, r2, [...evs, { id: 'EV-0', title: 'z', date: '2024-01-01', tag: 'neutral' }, { id: 'EV-3', title: 'n', date: '2024-07-16', tag: 'neutral', via: '' }]);
+  ok(we.map(e => e.id).join() === 'EV-1,EV-3,EV-2', 'delay list: events dated inside the window, date order, any party (' + we.map(e => e.id).join() + ')');
+  ok(we.find(e => e.id === 'EV-1').onPath && we.find(e => e.id === 'EV-2').onPath && !we.find(e => e.id === 'EV-3').onPath, 'events whose via activity is on the longest path are marked');
+  ok(!W.concurrency(r1, r2, evs.map(e => (e.id === 'EV-2' ? { ...e, tag: 'employer' } : e))).flag, 'retagging the contractor event as employer clears the concurrent delay flag');
+}
 
 console.log('F15 half-step');
 const h1 = HS.halfStep(r1, r2);
