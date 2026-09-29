@@ -48,6 +48,12 @@ ok(er.rows.length === 1 && er.rows[0].error && er.rows[0].finish === null && er.
 console.log('repeatable, engine untouched');
 const again = TIA.tiaRun([U1, U2], [EV2, EV1], ['A1300']);
 ok(JSON.stringify(TIA.tiaRows(again)) === JSON.stringify(table), 'the same analysis twice gives identical dates');
+{ // T-34-02: # activity picker resolves typed IDs against the fragnet and the update
+  const ends = ['F-01', 'A1010', 'a2'];
+  ok(TIA.resolveId('#a1010', ends) === 'A1010' && TIA.resolveId(' ##F-01 ', ends) === 'F-01' && TIA.resolveId('a2', ends) === 'a2' && TIA.resolveId('#zz9', ends) === 'zz9', '# picker: case-insensitive ID match, # stripped, unknown text kept for the validator');
+  const src = (await import('node:fs')).readFileSync(new URL('../src/views/analysis/forensics/Tia.jsx', import.meta.url), 'utf8');
+  ok(/list="tia-acts"/.test(src) && /<datalist id="tia-acts">/.test(src) && /resolveId\(e\.target\.value, endpoints\)/.test(src), 'fragnet links and tie-ins use the # activity picker over the fragnet and the update');
+}
 let diff = '';
 try { diff = execFileSync('git', ['status', '--porcelain', '--', 'src/engine/engine.js'], { encoding: 'utf8' }).trim(); } catch { diff = '(git unavailable)'; }
 ok(diff === '', 'src/engine/engine.js has no changes' + (diff ? ': ' + diff : ''));
