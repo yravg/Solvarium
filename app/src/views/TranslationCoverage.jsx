@@ -1,12 +1,12 @@
 import React from 'react';
-import { tr, translationCoverage, getLocale } from '../i18n/index.js';
+import { tr, translationCoverage, useLocale } from '../i18n/index.js';
 
 // Validation tab · translation coverage (T-17-03): one row per locale with the share of English source keys
 // its table fills; locales without a table show "English fallback". `rows` overrides the live tables (tests).
 const mono = "'IBM Plex Mono',monospace";
 export default function TranslationCoverage({ rows }) {
+  const cur = useLocale(); // re-renders when the locale changes or a table finishes loading
   const list = rows || translationCoverage();
-  const cur = getLocale();
   return (
     <div style={{ background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8 }} data-testid="translation-coverage">
       <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid #EAE0CC' }}>
