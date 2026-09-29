@@ -84,7 +84,7 @@ console.log('Portfolio tab (server render)');
   const tmp = mkdtempSync(join(here, '../node_modules/.pf-'));
   const src = JSON.stringify(join(here, '../src/views/analysis/projects/Portfolio.jsx').split(String.fromCharCode(92)).join('/'));
   const agent = JSON.stringify(join(here, '../src/views/analysis/reports/Agent.jsx').split(String.fromCharCode(92)).join('/'));
-  writeFileSync(join(tmp, 'entry.jsx'), `export { default as Portfolio } from ${src};\nexport { default as Agent } from ${agent};\nexport { renderToString } from 'react-dom/server';\nexport { createElement } from 'react';`);
+  writeFileSync(join(tmp, 'entry.jsx'), `export { default as Portfolio } from ${src};\nexport { default as Agent } from ${agent};\nexport { default as GateEditor } from ${src.replace('Portfolio.jsx', 'GateEditor.jsx')};\nexport { renderToString } from 'react-dom/server';\nexport { createElement } from 'react';`);
   await build({ entryPoints: [join(tmp, 'entry.jsx')], bundle: true, format: 'esm', platform: 'node', outfile: join(tmp, 'b.mjs'), jsx: 'automatic', loader: { '.js': 'jsx' }, external: ['react', 'react/*', 'react-dom', 'react-dom/*', 'fflate'], logLevel: 'error' });
   const M = await import(pathToFileURL(join(tmp, 'b.mjs')).href);
   rmSync(tmp, { recursive: true, force: true });
@@ -115,6 +115,15 @@ const count = (html, id) => (html.match(new RegExp('data-testid="' + id + '"', '
   ok(/Open in Projects tab/.test(html) && /Ask the agent/.test(html), 'rows carry Open in Projects tab and Ask the agent');
   const ag = await render({ demo: false, rows: await st.projects(), an: { reports: { draft: 'Why is Riv red at Update 2?' } }, view: 'Agent' });
   ok(/value="Why is Riv red at Update 2\?"/.test(ag), 'Ask the agent hands the question to Reports › Agent' + (ag.startsWith('THROW') ? ' · ' + ag : '')); }
+
+console.log('gate rules editor');
+{ const { M } = globalThis.__pf; const { DEFAULT_GATES, CATEGORIES } = await import('../src/analysis/reports/portfolio.js');
+  const html = M.renderToString(M.createElement(M.GateEditor, { gates: { ...DEFAULT_GATES, name: 'Contract A · set A' }, onSave: () => null, onCancel: () => {} }));
+  const boxes = (html.match(/type="checkbox"/g) || []).length, checked = (html.match(/type="checkbox" checked=""/g) || []).length;
+  ok(boxes === Object.values(CATEGORIES).flat().length && checked === DEFAULT_GATES.hardStops.length, `a hard-stop checkbox per check (${boxes}), the scheme's ${checked} ticked`);
+  ok((html.match(/type="number"/g) || []).length === 1 + Object.keys(CATEGORIES).length && /value="Contract A · set A"/.test(html) && /value="75"/.test(html), 'scheme name, minimum score and one minimum field per category, filled from the scheme');
+  const pf = await render({ demo: true });
+  ok(/data-testid="edit-gates"/.test(pf) && /Contract A · set A|Depot B/.test(pf), 'Submittals panel has Edit gates and shows the mock scheme'); }
 
 console.log(fails ? `\n✗ ${fails} failed` : '\n✓ portfolio suite passed');
 process.exit(fails ? 1 : 0);

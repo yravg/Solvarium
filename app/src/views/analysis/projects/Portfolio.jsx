@@ -5,6 +5,7 @@ import { runDcma } from '../../../agent/dcma.js';
 import { latestCutoff } from '../../../projects/store.js';
 import { decodeXERBytes, xerToProject } from '../../../io/xer.js';
 import { tr } from '../../../i18n/index.js';
+import GateEditor from './GateEditor.jsx';
 
 // Projects · Portfolio (Portfolio.dc.html, F34–F36): portfolio assurance table, submittal gate, progress collection.
 const RAGC = { red: '#D9482B', amber: '#C08A1E', green: '#2F6B4F' };
@@ -51,6 +52,7 @@ const DEMO_PROG = {
   ],
   outstanding: '2 of 5 returns', who: 'fit-out lead · commissioning lead',
 };
+const DEMO_GATES = { ...DEFAULT_GATES, name: 'Contract A · set A' }; // mock contract scheme
 const DISP = { Pass: '#2F6B4F', Conditional: '#C08A1E', Return: '#D9482B' };
 const readSubs = () => { try { return submittalStore().all(); } catch { return {}; } }; // storage off: history lives for the session
 
@@ -129,12 +131,21 @@ export default function Portfolio({ ctx }) {
   // ---- submittal gate
   const projKey = real && ctx.store.openId != null ? 'p' + ctx.store.openId : null;
   const [subs, setSubs] = useState(readSubs);
+  const [editGates, setEditGates] = useState(false);
+  const [gatesRev, setGatesRev] = useState(0); // re-read the rule set after a save
+  const gates = (() => { if (!real || !projKey) return DEMO_GATES; try { return submittalStore().gates(projKey); } catch { return DEFAULT_GATES; } })();
+  const saveGates = (g) => {
+    if (!real || !projKey) { setEditGates(false); ctx.toast(tr('projects.demo_gates_saved')); return null; }
+    let res; try { res = submittalStore().saveGates(projKey, g); } catch (e) { res = { error: e.message }; }
+    if (res.error) return res.error;
+    setEditGates(false); setGatesRev(gatesRev + 1); ctx.toast(tr('projects.gates_saved', { name: g.name })); return null;
+  };
   const history = real ? (projKey && subs[projKey]) || [] : null;
   const scoreProject = (project, label) => {
     const cpm = ctx.E.solveCPM(project); if (!cpm.ok) return ctx.toast(tr('projects.cannot_score', { error: cpm.error }));
-    const res = scoreSubmission(runDcma(project, cpm), DEFAULT_GATES);
+    const res = scoreSubmission(runDcma(project, cpm), gates);
     const at = new Date(); const pad = n => String(n).padStart(2, '0');
-    const row = submittalRecord({ rev: label, received: pad(at.getDate()) + '/' + pad(at.getMonth() + 1) + '/' + at.getFullYear() + ' ' + pad(at.getHours()) + ':' + pad(at.getMinutes()), res });
+    const row = submittalRecord({ rev: label, scheme: gates.name, received: pad(at.getDate()) + '/' + pad(at.getMonth() + 1) + '/' + at.getFullYear() + ' ' + pad(at.getHours()) + ':' + pad(at.getMinutes()), res });
     let next = null; try { next = submittalStore().add(projKey, row); } catch { /* storage off */ }
     setSubs(next || { ...subs, [projKey]: [row, ...(subs[projKey] || [])] });
     ctx.toast(tr('projects.score', { label, score: res.score, disposition: res.disposition }));
@@ -266,18 +277,19 @@ export default function Portfolio({ ctx }) {
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
         <div className="panel" style={{ display: 'flex', flexDirection: 'column' }} id="pf-submittals">
-          <Head label={tr('projects.submittal_gate')} cap={real ? ctx.meta.name + ' · ' + DEFAULT_GATES.name : DEMO_SUB.label}>
-            <button className="btn sm" type="button" onClick={() => ctx.toast(tr('projects.gates_minimum_score_hard_stops_editing', { minScore: DEFAULT_GATES.minScore, v1: DEFAULT_GATES.hardStops.map(h => h.label).join(', ') }))}>{tr('projects.edit_gates')}</button>
+          <Head label={tr('projects.submittal_gate')} cap={real ? ctx.meta.name + ' · ' + gates.name : DEMO_SUB.label}>
+            <button className="btn sm" type="button" data-testid="edit-gates" onClick={() => setEditGates(!editGates)}>{tr('projects.edit_gates')}</button>
             {real && projKey ? <button className="btn sm" type="button" onClick={() => scoreProject(ctx.project, ctx.meta.rev)}>{tr('projects.score_current')}</button> : null}
             <button className="btn ink sm" type="button" onClick={scoreClick}>{tr('projects.score_file')}</button>
             <input ref={fileRef} type="file" accept=".xer" style={{ display: 'none' }} onChange={onScoreFile} />
           </Head>
           <div style={{ padding: '8px 14px 0', display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div style={{ display: 'grid', gridTemplateColumns: '96px minmax(0, 1fr)', gap: '4px 10px', fontSize: 11.5, alignItems: 'baseline' }}>
-              <span className="lbl">{tr('projects.minimum_score')}</span><span className="mono" style={{ fontSize: 11 }}>≥ {DEFAULT_GATES.minScore}</span>
-              <span className="lbl">{tr('projects.hard_stop')}</span><span className="mono" style={{ fontSize: 11 }}>{real ? DEFAULT_GATES.hardStops.map(h => h.label + ' = fail').join(' · ') : tr('projects.missing_logic_5_negative_float_0_hard')}</span>
-              <span className="lbl">{tr('projects.category_min')}</span><span className="mono" style={{ fontSize: 11 }}>{real ? Object.entries(DEFAULT_GATES.categoryMin).map(([k, v]) => k + ' ≥ ' + v).join(' · ') : tr('projects.logic_75_float_60_durations_60')}</span>
+              <span className="lbl">{tr('projects.minimum_score')}</span><span className="mono" style={{ fontSize: 11 }}>≥ {gates.minScore}</span>
+              <span className="lbl">{tr('projects.hard_stop')}</span><span className="mono" style={{ fontSize: 11 }}>{gates.hardStops.map(h => h.label + ' = fail').join(' · ') || '—'}</span>
+              <span className="lbl">{tr('projects.category_min')}</span><span className="mono" style={{ fontSize: 11 }}>{Object.entries(gates.categoryMin).map(([k, v]) => k + ' ≥ ' + v).join(' · ') || '—'}</span>
             </div>
+            {editGates ? <GateEditor key={gates.name + gatesRev} gates={gates} onSave={saveGates} onCancel={() => setEditGates(false)} /> : null}
             {(real ? cur : DEMO_SUB.current) ? (() => {
               const c = real ? cur : DEMO_SUB.current;
               const bad = c.disposition === 'Return', cond = c.disposition === 'Conditional';
