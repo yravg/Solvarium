@@ -1,4 +1,5 @@
 import React from 'react';
+import { tr } from '../i18n/index.js';
 
 // Models tab: who answers the chat, with which model, and whether each
 // provider is ready. Keys are write-only here: the page only ever sees
@@ -35,6 +36,11 @@ function ProviderCard({ p }) {
             <input name="apiKey" type="password" autoComplete="off" style={input} aria-label={p.name + ' API key'}
               placeholder={p.keySet ? 'saved · ' + p.keyHint + ' — blank keeps it' : p.needsKey ? 'required' : 'optional'} />
           </label>
+        ) : null}
+        {p.kind !== 'ollama' && p.storedIn ? (
+          <div data-testid={'model-key-storage-' + p.id} style={{ fontFamily: mono, fontSize: 9.5, color: '#8A8264', marginLeft: 80 }}>
+            {tr(p.storedIn === 'server' ? 'models.key_stored_server' : 'models.key_stored_browser')}
+          </div>
         ) : null}
         <label style={lbl}>Model
           <input name="model" list={'models-' + p.id} defaultValue={p.model} placeholder="model id" style={input} />
