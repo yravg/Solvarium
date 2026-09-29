@@ -1,0 +1,97 @@
+// F16 · Time impact analysis with fragnets, MIP 3.6 / 3.7.
+// An event = { id, title, date ('YYYY-MM-DD'), time?, source, tag ('employer' | 'contractor' | 'neutral'), via?, from?, to?,
+//   fragnet: { acts: [{ id, name, dur, cal? }], links: [{ from, to, type, lag }], ties: [{ from, to, type, lag }], snet?: { act, iso } } }
+// `ties` connect fragnet activities to existing activities of the update. Inserting works on a clone:
+// the source update is never changed. Impact is in working days only; no money in these tables.
+import { prep, cloneProject, daysBetweenIso, finishIso, wdDiff, finishActivity, dataDateIso } from './rev.js';
+
+export const MIP_TIA = 'MIP 3.6/3.7';
+
+// insert one or more events' fragnets into a copy of revision r → a new revision (proposal)
+export function insertFragnets(r, events, label) {
+  const q = cloneProject(r.project), have = new Set(q.activities.map(a => a.id));
+  const byId = new Map(q.activities.map(a => [a.id, a]));
+  const cals = Object.keys(q.calendars);
+  for (const ev of [].concat(events)) {
+    const f = ev.fragnet || {};
+    const rn = new Map();
+    for (const a of f.acts || []) {
+      const id = have.has(a.id) ? ev.id + '.' + a.id : a.id; // never overwrite an update activity
+      rn.set(a.id, id); have.add(id);
+      const na = { id, name: a.name, wbs: 'TIA ' + ev.id, dur: Math.max(0, a.dur | 0), cal: cals.includes(a.cal) ? a.cal : q.defaultCal, preds: [], req: {}, tia: ev.id };
+      q.activities.push(na); byId.set(id, na);
+    }
+    const idOf = (x) => rn.get(x) || x;
+    for (const l of [...(f.links || []), ...(f.ties || [])]) {
+      const s = byId.get(idOf(l.to)), p = idOf(l.from);
+      if (!s || !byId.has(p) || s.id === p) continue;
+      if (!s.preds.some(x => x.id === p)) s.preds.push({ id: p, type: l.type || 'FS', lag: l.lag | 0 });
+    }
+    if (f.snet && byId.has(idOf(f.snet.act))) byId.get(idOf(f.snet.act)).cstr = { type: 'SNET', day: Math.max(0, daysBetweenIso(r.startDate, f.snet.iso)) };
+  }
+  return { ...r, cpm: undefined, byId: undefined, label: label || r.label + ' · TIA ' + [].concat(events).map(e => e.id).join('+'), project: q, tia: true };
+}
+
+// delta (wd) at each milestone and at completion between the update and the impacted copy
+export function impact(r0, events, milestones) {
+  const r = prep(r0), imp = prep(insertFragnets(r, events));
+  const fin = finishActivity(r);
+  const ids = [...new Set([...(milestones || []), fin])].filter(id => r.byId.has(id));
+  const rows = ids.map(id => { const a = finishIso(r, id), b = finishIso(imp, id); return { id, name: r.byId.get(id).name, before: a, after: b, days: wdDiff(r, a, b) }; });
+  return { base: r, impacted: imp, rows, finish: rows.find(x => x.id === fin) };
+}
+
+// the update just before the event: latest revision whose data date is on or before the event date
+export const updateBefore = (revs, ev) => { let k = -1; revs.forEach((r, i) => { if (dataDateIso(prep(r)) <= ev.date) k = i; }); return k; };
+
+// MIP 3.7: each event into the update before it (its window), days per window, running Σ at completion.
+// MIP 3.6 ('single'): all events into one update, one at a time; each row is the marginal impact.
+export function tiaRun(revs0, events, milestones, mode = 'sequential', into) {
+  const revs = revs0.map(prep), evs = [...events].sort((a, b) => a.date.localeCompare(b.date));
+  const rows = []; let sum = 0;
+  if (mode === 'single') {
+    const r = revs[into == null ? Math.max(0, updateBefore(revs, evs[0] || { date: '9999' })) : into];
+    let prev = r, done = [];
+    for (const ev of evs) {
+      done = [...done, ev];
+      const cur = prep(insertFragnets(r, done));
+      const res = impactBetween(prev, cur, milestones);
+      sum += res.finish ? res.finish.days : 0;
+      rows.push({ ev, window: null, into: r, rows: res.rows, finish: res.finish, sum });
+      prev = cur;
+    }
+    return { mip: 'MIP 3.6', rows };
+  }
+  for (const ev of evs) {
+    const k = updateBefore(revs, ev);
+    if (k < 0) { rows.push({ ev, window: null, into: null, rows: [], finish: null, sum, error: 'no update on or before the event date' }); continue; }
+    const res = impact(revs[k], ev, milestones);
+    sum += res.finish ? res.finish.days : 0;
+    rows.push({ ev, window: k + 1 < revs.length ? { n: k + 1, a: revs[k].label, b: revs[k + 1].label } : null, into: revs[k], impacted: res.impacted, rows: res.rows, finish: res.finish, sum });
+  }
+  return { mip: 'MIP 3.7', rows };
+}
+function impactBetween(a, b, milestones) {
+  const fin = finishActivity(a), ids = [...new Set([...(milestones || []), fin])].filter(id => a.byId.has(id));
+  const rows = ids.map(id => { const x = finishIso(a, id), y = finishIso(b, id); return { id, name: a.byId.get(id).name, before: x, after: y, days: wdDiff(a, x, y) }; });
+  return { rows, finish: rows.find(x => x.id === fin) };
+}
+
+// ---- event library (per project, this browser)
+const KEY = 'schedmate.forensics.events.v1:';
+export function loadEvents(key) { try { const v = localStorage.getItem(KEY + key); return v ? JSON.parse(v) : null; } catch { return null; } }
+export function saveEvents(key, evs) { try { localStorage.setItem(KEY + key, JSON.stringify(evs)); return true; } catch { return false; } }
+
+// printable TIA pack: per-window days table (no currency) and before/after bars at completion
+const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+export function tiaPackHtml(run, title) {
+  const ms = run.rows[0] ? run.rows[0].rows.map(r => r.id) : [];
+  const head = '<tr><th>Window</th><th>Event</th><th>Inserted into</th>' + ms.map(m => `<th>${esc(m)} (wd)</th>`).join('') + '<th>Σ completion (wd)</th></tr>';
+  const body = run.rows.map(x => `<tr><td>${x.window ? 'W' + x.window.n + ' · ' + esc(x.window.a) + ' → ' + esc(x.window.b) : '—'}</td><td>${esc(x.ev.id)} ${esc(x.ev.title)}</td><td>${x.into ? esc(x.into.label) : '—'}</td>`
+    + ms.map(m => { const c = x.rows.find(r => r.id === m); return `<td class="n">${c ? (c.days > 0 ? '+' : '') + c.days : '—'}</td>`; }).join('') + `<td class="n">${x.sum > 0 ? '+' : ''}${x.sum}</td></tr>`).join('');
+  const gantt = run.rows.filter(x => x.finish).map(x => `<tr><td>${esc(x.ev.id)}</td><td>${esc(x.finish.before)}</td><td>${esc(x.finish.after)}</td><td class="n">${x.finish.days > 0 ? '+' : ''}${x.finish.days}</td></tr>`).join('');
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title || 'TIA pack')}</title><style>body{font:13px system-ui,sans-serif;margin:24px;color:#16261F}table{border-collapse:collapse;margin:10px 0 20px}th,td{border:1px solid #D8CDB8;padding:4px 8px;text-align:left}td.n{text-align:right;font-family:monospace}h1{font-size:18px}p{color:#5C6B60}</style></head><body>
+<h1>${esc(title || 'Time impact analysis')}</h1><p>AACE 29R-03 ${esc(run.mip)} · schedule-proven days only (working days) · valuation is kept separate · every impacted schedule is a proposal; source updates are unchanged.</p>
+<h2>Days of impact per window</h2><table>${head}${body}</table>
+<h2>Completion before / after insertion</h2><table><tr><th>Event</th><th>Before</th><th>After</th><th>Days</th></tr>${gantt}</table></body></html>`;
+}
