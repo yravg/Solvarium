@@ -2535,4 +2535,7 @@ export default {
   'help.whats_new_in': "What's new in {version}",
   'help.close': "Close",
   'help.read_release_notes': "Read the release notes",
+  'help.help_centre': "Help centre",
+  'help.search_guides': "Search the guides",
+  'help.no_guide_matches': "No guide mentions \"{q}\".",
 };
