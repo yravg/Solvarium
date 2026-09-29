@@ -1,0 +1,120 @@
+// F34 portfolio rows, F35 submittal gate, F36 progress proposals (accept-then-write).
+// Plain JS: node tests import it; screens call it with the engine module E.
+import { runDcma, dcmaHealthScore } from '../../agent/dcma.js';
+
+const DAY = 86400000;
+export const isoAdd = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10);
+export const dmy = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '—');
+
+// ---------- quality of one version ----------
+export function scoreVersion(E, project, startDate) {
+  const cpm = E.solveCPM(project);
+  if (!cpm.ok) return { ok: false, error: cpm.error };
+  const findings = runDcma(project, cpm);
+  const acts = project.activities;
+  const cal = project.calendars[project.defaultCal] || Object.values(project.calendars)[0];
+  const first = acts.find(a => !(a.preds || []).length);
+  const ms = acts.filter(a => a.dur === 0 && a !== first && a.status !== 'Complete' && cpm.ES[a.id] != null)
+    .sort((a, b) => cpm.ES[a.id] - cpm.ES[b.id]);
+  const next = ms[0] || null;
+  return {
+    ok: true, cpm, findings, score: dcmaHealthScore(findings), finish: cpm.makespan, cal,
+    next: next ? { id: next.id, name: next.name, date: startDate ? isoAdd(startDate, cpm.ES[next.id]) : null, tf: cpm.TF ? cpm.TF[next.id] : null } : null,
+  };
+}
+
+export function rag(score, slipWd) {
+  if (score == null) return 'amber';
+  if (score < 70 || slipWd > 10) return 'red';
+  if (score < 80 || slipWd > 0) return 'amber';
+  return 'green';
+}
+
+// row: store project row; versions: [{ cutoff, project, startDate }] oldest → newest; sim: { p80, exposure } or null.
+export function portfolioRow(E, row, versions, sim) {
+  const scored = versions.map(v => ({ v, s: scoreVersion(E, v.project, v.startDate) })).filter(x => x.s.ok);
+  if (!scored.length) return { id: row.id, name: row.name, error: 'no version solves', row };
+  const last = scored[scored.length - 1], base = scored[0];
+  const slipWd = E.wdBetween ? E.wdBetween(last.s.cal, Math.min(base.s.finish, last.s.finish), Math.max(base.s.finish, last.s.finish)) * Math.sign(last.s.finish - base.s.finish) : last.s.finish - base.s.finish;
+  return {
+    id: row.id, row, name: row.name, sub: last.v.project.activities.length + ' activities · ' + (row.kind === 'demo' ? 'demo' : row.industry || 'project'),
+    score: last.s.score, trend: scored.map(x => x.s.score), slipWd,
+    next: last.s.next, p80: sim ? sim.p80 : null, exposure: sim ? sim.exposure : null,
+    from: { rev: last.v.cutoff.label, at: last.v.cutoff.cutoff_date },
+    status: row.archived_at ? 'archived' : 'active', rag: rag(last.s.score, slipWd),
+  };
+}
+const RAG_ORDER = { red: 0, amber: 1, green: 2 };
+export const sortRows = (rows) => [...rows].sort((a, b) => (RAG_ORDER[a.rag] - RAG_ORDER[b.rag]) || ((b.slipWd || 0) - (a.slipWd || 0)));
+
+// ---------- F35 submittal gate ----------
+export const CATEGORIES = {
+  logic: ['dcma-missing-logic', 'dcma-missing-successors', 'dcma-leads', 'dcma-lag-presence', 'dcma-fs-only'],
+  float: ['dcma-high-float', 'dcma-negative-float', 'dcma-critical-density', 'dcma-critical-path-test'],
+  durations: ['dcma-long-duration', 'dcma-short-duration'],
+  resources: ['dcma-unassigned-work', 'dcma-schedule-density'],
+};
+export const DEFAULT_GATES = {
+  name: 'set A', minScore: 70,
+  hardStops: [{ check: 'dcma-missing-logic', label: 'missing logic' }, { check: 'dcma-negative-float', label: 'negative float' }, { check: 'dcma-leads', label: 'leads' }],
+  categoryMin: { logic: 75, float: 60, durations: 60 },
+};
+const pts = (fs) => (fs.length ? Math.round(fs.reduce((s, f) => s + (f.status === 'pass' ? 1 : f.status === 'warn' ? 0.5 : 0), 0) / fs.length * 100) : null);
+
+export function scoreSubmission(findings, gates = DEFAULT_GATES) {
+  const score = dcmaHealthScore(findings);
+  const byId = new Map(findings.map(f => [f.id, f]));
+  const categories = Object.fromEntries(Object.entries(CATEGORIES).map(([k, ids]) => [k, pts(ids.map(i => byId.get(i)).filter(Boolean))]));
+  const hard = gates.hardStops.map(h => ({ ...h, f: byId.get(h.check) })).filter(h => h.f && h.f.status === 'fail');
+  const lowCats = Object.entries(gates.categoryMin || {}).filter(([k, min]) => categories[k] != null && categories[k] < min).map(([k, min]) => ({ k, v: categories[k], min }));
+  let disposition, deciding;
+  if (hard.length) { disposition = 'Return'; deciding = 'hard-stop · ' + hard.map(h => h.label).join(', '); }
+  else if (score < gates.minScore) { disposition = 'Return'; deciding = `minimum score ${score} < ${gates.minScore}`; }
+  else if (lowCats.length) { disposition = 'Conditional'; deciding = lowCats.map(c => `${c.k} ${c.v} < ${c.min}`).join(' · '); }
+  else { disposition = 'Pass'; deciding = 'all gates met'; }
+  const deficiencies = findings.filter(f => f.status !== 'pass').map(f => ({ check: f.title, status: f.status, message: f.message, ids: f.ids || [], hardStop: hard.some(h => h.check === f.id) }));
+  return { score, categories, hard, lowCats, disposition, deciding, deficiencies };
+}
+export function deficiencyCsv(sub, meta) {
+  const q = (x) => '"' + String(x ?? '').replace(/"/g, '""') + '"';
+  return [`# ${meta.name} · ${meta.rev} · score ${sub.score} · ${sub.disposition} (${sub.deciding})`, 'Check,Status,Hard-stop,Activity IDs,Message',
+    ...sub.deficiencies.map(d => [d.check, d.status, d.hardStop ? 'yes' : '', d.ids.join(' '), d.message].map(q).join(','))].join('\n');
+}
+
+// ---------- F36 progress proposals ----------
+export const pctOf = (a) => (a.status === 'Complete' ? 100 : a.status === 'Active' && a.dur > 0 ? Math.round((1 - (a.remain ?? a.dur) / a.dur) * 100) : 0);
+export function returnTemplateCsv(project) {
+  return ['Activity ID,Activity,WBS,Current %,Proposed %,Lead', ...project.activities.filter(a => a.status !== 'Complete' && a.dur > 0)
+    .map(a => [a.id, '"' + a.name.replace(/"/g, '""') + '"', '"' + (a.wbs || '') + '"', pctOf(a), '', ''].join(','))].join('\n');
+}
+// CSV return (Activity ID, Proposed %, Lead columns by header name) → proposals; nothing is written.
+export function proposalsFromCsv(text, project) {
+  const lines = String(text).split(/\r?\n/).filter(l => l.trim() && !l.startsWith('#'));
+  const split = (l) => (l.match(/("([^"]|"")*"|[^,]*)(,|$)/g) || []).map(c => c.replace(/,$/, '').replace(/^"|"$/g, '').replace(/""/g, '"').trim());
+  const head = split(lines.shift() || '').map(h => h.toLowerCase());
+  const col = (re) => head.findIndex(h => re.test(h));
+  const ci = col(/activity id|^id$|task code/), pi = col(/proposed/), li = col(/lead|from|discipline/);
+  if (ci < 0 || pi < 0) throw new Error('Return needs "Activity ID" and "Proposed %" columns');
+  const byId = new Map(project.activities.map(a => [a.id, a]));
+  const out = [];
+  for (const l of lines) {
+    const c = split(l); const a = byId.get(c[ci]); const v = parseFloat(c[pi]);
+    if (!a || !isFinite(v)) continue;
+    const now = pctOf(a), prop = Math.max(0, Math.min(100, Math.round(v)));
+    if (prop === now) continue;
+    out.push({ id: a.id, name: a.name, now, prop, var: prop - now, from: (li >= 0 && c[li]) || a.wbs || '', notDue: false });
+  }
+  return out;
+}
+// Accept selected proposals into a copy of the project (the caller saves it as a new revision).
+export function applyProposals(project, proposals, dataDate = project.dataDate | 0) {
+  const byId = new Map(proposals.map(p => [p.id, p]));
+  const acts = project.activities.map(a => {
+    const p = byId.get(a.id); if (!p) return a;
+    if (p.prop >= 100) return { ...a, status: 'Complete', actStart: a.actStart ?? dataDate, actFinish: dataDate, remain: 0 };
+    if (p.prop <= 0) return { ...a, status: 'NotStart', remain: undefined };
+    return { ...a, status: 'Active', actStart: a.actStart ?? dataDate, remain: Math.max(1, Math.round(a.dur * (1 - p.prop / 100))) };
+  });
+  return { ...project, activities: acts };
+}
+export const acceptNote = (proposals, at) => 'Progress accepted ' + at + ': ' + proposals.map(p => `${p.id} ${p.now}→${p.prop}%`).join(', ');
