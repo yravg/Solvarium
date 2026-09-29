@@ -713,6 +713,11 @@ export default {
   'projects.cmp_new': '{n} new',
   'projects.cmp_still': '{n} still open',
   'projects.no_submittal_matches': 'No submittal matches the search or filter.',
+  'projects.def_group_hard': 'Hard stops · {n}',
+  'projects.def_group_fail': 'Fails · {n}',
+  'projects.def_group_warn': 'Warnings · {n}',
+  'projects.hard_stop_tag': 'Hard stop',
+  'projects.def_threshold_measured': 'threshold {t} · measured {v}',
   // quality
   'quality.1_pick_scheme': '1 Pick scheme',
   'quality.4_drill_down_to_activities': '4 Drill-down to activities',
