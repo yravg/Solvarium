@@ -278,10 +278,17 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       if (!body.project && !base) fail('Source version has no data');
       const c = { id: ++db.seq, project_id: p.id, label: body.label || versionLabel(ver), cutoff_date: date, ver, notes: body.notes || '',
         activity_count: body.project ? body.project.activities.length : src.activity_count };
-      if (body.project) putPayload(c.id, body.project, body.startDate);
-      else st.setItem(pkey(c.id), JSON.stringify(base));
-      copyRecs(src.id, c.id, true);
-      p.cutoffs.push(c); p.updated_at = now(); write(db); return c;
+      p.cutoffs.push(c); p.updated_at = now();
+      try {
+        if (body.project) putPayload(c.id, body.project, body.startDate);
+        else st.setItem(pkey(c.id), JSON.stringify(base));
+        copyRecs(src.id, c.id, true);
+        write(db);
+      } catch (e) { // storage full (or blocked): roll back every key this version wrote; the index was never written
+        try { st.removeItem(pkey(c.id)); st.removeItem(rkey(c.id)); } catch { /* nothing more to undo */ }
+        fail('Storage is full: ' + c.label + ' was not written and ' + src.label + ' is unchanged. Delete old versions or export a project, then try again. (' + (e && e.name || 'error') + ')');
+      }
+      return c;
     },
     // Payload of one version → { project (engine-ready), startDate }
     async loadVersion(cid) {

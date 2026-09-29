@@ -397,6 +397,26 @@ if (sec('F19 cleanse', 'cleanse')) {
     const old = render('cleanse', ctxOf('cleanse', p, { an: { quality: { cleanse: { decisions: dec, src: 'deadbeef' } } } }));
     ok(!fresh.includes('cleanse-stale') && old.includes('data-testid="cleanse-stale"') && old.includes('Source revision changed since these decisions.') && old.includes('1 decisions were made'), 'decisions made on another source revision show the stale banner');
   }
+  {
+    const { createStore } = await import('../src/projects/store.js');
+    const m = new Map(); let full = false;
+    const mem = { getItem: k => (m.has(k) ? m.get(k) : null), removeItem: k => m.delete(k),
+      setItem: (k, v) => { if ((full === 'payload' && /\.p\./.test(k)) || (full === 'index' && !/\.[pr]\./.test(k))) { const e = new Error('quota'); e.name = 'QuotaExceededError'; throw e; } m.set(k, String(v)); } };
+    const api = createStore({ E, storage: mem, fetchText: async n => readFileSync('public/uploads/' + n, 'utf8') });
+    const pr = await api.createProject({ from_template: 'demo-j30' }), cid = pr.cutoffs[0].id;
+    api.saveRecord(cid, 'assurance', { id: 'dcma', thresholds: {} }, { carry: true });
+    const keys0 = [...m.keys()].sort().join();
+    const draft = applyProposals(p, r.props).project;
+    for (const mode of ['payload', 'index']) {
+      full = mode;
+      let err = null;
+      try { await api.saveVersion(cid, { project: draft, startDate: '2024-06-03', notes: 'cleanse draft' }); } catch (e) { err = e; }
+      full = false;
+      ok(err && /^Storage is full: .* was not written and .* is unchanged/.test(err.message) && [...m.keys()].sort().join() === keys0 && (await api.projects()).find(x => x.id === pr.id).cutoffs.length === 1, 'storage full while writing the ' + mode + ': draft rolled back, source version and store unchanged');
+    }
+    const ok2 = await api.saveVersion(cid, { project: draft, startDate: '2024-06-03' });
+    ok(ok2 && (await api.projects()).find(x => x.id === pr.id).cutoffs.length === 2, 'with room again the draft saves as a new version');
+  }
   ok(rr.includes('data-testid="cleanse-write"') && !rr.includes('cleanse-confirm'), 'Write opens a confirmation first (closed on load)');
   const dlg = h2 => M.renderToString(M.createElement(M.WriteConfirm, { draft: 'Update 1 cleansed draft', n: 3, rev: 'Update 1', toStore: h2, onCancel() {}, onWrite() {} })).replace(/<!-- -->/g, '');
   const dv = dlg(true), df = dlg(false);
