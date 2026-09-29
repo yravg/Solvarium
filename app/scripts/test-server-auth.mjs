@@ -3,7 +3,8 @@
 // exit. Usage: npm run test:server-auth
 import { createServer } from 'node:http';
 import { openDb, migrate } from '../../server/db/migrate.mjs';
-import { createApp, VERSION } from '../../server/index.mjs';
+import { createApp, VERSION, COMMIT } from '../../server/index.mjs';
+import { buildInfo } from '../buildinfo.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
 
 let fails = 0;
@@ -40,6 +41,8 @@ try {
   console.log('health');
   const h = await call('GET', '/health');
   ok(h.status === 200 && h.body.ok && h.body.version === VERSION, '/health returns the app version ' + VERSION);
+  ok(h.body.commit === COMMIT && /^\w{1,7}$/.test(COMMIT), '/health returns the deployed commit ' + COMMIT);
+  ok(buildInfo({ SCHEDMATE_COMMIT: 'abcdef0123456' }).commit === 'abcdef0' && buildInfo({ GITHUB_SHA: '1234567890' }).commit === '1234567', 'CI sets the commit through SCHEDMATE_COMMIT or GITHUB_SHA');
 
   console.log('register, sign in, sign out');
   ok((await call('POST', '/api/auth/link', { email: 'not-an-email' })).status === 400, 'a bad email is refused');

@@ -7,8 +7,9 @@ import { openDb } from './db/migrate.mjs';
 import { createAuth, memoryMailer, HttpError } from './auth.mjs';
 import { createRecords, recordRoutes } from './records.mjs';
 import { createAi } from './ai.mjs';
+import { buildInfo } from '../app/buildinfo.mjs';
 
-export const VERSION = JSON.parse(readFileSync(new URL('../app/package.json', import.meta.url), 'utf8')).version;
+export const { version: VERSION, commit: COMMIT } = buildInfo();
 const COOKIE = 'sm_session';
 const MAX_BODY = 8 * 1024 * 1024; // one project record with its payload
 const SECURE = process.env.NODE_ENV === 'production' ? '; Secure' : ''; // hosted behind HTTPS
@@ -44,7 +45,7 @@ export function createApp({ db = openDb(), mailer = memoryMailer(), now, appUrl,
     return org.id;
   };
   const routes = [
-    ['GET', /^\/health$/, () => ({ ok: true, version: VERSION })],
+    ['GET', /^\/health$/, () => ({ ok: true, version: VERSION, commit: COMMIT })],
     ['POST', /^\/api\/auth\/link$/, async ({ body }) => auth.requestLink(body.email)],
     ['POST', /^\/api\/auth\/signin$/, ({ body, res }) => {
       const { session, user } = auth.signIn(body.token, body.name);
