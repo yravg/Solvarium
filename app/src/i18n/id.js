@@ -340,6 +340,8 @@ export default {
   'forensics.snap_count': 'Jumlah per versi',
   'forensics.snap_no_match': 'Tidak ada aktivitas yang cocok dengan “{label}” pada versi ini.',
   'forensics.snap_legend': '● {label} · ▲ masuk · ▽ keluar · — tidak ada di versi ini',
+  'forensics.select_in_gantt_latest': 'Pilih {id} di Gantt (versi terbaru)',
+  'forensics.not_in_latest_version': 'Tidak ada di versi terbaru, jadi tidak ada di Gantt',
   'forensics.snapshot_matrix_critical': 'Matriks snapshot · kritis',
   'forensics.source_document': 'Dokumen sumber',
   'forensics.spi_t_and_bei': 'SPI(t) dan BEI',
