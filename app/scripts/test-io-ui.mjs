@@ -1,12 +1,12 @@
 // UI verification for universal import / export menu / parity card.
-// Usage: node scripts/test-io-ui.mjs   (dev server must be running on :5174)
+// Usage: node scripts/test-io-ui.mjs   (dev server must be running on :33033)
 // Client files are referenced by absolute path and never copied; only counts are printed.
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 import path from 'node:path';
 import { P6_DIR as P6, clientFixture } from './fixtures.mjs';
 
-const BASE = process.env.UI_URL || 'http://localhost:5174';
+const BASE = process.env.UI_URL || 'http://localhost:33033';
 const SHOT = process.env.SHOT_DIR || path.join(process.env.LOCALAPPDATA || '.', 'hermes/profiles/plan-schedule-bot/cache/scratch');
 const FILES = [
   ['xer-1km', P6 + 'SP Demo/1km_road_1.xer'],

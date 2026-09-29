@@ -26,8 +26,8 @@ npm run test:xlsx       # Excel vessel-Gantt import/export
 npm run test:progress   # data date, actuals, constraints, calendar exceptions
 npm run test:projects   # Projects store API and versions
 npm run test:arcl       # ARCL solver contract and the MTS priority rule
-node scripts/test-projects-ui.mjs   # Playwright, dev server on :5174
-node scripts/test-io-ui.mjs         # Playwright, dev server on :5174
+node scripts/test-projects-ui.mjs   # Playwright, dev server on :33033
+node scripts/test-io-ui.mjs         # Playwright, dev server on :33033
 ```
 
 `test:xer`, `test:xlsx` and `test-io-ui.mjs` also check real P6 and Excel files.
@@ -75,7 +75,7 @@ The layout targets a desktop viewport (min-width 1340px).
   model (rule-based parser); toggle **Local LLM (Ollama)** in the tab to route
   phrasing through a local model — its `propose_edits` tool call is coerced
   through the same pipeline, so the LLM can never edit the schedule directly.
-  Browser → Ollama needs CORS: `OLLAMA_ORIGINS=http://localhost:5174 ollama serve`.
+  Browser → Ollama needs CORS: `OLLAMA_ORIGINS=http://localhost:33033 ollama serve`.
   A model fine-tuned with the companion project's `training/` pipeline plugs in
   by name in the Model field.
   Structural edits work from chat too — `Add a new activity "Curing" of 5 days

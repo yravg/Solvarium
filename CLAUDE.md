@@ -7,11 +7,11 @@ only — do not edit). Full session history and decisions: `HANDOFF.md`.
 ## Commands
 
 Windows (project root):
-- `start.bat` — `npm install` if needed, then `npm run dev` on port 5174
-- `stop.bat` — kill whatever is listening on port 5174
+- `start.bat` — `npm install` if needed, then `npm run dev` on port 33033
+- `stop.bat` — kill whatever is listening on port 33033
 
 From `app/`:
-- `npm install` then `npm run dev` → http://localhost:5174 (port is pinned)
+- `npm install` then `npm run dev` → http://localhost:33033 (port is pinned)
 - `npm run build` → `dist/`
 - `npm run test:engine` — engine self-tests + j30 optimum (=43) + j12051_2
   stored order replay (=227 d). Must stay green.
@@ -31,7 +31,7 @@ From `app/`:
   as `xer-client-a`, read by `scripts/fixtures.mjs`), never in tracked files.
 - CI: `.github/workflows/test.yml` runs every suite + build with
   `AIRL_P6_DIR` pointing nowhere, so fixture checks skip there.
-- UI smoke (dev server on :5174): `node scripts/test-projects-ui.mjs`,
+- UI smoke (dev server on :33033): `node scripts/test-projects-ui.mjs`,
   `node scripts/test-io-ui.mjs`, `node scripts/test-shell-ui.mjs` (landing,
   switcher, Lab menu, KPI next step + Undo). Set `UI_URL` for another port.
 - `node scripts/build-singlefile.mjs out.html` — self-contained single-file
@@ -91,7 +91,7 @@ From `app/`:
     hint, agent pack version — identical to Copy prompt). Args ALWAYS pass
     through `normalizeArgs` → agent.js (the model can never edit directly).
     `ollama.js` is a thin shim over it. Ollama needs
-    `OLLAMA_ORIGINS=http://localhost:5174 ollama serve`. MODEL card in
+    `OLLAMA_ORIGINS=http://localhost:33033 ollama serve`. MODEL card in
     AgentTab picks provider / base URL / model / key.
   - `dcma.js` — 13-check DCMA health suite (leads check replaces start
     constraints; milestones exempt; unassigned-work check added; #12 critical
