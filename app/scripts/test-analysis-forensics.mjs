@@ -195,6 +195,25 @@ ok(ts.points[0].volatility == null && ts.points.slice(1).every(p => p.volatility
 ok(ts.points[0].dFinish === 0 && ts.points[2].dFinish === h2.finish.total, 'finish Δ vs baseline matches the half-step total');
 ok(!ts.contractFromRegister && TR.trendSeries([r1], '2024-12-31').contractFromRegister, 'contract date from register when given, else baseline finish');
 
+console.log('T-35-07 trend snapshot per version');
+{
+  const { createStore } = await import('../src/projects/store.js');
+  const S = createStore({ E, fetchText: async () => '' });
+  const pr = await S.createProject({ project: riverside(), cutoff_date: '2024-07-15' });
+  const c1 = pr.cutoffs[0].id;
+  const sn = TR.trendSnapshot(r2), p2 = ts.points[1];
+  ok(sn.v === 1 && sn.id === 1 && sn.label === r2.label && sn.dataDate === p2.dd && sn.finish === p2.finish && sn.complete === p2.actual && sn.total === p2.total && sn.critical.length === p2.critical && sn.cost === null,
+    'snapshot shape: label, data date, finish, complete / total and critical ids match the trend point; no cost loading → cost null');
+  const st = TR.versionSnapshot(S, c1, r2);
+  ok(JSON.stringify(S.loadRecords(c1, TR.SNAPSHOT_KIND)) === JSON.stringify([st]) && JSON.stringify(st) === JSON.stringify(sn), 'first read stores the snapshot as a record of the version');
+  ok(TR.versionSnapshot(S, c1, r3).finish === sn.finish, 'later reads come from the store, not from re-solving');
+  ok(TR.versionSnapshot(S, c1, r3, { fresh: true }).label === r3.label && S.loadRecords(c1, TR.SNAPSHOT_KIND).length === 1, 'fresh rebuilds the open version in place (one record per version)');
+  const v2 = await S.saveVersion(c1, { cutoff_date: '2024-08-19' });
+  ok(S.loadRecords(v2.id, TR.SNAPSHOT_KIND).length === 0, 'a new version starts without a snapshot (not carried)');
+  const costed = { ...r2, project: { ...r2.project, activities: r2.project.activities.map((a, i) => (i === 1 ? { ...a, cost: 12.5 } : a)) } };
+  ok(TR.trendSnapshot(costed).cost === 12.5, 'cost-loaded activities → cost is their sum');
+}
+
 console.log('F43 monthly metrics');
 const MO = await import('../src/analysis/forensics/monthly.js');
 const { startIso: sIso, addDaysIso } = await import('../src/analysis/forensics/rev.js');
