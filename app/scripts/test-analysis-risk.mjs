@@ -168,6 +168,16 @@ console.log('F29/F30 exposure');
   const d0 = X.ldDays(re, 0, det), s0 = X.ldSummary(d0, 20);
   ok(d0.every((d, i) => d === Math.max(0, re.finish[0][i] - 1 - det)) && s0.p50 <= s0.p80 && s0.p80 <= s0.p90, 'LD-days per iteration from the entered LD date');
   ok(X.ldHistogram(d0).reduce((a, b) => a + b, 0) === re.iterations, 'LD histogram covers every iteration');
+  { const W = await import('../src/analysis/risk/weather.js');
+    // two years at 1 h: Jun–Aug calm (Hs 1.0), other months calm for 12 h then 2.4 m for 12 h, Jan always 3.0 m
+    const rows = Array.from({ length: 2 * 365 * 24 }, (_, i) => { const t = Date.UTC(2020, 0, 1) + i * 3600e3, m = new Date(t).getUTCMonth(), h = i % 24;
+      return { t, hs: m === 0 ? 3 : m >= 5 && m <= 7 ? 1 : h < 12 ? 1 : 2.4, tp: 8 }; });
+    const op = { hs: 2, alpha: 1, hours: 6 }, mw = W.monthlyWorkability(rows, op);
+    ok(mw[0] === 0 && mw[6] === 1 && Math.abs(mw[3] - 0.5) < 1e-9, `monthly workability from the series: Jan ${mw[0]}, Apr ${mw[3]}, Jul ${mw[6]}`);
+    ok(W.monthlyWorkability(rows, { ...op, alpha: 0.4 })[6] === 0 && W.monthlyWorkability(rows, { ...op, tpMax: 6 })[6] === 0, 'alpha × Hs and the Tp range cut workability');
+    const a = W.waitingTime(rows, 1, op, 3, { seed: 7 }), b = W.waitingTime(rows, 1, op, 3, { seed: 7 }), jul = W.waitingTime(rows, 1, op, 6, { seed: 7 });
+    ok(JSON.stringify(a) === JSON.stringify(b) && a.p50 <= a.p90 && a.p90 <= 18 && jul.p90 === 0, `waiting time is seeded and repeatable: Apr P50 ${a.p50} h, P90 ${a.p90} h; Jul P90 0 h`);
+    ok(W.waitingTime(rows, 1, { ...op, hours: 13 }, 3, { seed: 7 }).p50 > 24 * 30 && W.waitingTime(rows, 1, op, 0, { seed: 7 }).p50 > 24 * 7, 'a 13 h window in April waits for June; January waits past the month'); }
   { const ser = (hours, every = 3, drop = () => false, head = 'time,Hs (m),Tp (s)') => [head, ...Array.from({ length: Math.floor(hours / every) + 1 }, (_, i) => i).filter(i => !drop(i)).map(i => new Date(Date.UTC(2020, 0, 1) + i * every * 3600e3).toISOString().slice(0, 16) + ',' + (1 + (i % 5) * 0.3).toFixed(1) + ',8')].join('\n');
     const good = X.parseHindcastSeries(ser(366 * 24));
     ok(!good.error && good.stepH === 3 && good.gaps.length === 0 && good.warnings.length === 0 && good.rows[0].tp === 8, `hindcast series: ${good.rows && good.rows.length} rows at 3 h, no gaps`);
