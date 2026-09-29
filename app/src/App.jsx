@@ -1034,6 +1034,7 @@ export default class App extends React.Component {
       draftErrors: [], draft: null, editRev: this.state.editRev + 1, selection: null, lastMove: null,
       dragLab: { ...this.state.dragLab, zeroed: null, results: {} }, convRev: this.state.convRev + 1,
     });
+    this.parityStale('data edits applied');
     this.pushUpdate('data', 'Data edits applied', proj.activities.length + ' activities · CPM ' + this.span(cpm) + this.unit());
   };
 
@@ -1530,6 +1531,13 @@ export default class App extends React.Component {
   }
 
   // ---------- updates feed (append-only, newest first) ----------
+  // A recorded P6 parity result no longer describes the open version once its data changes.
+  parityStale(reason) {
+    const c = this._custom && this._custom.proj;
+    if (!c || !c.cutoffId || !this.projApi) return;
+    try { if (this.projApi.markParityStale(c.cutoffId, reason)) this.projLoad(); } catch { /* version gone */ }
+  }
+
   pushUpdate(kind, title, detail) {
     this.setState(s => ({ updates: [{ t: Date.now() + Math.random(), kind, title, detail: detail || '', when: new Date() }, ...s.updates].slice(0, 60) }));
   }
@@ -1603,6 +1611,7 @@ export default class App extends React.Component {
       convRev: s.convRev + 1, scenRev: (s.scenRev || 0) + 1, lastMove: null,
       dragLab: { ...s.dragLab, zeroed: null, results: {} },
     }));
+    this.parityStale('scenario restored');
     this.pushUpdate('accepted', 'Scenario restored · ' + sc.name, this.project.activities.length + ' activities · CPM ' + this.span(this.baseline) + this.unit());
   };
   setChangeBaselineNow = () => {
@@ -2247,6 +2256,7 @@ export default class App extends React.Component {
       text: `${editsAcceptedLine(nEdits)}. ${kind} schedule replanned.\nTime impact: ${before}${unit} → ${after}${unit} (${d >= 0 ? '+' : '−'}${Math.abs(d)}${unit}), finish ${this.fmtDate(this.curSchedule().makespan)}.`,
       chips: [], mode: 'rules', scenarioLine: scenarioName,
     });
+    this.parityStale('agent proposal accepted');
     this.pushUpdate('accepted', 'Scenario · ' + scenarioName, `${prop.summary} · ${before}${unit} → ${after}${unit}`);
     if (this.lessons) {
       const userMsg = ag.msgs.slice(0, idx).reverse().find(m => m.role === 'user');
