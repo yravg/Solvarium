@@ -75,11 +75,12 @@ console.log('AIRL engine untouched');
   ok(diff === '', 'git diff on src/engine/engine.js is empty');
 }
 
-console.log('T-42-04 acceleration records');
+console.log('T-42-04 / T-42-07 acceleration records and accept');
 {
   const E = await import('../src/engine/engine.js');
   const AC = await import('../src/analysis/timecost/accel.js');
   const { createStore, serializeProject } = await import('../src/projects/store.js');
+  const { createLessons } = await import('../src/agent/brain.js');
   const m = new Map(), storage = { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) };
   const S = createStore({ E, storage, fetchText: async () => '' });
   const cal = E.makeCalendar('C', 'C', [1, 1, 1, 1, 1, 0, 0], 0, 200);
@@ -97,6 +98,21 @@ console.log('T-42-04 acceleration records');
   let err = ''; try { AC.accelPlanRecord({ name: ' ', rows, summary }); } catch (e) { err = e.message; } ok(err === 'Plan name is required', 'a plan needs a name');
   const saved = AC.saveAccelPlan(S, v1, rec);
   ok(AC.loadAccelPlans(S, v1).length === 1 && AC.loadAccelPlans(S, v1)[0].id === saved.id && JSON.stringify(AC.loadAccelPlans(S, v1)[0].cuts) === JSON.stringify(rec.cuts), 'plan saved and read back on its version');
+  const before = serializeProject((await S.loadVersion(v1)).project), feed = [], lessons = createLessons(storage);
+  const c = await AC.acceptAccelPlan(S, v1, saved, { feed: (...a) => feed.push(a), lessons, projectCode: 'ACC', at: 'T' });
+  const next = (await S.loadVersion(c.id)).project, old = (await S.loadVersion(v1)).project;
+  ok(c.label === 'Recover roof' && (await S.projects()).find(x => x.id === p.id).cutoffs.length === 2, 'accept creates a new version named after the plan');
+  ok(serializeProject(old) === before, 'the source version is unchanged');
+  const B = next.activities.find(a => a.id === 'B'), C = next.activities.find(a => a.id === 'C');
+  ok(B.remain === 7 && B.dur === 10 && C.dur === 12 && next.activities.find(a => a.id === 'A').dur === 5, 'in-progress B loses remaining only (8 → 7), not-started C 15 → 12, complete A untouched');
+  const strip = (q) => JSON.stringify(q.activities.map(({ dur, remain, ...a }) => a)) + JSON.stringify(Object.keys(q.calendars)) + q.dataDate;
+  ok(strip(next) === strip(old) && AC.checkPatched(old, next, saved.cuts).ok, 'only durations changed: logic, lags, constraints, statuses and calendars identical');
+  const acc = AC.acceptedOf(S, c.id);
+  ok(acc && acc.planId === saved.id && acc.fromCid === v1 && acc.changed.join() === 'B,C' && !AC.acceptedOf(S, v1) && !AC.loadAccelPlans(S, c.id).length, 'accepted record on the new version only; plans stay on their version');
+  ok(feed.length === 1 && feed[0][0] === 'accepted' && feed[0][1] === 'Acceleration · Recover roof' && /2 durations cut · saves 4 wd · Recover roof/.test(feed[0][2]), 'one Updates feed entry: ' + (feed[0] || []).join(' | '));
+  const L = lessons.list();
+  ok(L.length === 1 && L[0].project === 'ACC' && L[0].impact === '−4 wd' && L[0].nodes.join() === 'a:ACC/B,a:ACC/C', 'one agent lesson on the cut activities');
+  err = ''; try { await AC.acceptAccelPlan(S, v1, { name: 'empty', cuts: {} }); } catch (e) { err = e.message; } ok(err === 'The plan cuts no activity', 'an empty plan is refused');
 }
 
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');
