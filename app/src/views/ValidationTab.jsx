@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import React from 'react';
 import sx from '../util/sx.js';
 import ParityBadge from '../projects/ParityBadge.jsx';
@@ -226,6 +227,7 @@ export default function ValidationTab({ v }) {
             {v.vDcmaHas && v.onExportHealthReport ? (
               <button onClick={v.onExportHealthReport} className="btn sm ghost">↓ Report .md</button>
             ) : null}
+            {v.onOpenScorecard ? <button onClick={v.onOpenScorecard} data-testid="validation-open-scorecard" className="btn sm ghost">{tr('import.open_scorecard')}</button> : null}
             <button onClick={v.onRunDcma} className="btn sm ink">{v.vDcmaHas ? 'Re-run' : 'Run checks'}</button>
           </div>
           {v.vDcmaHas ? (
