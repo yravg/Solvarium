@@ -1082,6 +1082,7 @@ export default {
   'risk.dd_dates': '{rev} · DD {dataDate} · dates {v2}',
   'risk.dd_mm': 'dd/mm',
   'risk.delete': 'Delete {name}',
+  'risk.rename_scenario': 'Rename {name}',
   'risk.demo_value': 'demo value',
   'risk.demo_value_10_40_template': 'demo value · −10% / +40% template',
   'risk.demo_value_2': ' · demo value',
