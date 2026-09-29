@@ -7,8 +7,11 @@ export function useReport(ctx) {
   const real = !ctx.isDemo && !!ctx.project;
   const row = real && ctx.store ? (ctx.store.rows || []).find(r => r.id === ctx.store.openId) : null;
   const cuts = row ? [...row.cutoffs].sort((a, b) => a.cutoff_date.localeCompare(b.cutoff_date)) : [];
-  const prevCut = cuts.length > 1 ? cuts[cuts.length - 2] : null;
-  const cid = cuts.length ? cuts[cuts.length - 1].id : null;
+  // the open version (revision picker), else the latest; slip is measured against the version before it
+  const at = Math.max(0, cuts.findIndex(c => c.id === (ctx.store && ctx.store.openCutoffId)));
+  const openIdx = ctx.store && ctx.store.openCutoffId && cuts.some(c => c.id === ctx.store.openCutoffId) ? at : cuts.length - 1;
+  const prevCut = openIdx > 0 ? cuts[openIdx - 1] : null;
+  const cid = cuts.length ? cuts[openIdx].id : null;
   const [prev, setPrev] = useState(null);
   useEffect(() => {
     if (!prevCut) { setPrev(null); return; }
@@ -20,12 +23,12 @@ export function useReport(ctx) {
   const res = risk.mode === 'post' ? risk.resultPost : risk.result;
   return useMemo(() => {
     const st = stamp(ctx.meta, ctx.parity);
-    if (!real) return { real, st };
+    if (!real) return { real, st, cuts, cid: null };
     const meta = { ...ctx.meta, startDate: ctx.startDate };
     const F = facts(ctx.E, ctx.project, ctx.startDate, prev);
-    if (!F.ok) return { real, st, meta, error: F.error };
+    if (!F.ok) return { real, st, meta, cuts, cid, error: F.error };
     const sim = simFacts(res, ctx.startDate);
     const collected = cid && ctx.store.api && ctx.store.api.loadRecords ? collectFindings(ctx.store.api, cid, { rev: ctx.meta.rev, startDate: ctx.startDate }) : null;
-    return { real, st, meta, F, sim, cid, collected, nar: narrative(ctx.project, meta, F, sim, collected), rows: traced(ctx.project, F, sim) };
+    return { real, st, meta, F, sim, cid, cuts, row, collected, nar: narrative(ctx.project, meta, F, sim, collected), rows: traced(ctx.project, F, sim) };
   }, [real, ctx.project, prev, res, cid, ctx.meta.rev, ctx.parity.state]); // eslint-disable-line react-hooks/exhaustive-deps
 }
