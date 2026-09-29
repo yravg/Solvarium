@@ -75,3 +75,9 @@ export function activeCrash(tc, project) {
 }
 // Playback day (index on the time-cost grid from day0) as a day index on another grid starting at startIso.
 export const shiftDay = (t, day0, startIso) => (t == null || !day0 || !startIso ? null : t + Math.round((isoToUtc(day0) - isoToUtc(startIso)) / DAY));
+
+// Step log as rows for CSV: head row given by the caller (translated), then one row per step after Normal.
+// Paths = activities cut together in that step (more than one means parallel critical paths).
+export const logRows = (log, nApplied, fin, head, lab = { applied: 'applied', projected: 'projected' }) => [head, ...log.slice(1).map(r => [
+  r.step, r.step < nApplied ? r.type : r.kind, r.acts.join(' + '), r.acts.length, r.cut, r.slope == null ? '' : +r.slope.toFixed(2),
+  r.wd, fin(r), r.total == null ? '' : +r.total.toFixed(1), r.step < nApplied ? lab.applied : lab.projected])];

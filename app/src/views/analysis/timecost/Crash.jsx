@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { wdBetween } from '../../../engine/engine.js';
-import { idxDate, dateIdx, k, opsOf, replay, listScenarios, saveScenario } from '../../../analysis/timecost/model.js';
+import { idxDate, dateIdx, k, opsOf, replay, listScenarios, saveScenario, logRows } from '../../../analysis/timecost/model.js';
 import { crashModel } from '../../../analysis/timecost/crash.js';
 import { priceProject, ldAvoided } from '../../../analysis/timecost/costs.js';
 import { useCrash } from './useCrash.js';
@@ -8,6 +8,7 @@ import { SetInSetup } from './SetupMoney.jsx';
 import Acceleration from './Acceleration.jsx';
 import { NetworkPreview } from './Network.jsx';
 import { tr } from '../../../i18n/index.js';
+import { rowsCsv, download } from '../../../analysis/forensics/xlsx.js';
 
 // Time–Cost · Crash (TimeCost.dc.html): KPI cards, total cost vs duration curve, step log, manual cut, acceleration
 // and the logic network preview. F20 engine, F21 screen, F44 acceleration box.
@@ -29,6 +30,9 @@ export default function Crash({ ctx }) {
   const ld = last; // least duration = end of the fully crashed curve
   const fin = (r) => idxDate(mo.day0, r.end, { finish: true, short: true, time: false });
   const push = (states) => setHist([...hist, ...states]);
+  // click a log row: back to an applied step, or apply the projected steps up to it
+  const pick = (s) => (s < applied.length ? setHist(hist.slice(0, s + 1)) : push(full.slice(1, s - now.step + 1)));
+  const csvLog = () => download('step-log.csv', rowsCsv(logRows(projected, applied.length, fin, ['#', tr('timecost.type'), tr('timecost.activity'), tr('timecost.paths_cut'), tr('timecost.cut'), tr('timecost.slope'), 'wd', tr('timecost.finish'), tr('timecost.total'), tr('timecost.log_state')], { applied: tr('timecost.applied'), projected: tr('timecost.projected') })), 'text/csv');
   const toLeast = () => { if (lc && lc.step > now.step) push(full.slice(1, lc.step - now.step + 1)); };
   const main = (mo.inputs.contract || []).find(c => c.main);
   const indirectSet = mo.inputs.money && mo.inputs.money.indirectRateWeek > 0;
@@ -120,13 +124,14 @@ export default function Crash({ ctx }) {
 
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
           <div className="ph"><span className="lbl">{tr('timecost.step_log')}</span><span className="cap">{tr('timecost.applied_projected', { v0: applied.length - 1, v1: projected.length - 1 - (applied.length - 1) })}</span><div style={{ flexGrow: 1 }} />
+            <button className="btn ghost sm" type="button" onClick={csvLog} title={tr('timecost.download_log_csv')} data-testid="tc-log-csv">.csv</button>
             <button className="btn sm" type="button" disabled={hist.length < 2} onClick={() => setHist(hist.slice(0, -1))} data-testid="tc-undo">{tr('timecost.undo')}</button>
             <button className="btn ghost sm" type="button" disabled={hist.length < 2} onClick={() => setHist([hist[0]])}>{tr('timecost.reset')}</button></div>
           <div className="tr h" style={{ gridTemplateColumns: LOG, gap: 6 }}><span>#</span><span>{tr('timecost.type')}</span><span>{tr('timecost.activity')}</span><span>{tr('timecost.cut')}</span><span>{tr('timecost.slope')}</span><span>{tr('timecost.finish')}</span><span>{tr('timecost.total')}</span></div>
           <div style={{ overflow: 'auto', flex: '1 1 auto', minHeight: 0 }}>
-            {applied.slice(1).map(r => <LogRow key={'a' + r.step} r={r} names={names} lc={lc} ld={ld} />)}
+            {applied.slice(1).map(r => <LogRow key={'a' + r.step} r={r} names={names} lc={lc} ld={ld} sel={r.step === now.step} onPick={pick} />)}
             {projected.length > applied.length && <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 14px 2px' }}><span className="lbl">{tr('timecost.projected_from_step', { step: now.step })}</span><div style={{ flexGrow: 1, borderTop: '1px dashed #D8CDB8' }} /></div>}
-            {projected.slice(applied.length).map(r => <LogRow key={'p' + r.step} r={r} names={names} lc={lc} ld={ld} projected />)}
+            {projected.slice(applied.length).map(r => <LogRow key={'p' + r.step} r={r} names={names} lc={lc} ld={ld} projected onPick={pick} />)}
             {(full[full.length - 1].stop || cur.stop) && <div className="mono" style={{ padding: '4px 14px', fontSize: 9.5, color: '#8A8264' }}>{tr('timecost.stops', { v0: cur.stop || full[full.length - 1].stop })}</div>}
           </div>
           <Acceleration ctx={ctx} C={C} />
@@ -165,14 +170,14 @@ export default function Crash({ ctx }) {
   );
 }
 
-function LogRow({ r, names, lc, ld, projected }) {
+function LogRow({ r, names, lc, ld, projected, sel, onPick }) {
   const label = r.acts.map(id => id + ' ' + (names[id] || '')).join(' + ') + (r.lengthen.length ? tr('timecost.give_back', { v0: r.lengthen.join(', ') }) : '');
   const manual = r.type === 'manual';
   return (<>
-    <div className="tr" style={{ gridTemplateColumns: LOG, gap: 6, height: 21, ...(manual ? { background: '#FBF1DC', borderBottom: r.noTime ? 0 : undefined } : {}), ...(projected ? { color: '#5C6B60', fontStyle: 'italic' } : {}) }}>
+    <div className="tr" data-testid="tc-log-row" aria-selected={!!sel} title={tr('timecost.select_step')} onClick={() => onPick && onPick(r.step)} tabIndex={0} onKeyDown={e => { if (e.key === 'Enter' && onPick) onPick(r.step); }} style={{ gridTemplateColumns: LOG, gap: 6, height: 21, cursor: 'pointer', ...(sel ? { boxShadow: 'inset 3px 0 0 #D9482B', fontWeight: 600 } : {}), ...(manual ? { background: '#FBF1DC', borderBottom: r.noTime ? 0 : undefined } : {}), ...(projected ? { color: '#5C6B60', fontStyle: 'italic' } : {}) }}>
       <span className="mono" style={{ color: manual ? '#9A6E12' : '#8A8264' }}>{r.step}</span>
       <span className="mono" style={{ fontSize: 10, color: manual ? '#9A6E12' : undefined }}>{projected ? r.kind : r.type}</span>
-      <span title={label}>{label}{lc && lc.step === r.step && <span className="tag ok" style={{ ...tagSm, marginLeft: 4, fontStyle: 'normal' }}>{tr('timecost.least_cost_2')}</span>}{ld && ld.step === r.step && <span className="tag" style={{ ...tagSm, marginLeft: 4, fontStyle: 'normal' }}>{tr('timecost.least_duration_3')}</span>}</span>
+      <span title={label}>{label}{r.acts.length > 1 && <span className="tag warn" data-testid="tc-parallel" style={{ ...tagSm, marginLeft: 4, fontStyle: 'normal' }}>{tr('timecost.parallel_paths', { n: r.acts.length })}</span>}{lc && lc.step === r.step && <span className="tag ok" style={{ ...tagSm, marginLeft: 4, fontStyle: 'normal' }}>{tr('timecost.least_cost_2')}</span>}{ld && ld.step === r.step && <span className="tag" style={{ ...tagSm, marginLeft: 4, fontStyle: 'normal' }}>{tr('timecost.least_duration_3')}</span>}</span>
       <span className="mono">−{r.cut}</span><span className="mono">{r.slope == null ? '—' : r.slope.toFixed(1)}</span><span className="mono">{r.wd} wd</span>
       {lc && lc.step === r.step ? <b className="mono" style={{ color: '#2F6B4F' }}>{r.total.toFixed(1)}</b> : <span className="mono">{r.total == null ? '—' : r.total.toFixed(1)}</span>}
     </div>
