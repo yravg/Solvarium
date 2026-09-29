@@ -52,8 +52,8 @@ export function validatePair(A0, B0) {
   const pa = pid(A0), pb = pid(B0);
   if (pa != null && pb != null && pa !== pb) errors.push({ code: 'project', msg: 'The two updates belong to different projects.' });
   const A = prep(A0), B = prep(B0), da = dataDateIso(A), db = dataDateIso(B);
-  if (da === db) errors.push({ code: 'same-date', msg: `Both updates have the same data date (${longDate(da)}).` });
-  else if (db < da) errors.push({ code: 'reversed', msg: `Current data date (${longDate(db)}) is earlier than Baseline (${longDate(da)})` });
+  if (da === db) errors.push({ code: 'same-date', date: longDate(da), msg: `Both updates have the same data date (${longDate(da)}).` });
+  else if (db < da) errors.push({ code: 'reversed', cur: longDate(db), base: longDate(da), msg: `Current data date (${longDate(db)}) is earlier than Baseline (${longDate(da)})` });
   if (!A.project.activities.some(a => B.byId.has(a.id))) errors.push({ code: 'no-shared', msg: 'The two updates share no activity IDs.' });
   return { ok: !errors.length, errors };
 }
