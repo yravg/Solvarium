@@ -240,6 +240,7 @@ export default class App extends React.Component {
   finishImport(kind, name, project, meta, raw, opts) {
     this.setCustom(kind, name, project, meta, raw);
     if (opts && opts.toProject) this.projFromImport(kind, name, project, meta);
+    if (opts && opts.toVersion) this.projVersionFromImport(opts.toVersion, project, meta);
     const day0 = meta && meta.day0 && /^\d{4}-\d{2}-\d{2}$/.test(String(meta.day0).slice(0, 10)) ? String(meta.day0).slice(0, 10) : null;
     this.setState(s => ({ customName: name, customKind: kind, importError: '', startDate: day0 || s.startDate, importPanel: true, tab: s.tab === 'projects' && !(opts && opts.toProject) ? 'dash' : s.tab }));
     this.initDataset('custom', false);
@@ -578,6 +579,17 @@ export default class App extends React.Component {
       await this.projLoad();
     } catch (err) { this.projErr(err); }
   }
+  // Imported file (XER, P6 / MS Project XML, …) saved as the next version of an existing project (T-21-11).
+  async projVersionFromImport(cid, project, meta) {
+    const c = this._custom;
+    const day0 = meta && meta.day0 && /^\d{4}-\d{2}-\d{2}/.test(String(meta.day0)) ? String(meta.day0).slice(0, 10) : null;
+    try {
+      const v = await this.projApi.saveVersion(cid, { project, startDate: day0 });
+      const p = (await this.projLoad()).find(r => r.id === v.project_id);
+      if (this._custom === c && p) { c.proj = { id: p.id, cutoffId: v.id, code: p.code, label: v.label }; this.projApi.setSession(p.id, v.id); }
+      if (p) this.pushUpdate('version', 'Saved ' + p.code + ' · ' + v.label, 'imported · ' + v.activity_count + ' activities');
+    } catch (err) { this.projErr(err); }
+  }
   projDuplicate = async (p) => {
     try { const d = await this.projApi.duplicateProject(p.id); await this.projLoad(); this.projGo(d); } catch (err) { this.projErr(err); }
   };
@@ -644,8 +656,9 @@ export default class App extends React.Component {
       open: this.projGo, requestOpen: this.projRequestOpen, createFrom: this.projCreateFrom, openLibraryFile: this.projOpenLibraryFile, onTour: this.projOnTour,
       duplicate: this.projDuplicate, askDelete: (p) => this.projUiSet({ deleteFor: p }), cancelDelete: () => this.projUiSet({ deleteFor: null }),
       confirmDelete: this.projConfirmDelete, saveVersion: this.projSaveVersion, patchCutoff: this.projPatchCutoff, saveNavMeta: this.projSaveNavMeta,
-      importClick: () => this.projFileRef.current && this.projFileRef.current.click(), projFileRef: this.projFileRef,
-      onProjFile: (e) => { const f = e.target.files && e.target.files[0]; if (f) this.importFile(f, { toProject: true }); e.target.value = ''; },
+      importClick: () => { this._projTarget = null; if (this.projFileRef.current) this.projFileRef.current.click(); }, projFileRef: this.projFileRef,
+      importVersionClick: (cid) => { this._projTarget = cid; if (this.projFileRef.current) this.projFileRef.current.click(); },
+      onProjFile: (e) => { const f = e.target.files && e.target.files[0], cid = this._projTarget; this._projTarget = null; if (f) this.importFile(f, cid ? { toVersion: cid } : { toProject: true }); e.target.value = ''; },
     };
   }
 
