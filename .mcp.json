@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "yraverage-hub": {
+      "type": "http",
+      "url": "http://localhost:49099/api/mcp"
+    }
+  }
+}
