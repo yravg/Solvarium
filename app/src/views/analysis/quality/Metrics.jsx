@@ -3,7 +3,7 @@ import './quality.css';
 import { METRICS } from '../../../analysis/quality/demo.js';
 import { scheduleOf } from '../../../analysis/quality/schedule.js';
 import { runGuards } from '../../../analysis/quality/integrity.js';
-import { LIBRARY, CATEGORIES, PRESETS, presetScheme, defOf, evaluate, runScheme, bandText, storedText, validateDef, exportScheme, importScheme, libraryByCode } from '../../../analysis/quality/metrics.js';
+import { LIBRARY, CATEGORIES, PRESETS, presetScheme, defOf, evaluate, runScheme, bandText, storedText, validateDef, exportScheme, importScheme, libraryByCode, schemeMarkdown } from '../../../analysis/quality/metrics.js';
 import { download } from '../../../analysis/quality/xlsx.js';
 import { tr } from '../../../i18n/index.js';
 
@@ -146,6 +146,11 @@ export default function Metrics({ ctx }) {
     pick(c.code);
   };
   const preset = k => { if (ctx.isDemo) return demoToast(); setScheme(ctx, presetScheme(k)); setDraft(null); ctx.toast(tr('quality.preset_loaded', { label: PRESETS[k].label })); };
+  const expMd = () => {
+    if (ctx.isDemo) return demoToast();
+    const m = ctx.meta;
+    download('scorecard-' + (scheme.preset || 'custom').toLowerCase() + '.md', schemeMarkdown(runScheme(scheme, model.s), { name: m.name || ctx.project.name, rev: m.rev, dataDate: m.dataDate, scheme: scheme.preset }), 'text/markdown');
+  };
   const exp = () => download('scheme-' + (scheme.preset || 'custom').toLowerCase() + '.json', exportScheme(scheme), 'application/json');
   const imp = e => {
     const f = e.target.files && e.target.files[0]; e.target.value = '';
@@ -220,6 +225,7 @@ export default function Metrics({ ctx }) {
           <button className="btn sm" type="button" onClick={() => fileRef.current && fileRef.current.click()}>{tr('quality.import')}</button>
           <input ref={fileRef} type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={imp} />
           <button className="btn ghost sm" type="button" onClick={exp}>{tr('quality.export_2')}</button>
+          <button className="btn ghost sm" type="button" onClick={expMd} data-testid="metrics-scorecard-md">{tr('quality.scorecard_md')}</button>
         </div>
         <div style={{ padding: '10px 14px 0', display: 'flex', flexDirection: 'column', gap: 6 }}>
           <span className="lbl">{tr('quality.start_from_preset')}</span>

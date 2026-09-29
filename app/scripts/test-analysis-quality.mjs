@@ -5,7 +5,7 @@ import { scheduleOf } from '../src/analysis/quality/schedule.js';
 import { runGuards, findLoops } from '../src/analysis/quality/integrity.js';
 import { runDcma14, constraintMap, drillRows, dcmaReportHtml } from '../src/analysis/quality/dcma14.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
-import { LIBRARY, CATEGORIES, validateDef, validateFields, SCHEME_FORMAT, evaluate, libraryByCode, DCMA_MAP, presetScheme, exportScheme, importScheme, runScheme, composite, compile } from '../src/analysis/quality/metrics.js';
+import { LIBRARY, CATEGORIES, validateDef, validateFields, SCHEME_FORMAT, evaluate, libraryByCode, DCMA_MAP, presetScheme, exportScheme, importScheme, runScheme, composite, compile, schemeMarkdown } from '../src/analysis/quality/metrics.js';
 import { buildRibbon, cellActs } from '../src/analysis/quality/ribbon.js';
 import { proposeCleanse, applyProposals, scoreProject } from '../src/analysis/quality/cleanse.js';
 import { BENCH, benchValues, entryOf, pct, quartilesOf, quartile, positionAll, narrative, scoreBands, loadLibrary, saveLibrary, demoLibrary, inSet, verdict, MIN_SET } from '../src/analysis/quality/benchmark.js';
@@ -143,6 +143,9 @@ console.log('F08/F09 metric library and schemes');
   // Composite: n/c excluded from weights, warn counts half.
   const c = composite([{ def: {}, weight: 10, result: 'pass' }, { def: {}, weight: 10, result: 'warn' }, { def: {}, weight: 20, result: 'fail' }, { def: { code: 'X' }, weight: 50, result: 'n/c' }]);
   ok(c.composite === 37.5 && c.weights === 40 && c.excluded.join() === 'X', 'composite 37.5 over 40 weight, n/c excluded');
+  const md = schemeMarkdown({ rows: [{ def: { code: 'A1', name: 'Good' }, weight: 10, result: 'pass', text: '0' }, { def: { code: 'B1', name: 'Bad|pipe' }, weight: 20, result: 'fail', text: '12%' }, { def: { code: 'X', name: 'Baseline' }, weight: 50, result: 'n/c', why: 'no baseline' }], composite: 100 / 3, weights: 30, excluded: ['X'] }, { name: 'Depot', rev: 'r3', dataDate: '2026-09-01', scheme: 'DCMA' });
+  const mdRows = md.split('\n').filter(l => /^\| [A-Z]/.test(l) && !l.startsWith('| Code'));
+  ok(md.startsWith('# Scorecard · Depot r3') && md.includes('**Score: 33.3 / 100**') && mdRows[0].startsWith('| B1 | Bad\\|pipe | 20 | Fail') && mdRows[2] === '| X | Baseline | 50 | Not applicable | no baseline |' && md.includes('Their weight is shared out across the 2 scored metrics'), 'Markdown scorecard: score, failing first, not applicable with weight shared out');
   const noBl = scheduleOf(buildConstruction(), solveCPM(buildConstruction()));
   const pr1 = evaluate(libraryByCode.get('PR1'), noBl);
   ok(pr1.result === 'n/c' && pr1.why === 'no baseline dates', 'missing data is named, never a pass');

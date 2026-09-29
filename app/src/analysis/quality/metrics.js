@@ -211,6 +211,22 @@ export function composite(rows) {
   return { composite: w ? (100 * got) / w : null, weights: w, excluded };
 }
 
+/** Markdown scorecard of a runScheme result. Not-applicable metrics are listed with their weight shared out. */
+export function schemeMarkdown(run, { name = '', rev = '', dataDate = '', scheme = '' } = {}) {
+  const R = { pass: 'Pass', warn: 'Warn', fail: 'Fail', 'n/c': 'Not applicable' };
+  const esc = t => String(t == null ? '—' : t).replace(/\|/g, '\\|');
+  const scored = run.rows.filter(r => ['pass', 'warn', 'fail'].includes(r.result));
+  const order = { fail: 0, warn: 1, pass: 2, 'n/c': 3 };
+  const rows = [...run.rows].sort((a, b) => (order[a.result] ?? 4) - (order[b.result] ?? 4));
+  return [`# Scorecard · ${name}${rev ? ' ' + rev : ''}`, '',
+    `Scheme: ${scheme || 'custom'}${dataDate ? ' · data date ' + dataDate : ''}`, '',
+    `**Score: ${run.composite == null ? '—' : run.composite.toFixed(1)} / 100** · ${scored.filter(r => r.result === 'pass').length} pass · ${scored.filter(r => r.result === 'warn').length} warn · ${scored.filter(r => r.result === 'fail').length} fail · ${run.excluded.length} not applicable`, '',
+    '| Code | Metric | Weight | Result | Value |', '|---|---|---|---|---|',
+    ...rows.map(r => `| ${esc(r.def.code)} | ${esc(r.def.name)} | ${r.weight} | ${R[r.result] || esc(r.result)} | ${r.result === 'n/c' ? esc(r.why || '—') : esc(r.text)} |`), '',
+    run.excluded.length ? `Not applicable: ${run.excluded.join(', ')}. Their weight is shared out across the ${scored.length} scored metrics (total ${run.weights}).` : `All ${scored.length} scored metrics count (total weight ${run.weights}).`,
+    '', 'Pass counts 1, warn ½, fail 0, weighted.', ''].join('\n');
+}
+
 export const SCHEME_FORMAT = 'schedmate.scheme.v1';
 
 /** Field-level validation of one metric definition: every problem as { field, message }; [] when valid. */
