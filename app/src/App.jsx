@@ -34,6 +34,8 @@ import Footer from './views/Footer.jsx';
 import AgentDrawer from './views/AgentDrawer.jsx';
 import Rail from './views/Rail.jsx';
 import ImportPanel from './views/ImportPanel.jsx';
+import ExportP6Dialog from './views/ExportP6Dialog.jsx';
+import { exportVersionXER } from './io/xerExport.js';
 import { ProjectsHome, ProjectsDialogs } from './projects/ProjectsTab.jsx';
 import AnalysisShell from './views/analysis/Shell.jsx';
 import { makeAnalysisContext, ANALYSIS_TABS, AREAS } from './analysis/context.js';
@@ -84,7 +86,7 @@ export default class App extends React.Component {
     gantt: { zoom: 'week', links: null },
     draft: null, draftErrors: [], lastMove: null,
     customName: null, customKind: null, importError: '', startDate: '2024-07-15',
-    importSummary: null, importPanel: false, dropOver: false, exportOpen: false,
+    importSummary: null, importPanel: false, dropOver: false, exportOpen: false, xerDlg: null,
     how: { stage: 0, step: 3 }, howTwice: null, howReplay: null,
     tweaks: { ...TW_DEFAULTS }, twOpen: false, menu: null,
     agent: { msgs: [], busy: false, busySteps: [], model: readModelConfig(typeof localStorage !== 'undefined' ? localStorage : { getItem: () => null, setItem: () => {} }), modelMode: 'browser', modelTests: {}, bench: null, liveTrainOn: true, lastDiagnoseId: null,
@@ -323,6 +325,29 @@ export default class App extends React.Component {
     const xer = writeBackXER(this.E.toXER(this.project, this.exportRes(), { cpm: this.baseline, start: new Date(this.startUTC()) }), this.project, { source: c && c.xer, taskIdMap: c && c.xer && c.meta ? c.meta.taskIdMap : null });
     this.downloadText(this.exportBase() + '.xer', xer, 'application/octet-stream');
   };
+  // Export to P6 dialog (F03): a saved version of a Projects-store project, checked before download.
+  // No saved project open (a built-in dataset or an unsaved import): the open schedule downloads directly.
+  openXerDialog = (cid, projectId) => {
+    const a = this.projActive();
+    const p = projectId != null ? this.state.projRows.find(r => r.id === projectId) : a && a.project;
+    if (!p || !this.projApi) { this.onExportXER(); return; }
+    const versions = [...p.cutoffs].sort((x, y) => (x.cutoff_date < y.cutoff_date ? -1 : 1)).map(c => ({ id: c.id, label: c.label, dataDate: c.cutoff_date }));
+    const sel = typeof cid === 'number' ? cid : a && a.project.id === p.id ? a.cutoff.id : versions[versions.length - 1].id;
+    this.setState({ xerDlg: { versions, selected: sel, report: null }, exportOpen: false });
+    this.xerSelect(sel);
+  };
+  xerSelect = (cid) => {
+    this.setState(s => (s.xerDlg ? { xerDlg: { ...s.xerDlg, selected: cid, report: null } } : null));
+    exportVersionXER(this.E, this.projApi, cid)
+      .then(report => this.setState(s => (s.xerDlg && s.xerDlg.selected === cid ? { xerDlg: { ...s.xerDlg, report } } : null)))
+      .catch(e => { this.setState({ xerDlg: null }); this.toastUndo('Export to P6: ' + e.message); });
+  };
+  xerDownload = () => {
+    const r = this.state.xerDlg && this.state.xerDlg.report;
+    if (!r || !r.text) return;
+    this.downloadText(r.name, r.text, 'application/octet-stream');
+    this.setState({ xerDlg: null });
+  };
   onExportSpiderJSON = () => {
     if (!this.project) return;
     this.downloadText(this.exportBase() + '.spider.json', projectToSpiderJSON(this.project, this.exportRes(), { day0: this.day0ISO() }), 'application/json');
@@ -504,7 +529,7 @@ export default class App extends React.Component {
     const c = this._custom && this.project && this.project.key === 'custom' ? this._custom : null;
     return [
       { key: 'csv', label: 'CSV — activities + CPM + leveled', onClick: this.onExportCSV },
-      { key: 'xer', label: 'Primavera P6 .xer', onClick: this.onExportXER },
+      { key: 'xer', label: 'Primavera P6 .xer', onClick: () => this.openXerDialog() },
       { key: 'spj', label: 'Spider Project JSON', onClick: this.onExportSpiderJSON },
       { key: 'spt', label: 'Spider tab-text (OPER + LINK .txt)', onClick: this.onExportSpiderTab },
       { key: 'xlsx', label: c && c.kind === 'XLSX' ? 'Excel Gantt (.xlsm, into the imported workbook)' : 'Excel Gantt (.xlsx, daily grid)', onClick: this.onExportXLSX },
@@ -3693,6 +3718,7 @@ export default class App extends React.Component {
         </div>
         {v.simVisible ? <Footer v={v} /> : null}
         {pv ? <ProjectsDialogs pv={pv} /> : null}
+        {this.state.xerDlg ? <ExportP6Dialog {...this.state.xerDlg} onSelect={this.xerSelect} onCancel={() => this.setState({ xerDlg: null })} onExport={this.xerDownload} /> : null}
       </div>
     );
   }
