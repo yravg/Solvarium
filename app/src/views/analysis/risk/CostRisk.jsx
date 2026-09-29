@@ -226,7 +226,8 @@ export default function CostRisk({ ctx }) {
   return (
     <div className="rk" style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }} data-testid="risk-costrisk">
       <RiskStyle />
-      <RunBar ctx={ctx} note={tr('risk.same_run_as_results_schedule_and_cost')} showConv={false} runLabel={tr('risk.run_2')}>
+      <RunBar ctx={ctx} note={tr('risk.same_run_as_results_schedule_and_cost')} showConv={false} convTag runLabel={tr('risk.run_2')}
+        right={<span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }}>{tr('risk.cpm_to_the_minute_seconds_optional')}</span>}>
         {demoTag ? <span className="tag warn sm"><span className="dot" />{tr('risk.demo_value')}</span> : null}
         <button className="btn primary sm" type="button" onClick={() => saveScenario(ctx)}>{tr('risk.save_scenario')}</button>
       </RunBar>
