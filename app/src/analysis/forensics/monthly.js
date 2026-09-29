@@ -134,3 +134,7 @@ export const getPeriod = (store, cid, ym) => store.loadRecords(cid, PERIOD_KIND)
 export const deletePeriod = (store, cid, ym) => store.deleteRecord(cid, PERIOD_KIND, ym);
 // the stored control log: one row per saved period, oldest first
 export const loadControlLog = (store, cid) => loadPeriods(store, cid).map(r => ({ ...r.log, ym: r.ym }));
+// T-38-09 · the Monthly screen stores each run it shows: → { n: stored periods } or { err: message }
+export function storeRun(store, cid, run, opts) {
+  try { savePeriod(store, cid, periodRecord(run, opts)); return { n: loadPeriods(store, cid).length }; } catch (e) { return { err: e.message }; }
+}
