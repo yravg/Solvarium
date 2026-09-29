@@ -300,3 +300,19 @@ export function crashLeastCost(E, project, crash, targetWd = Infinity) {
     project: p,
   };
 }
+
+// One report of the pack as a file. x = { project, meta, F, sim, nar, rows, st, recipient, block(ids) → source block,
+// halfStep, tia, base (file name stem), logo (data URL) }. → { report, ok: true, name, type, data } or
+// { report, ok: false, code: 'needs-prev' | 'needs-sim' | 'unsolved', error } — nothing is written either way.
+export const REPORT_ERRORS = { 'needs-prev': 'Needs a second revision to compare', 'needs-sim': 'Run a Monte Carlo simulation first', unsolved: 'The schedule does not solve' };
+export function buildReport(key, x) {
+  const fail = (code) => ({ report: key, ok: false, code, error: REPORT_ERRORS[code] });
+  if (!x.F) return fail('unsolved');
+  const html = (h, suffix) => ({ report: key, ok: true, name: x.base + suffix, type: 'text/html', data: x.logo ? h.replace('<body>', `<body><img src="${x.logo}" alt="" style="max-height:48px">`) : h });
+  if (key === 'exec') return html(execHtml(x.nar, x.rows, x.st, x.recipient, x.block(x.rows.map(r => r.id))), '-summary.html');
+  if (key === 'workbook') return { report: key, ok: true, name: x.base + '-workbook.xlsx', type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', data: workbook(x.project, x.F, x.st) };
+  if (key === 'dcma') return html(dcmaHtml(x.project, x.F, x.st, x.block(dcmaIds(x.F))), '-dcma.html');
+  if (key === 'risk') return x.sim ? html(riskHtml(x.project, x.meta, x.sim, x.st, x.block(x.sim.crit.map(c => c[0]))), '-risk.html') : fail('needs-sim');
+  if (key === 'forensic') return x.F.attr ? html(forensicHtml(x.project, x.meta, x.F, x.st, { halfStep: x.halfStep, tia: x.tia, block: x.block(forensicIds(x.project, x.F)) }), '-forensic.html') : fail('needs-prev');
+  return { report: key, ok: false, code: 'unknown', error: 'Unknown report ' + key };
+}
