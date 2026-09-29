@@ -98,3 +98,22 @@ export function checkPatched(A, B, cuts) {
   if (durs.length) problems.push('durations: ' + durs.slice(0, 3).join('; '));
   return { ok: !problems.length, problems };
 }
+
+// T-42-04 · Acceleration records in the Projects store (per version; not carried into later versions):
+//   'acceleration-plan'      on the version it was proposed from:
+//     { id, v: 1, at, name, cuts: {activityId: wd}, rows: accelPlan rows, saved, variance, net, state, price, ldAvoided,
+//       placeholder: { price, ld } }   placeholder = the money figures used placeholder (demo) rates, not saved setup rates
+//   'acceleration-accepted'  on the version that accepting the plan created:
+//     { id, v: 1, at, planId, name, fromCid, cuts, changed: [activity ids whose duration changed] }
+export const ACCEL_PLAN_KIND = 'acceleration-plan', ACCEL_ACCEPTED_KIND = 'acceleration-accepted';
+export function accelPlanRecord({ name, rows, summary, placeholder, at = new Date().toISOString() }) {
+  if (!name || !String(name).trim()) throw new Error('Plan name is required');
+  const s = summary || {};
+  return { v: 1, at, name: String(name).trim(), cuts: planCuts(rows), rows: rows.map(r => ({ ...r })),
+    saved: s.saved ?? null, variance: s.variance ?? null, net: s.net ?? null, state: s.state || null, price: s.price ?? null, ldAvoided: s.ldAvoided ?? null,
+    placeholder: { price: !!placeholder, ld: !!placeholder } };
+}
+export const saveAccelPlan = (store, cid, rec) => store.saveRecord(cid, ACCEL_PLAN_KIND, rec);
+export const loadAccelPlans = (store, cid) => store.loadRecords(cid, ACCEL_PLAN_KIND);
+export const acceptedOf = (store, cid) => store.loadRecords(cid, ACCEL_ACCEPTED_KIND)[0] || null;
+
