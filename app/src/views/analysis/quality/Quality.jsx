@@ -4,7 +4,7 @@ import { QUALITY } from '../../../analysis/quality/demo.js';
 import { scheduleOf, dayFmt, minuteCriticalPathTest } from '../../../analysis/quality/schedule.js';
 import { analysisDates } from '../../../analysis/parity/api.js';
 import { runGuards, logicIntegrityMd } from '../../../analysis/quality/integrity.js';
-import { runDcma14, constraintMap, drillRows, dcmaReportHtml, dcmaMarkdown, dcmaReportCsv, drillCsv, DEFAULT_THRESHOLDS, THRESHOLD_ROWS, parseThreshold } from '../../../analysis/quality/dcma14.js';
+import { runDcma14, constraintMap, drillRows, dcmaReportHtml, dcmaMarkdown, dcmaReportCsv, drillCsv, DEFAULT_THRESHOLDS, THRESHOLD_ROWS, parseThreshold, loadAssurance, saveAssurance } from '../../../analysis/quality/dcma14.js';
 import { writeXlsx, download, XLSX_MIME } from '../../../analysis/quality/xlsx.js';
 import { tr } from '../../../i18n/index.js';
 import { headerScore } from '../../../analysis/quality/scorecard.js';
@@ -77,7 +77,11 @@ export function qualityModel(ctx, saved) {
 const focus = (ctx, ids, label) => { const list = [].concat(ids || []).filter(Boolean); if (list.length && ctx.showInGantt) ctx.showInGantt(list, label || list.join(', ')); };
 
 export default function Quality({ ctx }) {
-  const saved = thresholdsOf(ctx.project);
+  const api = ctx.store && ctx.store.api, openRow = ctx.store && (ctx.store.rows || []).find(r => r.id === ctx.store.openId);
+  const sess = api && api.session ? api.session() : null, cid = !ctx.isDemo && sess && openRow && sess.project_id === openRow.id ? sess.cutoff_id : null;
+  const rec = cid ? loadAssurance(api, cid) : null; // version schema wins over the in-memory project
+  const saved = rec ? rec.thresholds : thresholdsOf(ctx.project);
+  const persist = next => { if (!cid) return; try { saveAssurance(api, cid, next); } catch (e) { ctx.toast(e.message); } };
   const [runN, setRunN] = useState(0);
   const model = useMemo(() => qualityModel(ctx, saved), [ctx.isDemo, ctx.project, ctx.cpm, JSON.stringify(saved), runN, ctx.parity && ctx.parity.state]);
   const eff = { ...DEFAULT_THRESHOLDS, ...model.thresholds };
@@ -97,6 +101,7 @@ export default function Quality({ ctx }) {
       if (v === DEFAULT_THRESHOLDS[t.key]) delete next[t.key]; else next[t.key] = v;
     }
     ctx.project.assurance = { ...(ctx.project.assurance || {}), thresholds: next };
+    persist(next);
     ctx.setAn('quality', { thresholds: next });
     setDraft(null);
     ctx.toast(tr('quality.thresholds_saved_with_this_project'));
@@ -105,6 +110,7 @@ export default function Quality({ ctx }) {
     setDraft(null);
     if (model.demo) return ctx.toast(tr('quality.demo_project_thresholds_save_on_your'));
     if (ctx.project.assurance) ctx.project.assurance = { ...ctx.project.assurance, thresholds: {} };
+    persist({});
     ctx.setAn('quality', { thresholds: {} });
     ctx.toast(tr('quality.thresholds_reset_to_default'));
   };

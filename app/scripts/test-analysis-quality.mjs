@@ -105,6 +105,21 @@ if (sec('F06 DCMA 14-point', 'dcma')) {
     ok(gated.gated && gr.result === 'n/c' && gr.over === 'not run · P6 parity failed' && !gr.ids.length, 'parity failed: critical path test not run, reason named');
     ok(runDcma14(s, undefined, { cpt: mc }).rows.find(r => r.key === 'cpt').result === 'pass', 'row 12 passes on the minute CPM result');
   }
+  {
+    const { createStore } = await import('../src/projects/store.js');
+    const { loadAssurance, saveAssurance, DCMA_SCHEME } = await import('../src/analysis/quality/dcma14.js');
+    const m = new Map(), mem = { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) };
+    const api = createStore({ E, storage: mem, fetchText: async n => readFileSync('public/uploads/' + n, 'utf8') });
+    const pa = await api.createProject({ from_template: 'demo-j30' }), pb = await api.createProject({ from_template: 'demo-j30' });
+    const c1 = pa.cutoffs[0].id;
+    ok(loadAssurance(api, c1) === null, 'version with no saved thresholds reads null (defaults apply)');
+    saveAssurance(api, c1, { floatPct: 8 });
+    const v2 = await api.saveVersion(c1, { cutoff_date: '2031-01-01' });
+    saveAssurance(api, v2.id, { floatPct: 9 });
+    ok(loadAssurance(api, c1).thresholds.floatPct === 8 && loadAssurance(api, c1).scheme === DCMA_SCHEME, 'thresholds and scheme stored on the version');
+    ok(loadAssurance(api, v2.id).thresholds.floatPct === 9, 'a new version carries them and edits its own copy; the older one keeps 8');
+    ok(loadAssurance(api, pb.cutoffs[0].id) === null, 'another project keeps the default');
+  }
   ok(R('cpli').value > 1 && R('cpli').result === 'pass', 'CPLI vs deadline computed');
   const T2 = runDcma14(s, { hardPct: 50 });
   ok(R('hard').result === 'fail' && T2.rows.find(r => r.key === 'hard').result === 'pass', 'per-project threshold changes the result');
