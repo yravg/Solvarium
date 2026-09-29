@@ -16,6 +16,7 @@
     "test:contract": "node scripts/test-contract.mjs",
     "test:history": "node scripts/test-history.mjs",
     "test:halfstep": "node scripts/test-halfstep.mjs",
+    "test:network": "node scripts/test-network.mjs",
     "test:revision-diff": "node scripts/test-revision-diff.mjs",
     "test:spider": "node scripts/test-spider.mjs",
     "test:xlsx": "node scripts/test-xlsx.mjs",
