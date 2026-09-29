@@ -42,20 +42,38 @@ const DEMO = {
   trace: (q, env) => ({ text: ['A1220 MEP second fix drives the most: ', { b: '1 check failed, 1 of 5 wd slip, 38% of exposure' }, '.'], meta: `Trace · ${env.demo.rev}`, ref: { to: ['reports', 'trace'], label: 'Reports · Trace · A1220' }, traceId: 'A1220' }),
 };
 
-// Answer one analysis question. Returns null when the message is not an analysis question.
+// Answer states (T-61-03): state 'unavailable' when the analysis cannot answer yet (the text says what to run first);
+// state 'parity-fail' when the open revision failed the P6 parity check (the answer stands, with a warning);
+// a crash proposal carries basis { rev, makespan } and expires when the open revision or its finish moves.
+const na = (key, text, ref) => ({ key, state: 'unavailable', text, ...(ref ? { ref } : {}) });
 export function answerAnalysis(q, env) {
+  const a = answerCore(q, env);
+  if (!a || env.isDemo || a.state === 'unavailable' || !env.parity || env.parity.state !== 'failed') return a;
+  const n = env.parity.mismatches;
+  return { ...a, state: 'parity-fail', warn: `Parity failed on ${env.meta.rev}${n ? ' (' + n + ' mismatches)' : ''}: check the figures against P6 before quoting them.` };
+}
+// A proposal made on another revision, or on a schedule whose finish has since moved, is expired: never accept it.
+export function proposalExpired(proposal, env) {
+  const b = proposal && proposal.basis;
+  if (!b || !env.project) return null;
+  if (b.rev !== env.meta.rev) return `Made on ${b.rev}; ${env.meta.rev} is open now. Ask again.`;
+  const c = env.E.solveCPM(env.project);
+  return c.ok && c.makespan !== b.makespan ? 'The schedule changed since this proposal. Ask again.' : null;
+}
+// Answer one analysis question. Returns null when the message is not an analysis question.
+function answerCore(q, env) {
   const key = detectAnalysisIntent(q);
   if (!key) return null;
   if (env.isDemo) return { key, ...DEMO[key](q, env) };
   const { meta, F, sim } = env;
   if (!env.project) return { key, text: ['Open a project first.'] };
   if (key === 'pdate') {
-    if (!sim) return { key, text: ['No simulation has run on ', { b: meta.rev }, '; run one before quoting P-dates.'], ref: { to: ['risk', 'results'], label: 'Risk · Simulation results' } };
+    if (!sim) return na(key, ['No simulation has run on ', { b: meta.rev }, '; run one before quoting P-dates.'], { to: ['risk', 'results'], label: 'Risk · Simulation results' });
     const m = /p\s?(50|90)/i.exec(q); const lvl = m ? 'p' + m[1] : 'p80';
     return { key, text: [`The ${lvl.toUpperCase()} finish is `, { b: sim[lvl] }, '.'], meta: `${sim.stamp.mode === 'post' ? 'post-mitigation' : 'scenario Base'} · ${sim.iterations.toLocaleString('en-GB')} iterations · seed ${sim.seed} · ${meta.rev} · ${parityNote(env.parity)}`, ref: { to: ['risk', 'results'], label: 'Risk · Simulation results · ' + meta.rev } };
   }
   if (key === 'monthly') {
-    if (!env.monthly) return { key, text: ['Save at least two versions of this project in different months to measure monthly metrics.'], ref: { to: ['reports', 'monthly'], label: 'Reports · Monthly' } };
+    if (!env.monthly) return na(key, ['Save at least two versions of this project in different months to measure monthly metrics.'], { to: ['reports', 'monthly'], label: 'Reports · Monthly' });
     if (env.monthly.error) return { key, text: ['Could not measure this period: ' + env.monthly.error] };
     return { key, ...monthlyAnswer(env.monthly, meta.rev, parityNote(env.parity)) };
   }
@@ -71,13 +89,13 @@ export function answerAnalysis(q, env) {
   }
   // crash
   const crash = (env.crash || []).filter(c => c.slope != null && c.maxCutWd > 0);
-  if (!crash.length) return { key, text: ['Crash slopes are not set for this project. Enter crash limits and cost slopes in Time–Cost before asking for a least-cost crash.'], ref: { to: ['timecost', 'crash'], label: 'Time–Cost · Crash' } };
+  if (!crash.length) return na(key, ['Crash slopes are not set for this project. Enter crash limits and cost slopes in Time–Cost before asking for a least-cost crash.'], { to: ['timecost', 'crash'], label: 'Time–Cost · Crash' });
   const r = crashLeastCost(env.E, env.project, crash);
   if (!r.ok) return { key, text: ['Cannot crash: ' + r.error] };
   if (!r.steps.length) return { key, text: ['No crashable activity on the critical path shortens the finish.'], ref: { to: ['timecost', 'crash'], label: 'Time–Cost · Crash' } };
   const d = (t) => dmy(isoAdd(meta.startDate, Math.max(0, t - 1)));
   return {
-    key, proposal: { title: 'Crash to least cost', cuts: r.cuts, summary: [`Finish ${d(r.before)} → `, { b: d(r.after) + ' 17:00' }, ` (−${r.before - r.after} d) · ${r.steps.length} least-cost steps · cost ${Math.round(r.cost * 10) / 10}`], project: r.project },
+    key, proposal: { title: 'Crash to least cost', cuts: r.cuts, summary: [`Finish ${d(r.before)} → `, { b: d(r.after) + ' 17:00' }, ` (−${r.before - r.after} d) · ${r.steps.length} least-cost steps · cost ${Math.round(r.cost * 10) / 10}`], project: r.project, basis: { rev: meta.rev, makespan: r.before } },
     ref: { to: ['timecost', 'crash'], label: 'Time–Cost · step log · ' + meta.rev },
   };
 }
