@@ -482,7 +482,7 @@ export default function AgentTab({ v, compact = false }) {
           </div>
           {!isCompact ? (
             <div className="composer-bar">
-              <label className="btn sm ghost" title="Attach a schedule file (.xer, Spider .json, .xlsx, .sm)">📎<input type="file" hidden onChange={v.onAgAttach} /></label>
+              <label className="btn sm ghost" title={tr('import.attach_title')}>📎<input type="file" hidden accept=".xer,.XER,.xml,.XML,.json,.xlsx,.xlsm,.sm,.SM,.txt" onChange={v.onAgAttach} data-testid="agent-attach" /></label>
               <label className="pill-field">Provider
                 <select value={chat.value} onChange={e => chat.onProvider(e.target.value)} style={pillSel} data-testid="agent-model-provider">
                   {chat.options.map(o => <option key={o.id} value={o.id} disabled={!o.ok}>{o.label}</option>)}

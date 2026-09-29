@@ -40,6 +40,7 @@ import HelpHost from './help/HelpHost.jsx';
 import { openHelp } from './help/open.js';
 import Rail from './views/Rail.jsx';
 import ImportPanel from './views/ImportPanel.jsx';
+import ImportPreview from './views/ImportPreview.jsx';
 import ExportP6Dialog from './views/ExportP6Dialog.jsx';
 import { exportVersionXER, roundTripCheck } from './io/xerExport.js';
 import { ProjectsHome, ProjectsDialogs } from './projects/ProjectsTab.jsx';
@@ -211,7 +212,9 @@ export default class App extends React.Component {
   importSM(text, name, opts) {
     try { this.E.parseSM(text); } catch (err) { const msg = name + ': ' + err.message; this.setState({ importError: msg }); return msg; }
     const project = this.E.buildFromSMText(text, name);
-    this.finishImport('SM', name, project, { warnings: [] }, text, opts);
+    const load = () => this.finishImport('SM', name, project, { warnings: [] }, text, opts);
+    if (opts && opts.preview) return void this.setState({ importError: '', importPreview: { kind: 'SM', name, project, meta: { warnings: [] }, file: new File([text], name), opts, load } });
+    load();
   }
   // Detect the format from name + content, build the project, and load it. Returns the error text on failure.
   async importFile(file, opts) {
@@ -238,7 +241,7 @@ export default class App extends React.Component {
       } else if (head.startsWith('ERMHDR') || ext === 'xer') {
         kind = 'XER';
         xerText = decodeXERBytes(bytes);
-        ({ project, meta } = xerToProject(xerText, {}));
+        ({ project, meta } = xerToProject(xerText, opts && opts.projId != null ? { projId: opts.projId } : {}));
       } else if (head.startsWith('<') || ext === 'xml') {
         // P6 XML or MS Project XML: mapped onto XER tables, so parity and write-back read it like an XER (F04)
         const text = new TextDecoder('utf-8').decode(bytes).replace(/^﻿/, '');
@@ -260,8 +263,13 @@ export default class App extends React.Component {
       const none = noActivities(project);
       if (none) throw new Error(none);
       meta = meta || {}; meta.parseMs = Math.round(performance.now() - t0);
-      this.finishImport(kind, name, project, meta, kind === 'XLSX' && !meta.taskSheet ? buf : null, opts);
-      if (xerText && this._custom) this._custom.xer = xerText; // parity reads the file's own dates and options (analysis/parity)
+      const load = () => {
+        this.finishImport(kind, name, project, meta, kind === 'XLSX' && !meta.taskSheet ? buf : null, opts);
+        if (xerText && this._custom) this._custom.xer = xerText; // parity reads the file's own dates and options (analysis/parity)
+      };
+      // a file the planner picked, dropped or attached is previewed first (T-21-01): nothing loads until Import
+      if (opts && opts.preview) return void this.setState({ importError: '', importPreview: { kind, name, project, meta, file, opts, load } });
+      load();
     } catch (err) {
       console.warn('import failed', err);
       const msg = name + ': ' + (err && err.message || String(err));
@@ -322,9 +330,11 @@ export default class App extends React.Component {
     const c = this._custom;
     if (c && c.kind === 'XLSX' && c.raw) this.importFile(new File([c.raw], c.name), { linkAcrossVessels: !c.meta.linked });
   };
+  previewConfirm = () => { const p = this.state.importPreview; this.setState({ importPreview: null }); if (p) p.load(); };
+  previewPick = (projId) => { const p = this.state.importPreview; if (p) this.importFile(p.file, { ...p.opts, projId }); }; // another project of a multi-project XER
   onImportFile = (e) => {
     const f = e.target.files && e.target.files[0];
-    if (f) this.importFile(f);
+    if (f) this.importFile(f, { preview: true });
     e.target.value = '';
   };
   onDragOver = (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); if (!this.state.dropOver) this.setState({ dropOver: true }); } };
@@ -332,7 +342,7 @@ export default class App extends React.Component {
   onDrop = (e) => {
     e.preventDefault(); this.setState({ dropOver: false });
     const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-    if (f) this.importFile(f);
+    if (f) this.importFile(f, { preview: true });
   };
   downloadText(name, text, mime) { this.downloadBlob(name, new Blob([text], { type: mime || 'text/plain' })); }
   downloadBlob(name, blob) {
@@ -2665,7 +2675,7 @@ export default class App extends React.Component {
       try { await navigator.clipboard.writeText(prompt); } catch { /* clipboard blocked: the system line still reports the size */ }
       this.agentPush({ role: 'agent', text: `Prompt copied · ${prompt.length} characters.`, chips: [], mode: 'rules', refs: [] });
     };
-    out.onAgAttach = (e) => { const f = e.target.files && e.target.files[0]; if (f) this.importFile(f); e.target.value = ''; };
+    out.onAgAttach = (e) => { const f = e.target.files && e.target.files[0]; if (f) this.importFile(f, { preview: true }); e.target.value = ''; };
     out.agDrawerOpen = ag.drawerOpen;
     out.onAgDrawer = () => this.setState(s => ({ agent: { ...s.agent, drawerOpen: !s.agent.drawerOpen } }));
     out.agFabVisible = ready && st.tab !== 'agent' && st.tab !== 'gantt' && !(st.tab === 'sim' && st.tour >= 0);
@@ -3572,7 +3582,7 @@ export default class App extends React.Component {
       smFileRef: this.smFileRef, importError: st.importError || '', onImportFile: this.onImportFile, onExportCSV: this.onExportCSV, onExportXER: this.onExportXER,
       exportItems: this.exportMenuItems().map(it => ({ ...it, onClick: () => { this.setState({ exportOpen: false }); it.onClick(); } })), exportOpen: !!st.exportOpen, onExportToggle: () => this.setState(s => ({ exportOpen: !s.exportOpen, twOpen: false, menu: null })),
       onImportClick: () => this.smFileRef.current && this.smFileRef.current.click(),
-      importSummary: st.importPanel ? st.importSummary : null, onImportPanelClose: () => this.setState({ importPanel: false }), onOpenScorecard: () => this.setState(s => ({ tab: 'assurance', menu: null, importPanel: false, sub: { ...s.sub, assurance: 'scorecard' } })), onImportAction: this.relinkImport, dropOver: !!st.dropOver,
+      importSummary: st.importPanel ? st.importSummary : null, importPreview: st.importPreview || null, onPreviewPick: this.previewPick, onPreviewConfirm: this.previewConfirm, onPreviewCancel: () => this.setState({ importPreview: null }), onImportPanelClose: () => this.setState({ importPanel: false }), onOpenScorecard: () => this.setState(s => ({ tab: 'assurance', menu: null, importPanel: false, sub: { ...s.sub, assurance: 'scorecard' } })), onImportAction: this.relinkImport, dropOver: !!st.dropOver,
       engineStatus: `engine ok · ${p.activities.length} activities · ${p.resources.length} resources`,
       onLevel: () => this.runLevel(true),
       onOptimize: () => this.runOptimize(),
@@ -3811,6 +3821,7 @@ export default class App extends React.Component {
       <div onDragOver={this.onDragOver} onDragLeave={this.onDragLeave} onDrop={this.onDrop} style={{ height: '100vh', minWidth: 1340, display: 'flex', flexDirection: 'column', overflow: 'hidden', background: '#F2EBDD', color: '#16261F', fontFamily: "'Space Grotesk',sans-serif", position: 'relative' }}>
         {v.dropOver ? <div className="drop-overlay"><div className="drop-overlay-box">⬆ Drop schedule file<div className="drop-overlay-sub">.xer · P6 / MS Project .xml · Spider .json · .xlsx / .xlsm · PSPLIB .sm</div></div></div> : null}
         {v.importSummary ? <ImportPanel s={v.importSummary} onClose={v.onImportPanelClose} onAction={v.onImportAction} onScorecard={v.onOpenScorecard} /> : null}
+        {v.importPreview ? <ImportPreview p={v.importPreview} onPick={v.onPreviewPick} onConfirm={v.onPreviewConfirm} onCancel={v.onPreviewCancel} /> : null}
         <Header v={v} pv={pv} />
         {v.kpiVisible ? <KpiStrip v={v} /> : null}
         <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
