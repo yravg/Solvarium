@@ -162,6 +162,12 @@ const r0 = solveTimeCpm(n0);
   const alap = networkFromXer(xer({ tasks: [{ code: 'A', h: 16 }, { code: 'C', h: 4, cstr: 'CS_ALAP' }, { code: 'B', h: 8 }, { code: 'D', h: 0, type: 'TT_FinMile' }], links: [['A', 'B'], ['A', 'C'], ['B', 'D'], ['C', 'D']] }));
   const r = solveTimeCpm(alap);
   ok(r.ES[code(alap, 'C')] === U(2024, 10, 16, 13), 'as late as possible: C moves right into its free float (Wed 13:00)');
+  // an open-ended ALAP activity slides to the project's early finish (Wed 17:00), even when a project
+  // finish date of Tue 17:00 gives it negative float
+  const open = networkFromXer(xer({ tasks: [{ code: 'A', h: 16 }, { code: 'B', h: 8 }, { code: 'C', h: 4, cstr: 'CS_ALAP' }], links: [['A', 'B']] }));
+  Object.assign(open.options, { useProjectEnd: true, projectEnd: U(2024, 10, 15, 17) });
+  const ro = solveTimeCpm(open);
+  ok(ro.EF[code(open, 'C')] === U(2024, 10, 16, 17) && ro.TF[code(open, 'C')] < 0, 'as late as possible without successors: to the project early finish, past its late finish');
   const loop = networkFromXer(xer({ tasks: [{ code: 'A', h: 8 }, { code: 'B', h: 8 }, { code: 'C', h: 8 }], links: [['A', 'B'], ['B', 'C'], ['C', 'A']] }));
   const rl = solveTimeCpm(loop);
   ok(!rl.ok && rl.loops.length === 3, 'a loop in logic is reported with its 3 members');
