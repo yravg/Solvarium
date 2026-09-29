@@ -37,5 +37,30 @@ console.log('offline single-file build shows no plan UI (T-14-05)');
   ok(r.every(x => !(x instanceof Error)) && local.planStatus().enforced === false, 'offline store imports a third, fourth and fifth project without refusal');
 }
 
+console.log('sandbox checkout and billing (T-13-02)');
+{
+  const { sandboxProvider, currentPlan, tierOf, BILLING_KEY } = await import('../src/billing/checkout.js');
+  let t = Date.UTC(2026, 8, 30, 9);
+  const st = mem(), clock = () => t;
+  const pay = sandboxProvider({ storage: st, now: clock });
+  const store = () => createStore({ E, storage: st, plan: currentPlan(pay), clock, fetchText: async () => '' }); // a fresh store per screen, as the views do
+  const rf = await three(store());
+  ok(rf[2] instanceof Error && tierOf(pay.subscription()) === 'free', 'free: third project refused before paying');
+  ok(!(await pay.checkout({ tier: 'team' })).ok && !(await pay.checkout({ tier: 'free' })).ok, 'only Pro can be bought (Team later, D4)');
+  const c = await pay.checkout({ tier: 'pro', email: 'a@b.c' });
+  ok(c.ok && c.subscription.status === 'active' && c.subscription.renewsAt.startsWith('2026-10-30'), 'sandbox checkout: Pro active, renews in a month');
+  const p = await store().createProject({ from_template: 'blank' }).catch(e => e);
+  ok(!(p instanceof Error) && store().planStatus().used === 3, 'after payment the third project is created with no reload (same storage, new plan)');
+  ok(pay.invoices().length === 1 && pay.invoices()[0].amountCents === PLANS.pro.price * 100 && pay.invoices()[0].sandbox, 'Billing lists the first invoice (sandbox, DRAFT price)');
+  t = Date.UTC(2026, 9, 31, 9);
+  ok(pay.invoices().length === 2 && pay.subscription().renewsAt.startsWith('2026-11-30'), 'a renewal bills again and moves the renewal date');
+  await pay.cancel();
+  ok(tierOf(pay.subscription()) === 'pro' && pay.subscription().cancelAtPeriodEnd, 'cancel at period end keeps Pro until the renewal date');
+  t = Date.UTC(2026, 10, 30, 10);
+  const s = store().planStatus();
+  ok(pay.subscription().status === 'ended' && currentPlan(pay).tier === 'free' && s.limit === 2 && s.readOnlyIds.length === 1 && pay.invoices().length === 2, 'after the period the account is free, the extra project is read-only, and no new invoice');
+  ok(JSON.parse(st.getItem(BILLING_KEY)).sub.status === 'ended', 'subscription state kept under ' + BILLING_KEY);
+}
+
 if (fails) { console.log(`\n${fails} failed`); process.exit(1); }
 console.log('\nall billing checks passed');

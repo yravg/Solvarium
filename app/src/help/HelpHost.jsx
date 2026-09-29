@@ -5,6 +5,7 @@ import { parseChangelog, latestRelease, whatsNewDue } from './releases.js';
 import ReleaseNotes from './ReleaseNotes.jsx';
 import HelpTab from './HelpTab.jsx';
 import SupportForm from './SupportForm.jsx';
+import { Pricing, Billing } from '../billing/BillingViews.jsx';
 import { loadGuides, guideForTab } from './guides.js';
 import guideSources from './guideSources.js';
 import changelog from '../../../CHANGELOG.md?raw';
@@ -17,6 +18,8 @@ const VIEWS = [
   ['help', 'help.help_centre'],
   ['notes', 'help.whats_new'],
   ['support', 'help.support'],
+  ['pricing', 'billing.pricing'],
+  ['billing', 'billing.billing'],
 ];
 
 // 'import-xer#panel' → { guide, section }; no section → the guide of the current tab.
@@ -58,6 +61,8 @@ export default function HelpHost({ tab }) {
             <div className="an-body" style={{ padding: '12px 16px' }}>
               {open.view === 'help' ? <HelpTab guides={guides} {...helpTarget(open.section, tab)} /> : null}
               {open.view === 'support' ? <SupportForm version={VERSION} locale={locale} tab={tab} /> : null}
+              {open.view === 'pricing' ? <Pricing onBilling={() => setOpen({ view: 'billing' })} /> : null}
+              {open.view === 'billing' ? <Billing /> : null}
               {open.view === 'notes' ? <ReleaseNotes releases={releases} version={VERSION} /> : null}
             </div>
           </div>
