@@ -106,7 +106,7 @@ try {
 } finally { rmSync(tmp, { recursive: true, force: true }); }
 
 console.log('screens');
-const mkCtx = (sub, an = {}, project = null) => makeAnalysisContext({ tab: 'risk', subState: { risk: sub }, go: () => {}, v: {}, E: null, project, cpm: project ? solveCPM(project) : null, datasetKey: 'construction', an, setAn: () => {}, toast: () => {} });
+const mkCtx = (sub, an = {}, project = null, datasetKey = 'construction') => makeAnalysisContext({ tab: 'risk', subState: { risk: sub }, go: () => {}, v: {}, E: null, project, cpm: project ? solveCPM(project) : null, datasetKey, an, setAn: () => {}, toast: () => {} });
 const html = {};
 for (const [k, C] of Object.entries(M.RISK)) {
   try { html[k] = M.renderToString(M.createElement(C, { ctx: mkCtx(k) })); } catch (e) { html[k] = 'THROW ' + e.message; }
@@ -118,7 +118,19 @@ ok(html.results.includes('hidden critical'), 'Results flags a hidden critical pa
 const real = simulate(P, { inputs, events }, { iterations: 300, seed: 42 });
 real.stamp = { iterations: 300, seed: 42, mode: 'pre', parity: 'passed', rev: 'rev 07' };
 const withRun = M.renderToString(M.createElement(M.RISK.results, { ctx: mkCtx('results', { risk: { result: real } }, P) }));
-ok(withRun.includes('data-testid="risk-stamp"') && withRun.includes('seed <!-- -->42') || withRun.includes('seed 42'), 'run result shows its seed and parity stamp');
+ok(withRun.includes('data-testid="risk-stamp"') && /seed (<!-- -->)?42/.test(withRun), 'run result shows its seed and parity stamp');
+const txt = h => h.replace(/<!-- -->/g, '');
+
+const pathsRun = M.renderToString(M.createElement(M.RISK.paths, { ctx: mkCtx('paths', { risk: { result: real } }, P) }));
+ok(pathsRun.includes('risk-ci-gantt') && pathsRun.includes('risk-near-critical') && pathsRun.includes('risk-merge-bias'), 'Paths: criticality Gantt, near-critical and merge bias after a run');
+const pathsPre = txt(M.renderToString(M.createElement(M.RISK.paths, { ctx: mkCtx('paths', {}, P, 'custom') })));
+ok(pathsPre.includes('min TF') && pathsPre.includes('heuristic, not an index') && !pathsPre.includes('criticality index ·'), 'Paths: heuristic labelled as such before a run');
+
+const badIn = txt(M.renderToString(M.createElement(M.RISK.inputs, { ctx: mkCtx('inputs', { risk: { inputs: { ...inputs, A24: { o: 9, ml: 4, p: 12 } } } }, P) })));
+ok(badIn.includes('A24: O (9) is greater than ML (4)') && /disabled=""[^>]*data-testid="risk-inputs-save"|data-testid="risk-inputs-save"[^>]*disabled/.test(badIn), 'Inputs: O > ML names the activity and Save is blocked');
+ok(/\d+ unmodelled · deterministic/.test(badIn), 'Inputs: pre-run summary shows the unmodelled count');
+const corrIn = txt(M.renderToString(M.createElement(M.RISK.inputs, { ctx: mkCtx('inputs', { risk: { inputs, groups: [{ id: 'G1', acts: g, rho: 0.8 }], result: rcorr } }, P) })));
+ok(corrIn.includes('P80 with correlation') && corrIn.includes('without'), 'Inputs: P80 with and without correlation shown after a run');
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
