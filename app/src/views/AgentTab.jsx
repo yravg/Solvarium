@@ -7,6 +7,7 @@ import { templateGroups } from '../agent/templates.js';
 import { InlineHashes, AgentAvatar, Markdown, ProcessingSteps, MatchRows } from './AgentBits.jsx';
 import MentionInput from './MentionInput.jsx';
 import BrainView from './BrainView.jsx';
+import ScheduleBuilder from './ScheduleBuilder.jsx';
 import { tr } from '../i18n/index.js';
 
 const mono = "'IBM Plex Mono',monospace";
@@ -177,6 +178,7 @@ export default function AgentTab({ v, compact = false }) {
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [examplesOpen, setExamplesOpen] = useState(false);
   const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [building, setBuilding] = useState(false);
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const toggleCollapsed = () => setCollapsed(c => { try { localStorage.setItem(COLLAPSE_KEY, c ? '0' : '1'); } catch { /* storage blocked */ } return !c; });
   const inputRef = useRef(null);
@@ -270,6 +272,7 @@ export default function AgentTab({ v, compact = false }) {
         </Rail>
       ) : null}
       <div style={{ ...card, display: 'flex', flexDirection: 'column', minHeight: 0, minWidth: 0, overflow: 'hidden', borderRadius: isCompact ? 0 : card.borderRadius, border: isCompact ? 'none' : card.border, position: 'relative' }}>
+        {building ? <ScheduleBuilder b={v.builder} onClose={() => setBuilding(false)} /> : null}
         <div ref={examplesWrapRef} style={{ padding: isCompact ? '8px 10px 6px' : '10px 14px 7px', display: 'flex', alignItems: 'baseline', gap: isCompact ? 8 : 12, borderBottom: '1px solid #EAE0CC', flexWrap: 'wrap', position: 'relative', zIndex: anyOpen ? 40 : undefined, flex: 'none' }}>
           <span style={{ fontSize: isCompact ? 13 : 15, fontWeight: 700, color: '#16261F' }}>AI agents</span>
           <button
@@ -300,6 +303,7 @@ export default function AgentTab({ v, compact = false }) {
           >
             Templates
           </button>
+          <button type="button" onClick={() => setBuilding(true)} data-testid="agent-build" className="pill on" style={{ fontSize: 11 }}>{tr('builder.open_btn')}</button>
           {templatesOpen ? <TemplatesCard compact={isCompact} onSend={sendText} onClose={() => setTemplatesOpen(false)} /> : null}
           {!isCompact ? (
             <span className="seg" style={{ marginLeft: 6 }}>
