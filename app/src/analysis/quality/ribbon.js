@@ -20,7 +20,7 @@ export function sliceOf(s, ids) {
 }
 
 /** Columns of one axis: [{ key, lbl, sub, ids }]. Period = month of finish (half-years past 8 months). */
-export function columnsOf(s, axis, { startDate, rev } = {}) {
+export function columnsOf(s, axis, { startDate, rev, revs } = {}) {
   if (axis === 'period') {
     const fin = a => (a.aF != null ? a.aF : a.ef);
     const ds = s.acts.map(a => [a, dateOf(startDate, fin(a))]).filter(x => x[1]);
@@ -32,7 +32,8 @@ export function columnsOf(s, axis, { startDate, rev } = {}) {
     for (const [a, d] of ds) { const k = keyOf(d); if (!by.has(k)) by.set(k, []); by.get(k).push(a); }
     return [...by.keys()].sort((x, y) => x - y).map(k => colOf(k, lblOf(k), by.get(k), 'finishing'));
   }
-  if (axis === 'revision') return [colOf('rev', rev || 'this revision', s.acts, 'in the file')];
+  // Revision axis: one column per saved version of the project (each its own schedule), else this revision alone.
+  if (axis === 'revision') return revs && revs.length ? revs.map(r => ({ ...colOf(r.key, r.lbl, r.s.acts, 'in the file'), s: r.s })) : [colOf('rev', rev || 'this revision', s.acts, 'in the file')];
   const l1 = [...new Set(s.acts.map(a => a.wbs1))];
   return l1.map((name, i) => colOf(name, '1.' + (i + 1) + ' ' + name, s.acts.filter(a => a.wbs1 === name)));
 }
@@ -86,12 +87,12 @@ export function scoreOf(cells) {
 }
 
 /** The ribbon: rows = scheme metrics that score (report-only left out), columns of the axis plus Project. */
-export function buildRibbon(s, scheme, { axis = 'wbs', startDate, rev } = {}) {
-  const cols = columnsOf(s, axis, { startDate, rev });
-  const slices = cols.map(c => sliceOf(s, c.ids));
+export function buildRibbon(s, scheme, { axis = 'wbs', startDate, rev, revs } = {}) {
+  const cols = columnsOf(s, axis, { startDate, rev, revs });
+  const slices = cols.map(c => c.s || sliceOf(s, c.ids));
   const defs = scheme.metrics.map(e => defOf(e, scheme.custom)).filter(d => d.code && !d.report && (d.bands || d.special));
   const rows = defs.map(def => {
-    const safe = (sl) => { try { return cellOf(def, sl, s); } catch (err) { return { result: 'n/c', text: 'n/c', ids: [], why: err.message }; } };
+    const safe = (sl) => { try { return cellOf(def, sl, sl.slice ? s : sl); } catch (err) { return { result: 'n/c', text: 'n/c', ids: [], why: err.message }; } };
     const cells = slices.map(safe);
     const total = safe(s);
     if (total.result === 'n/c') { total.text = 'n/c' + (total.why ? ' · ' + total.why.replace(/^no /, 'no ').replace(' loaded', '').replace(' dates', '') : ''); for (const c of cells) if (c.result === 'n/c' || c.result === 'empty') { c.result = 'n/c'; c.text = 'n/c'; } }

@@ -7,6 +7,7 @@ import { PRESETS } from '../../../analysis/quality/metrics.js';
 import { buildRibbon, cellActs } from '../../../analysis/quality/ribbon.js';
 import { writeXlsx, download, XLSX_MIME } from '../../../analysis/quality/xlsx.js';
 import { Stepper, schemeOf } from './Metrics.jsx';
+import { useRevisions } from '../forensics/useRevisions.js';
 import { tr } from '../../../i18n/index.js';
 
 // Assurance · Ribbon (Ribbon.dc.html, F11): the scheme's metrics down, one axis across, a cell opens its activities.
@@ -38,12 +39,21 @@ export default function Ribbon({ ctx }) {
   const [axis, setAxis] = useState('wbs');
   const [pick, setPick] = useState(null);
   const scheme = schemeOf(ctx);
+  const { revs: saved } = useRevisions(ctx);
+  // Revision axis: every saved version of the project (Projects store), the open one solved as shown.
+  const revCols = useMemo(() => {
+    if (axis !== 'revision' || !saved || saved.length < 2) return null;
+    return saved.map(r => {
+      const open = r.project === ctx.project;
+      try { return { key: r.key, lbl: r.label, s: scheduleOf(r.project, open ? ctx.cpm : ctx.E.solveCPM(r.project)) }; } catch { return null; }
+    }).filter(Boolean);
+  }, [axis, saved, ctx.project, ctx.cpm]); // eslint-disable-line react-hooks/exhaustive-deps
   const model = useMemo(() => {
     if (ctx.isDemo) return { ...RIBBON, demo: true };
     const g = runGuards(ctx.project);
     if (g.blocked) return { blocked: g.blocked };
     const s = scheduleOf(ctx.project, ctx.cpm);
-    const r = buildRibbon(s, scheme, { axis, startDate: ctx.startDate, rev: ctx.meta.rev });
+    const r = buildRibbon(s, scheme, { axis, startDate: ctx.startDate, rev: ctx.meta.rev, revs: revCols });
     const n = r.rows.length;
     r.scores = r.scores.map(x => ({ ...x, note: noteOf(x, n) }));
     r.total = { ...r.total, note: noteOf(r.total, n) };
@@ -57,7 +67,7 @@ export default function Ribbon({ ctx }) {
     r.rows.some((row, i) => row.cells.some((c, j) => (c.result === 'fail' ? ((open = { row: i, col: j }), true) : false)));
     r.open = open;
     return r;
-  }, [ctx.isDemo, ctx.project, ctx.cpm, axis, JSON.stringify(scheme)]);
+  }, [ctx.isDemo, ctx.project, ctx.cpm, axis, revCols, JSON.stringify(scheme)]);
 
   if (model.blocked) {
     return <div className="anq"><div className="panel" style={{ padding: 14, fontSize: 12, color: '#5C6B60' }} data-testid="ribbon-blocked"><b style={{ color: '#B4451F' }}>{tr('quality.not_scored_circular_logic')}</b>{' '}{tr('quality.break_the_loop_then_the_ribbon_runs', { v0: model.blocked.ids.join(' → '), v1: model.blocked.ids[0] })}</div></div>;
@@ -77,7 +87,7 @@ export default function Ribbon({ ctx }) {
   else if (open) {
     const row = model.rows[open.row], col = open.col === 'total' ? { lbl: tr('quality.project'), ids: model.s.acts.map(a => a.id) } : model.cols[open.col];
     const c = open.col === 'total' ? row.total : row.cells[open.col];
-    const acts = cellActs(model.s, row.def, c.ids || [], ctx.startDate);
+    const acts = cellActs(col.s || model.s, row.def, c.ids || [], ctx.startDate);
     const note = c.den ? `${c.num} of ${c.den} ${row.def.scope === 'links' ? 'links' : 'activities'}` : `${acts.length} activit${acts.length === 1 ? 'y' : 'ies'}`;
     cell = {
       title: `${row.def.code} ${row.def.name} × ${col.lbl}`, chip: c.result === 'empty' ? '—' : c.result + ' · ' + c.text, result: c.result,
