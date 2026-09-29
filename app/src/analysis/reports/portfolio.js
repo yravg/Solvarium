@@ -181,6 +181,21 @@ export function applyProposals(project, proposals, dataDate = project.dataDate |
   });
   return { ...project, activities: acts };
 }
+// Review table (T-58-03): rows whose |variance| reaches FLAG_VAR points are flagged; filter by lead, flag and text.
+export const FLAG_VAR = 25;
+export const flagged = (r) => Math.abs(r.var) >= FLAG_VAR;
+export const filterProposals = (rows, { from = 'all', flag = false, text = '' } = {}) => {
+  const q = String(text).trim().toLowerCase();
+  return rows.filter(r => (from === 'all' || r.from === from) && (!flag || flagged(r)) && (!q || (r.id + ' ' + r.name).toLowerCase().includes(q)));
+};
+// Finish if the chosen proposals were accepted, beside today's CPM finish. Reads only. → { now, next, delta } (days
+// from startDate; dates as yyyy-mm-dd) or null when either schedule does not solve.
+export function finishPreview(E, project, chosen, startDate) {
+  const a = E.solveCPM(project), b = E.solveCPM(applyProposals(project, chosen));
+  if (!a.ok || !b.ok) return null;
+  const at = (t) => (startDate ? isoAdd(startDate, Math.max(0, t - 1)) : null);
+  return { now: at(a.makespan), next: at(b.makespan), delta: b.makespan - a.makespan };
+}
 export const acceptNote = (proposals, at) => 'Progress accepted ' + at + ': ' + proposals.map(p => `${p.id} ${p.now}→${p.prop}%`).join(', ');
 
 // ---------- F35 submittal records (localStorage, beside the Projects store) ----------
