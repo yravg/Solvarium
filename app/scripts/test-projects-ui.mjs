@@ -142,7 +142,7 @@ await page.waitForSelector('text=Edits proposed'); // reply lands after the proc
 ok(await page.isVisible('[data-testid="agent-history"] >> text=Today'), 'history groups by day');
 await page.click('[data-testid="agent-history"] button:has-text("+ New")');
 ok((await page.locator('[data-testid="agent-history"] .hist-row').count()) >= 1, 'previous chat stays listed after New');
-await page.click('[data-testid="agent-history"] .hist-row >> nth=0');
+await page.click('[data-testid="agent-history"] .hist-row:has-text("Delay impact:") >> nth=0');
 ok(await page.isVisible('text=Edits proposed'), 'reopened chat shows its proposal');
 ok(await page.isVisible('.ref-chip'), 'reply carries reference chips');
 await page.click('button:text-is("Network")');

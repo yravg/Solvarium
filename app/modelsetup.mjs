@@ -1,0 +1,116 @@
+// Model setup: the dev/preview server keeps provider keys in
+// app/model-setup.local.json (gitignored) and calls the provider on the
+// browser's behalf, so a key never reaches the page. The browser only sees
+// keySet + keyHint (abcd…wxyz). A blank key on save keeps the stored key;
+// only Disconnect clears it. A static build has no /api and falls back to
+// localStorage (see openModelStore in src/agent/models.js).
+import { existsSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { PROVIDER_PRESETS, presetById, providerFor, providerHealth, pickModel, callModel, keyHint } from './src/agent/models.js';
+
+const FILE = fileURLToPath(new URL('./model-setup.local.json', import.meta.url));
+const known = (id) => PROVIDER_PRESETS.some(p => p.id === id);
+
+export function loadSetup(file = FILE) {
+  let raw = {};
+  try { raw = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}; } catch { raw = {}; }
+  return { on: !!raw.on, providerId: known(raw.providerId) ? raw.providerId : 'ollama', providers: raw.providers || {} };
+}
+
+function saveSetup(cfg, file) {
+  writeFileSync(file + '.tmp', JSON.stringify(cfg, null, 2));
+  renameSync(file + '.tmp', file);
+}
+
+/** What the browser may see: no keys. */
+export function publicSetup(cfg) {
+  const providers = {};
+  for (const [id, v] of Object.entries(cfg.providers)) {
+    const { apiKey, ...rest } = v;
+    providers[id] = { ...rest, keySet: !!apiKey, keyHint: keyHint(apiKey) };
+  }
+  return { on: cfg.on, providerId: cfg.providerId, providers };
+}
+
+/** Apply { on, providerId, provider: { id, baseUrl, apiKey, model, disconnect } }; throws on an unknown provider. */
+export function applyPatch(cfg, patch) {
+  const out = { ...cfg, providers: { ...cfg.providers } };
+  if ('on' in patch) out.on = !!patch.on;
+  if (patch.providerId != null) {
+    if (!known(patch.providerId)) throw new Error('unknown provider ' + patch.providerId);
+    out.providerId = patch.providerId;
+  }
+  const p = patch.provider;
+  if (p) {
+    if (!known(p.id)) throw new Error('unknown provider ' + p.id);
+    const cur = out.providers[p.id] || {};
+    if (p.disconnect) out.providers[p.id] = { ...cur, apiKey: '', connected: false };
+    else {
+      const next = { ...cur };
+      for (const k of ['baseUrl', 'model']) if (typeof p[k] === 'string') next[k] = p[k].trim();
+      if (typeof p.connected === 'boolean') next.connected = p.connected;
+      if (Array.isArray(p.models)) next.models = p.models.slice(0, 500).map(String);
+      if (typeof p.apiKey === 'string' && p.apiKey.trim()) { next.apiKey = p.apiKey.trim(); next.connected = false; }
+      if (typeof p.baseUrl === 'string' && p.baseUrl.trim() !== (cur.baseUrl || '')) next.connected = false;
+      out.providers[p.id] = next;
+    }
+  }
+  return out;
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', c => { size += c.length; if (size > 2e6) { reject(new Error('body too large')); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => { try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}); } catch { reject(new Error('bad JSON')); } });
+    req.on('error', reject);
+  });
+}
+
+export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch) {
+  return async function serve(req, res, next) {
+    const url = new URL(req.url, 'http://local');
+    if (!url.pathname.startsWith('/api/model-setup') && url.pathname !== '/api/llm/chat') return next();
+    const send = (code, j) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(j)); };
+    if (req.headers['sec-fetch-site'] === 'cross-site') return send(403, { error: 'cross-site' });
+    try {
+      const cfg = loadSetup(file);
+      if (url.pathname === '/api/model-setup' && req.method === 'GET') return send(200, publicSetup(cfg));
+      const body = await readBody(req);
+      if (url.pathname === '/api/model-setup' && req.method === 'PUT') {
+        let next;
+        try { next = applyPatch(cfg, body); } catch (e) { return send(400, { error: e.message }); }
+        saveSetup(next, file);
+        return send(200, publicSetup(next));
+      }
+      if (url.pathname === '/api/model-setup/test' && req.method === 'POST') {
+        const { id, ...rest } = body;
+        let next;
+        try { next = applyPatch(cfg, { provider: { id, ...rest } }); } catch (e) { return send(400, { error: e.message }); }
+        const h = await providerHealth(providerFor(next, id), fetchImpl);
+        const cur = next.providers[id] || {};
+        const model = h.ok && !cur.model && h.models.length ? pickModel(presetById(id).model, h.models, '') : cur.model;
+        next = applyPatch(next, { provider: { id, connected: h.ok, ...(h.ok ? { models: h.models } : {}), ...(model ? { model } : {}) } });
+        saveSetup(next, file);
+        return send(200, { ...h, cfg: publicSetup(next) });
+      }
+      if (url.pathname === '/api/llm/chat' && req.method === 'POST') {
+        if (!known(body.id)) return send(400, { error: 'unknown provider ' + body.id });
+        const p = providerFor(cfg, body.id);
+        if (p.needsKey && !p.apiKey) return send(400, { error: p.name + ' has no API key — add one on the Models tab.' });
+        const out = await callModel({ ...p, ...(body.model ? { model: String(body.model) } : {}) }, String(body.system || ''), Array.isArray(body.messages) ? body.messages : [], fetchImpl);
+        return send(200, out);
+      }
+      return send(404, { error: 'not found' });
+    } catch (e) {
+      return send(502, { error: e.message });
+    }
+  };
+}
+
+export const modelSetup = {
+  name: 'model-setup',
+  configureServer(s) { s.middlewares.use(modelSetupMiddleware()); },
+  configurePreviewServer(s) { s.middlewares.use(modelSetupMiddleware()); },
+};

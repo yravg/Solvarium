@@ -3,7 +3,8 @@ import * as Engine from './engine/engine.js';
 import * as ARCL from './engine/arcl.js';
 import * as Agent from './agent/agent.js';
 import { runDcma, dcmaSummary, dcmaHealthScore, buildHealthReportMd, buildAssuranceNarrative, floatHistogram } from './agent/dcma.js';
-import { PROVIDER_PRESETS, readModelConfig, writeModelConfig, activeProvider, providerHealth, pickModel, buildGrounding, modelChat, normalizeArgs } from './agent/models.js';
+import { PROVIDER_PRESETS, readModelConfig, activeProvider, providerFor, providerReady, buildGrounding, normalizeArgs, chatHistory, openModelStore, browserStore } from './agent/models.js';
+import { EVAL_CASES, runEval, rulesAnswer } from './agent/evalset.js';
 import { LIVE_TRAIN_VERSION, readLiveTrainOn, writeLiveTrainOn } from './agent/trainMeta.js';
 import { buildProjectSummary, inferSoftCodes } from './agent/projectSummary.js';
 import { MODES_SAMPLE } from './agent/samples/modesSample.js';
@@ -17,6 +18,7 @@ import {
 } from './agent/wording.js';
 import Header from './views/Header.jsx';
 import AgentTab from './views/AgentTab.jsx';
+import ModelSetupTab from './views/ModelSetupTab.jsx';
 import KpiStrip from './views/KpiStrip.jsx';
 import SimulateTab from './views/SimulateTab.jsx';
 import HowTab from './views/HowTab.jsx';
@@ -67,7 +69,7 @@ export default class App extends React.Component {
     importSummary: null, importPanel: false, dropOver: false, exportOpen: false,
     how: { stage: 0, step: 3 }, howTwice: null, howReplay: null,
     tweaks: { ...TW_DEFAULTS }, twOpen: false, menu: null,
-    agent: { msgs: [], busy: false, busySteps: [], model: readModelConfig(typeof localStorage !== 'undefined' ? localStorage : { getItem: () => null, setItem: () => {} }), modelHealth: null, liveTrainOn: true, lastDiagnoseId: null,
+    agent: { msgs: [], busy: false, busySteps: [], model: readModelConfig(typeof localStorage !== 'undefined' ? localStorage : { getItem: () => null, setItem: () => {} }), modelMode: 'browser', modelTests: {}, bench: null, liveTrainOn: true, lastDiagnoseId: null,
       sessionId: null, sessRev: 0, sessQuery: '', preset: null, presetQuery: '', draft: null, draftRev: 0, draftRefs: [], view: 'thread', grants: [], drawerOpen: false, brainRev: 0, focus: null },
     updates: readUpdates(), dcma: null,
     projRows: [], projUi: { nav: false, new: false, props: false, tourFor: null, deleteFor: null, error: '' },
@@ -84,7 +86,15 @@ export default class App extends React.Component {
     if (liveTrainOn !== this.state.agent.liveTrainOn) {
       this.setState(s => ({ agent: { ...s.agent, liveTrainOn } }));
     }
-    if (this.state.agent.model && this.state.agent.model.on) this.agentModelCheck();
+    // Model store: the dev server keeps keys (modelsetup.mjs); a static build
+    // falls back to this browser's localStorage.
+    this.modelStore = browserStore(store);
+    openModelStore(store).then(ms => {
+      this.modelStore = ms;
+      this.setState(s => ({ agent: { ...s.agent, model: ms.initial, modelMode: ms.mode } }));
+      const prov = activeProvider(ms.initial);
+      if (ms.initial.on && !providerReady(prov)) this.agentModelTest(prov.id);
+    });
     this.initDataset('construction', true);
     this.loadUploadedSM();
     this.loadBestFile();
@@ -1592,19 +1602,59 @@ export default class App extends React.Component {
     this.setState(s => ({ agent: { ...s.agent, msgs: [...s.agent.msgs, { t: Date.now() + Math.random(), ...m }] } }));
   }
   agentSetBusy(b) { this.setState(s => ({ agent: { ...s.agent, busy: b } })); }
-  // Model layer: config lives in localStorage (airl.agent.models.v1); any
-  // change re-checks the provider so the status pill stays honest.
-  agentModelSet(patch) {
-    const store = typeof localStorage !== 'undefined' ? localStorage : { getItem: () => null, setItem: () => {} };
-    const cfg = { ...this.state.agent.model, ...patch };
-    writeModelConfig(store, cfg);
-    this.setState(s => ({ agent: { ...s.agent, model: cfg, modelHealth: null } }), () => { if (cfg.on) this.agentModelCheck(); });
+  // Model layer: patch = { on, providerId, provider: { id, baseUrl, apiKey, model, disconnect } }.
+  // A provider is usable once its Test succeeded (connected).
+  async agentModelSet(patch) {
+    try {
+      const cfg = await this.modelStore.save(patch);
+      this.setState(s => ({ agent: { ...s.agent, model: cfg } }));
+    } catch (e) {
+      const id = (patch.provider || {}).id || patch.providerId;
+      this.setState(s => ({ agent: { ...s.agent, modelTests: { ...s.agent.modelTests, [id]: { ok: false, detail: e.message } } } }));
+    }
   }
-  async agentModelCheck() {
-    const cfg = this.state.agent.model;
-    const health = await providerHealth(activeProvider(cfg));
-    this.setState(s => ({ agent: { ...s.agent, modelHealth: health } }));
-    return health;
+  async agentModelTest(id, patch) {
+    this.setState(s => ({ agent: { ...s.agent, modelTests: { ...s.agent.modelTests, [id]: { busy: true } } } }));
+    let r;
+    try { r = await this.modelStore.test(id, patch); } catch (e) { r = { ok: false, detail: e.message }; }
+    this.setState(s => ({ agent: { ...s.agent, model: r.cfg || s.agent.model, modelTests: { ...s.agent.modelTests, [id]: { ok: r.ok, detail: r.detail || '', count: (r.models || []).length } } } }));
+  }
+  // Accuracy benchmark (evalset.js) on the built-in construction project:
+  // the rule parser, the model alone (its tool args only), and the pipeline
+  // the chat runs (model args checked by agent.js against the wording).
+  async agentBench(id) {
+    const p = this.E.buildConstruction();
+    const cpm = this.E.solveCPM(p);
+    const edit = (r) => (r && r.ok ? { kind: r.kind, value: r.value, ids: [...new Set(r.proposal.edits.map(e => e.activityId))] } : null);
+    this.setState(s => ({ agent: { ...s.agent, bench: { busy: true, id } } }));
+    const rules = await runEval(q => rulesAnswer(p, q));
+    let model = null, pipeline = null, error = '';
+    if (id) {
+      const prov = providerFor(this.state.agent.model, id);
+      const replies = {};
+      const ask = async (q) => {
+        if (!(q in replies)) {
+          const g = buildGrounding({ project: p, message: q, projectCode: 'CONSTRUCTION', cpm });
+          replies[q] = await this.modelStore.chat(prov.id, prov.model, g.system, [{ role: 'user', content: q }]);
+        }
+        return replies[q];
+      };
+      try {
+        model = await runEval(async q => {
+          const out = await ask(q);
+          if (!out.toolArgs) return null;
+          const n = normalizeArgs(p, out.toolArgs, '');
+          return edit(Agent.resolveEditIntent(p, '', n.filter, n));
+        });
+        pipeline = await runEval(async q => {
+          const out = await ask(q);
+          if (!out.toolArgs) return rulesAnswer(p, q);
+          const n = normalizeArgs(p, out.toolArgs, q);
+          return edit(Agent.resolveEditIntent(p, q, n.filter, n));
+        });
+      } catch (e) { error = e.message; }
+    }
+    this.setState(s => ({ agent: { ...s.agent, bench: { busy: false, id, rules, model, pipeline, error } } }));
   }
   // PlanLab-style turn: the reply carries the template it was interpreted as,
   // the processing log and the elapsed time; the busy log stays visible for a
@@ -1932,6 +1982,7 @@ export default class App extends React.Component {
     const msg = String(text || '').trim();
     if (!msg || this.state.agent.busy || !this.state.ready) return;
     const p = this.project;
+    const history = chatHistory(this.state.agent.msgs);
     this.agentPush({ role: 'user', text: msg });
     const busySteps = buildProcessingSteps(msg, {});
     this._agentTurn = { t0: Date.now(), text: msg, steps: busySteps };
@@ -1969,34 +2020,28 @@ export default class App extends React.Component {
         return;
       }
       const ag = this.state.agent;
-      if (ag.model && ag.model.on) {
+      if (ag.model && ag.model.on && providerReady(activeProvider(ag.model))) {
         const prov = activeProvider(ag.model);
         try {
-          const health = await providerHealth(prov);
-          this.setState(s => ({ agent: { ...s.agent, modelHealth: health } }));
-          if (health.ok) {
-            const model = pickModel(prov.model, health.models, prov.kind === 'ollama' ? undefined : '');
-            if (model) {
-              const tag = this.agentProjectTag();
-              const lessons = this.lessons ? this.lessons.forNodes(chipNodeIds(tag.project, Agent.collectChips(p, msg))).slice(-5) : [];
-              const grounding = buildGrounding({ project: p, message: msg, projectCode: tag.project, brain: this._brain, lessons, trainVersion: LIVE_TRAIN_VERSION });
-              const out = await modelChat({ ...prov, model }, grounding, msg);
-              const modeTag = 'llm:' + prov.id + '/' + model;
-              if (out.toolArgs) {
-                const norm = normalizeArgs(p, out.toolArgs, msg);
-                const r = Agent.resolveEditIntent(p, msg, norm.filter);
-                if (r.ok) {
-                  await this.agentReply({
-                    role: 'agent', text: r.summary, chips: r.chips, matches: r.matches,
-                    proposal: this.attachProposalImpact(r.proposal), mode: modeTag,
-                  });
-                  return;
-                }
-              } else if (out.text) {
-                await this.agentReply({ role: 'agent', text: out.text, chips: grounding.chips, mode: modeTag });
-                return;
-              }
+          const tag = this.agentProjectTag();
+          const lessons = this.lessons ? this.lessons.forNodes(chipNodeIds(tag.project, Agent.collectChips(p, msg))).slice(-5) : [];
+          const grounding = buildGrounding({ project: p, message: msg, projectCode: tag.project, brain: this._brain, lessons, trainVersion: LIVE_TRAIN_VERSION, cpm: this.baseline });
+          const out = await this.modelStore.chat(prov.id, prov.model, grounding.system, [...history, { role: 'user', content: msg }]);
+          const modeTag = 'llm:' + prov.id + '/' + prov.model;
+          if (out.toolArgs) {
+            // The model phrases the edit; agent.js decides it (wording and #mentions win).
+            const norm = normalizeArgs(p, out.toolArgs, msg);
+            const r = Agent.resolveEditIntent(p, msg, norm.filter, norm);
+            if (r.ok) {
+              await this.agentReply({
+                role: 'agent', text: r.summary, chips: r.chips, matches: r.matches,
+                proposal: this.attachProposalImpact(r.proposal), mode: modeTag,
+              });
+              return;
             }
+          } else if (out.text) {
+            await this.agentReply({ role: 'agent', text: out.text, chips: grounding.chips, mode: modeTag });
+            return;
           }
         } catch (e) {
           await this.agentReply({ role: 'agent', text: prov.name + ' unavailable (' + e.message + ') — using the rule-based agent.', chips: [], mode: 'rules', warn: true });
@@ -2137,38 +2182,61 @@ export default class App extends React.Component {
     const ag = st.agent;
     const out = {
       agentVisible: st.tab === 'agent',
+      modelsVisible: st.tab === 'models',
       ganttAgentSidebar: st.tab === 'gantt',
       agMsgs: [], agBusy: ag.busy, agExamples: [], agEntities: [], agUpdates: [],
       onAgentSend: this.agentSend, onAgentDecide: this.agentDecide,
-      agModel: (() => {
+      agChat: (() => {
         const cfg = ag.model || readModelConfig({ getItem: () => null });
         const prov = activeProvider(cfg);
-        const h = ag.modelHealth;
         return {
-          on: !!cfg.on, providerId: prov.id, kind: prov.kind, name: prov.name, baseUrl: prov.baseUrl, apiKey: prov.apiKey, model: prov.model,
-          needsKey: prov.needsKey, note: prov.note, models: h && h.ok ? h.models : [],
-          health: h == null ? null : !!h.ok,
-          providers: PROVIDER_PRESETS.map(x => ({ id: x.id, name: x.name })),
+          value: cfg.on ? prov.id : 'rules', model: prov.model,
+          models: [...new Set([prov.model, ...(prov.models || [])].filter(Boolean))],
+          options: [{ id: 'rules', label: 'Rules (built-in)', ok: true }, ...PROVIDER_PRESETS.map(x => {
+            const ok = providerReady(providerFor(cfg, x.id));
+            return { id: x.id, label: x.name + (ok ? '' : ' — not connected'), ok };
+          })],
+          onProvider: (id) => this.agentModelSet(id === 'rules' ? { on: false } : { on: true, providerId: id }),
+          onModel: (model) => this.agentModelSet({ provider: { id: prov.id, model } }),
+        };
+      })(),
+      onAgOpenModels: () => this.setState({ tab: 'models' }),
+      ms: (() => {
+        const cfg = ag.model || readModelConfig({ getItem: () => null });
+        const providers = PROVIDER_PRESETS.map(x => {
+          const p = providerFor(cfg, x.id);
+          return {
+            id: p.id, name: p.name, kind: p.kind, note: p.note, baseUrl: p.baseUrl, model: p.model,
+            models: p.models || [], needsKey: p.needsKey, keySet: p.keySet, keyHint: p.keyHint, connected: p.connected,
+            ready: providerReady(p), active: !!cfg.on && cfg.providerId === p.id, test: (ag.modelTests || {})[p.id],
+            rev: [p.baseUrl, p.model, p.keyHint, p.connected].join('|'),
+            onSave: (f) => this.agentModelSet({ provider: { id: p.id, ...f } }),
+            onTest: (f) => this.agentModelTest(p.id, f),
+            onDisconnect: () => this.agentModelSet({ provider: { id: p.id, disconnect: true }, ...(cfg.providerId === p.id ? { on: false } : {}) }),
+          };
+        });
+        const ready = providers.filter(p => p.ready);
+        const act = providers.find(p => p.active);
+        return {
+          providers, bench: ag.bench, benchCases: EVAL_CASES.length, onBench: (id) => this.agentBench(id),
+          readiness: [
+            { label: 'Rule parser', ok: true, detail: 'Built in and always available; answers when no model is connected or a model call fails.' },
+            { label: 'Key storage', ok: true, detail: ag.modelMode === 'server' ? 'Keys stay on the dev server (app/model-setup.local.json, gitignored). The page only sees a hint.' : 'Static build: keys stay in this browser\'s localStorage and calls go straight to the provider.' },
+            { label: 'Models connected', ok: ready.length > 0, detail: ready.length ? ready.map(p => p.name).join(', ') : 'None yet. Fill a card and press Save & test.' },
+            { label: 'Chat default', ok: !cfg.on || !!(act && act.ready), detail: !cfg.on ? 'Rules (built-in).' : act && act.ready ? act.name + ' · ' + act.model : (act ? act.name : 'Provider') + ' is not connected, so the chat falls back to rules.' },
+          ],
         };
       })(),
       agLiveTrainOn: ag.liveTrainOn !== false, agLiveTrainVersion: LIVE_TRAIN_VERSION,
-      agStatus: ag.model && ag.model.on
-        ? (ag.modelHealth && ag.modelHealth.ok ? activeProvider(ag.model).name.toUpperCase().replace(/ \(.*\)/, '') + ' · ' + (pickModel(activeProvider(ag.model).model, ag.modelHealth.models, activeProvider(ag.model).kind === 'ollama' ? undefined : '') || '?') : 'MODEL UNREACHABLE → RULES')
-        : ('RULES · TRAIN ' + LIVE_TRAIN_VERSION + (ag.liveTrainOn !== false ? ' · AUTO' : ' · MANUAL')),
-      agStatusColor: ag.model && ag.model.on && ag.modelHealth && ag.modelHealth.ok ? '#2F6B4F' : ag.model && ag.model.on ? '#C88A2D' : '#5C6B60',
-      onAgModelToggle: () => this.agentModelSet({ on: !(this.state.agent.model && this.state.agent.model.on) }),
-      onAgModelProvider: (id) => this.agentModelSet({ providerId: id }),
-      onAgModelField: (field, value) => {
-        const cfg = this.state.agent.model;
-        const cur = (cfg.providers || {})[cfg.providerId] || {};
-        this.agentModelSet({ providers: { ...(cfg.providers || {}), [cfg.providerId]: { ...cur, [field]: value } } });
-      },
-      onAgModelTest: () => this.agentModelCheck(),
-      agHealthNote: ag.model && ag.model.on
-        ? (ag.modelHealth == null ? 'checking…' : ag.modelHealth.ok
-          ? ('connected · ' + (ag.modelHealth.models || []).length + ' models' + ((ag.modelHealth.models || []).length ? ': ' + ag.modelHealth.models.slice(0, 4).join(', ') : ''))
-          : 'not reachable: ' + (ag.modelHealth.detail || '') + ' · ' + (activeProvider(ag.model).note || ''))
-        : 'Rules handle demos without a model. Turn on to route chat through any provider (Ollama, 9router, andalai, OpenRouter, LM Studio, custom). The model is briefed with the project summary, knowledge network and lessons; tool calls still go through agent.js.',
+      ...(() => {
+        const on = !!(ag.model && ag.model.on), prov = on ? activeProvider(ag.model) : null, ready = on && providerReady(prov);
+        return {
+          agStatus: !on ? 'RULES · TRAIN ' + LIVE_TRAIN_VERSION + (ag.liveTrainOn !== false ? ' · AUTO' : ' · MANUAL')
+            : ready ? prov.name.toUpperCase().replace(/ \(.*\)/, '') + ' · ' + (prov.model || '?')
+            : prov.name.toUpperCase().replace(/ \(.*\)/, '') + ' NOT CONNECTED → RULES',
+          agStatusColor: ready ? '#2F6B4F' : on ? '#C88A2D' : '#5C6B60',
+        };
+      })(),
       onAgLiveTrainToggle: () => {
         const on = !(this.state.agent.liveTrainOn !== false);
         writeLiveTrainOn(on);
@@ -2283,10 +2351,11 @@ export default class App extends React.Component {
     if (this.sessions) {
       if (this._sessRev !== ag.sessRev) { this._sessList = this.sessions.list(); this._sessRev = ag.sessRev; }
       const now = Date.now();
-      out.agSessionCount = (this._sessList || []).length;
+      const shown = (this._sessList || []).filter(s => s.turns.length || s.id === ag.sessionId);
+      out.agSessionCount = shown.length;
       out.agSessionQuery = ag.sessQuery;
       out.onAgSessionQuery = (e) => { const q = e.target.value; this.setState(s => ({ agent: { ...s.agent, sessQuery: q } })); };
-      out.agSessions = bucketSessions(this._sessList || [], ag.sessQuery, now).map(g => ({
+      const section = (list) => bucketSessions(list, ag.sessQuery, now).map(g => ({
         label: g.label,
         items: g.items.map(s => ({
           id: s.id, title: s.title || 'New chat', active: s.id === ag.sessionId,
@@ -2294,6 +2363,12 @@ export default class App extends React.Component {
           onOpen: () => this.agentSessionOpen(s.id), onDelete: () => this.agentSessionDelete(s.id),
         })),
       }));
+      // Kit-style history: free chats and preset-started tasks in their own sections.
+      out.agHistory = [
+        { key: 'chats', label: 'Chats', groups: section(shown.filter(s => !s.preset)) },
+        { key: 'tasks', label: 'Tasks', groups: section(shown.filter(s => s.preset)) },
+      ].map(sec => ({ ...sec, count: sec.groups.reduce((n, g) => n + g.items.length, 0) }));
+      out.agSessions = out.agHistory.flatMap(sec => sec.groups);
       out.onAgSessionNew = this.agentSessionNew;
       out.onAgFork = this.agentFork;
     }
@@ -2321,8 +2396,6 @@ export default class App extends React.Component {
       try { await navigator.clipboard.writeText(prompt); } catch { /* clipboard blocked: the system line still reports the size */ }
       this.agentPush({ role: 'agent', text: `Prompt copied · ${prompt.length} characters.`, chips: [], mode: 'rules', refs: [] });
     };
-    out.agProvider = ag.model && ag.model.on ? 'llm' : 'rules';
-    out.onAgProvider = (e) => { if ((e.target.value === 'llm') !== !!(ag.model && ag.model.on)) out.onAgModelToggle(); };
     out.onAgAttach = (e) => { const f = e.target.files && e.target.files[0]; if (f) this.importFile(f); e.target.value = ''; };
     out.agDrawerOpen = ag.drawerOpen;
     out.onAgDrawer = () => this.setState(s => ({ agent: { ...s.agent, drawerOpen: !s.agent.drawerOpen } }));
@@ -2435,7 +2508,7 @@ export default class App extends React.Component {
       key: k, label, on: st.objective === k, disabled: k === 'cost' && !!(this.project && this.project.domain), // ARCL (surgery/mfg) is time-objective only
       onClick: () => this.setState({ objective: k }),
     }));
-    const TAB_LABEL = { projects: 'Projects', dash: 'Dashboard', gantt: 'Gantt', data: 'Data', agent: 'Agent', sim: 'Simulate', how: 'How it works', drag: 'Drag Lab', valid: 'Validation' };
+    const TAB_LABEL = { projects: 'Projects', dash: 'Dashboard', gantt: 'Gantt', data: 'Data', agent: 'Agent', models: 'Models', sim: 'Simulate', how: 'How it works', drag: 'Drag Lab', valid: 'Validation' };
     const tabItem = (k) => ({ key: k, label: TAB_LABEL[k], on: st.tab === k, onClick: () => this.setState({ ...closeMenus, tab: k, tour: k === 'sim' ? st.tour : (st.tour >= 0 ? -1 : st.tour) }) });
     const labTabs = ['sim', 'how', 'drag', 'valid'].map(tabItem);
     const labCur = labTabs.find(t => t.on);
@@ -2448,7 +2521,7 @@ export default class App extends React.Component {
     const chrome = {
       switchLabel: st.datasetKey === 'custom' && c ? customLabel : DS_LABEL[st.datasetKey] || st.datasetKey,
       switchGroups, switchOpen: st.menu === 'switch', onSwitchToggle: toggleMenu('switch'),
-      mainTabs: ['projects', 'dash', 'gantt', 'data', 'agent'].map(tabItem),
+      mainTabs: ['projects', 'dash', 'gantt', 'data', 'agent', 'models'].map(tabItem),
       labTabs, labOn: !!labCur, labLabel: labCur ? 'Lab · ' + labCur.label : 'Lab', labOpen: st.menu === 'lab', onLabToggle: toggleMenu('lab'),
       moreItems, moreOpen: st.menu === 'more', onMoreToggle: toggleMenu('more'),
       anyMenuOpen: !!(st.menu || st.exportOpen || st.twOpen), onMenusClose: () => this.setState(closeMenus),
@@ -2458,7 +2531,7 @@ export default class App extends React.Component {
 
     if (!ready) {
       return {
-        ...chrome, kpis: [], stages: [], kpiVisible: !['projects', 'how', 'valid'].includes(st.tab), statusText: 'LOADING ENGINE…', statusBg: '#EAE0CC', statusColor: '#5C6B60', refChip: '', engineStatus: 'loading engine.js…',
+        ...chrome, kpis: [], stages: [], kpiVisible: !['projects', 'how', 'valid', 'models'].includes(st.tab), statusText: 'LOADING ENGINE…', statusBg: '#EAE0CC', statusColor: '#5C6B60', refChip: '', engineStatus: 'loading engine.js…',
         smFileRef: this.smFileRef, importError: '', onImportFile: this.onImportFile, onExportCSV: () => {}, onExportXER: () => {}, exportItems: [], exportOpen: false, onExportToggle: () => {},
         simVisible: true, dragVisible: false, dataVisible: false, validVisible: false, ganttVisible: false, prioRows: [], prioH: 10, ruleLabel: '', gw: 968, gh: 200,
         gBands: [], gGrid: [], gLinks: [], gBars: [], gMilestones: [], gLabels: [], gGhosts: [], hasDeadline: false, dlX: 0, dlLabel: '', showLinks: false,
@@ -3168,7 +3241,7 @@ export default class App extends React.Component {
 
     return {
       // chrome
-      ...chrome, kpis, stages, kpiVisible: !['projects', 'how', 'valid'].includes(st.tab), statusText, statusBg, statusColor, refChip, domainBadge,
+      ...chrome, kpis, stages, kpiVisible: !['projects', 'how', 'valid', 'models'].includes(st.tab), statusText, statusBg, statusColor, refChip, domainBadge,
       onScenSetBaseline: this.setChangeBaselineNow,
       startDate: st.startDate, startLabel: this.fmtDate(0), onStartDate: (e) => this.setState({ startDate: e.target.value || '2024-07-15' }),
       smFileRef: this.smFileRef, importError: st.importError || '', onImportFile: this.onImportFile, onExportCSV: this.onExportCSV, onExportXER: this.onExportXER,
@@ -3357,6 +3430,7 @@ export default class App extends React.Component {
           {this.state.tab === 'projects' && pv ? <ProjectsHome pv={pv} /> : null}
           {v.simVisible ? <SimulateTab v={v} /> : null}
           {v.agentVisible ? <AgentTab v={v} /> : null}
+          {v.modelsVisible ? <ModelSetupTab v={v} /> : null}
           {v.howVisible ? <HowTab v={v} /> : null}
           {v.ganttVisible ? (
             <div style={{ display: 'flex', height: '100%', minHeight: 0 }}>

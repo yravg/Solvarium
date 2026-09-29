@@ -1,18 +1,23 @@
 // Pluggable model layer for the scheduling agent.
 //
-// Any provider can sit behind the chat: native Ollama, or any
-// OpenAI-compatible endpoint (9router, andalai, OpenRouter, LM Studio, vLLM,
-// Groq …). Every provider gets the same contract as the Python backend: one
-// tool, propose_edits, whose arguments are coerced through agent.js
-// (normalizeArgs) so the model can phrase a proposal but never edit directly.
+// Any provider can sit behind the chat: Claude (Anthropic Messages API),
+// native Ollama, or any OpenAI-compatible endpoint (DeepSeek, 9router,
+// andalai, OpenRouter, LM Studio, vLLM …). Every provider gets the same
+// contract as the Python backend: one tool, propose_edits, whose arguments
+// are coerced through agent.js (normalizeArgs → resolveEditIntent) so the
+// model can phrase a proposal but never edit directly.
 //
 // Grounding is shared too: the model is briefed with the project summary,
-// the knowledge-network neighbourhood of the mentioned entities, the lessons
-// accepted earlier on the same scope, the template the request classified as
-// and the loaded agent pack version. That brief is the same text "Copy prompt"
-// produces, so what you paste into an external model equals what the wired
-// provider sees.
-import { detectIntent, chipsToFilter, collectChips, coerceFilter } from './agent.js';
+// the activity catalog with CPM dates and float, the knowledge-network
+// neighbourhood of the mentioned entities, the lessons accepted earlier on
+// the same scope, the template the request classified as and the loaded
+// agent pack version.
+//
+// Two transports: on the dev/preview server (modelsetup.mjs) keys stay in
+// app/model-setup.local.json and calls go through /api/llm; a static build
+// has no /api, so keys live in this browser's localStorage and calls go
+// straight to the provider.
+import { detectIntent, chipsToFilter, collectChips, coerceFilter, extractMentions, resolveMention, filterActivities, filterIsEmpty, parseLocationConstraint, resolveEditIntent, EDIT_OPS } from './agent.js';
 import { buildProjectSummary } from './projectSummary.js';
 import { classifyQuery } from './templates.js';
 import { chipNodeIds, localGraph } from './brain.js';
@@ -20,30 +25,41 @@ import { chipNodeIds, localGraph } from './brain.js';
 export const MODELS_LS_KEY = 'airl.agent.models.v1';
 export const PREFERRED_OLLAMA_MODEL = 'scheduling-agent-3b';
 
+/** Current Claude models (Sep 2026); the Test button refreshes the list live. */
+export const CLAUDE_MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-fable-5-1', 'claude-opus-5', 'claude-sonnet-5', 'claude-haiku-4-5'];
+
 /** Built-in provider presets. `kind` decides the wire protocol. */
 export const PROVIDER_PRESETS = [
-  { id: 'ollama', name: 'Ollama (local)', kind: 'ollama', baseUrl: 'http://localhost:11434', model: PREFERRED_OLLAMA_MODEL, needsKey: false,
-    note: 'Start with OLLAMA_ORIGINS=http://localhost:33033 ollama serve. Fine-tuned tag scheduling-agent-3b preferred.' },
-  { id: '9router', name: '9router (local router)', kind: 'openai', baseUrl: 'http://localhost:20128/v1', model: '', needsKey: false,
-    note: 'OpenAI-compatible local router; pick any routed model id. Add the router API key if one is configured.' },
+  { id: 'ollama', name: 'Ollama (local)', kind: 'ollama', baseUrl: 'http://localhost:11434', model: PREFERRED_OLLAMA_MODEL, needsKey: false, local: true,
+    note: 'Runs on this machine. The fine-tuned scheduling-agent-3b tag is preferred. In a static build start Ollama with OLLAMA_ORIGINS set to this page\'s origin.' },
+  { id: 'claude', name: 'Claude (Anthropic API)', kind: 'anthropic', baseUrl: 'https://api.anthropic.com/v1', model: 'claude-opus-5-5', needsKey: true,
+    note: 'Paste an API key from console.anthropic.com → API keys. Opus 5.5 is the most accurate; Haiku 4.5 is the fastest.' },
+  { id: 'openrouter', name: 'OpenRouter', kind: 'openai', baseUrl: 'https://openrouter.ai/api/v1', model: 'anthropic/claude-sonnet-5.5', needsKey: true,
+    note: 'Any OpenRouter model id. Paste an OpenRouter key.' },
+  { id: 'deepseek', name: 'DeepSeek', kind: 'openai', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat', needsKey: true,
+    note: 'Paste a DeepSeek API key.' },
+  { id: '9router', name: '9router (local router)', kind: 'openai', baseUrl: 'http://localhost:20128/v1', model: '', needsKey: false, local: true,
+    note: 'OpenAI-compatible local router; pick any routed model id. Add the router key if one is configured.' },
   { id: 'andalai', name: 'andalai.com', kind: 'openai', baseUrl: 'https://api.andalai.com/v1', model: '', needsKey: true,
     note: 'OpenAI-compatible hosted gateway. Paste your andalai API key; set the base URL from your dashboard if it differs.' },
-  { id: 'openrouter', name: 'OpenRouter', kind: 'openai', baseUrl: 'https://openrouter.ai/api/v1', model: 'anthropic/claude-sonnet-4', needsKey: true,
-    note: 'Any OpenRouter model id.' },
-  { id: 'lmstudio', name: 'LM Studio (local)', kind: 'openai', baseUrl: 'http://localhost:1234/v1', model: '', needsKey: false,
+  { id: 'lmstudio', name: 'LM Studio (local)', kind: 'openai', baseUrl: 'http://localhost:1234/v1', model: '', needsKey: false, local: true,
     note: 'LM Studio local server (Developer tab → Start server).' },
   { id: 'custom', name: 'Custom OpenAI-compatible', kind: 'openai', baseUrl: '', model: '', needsKey: false,
-    note: 'Any /v1/chat/completions endpoint with tool calling.' },
+    note: 'Any /v1/chat/completions endpoint with tool calling. Set a base URL ending in /v1.' },
 ];
 
 export function presetById(id) { return PROVIDER_PRESETS.find(p => p.id === id) || PROVIDER_PRESETS[0]; }
+const isPreset = (id) => PROVIDER_PRESETS.some(p => p.id === id);
 
-/** Config persisted in localStorage: which provider is on, plus per-provider overrides (url, key, model). */
+/**
+ * Config: { on, providerId, providers: { [id]: { baseUrl, apiKey, model, connected, models } } }.
+ * `on` false = rules only. `connected` is set by a successful Test.
+ */
 export function readModelConfig(storage) {
   let raw = null;
   try { raw = JSON.parse(storage.getItem(MODELS_LS_KEY) || 'null'); } catch { raw = null; }
   const cfg = { on: false, providerId: 'ollama', providers: {}, ...(raw || {}) };
-  if (!presetById(cfg.providerId) || presetById(cfg.providerId).id !== cfg.providerId) cfg.providerId = 'ollama';
+  if (!isPreset(cfg.providerId)) cfg.providerId = 'ollama';
   return cfg;
 }
 
@@ -52,26 +68,47 @@ export function writeModelConfig(storage, cfg) {
 }
 
 /** Effective provider = preset merged with the user's overrides. */
-export function activeProvider(cfg) {
-  const preset = presetById(cfg.providerId);
+export function providerFor(cfg, id) {
+  const preset = presetById(id);
   const ov = (cfg.providers || {})[preset.id] || {};
-  return { ...preset, baseUrl: ov.baseUrl || preset.baseUrl, apiKey: ov.apiKey || '', model: ov.model || preset.model };
+  return {
+    ...preset, baseUrl: ov.baseUrl || preset.baseUrl, apiKey: ov.apiKey || '', model: ov.model || preset.model,
+    connected: !!ov.connected, models: ov.models || (preset.kind === 'anthropic' ? CLAUDE_MODELS : []),
+    keySet: !!(ov.apiKey || ov.keySet), keyHint: ov.keyHint || keyHint(ov.apiKey),
+  };
+}
+export function activeProvider(cfg) { return providerFor(cfg, cfg.providerId); }
+
+/** Usable = tested OK, and holding a key when the provider needs one. */
+export const providerReady = (p) => !!p.connected && (!p.needsKey || p.keySet);
+
+export const keyHint = (k) => (k && k.length > 8 ? k.slice(0, 4) + '…' + k.slice(-4) : k ? '••••' : '');
+
+const trimUrl = (u) => String(u || '').replace(/\/+$/, '');
+
+function headersFor(p) {
+  if (p.kind === 'anthropic') {
+    return { 'x-api-key': p.apiKey || '', 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' };
+  }
+  const h = p.apiKey ? { Authorization: 'Bearer ' + p.apiKey } : {};
+  if (p.id === 'openrouter') { h['HTTP-Referer'] = 'http://localhost'; h['X-Title'] = 'SchedMate AIRL Scheduling Engine'; }
+  return h;
 }
 
-const trimUrl = (u) => String(u || '').replace(/\/$/, '');
-const authHeaders = (p) => (p.apiKey ? { Authorization: 'Bearer ' + p.apiKey } : {});
-
+/** Probe the provider's model list; errors read as instructions. */
 export async function providerHealth(p, fetchImpl = globalThis.fetch) {
-  if (!p.baseUrl) return { ok: false, detail: 'no base URL' };
+  if (!p.baseUrl) return { ok: false, detail: 'Set a base URL ending in /v1.' };
+  if (p.needsKey && !p.apiKey) return { ok: false, detail: 'Paste an API key, then Test.' };
   try {
-    const url = p.kind === 'ollama' ? trimUrl(p.baseUrl) + '/api/tags' : trimUrl(p.baseUrl) + '/models';
-    const r = await fetchImpl(url, { headers: authHeaders(p), signal: AbortSignal.timeout(4000) });
-    if (!r.ok) return { ok: false, detail: 'HTTP ' + r.status };
+    const url = trimUrl(p.baseUrl) + (p.kind === 'ollama' ? '/api/tags' : '/models');
+    const r = await fetchImpl(url, { headers: headersFor(p), signal: AbortSignal.timeout(6000) });
+    if (r.status === 401 || r.status === 403) return { ok: false, detail: 'Key rejected (HTTP ' + r.status + '). Create a new key and paste it.' };
+    if (!r.ok) return { ok: false, detail: 'HTTP ' + r.status + ' from ' + url + '. Check the base URL.' };
     const j = await r.json();
     const models = p.kind === 'ollama' ? (j.models || []).map(m => m.name) : (j.data || []).map(m => m.id);
     return { ok: true, models };
   } catch (e) {
-    return { ok: false, detail: e.message };
+    return { ok: false, detail: 'Could not reach ' + trimUrl(p.baseUrl) + (p.local ? ' — is the local server running?' : '') + ' (' + e.message + ')' };
   }
 }
 
@@ -89,32 +126,61 @@ export function pickModel(preferred, available, fallback = PREFERRED_OLLAMA_MODE
 }
 export const pickOllamaModel = pickModel;
 
-export const TOOL = {
-  type: 'function',
-  function: {
-    name: 'propose_edits',
-    description: 'Propose deterministic schedule edits. Scope with wbs names, resource ids, activity ids, or a name fragment; pick one operation.',
-    parameters: {
-      type: 'object',
-      properties: {
-        op: { type: 'string', enum: ['multiply_duration', 'add_duration_days', 'set_duration', 'delay_start', 'add_lag_after', 'add_lag_before'] },
-        value: { type: 'number' },
-        wbs_ids: { type: 'array', items: { type: 'string' } },
-        activity_ids: { type: 'array', items: { type: 'string' } },
-        resource_ids: { type: 'array', items: { type: 'string' } },
-        name_contains: { type: 'string' },
-      },
-      required: ['op', 'value'],
-    },
+const TOOL_PARAMS = {
+  type: 'object',
+  properties: {
+    op: { type: 'string', enum: EDIT_OPS, description: 'multiply_duration: value is a factor (1.2 = 20% longer, 0.8 = 20% shorter). add_duration_days: signed working days. set_duration: new duration in days. delay_start: days to push the start (lag on incoming links). add_lag_after / add_lag_before: days of lag on outgoing / incoming links. set_resource: crew units per day for crew_resource_id (0 releases the crew).' },
+    value: { type: 'number' },
+    wbs_ids: { type: 'array', items: { type: 'string' }, description: 'Exact WBS phase names from ENTITIES.' },
+    activity_ids: { type: 'array', items: { type: 'string' }, description: 'Exact activity ids from ACTIVITIES, e.g. A7.' },
+    resource_ids: { type: 'array', items: { type: 'string' }, description: 'Scope: activities that use these resource ids.' },
+    name_contains: { type: 'string', description: 'Scope: activity names containing this text.' },
+    crew_resource_id: { type: 'string', description: 'set_resource only: the resource id whose units change.' },
   },
+  required: ['op', 'value'],
 };
+const TOOL_DESC = 'Propose one deterministic schedule edit for the planner to Accept or Reject. Scope with exact ids from the brief; pick one operation.';
+
+export const TOOL = { type: 'function', function: { name: 'propose_edits', description: TOOL_DESC, parameters: TOOL_PARAMS } };
+const ANTHROPIC_TOOL = { name: 'propose_edits', description: TOOL_DESC, input_schema: TOOL_PARAMS };
+
+const GUIDE = [
+  'Call propose_edits when the planner asks to change the schedule; answer in plain text for questions.',
+  'Units: durations and lags are integer working days; 1 week = 7 days.',
+  'Examples:',
+  '"Add 20% to #Envelope" → {"op":"multiply_duration","value":1.2,"wbs_ids":["Envelope"]}',
+  '"Make piling a week longer" → {"op":"add_duration_days","value":7,"name_contains":"Piling"}',
+  '"Push A18 back 5 days" → {"op":"delay_start","value":5,"activity_ids":["A18"]}',
+  '"A14 needs 3 steel crew" → {"op":"set_resource","value":3,"activity_ids":["A14"],"crew_resource_id":"STL"}',
+  'Answer questions from the ACTIVITIES facts only; say so when a fact is not in the brief.',
+].join('\n');
+
+/** Activity catalog with CPM facts: every activity on small projects, else the mentioned ones plus the critical path. */
+function activityLines(project, chips, cpm, cap = 150) {
+  const acts = project.activities || [];
+  let list = acts;
+  if (acts.length > cap) {
+    const want = new Set(filterIsEmpty(chipsToFilter(chips)) ? [] : filterActivities(project, chipsToFilter(chips)).map(a => a.id));
+    if (cpm && cpm.TF) for (const a of acts) if (cpm.TF[a.id] === 0 && want.size < cap) want.add(a.id);
+    list = acts.filter(a => want.has(a.id)).slice(0, cap);
+  }
+  const fact = (a) => {
+    const bits = [`${a.id} ${a.name}`, `${a.dur}d`, a.wbs || '-'];
+    const crew = Object.entries(a.req || {}).filter(([, n]) => n > 0).map(([r, n]) => `${n} ${r}`).join('+');
+    if (crew) bits.push(crew);
+    if (cpm && cpm.ES && cpm.ES[a.id] != null) bits.push(`ES ${cpm.ES[a.id]} EF ${cpm.EF[a.id]} TF ${cpm.TF[a.id]}${cpm.TF[a.id] === 0 ? ' critical' : ''}`);
+    return bits.join(' · ');
+  };
+  const head = cpm && cpm.makespan != null ? `CPM finish day ${cpm.makespan} (day numbers on the project calendar, day 0 = start).\n` : '';
+  return head + list.map(fact).join('\n') + (list.length < acts.length ? `\n(${acts.length - list.length} more not listed)` : '');
+}
 
 /**
- * Brief for the model: project summary + knowledge network + lessons +
- * template hint + agent pack. `brain` is the App's buildBrain output (may be
- * null), `lessons` the lessons on the chips' scope.
+ * Brief for the model: operation guide + project summary + activity facts +
+ * knowledge network + lessons + template hint + agent pack. `brain` is the
+ * App's buildBrain output (may be null), `cpm` a solved schedule (optional).
  */
-export function buildGrounding({ project, message, projectCode = '', brain = null, lessons = [], trainVersion = '' }) {
+export function buildGrounding({ project, message, projectCode = '', brain = null, lessons = [], trainVersion = '', cpm = null }) {
   const chips = collectChips(project, message);
   const summary = buildProjectSummary(project).text;
   const cls = classifyQuery(message);
@@ -131,10 +197,13 @@ export function buildGrounding({ project, message, projectCode = '', brain = nul
   const system = [
     'You are a construction scheduling agent. You NEVER edit the schedule yourself;',
     'you either answer briefly from the given facts or call propose_edits once.',
-    'Durations and lags are integer working days. Mentions like #A7 or #"Bulk excavation" name activities, WBS or codes.',
+    'Mentions like #A7 or #"Bulk excavation" name activities, WBS phases, resources or codes.',
     trainVersion ? `Agent pack: ${trainVersion} (rule parser + lessons).` : '',
     '',
-    block('PROJECT', summary)
+    block('HOW TO ANSWER', GUIDE)
+    + block('PROJECT', summary)
+    + block('ACTIVITIES', activityLines(project, chips, cpm))
+    + block('MENTIONED', chips.map(c => `${c.kind}:${c.id}${c.label && c.label !== c.id ? ' (' + c.label + ')' : ''}`).join(', '))
     + block('KNOWLEDGE NETWORK', netLines.join('\n'))
     + block('EARLIER ON THIS SCOPE', lessons.map(l => `${new Date(l.when).toISOString().slice(0, 10)} · ${l.project} · ${l.request} → ${l.impact}`).join('\n'))
     + block('TEMPLATE HINT', cls.templateId !== 'understanding-request' ? `${cls.templateId} — ${cls.template ? cls.template.description : ''}` : ''),
@@ -142,8 +211,15 @@ export function buildGrounding({ project, message, projectCode = '', brain = nul
   return { system, chips, template: cls.templateId, lessons };
 }
 
-/** Normalise a chat-completions / ollama reply into { toolArgs, text }. */
+/** Normalise a chat-completions / ollama / anthropic reply into { toolArgs, text }. */
 export function parseChatResponse(kind, j) {
+  if (kind === 'anthropic') {
+    if (j.stop_reason === 'refusal') throw new Error('the model declined this request');
+    const blocks = j.content || [];
+    const use = blocks.find(b => b.type === 'tool_use' && b.name === 'propose_edits');
+    const text = blocks.filter(b => b.type === 'text').map(b => b.text).join('').trim();
+    return use ? { toolArgs: use.input || {}, text } : { toolArgs: null, text };
+  }
   const msg = kind === 'ollama' ? (j.message || {}) : (((j.choices || [])[0] || {}).message || {});
   const call = (msg.tool_calls || [])[0];
   if (call && call.function && call.function.name === 'propose_edits') {
@@ -157,40 +233,166 @@ export function parseChatResponse(kind, j) {
   return { toolArgs: null, text: String(msg.content || '').trim() };
 }
 
-export async function modelChat(p, grounding, message, fetchImpl = globalThis.fetch) {
-  const messages = [{ role: 'system', content: grounding.system }, { role: 'user', content: message }];
-  const isOllama = p.kind === 'ollama';
-  const url = trimUrl(p.baseUrl) + (isOllama ? '/api/chat' : '/chat/completions');
-  const body = isOllama
-    ? { model: p.model, stream: false, messages, tools: [TOOL], options: { temperature: 0 } }
-    : { model: p.model, stream: false, messages, tools: [TOOL], tool_choice: 'auto', temperature: 0 };
-  const r = await fetchImpl(url, {
-    method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders(p) },
-    body: JSON.stringify(body), signal: AbortSignal.timeout(60000),
-  });
-  if (!r.ok) throw new Error(p.name + ' HTTP ' + r.status);
+// Anthropic wants user/assistant alternation starting with user.
+function alternate(messages) {
+  const out = [];
+  for (const m of messages) {
+    if (!m.content) continue;
+    const last = out[out.length - 1];
+    if (last && last.role === m.role) last.content += '\n\n' + m.content;
+    else out.push({ role: m.role, content: m.content });
+  }
+  while (out.length && out[0].role !== 'user') out.shift();
+  return out;
+}
+
+/** Wire request for one turn: messages are [{ role: 'user'|'assistant', content }]. */
+export function chatRequest(p, system, messages) {
+  const base = trimUrl(p.baseUrl);
+  const headers = { 'Content-Type': 'application/json', ...headersFor(p) };
+  if (p.kind === 'anthropic') {
+    // No temperature: current Claude models think adaptively and only accept the default.
+    return { url: base + '/messages', headers, body: { model: p.model, max_tokens: 4096, system, messages: alternate(messages), tools: [ANTHROPIC_TOOL], tool_choice: { type: 'auto' } } };
+  }
+  const msgs = [{ role: 'system', content: system }, ...messages];
+  if (p.kind === 'ollama') return { url: base + '/api/chat', headers, body: { model: p.model, stream: false, messages: msgs, tools: [TOOL], options: { temperature: 0 } } };
+  return { url: base + '/chat/completions', headers, body: { model: p.model, stream: false, messages: msgs, tools: [TOOL], tool_choice: 'auto', temperature: 0 } };
+}
+
+export async function callModel(p, system, messages, fetchImpl = globalThis.fetch) {
+  const req = chatRequest(p, system, messages);
+  const r = await fetchImpl(req.url, { method: 'POST', headers: req.headers, body: JSON.stringify(req.body), signal: AbortSignal.timeout(90000) });
+  if (!r.ok) {
+    let detail = '';
+    try { const j = await r.json(); detail = (j.error && (j.error.message || j.error)) || j.message || ''; } catch { /* no body */ }
+    throw new Error(p.name + ' HTTP ' + r.status + (detail ? ': ' + String(detail).slice(0, 200) : ''));
+  }
   return parseChatResponse(p.kind, await r.json());
 }
 
-// Coerce LLM tool args exactly like normalize_propose_edits_args in the
-// Python backend: the message wins whenever it is unambiguous.
+/** One agent turn; `history` = earlier [{ role, content }] turns of this chat. */
+export function modelChat(p, grounding, message, fetchImpl = globalThis.fetch, history = []) {
+  return callModel(p, grounding.system, [...history, { role: 'user', content: message }], fetchImpl);
+}
+
+/** Chat turns → provider history: the last `n` user/agent texts. */
+export function chatHistory(msgs, n = 6) {
+  return (msgs || []).filter(m => m.text && (m.role === 'user' || m.role === 'agent'))
+    .slice(-n).map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: String(m.text).slice(0, 1500) }));
+}
+
+// multiply_duration arrives as a factor or, from weaker models, a percent
+// (20 → ×1.2, -20 → ×0.8). Day counts are whole working days.
+function coerceValue(kind, v) {
+  if (!Number.isFinite(v)) return NaN;
+  if (kind === 'multiply_duration') return v <= 0 || v > 10 ? 1 + v / 100 : v;
+  return Math.round(v);
+}
+
+/**
+ * Coerce LLM tool args like normalize_propose_edits_args in the Python
+ * backend: the message wins whenever it is unambiguous — its operation over
+ * the model's, its explicit #mentions over the model's scope.
+ */
 export function normalizeArgs(project, args, message) {
   const det = detectIntent(message);
-  let kind = args.op, value = Number(args.value) || 0;
+  let kind = EDIT_OPS.includes(args.op) ? args.op : 'unknown';
+  let value = coerceValue(kind, Number(args.value));
   if (det.kind !== 'unknown') { kind = det.kind; value = det.value; }
+  const lc = (xs) => new Set(xs.map(x => String(x).toLowerCase()));
+  const wbsNames = lc([...new Set(project.activities.map(a => a.wbs).filter(Boolean))]);
+  const actIds = lc(project.activities.map(a => a.id));
+  const resIds = lc(project.resources.map(r => r.id));
+  const arr = (x) => (Array.isArray(x) ? x : x ? [x] : []);
   let filt = {
-    wbsIds: args.wbs_ids || [], activityIds: args.activity_ids || [],
-    resourceIds: args.resource_ids || [], nameContains: args.name_contains || null,
+    wbsIds: arr(args.wbs_ids).filter(w => wbsNames.has(String(w).toLowerCase())),
+    activityIds: arr(args.activity_ids).filter(a => actIds.has(String(a).toLowerCase())),
+    resourceIds: arr(args.resource_ids).filter(r => resIds.has(String(r).toLowerCase())),
+    nameContains: args.name_contains && project.activities.some(a => a.name.toLowerCase().includes(String(args.name_contains).toLowerCase())) ? String(args.name_contains) : null,
+    nameContainsAll: [], codeContains: [],
   };
-  const wbsNames = new Set([...new Set(project.activities.map(a => a.wbs).filter(Boolean))].map(w => w.toLowerCase()));
-  filt.wbsIds = filt.wbsIds.filter(w => wbsNames.has(String(w).toLowerCase()));
-  const actIds = new Set(project.activities.map(a => a.id.toLowerCase()));
-  filt.activityIds = filt.activityIds.filter(a => actIds.has(String(a).toLowerCase()));
-  const resIds = new Set(project.resources.map(r => r.id.toLowerCase()));
-  filt.resourceIds = filt.resourceIds.filter(r => resIds.has(String(r).toLowerCase()));
-  if (!filt.wbsIds.length && !filt.activityIds.length && !filt.resourceIds.length && !filt.nameContains) {
+  const explicit = extractMentions(message).map(t => resolveMention(project, t)).filter(Boolean);
+  if (explicit.length) {
+    const loc = parseLocationConstraint(message);
+    filt = chipsToFilter(loc ? [...explicit, { id: loc.token, label: loc.label, kind: 'name', location: true }] : explicit);
+  } else if (filterIsEmpty(filt)) {
     filt = chipsToFilter(collectChips(project, message));
   }
   filt = coerceFilter(filt, message, kind);
-  return { kind, value, filter: filt };
+  const crew = project.resources.find(r => r.id.toLowerCase() === String(args.crew_resource_id || '').toLowerCase());
+  return { kind, value, filter: filt, resourceId: crew ? crew.id : null };
+}
+
+/** Model reply → the same resolveEditIntent result the rules produce (or null). */
+export function editFromModel(project, message, toolArgs) {
+  const norm = normalizeArgs(project, toolArgs, message);
+  const r = resolveEditIntent(project, message, norm.filter, norm);
+  return r.kind === 'unknown' ? null : r;
+}
+
+// ---------------------------------------------------------------- transports
+async function api(path, init) {
+  const r = await fetch(path, { ...init, headers: { 'Content-Type': 'application/json', ...(init && init.headers) } });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+  return j;
+}
+
+/**
+ * Model store. Server mode: the dev/preview server keeps keys and calls the
+ * provider. Browser mode: localStorage + direct calls. Same interface:
+ * load() → cfg (keys only as keySet/keyHint on the server), save(patch),
+ * test(id) → health, chat(id, model, system, messages) → { toolArgs, text }.
+ */
+export async function openModelStore(storage) {
+  try {
+    const cfg = await api('/api/model-setup');
+    const local = readModelConfig(storage);
+    const localKeys = Object.entries(local.providers || {}).filter(([, v]) => v && v.apiKey);
+    if (localKeys.length && !Object.values(cfg.providers || {}).some(v => v.keySet)) {
+      // first run on the server: move keys out of the browser
+      for (const [id, v] of localKeys) await api('/api/model-setup', { method: 'PUT', body: JSON.stringify({ provider: { id, ...v } }) });
+      writeModelConfig(storage, { ...local, providers: Object.fromEntries(Object.entries(local.providers).map(([id, v]) => [id, { ...v, apiKey: '' }])) });
+      return serverStore(await api('/api/model-setup', { method: 'PUT', body: JSON.stringify({ on: local.on, providerId: local.providerId }) }));
+    }
+    return serverStore(cfg);
+  } catch {
+    return browserStore(storage);
+  }
+}
+
+function serverStore(initial) {
+  return {
+    mode: 'server', initial,
+    save: (patch) => api('/api/model-setup', { method: 'PUT', body: JSON.stringify(patch) }),
+    test: (id, patch) => api('/api/model-setup/test', { method: 'POST', body: JSON.stringify({ id, ...(patch || {}) }) }),
+    chat: (id, model, system, messages) => api('/api/llm/chat', { method: 'POST', body: JSON.stringify({ id, model, system, messages }) }),
+  };
+}
+
+export function browserStore(storage, fetchImpl = globalThis.fetch) {
+  let cfg = readModelConfig(storage);
+  const put = (patch) => {
+    const providers = { ...cfg.providers };
+    if (patch.provider) {
+      const { id, apiKey, disconnect, ...rest } = patch.provider;
+      const cur = providers[id] || {};
+      providers[id] = disconnect ? { ...cur, apiKey: '', connected: false } : { ...cur, ...rest, ...(apiKey ? { apiKey, connected: false } : {}) };
+    }
+    cfg = { ...cfg, ...('on' in patch ? { on: !!patch.on } : {}), ...(patch.providerId ? { providerId: patch.providerId } : {}), providers };
+    writeModelConfig(storage, cfg);
+    return cfg;
+  };
+  return {
+    mode: 'browser', initial: cfg,
+    save: async (patch) => put(patch),
+    async test(id, patch) {
+      if (patch) put({ provider: { id, ...patch } });
+      const h = await providerHealth(providerFor(cfg, id), fetchImpl);
+      const cur = cfg.providers[id] || {};
+      put({ provider: { id, connected: h.ok, models: h.ok ? h.models : cur.models, ...(h.ok && !cur.model && h.models.length ? { model: pickModel(presetById(id).model, h.models, '') } : {}) } });
+      return { ...h, cfg };
+    },
+    chat: (id, model, system, messages) => callModel({ ...providerFor(cfg, id), ...(model ? { model } : {}) }, system, messages, fetchImpl),
+  };
 }
