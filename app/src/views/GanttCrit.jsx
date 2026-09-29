@@ -19,14 +19,22 @@ export function critSource(ctx) {
 const GREY = [201, 195, 181], RED = [217, 72, 43];
 export const critColor = ci => 'rgb(' + GREY.map((g, i) => Math.round(g + (RED[i] - g) * Math.min(1, Math.max(0, ci || 0)))).join(',') + ')';
 
-// One Gantt row in colour mode: same geometry, only the fill and the tooltip change.
-export function critBar(r, src) {
-  const ci = src.crit.index[r.aid] || 0, paint = 'background:' + critColor(ci) + ';' + (src.stale ? 'opacity:.45;' : '');
-  const tip = r.tip + ' · ' + tr('gantt.crit_tip', { pct: pctS(ci), n: (src.iterations || 0).toLocaleString('en-GB') });
+// Marks on top of the colours (T-49-04): merge-bias points over the gap threshold and the driving path picked in the panel.
+export function critMarks(ctx, src) {
+  const thr = pathThresholds(ctx), path = src.crit.paths[(ctx.an.risk || {}).ganttPath];
+  return { merge: Object.fromEntries((src.crit.merges || []).filter(m => m.gap >= Math.max(1, thr.gap)).map(m => [m.id, m.gap])), path: new Set(path ? path.acts : []) };
+}
+
+// One Gantt row in colour mode: same geometry, only the fill, outline and tooltip change.
+export function critBar(r, src, marks = { merge: {}, path: new Set() }) {
+  const ci = src.crit.index[r.aid] || 0, gap = marks.merge[r.aid];
+  const paint = 'background:' + critColor(ci) + ';' + (src.stale ? 'opacity:.45;' : '') + (marks.path.has(r.aid) ? 'outline:2px solid #14332C; outline-offset:1px;' : '')
+    + (gap ? 'border-right:4px solid #16261F;' : '');
+  const tip = r.tip + ' · ' + tr('gantt.crit_tip', { pct: pctS(ci), n: (src.iterations || 0).toLocaleString('en-GB') }) + (gap ? ' · ' + tr('gantt.crit_merge_tip', { gap }) : '');
   return { barStyle: r.barStyle + paint, msStyle: r.msStyle + paint, tip };
 }
 
-export const critLegend = [{ key: 'ci', label: tr('gantt.crit_legend'), swatch: 'width:46px; height:10px; border-radius:2px; background:linear-gradient(90deg,' + critColor(0) + ',' + critColor(1) + '); display:inline-block;' }];
+export const critLegend = [{ key: 'mb', label: tr('gantt.crit_merge_legend'), swatch: 'width:10px; height:10px; border-radius:2px; background:#C9C3B5; border-right:4px solid #16261F; display:inline-block;' },{ key: 'ci', label: tr('gantt.crit_legend'), swatch: 'width:46px; height:10px; border-radius:2px; background:linear-gradient(90deg,' + critColor(0) + ',' + critColor(1) + '); display:inline-block;' }];
 
 const pick = (ctx, ids, label) => { ctx.select(ids[0]); if (ctx.showInGantt) ctx.showInGantt(ids, label); };
 const row = { display: 'flex', gap: 8, alignItems: 'center', padding: '4px 12px', fontSize: 11, cursor: 'pointer', borderBottom: '1px solid #EFE6D4' };
@@ -56,7 +64,7 @@ export function CritPanel({ ctx, src }) {
         : <div style={{ ...row, cursor: 'default', color: '#8A8264' }}>—</div>}
       <div style={head}>{tr('risk.driving_paths')}</div>
       {src.crit.paths.map((p, i) => { const hid = p.tf > 0 && p.share >= thr.hidden / 100; return (
-        <div key={i} style={row} data-testid={'crit-path-' + i} onClick={() => pick(ctx, p.acts, tr('gantt.crit_path', { n: i + 1 }))}>
+        <div key={i} style={row} data-testid={'crit-path-' + i} onClick={() => { ctx.setAn('risk', { ganttPath: i }); pick(ctx, p.acts, tr('gantt.crit_path', { n: i + 1 })); }}>
           <span style={{ flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tr('gantt.crit_path', { n: i + 1 })} · {p.acts[0]} … {p.acts[p.acts.length - 1]}</span>
           {hid ? <span className="tag fl sm" data-testid="crit-hidden">{tr('gantt.crit_hidden', { tf: p.tf })}</span> : null}<b className="mono">{pctS(p.share)}</b></div>); })}
       <div style={head}>{tr('risk.merge_bias')}</div>

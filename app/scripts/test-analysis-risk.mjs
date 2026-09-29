@@ -146,7 +146,7 @@ export { isStale, projectChanged, cancelRun, saveInputs, savedInputs, riskState 
 export { default as DataTab } from ${norm(join(here, '../src/views/DataTab.jsx'))};
 export { ImportReview } from ${norm(join(here, '../src/views/analysis/risk/Inputs.jsx'))};
 export { SsiTornado, EventTornado } from ${norm(join(here, '../src/views/analysis/risk/Results.jsx'))};
-export { critSource, critBar, critColor, CritPanel } from ${norm(join(here, '../src/views/GanttCrit.jsx'))};
+export { critSource, critMarks, critBar, critColor, CritPanel } from ${norm(join(here, '../src/views/GanttCrit.jsx'))};
 export { default as GanttTab } from ${norm(join(here, '../src/views/GanttTab.jsx'))};
 export { uncertaintyToWorkbook, readUncertaintyWorkbook } from ${norm(join(here, '../src/io/xlsxGantt.js'))};`);
 const out = join(tmp, 'bundle.mjs');
@@ -516,7 +516,15 @@ console.log('F28 Gantt criticality colour mode (T-49-02/10)');
   const none = M.renderToString(M.createElement(M.CritPanel, { ctx: gctx({ risk: {} }, 'nosim'), src: M.critSource(gctx({ risk: {} }, 'nosim')) }));
   ok(txt(none).includes('No simulation yet') && none.includes('gantt-crit-run'), 'no run for the open version: No simulation yet and Run simulation button');
   const noneOn = M.renderToString(M.createElement(M.GanttTab, { v, ctx: gctx({ risk: { ganttColor: 'crit' } }, 'nosim') }));
-  ok(noneOn.includes('#2F5347') && noneOn.includes('gantt-crit-run'), 'without a run the bars keep their normal fill (no criticality colours)'); }
+  ok(noneOn.includes('#2F5347') && noneOn.includes('gantt-crit-run'), 'without a run the bars keep their normal fill (no criticality colours)');
+  const mk = M.critMarks(gctx({ risk: { ganttPath: 0 } }), fake), fm = { ...fake, crit: { ...fake.crit, merges: [{ id: 'A24', gap: 3 }, { id: 'A25', gap: 0 }] } }, mk2 = M.critMarks(gctx({ risk: { ganttPath: 0 } }), fm);
+  const onPath = M.critBar({ ...r0 }, fm, mk2), merge = M.critBar({ ...r0, aid: 'A24', tip: 'A24' }, fm, mk2), plain = M.critBar({ ...r0, aid: 'A25', tip: 'A25' }, fm, mk2);
+  ok(mk.path.has(id0) && onPath.barStyle.includes('outline:2px solid #14332C') && !plain.barStyle.includes('outline:2px'), 'path picked in the panel is outlined on the Gantt; bars off the path are not');
+  ok(merge.barStyle.includes('border-right:4px solid #16261F') && merge.tip.includes('merge bias +3 wd') && !plain.barStyle.includes('border-right') && !('A25' in mk2.merge), 'merge-bias points over the gap threshold get a marker and tooltip; points under it do not');
+  let picked = null; const pc = gctx({ risk: {} }); pc.setAn = (k, patch) => { picked = patch.ganttPath; };
+  const tree = M.CritPanel({ ctx: pc, src: fake }), find = (n, id) => !n || typeof n !== 'object' ? null : n.props && n.props['data-testid'] === id ? n : [].concat(n.props ? n.props.children : n).flat(9).reduce((a, c) => a || find(c, id), null);
+  calls.length = 0; find(tree, 'crit-path-0').props.onClick();
+  ok(picked === 0 && calls.join() === 'select:' + id0 + ',gantt:2', 'clicking a driving path marks it and selects its activities in the Gantt (' + calls.join() + ')'); }
 
 console.log('F27 tornado clicks (T-48-11)');
 { const calls = []; let an = { risk: { result: real } };

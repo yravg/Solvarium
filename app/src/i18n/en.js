@@ -2241,6 +2241,8 @@ export default {
   'gantt.crit_stale': 'Results are out of date — rerun',
   'gantt.crit_path': 'Path {n}',
   'gantt.crit_hidden': 'Hidden critical · +{tf} wd',
+  'gantt.crit_merge_tip': 'merge bias +{gap} wd at P80',
+  'gantt.crit_merge_legend': 'merge-bias point',
   'quality.ribbon_wbs_level': 'WBS level',
   'quality.ribbon_wbs_level_n': 'WBS level {n}',
   'quality.ribbon_period_size': 'Period size',
