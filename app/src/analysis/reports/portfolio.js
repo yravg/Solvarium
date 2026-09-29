@@ -230,3 +230,27 @@ export function submittalStore(storage = globalThis.localStorage) {
     saveGates(p, g) { const e = checkGates(g); if (e) return { error: e }; const all = read(GATES_KEY); all[p] = g; return write(GATES_KEY, all) ? { ok: true } : { error: 'browser storage is full or blocked' }; },
   };
 }
+// T-57-05: the same calls on the Projects store records API (api = createStore(), cid = the project's latest
+// version). Both kinds carry into every new version, so a project's register and rule set follow it.
+export const SUBMITTAL_KIND = 'submittal', GATES_KIND = 'submittal-gates';
+export function submittalRecords(api, cid) {
+  const list = () => api.loadRecords(cid, SUBMITTAL_KIND).reverse(); // newest first
+  return {
+    list,
+    // → the list with rec first, or { error }; a record without a score is refused and nothing is written
+    add(rec) {
+      if (!rec || !rec.id || rec.score == null || !rec.disposition) return { error: 'a submittal needs a scored result' };
+      try {
+        api.saveRecord(cid, SUBMITTAL_KIND, rec, { carry: true });
+        for (const old of list().slice(SUBMITTAL_CAP)) api.deleteRecord(cid, SUBMITTAL_KIND, old.id);
+      } catch (e) { return { error: e.message }; }
+      return list();
+    },
+    gates() { const g = api.loadRecords(cid, GATES_KIND)[0]; if (!g) return DEFAULT_GATES; const { id, ...rest } = g; return rest; },
+    saveGates(g) {
+      const e = checkGates(g); if (e) return { error: e };
+      try { api.saveRecord(cid, GATES_KIND, { ...g, id: 'gates' }, { carry: true }); } catch (err) { return { error: err.message }; }
+      return { ok: true };
+    },
+  };
+}
