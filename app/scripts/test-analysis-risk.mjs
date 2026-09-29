@@ -1,0 +1,124 @@
+// Risk area (F24–F32, F45): seeded Monte Carlo core, read-outs, and every risk screen rendering
+// with the demo context. Runs on the engine's construction dataset; no client files.
+import { build } from 'esbuild';
+import { mkdtempSync, writeFileSync, rmSync } from 'fs';
+import { join, dirname } from 'path';
+import { fileURLToPath, pathToFileURL } from 'url';
+import { datasets, solveCPM } from '../src/engine/engine.js';
+import { simulate, prepare } from '../src/analysis/risk/mc.js';
+import { checkOmlp, makeRng, inverse, pct } from '../src/analysis/risk/sample.js';
+import { spearman } from '../src/analysis/risk/correlate.js';
+import { percentiles, probBy, ssiTornado, crucialityTornado, pathTable, convergence, heuristic } from '../src/analysis/risk/sensitivity.js';
+import { makeAnalysisContext } from '../src/analysis/context.js';
+
+let fails = 0;
+const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
+const P = datasets.construction();
+const tri = (lo, hi) => Object.fromEntries(P.activities.filter(a => a.dur >= 3).map(a => [a.id, { o: Math.round(a.dur * lo), ml: a.dur, p: Math.round(a.dur * hi), dist: 'tri' }]));
+const inputs = tri(0.9, 1.4);
+
+console.log('F24 sampling and determinism');
+ok(/A1: O \(5\) is greater than ML \(4\)/.test(checkOmlp('A1', { o: 5, ml: 4, p: 6 }) || ''), 'O > ML error names the activity');
+ok(!checkOmlp("A1", { o: 3, ml: 4, p: 6 }), 'valid O ≤ ML ≤ P passes');
+const r1 = simulate(P, { inputs }, { iterations: 400, seed: 7 });
+const r2 = simulate(P, { inputs }, { iterations: 400, seed: 7 });
+const r3 = simulate(P, { inputs }, { iterations: 400, seed: 8 });
+ok(r1.ok && JSON.stringify(percentiles(r1, 0)) === JSON.stringify(percentiles(r2, 0)), 'same seed and iterations → identical P-values');
+ok(JSON.stringify(r1.finish[0]) !== JSON.stringify(r3.finish[0]), 'different seed → different draws');
+const pv = percentiles(r1, 0);
+ok(pv[10] <= pv[50] && pv[50] <= pv[80] && pv[80] <= pv[90], 'P10 ≤ P50 ≤ P80 ≤ P90');
+ok(pv[80] >= solveCPM(P).EF[r1.tracked[0]], 'P80 at or after the deterministic finish when every spread is ≥ ML');
+const zero = simulate(P, {}, { iterations: 50, seed: 1 });
+ok(new Set(zero.finish[0]).size === 1 && zero.finish[0][0] === solveCPM(P).EF[zero.tracked[0]], 'no inputs → deterministic finish every iteration');
+ok(zero.unmodelled.length > 0 && r1.unmodelled.length < zero.unmodelled.length, 'unmodelled activities listed and counted');
+const t0 = Date.now(); simulate(P, { inputs }, { iterations: 2000, seed: 3 }); const ms = Date.now() - t0;
+ok(ms < 20000, `2,000 iterations in ${ms} ms`);
+const conv = convergence(r1);
+ok(conv.points.length >= 2 && typeof conv.converged === 'boolean', 'convergence trace carries P80 per checkpoint');
+let u = makeRng(1)(); ok(inverse({ o: 1, ml: 2, p: 3, dist: 'tri' }, 0.5) === 2, 'triangular median of 1/2/3 is 2'); void u;
+
+console.log('F26/F27 register and tornados');
+const events = [{ id: 'R-1', acts: ['A24'], prob: 0.9, o: 2, ml: 5, p: 9, cost: 2, postProb: 0.2 }, { id: 'R-2', acts: ['A5'], prob: 0.1, o: 1, ml: 1, p: 2 }];
+const re = simulate(P, { inputs, events }, { iterations: 500, seed: 5 });
+const rp = simulate(P, { inputs, events, mode: 'post' }, { iterations: 500, seed: 5 });
+ok(re.events.length === 2 && re.events[0].fired > 400, 'events fire at their probability');
+ok(percentiles(rp, 0)[80] <= percentiles(re, 0)[80], 'post-mitigation P80 ≤ pre-mitigation P80');
+const ct = crucialityTornado(re), st = ssiTornado(re);
+ok(ct.every((x, i) => i === 0 || ct[i - 1].cruciality >= x.cruciality) && st.every((x, i) => i === 0 || st[i - 1].ssi >= x.ssi), 'tornados sorted by cruciality and SSI');
+ok(!('correlation' in (ct[0] || {})) && !('correlation' in (st[0] || {})), 'tornado rows carry no correlation ranking');
+
+console.log('F28 paths');
+const pt = pathTable(re, 4);
+ok(pt.rows.length > 0 && pt.rows[0].acts.length > 1 && Math.abs(re.paths.reduce((s, p) => s + p.index, 0) - 1) < 1e-9, 'driving paths cover every iteration');
+ok(pt.rows.every(r => r.hidden === (r.tf > 0 && r.index >= 0.05)), 'hidden critical = positive float and index ≥ 5%');
+ok(heuristic(P, solveCPM(P)).length > 0, 'pre-run criticality heuristic per WBS');
+const rc = simulate(P, { inputs }, { iterations: 60, seed: 2, rc: true });
+ok(rc.ok && rc.rc && percentiles(rc, 0)[50] >= percentiles(simulate(P, { inputs }, { iterations: 60, seed: 2 }), 0)[50], 'resource-constrained mode runs and is no earlier');
+
+console.log('F29 weather');
+const wx = { acts: ['A18', 'A28'], monthly: Array(12).fill(0.5), allowanceWd: 4, treatment: 'included', day0Month: 6 };
+const rw = simulate(P, { inputs, weather: wx }, { iterations: 300, seed: 9 });
+const rwc = simulate(P, { inputs, weather: { ...wx, treatment: 'claimable' } }, { iterations: 300, seed: 9 });
+ok(rw.weather && rw.weather.down.some(x => x > 0), 'weather downtime sampled from monthly workability');
+ok(percentiles(rwc, 0)[80] >= percentiles(rw, 0)[80], 'claimable treatment adds full downtime (≥ included beyond allowance)');
+const rnw = simulate(P, { inputs, weather: { acts: ['A18'] } }, { iterations: 10, seed: 9 });
+ok(rnw.weather === null, 'no hindcast dataset → weather not modelled');
+
+console.log('F31 correlation and branches');
+const g = ['A25', 'A26'].filter(id => inputs[id]);
+const rcorr = simulate(P, { inputs, groups: [{ id: 'G1', acts: g, rho: 0.8 }] }, { iterations: 3000, seed: 11 });
+const pr = prepare(P, { inputs, groups: [{ id: 'G1', acts: g, rho: 0.8 }] });
+// sample durations directly to measure achieved Spearman
+{
+  const rng = makeRng(11); const { drawUniforms, groupIndex } = await import('../src/analysis/risk/correlate.js');
+  const gi = groupIndex([{ id: 'G1', acts: g, rho: 0.8 }]); const a = [], b = [];
+  for (let i = 0; i < 3000; i++) { const U = drawUniforms(rng, g, gi, 1); a.push(U[0]); b.push(U[1]); }
+  const s = spearman(a, b);
+  ok(Math.abs(s - 0.8) < 0.05, `achieved Spearman ${s.toFixed(3)} within 0.05 of 0.8`);
+}
+ok(pr.ok && rcorr.noCorr && rcorr.noCorr.finish0.length === 3000, 'P80 without correlation computed from the same seed');
+const pa = pct([...rcorr.finish[0]].sort((x, y) => x - y), 0.8), pb = pct([...rcorr.noCorr.finish0].sort((x, y) => x - y), 0.8);
+ok(pa >= pb, `correlated P80 (${pa}) ≥ uncorrelated (${pb})`);
+const br0 = simulate(P, { inputs, branches: [{ id: 'B1', after: 'A20', prob: 0, o: 5, ml: 8, p: 12 }] }, { iterations: 200, seed: 4 });
+const brN = simulate(P, { inputs }, { iterations: 200, seed: 4 });
+ok(JSON.stringify(br0.finish) === JSON.stringify(brN.finish), 'branch at probability 0 gives the no-branch result');
+const br1 = simulate(P, { inputs, branches: [{ id: 'B1', after: 'A20', prob: 1, o: 5, ml: 8, p: 12 }] }, { iterations: 200, seed: 4 });
+ok(br1.branches[0].fired === 200, 'branch at probability 1 fires every iteration');
+
+console.log('F45 cost');
+const cost = { items: { A25: { timeDep: 10, fixed: 5 }, A18: { timeDep: 6, fixed: 4 } }, fixedLo: -0.05, fixedHi: 0.12 };
+const rcst = simulate(P, { inputs, events, cost }, { iterations: 500, seed: 6 });
+ok(rcst.hasCost && rcst.cost.length === 500 && rcst.cost.every(Number.isFinite), 'cost index sampled per iteration');
+
+// Screens: every risk sub-tab renders server-side with the demo context (no window / Worker).
+const here = dirname(fileURLToPath(import.meta.url));
+const tmp = mkdtempSync(join(here, '../node_modules/.an-risk-'));
+const entry = join(tmp, 'entry.jsx');
+const norm = p => JSON.stringify(p.split(String.fromCharCode(92)).join('/'));
+writeFileSync(entry, `export { default as RISK } from ${norm(join(here, '../src/views/analysis/risk/index.js'))};
+export { renderToString } from 'react-dom/server';
+export { createElement } from 'react';`);
+const out = join(tmp, 'bundle.mjs');
+let M = null;
+try {
+  await build({ entryPoints: [entry], bundle: true, format: 'esm', platform: 'node', outfile: out, jsx: 'automatic', loader: { '.js': 'jsx' }, external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'error' });
+  M = await import(pathToFileURL(out).href);
+} finally { rmSync(tmp, { recursive: true, force: true }); }
+
+console.log('screens');
+const mkCtx = (sub, an = {}, project = null) => makeAnalysisContext({ tab: 'risk', subState: { risk: sub }, go: () => {}, v: {}, E: null, project, datasetKey: 'construction', an, setAn: () => {}, toast: () => {} });
+const html = {};
+for (const [k, C] of Object.entries(M.RISK)) {
+  try { html[k] = M.renderToString(M.createElement(C, { ctx: mkCtx(k) })); } catch (e) { html[k] = 'THROW ' + e.message; }
+  ok(!html[k].startsWith('THROW'), `${k} renders with demo ctx${html[k].startsWith('THROW') ? ' · ' + html[k] : ''}`);
+}
+ok(/ranked by <!-- -->?cruciality|ranked by cruciality/.test(html.results) && /ranked by <!-- -->?SSI|ranked by SSI/.test(html.results), 'Results tornados labelled by cruciality and SSI');
+ok(html.results.includes('hidden critical'), 'Results flags a hidden critical path');
+// run result in ctx: Results renders the real read-outs
+const real = simulate(P, { inputs, events }, { iterations: 300, seed: 42 });
+real.stamp = { iterations: 300, seed: 42, mode: 'pre', parity: 'passed', rev: 'rev 07' };
+const withRun = M.renderToString(M.createElement(M.RISK.results, { ctx: mkCtx('results', { risk: { result: real } }, P) }));
+ok(withRun.includes('data-testid="risk-stamp"') && withRun.includes('seed <!-- -->42') || withRun.includes('seed 42'), 'run result shows its seed and parity stamp');
+
+console.log(fails ? `\n${fails} FAILED` : '\nall passed');
+process.exit(fails ? 1 : 0);
