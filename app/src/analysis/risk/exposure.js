@@ -95,3 +95,34 @@ export function exposureMoney(res, o = {}) {
   const c = o.confirmed || {}, used = [ld && 'ldRate', ld && o.ldCap != null && 'ldCap', standby && 'dayRate'].filter(Boolean);
   return { ld, standby, total, ldP: P(ld), standbyP: P(standby), totalP: P(total), noLdRate: !!days && o.ldRate == null, noDayRate: !!down && o.dayRate == null, placeholder: used.some(k => !c[k]) };
 }
+
+// Hindcast time series CSV (F50): header row naming a time column (time / timestamp / date / datetime) and
+// Hs (hs / hm0 / swh, metres); Tp (tp / period, seconds) optional. Times as ISO date-time.
+// Returns { rows: [{ t (ms), hs, tp }], stepH, spanDays, gaps: [{ from, to, hours }], warnings } or { error }.
+// Rejects missing columns, unreadable rows and records shorter than one year; gaps (> 2 steps) only warn.
+export function parseHindcastSeries(text) {
+  const lines = String(text || '').replace(/\r/g, '').split('\n').filter(l => l.trim());
+  if (lines.length < 2) return { error: 'hindcast file is empty' };
+  const head = lines[0].split(',').map(h => h.trim().toLowerCase().replace(/\s*\(.*\)$/, ''));
+  const col = names => head.findIndex(h => names.includes(h));
+  const ti = col(['time', 'timestamp', 'date', 'datetime']), hi = col(['hs', 'hm0', 'swh']), pi = col(['tp', 'period']);
+  const missing = [ti < 0 && 'time', hi < 0 && 'Hs'].filter(Boolean);
+  if (missing.length) return { error: `hindcast is missing column${missing.length > 1 ? 's' : ''}: ${missing.join(', ')}` };
+  const rows = [];
+  for (let i = 1; i < lines.length; i++) {
+    const c = lines[i].split(',').map(x => x.trim());
+    const t = Date.parse(/Z|[+-]\d\d:?\d\d$/.test(c[ti]) ? c[ti] : c[ti] + (c[ti].length > 10 ? 'Z' : 'T00:00:00Z')), hs = parseFloat(c[hi]), tp = pi >= 0 ? parseFloat(c[pi]) : null;
+    if (!isFinite(t) || !(hs >= 0)) return { error: `hindcast row ${i + 1} is unreadable: ${lines[i].slice(0, 60)}` };
+    rows.push({ t, hs, tp: isFinite(tp) ? tp : null });
+  }
+  rows.sort((a, b) => a.t - b.t);
+  const steps = rows.slice(1).map((r, i) => r.t - rows[i].t).sort((a, b) => a - b);
+  const step = steps[Math.floor(steps.length / 2)] || 0, H = 3600e3;
+  const spanDays = (rows[rows.length - 1].t - rows[0].t) / 864e5;
+  if (spanDays < 365 - 1) return { error: `hindcast record is too short: ${Math.floor(spanDays)} days, at least one year needed` };
+  const gaps = [];
+  for (let i = 1; i < rows.length; i++) if (rows[i].t - rows[i - 1].t > 2 * step) gaps.push({ from: new Date(rows[i - 1].t).toISOString(), to: new Date(rows[i].t).toISOString(), hours: (rows[i].t - rows[i - 1].t) / H });
+  const warnings = gaps.length ? [`${gaps.length} gap${gaps.length > 1 ? 's' : ''} in the record, longest ${Math.max(...gaps.map(g => g.hours))} h`] : [];
+  if (pi < 0) warnings.push('no Tp column: wave-period limits are not checked');
+  return { rows, stepH: step / H, spanDays, gaps, warnings };
+}
