@@ -44,7 +44,8 @@
     "test:demo-data": "node scripts/test-demo-data.mjs",
     "test:analysis-ui": "node scripts/test-analysis-ui.mjs",
     "test:reports": "node scripts/test-reports.mjs",
-    "test:reports-offline": "node scripts/test-reports-offline.mjs"
+    "test:reports-offline": "node scripts/test-reports-offline.mjs",
+    "test:billing": "node scripts/test-billing.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3",

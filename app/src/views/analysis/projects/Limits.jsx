@@ -3,6 +3,7 @@ import { Tag, download } from '../reports/bits.jsx';
 import { identityOf, fmtDmy, fmtDmyHm } from '../../../analysis/reports/plan.js';
 import { latestCutoff } from '../../../projects/store.js';
 import { tr } from '../../../i18n/index.js';
+import { isUnlimited } from '../../../billing/plans.js';
 
 // Projects · Plan & limits (Limits.dc.html, F46). Demo account from the artboard; the real store otherwise.
 const DEMO = {
@@ -37,8 +38,8 @@ function realModel(store) {
   const lastRefused = [...audit].reverse().find(a => a.action === 'import' && a.result === 'refuse');
   const now = Date.now();
   return {
-    caption: tr('projects.free_plan_checked', { v0: s.enforced ? 'enforced' : 'local build, limits not enforced', v1: fmtDmyHm(now) }),
-    used: s.used, limit: s.limit, free: s.free,
+    caption: tr(s.plan.tier === 'pro' ? 'billing.pro_plan_checked' : 'projects.free_plan_checked', { v0: s.enforced ? 'enforced' : 'local build, limits not enforced', v1: fmtDmyHm(now) }),
+    used: s.used, limit: s.limit, free: s.free, unlimited: isUnlimited(s.plan),
     slots: s.active.map(p0 => {
       const p = byId.get(p0.id) || p0; const c = latestCutoff(p);
       return { id: p.id, row: p, name: p.name, identity: ident(p), current: c ? c.label + ' · ' + c.cutoff_date : '—', inside: plural(p.cutoffs.length, 'revision'), noSlot: p.cutoffs.length > 1,
@@ -69,9 +70,9 @@ export default function Limits({ ctx }) {
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 520px', gap: 10, padding: '10px 14px 12px', minHeight: '100%', boxSizing: 'border-box' }} data-testid="limits">
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-          <div className="ph"><span className="lbl">{tr('projects.active_projects')}</span><span className="cap"><b style={{ color: m.free ? 'var(--ok-ink)' : '#B4451F' }}>{tr('projects.of_used', { used: m.used, limit: m.limit })}</b>{' '}{tr('projects.free_plan')}</span><div style={{ flexGrow: 1 }} />
-            <div style={{ display: 'flex', gap: 3 }}>{Array.from({ length: m.limit }, (_, i) => <span key={i} style={{ width: 44, height: 8, borderRadius: 2, background: i < m.used ? '#14332C' : '#E0D6C2' }} />)}</div>
-            {m.free ? <Tag kind="ok">{tr('projects.free_slot', { free: m.free, v1: m.free === 1 ? '' : 's' })}</Tag> : <Tag kind="bad">{tr('projects.no_free_slot')}</Tag>}
+          <div className="ph"><span className="lbl">{tr('projects.active_projects')}</span><span className="cap"><b style={{ color: m.free ? 'var(--ok-ink)' : '#B4451F' }}>{tr('projects.of_used', { used: m.used, limit: m.unlimited ? '∞' : m.limit })}</b>{' '}{tr(m.unlimited ? 'billing.pro_plan_unlimited' : 'projects.free_plan')}</span><div style={{ flexGrow: 1 }} />
+            <div style={{ display: 'flex', gap: 3 }}>{Array.from({ length: m.unlimited ? m.used : m.limit }, (_, i) => <span key={i} style={{ width: 44, height: 8, borderRadius: 2, background: i < m.used ? '#14332C' : '#E0D6C2' }} />)}</div>
+            {m.unlimited ? <Tag kind="ok">{tr('billing.unlimited_slots')}</Tag> : m.free ? <Tag kind="ok">{tr('projects.free_slot', { free: m.free, v1: m.free === 1 ? '' : 's' })}</Tag> : <Tag kind="bad">{tr('projects.no_free_slot')}</Tag>}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, padding: '10px 14px 12px' }}>
             {m.slots.map((s, i) => (
@@ -88,7 +89,7 @@ export default function Limits({ ctx }) {
                   <button className="btn sm" type="button" onClick={archive(s)}>{tr('projects.archive')}</button></div>
               </div>
             ))}
-            {Array.from({ length: Math.max(0, m.limit - m.slots.length) }, (_, i) => (
+            {Array.from({ length: m.unlimited ? 0 : Math.max(0, m.limit - m.slots.length) }, (_, i) => (
               <div key={'free' + i} className="card" style={{ padding: '10px 12px', borderStyle: 'dashed', display: 'flex', flexDirection: 'column', gap: 6, justifyContent: 'center', minHeight: 120 }}>
                 <span className="lbl">{tr('projects.slot', { v0: m.slots.length + i + 1 })}</span><span className="cap">{tr('projects.free_import_a_schedule_or_start_a_new')}</span>
                 <button className="btn sm" type="button" style={{ alignSelf: 'flex-start' }} onClick={() => ctx.go('projects', 'home')}>{tr('projects.open_projects')}</button>

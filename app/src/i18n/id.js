@@ -2444,4 +2444,7 @@ export default {
   'forensics.event_line': "Kejadian {date}",
   'forensics.overlay_more': "{n} aktivitas bergeser lainnya tidak digambar",
   'forensics.calendar_days': "Hari kalender",
+  'billing.pro_plan_checked': "Paket Pro · {v0} · dicek {v1}",
+  'billing.pro_plan_unlimited': "· paket Pro · proyek aktif tanpa batas",
+  'billing.unlimited_slots': "slot tanpa batas",
 };
