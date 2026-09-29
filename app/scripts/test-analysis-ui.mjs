@@ -467,6 +467,57 @@ SECTIONS.uncertainty = async function (pg, ok) {
   ok(await unmodelled(pg) === 0 && (await omlp(pg, 'J2')).join() === j2.join(), 'Update 2 opens with the same ranges');
 };
 
+// T-29-11: Assurance > Ribbon on the construction demo: metric rows by WBS columns, axis switch, cell drill-down
+// to the Gantt, the one-version message on the Revision axis, and the schedule left alone
+const ribbonTotals = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-testid="ribbon-screen"] .tr[data-testid^="ribbon-"]')].map(r => r.dataset.testid + '=' + r.lastElementChild.innerText.trim()).join(' '));
+async function openDemo(pg, code) {
+  await tab(pg, 'Projects');
+  await pg.click('[data-testid="catalog-card-' + code + '"]');
+  await pg.click('button:text-is("Just open")');
+  await pg.waitForSelector('[data-testid="version-picker"]');
+}
+SECTIONS.ribbon = async function (pg, ok) {
+  await openDemo(pg, 'DEMO-RIV');
+  const before = { gantt: await ganttSnap(pg), csv: await scheduleCsv(pg) };
+  await sub(pg, 'Assurance', 'ribbon');
+  await pg.waitForSelector('[data-testid="ribbon-screen"]');
+  const R = pg.locator('[data-testid="ribbon-screen"]');
+  const rows = R.locator('.tr[data-testid^="ribbon-"]');
+  const heads = async () => R.locator('[data-testid^="ribbon-sort-"]:not([data-testid="ribbon-sort-code"]):not([data-testid="ribbon-sort-total"])').allInnerTexts();
+  const wbs = await heads();
+  ok(await rows.count() >= 10 && wbs.length === 6 && /^1\.1 /.test(wbs[0]), 'WBS axis: ' + await rows.count() + ' metric rows × ' + wbs.length + ' WBS columns (' + wbs.map(h => h.split('\n')[0]).join(', ') + ')');
+  const chips = await R.locator('.tr[data-testid^="ribbon-"] .chip').evaluateAll(n => n.map(x => x.className));
+  ok(chips.some(c => / p$/.test(c)) && chips.some(c => / f$/.test(c)), 'cells are coloured against their threshold (pass and fail chips present)');
+  const t0 = await ribbonTotals(pg);
+  const at = Date.now();
+  await R.locator('.seg button:text-is("Period")').click();
+  await pg.waitForFunction(() => /period/i.test((document.querySelector('[data-testid="ribbon-sort-code"]') || {}).textContent));
+  const ms = Date.now() - at, per = await heads();
+  ok(ms < 2000 && per.length > 1 && /20\d\d/.test(per[0]), 'Period axis redraws in ' + ms + ' ms with ' + per.length + ' month columns');
+  ok(await ribbonTotals(pg) === t0, 'the Project column totals are the same on the WBS and Period axes');
+  await R.locator('.seg button:text-is("Revision")').click();
+  await pg.waitForSelector('[data-testid="ribbon-one-version"]');
+  ok(/at least two/.test(await pg.locator('[data-testid="ribbon-one-version"]').innerText()), 'one saved version: the Revision axis says why it cannot compare');
+  await R.locator('.seg button:text-is("WBS")').click();
+  // LG3 Lags fails in 1.5 Internals & MEP: the cell lists A25 and A27, a click on A25 opens it on the Gantt
+  await pg.locator('[data-testid="ribbon-LG3"] .chip').nth(4).click();
+  const cell = pg.locator('[data-testid="ribbon-cell"]');
+  const ids = await cell.locator('.tr.click > span:first-child').allInnerTexts();
+  ok(/LG3 Lags × 1\.5/.test(await cell.innerText()) && ids.includes('A25'), 'LG3 × 1.5 lists its failing activities: ' + ids.join(', '));
+  await cell.locator('.tr.click:has-text("A25")').first().click();
+  await pg.waitForSelector('[data-testid="gantt-focus-chip"]');
+  ok(/A25 · 1 activities/.test(await pg.locator('[data-testid="gantt-focus-chip"]').innerText()), 'clicking A25 opens the Gantt on A25');
+  await pg.click('[data-testid="gantt-focus-chip"]');
+  ok(await ganttSnap(pg) === before.gantt && await scheduleCsv(pg) === before.csv, 'the Gantt and the schedule export are unchanged by the Ribbon');
+  // a second version fills the Revision axis
+  await pg.click('[data-testid="version-picker"] button:text-is("Save version")');
+  await pg.waitForFunction(() => document.querySelectorAll('[data-testid="version-picker"] option').length === 2);
+  await sub(pg, 'Assurance', 'ribbon');
+  await R.locator('.seg button:text-is("Revision")').click();
+  await pg.waitForFunction(() => document.querySelectorAll('[data-testid^="ribbon-sort-"]').length === 4);
+  ok(!(await pg.locator('[data-testid="ribbon-one-version"]').count()) && (await heads()).join().includes('Update 2'), 'after Save version (opened earlier) the Revision axis shows Update 1 and Update 2, no message');
+};
+
 // the open schedule as the export menu's CSV (activity dates and durations)
 async function scheduleCsv(pg) {
   await pg.click('[data-testid="export-toggle"]');
