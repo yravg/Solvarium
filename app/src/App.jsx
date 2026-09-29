@@ -37,7 +37,7 @@ import { ProjectsHome, ProjectsDialogs } from './projects/ProjectsTab.jsx';
 import AnalysisShell from './views/analysis/Shell.jsx';
 import { makeAnalysisContext, ANALYSIS_TABS } from './analysis/context.js';
 import { createStore, catalogEntry, isTutorial, latestCutoff } from './projects/store.js';
-import { decodeXERBytes, xerToProject } from './io/xer.js';
+import { decodeXERBytes, xerToProject, writeBackXER } from './io/xer.js';
 import { spiderToProject, projectToSpiderJSON, projectToSpiderTabText } from './io/spider.js';
 import { readGanttWorkbook, ganttToProject, taskSheetToProject, projectToGanttWorkbook } from './io/xlsxGantt.js';
 import * as fflate from 'fflate';
@@ -289,7 +289,9 @@ export default class App extends React.Component {
   };
   onExportXER = () => {
     if (!this.project || !this.E) return;
-    this.downloadText(this.exportBase() + '.xer', this.E.toXER(this.project, this.exportRes(), { cpm: this.baseline, start: new Date(this.startUTC()) }), 'application/octet-stream');
+    const c = this._custom && this.project.key === 'custom' ? this._custom : null; // keep the source file's status, actuals, calendars and options (F03)
+    const xer = writeBackXER(this.E.toXER(this.project, this.exportRes(), { cpm: this.baseline, start: new Date(this.startUTC()) }), this.project, { source: c && c.xer, taskIdMap: c && c.xer && c.meta ? c.meta.taskIdMap : null });
+    this.downloadText(this.exportBase() + '.xer', xer, 'application/octet-stream');
   };
   onExportSpiderJSON = () => {
     if (!this.project) return;
