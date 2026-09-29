@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import './forensics.css';
 import { usePrepped, recordsFor } from './useRevisions.js';
 import { UnitSeg, showInGantt, fxCaption } from './Compare.jsx';
-import { runPeriod, drillRows, workbookSheets, storeRun, DASHBOARD_CHARTS } from '../../../analysis/forensics/monthly.js';
+import { runPeriod, drillRows, fillMonthlyTemplate, MONTHLY_TEMPLATE, storeRun, DASHBOARD_CHARTS } from '../../../analysis/forensics/monthly.js';
 import { writeXlsx, download } from '../../../analysis/forensics/xlsx.js';
 import { dmy, dm, sta, fin, sgn } from '../../../analysis/forensics/rev.js';
 import { MONTHLY } from '../../../analysis/forensics/demo.js';
@@ -118,7 +118,10 @@ export default function Monthly({ ctx }) {
   const fmtCell = (m) => (m.v == null ? '' : m.kind === 'date' ? m.v : m.kind === 'float' ? +m.v.toFixed(3) : m.kind === 'ratio' ? m.num + ' / ' + m.den : +(+m.v).toFixed(4));
   const exportWb = () => {
     if (demo) { ctx.toast(tr('forensics.demo_data_open_a_project_to_export_its')); return; }
-    download(fileName, writeXlsx(workbookSheets(run, fmtCell)), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    // T-38-10 · fill SchedMate's monthly template; a missing template stops the export with a message, no file
+    let sheets;
+    try { sheets = fillMonthlyTemplate(MONTHLY_TEMPLATE, run, fmtCell); } catch (e) { ctx.toast(e.code === 'template-missing' ? tr('forensics.monthly_template_missing', { sheets: e.missing.join(', ') }) : e.message); return; }
+    download(fileName, writeXlsx(sheets), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   };
   const tile = (m) => {
     const l = lastBy.get(m.key), bad = alarm(m);

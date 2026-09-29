@@ -170,6 +170,7 @@ export default {
   'forensics.swap': 'Tukar',
   'forensics.swap_title': 'Tukar base dan pembanding, lalu bandingkan lagi',
   'forensics.export_workbook': '⤓ Ekspor workbook',
+  'forensics.monthly_template_missing': 'Templat workbook bulanan tidak memiliki {sheets}. Tidak ada yang diekspor.',
   'forensics.export_xlsx': '⤓ Ekspor .xlsx',
   'forensics.feeds_cpli_time_cost_and_risk_exposure': 'Mengisi CPLI, Waktu–Biaya, dan eksposur Risiko pada',
   'forensics.field': 'Field',

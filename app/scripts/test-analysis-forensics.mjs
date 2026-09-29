@@ -268,6 +268,24 @@ ok(MO.workbookSheets(mrun).map(s => s.name).join() === 'Control_Log,Ribbon_Input
   const many = { ...mrun, trends: Array.from({ length: 15 }, (_, i) => ({ label: 'P' + i, rev: 'r' + i, vals: { spit: i } })) };
   ok(MO.workbookSheets(many)[3].rows.length === 13 && MO.workbookSheets(many)[3].rows[1][0] === 'P3', 'only the most recent 12 periods');
 }
+{ // T-38-07 / T-38-10: SchedMate's default monthly template fills four sheets and nine native Dashboard charts
+  const { writeXlsx } = await import('../src/analysis/forensics/xlsx.js');
+  const { unzipSync, strFromU8 } = await import('fflate');
+  const sheets = MO.fillMonthlyTemplate(MO.MONTHLY_TEMPLATE, mrun), n = sheets[3].rows.length;
+  ok(sheets.map(s => s.name).join() === 'Control_Log,Ribbon_Input,Tables,Dashboard' && sheets[1].rows.length === 19, 'template filler: Control log, Ribbon input (18 metrics), Tables, Dashboard');
+  const zip = unzipSync(writeXlsx(sheets)), charts = Object.keys(zip).filter(k => /^xl\/charts\/chart\d+\.xml$/.test(k)).sort();
+  ok(charts.length === 9, 'workbook holds nine chart parts (' + charts.length + ')');
+  const ct = strFromU8(zip['[Content_Types].xml']), sh4 = strFromU8(zip['xl/worksheets/sheet4.xml']);
+  ok(charts.every(k => ct.includes('/' + k)) && ct.includes('/xl/drawings/drawing4.xml') && sh4.includes('<drawing r:id="rId1"/>') && zip['xl/worksheets/_rels/sheet4.xml.rels'], 'charts are registered and drawn on the Dashboard sheet');
+  const c1 = strFromU8(zip['xl/charts/chart1.xml']), c2 = strFromU8(zip['xl/charts/chart2.xml']);
+  ok(c1.includes('<c:lineChart>') && c1.includes(`Dashboard!$C$2:$C$${n}`) && c1.includes(`Dashboard!$A$2:$A$${n}`) && c2.includes('<c:barChart>') && c2.includes(`Dashboard!$D$2:$D$${n}`), 'SPI(t) line reads column C, negative float bars read column D, over the period rows');
+  const anchors = strFromU8(zip['xl/drawings/drawing4.xml']).match(/<xdr:from><xdr:col>\d+<\/xdr:col><xdr:colOff>0<\/xdr:colOff><xdr:row>(\d+)/g) || [];
+  ok(anchors.length === 9 && anchors.every(a => +a.match(/row>(\d+)$/)[1] >= n), 'the nine charts sit below the 12-period table');
+  let err = null; try { MO.fillMonthlyTemplate(null, mrun); } catch (e) { err = e; }
+  ok(err && err.code === 'template-missing' && err.missing.length === 4, 'no template: export stops with template-missing (all four sheets named)');
+  err = null; try { MO.fillMonthlyTemplate({ ...MO.MONTHLY_TEMPLATE, sheets: ['Control_Log', 'Tables'] }, mrun); } catch (e) { err = e; }
+  ok(err && err.code === 'template-missing' && err.missing.join() === 'Ribbon_Input,Dashboard', 'template missing two sheets: the error names Ribbon_Input and Dashboard');
+}
 
 // ---- screens: demo ctx and a real ctx (revisions primed) both render
 console.log('screens');
