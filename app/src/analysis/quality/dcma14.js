@@ -21,7 +21,7 @@ const bandLow = (v, lim, w) => (v <= lim ? 'pass' : lim > 0 && v <= lim + w ? 'w
 const bandHigh = (v, lim, w) => (v >= lim ? 'pass' : v >= lim - w ? 'warn' : 'fail');
 
 /** Run the 14 checks. Returns rows { no, key, name, num, den, value, fmt, thr, over, result, ids, cols } plus counts. */
-export function runDcma14(s, thresholds) {
+export function runDcma14(s, thresholds, opts = {}) {
   const T = { ...DEFAULT_THRESHOLDS, ...(thresholds || {}) };
   const pop = population(s), P = pop.length;
   const lp = linkPopulation(s), L = lp.length;
@@ -57,8 +57,8 @@ export function runDcma14(s, thresholds) {
     for (const [no, key, name, thr] of [[11, 'missed', 'Missed tasks', '≤ ' + T.missedPct + '%'], [14, 'bei', 'BEI · baseline execution index', '≥ ' + T.bei.toFixed(2)]])
       rows.push({ no, key, name, num: null, den: null, value: null, fmt: '—', thr, over: 'no baseline dates in the file', result: 'n/c', ids: [] });
   }
-  const cpt = criticalPathTest(s);
-  rows.push({ no: 12, key: 'cpt', name: 'Critical path test · delay inserted, CPM re-run', num: cpt ? '+' + cpt.finishShift : null, den: null, value: cpt ? cpt.finishShift : null, fmt: cpt ? '+' + cpt.finishShift : '—', thr: 'finish moves', over: cpt && cpt.id ? `wd, +${cpt.delay} wd at ${cpt.id}` : 'no not-started critical activity', result: !cpt ? 'n/c' : cpt.pass ? 'pass' : 'fail', ids: cpt && cpt.id && !cpt.pass ? [cpt.id] : [], cpt });
+  const cpt = opts.cpt !== undefined ? opts.cpt : criticalPathTest(s); // opts.cpt: minuteCriticalPathTest (parity-gated)
+  rows.push({ no: 12, key: 'cpt', name: 'Critical path test · delay inserted, CPM re-run', num: cpt ? '+' + cpt.finishShift : null, den: null, value: cpt ? cpt.finishShift : null, fmt: cpt ? '+' + cpt.finishShift : '—', thr: 'finish moves', over: cpt && cpt.gated ? `not run · P6 parity ${cpt.state}` : cpt && cpt.id ? `wd, +${cpt.delay} wd at ${cpt.id}${cpt.minute ? ' · minute CPM' : ''}` : 'no not-started critical activity', result: !cpt || cpt.gated ? 'n/c' : cpt.pass ? 'pass' : 'fail', ids: cpt && cpt.id && !cpt.pass ? [cpt.id] : [], cpt });
   const c = cpli(s);
   rows.push(c
     ? { no: 13, key: 'cpli', name: 'CPLI · vs contract / baseline completion', num: c.cp + c.ff, den: c.cp, value: c.value, fmt: c.value.toFixed(2), thr: '≥ ' + T.cpli.toFixed(2), over: 'CP wd + finish float ÷ CP wd', result: bandHigh(c.value, T.cpli, w / 100), ids: [] }
