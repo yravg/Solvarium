@@ -262,7 +262,8 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
     // KEY.r.<cid> = { [kind]: { carry, next, rows: [{ id, ... }] } }. A kind saved with { carry: true }
     // is copied into the version that saveVersion / duplicateProject creates; other kinds stay on their version.
     // saveRecord upserts by rec.id (a missing id gets the next number) → the stored row.
-    async saveRecord(cid, kind, rec, { carry } = {}) {
+    // The three record calls are synchronous (sync screens read them while rendering) and safe to await.
+    saveRecord(cid, kind, rec, { carry } = {}) {
       const db = read(); const [p] = findCut(db, cid); writable(p);
       if (!kind || typeof kind !== 'string') fail('Record kind is required');
       const all = readRecs(cid), b = all[kind] || (all[kind] = { carry: !!carry, next: 1, rows: [] });
@@ -274,8 +275,8 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       st.setItem(rkey(cid), JSON.stringify(all));
       return row;
     },
-    async loadRecords(cid, kind) { return ((readRecs(cid)[kind] || {}).rows || []).map(r => ({ ...r })); },
-    async deleteRecord(cid, kind, id) {
+    loadRecords(cid, kind) { return ((readRecs(cid)[kind] || {}).rows || []).map(r => ({ ...r })); },
+    deleteRecord(cid, kind, id) {
       const db = read(); const [p] = findCut(db, cid); writable(p);
       const all = readRecs(cid), b = all[kind];
       const n = b ? b.rows.length : 0;
