@@ -10,7 +10,7 @@ import * as C from '../src/analysis/timecost/costs.js';
 import { makeCalendar } from '../src/engine/engine.js';
 import { crashModel } from '../src/analysis/timecost/crash.js';
 import { aon, aoa } from '../src/analysis/timecost/network.js';
-import { progressAt, sCurve, tick, PERIOD } from '../src/analysis/timecost/playback.js';
+import { progressAt, sCurve, tick, PERIOD, loadPlayPrefs, savePlayPrefs, PLAY_PREFS_KEY } from '../src/analysis/timecost/playback.js';
 import { accelPlan, planCuts, accelSummary, patchXER, checkPatched } from '../src/analysis/timecost/accel.js';
 import { projectToXER, xerToProject, diffProjects } from '../src/io/xer.js';
 
@@ -309,6 +309,10 @@ console.log('F23 playback + S-curve');
   ok(sc[0].v === 0 && near(sc[sc.length - 1].v, pr.direct, 0.01) && sc.every((r, i) => !i || r.v >= sc[i - 1].v), 'S-curve starts at 0 at the data date, never falls, ends at the priced total');
   ok(sCurve(P, cpm, {}, DD, end).every(r => r.v === null), 'no priced activity → curve is null (no cost), not 0');
   ok(tick(DD, end) === DD + PERIOD && tick(end - 1, end) === end, 'one tick = one period, clamped at the end');
+  { const m = {}, st = { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = String(v); } };
+    ok(loadPlayPrefs(st).speed === 1 && savePlayPrefs({ speed: 4 }, st) && loadPlayPrefs(st).speed === 4 && JSON.parse(m[PLAY_PREFS_KEY]).speed === 4, 'playback speed is saved and read back after a reload (T-44-06)');
+    ok(loadPlayPrefs({ getItem: () => '{broken' }).speed === 1 && loadPlayPrefs({ getItem: () => '{"speed":99}' }).speed === 1 && loadPlayPrefs(null).speed === 1, 'unreadable, unknown or missing saved speed falls back to 1×');
+    ok(savePlayPrefs({ speed: 2 }, { getItem: () => null, setItem: () => { throw new Error('QuotaExceededError'); } }) === false, 'a refused write reports false instead of throwing'); }
   const mkp = (playT) => M.makeAnalysisContext({ tab: 'timecost', subState: { timecost: 'network' }, go: () => {}, project: null, datasetKey: 'construction', an: { timecost: { playT, netMode: 'aon' } }, setAn: () => {} });
   const h = html(M.TC.network, mkp(DD + 14)).replace(/<!-- -->/g, '');
   const line = /data-testid="tc-play-line" data-t="(\d+)"/.exec(h), cur = /data-cursor="(\d+)"/.exec(h);
