@@ -4,6 +4,7 @@ import { solveCPM } from '../../engine/engine.js';
 import { DEMO, demoInputs, isoToUtc } from './demo.js';
 import { loadInputs, saveInputs, emptyInputs, priceProject } from './costs.js';
 import { createStore } from '../../projects/store.js';
+import { contractSelector } from '../forensics/eot.js';
 import { optionsFor } from './crash.js';
 
 const DAY = 86400000;
@@ -40,6 +41,14 @@ function persistSetup(base, inputs, opts) {
   const saved = saveInputs(base.projectId, base.rev, inputs, { ...opts, before: inputsFor(base), write: false });
   records().saveRecord(base.cid, SETUP, { ...saved, id: 1 }, { carry: true });
   return saved;
+}
+/** Main contract milestone for the time–cost screens: the setup's main row, else the EoT register's governing
+ *  milestone through the read-only selector; null = "Contract date not set" (no date is assumed). */
+export function mainMilestone(inputs, reg, finishId) {
+  const m = ((inputs && inputs.contract) || []).find(c => c.main);
+  if (m) return m;
+  const g = contractSelector(reg, finishId).milestone;
+  return g ? { id: g.id, name: g.name, act: g.act, contractDate: g.contract, ldDate: g.ld, main: true, fromRegister: true } : null;
 }
 /** Crash slopes from Project setup for the agent's least-cost tool: one {id, maxCutWd, slope} per activity. */
 // ponytail: multi-segment options average into one slope per activity; feed crashModel instead if step costs matter.

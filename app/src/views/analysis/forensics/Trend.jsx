@@ -81,7 +81,8 @@ export default function Trend({ ctx }) {
     if (ctx.isDemo) return TREND;
     if (!revs.length) return null;
     const c = contractSelector(loadRegister(key), finishActivity(revs[revs.length - 1]));
-    try { return trendSeries(revs, c.cpliDate); } catch { return null; }
+    // no contract date → CPLI and TF are not computed (never against an assumed date)
+    try { const t = trendSeries(revs, c.cpliDate); return c.cpliDate ? t : { ...t, contract: null, points: t.points.map(p => ({ ...p, cpli: null, tf: null })) }; } catch { return null; }
   }, [ctx.isDemo, revs, key]);
   const [pick, setPick] = useState(null);
   if (!ctx.isDemo && loading) return <div className="fx"><div className="panel" style={{ padding: 14 }}><span className="cap">{tr('forensics.loading_revisions')}</span></div></div>;
@@ -106,7 +107,7 @@ export default function Trend({ ctx }) {
         {[
           ['SPI(t)', f2(s.spit), sel > 0 && s.spit != null && P[sel - 1].spit != null ? tr('forensics.tile_vs_prev', { v: sgn(Math.round((s.spit - P[sel - 1].spit) * 100) / 100) }) : tr('forensics.earned_schedule_1_00_on_plan'), s.spit != null && s.spit < 1],
           ['BEI', f2(s.bei), tr('forensics.tile_actual_of_planned', { a: s.actual, p: s.planned }), s.bei != null && s.bei < 1],
-          ['CPLI', f2(s.cpli), tr('forensics.tile_contract', { d: dm(t.contract) }), s.cpli < 1],
+          ['CPLI', f2(s.cpli), t.contract ? tr('forensics.tile_contract', { d: dm(t.contract) }) : tr('forensics.contract_date_not_set'), s.cpli != null && s.cpli < 1],
           [tr('forensics.forecast_finish'), dm(s.finish), tr('forensics.tile_vs_baseline', { v: sgn(s.dFinish) }), s.dFinish > 0],
           [tr('forensics.tile_critical'), String(s.critical), tr('forensics.tile_volatility', { v: pct(s.volatility) }), false],
         ].map(([k, v, d, bad]) => <div key={k} className="kpi" style={{ flex: '1 1 120px' }}><div className="k">{k}</div><div className="v" style={{ color: bad ? UP : undefined }}>{v}</div><div className="d">{d}</div></div>)}
