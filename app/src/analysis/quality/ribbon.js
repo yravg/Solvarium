@@ -103,6 +103,36 @@ export function buildRibbon(s, scheme, { axis = 'wbs', startDate, rev, revs } = 
   return { axis, cols, rows, scores, total, reading: reading(cols, rows, scores, axis) };
 }
 
+/** Display order of the metric rows (indices into rows): by = null keeps the scheme order, 'code' sorts by code,
+ * 'total' or a column index puts the worst result there first (fail, warn, pass, then n/c), heaviest count first. */
+const RANK = { fail: 0, warn: 1, pass: 2 };
+export function ribbonOrder(rows, by) {
+  const idx = rows.map((_, i) => i);
+  if (by == null) return idx;
+  if (by === 'code') return idx.sort((a, b) => String(rows[a].def.code).localeCompare(String(rows[b].def.code)));
+  const cell = i => (by === 'total' ? rows[i].total : rows[i].cells[by]) || {};
+  return idx.sort((a, b) => (RANK[cell(a).result] ?? 3) - (RANK[cell(b).result] ?? 3) || (cell(b).num ?? -1) - (cell(a).num ?? -1) || a - b);
+}
+
+/** CSV of the ribbon as shown: one row per metric, one column per axis node plus Project, then the scores. */
+export function ribbonCsv(m, order = ribbonOrder(m.rows, null)) {
+  const q = v => { const t = v == null ? '' : String(v); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  const txt = c => (c ? (c.result && c.result !== 'empty' && c.text !== c.result ? c.result + ' ' : '') + (c.text ?? '') : '');
+  return [['Metric', 'Name', ...m.cols.map(c => c.lbl), 'Project'], ...order.map(i => m.rows[i]).map(r => [r.def.code, r.def.name, ...r.cells.map(txt), txt(r.total)]),
+    ['Score', 'pass share %', ...m.scores.map(x => x.score), m.total.score]].map(r => r.map(q).join(',')).join('\r\n') + '\r\n';
+}
+
+/** Markdown of the ribbon: the table, then the two reading lines when present. */
+export function ribbonMarkdown(m, { name = '', rev = '', axis = m.axis || 'wbs' } = {}, order = ribbonOrder(m.rows, null)) {
+  const e = t => String(t == null ? '—' : t).replace(/\|/g, '\\|');
+  const txt = c => (!c || c.result === 'empty' ? '—' : e((c.result && c.text !== c.result ? c.result + ' ' : '') + (c.text ?? '')));
+  return [`# Ribbon · ${name}${rev ? ' ' + rev : ''}`, '', `Axis: ${axis}`, '',
+    `| Metric | ${m.cols.map(c => e(c.lbl)).join(' | ')} | Project |`, `|---|${m.cols.map(() => '---').join('|')}|---|`,
+    ...order.map(i => m.rows[i]).map(r => `| ${e(r.def.code)} ${e(r.def.name)} | ${r.cells.map(txt).join(' | ')} | ${txt(r.total)} |`),
+    `| **Score** | ${m.scores.map(x => (x.score == null ? '—' : x.score)).join(' | ')} | ${m.total.score == null ? '—' : m.total.score} |`, '',
+    ...(m.reading ? [m.reading.across, m.reading.down, ''] : [])].join('\n');
+}
+
 function reading(cols, rows, scores, axis) {
   const node = axis === 'wbs' ? 'WBS nodes' : axis === 'period' ? 'periods' : 'revisions';
   const worst = rows.map(r => ({ r, n: r.cells.filter(c => c.result === 'fail').length })).sort((a, b) => b.n - a.n)[0];
