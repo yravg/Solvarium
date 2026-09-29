@@ -11,6 +11,7 @@ import { MODES_SAMPLE } from './agent/samples/modesSample.js';
 import { createSessions, bucketSessions, agoLabel, providerOf } from './agent/sessions.js';
 import { PRESETS, fillPreset, buildPrompt } from './agent/presets.js';
 import { createLessons, chipNodeIds, buildBrain, localGraph, refsFor } from './agent/brain.js';
+import { pillText } from './agent/mentions.js';
 import { classifyQuery } from './agent/templates.js';
 import { buildProcessingSteps, buildMatchGroups, chatToMarkdown } from './agent/steps.js';
 import {
@@ -3612,6 +3613,8 @@ export default class App extends React.Component {
       setAn: (area, patch) => this.setState(s => { const prev = s.an[area] || {}; return { an: { ...s.an, [area]: { ...prev, ...(typeof patch === 'function' ? patch(prev) : patch) } } }; }),
       toast: (text) => this.toastUndo(text),
       showInGantt: this.showInGantt, pushUpdate: (kind, title, detail) => this.pushUpdate(kind, title, detail),
+      selection: st.selection, select: (id) => this.setState({ selection: id || null }),
+      refAgent: (ids) => this.setState(s => ({ tab: 'agent', menu: null, agent: { ...s.agent, view: 'thread', draft: [String(s.agent.draft || '').trim(), ...ids.map(pillText)].filter(Boolean).join(' ') + ' ', draftRev: s.agent.draftRev + 1 } })),
       store: this.projApi ? { api: this.projApi, rows: st.projRows, open: this.projGo, reload: () => this.projLoad(), openId: c && c.proj ? c.proj.id : null, openCutoffId: c && c.proj ? c.proj.cutoffId : null } : null,
     });
   }
