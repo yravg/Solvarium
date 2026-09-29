@@ -858,6 +858,8 @@ export default {
   'quality.redundant_links': 'Redundant links',
   'quality.reject': 'Reject',
   'quality.reject_all_pending': 'Reject all pending',
+  'quality.accept_all_n': 'Accept all {n}',
+  'quality.reject_all_n': 'Reject all {n}',
   'quality.rejected': 'rejected {v0}',
   'quality.relationships_constraints': 'Relationships & constraints',
   'quality.remove': 'Remove ',
