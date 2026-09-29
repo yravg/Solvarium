@@ -4,7 +4,7 @@ import { BENCHMARK } from '../../../analysis/quality/demo.js';
 import { scheduleOf } from '../../../analysis/quality/schedule.js';
 import { runGuards } from '../../../analysis/quality/integrity.js';
 import { maturity } from '../../../analysis/quality/scorecard.js';
-import { BENCH, SECTORS, CONTRACTORS, THIN, QLABEL, benchValues, entryOf, positionAll, inSet, fmtV, fmtQ, narrative, scoreBands, loadLibrary, saveLibrary, benchMarkdown, demoLibrary, exportLibrary, importLibrary } from '../../../analysis/quality/benchmark.js';
+import { BENCH, SECTORS, CONTRACTORS, THIN, QLABEL, benchValues, entryOf, positionAll, inSet, fmtV, fmtQ, narrative, scoreBands, loadLibrary, saveLibrary, benchMarkdown, demoLibrary, exportLibrary, importLibrary, sameEntry, addOrReplace, retag } from '../../../analysis/quality/benchmark.js';
 import { download } from '../../../analysis/quality/xlsx.js';
 import { tr } from '../../../i18n/index.js';
 
@@ -34,12 +34,32 @@ function Seg({ opts, all, value, onPick }) {
   return <div className="seg" style={{ justifySelf: 'start' }}>{[all, ...opts].map(o => <button key={o} type="button" className={'pill' + ((o === all ? !value : value === o) ? ' on' : '')} onClick={() => onPick(o === all ? null : o)}>{o}</button>)}</div>;
 }
 
+// Sector + contractor picker, used by the add form and the tag editor.
+function TagForm({ init, label, onSave, onCancel, saveText, testid }) {
+  const [t, setT] = useState({ label: init.label || '', sector: init.sector || '', contractor: init.contractor || '' });
+  return (
+    <div data-testid={testid} style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', padding: '6px 0', borderBottom: '1px solid #F0E8D8', fontSize: 11.5 }}>
+      {label ? <input aria-label={tr('quality.bench_entry_label')} value={t.label} onChange={e => setT({ ...t, label: e.target.value })} style={{ fontSize: 11.5, width: 150 }} /> : null}
+      <select aria-label={tr('quality.bench_sector')} value={t.sector} onChange={e => setT({ ...t, sector: e.target.value })} style={{ fontSize: 11 }}>
+        <option value="">{tr('quality.bench_untagged')}</option>{SECTORS.map(x => <option key={x} value={x}>{x}</option>)}</select>
+      <select aria-label={tr('quality.bench_contractor')} value={t.contractor} onChange={e => setT({ ...t, contractor: e.target.value })} style={{ fontSize: 11 }}>
+        <option value="">{tr('quality.bench_untagged')}</option>{CONTRACTORS.map(x => <option key={x} value={x}>{x}</option>)}</select>
+      <button className="btn sm" type="button" disabled={label && !t.label.trim()} onClick={() => onSave({ label: t.label.trim(), sector: t.sector || null, contractor: t.contractor || null })}>{saveText}</button>
+      <button className="btn ghost sm" type="button" onClick={onCancel}>{tr('quality.bench_cancel')}</button>
+    </div>
+  );
+}
+
 export default function Benchmark({ ctx }) {
   const demo = ctx.isDemo;
   const [lib, setLib] = useState(() => (demo ? demoLibrary() : loadLibrary(store())));
   const [filter, setFilter] = useState(demo ? BENCHMARK.filter : { sector: null, contractor: null });
   const [runN, setRunN] = useState(0);
   const [more, setMore] = useState(false);
+  const [adding, setAdding] = useState(false); // add form open
+  const [clash, setClash] = useState(null); // { e, old }: same label + revision already stored
+  const [tagging, setTagging] = useState(null); // entry id whose tags are being edited
+  const [delId, setDelId] = useState(null); // entry id waiting for delete confirmation
   const fileRef = useRef(null);
   const setAndSave = next => { setLib(next); if (!demo && !saveLibrary(store(), next)) ctx.toast(tr('quality.browser_storage_blocked_library_kept')); };
 
@@ -75,12 +95,24 @@ export default function Benchmark({ ctx }) {
   })();
 
   const pick = (k, v) => { if (demo) return ctx.toast(tr('quality.demo_project_comparison_sets_filter_on')); setFilter(f => ({ ...f, [k]: v })); };
-  const remove = id => { if (demo) return ctx.toast(tr('quality.demo_library_remove_entries_from_your')); setAndSave(lib.filter(e => e.id !== id)); ctx.toast(tr('quality.removed_its_values_leave_every_quartile')); };
+  const remove = id => { if (demo) return ctx.toast(tr('quality.demo_library_remove_entries_from_your')); setDelId(null); setAndSave(lib.filter(e => e.id !== id)); ctx.toast(tr('quality.removed_its_values_leave_every_quartile')); };
   const addRev = () => {
     if (demo) return ctx.toast(tr('quality.demo_project_add_revisions_from_your'));
-    const e = entryOf(cur.s, { label: ctx.meta.name, rev: ctx.meta.rev, sector: filter.sector, contractor: filter.contractor });
-    setAndSave([...lib, e]); ctx.toast(tr('quality.added_derived_values_only', { rev: ctx.meta.rev }));
+    setAdding(true);
   };
+  const submitAdd = (t) => {
+    const e = entryOf(cur.s, { label: t.label, rev: ctx.meta.rev, sector: t.sector, contractor: t.contractor });
+    setAdding(false);
+    const old = sameEntry(lib, e.label, e.rev);
+    if (old) return setClash({ e, old });
+    setAndSave(addOrReplace(lib, e)); ctx.toast(tr('quality.added_derived_values_only', { rev: ctx.meta.rev }));
+  };
+  const resolveClash = (how) => {
+    const c = clash; setClash(null);
+    if (how === 'replace') { setAndSave(addOrReplace(lib, c.e, c.old.id)); ctx.toast(tr('quality.bench_replaced', { label: c.e.label, rev: c.e.rev })); }
+    else if (how === 'new') { setAndSave(addOrReplace(lib, c.e)); ctx.toast(tr('quality.added_derived_values_only', { rev: c.e.rev })); }
+  };
+  const saveTags = (id, t) => { setTagging(null); setAndSave(retag(lib, id, t)); };
   const seed = () => { setAndSave([...lib, ...demoLibrary()]); ctx.toast(tr('quality.demo_library_loaded_22_synthetic_entries')); };
   const exportLib = () => download('benchmark-library.json', exportLibrary(lib), 'application/json');
   const importLib = e => {
@@ -171,15 +203,32 @@ export default function Benchmark({ ctx }) {
           </div>
           <div style={{ padding: '6px 14px 0', display: 'flex', flexDirection: 'column', overflow: 'auto', minHeight: 0 }}>
             <div style={{ display: 'grid', gridTemplateColumns: LCOLS, gap: 8, alignItems: 'center', height: 22, borderBottom: '1px solid #EAE0CC' }}><span /><span className="th">{tr('quality.entry')}</span><span className="th">{tr('quality.tags')}</span><span className="th">{tr('quality.score')}</span><span /></div>
+            {adding ? <TagForm init={{ label: ctx.meta.name, sector: filter.sector, contractor: filter.contractor }} label saveText={tr('quality.add_revision')} testid="bench-add-form" onSave={submitAdd} onCancel={() => setAdding(false)} /> : null}
+            {clash ? (
+              <div role="alertdialog" data-testid="bench-replace" style={{ padding: '6px 8px', margin: '6px 0', border: '1px solid #E3CD98', borderRadius: 6, background: '#F8F0DC', fontSize: 11.5, display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                <span>{tr('quality.bench_replace_prompt', { label: clash.e.label, rev: clash.e.rev, added: dmy(clash.old.added) })}</span>
+                <button className="btn sm" type="button" onClick={() => resolveClash('replace')}>{tr('quality.bench_replace')}</button>
+                <button className="btn ghost sm" type="button" onClick={() => resolveClash('new')}>{tr('quality.bench_add_as_new')}</button>
+                <button className="btn ghost sm" type="button" onClick={() => resolveClash(null)}>{tr('quality.bench_cancel')}</button>
+              </div>
+            ) : null}
             {shown.map(e => {
               const on = inSet(e, filter);
+              if (tagging === e.id) return <TagForm key={e.id} init={e} saveText={tr('quality.bench_save_tags')} testid="bench-tag-form" onSave={t => saveTags(e.id, t)} onCancel={() => setTagging(null)} />;
+              if (delId === e.id) return (
+                <div key={e.id} role="alertdialog" data-testid="bench-delete-confirm" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', minHeight: 30, borderBottom: '1px solid #F0E8D8', fontSize: 11.5 }}>
+                  <span>{tr('quality.bench_delete_prompt', { label: e.label, rev: e.rev })}</span>
+                  <button className="btn sm" type="button" onClick={() => remove(e.id)}>{tr('quality.bench_delete')}</button>
+                  <button className="btn ghost sm" type="button" onClick={() => setDelId(null)}>{tr('quality.bench_cancel')}</button>
+                </div>
+              );
               return (
                 <div key={e.id} style={{ display: 'grid', gridTemplateColumns: LCOLS, gap: 8, alignItems: 'center', height: 30, borderBottom: '1px solid #F0E8D8', fontSize: 12, ...(on ? {} : { color: '#8A8264' }) }} data-testid="bench-entry">
                   <span style={{ width: 8, height: 8, borderRadius: '50%', background: on ? '#2F6B4F' : '#D8CFBC' }} />
                   <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}><b>{e.label}</b> <span className="mono" style={{ fontSize: 10, color: '#8A8264' }}>{e.rev} · {on ? 'added ' + dmy(e.added) : tr('quality.not_in_set')}</span></span>
-                  <span className="mono" style={{ fontSize: 10.5, color: '#5C6B60' }}>{tagTxt(e)}</span>
+                  <span className="mono" role="button" tabIndex={0} title={tr('quality.bench_edit_tags')} data-testid="bench-tags" style={{ fontSize: 10.5, color: '#5C6B60', cursor: 'pointer', textDecoration: 'underline dotted' }} onClick={() => (demo ? ctx.toast(tr('quality.demo_library_remove_entries_from_your')) : setTagging(e.id))}>{tagTxt(e)}</span>
                   <span className="mono" style={{ fontSize: 11 }}>{e.values.score == null ? '—' : Math.round(e.values.score)}</span>
-                  <button className="btn ghost sm" type="button" title={tr('quality.remove_from_the_library')} style={{ padding: '0 5px' }} onClick={() => remove(e.id)}>×</button>
+                  <button className="btn ghost sm" type="button" title={tr('quality.remove_from_the_library')} style={{ padding: '0 5px' }} onClick={() => (demo ? remove(e.id) : setDelId(e.id))}>×</button>
                 </div>
               );
             })}
