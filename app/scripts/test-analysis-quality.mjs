@@ -188,6 +188,20 @@ if (sec('F08/F09 metric library and schemes', 'metrics')) {
     ok(same, `DCMA #${r.no} = ${DCMA_MAP[r.no]} (${r.num}/${r.den} vs ${e.num}/${e.den})`);
   }
   ok(d.rows.filter(r => r.result === 'n/c').length === 0, 'fixture computes all 14');
+  // T-26-07: the 'Validation tab' preset reproduces the Validation tab checks (agent/dcma.js) and its health score.
+  {
+    const { runDcma, dcmaHealthScore } = await import('../src/agent/dcma.js');
+    const riv = buildConstruction(), bent = buildConstruction();
+    bent.activities[4].preds = [...(bent.activities[4].preds || []), { id: bent.activities[1].id, type: 'SS', lag: -2 }];
+    bent.activities[7].dur = 30; bent.activities[9].req = {}; bent.activities[2].preds = [];
+    for (const [label, q] of [['Riverside Depot', riv], ['edited copy', bent], ['with progress', p]]) {
+      const c = solveCPM(q), F = runDcma(q, c), R = runScheme(presetScheme('VALIDATION'), scheduleOf(q, c));
+      const same = F.length === 13 && F.every((f, i) => { const r = R.rows[i]; return r.result === f.status && (f.id === 'dcma-critical-density' ? Math.abs(r.value - f.metric) < 1e-9 : (r.num ?? 0) === f.metric); });
+      ok(same && Math.round(R.composite) === dcmaHealthScore(F), `Validation tab preset on ${label}: 13 checks same count and result, health ${dcmaHealthScore(F)} = ${Math.round(R.composite)}`);
+    }
+    const rt = importScheme(exportScheme(presetScheme('VALIDATION')));
+    ok(rt.custom.length === 13 && Math.round(runScheme(rt, scheduleOf(riv, solveCPM(riv))).composite) === dcmaHealthScore(runDcma(riv, solveCPM(riv))), 'Validation tab preset survives JSON export and import');
+  }
   // A new metric added as data shows up in the scheme run with no code change.
   const custom = { code: 'ZZ1', name: 'Milestones with hard constraints', cat: 'Constraints', scope: 'acts', filter: 'incomplete AND ms AND hard', denominator: null, bands: { pass: 0, warn: 0 }, direction: 'lower' };
   ok(validateDef(custom) === null && validateDef({ ...custom, filter: 'incomplete AND bogus' }) === 'unknown field "bogus"', 'custom definition validates; unknown field named');
