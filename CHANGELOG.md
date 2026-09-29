@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+### Added — analysis suite (Acumen / TimeCostCurve port, F01-F46)
+Spec: `docs/references/acumen-timecost.md`. Every screen renders the Riverside · 30
+demo values from its artboard first and computes from the open project otherwise.
+- Assurance: P6 parity gate on a minute-resolution CPM (Parity, F01/F02); XER
+  write-back (F03); P6 XML and MS Project XML import (F04, `npm run test:xml`);
+  logic guards and DCMA 14 (Quality, F05-F07); 44-metric library with DCMA/GAO/AACE
+  presets (Metrics, F08/F09); health scorecard (F10); ribbon analyzer (F11);
+  cleanse proposals with accept/reject (F19); local benchmark library (F33).
+- Forensics: Compare and milestone history (F12/F13), update windows and
+  half-step (F14/F15), TIA fragnets (F16), trend and forecasting (F17), EoT
+  register with LD dates (F18); Reports > Monthly with control log and workbook (F43).
+- Risk: seeded Monte Carlo in a Web Worker (F24), inputs and correlation (F25/F31),
+  register with 5x5 heatmap (F26), results and criticality paths (F27/F28), LD,
+  standby and weather exposure (F29/F30), cost risk and JCL (F45), scenarios (F32).
+- Time-Cost: Project setup money, contract dates and cost template (F42), crash
+  curve by minimum cut (F20/F21), AON/AOA network (F22), playback with S-curve
+  (F23), acceleration plan and accelerated XER (F44).
+- Reports and Projects: report pack, cited narrative and trace (F37/F38), analysis
+  answers for the agent (F39), seeded demo inputs (F41), portfolio, submittal gate
+  and progress returns (F34-F36), free-plan limits (F46).
+- New suites: `test:parity`, `test:xml`, `test:analysis` (runs the seven
+  `test-analysis-*.mjs` scripts).
+
+### Fixed — integration pass
+- Parity badge in the analysis strip shows rejected and logic-loop files instead
+  of "not checked".
+- Project setup follows the Setup artboard layout (banner on top, A over D left,
+  B over C right).
+- Metric edit card no longer overflows its column; Windows gains the concurrency
+  Export button its artboard draws.
+
+
 ### Added
 - Projects tab "Project folders" shelf: lists every file under the folders in
   `app/library.local.json` (default `AIRL_P6_DIR`) by origin (P6 .xer, Excel,
