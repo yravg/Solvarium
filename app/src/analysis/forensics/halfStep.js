@@ -94,3 +94,23 @@ export function halfStepMd(h, pc) {
   out.push(`> ${h.note}`, '');
   return out.join('\n');
 }
+
+// T-33-03 · Saved half-step analyses: 'halfstep-analysis' records of a Projects-store version (the version the
+// page runs on), carried into each new version so the Past analyses list survives Save version. Newest 200 kept.
+// Record: { id, v: 1, at, baseline: { cid, label, dataDate }, current: { … }, milestones: [ids],
+//   finish: { id, name, a, s, b, progress, revision, total } | null, rows: [same shape], optionsChanged, changes, counts }
+export const HALFSTEP_KIND = 'halfstep-analysis', HALFSTEP_CAP = 200;
+export function halfStepRecord(h, pc, { baselineCid = null, currentCid = null, at = new Date().toISOString() } = {}) {
+  const row = (r) => ({ id: r.id, name: r.name, a: r.a, s: r.s, b: r.b, progress: r.progress, revision: r.revision, total: r.total, finish: !!r.finish });
+  return { v: 1, at, baseline: { cid: baselineCid, label: h.A.label, dataDate: dataDateIso(h.A) }, current: { cid: currentCid, label: h.B.label, dataDate: dataDateIso(h.B) },
+    milestones: h.rows.map(r => r.id), finish: h.finish ? row(h.finish) : null, rows: h.rows.map(row), optionsChanged: h.optionsChanged || null,
+    changes: pc.changes.map(c => ({ ...c })), counts: { ...pc.counts } };
+}
+// store = Projects store (sync record calls). → the stored row; throws on a read-only version or full storage.
+export function saveHalfStep(store, cid, rec) {
+  const row = store.saveRecord(cid, HALFSTEP_KIND, rec, { carry: true });
+  const all = store.loadRecords(cid, HALFSTEP_KIND);
+  for (const old of all.slice(0, Math.max(0, all.length - HALFSTEP_CAP))) store.deleteRecord(cid, HALFSTEP_KIND, old.id);
+  return row;
+}
+export const loadHalfSteps = (store, cid) => store.loadRecords(cid, HALFSTEP_KIND).reverse(); // newest first
