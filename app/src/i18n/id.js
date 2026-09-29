@@ -132,6 +132,7 @@ export default {
   'forensics.export': 'Ekspor',
   'forensics.export_csv_title': 'Unduh sebagai CSV',
   'forensics.export_md_title': 'Unduh sebagai laporan Markdown',
+  'forensics.export_history_md_title': 'Simpan grid milestone, pergeseran terbesar dan matriks snapshot sebagai satu laporan Markdown',
   'forensics.export_workbook': '⤓ Ekspor workbook',
   'forensics.export_xlsx': '⤓ Ekspor .xlsx',
   'forensics.feeds_cpli_time_cost_and_risk_exposure': 'Mengisi CPLI, Waktu–Biaya, dan eksposur Risiko pada',
