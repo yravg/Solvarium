@@ -200,7 +200,7 @@ export default function Network({ ctx }) {
   const reveal = (id) => requestAnimationFrame(() => { const el = box.current && box.current.querySelector('[data-node="' + id + '"],[data-arrow="' + id + '"]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', inline: 'center' }); });
   const search = () => { const hit = findAct(net.proj.activities, q); setMiss(!hit); if (hit) { ctx.setAn('timecost', { sel: hit.id }); if (ctx.select) ctx.select(hit.id); reveal(hit.id); } };
   const crashed = Object.keys(C.cur.cuts).length;
-  if (!net.total) return <div style={{ padding: '10px 14px' }} data-testid="tc-network"><div className="panel" style={{ padding: 14 }} data-testid="tc-net-empty"><span className="cap">{tr('timecost.net_empty')}</span></div></div>;
+  if (!net.total) return <div style={{ padding: '10px 14px' }} data-testid="tc-network"><div className="panel" style={{ padding: 14 }} data-testid="tc-net-empty"><span className="cap">{tr('timecost.net_empty')}</span></div><Playback ctx={ctx} C={C} net={net} /></div>;
   const resName = new Map((net.proj.resources || []).map(r => [r.id, r.name || r.id]));
   const crew = a ? Object.entries(a.req || {}).filter(([, n]) => n > 0).map(([r, n]) => n + '× ' + (resName.get(r) || r)).join(', ') : '';
   const succs = a ? net.proj.activities.filter(x => (x.preds || []).some(p => p.id === a.id)).map(x => x.id).join(', ') : '';
