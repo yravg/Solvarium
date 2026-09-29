@@ -296,6 +296,7 @@ export default {
   'forensics.past_saved': 'Saved',
   'forensics.past_save': 'Save analysis',
   'forensics.past_save_failed': 'Could not save the analysis: {msg}',
+  'forensics.register_save_failed': 'Could not save the register: {msg}',
   'forensics.fragnet_invalid': 'Fragnet not inserted: {msg}',
   'forensics.s_curve': 'S-curve',
   'forensics.save_a_second_version_of_this_project': 'Save a second version of this project (Projects → Save version) to compare two revisions.',

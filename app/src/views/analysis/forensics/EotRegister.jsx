@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import './forensics.css';
 import { fxCaption } from './Compare.jsx';
 import { usePrepped, projectKey } from './useRevisions.js';
-import { ldDate, claimStatus, wdBetweenIso, loadRegister, saveRegister, blankRegister, eotRows, withNoticeDefault, noticeDeadlines } from '../../../analysis/forensics/eot.js';
+import { ldDate, claimStatus, wdBetweenIso, loadRegister, saveRegisterResult, blankRegister, eotRows, withNoticeDefault, noticeDeadlines } from '../../../analysis/forensics/eot.js';
 import { writeXlsx, download, rowsCsv, rowsMd } from '../../../analysis/forensics/xlsx.js';
 import { dmy, dm, fin, wdDiff, finishIso, milestoneIds, dataDateIso } from '../../../analysis/forensics/rev.js';
 import { loadEvents } from '../../../analysis/forensics/tia.js';
@@ -85,7 +85,15 @@ export function EotPanel({ ctx, reg, fc, last, onEdit, onExport }) {
 export function useRegister(ctx) {
   const key = projectKey(ctx);
   const [reg, setReg] = useState(() => (ctx.isDemo ? EOT_REGISTER : loadRegister(key) || blankRegister()));
-  const save = (r) => { setReg(r); if (!ctx.isDemo && !saveRegister(key, r)) ctx.toast(tr('forensics.could_not_save_the_register_in_this')); };
+  // T-36-08 · saves go to the open Projects-store version (eot.js); a refused save (storage full, read-only
+  // project) keeps the stored register and says why, and the screen shows what is stored.
+  const save = (r) => {
+    if (ctx.isDemo) { setReg(r); return; }
+    const res = saveRegisterResult(key, r);
+    if (res.ok) { setReg(r); return; }
+    setReg(loadRegister(key) || blankRegister());
+    ctx.toast(tr('forensics.register_save_failed', { msg: res.error }));
+  };
   return [reg, save];
 }
 export const exportRegister = (reg, fmt = 'xlsx', name = 'eot-register') => {

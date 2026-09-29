@@ -296,6 +296,7 @@ export default {
   'forensics.past_saved': 'Disimpan',
   'forensics.past_save': 'Simpan analisis',
   'forensics.past_save_failed': 'Analisis tidak dapat disimpan: {msg}',
+  'forensics.register_save_failed': 'Register tidak dapat disimpan: {msg}',
   'forensics.fragnet_invalid': 'Fragnet tidak disisipkan: {msg}',
   'forensics.s_curve': 'Kurva S',
   'forensics.save_a_second_version_of_this_project': 'Simpan versi kedua proyek ini (Proyek → Simpan versi) untuk membandingkan dua revisi.',
