@@ -3,7 +3,7 @@ import { simulate } from '../../../analysis/risk/mc.js';
 import { fnv1a } from '../../../analysis/risk/fingerprint.js';
 import { scenarioStoreKey, listScenarios, writeScenarios } from '../../../analysis/risk/scenarios.js';
 import { DEMO_REGISTER, DEMO_ACT_MAP, DEMO_RUN } from '../../../analysis/risk/demo.js';
-import { convergence } from '../../../analysis/risk/sensitivity.js';
+import { convergence, staleReason, resultsStore } from '../../../analysis/risk/sensitivity.js';
 import { tr } from '../../../i18n/index.js';
 import { baseOf, inputsFor, mainMilestone, records } from '../../../analysis/timecost/model.js';
 import { registerStore } from '../../../analysis/risk/register.js';
@@ -140,11 +140,14 @@ export function scheduleSig(project) {
   if (!s) { s = fnv1a(JSON.stringify(project.activities.map(a => [a.id, a.dur, a.remain, a.status, a.cal, a.preds]))); sigs.set(project, s); }
   return s;
 }
-// A result is stale when the schedule or the revision changed since its run.
+const costSig = cost => (cost ? fnv1a(JSON.stringify(cost)) : null);
+const openCid = ctx => (ctx.isDemo ? null : baseOf(ctx).cid);
+// A result is stale when the project version, the schedule, the revision or the cost inputs changed since its run.
 export function isStale(ctx, res) {
   const s = res && res.stamp;
   if (!s) return false;
-  return !!((s.sched && ctx.project && s.sched !== scheduleSig(ctx.project)) || (s.rev && ctx.meta && s.rev !== ctx.meta.rev));
+  if (s.rev && ctx.meta && s.rev !== ctx.meta.rev) return true;
+  return !!staleReason(s, { cid: openCid(ctx), sched: ctx.project ? scheduleSig(ctx.project) : null, cost: costSig(riskState(ctx).cost) });
 }
 export function startRun(ctx, mode) {
   const st = riskState(ctx);
@@ -153,11 +156,15 @@ export function startRun(ctx, mode) {
   const month0 = dayDate(ctx.startDate, 0).getUTCMonth();
   if (cfg.weather) cfg.weather = { ...cfg.weather, day0Month: month0 };
   const opts = { iterations: st.iterations, seed: st.seed, rc: st.rc };
-  const stamp = { iterations: st.iterations, seed: st.seed, mode, rc: st.rc, parity: ctx.parity.state, rev: ctx.meta.rev, sched: scheduleSig(ctx.project), at: new Date().toISOString(), weatherRefused: st.weather && !st.weather.monthly ? tr('risk.no_hindcast_dataset') : (!st.weather ? tr('risk.no_hindcast_dataset') : null), contract: st.contract, costDemo: !!(st.cost && st.cost.demoValue) };
+  const stamp = { iterations: st.iterations, seed: st.seed, mode, rc: st.rc, parity: ctx.parity.state, rev: ctx.meta.rev, cid: openCid(ctx), sched: scheduleSig(ctx.project), cost: costSig(st.cost), at: new Date().toISOString(), weatherRefused: st.weather && !st.weather.monthly ? tr('risk.no_hindcast_dataset') : (!st.weather ? tr('risk.no_hindcast_dataset') : null), contract: st.contract, costDemo: !!(st.cost && st.cost.demoValue) };
   const key = mode === 'post' ? 'resultPost' : 'result';
   // keep the analyst data that produced the run, so demo defaults become explicit state
   const keep = { inputs: st.inputs, register: st.register, weather: st.weather, contract: st.contract, cost: st.cost };
-  const finish = (result) => ctx.setAn('risk', { ...keep, [key]: { ...result, stamp }, running: null, mode });
+  const finish = (result) => {
+    ctx.setAn('risk', { ...keep, [key]: { ...result, stamp }, running: null, mode });
+    // keep the run's confidence and criticality records on the open Projects-store version
+    if (stamp.cid && result.ok) try { resultsStore(records(), stamp.cid).save(result, stamp, { dataDate: ctx.project.dataDate ?? null }); } catch { /* read-only version: session only */ }
+  };
   if (worker) worker.terminate();
   if (typeof Worker === 'undefined') { finish(simulate(portable(ctx.project), cfg, opts)); return; }
   worker = new Worker(new URL('../../../analysis/risk/mc.worker.js', import.meta.url), { type: 'module' });
