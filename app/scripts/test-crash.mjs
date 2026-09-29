@@ -134,5 +134,12 @@ console.log('crash data template download (T-37-08)');
   ok(r.errors.some(e => /Crash_Options row 3: days_saved 9/.test(e)) && r.errors.some(e => /Crash_Options row 4: option_id missing or duplicate/.test(e)), 'bad rows in a filled template are refused with their row numbers');
 }
 
+{ // T-40-02: Data tab crash cells, inline messages
+  const { dataCrashError: ce } = await import('../src/crash/validate.js');
+  ok(ce({ crashCut: '', crashCost: '' }, 5) === '' && ce({ crashCut: '2', crashCost: '1500' }, 5) === '', 'empty or valid crash cells pass');
+  ok(/both/.test(ce({ crashCut: '2', crashCost: '' }, 5)) && /numbers/.test(ce({ crashCut: 'x', crashCost: '10' }, 5)) && /numbers/.test(ce({ crashCut: '1', crashCost: '-3' }, 5)), 'half-filled, non-numeric and negative crash cells get a message');
+  ok(/more than the duration \(5\)/.test(ce({ crashCut: '6', crashCost: '10' }, 5)), 'a max cut over the duration names the duration');
+}
+
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');
 process.exit(fails ? 1 : 0);

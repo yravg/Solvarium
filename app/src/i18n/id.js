@@ -2325,4 +2325,11 @@ export default {
   'data.contract_tip': "Centang untuk menandai milestone ini sebagai milestone kontrak dan isi tanggal kontraknya. Jendela pembaruan melacak erosi float-nya.",
   'data.contract_not_milestone': "hanya milestone (durasi 0) yang bisa menjadi milestone kontrak",
   'data.contract_date_required': "milestone kontrak memerlukan tanggal kontrak (YYYY-MM-DD)",
+  'data.crash_cut_head': "CRASH MAKS",
+  'data.crash_cost_head': "BIAYA CRASH/H",
+  'data.crash_tip': "Data crash: jumlah hari kerja terbanyak yang bisa dipangkas dari aktivitas ini, dan biaya tambahan per hari yang dipangkas. Kosongkan keduanya jika tidak bisa di-crash.",
+  'data.crash_need_both': "data crash memerlukan pemangkasan maks dan biaya crash per hari",
+  'data.crash_invalid': "pemangkasan maks dan biaya crash harus angka, 0 atau lebih",
+  'data.crash_cut_over_dur': "pemangkasan crash maks melebihi durasi ({dur})",
+  'data.indirect_rate': "Tarif tidak langsung (biaya terkait waktu) /{unit}",
 };
