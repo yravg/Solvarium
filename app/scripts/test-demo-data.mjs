@@ -8,7 +8,8 @@ import { fileURLToPath } from 'url';
 import * as E from '../src/engine/engine.js';
 import { RIVERSIDE } from '../src/analysis/demo/riverside.js';
 import { generateDemoInputs, inputsFor, inputLabel, DEMO_TAG, SETUP_TAG, PARITY_PRECONDITIONS } from '../src/analysis/reports/demoInputs.js';
-import { INPUT_KINDS, toRecords, fromRecords } from '../src/analysis/reports/demoStore.js';
+import { INPUT_KINDS, toRecords, fromRecords, kindOf, saveDemoInputs, loadDemoInputs, isConstructionDemo } from '../src/analysis/reports/demoStore.js';
+import { createStore } from '../src/projects/store.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -39,6 +40,25 @@ ok(INPUT_KINDS.every(k => Array.isArray(recs[k]) && recs[k].length > 0 && recs[k
 const flat = (x, out = []) => { if (x && typeof x === 'object') { if ('value' in x && 'unit' in x) out.push(x); else Object.values(x).forEach(v => flat(v, out)); } return out; };
 ok(flat(recs).length > 0 && flat(recs).every(v => v.demo === true), 'every stored value keeps its demo flag (' + flat(recs).length + ')');
 ok(JSON.stringify(fromRecords(JSON.parse(JSON.stringify(recs)))) === JSON.stringify(g1) && fromRecords({}) === null, 'stored rows read back to the generated inputs; nothing stored reads null');
+
+console.log('store API (T-22-09)');
+{
+  const m = new Map(), api = createStore({ E, storage: { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) } });
+  const demo = await api.createProject({ from_template: 'demo-riv' }), tut = await api.createProject({ from_template: 'tutorial' });
+  const real = await api.createProject({ project: E.datasets.construction(), code: 'REAL', name: 'Real depot' });
+  const dc = demo.cutoffs[0].id, rc = real.cutoffs[0].id;
+  ok(isConstructionDemo(demo) && isConstructionDemo(tut) && !isConstructionDemo(real), 'the Riverside demo clone and the tutorial count as the construction demo; an imported project does not');
+  saveDemoInputs(api, demo, dc, g1);
+  ok(JSON.stringify(loadDemoInputs(api, dc)) === JSON.stringify(g1), 'saved inputs read back unchanged from the demo version');
+  saveDemoInputs(api, demo, dc, generateDemoInputs(42));
+  ok(INPUT_KINDS.every(k => api.loadRecords(dc, kindOf(k)).length === recs[k].length), 'regenerating with the same seed replaces the rows, no duplicates');
+  let err = ''; try { saveDemoInputs(api, real, rc, g1); } catch (e) { err = e.message; }
+  ok(/only to the construction demo; REAL keeps its inputs "set in project setup"/.test(err) && loadDemoInputs(api, rc) === null && INPUT_KINDS.every(k => api.loadRecords(rc, kindOf(k)).length === 0), 'a real project is refused and gets no row');
+  let err2 = ''; try { saveDemoInputs(api, demo, rc, g1); } catch (e) { err2 = e.message; }
+  ok(/is not part of DEMO-RIV/.test(err2) && api.loadRecords(rc, kindOf('rates')).length === 0, 'a real version id passed with the demo project is refused');
+  const v2 = await api.saveVersion(dc, {});
+  ok(JSON.stringify(loadDemoInputs(api, v2.id)) === JSON.stringify(g1), 'demo inputs carry into the next saved version');
+}
 
 console.log('real-project isolation');
 const real = inputsFor({ isDemo: false });
