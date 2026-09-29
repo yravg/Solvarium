@@ -1,13 +1,157 @@
-import React from 'react';
-import Preview from '../Preview.jsx';
+import React, { useMemo } from 'react';
+import { aon, aoa } from '../../../analysis/timecost/network.js';
+import { drivingNet } from '../../../analysis/timecost/crash.js';
+import { idxDate } from '../../../analysis/timecost/model.js';
+import { useCrash } from './useCrash.js';
+import Playback from './Playback.jsx';
 
-// Logic network (F22) — not built yet: preview only.
-export function NetworkPreview() {
+// Time–Cost · Network (F22): time-scaled logic network, activity-on-node by default, AOA toggle.
+// Shows the current crash state; the selection lives in ctx.an.timecost.sel so it survives AON ⇄ AOA and tab switches.
+const RED = '#D9482B', INK = '#14332C', MUTED = '#8A8264';
+
+function useNet(ctx, C, only) {
+  const { cur, model } = C;
+  return useMemo(() => {
+    const p = cur.m.p, res = cur.m.res;
+    const drv = model.endId ? drivingNet(p, res, model.endId).acts : new Set();
+    let proj = p;
+    if (only) {
+      const keep = new Set(drv);
+      for (const a of p.activities) if (drv.has(a.id)) for (const q of a.preds || []) if (p.activities.find(x => x.id === q.id && x.status !== 'Complete')) keep.add(q.id);
+      proj = { ...p, activities: p.activities.filter(a => keep.has(a.id) && a.status !== 'Complete').map(a => ({ ...a, preds: (a.preds || []).filter(q => keep.has(q.id)) })) };
+    }
+    const xs = proj.activities.flatMap(a => [res.S[a.id], res.F[a.id]]);
+    const t0 = Math.min(p.dataDate | 0, ...xs), t1 = Math.max(...xs, t0 + 1);
+    const PX = only ? Math.max(4, 470 / (t1 - t0 + 2)) : Math.max(12, Math.min(26, 1400 / (t1 - t0 + 2)));
+    return { proj, res, drv, PX, t0, t1, on: aon(proj, res, drv, Math.ceil((only ? 38 : 44) / PX)), oa: aoa(proj, res, drv), total: p.activities.length };
+  }, [cur, model, only]);
+}
+
+function Graph({ ctx, net, mode, height, compact, day0 }) {
+  const sel = ctx.an.timecost && ctx.an.timecost.sel;
+  const pick = (id) => ctx.setAn('timecost', { sel: id });
+  const { on, oa, proj } = net;
+  const DD = proj.dataDate | 0;
+  const { t0, t1, PX } = net;
+  const LANE = compact ? 40 : 44, TOP = 28;
+  const W = Math.round((t1 - t0 + 2) * PX + 40);
+  const x = (t) => 20 + (t - t0) * PX;
+  const H = height || TOP + (Math.max(on.lanes, 1)) * LANE + 30;
+  const lane = new Map(on.nodes.map(n => [n.id, n.lane]));
+  const y = (l) => TOP + l * LANE + 14;
+  const ticks = []; const every = Math.max(1, Math.ceil(60 / PX / 7)) * 7;
+  for (let t = t0; t <= t1; t += every) ticks.push(t);
+  const axis = <g>{ticks.map(t => <g key={t}><line x1={x(t)} y1={14} x2={x(t)} y2={H - 16} stroke="#EFE6D4" /><text x={x(t) + 2} y={H - 4} fontSize="9" fill={MUTED}>{idxDate(day0, t, { short: true, time: false })}</text></g>)}
+    {DD > t0 - 1 && <><line x1={x(DD)} y1={10} x2={x(DD)} y2={H - 16} stroke={RED} strokeDasharray="3 3" /><text x={x(DD) + 3} y={10} fontSize="9" fill="#B23A20">data date</text></>}</g>;
+  const arrowHead = (id, color) => <marker id={id} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill={color} /></marker>;
+
+  if (mode === 'aoa') {
+    // event lane: the lane of the first arrow leaving it, else of an arrow entering it
+    const evLane = new Map();
+    for (const a of oa.arrows) if (!evLane.has(a.from)) evLane.set(a.from, lane.get(a.id));
+    for (const a of oa.arrows) if (!evLane.has(a.to)) evLane.set(a.to, lane.get(a.id));
+    for (const e of oa.events) if (!evLane.has(e.n)) evLane.set(e.n, 0);
+    const ev = new Map(oa.events.map(e => [e.n, { x: x(Math.max(t0, e.t)), y: y(evLane.get(e.n)) }]));
+    const path = (a, b) => (Math.abs(a.y - b.y) < 1 ? `M${a.x + 10},${a.y} L${b.x - 11},${b.y}` : `M${a.x},${a.y + (b.y > a.y ? 10 : -10)} L${a.x},${b.y} L${b.x - 11},${b.y}`);
+    return (
+      <svg width={W} height={H} style={{ display: 'block', fontFamily: "'IBM Plex Mono', monospace" }} data-testid="tc-aoa">
+        <defs>{arrowHead('ar-r', RED)}{arrowHead('ar-k', INK)}{arrowHead('ar-m', MUTED)}</defs>
+        {axis}
+        {oa.dummies.map((d, i) => { const a = ev.get(d.from), b = ev.get(d.to); return <g key={'d' + i}><path d={path(a, b)} fill="none" stroke={MUTED} strokeWidth="1.5" strokeDasharray="4 3" markerEnd="url(#ar-m)" data-dummy="1" />{d.label && <text x={(a.x + b.x) / 2} y={b.y - 4} fontSize="9" fill={MUTED} textAnchor="middle">{d.label}</text>}</g>; })}
+        {oa.arrows.map(a => {
+          const A = ev.get(a.from), B = ev.get(a.to), s = sel === a.id, c = a.done ? '#B3A88C' : a.crit ? RED : INK;
+          return (
+            <g key={a.id} onClick={() => pick(a.id)} style={{ cursor: 'pointer' }} data-arrow={a.id}>
+              <path d={path(A, B)} fill="none" stroke="transparent" strokeWidth="10" />
+              <path d={path(A, B)} fill="none" stroke={c} strokeWidth={s ? 4 : 2} markerEnd={a.crit ? 'url(#ar-r)' : 'url(#ar-k)'} style={s ? { filter: 'drop-shadow(0 0 3px rgba(217,72,43,.5))' } : null} />
+              <text x={(Math.min(A.x, B.x) + B.x) / 2 + (Math.abs(A.y - B.y) < 1 ? 0 : 6)} y={B.y - 6} fontSize="9.5" textAnchor="middle" fill={a.crit ? '#B23A20' : '#3E4B41'} fontWeight={s ? 700 : 400}>{a.id}{!compact && Math.abs(B.x - A.x) > 150 ? ' ' + short(a.name) : ''}</text><title>{a.id} {a.name}</title>
+            </g>);
+        })}
+        {oa.events.map(e => { const p = ev.get(e.n); return <g key={e.n}><circle cx={p.x} cy={p.y} r="10" fill="#FBF7EE" stroke={e.n === oa.dataDateEvent ? RED : INK} strokeWidth="1.5" /><text x={p.x} y={p.y + 3.5} fontSize="9.5" fontWeight="600" textAnchor="middle" fill={INK}>{e.n}</text></g>; })}
+      </svg>);
+  }
+  const node = new Map(on.nodes.map(n => [n.id, n]));
   return (
-    <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
-      <div className="ph"><span className="lbl">Logic network</span><div style={{ flexGrow: 1 }} /><span className="tag warn"><span className="dot" />preview</span></div>
+    <svg width={W} height={H} style={{ display: 'block', fontFamily: "'IBM Plex Mono', monospace" }} data-testid="tc-aon">
+      <defs>{arrowHead('an-r', RED)}{arrowHead('an-k', MUTED)}</defs>
+      {axis}
+      {on.links.map((l, i) => {
+        const a = node.get(l.from), b = node.get(l.to); if (!a || !b) return null;
+        const ax = l.type[0] === 'S' ? x(a.x0) : x(a.x1) + (a.ms ? 5 : 0), bx = l.type[1] === 'S' ? x(b.x0) - (b.ms ? 5 : 0) : x(b.x1);
+        const ay = y(a.lane), by = y(b.lane), mx = Math.max(ax + 4, Math.min(bx - 4, (ax + bx) / 2));
+        return <g key={i}><path d={`M${ax},${ay} L${mx},${ay} L${mx},${by} L${bx - 1},${by}`} fill="none" stroke={l.crit ? RED : '#B3A88C'} strokeWidth={l.crit ? 1.5 : 1} markerEnd={l.crit ? 'url(#an-r)' : 'url(#an-k)'} strokeDasharray={l.lag < 0 ? '3 2' : null} />
+          {(l.lag || l.type !== 'FS') && !compact ? <text x={mx + 3} y={(ay + by) / 2} fontSize="8.5" fill={MUTED}>{l.type}{l.lag ? (l.lag > 0 ? '+' : '') + l.lag : ''}</text> : null}</g>;
+      })}
+      {on.nodes.map(n => {
+        const s = sel === n.id, c = n.done ? '#D8CDB8' : n.crit ? RED : INK;
+        return (
+          <g key={n.id} onClick={() => pick(n.id)} style={{ cursor: 'pointer' }} data-node={n.id}>
+            {n.ms ? <path d={`M${x(n.x0)},${y(n.lane) - 6} l6,6 l-6,6 l-6,-6 z`} fill={c} />
+              : <rect x={x(n.x0)} y={y(n.lane) - 6} width={Math.max(4, x(n.x1) - x(n.x0))} height={12} rx="3" fill={n.done ? '#EFE6D4' : n.crit ? '#FBE3DA' : '#E3EEE6'} stroke={c} strokeWidth={s ? 2.5 : 1.2} />}
+            {s && <rect x={x(n.x0) - 4} y={y(n.lane) - 10} width={Math.max(12, x(n.x1) - x(n.x0)) + 8} height={20} rx="5" fill="none" stroke={RED} strokeWidth="1.5" strokeDasharray="2 2" />}
+            <text x={x(n.x0)} y={y(n.lane) - 10} fontSize="9.5" fill={n.done ? MUTED : n.crit ? '#B23A20' : '#3E4B41'} fontWeight={s ? 700 : 400}>{n.id}{!compact && x(n.x1) - x(n.x0) > 150 ? ' ' + short(n.name) : ''}</text><title>{n.id} {n.name}</title>
+          </g>);
+      })}
+    </svg>);
+}
+const short = (s) => (s && s.length > 16 ? s.slice(0, 15) + '…' : s || '');
+
+function Legend({ mode }) {
+  return (
+    <div className="mono" style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '4px 14px 10px', fontSize: 10, color: '#5C6B60', flexWrap: 'wrap' }}>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><i style={{ width: 14, height: 2, background: RED, display: 'inline-block' }} />critical</span>
+      {mode === 'aoa' ? <><span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><i style={{ width: 14, height: 0, borderTop: '1.5px dashed ' + MUTED, display: 'inline-block' }} />dummy</span><span>events = circles · one arrow per activity</span></>
+        : <span>bars on the time scale · links elbow from finish to start · lags labelled</span>}
     </div>);
 }
-export default function Network({ ctx }) {
-  return <Preview ctx={ctx} board="Time–Cost · logic network (F22)" file="TimeCost.dc.html" />;
+function ModeSeg({ ctx }) {
+  const mode = (ctx.an.timecost && ctx.an.timecost.netMode) || 'aon';
+  return <div className="seg">{['aon', 'aoa'].map(m => <button key={m} type="button" className={'pill' + (mode === m ? ' on' : '')} onClick={() => ctx.setAn('timecost', { netMode: m })} data-testid={'tc-mode-' + m}>{m.toUpperCase()}</button>)}</div>;
 }
+
+/** Compact network card on the Crash sub-tab: the driving path to the end milestone and its direct predecessors. */
+export function NetworkPreview({ ctx, C }) {
+  const net = useNet(ctx, C, true);
+  const mode = (ctx.an.timecost && ctx.an.timecost.netMode) || 'aon';
+  const sel = ctx.an.timecost && ctx.an.timecost.sel;
+  return (
+    <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
+      <div className="ph"><span className="lbl">Logic network</span><span className="cap">preview · {net.proj.activities.length} of {net.total}</span><div style={{ flexGrow: 1 }} /><ModeSeg ctx={ctx} />
+        <button className="btn ghost sm" type="button" onClick={() => ctx.go('timecost', 'network')}>Open ▸</button></div>
+      <div style={{ overflow: 'auto', margin: '8px 14px 0', flex: '1 1 auto', minHeight: 0 }}><Graph ctx={ctx} net={net} mode={mode} compact day0={C.mo.day0} /></div>
+      <div className="mono" style={{ padding: '2px 14px', fontSize: 9.5, color: MUTED }}>{sel ? 'selected ' + sel + ' stays selected across AON ⇄ AOA · ' : ''}data date {C.mo.demo ? '15/10 08:00' : ''} = event {net.oa.dataDateEvent}</div>
+      <Legend mode={mode} />
+    </div>);
+}
+
+export default function Network({ ctx }) {
+  const C = useCrash(ctx);
+  const net = useNet(ctx, C, false);
+  const mode = (ctx.an.timecost && ctx.an.timecost.netMode) || 'aon';
+  const sel = ctx.an.timecost && ctx.an.timecost.sel;
+  const a = sel && net.proj.activities.find(x => x.id === sel);
+  const res = net.res;
+  const crashed = Object.keys(C.cur.cuts).length;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '10px 14px 12px', height: '100%', minHeight: 0, boxSizing: 'border-box' }} data-testid="tc-network">
+      <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden', flex: '1 1 auto' }}>
+        <div className="ph"><span className="lbl">Logic network</span><span className="cap">time-scaled · {net.proj.activities.length} activities · {mode === 'aoa' ? net.oa.events.length + ' events · ' + net.oa.dummies.length + ' dummies' : on(net) + ' links'}{crashed ? ' · current crash state (' + crashed + ' crashed)' : ''}</span><div style={{ flexGrow: 1 }} /><ModeSeg ctx={ctx} /></div>
+        <div style={{ overflow: 'auto', flex: '1 1 auto', minHeight: 0, padding: '6px 8px 0' }}><Graph ctx={ctx} net={net} mode={mode} day0={C.mo.day0} /></div>
+        <Legend mode={mode} />
+      </div>
+      <div className="panel" style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '8px 14px', flex: 'none', fontSize: 11.5, flexWrap: 'wrap' }} data-testid="tc-net-sel">
+        <span className="lbl">Selected</span>
+        {a ? <>
+          <b className="mono">{a.id}</b><span>{a.name}</span>
+          <span className="mono" style={{ fontSize: 10.5 }}>{a.status === 'Complete' ? 'complete' : 'ES ' + idxDate(C.mo.day0, res.S[a.id]) + ' · EF ' + idxDate(C.mo.day0, res.F[a.id], { finish: true })}</span>
+          <span className="mono" style={{ fontSize: 10.5 }}>TF {res.TF[a.id]} d{net.drv.has(a.id) ? ' · driving' : ''}</span>
+          <span className="mono" style={{ fontSize: 10.5, color: '#5C6B60' }}>preds {(a.preds || []).map(p => p.id + ((p.type || 'FS') !== 'FS' ? ' ' + p.type : '') + (p.lag ? (p.lag > 0 ? '+' : '') + p.lag : '')).join(', ') || 'none'}</span>
+          <button className="btn ghost sm" type="button" onClick={() => ctx.setAn('timecost', { sel: null })}>Clear</button>
+        </> : <span className="cap">Click an activity on the network to select it.</span>}
+      </div>
+      <Playback ctx={ctx} C={C} />
+    </div>);
+}
+const on = (net) => net.on.links.length;
+
+Network.caption = (ctx) => <span className="mono" style={{ fontSize: 10.5, color: '#8A8264' }}>{ctx.meta.rev} · DD {ctx.meta.dataDate} · AON default · AOA with dummies · selection shared with the Crash preview</span>;
