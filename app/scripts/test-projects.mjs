@@ -105,5 +105,13 @@ const CATS = {
 for (const [rel, cat] of Object.entries(CATS)) ok(categorize(rel) === cat, rel + ' → ' + cat);
 ok(resolveLibraryFile(0, '../outside.xer') === null && resolveLibraryFile(0, '..') === null && resolveLibraryFile(9, 'a.xer') === null, 'library file paths cannot leave their folder');
 
+console.log('earned schedule and volatility self-tests (T-35-09, also on the Validation tab)');
+{
+  const { trendSelfTests } = await import('../src/analysis/forensics/selftest.js');
+  const T = trendSelfTests();
+  ok(T.length === 4, 'four trend self-tests');
+  for (const t of T) ok(t.pass && typeof t.ms === 'number', t.name + ': expected ' + t.expected + ', got ' + t.got);
+}
+
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');
 process.exit(fails ? 1 : 0);
