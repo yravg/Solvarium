@@ -1,0 +1,55 @@
+// test:tia — time impact analysis with fragnets (F16, MIP 3.6/3.7; Hub T-34-11): the source update never
+// changes, two events on different dates give two windows in date order with a running total, an event
+// before every update is refused, and the same run twice gives the same dates. Engine source untouched.
+import { execFileSync } from 'node:child_process';
+import { ok, done, riverside, rev, edit } from './forensics-fixture.mjs';
+import { prep, finishIso, wdDiff, dataDateIso } from '../src/analysis/forensics/rev.js';
+import * as TIA from '../src/analysis/forensics/tia.js';
+
+const base = riverside();
+const c0 = prep(rev('rev 01', base)).cpm;
+const U1 = rev('Update 1', base);
+const U2 = rev('Update 2', edit(base, (q, A) => {
+  q.dataDate = c0.F.A1020 + 3;
+  Object.assign(A('A1010'), { status: 'Complete', actStart: c0.S.A1010, actFinish: c0.F.A1010 });
+  Object.assign(A('A1020'), { status: 'Complete', actStart: c0.S.A1020, actFinish: c0.F.A1020 });
+}));
+const fragnet = (snet) => ({
+  acts: [{ id: 'F-01', name: 'Design', dur: 20 }, { id: 'F-02', name: 'Fabricate', dur: 60 }, { id: 'F-03', name: 'Install', dur: 20 }],
+  links: [{ from: 'F-01', to: 'F-02' }, { from: 'F-02', to: 'F-03' }],
+  ties: [{ from: 'A1120', to: 'F-03' }, { from: 'F-03', to: 'A1230' }], snet: snet ? { act: 'F-01', iso: snet } : null,
+});
+const lateIso = dataDateIso(prep(U2));
+const EV1 = { id: 'EV-01', title: 'Roof plant platform', date: '2024-07-16', tag: 'employer', fragnet: fragnet('2024-07-16') };
+const EV2 = { id: 'EV-02', title: 'Late drawings', date: lateIso, tag: 'contractor', fragnet: fragnet(null) };
+
+console.log('one event: unimpacted and impacted completion side by side');
+const before = JSON.stringify([U1, U2].map(r => r.project.activities));
+const im = TIA.impact(U1, EV1, ['A1300']);
+ok(im.finish.days > 0 && im.finish.days === wdDiff(prep(U1), im.finish.before, im.finish.after), 'impact at completion: ' + im.finish.before + ' → ' + im.finish.after + ' (' + im.finish.days + ' wd)');
+ok(im.impacted.tia && im.impacted.project.activities.length === U1.project.activities.length + 3, 'the impacted schedule is a separate copy holding the 3 fragnet activities');
+
+console.log('two events: one window per event, in date order, with a running total');
+const run = TIA.tiaRun([U1, U2], [EV2, EV1], ['A1300']);
+ok(run.mip === 'MIP 3.7' && run.rows.map(r => r.ev.id).join() === 'EV-01,EV-02', 'rows in event-date order (given EV-02 first)');
+ok(run.rows[0].into.label === 'Update 1' && run.rows[1].into.label === 'Update 2', 'each event goes into the update before it (' + run.rows.map(r => r.into.label).join(', ') + ')');
+ok(run.rows[1].sum > 0 && run.rows[1].sum === run.rows[0].finish.days + run.rows[1].finish.days, 'running total adds the windows (' + run.rows.map(r => r.sum).join(' → ') + ' wd)');
+ok(run.rows.every(r => r.rows.some(m => m.id === 'A1300')), 'each window reports the chosen milestone');
+const table = TIA.tiaRows(run);
+ok(table.length === 3 && table[1][0].startsWith('W1 Update 1 -> Update 2'), 'results table: header + one row per window');
+ok(JSON.stringify([U1, U2].map(r => r.project.activities)) === before, 'the saved versions are unchanged after the run');
+
+console.log('no update before the event');
+const early = { ...EV1, id: 'EV-00', date: '2024-07-01', fragnet: fragnet(null) };
+ok(TIA.updateBefore([U1, U2], early) === -1, 'no version has a data date on or before 01/07/2024');
+const er = TIA.tiaRun([U1, U2], [early], ['A1300']);
+ok(er.rows.length === 1 && er.rows[0].error && er.rows[0].finish === null && er.rows[0].sum === 0, 'the run refuses the event instead of guessing a window');
+
+console.log('repeatable, engine untouched');
+const again = TIA.tiaRun([U1, U2], [EV2, EV1], ['A1300']);
+ok(JSON.stringify(TIA.tiaRows(again)) === JSON.stringify(table), 'the same analysis twice gives identical dates');
+let diff = '';
+try { diff = execFileSync('git', ['status', '--porcelain', '--', 'src/engine/engine.js'], { encoding: 'utf8' }).trim(); } catch { diff = '(git unavailable)'; }
+ok(diff === '', 'src/engine/engine.js has no changes' + (diff ? ': ' + diff : ''));
+
+done('test:tia');

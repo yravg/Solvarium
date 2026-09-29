@@ -245,6 +245,7 @@ export default {
   'forensics.no_scheduling_option_change_between_the': 'tidak ada perubahan opsi penjadwalan di antara dua update',
   'forensics.no_update_on_or_before': 'tidak ada update pada atau sebelum {v0}',
   'forensics.no_update_on_or_before_the_event_date': 'Tidak ada update pada atau sebelum tanggal event',
+  'forensics.no_prior_update': 'Tidak ada update sebelum event ini. Simpan dulu versi dengan tanggal data yang lebih awal.',
   'forensics.non_compliant': 'tidak patuh',
   'forensics.not_linked': '— tidak tertaut —',
   'forensics.not_saved': 'belum disimpan',

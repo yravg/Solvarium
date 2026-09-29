@@ -214,7 +214,8 @@ export default function Tia({ ctx }) {
               <span style={{ fontSize: 11.5, color: '#3E4B41' }}><b>{tr('forensics.proposal_2')}</b>{' '}{tr('forensics.stays_unchanged_result', { v0: demo ? 'rev 06' : intoRev ? intoRev.label : '—' })}{' '}<b>{tr('forensics.saved_as_new_revision')}</b> <span className="mono" style={{ fontSize: 10.5 }}>{demo ? tr('forensics.rev_06_tia_ev_04') : intoRev && ev ? intoRev.label + ' · TIA ' + ev.id : '—'}</span></span>
               <div style={{ flexGrow: 1 }} />
               <button className="btn ghost sm" type="button" disabled={demo || !proposal} onClick={() => setProposal(null)}>{tr('forensics.discard')}</button>
-              <button className="btn ink sm" type="button" disabled={demo || !ev} onClick={doInsert} data-testid="fx-tia-insert">{tr('forensics.insert_reschedule')}</button>
+              {!demo && ev && !intoRev ? <span data-testid="fx-tia-no-update" style={{ fontSize: 11, color: '#B4451F' }}>{tr('forensics.no_prior_update')}</span> : null}
+              <button className="btn ink sm" type="button" disabled={demo || !ev || !intoRev} onClick={doInsert} data-testid="fx-tia-insert">{tr('forensics.insert_reschedule')}</button>
               <button className="btn primary sm" type="button" disabled={demo || !proposal} onClick={doSave}>{tr('forensics.save_as_new_revision')}</button>
             </div>
           </div>
