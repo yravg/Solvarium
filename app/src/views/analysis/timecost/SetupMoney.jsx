@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { solveCPM, wdBetween } from '../../../engine/engine.js';
 import { demoInputs } from '../../../analysis/timecost/demo.js';
 import { emptyInputs, readTemplate, applyTemplate, priceProject } from '../../../analysis/timecost/costs.js';
-import { baseOf, inputsFor, saveSetup, idxDate, dateIdx, isoDate } from '../../../analysis/timecost/model.js';
+import { baseOf, inputsFor, saveSetup, markSetupReviewed, idxDate, dateIdx, isoDate } from '../../../analysis/timecost/model.js';
 import { tr } from '../../../i18n/index.js';
 import { validateCrashInputs } from '../../../crash/validate.js';
 
@@ -59,9 +59,13 @@ export default function SetupMoney({ ctx, left = null }) {
   });
   const save = () => {
     let saved;
-    try { saved = saveSetup(base, { ...draft, reviewed: role === 'Contract engineer' ? { by: role, when: new Date().toISOString().slice(0, 16) } : draft.reviewed }, { role, note }); } catch (e) { ctx.toast && ctx.toast(e.message); return; }
+    try { saved = saveSetup(base, draft, { role, note }); } catch (e) { ctx.toast && ctx.toast(e.message); return; }
     setDraft(saved); setDirty(false); setNote(null);
     ctx.toast && ctx.toast(tr('timecost.setup_saved_audit_rows', { v0: saved.audit.length - (draft.audit || []).length }));
+  };
+  const review = () => {
+    try { setDraft(markSetupReviewed(base, role)); } catch (e) { ctx.toast && ctx.toast(e.message); return; }
+    ctx.toast && ctx.toast(tr('timecost.marked_reviewed', { by: role }));
   };
   const onFile = async (e) => {
     const f = e.target.files && e.target.files[0]; e.target.value = '';
@@ -193,11 +197,12 @@ export default function SetupMoney({ ctx, left = null }) {
       <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', flex: 'none' }}>
         <div className="ph"><span className="lbl">{tr('timecost.d_who_and_when')}</span><div style={{ flexGrow: 1 }} />
           <div className="seg">{['Planner', 'Contract engineer'].map(r => <button key={r} type="button" className={'pill' + (role === r ? ' on' : '')} onClick={() => setRole(r)}>{r}</button>)}</div>
+          {!draft.reviewed && !dirty && !base.demo && draft.entered ? <button className="btn ghost sm" type="button" onClick={review} data-testid="tc-mark-reviewed">{tr('timecost.mark_reviewed')}</button> : null}
           {draft.reviewed ? <span className="tag ok"><span className="dot" />{tr('timecost.reviewed')}</span> : <span className="tag warn"><span className="dot" />{tr('timecost.not_reviewed')}</span>}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr', rowGap: 5, padding: '9px 14px 8px', fontSize: 11.5 }}>
           <span className="lbl">{tr('timecost.entered_by')}</span><b>{draft.entered?.by || '—'}</b>
-          <span className="lbl">{tr('timecost.reviewed_by')}</span><b>{draft.reviewed?.by || '—'}</b>
+          <span className="lbl">{tr('timecost.reviewed_by')}</span><b>{draft.reviewed ? draft.reviewed.by + ' · ' + fmtWhen(draft.reviewed.when) : '—'}</b>
           <span className="lbl">{tr('timecost.last_change')}</span><span className="mono" style={{ fontSize: 11 }}>{fmtWhen(draft.audit?.[0]?.when)}</span>
         </div>
         <div className="tr h" style={{ gridTemplateColumns: '104px 104px minmax(0, 1fr)' }}><span>{tr('timecost.when')}</span><span>{tr('timecost.role')}</span><span>{tr('timecost.change')}</span></div>
