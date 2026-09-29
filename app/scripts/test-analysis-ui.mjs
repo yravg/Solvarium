@@ -994,6 +994,49 @@ SECTIONS.portfolio = async function (pg, ok) {
   ok(/Could not read project/.test(await pg.locator('[data-testid="portfolio-row-failed"]').innerText()) && (await rowsOf()).length === 1, 'an unreadable project shows "Could not read project" and the other row still loads');
 };
 
+// T-25-08: Validation > DCMA on real results: every check's hover text names its measured value and limit, every
+// failing or warning check lists its activities (ID, name, WBS, value next to limit), and the .md report matches the screen
+SECTIONS.dcmadrill = async function (pg, ok) {
+  await demoVersions(pg, 1);
+  await tab(pg, 'Validation');
+  await pg.click('button:text-is("Run checks")');
+  await pg.waitForSelector('[data-testid="dcma-report-md"]');
+  const [md] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="dcma-report-md"]')]);
+  const txt = await readDownload(md);
+  // the report, per check: status, threshold and the failing rows as "ID Name WBS Value Limit"
+  const rep = {};
+  for (const part of txt.split(/\n### \S+ /).slice(1)) {
+    const title = part.split('\n')[0].trim();
+    rep[title] = { status: (part.match(/\*\*Status:\*\* (\w+)/) || [])[1], thr: (part.match(/\*\*Threshold:\*\* (\S+)/) || [])[1],
+      rows: part.split('\n').filter(l => /^\| (?!ID |-)/.test(l)).map(l => l.split('|').slice(1, -1).map(c => c.trim())) };
+  }
+  const shown = await pg.evaluate(() => { const h = [...document.querySelectorAll('div')].find(d => d.textContent === 'HEALTH SCORE'); return +h.parentElement.parentElement.textContent.match(/^\d+/)[0]; });
+  ok(+(txt.match(/## Overall Score: (\d+)\/100/) || [])[1] === shown, 'health score on screen ' + shown + ' = the report');
+  const checks = pg.locator('[data-testid^="dcma-check-"]');
+  const n = await checks.count();
+  const tips = [], bad = [];
+  for (let i = 0; i < n; i++) {
+    const c = checks.nth(i), rule = c.locator('[data-testid="dcma-rule"]');
+    const title = await rule.innerText(), tip = await rule.getAttribute('title'), r = rep[title];
+    const mark = tip.split(' · ').pop();
+    if (!r || !tip.startsWith(title + ': measured ') || !tip.includes('limit ' + r.thr) || mark !== r.status) bad.push(title + ' tip "' + tip + '" vs report ' + JSON.stringify(r && [r.status, r.thr]));
+    tips.push(tip);
+    if (mark === 'PASS') continue;
+    await c.locator('[role="button"]').click();
+    const rows = (await c.locator('[data-testid="dcma-drill-row"]').allInnerTexts()).map(t => t.split('\n').map(s => s.trim()).filter(Boolean));
+    const empty = await c.locator('[data-testid="dcma-drill-empty"]').count();
+    if (!rows.length && !empty) bad.push(title + ': no list and no reason');
+    rows.forEach((row, k) => {
+      const m = r.rows[k] || [];
+      const want = m[3] === '—' ? '—' : m[3] + ', limit ' + m[4];
+      if (row[0] !== m[0] || row[1] !== m[1] || row[2] !== (m[2] || '—') || row[3] !== want) bad.push(title + ' row ' + k + ': ' + row.join(' / ') + ' vs report ' + m.join(' / '));
+    });
+    if (rows.length !== r.rows.length) bad.push(title + ': ' + rows.length + ' rows on screen, ' + r.rows.length + ' in the report');
+    await c.locator('[role="button"]').click();
+  }
+  ok(n >= 13 && !bad.length, n + ' checks: hover text, drill rows (ID, name, WBS, value and limit) and the report agree' + (bad.length ? ' · ' + bad.slice(0, 3).join(' | ') : ' · e.g. ' + tips.find(t => !/PASS$/.test(t))));
+};
+
 // run the named sections (all when none) in fresh contexts; ok(cond, msg) reports, errors collects page errors
 export async function runAnalysisChecks(browser, ok, errors, names) {
   for (const name of names && names.length ? names : Object.keys(SECTIONS)) {

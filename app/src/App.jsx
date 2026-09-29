@@ -3144,7 +3144,7 @@ export default class App extends React.Component {
       key: f.id, title: f.title, message: f.message,
       mark: f.status.toUpperCase(), color: DCMA_CLR[f.status],
       ids: f.ids.slice(0, 8).join(', ') + (f.ids.length > 8 ? ` (+${f.ids.length - 8})` : ''),
-      items: f.items || [],
+      items: f.items || [], metric: f.metric, threshold: f.threshold,
     }));
     let vDcmaSummary = 'not run yet', vDcmaColor = '#8A8264';
     const vDcmaScore = dcmaF ? dcmaHealthScore(dcmaF) : null;
