@@ -1,0 +1,61 @@
+// F38 narrative records in the Projects store (store.saveRecord / loadRecords, one row per version).
+// Record kind 'narrative', id 'current', not carried into a new version: a narrative belongs to the update it describes.
+//
+// citation  { module, rev, ranAt, label }               label = the chip text as printed; module = the source ('DCMA', 'Risk', 'Slip attribution' …),
+//                                                       rev = the revision it read, ranAt = ISO time of the run | null
+// finding   { id, section, text, citation, activityIds } id 'f1', 'f2' … in reading order; activityIds found in the text
+// narrative { id: 'current', schema: 'narrative.v1', cid, rev, title, status: 'draft' | 'reviewed' | 'issued',
+//             sections: [label], findings: [finding], createdAt, reviewedAt, reviewedBy, issuedAt, issuedBy }
+export const NARRATIVE_KIND = 'narrative';
+export const NARRATIVE_SCHEMA = 'narrative.v1';
+export const STATUSES = ['draft', 'reviewed', 'issued'];
+
+// "DCMA · rev 07" → { module: 'DCMA', rev: 'rev 07' }; the last part is the revision, the first the module.
+export function citation(cite, ranAt = null) {
+  const parts = String(cite || '').split(' · ');
+  return { module: parts[0] || '', rev: parts.length > 1 ? parts[parts.length - 1] : '', ranAt, label: String(cite || '') };
+}
+
+const ACT_ID = /\b[A-Z]{1,4}\d{1,6}\b/g;
+// narrative() output ({ title, sections: [{ label, lines: [{ text, cite }] }] }) → a draft record.
+// ranAt: { [module]: ISO } from the findings collector; a module missing there cites ranAt null.
+export function narrativeRecord(nar, { cid, rev, now = new Date().toISOString(), ranAt = {} } = {}) {
+  const findings = [];
+  for (const s of nar.sections) for (const l of s.lines) {
+    const c = citation(l.cite);
+    findings.push({ id: 'f' + (findings.length + 1), section: s.label, text: l.text, citation: { ...c, ranAt: ranAt[c.module] ?? null }, activityIds: [...new Set(l.text.match(ACT_ID) || [])] });
+  }
+  return { id: 'current', schema: NARRATIVE_SCHEMA, cid, rev, title: nar.title, status: 'draft', sections: nar.sections.map(s => s.label), findings, createdAt: now, reviewedAt: null, reviewedBy: null, issuedAt: null, issuedBy: null };
+}
+
+// Record → narrative() shape for the screens and the HTML export.
+export const toNarrative = (rec) => ({
+  title: rec.title,
+  sections: rec.sections.map(label => ({ label, lines: rec.findings.filter(f => f.section === label).map(f => ({ text: f.text, cite: f.citation.label || f.citation.module + ' · ' + f.citation.rev })) })),
+});
+
+// → error text, or null when the record is well formed.
+export function checkNarrative(rec) {
+  if (!rec || rec.schema !== NARRATIVE_SCHEMA) return 'not a narrative.v1 record';
+  if (!STATUSES.includes(rec.status)) return 'status must be draft, reviewed or issued';
+  if (!rec.rev || !Array.isArray(rec.sections) || !Array.isArray(rec.findings)) return 'revision, sections and findings are required';
+  for (const f of rec.findings) {
+    if (!f.text) return `finding ${f.id} has no text`;
+    if (!f.citation || !f.citation.module || !f.citation.rev) return `finding ${f.id} has no citation`;
+    if (!rec.sections.includes(f.section)) return `finding ${f.id} names an unknown section`;
+  }
+  if (rec.status === 'issued' && !rec.issuedAt) return 'an issued narrative needs its issue time';
+  return null;
+}
+
+// Store access for one version (cid). read → the record or null; save validates, then upserts the single row.
+export function narrativeStore(store, cid) {
+  return {
+    read() { try { return store.loadRecords(cid, NARRATIVE_KIND).find(r => r.id === 'current') || null; } catch { return null; } },
+    save(rec) {
+      const err = checkNarrative(rec);
+      if (err) throw new Error('Narrative not saved: ' + err);
+      return store.saveRecord(cid, NARRATIVE_KIND, { ...rec, id: 'current', cid });
+    },
+  };
+}
