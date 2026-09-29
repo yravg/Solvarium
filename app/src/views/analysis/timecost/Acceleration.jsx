@@ -18,6 +18,14 @@ function download(name, text) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+// one-word verdict beside the days line: green recovered, amber still late, red no gain; no-contract shows the setup link instead
+function AccelState({ s }) {
+  if (s.state === 'recovered') return <span className="tag ok" style={tagSm} data-testid="tc-accel-state"><span className="dot" />{tr('timecost.accel_recovered')}</span>;
+  if (s.state === 'amber') return <span className="tag warn" style={tagSm} data-testid="tc-accel-state"><span className="dot" />{tr('timecost.accel_still_late', { n: -s.net })}</span>;
+  if (s.state === 'no-gain') return <span className="tag bad" style={tagSm} data-testid="tc-accel-state"><span className="dot" />{tr('timecost.accel_no_gain')}</span>;
+  return null;
+}
+
 export default function Acceleration({ ctx, C }) {
   const { mo, cur } = C;
   const file = useRef(null);
@@ -50,7 +58,7 @@ export default function Acceleration({ ctx, C }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className="lbl">{tr('timecost.acceleration_crash', { ACCEL_PCT })}</span></div>
       {!rows.length ? <div className="cap">{tr('timecost.apply_crash_steps_or_manual_cuts_to')}</div> : <>
         <div className="mono" data-testid="tc-accel-rows">{rows.map(r => <span key={r.id} style={{ marginRight: 10, color: r.why ? '#B23A20' : undefined }}>{r.id} −{r.take}/{r.cap} wd{r.why ? ' (' + r.why + ')' : ''}</span>)}</div>
-        <div className="mono" data-testid="tc-accel-days">{tr('timecost.saves')}{' '}<b>{s.saved} wd</b>{' '}{tr('timecost.variance_to_contract')}{' '}{s.variance == null ? <SetInSetup ctx={ctx} field="contract" label={tr('timecost.contract_date')} /> : sgn(s.variance) + ' wd'}{s.net != null && <>{' '}{tr('timecost.net')}{' '}<b style={{ color: s.net >= 0 ? '#2F6B4F' : '#B23A20' }}>{sgn(s.net)} wd</b>{s.net >= 0 ? ' (recovered)' : tr('timecost.still_late')}</>}</div>
+        <div className="mono" data-testid="tc-accel-days">{tr('timecost.saves')}{' '}<b>{s.saved} wd</b>{' '}{tr('timecost.variance_to_contract')}{' '}{s.variance == null ? <SetInSetup ctx={ctx} field="contract" label={tr('timecost.contract_date')} /> : sgn(s.variance) + ' wd'}{s.net != null && <>{' '}{tr('timecost.net')}{' '}<b style={{ color: s.net >= 0 ? '#2F6B4F' : '#B45309' }}>{sgn(s.net)} wd</b></>}{' '}<AccelState s={s} /></div>
         <div className="mono" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }} data-testid="tc-accel-money">{tr('timecost.price')}{' '}<b>{k(s.price)}</b>{' '}{tr('timecost.vs_ld_avoided')}{' '}<b>{money.ldRate == null ? <SetInSetup ctx={ctx} field="ldRate" label={tr('timecost.ld_rate')} /> : k(s.ldAvoided)}</b>
           {s.ldAvoided != null && s.price != null && <span style={{ color: s.ldAvoided >= s.price ? '#2F6B4F' : '#B23A20' }}>{s.ldAvoided >= s.price ? tr('timecost.pays_for_itself') : tr('timecost.costs_more_than_it_avoids')}</span>}{PH}
         </div>

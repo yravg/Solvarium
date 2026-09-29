@@ -38,8 +38,11 @@ export function accelSummary({ cal, day0, main, money, normal, now }) {
   const lateAfter = lIdx == null ? null : Math.max(0, signedWd(cal, lIdx, now.end));
   const ldBefore = lateBefore == null ? null : ldExposure(money || {}, lateBefore);
   const ldAfter = lateAfter == null ? null : ldExposure(money || {}, lateAfter);
+  const net = variance == null ? null : saved - Math.max(0, variance);
+  // state: no-gain (cuts miss the driving path) · no-contract (register has no date) · recovered · amber (saves days, still late)
+  const state = saved <= 0 ? 'no-gain' : net == null ? 'no-contract' : net >= 0 ? 'recovered' : 'amber';
   return {
-    saved, variance, net: variance == null ? null : saved - Math.max(0, variance), lateBefore, lateAfter,
+    saved, variance, net, state, lateBefore, lateAfter,
     price: now.added ?? null, ldBefore, ldAfter, ldAvoided: ldBefore == null || ldAfter == null ? null : ldBefore - ldAfter,
   };
 }

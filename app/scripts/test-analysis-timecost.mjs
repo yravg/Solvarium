@@ -272,6 +272,13 @@ console.log('F44 acceleration + XER write-back');
   ok(sm.saved === L[0].wd - L[L.length - 1].wd && sm.saved > 0 && sm.variance != null && sm.net === sm.saved - Math.max(0, sm.variance), 'net days saved = saved − variance to contract (' + sm.saved + ' saved, variance ' + sm.variance + ')');
   ok(near(sm.price, L[L.length - 1].added) && sm.ldAvoided != null && near(sm.ldAvoided, sm.ldBefore - sm.ldAfter), 'price vs LD avoided (' + sm.price + 'k vs ' + sm.ldAvoided + 'k)');
   ok(accelSummary({ cal: P.calendars[P.defaultCal], day0: DEMO.day0, main, money: { ldRate: null }, normal: L[0], now: L[L.length - 1] }).ldAvoided === null, 'no LD rate → LD avoided is null, not 0');
+  { const S = (o) => accelSummary({ cal: P.calendars[P.defaultCal], day0: DEMO.day0, main, money: inp.money, normal: L[0], now: L[L.length - 1], ...o });
+    ok(sm.state === (sm.net >= 0 ? 'recovered' : 'amber'), 'header state follows net days: ' + sm.state);
+    ok(S({ now: L[0] }).state === 'no-gain' && S({ main: null }).state === 'no-contract', 'no-gain when no day is saved, no-contract without a register date');
+    const late = { ...main, contractDate: DEMO.day0, ldDate: DEMO.day0 };
+    ok(S({ main: late }).state === 'amber' && S({ main: late }).net < 0, 'contract date far before the finish → amber, still late');
+    const early = { ...main, contractDate: '2099-01-01', ldDate: '2099-01-01' };
+    ok(S({ main: early }).state === 'recovered', 'contract date after the finish → recovered'); }
   // write-back round trip: original XER with a lag and a constraint, patched by the plan, re-imported
   const cuts = planCuts(accelPlan(P, st.cuts));
   let x = projectToXER(P, cpm, { start: DEMO.day0 });
