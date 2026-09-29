@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { RiskStyle, riskState, modelStore, matrixProblem, branchProblem, currentResult, templateInputs, download, fmtFinish, pctS } from './common.jsx';
+import { RiskStyle, riskState, modelStore, matrixProblem, branchProblem, currentResult, templateInputs, download, fmtFinish, pctS, saveInputs } from './common.jsx';
 import { riskTags, riskCaption } from './Results.jsx';
 import { checkOmlp, DISTS, pct } from '../../../analysis/risk/sample.js';
 import { tr } from '../../../i18n/index.js';
@@ -166,11 +166,13 @@ export default function Inputs({ ctx }) {
   for (const [id, r] of Object.entries(draft)) { const e = checkOmlp(id, r); if (e) errors[id] = e; }
   const dirty = JSON.stringify(draft) !== JSON.stringify(st.inputs);
   const unmodelled = acts.filter(a => !draft[a.id] && mlOf(a) > 0);
-  const save = () => { if (Object.keys(errors).length) { ctx.toast(Object.values(errors)[0]); return; } ctx.setAn('risk', { inputs: draft }); ctx.toast(`Saved O/ML/P for ${Object.keys(draft).length} activities`); };
+  const save = () => { if (Object.keys(errors).length) { ctx.toast(Object.values(errors)[0]); return; } if (!saveInputs(ctx, draft)) { ctx.toast(tr('risk.inputs_not_saved')); return; } ctx.setAn('risk', { inputs: draft }); ctx.toast(`Saved O/ML/P for ${Object.keys(draft).length} activities`); };
   const exportCsv = () => download(`uncertainty-template-${(ctx.meta.rev || 'rev').replace(/\s+/g, '')}.csv`,
     ['activity_id,name,duration,O,ML,P,dist,basis', ...acts.map(a => { const r = draft[a.id] || {}; return [a.id, '"' + String(a.name).replace(/"/g, "'") + '"', mlOf(a), r.o ?? '', r.ml ?? '', r.p ?? '', r.dist || '', r.basis || ''].join(','); })].join('\n'));
   const importCsv = async e => {
     const f = e.target.files && e.target.files[0]; if (!f) return;
+    // an Excel workbook (.xlsx/.xlsm/.xls, or any zip) is refused whole instead of read as garbage rows
+    if (!/\.csv$/i.test(f.name) || new Uint8Array(await f.slice(0, 2).arrayBuffer()).join() === '80,75') { e.target.value = ''; ctx.toast(tr('risk.import_csv_only')); return; }
     const rows = parseCsv((await f.text()).replace(/"[^"]*"/g, ''));
     const ids = new Set(acts.map(a => a.id));
     const next = { ...draft }; let n = 0, skipped = 0;

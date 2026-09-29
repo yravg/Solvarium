@@ -431,6 +431,42 @@ SECTIONS.contract = async function (pg, ok) {
   ok(await regOf(pg) === reg, 'Update 1 keeps its own register (award 10) after Update 2 changed to 5');
 };
 
+// T-46-11: uncertainty inputs (Risk > Inputs): typed entry, a template applied, an Excel file refused, kept on
+// reload and Save version, and the schedule never moves
+const unmodelled = async (pg) => +((await pg.locator('[data-testid="risk-unmodelled-count"]').innerText()).match(/\d+/) || [])[0];
+async function riskInputs(pg) { await sub(pg, 'Risk', 'inputs'); await pg.waitForSelector('[data-testid="risk-input-grid"]'); }
+const omlp = (pg, id) => Promise.all(['O', 'ML', 'P'].map(k => pg.inputValue('input[aria-label="' + id + ' ' + k + '"]')));
+SECTIONS.uncertainty = async function (pg, ok) {
+  await demoVersions(pg, 1);
+  const before = { gantt: await ganttSnap(pg), csv: await scheduleCsv(pg), store: await storeSnap(pg) };
+  await riskInputs(pg);
+  const n0 = await unmodelled(pg);
+  const d2 = (await pg.locator('[data-testid="risk-input-grid"] span.mono:text-is("J2")').locator('xpath=following-sibling::span[2]').innerText()).trim();
+  await pg.fill('input[aria-label="J2 O"]', String(Math.max(1, d2 - 1)));
+  await pg.fill('input[aria-label="J2 ML"]', d2);
+  await pg.fill('input[aria-label="J2 P"]', String(+d2 + 3));
+  await pg.click('[data-testid="risk-inputs-save"]');
+  ok(n0 > 1 && await unmodelled(pg) === n0 - 1, 'typing O/ML/P for J2 takes one activity off the deterministic count (' + n0 + ' → ' + await unmodelled(pg) + ')');
+  // template for every live activity, accepted and saved: nothing left deterministic, J2 keeps its typed values
+  await pg.click('[data-testid="risk-templates"] button:text-is("Propose")');
+  await pg.click('[data-testid="risk-templates"] button:text-is("Accept proposal")');
+  await pg.click('[data-testid="risk-inputs-save"]');
+  const j2 = await omlp(pg, 'J2');
+  ok(await unmodelled(pg) === 0 && j2.join() === [Math.max(1, d2 - 1), d2, +d2 + 3].join(), 'template applied: 0 deterministic, J2 keeps ' + j2.join('/'));
+  // an Excel workbook is refused and changes nothing
+  await pg.locator('[data-testid="risk-prerun"] input[type=file]').setInputFiles({ name: 'ranges.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from('PK\x03\x04 not a csv') });
+  await pg.waitForSelector('[data-testid="toast"]:has-text("Only .csv files")');
+  ok(await pg.locator('[data-testid="risk-inputs-save"]').isDisabled() && (await omlp(pg, 'J2')).join() === j2.join(), 'an .xlsx file is refused with a message and leaves the inputs as saved');
+  await pg.reload(); await pg.waitForSelector('.gtop');
+  await riskInputs(pg);
+  ok(await unmodelled(pg) === 0 && (await omlp(pg, 'J2')).join() === j2.join(), 'after a reload the ranges reopen with the same values');
+  ok(await ganttSnap(pg) === before.gantt && await scheduleCsv(pg) === before.csv && await storeSnap(pg) === before.store, 'the Gantt, the schedule export and the saved version are unchanged by the ranges');
+  await pg.click('[data-testid="version-picker"] button:text-is("Save version")');
+  await pg.waitForFunction(() => document.querySelectorAll('[data-testid="version-picker"] option').length === 2);
+  await riskInputs(pg);
+  ok(await unmodelled(pg) === 0 && (await omlp(pg, 'J2')).join() === j2.join(), 'Update 2 opens with the same ranges');
+};
+
 // the open schedule as the export menu's CSV (activity dates and durations)
 async function scheduleCsv(pg) {
   await pg.click('[data-testid="export-toggle"]');

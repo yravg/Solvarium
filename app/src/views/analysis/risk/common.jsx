@@ -81,13 +81,19 @@ function registerContract(ctx) {
 export const regStore = ctx => { const cid = ctx.isDemo ? null : baseOf(ctx).cid; return cid ? registerStore(records(), cid) : null; };
 // Correlation groups and branches of the open Projects-store version (null outside the store).
 export const modelStore = ctx => { const cid = ctx.isDemo ? null : baseOf(ctx).cid; return cid ? riskModelStore(records(), cid) : null; };
+// O/ML/P inputs of the open Projects-store version: one 'risk-inputs' record, carried into the next saved version.
+// ponytail: read on every riskState call (one localStorage parse); cache per cid if it shows in profiles.
+const INPUTS_KIND = 'risk-inputs';
+const inputsCid = ctx => (ctx.isDemo ? null : baseOf(ctx).cid);
+export const savedInputs = ctx => { const cid = inputsCid(ctx); if (!cid) return null; try { const row = records().loadRecords(cid, INPUTS_KIND)[0]; return row ? row.inputs : null; } catch { return null; } };
+export const saveInputs = (ctx, inputs) => { const cid = inputsCid(ctx); if (!cid) return true; try { records().saveRecord(cid, INPUTS_KIND, { id: 1, inputs }, { carry: true }); return true; } catch { return false; } };
 export function riskState(ctx) {
   const r = ctx.an.risk || {};
   const demo = ctx.isDemo;
   const rs = regStore(ctx), ms = r.groups && r.branches ? null : modelStore(ctx);
   return {
     iterations: r.iterations || 5000, seed: r.seed ?? 42, mode: r.mode || 'pre', unit: r.unit || 'h:mm', rc: !!r.rc,
-    inputs: r.inputs || (demo && ctx.project ? templateInputs(ctx.project) : {}),
+    inputs: r.inputs || savedInputs(ctx) || (demo && ctx.project ? templateInputs(ctx.project) : {}),
     register: rs ? rs.list() : r.register || (demo ? DEMO_REGISTER.map(x => ({ ...x, actsShown: x.acts, acts: x.acts.map(a => DEMO_ACT_MAP[a] || a), cost: x.cost ?? 1.5, mitigationCost: x.postProb < x.prob ? 0.4 : 0 })) : []),
     proposed: r.proposed || null,
     groups: r.groups || (ms ? ms.groups() : []), branches: r.branches || (ms ? ms.branches() : []),
