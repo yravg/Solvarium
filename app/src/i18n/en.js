@@ -2135,4 +2135,5 @@ export default {
   'quality.export_out_of_date': "out of date",
   'quality.export_disabled': "Nothing to export: the checks did not score (fix circular logic first).",
   'quality.export_stale': "The schedule changed since the last run. Re-run before exporting.",
+  'quality.ribbon_one_version': "Only one saved version: the Revision axis needs at least two to compare. Save a version in Projects to add a column.",
 };
