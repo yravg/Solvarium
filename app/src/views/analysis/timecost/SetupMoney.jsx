@@ -3,7 +3,9 @@ import { solveCPM, wdBetween } from '../../../engine/engine.js';
 import { demoInputs } from '../../../analysis/timecost/demo.js';
 import { emptyInputs, readTemplate, applyTemplate, priceProject, templateSheets } from '../../../analysis/timecost/costs.js';
 import { writeXlsx, download } from '../../../analysis/forensics/xlsx.js';
-import { baseOf, inputsFor, saveSetup, markSetupReviewed, idxDate, dateIdx, isoDate } from '../../../analysis/timecost/model.js';
+import { baseOf, inputsFor, saveSetup, markSetupReviewed, idxDate, dateIdx, isoDate, contractRowsFromRegister, contractImportPreview } from '../../../analysis/timecost/model.js';
+import { loadRegister } from '../../../analysis/forensics/eot.js';
+import { projectKey } from '../forensics/useRevisions.js';
 import { tr } from '../../../i18n/index.js';
 import { validateCrashInputs } from '../../../crash/validate.js';
 
@@ -40,6 +42,7 @@ export default function SetupMoney({ ctx, left = null }) {
   const [role, setRole] = useState('Planner');
   const [note, setNote] = useState(null);
   const [dirty, setDirty] = useState(false);
+  const [preview, setPreview] = useState(null); // T-37-09: register import waiting for Apply
   const loaded = useRef(key);
   useEffect(() => { if (loaded.current !== key) { loaded.current = key; setDraft(inputsFor(base)); setDirty(false); } }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   const focus = ctx.an.timecost && ctx.an.timecost.focus;
@@ -105,16 +108,36 @@ export default function SetupMoney({ ctx, left = null }) {
           ? <button className="btn ghost sm" type="button" onClick={() => { setDraft({ ...demoInputs(), audit: draft.audit }); setDirty(true); setNote(tr('timecost.reset_to_demo_values')); }}>{tr('timecost.reset_to_demo_values')}</button>
           : <button className="btn ghost sm" type="button" onClick={() => { setDraft({ ...emptyInputs(), audit: draft.audit }); setDirty(true); setNote(tr('timecost.cleared_all_inputs')); }}>{tr('timecost.clear')}</button>}
         <button className="btn sm" type="button" onClick={() => {
-          const reg = ctx.an.forensics && ctx.an.forensics.register;
-          if (reg && reg.length) { edit(d => { d.contract = reg; return d; }); setNote(tr('timecost.imported_from_the_contract_register', { v0: reg.map(r => r.id).join(' · ') })); }
-          else if (base.demo) { edit(d => { d.contract = demoInputs().contract; return d; }); setNote(tr('timecost.imported_m040_m050_m060_eot_4_wd')); }
+          if (base.demo) { edit(d => { d.contract = demoInputs().contract; return d; }); setNote(tr('timecost.imported_m040_m050_m060_eot_4_wd')); return; }
+          const F = (cpm && cpm.F) || {}, fin = Object.keys(F).reduce((a, k) => (a == null || F[k] > F[a] ? k : a), null);
+          let rows = [];
+          try { rows = contractRowsFromRegister(loadRegister(projectKey(ctx)), fin); } catch { /* unreadable register: same as empty */ }
+          if (rows.length) setPreview(contractImportPreview(draft.contract, rows));
           else ctx.toast && ctx.toast(tr('timecost.the_contract_register_has_no_rows_yet'));
-        }}>{tr('timecost.import_from_contract_register')}</button>
+        }} data-testid="tc-import-register">{tr('timecost.import_from_contract_register')}</button>
         <button className="btn ghost sm" type="button" title={tr('timecost.download_template_title')} data-testid="tc-template-download"
           onClick={() => download('cost-crash-template' + (base.projectId ? '-' + base.projectId : '') + '.xlsx', writeXlsx(templateSheets(draft, base.project)), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}>{tr('timecost.download_template')}</button>
         <button className="btn sm" type="button" onClick={() => fileRef.current && fileRef.current.click()} data-testid="tc-import-template">{tr('timecost.cost_template')}</button>
         <input ref={fileRef} type="file" accept=".xlsx" style={{ display: 'none' }} onChange={onFile} />
         <button className="btn primary sm" type="button" onClick={save} disabled={!dirty} data-testid="tc-save">{tr('timecost.save')}</button>
+        {preview && <div data-testid="tc-import-preview" style={{ flexBasis: '100%', display: 'flex', flexDirection: 'column', gap: 4, borderTop: '1px solid var(--line)', paddingTop: 6 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <b style={{ fontSize: 12 }}>{tr('timecost.import_preview')}</b>
+            <span className="cap">{tr('timecost.import_preview_counts', preview.counts)}</span>
+            <div style={{ flexGrow: 1 }} />
+            <button className="btn ghost sm" type="button" onClick={() => setPreview(null)} data-testid="tc-import-cancel">{tr('timecost.cancel')}</button>
+            <button className="btn primary sm" type="button" data-testid="tc-import-apply" disabled={!preview.counts.new && !preview.counts.changed && !preview.counts.removed} onClick={() => {
+              const rows = preview.rows.filter(r => r.status !== 'removed').map(r => r.row);
+              edit(d => { d.contract = rows; return d; }); setPreview(null);
+              setNote(tr('timecost.imported_from_the_contract_register', { v0: rows.map(r => r.id).join(' · ') }));
+            }}>{tr('timecost.apply_import')}</button>
+          </div>
+          {preview.rows.map(r => <div key={r.status + r.id} className="tr" style={{ gridTemplateColumns: '84px 50px minmax(0, 1fr) minmax(0, 1.4fr)', fontSize: 11 }}>
+            <span><span className="cite" style={{ color: r.status === 'new' ? '#2E7D4F' : r.status === 'changed' ? '#B4451F' : r.status === 'removed' ? '#D9482B' : 'var(--muted)' }}>{tr('timecost.import_' + r.status)}</span></span>
+            <span className="m">{r.id}</span><span title={r.row.name}>{r.row.name}</span>
+            <span className="m" style={{ color: 'var(--muted)' }}>{r.status === 'changed' ? r.fields.map(f => f + ': ' + String(r.was[f] ?? 'n/a') + ' > ' + String(r.row[f] ?? 'n/a')).join(' · ') : ''}</span>
+          </div>)}
+        </div>}
       </div>
 
       <div style={{ gridArea: 'r', display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
