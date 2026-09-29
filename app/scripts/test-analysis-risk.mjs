@@ -244,6 +244,10 @@ console.log('F32 scenarios');
   ok(S.renameScenario(key, 'a', '  Base case ', st2) && S.listScenarios(key, st2)[0].name === 'Base case' && !S.renameScenario(key, 'a', '  ', st2) && !S.renameScenario(key, 'zz', 'X', st2), 'scenario store: rename trims, refuses blank names and unknown ids');
   ok(S.deleteScenario(key, 'b', st2) && S.listScenarios(key, st2).map(x => x.id).join() === 'a', 'scenario store: delete removes only that scenario');
   ok(!S.writeScenarios(key, [], { getItem: () => null, setItem: () => { throw new Error('QuotaExceededError'); } }), 'scenario store: full storage reports false');
+  ok(scHtml.includes('Select at least two scenarios to compare') && !scHtml.includes('the most this browser keeps'), 'one scenario: too-few message');
+  for (let i = 0; i < 25; i++) M.saveScenario(sctx(), 'S' + i);
+  const fullHtml = txt(M.renderToString(M.createElement(M.RISK.scenarios, { ctx: sctx() })));
+  ok(M.loadScenarios(sctx()).length === 20 && fullHtml.includes('20 scenarios saved, the most this browser keeps') && !fullHtml.includes('Select at least two'), 'at the 20-scenario cap: too-many message names the oldest');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');

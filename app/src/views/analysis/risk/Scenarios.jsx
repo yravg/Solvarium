@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { RiskStyle, RunBar, riskState, currentResult, fmtFinish, loadScenarios, saveScenario, scenarioKey } from './common.jsx';
-import { renameScenario, deleteScenario } from '../../../analysis/risk/scenarios.js';
+import { renameScenario, deleteScenario, SCENARIO_CAP } from '../../../analysis/risk/scenarios.js';
 import { riskCaption, riskTags } from './Results.jsx';
 import { tr } from '../../../i18n/index.js';
 
@@ -34,6 +34,8 @@ export default function Scenarios({ ctx }) {
       </RunBar>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '10px 14px 12px 14px', minHeight: 0, overflow: 'auto' }}>
         {!list.length ? <div className="panel" style={{ padding: 14, fontSize: 11.5, lineHeight: 1.5 }} data-testid="risk-no-scenarios"><b>{tr('risk.no_saved_scenarios')}</b> {res ? tr('risk.save_the_current_run_to_start_comparing') : tr('risk.run_the_simulation_then_save_it_here_or')}</div> : <>
+          {list.length < 2 ? <div className="panel" style={{ padding: '8px 14px', fontSize: 11.5 }} data-testid="risk-scenarios-too-few">{tr('risk.scenarios_too_few')}</div> : null}
+          {list.length >= SCENARIO_CAP ? <div className="panel" style={{ padding: '8px 14px', fontSize: 11.5, borderColor: '#D9B868', background: '#FDF7E8' }} data-testid="risk-scenarios-too-many">{tr('risk.scenarios_too_many', { n: list.length, oldest: list[0].name })}</div> : null}
           <div className="panel" data-testid="risk-scenario-curves">
             <div className="hd"><span className="lbl">{tr('risk.cumulative_finish')}</span><span className="cap">{tr('risk.scenario_probability_of_finishing_by', { length: list.length, v1: list.length > 1 ? 's' : '' })}</span></div>
             <div style={{ padding: '0 10px 6px 6px' }}>
