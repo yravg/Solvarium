@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { RiskStyle, RunBar, riskState, currentResult, fmtFinish, loadScenarios, saveScenario, scenarioKey, download } from './common.jsx';
-import { renameScenario, deleteScenario, SCENARIO_CAP, scenariosCsv, scenariosMd } from '../../../analysis/risk/scenarios.js';
+import { renameScenario, deleteScenario, SCENARIO_CAP, scenariosCsv, scenariosMd, compareRows, compareTsv, revisionRemoved } from '../../../analysis/risk/scenarios.js';
+import { wdBefore } from '../../../engine/engine.js';
+import { records } from '../../../analysis/timecost/model.js';
 import { riskCaption, riskTags } from './Results.jsx';
 import { tr } from '../../../i18n/index.js';
 
@@ -8,7 +10,7 @@ import { tr } from '../../../i18n/index.js';
 // comparison table. Reopening a scenario restores its inputs and seed, so a re-run gives the same P-values.
 // No artboard yet: built from the Results panel vocabulary.
 const COLORS = ['#14332C', '#D9482B', '#C08A1E', '#2F6B4F', '#5C6B60', '#9A6E12'];
-const TB = { gridTemplateColumns: '14px minmax(0, 1fr) 56px 44px repeat(4, 58px) repeat(3, 44px) 54px 54px 144px', gap: 8 };
+const TB = { gridTemplateColumns: '14px minmax(0, 1fr) 56px 44px 58px repeat(3, 84px) repeat(3, 44px) 54px 54px 144px', gap: 8 };
 
 export default function Scenarios({ ctx }) {
   const st = riskState(ctx);
@@ -24,6 +26,14 @@ export default function Scenarios({ ctx }) {
   const lo = all.length ? Math.min(...all) : 0, hi = all.length ? Math.max(...all) : 1;
   const X = t => 40 + (t - lo) / Math.max(1, hi - lo) * 480, Y = q => 190 - q * 176;
   const d = t => fmtFinish(ctx.startDate, t, 'd');
+  const [baseId, setBaseId] = useState(null);
+  // every version id in the Projects store, to tag scenarios whose revision was deleted (null until read)
+  const [cids, setCids] = useState(null);
+  useEffect(() => { let on = true; try { records().projects().then(ps => { if (on) setCids(new Set(ps.flatMap(p => p.cutoffs.map(c => c.id)))); }, () => {}); } catch { /* no store */ } return () => { on = false; }; }, [list.length]);
+  const cal = ctx.project && ctx.project.calendars && ctx.project.calendars[ctx.project.defaultCal];
+  const rows = compareRows(list, baseId, t => (cal && cal.idxBefore ? wdBefore(cal, t) : t));
+  const copy = () => { const t = compareTsv(rows, d); try { navigator.clipboard.writeText(t).then(() => ctx.toast(tr('risk.table_copied')), () => ctx.toast(tr('risk.copy_failed'))); } catch { ctx.toast(tr('risk.copy_failed')); } };
+  const delta = n => (n ? <span style={{ color: n > 0 ? '#B23A20' : '#2F6B4F', fontWeight: 700, marginLeft: 4 }}>{n > 0 ? '+' : ''}{n}</span> : null);
   return (
     <div className="rk" style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }} data-testid="risk-scenarios">
       <RiskStyle />
@@ -50,16 +60,19 @@ export default function Scenarios({ ctx }) {
           </div>
           <div className="panel" data-testid="risk-scenario-table" style={{ overflowX: 'auto' }}>
             <div className="hd"><span className="lbl">{tr('risk.comparison')}</span><span className="cap">{tr('risk.finish_dates_cost_index_ld_and_weather')}</span><div style={{ flexGrow: 1 }} />
+              <span className="cap">{tr('risk.baseline')}</span>
+              <select aria-label={tr('risk.baseline')} data-testid="risk-scenario-baseline" value={rows.find(r => r.base) ? rows.find(r => r.base).s.id : ''} onChange={e => setBaseId(e.target.value)} style={{ height: 22, fontSize: 11 }}>{list.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+              <button type="button" className="btn cream sm" data-testid="risk-scenarios-copy" onClick={copy}>{tr('risk.copy_table')}</button>
               <button type="button" className="btn cream sm" data-testid="risk-scenarios-csv" onClick={() => download(`risk-scenarios-${ctx.meta.rev}.csv`, scenariosCsv(list, d))}>{tr('risk.export_csv')}</button>
               <button type="button" className="btn cream sm" data-testid="risk-scenarios-md" onClick={() => download(`risk-scenarios-${ctx.meta.rev}.md`, scenariosMd(list, d, ctx.meta.name + ' · risk scenarios'), 'text/markdown')}>{tr('risk.export_md')}</button></div>
             <div className="th" style={TB}><span /><span className="lbl">{tr('risk.scenario_2')}</span><span className="lbl">Rev</span><span className="lbl">{tr('risk.seed_2')}</span><span className="lbl">P10</span><span className="lbl">P50</span><span className="lbl">P80</span><span className="lbl">P90</span><span className="lbl">C50</span><span className="lbl">C80</span><span className="lbl">C90</span><span className="lbl">LD P80</span><span className="lbl">{tr('risk.wx_p80')}</span><span /></div>
-            {list.map((s, i) => <div key={s.id} className="tr mono" style={{ ...TB, height: 24 }}>
+            {rows.map(({ s, base, d: dd }, i) => <div key={s.id} className="tr mono" style={{ ...TB, height: 24 }}>
               <i style={{ width: 10, height: 3, background: COLORS[i % COLORS.length], alignSelf: 'center' }} />
               {editing && editing.id === s.id
                 ? <input className="cell" autoFocus aria-label={tr('risk.rename_scenario', { name: s.name })} value={editing.name} onChange={e => setEditing({ id: s.id, name: e.target.value })} onBlur={rename} onKeyDown={e => { if (e.key === 'Enter') rename(); if (e.key === 'Escape') setEditing(null); }} style={{ minWidth: 0 }} />
-                : <span style={{ fontFamily: "'Space Grotesk', sans-serif", whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={tr('risk.it_mitigation', { iterations: s.iterations, mode: s.mode, v2: s.state.rc ? ' · resource-constrained' : '' })}><b>{s.name}</b>{s.note ? <span style={{ color: '#8A8264', fontWeight: 400 }}> · {s.note}</span> : null}</span>}
+                : <span style={{ fontFamily: "'Space Grotesk', sans-serif", whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={tr('risk.it_mitigation', { iterations: s.iterations, mode: s.mode, v2: s.state.rc ? ' · resource-constrained' : '' })}><b>{s.name}</b>{base ? <span className="tag sm" style={{ marginLeft: 4 }}>{tr('risk.baseline')}</span> : null}{revisionRemoved(s, cids) ? <span className="tag warn sm" data-testid="risk-scenario-rev-removed" style={{ marginLeft: 4 }} title={tr('risk.revision_removed_hint')}>{tr('risk.revision_removed')}</span> : null}{s.note ? <span style={{ color: '#8A8264', fontWeight: 400 }}> · {s.note}</span> : null}</span>}
               <span title={[s.project, s.rev, s.dataDate].filter(Boolean).join(' · ')}>{s.rev}</span><span>{s.seed}</span>
-              {[10, 50, 80, 90].map(q => <span key={q} style={q === 80 ? { fontWeight: 700 } : {}}>{d(s.p[q])}</span>)}
+              {[10, 50, 80, 90].map(q => <span key={q} style={q === 80 ? { fontWeight: 700 } : {}}>{d(s.p[q])}{q > 10 ? delta(dd[q]) : null}</span>)}
               {[50, 80, 90].map(q => <span key={q}>{s.cost ? Math.round(s.cost[q]) : '—'}</span>)}
               <span>{s.ldP80 == null ? '—' : s.ldP80 + ' d'}</span><span>{s.weatherP80 == null ? '—' : s.weatherP80 + ' wd'}</span>
               <span style={{ display: 'flex', gap: 4 }}><button type="button" className="btn cream sm" onClick={() => reopen(s)}>{tr('risk.reopen')}</button><button type="button" className="btn cream ghost sm" aria-label={tr('risk.rename_scenario', { name: s.name })} title={tr('risk.rename_scenario', { name: s.name })} onClick={() => setEditing({ id: s.id, name: s.name })}>✎</button><button type="button" className="btn cream ghost sm" aria-label={tr('risk.delete', { name: s.name })} onClick={() => remove(s.id)}>×</button></span>

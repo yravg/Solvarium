@@ -382,6 +382,12 @@ console.log('F32 scenarios');
     const csv = S.scenariosCsv(two, fmt).split('\n'), md = S.scenariosMd(two, fmt, 'X');
     ok(csv.length === 3 && csv[0].startsWith('Scenario,Note,Rev,Seed,Iterations,Mode,P10,P50,P80,P90') && csv[2].includes('"S54"') && csv[2].includes('"d' + two[1].p[80] + '"'), 'run store CSV: header and one row per run with P-dates');
     ok(md.startsWith('# X') && md.split('\n').filter(l => l.startsWith('| S5')).length === 2 && fullHtml.includes('Markdown'), 'run store Markdown table and export buttons'); }
+  { const S = await import('../src/analysis/risk/scenarios.js'), two = kept.slice(-2), a = { ...two[0], p: { 50: 10, 80: 20, 90: 30 } }, b = { ...two[1], p: { 50: 12, 80: 18, 90: 30 } };
+    const rows = S.compareRows([a, b], b.id), tsv = S.compareTsv(rows, t => 'd' + t).split('\n');
+    ok(rows[1].base && rows[0].d[50] === -2 && rows[0].d[80] === 2 && rows[0].d[90] === 0 && tsv[0].includes('ΔP80 (wd)') && tsv[1].endsWith('-2\t+2\t0') && tsv[2].includes('(baseline)'), 'comparison: working-day differences against the chosen baseline (later +, earlier −) and a tab-separated Copy table');
+    ok(fullHtml.includes('Copy table') && fullHtml.includes('data-testid="risk-scenario-baseline"') && /color:#B23A20|color:#2F6B4F|Baseline/.test(fullHtml), 'Scenarios table has baseline selection, the baseline tag and Copy table');
+    ok(S.revisionRemoved({ cid: 7 }, new Set([1, 2])) && !S.revisionRemoved({ cid: 1 }, new Set([1, 2])) && !S.revisionRemoved({ cid: null }, new Set([1])) && !S.revisionRemoved({ cid: 7 }, null), 'revision-removed: tagged only when its store version is gone (not for scenarios outside the store, not before the store is read)');
+    ok(saved.cid === null, 'scenario record keeps the Projects-store version id it ran on (null outside the store)'); }
   const S = await import('../src/analysis/risk/scenarios.js');
   const mem = {}, st2 = { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); } };
   const key = S.scenarioStoreKey('P1');

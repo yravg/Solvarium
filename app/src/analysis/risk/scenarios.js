@@ -36,3 +36,18 @@ export function scenariosMd(list, fmt = String, title = 'Risk scenarios') {
   return [`# ${title}`, '', `${list.length} saved run${list.length === 1 ? '' : 's'} (newest ${SCENARIO_CAP} kept).`, '',
     '| ' + COLS.join(' | ') + ' |', '|' + COLS.map(() => '---').join('|') + '|', ...list.map(s => '| ' + rowOf(s, fmt).map(cell).join(' | ') + ' |')].join('\n') + '\n';
 }
+
+// Comparison against a baseline scenario (F32): per scenario P50/P80/P90 and the difference in working days
+// (positive = later than the baseline). wd turns an engine day into a working-day count (default: identity).
+export function compareRows(list, baseId, wd = t => t) {
+  const base = list.find(s => s.id === baseId) || list[0];
+  return list.map(s => ({ s, base: s === base, d: Object.fromEntries([50, 80, 90].map(q => [q, base && s !== base ? wd(s.p[q]) - wd(base.p[q]) : 0])) }));
+}
+// Tab-separated copy of the comparison table (pastes into a spreadsheet as columns).
+export function compareTsv(rows, fmt = String) {
+  const sg = n => (n > 0 ? '+' + n : String(n));
+  return [['Scenario', 'Rev', 'P50', 'P80', 'P90', 'ΔP50 (wd)', 'ΔP80 (wd)', 'ΔP90 (wd)'].join('\t'),
+    ...rows.map(r => [r.s.name + (r.base ? ' (baseline)' : ''), r.s.rev, ...[50, 80, 90].map(q => fmt(r.s.p[q])), ...[50, 80, 90].map(q => (r.base ? '—' : sg(r.d[q])))].join('\t'))].join('\n');
+}
+// A scenario saved on a Projects-store version that no longer exists (cids: every version id in the store).
+export const revisionRemoved = (s, cids) => !!cids && s.cid != null && !cids.has(s.cid);
