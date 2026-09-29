@@ -40,7 +40,7 @@ import { exportVersionXER, roundTripCheck } from './io/xerExport.js';
 import { ProjectsHome, ProjectsDialogs } from './projects/ProjectsTab.jsx';
 import AnalysisShell from './views/analysis/Shell.jsx';
 import { makeAnalysisContext, ANALYSIS_TABS, AREAS } from './analysis/context.js';
-import { loopBlock } from './analysis/quality/integrity.js';
+import { loopBlock, breakLoops } from './analysis/quality/integrity.js';
 import { DEMO_TAG } from './analysis/reports/demoInputs.js';
 import { answerAnalysis, detectAnalysisIntent, ANALYSIS_PRESETS, presetQuestion, analysisLesson, earlierRuns, compareEarlier } from './agent/analysisTools.js';
 import { applyProposals as cleanseApply } from './analysis/quality/cleanse.js';
@@ -717,8 +717,12 @@ export default class App extends React.Component {
     if (key === 'custom' && !this._custom) key = 'construction';
     this.project = key === 'custom' ? this.cloneCustomProject() : key === 'surgery' ? ARCL.buildSurgery() : key === 'mfg' ? ARCL.buildManufacturing() : E.datasets[key]();
     this.baseline = E.solveCPM(this.project);
+    // a stored or imported version with a logic loop: the CPM leaves each loop-closing link out so the rest still draws;
+    // loopBlock(this.project) names the loop on the screens that check it (DCMA, Network)
+    const solvable = !this.baseline.ok && loopBlock(this.project) ? breakLoops(this.project) : this.project;
+    if (solvable !== this.project) this.baseline = E.solveCPM(solvable);
     this.orderRule = this.tw().rule || 'LST';
-    this.order = E.makeOrder(this.project, this.orderRule);
+    this.order = E.makeOrder(solvable, this.orderRule);
     this.leveled = null; this.levelEvents = null; this._opt = null;
     this.conv = []; this.log = []; this._dragCache = {}; this._critCache = null;
     this.scenarios = this.loadScenarios(); this.activeScenarioId = null; this.changeBaseline = null;
