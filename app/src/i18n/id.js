@@ -1406,6 +1406,8 @@ export default {
   'shell.parity_failed_mismatches': 'Paritas gagal · {mismatches} selisih · {rev}',
   'shell.parity_logic_loop': 'Paritas: logika melingkar · {rev}',
   'shell.parity_not_checked': 'Paritas belum dicek · {rev}',
+  'shell.score_tag': 'Skor {score} · {level}',
+  'shell.score_not_scored': 'Tidak dinilai · logika berputar',
   'shell.parity_passed_mismatches': 'Paritas lolos · {mismatches} selisih · {rev}',
   'shell.parity_rejected': 'Paritas ditolak · {rev}',
   'shell.preview': 'pratinjau',

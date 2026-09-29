@@ -2,7 +2,7 @@
 // weighted composite with a maturity level, and an auto-written reading of the file with metric citations.
 import { runGuards } from './integrity.js';
 import { runDcma14, constraintMap } from './dcma14.js';
-import { dayFmt } from './schedule.js';
+import { dayFmt, scheduleOf } from './schedule.js';
 
 // Headline checks = DCMA rows; weights sum to 100 (spec s8 scorecard weights).
 export const HEADLINE = [
@@ -119,3 +119,16 @@ function narrative(s, res, guards, d) {
 }
 
 export const narrativeText = n => [n.head, ...n.lines.map(l => l.text + (l.cites.length ? ' [' + l.cites.map(c => c.text).join('; ') + ']' : ''))].join('\n');
+
+/** The one score the analysis header shows: the scorecard composite with the project's saved weights and
+ * thresholds (same figure as the Scorecard tab), or blocked when the logic loops. */
+export function headerScore(project, cpm) {
+  if (!project || !cpm) return null;
+  const g = runGuards(project);
+  if (g.blocked) return { score: null, blocked: true };
+  const as = project.assurance || {};
+  const res = runDcma14(scheduleOf(project, cpm), as.thresholds || {});
+  const score = compositeOf(res.rows, { ...DEFAULT_WEIGHTS, ...(as.weights || {}) });
+  const m = maturity(score);
+  return { score, level: m ? m.code : null, blocked: false };
+}
