@@ -4,7 +4,7 @@ import { fxCaption } from './Compare.jsx';
 import { usePrepped, projectKey, forgetRevisions, tiaStoreFor } from './useRevisions.js';
 import { EotPanel, useRegister, exportRegister } from './EotRegister.jsx';
 import { withNoticeDefault } from '../../../analysis/forensics/eot.js';
-import { MIP_TIA, PARTIES, insertFragnets, impact, tiaRun, updateBefore, tiaPackHtml, tiaRows, validateFragnet, resolveId } from '../../../analysis/forensics/tia.js';
+import { MIP_TIA, PARTIES, insertFragnets, impact, tiaRun, updateBefore, tiaPackHtml, tiaRows, validateFragnet, resolveId, overlayRows } from '../../../analysis/forensics/tia.js';
 import { download, rowsCsv, rowsMd } from '../../../analysis/forensics/xlsx.js';
 import { dmy, dm, sgn, wdDiff, finishIso, finishActivity, milestoneIds, addDaysIso } from '../../../analysis/forensics/rev.js';
 import { createStore } from '../../../projects/store.js';
@@ -16,6 +16,36 @@ const LN = 'minmax(0,1fr) 44px 40px 24px', LN_DEMO = 'minmax(0,1fr) 34px 40px';
 const RES = '112px minmax(0,1fr) 78px repeat(var(--n), 44px) 52px 164px';
 const TAGS = PARTIES;
 const TYPES = ['FS', 'SS', 'FF', 'SF'];
+
+// T-34-03 · split Gantt overlay: each row has the unimpacted bar (upper, outline) over the impacted bar (lower)
+function ImpactOverlay({ p, eventIso }) {
+  const o = useMemo(() => overlayRows(p), [p]);
+  if (!o.rows.length) return null;
+  const LBL = 150, W = 560, ROW = 22, span = Math.max(1, o.t1 - o.t0), x = (t) => LBL + ((t - o.t0) / span) * (W - LBL - 8);
+  const ev = eventIso ? Math.round((Date.parse(eventIso) - Date.parse(p.base.startDate)) / 864e5) : null;
+  const H = o.rows.length * ROW + 22;
+  return (
+    <div style={{ border: '1px solid #EAE0CC', borderRadius: 8, overflow: 'hidden' }} data-testid="fx-tia-overlay">
+      <div className="r h" style={{ gridTemplateColumns: 'minmax(0,1fr) auto' }}><span>{tr('forensics.overlay_title')}</span>
+        <span className="mono" style={{ fontSize: 10, display: 'flex', gap: 10 }}><span><i style={{ display: 'inline-block', width: 12, height: 6, border: '1px solid #8A8264', marginRight: 4 }} />{tr('forensics.unimpacted')}</span><span><i style={{ display: 'inline-block', width: 12, height: 6, background: '#D9482B', marginRight: 4 }} />{tr('forensics.impacted')}</span><span><i style={{ display: 'inline-block', width: 12, height: 6, background: '#E0A43A', marginRight: 4 }} />{tr('forensics.fragnet')}</span></span></div>
+      <div style={{ overflowX: 'auto' }}>
+        <svg width={W} height={H} style={{ display: 'block', fontFamily: "'IBM Plex Mono', monospace" }}>
+          {ev != null && ev >= o.t0 && ev <= o.t1 ? <g><line x1={x(ev)} y1={0} x2={x(ev)} y2={H} stroke="#D9482B" strokeDasharray="3 3" /><text x={x(ev) + 3} y={H - 4} fontSize="9" fill="#B23A20">{tr('forensics.event_line', { date: dm(eventIso) })}</text></g> : null}
+          {o.rows.map((r, i) => {
+            const y = 4 + i * ROW, w = (s) => Math.max(3, x(s.f) - x(s.s));
+            return (
+              <g key={r.id} data-row={r.id}>
+                <text x={4} y={y + 13} fontSize="9.5" fill="#3E4B41">{r.id} {r.name && r.name.length > 14 ? r.name.slice(0, 13) + '…' : r.name}</text>
+                {r.before ? <rect x={x(r.before.s)} y={y + 2} width={w(r.before)} height={7} rx="2" fill="none" stroke="#8A8264" data-bar="before" /> : null}
+                <rect x={x(r.after.s)} y={y + 10} width={w(r.after)} height={7} rx="2" fill={r.fragnet ? '#E0A43A' : '#D9482B'} data-bar="after" />
+                {r.days ? <text x={x(r.after.f) + 4} y={y + 17} fontSize="9" fill="#B23A20">{sgn(r.days)} d</text> : null}
+              </g>);
+          })}
+        </svg>
+      </div>
+      {o.more > 0 ? <div className="foot">{tr('forensics.overlay_more', { n: o.more })}</div> : null}
+    </div>);
+}
 
 const blankEvent = (n, date) => ({ id: 'EV-' + String(n).padStart(2, '0'), title: tr('forensics.new_delay_event'), date, source: '', tag: 'employer', via: '',
   fragnet: { acts: [{ id: 'F-01', name: 'Fragnet activity', dur: 5 }], links: [], ties: [], snet: { act: 'F-01', iso: date } } });
@@ -221,10 +251,11 @@ export default function Tia({ ctx }) {
                     </div>
                     {proposal && proposal.ev === ev.id ? (
                       <div style={{ display: 'flex', flexDirection: 'column', border: '1px solid #14332C', borderRadius: 8, overflow: 'hidden' }}>
-                        <div className="r h" style={{ gridTemplateColumns: 'minmax(0,1fr) 90px 90px 60px' }}><span>{tr('forensics.impact', { label: proposal.base.label })}</span><span>{tr('forensics.before')}</span><span>{tr('forensics.after')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.days')}</span></div>
-                        {proposal.rows.map(r => <div key={r.id} className="r" style={{ gridTemplateColumns: 'minmax(0,1fr) 90px 90px 60px' }}><span>{r.id} {r.name}</span><span className="num">{dmy(r.before)}</span><span className="num">{dmy(r.after)}</span><span className={'num' + (r.days > 0 ? ' up' : ' mut')} style={{ textAlign: 'right' }}>{sgn(r.days)} wd</span></div>)}
+                        <div className="r h" style={{ gridTemplateColumns: 'minmax(0,1fr) 90px 90px 60px 60px' }}><span>{tr('forensics.impact', { label: proposal.base.label })}</span><span>{tr('forensics.before')}</span><span>{tr('forensics.after')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.days')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.calendar_days')}</span></div>
+                        {proposal.rows.map(r => <div key={r.id} className="r" style={{ gridTemplateColumns: 'minmax(0,1fr) 90px 90px 60px 60px' }}><span>{r.id} {r.name}</span><span className="num">{dmy(r.before)}</span><span className="num">{dmy(r.after)}</span><span className={'num' + (r.days > 0 ? ' up' : ' mut')} style={{ textAlign: 'right' }}>{sgn(r.days)} wd</span><span className={'num' + (r.cd > 0 ? ' up' : ' mut')} style={{ textAlign: 'right' }} data-testid={'fx-tia-cd-' + r.id}>{sgn(r.cd)} cd</span></div>)}
                       </div>
                     ) : null}
+                    {proposal && proposal.ev === ev.id ? <ImpactOverlay p={proposal} eventIso={ev.date} /> : null}
                   </div>
                 </div>
               </div>
