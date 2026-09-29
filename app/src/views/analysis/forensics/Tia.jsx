@@ -4,7 +4,7 @@ import { fxCaption } from './Compare.jsx';
 import { usePrepped, projectKey, forgetRevisions, tiaStoreFor } from './useRevisions.js';
 import { EotPanel, useRegister, exportRegister } from './EotRegister.jsx';
 import { withNoticeDefault } from '../../../analysis/forensics/eot.js';
-import { MIP_TIA, PARTIES, insertFragnets, impact, tiaRun, updateBefore, tiaPackHtml, tiaRows, validateFragnet } from '../../../analysis/forensics/tia.js';
+import { MIP_TIA, PARTIES, insertFragnets, impact, tiaRun, updateBefore, tiaPackHtml, tiaRows, validateFragnet, resolveId } from '../../../analysis/forensics/tia.js';
 import { download, rowsCsv, rowsMd } from '../../../analysis/forensics/xlsx.js';
 import { dmy, dm, sgn, wdDiff, finishIso, finishActivity, milestoneIds, addDaysIso } from '../../../analysis/forensics/rev.js';
 import { createStore } from '../../../projects/store.js';
@@ -140,6 +140,12 @@ export default function Tia({ ctx }) {
   const f = ev && ev.fragnet;
   const allActs = intoRev ? intoRev.project.activities : last ? last.project.activities : [];
   const endpoints = f ? [...f.acts.map(a => a.id), ...allActs.map(a => a.id)] : [];
+  const known = new Set(endpoints);
+  // T-34-02 · # activity picker: type # (or any part of an ID or name) and pick from the fragnet and the update
+  const pickCell = (k, j, l, end) => <input className="inp cellin mono" list="tia-acts" aria-label={tr(end === 'from' ? 'forensics.from' : 'forensics.to')} placeholder={tr('forensics.pick_activity')}
+    style={known.has(l[end]) ? null : { borderColor: '#D9482B' }} title={known.has(l[end]) ? undefined : tr('forensics.unknown_activity', { id: l[end] || '—' })}
+    value={l[end] || ''} onChange={e => patchF({ [k]: f[k].map((x, i) => (i === j ? { ...x, [end]: e.target.value.replace(/^#+/, '') } : x)) })}
+    onBlur={e => { const id = resolveId(e.target.value, endpoints); if (id !== l[end]) patchF({ [k]: f[k].map((x, i) => (i === j ? { ...x, [end]: id } : x)) }); }} data-testid={'tia-' + k + '-' + end + '-' + j} />;
 
   return (
     <div className="fx" data-testid="fx-tia">
@@ -190,6 +196,7 @@ export default function Tia({ ctx }) {
                       ))}
                       {!demo ? <div style={{ padding: '3px 8px' }}><button className="btn ghost sm" type="button" onClick={() => { const id = 'F-' + String(f.acts.length + 1).padStart(2, '0'); const prev = f.acts[f.acts.length - 1]; patchF({ acts: [...f.acts, { id, name: 'Fragnet activity', dur: 3 }], links: prev ? [...f.links, { from: prev.id, to: id, type: 'FS', lag: 0 }] : f.links }); }}>{tr('forensics.activity_2')}</button></div> : null}
                     </div>
+                    {!demo ? <datalist id="tia-acts">{f.acts.map(a => <option key={'F' + a.id} value={a.id}>{a.name + ' · ' + tr('forensics.fragnet')}</option>)}{allActs.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</datalist> : null}
                     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 0.8fr) minmax(0, 1.2fr)', gap: 8 }}>
                       {[[tr('forensics.links'), 'links'], [tr('forensics.tie_in_points'), 'ties']].map(([title, k]) => (
                         <div key={k} style={{ display: 'flex', flexDirection: 'column', border: '1px solid #EAE0CC', borderRadius: 8, overflow: 'hidden' }}>
@@ -200,8 +207,8 @@ export default function Tia({ ctx }) {
                           ) : (
                             <div key={j} className="r" style={{ gridTemplateColumns: LN, height: 28 }}>
                               <span style={{ display: 'flex', gap: 2 }}>
-                                <select className="inp cellin" aria-label={tr('forensics.from')} value={l.from} onChange={e => patchF({ [k]: f[k].map((x, i) => (i === j ? { ...x, from: e.target.value } : x)) })}>{endpoints.map(id => <option key={id}>{id}</option>)}</select>
-                                <select className="inp cellin" aria-label={tr('forensics.to')} value={l.to} onChange={e => patchF({ [k]: f[k].map((x, i) => (i === j ? { ...x, to: e.target.value } : x)) })}>{endpoints.map(id => <option key={id}>{id}</option>)}</select>
+                                {pickCell(k, j, l, 'from')}
+                                {pickCell(k, j, l, 'to')}
                               </span>
                               <select className="inp cellin" aria-label={tr('forensics.type')} value={l.type || 'FS'} onChange={e => patchF({ [k]: f[k].map((x, i) => (i === j ? { ...x, type: e.target.value } : x)) })}>{TYPES.map(t => <option key={t}>{t}</option>)}</select>
                               <input className="inp cellin" type="number" aria-label={tr('forensics.lag')} value={l.lag | 0} onChange={e => patchF({ [k]: f[k].map((x, i) => (i === j ? { ...x, lag: Number(e.target.value) } : x)) })} />

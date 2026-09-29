@@ -2409,4 +2409,6 @@ export default {
   'timecost.trace_title': "Show only the selected activity and the activities linked to it, before and after",
   'timecost.critical_only': "Critical only",
   'timecost.critical_only_title': "Draw only the critical activities and the links between them",
+  'forensics.pick_activity': "# activity",
+  'forensics.unknown_activity': "{id} is in neither the fragnet nor the update",
 };
