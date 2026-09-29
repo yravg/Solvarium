@@ -121,3 +121,24 @@ export function findLoop(project) {
   }
   return null;
 }
+
+// Per-project remembered view settings (T-43-11): AON/AOA mode survives a reload, per viewer in localStorage.
+// An unreadable or blocked store gives the defaults; a refused write changes nothing.
+export const NET_VIEW_KEY = 'airl.network.view.v1';
+const lsNet = () => { try { return globalThis.localStorage || null; } catch { return null; } };
+const readAll = (store) => { try { return JSON.parse(store.getItem(NET_VIEW_KEY)) || {}; } catch { return {}; } };
+export function loadNetView(pkey, store = lsNet()) {
+  const v = readAll(store)[pkey] || {};
+  return { mode: v.mode === 'aoa' ? 'aoa' : 'aon' };
+}
+export function saveNetView(pkey, patch, store = lsNet()) {
+  try { const all = readAll(store); all[pkey] = { ...loadNetView(pkey, store), ...patch }; store.setItem(NET_VIEW_KEY, JSON.stringify(all)); return true; } catch { return false; }
+}
+
+// standalone SVG file text from the drawn network's markup (xmlns added, white page behind it)
+export function svgFile(markup) {
+  let s = String(markup);
+  if (!/xmlns=/.test(s.slice(0, s.indexOf('>')))) s = s.replace(/^<svg/, '<svg xmlns="http://www.w3.org/2000/svg"');
+  s = s.replace(/^(<svg[^>]*>)/, '$1<rect width="100%" height="100%" fill="#FFFFFF"/>');
+  return '<?xml version="1.0" encoding="UTF-8"?>\n' + s;
+}
