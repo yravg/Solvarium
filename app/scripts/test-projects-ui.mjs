@@ -1,5 +1,6 @@
 // UI smoke for the Projects tab. Usage: node scripts/test-projects-ui.mjs (dev server on :33033)
 import { chromium } from 'playwright';
+import { runAnalysisChecks } from './test-analysis-ui.mjs';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const SHOT = process.env.SHOT_DIR || '.';
@@ -164,6 +165,8 @@ for (const [name, id] of [['Simulate', 'sim-left'], ['Simulate', 'sim-right'], [
   await page.click(rail);
   ok(Math.round((await page.locator(rail).boundingBox()).width) === Math.round(wide), id + ' expands back');
 }
+// ---- analysis tabs (each section in its own context) ----
+await runAnalysisChecks(browser, ok, errors);
 ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 await browser.close();
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');
