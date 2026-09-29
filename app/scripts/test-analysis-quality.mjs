@@ -387,6 +387,15 @@ if (sec('F19 cleanse', 'cleanse')) {
   ok(rr.includes('A-L') === false && rr.includes('D-L') && rr.includes('SNET') && (rr.match(/data-testid="cleanse-prop"/g) || []).length === r.props.length && rr.includes('cleansed draft'), 'real project: computed proposals, draft named');
   const byRule = r.props.reduce((m, x) => m.set(x.rule, (m.get(x.rule) || 0) + 1), new Map());
   const bulkOk = [...byRule].every(([k, n]) => new RegExp('data-testid="cleanse-bulk-' + k + '"[\\s\\S]*?Accept all (<!-- -->)?' + n + '[\\s\\S]*?Reject all (<!-- -->)?' + n).test(rr));
+  {
+    const { sourceKey } = await import('../src/analysis/quality/cleanse.js');
+    const k0 = sourceKey(p, 'Update 1');
+    ok(k0 === sourceKey(JSON.parse(JSON.stringify(p)), 'Update 1') && k0 !== sourceKey(p, 'Update 2') && k0 !== sourceKey(all.project, 'Update 1'), 'source fingerprint: stable, changes with revision or logic');
+    const dec = { [r.props[0].id]: { st: 'accepted', at: 'x' } };
+    const fresh = render('cleanse', ctxOf('cleanse', p, { an: { quality: { cleanse: { decisions: dec, src: k0 } } } }));
+    const old = render('cleanse', ctxOf('cleanse', p, { an: { quality: { cleanse: { decisions: dec, src: 'deadbeef' } } } }));
+    ok(!fresh.includes('cleanse-stale') && old.includes('data-testid="cleanse-stale"') && old.includes('Source revision changed since these decisions.') && old.includes('1 decisions were made'), 'decisions made on another source revision show the stale banner');
+  }
   ok(byRule.size > 0 && bulkOk, 'per-rule bulk Accept all N / Reject all N on every rule with pending proposals (' + [...byRule].map(([k, n]) => k + ' ' + n).join(', ') + ')');
 }
 
