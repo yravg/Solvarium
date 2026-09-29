@@ -235,10 +235,10 @@ export default function Metrics({ ctx }) {
         </div>
         <div style={{ margin: '10px 14px 0', border: '1px solid #E0D6C2', borderRadius: 9, background: '#FFFDF6', display: 'flex', flexDirection: 'column' }} data-testid="metric-edit">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderBottom: '1px solid #EFE6D4' }}><span className="lbl" style={{ color: '#D9482B' }}>Edit</span><b style={{ fontSize: 12.5 }}>{d.code} · {d.name}</b><div style={{ flexGrow: 1 }} /><span className={'chip ' + CHIP[ev.result]}>{selChip}</span></div>
-          <div style={{ display: 'grid', gridTemplateColumns: '74px 1fr', gap: '7px 10px', padding: '9px 12px', alignItems: 'center', fontSize: 11.5 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '74px minmax(0, 1fr)', gap: '7px 10px', padding: '9px 12px', alignItems: 'center', fontSize: 11.5 }}>
             <span className="lbl">Filter</span>
             {d.special ? <span className="mono" style={{ fontSize: 10.5, color: '#5C6B60' }}>{d.formula} · re-runs the engine, not a filter</span>
-              : <textarea className="mono" aria-label="Filter" rows={2} value={d.filter || ''} onChange={e => setDraft({ ...(draft || {}), filter: e.target.value })} style={{ fontSize: 10.5, lineHeight: 1.5, padding: '5px 8px', border: '1px solid #D8CDB8', borderRadius: 6, background: '#FBF7EE', resize: 'vertical', color: '#16261F' }} />}
+              : <textarea className="mono" aria-label="Filter" rows={2} value={d.filter || ''} onChange={e => setDraft({ ...(draft || {}), filter: e.target.value })} style={{ width: '100%', boxSizing: 'border-box', minWidth: 0, fontSize: 10.5, lineHeight: 1.5, padding: '5px 8px', border: '1px solid #D8CDB8', borderRadius: 6, background: '#FBF7EE', resize: 'vertical', color: '#16261F' }} />}
             <span className="lbl">Aggregate</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <div className="seg"><button type="button" className="pill on">count</button><button type="button" className="pill" disabled title="sum is not in this build">sum</button></div>
@@ -249,7 +249,7 @@ export default function Metrics({ ctx }) {
             <button type="button" className="lnk" style={{ textAlign: 'left' }} onClick={() => setDraft({ ...(draft || {}), direction: d.direction === 'lower' ? 'higher' : 'lower' })}>{d.direction === 'higher' ? 'higher is better' : 'lower is better'}</button>
             <span className="lbl">Bands</span>
             {d.bands ? (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
                 <span className="chip p">pass</span>
                 <input className="inp" aria-label="Pass band" style={{ width: 62 }} value={draft && draft._pass != null ? draft._pass : (d.direction === 'higher' ? '≥ ' : '≤ ') + pctIn(d, d.bands.pass)}
                   onChange={e => { const v = pctOut(d, e.target.value); setDraft({ ...(draft || {}), _pass: e.target.value, ...(v != null ? { bands: { ...d.bands, pass: v } } : null) }); }} />
@@ -261,7 +261,7 @@ export default function Metrics({ ctx }) {
             ) : <span style={{ color: '#8A8264' }}>report only · not scored</span>}
             <span className="lbl">Weight</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <input type="range" min="0" max="20" step="1" aria-label="Weight" value={weight} onChange={e => setDraft({ ...(draft || {}), weight: +e.target.value })} style={{ flexGrow: 1, accentColor: '#14332C' }} />
+              <input type="range" min="0" max="20" step="1" aria-label="Weight" value={weight} onChange={e => setDraft({ ...(draft || {}), weight: +e.target.value })} style={{ flexGrow: 1, minWidth: 0, accentColor: '#14332C' }} />
               <span className="inp" style={{ width: 40, justifyContent: 'center' }}>{weight}</span>
             </div>
             <span className="lbl">Drill-down</span>
