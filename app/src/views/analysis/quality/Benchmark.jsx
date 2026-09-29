@@ -1,10 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import './quality.css';
 import { BENCHMARK } from '../../../analysis/quality/demo.js';
 import { scheduleOf } from '../../../analysis/quality/schedule.js';
 import { runGuards } from '../../../analysis/quality/integrity.js';
 import { maturity } from '../../../analysis/quality/scorecard.js';
-import { BENCH, SECTORS, CONTRACTORS, THIN, QLABEL, benchValues, entryOf, positionAll, inSet, fmtV, fmtQ, narrative, scoreBands, loadLibrary, saveLibrary, benchMarkdown, demoLibrary } from '../../../analysis/quality/benchmark.js';
+import { BENCH, SECTORS, CONTRACTORS, THIN, QLABEL, benchValues, entryOf, positionAll, inSet, fmtV, fmtQ, narrative, scoreBands, loadLibrary, saveLibrary, benchMarkdown, demoLibrary, exportLibrary, importLibrary } from '../../../analysis/quality/benchmark.js';
 import { download } from '../../../analysis/quality/xlsx.js';
 import { tr } from '../../../i18n/index.js';
 
@@ -40,6 +40,7 @@ export default function Benchmark({ ctx }) {
   const [filter, setFilter] = useState(demo ? BENCHMARK.filter : { sector: null, contractor: null });
   const [runN, setRunN] = useState(0);
   const [more, setMore] = useState(false);
+  const fileRef = useRef(null);
   const setAndSave = next => { setLib(next); if (!demo && !saveLibrary(store(), next)) ctx.toast(tr('quality.browser_storage_blocked_library_kept')); };
 
   const cur = useMemo(() => {
@@ -81,7 +82,17 @@ export default function Benchmark({ ctx }) {
     setAndSave([...lib, e]); ctx.toast(tr('quality.added_derived_values_only', { rev: ctx.meta.rev }));
   };
   const seed = () => { setAndSave([...lib, ...demoLibrary()]); ctx.toast(tr('quality.demo_library_loaded_22_synthetic_entries')); };
-  const exportLib = () => download('benchmark-library.json', JSON.stringify({ format: 'schedmate.benchmark.v1', entries: lib }, null, 2), 'application/json');
+  const exportLib = () => download('benchmark-library.json', exportLibrary(lib), 'application/json');
+  const importLib = e => {
+    const f = e.target.files && e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    if (demo) return ctx.toast(tr('quality.demo_library_remove_entries_from_your'));
+    f.text().then(t => {
+      const inc = importLibrary(t), have = new Set(lib.map(x => x.id));
+      const add = inc.filter(x => !have.has(x.id));
+      setAndSave([...lib, ...add]); ctx.toast(tr('quality.library_imported', { n: add.length }));
+    }).catch(err => ctx.toast(tr('quality.import_refused', { message: err.message })));
+  };
   const md = () => { if (demo) return ctx.toast(tr('quality.demo_project_export_the_benchmark_from')); download('benchmark-' + (ctx.meta.name || 'project').replace(/\W+/g, '-') + '.md', benchMarkdown(pos, nar, { rev: ctx.meta.rev, name: ctx.meta.name, set: setName }), 'text/markdown'); };
   const shown = more ? lib : lib.slice(0, 8);
   const hiddenInSet = lib.slice(8).filter(e => inSet(e, filter)).length;
@@ -145,6 +156,8 @@ export default function Benchmark({ ctx }) {
 
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0, overflow: 'hidden' }} data-testid="bench-library">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px 8px', borderBottom: '1px solid #EAE0CC' }}><span className="lbl">{tr('quality.library')}</span><span style={{ fontSize: 11.5, color: '#8A8264' }}>{tr('quality.schedules_2', { length: lib.length })}</span><div style={{ flexGrow: 1 }} />
+            <button className="btn ghost sm" type="button" data-testid="bench-import" onClick={() => fileRef.current && fileRef.current.click()}>{tr('quality.import')}</button>
+            <input ref={fileRef} type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={importLib} />
             <button className="btn ghost sm" type="button" onClick={exportLib}>{tr('quality.export')}</button><button className="btn sm" type="button" onClick={addRev}>{tr('quality.add_revision')}</button></div>
           <div style={{ padding: '10px 14px 4px' }}>
             <div className="lbl" style={{ marginBottom: 6 }}>{tr('quality.quartiles_based_on_overall_score_n', { total: bands.total })}</div>
