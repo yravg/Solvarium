@@ -56,6 +56,8 @@ import { runPeriod } from './analysis/forensics/monthly.js';
 import { loadRevisions } from './views/analysis/forensics/useRevisions.js';
 import { analysisDates } from './analysis/parity/api.js';
 import { saveScheduleModel } from './projects/p6schedule.js';
+import OnboardingPanel from './onboarding/OnboardingPanel.jsx';
+import { tickOnboarding } from './onboarding/checklist.js';
 import { fmtDate as fmtMoment } from './analysis/parity/units.js';
 import { baseOf as tcBaseOf, activeCrash, shiftDay, idxDate as tcDate, k as tcK, listScenarios as listCrashScenarios, crashSlopes } from './analysis/timecost/model.js';
 import { tick as playTick } from './analysis/timecost/playback.js';
@@ -280,6 +282,7 @@ export default class App extends React.Component {
   }
   finishImport(kind, name, project, meta, raw, opts) {
     this.setCustom(kind, name, project, meta, raw);
+    tickOnboarding('import');
     if (opts && opts.toProject) this.projFromImport(kind, name, project, meta);
     if (opts && opts.toVersion) this.projVersionFromImport(opts.toVersion, project, meta);
     const day0 = meta && meta.day0 && /^\d{4}-\d{2}-\d{2}$/.test(String(meta.day0).slice(0, 10)) ? String(meta.day0).slice(0, 10) : null;
@@ -821,6 +824,7 @@ export default class App extends React.Component {
     this.snapUndo('Level');
     const res = E.airl(this.project, this.order);
     this.toastUndo('Leveled · ' + this._undo.before + ' → ' + this.span(res) + ' ' + this.unit());
+    tickOnboarding('level');
     this.pushUpdate('level', 'Leveled · AIRL', this.span(this.baseline) + this.unit() + ' CPM → ' + this.span(res) + this.unit() + ' leveled');
     this.leveled = res; this.levelEvents = res.events; this._critCache = null;
     if (animate) {
@@ -839,6 +843,7 @@ export default class App extends React.Component {
   }
 
   runOptimize() {
+    tickOnboarding('optimize');
     if (this.state.anim.phase === 'searching') { // toggle pause
       this.setState({ anim: { ...this.state.anim, playing: !this.state.anim.playing } });
       if (!this.state.anim.playing) this.startLoop();
@@ -2175,6 +2180,7 @@ export default class App extends React.Component {
     const p = this.project;
     const history = chatHistory(this.state.agent.msgs);
     this.agentPush({ role: 'user', text: msg });
+    tickOnboarding('agent');
     const busySteps = buildProcessingSteps(msg, {});
     this._agentTurn = { t0: Date.now(), text: msg, steps: busySteps };
     this.setState(s => ({ agent: { ...s.agent, busy: true, busySteps } }));
@@ -3846,6 +3852,7 @@ export default class App extends React.Component {
           {v.dashVisible ? <DashboardTab v={v} /> : null}
           <AgentDrawer v={v} />
           <HelpHost tab={this.state.tab} />
+          <OnboardingPanel onUseDemo={() => { if (this.state.ready && this.state.datasetKey !== 'construction') this.initDataset('construction', false); tickOnboarding('import', { demo: true }); }} />
         </div>
         {v.simVisible ? <Footer v={v} /> : null}
         <div data-testid="app-version" style={{ flex: 'none', padding: '2px 12px', fontFamily: "'IBM Plex Mono',monospace", fontSize: 9.5, color: '#8A8264', textAlign: 'right', borderTop: '1px solid #EAE0CC' }}>{tr('app.version', { version: APP_VERSION, commit: APP_COMMIT })}</div>

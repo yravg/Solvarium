@@ -2755,4 +2755,12 @@ export default {
   'billing.invoices': "Faktur",
   'billing.paid': "lunas",
   'billing.no_invoices': "Belum ada faktur.",
+  'onb.title': "Mulai",
+  'onb.step_import': "Impor jadwal (XER, XML, atau Excel)",
+  'onb.step_level': "Ratakan sesuai kru Anda dengan AIRL",
+  'onb.step_optimize': "Optimalkan urutan aktivitas",
+  'onb.step_agent': "Ajukan pertanyaan ke agen",
+  'onb.use_demo': "Belum punya jadwal? Pakai demo Riverside Depot",
+  'onb.used_demo': "Demo Riverside Depot",
+  'onb.skip': "Lewati panduan awal",
 };
