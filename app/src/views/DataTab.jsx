@@ -72,6 +72,7 @@ export default function DataTab({ v }) {
           <span style={headCell}>START DATE</span>
           <span style={headCell}>FINISH DATE</span>
           <span style={headCell}>CAL</span>
+          <span style={headCell} title={v.dContractTip}>{v.dContractHead}</span>
           <span style={headCell}>PREDECESSORS (id·type·lag)</span>
           {v.dResHead.map(h => (
             <span key={h.key} title={h.title} style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.04em', color: h.color, textAlign: 'right', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{h.label}</span>
@@ -89,6 +90,10 @@ export default function DataTab({ v }) {
                 <option value="wd5">5-day</option>
                 <option value="all7">24/7</option>
               </select>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 4 }} title={a.contractErr || v.dContractTip}>
+                <input type="checkbox" key={a.contractKey + 'f'} defaultChecked={a.contract} onChange={a.onContract} data-testid={'contract-' + a.id} />
+                <input type="date" key={a.contractKey} defaultValue={a.contractDate} onBlur={a.onContractDate} disabled={!a.contract} data-bad={a.contractErr ? '1' : undefined} style={{ ...cellInput, width: 108, padding: '3px 4px', fontSize: 10.5, ...(a.contractErr ? { borderColor: '#D9482B', boxShadow: '0 0 0 1px #D9482B' } : null) }} />
+              </span>
               <input key={a.predsKey} defaultValue={a.preds} onBlur={a.onPreds} title={a.predErr || a.predTip} data-bad={a.predErr ? '1' : undefined} data-testid={'pred-' + a.id} style={a.predErr ? { ...cellInput, borderColor: '#D9482B', boxShadow: '0 0 0 1px #D9482B' } : cellInput} />
               {a.reqCells.map(c => (
                 <input key={c.key} defaultValue={c.val} onBlur={c.onBlur} style={{ ...cellInput, padding: '4px 5px', textAlign: 'right' }} />
@@ -106,6 +111,7 @@ export default function DataTab({ v }) {
                   <span style={{ fontFamily: mono, fontSize: 10.5, color: '#16261F', whiteSpace: 'nowrap' }}>{a.sd}</span>
                   <span style={{ fontFamily: mono, fontSize: 10.5, color: '#16261F', whiteSpace: 'nowrap' }}>{a.fd}</span>
                   <span style={{ fontFamily: mono, fontSize: 10.5, color: '#8A8264' }}>{a.cal}</span>
+                  <span style={{ fontFamily: mono, fontSize: 10.5, color: '#16261F' }}>{a.contractDate}</span>
                   <span style={{ fontFamily: mono, fontSize: 10.5, color: '#3E4B41', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.preds}</span>
                   <span style={{ fontFamily: mono, fontSize: 10.5, color: '#3E4B41', gridColumn: 'span ' + v.dResSpan, textAlign: 'right' }}>{a.req}</span>
                 </div>
