@@ -691,6 +691,13 @@ export default {
   'projects.ask_the_agent': 'Tanya agen',
   'projects.demo_ask_agent': 'Demo · buka proyek Anda sendiri untuk bertanya kepada agen',
   'projects.ask_about_project': 'Mengapa {name} berskor {score} dengan slip {slip} wd pada {rev}, dan apa yang harus saya periksa dulu?',
+  'projects.gate_scheme': 'Skema',
+  'projects.hard_stops_fail_returns': 'Hard stop · satu gagal mengembalikan submittal berapa pun skornya',
+  'projects.category_min_none': 'tidak ada',
+  'projects.category_min_for': 'Skor minimum untuk {cat}',
+  'projects.save_gates': 'Simpan gerbang',
+  'projects.gates_saved': 'Aturan gerbang disimpan · {name}',
+  'projects.demo_gates_saved': 'Demo · aturan gerbang disimpan per proyek pada proyek Anda sendiri',
   // quality
   'quality.1_pick_scheme': '1 Pilih skema',
   'quality.4_drill_down_to_activities': '4 Rincian ke aktivitas',
