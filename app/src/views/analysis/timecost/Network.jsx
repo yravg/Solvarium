@@ -1,5 +1,7 @@
-import React, { useMemo } from 'react';
-import { aon, aoa } from '../../../analysis/timecost/network.js';
+import React, { useEffect, useMemo, useRef } from 'react';
+import { aon, aoa, loadNetView, saveNetView, svgFile } from '../../../analysis/timecost/network.js';
+import { projectKey } from '../forensics/useRevisions.js';
+import { download } from '../../../analysis/forensics/xlsx.js';
 import { drivingNet } from '../../../analysis/timecost/crash.js';
 import { idxDate } from '../../../analysis/timecost/model.js';
 import { useCrash } from './useCrash.js';
@@ -110,7 +112,8 @@ function Legend({ mode }) {
 }
 function ModeSeg({ ctx }) {
   const mode = (ctx.an.timecost && ctx.an.timecost.netMode) || 'aon';
-  return <div className="seg">{['aon', 'aoa'].map(m => <button key={m} type="button" className={'pill' + (mode === m ? ' on' : '')} onClick={() => ctx.setAn('timecost', { netMode: m })} data-testid={'tc-mode-' + m}>{m.toUpperCase()}</button>)}</div>;
+  const set = (m) => { saveNetView(projectKey(ctx), { mode: m }); ctx.setAn('timecost', { netMode: m }); };
+  return <div className="seg">{['aon', 'aoa'].map(m => <button key={m} type="button" className={'pill' + (mode === m ? ' on' : '')} onClick={() => set(m)} data-testid={'tc-mode-' + m}>{m.toUpperCase()}</button>)}</div>;
 }
 
 /** Compact network card on the Crash sub-tab: the driving path to the end milestone and its direct predecessors. */
@@ -128,8 +131,26 @@ export function NetworkPreview({ ctx, C }) {
     </div>);
 }
 
+// Export SVG / PNG of the drawn network (the whole drawing, not only the scrolled part)
+function exportNet(box, fmt, name) {
+  const svg = box && box.querySelector('svg');
+  if (!svg) return;
+  const text = svgFile(new XMLSerializer().serializeToString(svg));
+  if (fmt === 'svg') return download(name + '.svg', text, 'image/svg+xml');
+  const w = svg.width.baseVal.value, h = svg.height.baseVal.value, img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2; // 2× for sharp text
+    const g = c.getContext('2d'); g.scale(2, 2); g.drawImage(img, 0, 0);
+    c.toBlob(b => b && download(name + '.png', b, 'image/png'), 'image/png');
+  };
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(text);
+}
+
 export default function Network({ ctx }) {
   const C = useCrash(ctx);
+  const box = useRef(null);
+  // remembered view of this project (per viewer); a mode already chosen this session wins
+  useEffect(() => { if (!(ctx.an.timecost && ctx.an.timecost.netMode)) { const v = loadNetView(projectKey(ctx)); if (v.mode !== 'aon') ctx.setAn('timecost', { netMode: v.mode }); } }, [ctx.project]);
   const net = useNet(ctx, C, false);
   const mode = (ctx.an.timecost && ctx.an.timecost.netMode) || 'aon';
   const sel = ctx.an.timecost && ctx.an.timecost.sel;
@@ -139,8 +160,10 @@ export default function Network({ ctx }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '10px 14px 12px', height: '100%', minHeight: 0, boxSizing: 'border-box' }} data-testid="tc-network">
       <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden', flex: '1 1 auto' }}>
-        <div className="ph"><span className="lbl">{tr('timecost.logic_network')}</span><span className="cap">{tr('timecost.time_scaled_activities', { length: net.proj.activities.length, v1: mode === 'aoa' ? tr('timecost.events_dummies', { length: net.oa.events.length, length_: net.oa.dummies.length }) : on(net) + ' links', v2: crashed ? tr('timecost.current_crash_state_crashed', { crashed }) : '' })}</span><div style={{ flexGrow: 1 }} /><ModeSeg ctx={ctx} /></div>
-        <div style={{ overflow: 'auto', flex: '1 1 auto', minHeight: 0, padding: '6px 8px 0' }}><Graph ctx={ctx} net={net} mode={mode} day0={C.mo.day0} play={playDay(ctx, net)} /></div>
+        <div className="ph"><span className="lbl">{tr('timecost.logic_network')}</span><span className="cap">{tr('timecost.time_scaled_activities', { length: net.proj.activities.length, v1: mode === 'aoa' ? tr('timecost.events_dummies', { length: net.oa.events.length, length_: net.oa.dummies.length }) : on(net) + ' links', v2: crashed ? tr('timecost.current_crash_state_crashed', { crashed }) : '' })}</span><div style={{ flexGrow: 1 }} /><ModeSeg ctx={ctx} />
+          <button className="btn ghost sm" type="button" title={tr('timecost.export_svg_title')} onClick={() => exportNet(box.current, 'svg', 'network-' + mode)} data-testid="tc-net-svg">{tr('timecost.export_svg')}</button>
+          <button className="btn ghost sm" type="button" title={tr('timecost.export_png_title')} onClick={() => exportNet(box.current, 'png', 'network-' + mode)} data-testid="tc-net-png">{tr('timecost.export_png')}</button></div>
+        <div ref={box} style={{ overflow: 'auto', flex: '1 1 auto', minHeight: 0, padding: '6px 8px 0' }}><Graph ctx={ctx} net={net} mode={mode} day0={C.mo.day0} play={playDay(ctx, net)} /></div>
         <Legend mode={mode} />
       </div>
       <div className="panel" style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '8px 14px', flex: 'none', fontSize: 11.5, flexWrap: 'wrap' }} data-testid="tc-net-sel">
