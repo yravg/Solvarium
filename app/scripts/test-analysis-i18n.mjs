@@ -77,6 +77,7 @@ const fwd = (p) => JSON.stringify(join(here, p).split(String.fromCharCode(92)).j
 writeFileSync(join(tmp, 'entry.jsx'), `export { REGISTRY, default as Shell } from ${fwd('../src/views/analysis/Shell.jsx')};
 export { setLocale, getLocale, loadTable, loadError, TABLES, tr, isRtl, translationCoverage as liveCoverage } from ${fwd('../src/i18n/index.js')};
 export { default as Coverage } from ${fwd('../src/views/TranslationCoverage.jsx')};
+export { LangPick, LangSettings } from ${fwd('../src/views/LangPick.jsx')};
 export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';`);
 const out = join(tmp, 'bundle.mjs');
@@ -109,6 +110,19 @@ console.log('translation coverage (T-17-03)');
   ok((h.match(/data-testid="coverage-/g) || []).length === 12 && h.includes('50%') && h.includes('dir="rtl"') && h.includes('TRANSLATION COVERAGE'), 'panel renders one row per locale with its percentage');
   M.setLocale('id');
   ok(M.renderToString(M.createElement(M.Coverage, { rows: cov })).includes('CAKUPAN TERJEMAHAN'), 'panel renders in Indonesian');
+  // T-17-01: header picker and Settings panel list the twelve languages in their own names; the ten machine drafts say so
+  M.setLocale('en');
+  const hp = M.renderToString(M.createElement(M.LangPick, { testid: 'header-lang-pick' })), sp = M.renderToString(M.createElement(M.LangSettings));
+  const names = ['English', 'Bahasa Indonesia', '日本語', 'العربية', 'اردو', '简体中文', 'हिन्दी'];
+  ok(hp.includes('data-testid="header-lang-pick"') && (hp.match(/<option /g) || []).length === 12 && names.every(n => hp.includes('>' + n)) && (hp.match(/· draft translation/g) || []).length === 10 && hp.includes('>English</option>') && hp.includes('>Bahasa Indonesia</option>'), 'header menu: 12 languages in their own script, draft suffix on the ten, none on en and id');
+  ok((sp.match(/data-testid="settings-lang-/g) || []).length === 12 && (sp.match(/data-testid="lang-draft-/g) || []).length === 10 && !sp.includes('lang-draft-en') && !sp.includes('lang-draft-id') && sp.includes('lang-draft-ar'), 'Settings panel: 12 rows, draft badge on the ten, none on en and id');
+  M.setLocale('ja');
+  const hj = M.renderToString(M.createElement(M.LangPick, {}));
+  ok(hj.includes('data-testid="lang-draft-ja"'), 'a draft language picked in the header shows its badge next to the menu');
+  M.setLocale('id');
+  ok(M.renderToString(M.createElement(M.LangSettings)).includes('Disimpan di perangkat ini') && !M.renderToString(M.createElement(M.LangPick, {})).includes('lang-draft-'), 'Settings panel follows the language; Indonesian shows no draft badge');
+  const hsrc = readFileSync(join(here, '../src/views/Header.jsx'), 'utf8'), asrc = readFileSync(join(here, '../src/App.jsx'), 'utf8');
+  ok(/<LangPick testid="header-lang-pick"/.test(hsrc) && /data-testid="settings-panel"[\s\S]*<LangSettings/.test(hsrc) && /onLocale\(\(\) => this\.forceUpdate\(\)\)/.test(asrc), 'main header carries the picker and the Settings panel; the app re-renders on a language change');
   const vsrc = readFileSync(join(here, '../src/views/ValidationTab.jsx'), 'utf8');
   ok(vsrc.includes('<TranslationCoverage />'), 'the Validation tab shows the coverage panel');
 }
@@ -126,7 +140,7 @@ console.log('on-demand table loader (T-17-07)');
   ok(calls === 1, 'a table loads once');
   const ru = await M.loadTable('ru', async () => { throw new Error('network down'); });
   M.setLocale('ru');
-  const h = render('assurance', 'parity');
+  const h = render('assurance', 'parity') + M.renderToString(M.createElement(M.LangPick, {}));
   ok(ru === null && M.loadError('ru') === 'network down' && h.includes('table failed to load') && h.includes('network down') && h.includes('Parity passed'), 'a failed load names the reason in the picker and the screens stay in English');
   ok(await M.loadTable('ja') === null && M.loadError('ja') === null, 'a locale with no table yet is English fallback, not an error');
   delete M.TABLES.fr; M.setLocale('en');
