@@ -752,6 +752,7 @@ export default {
   'quality.if_every_pending_one_is_accepted': 'if every pending one is accepted',
   'quality.import': '⤒ Import',
   'quality.import_refused': 'Import refused: {message}',
+  'quality.library_imported': 'Imported {n} library entries (derived values only)',
   'quality.in_file': 'In file',
   'quality.in_scheme': 'In scheme · {nIn}',
   'quality.in_this_project_s_scheme': 'in this project\'s scheme',
