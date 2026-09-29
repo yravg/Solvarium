@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { RiskStyle, riskState, modelStore, matrixProblem, branchProblem, currentResult, templateInputs, download, fmtFinish, pctS, saveInputs } from './common.jsx';
 import { riskTags, riskCaption } from './Results.jsx';
 import { checkOmlp, DISTS, pct } from '../../../analysis/risk/sample.js';
+import { TEMPLATES } from '../../../analysis/risk/uncertainty.js';
 import { tr } from '../../../i18n/index.js';
 import { spearman, checkMatrix } from '../../../analysis/risk/correlate.js';
 
@@ -51,24 +52,30 @@ function Grid({ ctx, draft, setDraft, errors }) {
 function Templates({ ctx, draft, setDraft }) {
   const acts = live(ctx.project);
   const wbs = [...new Set(acts.map(a => a.wbs || tr('risk.all_activities')))];
-  const [t, setT] = useState({ wbs: 'all', lo: 90, hi: 140 });
+  const [t, setT] = useState({ wbs: 'all', tpl: 'custom', lo: 90, hi: 140 });
   const [proposal, setProposal] = useState(null);
+  const pick = id => { const x = TEMPLATES.find(y => y.id === id); setT({ ...t, tpl: id, lo: Math.round(x.lo * 100), hi: Math.round(x.hi * 100) }); setProposal(null); };
   const propose = () => {
     const p = templateInputs(ctx.project, t.lo / 100, t.hi / 100, 1, a => t.wbs === 'all' || (a.wbs || 'All activities') === t.wbs);
     for (const k of Object.keys(p)) p[k].basis = `template ${t.lo}/100/${t.hi}`;
     setProposal(p);
   };
+  const rows = proposal ? Object.entries(proposal) : [];
   return (
     <div className="panel" style={{ overflow: 'hidden' }} data-testid="risk-templates">
       <div className="hd"><span className="lbl">{tr('risk.templates_by_activity_type')}</span><span className="cap">{tr('risk.applied_as_proposals')}</span></div>
+      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', padding: '8px 14px 0 14px' }} data-testid="risk-template-list">
+        {TEMPLATES.map(x => <button key={x.id} type="button" className={'btn sm ' + (t.tpl === x.id ? 'ink' : 'cream ghost')} aria-pressed={t.tpl === x.id} onClick={() => pick(x.id)}>{tr('risk.tpl_' + x.id)}{x.id === 'custom' ? '' : ` ${Math.round(x.lo * 100)}/100/${Math.round(x.hi * 100)}`}</button>)}
+      </div>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '8px 14px', flexWrap: 'wrap', fontSize: 11 }}>
-        <select aria-label={tr('risk.template_wbs')} value={t.wbs} onChange={e => setT({ ...t, wbs: e.target.value })} style={{ height: 24, fontSize: 11 }}><option value="all">{tr('risk.all_live_activities')}</option>{wbs.map(w => <option key={w} value={w}>{w}</option>)}</select>
-        <span className="mono">O <input className="cell mono" style={{ width: 44 }} aria-label={tr('risk.template_o')} value={t.lo} onChange={e => setT({ ...t, lo: +e.target.value || 0 })} />%</span>
-        <span className="mono">P <input className="cell mono" style={{ width: 44 }} aria-label={tr('risk.template_p')} value={t.hi} onChange={e => setT({ ...t, hi: +e.target.value || 0 })} />%</span>
+        <select aria-label={tr('risk.template_wbs')} value={t.wbs} onChange={e => { setT({ ...t, wbs: e.target.value }); setProposal(null); }} style={{ height: 24, fontSize: 11 }}><option value="all">{tr('risk.all_live_activities')}</option>{wbs.map(w => <option key={w} value={w}>{w}</option>)}</select>
+        <span className="mono">O <input className="cell mono" style={{ width: 44 }} aria-label={tr('risk.template_o')} value={t.lo} onChange={e => setT({ ...t, tpl: 'custom', lo: +e.target.value || 0 })} />%</span>
+        <span className="mono">P <input className="cell mono" style={{ width: 44 }} aria-label={tr('risk.template_p')} value={t.hi} onChange={e => setT({ ...t, tpl: 'custom', hi: +e.target.value || 0 })} />%</span>
         <button type="button" className="btn cream sm" onClick={propose} disabled={!ctx.project}>{tr('risk.propose')}</button>
       </div>
       {proposal ? <div style={{ padding: '0 14px 10px 14px', fontSize: 11 }}>
         <div style={{ marginBottom: 6 }}><b>{Object.keys(proposal).length}</b>{' '}{tr('risk.activities_proposed', { v0: Object.keys(proposal).filter(id => draft[id]).length ? tr('risk.already_have_values_and_are_kept', { length: Object.keys(proposal).filter(id => draft[id]).length }) : '' })}</div>
+        <div data-testid="risk-template-preview" style={{ marginBottom: 6, maxHeight: 150, overflow: 'auto', border: '1px solid #EFE6D4', borderRadius: 4 }}><div className="th" style={{ gridTemplateColumns: '60px minmax(0, 1fr) 44px 44px 44px 70px', padding: '0 6px' }}><span className="lbl">ID</span><span className="lbl">{tr('risk.activity')}</span><span className="lbl">O</span><span className="lbl">ML</span><span className="lbl">P</span><span /></div>{rows.slice(0, 40).map(([id, r]) => <div key={id} className="tr mono" style={{ display: 'grid', gridTemplateColumns: '60px minmax(0, 1fr) 44px 44px 44px 70px', padding: '0 6px', alignItems: 'center', color: draft[id] ? '#8A8264' : undefined }}><span>{id}</span><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: 'inherit' }}>{(acts.find(a => a.id === id) || {}).name}</span><span>{r.o}</span><span>{r.ml}</span><span>{r.p}</span>{draft[id] ? <span className="tag sm">{tr('risk.tpl_kept')}</span> : <span />}</div>)}{rows.length > 40 ? <div className="cap" style={{ padding: '2px 6px' }}>{tr('risk.corr_matrix_more', { n: rows.length - 40 })}</div> : null}{!rows.length ? <div className="cap" style={{ padding: '4px 6px' }}>{tr('risk.tpl_none_match')}</div> : null}</div>
         <div style={{ display: 'flex', gap: 6 }}>
           <button type="button" className="btn ink sm" onClick={() => { setDraft(d => ({ ...proposal, ...d })); setProposal(null); }}>{tr('risk.accept_proposal')}</button>
           <button type="button" className="btn cream ghost sm" onClick={() => setProposal(null)}>{tr('risk.reject')}</button>

@@ -1,5 +1,5 @@
 // Pure uncertainty module (T-46-05): validation, ML fallback, percent-to-days templates.
-import { checkRange, mostLikely, withFallback, expandTemplate } from '../src/analysis/risk/uncertainty.js';
+import { checkRange, mostLikely, withFallback, expandTemplate, TEMPLATES } from '../src/analysis/risk/uncertainty.js';
 import { datasets } from '../src/engine/engine.js';
 
 let fails = 0;
@@ -32,6 +32,7 @@ ok(Object.entries(t).every(([id, r]) => checkRange(id, r) === ''), 'every expand
 ok(P.activities.every(x => (x.dur || 0) >= 3 || !t[x.id]), 'activities under minDur skipped');
 ok(Object.keys(expandTemplate(P, { minDur: 1, filter: x => x.id === a.id })).join() === a.id, 'filter limits the expansion');
 ok(JSON.stringify(P.activities.map(x => x.dur)) === before, 'planned durations unchanged');
+ok(TEMPLATES.length >= 4 && TEMPLATES.every(x => x.lo <= 1 && x.hi >= 1 && Object.entries(expandTemplate(P, x)).every(([id, r]) => checkRange(id, r) === '')), 'every starter template (' + TEMPLATES.map(x => x.id).join(', ') + ') gives valid O ≤ ML ≤ P ranges');
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
