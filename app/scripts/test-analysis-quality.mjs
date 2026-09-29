@@ -3,7 +3,7 @@ import { makeCalendar, solveCPM, buildConstruction } from '../src/engine/engine.
 import { unzipSync, strFromU8 } from 'fflate';
 import { scheduleOf } from '../src/analysis/quality/schedule.js';
 import { runGuards, findLoops, findOutOfSequence } from '../src/analysis/quality/integrity.js';
-import { runDcma14, constraintMap, drillRows, dcmaReportHtml, dcmaMarkdown, drillCsv } from '../src/analysis/quality/dcma14.js';
+import { runDcma14, constraintMap, drillRows, dcmaReportHtml, dcmaMarkdown, dcmaReportCsv, drillCsv } from '../src/analysis/quality/dcma14.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 import { LIBRARY, CATEGORIES, validateDef, validateFields, SCHEME_FORMAT, evaluate, libraryByCode, DCMA_MAP, presetScheme, exportScheme, importScheme, runScheme, composite, compile, schemeMarkdown } from '../src/analysis/quality/metrics.js';
 import { buildRibbon, cellActs, actsCsv, ribbonOrder, ribbonCsv, ribbonMarkdown } from '../src/analysis/quality/ribbon.js';
@@ -116,6 +116,14 @@ if (sec('F07 drill-down and report', 'dcma')) {
   const tRows = md.split('\n').filter(l => /^\| \d+ \|/.test(l));
   ok(md.includes('Project: P-01') && md.includes('Version: R3') && md.includes('Data date: 2026-09-01') && md.includes('Scheme: DCMA 14-point') && md.includes('## Thresholds used'), 'T-24-11: issue report header holds project, version, data date, scheme, thresholds');
   ok(tRows.length === 14 && res.rows.every((r, i) => tRows[i].includes('| ' + r.fmt + ' |') && tRows[i].endsWith('| ' + r.result + ' |')), 'T-24-11: issue report table has 14 rows matching the ribbon');
+  const full = { ...res, rows: res.rows.map(r => ({ ...r, drill: drillRows(s, r) })) };
+  const meta = { name: 'P-01', rev: 'R3', dataDate: '2026-09-01', score: 78.04 };
+  const bad = full.rows.filter(r => (r.result === 'fail' || r.result === 'warn') && r.drill.length);
+  const md2 = dcmaMarkdown(meta, full);
+  ok(md2.includes('Health score: 78.0 / 100') && bad.length > 0 && bad.every(r => md2.includes('threshold ' + r.thr) && r.drill.every(x => md2.includes('| ' + x.id + ' |'))), 'T-25-07: Markdown report adds the health score and every failing activity under its check and threshold');
+  const rc = dcmaReportCsv(meta, full).split(String.fromCharCode(13, 10)).filter(Boolean);
+  const itemN = bad.reduce((a, r) => a + r.drill.length, 0), emptyN = full.rows.length - bad.length;
+  ok(rc[0].startsWith('Project,Version,Data date,Health score,Check') && rc.length - 1 === itemN + emptyN && rc[1].startsWith('P-01,R3,2026-09-01,78.0,'), 'T-25-07: report CSV has one line per failing item plus one per clean check (' + itemN + ' + ' + emptyN + ')');
   const r3 = res.rows[2];
   const dc = drillCsv(drillRows(s, r3));
   ok(dc.split('\r\n')[0] === 'ID,Name,Calendar,EF,LF,Value' && dc.split('\r\n').length - 2 === drillRows(s, r3).length, 'T-24-11: drill-down CSV has one line per panel row');
