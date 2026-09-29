@@ -612,6 +612,66 @@ SECTIONS.scorecard = async function (pg, ok) {
   }
 };
 
+// T-47-11: Risk > Register on DEMO-RIV: empty state, add / edit / delete with every field, kept on reload, the 5×5
+// map with its pre/post toggle and cell filter, proposals accepted or rejected, and the schedule never moves
+const regRows = async (pg) => (await pg.locator('[data-testid="risk-register"] .tr.click').allInnerTexts()).map(t => t.replace(/\s+/g, ' '));
+async function addRisk(pg, vals) {
+  await pg.click('[data-testid="risk-register"] .hd button:has-text("Risk")');
+  const f = pg.locator('[data-testid="risk-editor"] input');
+  for (const [i, v] of vals.entries()) if (v != null) await f.nth(i).fill(String(v));
+  await pg.click('[data-testid="risk-editor"] button:text-is("Save")');
+  await pg.waitForSelector('[data-testid="risk-editor"]', { state: 'detached' });
+}
+SECTIONS.register = async function (pg, ok) {
+  await openDemo(pg, 'DEMO-RIV');
+  const before = { gantt: await ganttSnap(pg), csv: await scheduleCsv(pg) };
+  await sub(pg, 'Risk', 'register');
+  await pg.waitForSelector('[data-testid="risk-register-screen"]');
+  const R = pg.locator('[data-testid="risk-register"]');
+  ok(/No accepted risks yet/.test(await R.innerText()) && await R.locator('.hd button:has-text("Risk")').count() === 1, 'no risks: the empty-state message and an add button');
+  // title, acts, prob, post, O, ML, P, cost, mitigation cost, owner, due, mitigation
+  await addRisk(pg, ['Glazing delivery late', 'A20', 70, 30, 2, 5, 9, 1200, 300, 'Site PM', '15/10', 'Second supplier']);
+  await addRisk(pg, ['Crane breakdown', 'A12', 10, 10, 1, 25, 30, 500, 0, 'Plant', '01/09', 'Standby crane']);
+  let rows = await regRows(pg);
+  ok(rows.length === 2 && /R-01 Glazing delivery late A20 70→30% 2 \/ 5 \/ 9 .*Site PM 15\/10 Second supplier/.test(rows[0]), 'two risks added with every field: ' + rows[0]);
+  // 5×5 map: each risk in its cell; Post moves R-01 to its mitigated probability; a cell click filters the register
+  const H = pg.locator('[data-testid="risk-heatmap"]');
+  const cellOfId = (id) => H.locator('div:has(> span.mono:text-is("' + id + '"))');
+  const pre = await cellOfId('R-01').evaluate(e => [...e.parentNode.children].indexOf(e));
+  await H.locator('.seg button').nth(1).click();
+  const post = await cellOfId('R-01').evaluate(e => [...e.parentNode.children].indexOf(e));
+  ok(pre !== post, 'Post mitigation moves R-01 to another probability row (cell ' + pre + ' → ' + post + ')');
+  await H.locator('.seg button').nth(0).click();
+  await cellOfId('R-02').click();
+  rows = await regRows(pg);
+  ok(rows.length === 1 && rows[0].startsWith('R-02'), 'clicking R-02\'s cell filters the register to it');
+  await cellOfId('R-02').click();
+  // edit, then reload: every value is kept
+  await pg.locator('[data-testid="risk-register"] .tr.click:has-text("R-01")').click();
+  await pg.locator('[data-testid="risk-editor"] input').nth(9).fill('Package manager');
+  await pg.click('[data-testid="risk-editor"] button:text-is("Save")');
+  const r1 = (await regRows(pg))[0];
+  await pg.reload(); await pg.waitForSelector('.gtop');
+  await sub(pg, 'Risk', 'register');
+  await pg.waitForSelector('[data-testid="risk-register-screen"]');
+  ok((await regRows(pg))[0] === r1 && /Package manager/.test(r1), 'an edit (owner) and every other value survive a reload: ' + r1);
+  // proposals: Accept adds one, Reject only removes the suggestion
+  const P = pg.locator('[data-testid="risk-proposed"]');
+  const p0 = await P.locator('> div').count();
+  const firstText = (await P.locator('> div').first().innerText()).replace(/\s+/g, ' ');
+  await P.locator('> div').first().locator('button:text-is("Accept")').click();
+  ok((await regRows(pg)).length === 3 && await P.locator('> div').count() === p0 - 1, 'Accept moves a proposal into the register: ' + firstText.slice(0, 60));
+  await P.locator('> div').first().locator('button:text-is("Reject")').click();
+  ok((await regRows(pg)).length === 3 && await P.locator('> div').count() === p0 - 2, 'Reject removes the suggestion and leaves the register at 3');
+  // delete
+  await pg.locator('[data-testid="risk-register"] .tr.click:has-text("R-02")').click();
+  await pg.click('[data-testid="risk-editor"] button:text-is("Remove")');
+  rows = await regRows(pg);
+  ok(rows.length === 2 && !rows.some(r => r.startsWith('R-02')), 'Remove deletes R-02');
+  await pg.waitForSelector('[data-testid="toast"]', { state: 'detached', timeout: 10000 }).catch(() => {});
+  ok(await ganttSnap(pg) === before.gantt && await scheduleCsv(pg) === before.csv, 'the Gantt and the schedule export are unchanged by the register');
+};
+
 // the open schedule as the export menu's CSV (activity dates and durations)
 async function scheduleCsv(pg) {
   await pg.click('[data-testid="export-toggle"]');
