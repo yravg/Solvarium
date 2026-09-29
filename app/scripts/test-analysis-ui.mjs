@@ -1146,6 +1146,39 @@ SECTIONS.playfill = async function (pg, ok) {
   ok(!(await pg.locator('[data-testid="gantt-bar-fill"], [data-testid="gantt-group-fill"]').count()), 'Reset removes every veil and percent');
 };
 
+// T-44-04: 'S-curve' in the playback bar opens a strip under the Gantt on the Gantt's own axis: the strip cursor sits
+// at the playback line's x, values at the cursor for the plan (and baseline and difference when one is saved);
+// without a baseline or cost it says so in plain words instead of drawing an empty strip
+SECTIONS.ganttcurve = async function (pg, ok) {
+  await demoVersions(pg, 1);
+  await tab(pg, 'Gantt');
+  ok(!(await pg.locator('[data-testid="gantt-scurve"]').count()), 'no strip until S-curve is ticked');
+  await pg.check('[data-testid="gantt-play-curve"]');
+  await pg.waitForSelector('[data-testid="gantt-scurve"]');
+  const note = await pg.locator('[data-testid="gantt-scurve-note"]').innerText().catch(() => '');
+  const svg = await pg.locator('[data-testid="gantt-scurve-svg"]').count();
+  ok(note ? /baseline|cost|activities/i.test(note) : svg === 1, svg ? 'strip draws the planned cost curve' + (note ? ' with the note "' + note + '"' : '') : 'no cost: the strip states "' + note + '" and draws no chart');
+  if (svg) {
+    for (let i = 0; i < 3; i++) await pg.click('[data-testid="gantt-play-fwd"]');
+    await pg.waitForSelector('[data-testid="gantt-scurve-svg"] [data-cursor]', { state: 'attached' }); // a vertical line has no area
+    await pg.waitForTimeout(500); // the Gantt line slides (.25s transition)
+    const dx = await pg.evaluate(() => Math.abs(document.querySelector('[data-testid="gantt-play-line"]').getBoundingClientRect().x - document.querySelector('[data-testid="gantt-scurve-svg"] [data-cursor]').getBoundingClientRect().x));
+    ok(dx < 3, 'strip cursor and the Gantt playback line share the date axis (dx ' + dx.toFixed(1) + ' px)');
+    const vals = await pg.locator('[data-testid="gantt-scurve-values"]').innerText();
+    ok(/^Plan \S+k( · baseline \S+k · Δ \S+k)?$/.test(vals), 'cost at the cursor: ' + vals);
+  }
+  // a second saved version becomes the grey baseline
+  await pg.click('[data-testid="version-picker"] button:text-is("Save version")');
+  await tab(pg, 'Gantt');
+  if (svg) {
+    await pg.waitForSelector('[data-testid="gantt-scurve-svg"] [data-curve="baseline"]', { state: 'attached', timeout: 5000 }).catch(() => {});
+    const vals = await pg.locator('[data-testid="gantt-scurve-values"]').innerText();
+    ok(await pg.locator('[data-testid="gantt-scurve-svg"] [data-curve="baseline"]').count() === 1 && /baseline \S+k · Δ \S+k/.test(vals), 'with a saved baseline: grey curve and plan · baseline · Δ at the cursor: ' + vals);
+  }
+  await pg.uncheck('[data-testid="gantt-play-curve"]');
+  ok(!(await pg.locator('[data-testid="gantt-scurve"]').count()), 'unticking S-curve closes the strip');
+};
+
 // run the named sections (all when none) in fresh contexts; ok(cond, msg) reports, errors collects page errors
 export async function runAnalysisChecks(browser, ok, errors, names) {
   for (const name of names && names.length ? names : Object.keys(SECTIONS)) {
