@@ -192,5 +192,20 @@ console.log('T-33-03 half-step records, 200 cap');
   ok(HS.loadHalfSteps(St, v2.id).length === HS.HALFSTEP_CAP, 'the list carries into the next saved version');
 }
 
+console.log('T-33-02 past analyses reopen and export');
+{
+  const HS = await import('../src/analysis/forensics/halfStep.js');
+  const { HALFSTEP_PAST } = await import('../src/analysis/forensics/demo.js');
+  const { createStore } = await import('../src/projects/store.js');
+  const St = createStore({ E, fetchText: async () => '' });
+  const pr = await St.createProject({ project: riv(), cutoff_date: '2024-07-15' }), c1 = pr.cutoffs[0].id;
+  const A = rv('Update 1', edit(b0, (q) => { q.dataDate = 10; })), B = rv('Update 2', edit(b0, (q, X) => { q.dataDate = 25; X('A1200').dur += 3; }));
+  const h = HS.halfStep(A, B), pc = HS.planChanges(A, B, h.S);
+  HS.saveHalfStep(St, c1, HS.halfStepRecord(h, pc, { currentCid: c1 }));
+  const back = HS.loadHalfSteps(St, c1)[0];
+  ok(back && HS.halfStepRecordMd(back) === HS.halfStepMd(h, pc), 'reopened from the store: same report as the live analysis');
+  ok(HALFSTEP_PAST.length === 2 && HALFSTEP_PAST.every(r => /^# Half-step analysis: rev 0\d → rev 0\d/.test(HS.halfStepRecordMd(r))), 'demo past analyses export as reports');
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
