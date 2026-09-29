@@ -1010,6 +1010,7 @@ export default {
   'risk.a1200_cladding_15_10_24_10': 'A1200 Cladding · 15/10–24/10',
   'risk.a1240_external_works_barge': 'A1240 External works · tongkang',
   'risk.accept': 'Terima',
+  'risk.edit_then_accept': 'Ubah lalu terima',
   'risk.accept_proposal': 'Terima usulan',
   'risk.accepted_proposed_pre_post_mitigation': '{length} diterima · {length_} diusulkan · pra → pasca mitigasi',
   'risk.activities_proposed': 'aktivitas diusulkan{v0}.',
