@@ -670,6 +670,12 @@ export default {
   'projects.demo_loaded': '{name} dimuat',
   'projects.no_project_matches': 'Tidak ada proyek yang cocok dengan filter ini.',
   'projects.clear_filters': 'Hapus filter',
+  'projects.tip_sort': 'Urutkan menurut kolom ini; klik lagi untuk membalik',
+  'projects.filter_projects': 'Saring proyek',
+  'projects.tip_score': 'Skor kesehatan DCMA {score} dari 100 · tren pada versi terakhir: {trend}',
+  'projects.tip_slip': 'Hari kerja pergeseran selesai sejak versi pertama dalam tren (+ = lebih lambat)',
+  'projects.tip_from': 'Setiap angka di baris ini berasal dari {rev}, tanggal data {at}',
+  'projects.tip_rag': 'Merah: skor di bawah 70 atau slip lebih dari 10 wd · Kuning: skor di bawah 80 atau ada slip · Hijau: selain itu',
   // quality
   'quality.1_pick_scheme': '1 Pilih skema',
   'quality.4_drill_down_to_activities': '4 Rincian ke aktivitas',
