@@ -245,6 +245,60 @@ function hindcastCsv() {
   }
   return s;
 }
+// T-24-12: Assurance > Quality runs the DCMA 14-point scheme; a threshold is kept per project version,
+// a failing check drills to its activities and the Gantt, and the issue report matches the screen
+const DCMA14 = ['Logic', 'Leads', 'Lags', 'Relationship types', 'Hard constraints', 'High float', 'Negative float', 'High duration', 'Invalid dates', 'Resources', 'Missed tasks', 'Critical path test', 'CPLI', 'BEI'];
+const HF = 'input[aria-label="#6 High float limit"]';
+async function quality(pg) { await sub(pg, 'Assurance', 'quality'); await pg.waitForSelector('[data-testid="dcma-14"]'); }
+const dcmaRow = async (pg, no) => (await pg.locator('[data-testid="dcma-' + no + '"]').innerText()).split('\n').map(s => s.trim()).filter(Boolean);
+async function setHighFloat(pg, v) { await pg.fill(HF, v + ' wd'); await pg.click('button:text-is("Save thresholds")'); await pg.waitForFunction(v => document.querySelector('[data-testid="dcma-6"]').innerText.includes('> ' + v + ' wd'), v); }
+SECTIONS.dcma14 = async function (pg, ok) {
+  await demoVersions(pg, 1);
+  await quality(pg);
+  const rows = [];
+  for (let no = 1; no <= 14; no++) rows.push(await dcmaRow(pg, no));
+  ok(rows.every((r, i) => +r[0] === i + 1 && r[1].startsWith(DCMA14[i])), '14 checks in order: ' + rows.map(r => r[1].split(' ·')[0]).join(', '));
+  ok(rows.every(r => r.length === 8 && /^(PASS|WARN|FAIL|N\/C)$/i.test(r[7])), 'each check shows numerator, denominator, value, threshold and a result badge');
+  ok(!(await pg.locator('[data-testid="dcma-15"]').count()), 'no 15th check row');
+  // a stricter High float limit on this version: row 6 fails and lists its activities
+  await setHighFloat(pg, 2);
+  const r6 = await dcmaRow(pg, 6);
+  ok(/2 wd/.test(r6[1]) && /FAIL|WARN/i.test(r6[7]) && +r6[2] > 0, 'High float limit 2 wd: check 6 flags ' + r6[2] + ' of ' + r6[3] + ' (' + r6[7] + ')');
+  await pg.reload(); await pg.waitForSelector('.gtop');
+  await quality(pg);
+  ok(await pg.inputValue(HF) === '2 wd' && (await dcmaRow(pg, 6)).join(' ') === r6.join(' '), 'the threshold and check 6 are the same after a reload');
+  await pg.click('[data-testid="dcma-6"]');
+  const drill = pg.locator('[data-testid="dcma-drill"] .tr:not(.h)');
+  const first = (await drill.first().innerText()).split('\n').map(s => s.trim()).filter(Boolean);
+  ok(await drill.count() > 0 && /^J\d+$/.test(first[0]) && first[1] && / wd$/.test(first[5] || ''), 'drill-down lists the activities with ID, name and failing value: ' + first.slice(0, 2).join(' ') + ' · ' + first[5]);
+  await drill.first().locator('button').click();
+  await pg.waitForSelector('[data-testid="gantt-focus-chip"]');
+  ok((await pg.locator('[data-testid="gantt-focus-chip"]').innerText()).includes(first[0]), 'Gantt opens filtered to ' + first[0]);
+  // issue report: project, version, data date, scheme, thresholds and the 14 rows as on screen
+  await quality(pg);
+  await pg.click('[data-testid="dcma-export-menu"] summary');
+  const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="dcma-issue-report"]')]);
+  const md = await readDownload(dl);
+  const table = md.split('\n').filter(l => /^\| \d+ \|/.test(l));
+  ok(/- Project: .+/.test(md) && /- Version: Update 1/.test(md) && /- Data date: \S+/.test(md) && /- Scheme: DCMA 14-point/.test(md) && /06 High float.*2 wd/.test(md), 'issue report holds project, version, data date, scheme and the thresholds used');
+  ok(table.length === 14 && table[5].includes('| ' + r6[2] + ' | ' + r6[3] + ' | ' + r6[4] + ' |'), 'issue report has 14 rows and check 6 matches the screen (' + r6.slice(2, 5).join(' / ') + ')');
+  // a newer version starts from the saved threshold; changing it leaves the older version as saved
+  await pg.click('[data-testid="version-picker"] button:text-is("Save version")');
+  await pg.waitForFunction(() => document.querySelectorAll('[data-testid="version-picker"] option').length === 2);
+  await quality(pg);
+  await setHighFloat(pg, 3);
+  const v1 = await pg.locator('[data-testid="version-picker"] option').evaluateAll(o => o.find(x => x.textContent.startsWith('Update 1 ')).value);
+  await pg.selectOption('[data-testid="version-picker"] select', v1);
+  await quality(pg);
+  ok(await pg.inputValue(HF) === '2 wd', 'Update 1 keeps the 2 wd it was saved with after Update 2 moved to 3 wd (' + await pg.inputValue(HF) + ')');
+  // another project keeps the default
+  await tab(pg, 'Projects');
+  await pg.click('[data-testid="catalog-card-DEMO-J120"]');
+  await pg.click('button:text-is("Just open")');
+  await quality(pg);
+  ok(await pg.inputValue(HF) === '44 wd', 'another project keeps the default 44 wd (' + await pg.inputValue(HF) + ')');
+};
+
 // the open schedule as the export menu's CSV (activity dates and durations)
 async function scheduleCsv(pg) {
   await pg.click('[data-testid="export-toggle"]');
