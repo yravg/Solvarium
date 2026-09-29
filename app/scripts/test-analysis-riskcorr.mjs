@@ -55,5 +55,15 @@ console.log('stored groups and branches (per project version)');
   r2.deleteBranch(bb.id);
   ok(r2.groups()[0].rho === 0.6 && r2.branches().length === 0 && rm.branches().length === 1, 'groups and branches carry into the next version; deleting there leaves the older version'); }
 
+console.log('matrix consistency');
+{ const C = await import('../src/analysis/risk/correlate.js');
+  const bad = [{ id: 'G1', acts: ['A', 'B'], rho: 0.9 }, { id: 'G2', acts: ['B', 'C'], rho: 0.9 }, { id: 'G3', acts: ['A', 'C'], rho: -0.9 }];
+  const m = C.checkMatrix(bad), fix = m.suggestion.changes.map((c, i) => ({ id: 'H' + i, acts: [c.a, c.b], rho: c.to }));
+  ok(!m.ok && m.minEig < 0 && m.suggestion.changes.length === 3 && C.checkMatrix(fix).ok, `contradicting strengths refused (min eigenvalue ${m.minEig.toFixed(2)}); nearest valid suggestion ${m.suggestion.changes.map(c => c.to).join(' / ')} passes the check`);
+  const dup = C.checkMatrix([{ id: 'G1', acts: ['A', 'B'], rho: 0.6 }, { id: 'G2', acts: ['B', 'A'], rho: 0.3 }]);
+  ok(!dup.ok && dup.conflicts[0].groups.join() === 'G1,G2', 'one pair with two strengths from two groups is a conflict');
+  ok(C.checkMatrix([{ id: 'G1', acts: ['A', 'B', 'C'], rho: 0.6 }, { id: 'G2', acts: ['C', 'D'], rho: -0.5 }]).ok && C.checkMatrix([]).ok, 'consistent groups and no groups pass');
+  const ev = C.eigSym([[2, 1], [1, 2]]).values.sort(); ok(Math.abs(ev[0] - 1) < 1e-9 && Math.abs(ev[1] - 3) < 1e-9, 'eigen solver: [[2,1],[1,2]] → 1, 3'); }
+
 console.log(fails ? `\n✗ ${fails} failed` : '\n✓ risk-correlation suite passed');
 process.exit(fails ? 1 : 0);

@@ -7,7 +7,7 @@ import { convergence, staleReason, resultsStore } from '../../../analysis/risk/s
 import { tr } from '../../../i18n/index.js';
 import { baseOf, inputsFor, mainMilestone, records } from '../../../analysis/timecost/model.js';
 import { registerStore } from '../../../analysis/risk/register.js';
-import { riskModelStore } from '../../../analysis/risk/correlate.js';
+import { riskModelStore, checkMatrix } from '../../../analysis/risk/correlate.js';
 import { loadRegister, wdBetweenIso } from '../../../analysis/forensics/eot.js';
 import { projectKey } from '../forensics/useRevisions.js';
 import { SetInSetup } from '../timecost/SetupMoney.jsx';
@@ -152,9 +152,19 @@ export function isStale(ctx, res) {
   if (s.rev && ctx.meta && s.rev !== ctx.meta.rev) return true;
   return !!staleReason(s, { cid: openCid(ctx), sched: ctx.project ? scheduleSig(ctx.project) : null, cost: costSig(riskState(ctx).cost) });
 }
+// Plain reason the correlation groups cannot be simulated, or null (the run is blocked, never silently adjusted).
+export function matrixProblem(groups) {
+  const m = checkMatrix(groups);
+  if (m.ok) return null;
+  const c = m.conflicts[0];
+  if (c) return tr('risk.corr_conflict', { a: c.a, b: c.b, g1: c.groups[0], v1: c.values[0], g2: c.groups[1], v2: c.values[1] });
+  return tr('risk.corr_inconsistent', { v0: m.suggestion.changes.map(x => `${x.a}–${x.b} ${x.from.toFixed(2)} → ${x.to.toFixed(2)}`).join(', ') });
+}
 export function startRun(ctx, mode) {
   const st = riskState(ctx);
   if (!ctx.project) { ctx.toast(tr('risk.open_a_project_to_run_the_simulation')); return; }
+  const why = matrixProblem(st.groups);
+  if (why) { ctx.toast(why); return; }
   const cfg = buildCfg(st, mode);
   const month0 = dayDate(ctx.startDate, 0).getUTCMonth();
   if (cfg.weather) cfg.weather = { ...cfg.weather, day0Month: month0 };
