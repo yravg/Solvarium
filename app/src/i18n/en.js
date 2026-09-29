@@ -635,6 +635,7 @@ export default {
   'projects.proposals': 'proposals',
   'projects.proposals_accepted_into': '{length} proposals accepted into {label}',
   'projects.proposals_from_nothing_written_yet': '{length} proposals from {name} · nothing written yet',
+  'projects.pick_lead_for_return': 'Pick the lead this return is from in the round first',
   'projects.lead_status_not_sent': 'Not sent',
   'projects.lead_status_awaiting': 'Awaiting',
   'projects.lead_status_returned': 'Returned',
