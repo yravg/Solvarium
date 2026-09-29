@@ -48,7 +48,21 @@ console.log('store portfolio API');
   ok(by.ONE.trend.length === 1 && by.ONE.slipWd === 0 && by.ONE.p80 === null, 'single version: trend of 1, slip 0, no simulation');
   ok(by.TWO.trend.length === 2 && by.TWO.slipWd > 0 && by.TWO.p80 === '2025-01-10' && by.TWO.exposure === 2, 'two versions with a simulation: slip and P80 carried');
   const one = await s.refreshPortfolio(a.id);
-  ok(one.code === 'ONE' && checkSnapshot(one) === null && m.getItem('airl.projects.v1') === before, 'refresh one project; the store index is not written (read-only)'); }
+  ok(one.code === 'ONE' && checkSnapshot(one) === null && m.getItem('airl.projects.v1') === before, 'refresh one project; the store index is not written (read-only)');
+
+  console.log('snapshot cache');
+  const PF = 'airl.projects.v1.portfolio', cache = () => JSON.parse(m.getItem(PF) || '{}');
+  ok(cache()[a.id] && cache()[c.id] && !cache()[b.id], 'cache in localStorage beside the store: good projects kept, the failed one not cached');
+  const t = cache(); t[a.id].snap = { ...t[a.id].snap, score: 1 }; m.setItem(PF, JSON.stringify(t));
+  ok((await s.portfolio()).snapshots.find(x => x.code === 'ONE').score === 1, 'unchanged project is read from the cache');
+  ok((await s.refreshPortfolio(a.id)).score !== 1 && cache()[a.id].snap.score !== 1, 'refresh rebuilds and rewrites the cached snapshot');
+  await s.saveVersion(a.cutoffs[0].id, { project: p2, startDate: '2024-07-01' });
+  ok((await s.portfolio()).snapshots.find(x => x.code === 'ONE').trend.length === 2, 'saving a version rebuilds that project (trend now 2)');
+  await s.deleteProject(c.id, 'TWO');
+  const after = await s.portfolio();
+  ok(after.snapshots.length === 2 && !cache()[c.id], 'deleting a project drops it from the list and the cache');
+  m.setItem(PF, '{broken');
+  ok((await s.portfolio()).snapshots.length === 2, 'a corrupt cache is ignored and rebuilt'); }
 
 console.log(fails ? `\n✗ ${fails} failed` : '\n✓ portfolio suite passed');
 process.exit(fails ? 1 : 0);
