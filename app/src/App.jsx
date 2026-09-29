@@ -2994,7 +2994,7 @@ export default class App extends React.Component {
     const rev = st.editRev + ':' + st.datasetKey;
     const dEditable = p.activities.length <= 40;
     const nRes = p.resources.length;
-    const gridCols = `44px 1fr 46px 74px 74px 62px 132px 1.1fr ${'54px '.repeat(nRes).trim()}`;
+    const gridCols = `44px 1fr 46px 42px 42px 42px 92px 74px 74px 62px 132px 1.1fr ${'54px '.repeat(nRes).trim()}`;
     const dHeadGrid = S({ display: 'grid', gridTemplateColumns: gridCols, gap: '0 8px', padding: '7px 14px 5px', borderBottom: '1px solid #EAE0CC' });
     const rowGrid = S({ display: 'grid', gridTemplateColumns: gridCols, gap: '0 8px', alignItems: 'center', padding: '3px 14px', borderBottom: '1px solid #F0E8D6' });
     const dProjFields = [
@@ -3730,7 +3730,7 @@ export default class App extends React.Component {
             </div>
           ) : null}
           {v.dragVisible ? <DragLabTab v={v} /> : null}
-          {v.dataVisible ? <DataTab v={v} /> : null}
+          {v.dataVisible ? <DataTab v={v} ctx={this.analysisCtx(v)} /> : null}
           {v.validVisible ? <ValidationTab v={v} /> : null}
           {v.dashVisible ? <DashboardTab v={v} /> : null}
           <AgentDrawer v={v} />

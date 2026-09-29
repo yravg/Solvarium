@@ -142,7 +142,8 @@ export { createElement } from 'react';
 export { saveScenario, loadScenarios } from ${norm(join(here, '../src/views/analysis/risk/common.jsx'))};
 export { records } from ${norm(join(here, '../src/analysis/timecost/model.js'))};
 export { registerStore } from ${norm(join(here, '../src/analysis/risk/register.js'))};
-export { isStale, projectChanged, cancelRun } from ${norm(join(here, '../src/views/analysis/risk/common.jsx'))};`);
+export { isStale, projectChanged, cancelRun, saveInputs, savedInputs, riskState } from ${norm(join(here, '../src/views/analysis/risk/common.jsx'))};
+export { default as DataTab } from ${norm(join(here, '../src/views/DataTab.jsx'))};`);
 const out = join(tmp, 'bundle.mjs');
 let M = null;
 try {
@@ -470,6 +471,26 @@ console.log('F28 cancel and engine self-tests (T-49-11)');
   M.cancelRun(cctx, 'Run cancelled');
   ok(an.risk.running === null && an.risk.result === real && toasts[0] === 'Run cancelled', 'cancel stops the run, keeps the previous result and says why');
   M.cancelRun(cctx); ok(toasts.length === 1 && an.risk.running === null, 'a second cancel with nothing running is harmless and silent'); }
+console.log('F25 ranges on the Data tab (T-46-01/04/07)');
+{ const mem = new Map(); globalThis.localStorage = { getItem: k => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: k => mem.delete(k) };
+  let an = {}; const toasts = [];
+  const dctx = (name, key = 'custom') => makeAnalysisContext({ tab: 'data', subState: {}, go: () => {}, v: {}, E: null, project: P, cpm: solveCPM(P), datasetKey: key, realMeta: { name, rev: '—' }, an, setAn: (k, patch) => { an = { ...an, [k]: { ...an[k], ...patch } }; }, toast: t => toasts.push(t) });
+  const durs = P.activities.map(a => a.dur).join(), fin = solveCPM(P).makespan;
+  const a1 = P.activities.find(a => a.dur >= 3 && a.status !== 'Complete');
+  ok(M.saveInputs(dctx('Alpha'), { [a1.id]: { o: 1, ml: a1.dur, p: a1.dur + 4, dist: 'tri' } }) && M.savedInputs(dctx('Alpha'))[a1.id].p === a1.dur + 4, 'ranges outside the store persist per project name (reload reads them back)');
+  ok(Object.keys(M.riskState(dctx('Beta')).inputs).length === 0, 'another project does not see the first one\'s session ranges (dataset switch)');
+  ok(M.riskState(dctx('Alpha')).inputs[a1.id].o === 1, 'switching back reopens the same range on the same activity');
+  ok(P.activities.map(a => a.dur).join() === durs && solveCPM(P).makespan === fin, 'saving ranges changes no planned duration and not the CPM finish');
+  const rv = { dProjFields: [], dRes: [], dErrors: [], dHeadGrid: '', dResHead: [], dEditable: false, dReadonly: true, dResSpan: 1,
+    dActsRo: P.activities.slice(0, 40).map(a => ({ id: a.id, grid: '', name: a.name, dur: a.dur, sd: '', fd: '', cal: '', preds: '', req: '' })) };
+  const h = M.renderToString(M.createElement(M.DataTab, { v: rv, ctx: dctx('Alpha') }));
+  const live = P.activities.filter(a => a.status !== 'Complete' && a.kind !== 'LOE' && a.dur > 0).length;
+  ok(new RegExp('1<!-- --> of <!-- -->' + live + '<!-- --> activities ranged · <!-- -->' + (live - 1) + '<!-- --> deterministic|1 of ' + live + ' activities ranged · ' + (live - 1) + ' deterministic').test(h), 'counter reads "1 of M activities ranged · K deterministic"');
+  ok(h.includes('data-testid="unc-o-' + a1.id + '"') && h.includes('value="' + (a1.dur + 4) + '"') && (h.match(/>Ranged</g) || []).length === 1 && />Deterministic</.test(h), 'O/ML/P cells with the stored values, one Ranged badge, the rest Deterministic');
+  ok(/Show deterministic only/.test(h), 'deterministic-only filter is offered');
+  const e = M.renderToString(M.createElement(M.DataTab, { v: { ...rv, dActsRo: [] }, ctx: makeAnalysisContext({ tab: 'data', subState: {}, go: () => {}, v: {}, E: null, project: { ...P, activities: [] }, cpm: null, datasetKey: 'custom', realMeta: { name: 'Empty' }, an: {}, setAn: () => {}, toast: () => {} }) }));
+  ok(/No activities yet: add or import a schedule first/.test(e) && !/unc-counter/.test(e), 'an empty project shows the add-or-import message instead of the columns');
+  delete globalThis.localStorage; }
 { const E = await import('../src/engine/engine.js'), { readFileSync } = await import('fs');
   ok(E.solveCPM(E.buildJ30()).makespan === 38, 'engine self-test: j30 CPM 38');
   const opt = E.createOptimizer(E.buildJ30(), { objective: 'time', seed: 12, iters: 20000 });
