@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { headerScore } from '../../analysis/quality/scorecard.js';
-import { AREAS } from '../../analysis/context.js';
+import { AREAS, ANALYSIS_TABS } from '../../analysis/context.js';
 import parity from './parity/index.js';
 import quality from './quality/index.js';
 import forensics from './forensics/index.js';
@@ -68,6 +68,21 @@ function LangPick() {
   );
 }
 
+// Amber banner on every analysis screen but P6 parity itself while the open version has not passed parity.
+function ParityBanner({ ctx }) {
+  const p = ctx.parity;
+  if (!p || p.state === 'passed' || !ANALYSIS_TABS.includes(ctx.tab) || (ctx.tab === 'assurance' && ctx.sub === 'parity')) return null;
+  const text = p.state === 'failed' ? tr('shell.parity_banner_failed', { rev: p.rev, n: p.mismatches ?? '?' })
+    : tr('shell.parity_banner_other', { rev: p.rev, state: tr('shell.parity_state_' + (['rejected', 'loop'].includes(p.state) ? p.state : 'unknown')) });
+  return (
+    <div role="status" data-testid="parity-banner" style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '8px 14px 0', padding: '6px 10px', border: '1px solid #E3CD98', borderRadius: 6, background: '#F8F0DC', fontSize: 11.5, lineHeight: 1.5, color: '#5A4A1E' }}>
+      <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#C98A1B', flex: 'none' }} />
+      <span style={{ flexGrow: 1, minWidth: 0 }}>{text}</span>
+      {ctx.go ? <button type="button" className="btn ghost sm" onClick={() => ctx.go('assurance', 'parity')}>{tr('shell.open_parity')}</button> : null}
+    </div>
+  );
+}
+
 // Analysis tab body. `home` renders instead of a registry entry for Projects → Projects (the existing home).
 export default function AnalysisShell({ ctx, home }) {
   useLocale(); // re-render every screen when the language changes
@@ -75,6 +90,7 @@ export default function AnalysisShell({ ctx, home }) {
   return (
     <div className="an">
       <SubStrip ctx={ctx} Comp={Comp} />
+      <ParityBanner ctx={ctx} />
       <div className="an-body">{Comp ? <Comp ctx={ctx} /> : home || null}</div>
     </div>
   );
