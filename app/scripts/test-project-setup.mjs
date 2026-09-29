@@ -114,6 +114,25 @@ console.log('T-37-12 contract register import');
   ok(Mo.contractImportPreview(back.contract, rows).counts.same === 2, 'importing the same register again changes nothing');
 }
 
+// ------------------------------------------------------------------ T-37-11: missing-input links land on their field
+{
+  const rf = (await import('fs')).readFileSync, src = rf(new URL('../src/views/analysis/timecost/SetupMoney.jsx', import.meta.url), 'utf8');
+  const views = ['timecost/Crash.jsx', 'timecost/Acceleration.jsx', 'risk/Exposure.jsx', 'risk/CostRisk.jsx', 'risk/Weather.jsx']
+    .map(f => rf(new URL('../src/views/analysis/' + f, import.meta.url), 'utf8')).join('\n');
+  const money = [...src.matchAll(/\['([\w:]+)', '[^']+', '[^']+'\]/g)].map(m => m[1]);
+  const targets = [...views.matchAll(/field="([\w:]+)"/g)].map(m => m[1]).concat(['costs', 'crashLimitPct']);
+  const missing = [...new Set(targets)].filter(f => !src.includes('id="tc-f-' + f + '"') && !money.includes(f));
+  ok(missing.length === 0, 'every "set in project setup" link has a field to land on' + (missing.length ? ': missing ' + missing.join(', ') : ''));
+  const calls = [], el = { style: {}, attrs: {}, scrollIntoView: (o) => calls.push('scroll:' + o.block), focus: (o) => calls.push('focus:' + !!(o && o.preventScroll)), setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; } };
+  const body = src.slice(src.indexOf('export function revealField'), src.indexOf('\nconst MONEY'));
+  const fn = new Function('return ' + body.replace('export ', ''))();
+  const got = fn('ldRate', { getElementById: (id) => (id === 'tc-f-ldRate' ? el : null) }, 0);
+  ok(got === el && calls.join() === 'scroll:center,focus:true' && el.attrs['data-setup-highlight'] === '1' && /E0A43A/.test(el.style.outline), 'the link scrolls the field to the middle, focuses it and highlights it');
+  ok(fn('nope', { getElementById: () => null }) === null, 'an unknown field changes nothing');
+  await new Promise(r => setTimeout(r, 5));
+  ok(!el.attrs['data-setup-highlight'] && el.style.outline === '', 'the highlight fades after a few seconds');
+}
+
 // ------------------------------------------------------------------ screen (render)
 const here = dirname(fileURLToPath(import.meta.url));
 const tmp = mkdtempSync(join(here, '../node_modules/.an-setup-'));
