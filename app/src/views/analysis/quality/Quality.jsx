@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import './quality.css';
 import { QUALITY } from '../../../analysis/quality/demo.js';
-import { scheduleOf, dayFmt } from '../../../analysis/quality/schedule.js';
+import { scheduleOf, dayFmt, minuteCriticalPathTest } from '../../../analysis/quality/schedule.js';
+import { analysisDates } from '../../../analysis/parity/api.js';
 import { runGuards, logicIntegrityMd } from '../../../analysis/quality/integrity.js';
 import { runDcma14, constraintMap, drillRows, dcmaReportHtml, dcmaMarkdown, dcmaReportCsv, drillCsv, DEFAULT_THRESHOLDS, THRESHOLD_ROWS, parseThreshold } from '../../../analysis/quality/dcma14.js';
 import { writeXlsx, download, XLSX_MIME } from '../../../analysis/quality/xlsx.js';
@@ -45,7 +46,7 @@ export function qualityModel(ctx, saved) {
   const base = { guards, history, title: tr('quality.dcma_14_point', { rev: m.rev }), thresholds: saved, thrNote: [tr('quality.saved_with_this_project_s_version_other')] };
   if (g.blocked) return { ...base, rows: [], counts: null, denomNote: '', cmap: [], cmapCap: '', cmapNote: '' };
   const s = scheduleOf(p, ctx.cpm);
-  const res = runDcma14(s, saved);
+  const res = runDcma14(s, saved, { cpt: minuteCriticalPathTest(analysisDates(ctx)) });
   const cm = constraintMap(s);
   const hardN = cm.filter(c => c.cls === 'hard').reduce((a, c) => a + c.n, 0);
   const softN = cm.filter(c => c.cls === 'soft').reduce((a, c) => a + c.n, 0);

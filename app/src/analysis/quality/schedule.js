@@ -1,6 +1,7 @@
 // Normalised read-only view of an engine project + its CPM, shared by every quality check.
 // Units: durations and float in working days on each activity's OWN calendar; dates are engine day indices.
 import { solveCPM, wdBetween } from '../../engine/engine.js';
+import { solveTimeCpm } from '../parity/timeCpm.js';
 
 // P6 hard/soft constraint classes (spec s2 point 5). Engine codes: SO = Start On, FO = Finish On,
 // SNLT = Start On or Before, FNLT = Finish On or Before, MSO/MFO = Mandatory; SNET/FNET = On or After.
@@ -87,6 +88,26 @@ export function criticalPathTest(s, delay = 10) {
   const finishShift = wdBetween(s.defCal, s.makespan, re.makespan);
   const actShift = wdBetween(cand.cal, s.cpm.EF[cand.id], re.EF[cand.id]);
   return { id: cand.id, name: cand.name, delay, finishShift, actShift, pass: finishShift > 0 && finishShift === actShift };
+}
+
+/** Critical path test on the minute-resolution analysis CPM (parity/api analysisDates output), gated on P6 parity:
+ * a file whose dates do not reproduce (failed, rejected, loop) is not tested. A project with no P6 file ('unknown')
+ * runs on its own calendars. Shifts are working days on the delayed activity's calendar. */
+export function minuteCriticalPathTest(ad, delay = 10) {
+  const st = ad && ad.parity ? ad.parity.state : 'unknown';
+  if (st === 'failed' || st === 'rejected' || st === 'loop') return { gated: true, state: st, id: null, delay, finishShift: 0, actShift: 0, pass: false };
+  if (!ad || !ad.net || !ad.res || !ad.res.ok) return null;
+  const { net, res } = ad;
+  const i = net.tasks.map((t, k) => k)
+    .filter(k => res.critical[k] && net.tasks[k].type === 'task' && net.tasks[k].dur > 0 && (net.tasks[k].status || 'NotStart') === 'NotStart')
+    .sort((x, y) => res.ES[x] - res.ES[y] || res.TF[x] - res.TF[y] || (net.tasks[x].code < net.tasks[y].code ? -1 : 1))[0];
+  if (i == null) return { id: null, delay, finishShift: 0, actShift: 0, pass: false, minute: true };
+  const t = net.tasks[i], cal = net.cals[t.cal], upd = cal.unitsPerDay();
+  const re = solveTimeCpm(net, { dur: { [i]: t.dur + delay * upd } });
+  if (!re.ok) return { id: t.code, delay, finishShift: 0, actShift: 0, pass: false, minute: true };
+  const wd = (a, b) => Math.round(((cal.idx(b) - cal.idx(a)) / upd) * 100) / 100;
+  const finishShift = wd(res.finish, re.finish), actShift = wd(res.EF[i], re.EF[i]);
+  return { id: t.code, name: t.name, delay, finishShift, actShift, pass: finishShift > 0 && finishShift === actShift, minute: true };
 }
 
 /** CPLI = (critical path length + finish float) / critical path length, against the contract / baseline finish (wd from day 0). */
