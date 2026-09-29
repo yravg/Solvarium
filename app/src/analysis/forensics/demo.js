@@ -117,3 +117,24 @@ export const EOT_REGISTER = {
   ],
   forecast: { M060: '2024-12-06', M040: '2024-10-30' },
 };
+
+// ---- Trend (F17): rev 01..07, activity-count basis, contract M060 29/11 (TF +6 → −5, SPI(t) → 0.89)
+const TK = [[0, 0], [16, 3], [31, 6], [46, 9], [60, 12], [77, 16], [92, 19], [110, 25], [129, 30]];
+const tcurve = [];
+for (let k = 1; k < TK.length; k++) for (let n = TK[k - 1][1] + 1; n <= TK[k][1]; n++) tcurve.push({ t: Math.round(TK[k - 1][0] + (TK[k][0] - TK[k - 1][0]) * (n - TK[k - 1][1]) / (TK[k][1] - TK[k - 1][1])), n });
+const TP = [ // label, dd, planned, actual, SPI(t), CPL wd, TF wd, finish, Δ finish, critical, volatility
+  ['rev 01', '2024-07-15', 0, 0, null, 94, 6, '2024-11-21', 0, 9, null],
+  ['rev 02', '2024-07-31', 3, 3, 1.00, 82, 6, '2024-11-21', 0, 9, 0],
+  ['rev 03', '2024-08-15', 6, 5, 0.94, 73, 4, '2024-11-25', 2, 10, 0.18],
+  ['rev 04', '2024-08-30', 9, 8, 0.93, 63, 3, '2024-11-26', 3, 10, 0.09],
+  ['rev 05', '2024-09-13', 12, 10, 0.92, 55, 1, '2024-11-28', 5, 11, 0.17],
+  ['rev 06', '2024-09-30', 16, 13, 0.90, 44, 0, '2024-11-29', 6, 11, 0.08],
+  ['rev 07', '2024-10-15', 19, 15, 0.89, 38, -5, '2024-12-06', 11, 12, 0.31],
+];
+export const TREND = {
+  basis: 'activity-count basis', baseline: 'rev 01', blStart: '2024-07-15', blFin: '2024-11-21', contract: '2024-11-29', contractFromRegister: true, finishId: 'M060', total: 30, curve: tcurve,
+  points: TP.map(([label, dd, planned, actual, spit, cpl, tf, finish, dFinish, critical, volatility], i) => {
+    const at = Math.round((Date.parse(dd) - Date.parse('2024-07-15')) / 864e5);
+    return { i, label, dd, planned, actual, total: 30, bei: planned ? actual / planned : null, es: spit == null ? 0 : spit * at, at, spit, finish, dFinish, tf, cpli: (cpl + tf) / cpl, critical, volatility };
+  }),
+};
