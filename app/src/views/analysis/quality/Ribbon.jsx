@@ -86,7 +86,7 @@ export default function Ribbon({ ctx }) {
     };
   }
   const cellChip = cell ? (cell.result ? CHIP[cell.result] : 'f') : null;
-  const gantt = () => { const id = cell && cell.acts[0] && cell.acts[0].id; if (id && ctx.v && ctx.v.onAgMatchFocus) ctx.v.onAgMatchFocus(id); else ctx.toast(tr('quality.no_activity_in_this_cell')); };
+  const gantt = () => { const ids = cell ? cell.acts.map(a => a.id).filter(Boolean) : []; if (ids.length && ctx.showInGantt) ctx.showInGantt(ids, cell.title); else ctx.toast(tr('quality.no_activity_in_this_cell')); };
   const xname = t => (ctx.meta.name || 'project').replace(/\W+/g, '-') + '-' + t + '.xlsx';
   const excelRibbon = () => download(xname('ribbon-' + axis), writeXlsx([{ name: 'Ribbon ' + axis, rows: [
     ['Metric', 'Name', ...model.cols.map(c => c.lbl), 'Project'],
@@ -132,7 +132,7 @@ export default function Ribbon({ ctx }) {
               <button className="btn ghost sm" type="button" onClick={gantt}>{tr('quality.gantt_2')}</button><button className="btn ghost sm" type="button" onClick={excelCell}>{tr('quality.excel')}</button></div>
             <div className="tr" style={{ gridTemplateColumns: ACOLS, height: 24, padding: '0 14px' }}><span className="th">ID</span><span className="th">{tr('quality.name')}</span><span className="th">WBS</span><span className="th">{tr('quality.failing_value')}</span><span className="th">{tr('quality.start')}</span><span className="th">{tr('quality.finish')}</span><span className="th" style={{ textAlign: 'right' }}>TF</span></div>
             {cell.acts.map(a => (
-              <div key={a.id} className="tr mono click" style={{ gridTemplateColumns: ACOLS, height: 28, padding: '0 14px', fontSize: 11 }} onClick={() => ctx.v && ctx.v.onAgMatchFocus && ctx.v.onAgMatchFocus(a.id)}>
+              <div key={a.id} className="tr mono click" style={{ gridTemplateColumns: ACOLS, height: 28, padding: '0 14px', fontSize: 11 }} onClick={() => ctx.showInGantt && ctx.showInGantt([a.id], a.id)}>
                 <span style={{ fontWeight: 600 }}>{a.id}</span>
                 <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.name}{a.tag ? <span className="tag" style={{ height: 17, padding: '0 7px', fontSize: 9, marginLeft: 4 }}>{a.tag}</span> : null}</span>
                 <span style={{ color: '#5C6B60', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.wbs}</span>

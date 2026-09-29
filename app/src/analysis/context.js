@@ -59,6 +59,7 @@ export function subOf(tab, subState) {
  *   an                        per-area state bag: an[area] (survives tab switches, not reloads)
  *   setAn(area, patch|fn)     merge into an[area]; fn form gets the previous bag (functional setState)
  *   toast(text)               show the header toast
+ *   showInGantt(ids, label)   open the Gantt filtered to those activity ids (codes), with a clear-filter chip
  *   store                     projects store { api, rows, open(row), reload(), openId } or null (F34–F36, F46)
  * }
  * Parity builders publish their result with setAn('parity', { result: { state, mismatches, rev } }).
@@ -73,7 +74,7 @@ export function subOf(tab, subState) {
  *   d.byCode   Map(code → row) · d.finish (ms) · d.net / d.res for the raw analysis CPM
  * Cached per project and source text; the demo returns source 'demo' and no rows (screens use ctx.demo).
  */
-export function makeAnalysisContext({ tab, subState, go, v, E, project, cpm, plan, startDate, datasetKey, realMeta, source, an, setAn, toast, store }) {
+export function makeAnalysisContext({ tab, subState, go, v, E, project, cpm, plan, startDate, datasetKey, realMeta, source, an, setAn, toast, store, showInGantt }) {
   const sub = subOf(tab, subState);
   const isDemo = datasetKey === 'construction' || !project;
   const bags = an || {};
@@ -89,5 +90,6 @@ export function makeAnalysisContext({ tab, subState, go, v, E, project, cpm, pla
     tab, sub: sub ? sub.key : null, area: sub ? sub.area : null, go,
     v, E, project: project || null, cpm: cpm || null, plan: plan || null, startDate,
     demo: RIVERSIDE, isDemo, meta, source: source || null, parity, an: bags, setAn, toast, store: store || null,
+    showInGantt: showInGantt || null,
   };
 }
