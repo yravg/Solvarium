@@ -8,7 +8,7 @@ import timecost from './timecost/index.js';
 import risk from './risk/index.js';
 import reports from './reports/index.js';
 import projects from './projects/index.js';
-import { tr, useLocale, setLocale, LOCALES, isFallback } from '../../i18n/index.js';
+import { tr, useLocale, setLocale, LOCALES, isFallback, loadError } from '../../i18n/index.js';
 
 export const REGISTRY = { parity, quality, forensics, timecost, risk, reports, projects };
 
@@ -59,7 +59,7 @@ function LangPick() {
   const loc = useLocale();
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-      {isFallback(loc) ? <span className="tag warn" data-testid="lang-fallback" title={tr('shell.fallback_title')}><span className="dot" />{tr('shell.english_fallback')}</span> : null}
+      {isFallback(loc) ? <span className="tag warn" data-testid="lang-fallback" title={loadError(loc) ? tr('shell.table_load_failed', { name: (LOCALES.find(l => l.code === loc) || {}).name || loc, reason: loadError(loc) }) : tr('shell.fallback_title')}><span className="dot" />{loadError(loc) ? tr('shell.table_load_failed_short') : tr('shell.english_fallback')}</span> : null}
       <select className="mono" aria-label={tr('shell.language')} data-testid="lang-pick" value={loc} onChange={e => setLocale(e.target.value)}
         style={{ height: 22, fontSize: 10.5, border: '1px solid var(--line)', background: 'var(--card)', color: 'var(--text)' }}>
         {LOCALES.map(l => <option key={l.code} value={l.code} lang={l.code}>{l.name}</option>)}
