@@ -1292,11 +1292,11 @@ export function buildHousekeepingProposal(project, cpm) {
 
 /** Dry-run CPM impact for a pending proposal (no AIRL). */
 export function estimateProposalImpact(project, proposal, solveCPM, spanFn) {
-  if (!proposal || (!proposal.edits?.length && !proposal.structural)) return null;
+  if (!proposal || (!proposal.edits?.length && !proposal.structural && !proposal.project)) return null;
   try {
-    const edited = proposal.structural
+    const edited = proposal.project || (proposal.structural
       ? applyStructural(project, proposal.structural)
-      : applyEdits(project, proposal.edits);
+      : applyEdits(project, proposal.edits));
     const beforeSched = solveCPM(project);
     if (!beforeSched?.ok) return null;
     const totalDur = edited.activities.reduce((s, a) => s + a.dur, 0);

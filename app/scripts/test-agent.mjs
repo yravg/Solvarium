@@ -594,6 +594,60 @@ const p = E.buildConstruction();
   check('states: Reports agent refuses an expired proposal and shows the warning', /const gone = proposalExpired\(p, env\)/.test(rj) && /c\.a\.warn \?/.test(rj));
   const app = (await import('fs')).readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
   check('analysis: main Agent tab routes analysis questions to answerAnalysis', /await this\.agentAnalysis\(msg, q\)/.test(app) && /answerAnalysis\(msg, env\)/.test(app));
+
+  const fs0 = await import('fs');
+  // T-61-11: every analysis preset on the construction dataset — intent, cited record, proposals never applied.
+  const envC = { ...env, F: PK.facts(E, p, '2024-07-01', null), parity: null };
+  const mk0 = E.solveCPM(p).makespan, snap = JSON.stringify(p.activities);
+  const runs = AT.ANALYSIS_PRESETS.map(pr => { const q = AT.presetQuestion(pr, p); return { pr, q, a: AT.answerAnalysis(q, envC) }; });
+  check('presets: one per module, each routes to its own intent', runs.length === AT.ANALYSIS_INTENTS.length && runs.every(r => AT.detectAnalysisIntent(r.q) === r.pr.key), runs.filter(r => AT.detectAnalysisIntent(r.q) !== r.pr.key).map(r => r.pr.key).join(','));
+  check('presets: every answer carries a record naming module, version, data date and parity', runs.every(r => r.a && r.a.record && r.a.record.module && r.a.record.rev === 'rev 01' && r.a.record.dataDate === '01/07/2024' && r.a.record.parity === 'not checked'));
+  check('presets: every unavailable answer names what is missing and links the step that fixes it', runs.filter(r => r.a.state === 'unavailable').every(r => r.a.ref && r.a.ref.to && r.a.text.length) && ['pdate', 'diff', 'fragnet', 'progress'].every(k => runs.find(r => r.pr.key === k).a.state === 'unavailable'), runs.filter(r => r.a.state === 'unavailable').map(r => r.pr.key).join(','));
+  check('presets: the schedule is unchanged after every preset', E.solveCPM(p).makespan === mk0 && JSON.stringify(p.activities) === snap);
+  const cl = runs.find(r => r.pr.key === 'cleanse').a;
+  check('presets: cleanse returns a guarded proposal with rows, before/after finish and the fixes to re-apply', cl.proposal && cl.proposal.rows.length > 0 && cl.proposal.props.length === cl.proposal.rows.length && cl.proposal.guard && cl.proposal.guard.loops === 0 && /Finish .* → /.test(cl.proposal.summary[0]) && cl.record.ids.length > 0);
+  const un = runs.find(r => r.pr.key === 'uncertainty').a;
+  check('presets: uncertainty template is review-only with O/ML/P ranges', un.proposal && un.proposal.review && un.proposal.rows.every(x => /O [\d.]+ · ML [\d.]+ · P [\d.]+/.test(x.after)));
+  const qu = runs.find(r => r.pr.key === 'quality').a, gu = runs.find(r => r.pr.key === 'guards').a;
+  check('presets: quality and guards cite their module with a headline', qu.record.module === 'Assurance · DCMA' && qu.record.headline === String(envC.F.score) && gu.record.module === 'Assurance · Logic guards' && /loop/.test(gu.record.headline));
+  check('record: parity pass / fail / not checked', AT.parityOf({ parity: { state: 'passed' } }) === 'pass' && AT.parityOf({ parity: { state: 'failed' } }) === 'fail' && AT.parityOf({ parity: { state: 'unknown' } }) === 'not checked' && AT.parityOf({ isDemo: true }) === 'pass');
+  // forensic diff: named revisions, one revision, unknown name
+  const upd = { ...p, activities: p.activities.map((a, k) => (k === 3 ? { ...a, dur: a.dur + 5 } : a)) };
+  const revs = [{ label: 'Update 3', project: p, startDate: '2024-07-01' }, { label: 'Update 4', project: upd, startDate: '2024-07-01' }];
+  const df = AT.answerAnalysis('Run a forensic diff of Update 3 against Update 4', { ...envC, revs });
+  check('diff: "Update 3 against Update 4" compares those revisions and cites MIP 3.3', df.key === 'diff' && /^Update 3 → Update 4/.test(df.text[0]) && /changes/.test(df.record.headline) && /MIP 3\.3/.test(df.meta) && df.record.ids.includes(p.activities[3].id));
+  check('diff: one revision → unavailable, says to save a second one', /Only one revision/.test(AT.answerAnalysis('forensic diff', { ...envC, revs: revs.slice(0, 1) }).text[0]));
+  check('diff: an unknown revision name is not guessed', /No saved revision is called/.test(AT.answerAnalysis('diff Update 3 against Update 9', { ...envC, revs }).text[0]));
+  // T-61-08 logic guard: a proposal whose schedule has a loop is not offered
+  const loopP = { ...p, activities: p.activities.map(a => (a.id === p.activities[1].id ? { ...a, preds: [...(a.preds || []), { id: p.activities[5].id, type: 'FS', lag: 0 }] } : a)) };
+  const bl = AT.guardProposal({ key: 'cleanse', record: { state: 'ok' }, proposal: { project: loopP }, ref: null });
+  check('guard: a proposal that creates a loop is blocked with the loop named', bl.state === 'blocked' && !bl.proposal && /→/.test(bl.text[1].b));
+  // demo: every preset answers, the schedule-changing ones as mock proposal cards
+  const dm = AT.ANALYSIS_PRESETS.map(pr => AT.answerAnalysis(pr.q, { isDemo: true, demo: RIVERSIDE }));
+  check('demo: every preset answers; cleanse, fragnet, uncertainty and progress show mock proposals', dm.every(a => a && a.record.parity === 'pass') && ['cleanse', 'fragnet', 'uncertainty', 'progress', 'crash'].every(k => dm.find(a => a.key === k).proposal.demo));
+  // T-61-05 / T-61-10: answers saved as lessons and in sessions; the next run compares with the earlier one
+  const mem = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
+  const { createLessons, buildBrain } = await import('../src/agent/brain.js');
+  let t = 1_790_000_000_000; const L = createLessons(mem(), () => t);
+  const tag = { project: 'construction', version: 'rev 01' };
+  L.add(AT.analysisLesson(tag, qu.record, 's1'));
+  t += 86400000;
+  const again = { ...qu.record, rev: 'rev 02', headline: '81' };
+  const cmp = AT.compareEarlier(again, AT.earlierRuns(L.list(), 'construction', 'quality'));
+  check('earlier run: compared through the saved lesson', cmp && cmp.text === `Earlier run on ${new Date(1_790_000_000_000).toISOString().slice(0, 10)} (rev 01): ${qu.record.headline} → now 81 (rev 02).` && cmp.lesson.session === 's1');
+  check('earlier run: none for another project or module', !AT.compareEarlier(again, AT.earlierRuns(L.list(), 'other', 'quality')) && !AT.compareEarlier(again, AT.earlierRuns(L.list(), 'construction', 'pdate')));
+  const brain = buildBrain([], L.list());
+  check('knowledge network: the analysis lesson links its module node', brain.edges.some(e => e.t === 'n:assurance · dcma'));
+  const SS = await import('../src/agent/sessions.js');
+  const S = SS.createSessions(mem()); const s1 = S.create({ project: 'construction' });
+  S.save(s1.id, [{ role: 'user', text: 'quality score' }, { role: 'agent', text: 'x', record: qu.record, refs: [{ kind: 'parity', label: 'P6 parity: not checked' }] }]);
+  const saved = SS.analysisAnswers(S.get(s1.id));
+  check('sessions: analysis answers are saved with their record and sources', saved.length === 1 && saved[0].module === 'Assurance · DCMA' && saved[0].refs[0].label === 'P6 parity: not checked');
+  // App and Agent tab wiring (static): chips from the record, Rerun, the Analysis preset group, cleanse accept + loop guard
+  check('wiring: chips name module/version/data date, parity and activity IDs', /kind: 'source', label: `\$\{R\.module\} · \$\{R\.rev\} · DD \$\{R\.dataDate\}`/.test(app) && /'P6 parity: ' \+ R\.parity/.test(app) && /R\.ids\.map\(id => \(\{ kind: 'activity', id/.test(app));
+  const tabSrc = fs0.readFileSync(new URL('../src/views/AgentTab.jsx', import.meta.url), 'utf8');
+  check('wiring: Rerun re-asks the question; the Agent tab lists the Analysis presets', /onRerun: m\.role === 'agent' && m\.analysis && m\.q \? \(\) => this\.agentSend\(m\.q\)/.test(app) && /agAnalysisPresets = ANALYSIS_PRESETS/.test(app) && /data-testid="agent-rerun"/.test(tabSrc) && /agent-analysis-presets/.test(tabSrc));
+  check('wiring: cleanse Accept re-applies the fixes and refuses a loop', /prop\.fix \? cleanseApply\(this\.project, prop\.fix\.props\)\.project/.test(app) && /loopBlock\(edited\)/.test(app));
 }
 // 9b. DCMA 14-point to specification (Assurance > Quality): the construction dataset as the fixture
 {
