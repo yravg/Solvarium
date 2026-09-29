@@ -320,6 +320,10 @@ if (sec('F10 scorecard', 'scorecard')) {
   ok(r.includes('data-testid="scorecard-reading"') && (r.match(/data-testid="headline-\d+"/g) || []).length === 12 && !r.includes('RVS-30'), 'real project: 12 computed headline cards');
   ok(sc.floatBins.every(b => b.ids.length === b.n) && sc.wbs.every(w => w.ids.length === w.flags) && sc.cards.every(k => k.ids.every(id => sc.acts[id])) && sc.wbs.every(w => w.ids.every(id => sc.acts[id][1] === w.name)), 'T-28-03: every card, WBS row and float bar lists its offending activities by name');
   ok(r.includes('data-testid="scorecard-how-toggle"') && (r.match(/data-testid="wbs-row-/g) || []).length === sc.wbs.length && (r.match(/data-testid="float-bar"/g) || []).length === 7, 'T-28-03: rows and bars clickable, "How is this scored?" toggle shown');
+  {
+    const src = readFileSync(new URL('../src/views/analysis/quality/Scorecard.jsx', import.meta.url), 'utf8');
+    ok(/const toGantt = id => \{ if \(ctx\.showInGantt\) ctx\.showInGantt\(\[id\], id\); \}/.test(src) && /data-testid="offending-act"[^\n]*onClick=\{\(\) => toGantt\(id\)\}/.test(src), 'T-28-10: an activity in a scorecard list opens selected in the Gantt tab (back chip returns to the scorecard)');
+  }
 }
 
 if (sec('T-27-03 score panel', 'metrics')) {
