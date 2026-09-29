@@ -73,3 +73,17 @@ export function narrativeStore(store, cid) {
   };
   return api;
 }
+
+// Banners over the narrative → [{ kind: 'review' | 'issued' | 'stale', at?, by?, sources? }].
+// review: a live draft; issued: the locked row; stale: a reviewed or issued row whose sources moved on — a module
+// whose saved result ran after the review (ranAt from the collector) or a live draft whose text differs ('schedule').
+export function narrativeBanners(rec, { ranAt = {}, live = null } = {}) {
+  if (!rec || rec.status === 'draft') return [{ kind: 'review' }];
+  if (rec.status === 'discarded') return [];
+  const since = rec.reviewedAt || rec.issuedAt || '';
+  const sources = Object.entries(ranAt).filter(([, at]) => at && at > since).map(([m]) => m);
+  if (live && JSON.stringify(toNarrative(rec).sections) !== JSON.stringify(live.sections.map(s => ({ label: s.label, lines: s.lines.map(l => ({ text: l.text, cite: l.cite })) })))) sources.push('schedule');
+  const out = rec.status === 'issued' ? [{ kind: 'issued', at: rec.issuedAt, by: rec.issuedBy }] : [];
+  if (sources.length) out.push({ kind: 'stale', sources });
+  return out;
+}
