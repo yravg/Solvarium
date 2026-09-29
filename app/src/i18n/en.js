@@ -1859,4 +1859,5 @@ export default {
   'nav.parity_stale': 'Stale',
   'nav.parity_not_checked': 'Not checked',
   'nav.parity_na': 'Not applicable',
+  'gantt.back_to': 'Back to {label}',
 };

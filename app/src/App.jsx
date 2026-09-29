@@ -35,7 +35,7 @@ import Rail from './views/Rail.jsx';
 import ImportPanel from './views/ImportPanel.jsx';
 import { ProjectsHome, ProjectsDialogs } from './projects/ProjectsTab.jsx';
 import AnalysisShell from './views/analysis/Shell.jsx';
-import { makeAnalysisContext, ANALYSIS_TABS } from './analysis/context.js';
+import { makeAnalysisContext, ANALYSIS_TABS, AREAS } from './analysis/context.js';
 import { loopBlock } from './analysis/quality/integrity.js';
 import { answerAnalysis, detectAnalysisIntent } from './agent/analysisTools.js';
 import { facts as anFacts, simFacts as anSimFacts } from './analysis/reports/pack.js';
@@ -3354,7 +3354,7 @@ export default class App extends React.Component {
           ? 'finish ' + this.fmtDate(dd.makespan) + ' · click a row to highlight it here and in Simulate'
           : (overN ? overN + ' res-days over capacity — Level or Optimize to clear' : 'all demand within capacity') + ' · click a bar to select the activity',
         gtPlay: playback && playback.t != null && playback.t >= 0 && playback.t <= win ? { x: +(playback.t * ppd).toFixed(1), label: (playback.playing ? '▶ ' : '⏸ ') + playback.date } : null,
-        gtFocus: gt.focus ? { label: gt.focus.label, n: gtActs.length, of: gt.focus.ids.length, onClear: () => this.setState(s => ({ gantt: { ...(s.gantt || {}), focus: null } })) } : null,
+        gtFocus: gt.focus ? { label: gt.focus.label, n: gtActs.length, of: gt.focus.ids.length, back: gt.focus.from ? this.ganttBack(gt.focus.from) : null, onClear: () => this.setState(s => ({ gantt: { ...(s.gantt || {}), focus: null } })) } : null,
         gtHasChangeBaseline: !!chgBase,
         gtSetBaseline: this.setChangeBaselineNow,
         gtSum: {
@@ -3574,7 +3574,13 @@ export default class App extends React.Component {
   }
 
   // Analysis drill-downs: open the Gantt (activity view) filtered to these activity ids; the chip clears it.
-  showInGantt = (ids, label) => this.setState(s => ({ tab: 'gantt', menu: null, gantt: { ...(s.gantt || {}), view: 'act', focus: { ids: [...new Set(ids || [])], label: label || '' } } }));
+  // `from` remembers the analysis screen that sent the drill-down, for the Gantt's 'Back to …' return chip.
+  showInGantt = (ids, label) => this.setState(s => ({ tab: 'gantt', menu: null, gantt: { ...(s.gantt || {}), view: 'act', focus: { ids: [...new Set(ids || [])], label: label || '', from: ANALYSIS_TABS.includes(s.tab) ? { tab: s.tab, sub: (s.sub || {})[s.tab] || null } : null } } }));
+  ganttBack(from) {
+    const sub = from.sub && (AREAS[from.tab] || { subs: [] }).subs.find(x => x.key === from.sub);
+    return { label: tr('gantt.back_to', { label: from.sub === 'quality' ? 'DCMA' : sub ? sub.label : (AREAS[from.tab] || {}).label || from.tab }),
+      onClick: () => this.setState(s => ({ tab: from.tab, menu: null, sub: from.sub ? { ...s.sub, [from.tab]: from.sub } : s.sub, gantt: { ...(s.gantt || {}), focus: null } })) };
+  }
 
   // One context object for every analysis screen (shape documented in analysis/context.js).
   analysisCtx(v) {
