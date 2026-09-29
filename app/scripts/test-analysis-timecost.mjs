@@ -184,6 +184,9 @@ console.log('F21 screen');
   ok(hc.includes('placeholder rate') && hc.includes('Projected from step 0'), 'demo shows the placeholder-rate tag and projected steps');
   ok(C.ldAvoided({ ldRate: 12, ldCap: 150 }, 30, 39, 33) === 72 && C.ldAvoided({ ldRate: 12, ldCap: 60 }, 30, 39, 33) === 24 && C.ldAvoided({ ldRate: null }, 30, 39, 33) === null && C.ldAvoided({ ldRate: 12 }, null, 39, 33) === null, 'LD avoided = LD at normal finish minus LD at the crashed finish, capped; null without rate or LD date');
   ok(hc.includes('data-testid="tc-ld-avoided"') && hc.includes('net of LD avoided'), 'time-cost curve overlays the total net of LD avoided');
+  { const svg = hc.slice(hc.indexOf('data-testid="tc-curve"')), tips = [...svg.slice(0, svg.indexOf('</svg>')).matchAll(/<title>([^<]*)<\/title>/g)].map(x => x[1]);
+    ok(tips.length >= 4 && tips.some(t => t.startsWith('Least cost · step')) && tips.some(t => t.startsWith('Current · step')) && tips.every(t => / wd · /.test(t) || /date/.test(t)), 'curve points carry hover tooltips: role, step, finish, cost (' + tips.length + ')');
+    ok(tips.some(t => /^LD date \d{4}-\d{2}-\d{2} \(register\)/.test(t)), 'the LD line has its own tooltip'); }
   // three clicks or fewer: "To least cost" is one click from normal
   const m = crashModel(P, inp, { normalDirect: pr.direct, coverage: pr.coverage.state });
   const full = [m.start()]; while (!full[full.length - 1].stop) full.push(m.step(full[full.length - 1]));
