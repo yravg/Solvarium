@@ -1626,6 +1626,8 @@ export default {
   'timecost.not_a_cost_template': 'Bukan template biaya: {message}',
   'timecost.not_crashable': 'tidak bisa di-crash',
   'timecost.not_priced': '{label} · belum dihargai',
+  'timecost.mark_reviewed': 'Tandai ditinjau',
+  'timecost.marked_reviewed': 'Setup ditandai ditinjau oleh {by}',
   'timecost.not_reviewed': 'belum ditinjau',
   'timecost.not_written': 'Tidak ditulis: {message}',
   'timecost.self_check_failed': 'Pemeriksaan mandiri gagal, tidak ada yang diunduh: {problems}',
