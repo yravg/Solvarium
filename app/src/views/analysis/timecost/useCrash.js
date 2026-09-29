@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import { crashModel } from '../../../analysis/timecost/crash.js';
-import { modelOf } from '../../../analysis/timecost/model.js';
+import { modelOf, mainMilestone } from '../../../analysis/timecost/model.js';
+import { loadRegister } from '../../../analysis/forensics/eot.js';
+import { projectKey } from '../forensics/useRevisions.js';
 
 // Shared by the Crash and Network sub-tabs: the crash model of what is on screen and the applied-state history,
 // kept in ctx.an.timecost so it survives tab switches. hist[i] = immutable crash state after i applied steps.
@@ -18,5 +20,7 @@ export function useCrash(ctx) {
     for (let i = 0; i < 60 && !seq[seq.length - 1].stop; i++) seq.push(model.step(seq[seq.length - 1]));
     return seq;
   }, [model, cur]);
-  return { mo, model, hist, cur, full, setHist, key };
+  // contract milestone: setup first, else the EoT register (read-only selector); null → "Contract date not set"
+  const main = useMemo(() => mainMilestone(mo.inputs, mo.demo ? null : loadRegister(projectKey(ctx)), model.endId), [mo, model]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { mo, model, hist, cur, full, setHist, key, main };
 }

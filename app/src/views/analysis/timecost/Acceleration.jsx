@@ -33,7 +33,7 @@ export default function Acceleration({ ctx, C }) {
   const rows = accelPlan(mo.project, cur.cuts);
   const cuts = planCuts(rows);
   const log = cur.log, normal = log[0], now = log[log.length - 1];
-  const main = (mo.inputs.contract || []).find(c => c.main);
+  const main = C.main;
   const money = mo.inputs.money || {};
   const s = accelSummary({ cal: mo.project.calendars[mo.project.defaultCal], day0: mo.day0, main, money, normal, now });
   const placeholder = mo.inputs.demo;
