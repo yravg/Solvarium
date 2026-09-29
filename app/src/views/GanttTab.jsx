@@ -39,9 +39,8 @@ export default function GanttTab({ v, ctx }) {
             </button>
           ) : null}
           {v.gtFocus ? (
-            <button type="button" onClick={v.gtFocus.onClear} data-testid="gantt-focus-chip" title="Clear the filter and show every activity"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 600, padding: '3px 9px', borderRadius: 999, border: '1px solid #C88A2D', background: '#FBF1DF', color: '#7A5314', cursor: 'pointer', maxWidth: 420, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              Filter: {v.gtFocus.label || 'selection'} · {v.gtFocus.n ? v.gtFocus.n + (v.gtFocus.n !== v.gtFocus.of ? ' of ' + v.gtFocus.of : '') + ' activities' : 'none of ' + v.gtFocus.of + ' ids are in this project'} <span aria-hidden="true">✕</span>
+            <button type="button" onClick={v.gtFocus.onClear} data-testid="gantt-focus-chip" title={tr('gantttab.clear_the_filter_and_show_every_activity')}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 600, padding: '3px 9px', borderRadius: 999, border: '1px solid #C88A2D', background: '#FBF1DF', color: '#7A5314', cursor: 'pointer', maxWidth: 420, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tr('gantttab.filter', { v0: v.gtFocus.label || tr('gantttab.selection'), v1: v.gtFocus.n ? (v.gtFocus.n !== v.gtFocus.of ? tr('gantttab.n_of_activities', { n: v.gtFocus.n, of: v.gtFocus.of }) : tr('gantttab.n_activities', { n: v.gtFocus.n })) : tr('gantttab.none_of_ids_are_in_this_project', { of: v.gtFocus.of }) })}{' '}<span aria-hidden="true">✕</span>
             </button>
           ) : null}
           <div style={{ flex: 1 }} />
@@ -66,13 +65,13 @@ export default function GanttTab({ v, ctx }) {
           ) : null}
           {v.gtActMode || v.gtTlMode ? <button onClick={v.gtLinksToggle} style={sx(v.gtLinksStyle)}>{v.gtLinksLabel}</button> : null}
           {v.gtTlMode ? (
-            <button onClick={v.gtTlExportPng} title="Download the timeline as a PNG image"
+            <button onClick={v.gtTlExportPng} title={tr('gantttab.download_the_timeline_as_a_png_image')}
               style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid #D8CDB8', background: 'transparent', color: '#5C6B60', cursor: 'pointer' }}>⤓ PNG</button>
           ) : null}
           {v.gtActMode && v.gtSetBaseline ? (
-            <button onClick={v.gtSetBaseline} title="Set Change baseline to current schedule"
+            <button onClick={v.gtSetBaseline} title={tr('gantttab.set_change_baseline_to_current_schedule')}
               style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid #D8CDB8', background: 'transparent', color: '#5C6B60', cursor: 'pointer' }}>
-              {v.gtHasChangeBaseline ? '↻ baseline' : 'Set baseline'}
+              {v.gtHasChangeBaseline ? '↻ baseline' : tr('gantttab.set_baseline')}
             </button>
           ) : null}
           <div style={{ display: 'flex', gap: 3, background: '#EFE6D4', borderRadius: 7, padding: 3 }}>
@@ -88,9 +87,9 @@ export default function GanttTab({ v, ctx }) {
             </div>
             {v.gtTlTheme === 'planlab' && v.gtTl ? (
               <div data-testid="tl-legend" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 14, padding: '6px 14px', borderTop: '1px solid #E3E3E3', background: '#FFFFFF', fontFamily: mono, fontSize: 9.5, color: '#444', overflow: 'auto' }}>
-                <span style={{ letterSpacing: '.12em', color: '#888' }}>LEGEND</span>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><span style={{ width: 12, height: 10, background: '#6D5DE7', borderRadius: 2 }} />activity</span>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><span style={{ width: 12, height: 10, background: '#E8636F', borderRadius: 2 }} />critical</span>
+                <span style={{ letterSpacing: '.12em', color: '#888' }}>{tr('gantttab.legend')}</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><span style={{ width: 12, height: 10, background: '#6D5DE7', borderRadius: 2 }} />{tr('gantttab.activity')}</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><span style={{ width: 12, height: 10, background: '#E8636F', borderRadius: 2 }} />{tr('gantttab.critical')}</span>
                 <span style={{ width: 1, height: 12, background: '#E3E3E3' }} />
                 {v.gtTl.lanes.map(ln => <span key={ln.key} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}><span style={{ width: 10, height: 10, background: ln.color, borderRadius: 2 }} />{ln.label} <span style={{ color: '#999' }}>{ln.count}</span></span>)}
               </div>
@@ -114,7 +113,7 @@ export default function GanttTab({ v, ctx }) {
                 {v.gtHeadCols.map(c => (
                   <div key={c.key} style={{ width: c.w, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: c.just, padding: '0 6px', fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: '#8A8264', borderRight: '1px solid #EAE0CC' }}>{c.label}</div>
                 ))}
-                <div onPointerDown={v.gtSplitDown} title="drag to resize table" className="hv-split" style={{ position: 'absolute', right: -6, top: 0, bottom: 0, width: 13, cursor: 'col-resize', zIndex: 5, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 3, touchAction: 'none' }}>
+                <div onPointerDown={v.gtSplitDown} title={tr('gantttab.drag_to_resize_table')} className="hv-split" style={{ position: 'absolute', right: -6, top: 0, bottom: 0, width: 13, cursor: 'col-resize', zIndex: 5, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 3, touchAction: 'none' }}>
                   <div style={{ width: 4, height: 15, borderLeft: '1.5px solid #9A9078', borderRight: '1.5px solid #9A9078' }} />
                 </div>
               </div>

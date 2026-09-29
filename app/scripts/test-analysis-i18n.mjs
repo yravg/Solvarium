@@ -60,6 +60,15 @@ for (const f of readdirSync(VIEWS, { recursive: true }).filter(f => /\.jsx?$/.te
     JSXAttribute(p) { const v = p.node.value; if (v && v.type === 'StringLiteral' && /^(title|placeholder|aria-label|alt)$/.test(p.node.name.name) && wordy(v.value)) left.push(f + ':' + p.node.loc.start.line + ' ' + v.value.slice(0, 40)); },
   });
 }
+// T-17-04: the main tabs are in the catalogue too
+const MAIN = ["DashboardTab","DataTab","GanttTab","ModelSetupTab","KpiStrip","SimulateTab","TimelineView","HowTab"];
+for (const m of MAIN) {
+  const f = m + '.jsx', src = readFileSync(join(VIEWS, '..', f), 'utf8');
+  traverse(parse(src, { sourceType: 'module', plugins: ['jsx'] }), {
+    JSXText(p) { if (wordy(p.node.value)) left.push(f + ':' + p.node.loc.start.line + ' ' + p.node.value.trim().slice(0, 40)); },
+    JSXAttribute(p) { const v = p.node.value; if (v && v.type === 'StringLiteral' && /^(title|placeholder|aria-label|alt)$/.test(p.node.name.name) && wordy(v.value)) left.push(f + ':' + p.node.loc.start.line + ' ' + v.value.slice(0, 40)); },
+  });
+}
 ok(left.length === 0, 'every JSX text and text attribute goes through tr()' + (left.length ? ' · ' + left.slice(0, 6).join(' | ') : ''));
 
 console.log('screens in Indonesian');
