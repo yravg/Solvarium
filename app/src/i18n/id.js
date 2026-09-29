@@ -2308,6 +2308,7 @@ export default {
   'validation.not_scored_loop': "Tidak dinilai: jaringan berisi loop",
   'validation.open_in_gantt': "Buka {id} di Gantt",
   'validation.dcma_limit': "batas {v}",
+  'validation.dcma_rule_tip': "{title}: terukur {metric}, batas {threshold} · {mark}",
   'validation.dcma_id': "ID",
   'validation.dcma_name': "Nama",
   'validation.dcma_value': "Nilai vs batas",

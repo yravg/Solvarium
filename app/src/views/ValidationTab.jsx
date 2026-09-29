@@ -282,7 +282,7 @@ export default function ValidationTab({ v }) {
                 <DcmaDrill key={r.key} row={r} open={v.vDcmaOpen === r.key} onToggle={v.onDcmaToggle || (() => {})} onAct={v.onDcmaAct || (() => {})}>
                   <StatusBadge status={r.mark.toLowerCase()} />
                   <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ fontSize: 11.5, fontWeight: 600, color: '#3E4B41' }}>{r.title}</div>
+                    <div style={{ fontSize: 11.5, fontWeight: 600, color: '#3E4B41' }} title={tr('validation.dcma_rule_tip', { title: r.title, metric: r.metric ?? '—', threshold: r.threshold ?? '—', mark: r.mark })} data-testid="dcma-rule">{r.title}</div>
                     <div style={{ fontFamily: mono, fontSize: 10, color: '#5C6B60', marginTop: 1, lineHeight: 1.4 }}>
                       {r.message}
                       {r.ids ? <span style={{ color: r.color }}> — {r.ids}</span> : null}
