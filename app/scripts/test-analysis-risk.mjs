@@ -151,5 +151,22 @@ console.log('F26 register');
   ok(regHtml.includes('R-09') && regHtml.includes('Proposed from schedule analysis') && regHtml.includes('Mitigation cost') && regHtml.includes('P80 pre'), 'Register: table, proposals, heatmap and pre/post P80 with mitigation cost');
 }
 
+console.log('F29/F30 exposure');
+{
+  const X = await import('../src/analysis/risk/exposure.js');
+  ok(X.ldSummary(X.ldDays(re, 0, null)).refused === 'no LD date in the Contract/EoT register', 'no LD date → exposure refused, never taken from the schedule');
+  const det = solveCPM(P).EF[re.tracked[0]] - 1;
+  const d0 = X.ldDays(re, 0, det), s0 = X.ldSummary(d0, 20);
+  ok(d0.every((d, i) => d === Math.max(0, re.finish[0][i] - 1 - det)) && s0.p50 <= s0.p80 && s0.p80 <= s0.p90, 'LD-days per iteration from the entered LD date');
+  ok(X.ldHistogram(d0).reduce((a, b) => a + b, 0) === re.iterations, 'LD histogram covers every iteration');
+  ok(X.parseHindcast('jan,40%\nfeb,0.5').error === 'hindcast is missing months: mar, apr, may, jun, jul, aug, sep, oct, nov, dec', 'partial hindcast refused naming the missing months');
+  const expRun = { ...rw, stamp: { mode: 'pre' } };
+  const exHtml = txt(M.renderToString(M.createElement(M.RISK.exposure, { ctx: mkCtx('exposure', { risk: { result: expRun, weather: wx } }, P) })));
+  ok(exHtml.includes('placeholder rate') && exHtml.includes('‹LD rate›') && exHtml.includes('‹vessel day rate›'), 'Exposure: money shown only as N × placeholder rate, marked');
+  ok(exHtml.includes('allowance treatment · included in programme'), 'Exposure: results state the allowance treatment');
+  const exReal = txt(M.renderToString(M.createElement(M.RISK.exposure, { ctx: mkCtx('exposure', { risk: { result: expRun } }, P, 'custom') })));
+  ok(exReal.includes('LD exposure refused') && /Missing input: (<b>)?hindcast dataset/.test(exReal), 'Exposure on a real project without contract or hindcast refuses and names the input');
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
