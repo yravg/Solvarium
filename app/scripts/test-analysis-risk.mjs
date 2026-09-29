@@ -168,6 +168,13 @@ console.log('F29/F30 exposure');
   const d0 = X.ldDays(re, 0, det), s0 = X.ldSummary(d0, 20);
   ok(d0.every((d, i) => d === Math.max(0, re.finish[0][i] - 1 - det)) && s0.p50 <= s0.p80 && s0.p80 <= s0.p90, 'LD-days per iteration from the entered LD date');
   ok(X.ldHistogram(d0).reduce((a, b) => a + b, 0) === re.iterations, 'LD histogram covers every iteration');
+  { const W = await import('../src/analysis/risk/weather.js'), { applyEdits } = await import('../src/agent/agent.js');
+    const a18 = P.activities.find(a => a.id === 'A18');
+    const [d1, d2] = W.weatherDelays(P, [{ actId: 'A18', allowanceD: 3, downtimeD: { p50: 4, p90: 6.2 } }, { actId: 'A28', allowanceD: 5, downtimeD: { p50: 2, p90: 4 } }, { actId: 'NOPE', allowanceD: 0, downtimeD: { p90: 9 } }]);
+    ok(d1.delay === 4 && d1.summary === `Add 4 d weather lag before #A18 ${a18.name} (P90)` && d1.edits.length === a18.preds.length && d1.edits.every(e => e.field === 'lag_before' && e.after - e.before === 4), 'weather delay = P90 downtime − allowance, rounded up, as lag_before edits on every incoming link');
+    ok(d2.delay === 0 && d2.within && d2.edits.length === 0 && /0 d delay — within allowance/.test(d2.summary) && W.weatherDelays(P, [{ actId: 'A18', allowanceD: 3, downtimeD: { p50: 4, p90: 6.2 } }], 'p50')[0].delay === 1, 'within allowance → 0 d and no edits; P50 basis uses the P50 downtime');
+    const before = JSON.stringify(P.activities), after = applyEdits(P, d1.edits);
+    ok(JSON.stringify(P.activities) === before && solveCPM({ ...P, activities: after.activities || after }).EF['A18'] >= solveCPM(P).EF['A18'] + 1, 'the proposal leaves the schedule alone until applied; applied, A18 finishes later'); }
   { const W = await import('../src/analysis/risk/weather.js');
     // two years at 1 h: Jun–Aug calm (Hs 1.0), other months calm for 12 h then 2.4 m for 12 h, Jan always 3.0 m
     const rows = Array.from({ length: 2 * 365 * 24 }, (_, i) => { const t = Date.UTC(2020, 0, 1) + i * 3600e3, m = new Date(t).getUTCMonth(), h = i % 24;
