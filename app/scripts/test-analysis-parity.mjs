@@ -91,7 +91,7 @@ if (process.argv.includes('xml')) { xmlSection(); console.log(fails ? '\n✗ ' +
 // ---- a hand-written XER: 5d x 8h calendar (08-12, 13-17), data date Mon 14/10/2024 08:00
 const DAY5 = '(0||CalendarData()((0||DaysOfWeek()((0||1()())' + [2, 3, 4, 5, 6].map(d => `(0||${d}()((0||0(s|08:00|f|12:00)())(0||1(s|13:00|f|17:00)())))`).join('') + '(0||7()())))(0||Exceptions()())))';
 const DAY24 = '(0||CalendarData()((0||DaysOfWeek()(' + [1, 2, 3, 4, 5, 6, 7].map(d => `(0||${d}()((0||0(s|00:00|f|00:00)())))`).join('') + '))(0||Exceptions()())))';
-const TASKF = ['task_id', 'proj_id', 'wbs_id', 'clndr_id', 'task_code', 'task_name', 'task_type', 'status_code', 'target_drtn_hr_cnt', 'remain_drtn_hr_cnt', 'act_start_date', 'act_end_date', 'cstr_type', 'cstr_date', 'early_start_date', 'early_end_date', 'late_start_date', 'late_end_date', 'total_float_hr_cnt'];
+const TASKF = ['task_id', 'proj_id', 'wbs_id', 'clndr_id', 'task_code', 'task_name', 'task_type', 'status_code', 'target_drtn_hr_cnt', 'remain_drtn_hr_cnt', 'act_start_date', 'act_end_date', 'cstr_type', 'cstr_date', 'early_start_date', 'early_end_date', 'late_start_date', 'late_end_date', 'restart_date', 'reend_date', 'total_float_hr_cnt'];
 function xer({ tasks, links, so = {}, dd = '2024-10-14 08:00' }) {
   const sof = { sched_retained_logic: 'Y', sched_progress_override: 'N', sched_float_type: 'FT_FF', sched_calendar_on_relationship_lag: 'rcal_Predecessor', sched_open_critical_flag: 'N', sched_outer_depend_type: 'SD_None', ...so };
   return [
@@ -271,6 +271,8 @@ const withDates = (spec, net, res, tweak = {}) => ({
   const noLate = { late_start_date: '', late_end_date: '', total_float_hr_cnt: '' };
   const spider = runParity(xer(withDates(base, n0, r0, Object.fromEntries(base.tasks.map(t => [t.code, noLate])))));
   ok(spider.state === 'rejected' && /not scheduled by P6/.test(spider.reason), 'no late dates or float anywhere (Spider export): rejected, not scored');
+  const edited = runParity(xer(withDates(base, n0, r0, { C: { early_start_date: '2024-10-16 08:00', restart_date: '2024-10-16 08:00', reend_date: '2024-10-16 16:00' } })));
+  ok(edited.state === 'rejected' && /edited after the last schedule/.test(edited.reason), 'early and remaining finish disagree (edited after scheduling): rejected, not scored');
   ok(parityFor(good).state === 'passed' && parityFor(good) === parityFor(good), 'parityFor caches on the text');
   const ad = analysisDates({ source: { xer: good }, project: null });
   ok(ad.source === 'xer' && ad.rows.length === 5 && ad.byCode.get('B').TFh === 0 && ad.parity.state === 'passed', 'analysisDates on an XER source: rows, float in hours, parity');
