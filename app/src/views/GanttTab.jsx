@@ -5,6 +5,14 @@ import TimelineView from './TimelineView.jsx';
 const mono = "'IBM Plex Mono',monospace";
 
 export default function GanttTab({ v }) {
+  // follow the Time–Cost playback line: keep it in view as it moves
+  const scRef = React.useRef(null);
+  const playX = v.gtPlay ? v.gtPlay.x : null;
+  React.useEffect(() => {
+    const el = scRef.current; if (!el || playX == null) return;
+    const x = v.gtTableW + playX, left = el.scrollLeft + v.gtTableW, right = el.scrollLeft + el.clientWidth - 40;
+    if (x < left || x > right) el.scrollLeft = Math.max(0, x - v.gtTableW - 80);
+  }, [playX]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', padding: '12px 18px' }}>
       <div style={{ flex: 1, minHeight: 0, background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
@@ -69,7 +77,7 @@ export default function GanttTab({ v }) {
             ) : null}
           </div>
         ) : (
-        <div style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
+        <div ref={scRef} style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
           <div style={{ position: 'relative', width: v.gtTotalW }}>
 
             <div style={{ position: 'absolute', left: v.gtTableW, top: 0, bottom: 0, width: v.gtChartW, zIndex: 0, pointerEvents: 'none' }}>
@@ -202,6 +210,14 @@ export default function GanttTab({ v }) {
             {v.gtHasDl ? (
               <div style={{ position: 'absolute', left: v.gtTableW, top: 0, bottom: 0, width: v.gtChartW, zIndex: 14, pointerEvents: 'none' }}>
                 <div style={{ position: 'absolute', left: v.gtDlX, top: 24, bottom: 0, width: 0, borderLeft: '1.5px dashed #B4451F' }} />
+              </div>
+            ) : null}
+
+            {v.gtPlay ? (
+              <div style={{ position: 'absolute', left: v.gtTableW, top: 0, bottom: 0, width: v.gtChartW, zIndex: 16, pointerEvents: 'none' }}>
+                <div data-testid="gantt-play-line" style={{ position: 'absolute', left: v.gtPlay.x, top: 0, bottom: 0, width: 0, borderLeft: '2px solid #D9482B', transition: 'left .25s linear' }}>
+                  <span style={{ position: 'absolute', left: 4, top: 26, padding: '1px 5px', fontFamily: mono, fontSize: 8.5, color: '#FFF3E8', background: '#D9482B', borderRadius: 3, whiteSpace: 'nowrap' }}>{v.gtPlay.label}</span>
+                </div>
               </div>
             ) : null}
 

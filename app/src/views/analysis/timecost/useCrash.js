@@ -10,7 +10,8 @@ export function useCrash(ctx) {
   const key = mo.projectId + '|' + mo.rev + '|' + JSON.stringify({ ...mo.inputs, audit: null, entered: null, reviewed: null }); // setup change = fresh curve
   const bag = (ctx.an.timecost && ctx.an.timecost.crash) || {};
   const hist = bag.key === key ? bag.hist : [model.start()];
-  const setHist = (h) => ctx.setAn('timecost', { crash: { key, hist: h } });
+  // project + at let App show the active crash on the main Gantt / KPI strip only for the project it was run on
+  const setHist = (h) => ctx.setAn('timecost', { crash: { key, hist: h, project: mo.project, day0: mo.day0, at: Date.now() } });
   const cur = hist[hist.length - 1];
   const full = useMemo(() => {
     const seq = [cur];

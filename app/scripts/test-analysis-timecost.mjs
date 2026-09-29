@@ -292,6 +292,25 @@ console.log('F44 acceleration + XER write-back');
   ok(h.includes('data-testid="tc-accel"') && !h.includes('Acceleration · crash ≤ 20%</span><div style="flex-grow:1"></div><span class="tag warn"><span class="dot"></span>preview'), 'acceleration panel is built (no preview tag)');
 }
 
+console.log('F21 crash outside the tab (main Gantt, KPI strip, header)');
+{
+  const { activeCrash, shiftDay } = await import('../src/analysis/timecost/model.js');
+  const P = DEMO.project, other = { activities: [] };
+  const cpm0 = solveCPM(P);
+  const mdl = crashModel(P, demoInputs(), { normalDirect: C.priceProject(P, cpm0, demoInputs(), null).direct, coverage: 'full' });
+  const s0 = mdl.start(), s2 = mdl.step(mdl.step(s0));
+  ok(activeCrash({ crash: { hist: [s0], project: P } }, P) === null, 'no applied step → nothing shown outside the tab');
+  const a = activeCrash({ crash: { hist: [s0, s2], project: P, day0: DEMO.day0, at: 1 } }, P);
+  ok(a && a.saved === s0.log[0].wd - s2.log[s2.log.length - 1].wd && a.saved > 0 && Object.keys(a.cuts).length > 0, 'applied steps → finish saving and crashed activities (' + (a && a.saved) + ' wd)');
+  ok(activeCrash({ crash: { hist: [s0, s2], project: P } }, other) === null, 'a crash run on another project is not shown');
+  const sc = activeCrash({ crash: { hist: [s0, s2], project: P, at: 1 }, scenario: { id: 'x', name: 'S', state: s0, project: P, at: 2 } }, P);
+  ok(sc.name === 'S' && sc.saved === 0, 'the newer of applied steps and an opened scenario wins');
+  ok(shiftDay(3, '2024-07-17', '2024-07-15') === 5 && shiftDay(null, 'x', 'y') === null, 'playback day moves onto the main Gantt grid');
+  const { readFileSync } = await import('fs');
+  const app = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../src/App.jsx'), 'utf8');
+  ok(/key: 'crash'/.test(app) && /outline:1\.5px dashed #D9482B/.test(app) && /crashScenRows\(\)/.test(app) && /playChip/.test(app) && /syncPlayClock/.test(app), 'App wires the crash KPI, crashed bars, crash scenarios, header playback and clock');
+}
+
 // @@NEXT
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
