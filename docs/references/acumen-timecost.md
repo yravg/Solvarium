@@ -4,6 +4,8 @@
 
 This file turns a folder of reference material into a list of candidate SchedMate features, each with task titles and acceptance criteria. It is input for planning. It is not a plan and it approves nothing.
 
+The Hermes bots work on the same features from the reference folder. Before changing F42–F46, read `HANDOFF.md` in that folder: it maps their story IDs to these features, lists owner decisions still to copy across, and holds a shared log. Copy any owner decision made here into that log in the same session.
+
 Written 29 Sep 2026 from the reference folder `Deltek Acumen and TimeCostCurve`:
 
 - `acumen-schedmate-prd.html` (v1.2 draft PRD, primary source)
