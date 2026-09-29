@@ -3,8 +3,8 @@ import './forensics.css';
 import { fxCaption } from './Compare.jsx';
 import { usePrepped, projectKey, forgetRevisions } from './useRevisions.js';
 import { EotPanel, useRegister, exportRegister } from './EotRegister.jsx';
-import { MIP_TIA, insertFragnets, impact, tiaRun, updateBefore, loadEvents, saveEvents, tiaPackHtml } from '../../../analysis/forensics/tia.js';
-import { download } from '../../../analysis/forensics/xlsx.js';
+import { MIP_TIA, insertFragnets, impact, tiaRun, updateBefore, loadEvents, saveEvents, tiaPackHtml, tiaRows } from '../../../analysis/forensics/tia.js';
+import { download, rowsCsv, rowsMd } from '../../../analysis/forensics/xlsx.js';
 import { dmy, dm, sgn, wdDiff, finishIso, finishActivity, milestoneIds, addDaysIso } from '../../../analysis/forensics/rev.js';
 import { createStore } from '../../../projects/store.js';
 import { TIA_EVENT, TIA_ROWS, TIA_FOOT, EOT_REGISTER } from '../../../analysis/forensics/demo.js';
@@ -98,11 +98,12 @@ export default function Tia({ ctx }) {
       ctx.toast(tr('forensics.saved_as_new_revision_tia_unchanged', { label: r.label, id: ev.id }));
     } catch (e) { ctx.toast(tr('forensics.could_not_save', { message: e.message })); }
   };
-  const exportPack = () => {
-    const html = demo
-      ? tiaPackHtml({ mip: 'MIP 3.7', rows: TIA_ROWS.map((x) => ({ ev: { id: x.ev, title: x.title }, window: { n: x.w.slice(1, 2), a: x.into, b: x.w.split('→ ')[1] }, into: { label: x.into }, rows: ['M040', 'M050', 'M060'].map((m, k) => ({ id: m, days: x.d[k] })), sum: x.sum, finish: null })) }, 'Riverside · 30 · TIA pack (demo data)')
-      : tiaPackHtml(run, tr('forensics.tia_pack', { name: ctx.meta.name }));
-    download('tia-pack.html', html, 'text/html');
+  const exportPack = (fmt) => {
+    const r = demo ? { mip: 'MIP 3.7', rows: TIA_ROWS.map((x) => ({ ev: { id: x.ev, title: x.title }, window: { n: x.w.slice(1, 2), a: x.into, b: x.w.split('→ ')[1] }, into: { label: x.into }, rows: ['M040', 'M050', 'M060'].map((m, k) => ({ id: m, days: x.d[k] })), sum: x.sum, finish: null })) } : run;
+    const title = demo ? 'Riverside · 30 · TIA pack (demo data)' : tr('forensics.tia_pack', { name: ctx.meta.name });
+    if (fmt === 'csv') return download('tia-impact.csv', rowsCsv(tiaRows(r)), 'text/csv');
+    if (fmt === 'md') return download('tia-impact.md', `# ${title}\n\nAACE 29R-03 ${r.mip} · ${tr('forensics.working_days_no_currency_in_this_table')}\n\n` + rowsMd(tiaRows(r)), 'text/markdown');
+    download('tia-pack.html', tiaPackHtml(r, title), 'text/html');
   };
 
   if (!demo && loading) return <div className="fx"><div className="panel" style={{ padding: 14 }}><span className="cap">{tr('forensics.loading_revisions')}</span></div></div>;
@@ -213,7 +214,7 @@ export default function Tia({ ctx }) {
           <div className="panel t-res" style={{ display: 'flex', flexDirection: 'column', flexShrink: 0, '--n': cols.length }}>
             <div className="ph"><span className="lbl">{tr('forensics.days_of_impact')}</span><span className="tag sm ink">{MIP_TIA}</span><span className="cap">{tr('forensics.working_days_no_currency_in_this_table')}</span><div style={{ flexGrow: 1 }} />
               <div className="seg"><button type="button" className={'pill' + (mode === 'single' ? ' on' : '')} disabled={demo} onClick={() => setMode('single')}>{tr('forensics.per_event_3_6')}</button><button type="button" className={'pill' + (mode !== 'single' ? ' on' : '')} onClick={() => setMode('sequential')}>{tr('forensics.sequential_3_7')}</button></div>
-              <button className="btn ghost sm" type="button" disabled={!demo && !run} onClick={exportPack}>{tr('forensics.tia_pack_html')}</button>
+              <button className="btn ghost sm" type="button" disabled={!demo && !run} onClick={() => exportPack('html')}>{tr('forensics.tia_pack_html')}</button><button className="btn ghost sm" type="button" disabled={!demo && !run} title={tr('forensics.export_md_title')} onClick={() => exportPack('md')}>.md</button><button className="btn ghost sm" type="button" disabled={!demo && !run} title={tr('forensics.export_csv_title')} onClick={() => exportPack('csv')}>.csv</button>
             </div>
             <div className="r h" style={{ gridTemplateColumns: RES }}><span>{tr('forensics.window')}</span><span>{tr('forensics.event')}</span><span>{tr('forensics.inserted_into')}</span>{cols.map(c => <span key={c} style={{ textAlign: 'right' }}>{c}</span>)}<span style={{ textAlign: 'right' }}>Σ {demo ? 'M060' : 'finish'}</span><span>{tr('forensics.saved_as')}</span></div>
             {resRows.map((x, k) => (
@@ -228,7 +229,7 @@ export default function Tia({ ctx }) {
             <div className="foot"><span>{tr('forensics.observed_movement', { v0: demo ? 'M060' : 'finish', v1: demo ? 'rev 01 → rev 07' : revs.length ? revs[0].label + ' → ' + last.label : '' })}{' '}<b className="mono" style={{ color: '#16261F' }}>{sgn(observed)} wd</b>{' '}{tr('forensics.events_explain')}{' '}<b className="mono" style={{ color: '#16261F' }}>{sgn(explained)} wd</b>{observed != null && observed - explained ? tr('forensics.wd_has_no_logged_event', { v0: sgn(observed - explained) }) : ''}</span><div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 10 }}>{tr('forensics.schedule_proven_days_only_valuation_is')}</span></div>
           </div>
         </div>
-        <EotPanel ctx={ctx} reg={reg} fc={demo ? EOT_REGISTER.forecast : (() => { const o = {}; if (last) for (const m of reg.milestones) if (m.act && last.byId.has(m.act)) o[m.id] = finishIso(last, m.act); return o; })()} last={demo ? null : last} onEdit={() => ctx.go('forensics', 'eot')} onExport={() => exportRegister(reg)} />
+        <EotPanel ctx={ctx} reg={reg} fc={demo ? EOT_REGISTER.forecast : (() => { const o = {}; if (last) for (const m of reg.milestones) if (m.act && last.byId.has(m.act)) o[m.id] = finishIso(last, m.act); return o; })()} last={demo ? null : last} onEdit={() => ctx.go('forensics', 'eot')} onExport={(f) => exportRegister(reg, f)} />
       </div>
     </div>
   );

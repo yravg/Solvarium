@@ -1,0 +1,29 @@
+// Forensics / time-cost exports and small calculators (Hub cards T-3x, T-4x). Runs under npm run test:analysis.
+import { rowsCsv, rowsMd } from '../src/analysis/forensics/xlsx.js';
+import { eotRows } from '../src/analysis/forensics/eot.js';
+import { tiaRows } from '../src/analysis/forensics/tia.js';
+
+let fails = 0;
+const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
+
+console.log('CSV and Markdown writers');
+ok(rowsCsv([['a', 'b'], ['x, y', 'say "hi"']]) === 'a,b\r\nx, y,"say ""hi"""\r\n'.replace('x, y', '"x, y"'), 'CSV quotes commas and doubles quotes');
+ok(rowsMd([['A', 'B'], ['1|2', 3]]) === '| A | B |\n| --- | --- |\n| 1\\|2 | 3 |\n', 'Markdown table escapes pipes');
+
+console.log('T-36-10 EoT register CSV / Markdown');
+const reg = { milestones: [{ id: 'M060', name: 'Handover', act: 'A1300', contract: '2024-11-29', claims: [{ ev: 'EV-01', claimed: 2, awarded: 2, notice: 'N-002' }, { ev: 'EV-04', claimed: 4, awarded: null, notice: 'N-009' }] }] };
+const er = eotRows(reg), csv = rowsCsv(er), md = rowsMd(er);
+ok(csv.split('\r\n').filter(Boolean).length === er.length && /2024-12-03/.test(csv) && /pending/.test(csv), 'CSV has one line per register row, the LD date and pending award');
+ok(md.split('\n').filter(Boolean).length === er.length + 1 && /\| M060 Handover \|/.test(md), 'Markdown has the same rows plus the separator');
+
+console.log('T-34-09 TIA impact CSV / Markdown');
+const run = { mip: 'MIP 3.7', rows: [
+  { ev: { id: 'EV-04', title: 'Roof plant', date: '2024-07-16' }, window: { n: 1, a: 'rev 01', b: 'rev 02' }, into: { label: 'rev 01' }, rows: [{ id: 'M040', days: 2 }, { id: 'A1300', days: 3 }], finish: { before: '2024-11-20', after: '2024-11-25', days: 3 }, sum: 3 },
+  { ev: { id: 'EV-05', title: 'Late drawings', date: '2024-08-15' }, window: null, into: { label: 'rev 02' }, rows: [{ id: 'M040', days: 0 }, { id: 'A1300', days: 1 }], finish: { before: '2024-11-25', after: '2024-11-26', days: 1 }, sum: 4 }] };
+const tr = tiaRows(run);
+ok(tr.length === 3 && tr[0].includes('M040 (wd)') && tr[0].at(-1) === 'Running total (wd)', 'one header and one row per window, milestone columns, running total');
+ok(tr[1][5] === '+2' && tr[2].at(-1) === '+4' && tr[1].at(-3) === '2024-11-25', 'signed days, running sum and completion dates carried over');
+ok(!/[$€£]|\bIDR\b|\bUSD\b/.test(rowsCsv(tr) + rowsMd(tr)), 'no currency in the impact report');
+
+console.log(fails ? `\n${fails} FAILED` : '\nall passed');
+process.exit(fails ? 1 : 0);
