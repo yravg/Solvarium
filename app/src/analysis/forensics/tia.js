@@ -6,6 +6,10 @@
 import { prep, cloneProject, daysBetweenIso, finishIso, wdDiff, finishActivity, dataDateIso } from './rev.js';
 
 export const MIP_TIA = 'MIP 3.6/3.7';
+// delay party tags: who owns an event's delay. The Update windows concurrency flag reads employer vs contractor.
+export const PARTIES = ['employer', 'contractor', 'neutral'];
+// one event as stored: party tag always one of PARTIES (a missing or unknown tag from an old library → 'neutral')
+export const eventRecord = (ev) => ({ ...ev, tag: PARTIES.includes(ev.tag) ? ev.tag : 'neutral', via: ev.via || '' });
 
 // insert one or more events' fragnets into a copy of revision r → a new revision (proposal)
 export function insertFragnets(r, events, label) {
@@ -89,9 +93,14 @@ export function saveEvents(key, evs) { try { localStorage.setItem(KEY + key, JSO
 // A version with no event rows yet reads the old localStorage library, so existing projects keep their events.
 export function tiaStore(key, { store = null, cid = null } = {}) {
   const rec = store && cid ? store : null, mem = [];
+  // migration: a version with no event rows takes the project's old browser library (party tags normalised) once
   const events = () => {
-    const rows = rec ? rec.loadRecords(cid, 'tia-event') : null;
-    return rows && rows.length ? rows : loadEvents(key) || [];
+    if (!rec) return (loadEvents(key) || []).map(eventRecord);
+    const rows = rec.loadRecords(cid, 'tia-event');
+    if (rows.length) return rows;
+    const old = (loadEvents(key) || []).map(eventRecord);
+    try { for (const e of old) rec.saveRecord(cid, 'tia-event', e, { carry: true }); } catch { /* read-only version: show, do not migrate */ }
+    return old;
   };
   return {
     events,
@@ -101,7 +110,7 @@ export function tiaStore(key, { store = null, cid = null } = {}) {
       try {
         const keep = new Set(list.map(e => e.id));
         for (const e of rec.loadRecords(cid, 'tia-event')) if (!keep.has(e.id)) rec.deleteRecord(cid, 'tia-event', e.id);
-        for (const e of list) rec.saveRecord(cid, 'tia-event', e, { carry: true });
+        for (const e of list) rec.saveRecord(cid, 'tia-event', eventRecord(e), { carry: true });
         return true;
       } catch { return false; }
     },
