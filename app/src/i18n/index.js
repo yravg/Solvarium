@@ -14,6 +14,9 @@ export const LOCALES = [
   { code: 'ur', name: 'اردو', rtl: true },
 ];
 export const DEFAULT_LOCALE = 'en';
+// T-17-01: English and Indonesian are reviewed; the other ten are machine drafts and say so in the picker.
+export const REVIEWED = ['en', 'id'];
+export const isDraft = code => !REVIEWED.includes(code);
 export const STORAGE_KEY = 'schedmate_locale';
 // en and id are bundled; the other ten load on demand through LOADERS (code → () => import('./xx.js'))
 // as their tables land. Until then those locales show English per key.
@@ -55,6 +58,8 @@ export function setLocale(code) {
 let ver = 0;
 const notify = () => { ver++; subs.forEach(f => f()); };
 const subscribe = (f) => { subs.add(f); return () => subs.delete(f); };
+// Class components (App) re-render through this: onLocale(() => this.forceUpdate()) returns the unsubscribe.
+export const onLocale = subscribe;
 const snap = () => locale + '|' + ver;
 // Re-renders the caller (and so every child screen) when the locale changes or its table arrives.
 export const useLocale = () => useSyncExternalStore(subscribe, snap, snap).split('|')[0];
