@@ -2,10 +2,11 @@ import React, { useMemo, useState } from 'react';
 import './forensics.css';
 import { fxCaption } from './Compare.jsx';
 import { usePrepped, projectKey } from './useRevisions.js';
-import { ldDate, claimStatus, wdBetweenIso, loadRegister, saveRegister, blankRegister, eotRows } from '../../../analysis/forensics/eot.js';
+import { ldDate, claimStatus, wdBetweenIso, loadRegister, saveRegister, blankRegister, eotRows, withNoticeDefault, noticeDeadlines } from '../../../analysis/forensics/eot.js';
 import { writeXlsx, download, rowsCsv, rowsMd } from '../../../analysis/forensics/xlsx.js';
-import { dmy, dm, fin, wdDiff, finishIso, milestoneIds } from '../../../analysis/forensics/rev.js';
-import { EOT_REGISTER } from '../../../analysis/forensics/demo.js';
+import { dmy, dm, fin, wdDiff, finishIso, milestoneIds, dataDateIso } from '../../../analysis/forensics/rev.js';
+import { loadEvents } from '../../../analysis/forensics/tia.js';
+import { EOT_REGISTER, TIA_EVENT } from '../../../analysis/forensics/demo.js';
 import { tr } from '../../../i18n/index.js';
 
 const G = 'minmax(0,1fr) 76px 70px 72px 50px 80px';
@@ -107,12 +108,19 @@ export default function EotRegister({ ctx }) {
   const setMs = (i, patch) => save({ ...reg, milestones: reg.milestones.map((m, k) => (k === i ? { ...m, ...patch } : m)) });
   const setClaim = (i, j, patch) => setMs(i, { claims: reg.milestones[i].claims.map((c, k) => (k === j ? { ...c, ...patch } : c)) });
   const num = (v) => (v === '' ? null : Number(v));
+  // notice deadlines against the latest data date (event dates from the TIA event library)
+  const events = demo ? [TIA_EVENT] : loadEvents(projectKey(ctx)) || [];
+  const due = noticeDeadlines(reg, events, last ? dataDateIso(last) : new Date().toISOString().slice(0, 10));
   if (!demo && loading) return <div className="fx"><div className="panel" style={{ padding: 14 }}><span className="cap">{tr('forensics.loading_revisions')}</span></div></div>;
   return (
     <div className="fx" data-testid="fx-eot">
+      {due.length > 0 && <div className="panel" role="alert" data-testid="fx-eot-deadlines" style={{ padding: '6px 12px', marginBottom: 10, borderColor: '#E3B7A8', background: '#FBEDE7' }}>
+        {due.map(d => <div key={d.ms + d.ev} style={{ fontSize: 11.5, color: d.left < 0 ? '#B23A20' : '#9A6E12' }}>{tr(d.left < 0 ? 'forensics.notice_overdue' : 'forensics.notice_due_in', { ev: d.ev, ms: d.ms, due: d.due, n: Math.abs(d.left) })}</div>)}
+      </div>}
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 500px', gap: 10, flexGrow: 1, minHeight: 0 }}>
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
           <div className="ph"><span className="lbl">{tr('forensics.edit_register')}</span><span className="cap">{tr('forensics.contract_milestones_and_claims_typed')}</span><div style={{ flexGrow: 1 }} />
+            <label className="cap" title={tr('forensics.notice_period_hint')} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginRight: 8 }}>{tr('forensics.notice_period_wd')}<input className="inp cellin" type="number" min="0" data-testid="fx-eot-notice-period" style={{ width: 50 }} value={reg.noticeLimitDays ?? ''} disabled={demo} onChange={e => save({ ...reg, noticeLimitDays: num(e.target.value) })} /></label>
             {demo ? <span className="tag sm warn">{tr('forensics.demo_read_only')}</span> : <button className="btn sm" type="button" onClick={() => save({ ...reg, milestones: [...reg.milestones, { id: 'M' + String((reg.milestones.length + 1) * 10).padStart(3, '0'), name: '', act: '', contract: '', ld: '', claims: [] }] })}>{tr('forensics.milestone_2')}</button>}
           </div>
           <div style={{ overflow: 'auto', minHeight: 0 }}>
@@ -153,7 +161,7 @@ export default function EotRegister({ ctx }) {
             {!reg.milestones.length ? <div className="foot">{tr('forensics.add_the_contract_milestones_with_the')}</div> : null}
           </div>
         </div>
-        <EotPanel ctx={ctx} reg={reg} fc={fc} last={demo ? null : last} onEdit={() => { if (!demo && reg.milestones.length) setMs(reg.milestones.length - 1, { claims: [...(reg.milestones[reg.milestones.length - 1].claims || []), { ev: 'EV-new', claimed: null, awarded: null, notice: '' }] }); }} onExport={(f) => exportRegister(reg, f)} />
+        <EotPanel ctx={ctx} reg={withNoticeDefault(reg)} fc={fc} last={demo ? null : last} onEdit={() => { if (!demo && reg.milestones.length) setMs(reg.milestones.length - 1, { claims: [...(reg.milestones[reg.milestones.length - 1].claims || []), { ev: 'EV-new', claimed: null, awarded: null, notice: '' }] }); }} onExport={(f) => exportRegister(reg, f)} />
       </div>
     </div>
   );
