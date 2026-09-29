@@ -2091,4 +2091,8 @@ export default {
   'coverage.missing': "{n} strings fall back to English",
   'shell.table_load_failed': "The {name} table could not be loaded ({reason}), so the screens show English.",
   'shell.table_load_failed_short': "English (table failed to load)",
+  'quality.export_report': "Export report",
+  'quality.export_out_of_date': "out of date",
+  'quality.export_disabled': "Nothing to export: the checks did not score (fix circular logic first).",
+  'quality.export_stale': "The schedule changed since the last run. Re-run before exporting.",
 };

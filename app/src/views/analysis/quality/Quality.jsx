@@ -8,6 +8,7 @@ import { runDcma14, constraintMap, drillRows, dcmaReportHtml, dcmaMarkdown, dcma
 import { writeXlsx, download, XLSX_MIME } from '../../../analysis/quality/xlsx.js';
 import { tr } from '../../../i18n/index.js';
 import { headerScore } from '../../../analysis/quality/scorecard.js';
+import { sourceKey } from '../../../analysis/quality/cleanse.js';
 
 const DRILL_PAGE = 25; // drill-down rows shown before "Show all N"
 
@@ -76,6 +77,10 @@ export function qualityModel(ctx, saved) {
 
 const focus = (ctx, ids, label) => { const list = [].concat(ids || []).filter(Boolean); if (list.length && ctx.showInGantt) ctx.showInGantt(list, label || list.join(', ')); };
 
+// Export menu state (T-25-03, T-25-10): 'disabled' when nothing was scored, 'stale' when the schedule changed
+// since the last run (fingerprint of logic, durations, progress and constraints), else 'ready'.
+export const exportState = (model, curFp) => (!model.counts ? 'disabled' : model.fp && curFp !== model.fp ? 'stale' : 'ready');
+
 export default function Quality({ ctx }) {
   const api = ctx.store && ctx.store.api, openRow = ctx.store && (ctx.store.rows || []).find(r => r.id === ctx.store.openId);
   const sess = api && api.session ? api.session() : null, cid = !ctx.isDemo && sess && openRow && sess.project_id === openRow.id ? sess.cutoff_id : null;
@@ -83,7 +88,7 @@ export default function Quality({ ctx }) {
   const saved = rec ? rec.thresholds : thresholdsOf(ctx.project);
   const persist = next => { if (!cid) return; try { saveAssurance(api, cid, next); } catch (e) { ctx.toast(e.message); } };
   const [runN, setRunN] = useState(0);
-  const model = useMemo(() => qualityModel(ctx, saved), [ctx.isDemo, ctx.project, ctx.cpm, JSON.stringify(saved), runN, ctx.parity && ctx.parity.state]);
+  const model = useMemo(() => ({ ...qualityModel(ctx, saved), fp: ctx.isDemo || !ctx.project ? null : sourceKey(ctx.project, ctx.meta.rev) }), [ctx.isDemo, ctx.project, ctx.cpm, JSON.stringify(saved), runN, ctx.parity && ctx.parity.state]);
   const eff = { ...DEFAULT_THRESHOLDS, ...model.thresholds };
   const [open, setOpen] = useState(((ctx.an && ctx.an.quality) || {}).openRow ?? (model.demo ? model.open : null));
   const [draft, setDraft] = useState(null);
@@ -136,6 +141,7 @@ export default function Quality({ ctx }) {
 
   const g = model.guards;
   const c = model.counts;
+  const xs = exportState(model, model.fp && sourceKey(ctx.project, ctx.meta.rev)), xoff = xs !== 'ready';
   return (
     <div className="anq" data-testid="quality-screen" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 340px', gap: 10 }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
@@ -164,10 +170,17 @@ export default function Quality({ ctx }) {
           <div className="ph"><span className="lbl">{model.title}</span>
             {c ? <span className="cap"><span style={{ color: '#2F6B4F' }}>{tr('quality.pass_2', { pass: c.pass })}</span> · <span style={{ color: '#9A6C12' }}>{tr('quality.warn_2', { warn: c.warn })}</span> · <span style={{ color: '#B4451F' }}>{tr('quality.fail_2', { fail: c.fail })}</span>{c['n/c'] ? <>{' '}{tr('quality.not_computable_3', { v0: c['n/c'] })}</> : null}</span> : <span className="cap" style={{ color: '#B4451F' }}>{tr('quality.not_scored')}</span>}
             <div style={{ flexGrow: 1 }} />
-            <button className="btn ghost sm" type="button" data-testid="dcma-issue-report" onClick={issueReport} disabled={!c}>{tr('quality.issue_report')}</button>
-            <button className="btn ghost sm" type="button" data-testid="dcma-report-csv" onClick={reportCsv} disabled={!c}>{tr('quality.report_csv')}</button>
-            <button className="btn ghost sm" type="button" onClick={printable} disabled={!c}>{tr('quality.printable_report')}</button>
-            <button className="btn ghost sm" type="button" onClick={excel} disabled={!c}>{tr('quality.excel_one_sheet_per_check')}</button>
+            <details data-testid="dcma-export-menu" data-state={xs} style={{ position: 'relative' }}>
+              <summary className="btn ghost sm" style={{ listStyle: 'none', cursor: 'pointer' }}>{tr('quality.export_report')}{xs === 'stale' ? ' · ' + tr('quality.export_out_of_date') : ''} ▾</summary>
+              <div className="panel" style={{ position: 'absolute', right: 0, top: '100%', zIndex: 5, marginTop: 4, padding: 8, display: 'flex', flexDirection: 'column', gap: 4, minWidth: 240 }}>
+                {xs === 'disabled' ? <span data-testid="dcma-export-disabled" style={{ fontSize: 11, color: '#B4451F' }}>{tr('quality.export_disabled')}</span> : null}
+                {xs === 'stale' ? <span data-testid="dcma-export-stale" style={{ fontSize: 11, color: '#9A6C12', display: 'flex', gap: 6, alignItems: 'center' }}>{tr('quality.export_stale')}<button className="btn ink sm" type="button" onClick={rerun}>{tr('quality.re_run')}</button></span> : null}
+                <button className="btn ghost sm" type="button" data-testid="dcma-issue-report" onClick={issueReport} disabled={xoff}>{tr('quality.issue_report')}</button>
+                <button className="btn ghost sm" type="button" data-testid="dcma-report-csv" onClick={reportCsv} disabled={xoff}>{tr('quality.report_csv')}</button>
+                <button className="btn ghost sm" type="button" onClick={printable} disabled={xoff}>{tr('quality.printable_report')}</button>
+                <button className="btn ghost sm" type="button" onClick={excel} disabled={xoff}>{tr('quality.excel_one_sheet_per_check')}</button>
+              </div>
+            </details>
             <button className="btn ink sm" type="button" onClick={rerun}>{tr('quality.re_run')}</button>
           </div>
           {g.blocked ? (
