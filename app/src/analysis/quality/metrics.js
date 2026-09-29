@@ -212,6 +212,17 @@ export function composite(rows) {
   return { composite: w ? (100 * got) / w : null, weights: w, excluded };
 }
 
+/** Project score panel: scheme metrics worst first (fail, warn, pass, then not scored), heaviest weight first. */
+const WORST = { fail: 0, warn: 1, pass: 2 };
+export const failingFirst = rows => rows.map((r, i) => [r, i]).filter(([r]) => r.on !== false)
+  .sort((a, b) => (WORST[a[0].result] ?? 3) - (WORST[b[0].result] ?? 3) || (b[0].weight || 0) - (a[0].weight || 0) || a[1] - b[1]).map(x => x[0]);
+/** Composite change against an earlier version: { prev, now, delta } rounded to 0.1, or null when either is missing. */
+export function versionDelta(now, prev) {
+  if (now == null || prev == null) return null;
+  const r = x => Math.round(x * 10) / 10;
+  return { prev: r(prev), now: r(now), delta: r(now - prev) };
+}
+
 /** Markdown scorecard of a runScheme result. Not-applicable metrics are listed with their weight shared out. */
 export function schemeMarkdown(run, { name = '', rev = '', dataDate = '', scheme = '' } = {}) {
   const R = { pass: 'Pass', warn: 'Warn', fail: 'Fail', 'n/c': 'Not applicable' };
