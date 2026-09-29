@@ -16,6 +16,39 @@ const P = datasets.construction(), cpm = solveCPM(P);
 const DD = P.dataDate | 0, end = Math.max(...P.activities.map(a => cpm.F[a.id]));
 const live = P.activities.filter(a => a.status !== 'Complete' && a.dur > 0);
 
+console.log('planned progress (T-44-09)');
+{
+  const a = live.find(x => cpm.F[x.id] - cpm.S[x.id] >= 2);
+  const mid = Math.floor((cpm.S[a.id] + cpm.F[a.id]) / 2), p = progressAt(a, cpm, mid);
+  ok(progressAt(a, cpm, cpm.S[a.id] - 1) === 0 && progressAt(a, cpm, cpm.S[a.id]) === 0 && progressAt(a, cpm, cpm.F[a.id]) === 1 && progressAt(a, cpm, cpm.F[a.id] + 9) === 1, `${a.id}: 0 before and at its start, 1 at and after its finish`);
+  ok(p > 0 && p < 1 && near(p, (mid - cpm.S[a.id]) / (cpm.F[a.id] - cpm.S[a.id])), `${a.id}: ${Math.round(p * 100)} % half-way, in proportion to the span`);
+  ok(P.activities.filter(x => x.status === 'Complete').every(x => progressAt(x, cpm, DD - 100) === 1), 'completed work is 100 % at any playback date');
+  const days = [DD, DD + 7, DD + 21, end];
+  ok(live.every(x => days.every((d, i) => !i || progressAt(x, cpm, d) >= progressAt(x, cpm, days[i - 1]))), 'no activity ever loses progress as the date moves on');
+}
+
+console.log('calendars (T-44-09)');
+{
+  const seven = datasets.construction();
+  const wk = Object.keys(seven.calendars).find(id => id !== seven.defaultCal) || seven.defaultCal;
+  const c5 = seven.calendars[seven.defaultCal];
+  const r5 = cpm, a = live.find(x => r5.F[x.id] - r5.S[x.id] > x.dur); // spans a non-working day
+  ok(!a || (progressAt(a, r5, r5.F[a.id] - 1) < 1 && progressAt(a, r5, r5.F[a.id]) === 1), a ? `${a.id} on ${a.cal || seven.defaultCal}: ${a.dur} wd over ${r5.F[a.id] - r5.S[a.id]} calendar days, 100 % only at its finish` : 'no activity spans a non-working day (nothing to check)');
+  const per = Object.fromEntries(P.activities.map(x => [x.id, { td: 70, fixed: 30 }]));
+  const priced = P.activities.length * 100; // a zero-length finish milestone lands on the day after the finish, hence end + 1
+  const sc = sCurve(P, r5, per, DD, end + 1);
+  ok(near(sc[sc.length - 1].v, priced, 1e-9), `cost curve total = Σ priced activities (${priced}) whatever the calendar spans`);
+  ok(sc.every((r, i) => !i || r.v >= sc[i - 1].v), 'cost curve never falls across non-working days');
+  ok(!!c5 && !!wk, `calendars present (${Object.keys(seven.calendars).join(', ')})`);
+}
+
+console.log('empty project (T-44-09)');
+{
+  const E0 = { ...datasets.construction(), activities: [] }, r0 = { S: {}, F: {} };
+  ok(sCurve(E0, r0, {}, 0, 10).every(r => r.v === null) && hoursCurve(E0, r0, 0, 10).every(r => r.v === null), 'no activities → both curves null (nothing to plot), no throw');
+  ok(pickBaseline([{ key: 'c1', cid: 'c1', label: 'x', project: E0 }], 'c2') === null, 'an empty saved version is no baseline (missing-baseline state)');
+}
+
 console.log('labour-hours curve (T-44-08)');
 {
   const hc = hoursCurve(P, cpm, DD, end);
