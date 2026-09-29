@@ -332,6 +332,15 @@ if (sec('F11 ribbon', 'ribbon')) {
   ok(per.cols.length >= 2 && per.cols.reduce((a, c) => a + c.ids.length, 0) === s.acts.length && /^[A-Z][a-z]{2} \d{4}$/.test(per.cols[0].lbl), 'period columns are months and cover every activity');
   ok(buildRibbon(s, presetScheme('DCMA'), { axis: 'revision', rev: 'Update 1' }).cols.length === 1, 'revision axis: one column for a single file');
   {
+    const q = buildRibbon(s, presetScheme('DCMA'), { axis: 'period', startDate: '2024-06-03', period: 'quarter' });
+    const y = buildRibbon(s, presetScheme('DCMA'), { axis: 'period', startDate: '2024-06-03', period: 'year' });
+    ok(q.cols.every(c => /^Q[1-4] \d{4}$/.test(c.lbl)) && q.cols.reduce((a, c) => a + c.ids.length, 0) === s.acts.length && y.cols.length <= q.cols.length && /^\d{4}$/.test(y.cols[0].lbl), 'T-29-03: period size quarter / year still covers every activity');
+    const w = mk([['A', 2, '', { wbs: 'Civil / Piles' }], ['B', 2, 'A', { wbs: 'Civil / Caps' }], ['C', 2, 'B', { wbs: 'MEP / First fix' }], ['D', 0, 'C', { wbs: 'MEP / First fix' }]]);
+    const ws = scheduleOf(w, solveCPM(w));
+    const l1 = buildRibbon(ws, presetScheme('DCMA'), { axis: 'wbs' }), l2 = buildRibbon(ws, presetScheme('DCMA'), { axis: 'wbs', wbsLevel: 2 }), l9 = buildRibbon(ws, presetScheme('DCMA'), { axis: 'wbs', wbsLevel: 9 });
+    ok(l1.cols.length === 2 && l2.cols.map(c => c.lbl).join() === 'Civil / Piles,Civil / Caps,MEP / First fix' && l9.cols.length === 3 && l2.cols.reduce((a, c) => a + c.ids.length, 0) === 4, 'T-29-03: WBS level 2 splits the level-1 columns; a level past the deepest WBS is clamped');
+  }
+  {
     const p2 = buildConstruction(); p2.activities.forEach(a => { a.preds = a.preds.map(x => ({ ...x, lag: 3 })); });
     const s2 = scheduleOf(p2, solveCPM(p2));
     const rv = buildRibbon(s, presetScheme('DCMA'), { axis: 'revision', revs: [{ key: 'c1', lbl: 'Update 1', s: s2 }, { key: 'c2', lbl: 'Update 2', s }] });
