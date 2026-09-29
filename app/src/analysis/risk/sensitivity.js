@@ -134,3 +134,23 @@ export function heuristic(project, cpm) {
   return [...groups.values()].map(g => ({ ...g, score: isFinite(g.minTF) ? Math.max(0, 1 - g.minTF / maxTF) : 0 }))
     .sort((a, b) => b.score - a.score);
 }
+
+/**
+ * Confidence results record (F48), one plain object per run that panels and exports read:
+ *   { schema: 'confidence.v1', seed, iterations, fingerprint,
+ *     rows: [{ k, id, name, p: { 10, 50, 80, 90 } (engine day, exclusive finish), cost: { 10, 50, 80, 90 } | null (k = 0 only),
+ *              target (day | null), probTarget (0–1 | null), bins: [{ from, to, n }] }],
+ *     drivers: { duration: [{ id, name, ci, sd, ssi }], risk: [{ id, cruciality, … }], cost: [{ id, name, kind, r }] } }
+ * targets: { [k]: day index of the contract or target date } — a row without one has probTarget null.
+ */
+export function confidenceResults(r, { targets = {}, bins = 24, top = 10 } = {}) {
+  const cost = r.hasCost ? (() => { const s = Array.from(r.cost).sort((a, b) => a - b); return { 10: pct(s, 0.1), 50: pct(s, 0.5), 80: pct(s, 0.8), 90: pct(s, 0.9) }; })() : null;
+  return {
+    schema: 'confidence.v1', seed: r.seed, iterations: r.iterations, fingerprint: r.fingerprint || null,
+    rows: r.tracked.map((id, k) => {
+      const p = percentiles(r, k), target = targets[k] ?? null;
+      return { k, id, name: (r.names && r.names[id]) || id, p: { 10: p[10], 50: p[50], 80: p[80], 90: p[90] }, cost: k === 0 ? cost : null, target, probTarget: probBy(r, k, target), bins: histogram(r, k, bins) };
+    }),
+    drivers: { duration: ssiTornado(r, top), risk: crucialityTornado(r, top), cost: costTornado(r, top) },
+  };
+}
