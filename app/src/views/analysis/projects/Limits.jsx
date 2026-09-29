@@ -4,6 +4,7 @@ import { identityOf, fmtDmy, fmtDmyHm } from '../../../analysis/reports/plan.js'
 import { latestCutoff } from '../../../projects/store.js';
 import { tr } from '../../../i18n/index.js';
 import { isUnlimited } from '../../../billing/plans.js';
+import { openHelp } from '../../../help/open.js';
 
 // Projects · Plan & limits (Limits.dc.html, F46). Demo account from the artboard; the real store otherwise.
 const DEMO = {
@@ -108,7 +109,7 @@ export default function Limits({ ctx }) {
               </div>
               <button className="btn ghost sm" type="button" onClick={() => ctx.go('projects', 'home')}>{tr('projects.cancel')}</button>
               <button className="btn sm" type="button" onClick={m.slots[0] ? archive(m.slots[m.slots.length - 1]) : undefined}>{tr('projects.archive_a_project')}</button>
-              <button className="btn primary sm" type="button" onClick={() => ctx.toast(tr('projects.paid_plan_more_than_2_active_projects'))}>{tr('projects.upgrade')}</button>
+              <button className="btn primary sm" type="button" onClick={() => openHelp('pricing')} data-testid="refusal-upgrade">{tr('projects.upgrade')}</button>
             </div>
           </div>
         ) : null}
