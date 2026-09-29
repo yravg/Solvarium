@@ -645,6 +645,12 @@ export default {
   'projects.copy_deficiencies': 'Salin',
   'projects.copied_deficiencies': 'Daftar kekurangan disalin · {n} karakter',
   'projects.copy_blocked': 'Browser memblokir clipboard: {error}',
+  'projects.refreshing_n_of_m': 'Memperbarui {done} dari {total}',
+  'projects.refresh': 'Perbarui',
+  'projects.could_not_read_project': 'Proyek tidak dapat dibaca',
+  'projects.retry': 'Coba lagi',
+  'projects.still_cannot_read': '{name} masih tidak dapat dibaca: {error}',
+  'projects.read_again': '{name} dibaca ulang',
   // quality
   'quality.1_pick_scheme': '1 Pilih skema',
   'quality.4_drill_down_to_activities': '4 Rincian ke aktivitas',

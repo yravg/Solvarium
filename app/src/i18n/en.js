@@ -645,6 +645,12 @@ export default {
   'projects.copy_deficiencies': 'Copy',
   'projects.copied_deficiencies': 'Deficiency list copied · {n} characters',
   'projects.copy_blocked': 'The browser blocked the clipboard: {error}',
+  'projects.refreshing_n_of_m': 'Refreshing {done} of {total}',
+  'projects.refresh': 'Refresh',
+  'projects.could_not_read_project': 'Could not read project',
+  'projects.retry': 'Retry',
+  'projects.still_cannot_read': '{name} still cannot be read: {error}',
+  'projects.read_again': '{name} read again',
   // quality
   'quality.1_pick_scheme': '1 Pick scheme',
   'quality.4_drill_down_to_activities': '4 Drill-down to activities',

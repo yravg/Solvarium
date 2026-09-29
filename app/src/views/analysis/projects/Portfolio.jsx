@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Th, Mark, Tag, Seg, Head, download } from '../reports/bits.jsx';
-import { portfolioRow, sortRows, scoreSubmission, deficiencyCsv, deficiencyMd, deficiencyText, DEFAULT_GATES, submittalStore, submittalRecord, returnTemplateCsv, proposalsFromCsv, applyProposals, acceptNote, dmy } from '../../../analysis/reports/portfolio.js';
+import { sortRows, scoreSubmission, deficiencyCsv, deficiencyMd, deficiencyText, DEFAULT_GATES, submittalStore, submittalRecord, returnTemplateCsv, proposalsFromCsv, applyProposals, acceptNote, dmy } from '../../../analysis/reports/portfolio.js';
 import { runDcma } from '../../../agent/dcma.js';
 import { latestCutoff } from '../../../projects/store.js';
 import { decodeXERBytes, xerToProject } from '../../../io/xer.js';
@@ -44,29 +44,33 @@ const DEMO_PROG = {
 const DISP = { Pass: '#2F6B4F', Conditional: '#C08A1E', Return: '#D9482B' };
 const readSubs = () => { try { return submittalStore().all(); } catch { return {}; } }; // storage off: history lives for the session
 
-// Real rows: load the last versions of every project, score them (cached per store signature).
+// Real rows: store.portfolio() snapshots (cached in localStorage, rebuilt when a version changes), with a
+// progress count while it reads, per-project failures and Retry for one row.
 function useRealRows(ctx) {
   const st = ctx.store; const rows = (st && st.rows) || [];
   const sig = rows.map(r => r.id + ':' + r.updated_at + ':' + (r.archived_at || '')).join('|');
   const cache = (ctx.an.reports || {}).portfolio;
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    if (ctx.isDemo || !st || (cache && cache.sig === sig) || busy) return;
-    let live = true; setBusy(true);
-    (async () => {
-      const out = [];
-      for (const r of rows) {
-        const cuts = [...r.cutoffs].sort((a, b) => a.cutoff_date.localeCompare(b.cutoff_date)).slice(-6);
-        const versions = [];
-        for (const c of cuts) { try { versions.push({ cutoff: c, ...(await st.api.loadVersion(c.id)) }); } catch { /* version without data */ } }
-        try { out.push(versions.length ? portfolioRow(ctx.E, r, versions, null) : { id: r.id, row: r, name: r.name, error: 'no data' }); } catch (e) { out.push({ id: r.id, row: r, name: r.name, error: e.message }); }
-        await new Promise(res => setTimeout(res, 0));
-      }
-      if (live) { ctx.setAn('reports', { portfolio: { sig, rows: out } }); setBusy(false); }
-    })();
-    return () => { live = false; setBusy(false); };
-  }, [sig, ctx.isDemo]);
-  return { rows: cache && cache.sig === sig ? cache.rows : null, busy };
+  const [prog, setProg] = useState(null); // { done, total } while reading
+  const sim = (row) => simFor(ctx, row);
+  const run = async (force) => {
+    if (ctx.isDemo || !st || !st.api.portfolio) return;
+    setProg({ done: 0, total: rows.length });
+    try {
+      const res = await st.api.portfolio({ sim, force, onProgress: (done, total) => setProg({ done, total }) });
+      ctx.setAn('reports', { portfolio: { sig, ...res } });
+    } catch (e) { ctx.toast(e.message); }
+    setProg(null);
+  };
+  const retry = async (id) => {
+    try {
+      const snap = await st.api.refreshPortfolio(id, { sim });
+      const snaps = cache.snapshots.map(x => (x.projectId === id ? snap : x));
+      ctx.setAn('reports', { portfolio: { ...cache, snapshots: snaps, failures: snaps.filter(x => x.error).map(x => ({ projectId: x.projectId, name: x.name, error: x.error })) } });
+      ctx.toast(snap.error ? tr('projects.still_cannot_read', { name: snap.name, error: snap.error }) : tr('projects.read_again', { name: snap.name }));
+    } catch (e) { ctx.toast(e.message); }
+  };
+  useEffect(() => { if (!(cache && cache.sig === sig) && !prog) run(false); }, [sig, ctx.isDemo]);
+  return { snaps: cache && cache.sig === sig ? cache.snapshots : null, prog, refresh: () => run(true), retry };
 }
 // Simulation results for the open project (risk builder publishes into an.risk); anything else is "not run".
 function simFor(ctx, row) {
@@ -82,15 +86,16 @@ export default function Portfolio({ ctx }) {
   const fileRef = useRef(null), retRef = useRef(null);
   const bag = ctx.an.reports || {};
   const real = !ctx.isDemo && !!ctx.store;
-  const { rows: realRows, busy } = useRealRows(ctx);
+  const { snaps: realRows, prog: busy, refresh, retry } = useRealRows(ctx);
+  const rowOf = (id) => (ctx.store.rows || []).find(x => x.id === id);
 
   // ---- rows (demo or real)
-  const rows = real ? sortRows((realRows || []).filter(r => !r.error).map(r => ({ ...r, ...(simFor(ctx, r) ? { p80: simFor(ctx, r).p80 } : {}) }))).map(r => ({
-    key: r.id, name: r.name, open: r.id === ctx.store.openId, sub: r.sub, score: r.score, trend: r.trend, rag: r.rag, status: r.status,
+  const rows = real ? sortRows(realRows || []).map(r => r.error ? { key: r.projectId, name: r.name, sub: r.code, error: r.error, status: r.status, trend: [], onRetry: () => retry(r.projectId) } : {
+    key: r.projectId, name: r.name, open: r.projectId === ctx.store.openId, sub: r.code + ' · ' + r.sub, score: r.score, trend: r.trend, rag: r.rag, status: r.status,
     slip: (r.slipWd > 0 ? '+' : r.slipWd < 0 ? '−' : '+') + Math.abs(r.slipWd) + ' wd',
     ms: r.next ? r.next.id + ' ' + r.next.name : '—', msSub: r.next ? dmy(r.next.date) + (r.next.tf != null ? ' · TF ' + r.next.tf + ' d' : '') : '',
-    p80: r.p80 || null, exp: r.p80 ? <Ld wd="—" /> : null, rev: r.from.rev, at: dmy(r.from.at), onOpen: () => ctx.store.open(r.row),
-  })) : DEMO_ROWS.map((r, i) => ({ ...r, key: i, onOpen: () => (r.open ? ctx.go('dashboard') : ctx.toast(tr('projects.is_a_demo_row_open_your_own_projects', { name: r.name }))) }));
+    p80: r.p80 ? dmy(r.p80) : null, exp: r.p80 ? <Ld wd={r.exposure != null ? r.exposure + ' wd' : '—'} /> : null, rev: r.version.label, at: dmy(r.version.dataDate), onOpen: () => rowOf(r.projectId) && ctx.store.open(rowOf(r.projectId)),
+  }) : DEMO_ROWS.map((r, i) => ({ ...r, key: i, onOpen: () => (r.open ? ctx.go('dashboard') : ctx.toast(tr('projects.is_a_demo_row_open_your_own_projects', { name: r.name }))) }));
   const shown = rows.filter(r => (status === 'all' || r.status === status) && (ragF === 'all' || r.rag === ragF));
   const count = k => rows.filter(r => r.rag === k).length;
   const sims = rows.filter(r => r.p80).length;
@@ -162,7 +167,8 @@ export default function Portfolio({ ctx }) {
         <Seg items={[['portfolio', tr('projects.portfolio')], ['submittals', tr('projects.submittals')], ['progress', tr('projects.progress')]]} value="portfolio" onPick={k => focus('pf-' + k)} />
         <span style={{ fontSize: 11.5, color: 'var(--muted)' }}>{tr('projects.every_project_on_one_screen_click_a_row')}</span>
         <Tag kind="warn" style={{ height: 20, fontSize: 9.5 }}>{tr('projects.more_than_2_projects_needs_a_paid_plan')}</Tag>
-        {busy ? <span className="cap">{tr('projects.scoring_revisions')}</span> : null}
+        {busy ? <span className="cap" data-testid="portfolio-progress">{tr('projects.refreshing_n_of_m', { done: busy.done, total: busy.total })}</span> : null}
+        {real ? <button className="btn sm" type="button" disabled={!!busy} onClick={refresh}>{tr('projects.refresh')}</button> : null}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }} id="pf-portfolio">
         <div style={{ display: 'flex', alignItems: 'stretch', gap: 10 }}>
@@ -184,7 +190,13 @@ export default function Portfolio({ ctx }) {
           </Head>
           <div style={{ padding: '2px 14px 0', display: 'flex', flexDirection: 'column' }}>
             <div style={{ display: 'grid', gridTemplateColumns: COLS, gap: 10, alignItems: 'center', height: 26, borderBottom: '1px solid #EAE0CC' }}><Th>{tr('projects.project')}</Th><Th>{tr('projects.score_trend')}</Th><Th>{tr('projects.slip')}</Th><Th>{tr('projects.next_milestone')}</Th><Th>{tr('projects.p80_finish')}</Th><Th>{tr('projects.exposure_p80')}</Th><Th>{tr('projects.numbers_from')}</Th><Th>RAG</Th></div>
-            {shown.map((r, i) => (
+            {shown.map((r, i) => r.error ? (
+              <div key={r.key} data-testid="portfolio-row-failed" style={{ display: 'flex', alignItems: 'center', gap: 10, height: 54, borderBottom: i < shown.length - 1 ? '1px solid #F0E8D8' : 0 }}>
+                <div style={{ minWidth: 0, flexGrow: 1 }}><div style={{ fontSize: 12.5, fontWeight: 700 }}>{r.name}</div><div className="mono" style={{ fontSize: 9.5, color: 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.sub} · {r.error}</div></div>
+                <Tag kind="bad">{tr('projects.could_not_read_project')}</Tag>
+                {r.onRetry ? <button className="btn sm" type="button" onClick={r.onRetry}>{tr('projects.retry')}</button> : null}
+              </div>
+            ) : (
               <div key={r.key} onClick={r.onOpen} data-testid="portfolio-row" style={{ display: 'grid', gridTemplateColumns: COLS, gap: 10, alignItems: 'center', height: 54, borderBottom: i < shown.length - 1 ? '1px solid #F0E8D8' : 0, background: r.rag === 'red' ? '#FFF8EE' : undefined, cursor: 'pointer' }}>
                 <div style={{ minWidth: 0 }}><div style={{ fontSize: 12.5, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name} {r.open ? <span className="tag" style={{ height: 16, padding: '0 6px', fontSize: 9 }}>{tr('projects.open')}</span> : null}</div><div className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{r.sub}</div></div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><b className="mono" style={{ fontSize: 13 }}>{r.score ?? '—'}</b><Spark pts={r.trend} color={RAGC[r.rag]} /></div>
