@@ -714,6 +714,8 @@ export default {
   'quality.export': 'Ekspor',
   'quality.export_2': '⤓ Ekspor',
   'quality.scorecard_md': '⤓ Kartu skor .md',
+  'quality.show_all_n': 'Tampilkan semua {n}',
+  'quality.show_first_n': 'Tampilkan {n} pertama',
   'quality.fail': 'gagal {v0} {v1}',
   'quality.fail_2': '{fail} gagal',
   'quality.fail_3': 'gagal',

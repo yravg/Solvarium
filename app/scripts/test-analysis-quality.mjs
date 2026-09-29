@@ -176,6 +176,12 @@ export const ctxOf = (sub, project, extra) => makeAnalysisContext({ tab: 'assura
 
 console.log("F05–F07 Quality screen");
 {
+  const many = mk(Array.from({ length: 30 }, (_, i) => ['M' + String(i).padStart(2, '0'), 2, '']));
+  const hp = render('quality', ctxOf('quality', many, { an: { quality: { openRow: 1 } } }));
+  const shown = (hp.match(/data-testid="dcma-drill"[\s\S]*/)[0].match(/>M\d\d</g) || []).length;
+  ok(hp.includes('data-testid="dcma-drill-all"') && hp.includes('Show all 30') && shown === 25, 'drill-down pages at 25 rows with "Show all 30" (' + shown + ' shown)');
+  const few = render('quality', ctxOf('quality', mk([['A', 2, ''], ['B', 2, '']]), { an: { quality: { openRow: 1 } } }));
+  ok(few.includes('data-testid="dcma-drill"') && !few.includes('dcma-drill-all'), 'a short drill-down has no paging');
   const h = render('quality', ctxOf('quality', null));
   ok(h.includes('data-testid="quality-screen"') && h.includes('A1070 AF after A1080 AS · FS') && h.includes("Screed drying") && /9(<!-- -->)? pass/.test(h), 'demo renders the artboard values');
   const p = buildConstruction();
