@@ -3,7 +3,7 @@ import { RiskStyle, riskState, modelStore, matrixProblem, branchProblem, current
 import { riskTags, riskCaption } from './Results.jsx';
 import { checkOmlp, DISTS, pct } from '../../../analysis/risk/sample.js';
 import { tr } from '../../../i18n/index.js';
-import { spearman } from '../../../analysis/risk/correlate.js';
+import { spearman, checkMatrix } from '../../../analysis/risk/correlate.js';
 
 // Risk · uncertainty inputs (F25) with correlation groups and conditional branches (F31).
 // Edits stay in a draft until Save; any O/ML/P error names the activity and blocks saving.
@@ -108,6 +108,39 @@ function sync(prev, next, save, del) {
   for (const x of next) save({ ...x, name: x.name || x.id });
 }
 
+// F31 matrix the groups imply (Spearman ρs per pair), a consistency banner, and when the strengths contradict
+// each other the nearest valid values as a preview. The run stays blocked until the analyst changes them.
+function CorrMatrix({ groups }) {
+  const m = checkMatrix((groups || []).filter(g => new Set(g.acts).size >= 2));
+  if (!m.ids.length) return null;
+  const ids = m.ids.slice(0, 12), sug = m.suggestion && m.suggestion.rho;
+  const clash = new Set(m.conflicts.flatMap(c => [c.a + '|' + c.b, c.b + '|' + c.a]));
+  const cell = v => (v > 0 ? `rgba(47,107,85,${0.12 + 0.5 * v})` : v < 0 ? `rgba(217,72,43,${0.12 - 0.5 * v})` : undefined);
+  return (
+    <div style={{ padding: '4px 14px 6px 14px', fontSize: 10.5 }} data-testid="risk-corr-matrix">
+      <div data-testid={m.ok ? 'risk-corr-consistent' : 'risk-corr-inconsistent'} className="mono" style={{ padding: '4px 8px', borderRadius: 4, marginBottom: 4, background: m.ok ? '#E6F1EA' : '#FBE9E3', color: m.ok ? '#2F6B55' : '#B23A20' }}>
+        {m.ok ? tr('risk.corr_matrix_ok', { n: m.ids.length }) : matrixProblem(groups)}
+      </div>
+      <div style={{ overflow: 'auto' }}>
+        <table className="mono" style={{ borderCollapse: 'collapse', fontSize: 10 }}>
+          <thead><tr><th />{ids.map(id => <th key={id} style={{ padding: '1px 4px', color: '#8A8264', fontWeight: 600 }}>{id}</th>)}</tr></thead>
+          <tbody>{ids.map((a, i) => <tr key={a}><th style={{ padding: '1px 4px', color: '#8A8264', fontWeight: 600, textAlign: 'left' }}>{a}</th>
+            {ids.map((b, j) => {
+              const v = m.rho[i][j], to = sug && i !== j && Math.abs(sug[i][j] - v) >= 0.005 ? sug[i][j] : null;
+              return <td key={b} title={clash.has(a + '|' + b) ? tr('risk.corr_matrix_clash') : ''} style={{ padding: '1px 4px', textAlign: 'right', border: '1px solid #EFE6D4', background: clash.has(a + '|' + b) ? '#F7C9BC' : i === j ? '#EFE6D4' : cell(v), color: i === j ? '#8A8264' : undefined }}>
+                {i === j ? '1' : v ? v.toFixed(2) : '·'}{to != null ? <span style={{ color: '#2F6B55' }}> → {to.toFixed(2)}</span> : null}</td>;
+            })}</tr>)}</tbody>
+        </table>
+      </div>
+      {m.ids.length > ids.length ? <div className="cap">{tr('risk.corr_matrix_more', { n: m.ids.length - ids.length })}</div> : null}
+      {m.suggestion && m.suggestion.changes.length ? <div data-testid="risk-corr-repair" style={{ marginTop: 4 }}>
+        <span className="lbl">{tr('risk.corr_repair_preview')}</span>{' '}<span className="cap">{tr('risk.corr_repair_note')}</span>
+        {m.suggestion.changes.map(c => <div key={c.a + c.b} className="mono">{c.a} – {c.b}: {c.from.toFixed(2)} → <b>{c.to.toFixed(2)}</b></div>)}
+      </div> : null}
+    </div>
+  );
+}
+
 // F31 results: scatter of two group members' sampled durations (measured vs set ρs) and the finish
 // distribution with and without correlation from the same seed. Reads the last run only.
 function CorrResults({ ctx, st, res }) {
@@ -197,7 +230,7 @@ function Groups({ ctx, st }) {
           {bad.length ? <span className="tag warn sm" data-testid="risk-group-missing" style={{ gridColumn: '2 / 4', justifySelf: 'start' }}>{tr('risk.missing_left_out', { v0: bad.join(', ') })}</span> : null}</div>;
       })}
       {!st.groups.length ? <div className="cap" style={{ padding: '6px 14px' }}>{tr('risk.no_groups_activity_uncertainties_are')}</div> : null}
-      {matrixProblem(st.groups) ? <div className="mono" data-testid="risk-corr-inconsistent" style={{ padding: '4px 14px', fontSize: 10.5, color: '#B23A20' }}>{matrixProblem(st.groups)}</div> : null}
+      <CorrMatrix groups={st.groups} />
       <div style={{ padding: '6px 14px 8px 14px', fontSize: 11 }} data-testid="risk-corr-effect">{effect ? <>{tr('risk.p80_with_correlation')}{' '}<b className="mono">{fmtFinish(ctx.startDate, effect.with, 'd')}</b>{' '}{tr('risk.without')}{' '}<b className="mono">{fmtFinish(ctx.startDate, effect.without, 'd')}</b>{' '}{tr('risk.same_seed', { seed: res.seed })}</> : <span className="cap">{tr('risk.run_with_at_least_one_group_to_see_p80')}</span>}</div>
       <CorrResults ctx={ctx} st={st} res={res} />
 
