@@ -40,6 +40,7 @@
     "test:cpm-minutes": "node scripts/test-cpm-minutes.mjs",
     "test:server": "node --no-warnings scripts/test-server.mjs",
     "test:server-auth": "node --no-warnings scripts/test-server-auth.mjs",
+    "test:server-tenants": "node --no-warnings scripts/test-server-tenants.mjs",
     "test:server-ai": "node --no-warnings scripts/test-server-ai.mjs",
     "test:xml": "node scripts/test-analysis-parity.mjs xml",
     "test:guards": "node scripts/test-analysis-quality.mjs guards",
