@@ -55,6 +55,8 @@ export const ACT_FIELDS = {
   tf: 'total float, engine days', lead_in: 'a predecessor link has negative lag', lag_in: 'a predecessor link has positive lag',
   nonfs_in: 'a predecessor link is not FS', crew: 'crew demand on the activity', crews_on: 'the project has crews',
 };
+// T-26-02 filter builder: one clause as filter text. Flags read 'field' / 'NOT field', numbers 'field op value'.
+export const clauseOf = (field, op, val) => (op === 'is' ? field : op === 'not' ? 'NOT ' + field : field + ' ' + op + ' ' + (String(val).trim() || '0'));
 export const LINK_FIELDS = { lag: 'lag, wd', fs: 'finish-to-start', ss: 'start-to-start', ff: 'finish-to-finish', sf: 'start-to-finish', succ_incomplete: 'successor not complete' };
 
 // Fields the Validation tab checks read: every predecessor link as written (unknown ids included) and raw CPM float.
