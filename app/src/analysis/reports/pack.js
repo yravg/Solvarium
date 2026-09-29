@@ -7,6 +7,7 @@ import { CATEGORIES, isoAdd, dmy } from './portfolio.js';
 import { fmtDmyHm } from './plan.js';
 import { loopBlock, runGuards, logicIntegrityMd } from '../quality/integrity.js';
 import { sourceHtml } from './manifest.js';
+import { costSummary, jcl } from '../risk/jcl.js';
 
 export const VERSION = 'SchedMate 1.1.0'; // keep equal to package.json "version" (test-analysis-reports checks it)
 export const PACKS = [
@@ -29,15 +30,19 @@ export function stamp(meta, parity, now = Date.now()) {
 
 // ---------- simulation read-outs (result published by the Risk area into an.risk.result) ----------
 const pctOf = (arr, q) => { const s = Array.from(arr).sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.max(0, Math.ceil(q * s.length) - 1))]; };
-export function simFacts(res, startDate) {
+// budget: deterministic cost (Risk · Cost risk uses the same); costRisk holds cost P-values, contingency
+// (P80 cost − budget) and the joint confidence of finishing by the P80 date within budget, all from this run.
+export function simFacts(res, startDate, budget = null) {
   if (!res || !res.ok || !res.finish || !res.finish[0]) return null;
   const f = res.finish[0];
   const day = (t) => dmy(isoAdd(startDate, Math.max(0, t - 1)));
   const crit = Object.entries(res.crit || {}).sort((a, b) => b[1] - a[1]);
   const cost = res.hasCost && res.durStats ? Object.fromEntries(res.durStats.filter(d => d.costCorr > 0).map(d => [d.id, d.costCorr])) : null;
+  const p80t = pctOf(f, 0.8), cs = costSummary(res, budget);
+  const costRisk = cs ? { ...cs, jcl: jcl(res, 0, p80t - 1, budget) } : null;
   return {
-    p50: day(pctOf(f, 0.5)), p80: day(pctOf(f, 0.8)), p90: day(pctOf(f, 0.9)), p80t: pctOf(f, 0.8),
-    iterations: res.iterations, seed: res.seed, crit, cost, stamp: res.stamp || {},
+    p50: day(pctOf(f, 0.5)), p80: day(p80t), p90: day(pctOf(f, 0.9)), p80t,
+    iterations: res.iterations, seed: res.seed, crit, cost, costRisk, stamp: res.stamp || {},
   };
 }
 
@@ -230,7 +235,11 @@ export function riskHtml(project, meta, sim, st, block) {
   if (!sim) return null;
   const body = `<h1>Risk package · ${esc(meta.name)}</h1><h2>P-dates</h2><table><tr><th>P50</th><th>P80</th><th>P90</th><th>Iterations</th><th>Seed</th></tr><tr><td>${sim.p50}</td><td>${sim.p80}</td><td>${sim.p90}</td><td>${sim.iterations}</td><td>${sim.seed}</td></tr></table>`
     + `<h2>Criticality</h2><table><tr><th>ID</th><th>Activity</th><th>Index</th></tr>${sim.crit.slice(0, 15).map(([id, v]) => `<tr><td>${esc(id)}</td><td>${esc((project.activities.find(a => a.id === id) || {}).name)}</td><td>${v.toFixed(2)}</td></tr>`).join('')}</table>`;
-  return page('Risk package', body, st, null, block);
+  const c = sim.costRisk, n = (v) => (v == null ? '—' : v.toFixed(1)), s = sim.stamp || {};
+  const costPart = c ? '<h2>Cost risk</h2>' + table(['P50 cost', 'P80 cost', 'P90 cost', 'Budget', 'Contingency (P80 − budget)', 'P(cost ≤ budget)', 'Joint confidence (P80 date, budget)'],
+    [[n(c.p50), n(c.p80), n(c.p90), n(c.budget), n(c.contingency), c.pBudget == null ? '—' : Math.round(c.pBudget * 100) + '%', c.jcl == null ? '—' : Math.round(c.jcl * 100) + '%']]) : '<h2>Cost risk</h2><p>This run carried no cost model.</p>';
+  const run = `<p class="cite">Run: ${esc(sim.iterations)} iterations · seed ${esc(sim.seed)} · ${esc(s.mode === 'post' ? 'post-mitigation' : 'pre-mitigation')}${s.rev ? ' · ' + esc(s.rev) : ''}${s.sched ? ' · schedule ' + esc(s.sched) : ''}${s.at ? ' · ' + esc(s.at) : ''}</p>`;
+  return page('Risk package', body + costPart + run, st, null, block);
 }
 
 // DCMA report as a printable page: score, pass/warn/fail counts and each check with its offending activity IDs.
