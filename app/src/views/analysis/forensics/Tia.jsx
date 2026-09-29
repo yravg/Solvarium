@@ -62,6 +62,7 @@ export default function Tia({ ctx }) {
   const [into, setInto] = useState(null);
   const [proposal, setProposal] = useState(null);
   const [mode, setMode] = useState('sequential');
+  const [msPick, setMsPick] = useState(() => (demo ? null : tia.milestones()));
   const [lib, setLib] = useState(false);
   const ev = events[cur] || null;
   const last = revs[revs.length - 1] || null;
@@ -74,10 +75,21 @@ export default function Tia({ ctx }) {
   const intoRev = intoIdx >= 0 ? revs[intoIdx] : null;
 
   // milestones for the days table: register links first, else the latest revision's milestones (at most 3)
-  const msIds = useMemo(() => {
+  // T-34-04 · the planner's own pick (stored with the events) wins over the automatic three
+  const msAll = useMemo(() => {
     const r = (reg.milestones || []).map(m => m.act).filter(Boolean);
-    return (r.length ? r : last ? milestoneIds(last).filter(id => id !== finishActivity(last)) : []).slice(-3);
+    return [...new Set([...r, ...(last ? milestoneIds(last).filter(id => id !== finishActivity(last)) : [])])];
   }, [reg, last]);
+  const msIds = useMemo(() => {
+    if (msPick && msPick.length) return msPick;
+    const r = (reg.milestones || []).map(m => m.act).filter(Boolean);
+    return (r.length ? r : msAll).slice(-3);
+  }, [reg, msAll, msPick]);
+  const toggleMs = (id) => {
+    const next = msIds.includes(id) ? msIds.filter(x => x !== id) : [...msIds, id];
+    setMsPick(next);
+    if (!tia.saveMilestones(next)) ctx.toast(tr('forensics.tia_ms_not_saved'));
+  };
   const run = useMemo(() => {
     if (demo || !revs.length || !events.length) return null;
     try { return tiaRun(revs, events, msIds, mode === 'single' ? 'single' : 'sequential', mode === 'single' ? revs.length - 1 : undefined); } catch (e) { return { error: e.message, rows: [] }; }
@@ -225,6 +237,11 @@ export default function Tia({ ctx }) {
               <div className="seg"><button type="button" className={'pill' + (mode === 'single' ? ' on' : '')} disabled={demo} onClick={() => setMode('single')}>{tr('forensics.per_event_3_6')}</button><button type="button" className={'pill' + (mode !== 'single' ? ' on' : '')} onClick={() => setMode('sequential')}>{tr('forensics.sequential_3_7')}</button></div>
               <button className="btn ghost sm" type="button" disabled={demo || !run || !!run.error} onClick={saveAnalysis} data-testid="fx-tia-save-analysis">{tr('forensics.save_analysis')}</button><button className="btn ghost sm" type="button" disabled={!demo && !run} onClick={() => exportPack('html')}>{tr('forensics.tia_pack_html')}</button><button className="btn ghost sm" type="button" disabled={!demo && !run} title={tr('forensics.export_md_title')} onClick={() => exportPack('md')}>{tr('shell.ext_md')}</button><button className="btn ghost sm" type="button" disabled={!demo && !run} title={tr('forensics.export_csv_title')} onClick={() => exportPack('csv')}>{tr('shell.ext_csv')}</button>
             </div>
+            {!demo && msAll.length ? <div className="ph" style={{ gap: 4, flexWrap: 'wrap' }} data-testid="fx-tia-ms">
+              <span className="lbl">{tr('forensics.tia_milestones')}</span>
+              {msAll.map(id => <button key={id} type="button" className={'pill' + (msIds.includes(id) ? ' on' : '')} title={nameOf(id)} onClick={() => toggleMs(id)} data-testid="fx-tia-ms-pick">{id}</button>)}
+              <span className="cap">{msPick && msPick.length ? tr('forensics.tia_ms_chosen') : tr('forensics.tia_ms_auto')}</span>
+            </div> : null}
             <div className="r h" style={{ gridTemplateColumns: RES }}><span>{tr('forensics.window')}</span><span>{tr('forensics.event')}</span><span>{tr('forensics.inserted_into')}</span>{cols.map(c => <span key={c} style={{ textAlign: 'right' }}>{c}</span>)}<span style={{ textAlign: 'right' }}>Σ {demo ? 'M060' : 'finish'}</span><span>{tr('forensics.saved_as')}</span></div>
             {resRows.map((x, k) => (
               <div key={k} className="r" style={{ gridTemplateColumns: RES, background: x.cur ? '#EFE6D4' : undefined, fontWeight: x.cur ? 600 : undefined }}>
