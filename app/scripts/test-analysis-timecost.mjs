@@ -11,7 +11,7 @@ import { makeCalendar } from '../src/engine/engine.js';
 import { crashModel } from '../src/analysis/timecost/crash.js';
 import { aon, aoa } from '../src/analysis/timecost/network.js';
 import { progressAt, sCurve, tick, PERIOD, loadPlayPrefs, savePlayPrefs, PLAY_PREFS_KEY } from '../src/analysis/timecost/playback.js';
-import { accelPlan, planCuts, accelSummary, patchXER, checkPatched } from '../src/analysis/timecost/accel.js';
+import { accelPlan, planCuts, accelSummary, patchXER, checkPatched, accelEdits } from '../src/analysis/timecost/accel.js';
 import { projectToXER, xerToProject, diffProjects } from '../src/io/xer.js';
 
 let fails = 0;
@@ -330,6 +330,8 @@ console.log('F44 acceleration + XER write-back');
   const rows = accelPlan(P, { [done1.id]: 2, [ns.id]: 99, [act1.id]: 1 });
   const byId = Object.fromEntries(rows.map(r => [r.id, r]));
   ok(byId[done1.id].take === 0 && byId[done1.id].why === 'complete', 'never cuts a completed activity');
+  const ed = accelEdits(P, rows);
+  ok(ed.length === rows.filter(r => r.take > 0).length && ed.every(e => e.field === 'duration' && e.before - e.after === byId[e.activityId].take) && !ed.some(e => e.activityId === done1.id), 'Choose → agent proposal: one duration edit per cut activity, none on completed work');
   ok(rows.every(r => r.take <= Math.floor(r.rem * 0.2 + 1e-9)) && byId[ns.id].take === Math.floor(ns.dur * 0.2) && /capped/.test(byId[ns.id].why), 'never cuts more than 20% of a remaining duration (' + ns.id + ' asked 99, takes ' + byId[ns.id].take + ')');
   // demo: apply the auto crash curve to least cost; saved vs variance and price vs LD avoided
   const mo = crashModel(P, inp, { normalDirect: pr.direct, coverage: pr.coverage.state });

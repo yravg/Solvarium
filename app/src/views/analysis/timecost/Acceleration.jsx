@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { accelPlan, planCuts, accelSummary, patchXER, ACCEL_PCT, accelPlanRecord, saveAccelPlan, acceptAccelPlan } from '../../../analysis/timecost/accel.js';
+import { accelPlan, planCuts, accelSummary, patchXER, ACCEL_PCT, accelPlanRecord, saveAccelPlan, acceptAccelPlan, accelEdits } from '../../../analysis/timecost/accel.js';
 import { createStore } from '../../../projects/store.js';
 import { createLessons } from '../../../agent/brain.js';
 import { k } from '../../../analysis/timecost/model.js';
@@ -67,6 +67,13 @@ export default function Acceleration({ ctx, C }) {
     } catch (err) { setMsg(tr('timecost.not_accepted', { message: err.message })); }
   };
 
+  // T-51-11 · Choose: hand the plan to the agent as a pending proposal card (Accept / Reject there)
+  const choose = () => {
+    const edits = accelEdits(mo.project, rows);
+    const summary = tr('timecost.accel_proposal', { n: edits.length, saved: s.saved });
+    setMsg(ctx.proposeEdits && ctx.proposeEdits({ summary, edits, kind: 'set_duration', scenarioName: tr('timecost.accel_plan_name', { rev: mo.rev }) }) ? tr('timecost.accel_proposal_sent') : tr('timecost.accel_proposal_unavailable'));
+  };
+
   return (
     <div style={{ margin: '6px 14px 10px', padding: '6px 10px', borderRadius: 8, background: '#F3EAD8', fontSize: 10.5, lineHeight: 1.45, color: '#3E4B41' }} data-testid="tc-accel">
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className="lbl">{tr('timecost.acceleration_crash', { ACCEL_PCT })}</span></div>
@@ -81,6 +88,7 @@ export default function Acceleration({ ctx, C }) {
           <button className="btn ink sm" type="button" disabled={!Object.keys(cuts).length} onClick={() => file.current && file.current.click()} data-testid="tc-accel-write">{tr('timecost.write_xer_from_original')}</button>
           <button className="btn ghost sm" type="button" disabled={!Object.keys(cuts).length} onClick={fromSchedule}>{tr('timecost.from_schedule_on_screen')}</button>
           <button className="btn ghost sm" type="button" disabled={!Object.keys(cuts).length || !!ctx.isDemo} onClick={accept} data-testid="tc-accel-accept">{tr('timecost.accept_plan')}</button>
+          <button className="btn ghost sm" type="button" disabled={!Object.keys(cuts).length || !!ctx.isDemo || !ctx.proposeEdits} onClick={choose} data-testid="tc-accel-choose" title={ctx.proposeEdits ? undefined : tr('timecost.accel_proposal_unavailable')}>{tr('timecost.accel_choose')}</button>
           <input ref={file} type="file" accept=".xer" style={{ display: 'none' }} onChange={pick} />
         </div>
         {msg && <div className="mono" style={{ fontSize: 9.5, color: '#5C6B60' }}>{msg}</div>}
