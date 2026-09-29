@@ -1,5 +1,6 @@
 import React from 'react';
 import sx from '../util/sx.js';
+import ParityBadge from '../projects/ParityBadge.jsx';
 
 const mono = "'IBM Plex Mono',monospace";
 const card = { background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8 };
@@ -231,6 +232,7 @@ export default function ValidationTab({ v }) {
               {v.vDcmaScore != null ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '8px 0 10px', borderBottom: '1px solid #EAE0CC', marginBottom: 6 }}>
                   <HealthScore score={v.vDcmaScore} />
+                  {v.parityBadge ? <ParityBadge {...v.parityBadge} testid="dcma-parity" /> : null}
                   <div style={{ fontFamily: mono, fontSize: 9.5, color: '#8A8264', lineHeight: 1.6 }}>
                     Score = (pass + 0.5×warn) / total × 100<br />
                     {v.vDcmaRows.length} checks · {v.vDcmaRows.filter(r => r.mark === 'PASS').length} pass · {v.vDcmaRows.filter(r => r.mark === 'WARN').length} warn · {v.vDcmaRows.filter(r => r.mark === 'FAIL').length} fail

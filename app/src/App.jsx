@@ -2528,6 +2528,18 @@ export default class App extends React.Component {
   }
 
   // ---------- render ----------
+  // P6 parity badge of the open version (header, dashboard, DCMA score, Drag Lab): the result stored on
+  // the version by the P6 parity screen, else the live check of the imported XER, else Not applicable.
+  parityBadgeVals() {
+    const st = this.state, c = this._custom, custom = c && this.project && this.project.key === 'custom';
+    const open = custom && c.proj ? c.proj : null;
+    const row = open && (st.projRows || []).find(r => r.id === open.id);
+    const cut = row && (row.cutoffs || []).find(x => x.id === open.cutoffId);
+    let parity = (cut && cut.parity) || null;
+    if (!parity && custom && c.xer) { try { parity = analysisDates({ project: this.project, source: { xer: c.xer }, startDate: st.startDate, an: st.an }).parity; } catch { parity = null; } }
+    return { parity, applicable: !!parity, onClick: () => this.setState(s => ({ tab: 'assurance', menu: null, tour: -1, sub: { ...s.sub, assurance: 'parity' } })) };
+  }
+
   // ---------- source-tool parity (imported P6 / Spider / Excel dates vs our CPM) ----------
   parityVals() {
     const c = this._custom;
@@ -3458,6 +3470,7 @@ export default class App extends React.Component {
       vDcmaRows, vDcmaSummary, vDcmaColor, vDcmaHas: !!dcmaF, onRunDcma: this.runDcmaChecks,
       vDcmaScore, onExportHealthReport,
       vParity: this.parityVals(),
+      parityBadge: this.parityBadgeVals(),
       // search settings
       ...this.tweakVals(),
       // how it works

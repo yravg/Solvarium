@@ -1,6 +1,7 @@
 import Rail from './Rail.jsx';
 import React from 'react';
 import sx from '../util/sx.js';
+import ParityBadge from '../projects/ParityBadge.jsx';
 
 const mono = "'IBM Plex Mono',monospace";
 const card = { background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8 };
@@ -16,6 +17,7 @@ export default function DragLabTab({ v }) {
         <div style={card}>
           <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC' }}>
             <span style={secLbl}>CRITICAL PATH DRAG</span>
+            {v.parityBadge ? <span style={{ float: 'right' }}><ParityBadge {...v.parityBadge} testid="draglab-parity" /></span> : null}
           </div>
           <div style={{ padding: '10px 12px', fontSize: 12, lineHeight: 1.55, color: '#3E4B41' }}>
             Drag is how much time an activity <em>adds</em> to the project: set its duration to 0, re-solve, and take the difference. Float tells you what can slip; drag tells you what to attack.
