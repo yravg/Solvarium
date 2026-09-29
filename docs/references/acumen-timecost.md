@@ -817,7 +817,7 @@ Screens to draw on a design canvas before implementation. The prototypes named a
 12. **Correlation method.** Is rank correlation acceptable as the only method for F31?
 13. **Report acceptance.** Will recipients accept SchedMate-generated quality and risk reports in place of Acumen output? This is unverified.
 14. **Backlog.** Confirm that IPMDAR, DOE PARS and DECM stay in the backlog.
-15. **Paid features.** Besides the project limit (F46), is any feature paid-only, for example portfolio (F34), benchmarking (F33) or large Monte Carlo runs?
+15. **Paid features.** Answered, see section 7.
 
 ## 7. Owner answers (29 Sep 2026)
 
@@ -826,3 +826,5 @@ Screens to draw on a design canvas before implementation. The prototypes named a
 3. **DCMA suite change.** Accepted, on the condition that the workflow matches the reference analysis tool step for step. Applied to F06.
 4. **Money inputs.** On demo projects SchedMate generates them (F41). On real projects the planner or contract engineer enters them in project setup (F42).
 5. **Free plan.** Two active projects per account. Archiving a project frees its slot, at most twice a week. Applied as F46. This settles the free-tier choice in `f40-i18n-free-tier.md` section 5 as Option B with one cap (projects); other caps are not set.
+6. **Paid features.** No feature is paid-only. The free plan is every feature on up to two active projects; a third active project needs the paid plan. Portfolio (F34) therefore works on two projects for free and on more with the paid plan.
+7. **Multi-language UI (F40).** The owner confirms the twelve locales and the approach in `f40-i18n-free-tier.md`.
