@@ -4,7 +4,7 @@ import { solveCPM } from '../../engine/engine.js';
 import { DEMO, demoInputs, isoToUtc } from './demo.js';
 import { loadInputs, saveInputs, emptyInputs, priceProject } from './costs.js';
 import { createStore } from '../../projects/store.js';
-import { contractSelector } from '../forensics/eot.js';
+import { contractSelector, ldDate, withNoticeDefault } from '../forensics/eot.js';
 import { optionsFor } from './crash.js';
 
 const DAY = 86400000;
@@ -138,3 +138,31 @@ export const shiftDay = (t, day0, startIso) => (t == null || !day0 || !startIso 
 export const logRows = (log, nApplied, fin, head, lab = { applied: 'applied', projected: 'projected' }) => [head, ...log.slice(1).map(r => [
   r.step, r.step < nApplied ? r.type : r.kind, r.acts.join(' + '), r.acts.length, r.cut, r.slope == null ? '' : +r.slope.toFixed(2),
   r.wd, fin(r), r.total == null ? '' : +r.total.toFixed(1), r.step < nApplied ? lab.applied : lab.projected])];
+
+/** Contract/EoT register import (T-37-09): register milestones as setup contract rows. The governing milestone
+ *  (register's choice or the one on finishId) becomes the main row; the LD date is contract + in-time awarded EoT. */
+export function contractRowsFromRegister(reg, finishId) {
+  const gov = contractSelector(reg, finishId).milestone;
+  return ((withNoticeDefault(reg) || {}).milestones || []).filter(m => m.id).map(m => { // register notice limit applies
+    const l = ldDate(m), row = { id: m.id, name: m.name || '', contractDate: m.contract || null, eotWd: l.awarded, ldDate: l.iso, note: m.ld || '' };
+    if (m.act) row.act = m.act;
+    if (gov && gov.id === m.id) row.main = true;
+    return row;
+  });
+}
+const CFIELDS = ['name', 'act', 'contractDate', 'eotWd', 'ldDate', 'note', 'main'];
+/** Preview before the import replaces the setup rows: each incoming row is new, changed (with the fields) or same;
+ *  setup rows missing from the register are listed as removed. → { rows: [{ id, status, row, was, fields }], counts } */
+export function contractImportPreview(current, incoming) {
+  const cur = new Map((current || []).map(c => [c.id, c])), inc = new Set(incoming.map(n => n.id));
+  const rows = incoming.map(n => {
+    const c = cur.get(n.id);
+    if (!c) return { id: n.id, status: 'new', row: n, was: null, fields: [] };
+    const fields = CFIELDS.filter(k => (k === 'main' ? !!c[k] !== !!n[k] : (c[k] ?? null) !== (n[k] ?? null)));
+    return { id: n.id, status: fields.length ? 'changed' : 'same', row: n, was: c, fields };
+  });
+  for (const c of current || []) if (!inc.has(c.id)) rows.push({ id: c.id, status: 'removed', row: c, was: c, fields: [] });
+  const counts = { new: 0, changed: 0, same: 0, removed: 0 };
+  for (const r of rows) counts[r.status]++;
+  return { rows, counts };
+}
