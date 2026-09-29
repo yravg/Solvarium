@@ -115,5 +115,24 @@ console.log('T-42-04 / T-42-07 acceleration records and accept');
   err = ''; try { await AC.acceptAccelPlan(S, v1, { name: 'empty', cuts: {} }); } catch (e) { err = e.message; } ok(err === 'The plan cuts no activity', 'an empty plan is refused');
 }
 
+console.log('crash data template download (T-37-08)');
+{
+  const C = await import('../src/analysis/timecost/costs.js');
+  const { writeXlsx } = await import('../src/analysis/forensics/xlsx.js');
+  const p = mk([['A', 5, []], ['B', 4, ['A']], ['E', 0, ['B']]]);
+  p.activities[0].status = 'Complete';
+  const blank = C.readTemplate(writeXlsx(C.templateSheets(C.emptyInputs(), p)));
+  ok(C.TEMPLATE_SHEETS.every(s => Array.isArray(blank[s])) && blank.Crash_Options.length === 0, 'blank template has every sheet the importer reads, with no data rows');
+  ok(blank.Activities.map(r => r.task_code).join() === 'B,E' && blank.Activities[0].remaining_days === 4, 'Activities reference sheet lists the remaining work with its days');
+  const cur = { ...C.emptyInputs(), money: { ...C.emptyInputs().money, indirectRateWeek: 7 }, indirectEndMilestone: 'E', rates: [{ rsrc: 'R', rate: 2, exclude: false }],
+    crashOptions: [{ optionId: 'O1', act: 'B', label: 'Night shift', mode: 'LINEAR', daysSaved: 2, totalCost: 9, group: 'G1', minRem: 1 }] };
+  const back = C.applyTemplate(C.emptyInputs(), C.readTemplate(writeXlsx(C.templateSheets(cur, p))), p);
+  ok(back.errors.length === 0 && JSON.stringify(back.inputs.crashOptions) === JSON.stringify(cur.crashOptions) && back.inputs.money.indirectRateWeek === 7 && back.inputs.rates[0].rate === 2,
+    'downloaded template imports back to the same crash options, rates and indirect rate');
+  const bad = C.templateSheets(cur, p); bad[6].rows.push(['O2', 'B', '', 'LINEAR', 9, 1, '', 1], ['O1', 'B', '', 'STEP', 1, 1, '', 1]);
+  const r = C.applyTemplate(C.emptyInputs(), C.readTemplate(writeXlsx(bad)), p);
+  ok(r.errors.some(e => /Crash_Options row 3: days_saved 9/.test(e)) && r.errors.some(e => /Crash_Options row 4: option_id missing or duplicate/.test(e)), 'bad rows in a filled template are refused with their row numbers');
+}
+
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');
 process.exit(fails ? 1 : 0);

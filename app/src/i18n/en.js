@@ -1843,6 +1843,8 @@ export default {
   'timecost.capped_cuts_are_written_at_the_cap_days': 'Capped cuts are written at the cap; days and price above are from the crash curve.',
   'timecost.change': 'Change',
   'timecost.clear': 'Clear',
+  'timecost.download_template': 'Download template',
+  'timecost.download_template_title': 'Download the cost and crash template (.xlsx) filled with the current inputs, with a list of remaining activities; fill it and import it with Cost template',
   'timecost.show_in_gantt': 'Show in Gantt',
   'timecost.ask_agent': 'Ask agent',
   'timecost.ask_agent_title': 'Add #{id} as a reference chip in the agent composer',
