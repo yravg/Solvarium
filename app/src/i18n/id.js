@@ -1452,6 +1452,8 @@ export default {
   'risk.register_not_saved': 'Register tidak tersimpan ke versi proyek: {error}',
   'risk.model_not_saved': 'Grup dan cabang tidak tersimpan ke versi proyek: {error}',
   'risk.missing_left_out': 'hilang: {v0} · tidak ikut simulasi',
+  'risk.corr_conflict': 'Simulasi diblokir: {a} dan {b} ada di {g1} dengan {v1} dan di {g2} dengan {v2}. Beri pasangan ini satu kekuatan, atau keluarkan salah satunya dari grup.',
+  'risk.corr_inconsistent': 'Simulasi diblokir: kekuatan korelasi saling bertentangan dan tidak bisa berlaku bersamaan. Nilai valid terdekat: {v0}. Ubah kekuatannya, lalu jalankan lagi.',
   'risk.proposed_risk_stay_off_the_map_until': '{nProp} risiko usulan{v1} tetap di luar peta sampai diterima. Klik sel untuk menyaring register.',
   'risk.ranked_by': 'diperingkat menurut {method}',
   'risk.rates_are_placeholders': 'tarif masih sementara',
