@@ -5,11 +5,12 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { openDb } from './db/migrate.mjs';
 import { createAuth, memoryMailer, HttpError } from './auth.mjs';
+import { createRecords, recordRoutes } from './records.mjs';
 import { createAi } from './ai.mjs';
 
 export const VERSION = JSON.parse(readFileSync(new URL('../app/package.json', import.meta.url), 'utf8')).version;
 const COOKIE = 'sm_session';
-const MAX_BODY = 64 * 1024;
+const MAX_BODY = 8 * 1024 * 1024; // one project record with its payload
 const SECURE = process.env.NODE_ENV === 'production' ? '; Secure' : ''; // hosted behind HTTPS
 
 const sessionOf = (req) => {
@@ -32,6 +33,7 @@ const send = (res, status, data, headers = {}) => {
 /** The request handler, so tests and a host process can mount it. */
 export function createApp({ db = openDb(), mailer = memoryMailer(), now, appUrl, ai: aiOpts = {} } = {}) {
   const auth = createAuth({ db, mailer, now, appUrl });
+  const records = createRecords({ db, auth, now });
   const ai = createAi({ db, now, ...aiOpts });
   // /api/ai/* acts for ?org=<id>, or the user's first organisation. Owners change the setup; any member chats.
   const orgFor = (req, user, roles) => {
@@ -56,6 +58,7 @@ export function createApp({ db = openDb(), mailer = memoryMailer(), now, appUrl,
     ['POST', /^\/api\/orgs\/([\w-]+)\/invites$/, ({ user, body, m }) => auth.invite(user, m[1], body.email, body.role), true],
     ['PUT', /^\/api\/orgs\/([\w-]+)\/members\/([\w-]+)$/, ({ user, body, m }) => auth.setRole(user, m[1], m[2], body.role), true],
     ['POST', /^\/api\/invites\/accept$/, ({ user, body }) => auth.acceptInvite(user, body.token), true],
+    ...recordRoutes(records),
     ['GET', /^\/api\/ai\/setup$/, ({ req, user }) => ai.setup(orgFor(req, user)), true],
     ['PUT', /^\/api\/ai\/setup$/, ({ req, user, body }) => ai.save(orgFor(req, user, ['owner']), body), true],
     ['POST', /^\/api\/ai\/setup\/test$/, ({ req, user, body }) => { const { id, ...rest } = body; return ai.test(orgFor(req, user, ['owner']), id, rest); }, true],
