@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { aon, aoa, loadNetView, saveNetView, svgFile, traceSet, findAct, zoomStep, fitZoom } from '../../../analysis/timecost/network.js';
+import { flushSync } from 'react-dom';
+import { aon, aoa, loadNetView, saveNetView, svgFile, traceSet, findAct, zoomStep, fitZoom, WINDOW_AT, boxInView, criticalOnly } from '../../../analysis/timecost/network.js';
 import { projectKey } from '../forensics/useRevisions.js';
 import { download } from '../../../analysis/forensics/xlsx.js';
 import { drivingNet } from '../../../analysis/timecost/crash.js';
@@ -21,6 +22,7 @@ function useNet(ctx, C, only) {
   const bands = !only && wbsOn(ctx, cur.m.p);
   // T-43-04 · zoom lives in ctx.an.timecost, so it survives AON ⇄ AOA and tab switches; the Crash preview never zooms
   const zoom = only ? 1 : (ctx.an.timecost && ctx.an.timecost.netZoom) || 1;
+  const critOnly = !only && !!(ctx.an.timecost && ctx.an.timecost.netCrit);
   return useMemo(() => {
     const p = cur.m.p, res = cur.m.res;
     const drv = model.endId ? drivingNet(p, res, model.endId).acts : new Set();
@@ -30,16 +32,18 @@ function useNet(ctx, C, only) {
       for (const a of p.activities) if (drv.has(a.id)) for (const q of a.preds || []) if (p.activities.find(x => x.id === q.id && x.status !== 'Complete')) keep.add(q.id);
       proj = { ...p, activities: p.activities.filter(a => keep.has(a.id) && a.status !== 'Complete').map(a => ({ ...a, preds: (a.preds || []).filter(q => keep.has(q.id)) })) };
     }
+    // T-43-12 · red = the Gantt's critical path until a crash step changes durations, then the driving path to the end
+    const crit = !only && !ctx.isDemo && !Object.keys(cur.cuts).length && ctx.cpm && ctx.cpm.critical ? ctx.cpm.critical : drv;
+    // T-43-10 · critical-only: large schedules read as their critical path (an empty path draws everything)
+    if (critOnly) { const c = criticalOnly(p, crit); if (c.activities.length) proj = c; }
     const xs = proj.activities.flatMap(a => [res.S[a.id], res.F[a.id]]);
     const t0 = Math.min(p.dataDate | 0, ...xs), t1 = Math.max(...xs, t0 + 1);
     const PX0 = only ? Math.max(4, 470 / (t1 - t0 + 2)) : Math.max(12, Math.min(26, 1400 / (t1 - t0 + 2))), PX = PX0 * zoom;
-    // T-43-12 · red = the Gantt's critical path until a crash step changes durations, then the driving path to the end
-    const crit = !only && !ctx.isDemo && !Object.keys(cur.cuts).length && ctx.cpm && ctx.cpm.critical ? ctx.cpm.critical : drv;
     return { proj, res, drv, PX, PX0, t0, t1, on: aon(proj, res, crit, Math.ceil((only ? 38 : 44) / PX), bands), oa: aoa(proj, res, crit), total: p.activities.length };
-  }, [cur, model, only, bands, zoom, ctx.cpm, ctx.isDemo]);
+  }, [cur, model, only, bands, zoom, critOnly, ctx.cpm, ctx.isDemo]);
 }
 
-function Graph({ ctx, net, mode, height, compact, day0, play, trace }) {
+function Graph({ ctx, net, mode, height, compact, day0, play, trace, view }) {
   const dim = (id) => (trace && !trace.has(id) ? 0.15 : 1);
   const sel = ctx.an.timecost && ctx.an.timecost.sel;
   // one selection for Network and Gantt: the Gantt row highlights what is picked here
@@ -63,6 +67,8 @@ function Graph({ ctx, net, mode, height, compact, day0, play, trace }) {
   const axis = <g>{bandBg}{scale}{ticks.map(t => <g key={t}><line x1={x(t)} y1={compact ? 14 : 16} x2={x(t)} y2={H - 16} stroke="#EFE6D4" /><text x={x(t) + 2} y={H - 4} fontSize="9" fill={MUTED}>{idxDate(day0, t, { short: true, time: false })}</text></g>)}
     {DD > t0 - 1 && <><line x1={x(DD)} y1={10} x2={x(DD)} y2={H - 16} stroke={RED} strokeDasharray="3 3" /><text x={x(DD) + 3} y={compact ? 10 : 25} fontSize="9" fill="#B23A20">{tr('timecost.data_date')}</text></>}
     {play != null && <g data-testid="tc-play-line" data-t={play}><line x1={x(play)} y1={4} x2={x(play)} y2={H - 16} stroke={RED} strokeWidth="2" /><text x={x(play) + 3} y={22} fontSize="9" fontWeight="600" fill="#B23A20">{idxDate(day0, play, { short: true, time: false })}</text></g>}</g>;
+  // T-43-10 · with a window, only what touches it is drawn (the svg keeps the full size, so scrolling is unchanged)
+  const seen = view ? (x0, x1, y0, y1) => boxInView(x0, x1, y0, y1, view) : () => true;
   const arrowHead = (id, color) => <marker id={id} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill={color} /></marker>;
 
   if (mode === 'aoa') {
@@ -75,12 +81,13 @@ function Graph({ ctx, net, mode, height, compact, day0, play, trace }) {
     const ev = new Map(oa.events.map(e => [e.n, { x: x(Math.max(t0, e.t)), y: y(evLane.get(e.n)) }]));
     const path = (a, b) => (Math.abs(a.y - b.y) < 1 ? `M${a.x + 10},${a.y} L${b.x - 11},${b.y}` : `M${a.x},${a.y + (b.y > a.y ? 10 : -10)} L${a.x},${b.y} L${b.x - 11},${b.y}`);
     return (
-      <svg width={W} height={H} style={{ display: 'block', fontFamily: "'IBM Plex Mono', monospace" }} data-testid="tc-aoa">
+      <svg width={W} height={H} style={{ display: 'block', fontFamily: "'IBM Plex Mono', monospace" }} data-testid="tc-aoa" data-windowed={view ? 1 : 0}>
         <defs>{arrowHead('ar-r', RED)}{arrowHead('ar-k', INK)}{arrowHead('ar-m', MUTED)}</defs>
         {axis}
-        {oa.dummies.map((d, i) => { const a = ev.get(d.from), b = ev.get(d.to); return <g key={'d' + i}><path d={path(a, b)} fill="none" stroke={MUTED} strokeWidth="1.5" strokeDasharray="4 3" markerEnd="url(#ar-m)" data-dummy="1" />{d.label && <text x={(a.x + b.x) / 2} y={b.y - 4} fontSize="9" fill={MUTED} textAnchor="middle">{d.label}</text>}</g>; })}
+        {oa.dummies.map((d, i) => { const a = ev.get(d.from), b = ev.get(d.to); if (!seen(a.x, b.x, a.y, b.y)) return null; return <g key={'d' + i}><path d={path(a, b)} fill="none" stroke={MUTED} strokeWidth="1.5" strokeDasharray="4 3" markerEnd="url(#ar-m)" data-dummy="1" />{d.label && <text x={(a.x + b.x) / 2} y={b.y - 4} fontSize="9" fill={MUTED} textAnchor="middle">{d.label}</text>}</g>; })}
         {oa.arrows.map(a => {
           const A = ev.get(a.from), B = ev.get(a.to), s = sel === a.id, c = a.done ? '#B3A88C' : a.crit ? RED : INK;
+          if (!s && !seen(A.x, B.x, A.y, B.y)) return null;
           return (
             <g key={a.id} onClick={() => pick(a.id)} style={{ cursor: 'pointer' }} opacity={dim(a.id)} data-arrow={a.id}>
               <path d={path(A, B)} fill="none" stroke="transparent" strokeWidth="10" />
@@ -88,23 +95,25 @@ function Graph({ ctx, net, mode, height, compact, day0, play, trace }) {
               <text x={(Math.min(A.x, B.x) + B.x) / 2 + (Math.abs(A.y - B.y) < 1 ? 0 : 6)} y={B.y - 6} fontSize="9.5" textAnchor="middle" fill={a.crit ? '#B23A20' : '#3E4B41'} fontWeight={s ? 700 : 400}>{a.id} {dur.get(a.id)}d{!compact && Math.abs(B.x - A.x) > 150 ? ' ' + short(a.name) : ''}</text><title>{a.id + " " + a.name}</title>
             </g>);
         })}
-        {oa.events.map(e => { const p = ev.get(e.n); return <g key={e.n}><circle cx={p.x} cy={p.y} r="10" fill="#FBF7EE" stroke={e.n === oa.dataDateEvent ? RED : INK} strokeWidth="1.5" /><text x={p.x} y={p.y + 3.5} fontSize="9.5" fontWeight="600" textAnchor="middle" fill={INK}>{e.n}</text></g>; })}
+        {oa.events.map(e => { const p = ev.get(e.n); if (!seen(p.x, p.x, p.y, p.y)) return null; return <g key={e.n}><circle cx={p.x} cy={p.y} r="10" fill="#FBF7EE" stroke={e.n === oa.dataDateEvent ? RED : INK} strokeWidth="1.5" /><text x={p.x} y={p.y + 3.5} fontSize="9.5" fontWeight="600" textAnchor="middle" fill={INK}>{e.n}</text></g>; })}
       </svg>);
   }
   const node = new Map(on.nodes.map(n => [n.id, n]));
   return (
-    <svg width={W} height={H} style={{ display: 'block', fontFamily: "'IBM Plex Mono', monospace" }} data-testid="tc-aon">
+    <svg width={W} height={H} style={{ display: 'block', fontFamily: "'IBM Plex Mono', monospace" }} data-testid="tc-aon" data-windowed={view ? 1 : 0}>
       <defs>{arrowHead('an-r', RED)}{arrowHead('an-k', MUTED)}</defs>
       {axis}
       {on.links.map((l, i) => {
         const a = node.get(l.from), b = node.get(l.to); if (!a || !b) return null;
         const ax = l.type[0] === 'S' ? x(a.x0) : x(a.x1) + (a.ms ? 5 : 0), bx = l.type[1] === 'S' ? x(b.x0) - (b.ms ? 5 : 0) : x(b.x1);
         const ay = y(a.lane), by = y(b.lane), mx = Math.max(ax + 4, Math.min(bx - 4, (ax + bx) / 2));
+        if (!seen(ax, bx, ay, by)) return null;
         return <g key={i} opacity={Math.min(dim(l.from), dim(l.to))}><path d={`M${ax},${ay} L${mx},${ay} L${mx},${by} L${bx - 1},${by}`} fill="none" stroke={l.crit ? RED : '#B3A88C'} strokeWidth={l.crit ? 1.5 : 1} markerEnd={l.crit ? 'url(#an-r)' : 'url(#an-k)'} strokeDasharray={l.lag < 0 ? '3 2' : null} />
           {(l.lag || l.type !== 'FS') && !compact ? <text x={mx + 3} y={(ay + by) / 2} fontSize="8.5" fill={MUTED}>{l.type}{l.lag ? (l.lag > 0 ? '+' : '') + l.lag : ''}</text> : null}</g>;
       })}
       {on.nodes.map(n => {
         const s = sel === n.id, c = n.done ? '#D8CDB8' : n.crit ? RED : INK;
+        if (!s && !seen(x(n.x0), x(n.x1), y(n.lane) - 10, y(n.lane) + 10)) return null;
         return (
           <g key={n.id} onClick={() => pick(n.id)} style={{ cursor: 'pointer' }} opacity={dim(n.id)} data-node={n.id}>
             {n.ms ? <path d={`M${x(n.x0)},${y(n.lane) - 6} l6,6 l-6,6 l-6,-6 z`} fill={c} />
@@ -180,6 +189,13 @@ export default function Network({ ctx }) {
   const traceOn = !!(a && ctx.an.timecost && ctx.an.timecost.netTrace);
   const trace = useMemo(() => (traceOn ? traceSet(net.proj, a.id) : null), [traceOn, net.proj, a && a.id]);
   const [q, setQ] = useState(''), [miss, setMiss] = useState(false);
+  // T-43-10 · the scrolled window, read on scroll and resize; export draws everything for one render
+  const [view, setView] = useState(null), [full, setFull] = useState(false), raf = useRef(0);
+  const readView = () => { cancelAnimationFrame(raf.current); raf.current = requestAnimationFrame(() => { const b = box.current; if (b) setView({ l: b.scrollLeft, t: b.scrollTop, w: b.clientWidth, h: b.clientHeight }); }); };
+  useEffect(() => { readView(); window.addEventListener('resize', readView); return () => { window.removeEventListener('resize', readView); cancelAnimationFrame(raf.current); }; }, [net.total > 0]);
+  const windowed = !full && view && net.on.nodes.length > WINDOW_AT ? view : null;
+  const exportAll = (fmt) => { flushSync(() => setFull(true)); exportNet(box.current, fmt, 'network-' + mode); setFull(false); };
+  const critOn = !!(ctx.an.timecost && ctx.an.timecost.netCrit);
   // bring the picked activity into view (node in AON, arrow in AOA)
   const reveal = (id) => requestAnimationFrame(() => { const el = box.current && box.current.querySelector('[data-node="' + id + '"],[data-arrow="' + id + '"]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', inline: 'center' }); });
   const search = () => { const hit = findAct(net.proj.activities, q); setMiss(!hit); if (hit) { ctx.setAn('timecost', { sel: hit.id }); if (ctx.select) ctx.select(hit.id); reveal(hit.id); } };
@@ -205,10 +221,11 @@ export default function Network({ ctx }) {
             <button type="button" className="pill" title={tr('timecost.zoom_fit_title')} onClick={() => box.current && setZoom(fitZoom(box.current.clientWidth, net.t1 - net.t0 + 2, net.PX0))} data-testid="tc-zoom-fit">{tr('timecost.zoom_fit')}</button>
           </div>
           <button className={'btn sm' + (traceOn ? ' ink' : ' ghost')} type="button" disabled={!a} aria-pressed={traceOn} title={tr('timecost.trace_title')} onClick={() => ctx.setAn('timecost', { netTrace: !traceOn })} data-testid="tc-net-trace">{tr('timecost.trace')}</button>
+          <button className={'btn sm' + (critOn ? ' ink' : ' ghost')} type="button" aria-pressed={critOn} title={tr('timecost.critical_only_title')} onClick={() => ctx.setAn('timecost', { netCrit: !critOn })} data-testid="tc-net-crit">{tr('timecost.critical_only')}</button>
           <ModeSeg ctx={ctx} />
-          <button className="btn ghost sm" type="button" title={tr('timecost.export_svg_title')} onClick={() => exportNet(box.current, 'svg', 'network-' + mode)} data-testid="tc-net-svg">{tr('timecost.export_svg')}</button>
-          <button className="btn ghost sm" type="button" title={tr('timecost.export_png_title')} onClick={() => exportNet(box.current, 'png', 'network-' + mode)} data-testid="tc-net-png">{tr('timecost.export_png')}</button></div>
-        <div ref={box} style={{ overflow: 'auto', flex: '1 1 auto', minHeight: 0, padding: '6px 8px 0' }}><Graph ctx={ctx} net={net} mode={mode} day0={C.mo.day0} play={playDay(ctx, net)} trace={trace} /></div>
+          <button className="btn ghost sm" type="button" title={tr('timecost.export_svg_title')} onClick={() => exportAll('svg')} data-testid="tc-net-svg">{tr('timecost.export_svg')}</button>
+          <button className="btn ghost sm" type="button" title={tr('timecost.export_png_title')} onClick={() => exportAll('png')} data-testid="tc-net-png">{tr('timecost.export_png')}</button></div>
+        <div ref={box} onScroll={readView} style={{ overflow: 'auto', flex: '1 1 auto', minHeight: 0, padding: '6px 8px 0' }}><Graph ctx={ctx} net={net} mode={mode} day0={C.mo.day0} play={playDay(ctx, net)} trace={trace} view={windowed} /></div>
         <Legend mode={mode} bands={mode === 'aon' && net.on.bands.length > 0} />
       </div>
       <div className="panel" style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '8px 14px', flex: 'none', fontSize: 11.5, flexWrap: 'wrap' }} data-testid="tc-net-sel">

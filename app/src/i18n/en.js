@@ -2406,4 +2406,6 @@ export default {
   'timecost.zoom_fit_title': "Fit the whole schedule in the window",
   'timecost.trace': "Trace",
   'timecost.trace_title': "Show only the selected activity and the activities linked to it, before and after",
+  'timecost.critical_only': "Critical only",
+  'timecost.critical_only_title': "Draw only the critical activities and the links between them",
 };

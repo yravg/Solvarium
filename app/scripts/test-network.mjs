@@ -1,7 +1,7 @@
 // test:network — the logic network models (F22, Hub T-43-07): AOA dummy count, lead and lag styling,
 // loop detection and the 5,000-activity layout time.
 import * as E from '../src/engine/engine.js';
-import { aon, aoa, findLoop, loadNetView, saveNetView, svgFile, NET_VIEW_KEY, traceSet, findAct, zoomStep, fitZoom } from '../src/analysis/timecost/network.js';
+import { aon, aoa, findLoop, loadNetView, saveNetView, svgFile, NET_VIEW_KEY, traceSet, findAct, zoomStep, fitZoom, WINDOW_AT, boxInView, criticalOnly } from '../src/analysis/timecost/network.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -56,6 +56,23 @@ console.log('zoom, Fit, search and Trace (T-43-04)');
   ok(fitZoom(1040, 100, 20) === 0.5 && fitZoom(100000, 10, 20) === 4, 'Fit shows the whole span in the box width');
   const src = (await import('fs')).readFileSync(new URL('../src/views/analysis/timecost/Network.jsx', import.meta.url), 'utf8');
   ok(['tc-net-search', 'tc-zoom-in', 'tc-zoom-out', 'tc-zoom-fit', 'tc-net-trace'].every(id => src.includes('data-testid="' + id + '"')) && /netZoom/.test(src), 'Network toolbar has search, zoom −/+, Fit and Trace; zoom kept in the shared view state');
+}
+
+console.log('windowed rendering and critical-only (T-43-10)');
+{
+  const view = { l: 1000, t: 0, w: 800, h: 400 };
+  ok(boxInView(1100, 1200, 50, 60, view) && boxInView(700, 850, 50, 50, view) && !boxInView(0, 500, 50, 60, view) && !boxInView(1100, 1200, 900, 950, view), 'only boxes touching the window (200 px margin) are drawn');
+  ok(boxInView(0, 5000, 10, 10, view), 'a long link crossing the window is drawn');
+  const p = mk([['A', 2, []], ['B', 3, ['A']], ['C', 1, ['A']], ['D', 1, ['B', 'C']]]);
+  const r = solve(p), crit = new Set(p.activities.filter(a => r.TF[a.id] <= 0).map(a => a.id)), c = criticalOnly(p, crit);
+  ok(c.activities.map(a => a.id).join() === 'A,B,D' && c.activities[2].preds.map(q => q.id).join() === 'B' && p.activities.length === 4, 'critical-only keeps the critical chain and its links, project untouched');
+  const big = [];
+  for (let i = 0; i < 2000; i++) big.push(['X' + i, 1 + (i % 5), i && i % 7 ? ['X' + (i - 1)] : []]);
+  const bp = mk(big), br = solve(bp), g = aon(bp, br, null, 2), LANE = 44, PX = 12;
+  const drawn = g.nodes.filter(n => boxInView(20 + n.x0 * PX, 20 + n.x1 * PX, 28 + n.lane * LANE, 28 + n.lane * LANE + 20, { l: 0, t: 0, w: 1400, h: 700 })).length;
+  ok(g.nodes.length > WINDOW_AT && drawn < g.nodes.length / 4, 'a 2,000-activity drawing draws ' + drawn + ' nodes in a 1400×700 window');
+  const src = (await import('fs')).readFileSync(new URL('../src/views/analysis/timecost/Network.jsx', import.meta.url), 'utf8');
+  ok(/data-testid="tc-net-crit"/.test(src) && /onScroll=\{readView\}/.test(src) && /flushSync\(\(\) => setFull\(true\)\)/.test(src), 'Network tab: critical-only toggle, scroll-driven window, export draws everything');
 }
 
 console.log('loop detection');
