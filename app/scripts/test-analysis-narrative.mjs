@@ -3,7 +3,7 @@
 import * as E from '../src/engine/engine.js';
 import { collectFindings, MODULES } from '../src/analysis/reports/collect.js';
 import { createStore } from '../src/projects/store.js';
-import { narrativeRecord, toNarrative, checkNarrative, citation, narrativeStore, NARRATIVE_KIND, LOCKED } from '../src/analysis/reports/narrativeStore.js';
+import { narrativeRecord, toNarrative, checkNarrative, citation, narrativeStore, NARRATIVE_KIND, LOCKED, narrativeBanners } from '../src/analysis/reports/narrativeStore.js';
 import { facts, traced, trace, narrative, slipAttribution, simFacts, exposureShare } from '../src/analysis/reports/pack.js';
 
 let fails = 0;
@@ -103,6 +103,19 @@ const n0 = narrative(p2, meta, F, null, c1);
 ok(n0.sections[2].lines.some(l => l.cite === 'Monte Carlo · Update 2') && !n0.sections[2].lines.some(l => l.cite === 'Risk · not run'), 'saved run replaces "simulation not run" in the narrative');
 ok(n0.sections[1].lines.some(l => /^TIA 1: 2 delay events add \+4 wd/.test(l.text)), 'TIA finding lands in Progress and slip');
 ok(!narrative(p2, meta, F, s1, c1).sections[2].lines.some(l => /^Monte Carlo/.test(l.cite)), 'a live simulation wins over the saved run');
+
+console.log('T-60-03 review, issue and stale-source banners');
+const kinds = (x) => x.map(b => b.kind).join();
+ok(kinds(narrativeBanners(null)) === 'review' && kinds(narrativeBanners({ ...rec, status: 'draft' })) === 'review', 'a draft (saved or not) shows the review banner');
+ok(kinds(narrativeBanners({ ...rec, status: 'discarded' })) === '', 'a discarded draft shows none');
+const rv = { ...rec, status: 'reviewed', reviewedAt: '2026-09-29T11:00:00Z' };
+ok(kinds(narrativeBanners(rv, { ranAt: { 'Monte Carlo': '2026-09-29T09:00:00Z' }, live: toNarrative(rv) })) === '', 'reviewed, sources older, text unchanged → no banner');
+const st1 = narrativeBanners(rv, { ranAt: { 'Monte Carlo': '2026-09-29T13:00:00Z', TIA: '2026-09-29T07:00:00Z' } });
+ok(kinds(st1) === 'stale' && st1[0].sources.join() === 'Monte Carlo', 'a module re-run after review → stale banner naming it');
+const liveChanged = { ...toNarrative(rv), sections: toNarrative(rv).sections.map((x, i) => (i ? x : { ...x, lines: [{ text: 'changed', cite: 'Quality · Update 2' }] })) };
+ok(narrativeBanners(rv, { live: liveChanged })[0].sources.join() === 'schedule', 'live draft differs from the reviewed text → stale: the schedule');
+const is1 = narrativeBanners({ ...rv, status: 'issued', issuedAt: '2026-09-29T12:00:00Z', issuedBy: 'enrico' }, { ranAt: { TIA: '2026-09-30T08:00:00Z' } });
+ok(kinds(is1) === 'issued,stale' && is1[0].by === 'enrico', 'issued shows the issue banner, plus stale when a source moved on');
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);

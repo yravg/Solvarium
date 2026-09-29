@@ -4,7 +4,7 @@ import { useReport } from './useReport.js';
 import { PACKS, execHtml, dcmaMd, workbook, riskHtml, trace as traceOf, svgOf } from '../../../analysis/reports/pack.js';
 import { answerAnalysis } from '../../../agent/analysisTools.js';
 import { latestCutoff } from '../../../projects/store.js';
-import { narrativeStore, narrativeRecord, toNarrative } from '../../../analysis/reports/narrativeStore.js';
+import { narrativeStore, narrativeRecord, toNarrative, narrativeBanners } from '../../../analysis/reports/narrativeStore.js';
 import { fmtDmyHm } from '../../../analysis/reports/plan.js';
 import { crashSlopes } from '../../../analysis/timecost/model.js';
 import { tr } from '../../../i18n/index.js';
@@ -144,13 +144,25 @@ function NarrativePanel({ ctx, R }) {
     if (ns) return write(() => ns.review(draftRec()), tr('reports.narrative_marked_reviewed'));
     const d = new Date(); const p2 = n => String(n).padStart(2, '0'); set({ reviewed: { rev, at: p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) } }); ctx.toast(tr('reports.narrative_marked_reviewed'));
   };
-  const onIssue = () => (ns ? write(() => ns.issue(), tr('reports.narrative_issued')) : ctx.toast(tr('reports.demo_open_your_own_project_to_generate')));
+  const onIssue = () => (ns ? write(() => ns.issue(), tr('reports.narrative_issued')) : set({ issuedDemo: rev }));
+  // Demo: mock states — reviewed shows a stale Monte Carlo source, Issue locks the mock narrative.
+  const banners = ns ? narrativeBanners(rec, { ranAt: R.collected ? R.collected.ranAt : {}, live: R.nar })
+    : discarded ? [] : b.issuedDemo === rev ? [{ kind: 'issued', at: reviewed ? reviewed.at : '', by: 'planner' }, { kind: 'stale', sources: ['Monte Carlo'] }]
+    : reviewed ? [{ kind: 'stale', sources: ['Monte Carlo'] }] : [{ kind: 'review' }];
+  const issuedNow = issued || (!ns && b.issuedDemo === rev ? { at: reviewed ? reviewed.at : '' } : null);
   const openTrace = (id) => { set({ traceId: id }); };
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
       <Head label={tr('reports.draft_narrative')} cap={tr('reports.executive_summary', { rev })}>
-        {issued ? <Tag kind="ok">{tr('reports.issued_at', { at: issued.at })}</Tag> : reviewed ? <Tag kind="ok">{tr('reports.reviewed', { at: reviewed.at })}</Tag> : <Tag kind="warn">{tr('reports.review_before_issue')}</Tag>}
+        {issuedNow ? <Tag kind="ok">{tr('reports.issued_at', { at: issuedNow.at })}</Tag> : reviewed ? <Tag kind="ok">{tr('reports.reviewed', { at: reviewed.at })}</Tag> : <Tag kind="warn">{tr('reports.review_before_issue')}</Tag>}
       </Head>
+      {banners.map(bn => (
+        <div key={bn.kind} data-testid={'banner-' + bn.kind} style={{ margin: '8px 16px 0', padding: '6px 10px', borderRadius: 6, fontSize: 11.5, lineHeight: 1.45,
+          border: '1px solid ' + (bn.kind === 'issued' ? '#B9D7C4' : bn.kind === 'stale' ? '#EDB9A9' : '#E4CD98'), background: bn.kind === 'issued' ? '#E6F2EA' : bn.kind === 'stale' ? '#FBE9E2' : '#FBF1DA', color: '#3E4B41' }}>
+          {bn.kind === 'review' ? tr('reports.banner_review') : bn.kind === 'issued' ? tr('reports.banner_issued', { at: bn.at && bn.at.includes('T') ? fmtDmyHm(Date.parse(bn.at)) : bn.at, by: bn.by || '' })
+            : tr('reports.banner_stale', { sources: bn.sources.map(x => (x === 'schedule' ? tr('reports.the_schedule') : x)).join(', ') })}
+        </div>
+      ))}
       {discarded || !nar ? (
         <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
           <span className="cap">{nar ? tr('reports.draft_discarded') : tr('reports.the_schedule_does_not_solve', { error: R.error })}</span>
@@ -182,7 +194,7 @@ function NarrativePanel({ ctx, R }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 16px 12px' }}>
         <span style={{ fontSize: 10.5, color: 'var(--muted)' }}>{tr('reports.model_rewrite_keeps_every_citation')}</span>
         <div style={{ flexGrow: 1 }} />
-        {issued ? <span className="mono" style={{ fontSize: 10.5, color: 'var(--muted)' }} data-testid="narrative-locked">{tr('reports.issued_and_locked')}</span> : <>
+        {issuedNow ? <span className="mono" style={{ fontSize: 10.5, color: 'var(--muted)' }} data-testid="narrative-locked">{tr('reports.issued_and_locked')}</span> : <>
           <button className="btn ghost sm" type="button" onClick={onDiscard}>{tr('reports.discard')}</button>
           <button className="btn sm" type="button" onClick={() => ctx.toast(tr('reports.model_rewrite_is_not_connected_yet_the'))}>{tr('reports.rewrite_with_model')}</button>
           {reviewed ? <button className="btn primary sm" type="button" data-testid="narrative-issue" onClick={onIssue}>{tr('reports.issue')}</button>
