@@ -162,3 +162,22 @@ export function sourceKey(project, rev = '') {
   for (let i = 0; i < txt.length; i++) { h ^= txt.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
   return h.toString(16);
 }
+
+// T-39-04 stored shape: a written cleanse draft keeps its proposals and change log as Projects-store records
+// on the draft version, so the decisions survive a reload and travel with the version.
+//   cleanse.proposal  { id (proposal id), rule, title, detail, change, gain, status: pending|accepted|rejected, at, source }
+//   cleanse.log       { id (1..n), proposal, rule, act, before, after, by, at, source }
+//   source = { rev, key (sourceKey fingerprint), version (source version id) }
+export const CLEANSE_KINDS = { proposal: 'cleanse.proposal', log: 'cleanse.log' };
+export function cleanseRecords(props, decisions, log, source) {
+  const d = id => decisions[id] || {};
+  return {
+    proposals: props.map(p => ({ id: p.id, rule: p.rule, title: p.title, detail: p.detail, change: p.change, gain: p.gain ?? null, status: d(p.id).st || 'pending', at: d(p.id).at || '', source })),
+    log: log.map((l, i) => ({ id: i + 1, proposal: l.pid, rule: l.rule, act: l.id, before: l.before, after: l.after, by: l.by || 'you', at: d(l.pid).at || '', source })),
+  };
+}
+export function saveCleanseRecords(api, cid, recs) {
+  for (const r of recs.proposals) api.saveRecord(cid, CLEANSE_KINDS.proposal, r);
+  for (const r of recs.log) api.saveRecord(cid, CLEANSE_KINDS.log, r);
+  return recs;
+}
