@@ -3,7 +3,7 @@
 // remaining duration, data date). No logic, duration, constraint or option revisions from B.
 // A* is rescheduled with A's options; progress = A* − A, revision = B − A*, both in working days
 // on B's calendar, so progress + revision = total to the day.
-import { prep, cloneProject, daysBetweenIso, finishIso, wdDiff, finishActivity, milestoneIds, optionsOf, progressMode } from './rev.js';
+import { prep, cloneProject, daysBetweenIso, dataDateIso, finishIso, wdDiff, finishActivity, milestoneIds, optionsOf, progressMode } from './rev.js';
 import { matchActivities } from './diff.js';
 
 export const MIP_HALFSTEP = 'MIP 3.4';
@@ -38,4 +38,21 @@ export function halfStep(A0, B0, ids) {
   const oA = optionsOf(A), oB = optionsOf(B);
   return { mip: MIP_HALFSTEP, note: RESPONSIBILITY_NOTE, A, S, B, rows, finish: rows.find(r => r.finish) || null,
     optionsChanged: oA && oB && progressMode(oA) !== progressMode(oB) ? [progressMode(oA), progressMode(oB)] : null };
+}
+
+// T-33-04 · Can this Baseline → Current pair be half-stepped? → { ok, errors: [{ code, msg }] } in pick order.
+// A revision's project is r.projectId, else r.project.key. Messages name the dates, e.g.
+// 'Current data date (12 Aug 2026) is earlier than Baseline (19 Aug 2026)'.
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const longDate = (iso) => (iso ? +iso.slice(8, 10) + ' ' + MON[+iso.slice(5, 7) - 1] + ' ' + iso.slice(0, 4) : '—');
+export function validatePair(A0, B0) {
+  if (!A0 || !B0) return { ok: false, errors: [{ code: 'missing', msg: 'Pick a Baseline update and a Current update.' }] };
+  const errors = [], pid = (r) => r.projectId ?? (r.project && r.project.key) ?? null;
+  const pa = pid(A0), pb = pid(B0);
+  if (pa != null && pb != null && pa !== pb) errors.push({ code: 'project', msg: 'The two updates belong to different projects.' });
+  const A = prep(A0), B = prep(B0), da = dataDateIso(A), db = dataDateIso(B);
+  if (da === db) errors.push({ code: 'same-date', msg: `Both updates have the same data date (${longDate(da)}).` });
+  else if (db < da) errors.push({ code: 'reversed', msg: `Current data date (${longDate(db)}) is earlier than Baseline (${longDate(da)})` });
+  if (!A.project.activities.some(a => B.byId.has(a.id))) errors.push({ code: 'no-shared', msg: 'The two updates share no activity IDs.' });
+  return { ok: !errors.length, errors };
 }
