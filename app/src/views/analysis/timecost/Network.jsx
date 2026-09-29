@@ -8,6 +8,7 @@ import { useCrash } from './useCrash.js';
 import Playback, { playDay } from './Playback.jsx';
 import { progressAt } from '../../../analysis/timecost/playback.js';
 import { tr } from '../../../i18n/index.js';
+import { loopBlock } from '../../../analysis/quality/integrity.js';
 
 // Time–Cost · Network (F22): time-scaled logic network, activity-on-node by default, AOA toggle.
 // Shows the current crash state; the selection lives in ctx.an.timecost.sel so it survives AON ⇄ AOA and tab switches.
@@ -27,8 +28,10 @@ function useNet(ctx, C, only) {
     const xs = proj.activities.flatMap(a => [res.S[a.id], res.F[a.id]]);
     const t0 = Math.min(p.dataDate | 0, ...xs), t1 = Math.max(...xs, t0 + 1);
     const PX = only ? Math.max(4, 470 / (t1 - t0 + 2)) : Math.max(12, Math.min(26, 1400 / (t1 - t0 + 2)));
-    return { proj, res, drv, PX, t0, t1, on: aon(proj, res, drv, Math.ceil((only ? 38 : 44) / PX)), oa: aoa(proj, res, drv), total: p.activities.length };
-  }, [cur, model, only]);
+    // T-43-12 · red = the Gantt's critical path until a crash step changes durations, then the driving path to the end
+    const crit = !only && !ctx.isDemo && !Object.keys(cur.cuts).length && ctx.cpm && ctx.cpm.critical ? ctx.cpm.critical : drv;
+    return { proj, res, drv, PX, t0, t1, on: aon(proj, res, crit, Math.ceil((only ? 38 : 44) / PX)), oa: aoa(proj, res, crit), total: p.activities.length };
+  }, [cur, model, only, ctx.cpm, ctx.isDemo]);
 }
 
 function Graph({ ctx, net, mode, height, compact, day0, play }) {
@@ -57,6 +60,7 @@ function Graph({ ctx, net, mode, height, compact, day0, play }) {
     for (const a of oa.arrows) if (!evLane.has(a.from)) evLane.set(a.from, lane.get(a.id));
     for (const a of oa.arrows) if (!evLane.has(a.to)) evLane.set(a.to, lane.get(a.id));
     for (const e of oa.events) if (!evLane.has(e.n)) evLane.set(e.n, 0);
+    const dur = new Map(proj.activities.map(a => [a.id, a.dur]));
     const ev = new Map(oa.events.map(e => [e.n, { x: x(Math.max(t0, e.t)), y: y(evLane.get(e.n)) }]));
     const path = (a, b) => (Math.abs(a.y - b.y) < 1 ? `M${a.x + 10},${a.y} L${b.x - 11},${b.y}` : `M${a.x},${a.y + (b.y > a.y ? 10 : -10)} L${a.x},${b.y} L${b.x - 11},${b.y}`);
     return (
@@ -70,7 +74,7 @@ function Graph({ ctx, net, mode, height, compact, day0, play }) {
             <g key={a.id} onClick={() => pick(a.id)} style={{ cursor: 'pointer' }} data-arrow={a.id}>
               <path d={path(A, B)} fill="none" stroke="transparent" strokeWidth="10" />
               <path d={path(A, B)} fill="none" stroke={c} strokeWidth={s ? 4 : 2} markerEnd={a.crit ? 'url(#ar-r)' : 'url(#ar-k)'} style={s ? { filter: 'drop-shadow(0 0 3px rgba(217,72,43,.5))' } : null} />
-              <text x={(Math.min(A.x, B.x) + B.x) / 2 + (Math.abs(A.y - B.y) < 1 ? 0 : 6)} y={B.y - 6} fontSize="9.5" textAnchor="middle" fill={a.crit ? '#B23A20' : '#3E4B41'} fontWeight={s ? 700 : 400}>{a.id}{!compact && Math.abs(B.x - A.x) > 150 ? ' ' + short(a.name) : ''}</text><title>{a.id + " " + a.name}</title>
+              <text x={(Math.min(A.x, B.x) + B.x) / 2 + (Math.abs(A.y - B.y) < 1 ? 0 : 6)} y={B.y - 6} fontSize="9.5" textAnchor="middle" fill={a.crit ? '#B23A20' : '#3E4B41'} fontWeight={s ? 700 : 400}>{a.id} {dur.get(a.id)}d{!compact && Math.abs(B.x - A.x) > 150 ? ' ' + short(a.name) : ''}</text><title>{a.id + " " + a.name}</title>
             </g>);
         })}
         {oa.events.map(e => { const p = ev.get(e.n); return <g key={e.n}><circle cx={p.x} cy={p.y} r="10" fill="#FBF7EE" stroke={e.n === oa.dataDateEvent ? RED : INK} strokeWidth="1.5" /><text x={p.x} y={p.y + 3.5} fontSize="9.5" fontWeight="600" textAnchor="middle" fill={INK}>{e.n}</text></g>; })}
@@ -160,8 +164,16 @@ export default function Network({ ctx }) {
   const a = sel && net.proj.activities.find(x => x.id === sel);
   const res = net.res;
   const crashed = Object.keys(C.cur.cuts).length;
+  if (!net.total) return <div style={{ padding: '10px 14px' }} data-testid="tc-network"><div className="panel" style={{ padding: 14 }} data-testid="tc-net-empty"><span className="cap">{tr('timecost.net_empty')}</span></div></div>;
+  const resName = new Map((net.proj.resources || []).map(r => [r.id, r.name || r.id]));
+  const crew = a ? Object.entries(a.req || {}).filter(([, n]) => n > 0).map(([r, n]) => n + '× ' + (resName.get(r) || r)).join(', ') : '';
+  const succs = a ? net.proj.activities.filter(x => (x.preds || []).some(p => p.id === a.id)).map(x => x.id).join(', ') : '';
+  // T-43-12 · a looped version: a red banner names the loop; the rest is drawn without the loop-closing link
+  const loop = ctx.project ? loopBlock(ctx.project) : null;
+  const nameOf = new Map((ctx.project ? ctx.project.activities : []).map(x => [x.id, x.name]));
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '10px 14px 12px', height: '100%', minHeight: 0, boxSizing: 'border-box' }} data-testid="tc-network">
+      {loop ? <div className="panel" style={{ padding: '8px 14px', background: '#FBE3DA', borderColor: RED, color: '#B23A20', flex: 'none', fontSize: 11.5 }} data-testid="tc-net-loop">{tr('timecost.net_loop', { loop: [...loop.ids, loop.ids[0]].map(id => id + ' ' + (nameOf.get(id) || '')).join(' → ') })}</div> : null}
       <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden', flex: '1 1 auto' }}>
         <div className="ph"><span className="lbl">{tr('timecost.logic_network')}</span><span className="cap">{tr('timecost.time_scaled_activities', { length: net.proj.activities.length, v1: mode === 'aoa' ? tr('timecost.events_dummies', { length: net.oa.events.length, length_: net.oa.dummies.length }) : on(net) + ' links', v2: crashed ? tr('timecost.current_crash_state_crashed', { crashed }) : '' })}</span><div style={{ flexGrow: 1 }} /><ModeSeg ctx={ctx} />
           <button className="btn ghost sm" type="button" title={tr('timecost.export_svg_title')} onClick={() => exportNet(box.current, 'svg', 'network-' + mode)} data-testid="tc-net-svg">{tr('timecost.export_svg')}</button>
@@ -176,6 +188,8 @@ export default function Network({ ctx }) {
           <span className="mono" style={{ fontSize: 10.5 }}>{a.status === 'Complete' ? 'complete' : 'ES ' + idxDate(C.mo.day0, res.S[a.id]) + ' · EF ' + idxDate(C.mo.day0, res.F[a.id], { finish: true })}</span>
           <span className="mono" style={{ fontSize: 10.5 }}>TF {res.TF[a.id]} d{net.drv.has(a.id) ? ' · driving' : ''}</span>
           <span className="mono" style={{ fontSize: 10.5, color: '#5C6B60' }}>{tr('timecost.preds', { v0: (a.preds || []).map(p => p.id + ((p.type || 'FS') !== 'FS' ? ' ' + p.type : '') + (p.lag ? (p.lag > 0 ? '+' : '') + p.lag : '')).join(', ') || 'none' })}</span>
+          <span className="mono" style={{ fontSize: 10.5, color: '#5C6B60' }} data-testid="tc-net-succs">{tr('timecost.succs', { v0: succs || '—' })}</span>
+          <span className="mono" style={{ fontSize: 10.5 }} data-testid="tc-net-crew">{tr('timecost.crew', { v0: crew || '—' })}</span>
           {ctx.showInGantt ? <button className="btn ghost sm" type="button" onClick={() => ctx.showInGantt([a.id], a.id)} data-testid="tc-net-gantt">{tr('timecost.show_in_gantt')}</button> : null}
           {ctx.refAgent ? <button className="btn ghost sm" type="button" title={tr('timecost.ask_agent_title', { id: a.id })} onClick={() => ctx.refAgent([a.id])} data-testid="tc-net-agent">{tr('timecost.ask_agent')}</button> : null}
           <button className="btn ghost sm" type="button" onClick={() => { ctx.setAn('timecost', { sel: null }); if (ctx.select) ctx.select(null); }}>{tr('timecost.clear')}</button>
