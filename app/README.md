@@ -14,11 +14,11 @@ npm run build      # production build in dist/
 npm run test:engine  # headless engine verification (self-tests + benchmarks)
 ```
 
-All test suites (each must stay green):
+The eleven suites CI runs (each must stay green):
 
 ```bash
 npm run test:engine     # engine self-tests, j30 optimum 43, j12051_2 replay 227 d
-npm run test:agent      # agent pipeline and the 13-check DCMA suite
+npm run test:agent      # agent pipeline, model store fallback and DCMA checks
 npm run test:timeline   # vertical timeline layout
 npm run test:xer        # P6 XER import/export round trips
 npm run test:spider     # Spider Project JSON / tab-text round trips
@@ -26,6 +26,16 @@ npm run test:xlsx       # Excel vessel-Gantt import/export
 npm run test:progress   # data date, actuals, constraints, calendar exceptions
 npm run test:projects   # Projects store API and versions
 npm run test:arcl       # ARCL solver contract and the MTS priority rule
+npm run test:agent-sessions  # chat sessions store, history buckets, time labels
+npm run test:shell      # predecessor text, P6 dates, next step, upload guard
+```
+
+`package.json` also holds area suites that CI does not run (`test:analysis`,
+`test:risks`, `test:reports`, `test:parity` and others); run them on a laptop
+when you change that area. The Playwright UI scripts need the dev server on
+:33033 and are not run in CI:
+
+```bash
 node scripts/test-projects-ui.mjs   # Playwright, dev server on :33033
 node scripts/test-io-ui.mjs         # Playwright, dev server on :33033
 ```
@@ -33,8 +43,8 @@ node scripts/test-io-ui.mjs         # Playwright, dev server on :33033
 `test:xer`, `test:xlsx` and `test-io-ui.mjs` also check real P6 and Excel files.
 They read them from `AIRL_P6_DIR` and skip any file that is missing. Those files
 are never copied into the repository. `test:spider` uses the demos committed in
-`public/uploads/spider-demo/`. CI (`../.github/workflows/test.yml`) runs all
-nine suites and the build.
+`public/uploads/spider-demo/`. CI (`../.github/workflows/test.yml`) runs the
+eleven suites and the build.
 
 `node scripts/build-singlefile.mjs ../airl-engine-singlefile.html` (after
 `npm run build`) writes a self-contained single-file build.
@@ -93,9 +103,10 @@ The layout targets a desktop viewport (min-width 1340px).
 - **Projects tab** (`src/projects/`): a local-first project store in
   localStorage. It has My projects, Templates and Demos shelves, a navigator,
   typed-code delete, and versions (`Update N`, one per data date; saving a
-  version clones forward and never overwrites). A local library shelf appears
-  only when `public/data/manifest.json` exists. That folder is gitignored
-  because it holds client schedules.
+  version clones forward and never overwrites). The Project folders shelf
+  comes from the dev-server plugin `library.mjs`, which lists the folders named
+  in `library.local.json` (gitignored); a static or single-file build has no
+  `/api`, so the shelf is hidden there.
 - **Import and export**: P6 `.xer` (calendars, exceptions, constraints, data
   date and actuals, LOE), Spider Project JSON and tab text, Excel vessel-Gantt
   `.xlsx`/`.xlsm`, and PSPLIB `.sm`. See `src/io/README-*.md`.
