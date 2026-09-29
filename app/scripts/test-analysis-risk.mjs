@@ -146,6 +146,8 @@ export { isStale, projectChanged, cancelRun, saveInputs, savedInputs, riskState 
 export { default as DataTab } from ${norm(join(here, '../src/views/DataTab.jsx'))};
 export { ImportReview } from ${norm(join(here, '../src/views/analysis/risk/Inputs.jsx'))};
 export { SsiTornado, EventTornado } from ${norm(join(here, '../src/views/analysis/risk/Results.jsx'))};
+export { critSource, critBar, critColor, CritPanel } from ${norm(join(here, '../src/views/GanttCrit.jsx'))};
+export { default as GanttTab } from ${norm(join(here, '../src/views/GanttTab.jsx'))};
 export { uncertaintyToWorkbook, readUncertaintyWorkbook } from ${norm(join(here, '../src/io/xlsxGantt.js'))};`);
 const out = join(tmp, 'bundle.mjs');
 let M = null;
@@ -490,6 +492,31 @@ console.log('F27 results store after a reload (T-48-10)');
     'after a reload the Results screen shows the stored run of the open version (no session result)');
   ok(/300/.test(txt(fresh)) && /2026-09-30 08:15/.test(txt(fresh)) && p80 > 0, 'stored run lists iterations, run time and P-values from the results store');
   ok(old.includes('data-testid="risk-out-of-date"') && old.includes('risk-saved-run'), 'a stored run whose schedule changed stays visible under the out-of-date banner'); }
+
+console.log('F28 Gantt criticality colour mode (T-49-02/10)');
+{ const calls = []; let an = { risk: { result: real } };
+  const gctx = (a, key = 'custom') => makeAnalysisContext({ tab: 'gantt', subState: {}, go: (t, s2) => calls.push('go:' + t + '/' + s2), v: {}, E: null, project: P, cpm: solveCPM(P), datasetKey: key, realMeta: { name: 'Crit', rev: 'rev 07' }, an: a,
+    setAn: (k, patch) => { an = { ...an, [k]: { ...an[k], ...patch } }; }, toast: () => {}, select: id => calls.push('select:' + id), showInGantt: ids => calls.push('gantt:' + ids.length) });
+  const src = M.critSource(gctx(an)), id0 = Object.keys(real.crit).sort((a, b) => real.crit[b] - real.crit[a])[0];
+  ok(src && src.iterations === 300 && src.crit.index[id0] === real.crit[id0] && !src.stale, 'colour source is the session run: index per activity and iteration count');
+  ok(M.critColor(0) === 'rgb(201,195,181)' && M.critColor(1) === 'rgb(217,72,43)' && M.critColor(0.5) !== M.critColor(0.9), 'bars shade from grey at 0 % to red at 100 %');
+  const r0 = { aid: id0, isAct: true, tip: id0 + ' — x', barStyle: 'left:4px; width:20px; background:#2F5347;', msStyle: 'display:none;' }, b = M.critBar(r0, src);
+  ok(b.barStyle.startsWith(r0.barStyle) && b.barStyle.endsWith('background:' + M.critColor(real.crit[id0]) + ';') && b.tip.includes(Math.round(real.crit[id0] * 100) + '%') && b.tip.includes('300 iterations'), 'colour mode keeps the bar geometry, repaints it and the tooltip gives the percentage and iterations (' + b.tip + ')');
+  const dim = M.critBar(r0, { ...src, stale: true });
+  ok(dim.barStyle.includes('opacity:.45'), 'out-of-date run dims the colours');
+  const v = { gtActMode: true, gtRows: [{ ...r0, key: id0, id: id0, name: 'x', h: 24, fs: 11 }], gtLegend: [{ key: 'a', label: 'activity', swatch: '' }], gtModeChips: [], gtZoomChips: [], gtHeadCols: [], gtMonths: [], gtT2: [], gtBands: [], gtVLines: [], gtSum: {}, gtLinks: [], gtResRows: [], gtLinksToggle: () => {} };
+  const off = M.renderToString(M.createElement(M.GanttTab, { v, ctx: gctx({ risk: { result: real } }) }));
+  const on = M.renderToString(M.createElement(M.GanttTab, { v, ctx: gctx({ risk: { result: real, ganttColor: 'crit' } }) }));
+  ok(off.includes('gantt-crit-toggle') && !off.includes('gantt-crit-panel') && off.includes('#2F5347') && !on.includes('background:#2F5347') && on.includes('gantt-crit-panel') && txt(on).includes('Criticality index 0 → 100 %'), 'toggle switches the Gantt to criticality colours with the panel and gradient legend; off restores the normal fill');
+  const panel = txt(on);
+  ok(panel.includes('Near-critical activities') && panel.includes('Driving paths') && panel.includes('Merge bias') && panel.includes('CPM · resources unconstrained'), 'panel lists near-critical activities, driving paths and merge-bias points');
+  const fake = { iterations: 500, rc: true, stale: true, crit: { index: { [id0]: 0.4 }, merges: [], paths: [{ acts: [id0, 'A24'], share: 0.3, tf: 4 }, { acts: ['A25'], share: 0.05, tf: 2 }] } };
+  const fk = M.renderToString(M.createElement(M.CritPanel, { ctx: gctx({ risk: {} }), src: fake }));
+  ok(txt(fk).includes('Hidden critical · +4 wd') && (fk.match(/crit-hidden/g) || []).length === 1 && fk.includes('gantt-crit-stale') && txt(fk).includes('Resource-constrained · AIRL'), 'path over the 10 % threshold with float is Hidden critical with its float; RC header and out-of-date banner show');
+  const none = M.renderToString(M.createElement(M.CritPanel, { ctx: gctx({ risk: {} }, 'nosim'), src: M.critSource(gctx({ risk: {} }, 'nosim')) }));
+  ok(txt(none).includes('No simulation yet') && none.includes('gantt-crit-run'), 'no run for the open version: No simulation yet and Run simulation button');
+  const noneOn = M.renderToString(M.createElement(M.GanttTab, { v, ctx: gctx({ risk: { ganttColor: 'crit' } }, 'nosim') }));
+  ok(noneOn.includes('#2F5347') && noneOn.includes('gantt-crit-run'), 'without a run the bars keep their normal fill (no criticality colours)'); }
 
 console.log('F27 tornado clicks (T-48-11)');
 { const calls = []; let an = { risk: { result: real } };
