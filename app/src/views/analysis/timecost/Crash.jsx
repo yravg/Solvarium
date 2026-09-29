@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { wdBetween } from '../../../engine/engine.js';
-import { idxDate, dateIdx, k, replay, listScenarios, saveScenario, scenarioRecord, logRows } from '../../../analysis/timecost/model.js';
+import { idxDate, dateIdx, k, replay, listScenarios, saveScenario, scenarioRecord, logRows, crashEdits } from '../../../analysis/timecost/model.js';
 import { crashModel } from '../../../analysis/timecost/crash.js';
 import { priceProject, ldAvoided } from '../../../analysis/timecost/costs.js';
 import { useCrash } from './useCrash.js';
@@ -59,6 +59,14 @@ export default function Crash({ ctx }) {
       ctx.toast && ctx.toast(tr('timecost.saved_scenario', { name: sc.name }));
     } catch (e) { ctx.toast && ctx.toast(tr('timecost.scenario_not_saved', { message: e.message })); }
   };
+  // T-40-10 · Send to review: the chosen step's cuts become a pending agent proposal; the schedule changes only on Accept
+  const sendReview = () => {
+    const edits = crashEdits(mo.project, cur.cuts);
+    const summary = tr('timecost.crash_proposal', { wd: now.wd, n: edits.length, ids: edits.map(e => e.activityId).join(', ') });
+    const sent = !!(ctx.proposeEdits && ctx.proposeEdits({ summary, edits, kind: 'set_duration', scenarioName: tr('timecost.crash_proposal_name', { wd: now.wd }) }));
+    if (sent && ctx.pushUpdate) ctx.pushUpdate('proposal', tr('timecost.crash_review_update'), summary);
+    ctx.toast && ctx.toast(sent ? tr('timecost.crash_proposal_sent') : tr('timecost.crash_proposal_unavailable'));
+  };
   const empty = emptyReason({ coverage: model.coverage, applied: applied.length, projected: projected.length, hard, demo: placeholder || ctx.isDemo });
   const openSc = (sc) => {
     const price = priceProject(mo.project, mo.cpm, sc.inputs, null);
@@ -102,6 +110,7 @@ export default function Crash({ ctx }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span className="mono" style={{ width: 270, fontSize: 9, lineHeight: 1.3, color: '#8A8264', textAlign: 'right' }}>{tr('timecost.set_in_project_setup_by_the_planner')}</span>
             {scenarios.length > 0 && <button className="btn sm" type="button" onClick={() => setScOpen(o => !o)}>{tr('timecost.scenarios', { length: scenarios.length })}</button>}
+            <button className="btn sm" type="button" disabled={now.step === 0 || !!ctx.isDemo || !ctx.proposeEdits} title={ctx.proposeEdits ? tr('timecost.send_to_review_title') : tr('timecost.crash_proposal_unavailable')} onClick={sendReview} data-testid="tc-send-review">{tr('timecost.send_to_review')}</button>
             <button className="btn primary" type="button" onClick={openSave} data-testid="tc-save-scenario">{tr('timecost.save_as_scenario')}</button>
           </div>
           {naming != null && (

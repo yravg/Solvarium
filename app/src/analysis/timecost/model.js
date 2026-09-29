@@ -166,3 +166,11 @@ export function contractImportPreview(current, incoming) {
   for (const r of rows) counts[r.status]++;
   return { rows, counts };
 }
+
+// T-40-10 · a crash state's cuts ({ id: working days }) as agent duration edits (Accept applies them).
+// An in-progress activity loses the cut from its duration, which shortens its remaining work by the same days.
+export function crashEdits(project, cuts) {
+  const map = new Map(project.activities.map(a => [a.id, a]));
+  return Object.entries(cuts || {}).filter(([id, c]) => c > 0 && map.has(id))
+    .map(([id, c]) => { const a = map.get(id); return { activityId: id, activityName: a.name, field: 'duration', before: a.dur, after: Math.max(0, a.dur - c) }; });
+}
