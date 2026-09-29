@@ -247,3 +247,18 @@ export async function generate({ E, answers, lang, chat = null, modelId = '', se
   }
   return { spec, ...checkSpec(E, spec, a, today), source };
 }
+
+/**
+ * Open a checked result (T-61-14): mode 'new' creates a project tagged ai_built (its creation date),
+ * 'version' adds a version to the open one (cutoffId). → { projectId, cutoffId, undo } where undo()
+ * removes exactly what was added. A result with problems is refused.
+ */
+export async function openBuilt(store, res, mode, { cutoffId = null, today } = {}) {
+  if (!res || !res.project || (res.problems || []).length) throw new Error('The schedule has problems and cannot be opened');
+  if (mode === 'version') {
+    const c = await store.saveVersion(cutoffId, { project: res.project, startDate: res.startDate, notes: 'Built with AI' });
+    return { projectId: c.project_id, cutoffId: c.id, undo: () => store.deleteCutoff(c.id) };
+  }
+  const p = await store.createProject({ project: res.project, code: 'AI', name: res.project.name, startDate: res.startDate, ai_built: today });
+  return { projectId: p.id, cutoffId: p.cutoffs[0].id, undo: () => store.deleteProject(p.id, p.code, { allowLast: true }) };
+}

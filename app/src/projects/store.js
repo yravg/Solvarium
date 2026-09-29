@@ -210,7 +210,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
         name: body.name || (clone ? entry.name + ' copy' : entry.key === 'blank' && !body.project ? 'New project' : payload.name || 'Imported project'),
         location: body.location ?? (entry.location || ''), industry: body.industry ?? entry.industry, contract_no: body.contract_no || '',
         kind: clone ? 'demo' : 'my', notes: body.notes || '', cutoffs: [], updated_at: now(),
-        ...(identity ? { identity } : {}), archived_at: null,
+        ...(identity ? { identity } : {}), ...(body.ai_built ? { ai_built: String(body.ai_built) } : {}), archived_at: null,
       };
       db.projects.push(p);
       addCutoff(db, p, { label: versionLabel(1), cutoff_date: body.cutoff_date || isoToday(), ver: 1 }, payload, body.startDate);
@@ -229,11 +229,12 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       p.updated_at = now(); write(db); return p;
     },
     // DELETE /api/projects/:id { code } — typed-code match, never catalog, never the last `my` project; audited.
-    async deleteProject(id, code) {
+    // allowLast: the AI builder's Undo may remove the project it just created even when it is the only one.
+    async deleteProject(id, code, { allowLast = false } = {}) {
       const db = read(); const p = find(db, id);
       if (p.kind === 'catalog') fail('Catalog projects cannot be deleted');
       if (String(code || '').trim().toUpperCase() !== p.code) fail('Confirmation code does not match');
-      if (p.kind === 'my' && db.projects.filter(x => x.kind === 'my').length <= 1) fail('Cannot delete the last remaining project');
+      if (!allowLast && p.kind === 'my' && db.projects.filter(x => x.kind === 'my').length <= 1) fail('Cannot delete the last remaining project');
       for (const c of p.cutoffs) { st.removeItem(pkey(c.id)); st.removeItem(rkey(c.id)); }
       db.projects = db.projects.filter(x => x.id !== id);
       db.audit = [...(db.audit || []), { at: now(), action: 'delete', code: p.code, name: p.name }].slice(-200);
@@ -304,6 +305,14 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
         fail('Storage is full: ' + c.label + ' was not written and ' + src.label + ' is unchanged. Delete old versions or export a project, then try again. (' + (e && e.name || 'error') + ')');
       }
       return c;
+    },
+    // Remove one version (never the only one) with its payload and records: the AI builder's Undo.
+    async deleteCutoff(cid) {
+      const db = read(); const [p] = findCut(db, cid); writable(p);
+      if (p.cutoffs.length <= 1) fail('Cannot delete the only version');
+      p.cutoffs = p.cutoffs.filter(x => x.id !== cid);
+      st.removeItem(pkey(cid)); st.removeItem(rkey(cid));
+      p.updated_at = now(); write(db); return true;
     },
     // Payload of one version → { project (engine-ready), startDate }
     async loadVersion(cid) {

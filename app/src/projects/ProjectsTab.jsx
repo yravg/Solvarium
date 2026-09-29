@@ -130,6 +130,7 @@ function SavedCard({ p, pv, demo }) {
       </div>
       <div className="project-meta">{acts} activities · {p.cutoffs.length} version{p.cutoffs.length === 1 ? '' : 's'} · {last ? last.label + ' ' + fmtDate(last.cutoff_date) : 'no version'}</div>
       {second ? <div className="project-meta">{second}</div> : null}
+      {p.ai_built ? <div className="project-meta" data-testid={'ai-built-' + p.code}><span className="project-chip">{tr('builder.tag')}</span> {fmtDate(p.ai_built)}</div> : null}
       <div className="project-card-foot">
         <span>edited {ago(p.updated_at)}</span>
         <span className="links">

@@ -21,6 +21,7 @@ import {
 } from './agent/wording.js';
 import Header from './views/Header.jsx';
 import AgentTab from './views/AgentTab.jsx';
+import { openBuilt, trIn } from './agent/scheduleBuilder.js';
 import ModelSetupTab from './views/ModelSetupTab.jsx';
 import KpiStrip from './views/KpiStrip.jsx';
 import SimulateTab from './views/SimulateTab.jsx';
@@ -628,8 +629,27 @@ export default class App extends React.Component {
       chat: ready ? (system, messages) => this.modelStore.chat(prov.id, prov.model, system, messages) : null,
       modelName: ready ? prov.name + ' · ' + prov.model : '',
       templates: CATALOG.filter(c => c.shelf === 'templates').map(c => ({ key: c.key, label: c.name, onClick: () => { this.setState({ tab: 'projects' }); this.projCreateFrom(c.key); } })),
+      canVersion: !!this.projActive(),
+      onOpen: this.builderOpen,
     };
   }
+  // T-61-14: open on the Gantt tab; Undo (10 s) removes the project or version and returns to the previous screen.
+  builderOpen = async (res, mode, lang) => {
+    const a = this.projActive(), prevTab = this.state.tab, prevDs = this.state.datasetKey;
+    const r = await openBuilt(this.projApi, res, mode, { cutoffId: a && a.cutoff.id, today: new Date().toISOString().slice(0, 10) });
+    const rows = await this.projLoad();
+    if (!(await this.projOpen(rows.find(p => p.id === r.projectId), r.cutoffId))) throw new Error(this.state.projUi.error || 'Open failed');
+    this.setState(s => ({ tab: 'gantt', tour: -1, gantt: { ...(s.gantt || {}), view: 'act' } }));
+    this._undo = { label: 'AI build', run: async () => {
+      await r.undo();
+      const back = await this.projLoad();
+      const prev = a && back.find(p => p.id === a.project.id);
+      if (prev) await this.projOpen(prev, a.cutoff.id);
+      else { this._custom = null; this.setState({ customName: null, customKind: null }); this.initDataset(prevDs === 'custom' ? 'construction' : prevDs, false); }
+      this.setState({ tab: prevTab });
+    } };
+    this.toastUndo(trIn(lang, 'builder.opened', { name: res.project.name }), 10000);
+  };
   async projFromImport(kind, name, project, meta) {
     const c = this._custom;
     const base = String(name).replace(/\.[^.]*$/, '');
@@ -863,13 +883,14 @@ export default class App extends React.Component {
       display: this.state.display, before: this.span(this.curSchedule()),
     };
   }
-  toastUndo(text) {
+  toastUndo(text, ms = 8000) {
     clearTimeout(this._toastT);
     this.setState({ toast: text });
-    this._toastT = setTimeout(() => this.setState({ toast: null }), 8000);
+    this._toastT = setTimeout(() => this.setState({ toast: null }), ms);
   }
   undo = () => {
     const u = this._undo; if (!u) return;
+    if (u.run) { this._undo = null; clearTimeout(this._toastT); this.setState({ toast: null }); u.run().catch(e => this.projErr(e)); return; } // AI builder open
     this.stopLoop(); this._opt = null; this._undo = null; // stop a running search before restoring
     Object.assign(this, { project: u.project, baseline: u.baseline, order: u.order, orderRule: u.orderRule, leveled: u.leveled, levelEvents: u.levelEvents, changeBaseline: u.changeBaseline });
     this._dragCache = {}; this._critCache = null;
