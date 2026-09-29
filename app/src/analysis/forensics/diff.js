@@ -1,0 +1,151 @@
+// F12 · Forensic diff of two revisions (AACE 29R-03 MIP 3.3).
+// Activities match on activity code; relationships on (predecessor, successor, type).
+// An activity that disappears while one with the same name + WBS appears is a renumber, not delete + add.
+import { prep, optionsOf, progressMode, finishIso, startIso, dataDateIso, finishActivity, tfWd, wdDiff, fin, sta, sgn, isLOE } from './rev.js';
+
+export const MIP_DIFF = 'MIP 3.3';
+export const CATS = [
+  ['rollup', 'Project rollup'], ['activities', 'Activities'], ['relationships', 'Relationships'], ['calendars', 'Calendars'],
+  ['lags', 'Leads & lags'], ['general', 'General'], ['inputs', 'Inputs'], ['outputs', 'Outputs'],
+];
+export const CAT_LABEL = Object.fromEntries(CATS);
+
+// Per-field settings: shown (row appears) and compared (field is diffed at all).
+export const FIELDS = [
+  { key: 'name', cat: 'activities', label: 'Activity name' },
+  { key: 'wbs', cat: 'activities', label: 'WBS' },
+  { key: 'cal', cat: 'activities', label: 'Calendar' },
+  { key: 'kind', cat: 'activities', label: 'Activity type' },
+  { key: 'status', cat: 'activities', label: 'Status' },
+  { key: 'dur', cat: 'inputs', label: 'Original duration' },
+  { key: 'remain', cat: 'inputs', label: 'Remaining duration' },
+  { key: 'cstr', cat: 'inputs', label: 'Primary constraint' },
+  { key: 'cstr2', cat: 'inputs', label: 'Secondary constraint' },
+  { key: 'actStart', cat: 'inputs', label: 'Actual start' },
+  { key: 'actFinish', cat: 'inputs', label: 'Actual finish' },
+  { key: 'ES', cat: 'outputs', label: 'Early start' },
+  { key: 'EF', cat: 'outputs', label: 'Early finish' },
+  { key: 'TF', cat: 'outputs', label: 'Total float' },
+];
+export const defaultFieldSettings = () => Object.fromEntries(FIELDS.map(f => [f.key, { shown: true, compared: true }]));
+const HARD = new Set(['SO', 'FO', 'SNLT', 'FNLT', 'MSO', 'MFO']);
+
+const cstrTxt = (r, c) => (c && c.type ? c.type + (c.day != null && c.type !== 'ALAP' ? ' ' + (['FO', 'FNLT', 'FNET', 'MFO'].includes(c.type) ? fin : sta)(addIso(r, c.day)) : '') : '—');
+const addIso = (r, t) => { const d = new Date(Date.parse(r.startDate + 'T00:00:00Z') + t * 86400000); return d.toISOString().slice(0, 10); };
+const actIso = (r, t, finish) => (t == null ? '—' : finish ? fin(addIso(r, t - 1)) : sta(addIso(r, t)));
+
+// renumber map A-code → B-code from activities only in A / only in B with the same name + WBS
+export function matchActivities(A, B) {
+  const inB = new Set(B.project.activities.map(a => a.id)), inA = new Set(A.project.activities.map(a => a.id));
+  const onlyA = A.project.activities.filter(a => !inB.has(a.id)), onlyB = B.project.activities.filter(a => !inA.has(a.id));
+  const ren = new Map(), used = new Set();
+  for (const a of onlyA) {
+    const b = onlyB.find(x => !used.has(x.id) && x.name === a.name && (x.wbs || '') === (a.wbs || ''));
+    if (b) { ren.set(a.id, b.id); used.add(b.id); }
+  }
+  return {
+    ren,
+    deleted: onlyA.filter(a => !ren.has(a.id)).map(a => a.id),
+    added: onlyB.filter(b => !used.has(b.id)).map(b => b.id),
+    pairs: [...A.project.activities.filter(a => inB.has(a.id)).map(a => [a.id, a.id]), ...[...ren].map(([x, y]) => [x, y])],
+  };
+}
+
+export function diffRevisions(A0, B0, settings = defaultFieldSettings()) {
+  const A = prep(A0), B = prep(B0);
+  const out = [];
+  const push = (row) => out.push({ flag: null, id: '—', item: '', note: '', acts: [], ...row });
+  const on = (k) => !settings[k] || settings[k].compared !== false;
+  const la = A.label || 'A', lb = B.label || 'B';
+
+  // ---- general: data date + scheduling options
+  const ddA = dataDateIso(A), ddB = dataDateIso(B);
+  if (ddA !== ddB) push({ cat: 'general', item: 'Project', field: 'Data date', a: sta(ddA), b: sta(ddB), note: sgn(wdDiff(B, ddA, ddB)) + ' wd' });
+  const oA = optionsOf(A), oB = optionsOf(B);
+  if (oA && oB) {
+    if (progressMode(oA) !== progressMode(oB)) push({ cat: 'general', flag: 'red', item: 'Scheduling options', field: 'Progressed activities', a: progressMode(oA), b: progressMode(oB), note: 'option changed between updates' });
+    for (const k of new Set([...Object.keys(oA), ...Object.keys(oB)])) {
+      if (['retainedLogic', 'progressOverride'].includes(k) || String(oA[k]) === String(oB[k])) continue;
+      push({ cat: 'general', flag: 'red', item: 'Scheduling options', field: k, a: String(oA[k] ?? '—'), b: String(oB[k] ?? '—'), note: 'option changed between updates' });
+    }
+  }
+
+  // ---- activities: added / deleted / renumbered, then per-field
+  const m = matchActivities(A, B);
+  for (const [x, y] of m.ren) {
+    const a = A.byId.get(x);
+    push({ cat: 'activities', flag: 'renumbered', id: x + ' → ' + y, item: a.name, field: 'Activity code', a: x, b: y, note: 'same name + WBS · not delete+add', acts: [y] });
+  }
+  for (const id of m.added) { const b = B.byId.get(id); push({ cat: 'activities', id, item: b.name, field: 'Added', a: '—', b: b.dur + ' d', acts: [id] }); }
+  for (const id of m.deleted) { const a = A.byId.get(id); push({ cat: 'activities', id, item: a.name, field: 'Deleted', a: a.dur + ' d', b: '—' }); }
+  for (const [x, y] of m.pairs) {
+    const a = A.byId.get(x), b = B.byId.get(y), F = (k, cat, av, bv, note) => { if (on(k) && String(av) !== String(bv)) push({ cat, id: y, item: b.name, field: FIELDS.find(f => f.key === k).label, fkey: k, a: av, b: bv, note: note || '', acts: [y] }); };
+    F('name', 'activities', a.name, b.name);
+    F('wbs', 'activities', a.wbs || '—', b.wbs || '—');
+    F('cal', 'activities', a.cal || A.project.defaultCal, b.cal || B.project.defaultCal);
+    F('kind', 'activities', a.kind || (a.dur === 0 ? 'Milestone' : 'Task'), b.kind || (b.dur === 0 ? 'Milestone' : 'Task'));
+    F('status', 'activities', a.status || 'NotStart', b.status || 'NotStart');
+    F('dur', 'inputs', a.dur + ' d', b.dur + ' d');
+    if (a.status === 'Active' || b.status === 'Active') F('remain', 'inputs', a.remain != null ? a.remain + ' d' : '—', b.remain != null ? b.remain + ' d' : '—');
+    F('cstr', 'inputs', cstrTxt(A, a.cstr), cstrTxt(B, b.cstr), b.cstr && HARD.has(b.cstr.type) ? 'hard constraint' : '');
+    F('cstr2', 'inputs', cstrTxt(A, a.cstr2), cstrTxt(B, b.cstr2), b.cstr2 && HARD.has(b.cstr2.type) ? 'hard constraint' : '');
+    F('actStart', 'inputs', actIso(A, a.actStart), actIso(B, b.actStart));
+    F('actFinish', 'inputs', actIso(A, a.actFinish, true), actIso(B, b.actFinish, true));
+    if (isLOE(a) && isLOE(b)) continue;
+    F('ES', 'outputs', sta(startIso(A, x)), sta(startIso(B, y)));
+    const eA = finishIso(A, x), eB = finishIso(B, y);
+    if (on('EF') && eA !== eB) push({ cat: 'outputs', id: y, item: b.name, field: 'Early finish', fkey: 'EF', a: fin(eA), b: fin(eB), note: sgn(wdDiff(B, eA, eB, b.cal)) + ' wd', dir: eB > eA ? 1 : -1, acts: [y] });
+    const tA = tfWd(A, x), tB = tfWd(B, y);
+    if (on('TF') && tA !== tB) push({ cat: 'outputs', id: y, item: b.name, field: 'Total float', fkey: 'TF', a: tA == null ? '—' : tA + ' d', b: tB == null ? '—' : tB + ' d', note: tA != null && tB != null ? sgn(tB - tA) + ' wd' : '', acts: [y] });
+  }
+
+  // ---- relationships: key (pred, succ) in B's codes; type change and lag change
+  const mapA = (id) => m.ren.get(id) || id;
+  const links = (r, f) => { const s = new Map(); for (const a of r.project.activities) for (const p of a.preds || []) s.set(f(p.id) + '|' + f(a.id), { pred: f(p.id), succ: f(a.id), type: p.type || 'FS', lag: p.lag || 0 }); return s; };
+  const LA = links(A, mapA), LB = links(B, x => x);
+  const nm = (r, id) => (r.byId.get(id) || { name: id }).name;
+  for (const [k, l] of LB) {
+    const o = LA.get(k), item = nm(B, l.pred) + ' → ' + nm(B, l.succ), id = l.pred + ' → ' + l.succ, acts = [l.pred, l.succ];
+    if (!o) push({ cat: 'relationships', id, item, field: 'Added', a: '—', b: l.type + (l.lag ? ' ' + sgn(l.lag) : ''), acts });
+    else {
+      if (o.type !== l.type) push({ cat: 'relationships', id, item, field: 'Type', a: o.type, b: l.type, acts });
+      if (o.lag !== l.lag) push({ cat: 'lags', id, item, field: l.lag < 0 || o.lag < 0 ? 'Lead / lag' : 'Lag', a: o.lag + ' d', b: l.lag + ' d', acts });
+    }
+  }
+  for (const [k, l] of LA) if (!LB.has(k)) push({ cat: 'relationships', id: l.pred + ' → ' + l.succ, item: nm(A, l.pred) + ' → ' + nm(A, l.succ), field: 'Deleted', a: l.type, b: '—' });
+  for (const [k, l] of LB) { const o = LA.get(k); if (!o && l.lag) push({ cat: 'lags', id: l.pred + ' → ' + l.succ, item: nm(B, l.pred) + ' → ' + nm(B, l.succ), field: l.lag < 0 ? 'Lead' : 'Lag', a: '—', b: l.lag + ' d', acts: [l.pred, l.succ] }); }
+
+  // ---- calendars: work week and non-work days
+  const cA = A.project.calendars, cB = B.project.calendars;
+  for (const id of new Set([...Object.keys(cA), ...Object.keys(cB)])) {
+    const a = cA[id], b = cB[id];
+    if (!a || !b) { push({ cat: 'calendars', id, item: (a || b).name, field: a ? 'Deleted' : 'Added', a: a ? 'yes' : '—', b: b ? 'yes' : '—' }); continue; }
+    if (String(a.week) !== String(b.week)) push({ cat: 'calendars', id, item: b.name, field: 'Work week', a: a.week.filter(Boolean).length + ' d', b: b.week.filter(Boolean).length + ' d' });
+    const nA = (a.exceptions || []).length, nB = (b.exceptions || []).length;
+    const isoA = new Set((a.exceptions || []).map(t => addIso(A, t))), added = (b.exceptions || []).map(t => addIso(B, t)).filter(d => !isoA.has(d));
+    if (nA !== nB || added.length) push({ cat: 'calendars', id, item: b.name, field: 'Non-work days', a: String(nA), b: String(nB), note: added.length ? '+ ' + added.slice(0, 2).map(d => d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4)).join(', ') + (added.length > 2 ? ' …' : '') : '' });
+  }
+
+  // ---- project rollup
+  const fa = finishActivity(A), fb = finishActivity(B), pfA = finishIso(A, fa), pfB = finishIso(B, fb);
+  if (pfA !== pfB) push({ cat: 'rollup', item: 'Project', field: 'Finish', a: fin(pfA), b: fin(pfB), note: sgn(wdDiff(B, pfA, pfB)) + ' wd', dir: pfB > pfA ? 1 : -1, bold: true });
+  if (A.project.activities.length !== B.project.activities.length) push({ cat: 'rollup', item: 'Project', field: 'Activity count', a: String(A.project.activities.length), b: String(B.project.activities.length) });
+  if (LA.size !== LB.size) push({ cat: 'rollup', item: 'Project', field: 'Relationship count', a: String(LA.size), b: String(LB.size) });
+
+  const shown = out.filter(r => !r.fkey || !settings[r.fkey] || settings[r.fkey].shown !== false);
+  const rank = (r) => (r.flag === 'red' ? 0 : r.cat === 'general' ? 1 : r.flag ? 2 : 3);
+  shown.sort((x, y) => rank(x) - rank(y)); // stable: red flags, general, renumbers, then discovery order
+  const counts = Object.fromEntries(CATS.map(([k]) => [k, 0]));
+  for (const r of shown) counts[r.cat]++;
+  const changedIds = [...new Set(shown.flatMap(r => r.acts).filter(id => B.byId.has(id)))];
+  return {
+    mip: MIP_DIFF, base: la, compare: lb, changes: shown, counts, total: shown.length,
+    redFlags: shown.filter(r => r.flag === 'red').length, renumbers: m.ren, changedIds,
+  };
+}
+
+// Change register rows for the .xlsx export (MIP label on every row).
+export function registerRows(d) {
+  return [['Method', 'Flag', 'Type', 'ID', 'Activity / item', 'Field', d.base, d.compare, 'Note'],
+    ...d.changes.map(r => [d.mip, r.flag === 'red' ? 'red flag' : r.flag || '', CAT_LABEL[r.cat], r.id, r.item, r.field, r.a, r.b, r.note])];
+}
