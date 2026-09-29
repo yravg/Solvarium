@@ -17,6 +17,8 @@ export function componentFor(sub) {
 function ParityTag({ p }) {
   if (p.state === 'passed') return <span className="tag ok" data-testid="parity-tag"><span className="dot" />Parity passed · {p.mismatches} mismatches · {p.rev}</span>;
   if (p.state === 'failed') return <span className="tag bad" data-testid="parity-tag"><span className="dot" />Parity failed · {p.mismatches} mismatches · {p.rev}</span>;
+  if (p.state === 'rejected') return <span className="tag bad" data-testid="parity-tag" title={p.reason || ''}><span className="dot" />Parity rejected · {p.rev}</span>;
+  if (p.state === 'loop') return <span className="tag bad" data-testid="parity-tag" title={p.reason || ''}><span className="dot" />Parity: logic loop · {p.rev}</span>;
   return <span className="tag warn" data-testid="parity-tag"><span className="dot" />Parity not checked · {p.rev}</span>;
 }
 
