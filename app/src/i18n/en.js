@@ -710,6 +710,7 @@ export default {
   'quality.excluded_2': 'Excluded',
   'quality.export': 'Export',
   'quality.export_2': '⤓ Export',
+  'quality.scorecard_md': '⤓ Scorecard .md',
   'quality.fail': 'fail {v0} {v1}',
   'quality.fail_2': '{fail} fail',
   'quality.fail_3': 'fail',
