@@ -187,6 +187,7 @@ console.log('F45 cost risk and JCL');
   ok(budget === 25, 'deterministic cost = time-dependent + fixed at base');
   const S = J.costSummary(rcst, budget);
   ok(S.p50 <= S.p80 && S.p80 <= S.p90 && Math.abs(S.contingency - (S.p80 - budget)) < 1e-9, 'contingency at P80 = P80 cost − budget, cost risk only');
+  { const h = J.costHistogram(rcst); ok(h.counts.reduce((a, x) => a + x, 0) === rcst.iterations && h.lo === Math.min(...rcst.cost) && h.hi === Math.max(...rcst.cost), 'cost histogram bins every iteration between min and max cost'); }
   const Pf = percentiles(rcst, 0);
   const j1 = J.jcl(rcst, 0, Pf[80] - 1, S.p80), j2 = J.jcl(rcst, 0, Pf[90] - 1, S.p80), j3 = J.jcl(rcst, 0, Pf[80] - 1, S.p90);
   ok(j1 <= 0.8 + 1e-9 && j2 >= j1 && j3 >= j1, `JCL moves with the date and the budget (${j1} → ${j2} / ${j3})`);
@@ -198,6 +199,7 @@ console.log('F45 cost risk and JCL');
   rcst.stamp = { iterations: 500, seed: 6, mode: 'pre', parity: 'passed', rev: 'rev 07' };
   const crHtml = txt(M.renderToString(M.createElement(M.RISK.costrisk, { ctx: mkCtx('costrisk', { risk: { result: rcst, cost, contract: { contractDate: '2024-11-29', eotWd: 0, ldDate: '2024-12-05' } } }, P) })));
   ok(crHtml.includes('Joint confidence') && crHtml.includes('LD is never netted into contingency') && crHtml.includes('500 it · seed 6'), 'Cost risk renders JCL, LD apart and the run stamp from the real run');
+  ok(crHtml.includes('Cost distribution') && crHtml.includes('P80 ' + Math.round(S.p80)), 'Cost risk shows the cost histogram with P80 marked');
   ok(html.costrisk.includes('71%') && html.costrisk.includes('demo value'), 'Cost risk demo shows the artboard JCL marked demo value');
   const crNo = txt(M.renderToString(M.createElement(M.RISK.costrisk, { ctx: mkCtx('costrisk', {}, P, 'custom') })));
   ok(crNo.includes('No cost model') && crNo.includes('No LD date'), 'Cost risk on a real project without cost or LD date names the missing inputs');

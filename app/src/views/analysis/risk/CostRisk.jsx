@@ -2,7 +2,7 @@ import React from 'react';
 import { RiskStyle, RunBar, RunStamp, riskState, currentResult, fmtFinish, dayIndex, dayDate, pctS, fmt1, generatedCost, saveScenario, setupMoney, Rate, num } from './common.jsx';
 import { ldExposure } from '../../../analysis/timecost/costs.js';
 import { riskCaption, riskTags } from './Results.jsx';
-import { detCost, costSummary, jcl, scatterSample, lateBuckets } from '../../../analysis/risk/jcl.js';
+import { detCost, costSummary, costHistogram, jcl, scatterSample, lateBuckets } from '../../../analysis/risk/jcl.js';
 import { percentiles, probBy } from '../../../analysis/risk/sensitivity.js';
 import { DEMO_COST, DEMO_SCATTER } from '../../../analysis/risk/demo.js';
 import { tr } from '../../../i18n/index.js';
@@ -79,7 +79,26 @@ function CostResults({ ctx, st, res, S }) {
           <span className="lbl">{tr('risk.contingency_at_p80')}</span><b style={{ fontSize: 15 }}>{d.p80 - d.budget >= 0 ? '+' : '−'}{Math.abs(Math.round(d.p80 - d.budget))}</b><span className="mono" style={{ fontSize: 10, color: '#8A8264' }}>{tr('risk.index_points_cost_risk_only')}</span>
           <div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 10, color: '#3E4B41' }}>{tr('risk.p_within_budget', { v0: r(d.budget) })}{' '}<b>{pctS(d.pBudget)}</b></span>
         </div>
+        {res && S ? <CostHist res={res} S={S} /> : null}
       </>}
+    </div>
+  );
+}
+
+// Cost histogram under the P-values: bars per cost bin, budget (deterministic) and P80 marked.
+function CostHist({ res, S }) {
+  const h = costHistogram(res), W = 520, H = 70, max = Math.max(...h.counts), span = h.hi - h.lo || 1;
+  const X = c => 8 + (W - 16) * (c - h.lo) / span, bw = (W - 16) / h.counts.length;
+  const mark = (c, col, label) => (c >= h.lo && c <= h.hi ? <><line x1={X(c)} y1="4" x2={X(c)} y2={H - 12} stroke={col} strokeDasharray="2 3" /><text x={X(c) + 3} y="12" fontSize="8" fill={col}>{label}</text></> : null);
+  return (
+    <div style={{ padding: '0 12px 10px 12px' }} data-testid="risk-cost-hist">
+      <div className="lbl" style={{ marginBottom: 3 }}>{tr('risk.distribution', { v0: tr('risk.cost') })}</div>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} role="img" aria-label={tr('risk.distribution', { v0: tr('risk.cost') })}>
+        {h.counts.map((n, i) => <rect key={i} x={8 + i * bw + 0.5} y={H - 12 - (H - 18) * n / max} width={Math.max(1, bw - 1)} height={(H - 18) * n / max} fill={h.lo + (i + 0.5) * h.w <= S.p80 ? '#2F6B4F' : '#D9482B'} fillOpacity=".55" />)}
+        <line x1="8" y1={H - 12} x2={W - 8} y2={H - 12} stroke="#8A8264" strokeWidth=".6" />
+        {mark(S.budget, '#14332C', String(Math.round(S.budget)))}{mark(S.p80, '#B23A20', 'P80 ' + Math.round(S.p80))}
+        <text x="8" y={H - 2} fontSize="8" fill="#8A8264">{Math.round(h.lo)}</text><text x={W - 8} y={H - 2} fontSize="8" fill="#8A8264" textAnchor="end">{Math.round(h.hi)}</text>
+      </svg>
     </div>
   );
 }
