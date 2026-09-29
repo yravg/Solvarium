@@ -1,7 +1,13 @@
 import React from 'react';
-import Preview from '../Preview.jsx';
+import { useReport } from './useReport.js';
+import { AgentPanel } from './Reports.jsx';
 
-// Placeholder — artboard Reports.dc.html. Replace with the ported screen; keep the default export.
+// Reports · Agent (F39): analysis questions with cited answers; edits come back as proposals.
 export default function Agent({ ctx }) {
-  return <Preview ctx={ctx} board="Reports · pack, narrative, trace, agent (F37–F39)" file="Reports.dc.html" />;
+  const R = useReport(ctx);
+  return (
+    <div style={{ display: 'flex', padding: '10px 14px 12px', maxWidth: 760, height: '100%', minHeight: 560, boxSizing: 'border-box' }} data-testid="reports-agent">
+      <AgentPanel ctx={ctx} R={R} />
+    </div>
+  );
 }
