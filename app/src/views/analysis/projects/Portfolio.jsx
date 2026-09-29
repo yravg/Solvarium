@@ -9,7 +9,13 @@ import { tr } from '../../../i18n/index.js';
 // Projects · Portfolio (Portfolio.dc.html, F34–F36): portfolio assurance table, submittal gate, progress collection.
 const RAGC = { red: '#D9482B', amber: '#C08A1E', green: '#2F6B4F' };
 const COLS = 'minmax(0, 1fr) 96px 54px 144px 88px 150px 118px 40px';
-const NOT_RUN = <span className="mono" style={{ fontSize: 11, color: 'var(--muted)', fontStyle: 'italic' }}>{tr('projects.not_run')}</span>;
+// No Monte Carlo run: say so and link to Risk › Results, never a blank or a zero.
+const NoSim = ({ onRun }) => (
+  <div><div className="mono" style={{ fontSize: 11, color: 'var(--muted)', fontStyle: 'italic' }}>{tr('projects.no_simulation')}</div>
+    <button type="button" data-testid="run-simulation" onClick={e => { e.stopPropagation(); onRun && onRun(); }} style={{ padding: 0, border: 0, background: 'none', fontSize: 10, color: 'var(--ink)', textDecoration: 'underline', cursor: 'pointer' }}>{tr('projects.run_simulation')}</button></div>
+);
+const arrow = (t) => { const v = (t || []).filter(x => x != null); if (v.length < 2) return ''; const d = v[v.length - 1] - v[v.length - 2]; return d > 0 ? '▲' : d < 0 ? '▼' : '▶'; };
+const STALE_DAYS = 35; // a data date this far behind the newest one in the list is stale
 const Spark = ({ pts, color }) => {
   const v = pts.filter(x => x != null); if (v.length < 2) return <svg width="46" height="16" />;
   const lo = Math.min(...v), hi = Math.max(...v), sp = hi - lo || 1;
@@ -24,6 +30,9 @@ const DEMO_ROWS = [
   { name: 'Demo · Pump station C', get sub() { return tr('projects.64_activities_main_contract'); }, score: 69, trend: [6, 8, 7, 4, 4], slip: '+3 wd', rag: 'amber', ms: 'Commissioning start', msSub: '18/11/2024 · TF 5 wd', p80: '28/01/2025', exp: <Ld wd="2.4 wd" />, rev: 'rev 09', at: '09/09/2024 11:20', status: 'active' },
   { name: 'Demo · Warehouse A', get sub() { return tr('projects.210_activities_main_contract'); }, score: 84, trend: [5, 7, 8, 10, 12], slip: '+0 wd', rag: 'green', ms: 'Practical completion', msSub: '06/12/2024 · TF 9 wd', p80: '20/12/2024', exp: <><div className="mono" style={{ fontSize: 11 }}>{tr('projects.0_0_wd_ld_rate')}</div><span className="mono" style={{ fontSize: 9, color: 'var(--muted)' }}>{tr('projects.p80_before_ld_date')}</span></>, rev: 'rev 12', at: '13/09/2024 16:05', status: 'active' },
   { name: 'Demo · Car park F', get sub() { return tr('projects.88_activities_design_build'); }, score: 79, trend: [7, 7, 8, 8, 9], slip: '+0 wd', rag: 'green', ms: 'Frame complete', msSub: '20/12/2024 · TF 12 wd', rev: 'rev 05', at: '18/09/2024 10:00', status: 'active' },
+  { name: 'Demo · Bridge G', get sub() { return tr('projects.demo_sub_bridge'); }, score: 72, trend: [70, 73, 72], slip: '+6 wd', rag: 'amber', ms: 'Deck launch', msSub: '12/08/2024 · TF 0 wd', rev: 'rev 06', at: '05/07/2024 09:30', status: 'active', stale: true },
+  { name: 'Demo · Office H', get sub() { return tr('projects.demo_sub_office'); }, score: 83, trend: [83], slip: '+0 wd', rag: 'green', ms: 'Topping out', msSub: '14/02/2025 · TF 8 wd', rev: 'rev 01', at: '27/09/2024 15:00', status: 'active', single: true },
+  { name: 'Demo · Plant K', get sub() { return tr('projects.demo_sub_plant'); }, get error() { return tr('projects.demo_plant_error'); }, status: 'active', trend: [] },
   { name: 'Demo · School block D', get sub() { return tr('projects.156_activities_in_defects'); }, score: 88, trend: [8, 10, 10, 11, 12], slip: '−2 wd', rag: 'green', ms: 'End of defects', msSub: '15/08/2025 · fixed date', rev: 'rev 03', at: '02/09/2024 08:55', status: 'defects' },
 ];
 const DEMO_SUB = {
@@ -90,12 +99,15 @@ export default function Portfolio({ ctx }) {
   const rowOf = (id) => (ctx.store.rows || []).find(x => x.id === id);
 
   // ---- rows (demo or real)
+  const newest = real && realRows ? realRows.filter(x => !x.error).map(x => x.version.dataDate).sort().pop() : null;
+  const runSim = (id) => { const row = real && rowOf(id); if (!real) return ctx.toast(tr('projects.demo_run_simulation')); Promise.resolve(row && row.id !== ctx.store.openId ? ctx.store.open(row) : true).then(() => ctx.go('risk', 'results')); };
   const rows = real ? sortRows(realRows || []).map(r => r.error ? { key: r.projectId, name: r.name, sub: r.code, error: r.error, status: r.status, trend: [], onRetry: () => retry(r.projectId) } : {
     key: r.projectId, name: r.name, open: r.projectId === ctx.store.openId, sub: r.code + ' · ' + r.sub, score: r.score, trend: r.trend, rag: r.rag, status: r.status,
     slip: (r.slipWd > 0 ? '+' : r.slipWd < 0 ? '−' : '+') + Math.abs(r.slipWd) + ' wd',
     ms: r.next ? r.next.id + ' ' + r.next.name : '—', msSub: r.next ? dmy(r.next.date) + (r.next.tf != null ? ' · TF ' + r.next.tf + ' d' : '') : '',
-    p80: r.p80 ? dmy(r.p80) : null, exp: r.p80 ? <Ld wd={r.exposure != null ? r.exposure + ' wd' : '—'} /> : null, rev: r.version.label, at: dmy(r.version.dataDate), onOpen: () => rowOf(r.projectId) && ctx.store.open(rowOf(r.projectId)),
-  }) : DEMO_ROWS.map((r, i) => ({ ...r, key: i, onOpen: () => (r.open ? ctx.go('dashboard') : ctx.toast(tr('projects.is_a_demo_row_open_your_own_projects', { name: r.name }))) }));
+    stale: newest && (Date.parse(newest) - Date.parse(r.version.dataDate)) / 864e5 > STALE_DAYS, single: r.trend.length === 1,
+    p80: r.p80 ? dmy(r.p80) : null, exp: r.p80 ? <Ld wd={r.exposure != null ? r.exposure + ' wd' : '—'} /> : null, rev: r.version.label, at: dmy(r.version.dataDate), onRun: () => runSim(r.projectId), onOpen: () => rowOf(r.projectId) && ctx.store.open(rowOf(r.projectId)),
+  }) : DEMO_ROWS.map((r, i) => ({ ...r, key: i, onRun: () => runSim(null), onRetry: r.error ? () => ctx.toast(tr('projects.demo_retry')) : null, onOpen: () => (r.open ? ctx.go('dashboard') : ctx.toast(tr('projects.is_a_demo_row_open_your_own_projects', { name: r.name }))) }));
   const shown = rows.filter(r => (status === 'all' || r.status === status) && (ragF === 'all' || r.rag === ragF));
   const count = k => rows.filter(r => r.rag === k).length;
   const sims = rows.filter(r => r.p80).length;
@@ -172,7 +184,7 @@ export default function Portfolio({ ctx }) {
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }} id="pf-portfolio">
         <div style={{ display: 'flex', alignItems: 'stretch', gap: 10 }}>
-          <div className="kpi"><span className="lbl">{tr('projects.projects')}</span><span className="v">{rows.length}</span><span className="d">{real ? tr('projects.active_archived', { length: rows.filter(r => r.status === 'active').length, length_: rows.filter(r => r.status === 'archived').length }) : tr('projects.6_active_1_in_defects')}</span></div>
+          <div className="kpi"><span className="lbl">{tr('projects.projects')}</span><span className="v">{rows.length}</span><span className="d">{real ? tr('projects.active_archived', { length: rows.filter(r => r.status === 'active').length, length_: rows.filter(r => r.status === 'archived').length }) : tr('projects.n_active_n_defects', { a: rows.filter(r => r.status === 'active').length, d: rows.filter(r => r.status === 'defects').length })}</span></div>
           <div className="kpi"><span className="lbl">RAG</span><span className="v" style={{ display: 'flex', gap: 10 }}><span style={{ color: RAGC.red }}>{count('red')}</span><span style={{ color: RAGC.amber }}>{count('amber')}</span><span style={{ color: RAGC.green }}>{count('green')}</span></span><span className="d">{tr('projects.red_amber_green')}</span></div>
           <div className="kpi"><span className="lbl">{tr('projects.simulations')}</span><span className="v">{sims}<small>{tr('projects.of_2', { length: rows.length })}</small></span><span className="d">{tr('projects.projects_show_not_run', { v0: rows.length - sims })}</span></div>
           <div className="kpi"><span className="lbl">{tr('projects.submittals')}</span>{real
@@ -199,12 +211,12 @@ export default function Portfolio({ ctx }) {
             ) : (
               <div key={r.key} onClick={r.onOpen} data-testid="portfolio-row" style={{ display: 'grid', gridTemplateColumns: COLS, gap: 10, alignItems: 'center', height: 54, borderBottom: i < shown.length - 1 ? '1px solid #F0E8D8' : 0, background: r.rag === 'red' ? '#FFF8EE' : undefined, cursor: 'pointer' }}>
                 <div style={{ minWidth: 0 }}><div style={{ fontSize: 12.5, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name} {r.open ? <span className="tag" style={{ height: 16, padding: '0 6px', fontSize: 9 }}>{tr('projects.open')}</span> : null}</div><div className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{r.sub}</div></div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><b className="mono" style={{ fontSize: 13 }}>{r.score ?? '—'}</b><Spark pts={r.trend} color={RAGC[r.rag]} /></div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><b className="mono" style={{ fontSize: 13 }}>{r.score ?? '—'}</b><span style={{ fontSize: 9, color: RAGC[r.rag] }}>{arrow(r.trend)}</span>{r.single ? <span className="mono" style={{ fontSize: 9, color: 'var(--muted)' }}>{tr('projects.single_version')}</span> : <Spark pts={r.trend} color={RAGC[r.rag]} />}</div>
                 <b className="mono" style={{ fontSize: 12, color: RAGC[r.rag] }}>{r.slip}</b>
                 <div style={{ minWidth: 0 }}><div style={{ fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.ms}</div><div className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{r.msSub}</div></div>
-                {r.p80 ? <div><div className="mono" style={{ fontSize: 11.5, fontWeight: 600 }}>{r.p80}</div>{r.p80Sub ? <div className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{r.p80Sub}</div> : null}</div> : NOT_RUN}
-                {r.p80 && r.exp ? <div>{r.exp}</div> : NOT_RUN}
-                <div className="mono" style={{ fontSize: 10, color: '#5C6B60', lineHeight: 1.4 }}>{r.rev}<br />{r.at}</div>
+                {r.p80 ? <div><div className="mono" style={{ fontSize: 11.5, fontWeight: 600 }}>{r.p80}</div>{r.p80Sub ? <div className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{r.p80Sub}</div> : null}</div> : <NoSim onRun={r.onRun} />}
+                {r.p80 && r.exp ? <div>{r.exp}</div> : <NoSim onRun={r.onRun} />}
+                <div className="mono" style={{ fontSize: 10, color: '#5C6B60', lineHeight: 1.4 }}>{r.rev}<br />{r.at}{r.stale ? <> <Tag kind="warn" style={{ height: 15, fontSize: 8.5, padding: '0 5px' }}>{tr('projects.stale')}</Tag></> : null}</div>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><span style={{ width: 12, height: 12, borderRadius: '50%', background: RAGC[r.rag] }} /><span style={{ color: 'var(--muted)' }}>›</span></span>
               </div>
             ))}
