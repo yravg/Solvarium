@@ -22,7 +22,7 @@ export function assignLeads(map, { dueDate = '', names = {} } = {}) {
 export function leadOf(round, act) {
   const w = String((act && act.wbs) || '');
   let best = null, len = -1;
-  for (const l of round.leads) for (const p of l.wbs) if ((w === p || w.startsWith(p + '.')) && p.length > len) { best = l; len = p.length; }
+  for (const l of round.leads) for (const p of l.wbs) if ((p === '' || w === p || w.startsWith(p + '.') || w.startsWith(p + ' / ')) && p.length > len) { best = l; len = p.length; }
   return best;
 }
 export function roundRecord({ dataDate, leads, at = new Date().toISOString() }) {

@@ -7,6 +7,7 @@ import { decodeXERBytes, xerToProject } from '../../../io/xer.js';
 import { tr } from '../../../i18n/index.js';
 import GateEditor from './GateEditor.jsx';
 import Deficiencies from './Deficiencies.jsx';
+import ProgressRounds from './ProgressRounds.jsx';
 
 // Projects · Portfolio (Portfolio.dc.html, F34–F36): portfolio assurance table, submittal gate, progress collection.
 const RAGC = { red: '#D9482B', amber: '#C08A1E', green: '#2F6B4F' };
@@ -56,7 +57,6 @@ const DEMO_PROG = {
     { id: 'A1160', name: 'MEP first fix', now: 45, prop: 70, var: 25, from: 'MEP', sel: true },
     { id: 'A1240', name: 'External works', now: 0, prop: 15, var: 15, from: 'Civils', notDue: true },
   ],
-  outstanding: '2 of 5 returns', who: 'fit-out lead · commissioning lead',
 };
 // Mock revisions for the register and its Compare with previous strip.
 const DEMO_DEF = { 'rev 04': ['negative float', 'high float', 'leads'], 'rev 03': ['short durations', 'high float', 'leads', 'missing logic'], 'rev 02': ['high float'], 'rev 01': ['missing logic', 'high float', 'long durations', 'leads'] };
@@ -142,6 +142,7 @@ export default function Portfolio({ ctx }) {
   const [subs, setSubs] = useState(readSubs);
   const [editGates, setEditGates] = useState(false);
   const [regQ, setRegQ] = useState(''), [regD, setRegD] = useState('all');
+  const [rsel, setRsel] = useState(null); // progress round + lead picked in the rounds panel
   const [gatesRev, setGatesRev] = useState(0); // re-read the rule set after a save
   const gates = (() => { if (!real || !projKey) return DEMO_GATES; try { return submittalStore().gates(projKey); } catch { return DEFAULT_GATES; } })();
   const saveGates = (g) => {
@@ -354,6 +355,7 @@ export default function Portfolio({ ctx }) {
 
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0 }} id="pf-progress">
           <Head label={tr('projects.progress_collection')} cap={progLabel}><Tag kind="warn">{tr('projects.proposals_not_written')}</Tag></Head>
+          <ProgressRounds ctx={ctx} real={real} sel={rsel} setSel={setRsel} />
           <div style={{ padding: '4px 14px 0', display: 'flex', flexDirection: 'column' }}>
             <div style={{ display: 'grid', gridTemplateColumns: '14px minmax(0, 1fr) 44px 50px 36px 76px', gap: 8, alignItems: 'center', height: 22, borderBottom: '1px solid #EAE0CC' }}><span /><Th>{tr('projects.activity')}</Th><Th>{tr('projects.now')}</Th><Th>{tr('projects.prop')}</Th><Th>{tr('projects.var')}</Th><Th>{tr('projects.from')}</Th></div>
             {pRows.map(r => (
@@ -369,9 +371,7 @@ export default function Portfolio({ ctx }) {
                 <button className="btn sm" type="button" disabled={!ctx.project} onClick={() => retRef.current && retRef.current.click()}>{tr('projects.import_return')}</button>
                 <input ref={retRef} type="file" accept=".csv,.txt" style={{ display: 'none' }} onChange={onReturn} />
               </div>
-            ) : (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 28, fontSize: 11.5, color: '#3E4B41' }}><span className="lbl">{tr('projects.outstanding_2')}</span><b>{DEMO_PROG.outstanding}</b><span className="mono" style={{ fontSize: 10, color: 'var(--muted)' }}>{DEMO_PROG.who}</span></div>
-            )}
+            ) : null}
           </div>
           <div style={{ flexGrow: 1 }} />
           <div style={{ fontSize: 10.5, color: 'var(--muted)', padding: '4px 14px 0' }}>{tr('projects.nothing_writes_until_accepted_logs_what', { v0: real ? tr('projects.the_new_revision') : 'rev 08' })}</div>
