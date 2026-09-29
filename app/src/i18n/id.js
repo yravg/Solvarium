@@ -730,6 +730,8 @@ export default {
   'quality.every_number_opens_its_activity_list': '{v0} · setiap angka membuka daftar aktivitasnya',
   'quality.excel': '⤓ Excel',
   'quality.csv_export': '⤓ CSV',
+  'quality.issue_report': 'Laporan isu',
+  'quality.issue_report_feed': 'Laporan isu DCMA 14 poin diekspor · {name}',
   'quality.md_export': '⤓ Markdown',
   'quality.sort_worst_first': 'Urutkan dari yang terburuk; klik lagi untuk urutan skema',
   'quality.excel_one_sheet_per_check': '↓ Excel · satu sheet per cek',

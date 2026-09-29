@@ -730,6 +730,8 @@ export default {
   'quality.every_number_opens_its_activity_list': '{v0} · every number opens its activity list',
   'quality.excel': '⤓ Excel',
   'quality.csv_export': '⤓ CSV',
+  'quality.issue_report': 'Issue report',
+  'quality.issue_report_feed': 'DCMA 14-point issue report exported · {name}',
   'quality.md_export': '⤓ Markdown',
   'quality.sort_worst_first': 'Sort worst first; click again for scheme order',
   'quality.excel_one_sheet_per_check': '↓ Excel · one sheet per check',
