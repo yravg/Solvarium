@@ -83,16 +83,17 @@ console.log('Portfolio tab (server render)');
   const here = dirname(fileURLToPath(import.meta.url));
   const tmp = mkdtempSync(join(here, '../node_modules/.pf-'));
   const src = JSON.stringify(join(here, '../src/views/analysis/projects/Portfolio.jsx').split(String.fromCharCode(92)).join('/'));
-  writeFileSync(join(tmp, 'entry.jsx'), `export { default as Portfolio } from ${src};\nexport { renderToString } from 'react-dom/server';\nexport { createElement } from 'react';`);
+  const agent = JSON.stringify(join(here, '../src/views/analysis/reports/Agent.jsx').split(String.fromCharCode(92)).join('/'));
+  writeFileSync(join(tmp, 'entry.jsx'), `export { default as Portfolio } from ${src};\nexport { default as Agent } from ${agent};\nexport { renderToString } from 'react-dom/server';\nexport { createElement } from 'react';`);
   await build({ entryPoints: [join(tmp, 'entry.jsx')], bundle: true, format: 'esm', platform: 'node', outfile: join(tmp, 'b.mjs'), jsx: 'automatic', loader: { '.js': 'jsx' }, external: ['react', 'react/*', 'react-dom', 'react-dom/*', 'fflate'], logLevel: 'error' });
   const M = await import(pathToFileURL(join(tmp, 'b.mjs')).href);
   rmSync(tmp, { recursive: true, force: true });
   globalThis.__pf = { M, makeAnalysisContext };
 }
-const render = async ({ demo, rows = [], an = {}, sub = {} }) => {
+const render = async ({ demo, rows = [], an = {}, sub = {}, view = 'Portfolio' }) => {
   const { M, makeAnalysisContext } = globalThis.__pf;
   const ctx = makeAnalysisContext({ tab: 'projects', subState: sub, go: () => {}, v: {}, E, project: demo ? null : E.datasets.construction(), cpm: null, startDate: '2024-07-01', datasetKey: demo ? 'construction' : 'mine', realMeta: { name: 'Riv', rev: 'Update 2', dataDate: '15/10/2024', source: 'test' }, an, setAn: () => {}, toast: () => {}, store: { api: st, rows, open: () => {}, reload: () => {}, openId: null } });
-  try { return M.renderToString(M.createElement(M.Portfolio, { ctx })); } catch (e) { return 'THROW ' + e.message; }
+  try { return M.renderToString(M.createElement(M[view], { ctx })); } catch (e) { return 'THROW ' + e.message; }
 };
 const count = (html, id) => (html.match(new RegExp('data-testid="' + id + '"', 'g')) || []).length;
 { const html = await render({ demo: true });
@@ -109,6 +110,11 @@ const count = (html, id) => (html.match(new RegExp('data-testid="' + id + '"', '
 { const html = await render({ demo: false, rows: [], an: { reports: { portfolio: { sig: '', snapshots: [], failures: [] } } } });
   ok(count(html, 'portfolio-empty') === 1 && /No projects yet/.test(html) && /Open Projects tab/.test(html) && /Load demo/.test(html), 'empty store: "No projects yet" with Open Projects tab and Load demo');
   ok(count(html, 'portfolio-row') === 0 && !/kpi/.test(html) && !/>0</.test(html) && !/error/i.test(html), 'empty store: no table, no zeros, no error text'); }
+
+{ const html = await render({ demo: true });
+  ok(/Open in Projects tab/.test(html) && /Ask the agent/.test(html), 'rows carry Open in Projects tab and Ask the agent');
+  const ag = await render({ demo: false, rows: await st.projects(), an: { reports: { draft: 'Why is Riv red at Update 2?' } }, view: 'Agent' });
+  ok(/value="Why is Riv red at Update 2\?"/.test(ag), 'Ask the agent hands the question to Reports › Agent' + (ag.startsWith('THROW') ? ' · ' + ag : '')); }
 
 console.log(fails ? `\n✗ ${fails} failed` : '\n✓ portfolio suite passed');
 process.exit(fails ? 1 : 0);
