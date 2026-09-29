@@ -2334,6 +2334,8 @@ export default {
   'validation.dcma_none_fail': "Tidak ada aktivitas yang gagal pada pemeriksaan ini.",
   'validation.dcma_no_list': "Tidak ada daftar aktivitas: {reason}",
   'import.open_scorecard': "Buka kartu skor kesehatan",
+  'import.flag_constraints_applied': "{n} batasan tanggal diterapkan",
+  'import.flag_constraints_skipped': "{n} batasan tanpa tanggal atau tidak dikenal dilewati",
   'import.guard_too_big': "Berkas berukuran {mb} MB; SchedMate membuka berkas hingga {max} MB. Ekspor jadwal yang lebih kecil atau pecah berkasnya.",
   'import.guard_signature': "Berkas ini bernama {ext} tetapi isinya bukan jadwal {ext} (mungkin diganti namanya atau rusak). Berkas tidak dibuka.",
   'projects.import_version': "Impor sebagai versi",
