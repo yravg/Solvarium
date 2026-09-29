@@ -1,0 +1,52 @@
+// F17 · Trend and forecasting across revisions (activity-count basis unless cost is loaded).
+// Baseline = the first revision. Per revision i at its data date:
+//   planned  = baseline activities whose baseline finish is before the data date
+//   actual   = activities complete in revision i
+//   BEI      = actual ÷ planned
+//   ES       = time at which the baseline curve reached `actual` (linear between days); SPI(t) = ES ÷ AT
+//   CPLI     = (CPL + TF) ÷ CPL, CPL = working days data date → forecast finish, TF = forecast finish → contract date
+//   volatility = critical activities that entered or left since the previous revision ÷ critical in either
+import { prep, finishIso, dataDateIso, tfWd, wdDiff, finishActivity, isLOE, isDone, daysBetweenIso } from './rev.js';
+import { matchActivities } from './diff.js';
+
+
+export function trendSeries(revs0, contractIso) {
+  const revs = revs0.map(prep), BL = revs[0];
+  if (!BL) return null;
+  const blStart = BL.startDate;
+  // baseline finish per activity as a day offset from the baseline start (finish moment = end of that day)
+  const blF = BL.project.activities.filter(a => !isLOE(a)).map(a => ({ id: a.id, t: daysBetweenIso(blStart, finishIso(BL, a.id)) + 1 })).sort((x, y) => x.t - y.t);
+  const plannedBy = (t) => { let n = 0; for (const x of blF) if (x.t <= t) n++; else break; return n; };
+  const esOf = (count) => { // earned schedule: first time the baseline curve reaches `count`
+    if (count <= 0) return 0;
+    if (count > blF.length) return blF[blF.length - 1].t;
+    return blF[count - 1].t; // ponytail: step curve in whole days, no interpolation inside a day
+  };
+  const fid = finishActivity(revs[revs.length - 1]);
+  const blFin = finishIso(BL, BL.byId.has(fid) ? fid : finishActivity(BL));
+  const contract = contractIso || blFin;
+  const points = [];
+  let prevCrit = null, prevRev = null;
+  revs.forEach((r, i) => {
+    const dd = dataDateIso(r), at = daysBetweenIso(blStart, dd);
+    const acts = r.project.activities.filter(a => !isLOE(a));
+    const actual = acts.filter(isDone).length, planned = plannedBy(at);
+    const es = esOf(actual);
+    const f = r.byId.has(fid) ? fid : finishActivity(r), fin = finishIso(r, f);
+    const cpl = Math.max(1, wdDiff(r, dd, fin)), tf = wdDiff(r, fin, contract);
+    const crit = new Set(acts.filter(a => { const t = tfWd(r, a.id); return t != null && t <= 0; }).map(a => a.id));
+    let vol = null;
+    if (prevCrit) {
+      const m = matchActivities(prevRev, r), ab = new Map(m.pairs);
+      const prevMapped = new Set([...prevCrit].map(x => ab.get(x) || x));
+      const union = new Set([...prevMapped, ...crit]);
+      const changed = [...union].filter(x => prevMapped.has(x) !== crit.has(x)).length;
+      vol = union.size ? changed / union.size : 0;
+    }
+    points.push({ i, label: r.label, dd, planned, actual, total: acts.length, bei: planned ? actual / planned : null, es, at, spit: at > 0 ? es / at : null,
+      finish: fin, dFinish: wdDiff(r, blFin, fin), tf, cpli: (cpl + tf) / cpl, critical: crit.size, volatility: vol });
+    prevCrit = crit; prevRev = r;
+  });
+  const curve = blF.map((x, k) => ({ t: x.t, n: k + 1 }));
+  return { basis: 'activity-count basis' /* ponytail: cost S-curve waits for loaded cost (F42) */, baseline: BL.label, blStart, blFin, contract, contractFromRegister: !!contractIso, finishId: fid, total: blF.length, curve, points };
+}

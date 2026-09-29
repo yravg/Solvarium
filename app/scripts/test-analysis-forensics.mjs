@@ -133,6 +133,16 @@ ok(EOT.ldDate({ ...ms, claims: ms.claims.map(c => c.ev === 'EV-04' ? { ...c, sta
 ok(EOT.ldDate({ ...ms, claims: [{ ev: 'x', awarded: 5, status: 'non-compliant' }] }).iso === '2024-11-29', 'non-compliant claims excluded');
 ok(EOT.addWd('2024-10-25', 3) === '2024-10-30', 'M040 25/10 + 3 wd = 30/10');
 
+console.log('F17 trend');
+const TR = await import('../src/analysis/forensics/trend.js');
+const ts = TR.trendSeries([r1, r2, r3]);
+ok(ts.points.length === 3 && ts.basis === 'activity-count basis', 'one point per revision, activity-count basis without cost');
+ok(ts.points.every(p => p.bei == null || Math.abs(p.bei - p.actual / p.planned) < 1e-9), 'BEI = actual ÷ planned');
+ok(ts.points.every(p => p.spit == null || Math.abs(p.spit - p.es / p.at) < 1e-9) && ts.points[1].spit > 0, 'SPI(t) = ES ÷ AT');
+ok(ts.points[0].volatility == null && ts.points.slice(1).every(p => p.volatility >= 0 && p.volatility <= 1), 'volatility is a share, blank on the baseline');
+ok(ts.points[0].dFinish === 0 && ts.points[2].dFinish === h2.finish.total, 'finish Δ vs baseline matches the half-step total');
+ok(!ts.contractFromRegister && TR.trendSeries([r1], '2024-12-31').contractFromRegister, 'contract date from register when given, else baseline finish');
+
 // ---- screens: demo ctx and a real ctx (revisions primed) both render
 console.log('screens');
 const { build } = await import('esbuild');
