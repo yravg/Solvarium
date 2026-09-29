@@ -1,7 +1,7 @@
 // F37 report pack, F38 cited narrative + activity trace, F39 crash-to-least-cost proposal.
 // Plain JS over engine output: screens and the agent tools call the same functions.
 // Every sentence carries a cite "<module> · <revision>"; nothing here writes to the project.
-import { runDcma, dcmaHealthScore, dcmaSummary, buildHealthReportMd } from '../../agent/dcma.js';
+import { runHealth, dcmaHealthScore, dcmaSummary, buildHealthReportMd } from '../../agent/dcma.js';
 import { writeXlsx } from '../forensics/xlsx.js';
 import { CATEGORIES, isoAdd, dmy } from './portfolio.js';
 import { fmtDmyHm } from './plan.js';
@@ -72,7 +72,7 @@ export function facts(E, project, startDate, prev) {
   if (lb) return { ok: false, error: lb.text + '; break the loop before exporting', blocked: lb };
   const cpm = E.solveCPM(project);
   if (!cpm.ok) return { ok: false, error: cpm.error };
-  const findings = runDcma(project, cpm);
+  const findings = runHealth(project, cpm);
   const cal = project.calendars[project.defaultCal] || Object.values(project.calendars)[0];
   const wd = (a, b) => (E.wdBetween ? E.wdBetween(cal, Math.min(a, b), Math.max(a, b)) * Math.sign(b - a) : b - a);
   let prevCpm = null;

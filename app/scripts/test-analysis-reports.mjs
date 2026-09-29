@@ -6,7 +6,7 @@ import { weekStart, nextReset, planStatus } from '../src/analysis/reports/plan.j
 import { generateDemoInputs, inputsFor, inputLabel, DEMO_TAG, SETUP_TAG } from '../src/analysis/reports/demoInputs.js';
 import { RIVERSIDE } from '../src/analysis/demo/riverside.js';
 import { portfolioRow, scoreSubmission, deficiencyCsv, proposalsFromCsv, applyProposals, returnTemplateCsv, pctOf, sortRows } from '../src/analysis/reports/portfolio.js';
-import { runDcma } from '../src/agent/dcma.js';
+import { runHealth } from '../src/agent/dcma.js';
 import { readFileSync } from 'node:fs';
 import { VERSION, stamp, facts, traced, narrative, trace, execHtml, dcmaMd, workbook, simFacts, riskHtml, crashLeastCost } from '../src/analysis/reports/pack.js';
 import { unzipSync, strFromU8 } from 'fflate';
@@ -93,7 +93,7 @@ ok(sortRows([{ rag: 'green', slipWd: 0 }, { rag: 'red', slipWd: 1 }, { rag: 'amb
 
 console.log('F35 submittal gate');
 const cp = E.datasets.construction(); const cc = E.solveCPM(cp);
-const f0 = runDcma(cp, cc);
+const f0 = runHealth(cp, cc);
 const neg = f0.map(f => (f.id === 'dcma-negative-float' ? { ...f, status: 'fail', ids: ['A1', 'A2'] } : { ...f, status: 'pass' }));
 const s1 = scoreSubmission(neg);
 ok(s1.score >= 70 && s1.disposition === 'Return' && /negative float/.test(s1.deciding), 'hard-stop fail returns whatever the score (' + s1.score + '), metric named');

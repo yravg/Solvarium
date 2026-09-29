@@ -59,7 +59,7 @@ export default function DashboardTab({ v }) {
             {d.onReport ? <button onClick={d.onReport} style={btn}>⤓ Report</button> : null}
           </div>
           <div style={body}>
-            {d.healthRows.length === 0 ? <Empty text="DCMA 13-point suite not run yet. Run checks to score this schedule." /> : d.healthRows.map(r => (
+            {d.healthRows.length === 0 ? <Empty text="Schedule health not run yet. Run checks to score this schedule with the active metric set." /> : d.healthRows.map(r => (
               <div key={r.key} style={row} title={r.message}>
                 <Mark status={r.status} />
                 <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.title}</span>

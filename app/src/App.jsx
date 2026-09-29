@@ -3,7 +3,8 @@ import * as Engine from './engine/engine.js';
 import { trendSelfTests } from './analysis/forensics/selftest.js';
 import * as ARCL from './engine/arcl.js';
 import * as Agent from './agent/agent.js';
-import { runDcma, dcmaSummary, dcmaHealthScore, buildHealthReportMd, healthItemsCsv, buildAssuranceNarrative, floatHistogram } from './agent/dcma.js';
+import { activeScheme } from './analysis/quality/schemeStore.js';
+import { runHealth, schemeLabel, dcmaSummary, dcmaHealthScore, buildHealthReportMd, healthItemsCsv, buildAssuranceNarrative, floatHistogram } from './agent/dcma.js';
 import { PROVIDER_PRESETS, readModelConfig, activeProvider, providerFor, providerReady, buildGrounding, normalizeArgs, chatHistory, openModelStore, browserStore } from './agent/models.js';
 import { EVAL_CASES, runEval, rulesAnswer } from './agent/evalset.js';
 import { LIVE_TRAIN_VERSION, readLiveTrainOn, writeLiveTrainOn } from './agent/trainMeta.js';
@@ -144,6 +145,9 @@ export default class App extends React.Component {
   componentWillUnmount() { clearInterval(this._playH); this.stopLoop(); window.removeEventListener('keydown', this.onProjEsc); }
   componentDidUpdate(prevProps, prevState) {
     if (this.state.dcmaBlocked && this.state.editRev !== prevState.editRev && !loopBlock(this.project)) this.runDcmaChecks();
+    // T-26-11: a band, weight or set change re-scores the open health results at once
+    const qs = st => st.an && st.an.quality && st.an.quality.scheme;
+    if (this.state.dcma && qs(this.state) !== qs(prevState)) this.runDcmaChecks();
     if (this.state.an !== prevState.an) this.syncPlayClock();
     // T-44-11: "Keep playing when switching tabs" off (default on) pauses playback on a tab switch
     const tcp = this.state.an.timecost;
@@ -1691,7 +1695,12 @@ export default class App extends React.Component {
     this.pushUpdate('data', 'Change baseline set', 'Gantt Change column vs current schedule');
   };
 
-  // ---------- DCMA schedule health ----------
+  // ---------- schedule health = the active metric set (T-24-09, T-26-11) ----------
+  activeScheme() {
+    const st = this.state, c = this._custom;
+    return activeScheme({ an: st.an, isDemo: st.datasetKey === 'construction' || !this.project, project: this.project,
+      store: c && c.proj ? { openId: c.proj.id } : null, meta: { name: c && c.proj ? '' : st.datasetKey === 'custom' && c ? '⬆ ' + String(st.customName || 'imported').replace(/.[^.]*$/, '').slice(0, 12) + ' · ' + (st.customKind || 'SM') : DS_LABEL[st.datasetKey] || st.datasetKey } }); // = switchLabel, the Metrics view's attach key
+  }
   runDcmaChecks = () => {
     if (!this.state.ready) return;
     const blocked = loopBlock(this.project);
@@ -1700,11 +1709,12 @@ export default class App extends React.Component {
       this.pushUpdate('dcma', 'DCMA checks blocked', blocked.text);
       return { blocked };
     }
-    const findings = runDcma(this.project, this.baseline);
+    const scheme = this.activeScheme(), label = schemeLabel(scheme);
+    const findings = runHealth(this.project, this.baseline, scheme);
     const c = dcmaSummary(findings);
-    this.setState({ dcma: findings, dcmaBlocked: false });
-    this.pushUpdate('dcma', 'DCMA checks run', `${c.pass} pass · ${c.warn} warn · ${c.fail} fail`);
-    return { findings, c };
+    this.setState({ dcma: findings, dcmaScheme: label, dcmaBlocked: false });
+    this.pushUpdate('dcma', 'Health checks run · ' + label, `${c.pass} pass · ${c.warn} warn · ${c.fail} fail`);
+    return { findings, c, label };
   };
 
   // ---------- scheduling agent (chat → deterministic proposals → replan) ----------
@@ -1842,18 +1852,18 @@ export default class App extends React.Component {
       return { text: `Applied AIRL resource leveling. Duration ${before}${unit} → ${spanOf(res)}${unit}; ${delayed} activities pushed for capacity. The plan is resource-feasible.`, changed: true };
     }
     if (q.type === 'dcma') {
-      const { findings, c, blocked } = this.runDcmaChecks();
-      if (blocked) return { text: `DCMA checks blocked: ${blocked.text}. Break the loop first; the Quality board lists it.` };
+      const { findings, c, blocked, label } = this.runDcmaChecks();
+      if (blocked) return { text: `Health checks blocked: ${blocked.text}. Break the loop first; the Quality board lists it.` };
       const bad = findings.filter(f => f.status !== 'pass').map(f => `${f.status.toUpperCase()} — ${f.title}: ${f.message}`);
       const offer = (findings.some(f => f.id === 'dcma-missing-logic' && f.status === 'fail')
         || findings.some(f => f.id === 'dcma-missing-successors' && f.status === 'fail')
         || findings.some(f => f.id === 'dcma-leads' && f.status === 'fail'))
         ? '\nSay “fix open ends” or “fix housekeeping” to propose repairs, or “show schedule assurance” for a float narrative.'
         : '';
-      return { text: `DCMA schedule health: ${c.pass} pass · ${c.warn} warn · ${c.fail} fail.` + (bad.length ? '\n' + bad.join('\n') : '\nAll checks clean.') + offer + '\nFull table on the Validation tab.' };
+      return { text: `Schedule health (metric set: ${label}, score ${dcmaHealthScore(findings)}/100): ${c.pass} pass · ${c.warn} warn · ${c.fail} fail.` + (bad.length ? '\n' + bad.join('\n') : '\nAll checks clean.') + offer + '\nFull table on the Validation tab.' };
     }
     if (q.type === 'assurance') {
-      const findings = runDcma(p, this.baseline);
+      const findings = runHealth(p, this.baseline, this.activeScheme());
       const text = buildAssuranceNarrative(p, this.baseline, findings);
       this.setState({ dcma: findings });
       return { text };
@@ -3162,7 +3172,8 @@ export default class App extends React.Component {
       vDcmaColor = c.fail ? '#D9482B' : c.warn ? '#C88A2D' : '#2F6B4F';
     }
     const hrBase = (p.name || 'project').replace(/[^\w.-]+/g, '_'), cp = this._custom && this._custom.proj;
-    const hrMeta = { code: cp ? cp.code : p.key, version: cp ? cp.label : '—', dataDate: (this._custom && this._custom.meta && this._custom.meta.dataDate) || st.startDate };
+    const vDcmaSet = st.dcma ? st.dcmaScheme : st.tab === 'valid' ? schemeLabel(this.activeScheme()) : '';
+    const hrMeta = { scheme: vDcmaSet, code: cp ? cp.code : p.key, version: cp ? cp.label : '—', dataDate: (this._custom && this._custom.meta && this._custom.meta.dataDate) || st.startDate };
     const onExportHealthReport = dcmaF ? () => this.downloadText(hrBase + '-health-report.md', buildHealthReportMd(p, this.baseline, dcmaF, hrMeta), 'text/markdown') : null;
     const onExportHealthCsv = dcmaF ? () => this.downloadText(hrBase + '-health-items.csv', healthItemsCsv(dcmaF), 'text/csv') : null;
 
@@ -3598,7 +3609,7 @@ export default class App extends React.Component {
       onRerunTests: () => this.setState({ tests: [...this.E.runSelfTests(), ...trendSelfTests()] }),
       vBenches, vSpiderCmp, vJ120Picker, vAuditRows, vAuditMark: audit.ok && (this.leveled ? auditOverN === 0 : true) ? '✓ CLEAN' : '⚠', vAuditColor: audit.ok ? '#2F6B4F' : '#D9482B',
       vMethod, vChanges, vChangeStats,
-      vDcmaRows, vDcmaSummary, vDcmaColor, vDcmaHas: !!dcmaF, onRunDcma: this.runDcmaChecks,
+      vDcmaRows, vDcmaSummary, vDcmaColor, vDcmaHas: !!dcmaF, vDcmaSet, onRunDcma: this.runDcmaChecks,
       // drill-down: the open check survives a trip to the Gantt and back
       vDcmaOpen: st.dcmaOpen, onDcmaToggle: key => this.setState(s => ({ dcmaOpen: s.dcmaOpen === key ? null : key })), onDcmaAct: id => this.showInGantt([id], id),
       vDcmaScore, onExportHealthReport, onExportHealthCsv,
@@ -3661,7 +3672,7 @@ export default class App extends React.Component {
       status: statusText, statusBg, statusColor,
       cards: [
         { key: 'crit', label: 'Critical', value: String(critIds.length), unit: ' act', sub: Math.round((critIds.length / nAct) * 100) + '% of activities · zero float', color: '#D9482B', onClick: go('gantt') },
-        { key: 'health', label: 'Health score', value: score == null ? '—' : String(score), unit: score == null ? '' : '/100', sub: c ? `${c.pass} pass · ${c.warn} warn · ${c.fail} fail` : 'run DCMA checks', color: score == null ? '#8A8264' : score >= 80 ? '#2F6B4F' : score >= 50 ? '#C88A2D' : '#D9482B', onClick: score == null ? this.runDcmaChecks : go('valid'), action: score == null ? { label: 'Run checks', onClick: this.runDcmaChecks } : null },
+        { key: 'health', label: 'Health score', value: score == null ? '—' : String(score), unit: score == null ? '' : '/100', sub: c ? `${c.pass} pass · ${c.warn} warn · ${c.fail} fail` : 'run health checks', color: score == null ? '#8A8264' : score >= 80 ? '#2F6B4F' : score >= 50 ? '#C88A2D' : '#D9482B', onClick: score == null ? this.runDcmaChecks : go('valid'), action: score == null ? { label: 'Run checks', onClick: this.runDcmaChecks } : null },
         { key: 'res', label: 'Over capacity', value: String(overRes), unit: ' res', sub: overRes ? 'peak demand above cap' : 'all within capacity', color: overRes ? '#D9482B' : '#2F6B4F', onClick: () => this.setState({ tab: 'gantt', gantt: { ...(st.gantt || {}), view: 'res' } }) },
         { key: 'scen', label: 'Scenarios', value: String((this.scenarios || []).length), unit: '', sub: this.activeScenarioId ? 'one active' : 'baseline shown', color: '#16261F', onClick: go('agent') },
       ],

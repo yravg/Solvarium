@@ -255,7 +255,8 @@ export default function ValidationTab({ v, ctx }) {
         {v.vGuards ? <LogicIntegrity v={v} /> : null}
         <div style={card}>
           <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid #EAE0CC' }}>
-            <span style={secLbl}>DCMA SCHEDULE HEALTH</span>
+            <span style={secLbl}>SCHEDULE HEALTH</span>
+            {v.vDcmaSet ? <span className="mono" style={{ fontSize: 10, color: '#5C6B60' }} data-testid="health-set">{tr('validation.health_set', { name: v.vDcmaSet })}</span> : null}
             <span style={{ fontSize: 11.5, color: v.vDcmaColor }}>{v.vDcmaSummary}</span>
             <div style={{ flex: 1 }} />
             {v.vDcmaHas && v.onExportHealthReport ? (
@@ -274,7 +275,7 @@ export default function ValidationTab({ v, ctx }) {
                   <HealthScore score={v.vDcmaScore} />
                   {v.parityBadge ? <ParityBadge {...v.parityBadge} testid="dcma-parity" /> : null}
                   <div style={{ fontFamily: mono, fontSize: 9.5, color: '#8A8264', lineHeight: 1.6 }}>
-                    Score = (pass + 0.5×warn) / total × 100<br />
+                    {tr('validation.health_formula')}<br />
                     {v.vDcmaRows.length} checks · {v.vDcmaRows.filter(r => r.mark === 'PASS').length} pass · {v.vDcmaRows.filter(r => r.mark === 'WARN').length} warn · {v.vDcmaRows.filter(r => r.mark === 'FAIL').length} fail
                   </div>
                 </div>
@@ -293,7 +294,7 @@ export default function ValidationTab({ v, ctx }) {
               ))}
             </div>
           ) : (
-            <div style={{ padding: '10px 14px', fontSize: 11, lineHeight: 1.5, color: '#8A8264' }}>DCMA-style 13-check suite (logic, leads/lags, link types, float, durations, critical path test, critical density, schedule density, unassigned work) against the CPM pass. Also runs from chat: "Run DCMA checks".</div>
+            <div style={{ padding: '10px 14px', fontSize: 11, lineHeight: 1.5, color: '#8A8264' }}>{tr('validation.health_empty', { name: v.vDcmaSet || '' })}</div>
           )}
         </div>
         {ctx ? <Benchmark ctx={ctx} compact /> : null}
