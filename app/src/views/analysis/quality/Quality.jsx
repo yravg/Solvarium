@@ -8,6 +8,7 @@ import { runDcma14, constraintMap, drillRows, dcmaReportHtml, dcmaMarkdown, dcma
 import { writeXlsx, download, XLSX_MIME } from '../../../analysis/quality/xlsx.js';
 import { tr } from '../../../i18n/index.js';
 import { headerScore } from '../../../analysis/quality/scorecard.js';
+import { activeScheme } from '../../../analysis/quality/schemeStore.js';
 import { coverage } from '../../../analysis/risk/uncertainty.js';
 import { riskState } from '../risk/common.jsx';
 import { sourceKey } from '../../../analysis/quality/cleanse.js';
@@ -134,7 +135,7 @@ export default function Quality({ ctx }) {
     if (w) { w.document.write(html); w.document.close(); w.focus(); w.print(); } else download('dcma-14.html', html, 'text/html');
   };
   const slug = (ctx.meta.name || 'project').replace(/\W+/g, '-');
-  const reportMeta = () => { const h = model.demo ? { score: ctx.demo.quality.score } : headerScore(ctx.project, ctx.cpm); return { ...ctx.meta, score: h ? h.score : null, uncertainty: uncertaintyOf(ctx) }; };
+  const reportMeta = () => { const h = model.demo ? { score: ctx.demo.quality.score } : headerScore(ctx.project, ctx.cpm, activeScheme(ctx)); return { ...ctx.meta, score: h ? h.score : null, uncertainty: uncertaintyOf(ctx) }; };
   const reportCsv = () => download('dcma-14-report-' + slug + '.csv', dcmaReportCsv(reportMeta(), model.report || { rows: model.rows, counts: model.counts }), 'text/csv');
   const issueReport = () => {
     const res = model.report || { rows: model.rows, counts: model.counts };

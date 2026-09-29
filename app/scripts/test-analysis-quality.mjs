@@ -376,7 +376,7 @@ if (sec('F10 scorecard', 'scorecard')) {
   const h = render('scorecard', ctxOf('scorecard', null));
   ok(h.includes('78.0') && h.includes('L3 · Defined') && h.includes('Screed drying') && h.includes('RVS-30'), 'demo renders the artboard values');
   const r = render('scorecard', ctxOf('scorecard', buildConstruction()));
-  ok(r.includes('data-testid="scorecard-reading"') && (r.match(/data-testid="headline-\d+"/g) || []).length === 12 && !r.includes('RVS-30'), 'real project: 12 computed headline cards');
+  ok(r.includes('data-testid="scorecard-reading"') && (r.match(/data-testid="headline-VT\d+"/g) || []).length === 13 && r.includes('data-testid="scorecard-set"') && r.includes('Validation tab') && !r.includes('RVS-30'), 'real project: headline cards come from the active set (13 of the default Validation tab set), weights editor points to Metrics');
   ok(sc.floatBins.every(b => b.ids.length === b.n) && sc.wbs.every(w => w.ids.length === w.flags) && sc.cards.every(k => k.ids.every(id => sc.acts[id])) && sc.wbs.every(w => w.ids.every(id => sc.acts[id][1] === w.name)), 'T-28-03: every card, WBS row and float bar lists its offending activities by name');
   ok(r.includes('data-testid="scorecard-how-toggle"') && (r.match(/data-testid="wbs-row-/g) || []).length === sc.wbs.length && (r.match(/data-testid="float-bar"/g) || []).length === 7, 'T-28-03: rows and bars clickable, "How is this scored?" toggle shown');
   {
@@ -567,6 +567,15 @@ if (sec('analysis header score', 'scorecard')) {
   ok(Math.abs(headerScore(w, cpm).score - buildScorecard(scheduleOf(w, cpm), { weights: { 1: 0 } }).score) < 1e-9, 'header score uses the saved weights');
   const loop = mk([['A', 1, ''], ['B', 1, 'A,C'], ['C', 1, 'B']]);
   ok(headerScore(loop, {}).blocked && headerScore(null, null) === null, 'loop: not scored; no project: no score');
+  // T-26-11: scorecard, header, benchmark, health checks and submittal gate all read one metric set
+  const { runHealth } = await import('../src/agent/dcma.js');
+  const { scoreScheme } = await import('../src/analysis/reports/portfolio.js');
+  const ed = presetScheme('VALIDATION'); ed.metrics[0] = { ...ed.metrics[0], bands: { pass: 0, warn: 0 } };
+  const s0 = scheduleOf(p, cpm), scs = buildScorecard(s0, { scheme: ed }), run0 = runScheme(ed, s0), hf = runHealth(p, cpm, ed);
+  const card = scs.cards.find(k => k.no === 'VT1'), gate = scoreScheme(run0);
+  ok(scs.set && scs.cards.length === 13 && card.result === 'fail' && hf.find(f => f.code === 'VT1').status === 'fail' && Math.abs(scs.score - run0.composite) < 1e-9 && gate.score === Math.round(scs.score), 'edited band: scorecard card, health finding and gate score agree (' + card.result + ', ' + scs.score.toFixed(1) + ')');
+  ok(Math.abs(headerScore(p, cpm, ed).score - scs.score) < 1e-9 && Math.abs(benchValues(s0, ed).values.score - scs.score) < 1e-9, 'header score and benchmark score follow the active set');
+  ok(scs.facts.some(f => f[0] === 'Scheme' && /Validation tab · 13/.test(f[1])), 'scorecard facts name the set');
 }
 
 if (sec('F33 benchmark', 'benchmark')) {

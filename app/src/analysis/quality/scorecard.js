@@ -3,6 +3,13 @@
 import { runGuards } from './integrity.js';
 import { runDcma14, constraintMap } from './dcma14.js';
 import { dayFmt, scheduleOf } from './schedule.js';
+import { runScheme, PRESETS } from './metrics.js';
+
+const setName = scheme => scheme.name || (PRESETS[scheme.preset] ? PRESETS[scheme.preset].label : 'custom');
+// T-26-11: headline cards of a metric set: every scored metric, same result and colour as the Metrics view and the gate.
+function setCards(run) {
+  return run.rows.filter(r => r.result !== 'info').map(r => ({ no: r.def.code, lbl: r.def.name, value: r.result === 'n/c' ? '—' : String(r.text).split(' · ')[0], result: r.result, sub: r.result === 'n/c' ? r.why : r.def.formula, ids: r.ids || [], weight: r.weight }));
+}
 
 // Headline checks = DCMA rows; weights sum to 100 (spec s8 scorecard weights).
 export const HEADLINE = [
@@ -41,21 +48,24 @@ function cardSub(h, r) {
 }
 
 /** Build the scorecard for a solved project. `ctx` gives meta + startDate for labels. */
-export function buildScorecard(s, { meta = {}, startDate, thresholds, weights = {} } = {}) {
+// scheme (optional) = the active metric set: its metrics become the headline cards and its composite the score.
+export function buildScorecard(s, { meta = {}, startDate, thresholds, weights = {}, scheme = null } = {}) {
   const guards = runGuards(s.project);
   const res = runDcma14(s, thresholds);
   const W = { ...DEFAULT_WEIGHTS, ...weights };
   const row = no => res.rows.find(r => r.no === no);
-  const cards = HEADLINE.map(h => { const r = row(h.no); return { no: h.no, lbl: h.lbl, value: r.result === 'n/c' ? '—' : h.no === 9 ? String(r.num) : r.fmt, result: r.result, sub: cardSub(h, r), ids: r.ids }; });
+  const run = scheme ? runScheme(scheme, s) : null;
+  const cards = run ? setCards(run) : HEADLINE.map(h => { const r = row(h.no); return { no: h.no, lbl: h.lbl, value: r.result === 'n/c' ? '—' : h.no === 9 ? String(r.num) : r.fmt, result: r.result, sub: cardSub(h, r), ids: r.ids }; });
   const counts = { pass: 0, warn: 0, fail: 0, 'n/c': 0 };
   for (const c of cards) counts[c.result]++;
-  const score = compositeOf(res.rows, W);
-  const scoreDefault = compositeOf(res.rows, DEFAULT_WEIGHTS);
-  const changed = HEADLINE.filter(h => W[h.no] !== h.w).map(h => ({ lbl: h.short, from: h.w, to: W[h.no] }));
+  const score = run ? run.composite : compositeOf(res.rows, W);
+  const scoreDefault = run ? run.composite : compositeOf(res.rows, DEFAULT_WEIGHTS);
+  const changed = run ? [] : HEADLINE.filter(h => W[h.no] !== h.w).map(h => ({ lbl: h.short, from: h.w, to: W[h.no] }));
+  const set = run ? { name: setName(scheme), n: cards.length, weights: run.weights } : null;
 
   // Flags: activities failing any headline check or a guard.
   const flagged = new Set();
-  for (const h of HEADLINE) { const r = row(h.no); if (r.result === 'fail' || r.result === 'warn') for (const id of r.ids) flagged.add(id); }
+  for (const k of cards) if (k.result === 'fail' || k.result === 'warn') for (const id of k.ids) flagged.add(id);
   for (const g of [...guards.reverse, ...guards.oos]) flagged.add(g.to);
   const d = (v, full) => dayFmt(startDate, v, full);
   const win = xs => {
@@ -92,10 +102,10 @@ export function buildScorecard(s, { meta = {}, startDate, thresholds, weights = 
     ['Activities', String(s.acts.length), `${s.acts.filter(a => a.incomplete).length} open · ${s.acts.filter(a => a.loe).length} LOE`],
     ['Relationships', String(L)], ['Calendars', String(cals.length), cals.slice(0, 3).map(c => c.name || c.id).join('·')],
     ['WBS nodes', String(new Set(s.acts.map(a => a.wbs).filter(Boolean)).size), `${l1.length} at L1`],
-    ['Resources', (s.project.resources || []).length + ' loaded'], ['Scheme', 'DCMA + core · 12'],
+    ['Resources', (s.project.resources || []).length + ' loaded'], ['Scheme', set ? set.name + ' · ' + set.n : 'DCMA + core · 12'],
   ];
 
-  return { guards, res, cards, counts, score, scoreDefault, maturity: maturity(score), weights: W, changed, wbs, total, floatBins, incN: inc.length, types, L, fsPop: lp.num, linkPop: lp.den, cstr, facts, acts, narrative: narrative(s, res, guards, d) };
+  return { set, guards, res, cards, counts, score, scoreDefault, maturity: maturity(score), weights: W, changed, wbs, total, floatBins, incN: inc.length, types, L, fsPop: lp.num, linkPop: lp.den, cstr, facts, acts, narrative: narrative(s, res, guards, d) };
 }
 
 // Auto-written reading of the file. Every sentence cites the numbers it rests on.
@@ -124,13 +134,14 @@ export const narrativeText = n => [n.head, ...n.lines.map(l => l.text + (l.cites
 
 /** The one score the analysis header shows: the scorecard composite with the project's saved weights and
  * thresholds (same figure as the Scorecard tab), or blocked when the logic loops. */
-export function headerScore(project, cpm) {
+// With a metric set (T-26-11) the header shows that set's composite instead.
+export function headerScore(project, cpm, scheme = null) {
   if (!project || !cpm) return null;
   const g = runGuards(project);
   if (g.blocked) return { score: null, blocked: true };
   const as = project.assurance || {};
-  const res = runDcma14(scheduleOf(project, cpm), as.thresholds || {});
-  const score = compositeOf(res.rows, { ...DEFAULT_WEIGHTS, ...(as.weights || {}) });
+  const s = scheduleOf(project, cpm);
+  const score = scheme ? runScheme(scheme, s).composite : compositeOf(runDcma14(s, as.thresholds || {}).rows, { ...DEFAULT_WEIGHTS, ...(as.weights || {}) });
   const m = maturity(score);
   return { score, level: m ? m.code : null, blocked: false };
 }
