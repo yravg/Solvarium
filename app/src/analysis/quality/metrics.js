@@ -3,7 +3,7 @@
 // use a named `special` instead of a filter. Adding a metric = adding a row here or importing a JSON profile.
 import { criticalPathTest, cpli } from './schedule.js';
 import { runGuards } from './integrity.js';
-import { wdBetween } from '../../engine/engine.js';
+import { wdBetween, solveCPM } from '../../engine/engine.js';
 
 // ---------- tiny filter language: identifiers, numbers, = ≠ != < ≤ <= > ≥ >=, AND OR NOT, parentheses ----------
 const TOK = /\s*(-?\d+(?:\.\d+)?|[A-Za-z_][A-Za-z0-9_]*|<=|>=|!=|[=≠<>≤≥()])/y;
@@ -52,9 +52,16 @@ export const ACT_FIELDS = {
   has_res: 'resource assigned', cost_loaded: 'budget cost > 0', invalid: 'actual after data date or forecast before it', oos: 'started before an FS predecessor finished',
   has_bl: 'baseline start and finish', due: 'baseline finish ≤ data date', late: 'actual finish after baseline finish', slipped: 'forecast finish after baseline finish', started_late: 'actual start after baseline start',
   cal_other: 'calendar ≠ project calendar', cal_7day: 'calendar works weekends',
+  tf: 'total float, engine days', lead_in: 'a predecessor link has negative lag', lag_in: 'a predecessor link has positive lag',
+  nonfs_in: 'a predecessor link is not FS', crew: 'crew demand on the activity', crews_on: 'the project has crews',
 };
 export const LINK_FIELDS = { lag: 'lag, wd', fs: 'finish-to-start', ss: 'start-to-start', ff: 'finish-to-finish', sf: 'start-to-finish', succ_incomplete: 'successor not complete' };
 
+// Fields the Validation tab checks read: every predecessor link as written (unknown ids included) and raw CPM float.
+const legacyFields = (p, tf, crewsOn) => {
+  const preds = p.preds || [];
+  return { tf, lead_in: preds.some(x => (x.lag || 0) < 0), lag_in: preds.some(x => (x.lag || 0) > 0), nonfs_in: preds.some(x => (x.type || 'FS') !== 'FS'), crew: Object.keys(p.req || {}).length > 0, crews_on: crewsOn };
+};
 export function rowsOf(s) {
   if (s._rows) return s._rows;
   const oos = new Set(runGuards(s.project).oos.map(o => o.to));
@@ -68,6 +75,7 @@ export function rowsOf(s) {
     has_bl: a.blS != null && a.blF != null, due: a.blF != null && a.blF <= DD, late: a.aF != null && a.blF != null && a.aF > a.blF,
     slipped: a.blF != null && a.ef != null && a.ef > a.blF, started_late: a.aS != null && a.blS != null && a.aS > a.blS,
     cal_other: a.calId !== s.project.defaultCal, cal_7day: !!(a.cal && a.cal.week && a.cal.week[5] && a.cal.week[6]),
+    ...legacyFields(s.project.activities.find(x => x.id === a.id), a.tf, (s.project.resources || []).length > 0),
   }));
   const byId = new Map(s.acts.map(a => [a.id, a]));
   const links = s.links.map(l => ({ id: l.from + '→' + l.to, from: l.from, to: l.to, type: l.type, lag: l.lag, fs: l.type === 'FS', ss: l.type === 'SS', ff: l.type === 'FF', sf: l.type === 'SF', succ_incomplete: !!(byId.get(l.to) || {}).incomplete }));
@@ -128,6 +136,25 @@ export const LIBRARY = [
 ];
 export const libraryByCode = new Map(LIBRARY.map(m => [m.code, m]));
 
+// T-26-07: the Validation tab's 13 checks (agent/dcma.js runDcma) as definitions over every activity. Weight 1 each,
+// so the composite rounds to the Validation tab health score (pass 1, warn ½, fail 0). NEVER = a warn-only check.
+const NEVER = 999999, V = (code, name, cat, filter, bands, formula, x) => M(code, name, cat, filter, null, bands, 'lower', formula, x);
+export const VALIDATION_DEFS = [
+  V('VT1', 'Missing predecessors', 'Logic', 'no_pred', { pass: 1, warn: 1 }, 'count(no predecessor) · one open start allowed'),
+  V('VT2', 'Missing successors', 'Logic', 'no_succ', { pass: 1, warn: 1 }, 'count(no successor) · one sink allowed'),
+  V('VT3', 'Leads (negative lags)', 'Logic', 'lead_in', { pass: 0, warn: 0 }, 'count(activities with a negative-lag link)'),
+  V('VT4', 'Relationship lags', 'Logic', 'lag_in', { pass: 0, warn: NEVER }, 'count(activities with a positive-lag link) · warn only'),
+  V('VT5', 'Hard dependency types', 'Logic', 'nonfs_in', { pass: 0, warn: NEVER }, 'count(activities with a non-FS link) · warn only'),
+  V('VT6', 'High total float', 'Float', 'tf > 40', { pass: 0, warn: 5 }, 'count(TF > 40)'),
+  V('VT7', 'Negative float', 'Float', 'tf < 0', { pass: 0, warn: 0 }, 'count(TF < 0)'),
+  V('VT8', 'Long activity duration', 'Duration', 'dur > 20', { pass: 0, warn: NEVER }, 'count(duration > 20) · warn only'),
+  V('VT9', 'Zero-duration activities', 'Duration', 'dur <= 0 AND crew', { pass: 0, warn: 0 }, 'count(duration 0 AND crew demand)'),
+  V('VT10', 'Critical path density', 'Critical path', null, { pass: 0.30, warn: 0.50, low: 0.05 }, 'critical ÷ activities · pass 5–30%', { special: 'crit_share', unit: 'pct' }),
+  V('VT11', 'Unassigned work', 'Resources & cost', 'crews_on AND dur > 0 AND NOT crew', { pass: 0, warn: NEVER }, 'count(working AND no crew demand) · warn only'),
+  V('VT12', 'Critical path test', 'Critical path', null, null, 'delay the earliest not-started critical activity 10 d → finish moves as much', { special: 'cpt_days' }),
+  V('VT13', 'Schedule density', 'Duration', null, { pass: 0.20, warn: 0.35 }, 'peak starts per day ÷ working activities', { special: 'start_peak', unit: 'pct' }),
+];
+
 // DCMA-14 check → library metric (the test proves the numbers are the same).
 export const DCMA_MAP = { 1: 'LG1', 2: 'LG2', 3: 'LG3', 4: 'LG4', 5: 'CN1', 6: 'FL1', 7: 'FL2', 8: 'DU1', 9: 'PR3', 10: 'RC1', 11: 'PR1', 12: 'CP1', 13: 'CP2', 14: 'PR2' };
 
@@ -138,7 +165,8 @@ export const PRESETS = {
   GAO: { label: 'GAO-style', metrics: P([['LG1', 12], ['LG2', 6], ['LG4', 6], ['CN1', 8], ['FL1', 8], ['FL2', 10], ['DU1', 6], ['PR3', 6], ['RC1', 8], ['CP1', 12], ['CP3', 6], ['BL1', 6], ['BL3', 6]]) },
   AACE: { label: 'AACE-style', metrics: P([['LG1', 12], ['LG3', 6], ['LG7', 4], ['CN1', 10], ['CN3', 6], ['FL2', 12], ['DU1', 8], ['PR4', 8], ['CP1', 14], ['CP2', 10], ['BL2', 10]]) },
 };
-export const presetScheme = key => ({ preset: key, metrics: PRESETS[key].metrics.map(m => ({ ...m })), custom: [] });
+PRESETS.VALIDATION = { label: 'Validation tab', metrics: P(VALIDATION_DEFS.map(d => [d.code, 1])), custom: VALIDATION_DEFS };
+export const presetScheme = key => ({ preset: key, metrics: PRESETS[key].metrics.map(m => ({ ...m })), custom: (PRESETS[key].custom || []).map(d => ({ ...d })) });
 
 /** Effective definition of one scheme entry: library (or custom) definition with the scheme's overrides. */
 export function defOf(entry, custom = []) {
@@ -192,6 +220,26 @@ function special(def, s) {
     if (!sink || sink.blF == null) return { value: null, ids: [], result: 'n/c', text: '—', why: 'no baseline finish on the project finish' };
     const v = sink.ef >= sink.blF ? wdBetween(s.defCal, sink.blF, sink.ef) : -wdBetween(s.defCal, sink.ef, sink.blF);
     return { value: v, ids: v > 0 ? [sink.id] : [], result: bandOf(def, v), text: (v > 0 ? '+' : '') + v + ' wd' };
+  }
+  if (def.special === 'crit_share') { // two-sided: below bands.low is a warn too
+    const ids = s.acts.filter(a => a.crit).map(a => a.id), v = ids.length / s.acts.length;
+    const result = v >= (def.bands.low ?? 0) && v <= def.bands.pass ? 'pass' : v <= def.bands.warn ? 'warn' : 'fail';
+    return { value: v, num: ids.length, den: s.acts.length, ids: v > def.bands.pass ? ids : [], result, text: fmtPct(v) + ' · ' + ids.length + '/' + s.acts.length };
+  }
+  if (def.special === 'cpt_days') { // engine days, as the Validation tab measures it; nothing to test = warn
+    const cand = s.acts.filter(a => a.crit && a.dur > 0 && a.status === 'NotStart' && !a.loe).sort((x, y) => x.es - y.es || x.tf - y.tf || (x.id < y.id ? -1 : 1))[0];
+    if (!cand) return { value: null, ids: [], result: 'warn', text: '—', why: 'no not-started critical activity' };
+    const re = solveCPM({ ...s.project, activities: s.project.activities.map(a => (a.id === cand.id ? { ...a, dur: a.dur + 10 } : a)) });
+    if (!re.ok) return { value: null, ids: [], result: 'warn', text: '—', why: 'could not re-solve with ' + cand.id + ' delayed' };
+    const finishShift = re.makespan - s.cpm.makespan, ok = finishShift === re.EF[cand.id] - s.cpm.EF[cand.id];
+    return { value: finishShift, num: finishShift, ids: ok ? [] : [cand.id], result: ok ? 'pass' : 'fail', text: 'finish +' + finishShift + ' d' };
+  }
+  if (def.special === 'start_peak') {
+    const work = s.acts.filter(a => a.dur > 0), n = work.length || 1, by = new Map();
+    for (const a of work) if (a.es != null) by.set(a.es, (by.get(a.es) || 0) + 1);
+    const peak = by.size ? Math.max(...by.values()) : 0, v = peak / n;
+    const hot = v > def.bands.pass ? work.filter(a => by.get(a.es) > n * 0.10).map(a => a.id).slice(0, 12) : [];
+    return { value: v, num: peak, den: work.length, ids: hot, result: bandOf(def, v), text: fmtPct(v) + ' · ' + peak + '/' + work.length };
   }
   // cost_var needs earned value (BCWP/ACWP) the engine does not carry yet.
   return { value: null, ids: [], result: 'n/c', text: '—', why: 'no earned value in the file' };
@@ -248,7 +296,7 @@ export function validateFields(d) {
   if (!/^[A-Z]{1,3}\d{1,2}$/.test(d.code || '')) add('code', 'code must look like AB1');
   if (!d.name) add('name', 'name is required');
   if (d.special) {
-    if (!['cpt', 'cpli', 'finish_var', 'cost_var'].includes(d.special)) add('special', 'unknown special "' + d.special + '"');
+    if (!['cpt', 'cpli', 'finish_var', 'cost_var', 'crit_share', 'cpt_days', 'start_peak'].includes(d.special)) add('special', 'unknown special "' + d.special + '"');
     return errs;
   }
   if (d.scope != null && !['acts', 'links'].includes(d.scope)) add('scope', 'scope must be acts or links');
@@ -295,7 +343,7 @@ export function storedJson(def, weight) {
 
 /** Band text as the library shows it: "≤5% · ≤8% · >8%", "0 · — · >0", "≥0.95 · ≥0.90 · <0.90", "report only". */
 export function bandText(d) {
-  if (d.special === 'cpt') return 'moves · — · no move';
+  if (d.special === 'cpt' || d.special === 'cpt_days') return 'moves · — · no move';
   if (d.report || !d.bands) return 'report only';
   const pct = (d.denominator && d.unit !== 'ratio') || d.unit === 'pct';
   const f = v => (v === 0 ? '0' : pct ? +(100 * v).toFixed(1) + '%' : d.unit === 'ratio' ? v.toFixed(2) : String(v)).replace('-', '−');
@@ -305,6 +353,8 @@ export function bandText(d) {
     return warn === pass ? `${p} · — · <${f(pass)}` : `${p} · ≥${f(warn)} · <${f(warn)}`;
   }
   const p = pass === 0 && !pct && d.unit !== 'wd' ? '0' : pass === 0 && pct ? '0' : '≤' + f(pass);
+  if (warn >= NEVER) return `${p} · >${f(pass)} · —`;
+  if (d.bands.low != null) return `${f(d.bands.low)}–${f(pass)} · ≤${f(warn)} · >${f(warn)}`;
   return warn === pass ? `${p} · — · >${f(pass)}` : `${p} · ≤${f(warn)} · >${f(warn)}`;
 }
 
