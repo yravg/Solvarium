@@ -7,6 +7,7 @@ import { prep, dataDateIso, dmy, dm, dmyShort, sgn } from '../../../analysis/for
 import { COMPARE, HISTORY, MOVEMENTS } from '../../../analysis/forensics/demo.js';
 import { writeXlsx, download, rowsCsv } from '../../../analysis/forensics/xlsx.js';
 import { tr } from '../../../i18n/index.js';
+import { createStore } from '../../../projects/store.js';
 
 export const UNITS = ['d', 'h:mm', 'h:mm:ss'];
 export function UnitSeg({ unit, set }) {
@@ -50,6 +51,8 @@ function Fields({ settings, set, close }) {
   );
 }
 
+const pairKey = (A, B, settings) => A.cid + '>' + B.cid + ':' + JSON.stringify(settings);
+
 export default function Compare({ ctx }) {
   const bag = ctx.an.forensics || {};
   const [unit, setUnit] = useState(bag.unit || 'h:mm');
@@ -72,9 +75,20 @@ export default function Compare({ ctx }) {
   }, [raw]);
   const [sel, setSel] = useState(null); // [baseIdx, cmpIdx] applied by the Compare button
   const [draft, setDraft] = useState(null);
+  const [stored, setStored] = useState(null); // { key, diff } from store.compareVersions for two saved versions
   const n = revs.length;
   const pair = sel || [Math.max(0, n - 2), n - 1];
   const dr = draft || pair;
+  // a saved version has a cutoff id and is not the working state standing in for the open version
+  const saved = (r) => r && r.cid != null && r.project !== ctx.project;
+  const runCompare = async () => {
+    const A = revs[draft[0]], B = revs[draft[1]];
+    if (saved(A) && saved(B)) {
+      const r = await createStore({ E: ctx.E, fetchText: async () => '' }).compareVersions(A.cid, B.cid, settings);
+      if (r && r.diff) setStored({ key: pairKey(A, B, settings), diff: r.diff });
+    }
+    setSel(draft); setDraft(null);
+  };
   const pickProject = (v) => { setPid(v === '' ? null : Number(v)); setSel(null); setDraft(null); };
   const swap = () => { setSel([dr[1], dr[0]]); setDraft(null); };
   const setU = (u) => { setUnit(u); ctx.setAn('forensics', { unit: u }); };
@@ -83,10 +97,10 @@ export default function Compare({ ctx }) {
   const real = useMemo(() => {
     if (ctx.isDemo || n < 1) return null;
     const A = revs[pair[0]], B = revs[pair[1]];
-    const d = diffRevisions(A, B, settings);
+    const d = stored && stored.key === pairKey(A, B, settings) ? stored.diff : diffRevisions(A, B, settings);
     const hist = milestoneGrid(revs, null, msMode === 'first' ? 0 : Math.max(0, n - 2));
     return { A, B, d, hist, mv: finishMovements(A, B, top), snap: msMode === 'snap' ? snapshotMatrix(revs, snapField, 0) : null };
-  }, [ctx.isDemo, revs, pair[0], pair[1], settings, msMode, top, snapField]);
+  }, [ctx.isDemo, revs, pair[0], pair[1], settings, msMode, top, snapField, stored]);
 
   const demo = ctx.isDemo;
   const base = demo ? COMPARE.base : { label: real ? real.A.label : '—', dd: real ? dmy(real.A.ddIso) : '—' };
@@ -134,7 +148,7 @@ export default function Compare({ ctx }) {
           <button className="btn ghost sm" type="button" onClick={() => exportXlsx('xlsx')}>{tr('forensics.export_xlsx')}</button>
           <button className="btn ghost sm" type="button" title={tr('forensics.export_csv_title')} onClick={() => exportXlsx('csv')} data-testid="fx-compare-csv">{tr('shell.ext_csv')}</button>
           <button className="btn ghost sm" type="button" title={tr('forensics.export_md_title')} onClick={() => exportXlsx('md')} data-testid="fx-compare-md">{tr('shell.ext_md')}</button>
-          <button className="btn ink sm" type="button" disabled={demo || !draft} onClick={() => { setSel(draft); setDraft(null); }} data-testid="fx-compare-run">{tr('forensics.compare')}</button>
+          <button className="btn ink sm" type="button" disabled={demo || !draft} onClick={runCompare} data-testid="fx-compare-run">{tr('forensics.compare')}</button>
         </div>
         {fields ? <Fields settings={settings} set={setS} close={() => setFields(false)} /> : null}
         <div style={{ display: 'grid', gridTemplateColumns: '236px minmax(0, 1fr)', flexGrow: 1, minHeight: 0 }}>
