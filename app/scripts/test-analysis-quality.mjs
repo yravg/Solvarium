@@ -323,6 +323,12 @@ if (sec("F05–F07 Quality screen", 'dcma', 'guards')) {
 if (sec('F08/F09 Metrics screen', 'metrics')) {
   const h = render('metrics', ctxOf('metrics', null));
   ok(h.includes('data-testid="metrics-screen"') && h.includes('10.3% · 3/29') && h.includes('78.0') && h.includes('showing 20 of 44') && h.includes('FL1 · High float'), 'demo renders the artboard values');
+  // T-26-02: filter builder and a live preview on the Riverside Depot fixture, in the demo too
+  const { clauseOf } = await import('../src/analysis/quality/metrics.js');
+  ok(clauseOf('crit', 'is') === 'crit' && clauseOf('ms', 'not') === 'NOT ms' && clauseOf('tf_wd', '>', ' 44 ') === 'tf_wd > 44', 'builder clauses: flag, NOT flag, field op value');
+  const fxp = (h.match(/data-testid="metric-fixture-preview"[\s\S]*?Riverside Depot fixture · (\d+) counted/) || [])[1];
+  const riv = buildConstruction(), rs = scheduleOf(riv, solveCPM(riv)), fl1 = evaluate(libraryByCode.get('FL1'), rs);
+  ok(h.includes('data-testid="metric-filter-builder"') && fxp != null && +fxp === fl1.ids.length, 'demo edit card: filter builder and a fixture preview that counts what the engine counts (' + fxp + ')');
   const bag = { quality: {} };
   const ctx = ctxOf('metrics', buildConstruction(), { an: bag, setAn: (a, p) => { bag[a] = { ...bag[a], ...p }; } });
   const r = render('metrics', ctx);

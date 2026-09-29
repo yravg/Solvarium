@@ -9,6 +9,13 @@ import { useRevisions } from '../forensics/useRevisions.js';
 import { download } from '../../../analysis/quality/xlsx.js';
 import { cellActs, actsCsv } from '../../../analysis/quality/ribbon.js';
 import { tr } from '../../../i18n/index.js';
+import { ACT_FIELDS, LINK_FIELDS, clauseOf } from '../../../analysis/quality/metrics.js';
+import { buildConstruction, solveCPM } from '../../../engine/engine.js';
+
+// T-26-02: the edit card previews every draft on the Riverside Depot fixture too, so a metric can be tried with no project open.
+let FIXTURE = null;
+const fixtureS = () => FIXTURE || (FIXTURE = (() => { const p = buildConstruction(); return scheduleOf(p, solveCPM(p)); })());
+const NUM_FIELDS = new Set(['dur', 'rem', 'tf_wd', 'tf', 'crew', 'lag']);
 import { loadSchemes, saveSchemes, createSet, updateSet, duplicateSet, deleteSet, attachSet, attachedSet, schemeOfSet, activeScheme, projectKeyOf, browserStore } from '../../../analysis/quality/schemeStore.js';
 
 // Assurance · Metrics (Metrics.dc.html, F08/F09): metric library, the project's scheme, edit one metric, JSON profile.
@@ -106,6 +113,7 @@ export default function Metrics({ ctx }) {
   const [filter, setFilter] = useState('all');
   const [sel, setSel] = useState(ctx.isDemo ? METRICS.selected : null);
   const [draft, setDraft] = useState(null);
+  const [bf, setBf] = useState({ field: '', op: 'is', val: '' });
   const fileRef = useRef(null);
   const [lib, setLib] = useState(() => loadSchemes(browserStore()));
   const [setName, setSetName] = useState('');
@@ -220,6 +228,9 @@ export default function Metrics({ ctx }) {
   const toGantt = (ids, title) => { if (!ids.length) return; if (ctx.showInGantt) ctx.showInGantt(ids, title); else ctx.toast(title); };
   const drillCsv = () => { if (ctx.isDemo) return demoToast(); download('metric-' + d.code + '-drill.csv', actsCsv(drillRows), 'text/csv'); };
   const chipTxt = r => (r.result === 'n/c' ? 'n/c' : r.result) + (r.value != null && r.result !== 'n/c' && r.def.denominator ? ' · ' + (r.def.unit === 'ratio' ? r.value.toFixed(2) : (100 * r.value).toFixed(1) + '%') : '');
+  let fx; try { fx = evaluate(d, fixtureS()); } catch (err) { fx = { result: 'n/c', text: '—', why: err.message, ids: [] }; }
+  const fields = d.scope === 'links' ? LINK_FIELDS : ACT_FIELDS, bField = bf.field in fields ? bf.field : Object.keys(fields)[0];
+  const addClause = () => { const c = clauseOf(bField, NUM_FIELDS.has(bField) ? (bf.op === 'is' || bf.op === 'not' ? '>' : bf.op) : bf.op === 'is' || bf.op === 'not' ? bf.op : 'is', bf.val); setDraft({ ...(draft || {}), filter: d.filter ? d.filter + ' AND ' + c : c }); };
   const selChip = ctx.isDemo && selRow.def.code === 'FL1' ? tr('quality.fail_6_7') : chipTxt(ev.def ? ev : { ...ev, def: d });
 
   return (
@@ -328,6 +339,15 @@ export default function Metrics({ ctx }) {
             <span className="lbl">{tr('quality.filter')}</span>
             {d.special ? <span className="mono" style={{ fontSize: 10.5, color: '#5C6B60' }}>{tr('quality.re_runs_the_engine_not_a_filter', { formula: d.formula })}</span>
               : <textarea className="mono" aria-label={tr('quality.filter')} rows={2} value={d.filter || ''} onChange={e => setDraft({ ...(draft || {}), filter: e.target.value })} style={{ width: '100%', boxSizing: 'border-box', minWidth: 0, fontSize: 10.5, lineHeight: 1.5, padding: '5px 8px', border: '1px solid #D8CDB8', borderRadius: 6, background: '#FBF7EE', resize: 'vertical', color: '#16261F' }} />}
+            {d.special ? null : <><span className="lbl">{tr('quality.fb_add')}</span>
+              <div data-testid="metric-filter-builder" style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
+                <select aria-label={tr('quality.fb_field')} value={bField} onChange={e => setBf({ ...bf, field: e.target.value })} style={{ fontSize: 11, maxWidth: 170 }}>{Object.keys(fields).map(k => <option key={k} value={k} title={fields[k]}>{k} · {fields[k]}</option>)}</select>
+                {NUM_FIELDS.has(bField)
+                  ? <><select aria-label={tr('quality.fb_op')} value={['is', 'not'].includes(bf.op) ? '>' : bf.op} onChange={e => setBf({ ...bf, op: e.target.value })} style={{ fontSize: 11 }}>{['>', '≥', '<', '≤', '=', '≠'].map(o => <option key={o}>{o}</option>)}</select>
+                    <input className="inp" aria-label={tr('quality.fb_value')} value={bf.val} onChange={e => setBf({ ...bf, val: e.target.value })} style={{ width: 52 }} /></>
+                  : <select aria-label={tr('quality.fb_op')} value={bf.op === 'not' ? 'not' : 'is'} onChange={e => setBf({ ...bf, op: e.target.value })} style={{ fontSize: 11 }}><option value="is">{tr('quality.fb_is')}</option><option value="not">{tr('quality.fb_not')}</option></select>}
+                <button type="button" className="btn ghost sm" data-testid="metric-filter-add" onClick={addClause}>{tr('quality.fb_and')}</button>
+              </div></>}
             <span className="lbl">{tr('quality.aggregate')}</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <div className="seg"><button type="button" className="pill on">{tr('quality.count')}</button><button type="button" className="pill" disabled title={tr('quality.sum_is_not_in_this_build')}>{tr('quality.sum')}</button></div>
@@ -353,6 +373,8 @@ export default function Metrics({ ctx }) {
               <input type="range" min="0" max="20" step="1" aria-label={tr('quality.weight')} value={weight} onChange={e => setDraft({ ...(draft || {}), weight: +e.target.value })} style={{ flexGrow: 1, minWidth: 0, accentColor: '#14332C' }} />
               <span className="inp" style={{ width: 40, justifyContent: 'center' }}>{weight}</span>
             </div>
+            <span className="lbl">{tr('quality.fixture_preview')}</span>
+            <span data-testid="metric-fixture-preview" style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#3E4B41' }}><span className={'chip ' + CHIP[fx.result]}>{chipTxt({ ...fx, def: d })}</span><span className="mono" style={{ fontSize: 10.5 }}>{fx.result === 'n/c' ? fx.why : tr('quality.fixture_counted', { n: (fx.ids || []).length, text: fx.text })}</span></span>
             <span className="lbl">{tr('quality.drill_down')}</span>
             <span style={{ color: '#3E4B41' }}>{tr('quality.lists', { v0: drill[0], v1: selRow.def.scope === 'links' ? 'link' + (drill[0] === 1 ? '' : 's') : drill[0] === 1 ? 'activity' : 'activities' })}{' '}<span className="mono" style={{ fontSize: 10.5 }}>{drill[1]}</span></span>
           </div>
