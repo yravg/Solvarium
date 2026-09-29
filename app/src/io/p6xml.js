@@ -1,0 +1,135 @@
+// Primavera P6 XML (APIBusinessObjects) import (F04).
+//
+//   parseXML(text)             -> { name, attrs, kids, text } tree (small, dependency-free)
+//   p6xmlToTables(text)        -> { px: { header, tables }, unmapped: [..] }   XER-shaped tables
+//   p6xmlToProject(text, o)    -> { project, meta, px }                        same model as XER
+//
+// The XML is mapped onto the XER tables (PROJECT, SCHEDOPTIONS, CALENDAR, PROJWBS, TASK, TASKPRED,
+// RSRC, TASKRSRC) and handed to xerToProject, so both formats give the same project model and the
+// analysis CPM reads either one. Anything not mapped is listed in meta.unmapped and the warnings.
+import { xerToProject } from './xer.js';
+
+// ------------------------------------------------------------ tiny XML reader
+const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+const unesc = (s) => s.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (m, e) => e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENT[e] ?? m);
+export function parseXML(text) {
+  const s = String(text).replace(/^﻿/, '');
+  const root = { name: '#root', attrs: {}, kids: [], text: '' };
+  const stack = [root];
+  const re = /<!\[CDATA\[([\s\S]*?)\]\]>|<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<!DOCTYPE[^>]*>|<\/([^\s>]+)\s*>|<([^\s/>]+)((?:\s+[^\s=/>]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|([^<]+)/g;
+  let m;
+  while ((m = re.exec(s))) {
+    const top = stack[stack.length - 1];
+    if (m[1] != null) top.text += m[1];
+    else if (m[2]) { if (stack.length > 1) stack.pop(); }
+    else if (m[3]) {
+      const attrs = {}; const ar = /([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g; let a;
+      while ((a = ar.exec(m[4] || ''))) attrs[a[1].replace(/^.*:/, '')] = unesc(a[2] ?? a[3]);
+      const el = { name: m[3].replace(/^.*:/, ''), attrs, kids: [], text: '' };
+      top.kids.push(el);
+      if (!m[5]) stack.push(el);
+    } else if (m[6] != null) top.text += unesc(m[6]);
+  }
+  return root;
+}
+export const kid = (el, name) => (el ? el.kids.find(k => k.name === name) : null);
+export const kidsOf = (el, name) => (el ? el.kids.filter(k => k.name === name) : []);
+export const txt = (el, name) => { const k = kid(el, name); return k ? k.text.trim() : ''; };
+export function findAll(el, name, out = []) { for (const k of el.kids) { if (k.name === name) out.push(k); else findAll(k, name, out); } return out; }
+
+// ------------------------------------------------------------ shared XER builders
+export const xerDate = (v) => { const m = String(v || '').match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/); return m ? m[1] + ' ' + m[2] : (/^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v + ' 00:00' : ''); };
+const serial = (d) => Math.round((Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) - Date.UTC(1899, 11, 30)) / 86400000);
+const hm = (v) => String(v || '').slice(0, 5);
+// week: { 1..7 (P6: 1 = Sunday): [[ 'HH:MM', 'HH:MM' ]] }, exc: [{ date: 'YYYY-MM-DD', shifts: [[..]] }]
+export function clndrData(week, exc) {
+  const sh = (list) => list.map(([s, f], i) => '(0||' + i + '(s|' + s + '|f|' + (f === '24:00' ? '00:00' : f) + ')())').join('');
+  const days = [1, 2, 3, 4, 5, 6, 7].map(d => '(0||' + d + '()(' + sh(week[d] || []) + '))').join('');
+  const ex = (exc || []).map((e, i) => '(0||' + i + '(d|' + serial(e.date) + ')(' + sh(e.shifts || []) + '))').join('');
+  return '(0||CalendarData()((0||DaysOfWeek()(' + days + '))(0||Exceptions()(' + ex + '))))';
+}
+export function tables(spec) {
+  const out = {};
+  for (const [name, rows] of Object.entries(spec)) {
+    if (!rows.length && name !== 'TASKPRED') continue;
+    const fields = [...new Set(rows.flatMap(r => Object.keys(r)))];
+    out[name] = { fields, rows: rows.map(r => Object.fromEntries(fields.map(f => [f, r[f] == null ? '' : String(r[f])]))) };
+  }
+  return out;
+}
+const hoursOfWeek = (week) => { let h = 0, n = 0; for (const d of Object.values(week)) { let dh = 0; for (const [s, f] of d) { const a = +s.slice(0, 2) * 60 + +s.slice(3, 5), b = f === '00:00' || f === '24:00' ? 1440 : +f.slice(0, 2) * 60 + +f.slice(3, 5); dh += Math.max(0, b - a) / 60; } if (dh) { h = Math.max(h, dh); n++; } } return { hpd: h || 8, days: n }; };
+
+// ------------------------------------------------------------ P6 XML
+const P6_TYPE = { 'Task Dependent': 'TT_Task', 'Resource Dependent': 'TT_Rsrc', 'Level of Effort': 'TT_LOE', 'Start Milestone': 'TT_Mile', 'Finish Milestone': 'TT_FinMile', 'WBS Summary': 'TT_WBS' };
+const P6_STATUS = { 'Not Started': 'TK_NotStart', 'In Progress': 'TK_Active', Completed: 'TK_Complete' };
+const P6_REL = { 'Finish to Start': 'PR_FS', 'Start to Start': 'PR_SS', 'Finish to Finish': 'PR_FF', 'Start to Finish': 'PR_SF' };
+const P6_CSTR = { 'Start On': 'CS_MSO', 'Start On or After': 'CS_MSOA', 'Start On or Before': 'CS_MSOB', 'Finish On': 'CS_MEO', 'Finish On or After': 'CS_MEOA', 'Finish On or Before': 'CS_MEOB', 'As Late As Possible': 'CS_ALAP', 'Mandatory Start': 'CS_MANDSTART', 'Mandatory Finish': 'CS_MANDFIN' };
+const DOW = { Sunday: 1, Monday: 2, Tuesday: 3, Wednesday: 4, Thursday: 5, Friday: 6, Saturday: 7 };
+const P6_LAGCAL = { Predecessor: 'rcal_Predecessor', Successor: 'rcal_Successor', '24 Hour': 'rcal_24hr', 'Project Default': 'rcal_Project' };
+const P6_FLOAT = { 'Finish Float = Late Finish - Early Finish': 'FT_FF', 'Start Float = Late Start - Early Start': 'FT_SF', 'Smallest of Start Float and Finish Float': 'FT_Smallest' };
+
+export function isP6XML(head) { return /<APIBusinessObjects\b/.test(head); }
+
+export function p6xmlToTables(text) {
+  const doc = parseXML(text);
+  const api = findAll(doc, 'APIBusinessObjects')[0] || doc;
+  const projects = findAll(api, 'Project');
+  if (!projects.length) throw new Error('P6 XML has no <Project>');
+  const unmapped = new Set();
+  // P6 XML writes a shift end one minute early (11:59 for a shift ending at 12:00)
+  const upEnd = (f) => { if (!/:59$/.test(f)) return f; const h = +f.slice(0, 2) + 1; return String(h).padStart(2, '0') + ':00'; };
+  const work = (el) => kidsOf(el, 'WorkTime').map(w => [hm(txt(w, 'Start')), upEnd(hm(txt(w, 'Finish')))]).filter(([s, f]) => s && f);
+  const CAL = [];
+  for (const c of findAll(api, 'Calendar')) {
+    const week = {};
+    for (const h of findAll(c, 'StandardWorkHours')) { const d = DOW[txt(h, 'DayOfWeek')]; if (d) week[d] = work(h); }
+    const exc = findAll(c, 'HolidayException').map(h => ({ date: txt(h, 'Date').slice(0, 10), shifts: work(h) })).filter(e => e.date);
+    const { hpd } = hoursOfWeek(week);
+    CAL.push({ clndr_id: txt(c, 'ObjectId'), clndr_name: txt(c, 'Name'), clndr_type: txt(c, 'Type') === 'Resource' ? 'CA_Rsrc' : txt(c, 'Type') === 'Project' ? 'CA_Project' : 'CA_Base', default_flag: txt(c, 'IsDefault') === '1' || txt(c, 'IsDefault') === 'true' ? 'Y' : 'N', day_hr_cnt: txt(c, 'HoursPerDay') || hpd, clndr_data: clndrData(week, exc) });
+  }
+  const PROJECT = [], SCHED = [], WBS = [], TASK = [], PRED = [], RSRC = [], TR = [];
+  for (const p of projects) {
+    const pid = txt(p, 'ObjectId');
+    const so = kid(p, 'ScheduleOptions');
+    PROJECT.push({ proj_id: pid, proj_short_name: txt(p, 'Id') || txt(p, 'Name'), clndr_id: txt(p, 'ActivityDefaultCalendarObjectId') || txt(p, 'DefaultCalendarObjectId'), plan_start_date: xerDate(txt(p, 'PlannedStartDate')), plan_end_date: xerDate(txt(p, 'MustFinishByDate')), last_recalc_date: xerDate(txt(p, 'DataDate')), scd_end_date: xerDate(txt(p, 'ScheduledFinishDate')), export_flag: 'Y', critical_path_type: txt(p, 'CriticalActivityPathType') === 'Longest Path' ? 'CT_DrivPath' : 'CT_TotFloat', critical_drtn_hr_cnt: txt(p, 'CriticalActivityFloatThreshold') || '0' });
+    if (so) {
+      SCHED.push({ proj_id: pid, sched_retained_logic: txt(so, 'UseProgressOverride') === 'true' ? 'N' : 'Y', sched_progress_override: txt(so, 'UseProgressOverride') === 'true' ? 'Y' : 'N',
+        sched_calendar_on_relationship_lag: P6_LAGCAL[txt(so, 'RelationshipLagCalendar')] || 'rcal_Predecessor', sched_float_type: P6_FLOAT[txt(so, 'ComputeTotalFloatType')] || 'FT_FF',
+        sched_open_critical_flag: txt(so, 'MakeOpenEndedActivitiesCritical') === 'true' ? 'Y' : 'N', sched_use_project_end_date_for_float: txt(so, 'CalculateFloatBasedOnFinishDate') === 'true' ? 'Y' : 'N', enable_multiple_longest_path_calc: txt(so, 'MultipleFloatPathsEnabled') === 'true' ? 'Y' : 'N' });
+    }
+    WBS.push({ wbs_id: 'P' + pid, proj_id: pid, proj_node_flag: 'Y', wbs_short_name: txt(p, 'Id'), wbs_name: txt(p, 'Name'), parent_wbs_id: '' });
+    for (const w of findAll(p, 'WBS')) WBS.push({ wbs_id: txt(w, 'ObjectId'), proj_id: pid, proj_node_flag: 'N', wbs_short_name: txt(w, 'Code'), wbs_name: txt(w, 'Name'), parent_wbs_id: txt(w, 'ParentObjectId') || 'P' + pid, seq_num: txt(w, 'SequenceNumber') });
+    for (const a of findAll(p, 'Activity')) {
+      const type = P6_TYPE[txt(a, 'Type')]; if (!type) unmapped.add('activity type "' + txt(a, 'Type') + '"');
+      const cs = txt(a, 'PrimaryConstraintType'), cs2 = txt(a, 'SecondaryConstraintType');
+      if (cs && cs !== '<None>' && !P6_CSTR[cs]) unmapped.add('constraint "' + cs + '"');
+      TASK.push({ task_id: txt(a, 'ObjectId'), proj_id: pid, wbs_id: txt(a, 'WBSObjectId') || 'P' + pid, clndr_id: txt(a, 'CalendarObjectId'), task_code: txt(a, 'Id'), task_name: txt(a, 'Name'), task_type: type || 'TT_Task', status_code: P6_STATUS[txt(a, 'Status')] || 'TK_NotStart',
+        target_drtn_hr_cnt: txt(a, 'PlannedDuration'), remain_drtn_hr_cnt: txt(a, 'RemainingDuration'), phys_complete_pct: txt(a, 'PhysicalPercentComplete'),
+        act_start_date: xerDate(txt(a, 'ActualStartDate')), act_end_date: xerDate(txt(a, 'ActualFinishDate')), target_start_date: xerDate(txt(a, 'PlannedStartDate')), target_end_date: xerDate(txt(a, 'PlannedFinishDate')),
+        early_start_date: xerDate(txt(a, 'EarlyStartDate')), early_end_date: xerDate(txt(a, 'EarlyFinishDate')), late_start_date: xerDate(txt(a, 'LateStartDate')), late_end_date: xerDate(txt(a, 'LateFinishDate')), total_float_hr_cnt: txt(a, 'TotalFloat'),
+        cstr_type: P6_CSTR[cs] || '', cstr_date: xerDate(txt(a, 'PrimaryConstraintDate')), cstr_type2: P6_CSTR[cs2] || '', cstr_date2: xerDate(txt(a, 'SecondaryConstraintDate')),
+        external_early_start_date: xerDate(txt(a, 'ExternalEarlyStartDate')), external_late_end_date: xerDate(txt(a, 'ExternalLateFinishDate')) });
+    }
+    for (const r of findAll(p, 'Relationship')) {
+      const t = P6_REL[txt(r, 'Type')]; if (!t) unmapped.add('relationship type "' + txt(r, 'Type') + '"');
+      PRED.push({ task_pred_id: txt(r, 'ObjectId'), task_id: txt(r, 'SuccessorActivityObjectId'), pred_task_id: txt(r, 'PredecessorActivityObjectId'), proj_id: txt(r, 'SuccessorProjectObjectId') || pid, pred_proj_id: txt(r, 'PredecessorProjectObjectId') || pid, pred_type: t || 'PR_FS', lag_hr_cnt: txt(r, 'Lag') || '0' });
+    }
+    for (const x of findAll(p, 'ResourceAssignment')) TR.push({ taskrsrc_id: txt(x, 'ObjectId'), task_id: txt(x, 'ActivityObjectId'), proj_id: pid, rsrc_id: txt(x, 'ResourceObjectId'), target_qty: txt(x, 'PlannedUnits'), target_qty_per_hr: txt(x, 'PlannedUnitsPerTime') });
+  }
+  // relationships may sit at the root (exports of several projects)
+  if (!PRED.length) for (const r of kidsOf(api, 'Relationship')) PRED.push({ task_pred_id: txt(r, 'ObjectId'), task_id: txt(r, 'SuccessorActivityObjectId'), pred_task_id: txt(r, 'PredecessorActivityObjectId'), proj_id: txt(r, 'SuccessorProjectObjectId'), pred_proj_id: txt(r, 'PredecessorProjectObjectId'), pred_type: P6_REL[txt(r, 'Type')] || 'PR_FS', lag_hr_cnt: txt(r, 'Lag') || '0' });
+  for (const r of kidsOf(api, 'Resource')) RSRC.push({ rsrc_id: txt(r, 'ObjectId'), rsrc_short_name: txt(r, 'Id'), rsrc_name: txt(r, 'Name'), rsrc_type: txt(r, 'ResourceType') === 'Nonlabor' ? 'RT_Equip' : txt(r, 'ResourceType') === 'Material' ? 'RT_Mat' : 'RT_Labor', clndr_id: txt(r, 'CalendarObjectId'), def_qty_per_hr: txt(r, 'DefaultUnitsPerTime') || '1' });
+  for (const k of ['ActivityCode', 'UDFValue', 'ActivityNote', 'Baseline', 'BaselineProject', 'ActivityStep', 'ProjectIssue', 'Risk']) if (findAll(api, k).length) unmapped.add(findAll(api, k).length + ' ' + k + ' element(s)');
+  const px = { header: { raw: 'ERMHDR\t' + (api.attrs.version || 'P6 XML') + '\t\tProject\t\t\t\tP6 XML\t', version: 'P6 XML ' + (api.attrs.version || ''), date: '', kind: 'Project', user: '', db: '', dbName: '', product: 'P6 XML', currency: '' },
+    tables: tables({ CALENDAR: CAL, PROJECT, SCHEDOPTIONS: SCHED, PROJWBS: WBS, RSRC, TASK, TASKPRED: PRED, TASKRSRC: TR }) };
+  return { px, unmapped: [...unmapped] };
+}
+
+export function p6xmlToProject(text, opts = {}) {
+  const { px, unmapped } = p6xmlToTables(text);
+  const { project, meta } = xerToProject(px, opts);
+  meta.source = 'P6 XML'; meta.unmapped = unmapped;
+  for (const u of unmapped) meta.warnings.push('not mapped: ' + u);
+  project.note = project.note.replace('Imported from XER', 'Imported from P6 XML');
+  return { project, meta, px };
+}
