@@ -403,6 +403,7 @@ export default {
   'parity.group_by_cause': 'Group by cause',
   'parity.all_causes': 'All causes · {n}',
   'parity.export_report': '↓ Export report',
+  'parity.export_md': '↓ Markdown report',
   'parity.fail_rejected_not_scored': 'fail = rejected, not scored',
   'parity.field': 'Field',
   'parity.file_field': 'File field',

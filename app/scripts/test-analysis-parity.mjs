@@ -272,6 +272,10 @@ const withDates = (spec, net, res, tweak = {}) => ({
   const off = runParity(xer(withDates(base, n0, r0, { C: { late_start_date: '2024-10-16 14:00' } })));
   ok(off.state === 'failed' && off.mismatches === 1 && off.cmp.mismatches[0].field === 'LS' && off.cmp.mismatches[0].deltaUnits === -60, 'one late start moved by 1 h: 1 mismatch, Δ −60 min');
   ok(typeof optionInPlay(off.net, off.cmp.mismatches[0]) === 'string', 'the mismatch names an option in play');
+  const { parityMarkdown } = await import('../src/analysis/parity/parity.js');
+  const pmd = parityMarkdown({ state: off.state, mismatches: off.mismatches, dataDate: null, finish: null, rows: [{ id: 'C', name: 'C', cal: 'Std', es: 0, ef: 0, ls: 0, lf: 0, tfh: 1.5, tfwd: 0.2, p6: '4/5' }],
+    mism: [{ id: 'C', name: 'C', field: 'LS', p6: 'a', ours: 'b', delta: '−1h', cal: 'Std', option: 'x' }] }, { name: 'P1', rev: 'rev 2' });
+  ok(pmd.startsWith('# P6 parity report · P1') && pmd.includes('- Parity: failed · 1 mismatches') && pmd.includes('| C | C | LS | a | b | −1h | Std | x |') && pmd.includes('| 1.5 | 0.2 | 4/5 |'), 'Markdown parity report: header, mismatch and activity rows');
   const fri = runParity(xer(withDates(base, n0, r0, { B: { early_start_date: '2024-10-15 17:00' } })));
   ok(fri.state === 'passed', 'a stored Tue 17:00 equals our Wed 08:00 (same working moment)');
   const stale = runParity(xer(withDates(base, n0, r0, { C: { early_start_date: '2024-10-11 08:00' } })));

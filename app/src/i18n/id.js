@@ -403,6 +403,7 @@ export default {
   'parity.group_by_cause': 'Kelompokkan menurut penyebab',
   'parity.all_causes': 'Semua penyebab · {n}',
   'parity.export_report': '↓ Ekspor laporan',
+  'parity.export_md': '↓ Laporan Markdown',
   'parity.fail_rejected_not_scored': 'gagal = ditolak, tidak dinilai',
   'parity.field': 'Field',
   'parity.file_field': 'Field file',
