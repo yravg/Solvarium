@@ -98,6 +98,7 @@ export default function Parity({ ctx }) {
   const [floatSel, setFloatSel] = useState(null);
   const [floatCopy, setFloatCopy] = useState(null);
   const [run, setRun] = useState(0);
+  const [cause, setCause] = useState(bag.cause || 'all'); // mismatch table grouped by the option in play
   const xer = ctx.source && ctx.source.xer;
   const real = useMemo(() => (ctx.isDemo ? null : parityModel(ctx, { unit, display, floatCopy, run })), [ctx.isDemo, xer, unit, display, floatCopy, run]);
   const demo = ctx.isDemo || !real;
@@ -137,7 +138,9 @@ export default function Parity({ ctx }) {
   const pre = demo ? D.pre : real.pre;
   const preMet = demo ? 6 : real.preMet;
   const rows = demo ? D.rows : real.rows;
-  const mism = demo ? D.mism : real.mism;
+  const mismAll = demo ? D.mism : real.mism;
+  const causes = [...mismAll.reduce((acc, x) => acc.set(x.option, (acc.get(x.option) || 0) + 1), new Map())].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])));
+  const mism = cause === 'all' || !causes.some(c => c[0] === cause) ? mismAll : mismAll.filter(x => x.option === cause);
   const noteRej = demo ? D.rejected : state === 'rejected' ? { head: tr('parity.rejected_not_scored', { rev: m.rev }), text: real.reason } : state === 'loop' ? { head: tr('parity.circular_logic_not_scored', { rev: m.rev }), text: real.reason } : null;
   const kTone = state === 'passed' ? { borderColor: '#B7CFC0', background: '#EEF4EC' } : state === 'failed' ? { borderColor: '#EBB9AC', background: '#FBEFE9' } : { borderColor: '#E3CD98', background: '#F8F0DC' };
   const kColor = state === 'passed' ? OK : state === 'failed' ? BAD : '#9A6C12';
@@ -232,6 +235,13 @@ export default function Parity({ ctx }) {
               : state === 'failed' ? <span className="tag bad"><span className="dot" />{tr('parity.parity_failed_mismatches', { mis, rev: m.rev })}</span>
               : state === 'passed' ? <span className="tag ok"><span className="dot" />{tr('parity.no_mismatches')}</span> : <span className="tag warn"><span className="dot" />{tr('parity.not_scored_2')}</span>}
             <span className="cap">{tr('parity.data_date', { v0: demo ? '13/09/2024 08:00' : fmtDate(real.dataDate, 'h:mm', { year4: true }) })}</span><div style={{ flexGrow: 1 }} />
+            {causes.length > 1 ? (
+              <select className="mono" aria-label={tr('parity.group_by_cause')} data-testid="parity-cause" value={cause} onChange={e => setCause(e.target.value)}
+                style={{ height: 22, maxWidth: 220, fontSize: 10.5, border: '1px solid var(--line)', background: 'var(--card)', color: 'var(--text)' }}>
+                <option value="all">{tr('parity.all_causes', { n: mismAll.length })}</option>
+                {causes.map(([c, n]) => <option key={c} value={c}>{c} · {n}</option>)}
+              </select>
+            ) : null}
             <button className="btn ghost sm" type="button" onClick={exp}>{tr('parity.export')}</button>
           </div>
           <div className="tr h" style={{ gridTemplateColumns: MCOLS }}><span>ID</span><span>{tr('parity.activity')}</span><span>{tr('parity.field')}</span><span>{tr('parity.p6_value')}</span><span>SchedMate</span><span className="n">Δ</span><span>{tr('parity.calendar')}</span><span>{tr('parity.option_in_play')}</span></div>
