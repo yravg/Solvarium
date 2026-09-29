@@ -4,12 +4,13 @@ import { BENCHMARK } from '../../../analysis/quality/demo.js';
 import { scheduleOf } from '../../../analysis/quality/schedule.js';
 import { runGuards } from '../../../analysis/quality/integrity.js';
 import { maturity } from '../../../analysis/quality/scorecard.js';
-import { BENCH, SECTORS, CONTRACTORS, THIN, QLABEL, benchValues, entryOf, positionAll, inSet, fmtV, fmtQ, narrative, scoreBands, loadLibrary, saveLibrary, benchMarkdown, demoLibrary, exportLibrary, importLibrary, sameEntry, addOrReplace, retag } from '../../../analysis/quality/benchmark.js';
+import { BENCH, SECTORS, CONTRACTORS, THIN, QLABEL, benchValues, entryOf, positionAll, MIN_SET, inSet, fmtV, fmtQ, narrative, scoreBands, loadLibrary, saveLibrary, benchMarkdown, demoLibrary, exportLibrary, importLibrary, sameEntry, addOrReplace, retag } from '../../../analysis/quality/benchmark.js';
 import { download } from '../../../analysis/quality/xlsx.js';
 import { tr } from '../../../i18n/index.js';
 
 // Assurance · Benchmark (Benchmark.dc.html, F33): position this revision against the local library's quartiles.
 const RCOLS = '200px 64px minmax(0, 1fr) 150px 120px';
+const CCOLS = '128px 56px minmax(0, 1fr) 112px 104px';
 const LCOLS = '14px minmax(0, 1fr) 150px 30px 18px';
 const QTAG = [['tag ok', null], ['tag', '#2F6B4F'], ['tag warn', null], ['tag bad', null]];
 const DOT = ['#2F6B4F', '#2F6B4F', '#C08A1E', '#D9482B'];
@@ -50,8 +51,9 @@ function TagForm({ init, label, onSave, onCancel, saveText, testid }) {
   );
 }
 
-export default function Benchmark({ ctx }) {
+export default function Benchmark({ ctx, compact }) {
   const demo = ctx.isDemo;
+  const fixed = demo && !compact; // the Assurance screen shows the artboard fixture; the Validation section always positions live
   const [lib, setLib] = useState(() => (demo ? demoLibrary() : loadLibrary(store())));
   const [filter, setFilter] = useState(demo ? BENCHMARK.filter : { sector: null, contractor: null });
   const [runN, setRunN] = useState(0);
@@ -64,32 +66,32 @@ export default function Benchmark({ ctx }) {
   const setAndSave = next => { setLib(next); if (!demo && !saveLibrary(store(), next)) ctx.toast(tr('quality.browser_storage_blocked_library_kept')); };
 
   const cur = useMemo(() => {
-    if (demo) return null;
+    if (fixed) return null;
     const g = runGuards(ctx.project);
     if (g.blocked) return { blocked: g.blocked };
     const s = scheduleOf(ctx.project, ctx.cpm);
     return { s, ...benchValues(s) };
-  }, [demo, ctx.project, ctx.cpm, runN]);
+  }, [fixed, ctx.project, ctx.cpm, runN]);
   if (cur && cur.blocked) return <div className="anq"><div className="panel" style={{ padding: 14, fontSize: 12, color: '#5C6B60' }} data-testid="benchmark-blocked"><b style={{ color: '#B4451F' }}>{tr('quality.not_positioned_circular_logic')}</b> {cur.blocked.ids.join(' → ')} → {cur.blocked.ids[0]}.</div></div>;
 
   const set = lib.filter(e => inSet(e, filter));
   const setName = [filter.sector ? filter.sector.toLowerCase() : tr('quality.all_sectors'), filter.contractor ? filter.contractor.toLowerCase() : tr('quality.any_contractor')].join(' · ');
-  const pos = demo ? null : positionAll(cur.values, set);
-  const nar = demo ? BENCHMARK.narrative : narrative(pos, ctx.meta.rev);
-  const K = demo ? BENCHMARK.kpis : (() => {
+  const pos = fixed ? null : positionAll(cur.values, set);
+  const nar = fixed ? BENCHMARK.narrative : narrative(pos, ctx.meta.rev);
+  const K = fixed ? BENCHMARK.kpis : (() => {
     const sc = pos.rows.find(r => r.key === 'score'), m = maturity(sc.v);
     const nm = rs => rs.map(r => r.name.toLowerCase().replace('constraints', 'constr').replace('negative', 'neg')).join(' · ') || 'none';
     return { rev: ctx.meta.rev, sub: `${ctx.meta.name} · DD ${ctx.meta.dataDate}`, n: set.length, set: setName, bottom: pos.bottom.length, bottomSub: nm(pos.bottom), top: pos.top.length, topSub: nm(pos.top),
       score: sc.v == null ? '—' : sc.v.toFixed(1), scoreSub: (m ? m.code : '—') + (sc.q.n ? ` · set P50 ${Math.round(sc.q.p50)} · ${QLABEL[sc.quart].toLowerCase()}` : tr('quality.no_set')) };
   })();
   const rows = BENCH.map(m => {
-    if (demo) { const d = BENCHMARK.rows[m.key]; return { m, v: d.v, p: d.p, pos: d.pos, quart: d.quart, note: BENCHMARK.notes[m.key] }; }
+    if (fixed) { const d = BENCHMARK.rows[m.key]; return { m, v: d.v, p: d.p, pos: d.pos, quart: d.quart, note: BENCHMARK.notes[m.key] }; }
     const r = pos.rows.find(x => x.key === m.key), c = cur.counts;
     const note = { hard: `${c.hard} of ${c.pop} incomplete`, neg: `${c.neg} of ${c.pop} incomplete`, float: `${c.float} of ${c.pop} · TF > 44 wd` }[m.key];
-    return { m, v: fmtV(m, r.v), p: fmtQ(m, r.q), pos: r.pos, quart: r.quart, note };
+    return { m, v: fmtV(m, r.v), p: fmtQ(m, r.q), pos: r.pos, quart: r.quart, note, verdict: r.verdict };
   });
-  const bands = demo ? BENCHMARK.bands : (() => { const b = scoreBands(set), q = b.q, r = x => Math.round(x); return { n: b.n, total: q.n, lbl: q.n ? ['≥ ' + r(q.p75), r(q.p50) + '–' + r(q.p75), r(q.p25) + '–' + r(q.p50), '< ' + r(q.p25)] : ['—', '—', '—', '—'] }; })();
-  const nNote = demo ? BENCHMARK.nNote : (() => {
+  const bands = fixed ? BENCHMARK.bands : (() => { const b = scoreBands(set), q = b.q, r = x => Math.round(x); return { n: b.n, total: q.n, lbl: q.n ? ['≥ ' + r(q.p75), r(q.p50) + '–' + r(q.p75), r(q.p25) + '–' + r(q.p50), '< ' + r(q.p25)] : ['—', '—', '—', '—'] }; })();
+  const nNote = fixed ? BENCHMARK.nNote : (() => {
     const ns = pos.rows.map(r => [r.name.toLowerCase(), r.q.n]); const lo = ns.filter(x => x[1] !== set.length);
     return tr('quality.every_metric_n', { length: set.length, v1: lo.length ? ' except ' + lo.map(([k, n]) => `${k} n = ${n}`).join(', ') + ' (entries without that value)' : '' });
   })();
@@ -129,6 +131,56 @@ export default function Benchmark({ ctx }) {
   const shown = more ? lib : lib.slice(0, 8);
   const hiddenInSet = lib.slice(8).filter(e => inSet(e, filter)).length;
   const thin = set.length < THIN;
+
+  const clashBox = clash ? (
+    <div role="alertdialog" data-testid="bench-replace" style={{ padding: '6px 8px', margin: '6px 0', border: '1px solid #E3CD98', borderRadius: 6, background: '#F8F0DC', fontSize: 11.5, display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+      <span>{tr('quality.bench_replace_prompt', { label: clash.e.label, rev: clash.e.rev, added: dmy(clash.old.added) })}</span>
+      <button className="btn sm" type="button" onClick={() => resolveClash('replace')}>{tr('quality.bench_replace')}</button>
+      <button className="btn ghost sm" type="button" onClick={() => resolveClash('new')}>{tr('quality.bench_add_as_new')}</button>
+      <button className="btn ghost sm" type="button" onClick={() => resolveClash(null)}>{tr('quality.bench_cancel')}</button>
+    </div>
+  ) : null;
+
+  // Validation tab section (T-55-01): one column, plain verdict per metric, no percentiles under MIN_SET projects.
+  if (compact) {
+    const VT = { better: tr('quality.verdict_better'), typical: tr('quality.verdict_typical'), worse: tr('quality.verdict_worse'), below: tr('quality.verdict_below'), within: tr('quality.verdict_within'), above: tr('quality.verdict_above') };
+    const VC = { better: '#2F6B4F', typical: '#5C6B60', worse: '#D9482B', below: '#8A6414', within: '#2F6B4F', above: '#8A6414' };
+    return (
+      <div className="anq panel" data-testid="benchmark-section" style={{ display: 'flex', flexDirection: 'column' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '10px 14px 8px', borderBottom: '1px solid #EAE0CC' }}>
+          <span className="lbl">{tr('quality.bench_section')}</span>
+          <span style={{ fontSize: 11, color: '#8A8264' }}>{tr('quality.of', { length: set.length, length_: lib.length })} · {setName}</span>
+          <div style={{ flexGrow: 1 }} />
+          <button className="btn ghost sm" type="button" data-testid="bench-export" onClick={exportLib}>{tr('quality.export')}</button>
+          <button className="btn sm" type="button" data-testid="bench-add" onClick={addRev}>{tr('quality.bench_add_this')}</button>
+        </div>
+        {adding || clash ? <div style={{ padding: '0 14px' }}>{adding ? <TagForm init={{ label: ctx.meta.name, sector: filter.sector, contractor: filter.contractor }} label saveText={tr('quality.add_revision')} testid="bench-add-form" onSave={submitAdd} onCancel={() => setAdding(false)} /> : null}{clashBox}</div> : null}
+        {!pos.enough ? (
+          <div data-testid="bench-not-enough" style={{ padding: '12px 14px', fontSize: 12, color: '#3E4B41', display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+            <span>{tr('quality.bench_not_enough', { n: set.length, min: MIN_SET })}</span>
+            <button className="btn sm" type="button" onClick={addRev}>{tr('quality.bench_add_this')}</button>
+            {!lib.length ? <button className="btn ghost sm" type="button" data-testid="bench-seed" onClick={seed}>{tr('quality.use_demo_library_22_synthetic_entries')}</button> : null}
+          </div>
+        ) : (
+          <div style={{ padding: '4px 14px 8px', display: 'flex', flexDirection: 'column' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: CCOLS, gap: 10, alignItems: 'center', height: 22, borderBottom: '1px solid #EAE0CC' }}>
+              <span className="th">{tr('quality.metric_direction')}</span><span className="th">{K.rev}</span>
+              <div style={{ position: 'relative', height: 14 }}><span className="th" style={{ position: 'absolute', left: '25%', transform: 'translateX(-50%)' }}>P25</span><span className="th" style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', color: '#3E4B41' }}>P50</span><span className="th" style={{ position: 'absolute', left: '75%', transform: 'translateX(-50%)' }}>P75</span></div>
+              <span className="th">P25 · P50 · P75</span><span className="th">{tr('quality.verdict')}</span></div>
+            {rows.map((r, i) => (
+              <div key={r.m.key} style={{ display: 'grid', gridTemplateColumns: CCOLS, gap: 10, alignItems: 'center', height: 36, ...(i < rows.length - 1 ? { borderBottom: '1px solid #F0E8D8' } : {}) }} data-testid={'bench-' + r.m.key}>
+                <span style={{ fontSize: 12, fontWeight: r.m.key === 'score' ? 700 : 600 }}>{r.m.name}</span>
+                <b className="mono" style={{ fontSize: 12 }}>{r.v}</b>
+                <Bar pos={r.pos} quart={r.quart} />
+                <span className="mono" style={{ fontSize: 10, color: '#5C6B60' }}>{r.p}</span>
+                <span data-testid="bench-verdict" data-verdict={r.verdict || ''} style={{ fontSize: 11.5, fontWeight: 600, color: VC[r.verdict] || '#8A8264' }}>{r.verdict ? VT[r.verdict] : '—'}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="anq" data-testid="benchmark-screen" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 440px', gap: 10, minHeight: 0 }}>
@@ -204,14 +256,7 @@ export default function Benchmark({ ctx }) {
           <div style={{ padding: '6px 14px 0', display: 'flex', flexDirection: 'column', overflow: 'auto', minHeight: 0 }}>
             <div style={{ display: 'grid', gridTemplateColumns: LCOLS, gap: 8, alignItems: 'center', height: 22, borderBottom: '1px solid #EAE0CC' }}><span /><span className="th">{tr('quality.entry')}</span><span className="th">{tr('quality.tags')}</span><span className="th">{tr('quality.score')}</span><span /></div>
             {adding ? <TagForm init={{ label: ctx.meta.name, sector: filter.sector, contractor: filter.contractor }} label saveText={tr('quality.add_revision')} testid="bench-add-form" onSave={submitAdd} onCancel={() => setAdding(false)} /> : null}
-            {clash ? (
-              <div role="alertdialog" data-testid="bench-replace" style={{ padding: '6px 8px', margin: '6px 0', border: '1px solid #E3CD98', borderRadius: 6, background: '#F8F0DC', fontSize: 11.5, display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-                <span>{tr('quality.bench_replace_prompt', { label: clash.e.label, rev: clash.e.rev, added: dmy(clash.old.added) })}</span>
-                <button className="btn sm" type="button" onClick={() => resolveClash('replace')}>{tr('quality.bench_replace')}</button>
-                <button className="btn ghost sm" type="button" onClick={() => resolveClash('new')}>{tr('quality.bench_add_as_new')}</button>
-                <button className="btn ghost sm" type="button" onClick={() => resolveClash(null)}>{tr('quality.bench_cancel')}</button>
-              </div>
-            ) : null}
+            {clashBox}
             {shown.map(e => {
               const on = inSet(e, filter);
               if (tagging === e.id) return <TagForm key={e.id} init={e} saveText={tr('quality.bench_save_tags')} testid="bench-tag-form" onSave={t => saveTags(e.id, t)} onCancel={() => setTagging(null)} />;
