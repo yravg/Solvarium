@@ -2419,4 +2419,10 @@ export default {
   'timecost.critical_only_title': "Gambar hanya aktivitas kritis dan hubungan di antaranya",
   'forensics.pick_activity': "# aktivitas",
   'forensics.unknown_activity': "{id} tidak ada di fragnet maupun di pembaruan",
+  'forensics.overlay_title': "Gantt terpisah: tanpa dampak di atas berdampak",
+  'forensics.unimpacted': "Tanpa dampak",
+  'forensics.impacted': "Berdampak",
+  'forensics.event_line': "Kejadian {date}",
+  'forensics.overlay_more': "{n} aktivitas bergeser lainnya tidak digambar",
+  'forensics.calendar_days': "Hari kalender",
 };
