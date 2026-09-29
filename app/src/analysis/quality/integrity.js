@@ -129,12 +129,17 @@ export function findOpenEnds(project) {
   return { noPred, noSucc, start, finish, n: noPred.length + noSucc.length };
 }
 
+const blockOf = loops => (loops.length ? { reason: 'circular logic', ids: loops[0], text: 'Circular logic ' + [...loops[0], loops[0][0]].join(' → ') } : null);
+
+/** Loop check alone, for callers that must refuse to run (DCMA chat command, report export). */
+export const loopBlock = project => blockOf(findLoops(project));
+
 /** Run every guard. `blocked` is set when a loop exists: scoring must not run. */
 export function runGuards(project) {
   const loops = findLoops(project);
   return {
     loops, reverse: findReverse(project), redundant: findRedundant(project),
     oos: findOutOfSequence(project), openEnds: findOpenEnds(project),
-    blocked: loops.length ? { reason: 'circular logic', ids: loops[0] } : null,
+    blocked: blockOf(loops),
   };
 }
