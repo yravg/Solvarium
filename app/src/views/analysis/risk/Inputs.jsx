@@ -34,7 +34,7 @@ function Grid({ ctx, draft, setDraft, errors }) {
             <div style={{ ...G, height: 26, fontSize: 11 }}>
               <span className="mono">{a.id}</span><span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.name}</span><span className="mono" style={{ color: '#8A8264' }}>{mlOf(a)}</span>
               {['o', 'ml', 'p'].map(k => <input key={k} aria-label={`${a.id} ${k.toUpperCase()}`} className={'cell mono' + (e && ((k === 'o' && /O \(/.test(e)) || (k === 'ml' && /ML \(/.test(e)) || /numbers/.test(e)) ? ' err' : '')} value={r && r[k] != null && isFinite(r[k]) ? r[k] : ''} placeholder={r ? '' : '—'} onChange={ev => set(a.id, k, ev.target.value)} />)}
-              <select className="cell" aria-label={`${a.id} distribution`} value={(r && r.dist) || 'tri'} disabled={!r} onChange={ev => set(a.id, 'dist', ev.target.value)} style={{ height: 20, fontSize: 11 }}>{DISTS.map(d => <option key={d} value={d}>{d}</option>)}</select>
+              <select className="cell" aria-label={`${a.id} distribution`} value={(r && r.dist) || 'tri'} disabled={!r} onChange={ev => set(a.id, 'dist', ev.target.value)} style={{ height: 20, fontSize: 11 }}>{Object.entries(DISTS).map(([d, l]) => <option key={d} value={d}>{l}</option>)}</select>
               <input className="cell" aria-label={`${a.id} basis`} value={(r && r.basis) || ''} disabled={!r} onChange={ev => set(a.id, 'basis', ev.target.value)} />
               {r ? <button type="button" className="btn cream ghost sm" style={{ height: 20, padding: '0 4px' }} title="Leave deterministic" onClick={() => clear(a.id)}>×</button> : <span className="tag sm" style={{ height: 16, padding: '0 4px' }} title="unmodelled · deterministic">det</span>}
             </div>
@@ -130,7 +130,7 @@ export default function Inputs({ ctx }) {
     const rows = parseCsv((await f.text()).replace(/"[^"]*"/g, ''));
     const ids = new Set(acts.map(a => a.id));
     const next = { ...draft }; let n = 0, skipped = 0;
-    for (const r of rows) { if (!ids.has(r.id) || !isFinite(r.ml)) { skipped++; continue; } next[r.id] = { o: r.o, ml: r.ml, p: r.p, dist: DISTS.includes(r.dist) ? r.dist : 'tri', basis: r.basis || 'import' }; n++; }
+    for (const r of rows) { if (!ids.has(r.id) || !isFinite(r.ml)) { skipped++; continue; } next[r.id] = { o: r.o, ml: r.ml, p: r.p, dist: r.dist in DISTS ? r.dist : 'tri', basis: r.basis || 'import' }; n++; }
     setDraft(next); ctx.toast(`Imported ${n} rows${skipped ? ` · ${skipped} skipped` : ''} · review, then Save`);
     e.target.value = '';
   };
