@@ -1904,4 +1904,11 @@ export default {
   'quality.bench_delete_prompt': "Hapus {label} · {rev} dari pustaka? Nilainya keluar dari setiap kuartil.",
   'quality.bench_delete': "Hapus",
   'quality.bench_edit_tags': "Ubah tag sektor dan kontraktor",
+  'quality.score_panel': "Skor proyek",
+  'quality.score_band': "Level {level} · {name}",
+  'quality.score_not_rated': "Belum dinilai",
+  'quality.score_vs_version': "vs {rev}: {prev} → {now} ({delta})",
+  'quality.score_no_earlier_version': "Belum ada versi tersimpan sebelumnya untuk dibandingkan",
+  'quality.score_weight': "bobot {weight}",
+  'quality.score_more': "+{n} lagi",
 };

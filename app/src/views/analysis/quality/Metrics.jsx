@@ -3,7 +3,9 @@ import './quality.css';
 import { METRICS } from '../../../analysis/quality/demo.js';
 import { scheduleOf } from '../../../analysis/quality/schedule.js';
 import { runGuards } from '../../../analysis/quality/integrity.js';
-import { LIBRARY, CATEGORIES, PRESETS, presetScheme, defOf, evaluate, runScheme, bandText, storedText, validateDef, exportScheme, importScheme, libraryByCode, schemeMarkdown } from '../../../analysis/quality/metrics.js';
+import { LIBRARY, CATEGORIES, PRESETS, presetScheme, defOf, evaluate, runScheme, bandText, storedText, validateDef, exportScheme, importScheme, libraryByCode, schemeMarkdown, failingFirst, versionDelta } from '../../../analysis/quality/metrics.js';
+import { maturity } from '../../../analysis/quality/scorecard.js';
+import { useRevisions } from '../forensics/useRevisions.js';
 import { download } from '../../../analysis/quality/xlsx.js';
 import { cellActs, actsCsv } from '../../../analysis/quality/ribbon.js';
 import { tr } from '../../../i18n/index.js';
@@ -115,6 +117,15 @@ export default function Metrics({ ctx }) {
   const fileRef = useRef(null);
   const [lib, setLib] = useState(() => loadSchemes(browserStore()));
   const [setName, setSetName] = useState('');
+  // Version comparison: the same scheme scored on the saved version before the open one.
+  const { revs } = useRevisions(ctx);
+  const prevRun = useMemo(() => {
+    if (ctx.isDemo || !revs) return null;
+    const i = revs.findIndex(r => r.project === ctx.project);
+    const p = i > 0 ? revs[i - 1] : null;
+    if (!p) return null;
+    try { const c = runScheme(scheme, scheduleOf(p.project, ctx.E.solveCPM(p.project))).composite; return c == null ? null : { label: p.label, composite: c }; } catch { return null; }
+  }, [ctx.isDemo, revs, ctx.project, scheme]); // eslint-disable-line react-hooks/exhaustive-deps
   if (model.blocked) {
     return <div className="anq"><div className="panel" style={{ padding: 14, fontSize: 12, color: '#5C6B60' }} data-testid="metrics-blocked"><b style={{ color: '#B4451F' }}>{tr('quality.not_scored_circular_logic')}</b>{' '}{tr('quality.fix_the_loop_on_the_quality_screen_first', { v0: model.blocked.ids.join(' → '), v1: model.blocked.ids[0] })}</div></div>;
   }
@@ -295,6 +306,30 @@ export default function Metrics({ ctx }) {
           <div className="kpi" data-testid="weight-total" title={tr('quality.weight_total_info')} style={{ minWidth: 0, height: 58, padding: '0 10px', border: '1px solid #E0D6C2', borderRadius: 12, background: '#FBF7EE' }}><span className="lbl">{tr('quality.weight_total')}</span><span className="v" style={{ fontSize: 20 }}>{model.weightsSum}</span><span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }}>{tr('quality.weight_total_note', { length: scheme.metrics.length })}</span></div>
           <div className="kpi" style={{ minWidth: 0, height: 58, padding: '0 10px', border: '1px solid #E0D6C2', borderRadius: 12, background: '#FBF7EE' }}><span className="lbl">{tr('quality.excluded_2')}</span><span className="v" style={{ fontSize: 20, color: '#8A8264' }}>{model.excludedN}</span><span className="mono" style={{ fontSize: 9.5, color: '#8A8264', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{model.excluded}</span></div>
         </div>
+        {(() => {
+          const num = parseFloat(model.composite), band = maturity(isNaN(num) ? null : num);
+          const vd = prevRun ? versionDelta(num, prevRun.composite) : null;
+          const worst = failingFirst(rows);
+          return (
+            <div data-testid="score-panel" style={{ margin: '10px 14px 0', border: '1px solid #E0D6C2', borderRadius: 9, background: '#FFFDF6', padding: '8px 12px', fontSize: 11.5 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'baseline' }}>
+                <span className="lbl">{tr('quality.score_panel')}</span>
+                <b className="mono" style={{ fontSize: 14 }}>{model.composite}</b>
+                <span data-testid="score-band">{band ? tr('quality.score_band', { level: band.level, name: band.name }) : tr('quality.score_not_rated')}</span>
+                <div style={{ flexGrow: 1 }} />
+                <span className="mono" data-testid="score-version" style={{ fontSize: 10.5, color: vd ? (vd.delta > 0 ? '#2F6B4F' : vd.delta < 0 ? '#B4451F' : '#5C6B60') : '#8A8264' }}>
+                  {vd ? tr('quality.score_vs_version', { rev: prevRun.label, prev: vd.prev.toFixed(1), now: vd.now.toFixed(1), delta: (vd.delta > 0 ? '+' : vd.delta < 0 ? '−' : '±') + Math.abs(vd.delta).toFixed(1) }) : tr('quality.score_no_earlier_version')}
+                </span>
+              </div>
+              <div data-testid="score-failing-first" style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: 6 }}>
+                {worst.slice(0, 8).map(r => (
+                  <button key={r.def.code} type="button" className={'chip ' + (CHIP[r.result] || 'n')} style={{ cursor: 'pointer', border: 0 }} title={r.def.name + ' · ' + tr('quality.score_weight', { weight: r.weight })} onClick={() => { setSel(r.def.code); setDraft(null); }}>{r.def.code} {r.text}</button>
+                ))}
+                {worst.length > 8 ? <span className="mono" style={{ fontSize: 10, color: '#8A8264', alignSelf: 'center' }}>{tr('quality.score_more', { n: worst.length - 8 })}</span> : null}
+              </div>
+            </div>
+          );
+        })()}
         <div style={{ margin: '10px 14px 0', border: '1px solid #E0D6C2', borderRadius: 9, background: '#FFFDF6', display: 'flex', flexDirection: 'column' }} data-testid="metric-edit">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderBottom: '1px solid #EFE6D4' }}><span className="lbl" style={{ color: '#D9482B' }}>{tr('quality.edit')}</span><b style={{ fontSize: 12.5 }}>{d.code} · {d.name}</b><div style={{ flexGrow: 1 }} /><span className={'chip ' + CHIP[ev.result]}>{selChip}</span></div>
           <div style={{ display: 'grid', gridTemplateColumns: '74px minmax(0, 1fr)', gap: '7px 10px', padding: '9px 12px', alignItems: 'center', fontSize: 11.5 }}>
