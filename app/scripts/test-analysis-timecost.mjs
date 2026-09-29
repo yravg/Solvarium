@@ -7,6 +7,8 @@ import { zipSync, strToU8 } from 'fflate';
 import { solveCPM } from '../src/engine/engine.js';
 import { DEMO, demoInputs } from '../src/analysis/timecost/demo.js';
 import * as C from '../src/analysis/timecost/costs.js';
+import { makeCalendar } from '../src/engine/engine.js';
+import { crashModel } from '../src/analysis/timecost/crash.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -80,6 +82,68 @@ ok(part.coverage.state === 'partial' && part.per.A1230.total === null, 'partial 
 const xr = { A1230: { cost: 7, qty: { CREW: 1 } } };
 ok(C.priceProject(P, cpm, ap.inputs, xr).per.A1230.sources.join() === 'xer' && near(C.priceProject(P, cpm, ap.inputs, xr).per.A1230.td, 7), 'XER cost wins over the rate card');
 
+
+
+// ------------------------------------------------------------------ F20
+console.log('F20 crash engine · synthetic');
+const H = 200;
+function mk(acts, extra) {
+  const cal = makeCalendar('D7', '7d', [1, 1, 1, 1, 1, 1, 1], 0, H);
+  return { key: 't', name: 't', horizon: H, defaultCal: 'D7', calendars: { D7: cal }, dataDate: 0, resources: [{ id: 'R', cap: 99 }],
+    activities: acts.map(([id, dur, preds, more]) => ({ id, name: id, dur, preds: preds.map(p => ({ id: p, type: 'FS', lag: 0 })), cal: 'D7', req: dur ? { R: 1 } : {}, ...(more || {}) })), ...(extra || {}) };
+}
+const inT = (slopes, extra) => ({ money: { indirectRateWeek: 7 }, indirectEndMilestone: 'E', crashLimitPct: 40, activities: Object.fromEntries(Object.entries(slopes).map(([k, v]) => [k, { slope: v }])), ...(extra || {}) });
+{
+  const p = mk([['S', 0, []], ['B', 5, ['S']], ['C', 5, ['S']], ['E', 0, ['B', 'C']]]);
+  const m = crashModel(p, inT({ B: 1, C: 2 }), { normalDirect: 100, coverage: 'full' });
+  const s1 = m.step(m.start());
+  ok(s1.log[1].kind === 'pair' && s1.log[1].acts.sort().join() === 'B,C' && near(s1.log[1].cost, 3) && s1.log[1].end === 4, 'parallel critical paths: single cuts stall, the step cuts the pair B+C for 3.0');
+  ok(near(s1.log[1].indirect, 4) && near(s1.log[1].total, 107), 'indirect = weekly rate / 7 × calendar days to the end milestone');
+}
+{
+  const p = mk([['S', 0, []], ['A', 5, ['S']], ['B', 5, ['A']], ['C', 5, ['A']], ['E', 0, ['B', 'C']]]);
+  const m = crashModel(p, inT({ A: 2.5, B: 1, C: 2 }), { normalDirect: 0, coverage: 'full' });
+  const st = m.run(m.start());
+  ok(st.log[1].acts.join() === 'A' && near(st.log[1].cost, 2.5), 'minimum cut prefers the shared activity A (2.5) over the pair (3.0)');
+  ok(st.log.slice(1).every((r, i) => r.end < st.log[i].end) && /fully crashed/.test(st.stop), 'every automatic step shortens the finish; the log says why it stops');
+  const s3 = m.step(m.step(m.step(m.start())));
+  const s2 = m.step(m.step(m.start()));
+  ok(JSON.stringify(s2.cuts) === JSON.stringify(m.step(m.step(m.start())).cuts) && s2.log[2].total === s3.log[2].total && s2.m.end === s3.log[2].end, 'undo after three steps (the screen keeps each state) returns step two exactly: cuts, finish, total');
+  const lc = m.leastCost(st.log);
+  ok(lc && st.log.every(r => r.total >= lc.total - 1e-9), 'least-cost point is the minimum total on the curve');
+}
+{
+  const p = mk([['S', 0, []], ['B', 5, ['S']], ['C', 3, ['S']], ['E', 0, ['B', 'C']]]);
+  const m = crashModel(p, inT({ B: 1, C: 1 }), { normalDirect: 0, coverage: 'full' });
+  const s = m.manual(m.start(), 'C', 1);
+  ok(s.log[1].noTime && /bought no time/.test(s.log[1].why), 'manual cut on a floating activity is flagged "bought no time"');
+  ok(m.manual(m.start(), 'B', 5).error, 'manual cut beyond the crash limit is refused');
+}
+{
+  const p = mk([['S', 0, []], ['B', 5, ['S'], { cstr: { type: 'MFO', day: 5 } }], ['X', 5, ['B']], ['E', 0, ['X']]]);
+  const m = crashModel(p, inT({ B: 1, X: 1 }), { normalDirect: 0, coverage: 'full' });
+  ok(/hard constraint/.test(m.start().stop) && /B MFO/.test(m.start().stop), 'a mandatory constraint on the driving path stops the curve and names it');
+  const soft = m.soften();
+  ok(!soft.stop && soft.softened.includes('B') && m.step(soft).log.length === 2, 'soften constraints (what-if) lets the curve run');
+}
+{
+  const p = mk([['S', 0, []], ['B', 5, ['S']], ['E', 0, ['B']]]);
+  const step = crashModel(p, inT({}, { crashOptions: [{ optionId: 'o', act: 'B', mode: 'STEP', daysSaved: 2, totalCost: 4 }] }), { normalDirect: 0, coverage: 'full' });
+  ok(step.label === 'best found' && step.stepUsed, 'STEP options label the result "best found"');
+  const noMs = crashModel(p, inT({ B: 1 }, { indirectEndMilestone: null }), { normalDirect: 0, coverage: 'full' });
+  ok(!noMs.priced && noMs.leastCost(noMs.run(noMs.start()).log) === null && noMs.warnings.some(w => /end milestone/.test(w)), 'no indirect end milestone → warning and no least-cost point');
+  const part = crashModel(p, inT({ B: 1 }), { normalDirect: null, coverage: 'partial' });
+  ok(part.label === 'partial' && part.start().log[0].total === null, 'partial cost → labelled "partial", totals not priced as 0');
+}
+console.log('F20 crash engine · Riverside demo');
+{
+  const m = crashModel(P, inp, { normalDirect: pr.direct, coverage: pr.coverage.state });
+  const st = m.run(m.start());
+  ok(st.log[0].wd === 39 && near(st.log[0].direct, 410, 0.05), 'normal: 39 wd, direct 410.0k');
+  ok(st.log.slice(1).every(r => r.acts.every(id => act(id).status !== 'Complete')), 'completed work is never crashed');
+  ok(Object.entries(st.cuts).every(([id, c]) => c <= Math.floor((act(id).status === 'Active' ? act(id).remain : act(id).dur) * 0.2 + 1e-9)), 'no cut exceeds the 20% crash limit');
+  ok(st.log.length > 3 && m.leastCost(st.log) != null, 'curve has steps and a least-cost point');
+}
 
 // ------------------------------------------------------------------ screens (render smoke)
 const here = dirname(fileURLToPath(import.meta.url));
