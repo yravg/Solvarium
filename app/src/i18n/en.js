@@ -122,6 +122,8 @@ export default {
   'forensics.eot_claimed': 'EoT claimed',
   'forensics.eot_register': '(EoT register)',
   'forensics.erosion': 'Erosion',
+  'forensics.float_trend': 'Float trend',
+  'forensics.float_trend_aria': 'Float to contract date per version (wd): {v0}',
   'forensics.event': 'Event',
   'forensics.event_2': 'event · {v0}{v1}',
   'forensics.event_date': 'Event date',

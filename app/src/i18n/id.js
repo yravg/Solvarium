@@ -122,6 +122,8 @@ export default {
   'forensics.eot_claimed': 'EoT diklaim',
   'forensics.eot_register': '(register EoT)',
   'forensics.erosion': 'Erosi',
+  'forensics.float_trend': 'Tren float',
+  'forensics.float_trend_aria': 'Float ke tanggal kontrak per versi (wd): {v0}',
   'forensics.event': 'Event',
   'forensics.event_2': 'event · {v0}{v1}',
   'forensics.event_date': 'Tanggal event',

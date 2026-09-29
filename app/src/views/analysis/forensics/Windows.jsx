@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import './forensics.css';
 import { usePrepped, projectKey, tiaStoreFor } from './useRevisions.js';
 import { fxCaption, showInGantt } from './Compare.jsx';
-import { MIP_WINDOW, CONCURRENCY_WORDING, CONCURRENCY_NOTE, windowList, windowPaths, floatErosion, concurrency } from '../../../analysis/forensics/windows.js';
+import { MIP_WINDOW, CONCURRENCY_WORDING, CONCURRENCY_NOTE, windowList, windowPaths, floatErosion, floatTrend, concurrency } from '../../../analysis/forensics/windows.js';
 import { MIP_HALFSTEP, RESPONSIBILITY_NOTE, halfStep } from '../../../analysis/forensics/halfStep.js';
 import { loadRegister } from '../../../analysis/forensics/eot.js';
 import { dmy, dm, fin, sgn, wdDiff, finishIso, finishActivity } from '../../../analysis/forensics/rev.js';
@@ -11,7 +11,7 @@ import { download } from '../../../analysis/forensics/xlsx.js';
 import { tr } from '../../../i18n/index.js';
 
 const Mip = ({ m }) => <span className="tag sm ink">{m}</span>;
-const ER = 'minmax(0,1fr) 108px 108px 36px 108px 36px 120px';
+const ER = 'minmax(0,1fr) 108px 108px 36px 108px 36px 120px 96px';
 const HS = 'minmax(0,1fr) 42px 42px 42px 56px 58px 38px';
 
 // real-project analysis shared by Windows and Half-step: every window, and the selected one in full
@@ -21,7 +21,8 @@ export function useWindows(ctx, sel) {
   const data = useMemo(() => {
     if (ctx.isDemo || revs.length < 2) return null;
     const wins = windowList(revs).map(w => { try { const h = halfStep(w.A, w.B, [w.finishId]); return { ...w, P: h.finish ? h.finish.progress : null, R: h.finish ? h.finish.revision : null }; } catch { return { ...w, P: null, R: null }; } });
-    return { wins, register: loadRegister(key), events: tiaStoreFor(ctx).events() };
+    const register = loadRegister(key);
+    return { wins, register, events: tiaStoreFor(ctx).events(), trend: floatTrend(revs, register) };
   }, [ctx.isDemo, revs, key]);
   const i = data ? (sel == null || sel >= data.wins.length ? data.wins.length - 1 : sel) : 0;
   const cur = useMemo(() => {
@@ -113,20 +114,38 @@ function PathPanel({ ctx, cur }) {
   );
 }
 
-function ErosionPanel({ ctx, cur }) {
+// float of one milestone across every version: a line over the zero-float axis, below zero in red
+function FloatSpark({ pts }) {
+  const v = pts.map(p => p.tf).filter(t => t != null);
+  if (v.length < 2) return <span className="mut">—</span>;
+  const W = 90, H = 20, lo = Math.min(0, ...v), hi = Math.max(0, ...v), span = hi - lo || 1;
+  const X = (i) => 3 + i * (W - 6) / (pts.length - 1), Y = (t) => 2 + (hi - t) * (H - 4) / span;
+  const d = pts.map((p, i) => (p.tf == null ? null : [X(i), Y(p.tf)])).filter(Boolean).map((q, k) => (k ? 'L' : 'M') + q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ');
+  const last = v[v.length - 1];
+  return (
+    <svg width={W} height={H} data-testid="fx-float-trend" aria-label={tr('forensics.float_trend_aria', { v0: pts.map(p => p.label + ' ' + (p.tf == null ? '—' : sgn(p.tf))).join(', ') })}>
+      <line x1="0" x2={W} y1={Y(0)} y2={Y(0)} stroke="#EAE0CC" />
+      <path d={d} fill="none" stroke={last < 0 ? '#D9482B' : '#2F6B4F'} strokeWidth="1.5" />
+      {pts.map((p, i) => (p.tf == null ? null : <circle key={i} cx={X(i)} cy={Y(p.tf)} r="1.8" fill={p.tf < 0 ? '#D9482B' : '#14332C'}><title>{p.label + ': ' + sgn(p.tf) + ' wd'}</title></circle>))}
+    </svg>);
+}
+
+function ErosionPanel({ ctx, cur, trend }) {
+  const tOf = new Map((trend || []).map(t => [t.id, t.points]));
   const demo = ctx.isDemo;
-  const rows = demo ? EROSION : cur ? cur.erosion.map(e => ({ name: e.id + ' ' + e.name, contract: fin(e.contract), finA: fin(e.finA), tfA: e.tfA, finB: fin(e.finB), tfB: e.tfB, erosion: e.erosion })) : [];
+  const rows = demo ? EROSION : cur ? cur.erosion.map(e => ({ trend: tOf.get(e.id), name: e.id + ' ' + e.name, contract: fin(e.contract), finA: fin(e.finA), tfA: e.tfA, finB: fin(e.finB), tfB: e.tfB, erosion: e.erosion })) : [];
   const A = demo ? 'rev 06' : cur ? cur.w.A.label : '—', B = demo ? 'rev 07' : cur ? cur.w.B.label : '—';
   const neg = (v) => (v != null && v < 0 ? ' up' : '');
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column' }}>
       <div className="ph"><span className="lbl">{tr('forensics.milestone_float_erosion', { v0: demo ? 'W6' : cur ? cur.w.label : '—' })}</span><Mip m={MIP_WINDOW} /><span className="cap">{tr('forensics.float_to_contract_date_contract_dates')}</span></div>
-      <div className="r h" style={{ gridTemplateColumns: ER }}><span>{tr('forensics.milestone')}</span><span>{tr('forensics.contract_date')}</span><span>{tr('forensics.finish_4', { A })}</span><span style={{ textAlign: 'right' }}>TF</span><span>{tr('forensics.finish_5', { B })}</span><span style={{ textAlign: 'right' }}>TF</span><span>{tr('forensics.erosion')}</span></div>
+      <div className="r h" style={{ gridTemplateColumns: ER }}><span>{tr('forensics.milestone')}</span><span>{tr('forensics.contract_date')}</span><span>{tr('forensics.finish_4', { A })}</span><span style={{ textAlign: 'right' }}>TF</span><span>{tr('forensics.finish_5', { B })}</span><span style={{ textAlign: 'right' }}>TF</span><span>{tr('forensics.erosion')}</span><span>{tr('forensics.float_trend')}</span></div>
       {rows.map((r, k) => (
         <div key={r.name} className="r" style={{ gridTemplateColumns: ER, fontWeight: r.bold || k === rows.length - 1 ? 600 : undefined, borderBottom: k === rows.length - 1 ? 0 : undefined }}>
           <span>{r.name}</span><span className="num">{r.contract}</span><span className="num">{r.finA}</span><span className={'num' + neg(r.tfA)} style={{ textAlign: 'right' }}>{sgn(r.tfA)}</span>
           <span className="num">{r.finB}</span><span className={'num' + neg(r.tfB)} style={{ textAlign: 'right' }}>{sgn(r.tfB)}</span>
           <span className={'num' + (r.erosion < 0 ? ' up' : r.erosion > 0 ? ' dn' : ' mut')} style={{ display: 'flex', alignItems: 'center', gap: 6 }}><i className="bar" style={{ width: Math.min(60, Math.abs(r.erosion || 0) * 10), background: r.erosion > 0 ? '#2F6B4F' : '#D9482B' }} />{r.erosion == null ? '—' : sgn(r.erosion) + ' wd'}</span>
+          <span>{r.trend ? <FloatSpark pts={r.trend} /> : null}</span>
         </div>
       ))}
       {!rows.length ? <div className="foot">{tr('forensics.no_contract_milestones_linked_yet_add')}</div> : null}
@@ -233,7 +252,7 @@ export default function Windows({ ctx }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0, minWidth: 0 }}>
           <WindowCards ctx={ctx} data={data} i={i} setSel={setSel} />
           <PathPanel ctx={ctx} cur={cur} />
-          <ErosionPanel ctx={ctx} cur={cur} />
+          <ErosionPanel ctx={ctx} cur={cur} trend={data && data.trend} />
           <ConcurrencyPanel ctx={ctx} cur={cur} />
         </div>
         <HalfStepPanel ctx={ctx} cur={cur} revs={revs} />
