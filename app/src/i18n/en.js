@@ -160,6 +160,7 @@ export default {
   'forensics.export_md_title': 'Download as a Markdown report',
   'forensics.export_history_md_title': 'Save the milestone grid, largest movements and snapshot matrix as one Markdown report',
   'forensics.unreadable_versions': '{n} saved version(s) could not be read and are left out of this comparison: {labels}. Open them in the Projects tab to check the file.',
+  'forensics.unschedulable_versions': '{n} saved version(s) could not be scheduled (for example a logic loop) and are left out of the update windows: {labels}.',
   'forensics.save_two_versions_history': 'Save at least two versions to compare milestone history.',
   'forensics.open_projects_tab': 'Open the Projects tab',
   'forensics.no_milestones_found': 'No milestones in these versions. Add a milestone (zero duration) to track it here.',
