@@ -33,7 +33,8 @@ function useNet(ctx, C, only) {
 
 function Graph({ ctx, net, mode, height, compact, day0, play }) {
   const sel = ctx.an.timecost && ctx.an.timecost.sel;
-  const pick = (id) => ctx.setAn('timecost', { sel: id });
+  // one selection for Network and Gantt: the Gantt row highlights what is picked here
+  const pick = (id) => { ctx.setAn('timecost', { sel: id }); if (ctx.select) ctx.select(id); };
   const { on, oa, proj } = net;
   const DD = proj.dataDate | 0;
   const { t0, t1, PX } = net;
@@ -154,6 +155,8 @@ export default function Network({ ctx }) {
   const net = useNet(ctx, C, false);
   const mode = (ctx.an.timecost && ctx.an.timecost.netMode) || 'aon';
   const sel = ctx.an.timecost && ctx.an.timecost.sel;
+  // the Gantt's selected activity is selected here too when the tab opens
+  useEffect(() => { if (ctx.selection && ctx.selection !== sel && net.proj.activities.some(x => x.id === ctx.selection)) ctx.setAn('timecost', { sel: ctx.selection }); }, [ctx.selection]);
   const a = sel && net.proj.activities.find(x => x.id === sel);
   const res = net.res;
   const crashed = Object.keys(C.cur.cuts).length;
@@ -173,7 +176,9 @@ export default function Network({ ctx }) {
           <span className="mono" style={{ fontSize: 10.5 }}>{a.status === 'Complete' ? 'complete' : 'ES ' + idxDate(C.mo.day0, res.S[a.id]) + ' · EF ' + idxDate(C.mo.day0, res.F[a.id], { finish: true })}</span>
           <span className="mono" style={{ fontSize: 10.5 }}>TF {res.TF[a.id]} d{net.drv.has(a.id) ? ' · driving' : ''}</span>
           <span className="mono" style={{ fontSize: 10.5, color: '#5C6B60' }}>{tr('timecost.preds', { v0: (a.preds || []).map(p => p.id + ((p.type || 'FS') !== 'FS' ? ' ' + p.type : '') + (p.lag ? (p.lag > 0 ? '+' : '') + p.lag : '')).join(', ') || 'none' })}</span>
-          <button className="btn ghost sm" type="button" onClick={() => ctx.setAn('timecost', { sel: null })}>{tr('timecost.clear')}</button>
+          {ctx.showInGantt ? <button className="btn ghost sm" type="button" onClick={() => ctx.showInGantt([a.id], a.id)} data-testid="tc-net-gantt">{tr('timecost.show_in_gantt')}</button> : null}
+          {ctx.refAgent ? <button className="btn ghost sm" type="button" title={tr('timecost.ask_agent_title', { id: a.id })} onClick={() => ctx.refAgent([a.id])} data-testid="tc-net-agent">{tr('timecost.ask_agent')}</button> : null}
+          <button className="btn ghost sm" type="button" onClick={() => { ctx.setAn('timecost', { sel: null }); if (ctx.select) ctx.select(null); }}>{tr('timecost.clear')}</button>
         </> : <span className="cap">{tr('timecost.click_an_activity_on_the_network_to')}</span>}
       </div>
       <Playback ctx={ctx} C={C} net={net} />
