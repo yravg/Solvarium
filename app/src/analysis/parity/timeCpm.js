@@ -67,6 +67,8 @@ export class WorkCalendar {
   add(t, n, asStart) { const m = this.idx(t) + n; return asStart ? this.startAt(m) : this.finishAt(m); }
   snapStart(t) { return this.startAt(this.idx(t)); }
   snapFinish(t) { return this.finishAt(this.idx(t)); }
+  // t itself when it is working time or a shift start, else the end of the previous shift
+  snapBack(t) { const i = bisectRight(this.starts, t) - 1; return i < 0 || t < this.ends[i] ? t : this.ends[i]; }
   // working units in one working day (for "TF in working days" on the activity's own calendar)
   unitsPerDay() {
     if (this._upd) return this._upd;
@@ -185,37 +187,63 @@ export function solveTimeCpm(net, over = {}) {
   if (finish === -Infinity) for (let i = 0; i < n; i++) if (EF[i] != null) finish = Math.max(finish, EF[i]);
   const lateFrom = o.useProjectEnd && o.projectEnd != null ? o.projectEnd : finish;
 
+  // A start milestone's late date is a start moment: the earliest raw limit (successor late start,
+  // constraint date, project finish) kept as is when it is working time or a shift start, else moved
+  // back to the end of the previous shift (P6: MSO Mon 00:00 on a holiday Monday -> Fri 17:00, while a
+  // successor starting Mon 08:00 keeps Mon 08:00). Its predecessors finish by that same moment.
+  const startMilestoneLate = (i, t, c) => {
+    let m = lateFrom, open = true;
+    for (const l of P.succ[i]) {
+      const s = l.to;
+      if (tasks[s].status === 'Complete' || LS[s] == null) continue;
+      open = false;
+      const lc = lagCal(i, s);
+      const v = l.type === 'FS' || l.type === 'SS' ? (l.lag ? lc.add(LSx[s], -l.lag, true) : LSx[s])
+        : l.type === 'FF' ? (l.lag ? lc.add(LF[s], -l.lag, false) : LF[s]) : lc.add(LF[s], -l.lag, true);
+      m = Math.min(m, v);
+    }
+    if (open && o.openCritical) m = Math.min(m, EF[i]);
+    if (extFinish && t.extLF != null) m = Math.min(m, t.extLF);
+    for (const q of t.cstr || []) {
+      if (q.type === 'CS_MEOB' || q.type === 'CS_MEO' || q.type === 'CS_MSOB' || q.type === 'CS_MSO') m = Math.min(m, q.t);
+      else if (q.type === 'CS_MANDFIN' || q.type === 'CS_MANDSTART') m = q.t;
+    }
+    return c.snapBack(m);
+  };
+
   // ---- backward pass
   for (let k = P.order.length - 1; k >= 0; k--) {
     const i = P.order[k], t = tasks[i];
     if (t.type === 'loe' || t.type === 'wbs' || ES[i] == null) continue;
     if (t.status === 'Complete') { LS[i] = LSx[i] = ES[i]; LF[i] = EF[i]; continue; }
     const c = calOf(i), d = durOf(i);
-    let lf = c.snapFinish(lateFrom);
+    if (t.type === 'start') { LS[i] = LF[i] = LSx[i] = startMilestoneLate(i, t, c); continue; }
+    // lsRaw: the start-side limit (SS/SF successor, start constraint) when it is what set the late
+    // dates; P6 then keeps that moment as the late start (snapped back), not the next shift start.
+    let lf = c.snapFinish(lateFrom), lsRaw = null;
+    const fin = (v) => { if (v < lf) { lf = v; lsRaw = null; } };
+    const sta = (raw) => { const v = c.add(c.snapStart(raw), d, false); if (v < lf) { lf = v; lsRaw = raw; } };
     let open = true;
     for (const l of P.succ[i]) {
       const s = l.to;
       if (tasks[s].status === 'Complete' || LS[s] == null) continue;
       open = false;
       const lc = lagCal(i, s);
-      if (l.type === 'FS') lf = Math.min(lf, c.snapFinish(l.lag ? lc.add(LSx[s], -l.lag, true) : LSx[s]));
-      else if (l.type === 'FF') lf = Math.min(lf, c.snapFinish(l.lag ? lc.add(LF[s], -l.lag, false) : LF[s]));
-      else if (l.type === 'SS') lf = Math.min(lf, c.add(c.snapStart(l.lag ? lc.add(LSx[s], -l.lag, true) : LSx[s]), d, false));
-      else lf = Math.min(lf, c.add(c.snapStart(lc.add(LF[s], -l.lag, true)), d, false));
+      if (l.type === 'FS') fin(c.snapFinish(l.lag ? lc.add(LSx[s], -l.lag, true) : LSx[s]));
+      else if (l.type === 'FF') fin(c.snapFinish(l.lag ? lc.add(LF[s], -l.lag, false) : LF[s]));
+      else if (l.type === 'SS') sta(l.lag ? lc.add(LSx[s], -l.lag, true) : LSx[s]);
+      else sta(lc.add(LF[s], -l.lag, true));
     }
-    if (open && o.openCritical) lf = Math.min(lf, EF[i]);
-    if (extFinish && t.extLF != null) lf = Math.min(lf, c.snapFinish(t.extLF));
+    if (open && o.openCritical) fin(EF[i]);
+    if (extFinish && t.extLF != null) fin(c.snapFinish(t.extLF));
     for (const q of t.cstr || []) {
-      if (q.type === 'CS_MEOB' || q.type === 'CS_MEO') lf = Math.min(lf, c.snapFinish(q.t));
-      else if (q.type === 'CS_MSOB' || q.type === 'CS_MSO') lf = Math.min(lf, c.add(c.snapStart(q.t), d, false));
-      else if (q.type === 'CS_MANDFIN') lf = c.snapFinish(q.t);
-      else if (q.type === 'CS_MANDSTART') lf = c.add(c.snapStart(q.t), d, false);
+      if (q.type === 'CS_MEOB' || q.type === 'CS_MEO') fin(c.snapFinish(q.t));
+      else if (q.type === 'CS_MSOB' || q.type === 'CS_MSO') sta(q.t);
+      else if (q.type === 'CS_MANDFIN') { lf = c.snapFinish(q.t); lsRaw = null; }
+      else if (q.type === 'CS_MANDSTART') { lf = c.add(c.snapStart(q.t), d, false); lsRaw = q.t; }
     }
-    const lfRaw = lf;
-    if (t.type === 'start') lf = c.snapStart(lf); // start milestone: late date has start semantics
     LF[i] = lf;
-    LS[i] = d > 0 ? c.startAt(Math.max(c.idx(lf) - d, 0)) : lf;
-    LSx[i] = LS[i]; // …but its predecessors finish by the moment before it
+    LS[i] = LSx[i] = d > 0 ? (lsRaw != null ? c.snapBack(lsRaw) : c.startAt(Math.max(c.idx(lf) - d, 0))) : lf;
   }
 
   // ---- As Late As Possible: early dates slide right within free float (successors' early dates stay put)
