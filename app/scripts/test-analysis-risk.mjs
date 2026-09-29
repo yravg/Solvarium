@@ -168,6 +168,12 @@ console.log('F29/F30 exposure');
   const d0 = X.ldDays(re, 0, det), s0 = X.ldSummary(d0, 20);
   ok(d0.every((d, i) => d === Math.max(0, re.finish[0][i] - 1 - det)) && s0.p50 <= s0.p80 && s0.p80 <= s0.p90, 'LD-days per iteration from the entered LD date');
   ok(X.ldHistogram(d0).reduce((a, b) => a + b, 0) === re.iterations, 'LD histogram covers every iteration');
+  { const meta = { project: 'P', rev: 'rev 1', seed: re.seed, iterations: re.iterations, ldDate: 'D' };
+    const ph = X.exposureExport(re, det, 20, {}, meta), ok2 = X.exposureExport(re, det, 20, { ldRate: 10000, ldCap: 150000 }, meta);
+    ok(ph.placeholder && ph.md.startsWith('> **PLACEHOLDER RATES') && ph.csv.startsWith('# PLACEHOLDER RATES') && /\| P80 \| \d+ \| no rate set \|/.test(ph.md), 'exposure export: placeholder header on Markdown and CSV; no rate reads "no rate set", not zero');
+    const rows = ok2.csv.split('\n').filter(l => /^\d/.test(l));
+    ok(!ok2.placeholder && !ok2.md.includes('PLACEHOLDER') && rows.length === re.iterations && rows.every(l => { const [, , d, m] = l.split(','); return +m === Math.min(+d * 10000, 150000); }) && ok2.md.includes('never netted'), 'exposure export: confirmed rates drop the header; CSV exposure per iteration = LD days × rate, capped'); }
+  ok(txt(html.exposure).includes('⤓ Markdown'), 'Exposure offers Markdown export beside CSV');
   ok(X.parseHindcast('jan,40%\nfeb,0.5').error === 'hindcast is missing months: mar, apr, may, jun, jul, aug, sep, oct, nov, dec', 'partial hindcast refused naming the missing months');
   const expRun = { ...rw, stamp: { mode: 'pre' } };
   const exHtml = txt(M.renderToString(M.createElement(M.RISK.exposure, { ctx: mkCtx('exposure', { risk: { result: expRun, weather: wx } }, P) })));
@@ -237,6 +243,10 @@ console.log('F32 scenarios');
   const pv2 = percentiles(again, 0), srt = again.finish[0].slice().sort((a, b) => a - b), q = x => srt[Math.ceil(x * srt.length) - 1];
   ok(q(0.5) === saved.p[50] && q(0.8) === saved.p[80] && q(0.9) === saved.p[90] && pv2[80] >= pv2[50], 'reopened scenario (stored state and seed) reproduces its P-values');
   ok(scHtml.includes('aria-label="Rename Base"'), 'Scenarios rows carry a Rename button');
+  ok(scHtml.includes('Select at least two scenarios to compare') && !scHtml.includes('the most this browser keeps'), 'one scenario: too-few message');
+  for (let i = 0; i < 25; i++) M.saveScenario(sctx(), 'S' + i);
+  const fullHtml = txt(M.renderToString(M.createElement(M.RISK.scenarios, { ctx: sctx() })));
+  ok(M.loadScenarios(sctx()).length === 20 && fullHtml.includes('20 scenarios saved, the most this browser keeps') && !fullHtml.includes('Select at least two'), 'at the 20-scenario cap: too-many message names the oldest');
   const S = await import('../src/analysis/risk/scenarios.js');
   const mem = {}, st2 = { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); } };
   const key = S.scenarioStoreKey('P1');
@@ -244,10 +254,6 @@ console.log('F32 scenarios');
   ok(S.renameScenario(key, 'a', '  Base case ', st2) && S.listScenarios(key, st2)[0].name === 'Base case' && !S.renameScenario(key, 'a', '  ', st2) && !S.renameScenario(key, 'zz', 'X', st2), 'scenario store: rename trims, refuses blank names and unknown ids');
   ok(S.deleteScenario(key, 'b', st2) && S.listScenarios(key, st2).map(x => x.id).join() === 'a', 'scenario store: delete removes only that scenario');
   ok(!S.writeScenarios(key, [], { getItem: () => null, setItem: () => { throw new Error('QuotaExceededError'); } }), 'scenario store: full storage reports false');
-  ok(scHtml.includes('Select at least two scenarios to compare') && !scHtml.includes('the most this browser keeps'), 'one scenario: too-few message');
-  for (let i = 0; i < 25; i++) M.saveScenario(sctx(), 'S' + i);
-  const fullHtml = txt(M.renderToString(M.createElement(M.RISK.scenarios, { ctx: sctx() })));
-  ok(M.loadScenarios(sctx()).length === 20 && fullHtml.includes('20 scenarios saved, the most this browser keeps') && !fullHtml.includes('Select at least two'), 'at the 20-scenario cap: too-many message names the oldest');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');

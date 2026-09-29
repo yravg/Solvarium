@@ -3,7 +3,7 @@ import { RiskStyle, riskState, currentResult, fmtFinish, dayIndex, dayDate, pctS
 import { ldExposure } from '../../../analysis/timecost/costs.js';
 import { riskCaption } from './Results.jsx';
 import { RegisterPanel, Heatmap } from './Register.jsx';
-import { ldDays, ldSummary, ldHistogram, LD_BINS, weatherSummary, parseHindcast } from '../../../analysis/risk/exposure.js';
+import { ldDays, ldSummary, ldHistogram, LD_BINS, weatherSummary, parseHindcast, exposureExport } from '../../../analysis/risk/exposure.js';
 import { DEMO_LD, DEMO_STANDBY, DEMO_WEATHER, DEMO_RUN } from '../../../analysis/risk/demo.js';
 import { tr } from '../../../i18n/index.js';
 
@@ -12,14 +12,23 @@ import { tr } from '../../../i18n/index.js';
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const wCol = w => (w >= 0.65 ? '#F3E5C3' : w >= 0.5 ? '#F2CBBE' : '#E7A08C');
 
+// Markdown and CSV of the whole-works LD exposure, with the placeholder header while rates are unset.
+export function exposureFile(ctx, res, c) {
+  const m = setupMoney(ctx);
+  const capDays = c.capDays != null ? c.capDays : m.ldRate > 0 && m.ldCap != null ? Math.floor(m.ldCap / m.ldRate) : null;
+  const ld = dayIndex(ctx.startDate, c.ldDate);
+  const x = exposureExport(res, ld, capDays, m, { project: ctx.meta.name, rev: ctx.meta.rev, seed: res.seed, iterations: res.iterations, ldDate: fmtFinish(ctx.startDate, ld + 1, 'd', true), fmt: t => fmtFinish(ctx.startDate, t, 'd', true) });
+  return x && { md: x.md, csv: x.csv };
+}
+
 function Basis({ ctx, st, res, onEdit }) {
   const c = st.contract;
   const d = s => (s ? fmtFinish(ctx.startDate, dayIndex(ctx.startDate, s) + 1, 'd') : '—');
   const set = patch => ctx.setAn('risk', patch);
-  const exportCsv = () => {
-    if (!res || !c) { ctx.toast(tr('risk.run_the_simulation_and_enter_the_ld')); return; }
-    const w = ldDays(res, 0, dayIndex(ctx.startDate, c.ldDate));
-    download(`ld-exposure-seed${res.seed}.csv`, 'iteration,finish,LD-days\n' + w.map((x, i) => `${i + 1},${fmtFinish(ctx.startDate, res.finish[0][i], 'd', true)},${x}`).join('\n'));
+  const exportAs = kind => {
+    const x = res && c && c.ldDate ? exposureFile(ctx, res, c) : null;
+    if (!x) { ctx.toast(tr('risk.run_the_simulation_and_enter_the_ld')); return; }
+    download(`ld-exposure-seed${res.seed}.${kind}`, x[kind], kind === 'md' ? 'text/markdown' : 'text/csv');
   };
   return (
     <div style={{ padding: '10px 14px 0px 14px' }}>
@@ -36,7 +45,8 @@ function Basis({ ctx, st, res, onEdit }) {
         <div style={{ flexGrow: 1 }} />
         <span className="mono" style={{ fontSize: 10.5, color: '#8A8264' }}>{res ? tr('risk.it_seed', { v0: res.iterations.toLocaleString('en-GB'), seed: res.seed }) : ctx.isDemo ? tr('risk.it_seed', { v0: DEMO_RUN.iterations.toLocaleString('en-GB'), seed: DEMO_RUN.seed }) : tr('risk.no_run_yet')}</span>
         <div className="seg cream"><button type="button" className={st.mode === 'pre' ? 'on' : ''} onClick={() => set({ mode: 'pre' })}>{tr('risk.pre_mitigation')}</button><button type="button" className={st.mode === 'post' ? 'on' : ''} onClick={() => set({ mode: 'post' })}>{tr('risk.post')}</button></div>
-        <button className="btn cream ghost sm" type="button" onClick={exportCsv}>{tr('risk.export')}</button>
+        <button className="btn cream ghost sm" type="button" onClick={() => exportAs('csv')}>{tr('risk.export')}</button>
+        <button className="btn cream ghost sm" type="button" onClick={() => exportAs('md')}>{tr('risk.export_md')}</button>
       </div>
     </div>
   );
