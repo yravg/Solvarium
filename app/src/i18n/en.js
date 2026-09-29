@@ -2373,6 +2373,7 @@ export default {
   'models.key_storage_hosted': "Keys are encrypted on the SchedMate server; the page only sees the last 4 characters and every model call goes through the server.",
   'models.ai_limit': "AI limit reached, resets at {time}. Using the rule-based agent.",
   'models.ai_usage': "AI requests",
+  'app.version': "SchedMate {version} · commit {commit}",
   'models.ai_usage_detail': "{used} of {limit} used this window; resets at {time}.",
   'import.flag_constraints_applied': "{n} date constraints applied",
   'import.flag_constraints_skipped': "{n} undated or unknown constraints skipped",

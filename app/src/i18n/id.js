@@ -2373,6 +2373,7 @@ export default {
   'models.key_storage_hosted': "Kunci dienkripsi di server SchedMate; halaman hanya melihat 4 karakter terakhir dan setiap panggilan model lewat server.",
   'models.ai_limit': "Batas AI tercapai, direset pukul {time}. Memakai agen berbasis aturan.",
   'models.ai_usage': "Permintaan AI",
+  'app.version': "SchedMate {version} · commit {commit}",
   'models.ai_usage_detail': "{used} dari {limit} terpakai di periode ini; direset pukul {time}.",
   'import.flag_constraints_applied': "{n} batasan tanggal diterapkan",
   'import.flag_constraints_skipped': "{n} batasan tanpa tanggal atau tidak dikenal dilewati",
