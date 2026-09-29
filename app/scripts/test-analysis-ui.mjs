@@ -518,6 +518,45 @@ SECTIONS.ribbon = async function (pg, ok) {
   ok(!(await pg.locator('[data-testid="ribbon-one-version"]').count()) && (await heads()).join().includes('Update 2'), 'after Save version (opened earlier) the Revision axis shows Update 1 and Update 2, no message');
 };
 
+// T-31-11: Forensics > Compare milestone history on DEMO-RIV: the one-version message, a 5 wd slip on the critical
+// A27 shown on A30 Handover and in the largest movements, the snapshot matrix per field, and nothing stored moves
+SECTIONS.history = async function (pg, ok) {
+  await openDemo(pg, 'DEMO-RIV');
+  await sub(pg, 'Forensics', 'compare');
+  await pg.waitForSelector('[data-testid="fx-hist-one"]');
+  ok(/Save at least two versions to compare milestone history/.test(await pg.locator('[data-testid="fx-hist-one"]').innerText()) && await pg.locator('[data-testid="fx-hist-one"] button').count() === 1, 'one version: "Save at least two versions to compare milestone history" with a Projects link');
+  await pg.click('[data-testid="version-picker"] button:text-is("Save version")');
+  await pg.waitForFunction(() => document.querySelectorAll('[data-testid="version-picker"] option').length === 2);
+  await tab(pg, 'Data');
+  const dur = pg.locator('[data-testid="pred-A27"]').locator('xpath=ancestor::*[count(.//input)>=3][1]').locator('input').nth(1);
+  const d0 = +(await dur.inputValue());
+  await editDuration(pg, 'A27', d0 + 5);
+  await pg.waitForTimeout(800);
+  const before = { store: await storeSnap(pg), gantt: await ganttSnap(pg), csv: await scheduleCsv(pg) };
+  await sub(pg, 'Forensics', 'compare');
+  const hist = pg.locator('[data-testid="fx-compare"] .panel:has(.lbl:text-is("Milestone history"))');
+  await hist.locator('.r:has-text("A30"):has-text("+5")').first().waitFor();
+  const head = (await hist.locator('.r.h').first().innerText()).replace(/\s+/g, ' ');
+  const a30 = (await hist.locator('.r:has-text("A30")').first().innerText()).replace(/\s+/g, ' ');
+  ok(/Update 1 Update 2/i.test(head) && /A30 Handover \d\d\/\d\d \d\d\/\d\d \+5/.test(a30), 'one column per version, A30 Handover finish per version and +5 wd: ' + a30);
+  const mv = pg.locator('[data-testid="fx-compare"] .panel:has(.lbl:text-is("Largest finish movements"))');
+  const mvRows = (await mv.locator('.r:not(.h)').allInnerTexts()).map(t => t.replace(/\s+/g, ' '));
+  const up = await mv.locator('.r:not(.h) .num.up').count();
+  ok(mvRows.some(t => /^A27 .*\+5/.test(t)) && up > 0, 'largest movements rank A27 at +5 wd, marked as a slip: ' + mvRows.slice(0, 3).join(' · '));
+  await hist.locator('.seg button:text-is("Snapshot")').click();
+  const fields = await pg.locator('[data-testid="fx-snap-field"] option').allInnerTexts();
+  ok(fields.length >= 5, 'snapshot field selector offers ' + fields.join(', '));
+  const counts = async () => (await pg.locator('[data-testid="fx-snap-counts"]').innerText()).replace(/\s+/g, ' ');
+  const c1 = await counts();
+  ok(/\d+ \d+$/.test(c1.trim()), 'the matrix carries a count per version: ' + c1);
+  const opts = await pg.locator('[data-testid="fx-snap-field"] option').evaluateAll(o => o.map(x => x.value));
+  await pg.selectOption('[data-testid="fx-snap-field"]', opts[opts.length - 1]);
+  await pg.waitForTimeout(300);
+  ok(/Snapshot matrix/i.test(await pg.locator('.panel:has([data-testid="fx-snap-field"]) .ph .lbl').first().innerText()) && await pg.locator('[data-testid="fx-snap-counts"]').count() === 1, 'picking ' + fields[fields.length - 1] + ' redraws the matrix (' + await counts() + ')');
+  ok(await storeSnap(pg) === before.store, 'the saved versions are unchanged by the view');
+  ok(await ganttSnap(pg) === before.gantt && await scheduleCsv(pg) === before.csv, 'the Gantt and the schedule export are unchanged');
+};
+
 // the open schedule as the export menu's CSV (activity dates and durations)
 async function scheduleCsv(pg) {
   await pg.click('[data-testid="export-toggle"]');
