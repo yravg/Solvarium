@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef } from 'react';
-import { aon, aoa, loadNetView, saveNetView, svgFile } from '../../../analysis/timecost/network.js';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { aon, aoa, loadNetView, saveNetView, svgFile, traceSet, findAct, zoomStep, fitZoom } from '../../../analysis/timecost/network.js';
 import { projectKey } from '../forensics/useRevisions.js';
 import { download } from '../../../analysis/forensics/xlsx.js';
 import { drivingNet } from '../../../analysis/timecost/crash.js';
@@ -19,6 +19,8 @@ const wbsOn = (ctx, p) => !!(p && p.activities.some(a => a.wbs)) && !(ctx.an.tim
 function useNet(ctx, C, only) {
   const { cur, model } = C;
   const bands = !only && wbsOn(ctx, cur.m.p);
+  // T-43-04 · zoom lives in ctx.an.timecost, so it survives AON ⇄ AOA and tab switches; the Crash preview never zooms
+  const zoom = only ? 1 : (ctx.an.timecost && ctx.an.timecost.netZoom) || 1;
   return useMemo(() => {
     const p = cur.m.p, res = cur.m.res;
     const drv = model.endId ? drivingNet(p, res, model.endId).acts : new Set();
@@ -30,14 +32,15 @@ function useNet(ctx, C, only) {
     }
     const xs = proj.activities.flatMap(a => [res.S[a.id], res.F[a.id]]);
     const t0 = Math.min(p.dataDate | 0, ...xs), t1 = Math.max(...xs, t0 + 1);
-    const PX = only ? Math.max(4, 470 / (t1 - t0 + 2)) : Math.max(12, Math.min(26, 1400 / (t1 - t0 + 2)));
+    const PX0 = only ? Math.max(4, 470 / (t1 - t0 + 2)) : Math.max(12, Math.min(26, 1400 / (t1 - t0 + 2))), PX = PX0 * zoom;
     // T-43-12 · red = the Gantt's critical path until a crash step changes durations, then the driving path to the end
     const crit = !only && !ctx.isDemo && !Object.keys(cur.cuts).length && ctx.cpm && ctx.cpm.critical ? ctx.cpm.critical : drv;
-    return { proj, res, drv, PX, t0, t1, on: aon(proj, res, crit, Math.ceil((only ? 38 : 44) / PX), bands), oa: aoa(proj, res, crit), total: p.activities.length };
-  }, [cur, model, only, bands, ctx.cpm, ctx.isDemo]);
+    return { proj, res, drv, PX, PX0, t0, t1, on: aon(proj, res, crit, Math.ceil((only ? 38 : 44) / PX), bands), oa: aoa(proj, res, crit), total: p.activities.length };
+  }, [cur, model, only, bands, zoom, ctx.cpm, ctx.isDemo]);
 }
 
-function Graph({ ctx, net, mode, height, compact, day0, play }) {
+function Graph({ ctx, net, mode, height, compact, day0, play, trace }) {
+  const dim = (id) => (trace && !trace.has(id) ? 0.15 : 1);
   const sel = ctx.an.timecost && ctx.an.timecost.sel;
   // one selection for Network and Gantt: the Gantt row highlights what is picked here
   const pick = (id) => { ctx.setAn('timecost', { sel: id }); if (ctx.select) ctx.select(id); };
@@ -79,7 +82,7 @@ function Graph({ ctx, net, mode, height, compact, day0, play }) {
         {oa.arrows.map(a => {
           const A = ev.get(a.from), B = ev.get(a.to), s = sel === a.id, c = a.done ? '#B3A88C' : a.crit ? RED : INK;
           return (
-            <g key={a.id} onClick={() => pick(a.id)} style={{ cursor: 'pointer' }} data-arrow={a.id}>
+            <g key={a.id} onClick={() => pick(a.id)} style={{ cursor: 'pointer' }} opacity={dim(a.id)} data-arrow={a.id}>
               <path d={path(A, B)} fill="none" stroke="transparent" strokeWidth="10" />
               <path d={path(A, B)} fill="none" stroke={c} strokeWidth={s ? 4 : 2} markerEnd={a.crit ? 'url(#ar-r)' : 'url(#ar-k)'} style={s ? { filter: 'drop-shadow(0 0 3px rgba(217,72,43,.5))' } : null} />
               <text x={(Math.min(A.x, B.x) + B.x) / 2 + (Math.abs(A.y - B.y) < 1 ? 0 : 6)} y={B.y - 6} fontSize="9.5" textAnchor="middle" fill={a.crit ? '#B23A20' : '#3E4B41'} fontWeight={s ? 700 : 400}>{a.id} {dur.get(a.id)}d{!compact && Math.abs(B.x - A.x) > 150 ? ' ' + short(a.name) : ''}</text><title>{a.id + " " + a.name}</title>
@@ -97,13 +100,13 @@ function Graph({ ctx, net, mode, height, compact, day0, play }) {
         const a = node.get(l.from), b = node.get(l.to); if (!a || !b) return null;
         const ax = l.type[0] === 'S' ? x(a.x0) : x(a.x1) + (a.ms ? 5 : 0), bx = l.type[1] === 'S' ? x(b.x0) - (b.ms ? 5 : 0) : x(b.x1);
         const ay = y(a.lane), by = y(b.lane), mx = Math.max(ax + 4, Math.min(bx - 4, (ax + bx) / 2));
-        return <g key={i}><path d={`M${ax},${ay} L${mx},${ay} L${mx},${by} L${bx - 1},${by}`} fill="none" stroke={l.crit ? RED : '#B3A88C'} strokeWidth={l.crit ? 1.5 : 1} markerEnd={l.crit ? 'url(#an-r)' : 'url(#an-k)'} strokeDasharray={l.lag < 0 ? '3 2' : null} />
+        return <g key={i} opacity={Math.min(dim(l.from), dim(l.to))}><path d={`M${ax},${ay} L${mx},${ay} L${mx},${by} L${bx - 1},${by}`} fill="none" stroke={l.crit ? RED : '#B3A88C'} strokeWidth={l.crit ? 1.5 : 1} markerEnd={l.crit ? 'url(#an-r)' : 'url(#an-k)'} strokeDasharray={l.lag < 0 ? '3 2' : null} />
           {(l.lag || l.type !== 'FS') && !compact ? <text x={mx + 3} y={(ay + by) / 2} fontSize="8.5" fill={MUTED}>{l.type}{l.lag ? (l.lag > 0 ? '+' : '') + l.lag : ''}</text> : null}</g>;
       })}
       {on.nodes.map(n => {
         const s = sel === n.id, c = n.done ? '#D8CDB8' : n.crit ? RED : INK;
         return (
-          <g key={n.id} onClick={() => pick(n.id)} style={{ cursor: 'pointer' }} data-node={n.id}>
+          <g key={n.id} onClick={() => pick(n.id)} style={{ cursor: 'pointer' }} opacity={dim(n.id)} data-node={n.id}>
             {n.ms ? <path d={`M${x(n.x0)},${y(n.lane) - 6} l6,6 l-6,6 l-6,-6 z`} fill={c} />
               : <rect x={x(n.x0)} y={y(n.lane) - 6} width={Math.max(4, x(n.x1) - x(n.x0))} height={12} rx="3" fill={n.done ? '#EFE6D4' : n.crit ? '#FBE3DA' : '#E3EEE6'} stroke={c} strokeWidth={s ? 2.5 : 1.2} />}
             {play != null && !n.ms && !n.done && <rect x={x(n.x0)} y={y(n.lane) - 6} width={Math.max(4, x(n.x1) - x(n.x0)) * progressAt(n, net.res, play)} height={12} rx="3" fill={n.crit ? RED : INK} opacity=".45" data-fill={n.id} pointerEvents="none" />}
@@ -172,6 +175,14 @@ export default function Network({ ctx }) {
   useEffect(() => { if (ctx.selection && ctx.selection !== sel && net.proj.activities.some(x => x.id === ctx.selection)) ctx.setAn('timecost', { sel: ctx.selection }); }, [ctx.selection]);
   const a = sel && net.proj.activities.find(x => x.id === sel);
   const res = net.res;
+  const zoom = (ctx.an.timecost && ctx.an.timecost.netZoom) || 1;
+  const setZoom = (z) => ctx.setAn('timecost', { netZoom: z });
+  const traceOn = !!(a && ctx.an.timecost && ctx.an.timecost.netTrace);
+  const trace = useMemo(() => (traceOn ? traceSet(net.proj, a.id) : null), [traceOn, net.proj, a && a.id]);
+  const [q, setQ] = useState(''), [miss, setMiss] = useState(false);
+  // bring the picked activity into view (node in AON, arrow in AOA)
+  const reveal = (id) => requestAnimationFrame(() => { const el = box.current && box.current.querySelector('[data-node="' + id + '"],[data-arrow="' + id + '"]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', inline: 'center' }); });
+  const search = () => { const hit = findAct(net.proj.activities, q); setMiss(!hit); if (hit) { ctx.setAn('timecost', { sel: hit.id }); if (ctx.select) ctx.select(hit.id); reveal(hit.id); } };
   const crashed = Object.keys(C.cur.cuts).length;
   if (!net.total) return <div style={{ padding: '10px 14px' }} data-testid="tc-network"><div className="panel" style={{ padding: 14 }} data-testid="tc-net-empty"><span className="cap">{tr('timecost.net_empty')}</span></div></div>;
   const resName = new Map((net.proj.resources || []).map(r => [r.id, r.name || r.id]));
@@ -186,10 +197,18 @@ export default function Network({ ctx }) {
       <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden', flex: '1 1 auto' }}>
         <div className="ph"><span className="lbl">{tr('timecost.logic_network')}</span><span className="cap">{tr('timecost.time_scaled_activities', { length: net.proj.activities.length, v1: mode === 'aoa' ? tr('timecost.events_dummies', { length: net.oa.events.length, length_: net.oa.dummies.length }) : on(net) + ' links', v2: crashed ? tr('timecost.current_crash_state_crashed', { crashed }) : '' })}</span><div style={{ flexGrow: 1 }} />
           {net.proj.activities.some(x => x.wbs) ? <button className={'btn sm' + (wbsOn(ctx, net.proj) ? ' ink' : ' ghost')} type="button" aria-pressed={wbsOn(ctx, net.proj)} onClick={() => ctx.setAn('timecost', { netWbs: !wbsOn(ctx, net.proj) })} data-testid="tc-net-wbs">{tr('timecost.wbs_bands')}</button> : null}
+          <input className="btn ghost sm" style={{ width: 130, borderColor: miss ? RED : undefined }} value={q} placeholder={tr('timecost.net_search')} aria-label={tr('timecost.net_search')} title={miss ? tr('timecost.net_search_none', { q }) : undefined} onChange={e => { setQ(e.target.value); setMiss(false); }} onKeyDown={e => { if (e.key === 'Enter') search(); }} data-testid="tc-net-search" />
+          <div className="seg" data-testid="tc-net-zoom">
+            <button type="button" className="pill" title={tr('timecost.zoom_out')} aria-label={tr('timecost.zoom_out')} onClick={() => setZoom(zoomStep(zoom, -1))} data-testid="tc-zoom-out">−</button>
+            <span className="mono" style={{ fontSize: 10.5, padding: '0 6px', alignSelf: 'center' }} data-testid="tc-zoom-level">{Math.round(zoom * 100)}%</span>
+            <button type="button" className="pill" title={tr('timecost.zoom_in')} aria-label={tr('timecost.zoom_in')} onClick={() => setZoom(zoomStep(zoom, 1))} data-testid="tc-zoom-in">+</button>
+            <button type="button" className="pill" title={tr('timecost.zoom_fit_title')} onClick={() => box.current && setZoom(fitZoom(box.current.clientWidth, net.t1 - net.t0 + 2, net.PX0))} data-testid="tc-zoom-fit">{tr('timecost.zoom_fit')}</button>
+          </div>
+          <button className={'btn sm' + (traceOn ? ' ink' : ' ghost')} type="button" disabled={!a} aria-pressed={traceOn} title={tr('timecost.trace_title')} onClick={() => ctx.setAn('timecost', { netTrace: !traceOn })} data-testid="tc-net-trace">{tr('timecost.trace')}</button>
           <ModeSeg ctx={ctx} />
           <button className="btn ghost sm" type="button" title={tr('timecost.export_svg_title')} onClick={() => exportNet(box.current, 'svg', 'network-' + mode)} data-testid="tc-net-svg">{tr('timecost.export_svg')}</button>
           <button className="btn ghost sm" type="button" title={tr('timecost.export_png_title')} onClick={() => exportNet(box.current, 'png', 'network-' + mode)} data-testid="tc-net-png">{tr('timecost.export_png')}</button></div>
-        <div ref={box} style={{ overflow: 'auto', flex: '1 1 auto', minHeight: 0, padding: '6px 8px 0' }}><Graph ctx={ctx} net={net} mode={mode} day0={C.mo.day0} play={playDay(ctx, net)} /></div>
+        <div ref={box} style={{ overflow: 'auto', flex: '1 1 auto', minHeight: 0, padding: '6px 8px 0' }}><Graph ctx={ctx} net={net} mode={mode} day0={C.mo.day0} play={playDay(ctx, net)} trace={trace} /></div>
         <Legend mode={mode} bands={mode === 'aon' && net.on.bands.length > 0} />
       </div>
       <div className="panel" style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '8px 14px', flex: 'none', fontSize: 11.5, flexWrap: 'wrap' }} data-testid="tc-net-sel">

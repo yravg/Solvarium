@@ -1,7 +1,7 @@
 // test:network — the logic network models (F22, Hub T-43-07): AOA dummy count, lead and lag styling,
 // loop detection and the 5,000-activity layout time.
 import * as E from '../src/engine/engine.js';
-import { aon, aoa, findLoop, loadNetView, saveNetView, svgFile, NET_VIEW_KEY } from '../src/analysis/timecost/network.js';
+import { aon, aoa, findLoop, loadNetView, saveNetView, svgFile, NET_VIEW_KEY, traceSet, findAct, zoomStep, fitZoom } from '../src/analysis/timecost/network.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -43,6 +43,19 @@ console.log('WBS bands (T-43-02)');
   ok(aon(p, r).bands.length === 0 && g.links.length === aon(p, r).links.length, 'bands off: no bands, same links');
   const src = (await import('fs')).readFileSync(new URL('../src/views/analysis/timecost/Network.jsx', import.meta.url), 'utf8');
   ok(/data-testid="tc-wbs-bands"/.test(src) && /data-testid="tc-date-scale"/.test(src) && /data-testid="tc-net-wbs"/.test(src), 'Network tab draws WBS bands, a date scale strip and a WBS toggle');
+}
+
+console.log('zoom, Fit, search and Trace (T-43-04)');
+{
+  const p = mk([['A', 2, []], ['B', 3, ['A']], ['C', 2, ['A']], ['D', 1, ['B']], ['E', 1, []]]);
+  p.activities[2].name = 'Pour slab';
+  ok([...traceSet(p, 'B')].sort().join() === 'A,B,D', 'Trace from B: its ancestors and descendants only');
+  ok(traceSet(p, 'E').size === 1, 'Trace of an unlinked activity is itself');
+  ok(findAct(p.activities, 'b').id === 'B' && findAct(p.activities, 'slab').id === 'C' && findAct(p.activities, 'zzz') === null && findAct(p.activities, ' ') === null, 'search: exact ID, then ID or name text; no hit gives null');
+  ok(zoomStep(1, 1) === 1.25 && zoomStep(1, -1) === 0.8 && zoomStep(4, 1) === 4 && zoomStep(0.25, -1) === 0.25, 'zoom steps stay between 25% and 400%');
+  ok(fitZoom(1040, 100, 20) === 0.5 && fitZoom(100000, 10, 20) === 4, 'Fit shows the whole span in the box width');
+  const src = (await import('fs')).readFileSync(new URL('../src/views/analysis/timecost/Network.jsx', import.meta.url), 'utf8');
+  ok(['tc-net-search', 'tc-zoom-in', 'tc-zoom-out', 'tc-zoom-fit', 'tc-net-trace'].every(id => src.includes('data-testid="' + id + '"')) && /netZoom/.test(src), 'Network toolbar has search, zoom −/+, Fit and Trace; zoom kept in the shared view state');
 }
 
 console.log('loop detection');

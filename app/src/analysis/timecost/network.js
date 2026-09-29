@@ -128,6 +128,31 @@ export function findLoop(project) {
   return null;
 }
 
+/** T-43-04 · Trace: the activity plus every activity it reaches through links, backward and forward. */
+export function traceSet(project, id) {
+  const acts = project.activities, preds = new Map(acts.map(a => [a.id, (a.preds || []).map(p => p.id)])), succs = new Map(acts.map(a => [a.id, []]));
+  for (const a of acts) for (const p of a.preds || []) if (succs.has(p.id)) succs.get(p.id).push(a.id);
+  const out = new Set([id]);
+  for (const next of [preds, succs]) {
+    const seen = new Set([id]), todo = [id];
+    while (todo.length) for (const q of next.get(todo.pop()) || []) if (!seen.has(q)) { seen.add(q); out.add(q); todo.push(q); }
+  }
+  return out;
+}
+
+/** T-43-04 · Search: exact Activity ID first, then the first ID or name containing the text (any case). */
+export function findAct(activities, q) {
+  const s = String(q || '').trim().toLowerCase();
+  if (!s) return null;
+  return activities.find(a => String(a.id).toLowerCase() === s)
+    || activities.find(a => String(a.id).toLowerCase().includes(s) || String(a.name || '').toLowerCase().includes(s)) || null;
+}
+
+/** T-43-04 · Zoom steps; Fit picks the zoom that shows the whole time span in the given width. */
+export const ZOOM_MIN = 0.25, ZOOM_MAX = 4;
+export const zoomStep = (z, dir) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round((z || 1) * (dir > 0 ? 1.25 : 0.8) * 100) / 100));
+export const fitZoom = (width, days, px) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.floor(((width - 40) / (days * px)) * 100) / 100));
+
 // Per-project remembered view settings (T-43-11): AON/AOA mode survives a reload, per viewer in localStorage.
 // An unreadable or blocked store gives the defaults; a refused write changes nothing.
 export const NET_VIEW_KEY = 'airl.network.view.v1';
