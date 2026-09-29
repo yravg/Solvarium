@@ -117,3 +117,32 @@ export const saveAccelPlan = (store, cid, rec) => store.saveRecord(cid, ACCEL_PL
 export const loadAccelPlans = (store, cid) => store.loadRecords(cid, ACCEL_PLAN_KIND);
 export const acceptedOf = (store, cid) => store.loadRecords(cid, ACCEL_ACCEPTED_KIND)[0] || null;
 
+// the engine project with the cuts applied like patchXER: not-started work loses the days from its duration (and any
+// remaining duration), in-progress work from its remaining duration only, completed work is untouched. Source not mutated.
+export function applyCuts(project, cuts) {
+  return { ...project, activities: project.activities.map(a => {
+    const c = cuts[a.id];
+    if (!(c > 0) || a.status === 'Complete') return a;
+    if (a.status === 'Active') return { ...a, remain: Math.max(0, (a.remain ?? a.dur) - c) };
+    return { ...a, dur: Math.max(0, a.dur - c), ...(a.remain != null ? { remain: Math.max(0, a.remain - c) } : {}) };
+  }) };
+}
+
+// T-42-07 · Accept a plan: save a new version named after the plan with only the cut durations changed (the source
+// version is never written), record it on the new version, add an Updates feed entry and an agent lesson.
+// feed = pushUpdate(kind, title, detail) | null; lessons = createLessons(...) | null. → the new cutoff row.
+export async function acceptAccelPlan(store, cid, plan, { feed = null, lessons = null, projectCode = '', at = new Date().toISOString() } = {}) {
+  const cuts = plan.cuts || {};
+  if (!Object.keys(cuts).length) throw new Error('The plan cuts no activity');
+  const { project, startDate } = await store.loadVersion(cid);
+  const next = applyCuts(project, cuts), check = checkPatched(project, next, cuts);
+  if (!check.ok) throw new Error('Self-check failed: ' + check.problems.join(' · '));
+  const changed = next.activities.filter((a, i) => a !== project.activities[i]).map(a => a.id);
+  const c = await store.saveVersion(cid, { project: next, startDate, label: plan.name, notes: 'acceleration: ' + plan.name });
+  store.saveRecord(c.id, ACCEL_ACCEPTED_KIND, { v: 1, at, planId: plan.id ?? null, name: plan.name, fromCid: cid, cuts: { ...cuts }, changed });
+  const detail = changed.length + ' duration' + (changed.length === 1 ? '' : 's') + ' cut' + (plan.saved != null ? ' · saves ' + plan.saved + ' wd' : '') + ' · ' + c.label;
+  if (feed) feed('accepted', 'Acceleration · ' + plan.name, detail);
+  if (lessons) lessons.add({ project: projectCode, version: c.label, request: 'Accelerate: ' + plan.name, summary: 'Acceleration plan ' + plan.name + ': ' + changed.map(id => id + ' −' + cuts[id]).join(', '),
+    impact: plan.saved != null ? '−' + plan.saved + ' wd' : detail, nodes: changed.map(id => 'a:' + projectCode + '/' + id) });
+  return c;
+}
