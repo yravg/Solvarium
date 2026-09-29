@@ -354,6 +354,13 @@ console.log('F29/F30 exposure');
     ok(dm.includes('data-testid="risk-rates"') && dm.includes('Confirmed 2026-09-01 · Demo planner') && /data-status="placeholder"/.test(dm) && /data-testid="rate-total">[^<]*<span class="tag warn sm">/.test(dm), 'Rates table (demo): confirmed rate shows date and name, the rest amber Placeholder, and the total stays Placeholder');
     ok(((dm.match(/<button[^>]*rate-confirm-ldCap:M060[^>]*>/) || [''])[0]).includes('disabled'),'Confirm needs a name first (button disabled until "Confirming as" is filled)');
     const nr = txt(M.renderToString(M.createElement(M.RISK.exposure, { ctx: mkCtx('exposure', { risk: { result: expRun, contract: { contractDate: '', eotWd: 0, ldDate: '2030-01-01', sections: [{ name: 'S1', act: 'A3', ldDate: '2030-01-01' }], capDays: null } } }, P, 'custom') })));
+    const ac = X.accelCompare([{ name: 'A', saved: 3, price: 20 }, { name: 'B', saved: 6, price: 75 }, { name: 'C', saved: 2, price: 10 }, { name: 'D', saved: 4, price: null }], { ldRate: 12, p80Days: 5 });
+    ok(ac.rows.map(r => `${r.name}:${r.avoided}/${r.net}/${r.verdict}`).join(' ') === 'A:36/16/cheaper B:60/-15/dearer C:24/14/cheaper D:48/null/null' && ac.best === 'A', 'acceleration vs LD: avoided = min(saved, P80 LD-days) × rate, net = avoided − cost, best = largest positive net');
+    ok(X.accelCompare([{ name: 'A', saved: 3, price: 20 }], { p80Days: 5 }).rows[0].avoided === null && X.accelCompare([{ name: 'A', saved: 3, price: 40 }], { ldRate: 12, p80Days: 5 }).best === null, 'no LD rate → no avoided figure (not 0); nothing cheaper → no best option');
+    ok(dm.includes('data-testid="risk-accel"') && dm.includes('Extra crew on A1240') && /3 × 12 = 36/.test(dm) && (dm.match(/data-verdict="dearer"/g) || []).length === 1 && dm.includes('Cheapest way out'), 'Acceleration vs LD panel (demo): per option LD avoided, net and verdict, cheapest option marked');
+    { const nx = txt(M.renderToString(M.createElement(M.RISK.exposure, { ctx: mkCtx('exposure', {}, P, 'custom') })));
+      ok(nx.includes('Run a simulation to compare acceleration against LD') && !nx.includes('data-testid="risk-accel-verdict"'), 'Acceleration vs LD before any run: asks for a simulation, shows no numbers'); }
+    ok(nr.includes('data-testid="risk-accel-note"') && nr.includes('No acceleration plan saved') && !nr.includes('data-testid="risk-accel-verdict"'), 'Acceleration vs LD (real project, no plan): a plain note, no numbers');
     ok(nr.includes('data-testid="rate-status-ldRate:A3"') && (nr.match(/data-status="none"/g) || []).length >= 3 && nr.includes('No rate set') && !nr.includes('data-status="confirmed"'), 'Rates table (real project, no rates): every milestone row reads "No rate set", not 0');
   }
 }
