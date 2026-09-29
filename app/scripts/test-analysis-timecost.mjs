@@ -69,6 +69,18 @@ console.log('F42 setup inside Projects store versions');
   const rv = M.markSetupReviewed(b2, 'Contract engineer', '2030-01-15T10:00');
   const back = M.inputsFor(b2);
   ok(back.reviewed.by === 'Contract engineer' && back.reviewed.when === '2030-01-15T10:00' && back.audit[0].text === 'Reviewed by Contract engineer' && back.entered.by === 'Planner' && rv.crashLimitPct === 15, 'mark reviewed: reviewer + time, one audit line, entered-by kept');
+  {
+    const aid = DEMO.project.activities.find(a => a.dur > 2 && a.status !== 'Complete').id;
+    const cur = M.inputsFor(b2);
+    M.saveSetup(b2, { ...cur, crashLimitPct: 25, money: { ...cur.money, indirectRateWeek: 700 }, activities: { [aid]: { normal: 500, slope: 20 } } }, { role: 'Planner', when: '2030-01-16T08:00' });
+    const v3 = await S.saveVersion(v2.id, {}); S.setSession(pr.id, v3.id);
+    const i3 = M.inputsFor(M.baseOf({ project: DEMO.project, meta: { name: 'Store-1', rev: 'Update 3' } }));
+    ok(i3.activities[aid].normal === 500 && i3.activities[aid].slope === 20 && i3.crashLimitPct === 25 && i3.money.indirectRateWeek === 700, 'normal cost, cost slope, crash limit and indirect rate carried into the next version');
+    ok(M.inputsFor(b2).audit.some(r => r.field === 'Normal cost ' + aid && r.new === 500), 'normal cost change is audited');
+    const pc = C.priceProject(DEMO.project, solveCPM(DEMO.project), { ...C.emptyInputs(), activities: { [aid]: { normal: 500 } } }, null);
+    ok(pc.per[aid].total === 500 && pc.per[aid].fixed === 500, 'normal cost prices the activity as fixed cost');
+    S.setSession(pr.id, v2.id);
+  }
   const sb = { projectId: 'Side-1', rev: 'U1', cid: null };
   M.saveSetup(sb, { ...C.emptyInputs(), crashLimitPct: 12 }, { role: 'Planner', when: '2030-02-01T08:00' });
   M.markSetupReviewed(sb, 'Contract engineer', '2030-02-02T08:00');
