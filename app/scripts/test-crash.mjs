@@ -75,5 +75,29 @@ console.log('AIRL engine untouched');
   ok(diff === '', 'git diff on src/engine/engine.js is empty');
 }
 
+console.log('T-42-04 acceleration records');
+{
+  const E = await import('../src/engine/engine.js');
+  const AC = await import('../src/analysis/timecost/accel.js');
+  const { createStore, serializeProject } = await import('../src/projects/store.js');
+  const m = new Map(), storage = { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) };
+  const S = createStore({ E, storage, fetchText: async () => '' });
+  const cal = E.makeCalendar('C', 'C', [1, 1, 1, 1, 1, 0, 0], 0, 200);
+  const proj = { key: 'a', name: 'a', unit: 'd', horizon: 200, defaultCal: 'C', calendars: { C: cal }, dataDate: 3, resources: [],
+    activities: [{ id: 'A', name: 'A', dur: 5, cal: 'C', status: 'Complete', actStart: 0, actFinish: 5, preds: [], req: {} },
+      { id: 'B', name: 'B', dur: 10, remain: 8, cal: 'C', status: 'Active', actStart: 1, preds: [{ id: 'A', type: 'SS', lag: 1 }], req: {} },
+      { id: 'C', name: 'C', dur: 15, cal: 'C', preds: [{ id: 'B', type: 'FS', lag: 2 }], cstr: { type: 'SNET', day: 20 }, req: {} },
+      { id: 'D', name: 'D', dur: 0, cal: 'C', preds: [{ id: 'C', type: 'FS', lag: 0 }], req: {} }] };
+  const p = await S.createProject({ code: 'ACC', name: 'Accel', project: proj, cutoff_date: '2024-07-15', startDate: '2024-07-15' }), v1 = p.cutoffs[0].id;
+  const rows = AC.accelPlan(proj, { A: 2, B: 1, C: 5 });
+  const summary = { saved: 4, variance: 6, net: -2, state: 'amber', price: 12000, ldAvoided: 20000 };
+  const rec = AC.accelPlanRecord({ name: 'Recover roof', rows, summary, placeholder: true, at: '2026-09-29T12:00:00Z' });
+  ok(rec.cuts.B === 1 && rec.cuts.C === 3 && !('A' in rec.cuts) && rec.placeholder.price && rec.placeholder.ld && rec.price === 12000, 'plan record: capped cuts, no complete work, money figures flagged placeholder');
+  ok(AC.accelPlanRecord({ name: 'x', rows, summary, placeholder: false }).placeholder.price === false, 'saved setup rates clear the placeholder flags');
+  let err = ''; try { AC.accelPlanRecord({ name: ' ', rows, summary }); } catch (e) { err = e.message; } ok(err === 'Plan name is required', 'a plan needs a name');
+  const saved = AC.saveAccelPlan(S, v1, rec);
+  ok(AC.loadAccelPlans(S, v1).length === 1 && AC.loadAccelPlans(S, v1)[0].id === saved.id && JSON.stringify(AC.loadAccelPlans(S, v1)[0].cuts) === JSON.stringify(rec.cuts), 'plan saved and read back on its version');
+}
+
 console.log(fails ? '\n' + fails + ' failed' : '\nall passed');
 process.exit(fails ? 1 : 0);
