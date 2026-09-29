@@ -47,6 +47,14 @@ const real = makeAnalysisContext({ tab: 'risk', subState: {}, go: () => {}, v: {
 ok(!real.isDemo && real.parity.state === 'unknown' && real.sub === 'inputs', 'real project: not demo, parity unknown, first sub-tab');
 const pub = makeAnalysisContext({ tab: 'risk', subState: {}, project: { activities: [] }, datasetKey: 'custom', an: { parity: { result: { state: 'failed', mismatches: 4 } } } });
 ok(pub.parity.state === 'failed' && pub.parity.mismatches === 4, 'parity result from an.parity drives the badge');
+{
+  const at = (tab, sub, an) => M.renderToString(M.createElement(M.Shell, { ctx: makeAnalysisContext({ tab, subState: { [tab]: sub }, go: () => {}, v: {}, project: { activities: [] }, datasetKey: 'custom', realMeta: { name: 'X', rev: 'Update 2' }, an, setAn: () => {}, toast: () => {} }) })).replace(/<!-- -->/g, '');
+  const f = at('risk', 'results', { parity: { result: { state: 'failed', mismatches: 4 } } });
+  ok(f.includes('data-testid="parity-banner"') && f.includes('Parity failed on Update 2 (4 mismatches)') && f.includes('Open P6 parity'), 'failed parity: amber banner on an analysis screen');
+  ok(at('forensics', 'compare', {}).includes('Parity not passed on Update 2 (not checked)'), 'not checked: banner names the state');
+  ok(!at('assurance', 'parity', { parity: { result: { state: 'failed', mismatches: 4 } } }).includes('parity-banner'), 'no banner on the P6 parity screen itself');
+  ok(!at('risk', 'results', { parity: { result: { state: 'passed', mismatches: 0 } } }).includes('parity-banner'), 'passed parity: no banner');
+}
 
 console.log('show in Gantt');
 {
