@@ -23,6 +23,9 @@ v1.1.0 release (see "Since the first handoff" and `CHANGELOG.md`). Read
   app/public/data/ LOCAL ONLY, gitignored: client schedules + manifest.json
   airl-engine-singlefile.html  offline single-file build (double-click)
   CHANGELOG.md     release notes
+  E:\devArchive\SchedMate_AIRLSchedulingEngine\  outside the repo: old agent-pack
+                   rollback snapshots (versions/v1.*/snapshot) and shipped
+                   docs/superpowers plans + specs; README there lists them
 ```
 
 
