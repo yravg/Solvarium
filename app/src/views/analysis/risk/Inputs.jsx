@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { RiskStyle, riskState, currentResult, templateInputs, download, fmtFinish, pctS } from './common.jsx';
+import { RiskStyle, riskState, modelStore, currentResult, templateInputs, download, fmtFinish, pctS } from './common.jsx';
 import { riskTags, riskCaption } from './Results.jsx';
 import { checkOmlp, DISTS, pct } from '../../../analysis/risk/sample.js';
 import { tr } from '../../../i18n/index.js';
@@ -76,8 +76,22 @@ function Templates({ ctx, draft, setDraft }) {
   );
 }
 
+// Store rows: removed ones are deleted, valid ones upserted; a half-typed row stays in the session until valid.
+function sync(prev, next, save, del) {
+  const keep = new Set(next.map(x => x.id));
+  for (const x of prev) if (!keep.has(x.id)) del(x.id);
+  for (const x of next) save({ ...x, name: x.name || x.id });
+}
+
 function Groups({ ctx, st }) {
-  const set = patch => ctx.setAn('risk', patch);
+  const ms = modelStore(ctx);
+  const set = patch => {
+    ctx.setAn('risk', { groups: st.groups, branches: st.branches, ...patch });
+    if (ms) try {
+      if (patch.groups) sync(ms.groups(), patch.groups, ms.saveGroup, ms.deleteGroup);
+      if (patch.branches) sync(ms.branches(), patch.branches, ms.saveBranch, ms.deleteBranch);
+    } catch (e) { ctx.toast(tr('risk.model_not_saved', { error: e.message })); }
+  };
   const res = currentResult(ctx, st);
   let effect = null;
   if (res && res.noCorr) {
@@ -96,7 +110,8 @@ function Groups({ ctx, st }) {
           <span className="mono">{g.id}</span>
           <input className={'cell mono' + (bad.length ? ' err' : '')} aria-label={`${g.id} activities`} placeholder="A18, A28" value={g.acts.join(', ')} title={bad.length ? tr('risk.unknown', { v0: bad.join(', ') }) : ''} onChange={e => upd(i, { acts: e.target.value.split(/[\s,]+/).filter(Boolean) })} />
           <input className={'cell mono' + (!(g.rho > -1 && g.rho < 1 && g.rho !== 0) ? ' err' : '')} aria-label={`${g.id} rho`} value={g.rho} onChange={e => upd(i, { rho: +e.target.value })} />
-          <button type="button" className="btn cream ghost sm" style={{ height: 20, padding: '0 4px' }} onClick={() => set({ groups: st.groups.filter((_, k) => k !== i) })}>×</button></div>;
+          <button type="button" className="btn cream ghost sm" style={{ height: 20, padding: '0 4px' }} onClick={() => set({ groups: st.groups.filter((_, k) => k !== i) })}>×</button>
+          {bad.length ? <span className="tag warn sm" data-testid="risk-group-missing" style={{ gridColumn: '2 / 4', justifySelf: 'start' }}>{tr('risk.missing_left_out', { v0: bad.join(', ') })}</span> : null}</div>;
       })}
       {!st.groups.length ? <div className="cap" style={{ padding: '6px 14px' }}>{tr('risk.no_groups_activity_uncertainties_are')}</div> : null}
       <div style={{ padding: '6px 14px 8px 14px', fontSize: 11 }} data-testid="risk-corr-effect">{effect ? <>{tr('risk.p80_with_correlation')}{' '}<b className="mono">{fmtFinish(ctx.startDate, effect.with, 'd')}</b>{' '}{tr('risk.without')}{' '}<b className="mono">{fmtFinish(ctx.startDate, effect.without, 'd')}</b>{' '}{tr('risk.same_seed', { seed: res.seed })}</> : <span className="cap">{tr('risk.run_with_at_least_one_group_to_see_p80')}</span>}</div>
@@ -108,7 +123,8 @@ function Groups({ ctx, st }) {
         <input className={'cell mono' + (b.after && !ids.has(b.after) ? ' err' : '')} aria-label={`${b.id} after`} value={b.after} onChange={e => updB(i, { after: e.target.value.trim() })} />
         <input className={'cell mono' + (!(b.prob >= 0 && b.prob <= 1) ? ' err' : '')} aria-label={`${b.id} probability`} value={b.prob} onChange={e => updB(i, { prob: +e.target.value })} />
         {['o', 'ml', 'p'].map(k => <input key={k} className={'cell mono' + (checkOmlp(b.id, b) ? ' err' : '')} aria-label={`${b.id} ${k}`} value={b[k]} onChange={e => updB(i, { [k]: +e.target.value })} />)}
-        <button type="button" className="btn cream ghost sm" style={{ height: 20, padding: '0 4px' }} onClick={() => set({ branches: st.branches.filter((_, k) => k !== i) })}>×</button></div>)}
+        <button type="button" className="btn cream ghost sm" style={{ height: 20, padding: '0 4px' }} onClick={() => set({ branches: st.branches.filter((_, k) => k !== i) })}>×</button>
+        {b.after && !ids.has(b.after) ? <span className="tag warn sm" data-testid="risk-branch-missing" style={{ gridColumn: '2 / 6', justifySelf: 'start' }}>{tr('risk.missing_left_out', { v0: b.after })}</span> : null}</div>)}
       {res && res.branches && res.branches.length ? <div className="cap" style={{ padding: '4px 14px 8px 14px' }}>{tr('risk.last_run', { v0: res.branches.map(b => tr('risk.fired_in', { id: b.id, v1: pctS(b.fired / res.iterations) })).join(' · ') })}</div> : null}
       {!st.branches.length ? <div className="cap" style={{ padding: '6px 14px 10px 14px' }}>{tr('risk.no_branches_a_branch_at_probability_0')}</div> : null}
     </div>
