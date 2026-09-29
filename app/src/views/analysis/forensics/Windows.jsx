@@ -2,9 +2,10 @@ import React, { useMemo, useState } from 'react';
 import './forensics.css';
 import { usePrepped, projectKey, tiaStoreFor } from './useRevisions.js';
 import { fxCaption, showInGantt } from './Compare.jsx';
-import { MIP_WINDOW, CONCURRENCY_WORDING, CONCURRENCY_NOTE, windowList, windowPaths, floatErosion, floatTrend, concurrency } from '../../../analysis/forensics/windows.js';
+import { MIP_WINDOW, CONCURRENCY_WORDING, CONCURRENCY_NOTE, windowList, windowPaths, floatErosion, floatTrend, concurrency, windowEvents } from '../../../analysis/forensics/windows.js';
 import { MIP_HALFSTEP, RESPONSIBILITY_NOTE, halfStep } from '../../../analysis/forensics/halfStep.js';
 import { loadRegister } from '../../../analysis/forensics/eot.js';
+import { PARTIES } from '../../../analysis/forensics/tia.js';
 import { dmy, dm, fin, sgn, wdDiff, finishIso, finishActivity } from '../../../analysis/forensics/rev.js';
 import { WINDOWS, PATHS, EROSION, CONCURRENCY, HALFSTEP } from '../../../analysis/forensics/demo.js';
 import { download } from '../../../analysis/forensics/xlsx.js';
@@ -18,20 +19,27 @@ const HS = 'minmax(0,1fr) 42px 42px 42px 56px 58px 38px';
 export function useWindows(ctx, sel) {
   const { revs, loading, skipped } = usePrepped(ctx);
   const key = projectKey(ctx);
+  const [ver, setVer] = useState(0); // bumps after a party tag is changed in the delay list
   const data = useMemo(() => {
     if (ctx.isDemo || revs.length < 2) return null;
     const wins = windowList(revs).map(w => { try { const h = halfStep(w.A, w.B, [w.finishId]); return { ...w, P: h.finish ? h.finish.progress : null, R: h.finish ? h.finish.revision : null }; } catch { return { ...w, P: null, R: null }; } });
     const register = loadRegister(key);
     return { wins, register, events: tiaStoreFor(ctx).events(), trend: floatTrend(revs, register) };
-  }, [ctx.isDemo, revs, key]);
+  }, [ctx.isDemo, revs, key, ver]);
+  // T-32-04 · retag one event from the delay list: saved with the TIA events (the event log shows the same tag)
+  const retag = (ev, tag) => {
+    const { onPath, ...clean } = ev;
+    if (!tiaStoreFor(ctx).saveEvent({ ...clean, tag })) { ctx.toast(tr('forensics.could_not_save_the_event_library_in')); return; }
+    setVer(v => v + 1);
+  };
   const i = data ? (sel == null || sel >= data.wins.length ? data.wins.length - 1 : sel) : 0;
   const cur = useMemo(() => {
     if (!data) return null;
     const w = data.wins[i], paths = windowPaths(w.A, w.B);
     const regActs = data.register ? data.register.milestones.map(m => m.act).filter(Boolean) : null;
-    return { w, paths, erosion: floatErosion(w.A, w.B, data.register), conc: concurrency(w.A, w.B, data.events, paths), hs: halfStep(w.A, w.B, regActs && regActs.length ? regActs : null) };
+    return { w, paths, erosion: floatErosion(w.A, w.B, data.register), conc: concurrency(w.A, w.B, data.events, paths), delays: windowEvents(w.A, w.B, data.events, paths), hs: halfStep(w.A, w.B, regActs && regActs.length ? regActs : null) };
   }, [data, i]);
-  return { revs, loading, data, i, cur, skipped };
+  return { revs, loading, data, i, cur, skipped, retag };
 }
 
 function WindowCards({ ctx, data, i, setSel }) {
@@ -153,6 +161,30 @@ function ErosionPanel({ ctx, cur, trend }) {
   );
 }
 
+// T-32-04 · the window's delay events with a party picker each; employer + contractor both on the path = the flag
+function DelayList({ ctx, cur, retag }) {
+  if (ctx.isDemo || !cur) return null;
+  const L = cur.delays, DG = '58px minmax(0,1fr) 104px 64px 118px';
+  return (
+    <div className="panel" style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }} data-testid="fx-delay-list">
+      <div className="ph"><span className="lbl">{tr('forensics.delay_list')}</span><span className="cap">{tr('forensics.delay_list_cap', { label: cur.w.label })}</span><div style={{ flexGrow: 1 }} />
+        {cur.conc.flag ? <span className="tag sm warn" data-testid="fx-delay-concurrent">⚑ {tr('forensics.concurrent_delay')}</span> : null}
+        <button className="btn ghost sm" type="button" onClick={() => ctx.go('forensics', 'tia')}>{tr('forensics.open_event_log')}</button></div>
+      {!L.length ? <div className="r"><span className="cap">{tr('forensics.delay_list_empty')}</span></div> : <>
+        <div className="r h" style={{ gridTemplateColumns: DG }}><span>ID</span><span>{tr('forensics.event')}</span><span>{tr('forensics.dates')}</span><span>{tr('forensics.delay_via')}</span><span>{tr('forensics.party')}</span></div>
+        {L.map(e => (
+          <div key={e.id} className="r" style={{ gridTemplateColumns: DG }} data-testid="fx-delay-row">
+            <span className="mono">{e.id}</span><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.title}</span>
+            <span className="mono">{dm(e.from || e.date)} – {dm(e.to || e.from || e.date)}</span>
+            <span className={'mono' + (e.onPath ? '' : ' mut')} title={e.onPath ? tr('forensics.via_on_path') : tr('forensics.via_off_path')}>{e.via || '—'}{e.onPath ? ' ●' : ''}</span>
+            <select className="inp cellin" aria-label={tr('forensics.party')} value={e.tag || 'neutral'} onChange={ev => retag(e, ev.target.value)} data-testid="fx-delay-party">
+              {PARTIES.map(p => <option key={p} value={p}>{tr('forensics.party_' + p)}</option>)}</select>
+          </div>))}
+      </>}
+    </div>
+  );
+}
+
 function ConcurrencyPanel({ ctx, cur }) {
   const demo = ctx.isDemo;
   const c = demo ? { flag: true, cap: CONCURRENCY.cap, events: CONCURRENCY.events } : cur && cur.conc.flag ? {
@@ -244,7 +276,7 @@ export function HalfStepPanel({ ctx, cur, revs }) {
 
 export default function Windows({ ctx }) {
   const [sel, setSel] = useState(null);
-  const { revs, loading, data, i, cur, skipped } = useWindows(ctx, sel);
+  const { revs, loading, data, i, cur, skipped, retag } = useWindows(ctx, sel);
   if (!ctx.isDemo && loading) return <div className="fx"><div className="panel" style={{ padding: 14 }}><span className="cap">{tr('forensics.loading_revisions')}</span></div></div>;
   return (
     <div className="fx" data-testid="fx-windows">
@@ -254,6 +286,7 @@ export default function Windows({ ctx }) {
           <WindowCards ctx={ctx} data={data} i={i} setSel={setSel} />
           <PathPanel ctx={ctx} cur={cur} />
           <ErosionPanel ctx={ctx} cur={cur} trend={data && data.trend} />
+          <DelayList ctx={ctx} cur={cur} retag={retag} />
           <ConcurrencyPanel ctx={ctx} cur={cur} />
         </div>
         <HalfStepPanel ctx={ctx} cur={cur} revs={revs} />
