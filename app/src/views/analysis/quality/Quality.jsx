@@ -28,11 +28,11 @@ export function qualityModel(ctx, saved) {
   const guards = {
     blocked: g.blocked,
     cards: [
-      { lbl: tr('quality.loops'), n: g.loops.length, note: first(g.loops, l => l.join(' → ')) || tr('quality.no_circular_logic'), tone: g.loops.length ? 'bad' : 'ok', id: first(g.loops, l => l[0]) },
-      { lbl: tr('quality.reverse_logic'), n: g.reverse.length, note: first(g.reverse, r => r.note) || 'none', tone: g.reverse.length ? 'warn' : 'ok', id: first(g.reverse, r => r.to) },
-      { lbl: tr('quality.redundant_links'), n: g.redundant.length, note: first(g.redundant, r => r.note) || 'none', tone: g.redundant.length ? 'warn' : 'ok', id: first(g.redundant, r => r.to) },
-      { lbl: tr('quality.out_of_sequence'), n: g.oos.length, note: first(g.oos, r => r.note) || 'none', tone: g.oos.length ? 'warn' : 'ok', id: first(g.oos, r => r.to) },
-      { lbl: tr('quality.open_ends'), n: oe.n, note: `start ${oe.noPred.slice(0, 2).join(', ') || '—'} · finish ${oe.noSucc.slice(-2).join(', ') || '—'}`, tone: oe.n > 2 ? 'warn' : '', id: oe.noPred[0] },
+      { lbl: tr('quality.loops'), n: g.loops.length, note: first(g.loops, l => l.join(' → ')) || tr('quality.no_circular_logic'), tone: g.loops.length ? 'bad' : 'ok', id: first(g.loops, l => l[0]), ids: [...new Set(g.loops.flat())] },
+      { lbl: tr('quality.reverse_logic'), n: g.reverse.length, note: first(g.reverse, r => r.note) || 'none', tone: g.reverse.length ? 'warn' : 'ok', id: first(g.reverse, r => r.to), ids: g.reverse.flatMap(r => [r.from, r.to]) },
+      { lbl: tr('quality.redundant_links'), n: g.redundant.length, note: first(g.redundant, r => r.note) || 'none', tone: g.redundant.length ? 'warn' : 'ok', id: first(g.redundant, r => r.to), ids: g.redundant.flatMap(r => [r.from, r.to]) },
+      { lbl: tr('quality.out_of_sequence'), n: g.oos.length, note: first(g.oos, r => r.note) || 'none', tone: g.oos.length ? 'warn' : 'ok', id: first(g.oos, r => r.to), ids: g.oos.flatMap(r => [r.from, r.to]) },
+      { lbl: tr('quality.open_ends'), n: oe.n, note: `start ${oe.noPred.slice(0, 2).join(', ') || '—'} · finish ${oe.noSucc.slice(-2).join(', ') || '—'}`, tone: oe.n > 2 ? 'warn' : '', id: oe.noPred[0], ids: [...oe.noPred, ...oe.noSucc] },
     ],
   };
   const m = ctx.meta;
@@ -70,7 +70,7 @@ export function qualityModel(ctx, saved) {
   };
 }
 
-const focus = (ctx, id) => { if (id && ctx.v && ctx.v.onAgMatchFocus) ctx.v.onAgMatchFocus(id); };
+const focus = (ctx, ids, label) => { const list = [].concat(ids || []).filter(Boolean); if (list.length && ctx.showInGantt) ctx.showInGantt(list, label || list.join(', ')); };
 
 export default function Quality({ ctx }) {
   const saved = thresholdsOf(ctx.project);
@@ -125,7 +125,7 @@ export default function Quality({ ctx }) {
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 8, padding: '8px 14px 6px' }}>
             {g.cards.map(k => (
-              <div key={k.lbl} className={'card' + (k.id && k.n ? ' click' : '')} onClick={() => k.n && focus(ctx, k.id)} title={k.id && k.n ? tr('quality.select_in_the_gantt', { id: k.id }) : undefined}
+              <div key={k.lbl} className={'card' + (k.id && k.n ? ' click' : '')} onClick={() => k.n && focus(ctx, k.ids || k.id, k.lbl)} title={k.id && k.n ? tr('quality.select_in_the_gantt', { id: k.id }) : undefined}
                 style={{ display: 'flex', flexDirection: 'column', gap: 1, borderColor: k.tone === 'ok' ? '#B7CFC0' : k.tone === 'bad' ? '#EBB9AC' : undefined }}>
                 <span className="lbl">{k.lbl}</span><b style={{ fontSize: 18, color: TONE[k.tone] }}>{k.n}</b>
                 <span className="mono" style={{ fontSize: 9.5, color: '#5C6B60', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{k.note}</span>
@@ -171,7 +171,7 @@ export default function Quality({ ctx }) {
                     </div>
                     {isOpen ? (
                       <div style={{ margin: '0 14px', border: '1px solid #EBB9AC', borderTop: 0, borderRadius: '0 0 8px 8px', background: '#FFFDF6' }} data-testid="dcma-drill">
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '5px 10px' }}><span className="lbl">{tr('quality.drill_down_2', { length: r.drill.length, v1: r.links ? 'link' : 'activit', v2: r.links ? (r.drill.length === 1 ? '' : 's') : (r.drill.length === 1 ? 'y' : 'ies'), v3: r.key === 'fs' ? tr('quality.not_fs') : ' = numerator' })}</span><div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 10, color: '#8A8264' }}>{tr('quality.sheet_row', { sheet: r.sheet, length: r.drill.length, v2: r.drill.length === 1 ? '' : 's' })}</span></div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '5px 10px' }}><span className="lbl">{tr('quality.drill_down_2', { length: r.drill.length, v1: r.links ? 'link' : 'activit', v2: r.links ? (r.drill.length === 1 ? '' : 's') : (r.drill.length === 1 ? 'y' : 'ies'), v3: r.key === 'fs' ? tr('quality.not_fs') : ' = numerator' })}</span><div style={{ flexGrow: 1 }} /><button type="button" className="btn ghost sm" data-testid="dcma-drill-gantt" onClick={() => focus(ctx, r.drill.map(x => x.id), String(r.no).padStart(2, '0') + ' ' + r.name)}>{tr('forensics.show_in_gantt')}</button><span className="mono" style={{ fontSize: 10, color: '#8A8264' }}>{tr('quality.sheet_row', { sheet: r.sheet, length: r.drill.length, v2: r.drill.length === 1 ? '' : 's' })}</span></div>
                         <div className="tr h" style={{ gridTemplateColumns: DCOLS, padding: '0 10px' }}><span>ID</span><span>{tr('quality.name')}</span><span>{tr('quality.calendar')}</span><span>EF</span><span>LF</span><span className="n">{r.valueHead || tr('quality.tf_own_cal')}</span><span></span></div>
                         <div style={{ maxHeight: 220, overflow: 'auto' }}>
                           {r.drill.map((x, j) => (

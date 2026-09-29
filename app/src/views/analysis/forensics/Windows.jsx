@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import './forensics.css';
 import { usePrepped, projectKey } from './useRevisions.js';
-import { fxCaption } from './Compare.jsx';
+import { fxCaption, showInGantt } from './Compare.jsx';
 import { MIP_WINDOW, CONCURRENCY_WORDING, CONCURRENCY_NOTE, windowList, windowPaths, floatErosion, concurrency } from '../../../analysis/forensics/windows.js';
 import { MIP_HALFSTEP, RESPONSIBILITY_NOTE, halfStep } from '../../../analysis/forensics/halfStep.js';
 import { loadRegister } from '../../../analysis/forensics/eot.js';
@@ -98,6 +98,7 @@ function PathPanel({ ctx, cur }) {
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column' }}>
       <div className="ph"><span className="lbl">{tr('forensics.longest_path', { v0: demo ? 'W6' : cur ? cur.w.label : '—' })}</span><Mip m={MIP_WINDOW} /><span className="cap">{tr('forensics.remaining_work_traced_on_the_minute_cpm', { label: P.A.label, label_: P.B.label })}</span><div style={{ flexGrow: 1 }} />
+        <button className="btn ghost sm" type="button" data-testid="fx-window-gantt" disabled={!demo && !cur} onClick={() => showInGantt(ctx, (demo ? P.after : cur.paths.after).map(c => c.id).filter(id => id !== '…'), tr('forensics.longest_path', { v0: demo ? 'W6' : cur.w.label }))}>{tr('forensics.show_in_gantt')}</button>
         <span className="tag sm" style={{ borderColor: '#2F6B4F', background: '#EEF4EF', color: '#2F6B4F' }}>{tr('forensics.entered')}</span><span className="tag sm bad" style={{ borderStyle: 'dashed' }}>{tr('forensics.left')}</span><span className="tag sm warn">{tr('forensics.renumbered')}</span><span className="tag sm" style={{ opacity: .6 }}>{tr('forensics.completed')}</span>
       </div>
       {!demo && !cur ? <div className="foot">{tr('forensics.save_at_least_two_versions_of_this_5')}</div> : (
