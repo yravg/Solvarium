@@ -183,6 +183,9 @@ export function run(prep, opts = {}) {
   const paths = new Map(); // key → { acts, count }
   const pathOf = new Int32Array(N);
   const conv = [];
+  // F31 scatter: per-iteration sampled durations of correlation-group members (modelled ones only)
+  const gMem = useCorr ? modelled.map((id, i) => (gidx.has(id) ? i : -1)).filter(i => i >= 0) : [];
+  const gDur = gMem.map(() => new Float32Array(N));
   const every = opts.progressEvery || Math.max(50, Math.floor(N / 20));
 
   for (let it = 0; it < N; it++) {
@@ -233,6 +236,8 @@ export function run(prep, opts = {}) {
     for (const e of events) for (const id of e.acts) { const a = byId.get(id); if (a.status === 'Active') a.remain = prep.baseDur(id); }
 
     tracked.forEach((id, k) => { finish[k][it] = res.EF[id]; });
+    // the draw before rounding to whole days, so ties do not blur the measured rank correlation
+    gMem.forEach((i, k) => { gDur[k][it] = Math.max(0, inverse(specs[i], U[i])); });
     for (const id of crit) if (id in critCount) critCount[id]++;
     for (let i = 0; i < modelled.length; i++) { dSum[i] += dur[i]; dSq[i] += dur[i] * dur[i]; dxT[i] += dur[i] * res.EF[term]; }
     events.forEach((e, k) => { if (fired[it * events.length + k] && e.acts.some(id => crit.has(id))) eventCrit[k]++; });
@@ -281,6 +286,7 @@ export function run(prep, opts = {}) {
     projSdWd: tSd,
     paths: [...paths.values()].sort((a, b) => b.count - a.count).map(p => ({ acts: p.acts, index: p.count / n })),
     pathOf: Array.from(pathOf),
+    groupDurs: Object.fromEntries(gMem.map((i, k) => [modelled[i], Array.from(gDur[k])])),
     merges: merges.map((id, k) => ({ id, es: Array.from(mergeEs[k]) })),
     conv,
   };
