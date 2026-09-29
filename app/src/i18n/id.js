@@ -663,6 +663,13 @@ export default {
   'projects.demo_plant_error': 'muatan versi 3 bukan JSON yang valid',
   'projects.demo_run_simulation': 'Demo · buka proyek Anda sendiri, lalu jalankan Monte Carlo di Risiko › Hasil',
   'projects.demo_retry': 'Demo · Coba lagi membaca ulang proyek Anda sendiri',
+  'projects.no_projects_yet': 'Belum ada proyek',
+  'projects.portfolio_empty_help': 'Portofolio mencantumkan setiap proyek di penyimpanan Proyek. Impor jadwal di tab Proyek, atau muat demo Riverside untuk melihat cara kerjanya.',
+  'projects.open_projects_tab': 'Buka tab Proyek',
+  'projects.load_demo': 'Muat demo',
+  'projects.demo_loaded': '{name} dimuat',
+  'projects.no_project_matches': 'Tidak ada proyek yang cocok dengan filter ini.',
+  'projects.clear_filters': 'Hapus filter',
   // quality
   'quality.1_pick_scheme': '1 Pilih skema',
   'quality.4_drill_down_to_activities': '4 Rincian ke aktivitas',

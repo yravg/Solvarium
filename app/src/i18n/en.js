@@ -663,6 +663,13 @@ export default {
   'projects.demo_plant_error': 'version 3 payload is not valid JSON',
   'projects.demo_run_simulation': 'Demo · open your own project, then run the Monte Carlo on Risk › Results',
   'projects.demo_retry': 'Demo · Retry reads your own projects again',
+  'projects.no_projects_yet': 'No projects yet',
+  'projects.portfolio_empty_help': 'The portfolio lists every project in the Projects store. Import a schedule on the Projects tab, or load the Riverside demo to see how it works.',
+  'projects.open_projects_tab': 'Open Projects tab',
+  'projects.load_demo': 'Load demo',
+  'projects.demo_loaded': '{name} loaded',
+  'projects.no_project_matches': 'No project matches these filters.',
+  'projects.clear_filters': 'Clear filters',
   // quality
   'quality.1_pick_scheme': '1 Pick scheme',
   'quality.4_drill_down_to_activities': '4 Drill-down to activities',
