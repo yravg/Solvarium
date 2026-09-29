@@ -41,6 +41,7 @@ import { ProjectsHome, ProjectsDialogs } from './projects/ProjectsTab.jsx';
 import AnalysisShell from './views/analysis/Shell.jsx';
 import { makeAnalysisContext, ANALYSIS_TABS, AREAS } from './analysis/context.js';
 import { loopBlock } from './analysis/quality/integrity.js';
+import { DEMO_TAG } from './analysis/reports/demoInputs.js';
 import { answerAnalysis, detectAnalysisIntent, ANALYSIS_PRESETS, presetQuestion, analysisLesson, earlierRuns, compareEarlier } from './agent/analysisTools.js';
 import { applyProposals as cleanseApply } from './analysis/quality/cleanse.js';
 import { facts as anFacts, simFacts as anSimFacts } from './analysis/reports/pack.js';
@@ -2198,6 +2199,7 @@ export default class App extends React.Component {
     const md = (parts) => (parts || []).map(x => (typeof x === 'string' ? x : '**' + x.b + '**')).join('');
     const R = a.record, tag = this.agentProjectTag();
     const refs = [...(a.ref ? [{ kind: 'screen', label: a.ref.label, to: a.ref.to }] : []),
+      ...(R.demo ? [{ kind: 'demo', label: DEMO_TAG }] : []),
       { kind: 'source', label: `${R.module} · ${R.rev} · DD ${R.dataDate}` }, { kind: 'parity', label: 'P6 parity: ' + R.parity },
       ...R.ids.map(id => ({ kind: 'activity', id, label: id }))];
     let earlier = null;
