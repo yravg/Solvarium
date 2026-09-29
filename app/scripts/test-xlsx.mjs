@@ -5,8 +5,9 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
-import { readGanttWorkbook, ganttToProject, taskSheetToProject, projectToGanttWorkbook, roundTrip, daysBetween, isoToSerial, serialToIso, parseTextDate } from '../src/io/xlsxGantt.js';
-import { solveCPM } from '../src/engine/engine.js';
+import { readGanttWorkbook, ganttToProject, taskSheetToProject, projectToGanttWorkbook, roundTrip, daysBetween, isoToSerial, serialToIso, parseTextDate, uncertaintyToWorkbook, readUncertaintyWorkbook } from '../src/io/xlsxGantt.js';
+import { solveCPM, datasets } from '../src/engine/engine.js';
+import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 import { clientFixture } from './fixtures.mjs';
 
 const REV08B = clientFixture('xlsx-client-a-rev08b');
@@ -242,6 +243,32 @@ section('(6) synthetic: text header · date1904 · multi-row merge · fresh coun
     && byId.R5.dur === 2 && byId.R5.wbs === 'Phase A' && byId.R6.dur === 1 && byId.R6.preds[0].type === 'FS' && byId.R6.preds[0].lag === 1
     && byId.R7.preds[0].type === 'SS' && byId.R7.preds[0].id === 'R6' && tsCpm.ES.R6 === 3 && tsCpm.ES.R7 === 3 && tsCpm.makespan === 4 && ts.project.resources[0].cap === 2,
     `task sheet: durs ${byId.R5.dur}/${byId.R6.dur}/${byId.R7.dur}, R6 ${byId.R6.preds[0].type}+${byId.R6.preds[0].lag}, R7 ${byId.R7.preds[0].type}, ES R6/R7 ${tsCpm.ES.R6}/${tsCpm.ES.R7}, CPM ${tsCpm.makespan} d, cap ${ts.project.resources[0].cap}`);
+});
+
+section('(U) uncertainty template round trip (F25)', null, () => {
+  const P = datasets.construction();
+  const live = P.activities.filter(a => a.status !== 'Complete' && a.kind !== 'LOE' && a.dur > 0);
+  const [a, b] = live;
+  const inputs = { [a.id]: { o: 1, ml: a.dur, p: a.dur + 3.5, dist: 'pert', basis: 'analyst' }, [b.id]: { o: b.dur, ml: b.dur, p: b.dur * 2, dist: 'tri', basis: 'template' } };
+  const durs = P.activities.map(x => x.dur).join();
+  const buf = uncertaintyToWorkbook(P, inputs);
+  const back = readUncertaintyWorkbook(buf, P);
+  const got = Object.fromEntries(back.rows.map(r => [r.id, { o: r.o, ml: r.ml, p: r.p, dist: r.dist, basis: r.basis }]));
+  ok(back.ok && back.sheet === 'Uncertainty' && JSON.stringify(got) === JSON.stringify(inputs) && back.skipped.length === 0,
+    `export → import gives back the same ranges on the same activities (${back.rows.length} rows, ${back.skipped.length} skipped)`);
+  ok(P.activities.map(x => x.dur).join() === durs, 'export and import leave planned durations alone');
+  const cplt = P.activities.find(x => x.status === 'Complete' || x.kind === 'LOE' || !x.dur);
+  const H = ['Activity ID', 'Name', 'Planned duration', 'O', 'ML', 'P', 'Distribution', 'Basis'];
+  const filled = writeXlsx([{ name: 'Uncertainty', rows: [H, [a.id, '', a.dur, 2, '', a.dur + 1, 'weird', ''], ['ZZ99', 'ghost', 3, 1, 2, 3],
+    [b.id, '', b.dur, 9, 4, 3], [a.id, '', a.dur, 1, 2, 3], [live[2].id, '', live[2].dur, 'x', 2, 3], [live[3].id, '', live[3].dur, '', '', ''],
+    ...(cplt ? [[cplt.id, '', 0, 1, 1, 1]] : [])] }]);
+  const rd = readUncertaintyWorkbook(filled, P), why = Object.fromEntries(rd.skipped.map(x => [x.id + '@' + x.row, x.reason]));
+  ok(rd.rows.length === 1 && rd.rows[0].id === a.id && rd.rows[0].ml === a.dur && rd.rows[0].dist === 'tri' && rd.rows[0].basis === 'template',
+    'blank ML falls back to the planned duration; unknown distribution reads as triangular');
+  ok(why['ZZ99@3'] === 'unknown' && why[b.id + '@4'] === 'range' && why[a.id + '@5'] === 'duplicate' && why[live[2].id + '@6'] === 'numbers' && (!cplt || why[cplt.id + '@8'] === 'complete') && !rd.skipped.some(x => x.id === live[3].id),
+    'skip reasons per row: ' + rd.skipped.map(x => x.row + ':' + x.reason).join(', '));
+  ok(/O \(9\) is greater than ML \(4\)/.test(rd.skipped.find(x => x.reason === 'range').detail), 'range skip names the activity and the broken bound');
+  ok(readUncertaintyWorkbook(new Uint8Array([1, 2, 3]), P).reason === 'not-xlsx' && readUncertaintyWorkbook(writeXlsx([{ name: 'X', rows: [['a', 'b']] }]), P).reason === 'no-header', 'a non-workbook and a sheet without the template header are refused');
 });
 
 console.log(`\n${pass} passed, ${fail} failed, ${skip} skipped`);
