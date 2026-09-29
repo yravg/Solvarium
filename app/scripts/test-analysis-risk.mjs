@@ -164,6 +164,18 @@ console.log('F26 register');
   ok(/unknown activity/.test(R.validateRisk({ id: 'R-1', title: 'x', prob: 20, acts: ['ZZ'], o: 1, ml: 2, p: 3 }, new Set(['A1']))), 'unknown mapped activity refused');
   const regHtml = txt(M.renderToString(M.createElement(M.RISK.register, { ctx: mkCtx('register', {}, P) })));
   ok(regHtml.includes('R-09') && regHtml.includes('Proposed from schedule analysis') && regHtml.includes('Mitigation cost') && regHtml.includes('P80 pre'), 'Register: table, proposals, heatmap and pre/post P80 with mitigation cost');
+  { const { createStore } = await import('../src/projects/store.js'), E = await import('../src/engine/engine.js');
+    const m = {}, st = createStore({ E, storage: { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; } } });
+    const pj = await st.createProject({ project: E.datasets.construction(), name: 'Rk', startDate: '2024-07-01' }), cid = pj.cutoffs[0].id, rs = R.registerStore(st, cid);
+    const r1 = { id: 'R-01', title: 'Late steel', acts: ['A18'], prob: 40, postProb: 20, o: 2, ml: 4, p: 9, cost: 1.5, owner: 'PM', due: '2024-09-01', mitigation: 'Early order', status: 'accepted' };
+    ok(/probability/.test(rs.saveRisk({ ...r1, prob: 140 }).error) && rs.list().length === 0, 'risk store: an invalid risk is refused with a message, nothing saved');
+    rs.saveRisk(r1); rs.saveRisk({ ...r1, id: 'R-02', title: 'Crane down', status: 'closed' }); rs.saveRisk({ ...r1, id: 'R-03', title: 'Permit' }); rs.deleteRisk('R-03');
+    const again = R.registerStore(st, cid).list();
+    ok(again.length === 2 && JSON.stringify(again.find(r => r.id === 'R-01')) === JSON.stringify({ ...r1 }), 'risk store: add, edit and delete per version; a fresh read returns every value unchanged');
+    const v2 = await st.saveVersion(cid, { cutoff_date: '2024-08-01' }), r2 = R.registerStore(st, v2.id);
+    ok(r2.list().map(r => r.id).join() === 'R-01' && rs.list().length === 2, 'new version carries open risks only; the closed risk stays on the version it was closed on');
+    r2.saveRisk({ ...r1, prob: 10 });
+    ok(rs.list().find(r => r.id === 'R-01').prob === 40, 'editing the carried risk leaves the older version unchanged'); }
 }
 
 console.log('F29/F30 exposure');
