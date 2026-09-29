@@ -105,15 +105,21 @@ export function runPeriod(revs0, k, baseIdx) {
 // drill-down rows for a metric's ids in the current revision
 export const drillRows = (r0, ids) => { const r = prep(r0); return ids.filter(id => r.byId.has(id)).map(id => ({ id, name: r.byId.get(id).name || id, tf: tfWd(r, id), finish: finishIso(r, id) })); };
 
+/** T-38-02 · The dashboard's nine charts (metric key, chart kind), drawn over the most recent 12 periods. */
+export const DASHBOARD_CHARTS = [['spit', 'line'], ['neg', 'bar'], ['score', 'line'], ['near', 'bar'], ['avgf', 'line'], ['pnear', 'bar'], ['crit', 'line'], ['ps', 'bar'], ['pf', 'line']];
+
 // workbook sheets (Control_Log, Ribbon_Input, Tables, Dashboard) for writeXlsx
 export function workbookSheets(run, fmt) {
   const f = fmt || ((m) => (m.v == null ? '' : m.v));
   const last = new Map((run.last ? run.last.metrics : []).map(m => [m.key, m]));
+  const label = new Map(run.this.metrics.map(m => [m.key, m.label]));
   return [
     { name: 'Control_Log', rows: [['Period', 'Revision', 'Schedule file', 'Data date', 'Activities', 'Scheduling options identical', 'Baseline', 'Measured'], ...run.log.map(x => [monthLabel(x.ym), x.rev, x.file, x.dd, x.acts, x.same == null ? 'reference run' : x.same === true ? 'yes' : x.same === false ? 'no' : x.same, x.baseline, x.measured ? 'yes' : ''])] },
     { name: 'Ribbon_Input', rows: [['Group', 'Metric', 'This period', 'Last period', 'Preview'], ...run.this.metrics.map(m => [m.group, m.label, f(m), last.has(m.key) ? f(last.get(m.key)) : '', m.preview ? 'preview' : ''])] },
     { name: 'Tables', rows: [['Metric', 'Activity'], ...run.this.metrics.flatMap(m => m.ids.map(id => [m.label, id]))] },
-    { name: 'Dashboard', rows: [['Period', 'Revision', 'SPI(t)', 'Negative float count', 'Score'], ...run.trends.map(t => [t.label, t.rev, t.spit ?? '', t.neg ?? '', t.score ?? ''])] },
+    // one column per dashboard chart, one row per period (at most 12): the source range of each of the nine charts
+    { name: 'Dashboard', rows: [['Period', 'Revision', ...DASHBOARD_CHARTS.map(([k]) => label.get(k) || k)],
+      ...run.trends.slice(-12).map(t => [t.label, t.rev, ...DASHBOARD_CHARTS.map(([k]) => (t.vals && t.vals[k] != null ? t.vals[k] : ''))])] },
   ];
 }
 
