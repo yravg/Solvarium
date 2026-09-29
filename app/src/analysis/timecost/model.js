@@ -31,3 +31,22 @@ export function idxDate(day0, idx, { finish = false, short = false, time = true 
 export const dateIdx = (day0, iso) => (iso ? Math.round((isoToUtc(iso) - isoToUtc(day0)) / DAY) : null);
 export const isoDate = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '—');
 export const k = (v, d = 1) => (v == null || !isFinite(v) ? '—' : v.toFixed(d) + 'k');
+
+// ---- crash scenarios (F21): the ops that built a crash state + the inputs it ran with, so a reopen
+// replays to the same finish and total even after setup changes.
+const SKEY = 'schedmate.crashScenarios.v1:';
+const sget = (k) => { try { return JSON.parse(globalThis.localStorage.getItem(k)) || []; } catch { return memS.get(k) || []; } };
+const sset = (k, v) => { memS.set(k, v); try { globalThis.localStorage.setItem(k, JSON.stringify(v)); } catch { /* memory only */ } };
+const memS = new Map();
+export const opsOf = (state) => state.log.slice(1).map(r => (r.type === 'manual' ? { type: 'manual', id: r.acts[0], days: r.cut } : { type: 'auto' }));
+export function replay(model, ops, softened) {
+  let s = softened ? model.soften() : model.start();
+  for (const o of ops) s = o.type === 'manual' ? model.manual(s, o.id, o.days) : model.step(s);
+  return s;
+}
+export function listScenarios(projectId) { return sget(SKEY + projectId); }
+export function saveScenario(projectId, sc) {
+  const all = listScenarios(projectId).filter(x => x.id !== sc.id);
+  sset(SKEY + projectId, [...all, sc]);
+  return sc;
+}
