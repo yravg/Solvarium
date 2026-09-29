@@ -44,5 +44,36 @@ ok(proposalsOf(store, cid, rd.id, 'staged').length === 2, 'a second return from 
 const idA = proposalsOf(store, cid, rd.id, 'staged').find(p => p.actId === work[0].id).id, idB = proposalsOf(store, cid, rd.id, 'staged').find(p => p.actId === work[1].id).id;
 ok(rejectProposals(store, cid, rd.id, [idB]).length === 1 && proposalsOf(store, cid, rd.id, 'rejected').length === 1, 'reject marks a staged row Rejected');
 
+console.log('T-58-09 round trip, validation, stale block, accept');
+{
+  const s2 = createStore({ E, storage: mem() });
+  const P2 = await s2.createProject({ from_template: 'blank', project, name: 'Riv', code: 'RIV30', cutoff_date: '2024-10-08' });
+  const c2 = P2.cutoffs[0].id;
+  const r2 = openRound(s2, c2, { dataDate: '2024-10-15', leads });
+  ok(JSON.stringify(listRounds(s2, c2)[0]) === JSON.stringify(r2), 'round round-trips through the store unchanged');
+  const code = (txt, o) => { try { proposalsFromCsv(txt, project, o); return 'staged'; } catch (e) { return e.code; } };
+  const good = returnTemplateCsv(project, tag).replace(new RegExp('^(' + work[0].id + ',.*),,$', 'm'), '$1,40,Civils');
+  ok(code(good, { ...tag, projectCode: 'OTHER' }) === 'project' && code(good, { ...tag, round: '2024-10-22' }) === 'round' && code('\u0000\u0001', tag) === 'unreadable' && code('Activity ID,Proposed %\nNOPE,5', tag) === 'no-known', 'import validation failures: other project, other round, unreadable, no known activity');
+  ok(proposalsOf(s2, c2, r2.id).length === 0, 'a refused return stages nothing');
+  stageReturn(s2, c2, r2.id, 1, proposalsFromCsv(good, project, tag));
+  const before = JSON.stringify((await s2.loadVersion(c2)).project);
+  const newer = await s2.saveVersion(c2, { cutoff_date: '2024-10-22' });
+  ok(await rejects(() => acceptProposals(s2, c2, r2.id, proposalsOf(s2, c2, r2.id).map(p => p.id), applyProposals), /Stale version: Update 2/), 'stale-version block: a newer version refuses the accept');
+  const s3 = createStore({ E, storage: mem() });
+  const P3 = await s3.createProject({ from_template: 'blank', project, name: 'Riv', code: 'RIV30', cutoff_date: '2024-10-08' });
+  const c3 = P3.cutoffs[0].id, r3 = openRound(s3, c3, { dataDate: '2024-10-15', leads });
+  stageReturn(s3, c3, r3.id, 1, proposalsFromCsv(good, project, tag));
+  const base3 = JSON.stringify((await s3.loadVersion(c3)).project), feed = [];
+  const nv = await acceptProposals(s3, c3, r3.id, proposalsOf(s3, c3, r3.id).map(p => p.id), applyProposals, { feed: (...a) => feed.push(a) });
+  const after = (await s3.loadVersion(nv.id)).project;
+  ok(nv.label === 'Update 2' && nv.cutoff_date === '2024-10-15', 'accept → next version at the round data date');
+  ok(pctOf(after.activities.find(a => a.id === work[0].id)) === 40 && after.activities.filter(a => pctOf(a) !== pctOf(project.activities.find(b => b.id === a.id))).length === 1, 'new version holds only the accepted row');
+  ok(JSON.stringify((await s3.loadVersion(c3)).project) === base3 && before === JSON.stringify((await s2.loadVersion(c2)).project) && newer.label === 'Update 2', 'previous version unchanged');
+  const rr = listRounds(s3, c3)[0];
+  ok(rr.status === 'accepted' && rr.acceptedCid === nv.id && rr.leads[0].status === 'accepted' && proposalsOf(s3, c3, r3.id, 'accepted').length === 1, 'round closed, lead Accepted, proposal Accepted');
+  ok(feed.length === 1 && /Update 2/.test(feed[0][2]), 'Updates feed entry names the new version');
+  ok(await rejects(() => acceptProposals(s3, c3, r3.id, [1], applyProposals), /already accepted/), 'an accepted round cannot be accepted again');
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
