@@ -105,5 +105,20 @@ console.log('T-35-10 trend report .md');
   ok(!TR.trendMd(TR.trendSeries([R1])).includes('## Float losers'), 'one version: no comparison sections');
 }
 
+console.log('T-30-10 change list Markdown / CSV');
+{
+  const DF = await import('../src/analysis/forensics/diff.js');
+  const R3 = rv('rev 03', edit(b0, (q, A) => { q.dataDate = 10; A('A1200').dur += 4; A('A1220').preds[0].lag = 3; }));
+  const d = DF.diffRevisions(R1, R3), md = DF.changeListMd(d), csv = DF.changeListCsv(d);
+  const groups = DF.CATS.filter(([k]) => d.counts[k]);
+  ok(md.startsWith('# Change list: rev 01 (DD 2024-07-15) → rev 03 (DD ' + d.compareDd + ')') && md.includes(d.total + ' changes'), 'Markdown names both revisions with data dates and the total');
+  ok(groups.every(([k, l]) => md.includes('## ' + l + ' (' + d.counts[k] + ')')) && DF.CATS.filter(([k]) => !d.counts[k]).every(([, l]) => !md.includes('## ' + l + ' (')), 'one heading per non-empty group with its count, no empty headings');
+  ok(md.split('\n').filter(l => l.startsWith('| ') && !l.startsWith('| Flag') && !l.startsWith('| ---')).length === d.total, 'Markdown carries every change row');
+  const cl = csv.split('\r\n').filter(Boolean);
+  ok(cl.length === d.total + 2 && cl[0].includes('rev 01 (DD 2024-07-15)') && cl[0].includes('rev 03 (DD '), 'CSV: revision line, header, one line per change');
+  const same = DF.diffRevisions(R1, rv('rev 01b', b0));
+  ok(same.total === 0 && DF.changeListMd(same).includes('No differences between these revisions') && !DF.changeListMd(same).includes('## '), 'identical revisions: message, no group headings');
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
