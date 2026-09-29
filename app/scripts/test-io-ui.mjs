@@ -5,6 +5,7 @@ import { chromium } from 'playwright';
 import fs from 'node:fs';
 import path from 'node:path';
 import { P6_DIR as P6, clientFixture } from './fixtures.mjs';
+import { runAnalysisChecks } from './test-analysis-ui.mjs';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const SHOT = process.env.SHOT_DIR || path.join(process.env.LOCALAPPDATA || '.', 'hermes/profiles/plan-schedule-bot/cache/scratch');
@@ -53,7 +54,7 @@ for (const [tag, file] of FILES) {
   ok(/XER|SPJ|XLSX|SM/.test(chip), 'switcher: ' + chip);
   const kpi = await page.locator('body').innerText();
   ok(/duration/i.test(kpi) && /finish date/i.test(kpi), 'KPI strip present (Duration + Finish date)');
-  const startDate = await page.locator('input[type=date]').inputValue();
+  const startDate = await page.locator('input[type=date]').first().inputValue({ timeout: 2000 }).catch(() => '(no date picker)');
   console.log('  start date picker = ' + startDate);
   await page.screenshot({ path: path.join(SHOT, `io-ui-${tag}-import.png`) });
   await page.locator('[data-testid="import-panel"] button[title="Close"]').click();
@@ -113,6 +114,9 @@ await page.evaluate(() => {
 await page.waitForTimeout(200);
 ok(await page.locator('.drop-overlay').count() === 1, 'drop overlay appears on dragover');
 await page.screenshot({ path: path.join(SHOT, 'io-ui-drop-overlay.png') });
+
+// export a saved version to .xer → round-trip check → re-import: zero differences
+await runAnalysisChecks(browser, ok, errors, ['roundtrip']);
 
 await browser.close();
 console.log(fails ? `\n${fails} FAILED` : '\nALL OK');
