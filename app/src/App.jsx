@@ -61,7 +61,8 @@ import { p6xmlToProject } from './io/p6xml.js';
 import { mspxmlToProject, isMSPXML } from './io/mspxml.js';
 import { xmlProblem, noActivities } from './io/importCheck.js';
 import { guardUpload, sizeProblem } from './io/uploadGuard.js';
-import { tr } from './i18n/index.js';
+import { tr, getLocale } from './i18n/index.js';
+import { fmtDay, monthShort, dayMonth, fmtNum, parseNum } from './i18n/format.js';
 import { dataCrashError as crashError } from './crash/validate.js';
 const contractError = (a, dur) => !a.contract ? '' : dur > 0 ? tr('data.contract_not_milestone')
   : !/^\d{4}-\d{2}-\d{2}$/.test(a.contractDate || '') || isNaN(Date.parse(a.contractDate + 'T00:00:00Z')) ? tr('data.contract_date_required') : '';
@@ -866,7 +867,7 @@ export default class App extends React.Component {
     this.leveled = opt.best.res; this.levelEvents = opt.best.res.events; this._critCache = null; this._dragCache = {};
     if (this.state.objective === 'time' && this.leveled && this.leveled.ok && !this.project.domain) this.persistBest(this.leveled.makespan, this.order);
     if (this._undo && this._undo.label === 'Optimize') this.toastUndo('Optimized · ' + this._undo.before + ' → ' + this.span(this.leveled) + ' ' + this.unit());
-    this.pushUpdate('optimize', 'Optimize completed', 'best ' + this.span(this.leveled) + this.unit() + ' after ' + (opt.iter || 0).toLocaleString('en-GB') + ' evaluations');
+    this.pushUpdate('optimize', 'Optimize completed', 'best ' + this.span(this.leveled) + this.unit() + ' after ' + fmtNum(opt.iter || 0) + ' evaluations');
     this.stopLoop();
     this.setState({ display: 'airl', anim: { ...this.state.anim, phase: 'done', playing: false }, convRev: this.state.convRev + 1, tour: this.state.tour === 3 ? 4 : this.state.tour });
   }
@@ -976,7 +977,7 @@ export default class App extends React.Component {
     return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : Date.UTC(2024, 6, 15);
   }
   fmtDate(t) {
-    return fmtDayP6(this.startUTC() + t * 86400000);
+    return fmtDay(this.startUTC() + t * 86400000);
   }
   unit() { return this.project && this.project.defaultCal === 'wd5' ? 'wd' : 'd'; }
   span(res) { return this.project.defaultCal === 'wd5' ? res.makespanWd : res.makespan; }
@@ -1104,7 +1105,7 @@ export default class App extends React.Component {
     };
     const ids = new Set(d.activities.map(a => a.id));
     const acts = d.activities.map(a => {
-      const dur = Math.max(0, Math.round(Number(a.dur) || 0));
+      const dur = Math.max(0, Math.round(parseNum(a.dur) || 0));
       const req = {}; for (const [k, v] of Object.entries(a.req)) { const n = Math.max(0, Math.round(Number(v) || 0)); if (n > 0) req[k] = n; }
       const old = p.activities.find(x => x.id === a.id);
       const cErr = contractError(a, dur), kErr = crashError(a, dur);
@@ -1115,7 +1116,7 @@ export default class App extends React.Component {
       return { id: a.id, name: a.name || a.id, dur, cal: a.cal, preds: parsePreds(a.preds, a.id, ids), req, crash, wbs: old ? old.wbs : undefined,
         ...(a.contract ? { contract: true, contractDate: a.contractDate } : {}) };
     });
-    const resources = d.resources.map((r, i) => ({ ...p.resources[i], name: r.name, cap: Math.max(1, Math.round(Number(r.cap) || 1)), rate: Math.max(0, Math.round(Number(r.rate) || 0)) }));
+    const resources = d.resources.map((r, i) => ({ ...p.resources[i], name: r.name, cap: Math.max(1, Math.round(parseNum(r.cap) || 1)), rate: Math.max(0, Math.round(parseNum(r.rate) || 0)) }));
     const totalDur = acts.reduce((s, a) => s + a.dur, 0);
     const horizon = Math.max(p.horizon, Math.ceil(totalDur * 1.6) + 20);
     const wk5 = [1, 1, 1, 1, 1, 0, 0], wk7 = [1, 1, 1, 1, 1, 1, 1];
@@ -1955,7 +1956,7 @@ export default class App extends React.Component {
         // Restore previous tweaks after a beat so only this run uses N
         setTimeout(() => this.setState({ tweaks: prev }), 500);
       });
-      return { text: `Optimization started for ${n.toLocaleString('en-GB')} iterations — the Simulate tab shows the live search. Best schedule applied on completion.` };
+      return { text: `Optimization started for ${fmtNum(n)} iterations — the Simulate tab shows the live search. Best schedule applied on completion.` };
     }
     if (q.type === 'modes_sample') {
       const pack = Agent.buildModesSampleProposal(p, MODES_SAMPLE);
@@ -3083,11 +3084,11 @@ export default class App extends React.Component {
       onCal: e => this.setDraft(d => d.activities[i].cal = e.target.value),
       onPreds: e => this.setDraft(d => d.activities[i].preds = e.target.value),
       contract: !!a.contract, contractDate: a.contractDate || '', contractKey: rev + ':k' + a.id,
-      contractErr: contractError(a, Math.max(0, Math.round(Number(a.dur) || 0))),
+      contractErr: contractError(a, Math.max(0, Math.round(parseNum(a.dur) || 0))),
       onContract: e => this.setDraft(d => d.activities[i].contract = e.target.checked),
       onContractDate: e => this.setDraft(d => d.activities[i].contractDate = e.target.value),
       crashCut: a.crashCut ?? '', crashCost: a.crashCost ?? '', crashKey: rev + ':x' + a.id,
-      crashErr: crashError(a, Math.max(0, Math.round(Number(a.dur) || 0))),
+      crashErr: crashError(a, Math.max(0, Math.round(parseNum(a.dur) || 0))),
       onCrashCut: e => this.setDraft(d => d.activities[i].crashCut = e.target.value.trim()),
       onCrashCost: e => this.setDraft(d => d.activities[i].crashCost = e.target.value.trim()),
       reqCells: p.resources.map(r => ({
@@ -3235,14 +3236,15 @@ export default class App extends React.Component {
       const day0 = this.startUTC();
       const DAY = 86400000;
       const DT = t => new Date(day0 + t * DAY);
-      const MO = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+      const MO = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'], en = getLocale() === 'en';
+      const mon = (m) => (en ? MO[m] : monthShort(m)); // T-17-08: the Gantt axis follows the locale
       const months = [];
       { const d0 = DT(0); let cur = Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth(), 1);
         while ((cur - day0) / DAY < win) {
           const cd = new Date(cur), next = Date.UTC(cd.getUTCFullYear(), cd.getUTCMonth() + 1, 1);
           const t0 = Math.max(0, (cur - day0) / DAY), t1 = Math.min(win, (next - day0) / DAY);
           const w = (t1 - t0) * ppd;
-          if (w > 0) months.push({ key: 'm' + cur, x: +(t0 * ppd).toFixed(1), w: +w.toFixed(1), label: w >= 74 ? MO[cd.getUTCMonth()] + ' ' + cd.getUTCFullYear() : w >= 28 ? MO[cd.getUTCMonth()] : '' });
+          if (w > 0) months.push({ key: 'm' + cur, x: +(t0 * ppd).toFixed(1), w: +w.toFixed(1), label: w >= 74 ? mon(cd.getUTCMonth()) + ' ' + cd.getUTCFullYear() : w >= 28 ? mon(cd.getUTCMonth()) : '' });
           cur = next;
         } }
       const t2 = [], vlines = [], bands = [];
@@ -3250,7 +3252,7 @@ export default class App extends React.Component {
         const dw = DT(t).getUTCDay();
         if (gt.zoom === 'day') t2.push({ key: 't' + t, x: t * ppd, w: ppd, label: String(DT(t).getUTCDate()), bg: dw === 0 || dw === 6 ? '#EDE3D0' : 'transparent' });
         if (dw === 1) {
-          if (gt.zoom === 'week') { const d = DT(t); t2.push({ key: 't' + t, x: t * ppd, w: 7 * ppd, label: String(d.getUTCDate()).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0'), bg: 'transparent' }); }
+          if (gt.zoom === 'week') { const d = DT(t); t2.push({ key: 't' + t, x: t * ppd, w: 7 * ppd, label: dayMonth(d.getTime()), bg: 'transparent' }); }
           vlines.push({ key: 'v' + t, x: +(t * ppd).toFixed(1), color: gt.zoom === 'day' ? '#E0D6C2' : '#EAE0CC' });
         }
         if (isConG && ppd >= 6) {
