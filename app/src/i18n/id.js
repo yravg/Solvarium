@@ -1434,6 +1434,8 @@ export default {
   'risk.impact_most_likely_wd': 'dampak · wd paling mungkin',
   'risk.import': '⤒ Impor',
   'risk.import_csv': '⤒ Impor CSV',
+  'risk.inputs_not_saved': 'Rentang tidak bisa disimpan: penyimpanan browser penuh. Tidak ada yang berubah.',
+  'risk.import_csv_only': 'Hanya file .csv yang bisa diimpor di sini. Simpan dulu sheet sebagai CSV; tidak ada yang berubah.',
   'risk.in_marine_work_standby_is_often_the': '. Pada pekerjaan laut, standby sering menjadi jumlah yang lebih besar; bandingkan setelah tarif dikonfirmasi.',
   'risk.included': 'termasuk',
   'risk.included_in_programme': 'termasuk dalam program',
