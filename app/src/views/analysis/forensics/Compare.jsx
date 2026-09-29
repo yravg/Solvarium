@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import './forensics.css';
-import { useRevisions } from './useRevisions.js';
+import { useRevisions, useOtherProject } from './useRevisions.js';
 import { CATS, CAT_LABEL, FIELDS, MIP_DIFF, defaultFieldSettings, diffRevisions, registerRows, changeListMd, changeListCsv } from '../../../analysis/forensics/diff.js';
 import { milestoneGrid, finishMovements, snapshotMatrix, SNAP_FIELDS, gridRows, movementRows, matrixRows, historyMd } from '../../../analysis/forensics/history.js';
 import { prep, dataDateIso, dmy, dm, dmyShort, sgn } from '../../../analysis/forensics/rev.js';
@@ -61,7 +61,10 @@ export default function Compare({ ctx }) {
   const [top, setTop] = useState(6);
   const [snapField, setSnapField] = useState('critical');
   const [snapChanged, setSnapChanged] = useState(false);
-  const { revs: raw, loading } = useRevisions(ctx);
+  const [pid, setPid] = useState(null); // null = the open project; another id = its saved versions, read-only
+  const own = useRevisions(ctx), other = useOtherProject(ctx, pid);
+  const foreign = pid != null && pid !== other.open;
+  const raw = foreign ? other.revs : own.revs, loading = foreign ? other.loading || !other.revs : own.loading;
   const [revs, unreadable] = useMemo(() => {
     const bad = [...((raw && raw.unreadable) || [])];
     const ok = (raw || []).map(r => { try { const p = prep(r); return { ...p, ddIso: dataDateIso(p) }; } catch (e) { bad.push(r.label); return null; } }).filter(Boolean);
@@ -72,6 +75,8 @@ export default function Compare({ ctx }) {
   const n = revs.length;
   const pair = sel || [Math.max(0, n - 2), n - 1];
   const dr = draft || pair;
+  const pickProject = (v) => { setPid(v === '' ? null : Number(v)); setSel(null); setDraft(null); };
+  const swap = () => { setSel([dr[1], dr[0]]); setDraft(null); };
   const setU = (u) => { setUnit(u); ctx.setAn('forensics', { unit: u }); };
   const setS = (s) => { setSettings(s); ctx.setAn('forensics', { fieldSettings: s }); };
 
@@ -124,7 +129,7 @@ export default function Compare({ ctx }) {
       <div className="panel" style={{ display: 'flex', flexDirection: 'column', height: 400, flexShrink: 0, position: 'relative' }}>
         <div className="ph"><span className="lbl">{tr('forensics.change_register')}</span><Mip m={MIP_DIFF} /><span className="cap">{tr('forensics.changes_only_changes_shown', { label: base.label, label_: cmp.label, total })}</span><div style={{ flexGrow: 1 }} />
           <UnitSeg unit={unit} set={setU} />
-          <button className="btn sm cream-on" type="button" disabled={!changed.length} onClick={() => showInGantt(ctx, changed, base.label + ' → ' + cmp.label)} data-testid="fx-show-gantt">{tr('forensics.show_in_gantt_activities', { length: changed.length })}</button>
+          <button className="btn sm cream-on" type="button" disabled={!changed.length || foreign} onClick={() => showInGantt(ctx, changed, base.label + ' → ' + cmp.label)} data-testid="fx-show-gantt">{tr('forensics.show_in_gantt_activities', { length: changed.length })}</button>
           <button className="btn ghost sm" type="button" onClick={() => setFields(!fields)}>{tr('forensics.fields_shown_compared')}</button>
           <button className="btn ghost sm" type="button" onClick={() => exportXlsx('xlsx')}>{tr('forensics.export_xlsx')}</button>
           <button className="btn ghost sm" type="button" title={tr('forensics.export_csv_title')} onClick={() => exportXlsx('csv')} data-testid="fx-compare-csv">{tr('shell.ext_csv')}</button>
@@ -134,7 +139,11 @@ export default function Compare({ ctx }) {
         {fields ? <Fields settings={settings} set={setS} close={() => setFields(false)} /> : null}
         <div style={{ display: 'grid', gridTemplateColumns: '236px minmax(0, 1fr)', flexGrow: 1, minHeight: 0 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 12px', borderRight: '1px solid #EAE0CC' }}>
-            <span className="lbl">{tr('forensics.revisions_2')}</span>
+            {!demo && other.projects.length > 1 ? <select className="btn ghost sm" aria-label={tr('forensics.project')} value={foreign ? pid : ''} onChange={e => pickProject(e.target.value)} data-testid="fx-compare-project">
+              {other.projects.map(p => <option key={p.id} value={p.id === other.open ? '' : p.id}>{(p.code ? p.code + ' · ' : '') + p.name}{p.id === other.open ? ' · ' + tr('forensics.open') : ''}</option>)}
+            </select> : null}
+            <div style={{ display: 'flex', alignItems: 'center' }}><span className="lbl">{tr('forensics.revisions_2')}</span><div style={{ flexGrow: 1 }} />
+              <button className="btn ghost sm" type="button" disabled={demo || n < 2} title={tr('forensics.swap_title')} onClick={swap} data-testid="fx-compare-swap">⇄ {tr('forensics.swap')}</button></div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
               <Pick lbl={tr('forensics.base')} rev={draft && !demo ? { label: revs[dr[0]].label, dd: dmy(revs[dr[0]].ddIso) } : base} revs={demo ? null : revs} value={dr[0]} onChange={i => setDraft([i, dr[1]])} />
               <span style={{ color: '#8A8264' }}>→</span>
