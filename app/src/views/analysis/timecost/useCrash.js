@@ -3,11 +3,13 @@ import { crashModel } from '../../../analysis/timecost/crash.js';
 import { modelOf, mainMilestone } from '../../../analysis/timecost/model.js';
 import { loadRegister } from '../../../analysis/forensics/eot.js';
 import { projectKey } from '../forensics/useRevisions.js';
+import { loopBlock, breakLoops } from '../../../analysis/quality/integrity.js';
 
 // Shared by the Crash and Network sub-tabs: the crash model of what is on screen and the applied-state history,
 // kept in ctx.an.timecost so it survives tab switches. hist[i] = immutable crash state after i applied steps.
 export function useCrash(ctx) {
-  const mo = useMemo(() => modelOf(ctx), [ctx.isDemo, ctx.project, ctx.meta.name, ctx.meta.rev]); // eslint-disable-line react-hooks/exhaustive-deps
+  // a looped version is modelled without its loop-closing links (the Network names the loop in a banner)
+  const mo = useMemo(() => modelOf(ctx.project && loopBlock(ctx.project) ? { ...ctx, project: breakLoops(ctx.project) } : ctx), [ctx.isDemo, ctx.project, ctx.meta.name, ctx.meta.rev]); // eslint-disable-line react-hooks/exhaustive-deps
   const model = useMemo(() => crashModel(mo.project, mo.inputs, { normalDirect: mo.price ? mo.price.direct : null, coverage: mo.price ? mo.price.coverage.state : 'none' }), [mo]);
   const key = mo.projectId + '|' + mo.rev + '|' + JSON.stringify({ ...mo.inputs, audit: null, entered: null, reviewed: null }); // setup change = fresh curve
   const bag = (ctx.an.timecost && ctx.an.timecost.crash) || {};
