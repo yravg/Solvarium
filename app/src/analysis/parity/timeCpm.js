@@ -135,6 +135,8 @@ export function solveTimeCpm(net, over = {}) {
   const extStart = o.outer === 'SD_Start' || o.outer === 'SD_Both', extFinish = o.outer === 'SD_Finish' || o.outer === 'SD_Both';
   const ES = new Array(n).fill(null), EF = new Array(n).fill(null), LS = new Array(n).fill(null), LF = new Array(n).fill(null);
   const LSx = new Array(n).fill(null); // late start as predecessors see it (start milestones: the finish-side moment)
+  // progress override: an in-progress activity's remaining work ignores start-side logic (FS, SS)
+  const off = (l) => o.override && tasks[l.to].status === 'Active' && (l.type === 'FS' || l.type === 'SS');
   const pushed = new Uint8Array(n); // completed activities pushed past their actual finish (out of sequence)
   const TF = new Array(n).fill(null), startDriven = new Uint8Array(n), drv = Array.from({ length: n }, () => []);
 
@@ -149,23 +151,22 @@ export function solveTimeCpm(net, over = {}) {
     if (isDone && (o.override || !P.pred[i].length)) { actual(); continue; }
     const c = calOf(i), d = isDone ? 0 : durOf(i);
     let es = isDone ? -Infinity : c.snapStart(dd), efMin = null, efFrom = [];
-    const byLogic = !(t.status !== 'NotStart' && o.override);
     const cands = [];
-    if (byLogic) for (const l of P.pred[i]) {
-      const lc = lagCal(l.from, i), p = l.from;
+    for (const l of P.pred[i]) {
+      const lc = lagCal(l.from, i), p = l.from, pt = tasks[p];
+      if (off(l)) continue;
       // a completed predecessor's lag runs from its actual date, but no later than the data date; a
       // pushed one has used up the lag elapsed up to the data date, and the rest runs from the pushed date
-      const at = (v, act) => {
+      const at = (v, act, startSide) => {
+        if (pt.status === 'Complete' && !pushed[p] || pt.status === 'Active' && startSide) v = Math.min(v, dd);
         if (!l.lag) return v;
-        if (tasks[p].status === 'Complete' && !pushed[p]) v = Math.min(v, dd);
         const lag = pushed[p] && l.lag > 0 ? Math.max(l.lag - Math.max(lc.idx(dd) - lc.idx(act ?? dd), 0), 0) : l.lag;
         return lag ? lc.add(v, lag, false) : v;
       };
-      const pt = tasks[p];
       if (l.type === 'FS') cands.push([true, c.snapStart(at(EF[p], pt.actEnd)), p]);
-      else if (l.type === 'SS') cands.push([true, c.snapStart(at(ES[p], pt.actStart)), p]);
+      else if (l.type === 'SS') cands.push([true, c.snapStart(at(ES[p], pt.actStart, true)), p]);
       else if (l.type === 'FF') cands.push([false, c.snapFinish(at(EF[p], pt.actEnd)), p]);
-      else cands.push([false, c.snapFinish(at(ES[p], pt.actStart)), p]);
+      else cands.push([false, c.snapFinish(at(ES[p], pt.actStart, true)), p]);
     }
     for (const [isStart, m] of cands) {
       if (isStart) es = Math.max(es, m); else efMin = efMin == null ? m : Math.max(efMin, m);
@@ -215,6 +216,7 @@ export function solveTimeCpm(net, over = {}) {
   const startMilestoneLate = (i, t, c) => {
     let m = lateFrom, open = true;
     for (const l of P.succ[i]) {
+      if (off(l)) continue;
       const s = l.to;
       if (LS[s] == null) continue;
       open = false;
@@ -245,6 +247,7 @@ export function solveTimeCpm(net, over = {}) {
     const sta = (raw) => { const v = c.add(c.snapStart(raw), d, false); if (v < lf) { lf = v; lsRaw = raw; } };
     let open = true;
     for (const l of P.succ[i]) {
+      if (off(l)) continue;
       const s = l.to;
       if (LS[s] == null) continue;
       open = false;
@@ -273,6 +276,7 @@ export function solveTimeCpm(net, over = {}) {
     const c = calOf(i), d = durOf(i);
     let ef = null;
     for (const l of P.succ[i]) {
+      if (off(l)) continue;
       const s = l.to;
       if (tasks[s].status === 'Complete' || ES[s] == null) continue;
       const lc = lagCal(i, s);

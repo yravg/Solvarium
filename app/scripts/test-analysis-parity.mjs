@@ -189,6 +189,29 @@ console.log('completed activities out of sequence');
     { code: 'C', h: 16, status: 'TK_Complete', p6: { act_start_date: '2024-10-10 08:00', act_end_date: '2024-10-14 17:00', remain_drtn_hr_cnt: '0' } },
     { code: 'D', h: 8 }], links: [['C', 'D', 'FF', 16]] }));
   ok(solveTimeCpm(late).EF[code(late, 'D')] === U(2024, 10, 15, 17), 'a completed predecessor\'s lag runs from the data date at the latest');
+  const late0 = networkFromXer(xer({ tasks: [
+    { code: 'C', h: 16, status: 'TK_Complete', p6: { act_start_date: '2024-10-10 08:00', act_end_date: '2024-10-14 17:00', remain_drtn_hr_cnt: '0' } },
+    { code: 'D', h: 8 }], links: [['C', 'D']] }));
+  ok(solveTimeCpm(late0).ES[code(late0, 'D')] === U(2024, 10, 14, 8), 'a completed predecessor that finished after the data date lets its successor start at the data date');
+  // A started Tue 15/10, after the data date: its SS +8 h successor counts from the data date (Tue 08:00, not Wed)
+  const lateStart = networkFromXer(xer({ tasks: [
+    { code: 'A', h: 24, status: 'TK_Active', p6: { act_start_date: '2024-10-15 08:00', remain_drtn_hr_cnt: '16' } },
+    { code: 'B', h: 8 }], links: [['A', 'B', 'SS', 8]] }));
+  ok(solveTimeCpm(lateStart).ES[code(lateStart, 'B')] === U(2024, 10, 15, 8), 'an actual start after the data date counts as the data date for SS successors');
+}
+
+console.log('progress override');
+{
+  // override: in-progress remaining work ignores FS/SS logic (Q2 after the unstarted R) but still
+  // finishes no earlier than an FF predecessor (Q1 with P, which runs to Wed 17:00)
+  const act = (h) => ({ status: 'TK_Active', p6: { act_start_date: '2024-10-07 08:00', remain_drtn_hr_cnt: String(h) } });
+  const net = networkFromXer(xer({ tasks: [
+    { code: 'P', h: 40, ...act(24) }, { code: 'Q1', h: 16, ...act(8) }, { code: 'R', h: 16 }, { code: 'Q2', h: 16, ...act(8) }],
+  links: [['P', 'Q1', 'FF'], ['R', 'Q2']], so: { sched_progress_override: 'Y' } }));
+  const r = solveTimeCpm(net);
+  ok(r.EF[code(net, 'Q1')] === U(2024, 10, 16, 17), 'progress override: an FF predecessor still holds the remaining finish');
+  ok(r.EF[code(net, 'Q2')] === U(2024, 10, 14, 17), 'progress override: an unstarted FS predecessor is ignored');
+  ok(r.LF[code(net, 'R')] === r.finish, 'progress override: the ignored link does not limit the predecessor\'s late dates');
 }
 
 console.log('P6 late-date moments');
