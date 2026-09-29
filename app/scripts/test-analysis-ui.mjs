@@ -129,8 +129,7 @@ export const SECTIONS = {
   async roundtrip(pg, ok) {
     await demoVersions(pg, 2);
     const gantt0 = await ganttSnap(pg);
-    await pg.click('[data-testid="export-toggle"]');
-    const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="export-xer"]')]);
+    const dl = await exportDl(pg, 'xer');
     const file = await dl.path(), xer = await readDownload(dl);
     ok(/%T\s+TASK/.test(xer), 'version exported as ' + dl.suggestedFilename());
     ok(await ganttSnap(pg) === gantt0, 'export leaves the Gantt unchanged');
@@ -591,9 +590,7 @@ SECTIONS.scorecard = async function (pg, ok) {
   // every import format, from the demo's own exports
   const files = {};
   for (const k of ['xer', 'spj', 'xlsx', 'sm']) {
-    await pg.click('[data-testid="export-toggle"]');
-    const [d] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="export-' + k + '"]')]);
-    files[k] = fs.readFileSync(await d.path());
+    files[k] = fs.readFileSync(await (await exportDl(pg, k)).path());
   }
   for (const [k, name] of [['xer', 'riv.xer'], ['spj', 'riv.json'], ['xlsx', 'riv.xlsx'], ['sm', 'riv.sm']]) {
     await pg.setInputFiles('[data-testid="import-input"]', { name, mimeType: 'application/octet-stream', buffer: files[k] });
@@ -672,6 +669,53 @@ SECTIONS.register = async function (pg, ok) {
   ok(await ganttSnap(pg) === before.gantt && await scheduleCsv(pg) === before.csv, 'the Gantt and the schedule export are unchanged by the register');
 };
 
+// T-57-10: Projects > Portfolio submittal gate on DEMO-RIV: score the current revision, receive an .xer with no
+// logic (hard stop → Return, listed first), export and copy the deficiencies, compare with the previous
+// submission, keep the register over a reload, and refuse an unreadable file without a record
+SECTIONS.submittal = async function (pg, ok) {
+  await pg.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await openDemo(pg, 'DEMO-RIV');
+  const before = { gantt: await ganttSnap(pg), csv: await scheduleCsv(pg) };
+  const xer = await readDownload(await exportDl(pg, 'xer'));
+  let inPred = false;
+  const noLogic = xer.split(/\r?\n/).filter(l => { if (l.startsWith('%T')) inPred = /TASKPRED/.test(l); return !(inPred && l.startsWith('%R')); }).join('\r\n');
+  await sub(pg, 'Projects', 'portfolio');
+  const G = pg.locator('#pf-submittals');
+  await G.waitFor();
+  ok(/No submission scored yet/.test(await G.innerText()), 'no submission yet: the gate says so');
+  const hist = async () => (await G.innerText()).replace(/\s+/g, ' ').split('DECIDING GATE ').pop();
+  await G.locator('button:has-text("Score current")').click();
+  await pg.waitForSelector('#pf-submittals [data-testid="deficiencies"]');
+  const cats = await G.locator('[data-testid="category-score"]').allInnerTexts();
+  ok(/score \d+/.test(await G.innerText()) && cats.length >= 3 && /Pass/.test(await hist()), 'Score current: an overall score, ' + cats.length + ' category scores (' + cats.join(', ') + ') and a Pass disposition');
+  await G.locator('input[type=file]').setInputFiles({ name: 'riv-nologic.xer', mimeType: 'application/octet-stream', buffer: Buffer.from(noLogic) });
+  await pg.waitForFunction(() => /riv-nologic/.test(document.querySelector('#pf-submittals').innerText));
+  const g = (await G.innerText()).replace(/\s+/g, ' ');
+  const score = +(g.match(/riv-nologic received .*? score (\d+)/) || [])[1];
+  const first = G.locator('[data-testid="deficiencies"] [data-testid^="deficiency-group-"]').first();
+  ok(/Return/.test(g) && score >= 70, 'the no-logic .xer is Rejected (Return) although it scores ' + score + ' (minimum 70)');
+  ok((await first.getAttribute('data-testid')) === 'deficiency-group-hard' && /Hard stop\s*Missing predecessors/i.test(await first.innerText()), 'the failing hard stop is listed first with its Hard stop tag');
+  ok(/Missing predecessors A10 A11 .* \+\d+ threshold 1 · measured 30/.test(g), 'each deficiency shows the metric, threshold, measured value and at most 10 activity ids');
+  const md = await readDownload((await Promise.all([pg.waitForEvent('download'), G.locator('button:has-text("Markdown")').click()]))[0]);
+  ok(/Missing predecessors/.test(md) && /riv-nologic/.test(md), 'Markdown export carries the deficiency list (' + md.length + ' chars)');
+  await G.locator('button:text-is("Copy")').click();
+  const toast = await (await pg.waitForSelector('[data-testid="toast"]:has-text("copied")')).innerText();
+  const clip = (await pg.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n'); // the OS clipboard may store CRLF
+  ok(/\d+/.test(toast) && toast.includes(String(clip.length)) && /Missing predecessors/.test(clip), 'Copy puts the list on the clipboard (' + clip.length + ' characters): ' + toast.split('\n')[0]);
+  const cmp = (await pg.locator('[data-testid="submittal-compare"]').innerText()).replace(/\s+/g, ' ');
+  ok(/Update 1 → riv-nologic/.test(cmp) && /Pass → Return/.test(cmp) && /Missing predecessors/.test(cmp), 'resubmission compare: ' + cmp.slice(0, 110));
+  const h0 = await hist();
+  await G.locator('input[type=file]').setInputFiles({ name: 'broken.xer', mimeType: 'application/octet-stream', buffer: Buffer.from('ERMHDR\tx\n%T\tNOPE\n') });
+  await pg.waitForSelector('[data-testid="toast"]:has-text("broken.xer")');
+  ok(await hist() === h0, 'an unreadable .xer shows "' + (await pg.locator('[data-testid="toast"]:has-text("broken.xer")').innerText()).split('\n')[0].slice(0, 60) + '" and adds no submittal');
+  await pg.reload(); await pg.waitForSelector('.gtop');
+  await sub(pg, 'Projects', 'portfolio');
+  await G.waitFor();
+  ok(await hist() === h0, 'both submittals and their results are listed after a reload');
+  await pg.waitForSelector('[data-testid="toast"]', { state: 'detached', timeout: 10000 }).catch(() => {});
+  ok(await ganttSnap(pg) === before.gantt && await scheduleCsv(pg) === before.csv, 'the Gantt and the schedule export are unchanged');
+};
+
 // the open schedule as the export menu's CSV (activity dates and durations)
 async function scheduleCsv(pg) {
   await pg.click('[data-testid="export-toggle"]');
@@ -686,6 +730,14 @@ async function editDuration(pg, id, d) {
   await pg.click('button:has-text("Apply & re-solve")');
 }
 const readDownload = async (d) => (await import('node:fs')).readFileSync(await d.path(), 'utf8');
+// one export-menu download; .xer of a saved version goes through the Export to P6 dialog (Download / Continue)
+async function exportDl(pg, k) {
+  await pg.click('[data-testid="export-toggle"]');
+  const d = pg.waitForEvent('download');
+  await pg.click('[data-testid="export-' + k + '"]');
+  if (k === 'xer' && await pg.locator('[data-testid="xer-export-dialog"]').waitFor({ timeout: 3000 }).then(() => true, () => false)) await pg.click('[data-testid="xer-export-go"]:not([disabled])');
+  return d;
+}
 
 // run the named sections (all when none) in fresh contexts; ok(cond, msg) reports, errors collects page errors
 export async function runAnalysisChecks(browser, ok, errors, names) {
