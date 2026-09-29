@@ -1928,4 +1928,11 @@ export default {
   'quality.sc_offending_none': "No activity is flagged here.",
   'quality.sc_offending_demo': "The demo does not list activities; open a project to see them.",
   'quality.sc_open_in_gantt': "Open selected in the Gantt tab",
+  'quality.sc_read_error': "This file could not be read, so it is not scored",
+  'quality.sc_import_another': "Import another file",
+  'quality.sc_open_projects': "Open Projects",
+  'quality.sc_not_rated': "Not rated",
+  'quality.sc_no_activities': "The open project has no activities to score.",
+  'quality.sc_no_project': "No project is open. The scorecard below shows demo data.",
+  'quality.sc_unscored': "Not rated: none of the headline checks could be computed on this file.",
 };
