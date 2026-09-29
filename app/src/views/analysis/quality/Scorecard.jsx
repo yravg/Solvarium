@@ -23,10 +23,23 @@ export default function Scorecard({ ctx }) {
   const saved = weightsOf(ctx.project);
   const model = useMemo(() => {
     if (ctx.isDemo) return SCORECARD;
+    if (!(ctx.project.activities || []).length) return { empty: true };
     const g = runGuards(ctx.project);
     if (g.blocked) return { blocked: g.blocked };
     return buildScorecard(scheduleOf(ctx.project, ctx.cpm), { meta: ctx.meta, startDate: ctx.startDate, thresholds: thresholdsOf(ctx.project), weights: saved });
   }, [ctx.isDemo, ctx.project, ctx.cpm, JSON.stringify(saved), JSON.stringify(thresholdsOf(ctx.project)), runN]);
+  // Empty, not-rated and read-error states (T-28-02): never a blank or partial score.
+  const v = ctx.v || {};
+  const importAnother = () => { const r = v.smFileRef && v.smFileRef.current; if (r) r.click(); else ctx.go('projects'); };
+  const stateBox = (testid, head, body, actions) => (
+    <div className="anq"><div className="panel" data-testid={testid} style={{ padding: 14, fontSize: 12, color: '#5C6B60', display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
+      <b style={{ color: '#B4451F', fontSize: 13 }}>{head}</b><span>{body}</span><div style={{ display: 'flex', gap: 6 }}>{actions}</div>
+    </div></div>
+  );
+  if (v.importError) return stateBox('scorecard-read-error', tr('quality.sc_read_error'), v.importError, <>
+    <button className="btn primary sm" type="button" onClick={importAnother}>{tr('quality.sc_import_another')}</button>
+    <button className="btn ghost sm" type="button" onClick={() => ctx.go('projects')}>{tr('quality.sc_open_projects')}</button></>);
+  if (model.empty) return stateBox('scorecard-not-rated', tr('quality.sc_not_rated'), tr('quality.sc_no_activities'), <button className="btn primary sm" type="button" onClick={importAnother}>{tr('quality.sc_import_another')}</button>);
   if (model.blocked) {
     return <div className="anq"><div className="panel" style={{ padding: 14, fontSize: 12, color: '#5C6B60' }} data-testid="scorecard-blocked"><b style={{ color: '#B4451F' }}>{tr('quality.not_scored_circular_logic')}</b>{' '}{tr('quality.fix_the_loop_on_the_quality_screen_first', { v0: model.blocked.ids.join(' → '), v1: model.blocked.ids[0] })}</div></div>;
   }
@@ -53,6 +66,13 @@ export default function Scorecard({ ctx }) {
 
   return (
     <div className="anq" data-testid="scorecard-screen" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      {ctx.isDemo ? (
+        <div data-testid="scorecard-empty" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 12px', border: '1px dashed #E3CD98', borderRadius: 8, background: '#F8F0DC', fontSize: 11.5, color: '#5C6B60' }}>
+          <span>{tr('quality.sc_no_project')}</span><div style={{ flexGrow: 1 }} />
+          <button className="btn sm" type="button" onClick={() => ctx.go('projects')}>{tr('quality.sc_open_projects')}</button>
+        </div>
+      ) : null}
+      {model.score == null ? <div data-testid="scorecard-unscored" style={{ padding: '6px 12px', border: '1px solid #E0D6C2', borderRadius: 8, background: '#FFFDF6', fontSize: 11.5, color: '#9A6C12' }}>{tr('quality.sc_unscored')}</div> : null}
       <div className="panel" style={{ display: 'grid', gridTemplateColumns: '92px repeat(9, minmax(0, 1fr))', alignItems: 'center', gap: '0 12px', padding: '8px 14px' }}>
         <span className="lbl" style={{ color: '#14332C' }}>{tr('quality.file_facts')}</span>
         {model.facts.map(([k, v, sub]) => (
