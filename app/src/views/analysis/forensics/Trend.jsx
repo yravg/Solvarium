@@ -52,20 +52,27 @@ function Chart({ title, cap, series, pts, sel, pick, refY, bars, fmt, testid, he
 
 // S-curve over time: baseline planned curve, actual count at each data date, cursor at the selected data date
 function SCurve({ t, sel, pick }) {
-  const W = 440, H = 120, L = 34, R = 8, T = 10, B = 18, pts = t.points;
+  const [mode, setMode] = useState('count'), cost = mode === 'cost' && t.hasCost; // T-35-03 · Count / Cost toggle
+  const W = 440, H = 120, L = 34, R = 8, T = 10, B = 18, pts = t.points, top = cost ? t.totalCost : t.total;
+  const cv = (c) => (cost ? c.c : c.n), av = (p) => (cost ? p.actualCost : p.actual), money = (v) => (v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? Math.round(v / 1e3) + 'k' : String(Math.round(v)));
   const tMax = Math.max(1, ...t.curve.map(c => c.t), ...pts.map(p => p.at));
-  const x = (d) => L + (d * (W - L - R)) / tMax, y = (v) => T + (H - T - B) * (1 - v / Math.max(1, t.total));
-  const step = [[0, 0]]; t.curve.forEach(c => { step.push([c.t, step[step.length - 1][1]], [c.t, c.n]); });
-  const s = pts[sel];
+  const x = (d) => L + (d * (W - L - R)) / tMax, y = (v) => T + (H - T - B) * (1 - v / Math.max(1, top));
+  const step = [[0, 0]]; t.curve.forEach(c => { step.push([c.t, step[step.length - 1][1]], [c.t, cv(c)]); });
+  const s = pts[sel], fmt = cost ? money : String;
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }} data-testid="fx-trend-scurve">
-      <div className="ph"><span className="lbl">{tr('forensics.s_curve')}</span><span className="tag sm">{t.basis}</span><span className="cap">{tr('forensics.completed_activities_baseline', { baseline: t.baseline })}</span></div>
+      <div className="ph"><span className="lbl">{tr('forensics.s_curve')}</span>
+        <span className="seg" data-testid="fx-trend-scurve-mode" title={t.hasCost ? undefined : tr('forensics.no_cost_loading')}>
+          <button type="button" className={'pill' + (!cost ? ' on' : '')} aria-pressed={!cost} onClick={() => setMode('count')}>{tr('forensics.scurve_count')}</button>
+          <button type="button" className={'pill' + (cost ? ' on' : '')} style={t.hasCost ? undefined : { opacity: 0.45, cursor: 'not-allowed' }} aria-pressed={cost} disabled={!t.hasCost} onClick={() => setMode('cost')}>{tr('forensics.scurve_cost')}</button>
+        </span>
+        <span className="cap">{cost ? tr('forensics.earned_cost_baseline', { baseline: t.baseline }) : tr('forensics.completed_activities_baseline', { baseline: t.baseline })}</span></div>
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', fontFamily: "'IBM Plex Mono', monospace", fontSize: 10 }}>
-        {[0, Math.round(t.total / 2), t.total].map((v, k) => <g key={k}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke={GRID} /><text x={L - 4} y={y(v) + 3} textAnchor="end" fill={MUT}>{v}</text></g>)}
+        {[0, top / 2, top].map((v, k) => <g key={k}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke={GRID} /><text x={L - 4} y={y(v) + 3} textAnchor="end" fill={MUT}>{fmt(cost ? v : Math.round(v))}</text></g>)}
         <polyline points={step.map(([a, b]) => x(a) + ',' + y(b)).join(' ')} fill="none" stroke={INK} strokeWidth="1.4" strokeDasharray="4 3" />
-        <polyline points={pts.map(p => x(p.at) + ',' + y(p.actual)).join(' ')} fill="none" stroke={AMB} strokeWidth="1.8" />
+        <polyline points={pts.map(p => x(p.at) + ',' + y(av(p))).join(' ')} fill="none" stroke={AMB} strokeWidth="1.8" />
         {s && <line x1={x(s.at)} x2={x(s.at)} y1={T - 4} y2={H - B} stroke={UP} />}
-        {pts.map((p, i) => <circle key={i} cx={x(p.at)} cy={y(p.actual)} r={i === sel ? 4 : 3} fill={i === sel ? UP : '#FBF7EE'} stroke={AMB} strokeWidth="1.5" onClick={() => pick(i)} style={{ cursor: 'pointer' }}><title>{tr('forensics.dd_of_planned', { label: p.label, v1: dm(p.dd), actual: p.actual, planned: p.planned })}</title></circle>)}
+        {pts.map((p, i) => <circle key={i} cx={x(p.at)} cy={y(av(p))} r={i === sel ? 4 : 3} fill={i === sel ? UP : '#FBF7EE'} stroke={AMB} strokeWidth="1.5" onClick={() => pick(i)} style={{ cursor: 'pointer' }}><title>{cost ? tr('forensics.dd_of_planned_cost', { label: p.label, v1: dm(p.dd), actual: money(p.actualCost), planned: money(p.plannedCost) }) : tr('forensics.dd_of_planned', { label: p.label, v1: dm(p.dd), actual: p.actual, planned: p.planned })}</title></circle>)}
         <text x={L} y={H - 5} fill={MUT}>{dm(t.blStart)}</text><text x={W - R} y={H - 5} textAnchor="end" fill={MUT}>{dm(t.blFin)}</text>
       </svg>
       <div className="foot" style={{ paddingTop: 2 }}><span className="mono" style={{ fontSize: 9.5, color: INK }}>{tr('forensics.baseline_planned')}</span><span className="mono" style={{ fontSize: 9.5, color: AMB }}>{tr('forensics.actual_2')}</span></div>
