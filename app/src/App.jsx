@@ -54,7 +54,7 @@ import { analysisDates } from './analysis/parity/api.js';
 import { fmtDate as fmtMoment } from './analysis/parity/units.js';
 import { baseOf as tcBaseOf, activeCrash, shiftDay, idxDate as tcDate, k as tcK, listScenarios as listCrashScenarios, crashSlopes } from './analysis/timecost/model.js';
 import { tick as playTick } from './analysis/timecost/playback.js';
-import { createStore, catalogEntry, isTutorial, latestCutoff } from './projects/store.js';
+import { createStore, catalogEntry, isTutorial, latestCutoff, CATALOG } from './projects/store.js';
 import { decodeXERBytes, xerToProject, writeBackXER, writeXER } from './io/xer.js';
 import { p6xmlToProject } from './io/p6xml.js';
 import { mspxmlToProject, isMSPXML } from './io/mspxml.js';
@@ -620,6 +620,16 @@ export default class App extends React.Component {
     const tab = { 'general-watch': 'sim', 'general-practise': 'agent', 'planner-watch': 'how', 'planner-practise': 'gantt' }[mode] || 'dash';
     this.setState({ tab, tour: mode === 'general-watch' ? 0 : -1 });
   };
+  // AI schedule builder (T-61-13): the configured model builds the schedule; no model → templates.
+  builderView() {
+    const ag = this.state.agent, prov = ag.model && ag.model.on ? activeProvider(ag.model) : null;
+    const ready = !!prov && providerReady(prov) && !!this.modelStore;
+    return {
+      chat: ready ? (system, messages) => this.modelStore.chat(prov.id, prov.model, system, messages) : null,
+      modelName: ready ? prov.name + ' · ' + prov.model : '',
+      templates: CATALOG.filter(c => c.shelf === 'templates').map(c => ({ key: c.key, label: c.name, onClick: () => { this.setState({ tab: 'projects' }); this.projCreateFrom(c.key); } })),
+    };
+  }
   async projFromImport(kind, name, project, meta) {
     const c = this._custom;
     const base = String(name).replace(/\.[^.]*$/, '');
@@ -2482,6 +2492,7 @@ export default class App extends React.Component {
       wbs: out.agEntities.filter(e => e.kind === 'wbs'),
       code: out.agEntities.filter(e => e.kind === 'code'),
     };
+    out.builder = this.builderView();
     const tag = this.agentProjectTag();
     const sessNow = ag.sessionId && this.sessions ? this.sessions.get(ag.sessionId) : null;
     const sessProject = sessNow ? sessNow.project : '';
