@@ -69,10 +69,19 @@ export function windowPaths(A0, B0) {
   return { mip: MIP_WINDOW, A: A.label, B: B.label, before, after, entered, left, done, ren, volatility: [entered.length + left.length, before.length] };
 }
 
+// contract milestones: the EoT register's rows plus milestones flagged in the Data tab
+// (activity.contract + activity.contractDate 'YYYY-MM-DD') whose activity the register does not already name
+export function contractMilestones(register, project) {
+  const reg = (register && register.milestones) || [], named = new Set(reg.map(ms => ms.act).filter(Boolean));
+  const flagged = ((project && project.activities) || []).filter(a => a.contract && a.contractDate && !named.has(a.id))
+    .map(a => ({ id: a.id, name: a.name, act: a.id, contract: a.contractDate, fromData: true }));
+  return reg.concat(flagged);
+}
+
 // float erosion per contract milestone: TF = working days from forecast finish to the typed contract date
 export function floatErosion(A0, B0, register) {
   const A = prep(A0), B = prep(B0), m = matchActivities(A, B), ba = new Map(m.pairs.map(([x, y]) => [y, x]));
-  return (register && register.milestones || []).filter(ms => ms.act && ms.contract && B.byId.has(ms.act)).map(ms => {
+  return contractMilestones(register, B.project).filter(ms => ms.act && ms.contract && B.byId.has(ms.act)).map(ms => {
     const x = ba.get(ms.act), finA = x ? finishIso(A, x) : null, finB = finishIso(B, ms.act);
     const tfA = finA ? wdDiff(B, finA, ms.contract) : null, tfB = wdDiff(B, finB, ms.contract);
     return { id: ms.id, act: ms.act, name: ms.name, contract: ms.contract, finA, tfA, finB, tfB, erosion: tfA == null ? null : tfB - tfA };
@@ -83,7 +92,7 @@ export function floatErosion(A0, B0, register) {
 // null where the milestone's activity is not in that version.
 export function floatTrend(revs0, register) {
   const revs = revs0.map(prep);
-  return (register && register.milestones || []).filter(ms => ms.act && ms.contract).map(ms => ({
+  return contractMilestones(register, revs.length ? revs[revs.length - 1].project : null).filter(ms => ms.act && ms.contract).map(ms => ({
     id: ms.id, act: ms.act, name: ms.name,
     points: revs.map(r => ({ label: r.label, tf: r.byId.has(ms.act) ? wdDiff(r, finishIso(r, ms.act), ms.contract) : null })),
   }));
