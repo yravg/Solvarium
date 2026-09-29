@@ -92,6 +92,7 @@ console.log('F45 cost');
 const cost = { items: { A25: { timeDep: 10, fixed: 5 }, A18: { timeDep: 6, fixed: 4 } }, fixedLo: -0.05, fixedHi: 0.12 };
 const rcst = simulate(P, { inputs, events, cost }, { iterations: 500, seed: 6 });
 ok(rcst.hasCost && rcst.cost.length === 500 && rcst.cost.every(Number.isFinite), 'cost index sampled per iteration');
+{ const cp = rcst.costParts; ok(['risk', 'time', 'fixed'].every(k => cp[k].length === 500) && rcst.cost.every((c, i) => Math.abs(c - cp.risk[i] - cp.time[i] - cp.fixed[i]) < 1e-9) && cp.risk.some(x => x > 0) && cp.time.every(x => x > 0), 'per-iteration cost breakdown (risk + time + fixed) adds up to the cost'); }
 
 // Screens: every risk sub-tab renders server-side with the demo context (no window / Worker).
 const here = dirname(fileURLToPath(import.meta.url));
