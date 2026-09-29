@@ -45,6 +45,37 @@ function HealthScore({ score }) {
   );
 }
 
+// T-23-12 · Logic integrity panel: one row per guard (count + Pass / Warning / Blocked); a loop gets a red banner
+// naming it in order; every activity named is a link to the Gantt
+const GUARD_TONE = { Pass: 'pass', Warning: 'warn', Blocked: 'fail' };
+function ActLink({ id, name, v }) {
+  return <button type="button" onClick={() => v.onGuardPick(id)} title={tr('validation.open_in_gantt', { id })} data-act={id}
+    style={{ background: 'none', border: 0, padding: 0, font: 'inherit', color: 'inherit', textDecoration: 'underline', cursor: 'pointer' }}>{name ? id + ' ' + name : id}</button>;
+}
+function LogicIntegrity({ v }) {
+  const lp = v.vLoop;
+  return (
+    <div style={card} data-testid="logic-integrity">
+      <div style={{ padding: '10px 14px 7px', borderBottom: '1px solid #EAE0CC' }}><span style={secLbl}>{tr('validation.logic_integrity')}</span></div>
+      {lp ? <div style={{ margin: '8px 14px 0', padding: '8px 12px', borderRadius: 6, background: '#F7E3DC', border: '1px solid #D9482B', color: '#B23A20', fontSize: 11.5 }} data-testid="loop-banner">
+        <b>{tr('validation.loop_banner')}</b>{' '}
+        {[...lp, lp[0]].map((a, i) => <React.Fragment key={i}>{i ? ' → ' : ''}<ActLink id={a.id} name={a.name} v={v} /></React.Fragment>)}
+      </div> : null}
+      <div style={{ padding: '6px 14px 10px' }}>
+        {v.vGuards.map(r => (
+          <div key={r.guard} data-testid={'guard-' + r.guard} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 11.5, padding: '4px 0', borderBottom: '1px dotted #EAE0CC' }}>
+            <span style={{ flex: '0 0 190px', color: '#3E4B41' }}>{tr('validation.guard_' + r.guard)}</span>
+            <b style={{ fontFamily: mono, flex: '0 0 36px', textAlign: 'right' }}>{r.n}</b>
+            <span style={{ fontFamily: mono, fontSize: 9.5, fontWeight: 700, color: { pass: '#2F6B4F', warn: '#C88A2D', fail: '#D9482B' }[GUARD_TONE[r.status]] }} data-status={r.status}>{tr('validation.status_' + r.status)}</span>
+            <span style={{ fontFamily: mono, fontSize: 10, color: '#5C6B60', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {r.ids.slice(0, 8).map((id, i) => <React.Fragment key={id}>{i ? ', ' : ''}<ActLink id={id} v={v} /></React.Fragment>)}{r.ids.length > 8 ? ' +' + (r.ids.length - 8) : ''}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>);
+}
+
 export default function ValidationTab({ v }) {
   return (
     <div style={{ height: '100%', display: 'grid', gridTemplateColumns: '1.15fr .85fr', gap: 12, padding: '12px 18px', minHeight: 0 }}>
@@ -220,6 +251,7 @@ export default function ValidationTab({ v }) {
             </div>
           </div>
         ) : null}
+        {v.vGuards ? <LogicIntegrity v={v} /> : null}
         <div style={card}>
           <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid #EAE0CC' }}>
             <span style={secLbl}>DCMA SCHEDULE HEALTH</span>
@@ -232,7 +264,9 @@ export default function ValidationTab({ v }) {
             {v.onOpenScorecard ? <button onClick={v.onOpenScorecard} data-testid="validation-open-scorecard" className="btn sm ghost">{tr('import.open_scorecard')}</button> : null}
             <button onClick={v.onRunDcma} className="btn sm ink">{v.vDcmaHas ? 'Re-run' : 'Run checks'}</button>
           </div>
-          {v.vDcmaHas ? (
+          {v.vLoop ? (
+            <div style={{ padding: '10px 14px', fontSize: 12, fontWeight: 600, color: '#D9482B' }} data-testid="dcma-not-scored">{tr('validation.not_scored_loop')}</div>
+          ) : v.vDcmaHas ? (
             <div style={{ padding: '6px 14px 10px' }}>
               {v.vDcmaScore != null ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '8px 0 10px', borderBottom: '1px solid #EAE0CC', marginBottom: 6 }}>

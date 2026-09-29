@@ -900,6 +900,53 @@ SECTIONS.network = async function (pg, ok) {
   ok(await pg.locator('[data-testid="tc-net-empty"]').innerText() === 'No activities to draw. Open a project or add activities in the Data tab.' && !(await pg.locator('[data-testid="tc-aon"]').count()), 'no activities: "No activities to draw…" and no canvas');
 };
 
+// T-23-12: Validation > Logic integrity on a looped version: five guard rows, the score blocked, the loop named in order,
+// names link to the Gantt, and removing the looping link in the Data tab clears the banner and scores again (no reload)
+const guardRow = async (pg, g) => (await pg.locator('[data-testid="guard-' + g + '"]').innerText()).split('\n').map(s => s.trim()).filter(Boolean);
+SECTIONS.loopguard = async function (pg, ok) {
+  // the shipped dataset on start and Riverside Depot: no loop, a numeric score
+  for (const open of [null, 'DEMO-RIV']) {
+    if (open) await openDemo(pg, open);
+    await tab(pg, 'Validation');
+    const loops = await guardRow(pg, 'loops');
+    ok(loops[1] === '0' && loops[2] === 'Pass' && !(await pg.locator('[data-testid="loop-banner"]').count()), (open || 'start dataset') + ': Loops 0 Pass, no banner');
+  }
+  await pg.click('button:text-is("Run checks")');
+  ok(await pg.locator('text="HEALTH SCORE"').count() === 1, 'Riverside Depot gets a health score');
+  await storedVersion(pg, "const a = P.activities.find(x => x.id === 'A5'), b = P.activities.find(x => (x.preds || []).some(p => p.id === 'A5')); a.preds = [...(a.preds || []), { id: b.id, type: 'FS', lag: 0 }];");
+  await tab(pg, 'Validation');
+  await pg.waitForSelector('[data-testid="logic-integrity"]');
+  const rows = [];
+  for (const g of ['loops', 'reverse', 'redundant', 'oos', 'openEnds']) rows.push(await guardRow(pg, g));
+  ok(rows.map(r => r[0]).join('|') === 'Loops|Reverse logic|Redundant links|Out-of-sequence progress|Open ends' && rows.every(r => /^\d+$/.test(r[1]) && /^(Pass|Warning|Blocked)$/.test(r[2])),
+    'Logic integrity panel above DCMA: ' + rows.map(r => r.slice(0, 3).join(' ')).join(' · '));
+  ok(rows[0][1] === '1' && rows[0][2] === 'Blocked', 'the loop row is Blocked');
+  const banner = await pg.locator('[data-testid="loop-banner"]').innerText();
+  const ids = await pg.locator('[data-testid="loop-banner"] [data-act]').evaluateAll(els => els.map(e => e.dataset.act));
+  ok(/^Logic loop: A5 \S.+ → A\d+ \S.+ → A5 \S/.test(banner) && ids.length >= 3 && ids[0] === ids[ids.length - 1], 'banner names the loop in order with codes and names: ' + banner);
+  await pg.click('button:text-is("Run checks")');
+  const above = await pg.evaluate(() => !!(document.querySelector('[data-testid="logic-integrity"]').compareDocumentPosition(document.querySelector('[data-testid="dcma-not-scored"]')) & Node.DOCUMENT_POSITION_FOLLOWING));
+  ok(above && await pg.locator('[data-testid="dcma-not-scored"]').innerText() === 'Not scored: the network contains a loop' && !(await pg.locator('text="HEALTH SCORE"').count()), 'Logic integrity panel above the DCMA card; health score: "Not scored: the network contains a loop", no number');
+  // an activity named in a finding opens the Gantt on it
+  const other = ids[1];
+  await pg.click('[data-testid="loop-banner"] [data-act="' + other + '"]');
+  await pg.waitForSelector('[data-testid="gantt-focus-chip"]');
+  ok((await pg.locator('[data-testid="gantt-focus-chip"]').innerText()).includes(other), 'clicking ' + other + ' opens the Gantt on it');
+  await pg.click('[data-testid="gantt-focus-chip"]');
+  // remove the looping link in the Data tab: banner gone within a second, scored again, no reload
+  await pg.evaluate(() => { window.__noReload = 1; });
+  await tab(pg, 'Data');
+  const inp = pg.locator('[data-testid="pred-A5"]');
+  await inp.fill((await inp.inputValue()).split(/[,;]\s*/).filter(p => p.split(/\s|[+-]/)[0] !== other).join(', '));
+  await inp.press('Tab');
+  await pg.click('button:text-is("Apply & re-solve")');
+  const t0 = Date.now();
+  await tab(pg, 'Validation');
+  await pg.waitForSelector('[data-testid="loop-banner"]', { state: 'detached', timeout: 1000 });
+  const ms = Date.now() - t0;
+  ok((await guardRow(pg, 'loops'))[2] === 'Pass' && await pg.locator('text="HEALTH SCORE"').count() === 1 && await pg.evaluate(() => window.__noReload === 1), 'loop link removed: banner gone in ' + ms + ' ms, Loops Pass, health score back, same page');
+};
+
 // run the named sections (all when none) in fresh contexts; ok(cond, msg) reports, errors collects page errors
 export async function runAnalysisChecks(browser, ok, errors, names) {
   for (const name of names && names.length ? names : Object.keys(SECTIONS)) {
