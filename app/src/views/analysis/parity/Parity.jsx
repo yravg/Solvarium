@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { parityFor, runParity } from '../../../analysis/parity/api.js';
 import { checkPreconditions, optionInPlay } from '../../../analysis/parity/parity.js';
 import { solveTimeCpm } from '../../../analysis/parity/timeCpm.js';
@@ -16,6 +16,19 @@ const FLOAT = [['FT_FF', 'Finish'], ['FT_SF', 'Start'], ['FT_Smallest', 'Smalles
 const RED = '#D9482B', OK = '#2F6B4F', BAD = '#B4451F';
 const Row = ({ cols, last, children, style }) => <div className="tr" style={{ gridTemplateColumns: cols, ...(last ? { borderBottom: 0 } : null), ...style }}>{children}</div>;
 const signed = (s) => String(s).replace(/^-/, '−');
+
+const resOf = (state, mismatches) => (state === 'passed' ? 'pass' : state === 'failed' ? mismatches + ' off' : state === 'loop' ? 'loop' : state ? 'reject' : 'not run');
+
+// Revision cards of a saved project: every version in the Projects store, oldest first (last 7), each
+// with the parity result recorded when it was open; the open version shows the live result.
+export function revisionCards(row, openCid, live) {
+  if (!row || !row.cutoffs || !row.cutoffs.length) return [live];
+  const cuts = [...row.cutoffs].sort((a, b) => a.cutoff_date.localeCompare(b.cutoff_date) || a.ver - b.ver);
+  return cuts.map(c => (c.id === openCid ? { ...live, rev: c.label } : {
+    rev: c.label, date: c.cutoff_date.slice(8, 10) + '/' + c.cutoff_date.slice(5, 7),
+    res: c.parity ? resOf(c.parity.state, c.parity.mismatches) : 'not run', title: c.parity ? undefined : 'open this version to check parity',
+  })).slice(-7);
+}
 
 // Real file -> the same shape the demo uses.
 export function parityModel(ctx, { unit, display, floatCopy, run }) {
@@ -89,6 +102,15 @@ export default function Parity({ ctx }) {
   const real = useMemo(() => (ctx.isDemo ? null : parityModel(ctx, { unit, display, floatCopy, run })), [ctx.isDemo, xer, unit, display, floatCopy, run]);
   const demo = ctx.isDemo || !real;
   const D = PARITY_DEMO;
+  // Record the open version's result on its cutoff so the revision cards of later versions can show it.
+  const store = ctx.store, row = store && (store.rows || []).find(r => r.id === store.openId);
+  const sess = store && store.api && store.api.session ? store.api.session() : null, openCid = sess && row && sess.project_id === row.id ? sess.cutoff_id : null;
+  useEffect(() => {
+    if (demo || !openCid || real.empty) return;
+    const c = row.cutoffs.find(x => x.id === openCid);
+    if (!c || (c.parity && c.parity.state === real.state && c.parity.mismatches === (real.mismatches ?? null))) return;
+    store.api.patchCutoff(openCid, { parity: { state: real.state, mismatches: real.mismatches ?? null } }).then(() => store.reload()).catch(() => {});
+  }, [demo, openCid, real && real.state, real && real.mismatches]); // eslint-disable-line react-hooks/exhaustive-deps
   const m = ctx.meta;
   const state = demo ? 'passed' : real.state;
   const mis = demo ? 0 : real.mismatches;
@@ -174,10 +196,10 @@ export default function Parity({ ctx }) {
               <span className="v" style={{ fontSize: 17 }}>{demo ? D.finish : dt(real.finish)}</span>
               <span className="d">{demo ? D.finishNote : real.finishCode + (real.p6Same == null ? '' : real.p6Same ? ' · P6 same' : ' · P6 differs')}</span></div>
             <div style={{ flexGrow: 1, display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4 }}>
-              {(demo ? D.revs : [{ rev: m.rev, date: fmtDate(real.dataDate, 'd').slice(0, 5), res: state === 'passed' ? 'pass' : state === 'failed' ? real.mismatches + ' off' : state === 'loop' ? 'loop' : 'reject', cur: true }]).map(r => (
-                <div key={r.rev} className="card" title={r.title} style={{ padding: '5px 6px', display: 'flex', flexDirection: 'column', gap: 2, ...(r.cur ? { borderColor: '#14332C', background: '#FBF7EE' } : r.res === 'loop' ? { borderColor: '#E3CD98' } : r.res !== 'pass' ? { borderColor: '#EBB9AC' } : null) }}>
+              {(demo ? D.revs : revisionCards(row, openCid, { rev: m.rev, date: fmtDate(real.dataDate, 'd').slice(0, 5), res: resOf(state, real.mismatches), cur: true })).map(r => (
+                <div key={r.rev} className="card" title={r.title} style={{ padding: '5px 6px', display: 'flex', flexDirection: 'column', gap: 2, ...(r.cur ? { borderColor: '#14332C', background: '#FBF7EE' } : r.res === 'loop' ? { borderColor: '#E3CD98' } : r.res === 'not run' ? { borderStyle: 'dashed' } : r.res !== 'pass' ? { borderColor: '#EBB9AC' } : null) }}>
                   <span className="mono" style={{ fontSize: 10, fontWeight: 600 }}>{r.rev}</span><span className="mono" style={{ fontSize: 9, color: '#8A8264' }}>{r.date}</span>
-                  <span><span className={'res ' + (r.res === 'pass' ? 'pass' : r.res === 'loop' ? 'warn' : 'fail')}>{r.res}</span></span>
+                  <span><span className={'res ' + (r.res === 'pass' ? 'pass' : r.res === 'loop' || r.res === 'not run' ? 'warn' : 'fail')}>{r.res}</span></span>
                 </div>
               ))}
             </div>
