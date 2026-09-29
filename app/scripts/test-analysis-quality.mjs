@@ -48,7 +48,7 @@ if (sec('F05 integrity guards', 'guards')) {
   const lf = packFacts(E, loop, '2026-01-05');
   ok(!lf.ok && lf.blocked && /Circular logic B → C → D → B/.test(lf.error), 'report export refuses a looped network', lf.error);
   const appSrc = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../src/App.jsx'), 'utf8');
-  ok(/const blocked = loopBlock\(this\.project\)/.test(appSrc) && /DCMA checks blocked: \$\{blocked\.text\}/.test(appSrc), 'DCMA chat command and button stop on a loop');
+  ok(/const blocked = loopBlock\(this\.project\)/.test(appSrc) && /Health checks blocked: \$\{blocked\.text\}/.test(appSrc), 'health chat command and button stop on a loop');
   const red = mk([['A', 0, ''], ['B', 2, 'A'], ['C', 2, 'B'], ['D', 2, 'C,A'], ['E', 0, 'D']]);
   const r = runGuards(red).redundant;
   ok(r.length === 1 && r[0].from === 'A' && r[0].to === 'D' && r[0].via.join() === 'B,C', 'redundant A→D via B → C');
@@ -188,19 +188,21 @@ if (sec('F08/F09 metric library and schemes', 'metrics')) {
     ok(same, `DCMA #${r.no} = ${DCMA_MAP[r.no]} (${r.num}/${r.den} vs ${e.num}/${e.den})`);
   }
   ok(d.rows.filter(r => r.result === 'n/c').length === 0, 'fixture computes all 14');
-  // T-26-07: the 'Validation tab' preset reproduces the Validation tab checks (agent/dcma.js) and its health score.
+  // T-26-07 / T-24-09: the 'Validation tab' preset reproduces the removed 13-check suite. Its results, frozen here from
+  // agent/dcma.js runDcma before removal (commit 46dc401), are status letters and counts per check VT1-VT13.
   {
-    const { runDcma, dcmaHealthScore } = await import('../src/agent/dcma.js');
+    const { runHealth, dcmaHealthScore } = await import('../src/agent/dcma.js');
+    const OLD = { 'Riverside Depot': ['pppwwppppwppp', 88, '1,1,0,3,2,0,0,0,0,0.4,0,14,3'], 'edited copy': ['fpfwwwpwpwwpp', 62, '2,1,1,3,3,1,0,1,0,0.3333,1,14,3'], 'with progress': ['pppwwwpppwppp', 85, '1,1,0,3,2,1,0,0,0,0.3333,0,14,3'] };
     const riv = buildConstruction(), bent = buildConstruction();
     bent.activities[4].preds = [...(bent.activities[4].preds || []), { id: bent.activities[1].id, type: 'SS', lag: -2 }];
     bent.activities[7].dur = 30; bent.activities[9].req = {}; bent.activities[2].preds = [];
     for (const [label, q] of [['Riverside Depot', riv], ['edited copy', bent], ['with progress', p]]) {
-      const c = solveCPM(q), F = runDcma(q, c), R = runScheme(presetScheme('VALIDATION'), scheduleOf(q, c));
-      const same = F.length === 13 && F.every((f, i) => { const r = R.rows[i]; return r.result === f.status && (f.id === 'dcma-critical-density' ? Math.abs(r.value - f.metric) < 1e-9 : (r.num ?? 0) === f.metric); });
-      ok(same && Math.round(R.composite) === dcmaHealthScore(F), `Validation tab preset on ${label}: 13 checks same count and result, health ${dcmaHealthScore(F)} = ${Math.round(R.composite)}`);
+      const c = solveCPM(q), F = runHealth(q, c), R = runScheme(presetScheme('VALIDATION'), scheduleOf(q, c)), [st, sc, mx] = OLD[label];
+      const got = [F.map(f => f.status[0]).join(''), dcmaHealthScore(F), F.map(f => +(+f.metric).toFixed(4)).join()];
+      ok(got[0] === st && got[1] === sc && got[2] === mx && Math.round(R.composite) === sc, `Validation tab preset on ${label}: same results, counts and health as the removed suite (${got.join(' · ')})`);
     }
     const rt = importScheme(exportScheme(presetScheme('VALIDATION')));
-    ok(rt.custom.length === 13 && Math.round(runScheme(rt, scheduleOf(riv, solveCPM(riv))).composite) === dcmaHealthScore(runDcma(riv, solveCPM(riv))), 'Validation tab preset survives JSON export and import');
+    ok(rt.custom.length === 13 && Math.round(runScheme(rt, scheduleOf(riv, solveCPM(riv))).composite) === 88, 'Validation tab preset survives JSON export and import');
   }
   // A new metric added as data shows up in the scheme run with no code change.
   const custom = { code: 'ZZ1', name: 'Milestones with hard constraints', cat: 'Constraints', scope: 'acts', filter: 'incomplete AND ms AND hard', denominator: null, bands: { pass: 0, warn: 0 }, direction: 'lower' };
@@ -315,7 +317,8 @@ if (sec('F08/F09 Metrics screen', 'metrics')) {
   const bag = { quality: {} };
   const ctx = ctxOf('metrics', buildConstruction(), { an: bag, setAn: (a, p) => { bag[a] = { ...bag[a], ...p }; } });
   const r = render('metrics', ctx);
-  ok((r.match(/data-testid="metric-[A-Z]+\d+"/g) || []).length === 44 && r.includes('showing 44 of 44') && r.includes('not computable · no baseline dates'), 'real project: 44 computed rows, missing baseline named');
+  const nRows = (r.match(/data-testid="metric-[A-Z]+\d+"/g) || []).length, shown = (r.match(/showing \d+ of \d+/) || [''])[0];
+  ok(nRows === 57 && shown === 'showing 57 of 57' && r.includes('data-testid="metric-VT1"') && r.includes('not computable · no baseline dates'), 'real project: 44 library rows + the 13 of the default Validation tab set, missing baseline named (' + nRows + ', ' + shown + ')');
   const custom = { code: 'ZZ1', name: 'Milestones with hard constraints', cat: 'Constraints', scope: 'acts', filter: 'incomplete AND ms AND hard', denominator: null, bands: { pass: 0, warn: 0 }, direction: 'lower', formula: 'count(ms AND hard)' };
   bag.quality.scheme = importScheme(JSON.stringify({ ...presetScheme('GAO'), metrics: [...presetScheme('GAO').metrics, { code: 'ZZ1', weight: 4 }], custom: [custom] }));
   const r2 = render('metrics', ctxOf('metrics', buildConstruction(), { an: bag }));
@@ -470,7 +473,9 @@ if (sec('F11 ribbon', 'ribbon')) {
   }
   const h = render('ribbon', ctxOf('ribbon', null));
   ok(h.includes('data-testid="ribbon-screen"') && h.includes('CN1 Hard constraints × 1.5 Services &amp; commissioning') && h.includes('MEP first fix') && h.includes('12 scored · 1 n/c'), 'demo renders the artboard values');
-  const rr = render('ribbon', ctxOf('ribbon', buildConstruction()));
+  const rr = render('ribbon', ctxOf('ribbon', buildConstruction(), { an: { quality: { scheme: presetScheme('DCMA') } } }));
+  const rv = render('ribbon', ctxOf('ribbon', buildConstruction()));
+  ok(rv.includes('data-testid="ribbon-VT1"') && !rv.includes('data-testid="ribbon-LG3"'), 'T-26-11: with no set of its own the ribbon reads the default Validation tab set');
   ok(rr.includes('data-testid="ribbon-LG3"') && !rr.includes('MEP first fix') && rr.includes('Update 1') && rr.includes('Lags fail in'), 'real project: computed ribbon and reading');
 }
 

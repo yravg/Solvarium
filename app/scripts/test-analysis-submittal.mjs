@@ -1,11 +1,11 @@
 // Submittal gate suite (T-57-06): scheme scores → disposition and deficiency list. Usage: npm run test:submittal
 import * as E from '../src/engine/engine.js';
-import { runDcma } from '../src/agent/dcma.js';
+import { runHealth } from '../src/agent/dcma.js';
 import { scoreSubmission, deficiencyCsv, deficiencyMd, deficiencyText, DEFAULT_GATES, submittalStore, submittalRecord, checkGates, SUBMITTAL_CAP } from '../src/analysis/reports/portfolio.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
-const P = E.datasets.construction(), f0 = runDcma(P, E.solveCPM(P));
+const P = E.datasets.construction(), f0 = runHealth(P, E.solveCPM(P));
 const pass = f0.map(f => ({ ...f, status: 'pass' }));
 const set = (id, patch) => pass.map(f => (f.id === id ? { ...f, ...patch } : f));
 

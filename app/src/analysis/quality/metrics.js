@@ -136,7 +136,7 @@ export const LIBRARY = [
 ];
 export const libraryByCode = new Map(LIBRARY.map(m => [m.code, m]));
 
-// T-26-07: the Validation tab's 13 checks (agent/dcma.js runDcma) as definitions over every activity. Weight 1 each,
+// T-26-07: the Validation tab's 13 checks (the default set agent/dcma.js runHealth runs) as definitions over every activity. Weight 1 each,
 // so the composite rounds to the Validation tab health score (pass 1, warn ½, fail 0). NEVER = a warn-only check.
 const NEVER = 999999, V = (code, name, cat, filter, bands, formula, x) => M(code, name, cat, filter, null, bands, 'lower', formula, x);
 export const VALIDATION_DEFS = [
@@ -167,6 +167,8 @@ export const PRESETS = {
 };
 PRESETS.VALIDATION = { label: 'Validation tab', metrics: P(VALIDATION_DEFS.map(d => [d.code, 1])), custom: VALIDATION_DEFS };
 export const presetScheme = key => ({ preset: key, metrics: PRESETS[key].metrics.map(m => ({ ...m })), custom: (PRESETS[key].custom || []).map(d => ({ ...d })) });
+// The active metric set when a project has none of its own (owner decision 30 Sep 2026): the 'Validation tab' preset.
+export const DEFAULT_SCHEME = presetScheme('VALIDATION');
 
 /** Effective definition of one scheme entry: library (or custom) definition with the scheme's overrides. */
 export function defOf(entry, custom = []) {
@@ -232,7 +234,7 @@ function special(def, s) {
     const re = solveCPM({ ...s.project, activities: s.project.activities.map(a => (a.id === cand.id ? { ...a, dur: a.dur + 10 } : a)) });
     if (!re.ok) return { value: null, ids: [], result: 'warn', text: '—', why: 'could not re-solve with ' + cand.id + ' delayed' };
     const finishShift = re.makespan - s.cpm.makespan, ok = finishShift === re.EF[cand.id] - s.cpm.EF[cand.id];
-    return { value: finishShift, num: finishShift, ids: ok ? [] : [cand.id], result: ok ? 'pass' : 'fail', text: 'finish +' + finishShift + ' d' };
+    return { value: finishShift, num: finishShift, ids: ok ? [] : [cand.id], result: ok ? 'pass' : 'fail', text: 'finish +' + finishShift + ' d', cpt: { id: cand.id, finishShift, actShift: re.EF[cand.id] - s.cpm.EF[cand.id] } };
   }
   if (def.special === 'start_peak') {
     const work = s.acts.filter(a => a.dur > 0), n = work.length || 1, by = new Map();

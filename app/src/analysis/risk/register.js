@@ -2,7 +2,7 @@
 // Rows: { id, title, acts:[actId], prob (%), postProb (%), o, ml, p (wd), cost, owner, due,
 //         mitigation, mitigationCost, status: 'accepted' | 'proposed' | 'closed', weather? }
 import { computeDragTable } from '../../engine/engine.js';
-import { runDcma } from '../../agent/dcma.js';
+import { runHealth } from '../../agent/dcma.js';
 
 export const PROB_BANDS = ['VL', 'L', 'M', 'H', 'VH']; // ≤ 10, < 30, < 45, < 70, ≥ 70 % (bands as drawn on the Exposure board)
 export const IMPACT_BANDS = ['<2', '2–4', '5–9', '10–19', '20+']; // most-likely impact, wd
@@ -62,8 +62,8 @@ export function proposeRisks(project, cpm, res) {
   const liveIds = new Set(live.map(a => a.id));
   for (const d of dragOf(project, cpm).filter(d => d.dragWd > 0 && liveIds.has(d.id)).slice(0, 2))
     out.push({ kind: 'drag', text: `${d.id} ${d.name} holds the finish: ${d.dragWd} wd of drag, so each day it slips moves completion`, acts: [d.id] });
-  // 5 DCMA: failing health checks that name live activities
-  for (const f of runDcma(project, cpm).filter(f => f.status === 'fail' && (f.ids || []).some(id => liveIds.has(id))).slice(0, 2))
+  // 5 health: failing metrics of the active set that name live activities
+  for (const f of runHealth(project, cpm).filter(f => f.status === 'fail' && (f.ids || []).some(id => liveIds.has(id))).slice(0, 2))
     out.push({ kind: 'DCMA', text: `DCMA ${f.title}: ${f.message}`, acts: f.ids.filter(id => liveIds.has(id)).slice(0, 3) });
   return out.map((x, i) => ({ id: 'P-' + String(i + 1).padStart(2, '0'), ...x }));
 }

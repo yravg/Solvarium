@@ -138,8 +138,8 @@ console.log('submittal register');
   ok(/data-testid="submittal-compare"/.test(html) && /rev 03 → rev 04/.test(html.replace(/<!-- -->/g, "")) && /data-testid="submittal-search"/.test(html), 'demo register shows search, filter and the Compare with previous strip'); }
 
 console.log('scored submittal view');
-{ const { M } = globalThis.__pf; const { scoreSubmission } = await import('../src/analysis/reports/portfolio.js'); const { runDcma } = await import('../src/agent/dcma.js');
-  const P = E.datasets.construction(), f = runDcma(P, E.solveCPM(P)).map(x => (x.id === 'dcma-negative-float' ? { ...x, status: 'fail', ids: ['A1', 'A2'] } : x.id === 'dcma-high-float' ? { ...x, status: 'warn' } : { ...x, status: 'pass' }));
+{ const { M } = globalThis.__pf; const { scoreSubmission } = await import('../src/analysis/reports/portfolio.js'); const { runHealth } = await import('../src/agent/dcma.js');
+  const P = E.datasets.construction(), f = runHealth(P, E.solveCPM(P)).map(x => (x.id === 'dcma-negative-float' ? { ...x, status: 'fail', ids: ['A1', 'A2'] } : x.id === 'dcma-high-float' ? { ...x, status: 'warn' } : { ...x, status: 'pass' }));
   const res = scoreSubmission(f);
   const html = M.renderToString(M.createElement(M.Deficiencies, { res })).replace(/<!-- -->/g, '');
   const at = (id) => html.indexOf('data-testid="deficiency-group-' + id + '"');
@@ -153,8 +153,8 @@ console.log('submittal and gate records on the store API (T-57-05)');
   const { latestCutoff } = await import('../src/projects/store.js');
   const r0 = (await st.projects()).find(r => r.id === pr.id), cid = latestCutoff(r0).id;
   const sub = PF.submittalRecords(st, cid);
-  const { runDcma } = await import('../src/agent/dcma.js'); const cp = E.datasets.construction();
-  const res = PF.scoreSubmission(runDcma(cp, E.solveCPM(cp)), PF.DEFAULT_GATES);
+  const { runHealth } = await import('../src/agent/dcma.js'); const cp = E.datasets.construction();
+  const res = PF.scoreSubmission(runHealth(cp, E.solveCPM(cp)), PF.DEFAULT_GATES);
   const a = PF.submittalRecord({ rev: 'Update 3', file: 'u3.xer', received: '01/10/2026 09:00', res }), b = PF.submittalRecord({ rev: 'Update 4', received: '02/10/2026 09:00', res });
   sub.add(a); const l = sub.add(b);
   ok(Array.isArray(l) && l.map(x => x.rev).join() === 'Update 4,Update 3' && l[1].file === 'u3.xer' && l[1].res.score === res.score, 'add stores the scored submittal; list is newest first with its result');

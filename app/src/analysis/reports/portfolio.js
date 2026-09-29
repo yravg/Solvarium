@@ -1,6 +1,6 @@
 // F34 portfolio rows, F35 submittal gate, F36 progress proposals (accept-then-write).
 // Plain JS: node tests import it; screens call it with the engine module E.
-import { runDcma, dcmaHealthScore } from '../../agent/dcma.js';
+import { runHealth, dcmaHealthScore, CHECK_ID, CAT_KEY } from '../../agent/dcma.js';
 import { makeSnapshot, failedSnapshot } from '../../portfolio/schema.js';
 import { bandText } from '../quality/metrics.js';
 
@@ -14,7 +14,7 @@ export const dmy = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/
 export function scoreVersion(E, project, startDate) {
   const cpm = E.solveCPM(project);
   if (!cpm.ok) return { ok: false, error: cpm.error };
-  const findings = runDcma(project, cpm);
+  const findings = runHealth(project, cpm);
   const acts = project.activities;
   const cal = project.calendars[project.defaultCal] || Object.values(project.calendars)[0];
   const first = acts.find(a => !(a.preds || []).length);
@@ -97,10 +97,7 @@ export function scoreSubmission(findings, gates = DEFAULT_GATES, score = dcmaHea
 // T-57-07: a scheme run (quality/metrics.js runScheme) as submittal findings, so the gate rules (hard stops by check,
 // category minimums) apply whatever scheme scored the file. Library and Validation-tab codes that measure a gate check
 // carry that check's id; the rest count toward their category.
-const GATE_ID = { VT1: 'dcma-missing-logic', VT2: 'dcma-missing-successors', VT3: 'dcma-leads', VT4: 'dcma-lag-presence', VT5: 'dcma-fs-only', VT6: 'dcma-high-float', VT7: 'dcma-negative-float',
-  VT8: 'dcma-long-duration', VT9: 'dcma-short-duration', VT10: 'dcma-critical-density', VT11: 'dcma-unassigned-work', VT12: 'dcma-critical-path-test', VT13: 'dcma-schedule-density',
-  LG1: 'dcma-missing-logic', LG2: 'dcma-leads', LG3: 'dcma-lag-presence', LG4: 'dcma-fs-only', FL1: 'dcma-high-float', FL2: 'dcma-negative-float', DU1: 'dcma-long-duration', RC1: 'dcma-unassigned-work', CP1: 'dcma-critical-path-test' };
-const CAT_KEY = { Logic: 'logic', Float: 'float', 'Critical path': 'float', Duration: 'durations', 'Resources & cost': 'resources' };
+const GATE_ID = { ...CHECK_ID, LG1: 'dcma-missing-logic', LG2: 'dcma-leads', LG3: 'dcma-lag-presence', LG4: 'dcma-fs-only', FL1: 'dcma-high-float', FL2: 'dcma-negative-float', DU1: 'dcma-long-duration', RC1: 'dcma-unassigned-work', CP1: 'dcma-critical-path-test' };
 export const schemeFindings = (run) => run.rows.filter(r => ['pass', 'warn', 'fail'].includes(r.result)).map(r => ({
   id: GATE_ID[r.def.code] || r.def.code, title: r.def.name, status: r.result, message: r.def.formula || '', threshold: bandText(r.def).split(' · ')[0], metric: r.text, ids: r.ids || [], cat: GATE_ID[r.def.code] ? null : CAT_KEY[r.def.cat] || null,
 }));

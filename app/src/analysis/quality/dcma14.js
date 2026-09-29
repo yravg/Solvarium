@@ -1,4 +1,4 @@
-// F06/F07 DCMA 14-point to specification (spec s2 point 4). Beside agent/dcma.js (the agent's 13-check suite, unchanged).
+// F06/F07 DCMA 14-point to specification (spec s2 point 4). Beside agent/dcma.js runHealth (the active metric set).
 import { population, linkPopulation, criticalPathTest, cpli, CSTR_LABEL, CSTR_ORDER, HARD } from './schedule.js';
 
 export const DEFAULT_THRESHOLDS = { logicPct: 5, lagsPct: 5, fsPct: 90, hardPct: 5, floatWd: 44, floatPct: 5, durWd: 44, durPct: 5, missedPct: 5, cpli: 0.95, bei: 0.95, warnPt: 1 };
