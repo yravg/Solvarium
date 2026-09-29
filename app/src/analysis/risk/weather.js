@@ -51,6 +51,22 @@ export function weatherDelays(project, ops, basis = 'p90') {
   });
 }
 
+// Markdown weather report: the delay table on screen (rows as Delays draws them) with the project, revision and basis.
+// rows: [{ id, name, month, p50, p90, allowance, delay | null (no downtime) }]
+export function weatherReportMd({ name, rev, dataDate, hindcast, basis, rows }) {
+  const d = v => (v == null ? '—' : v + ' d');
+  return [
+    '# Weather windows report', '',
+    `**Project:** ${name || '—'} · **Revision:** ${rev || '—'} · **Data date:** ${dataDate || '—'}  `,
+    `**Hindcast:** ${hindcast ? `${hindcast.name} · ${hindcast.from} to ${hindcast.to} · every ${hindcast.stepH} h` : 'none imported'}  `,
+    `**Delay basis:** ${basis.toUpperCase()} · delay = downtime − allowance, never below 0`, '',
+    `| Operation | Start month | Downtime P50 | Downtime P90 | Allowance | Delay (${basis.toUpperCase()}) |`,
+    '|---|---|---|---|---|---|',
+    ...rows.map(x => `| ${x.id} ${x.name} | ${x.month || '—'} | ${d(x.p50)} | ${d(x.p90)} | ${x.allowance} d | ${x.delay == null ? 'no downtime' : x.delay ? x.delay + ' d' : '0 d — within allowance'} |`),
+    '',
+  ].join('\n');
+}
+
 // Weather records per project version in the Projects store (store.saveRecord / loadRecords / deleteRecord).
 // All three kinds are carried into the next saved version.
 //   'wx-hindcast'  { id: 1, name, importedAt, stepH, spanDays, from, to, gaps, monthly: { [actId]: [12 × 0–1 | null] } }

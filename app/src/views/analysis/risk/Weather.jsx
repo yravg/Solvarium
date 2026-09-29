@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { RiskStyle, riskState, dayDate, pctS } from './common.jsx';
+import { RiskStyle, riskState, dayDate, pctS, download } from './common.jsx';
 import { riskCaption } from './Results.jsx';
 import { parseHindcastSeries } from '../../../analysis/risk/exposure.js';
-import { weatherStore, monthlyWorkability, waitingTime, weatherDelays } from '../../../analysis/risk/weather.js';
+import { weatherStore, monthlyWorkability, waitingTime, weatherDelays, weatherReportMd } from '../../../analysis/risk/weather.js';
 import { baseOf, records } from '../../../analysis/timecost/model.js';
 import { tr } from '../../../i18n/index.js';
 
@@ -161,10 +161,15 @@ function Delays({ ctx, W, ops, h }) {
   });
   const d = weatherDelays(ctx.project, rows.filter(r => r.down).map(r => ({ actId: r.o.act.id, allowanceD: r.allowanceD, downtimeD: r.down })), basis);
   const setAllowance = (id, v) => { const r = W.ws.saveAllowance({ actId: id, allowanceD: v === '' ? 0 : +v, basis }); if (r.error) ctx.toast(tr('risk.wx_err_allowance')); else W.commit(); };
+  const report = () => download('weather-report-' + String(ctx.meta.name || 'project').replace(/\W+/g, '-') + '.md', weatherReportMd({
+    name: ctx.meta.name, rev: ctx.meta.rev, dataDate: ctx.meta.dataDate, hindcast: h, basis,
+    rows: rows.map(r => { const x = d.find(y => y.actId === r.o.act.id); return { id: r.o.act.id, name: r.o.act.name, month: r.month == null ? null : MONTHS[r.month], p50: r.down && r.down.p50, p90: r.down && r.down.p90, allowance: r.allowanceD, delay: x ? x.delay : null }; }),
+  }), 'text/markdown');
   const G = { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 48px 64px 64px 70px minmax(150px, 190px) 110px', columnGap: 8, alignItems: 'center', padding: '0 14px' };
   return (
     <div className="panel" style={{ overflow: 'hidden' }} data-testid="wx-delays">
       <div className="hd"><span className="lbl">{tr('risk.wx_allowance_and_delay')}</span><span className="cap">{tr('risk.wx_delay_caption')}</span><div style={{ flexGrow: 1 }} />
+        <button type="button" className="btn ghost sm" onClick={report} data-testid="wx-report-md">{tr('risk.wx_report_md')}</button>
         <div className="seg cream" data-testid="wx-basis"><button type="button" className={basis === 'p50' ? 'on' : ''} onClick={() => ctx.setAn('risk', { wxBasis: 'p50' })}>P50</button><button type="button" className={basis === 'p90' ? 'on' : ''} onClick={() => ctx.setAn('risk', { wxBasis: 'p90' })}>P90</button></div></div>
       <div className="th" style={G}><span className="lbl">{tr('risk.wx_operation')}</span><span className="lbl">{tr('risk.wx_start')}</span><span className="lbl">{tr('risk.wx_down_p50')}</span><span className="lbl">{tr('risk.wx_down_p90')}</span><span className="lbl">{tr('risk.wx_allowance_d')}</span><span className="lbl">{tr('risk.wx_delay', { basis: basis.toUpperCase() })}</span><span /></div>
       {rows.map(r => {

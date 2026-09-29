@@ -195,7 +195,56 @@ export const SECTIONS = {
     const t = await pg.locator('[data-testid="tc-crash"]').innerText();
     ok(await rows.count() === 0 && /No cost:/.test(t) && /0 projected/.test(t), 'no cost data: no steps and a plain reason');
   },
+
+  // T-50-12: weather windows — empty state, hindcast import, simulate, Markdown report, propose, accept
+  async weather(pg, ok) {
+    await demoVersions(pg, 1);
+    await sub(pg, 'Risk', 'weather');
+    const W = pg.locator('[data-testid="risk-weather-windows"]');
+    ok(/Import hindcast data \(CSV\) to simulate weather windows/.test(await W.innerText()) && !(await pg.isVisible('[data-testid="wx-delays"]')), 'empty state: import prompt and no downtime figures');
+    await W.locator('input[placeholder="Activity ID"]').fill('J2');
+    await W.locator('button:text-is("Add operation")').click();
+    await pg.click('[data-testid="wx-empty"] button');
+    await pg.setInputFiles('[data-testid="wx-import-dialog"] input[type=file]', { name: 'hindcast.csv', mimeType: 'text/csv', buffer: Buffer.from(hindcastCsv()) });
+    await pg.waitForSelector('[data-testid="wx-import-preview"]');
+    await pg.click('button:text-is("Use this hindcast")');
+    const strip = pg.locator('[data-testid="wx-limit-row"] [data-testid="wx-strip"]');
+    await strip.waitFor();
+    const strip0 = await strip.innerText();
+    ok(/2022-01-01 → 2023-12-31/.test(await W.innerText()) && (strip0.match(/\d+/g) || []).length === 12, 'hindcast imported: 12-month workability strip');
+    const row = pg.locator('[data-testid="wx-delay-row"]').first(), row0 = await row.innerText();
+    const [p50, p90] = (row0.match(/([\d.]+) d/g) || []).map(parseFloat);
+    const delay = +((await row.locator('[data-testid="wx-delay-days"]').innerText()).match(/\d+/) || [])[0];
+    ok(p50 > 0 && p90 >= p50 && delay === Math.ceil(p90), 'J2 in July: downtime P50 ' + p50 + ' d, P90 ' + p90 + ' d, delay ' + delay + ' d over a 0 d allowance');
+    await pg.locator('[data-testid="wx-limit-row"] input[aria-label="J2 alpha"]').fill('0.5');
+    await pg.locator('[data-testid="wx-limit-row"] input[aria-label="J2 alpha"]').press('Tab');
+    await pg.waitForFunction(([sel, was]) => document.querySelector(sel).innerText !== was, ['[data-testid="wx-limit-row"] [data-testid="wx-strip"]', strip0], { timeout: 1000 }).catch(() => {});
+    ok(await strip.innerText() !== strip0, 'a lower alpha updates the strip within a second');
+    const [md] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="wx-report-md"]')]);
+    const mdTxt = await readDownload(md);
+    const d1 = ((await row.locator('[data-testid="wx-delay-days"]').innerText()).match(/\d+/) || [])[0];
+    ok(/^# Weather windows report/.test(mdTxt) && /\*\*Revision:\*\* Update 1/.test(mdTxt) && mdTxt.includes('| J2 Job 2 | Jul |') && mdTxt.includes('| ' + d1 + ' d |'), 'Markdown report carries the revision and the J2 row (' + d1 + ' d) as on screen');
+    const csv0 = await scheduleCsv(pg);
+    await tab(pg, 'Risk');
+    await pg.click('[data-testid="wx-propose"]');
+    await pg.waitForSelector('text=/Add \\d+ d weather lag before #J2/');
+    ok(await scheduleCsv(pg) === csv0, 'Propose delay leaves the schedule as it was');
+    await pg.click('button:text-is("Accept")');
+    await pg.waitForTimeout(500);
+    ok(await scheduleCsv(pg) !== csv0, 'after Accept the schedule carries the weather lag');
+    ok(await pg.evaluate(() => /weather lag|J2/.test(localStorage['airl.updates.v1'] || '')), 'the Updates feed logs the change');
+  },
 };
+// two years of 6-hourly Hs, rough in mid-year (July workability low), Tp 8 s
+function hindcastCsv() {
+  let s = 'time,hs,tp\n';
+  const t0 = Date.UTC(2022, 0, 1);
+  for (let h = 0; h < 2 * 365 * 24; h += 6) {
+    const d = new Date(t0 + h * 3600e3), m = d.getUTCMonth();
+    s += d.toISOString().slice(0, 16) + ',' + (0.6 + 1.2 * Math.max(0, Math.cos((m - 6) / 12 * 2 * Math.PI)) + 0.6 * Math.sin(h / 37)).toFixed(2) + ',8\n';
+  }
+  return s;
+}
 // the open schedule as the export menu's CSV (activity dates and durations)
 async function scheduleCsv(pg) {
   await pg.click('[data-testid="export-toggle"]');
