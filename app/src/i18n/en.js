@@ -1227,6 +1227,7 @@ export default {
   'risk.comparison': 'Comparison',
   'risk.conditional_branches': 'Conditional branches',
   'risk.confidence_dates': 'Confidence dates',
+  'risk.export_md_hint': 'Download these results as a Markdown table',
   'risk.contingency_at_p80': 'Contingency at P80',
   'risk.contingency_at_p80_covers_cost_risk': 'Contingency ({contingency} at P80) covers cost risk only. LD exposure stays in its own line, in working days ×',
   'risk.contract': 'Contract',

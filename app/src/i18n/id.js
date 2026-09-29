@@ -1227,6 +1227,7 @@ export default {
   'risk.comparison': 'Perbandingan',
   'risk.conditional_branches': 'Cabang bersyarat',
   'risk.confidence_dates': 'Tanggal keyakinan',
+  'risk.export_md_hint': 'Unduh hasil ini sebagai tabel Markdown',
   'risk.contingency_at_p80': 'Kontinjensi pada P80',
   'risk.contingency_at_p80_covers_cost_risk': 'Kontinjensi ({contingency} pada P80) hanya menutup risiko biaya. Eksposur LD tetap di barisnya sendiri, dalam hari kerja ×',
   'risk.contract': 'Kontrak',
