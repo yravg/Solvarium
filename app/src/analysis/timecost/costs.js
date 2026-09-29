@@ -115,6 +115,25 @@ const num = (v) => (v == null || v === '' || !isFinite(+v) ? null : +v);
 const str = (v) => (v == null ? '' : String(v).trim());
 const yes = (v) => ['Y', 'YES', 'TRUE', '1'].includes(str(v).toUpperCase());
 
+// Blank-or-current cost template (T-37-08): the sheets applyTemplate reads, headed with its column names and filled
+// with the current inputs, plus an 'Activities' reference sheet (ignored on import) listing the remaining activities.
+// → [{ name, rows }] for writeXlsx; readTemplate + applyTemplate of it gives the same inputs back.
+export function templateSheets(inputs, project) {
+  const i = inputs || {}, m = i.money || {}, e = (v) => (v == null ? '' : v);
+  return [
+    { name: 'Project', rows: [['field', 'value'], ['indirect_rate_week', e(m.indirectRateWeek)], ['indirect_end_milestone', e(i.indirectEndMilestone)]] },
+    { name: 'Rates', rows: [['rsrc_short_name', 'rate_per_unit', 'exclude'], ...(i.rates || []).map(r => [r.rsrc, e(r.rate), r.exclude ? 'Y' : ''])] },
+    { name: 'Spreads', rows: [['spread_id', 'day_rate'], ...(i.spreads || []).map(r => [r.id, e(r.dayRate)])] },
+    { name: 'Spread_Tags', rows: [['spread_id', 'task_code', 'wbs_code'], ...(i.spreadTags || []).map(r => [r.spread, e(r.act), e(r.wbs)])] },
+    { name: 'LumpSums', rows: [['task_code', 'wbs_code', 'amount'], ...(i.lumpSums || []).map(r => [e(r.act), e(r.wbs), r.amount])] },
+    { name: 'WBSEstimate', rows: [['wbs_code', 'td_cost_total', 'fixed_cost', 'fixed_target_task_code'], ...(i.wbsEstimate || []).map(r => [r.wbs, r.td, r.fixed, e(r.fixedTarget)])] },
+    { name: 'Crash_Options', rows: [['option_id', 'task_code', 'label', 'mode', 'days_saved', 'total_cost', 'exclusive_group', 'min_rem_days'],
+      ...(i.crashOptions || []).map(o => [o.optionId, e(o.act), e(o.label), o.mode, o.daysSaved, o.totalCost, e(o.group), e(o.minRem)])] },
+    { name: 'Activities', rows: [['task_code', 'name', 'status', 'remaining_days'],
+      ...((project && project.activities) || []).filter(a => a.status !== 'Complete').map(a => [a.id, a.name || '', a.status || 'Not Started', a.status === 'Active' ? a.remain : a.dur])] },
+  ];
+}
+
 /** Merge a parsed template into inputs. Returns { inputs, errors, warnings, counts }. */
 export function applyTemplate(base, sheets, project) {
   const errors = [], warnings = [], inputs = { ...base, money: { ...base.money } };

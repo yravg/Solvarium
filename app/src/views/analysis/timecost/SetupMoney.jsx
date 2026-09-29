@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { solveCPM, wdBetween } from '../../../engine/engine.js';
 import { demoInputs } from '../../../analysis/timecost/demo.js';
-import { emptyInputs, readTemplate, applyTemplate, priceProject } from '../../../analysis/timecost/costs.js';
+import { emptyInputs, readTemplate, applyTemplate, priceProject, templateSheets } from '../../../analysis/timecost/costs.js';
+import { writeXlsx, download } from '../../../analysis/forensics/xlsx.js';
 import { baseOf, inputsFor, saveSetup, markSetupReviewed, idxDate, dateIdx, isoDate } from '../../../analysis/timecost/model.js';
 import { tr } from '../../../i18n/index.js';
 import { validateCrashInputs } from '../../../crash/validate.js';
@@ -109,6 +110,8 @@ export default function SetupMoney({ ctx, left = null }) {
           else if (base.demo) { edit(d => { d.contract = demoInputs().contract; return d; }); setNote(tr('timecost.imported_m040_m050_m060_eot_4_wd')); }
           else ctx.toast && ctx.toast(tr('timecost.the_contract_register_has_no_rows_yet'));
         }}>{tr('timecost.import_from_contract_register')}</button>
+        <button className="btn ghost sm" type="button" title={tr('timecost.download_template_title')} data-testid="tc-template-download"
+          onClick={() => download('cost-crash-template' + (base.projectId ? '-' + base.projectId : '') + '.xlsx', writeXlsx(templateSheets(draft, base.project)), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}>{tr('timecost.download_template')}</button>
         <button className="btn sm" type="button" onClick={() => fileRef.current && fileRef.current.click()} data-testid="tc-import-template">{tr('timecost.cost_template')}</button>
         <input ref={fileRef} type="file" accept=".xlsx" style={{ display: 'none' }} onChange={onFile} />
         <button className="btn primary sm" type="button" onClick={save} disabled={!dirty} data-testid="tc-save">{tr('timecost.save')}</button>
