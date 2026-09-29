@@ -2681,4 +2681,8 @@ export default {
   'help.open_guide': "Open the guide for this",
   'help.help': "? Help",
   'help.help_link_title': "Help centre: opens the guide for this tab",
+  'projects.pick_folder': "Pick a folder",
+  'projects.pick_folder_again': "Pick another folder",
+  'projects.pick_folder_lead': "List the P6, Excel, Spider and PSPLIB files in a folder on this computer, grouped by type, and open them in place. Nothing is uploaded.",
+  'projects.pick_folder_note': "This browser forgets the folder after a reload: pick it again.",
 };

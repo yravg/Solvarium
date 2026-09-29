@@ -136,5 +136,27 @@ console.log('audit log (T-12-05): append-only, per project, CSV');
   ok(createAuditLog({ storage }).list().length === 2, 'rows survive a reload');
 }
 
+console.log('folder picker fallback (T-07-04): a picked folder groups like the dev-server shelf');
+{
+  const { pickedLibrary, entriesFromInput, entriesFromHandle, shapeLibrary } = await import('../src/projects/libraryCats.js');
+  const paths = ['Jobs/a.xer', 'Jobs/j301_1.xer', 'plan.xlsx', 'Spider/road.json', 'bench/j30.sm', 'deck.pptx', '.DS_Store', 'Jobs/._a.xer'];
+  const input = paths.map(p => ({ webkitRelativePath: 'Picked/' + p, size: 2048, lastModified: 1 }));
+  const { dir, entries } = entriesFromInput(input);
+  ok(dir === 'Picked' && entries[0].rel === 'Jobs/a.xer' && entries[0].file === input[0], '<input webkitdirectory> paths become folder-relative, keeping the File');
+  const lib = pickedLibrary(dir, entries);
+  const cat = (n) => lib.files.find(f => f.name === n).cat;
+  ok(cat('a.xer') === 'p6' && cat('j301_1.xer') === 'psplib' && cat('plan.xlsx') === 'excel' && cat('road.json') === 'spider' && cat('j30.sm') === 'psplib' && cat('deck.pptx') === 'other', 'P6, PSPLIB, Excel, Spider and other files fall in the dev-server categories');
+  ok(lib.roots[0].hidden === 2 && lib.files.length === 6 && lib.roots[0].picked, 'dot files are counted as hidden, not listed');
+  ok(lib.files.find(f => f.name === 'a.xer').dir === 'Jobs' && lib.files.find(f => f.name === 'plan.xlsx').dir === '(top folder)', 'files group by sub-folder with the top folder label');
+  const served = shapeLibrary({ roots: [{ dir: 'C:/x/Picked' }], files: entries.filter(e => !e.rel.includes('/.') && !e.rel.startsWith('.')).map(e => ({ root: 0, rel: e.rel, size: e.size, mtime: e.mtime, cat: categorize(e.rel) })) });
+  ok(JSON.stringify(served.files.map(f => [f.name, f.dir, f.cat]).sort()) === JSON.stringify(lib.files.map(f => [f.name, f.dir, f.cat]).sort()), 'the picked folder and the dev-server listing of the same folder give the same shelf');
+  const dirH = (name, kids) => ({ kind: 'directory', name, async *values() { yield* kids; } });
+  const fileH = (name) => ({ kind: 'file', name, getFile: async () => ({ size: 10, lastModified: 2, name }) });
+  const fromHandle = await entriesFromHandle(dirH('Picked', [fileH('plan.xlsx'), dirH('Jobs', [fileH('a.xer')])]));
+  ok(fromHandle.map(e => e.rel).sort().join() === 'Jobs/a.xer,plan.xlsx' && fromHandle[0].file, 'showDirectoryPicker() handles walk to the same relative paths');
+  const src = fs.readFileSync('src/projects/ProjectsTab.jsx', 'utf8');
+  ok(src.includes('showDirectoryPicker') && src.includes('webkitdirectory') && src.includes("tr('projects.pick_folder')"), 'the shelf offers Pick a folder with both browser paths');
+}
+
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');
 process.exit(fails ? 1 : 0);

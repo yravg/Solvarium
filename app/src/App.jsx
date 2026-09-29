@@ -611,9 +611,10 @@ export default class App extends React.Component {
   // toProject also saves a My-projects copy, like Import.
   projOpenLibraryFile = async (f, toProject) => {
     try {
-      const r = await fetch('/api/library/file?' + new URLSearchParams({ root: f.root, rel: f.rel }));
-      if (!r.ok) throw new Error(f.name + ': ' + (await r.text() || r.status));
-      const err = await this.importFile(new File([await r.blob()], f.name), { toProject });
+      // A folder picked in the browser (static build) carries its File; the dev server streams the rest.
+      const r = f.file ? null : await fetch('/api/library/file?' + new URLSearchParams({ root: f.root, rel: f.rel }));
+      if (r && !r.ok) throw new Error(f.name + ': ' + (await r.text() || r.status));
+      const err = await this.importFile(f.file ? new File([f.file], f.name) : new File([await r.blob()], f.name), { toProject });
       if (err) throw new Error(err);
     } catch (err) { this.projErr(err); }
   };
