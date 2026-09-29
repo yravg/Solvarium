@@ -289,7 +289,7 @@ export default function Inputs({ ctx }) {
   for (const [id, r] of Object.entries(draft)) { const e = checkOmlp(id, r); if (e) errors[id] = e; }
   const dirty = JSON.stringify(draft) !== JSON.stringify(st.inputs);
   const unmodelled = acts.filter(a => !draft[a.id] && mlOf(a) > 0);
-  const save = () => { if (Object.keys(errors).length) { ctx.toast(Object.values(errors)[0]); return; } if (!saveInputs(ctx, draft)) { ctx.toast(tr('risk.inputs_not_saved')); return; } ctx.setAn('risk', { inputs: draft }); ctx.toast(`Saved O/ML/P for ${Object.keys(draft).length} activities`); };
+  const save = () => { if (Object.keys(errors).length) { ctx.toast(Object.values(errors)[0]); return; } if (!saveInputs(ctx, draft)) { ctx.toast(tr('risk.inputs_not_saved')); return; } ctx.toast(`Saved O/ML/P for ${Object.keys(draft).length} activities`); };
   const exportCsv = () => download(`uncertainty-template-${(ctx.meta.rev || 'rev').replace(/\s+/g, '')}.csv`,
     ['activity_id,name,duration,O,ML,P,dist,basis', ...acts.map(a => { const r = draft[a.id] || {}; return [a.id, '"' + String(a.name).replace(/"/g, "'") + '"', mlOf(a), r.o ?? '', r.ml ?? '', r.p ?? '', r.dist || '', r.basis || ''].join(','); })].join('\n'));
   const importCsv = async e => {

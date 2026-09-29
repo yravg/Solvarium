@@ -1,6 +1,8 @@
 import Rail from './Rail.jsx';
 import React from 'react';
 import sx from '../util/sx.js';
+import { useUncertainty, UncHead, UncCells, UncBar } from './DataUncertainty.jsx';
+import { tr } from '../i18n/index.js';
 
 const mono = "'IBM Plex Mono',monospace";
 const card = { background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8 };
@@ -8,7 +10,8 @@ const secLbl = { fontFamily: mono, fontSize: 10, fontWeight: 600, letterSpacing:
 const headCell = { fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: '#8A8264' };
 const cellInput = { fontSize: 11, padding: '4px 7px', borderRadius: 5, border: '1px solid #E4DAC4', background: '#FFFDF6', color: '#16261F' };
 
-export default function DataTab({ v }) {
+export default function DataTab({ v, ctx }) {
+  const u = useUncertainty(ctx);
   return (
     <div style={{ height: '100%', display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 12, padding: '12px 18px', minHeight: 0 }}>
       <Rail id="data-left" side="left" label="PROJECT" width={330}>
@@ -61,6 +64,7 @@ export default function DataTab({ v }) {
           <span style={secLbl}>ACTIVITIES</span>
           <span style={{ fontSize: 11.5, color: '#8A8264' }}>{v.dActsCaption}</span>
           <div style={{ flex: 1 }} />
+          <UncBar u={u} />
           {v.dEditable ? (
             <button onClick={v.onAddAct} className="btn sm">+ Add activity</button>
           ) : null}
@@ -69,6 +73,7 @@ export default function DataTab({ v }) {
           <span style={headCell}>ID</span>
           <span style={headCell}>NAME</span>
           <span style={{ ...headCell, textAlign: 'right' }}>DUR</span>
+          <UncHead u={u} />
           <span style={headCell}>START DATE</span>
           <span style={headCell}>FINISH DATE</span>
           <span style={headCell}>CAL</span>
@@ -79,11 +84,13 @@ export default function DataTab({ v }) {
           ))}
         </div>
         <div style={{ flex: 1, overflowY: 'auto' }}>
-          {v.dEditable ? v.dActs.map(a => (
+          {u && u.empty ? <div data-testid="unc-empty" style={{ padding: 14, fontSize: 12, color: '#5C6B60' }}>{tr('data.unc_empty')}</div> : null}
+          {v.dEditable ? v.dActs.filter(a => !u || u.show(a.id)).map(a => (
             <div key={a.id} style={sx(a.grid)}>
               <span style={{ fontFamily: mono, fontSize: 11, fontWeight: 600, color: '#5C6B60' }}>{a.id}</span>
               <input key={a.nameKey} defaultValue={a.name} onBlur={a.onName} style={{ fontFamily: "'Space Grotesk',sans-serif", fontSize: 12, padding: '4px 7px', borderRadius: 5, border: '1px solid #E4DAC4', background: '#FFFDF6', color: '#16261F' }} />
               <input key={a.durKey} defaultValue={a.dur} onBlur={a.onDur} style={{ ...cellInput, fontSize: 11.5, padding: '4px 6px', textAlign: 'right' }} />
+              <UncCells u={u} id={a.id} />
               <span style={{ fontFamily: mono, fontSize: 10, color: '#3E4B41', whiteSpace: 'nowrap' }}>{a.sd}</span>
               <span style={{ fontFamily: mono, fontSize: 10, color: '#3E4B41', whiteSpace: 'nowrap' }}>{a.fd}</span>
               <select key={a.calKey} defaultValue={a.cal} onChange={a.onCal} style={{ fontSize: 10.5, padding: '4px 3px', borderRadius: 5, border: '1px solid #E4DAC4', background: '#FFFDF6', color: '#16261F' }}>
@@ -103,11 +110,12 @@ export default function DataTab({ v }) {
           {v.dReadonly ? (
             <>
               <div style={{ padding: 14, fontSize: 12, lineHeight: 1.6, color: '#5C6B60' }}>{v.dReadonlyNote}</div>
-              {v.dActsRo.map(a => (
+              {v.dActsRo.filter(a => !u || u.show(a.id)).map(a => (
                 <div key={a.id} style={sx(a.grid)}>
                   <span style={{ fontFamily: mono, fontSize: 10.5, fontWeight: 600, color: '#5C6B60' }}>{a.id}</span>
                   <span style={{ fontSize: 11.5, color: '#16261F' }}>{a.name}</span>
                   <span style={{ fontFamily: mono, fontSize: 10.5, textAlign: 'right', color: '#3E4B41' }}>{a.dur}</span>
+                  <UncCells u={u} id={a.id} />
                   <span style={{ fontFamily: mono, fontSize: 10.5, color: '#16261F', whiteSpace: 'nowrap' }}>{a.sd}</span>
                   <span style={{ fontFamily: mono, fontSize: 10.5, color: '#16261F', whiteSpace: 'nowrap' }}>{a.fd}</span>
                   <span style={{ fontFamily: mono, fontSize: 10.5, color: '#8A8264' }}>{a.cal}</span>
