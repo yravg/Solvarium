@@ -6,6 +6,7 @@ import { runGuards, findLoops, findOutOfSequence } from '../src/analysis/quality
 import { runDcma14, constraintMap, drillRows, dcmaReportHtml, dcmaMarkdown, dcmaReportCsv, drillCsv } from '../src/analysis/quality/dcma14.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 import { LIBRARY, CATEGORIES, validateDef, validateFields, SCHEME_FORMAT, evaluate, libraryByCode, DCMA_MAP, presetScheme, exportScheme, importScheme, runScheme, composite, compile, schemeMarkdown } from '../src/analysis/quality/metrics.js';
+import { failingFirst, versionDelta } from '../src/analysis/quality/metrics.js';
 import { buildRibbon, cellActs, actsCsv, ribbonOrder, ribbonCsv, ribbonMarkdown } from '../src/analysis/quality/ribbon.js';
 import { proposeCleanse, applyProposals, scoreProject } from '../src/analysis/quality/cleanse.js';
 import { BENCH, benchValues, entryOf, pct, quartilesOf, quartile, positionAll, narrative, scoreBands, loadLibrary, saveLibrary, demoLibrary, inSet, verdict, MIN_SET, exportLibrary, importLibrary, sameEntry, addOrReplace, retag } from '../src/analysis/quality/benchmark.js';
@@ -317,6 +318,15 @@ if (sec('F10 scorecard', 'scorecard')) {
   ok(h.includes('78.0') && h.includes('L3 · Defined') && h.includes('Screed drying') && h.includes('RVS-30'), 'demo renders the artboard values');
   const r = render('scorecard', ctxOf('scorecard', buildConstruction()));
   ok(r.includes('data-testid="scorecard-reading"') && (r.match(/data-testid="headline-\d+"/g) || []).length === 12 && !r.includes('RVS-30'), 'real project: 12 computed headline cards');
+}
+
+if (sec('T-27-03 score panel', 'metrics')) {
+  const rows = [['A', 'pass', 5], ['B', 'fail', 2], ['C', 'n/c', 9], ['D', 'warn', 4], ['E', 'fail', 8], ['F', 'fail', 8, false]].map(([code, result, weight, on = true]) => ({ def: { code }, result, weight, on }));
+  ok(failingFirst(rows).map(r => r.def.code).join() === 'E,B,D,A,C', 'failing-first: fail, warn, pass, then not scored; heaviest first; metrics outside the scheme left out');
+  const vd = versionDelta(78.14, 72.4);
+  ok(vd.prev === 72.4 && vd.now === 78.1 && vd.delta === 5.7 && versionDelta(70, null) === null && versionDelta(null, 60) === null, 'version comparison: delta to 0.1, none without an earlier score');
+  const h = render('metrics', ctxOf('metrics', null)), rr = render('metrics', ctxOf('metrics', buildConstruction()));
+  ok(h.includes('data-testid="score-panel"') && rr.includes('data-testid="score-failing-first"') && rr.includes('data-testid="score-band"') && rr.includes('data-testid="score-version"'), 'score panel renders on the demo and a real project');
 }
 
 if (sec('F11 ribbon', 'ribbon')) {

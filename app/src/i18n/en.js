@@ -1904,4 +1904,11 @@ export default {
   'quality.bench_delete_prompt': "Remove {label} · {rev} from the library? Its values leave every quartile.",
   'quality.bench_delete': "Remove",
   'quality.bench_edit_tags': "Edit sector and contractor tags",
+  'quality.score_panel': "Project score",
+  'quality.score_band': "Level {level} · {name}",
+  'quality.score_not_rated': "Not rated",
+  'quality.score_vs_version': "vs {rev}: {prev} → {now} ({delta})",
+  'quality.score_no_earlier_version': "No earlier saved version to compare",
+  'quality.score_weight': "weight {weight}",
+  'quality.score_more': "+{n} more",
 };
