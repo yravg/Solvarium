@@ -14,7 +14,7 @@ npm run build      # production build in dist/
 npm run test:engine  # headless engine verification (self-tests + benchmarks)
 ```
 
-The eleven suites CI runs (each must stay green):
+The fifteen suites CI runs (each must stay green; `../docs/TESTS.md` maps them):
 
 ```bash
 npm run test:engine     # engine self-tests, j30 optimum 43, j12051_2 replay 227 d
@@ -28,6 +28,10 @@ npm run test:projects   # Projects store API and versions
 npm run test:arcl       # ARCL solver contract and the MTS priority rule
 npm run test:agent-sessions  # chat sessions store, history buckets, time labels
 npm run test:shell      # predecessor text, P6 dates, next step, upload guard
+npm run test:cpm-minutes # minute-resolution CPM, calendars and P6 parity
+npm run test:server     # server schema, migrations and plan limits
+npm run test:server-auth  # API accounts, organisations, invites and roles
+npm run test:server-ai  # /api/ai proxy, encrypted keys and request limits
 ```
 
 `package.json` also holds area suites that CI does not run (`test:analysis`,
@@ -44,7 +48,7 @@ node scripts/test-io-ui.mjs         # Playwright, dev server on :33033
 They read them from `AIRL_P6_DIR` and skip any file that is missing. Those files
 are never copied into the repository. `test:spider` uses the demos committed in
 `public/uploads/spider-demo/`. CI (`../.github/workflows/test.yml`) runs the
-eleven suites and the build.
+fifteen suites and the build.
 
 `node scripts/build-singlefile.mjs ../airl-engine-singlefile.html` (after
 `npm run build`) writes a self-contained single-file build.
