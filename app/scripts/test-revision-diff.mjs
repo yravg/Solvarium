@@ -75,4 +75,8 @@ console.log('5,000-activity timing');
 }
 ok(serializeProject(base) === serializeProject(riverside()), 'the fixture revision is unchanged after every comparison');
 
+{ // T-30-11: the view's Compare button goes through the store API for two saved versions
+  const src = (await import('fs')).readFileSync(new URL('../src/views/analysis/forensics/Compare.jsx', import.meta.url), 'utf8');
+  ok(/compareVersions\(A\.cid, B\.cid, settings\)/.test(src) && /onClick=\{runCompare\}/.test(src), 'Compare Revisions view runs store.compareVersions on two saved versions (T-30-11)');
+}
 done('test:revision-diff');
