@@ -15,7 +15,10 @@ const f2 = (v) => (v == null ? '—' : v.toFixed(2));
 const pct = (v) => (v == null ? '—' : Math.round(v * 100) + '%');
 
 // one small chart over the revisions: lines (or bars) with a dashed reference and a data-date cursor
-function Chart({ title, cap, series, pts, sel, pick, refY, bars, fmt, testid }) {
+// explanation popover: native <details>, opens on click, closes on a second click
+const Help = ({ text }) => <details className="fx-help"><summary title={tr('forensics.help_what_is_this')}>?</summary><div className="fx-help-pop">{text}</div></details>;
+
+function Chart({ title, cap, series, pts, sel, pick, refY, bars, fmt, testid, help }) {
   const W = 440, H = 120, L = 34, R = 8, T = 10, B = 18, n = pts.length;
   const all = series.flatMap(s => pts.map(s.v)).concat(refY == null ? [] : [refY]).filter(v => v != null);
   let lo = Math.min(...all, bars ? 0 : Infinity), hi = Math.max(...all);
@@ -27,7 +30,7 @@ function Chart({ title, cap, series, pts, sel, pick, refY, bars, fmt, testid }) 
   const bw = Math.max(4, Math.min(22, (W - L - R) / Math.max(1, n) - 6));
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }} data-testid={testid}>
-      <div className="ph"><span className="lbl">{title}</span><span className="cap">{cap}</span></div>
+      <div className="ph"><span className="lbl">{title}</span>{help ? <Help text={help} /> : null}<span className="cap">{cap}</span></div>
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', fontFamily: "'IBM Plex Mono', monospace", fontSize: 10 }}>
         {[lo, (lo + hi) / 2, hi].map((v, k) => <g key={k}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke={GRID} /><text x={L - 4} y={y(v) + 3} textAnchor="end" fill={MUT}>{fmt(v)}</text></g>)}
         {refY != null && <line x1={L} x2={W - R} y1={y(refY)} y2={y(refY)} stroke={INK} strokeDasharray="4 3" strokeWidth="1" />}
@@ -86,11 +89,11 @@ export default function Trend({ ctx }) {
   if (!t || t.points.length < 2) return <div className="fx" data-testid="fx-trend"><div className="panel" style={{ padding: 14 }}><span className="cap">{tr('forensics.save_at_least_two_versions_of_this_3')}</span></div></div>;
   const P = t.points, sel = pick == null || pick >= P.length ? P.length - 1 : pick, s = P[sel];
   const charts = [
-    { title: tr('forensics.spi_t_and_bei'), cap: tr('forensics.earned_schedule_1_00_on_plan'), refY: 1, fmt: f2, series: [{ name: 'SPI(t)', v: p => p.spit, c: INK }, { name: 'BEI', v: p => p.bei, c: AMB, dash: '5 3' }] },
-    { title: 'CPLI', cap: tr('forensics.cpl_tf_cpl_1_00_on_the_contract_date'), refY: 1, fmt: f2, series: [{ name: 'CPLI', v: p => p.cpli, c: INK }] },
-    { title: tr('forensics.tf_on_the_finish'), cap: `${t.finishId} vs contract ${dm(t.contract)} · wd`, refY: 0, fmt: v => sgn(Math.round(v)), series: [{ name: 'TF', v: p => p.tf, c: INK }] },
-    { title: tr('forensics.forecast_finish'), cap: `vs baseline ${dm(t.blFin)} · wd`, refY: 0, fmt: v => sgn(Math.round(v)), series: [{ name: 'Δ', v: p => p.dFinish, c: UP }] },
-    { title: tr('forensics.critical_path_volatility'), cap: tr('forensics.entered_left_critical_in_either'), fmt: pct, bars: true, series: [{ name: 'volatility', v: p => p.volatility, c: '#C9BFA6' }] },
+    { title: tr('forensics.spi_t_and_bei'), cap: tr('forensics.earned_schedule_1_00_on_plan'), refY: 1, fmt: f2, help: tr('forensics.help_spit_bei'), series: [{ name: 'SPI(t)', v: p => p.spit, c: INK }, { name: 'BEI', v: p => p.bei, c: AMB, dash: '5 3' }] },
+    { title: 'CPLI', cap: tr('forensics.cpl_tf_cpl_1_00_on_the_contract_date'), refY: 1, fmt: f2, help: tr('forensics.help_cpli'), series: [{ name: 'CPLI', v: p => p.cpli, c: INK }] },
+    { title: tr('forensics.tf_on_the_finish'), cap: `${t.finishId} vs contract ${dm(t.contract)} · wd`, refY: 0, fmt: v => sgn(Math.round(v)), help: tr('forensics.help_tf'), series: [{ name: 'TF', v: p => p.tf, c: INK }] },
+    { title: tr('forensics.forecast_finish'), cap: `vs baseline ${dm(t.blFin)} · wd`, refY: 0, fmt: v => sgn(Math.round(v)), help: tr('forensics.help_forecast'), series: [{ name: 'Δ', v: p => p.dFinish, c: UP }] },
+    { title: tr('forensics.critical_path_volatility'), cap: tr('forensics.entered_left_critical_in_either'), fmt: pct, bars: true, help: tr('forensics.help_volatility'), series: [{ name: 'volatility', v: p => p.volatility, c: '#C9BFA6' }] },
   ];
   return (
     <div className="fx" data-testid="fx-trend">
