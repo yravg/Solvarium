@@ -4,7 +4,7 @@ import { useReport } from './useReport.js';
 import { PACKS, buildReport, facts, trace as traceOf, svgOf } from '../../../analysis/reports/pack.js';
 import { sourceBlock, recentExports, buildPack } from '../../../analysis/reports/manifest.js';
 import { HALFSTEP_KIND } from '../../../analysis/forensics/halfStep.js';
-import { answerAnalysis } from '../../../agent/analysisTools.js';
+import { proposalExpired, answerAnalysis } from '../../../agent/analysisTools.js';
 import { latestCutoff } from '../../../projects/store.js';
 import { narrativeStore, narrativeRecord, toNarrative, narrativeBanners } from '../../../analysis/reports/narrativeStore.js';
 import { fmtDmyHm } from '../../../analysis/reports/plan.js';
@@ -321,6 +321,8 @@ export function AgentPanel({ ctx, R }) {
   const decide = (i, verdict) => setChat(chat.map((c, k) => (k === i ? { ...c, verdict } : c)));
   const accept = async (i) => {
     const p = chat[i].a.proposal;
+    const gone = proposalExpired(p, env);
+    if (gone) { decide(i, tr('reports.proposal_expired')); return ctx.toast(gone); }
     if (p.demo || !R.real) { decide(i, 'accepted (demo · nothing written)'); return ctx.toast(tr('reports.demo_accepting_writes_a_new_revision_on')); }
     const row = ctx.store && (ctx.store.rows || []).find(r => r.id === ctx.store.openId); const c = row && latestCutoff(row);
     if (!c) return ctx.toast(tr('reports.open_a_saved_project_to_accept_the'));
@@ -333,30 +335,32 @@ export function AgentPanel({ ctx, R }) {
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0 }} data-testid="agent-panel">
       <Head label={tr('reports.agent')} cap={tr('reports.answers_cite_their_source_edits_come')} />
       <div style={{ padding: '10px 14px 8px', display: 'flex', flexDirection: 'column', gap: 8, overflow: 'auto', minHeight: 0, flexGrow: 1 }}>
-        {chat.map((c, i) => (
+        {chat.map((c, i) => { const exp = c.a.proposal && !c.verdict ? proposalExpired(c.a.proposal, env) : null; return (
           <React.Fragment key={i}>
             <div style={{ alignSelf: 'flex-end', padding: '6px 11px', borderRadius: '10px 10px 2px 10px', background: 'var(--ink)', color: 'var(--on-ink, #F2EBDD)', fontSize: 12 }}>{c.q}</div>
             {c.a.proposal ? (
               <div style={{ border: '1.5px dashed #D9482B', borderRadius: 10, background: '#FFF8EE', padding: '8px 11px', display: 'flex', flexDirection: 'column', gap: 5 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className="lbl" style={{ color: '#D9482B' }}>{tr('reports.proposal')}</span><b style={{ fontSize: 12.5 }}>{c.a.proposal.title}</b><div style={{ flexGrow: 1 }} /><Tag kind={c.verdict ? 'ok' : 'warn'} style={{ height: 18, fontSize: 9.5 }}>{c.verdict || tr('reports.nothing_changed_yet')}</Tag></div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className="lbl" style={{ color: '#D9482B' }}>{tr('reports.proposal')}</span><b style={{ fontSize: 12.5 }}>{c.a.proposal.title}</b><div style={{ flexGrow: 1 }} /><Tag kind={c.verdict && !exp ? 'ok' : 'warn'} style={{ height: 18, fontSize: 9.5 }}>{c.verdict || (exp ? tr('reports.proposal_expired') : tr('reports.nothing_changed_yet'))}</Tag></div>
                 <div className="mono" style={{ display: 'grid', gridTemplateColumns: '50px minmax(0, 1fr) 44px', gap: '2px 8px', fontSize: 10.5, color: '#3E4B41' }}>
                   {c.a.proposal.cuts.map(x => <React.Fragment key={x.id}><b>{x.id}</b><span style={{ fontFamily: 'inherit', fontSize: 11.5 }}>{x.name}</span><span style={{ textAlign: 'right' }}>−{x.wd} wd</span></React.Fragment>)}
                 </div>
                 <span style={{ fontSize: 11.5, color: '#3E4B41' }}><Parts parts={c.a.proposal.summary} />{c.a.proposal.placeholder ? <Mark>{c.a.proposal.placeholder}</Mark> : null}</span>
+                {exp ? <span data-state="expired" style={{ fontSize: 11.5, color: '#B4451F' }}>{exp}</span> : null}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   {c.a.ref ? <Ref ctx={ctx} to={c.a.ref.to}>{c.a.ref.label}</Ref> : null}<div style={{ flexGrow: 1 }} />
-                  {c.verdict ? null : <><button className="btn ghost sm" type="button" onClick={() => decide(i, 'rejected')}>{tr('reports.reject')}</button><button className="btn primary sm" type="button" onClick={() => accept(i)}>{tr('reports.accept')}</button></>}
+                  {c.verdict || exp ? null : <><button className="btn ghost sm" type="button" onClick={() => decide(i, 'rejected')}>{tr('reports.reject')}</button><button className="btn primary sm" type="button" onClick={() => accept(i)}>{tr('reports.accept')}</button></>}
                 </div>
               </div>
             ) : (
-              <div style={{ border: '1px solid #E0D6C2', borderRadius: '10px 10px 10px 2px', background: '#F6F0E2', padding: '8px 11px', display: 'flex', flexDirection: 'column', gap: 5 }}>
+              <div data-state={c.a.state} style={{ border: '1px solid ' + (c.a.state === 'parity-fail' ? '#D9482B' : '#E0D6C2'), borderRadius: '10px 10px 10px 2px', background: '#F6F0E2', padding: '8px 11px', display: 'flex', flexDirection: 'column', gap: 5 }}>
                 <span style={{ fontSize: 12.5 }}><Parts parts={c.a.text} /></span>
+                {c.a.warn ? <span style={{ fontSize: 11.5, color: '#B4451F' }}>{c.a.warn}</span> : null}
                 {c.a.meta ? <span className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{c.a.meta}</span> : null}
                 {c.a.ref ? <Ref ctx={ctx} to={c.a.ref.to}>{c.a.ref.label}</Ref> : null}
               </div>
             )}
           </React.Fragment>
-        ))}
+        ); })}
       </div>
       <form onSubmit={ask} style={{ display: 'flex', gap: 6, padding: '0 14px 12px' }}>
         <input value={q} onChange={e => setQ(e.target.value)} placeholder={tr('reports.ask_about_p80_quality_trace_a1220_crash')} data-testid="agent-ask" style={{ flexGrow: 1, minWidth: 0, height: 28, padding: '0 8px', borderRadius: 6, border: '1px solid #D8CDB8', background: '#FFFDF6', font: 'inherit', fontSize: 12 }} />
