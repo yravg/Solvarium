@@ -12,6 +12,8 @@ const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails
 const here = dirname(fileURLToPath(import.meta.url));
 const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
 const tmp = mkdtempSync(join(here, '../node_modules/.sm-help-'));
+process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
+process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
 // Vite's ?raw import → esbuild text loader.
 const raw = { name: 'raw', setup(b) { b.onResolve({ filter: /\?raw$/ }, a => ({ path: join(a.resolveDir, a.path.slice(0, -4)) })); b.onLoad({ filter: /\.md$/ }, a => ({ contents: readFileSync(a.path, 'utf8'), loader: 'text' })); } };
 // Bundle one .jsx view (React from node_modules) and server-render it.
@@ -60,6 +62,49 @@ console.log('help centre guides (T-16-01)');
   ok(guideForTab('valid') === 'dcma' && guideForTab('agent') === 'agent-templates' && guideForTab('projects') === 'import-xer' && guideForTab('reports') === null, 'a tab opens its matching guide');
   const html = await render('src/help/HelpTab.jsx', { guides: en, guide: 'airl-search', section: 'search' });
   ok(html.includes('data-testid="help-open-airl-search"') && html.includes('data-section="search"') && (html.match(/data-testid="help-guide-/g) || []).length === 6, 'the help centre opens a guide directly and lists all six in its index');
+}
+
+console.log('help links (T-16-02)');
+{
+  const { openHelp, HELP_EVENT } = await import('../src/help/open.js');
+  globalThis.window = new EventTarget();
+  const got = []; window.addEventListener(HELP_EVENT, e => got.push(e.detail));
+  openHelp('help', 'dcma#score'); openHelp();
+  ok(got.length === 2 && got[0].view === 'help' && got[0].section === 'dcma#score' && got[1].section === null, 'openHelp sends the view and guide#section to the overlay; no section = the current tab');
+  delete globalThis.window;
+  const imp = await render('src/views/ImportPanel.jsx', { s: { kind: 'SPJ', name: 'road.json', rows: [], flags: [], warnings: [] }, onClose() {} });
+  const impX = await render('src/views/ImportPanel.jsx', { s: { kind: 'XER', name: 'a.xer', rows: [], flags: [], warnings: [] }, onClose() {} });
+  ok(imp.includes('data-testid="help-dot-import-spider"') && impX.includes('data-testid="help-dot-import-xer"'), 'the import panel ? opens the guide for the imported format');
+  const hdr = await render('src/views/Header.jsx', { v: { mainTabs: [], labTabs: [], twOpen: true, objChips: [], twEffortChips: [] } });
+  ok(hdr.includes('data-testid="help-link"') && hdr.includes('data-testid="help-dot-airl-search"'), 'the header has a Help link, and the ⚙ Search popover a ? to the Search settings guide');
+  const src = readFileSync(join(here, '../src/views/ValidationTab.jsx'), 'utf8');
+  ok(/SCHEDULE HEALTH<\/span>\s*<HelpDot to="dcma#score" \/>/.test(src), 'Validation schedule health has a ? to the DCMA guide');
+}
+
+console.log('support request (T-16-03)');
+{
+  const sp = await import('../src/help/support.js');
+  const ref = sp.reference(Date.UTC(2026, 8, 30, 5), () => 0.5);
+  ok(/^SM-2609\d\d-[0-9A-Z]{4}$/.test(ref), 'reference number ' + ref);
+  const d = sp.diagnostics({ version: '1.1.0', locale: 'id', tab: 'valid', userAgent: 'UA', project: { activities: 30, resources: 6, calendars: 2 } });
+  ok(Object.keys(d).join() === 'app,locale,tab,browser,activities,resources,calendars', 'diagnostics carry versions and counts only, no names or file content');
+  const sent = [];
+  const a = await sp.sendSupport({ severity: 'blocker', email: 'a@b.c', message: 'Level hangs', includeDiagnostics: false, diag: d }, { transport: async t => sent.push(t) });
+  ok(a.ok && a.via === 'app' && sent.length === 1 && sent[0].diagnostics === null && sent[0].ref === a.ref, 'diagnostics unticked: the request goes without them and gets a reference');
+  const b = await sp.sendSupport({ severity: 'minor', message: 'x', includeDiagnostics: true, diag: d }, { transport: async t => sent.push(t) });
+  ok(JSON.stringify(sent[1].diagnostics) === JSON.stringify(d), 'diagnostics ticked: exactly the previewed fields are sent');
+  const c = await sp.sendSupport({ severity: 'major', message: 'Offline question\nmore', includeDiagnostics: true, diag: d }, { online: false });
+  ok(c.ok && c.via === 'email' && c.mailto.startsWith('mailto:' + sp.SUPPORT_EMAIL_DRAFT) && decodeURIComponent(c.mailto).includes('Reference: ' + c.ref) && decodeURIComponent(c.mailto).includes('locale: id'), 'offline: email fallback carries the reference, message and diagnostics');
+  const f = await sp.sendSupport({ severity: 'major', message: 'y' }, { transport: async () => { throw new Error('down'); } });
+  ok(f.via === 'email', 'a failed send falls back to email');
+  ok(!(await sp.sendSupport({ message: '  ' })).ok, 'an empty message is not sent');
+  const store = mem(); await sp.localOutbox(store)({ ref: 'R1' });
+  ok(JSON.parse(store.getItem(sp.OUTBOX_KEY))[0].ref === 'R1', 'the default transport keeps the request in the local outbox');
+  ok(sp.SEVERITIES.every(s => s.hours > 0) && sp.SEVERITIES[0].hours < sp.SEVERITIES[3].hours, 'each severity has a response target, blockers first');
+  const html = await render('src/help/SupportForm.jsx', { version: '1.1.0', locale: 'en', tab: 'valid', online: true });
+  ok(html.includes('data-testid="support-target"') && html.includes('data-testid="support-diag-preview"') && html.includes('app: SchedMate 1.1.0') && html.includes('data-testid="support-draft"'), 'the form shows the response target, the full diagnostics preview and the DRAFT note before sending');
+  const off = await render('src/help/SupportForm.jsx', { version: '1.1.0', locale: 'en', tab: 'valid', online: false });
+  ok(off !== html, 'offline the send button switches to email');
 }
 
 rmSync(tmp, { recursive: true, force: true });

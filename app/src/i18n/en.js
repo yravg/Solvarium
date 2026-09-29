@@ -2671,4 +2671,7 @@ export default {
   'howtab.needs': 'NEEDS',
   'howtab.logic': 'LOGIC',
   'dashboardtab.re_run': '↻ Re-run',
+  'help.open_guide': "Open the guide for this",
+  'help.help': "? Help",
+  'help.help_link_title': "Help centre: opens the guide for this tab",
 };
