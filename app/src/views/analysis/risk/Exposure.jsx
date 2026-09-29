@@ -3,7 +3,8 @@ import { RiskStyle, riskState, currentResult, fmtFinish, dayIndex, dayDate, pctS
 import { ldExposure } from '../../../analysis/timecost/costs.js';
 import { riskCaption } from './Results.jsx';
 import { RegisterPanel, Heatmap } from './Register.jsx';
-import { ldDays, ldSummary, ldHistogram, LD_BINS, weatherSummary, parseHindcast, exposureExport } from '../../../analysis/risk/exposure.js';
+import { ldDays, ldSummary, ldHistogram, LD_BINS, weatherSummary, parseHindcast, exposureExport, ratesStore, checkRate, rateRows, ratesTotalStatus } from '../../../analysis/risk/exposure.js';
+import { baseOf, records } from '../../../analysis/timecost/model.js';
 import { DEMO_LD, DEMO_STANDBY, DEMO_WEATHER, DEMO_RUN } from '../../../analysis/risk/demo.js';
 import { tr } from '../../../i18n/index.js';
 
@@ -144,6 +145,75 @@ function LdPanel({ ctx, st, res }) {
   );
 }
 
+// Rates table (T-51-02): the open Projects-store version's rate records; a project not opened from the store,
+// and the demo, keep them in memory (the demo seeded from its Project setup money, one rate confirmed).
+// ponytail: in-memory rates for unsaved projects are lost on reload; save the project as a version to keep them.
+const MEM_RATES = new Map();
+const memStore = () => { const b = new Map(); return { loadRecords: () => [...b.values()].map(r => ({ ...r })), saveRecord: (c, k, r) => (b.set(r.id, { ...r }), { ...r }), deleteRecord: (c, k, id) => b.delete(id) }; };
+function rateStoreFor(ctx) {
+  const base = baseOf(ctx);
+  if (base.cid) return ratesStore(records(), base.cid);
+  let s = MEM_RATES.get(base.projectId);
+  if (!s) {
+    s = ratesStore(memStore(), null); MEM_RATES.set(base.projectId, s);
+    if (base.demo) {
+      const m = setupMoney(ctx), put = (type, target, value) => value != null && s.saveRate({ type, target, value, currency: 'k' });
+      put('ldRate', 'M060', m.ldRate); put('ldCap', 'M060', m.ldCap); put('dayRate', 'vessel', m.vesselDayRate);
+      Object.entries(m.sectional || {}).forEach(([k, v]) => put('ldRate', k, v));
+      s.confirm('ldRate:M060', 'Demo planner', '2026-09-01');
+    }
+  }
+  return s;
+}
+const rateLabel = { ldRate: 'risk.rate_type_ld', ldCap: 'risk.rate_type_cap', dayRate: 'risk.rate_type_day' };
+const rateErr = e => (e ? (/currency/.test(e) ? tr('risk.rate_err_currency') : tr('risk.rate_err_value')) : null);
+
+function RatesTable({ ctx, st, res }) {
+  const [, bump] = useState(0);
+  const [draft, setDraft] = useState({});
+  const [by, setBy] = useState('');
+  const store = rateStoreFor(ctx), rates = store.rates();
+  const targets = [...new Set([...(ctx.isDemo ? ['M060'] : res ? res.tracked : []), ...((st.contract && st.contract.sections) || []).map(s => s.act),
+    ...rates.filter(r => r.type !== 'dayRate').map(r => r.target)].filter(Boolean))];
+  const rows = rateRows(rates, targets), total = ratesTotalStatus(rows);
+  const edit = (id, patch) => setDraft({ ...draft, [id]: { ...draft[id], ...patch } });
+  const save = r => {
+    const d = draft[r.id], out = store.saveRate({ type: r.type, target: r.target, value: d.value ?? r.rate?.value, currency: d.currency ?? r.rate?.currency ?? '' });
+    if (out.error) { ctx.toast(rateErr(out.error)); return; }
+    const { [r.id]: _, ...rest } = draft; setDraft(rest); bump(x => x + 1);
+  };
+  const badge = r => (r.status === 'confirmed' ? <span className="tag ok sm" data-status="confirmed"><span className="dot" />{tr('risk.rate_confirmed', { at: r.rate.confirmed.at, by: r.rate.confirmed.by })}</span>
+    : r.status === 'placeholder' ? <span className="tag warn sm" data-status="placeholder"><span className="dot" />{tr('risk.rate_placeholder')}</span>
+      : <span className="tag sm" data-status="none" style={{ color: '#8A8264' }}>{tr('risk.rate_none')}</span>);
+  const cols = '120px 70px 110px 70px minmax(0, 1fr) auto';
+  return (
+    <div style={{ padding: '8px 14px 0 14px' }}>
+      <div className="panel" style={{ display: 'flex', flexDirection: 'column' }} data-testid="risk-rates">
+        <div className="hd"><span className="lbl">{tr('risk.rates_title')}</span><span className="cap">{tr('risk.rates_cap')}</span><div style={{ flexGrow: 1 }} />
+          <label className="mono" style={{ fontSize: 10.5 }}>{tr('risk.rate_confirm_as')}{' '}<input className="cell" style={{ width: 120 }} value={by} placeholder={tr('risk.rate_your_name')} onChange={e => setBy(e.target.value)} data-testid="rate-by" /></label>
+          <span data-testid="rate-total">{tr('risk.rate_totals')}{' '}{total === 'confirmed' ? <span className="tag ok sm"><span className="dot" />{tr('risk.rate_confirmed_short')}</span> : <span className="tag warn sm"><span className="dot" />{tr('risk.rate_placeholder')}</span>}</span></div>
+        <div className="mono" style={{ display: 'grid', gridTemplateColumns: cols, gap: '3px 8px', alignItems: 'center', padding: '6px 14px 8px 14px', fontSize: 10.5 }}>
+          <span className="lbl">{tr('risk.rate_col_rate')}</span><span className="lbl">{tr('risk.rate_col_target')}</span><span className="lbl">{tr('risk.rate_col_value')}</span><span className="lbl">{tr('risk.rate_col_currency')}</span><span className="lbl">{tr('risk.rate_col_status')}</span><span />
+          {rows.map(r => {
+            const d = draft[r.id], value = d && d.value !== undefined ? d.value : r.rate ? r.rate.value : '', currency = d && d.currency !== undefined ? d.currency : r.rate ? r.rate.currency : '';
+            const err = d ? rateErr(checkRate({ type: r.type, target: r.target, value, currency })) : null;
+            return <React.Fragment key={r.id}>
+              <span>{tr(rateLabel[r.type])}</span><span>{r.type === 'dayRate' ? tr('risk.rate_vessel') : r.target}</span>
+              <input className={'cell mono' + (err ? ' err' : '')} aria-label={tr(rateLabel[r.type]) + ' ' + r.target} aria-invalid={!!err} value={value} placeholder={tr('risk.rate_none')} onChange={e => edit(r.id, { value: e.target.value })} data-testid={'rate-value-' + r.id} />
+              <input className={'cell mono' + (err && /currency/i.test(err) ? ' err' : '')} aria-label={tr('risk.rate_col_currency') + ' ' + r.target} value={currency} placeholder="USD" onChange={e => edit(r.id, { currency: e.target.value })} />
+              <span data-testid={'rate-status-' + r.id}>{badge(r)}{err ? <span style={{ color: '#B23A20', marginLeft: 6 }} data-testid="rate-error">{err}</span> : null}</span>
+              <span style={{ display: 'flex', gap: 4 }}>
+                {d ? <button type="button" className="btn ink sm" disabled={!!err} onClick={() => save(r)}>{tr('risk.save')}</button> : null}
+                {r.status === 'placeholder' && !d ? <button type="button" className="btn cream sm" disabled={!by.trim()} title={by.trim() ? '' : tr('risk.rate_name_needed')} onClick={() => { const o = store.confirm(r.id, by.trim()); if (o.error) ctx.toast(o.error); bump(x => x + 1); }} data-testid={'rate-confirm-' + r.id}>{tr('risk.rate_confirm')}</button> : null}
+              </span>
+            </React.Fragment>;
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Standby({ ctx, st, res }) {
   const W = weatherSummary(res);
   const demo = !res && ctx.isDemo;
@@ -238,6 +308,7 @@ export default function Exposure({ ctx }) {
       <RiskStyle />
       <Basis ctx={ctx} st={st} res={res} onEdit={() => setEdit(!edit)} />
       {edit ? <ContractEditor ctx={ctx} st={st} onClose={() => setEdit(false)} /> : null}
+      <RatesTable ctx={ctx} st={st} res={res} />
       <div style={{ display: 'grid', gridTemplateColumns: '540px minmax(0, 1fr) minmax(0, 1fr)', gridTemplateRows: '356px minmax(0, 1fr)', gap: 10, padding: '10px 14px 12px 14px', flexGrow: 1, minHeight: 0 }}>
         <div style={{ gridColumn: '1 / 4', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 360px', gap: 10, minHeight: 0 }}>
           <RegisterPanel ctx={ctx} st={st} />

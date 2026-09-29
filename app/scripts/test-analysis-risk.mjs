@@ -344,6 +344,18 @@ console.log('F29/F30 exposure');
   ok(exHtml.includes('allowance treatment · included in programme'), 'Exposure: results state the allowance treatment');
   const exReal = txt(M.renderToString(M.createElement(M.RISK.exposure, { ctx: mkCtx('exposure', { risk: { result: expRun } }, P, 'custom') })));
   ok(exReal.includes('LD exposure refused') && /Missing input: (<b>)?hindcast dataset/.test(exReal), 'Exposure on a real project without contract or hindcast refuses and names the input');
+  { // T-51-02 Rates table
+    const conf = { id: 'ldRate:M1', type: 'ldRate', target: 'M1', value: 10000, currency: 'USD', confirmed: { by: 'R. Owner', at: '2026-09-01' } };
+    const cap = { id: 'ldCap:M1', type: 'ldCap', target: 'M1', value: 500000, currency: 'USD', confirmed: null };
+    const rr = X.rateRows([conf, cap], ['M1', 'M2']);
+    ok(rr.map(r => r.id + '=' + r.status).join(' ') === 'ldRate:M1=confirmed ldCap:M1=placeholder ldRate:M2=none dayRate:vessel=none', 'rates rows: LD rate per milestone, cap on the first, vessel day rate; each confirmed, placeholder or none');
+    ok(X.ratesTotalStatus(rr) === 'placeholder' && X.ratesTotalStatus(X.rateRows([conf], ['M1'])) === 'confirmed' && X.ratesTotalStatus(X.rateRows([], ['M1'])) === 'none', 'a total from even one unconfirmed rate stays placeholder; all confirmed → confirmed');
+    const dm = txt(M.renderToString(M.createElement(M.RISK.exposure, { ctx: mkCtx('exposure', {}) })));
+    ok(dm.includes('data-testid="risk-rates"') && dm.includes('Confirmed 2026-09-01 · Demo planner') && /data-status="placeholder"/.test(dm) && /data-testid="rate-total">[^<]*<span class="tag warn sm">/.test(dm), 'Rates table (demo): confirmed rate shows date and name, the rest amber Placeholder, and the total stays Placeholder');
+    ok(((dm.match(/<button[^>]*rate-confirm-ldCap:M060[^>]*>/) || [''])[0]).includes('disabled'),'Confirm needs a name first (button disabled until "Confirming as" is filled)');
+    const nr = txt(M.renderToString(M.createElement(M.RISK.exposure, { ctx: mkCtx('exposure', { risk: { result: expRun, contract: { contractDate: '', eotWd: 0, ldDate: '2030-01-01', sections: [{ name: 'S1', act: 'A3', ldDate: '2030-01-01' }], capDays: null } } }, P, 'custom') })));
+    ok(nr.includes('data-testid="rate-status-ldRate:A3"') && (nr.match(/data-status="none"/g) || []).length >= 3 && nr.includes('No rate set') && !nr.includes('data-status="confirmed"'), 'Rates table (real project, no rates): every milestone row reads "No rate set", not 0');
+  }
 }
 
 console.log('F45 cost risk and JCL');
