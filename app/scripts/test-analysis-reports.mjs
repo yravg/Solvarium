@@ -7,6 +7,9 @@ import { generateDemoInputs, inputsFor, inputLabel, DEMO_TAG, SETUP_TAG } from '
 import { RIVERSIDE } from '../src/analysis/demo/riverside.js';
 import { portfolioRow, scoreSubmission, deficiencyCsv, proposalsFromCsv, applyProposals, returnTemplateCsv, pctOf, sortRows } from '../src/analysis/reports/portfolio.js';
 import { runDcma } from '../src/agent/dcma.js';
+import { readFileSync } from 'node:fs';
+import { VERSION, stamp, facts, traced, narrative, trace, execHtml, dcmaMd, workbook, simFacts, riskHtml, crashLeastCost } from '../src/analysis/reports/pack.js';
+import { unzipSync, strFromU8 } from 'fflate';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -111,5 +114,36 @@ const acc = applyProposals(cp, [props[0]], 10);
 ok(acc.activities.find(a => a.id === work[0].id).status === 'Complete' && pctOf(acc.activities.find(a => a.id === work[1].id)) === 0, 'accept writes only the selected proposal');
 ok(E.solveCPM(acc).ok, 'accepted revision solves');
 
+console.log('F37 report pack');
+ok(VERSION === 'SchedMate ' + JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version, 'footer version matches package.json');
+const meta = { name: 'Riv', rev: 'Update 2', dataDate: '15/10/2024 08:00', startDate: '2024-07-01' };
+const stm = stamp(meta, { state: 'passed', mismatches: 0 }, T(2026, 9, 29, 10, 12));
+ok(stm.parity === 'passed · 0 mismatches' && stm.generated === '29/09/2026 10:12' && stamp(meta, { state: 'failed' }).parityOk === false, 'footer stamp: revision, data date, parity, version, generated');
+const Fp = facts(E, p2, '2024-07-01', { project: E.datasets.construction(), label: 'Update 1' });
+ok(Fp.ok && Fp.slipWd > 0 && Fp.score >= 0, 'facts: score ' + Fp.score + ' and slip ' + Fp.slipWd + ' wd since previous revision');
+const nar = narrative(p2, meta, Fp, null);
+ok(nar.sections.map(s => s.label).join() === 'Quality,Progress and slip,Risk,Benchmark' && nar.sections.every(s => s.lines.every(l => l.text && l.cite)), 'narrative: 4 sections, every sentence cited');
+ok(/not run/.test(nar.sections[2].lines[0].cite), 'no simulation: risk cited as not run, no P-dates');
+const html = execHtml(nar, traced(p2, Fp, null), stm, 'Client PM');
+ok(/Update 2/.test(html) && /SchedMate 1/.test(html) && /parity passed/.test(html) && /For: Client PM/.test(html), 'executive summary HTML carries the footer stamp and recipient');
+ok(/Update 2 · DD 15\/10\/2024/.test(dcmaMd(p2, Fp, stm)), 'DCMA markdown ends with the stamp');
+const wb = unzipSync(workbook(p2, Fp, stm));
+ok(Object.keys(wb).filter(k => /worksheets\/sheet/.test(k)).length === 6 && /Update 2/.test(strFromU8(wb['xl/worksheets/sheet1.xml'])), 'workbook: summary + 4 category sheets + activities');
+ok(riskHtml(p2, meta, null, stm) === null, 'risk package refused without a simulation');
+
+console.log('F38 trace');
+const fakeSim = simFacts({ ok: true, finish: [[100, 110, 120, 130, 140]], crit: { A25: 0.8, A29: 0.4 }, iterations: 5, seed: 42 }, '2024-07-01');
+ok(fakeSim.p80 === '07/11/2024' && fakeSim.crit[0][0] === 'A25', 'P80 from the simulation finish distribution: ' + fakeSim.p80);
+const tr = trace(p2, meta, Fp, fakeSim, 'A25');
+ok(tr && tr.lines.length === 3 && tr.slipWd != null && Math.abs(tr.share - 0.8 / 1.2) < 1e-9 && /rank 1 of 2/.test(tr.lines[2].text), 'trace: checks, slip, criticality share and rank');
+const top = traced(p2, Fp, fakeSim);
+ok(top.length === 3 && top.every(r => 'checks' in r && 'share' in r), 'top traced activities');
+
+console.log('F39 crash');
+const cp0 = E.datasets.construction(); const b0 = E.solveCPM(cp0);
+const slopes = cp0.activities.filter(a => a.dur > 2).map((a, i) => ({ id: a.id, maxCutWd: 2, slope: 1 + (i % 5) }));
+const cr = crashLeastCost(E, cp0, slopes, 4);
+ok(cr.ok && cr.after < cr.before && cr.steps.length <= 4 && cr.cuts.reduce((s, c) => s + c.wd, 0) === cr.steps.length, 'crash shortens the finish in least-cost steps (' + cr.before + ' to ' + cr.after + ', cost ' + cr.cost + ')');
+ok(E.solveCPM(cp0).makespan === b0.makespan, 'crash proposal leaves the project unchanged');
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
