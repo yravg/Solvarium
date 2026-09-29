@@ -94,5 +94,16 @@ console.log('T-35-03 S-curve count / cost basis');
   ok(tc.points[1].plannedCost === tc.curve.filter(c => c.t <= tc.points[1].at).reduce((m, c) => c.c, 0), 'planned cost = baseline cost curve at the data date');
 }
 
+console.log('T-35-10 trend report .md');
+{
+  const ts = TR.trendSeries([R1, R2], '2024-12-31'), md = TR.trendMd(ts, 'Trend report · Riverside');
+  const lines = md.split('\n'), p1 = ts.points[1];
+  ok(lines[0] === '# Trend report · Riverside' && md.includes('contract date 2024-12-31') && md.includes('## Per version'), 'title, baseline and contract line, per-version section');
+  ok(lines.some(l => l.startsWith('| rev 02 | ' + p1.dd + ' |') && l.includes(p1.finish) && l.includes(p1.bei == null ? '—' : p1.bei.toFixed(2))), 'rev 02 row carries data date, BEI and forecast finish as on screen');
+  ok(md.includes('## Float bands') && md.includes('| rev 02 | ' + p1.bands.join(' | ') + ' |'), 'float band counts per version');
+  ok(md.includes('## Float losers, rev 02 vs rev 01') && p1.losers.every(x => md.includes('| ' + x.id + ' |')) && md.includes('## Critical path changes'), 'latest version: critical path changes and every float loser');
+  ok(!TR.trendMd(TR.trendSeries([R1])).includes('## Float losers'), 'one version: no comparison sections');
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);

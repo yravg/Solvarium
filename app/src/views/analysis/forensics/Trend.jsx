@@ -2,11 +2,12 @@ import React, { useMemo, useState } from 'react';
 import './forensics.css';
 import { usePrepped, projectKey } from './useRevisions.js';
 import { fxCaption } from './Compare.jsx';
-import { trendSeries, FLOAT_BANDS } from '../../../analysis/forensics/trend.js';
+import { trendSeries, trendMd, FLOAT_BANDS } from '../../../analysis/forensics/trend.js';
 import { MIP_WINDOW } from '../../../analysis/forensics/windows.js';
 import { loadRegister, contractSelector } from '../../../analysis/forensics/eot.js';
 import { finishActivity, dm, dmy, sgn } from '../../../analysis/forensics/rev.js';
 import { TREND } from '../../../analysis/forensics/demo.js';
+import { download } from '../../../analysis/forensics/xlsx.js';
 import { tr } from '../../../i18n/index.js';
 
 // F17 · trend and forecasting across revisions. No artboard of its own: built from the Windows/Compare panel language.
@@ -145,6 +146,7 @@ export default function Trend({ ctx }) {
         <span className="cap">{tr('forensics.revisions_baseline_contract', { length: P.length, baseline: t.baseline, v2: dmy(t.contract), v3: t.contractFromRegister ? tr('forensics.eot_register') : tr('forensics.no_register_entry_for_baseline_finish', { finishId: t.finishId }) })}</span>
         <div style={{ flexGrow: 1 }} />
         <span className="mono" style={{ fontSize: 10, color: MUT }}>{tr('forensics.click_any_point_to_move_the_data_date')}</span>
+        <button className="btn ghost sm" type="button" data-testid="fx-trend-md" onClick={() => { const nm = (ctx.meta && ctx.meta.name) || 'project'; download(nm.replace(/[^\w-]+/g, '_') + '_trend.md', trendMd(t, 'Trend report · ' + nm), 'text/markdown'); }}>{tr('forensics.save_md')}</button>
       </div>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }} data-testid="fx-trend-tiles">
         {[

@@ -10,6 +10,7 @@
 //   float losers = activities whose total float fell most since the previous revision (matched through renumbers)
 import { prep, finishIso, dataDateIso, tfWd, wdDiff, finishActivity, isLOE, isDone, daysBetweenIso } from './rev.js';
 import { matchActivities } from './diff.js';
+import { rowsMd } from './xlsx.js';
 
 // total float bands in working days: negative, zero, 1–10, 11–20, 21–44, over 44 (DCMA high float)
 export const FLOAT_BANDS = [
@@ -92,4 +93,26 @@ export function versionSnapshot(store, cid, rev, { fresh = false } = {}) {
   if (have) return have;
   const s = trendSnapshot(rev);
   try { return store.saveRecord(cid, SNAPSHOT_KIND, s); } catch { return s; }
+}
+
+// T-35-10 · Markdown trend report of a trendSeries result: one row per version, float bands, and the latest
+// version's critical path changes and float losers. English, like the other forensic exports.
+export function trendMd(t, title = 'Trend report') {
+  const f2 = (v) => (v == null ? '—' : v.toFixed(2)), s = (v) => (v == null ? '—' : v > 0 ? '+' + v : String(v));
+  const P = t.points, last = P[P.length - 1];
+  const out = [`# ${title}`, '',
+    `Baseline ${t.baseline} (finish ${t.blFin}) · contract date ${t.contract || 'not set'} · ${P.length} versions · ${t.basis}`, '',
+    '## Per version', '',
+    rowsMd([['Version', 'Data date', 'Planned', 'Actual', 'BEI', 'SPI(t)', 'CPLI', 'TF (wd)', 'Forecast finish', 'Δ finish (wd)', 'Critical', 'Volatility'],
+      ...P.map(p => [p.label, p.dd, p.planned, p.actual, f2(p.bei), f2(p.spit), f2(p.cpli), s(p.tf), p.finish, s(p.dFinish), p.critical, p.volatility == null ? '—' : Math.round(p.volatility * 100) + '%'])])];
+  if (last.bands) out.push('## Float bands (open activities, TF in wd)', '', rowsMd([['Version', ...FLOAT_BANDS.map(b => b.label)], ...P.map(p => [p.label, ...p.bands])]));
+  if (P.length > 1) {
+    const prev = P[P.length - 2];
+    out.push(`## Critical path changes, ${last.label} vs ${prev.label}`, '');
+    out.push(!(last.entered || []).length && !(last.left || []).length ? 'No activity entered or left the critical path.\n'
+      : rowsMd([['Change', 'Activity', 'Name'], ...(last.entered || []).map(x => ['entered', x.id, x.name]), ...(last.left || []).map(x => ['left', x.id, x.name])]));
+    if (last.losers) out.push(`## Float losers, ${last.label} vs ${prev.label}`, '', !last.losers.length ? 'No activity lost float.\n'
+      : rowsMd([['Activity', 'Name', 'TF before', 'TF after', 'Lost'], ...last.losers.map(x => [x.id, x.name, x.from, x.to, x.loss])]));
+  }
+  return out.join('\n');
 }
