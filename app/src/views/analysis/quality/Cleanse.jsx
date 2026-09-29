@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import './quality.css';
 import { CLEANSE } from '../../../analysis/quality/demo.js';
 import { runGuards } from '../../../analysis/quality/integrity.js';
-import { RULES, proposeCleanse, applyProposals, scoreProject, gainsOf, worse, logCsv } from '../../../analysis/quality/cleanse.js';
+import { RULES, proposeCleanse, applyProposals, scoreProject, gainsOf, worse, logCsv, sourceKey } from '../../../analysis/quality/cleanse.js';
 import { download } from '../../../analysis/quality/xlsx.js';
 import { serializeProject, latestCutoff } from '../../../projects/store.js';
 import { forgetRevisions } from '../forensics/useRevisions.js';
@@ -28,7 +28,10 @@ export default function Cleanse({ ctx }) {
   const [runN, setRunN] = useState(0);
   const off = new Set(bag.off || []);
   const decisions = ctx.isDemo ? local || CLEANSE.decisions : bag.decisions || {};
-  const put = patch => (ctx.isDemo ? null : ctx.setAn('quality', { cleanse: { ...bag, ...patch } }));
+  const src = ctx.isDemo || !ctx.project ? null : sourceKey(ctx.project, ctx.meta.rev);
+  // decisions keep the fingerprint they were first made on; a fresh set (or Re-run) takes the current one
+  const put = patch => (ctx.isDemo ? null : ctx.setAn('quality', { cleanse: { ...bag, src: Object.keys(decisions).length ? bag.src || src : src, ...patch } }));
+  const stale = !!(src && bag.src && bag.src !== src && Object.keys(decisions).length);
   const scheme = schemeOf(ctx);
   const T = thresholdsOf(ctx.project);
 
@@ -84,6 +87,7 @@ export default function Cleanse({ ctx }) {
   // A saved project gets the draft as a new version in the Projects store; an unsaved file downloads it.
   const writeDraft = async () => {
     if (ctx.isDemo) return ctx.toast(tr('quality.demo_project_drafts_write_on_your_own'));
+    if (stale) return ctx.toast(tr('quality.cleanse_stale_title'));
     if (!accepted.length) return ctx.toast(tr('quality.nothing_accepted_no_revision_is_written'));
     const { project } = applyProposals(ctx.project, accepted);
     const row = ctx.store && (ctx.store.rows || []).find(r => r.id === ctx.store.openId), c = row && latestCutoff(row);
@@ -102,6 +106,12 @@ export default function Cleanse({ ctx }) {
 
   return (
     <div className="anq" data-testid="cleanse-screen" style={{ display: 'grid', gridTemplateColumns: '392px minmax(0, 1fr) 372px', gap: 10, minHeight: 0 }}>
+      {stale ? (
+        <div className="panel" style={{ gridColumn: '1 / -1', padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 10, fontSize: 12, color: '#5C6B60', borderColor: '#C88A2D' }} data-testid="cleanse-stale">
+          <b style={{ color: '#9A5B12' }}>{tr('quality.cleanse_stale_title')}</b><span>{tr('quality.cleanse_stale_body', { n: Object.keys(decisions).length })}</span><div style={{ flexGrow: 1 }} />
+          <button className="btn ink sm" type="button" onClick={() => { put({ decisions: {}, src }); setRunN(n => n + 1); }}>{tr('quality.cleanse_stale_rerun')}</button>
+        </div>
+      ) : null}
       <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
         <div className="ph"><span className="lbl">{tr('quality.cleanse_rules')}</span><span style={{ fontSize: 11.5, color: '#8A8264' }}>{tr('quality.on_rules', { v0: base.demo ? base.src : base.rev, length: RULES.length })}</span><div style={{ flexGrow: 1 }} />
           <button className="btn ink sm" type="button" onClick={() => { setRunN(n => n + 1); ctx.toast(ctx.isDemo ? tr('quality.demo_project_cleanse_runs_on_your_own') : tr('quality.cleanse_re_run_proposals', { length: base.props.length })); }}>{tr('quality.run_cleanse')}</button></div>
