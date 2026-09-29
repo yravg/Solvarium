@@ -126,3 +126,36 @@ export function applyProposals(project, proposals, dataDate = project.dataDate |
   return { ...project, activities: acts };
 }
 export const acceptNote = (proposals, at) => 'Progress accepted ' + at + ': ' + proposals.map(p => `${p.id} ${p.now}→${p.prop}%`).join(', ');
+
+// ---------- F35 submittal records (localStorage, beside the Projects store) ----------
+// airl.submittals.v1      { [projKey]: [submittal, …] } newest first, SUBMITTAL_CAP kept per project
+//   submittal   { id, rev, file, scheme, received, score, categories, disposition, deciding, res }
+//               res = scoreSubmission() output; res.deficiencies is the deficiency record list:
+//   deficiency  { check, status 'fail'|'warn', message, threshold, value, ids (≤ 10), more, hardStop }
+// airl.submittal-gates.v1 { [projKey]: gate rule set } — gate rule set { name, minScore 0–100,
+//               hardStops: [{ check, label }], categoryMin: { logic|float|durations|resources: 0–100 } }
+export const SUBMITTAL_KEY = 'airl.submittals.v1', GATES_KEY = 'airl.submittal-gates.v1', SUBMITTAL_CAP = 30;
+export function checkGates(g) {
+  if (!g || !g.name || !String(g.name).trim()) return 'the rule set needs a name';
+  if (!(g.minScore >= 0 && g.minScore <= 100)) return 'minimum score must be 0 to 100';
+  const bad = (g.hardStops || []).find(h => !Object.values(CATEGORIES).flat().includes(h.check));
+  if (bad) return `unknown hard-stop check: ${bad.check}`;
+  const cat = Object.entries(g.categoryMin || {}).find(([k, v]) => !(k in CATEGORIES) || !(v >= 0 && v <= 100));
+  return cat ? `category minimum for ${cat[0]} must be a known category, 0 to 100` : null;
+}
+export function submittalRecord({ rev, file = null, scheme, received, res }) {
+  return { id: 'SUB' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), rev, file, scheme: scheme || DEFAULT_GATES.name, received,
+    score: res.score, categories: res.categories, disposition: res.disposition, deciding: res.deciding, res };
+}
+export function submittalStore(storage = globalThis.localStorage) {
+  const read = k => { try { return JSON.parse(storage.getItem(k) || '{}'); } catch { return {}; } };
+  const write = (k, v) => { try { storage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+  return {
+    all: () => read(SUBMITTAL_KEY),
+    list: p => read(SUBMITTAL_KEY)[p] || [],
+    add(p, rec) { const all = read(SUBMITTAL_KEY); all[p] = [rec, ...(all[p] || [])].slice(0, SUBMITTAL_CAP); return write(SUBMITTAL_KEY, all) ? all : null; },
+    gates: p => read(GATES_KEY)[p] || DEFAULT_GATES,
+    // → { ok: true } or { error } naming the problem; nothing is stored on an error
+    saveGates(p, g) { const e = checkGates(g); if (e) return { error: e }; const all = read(GATES_KEY); all[p] = g; return write(GATES_KEY, all) ? { ok: true } : { error: 'browser storage is full or blocked' }; },
+  };
+}
