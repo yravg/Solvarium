@@ -1839,4 +1839,11 @@ export default {
   'timecost.y_added_direct_cost_not_priced': ' · y = added direct cost (not priced)',
   'shell.ext_csv': '.csv',
   'shell.ext_md': '.md',
+  'nav.parity': 'Parity',
+  'nav.parity_passed': 'Passed',
+  'nav.parity_failed': 'Failed · {n} mismatches',
+  'nav.parity_loop': 'Failed · logic loop',
+  'nav.parity_stale': 'Stale',
+  'nav.parity_not_checked': 'Not checked',
+  'nav.parity_na': 'Not applicable',
 };
