@@ -1,9 +1,12 @@
 // F38 narrative + trace: slip attribution totals, exposure share, records, determinism, engine unchanged.
 // Usage: node scripts/test-analysis-narrative.mjs
 import * as E from '../src/engine/engine.js';
+import { createStore } from '../src/projects/store.js';
+import { narrativeRecord, toNarrative, checkNarrative, citation, narrativeStore, NARRATIVE_KIND } from '../src/analysis/reports/narrativeStore.js';
 import { facts, traced, trace, narrative, slipAttribution, simFacts, exposureShare } from '../src/analysis/reports/pack.js';
 
 let fails = 0;
+const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 const START = '2024-07-01';
 const meta = { name: 'Riv', rev: 'Update 2', dataDate: '15/10/2024 08:00', startDate: START };
@@ -47,6 +50,26 @@ ok(exposureShare(null) === null, 'no simulation → no share (shown "not run")')
 const nr = narrative(p2, meta, F, s1).sections[2].lines.find(l => /^Exposure/.test(l.cite));
 const tA29 = trace(p2, meta, F, s1, 'A29');
 ok(nr && nr.text.includes('A29 carries ' + Math.round(tA29.share * 100) + '%') && /Monte Carlo \+ cost/.test(nr.cite), 'narrative exposure line matches the trace share (' + Math.round(tA29.share * 100) + '%)');
+
+console.log('T-60-04 narrative record schema');
+const cit = citation('Slip attribution · Update 1→2', '2026-09-29T10:00:00Z');
+ok(cit.module === 'Slip attribution' && cit.rev === 'Update 1→2' && cit.ranAt === '2026-09-29T10:00:00Z', 'citation: module, revision, time it ran');
+const nar2 = narrative(p2, meta, F, s1);
+const rec = narrativeRecord(nar2, { cid: 'c1', rev: meta.rev, now: '2026-09-29T10:05:00Z', ranAt: { Risk: '2026-09-29T09:00:00Z' } });
+ok(checkNarrative(rec) === null && rec.status === 'draft' && rec.findings.length === nar2.sections.reduce((s, x) => s + x.lines.length, 0), 'record: draft, one finding per cited sentence (' + rec.findings.length + ')');
+ok(rec.findings.every(f => f.citation.module && f.citation.rev) && rec.findings.find(f => f.citation.module === 'Risk').citation.ranAt === '2026-09-29T09:00:00Z', 'every finding carries its citation; ran-at time from the collector');
+ok(rec.findings.some(f => f.activityIds.includes('A29')), 'activity IDs picked out of the finding text');
+ok(JSON.stringify(toNarrative(rec)) === JSON.stringify({ title: nar2.title, sections: nar2.sections.map(s => ({ label: s.label, lines: s.lines.map(l => ({ text: l.text, cite: l.cite })) })) }), 'record → narrative round-trips the text and citations');
+ok(/no citation/.test(checkNarrative({ ...rec, findings: [{ ...rec.findings[0], citation: { module: '' } }] })) && /status/.test(checkNarrative({ ...rec, status: 'final' })), 'uncited finding and unknown status are refused');
+const sapi = createStore({ E, storage: mem() });
+const sp = await sapi.createProject({ project: base(), name: 'Riv', startDate: START });
+const cid = sp.cutoffs[0].id;
+const ns = narrativeStore(sapi, cid);
+ok(ns.read() === null, 'no narrative saved yet → null');
+ns.save(rec);
+ok(JSON.stringify(narrativeStore(sapi, cid).read().findings) === JSON.stringify(rec.findings) && sapi.loadRecords(cid, NARRATIVE_KIND).length === 1, 'saved in the local store per version, one row');
+let threw = ''; try { ns.save({ ...rec, rev: '' }); } catch (e) { threw = e.message; }
+ok(/Narrative not saved/.test(threw), 'a malformed record is not saved');
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
