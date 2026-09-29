@@ -65,7 +65,7 @@ export default function Header({ v, pv }) {
               </div>
             ) : null}
           </div>
-          <input type="file" accept=".sm,.SM,.txt,.xer,.XER,.json,.xlsx,.xlsm" ref={v.smFileRef} onChange={v.onImportFile} style={{ display: 'none' }} data-testid="import-input" />
+          <input type="file" accept=".sm,.SM,.txt,.xer,.XER,.xml,.XML,.json,.xlsx,.xlsm" ref={v.smFileRef} onChange={v.onImportFile} style={{ display: 'none' }} data-testid="import-input" />
           {v.importError ? <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#F0A48E', maxWidth: 230, lineHeight: 1.35 }}>{v.importError}</div> : null}
           <div className="spacer" />
           {v.viewChips ? <div className="seg" title="Show / export the CPM (unleveled) or the AIRL leveled schedule" data-testid="view-chips">{v.viewChips.map(c => <button key={c.key} onClick={c.onClick} className={'pill' + (c.on ? ' on' : '')}>{c.label}</button>)}</div> : null}

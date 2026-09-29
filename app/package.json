@@ -19,7 +19,8 @@
     "test:arcl": "node scripts/test-arcl.mjs",
     "test:shell": "node scripts/test-shell.mjs",
     "test:analysis": "node scripts/test-analysis.mjs",
-    "test:parity": "node scripts/test-analysis-parity.mjs"
+    "test:parity": "node scripts/test-analysis-parity.mjs",
+    "test:xml": "node scripts/test-analysis-parity.mjs xml"
   },
   "dependencies": {
     "fflate": "^0.8.3",

@@ -3,7 +3,8 @@
 //   round trip: solve a hand-written XER, write the dates back as P6 values, parity must pass
 //   fixtures:  every .xer under AIRL_P6_DIR is scored; keys listed under "parity-pass" in
 //              scripts/fixtures.local.json (gitignored) must pass with 0 mismatches.
-// Usage: npm run test:parity   (prints file indexes only, never file names)
+// Usage: npm run test:parity   (npm run test:xml: the XML import section only)
+//         (prints file indexes only, never file names)
 import { existsSync, readdirSync, readFileSync } from 'fs';
 import { WorkCalendar, solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
 import { networkFromXer, networkFromProject } from '../src/analysis/parity/network.js';
@@ -12,12 +13,80 @@ import { analysisDates, parityFor } from '../src/analysis/parity/api.js';
 import { fmtWork, fmtDate } from '../src/analysis/parity/units.js';
 import { decodeXERBytes, xerToProject, projectToXER } from '../src/io/xer.js';
 import { P6_DIR } from './fixtures.mjs';
+import { writeXER } from '../src/io/xer.js';
+import { p6xmlToProject } from '../src/io/p6xml.js';
+import { mspxmlToProject, isMSPXML } from '../src/io/mspxml.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 const U = (y, mo, d, h = 0, mi = 0, s = 0) => Date.UTC(y, mo - 1, d, h, mi, s);
 const pad = (n) => String(n).padStart(2, '0');
 const p6 = (t) => { const d = new Date(t); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()); };
+
+// ---- P6 XML and MS Project XML import (F04). `npm run test:xml` runs only this section.
+const wt = (s, f) => `<WorkTime><Start>${s}:00</Start><Finish>${f}:00</Finish></WorkTime>`;
+const day5 = wt('08:00', '11:59') + wt('13:00', '16:59');
+function p6xml() {
+  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((d, i) => `<StandardWorkHours><DayOfWeek>${d}</DayOfWeek>${i === 0 || i === 6 ? '' : day5}</StandardWorkHours>`).join('');
+  const act = (id, code, h, type = 'Task Dependent', extra = '') => `<Activity><ObjectId>${id}</ObjectId><Id>${code}</Id><Name>Act &amp; ${code}</Name><Type>${type}</Type><Status>Not Started</Status><CalendarObjectId>7</CalendarObjectId><WBSObjectId>20</WBSObjectId><PlannedDuration>${h}</PlannedDuration><RemainingDuration>${h}</RemainingDuration>${extra}</Activity>`;
+  const rel = (id, a, b, t, lag) => `<Relationship><ObjectId>${id}</ObjectId><PredecessorActivityObjectId>${a}</PredecessorActivityObjectId><SuccessorActivityObjectId>${b}</SuccessorActivityObjectId><Type>${t}</Type><Lag>${lag}</Lag></Relationship>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<APIBusinessObjects xmlns="http://xmlns.oracle.com/Primavera/P6/V19.12/API/BusinessObjects" version="19.12">
+<Calendar><ObjectId>7</ObjectId><Name>Std 5d</Name><Type>Global</Type><IsDefault>1</IsDefault><HoursPerDay>8</HoursPerDay>
+<StandardWorkWeek>${days}</StandardWorkWeek><HolidayExceptions><HolidayException><Date>2024-10-16T00:00:00</Date></HolidayException></HolidayExceptions></Calendar>
+<Project><ObjectId>1</ObjectId><Id>XP</Id><Name>Xml project</Name><DataDate>2024-10-14T08:00:00</DataDate><PlannedStartDate>2024-10-14T08:00:00</PlannedStartDate><ActivityDefaultCalendarObjectId>7</ActivityDefaultCalendarObjectId>
+<ScheduleOptions><RelationshipLagCalendar>Predecessor</RelationshipLagCalendar><ComputeTotalFloatType>Finish Float = Late Finish - Early Finish</ComputeTotalFloatType></ScheduleOptions>
+<WBS><ObjectId>20</ObjectId><Code>W1</Code><Name>Works</Name></WBS>
+${act(101, 'A10', 12)}${act(102, 'A20', 8)}${act(103, 'A30', 4, 'Task Dependent', '<PrimaryConstraintType>Start On or After</PrimaryConstraintType><PrimaryConstraintDate>2024-10-14T08:00:00</PrimaryConstraintDate>')}${act(104, 'M99', 0, 'Finish Milestone')}
+${rel(1, 101, 102, 'Finish to Start', 4)}${rel(2, 101, 103, 'Start to Start', 0)}${rel(3, 102, 104, 'Finish to Start', 0)}${rel(4, 103, 104, 'Finish to Start', 0)}
+<ActivityCode><ObjectId>9</ObjectId></ActivityCode>
+</Project></APIBusinessObjects>`;
+}
+function mspxml() {
+  const wd = (t, on) => `<WeekDay><DayType>${t}</DayType><DayWorking>${on ? 1 : 0}</DayWorking>${on ? '<WorkingTimes><WorkingTime><FromTime>08:00:00</FromTime><ToTime>12:00:00</ToTime></WorkingTime><WorkingTime><FromTime>13:00:00</FromTime><ToTime>17:00:00</ToTime></WorkingTime></WorkingTimes>' : ''}</WeekDay>`;
+  const task = (uid, name, lvl, x) => `<Task><UID>${uid}</UID><ID>${uid}</ID><Name>${name}</Name><OutlineLevel>${lvl}</OutlineLevel>${x}</Task>`;
+  const link = (p, type, lag = 0) => `<PredecessorLink><PredecessorUID>${p}</PredecessorUID><Type>${type}</Type><LinkLag>${lag}</LinkLag><LagFormat>5</LagFormat></PredecessorLink>`;
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Project xmlns="http://schemas.microsoft.com/project"><SaveVersion>14</SaveVersion><Name>Msp demo</Name><StartDate>2024-10-14T08:00:00</StartDate><StatusDate>2024-10-14T08:00:00</StatusDate><MinutesPerDay>480</MinutesPerDay><CalendarUID>1</CalendarUID>
+<Calendars><Calendar><UID>1</UID><Name>Standard</Name><IsBaseCalendar>1</IsBaseCalendar><WeekDays>${[1, 2, 3, 4, 5, 6, 7].map(d => wd(d, d > 1 && d < 7)).join('')}</WeekDays>
+<Exceptions><Exception><Type>1</Type><TimePeriod><FromDate>2024-10-16T00:00:00</FromDate><ToDate>2024-10-16T23:59:00</ToDate></TimePeriod><DayWorking>0</DayWorking></Exception></Exceptions></Calendar></Calendars>
+<Tasks>${task(0, 'Msp demo', 0, '<Summary>1</Summary>')}${task(1, 'Phase 1', 1, '<Summary>1</Summary><WBS>1</WBS>')}
+${task(2, 'Dig', 2, '<WBS>1.1</WBS><Duration>PT12H0M0S</Duration><Baseline><Number>0</Number><Start>2024-10-14T08:00:00</Start><Finish>2024-10-15T12:00:00</Finish></Baseline>')}
+${task(3, 'Pour', 2, '<WBS>1.2</WBS><Duration>PT8H0M0S</Duration><ConstraintType>4</ConstraintType><ConstraintDate>2024-10-14T08:00:00</ConstraintDate>' + link(2, 1, 2400))}
+${task(4, 'Cure', 2, '<WBS>1.3</WBS><Duration>PT4H30M0S</Duration>' + link(2, 3))}
+${task(5, 'Done', 1, '<WBS>2</WBS><Duration>PT0H0M0S</Duration><Milestone>1</Milestone>' + link(3, 1) + link(4, 1) + link(1, 1))}</Tasks>
+</Project>`;
+}
+function xmlSection() {
+  console.log('XML import (P6 XML, MS Project XML)');
+  const thu17 = U(2024, 10, 17, 17);
+  for (const [label, fn, text, ids] of [['P6 XML', p6xmlToProject, p6xml(), ['A10', 'A20', 'A30', 'M99']], ['MSP XML', mspxmlToProject, mspxml(), ['1.1', '1.2', '1.3', '2']]]) {
+    const { project, meta, px } = fn(text);
+    const acts = project.activities, by = Object.fromEntries(acts.map(a => [a.id, a]));
+    ok(acts.map(a => a.id).join() === ids.join(), label + ': activities read, summaries become WBS (' + acts.length + ')');
+    ok(by[ids[0]].dur === 2 && by[ids[3]].dur === 0 && by[ids[1]].preds[0].type === 'FS' && by[ids[2]].preds[0].type === 'SS', label + ': durations and link types');
+    ok(by[ids[1]].cstr || by[ids[2]].cstr, label + ': start-on-or-after constraint mapped');
+    ok(meta.calendars.length === 1 && meta.calendars[0].exceptionsCount === 1 && meta.calendars[0].hoursPerDay === 8, label + ': calendar with its holiday');
+    ok(meta.warnings.some(w => /^not mapped: /.test(w)) && meta.unmapped.length > 0, label + ': unmapped items listed (' + meta.unmapped.join('; ') + ')');
+    const x = writeXER(px);
+    const net = networkFromXer(x), res = solveTimeCpm(net);
+    ok(res.finish === thu17, label + ': minute CPM over the converted file finishes Thu 17:00 (holiday Wed, 4 h lag) · ' + fmtDate(res.finish, 'h:mm'));
+    ok(xerToProject(x).project.activities.length === acts.length, label + ': written XER re-imports');
+  }
+  const { project } = p6xmlToProject(p6xml());
+  ok(project.activities[0].name === 'Act & A10', 'P6 XML: entities decoded in names');
+  ok(isMSPXML(mspxml().slice(0, 400)) && !isMSPXML(p6xml().slice(0, 400)), 'format sniffing tells MSP XML from P6 XML');
+  let threw = false; try { p6xmlToProject('<APIBusinessObjects></APIBusinessObjects>'); } catch { threw = true; }
+  ok(threw, 'P6 XML without a project is refused');
+  const xmls = existsSync(P6_DIR) ? readdirSync(P6_DIR).filter(f => /\.xml$/i.test(f)).sort() : [];
+  if (!xmls.length) console.log('  · no .xml under AIRL_P6_DIR, fixture scan skipped');
+  xmls.forEach((f, idx) => {
+    const text = readFileSync(P6_DIR + f, 'utf8').replace(/^\uFEFF/, '');
+    let r; try { r = (isMSPXML(text.slice(0, 4096)) ? mspxmlToProject : p6xmlToProject)(text); } catch (e) { r = { err: e.message }; }
+    ok(!r.err && r.project.activities.length > 0, 'xml fixture #' + idx + (r.err ? ' throws: ' + r.err : ' · ' + r.project.activities.length + ' activities · ' + r.meta.unmapped.length + ' unmapped'));
+  });
+}
+if (process.argv.includes('xml')) { xmlSection(); console.log(fails ? '\n✗ ' + fails + ' failed' : '\n✓ xml suite passed'); process.exit(fails ? 1 : 0); }
 
 // ---- a hand-written XER: 5d x 8h calendar (08-12, 13-17), data date Mon 14/10/2024 08:00
 const DAY5 = '(0||CalendarData()((0||DaysOfWeek()((0||1()())' + [2, 3, 4, 5, 6].map(d => `(0||${d}()((0||0(s|08:00|f|12:00)())(0||1(s|13:00|f|17:00)())))`).join('') + '(0||7()())))(0||Exceptions()())))';
@@ -202,6 +271,8 @@ export { createElement } from 'react';`);
   const sr = html(M.SetupUnits, ctxOf(good, { parity: { units: { resolution: 'second', display: 'h:mm:ss' } } }));
   ok(/Standard 5d×8h/.test(sr) && /12:00–13:00/.test(sr) && /3d 04:30:00/.test(sr) && /to the second/.test(sr), 'setup units: file calendar with its break, seconds chosen');
 }
+
+xmlSection();
 
 console.log('P6 fixtures (' + (existsSync(P6_DIR) ? 'AIRL_P6_DIR' : 'AIRL_P6_DIR missing, skipped') + ')');
 if (existsSync(P6_DIR)) {
