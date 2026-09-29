@@ -18,6 +18,8 @@ const weightsOf = p => (p && p.assurance && p.assurance.weights) || {};
 export default function Scorecard({ ctx }) {
   const [editing, setEditing] = useState(null);
   const [runN, setRunN] = useState(0);
+  const [offending, setOffending] = useState(null); // { title, ids, no? }: side list of the activities behind a number
+  const [how, setHow] = useState(false); // 'How is this scored?' panel
   const saved = weightsOf(ctx.project);
   const model = useMemo(() => {
     if (ctx.isDemo) return SCORECARD;
@@ -30,6 +32,8 @@ export default function Scorecard({ ctx }) {
   }
   const openCheck = no => { ctx.setAn('quality', { openRow: no }); ctx.go('assurance', 'quality'); };
   const c = model.counts;
+  const list = (title, ids, no) => setOffending({ title, ids: ids || [], no });
+  const toGantt = id => { if (ctx.showInGantt) ctx.showInGantt([id], id); };
   const maxBin = Math.max(1, ...model.floatBins.map(b => b.n));
   const maxType = Math.max(1, ...model.types.map(t => t.n));
   const saveWeights = () => {
@@ -64,7 +68,7 @@ export default function Scorecard({ ctx }) {
               <button className="btn ghost sm" type="button" onClick={() => ctx.go('assurance', 'quality')}>{tr('quality.open_in_quality')}</button></div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 6, padding: '8px 14px 10px' }}>
               {model.cards.map(k => (
-                <div key={k.no} className="card click" data-testid={'headline-' + k.no} onClick={() => openCheck(k.no)} style={{ borderLeft: '3px solid ' + EDGE[k.result], display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <div key={k.no} className="card click" data-testid={'headline-' + k.no} onClick={() => list('#' + k.no + ' ' + k.lbl, k.ids, k.no)} style={{ borderLeft: '3px solid ' + EDGE[k.result], display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <span className="lbl">{k.lbl}</span><b style={{ fontSize: 16, color: INK[k.result] }}>{k.value}</b>
                   <span className="mono" style={{ fontSize: 9.5, color: '#8A8264', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{k.sub}</span>
                 </div>
@@ -76,7 +80,7 @@ export default function Scorecard({ ctx }) {
             <div className="ph"><span className="lbl">{tr('quality.wbs_level_1')}</span><span className="cap">{tr('quality.flags_activities_failing_any_headline')}</span><div style={{ flexGrow: 1 }} /></div>
             <div className="tr h" style={{ gridTemplateColumns: WCOLS }}><span>WBS</span><span>{tr('quality.name')}</span><span className="n">{tr('quality.activities')}</span><span className="n">{tr('quality.done')}</span><span className="n">{tr('quality.critical')}</span><span className="n">{tr('quality.flags')}</span><span>{tr('quality.window')}</span></div>
             {model.wbs.map(w => (
-              <div key={w.code} className="tr" style={{ gridTemplateColumns: WCOLS }}><span className="m">{w.code}</span><span>{w.name}</span><span className="n">{w.n}</span><span className="n">{w.done}</span>
+              <div key={w.code} className="tr" data-testid={'wbs-row-' + w.code} onClick={() => list(w.code + ' ' + w.name, w.ids)} style={{ gridTemplateColumns: WCOLS, cursor: 'pointer' }}><span className="m">{w.code}</span><span>{w.name}</span><span className="n">{w.n}</span><span className="n">{w.done}</span>
                 <span className="n" style={w.crit ? { color: '#D9482B' } : undefined}>{w.crit}</span><span className="n" style={w.flags ? { color: '#B4451F' } : undefined}>{w.flags}</span><span className="m" style={{ color: '#5C6B60' }}>{w.window}</span></div>
             ))}
             <div className="tr" style={{ gridTemplateColumns: WCOLS, borderBottom: 0, background: '#F6F0E2', fontWeight: 700 }}><span></span><span>{tr('quality.total')}</span><span className="n">{model.total.n}</span><span className="n">{model.total.done}</span><span className="n">{model.total.crit}</span><span className="n">{model.total.flags}</span><span className="m" style={{ color: '#5C6B60' }}>{model.total.window}</span></div>
@@ -87,7 +91,7 @@ export default function Scorecard({ ctx }) {
               <div className="ph"><span className="lbl">{tr('quality.float_distribution')}</span><span className="cap">{tr('quality.incomplete_tf_wd_own_calendar', { incN: model.incN })}</span></div>
               <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, padding: '8px 16px 0', height: 104 }}>
                 {model.floatBins.map(b => (
-                  <div key={b.lbl} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 3, height: '100%' }}>
+                  <div key={b.lbl} data-testid="float-bar" onClick={() => list(tr('quality.float_distribution') + ' · ' + b.lbl, b.ids)} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 3, height: '100%', cursor: 'pointer' }}>
                     <span className="mono" style={{ fontSize: 10, ...(b.n ? { fontWeight: 600, color: b.red ? '#D9482B' : undefined } : { color: '#8A8264' }) }}>{b.n}</span>
                     {b.n ? <div style={{ width: '100%', height: Math.round((70 * b.n) / Math.max(5, maxBin)), background: b.red ? '#D9482B' : '#14332C', borderRadius: '3px 3px 0 0' }} /> : <div style={{ width: '100%', height: 2, background: '#E0D6C2', borderRadius: 2 }} />}
                   </div>
@@ -125,7 +129,15 @@ export default function Scorecard({ ctx }) {
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
           <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-            <div className="ph"><span className="lbl">{tr('quality.composite_score')}</span><span className="cap">{tr('quality.weighted_12_checks_pass_1_warn_fail_0')}</span></div>
+            <div className="ph"><span className="lbl">{tr('quality.composite_score')}</span><span className="cap">{tr('quality.weighted_12_checks_pass_1_warn_fail_0')}</span><div style={{ flexGrow: 1 }} /><button className="btn ghost sm" type="button" data-testid="scorecard-how-toggle" aria-expanded={how} onClick={() => setHow(!how)}>{tr('quality.sc_how_scored')}</button></div>
+            {how ? (
+              <div data-testid="scorecard-how" style={{ padding: '8px 14px', fontSize: 11.5, lineHeight: 1.5, color: '#3E4B41', borderBottom: '1px solid #EAE0CC', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <span>{tr('quality.sc_how_formula')}</span>
+                <span>{tr('quality.sc_how_nc')}</span>
+                <span className="mono" style={{ fontSize: 10.5 }}>{HEADLINE.map(h => h.short + ' ' + model.weights[h.no]).join(' · ')}</span>
+                <span>{tr('quality.sc_how_levels')}</span>
+              </div>
+            ) : null}
             <div style={{ display: 'flex', alignItems: 'center', gap: 18, padding: '10px 14px 6px' }}>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}><b style={{ fontSize: 46, letterSpacing: '-1.5px', lineHeight: 1 }} data-testid="composite">{scoreTxt}</b><span className="mono" style={{ fontSize: 12, color: '#8A8264' }}>/100</span></div>
               <div style={{ flexGrow: 1, display: 'flex', flexDirection: 'column', gap: 5 }}>
@@ -156,6 +168,19 @@ export default function Scorecard({ ctx }) {
             </div>
           </div>
 
+          {offending ? (
+            <div className="panel" data-testid="scorecard-offending" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', maxHeight: 260 }}>
+              <div className="ph"><span className="lbl">{offending.title}</span><span className="cap">{tr('quality.sc_offending_n', { n: offending.ids.length })}</span><div style={{ flexGrow: 1 }} />
+                {offending.no ? <button className="btn ghost sm" type="button" onClick={() => openCheck(offending.no)}>{tr('quality.open_in_quality')}</button> : null}
+                <button className="btn ghost sm" type="button" aria-label={tr('quality.cancel')} onClick={() => setOffending(null)}>×</button></div>
+              <div style={{ overflowY: 'auto', fontSize: 11.5 }}>
+                {offending.ids.length ? offending.ids.map(id => {
+                  const a = (model.acts || {})[id] || [];
+                  return <div key={id} className="tr" data-testid="offending-act" title={tr('quality.sc_open_in_gantt')} onClick={() => toGantt(id)} style={{ gridTemplateColumns: '80px minmax(0, 1fr) minmax(0, 0.8fr)', cursor: 'pointer' }}><span className="m">{id}</span><span>{a[0] || ''}</span><span style={{ color: '#5C6B60' }}>{a[1] || ''}</span></div>;
+                }) : <div style={{ padding: '8px 14px', color: '#8A8264' }}>{ctx.isDemo ? tr('quality.sc_offending_demo') : tr('quality.sc_offending_none')}</div>}
+              </div>
+            </div>
+          ) : null}
           <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', flexGrow: 1, minHeight: 0 }}>
             <div className="ph"><span className="lbl">{tr('quality.reading_the_file')}</span><span className="tag warn"><span className="dot" />{tr('quality.auto_written_review_before_issue')}</span><div style={{ flexGrow: 1 }} /></div>
             <div style={{ padding: '10px 14px 4px', display: 'flex', flexDirection: 'column', gap: 7, fontSize: 11.5, lineHeight: 1.55, color: '#3E4B41' }} data-testid="scorecard-reading">
