@@ -94,6 +94,17 @@ if (sec('F06 DCMA 14-point', 'dcma')) {
   ok(R('float').ids.includes('H') && !R('float').ids.includes('C'), 'H high float, C on the long path is not');
   ok(R('missed').result === 'n/c' && R('bei').result === 'n/c' && /baseline/.test(R('bei').over), 'no baseline → #11/#14 not computable, named');
   ok(R('cpt').result === 'pass' && R('cpt').cpt.finishShift === 10, 'critical path test moves the finish by the inserted delay');
+  {
+    const { minuteCriticalPathTest } = await import('../src/analysis/quality/schedule.js');
+    const { analysisDates } = await import('../src/analysis/parity/api.js');
+    const ad = analysisDates({ project: p, startDate: '2026-01-05' });
+    const mc = minuteCriticalPathTest(ad);
+    ok(mc && mc.minute && mc.id === R('cpt').cpt.id && mc.pass && mc.finishShift === 10 && mc.actShift === 10, 'minute CPM critical path test: same activity, finish +10 wd', JSON.stringify(mc));
+    const gated = minuteCriticalPathTest({ ...ad, parity: { state: 'failed', mismatches: 3 } });
+    const gr = runDcma14(s, undefined, { cpt: gated }).rows.find(r => r.key === 'cpt');
+    ok(gated.gated && gr.result === 'n/c' && gr.over === 'not run · P6 parity failed' && !gr.ids.length, 'parity failed: critical path test not run, reason named');
+    ok(runDcma14(s, undefined, { cpt: mc }).rows.find(r => r.key === 'cpt').result === 'pass', 'row 12 passes on the minute CPM result');
+  }
   ok(R('cpli').value > 1 && R('cpli').result === 'pass', 'CPLI vs deadline computed');
   const T2 = runDcma14(s, { hardPct: 50 });
   ok(R('hard').result === 'fail' && T2.rows.find(r => r.key === 'hard').result === 'pass', 'per-project threshold changes the result');
