@@ -1866,4 +1866,12 @@ export default {
   'nav.parity_not_checked': 'Not checked',
   'nav.parity_na': 'Not applicable',
   'gantt.back_to': 'Back to {label}',
+  'quality.ribbon_wbs_level': 'WBS level',
+  'quality.ribbon_wbs_level_n': 'WBS level {n}',
+  'quality.ribbon_period_size': 'Period size',
+  'quality.ribbon_period_auto': 'Auto (month, half-year past 8 months)',
+  'quality.ribbon_period_month': 'Month',
+  'quality.ribbon_period_quarter': 'Quarter',
+  'quality.ribbon_period_half': 'Half-year',
+  'quality.ribbon_period_year': 'Year',
 };

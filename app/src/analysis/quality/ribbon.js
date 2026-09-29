@@ -19,23 +19,31 @@ export function sliceOf(s, ids) {
   return { ...s, acts: s.acts.filter(a => keep.has(a.id)), links: s.links.filter(l => keep.has(l.to)), _rows: null, slice: true };
 }
 
-/** Columns of one axis: [{ key, lbl, sub, ids }]. Period = month of finish (half-years past 8 months). */
-export function columnsOf(s, axis, { startDate, rev, revs } = {}) {
+/** Deepest WBS level in the schedule (WBS paths are 'L1 / L2 / …'). */
+export const wbsDepth = (s) => Math.max(1, ...s.acts.map(a => (a.wbs ? String(a.wbs).split(' / ').length : 1)));
+export const PERIODS = ['auto', 'month', 'quarter', 'half', 'year'];
+const PERIOD_MONTHS = { month: 1, quarter: 3, half: 6, year: 12 };
+
+/** Columns of one axis: [{ key, lbl, sub, ids }]. Period = month of finish by default (half-years past 8 months);
+ * `period` fixes the size (month, quarter, half, year). `wbsLevel` groups the WBS axis at that depth (1 = top). */
+export function columnsOf(s, axis, { startDate, rev, revs, wbsLevel = 1, period = 'auto' } = {}) {
   if (axis === 'period') {
     const fin = a => (a.aF != null ? a.aF : a.ef);
     const ds = s.acts.map(a => [a, dateOf(startDate, fin(a))]).filter(x => x[1]);
     const months = new Set(ds.map(([, d]) => d.getUTCFullYear() * 12 + d.getUTCMonth()));
-    const half = months.size > 8;
-    const keyOf = d => (half ? d.getUTCFullYear() * 2 + (d.getUTCMonth() < 6 ? 0 : 1) : d.getUTCFullYear() * 12 + d.getUTCMonth());
-    const lblOf = k => (half ? 'H' + ((k % 2) + 1) + ' ' + Math.floor(k / 2) : MON[k % 12] + ' ' + Math.floor(k / 12));
+    const m = PERIOD_MONTHS[period] || (months.size > 8 ? 6 : 1), per = 12 / m;
+    const keyOf = d => d.getUTCFullYear() * per + Math.floor(d.getUTCMonth() / m);
+    const lblOf = k => { const y = Math.floor(k / per), i = k % per; return m === 1 ? MON[i] + ' ' + y : m === 3 ? 'Q' + (i + 1) + ' ' + y : m === 6 ? 'H' + (i + 1) + ' ' + y : String(y); };
     const by = new Map();
     for (const [a, d] of ds) { const k = keyOf(d); if (!by.has(k)) by.set(k, []); by.get(k).push(a); }
     return [...by.keys()].sort((x, y) => x - y).map(k => colOf(k, lblOf(k), by.get(k), 'finishing'));
   }
   // Revision axis: one column per saved version of the project (each its own schedule), else this revision alone.
   if (axis === 'revision') return revs && revs.length ? revs.map(r => ({ ...colOf(r.key, r.lbl, r.s.acts, 'in the file'), s: r.s })) : [colOf('rev', rev || 'this revision', s.acts, 'in the file')];
-  const l1 = [...new Set(s.acts.map(a => a.wbs1))];
-  return l1.map((name, i) => colOf(name, '1.' + (i + 1) + ' ' + name, s.acts.filter(a => a.wbs1 === name)));
+  const lv = Math.max(1, Math.min(wbsLevel | 0 || 1, wbsDepth(s)));
+  const nodeOf = a => (lv === 1 ? a.wbs1 : (a.wbs ? String(a.wbs).split(' / ').slice(0, lv).join(' / ') : a.wbs1));
+  const nodes = [...new Set(s.acts.map(nodeOf))];
+  return nodes.map((name, i) => colOf(name, (lv === 1 ? '1.' + (i + 1) + ' ' : '') + name, s.acts.filter(a => nodeOf(a) === name)));
 }
 function colOf(key, lbl, xs, what) {
   const open = xs.filter(a => a.incomplete).length;
@@ -87,8 +95,8 @@ export function scoreOf(cells) {
 }
 
 /** The ribbon: rows = scheme metrics that score (report-only left out), columns of the axis plus Project. */
-export function buildRibbon(s, scheme, { axis = 'wbs', startDate, rev, revs } = {}) {
-  const cols = columnsOf(s, axis, { startDate, rev, revs });
+export function buildRibbon(s, scheme, { axis = 'wbs', startDate, rev, revs, wbsLevel = 1, period = 'auto' } = {}) {
+  const cols = columnsOf(s, axis, { startDate, rev, revs, wbsLevel, period });
   const slices = cols.map(c => c.s || sliceOf(s, c.ids));
   const defs = scheme.metrics.map(e => defOf(e, scheme.custom)).filter(d => d.code && !d.report && (d.bands || d.special));
   const rows = defs.map(def => {
