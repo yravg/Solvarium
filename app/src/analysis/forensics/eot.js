@@ -6,6 +6,8 @@
 // register = { milestones: [{ id, name, act (schedule activity id | ''), contract ('YYYY-MM-DD'), ld ('sectional LD' …),
 //   claims: [{ ev, claimed (wd), awarded (wd | null = pending), notice, noticeDays?, limitDays?, status? }] }] }
 
+import { createStore } from '../../projects/store.js';
+
 const DAY = 86400000;
 // ponytail: contract working days are Mon–Fri with no holiday list; add a contract calendar if a contract needs one
 export function addWd(iso, n) {
@@ -49,13 +51,62 @@ export function contractSelector(reg, finishId) {
   return Object.freeze({ milestone: g, ldDate: g ? g.ld : null, cpliDate: g ? g.contract : null, deadline: g ? g.ld : null, all: Object.freeze(all) });
 }
 
+// T-36-05 · Storage. The register is kept per Projects-store version as records, carried into every saved version
+// (the earlier version keeps its own copy):
+//   kind 'contract-milestone'  one row per milestone, row id = milestone id, ord = register position
+//   kind 'contract-register'   one row { id: 'settings', noticeLimitDays?, governing? }; its presence means the version has a register
+// A project key ('p' + project id) that matches the store session reads and writes the session version; any other key
+// (no store, private window, tests) and a version without a register yet fall back to the legacy per-project
+// localStorage copy, which the first save moves into the store.
+export const MILESTONE_KIND = 'contract-milestone', REGISTER_KIND = 'contract-register';
 const KEY = 'schedmate.forensics.eot.v1:';
+const legacyLoad = (key) => { try { const v = localStorage.getItem(KEY + key); return v ? JSON.parse(v) : null; } catch { return null; } };
+function sessionVersion(key) {
+  try { const s = createStore({ E: null }), ss = s.session(); return ss && ss.cutoff_id != null && 'p' + ss.project_id === key ? { store: s, cid: ss.cutoff_id } : null; } catch { return null; }
+}
+// T-36-06 · list / create / update / delete of the milestones of one version (store = Projects store, sync record calls)
+export const listMilestones = (store, cid) => store.loadRecords(cid, MILESTONE_KIND)
+  .map((m, i) => ({ m, k: m.ord ?? 1e9 + i })).sort((a, b) => a.k - b.k).map(({ m: { ord, ...m } }) => m); // eslint-disable-line no-unused-vars
+export function createMilestone(store, cid, ms) {
+  if (!ms || !ms.id) throw new Error('Milestone ID is required');
+  if (listMilestones(store, cid).some(m => m.id === ms.id)) throw new Error('Milestone ' + ms.id + ' already exists');
+  return store.saveRecord(cid, MILESTONE_KIND, { claims: [], ...ms, ord: store.loadRecords(cid, MILESTONE_KIND).reduce((n, m) => Math.max(n, (m.ord ?? -1) + 1), 0) }, { carry: true });
+}
+export function updateMilestone(store, cid, ms) {
+  const i = listMilestones(store, cid).findIndex(m => m.id === ms.id);
+  if (i < 0) throw new Error('Milestone ' + ms.id + ' not found');
+  return store.saveRecord(cid, MILESTONE_KIND, { ...ms, ord: i }, { carry: true });
+}
+export const deleteMilestone = (store, cid, id) => store.deleteRecord(cid, MILESTONE_KIND, id);
+// whole register of one version → { noticeLimitDays?, governing?, milestones } | null (no register saved yet)
+export function readRegister(store, cid) {
+  const set = store.loadRecords(cid, REGISTER_KIND).find(r => r.id === 'settings');
+  if (!set) return null;
+  const { id, ...rest } = set;
+  return { ...rest, milestones: listMilestones(store, cid) };
+}
+// replace the register of one version (deleted milestones removed, the rest upserted in order); throws on full storage
+export function writeRegister(store, cid, reg) {
+  const { milestones = [], ...rest } = reg || {};
+  const keep = new Set(milestones.map(m => m.id));
+  milestones.forEach((m, ord) => store.saveRecord(cid, MILESTONE_KIND, { ...m, ord }, { carry: true })); // upserts first: a full store loses nothing
+  for (const m of listMilestones(store, cid)) if (!keep.has(m.id)) deleteMilestone(store, cid, m.id);
+  store.saveRecord(cid, REGISTER_KIND, { ...rest, id: 'settings' }, { carry: true });
+}
 export function loadRegister(key) {
-  try { const v = localStorage.getItem(KEY + key); return v ? JSON.parse(v) : null; } catch { return null; }
+  const v = sessionVersion(key);
+  if (v) { try { const r = readRegister(v.store, v.cid); if (r) return r; } catch { /* unreadable: legacy copy */ } }
+  return legacyLoad(key);
 }
-export function saveRegister(key, reg) {
-  try { localStorage.setItem(KEY + key, JSON.stringify(reg)); return true; } catch { return false; }
+// → { ok, error } (error = the storage message, e.g. 'Storage is full: …')
+export function saveRegisterResult(key, reg) {
+  try {
+    const v = sessionVersion(key);
+    if (v) writeRegister(v.store, v.cid, reg); else localStorage.setItem(KEY + key, JSON.stringify(reg));
+    return { ok: true, error: null };
+  } catch (e) { return { ok: false, error: (e && e.message) || String(e) }; }
 }
+export const saveRegister = (key, reg) => saveRegisterResult(key, reg).ok;
 export const blankRegister = () => ({ milestones: [] });
 
 export function eotRows(reg) {
