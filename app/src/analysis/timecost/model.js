@@ -2,16 +2,33 @@
 // plus its stored inputs. Plain JS so tests can call it.
 import { solveCPM } from '../../engine/engine.js';
 import { DEMO, demoInputs, isoToUtc } from './demo.js';
-import { loadInputs, emptyInputs, priceProject } from './costs.js';
+import { loadInputs, saveInputs, emptyInputs, priceProject } from './costs.js';
+import { createStore } from '../../projects/store.js';
 import { optionsFor } from './crash.js';
 
 const DAY = 86400000;
+// Projects store for per-version records (setup inputs, crash scenarios). One instance: in node it is memory-backed.
+let recStore = null;
+export const records = () => recStore || (recStore = createStore({ E: null, fetchText: async () => '' }));
+// version (cutoff) id of the open project, when it was opened from the Projects store
+const openCid = () => { try { const s = records().session(); return (s && s.cutoff_id) || null; } catch { return null; } };
 export function baseOf(ctx) {
-  if (ctx.isDemo || !ctx.project) return { project: DEMO.project, day0: DEMO.day0, projectId: 'riverside-30', rev: 'rev 07', demo: true };
-  return { project: ctx.project, day0: ctx.startDate, projectId: ctx.meta.name || 'project', rev: ctx.meta.rev || 'current', demo: false };
+  if (ctx.isDemo || !ctx.project) return { project: DEMO.project, day0: DEMO.day0, projectId: 'riverside-30', rev: 'rev 07', demo: true, cid: null };
+  return { project: ctx.project, day0: ctx.startDate, projectId: ctx.meta.name || 'project', rev: ctx.meta.rev || 'current', demo: false, cid: openCid() };
 }
+const SETUP = 'setup'; // record kind: one row (id 1) per version, carried into the next saved version
+const setupRow = (base) => { try { return base.cid ? records().loadRecords(base.cid, SETUP)[0] || null : null; } catch { return null; } };
 export function inputsFor(base) {
+  const row = setupRow(base);
+  if (row) { const { id, ...v } = row; return { ...v, rev: base.rev, inherited: v.rev && v.rev !== base.rev ? v.rev : null }; }
   return loadInputs(base.projectId, base.rev) || (base.demo ? demoInputs() : emptyInputs());
+}
+/** Save setup inputs: into the open version's Projects-store record when there is one, else the costs sidecar. */
+export function saveSetup(base, inputs, opts = {}) {
+  if (!base.cid) return saveInputs(base.projectId, base.rev, inputs, opts);
+  const saved = saveInputs(base.projectId, base.rev, inputs, { ...opts, before: inputsFor(base), write: false });
+  records().saveRecord(base.cid, SETUP, { ...saved, id: 1 }, { carry: true });
+  return saved;
 }
 /** Crash slopes from Project setup for the agent's least-cost tool: one {id, maxCutWd, slope} per activity. */
 // ponytail: multi-segment options average into one slope per activity; feed crashModel instead if step costs matter.
@@ -54,8 +71,14 @@ export function replay(model, ops, softened) {
   for (const o of ops) s = o.type === 'manual' ? model.manual(s, o.id, o.days) : model.step(s);
   return s;
 }
-export function listScenarios(projectId) { return sget(SKEY + projectId); }
-export function saveScenario(projectId, sc) {
+// With a store version (cid) scenarios are 'crash-scenario' records of that version, carried forward; else localStorage.
+const SC = 'crash-scenario';
+export function listScenarios(projectId, cid) {
+  if (cid) { try { return records().loadRecords(cid, SC); } catch { return []; } }
+  return sget(SKEY + projectId);
+}
+export function saveScenario(projectId, sc, cid) {
+  if (cid) return records().saveRecord(cid, SC, sc, { carry: true });
   const all = listScenarios(projectId).filter(x => x.id !== sc.id);
   sset(SKEY + projectId, [...all, sc]);
   return sc;
