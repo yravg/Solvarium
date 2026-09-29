@@ -181,6 +181,12 @@ function Tornado({ title, cap, method, tagCls, tagStyle, head, rows, foot, top, 
   );
 }
 
+// Activity bar click (T-48-11): select the activity and open it in the Gantt; without a Gantt hook, the inputs row.
+export function ganttPick(ctx, id) {
+  ctx.setAn('risk', { focus: id });
+  if (ctx.select) ctx.select(id);
+  if (ctx.showInGantt) ctx.showInGantt([id], id); else ctx.go('risk', 'inputs');
+}
 export function EventTornado({ ctx, st, res }) {
   const top = st.topN || 6;
   const onTop = () => ctx.setAn('risk', { topN: top === 6 ? 10 : top === 10 ? 15 : 6 });
@@ -198,14 +204,14 @@ export function SsiTornado({ ctx, st, res }) {
   const kind = (ctx.an.risk && ctx.an.risk.tornado) || 'time';
   const switcher = res ? <div className="seg cream" data-testid="tornado-switch">{[['time', tr('risk.time')], ['cost', tr('risk.cost')]].map(([k, l]) => <button key={k} type="button" className={kind === k ? 'on' : ''} onClick={() => ctx.setAn('risk', { tornado: k })}>{l}</button>)}</div> : null;
   if (res && kind === 'cost') {
-    const rows = costTornado(res, top).map(t => ({ label: `${t.id} ${t.kind === 'event' ? ((st.register.find(r => r.id === t.id) || {}).title || '') : t.name || ''}`, sub: t.kind, idx: t.r, color: t.r >= 0 ? '#D9482B' : '#2F6B4F', onClick: () => { ctx.setAn('risk', { focus: t.id }); ctx.go('risk', t.kind === 'event' ? 'register' : 'inputs'); } }));
+    const rows = costTornado(res, top).map(t => ({ label: `${t.id} ${t.kind === 'event' ? ((st.register.find(r => r.id === t.id) || {}).title || '') : t.name || ''}`, sub: t.kind, idx: t.r, color: t.r >= 0 ? '#D9482B' : '#2F6B4F', onClick: () => (t.kind === 'event' ? (ctx.setAn('risk', { focus: t.id }), ctx.go('risk', 'register')) : ganttPick(ctx, t.id)) }));
     return <Tornado title={tr('risk.cost_drivers')} cap={tr('risk.cost_tornado')} method="|r|" tagStyle={{ color: '#B23A20', borderColor: '#E8B9AC' }} head={tr('risk.activity')} rows={rows} top={top} onTop={onTop} switcher={switcher} scale={100}
       empty={res.hasCost ? null : tr('risk.cost_tornado_no_cost')} foot={tr('risk.cost_tornado_foot', { n: res.iterations.toLocaleString('en-GB') })} />;
   }
   if (!res) return <Tornado title={tr('risk.duration_uncertainty')} cap={tr('risk.schedule_tornado')} method="SSI" tagStyle={{ color: '#14332C', borderColor: '#B7CFC0' }} head={tr('risk.activity_o_ml_p_wd')} top={top} onTop={onTop}
     rows={DEMO_SSI.map(([l, s, x]) => ({ label: l, sub: s, idx: x, onClick: () => ctx.go('risk', 'inputs') }))}
     foot={tr('risk.ssi_criticality_index_activity_project')} />;
-  const rows = ssiTornado(res, top).map(t => { const i = st.inputs[t.id] || {}; return { label: `${t.id} ${t.name}`, sub: `${i.o} / ${i.ml} / ${i.p} · CI ${pctS(t.ci)}`, idx: t.ssi, onClick: () => { ctx.setAn('risk', { focus: t.id }); ctx.go('risk', 'inputs'); } }; });
+  const rows = ssiTornado(res, top).map(t => { const i = st.inputs[t.id] || {}; return { label: `${t.id} ${t.name}`, sub: `${i.o} / ${i.ml} / ${i.p} · CI ${pctS(t.ci)}`, idx: t.ssi, onClick: () => ganttPick(ctx, t.id) }; });
   return <Tornado title={tr('risk.duration_uncertainty')} cap={tr('risk.schedule_tornado')} method="SSI" tagStyle={{ color: '#14332C', borderColor: '#B7CFC0' }} head={tr('risk.activity_o_ml_p_wd')} rows={rows} top={top} onTop={onTop} switcher={switcher}
     foot={tr('risk.ssi_criticality_index_activity_project_2', { length: (res.unmodelled || []).length })} />;
 }
