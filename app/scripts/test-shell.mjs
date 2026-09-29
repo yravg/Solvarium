@@ -37,5 +37,23 @@ ok(pickNextAction({ ...base, kind: 'leveled', gap: 0 }) === null, 'leveled witho
 ok(pickNextAction({ ...base, kind: 'busy', overN: 9 }) === null, 'busy → nothing');
 ok(pickNextAction({ ...base, kind: 'leveled', hasDeadline: false, penalty: 0, gap: 3 }) === 'optimize', 'no deadline → never accelerate');
 
+console.log('uploadGuard (T-12-03)');
+{
+  const { guardUpload, sizeProblem, MAX_UPLOAD_BYTES } = await import('../src/io/uploadGuard.js');
+  const enc = (t) => new TextEncoder().encode(t);
+  const exe = new Uint8Array([0x4D, 0x5A, 0x90, 0, 3, 0, 0, 0]);
+  ok(/named \.xer but its content/.test(guardUpload(exe, 'plan.xer') || ''), 'renamed .exe as .xer is refused, naming the reason');
+  ok(/named \.sm/.test(guardUpload(exe, 'plan.sm') || ''), 'renamed .exe as .sm is refused (binary)');
+  ok(/cannot open \.exe/.test(guardUpload(exe, 'setup.exe') || ''), 'an .exe is refused as unsupported');
+  ok(/empty/.test(guardUpload(new Uint8Array(0), 'a.xer') || ''), 'an empty file is refused');
+  ok(/up to 50 MB/.test(sizeProblem(MAX_UPLOAD_BYTES + 1) || '') && sizeProblem(12e6) === null, 'over the size limit is refused; the 11.2 MB largest fixture fits');
+  ok(guardUpload(enc('ERMHDR\t19.12'), 'p.xer') === null, 'a P6 .xer passes');
+  ok(guardUpload(enc('\uFEFFERMHDR\t8.0'), 'p.xer') === null, 'a P6 .xer with a BOM passes');
+  ok(guardUpload(new Uint8Array([0x50, 0x4B, 3, 4, 0]), 'g.xlsx') === null && guardUpload(new Uint8Array([0x50, 0x4B, 3, 4]), 'g.xlsm') === null, 'an .xlsx/.xlsm zip passes');
+  ok(guardUpload(enc('{"activities":[]}'), 's.json') === null && guardUpload(enc('<?xml version="1.0"?><P/>'), 'p.xml') === null, 'Spider .json and .xml pass');
+  ok(guardUpload(enc('jobs (incl. supersource/sink ):  32'), 'j30.sm') === null, 'a PSPLIB .sm passes');
+  ok(/named \.xlsx/.test(guardUpload(enc('hello'), 'fake.xlsx') || ''), 'a text file renamed .xlsx is refused');
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);

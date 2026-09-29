@@ -1,0 +1,39 @@
+// Upload guard (T-12-03): size, extension and file-signature checks before any reader parses a file.
+// Pure (no DOM), so the browser import and a server upload endpoint share it. Returns a message or null.
+import { tr } from '../i18n/index.js';
+import { precheck } from './importCheck.js';
+
+// Largest local fixture measured 30 Sep 2026: an 11.2 MB .xlsx Gantt; P6 .xer fixtures are 2-3 MB.
+export const MAX_UPLOAD_MB = 50;
+export const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
+
+const headOf = (bytes) => new TextDecoder('latin1').decode(bytes.subarray(0, 4096)).replace(/^(\xEF\xBB\xBF|﻿)/, '').trimStart();
+const isZip = (b) => b[0] === 0x50 && b[1] === 0x4B;
+const isText = (b) => !b.subarray(0, 4096).includes(0);
+// Extension -> does the content look like that format?
+const SIGNATURE = {
+  xer: (b, h) => h.startsWith('ERMHDR'),
+  xlsx: isZip, xlsm: isZip,
+  json: (b, h) => /^[{[]/.test(h),
+  xml: (b, h) => h.startsWith('<'),
+  sm: isText, txt: isText,
+};
+
+/** Size check alone, for a File/Blob before its bytes are read. */
+export function sizeProblem(size) {
+  return size > MAX_UPLOAD_BYTES ? tr('import.guard_too_big', { mb: (size / 1048576).toFixed(1), max: MAX_UPLOAD_MB }) : null;
+}
+
+/** bytes: Uint8Array of the file; name: its file name. A reason to refuse it, or null. */
+export function guardUpload(bytes, name = '') {
+  const big = sizeProblem(bytes.length);
+  if (big) return big;
+  if (!bytes.length || !headOf(bytes)) return precheck(bytes, name); // "the file is empty"
+  const ext = ((/\.([^.]+)$/.exec(name) || [])[1] || '').toLowerCase();
+  if (ext) {
+    const sig = SIGNATURE[ext];
+    if (!sig) return tr('parity.import_unsupported', { ext: '.' + ext });
+    if (!sig(bytes, headOf(bytes))) return tr('import.guard_signature', { ext: '.' + ext });
+  }
+  return precheck(bytes, name);
+}
