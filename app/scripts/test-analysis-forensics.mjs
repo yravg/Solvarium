@@ -210,7 +210,9 @@ for (const [key, C] of Object.entries(V.registry)) {
 }
 { const c = makeAnalysisContext({ tab: 'forensics', subState: {}, go: () => {}, v: {}, E, project: realProject, startDate: '2024-07-15', datasetKey: 'custom', realMeta: { name: 'Riverside', rev: 'rev 03', dataDate: '2024-07-15' }, an: {}, setAn: () => {}, toast: () => {} });
   const h = V.renderToString(V.createElement(V.registry.trend, { ctx: c })).replace(/<!-- -->/g, ''), tiles = h.slice(h.indexOf('fx-trend-tiles')).split('class="kpi"').length - 1;
-  ok(h.includes('fx-trend-tiles') && tiles >= 5 && h.includes('SPI(t)') && h.includes('Forecast finish') && h.includes('vs baseline'), 'Trends headline tiles: SPI(t), BEI, CPLI, forecast finish, critical (' + tiles + ')'); }
+  ok(h.includes('fx-trend-tiles') && tiles >= 5 && h.includes('SPI(t)') && h.includes('Forecast finish') && h.includes('vs baseline'), 'Trends headline tiles: SPI(t), BEI, CPLI, forecast finish, critical (' + tiles + ')');
+  const helps = h.split('class="fx-help"').length - 1;
+  ok(helps === 5 && h.includes('earned schedule ÷ actual time') && h.includes('critical path length + total float'), 'every index chart has an explanation popover (' + helps + ')'); }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
