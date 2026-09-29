@@ -1,0 +1,41 @@
+import { useEffect, useState } from 'react';
+import { createStore } from '../../../projects/store.js';
+
+// Revisions of the open project for the forensic screens: every saved version of the session
+// project, oldest first, with the working state standing in for the open version.
+// → { revs: [{ key, label, cutoff, file, project, startDate }], loading, open }
+const cache = new Map(); // project object → revs (tab switches do not reload)
+
+export function useRevisions(ctx) {
+  const [st, set] = useState(() => ({ revs: cache.get(ctx.project) || null, loading: !cache.has(ctx.project) }));
+  useEffect(() => {
+    if (ctx.isDemo || !ctx.project) return undefined;
+    if (cache.has(ctx.project)) { set({ revs: cache.get(ctx.project), loading: false }); return undefined; }
+    let dead = false;
+    const current = { key: 'open', label: ctx.meta.rev && ctx.meta.rev !== '—' ? ctx.meta.rev : 'Open', cutoff: null, file: ctx.meta.name, project: ctx.project, startDate: ctx.startDate };
+    (async () => {
+      let revs = [current];
+      try {
+        const store = createStore({ E: ctx.E, fetchText: async () => '' });
+        const s = store.session();
+        const p = s && (await store.projects()).find(x => x.id === s.project_id);
+        if (p) {
+          const cuts = [...p.cutoffs].sort((a, b) => a.cutoff_date.localeCompare(b.cutoff_date) || a.ver - b.ver);
+          revs = [];
+          for (const c of cuts) {
+            if (c.id === s.cutoff_id) { revs.push({ ...current, key: c.id, label: c.label, cutoff: c.cutoff_date, cid: c.id, pid: p.id }); continue; }
+            try { const v = await store.loadVersion(c.id); revs.push({ key: c.id, label: c.label, cutoff: c.cutoff_date, cid: c.id, pid: p.id, file: p.code + ' · ' + c.label, project: v.project, startDate: v.startDate || ctx.startDate }); } catch { /* version without data: skip */ }
+          }
+          if (!revs.some(r => r.key === s.cutoff_id)) revs.push(current);
+        }
+      } catch { /* no store (private window): the open project alone */ }
+      cache.set(ctx.project, revs);
+      if (!dead) set({ revs, loading: false });
+    })();
+    return () => { dead = true; };
+  }, [ctx.project, ctx.isDemo]);
+  return st;
+}
+
+export const forgetRevisions = (project) => cache.delete(project);
+export const primeRevisions = (project, revs) => cache.set(project, revs); // tests
