@@ -1,0 +1,285 @@
+// Analysis CPM (F01): a forward/backward pass to the minute (seconds optional) on each
+// activity's own working calendar, ported from the reference prototype xer_parity.py.
+// It sits beside engine.js (whose day-grid CPM stays for levelling and optimisation).
+//
+// Moments are UTC wall-clock milliseconds. Durations, lags and float are integer
+// "units" of working time: one unit = net.unit ms (60 000 = minute, 1 000 = second).
+//
+//   new WorkCalendar(shiftsOf, fromMs, toMs, unit)   shiftsOf(dayMs) -> [[startMin, endMin], …]
+//   solveTimeCpm(net)                                -> { ok, ES, EF, LS, LF, TF, critical, order, finish, … }
+//
+// net = { unit, dataDate, cals: { id: WorkCalendar }, tasks: [...], links: [...], options }
+//   task = { code, name, type: 'task'|'start'|'finish'|'loe'|'wbs', status: 'NotStart'|'Active'|'Complete',
+//            cal, dur (units; remaining for progressed work), actStart, actEnd, cstr: [{ type: 'CS_…', t }],
+//            extES, extLF, members (wbs: task indexes it spans) }
+//   link = { from, to, type: 'FS'|'SS'|'FF'|'SF', lag (units) }
+//   options = { lagCal: 'rcal_Predecessor'|'rcal_Successor'|'rcal_24hr'|'rcal_Project', projCal, cal24,
+//               floatType: 'FT_FF'|'FT_SF'|'FT_Smallest', retained, override, useProjectEnd, projectEnd,
+//               openCritical, outer: 'SD_None'|'SD_Start'|'SD_Finish'|'SD_Both', criticalType, criticalUnits }
+
+const DAY = 86400000;
+
+function bisectRight(a, x) { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] <= x) lo = m + 1; else hi = m; } return lo; }
+function bisectLeft(a, x) { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < x) lo = m + 1; else hi = m; } return lo; }
+
+// Working time as cumulative units; start and finish moments are handled separately
+// (a start snaps forward to the next shift, a finish stays at the shift end).
+export class WorkCalendar {
+  constructor(shiftsOf, fromMs, toMs, unit = 60000) {
+    const starts = [], ends = [], cum = [];
+    let total = 0;
+    const perMin = 60000 / unit;
+    for (let d = Math.floor(fromMs / DAY) * DAY; d <= toMs; d += DAY) {
+      const shifts = (shiftsOf(d) || []).slice().sort((x, y) => x[0] - y[0]);
+      for (let [s, e] of shifts) {
+        if (e === 0) e = 1440; // 00:00 finish = midnight (a 00:00–00:00 shift is a full 24 h day)
+        if (e <= s) continue;
+        const a = d + s * 60000, b = d + e * 60000;
+        if (ends.length && ends[ends.length - 1] === a) ends[ends.length - 1] = b; // contiguous (24h calendars)
+        else { starts.push(a); ends.push(b); cum.push(total); }
+        total += (e - s) * perMin;
+      }
+    }
+    if (!starts.length) { starts.push(fromMs); ends.push(fromMs + DAY); cum.push(0); } // no working time at all: treat as 24h
+    this.starts = starts; this.ends = ends; this.cum = cum; this.unit = unit; this.total = total;
+  }
+  // working units elapsed before moment t
+  idx(t) {
+    const i = bisectRight(this.starts, t) - 1;
+    if (i < 0) return 0;
+    if (t >= this.ends[i]) return this.cum[i] + Math.floor((this.ends[i] - this.starts[i]) / this.unit);
+    return this.cum[i] + Math.floor((t - this.starts[i]) / this.unit);
+  }
+  // moment working unit m begins (start semantics: skip to the next shift)
+  startAt(m) {
+    let i = bisectRight(this.cum, m) - 1;
+    if (i < 0) return this.starts[0];
+    const span = Math.floor((this.ends[i] - this.starts[i]) / this.unit);
+    if (m - this.cum[i] >= span) { i++; return i < this.starts.length ? this.starts[i] : this.ends[i - 1] + (m - this.cum[i - 1] - span) * this.unit; }
+    return this.starts[i] + (m - this.cum[i]) * this.unit;
+  }
+  // moment working unit m ends (finish semantics: stay at the shift end)
+  finishAt(m) {
+    if (m <= 0) return this.starts[0];
+    const i = bisectLeft(this.cum, m) - 1;
+    return this.starts[i] + (m - this.cum[i]) * this.unit;
+  }
+  add(t, n, asStart) { const m = this.idx(t) + n; return asStart ? this.startAt(m) : this.finishAt(m); }
+  snapStart(t) { return this.startAt(this.idx(t)); }
+  snapFinish(t) { return this.finishAt(this.idx(t)); }
+  // working units in one working day (for "TF in working days" on the activity's own calendar)
+  unitsPerDay() {
+    if (this._upd) return this._upd;
+    const byDay = new Map();
+    for (let i = 0; i < this.starts.length && byDay.size < 60; i++) {
+      const d = Math.floor(this.starts[i] / DAY);
+      byDay.set(d, (byDay.get(d) || 0) + (this.ends[i] - this.starts[i]) / this.unit);
+    }
+    const v = [...byDay.values()].sort((a, b) => b - a);
+    return (this._upd = v.length ? Math.min(v[0], 86400000 / this.unit) : 480 * 60000 / this.unit);
+  }
+}
+
+// Topological order (Kahn). null when the logic has a loop.
+export function topoOrder(n, links) {
+  const indeg = new Int32Array(n), succ = Array.from({ length: n }, () => []);
+  for (const l of links) { succ[l.from].push(l.to); indeg[l.to]++; }
+  const q = [], order = [];
+  for (let i = 0; i < n; i++) if (!indeg[i]) q.push(i);
+  for (let h = 0; h < q.length; h++) { const t = q[h]; order.push(t); for (const s of succ[t]) if (--indeg[s] === 0) q.push(s); }
+  return order.length === n ? order : null;
+}
+
+// Tasks still inside a loop after removing everything Kahn can order (for the "loop" reason).
+export function loopMembers(n, links) {
+  const indeg = new Int32Array(n), outdeg = new Int32Array(n), succ = Array.from({ length: n }, () => []), pred = Array.from({ length: n }, () => []);
+  for (const l of links) { succ[l.from].push(l.to); pred[l.to].push(l.from); indeg[l.to]++; outdeg[l.from]++; }
+  const gone = new Uint8Array(n), q = [];
+  for (let i = 0; i < n; i++) if (!indeg[i] || !outdeg[i]) { gone[i] = 1; q.push(i); }
+  for (let h = 0; h < q.length; h++) {
+    const t = q[h];
+    for (const s of succ[t]) if (!gone[s] && --indeg[s] === 0) { gone[s] = 1; q.push(s); }
+    for (const p of pred[t]) if (!gone[p] && --outdeg[p] === 0) { gone[p] = 1; q.push(p); }
+  }
+  const out = []; for (let i = 0; i < n; i++) if (!gone[i]) out.push(i);
+  return out;
+}
+
+// Cache the order and adjacency on the net so repeated runs (Monte Carlo) skip them.
+function prepared(net) {
+  if (net._prep) return net._prep;
+  const n = net.tasks.length;
+  const isLoe = (i) => net.tasks[i].type === 'loe' || net.tasks[i].type === 'wbs';
+  const drive = net.links.filter(l => !isLoe(l.from) && !isLoe(l.to)); // LOE / WBS summary never drive
+  const order = topoOrder(n, drive);
+  const pred = Array.from({ length: n }, () => []), succ = Array.from({ length: n }, () => []);
+  for (const l of drive) { pred[l.to].push(l); succ[l.from].push(l); }
+  return (net._prep = { order, pred, succ, loops: order ? [] : loopMembers(n, drive) });
+}
+
+export function solveTimeCpm(net, over = {}) {
+  const { tasks, cals } = net;
+  const o = net.options || {};
+  const P = prepared(net);
+  if (!P.order) return { ok: false, error: 'loop in logic', loops: P.loops };
+  const n = tasks.length, dd = net.dataDate;
+  const durOf = over.dur ? (i) => (i in over.dur ? over.dur[i] : tasks[i].dur) : (i) => tasks[i].dur;
+  const calOf = (i) => cals[tasks[i].cal];
+  const lagCal = (pi, si) => o.lagCal === 'rcal_Successor' ? calOf(si) : o.lagCal === 'rcal_24hr' ? cals[o.cal24] || calOf(si)
+    : o.lagCal === 'rcal_Project' ? cals[o.projCal] || calOf(pi) : calOf(pi);
+  const extStart = o.outer === 'SD_Start' || o.outer === 'SD_Both', extFinish = o.outer === 'SD_Finish' || o.outer === 'SD_Both';
+  const ES = new Array(n).fill(null), EF = new Array(n).fill(null), LS = new Array(n).fill(null), LF = new Array(n).fill(null);
+  const LSx = new Array(n).fill(null); // late start as predecessors see it (start milestones: the finish-side moment)
+  const TF = new Array(n).fill(null), startDriven = new Uint8Array(n), drv = Array.from({ length: n }, () => []);
+
+  // ---- forward pass
+  for (const i of P.order) {
+    const t = tasks[i];
+    if (t.type === 'loe' || t.type === 'wbs') continue;
+    const c = calOf(i), d = durOf(i);
+    if (t.status === 'Complete') { ES[i] = t.actStart ?? dd; EF[i] = t.actEnd ?? ES[i]; continue; }
+    let es = c.snapStart(dd), efMin = null, efFrom = [];
+    const byLogic = !(t.status === 'Active' && o.override);
+    const cands = [];
+    if (byLogic) for (const l of P.pred[i]) {
+      if (tasks[l.from].status === 'Complete' && t.status === 'Active') continue;
+      const lc = lagCal(l.from, i), p = l.from;
+      if (l.type === 'FS') cands.push([true, c.snapStart(l.lag ? lc.add(EF[p], l.lag, false) : EF[p]), p]);
+      else if (l.type === 'SS') cands.push([true, c.snapStart(l.lag ? lc.add(ES[p], l.lag, false) : ES[p]), p]);
+      else if (l.type === 'FF') cands.push([false, c.snapFinish(l.lag ? lc.add(EF[p], l.lag, false) : EF[p]), p]);
+      else cands.push([false, c.snapFinish(l.lag ? lc.add(ES[p], l.lag, false) : ES[p]), p]);
+    }
+    for (const [isStart, m] of cands) {
+      if (isStart) es = Math.max(es, m); else efMin = efMin == null ? m : Math.max(efMin, m);
+    }
+    if (extStart && t.extES != null && t.status !== 'Active') es = Math.max(es, c.snapStart(t.extES));
+    for (const k of t.cstr || []) {
+      if (k.type === 'CS_MSOA' || k.type === 'CS_MSO') es = Math.max(es, c.snapStart(k.t));
+      else if (k.type === 'CS_MANDSTART') es = c.snapStart(k.t);
+      else if (k.type === 'CS_MEOA' || k.type === 'CS_MEO') { const f = c.snapFinish(k.t); efMin = efMin == null ? f : Math.max(efMin, f); }
+    }
+    startDriven[i] = 1;
+    if (efMin != null) {
+      const pushed = c.startAt(Math.max(c.idx(efMin) - d, 0));
+      if (pushed > es) { es = pushed; startDriven[i] = 0; }
+    }
+    for (const k of t.cstr || []) if (k.type === 'CS_MANDFIN') es = c.startAt(c.idx(c.snapFinish(k.t)) - d);
+    // driving predecessors: the ones whose derived date equals what was taken
+    for (const [isStart, m, p] of cands) {
+      if (isStart ? m === es : efMin != null && !startDriven[i] && m === efMin) drv[i].push(p);
+    }
+    if (t.status === 'Active') {
+      // actual start stays; remaining work runs from the data date (retained logic keeps it behind its predecessors)
+      ES[i] = t.actStart ?? dd;
+      EF[i] = d > 0 ? c.add(es, d, false) : c.snapFinish(es);
+      continue;
+    }
+    ES[i] = es;
+    EF[i] = d > 0 ? c.add(es, d, false) : (t.type === 'finish' ? c.snapFinish(es) : es);
+    if (t.type === 'finish') ES[i] = EF[i];
+  }
+
+  // ---- project finish for the backward pass
+  let finish = -Infinity;
+  for (let i = 0; i < n; i++) if (EF[i] != null && tasks[i].status !== 'Complete') finish = Math.max(finish, EF[i]);
+  if (finish === -Infinity) for (let i = 0; i < n; i++) if (EF[i] != null) finish = Math.max(finish, EF[i]);
+  const lateFrom = o.useProjectEnd && o.projectEnd != null ? o.projectEnd : finish;
+
+  // ---- backward pass
+  for (let k = P.order.length - 1; k >= 0; k--) {
+    const i = P.order[k], t = tasks[i];
+    if (t.type === 'loe' || t.type === 'wbs' || ES[i] == null) continue;
+    if (t.status === 'Complete') { LS[i] = LSx[i] = ES[i]; LF[i] = EF[i]; continue; }
+    const c = calOf(i), d = durOf(i);
+    let lf = c.snapFinish(lateFrom);
+    let open = true;
+    for (const l of P.succ[i]) {
+      const s = l.to;
+      if (tasks[s].status === 'Complete' || LS[s] == null) continue;
+      open = false;
+      const lc = lagCal(i, s);
+      if (l.type === 'FS') lf = Math.min(lf, c.snapFinish(l.lag ? lc.add(LSx[s], -l.lag, true) : LSx[s]));
+      else if (l.type === 'FF') lf = Math.min(lf, c.snapFinish(l.lag ? lc.add(LF[s], -l.lag, false) : LF[s]));
+      else if (l.type === 'SS') lf = Math.min(lf, c.add(c.snapStart(l.lag ? lc.add(LSx[s], -l.lag, true) : LSx[s]), d, false));
+      else lf = Math.min(lf, c.add(c.snapStart(lc.add(LF[s], -l.lag, true)), d, false));
+    }
+    if (open && o.openCritical) lf = Math.min(lf, EF[i]);
+    if (extFinish && t.extLF != null) lf = Math.min(lf, c.snapFinish(t.extLF));
+    for (const q of t.cstr || []) {
+      if (q.type === 'CS_MEOB' || q.type === 'CS_MEO') lf = Math.min(lf, c.snapFinish(q.t));
+      else if (q.type === 'CS_MSOB' || q.type === 'CS_MSO') lf = Math.min(lf, c.add(c.snapStart(q.t), d, false));
+      else if (q.type === 'CS_MANDFIN') lf = c.snapFinish(q.t);
+      else if (q.type === 'CS_MANDSTART') lf = c.add(c.snapStart(q.t), d, false);
+    }
+    const lfRaw = lf;
+    if (t.type === 'start') lf = c.snapStart(lf); // start milestone: late date has start semantics
+    LF[i] = lf;
+    LS[i] = d > 0 ? c.startAt(Math.max(c.idx(lf) - d, 0)) : lf;
+    LSx[i] = LS[i]; // …but its predecessors finish by the moment before it
+  }
+
+  // ---- As Late As Possible: early dates slide right within free float (successors' early dates stay put)
+  for (let k = P.order.length - 1; k >= 0; k--) {
+    const i = P.order[k], t = tasks[i];
+    if (t.status !== 'NotStart' || !(t.cstr || []).some(q => q.type === 'CS_ALAP') || ES[i] == null) continue;
+    const c = calOf(i), d = durOf(i);
+    let ef = null;
+    for (const l of P.succ[i]) {
+      const s = l.to;
+      if (tasks[s].status === 'Complete' || ES[s] == null) continue;
+      const lc = lagCal(i, s);
+      let v;
+      if (l.type === 'FS') v = c.snapFinish(l.lag ? lc.add(ES[s], -l.lag, true) : ES[s]);
+      else if (l.type === 'FF') v = c.snapFinish(l.lag ? lc.add(EF[s], -l.lag, false) : EF[s]);
+      else if (l.type === 'SS') v = c.add(c.snapStart(l.lag ? lc.add(ES[s], -l.lag, true) : ES[s]), d, false);
+      else v = c.add(c.snapStart(lc.add(EF[s], -l.lag, true)), d, false);
+      ef = ef == null ? v : Math.min(ef, v);
+    }
+    if (ef == null) ef = LF[i];
+    if (ef == null || ef <= EF[i]) continue;
+    EF[i] = ef;
+    ES[i] = d > 0 ? c.startAt(Math.max(c.idx(ef) - d, 0)) : (t.type === 'start' ? c.snapStart(ef) : ef);
+    if (t.type === 'finish') ES[i] = EF[i];
+  }
+
+  // ---- LOE and WBS summary: span their links / members, never drive
+  for (let i = 0; i < n; i++) {
+    const t = tasks[i];
+    if (t.type === 'wbs') {
+      const m = (t.members || []).filter(j => ES[j] != null);
+      if (m.length) { ES[i] = Math.min(...m.map(j => ES[j])); EF[i] = Math.max(...m.map(j => EF[j])); LS[i] = Math.min(...m.map(j => LS[j])); LF[i] = Math.max(...m.map(j => LF[j])); }
+      continue;
+    }
+    if (t.type !== 'loe') continue;
+    let s = null, f = null;
+    for (const l of net.links) {
+      if (l.to === i && ES[l.from] != null) { const v = l.type === 'SS' || l.type === 'SF' ? ES[l.from] : EF[l.from]; s = s == null ? v : Math.min(s, v); }
+      if (l.from === i && ES[l.to] != null) { const v = l.type === 'FF' || l.type === 'SF' ? EF[l.to] : ES[l.to]; f = f == null ? v : Math.max(f, v); }
+    }
+    const c = calOf(i);
+    ES[i] = t.status !== 'NotStart' && t.actStart != null ? t.actStart : c.snapStart(s ?? dd);
+    EF[i] = t.status === 'Complete' && t.actEnd != null ? t.actEnd : f != null ? c.snapFinish(Math.max(f, ES[i])) : c.add(ES[i], durOf(i), false);
+    LS[i] = ES[i]; LF[i] = EF[i];
+  }
+
+  // ---- float and critical
+  const critical = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    const t = tasks[i];
+    if (LF[i] == null || t.status === 'Complete' || t.type === 'wbs' || t.type === 'loe') continue;
+    const c = calOf(i);
+    const ff = c.idx(LF[i]) - c.idx(EF[i]);
+    const sf = c.idx(LS[i]) - c.idx(ES[i]);
+    TF[i] = t.status === 'Active' || o.floatType === 'FT_FF' || !o.floatType ? ff : o.floatType === 'FT_SF' ? sf : Math.min(ff, sf);
+  }
+  if (o.criticalType === 'CT_DrivPath') {
+    let end = -1;
+    for (let i = 0; i < n; i++) if (TF[i] != null && (end < 0 || EF[i] > EF[end])) end = i;
+    const stack = end >= 0 ? [end] : [];
+    while (stack.length) { const i = stack.pop(); if (critical[i]) continue; critical[i] = 1; for (const p of drv[i]) if (tasks[p].status !== 'Complete') stack.push(p); }
+  } else {
+    const lim = o.criticalUnits || 0;
+    for (let i = 0; i < n; i++) if (TF[i] != null && TF[i] <= lim) critical[i] = 1;
+  }
+  return { ok: true, ES, EF, LS, LF, TF, critical, startDriven, drv, order: P.order, finish, lateFrom };
+}
