@@ -2385,4 +2385,12 @@ export default {
   'timecost.no_wbs': "(no WBS)",
   'timecost.wbs_band': "WBS band",
   'timecost.wbs_bands': "WBS bands",
+  'timecost.net_search': "Find activity",
+  'timecost.net_search_none': "No activity matches \"{q}\"",
+  'timecost.zoom_in': "Zoom in",
+  'timecost.zoom_out': "Zoom out",
+  'timecost.zoom_fit': "Fit",
+  'timecost.zoom_fit_title': "Fit the whole schedule in the window",
+  'timecost.trace': "Trace",
+  'timecost.trace_title': "Show only the selected activity and the activities linked to it, before and after",
 };
