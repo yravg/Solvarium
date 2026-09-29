@@ -169,7 +169,7 @@ export function ProjectsHome({ pv }) {
           </div>
           <div className="projects-actions">
             <button className="dc-btn ghost" onClick={() => pv.setNav(true)} data-testid="projects-nav-open">Projects &amp; documents</button>
-            <button className="dc-btn ghost" onClick={pv.importClick} title=".xer · Spider .json · .xlsx / .xlsm · PSPLIB .sm">Import</button>
+            <button className="dc-btn ghost" onClick={pv.importClick} title=".xer · P6 / MS Project .xml · Spider .json · .xlsx / .xlsm · PSPLIB .sm">Import</button>
             <button className="dc-btn primary" onClick={() => pv.setNew(true)}>+ New project</button>
           </div>
         </div>
@@ -347,6 +347,7 @@ function Navigator({ pv }) {
         {pv.error ? <div className="error">{pv.error}</div> : null}
         <div className="row-actions">
           <button className="dc-btn ghost" disabled={!sel || !!sel.catalog} onClick={() => pv.saveVersion(sel.cutoff.id).then(c => c && setSelKey('c' + c.id))}>Save version</button>
+          <button className="dc-btn ghost" data-testid="import-as-version" disabled={!sel || !!sel.catalog} onClick={() => pv.importVersionClick(sel.cutoff.id)} title={tr('projects.import_version_hint')}>{tr('projects.import_version')}</button>
           <button className="dc-btn danger" disabled={!sel || !!sel.catalog} onClick={() => pv.askDelete(sel.project)}>Delete</button>
           <button className="dc-btn primary" disabled={!sel} onClick={() => openRow(sel)}>Open</button>
           <button className="dc-btn ghost" onClick={() => pv.setNav(false)}>Close</button>
@@ -361,7 +362,7 @@ function Navigator({ pv }) {
 export function ProjectsDialogs({ pv }) {
   return (
     <div className="ydcs">
-      <input type="file" ref={pv.projFileRef} accept=".sm,.SM,.txt,.xer,.XER,.json,.xlsx,.xlsm" onChange={pv.onProjFile} style={{ display: 'none' }} data-testid="project-import-input" />
+      <input type="file" ref={pv.projFileRef} accept=".sm,.SM,.txt,.xer,.XER,.xml,.XML,.json,.xlsx,.xlsm" onChange={pv.onProjFile} style={{ display: 'none' }} data-testid="project-import-input" />
       {pv.navOpen ? <Navigator pv={pv} /> : null}
       {pv.newOpen ? <NewProjectModal pv={pv} /> : null}
       {pv.propsOpen && pv.activeCutoff ? <VersionProperties key={pv.activeCutoff.id} pv={pv} /> : null}
