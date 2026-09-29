@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import './forensics.css';
 import { useRevisions } from './useRevisions.js';
 import { CATS, CAT_LABEL, FIELDS, MIP_DIFF, defaultFieldSettings, diffRevisions, registerRows, changeListMd, changeListCsv } from '../../../analysis/forensics/diff.js';
-import { milestoneGrid, finishMovements, snapshotMatrix } from '../../../analysis/forensics/history.js';
+import { milestoneGrid, finishMovements, snapshotMatrix, SNAP_FIELDS } from '../../../analysis/forensics/history.js';
 import { prep, dataDateIso, dmy, dm, dmyShort, sgn } from '../../../analysis/forensics/rev.js';
 import { COMPARE, HISTORY, MOVEMENTS } from '../../../analysis/forensics/demo.js';
 import { writeXlsx, download } from '../../../analysis/forensics/xlsx.js';
@@ -59,6 +59,8 @@ export default function Compare({ ctx }) {
   const [settings, setSettings] = useState(() => bag.fieldSettings || defaultFieldSettings());
   const [msMode, setMsMode] = useState('prev');
   const [top, setTop] = useState(6);
+  const [snapField, setSnapField] = useState('critical');
+  const [snapChanged, setSnapChanged] = useState(false);
   const { revs: raw, loading } = useRevisions(ctx);
   const revs = useMemo(() => (raw || []).map(r => { try { const p = prep(r); return { ...p, ddIso: dataDateIso(p) }; } catch (e) { return null; } }).filter(Boolean), [raw]);
   const [sel, setSel] = useState(null); // [baseIdx, cmpIdx] applied by the Compare button
@@ -74,8 +76,8 @@ export default function Compare({ ctx }) {
     const A = revs[pair[0]], B = revs[pair[1]];
     const d = diffRevisions(A, B, settings);
     const hist = milestoneGrid(revs, null, msMode === 'first' ? 0 : Math.max(0, n - 2));
-    return { A, B, d, hist, mv: finishMovements(A, B, top), snap: msMode === 'snap' ? snapshotMatrix(revs, 'critical', 0) : null };
-  }, [ctx.isDemo, revs, pair[0], pair[1], settings, msMode, top]);
+    return { A, B, d, hist, mv: finishMovements(A, B, top), snap: msMode === 'snap' ? snapshotMatrix(revs, snapField, 0) : null };
+  }, [ctx.isDemo, revs, pair[0], pair[1], settings, msMode, top, snapField]);
 
   const demo = ctx.isDemo;
   const base = demo ? COMPARE.base : { label: real ? real.A.label : '—', dd: real ? dmy(real.A.ddIso) : '—' };
@@ -160,7 +162,7 @@ export default function Compare({ ctx }) {
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.15fr) minmax(0, 1fr)', gap: 10, flexGrow: 1, minHeight: 0 }}>
-        <History ctx={ctx} real={real} mode={msMode} setMode={setMsMode} />
+        <History ctx={ctx} real={real} mode={msMode} setMode={setMsMode} field={snapField} setField={setSnapField} changedOnly={snapChanged} setChangedOnly={setSnapChanged} />
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
           <div className="ph"><span className="lbl">{tr('forensics.largest_finish_movements')}</span><Mip m={MIP_DIFF} /><span className="cap">{tr('forensics.working_days', { label: base.label, label_: cmp.label })}</span><div style={{ flexGrow: 1 }} />
             <select className="btn ghost sm" style={{ appearance: 'none' }} value={top} onChange={e => setTop(Number(e.target.value))} disabled={demo}>{[6, 10, 20].map(k => <option key={k} value={k}>{tr('forensics.top', { k })}</option>)}</select>
@@ -185,16 +187,23 @@ export default function Compare({ ctx }) {
 const REG = '84px 92px 112px minmax(0,1fr) 128px 118px 150px 182px';
 const MV = '96px minmax(0,1fr) 72px 72px 104px 52px';
 
-function History({ ctx, real, mode, setMode }) {
+function History({ ctx, real, mode, setMode, field, setField, changedOnly, setChangedOnly }) {
   const demo = ctx.isDemo;
   const cols = demo ? HISTORY.cols : real ? real.hist.cols.map(c => c.label) : [];
   const GRID = `minmax(0,1fr) repeat(${Math.max(1, cols.length)}, 50px) 58px`;
   const vsPrev = demo ? 'rev 06' : real && real.hist.cols.length > 1 ? real.hist.cols[real.hist.cols.length - 2].label : '—';
   const vsFirst = demo ? 'rev 01' : real ? real.hist.cols[0].label : '—';
+  // change filter: keep activities whose mark differs between versions
+  const snapRows = real && real.snap ? real.snap.rows.filter(r => !changedOnly || new Set(r.cells).size > 1) : [];
+  const fieldLabel = tr('forensics.snap_' + field);
   const cellCls = (c) => 'num cell' + (c.actual ? ' a' : c.moved ? ' mv' : '');
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
-      <div className="ph"><span className="lbl">{mode === 'snap' ? tr('forensics.snapshot_matrix_critical') : tr('forensics.milestone_history')}</span><Mip m={MIP_DIFF} /><span className="cap">{tr('forensics.one_column_per_revision')}</span><div style={{ flexGrow: 1 }} />
+      <div className="ph"><span className="lbl">{mode === 'snap' ? tr('forensics.snapshot_matrix_of', { label: fieldLabel }) : tr('forensics.milestone_history')}</span><Mip m={MIP_DIFF} /><span className="cap">{tr('forensics.one_column_per_revision')}</span><div style={{ flexGrow: 1 }} />
+        {mode === 'snap' ? <>
+          <select className="btn ghost sm" aria-label={tr('forensics.field')} value={field} onChange={e => setField(e.target.value)} data-testid="fx-snap-field">{Object.keys(SNAP_FIELDS).map(k => <option key={k} value={k}>{tr('forensics.snap_' + k)}</option>)}</select>
+          <label className="cap" style={{ display: 'flex', alignItems: 'center', gap: 3 }}><input type="checkbox" checked={changedOnly} onChange={e => setChangedOnly(e.target.checked)} data-testid="fx-snap-changed" />{tr('forensics.snap_changed_only')}</label>
+        </> : null}
         <div className="seg">
           <button type="button" className={'pill' + (mode === 'prev' ? ' on' : '')} onClick={() => setMode('prev')}>Δ vs {vsPrev}</button>
           <button type="button" className={'pill' + (mode === 'first' ? ' on' : '')} onClick={() => setMode('first')}>Δ vs {vsFirst}</button>
@@ -216,15 +225,17 @@ function History({ ctx, real, mode, setMode }) {
             <span className={'num ' + (r.delta > 0 ? 'up' : r.delta < 0 ? 'dn' : 'mut')} style={{ textAlign: 'right' }}>{sgn(r.delta)}</span>
           </div>
         )) : null}
-        {!demo && real && mode === 'snap' ? real.snap.rows.map(r => (
+        {!demo && real && mode === 'snap' ? snapRows.map(r => (
           <div key={r.id} className="r" style={{ gridTemplateColumns: GRID, columnGap: 6 }}>
             <span>{r.id} {r.name}</span>{r.cells.map((c, i) => <span key={i} className={'num cell' + (c === 'present' ? ' pr' : c === 'not in file' ? ' nf' : '')} title={r.moves[i] ? tr('forensics.the_critical_path', { v0: r.moves[i] }) : c}>{c === 'present' ? (r.moves[i] === 'entered' ? '▲' : '●') : c === 'not in file' ? '—' : r.moves[i] === 'left' ? '▽' : '·'}</span>)}<span />
           </div>
         )) : null}
+        {!demo && real && mode === 'snap' && !snapRows.length ? <div className="foot">{tr('forensics.snap_no_match', { label: fieldLabel })}</div> : null}
+        {!demo && real && mode === 'snap' ? <div className="r" style={{ gridTemplateColumns: GRID, columnGap: 6, borderTop: '1px solid #EAE0CC', fontWeight: 600 }} data-testid="fx-snap-counts"><span>{tr('forensics.snap_count')}</span>{real.snap.counts.map((k, i) => <span key={i} className="num" style={{ textAlign: 'center' }}>{k}</span>)}<span /></div> : null}
       </div>
       <div className="foot" style={{ fontSize: 10.5 }}>
         {mode === 'snap'
-          ? <><span>{tr('forensics.critical_tf_0_wd_entered_left_not_in')}</span></>
+          ? <><span>{tr('forensics.snap_legend', { label: fieldLabel })}</span></>
           : <><span><span className="mono" style={{ color: '#2F6B4F' }}>A</span>{' '}{tr('forensics.actual')}</span><span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: '#FBE9E3', verticalAlign: -1 }} />{' '}{tr('forensics.moved_vs_previous_revision')}</span></>}
         <div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 10 }}>{demo ? tr('forensics.all_dates_2024_finishes_17_00') : tr('forensics.finishes_17_00')}</span>
       </div>
