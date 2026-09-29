@@ -35,7 +35,7 @@ Twelve UI locales: the four the owner named, plus the rest of the ten most-spoke
 | `ru` | Russian | Cyrillic, LTR | Top-10 |
 | `ur` | Urdu | Arabic (Nastaliq), **RTL** | Top-10 |
 
-The exact top-10 ranking depends on the source (Ethnologue edition, native vs total speakers). Before release, the owner confirms the list against the current Ethnologue edition. Adding or dropping a locale is one table file plus one line in `LOCALES`.
+The exact top-10 ranking depends on the source (Ethnologue edition, native vs total speakers). The owner confirmed the twelve locales on 29 Sep 2026. Adding or dropping a locale is one table file plus one line in `LOCALES`.
 
 ## 3. Glossary lock
 
@@ -94,8 +94,8 @@ The rest of Phase 3 (help, release notes) is unchanged under either option.
 
 ## 6. Open questions for the owner
 
-1. Free tier: Option A (fully free) or Option B (caps now, with the cap values)?
-2. Confirm the twelve locales, or name swaps (for example German or Korean instead of Urdu).
+1. Free tier: answered 29 Sep 2026, Option B with one cap (see section 5). Every feature is free; only a third active project needs the paid plan.
+2. Locales: answered 29 Sep 2026, the twelve above are confirmed.
 3. Who reviews the machine-drafted tables? Until then they ship marked "draft".
 4. Should the agent answer in the UI language by default, or always in English with a translate button?
 5. Should reports issued to clients be allowed in a non-English locale, or should the report pack stay English-only, with the UI localised?
