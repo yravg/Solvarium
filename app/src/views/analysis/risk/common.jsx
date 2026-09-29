@@ -85,15 +85,33 @@ export const modelStore = ctx => { const cid = ctx.isDemo ? null : baseOf(ctx).c
 // ponytail: read on every riskState call (one localStorage parse); cache per cid if it shows in profiles.
 const INPUTS_KIND = 'risk-inputs';
 const inputsCid = ctx => (ctx.isDemo ? null : baseOf(ctx).cid);
-export const savedInputs = ctx => { const cid = inputsCid(ctx); if (!cid) return null; try { const row = records().loadRecords(cid, INPUTS_KIND)[0]; return row ? row.inputs : null; } catch { return null; } };
-export const saveInputs = (ctx, inputs) => { const cid = inputsCid(ctx); if (!cid) return true; try { records().saveRecord(cid, INPUTS_KIND, { id: 1, inputs }, { carry: true }); return true; } catch { return false; } };
+// Outside the store (demo, built-in datasets, loose files) the ranges live in localStorage per project name,
+// so they survive a reload and a dataset switch too. inputsKey tags the session copy in ctx.an.risk.
+export const inputsKey = ctx => inputsCid(ctx) || 'schedmate.risk-inputs.' + (ctx.isDemo ? 'demo' : ctx.meta.name);
+export const savedInputs = ctx => {
+  const cid = inputsCid(ctx);
+  try {
+    if (!cid) { const s = localStorage.getItem(inputsKey(ctx)); return s ? JSON.parse(s) : null; }
+    const row = records().loadRecords(cid, INPUTS_KIND)[0]; return row ? row.inputs : null;
+  } catch { return null; }
+};
+// Persist, then mirror into the session bag. false = storage full / read-only: nothing changed.
+export const saveInputs = (ctx, inputs) => {
+  const cid = inputsCid(ctx);
+  try {
+    if (cid) records().saveRecord(cid, INPUTS_KIND, { id: 1, inputs }, { carry: true });
+    else localStorage.setItem(inputsKey(ctx), JSON.stringify(inputs));
+  } catch { if (cid) return false; /* no localStorage (node, private mode): session only */ }
+  ctx.setAn('risk', { inputs, inputsKey: inputsKey(ctx) });
+  return true;
+};
 export function riskState(ctx) {
   const r = ctx.an.risk || {};
   const demo = ctx.isDemo;
   const rs = regStore(ctx), ms = r.groups && r.branches ? null : modelStore(ctx);
   return {
     iterations: r.iterations || 5000, seed: r.seed ?? 42, mode: r.mode || 'pre', unit: r.unit || 'h:mm', rc: !!r.rc,
-    inputs: r.inputs || savedInputs(ctx) || (demo && ctx.project ? templateInputs(ctx.project) : {}),
+    inputs: (r.inputs && (!r.inputsKey || r.inputsKey === inputsKey(ctx)) ? r.inputs : null) || savedInputs(ctx) || (demo && ctx.project ? templateInputs(ctx.project) : {}),
     register: rs ? rs.list() : r.register || (demo ? DEMO_REGISTER.map(x => ({ ...x, actsShown: x.acts, acts: x.acts.map(a => DEMO_ACT_MAP[a] || a), cost: x.cost ?? 1.5, mitigationCost: x.postProb < x.prob ? 0.4 : 0 })) : []),
     proposed: r.proposed || null,
     groups: r.groups || (ms ? ms.groups() : []), branches: r.branches || (ms ? ms.branches() : []),
@@ -176,7 +194,7 @@ export function startRun(ctx, mode) {
   const stamp = { iterations: st.iterations, seed: st.seed, mode, rc: st.rc, parity: ctx.parity.state, rev: ctx.meta.rev, cid: openCid(ctx), sched: scheduleSig(ctx.project), cost: costSig(st.cost), at: new Date().toISOString(), weatherRefused: st.weather && !st.weather.monthly ? tr('risk.no_hindcast_dataset') : (!st.weather ? tr('risk.no_hindcast_dataset') : null), contract: st.contract, costDemo: !!(st.cost && st.cost.demoValue) };
   const key = mode === 'post' ? 'resultPost' : 'result';
   // keep the analyst data that produced the run, so demo defaults become explicit state
-  const keep = { inputs: st.inputs, register: st.register, weather: st.weather, contract: st.contract, cost: st.cost };
+  const keep = { inputs: st.inputs, inputsKey: inputsKey(ctx), register: st.register, weather: st.weather, contract: st.contract, cost: st.cost };
   const finish = (result) => {
     ctx.setAn('risk', { ...keep, [key]: { ...result, stamp }, running: null, mode });
     // keep the run's confidence and criticality records on the open Projects-store version
