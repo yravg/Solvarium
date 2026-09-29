@@ -11,6 +11,8 @@ import { makeCalendar } from '../src/engine/engine.js';
 import { crashModel } from '../src/analysis/timecost/crash.js';
 import { aon, aoa } from '../src/analysis/timecost/network.js';
 import { progressAt, sCurve, tick, PERIOD } from '../src/analysis/timecost/playback.js';
+import { accelPlan, planCuts, accelSummary, patchXER } from '../src/analysis/timecost/accel.js';
+import { projectToXER, xerToProject, diffProjects } from '../src/io/xer.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -249,6 +251,45 @@ console.log('F23 playback + S-curve');
   ok(/data-fill="/.test(h) && h.includes('data-curve="baseline"') && h.includes('data-curve="planned"'), 'bars fill with planned progress; S-curve has baseline and planned');
   const h0 = html(M.TC.network, mkp(null)).replace(/<!-- -->/g, '');
   ok(!h0.includes('tc-play-line') && !/data-fill="/.test(h0), 'reset: no playback line, no fill');
+}
+
+// ------------------------------------------------------------------ F44
+console.log('F44 acceleration + XER write-back');
+{
+  const done1 = P.activities.find(a => a.status === 'Complete'), act1 = P.activities.find(a => a.status === 'Active');
+  const ns = P.activities.find(a => !a.status && a.dur >= 5);
+  const rows = accelPlan(P, { [done1.id]: 2, [ns.id]: 99, [act1.id]: 1 });
+  const byId = Object.fromEntries(rows.map(r => [r.id, r]));
+  ok(byId[done1.id].take === 0 && byId[done1.id].why === 'complete', 'never cuts a completed activity');
+  ok(rows.every(r => r.take <= Math.floor(r.rem * 0.2 + 1e-9)) && byId[ns.id].take === Math.floor(ns.dur * 0.2) && /capped/.test(byId[ns.id].why), 'never cuts more than 20% of a remaining duration (' + ns.id + ' asked 99, takes ' + byId[ns.id].take + ')');
+  // demo: apply the auto crash curve to least cost; saved vs variance and price vs LD avoided
+  const mo = crashModel(P, inp, { normalDirect: pr.direct, coverage: pr.coverage.state });
+  let st = mo.start(); for (let i = 0; i < 3; i++) st = mo.step(st);
+  const L = st.log, main = inp.contract.find(c => c.main);
+  const sm = accelSummary({ cal: P.calendars[P.defaultCal], day0: DEMO.day0, main, money: inp.money, normal: L[0], now: L[L.length - 1] });
+  ok(sm.saved === L[0].wd - L[L.length - 1].wd && sm.saved > 0 && sm.variance != null && sm.net === sm.saved - Math.max(0, sm.variance), 'net days saved = saved − variance to contract (' + sm.saved + ' saved, variance ' + sm.variance + ')');
+  ok(near(sm.price, L[L.length - 1].added) && sm.ldAvoided != null && near(sm.ldAvoided, sm.ldBefore - sm.ldAfter), 'price vs LD avoided (' + sm.price + 'k vs ' + sm.ldAvoided + 'k)');
+  ok(accelSummary({ cal: P.calendars[P.defaultCal], day0: DEMO.day0, main, money: { ldRate: null }, normal: L[0], now: L[L.length - 1] }).ldAvoided === null, 'no LD rate → LD avoided is null, not 0');
+  // write-back round trip: original XER with a lag and a constraint, patched by the plan, re-imported
+  const cuts = planCuts(accelPlan(P, st.cuts));
+  let x = projectToXER(P, cpm, { start: DEMO.day0 });
+  const NL = String.fromCharCode(10); const ls = x.split(NL); let inTask = false, first = true;
+  for (let i = 0; i < ls.length; i++) {
+    if (ls[i].startsWith('%T')) inTask = ls[i].slice(3).trim() === 'TASK';
+    else if (inTask && ls[i].startsWith('%F')) ls[i] += '\tcstr_type\tcstr_date';
+    else if (inTask && ls[i].startsWith('%R')) { ls[i] += first ? '\tCS_MSOA\t2024-10-21 08:00' : '\t\t'; first = false; }
+  }
+  x = ls.join(NL);
+  const out = patchXER(x, cuts);
+  const A = xerToProject(x).project, B = xerToProject(out.text).project;
+  const d = diffProjects(A, B);
+  ok(d.mismatches.links === 0 && d.mismatches.lags === 0 && d.mismatches.activities === 0 && d.mismatches.wbs === 0, 'written XER re-imports with the same relationships and lags');
+  ok(A.activities.some(a => a.cstr) && JSON.stringify(A.activities.map(a => [a.cstr || null, a.cstr2 || null, a.status || null])) === JSON.stringify(B.activities.map(a => [a.cstr || null, a.cstr2 || null, a.status || null])), 'constraints and statuses unchanged');
+  const rem = (p, id) => { const a = p.activities.find(z => z.id === id); return a.status === 'Active' ? a.remain : a.dur; };
+  ok(Object.keys(cuts).length > 0 && out.patched === Object.keys(cuts).length && Object.entries(cuts).every(([id, c]) => rem(B, id) === rem(A, id) - c) && A.activities.every(a => cuts[a.id] || rem(B, a.id) === rem(A, a.id)), 'only the planned activities are shorter, by exactly the planned days');
+  const ctxA = M.makeAnalysisContext({ tab: 'timecost', subState: { timecost: 'crash' }, go: () => {}, project: null, datasetKey: 'construction', an: { timecost: { crash: null } }, setAn: () => {} });
+  const h = html(M.TC.crash, ctxA).replace(/<!-- -->/g, '');
+  ok(h.includes('data-testid="tc-accel"') && !h.includes('Acceleration · crash ≤ 20%</span><div style="flex-grow:1"></div><span class="tag warn"><span class="dot"></span>preview'), 'acceleration panel is built (no preview tag)');
 }
 
 // @@NEXT
