@@ -8,7 +8,8 @@ import { tr } from '../../../i18n/index.js';
 
 // Projects · Portfolio (Portfolio.dc.html, F34–F36): portfolio assurance table, submittal gate, progress collection.
 const RAGC = { red: '#D9482B', amber: '#C08A1E', green: '#2F6B4F' };
-const COLS = 'minmax(0, 1fr) 96px 54px 144px 88px 150px 118px 40px';
+const COLS = 'minmax(0, 1fr) 96px 54px 144px 88px 150px 118px 78px';
+const Act = ({ label, onClick, children }) => <button type="button" title={label} aria-label={label} onClick={e => { e.stopPropagation(); onClick(); }} style={{ width: 20, height: 20, padding: 0, border: '1px solid #D8CCB4', borderRadius: 5, background: 'transparent', fontSize: 10.5, cursor: 'pointer', color: 'var(--ink)' }}>{children}</button>;
 // No Monte Carlo run: say so and link to Risk › Results, never a blank or a zero.
 const NoSim = ({ onRun }) => (
   <div><div className="mono" style={{ fontSize: 11, color: 'var(--muted)', fontStyle: 'italic' }}>{tr('projects.no_simulation')}</div>
@@ -101,6 +102,15 @@ export default function Portfolio({ ctx }) {
   const rowOf = (id) => (ctx.store.rows || []).find(x => x.id === id);
 
   // ---- rows (demo or real)
+  // Row click → that project at its latest version on the Gantt; the actions open it on the Projects tab or ask the agent about it.
+  const openAt = async (id, where, snap) => {
+    const row = rowOf(id); if (!row) return;
+    const ok = await ctx.store.open(row); // opens the latest version
+    if (ok === false) return;
+    if (where === 'gantt') ctx.go('gantt');
+    else if (where === 'projects') ctx.go('projects', 'home');
+    else { ctx.setAn('reports', { draft: tr('projects.ask_about_project', { name: snap.name, rev: snap.version.label, score: snap.score, slip: snap.slipWd }) }); ctx.go('reports', 'agent'); }
+  };
   const newest = real && realRows ? realRows.filter(x => !x.error).map(x => x.version.dataDate).sort().pop() : null;
   const runSim = (id) => { const row = real && rowOf(id); if (!real) return ctx.toast(tr('projects.demo_run_simulation')); Promise.resolve(row && row.id !== ctx.store.openId ? ctx.store.open(row) : true).then(() => ctx.go('risk', 'results')); };
   const rows = real ? sortRows(realRows || []).map(r => r.error ? { key: r.projectId, name: r.name, sub: r.code, error: r.error, status: r.status, trend: [], onRetry: () => retry(r.projectId) } : {
@@ -108,8 +118,8 @@ export default function Portfolio({ ctx }) {
     slip: (r.slipWd > 0 ? '+' : r.slipWd < 0 ? '−' : '+') + Math.abs(r.slipWd) + ' wd',
     ms: r.next ? r.next.id + ' ' + r.next.name : '—', msSub: r.next ? dmy(r.next.date) + (r.next.tf != null ? ' · TF ' + r.next.tf + ' d' : '') : '',
     stale: newest && (Date.parse(newest) - Date.parse(r.version.dataDate)) / 864e5 > STALE_DAYS, single: r.trend.length === 1,
-    p80: r.p80 ? dmy(r.p80) : null, exp: r.p80 ? <Ld wd={r.exposure != null ? r.exposure + ' wd' : '—'} /> : null, rev: r.version.label, at: dmy(r.version.dataDate), onRun: () => runSim(r.projectId), onOpen: () => rowOf(r.projectId) && ctx.store.open(rowOf(r.projectId)),
-  }) : DEMO_ROWS.map((r, i) => ({ ...r, key: i, onRun: () => runSim(null), onRetry: r.error ? () => ctx.toast(tr('projects.demo_retry')) : null, onOpen: () => (r.open ? ctx.go('dashboard') : ctx.toast(tr('projects.is_a_demo_row_open_your_own_projects', { name: r.name }))) }));
+    p80: r.p80 ? dmy(r.p80) : null, exp: r.p80 ? <Ld wd={r.exposure != null ? r.exposure + ' wd' : '—'} /> : null, rev: r.version.label, at: dmy(r.version.dataDate), onRun: () => runSim(r.projectId), onOpen: () => openAt(r.projectId, 'gantt'), onProjects: () => openAt(r.projectId, 'projects'), onAsk: () => openAt(r.projectId, 'agent', r),
+  }) : DEMO_ROWS.map((r, i) => ({ ...r, key: i, onRun: () => runSim(null), onRetry: r.error ? () => ctx.toast(tr('projects.demo_retry')) : null, onProjects: () => ctx.go('projects', 'home'), onAsk: () => ctx.toast(tr('projects.demo_ask_agent')), onOpen: () => (r.open ? ctx.go('dashboard') : ctx.toast(tr('projects.is_a_demo_row_open_your_own_projects', { name: r.name }))) }));
   const q = text.trim().toLowerCase();
   const shown = sortBy(rows.filter(r => (status === 'all' || r.status === status) && (ragF === 'all' || r.rag === ragF) && (!q || [r.name, r.sub, r.ms].some(x => String(x || '').toLowerCase().includes(q)))), sort.key, sort.dir);
   const SortTh = ({ k, children }) => <button type="button" data-testid={'sort-' + k} onClick={() => setSort(sort.key === k ? { key: k, dir: -sort.dir } : { key: k, dir: 1 })} title={tr('projects.tip_sort')} style={{ padding: 0, border: 0, background: 'none', cursor: 'pointer', textAlign: 'left' }}><Th>{children}{sort.key === k ? (sort.dir === 1 ? ' ↑' : ' ↓') : ''}</Th></button>;
@@ -239,7 +249,7 @@ export default function Portfolio({ ctx }) {
                 {r.p80 ? <div><div className="mono" style={{ fontSize: 11.5, fontWeight: 600 }}>{r.p80}</div>{r.p80Sub ? <div className="mono" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{r.p80Sub}</div> : null}</div> : <NoSim onRun={r.onRun} />}
                 {r.p80 && r.exp ? <div>{r.exp}</div> : <NoSim onRun={r.onRun} />}
                 <div className="mono" title={tr('projects.tip_from', { rev: r.rev, at: r.at })} style={{ fontSize: 10, color: '#5C6B60', lineHeight: 1.4 }}>{r.rev}<br />{r.at}{r.stale ? <> <Tag kind="warn" style={{ height: 15, fontSize: 8.5, padding: '0 5px' }}>{tr('projects.stale')}</Tag></> : null}</div>
-                <span title={tr('projects.tip_rag')} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><span style={{ width: 12, height: 12, borderRadius: '50%', background: RAGC[r.rag] }} /><span style={{ color: 'var(--muted)' }}>›</span></span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><span title={tr('projects.tip_rag')} style={{ width: 12, height: 12, borderRadius: '50%', background: RAGC[r.rag] }} /><Act label={tr('projects.open_in_projects_tab')} onClick={r.onProjects}>▦</Act><Act label={tr('projects.ask_the_agent')} onClick={r.onAsk}>?</Act></span>
               </div>
             ))}
             {rows.length && !shown.length ? <div data-testid="portfolio-nomatch" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 0' }}><span className="cap">{tr('projects.no_project_matches')}</span><button className="btn sm" type="button" onClick={clearFilters}>{tr('projects.clear_filters')}</button></div> : null}
