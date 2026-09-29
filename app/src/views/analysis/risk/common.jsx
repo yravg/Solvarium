@@ -206,3 +206,39 @@ export function RunStamp({ ctx, res }) {
   const s = res.stamp || {};
   return <span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }} data-testid="risk-stamp">{res.iterations.toLocaleString('en-GB')} it · seed {res.seed} · parity {s.parity} · {s.rev} · {s.mode === 'post' ? 'post' : 'pre'}-mitigation</span>;
 }
+
+// ---------------------------------------------------------------- scenarios (F32)
+// Stored beside the plan scenarios, under the same airl.scenarios.v1 namespace, per project.
+export const scenarioKey = ctx => 'airl.scenarios.v1:risk:' + ((ctx.project && ctx.project.name) || ctx.meta.name || 'demo');
+export function loadScenarios(ctx) {
+  try { return JSON.parse(localStorage.getItem(scenarioKey(ctx)) || '[]'); } catch { return []; }
+}
+export function storeScenarios(ctx, list) {
+  try { localStorage.setItem(scenarioKey(ctx), JSON.stringify(list.slice(-20))); return true; } catch { return false; }
+}
+export function scenarioOf(ctx, name) {
+  const st = riskState(ctx), res = currentResult(ctx, st);
+  if (!res) return null;
+  const sorted = res.finish[0].slice().sort((a, b) => a - b);
+  const q = x => sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(x * sorted.length) - 1))];
+  const c = res.hasCost ? res.cost.slice().sort((a, b) => a - b) : null;
+  const cq = x => (c ? c[Math.min(c.length - 1, Math.max(0, Math.ceil(x * c.length) - 1))] : null);
+  const ld = st.contract && st.contract.ldDate ? dayIndex(ctx.startDate, st.contract.ldDate) : null;
+  const wx = res.weather ? res.weather.claim.slice().sort((a, b) => a - b) : null;
+  return {
+    id: 'S' + Date.now().toString(36), name, at: new Date().toISOString(), rev: ctx.meta.rev, seed: res.seed, iterations: res.iterations,
+    mode: (res.stamp && res.stamp.mode) || st.mode, parity: res.stamp && res.stamp.parity, tracked: res.tracked[0],
+    p: { 10: q(0.1), 50: q(0.5), 80: q(0.8), 90: q(0.9) }, cost: c ? { 50: cq(0.5), 80: cq(0.8), 90: cq(0.9) } : null,
+    ldP80: ld != null ? Math.max(0, q(0.8) - 1 - ld) : null, weatherP80: wx ? wx[Math.ceil(0.8 * wx.length) - 1] : null,
+    curve: Array.from({ length: 21 }, (_, i) => q(Math.max(0.001, i / 20))),
+    state: { inputs: st.inputs, register: st.register, groups: st.groups, branches: st.branches, weather: st.weather, contract: st.contract, cost: st.cost, iterations: res.iterations, seed: res.seed, mode: (res.stamp && res.stamp.mode) || st.mode, rc: !!res.rc },
+  };
+}
+export function saveScenario(ctx, name) {
+  const s = scenarioOf(ctx, name || `Scenario ${loadScenarios(ctx).length + 1}`);
+  if (!s) { ctx.toast('Run the simulation first'); return null; }
+  const ok = storeScenarios(ctx, [...loadScenarios(ctx), s]);
+  ctx.toast(ok ? `Saved ${s.name} · ${s.rev} · seed ${s.seed}` : 'Could not save: browser storage unavailable');
+  ctx.setAn('risk', { scenariosRev: Date.now() });
+  return s;
+}
