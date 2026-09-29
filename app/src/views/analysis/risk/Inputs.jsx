@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { RiskStyle, riskState, modelStore, matrixProblem, branchProblem, currentResult, templateInputs, download, fmtFinish, pctS, saveInputs } from './common.jsx';
 import { riskTags, riskCaption } from './Results.jsx';
 import { checkOmlp, DISTS, pct } from '../../../analysis/risk/sample.js';
-import { TEMPLATES, applyTemplate } from '../../../analysis/risk/uncertainty.js';
+import { TEMPLATES, applyTemplate, coverage } from '../../../analysis/risk/uncertainty.js';
 import { tr } from '../../../i18n/index.js';
 import { spearman, checkMatrix } from '../../../analysis/risk/correlate.js';
 
@@ -119,6 +119,23 @@ function sync(prev, next, save, del) {
   const keep = new Set(next.map(x => x.id));
   for (const x of prev) if (!keep.has(x.id)) del(x.id);
   for (const x of next) save({ ...x, name: x.name || x.id });
+}
+
+// T-46-10: critical-path coverage strip. One block per critical activity in ES order, green when it carries
+// O/ML/P, amber when it stays deterministic; reads the draft so it follows edits before Save.
+function CritCoverage({ ctx, draft }) {
+  const cv = coverage(ctx.project, draft, ctx.cpm && ctx.cpm.critical, ctx.cpm && ctx.cpm.ES);
+  if (!cv.crit.length) return null;
+  const cr = cv.crit.filter(x => x.ranged).length;
+  return (
+    <div className="panel" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 14px', marginTop: 8 }} data-testid="risk-crit-coverage">
+      <span className="lbl">{tr('risk.crit_coverage')}</span>
+      <span className={'tag sm ' + (cr === cv.crit.length ? 'ok' : 'warn')}><span className="dot" />{tr('risk.crit_coverage_count', { r: cr, n: cv.crit.length })}</span>
+      <div style={{ display: 'flex', gap: 1, flexGrow: 1, minWidth: 0 }} role="img" aria-label={tr('risk.crit_coverage_count', { r: cr, n: cv.crit.length })}>
+        {cv.crit.map(x => <span key={x.id} title={x.id + ' · ' + (x.ranged ? tr('risk.crit_ranged') : tr('risk.det'))} style={{ flex: 1, height: 10, minWidth: 2, borderRadius: 1, background: x.ranged ? '#2F6B55' : '#C08A1E' }} />)}
+      </div>
+    </div>
+  );
 }
 
 // F31 matrix the groups imply (Spearman ρs per pair), a consistency banner, and when the strengths contradict
@@ -301,6 +318,7 @@ export default function Inputs({ ctx }) {
           <button type="button" className="btn cream sm" disabled={!dirty} onClick={() => setDraft(st.inputs)}>{tr('risk.discard')}</button>
           <button type="button" className="btn ink sm" data-testid="risk-inputs-save" disabled={!dirty || Object.keys(errors).length > 0} onClick={save}>{tr('risk.save')}</button>
         </div>
+        <CritCoverage ctx={ctx} draft={draft} />
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 440px', gap: 10, padding: '10px 14px 12px 14px', flexGrow: 1, minHeight: 0 }}>
         <Grid ctx={ctx} draft={draft} setDraft={setDraft} errors={errors} />
