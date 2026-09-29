@@ -797,6 +797,43 @@ async function exportDl(pg, k) {
   return d;
 }
 
+// T-35-12: Forensics > Trend. Construction demo (7 revisions): one point per revision in date order, hover titles with
+// version, data date and value, SPI(t) / BEI / CPLI tiles with arrows and amber / red bands, cost S-curve greyed out
+// without cost loading; DEMO-RIV with one version: single-point S-curve and "Save another version to see trends"
+const RED = 'rgb(180, 65, 42)', AMBER = 'rgb(154, 107, 18)';
+const trendTiles = (pg) => pg.locator('[data-testid^="fx-trend-tile-"]').evaluateAll(els => els.map(e => ({ id: e.dataset.testid.slice(14), v: e.querySelector('.v').innerText, c: getComputedStyle(e.querySelector('.v')).color })));
+SECTIONS.trends = async function (pg, ok) {
+  await pg.click('[data-testid="switcher"]'); await pg.click('[data-testid="switch-construction"]');
+  await sub(pg, 'Forensics', 'trend');
+  await pg.waitForSelector('[data-testid="fx-trend-tiles"]');
+  const spi = pg.locator('[data-testid="fx-trend-spi(t)"]');
+  const axis = (await spi.locator('svg > text').allTextContents()).filter(t => /^r\d+$/.test(t));
+  ok(axis.join(',') === 'r01,r02,r03,r04,r05,r06,r07', 'one point per revision in date order: ' + axis.join(','));
+  const tips = await spi.locator('circle title').allTextContents();
+  ok(tips.includes('rev 07 · 15/10 · SPI(t) 0.89') && tips.every(t => /^rev \d\d · \d\d\/\d\d · (SPI\(t\)|BEI) \d\.\d\d$/.test(t)), 'hover shows the version, its data date and the exact value: ' + tips[tips.length - 1]);
+  let T = await trendTiles(pg);
+  ok(T.map(t => t.id).join() === 'spit,bei,cpli' && T.every(t => /^\d\.\d\d [▲▼▬]$/.test(t.v)), 'SPI(t), BEI and CPLI tiles: two decimals and an arrow: ' + T.map(t => t.v).join(' | '));
+  ok(T.every(t => t.c === RED), 'latest revision below 0.90 on all three: red');
+  await pg.click('[data-testid="fx-trend"] .r.click:has-text("rev 03")');
+  T = await trendTiles(pg);
+  const by = Object.fromEntries(T.map(t => [t.id, t]));
+  ok(by.spit.v === '0.94 ▼' && by.spit.c === AMBER, 'rev 03 SPI(t) 0.94, down on rev 02: amber (' + by.spit.c + ')');
+  ok(by.bei.v === '0.83 ▼' && by.bei.c === RED, 'rev 03 BEI 0.83: red');
+  ok(by.cpli.v === '1.05 ▼' && by.cpli.c !== RED && by.cpli.c !== AMBER, 'rev 03 CPLI 1.05: not flagged');
+  const cost = pg.locator('[data-testid="fx-trend-scurve-mode"] button').nth(1);
+  ok(await cost.isDisabled() && await pg.getAttribute('[data-testid="fx-trend-scurve-mode"]', 'title') === 'No cost loading in this project', 'cost S-curve greyed out: "No cost loading in this project"');
+  // one version: a single-point S-curve and the message instead of empty trend charts
+  await openDemo(pg, 'DEMO-RIV');
+  await sub(pg, 'Forensics', 'trend');
+  await pg.waitForSelector('[data-testid="fx-trend-one"]');
+  ok(await pg.locator('[data-testid="fx-trend-one"]').innerText() === 'Save another version to see trends', 'one version: "Save another version to see trends"');
+  ok(await pg.locator('[data-testid="fx-trend-scurve"] circle').count() === 1 && !(await pg.locator('[data-testid="fx-trend-tiles"], [data-testid="fx-trend-spi(t)"]').count()), 'one version: a single-point S-curve and no trend charts or tiles');
+  await pg.click('[data-testid="version-picker"] button:text-is("Save version")');
+  await pg.waitForSelector('[data-testid="fx-trend-tiles"]');
+  const tips2 = await pg.locator('[data-testid="fx-trend-scurve"] circle title').allTextContents();
+  ok(tips2.length === 2 && /^Update 1 · DD \d\d\/\d\d/.test(tips2[0]) && /^Update 2 · DD \d\d\/\d\d/.test(tips2[1]), 'Save version redraws with both versions by name and data date: ' + tips2.join(' | '));
+};
+
 // run the named sections (all when none) in fresh contexts; ok(cond, msg) reports, errors collects page errors
 export async function runAnalysisChecks(browser, ok, errors, names) {
   for (const name of names && names.length ? names : Object.keys(SECTIONS)) {

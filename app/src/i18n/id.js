@@ -370,6 +370,7 @@ export default {
   'forensics.save_at_least_two_versions_of_this': 'Simpan minimal dua versi proyek ini untuk menjalankan half-step.',
   'forensics.save_at_least_two_versions_of_this_2': 'Simpan minimal dua versi proyek ini (satu per akhir bulan) untuk menjalankan metrik bulanan.',
   'forensics.save_at_least_two_versions_of_this_3': 'Simpan minimal dua versi proyek ini untuk melihat tren antar revisi.',
+  'forensics.save_another_version_trends': 'Simpan satu versi lagi untuk melihat tren',
   'forensics.save_at_least_two_versions_of_this_4': 'Simpan minimal dua versi proyek ini untuk melihat window update.',
   'forensics.save_at_least_two_versions_of_this_5': 'Simpan minimal dua versi proyek ini untuk menelusuri longest path per window.',
   'forensics.save_at_least_two_versions_of_this_6': 'Simpan minimal dua versi proyek ini untuk memisahkan progres dari revisi.',

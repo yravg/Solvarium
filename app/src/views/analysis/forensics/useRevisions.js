@@ -80,7 +80,7 @@ export function useRevisions(ctx) {
     let dead = false;
     loadRevisions(ctx).then(revs => { if (!dead) set({ revs, loading: false }); });
     return () => { dead = true; };
-  }, [ctx.project, ctx.isDemo]);
+  }, [ctx.project, ctx.isDemo, ctx.meta && ctx.meta.rev]); // a Save version while the screen is open changes meta.rev
   return st;
 }
 
