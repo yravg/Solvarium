@@ -1533,6 +1533,7 @@ export default {
   'timecost.no_cost_set_in_project_setup': 'tanpa biaya · atur di pengaturan proyek',
   'timecost.no_main_milestone_linked_to_an_activity': 'Tidak ada milestone utama yang tertaut ke aktivitas',
   'timecost.none': 'tidak ada',
+  'timecost.net_of_ld_avoided': 'bersih dari LD yang dihindari · hemat {v0} pada durasi tersingkat',
   'timecost.normal': 'Normal',
   'timecost.normal_2': 'Normal · {v0}',
   'timecost.not_a_cost_template': 'Bukan template biaya: {message}',

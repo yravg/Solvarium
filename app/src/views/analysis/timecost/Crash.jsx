@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { wdBetween } from '../../../engine/engine.js';
 import { idxDate, dateIdx, k, opsOf, replay, listScenarios, saveScenario } from '../../../analysis/timecost/model.js';
 import { crashModel } from '../../../analysis/timecost/crash.js';
-import { priceProject } from '../../../analysis/timecost/costs.js';
+import { priceProject, ldAvoided } from '../../../analysis/timecost/costs.js';
 import { useCrash } from './useCrash.js';
 import { SetInSetup } from './SetupMoney.jsx';
 import Acceleration from './Acceleration.jsx';
@@ -184,10 +184,14 @@ function Curve({ applied, projected, lc, ld, now, fin, mo, main, defCal }) {
   const W = 850, H0 = 14, H1 = 206, X0 = 50, X1 = 830;
   const priced = projected[0].total != null;
   const val = (r) => (priced ? r.total : r.added);
-  const wds = projected.map(r => r.wd), vals = projected.map(val);
-  let lo = Math.min(...wds), hi = Math.max(...wds);
   const DD = mo.project.dataDate | 0;
   const ldWd = main && main.ldDate ? wdBetween(defCal, DD, dateIdx(mo.day0, main.ldDate) + 1) : null;
+  // LD-avoided overlay: total cost net of the LD each step saves against the normal finish (rate from Project setup).
+  const saved = (r) => ldAvoided(mo.inputs.money, ldWd, projected[0].wd, r.wd);
+  const showLd = priced && saved(projected[0]) != null;
+  const net = (r) => val(r) - saved(r);
+  const wds = projected.map(r => r.wd), vals = projected.map(val).concat(showLd ? projected.map(net) : []);
+  let lo = Math.min(...wds), hi = Math.max(...wds);
   const cWd = main && main.contractDate ? wdBetween(defCal, DD, dateIdx(mo.day0, main.contractDate) + 1) : null;
   for (const w of [ldWd, cWd]) if (w != null && w >= lo - 3 && w <= hi + 3) { lo = Math.min(lo, w); hi = Math.max(hi, w); }
   if (hi === lo) { hi += 1; lo -= 1; }
@@ -210,6 +214,8 @@ function Curve({ applied, projected, lc, ld, now, fin, mo, main, defCal }) {
         {ticks.map(v => <g key={v}><line x1={X0} y1={y(v)} x2={X1} y2={y(v)} stroke="#EFE6D4" /><text x={44} y={y(v) + 3} fontSize="9" fill="#8A8264" textAnchor="end">{v.toFixed(stepV < 1 ? 1 : 0)}k</text></g>)}
         {ldWd != null && ldWd >= lo && ldWd <= hi && <><line x1={x(ldWd)} y1={H0} x2={x(ldWd)} y2={H1} stroke="#D9482B" strokeWidth="1.2" /><text x={x(ldWd) + 5} y={16} fontSize="9" fill="#B23A20" fontWeight="600">{tr('timecost.ld_date_register', { v0: main.ldDate.slice(8, 10), v1: main.ldDate.slice(5, 7) })}</text></>}
         {cWd != null && cWd >= lo && cWd <= hi && cWd !== ldWd && <><line x1={x(cWd)} y1={H0} x2={x(cWd)} y2={H1} stroke="#B23A20" strokeDasharray="1 3" /><text x={x(cWd) + 5} y={16} fontSize="9" fill="#B23A20">{tr('timecost.contract', { v0: main.contractDate.slice(8, 10), v1: main.contractDate.slice(5, 7) })}</text></>}
+        {showLd && <g data-testid="tc-ld-avoided"><polyline points={projected.map(r => x(r.wd).toFixed(2) + ',' + y(net(r)).toFixed(2)).join(' ')} fill="none" stroke="#2F6B4F" strokeWidth="1.4" strokeDasharray="2 3" />
+          <text x={x(ld.wd) + 6} y={y(net(ld)) + 12} fontSize="9" fill="#2F6B4F">{tr('timecost.net_of_ld_avoided', { v0: k(saved(ld)) })}</text></g>}
         <polyline points={pts(applied)} fill="none" stroke="#14332C" strokeWidth="2.2" />
         {proj.length > 1 && <polyline points={pts(proj)} fill="none" stroke="#14332C" strokeWidth="1.6" strokeDasharray="6 4" />}
         <g fill="#14332C">{applied.map(r => <circle key={r.step} cx={x(r.wd)} cy={y(val(r))} r="4" />)}</g>

@@ -267,4 +267,10 @@ export function ldExposure(money, daysLate) {
   return money.ldCap != null ? Math.min(v, money.ldCap) : v;
 }
 
+/** LD saved by finishing `wd` instead of `normalWd` working days after the data date, against an LD date `ldWd` wd out. Null without a rate or date. */
+export function ldAvoided(money, ldWd, normalWd, wd) {
+  if (ldWd == null || !money || money.ldRate == null) return null;
+  return ldExposure(money, normalWd - ldWd) - ldExposure(money, wd - ldWd);
+}
+
 export const wdLate = (cal, ldIdx, finishIdx) => (finishIdx > ldIdx ? wdBetween(cal, ldIdx, finishIdx) : 0);

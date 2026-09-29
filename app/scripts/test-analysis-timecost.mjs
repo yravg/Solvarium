@@ -182,6 +182,8 @@ console.log('F21 screen');
   ok(!hc.startsWith('THROW') && hc.includes('Total cost vs duration') && hc.includes('Step log') && hc.includes('Manual cut'), 'crash screen renders curve, step log and manual cut' + (hc.startsWith('THROW') ? ' · ' + hc.slice(0, 300) : ''));
   ok(hc.includes('Normal') && hc.includes('39<small>wd · 06/12 17:00') && hc.includes('Least cost') && hc.includes('Least duration'), 'KPI cards: Normal 39 wd · 06/12 17:00, least cost, least duration');
   ok(hc.includes('placeholder rate') && hc.includes('Projected from step 0'), 'demo shows the placeholder-rate tag and projected steps');
+  ok(C.ldAvoided({ ldRate: 12, ldCap: 150 }, 30, 39, 33) === 72 && C.ldAvoided({ ldRate: 12, ldCap: 60 }, 30, 39, 33) === 24 && C.ldAvoided({ ldRate: null }, 30, 39, 33) === null && C.ldAvoided({ ldRate: 12 }, null, 39, 33) === null, 'LD avoided = LD at normal finish minus LD at the crashed finish, capped; null without rate or LD date');
+  ok(hc.includes('data-testid="tc-ld-avoided"') && hc.includes('net of LD avoided'), 'time-cost curve overlays the total net of LD avoided');
   // three clicks or fewer: "To least cost" is one click from normal
   const m = crashModel(P, inp, { normalDirect: pr.direct, coverage: pr.coverage.state });
   const full = [m.start()]; while (!full[full.length - 1].stop) full.push(m.step(full[full.length - 1]));
