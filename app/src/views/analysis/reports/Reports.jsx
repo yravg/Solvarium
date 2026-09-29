@@ -151,7 +151,7 @@ function NarrativePanel({ ctx, R }) {
             <div style={{ display: 'grid', gridTemplateColumns: '56px minmax(0, 1fr) 90px 90px 96px', gap: 8, alignItems: 'center', height: 22, borderBottom: '1px solid #EAE0CC' }}><Th>ID</Th><Th>{tr('reports.activity')}</Th><Th>{tr('reports.checks_failed')}</Th><Th>{R.real ? tr('reports.slip') : tr('reports.slip_w6')}</Th><Th>{tr('reports.exposure_share')}</Th></div>
             {rows.map((r, i) => (
               <div key={r.id} className="mono" onClick={() => openTrace(r.id)} style={{ display: 'grid', gridTemplateColumns: '56px minmax(0, 1fr) 90px 90px 96px', gap: 8, alignItems: 'center', height: 24, borderBottom: i < rows.length - 1 ? '1px solid #F0E8D8' : 0, fontSize: 11, cursor: 'pointer' }}>
-                <b>{r.id}</b><span style={{ fontFamily: 'var(--font-sans, inherit)', fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</span><span>{r.checks}</span><span>{wdS(r.slipWd)}</span><span>{pctS(r.share)}</span>
+                <b>{r.id}</b><span style={{ fontFamily: 'var(--font-sans, inherit)', fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</span><span>{r.checks}</span><span>{wdS(r.contribWd ?? r.slipWd)}</span><span>{pctS(r.share)}</span>
               </div>
             ))}
           </div>
@@ -196,7 +196,7 @@ export function TracePanel({ ctx, R, grow }) {
         </div>
         <div style={{ padding: '8px 14px 0', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
           <div style={{ border: '1px solid ' + (t.checks ? '#EDB9A9' : '#E0D6C2'), borderRadius: 8, padding: '6px 9px', background: t.checks ? '#FBE9E2' : '#F6F0E2' }}><span className="lbl">{tr('reports.checks_failed')}</span><br /><b style={{ fontSize: 18 }}>{t.checks}</b><br /><span className="mono" style={{ fontSize: 9, color: 'var(--muted)' }}>{cites[0]}</span></div>
-          <div style={{ border: '1px solid ' + (t.slipWd > 0 ? '#E4CD98' : '#E0D6C2'), borderRadius: 8, padding: '6px 9px', background: t.slipWd > 0 ? '#FBF1DA' : '#F6F0E2' }}><span className="lbl">{tr('reports.days_to_slip')}</span><br /><b style={{ fontSize: 18 }}>{t.slipWd ?? '—'}</b>{t.projSlipWd != null ? <span style={{ fontSize: 11, color: 'var(--muted)' }}>{' '}{tr('reports.of_wd', { projSlipWd: t.projSlipWd })}</span> : null}<br /><span className="mono" style={{ fontSize: 9, color: 'var(--muted)' }}>{cites[1]}</span></div>
+          <div style={{ border: '1px solid ' + ((t.contribWd ?? t.slipWd) > 0 ? '#E4CD98' : '#E0D6C2'), borderRadius: 8, padding: '6px 9px', background: (t.contribWd ?? t.slipWd) > 0 ? '#FBF1DA' : '#F6F0E2' }}><span className="lbl">{tr('reports.days_to_slip')}</span><br /><b style={{ fontSize: 18 }}>{t.contribWd ?? t.slipWd ?? '—'}</b>{t.projSlipWd != null ? <span style={{ fontSize: 11, color: 'var(--muted)' }}>{' '}{tr('reports.of_wd', { projSlipWd: t.projSlipWd })}</span> : null}<br /><span className="mono" style={{ fontSize: 9, color: 'var(--muted)' }}>{cites[1]}</span></div>
           <div style={{ border: '1px solid #E0D6C2', borderRadius: 8, padding: '6px 9px', background: '#F6F0E2' }}><span className="lbl">{tr('reports.exposure_share')}</span><br /><b style={{ fontSize: 18 }}>{t.share == null ? '—' : Math.round(t.share * 100) + '%'}</b><br /><span className="mono" style={{ fontSize: 9, color: 'var(--muted)' }}>{cites[2]}</span></div>
         </div>
         <div style={{ padding: '6px 14px 10px', display: 'flex', flexDirection: 'column', fontSize: 11.5, color: '#3E4B41' }}>
