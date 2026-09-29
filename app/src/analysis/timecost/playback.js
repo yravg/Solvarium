@@ -72,8 +72,8 @@ export function baselineCurves(project, res, per, shift, t0, t1) {
   return { cost: sCurve(p, r, per, t0, t1), hours: hoursCurve(p, r, t0, t1) };
 }
 
-/** Next playback day: one period on, clamped to the end. */
-export const tick = (t, t1) => Math.min(t1, t + PERIOD);
+/** Next playback day: one period (or the Gantt bar's chosen step) on, clamped to the end. */
+export const tick = (t, t1, step = PERIOD) => Math.min(t1, t + step);
 
 // Saved playback preferences (T-44-06): the chosen speed survives a reload. Per viewer, in localStorage;
 // an unreadable or blocked store falls back to the defaults and a refused write changes nothing.
