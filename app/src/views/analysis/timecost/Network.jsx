@@ -3,7 +3,8 @@ import { aon, aoa } from '../../../analysis/timecost/network.js';
 import { drivingNet } from '../../../analysis/timecost/crash.js';
 import { idxDate } from '../../../analysis/timecost/model.js';
 import { useCrash } from './useCrash.js';
-import Playback from './Playback.jsx';
+import Playback, { playDay } from './Playback.jsx';
+import { progressAt } from '../../../analysis/timecost/playback.js';
 
 // Time–Cost · Network (F22): time-scaled logic network, activity-on-node by default, AOA toggle.
 // Shows the current crash state; the selection lives in ctx.an.timecost.sel so it survives AON ⇄ AOA and tab switches.
@@ -27,7 +28,7 @@ function useNet(ctx, C, only) {
   }, [cur, model, only]);
 }
 
-function Graph({ ctx, net, mode, height, compact, day0 }) {
+function Graph({ ctx, net, mode, height, compact, day0, play }) {
   const sel = ctx.an.timecost && ctx.an.timecost.sel;
   const pick = (id) => ctx.setAn('timecost', { sel: id });
   const { on, oa, proj } = net;
@@ -42,7 +43,8 @@ function Graph({ ctx, net, mode, height, compact, day0 }) {
   const ticks = []; const every = Math.max(1, Math.ceil(60 / PX / 7)) * 7;
   for (let t = t0; t <= t1; t += every) ticks.push(t);
   const axis = <g>{ticks.map(t => <g key={t}><line x1={x(t)} y1={14} x2={x(t)} y2={H - 16} stroke="#EFE6D4" /><text x={x(t) + 2} y={H - 4} fontSize="9" fill={MUTED}>{idxDate(day0, t, { short: true, time: false })}</text></g>)}
-    {DD > t0 - 1 && <><line x1={x(DD)} y1={10} x2={x(DD)} y2={H - 16} stroke={RED} strokeDasharray="3 3" /><text x={x(DD) + 3} y={10} fontSize="9" fill="#B23A20">data date</text></>}</g>;
+    {DD > t0 - 1 && <><line x1={x(DD)} y1={10} x2={x(DD)} y2={H - 16} stroke={RED} strokeDasharray="3 3" /><text x={x(DD) + 3} y={10} fontSize="9" fill="#B23A20">data date</text></>}
+    {play != null && <g data-testid="tc-play-line" data-t={play}><line x1={x(play)} y1={4} x2={x(play)} y2={H - 16} stroke={RED} strokeWidth="2" /><text x={x(play) + 3} y={22} fontSize="9" fontWeight="600" fill="#B23A20">{idxDate(day0, play, { short: true, time: false })}</text></g>}</g>;
   const arrowHead = (id, color) => <marker id={id} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill={color} /></marker>;
 
   if (mode === 'aoa') {
@@ -64,7 +66,7 @@ function Graph({ ctx, net, mode, height, compact, day0 }) {
             <g key={a.id} onClick={() => pick(a.id)} style={{ cursor: 'pointer' }} data-arrow={a.id}>
               <path d={path(A, B)} fill="none" stroke="transparent" strokeWidth="10" />
               <path d={path(A, B)} fill="none" stroke={c} strokeWidth={s ? 4 : 2} markerEnd={a.crit ? 'url(#ar-r)' : 'url(#ar-k)'} style={s ? { filter: 'drop-shadow(0 0 3px rgba(217,72,43,.5))' } : null} />
-              <text x={(Math.min(A.x, B.x) + B.x) / 2 + (Math.abs(A.y - B.y) < 1 ? 0 : 6)} y={B.y - 6} fontSize="9.5" textAnchor="middle" fill={a.crit ? '#B23A20' : '#3E4B41'} fontWeight={s ? 700 : 400}>{a.id}{!compact && Math.abs(B.x - A.x) > 150 ? ' ' + short(a.name) : ''}</text><title>{a.id} {a.name}</title>
+              <text x={(Math.min(A.x, B.x) + B.x) / 2 + (Math.abs(A.y - B.y) < 1 ? 0 : 6)} y={B.y - 6} fontSize="9.5" textAnchor="middle" fill={a.crit ? '#B23A20' : '#3E4B41'} fontWeight={s ? 700 : 400}>{a.id}{!compact && Math.abs(B.x - A.x) > 150 ? ' ' + short(a.name) : ''}</text><title>{a.id + " " + a.name}</title>
             </g>);
         })}
         {oa.events.map(e => { const p = ev.get(e.n); return <g key={e.n}><circle cx={p.x} cy={p.y} r="10" fill="#FBF7EE" stroke={e.n === oa.dataDateEvent ? RED : INK} strokeWidth="1.5" /><text x={p.x} y={p.y + 3.5} fontSize="9.5" fontWeight="600" textAnchor="middle" fill={INK}>{e.n}</text></g>; })}
@@ -88,8 +90,9 @@ function Graph({ ctx, net, mode, height, compact, day0 }) {
           <g key={n.id} onClick={() => pick(n.id)} style={{ cursor: 'pointer' }} data-node={n.id}>
             {n.ms ? <path d={`M${x(n.x0)},${y(n.lane) - 6} l6,6 l-6,6 l-6,-6 z`} fill={c} />
               : <rect x={x(n.x0)} y={y(n.lane) - 6} width={Math.max(4, x(n.x1) - x(n.x0))} height={12} rx="3" fill={n.done ? '#EFE6D4' : n.crit ? '#FBE3DA' : '#E3EEE6'} stroke={c} strokeWidth={s ? 2.5 : 1.2} />}
+            {play != null && !n.ms && !n.done && <rect x={x(n.x0)} y={y(n.lane) - 6} width={Math.max(4, x(n.x1) - x(n.x0)) * progressAt(n, net.res, play)} height={12} rx="3" fill={n.crit ? RED : INK} opacity=".45" data-fill={n.id} pointerEvents="none" />}
             {s && <rect x={x(n.x0) - 4} y={y(n.lane) - 10} width={Math.max(12, x(n.x1) - x(n.x0)) + 8} height={20} rx="5" fill="none" stroke={RED} strokeWidth="1.5" strokeDasharray="2 2" />}
-            <text x={x(n.x0)} y={y(n.lane) - 10} fontSize="9.5" fill={n.done ? MUTED : n.crit ? '#B23A20' : '#3E4B41'} fontWeight={s ? 700 : 400}>{n.id}{!compact && x(n.x1) - x(n.x0) > 150 ? ' ' + short(n.name) : ''}</text><title>{n.id} {n.name}</title>
+            <text x={x(n.x0)} y={y(n.lane) - 10} fontSize="9.5" fill={n.done ? MUTED : n.crit ? '#B23A20' : '#3E4B41'} fontWeight={s ? 700 : 400}>{n.id}{!compact && x(n.x1) - x(n.x0) > 150 ? ' ' + short(n.name) : ''}</text><title>{n.id + " " + n.name}</title>
           </g>);
       })}
     </svg>);
@@ -136,7 +139,7 @@ export default function Network({ ctx }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '10px 14px 12px', height: '100%', minHeight: 0, boxSizing: 'border-box' }} data-testid="tc-network">
       <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden', flex: '1 1 auto' }}>
         <div className="ph"><span className="lbl">Logic network</span><span className="cap">time-scaled · {net.proj.activities.length} activities · {mode === 'aoa' ? net.oa.events.length + ' events · ' + net.oa.dummies.length + ' dummies' : on(net) + ' links'}{crashed ? ' · current crash state (' + crashed + ' crashed)' : ''}</span><div style={{ flexGrow: 1 }} /><ModeSeg ctx={ctx} /></div>
-        <div style={{ overflow: 'auto', flex: '1 1 auto', minHeight: 0, padding: '6px 8px 0' }}><Graph ctx={ctx} net={net} mode={mode} day0={C.mo.day0} /></div>
+        <div style={{ overflow: 'auto', flex: '1 1 auto', minHeight: 0, padding: '6px 8px 0' }}><Graph ctx={ctx} net={net} mode={mode} day0={C.mo.day0} play={playDay(ctx, net)} /></div>
         <Legend mode={mode} />
       </div>
       <div className="panel" style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '8px 14px', flex: 'none', fontSize: 11.5, flexWrap: 'wrap' }} data-testid="tc-net-sel">
@@ -149,7 +152,7 @@ export default function Network({ ctx }) {
           <button className="btn ghost sm" type="button" onClick={() => ctx.setAn('timecost', { sel: null })}>Clear</button>
         </> : <span className="cap">Click an activity on the network to select it.</span>}
       </div>
-      <Playback ctx={ctx} C={C} />
+      <Playback ctx={ctx} C={C} net={net} />
     </div>);
 }
 const on = (net) => net.on.links.length;
