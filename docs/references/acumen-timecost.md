@@ -827,6 +827,13 @@ Screens to draw on a design canvas before implementation. The prototypes named a
 2. **Parity reference files.** The owner keeps a local folder of P6 exports (71 XER files counted on 29 Sep 2026). It stays outside the repo and is reached through `AIRL_P6_DIR` and `fixtures.local.json`; file names are not written here. Each file is checked against the parity preconditions (F02 task 1) before use.
 3. **DCMA suite change.** Accepted, on the condition that the workflow matches the reference analysis tool step for step. Applied to F06.
 4. **Money inputs.** On demo projects SchedMate generates them (F41). On real projects the planner or contract engineer enters them in project setup (F42).
+   **Cost source when the XER has no cost** (Claude, delegated by the owner, 29 Sep 2026). Most real monthly updates carry resource hours but zero cost. Setup reads cost in this order, first match wins per activity:
+   1. Cost already in the XER (resource assignment costs), when present.
+   2. A resource rate card: one hourly or daily rate per P6 resource, matched on the resource short name; cost = hours in the XER x rate. A tested update needs only 18 labour rates to price 98% of its resource rows. Rates carry over to the next monthly update because resource names stay the same.
+   3. Spread day rates for vessels and equipment that are not loaded as P6 resources: one day rate per spread, and the activities that use it are tagged.
+   4. Lump sums per activity or per WBS for fixed costs (mobilisation, procurement).
+   5. A WBS estimate spread over the unfinished activities under each WBS, only for schedules with no resource loading.
+   One Excel template holds sheets 2 to 5. The coverage check shows the share of the driving path that has cost; anything unpriced is marked missing, never 0.
 5. **Free plan.** Two active projects per account. Archiving a project frees its slot, at most twice a week. Applied as F46. This settles the free-tier choice in `f40-i18n-free-tier.md` section 5 as Option B with one cap (projects); other caps are not set.
 6. **Paid features.** No feature is paid-only. The free plan is every feature on up to two active projects; a third active project needs the paid plan. Portfolio (F34) therefore works on two projects for free and on more with the paid plan.
 7. **Multi-language UI (F40).** The owner confirms the twelve locales and the approach in `f40-i18n-free-tier.md`.
