@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createStore } from '../../../projects/store.js';
+import { prep, dataDateIso } from '../../../analysis/forensics/rev.js';
 
 // Revisions of the open project for the forensic screens: every saved version of the session
 // project, oldest first, with the working state standing in for the open version.
@@ -24,7 +25,7 @@ export function useRevisions(ctx) {
           revs = [];
           for (const c of cuts) {
             if (c.id === s.cutoff_id) { revs.push({ ...current, key: c.id, label: c.label, cutoff: c.cutoff_date, cid: c.id, pid: p.id }); continue; }
-            try { const v = await store.loadVersion(c.id); revs.push({ key: c.id, label: c.label, cutoff: c.cutoff_date, cid: c.id, pid: p.id, file: p.code + ' · ' + c.label, project: v.project, startDate: v.startDate || ctx.startDate }); } catch { /* version without data: skip */ }
+            try { const v = await store.loadVersion(c.id); revs.push({ key: c.id, label: c.label, cutoff: c.cutoff_date, cid: c.id, pid: p.id, tia: /^tia/.test(c.notes || ''), file: p.code + ' · ' + c.label, project: v.project, startDate: v.startDate || ctx.startDate }); } catch { /* version without data: skip */ }
           }
           if (!revs.some(r => r.key === s.cutoff_id)) revs.push(current);
         }
@@ -39,3 +40,17 @@ export function useRevisions(ctx) {
 
 export const forgetRevisions = (project) => cache.delete(project);
 export const primeRevisions = (project, revs) => cache.set(project, revs); // tests
+
+// key for per-project stores (EoT register, event library): the session project id, else the project name
+export function projectKey(ctx) {
+  if (ctx.isDemo) return 'demo';
+  try { const s = createStore({ E: ctx.E, fetchText: async () => '' }).session(); if (s && s.project_id) return 'p' + s.project_id; } catch { /* no store */ }
+  return 'n:' + (ctx.meta.name || 'project');
+}
+
+// solved revisions for the window screens; TIA proposals saved as versions are left out of the chain
+export function usePrepped(ctx) {
+  const { revs: raw, loading } = useRevisions(ctx);
+  const revs = useMemo(() => (raw || []).filter(r => !r.tia).map(r => { try { const p = prep(r); return { ...p, ddIso: dataDateIso(p) }; } catch { return null; } }).filter(Boolean), [raw]);
+  return { revs, raw: raw || [], loading };
+}
