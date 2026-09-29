@@ -33,6 +33,45 @@ export function sCurve(project, res, per, t0, t1) {
   return out;
 }
 
+/**
+ * Cumulative planned labour-hours at each day t0..t1: every activity's resource units × hpd × remaining
+ * duration, spread evenly over [max(S, dataDate), F). v is null when no activity has a resource demand.
+ * ponytail: every resource in `req` counts as labour (plant included); filter by resource id if a split is asked for.
+ */
+export function hoursCurve(project, res, t0, t1, hpd = 8) {
+  const per = {};
+  for (const a of project.activities) {
+    if (a.status === 'Complete') continue;
+    const units = Object.values(a.req || {}).reduce((s, u) => s + (+u || 0), 0);
+    const d = a.status === 'Active' ? (a.remain ?? a.dur) : a.dur;
+    if (units > 0 && d > 0) per[a.id] = { td: units * hpd * d };
+  }
+  return sCurve(project, res, per, t0, t1);
+}
+
+/**
+ * Baseline for the S-curve strip (T-44-08): the earliest saved Projects-store version that is not the open one.
+ * revs: loadRevisions() output, oldest first ({ key, cid, label, project, startDate }); openCid: the open version.
+ * → { label, cid, project, startDate } or null (no other saved version: the strip says so, it never invents one).
+ */
+export function pickBaseline(revs, openCid) {
+  const r = (revs || []).find(x => x.cid && x.cid !== openCid && x.key !== 'open' && x.project && x.project.activities && x.project.activities.length);
+  return r ? { label: r.label, cid: r.cid, project: r.project, startDate: r.startDate } : null;
+}
+
+/** A schedule result moved by `shift` days (baseline grid → current grid), for sCurve / hoursCurve. */
+export const shiftRes = (res, shift) => {
+  if (!shift) return res;
+  const mv = m => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, v + shift]));
+  return { ...res, S: mv(res.S), F: mv(res.F) };
+};
+
+/** Baseline cost and labour-hours curves on the current grid; res = the baseline's own schedule (solveCPM). */
+export function baselineCurves(project, res, per, shift, t0, t1) {
+  const p = { ...project, dataDate: (project.dataDate | 0) + shift }, r = shiftRes(res, shift);
+  return { cost: sCurve(p, r, per, t0, t1), hours: hoursCurve(p, r, t0, t1) };
+}
+
 /** Next playback day: one period on, clamped to the end. */
 export const tick = (t, t1) => Math.min(t1, t + PERIOD);
 
