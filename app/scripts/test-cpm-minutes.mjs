@@ -8,6 +8,11 @@ import { fileURLToPath } from 'url';
 import { networkFromXer } from '../src/analysis/parity/network.js';
 import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
 import { analysisDates } from '../src/analysis/parity/api.js';
+import { scheduleModelFromXer, validateScheduleModel, calendarFromModel, saveScheduleModel, loadScheduleModel } from '../src/projects/p6schedule.js';
+import { createStore } from '../src/projects/store.js';
+import * as E from '../src/engine/engine.js';
+
+const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -65,6 +70,31 @@ console.log('repeat-run timing');
   const cached = performance.now() - t2;
   ok(d1 === d2 && cached < 5, `a repeat analysisDates call on the same file is served from cache (${cached.toFixed(2)} ms)`);
   ok(d1.rows.length === 2000 && d1.finish === a.finish, 'analysisDates rows and finish match the solver');
+}
+
+console.log('calendar model and options schema in the Projects store (T-18-04)');
+{
+  const text = xer(3, 8, '(0||0(d|45581)())');
+  const m = scheduleModelFromXer(text);
+  ok(validateScheduleModel(m).length === 0, 'the model from an XER is valid');
+  const c = m.calendars[0];
+  ok(m.calendars.length === 1 && c.name === 'Standard' && c.hoursPerDay === 8 && JSON.stringify(c.week[2]) === '[[480,720],[780,1020]]' && c.week[1].length === 0, 'Standard calendar: 8 h, Mon 08:00-12:00 + 13:00-17:00, Sunday off');
+  ok(JSON.stringify(c.exceptions) === '{"2024-10-16":[]}', 'the Wed 16/10/2024 holiday is stored by date');
+  ok(m.options.progressLogic === 'Retained logic' && m.options.lagCalendar === 'rcal_Predecessor' && m.options.floatDefinition === 'FT_FF' && m.options.criticalDefinition.type === 'CT_TotFloat' && m.options.openEndsCritical === false && m.options.externalLinks === 'SD_None',
+    'options: progress logic, lag calendar, float and critical definition, open ends, external links');
+  const other = scheduleModelFromXer(text.replace('%T\tTASK', '%T\tSCHEDOPTIONS\r\n%F\tproj_id\tsched_progress_override\tsched_float_type\r\n%R\t1\tY\tFT_SF\r\n%T\tTASK'));
+  ok(other.options.progressLogic === 'Progress override' && other.options.floatDefinition === 'FT_SF', 'a file with other options stores the other values');
+  ok(validateScheduleModel({ ...m, calendars: [{ ...c, week: { ...c.week, 2: [[600, 500]] } }] }).some(e => /day 2/.test(e)), 'a malformed shift is reported');
+  const cal = calendarFromModel(c, U(2024, 10, 1), U(2025, 1, 1));
+  ok(cal.add(U(2024, 10, 15, 8), 16 * 60, false) === U(2024, 10, 17, 17), 'the stored calendar rebuilds to the minute: Tue 08:00 + 16 h over the holiday = Thu 17:00');
+  const store = createStore({ E, storage: mem(), fetchText: async () => '' });
+  const p = await store.createProject({ from_template: 'blank' });
+  const cid = p.cutoffs[0].id;
+  saveScheduleModel(store, cid, text);
+  const back = loadScheduleModel(store, cid);
+  ok(back && JSON.stringify(back.options) === JSON.stringify(m.options) && back.calendars[0].exceptions['2024-10-16'], 'saved on the version and read back');
+  const v2 = await store.saveVersion(cid, {});
+  ok(loadScheduleModel(store, v2.id) && loadScheduleModel(store, v2.id).calendars.length === 1, 'carried into the next version');
 }
 
 console.log(fails ? '\n✗ ' + fails + ' failed' : '\n✓ cpm-minutes suite passed');
