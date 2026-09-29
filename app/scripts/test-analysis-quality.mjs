@@ -6,6 +6,7 @@ import { runGuards, findLoops } from '../src/analysis/quality/integrity.js';
 import { runDcma14, constraintMap, drillRows, dcmaReportHtml } from '../src/analysis/quality/dcma14.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 import { LIBRARY, CATEGORIES, validateDef, evaluate, libraryByCode, DCMA_MAP, presetScheme, exportScheme, importScheme, runScheme, composite, compile } from '../src/analysis/quality/metrics.js';
+import { HEADLINE, DEFAULT_WEIGHTS, maturity, compositeOf, buildScorecard } from '../src/analysis/quality/scorecard.js';
 import * as E from '../src/engine/engine.js';
 import { makeAnalysisContext } from '../src/analysis/context.js';
 import { build } from 'esbuild';
@@ -177,6 +178,27 @@ console.log('F08/F09 Metrics screen');
   bag.quality.scheme = importScheme(JSON.stringify({ ...presetScheme('GAO'), metrics: [...presetScheme('GAO').metrics, { code: 'ZZ1', weight: 4 }], custom: [custom] }));
   const r2 = render('metrics', ctxOf('metrics', buildConstruction(), { an: bag }));
   ok(r2.includes('data-testid="metric-ZZ1"') && r2.includes('14 metrics · JSON') && r2.includes('GAO-style'), 'imported profile: custom metric listed, scheme size follows');
+}
+
+console.log('F10 scorecard');
+{
+  ok(Object.values(DEFAULT_WEIGHTS).reduce((a, b) => a + b, 0) === 100 && HEADLINE.length === 12, '12 headline checks, weights sum to 100');
+  ok(maturity(39.9).code === 'L1' && maturity(40).code === 'L2' && maturity(65).code === 'L3' && maturity(80).code === 'L4' && maturity(90).code === 'L5', 'maturity cut-offs 40 / 65 / 80 / 90');
+  const rows = [{ no: 1, result: 'pass' }, { no: 2, result: 'warn' }, { no: 3, result: 'fail' }, { no: 11, result: 'n/c' }];
+  ok(Math.abs(compositeOf(rows, { 1: 10, 2: 10, 3: 20, 11: 60 }) - 37.5) < 1e-9, 'composite: warn half, n/c out of the weights');
+  const p = buildConstruction();
+  const s = scheduleOf(p, solveCPM(p));
+  const sc = buildScorecard(s, { meta: { rev: 'Update 1', dataDate: 'x' }, startDate: '2024-06-03' });
+  ok(sc.wbs.reduce((a, w) => a + w.n, 0) === s.acts.length && sc.total.n === s.acts.length, 'WBS L1 rows add up to the activity count');
+  ok(sc.floatBins.reduce((a, b) => a + b.n, 0) === sc.incN, 'float bins cover every incomplete activity');
+  ok(sc.types.reduce((a, t) => a + t.n, 0) === sc.L && sc.cstr.reduce((a, c) => a + c.n, 0) >= s.acts.length - 0, 'link types add up; constraint rows cover the file');
+  ok(sc.narrative.lines.every(l => Array.isArray(l.cites)) && sc.narrative.lines.some(l => l.cites.some(c => c.no === 11 && /n\/c/.test(c.text))), 'reading cites its numbers; missing baseline cited as n/c');
+  const sc2 = buildScorecard(s, { weights: { 14: 0, 11: 0, 13: 0, 6: 30 } });
+  ok(sc2.changed.length === 4 && sc2.weights[6] === 30, 'custom weights recorded against the defaults');
+  const h = render('scorecard', ctxOf('scorecard', null));
+  ok(h.includes('78.0') && h.includes('L3 · Defined') && h.includes('Screed drying') && h.includes('RVS-30'), 'demo renders the artboard values');
+  const r = render('scorecard', ctxOf('scorecard', buildConstruction()));
+  ok(r.includes('data-testid="scorecard-reading"') && (r.match(/data-testid="headline-\d+"/g) || []).length === 12 && !r.includes('RVS-30'), 'real project: 12 computed headline cards');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');

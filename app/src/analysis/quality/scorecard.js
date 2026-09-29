@@ -1,0 +1,121 @@
+// F10 schedule health scorecard: file facts, 12 headline checks, WBS L1 roll-up, float and link profiles,
+// weighted composite with a maturity level, and an auto-written reading of the file with metric citations.
+import { runGuards } from './integrity.js';
+import { runDcma14, constraintMap } from './dcma14.js';
+import { dayFmt } from './schedule.js';
+
+// Headline checks = DCMA rows; weights sum to 100 (spec s8 scorecard weights).
+export const HEADLINE = [
+  { no: 1, lbl: 'Logic', short: 'Logic', w: 12, unit: 'acts' }, { no: 2, lbl: 'Leads', short: 'Leads', w: 6, unit: 'links' },
+  { no: 3, lbl: 'Lags', short: 'Lags', w: 6, unit: 'links' }, { no: 4, lbl: 'FS share', short: 'FS share', w: 6, unit: 'non-FS' },
+  { no: 5, lbl: 'Hard constr.', short: 'Hard', w: 4, unit: 'acts' }, { no: 6, lbl: 'High float', short: 'High float', w: 6, unit: 'acts' },
+  { no: 7, lbl: 'Neg. float', short: 'Neg. float', w: 6, unit: 'acts' }, { no: 8, lbl: 'High duration', short: 'High dur.', w: 6, unit: 'acts' },
+  { no: 9, lbl: 'Invalid dates', short: 'Invalid', w: 4, unit: 'acts' }, { no: 11, lbl: 'Missed tasks', short: 'Missed', w: 14, unit: 'of' },
+  { no: 13, lbl: 'CPLI', short: 'CPLI', w: 14, unit: 'cpli' }, { no: 14, lbl: 'BEI', short: 'BEI', w: 16, unit: 'of' },
+];
+export const DEFAULT_WEIGHTS = Object.fromEntries(HEADLINE.map(h => [h.no, h.w]));
+export const LEVELS = [[90, 'L5', 'Optimizing'], [80, 'L4', 'Measured'], [65, 'L3', 'Defined'], [40, 'L2', 'Managed'], [-Infinity, 'L1', 'Initial']];
+export const maturity = score => { if (score == null) return null; const i = LEVELS.findIndex(l => score >= l[0]); return { level: 5 - i, code: LEVELS[i][1], name: LEVELS[i][2] }; };
+
+const SCORE = { pass: 1, warn: 0.5, fail: 0 };
+export function compositeOf(rows, weights) {
+  let w = 0, got = 0;
+  for (const h of HEADLINE) {
+    const r = rows.find(x => x.no === h.no);
+    if (!r || !(r.result in SCORE)) continue;
+    const wt = weights[h.no] ?? h.w;
+    w += wt; got += wt * SCORE[r.result];
+  }
+  return w ? (100 * got) / w : null;
+}
+
+const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+function cardSub(h, r) {
+  const thr = r.thr;
+  if (r.result === 'n/c') return r.over;
+  if (h.unit === 'links') return `${thr} · ${plural(r.num, 'link')} →`;
+  if (h.unit === 'non-FS') return `${thr} · ${r.den - r.num} non-FS →`;
+  if (h.unit === 'of') return `${thr} · ${h.no === 14 ? r.num : r.num} of ${r.den} →`;
+  if (h.unit === 'cpli') return `${thr} · vs contract →`;
+  return `${thr} · ${r.num} act${r.num === 1 ? '' : 's'} →`;
+}
+
+/** Build the scorecard for a solved project. `ctx` gives meta + startDate for labels. */
+export function buildScorecard(s, { meta = {}, startDate, thresholds, weights = {} } = {}) {
+  const guards = runGuards(s.project);
+  const res = runDcma14(s, thresholds);
+  const W = { ...DEFAULT_WEIGHTS, ...weights };
+  const row = no => res.rows.find(r => r.no === no);
+  const cards = HEADLINE.map(h => { const r = row(h.no); return { no: h.no, lbl: h.lbl, value: r.result === 'n/c' ? '—' : h.no === 9 ? String(r.num) : r.fmt, result: r.result, sub: cardSub(h, r), ids: r.ids }; });
+  const counts = { pass: 0, warn: 0, fail: 0, 'n/c': 0 };
+  for (const c of cards) counts[c.result]++;
+  const score = compositeOf(res.rows, W);
+  const scoreDefault = compositeOf(res.rows, DEFAULT_WEIGHTS);
+  const changed = HEADLINE.filter(h => W[h.no] !== h.w).map(h => ({ lbl: h.short, from: h.w, to: W[h.no] }));
+
+  // Flags: activities failing any headline check or a guard.
+  const flagged = new Set();
+  for (const h of HEADLINE) { const r = row(h.no); if (r.result === 'fail' || r.result === 'warn') for (const id of r.ids) flagged.add(id); }
+  for (const g of [...guards.reverse, ...guards.oos]) flagged.add(g.to);
+  const d = (v, full) => dayFmt(startDate, v, full);
+  const win = xs => {
+    const st = xs.map(a => (a.aS != null ? a.aS : a.es)).filter(v => v != null), fn = xs.map(a => (a.aF != null ? a.aF : a.ef)).filter(v => v != null);
+    if (!st.length) return '—';
+    const a = d(Math.min(...st)), b = d(Math.max(...fn));
+    return a.slice(0, 5) + ' – ' + b;
+  };
+  const l1 = [...new Set(s.acts.map(a => a.wbs1))];
+  const wbs = l1.map((name, i) => {
+    const xs = s.acts.filter(a => a.wbs1 === name);
+    return { code: '1.' + (i + 1), name, n: xs.length, done: xs.filter(a => a.done).length, crit: xs.filter(a => a.crit && a.incomplete).length, flags: xs.filter(a => flagged.has(a.id)).length, window: win(xs) };
+  });
+  const total = { n: s.acts.length, done: s.acts.filter(a => a.done).length, crit: s.acts.filter(a => a.crit && a.incomplete).length, flags: s.acts.filter(a => flagged.has(a.id)).length, window: win(s.acts) };
+
+  const inc = s.acts.filter(a => a.incomplete && a.tfWd != null);
+  const BINS = [['< 0', t => t < 0, 1], ['0', t => t === 0, 1], ['0–5', t => t > 0 && t <= 5], ['5–10', t => t > 5 && t <= 10], ['10–20', t => t > 10 && t <= 20], ['20–44', t => t > 20 && t <= 44], ['> 44', t => t > 44, 1]];
+  const floatBins = BINS.map(([lbl, f, red]) => ({ lbl, n: inc.filter(a => f(a.tfWd)).length, red: !!red }));
+
+  const types = ['FS', 'SS', 'FF', 'SF'].map(t => ({ t, n: s.links.filter(l => l.type === t).length }));
+  const L = s.links.length;
+  const lp = row(4);
+  const cm = constraintMap({ ...s, acts: s.acts.map(a => ({ ...a, incomplete: true, loe: false })) });
+  const cstr = cm.filter(c => c.cls === 'hard' && c.n).map(c => ({ lbl: 'Hard · ' + c.label, n: c.n, hard: true }));
+  const soft = cm.filter(c => c.cls === 'soft' && c.n);
+  if (soft.length) cstr.push({ lbl: 'Soft · ' + soft.map(c => c.label.replace('Start On or After', 'On or After').replace('Finish On or After', 'On or After').replace('As Late As Possible', 'ALAP')).filter((v, i, a) => a.indexOf(v) === i).join(' · '), n: soft.reduce((a, c) => a + c.n, 0) });
+  cstr.push({ lbl: 'None', n: s.acts.filter(a => !a.cstr.length).length, none: true });
+
+  const cals = Object.values(s.project.calendars || {});
+  const facts = [
+    ['Format', meta.source || 'engine'], ['Project ID', s.project.code || s.project.key || '—'], ['Data date', meta.dataDate || d(s.DD)],
+    ['Activities', String(s.acts.length), `${s.acts.filter(a => a.incomplete).length} open · ${s.acts.filter(a => a.loe).length} LOE`],
+    ['Relationships', String(L)], ['Calendars', String(cals.length), cals.slice(0, 3).map(c => c.name || c.id).join('·')],
+    ['WBS nodes', String(new Set(s.acts.map(a => a.wbs).filter(Boolean)).size), `${l1.length} at L1`],
+    ['Resources', (s.project.resources || []).length + ' loaded'], ['Scheme', 'DCMA + core · 12'],
+  ];
+
+  return { guards, res, cards, counts, score, scoreDefault, maturity: maturity(score), weights: W, changed, wbs, total, floatBins, incN: inc.length, types, L, fsPop: lp.num, linkPop: lp.den, cstr, facts, narrative: narrative(s, res, guards, d) };
+}
+
+// Auto-written reading of the file. Every sentence cites the numbers it rests on.
+function narrative(s, res, guards, d) {
+  const r = no => res.rows.find(x => x.no === no);
+  const cite = no => { const x = r(no); return { no, text: `#${no} ${x.name.split(' · ')[0]} ${x.result === 'n/c' ? 'n/c' : x.den != null && x.num != null && x.no !== 13 && x.no !== 14 ? x.num + '/' + x.den : x.fmt}` }; };
+  const sink = s.byId.get(s.sinkId);
+  const finish = sink ? d(sink.ef, true) : '—';
+  const logicOk = !guards.loops.length && r(1).result !== 'fail' && r(2).result === 'pass';
+  const late = s.deadlineWd != null && s.finishWd != null ? s.finishWd - s.deadlineWd : null;
+  const head = (logicOk ? 'Sound logic' : 'Logic needs work') + ', ' + (late == null ? `finish ${finish}; no contract date is set.` : late > 0 ? `late forecast: ${sink.name} finishes ${finish}, ${late} wd past the contract date.` : `forecast ${sink.name} ${finish}, ${-late} wd inside the contract date.`);
+  const out = [];
+  out.push({ text: logicOk ? 'The network is complete and scoreable: no loops, no missing logic and no leads.' : `The network needs repair before its dates can be trusted: ${guards.loops.length} loops, ${r(1).num} activities with missing logic, ${r(2).num} leads.`, cites: [{ text: 'Loops ' + guards.loops.length }, cite(1), cite(2)] });
+  if (r(11).result === 'n/c') out.push({ text: 'The file has no baseline dates, so missed tasks and BEI are not computable; they are left out of the score, not passed.', cites: [cite(11), cite(14)] });
+  else out.push({ text: `${r(14).num} of ${r(14).den} baseline-due activities are done; ${r(11).num} missed their baseline finish.`, cites: [cite(11), cite(14)] });
+  const cp = s.acts.filter(a => a.crit && a.incomplete && !a.loe).sort((a, b) => a.es - b.es);
+  const neg = s.acts.filter(a => a.incomplete && a.tfWd < 0);
+  if (cp.length) out.push({ text: `The critical path runs ${cp.slice(0, 6).map(a => a.name).join(' → ')}${cp.length > 6 ? ' and ' + (cp.length - 6) + ' more' : ''}` + (neg.length ? `; ${plural(neg.length, 'activity').replace('activitys', 'activities')} sit at negative float.` : '.'), cites: [{ text: 'Critical ' + cp.length }, cite(7)] });
+  const fails = res.rows.filter(x => x.result === 'fail' && x.no !== 12);
+  if (fails.length) out.push({ text: 'Fix first: ' + fails.slice(0, 3).map(x => `${x.name.split(' · ')[0].toLowerCase()} (${x.ids.slice(0, 2).map(id => id + ' ' + s.byId.get(id).name).join(', ') || x.fmt})`).join('; ') + '.', cites: fails.slice(0, 3).map(x => cite(x.no)) });
+  else out.push({ text: 'No headline check fails.', cites: [] });
+  return { head, lines: out };
+}
+
+export const narrativeText = n => [n.head, ...n.lines.map(l => l.text + (l.cites.length ? ' [' + l.cites.map(c => c.text).join('; ') + ']' : ''))].join('\n');
