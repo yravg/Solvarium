@@ -1361,6 +1361,7 @@ export default {
   'risk.proposed_from_schedule_analysis': 'Proposed from schedule analysis',
   'risk.proposed_risk_accepted_into_the': 'Proposed risk accepted into the register · set its probability and impact',
   'risk.proposed_risk_rejected': 'Proposed risk rejected',
+  'risk.register_not_saved': 'Register not saved to the project version: {error}',
   'risk.proposed_risk_stay_off_the_map_until': '{nProp} proposed risk{v1} stay off the map until accepted. Click a cell to filter the register.',
   'risk.ranked_by': 'ranked by {method}',
   'risk.rates_are_placeholders': 'rates are placeholders',

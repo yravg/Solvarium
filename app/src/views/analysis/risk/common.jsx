@@ -5,7 +5,8 @@ import { scenarioStoreKey, listScenarios, writeScenarios } from '../../../analys
 import { DEMO_REGISTER, DEMO_ACT_MAP, DEMO_RUN } from '../../../analysis/risk/demo.js';
 import { convergence } from '../../../analysis/risk/sensitivity.js';
 import { tr } from '../../../i18n/index.js';
-import { baseOf, inputsFor, mainMilestone } from '../../../analysis/timecost/model.js';
+import { baseOf, inputsFor, mainMilestone, records } from '../../../analysis/timecost/model.js';
+import { registerStore } from '../../../analysis/risk/register.js';
 import { loadRegister, wdBetweenIso } from '../../../analysis/forensics/eot.js';
 import { projectKey } from '../forensics/useRevisions.js';
 import { SetInSetup } from '../timecost/SetupMoney.jsx';
@@ -74,13 +75,16 @@ function registerContract(ctx) {
 
 // ---------------------------------------------------------------- state (ctx.an.risk)
 // inputs, register, groups, branches, weather, contract, cost: analyst data; result / resultPost: last runs.
+// Register of the open Projects-store version (null for the demo and for projects opened outside the store).
+export const regStore = ctx => { const cid = ctx.isDemo ? null : baseOf(ctx).cid; return cid ? registerStore(records(), cid) : null; };
 export function riskState(ctx) {
   const r = ctx.an.risk || {};
   const demo = ctx.isDemo;
+  const rs = regStore(ctx);
   return {
     iterations: r.iterations || 5000, seed: r.seed ?? 42, mode: r.mode || 'pre', unit: r.unit || 'h:mm', rc: !!r.rc,
     inputs: r.inputs || (demo && ctx.project ? templateInputs(ctx.project) : {}),
-    register: r.register || (demo ? DEMO_REGISTER.map(x => ({ ...x, actsShown: x.acts, acts: x.acts.map(a => DEMO_ACT_MAP[a] || a), cost: x.cost ?? 1.5, mitigationCost: x.postProb < x.prob ? 0.4 : 0 })) : []),
+    register: rs ? rs.list() : r.register || (demo ? DEMO_REGISTER.map(x => ({ ...x, actsShown: x.acts, acts: x.acts.map(a => DEMO_ACT_MAP[a] || a), cost: x.cost ?? 1.5, mitigationCost: x.postProb < x.prob ? 0.4 : 0 })) : []),
     proposed: r.proposed || null,
     groups: r.groups || [], branches: r.branches || [],
     weather: r.weather !== undefined ? r.weather : (demo ? demoWeather() : null),
