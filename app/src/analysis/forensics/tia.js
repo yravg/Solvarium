@@ -41,8 +41,25 @@ export function impact(r0, events, milestones) {
   const r = prep(r0), imp = prep(insertFragnets(r, events));
   const fin = finishActivity(r);
   const ids = [...new Set([...(milestones || []), fin])].filter(id => r.byId.has(id));
-  const rows = ids.map(id => { const a = finishIso(r, id), b = finishIso(imp, id); return { id, name: r.byId.get(id).name, before: a, after: b, days: wdDiff(r, a, b) }; });
+  const rows = ids.map(id => { const a = finishIso(r, id), b = finishIso(imp, id); return { id, name: r.byId.get(id).name, before: a, after: b, days: wdDiff(r, a, b), cd: a && b ? daysBetweenIso(a, b) : null }; });
   return { base: r, impacted: imp, rows, finish: rows.find(x => x.id === fin) };
+}
+
+/** T-34-03 · Split Gantt overlay of one impact: the fragnet activities and every open activity whose finish moved,
+ *  each with its unimpacted bar (before, null for a fragnet activity) and its impacted bar (after), as day indices
+ *  of the update. Sorted by impacted start; at most max rows, the rest counted in `more`. */
+export function overlayRows(p, max = 14) {
+  const b = p.base, m = p.impacted, all = [];
+  for (const a of m.project.activities) {
+    const S = m.cpm.S[a.id], F = m.cpm.F[a.id];
+    if (S == null || a.status === 'Complete' || a.kind === 'LOE' || a.kind === 'WBS') continue;
+    const fragnet = !!a.tia, bs = b.cpm.S[a.id], bf = b.cpm.F[a.id];
+    if (!fragnet && (bf == null || bf === F)) continue;
+    all.push({ id: a.id, name: a.name, fragnet, ms: a.dur === 0, before: fragnet ? null : { s: bs, f: bf }, after: { s: S, f: F }, days: fragnet ? null : F - bf });
+  }
+  all.sort((x, y) => x.after.s - y.after.s || String(x.id).localeCompare(String(y.id)));
+  const rows = all.slice(0, max), xs = rows.flatMap(r => [r.after.s, r.after.f, ...(r.before ? [r.before.s, r.before.f] : [])]);
+  return { rows, more: all.length - rows.length, t0: xs.length ? Math.min(...xs) : 0, t1: xs.length ? Math.max(...xs) : 1 };
 }
 
 // the update just before the event: latest revision whose data date is on or before the event date
