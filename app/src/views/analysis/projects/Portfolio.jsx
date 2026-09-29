@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Th, Mark, Tag, Seg, Head, download } from '../reports/bits.jsx';
-import { portfolioRow, sortRows, scoreSubmission, deficiencyCsv, DEFAULT_GATES, submittalStore, submittalRecord, returnTemplateCsv, proposalsFromCsv, applyProposals, acceptNote, dmy } from '../../../analysis/reports/portfolio.js';
+import { portfolioRow, sortRows, scoreSubmission, deficiencyCsv, deficiencyMd, deficiencyText, DEFAULT_GATES, submittalStore, submittalRecord, returnTemplateCsv, proposalsFromCsv, applyProposals, acceptNote, dmy } from '../../../analysis/reports/portfolio.js';
 import { runDcma } from '../../../agent/dcma.js';
 import { latestCutoff } from '../../../projects/store.js';
 import { decodeXERBytes, xerToProject } from '../../../io/xer.js';
@@ -120,6 +120,11 @@ export default function Portfolio({ ctx }) {
     fileRef.current && fileRef.current.click();
   };
   const cur = real ? history[0] : null;
+  const copyDef = async (c) => {
+    const text = deficiencyText(c.res, { name: ctx.meta.name, rev: c.rev });
+    try { await navigator.clipboard.writeText(text); ctx.toast(tr('projects.copied_deficiencies', { n: text.length })); }
+    catch (err) { ctx.toast(tr('projects.copy_blocked', { error: err.message })); }
+  };
 
   // ---- progress collection
   const prog = real ? (bag.progress && bag.progress.pid === ctx.store.openId ? bag.progress : { pid: ctx.store.openId, rows: [], sel: [] }) : null;
@@ -227,6 +232,8 @@ export default function Portfolio({ ctx }) {
                   <div style={{ fontSize: 11.5, lineHeight: 1.5, color: '#3E4B41' }}>{text}</div>
                   <div style={{ display: 'flex', gap: 6 }}>
                     <button className="btn sm" type="button" onClick={() => (real ? download('deficiencies-' + c.rev + '.csv', deficiencyCsv(c.res, { name: ctx.meta.name, rev: c.rev }), 'text/csv') : ctx.toast(tr('projects.demo_the_deficiency_list_exports_on')))}>{tr('projects.deficiency_list')}</button>
+                    <button className="btn sm" type="button" onClick={() => (real ? download('deficiencies-' + c.rev + '.md', deficiencyMd(c.res, { name: ctx.meta.name, rev: c.rev }), 'text/markdown') : ctx.toast(tr('projects.demo_the_deficiency_list_exports_on')))}>{tr('projects.deficiency_md')}</button>
+                    <button className="btn sm" type="button" onClick={() => (real ? copyDef(c) : ctx.toast(tr('projects.demo_the_deficiency_list_exports_on')))}>{tr('projects.copy_deficiencies')}</button>
                     <button className="btn ghost sm" type="button" onClick={() => real && download('submittals.csv', ['Rev,Received,Score,Disposition,Deciding gate', ...history.map(h => [h.rev, h.received, h.score, h.disposition, '"' + h.deciding + '"'].join(','))].join('\n'), 'text/csv')}>{tr('projects.export_2')}</button>
                   </div>
                 </div>

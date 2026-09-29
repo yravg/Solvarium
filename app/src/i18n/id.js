@@ -624,6 +624,10 @@ export default {
   'projects.week_of': 'minggu {weekOf}',
   'projects.when': 'Kapan',
   'projects.when_action_subject_result': 'When,Action,Subject,Result',
+  'projects.deficiency_md': '↓ Markdown',
+  'projects.copy_deficiencies': 'Salin',
+  'projects.copied_deficiencies': 'Daftar kekurangan disalin · {n} karakter',
+  'projects.copy_blocked': 'Browser memblokir clipboard: {error}',
   // quality
   'quality.1_pick_scheme': '1 Pilih skema',
   'quality.4_drill_down_to_activities': '4 Rincian ke aktivitas',
