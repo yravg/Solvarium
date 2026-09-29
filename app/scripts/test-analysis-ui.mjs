@@ -299,6 +299,43 @@ SECTIONS.dcma14 = async function (pg, ok) {
   ok(await pg.inputValue(HF) === '44 wd', 'another project keeps the default 44 wd (' + await pg.inputValue(HF) + ')');
 };
 
+// T-34-11: Forensics > TIA with two delay events in two windows, and an event before every update
+SECTIONS.tia = async function (pg, ok) {
+  await demoVersions(pg, 2);
+  // Update 2 gets a data date 10 days later; two events with fragnets ahead of the finish J32, one per window
+  await pg.evaluate(async () => {
+    const { createStore } = await import('/src/projects/store.js');
+    const E = await import('/src/engine/engine.js');
+    const s = createStore({ E, fetchText: async () => '' }), cid = s.session().cutoff_id;
+    const k = 'airl.projects.v1.p.' + cid, pl = JSON.parse(localStorage[k]), p = JSON.parse(pl.project);
+    p.dataDate = 10; pl.project = JSON.stringify(p); localStorage[k] = JSON.stringify(pl);
+    const fragnet = { acts: [{ id: 'F-01', name: 'Redesign', dur: 20 }, { id: 'F-02', name: 'Rework', dur: 20 }], links: [{ from: 'F-01', to: 'F-02' }], ties: [{ from: 'J1', to: 'F-01' }, { from: 'F-02', to: 'J32' }], snet: null };
+    for (const [id, date] of [['EV-B', '2024-07-26'], ['EV-A', '2024-07-16']])
+      s.saveRecord(cid, 'tia-event', { id, title: 'Delay ' + id, date, source: '', tag: 'employer', via: '', fragnet }, { carry: true });
+  });
+  await pg.reload(); await pg.waitForSelector('.gtop');
+  const before = { store: await storeSnap(pg), projects: await projectsSnap(pg) };
+  await sub(pg, 'Forensics', 'tia');
+  await pg.waitForSelector('[data-testid="fx-tia"]');
+  const res = pg.locator('.t-res .r:not(.h)');
+  await res.first().waitFor();
+  const rows = (await res.allInnerTexts()).map(t => t.replace(/\s+/g, ' ').trim());
+  console.log('    ' + rows.join('\n    '));
+  ok(rows.length === 2 && rows[0].includes('EV-A') && rows[1].includes('EV-B'), 'two events give two result rows in date order');
+  ok(/Update 1/.test(rows[0]) && /Update 2/.test(rows[1]), 'each event is inserted into the update before it');
+  ok(rows.every(r => /[+]\d+/.test(r)), 'each window shows a change to completion');
+  await pg.click('[data-testid="fx-tia-insert"]');
+  await pg.waitForTimeout(300);
+  ok(await pg.locator('button:text-is("Discard")').isEnabled(), 'Insert & reschedule makes an impacted proposal');
+  // event before every update: Insert disabled, the message names the fix
+  await pg.click('button:text-is("＋ New event")');
+  await pg.fill('input[aria-label="Event date"]', '2024-07-01');
+  await pg.waitForSelector('[data-testid="fx-tia-no-update"]');
+  ok(await pg.locator('[data-testid="fx-tia-no-update"]').innerText() === 'No update exists before this event. Save a version with an earlier data date first.', 'no update before 01/07/2024: the message says to save an earlier version');
+  ok(await pg.locator('[data-testid="fx-tia-insert"]').isDisabled(), 'Insert & reschedule is disabled for that event');
+  ok(await storeSnap(pg) === before.store && await projectsSnap(pg) === before.projects, 'saved versions and the Projects card are unchanged after the analysis');
+};
+
 // the open schedule as the export menu's CSV (activity dates and durations)
 async function scheduleCsv(pg) {
   await pg.click('[data-testid="export-toggle"]');

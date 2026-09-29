@@ -245,6 +245,7 @@ export default {
   'forensics.no_scheduling_option_change_between_the': 'no scheduling-option change between the two updates',
   'forensics.no_update_on_or_before': 'no update on or before {v0}',
   'forensics.no_update_on_or_before_the_event_date': 'No update on or before the event date',
+  'forensics.no_prior_update': 'No update exists before this event. Save a version with an earlier data date first.',
   'forensics.non_compliant': 'non-compliant',
   'forensics.not_linked': '— not linked —',
   'forensics.not_saved': 'not saved',
