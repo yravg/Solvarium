@@ -1652,6 +1652,11 @@ export default {
   'shell.sub_timecost_network': 'Jaringan',
   // timecost
   'timecost.acceleration_crash': 'Percepatan · crash ≤ {ACCEL_PCT}%',
+  'timecost.accept_plan': 'Terima sebagai versi baru',
+  'timecost.accel_plan_name': 'Percepatan · {rev}',
+  'timecost.accepted_as_version': 'Disimpan sebagai versi baru {label}; versi sebelumnya tidak berubah',
+  'timecost.not_accepted': 'Tidak diterima: {message}',
+  'timecost.accept_needs_saved_version': 'Buka versi proyek tersimpan untuk menerima rencana',
   'timecost.activity': 'Aktivitas',
   'timecost.after_step': '{v0} · setelah langkah {step}',
   'timecost.all_demo_values': 'semua nilai demo',
