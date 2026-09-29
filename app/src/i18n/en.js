@@ -1257,6 +1257,8 @@ export default {
   'risk.p80_with_correlation': 'P80 with correlation',
   'risk.parity_has_not_passed_for_this_revision': 'Parity has not passed for this revision: the run carries a visible "parity not passed" warning.',
   'risk.parity_not_passed': 'parity not passed',
+  'risk.results_stale_rerun': 'Results are stale — re-run',
+  'risk.jcl_hidden_stale': 'Joint confidence is hidden until the simulation is re-run on this schedule.',
   'risk.path_predecessor_successor': 'Path (predecessor › successor)',
   'risk.paths_merge_at': ': paths merge at {v0}',
   'risk.per_wbs_chain_before_a_run': 'per WBS chain · before a run',

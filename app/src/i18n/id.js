@@ -1257,6 +1257,8 @@ export default {
   'risk.p_within_budget': 'P(dalam anggaran {v0})',
   'risk.parity_has_not_passed_for_this_revision': 'Paritas belum lolos untuk revisi ini: run membawa peringatan "paritas belum lolos" yang terlihat.',
   'risk.parity_not_passed': 'paritas belum lolos',
+  'risk.results_stale_rerun': 'Hasil sudah usang — jalankan ulang',
+  'risk.jcl_hidden_stale': 'Keyakinan gabungan disembunyikan sampai simulasi dijalankan ulang pada jadwal ini.',
   'risk.path_predecessor_successor': 'Jalur (predecessor › successor)',
   'risk.paths_merge_at': ': jalur bertemu di {v0}',
   'risk.per_wbs_chain_before_a_run': 'per rantai WBS · sebelum run',
