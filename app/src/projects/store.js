@@ -333,7 +333,9 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       if (typeof row.id === 'number' && row.id >= b.next) b.next = row.id + 1;
       const i = b.rows.findIndex(r => r.id === row.id);
       if (i < 0) b.rows.push(row); else b.rows[i] = row;
-      st.setItem(rkey(cid), JSON.stringify(all));
+      try { st.setItem(rkey(cid), JSON.stringify(all)); } catch (e) { // nothing was written: the stored rows are unchanged
+        fail('Storage is full: the ' + kind + ' record was not saved. Delete old versions or export a project, then try again. (' + (e && e.name || 'error') + ')');
+      }
       return row;
     },
     loadRecords(cid, kind) { return ((readRecs(cid)[kind] || {}).rows || []).map(r => ({ ...r })); },
