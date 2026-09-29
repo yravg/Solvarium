@@ -40,7 +40,10 @@ export const SNAP_FIELDS = {
   critical: { label: 'Critical', test: (r, id, thr) => { const t = tfWd(r, id); return t != null && t <= thr; } },
   negative: { label: 'Negative float', test: (r, id) => { const t = tfWd(r, id); return t != null && t < 0; } },
   constrained: { label: 'Constrained', test: (r, id) => { const a = r.byId.get(id); return !!((a.cstr && a.cstr.type) || (a.cstr2 && a.cstr2.type)); } },
+  zero: { label: 'Zero float', test: (r, id) => tfWd(r, id) === 0 },
+  near: { label: 'Near critical', test: (r, id) => { const t = tfWd(r, id); return t != null && t > 0 && t <= NEAR_WD; } },
 };
+export const NEAR_WD = 10; // near-critical band: 1..10 wd of total float
 export function snapshotMatrix(revs0, field = 'critical', threshold = 0) {
   const revs = revs0.map(prep), f = SNAP_FIELDS[field];
   const ids = [...new Set(revs.flatMap(r => r.project.activities.filter(a => !isLOE(a)).map(a => a.id)))];
@@ -49,5 +52,5 @@ export function snapshotMatrix(revs0, field = 'critical', threshold = 0) {
     const moves = cells.map((c, i) => (i === 0 ? null : c === 'present' && cells[i - 1] !== 'present' ? 'entered' : c !== 'present' && cells[i - 1] === 'present' ? 'left' : null));
     return { id, name: (revs.map(r => r.byId.get(id)).find(Boolean) || {}).name, cells, moves };
   }).filter(r => r.cells.includes('present'));
-  return { field, label: f.label, cols: revs.map(r => r.label), rows };
+  return { field, label: f.label, cols: revs.map(r => r.label), rows, counts: revs.map((_, i) => rows.filter(r => r.cells[i] === 'present').length) };
 }
