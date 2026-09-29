@@ -5,6 +5,7 @@ import { runDcma, dcmaHealthScore, dcmaSummary, buildHealthReportMd } from '../.
 import { writeXlsx } from '../forensics/xlsx.js';
 import { CATEGORIES, isoAdd, dmy } from './portfolio.js';
 import { fmtDmyHm } from './plan.js';
+import { loopBlock } from '../quality/integrity.js';
 
 export const VERSION = 'SchedMate 1.1.0'; // keep equal to package.json "version" (test-analysis-reports checks it)
 export const PACKS = [
@@ -40,6 +41,8 @@ export function simFacts(res, startDate) {
 
 // ---------- facts of the open revision ----------
 export function facts(E, project, startDate, prev) {
+  const lb = loopBlock(project);
+  if (lb) return { ok: false, error: lb.text + '; break the loop before exporting', blocked: lb };
   const cpm = E.solveCPM(project);
   if (!cpm.ok) return { ok: false, error: cpm.error };
   const findings = runDcma(project, cpm);

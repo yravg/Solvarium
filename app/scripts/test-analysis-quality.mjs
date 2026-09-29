@@ -40,6 +40,12 @@ if (sec('F05 integrity guards', 'guards')) {
   ok(g.blocked && g.blocked.reason === 'circular logic', 'loop blocks scoring');
   ok(g.loops.length === 1 && g.loops[0].join() === 'B,C,D', 'loop named B → C → D');
   ok(findLoops(mk([['A', 1, 'A']])).length === 1, 'self-link is a loop');
+  ok(g.blocked.text === 'Circular logic B → C → D → B', 'blocked names the loop', g.blocked.text);
+  const { facts: packFacts } = await import('../src/analysis/reports/pack.js');
+  const lf = packFacts(E, loop, '2026-01-05');
+  ok(!lf.ok && lf.blocked && /Circular logic B → C → D → B/.test(lf.error), 'report export refuses a looped network', lf.error);
+  const appSrc = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../src/App.jsx'), 'utf8');
+  ok(/const blocked = loopBlock\(this\.project\)/.test(appSrc) && /DCMA checks blocked: \$\{blocked\.text\}/.test(appSrc), 'DCMA chat command and button stop on a loop');
   const red = mk([['A', 0, ''], ['B', 2, 'A'], ['C', 2, 'B'], ['D', 2, 'C,A'], ['E', 0, 'D']]);
   const r = runGuards(red).redundant;
   ok(r.length === 1 && r[0].from === 'A' && r[0].to === 'D' && r[0].via.join() === 'B,C', 'redundant A→D via B → C');
