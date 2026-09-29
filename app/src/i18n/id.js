@@ -2535,4 +2535,7 @@ export default {
   'help.whats_new_in': "Yang baru di {version}",
   'help.close': "Tutup",
   'help.read_release_notes': "Baca catatan rilis",
+  'help.help_centre': "Pusat bantuan",
+  'help.search_guides': "Cari di panduan",
+  'help.no_guide_matches': "Tidak ada panduan yang menyebut \"{q}\".",
 };
