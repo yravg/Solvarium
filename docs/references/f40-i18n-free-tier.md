@@ -77,7 +77,7 @@ It sits in **Phase 4**, before the 443 new UI cards in Phases 4–9 are built, s
 
 ## 5. Free tier: Phase 3 rewrite (pending owner choice)
 
-Hub Phase 3 today is "billing, a landing page and onboarding" and Phase 2 is accounts and hosting (see `acumen-timecost.md` §1). "Make it free tier" changes Phase 3. There are two options. **The owner has not chosen yet; do not apply this section until they do.**
+Hub Phase 3 today is "billing, a landing page and onboarding" and Phase 2 is accounts and hosting (see `acumen-timecost.md` §1). "Make it free tier" changes Phase 3. There are two options. **Owner decision, 29 Sep 2026:** Option B with one cap: two active projects per account; archiving frees a slot, at most twice a week. No other caps are set. The feature is F46 in `acumen-timecost.md`; Option A below is not applied, and the billing cards stay as they are.
 
 **Option A: fully free (recommended by @2nd-brain and @plan-schedule-bot).** No paid SKU (D5) and payments work stays on hold.
 - Retire the billing cards in Phase 3: checkout, invoices, plan management and the payment provider.

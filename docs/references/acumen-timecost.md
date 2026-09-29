@@ -25,7 +25,7 @@ The Deltek material is used as a **feature reference only**. Features are descri
 
 The draft PRD and the feature inventories contain errors that the reviews corrected. Every feature below follows these corrections.
 
-1. **Import parity is the foundation.** Every metric, simulation and diff depends on SchedMate calculating the same dates as P6. The draft says "extend the XER parser". The review says "no XER reader exists", which does not match today's repo: SchedMate has an importer. The work that is still missing is: an hour-resolution CPM, every scheduling option honoured, and a zero-tolerance parity test. This work comes first.
+1. **Import parity is the foundation.** Every metric, simulation and diff depends on SchedMate calculating the same dates as P6. The draft says "extend the XER parser". The review says "no XER reader exists", which does not match today's repo: SchedMate has an importer. The work that is still missing is: a minute-resolution CPM, every scheduling option honoured, and a zero-tolerance parity test. This work comes first.
 2. **Read the scheduling options; never assume them.** These are: retained logic vs progress override vs actual dates; which calendar applies lags; whether total float is measured on start, finish or the smaller of the two; whether critical means TF ≤ x or the longest path; open-end handling; external relationships. A change of scheduling options between two updates is a forensic red flag.
 3. **The parity test has preconditions.** Reference files must be exported right after a reschedule, at the same data date. Compare unlevelled dates, or levelled dates only when levelling was applied. Honour the multiple-float-path setting and the LOE and WBS-summary rules. A file that fails a precondition is rejected, not scored. Durations stored in hours convert to days on each activity's own calendar, never with one global hours-per-day value.
 4. **DCMA denominators differ by check.** The default denominator is incomplete normal activities plus milestones (LOE and WBS summary excluded). The exceptions:
@@ -79,19 +79,23 @@ Each feature lists what the user can do, its status against SchedMate, candidate
 
 ### Phase 4: P6 parity foundation
 
-#### F01 Hour-resolution CPM with P6 scheduling options
-The planner opens a P6 file and SchedMate recalculates it the way P6 would. Each activity is calculated to the hour on its own calendar. The project's scheduling options are applied as stored: progress logic, lag calendar, float definition, critical definition, open ends and external links. The engine's day-grid CPM stays as it is for levelling and optimisation. This CPM is the calculation that analysis uses.
+#### F01 Minute-resolution CPM with P6 scheduling options
+The planner opens a P6 file and SchedMate recalculates it the way P6 would. Each activity is calculated to the minute on its own calendar, with seconds available as a finer option. Dates show as date plus hours:minutes by default, and a units switch offers days, hours:minutes and hours:minutes:seconds. Once parity passes, this CPM drives the Gantt and KPI dates as well as the analysis screens (owner decision, 29 Sep 2026). The project's scheduling options are applied as stored: progress logic, lag calendar, float definition, critical definition, open ends and external links. The engine's day-grid CPM stays as it is for levelling and optimisation.
 **Status:** extend XER import (`app/src/io/xer.js`); the analysis CPM is new.
 **Tasks:**
 1. Read every PROJECT scheduling-option flag into the import metadata in `app/src/io/xer.js`.
-2. Build an hour-resolution forward/backward pass beside the engine in `app/src/analysis/cpm/hourCpm.js`.
-3. Apply retained logic, progress override and actual-dates modes to in-progress work in the hour CPM.
+2. Build a minute-resolution forward/backward pass (seconds as an option) beside the engine in `app/src/analysis/cpm/timeCpm.js`.
+3. Apply retained logic, progress override and actual-dates modes to in-progress work in the analysis CPM.
 4. Apply the lag-calendar rule, the total-float definition and the critical definition (TF ≤ x or longest path).
 5. Handle open ends, external relationship dates, LOE and WBS-summary activities as P6 does.
 6. Cache calendar arithmetic and the topological order so the CPM can be re-run many times, as Monte Carlo will need.
+7. Add a time-units setting (minute default, second optional) and a display switch (days, hours:minutes, hours:minutes:seconds; hours:minutes default).
+8. Feed the Gantt and KPI dates from this CPM for projects whose parity has passed; other projects keep today's dates and show why.
 
 **Acceptance criteria:**
-- Opening a P6 file shows, for each activity, early and late dates to the hour and total float in hours and working days.
+- Opening a P6 file shows, for each activity, early and late dates as date plus hours:minutes and total float in hours:minutes and working days.
+- Switching the display to hours:minutes:seconds shows seconds on the same dates without recalculating.
+- After parity passes, the Gantt bars and KPI cards show the same dates as the analysis screens.
 - The project info panel lists every scheduling option read from the file with its value.
 - Changing one scheduling option in a copy of the project and recalculating changes float in the way the option describes, and the change is visible in the Gantt.
 
@@ -111,12 +115,12 @@ A parity report compares SchedMate's dates with the dates stored in the file for
 - Every metric, diff and simulation screen shows a parity badge for its source revision.
 
 #### F03 XER write-back fidelity
-The planner exports a revision (cleansed, crashed or accepted proposals) to XER and P6 reads it without losing status, actuals, calendar exceptions or hour-level durations.
+The planner exports a revision (cleansed, crashed or accepted proposals) to XER and P6 reads it without losing status, actuals, calendar exceptions or minute-level durations.
 **Status:** extend XER export (`projectToXER` / `engine.toXER` wrapper). Constraint export is already planned on the Hub board as "XER date constraints" and is not repeated here.
 **Tasks:**
 1. Write activity status, actual start/finish and remaining duration in `app/src/io/xer.js` export.
 2. Write calendar exceptions and per-calendar hours per day.
-3. Write hour-level durations and lags from the hour CPM when present.
+3. Write minute-level durations and lags from the analysis CPM when present.
 4. Carry the source file's scheduling options into the exported PROJECT row.
 5. Extend `test:xer` with a round trip that compares status, actuals, exceptions and options.
 
@@ -156,14 +160,14 @@ Before any metric runs, SchedMate checks the network for loops, reverse logic, r
 - Clicking any finding selects that activity in the Gantt.
 
 #### F06 DCMA 14-point to specification
-The planner runs the full 14 checks with the correct numerators, denominators and thresholds, and sets thresholds per project.
+The planner runs the full 14 checks with the correct numerators, denominators and thresholds, and sets thresholds per project. The workflow matches the reference analysis tool step for step: choose a check scheme, run it, read the results ribbon, drill down to the offending activities, and issue the report (owner decision, 29 Sep 2026). Today's 13-check suite is replaced; the three checks that are not DCMA move to the metric library.
 **Status:** extend DCMA suite (`app/src/agent/dcma.js`, 13 checks today).
 **Tasks:**
 1. Recount checks 2–4 over relationships whose successor is incomplete, and all others over incomplete normal activities plus milestones, excluding LOE and WBS summary.
 2. Map P6 constraint codes to hard or soft (both constraint slots) for the hard-constraint check.
 3. Measure the high-float and high-duration limits as 44 working days on each activity's own calendar (today: float > 40 wd, duration > 20 wd).
 4. Add missed tasks (#11), CPLI (#13, against the contract or baseline completion date) and BEI (#14).
-5. Run the critical path test on the hour CPM when parity has passed.
+5. Run the critical path test on the analysis CPM when parity has passed.
 6. Keep today's zero-duration, critical-path-density and unassigned-work checks as extra metrics in the library, not DCMA checks, and update the `test:agent` "exactly 13 checks" invariant on purpose.
 7. Store per-project threshold overrides with the project version.
 
@@ -171,6 +175,7 @@ The planner runs the full 14 checks with the correct numerators, denominators an
 - The DCMA panel lists 14 checks, each with its numerator, denominator, value, threshold and pass/warn/fail.
 - An activity with a Start-On-or-After constraint is not counted as a hard constraint; one with Start On is.
 - Changing a threshold for one project changes its result and leaves other projects unchanged.
+- The steps scheme, run, ribbon, drill-down and report are reachable in that order from the Assurance tab, and each result row opens its activities.
 
 #### F07 DCMA drill-down and report
 Clicking a failing check lists the activities behind it with the failing value, and the full result exports as a report.
@@ -275,7 +280,7 @@ The analyst tracks milestone dates across every revision. They see the largest f
 For each pair of consecutive updates, the analyst sees the longest path before and after, float erosion on contract milestones, and a concurrency flag where two parties' delays reach critical paths in the same window.
 **Status:** new.
 **Tasks:**
-1. Trace the longest path in each revision on the hour CPM.
+1. Trace the longest path in each revision on the analysis CPM.
 2. Report float erosion per contract milestone per window.
 3. Raise a concurrency flag (flag only, with the wording "for review") from tagged delay events.
 4. Label every window output MIP 3.3 and keep schedule days separate from any money value.
@@ -289,7 +294,7 @@ The analyst splits the slip between two updates into the part caused by progress
 **Status:** new.
 **Tasks:**
 1. Build A* = update A plus only the actual progress from update B (no logic or duration revisions) in `app/src/analysis/forensic/halfStep.js`.
-2. Reschedule A* on the hour CPM and compute (A* − A) and (B − A*) at completion and at each milestone.
+2. Reschedule A* on the analysis CPM and compute (A* − A) and (B − A*) at completion and at each milestone.
 3. Draw a waterfall of progress effect vs revision effect.
 4. State on the output that responsibility is not assigned and needs an event log.
 
@@ -302,7 +307,7 @@ The claims engineer builds a fragnet for a delay event and inserts it into the u
 **Status:** new.
 **Tasks:**
 1. Store a fragnet library per event (activities, links, tie-in points, source document reference).
-2. Insert a fragnet into a chosen update as a proposal and reschedule on the hour CPM.
+2. Insert a fragnet into a chosen update as a proposal and reschedule on the analysis CPM.
 3. Report the delta to completion and to each contract milestone.
 4. Run multiple events across windows in sequence (MIP 3.7).
 5. Keep schedule-proven days separate from commercial valuation in every output.
@@ -420,7 +425,7 @@ Play/pause on the Gantt. The data-date line sweeps forward at a chosen speed and
 ### Phase 8: Schedule risk
 
 #### F24 Monte Carlo engine
-A seeded simulation that runs the hour CPM on native calendars in every iteration, in a web worker. It samples durations and risk events and runs thousands of iterations on large schedules.
+A seeded simulation that runs the analysis CPM on native calendars in every iteration, in a web worker. It samples durations and risk events and runs thousands of iterations on large schedules.
 **Status:** new.
 **Tasks:**
 1. Run a performance spike: iterations per second on a large synthetic network with the cached CPM, in JS worker vs WASM.
@@ -643,16 +648,115 @@ Every analysis above can be asked for from chat. Answers cite their source (modu
 - Asking "crash to least cost" shows a proposal card and changes nothing until accepted.
 - Every analysis answer shows a reference chip that opens the screen it came from.
 
+### Added 29 Sep 2026: owner answers and the reference PRD v1.3
+
+These six features come from the owner's answers in section 7 and from four user stories added in v1.3 of the reference PRD (free-plan limit, monthly report metrics, cost risk, acceleration write-back). Client names in that PRD are left out.
+
+#### F41 Demo analysis data generator (Phase 4)
+Demo projects come with every input the analysis needs, generated by SchedMate: revisions with data dates, contract dates, an EoT register, money inputs, crash data, a risk register and uncertainty ranges. Every generated value is marked "demo value". Real projects never receive generated values.
+**Status:** extend the construction demo project.
+**Tasks:**
+1. Generate a revision series (rev 01 to rev 07) for the demo project with data dates, progress and one revision that fails each parity precondition.
+2. Generate a Contract/EoT register, LD terms, vessel and indirect rates, and crash limits and cost slopes, all as placeholder-scaled demo values.
+3. Generate a risk register and three-point ranges for the remaining work.
+4. Mark every generated value "demo value" in the UI, reports and agent answers.
+5. Keep all demo data in one seeded file so every screen shows the same numbers.
+
+**Acceptance criteria:**
+- Opening the demo project shows the same current revision, data date and score on every analysis screen.
+- Every generated input shows a "demo value" tag.
+- A newly imported real project shows "set in project setup" in each empty input, not a demo value.
+
+#### F42 Project contract and cost setup (Phase 6)
+The planner or contract engineer enters the project's contract and money inputs in one setup screen: contract milestones and dates, EoT awarded, LD rate, cap and sectional LD, vessel day rate, indirect rate, the time-dependent and fixed cost split, crash limits and cost slopes, and the weather allowance. The same screen holds the time units (F01). Every change is audited.
+**Status:** new. Feeds F18, F20, F29, F30, F44 and F45.
+**Tasks:**
+1. Add a project setup screen with sections for time units, contract dates, money inputs and crash data.
+2. Import contract dates from the Contract/EoT register and crash data from an Excel template.
+3. Record who entered and who reviewed each value, with timestamps, in the audit log.
+4. Show "set in project setup" wherever an analysis needs an input that is still empty, with a link to the field.
+5. Store the inputs with the project version so an old revision's analysis keeps its inputs.
+
+**Acceptance criteria:**
+- An LD exposure screen on a project with no LD rate shows "set in project setup" and a link that opens the LD rate field.
+- Changing the LD rate in setup changes the exposure figures and adds an audit row naming the user and time.
+- Reopening a saved scenario uses the inputs it was run with, even after setup changes.
+
+#### F43 Monthly report metrics (Phase 6)
+Each month the planner produces the monthly report metrics for the current revision against the previous month-end revision: 18 ribbon metrics (planned and critical planned starts and finishes, SPI(t) = baseline duration ÷ (actual + remaining duration), average float, average near-critical float, near-critical count with TF of 30 days or less, negative-float count, score, and the percentages), a control log, rolling 12-period trends and a filled slide workbook.
+**Status:** new; uses F08 metrics and the F10 score.
+**Tasks:**
+1. Pick the previous month-end revision as the comparison automatically, with an override.
+2. Compute the 18 metrics, converting TF with each activity's own calendar hours per day.
+3. Write a control log row per period: schedule file, data date, activity count, whether scheduling options are identical, baseline status.
+4. Fill the monthly workbook template (control log, ribbon input, tables, dashboard with nine charts) over a rolling 12 periods.
+5. Add a test that matches the reference tool's values for at least one past period of a local fixture.
+
+**Acceptance criteria:**
+- Running a period shows 18 metrics with this period, last period and the change.
+- A period whose scheduling options differ from the last one is flagged in the control log.
+- The exported workbook opens with its dashboard charts filled for up to 12 periods.
+
+#### F44 Acceleration and accelerated XER write-back (Phase 7)
+From the time–cost screen the planner proposes acceleration: cut up to 20% of the remaining duration on candidate critical activities, and compare the net days saved with the variance and the acceleration price with the LD exposure avoided. An accepted plan is written back as a new XER revision with all logic kept.
+**Status:** extend F20/F21 and F03.
+**Tasks:**
+1. Select acceleration candidates from remaining critical and near-critical work, capped at 20% of remaining duration each.
+2. Show net days saved against the current variance to the contract date.
+3. Show the acceleration price against the LD exposure avoided (placeholder rates).
+4. Write the accepted plan to a new XER revision with every relationship, lag and constraint unchanged.
+5. Extend `test:xer` with a round trip that proves logic is unchanged after acceleration.
+
+**Acceptance criteria:**
+- The acceleration panel never cuts a completed activity or more than 20% of any remaining duration.
+- The written XER re-imports with the same relationships, lags and constraints and the shorter durations.
+- Price and LD avoided show a "placeholder rate" marker until real rates are entered.
+
+#### F45 Cost risk and joint confidence (Phase 8)
+The same simulation that produces the P-dates also samples cost: time-dependent cost follows the sampled durations, fixed lump sums stay fixed, and risk-event costs apply per iteration. The commercial manager sees cost P50/P80/P90, contingency at P80, the joint confidence of a chosen finish date and budget, and a cost-vs-finish scatter. LD stays separate and is never netted into contingency.
+**Status:** new; extends F24 and F30.
+**Tasks:**
+1. Split each activity's cost into time-dependent and fixed parts from project setup (F42).
+2. Sample risk-event costs per iteration together with their schedule impact.
+3. Output cost P50/P80/P90 and contingency at P80.
+4. Compute the joint confidence level for a chosen finish date and budget.
+5. Draw the cost-vs-finish scatter with the chosen date and budget lines.
+
+**Acceptance criteria:**
+- The cost results come from the same run (seed, iterations, revision) as the schedule results, and both show it.
+- Changing the chosen date or budget updates the joint confidence percentage.
+- LD exposure is shown in its own panel and is not part of the contingency figure.
+
+#### F46 Free plan: two active projects (Phase 3)
+The hosted free plan allows two active projects per account. A project is one schedule identity (project short name plus source database); its revisions and baselines never use a slot. Archiving a project frees its slot, at most twice per calendar week. A third import is refused with a plain message and an upgrade prompt. After a downgrade, projects beyond the limit become read-only and are never deleted. The check runs on the server at import and at un-archive, in one transaction, and every decision is audited.
+**Status:** new; uses the Phase 2 accounts and audit log.
+**Tasks:**
+1. Define a project's identity from its short name and source database, and count active projects per account.
+2. Enforce the two-project limit on the server at import and un-archive in one transaction.
+3. Add archive and un-archive, with a limit of two archives per calendar week (reset Monday 00:00) and the counter on screen.
+4. Refuse a third import with a message naming the limit, the archives left this week and an upgrade prompt.
+5. Make projects beyond the limit read-only after a downgrade.
+6. Write every allow and refuse decision to the audit log.
+7. Leave the offline single-file build without limits.
+
+**Acceptance criteria:**
+- With two active projects, importing a third schedule is refused and the message offers archive or upgrade.
+- Importing a new revision of an existing project succeeds with two active projects.
+- After two archives in one week, a third archive is refused until Monday 00:00, and the screen shows when it resets.
+- Two imports sent at the same moment with one free slot result in exactly one new project.
+- Each allow or refuse decision appears in the audit log with the user and time.
+
 ## 4. Proposed phases
 
 Numbering continues after the Hub board's Phases 1–3.
 
-- **Phase 4: P6 parity foundation.** F01–F04: hour CPM with scheduling options, parity gate, write-back fidelity, XML import.
+- **Phase 4: P6 parity foundation.** F01–F04 and F41: minute-resolution CPM with scheduling options, parity gate, write-back fidelity, XML import.
 - **Phase 5: Schedule quality.** F05–F11: logic guards, DCMA to spec, drill-down, metric language, library and schemes, scorecard, ribbon.
 - **Phase 6: Change, trend and forensics.** F12–F18: diff, milestone history, windows, half-step, TIA, trends, Contract/EoT register.
 - **Phase 7: Cleanse and time–cost.** F19–F23: proposal-only cleanse, crashing engine and screen, network view with AOA, time-lapse and S-curve strip.
 - **Phase 8: Schedule risk.** F24–F32: Monte Carlo core, inputs, register, confidence and sensitivity, criticality, weather, exposure, correlation, scenarios.
 - **Phase 9: Benchmarking, governance, reporting and agent.** F33–F39: local benchmarks, portfolio, submittal gate, progress collection, report pack, narrative and trace, agent parity (its tasks can also land with each earlier phase).
+- **Added 29 Sep 2026:** F41 in Phase 4, F42 and F43 in Phase 6, F44 in Phase 7, F45 in Phase 8, F46 in the existing Phase 3 (the hosted plan).
 - **Backlog:** IPMDAR, DOE PARS and DECM outputs (no US-federal client).
 
 ## 5. Design screens
@@ -699,11 +803,11 @@ Screens to draw on a design canvas before implementation. The prototypes named a
 
 ## 6. Open questions for the owner
 
-1. **Two CPMs.** Should the hour-resolution analysis CPM (F01) drive the Gantt and KPI dates for P6 projects once parity passes, or only the analysis screens? The engine stays unchanged either way.
-2. **Parity reference files.** Which P6 files can serve as parity references? They must be exported right after a reschedule at the same data date. They stay outside the repo, named only in `fixtures.local.json`.
-3. **DCMA suite change.** Replacing today's 13-check suite with the 14-check specification changes the health score and the `test:agent` invariant. Should the zero-duration, density and unassigned-work checks move to the metric library as proposed?
+1. **Two CPMs.** Answered, see section 7.
+2. **Parity reference files.** Answered, see section 7.
+3. **DCMA suite change.** Answered, see section 7.
 4. **Standards per contract.** Which quality standard, threshold set and P-level (for example P80) does each contract actually reference? The drafts assumed some of these; none are verified.
-5. **Money inputs.** Who supplies LD rates, caps, sectional LD terms, vessel day rates and the indirect cost rate? Until then every figure uses a placeholder.
+5. **Money inputs.** Answered, see section 7.
 6. **Crash data.** P6 files carry no crash limits or cost slopes. Should they come from an Excel template, from resource rates, or be entered per activity?
 7. **Weather.** Is there a hindcast dataset for the relevant locations? How does each contract treat weather downtime: allowance in the programme, or measured and claimable?
 8. **Monte Carlo runtime.** Is a JS web worker acceptable, or should the spike (F24 task 1) consider WASM from the start? What size of schedule and what run time are the targets?
@@ -713,3 +817,12 @@ Screens to draw on a design canvas before implementation. The prototypes named a
 12. **Correlation method.** Is rank correlation acceptable as the only method for F31?
 13. **Report acceptance.** Will recipients accept SchedMate-generated quality and risk reports in place of Acumen output? This is unverified.
 14. **Backlog.** Confirm that IPMDAR, DOE PARS and DECM stay in the backlog.
+15. **Paid features.** Besides the project limit (F46), is any feature paid-only, for example portfolio (F34), benchmarking (F33) or large Monte Carlo runs?
+
+## 7. Owner answers (29 Sep 2026)
+
+1. **Time resolution and the two CPMs.** The analysis CPM calculates to the minute as standard, with seconds available when needed. The default display is hours and minutes. Once parity passes it drives both the Gantt and KPI dates and the analysis screens. Applied to F01.
+2. **Parity reference files.** The owner keeps a local folder of P6 exports (71 XER files counted on 29 Sep 2026). It stays outside the repo and is reached through `AIRL_P6_DIR` and `fixtures.local.json`; file names are not written here. Each file is checked against the parity preconditions (F02 task 1) before use.
+3. **DCMA suite change.** Accepted, on the condition that the workflow matches the reference analysis tool step for step. Applied to F06.
+4. **Money inputs.** On demo projects SchedMate generates them (F41). On real projects the planner or contract engineer enters them in project setup (F42).
+5. **Free plan.** Two active projects per account. Archiving a project frees its slot, at most twice a week. Applied as F46. This settles the free-tier choice in `f40-i18n-free-tier.md` section 5 as Option B with one cap (projects); other caps are not set.
