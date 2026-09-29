@@ -2325,4 +2325,11 @@ export default {
   'data.contract_tip': "Tick to flag this milestone as contractual and type its contract date. Update windows track its float erosion.",
   'data.contract_not_milestone': "only a milestone (duration 0) can be a contract milestone",
   'data.contract_date_required': "a contract milestone needs a contract date (YYYY-MM-DD)",
+  'data.crash_cut_head': "CRASH MAX",
+  'data.crash_cost_head': "CRASH COST/D",
+  'data.crash_tip': "Crash data: the most working days this activity can be shortened, and the extra cost per day cut. Leave both empty when it cannot be crashed.",
+  'data.crash_need_both': "crash data needs both the max cut and the crash cost per day",
+  'data.crash_invalid': "crash max cut and crash cost must be numbers, 0 or more",
+  'data.crash_cut_over_dur': "crash max cut is more than the duration ({dur})",
+  'data.indirect_rate': "Indirect rate (time-related cost) /{unit}",
 };
