@@ -713,6 +713,11 @@ export default {
   'projects.cmp_new': '{n} baru',
   'projects.cmp_still': '{n} masih terbuka',
   'projects.no_submittal_matches': 'Tidak ada submittal yang cocok dengan pencarian atau filter.',
+  'projects.def_group_hard': 'Hard stop · {n}',
+  'projects.def_group_fail': 'Gagal · {n}',
+  'projects.def_group_warn': 'Peringatan · {n}',
+  'projects.hard_stop_tag': 'Hard stop',
+  'projects.def_threshold_measured': 'ambang {t} · terukur {v}',
   // quality
   'quality.1_pick_scheme': '1 Pilih skema',
   'quality.4_drill_down_to_activities': '4 Rincian ke aktivitas',
