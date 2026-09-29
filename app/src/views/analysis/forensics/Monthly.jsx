@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import './forensics.css';
 import { usePrepped, recordsFor } from './useRevisions.js';
 import { UnitSeg, showInGantt, fxCaption } from './Compare.jsx';
-import { runPeriod, drillRows, workbookSheets, storeRun } from '../../../analysis/forensics/monthly.js';
+import { runPeriod, drillRows, workbookSheets, storeRun, DASHBOARD_CHARTS } from '../../../analysis/forensics/monthly.js';
 import { writeXlsx, download } from '../../../analysis/forensics/xlsx.js';
 import { dmy, dm, sta, fin, sgn } from '../../../analysis/forensics/rev.js';
 import { MONTHLY } from '../../../analysis/forensics/demo.js';
@@ -14,7 +14,8 @@ const DR = '50px minmax(0, 1fr) 70px 120px';
 const OUT = '110px minmax(0, 1fr) 56px';
 const RED = '#B23A20', OK = '#2F6B4F', MUT = '#8A8264';
 const GROUPS = [[1, '1 · Starts and finishes'], [2, '2 · Float'], [3, '3 · Critical path'], [4, '4 · Quality']];
-const NINE = [['spit', 'line', '#14332C'], ['neg', 'bar', '#D9482B'], ['score', 'line', OK], ['near', 'bar', '#14332C'], ['avgf', 'line', '#C08A1E'], ['pnear', 'bar', '#C08A1E'], ['crit', 'line', '#D9482B'], ['ps', 'bar', '#14332C'], ['pf', 'line', '#14332C']];
+const NINE_COLOR = ['#14332C', '#D9482B', OK, '#14332C', '#C08A1E', '#C08A1E', '#D9482B', '#14332C', '#14332C'];
+const NINE = DASHBOARD_CHARTS.map(([k, kind], i) => [k, kind, NINE_COLOR[i]]);
 
 // float in working days → "9d 03:30" at 8 h/d (the unit seg picks d · h:mm · h:mm:ss)
 function fdays(v, unit) {
