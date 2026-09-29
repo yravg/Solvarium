@@ -85,6 +85,7 @@ export function chatToMarkdown(messages, opts = {}) {
     lines.push(`## ${role}${when ? ` · ${when}` : ''}`, '', String(m.text || '').trim() || '_(empty)_', '');
     if (m.template) lines.push(`_Interpreted as "${m.template}"_`, '');
     if (m.warn) lines.push('> Warning: this reply flagged a problem.', '');
+    if (m.refs && m.refs.length) lines.push(`**References:** ${m.refs.map(r => r.label).join(' · ')}`, '');
     if (m.chips && m.chips.length) lines.push(`**Mentions:** ${m.chips.map(c => `${c.kind} \`${c.label || c.id}\``).join(', ')}`, '');
     if (m.proposal) {
       const p = m.proposal;
