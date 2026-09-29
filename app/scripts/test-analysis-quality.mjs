@@ -7,6 +7,7 @@ import { runDcma14, constraintMap, drillRows, dcmaReportHtml } from '../src/anal
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 import { LIBRARY, CATEGORIES, validateDef, evaluate, libraryByCode, DCMA_MAP, presetScheme, exportScheme, importScheme, runScheme, composite, compile } from '../src/analysis/quality/metrics.js';
 import { buildRibbon, cellActs } from '../src/analysis/quality/ribbon.js';
+import { proposeCleanse, applyProposals, scoreProject } from '../src/analysis/quality/cleanse.js';
 import { HEADLINE, DEFAULT_WEIGHTS, maturity, compositeOf, buildScorecard } from '../src/analysis/quality/scorecard.js';
 import * as E from '../src/engine/engine.js';
 import { makeAnalysisContext } from '../src/analysis/context.js';
@@ -224,6 +225,36 @@ console.log('F11 ribbon');
   ok(h.includes('data-testid="ribbon-screen"') && h.includes('CN1 Hard constraints × 1.5 Services &amp; commissioning') && h.includes('MEP first fix') && h.includes('12 scored · 1 n/c'), 'demo renders the artboard values');
   const rr = render('ribbon', ctxOf('ribbon', buildConstruction()));
   ok(rr.includes('data-testid="ribbon-LG3"') && !rr.includes('MEP first fix') && rr.includes('Update 1') && rr.includes('Lags fail in'), 'real project: computed ribbon and reading');
+}
+
+console.log('F19 cleanse');
+{
+  // S start · B lead into C · C lag into D · E hard SO · F open end · G long · Z finish with FNLT (kept) · X done with MSO (excluded)
+  const p = mk([['S', 0, ''], ['B', 6, 'S'], ['C', 4, 'B-2'], ['D', 3, 'C+5'], ['E', 2, 'D', { cstr: { type: 'SO', day: 30 } }], ['F', 3, 'S'],
+    ['G', 60, 'S'], ['X', 2, 'S', { status: 'Complete', actStart: 0, actFinish: 2, cstr: { type: 'MSO', day: 0 } }], ['Z', 0, 'E,G,X', { cstr: { type: 'FNLT', day: 20 } }]]);
+  const before = JSON.stringify(p.activities);
+  const r = proposeCleanse(p, solveCPM(p), { startDate: '2024-06-03' });
+  const of = k => r.props.filter(x => x.rule === k);
+  ok(of('open').length === 1 && of('open')[0].change.from === 'F' && of('open')[0].change.to === 'Z', 'open end: F gets a candidate link to the finish, start and finish excluded');
+  ok(of('leads').length === 1 && of('leads')[0].change.type === 'SS' && of('leads')[0].change.lag === 4, 'lead FS−2 → SS+(6 − 2)');
+  ok(of('lags').length === 1 && of('lags')[0].change.nid === 'D-L', 'lag +5 → explicit activity');
+  ok(of('hard').length === 1 && of('hard')[0].change.type === 'SNET' && r.excluded.map(x => x.id).sort().join() === 'X,Z', 'SO → SNET; project finish and complete activities excluded');
+  ok(of('dur').length === 1 && of('dur')[0].change.first === 30, 'rem dur 60 > 44 → split 30 + 30');
+  ok(r.neg && r.neg.ids.length > 0 && /FOB/.test(r.neg.detail) && !r.props.some(x => x.rule === 'neg'), 'negative float reported with its driving constraint, never proposed');
+  const all = applyProposals(p, r.props);
+  ok(JSON.stringify(p.activities) === before, 'source project untouched by apply');
+  const m = new Map(all.project.activities.map(a => [a.id, a]));
+  ok(m.get('D').preds[0].id === 'D-L' && m.get('D-L').dur === 5 && m.get('C').preds[0].type === 'SS' && m.get('E').cstr.type === 'SNET' && m.get('G').dur === 30 && m.get('G-2').dur === 30 && m.get('Z').preds.some(x => x.id === 'G-2'), 'apply: insert, relink, soften, split');
+  ok(all.log.length === r.props.length && all.log.every(l => l.pid && l.before && l.after), 'change log: one line per applied proposal');
+  ok(!runGuards(all.project).blocked && solveCPM(all.project).ok !== false, 'draft network stays loop-free and solvable');
+  const sc = presetScheme('DCMA');
+  const b = scoreProject(p, sc), a = scoreProject(all.project, sc);
+  ok(b.dcma.rows.length === 14 && a.dcma.rows.length === 14 && a.dcma.rows.find(x => x.no === 2).num === 0 && a.dcma.rows.find(x => x.no === 3).num === 1 && a.dcma.rows.find(x => x.no === 1).num === 0, 'DCMA re-run after: leads and open ends cleared; the only lag left is the SS+4 the lead became');
+  ok(proposeCleanse(p, solveCPM(p), { rules: new Set(['hard']) }).props.every(x => x.rule === 'hard'), 'unticked rules do not run');
+  const h = render('cleanse', ctxOf('cleanse', null));
+  ok(h.includes('data-testid="cleanse-screen"') && h.includes('A1220 MEP second fix → A1250 Testing') && h.includes('78.0') && h.includes('90.0') && h.includes('6 · 2 accepted · 1 rejected · 3 pending'), 'demo renders the artboard values');
+  const rr = render('cleanse', ctxOf('cleanse', p));
+  ok(rr.includes('A-L') === false && rr.includes('D-L') && rr.includes('SNET') && (rr.match(/data-testid="cleanse-prop"/g) || []).length === r.props.length && rr.includes('cleansed draft'), 'real project: computed proposals, draft named');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
