@@ -93,13 +93,14 @@ const p = E.buildConstruction();
   check('replan after remove solves', E.solveCPM({ ...proj, calendars: p.calendars, horizon: p.horizon }).ok);
 }
 
-// 9. DCMA suite
+// 9. schedule health = the active metric set (default: Validation tab preset VT1-VT13); the old 13-check suite is gone (T-24-09)
 {
-  const { runDcma, dcmaSummary, dcmaHealthScore, buildHealthReportMd } = await import('../src/agent/dcma.js');
+  const { runHealth, dcmaSummary, dcmaHealthScore, buildHealthReportMd } = await import('../src/agent/dcma.js');
+  const { presetScheme } = await import('../src/analysis/quality/metrics.js');
   const cpmP = E.solveCPM(p);
-  const f = runDcma(p, cpmP);
+  const f = runHealth(p, cpmP);
   const c = dcmaSummary(f);
-  check('DCMA runs 13 checks', f.length === 13, `${f.length} checks: ${c.pass} pass ${c.warn} warn ${c.fail} fail`);
+  check('health runs the 13 Validation tab metrics', f.length === 13 && f.every((x, i) => x.code === 'VT' + (i + 1)), `${f.length} checks: ${c.pass} pass ${c.warn} warn ${c.fail} fail`);
   check('DCMA check ids unique', new Set(f.map(x => x.id)).size === f.length);
   const nonFs = f.find(x => x.id === 'dcma-fs-only');
   check('construction has non-FS links flagged', nonFs.status === 'warn', nonFs.message);
@@ -112,7 +113,7 @@ const p = E.buildConstruction();
   check('dcma chat command', A.matchQuery(p, 'Run DCMA checks')?.type === 'dcma');
 
   // critical path test (delay the earliest critical activity, re-solve)
-  const cptOf = (proj) => runDcma(proj, E.solveCPM(proj)).find(x => x.id === 'dcma-critical-path-test');
+  const cptOf = (proj) => runHealth(proj, E.solveCPM(proj)).find(x => x.id === 'dcma-critical-path-test');
   const fig = E.buildDragFig1();
   const figCpt = cptOf(fig);
   check('critical path test passes on fig1 (delay A → finish +10)', figCpt.status === 'pass' && figCpt.metric === 10, figCpt.message);
@@ -126,17 +127,22 @@ const p = E.buildConstruction();
 
   // schedule density counts working activities only (milestones excluded)
   const chain = ['E', 'F', 'G', 'H', 'I', 'J'];
-  const busy = { activities: [mk('M0', 0), ...['A', 'B', 'C', 'D'].map(x => mk(x, 2, ['M0'])), ...chain.map((x, i) => mk(x, 2, [i ? chain[i - 1] : 'A']))], resources: [] };
-  const cpmBusy = { ES: { M0: 0, A: 0, B: 0, C: 0, D: 0 }, EF: {}, TF: {}, critical: new Set(), makespan: 14 };
-  chain.forEach((x, i) => { cpmBusy.ES[x] = 2 + 2 * i; });
-  const bd = runDcma(busy, cpmBusy).find(x => x.id === 'dcma-schedule-density');
-  check('density: 4 of 10 working activities on day 0 fails (40%), milestone not counted', bd.status === 'fail' && bd.metric === 4 && bd.ids.join() === 'A,B,C,D' && bd.message.includes('of 10 working'), `${bd.status} ${bd.metric} ${bd.ids} · ${bd.message}`);
+  const busy = { ...E.buildDragFig1(), activities: [mk('M0', 0), ...['A', 'B', 'C', 'D'].map(x => mk(x, 2, ['M0'])), ...chain.map((x, i) => mk(x, 2, [i ? chain[i - 1] : 'A']))], resources: [] };
+  const bd = runHealth(busy, E.solveCPM(busy)).find(x => x.id === 'dcma-schedule-density');
+  check('density: 4 of 10 working activities on day 0 fails (40%), milestone not counted', bd.status === 'fail' && bd.metric === 4 && bd.ids.join() === 'A,B,C,D' && bd.message.includes('4/10'), `${bd.status} ${bd.metric} ${bd.ids} · ${bd.message}`);
+  // a band the planner changes reaches the health findings and the score: no open start allowed any more
+  const edited = presetScheme('VALIDATION'); edited.metrics[0] = { ...edited.metrics[0], bands: { pass: 0, warn: 0 } };
+  const fe = runHealth(p, cpmP, edited);
+  check('edited band: missing predecessors now fails and the score drops', fe[0].status === 'fail' && dcmaHealthScore(fe) < dcmaHealthScore(f), `${fe[0].status} ${dcmaHealthScore(fe)} vs ${dcmaHealthScore(f)}`);
+  check('a set saved on the version is the default for that version', runHealth({ ...p, assurance: { scheme: edited } }, cpmP)[0].status === 'fail');
+  const w = presetScheme('VALIDATION'); w.metrics[3] = { ...w.metrics[3], weight: 3 };
+  check('weights count in the score (Relationship lags warn at weight 3)', dcmaHealthScore(runHealth(p, cpmP, w)) === Math.round(100 * (10 + 0.5 * 3 + 0.5 + 0.5) / 15));
 
   // health score and report
   check('health score: pass 1, warn 0.5, fail 0', dcmaHealthScore([{ status: 'pass' }, { status: 'warn' }, { status: 'fail' }, { status: 'pass' }]) === 63);
   check('health score empty → null', dcmaHealthScore([]) === null);
   const md = buildHealthReportMd(p, cpmP, f);
-  check('health report lists every check and the score', md.startsWith('# DCMA Schedule Health Report') && f.every(x => md.includes(x.title)) && md.includes(`Overall Score: ${dcmaHealthScore(f)}/100`));
+  check('health report lists every check and the score', md.startsWith('# Schedule Health Report') && f.every(x => md.includes(x.title)) && md.includes(`Overall Score: ${dcmaHealthScore(f)}/100`));
 
   // failing items beside the result: scores and statuses unchanged on construction
   check('construction health score stays 88 with the same pass/warn/fail', dcmaHealthScore(f) === 88 && f.map(x => x.status[0]).join('') === 'pppwwppppwppp', `${dcmaHealthScore(f)} ${f.map(x => x.status[0]).join('')}`);
@@ -440,9 +446,9 @@ const p = E.buildConstruction();
   const added = A.applyStructural(p, sp.structural);
   const neu = added.activities.find(a => a.id === sp.structural.newId);
   check('crew: structural add carries demand', neu && neu.name === 'Curing' && neu.dur === 5 && neu.req.LAB === 2 && /2 Laborers/.test(sp.rows[0].after), JSON.stringify(neu));
-  const { runDcma } = await import('../src/agent/dcma.js');
-  const un = runDcma(added, E.solveCPM(added)).find(c => c.id === 'dcma-unassigned-work');
-  check('crew: DCMA does not flag the crewed add', un && !(un.ids || []).includes(neu.id), JSON.stringify(un && un.ids));
+  const { runHealth } = await import('../src/agent/dcma.js');
+  const un = runHealth(added, E.solveCPM(added)).find(c => c.id === 'dcma-unassigned-work');
+  check('crew: health does not flag the crewed add', un && !(un.ids || []).includes(neu.id), JSON.stringify(un && un.ids));
   const bad = A.parseStructural(p, 'Add activity "Curing" of 5 days after #A12 with 3 piling rigs');
   check('crew: structural add over capacity errors', bad && /capacity is 1/.test(bad.error || ''), JSON.stringify(bad));
 }

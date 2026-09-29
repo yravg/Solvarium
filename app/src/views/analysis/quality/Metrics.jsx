@@ -9,7 +9,7 @@ import { useRevisions } from '../forensics/useRevisions.js';
 import { download } from '../../../analysis/quality/xlsx.js';
 import { cellActs, actsCsv } from '../../../analysis/quality/ribbon.js';
 import { tr } from '../../../i18n/index.js';
-import { loadSchemes, saveSchemes, createSet, updateSet, duplicateSet, deleteSet, attachSet, attachedSet, schemeOfSet } from '../../../analysis/quality/schemeStore.js';
+import { loadSchemes, saveSchemes, createSet, updateSet, duplicateSet, deleteSet, attachSet, attachedSet, schemeOfSet, activeScheme, projectKeyOf, browserStore } from '../../../analysis/quality/schemeStore.js';
 
 // Assurance · Metrics (Metrics.dc.html, F08/F09): metric library, the project's scheme, edit one metric, JSON profile.
 const COLS = '34px 160px 1fr 136px 30px 132px 44px 12px';
@@ -36,17 +36,9 @@ export function Stepper({ on, ctx }) {
   );
 }
 
-const browserStore = () => { try { return typeof window !== 'undefined' ? window.localStorage : null; } catch { return null; } };
-export const projectKeyOf = ctx => (ctx.store && ctx.store.openId) || (ctx.meta && ctx.meta.name) || '';
-
-export function schemeOf(ctx) {
-  const bag = (ctx.an && ctx.an.quality) || {};
-  if (bag.scheme) return bag.scheme;
-  if (ctx.isDemo) return METRICS.scheme;
-  if (ctx.project && ctx.project.assurance && ctx.project.assurance.scheme) return ctx.project.assurance.scheme;
-  const set = attachedSet(loadSchemes(browserStore()), projectKeyOf(ctx));
-  return set ? schemeOfSet(set) : presetScheme('DCMA');
-}
+export { projectKeyOf };
+// The demo keeps its artboard set on the assurance screens; everything else reads the active set.
+export const schemeOf = ctx => (ctx.isDemo && !(ctx.an && ctx.an.quality && ctx.an.quality.scheme) ? METRICS.scheme : activeScheme(ctx));
 export function setScheme(ctx, next) {
   if (!ctx.isDemo && ctx.project) ctx.project.assurance = { ...(ctx.project.assurance || {}), scheme: next };
   ctx.setAn('quality', { scheme: next });

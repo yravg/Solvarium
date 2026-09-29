@@ -5,7 +5,7 @@
 //     attach: { [projectKey]: setId } }          projectKey = Projects store id of the open project, else its name
 // Every function below is pure on the library object except load/save, which guard every storage access
 // (a blocked or corrupt store reads as an empty library). Weights are never forced to total 100 (owner decision).
-import { exportScheme, importScheme } from './metrics.js';
+import { exportScheme, importScheme, DEFAULT_SCHEME } from './metrics.js';
 
 export const STORE_KEY = 'schedmate.schemes';
 export const STORE_VERSION = 1;
@@ -57,6 +57,19 @@ export function attachSet(lib, projectKey, id) {
 }
 export const attachedSet = (lib, projectKey) => lib.sets.find(s => s.id === lib.attach[projectKey]) || null;
 export const schemeOfSet = s => clean(s);
+
+// The active metric set every health consumer reads (T-26-11): the session edit, else the one saved on the open
+// version, else the set attached to the project, else DEFAULT_SCHEME. ctx needs { an, isDemo, project, store, meta }.
+export const browserStore = () => { try { return typeof window !== 'undefined' ? window.localStorage : null; } catch { return null; } };
+export const projectKeyOf = ctx => (ctx.store && ctx.store.openId) || (ctx.meta && ctx.meta.name) || '';
+export function activeScheme(ctx, storage = browserStore()) {
+  const bag = (ctx.an && ctx.an.quality) || {};
+  if (bag.scheme) return bag.scheme;
+  if (ctx.isDemo) return DEFAULT_SCHEME;
+  if (ctx.project && ctx.project.assurance && ctx.project.assurance.scheme) return ctx.project.assurance.scheme;
+  const set = attachedSet(loadSchemes(storage), projectKeyOf(ctx));
+  return set ? { ...schemeOfSet(set), name: set.name } : DEFAULT_SCHEME;
+}
 
 /** One set as a scheme file (format schedmate.scheme.v1, plus its name). */
 export const exportSet = s => exportScheme({ name: s.name, ...clean(s) });

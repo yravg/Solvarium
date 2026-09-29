@@ -567,7 +567,7 @@ export const QUERY_TEMPLATES = [
   },
   {
     id: 'dcma-health', category: 'analysis', priority: 90,
-    description: 'Run the 13-check DCMA schedule health suite.',
+    description: 'Score schedule health with the active metric set (default: Validation tab preset).',
     mapsTo: 'dcma:run', scopeRules: 'Whole project.',
     intentKind: null,
     examples: ['Run DCMA checks', 'Show schedule assurance'],
