@@ -163,7 +163,14 @@ console.log('F29/F30 exposure');
   ok(X.parseHindcast('jan,40%\nfeb,0.5').error === 'hindcast is missing months: mar, apr, may, jun, jul, aug, sep, oct, nov, dec', 'partial hindcast refused naming the missing months');
   const expRun = { ...rw, stamp: { mode: 'pre' } };
   const exHtml = txt(M.renderToString(M.createElement(M.RISK.exposure, { ctx: mkCtx('exposure', { risk: { result: expRun, weather: wx } }, P) })));
-  ok(exHtml.includes('placeholder rate') && exHtml.includes('‹LD rate›') && exHtml.includes('‹vessel day rate›'), 'Exposure: money shown only as N × placeholder rate, marked');
+  ok(/7 × 12 = 84/.test(exHtml) && exHtml.includes('data-testid="rate-ldCap">150') && exHtml.includes('‹vessel day rate›'), 'Exposure: demo LD money uses the demo Project setup rates (12 per day, cap 150)');
+  {
+    const real = { risk: { result: expRun, weather: wx, contract: { contractDate: '', eotWd: 0, ldDate: '2030-01-01', sections: [], capDays: null } } };
+    const rx = txt(M.renderToString(M.createElement(M.RISK.exposure, { ctx: mkCtx('exposure', real, P, 'custom') })));
+    const cr = txt(M.renderToString(M.createElement(M.RISK.costrisk, { ctx: mkCtx('costrisk', real, P, 'custom') })));
+    ok(rx.includes('data-testid="set-in-setup"') && !/ × \d+ = /.test(rx) && rx.includes('placeholder rate'), 'Exposure on a real project with no setup rates links to Project setup, no money invented');
+    ok(cr.includes('data-testid="set-in-setup"') && !cr.includes('rate-indirectRateWeek'), 'Cost risk on a real project with no indirect rate links to Project setup');
+  }
   ok(exHtml.includes('allowance treatment · included in programme'), 'Exposure: results state the allowance treatment');
   const exReal = txt(M.renderToString(M.createElement(M.RISK.exposure, { ctx: mkCtx('exposure', { risk: { result: expRun } }, P, 'custom') })));
   ok(exReal.includes('LD exposure refused') && /Missing input: (<b>)?hindcast dataset/.test(exReal), 'Exposure on a real project without contract or hindcast refuses and names the input');
