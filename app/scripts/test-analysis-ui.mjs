@@ -1123,6 +1123,29 @@ SECTIONS.playback = async function (pg, ok) {
   ok(await ganttSnap(pg) === g0, 'after Reset the Gantt is exactly as before playback');
 };
 
+// T-44-03: while playback is on, bars fill up to the line: bars before it 100%, after it 0%, hover names the percent,
+// and each WBS group shows its duration-weighted percent; no veils when playback is off
+SECTIONS.playfill = async function (pg, ok) {
+  await demoVersions(pg, 1);
+  await tab(pg, 'Gantt');
+  ok(!(await pg.locator('[data-testid="gantt-bar-fill"]').count()), 'no progress veils while playback is off');
+  for (let k = 0; k < 4; k++) await pg.click('[data-testid="gantt-play-fwd"]');
+  await pg.waitForSelector('[data-testid="gantt-bar-fill"]', { state: 'attached' });
+  const bars = await pg.$$eval('[data-testid="gantt-bar-fill"]', (els) => {
+    // chart-local px: the line and the bars sit in the same chart column
+    const line = parseFloat(document.querySelector('[data-testid="gantt-play-line"]').style.left);
+    return els.map(e => { const bar = e.previousElementSibling.style, l = parseFloat(bar.left); return { pct: +e.dataset.pct, l, r: l + parseFloat(bar.width), line, tip: e.title }; });
+  });
+  const before = bars.filter(b => b.r <= b.line - 1), after = bars.filter(b => b.l >= b.line + 1), mid = bars.filter(b => b.l < b.line - 1 && b.r > b.line + 1);
+  ok(before.length && before.every(b => b.pct === 100) && after.length && after.every(b => b.pct === 0), before.length + ' bars before the line are 100%, ' + after.length + ' after it are 0%');
+  ok(mid.every(b => b.pct > 0 && b.pct < 100), mid.length + ' bars cut by the line are part-filled: ' + mid.map(b => b.pct + '%').join(', '));
+  ok(bars.every(b => /Planned \d+% complete at \S/.test(b.tip)), 'hover shows the planned percent at the playback date: ' + (mid[0] || bars[0]).tip.split('\n').pop());
+  const groups = await pg.$$eval('[data-testid="gantt-group-fill"]', els => els.map(e => +e.dataset.pct));
+  ok(groups.length > 0 && groups.every(p => p >= 0 && p <= 100), 'the project and WBS summary rows show a planned percent: ' + groups.map(p => p + '%').join(', '));
+  await pg.click('[data-testid="gantt-play-reset"]');
+  ok(!(await pg.locator('[data-testid="gantt-bar-fill"], [data-testid="gantt-group-fill"]').count()), 'Reset removes every veil and percent');
+};
+
 // run the named sections (all when none) in fresh contexts; ok(cond, msg) reports, errors collects page errors
 export async function runAnalysisChecks(browser, ok, errors, names) {
   for (const name of names && names.length ? names : Object.keys(SECTIONS)) {
