@@ -1,5 +1,9 @@
-import React from 'react';
-import { shiftDay, idxDate } from '../analysis/timecost/model.js';
+import React, { useMemo } from 'react';
+import { shiftDay, idxDate, dateIdx, k, baseOf, inputsFor } from '../analysis/timecost/model.js';
+import { sCurve, pickBaseline, baselineCurves } from '../analysis/timecost/playback.js';
+import { priceProject } from '../analysis/timecost/costs.js';
+import { solveCPM } from '../engine/engine.js';
+import { useRevisions } from './analysis/forensics/useRevisions.js';
 import { tr } from '../i18n/index.js';
 
 // Time-lapse playback bar on the Gantt tab (F23, T-44-01). It drives the same ctx.an.timecost play state as the
@@ -33,7 +37,8 @@ const btn = { fontSize: 11, fontWeight: 600, padding: '3px 9px', borderRadius: 5
 
 export function PlayBar({ ctx }) {
   const p = playState(ctx);
-  if (!p) return null;
+  if (!p) return ctx.project ? <div data-testid="gantt-playbar" style={{ padding: '5px 14px', borderBottom: '1px solid #EAE0CC', flex: 'none', fontSize: 11, color: '#8A8264' }}>{tr('timecost.play_empty')}</div> : null;
+  const curveOn = !!(ctx.an.timecost || {}).ganttCurve;
   return (
     <div data-testid="gantt-playbar" style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 14px', borderBottom: '1px solid #EAE0CC', flex: 'none', fontSize: 11 }}>
       <span style={{ fontFamily: "'IBM Plex Mono',monospace", fontSize: 9.5, letterSpacing: '.12em', color: '#8A8264' }}>{tr('gantt.play_title')}</span>
@@ -49,6 +54,64 @@ export function PlayBar({ ctx }) {
         <input type="checkbox" data-testid="gantt-play-keep" checked={p.keep} onChange={e => p.setKeep(e.target.checked)} />
         {tr('gantt.play_keep')}
       </label>
+      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginLeft: 8, color: '#5C6B60', cursor: 'pointer' }}>
+        <input type="checkbox" data-testid="gantt-play-curve" checked={curveOn} onChange={e => ctx.setAn('timecost', { ganttCurve: e.target.checked })} />
+        {tr('gantt.play_curve')}
+      </label>
+    </div>
+  );
+}
+
+// S-curve strip under the Gantt (T-44-04): cumulative planned cost of the open schedule and, in grey, of the baseline
+// (the earliest other saved version, as on Time–Cost). Drawn on the Gantt's own day axis (x = day × px per day), so the
+// playback line and the strip cursor sit at the same x. No activities, no cost or no baseline → a plain note, never a blank strip.
+// Project-setup pricing when it prices anything, else the resources' day rates (the same rates behind the Total cost KPI):
+// units × rate × remaining duration per activity. {} when neither gives a cost.
+function pricedOrRated(P, priced) {
+  if (priced && Object.values(priced).some(c => (c.td || 0) + (c.fixed || 0))) return priced;
+  const rate = Object.fromEntries((P.resources || []).map(r => [r.id, +r.rate || 0])), per = {};
+  for (const a of P.activities) {
+    if (a.status === 'Complete') continue;
+    const d = a.status === 'Active' ? (a.remain ?? a.dur) : a.dur;
+    const c = Object.entries(a.req || {}).reduce((s, [k2, u]) => s + (+u || 0) * (rate[k2] || 0) * d, 0);
+    if (c > 0) per[a.id] = { td: c / 1000 }; // setup prices are in thousands (k)
+  }
+  return per;
+}
+
+export function GanttSCurve({ ctx, v }) {
+  const p = playState(ctx);
+  const { revs } = useRevisions(ctx);
+  const P = ctx.project, cpm = ctx.cpm, t1 = p ? p.t1 : 0, ppd = v.gtPpd || 7;
+  const per = useMemo(() => { try { return p ? pricedOrRated(P, priceProject(P, cpm, inputsFor(baseOf(ctx)), null).per) : null; } catch { return null; } }, [P, cpm, !!p]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cur = useMemo(() => (p && per ? sCurve(P, cpm, per, 0, t1) : null), [P, cpm, per, t1]); // eslint-disable-line react-hooks/exhaustive-deps
+  const stored = p ? pickBaseline(revs, baseOf(ctx).cid) : null;
+  const base = useMemo(() => {
+    if (!stored || !per) return null;
+    try { return baselineCurves(stored.project, solveCPM(stored.project), per, dateIdx(ctx.startDate, stored.startDate) || 0, 0, t1).cost; } catch { return null; }
+  }, [stored && stored.cid, per, t1]); // eslint-disable-line react-hooks/exhaustive-deps
+  const has = !!(cur && cur[0] && cur[0].v != null), hasBase = !!(has && base && base[0] && base[0].v != null);
+  const note = !p ? tr('timecost.play_empty') : !has ? tr('timecost.no_cost_set_in_project_setup') : !hasBase ? tr('timecost.play_no_baseline') : null;
+  const H = 84, TOP = 8, BOT = 14;
+  const at = rows => (rows && p ? (rows[Math.max(0, Math.min(rows.length - 1, p.t))] || {}).v : null);
+  const vmax = has ? Math.max(1, ...cur.map(r => r.v || 0), ...(hasBase ? base.map(r => r.v || 0) : [])) : 1;
+  const y = val => (H - BOT - (val / vmax) * (H - BOT - TOP)).toFixed(1);
+  const line = rows => rows.map((r, i) => (i ? 'L' : 'M') + (r.t * ppd).toFixed(1) + ',' + y(r.v)).join(' ');
+  const values = !has ? '' : hasBase ? tr('gantt.curve_at', { plan: k(at(cur)), base: k(at(base)), diff: k(at(cur) - at(base)) }) : tr('gantt.curve_plan', { plan: k(at(cur)) });
+  return (
+    <div data-testid="gantt-scurve" style={{ position: 'sticky', bottom: 0, zIndex: 25, display: 'flex', width: v.gtTotalW, height: H, background: '#FBF7EE', borderTop: '2px solid #D8CDB8' }}>
+      <div style={{ position: 'sticky', left: 0, zIndex: 26, width: v.gtTableW, flex: 'none', boxSizing: 'border-box', padding: '6px 10px', background: '#F6F0E2', borderRight: '2px solid #D8CDB8', fontSize: 11, color: '#3E4B41' }}>
+        <div style={{ fontFamily: "'IBM Plex Mono',monospace", fontSize: 9.5, letterSpacing: '.12em', color: '#8A8264' }}>{tr('gantt.curve_title')}</div>
+        {values ? <div className="mono" data-testid="gantt-scurve-values" style={{ marginTop: 4 }}>{values}</div> : null}
+        {note ? <div data-testid="gantt-scurve-note" style={{ marginTop: 4, color: '#8A8264' }}>{note}</div> : null}
+      </div>
+      {has ? (
+        <svg width={v.gtChartW} height={H} style={{ flex: 'none', display: 'block' }} data-testid="gantt-scurve-svg">
+          {hasBase ? <path d={line(base)} fill="none" stroke="#B3A88C" strokeWidth="1.5" data-curve="baseline" /> : null}
+          <path d={line(cur)} fill="none" stroke="#14332C" strokeWidth="2" data-curve="planned" />
+          {p.on ? <line x1={p.t * ppd} y1={TOP - 4} x2={p.t * ppd} y2={H - BOT} stroke="#D9482B" strokeWidth="1.5" data-cursor={p.t} /> : null}
+        </svg>
+      ) : null}
     </div>
   );
 }

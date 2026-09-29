@@ -3,7 +3,7 @@ import sx from '../util/sx.js';
 import TimelineView from './TimelineView.jsx';
 import { critSource, critMarks, critBar, critLegend, CritPanel } from './GanttCrit.jsx';
 import { tr } from '../i18n/index.js';
-import { PlayBar } from './GanttPlay.jsx';
+import { PlayBar, GanttSCurve } from './GanttPlay.jsx';
 
 const mono = "'IBM Plex Mono',monospace";
 
@@ -197,6 +197,8 @@ export default function GanttTab({ v, ctx }) {
                 ))}
               </>
             ) : null}
+
+            {ctx && v.gtActMode && (ctx.an.timecost || {}).ganttCurve ? <GanttSCurve ctx={ctx} v={v} /> : null}
 
             {v.gtResMode ? v.gtResRows.map(rr => (
               <div key={rr.key} style={{ display: 'flex', width: v.gtTotalW, height: rr.h }}>
