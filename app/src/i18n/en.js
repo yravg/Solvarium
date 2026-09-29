@@ -2334,6 +2334,8 @@ export default {
   'validation.dcma_none_fail': "No activities fail this check.",
   'validation.dcma_no_list': "No activity list: {reason}",
   'import.open_scorecard': "Open health scorecard",
+  'import.flag_constraints_applied': "{n} date constraints applied",
+  'import.flag_constraints_skipped': "{n} undated or unknown constraints skipped",
   'import.guard_too_big': "The file is {mb} MB; SchedMate opens files up to {max} MB. Export a smaller schedule or split it.",
   'import.guard_signature': "This file is named {ext} but its content is not a {ext} schedule (it may be renamed or damaged). It was not opened.",
   'projects.import_version': "Import as version",

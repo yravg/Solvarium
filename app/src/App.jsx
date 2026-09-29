@@ -270,6 +270,7 @@ export default class App extends React.Component {
     const wbsSet = new Set(project.activities.map(a => a.wbs).filter(Boolean));
     const warnings = [...(m.warnings || [])];
     const constraints = Array.isArray(m.constraints) ? m.constraints.length : 0;
+    const cstrApplied = project.activities.reduce((n, a) => n + (a.cstr ? 1 : 0) + (a.cstr2 ? 1 : 0), 0);
     const actuals = m.actuals ? Object.keys(m.actuals).length : 0;
     const excDays = (m.calendars || []).reduce((n, c) => n + (c.exceptionsCount || c.exceptionDays || 0), 0);
     const skipped = Array.isArray(m.skipped) ? m.skipped.length : 0;
@@ -288,7 +289,8 @@ export default class App extends React.Component {
         ['CPM makespan', cpm ? cpm.makespan + ' d' : '—'],
       ],
       flags: [
-        constraints ? constraints + ' date constraints ignored' : null,
+        constraints ? tr('import.flag_constraints_applied', { n: cstrApplied }) : null,
+        constraints && constraints > cstrApplied ? tr('import.flag_constraints_skipped', { n: constraints - cstrApplied }) : null,
         actuals ? actuals + ' progressed activities' : null,
         excDays ? excDays + ' calendar exception days' : null,
         skipped ? skipped + ' rows skipped' : null,
