@@ -538,5 +538,23 @@ const p = E.buildConstruction();
   check('setup: local file is gitignored', /model-setup\.local\.json/.test(fs.readFileSync(new URL('../../.gitignore', import.meta.url), 'utf8')));
 }
 
+// F39 analysis tools: intents, cited answers, proposals never applied
+{
+  const AT = await import('../src/agent/analysisTools.js');
+  const { RIVERSIDE } = await import('../src/analysis/demo/riverside.js');
+  const PK = await import('../src/analysis/reports/pack.js');
+  check('analysis: eval intents', AT.ANALYSIS_EVAL.every(c => AT.detectAnalysisIntent(c.q) === c.key));
+  const demo = AT.answerAnalysis('What is the P80 finish?', { isDemo: true, demo: RIVERSIDE });
+  check('analysis: demo P80 answer cites run and links Risk', demo.text[1].b === RIVERSIDE.risk.p80 && /seed 42/.test(demo.meta) && demo.ref.to.join('/') === 'risk/results');
+  const meta = { name: 'P', rev: 'rev 01', dataDate: '01/07/2024', startDate: '2024-07-01' };
+  const env = { E, project: p, meta, parity: { state: 'passed' }, F: PK.facts(E, p, '2024-07-01', null), sim: null, isDemo: false };
+  check('analysis: no simulation → no P-date quoted', /No simulation/.test(AT.answerAnalysis('P80?', env).text[0]));
+  check('analysis: no crash slopes → says where to set them', /not set/.test(AT.answerAnalysis('crash to least cost', env).text[0]));
+  const crash = p.activities.filter(a => a.dur > 2).map(a => ({ id: a.id, maxCutWd: 1, slope: 2 }));
+  const before = E.solveCPM(p).makespan;
+  const r = AT.answerAnalysis('Crash to least cost', { ...env, crash });
+  check('analysis: crash returns a proposal, project unchanged', r.proposal && r.proposal.cuts.length > 0 && E.solveCPM(p).makespan === before && E.solveCPM(r.proposal.project).makespan < before);
+  check('analysis: quality answer cites DCMA', /DCMA · rev 01/.test(AT.answerAnalysis('quality score', env).meta));
+}
 console.log(fail ? `\n${fail} check(s) FAILED` : '\nAll agent checks passed');
 process.exit(fail ? 1 : 0);
