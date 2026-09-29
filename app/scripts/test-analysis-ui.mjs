@@ -373,6 +373,64 @@ SECTIONS.scenarios = async function (pg, ok) {
   ok(await storeSnap(pg) === before.store && await ganttSnap(pg) === before.gantt && await scheduleCsv(pg) === before.csv, 'saved versions, the Gantt and the schedule export are unchanged');
 };
 
+// T-36-12: the contract / EoT register (Forensics > EoT register): empty state, an award moves the current contract
+// date, Level and DCMA leave the register alone, and it survives a reload and a Save version per version
+const regOf = (pg) => pg.evaluate(async () => {
+  const { createStore } = await import('/src/projects/store.js');
+  const E = await import('/src/engine/engine.js');
+  const { readRegister } = await import('/src/analysis/forensics/eot.js');
+  const s = createStore({ E, fetchText: async () => '' });
+  return JSON.stringify(readRegister(s, s.session().cutoff_id));
+});
+const untilReg = async (pg, s) => { for (let i = 0; i < 40 && !(await regOf(pg)).includes(s); i++) await pg.waitForTimeout(250); };
+const eotPanel = async (pg) => { await sub(pg, 'Forensics', 'eot'); await pg.waitForSelector('[data-testid="fx-eot"]'); return pg.locator('[data-testid="fx-eot"]'); };
+SECTIONS.contract = async function (pg, ok) {
+  await demoVersions(pg, 1);
+  let fx = await eotPanel(pg);
+  ok(/No contract milestones yet/.test(await fx.innerText()), 'a project with no register says "No contract milestones yet"');
+  // one milestone on the finish J32 with an in-time claim, awarded through the register form
+  await pg.evaluate(async () => {
+    const { createStore } = await import('/src/projects/store.js');
+    const E = await import('/src/engine/engine.js');
+    const { writeRegister } = await import('/src/analysis/forensics/eot.js');
+    const s = createStore({ E, fetchText: async () => '' });
+    writeRegister(s, s.session().cutoff_id, { milestones: [{ id: 'M010', name: 'Handover', act: 'J32', contract: '2024-09-02', ld: 'whole works', claims: [{ ev: 'EV-01', claimed: 12, awarded: null, notice: 'N-001', noticeDays: 5, limitDays: 28, status: '' }] }] });
+  });
+  await pg.reload(); await pg.waitForSelector('.gtop');
+  fx = await eotPanel(pg);
+  const row = async () => (await fx.locator('.t-eot .r:not(.h)').first().innerText()).replace(/\s+/g, ' ');
+  const r0 = await row();
+  ok(/M010 Handover/.test(r0) && /02\/09/.test(r0), 'the register lists M010 Handover with its contract date: ' + r0);
+  await pg.fill('input[aria-label="EoT awarded"]', '10');
+  await untilReg(pg, '"awarded":10');
+  const r1 = await row();
+  ok(r1 !== r0 && /16\/09/.test(r1), 'an award of 10 moves the current contract date 10 working days, to 16/09/2024: ' + r1);
+  const reg = await regOf(pg);
+  ok(/N-001/.test(reg) && /"limitDays":28/.test(reg), 'the register keeps the notice reference and time-bar limit');
+  // Level and a DCMA run change no register value
+  await tab(pg, 'Gantt');
+  await pg.click('button:text-is("Level · AIRL")');
+  await pg.waitForTimeout(1500);
+  await tab(pg, 'Validation');
+  await pg.click('button:text-is("Run checks")');
+  await pg.waitForSelector('[data-testid^="dcma-check-"]');
+  ok(await regOf(pg) === reg, 'Level and Run checks leave the register unchanged');
+  await pg.reload(); await pg.waitForSelector('.gtop');
+  ok(await regOf(pg) === reg, 'the register is the same after a reload');
+  // Save version: the new version carries the register; editing it leaves the older one as it was
+  await pg.click('[data-testid="version-picker"] button:text-is("Save version")');
+  await pg.waitForFunction(() => document.querySelectorAll('[data-testid="version-picker"] option').length === 2);
+  ok(await regOf(pg) === reg, 'Update 2 opens with the same milestone, award and notice');
+  fx = await eotPanel(pg);
+  await pg.fill('input[aria-label="EoT awarded"]', '5');
+  await untilReg(pg, '"awarded":5');
+  ok((await regOf(pg)).includes('"awarded":5'), 'Update 2 takes a new award of 5');
+  const v1 = await pg.locator('[data-testid="version-picker"] option').evaluateAll(o => o.find(x => x.textContent.startsWith('Update 1 ')).value);
+  await pg.selectOption('[data-testid="version-picker"] select', v1);
+  await pg.waitForTimeout(500);
+  ok(await regOf(pg) === reg, 'Update 1 keeps its own register (award 10) after Update 2 changed to 5');
+};
+
 // the open schedule as the export menu's CSV (activity dates and durations)
 async function scheduleCsv(pg) {
   await pg.click('[data-testid="export-toggle"]');
