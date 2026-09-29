@@ -1151,6 +1151,7 @@ export default {
   'reports.report_pack': 'Report pack',
   'reports.review_before_issue': 'Review before issue',
   'reports.reviewed': 'Reviewed · {at}',
+  'reports.needs_a_second_revision': 'Needs a second revision to compare.',
   'reports.banner_review': 'Draft: check every finding against its source before you issue it.',
   'reports.banner_issued': 'Issued {at} by {by}. Locked: later results do not change it.',
   'reports.banner_stale': 'Sources changed after review: {sources}. Discard and draft again to pick them up.',

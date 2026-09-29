@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Th, Mark, Tag, Head, Ref, Cite, download } from './bits.jsx';
 import { useReport } from './useReport.js';
-import { PACKS, execHtml, dcmaMd, workbook, riskHtml, trace as traceOf, svgOf } from '../../../analysis/reports/pack.js';
+import { PACKS, execHtml, dcmaHtml, dcmaIds, forensicHtml, forensicIds, workbook, riskHtml, trace as traceOf, svgOf } from '../../../analysis/reports/pack.js';
+import { sourceBlock } from '../../../analysis/reports/manifest.js';
+import { HALFSTEP_KIND } from '../../../analysis/forensics/halfStep.js';
 import { answerAnalysis } from '../../../agent/analysisTools.js';
 import { latestCutoff } from '../../../projects/store.js';
 import { narrativeStore, narrativeRecord, toNarrative, narrativeBanners } from '../../../analysis/reports/narrativeStore.js';
@@ -58,11 +60,18 @@ function PackPanel({ ctx, R }) {
     if (!R.F) return ctx.toast(tr('reports.the_schedule_does_not_solve', { error: R.error }));
     const base = (ctx.meta.name || 'project').replace(/\W+/g, '-') + '-' + String(ctx.meta.rev).replace(/\W+/g, '');
     const withLogo = (html) => (b.logo ? html.replace('<body>', `<body><img src="${b.logo}" alt="" style="max-height:48px">`) : html);
-    if (pick === 'exec') download(base + '-summary.html', withLogo(execHtml(R.nar, R.rows, st, b.recipient)), 'text/html');
+    const row = ctx.store && (ctx.store.rows || []).find(r => r.id === ctx.store.openId);
+    const block = (ids) => sourceBlock({ projectCode: row && row.code, meta: R.meta, parity: ctx.parity, activityIds: ids });
+    const newest = (kind) => { try { return ctx.store.api.loadRecords(R.cid, kind).sort((x, y) => String(x.at).localeCompare(String(y.at))).pop() || null; } catch { return null; } };
+    if (pick === 'exec') download(base + '-summary.html', withLogo(execHtml(R.nar, R.rows, st, b.recipient, block(R.rows.map(r => r.id)))), 'text/html');
     else if (pick === 'workbook') download(base + '-workbook.xlsx', new Blob([workbook(ctx.project, R.F, st)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-    else if (pick === 'dcma') download(base + '-dcma.md', dcmaMd(ctx.project, R.F, st), 'text/markdown');
-    else if (pick === 'risk') { const h = riskHtml(ctx.project, R.meta, R.sim, st); if (!h) return ctx.toast(tr('reports.risk_package_needs_a_simulation_run_one')); download(base + '-risk.html', withLogo(h), 'text/html'); }
-    else return ctx.toast(tr('reports.forensic_package_is_not_built_yet'));
+    else if (pick === 'dcma') download(base + '-dcma.html', withLogo(dcmaHtml(ctx.project, R.F, st, block(dcmaIds(R.F)))), 'text/html');
+    else if (pick === 'risk') { const h = riskHtml(ctx.project, R.meta, R.sim, st, R.sim && block(R.sim.crit.map(c => c[0]))); if (!h) return ctx.toast(tr('reports.risk_package_needs_a_simulation_run_one')); download(base + '-risk.html', withLogo(h), 'text/html'); }
+    else {
+      const h = forensicHtml(ctx.project, R.meta, R.F, st, { halfStep: R.cid ? newest(HALFSTEP_KIND) : null, tia: R.cid ? newest('tia-analysis') : null, block: R.F.attr && block(forensicIds(ctx.project, R.F)) });
+      if (!h) return ctx.toast(tr('reports.needs_a_second_revision'));
+      download(base + '-forensic.html', withLogo(h), 'text/html');
+    }
     ctx.toast(tr('reports.generated', { name: PACKS.find(p => p.key === pick).name }));
   };
   const chart = () => {
