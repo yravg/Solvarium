@@ -3,6 +3,7 @@ import { RiskStyle, riskState, modelStore, matrixProblem, branchProblem, current
 import { riskTags, riskCaption } from './Results.jsx';
 import { checkOmlp, DISTS, pct } from '../../../analysis/risk/sample.js';
 import { tr } from '../../../i18n/index.js';
+import { spearman } from '../../../analysis/risk/correlate.js';
 
 // Risk · uncertainty inputs (F25) with correlation groups and conditional branches (F31).
 // Edits stay in a draft until Save; any O/ML/P error names the activity and blocks saving.
@@ -107,6 +108,64 @@ function sync(prev, next, save, del) {
   for (const x of next) save({ ...x, name: x.name || x.id });
 }
 
+// F31 results: scatter of two group members' sampled durations (measured vs set ρs) and the finish
+// distribution with and without correlation from the same seed. Reads the last run only.
+function CorrResults({ ctx, st, res }) {
+  const [k, setK] = useState(0);
+  const gd = res && res.groupDurs;
+  const pairs = [];
+  if (gd) for (const g of st.groups) {
+    const m = g.acts.filter(id => gd[id]);
+    for (let i = 0; i < m.length; i++) for (let j = i + 1; j < m.length; j++) pairs.push({ g, a: m[i], b: m[j] });
+  }
+  if (!pairs.length) return null;
+  const p = pairs[Math.min(k, pairs.length - 1)], xs = gd[p.a], ys = gd[p.b];
+  const measured = spearman(xs, ys);
+  const W = 200, H = 130, pad = 18, rng = a => { let lo = Infinity, hi = -Infinity; for (const v of a) { if (v < lo) lo = v; if (v > hi) hi = v; } return [lo, hi > lo ? hi : lo + 1]; };
+  const [x0, x1] = rng(xs), [y0, y1] = rng(ys), step = Math.max(1, Math.floor(xs.length / 600));
+  // integer durations overlap: a fixed golden-ratio jitter of ±0.3 wd keeps the cloud readable
+  const jit = i => (((i * 0.618034) % 1) - 0.5) * 0.6;
+  const dots = [];
+  for (let i = 0; i < xs.length; i += step) dots.push(<circle key={i} r="1.4" cx={pad + ((xs[i] + jit(i) - x0) / (x1 - x0)) * (W - pad - 6)} cy={H - pad - ((ys[i] + jit(i + 7) - y0) / (y1 - y0)) * (H - pad - 6)} fill="#2F6B55" fillOpacity="0.35" />);
+  const cdf = res.noCorr ? [res.finish[0], res.noCorr.finish0].map(a => Array.from(a).sort((x, y) => x - y)) : null;
+  let compare = null;
+  if (cdf) {
+    const lo = Math.min(cdf[0][0], cdf[1][0]), hi = Math.max(cdf[0][cdf[0].length - 1], cdf[1][cdf[1].length - 1], lo + 1), n = cdf[0].length;
+    const X = v => pad + ((v - lo) / (hi - lo)) * (W - pad - 6), Y = q => H - pad - q * (H - pad - 6);
+    const line = a => a.filter((_, i) => i % Math.max(1, Math.floor(n / 200)) === 0 || i === n - 1).map((v, i, arr) => `${X(v).toFixed(1)},${Y(arr.length > 1 ? i / (arr.length - 1) : 1).toFixed(1)}`).join(' ');
+    const p80 = cdf.map(a => pct(a, 0.8));
+    compare = <div data-testid="risk-corr-compare" style={{ flex: '1 1 200px' }}>
+      <div className="lbl" style={{ marginBottom: 2 }}>{tr('risk.corr_compare_title')}</div>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={tr('risk.corr_compare_title')}>
+        <line x1={pad} y1={H - pad} x2={W - 6} y2={H - pad} stroke="#D8CDB8" /><line x1={pad} y1={6} x2={pad} y2={H - pad} stroke="#D8CDB8" />
+        <line x1={pad} x2={W - 6} y1={Y(0.8)} y2={Y(0.8)} stroke="#D8CDB8" strokeDasharray="3 3" /><text x={pad + 2} y={Y(0.8) - 2} fontSize="8" fill="#8A8264">P80</text>
+        <polyline points={line(cdf[1])} fill="none" stroke="#8A8264" strokeWidth="1.5" strokeDasharray="4 2" />
+        <polyline points={line(cdf[0])} fill="none" stroke="#14332C" strokeWidth="1.5" />
+      </svg>
+      <div className="mono" style={{ fontSize: 10 }}><span style={{ color: '#14332C' }}>━ {tr('risk.corr_with')} {fmtFinish(ctx.startDate, p80[0], 'd')}</span>{' · '}<span style={{ color: '#8A8264' }}>┅ {tr('risk.corr_without')} {fmtFinish(ctx.startDate, p80[1], 'd')}</span></div>
+    </div>;
+  }
+  return (
+    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', padding: '4px 14px 8px 14px', fontSize: 11 }}>
+      <div data-testid="risk-corr-scatter" style={{ flex: '1 1 200px' }}>
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 2 }}>
+          <span className="lbl">{tr('risk.corr_scatter_title')}</span>
+          {pairs.length > 1 ? <select aria-label={tr('risk.corr_scatter_pair')} value={Math.min(k, pairs.length - 1)} onChange={e => setK(+e.target.value)} style={{ height: 20, fontSize: 10.5 }}>{pairs.map((q, i) => <option key={i} value={i}>{q.g.id}: {q.a} × {q.b}</option>)}</select> : <span className="mono">{p.g.id}: {p.a} × {p.b}</span>}
+        </div>
+        <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`${p.a} × ${p.b}`}>
+          <line x1={pad} y1={H - pad} x2={W - 6} y2={H - pad} stroke="#D8CDB8" /><line x1={pad} y1={6} x2={pad} y2={H - pad} stroke="#D8CDB8" />
+          {dots}
+          <text x={W - 6} y={H - 4} fontSize="8" textAnchor="end" fill="#8A8264">{p.a} (wd)</text>
+          <text x={2} y={10} fontSize="8" fill="#8A8264">{p.b}</text>
+        </svg>
+        <div className="mono" style={{ fontSize: 10 }} data-testid="risk-corr-measured">{tr('risk.corr_measured', { m: measured.toFixed(2), s: (+p.g.rho).toFixed(2) })}{' '}
+          <span className={'tag sm ' + (Math.abs(measured - p.g.rho) <= 0.1 ? 'ok' : 'warn')}>{Math.abs(measured - p.g.rho) <= 0.1 ? tr('risk.corr_within') : tr('risk.corr_off')}</span></div>
+      </div>
+      {compare}
+    </div>
+  );
+}
+
 function Groups({ ctx, st }) {
   const ms = modelStore(ctx);
   const set = patch => {
@@ -140,6 +199,7 @@ function Groups({ ctx, st }) {
       {!st.groups.length ? <div className="cap" style={{ padding: '6px 14px' }}>{tr('risk.no_groups_activity_uncertainties_are')}</div> : null}
       {matrixProblem(st.groups) ? <div className="mono" data-testid="risk-corr-inconsistent" style={{ padding: '4px 14px', fontSize: 10.5, color: '#B23A20' }}>{matrixProblem(st.groups)}</div> : null}
       <div style={{ padding: '6px 14px 8px 14px', fontSize: 11 }} data-testid="risk-corr-effect">{effect ? <>{tr('risk.p80_with_correlation')}{' '}<b className="mono">{fmtFinish(ctx.startDate, effect.with, 'd')}</b>{' '}{tr('risk.without')}{' '}<b className="mono">{fmtFinish(ctx.startDate, effect.without, 'd')}</b>{' '}{tr('risk.same_seed', { seed: res.seed })}</> : <span className="cap">{tr('risk.run_with_at_least_one_group_to_see_p80')}</span>}</div>
+      <CorrResults ctx={ctx} st={st} res={res} />
 
       <div className="hd" style={{ borderTop: '1px solid #EAE0CC' }}><span className="lbl">{tr('risk.conditional_branches')}</span><span className="cap">{tr('risk.fragnet_inserted_after_an_activity_when')}</span><div style={{ flexGrow: 1 }} /><button type="button" className="btn cream sm" onClick={() => set({ branches: [...st.branches, { id: 'B' + (st.branches.length + 1), name: 'Rework loop', prob: 0.2, after: '', o: 2, ml: 4, p: 8 }] })}>{tr('risk.branch')}</button></div>
       {st.branches.length ? <div className="th" style={{ display: 'grid', gridTemplateColumns: '34px minmax(0, 1fr) 60px 50px 40px 40px 40px 26px', gap: 6 }}><span className="lbl">ID</span><span className="lbl">{tr('risk.name')}</span><span className="lbl">{tr('risk.after')}</span><span className="lbl">{tr('risk.prob')}</span><span className="lbl">O</span><span className="lbl">ML</span><span className="lbl">P</span><span /></div> : null}
