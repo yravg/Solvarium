@@ -690,6 +690,7 @@ export default {
   'quality.direction': 'Arah',
   'quality.done': 'Selesai',
   'quality.down': 'Menurun.',
+  'quality.draft_saved_as_version': 'Draf disimpan sebagai {label} · {length} perubahan{v1} · sumber tidak disentuh',
   'quality.draft_downloaded_change_source_left': 'Draf diunduh · {length} perubahan{v1} · sumber tidak disentuh',
   'quality.drill_down': 'Rincian',
   'quality.drill_down_2': 'Rincian · {length} {v1}{v2}{v3}',

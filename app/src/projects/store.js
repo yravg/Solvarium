@@ -212,7 +212,8 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       }
       db.projects.push(p); write(db); return p;
     },
-    // PATCH /api/cutoffs/:id { label?, cutoff_date?, notes? } — a date change does not clone
+    // PATCH /api/cutoffs/:id { label?, cutoff_date?, notes?, parity? } — a date change does not clone;
+    // parity = { state, mismatches, at }: the last parity result of that version (Assurance · Parity cards)
     async patchCutoff(cid, body = {}) {
       const db = read(); const [p, c] = findCut(db, cid); writable(p);
       if (body.cutoff_date !== undefined) {
@@ -222,6 +223,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       }
       if (body.label !== undefined) c.label = String(body.label).trim() || c.label;
       if (body.notes !== undefined) c.notes = String(body.notes);
+      if (body.parity !== undefined) c.parity = body.parity && { state: String(body.parity.state), mismatches: body.parity.mismatches ?? null, at: body.parity.at || now() };
       p.updated_at = now(); write(db); return c;
     },
     // POST /api/cutoffs/:id/save-version { cutoff_date?, label?, notes?, project?, startDate? }

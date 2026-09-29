@@ -4,7 +4,8 @@ import { CLEANSE } from '../../../analysis/quality/demo.js';
 import { runGuards } from '../../../analysis/quality/integrity.js';
 import { RULES, proposeCleanse, applyProposals, scoreProject, gainsOf, worse, logCsv } from '../../../analysis/quality/cleanse.js';
 import { download } from '../../../analysis/quality/xlsx.js';
-import { serializeProject } from '../../../projects/store.js';
+import { serializeProject, latestCutoff } from '../../../projects/store.js';
+import { forgetRevisions } from '../forensics/useRevisions.js';
 import { schemeOf } from './Metrics.jsx';
 import { thresholdsOf } from './Quality.jsx';
 import { tr } from '../../../i18n/index.js';
@@ -78,10 +79,19 @@ export default function Cleanse({ ctx }) {
   const worseRows = base.demo ? null : worse(base.dcmaB, scored.dcmaA);
   const W = v => Math.max(0, Math.min(100, v || 0));
 
-  const writeDraft = () => {
+  // A saved project gets the draft as a new version in the Projects store; an unsaved file downloads it.
+  const writeDraft = async () => {
     if (ctx.isDemo) return ctx.toast(tr('quality.demo_project_drafts_write_on_your_own'));
     if (!accepted.length) return ctx.toast(tr('quality.nothing_accepted_no_revision_is_written'));
     const { project } = applyProposals(ctx.project, accepted);
+    const row = ctx.store && (ctx.store.rows || []).find(r => r.id === ctx.store.openId), c = row && latestCutoff(row);
+    if (c) {
+      try {
+        const nv = await ctx.store.api.saveVersion(c.id, { project, startDate: ctx.startDate, notes: 'cleanse draft · ' + accepted.length + ' change' + (accepted.length === 1 ? '' : 's') + ' · source ' + (ctx.meta.rev || '') + ' unchanged' });
+        forgetRevisions(ctx.project); await ctx.store.reload();
+        return ctx.toast(tr('quality.draft_saved_as_version', { label: nv.label, length: accepted.length, v1: accepted.length === 1 ? '' : 's' }));
+      } catch (err) { return ctx.toast(err.message); }
+    }
     const name = (ctx.meta.name || 'project').replace(/\W+/g, '-');
     download(name + '-cleansed-draft.json', serializeProject({ ...project, name: (project.name || 'Project') + ' · cleansed draft' }), 'application/json');
     ctx.toast(tr('quality.draft_downloaded_change_source_left', { length: accepted.length, v1: accepted.length === 1 ? '' : 's' }));

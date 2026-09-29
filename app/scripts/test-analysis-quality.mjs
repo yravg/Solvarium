@@ -217,6 +217,13 @@ console.log('F11 ribbon');
   const per = buildRibbon(s, presetScheme('DCMA'), { axis: 'period', startDate: '2024-06-03' });
   ok(per.cols.length >= 2 && per.cols.reduce((a, c) => a + c.ids.length, 0) === s.acts.length && /^[A-Z][a-z]{2} \d{4}$/.test(per.cols[0].lbl), 'period columns are months and cover every activity');
   ok(buildRibbon(s, presetScheme('DCMA'), { axis: 'revision', rev: 'Update 1' }).cols.length === 1, 'revision axis: one column for a single file');
+  {
+    const p2 = buildConstruction(); p2.activities.forEach(a => { a.preds = a.preds.map(x => ({ ...x, lag: 3 })); });
+    const s2 = scheduleOf(p2, solveCPM(p2));
+    const rv = buildRibbon(s, presetScheme('DCMA'), { axis: 'revision', revs: [{ key: 'c1', lbl: 'Update 1', s: s2 }, { key: 'c2', lbl: 'Update 2', s }] });
+    const lg = rv.rows.find(x => x.def.code === 'LG3');
+    ok(rv.cols.map(c => c.lbl).join() === 'Update 1,Update 2' && lg.cells[0].num > lg.cells[1].num && lg.cells[1].num === lg.total.num, 'revision axis: one column per saved version, each scored on its own schedule');
+  }
   const done = mk([['A', 0, '', { status: 'Complete', actStart: 0, actFinish: 0, wbs: 'Done' }], ['B', 5, 'A', { status: 'Complete', actStart: 0, actFinish: 7, wbs: 'Done' }], ['C', 5, 'B', { wbs: 'Open' }], ['D', 0, 'C', { wbs: 'Open' }]], { dataDate: 7 });
   const rd = buildRibbon(scheduleOf(done, solveCPM(done)), presetScheme('DCMA'), { axis: 'wbs' });
   ok(rd.rows.find(x => x.def.code === 'LG1').cells[0].result === 'empty' && rd.rows.find(x => x.def.code === 'FL2').cells[0].text === '—', 'all-done column shows — (no denominator)');

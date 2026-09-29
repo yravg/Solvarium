@@ -47,6 +47,11 @@ ok((await api.loadVersion(c1.id)).project.activities[1].dur === edited.activitie
 await throws(() => api.saveVersion(c1.id, { cutoff_date: v2.cutoff_date }), /already exists/, 'duplicate date refused');
 await api.patchCutoff(c1.id, { cutoff_date: '2020-01-03', notes: 'n' });
 ok((await api.projects()).find(p => p.id === demo.id).cutoffs.length === 3, 'date change does not clone');
+await api.patchCutoff(v2.id, { parity: { state: 'failed', mismatches: 4 } });
+{
+  const cv = (await api.projects()).find(p => p.id === demo.id).cutoffs.find(c => c.id === v2.id);
+  ok(cv.parity.state === 'failed' && cv.parity.mismatches === 4 && cv.parity.at && cv.label === v2.label, 'parity result recorded on its version');
+}
 
 console.log('delete guards');
 await throws(() => api.deleteProject(demo.id, 'WRONG'), /does not match/, 'typed code must match');
