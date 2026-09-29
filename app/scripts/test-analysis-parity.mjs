@@ -209,6 +209,11 @@ console.log('completed activities out of sequence');
     { code: 'R', h: 16 }, { code: 'A', h: 24, status: 'TK_Active', p6: { act_start_date: '2024-10-07 08:00', remain_drtn_hr_cnt: '16' } },
     { code: 'B', h: 8 }], links: [['R', 'A'], ['A', 'B', 'SS']] }));
   ok(solveTimeCpm(held).ES[code(held, 'B')] === U(2024, 10, 16, 8), 'an SS successor of an in-progress activity waits for its remaining work to start');
+  // a finish milestone held only by the data date sits at Mon 08:00, not at the previous Fri 17:00
+  const fm = networkFromXer(xer({ tasks: [
+    { code: 'C', h: 8, status: 'TK_Complete', p6: { act_start_date: '2024-10-07 08:00', act_end_date: '2024-10-07 17:00', remain_drtn_hr_cnt: '0' } },
+    { code: 'M', h: 0, type: 'TT_FinMile' }, { code: 'B', h: 8 }], links: [['C', 'M'], ['M', 'B']] }));
+  ok(solveTimeCpm(fm).EF[code(fm, 'M')] === U(2024, 10, 14, 8), 'a finish milestone held by the data date stays on the data date');
 }
 
 console.log('progress override');
