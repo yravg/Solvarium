@@ -31,5 +31,24 @@ const f = failedSnapshot(row, 'bad file');
 ok(f.error === 'bad file' && f.score === null && f.name === 'Riv' && checkSnapshot(f) === null, 'failed snapshot: name and error, no figures');
 ok(/score/.test(checkSnapshot({ ...snap, score: 140 })) && /data date/.test(checkSnapshot({ ...snap, version: { dataDate: 'soon' } })) && /exposure/.test(checkSnapshot({ ...snap, exposure: 3 })) && /missing/.test(checkSnapshot({ name: 'x' })), 'bad score, data date, exposure without P80 and missing fields are named');
 
+console.log('store portfolio API');
+{ const empty = await createStore({ E, storage: mem() }).portfolio();
+  ok(empty.snapshots.length === 0 && empty.failures.length === 0, 'empty store → no snapshots, no failures'); }
+{ const m = mem(), s = createStore({ E, storage: m });
+  const a = await s.createProject({ project: E.datasets.construction(), code: 'ONE', name: 'Single', startDate: '2024-07-01', cutoff_date: '2024-07-01' });
+  const b = await s.createProject({ project: E.datasets.construction(), code: 'BAD', name: 'Broken', startDate: '2024-07-01', cutoff_date: '2024-07-01' });
+  const c = await s.createProject({ project: E.datasets.construction(), code: 'TWO', name: 'Two', startDate: '2024-07-01', cutoff_date: '2024-07-01' });
+  await s.saveVersion(c.cutoffs[0].id, { project: p2, startDate: '2024-07-01' });
+  m.setItem('airl.projects.v1.p.' + b.cutoffs[0].id, '{not json');
+  const before = m.getItem('airl.projects.v1');
+  const pf = await s.portfolio({ sim: r => (r.code === 'TWO' ? { p80: '2025-01-10', exposure: 2 } : null) });
+  const by = Object.fromEntries(pf.snapshots.map(x => [x.code, x]));
+  ok(pf.snapshots.length === 3 && pf.snapshots.every(x => checkSnapshot(x) === null), 'one valid snapshot per project, the corrupt one included');
+  ok(pf.failures.length === 1 && pf.failures[0].name === 'Broken' && by.BAD.error && by.BAD.score === null, 'corrupt project reported in failures: ' + (pf.failures[0] || {}).error);
+  ok(by.ONE.trend.length === 1 && by.ONE.slipWd === 0 && by.ONE.p80 === null, 'single version: trend of 1, slip 0, no simulation');
+  ok(by.TWO.trend.length === 2 && by.TWO.slipWd > 0 && by.TWO.p80 === '2025-01-10' && by.TWO.exposure === 2, 'two versions with a simulation: slip and P80 carried');
+  const one = await s.refreshPortfolio(a.id);
+  ok(one.code === 'ONE' && checkSnapshot(one) === null && m.getItem('airl.projects.v1') === before, 'refresh one project; the store index is not written (read-only)'); }
+
 console.log(fails ? `\n✗ ${fails} failed` : '\n✓ portfolio suite passed');
 process.exit(fails ? 1 : 0);
