@@ -38,7 +38,7 @@ export function ldDate(ms) {
 }
 
 // contract-date view for other screens (CPLI, LD exposure, time–cost): read-only copies
-export const contractDates = (reg) => (reg && reg.milestones || []).map(ms => ({ id: ms.id, act: ms.act, name: ms.name, contract: ms.contract, ld: ldDate(ms).iso }));
+export const contractDates = (reg) => ((withNoticeDefault(reg) || {}).milestones || []).map(ms => ({ id: ms.id, act: ms.act, name: ms.name, contract: ms.contract, ld: ldDate(ms).iso }));
 
 const KEY = 'schedmate.forensics.eot.v1:';
 export function loadRegister(key) {
@@ -50,10 +50,28 @@ export function saveRegister(key, reg) {
 export const blankRegister = () => ({ milestones: [] });
 
 export function eotRows(reg) {
+  reg = withNoticeDefault(reg);
   const rows = [['Milestone', 'Activity', 'Contract date', 'Event', 'EoT claimed (wd)', 'EoT awarded (wd)', 'Notice ref', 'Time-bar', 'LD date']];
   for (const ms of reg.milestones) {
     rows.push([ms.id + ' ' + ms.name, ms.act || '', ms.contract || '', '', '', '', '', ms.ld || '', ldDate(ms).iso || '']);
     for (const c of ms.claims || []) rows.push(['', '', '', c.ev, c.claimed ?? '', c.awarded == null ? 'pending' : c.awarded, c.notice || '', claimStatus(c), '']);
   }
   return rows;
+}
+
+// Register-wide notice period (reg.noticeLimitDays, wd): fills limitDays on claims that have none. Read-only copy.
+export const withNoticeDefault = (reg) => (!reg || reg.noticeLimitDays == null ? reg : { ...reg, milestones: (reg.milestones || []).map(m => ({ ...m, claims: (m.claims || []).map(c => (c.limitDays == null ? { ...c, limitDays: reg.noticeLimitDays } : c)) })) });
+
+// Notice deadlines still open: claims with no notice served yet (no noticeDays) whose event has a date.
+// due = event date + limit (wd); left = wd from today to due (negative = overdue). Only those with left <= warn, soonest first.
+export function noticeDeadlines(reg, events, today, warn = 5) {
+  const date = new Map((events || []).map(e => [e.id, e.date]));
+  const out = [];
+  for (const m of (withNoticeDefault(reg) || { milestones: [] }).milestones) for (const c of m.claims || []) {
+    const d = date.get(c.ev);
+    if (c.noticeDays != null || c.limitDays == null || !d || claimStatus(c) !== "in time") continue;
+    const due = addWd(d, c.limitDays), left = wdBetweenIso(today, due);
+    if (left <= warn) out.push({ ms: m.id, ev: c.ev, due, left });
+  }
+  return out.sort((a, b) => a.left - b.left);
 }

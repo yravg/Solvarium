@@ -3,6 +3,7 @@ import './forensics.css';
 import { fxCaption } from './Compare.jsx';
 import { usePrepped, projectKey, forgetRevisions } from './useRevisions.js';
 import { EotPanel, useRegister, exportRegister } from './EotRegister.jsx';
+import { withNoticeDefault } from '../../../analysis/forensics/eot.js';
 import { MIP_TIA, insertFragnets, impact, tiaRun, updateBefore, loadEvents, saveEvents, tiaPackHtml, tiaRows } from '../../../analysis/forensics/tia.js';
 import { download, rowsCsv, rowsMd } from '../../../analysis/forensics/xlsx.js';
 import { dmy, dm, sgn, wdDiff, finishIso, finishActivity, milestoneIds, addDaysIso } from '../../../analysis/forensics/rev.js';
@@ -229,7 +230,7 @@ export default function Tia({ ctx }) {
             <div className="foot"><span>{tr('forensics.observed_movement', { v0: demo ? 'M060' : 'finish', v1: demo ? 'rev 01 → rev 07' : revs.length ? revs[0].label + ' → ' + last.label : '' })}{' '}<b className="mono" style={{ color: '#16261F' }}>{sgn(observed)} wd</b>{' '}{tr('forensics.events_explain')}{' '}<b className="mono" style={{ color: '#16261F' }}>{sgn(explained)} wd</b>{observed != null && observed - explained ? tr('forensics.wd_has_no_logged_event', { v0: sgn(observed - explained) }) : ''}</span><div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 10 }}>{tr('forensics.schedule_proven_days_only_valuation_is')}</span></div>
           </div>
         </div>
-        <EotPanel ctx={ctx} reg={reg} fc={demo ? EOT_REGISTER.forecast : (() => { const o = {}; if (last) for (const m of reg.milestones) if (m.act && last.byId.has(m.act)) o[m.id] = finishIso(last, m.act); return o; })()} last={demo ? null : last} onEdit={() => ctx.go('forensics', 'eot')} onExport={(f) => exportRegister(reg, f)} />
+        <EotPanel ctx={ctx} reg={withNoticeDefault(reg)} fc={demo ? EOT_REGISTER.forecast : (() => { const o = {}; if (last) for (const m of reg.milestones) if (m.act && last.byId.has(m.act)) o[m.id] = finishIso(last, m.act); return o; })()} last={demo ? null : last} onEdit={() => ctx.go('forensics', 'eot')} onExport={(f) => exportRegister(reg, f)} />
       </div>
     </div>
   );
