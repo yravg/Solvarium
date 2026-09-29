@@ -220,6 +220,7 @@ const tmp = mkdtempSync(join(here, '../node_modules/.an-quality-'));
 const entry = join(tmp, 'entry.jsx');
 const fwd = f => JSON.stringify(join(here, f).split(String.fromCharCode(92)).join('/'));
 writeFileSync(entry, `export { default as Q } from ${fwd('../src/views/analysis/quality/index.js')};
+export { WriteConfirm } from ${fwd('../src/views/analysis/quality/Cleanse.jsx')};
 export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';`);
 const out = join(tmp, 'bundle.mjs');
@@ -396,6 +397,11 @@ if (sec('F19 cleanse', 'cleanse')) {
     const old = render('cleanse', ctxOf('cleanse', p, { an: { quality: { cleanse: { decisions: dec, src: 'deadbeef' } } } }));
     ok(!fresh.includes('cleanse-stale') && old.includes('data-testid="cleanse-stale"') && old.includes('Source revision changed since these decisions.') && old.includes('1 decisions were made'), 'decisions made on another source revision show the stale banner');
   }
+  ok(rr.includes('data-testid="cleanse-write"') && !rr.includes('cleanse-confirm'), 'Write opens a confirmation first (closed on load)');
+  const dlg = h2 => M.renderToString(M.createElement(M.WriteConfirm, { draft: 'Update 1 cleansed draft', n: 3, rev: 'Update 1', toStore: h2, onCancel() {}, onWrite() {} })).replace(/<!-- -->/g, '');
+  const dv = dlg(true), df = dlg(false);
+  ok(dv.includes('role="dialog"') && dv.includes('Write Update 1 cleansed draft?') && dv.includes('3 accepted changes are applied to a copy of Update 1') && dv.includes('Saved as a new version') && dv.includes('Write 3 changes') && dv.includes('Cancel'), 'confirmation names the draft, the count, the source and the version target');
+  ok(df.includes('downloads as a .json file'), 'unsaved project: confirmation says the draft downloads');
   ok(byRule.size > 0 && bulkOk, 'per-rule bulk Accept all N / Reject all N on every rule with pending proposals (' + [...byRule].map(([k, n]) => k + ' ' + n).join(', ') + ')');
 }
 

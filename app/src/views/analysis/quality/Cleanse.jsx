@@ -26,6 +26,7 @@ export default function Cleanse({ ctx }) {
   const [local, setLocal] = useState(null); // demo decisions stay on screen only
   const [view, setView] = useState('all');
   const [runN, setRunN] = useState(0);
+  const [confirm, setConfirm] = useState(false); // Write revision confirmation
   const off = new Set(bag.off || []);
   const decisions = ctx.isDemo ? local || CLEANSE.decisions : bag.decisions || {};
   const src = ctx.isDemo || !ctx.project ? null : sourceKey(ctx.project, ctx.meta.rev);
@@ -220,10 +221,29 @@ export default function Cleanse({ ctx }) {
           <div style={{ flexGrow: 1 }} />
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '9px 14px', borderTop: '1px solid #EAE0CC' }}>
             <button className="btn ghost sm" type="button" onClick={logDl}>{tr('quality.change_log')}</button><div style={{ flexGrow: 1 }} />
-            <button className="btn primary sm" type="button" onClick={writeDraft} disabled={!accepted.length}>{tr('quality.write_change', { draft: base.draft, length: accepted.length, v2: accepted.length === 1 ? '' : 's' })}</button></div>
+            <button className="btn primary sm" type="button" onClick={() => setConfirm(true)} disabled={!accepted.length} data-testid="cleanse-write">{tr('quality.write_change', { draft: base.draft, length: accepted.length, v2: accepted.length === 1 ? '' : 's' })}</button></div>
+        </div>
+      </div>
+      {confirm ? <WriteConfirm draft={base.draft} n={accepted.length} rev={base.demo ? base.src : base.rev} toStore={!ctx.isDemo && !!ctx.store && (ctx.store.rows || []).some(r => r.id === ctx.store.openId)}
+        onCancel={() => setConfirm(false)} onWrite={() => { setConfirm(false); writeDraft(); }} /> : null}
+    </div>
+  );
+}
+Cleanse.caption = ctx => <span style={{ fontSize: 11.5, color: '#8A8264' }}>{ctx.isDemo ? CLEANSE.caption : tr('quality.proposal_only_cleansed_draft_accept_or', { rev: ctx.meta.rev, dataDate: ctx.meta.dataDate })}</span>;
+
+/** Write revision confirmation: how many accepted changes, the draft name, where it goes; the source stays as it is. */
+export function WriteConfirm({ draft, n, rev, toStore, onCancel, onWrite }) {
+  return (
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(31,42,36,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }} onClick={onCancel}>
+      <div className="panel" role="dialog" aria-modal="true" aria-labelledby="cleanse-confirm-title" data-testid="cleanse-confirm" style={{ width: 420, maxWidth: 'calc(100vw - 32px)', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 8, fontSize: 12, color: '#5C6B60' }} onClick={e => e.stopPropagation()}>
+        <b id="cleanse-confirm-title" style={{ fontSize: 13, color: '#1F2A24' }}>{tr('quality.write_confirm_title', { draft })}</b>
+        <span>{tr('quality.write_confirm_body', { n, rev })}</span>
+        <span className="mono" style={{ fontSize: 10.5 }}>{toStore ? tr('quality.write_confirm_to_version') : tr('quality.write_confirm_to_file')}</span>
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 4 }}>
+          <button className="btn ghost sm" type="button" onClick={onCancel}>{tr('quality.write_confirm_cancel')}</button>
+          <button className="btn primary sm" type="button" data-testid="cleanse-confirm-write" onClick={onWrite} autoFocus>{tr('quality.write_confirm_ok', { n })}</button>
         </div>
       </div>
     </div>
   );
 }
-Cleanse.caption = ctx => <span style={{ fontSize: 11.5, color: '#8A8264' }}>{ctx.isDemo ? CLEANSE.caption : tr('quality.proposal_only_cleansed_draft_accept_or', { rev: ctx.meta.rev, dataDate: ctx.meta.dataDate })}</span>;
