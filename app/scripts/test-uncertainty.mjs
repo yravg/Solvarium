@@ -1,5 +1,5 @@
 // Pure uncertainty module (T-46-05): validation, ML fallback, percent-to-days templates.
-import { checkRange, mostLikely, withFallback, expandTemplate, TEMPLATES } from '../src/analysis/risk/uncertainty.js';
+import { checkRange, mostLikely, withFallback, expandTemplate, TEMPLATES, applyTemplate } from '../src/analysis/risk/uncertainty.js';
 import { datasets } from '../src/engine/engine.js';
 
 let fails = 0;
@@ -34,5 +34,14 @@ ok(Object.keys(expandTemplate(P, { minDur: 1, filter: x => x.id === a.id })).joi
 ok(JSON.stringify(P.activities.map(x => x.dur)) === before, 'planned durations unchanged');
 ok(TEMPLATES.length >= 4 && TEMPLATES.every(x => x.lo <= 1 && x.hi >= 1 && Object.entries(expandTemplate(P, x)).every(([id, r]) => checkRange(id, r) === '')), 'every starter template (' + TEMPLATES.map(x => x.id).join(', ') + ') gives valid O ≤ ML ≤ P ranges');
 
+console.log('apply template: keep, overwrite, undo');
+{
+  const ids = Object.keys(t), mine = { [ids[0]]: { o: 1, ml: 2, p: 3, dist: 'tri', basis: 'analyst' } }, snap = JSON.stringify(mine);
+  const k = applyTemplate(mine, t, false);
+  ok(JSON.stringify(k.next[ids[0]]) === JSON.stringify(mine[ids[0]]) && k.kept.join() === ids[0] && k.applied.length === ids.length - 1, 'without overwrite an existing range is kept and the rest applied');
+  const w = applyTemplate(mine, t, true);
+  ok(w.next[ids[0]].o === t[ids[0]].o && w.applied.length === ids.length && !w.kept.length, 'with overwrite every proposed range replaces the existing one');
+  ok(JSON.stringify(mine) === snap, 'the previous inputs are untouched, so one Undo restores them exactly');
+}
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
