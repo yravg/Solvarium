@@ -16,6 +16,7 @@ import { P6_DIR } from './fixtures.mjs';
 import { writeXER } from '../src/io/xer.js';
 import { p6xmlToProject } from '../src/io/p6xml.js';
 import { mspxmlToProject, isMSPXML } from '../src/io/mspxml.js';
+import { precheck, xmlProblem, noActivities } from '../src/io/importCheck.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -78,6 +79,13 @@ function xmlSection() {
   ok(isMSPXML(mspxml().slice(0, 400)) && !isMSPXML(p6xml().slice(0, 400)), 'format sniffing tells MSP XML from P6 XML');
   let threw = false; try { p6xmlToProject('<APIBusinessObjects></APIBusinessObjects>'); } catch { threw = true; }
   ok(threw, 'P6 XML without a project is refused');
+  const enc = (t) => new TextEncoder().encode(t);
+  ok(/empty/.test(precheck(new Uint8Array(0), 'a.xer') || '') && /empty/.test(precheck(enc('  \n'), 'a.xml') || ''), 'import check: an empty file says it is empty');
+  ok(/cannot open \.pdf/.test(precheck(enc('%PDF-1.7'), 'plan.pdf') || '') && precheck(enc(p6xml()), 'plan.xml') === null, 'import check: an unsupported .pdf is named, a real XML passes');
+  const cut = p6xml().slice(0, 900);
+  ok(/malformed.*<APIBusinessObjects> element is never closed/.test(xmlProblem(cut) || '') && xmlProblem(p6xml()) === null && xmlProblem(mspxml()) === null, 'import check: a cut-off XML is called malformed, whole files pass');
+  ok(/no root element/.test(xmlProblem('<?xml version="1.0"?>') || ''), 'import check: XML with no root element');
+  ok(/no activities/.test(noActivities({ activities: [] }) || '') && noActivities(p6xmlToProject(p6xml()).project) === null, 'import check: a project with zero activities is refused');
   const xmls = existsSync(P6_DIR) ? readdirSync(P6_DIR).filter(f => /\.xml$/i.test(f)).sort() : [];
   if (!xmls.length) console.log('  · no .xml under AIRL_P6_DIR, fixture scan skipped');
   xmls.forEach((f, idx) => {
