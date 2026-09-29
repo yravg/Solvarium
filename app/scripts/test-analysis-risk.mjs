@@ -248,9 +248,14 @@ console.log('F32 scenarios');
   ok(q(0.5) === saved.p[50] && q(0.8) === saved.p[80] && q(0.9) === saved.p[90] && pv2[80] >= pv2[50], 'reopened scenario (stored state and seed) reproduces its P-values');
   ok(scHtml.includes('aria-label="Rename Base"'), 'Scenarios rows carry a Rename button');
   ok(scHtml.includes('Select at least two scenarios to compare') && !scHtml.includes('the most this browser keeps'), 'one scenario: too-few message');
-  for (let i = 0; i < 25; i++) M.saveScenario(sctx(), 'S' + i);
+  for (let i = 0; i < 55; i++) M.saveScenario(sctx(), 'S' + i);
   const fullHtml = txt(M.renderToString(M.createElement(M.RISK.scenarios, { ctx: sctx() })));
-  ok(M.loadScenarios(sctx()).length === 20 && fullHtml.includes('20 scenarios saved, the most this browser keeps') && !fullHtml.includes('Select at least two'), 'at the 20-scenario cap: too-many message names the oldest');
+  const kept = M.loadScenarios(sctx());
+  ok(kept.length === 50 && kept[0].name === 'S5' && kept[49].name === 'S54' && fullHtml.includes('50 scenarios saved, the most this browser keeps') && !fullHtml.includes('Select at least two'), 'at the 50-run cap the oldest are evicted first; too-many message names the oldest');
+  { const S = await import('../src/analysis/risk/scenarios.js'), two = kept.slice(-2), fmt = t => 'd' + t;
+    const csv = S.scenariosCsv(two, fmt).split('\n'), md = S.scenariosMd(two, fmt, 'X');
+    ok(csv.length === 3 && csv[0].startsWith('Scenario,Note,Rev,Seed,Iterations,Mode,P10,P50,P80,P90') && csv[2].includes('"S54"') && csv[2].includes('"d' + two[1].p[80] + '"'), 'run store CSV: header and one row per run with P-dates');
+    ok(md.startsWith('# X') && md.split('\n').filter(l => l.startsWith('| S5')).length === 2 && fullHtml.includes('Markdown'), 'run store Markdown table and export buttons'); }
   const S = await import('../src/analysis/risk/scenarios.js');
   const mem = {}, st2 = { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); } };
   const key = S.scenarioStoreKey('P1');
