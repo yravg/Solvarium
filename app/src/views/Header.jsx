@@ -1,13 +1,16 @@
 import ParityBadge from '../projects/ParityBadge.jsx';
 import React from 'react';
 import { VersionPicker } from '../projects/ProjectsTab.jsx';
+import HelpDot from '../help/HelpDot.jsx';
+import { openHelp } from '../help/open.js';
+import { tr } from '../i18n/index.js';
 
 const RULES = [['LST', 'LST — latest start'], ['LFT', 'LFT — latest finish'], ['SLK', 'SLK — min slack'], ['ES', 'ES — earliest start'], ['MTS', 'MTS — most total successors']];
 
 function SearchSettings({ v }) {
   return (
     <div className="pop">
-      <div className="hd">Optimizer search</div>
+      <div className="hd" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>Optimizer search <HelpDot to="airl-search#search" /></div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div className="row">
           <span className="lbl">Objective</span>
@@ -93,6 +96,7 @@ export default function Header({ v, pv }) {
             <button onClick={v.onMoreToggle} title="More actions" data-testid="more-toggle" className={'btn ghost' + (v.moreOpen ? ' on' : '')}>⋯</button>
             {v.moreOpen ? <Menu items={v.moreItems} testid="more" /> : null}
           </div>
+          <button type="button" onClick={() => openHelp('help')} className="btn ghost" data-testid="help-link" title={tr('help.help_link_title')}>{tr('help.help')}</button>
           <div className="avatar" title="SchedMate">SM</div>
         </div>
         <div className="gt-rule" />

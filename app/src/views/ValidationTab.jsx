@@ -5,6 +5,7 @@ import ParityBadge from '../projects/ParityBadge.jsx';
 import DcmaDrill from './DcmaDrill.jsx';
 import TranslationCoverage from './TranslationCoverage.jsx';
 import Benchmark from './analysis/quality/Benchmark.jsx';
+import HelpDot from '../help/HelpDot.jsx';
 
 const mono = "'IBM Plex Mono',monospace";
 const card = { background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8 };
@@ -256,6 +257,7 @@ export default function ValidationTab({ v, ctx }) {
         <div style={card}>
           <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid #EAE0CC' }}>
             <span style={secLbl}>SCHEDULE HEALTH</span>
+            <HelpDot to="dcma#score" />
             {v.vDcmaSet ? <span className="mono" style={{ fontSize: 10, color: '#5C6B60' }} data-testid="health-set">{tr('validation.health_set', { name: v.vDcmaSet })}</span> : null}
             <span style={{ fontSize: 11.5, color: v.vDcmaColor }}>{v.vDcmaSummary}</span>
             <div style={{ flex: 1 }} />

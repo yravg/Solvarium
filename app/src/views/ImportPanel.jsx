@@ -1,8 +1,10 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
+import HelpDot from '../help/HelpDot.jsx';
 
 const mono = "'IBM Plex Mono',monospace";
 const BADGE = { XER: '#2F6B4F', SPJ: '#B4451F', XLSX: '#1F6B8A', SM: '#5C6B60' };
+const GUIDE = { SPJ: 'import-spider', XLSX: 'import-excel' };
 
 // Import summary panel — floats top-right after a file import; dismissable, with an optional re-import action.
 export default function ImportPanel({ s, onClose, onAction, onScorecard }) {
@@ -12,6 +14,7 @@ export default function ImportPanel({ s, onClose, onAction, onScorecard }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px 8px', borderBottom: '1px solid #2C5247' }}>
         <span style={{ fontFamily: mono, fontSize: 9.5, fontWeight: 700, letterSpacing: '.08em', padding: '2px 7px', borderRadius: 4, background: BADGE[s.kind] || '#5C6B60', color: '#FFF3E8' }}>{s.kind}</span>
         <span style={{ fontSize: 12.5, fontWeight: 700, color: '#F2EBDD', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }} title={s.name}>{s.name}</span>
+        <HelpDot to={(GUIDE[s.kind] || 'import-xer') + '#panel'} dark />
         {s.parseMs ? <span style={{ fontFamily: mono, fontSize: 9.5, color: '#9DB4A8' }}>{s.parseMs} ms</span> : null}
         <button onClick={onClose} title="Close" style={{ border: 'none', background: 'transparent', color: '#9DB4A8', cursor: 'pointer', fontSize: 15, lineHeight: 1, padding: '0 2px' }}>×</button>
       </div>
