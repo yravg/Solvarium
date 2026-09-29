@@ -2,6 +2,7 @@
 // Plain JS: node tests import it; screens call it with the engine module E.
 import { runDcma, dcmaHealthScore } from '../../agent/dcma.js';
 import { makeSnapshot, failedSnapshot } from '../../portfolio/schema.js';
+import { bandText } from '../quality/metrics.js';
 
 const DAY = 86400000;
 export const isoAdd = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10);
@@ -78,10 +79,9 @@ export const DEFAULT_GATES = {
 };
 const pts = (fs) => (fs.length ? Math.round(fs.reduce((s, f) => s + (f.status === 'pass' ? 1 : f.status === 'warn' ? 0.5 : 0), 0) / fs.length * 100) : null);
 
-export function scoreSubmission(findings, gates = DEFAULT_GATES) {
-  const score = dcmaHealthScore(findings);
+export function scoreSubmission(findings, gates = DEFAULT_GATES, score = dcmaHealthScore(findings)) {
   const byId = new Map(findings.map(f => [f.id, f]));
-  const categories = Object.fromEntries(Object.entries(CATEGORIES).map(([k, ids]) => [k, pts(ids.map(i => byId.get(i)).filter(Boolean))]));
+  const categories = Object.fromEntries(Object.entries(CATEGORIES).map(([k, ids]) => [k, pts(findings.filter(f => ids.includes(f.id) || f.cat === k))]));
   const hard = gates.hardStops.map(h => ({ ...h, f: byId.get(h.check) })).filter(h => h.f && h.f.status === 'fail');
   const lowCats = Object.entries(gates.categoryMin || {}).filter(([k, min]) => categories[k] != null && categories[k] < min).map(([k, min]) => ({ k, v: categories[k], min }));
   let disposition, deciding;
@@ -93,6 +93,21 @@ export function scoreSubmission(findings, gates = DEFAULT_GATES) {
   const deficiencies = findings.filter(f => f.status !== 'pass').map(f => ({ check: f.title, status: f.status, message: f.message, threshold: f.threshold ?? null, value: f.metric ?? null, ids: (f.ids || []).slice(0, 10), more: Math.max(0, (f.ids || []).length - 10), hardStop: hard.some(h => h.check === f.id) }))
     .sort((x, y) => (y.hardStop - x.hardStop) || ((x.status === 'fail' ? 0 : 1) - (y.status === 'fail' ? 0 : 1)));
   return { score, categories, hard, lowCats, disposition, deciding, deficiencies };
+}
+// T-57-07: a scheme run (quality/metrics.js runScheme) as submittal findings, so the gate rules (hard stops by check,
+// category minimums) apply whatever scheme scored the file. Library and Validation-tab codes that measure a gate check
+// carry that check's id; the rest count toward their category.
+const GATE_ID = { VT1: 'dcma-missing-logic', VT2: 'dcma-missing-successors', VT3: 'dcma-leads', VT4: 'dcma-lag-presence', VT5: 'dcma-fs-only', VT6: 'dcma-high-float', VT7: 'dcma-negative-float',
+  VT8: 'dcma-long-duration', VT9: 'dcma-short-duration', VT10: 'dcma-critical-density', VT11: 'dcma-unassigned-work', VT12: 'dcma-critical-path-test', VT13: 'dcma-schedule-density',
+  LG1: 'dcma-missing-logic', LG2: 'dcma-leads', LG3: 'dcma-lag-presence', LG4: 'dcma-fs-only', FL1: 'dcma-high-float', FL2: 'dcma-negative-float', DU1: 'dcma-long-duration', RC1: 'dcma-unassigned-work', CP1: 'dcma-critical-path-test' };
+const CAT_KEY = { Logic: 'logic', Float: 'float', 'Critical path': 'float', Duration: 'durations', 'Resources & cost': 'resources' };
+export const schemeFindings = (run) => run.rows.filter(r => ['pass', 'warn', 'fail'].includes(r.result)).map(r => ({
+  id: GATE_ID[r.def.code] || r.def.code, title: r.def.name, status: r.result, message: r.def.formula || '', threshold: bandText(r.def).split(' · ')[0], metric: r.text, ids: r.ids || [], cat: GATE_ID[r.def.code] ? null : CAT_KEY[r.def.cat] || null,
+}));
+/** Score a received schedule against a scheme run: overall = the scheme composite, gates as for DCMA findings. Null when nothing could be scored. */
+export function scoreScheme(run, gates = DEFAULT_GATES) {
+  if (run.composite == null) return null;
+  return scoreSubmission(schemeFindings(run), gates, Math.round(run.composite));
 }
 const idList = (d) => d.ids.join(' ') + (d.more ? ` +${d.more}` : '');
 export function deficiencyCsv(sub, meta) {
