@@ -1,0 +1,56 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { tr, useLocale } from '../i18n/index.js';
+import { HELP_EVENT } from './open.js';
+import { parseChangelog, latestRelease, whatsNewDue } from './releases.js';
+import ReleaseNotes from './ReleaseNotes.jsx';
+import changelog from '../../../CHANGELOG.md?raw';
+import pkg from '../../package.json';
+
+// Help overlay (M16): one modal for the help centre, release notes, support and legal pages.
+// Opened with openHelp(view, section) from anywhere; bundled, so it works in the single-file build.
+export const VERSION = pkg.version;
+const VIEWS = [
+  ['notes', 'help.whats_new'],
+];
+
+export default function HelpHost({ tab }) {
+  useLocale();
+  const releases = useMemo(() => parseChangelog(changelog), []);
+  const [open, setOpen] = useState(null); // { view, section }
+  const [notice, setNotice] = useState(false);
+  useEffect(() => {
+    const on = (e) => { const d = e.detail || {}; setOpen({ view: VIEWS.some(([k]) => k === d.view) ? d.view : VIEWS[0][0], section: d.section || null }); };
+    window.addEventListener(HELP_EVENT, on);
+    if (whatsNewDue(VERSION)) setNotice(true);
+    return () => window.removeEventListener(HELP_EVENT, on);
+  }, []);
+  const latest = latestRelease(releases);
+  return (
+    <>
+      {notice && !open ? (
+        <div className="an" data-testid="whats-new" style={{ position: 'fixed', right: 18, bottom: 18, zIndex: 520, height: 'auto', width: 320, background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 10, boxShadow: 'var(--shadow-pop)', padding: '10px 14px', gap: 6 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><b>{tr('help.whats_new_in', { version: VERSION })}</b><div style={{ flexGrow: 1 }} />
+            <button className="btn ghost sm" type="button" aria-label={tr('help.close')} onClick={() => setNotice(false)}>×</button></div>
+          <span className="cap">{latest && latest.sections[0] ? latest.sections[0].items.slice(0, 2).map(s => s.replace(/`/g, '')).join(' · ').slice(0, 180) : ''}</span>
+          <button className="btn sm" type="button" style={{ alignSelf: 'flex-start' }} onClick={() => { setNotice(false); setOpen({ view: 'notes' }); }}>{tr('help.read_release_notes')}</button>
+        </div>
+      ) : null}
+      {open ? (
+        <div data-testid="help-overlay" onClick={() => setOpen(null)} style={{ position: 'fixed', inset: 0, zIndex: 510, background: 'rgba(20,51,44,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div className="an" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()} style={{ width: 'min(920px, 94vw)', height: 'min(720px, 90vh)', background: 'var(--bg, #F2EBDD)', borderRadius: 12, border: '1px solid var(--line)', boxShadow: 'var(--shadow-pop)', overflow: 'hidden' }}>
+            <div className="ph">
+              <b style={{ fontSize: 14 }}>SchedMate</b>
+              <div className="seg">{VIEWS.map(([k, label]) => <button key={k} type="button" className={'pill' + (open.view === k ? ' on' : '')} onClick={() => setOpen({ view: k })} data-testid={'help-view-' + k}>{tr(label)}</button>)}</div>
+              <div style={{ flexGrow: 1 }} />
+              <span className="mono cap">v{VERSION}</span>
+              <button className="btn ghost sm" type="button" aria-label={tr('help.close')} onClick={() => setOpen(null)}>×</button>
+            </div>
+            <div className="an-body" style={{ padding: '12px 16px' }}>
+              {open.view === 'notes' ? <ReleaseNotes releases={releases} version={VERSION} /> : null}
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+}
