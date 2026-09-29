@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import './forensics.css';
 import { fxCaption } from './Compare.jsx';
 import { usePrepped, projectKey } from './useRevisions.js';
-import { ldDate, claimStatus, wdBetweenIso, loadRegister, saveRegisterResult, blankRegister, eotRows, withNoticeDefault, noticeDeadlines } from '../../../analysis/forensics/eot.js';
+import { ldDate, registerTotals, claimStatus, wdBetweenIso, loadRegister, saveRegisterResult, blankRegister, eotRows, withNoticeDefault, noticeDeadlines } from '../../../analysis/forensics/eot.js';
 import { writeXlsx, download, rowsCsv, rowsMd } from '../../../analysis/forensics/xlsx.js';
 import { dmy, dm, fin, wdDiff, finishIso, milestoneIds, dataDateIso } from '../../../analysis/forensics/rev.js';
 import { loadEvents } from '../../../analysis/forensics/tia.js';
@@ -26,16 +26,24 @@ export function EotPanel({ ctx, reg, fc, last, onEdit, onExport }) {
   const withLd = ms.filter(m => m.claims && m.claims.length).sort((a, b) => (b.ld || '').includes('whole') - (a.ld || '').includes('whole'));
   const past = (m) => { const f = fc[m.id], ld = ldDate(m).iso; return f && ld ? (last ? wdDiff(last, ld, f) : wdBetweenIso(ld, f)) : null; };
   const [main, ...rest] = withLd;
+  const tot = registerTotals(reg);
   return (
     <div className="panel t-eot" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
       <div className="ph"><span className="lbl">{tr('forensics.contract_eot_register')}</span><span className="cap">{tr('forensics.read_only_to_schedule_calculations')}</span><div style={{ flexGrow: 1 }} />
         <button className="btn sm" type="button" onClick={onEdit}>{tr('forensics.claim')}</button><button className="btn ghost sm" type="button" onClick={() => onExport('xlsx')}>{tr('forensics.export')}</button><button className="btn ghost sm" type="button" title={tr('forensics.export_csv_title')} onClick={() => onExport('csv')}>{tr('shell.ext_csv')}</button><button className="btn ghost sm" type="button" title={tr('forensics.export_md_title')} onClick={() => onExport('md')}>{tr('shell.ext_md')}</button>
       </div>
+      <div className="mono" data-testid="fx-eot-totals" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', padding: '6px 12px', borderBottom: '1px solid #EAE0CC', fontSize: 10.5, color: '#3E4B41' }}>
+        <span>{tr('forensics.totals_milestones', { n: tot.milestones })}</span>
+        <span>{tr('forensics.totals_claimed', { n: tot.claimed })}</span>
+        <span><b>{tr('forensics.totals_awarded', { n: tot.awarded })}</b></span>
+        <span className="mut">{tr('forensics.totals_pending', { n: tot.pending })}</span>
+        {tot.excluded ? <span className="up">{tr('forensics.totals_excluded', { n: tot.excluded })}</span> : null}
+      </div>
       <div style={{ overflow: 'auto', minHeight: 0, flexShrink: 1 }}>
         <div className="r h" style={{ gridTemplateColumns: G, columnGap: 6, padding: '0 10px', letterSpacing: '.05em' }}><span>{tr('forensics.milestone')}</span><span>{tr('forensics.contract_date')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.eot_claimed')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.eot_awarded')}</span><span>{tr('forensics.notice_ref')}</span><span>{tr('forensics.time_bar')}</span></div>
         {ms.map(m => (
           <React.Fragment key={m.id}>
-            <div className="r" style={{ gridTemplateColumns: G, columnGap: 6, padding: '0 10px', background: '#F6F0E2', fontWeight: 600 }}><span>{m.id} {m.name}</span><span className="num">{dmy(m.contract)}</span><span /><span /><span /><span className="mono mut" style={{ fontSize: 9.5 }}>{m.ld || ''}</span></div>
+            <div className="r" style={{ gridTemplateColumns: G, columnGap: 6, padding: '0 10px', background: '#F6F0E2', fontWeight: 600, height: ldDate(m).awarded ? 34 : undefined, lineHeight: 1.15 }}><span>{m.id} {m.name}</span><span className="num" title={tr('forensics.current_contract_date_title')}>{dmy(m.contract)}{ldDate(m).awarded ? <><br /><span className="dn" style={{ fontSize: 9.5 }}>→ {dmy(ldDate(m).iso)}</span></> : null}</span><span className="num" style={{ textAlign: 'right' }}>{(m.claims || []).reduce((q, c) => q + (Number(c.claimed) || 0), 0) || ''}</span><span className="num" style={{ textAlign: 'right' }}>{ldDate(m).awarded || ''}</span><span /><span className="mono mut" style={{ fontSize: 9.5 }}>{m.ld || ''}</span></div>
             {(m.claims || []).map((c, k) => {
               const bad = claimStatus(c) !== 'in time';
               return (

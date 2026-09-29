@@ -39,6 +39,19 @@ export function ldDate(ms) {
   return { iso: ms.contract ? addWd(ms.contract, awarded) : null, awarded, counted, excluded, pending };
 }
 
+// register totals header (T-36-01): milestones, EoT claimed and awarded (in-time awards only, as the LD date counts
+// them), claims pending an award and claims excluded (time-barred / non-compliant)
+export function registerTotals(reg) {
+  const ms = (reg && reg.milestones) || [], claims = ms.flatMap(m => m.claims || []);
+  return {
+    milestones: ms.length, claims: claims.length,
+    claimed: claims.reduce((s, c) => s + (Number(c.claimed) || 0), 0),
+    awarded: ms.reduce((s, m) => s + ldDate(m).awarded, 0),
+    pending: ms.reduce((s, m) => s + ldDate(m).pending.length, 0),
+    excluded: ms.reduce((s, m) => s + ldDate(m).excluded.length, 0),
+  };
+}
+
 // contract-date view for other screens (CPLI, LD exposure, time–cost): read-only copies
 export const contractDates = (reg) => ((withNoticeDefault(reg) || {}).milestones || []).map(ms => ({ id: ms.id, act: ms.act, name: ms.name, contract: ms.contract, ld: ldDate(ms).iso }));
 
