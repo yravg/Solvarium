@@ -4,6 +4,7 @@ import { k } from '../../../analysis/timecost/model.js';
 import { decodeXERBytes, projectToXER } from '../../../io/xer.js';
 import { solveCPM } from '../../../engine/engine.js';
 import { SetInSetup } from './SetupMoney.jsx';
+import { tr } from '../../../i18n/index.js';
 
 // Acceleration box under the step log (F44): the applied crash cuts as an acceleration plan (≤ 20% of each
 // remaining duration, never completed work), days saved vs the contract variance, price vs LD avoided, and the
@@ -28,35 +29,34 @@ export default function Acceleration({ ctx, C }) {
   const money = mo.inputs.money || {};
   const s = accelSummary({ cal: mo.project.calendars[mo.project.defaultCal], day0: mo.day0, main, money, normal, now });
   const placeholder = mo.inputs.demo;
-  const PH = placeholder ? <span className="tag warn" style={tagSm} data-testid="tc-accel-placeholder"><span className="dot" />placeholder rate</span> : null;
+  const PH = placeholder ? <span className="tag warn" style={tagSm} data-testid="tc-accel-placeholder"><span className="dot" />{tr('timecost.placeholder_rate')}</span> : null;
   const name = (mo.projectId + '-' + mo.rev + '-accelerated').replace(/[^\w.-]+/g, '_') + '.xer';
 
   const write = (text, from) => {
     const out = patchXER(text, cuts);
     download(name, out.text);
-    setMsg('Wrote ' + name + ' from ' + from + ' · ' + out.patched + ' TASK durations changed · logic, lags and constraints copied unchanged');
+    setMsg(tr('timecost.wrote_from_task_durations_changed_logic', { name, from, patched: out.patched }));
   };
   const pick = async (e) => {
     const f = e.target.files && e.target.files[0]; e.target.value = '';
     if (!f) return;
-    try { write(decodeXERBytes(new Uint8Array(await f.arrayBuffer())), 'the picked XER'); } catch (err) { setMsg('Not written: ' + err.message); }
+    try { write(decodeXERBytes(new Uint8Array(await f.arrayBuffer())), 'the picked XER'); } catch (err) { setMsg(tr('timecost.not_written', { message: err.message })); }
   };
   const fromSchedule = () => write(projectToXER(mo.project, solveCPM(mo.project), { start: mo.day0 }), 'the schedule on screen');
 
   return (
     <div style={{ margin: '6px 14px 10px', padding: '6px 10px', borderRadius: 8, background: '#F3EAD8', fontSize: 10.5, lineHeight: 1.45, color: '#3E4B41' }} data-testid="tc-accel">
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className="lbl">Acceleration · crash ≤ {ACCEL_PCT}%</span></div>
-      {!rows.length ? <div className="cap">Apply crash steps or manual cuts to build a plan.</div> : <>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className="lbl">{tr('timecost.acceleration_crash', { ACCEL_PCT })}</span></div>
+      {!rows.length ? <div className="cap">{tr('timecost.apply_crash_steps_or_manual_cuts_to')}</div> : <>
         <div className="mono" data-testid="tc-accel-rows">{rows.map(r => <span key={r.id} style={{ marginRight: 10, color: r.why ? '#B23A20' : undefined }}>{r.id} −{r.take}/{r.cap} wd{r.why ? ' (' + r.why + ')' : ''}</span>)}</div>
-        <div className="mono" data-testid="tc-accel-days">saves <b>{s.saved} wd</b> · variance to contract {s.variance == null ? <SetInSetup ctx={ctx} field="contract" label="contract date" /> : sgn(s.variance) + ' wd'}{s.net != null && <> · net <b style={{ color: s.net >= 0 ? '#2F6B4F' : '#B23A20' }}>{sgn(s.net)} wd</b>{s.net >= 0 ? ' (recovered)' : ' still late'}</>}</div>
-        <div className="mono" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }} data-testid="tc-accel-money">
-          price <b>{k(s.price)}</b> vs LD avoided <b>{money.ldRate == null ? <SetInSetup ctx={ctx} field="ldRate" label="LD rate" /> : k(s.ldAvoided)}</b>
-          {s.ldAvoided != null && s.price != null && <span style={{ color: s.ldAvoided >= s.price ? '#2F6B4F' : '#B23A20' }}>{s.ldAvoided >= s.price ? 'pays for itself' : 'costs more than it avoids'}</span>}{PH}
+        <div className="mono" data-testid="tc-accel-days">{tr('timecost.saves')}{' '}<b>{s.saved} wd</b>{' '}{tr('timecost.variance_to_contract')}{' '}{s.variance == null ? <SetInSetup ctx={ctx} field="contract" label={tr('timecost.contract_date')} /> : sgn(s.variance) + ' wd'}{s.net != null && <>{' '}{tr('timecost.net')}{' '}<b style={{ color: s.net >= 0 ? '#2F6B4F' : '#B23A20' }}>{sgn(s.net)} wd</b>{s.net >= 0 ? ' (recovered)' : tr('timecost.still_late')}</>}</div>
+        <div className="mono" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }} data-testid="tc-accel-money">{tr('timecost.price')}{' '}<b>{k(s.price)}</b>{' '}{tr('timecost.vs_ld_avoided')}{' '}<b>{money.ldRate == null ? <SetInSetup ctx={ctx} field="ldRate" label={tr('timecost.ld_rate')} /> : k(s.ldAvoided)}</b>
+          {s.ldAvoided != null && s.price != null && <span style={{ color: s.ldAvoided >= s.price ? '#2F6B4F' : '#B23A20' }}>{s.ldAvoided >= s.price ? tr('timecost.pays_for_itself') : tr('timecost.costs_more_than_it_avoids')}</span>}{PH}
         </div>
-        {rows.some(r => r.why) && <div className="cap" style={{ color: '#B23A20' }}>Capped cuts are written at the cap; days and price above are from the crash curve.</div>}
+        {rows.some(r => r.why) && <div className="cap" style={{ color: '#B23A20' }}>{tr('timecost.capped_cuts_are_written_at_the_cap_days')}</div>}
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
-          <button className="btn ink sm" type="button" disabled={!Object.keys(cuts).length} onClick={() => file.current && file.current.click()} data-testid="tc-accel-write">Write XER from original…</button>
-          <button className="btn ghost sm" type="button" disabled={!Object.keys(cuts).length} onClick={fromSchedule}>from schedule on screen</button>
+          <button className="btn ink sm" type="button" disabled={!Object.keys(cuts).length} onClick={() => file.current && file.current.click()} data-testid="tc-accel-write">{tr('timecost.write_xer_from_original')}</button>
+          <button className="btn ghost sm" type="button" disabled={!Object.keys(cuts).length} onClick={fromSchedule}>{tr('timecost.from_schedule_on_screen')}</button>
           <input ref={file} type="file" accept=".xer" style={{ display: 'none' }} onChange={pick} />
         </div>
         {msg && <div className="mono" style={{ fontSize: 9.5, color: '#5C6B60' }}>{msg}</div>}

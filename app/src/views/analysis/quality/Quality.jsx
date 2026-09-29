@@ -5,6 +5,7 @@ import { scheduleOf, dayFmt } from '../../../analysis/quality/schedule.js';
 import { runGuards } from '../../../analysis/quality/integrity.js';
 import { runDcma14, constraintMap, drillRows, dcmaReportHtml, DEFAULT_THRESHOLDS, THRESHOLD_ROWS, parseThreshold } from '../../../analysis/quality/dcma14.js';
 import { writeXlsx, download, XLSX_MIME } from '../../../analysis/quality/xlsx.js';
+import { tr } from '../../../i18n/index.js';
 
 // Assurance · Quality (Quality.dc.html, F05–F07): logic integrity guards, DCMA 14-point with drill-down,
 // per-project thresholds and the P6 constraint mapping. Riverside demo = artboard values; a real project is computed.
@@ -27,18 +28,18 @@ export function qualityModel(ctx, saved) {
   const guards = {
     blocked: g.blocked,
     cards: [
-      { lbl: 'Loops', n: g.loops.length, note: first(g.loops, l => l.join(' → ')) || 'no circular logic', tone: g.loops.length ? 'bad' : 'ok', id: first(g.loops, l => l[0]) },
-      { lbl: 'Reverse logic', n: g.reverse.length, note: first(g.reverse, r => r.note) || 'none', tone: g.reverse.length ? 'warn' : 'ok', id: first(g.reverse, r => r.to) },
-      { lbl: 'Redundant links', n: g.redundant.length, note: first(g.redundant, r => r.note) || 'none', tone: g.redundant.length ? 'warn' : 'ok', id: first(g.redundant, r => r.to) },
-      { lbl: 'Out of sequence', n: g.oos.length, note: first(g.oos, r => r.note) || 'none', tone: g.oos.length ? 'warn' : 'ok', id: first(g.oos, r => r.to) },
-      { lbl: 'Open ends', n: oe.n, note: `start ${oe.noPred.slice(0, 2).join(', ') || '—'} · finish ${oe.noSucc.slice(-2).join(', ') || '—'}`, tone: oe.n > 2 ? 'warn' : '', id: oe.noPred[0] },
+      { lbl: tr('quality.loops'), n: g.loops.length, note: first(g.loops, l => l.join(' → ')) || tr('quality.no_circular_logic'), tone: g.loops.length ? 'bad' : 'ok', id: first(g.loops, l => l[0]) },
+      { lbl: tr('quality.reverse_logic'), n: g.reverse.length, note: first(g.reverse, r => r.note) || 'none', tone: g.reverse.length ? 'warn' : 'ok', id: first(g.reverse, r => r.to) },
+      { lbl: tr('quality.redundant_links'), n: g.redundant.length, note: first(g.redundant, r => r.note) || 'none', tone: g.redundant.length ? 'warn' : 'ok', id: first(g.redundant, r => r.to) },
+      { lbl: tr('quality.out_of_sequence'), n: g.oos.length, note: first(g.oos, r => r.note) || 'none', tone: g.oos.length ? 'warn' : 'ok', id: first(g.oos, r => r.to) },
+      { lbl: tr('quality.open_ends'), n: oe.n, note: `start ${oe.noPred.slice(0, 2).join(', ') || '—'} · finish ${oe.noSucc.slice(-2).join(', ') || '—'}`, tone: oe.n > 2 ? 'warn' : '', id: oe.noPred[0] },
     ],
   };
   const m = ctx.meta;
   const history = [];
-  if (g.blocked) history.push({ rev: m.rev, bold: 'Not scored: circular logic', rest: ' · ' + g.blocked.ids.concat(g.blocked.ids[0]).join(' → ') + ' · fix the loop and re-import', hint: true });
+  if (g.blocked) history.push({ rev: m.rev, bold: 'Not scored: circular logic', rest: tr('quality.fix_the_loop_and_re_import', { v0: g.blocked.ids.concat(g.blocked.ids[0]).join(' → ') }), hint: true });
   if (ctx.parity && ctx.parity.state === 'failed') history.push({ rev: ctx.parity.rev, bold: `Parity failed · ${ctx.parity.mismatches} mismatches`, rest: ' · every score keeps the stamp' });
-  const base = { guards, history, title: 'DCMA 14-point · ' + m.rev, thresholds: saved, thrNote: ["Saved with this project's version. Other projects keep the defaults."] };
+  const base = { guards, history, title: tr('quality.dcma_14_point', { rev: m.rev }), thresholds: saved, thrNote: [tr('quality.saved_with_this_project_s_version_other')] };
   if (g.blocked) return { ...base, rows: [], counts: null, denomNote: '', cmap: [], cmapCap: '', cmapNote: '' };
   const s = scheduleOf(p, ctx.cpm);
   const res = runDcma14(s, saved);
@@ -48,11 +49,11 @@ export function qualityModel(ctx, saved) {
   const d = v => dayFmt(ctx.startDate, v);
   const rows = res.rows.map(r => {
     const dr = r.result === 'n/c' || !(r.ids.length || (r.links && r.links.length)) ? null : drillRows(s, r);
-    return { ...r, sheet: String(r.no).padStart(2, '0') + ' ' + r.name.split(' · ')[0], valueHead: VALUE_HEAD[r.key] || 'Value',
+    return { ...r, sheet: String(r.no).padStart(2, '0') + ' ' + r.name.split(' · ')[0], valueHead: VALUE_HEAD[r.key] || tr('quality.value'),
       drill: dr && dr.map(x => ({ ...x, ef: d(x.ef), lf: d(x.lf) })) };
   });
   const over = Object.keys(saved).filter(k => saved[k] !== DEFAULT_THRESHOLDS[k]);
-  let thrNote = ['Saved with this project\'s version. Other projects keep the defaults.'];
+  let thrNote = [tr('quality.saved_with_this_project_s_version_other')];
   const k0 = over.find(k => ROW_OF[k]);
   if (k0) {
     const def = runDcma14(s).rows.find(r => r.no === ROW_OF[k0]);
@@ -63,8 +64,8 @@ export function qualityModel(ctx, saved) {
     ...base, rows, counts: res.counts, denomNote: res.denomNote, thrNote,
     cmap: cm.map(c => ({ label: c.label + (c.n ? ' · ' + c.ids.slice(0, 3).join(', ') + (c.n > 3 ? ' …' : '') : ''), cls: c.cls, n: c.n })),
     cmapCap: `both slots checked · ${hardN} hard`,
-    cmapNote: `Only hard constraints count in #5 (${hardRow.num} of ${hardRow.den}).` + (softN ? ` ${softN} soft constraint${softN === 1 ? '' : 's'} (On or After, As Late As Possible) not counted.` : ''),
-    xlsx: res.rows.map(r => ({ name: String(r.no).padStart(2, '0') + ' ' + r.key, rows: [['ID', 'Name', 'WBS', 'Calendar', 'ES', 'EF', 'LF', VALUE_HEAD[r.key] || 'Value'], ...(r.result === 'n/c' ? [] : drillRows(s, r)).map(x => [x.id, x.name, x.wbs, x.cal, d(x.es), d(x.ef), d(x.lf), x.value])] })),
+    cmapNote: tr('quality.only_hard_constraints_count_in_5_of', { num: hardRow.num, den: hardRow.den, v2: softN ? ` ${softN} soft constraint${softN === 1 ? '' : 's'} (On or After, As Late As Possible) not counted.` : '' }),
+    xlsx: res.rows.map(r => ({ name: String(r.no).padStart(2, '0') + ' ' + r.key, rows: [['ID', tr('quality.name'), 'WBS', tr('quality.calendar'), 'ES', 'EF', 'LF', VALUE_HEAD[r.key] || tr('quality.value')], ...(r.result === 'n/c' ? [] : drillRows(s, r)).map(x => [x.id, x.name, x.wbs, x.cal, d(x.es), d(x.ef), d(x.lf), x.value])] })),
     report: res,
   };
 }
@@ -82,28 +83,28 @@ export default function Quality({ ctx }) {
   const nOver = Object.keys(model.thresholds).filter(k => model.thresholds[k] !== DEFAULT_THRESHOLDS[k]).length;
 
   const save = () => {
-    if (model.demo) return ctx.toast('Demo project · thresholds save on your own projects');
+    if (model.demo) return ctx.toast(tr('quality.demo_project_thresholds_save_on_your'));
     const next = { ...saved };
     for (const t of THRESHOLD_ROWS) {
       if (!draft || draft[t.key] == null) continue;
       const v = parseThreshold(draft[t.key]);
-      if (v == null || v < 0) return ctx.toast(t.label + ': not a number');
+      if (v == null || v < 0) return ctx.toast(tr('quality.not_a_number', { label: t.label }));
       if (v === DEFAULT_THRESHOLDS[t.key]) delete next[t.key]; else next[t.key] = v;
     }
     ctx.project.assurance = { ...(ctx.project.assurance || {}), thresholds: next };
     ctx.setAn('quality', { thresholds: next });
     setDraft(null);
-    ctx.toast('Thresholds saved with this project');
+    ctx.toast(tr('quality.thresholds_saved_with_this_project'));
   };
   const reset = () => {
     setDraft(null);
-    if (model.demo) return ctx.toast('Demo project · thresholds save on your own projects');
+    if (model.demo) return ctx.toast(tr('quality.demo_project_thresholds_save_on_your'));
     if (ctx.project.assurance) ctx.project.assurance = { ...ctx.project.assurance, thresholds: {} };
     ctx.setAn('quality', { thresholds: {} });
-    ctx.toast('Thresholds reset to default');
+    ctx.toast(tr('quality.thresholds_reset_to_default'));
   };
   const excel = () => {
-    const sheets = model.xlsx || model.rows.map(r => ({ name: String(r.no).padStart(2, '0') + ' ' + r.name.split(' · ')[0], rows: [['ID', 'Name', 'Calendar', 'EF', 'LF', 'Value'], ...(r.drill || []).map(x => [x.id, x.name, x.cal, x.ef, x.lf, x.value])] }));
+    const sheets = model.xlsx || model.rows.map(r => ({ name: String(r.no).padStart(2, '0') + ' ' + r.name.split(' · ')[0], rows: [['ID', tr('quality.name'), tr('quality.calendar'), 'EF', 'LF', tr('quality.value')], ...(r.drill || []).map(x => [x.id, x.name, x.cal, x.ef, x.lf, x.value])] }));
     download('dcma-14-' + (ctx.meta.name || 'project').replace(/\W+/g, '-') + '.xlsx', writeXlsx(sheets), XLSX_MIME);
   };
   const printable = () => {
@@ -111,7 +112,7 @@ export default function Quality({ ctx }) {
     const w = typeof window !== 'undefined' && window.open('', '_blank');
     if (w) { w.document.write(html); w.document.close(); w.focus(); w.print(); } else download('dcma-14.html', html, 'text/html');
   };
-  const rerun = () => { setRunN(n => n + 1); ctx.toast(model.demo ? 'Re-run · demo values' : 'Re-run · guards and 14 checks recomputed'); };
+  const rerun = () => { setRunN(n => n + 1); ctx.toast(model.demo ? tr('quality.re_run_demo_values') : tr('quality.re_run_guards_and_14_checks_recomputed')); };
 
   const g = model.guards;
   const c = model.counts;
@@ -119,12 +120,12 @@ export default function Quality({ ctx }) {
     <div className="anq" data-testid="quality-screen" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 340px', gap: 10 }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-          <div className="ph"><span className="lbl">Logic integrity guards</span><span className="cap">run before every metric, diff and simulation</span><div style={{ flexGrow: 1 }} />
-            {g.blocked ? <span className="tag bad"><span className="dot" />circular logic · scoring blocked</span> : <span className="tag ok"><span className="dot" />no loops · scoring allowed</span>}
+          <div className="ph"><span className="lbl">{tr('quality.logic_integrity_guards')}</span><span className="cap">{tr('quality.run_before_every_metric_diff_and')}</span><div style={{ flexGrow: 1 }} />
+            {g.blocked ? <span className="tag bad"><span className="dot" />{tr('quality.circular_logic_scoring_blocked')}</span> : <span className="tag ok"><span className="dot" />{tr('quality.no_loops_scoring_allowed')}</span>}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 8, padding: '8px 14px 6px' }}>
             {g.cards.map(k => (
-              <div key={k.lbl} className={'card' + (k.id && k.n ? ' click' : '')} onClick={() => k.n && focus(ctx, k.id)} title={k.id && k.n ? 'Select ' + k.id + ' in the Gantt' : undefined}
+              <div key={k.lbl} className={'card' + (k.id && k.n ? ' click' : '')} onClick={() => k.n && focus(ctx, k.id)} title={k.id && k.n ? tr('quality.select_in_the_gantt', { id: k.id }) : undefined}
                 style={{ display: 'flex', flexDirection: 'column', gap: 1, borderColor: k.tone === 'ok' ? '#B7CFC0' : k.tone === 'bad' ? '#EBB9AC' : undefined }}>
                 <span className="lbl">{k.lbl}</span><b style={{ fontSize: 18, color: TONE[k.tone] }}>{k.n}</b>
                 <span className="mono" style={{ fontSize: 9.5, color: '#5C6B60', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{k.note}</span>
@@ -134,27 +135,26 @@ export default function Quality({ ctx }) {
           {(model.history.length ? model.history : [{ hint: true }]).map((h, i) => (
             <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: i ? '0 14px 8px' : '2px 14px 8px', fontSize: 11, color: '#5C6B60' }}>
               {h.rev ? <><span className="res fail">{h.rev}</span><span><b style={{ color: '#B4451F' }}>{h.bold}</b>{h.rest}</span></> : null}
-              {h.hint ? <><div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 10, color: '#8A8264' }}>click a finding to select it in the Gantt ↗</span></> : null}
+              {h.hint ? <><div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 10, color: '#8A8264' }}>{tr('quality.click_a_finding_to_select_it_in_the')}</span></> : null}
             </div>
           ))}
         </div>
 
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', flexGrow: 1, minHeight: 0 }}>
           <div className="ph"><span className="lbl">{model.title}</span>
-            {c ? <span className="cap"><span style={{ color: '#2F6B4F' }}>{c.pass} pass</span> · <span style={{ color: '#9A6C12' }}>{c.warn} warn</span> · <span style={{ color: '#B4451F' }}>{c.fail} fail</span>{c['n/c'] ? <> · {c['n/c']} not computable</> : null}</span> : <span className="cap" style={{ color: '#B4451F' }}>not scored</span>}
+            {c ? <span className="cap"><span style={{ color: '#2F6B4F' }}>{tr('quality.pass_2', { pass: c.pass })}</span> · <span style={{ color: '#9A6C12' }}>{tr('quality.warn_2', { warn: c.warn })}</span> · <span style={{ color: '#B4451F' }}>{tr('quality.fail_2', { fail: c.fail })}</span>{c['n/c'] ? <>{' '}{tr('quality.not_computable_3', { v0: c['n/c'] })}</> : null}</span> : <span className="cap" style={{ color: '#B4451F' }}>{tr('quality.not_scored')}</span>}
             <div style={{ flexGrow: 1 }} />
-            <button className="btn ghost sm" type="button" onClick={printable} disabled={!c}>↓ Printable report</button>
-            <button className="btn ghost sm" type="button" onClick={excel} disabled={!c}>↓ Excel · one sheet per check</button>
-            <button className="btn ink sm" type="button" onClick={rerun}>Re-run</button>
+            <button className="btn ghost sm" type="button" onClick={printable} disabled={!c}>{tr('quality.printable_report')}</button>
+            <button className="btn ghost sm" type="button" onClick={excel} disabled={!c}>{tr('quality.excel_one_sheet_per_check')}</button>
+            <button className="btn ink sm" type="button" onClick={rerun}>{tr('quality.re_run')}</button>
           </div>
           {g.blocked ? (
             <div style={{ padding: '14px', fontSize: 12, color: '#5C6B60' }} data-testid="quality-blocked">
-              <b style={{ color: '#B4451F' }}>Not scored: circular logic.</b> {g.blocked.ids.join(' → ')} → {g.blocked.ids[0]}. No metric, diff or simulation runs on a looped network.
-            </div>
+              <b style={{ color: '#B4451F' }}>{tr('quality.not_scored_circular_logic')}</b>{' '}{tr('quality.no_metric_diff_or_simulation_runs_on_a', { v0: g.blocked.ids.join(' → '), v1: g.blocked.ids[0] })}</div>
           ) : <>
             <div className="mono" style={{ padding: '5px 14px', fontSize: 10.5, color: '#5C6B60', background: '#F6F0E2', borderBottom: '1px solid #EAE0CC' }}>{model.denomNote}</div>
             <div style={{ overflow: 'auto', minHeight: 0 }}>
-              <div className="tr h" style={{ gridTemplateColumns: COLS }}><span>#</span><span>Check</span><span className="n">Num</span><span className="n">Denom</span><span className="n">Value</span><span>Threshold</span><span>Counted over</span><span>Result</span></div>
+              <div className="tr h" style={{ gridTemplateColumns: COLS }}><span>#</span><span>{tr('quality.check')}</span><span className="n">{tr('quality.num')}</span><span className="n">{tr('quality.denom')}</span><span className="n">{tr('quality.value')}</span><span>{tr('quality.threshold')}</span><span>{tr('quality.counted_over')}</span><span>{tr('quality.result')}</span></div>
               {model.rows.map((r, i) => {
                 const isOpen = open === r.no && r.drill;
                 const last = i === model.rows.length - 1;
@@ -171,14 +171,14 @@ export default function Quality({ ctx }) {
                     </div>
                     {isOpen ? (
                       <div style={{ margin: '0 14px', border: '1px solid #EBB9AC', borderTop: 0, borderRadius: '0 0 8px 8px', background: '#FFFDF6' }} data-testid="dcma-drill">
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '5px 10px' }}><span className="lbl">Drill-down · {r.drill.length} {r.links ? 'link' : 'activit'}{r.links ? (r.drill.length === 1 ? '' : 's') : (r.drill.length === 1 ? 'y' : 'ies')}{r.key === 'fs' ? ' not FS' : ' = numerator'}</span><div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 10, color: '#8A8264' }}>sheet “{r.sheet}” · {r.drill.length} row{r.drill.length === 1 ? '' : 's'}</span></div>
-                        <div className="tr h" style={{ gridTemplateColumns: DCOLS, padding: '0 10px' }}><span>ID</span><span>Name</span><span>Calendar</span><span>EF</span><span>LF</span><span className="n">{r.valueHead || 'TF · own cal'}</span><span></span></div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '5px 10px' }}><span className="lbl">{tr('quality.drill_down_2', { length: r.drill.length, v1: r.links ? 'link' : 'activit', v2: r.links ? (r.drill.length === 1 ? '' : 's') : (r.drill.length === 1 ? 'y' : 'ies'), v3: r.key === 'fs' ? tr('quality.not_fs') : ' = numerator' })}</span><div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 10, color: '#8A8264' }}>{tr('quality.sheet_row', { sheet: r.sheet, length: r.drill.length, v2: r.drill.length === 1 ? '' : 's' })}</span></div>
+                        <div className="tr h" style={{ gridTemplateColumns: DCOLS, padding: '0 10px' }}><span>ID</span><span>{tr('quality.name')}</span><span>{tr('quality.calendar')}</span><span>EF</span><span>LF</span><span className="n">{r.valueHead || tr('quality.tf_own_cal')}</span><span></span></div>
                         <div style={{ maxHeight: 220, overflow: 'auto' }}>
                           {r.drill.map((x, j) => (
                             <div key={x.id + j} className="tr" style={{ gridTemplateColumns: DCOLS, padding: '0 10px', ...(j === r.drill.length - 1 ? { borderBottom: 0 } : null) }}>
                               <span className="m">{x.id}</span><span>{x.name}</span><span style={{ color: '#5C6B60' }}>{x.cal}</span><span className="m">{x.ef}</span><span className="m">{x.lf}</span>
                               <span className="n" style={{ color: '#B4451F' }}>{x.value}</span>
-                              <button type="button" className="lnk m" style={{ color: '#2F6B4F', textAlign: 'left' }} onClick={() => focus(ctx, x.id)}>Gantt ↗</button>
+                              <button type="button" className="lnk m" style={{ color: '#2F6B4F', textAlign: 'left' }} onClick={() => focus(ctx, x.id)}>{tr('quality.gantt')}</button>
                             </div>
                           ))}
                         </div>
@@ -194,10 +194,10 @@ export default function Quality({ ctx }) {
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-          <div className="ph"><span className="lbl">Thresholds</span><span className="cap">this project</span><div style={{ flexGrow: 1 }} />
+          <div className="ph"><span className="lbl">{tr('quality.thresholds')}</span><span className="cap">{tr('quality.this_project')}</span><div style={{ flexGrow: 1 }} />
             <span className="tag"><span className="dot" style={{ background: nOver ? '#D9482B' : '#2F6B4F' }} />{nOver ? nOver + ' override' + (nOver === 1 ? '' : 's') : 'defaults'}</span>
           </div>
-          <div className="tr h" style={{ gridTemplateColumns: 'minmax(0, 1fr) 56px 76px' }}><span>Check</span><span>Default</span><span>This project</span></div>
+          <div className="tr h" style={{ gridTemplateColumns: 'minmax(0, 1fr) 56px 76px' }}><span>{tr('quality.check')}</span><span>{tr('quality.default')}</span><span>{tr('quality.this_project_2')}</span></div>
           {THRESHOLD_ROWS.map((t, i) => {
             const isOver = model.thresholds[t.key] != null && model.thresholds[t.key] !== DEFAULT_THRESHOLDS[t.key];
             return (
@@ -212,18 +212,18 @@ export default function Quality({ ctx }) {
             {model.thrNote[0]}{model.thrNote[1] ? <span className={'res ' + model.thrNote[1]}>{model.thrNote[1]}</span> : null}
           </div>
           <div style={{ display: 'flex', gap: 6, padding: '0 14px 10px', background: '#F6F0E2' }}>
-            <button className="btn primary sm" type="button" onClick={save}>Save thresholds</button>
-            <button className="btn sm" type="button" onClick={reset}>Reset to default</button>
+            <button className="btn primary sm" type="button" onClick={save}>{tr('quality.save_thresholds')}</button>
+            <button className="btn sm" type="button" onClick={reset}>{tr('quality.reset_to_default')}</button>
           </div>
         </div>
 
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', flexGrow: 1, minHeight: 0 }}>
-          <div className="ph"><span className="lbl">Constraint mapping</span><span className="cap">{model.cmapCap}</span><div style={{ flexGrow: 1 }} /></div>
-          <div className="tr h" style={{ gridTemplateColumns: 'minmax(0, 1fr) 50px 40px' }}><span>P6 constraint</span><span>Class</span><span className="n">In file</span></div>
+          <div className="ph"><span className="lbl">{tr('quality.constraint_mapping')}</span><span className="cap">{model.cmapCap}</span><div style={{ flexGrow: 1 }} /></div>
+          <div className="tr h" style={{ gridTemplateColumns: 'minmax(0, 1fr) 50px 40px' }}><span>{tr('quality.p6_constraint')}</span><span>{tr('quality.class')}</span><span className="n">{tr('quality.in_file')}</span></div>
           {model.cmap.map((r, i) => (
             <div key={i} className="tr" style={{ gridTemplateColumns: 'minmax(0, 1fr) 50px 40px', ...(r.hi ? { background: '#F4E3DA' } : null), ...(i === model.cmap.length - 1 ? { borderBottom: 0 } : null) }}>
               <span>{r.label}</span>
-              {r.cls === 'hard' ? <b className="m" style={{ color: '#B4451F' }}>hard</b> : <span className="m" style={{ color: '#2F6B4F' }}>soft</span>}
+              {r.cls === 'hard' ? <b className="m" style={{ color: '#B4451F' }}>{tr('quality.hard')}</b> : <span className="m" style={{ color: '#2F6B4F' }}>{tr('quality.soft')}</span>}
               <span className="n">{r.n}</span>
             </div>
           ))}

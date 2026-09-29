@@ -3,6 +3,7 @@ import { solveCPM, wdBetween } from '../../../engine/engine.js';
 import { demoInputs } from '../../../analysis/timecost/demo.js';
 import { saveInputs, emptyInputs, readTemplate, applyTemplate, priceProject } from '../../../analysis/timecost/costs.js';
 import { baseOf, inputsFor, idxDate, dateIdx, isoDate } from '../../../analysis/timecost/model.js';
+import { tr } from '../../../i18n/index.js';
 
 // Projects · Setup, contract + money half (Setup.dc.html sections B, C, D and the demo banner). F42.
 // Values live in the costs sidecar per project + revision; every save writes audit rows (field, old, new, role, time).
@@ -12,7 +13,7 @@ export function SetInSetup({ ctx, field, label }) {
   return (
     <button type="button" className="mono" data-testid="set-in-setup" onClick={() => { ctx.setAn('timecost', { focus: field }); ctx.go('projects', 'setup'); }}
       style={{ border: 0, background: 'none', padding: 0, cursor: 'pointer', color: '#9A6E12', fontSize: 'inherit', textDecoration: 'underline dotted' }}>
-      ‹{label || 'set in project setup'}›
+      ‹{label || tr('timecost.set_in_project_setup')}›
     </button>
   );
 }
@@ -45,7 +46,7 @@ export default function SetupMoney({ ctx }) {
   const price = useMemo(() => (cpm.ok ? priceProject(base.project, cpm, draft, null) : null), [base.project, cpm, draft]);
   const edit = (fn) => { setDraft(d => fn(structuredClone(d))); setDirty(true); };
   const demoVals = draft.demo;
-  const tagCell = (v) => <span><span className="cite">{demoVals ? 'demo value' : v == null ? 'empty' : 'entered'}</span></span>;
+  const tagCell = (v) => <span><span className="cite">{demoVals ? tr('timecost.demo_value') : v == null ? 'empty' : 'entered'}</span></span>;
 
   const getMoney = (f) => (f.startsWith('sec:') ? draft.money.sectional?.[f.slice(4)] : draft.money[f]);
   const setMoney = (f, s) => edit(d => {
@@ -56,7 +57,7 @@ export default function SetupMoney({ ctx }) {
   const save = () => {
     const saved = saveInputs(base.projectId, base.rev, { ...draft, reviewed: role === 'Contract engineer' ? { by: role, when: new Date().toISOString().slice(0, 16) } : draft.reviewed }, { role, note });
     setDraft(saved); setDirty(false); setNote(null);
-    ctx.toast && ctx.toast('Setup saved · ' + (saved.audit.length - (draft.audit || []).length) + ' audit rows');
+    ctx.toast && ctx.toast(tr('timecost.setup_saved_audit_rows', { v0: saved.audit.length - (draft.audit || []).length }));
   };
   const onFile = async (e) => {
     const f = e.target.files && e.target.files[0]; e.target.value = '';
@@ -65,9 +66,9 @@ export default function SetupMoney({ ctx }) {
       const r = applyTemplate(draft, readTemplate(new Uint8Array(await f.arrayBuffer())), base.project);
       const n = r.counts;
       setDraft({ ...r.inputs, demo: false }); setDirty(true);
-      setNote('Imported cost template · ' + n.Rates + ' rates · ' + n.Spreads + ' spreads · ' + n.LumpSums + ' lump sums · ' + n.WBSEstimate + ' WBS rows · ' + n.Crash_Options + ' crash options');
-      ctx.toast && ctx.toast(r.errors.length ? r.errors.length + ' template rows refused: ' + r.errors[0] : 'Cost template read · review and Save');
-    } catch (err) { ctx.toast && ctx.toast('Not a cost template: ' + err.message); }
+      setNote(tr('timecost.imported_cost_template_rates_spreads', { Rates: n.Rates, Spreads: n.Spreads, LumpSums: n.LumpSums, WBSEstimate: n.WBSEstimate, Crash_Options: n.Crash_Options }));
+      ctx.toast && ctx.toast(r.errors.length ? tr('timecost.template_rows_refused', { length: r.errors.length, v1: r.errors[0] }) : tr('timecost.cost_template_read_review_and_save'));
+    } catch (err) { ctx.toast && ctx.toast(tr('timecost.not_a_cost_template', { message: err.message })); }
   };
   const fileRef = useRef(null);
 
@@ -78,7 +79,7 @@ export default function SetupMoney({ ctx }) {
   if (main && main.act && cpm.ok && cpm.F[main.act] != null) {
     const F = cpm.F[main.act], ld = dateIdx(base.day0, main.ldDate) + 1;
     const late = F > ld ? wdBetween(defCal, ld, F) : -wdBetween(defCal, F, ld);
-    foot = <span>{base.rev} deterministic {main.id} <b className="mono" style={{ fontSize: 11, color: 'var(--text)' }}>{idxDate(base.day0, F, { finish: true })}</b> · {late > 0 ? late + ' wd past' : late === 0 ? 'on' : -late + ' wd before'} the LD date</span>;
+    foot = <span>{tr('timecost.deterministic', { rev: base.rev, id: main.id })}{' '}<b className="mono" style={{ fontSize: 11, color: 'var(--text)' }}>{idxDate(base.day0, F, { finish: true })}</b>{' '}{tr('timecost.the_ld_date', { v0: late > 0 ? tr('timecost.wd_past', { late }) : late === 0 ? 'on' : tr('timecost.wd_before', { v0: -late }) })}</span>;
   }
 
   const pct = draft.crashLimitPct ?? 20;
@@ -88,52 +89,52 @@ export default function SetupMoney({ ctx }) {
   return (
     <div className="an" style={{ gap: 10, minHeight: 0, overflow: 'auto', display: 'contents' }} data-testid="setup-money">
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 8px 7px 14px', border: '1px dashed ' + (base.demo ? '#D9482B' : 'var(--line-2)'), borderRadius: 10, background: base.demo ? '#FBEFE9' : 'var(--card)', flex: 'none', flexWrap: 'wrap', gridArea: 'banner' }}>
-        <span className="mono" style={{ fontSize: 10, fontWeight: 600, letterSpacing: '.08em', color: base.demo ? '#B4451F' : 'var(--muted)' }}>{base.demo ? 'DEMO PROJECT' : 'PROJECT SETUP'}</span>
-        <span style={{ fontSize: 12, color: base.demo ? '#5C3A2E' : 'var(--muted)' }}>{base.demo ? <>Sample values generated by SchedMate. Real projects start empty and show <b className="mono" style={{ fontSize: 11 }}>‹set in project setup›</b></> : <>{base.projectId} · {base.rev}{draft.inherited ? ' · inputs carried from ' + draft.inherited : ''}</>}</span>
+        <span className="mono" style={{ fontSize: 10, fontWeight: 600, letterSpacing: '.08em', color: base.demo ? '#B4451F' : 'var(--muted)' }}>{base.demo ? tr('timecost.demo_project') : tr('timecost.project_setup')}</span>
+        <span style={{ fontSize: 12, color: base.demo ? '#5C3A2E' : 'var(--muted)' }}>{base.demo ? <>{tr('timecost.sample_values_generated_by_schedmate')}{' '}<b className="mono" style={{ fontSize: 11 }}>{tr('timecost.set_in_project_setup_2')}</b></> : <>{base.projectId} · {base.rev}{draft.inherited ? tr('timecost.inputs_carried_from', { inherited: draft.inherited }) : ''}</>}</span>
         <div style={{ flexGrow: 1 }} />
         {base.demo
-          ? <button className="btn ghost sm" type="button" onClick={() => { setDraft({ ...demoInputs(), audit: draft.audit }); setDirty(true); setNote('Reset to demo values'); }}>Reset to demo values</button>
-          : <button className="btn ghost sm" type="button" onClick={() => { setDraft({ ...emptyInputs(), audit: draft.audit }); setDirty(true); setNote('Cleared all inputs'); }}>Clear</button>}
+          ? <button className="btn ghost sm" type="button" onClick={() => { setDraft({ ...demoInputs(), audit: draft.audit }); setDirty(true); setNote(tr('timecost.reset_to_demo_values')); }}>{tr('timecost.reset_to_demo_values')}</button>
+          : <button className="btn ghost sm" type="button" onClick={() => { setDraft({ ...emptyInputs(), audit: draft.audit }); setDirty(true); setNote(tr('timecost.cleared_all_inputs')); }}>{tr('timecost.clear')}</button>}
         <button className="btn sm" type="button" onClick={() => {
           const reg = ctx.an.forensics && ctx.an.forensics.register;
-          if (reg && reg.length) { edit(d => { d.contract = reg; return d; }); setNote('Imported ' + reg.map(r => r.id).join(' · ') + ' from the contract register'); }
-          else if (base.demo) { edit(d => { d.contract = demoInputs().contract; return d; }); setNote('Imported M040 · M050 · M060 · EoT +4 wd'); }
-          else ctx.toast && ctx.toast('The contract register has no rows yet · add them in Forensics · EoT register');
-        }}>⤓ Import from contract register</button>
-        <button className="btn sm" type="button" onClick={() => fileRef.current && fileRef.current.click()} data-testid="tc-import-template">⤓ Cost template</button>
+          if (reg && reg.length) { edit(d => { d.contract = reg; return d; }); setNote(tr('timecost.imported_from_the_contract_register', { v0: reg.map(r => r.id).join(' · ') })); }
+          else if (base.demo) { edit(d => { d.contract = demoInputs().contract; return d; }); setNote(tr('timecost.imported_m040_m050_m060_eot_4_wd')); }
+          else ctx.toast && ctx.toast(tr('timecost.the_contract_register_has_no_rows_yet'));
+        }}>{tr('timecost.import_from_contract_register')}</button>
+        <button className="btn sm" type="button" onClick={() => fileRef.current && fileRef.current.click()} data-testid="tc-import-template">{tr('timecost.cost_template')}</button>
         <input ref={fileRef} type="file" accept=".xlsx" style={{ display: 'none' }} onChange={onFile} />
-        <button className="btn primary sm" type="button" onClick={save} disabled={!dirty} data-testid="tc-save">Save</button>
+        <button className="btn primary sm" type="button" onClick={save} disabled={!dirty} data-testid="tc-save">{tr('timecost.save')}</button>
       </div>
 
       <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', flex: 'none', gridArea: 'b' }}>
-        <div className="ph"><span className="lbl">B · Contract dates</span><span className="cap">from the Contract/EoT register · read-only here</span><div style={{ flexGrow: 1 }} /><span className="cite">register · {base.rev}</span></div>
-        <div className="tr h" style={{ gridTemplateColumns: CROW }}><span>ID</span><span>Milestone</span><span>Contract date</span><span>EoT</span><span>LD date</span><span>Note</span></div>
-        {(draft.contract || []).length === 0 && <div className="tr" style={{ gridTemplateColumns: '1fr', borderBottom: 0 }}><span className="cap">No contract dates · import them from the contract register</span></div>}
+        <div className="ph"><span className="lbl">{tr('timecost.b_contract_dates')}</span><span className="cap">{tr('timecost.from_the_contract_eot_register_read')}</span><div style={{ flexGrow: 1 }} /><span className="cite">{tr('timecost.register', { rev: base.rev })}</span></div>
+        <div className="tr h" style={{ gridTemplateColumns: CROW }}><span>ID</span><span>{tr('timecost.milestone')}</span><span>{tr('timecost.contract_date_2')}</span><span>EoT</span><span>{tr('timecost.ld_date')}</span><span>{tr('timecost.note')}</span></div>
+        {(draft.contract || []).length === 0 && <div className="tr" style={{ gridTemplateColumns: '1fr', borderBottom: 0 }}><span className="cap">{tr('timecost.no_contract_dates_import_them_from_the')}</span></div>}
         {(draft.contract || []).map((c, i, arr) => (
           <div key={c.id} className="tr" style={{ gridTemplateColumns: CROW, borderBottom: i === arr.length - 1 ? 0 : undefined }}>
             <span className="m">{c.id}</span>
             {c.main ? <b style={{ fontSize: 11.5 }}>{c.name}</b> : <span>{c.name}</span>}
             <span className="m" style={c.contractDate ? null : { color: '#8A8264' }}>{c.contractDate ? isoDate(c.contractDate) + ' 17:00' : 'n/a'}</span>
-            {c.timeBarred ? <span><span className="res fail">time-barred</span></span>
-              : <span className="m" style={{ color: c.eotWd ? '#2F6B4F' : '#8A8264' }}>{c.eotWd ? '+' + c.eotWd + ' wd awarded' : 'none'}</span>}
+            {c.timeBarred ? <span><span className="res fail">{tr('timecost.time_barred')}</span></span>
+              : <span className="m" style={{ color: c.eotWd ? '#2F6B4F' : '#8A8264' }}>{c.eotWd ? tr('timecost.wd_awarded', { eotWd: c.eotWd }) : 'none'}</span>}
             {c.main ? <b className="m" style={{ color: '#B4451F' }}>{isoDate(c.ldDate)} 17:00</b>
-              : <span className="m" style={c.ldDate ? null : { color: '#8A8264' }}>{c.ldDate ? isoDate(c.ldDate) + ' 17:00' : 'no change'}</span>}
+              : <span className="m" style={c.ldDate ? null : { color: '#8A8264' }}>{c.ldDate ? isoDate(c.ldDate) + ' 17:00' : tr('timecost.no_change')}</span>}
             <span>{c.note}</span>
           </div>
         ))}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 14px 8px', borderTop: '1px solid #EAE0CC', background: '#F6F0E2', fontSize: 11, color: '#5C6B60' }}>
-          {foot || <span>No main milestone linked to an activity</span>}<div style={{ flexGrow: 1 }} /><span className="cap">Risk, Time–Cost and Forensics read these dates</span>
+          {foot || <span>{tr('timecost.no_main_milestone_linked_to_an_activity')}</span>}<div style={{ flexGrow: 1 }} /><span className="cap">{tr('timecost.risk_time_cost_and_forensics_read_these')}</span>
         </div>
       </div>
 
       <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', flex: 'none', gridArea: 'c' }}>
-        <div className="ph"><span className="lbl">C · Money inputs</span><span className="cap">set in Project setup by the planner / contract engineer · demo value on demo projects</span><div style={{ flexGrow: 1 }} />
-          {demoVals ? <span className="tag"><span className="dot" style={{ background: '#8A8264' }} />all demo values</span>
-            : cov && <span className={'tag ' + (cov.state === 'full' ? 'ok' : cov.state === 'partial' ? 'warn' : 'bad')} data-testid="tc-coverage"><span className="dot" />{cov.state === 'none' ? 'no cost' : cov.state} · driving path {cov.priced}/{cov.of}</span>}
+        <div className="ph"><span className="lbl">{tr('timecost.c_money_inputs')}</span><span className="cap">{tr('timecost.set_in_project_setup_by_the_planner')}</span><div style={{ flexGrow: 1 }} />
+          {demoVals ? <span className="tag"><span className="dot" style={{ background: '#8A8264' }} />{tr('timecost.all_demo_values')}</span>
+            : cov && <span className={'tag ' + (cov.state === 'full' ? 'ok' : cov.state === 'partial' ? 'warn' : 'bad')} data-testid="tc-coverage"><span className="dot" />{tr('timecost.driving_path', { v0: cov.state === 'none' ? tr('timecost.no_cost') : cov.state, priced: cov.priced, of: cov.of })}</span>}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 420px) minmax(0, 1fr)' }}>
           <div style={{ display: 'flex', flexDirection: 'column', borderRight: '1px solid #EAE0CC' }}>
-            <div className="tr h" style={{ gridTemplateColumns: ROW }}><span>Input</span><span>Value (k)</span><span>Tag</span></div>
+            <div className="tr h" style={{ gridTemplateColumns: ROW }}><span>{tr('timecost.input')}</span><span>{tr('timecost.value_k')}</span><span>{tr('timecost.tag')}</span></div>
             {MONEY.map(([f, label, ph]) => (
               <div key={f} className="tr" style={{ gridTemplateColumns: ROW }}>
                 <span>{label}</span>
@@ -141,27 +142,27 @@ export default function SetupMoney({ ctx }) {
                 {tagCell(getMoney(f))}
               </div>
             ))}
-            <div className="tr" style={{ gridTemplateColumns: ROW }}><span>Indirect end milestone</span>
+            <div className="tr" style={{ gridTemplateColumns: ROW }}><span>{tr('timecost.indirect_end_milestone')}</span>
               <span><select id="tc-f-indirectEndMilestone" style={inp} value={draft.indirectEndMilestone || ''} onChange={e => edit(d => { d.indirectEndMilestone = e.target.value || null; d.demo = false; return d; })}>
-                <option value="">‹indirect end milestone›</option>
+                <option value="">{tr('timecost.indirect_end_milestone_2')}</option>
                 {base.project.activities.filter(a => a.dur === 0 || (draft.contract || []).some(c => c.act === a.id)).map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}
               </select></span>{tagCell(draft.indirectEndMilestone)}</div>
-            <div style={{ padding: '9px 14px 4px', display: 'flex', alignItems: 'center', gap: 8 }}><span className="lbl">Indirect cost split</span><div style={{ flexGrow: 1 }} />
+            <div style={{ padding: '9px 14px 4px', display: 'flex', alignItems: 'center', gap: 8 }}><span className="lbl">{tr('timecost.indirect_cost_split')}</span><div style={{ flexGrow: 1 }} />
               <input id="tc-f-tdShare" type="number" min="0" max="100" style={{ ...inp, width: 54 }} value={draft.money.tdShare == null ? '' : Math.round(draft.money.tdShare * 100)} placeholder="%" onChange={e => edit(d => { const v = numOrNull(e.target.value); d.money.tdShare = v == null ? null : Math.min(100, Math.max(0, v)) / 100; d.demo = false; return d; })} />
-              <span className="cite">{demoVals ? 'demo value' : 'entered'}</span></div>
+              <span className="cite">{demoVals ? tr('timecost.demo_value') : 'entered'}</span></div>
             {draft.money.tdShare != null ? (
               <div style={{ display: 'flex', height: 18, margin: '0 14px', borderRadius: 4, overflow: 'hidden', fontFamily: "'IBM Plex Mono', monospace", fontSize: 9.5 }}>
-                <div style={{ width: draft.money.tdShare * 100 + '%', background: '#14332C', color: '#F2EBDD', display: 'flex', alignItems: 'center', paddingLeft: 7, whiteSpace: 'nowrap' }}>time-dependent {Math.round(draft.money.tdShare * 100)}%</div>
-                <div style={{ flexGrow: 1, background: '#EFE6D4', color: '#5C6B60', display: 'flex', alignItems: 'center', paddingLeft: 7, border: '1px solid #E0D6C2', whiteSpace: 'nowrap' }}>fixed {100 - Math.round(draft.money.tdShare * 100)}%</div>
-              </div>) : <div className="cap mono" style={{ margin: '0 14px', fontSize: 10.5 }}>‹set in project setup›</div>}
-            <div style={{ padding: '5px 14px 8px', fontSize: 10.5, color: '#8A8264' }}>Time-dependent cost scales with each day of prolongation; fixed cost does not.</div>
+                <div style={{ width: draft.money.tdShare * 100 + '%', background: '#14332C', color: '#F2EBDD', display: 'flex', alignItems: 'center', paddingLeft: 7, whiteSpace: 'nowrap' }}>{tr('timecost.time_dependent', { v0: Math.round(draft.money.tdShare * 100) })}</div>
+                <div style={{ flexGrow: 1, background: '#EFE6D4', color: '#5C6B60', display: 'flex', alignItems: 'center', paddingLeft: 7, border: '1px solid #E0D6C2', whiteSpace: 'nowrap' }}>{tr('timecost.fixed', { v0: 100 - Math.round(draft.money.tdShare * 100) })}</div>
+              </div>) : <div className="cap mono" style={{ margin: '0 14px', fontSize: 10.5 }}>{tr('timecost.set_in_project_setup_2')}</div>}
+            <div style={{ padding: '5px 14px 8px', fontSize: 10.5, color: '#8A8264' }}>{tr('timecost.time_dependent_cost_scales_with_each')}</div>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 14px', borderBottom: '1px solid #E0D6C2' }}><span className="lbl">Crash limit</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 14px', borderBottom: '1px solid #E0D6C2' }}><span className="lbl">{tr('timecost.crash_limit')}</span>
               <input id="tc-f-crashLimitPct" type="number" min="0" max="100" style={{ ...inp, width: 54 }} value={pct} onChange={e => edit(d => { d.crashLimitPct = numOrNull(e.target.value) ?? 0; d.demo = false; return d; })} />
-              <span className="cap">% of remaining duration · remaining activities at {base.rev}</span></div>
-            <div className="tr h" style={{ gridTemplateColumns: SROW }}><span>ID</span><span>Activity</span><span className="n">Rem.</span><span className="n">Crash max</span><span>Cost slope / day</span></div>
+              <span className="cap">{tr('timecost.of_remaining_duration_remaining', { rev: base.rev })}</span></div>
+            <div className="tr h" style={{ gridTemplateColumns: SROW }}><span>ID</span><span>{tr('timecost.activity')}</span><span className="n">{tr('timecost.rem')}</span><span className="n">{tr('timecost.crash_max')}</span><span>{tr('timecost.cost_slope_day')}</span></div>
             <div style={{ maxHeight: 260, overflow: 'auto' }}>
               {remaining.map(a => {
                 const rem = a.status === 'Active' ? a.remain : a.dur, max = Math.floor(rem * pct / 100 + 1e-9), s = draft.activities?.[a.id]?.slope;
@@ -169,31 +170,31 @@ export default function SetupMoney({ ctx }) {
                   <div key={a.id} className="tr" style={{ gridTemplateColumns: SROW }}>
                     <span className="m">{a.id}</span><span>{a.name}</span><span className="n">{rem}d</span>
                     <span className="n" style={max ? null : { color: '#8A8264' }}>{max ? max + 'd' : 'none'}</span>
-                    <span><input style={inp} type="number" step="0.1" placeholder={max ? '‹slope ' + a.id + '›' : 'not crashable'} disabled={!max} value={s ?? ''}
+                    <span><input style={inp} type="number" step="0.1" placeholder={max ? tr('timecost.slope_2', { id: a.id }) : tr('timecost.not_crashable')} disabled={!max} value={s ?? ''}
                       onChange={e => edit(d => { d.activities = d.activities || {}; d.activities[a.id] = { ...(d.activities[a.id] || {}), slope: numOrNull(e.target.value) }; d.demo = false; return d; })} /></span>
                   </div>);
               })}
             </div>
-            <div style={{ padding: '6px 14px 8px', fontSize: 10.5, color: '#8A8264' }}>Only remaining activities are candidates; completed work is never offered. Crash max in whole working days.{(draft.crashOptions || []).length ? ' ' + draft.crashOptions.length + ' crash options from the template override the slope.' : ''}</div>
+            <div style={{ padding: '6px 14px 8px', fontSize: 10.5, color: '#8A8264' }}>{tr('timecost.only_remaining_activities_are', { v0: (draft.crashOptions || []).length ? tr('timecost.crash_options_from_the_template', { length: draft.crashOptions.length }) : '' })}</div>
           </div>
         </div>
       </div>
 
       <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', flex: 'none', gridArea: 'd' }}>
-        <div className="ph"><span className="lbl">D · Who and when</span><div style={{ flexGrow: 1 }} />
+        <div className="ph"><span className="lbl">{tr('timecost.d_who_and_when')}</span><div style={{ flexGrow: 1 }} />
           <div className="seg">{['Planner', 'Contract engineer'].map(r => <button key={r} type="button" className={'pill' + (role === r ? ' on' : '')} onClick={() => setRole(r)}>{r}</button>)}</div>
-          {draft.reviewed ? <span className="tag ok"><span className="dot" />reviewed</span> : <span className="tag warn"><span className="dot" />not reviewed</span>}
+          {draft.reviewed ? <span className="tag ok"><span className="dot" />{tr('timecost.reviewed')}</span> : <span className="tag warn"><span className="dot" />{tr('timecost.not_reviewed')}</span>}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr', rowGap: 5, padding: '9px 14px 8px', fontSize: 11.5 }}>
-          <span className="lbl">Entered by</span><b>{draft.entered?.by || '—'}</b>
-          <span className="lbl">Reviewed by</span><b>{draft.reviewed?.by || '—'}</b>
-          <span className="lbl">Last change</span><span className="mono" style={{ fontSize: 11 }}>{fmtWhen(draft.audit?.[0]?.when)}</span>
+          <span className="lbl">{tr('timecost.entered_by')}</span><b>{draft.entered?.by || '—'}</b>
+          <span className="lbl">{tr('timecost.reviewed_by')}</span><b>{draft.reviewed?.by || '—'}</b>
+          <span className="lbl">{tr('timecost.last_change')}</span><span className="mono" style={{ fontSize: 11 }}>{fmtWhen(draft.audit?.[0]?.when)}</span>
         </div>
-        <div className="tr h" style={{ gridTemplateColumns: '104px 104px minmax(0, 1fr)' }}><span>When</span><span>Role</span><span>Change</span></div>
+        <div className="tr h" style={{ gridTemplateColumns: '104px 104px minmax(0, 1fr)' }}><span>{tr('timecost.when')}</span><span>{tr('timecost.role')}</span><span>{tr('timecost.change')}</span></div>
         <div style={{ maxHeight: 150, overflow: 'auto' }}>
-          {(draft.audit || []).map((r, i) => <div key={i} className="tr" style={{ gridTemplateColumns: '104px 104px minmax(0, 1fr)' }}><span className="m">{fmtWhen(r.when)}</span><span>{r.role === 'Contract engineer' ? 'Contract eng.' : r.role}</span><span title={r.text}>{r.text}</span></div>)}
+          {(draft.audit || []).map((r, i) => <div key={i} className="tr" style={{ gridTemplateColumns: '104px 104px minmax(0, 1fr)' }}><span className="m">{fmtWhen(r.when)}</span><span>{r.role === 'Contract engineer' ? tr('timecost.contract_eng') : r.role}</span><span title={r.text}>{r.text}</span></div>)}
         </div>
-        <div style={{ padding: '6px 14px 8px', fontSize: 11, color: '#8A8264' }}>{dirty ? 'Unsaved changes · Save writes one audit line per changed field as ' + role + '.' : 'Every save writes one audit line: field, old value, new value, role, time.'}</div>
+        <div style={{ padding: '6px 14px 8px', fontSize: 11, color: '#8A8264' }}>{dirty ? tr('timecost.unsaved_changes_save_writes_one_audit', { role }) : tr('timecost.every_save_writes_one_audit_line_field')}</div>
       </div>
     </div>
   );

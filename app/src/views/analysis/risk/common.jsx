@@ -2,6 +2,7 @@ import React from 'react';
 import { simulate } from '../../../analysis/risk/mc.js';
 import { DEMO_REGISTER, DEMO_ACT_MAP, DEMO_RUN } from '../../../analysis/risk/demo.js';
 import { convergence } from '../../../analysis/risk/sensitivity.js';
+import { tr } from '../../../i18n/index.js';
 
 // Artboard classes the shared .an block does not carry (Risk / Exposure / CostRisk boards), scoped to .rk.
 const CSS = `
@@ -105,12 +106,12 @@ function portable(p) {
 }
 export function startRun(ctx, mode) {
   const st = riskState(ctx);
-  if (!ctx.project) { ctx.toast('Open a project to run the simulation'); return; }
+  if (!ctx.project) { ctx.toast(tr('risk.open_a_project_to_run_the_simulation')); return; }
   const cfg = buildCfg(st, mode);
   const month0 = dayDate(ctx.startDate, 0).getUTCMonth();
   if (cfg.weather) cfg.weather = { ...cfg.weather, day0Month: month0 };
   const opts = { iterations: st.iterations, seed: st.seed, rc: st.rc };
-  const stamp = { iterations: st.iterations, seed: st.seed, mode, rc: st.rc, parity: ctx.parity.state, rev: ctx.meta.rev, at: new Date().toISOString(), weatherRefused: st.weather && !st.weather.monthly ? 'no hindcast dataset' : (!st.weather ? 'no hindcast dataset' : null), contract: st.contract, costDemo: !!(st.cost && st.cost.demoValue) };
+  const stamp = { iterations: st.iterations, seed: st.seed, mode, rc: st.rc, parity: ctx.parity.state, rev: ctx.meta.rev, at: new Date().toISOString(), weatherRefused: st.weather && !st.weather.monthly ? tr('risk.no_hindcast_dataset') : (!st.weather ? tr('risk.no_hindcast_dataset') : null), contract: st.contract, costDemo: !!(st.cost && st.cost.demoValue) };
   const key = mode === 'post' ? 'resultPost' : 'result';
   // keep the analyst data that produced the run, so demo defaults become explicit state
   const keep = { inputs: st.inputs, register: st.register, weather: st.weather, contract: st.contract, cost: st.cost };
@@ -122,7 +123,7 @@ export function startRun(ctx, mode) {
   worker.onmessage = (e) => {
     const m = e.data;
     if (m.type === 'progress') ctx.setAn('risk', { running: { done: m.done, total: m.total, mode } });
-    else { worker.terminate(); worker = null; if (m.type === 'done') finish(m.result); else { ctx.setAn('risk', { running: null }); ctx.toast('Simulation failed: ' + m.error); } }
+    else { worker.terminate(); worker = null; if (m.type === 'done') finish(m.result); else { ctx.setAn('risk', { running: null }); ctx.toast(tr('risk.simulation_failed', { error: m.error })); } }
   };
   worker.postMessage({ project: portable(ctx.project), cfg, opts });
 }
@@ -159,27 +160,27 @@ export function RunBar({ ctx, note, children, showConv = true, runLabel = 'Re-ru
   return (
     <div style={{ padding: '10px 14px 0px 14px' }}>
       <div className="panel" style={{ display: 'flex', alignItems: 'center', gap: 14, height: 44, padding: '0px 10px 0px 14px' }} data-testid="risk-runbar">
-        <span className="lbl">Run</span>
-        <span className="mono" style={{ fontSize: 11.5, color: '#3E4B41' }}>iterations <input className="mono" aria-label="iterations" value={st.iterations} onChange={e => set({ iterations: Math.max(100, Math.min(100000, +e.target.value || 0)) })} style={{ width: 58, border: 0, background: 'transparent', fontWeight: 700, fontSize: 11.5, color: '#16261F', padding: 0 }} /></span>
-        <span className="mono" style={{ fontSize: 11.5, color: '#3E4B41' }}>seed <input className="mono" aria-label="seed" value={st.seed} onChange={e => set({ seed: +e.target.value || 0 })} style={{ width: 34, border: 0, background: 'transparent', fontWeight: 700, fontSize: 11.5, color: '#16261F', padding: 0 }} /></span>
+        <span className="lbl">{tr('risk.run')}</span>
+        <span className="mono" style={{ fontSize: 11.5, color: '#3E4B41' }}>{tr('risk.iterations')}{' '}<input className="mono" aria-label={tr('risk.iterations')} value={st.iterations} onChange={e => set({ iterations: Math.max(100, Math.min(100000, +e.target.value || 0)) })} style={{ width: 58, border: 0, background: 'transparent', fontWeight: 700, fontSize: 11.5, color: '#16261F', padding: 0 }} /></span>
+        <span className="mono" style={{ fontSize: 11.5, color: '#3E4B41' }}>{tr('risk.seed')}{' '}<input className="mono" aria-label={tr('risk.seed')} value={st.seed} onChange={e => set({ seed: +e.target.value || 0 })} style={{ width: 34, border: 0, background: 'transparent', fontWeight: 700, fontSize: 11.5, color: '#16261F', padding: 0 }} /></span>
         <div style={{ width: 1, height: 22, background: '#E0D6C2' }} />
-        <span className="mono" style={{ fontSize: 10.5, color: '#8A8264' }}>{note || 'CPM on native calendars · whole working days'}</span>
+        <span className="mono" style={{ fontSize: 10.5, color: '#8A8264' }}>{note || tr('risk.cpm_on_native_calendars_whole_working')}</span>
         {showConv ? <>
           <div style={{ width: 1, height: 22, background: '#E0D6C2' }} />
-          <span className="lbl">Convergence</span>
+          <span className="lbl">{tr('risk.convergence')}</span>
           <svg width="64" height="20" viewBox="0 0 64 20" style={{ display: 'block' }}><polyline points={poly} fill="none" stroke="#2F6B4F" strokeWidth="1.4" /><line x1="0" y1="10" x2="64" y2="10" stroke="#B7CFC0" strokeDasharray="2 2" /></svg>
-          <span className="mono" style={{ fontSize: 10.5, color: '#3E4B41' }}>{demoView ? `P80 ±${DEMO_RUN.delta} wd · last ${DEMO_RUN.window.toLocaleString('en-GB')}` : conv ? `P80 ±${conv.delta} wd · last ${conv.window.toLocaleString('en-GB')}` : 'no run yet'}</span>
-          {demoView || (conv && conv.converged) ? <span className="tag ok sm"><span className="dot" />converged</span> : conv ? <span className="tag warn sm"><span className="dot" />not converged</span> : null}
+          <span className="mono" style={{ fontSize: 10.5, color: '#3E4B41' }}>{demoView ? tr('risk.p80_wd_last', { delta: DEMO_RUN.delta, v1: DEMO_RUN.window.toLocaleString('en-GB') }) : conv ? tr('risk.p80_wd_last', { delta: conv.delta, v1: conv.window.toLocaleString('en-GB') }) : tr('risk.no_run_yet')}</span>
+          {demoView || (conv && conv.converged) ? <span className="tag ok sm"><span className="dot" />{tr('risk.converged')}</span> : conv ? <span className="tag warn sm"><span className="dot" />{tr('risk.not_converged')}</span> : null}
         </> : null}
         {children}
-        {noParity ? <span className="tag warn sm" data-testid="risk-parity-warn"><span className="dot" />parity not passed</span> : null}
+        {noParity ? <span className="tag warn sm" data-testid="risk-parity-warn"><span className="dot" />{tr('risk.parity_not_passed')}</span> : null}
         <div style={{ flexGrow: 1 }} />
-        <div className="seg cream"><button type="button" className={st.mode === 'pre' ? 'on' : ''} onClick={() => set({ mode: 'pre' })}>Pre-mitigation</button><button type="button" className={st.mode === 'post' ? 'on' : ''} onClick={() => set({ mode: 'post' })}>Post</button></div>
+        <div className="seg cream"><button type="button" className={st.mode === 'pre' ? 'on' : ''} onClick={() => set({ mode: 'pre' })}>{tr('risk.pre_mitigation')}</button><button type="button" className={st.mode === 'post' ? 'on' : ''} onClick={() => set({ mode: 'post' })}>{tr('risk.post')}</button></div>
         {running ? <>
           <span className="mono" style={{ fontSize: 10.5, color: '#3E4B41' }} data-testid="risk-progress">{running.done.toLocaleString('en-GB')} / {running.total.toLocaleString('en-GB')}</span>
-          <button className="btn cream sm" type="button" onClick={() => cancelRun(ctx)}>Cancel</button>
-        </> : <button className="btn ink sm" type="button" data-testid="risk-run" onClick={() => startRun(ctx, st.mode)} title={noParity ? 'Runs with a visible "parity not passed" warning' : ''}>{runLabel}</button>}
-        <button className="btn cream ghost sm" type="button" onClick={() => exportResult(ctx, res)}>⤓ Export</button>
+          <button className="btn cream sm" type="button" onClick={() => cancelRun(ctx)}>{tr('risk.cancel')}</button>
+        </> : <button className="btn ink sm" type="button" data-testid="risk-run" onClick={() => startRun(ctx, st.mode)} title={noParity ? tr('risk.runs_with_a_visible_parity_not_passed') : ''}>{runLabel}</button>}
+        <button className="btn cream ghost sm" type="button" onClick={() => exportResult(ctx, res)}>{tr('risk.export')}</button>
       </div>
     </div>
   );
@@ -193,7 +194,7 @@ export function download(name, text, type = 'text/csv') {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 function exportResult(ctx, res) {
-  if (!res) { ctx.toast('Run the simulation first'); return; }
+  if (!res) { ctx.toast(tr('risk.run_the_simulation_first')); return; }
   const st = res.stamp || {};
   const lines = [['iteration', ...res.tracked.map(id => id + ' finish'), 'cost'].join(',')];
   for (let i = 0; i < res.iterations; i++) lines.push([i + 1, ...res.finish.map(a => fmtFinish(ctx.startDate, a[i], 'd', true)), res.hasCost ? res.cost[i].toFixed(2) : ''].join(','));
@@ -202,9 +203,9 @@ function exportResult(ctx, res) {
 
 // Stamp every result shows (F24/F45 acceptance): iterations, seed, parity status, revision.
 export function RunStamp({ ctx, res }) {
-  if (!res) return <span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }}>{ctx.isDemo ? `${DEMO_RUN.iterations.toLocaleString('en-GB')} it · seed ${DEMO_RUN.seed} · parity ${ctx.parity.state} · ${ctx.meta.rev} · demo value` : 'no run yet'}</span>;
+  if (!res) return <span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }}>{ctx.isDemo ? tr('risk.it_seed_parity_demo_value', { v0: DEMO_RUN.iterations.toLocaleString('en-GB'), seed: DEMO_RUN.seed, state: ctx.parity.state, rev: ctx.meta.rev }) : tr('risk.no_run_yet')}</span>;
   const s = res.stamp || {};
-  return <span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }} data-testid="risk-stamp">{res.iterations.toLocaleString('en-GB')} it · seed {res.seed} · parity {s.parity} · {s.rev} · {s.mode === 'post' ? 'post' : 'pre'}-mitigation</span>;
+  return <span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }} data-testid="risk-stamp">{tr('risk.it_seed_parity_mitigation', { v0: res.iterations.toLocaleString('en-GB'), seed: res.seed, parity: s.parity, rev: s.rev, v4: s.mode === 'post' ? 'post' : 'pre' })}</span>;
 }
 
 // ---------------------------------------------------------------- scenarios (F32)
@@ -236,9 +237,9 @@ export function scenarioOf(ctx, name) {
 }
 export function saveScenario(ctx, name) {
   const s = scenarioOf(ctx, name || `Scenario ${loadScenarios(ctx).length + 1}`);
-  if (!s) { ctx.toast('Run the simulation first'); return null; }
+  if (!s) { ctx.toast(tr('risk.run_the_simulation_first')); return null; }
   const ok = storeScenarios(ctx, [...loadScenarios(ctx), s]);
-  ctx.toast(ok ? `Saved ${s.name} · ${s.rev} · seed ${s.seed}` : 'Could not save: browser storage unavailable');
+  ctx.toast(ok ? `Saved ${s.name} · ${s.rev} · seed ${s.seed}` : tr('risk.could_not_save_browser_storage'));
   ctx.setAn('risk', { scenariosRev: Date.now() });
   return s;
 }

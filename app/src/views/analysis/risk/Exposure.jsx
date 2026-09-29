@@ -4,6 +4,7 @@ import { riskCaption } from './Results.jsx';
 import { RegisterPanel, Heatmap } from './Register.jsx';
 import { ldDays, ldSummary, ldHistogram, LD_BINS, weatherSummary, parseHindcast } from '../../../analysis/risk/exposure.js';
 import { DEMO_LD, DEMO_STANDBY, DEMO_WEATHER, DEMO_RUN } from '../../../analysis/risk/demo.js';
+import { tr } from '../../../i18n/index.js';
 
 // Risk · exposure (F29 weather windows, F30 LD and standby exposure). Port of Exposure.dc.html.
 // Every money figure is "N × ‹rate›" until a confirmed rate exists; the LD date is an input only.
@@ -16,26 +17,26 @@ function Basis({ ctx, st, res, onEdit }) {
   const d = s => (s ? fmtFinish(ctx.startDate, dayIndex(ctx.startDate, s) + 1, 'd') : '—');
   const set = patch => ctx.setAn('risk', patch);
   const exportCsv = () => {
-    if (!res || !c) { ctx.toast('Run the simulation and enter the LD date first'); return; }
+    if (!res || !c) { ctx.toast(tr('risk.run_the_simulation_and_enter_the_ld')); return; }
     const w = ldDays(res, 0, dayIndex(ctx.startDate, c.ldDate));
     download(`ld-exposure-seed${res.seed}.csv`, 'iteration,finish,LD-days\n' + w.map((x, i) => `${i + 1},${fmtFinish(ctx.startDate, res.finish[0][i], 'd', true)},${x}`).join('\n'));
   };
   return (
     <div style={{ padding: '10px 14px 0px 14px' }}>
       <div className="panel" style={{ display: 'flex', alignItems: 'center', gap: 12, height: 44, padding: '0px 10px 0px 14px' }} data-testid="risk-ld-basis">
-        <span className="lbl">LD basis</span>
-        <span className="mono" style={{ fontSize: 11, color: '#3E4B41' }}>register {ctx.meta.rev}</span>
+        <span className="lbl">{tr('risk.ld_basis')}</span>
+        <span className="mono" style={{ fontSize: 11, color: '#3E4B41' }}>{tr('risk.register', { rev: ctx.meta.rev })}</span>
         <div style={{ width: 1, height: 22, background: '#E0D6C2' }} />
         {c ? <>
-          <span className="mono" style={{ fontSize: 11, color: '#3E4B41' }}>Whole works · {res ? res.tracked[0] : 'M060'} <b style={{ color: '#16261F' }}>{d(c.contractDate)} + EoT {c.eotWd || 0} wd = {d(c.ldDate)}</b></span>
+          <span className="mono" style={{ fontSize: 11, color: '#3E4B41' }}>{tr('risk.whole_works', { v0: res ? res.tracked[0] : 'M060' })}{' '}<b style={{ color: '#16261F' }}>{d(c.contractDate)} + EoT {c.eotWd || 0} wd = {d(c.ldDate)}</b></span>
           {(c.sections || []).map(s => <span key={s.name} className="mono" style={{ fontSize: 11, color: '#3E4B41' }}>{s.name} · {s.act || (res && res.tracked[1]) || 'M040'} <b style={{ color: '#16261F' }}>{d(s.ldDate)}</b></span>)}
-          {ctx.isDemo ? <span className="tag sm" style={{ color: '#5C6B60' }}>claim EV-03 time-barred · no LD move</span> : null}
-        </> : <span className="tag warn sm"><span className="dot" />no Contract/EoT register · LD exposure refused</span>}
-        <button type="button" className="btn cream ghost sm" onClick={onEdit}>Edit ▸</button>
+          {ctx.isDemo ? <span className="tag sm" style={{ color: '#5C6B60' }}>{tr('risk.claim_ev_03_time_barred_no_ld_move')}</span> : null}
+        </> : <span className="tag warn sm"><span className="dot" />{tr('risk.no_contract_eot_register_ld_exposure')}</span>}
+        <button type="button" className="btn cream ghost sm" onClick={onEdit}>{tr('risk.edit')}</button>
         <div style={{ flexGrow: 1 }} />
-        <span className="mono" style={{ fontSize: 10.5, color: '#8A8264' }}>{res ? `${res.iterations.toLocaleString('en-GB')} it · seed ${res.seed}` : ctx.isDemo ? `${DEMO_RUN.iterations.toLocaleString('en-GB')} it · seed ${DEMO_RUN.seed}` : 'no run yet'}</span>
-        <div className="seg cream"><button type="button" className={st.mode === 'pre' ? 'on' : ''} onClick={() => set({ mode: 'pre' })}>Pre-mitigation</button><button type="button" className={st.mode === 'post' ? 'on' : ''} onClick={() => set({ mode: 'post' })}>Post</button></div>
-        <button className="btn cream ghost sm" type="button" onClick={exportCsv}>⤓ Export</button>
+        <span className="mono" style={{ fontSize: 10.5, color: '#8A8264' }}>{res ? tr('risk.it_seed', { v0: res.iterations.toLocaleString('en-GB'), seed: res.seed }) : ctx.isDemo ? tr('risk.it_seed', { v0: DEMO_RUN.iterations.toLocaleString('en-GB'), seed: DEMO_RUN.seed }) : tr('risk.no_run_yet')}</span>
+        <div className="seg cream"><button type="button" className={st.mode === 'pre' ? 'on' : ''} onClick={() => set({ mode: 'pre' })}>{tr('risk.pre_mitigation')}</button><button type="button" className={st.mode === 'post' ? 'on' : ''} onClick={() => set({ mode: 'post' })}>{tr('risk.post')}</button></div>
+        <button className="btn cream ghost sm" type="button" onClick={exportCsv}>{tr('risk.export')}</button>
       </div>
     </div>
   );
@@ -48,15 +49,15 @@ function ContractEditor({ ctx, st, onClose }) {
   return (
     <div style={{ padding: '8px 14px 0 14px' }}>
       <div className="panel" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'flex-end', padding: '8px 14px' }} data-testid="risk-contract-editor">
-        <span className="lbl" style={{ width: '100%' }}>Contract / EoT register · entered, never computed from the schedule</span>
-        <label className="mono" style={{ fontSize: 11 }}>Contract completion<br /><input type="date" className="cell" value={iso(c.contractDate)} onChange={e => setC({ ...c, contractDate: e.target.value })} /></label>
-        <label className="mono" style={{ fontSize: 11 }}>EoT granted wd<br /><input className="cell mono" style={{ width: 60 }} value={c.eotWd} onChange={e => setC({ ...c, eotWd: +e.target.value || 0 })} /></label>
-        <label className="mono" style={{ fontSize: 11 }}>LD date (whole works)<br /><input type="date" className={'cell' + (ok ? '' : ' err')} value={iso(c.ldDate)} onChange={e => setC({ ...c, ldDate: e.target.value })} /></label>
-        {(c.sections || []).map((s, i) => <label key={i} className="mono" style={{ fontSize: 11 }}>{s.name} LD date<br /><input type="date" className="cell" value={iso(s.ldDate)} onChange={e => setC({ ...c, sections: c.sections.map((x, k) => (k === i ? { ...x, ldDate: e.target.value } : x)) })} /></label>)}
-        <label className="mono" style={{ fontSize: 11 }}>LD cap, LD-days<br /><input className="cell mono" style={{ width: 60 }} value={c.capDays ?? ''} placeholder="20" onChange={e => setC({ ...c, capDays: e.target.value === '' ? null : +e.target.value })} /></label>
+        <span className="lbl" style={{ width: '100%' }}>{tr('risk.contract_eot_register_entered_never')}</span>
+        <label className="mono" style={{ fontSize: 11 }}>{tr('risk.contract_completion')}<br /><input type="date" className="cell" value={iso(c.contractDate)} onChange={e => setC({ ...c, contractDate: e.target.value })} /></label>
+        <label className="mono" style={{ fontSize: 11 }}>{tr('risk.eot_granted_wd')}<br /><input className="cell mono" style={{ width: 60 }} value={c.eotWd} onChange={e => setC({ ...c, eotWd: +e.target.value || 0 })} /></label>
+        <label className="mono" style={{ fontSize: 11 }}>{tr('risk.ld_date_whole_works')}<br /><input type="date" className={'cell' + (ok ? '' : ' err')} value={iso(c.ldDate)} onChange={e => setC({ ...c, ldDate: e.target.value })} /></label>
+        {(c.sections || []).map((s, i) => <label key={i} className="mono" style={{ fontSize: 11 }}>{tr('risk.ld_date', { name: s.name })}<br /><input type="date" className="cell" value={iso(s.ldDate)} onChange={e => setC({ ...c, sections: c.sections.map((x, k) => (k === i ? { ...x, ldDate: e.target.value } : x)) })} /></label>)}
+        <label className="mono" style={{ fontSize: 11 }}>{tr('risk.ld_cap_ld_days')}<br /><input className="cell mono" style={{ width: 60 }} value={c.capDays ?? ''} placeholder="20" onChange={e => setC({ ...c, capDays: e.target.value === '' ? null : +e.target.value })} /></label>
         <div style={{ flexGrow: 1 }} />
-        <button type="button" className="btn cream sm" onClick={onClose}>Cancel</button>
-        <button type="button" className="btn ink sm" disabled={!ok} onClick={() => { ctx.setAn('risk', { contract: c }); onClose(); }}>Save</button>
+        <button type="button" className="btn cream sm" onClick={onClose}>{tr('risk.cancel')}</button>
+        <button type="button" className="btn ink sm" disabled={!ok} onClick={() => { ctx.setAn('risk', { contract: c }); onClose(); }}>{tr('risk.save')}</button>
       </div>
     </div>
   );
@@ -85,16 +86,16 @@ function LdPanel({ ctx, st, res }) {
     rows = [['LD date', S ? fmtFinish(ctx.startDate, dayIndex(ctx.startDate, sec.ldDate) + 1, 'd') : '—', fmtFinish(ctx.startDate, dayIndex(ctx.startDate, c.ldDate) + 1, 'd')],
       ['P50', f(S && (S.p50 ? S.p50 : '0 d · none')), W.p50 || '0 d · none'], ['P80', f(S && (S.p80 || '0 d · none')), W.p80 || '0 d · none'], ['P90', f(S && (S.p90 || '0 d · none')), W.p90 || '0 d · none']];
     pLd = [S ? pctS(S.pLd) : '—', pctS(W.pLd)];
-    capLine = W.cap ? `${W.p90} of ${W.cap} LD-days · ${pctS(W.capUse)}` : 'no cap entered'; capBar = W.capUse || 0; capHits = W.capHits;
+    capLine = W.cap ? `${W.p90} of ${W.cap} LD-days · ${pctS(W.capUse)}` : tr('risk.no_cap_entered'); capBar = W.capUse || 0; capHits = W.capHits;
     note = `LD-days past ${fmtFinish(ctx.startDate, dayIndex(ctx.startDate, whole || !S ? c.ldDate : sec.ldDate) + 1, 'd')} · ${pctS(Q.none)} of iterations owe none`;
   }
   const max = hist ? Math.max(1, ...hist) : 1;
   const n = res ? res.iterations : DEMO_RUN.iterations;
-  const money = (v, sec) => (typeof v === 'number' ? <>{v} × <PH>{sec ? '‹LD rate A›' : '‹LD rate›'}</PH></> : v);
+  const money = (v, sec) => (typeof v === 'number' ? <>{v} × <PH>{sec ? tr('risk.ld_rate_a') : tr('risk.ld_rate')}</PH></> : v);
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }} data-testid="risk-ld">
-      <div className="hd"><span className="lbl">LD exposure</span><span className="cap">LD-days per iteration</span><div style={{ flexGrow: 1 }} /><div className="seg cream"><button type="button" className={whole ? '' : 'on'} onClick={() => setWhole(false)}>Sectional · A</button><button type="button" className={whole ? 'on' : ''} onClick={() => setWhole(true)}>Whole works</button></div></div>
-      {!hist ? <div className="cap" style={{ padding: 14 }} data-testid="risk-ld-refused">{!c || !c.ldDate ? 'LD exposure refused: no LD date in the Contract/EoT register. Enter it under LD basis · Edit. A date computed from the schedule is never used.' : 'Run the simulation to see LD exposure.'}</div> : <>
+      <div className="hd"><span className="lbl">{tr('risk.ld_exposure')}</span><span className="cap">{tr('risk.ld_days_per_iteration')}</span><div style={{ flexGrow: 1 }} /><div className="seg cream"><button type="button" className={whole ? '' : 'on'} onClick={() => setWhole(false)}>{tr('risk.sectional_a')}</button><button type="button" className={whole ? 'on' : ''} onClick={() => setWhole(true)}>{tr('risk.whole_works_2')}</button></div></div>
+      {!hist ? <div className="cap" style={{ padding: 14 }} data-testid="risk-ld-refused">{!c || !c.ldDate ? tr('risk.ld_exposure_refused_no_ld_date_in_the') : tr('risk.run_the_simulation_to_see_ld_exposure')}</div> : <>
         <div style={{ display: 'grid', gridTemplateColumns: '236px minmax(0, 1fr)', gap: 12, padding: '8px 14px 0px 14px' }}>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <div style={{ display: 'flex', alignItems: 'flex-end', gap: 4, height: 142, borderBottom: '1px solid #C9BDA3' }}>
@@ -107,19 +108,19 @@ function LdPanel({ ctx, st, res }) {
             <span className="mono" style={{ fontSize: 9, color: '#8A8264', textAlign: 'center', paddingTop: 2 }}>{note}</span>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', fontSize: 11 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '48px minmax(0, 1fr) minmax(0, 1fr)', gap: 6, height: 22, alignItems: 'center', borderBottom: '1px solid #E0D6C2' }}><span /><span className="lbl">Section A</span><span className="lbl">Whole works</span></div>
+            <div style={{ display: 'grid', gridTemplateColumns: '48px minmax(0, 1fr) minmax(0, 1fr)', gap: 6, height: 22, alignItems: 'center', borderBottom: '1px solid #E0D6C2' }}><span /><span className="lbl">{tr('risk.section_a')}</span><span className="lbl">{tr('risk.whole_works_2')}</span></div>
             {rows.map(r => <div key={r[0]} className="mono" style={{ display: 'grid', gridTemplateColumns: '48px minmax(0, 1fr) minmax(0, 1fr)', gap: 6, height: 20, fontSize: 10.5, alignItems: 'center', borderBottom: '1px solid #EFE6D4', ...(r[0] === 'P80' ? { fontWeight: 700 } : {}), ...(r[0] === 'LD date' ? { color: '#8A8264' } : {}) }}>
               <span style={r[0] === 'P80' ? {} : { color: '#8A8264' }}>{r[0]}</span><span>{r[0] === 'LD date' ? r[1] : money(r[1], true)}</span><span>{r[0] === 'LD date' ? r[2] : money(r[2])}</span></div>)}
             <div className="mono" style={{ display: 'grid', gridTemplateColumns: '48px minmax(0, 1fr) minmax(0, 1fr)', gap: 6, height: 20, fontSize: 10.5, alignItems: 'center', borderBottom: '1px solid #EFE6D4' }}><span style={{ color: '#8A8264' }}>P(LD)</span><span>{pLd[0]}</span><span>{pLd[1]}</span></div>
             <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}><span className="lbl">Cap use at P90</span><span className="mono" style={{ fontSize: 10 }}>{capLine}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}><span className="lbl">{tr('risk.cap_use_at_p90')}</span><span className="mono" style={{ fontSize: 10 }}>{capLine}</span></div>
               <div className="trk"><i style={{ width: capBar * 100 + '%', background: '#D9482B' }} /><i style={{ left: '100%', width: 2, marginLeft: -2, background: '#14332C' }} /></div>
-              <span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }}>cap <PH>‹LD cap›</PH> ÷ <PH>‹LD rate›</PH> · {capHits} of {n.toLocaleString('en-GB')} hit the cap</span>
+              <span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }}>{tr('risk.cap_2')}{' '}<PH>{tr('risk.ld_cap')}</PH> ÷ <PH>{tr('risk.ld_rate')}</PH>{' '}{tr('risk.of_hit_the_cap', { capHits, v1: n.toLocaleString('en-GB') })}</span>
             </div>
           </div>
         </div>
         <div style={{ flexGrow: 1 }} />
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 14px 10px 14px' }}><span className="tag warn sm"><span className="dot" />placeholder rate</span><span style={{ fontSize: 10, color: '#5C6B60', lineHeight: 1.35 }}>LD dates come from the register. Rates set in Project setup by the planner / contract engineer · demo value on demo projects.</span></div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 14px 10px 14px' }}><span className="tag warn sm"><span className="dot" />{tr('risk.placeholder_rate')}</span><span style={{ fontSize: 10, color: '#5C6B60', lineHeight: 1.35 }}>{tr('risk.ld_dates_come_from_the_register_rates')}</span></div>
       </>}
     </div>
   );
@@ -132,19 +133,19 @@ function Standby({ ctx, st, res }) {
   const ld80 = demo ? 5 : null;
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }} data-testid="risk-standby">
-      <div className="hd"><span className="lbl">Vessel standby</span><span className="cap">{demo ? 'work barge · A1240 External works' : W ? `weather-exposed · ${W.acts.join(', ')}` : 'weather-exposed spread'}</span><div style={{ flexGrow: 1 }} /><span className="tag warn sm"><span className="dot" />placeholder rate</span></div>
+      <div className="hd"><span className="lbl">{tr('risk.vessel_standby')}</span><span className="cap">{demo ? tr('risk.work_barge_a1240_external_works') : W ? tr('risk.weather_exposed', { v0: W.acts.join(', ') }) : tr('risk.weather_exposed_spread')}</span><div style={{ flexGrow: 1 }} /><span className="tag warn sm"><span className="dot" />{tr('risk.placeholder_rate')}</span></div>
       <div style={{ padding: '8px 14px 0px 14px', display: 'flex', flexDirection: 'column', gap: 5 }}>
-        <span className="lbl">Vessel-days on hire by revision</span>
+        <span className="lbl">{tr('risk.vessel_days_on_hire_by_revision')}</span>
         {demo ? <>
           {DEMO_STANDBY.revs.map(([rev, w, d, col], i) => <div key={rev} style={{ display: 'grid', gridTemplateColumns: '48px minmax(0, 1fr) 40px', gap: 8, alignItems: 'center' }}><span className="mono" style={{ fontSize: 10.5, color: i === 2 ? undefined : '#8A8264', fontWeight: i === 2 ? 600 : 400 }}>{rev}</span><div className="trk" style={{ height: 12 }}><i style={{ width: w + '%', background: col }} /></div>{i === 2 ? <b className="mono" style={{ fontSize: 11, textAlign: 'right' }}>{d} d</b> : <span className="mono" style={{ fontSize: 11, textAlign: 'right' }}>{d} d</span>}</div>)}
-          <span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }}>from the vessel-Gantt import · hire 25/10 08:00 → 14/11 17:00</span>
-        </> : <span className="cap">Needs the Excel vessel-Gantt import for this project (vessel-days per revision).</span>}
+          <span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }}>{tr('risk.from_the_vessel_gantt_import_hire_25_10')}</span>
+        </> : <span className="cap">{tr('risk.needs_the_excel_vessel_gantt_import_for')}</span>}
       </div>
       {p ? <div style={{ margin: '10px 14px 0px 14px', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
-        {['P50', 'P80', 'P90'].map((l, i) => <div key={l} style={{ border: '1px solid ' + (i === 1 ? '#14332C' : '#E0D6C2'), borderRadius: 8, padding: '6px 9px', background: '#F6F0E2' }}><span className="lbl">{l} standby</span><br /><b style={{ fontSize: 16 }}>{p[i]}<small style={{ fontSize: 10, color: '#8A8264', fontWeight: 500 }}> d</small></b><br /><span className="mono" style={{ fontSize: 9, color: '#9A6E12' }}>× ‹vessel day rate›</span></div>)}
-      </div> : <div className="cap" style={{ padding: '10px 14px' }}>Standby comes from weather downtime beyond the allowance; it needs a run with a hindcast dataset.</div>}
+        {['P50', 'P80', 'P90'].map((l, i) => <div key={l} style={{ border: '1px solid ' + (i === 1 ? '#14332C' : '#E0D6C2'), borderRadius: 8, padding: '6px 9px', background: '#F6F0E2' }}><span className="lbl">{tr('risk.standby', { l })}</span><br /><b style={{ fontSize: 16 }}>{p[i]}<small style={{ fontSize: 10, color: '#8A8264', fontWeight: 500 }}> d</small></b><br /><span className="mono" style={{ fontSize: 9, color: '#9A6E12' }}>{tr('risk.vessel_day_rate')}</span></div>)}
+      </div> : <div className="cap" style={{ padding: '10px 14px' }}>{tr('risk.standby_comes_from_weather_downtime')}</div>}
       <div style={{ flexGrow: 1 }} />
-      {p ? <div style={{ margin: '0px 14px 10px 14px', padding: '7px 10px', borderRadius: 8, background: '#F3EAD8', fontSize: 10.5, lineHeight: 1.45, color: '#3E4B41' }}>Sits beside LD: at P80, {p[1]} standby days × <span className="mono" style={{ color: '#9A6E12' }}>‹vessel day rate›</span>{ld80 != null ? <> vs {ld80} LD-days × <span className="mono" style={{ color: '#9A6E12' }}>‹LD rate›</span></> : null}. In marine work standby is often the larger sum; compare once rates are confirmed.</div> : null}
+      {p ? <div style={{ margin: '0px 14px 10px 14px', padding: '7px 10px', borderRadius: 8, background: '#F3EAD8', fontSize: 10.5, lineHeight: 1.45, color: '#3E4B41' }}>{tr('risk.sits_beside_ld_at_p80_standby_days', { v0: p[1] })}{' '}<span className="mono" style={{ color: '#9A6E12' }}>{tr('risk.vessel_day_rate_2')}</span>{ld80 != null ? <>{' '}{tr('risk.vs_ld_days', { ld80 })}{' '}<span className="mono" style={{ color: '#9A6E12' }}>{tr('risk.ld_rate')}</span></> : null}{tr('risk.in_marine_work_standby_is_often_the')}</div> : null}
     </div>
   );
 }
@@ -157,7 +158,7 @@ function Weather({ ctx, st, res }) {
   const importCsv = async e => {
     const f = e.target.files && e.target.files[0]; if (!f) return;
     const r = parseHindcast(await f.text());
-    if (r.error) ctx.toast('Hindcast refused: ' + r.error); else { set({ monthly: r.monthly, name: f.name.replace(/\.[^.]+$/, ''), source: 'import', years: null, resolution: null }); ctx.toast('Hindcast imported · re-run to apply'); }
+    if (r.error) ctx.toast(tr('risk.hindcast_refused', { error: r.error })); else { set({ monthly: r.monthly, name: f.name.replace(/\.[^.]+$/, ''), source: 'import', years: null, resolution: null }); ctx.toast(tr('risk.hindcast_imported_re_run_to_apply')); }
     e.target.value = '';
   };
   // months covered by the weather-exposed activities (deterministic dates), five columns as drawn
@@ -170,41 +171,41 @@ function Weather({ ctx, st, res }) {
   const spanDays = 5 * 30.44, off = first != null && isFinite(first) ? (Math.floor(first / 30.44) - 1) * 30.44 : 0;
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }} data-testid="risk-weather">
-      <div className="hd"><span className="lbl">Weather window</span><span className="cap">{demo ? 'barge and envelope work · Oct–Dec' : acts.length ? `weather-exposed · ${acts.join(', ')}` : 'no weather-exposed activities'}</span><div style={{ flexGrow: 1 }} />
-        <label className="btn cream ghost sm" style={{ cursor: 'pointer', height: 20 }}>⤒ Hindcast<input type="file" accept=".csv,text/csv" onChange={importCsv} style={{ display: 'none' }} /></label>
-        {w && w.monthly ? <span className="tag ok sm"><span className="dot" />{w.name}</span> : <span className="tag warn sm"><span className="dot" />no hindcast</span>}</div>
-      {!w || !w.monthly ? <div style={{ padding: 14, fontSize: 11.5, lineHeight: 1.5 }} data-testid="risk-weather-refused"><b>Weather not modelled.</b> Missing input: <b>hindcast dataset</b> (month, workable share within limits × α). Import one as CSV to model weather downtime.</div> : <>
+      <div className="hd"><span className="lbl">{tr('risk.weather_window')}</span><span className="cap">{demo ? tr('risk.barge_and_envelope_work_oct_dec') : acts.length ? tr('risk.weather_exposed', { v0: acts.join(', ') }) : tr('risk.no_weather_exposed_activities')}</span><div style={{ flexGrow: 1 }} />
+        <label className="btn cream ghost sm" style={{ cursor: 'pointer', height: 20 }}>{tr('risk.hindcast')}<input type="file" accept=".csv,text/csv" onChange={importCsv} style={{ display: 'none' }} /></label>
+        {w && w.monthly ? <span className="tag ok sm"><span className="dot" />{w.name}</span> : <span className="tag warn sm"><span className="dot" />{tr('risk.no_hindcast')}</span>}</div>
+      {!w || !w.monthly ? <div style={{ padding: 14, fontSize: 11.5, lineHeight: 1.5 }} data-testid="risk-weather-refused"><b>{tr('risk.weather_not_modelled')}</b>{' '}{tr('risk.missing_input')}{' '}<b>{tr('risk.hindcast_dataset')}</b>{' '}{tr('risk.month_workable_share_within_limits')}</div> : <>
         <div className="mono" style={{ padding: '8px 14px 0px 14px', display: 'grid', gridTemplateColumns: '1.4fr 1fr 1fr', gap: 6, fontSize: 10 }}>
-          <div style={{ border: '1px solid #E0D6C2', borderRadius: 7, padding: '5px 8px' }}><span className="lbl">Limits</span><br />{w.limits ? `Hs ≤ ${w.limits.hs.toFixed(1)} m · wind ≤ ${w.limits.wind} m/s` : 'from the dataset'}</div>
-          <div style={{ border: '1px solid #E0D6C2', borderRadius: 7, padding: '5px 8px' }}><span className="lbl">α-factor</span><br />{(w.alpha ?? 1).toFixed(2)} · ops ≤ 12 h</div>
-          <div style={{ border: '1px solid #E0D6C2', borderRadius: 7, padding: '5px 8px' }}><span className="lbl">Dataset</span><br />{w.name}{w.years ? ` · ${w.years} yr` : ''}</div>
+          <div style={{ border: '1px solid #E0D6C2', borderRadius: 7, padding: '5px 8px' }}><span className="lbl">{tr('risk.limits')}</span><br />{w.limits ? tr('risk.hs_m_wind_m_s', { v0: w.limits.hs.toFixed(1), wind: w.limits.wind }) : tr('risk.from_the_dataset')}</div>
+          <div style={{ border: '1px solid #E0D6C2', borderRadius: 7, padding: '5px 8px' }}><span className="lbl">{tr('risk.factor')}</span><br />{tr('risk.ops_12_h', { v0: (w.alpha ?? 1).toFixed(2) })}</div>
+          <div style={{ border: '1px solid #E0D6C2', borderRadius: 7, padding: '5px 8px' }}><span className="lbl">{tr('risk.dataset')}</span><br />{w.name}{w.years ? ` · ${w.years} yr` : ''}</div>
         </div>
         <div style={{ padding: '10px 14px 0px 14px' }}>
           <div className="mono" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 2, fontSize: 9, color: '#8A8264', textAlign: 'center' }}>{cols.map(m => <span key={m}>{MONTHS[m]}</span>)}</div>
           <div className="mono" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 2, fontSize: 10, textAlign: 'center', marginTop: 2 }}>{cols.map(m => <span key={m} style={{ background: wCol(w.monthly[m]), borderRadius: 3, lineHeight: '20px' }}>{Math.round(w.monthly[m] * 100)}%</span>)}</div>
           <div style={{ position: 'relative', height: 40, marginTop: 4, borderBottom: '1px dashed #E0D6C2' }}>
             {demo ? <>
-              <div style={{ position: 'absolute', left: '28.8%', width: '5.8%', top: 4, height: 14, borderRadius: 3, background: '#14332C' }} /><span className="mono" style={{ position: 'absolute', left: '36%', top: 4, fontSize: 9.5, color: '#3E4B41', lineHeight: '14px' }}>A1200 Cladding · 15/10–24/10</span>
-              <div style={{ position: 'absolute', left: '35.3%', width: '13.1%', top: 22, height: 14, borderRadius: 3, background: '#D9482B' }} /><span className="mono" style={{ position: 'absolute', left: '50%', top: 22, fontSize: 9.5, color: '#3E4B41', lineHeight: '14px' }}>A1240 External works · barge</span>
+              <div style={{ position: 'absolute', left: '28.8%', width: '5.8%', top: 4, height: 14, borderRadius: 3, background: '#14332C' }} /><span className="mono" style={{ position: 'absolute', left: '36%', top: 4, fontSize: 9.5, color: '#3E4B41', lineHeight: '14px' }}>{tr('risk.a1200_cladding_15_10_24_10')}</span>
+              <div style={{ position: 'absolute', left: '35.3%', width: '13.1%', top: 22, height: 14, borderRadius: 3, background: '#D9482B' }} /><span className="mono" style={{ position: 'absolute', left: '50%', top: 22, fontSize: 9.5, color: '#3E4B41', lineHeight: '14px' }}>{tr('risk.a1240_external_works_barge')}</span>
             </> : cpm ? acts.slice(0, 2).map((id, i) => {
               const l = Math.max(0, (cpm.ES[id] - off) / spanDays * 100), wd = Math.max(1, (cpm.EF[id] - cpm.ES[id]) / spanDays * 100);
               const a = ctx.project && ctx.project.activities.find(x => x.id === id);
               return <React.Fragment key={id}><div style={{ position: 'absolute', left: l + '%', width: wd + '%', top: 4 + i * 18, height: 14, borderRadius: 3, background: i ? '#D9482B' : '#14332C' }} /><span className="mono" style={{ position: 'absolute', left: Math.min(70, l + wd + 1) + '%', top: 4 + i * 18, fontSize: 9.5, color: '#3E4B41', lineHeight: '14px', whiteSpace: 'nowrap' }}>{id} {a ? a.name : ''} · {fmtFinish(ctx.startDate, cpm.ES[id] + 1, 'd')}–{fmtFinish(ctx.startDate, cpm.EF[id], 'd')}</span></React.Fragment>;
             }) : null}
           </div>
-          <span className="mono" style={{ fontSize: 9, color: '#8A8264' }}>workable share of {w.resolution || 'recorded'} records within limits × α</span>
+          <span className="mono" style={{ fontSize: 9, color: '#8A8264' }}>{tr('risk.workable_share_of_records_within_limits', { v0: w.resolution || 'recorded' })}</span>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '8px 14px 0 14px', fontSize: 10.5 }} className="mono">
-          <span>acts <input className="cell mono" style={{ width: 90 }} aria-label="weather activities" value={acts.join(' ')} onChange={e => set({ acts: e.target.value.split(/[\s,]+/).filter(Boolean) })} /></span>
-          <span>allowance <input className="cell mono" style={{ width: 36 }} aria-label="weather allowance" value={w.allowanceWd} onChange={e => set({ allowanceWd: +e.target.value || 0 })} /> wd</span>
-          <div className="seg cream" style={{ padding: 2 }}><button type="button" style={{ height: 20 }} className={w.treatment !== 'claimable' ? 'on' : ''} onClick={() => set({ treatment: 'included' })}>included</button><button type="button" style={{ height: 20 }} className={w.treatment === 'claimable' ? 'on' : ''} onClick={() => set({ treatment: 'claimable' })}>claimable</button></div>
+          <span>{tr('risk.acts')}{' '}<input className="cell mono" style={{ width: 90 }} aria-label={tr('risk.weather_activities')} value={acts.join(' ')} onChange={e => set({ acts: e.target.value.split(/[\s,]+/).filter(Boolean) })} /></span>
+          <span>{tr('risk.allowance')}{' '}<input className="cell mono" style={{ width: 36 }} aria-label={tr('risk.weather_allowance')} value={w.allowanceWd} onChange={e => set({ allowanceWd: +e.target.value || 0 })} /> wd</span>
+          <div className="seg cream" style={{ padding: 2 }}><button type="button" style={{ height: 20 }} className={w.treatment !== 'claimable' ? 'on' : ''} onClick={() => set({ treatment: 'included' })}>{tr('risk.included')}</button><button type="button" style={{ height: 20 }} className={w.treatment === 'claimable' ? 'on' : ''} onClick={() => set({ treatment: 'claimable' })}>{tr('risk.claimable')}</button></div>
         </div>
         <div style={{ flexGrow: 1 }} />
         <div className="mono" style={{ margin: '6px 14px 6px 14px', display: 'grid', gridTemplateColumns: '1fr auto auto', gap: '2px 14px', fontSize: 10.5 }}>
-          <span style={{ color: '#8A8264' }}>weather downtime</span><span>P50 {demo ? DEMO_WEATHER.down[0] : W ? W.down.p50 : '—'} wd</span><span>P80 {demo ? DEMO_WEATHER.down[1] : W ? W.down.p80 : '—'} wd</span>
-          <span style={{ color: '#8A8264' }}>less allowance {demo ? DEMO_WEATHER.allowance : w.allowanceWd} wd{ctx.isDemo ? ' · demo value' : ''}</span><b>P50 {demo ? DEMO_WEATHER.net[0] : W ? W.claim.p50 : '—'} wd</b><b>P80 {demo ? DEMO_WEATHER.net[1] : W ? W.claim.p80 : '—'} wd</b>
+          <span style={{ color: '#8A8264' }}>{tr('risk.weather_downtime')}</span><span>P50 {demo ? DEMO_WEATHER.down[0] : W ? W.down.p50 : '—'} wd</span><span>P80 {demo ? DEMO_WEATHER.down[1] : W ? W.down.p80 : '—'} wd</span>
+          <span style={{ color: '#8A8264' }}>{tr('risk.less_allowance_wd', { v0: demo ? DEMO_WEATHER.allowance : w.allowanceWd, v1: ctx.isDemo ? tr('risk.demo_value_2') : '' })}</span><b>P50 {demo ? DEMO_WEATHER.net[0] : W ? W.claim.p50 : '—'} wd</b><b>P80 {demo ? DEMO_WEATHER.net[1] : W ? W.claim.p80 : '—'} wd</b>
         </div>
-        <div style={{ padding: '0px 14px 10px 14px' }}><span className="tag sm" style={{ color: '#14332C' }} data-testid="risk-allowance-treatment">allowance treatment · {(W ? W.treatment : w.treatment) === 'claimable' ? 'measured and claimable' : 'included in programme'}</span></div>
+        <div style={{ padding: '0px 14px 10px 14px' }}><span className="tag sm" style={{ color: '#14332C' }} data-testid="risk-allowance-treatment">{tr('risk.allowance_treatment', { v0: (W ? W.treatment : w.treatment) === 'claimable' ? tr('risk.measured_and_claimable') : tr('risk.included_in_programme') })}</span></div>
       </>}
     </div>
   );
@@ -231,4 +232,4 @@ export default function Exposure({ ctx }) {
   );
 }
 Exposure.caption = riskCaption;
-Exposure.tags = () => <span className="tag warn"><span className="dot" />rates are placeholders</span>;
+Exposure.tags = () => <span className="tag warn"><span className="dot" />{tr('risk.rates_are_placeholders')}</span>;

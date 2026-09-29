@@ -4,6 +4,7 @@ import { riskTags, riskCaption } from './Results.jsx';
 import { PROB_BANDS, IMPACT_BANDS, cellOf, score, heat, proposeRisks, acceptProposal, validateRisk, registerToCsv, registerFromCsv } from '../../../analysis/risk/register.js';
 import { DEMO_PROPOSED, DEMO_ACT_MAP } from '../../../analysis/risk/demo.js';
 import { percentiles } from '../../../analysis/risk/sensitivity.js';
+import { tr } from '../../../i18n/index.js';
 
 // Risk · register and 5×5 map (F26). Port of the register + heatmap panels of Exposure.dc.html.
 const RG = { gridTemplateColumns: '44px minmax(0, 1fr) 78px 76px 84px 58px 94px 46px 176px 62px', gap: 6 };
@@ -26,7 +27,7 @@ export function RegisterPanel({ ctx, st, edit, onEdit, style }) {
   const decide = (p, ok) => {
     const decided = { ...((ctx.an.risk && ctx.an.risk.decided) || {}), [p.text]: ok ? 'accepted' : 'rejected' };
     ctx.setAn('risk', ok ? { decided, register: acceptProposal(st.register, p).map((r, i, a) => (i === a.length - 1 ? { ...r, actsShown: p.actsShown } : r)) } : { decided });
-    ctx.toast(ok ? 'Proposed risk accepted into the register · set its probability and impact' : 'Proposed risk rejected');
+    ctx.toast(ok ? tr('risk.proposed_risk_accepted_into_the') : tr('risk.proposed_risk_rejected'));
   };
   const importCsv = async e => {
     const f = e.target.files && e.target.files[0]; if (!f) return;
@@ -39,33 +40,33 @@ export function RegisterPanel({ ctx, st, edit, onEdit, style }) {
   };
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden', ...style }} data-testid="risk-register">
-      <div className="hd"><span className="lbl">Risk register</span><span className="cap">{acc.length} accepted · {props.length} proposed · pre → post mitigation</span>
-        {cell ? <button type="button" className="tag sm" style={{ cursor: 'pointer' }} onClick={() => ctx.setAn('risk', { cell: null })}>cell {cell} ×</button> : null}
+      <div className="hd"><span className="lbl">{tr('risk.risk_register')}</span><span className="cap">{tr('risk.accepted_proposed_pre_post_mitigation', { length: acc.length, length_: props.length })}</span>
+        {cell ? <button type="button" className="tag sm" style={{ cursor: 'pointer' }} onClick={() => ctx.setAn('risk', { cell: null })}>{tr('risk.cell', { cell })}</button> : null}
         <div style={{ flexGrow: 1 }} />
-        {edit ? <label className="btn cream ghost sm" style={{ cursor: 'pointer' }}>⤒ Import<input type="file" accept=".csv,text/csv" onChange={importCsv} style={{ display: 'none' }} /></label> : null}
-        <button className="btn cream ghost sm" type="button" onClick={() => download('risk-register.csv', registerToCsv(st.register))}>⤓ Excel</button>
-        <button className="btn cream sm" type="button" onClick={() => (onEdit ? onEdit('new') : ctx.go('risk', 'register'))}>＋ Risk</button></div>
-      <div className="th" style={RG}><span className="lbl">ID</span><span className="lbl">Risk event</span><span className="lbl">Mapped</span><span className="lbl">Prob.</span><span className="lbl">O/ML/P wd</span><span className="lbl">Cost</span><span className="lbl">Owner</span><span className="lbl">Due</span><span className="lbl">Mitigation</span><span className="lbl">Score</span></div>
+        {edit ? <label className="btn cream ghost sm" style={{ cursor: 'pointer' }}>{tr('risk.import')}<input type="file" accept=".csv,text/csv" onChange={importCsv} style={{ display: 'none' }} /></label> : null}
+        <button className="btn cream ghost sm" type="button" onClick={() => download('risk-register.csv', registerToCsv(st.register))}>{tr('risk.excel')}</button>
+        <button className="btn cream sm" type="button" onClick={() => (onEdit ? onEdit('new') : ctx.go('risk', 'register'))}>{tr('risk.risk')}</button></div>
+      <div className="th" style={RG}><span className="lbl">ID</span><span className="lbl">{tr('risk.risk_event')}</span><span className="lbl">{tr('risk.mapped')}</span><span className="lbl">{tr('risk.prob')}</span><span className="lbl">O/ML/P wd</span><span className="lbl">{tr('risk.cost')}</span><span className="lbl">{tr('risk.owner')}</span><span className="lbl">{tr('risk.due')}</span><span className="lbl">{tr('risk.mitigation')}</span><span className="lbl">{tr('risk.score')}</span></div>
       <div style={{ overflow: 'auto', minHeight: 0 }}>
         {rows.map(r => {
           const s0 = score(r), s1 = score(r, true);
           return <div key={r.id} className={'tr' + (onEdit ? ' click' : '')} style={{ ...RG, height: 22, ...(ctx.an.risk && ctx.an.risk.focus === r.id ? { background: '#F3EAD8' } : {}) }} onClick={onEdit ? () => onEdit(r.id) : undefined}>
             <b className="mono">{r.id}</b><span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.title}</span><span className="mono" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{shown(r)}</span>
             <span className="mono">{r.prob}→{r.postProb ?? r.prob}%</span>
-            <span className="mono">{r.weather || r.ml == null ? <span style={{ color: '#2F6B4F' }}>weather win.</span> : `${r.o} / ${r.ml} / ${r.p}`}</span>
+            <span className="mono">{r.weather || r.ml == null ? <span style={{ color: '#2F6B4F' }}>{tr('risk.weather_win')}</span> : `${r.o} / ${r.ml} / ${r.p}`}</span>
             <span className="mono" style={{ color: '#9A6E12' }}>{r.cost && !ctx.isDemo ? fmt1(r.cost) : '‹est.›'}</span>
             <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.owner || '—'}</span><span className="mono">{r.due || '—'}</span>
             <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: '#5C6B60' }}>{r.mitigation || '—'}</span>
             <span className="mono"><b style={{ background: s0 <= 4 ? '#DCE8DF' : '#F3E5C3', padding: '0 4px', borderRadius: 3 }}>{s0}</b> → {s1}</span></div>;
         })}
-        {!rows.length ? <div className="cap" style={{ padding: '8px 14px' }}>{cell ? 'No accepted risk in this cell.' : 'No accepted risks yet. Add one or accept a proposal below.'}</div> : null}
+        {!rows.length ? <div className="cap" style={{ padding: '8px 14px' }}>{cell ? tr('risk.no_accepted_risk_in_this_cell') : tr('risk.no_accepted_risks_yet_add_one_or_accept')}</div> : null}
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 14px 5px 14px' }}><span className="lbl" style={{ color: '#9A6E12' }}>Proposed from schedule analysis</span><span className="cap">not in the register or the simulation until accepted</span></div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 14px 5px 14px' }}><span className="lbl" style={{ color: '#9A6E12' }}>{tr('risk.proposed_from_schedule_analysis')}</span><span className="cap">{tr('risk.not_in_the_register_or_the_simulation')}</span></div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '0px 14px 10px 14px' }} data-testid="risk-proposed">
         {props.map(p => <div key={p.id + p.text} style={{ display: 'grid', gridTemplateColumns: '44px 150px minmax(0, 1fr) 110px auto', gap: 8, alignItems: 'center', height: 28, padding: '0px 6px 0px 10px', border: '1px dashed #D9B868', borderRadius: 7, background: '#FDF7E8', fontSize: 11 }}>
           <b className="mono" style={{ color: '#9A6E12' }}>{p.id}</b><span className="tag sm">{p.kind}</span><span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={p.text}>{p.text}</span><span className="mono" style={{ color: '#5C6B60' }}>{shown(p)}</span>
-          <div style={{ display: 'flex', gap: 4 }}><button className="btn primary sm" type="button" style={{ height: 22, boxShadow: 'none' }} onClick={() => decide(p, true)}>Accept</button><button className="btn cream ghost sm" type="button" style={{ height: 22 }} onClick={() => decide(p, false)}>Reject</button></div></div>)}
-        {!props.length ? <div className="cap">No open proposals.</div> : null}
+          <div style={{ display: 'flex', gap: 4 }}><button className="btn primary sm" type="button" style={{ height: 22, boxShadow: 'none' }} onClick={() => decide(p, true)}>{tr('risk.accept')}</button><button className="btn cream ghost sm" type="button" style={{ height: 22 }} onClick={() => decide(p, false)}>{tr('risk.reject')}</button></div></div>)}
+        {!props.length ? <div className="cap">{tr('risk.no_open_proposals')}</div> : null}
       </div>
     </div>
   );
@@ -80,14 +81,14 @@ export function Heatmap({ ctx, st }) {
   const nProp = proposals(ctx, st).length;
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }} data-testid="risk-heatmap">
-      <div className="hd"><span className="lbl">Probability × impact</span><span className="cap">5×5 · accepted risks</span><div style={{ flexGrow: 1 }} />
-        <div className="seg cream"><button type="button" className={post ? '' : 'on'} onClick={() => ctx.setAn('risk', { heatPost: false })}>Pre</button><button type="button" className={post ? 'on' : ''} onClick={() => ctx.setAn('risk', { heatPost: true })}>Post</button></div></div>
+      <div className="hd"><span className="lbl">{tr('risk.probability_impact')}</span><span className="cap">{tr('risk.5_5_accepted_risks')}</span><div style={{ flexGrow: 1 }} />
+        <div className="seg cream"><button type="button" className={post ? '' : 'on'} onClick={() => ctx.setAn('risk', { heatPost: false })}>{tr('risk.pre')}</button><button type="button" className={post ? 'on' : ''} onClick={() => ctx.setAn('risk', { heatPost: true })}>{tr('risk.post')}</button></div></div>
       <div style={{ padding: '10px 14px 0px 10px', display: 'grid', gridTemplateColumns: '30px repeat(5, minmax(0, 1fr))', gridAutoRows: 40, gap: 3 }}>
         {[4, 3, 2, 1, 0].map(pb => <React.Fragment key={pb}>
           <span className="lbl" style={{ display: 'grid', placeItems: 'center' }}>{PROB_BANDS[pb]}</span>
           {[0, 1, 2, 3, 4].map(ib => {
             const k = `${PROB_BANDS[pb]}:${ib}`, ids = by[k] || [];
-            return <div key={ib} className={ids.length ? 'click' : ''} role={ids.length ? 'button' : undefined} title={ids.length ? 'Filter the register to this cell' : undefined}
+            return <div key={ib} className={ids.length ? 'click' : ''} role={ids.length ? 'button' : undefined} title={ids.length ? tr('risk.filter_the_register_to_this_cell') : undefined}
               onClick={ids.length ? () => ctx.setAn('risk', { cell: cell === k ? null : k }) : undefined}
               style={{ background: heat(pb, ib), borderRadius: 4, display: 'flex', flexWrap: 'wrap', alignContent: 'center', justifyContent: 'center', gap: 2, ...(cell === k ? { boxShadow: 'inset 0 0 0 2px #14332C' } : {}) }}>
               {ids.map(id => <span key={id} className="mono" style={{ fontSize: 9.5, fontWeight: 600, padding: '1px 4px', borderRadius: 3, background: '#FBF7EE' }}>{id}</span>)}</div>;
@@ -95,9 +96,9 @@ export function Heatmap({ ctx, st }) {
         </React.Fragment>)}
       </div>
       <div style={{ padding: '4px 14px 0px 10px', display: 'grid', gridTemplateColumns: '30px repeat(5, minmax(0, 1fr))', gap: 3 }} className="mono"><span style={{ fontSize: 8.5, color: '#8A8264', textAlign: 'center' }}>P↑</span>{IMPACT_BANDS.map(b => <span key={b} style={{ fontSize: 9, color: '#8A8264', textAlign: 'center' }}>{b}</span>)}</div>
-      <div className="mono" style={{ padding: '2px 14px 0px 44px', fontSize: 9, color: '#8A8264', textAlign: 'center' }}>impact · most-likely wd</div>
+      <div className="mono" style={{ padding: '2px 14px 0px 44px', fontSize: 9, color: '#8A8264', textAlign: 'center' }}>{tr('risk.impact_most_likely_wd')}</div>
       <div style={{ flexGrow: 1 }} />
-      <div style={{ margin: '0px 14px 12px 14px', padding: '6px 10px', border: '1px dashed #D9B868', borderRadius: 7, fontSize: 10.5, lineHeight: 1.45, color: '#5C6B60' }}>{nProp} proposed risk{nProp === 1 ? '' : 's'} stay off the map until accepted. Click a cell to filter the register.</div>
+      <div style={{ margin: '0px 14px 12px 14px', padding: '6px 10px', border: '1px dashed #D9B868', borderRadius: 7, fontSize: 10.5, lineHeight: 1.45, color: '#5C6B60' }}>{tr('risk.proposed_risk_stay_off_the_map_until', { nProp, v1: nProp === 1 ? '' : 's' })}</div>
     </div>
   );
 }
@@ -114,20 +115,20 @@ function Editor({ ctx, st, id, onClose }) {
   const save = () => { if (err) return; setReg(ctx, orig ? st.register.map(x => (x.id === id ? r : x)) : [...st.register, r]); onClose(); };
   return (
     <div className="panel" style={{ padding: '8px 14px 10px 14px' }} data-testid="risk-editor">
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}><span className="lbl">{orig ? 'Edit ' + r.id : 'New risk ' + r.id}</span><div style={{ flexGrow: 1 }} />
-        {orig ? <button type="button" className="btn cream ghost sm" onClick={() => { setReg(ctx, st.register.filter(x => x.id !== id)); onClose(); }}>Remove</button> : null}
-        <button type="button" className="btn cream sm" onClick={onClose}>Cancel</button><button type="button" className="btn ink sm" disabled={!!err} onClick={save}>Save</button></div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}><span className="lbl">{orig ? tr('risk.edit_2', { id: r.id }) : tr('risk.new_risk', { id: r.id })}</span><div style={{ flexGrow: 1 }} />
+        {orig ? <button type="button" className="btn cream ghost sm" onClick={() => { setReg(ctx, st.register.filter(x => x.id !== id)); onClose(); }}>{tr('risk.remove')}</button> : null}
+        <button type="button" className="btn cream sm" onClick={onClose}>{tr('risk.cancel')}</button><button type="button" className="btn ink sm" disabled={!!err} onClick={save}>{tr('risk.save')}</button></div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-        <L l="Risk event" w={260}><input className="cell" {...f('title')} /></L>
-        <L l="Mapped activities" w={130}><input className={'cell mono' + (/activity|map it/.test(err) ? ' err' : '')} {...f('acts')} placeholder="A18 A28" /></L>
-        <L l="Prob. %" w={56}><input className="cell mono" {...f('prob', 1)} /></L>
-        <L l="Post %" w={56}><input className="cell mono" {...f('postProb', 1)} /></L>
-        {!r.weather ? ['o', 'ml', 'p'].map(k => <L key={k} l={k.toUpperCase() + ' wd'} w={46}><input className={'cell mono' + (/O ≤ ML/.test(err) ? ' err' : '')} {...f(k, 1)} /></L>) : <L l="Impact" w={120}><span className="mono" style={{ color: '#2F6B4F' }}>weather window</span></L>}
-        <L l="Cost idx" w={60}><input className="cell mono" {...f('cost', 1)} /></L>
-        <L l="Mitig. cost" w={66}><input className="cell mono" {...f('mitigationCost', 1)} /></L>
-        <L l="Owner" w={110}><input className="cell" {...f('owner')} /></L>
-        <L l="Due" w={70}><input className="cell mono" {...f('due')} placeholder="dd/mm" /></L>
-        <L l="Mitigation" w={240}><input className="cell" {...f('mitigation')} /></L>
+        <L l={tr('risk.risk_event')} w={260}><input className="cell" {...f('title')} /></L>
+        <L l={tr('risk.mapped_activities')} w={130}><input className={'cell mono' + (/activity|map it/.test(err) ? ' err' : '')} {...f('acts')} placeholder="A18 A28" /></L>
+        <L l={tr('risk.prob_2')} w={56}><input className="cell mono" {...f('prob', 1)} /></L>
+        <L l={tr('risk.post_2')} w={56}><input className="cell mono" {...f('postProb', 1)} /></L>
+        {!r.weather ? ['o', 'ml', 'p'].map(k => <L key={k} l={k.toUpperCase() + ' wd'} w={46}><input className={'cell mono' + (/O ≤ ML/.test(err) ? ' err' : '')} {...f(k, 1)} /></L>) : <L l={tr('risk.impact')} w={120}><span className="mono" style={{ color: '#2F6B4F' }}>{tr('risk.weather_window_2')}</span></L>}
+        <L l={tr('risk.cost_idx')} w={60}><input className="cell mono" {...f('cost', 1)} /></L>
+        <L l={tr('risk.mitig_cost')} w={66}><input className="cell mono" {...f('mitigationCost', 1)} /></L>
+        <L l={tr('risk.owner')} w={110}><input className="cell" {...f('owner')} /></L>
+        <L l={tr('risk.due')} w={70}><input className="cell mono" {...f('due')} placeholder={tr('risk.dd_mm')} /></L>
+        <L l={tr('risk.mitigation')} w={240}><input className="cell" {...f('mitigation')} /></L>
       </div>
       {err ? <div className="mono" style={{ marginTop: 6, fontSize: 10, color: '#B23A20' }}>{err}</div> : null}
     </div>
@@ -141,12 +142,12 @@ function PrePost({ ctx, st }) {
   const gain = a != null && b != null && st.result.wdIdx ? st.result.wdIdx[a] - st.result.wdIdx[b] : null;
   return (
     <div className="panel" style={{ overflow: 'hidden' }} data-testid="risk-prepost">
-      <div className="hd"><span className="lbl">Pre vs post mitigation</span><span className="cap">same seed · P80 of the finish</span><div style={{ flexGrow: 1 }} />
-        <button type="button" className="btn cream sm" onClick={() => startRun(ctx, 'pre')}>Run pre</button><button type="button" className="btn ink sm" onClick={() => startRun(ctx, 'post')}>Run post</button></div>
+      <div className="hd"><span className="lbl">{tr('risk.pre_vs_post_mitigation')}</span><span className="cap">{tr('risk.same_seed_p80_of_the_finish')}</span><div style={{ flexGrow: 1 }} />
+        <button type="button" className="btn cream sm" onClick={() => startRun(ctx, 'pre')}>{tr('risk.run_pre')}</button><button type="button" className="btn ink sm" onClick={() => startRun(ctx, 'post')}>{tr('risk.run_post')}</button></div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, padding: '10px 14px' }}>
-        <div className="kpi"><span className="lbl">P80 pre</span><span className="v">{a != null ? fmtFinish(ctx.startDate, a, 'd') : '—'}</span><span className="d">{st.result ? <RunStamp ctx={ctx} res={st.result} /> : 'not run'}</span></div>
-        <div className="kpi"><span className="lbl">P80 post</span><span className="v">{b != null ? fmtFinish(ctx.startDate, b, 'd') : '—'}{gain != null ? <small>{gain >= 0 ? '−' : '+'}{Math.abs(gain)} wd</small> : null}</span><span className="d">{st.resultPost ? <RunStamp ctx={ctx} res={st.resultPost} /> : 'not run'}</span></div>
-        <div className="kpi"><span className="lbl">Mitigation cost</span><span className="v">{fmt1(mit)}<small>index</small></span><span className="d">sum over accepted risks · {ctx.isDemo ? 'demo value' : 'from the register'}</span></div>
+        <div className="kpi"><span className="lbl">{tr('risk.p80_pre')}</span><span className="v">{a != null ? fmtFinish(ctx.startDate, a, 'd') : '—'}</span><span className="d">{st.result ? <RunStamp ctx={ctx} res={st.result} /> : tr('risk.not_run')}</span></div>
+        <div className="kpi"><span className="lbl">{tr('risk.p80_post')}</span><span className="v">{b != null ? fmtFinish(ctx.startDate, b, 'd') : '—'}{gain != null ? <small>{gain >= 0 ? '−' : '+'}{Math.abs(gain)} wd</small> : null}</span><span className="d">{st.resultPost ? <RunStamp ctx={ctx} res={st.resultPost} /> : tr('risk.not_run')}</span></div>
+        <div className="kpi"><span className="lbl">{tr('risk.mitigation_cost')}</span><span className="v">{fmt1(mit)}<small>{tr('risk.index')}</small></span><span className="d">{tr('risk.sum_over_accepted_risks', { v0: ctx.isDemo ? tr('risk.demo_value') : tr('risk.from_the_register') })}</span></div>
       </div>
     </div>
   );
