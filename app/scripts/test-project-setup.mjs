@@ -37,6 +37,83 @@ console.log('T-37-05 completeness count');
   ok(C.setupCompleteness(withMoney({ ldRate: 10 })).filled === e.filled + 1, 'entering one field adds one to the count');
 }
 
+// ------------------------------------------------------------------ T-37-12: round-trip, pinning, imports
+const Mo = await import('../src/analysis/timecost/model.js');
+const { writeXlsx } = await import('../src/analysis/forensics/xlsx.js');
+const S = Mo.records();
+const pr = await S.createProject({ project: DEMO.project, cutoff_date: '2031-01-06' });
+const c1 = pr.cutoffs[0].id; S.setSession(pr.id, c1);
+const at = (rev) => Mo.baseOf({ project: DEMO.project, startDate: DEMO.day0, meta: { name: 'PS-1', rev } });
+const b1 = at('Update 1');
+const aid = DEMO.project.activities.find(a => a.dur > 2 && a.status !== 'Complete').id;
+
+console.log('T-37-12 round-trip');
+{
+  const v = withMoney({ ldRate: 12, ldCap: 300, tdShare: 0.4, indirectRateWeek: 700, weatherAllowance: '5 d' }, { crashLimitPct: 15, activities: { [aid]: { normal: 500, slope: 20 } },
+    contract: [{ id: 'M060', name: 'Handover', act: 'A1300', contractDate: '2024-11-29', eotWd: 0, ldDate: '2024-11-29', main: true }] });
+  Mo.saveSetup(b1, v, { role: 'Planner', when: '2031-01-06T08:00' });
+  const back = Mo.inputsFor(b1);
+  ok(['ldRate', 'ldCap', 'tdShare', 'indirectRateWeek', 'weatherAllowance'].every(k => back.money[k] === v.money[k]) && back.crashLimitPct === 15
+    && back.activities[aid].slope === 20 && back.activities[aid].normal === 500 && back.contract[0].main && back.contract[0].ldDate === '2024-11-29', 'every saved field reads back unchanged');
+  ok(C.setupCompleteness(back).missing.join() === 'money.vesselDayRate,indirectEndMilestone', 'completeness after the round trip: only the two fields left empty are missing');
+  ok(back.audit.some(r => r.field === 'LD rate' && r.old === null && r.new === 12 && r.role === 'Planner' && r.when === '2031-01-06T08:00'), 'audit row: field, old, new, who, when');
+  ok(S.loadRecords(c1, 'setup').length === 1, 'one setup record on the version');
+}
+
+console.log('T-37-12 version pinning');
+{
+  Mo.saveScenario('PS-1', { id: 'sc1', name: 'Before change', inputs: Mo.inputsFor(b1), ops: [] }, c1);
+  const v2 = await S.saveVersion(c1, {}); S.setSession(pr.id, v2.id);
+  const b2 = at('Update 2');
+  const i2 = Mo.inputsFor(b2);
+  ok(i2.money.ldRate === 12 && i2.inherited === 'Update 1', 'a new version carries the inputs, marked as carried');
+  Mo.saveSetup(b2, { ...i2, money: { ...i2.money, ldRate: 30 }, crashLimitPct: 10 }, { role: 'Planner', when: '2031-01-13T08:00' });
+  ok(Mo.inputsFor(b2).money.ldRate === 30, 'the latest version reads its own change');
+  S.setSession(pr.id, c1);
+  const old = Mo.inputsFor(at('Update 1'));
+  ok(old.money.ldRate === 12 && old.crashLimitPct === 15, 'the older version still shows the inputs it was saved with');
+  const sc1 = Mo.listScenarios('PS-1', c1)[0];
+  ok(sc1 && sc1.inputs.money.ldRate === 12 && sc1.inputs.crashLimitPct === 15, 'a saved scenario keeps the inputs it was saved with');
+  S.setSession(pr.id, v2.id);
+}
+
+console.log('T-37-12 validation on saved values');
+{
+  const cur = Mo.inputsFor(at('Update 2'));
+  ok(Object.keys(C.validateSetup(cur)).length === 0, 'saved inputs pass the rules');
+  const broken = { ...cur, money: { ...cur.money, ldRate: -1, tdShare: 2 }, crashLimitPct: 101 };
+  ok(Object.keys(C.validateSetup(broken)).sort().join() === 'crashLimitPct,money.ldRate,money.tdShare', 'each broken rule is named once, by field');
+}
+
+console.log('T-37-12 cost template import');
+{
+  const cur = Mo.inputsFor(at('Update 2'));
+  const sheets = C.templateSheets({ ...cur, crashOptions: [{ optionId: 'O1', act: aid, label: 'Night shift', mode: 'LINEAR', daysSaved: 1, totalCost: 9, group: 'G1', minRem: 1 }] }, DEMO.project);
+  const r = C.applyTemplate(C.emptyInputs(), C.readTemplate(writeXlsx(sheets)), DEMO.project);
+  ok(r.errors.length === 0 && r.inputs.money.indirectRateWeek === 700 && r.inputs.crashOptions[0].optionId === 'O1', 'template written from setup imports back: indirect rate and crash options');
+  Mo.saveSetup(at('Update 2'), { ...cur, ...r.inputs, audit: cur.audit, contract: cur.contract }, { role: 'Planner', when: '2031-01-14T08:00' });
+  ok(Mo.inputsFor(at('Update 2')).crashOptions.length === 1, 'imported template values save into the version');
+  const bad = C.templateSheets(cur, DEMO.project); bad[6].rows.push(['O9', aid, '', 'LINEAR', 99, 1, '', 1]);
+  ok(C.applyTemplate(C.emptyInputs(), C.readTemplate(writeXlsx(bad)), DEMO.project).errors.length > 0, 'a template row saving more days than the crash limit is refused');
+}
+
+console.log('T-37-12 contract register import');
+{
+  const reg = { milestones: [
+    { id: 'M060', name: 'Handover', act: 'A1300', contract: '2024-11-29', claims: [{ ev: 'EV-01', claimed: 4, awarded: 4 }] },
+    { id: 'M070', name: 'Close-out', contract: '2025-01-31', claims: [] },
+  ] };
+  const rows = Mo.contractRowsFromRegister(reg, 'A1300');
+  ok(rows.length === 2 && rows[0].main && rows[0].ldDate > rows[0].contractDate, 'register rows: governing milestone is main, LD date moves by awarded EoT');
+  const cur = Mo.inputsFor(at('Update 2'));
+  const pv = Mo.contractImportPreview([...cur.contract, { id: 'M999', name: 'Old' }], rows);
+  ok(pv.counts.new === 1 && pv.counts.changed === 1 && pv.counts.removed === 1 && pv.rows.find(x => x.id === 'M060').fields.includes('ldDate'), 'preview: M070 new, M060 changed (LD date), M999 removed');
+  Mo.saveSetup(at('Update 2'), { ...cur, contract: pv.rows.filter(x => x.status !== 'removed').map(x => x.row) }, { role: 'Contract engineer', when: '2031-01-15T08:00' });
+  const back = Mo.inputsFor(at('Update 2'));
+  ok(back.contract.map(c => c.id).join() === 'M060,M070' && back.reviewed && back.reviewed.by === 'Contract engineer', 'applied import saves into the version (reviewed when the Contract engineer saves)');
+  ok(Mo.contractImportPreview(back.contract, rows).counts.same === 2, 'importing the same register again changes nothing');
+}
+
 // ------------------------------------------------------------------ screen (render)
 const here = dirname(fileURLToPath(import.meta.url));
 const tmp = mkdtempSync(join(here, '../node_modules/.an-setup-'));
