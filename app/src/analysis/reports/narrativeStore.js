@@ -4,11 +4,12 @@
 // citation  { module, rev, ranAt, label }               label = the chip text as printed; module = the source ('DCMA', 'Risk', 'Slip attribution' …),
 //                                                       rev = the revision it read, ranAt = ISO time of the run | null
 // finding   { id, section, text, citation, activityIds } id 'f1', 'f2' … in reading order; activityIds found in the text
-// narrative { id: 'current', schema: 'narrative.v1', cid, rev, title, status: 'draft' | 'reviewed' | 'issued',
+// narrative { id: 'current', schema: 'narrative.v1', cid, rev, title, status: 'draft' | 'reviewed' | 'issued' | 'discarded',
 //             sections: [label], findings: [finding], createdAt, reviewedAt, reviewedBy, issuedAt, issuedBy }
 export const NARRATIVE_KIND = 'narrative';
 export const NARRATIVE_SCHEMA = 'narrative.v1';
-export const STATUSES = ['draft', 'reviewed', 'issued'];
+export const STATUSES = ['draft', 'reviewed', 'issued', 'discarded'];
+export const LOCKED = 'This narrative is issued and locked';
 
 // "DCMA · rev 07" → { module: 'DCMA', rev: 'rev 07' }; the last part is the revision, the first the module.
 export function citation(cite, ranAt = null) {
@@ -37,7 +38,7 @@ export const toNarrative = (rec) => ({
 // → error text, or null when the record is well formed.
 export function checkNarrative(rec) {
   if (!rec || rec.schema !== NARRATIVE_SCHEMA) return 'not a narrative.v1 record';
-  if (!STATUSES.includes(rec.status)) return 'status must be draft, reviewed or issued';
+  if (!STATUSES.includes(rec.status)) return 'status must be draft, reviewed, issued or discarded';
   if (!rec.rev || !Array.isArray(rec.sections) || !Array.isArray(rec.findings)) return 'revision, sections and findings are required';
   for (const f of rec.findings) {
     if (!f.text) return `finding ${f.id} has no text`;
@@ -48,14 +49,27 @@ export function checkNarrative(rec) {
   return null;
 }
 
-// Store access for one version (cid). read → the record or null; save validates, then upserts the single row.
+// Store access for one version (cid), kept in the store's localStorage. read → the record or null; save validates,
+// then upserts the single row. Once issued the row is locked: save, review, discard and remove all throw LOCKED.
 export function narrativeStore(store, cid) {
-  return {
+  const api = {
     read() { try { return store.loadRecords(cid, NARRATIVE_KIND).find(r => r.id === 'current') || null; } catch { return null; } },
     save(rec) {
+      const cur = api.read();
+      if (cur && cur.status === 'issued') throw new Error(LOCKED);
       const err = checkNarrative(rec);
       if (err) throw new Error('Narrative not saved: ' + err);
       return store.saveRecord(cid, NARRATIVE_KIND, { ...rec, id: 'current', cid });
     },
+    // draft: the record to mark reviewed (the live draft); by: who; at: ISO time
+    review(draft, { by = 'planner', at = new Date().toISOString() } = {}) { return api.save({ ...draft, status: 'reviewed', reviewedAt: at, reviewedBy: by }); },
+    issue({ by = 'planner', at = new Date().toISOString() } = {}) {
+      const cur = api.read();
+      if (!cur || cur.status !== 'reviewed') throw new Error(cur && cur.status === 'issued' ? LOCKED : 'Mark the narrative reviewed before issue');
+      return store.saveRecord(cid, NARRATIVE_KIND, { ...cur, status: 'issued', issuedAt: at, issuedBy: by });
+    },
+    discard(draft) { return api.save({ ...draft, status: 'discarded' }); },
+    remove() { const cur = api.read(); if (cur && cur.status === 'issued') throw new Error(LOCKED); return cur ? store.deleteRecord(cid, NARRATIVE_KIND, 'current') : false; },
   };
+  return api;
 }
