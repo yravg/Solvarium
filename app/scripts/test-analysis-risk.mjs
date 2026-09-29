@@ -132,5 +132,24 @@ ok(/\d+ unmodelled · deterministic/.test(badIn), 'Inputs: pre-run summary shows
 const corrIn = txt(M.renderToString(M.createElement(M.RISK.inputs, { ctx: mkCtx('inputs', { risk: { inputs, groups: [{ id: 'G1', acts: g, rho: 0.8 }], result: rcorr } }, P) })));
 ok(corrIn.includes('P80 with correlation') && corrIn.includes('without'), 'Inputs: P80 with and without correlation shown after a run');
 
+console.log('F26 register');
+{
+  const R = await import('../src/analysis/risk/register.js');
+  const { DEMO_REGISTER, DEMO_HEAT } = await import('../src/analysis/risk/demo.js');
+  const cells = {}; for (const r of DEMO_REGISTER) (cells[R.cellOf(r)] = cells[R.cellOf(r)] || []).push(r.id);
+  ok(Object.entries(DEMO_HEAT).every(([k, ids]) => JSON.stringify((cells[k] || []).sort()) === JSON.stringify(ids.slice().sort())), 'demo register lands in the heatmap cells as drawn');
+  ok(DEMO_REGISTER.every(r => R.score(r) === r.score && R.score(r, true) === r.postScore), 'pre and post scores match the board');
+  const props = R.proposeRisks(P, solveCPM(P), null);
+  ok(props.length > 0 && props.every(p => p.acts.length), `schedule findings propose ${props.length} risks mapped to activities`);
+  const reg0 = [];
+  ok(reg0.length === 0 && R.acceptProposal(reg0, props[0]).length === 1, 'a proposal enters the register only on accept');
+  const csv = R.registerToCsv(DEMO_REGISTER.slice(0, 3));
+  const back = R.registerFromCsv(csv);
+  ok(back.length === 3 && back[0].title === DEMO_REGISTER[0].title && back[2].weather === true && back[0].ml === 5, 'register CSV round trip keeps rows and weather risks');
+  ok(/unknown activity/.test(R.validateRisk({ id: 'R-1', title: 'x', prob: 20, acts: ['ZZ'], o: 1, ml: 2, p: 3 }, new Set(['A1']))), 'unknown mapped activity refused');
+  const regHtml = txt(M.renderToString(M.createElement(M.RISK.register, { ctx: mkCtx('register', {}, P) })));
+  ok(regHtml.includes('R-09') && regHtml.includes('Proposed from schedule analysis') && regHtml.includes('Mitigation cost') && regHtml.includes('P80 pre'), 'Register: table, proposals, heatmap and pre/post P80 with mitigation cost');
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
