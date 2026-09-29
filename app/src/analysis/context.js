@@ -62,6 +62,7 @@ export function subOf(tab, subState) {
  *   showInGantt(ids, label)   open the Gantt filtered to those activity ids (codes), with a clear-filter chip
  *   selection / select(id)    the Gantt's selected activity id (null = none) and its setter; stays on the current tab
  *   refAgent(ids)             open the Agent tab with those activity ids added to the composer as reference chips
+ *   proposeEdits({ summary, edits, kind, scenarioName })  post a pending agent proposal card (Accept / Reject); false if refused
  *   pushUpdate(kind, title, detail)   add an entry to the Updates feed (null in tests)
  *   store                     projects store { api, rows, open(row), reload(), openId } or null (F34–F36, F46)
  * }
@@ -77,7 +78,7 @@ export function subOf(tab, subState) {
  *   d.byCode   Map(code → row) · d.finish (ms) · d.net / d.res for the raw analysis CPM
  * Cached per project and source text; the demo returns source 'demo' and no rows (screens use ctx.demo).
  */
-export function makeAnalysisContext({ tab, subState, go, v, E, project, cpm, plan, startDate, datasetKey, realMeta, source, an, setAn, toast, store, showInGantt, pushUpdate, selection, select, refAgent }) {
+export function makeAnalysisContext({ tab, subState, go, v, E, project, cpm, plan, startDate, datasetKey, realMeta, source, an, setAn, toast, store, showInGantt, pushUpdate, selection, select, refAgent, proposeEdits }) {
   const sub = subOf(tab, subState);
   const isDemo = datasetKey === 'construction' || !project;
   const bags = an || {};
@@ -94,6 +95,6 @@ export function makeAnalysisContext({ tab, subState, go, v, E, project, cpm, pla
     v, E, project: project || null, cpm: cpm || null, plan: plan || null, startDate,
     demo: RIVERSIDE, isDemo, meta, source: source || null, parity, an: bags, setAn, toast, store: store || null,
     showInGantt: showInGantt || null, pushUpdate: pushUpdate || null,
-    selection: selection || null, select: select || null, refAgent: refAgent || null,
+    selection: selection || null, select: select || null, refAgent: refAgent || null, proposeEdits: proposeEdits || null,
   };
 }
