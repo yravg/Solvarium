@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Th, Mark, Tag, Seg, Head, download } from '../reports/bits.jsx';
-import { sortRows, sortBy, scoreSubmission, deficiencyCsv, deficiencyMd, deficiencyText, DEFAULT_GATES, submittalStore, submittalRecord, returnTemplateCsv, proposalsFromCsv, applyProposals, acceptNote, dmy } from '../../../analysis/reports/portfolio.js';
+import { compareSubmittals, filterSubmittals, sortRows, sortBy, scoreSubmission, deficiencyCsv, deficiencyMd, deficiencyText, DEFAULT_GATES, submittalStore, submittalRecord, returnTemplateCsv, proposalsFromCsv, applyProposals, acceptNote, dmy } from '../../../analysis/reports/portfolio.js';
 import { runDcma } from '../../../agent/dcma.js';
 import { latestCutoff } from '../../../projects/store.js';
 import { decodeXERBytes, xerToProject } from '../../../io/xer.js';
@@ -52,6 +52,9 @@ const DEMO_PROG = {
   ],
   outstanding: '2 of 5 returns', who: 'fit-out lead · commissioning lead',
 };
+// Mock revisions for the register and its Compare with previous strip.
+const DEMO_DEF = { 'rev 04': ['negative float', 'high float', 'leads'], 'rev 03': ['short durations', 'high float', 'leads', 'missing logic'], 'rev 02': ['high float'], 'rev 01': ['missing logic', 'high float', 'long durations', 'leads'] };
+const DEMO_REG = DEMO_SUB.history.map(([rev, received, score, disposition, deciding]) => ({ rev, received, score, disposition, deciding, res: { deficiencies: DEMO_DEF[rev].map(check => ({ check })) } }));
 const DEMO_GATES = { ...DEFAULT_GATES, name: 'Contract A · set A' }; // mock contract scheme
 const DISP = { Pass: '#2F6B4F', Conditional: '#C08A1E', Return: '#D9482B' };
 const readSubs = () => { try { return submittalStore().all(); } catch { return {}; } }; // storage off: history lives for the session
@@ -132,6 +135,7 @@ export default function Portfolio({ ctx }) {
   const projKey = real && ctx.store.openId != null ? 'p' + ctx.store.openId : null;
   const [subs, setSubs] = useState(readSubs);
   const [editGates, setEditGates] = useState(false);
+  const [regQ, setRegQ] = useState(''), [regD, setRegD] = useState('all');
   const [gatesRev, setGatesRev] = useState(0); // re-read the rule set after a save
   const gates = (() => { if (!real || !projKey) return DEMO_GATES; try { return submittalStore().gates(projKey); } catch { return DEFAULT_GATES; } })();
   const saveGates = (g) => {
@@ -162,6 +166,9 @@ export default function Portfolio({ ctx }) {
     fileRef.current && fileRef.current.click();
   };
   const cur = real ? history[0] : null;
+  const reg = real ? history : DEMO_REG;
+  const regShown = filterSubmittals(reg, regQ, regD);
+  const cmp = compareSubmittals(reg[0], reg[1]);
   const copyDef = async (c) => {
     const text = deficiencyText(c.res, { name: ctx.meta.name, rev: c.rev });
     try { await navigator.clipboard.writeText(text); ctx.toast(tr('projects.copied_deficiencies', { n: text.length })); }
@@ -309,13 +316,30 @@ export default function Portfolio({ ctx }) {
             })() : <div className="cap">{tr('projects.no_submission_scored_yet_score_the')}</div>}
           </div>
           <div style={{ padding: '6px 14px 10px', display: 'flex', flexDirection: 'column' }}>
-            <div className="lbl" style={{ marginBottom: 2 }}>{tr('projects.submission_history')}</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+              <span className="lbl">{tr('projects.submission_history')}</span><div style={{ flexGrow: 1 }} />
+              <input type="search" value={regQ} onChange={e => setRegQ(e.target.value)} placeholder={tr('projects.search_submittals')} aria-label={tr('projects.search_submittals')} data-testid="submittal-search" style={{ height: 22, width: 110, fontSize: 11, padding: '0 6px', border: '1px solid #D8CCB4', borderRadius: 5 }} />
+              <Seg items={[['all', tr('projects.all')], ['Pass', 'Pass'], ['Conditional', tr('projects.conditional_short')], ['Return', 'Return']]} value={regD} onPick={setRegD} />
+            </div>
+            {cmp ? (
+              <div data-testid="submittal-compare" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '2px 10px', padding: '5px 8px', marginBottom: 4, borderRadius: 6, background: '#F7F1E4', fontSize: 11 }}>
+                <b>{tr('projects.compare_with_previous')}</b>
+                <span className="mono">{cmp.from} → {cmp.to}</span>
+                <span className="mono" style={{ color: cmp.scoreDelta >= 0 ? '#2F6B4F' : '#B4451F' }}>{tr('projects.cmp_score', { d: (cmp.scoreDelta > 0 ? '+' : '') + cmp.scoreDelta })}</span>
+                <span><span style={{ color: DISP[cmp.was] }}>{cmp.was}</span> → <span style={{ color: DISP[cmp.now], fontWeight: 600 }}>{cmp.now}</span></span>
+                <span style={{ color: '#2F6B4F' }}>{tr('projects.cmp_fixed', { n: cmp.fixed.length })}</span>
+                <span style={{ color: '#B4451F' }}>{tr('projects.cmp_new', { n: cmp.added.length })}</span>
+                <span style={{ color: 'var(--muted)' }}>{tr('projects.cmp_still', { n: cmp.still.length })}</span>
+                {cmp.added.length || cmp.fixed.length ? <span className="mono" style={{ flexBasis: '100%', fontSize: 10, color: '#5C6B60' }}>{[...cmp.fixed.map(x => '✓ ' + x), ...cmp.added.map(x => '＋ ' + x)].join(' · ')}</span> : null}
+              </div>
+            ) : null}
             <div style={{ display: 'grid', gridTemplateColumns: '46px 80px 36px 88px minmax(0, 1fr)', gap: 8, alignItems: 'center', height: 22, borderBottom: '1px solid #EAE0CC' }}><Th>Rev</Th><Th>{tr('projects.received')}</Th><Th>{tr('projects.score_2')}</Th><Th>{tr('projects.disposition')}</Th><Th>{tr('projects.deciding_gate')}</Th></div>
-            {(real ? history.map(h => [h.rev, h.received.slice(0, 10), h.score, h.disposition, h.deciding]) : DEMO_SUB.history).map((h, i, a) => (
+            {regShown.map(h => [h.rev, String(h.received).slice(0, 10), h.score, h.disposition, h.deciding]).map((h, i, a) => (
               <div key={i} style={{ display: 'grid', gridTemplateColumns: '46px 80px 36px 88px minmax(0, 1fr)', gap: 8, alignItems: 'center', height: 26, borderBottom: i < a.length - 1 ? '1px solid #F0E8D8' : 0, fontSize: 11.5 }}>
                 <span className="mono" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{h[0]}</span><span className="mono" style={{ fontSize: 10.5 }}>{h[1]}</span><span className="mono">{h[2]}</span><span style={{ color: DISP[h[3]], fontWeight: 600 }}>{h[3]}</span><span className="mono" style={{ fontSize: 10, color: '#5C6B60', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{h[4]}</span>
               </div>
             ))}
+            {reg.length && !regShown.length ? <div className="cap" data-testid="submittal-nomatch" style={{ padding: '8px 0' }}>{tr('projects.no_submittal_matches')}</div> : null}
           </div>
         </div>
 

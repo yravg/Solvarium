@@ -104,6 +104,21 @@ export function deficiencyMd(sub, meta) {
     ...sub.deficiencies.map(d => `| ${d.hardStop ? '**Hard stop** · ' : ''}${d.check} | ${d.status} | ${d.threshold ?? '—'} | ${d.value ?? '—'} | ${idList(d) || '—'} |`)].join('\n');
 }
 
+// Compare with previous (T-57-03): what a resubmission fixed, what it broke and what is still open, by check name.
+// cur/prev: submittal records (newest first in the register) → null when there is no previous one.
+export function compareSubmittals(cur, prev) {
+  if (!cur || !prev) return null;
+  const names = (s) => new Set(((s.res && s.res.deficiencies) || []).map(d => d.check));
+  const a = names(prev), b = names(cur);
+  return { from: prev.rev, to: cur.rev, scoreDelta: cur.score - prev.score, was: prev.disposition, now: cur.disposition,
+    fixed: [...a].filter(x => !b.has(x)), added: [...b].filter(x => !a.has(x)), still: [...b].filter(x => a.has(x)) };
+}
+// Register search and disposition filter over submittal records.
+export const filterSubmittals = (list, text, disp) => {
+  const q = String(text || '').trim().toLowerCase();
+  return list.filter(h => (disp === 'all' || h.disposition === disp) && (!q || [h.rev, h.file, h.deciding, h.scheme].some(x => String(x || '').toLowerCase().includes(q))));
+};
+
 // Plain-text list for the clipboard (T-57-09): one block per deficiency, hard stops first.
 export function deficiencyText(sub, meta) {
   return [`Deficiencies · ${meta.name} · ${meta.rev}`, `Score ${sub.score}/100 · ${sub.disposition} (${sub.deciding})`, '',
