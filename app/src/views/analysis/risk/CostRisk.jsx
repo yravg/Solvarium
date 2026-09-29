@@ -1,5 +1,5 @@
 import React from 'react';
-import { RiskStyle, RunBar, RunStamp, riskState, currentResult, fmtFinish, dayIndex, dayDate, pctS, fmt1, generatedCost, saveScenario, setupMoney, Rate, num } from './common.jsx';
+import { RiskStyle, RunBar, RunStamp, isStale, riskState, currentResult, fmtFinish, dayIndex, dayDate, pctS, fmt1, generatedCost, saveScenario, setupMoney, Rate, num } from './common.jsx';
 import { ldExposure } from '../../../analysis/timecost/costs.js';
 import { riskCaption, riskTags } from './Results.jsx';
 import { detCost, costSummary, costHistogram, jcl, scatterSample, lateBuckets } from '../../../analysis/risk/jcl.js';
@@ -104,6 +104,7 @@ function CostHist({ res, S }) {
 }
 
 function Joint({ ctx, st, res, S }) {
+  if (isStale(ctx, res)) return <div className="panel" style={{ padding: 14 }} data-testid="risk-jcl"><span className="lbl">{tr('risk.joint_confidence')}</span><div className="cap" style={{ marginTop: 6 }}>{tr('risk.results_stale_rerun')}. {tr('risk.jcl_hidden_stale')}</div></div>;
   const set = patch => ctx.setAn('risk', { jcl: { ...(st.jclSel || {}), ...patch } });
   const x0 = 40, x1 = 520, y0 = 210, y1 = 12;
   if (!res) {
