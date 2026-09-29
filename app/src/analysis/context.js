@@ -1,0 +1,78 @@
+// Analysis areas: navigation config + the one context object every analysis screen receives.
+// Plain JS (no JSX) so node test scripts can import it directly.
+import { RIVERSIDE } from './demo/riverside.js';
+
+// Main tabs and their sub-tab strips, in the order the artboards draw them (design note s3).
+// `area` = the folder under views/analysis/ whose index.js registers the sub-tab's component.
+// `label` = show the mono area label left of the strip (as on the Parity/Quality/Scorecard/Forensics boards).
+const s = (key, label, area, extra) => ({ key, label, area, ...extra });
+export const AREAS = {
+  assurance: { label: 'Assurance', subs: [
+    s('parity', 'Parity', 'parity', { lbl: true }), s('quality', 'Quality', 'quality', { lbl: true }),
+    s('scorecard', 'Scorecard', 'quality', { lbl: true }), s('metrics', 'Metrics', 'quality'), s('ribbon', 'Ribbon', 'quality'),
+    s('cleanse', 'Cleanse', 'quality'), s('benchmark', 'Benchmark', 'quality'),
+  ] },
+  forensics: { label: 'Forensics', subs: [
+    s('compare', 'Compare', 'forensics', { lbl: true }), s('windows', 'Windows', 'forensics', { lbl: true }),
+    s('halfstep', 'Half-step', 'forensics', { lbl: true }), s('tia', 'TIA', 'forensics', { lbl: true }),
+    s('trend', 'Trend', 'forensics', { lbl: true }), s('eot', 'EoT register', 'forensics', { lbl: true }),
+  ] },
+  // Order as the Risk, Exposure and CostRisk boards draw it (Cost risk before Scenarios).
+  risk: { label: 'Risk', subs: [
+    s('inputs', 'Inputs', 'risk'), s('register', 'Register', 'risk'), s('results', 'Results', 'risk'), s('paths', 'Paths', 'risk'),
+    s('exposure', 'Exposure', 'risk'), s('costrisk', 'Cost risk', 'risk'), s('scenarios', 'Scenarios', 'risk'),
+  ] },
+  timecost: { label: 'Time–Cost', subs: [s('crash', 'Crash', 'timecost'), s('network', 'Network', 'timecost')] },
+  reports: { label: 'Reports', subs: [
+    s('reports', 'Reports', 'reports'), s('monthly', 'Monthly', 'forensics'), s('trace', 'Trace', 'reports'), s('agent', 'Agent', 'reports'),
+  ] },
+  // `home` is the existing Projects home (ProjectsTab), not a registry entry.
+  projects: { label: 'Projects', subs: [s('home', 'Projects', null), s('setup', 'Setup', 'projects'), s('limits', 'Plan & limits', 'projects')] },
+};
+export const ANALYSIS_TABS = ['assurance', 'forensics', 'risk', 'timecost', 'reports'];
+
+export function subOf(tab, subState) {
+  const a = AREAS[tab];
+  if (!a) return null;
+  return a.subs.find(x => x.key === (subState || {})[tab]) || a.subs[0];
+}
+
+/**
+ * Build the context every analysis screen receives as its single `ctx` prop.
+ * Called by App.analysisCtx(); screens never touch App state directly.
+ *
+ * ctx = {
+ *   tab, sub, area            current main tab, sub-tab key, owning folder
+ *   go(tab, sub?)             navigate (sub omitted = remembered/first)
+ *   v                         App.renderVals() output (chrome, KPIs, handlers)
+ *   E                         engine module (solveCPM, airl, computeCosts, …)
+ *   project                   open engine project { activities, resources, calendars, … } or null
+ *   cpm                       solveCPM(project) result (ES/EF/LS/LF/TF maps …) or null
+ *   plan                      AIRL leveled result or null (not run yet)
+ *   startDate                 'YYYY-MM-DD', day 0 of the engine grid
+ *   demo                      RIVERSIDE demo dataset (design note s4)
+ *   isDemo                    true when the open project is the Riverside · 30 demo → render from `demo`
+ *   meta                      { name, rev, dataDate, source } of what is on screen (demo or real)
+ *   parity                    { state: 'passed'|'failed'|'unknown', mismatches, rev } → strip badge
+ *   an                        per-area state bag: an[area] (survives tab switches, not reloads)
+ *   setAn(area, patch|fn)     merge into an[area]; fn form gets the previous bag (functional setState)
+ *   toast(text)               show the header toast
+ * }
+ * Parity builders publish their result with setAn('parity', { result: { state, mismatches, rev } }).
+ */
+export function makeAnalysisContext({ tab, subState, go, v, E, project, cpm, plan, startDate, datasetKey, realMeta, an, setAn, toast }) {
+  const sub = subOf(tab, subState);
+  const isDemo = datasetKey === 'construction' || !project;
+  const bags = an || {};
+  const meta = isDemo
+    ? { name: RIVERSIDE.name, rev: RIVERSIDE.rev, dataDate: RIVERSIDE.dataDate, source: RIVERSIDE.source }
+    : { name: '—', rev: '—', dataDate: '—', source: '—', ...(realMeta || {}) };
+  const pr = bags.parity && bags.parity.result;
+  const parity = pr ? { rev: meta.rev, ...pr }
+    : isDemo ? { ...RIVERSIDE.parity } : { state: 'unknown', mismatches: null, rev: meta.rev };
+  return {
+    tab, sub: sub ? sub.key : null, area: sub ? sub.area : null, go,
+    v, E, project: project || null, cpm: cpm || null, plan: plan || null, startDate,
+    demo: RIVERSIDE, isDemo, meta, parity, an: bags, setAn, toast,
+  };
+}
