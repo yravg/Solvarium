@@ -4,7 +4,7 @@ import { fxCaption } from './Compare.jsx';
 import { usePrepped, projectKey, forgetRevisions } from './useRevisions.js';
 import { EotPanel, useRegister, exportRegister } from './EotRegister.jsx';
 import { withNoticeDefault } from '../../../analysis/forensics/eot.js';
-import { MIP_TIA, insertFragnets, impact, tiaRun, updateBefore, loadEvents, saveEvents, tiaPackHtml, tiaRows } from '../../../analysis/forensics/tia.js';
+import { MIP_TIA, insertFragnets, impact, tiaRun, updateBefore, tiaStore, tiaPackHtml, tiaRows } from '../../../analysis/forensics/tia.js';
 import { download, rowsCsv, rowsMd } from '../../../analysis/forensics/xlsx.js';
 import { dmy, dm, sgn, wdDiff, finishIso, finishActivity, milestoneIds, addDaysIso } from '../../../analysis/forensics/rev.js';
 import { createStore } from '../../../projects/store.js';
@@ -55,7 +55,11 @@ export default function Tia({ ctx }) {
   const key = projectKey(ctx);
   const { revs, raw, loading } = usePrepped(ctx);
   const [reg] = useRegister(ctx);
-  const [events, setEvents] = useState(() => (demo ? [TIA_EVENT] : loadEvents(key) || []));
+  // events + saved analyses: records of the open Projects-store version, else this browser's library
+  const tia = useMemo(() => {
+    try { const s = createStore({ E: ctx.E, fetchText: async () => '' }), ss = s.session(); return tiaStore(key, { store: s, cid: ss && ss.cutoff_id }); } catch { return tiaStore(key); }
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [events, setEvents] = useState(() => (demo ? [TIA_EVENT] : tia.events()));
   const [cur, setCur] = useState(0);
   const [into, setInto] = useState(null);
   const [proposal, setProposal] = useState(null);
@@ -65,7 +69,7 @@ export default function Tia({ ctx }) {
   const last = revs[revs.length - 1] || null;
   const nameOf = (id) => { for (let k = revs.length - 1; k >= 0; k--) if (revs[k].byId.has(id)) return revs[k].byId.get(id).name; return id; };
 
-  const saveEvs = (list) => { setEvents(list); if (!demo && !saveEvents(key, list)) ctx.toast(tr('forensics.could_not_save_the_event_library_in')); setProposal(null); };
+  const saveEvs = (list) => { setEvents(list); if (!demo && !tia.saveEvents(list)) ctx.toast(tr('forensics.could_not_save_the_event_library_in')); setProposal(null); };
   const patch = (p) => saveEvs(events.map((e, k) => (k === cur ? { ...e, ...p } : e)));
   const patchF = (p) => patch({ fragnet: { ...ev.fragnet, ...p } });
   const intoIdx = ev ? (into != null ? into : updateBefore(revs, ev)) : -1;
@@ -98,6 +102,9 @@ export default function Tia({ ctx }) {
       forgetRevisions(ctx.project);
       ctx.toast(tr('forensics.saved_as_new_revision_tia_unchanged', { label: r.label, id: ev.id }));
     } catch (e) { ctx.toast(tr('forensics.could_not_save', { message: e.message })); }
+  };
+  const saveAnalysis = () => {
+    try { const a = tia.saveAnalysis(run, { mode, milestones: msIds }); ctx.toast(tr('forensics.tia_analysis_saved', { name: a.name, n: tia.analyses().length })); } catch (e) { ctx.toast(tr('forensics.could_not_save', { message: e.message })); }
   };
   const exportPack = (fmt) => {
     const r = demo ? { mip: 'MIP 3.7', rows: TIA_ROWS.map((x) => ({ ev: { id: x.ev, title: x.title }, window: { n: x.w.slice(1, 2), a: x.into, b: x.w.split('→ ')[1] }, into: { label: x.into }, rows: ['M040', 'M050', 'M060'].map((m, k) => ({ id: m, days: x.d[k] })), sum: x.sum, finish: null })) } : run;
@@ -215,7 +222,7 @@ export default function Tia({ ctx }) {
           <div className="panel t-res" style={{ display: 'flex', flexDirection: 'column', flexShrink: 0, '--n': cols.length }}>
             <div className="ph"><span className="lbl">{tr('forensics.days_of_impact')}</span><span className="tag sm ink">{MIP_TIA}</span><span className="cap">{tr('forensics.working_days_no_currency_in_this_table')}</span><div style={{ flexGrow: 1 }} />
               <div className="seg"><button type="button" className={'pill' + (mode === 'single' ? ' on' : '')} disabled={demo} onClick={() => setMode('single')}>{tr('forensics.per_event_3_6')}</button><button type="button" className={'pill' + (mode !== 'single' ? ' on' : '')} onClick={() => setMode('sequential')}>{tr('forensics.sequential_3_7')}</button></div>
-              <button className="btn ghost sm" type="button" disabled={!demo && !run} onClick={() => exportPack('html')}>{tr('forensics.tia_pack_html')}</button><button className="btn ghost sm" type="button" disabled={!demo && !run} title={tr('forensics.export_md_title')} onClick={() => exportPack('md')}>{tr('shell.ext_md')}</button><button className="btn ghost sm" type="button" disabled={!demo && !run} title={tr('forensics.export_csv_title')} onClick={() => exportPack('csv')}>{tr('shell.ext_csv')}</button>
+              <button className="btn ghost sm" type="button" disabled={demo || !run || !!run.error} onClick={saveAnalysis} data-testid="fx-tia-save-analysis">{tr('forensics.save_analysis')}</button><button className="btn ghost sm" type="button" disabled={!demo && !run} onClick={() => exportPack('html')}>{tr('forensics.tia_pack_html')}</button><button className="btn ghost sm" type="button" disabled={!demo && !run} title={tr('forensics.export_md_title')} onClick={() => exportPack('md')}>{tr('shell.ext_md')}</button><button className="btn ghost sm" type="button" disabled={!demo && !run} title={tr('forensics.export_csv_title')} onClick={() => exportPack('csv')}>{tr('shell.ext_csv')}</button>
             </div>
             <div className="r h" style={{ gridTemplateColumns: RES }}><span>{tr('forensics.window')}</span><span>{tr('forensics.event')}</span><span>{tr('forensics.inserted_into')}</span>{cols.map(c => <span key={c} style={{ textAlign: 'right' }}>{c}</span>)}<span style={{ textAlign: 'right' }}>Σ {demo ? 'M060' : 'finish'}</span><span>{tr('forensics.saved_as')}</span></div>
             {resRows.map((x, k) => (

@@ -82,6 +82,44 @@ const KEY = 'schedmate.forensics.events.v1:';
 export function loadEvents(key) { try { const v = localStorage.getItem(KEY + key); return v ? JSON.parse(v) : null; } catch { return null; } }
 export function saveEvents(key, evs) { try { localStorage.setItem(KEY + key, JSON.stringify(evs)); return true; } catch { return false; } }
 
+// ---- TIA store: events (each with its fragnet) and saved analyses.
+// With a Projects-store version (store + cid) they are records of that version: 'tia-event' rows (id = event id,
+// carried into the next saved version) and 'tia-analysis' rows (stay on the version they were run on).
+// Without one they fall back to the per-project localStorage library above (events only; analyses in memory).
+// A version with no event rows yet reads the old localStorage library, so existing projects keep their events.
+export function tiaStore(key, { store = null, cid = null } = {}) {
+  const rec = store && cid ? store : null, mem = [];
+  const events = () => {
+    const rows = rec ? rec.loadRecords(cid, 'tia-event') : null;
+    return rows && rows.length ? rows : loadEvents(key) || [];
+  };
+  return {
+    events,
+    // replace the whole library (the editor saves the list); → false when storage refused it
+    saveEvents(list) {
+      if (!rec) return saveEvents(key, list);
+      try {
+        const keep = new Set(list.map(e => e.id));
+        for (const e of rec.loadRecords(cid, 'tia-event')) if (!keep.has(e.id)) rec.deleteRecord(cid, 'tia-event', e.id);
+        for (const e of list) rec.saveRecord(cid, 'tia-event', e, { carry: true });
+        return true;
+      } catch { return false; }
+    },
+    saveEvent(ev) { return this.saveEvents([...events().filter(e => e.id !== ev.id), ev]); },
+    deleteEvent(id) { return this.saveEvents(events().filter(e => e.id !== id)); },
+    analyses() { return rec ? rec.loadRecords(cid, 'tia-analysis') : mem.slice(); },
+    // a run as a saved analysis: mode, milestones, events used and the impact rows (working days)
+    saveAnalysis(run, { name, mode, milestones, at = new Date().toISOString() } = {}) {
+      const last = run.rows[run.rows.length - 1];
+      const a = { name: name || 'TIA ' + at.slice(0, 16).replace('T', ' '), at, mode: mode || 'sequential', mip: run.mip, milestones: milestones || [],
+        events: run.rows.map(x => x.ev.id), rows: tiaRows(run), total: last ? last.sum : 0 };
+      if (!rec) { const row = { ...a, id: mem.length + 1 }; mem.push(row); return row; }
+      return rec.saveRecord(cid, 'tia-analysis', a);
+    },
+    deleteAnalysis(id) { if (!rec) { const i = mem.findIndex(x => x.id === id); if (i >= 0) mem.splice(i, 1); return i >= 0; } return rec.deleteRecord(cid, 'tia-analysis', id); },
+  };
+}
+
 // impact report as rows (header first) for the CSV and Markdown exports: one row per window, working days
 export function tiaRows(run) {
   const ms = run.rows[0] ? run.rows[0].rows.map(r => r.id) : [];

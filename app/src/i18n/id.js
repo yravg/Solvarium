@@ -52,6 +52,8 @@ export default {
   'forensics.control_log': 'Control_Log',
   'forensics.control_log_2': 'Log kontrol',
   'forensics.could_not_measure_this_period': 'Periode ini tidak bisa diukur: {error}',
+  'forensics.save_analysis': 'Simpan analisis',
+  'forensics.tia_analysis_saved': 'Analisis {name} disimpan · {n} di versi ini',
   'forensics.could_not_save': 'Tidak bisa menyimpan: {message}',
   'forensics.could_not_save_the_event_library_in': 'Pustaka event tidak bisa disimpan di browser ini',
   'forensics.could_not_save_the_register_in_this': 'Register tidak bisa disimpan di browser ini',

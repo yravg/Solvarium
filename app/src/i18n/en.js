@@ -52,6 +52,8 @@ export default {
   'forensics.control_log': 'Control_Log',
   'forensics.control_log_2': 'Control log',
   'forensics.could_not_measure_this_period': 'Could not measure this period: {error}',
+  'forensics.save_analysis': 'Save analysis',
+  'forensics.tia_analysis_saved': 'Saved analysis {name} · {n} on this version',
   'forensics.could_not_save': 'Could not save: {message}',
   'forensics.could_not_save_the_event_library_in': 'Could not save the event library in this browser',
   'forensics.could_not_save_the_register_in_this': 'Could not save the register in this browser',
