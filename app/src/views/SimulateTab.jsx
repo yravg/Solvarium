@@ -1,6 +1,7 @@
 import Rail from './Rail.jsx';
 import React from 'react';
 import sx from '../util/sx.js';
+import { tr } from '../i18n/index.js';
 
 const mono = "'IBM Plex Mono',monospace";
 const card = { background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8 };
@@ -16,14 +17,14 @@ function TourOverlay({ v }) {
             {v.tourDots.map(d => <span key={d.key} style={{ width: 6, height: 6, borderRadius: '50%', background: d.bg, display: 'inline-block' }} />)}
           </div>
           <div style={{ flex: 1 }} />
-          <button onClick={v.onTourSkip} style={{ border: 'none', background: 'none', color: '#9DB4A8', fontSize: 11, cursor: 'pointer', fontWeight: 600 }}>Skip tour</button>
+          <button onClick={v.onTourSkip} style={{ border: 'none', background: 'none', color: '#9DB4A8', fontSize: 11, cursor: 'pointer', fontWeight: 600 }}>{tr('simulatetab.skip_tour')}</button>
         </div>
         <div style={{ fontSize: 16, fontWeight: 700, marginTop: 8 }}>{v.tourTitle}</div>
         <div style={{ fontSize: 12.5, lineHeight: 1.55, color: '#C9D8CE', marginTop: 5 }}>{v.tourBody}</div>
       </div>
       <div style={{ display: 'flex', gap: 8, padding: '0 18px 14px' }}>
         {v.tourCanBack ? (
-          <button onClick={v.onTourBack} style={{ fontSize: 12, fontWeight: 600, padding: '7px 13px', borderRadius: 6, border: '1px solid #4A6E62', background: 'transparent', color: '#C9D8CE', cursor: 'pointer' }}>Back</button>
+          <button onClick={v.onTourBack} style={{ fontSize: 12, fontWeight: 600, padding: '7px 13px', borderRadius: 6, border: '1px solid #4A6E62', background: 'transparent', color: '#C9D8CE', cursor: 'pointer' }}>{tr('simulatetab.back')}</button>
         ) : null}
         <button onClick={v.onTourNext} className="hv-flame" style={{ fontSize: 12, fontWeight: 700, padding: '7px 16px', borderRadius: 6, border: 'none', background: '#D9482B', color: '#FFF3E8', cursor: 'pointer' }}>{v.tourPrimary}</button>
       </div>
@@ -37,10 +38,10 @@ export default function SimulateTab({ v }) {
       <div style={{ height: '100%', display: 'grid', gridTemplateColumns: 'auto 1fr auto', gap: 12, padding: '12px 18px' }}>
 
         {/* Priority order rail */}
-        <Rail id="sim-left" side="left" label="PRIORITY ORDER" width={252}>
+        <Rail id="sim-left" side="left" label={tr('simulatetab.priority_order')} width={252}>
         <div style={{ ...card, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
           <div style={{ padding: '10px 12px 7px', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', borderBottom: '1px solid #EAE0CC' }}>
-            <span style={secLbl}>PRIORITY ORDER</span>
+            <span style={secLbl}>{tr('simulatetab.priority_order')}</span>
             <span style={{ fontFamily: mono, fontSize: 9.5, color: '#8A8264' }}>{v.ruleLabel}</span>
           </div>
           <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
@@ -55,7 +56,7 @@ export default function SimulateTab({ v }) {
               ))}
             </div>
           </div>
-          <div style={{ padding: '8px 12px', borderTop: '1px solid #EAE0CC', fontFamily: mono, fontSize: 9.5, color: '#8A8264', lineHeight: 1.5 }}>The ordering is the schedule: AIRL maps each priority order to one resource-feasible plan.</div>
+          <div style={{ padding: '8px 12px', borderTop: '1px solid #EAE0CC', fontFamily: mono, fontSize: 9.5, color: '#8A8264', lineHeight: 1.5 }}>{tr('simulatetab.the_ordering_is_the_schedule_airl_maps')}</div>
         </div>
         </Rail>
 
@@ -63,11 +64,11 @@ export default function SimulateTab({ v }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0, minWidth: 0 }}>
           <div style={{ flex: 1.25, minHeight: 0, ...card, display: 'flex', flexDirection: 'column' }}>
             <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'baseline', gap: 12, borderBottom: '1px solid #EAE0CC' }}>
-              <span style={secLbl}>SCHEDULE</span>
+              <span style={secLbl}>{tr('simulatetab.schedule')}</span>
               <span style={{ fontSize: 11.5, color: '#8A8264' }}>{v.ganttCaption}</span>
               <div style={{ flex: 1 }} />
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 10.5, color: '#5C6B60' }}><span style={{ width: 10, height: 10, borderRadius: 2, background: '#2F5347', display: 'inline-block' }} />activity</span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 10.5, color: '#5C6B60' }}><span style={{ width: 10, height: 10, borderRadius: 2, background: '#D9482B', display: 'inline-block' }} />critical / driving</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 10.5, color: '#5C6B60' }}><span style={{ width: 10, height: 10, borderRadius: 2, background: '#2F5347', display: 'inline-block' }} />{tr('simulatetab.activity')}</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 10.5, color: '#5C6B60' }}><span style={{ width: 10, height: 10, borderRadius: 2, background: '#D9482B', display: 'inline-block' }} />{tr('simulatetab.critical_driving')}</span>
             </div>
             <div style={{ flex: 1, overflow: 'auto', padding: '6px 10px 10px' }}>
               <svg width={v.gw} height={v.gh} style={{ display: 'block' }}>
@@ -113,7 +114,7 @@ export default function SimulateTab({ v }) {
 
           <div style={{ flex: 1, minHeight: 170, ...card, display: 'flex', flexDirection: 'column', ...sx(v.histoFlash) }}>
             <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'baseline', gap: 12, borderBottom: '1px solid #EAE0CC' }}>
-              <span style={secLbl}>RESOURCE PROFILES</span>
+              <span style={secLbl}>{tr('simulatetab.resource_profiles')}</span>
               <span style={{ fontSize: 11.5, color: v.overNoteColor }}>{v.overNote}</span>
             </div>
             <div style={{ flex: 1, overflowY: 'auto', padding: '8px 10px' }}>
@@ -124,7 +125,7 @@ export default function SimulateTab({ v }) {
                       <span style={{ width: 9, height: 9, borderRadius: 2, background: h.color, display: 'inline-block' }} />
                       <span style={{ fontSize: 11.5, fontWeight: 600, color: '#3E4B41' }}>{h.name}</span>
                     </div>
-                    <div style={{ fontFamily: mono, fontSize: 9, color: '#8A8264', marginTop: 1 }}>cap {h.capLabel} · peak {h.peakLabel}</div>
+                    <div style={{ fontFamily: mono, fontSize: 9, color: '#8A8264', marginTop: 1 }}>{tr('simulatetab.cap_peak', { capLabel: h.capLabel, peakLabel: h.peakLabel })}</div>
                   </div>
                   <svg width={v.gw} height="44" style={{ display: 'block', flex: 'none' }}>
                     <rect x="0" y="0" width={v.gw} height="44" fill="#F6F0E2" />
@@ -138,11 +139,11 @@ export default function SimulateTab({ v }) {
         </div>
 
         {/* Right rail */}
-        <Rail id="sim-right" side="right" label="CONVERGENCE · MOVE LOG" width={300}>
+        <Rail id="sim-right" side="right" label={tr('simulatetab.convergence_move_log')} width={300}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
           <div style={{ flex: 'none', ...card }}>
             <div style={{ padding: '10px 12px 4px', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-              <span style={secLbl}>CONVERGENCE</span>
+              <span style={secLbl}>{tr('simulatetab.convergence')}</span>
               <span style={{ fontFamily: mono, fontSize: 9.5, color: '#8A8264' }}>{v.convXLabel}</span>
             </div>
             <svg width="272" height="128" style={{ display: 'block', margin: '0 12px' }}>
@@ -159,14 +160,14 @@ export default function SimulateTab({ v }) {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', padding: '6px 12px 10px', gap: 4 }}>
               <div><div style={{ fontFamily: mono, fontSize: 8.5, letterSpacing: '.1em', color: '#8A8264' }}>ITER</div><div style={{ fontFamily: mono, fontSize: 13, fontWeight: 600, color: '#16261F' }}>{v.convIter}</div></div>
               <div><div style={{ fontFamily: mono, fontSize: 8.5, letterSpacing: '.1em', color: '#8A8264' }}>BEST</div><div style={{ fontFamily: mono, fontSize: 13, fontWeight: 600, color: '#D9482B' }}>{v.convBest}</div></div>
-              <div><div style={{ fontFamily: mono, fontSize: 8.5, letterSpacing: '.1em', color: '#8A8264' }}>ACCEPT</div><div style={{ fontFamily: mono, fontSize: 13, fontWeight: 600, color: '#16261F' }}>{v.convAcc}</div></div>
+              <div><div style={{ fontFamily: mono, fontSize: 8.5, letterSpacing: '.1em', color: '#8A8264' }}>{tr('simulatetab.accept')}</div><div style={{ fontFamily: mono, fontSize: 13, fontWeight: 600, color: '#16261F' }}>{v.convAcc}</div></div>
             </div>
           </div>
 
           {v.refCmpVisible ? (
             <div style={{ flex: 'none', ...card }}>
               <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                <span style={secLbl}>REFERENCE · J12051_2</span>
+                <span style={secLbl}>{tr('simulatetab.reference_j12051_2')}</span>
                 <span style={{ fontFamily: mono, fontSize: 9.5, color: '#8A8264' }}>{v.refCmpNote}</span>
               </div>
               <div style={{ padding: '5px 12px 10px', display: 'flex', flexDirection: 'column' }}>
@@ -192,7 +193,7 @@ export default function SimulateTab({ v }) {
                 </div>
               ))}
               {v.movesEmpty ? (
-                <div style={{ fontSize: 11, color: '#9A9078', padding: '8px 2px', lineHeight: 1.5 }}>No moves yet. Optimize swaps and shifts activities in the priority order, re-levels with AIRL, and keeps what wins.</div>
+                <div style={{ fontSize: 11, color: '#9A9078', padding: '8px 2px', lineHeight: 1.5 }}>{tr('simulatetab.no_moves_yet_optimize_swaps_and_shifts')}</div>
               ) : null}
             </div>
           </div>
@@ -200,7 +201,7 @@ export default function SimulateTab({ v }) {
           {v.selVisible ? (
             <div style={{ flex: 'none', ...card, animation: 'fadeIn .2s' }}>
               <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                <span style={secLbl}>ACTIVITY {v.selId}</span>
+                <span style={secLbl}>{tr('simulatetab.activity_2', { selId: v.selId })}</span>
                 <button onClick={v.onSelClose} style={{ border: 'none', background: 'none', color: '#8A8264', fontSize: 12, cursor: 'pointer', padding: 0 }}>✕</button>
               </div>
               <div style={{ padding: '8px 12px 6px', fontSize: 13, fontWeight: 600, color: '#16261F' }}>{v.selName}</div>

@@ -14,10 +14,10 @@ export default function DataTab({ v, ctx }) {
   const u = useUncertainty(ctx);
   return (
     <div style={{ height: '100%', display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 12, padding: '12px 18px', minHeight: 0 }}>
-      <Rail id="data-left" side="left" label="PROJECT" width={330}>
+      <Rail id="data-left" side="left" label={tr('datatab.project')} width={330}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0, overflowY: 'auto' }}>
         <div style={card}>
-          <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC' }}><span style={secLbl}>PROJECT</span></div>
+          <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC' }}><span style={secLbl}>{tr('datatab.project')}</span></div>
           <div style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
             {v.dProjFields.map(f => (
               <label key={f.key} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, fontSize: 12, color: '#3E4B41' }}>
@@ -28,7 +28,7 @@ export default function DataTab({ v, ctx }) {
           </div>
         </div>
         <div style={card}>
-          <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC' }}><span style={secLbl}>RESOURCES</span></div>
+          <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC' }}><span style={secLbl}>{tr('datatab.resources')}</span></div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 64px 74px', gap: '4px 8px', padding: '8px 12px 4px', fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: '#8A8264' }}>
             <span>NAME</span><span style={{ textAlign: 'right' }}>CAP</span><span style={{ textAlign: 'right' }}>RATE/D</span>
           </div>
@@ -44,8 +44,8 @@ export default function DataTab({ v, ctx }) {
         </div>
         <div style={{ ...card, padding: 12 }}>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button onClick={v.onApply} className="btn primary" style={{ flex: 1 }}>Apply & re-solve</button>
-            <button onClick={v.onRevert} className="btn ghost">Revert</button>
+            <button onClick={v.onApply} className="btn primary" style={{ flex: 1 }}>{tr('datatab.apply_re_solve')}</button>
+            <button onClick={v.onRevert} className="btn ghost">{tr('datatab.revert')}</button>
           </div>
           {v.dHasErrors ? (
             <div style={{ marginTop: 10, borderRadius: 6, background: '#F7E3DC', border: '1px solid #E4B4A4', padding: '8px 10px' }}>
@@ -61,12 +61,12 @@ export default function DataTab({ v, ctx }) {
 
       <div style={{ ...card, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
         <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'center', gap: 12, borderBottom: '1px solid #EAE0CC' }}>
-          <span style={secLbl}>ACTIVITIES</span>
+          <span style={secLbl}>{tr('datatab.activities')}</span>
           <span style={{ fontSize: 11.5, color: '#8A8264' }}>{v.dActsCaption}</span>
           <div style={{ flex: 1 }} />
           <UncBar u={u} />
           {v.dEditable ? (
-            <button onClick={v.onAddAct} className="btn sm">+ Add activity</button>
+            <button onClick={v.onAddAct} className="btn sm">{tr('datatab.add_activity')}</button>
           ) : null}
         </div>
         <div style={sx(v.dHeadGrid)}>
@@ -75,12 +75,12 @@ export default function DataTab({ v, ctx }) {
           <span style={{ ...headCell, textAlign: 'right' }}>DUR</span>
           <UncHead u={u} />
           <span style={headCell}>START DATE</span>
-          <span style={headCell}>FINISH DATE</span>
+          <span style={headCell}>{tr('datatab.finish_date')}</span>
           <span style={headCell}>CAL</span>
           <span style={headCell} title={v.dContractTip}>{v.dContractHead}</span>
           <span style={{ ...headCell, textAlign: 'right' }} title={v.dCrashTip}>{v.dCrashCutHead}</span>
           <span style={{ ...headCell, textAlign: 'right' }} title={v.dCrashTip}>{v.dCrashCostHead}</span>
-          <span style={headCell}>PREDECESSORS (id·type·lag)</span>
+          <span style={headCell}>{tr('datatab.predecessors_id_type_lag')}</span>
           {v.dResHead.map(h => (
             <span key={h.key} title={h.title} style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.04em', color: h.color, textAlign: 'right', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{h.label}</span>
           ))}
@@ -96,7 +96,7 @@ export default function DataTab({ v, ctx }) {
               <span style={{ fontFamily: mono, fontSize: 10, color: '#3E4B41', whiteSpace: 'nowrap' }}>{a.sd}</span>
               <span style={{ fontFamily: mono, fontSize: 10, color: '#3E4B41', whiteSpace: 'nowrap' }}>{a.fd}</span>
               <select key={a.calKey} defaultValue={a.cal} onChange={a.onCal} style={{ fontSize: 10.5, padding: '4px 3px', borderRadius: 5, border: '1px solid #E4DAC4', background: '#FFFDF6', color: '#16261F' }}>
-                <option value="wd5">5-day</option>
+                <option value="wd5">{tr('datatab.5_day')}</option>
                 <option value="all7">24/7</option>
               </select>
               <span style={{ display: 'flex', alignItems: 'center', gap: 4 }} title={a.contractErr || v.dContractTip}>
