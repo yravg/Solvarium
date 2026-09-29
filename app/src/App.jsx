@@ -57,6 +57,8 @@ import { p6xmlToProject } from './io/p6xml.js';
 import { mspxmlToProject, isMSPXML } from './io/mspxml.js';
 import { precheck, xmlProblem, noActivities } from './io/importCheck.js';
 import { tr } from './i18n/index.js';
+const contractError = (a, dur) => !a.contract ? '' : dur > 0 ? tr('data.contract_not_milestone')
+  : !/^\d{4}-\d{2}-\d{2}$/.test(a.contractDate || '') || isNaN(Date.parse(a.contractDate + 'T00:00:00Z')) ? tr('data.contract_date_required') : '';
 import { spiderToProject, projectToSpiderJSON, projectToSpiderTabText } from './io/spider.js';
 import { readGanttWorkbook, ganttToProject, taskSheetToProject, projectToGanttWorkbook } from './io/xlsxGantt.js';
 import * as fflate from 'fflate';
@@ -1013,7 +1015,7 @@ export default class App extends React.Component {
     const draft = {
       dayCost: p.dayCost, deadlineWd: p.deadlineWd ?? '', penaltyPerDay: p.penaltyPerDay,
       resources: p.resources.map(r => ({ id: r.id, name: r.name, cap: r.cap, rate: r.rate, color: r.color })),
-      activities: p.activities.map(a => ({ id: a.id, name: a.name, dur: a.dur, cal: a.cal || p.defaultCal, preds: ser(a), req: { ...a.req } })),
+      activities: p.activities.map(a => ({ id: a.id, name: a.name, dur: a.dur, cal: a.cal || p.defaultCal, preds: ser(a), req: { ...a.req }, contract: !!a.contract, contractDate: a.contractDate || '' })),
     };
     this._draftHold = draft;
     return draft;
@@ -1038,6 +1040,7 @@ export default class App extends React.Component {
   };
   setDraft(fn) { const d = this.state.draft || this.ensureDraft(); fn(d); this.setState({ draft: { ...d } }); }
   predPrefix() { return this.state.datasetKey === 'construction' ? 'A' : 'J'; }
+  // T-32-05: a contract milestone is a zero-duration activity with a typed contract date (YYYY-MM-DD)
   applyDraft = () => {
     const d = this.state.draft || this.ensureDraft();
     const E = this.E; const p = this.project;
@@ -1053,7 +1056,10 @@ export default class App extends React.Component {
       const dur = Math.max(0, Math.round(Number(a.dur) || 0));
       const req = {}; for (const [k, v] of Object.entries(a.req)) { const n = Math.max(0, Math.round(Number(v) || 0)); if (n > 0) req[k] = n; }
       const old = p.activities.find(x => x.id === a.id);
-      return { id: a.id, name: a.name || a.id, dur, cal: a.cal, preds: parsePreds(a.preds, a.id, ids), req, crash: old ? old.crash : null, wbs: old ? old.wbs : undefined };
+      const cErr = contractError(a, dur);
+      if (cErr) errors.push({ msg: a.id + ': ' + cErr });
+      return { id: a.id, name: a.name || a.id, dur, cal: a.cal, preds: parsePreds(a.preds, a.id, ids), req, crash: old ? old.crash : null, wbs: old ? old.wbs : undefined,
+        ...(a.contract ? { contract: true, contractDate: a.contractDate } : {}) };
     });
     const resources = d.resources.map((r, i) => ({ ...p.resources[i], name: r.name, cap: Math.max(1, Math.round(Number(r.cap) || 1)), rate: Math.max(0, Math.round(Number(r.rate) || 0)) }));
     const totalDur = acts.reduce((s, a) => s + a.dur, 0);
@@ -2988,7 +2994,7 @@ export default class App extends React.Component {
     const rev = st.editRev + ':' + st.datasetKey;
     const dEditable = p.activities.length <= 40;
     const nRes = p.resources.length;
-    const gridCols = `44px 1fr 46px 74px 74px 62px 1.1fr ${'54px '.repeat(nRes).trim()}`;
+    const gridCols = `44px 1fr 46px 74px 74px 62px 132px 1.1fr ${'54px '.repeat(nRes).trim()}`;
     const dHeadGrid = S({ display: 'grid', gridTemplateColumns: gridCols, gap: '0 8px', padding: '7px 14px 5px', borderBottom: '1px solid #EAE0CC' });
     const rowGrid = S({ display: 'grid', gridTemplateColumns: gridCols, gap: '0 8px', alignItems: 'center', padding: '3px 14px', borderBottom: '1px solid #F0E8D6' });
     const dProjFields = [
@@ -3014,6 +3020,10 @@ export default class App extends React.Component {
       onDur: e => this.setDraft(d => d.activities[i].dur = e.target.value),
       onCal: e => this.setDraft(d => d.activities[i].cal = e.target.value),
       onPreds: e => this.setDraft(d => d.activities[i].preds = e.target.value),
+      contract: !!a.contract, contractDate: a.contractDate || '', contractKey: rev + ':k' + a.id,
+      contractErr: contractError(a, Math.max(0, Math.round(Number(a.dur) || 0))),
+      onContract: e => this.setDraft(d => d.activities[i].contract = e.target.checked),
+      onContractDate: e => this.setDraft(d => d.activities[i].contractDate = e.target.value),
       reqCells: p.resources.map(r => ({
         key: rev + ':q' + a.id + r.id, val: a.req[r.id] || '',
         onBlur: e => this.setDraft(d => d.activities[i].req[r.id] = e.target.value),
@@ -3021,7 +3031,7 @@ export default class App extends React.Component {
     })) : [];
     const dActsRo = !dEditable ? p.activities.slice(0, 130).map(a => ({
       id: a.id, grid: rowGrid, name: a.name, dur: a.dur, cal: a.cal || p.defaultCal,
-      sd: dateOfS(a.id), fd: dateOfF(a.id, a.dur),
+      sd: dateOfS(a.id), fd: dateOfF(a.id, a.dur), contractDate: a.contract ? (a.contractDate || '') : '',
       preds: a.preds.map(x => x.id).join(','), req: Object.entries(a.req || {}).map(([k, v]) => v + '×' + k).join(' ') || '—',
     })) : [];
 
@@ -3539,6 +3549,7 @@ export default class App extends React.Component {
       crashRows, crashNet, crashNetBg,
       // data
       dProjFields, dRes, dActs, dActsRo, dHeadGrid, dEditable, dReadonly: !dEditable,
+      dContractHead: tr('data.contract_head'), dContractTip: tr('data.contract_tip'),
       dResHead: p.resources.map(r => ({ key: r.id, label: String(r.name || r.id).slice(0, 8), title: r.name || r.id, color: '#8A8264' })),
       dResSpan: nRes,
       dActsCaption: (dEditable ? 'edit cells, then Apply — the engine re-solves everything' : p.activities.length + ' activities') + ' · dates: ' + schedName + ', day 0 = ' + this.fmtDate(0),
