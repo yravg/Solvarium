@@ -1,7 +1,7 @@
-// UI smoke for the Projects tab. Usage: node scripts/test-projects-ui.mjs (dev server on :5174)
+// UI smoke for the Projects tab. Usage: node scripts/test-projects-ui.mjs (dev server on :33033)
 import { chromium } from 'playwright';
 
-const BASE = process.env.UI_URL || 'http://localhost:5174';
+const BASE = process.env.UI_URL || 'http://localhost:33033';
 const SHOT = process.env.SHOT_DIR || '.';
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
