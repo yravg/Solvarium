@@ -7,6 +7,8 @@ import { parityFor } from './parity/api.js';
 // `area` = the folder under views/analysis/ whose index.js registers the sub-tab's component.
 // `label` = show the mono area label left of the strip (as on the Parity/Quality/Scorecard/Forensics boards).
 const s = (key, label, area, extra) => ({ key, label, area, ...extra });
+// T-14-05: the offline single-file build (window.__AIRL_EMBED__) has no plan limits, so it shows no plan UI either.
+export const OFFLINE_BUILD = typeof window !== 'undefined' && !!window.__AIRL_EMBED__;
 export const AREAS = {
   assurance: { label: 'Assurance', subs: [
     s('parity', 'Parity', 'parity', { lbl: true }), s('quality', 'Quality', 'quality', { lbl: true }),
@@ -28,7 +30,7 @@ export const AREAS = {
     s('reports', 'Reports', 'reports'), s('monthly', 'Monthly', 'forensics'), s('trace', 'Trace', 'reports'), s('agent', 'Agent', 'reports'),
   ] },
   // `home` is the existing Projects home (ProjectsTab), not a registry entry.
-  projects: { label: 'Projects', subs: [s('home', 'Projects', null), s('portfolio', 'Portfolio', 'projects'), s('setup', 'Setup', 'projects'), s('limits', 'Plan & limits', 'projects')] },
+  projects: { label: 'Projects', subs: [s('home', 'Projects', null), s('portfolio', 'Portfolio', 'projects'), s('setup', 'Setup', 'projects'), ...(OFFLINE_BUILD ? [] : [s('limits', 'Plan & limits', 'projects')])] },
 };
 export const ANALYSIS_TABS = ['assurance', 'forensics', 'risk', 'timecost', 'reports'];
 
