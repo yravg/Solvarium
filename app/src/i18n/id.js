@@ -1915,4 +1915,12 @@ export default {
   'quality.score_no_earlier_version': "Belum ada versi tersimpan sebelumnya untuk dibandingkan",
   'quality.score_weight': "bobot {weight}",
   'quality.score_more': "+{n} lagi",
+  'quality.sc_how_scored': "Bagaimana skor ini dihitung?",
+  'quality.sc_how_formula': "Setiap dari 12 pemeriksaan utama punya bobot. Lulus mendapat bobot penuh, peringatan setengah, gagal nol; skor adalah bobot yang didapat dibagi bobot pemeriksaan yang dapat dihitung, dikali 100.",
+  'quality.sc_how_nc': "Pemeriksaan yang tidak dapat dihitung (misalnya tanpa baseline) dikeluarkan dari skor, bukan dianggap lulus. Bobot yang dipakai:",
+  'quality.sc_how_levels': "Maturitas: L1 Initial di bawah 40, L2 Managed mulai 40, L3 Defined mulai 65, L4 Measured mulai 80, L5 Optimizing mulai 90.",
+  'quality.sc_offending_n': "{n} aktivitas · klik salah satu untuk membukanya di Gantt",
+  'quality.sc_offending_none': "Tidak ada aktivitas yang ditandai di sini.",
+  'quality.sc_offending_demo': "Demo tidak mencantumkan aktivitas; buka proyek untuk melihatnya.",
+  'quality.sc_open_in_gantt': "Buka terpilih di tab Gantt",
 };

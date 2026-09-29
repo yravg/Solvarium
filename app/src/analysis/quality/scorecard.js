@@ -67,13 +67,15 @@ export function buildScorecard(s, { meta = {}, startDate, thresholds, weights = 
   const l1 = [...new Set(s.acts.map(a => a.wbs1))];
   const wbs = l1.map((name, i) => {
     const xs = s.acts.filter(a => a.wbs1 === name);
-    return { code: '1.' + (i + 1), name, n: xs.length, done: xs.filter(a => a.done).length, crit: xs.filter(a => a.crit && a.incomplete).length, flags: xs.filter(a => flagged.has(a.id)).length, window: win(xs) };
+    return { code: '1.' + (i + 1), name, n: xs.length, done: xs.filter(a => a.done).length, crit: xs.filter(a => a.crit && a.incomplete).length, flags: xs.filter(a => flagged.has(a.id)).length, window: win(xs), ids: xs.filter(a => flagged.has(a.id)).map(a => a.id) };
   });
   const total = { n: s.acts.length, done: s.acts.filter(a => a.done).length, crit: s.acts.filter(a => a.crit && a.incomplete).length, flags: s.acts.filter(a => flagged.has(a.id)).length, window: win(s.acts) };
 
   const inc = s.acts.filter(a => a.incomplete && a.tfWd != null);
   const BINS = [['< 0', t => t < 0, 1], ['0', t => t === 0, 1], ['0–5', t => t > 0 && t <= 5], ['5–10', t => t > 5 && t <= 10], ['10–20', t => t > 10 && t <= 20], ['20–44', t => t > 20 && t <= 44], ['> 44', t => t > 44, 1]];
-  const floatBins = BINS.map(([lbl, f, red]) => ({ lbl, n: inc.filter(a => f(a.tfWd)).length, red: !!red }));
+  const floatBins = BINS.map(([lbl, f, red]) => { const ids = inc.filter(a => f(a.tfWd)).map(a => a.id); return { lbl, n: ids.length, red: !!red, ids }; });
+  // Side list lookup: id -> [name, WBS level 1].
+  const acts = Object.fromEntries(s.acts.map(a => [a.id, [a.name, a.wbs1]]));
 
   const types = ['FS', 'SS', 'FF', 'SF'].map(t => ({ t, n: s.links.filter(l => l.type === t).length }));
   const L = s.links.length;
@@ -93,7 +95,7 @@ export function buildScorecard(s, { meta = {}, startDate, thresholds, weights = 
     ['Resources', (s.project.resources || []).length + ' loaded'], ['Scheme', 'DCMA + core · 12'],
   ];
 
-  return { guards, res, cards, counts, score, scoreDefault, maturity: maturity(score), weights: W, changed, wbs, total, floatBins, incN: inc.length, types, L, fsPop: lp.num, linkPop: lp.den, cstr, facts, narrative: narrative(s, res, guards, d) };
+  return { guards, res, cards, counts, score, scoreDefault, maturity: maturity(score), weights: W, changed, wbs, total, floatBins, incN: inc.length, types, L, fsPop: lp.num, linkPop: lp.den, cstr, facts, acts, narrative: narrative(s, res, guards, d) };
 }
 
 // Auto-written reading of the file. Every sentence cites the numbers it rests on.
