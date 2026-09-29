@@ -7,6 +7,7 @@
 import { solveCPM, airl, airlCritical, makeOrder, makeCalendar, wdBefore } from '../../engine/engine.js';
 import { makeRng, inverse, sample, pct } from './sample.js';
 import { groupIndex, drawUniforms } from './correlate.js';
+import { runFingerprint } from './fingerprint.js';
 
 const isDone = a => a.status === 'Complete';
 const isLOE = a => a.kind === 'LOE';
@@ -243,6 +244,7 @@ export function simulate(project, cfg, opts) {
   out.cal = prep.project.defaultCal;
   out.wdIdx = Array.from(prep.project.calendars[prep.project.defaultCal].idxBefore); // working days before day t
   out.det = { TF: prep.det.TF, EF: prep.det.EF, ES: prep.det.ES };
+  out.fingerprint = runFingerprint(out);
   // F31: P80 without correlation from the same seed, when groups exist
   if (opts.withoutCorrelation !== false && (cfg.groups || []).length && opts.correlation !== false) {
     const plain = run(prepare(project, cfg), { ...opts, correlation: false, onProgress: null });
