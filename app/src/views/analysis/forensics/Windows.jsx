@@ -8,6 +8,7 @@ import { loadRegister } from '../../../analysis/forensics/eot.js';
 import { loadEvents } from '../../../analysis/forensics/tia.js';
 import { dmy, dm, fin, sgn, wdDiff, finishIso, finishActivity } from '../../../analysis/forensics/rev.js';
 import { WINDOWS, PATHS, EROSION, CONCURRENCY, HALFSTEP } from '../../../analysis/forensics/demo.js';
+import { download } from '../../../analysis/forensics/xlsx.js';
 
 const Mip = ({ m }) => <span className="tag sm ink">{m}</span>;
 const ER = 'minmax(0,1fr) 108px 108px 36px 108px 36px 120px';
@@ -143,6 +144,7 @@ function ConcurrencyPanel({ ctx, cur }) {
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 7, padding: '10px 14px', borderColor: '#E3CB94', boxShadow: 'inset 3px 0 0 #C08A1E' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span className="tag warn">⚑ {CONCURRENCY_WORDING}</span><span className="cap">{c.cap}</span><div style={{ flexGrow: 1 }} />
         <button className="btn sm" type="button" onClick={() => ctx.go('forensics', 'tia')}>Open event log</button>
+        <button className="btn ghost sm" type="button" onClick={() => download('concurrency-flag.csv', [['id', 'event', 'detail'], ...c.events.map(e => [e.id, e.title, e.line])].map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n') + '\n', 'text/csv')}>Export</button>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
         {c.events.map(e => (
