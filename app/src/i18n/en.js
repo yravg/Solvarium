@@ -1244,6 +1244,8 @@ export default {
   'risk.no_run_yet_2': 'No run yet',
   'risk.no_run_yet_the_criticality_heuristic_on': 'No run yet: the criticality heuristic on the right is all that exists before a simulation.',
   'risk.no_saved_scenarios': 'No saved scenarios.',
+  'risk.scenarios_too_few': 'Select at least two scenarios to compare. Save another run to see the curves side by side.',
+  'risk.scenarios_too_many': '{n} scenarios saved, the most this browser keeps. Saving another drops the oldest ({oldest}); delete one first to keep it.',
   'risk.no_weather_exposed_activities': 'no weather-exposed activities',
   'risk.none_every_activity_with_float_stayed': 'None: every activity with float stayed off the critical path in 90% or more of iterations.',
   'risk.not_converged': 'not converged',
