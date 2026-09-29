@@ -1,6 +1,7 @@
 // F38 narrative + trace: slip attribution totals, exposure share, records, determinism, engine unchanged.
 // Usage: node scripts/test-analysis-narrative.mjs
 import * as E from '../src/engine/engine.js';
+import { collectFindings, MODULES } from '../src/analysis/reports/collect.js';
 import { createStore } from '../src/projects/store.js';
 import { narrativeRecord, toNarrative, checkNarrative, citation, narrativeStore, NARRATIVE_KIND } from '../src/analysis/reports/narrativeStore.js';
 import { facts, traced, trace, narrative, slipAttribution, simFacts, exposureShare } from '../src/analysis/reports/pack.js';
@@ -70,6 +71,23 @@ ns.save(rec);
 ok(JSON.stringify(narrativeStore(sapi, cid).read().findings) === JSON.stringify(rec.findings) && sapi.loadRecords(cid, NARRATIVE_KIND).length === 1, 'saved in the local store per version, one row');
 let threw = ''; try { ns.save({ ...rec, rev: '' }); } catch (e) { threw = e.message; }
 ok(/Narrative not saved/.test(threw), 'a malformed record is not saved');
+
+console.log('T-60-05 findings collector');
+const c0 = collectFindings(sapi, cid, { rev: meta.rev, startDate: START });
+ok(c0.found.length === 0 && c0.missing.join() === MODULES.join(), 'nothing saved → every module listed as missing');
+sapi.saveRecord(cid, 'risk-result', { id: 'pre', at: '2026-09-29T09:00:00Z', confidence: { iterations: 1000, seed: 7, rows: [{ p: { 50: 100, 80: 110, 90: 120 } }] } });
+sapi.saveRecord(cid, 'halfstep-analysis', { v: 1, at: '2026-09-28T08:00:00Z', baseline: { label: 'Update 1' }, current: { label: 'Update 2' }, finish: { total: 5, progress: 2, revision: 3 } }, { carry: true });
+sapi.saveRecord(cid, 'halfstep-analysis', { v: 1, at: '2026-09-29T08:00:00Z', baseline: { label: 'Update 1' }, current: { label: 'Update 2' }, finish: { total: 6, progress: 2, revision: 4 } }, { carry: true });
+sapi.saveRecord(cid, 'tia-analysis', { name: 'TIA 1', at: '2026-09-29T07:00:00Z', events: ['E1', 'E2'], total: 4 });
+const c1 = collectFindings(sapi, cid, { rev: meta.rev, startDate: START });
+ok(c1.found.length === 3 && c1.missing.join() === 'Trend', 'saved Monte Carlo, half-step and TIA results read; Trend missing');
+const hsl = c1.found.find(f => f.module === 'Half-step');
+ok(/\+6 wd, \+2 from progress and \+4 from revisions/.test(hsl.lines[0].text) && hsl.ranAt === '2026-09-29T08:00:00Z', 'the newest half-step run is the one read, with its run time');
+ok(/P80 18\/10\/2024/.test(c1.found[0].lines[0].text) && c1.ranAt['Monte Carlo'] === '2026-09-29T09:00:00Z', 'Monte Carlo P-dates from the saved run, dated');
+const n0 = narrative(p2, meta, F, null, c1);
+ok(n0.sections[2].lines.some(l => l.cite === 'Monte Carlo · Update 2') && !n0.sections[2].lines.some(l => l.cite === 'Risk · not run'), 'saved run replaces "simulation not run" in the narrative');
+ok(n0.sections[1].lines.some(l => /^TIA 1: 2 delay events add \+4 wd/.test(l.text)), 'TIA finding lands in Progress and slip');
+ok(!narrative(p2, meta, F, s1, c1).sections[2].lines.some(l => /^Monte Carlo/.test(l.cite)), 'a live simulation wins over the saved run');
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
