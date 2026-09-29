@@ -174,7 +174,34 @@ export const SECTIONS = {
     const { execSync } = await import('node:child_process');
     ok(execSync('git status --porcelain -- src/engine/engine.js', { cwd: new URL('..', import.meta.url) }).toString() === '', 'engine file unchanged');
   },
+
+  // T-40-11: crash run on the Riverside demo (costed) and on DEMO-J30 (no cost data)
+  async crash(pg, ok) {
+    const csv0 = await scheduleCsv(pg);
+    await sub(pg, 'Time–Cost', 'crash');
+    const rows = pg.locator('[data-testid="tc-log-row"]');
+    await rows.first().waitFor();
+    const steps = (await rows.allInnerTexts()).map(t => ({ t, wd: +(t.match(/(\d+) wd/) || [])[1], total: +t.trim().split(/\s+/).pop() }));
+    ok(steps.length >= 2 && steps.every(s => s.wd > 0 && s.total > 0), steps.length + ' crash steps with finish and total cost');
+    ok(steps.every((s, i) => !i || s.wd <= steps[i - 1].wd), 'finish never gets later from one step to the next');
+    const lc = steps.find(s => /least cost/.test(s.t)), ld = steps.find(s => /least duration/.test(s.t));
+    ok(lc && lc.total === Math.min(...steps.map(s => s.total)), 'least-cost row has the lowest total (' + (lc && lc.total) + ')');
+    ok(ld && ld.wd === Math.min(...steps.map(s => s.wd)), 'least-duration row has the earliest finish (' + (ld && ld.wd) + ' wd)');
+    await pg.click('[data-testid="tc-full"]');
+    ok(/[1-9]\d* applied/.test(await pg.locator('[data-testid="tc-crash"]').innerText()), 'Fully crash applies the steps in the analysis');
+    ok(await scheduleCsv(pg) === csv0, 'the open schedule (CSV export of its dates) is unchanged by crashing');
+    await demoVersions(pg, 1);
+    await sub(pg, 'Time–Cost', 'crash');
+    const t = await pg.locator('[data-testid="tc-crash"]').innerText();
+    ok(await rows.count() === 0 && /No cost:/.test(t) && /0 projected/.test(t), 'no cost data: no steps and a plain reason');
+  },
 };
+// the open schedule as the export menu's CSV (activity dates and durations)
+async function scheduleCsv(pg) {
+  await pg.click('[data-testid="export-toggle"]');
+  const [d] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="export-csv"]')]);
+  return readDownload(d);
+}
 const runIfEnabled = async (pg, sel) => { if (await pg.locator(sel).isEnabled()) await pg.click(sel); };
 // Data tab: set one activity's duration and re-solve
 async function editDuration(pg, id, d) {
