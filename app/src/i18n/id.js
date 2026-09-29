@@ -1843,6 +1843,8 @@ export default {
   'timecost.capped_cuts_are_written_at_the_cap_days': 'Pemotongan yang terbatas ditulis pada batasnya; hari dan harga di atas berasal dari kurva crash.',
   'timecost.change': 'Perubahan',
   'timecost.clear': 'Kosongkan',
+  'timecost.download_template': 'Unduh template',
+  'timecost.download_template_title': 'Unduh template biaya dan crash (.xlsx) berisi input saat ini, dengan daftar aktivitas tersisa; isi lalu impor lewat Template biaya',
   'timecost.show_in_gantt': 'Tampilkan di Gantt',
   'timecost.ask_agent': 'Tanya agen',
   'timecost.ask_agent_title': 'Tambahkan #{id} sebagai chip referensi di kotak pesan agen',
