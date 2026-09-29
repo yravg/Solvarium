@@ -1,5 +1,5 @@
 import React from 'react';
-import { RiskStyle, RunBar, RunStamp, riskState, currentResult, unmodelledCount, fmtFinish, dayIndex, pctS, download } from './common.jsx';
+import { RiskStyle, RunBar, RunStamp, isStale, riskState, currentResult, unmodelledCount, fmtFinish, dayIndex, pctS, download } from './common.jsx';
 import { percentiles, probBy, detRank, histogram, ssiTornado, crucialityTornado, costTornado, pathTable, mergeBias, PLEVELS, wdAt } from '../../../analysis/risk/sensitivity.js';
 import { DEMO_CONF, DEMO_EVENTS, DEMO_SSI, DEMO_PATHS, DEMO_RUN } from '../../../analysis/risk/demo.js';
 import { tr } from '../../../i18n/index.js';
@@ -237,6 +237,8 @@ export function PathsPanel({ ctx, res, style, top = 4 }) {
   );
 }
 
+// ponytail: fixed 1,000-iteration floor; derive from the convergence trace if analysts want it adaptive.
+const LOW_ITERATIONS = 1000;
 export default function Results({ ctx }) {
   const st = riskState(ctx), res = currentResult(ctx, st);
   return (
@@ -244,6 +246,8 @@ export default function Results({ ctx }) {
       <RiskStyle />
       <RunBar ctx={ctx} note={tr('risk.cpm_on_native_calendars_whole_working')}><RunStamp ctx={ctx} res={res} /></RunBar>
       {!res && !ctx.isDemo ? <div className="panel" style={{ margin: '10px 14px' , padding: 14 }}><span className="lbl">{tr('risk.no_run_yet_2')}</span><div className="cap" style={{ marginTop: 6 }}>{tr('risk.enter_o_ml_p_on_inputs_or_apply_a', { v0: ctx.parity.state !== 'passed' ? tr('risk.parity_has_not_passed_for_this_revision') : '' })}</div></div> : null}
+      {res && isStale(ctx, res) ? <div className="panel" style={{ margin: '10px 14px 0', padding: '8px 14px', fontSize: 11.5, borderColor: '#D9B868', background: '#FDF7E8' }} data-testid="risk-out-of-date">{tr('risk.results_out_of_date')}</div> : null}
+      {res && res.iterations < LOW_ITERATIONS ? <div className="panel" style={{ margin: '10px 14px 0', padding: '8px 14px', fontSize: 11.5, borderColor: '#D9B868', background: '#FDF7E8' }} data-testid="risk-low-iterations">{tr('risk.low_iterations', { n: res.iterations.toLocaleString('en-GB'), min: LOW_ITERATIONS.toLocaleString('en-GB') })}</div> : null}
       {res || ctx.isDemo ? <div style={{ display: 'grid', gridTemplateColumns: '430px minmax(0, 1fr) 400px', gridTemplateRows: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 10, padding: '10px 14px 12px 14px', flexGrow: 1, minHeight: 0 }}>
         <Confidence ctx={ctx} st={st} res={res} />
         <Distribution ctx={ctx} st={st} res={res} />

@@ -213,6 +213,10 @@ console.log('F45 cost risk and JCL');
     const rt = rsOf('time'), rc = rsOf('cost'), top = costTornado(rcst, 6)[0];
     ok(rt.includes('Duration uncertainty') && rt.includes('tornado-switch') && rc.includes('Cost drivers') && rc.includes('cost tornado') && rc.includes(top.id) && rc.includes(top.r.toFixed(2)), 'Results switch shows the duration (SSI) or cost tornado from the real run'); }
   ok(crHtml.includes('Cost distribution') && crHtml.includes('P80 ' + Math.round(S.p80)), 'Cost risk shows the cost histogram with P80 marked');
+  { const rs = r => txt(M.renderToString(M.createElement(M.RISK.results, { ctx: mkCtx('results', { risk: { result: r, cost, inputs } }, P) })));
+    const fresh = rs(rcst), old = rs({ ...rcst, stamp: { ...rcst.stamp, sched: 'changed0' } });
+    ok(!fresh.includes('Results out of date') && old.includes('Results out of date, rerun') && old.includes('data-testid="tornado-cruciality"'), 'changed schedule: out-of-date banner, old results stay visible');
+    ok(fresh.includes('Low iteration count (500)') && !rs({ ...rcst, iterations: 1000 }).includes('Low iteration count'), 'fewer than 1,000 iterations: low-iteration banner'); }
   const crOf = r => txt(M.renderToString(M.createElement(M.RISK.costrisk, { ctx: mkCtx('costrisk', { risk: { result: r, cost, contract: { contractDate: '2024-11-29', eotWd: 0, ldDate: '2024-12-05' } } }, P) })));
   ok(!crHtml.includes('Results are stale'), 'fresh run: no stale banner');
   const staleHtml = crOf({ ...rcst, stamp: { ...rcst.stamp, sched: 'changed0' } });
