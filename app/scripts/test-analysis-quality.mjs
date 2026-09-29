@@ -217,6 +217,7 @@ console.log('F08/F09 Metrics screen');
   ok(r2.includes('data-testid="metric-ZZ1"') && r2.includes('14 metrics · JSON') && r2.includes('GAO-style'), 'imported profile: custom metric listed, scheme size follows');
   ok(h.includes('data-testid="metric-drill"') && h.includes('A1280') && h.includes('Screed drying') && h.includes('data-testid="metric-drill-csv"'), 'T-26-03: demo drill-down list panel with CSV button');
   ok(r.includes('lists 0 activities') && !r.includes('data-testid="metric-drill"'), 'T-26-03: no list panel when the metric counted nothing');
+  ok(r2.includes('data-testid="weight-total"') && /Weight total<\/span><span class="v"[^>]*>\d+</.test(r2) && r2.includes('information only') && !/must total 100/i.test(r2), 'T-27-02: weight total shown as information, no 100 rule');
   const csv = actsCsv([{ id: 'A1', name: 'Pour, slab "B"', wbs: '1.2', value: 'TF 3 wd', start: 'd1', finish: 'd2', tf: 3 }]);
   ok(csv.split('\r\n')[0] === 'ID,Name,WBS,Value,Start,Finish,TF wd' && csv.includes('"Pour, slab ""B"""') && csv.endsWith('\r\n'), 'T-26-03: drill CSV header and quoting');
 }
