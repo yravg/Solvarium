@@ -1536,6 +1536,7 @@ export default {
   'timecost.contract_date': 'contract date',
   'timecost.contract_date_2': 'Contract date',
   'timecost.contract_eng': 'Contract eng.',
+  'timecost.normal_cost': 'Normal cost',
   'timecost.cost_slope_day': 'Cost slope / day',
   'timecost.cost_template': '⤓ Cost template',
   'timecost.cost_template_read_review_and_save': 'Cost template read · review and Save',

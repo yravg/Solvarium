@@ -28,7 +28,7 @@ const MONEY = [
 const numOrNull = (s) => (s === '' || s == null || !isFinite(+s) ? null : +s);
 const ROW = 'minmax(0, 1fr) 130px 72px';
 const CROW = '50px minmax(0, 1fr) 118px 110px 118px 200px';
-const SROW = '50px minmax(0, 1fr) 60px 70px 118px';
+const SROW = '50px minmax(0, 1fr) 60px 70px 96px 118px';
 const inp = { width: '100%', height: 20, boxSizing: 'border-box', border: '1px solid var(--line)', borderRadius: 4, background: 'var(--card)', color: 'var(--text)', font: '10.5px var(--font-mono)', padding: '0 6px' };
 
 // `left` = panel A (time units), stacked over D in the left column; B over C on the right.
@@ -171,14 +171,16 @@ export default function SetupMoney({ ctx, left = null }) {
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 14px', borderBottom: '1px solid #E0D6C2' }}><span className="lbl">{tr('timecost.crash_limit')}</span>
               <input id="tc-f-crashLimitPct" type="number" min="0" max="100" style={{ ...inp, width: 54 }} value={pct} onChange={e => edit(d => { d.crashLimitPct = numOrNull(e.target.value) ?? 0; d.demo = false; return d; })} />
               <span className="cap">{tr('timecost.of_remaining_duration_remaining', { rev: base.rev })}</span></div>
-            <div className="tr h" style={{ gridTemplateColumns: SROW }}><span>ID</span><span>{tr('timecost.activity')}</span><span className="n">{tr('timecost.rem')}</span><span className="n">{tr('timecost.crash_max')}</span><span>{tr('timecost.cost_slope_day')}</span></div>
+            <div className="tr h" style={{ gridTemplateColumns: SROW }}><span>ID</span><span>{tr('timecost.activity')}</span><span className="n">{tr('timecost.rem')}</span><span className="n">{tr('timecost.crash_max')}</span><span>{tr('timecost.normal_cost')}</span><span>{tr('timecost.cost_slope_day')}</span></div>
             <div style={{ maxHeight: 260, overflow: 'auto' }}>
               {remaining.map(a => {
-                const rem = a.status === 'Active' ? a.remain : a.dur, max = Math.floor(rem * pct / 100 + 1e-9), s = draft.activities?.[a.id]?.slope;
+                const rem = a.status === 'Active' ? a.remain : a.dur, max = Math.floor(rem * pct / 100 + 1e-9), s = draft.activities?.[a.id]?.slope, nc = draft.activities?.[a.id]?.normal;
                 return (
                   <div key={a.id} className="tr" style={{ gridTemplateColumns: SROW }}>
                     <span className="m">{a.id}</span><span>{a.name}</span><span className="n">{rem}d</span>
                     <span className="n" style={max ? null : { color: '#8A8264' }}>{max ? max + 'd' : 'none'}</span>
+                    <span><input style={inp} type="number" min="0" step="0.1" aria-label={tr('timecost.normal_cost') + ' ' + a.id} value={nc ?? ''}
+                      onChange={e => edit(d => { d.activities = d.activities || {}; d.activities[a.id] = { ...(d.activities[a.id] || {}), normal: numOrNull(e.target.value) }; d.demo = false; return d; })} /></span>
                     <span><input style={inp} type="number" step="0.1" placeholder={max ? tr('timecost.slope_2', { id: a.id }) : tr('timecost.not_crashable')} disabled={!max} value={s ?? ''}
                       onChange={e => edit(d => { d.activities = d.activities || {}; d.activities[a.id] = { ...(d.activities[a.id] || {}), slope: numOrNull(e.target.value) }; d.demo = false; return d; })} /></span>
                   </div>);
