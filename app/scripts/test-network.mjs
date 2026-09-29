@@ -1,0 +1,57 @@
+// test:network — the logic network models (F22, Hub T-43-07): AOA dummy count, lead and lag styling,
+// loop detection and the 5,000-activity layout time.
+import * as E from '../src/engine/engine.js';
+import { aon, aoa, findLoop } from '../src/analysis/timecost/network.js';
+
+let fails = 0;
+const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
+const mk = (rows) => ({ key: 't', name: 't', unit: 'd', horizon: 40000, defaultCal: 'C', dataDate: 0, resources: [],
+  calendars: { C: E.makeCalendar('C', 'C', [1, 1, 1, 1, 1, 1, 1], 0, 40000) },
+  activities: rows.map(([id, dur, preds]) => ({ id, name: id, dur, cal: 'C', req: {}, preds: preds.map(p => (typeof p === 'string' ? { id: p, type: 'FS', lag: 0 } : p)) })) });
+const solve = (p) => E.solveCPM(p);
+
+console.log('dummy count');
+{
+  const classic = mk([['S', 0, []], ['A', 2, ['S']], ['B', 2, ['S']], ['C', 2, ['A', 'B']], ['D', 2, ['A']], ['E', 0, ['C', 'D']]]);
+  const g = aoa(classic, solve(classic));
+  ok(g.arrows.length === 6 && g.dummies.length === 2, `classic case (C after A+B, D after A): 6 arrows, ${g.dummies.length} dummies (A→C and the parallel split)`);
+  const chain = mk([['A', 1, []], ['B', 1, ['A']], ['C', 1, ['B']]]);
+  ok(aoa(chain, solve(chain)).dummies.length === 0, 'a plain chain needs no dummy');
+  const par = mk([['S', 0, []], ['A', 3, ['S']], ['B', 3, ['S']], ['E', 0, ['A', 'B']]]);
+  const gp = aoa(par, solve(par));
+  ok(gp.dummies.length === 1 && new Set(gp.arrows.map(a => a.from + '>' + a.to)).size === 4, 'two parallel arrows: one dummy splits them');
+}
+
+console.log('leads and lags');
+{
+  const p = mk([['A', 5, []], ['B', 4, [{ id: 'A', type: 'FS', lag: -2 }]], ['C', 3, [{ id: 'B', type: 'SS', lag: 1 }]], ['D', 0, ['C']]]);
+  const r = solve(p), n = aon(p, r), g = aoa(p, r);
+  const lead = n.links.find(l => l.from === 'A' && l.to === 'B');
+  ok(lead && lead.lag === -2 && lead.type === 'FS', 'AON keeps the lead on its link (drawn dashed when lag < 0)');
+  ok(g.dummies.some(d => d.label === 'FS-2') && g.dummies.some(d => d.label === 'SS+1'), 'AOA: the lead and the SS lag stay as labelled (dashed) dummies: ' + g.dummies.map(d => d.label || '·').join(' '));
+  ok(r.S.B === 3, 'the lead starts B 2 days before A finishes');
+}
+
+console.log('loop detection');
+{
+  const loop = mk([['S', 0, []], ['A', 2, ['S', 'C']], ['B', 2, ['A']], ['C', 2, ['B']], ['D', 1, ['S']]]);
+  const L = findLoop(loop);
+  ok(L && L.length === 3 && ['A', 'B', 'C'].every(x => L.includes(x)) && !L.includes('D') && !L.includes('S'), 'names exactly the activities in the loop: ' + (L || []).join(' → '));
+  ok(!solve(loop).ok, 'the engine refuses the looped schedule (the view shows the banner instead)');
+  ok(findLoop(mk([['A', 1, []], ['B', 1, ['A']]])) === null, 'no loop → null');
+  ok(JSON.stringify(findLoop(mk([['A', 1, ['A']]]))) === '["A"]', 'a self-link is a loop of one');
+}
+
+console.log('5,000-activity layout time');
+{
+  const N = 5000, rows = Array.from({ length: N }, (_, i) => ['A' + i, 1 + (i % 5), i ? ['A' + Math.floor((i - 1) / 2)] : []]);
+  const big = mk(rows), r = solve(big);
+  let t0 = performance.now(); const n = aon(big, r, null, 0); const tAon = performance.now() - t0;
+  t0 = performance.now(); const g = aoa(big, r); const tAoa = performance.now() - t0;
+  t0 = performance.now(); const L = findLoop(big); const tLoop = performance.now() - t0;
+  ok(r.ok && n.nodes.length === N && g.arrows.length === N && L === null, '5,000 activities laid out in both modes, no loop');
+  ok(tAon < 5000 && tAoa < 5000 && tLoop < 1000, `AON ${Math.round(tAon)} ms, AOA ${Math.round(tAoa)} ms, loop check ${Math.round(tLoop)} ms (each < 5 s)`);
+}
+
+console.log(fails ? `\ntest:network: ${fails} failed` : '\ntest:network: all passed');
+process.exit(fails ? 1 : 0);

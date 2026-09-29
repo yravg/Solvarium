@@ -103,3 +103,21 @@ export function aoa(project, res, critSet) {
     dataDateEvent: N(find('DD')),
   };
 }
+
+/** T-43-07 · First logic loop found, as the activity ids around it in link order (['A', 'B', 'C'] = A→B→C→A), or null. */
+export function findLoop(project) {
+  const acts = project.activities, ids = new Set(acts.map(a => a.id)), succ = new Map(acts.map(a => [a.id, []]));
+  for (const a of acts) for (const p of a.preds || []) if (ids.has(p.id)) succ.get(p.id).push(a.id);
+  const state = new Map(), path = []; // 1 = on the current path, 2 = finished
+  for (const root of ids) {
+    if (state.get(root)) continue;
+    const stack = [[root, 0]]; state.set(root, 1); path.push(root);
+    while (stack.length) { // iterative DFS: 5,000-activity chains would overflow a recursive one
+      const top = stack[stack.length - 1], next = succ.get(top[0])[top[1]++];
+      if (next === undefined) { state.set(top[0], 2); path.pop(); stack.pop(); continue; }
+      if (state.get(next) === 1) return path.slice(path.indexOf(next));
+      if (!state.get(next)) { state.set(next, 1); path.push(next); stack.push([next, 0]); }
+    }
+  }
+  return null;
+}
