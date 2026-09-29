@@ -127,6 +127,8 @@ const CSTR = { CS_MSO: 'Start On', CS_MSOA: 'Start On or After', CS_MSOB: 'Start
 // CS_MSOA, CS_MSOB, CS_MEOB, CS_ALAP, CS_MANDSTART present; cstr_type2 always empty).
 // NB: CS_MSO is "Start On" (soft, = SNET+SNLT); the MANDATORY codes are CS_MANDSTART / CS_MANDFIN.
 export const CSTR_ENGINE = { CS_MSO: 'SO', CS_MEO: 'FO', CS_MSOA: 'SNET', CS_MEOA: 'FNET', CS_MSOB: 'SNLT', CS_MEOB: 'FNLT', CS_ALAP: 'ALAP', CS_MANDSTART: 'MSO', CS_MANDFIN: 'MFO' };
+const CSTR_P6 = Object.fromEntries(Object.entries(CSTR_ENGINE).map(([p6, e]) => [e, p6]));
+const FINISH_CSTR = { FO: 1, FNET: 1, FNLT: 1, MFO: 1 };
 const STATUS_ENGINE = { TK_NotStart: 'NotStart', TK_Active: 'Active', TK_Complete: 'Complete' };
 // exclusive finish index: a finish stamped after midnight occupies that day -> next day boundary
 const finishIndex = (d, day0) => { if (!d || !day0) return null; const i = dayIndex(d, day0); return d.getUTCHours() + d.getUTCMinutes() > 0 ? i + 1 : i; };
@@ -442,7 +444,17 @@ export function writeBackXER(xer, project, opts = {}) {
   if (opts.taskIdMap) for (const [tid, id] of Object.entries(opts.taskIdMap)) if (srcTaskById[tid]) srcByCode[id] = srcTaskById[tid];
   else for (const t of S('TASK')) srcByCode[t.task_code] = t;
   const task = T('TASK');
-  for (const f of ['act_start_date', 'act_end_date', 'restart_date', 'reend_date']) field(task, f);
+  for (const f of ['act_start_date', 'act_end_date', 'restart_date', 'reend_date', 'cstr_type', 'cstr_date', 'cstr_type2', 'cstr_date2']) field(task, f);
+  // engine constraint -> P6 code + date; the finish kinds use the exclusive finish index, so the date is the last day's shift end
+  const cstrOut = (c, a, k, srcType, srcDate) => {
+    if (!c) return ['', ''];
+    const code = c.p6 || CSTR_P6[c.type]; if (!code) return ['', ''];
+    if (c.type === 'ALAP') return [code, ''];
+    const sd = srcType === code && parseP6Date(srcDate);
+    const finishKind = !!FINISH_CSTR[c.type] && a.dur > 0;
+    if (sd) { const i = Math.round((Date.UTC(sd.getUTCFullYear(), sd.getUTCMonth(), sd.getUTCDate()) - day0) / 86400000) + (finishKind && sd.getUTCHours() + sd.getUTCMinutes() > 0 ? 1 : 0); if (i === c.day) return [code, srcDate]; }
+    return [code, finishKind && c.day > 0 ? p6Stamp(dayMs(c.day - 1), shiftEnd(k)) : p6Stamp(dayMs(c.day), shiftStart(k))];
+  };
   const actOf = {}; for (const a of project.activities) actOf[a.id] = a;
   const codeOfTaskId = {};
   for (const row of task.rows) {
@@ -452,6 +464,8 @@ export function writeBackXER(xer, project, opts = {}) {
     const remDays = st === 'TK_Complete' ? 0 : st === 'TK_Active' ? (a.remain != null ? a.remain : a.dur) : a.dur;
     const same = (hours, days) => hours !== '' && hours != null && Math.round(num(hours) / h) === days;
     row.status_code = st;
+    [row.cstr_type, row.cstr_date] = cstrOut(a.cstr, a, k, s && s.cstr_type, s && s.cstr_date);
+    [row.cstr_type2, row.cstr_date2] = cstrOut(a.cstr2, a, k, s && s.cstr_type2, s && s.cstr_date2);
     row.target_drtn_hr_cnt = s && same(s.target_drtn_hr_cnt, a.dur) ? s.target_drtn_hr_cnt : h * a.dur;
     row.remain_drtn_hr_cnt = s && same(s.remain_drtn_hr_cnt, remDays) ? s.remain_drtn_hr_cnt : h * remDays;
     if (s && s.task_type) row.task_type = s.task_type;

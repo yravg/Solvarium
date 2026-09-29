@@ -63,6 +63,15 @@ console.log('— synthetic: construction → XER → import —');
   ok(mp.calendars[mp.defaultCal].exceptions && mp.calendars[mp.defaultCal].exceptions.join() === '5', 'mini XER: holiday 2024-01-06 (serial 45297) → non-working day 5 on the engine calendar');
   const mc = E.solveCPM(mp);
   ok(mc.S.A === 0 && mc.F.A === 3 && mc.S.B === 2 && mc.RS.B === 4 && mc.F.B === 7 && mc.ES.C === 9 && mc.F.C === 11 && mc.S.L === 0 && mc.F.L === 11 && mc.ES.M === 14 && mc.TF.C === 3, 'mini XER CPM: A frozen, B remaining 4→7 (holiday day 5 skipped), C at SNET 9→11, LOE spans 0→11, M at MFO 14, C float 3 (LF capped by MFO) (got A ' + mc.S.A + '-' + mc.F.A + ' B ' + mc.RS.B + '-' + mc.F.B + ' C ' + mc.ES.C + '-' + mc.F.C + ' L ' + mc.S.L + '-' + mc.F.L + ' M ' + mc.ES.M + ' TF.C ' + mc.TF.C + ')');
+  {
+    const back = xerToProject(projectToXER(mp, mc, { start: mm.day0 })).project;
+    const cs = (p) => JSON.stringify(p.activities.map(a => [a.id, a.cstr ? [a.cstr.type, a.cstr.day] : null, a.cstr2 ? [a.cstr2.type, a.cstr2.day] : null]));
+    ok(cs(back) === cs(mp) && back.activities.some(a => a.cstr2), 'T-07-03 export -> import keeps the constraints (SNET 9 + FNLT 19, MFO 14) ' + cs(back));
+    const src = xerToProject(projectToXER(mp, mc, { start: mm.day0, source: mini, taskIdMap: mm.taskIdMap })).project;
+    ok(cs(src) === cs(mp), 'T-07-03 write-back with the source file keeps the constraints');
+    const bc = E.solveCPM(back);
+    ok(bc.ES.C >= 9 && bc.ES.M === 14, 'T-07-03 re-imported constrained activities start no earlier than their constraint dates (C ' + bc.ES.C + ', M ' + bc.ES.M + ')');
+  }
   const mrt = roundTrip(mini);
   ok(mrt.ok, 'mini XER round-trip 0 mismatches ' + JSON.stringify(mrt.mismatches));
   // legacy call (no new opts) still works

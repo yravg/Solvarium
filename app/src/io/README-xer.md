@@ -35,7 +35,7 @@ Constraint codes verified in the fixtures: Client A = CS_MSO×960, CS_MEO×273, 
 - Extra result fields: `RS` (remaining start), `REM` (remaining duration), `loeDur`, `violations`, `dataDate`.
 
 ## Export (`toXER`, backward compatible)
-`opts.start` = ISO/Date of day 0 (default today); `opts.hoursPerDay` (default 8) drives `day_hr_cnt`, shift blob, and every hour field; `opts.cpm` gives late dates + `total_float_hr_cnt`; `activity.wbs` paths become a PROJWBS tree (one node per prefix, task in leaf); currency from `project.currency` (`£`→GBP, `€`→EUR, 3-letter codes pass through, else USD); milestones get their start-day stamp as finish; finishes are exclusive-day → `t-1` at end-of-shift. RSRCRATE emitted with `cap` and `rate/HPD`. Status, constraints and calendar exceptions are NOT yet written back (export emits TK_NotStart, no cstr, empty Exceptions).
+`opts.start` = ISO/Date of day 0 (default today); `opts.hoursPerDay` (default 8) drives `day_hr_cnt`, shift blob, and every hour field; `opts.cpm` gives late dates + `total_float_hr_cnt`; `activity.wbs` paths become a PROJWBS tree (one node per prefix, task in leaf); currency from `project.currency` (`£`→GBP, `€`→EUR, 3-letter codes pass through, else USD); milestones get their start-day stamp as finish; finishes are exclusive-day → `t-1` at end-of-shift. RSRCRATE emitted with `cap` and `rate/HPD`. Status, calendar exceptions and date constraints (cstr_type/cstr_date and the secondary pair) are written back by writeBackXER; an unchanged source date is kept verbatim.
 
 ## Assumptions / limits
 - Day grid: durations and lags rounded to whole days per calendar; P6 hour-level scheduling (10/22/24 h shifts, lags in hours on the predecessor calendar) is lost — this is the dominant residual (see below).
