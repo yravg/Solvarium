@@ -2255,6 +2255,7 @@ export default {
   'gantt.play_speed_day': '1 day/s',
   'gantt.play_speed_week': '1 week/s',
   'gantt.play_speed_month': '1 month/s',
+  'gantt.play_keep': 'Keep playing when switching tabs',
   'gantt.crit_toggle': 'Criticality',
   'gantt.crit_toggle_title': 'Colour the bars by criticality index from the last Monte Carlo run',
   'gantt.crit_tip': 'criticality {pct} of {n} iterations',
