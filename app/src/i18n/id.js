@@ -2256,6 +2256,7 @@ export default {
   'gantt.play_speed_week': '1 minggu/dtk',
   'gantt.play_speed_month': '1 bulan/dtk',
   'gantt.play_keep': 'Tetap putar saat pindah tab',
+  'gantt.play_pct': 'Rencana {pct}% selesai pada {date}',
   'gantt.crit_toggle': 'Kekritisan',
   'gantt.crit_toggle_title': 'Warnai batang menurut indeks kekritisan dari run Monte Carlo terakhir',
   'gantt.crit_tip': 'kekritisan {pct} dari {n} iterasi',

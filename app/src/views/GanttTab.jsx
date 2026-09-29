@@ -22,6 +22,9 @@ export default function GanttTab({ v, ctx }) {
   const marks = csrc ? critMarks(ctx, csrc) : null;
   const rows = csrc ? v.gtRows.map(r => (r.isAct ? { ...r, ...critBar(r, csrc, marks) } : r)) : v.gtRows;
   const legend = critOn ? (csrc ? critLegend : []) : v.gtLegend;
+  // Planned-progress fill while playback is on (T-44-03): the part of each bar right of the playback line is veiled,
+  // and each WBS group shows the duration-weighted planned percent of its visible activities.
+  const fills = playX != null ? playFills(rows, playX, v.gtPlay.label.replace(/^\S+ /, ''), v.gtSum.barStyle) : null;
   const body = (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', padding: '12px 18px' }}>
       <div style={{ flex: 1, minHeight: 0, background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
@@ -142,6 +145,7 @@ export default function GanttTab({ v, ctx }) {
                   </div>
                   <div style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: '1px solid #E0D6C2' }}>
                     <div style={sx(v.gtSum.barStyle)} />
+                    {fills && fills.get('__sum') ? <FillVeil f={fills.get('__sum')} group /> : null}
                     <div style={sx(v.gtSum.lblStyle)}>{v.gtSum.lbl}</div>
                   </div>
                 </div>
@@ -162,6 +166,7 @@ export default function GanttTab({ v, ctx }) {
                     </div>
                     <div style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: '1px solid #E0D6C2' }}>
                       <div style={sx(r.gBarStyle)} />
+                      {fills && fills.get(r.key) ? <FillVeil f={fills.get(r.key)} group /> : null}
                     </div>
                   </div>
                 ) : (
@@ -184,6 +189,7 @@ export default function GanttTab({ v, ctx }) {
                       <div style={sx(r.floatStyle)} />
                       <div style={sx(r.ghostStyle)} />
                       <div title={r.tip} style={sx(r.barStyle)} />
+                      {fills && fills.get(r.key) ? <FillVeil f={fills.get(r.key)} tip={r.tip} /> : null}
                       <div title={r.tip} style={sx(r.msStyle)} />
                       <div style={sx(r.lblStyle)}>{r.lbl}</div>
                     </div>
@@ -267,4 +273,49 @@ export default function GanttTab({ v, ctx }) {
       <CritPanel ctx={ctx} src={csrc} />
     </div>
   ) : body;
+}
+
+// bar geometry from the style strings App computes; null when the bar is hidden
+function barBox(str) {
+  const o = sx(str);
+  if (!o || o.display === 'none') return null;
+  const left = parseFloat(o.left), width = parseFloat(o.width);
+  return width > 0 ? { left, width, top: o.top, height: o.height } : null;
+}
+
+// ponytail: percent by bar pixels, i.e. calendar days on the Gantt axis; switch to working days (playback.js progressAt) if bars span long non-work gaps.
+function playFills(rows, x, date, sumStyle) {
+  const out = new Map();
+  let grp = null, all = 0, allDone = 0;
+  const close = () => { if (grp && grp.w) out.get(grp.key).pct = Math.round(grp.done * 100 / grp.w); };
+  for (const r of rows) {
+    if (r.isGroup) {
+      close();
+      const b = barBox(r.gBarStyle);
+      grp = b ? { key: r.key, w: 0, done: 0 } : null;
+      if (b) out.set(r.key, { ...b, pct: Math.round(100 * Math.max(0, Math.min(1, (x - b.left) / b.width))), x, date });
+      continue;
+    }
+    const b = barBox(r.barStyle); if (!b) continue;
+    const frac = Math.max(0, Math.min(1, (x - b.left) / b.width));
+    out.set(r.key, { ...b, pct: Math.round(frac * 100), x, date });
+    if (grp) { grp.w += b.width; grp.done += frac * b.width; }
+    all += b.width; allDone += frac * b.width;
+  }
+  close();
+  const sb = barBox(sumStyle); // project summary row: weighted over every visible activity
+  if (sb && all) out.set('__sum', { ...sb, pct: Math.round(allDone * 100 / all), x, date });
+  return out;
+}
+
+function FillVeil({ f, tip, group }) {
+  const cut = Math.max(0, Math.min(f.width, f.x - f.left));
+  const title = (tip ? tip + '\n' : '') + tr('gantt.play_pct', { pct: f.pct, date: f.date });
+  return (
+    <>
+      <div data-testid={group ? 'gantt-group-fill' : 'gantt-bar-fill'} data-pct={f.pct} title={title}
+        style={{ position: 'absolute', left: f.left + cut, top: f.top, width: f.width - cut, height: f.height, background: 'rgba(251,247,238,.62)', zIndex: 3, borderRadius: 2 }} />
+      {group ? <span style={{ position: 'absolute', left: f.x + 4, top: 0, fontFamily: mono, fontSize: 9, fontWeight: 600, color: '#D9482B', zIndex: 3, whiteSpace: 'nowrap' }}>{f.pct}%</span> : null}
+    </>
+  );
 }
