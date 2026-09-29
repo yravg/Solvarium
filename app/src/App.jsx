@@ -38,7 +38,8 @@ import { ProjectsHome, ProjectsDialogs } from './projects/ProjectsTab.jsx';
 import AnalysisShell from './views/analysis/Shell.jsx';
 import { makeAnalysisContext, ANALYSIS_TABS, AREAS } from './analysis/context.js';
 import { loopBlock } from './analysis/quality/integrity.js';
-import { answerAnalysis, detectAnalysisIntent } from './agent/analysisTools.js';
+import { answerAnalysis, detectAnalysisIntent, ANALYSIS_PRESETS, presetQuestion, analysisLesson, earlierRuns, compareEarlier } from './agent/analysisTools.js';
+import { applyProposals as cleanseApply } from './analysis/quality/cleanse.js';
 import { facts as anFacts, simFacts as anSimFacts } from './analysis/reports/pack.js';
 import { runPeriod } from './analysis/forensics/monthly.js';
 import { loadRevisions } from './views/analysis/forensics/useRevisions.js';
@@ -2153,24 +2154,45 @@ export default class App extends React.Component {
     const env = { E: this.E, project: p, meta, parity: ctx.parity, crash: ctx.isDemo ? [] : crashSlopes(ctx), isDemo: ctx.isDemo, demo: ctx.demo, F: null, sim: null, monthly: null };
     if (!ctx.isDemo && p) {
       const risk = this.state.an.risk || {};
-      if (key !== 'crash' && key !== 'monthly') env.F = anFacts(this.E, p, ctx.startDate, null);
+      if (key === 'quality' || key === 'trace') env.F = anFacts(this.E, p, ctx.startDate, null);
       env.sim = anSimFacts(risk.mode === 'post' ? risk.resultPost : risk.result, ctx.startDate);
-      if (key === 'monthly') {
+      if (key === 'monthly' || key === 'diff') {
         const revs = (await loadRevisions({ E: this.E, project: p, meta: ctx.meta, startDate: ctx.startDate })).filter(r => !r.tia);
-        if (revs.length > 1) { try { env.monthly = runPeriod(revs); } catch (e) { env.monthly = { error: e.message }; } }
+        if (key === 'diff') env.revs = revs;
+        else if (revs.length > 1) { try { env.monthly = runPeriod(revs); } catch (e) { env.monthly = { error: e.message }; } }
       }
     }
     const a = answerAnalysis(msg, env);
     if (!a) return null;
     const md = (parts) => (parts || []).map(x => (typeof x === 'string' ? x : '**' + x.b + '**')).join('');
-    const refs = a.ref ? [{ kind: 'screen', label: a.ref.label, to: a.ref.to }] : [];
-    const out = { role: 'agent', chips: [], mode: 'rules', refs, analysis: a.key };
+    const R = a.record, tag = this.agentProjectTag();
+    const refs = [...(a.ref ? [{ kind: 'screen', label: a.ref.label, to: a.ref.to }] : []),
+      { kind: 'source', label: `${R.module} · ${R.rev} · DD ${R.dataDate}` }, { kind: 'parity', label: 'P6 parity: ' + R.parity },
+      ...R.ids.map(id => ({ kind: 'activity', id, label: id }))];
+    let earlier = null;
+    if (this.lessons && !ctx.isDemo && R.headline) {
+      earlier = compareEarlier(R, earlierRuns(this.lessons.list(), tag.project, a.key));
+      if (earlier) refs.push({ kind: 'lesson', id: earlier.lesson.id, session: earlier.lesson.session, label: 'Earlier · ' + earlier.lesson.record.rev + ' · ' + earlier.lesson.record.headline });
+      this.lessons.add(analysisLesson(tag, R, this.state.agent.sessionId));
+      this.setState(s => ({ agent: { ...s.agent, brainRev: s.agent.brainRev + 1 } }));
+    }
+    const tail = (a.warn ? '\n\n' + a.warn : '') + (earlier ? '\n\n' + earlier.text : '');
+    const out = { role: 'agent', chips: [], mode: 'rules', refs, analysis: a.key, record: R, q: msg, warn: !!a.warn || a.state === 'blocked' };
     if (a.traceId) this.setState(s => ({ an: { ...s.an, reports: { ...(s.an.reports || {}), traceId: a.traceId } } }));
-    if (!a.proposal) return { ...out, text: md(a.text) + (a.meta ? '\n\n' + a.meta : '') };
+    if (!a.proposal) return { ...out, text: md(a.text) + (a.meta ? '\n\n' + a.meta : '') + tail };
     const P = a.proposal, byId = new Map((p ? p.activities : []).map(x => [x.id, x]));
-    const lines = P.cuts.map(c => `- ${c.id} ${c.name}: −${c.wd} wd`).join('\n');
-    const text = `${P.title}:\n${lines}\n\n${md(P.summary)}${P.placeholder ? ' ' + P.placeholder : ''}`;
-    const edits = P.cuts.filter(c => byId.has(c.id)).map(c => { const x = byId.get(c.id); return { activityId: c.id, activityName: x.name, field: 'duration', before: x.dur, after: Math.max(0, x.dur - c.wd) }; });
+    const lines = P.cuts ? P.cuts.map(c => `- ${c.id} ${c.name}: −${c.wd} wd`).join('\n')
+      : P.rows.slice(0, 12).map(r => `- ${r.name.startsWith(r.id) ? r.name : r.id + ' ' + r.name}: ${r.after}`).join('\n') + (P.rows.length > 12 ? `\n- … ${P.rows.length - 12} more` : '');
+    const guard = P.guard ? '\n\nLogic guards: no loops' + (P.guard.warnings ? `, ${P.guard.warnings} warning${P.guard.warnings > 1 ? 's' : ''} to review` : '') + '.' : '';
+    const text = `${P.title}:\n${lines}\n\n${md(P.summary)}${P.placeholder ? ' ' + P.placeholder : ''}${guard}${tail}`;
+    if (P.review) return { ...out, text: text + `\n\nReview only: apply the ranges in ${a.ref.label}.` };
+    if (P.props && !P.demo) {
+      const edits = P.rows.map(r => ({ raw: true, activityId: r.id, activityName: r.name.startsWith(r.id) ? r.name.slice(r.id.length).trim() : r.name, field: r.what, before: r.before || '—', after: r.after }));
+      const ids = [...new Set(edits.map(e => e.activityId))], matches = [{ label: P.title.toLowerCase(), count: ids.length, ids }];
+      const { project: _drop, ...prop } = this.attachProposalImpact({ id: 'cl' + Date.now(), status: 'pending', summary: text, kind: 'cleanse', edits, fix: { kind: 'cleanse', props: P.props }, project: P.project, chips: [], matches, scenarioName: P.title, editCount: edits.length });
+      return { ...out, text, matches, proposal: prop };
+    }
+    const edits = (P.cuts || []).filter(c => byId.has(c.id)).map(c => { const x = byId.get(c.id); return { activityId: c.id, activityName: x.name, field: 'duration', before: x.dur, after: Math.max(0, x.dur - c.wd) }; });
     if (P.demo || !edits.length) return { ...out, text: text + '\n\nDemo data: nothing to accept on this project.' };
     const matches = [{ label: 'least-cost crash', count: edits.length, ids: edits.map(e => e.activityId) }];
     return {
@@ -2216,7 +2238,12 @@ export default class App extends React.Component {
     const before = this.span(this.curSchedule());
     const wasLeveled = !!(this.leveled && this.leveled.ok);
     const unit = this.unit();
-    const edited = prop.structural ? Agent.applyStructural(this.project, prop.structural) : Agent.applyEdits(this.project, prop.edits);
+    const edited = prop.fix ? cleanseApply(this.project, prop.fix.props).project : prop.structural ? Agent.applyStructural(this.project, prop.structural) : Agent.applyEdits(this.project, prop.edits);
+    const loop = prop.fix || prop.kind === 'analysis' ? loopBlock(edited) : null;
+    if (loop) {
+      this.agentPush({ role: 'agent', text: 'Not applied: the edits would create a logic loop (' + loop.text + ').\nProposal left pending — schedule unchanged.', chips: [], mode: 'rules', warn: true });
+      return;
+    }
     const totalDur = edited.activities.reduce((s, a) => s + a.dur, 0);
     const horizon = Math.max(this.project.horizon, Math.ceil(totalDur * 1.6) + 20);
     const wk5 = [1, 1, 1, 1, 1, 0, 0], wk7 = [1, 1, 1, 1, 1, 1, 1];
@@ -2411,6 +2438,7 @@ export default class App extends React.Component {
           : null,
       })),
       onFork: m.role === 'agent' && ag.sessionId ? () => this.agentFork(m.t) : null,
+      onRerun: m.role === 'agent' && m.analysis && m.q ? () => this.agentSend(m.q) : null,
       proposal: m.proposal ? {
         t: m.t, status: m.proposal.status, summary: m.proposal.summary,
         expired: m.proposal.status === 'pending' && !!sessProject && sessProject !== tag.project,
@@ -2425,7 +2453,7 @@ export default class App extends React.Component {
           : (m.proposal.edits || []).length,
         edits: m.proposal.structural
           ? (m.proposal.rows || []).filter(r => r.field !== 'warning')
-          : (m.proposal.edits || []).map((e, i) => ({
+          : (m.proposal.edits || []).map((e, i) => (e.raw ? { key: 'e' + i, activityId: e.activityId, name: e.activityId + ' ' + (e.activityName || ''), field: e.field, before: e.before, after: e.after } : {
             key: 'e' + i, activityId: e.activityId || null, name: (e.activityId ? e.activityId + ' ' : '') + (e.activityName || e.name || ''),
             field: e.field === 'duration' ? 'duration'
               : e.field === 'lag_after' ? 'lag → ' + e.relatedId
@@ -2501,6 +2529,7 @@ export default class App extends React.Component {
       id: pr.id, label: pr.label, hint: pr.hint, on: ag.preset === pr.label,
       onClick: () => this.startPreset(pr),
     }));
+    out.agAnalysisPresets = ANALYSIS_PRESETS.map(pr => ({ id: 'an-' + pr.key, label: tr('agent.preset_' + pr.key), hint: presetQuestion(pr, this.project), onClick: () => this.agentSend(presetQuestion(pr, this.project)) }));
     out.agDraft = ag.draft; out.agDraftRev = ag.draftRev; out.agDraftRefs = ag.draftRefs || [];
     out.agView = ag.view;
     out.onAgView = (view) => this.setState(s => ({ agent: { ...s.agent, view } }));

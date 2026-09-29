@@ -323,11 +323,12 @@ export function AgentPanel({ ctx, R }) {
     const p = chat[i].a.proposal;
     const gone = proposalExpired(p, env);
     if (gone) { decide(i, tr('reports.proposal_expired')); return ctx.toast(gone); }
+    if (p.review || (!p.project && R.real)) { decide(i, tr('reports.open_label', { label: chat[i].a.ref.label })); return ctx.go(...chat[i].a.ref.to); }
     if (p.demo || !R.real) { decide(i, 'accepted (demo · nothing written)'); return ctx.toast(tr('reports.demo_accepting_writes_a_new_revision_on')); }
     const row = ctx.store && (ctx.store.rows || []).find(r => r.id === ctx.store.openId); const c = row && latestCutoff(row);
     if (!c) return ctx.toast(tr('reports.open_a_saved_project_to_accept_the'));
     try {
-      const nv = await ctx.store.api.saveVersion(c.id, { project: p.project, startDate: ctx.startDate, notes: 'Crash to least cost accepted: ' + p.cuts.map(x => `${x.id} −${x.wd}`).join(', ') });
+      const nv = await ctx.store.api.saveVersion(c.id, { project: p.project, startDate: ctx.startDate, notes: p.title + ' accepted: ' + (p.cuts ? p.cuts.map(x => `${x.id} −${x.wd}`) : p.rows.map(x => x.id + ' ' + x.what)).join(', ') });
       decide(i, tr('reports.accepted_into', { label: nv.label })); await ctx.store.reload(); ctx.toast(tr('reports.crash_accepted_into', { label: nv.label }));
     } catch (err) { ctx.toast(err.message); }
   };
@@ -342,7 +343,7 @@ export function AgentPanel({ ctx, R }) {
               <div style={{ border: '1.5px dashed #D9482B', borderRadius: 10, background: '#FFF8EE', padding: '8px 11px', display: 'flex', flexDirection: 'column', gap: 5 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className="lbl" style={{ color: '#D9482B' }}>{tr('reports.proposal')}</span><b style={{ fontSize: 12.5 }}>{c.a.proposal.title}</b><div style={{ flexGrow: 1 }} /><Tag kind={c.verdict && !exp ? 'ok' : 'warn'} style={{ height: 18, fontSize: 9.5 }}>{c.verdict || (exp ? tr('reports.proposal_expired') : tr('reports.nothing_changed_yet'))}</Tag></div>
                 <div className="mono" style={{ display: 'grid', gridTemplateColumns: '50px minmax(0, 1fr) 44px', gap: '2px 8px', fontSize: 10.5, color: '#3E4B41' }}>
-                  {c.a.proposal.cuts.map(x => <React.Fragment key={x.id}><b>{x.id}</b><span style={{ fontFamily: 'inherit', fontSize: 11.5 }}>{x.name}</span><span style={{ textAlign: 'right' }}>−{x.wd} wd</span></React.Fragment>)}
+                  {(c.a.proposal.cuts || c.a.proposal.rows).map((x, k) => <React.Fragment key={x.id + k}><b>{x.id}</b><span style={{ fontFamily: 'inherit', fontSize: 11.5 }}>{x.name}</span><span style={{ textAlign: 'right' }}>{x.wd != null ? '−' + x.wd + ' wd' : x.after}</span></React.Fragment>)}
                 </div>
                 <span style={{ fontSize: 11.5, color: '#3E4B41' }}><Parts parts={c.a.proposal.summary} />{c.a.proposal.placeholder ? <Mark>{c.a.proposal.placeholder}</Mark> : null}</span>
                 {exp ? <span data-state="expired" style={{ fontSize: 11.5, color: '#B4451F' }}>{exp}</span> : null}
