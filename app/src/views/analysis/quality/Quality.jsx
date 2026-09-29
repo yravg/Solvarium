@@ -9,6 +9,7 @@ import { writeXlsx, download, XLSX_MIME } from '../../../analysis/quality/xlsx.j
 import { tr } from '../../../i18n/index.js';
 import { headerScore } from '../../../analysis/quality/scorecard.js';
 import { activeScheme } from '../../../analysis/quality/schemeStore.js';
+import { PRESETS, presetScheme } from '../../../analysis/quality/metrics.js';
 import { coverage } from '../../../analysis/risk/uncertainty.js';
 import { riskState } from '../risk/common.jsx';
 import { sourceKey } from '../../../analysis/quality/cleanse.js';
@@ -143,6 +144,8 @@ export default function Quality({ ctx }) {
     if (ctx.pushUpdate) ctx.pushUpdate('export', tr('quality.issue_report_feed', { name: ctx.meta.name }), res.counts ? res.counts.fail + ' fail · ' + res.counts.warn + ' warn · ' + res.counts.pass + ' pass' : '');
   };
   const drillCsvOf = r => download('dcma-' + String(r.no).padStart(2, '0') + '-' + r.key + '-' + slug + '.csv', drillCsv(r.drill), 'text/csv');
+  // Scheme selector: DCMA 14-point runs in this table; any other preset becomes the active metric set and opens Metrics.
+  const pickScheme = key => { if (key === 'DCMA14') return; ctx.setAn('quality', { scheme: presetScheme(key) }); ctx.go('assurance', 'metrics'); };
   const rerun = () => { setRunN(n => n + 1); ctx.toast(model.demo ? tr('quality.re_run_demo_values') : tr('quality.re_run_guards_and_14_checks_recomputed')); };
 
   const g = model.guards;
@@ -189,11 +192,29 @@ export default function Quality({ ctx }) {
             </details>
             <button className="btn ink sm" type="button" onClick={rerun}>{tr('quality.re_run')}</button>
           </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 14px', borderBottom: '1px solid #EAE0CC' }}>
+            <span className="lbl">{tr('quality.scheme_label')}</span>
+            <select data-testid="quality-scheme" value="DCMA14" onChange={e => pickScheme(e.target.value)} style={{ fontSize: 11.5 }}>
+              <option value="DCMA14">{tr('quality.scheme_dcma14')}</option>
+              {Object.keys(PRESETS).filter(k => k !== 'DCMA').map(k => <option key={k} value={k}>{tr('quality.scheme_other', { name: PRESETS[k].label })}</option>)}
+            </select>
+            <button className="btn ink sm" type="button" data-testid="quality-run" onClick={rerun}>{tr('quality.scheme_run')}</button>
+          </div>
           {g.blocked ? (
             <div style={{ padding: '14px', fontSize: 12, color: '#5C6B60' }} data-testid="quality-blocked">
               <b style={{ color: '#B4451F' }}>{tr('quality.not_scored_circular_logic')}</b>{' '}{tr('quality.no_metric_diff_or_simulation_runs_on_a', { v0: g.blocked.ids.join(' → '), v1: g.blocked.ids[0] })}</div>
           ) : <>
             <div className="mono" style={{ padding: '5px 14px', fontSize: 10.5, color: '#5C6B60', background: '#F6F0E2', borderBottom: '1px solid #EAE0CC' }}>{model.denomNote}</div>
+            <div data-testid="dcma-ribbon" aria-label={tr('quality.results_ribbon')} style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 6, padding: '8px 14px', borderBottom: '1px solid #EAE0CC' }}>
+              {model.rows.map(r => (
+                <div key={r.no} data-testid={'dcma-chip-' + r.no} className={'card' + (r.drill ? ' click' : '')} onClick={() => { if (!r.drill) return; setOpen(r.no); ctx.setAn('quality', { openRow: r.no }); }}
+                  title={r.name} style={{ display: 'flex', flexDirection: 'column', gap: 1, padding: '4px 6px', minWidth: 0 }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><b style={{ fontSize: 10.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flexGrow: 1 }}>{r.name.split(' · ')[0]}</b>{r.result === 'n/c' ? <span className="res" style={{ background: '#EFE6D4', color: '#8A8264' }}>n/c</span> : <span className={'res ' + r.result}>{r.result}</span>}</span>
+                  <span className="mono" style={{ fontSize: 9.5, color: '#5C6B60' }}>{(r.num ?? '—') + ' / ' + (r.den ?? '—') + ' = ' + r.fmt}</span>
+                  <span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }}>{r.thr}</span>
+                </div>
+              ))}
+            </div>
             <div style={{ overflow: 'auto', minHeight: 0 }}>
               <div className="tr h" style={{ gridTemplateColumns: COLS }}><span>#</span><span>{tr('quality.check')}</span><span className="n">{tr('quality.num')}</span><span className="n">{tr('quality.denom')}</span><span className="n">{tr('quality.value')}</span><span>{tr('quality.threshold')}</span><span>{tr('quality.counted_over')}</span><span>{tr('quality.result')}</span></div>
               {model.rows.map((r, i) => {

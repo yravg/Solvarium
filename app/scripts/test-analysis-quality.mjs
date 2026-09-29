@@ -288,6 +288,15 @@ if (sec("F05–F07 Quality screen", 'dcma', 'guards')) {
   ok(hp.includes('data-testid="dcma-drill-all"') && hp.includes('Show all 30') && shown === 25, 'drill-down pages at 25 rows with "Show all 30" (' + shown + ' shown)');
   const few = render('quality', ctxOf('quality', mk([['A', 2, ''], ['B', 2, '']]), { an: { quality: { openRow: 1 } } }));
   ok(few.includes('data-testid="dcma-drill"') && !few.includes('dcma-drill-all'), 'a short drill-down has no paging');
+  // T-24-01: scheme selector with Run, and a 14-chip results ribbon that carries the same numbers as the table and the issue report
+  const rp = buildConstruction(), rq = render('quality', ctxOf('quality', rp));
+  const chips = [...rq.matchAll(/data-testid="dcma-chip-(\d+)"/g)].map(m => +m[1]);
+  const names = ['Logic', 'Leads', 'Lags', 'Relationship types', 'Hard constraints', 'High float', 'Negative float', 'High duration', 'Invalid dates', 'Resources', 'Missed tasks', 'Critical path test', 'CPLI', 'BEI'];
+  const rib = rq.slice(rq.indexOf('data-testid="dcma-ribbon"'), rq.indexOf('data-testid="dcma-1"'));
+  ok(chips.join() === '1,2,3,4,5,6,7,8,9,10,11,12,13,14' && names.every(n => rib.includes('>' + n)), 'ribbon: 14 checks in DCMA order, named Logic … BEI');
+  const rr = runDcma14(scheduleOf(rp, solveCPM(rp)), {});
+  ok(rr.rows.every(r => rib.includes((r.num ?? '—') + ' / ' + (r.den ?? '—') + ' = ' + r.fmt)), 'every chip shows numerator / denominator = value from the same run as the table');
+  ok(rq.includes('data-testid="quality-scheme"') && rq.includes('DCMA 14-point · this table') && rq.includes('GAO') && rq.includes('data-testid="quality-run"'), 'scheme selector lists DCMA 14-point and the other presets, with a Run button');
   {
     // T-25-03 / T-25-10: Export report menu with ready, disabled and out-of-date states.
     const hr = render('quality', ctxOf('quality', buildConstruction()));
