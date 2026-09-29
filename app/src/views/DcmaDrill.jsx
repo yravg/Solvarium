@@ -2,7 +2,7 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 
 // Validation tab · DCMA drill-down (F24): one check row that opens a table of its failing items
-// (runDcma's `items`: { item, name, wbs, value, unit, threshold }). A click on an activity opens it in the Gantt.
+// (runHealth's `items`: { item, name, wbs, value, unit, threshold }). A click on an activity opens it in the Gantt.
 const mono = "'IBM Plex Mono',monospace";
 const COLS = '84px minmax(0, 1fr) minmax(0, 0.7fr) minmax(0, 1fr)';
 
