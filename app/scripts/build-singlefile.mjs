@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const assets = join(root, 'dist/assets');
+// usage: node build-singlefile.mjs [out.html] [built dir, default dist]
+const assets = join(process.argv[3] || join(root, 'dist'), 'assets');
 const files = readdirSync(assets);
 const jsFile = files.find(f => f.endsWith('.js'));
 const cssFile = files.find(f => f.endsWith('.css'));

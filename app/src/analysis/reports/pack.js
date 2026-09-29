@@ -6,7 +6,7 @@ import { writeXlsx } from '../forensics/xlsx.js';
 import { CATEGORIES, isoAdd, dmy } from './portfolio.js';
 import { fmtDmyHm } from './plan.js';
 import { loopBlock, runGuards, logicIntegrityMd } from '../quality/integrity.js';
-import { sourceHtml } from './manifest.js';
+import { sourceHtml, sourceRows } from './manifest.js';
 import { costSummary, jcl } from '../risk/jcl.js';
 
 export const VERSION = 'SchedMate 1.1.0'; // keep equal to package.json "version" (test-analysis-reports checks it)
@@ -219,9 +219,11 @@ export function execHtml(nar, rows, st, recipient, block) {
 export function dcmaMd(project, F, st) {
   return buildHealthReportMd(project, F.cpm, F.findings) + '\n' + logicIntegrityMd(runGuards(project)) + `\n---\n${st.rev} · DD ${st.dataDate} · parity ${st.parity} · ${st.version} · generated ${st.generated}\n`;
 }
-export function workbook(project, F, st) {
+// block (optional): the source block, which then opens the first sheet.
+export function workbook(project, F, st, block = null) {
   const byId = new Map(F.findings.map(f => [f.id, f]));
-  const sheets = [{ name: 'Summary', rows: [['Project', project.name || ''], ['Revision', st.rev], ['Data date', st.dataDate], ['Parity', st.parity], ['Score', F.score], ['Pass', F.sum.pass], ['Warn', F.sum.warn], ['Fail', F.sum.fail], ['Version', st.version], ['Generated', st.generated]] }];
+  const facts = [['Score', F.score], ['Pass', F.sum.pass], ['Warn', F.sum.warn], ['Fail', F.sum.fail], ['Version', st.version]];
+  const sheets = [{ name: 'Summary', rows: block ? [...sourceRows(block), ...facts] : [['Project', project.name || ''], ['Revision', st.rev], ['Data date', st.dataDate], ['Parity', st.parity], ...facts, ['Generated', st.generated]] }];
   for (const [cat, ids] of Object.entries(CATEGORIES)) {
     const rows = [['Check', 'Status', 'Metric', 'Threshold', 'Message', 'Activity IDs']];
     for (const id of ids) { const f = byId.get(id); if (f) rows.push([f.title, f.status, f.metric ?? '', f.threshold ?? '', f.message, (f.ids || []).join(' ')]); }
@@ -319,7 +321,7 @@ export function buildReport(key, x) {
   if (!x.F) return fail('unsolved');
   const html = (h, suffix) => ({ report: key, ok: true, name: x.base + suffix, type: 'text/html', data: x.logo ? h.replace('<body>', `<body><img src="${x.logo}" alt="" style="max-height:48px">`) : h });
   if (key === 'exec') return html(execHtml(x.nar, x.rows, x.st, x.recipient, x.block(x.rows.map(r => r.id))), '-summary.html');
-  if (key === 'workbook') return { report: key, ok: true, name: x.base + '-workbook.xlsx', type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', data: workbook(x.project, x.F, x.st) };
+  if (key === 'workbook') return { report: key, ok: true, name: x.base + '-workbook.xlsx', type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', data: workbook(x.project, x.F, x.st, x.block(x.project.activities.map(a => a.id))) };
   if (key === 'dcma') return html(dcmaHtml(x.project, x.F, x.st, x.block(dcmaIds(x.F))), '-dcma.html');
   if (key === 'risk') return x.sim ? html(riskHtml(x.project, x.meta, x.sim, x.st, x.block(x.sim.crit.map(c => c[0]))), '-risk.html') : fail('needs-sim');
   if (key === 'forensic') return x.F.attr ? html(forensicHtml(x.project, x.meta, x.F, x.st, { halfStep: x.halfStep, tia: x.tia, block: x.block(forensicIds(x.project, x.F)) }), '-forensic.html') : fail('needs-prev');
