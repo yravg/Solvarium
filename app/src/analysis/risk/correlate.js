@@ -56,3 +56,37 @@ export function spearman(a, b) {
   for (let i = 0; i < n; i++) { const x = ra[i] - ma, y = rb[i] - mb; num += x * y; da += x * x; db += y * y; }
   return da && db ? num / Math.sqrt(da * db) : 0;
 }
+
+// Correlation groups and conditional branches per Projects-store version (F31), both carried into the next
+// saved version. Same shapes the simulation reads (cfg.groups / cfg.branches):
+//   'corr-group'  { id, name, acts: [actId, ≥ 2], rho (−1 … +1, Spearman) }
+//   'risk-branch' { id, name, prob (0 < p ≤ 1), after (actId), o, ml, p (wd, O ≤ ML ≤ P) }
+// Neither ever touches the deterministic schedule: branches exist only inside simulation iterations.
+export const GROUP_KIND = 'corr-group', BRANCH_KIND = 'risk-branch';
+export function checkGroup(g, actIds) {
+  if (!g.name || !String(g.name).trim()) return 'group name is empty';
+  if (!Array.isArray(g.acts) || new Set(g.acts).size < 2) return `${g.name}: add at least two activities`;
+  const bad = actIds ? g.acts.filter(a => !actIds.has(a)) : [];
+  if (bad.length) return `${g.name}: unknown activity ${bad.join(', ')}`;
+  if (g.rho === '' || g.rho == null || !(+g.rho >= -1 && +g.rho <= 1)) return `${g.name}: strength must be between −1.00 and +1.00`;
+  return null;
+}
+export function checkBranch(b, actIds) {
+  if (!b.name || !String(b.name).trim()) return 'branch name is empty';
+  if (!(+b.prob > 0 && +b.prob <= 1)) return `${b.name}: probability must be above 0 % and at most 100 %`;
+  if (!b.after || (actIds && !actIds.has(b.after))) return `${b.name}: pick the activity the branch follows`;
+  if (!(+b.o >= 0 && +b.o <= +b.ml && +b.ml <= +b.p)) return `${b.name}: duration needs 0 ≤ O ≤ ML ≤ P`;
+  return null;
+}
+export function riskModelStore(store, cid) {
+  const rows = kind => { try { return store.loadRecords(cid, kind); } catch { return []; } };
+  const put = (kind, check, fix) => (x, actIds) => { const e = check(x, actIds); return e ? { error: e } : { row: store.saveRecord(cid, kind, fix(x), { carry: true }) }; };
+  return {
+    groups: () => rows(GROUP_KIND),
+    saveGroup: put(GROUP_KIND, checkGroup, g => ({ ...g, name: String(g.name).trim(), acts: [...new Set(g.acts)], rho: +g.rho })),
+    deleteGroup: id => store.deleteRecord(cid, GROUP_KIND, id),
+    branches: () => rows(BRANCH_KIND),
+    saveBranch: put(BRANCH_KIND, checkBranch, b => ({ ...b, name: String(b.name).trim(), prob: +b.prob, o: +b.o, ml: +b.ml, p: +b.p })),
+    deleteBranch: id => store.deleteRecord(cid, BRANCH_KIND, id),
+  };
+}
