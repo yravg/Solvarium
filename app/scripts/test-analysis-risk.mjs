@@ -106,7 +106,7 @@ try {
 } finally { rmSync(tmp, { recursive: true, force: true }); }
 
 console.log('screens');
-const mkCtx = (sub, an = {}, project = null) => makeAnalysisContext({ tab: 'risk', subState: { risk: sub }, go: () => {}, v: {}, E: null, project, datasetKey: 'construction', an, setAn: () => {}, toast: () => {} });
+const mkCtx = (sub, an = {}, project = null) => makeAnalysisContext({ tab: 'risk', subState: { risk: sub }, go: () => {}, v: {}, E: null, project, cpm: project ? solveCPM(project) : null, datasetKey: 'construction', an, setAn: () => {}, toast: () => {} });
 const html = {};
 for (const [k, C] of Object.entries(M.RISK)) {
   try { html[k] = M.renderToString(M.createElement(C, { ctx: mkCtx(k) })); } catch (e) { html[k] = 'THROW ' + e.message; }
