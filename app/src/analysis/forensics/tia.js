@@ -82,6 +82,16 @@ const KEY = 'schedmate.forensics.events.v1:';
 export function loadEvents(key) { try { const v = localStorage.getItem(KEY + key); return v ? JSON.parse(v) : null; } catch { return null; } }
 export function saveEvents(key, evs) { try { localStorage.setItem(KEY + key, JSON.stringify(evs)); return true; } catch { return false; } }
 
+// impact report as rows (header first) for the CSV and Markdown exports: one row per window, working days
+export function tiaRows(run) {
+  const ms = run.rows[0] ? run.rows[0].rows.map(r => r.id) : [];
+  const sg = (v) => v == null ? '' : (v > 0 ? '+' : '') + v;
+  return [['Window', 'Event', 'Title', 'Event date', 'Inserted into', ...ms.map(m => m + ' (wd)'), 'Completion before', 'Completion after', 'Completion (wd)', 'Running total (wd)'],
+    ...run.rows.map(x => [x.window ? 'W' + x.window.n + ' ' + x.window.a + ' -> ' + x.window.b : '', x.ev.id, x.error || x.ev.title || '', x.ev.date || '', x.into ? x.into.label : '',
+      ...ms.map(m => { const c = x.rows.find(r => r.id === m); return c ? sg(c.days) : ''; }),
+      x.finish ? x.finish.before || '' : '', x.finish ? x.finish.after || '' : '', x.finish ? sg(x.finish.days) : '', sg(x.sum)])];
+}
+
 // printable TIA pack: per-window days table (no currency) and before/after bars at completion
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 export function tiaPackHtml(run, title) {
