@@ -66,7 +66,39 @@ export const SECTIONS = {
     ok(await ganttSnap(pg) === before.gantt, 'Gantt unchanged');
     ok(await projectsSnap(pg) === before.projects, 'Projects tab unchanged');
   },
+
+  // T-25-11: DCMA drill-down on the Validation tab → Gantt, back still expanded, both exports
+  async validation(pg, ok) {
+    await demoVersions(pg, 1);
+    await tab(pg, 'Validation');
+    await pg.click('button:text-is("Run checks")');
+    const warn = pg.locator('[data-testid^="dcma-check-"]:has-text("WARN")').first();
+    const key = await warn.getAttribute('data-testid');
+    await warn.locator('[role="button"]').click();
+    const rows = pg.locator('[data-testid="' + key + '"] [data-testid="dcma-drill-row"]');
+    ok(await rows.count() > 0, key + ' opens ' + await rows.count() + ' failing rows');
+    const first = await rows.first().innerText();
+    ok(/limit/.test(first), 'row shows the value next to its limit: ' + first.replace(/\s+/g, ' '));
+    const id = first.split(/\s/)[0];
+    await rows.first().click();
+    await pg.waitForSelector('.gt-tabs button.on:text-is("Gantt"), .gt-tabs button[aria-selected="true"]:text-is("Gantt")', { timeout: 5000 }).catch(() => {});
+    ok(/Gantt/.test(await pg.locator('.gt-tabs button.on, .gt-tabs button[aria-selected="true"]').first().innerText().catch(() => '')), 'row click opens the Gantt');
+    ok(await pg.locator('body').innerText().then(t => t.includes(id)), 'Gantt shows ' + id);
+    await tab(pg, 'Validation');
+    ok(await pg.locator('[data-testid="' + key + '"] [data-testid="dcma-drill-table"]').isVisible(), 'back on Validation the check is still expanded');
+    const pass = pg.locator('[data-testid^="dcma-check-"]:has-text("PASS")').first();
+    await pass.locator('[role="button"]').click();
+    ok(/No activities fail this check/.test(await pass.innerText()), 'a passing check says no activities fail');
+    const [md] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="dcma-report-md"]')]);
+    const mdTxt = await readDownload(md);
+    ok(/\*\*Code:\*\* DEMO-J30 · \*\*Version:\*\* Update 1/.test(mdTxt) && /Data date/.test(mdTxt) && /Overall Score: \d+\/100/.test(mdTxt), 'report .md names code, version, data date and score');
+    ok(mdTxt.includes('| ' + id + ' |') && /\*\*Threshold:\*\*/.test(mdTxt), 'report .md lists the failing activities with thresholds');
+    const [csv] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="dcma-items-csv"]')]);
+    const csvTxt = await readDownload(csv);
+    ok(csvTxt.startsWith('"check","status"') && csvTxt.includes('"' + id + '"'), 'items .csv carries the failing rows');
+  },
 };
+const readDownload = async (d) => (await import('node:fs')).readFileSync(await d.path(), 'utf8');
 
 // run the named sections (all when none) in fresh contexts; ok(cond, msg) reports, errors collects page errors
 export async function runAnalysisChecks(browser, ok, errors, names) {

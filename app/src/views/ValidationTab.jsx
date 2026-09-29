@@ -225,8 +225,9 @@ export default function ValidationTab({ v }) {
             <span style={{ fontSize: 11.5, color: v.vDcmaColor }}>{v.vDcmaSummary}</span>
             <div style={{ flex: 1 }} />
             {v.vDcmaHas && v.onExportHealthReport ? (
-              <button onClick={v.onExportHealthReport} className="btn sm ghost">↓ Report .md</button>
+              <button onClick={v.onExportHealthReport} className="btn sm ghost" data-testid="dcma-report-md">↓ Report .md</button>
             ) : null}
+            {v.vDcmaHas && v.onExportHealthCsv ? <button onClick={v.onExportHealthCsv} className="btn sm ghost" data-testid="dcma-items-csv">{tr('validation.dcma_items_csv')}</button> : null}
             {v.onOpenScorecard ? <button onClick={v.onOpenScorecard} data-testid="validation-open-scorecard" className="btn sm ghost">{tr('import.open_scorecard')}</button> : null}
             <button onClick={v.onRunDcma} className="btn sm ink">{v.vDcmaHas ? 'Re-run' : 'Run checks'}</button>
           </div>

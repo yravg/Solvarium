@@ -2,7 +2,7 @@ import React from 'react';
 import * as Engine from './engine/engine.js';
 import * as ARCL from './engine/arcl.js';
 import * as Agent from './agent/agent.js';
-import { runDcma, dcmaSummary, dcmaHealthScore, buildHealthReportMd, buildAssuranceNarrative, floatHistogram } from './agent/dcma.js';
+import { runDcma, dcmaSummary, dcmaHealthScore, buildHealthReportMd, healthItemsCsv, buildAssuranceNarrative, floatHistogram } from './agent/dcma.js';
 import { PROVIDER_PRESETS, readModelConfig, activeProvider, providerFor, providerReady, buildGrounding, normalizeArgs, chatHistory, openModelStore, browserStore } from './agent/models.js';
 import { EVAL_CASES, runEval, rulesAnswer } from './agent/evalset.js';
 import { LIVE_TRAIN_VERSION, readLiveTrainOn, writeLiveTrainOn } from './agent/trainMeta.js';
@@ -3046,10 +3046,10 @@ export default class App extends React.Component {
       vDcmaSummary = `${c.pass} pass · ${c.warn} warn · ${c.fail} fail`;
       vDcmaColor = c.fail ? '#D9482B' : c.warn ? '#C88A2D' : '#2F6B4F';
     }
-    const onExportHealthReport = dcmaF ? () => {
-      const md = buildHealthReportMd(p, this.baseline, dcmaF);
-      this.downloadText((p.name || 'project').replace(/[^\w.-]+/g, '_') + '-health-report.md', md, 'text/markdown');
-    } : null;
+    const hrBase = (p.name || 'project').replace(/[^\w.-]+/g, '_'), cp = this._custom && this._custom.proj;
+    const hrMeta = { code: cp ? cp.code : p.key, version: cp ? cp.label : '—', dataDate: (this._custom && this._custom.meta && this._custom.meta.dataDate) || st.startDate };
+    const onExportHealthReport = dcmaF ? () => this.downloadText(hrBase + '-health-report.md', buildHealthReportMd(p, this.baseline, dcmaF, hrMeta), 'text/markdown') : null;
+    const onExportHealthCsv = dcmaF ? () => this.downloadText(hrBase + '-health-items.csv', healthItemsCsv(dcmaF), 'text/csv') : null;
 
     // ------- gantt tab (P6-style table + timeline) -------
     const gt = st.gantt || { zoom: 'week', links: null };
@@ -3484,7 +3484,7 @@ export default class App extends React.Component {
       vDcmaRows, vDcmaSummary, vDcmaColor, vDcmaHas: !!dcmaF, onRunDcma: this.runDcmaChecks,
       // drill-down: the open check survives a trip to the Gantt and back
       vDcmaOpen: st.dcmaOpen, onDcmaToggle: key => this.setState(s => ({ dcmaOpen: s.dcmaOpen === key ? null : key })), onDcmaAct: id => this.showInGantt([id], id),
-      vDcmaScore, onExportHealthReport,
+      vDcmaScore, onExportHealthReport, onExportHealthCsv,
       vParity: this.parityVals(),
       parityBadge: this.parityBadgeVals(),
       // search settings

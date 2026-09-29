@@ -182,7 +182,8 @@ export function dcmaHealthScore(findings) {
 }
 
 /** Build a markdown health report from DCMA findings. */
-export function buildHealthReportMd(project, cpm, findings) {
+// meta (optional) = { code, version, dataDate } of the open store version; items tables come from runDcma's `items`
+export function buildHealthReportMd(project, cpm, findings, meta) {
   const c = dcmaSummary(findings);
   const score = dcmaHealthScore(findings);
   const now = new Date().toISOString().slice(0, 16).replace('T', ' ');
@@ -190,6 +191,7 @@ export function buildHealthReportMd(project, cpm, findings) {
     '# DCMA Schedule Health Report',
     '',
     `**Project:** ${project.name || 'Untitled'}  `,
+    ...(meta ? [`**Code:** ${meta.code || '—'} · **Version:** ${meta.version || '—'} · **Data date:** ${meta.dataDate || '—'}  `] : []),
     `**Generated:** ${now}  `,
     `**Activities:** ${project.activities.length} · **Resources:** ${project.resources.length}  `,
     `**CPM Makespan:** ${cpm ? cpm.makespan : '—'} d  `,
@@ -211,10 +213,23 @@ export function buildHealthReportMd(project, cpm, findings) {
     lines.push('');
     lines.push(`**Status:** ${f.status.toUpperCase()}  `);
     lines.push(`**Detail:** ${f.message}  `);
+    if (f.threshold != null) lines.push(`**Threshold:** ${f.threshold}  `);
     if (f.ids && f.ids.length) lines.push(`**Flagged activities:** ${f.ids.slice(0, 20).join(', ')}${f.ids.length > 20 ? ` (+${f.ids.length - 20} more)` : ''}  `);
+    if (f.status !== 'pass' && f.items && f.items.length) {
+      lines.push('', '| ID | Name | WBS | Value | Limit |', '|----|------|-----|-------|-------|');
+      for (const i of f.items) lines.push(`| ${i.item} | ${i.name} | ${i.wbs || '—'} | ${i.value == null ? '—' : i.value + ' ' + i.unit} | ${i.threshold ?? '—'} |`);
+    }
     lines.push('');
   }
   return lines.join('\n');
+}
+
+/** Every failing item as CSV rows (check, status, threshold, id, name, wbs, value, unit, limit). */
+export function healthItemsCsv(findings) {
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const rows = [['check', 'status', 'threshold', 'id', 'name', 'wbs', 'value', 'unit', 'limit']];
+  for (const f of findings) if (f.status !== 'pass') for (const i of f.items || []) rows.push([f.title, f.status, f.threshold, i.item, i.name, i.wbs, i.value, i.unit, i.threshold]);
+  return rows.map(r => r.map(q).join(',')).join('\n') + '\n';
 }
 
 /** Float histogram buckets for schedule-assurance narrative (not a PDF). */
