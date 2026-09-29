@@ -112,9 +112,10 @@ function prepared(net) {
   if (net._prep) return net._prep;
   const n = net.tasks.length;
   const isLoe = (i) => net.tasks[i].type === 'loe' || net.tasks[i].type === 'wbs';
-  // LOE / WBS summary never drive; a completed activity keeps its actual dates, so links into it
-  // carry no logic (P6 schedules files whose only loops run through completed work)
-  const drive = net.links.filter(l => !isLoe(l.from) && !isLoe(l.to) && net.tasks[l.to].status !== 'Complete');
+  // LOE / WBS summary never drive; links between two completed activities carry no logic (P6
+  // schedules files whose only loops run through completed work)
+  const done = (i) => net.tasks[i].status === 'Complete';
+  const drive = net.links.filter(l => !isLoe(l.from) && !isLoe(l.to) && !(done(l.from) && done(l.to)));
   const order = topoOrder(n, drive);
   const pred = Array.from({ length: n }, () => []), succ = Array.from({ length: n }, () => []);
   for (const l of drive) { pred[l.to].push(l); succ[l.from].push(l); }
@@ -134,43 +135,61 @@ export function solveTimeCpm(net, over = {}) {
   const extStart = o.outer === 'SD_Start' || o.outer === 'SD_Both', extFinish = o.outer === 'SD_Finish' || o.outer === 'SD_Both';
   const ES = new Array(n).fill(null), EF = new Array(n).fill(null), LS = new Array(n).fill(null), LF = new Array(n).fill(null);
   const LSx = new Array(n).fill(null); // late start as predecessors see it (start milestones: the finish-side moment)
+  const pushed = new Uint8Array(n); // completed activities pushed past their actual finish (out of sequence)
   const TF = new Array(n).fill(null), startDriven = new Uint8Array(n), drv = Array.from({ length: n }, () => []);
 
   // ---- forward pass
   for (const i of P.order) {
     const t = tasks[i];
     if (t.type === 'loe' || t.type === 'wbs') continue;
-    const c = calOf(i), d = durOf(i);
-    if (t.status === 'Complete') { ES[i] = t.actStart ?? dd; EF[i] = t.actEnd ?? ES[i]; continue; }
-    let es = c.snapStart(dd), efMin = null, efFrom = [];
-    const byLogic = !(t.status === 'Active' && o.override);
+    // a completed activity keeps its actual dates, unless an unfinished predecessor (out of sequence)
+    // pushes it: then it is zero remaining work after that predecessor and drives its successors (P6)
+    const isDone = t.status === 'Complete';
+    const actual = () => { ES[i] = t.actStart ?? dd; EF[i] = t.actEnd ?? ES[i]; };
+    if (isDone && (o.override || !P.pred[i].length)) { actual(); continue; }
+    const c = calOf(i), d = isDone ? 0 : durOf(i);
+    let es = isDone ? -Infinity : c.snapStart(dd), efMin = null, efFrom = [];
+    const byLogic = !(t.status !== 'NotStart' && o.override);
     const cands = [];
     if (byLogic) for (const l of P.pred[i]) {
-      if (tasks[l.from].status === 'Complete' && t.status === 'Active') continue;
       const lc = lagCal(l.from, i), p = l.from;
-      if (l.type === 'FS') cands.push([true, c.snapStart(l.lag ? lc.add(EF[p], l.lag, false) : EF[p]), p]);
-      else if (l.type === 'SS') cands.push([true, c.snapStart(l.lag ? lc.add(ES[p], l.lag, false) : ES[p]), p]);
-      else if (l.type === 'FF') cands.push([false, c.snapFinish(l.lag ? lc.add(EF[p], l.lag, false) : EF[p]), p]);
-      else cands.push([false, c.snapFinish(l.lag ? lc.add(ES[p], l.lag, false) : ES[p]), p]);
+      // a completed predecessor's lag runs from its actual date, but no later than the data date; a
+      // pushed one has used up the lag elapsed up to the data date, and the rest runs from the pushed date
+      const at = (v, act) => {
+        if (!l.lag) return v;
+        if (tasks[p].status === 'Complete' && !pushed[p]) v = Math.min(v, dd);
+        const lag = pushed[p] && l.lag > 0 ? Math.max(l.lag - Math.max(lc.idx(dd) - lc.idx(act ?? dd), 0), 0) : l.lag;
+        return lag ? lc.add(v, lag, false) : v;
+      };
+      const pt = tasks[p];
+      if (l.type === 'FS') cands.push([true, c.snapStart(at(EF[p], pt.actEnd)), p]);
+      else if (l.type === 'SS') cands.push([true, c.snapStart(at(ES[p], pt.actStart)), p]);
+      else if (l.type === 'FF') cands.push([false, c.snapFinish(at(EF[p], pt.actEnd)), p]);
+      else cands.push([false, c.snapFinish(at(ES[p], pt.actStart)), p]);
     }
     for (const [isStart, m] of cands) {
       if (isStart) es = Math.max(es, m); else efMin = efMin == null ? m : Math.max(efMin, m);
     }
-    if (extStart && t.extES != null && t.status !== 'Active') es = Math.max(es, c.snapStart(t.extES));
-    for (const k of t.cstr || []) {
+    if (extStart && t.extES != null && t.status === 'NotStart') es = Math.max(es, c.snapStart(t.extES));
+    for (const k of isDone ? [] : t.cstr || []) {
       if (k.type === 'CS_MSOA' || k.type === 'CS_MSO') es = Math.max(es, c.snapStart(k.t));
       else if (k.type === 'CS_MANDSTART') es = c.snapStart(k.t);
       else if (k.type === 'CS_MEOA' || k.type === 'CS_MEO') { const f = c.snapFinish(k.t); efMin = efMin == null ? f : Math.max(efMin, f); }
     }
     startDriven[i] = 1;
     if (efMin != null) {
-      const pushed = c.startAt(Math.max(c.idx(efMin) - d, 0));
-      if (pushed > es) { es = pushed; startDriven[i] = 0; }
+      const back = c.startAt(Math.max(c.idx(efMin) - d, 0));
+      if (back > es) { es = back; startDriven[i] = 0; }
     }
-    for (const k of t.cstr || []) if (k.type === 'CS_MANDFIN') es = c.startAt(c.idx(c.snapFinish(k.t)) - d);
+    for (const k of isDone ? [] : t.cstr || []) if (k.type === 'CS_MANDFIN') es = c.startAt(c.idx(c.snapFinish(k.t)) - d);
     // driving predecessors: the ones whose derived date equals what was taken
     for (const [isStart, m, p] of cands) {
       if (isStart ? m === es : efMin != null && !startDriven[i] && m === efMin) drv[i].push(p);
+    }
+    if (isDone) {
+      const ef = t.type === 'finish' || efMin != null && !startDriven[i] ? c.snapFinish(es) : es;
+      if (!(ef > (t.actEnd ?? dd))) actual(); else { ES[i] = es; EF[i] = ef; pushed[i] = 1; }
+      continue;
     }
     if (t.status === 'Active') {
       // actual start stays; remaining work runs from the data date (retained logic keeps it behind its predecessors)
@@ -197,7 +216,7 @@ export function solveTimeCpm(net, over = {}) {
     let m = lateFrom, open = true;
     for (const l of P.succ[i]) {
       const s = l.to;
-      if (tasks[s].status === 'Complete' || LS[s] == null) continue;
+      if (LS[s] == null) continue;
       open = false;
       const lc = lagCal(i, s);
       const v = l.type === 'FS' || l.type === 'SS' ? (l.lag ? lc.add(LSx[s], -l.lag, true) : LSx[s])
@@ -206,7 +225,7 @@ export function solveTimeCpm(net, over = {}) {
     }
     if (open && o.openCritical) m = Math.min(m, EF[i]);
     if (extFinish && t.extLF != null) m = Math.min(m, t.extLF);
-    for (const q of t.cstr || []) {
+    for (const q of t.status === 'Complete' ? [] : t.cstr || []) {
       if (q.type === 'CS_MEOB' || q.type === 'CS_MEO' || q.type === 'CS_MSOB' || q.type === 'CS_MSO') m = Math.min(m, q.t);
       else if (q.type === 'CS_MANDFIN' || q.type === 'CS_MANDSTART') m = q.t;
     }
@@ -216,9 +235,8 @@ export function solveTimeCpm(net, over = {}) {
   // ---- backward pass
   for (let k = P.order.length - 1; k >= 0; k--) {
     const i = P.order[k], t = tasks[i];
-    if (t.type === 'loe' || t.type === 'wbs' || ES[i] == null) continue;
-    if (t.status === 'Complete') { LS[i] = LSx[i] = ES[i]; LF[i] = EF[i]; continue; }
-    const c = calOf(i), d = durOf(i);
+    if (t.type === 'loe' || t.type === 'wbs' || ES[i] == null || (t.status === 'Complete' && !pushed[i])) continue;
+    const c = calOf(i), d = t.status === 'Complete' ? 0 : durOf(i);
     if (t.type === 'start') { LS[i] = LF[i] = LSx[i] = startMilestoneLate(i, t, c); continue; }
     // lsRaw: the start-side limit (SS/SF successor, start constraint) when it is what set the late
     // dates; P6 then keeps that moment as the late start (snapped back), not the next shift start.
@@ -228,7 +246,7 @@ export function solveTimeCpm(net, over = {}) {
     let open = true;
     for (const l of P.succ[i]) {
       const s = l.to;
-      if (tasks[s].status === 'Complete' || LS[s] == null) continue;
+      if (LS[s] == null) continue;
       open = false;
       const lc = lagCal(i, s);
       if (l.type === 'FS') fin(c.snapFinish(l.lag ? lc.add(LSx[s], -l.lag, true) : LSx[s]));
@@ -238,7 +256,7 @@ export function solveTimeCpm(net, over = {}) {
     }
     if (open && o.openCritical) fin(EF[i]);
     if (extFinish && t.extLF != null) fin(c.snapFinish(t.extLF));
-    for (const q of t.cstr || []) {
+    for (const q of t.status === 'Complete' ? [] : t.cstr || []) {
       if (q.type === 'CS_MEOB' || q.type === 'CS_MEO') fin(c.snapFinish(q.t));
       else if (q.type === 'CS_MSOB' || q.type === 'CS_MSO') sta(q.t);
       else if (q.type === 'CS_MANDFIN') { lf = c.snapFinish(q.t); lsRaw = null; }
@@ -290,6 +308,13 @@ export function solveTimeCpm(net, over = {}) {
     ES[i] = t.status !== 'NotStart' && t.actStart != null ? t.actStart : c.snapStart(s ?? dd);
     EF[i] = t.status === 'Complete' && t.actEnd != null ? t.actEnd : f != null ? c.snapFinish(Math.max(f, ES[i])) : c.add(ES[i], durOf(i), false);
     LS[i] = ES[i]; LF[i] = EF[i];
+  }
+
+  // completed activities report their actual dates
+  for (let i = 0; i < n; i++) {
+    const t = tasks[i];
+    if (t.status !== 'Complete' || t.type === 'wbs' || t.type === 'loe') continue;
+    ES[i] = LS[i] = t.actStart ?? dd; EF[i] = LF[i] = t.actEnd ?? ES[i];
   }
 
   // ---- float and critical
