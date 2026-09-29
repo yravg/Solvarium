@@ -36,6 +36,7 @@ import ImportPanel from './views/ImportPanel.jsx';
 import { ProjectsHome, ProjectsDialogs } from './projects/ProjectsTab.jsx';
 import AnalysisShell from './views/analysis/Shell.jsx';
 import { makeAnalysisContext, ANALYSIS_TABS } from './analysis/context.js';
+import { loopBlock } from './analysis/quality/integrity.js';
 import { answerAnalysis, detectAnalysisIntent } from './agent/analysisTools.js';
 import { facts as anFacts, simFacts as anSimFacts } from './analysis/reports/pack.js';
 import { runPeriod } from './analysis/forensics/monthly.js';
@@ -1614,6 +1615,12 @@ export default class App extends React.Component {
   // ---------- DCMA schedule health ----------
   runDcmaChecks = () => {
     if (!this.state.ready) return;
+    const blocked = loopBlock(this.project);
+    if (blocked) {
+      this.setState({ dcma: null });
+      this.pushUpdate('dcma', 'DCMA checks blocked', blocked.text);
+      return { blocked };
+    }
     const findings = runDcma(this.project, this.baseline);
     const c = dcmaSummary(findings);
     this.setState({ dcma: findings });
@@ -1756,7 +1763,8 @@ export default class App extends React.Component {
       return { text: `Applied AIRL resource leveling. Duration ${before}${unit} → ${spanOf(res)}${unit}; ${delayed} activities pushed for capacity. The plan is resource-feasible.`, changed: true };
     }
     if (q.type === 'dcma') {
-      const { findings, c } = this.runDcmaChecks();
+      const { findings, c, blocked } = this.runDcmaChecks();
+      if (blocked) return { text: `DCMA checks blocked: ${blocked.text}. Break the loop first; the Quality board lists it.` };
       const bad = findings.filter(f => f.status !== 'pass').map(f => `${f.status.toUpperCase()} — ${f.title}: ${f.message}`);
       const offer = (findings.some(f => f.id === 'dcma-missing-logic' && f.status === 'fail')
         || findings.some(f => f.id === 'dcma-missing-successors' && f.status === 'fail')
