@@ -1010,6 +1010,7 @@ export default {
   'risk.a1200_cladding_15_10_24_10': 'A1200 Cladding · 15/10–24/10',
   'risk.a1240_external_works_barge': 'A1240 External works · barge',
   'risk.accept': 'Accept',
+  'risk.edit_then_accept': 'Edit then accept',
   'risk.accept_proposal': 'Accept proposal',
   'risk.accepted_proposed_pre_post_mitigation': '{length} accepted · {length_} proposed · pre → post mitigation',
   'risk.activities_proposed': 'activities proposed{v0}.',

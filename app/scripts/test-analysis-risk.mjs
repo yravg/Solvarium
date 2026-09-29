@@ -148,6 +148,7 @@ console.log('F26 register');
   ok(props.length > 0 && props.every(p => p.acts.length), `schedule findings propose ${props.length} risks mapped to activities`);
   const reg0 = [];
   ok(reg0.length === 0 && R.acceptProposal(reg0, props[0]).length === 1, 'a proposal enters the register only on accept');
+  ok(txt(html.register).includes('Edit then accept') && txt(html.register).includes('Reject'), 'Proposed risks offer Accept, Edit then accept and Reject');
   const csv = R.registerToCsv(DEMO_REGISTER.slice(0, 3));
   const back = R.registerFromCsv(csv);
   ok(back.length === 3 && back[0].title === DEMO_REGISTER[0].title && back[2].weather === true && back[0].ml === 5, 'register CSV round trip keeps rows and weather risks');
