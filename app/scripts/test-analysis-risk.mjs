@@ -164,6 +164,8 @@ ok(/\d+ unmodelled · deterministic/.test(badIn), 'Inputs: pre-run summary shows
 const corrIn = txt(M.renderToString(M.createElement(M.RISK.inputs, { ctx: mkCtx('inputs', { risk: { inputs, groups: [{ id: 'G1', acts: g, rho: 0.8 }], result: rcorr } }, P) })));
 { const bad = txt(M.renderToString(M.createElement(M.RISK.inputs, { ctx: mkCtx('inputs', { risk: { inputs, groups: [{ id: 'G1', acts: ['A25', 'A26'], rho: 0.9 }, { id: 'G2', acts: ['A26', 'A27'], rho: 0.9 }, { id: 'G3', acts: ['A25', 'A27'], rho: -0.9 }] } }, P) })));
   ok(bad.includes('Run blocked: the correlation strengths contradict each other') && /A25–A26 0\.90 → 0\.4\d/.test(bad), 'Inputs: contradicting groups show a run-blocked message with the nearest valid values'); }
+{ const fx = txt(M.renderToString(M.createElement(M.RISK.inputs, { ctx: mkCtx('inputs', { risk: { inputs, branches: [{ id: 'B1', name: 'Rework weld', prob: 0.3, after: 'A20', o: 3, ml: 5, p: 8, steps: [{ name: 'Re-inspect', o: 2, ml: 3, p: 5 }], rejoin: 'A18' }] } }, P) })));
+  ok(fx.includes('Fragnet: A20 → Rework weld → Re-inspect → A18') && fx.includes('value="Re-inspect"') && fx.includes('Run blocked: branch B1 ties back into A18'), 'Inputs: branch editor shows the fragnet table and blocks a looping tie-back with a plain message'); }
 ok(corrIn.includes('P80 with correlation') && corrIn.includes('without'), 'Inputs: P80 with and without correlation shown after a run');
 
 console.log('F26 register');

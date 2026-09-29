@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { RiskStyle, riskState, modelStore, matrixProblem, currentResult, templateInputs, download, fmtFinish, pctS } from './common.jsx';
+import { RiskStyle, riskState, modelStore, matrixProblem, branchProblem, currentResult, templateInputs, download, fmtFinish, pctS } from './common.jsx';
 import { riskTags, riskCaption } from './Results.jsx';
 import { checkOmlp, DISTS, pct } from '../../../analysis/risk/sample.js';
 import { tr } from '../../../i18n/index.js';
@@ -76,6 +76,30 @@ function Templates({ ctx, draft, setDraft }) {
   );
 }
 
+// Fragnet of one branch: the branch activity, then its steps in chain order, tied back into `rejoin`
+// (or into every successor of the activity it follows). Simulation only: never on the Gantt.
+function Fragnet({ b, ids, onChange }) {
+  const steps = b.steps || [];
+  const setStep = (k, patch) => onChange({ steps: steps.map((s, j) => (j === k ? { ...s, ...patch } : s)) });
+  const G = { display: 'grid', gridTemplateColumns: '34px minmax(0, 1fr) 40px 40px 40px 26px', gap: 6, alignItems: 'center' };
+  return (
+    <div style={{ gridColumn: '1 / -1', margin: '2px 0 4px 34px', borderLeft: '2px solid #EAE0CC', paddingLeft: 8 }} data-testid="risk-fragnet">
+      <div className="cap" style={{ fontSize: 10 }}>{tr('risk.fragnet_chain', { v0: [b.after || '?', b.name, ...steps.map(s => s.name || '…'), b.rejoin || tr('risk.successors_of', { id: b.after || '?' })].join(' → ') })}</div>
+      {steps.map((s, k) => <div key={k} style={G}>
+        <span className="mono" style={{ color: '#8A8264' }}>+{k + 1}</span>
+        <input className="cell" aria-label={`${b.id} step ${k + 1} name`} value={s.name || ''} onChange={e => setStep(k, { name: e.target.value })} />
+        {['o', 'ml', 'p'].map(x => <input key={x} className={'cell mono' + (checkOmlp(b.id, s) ? ' err' : '')} aria-label={`${b.id} step ${k + 1} ${x}`} value={s[x] ?? ''} onChange={e => setStep(k, { [x]: +e.target.value })} />)}
+        <button type="button" className="btn cream ghost sm" style={{ height: 20, padding: '0 4px' }} onClick={() => onChange({ steps: steps.filter((_, j) => j !== k) })}>×</button>
+      </div>)}
+      <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 2 }}>
+        <button type="button" className="btn cream ghost sm" onClick={() => onChange({ steps: [...steps, { name: tr('risk.step_n', { n: steps.length + 1 }), o: 1, ml: 2, p: 4 }] })}>{tr('risk.add_step')}</button>
+        <span className="cap">{tr('risk.ties_back_into')}</span>
+        <input className={'cell mono' + (b.rejoin && !ids.has(b.rejoin) ? ' err' : '')} style={{ width: 70 }} aria-label={`${b.id} rejoin`} placeholder="—" value={b.rejoin || ''} onChange={e => onChange({ rejoin: e.target.value.trim() || undefined })} />
+      </div>
+    </div>
+  );
+}
+
 // Store rows: removed ones are deleted, valid ones upserted; a half-typed row stays in the session until valid.
 function sync(prev, next, save, del) {
   const keep = new Set(next.map(x => x.id));
@@ -125,7 +149,9 @@ function Groups({ ctx, st }) {
         <input className={'cell mono' + (!(b.prob >= 0 && b.prob <= 1) ? ' err' : '')} aria-label={`${b.id} probability`} value={b.prob} onChange={e => updB(i, { prob: +e.target.value })} />
         {['o', 'ml', 'p'].map(k => <input key={k} className={'cell mono' + (checkOmlp(b.id, b) ? ' err' : '')} aria-label={`${b.id} ${k}`} value={b[k]} onChange={e => updB(i, { [k]: +e.target.value })} />)}
         <button type="button" className="btn cream ghost sm" style={{ height: 20, padding: '0 4px' }} onClick={() => set({ branches: st.branches.filter((_, k) => k !== i) })}>×</button>
-        {b.after && !ids.has(b.after) ? <span className="tag warn sm" data-testid="risk-branch-missing" style={{ gridColumn: '2 / 6', justifySelf: 'start' }}>{tr('risk.missing_left_out', { v0: b.after })}</span> : null}</div>)}
+        {b.after && !ids.has(b.after) ? <span className="tag warn sm" data-testid="risk-branch-missing" style={{ gridColumn: '2 / 6', justifySelf: 'start' }}>{tr('risk.missing_left_out', { v0: b.after })}</span> : null}
+        <Fragnet b={b} ids={ids} onChange={patch => updB(i, patch)} /></div>)}
+      {branchProblem(ctx.project, st.branches) ? <div className="mono" data-testid="risk-branch-problem" style={{ padding: '4px 14px', fontSize: 10.5, color: '#B23A20' }}>{branchProblem(ctx.project, st.branches)}</div> : null}
       {res && res.branches && res.branches.length ? <div className="cap" style={{ padding: '4px 14px 8px 14px' }}>{tr('risk.last_run', { v0: res.branches.map(b => tr('risk.fired_in', { id: b.id, v1: pctS(b.fired / res.iterations) })).join(' · ') })}</div> : null}
       {!st.branches.length ? <div className="cap" style={{ padding: '6px 14px 10px 14px' }}>{tr('risk.no_branches_a_branch_at_probability_0')}</div> : null}
     </div>

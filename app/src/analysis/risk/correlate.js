@@ -60,7 +60,7 @@ export function spearman(a, b) {
 // Correlation groups and conditional branches per Projects-store version (F31), both carried into the next
 // saved version. Same shapes the simulation reads (cfg.groups / cfg.branches):
 //   'corr-group'  { id, name, acts: [actId, ≥ 2], rho (−1 … +1, Spearman) }
-//   'risk-branch' { id, name, prob (0 < p ≤ 1), after (actId), o, ml, p (wd, O ≤ ML ≤ P) }
+//   'risk-branch' { id, name, prob (0 < p ≤ 1), after (actId), o, ml, p (wd, O ≤ ML ≤ P), steps?: [{ name, o, ml, p }], rejoin?: actId }
 // Neither ever touches the deterministic schedule: branches exist only inside simulation iterations.
 export const GROUP_KIND = 'corr-group', BRANCH_KIND = 'risk-branch';
 export function checkGroup(g, actIds) {
@@ -76,6 +76,9 @@ export function checkBranch(b, actIds) {
   if (!(+b.prob > 0 && +b.prob <= 1)) return `${b.name}: probability must be above 0 % and at most 100 %`;
   if (!b.after || (actIds && !actIds.has(b.after))) return `${b.name}: pick the activity the branch follows`;
   if (!(+b.o >= 0 && +b.o <= +b.ml && +b.ml <= +b.p)) return `${b.name}: duration needs 0 ≤ O ≤ ML ≤ P`;
+  const st = (b.steps || []).find(s => !(+s.o >= 0 && +s.o <= +s.ml && +s.ml <= +s.p));
+  if (st) return `${b.name}: step ${st.name || ''} needs 0 ≤ O ≤ ML ≤ P`;
+  if (b.rejoin && actIds && !actIds.has(b.rejoin)) return `${b.name}: unknown tie-back activity ${b.rejoin}`;
   return null;
 }
 export function riskModelStore(store, cid) {
@@ -86,7 +89,7 @@ export function riskModelStore(store, cid) {
     saveGroup: put(GROUP_KIND, checkGroup, g => ({ ...g, name: String(g.name).trim(), acts: [...new Set(g.acts)], rho: +g.rho })),
     deleteGroup: id => store.deleteRecord(cid, GROUP_KIND, id),
     branches: () => rows(BRANCH_KIND),
-    saveBranch: put(BRANCH_KIND, checkBranch, b => ({ ...b, name: String(b.name).trim(), prob: +b.prob, o: +b.o, ml: +b.ml, p: +b.p })),
+    saveBranch: put(BRANCH_KIND, checkBranch, b => ({ ...b, name: String(b.name).trim(), prob: +b.prob, o: +b.o, ml: +b.ml, p: +b.p, ...(b.steps ? { steps: b.steps.map(s => ({ name: String(s.name || '').trim(), o: +s.o, ml: +s.ml, p: +s.p })) } : {}) })),
     deleteBranch: id => store.deleteRecord(cid, BRANCH_KIND, id),
   };
 }
