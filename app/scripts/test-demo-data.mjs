@@ -8,6 +8,7 @@ import { fileURLToPath } from 'url';
 import * as E from '../src/engine/engine.js';
 import { RIVERSIDE } from '../src/analysis/demo/riverside.js';
 import { generateDemoInputs, inputsFor, inputLabel, DEMO_TAG, SETUP_TAG, PARITY_PRECONDITIONS } from '../src/analysis/reports/demoInputs.js';
+import { INPUT_KINDS, toRecords, fromRecords } from '../src/analysis/reports/demoStore.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -31,6 +32,13 @@ console.log('demo tags');
 const tagged = [g1.money.ldRatePerWd, g1.money.vesselDayRate, g1.money.indirectWeekly, g1.contract.ldFrom, ...g1.crash.map(c => c.slope), ...g1.riskRegister.map(r => r.cost)];
 ok(tagged.every(v => v && v.demo === true && inputLabel(v) === DEMO_TAG), 'every generated rate, slope and cost reads "' + DEMO_TAG + '" (' + tagged.length + ')');
 ok([...g1.revisions, ...g1.contract.eot, ...g1.contract.milestones, ...g1.crash, ...g1.threePoint, ...g1.riskRegister].every(r => r.demo === true), 'every generated row carries demo: true');
+
+console.log('stored shape (T-22-05)');
+const recs = toRecords(g1);
+ok(INPUT_KINDS.every(k => Array.isArray(recs[k]) && recs[k].length > 0 && recs[k].every(r => r.id != null && r.demo === true)), 'six record kinds, every row has an id and demo: true');
+const flat = (x, out = []) => { if (x && typeof x === 'object') { if ('value' in x && 'unit' in x) out.push(x); else Object.values(x).forEach(v => flat(v, out)); } return out; };
+ok(flat(recs).length > 0 && flat(recs).every(v => v.demo === true), 'every stored value keeps its demo flag (' + flat(recs).length + ')');
+ok(JSON.stringify(fromRecords(JSON.parse(JSON.stringify(recs)))) === JSON.stringify(g1) && fromRecords({}) === null, 'stored rows read back to the generated inputs; nothing stored reads null');
 
 console.log('real-project isolation');
 const real = inputsFor({ isDemo: false });
