@@ -101,7 +101,8 @@ export function dcmaMarkdown(meta, res, scheme = 'DCMA 14-point', logicMd = '') 
     `# Issue report · ${esc(meta.name)}`, '',
     `- Project: ${esc(meta.name)}`, `- Version: ${esc(meta.rev)}`, `- Data date: ${esc(meta.dataDate)}`, `- Scheme: ${esc(scheme)}`,
     `- Result: ${c.pass ?? 0} pass · ${c.warn ?? 0} warn · ${c.fail ?? 0} fail`,
-    ...(meta.score != null ? [`- Health score: ${Number(meta.score).toFixed(1)} / 100`] : []), '',
+    ...(meta.score != null ? [`- Health score: ${Number(meta.score).toFixed(1)} / 100`] : []),
+    ...(meta.uncertainty ? [`- ${uncertaintyLine(meta.uncertainty)}`] : []), '',
     '## Thresholds used', '',
     ...res.rows.map(r => `- ${String(r.no).padStart(2, '0')} ${esc(r.name)}: ${esc(r.thr)}${r.overridden ? ' (override)' : ''}`), '',
     '## Checks', '',
@@ -111,6 +112,12 @@ export function dcmaMarkdown(meta, res, scheme = 'DCMA 14-point', logicMd = '') 
       '| ID | Name | WBS | Value |', '|---|---|---|---|', ...r.drill.map(x => `| ${esc(x.id)} | ${esc(x.name)} | ${esc(x.wbs)} | ${esc(x.value)} |`), '']),
     ...(logicMd ? [logicMd] : []),
   ].join('\n');
+}
+
+// T-46-10: one line on how much of the schedule carries three-point ranges (coverage() in analysis/risk/uncertainty.js).
+export function uncertaintyLine(u) {
+  const c = u.crit || [], cr = c.filter(x => x.ranged).length;
+  return `Uncertainty coverage: ${u.ranged} of ${u.total} activities ranged · ${u.det} deterministic${c.length ? ` · critical path ${cr} of ${c.length} ranged` : ''}`;
 }
 
 function failing(res) { return res.rows.filter(r => (r.result === 'fail' || r.result === 'warn') && r.drill && r.drill.length); }
@@ -131,7 +138,7 @@ export function drillCsv(rows) {
 
 export function dcmaReportHtml(meta, res, esc = x => String(x).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))) {
   const tr = res.rows.map(r => `<tr><td>${r.no}</td><td>${esc(r.name)}</td><td>${r.num ?? '—'}</td><td>${r.den ?? '—'}</td><td>${esc(r.fmt)}</td><td>${esc(r.thr)}</td><td>${esc(r.over)}</td><td class="${r.result.replace('/', '')}">${r.result}</td></tr>`).join('');
-  return `<!doctype html><html><head><meta charset="utf-8"><title>DCMA 14-point · ${esc(meta.name)}</title><style>body{font:13px system-ui,sans-serif;margin:24px;color:#16261F}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 6px;text-align:left}th{background:#EFE6D4}.pass{color:#2F6B4F}.warn{color:#9A6C12}.fail{color:#B4451F;font-weight:700}</style></head><body><h1>DCMA 14-point assessment</h1><p>${esc(meta.name)} · ${esc(meta.rev)} · data date ${esc(meta.dataDate)} · ${res.counts.pass} pass · ${res.counts.warn} warn · ${res.counts.fail} fail</p><p>${esc(res.denomNote)}</p><table><tr><th>#</th><th>Check</th><th>Num</th><th>Denom</th><th>Value</th><th>Threshold</th><th>Counted over</th><th>Result</th></tr>${tr}</table></body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><title>DCMA 14-point · ${esc(meta.name)}</title><style>body{font:13px system-ui,sans-serif;margin:24px;color:#16261F}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 6px;text-align:left}th{background:#EFE6D4}.pass{color:#2F6B4F}.warn{color:#9A6C12}.fail{color:#B4451F;font-weight:700}</style></head><body><h1>DCMA 14-point assessment</h1><p>${esc(meta.name)} · ${esc(meta.rev)} · data date ${esc(meta.dataDate)} · ${res.counts.pass} pass · ${res.counts.warn} warn · ${res.counts.fail} fail</p><p>${esc(res.denomNote)}</p>${meta.uncertainty ? `<p class="unc">${esc(uncertaintyLine(meta.uncertainty))}</p>` : ''}<table><tr><th>#</th><th>Check</th><th>Num</th><th>Denom</th><th>Value</th><th>Threshold</th><th>Counted over</th><th>Result</th></tr>${tr}</table></body></html>`;
 }
 
 // Version schema (Projects store records): one carried 'assurance' row per version,
