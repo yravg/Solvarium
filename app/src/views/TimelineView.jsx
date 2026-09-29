@@ -1,4 +1,5 @@
 import React from 'react';
+import { tr } from '../i18n/index.js';
 
 const mono = "'IBM Plex Mono',monospace";
 
@@ -71,7 +72,7 @@ export default function TimelineView({ v }) {
             <rect x={ln.x} y={0} width={ln.w} height={dims.headH} fill={T.head} />
             <rect x={ln.x + 8} y={12} width={8} height={8} rx="2" fill={ln.color} />
             <text x={ln.x + 21} y={19} fontSize="10" fontWeight="600" fill={T.headText} style={{ letterSpacing: '.04em' }}>{ln.label.length > Math.floor(ln.w / 7) ? ln.label.slice(0, Math.max(3, Math.floor(ln.w / 7) - 1)) + '…' : ln.label}</text>
-            <text x={ln.x + 8} y={32} fontSize="8.5" fill={T.headSub}>{ln.count} act · {ln.nCols} col</text>
+            <text x={ln.x + 8} y={32} fontSize="8.5" fill={T.headSub}>{tr('timelineview.act_col', { count: ln.count, nCols: ln.nCols })}</text>
           </g>
         ))}
         {/* axis */}
@@ -111,9 +112,9 @@ export default function TimelineView({ v }) {
         {/* start + makespan lines */}
         <g pointerEvents="none">
         <line x1={dims.axisW} y1={dims.startY} x2={rightX} y2={dims.startY} stroke={T.start} strokeWidth="1.5" />
-        <text x={dims.axisW + 4} y={dims.startY - 3} fontSize="8.5" fontWeight="600" fill={T.start}>Start · {v.gtTlFmt(0)}</text>
+        <text x={dims.axisW + 4} y={dims.startY - 3} fontSize="8.5" fontWeight="600" fill={T.start}>{tr('timelineview.start', { v0: v.gtTlFmt(0) })}</text>
         <line x1={dims.axisW} y1={dims.makespanY} x2={rightX} y2={dims.makespanY} stroke={T.finish} strokeWidth="1.5" strokeDasharray="5 3" />
-        <text x={dims.axisW + 4} y={dims.makespanY + 11} fontSize="8.5" fontWeight="600" fill={T.finish}>Finish · {v.gtTlMakespanLabel}</text>
+        <text x={dims.axisW + 4} y={dims.makespanY + 11} fontSize="8.5" fontWeight="600" fill={T.finish}>{tr('timelineview.finish', { gtTlMakespanLabel: v.gtTlMakespanLabel })}</text>
         </g>
         {/* resource histogram strips */}
         {hists.map(hs => (
@@ -121,11 +122,11 @@ export default function TimelineView({ v }) {
             <rect x={hs.x} y={0} width={hs.w} height={dims.headH} fill={T.head} />
             <rect x={hs.x + 4} y={12} width={8} height={8} rx="2" fill={hs.color} />
             <text x={hs.x + 15} y={19} fontSize="8" fontWeight="600" fill={T.headText}>{hs.id.length > 4 ? hs.id.slice(0, 4) : hs.id}</text>
-            <text x={hs.x + 4} y={32} fontSize="8" fill={T.headSub}>cap {hs.cap}</text>
+            <text x={hs.x + 4} y={32} fontSize="8" fill={T.headSub}>{tr('timelineview.cap', { cap: hs.cap })}</text>
             <rect x={hs.x} y={bodyTop} width={hs.w} height={dims.bodyH} fill={T.start} fillOpacity="0.03" stroke={T.line} />
             {hs.rects.map(r => <rect key={r.key} x={r.x} y={r.y} width={r.w} height={r.h} fill={r.f} fillOpacity={r.o} />)}
             <line x1={hs.capX} y1={bodyTop} x2={hs.capX} y2={bodyBottom} stroke="#16261F" strokeWidth="1" strokeDasharray="3 3" opacity="0.45" />
-            <title>{hs.name + ' · cap ' + hs.cap + ' · peak ' + hs.peak}</title>
+            <title>{tr('timelineview.cap_peak', { name: hs.name, cap: hs.cap, peak: hs.peak })}</title>
           </g>
         ))}
       </svg>
@@ -136,13 +137,13 @@ export default function TimelineView({ v }) {
         {lanes.map(ln => (
           <div key={ln.key} title={ln.label + ' · ' + ln.count + ' activities'} style={{ position: 'absolute', left: ln.x, top: 0, width: ln.w, height: '100%', borderLeft: '1px solid ' + T.line, padding: '7px 8px', boxSizing: 'border-box', overflow: 'hidden' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 10.5, fontWeight: 700, color: T.headText, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}><span style={{ width: 8, height: 8, borderRadius: 2, background: ln.color, flex: 'none' }} />{ln.label}</div>
-            <div style={{ fontFamily: mono, fontSize: 8.5, color: T.headSub }}>{ln.count} act · {ln.nCols} col</div>
+            <div style={{ fontFamily: mono, fontSize: 8.5, color: T.headSub }}>{tr('timelineview.act_col', { count: ln.count, nCols: ln.nCols })}</div>
           </div>
         ))}
         {hists.map(hs => (
           <div key={hs.key} title={hs.name} style={{ position: 'absolute', left: hs.x, top: 0, width: hs.w, height: '100%', padding: '7px 4px', boxSizing: 'border-box', overflow: 'hidden' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 3, fontFamily: mono, fontSize: 8, fontWeight: 600, color: T.headText, whiteSpace: 'nowrap' }}><span style={{ width: 8, height: 8, borderRadius: 2, background: hs.color, flex: 'none' }} />{hs.id.length > 4 ? hs.id.slice(0, 4) : hs.id}</div>
-            <div style={{ fontFamily: mono, fontSize: 8, color: T.headSub, whiteSpace: 'nowrap' }}>cap {hs.cap}</div>
+            <div style={{ fontFamily: mono, fontSize: 8, color: T.headSub, whiteSpace: 'nowrap' }}>{tr('timelineview.cap', { cap: hs.cap })}</div>
           </div>
         ))}
       </div>

@@ -1,4 +1,5 @@
 import React from 'react';
+import { tr } from '../i18n/index.js';
 
 const mono = "'IBM Plex Mono',monospace";
 
@@ -26,8 +27,8 @@ export default function KpiStrip({ v }) {
         </div>
       ) : null}
       <div className="kpi side">
-        <div className="k">Project start</div>
-        <button type="button" className="kpi-date" onClick={openPicker} title="Change the project start date">{v.startLabel} ▾</button>
+        <div className="k">{tr('kpistrip.project_start')}</div>
+        <button type="button" className="kpi-date" onClick={openPicker} title={tr('kpistrip.change_the_project_start_date')}>{v.startLabel} ▾</button>
         <input ref={dateRef} type="date" value={v.startDate} onChange={v.onStartDate} tabIndex={-1} aria-hidden="true" className="kpi-date-input" />
       </div>
       <div className="kpi side" style={{ alignItems: 'flex-end' }}>

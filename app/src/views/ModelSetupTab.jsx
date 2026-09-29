@@ -18,23 +18,22 @@ function ProviderCard({ p }) {
     return { baseUrl: String(fd.get('baseUrl') || ''), apiKey: String(fd.get('apiKey') || ''), model: String(fd.get('model') || '') };
   };
   const t = p.test || {};
-  const status = p.ready ? ['#2F6B4F', 'Connected'] : p.keySet || !p.needsKey ? ['#C88A2D', 'Not tested'] : ['#B3A88C', 'No key'];
+  const status = p.ready ? ['#2F6B4F', tr('modelsetuptab.connected')] : p.keySet || !p.needsKey ? ['#C88A2D', tr('modelsetuptab.not_tested')] : ['#B3A88C', tr('modelsetuptab.no_key')];
   return (
     <form data-testid={'model-card-' + p.id} style={{ ...card, display: 'flex', flexDirection: 'column' }}
       onSubmit={e => { e.preventDefault(); p.onTest(fields(e.currentTarget)); }}>
       <div style={head}>
         <span style={dot(status[0])} />
         <span style={{ fontSize: 13, fontWeight: 700, color: '#16261F', flex: 1 }}>{p.name}</span>
-        {p.active ? <span style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.08em', padding: '2px 8px', borderRadius: 10, background: '#EFF5EE', color: '#2F6B4F' }}>CHAT DEFAULT</span> : null}
+        {p.active ? <span style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.08em', padding: '2px 8px', borderRadius: 10, background: '#EFF5EE', color: '#2F6B4F' }}>{tr('modelsetuptab.chat_default')}</span> : null}
         <span style={{ fontFamily: mono, fontSize: 9.5, color: status[0] }}>{status[1]}</span>
       </div>
       <div style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 7, flex: 1 }}>
         <div style={{ fontSize: 11, lineHeight: 1.5, color: '#8A8264' }}>{p.note}</div>
-        <label style={lbl}>Base URL<input name="baseUrl" defaultValue={p.baseUrl} placeholder="https://host/v1" style={input} /></label>
+        <label style={lbl}>{tr('modelsetuptab.base_url')}<input name="baseUrl" defaultValue={p.baseUrl} placeholder={tr('modelsetuptab.https_host_v1')} style={input} /></label>
         {p.kind !== 'ollama' ? (
-          <label style={lbl}>API key
-            <input name="apiKey" type="password" autoComplete="off" style={input} aria-label={p.name + ' API key'}
-              placeholder={p.keySet ? 'saved · ' + p.keyHint + ' — blank keeps it' : p.needsKey ? 'required' : 'optional'} />
+          <label style={lbl}>{tr('modelsetuptab.api_key_2')}<input name="apiKey" type="password" autoComplete="off" style={input} aria-label={tr('modelsetuptab.api_key', { name: p.name })}
+              placeholder={p.keySet ? tr('modelsetuptab.saved_blank_keeps_it', { keyHint: p.keyHint }) : p.needsKey ? tr('modelsetuptab.required') : tr('modelsetuptab.optional')} />
           </label>
         ) : null}
         {p.kind !== 'ollama' && p.storedIn ? (
@@ -42,19 +41,18 @@ function ProviderCard({ p }) {
             {tr(p.storedIn === 'server' ? 'models.key_stored_server' : 'models.key_stored_browser')}
           </div>
         ) : null}
-        <label style={lbl}>Model
-          <input name="model" list={'models-' + p.id} defaultValue={p.model} placeholder="model id" style={input} />
+        <label style={lbl}>{tr('modelsetuptab.model')}<input name="model" list={'models-' + p.id} defaultValue={p.model} placeholder={tr('modelsetuptab.model_id')} style={input} />
           <datalist id={'models-' + p.id}>{p.models.map(m => <option key={m} value={m} />)}</datalist>
         </label>
-        {t.busy ? <div style={{ fontSize: 11, color: '#8A8264' }}>Testing…</div>
-          : t.ok === true ? <div style={{ fontSize: 11, color: '#2F6B4F' }}>Connected · {t.count} models listed.</div>
+        {t.busy ? <div style={{ fontSize: 11, color: '#8A8264' }}>{tr('modelsetuptab.testing')}</div>
+          : t.ok === true ? <div style={{ fontSize: 11, color: '#2F6B4F' }}>{tr('modelsetuptab.connected_models_listed', { count: t.count })}</div>
           : t.ok === false ? <div role="alert" style={{ fontSize: 11, color: '#B4451F', lineHeight: 1.45 }}>{t.detail}</div> : null}
         <div style={{ flex: 1 }} />
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          <button type="submit" className="btn sm primary" style={{ boxShadow: 'none' }} disabled={t.busy}>Save &amp; test</button>
-          <button type="button" className="btn sm ghost" onClick={e => p.onSave(fields(e.currentTarget.form))}>Save</button>
+          <button type="submit" className="btn sm primary" style={{ boxShadow: 'none' }} disabled={t.busy}>{tr('modelsetuptab.save_test')}</button>
+          <button type="button" className="btn sm ghost" onClick={e => p.onSave(fields(e.currentTarget.form))}>{tr('modelsetuptab.save')}</button>
           <div style={{ flex: 1 }} />
-          {p.keySet || p.connected ? <button type="button" className="btn sm ghost" onClick={p.onDisconnect} style={{ color: '#B4451F' }}>Disconnect</button> : null}
+          {p.keySet || p.connected ? <button type="button" className="btn sm ghost" onClick={p.onDisconnect} style={{ color: '#B4451F' }}>{tr('modelsetuptab.disconnect')}</button> : null}
         </div>
       </div>
     </form>
@@ -78,7 +76,7 @@ function Misses({ title, r }) {
   if (!bad.length) return null;
   return (
     <details style={{ marginTop: 6 }}>
-      <summary style={{ fontSize: 11, color: '#5C6B60', cursor: 'pointer' }}>{title}: {bad.length} missed</summary>
+      <summary style={{ fontSize: 11, color: '#5C6B60', cursor: 'pointer' }}>{tr('modelsetuptab.missed', { title, length: bad.length })}</summary>
       {bad.map(x => (
         <div key={x.q} style={{ fontSize: 11, padding: '3px 0 3px 10px', borderBottom: '1px solid #F6F0E2' }}>
           <span style={{ color: '#16261F' }}>{x.q}</span>
@@ -99,28 +97,24 @@ export default function ModelSetupTab({ v }) {
     <div data-testid="models-tab" style={{ height: '100%', minHeight: 0, overflowY: 'auto', padding: '12px 18px', display: 'grid', gridTemplateColumns: 'minmax(260px,320px) 1fr', gap: 12, alignItems: 'start' }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={card}>
-          <div style={head}><span style={secLbl}>CHAT DEFAULT</span></div>
+          <div style={head}><span style={secLbl}>{tr('modelsetuptab.chat_default')}</span></div>
           <div style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <label style={lbl}>Answer with
-              <select value={chat.value} onChange={e => chat.onProvider(e.target.value)} className="grant-add" style={{ width: '100%' }} data-testid="models-default">
+            <label style={lbl}>{tr('modelsetuptab.answer_with')}<select value={chat.value} onChange={e => chat.onProvider(e.target.value)} className="grant-add" style={{ width: '100%' }} data-testid="models-default">
                 {chat.options.map(o => <option key={o.id} value={o.id} disabled={!o.ok}>{o.label}</option>)}
               </select>
             </label>
             {chat.value !== 'rules' ? (
-              <label style={lbl}>Model
-                <select value={chat.model} onChange={e => chat.onModel(e.target.value)} className="grant-add" style={{ width: '100%' }}>
+              <label style={lbl}>{tr('modelsetuptab.model')}<select value={chat.model} onChange={e => chat.onModel(e.target.value)} className="grant-add" style={{ width: '100%' }}>
                   {chat.models.map(m => <option key={m} value={m}>{m}</option>)}
                 </select>
               </label>
             ) : null}
-            <div style={{ fontSize: 11, lineHeight: 1.55, color: '#8A8264' }}>
-              A model only phrases the request. Every edit still goes through the rule engine (agent.js), which checks the operation, the numbers and the activities against your wording before you Accept.
-            </div>
+            <div style={{ fontSize: 11, lineHeight: 1.55, color: '#8A8264' }}>{tr('modelsetuptab.a_model_only_phrases_the_request_every')}</div>
           </div>
         </div>
 
         <div style={card} data-testid="models-readiness">
-          <div style={head}><span style={secLbl}>READINESS</span></div>
+          <div style={head}><span style={secLbl}>{tr('modelsetuptab.readiness')}</span></div>
           <div style={{ padding: '8px 12px 10px' }}>
             {ms.readiness.map(r => (
               <div key={r.label} style={{ display: 'flex', gap: 8, alignItems: 'baseline', padding: '4px 0' }}>
@@ -132,23 +126,23 @@ export default function ModelSetupTab({ v }) {
         </div>
 
         <div style={card} data-testid="models-bench">
-          <div style={head}><span style={secLbl}>ACCURACY BENCHMARK</span></div>
+          <div style={head}><span style={secLbl}>{tr('modelsetuptab.accuracy_benchmark')}</span></div>
           <div style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div style={{ fontSize: 11, lineHeight: 1.5, color: '#8A8264' }}>{ms.benchCases} planner requests on the Riverside Depot demo. A pass needs the right operation, value and exact activities.</div>
+            <div style={{ fontSize: 11, lineHeight: 1.5, color: '#8A8264' }}>{tr('modelsetuptab.planner_requests_on_the_riverside_depot', { benchCases: ms.benchCases })}</div>
             <div style={{ display: 'flex', gap: 6 }}>
               <select value={benchId} onChange={e => setBenchId(e.target.value)} className="grant-add" style={{ flex: 1 }}>
-                <option value="">Rules only</option>
+                <option value="">{tr('modelsetuptab.rules_only')}</option>
                 {ready.map(p => <option key={p.id} value={p.id}>{p.name} · {p.model}</option>)}
               </select>
-              <button type="button" className="btn sm primary" style={{ boxShadow: 'none' }} disabled={b.busy} onClick={() => ms.onBench(benchId)}>{b.busy ? 'Running…' : 'Run'}</button>
+              <button type="button" className="btn sm primary" style={{ boxShadow: 'none' }} disabled={b.busy} onClick={() => ms.onBench(benchId)}>{b.busy ? tr('modelsetuptab.running') : tr('modelsetuptab.run')}</button>
             </div>
-            <Score label="Rule parser" hint="built in, offline" r={b.rules} />
-            <Score label="Model alone" hint="its tool call, before any rule check" r={b.model} />
-            <Score label="Chat pipeline" hint="model + rule check — what the chat proposes" r={b.pipeline} />
+            <Score label={tr('modelsetuptab.rule_parser')} hint={tr('modelsetuptab.built_in_offline')} r={b.rules} />
+            <Score label={tr('modelsetuptab.model_alone')} hint={tr('modelsetuptab.its_tool_call_before_any_rule_check')} r={b.model} />
+            <Score label={tr('modelsetuptab.chat_pipeline')} hint={tr('modelsetuptab.model_rule_check_what_the_chat_proposes')} r={b.pipeline} />
             {b.error ? <div role="alert" style={{ fontSize: 11, color: '#B4451F' }}>{b.error}</div> : null}
-            <Misses title="Rule parser" r={b.rules} />
-            <Misses title="Model alone" r={b.model} />
-            <Misses title="Chat pipeline" r={b.pipeline} />
+            <Misses title={tr('modelsetuptab.rule_parser')} r={b.rules} />
+            <Misses title={tr('modelsetuptab.model_alone')} r={b.model} />
+            <Misses title={tr('modelsetuptab.chat_pipeline')} r={b.pipeline} />
           </div>
         </div>
       </div>

@@ -1,6 +1,7 @@
 import Rail from './Rail.jsx';
 import React from 'react';
 import sx from '../util/sx.js';
+import { tr } from '../i18n/index.js';
 
 const mono = "'IBM Plex Mono',monospace";
 const card = { background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8 };
@@ -68,7 +69,7 @@ export default function HowTab({ v }) {
             </React.Fragment>
           ))}
         </div>
-        <div style={{ padding: '8px 12px', borderTop: '1px solid #EAE0CC', fontFamily: mono, fontSize: 9.5, color: '#8A8264', lineHeight: 1.5 }}>Every stage below runs the same engine code that schedules the real datasets — nothing is mocked.</div>
+        <div style={{ padding: '8px 12px', borderTop: '1px solid #EAE0CC', fontFamily: mono, fontSize: 9.5, color: '#8A8264', lineHeight: 1.5 }}>{tr('howtab.every_stage_below_runs_the_same_engine')}</div>
       </div>
       </Rail>
 
@@ -85,7 +86,7 @@ export default function HowTab({ v }) {
             {v.howDataVisible ? (
               <div style={{ border: '1px solid #EAE0CC', borderRadius: 6, overflow: 'hidden', maxWidth: 660 }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '60px 70px 110px 1fr', gap: '0 10px', padding: '6px 12px', background: '#F6F0E2', fontFamily: mono, fontSize: 9, letterSpacing: '.11em', color: '#8A8264' }}>
-                  <span>ID</span><span>DURATION</span><span>NEEDS</span><span>LOGIC</span>
+                  <span>ID</span><span>{tr('howtab.duration')}</span><span>{tr('howtab.needs')}</span><span>{tr('howtab.logic')}</span>
                 </div>
                 {v.howDataRows.map(r => (
                   <div key={r.key} style={{ display: 'grid', gridTemplateColumns: '60px 70px 110px 1fr', gap: '0 10px', padding: '4px 12px', borderTop: '1px solid #F0E8D6', fontFamily: mono, fontSize: 11 }}>
@@ -161,10 +162,10 @@ export default function HowTab({ v }) {
 
             {v.howStepVisible ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-                <button onClick={v.onHowReset} className="btn sm">⟲ Reset</button>
-                <button onClick={v.onHowPrev} className="btn sm">← Prev</button>
-                <button onClick={v.onHowNext} className="btn sm ink">Next →</button>
-                <button onClick={v.onHowAll} className="btn sm">Place all ⇥</button>
+                <button onClick={v.onHowReset} className="btn sm">{tr('howtab.reset')}</button>
+                <button onClick={v.onHowPrev} className="btn sm">{tr('howtab.prev')}</button>
+                <button onClick={v.onHowNext} className="btn sm ink">{tr('howtab.next')}</button>
+                <button onClick={v.onHowAll} className="btn sm">{tr('howtab.place_all')}</button>
                 <span style={{ fontFamily: mono, fontSize: 10.5, color: '#3E4B41', lineHeight: 1.5 }}>{v.howStepInfo}</span>
               </div>
             ) : null}
@@ -192,7 +193,7 @@ export default function HowTab({ v }) {
             {v.howConsistVisible ? (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, maxWidth: 760 }}>
                 <div style={{ border: '1px solid #EAE0CC', borderRadius: 6 }}>
-                  <div style={{ padding: '8px 12px 5px', borderBottom: '1px solid #EAE0CC' }}><span style={secLbl}>THE RECIPE OF A RUN</span></div>
+                  <div style={{ padding: '8px 12px 5px', borderBottom: '1px solid #EAE0CC' }}><span style={secLbl}>{tr('howtab.the_recipe_of_a_run')}</span></div>
                   <div style={{ padding: '6px 12px 10px' }}>
                     {v.howRecipeRows.map(r => (
                       <div key={r.key} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontFamily: mono, fontSize: 10.5, padding: '3px 0', borderBottom: '1px dotted #EAE0CC' }}>
@@ -219,11 +220,11 @@ export default function HowTab({ v }) {
                     <div style={{ border: '1px solid #EAE0CC', background: '#F6F0E2', borderRadius: 6, padding: '10px 12px', fontSize: 11, lineHeight: 1.55, color: '#5C6B60' }}>{v.howNoBkText}</div>
                   ) : null}
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                    <button onClick={v.onHowReplay} className="btn sm ink">Replay stored best</button>
+                    <button onClick={v.onHowReplay} className="btn sm ink">{tr('howtab.replay_stored_best')}</button>
                     {v.howReplayVisible ? <span style={{ fontFamily: mono, fontSize: 10.5, fontWeight: 600, color: v.howReplayColor }}>{v.howReplayText}</span> : null}
                   </div>
                   <div>
-                    <button onClick={v.onHowRunPair} className="btn sm">Run the demo search twice</button>
+                    <button onClick={v.onHowRunPair} className="btn sm">{tr('howtab.run_the_demo_search_twice')}</button>
                     {v.howTwiceVisible ? (
                       <div style={{ marginTop: 8, border: '1px solid #EAE0CC', borderRadius: 6, padding: '8px 12px' }}>
                         {v.howTwiceRows.map(r => (
