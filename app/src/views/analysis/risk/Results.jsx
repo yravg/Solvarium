@@ -1,6 +1,6 @@
 import React from 'react';
 import { RiskStyle, RunBar, RunStamp, riskState, currentResult, unmodelledCount, fmtFinish, dayIndex, pctS, download } from './common.jsx';
-import { percentiles, probBy, detRank, histogram, ssiTornado, crucialityTornado, pathTable, mergeBias, PLEVELS, wdAt } from '../../../analysis/risk/sensitivity.js';
+import { percentiles, probBy, detRank, histogram, ssiTornado, crucialityTornado, costTornado, pathTable, mergeBias, PLEVELS, wdAt } from '../../../analysis/risk/sensitivity.js';
 import { DEMO_CONF, DEMO_EVENTS, DEMO_SSI, DEMO_PATHS, DEMO_RUN } from '../../../analysis/risk/demo.js';
 import { tr } from '../../../i18n/index.js';
 
@@ -153,11 +153,12 @@ function tornadoSvg(title, method, rows) {
   const body = rows.map((r, i) => `<text x="4" y="${34 + i * 22}" font-size="11">${r.label.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</text><rect x="220" y="${24 + i * 22}" width="${Math.min(100, r.idx * 200) * 2.4}" height="10" fill="${r.color}"/><text x="470" y="${34 + i * 22}" font-size="11" text-anchor="end">${r.idx.toFixed(2)}</text>`).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="${h}" font-family="IBM Plex Mono, monospace"><text x="4" y="14" font-size="11" font-weight="700">${title} · ranked by ${method}</text>${body}</svg>`;
 }
-function Tornado({ title, cap, method, tagCls, tagStyle, head, rows, foot, top, onTop }) {
+function Tornado({ title, cap, method, tagCls, tagStyle, head, rows, foot, top, onTop, switcher, scale = 200, empty }) {
   const color = method === 'SSI' ? '#14332C' : '#D9482B';
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }} data-testid={'tornado-' + method}>
       <div className="hd"><span className="lbl">{title}</span><span className="cap">{cap}</span><div style={{ flexGrow: 1 }} />
+        {switcher}
         {onTop ? <button type="button" className="btn cream ghost sm" style={{ height: 20, padding: '0 4px' }} onClick={onTop} title={tr('risk.top_n')}>{tr('risk.top', { top })}</button> : null}
         {onTop ? <button type="button" className="btn cream ghost sm" style={{ height: 20, padding: '0 4px' }} onClick={() => download(`tornado-${method}.svg`, tornadoSvg(title, method, rows.map(r => ({ ...r, color }))), 'image/svg+xml')}>⤓ SVG</button> : null}
         <span className={'tag sm ' + (tagCls || '')} style={tagStyle}>{tr('risk.ranked_by', { method })}</span></div>
@@ -165,8 +166,8 @@ function Tornado({ title, cap, method, tagCls, tagStyle, head, rows, foot, top, 
       <div style={{ padding: '0px 14px', display: 'flex', flexDirection: 'column' }}>
         {rows.length ? rows.map((r, i) => <div key={r.label} className={r.onClick ? 'click' : ''} onClick={r.onClick} style={{ display: 'grid', gridTemplateColumns: '170px minmax(0, 1fr) 36px', gap: 8, alignItems: 'center', height: 31, borderBottom: i < rows.length - 1 ? '1px solid #EFE6D4' : 0 }}>
           <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.2, minWidth: 0 }}><span style={{ fontSize: 11.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.label}</span><span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }}>{r.sub}</span></div>
-          <div className="trk"><i style={{ width: Math.min(100, r.idx * 200) + '%', background: color }} /></div><span className="mono" style={{ fontSize: 11, textAlign: 'right' }}>{r.idx.toFixed(2)}</span></div>)
-          : <div className="cap" style={{ padding: '10px 0' }}>{tr('risk.nothing_to_rank_yet')}</div>}
+          <div className="trk"><i style={{ width: Math.min(100, Math.abs(r.idx) * scale) + '%', background: r.color || color }} /></div><span className="mono" style={{ fontSize: 11, textAlign: 'right' }}>{r.idx.toFixed(2)}</span></div>)
+          : <div className="cap" style={{ padding: '10px 0' }}>{empty || tr('risk.nothing_to_rank_yet')}</div>}
       </div>
       <div style={{ flexGrow: 1 }} />
       <div style={{ padding: '6px 14px 10px 14px', fontSize: 10.5, lineHeight: 1.45, color: '#8A8264' }} className="mono">{foot}</div>
@@ -188,11 +189,18 @@ export function EventTornado({ ctx, st, res }) {
 export function SsiTornado({ ctx, st, res }) {
   const top = st.topN || 6;
   const onTop = () => ctx.setAn('risk', { topN: top === 6 ? 10 : top === 10 ? 15 : 6 });
+  const kind = (ctx.an.risk && ctx.an.risk.tornado) || 'time';
+  const switcher = res ? <div className="seg cream" data-testid="tornado-switch">{[['time', tr('risk.time')], ['cost', tr('risk.cost')]].map(([k, l]) => <button key={k} type="button" className={kind === k ? 'on' : ''} onClick={() => ctx.setAn('risk', { tornado: k })}>{l}</button>)}</div> : null;
+  if (res && kind === 'cost') {
+    const rows = costTornado(res, top).map(t => ({ label: `${t.id} ${t.kind === 'event' ? ((st.register.find(r => r.id === t.id) || {}).title || '') : t.name || ''}`, sub: t.kind, idx: t.r, color: t.r >= 0 ? '#D9482B' : '#2F6B4F', onClick: () => { ctx.setAn('risk', { focus: t.id }); ctx.go('risk', t.kind === 'event' ? 'register' : 'inputs'); } }));
+    return <Tornado title={tr('risk.cost_drivers')} cap={tr('risk.cost_tornado')} method="|r|" tagStyle={{ color: '#B23A20', borderColor: '#E8B9AC' }} head={tr('risk.activity')} rows={rows} top={top} onTop={onTop} switcher={switcher} scale={100}
+      empty={res.hasCost ? null : tr('risk.cost_tornado_no_cost')} foot={tr('risk.cost_tornado_foot', { n: res.iterations.toLocaleString('en-GB') })} />;
+  }
   if (!res) return <Tornado title={tr('risk.duration_uncertainty')} cap={tr('risk.schedule_tornado')} method="SSI" tagStyle={{ color: '#14332C', borderColor: '#B7CFC0' }} head={tr('risk.activity_o_ml_p_wd')} top={top} onTop={onTop}
     rows={DEMO_SSI.map(([l, s, x]) => ({ label: l, sub: s, idx: x, onClick: () => ctx.go('risk', 'inputs') }))}
     foot={tr('risk.ssi_criticality_index_activity_project')} />;
   const rows = ssiTornado(res, top).map(t => { const i = st.inputs[t.id] || {}; return { label: `${t.id} ${t.name}`, sub: `${i.o} / ${i.ml} / ${i.p} · CI ${pctS(t.ci)}`, idx: t.ssi, onClick: () => { ctx.setAn('risk', { focus: t.id }); ctx.go('risk', 'inputs'); } }; });
-  return <Tornado title={tr('risk.duration_uncertainty')} cap={tr('risk.schedule_tornado')} method="SSI" tagStyle={{ color: '#14332C', borderColor: '#B7CFC0' }} head={tr('risk.activity_o_ml_p_wd')} rows={rows} top={top} onTop={onTop}
+  return <Tornado title={tr('risk.duration_uncertainty')} cap={tr('risk.schedule_tornado')} method="SSI" tagStyle={{ color: '#14332C', borderColor: '#B7CFC0' }} head={tr('risk.activity_o_ml_p_wd')} rows={rows} top={top} onTop={onTop} switcher={switcher}
     foot={tr('risk.ssi_criticality_index_activity_project_2', { length: (res.unmodelled || []).length })} />;
 }
 
