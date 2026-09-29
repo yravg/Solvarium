@@ -1,7 +1,7 @@
 import React from 'react';
 import { simulate, branchProblems } from '../../../analysis/risk/mc.js';
 import { fnv1a } from '../../../analysis/risk/fingerprint.js';
-import { scenarioStoreKey, listScenarios, writeScenarios } from '../../../analysis/risk/scenarios.js';
+import { scenarioStoreKey, listScenarios, writeScenarios, uniqueName } from '../../../analysis/risk/scenarios.js';
 import { DEMO_REGISTER, DEMO_ACT_MAP, DEMO_RUN } from '../../../analysis/risk/demo.js';
 import { convergence, staleReason, resultsStore } from '../../../analysis/risk/sensitivity.js';
 import { tr } from '../../../i18n/index.js';
@@ -315,7 +315,7 @@ export function scenarioOf(ctx, name, note = '') {
   };
 }
 export function saveScenario(ctx, name, note) {
-  const s = scenarioOf(ctx, name || `Scenario ${loadScenarios(ctx).length + 1}`, note);
+  const s = scenarioOf(ctx, uniqueName(loadScenarios(ctx), name || `Scenario ${loadScenarios(ctx).length + 1}`), note);
   if (!s) { ctx.toast(tr('risk.run_the_simulation_first')); return null; }
   const ok = storeScenarios(ctx, [...loadScenarios(ctx), s]);
   ctx.toast(ok ? `Saved ${s.name} · ${s.rev} · seed ${s.seed}` : tr('risk.could_not_save_browser_storage'));
