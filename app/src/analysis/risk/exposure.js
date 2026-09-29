@@ -166,3 +166,13 @@ export function ratesStore(store, cid) {
     },
   };
 }
+
+// Rates table rows (F51 / T-51-02): per milestone an LD rate (the first milestone, whole works, also its LD cap),
+// plus the vessel day rate. status: 'none' (reads "No rate set", never 0) | 'placeholder' | 'confirmed'.
+export function rateRows(rates, targets, vessel = 'vessel') {
+  const by = new Map((rates || []).map(r => [r.id, r]));
+  const row = (type, target) => { const r = by.get(type + ':' + target) || null; return { id: type + ':' + target, type, target, rate: r, status: !r ? 'none' : r.confirmed ? 'confirmed' : 'placeholder' }; };
+  return [...(targets || []).flatMap((t, i) => (i ? [row('ldRate', t)] : [row('ldRate', t), row('ldCap', t)])), row('dayRate', vessel)];
+}
+// A total built from even one unconfirmed rate stays a placeholder; nothing set → 'none'.
+export const ratesTotalStatus = rows => { const set = rows.filter(r => r.rate); return !set.length ? 'none' : set.every(r => r.status === 'confirmed') ? 'confirmed' : 'placeholder'; };
