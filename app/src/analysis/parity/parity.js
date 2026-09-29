@@ -16,12 +16,15 @@ export function checkPreconditions(net) {
   // a not-started activity whose stored early start is before the data date means the file was not rescheduled
   const early = ns.filter(t => t.p6 && t.p6.ES != null && net.cals[t.cal].idx(t.p6.ES) < net.cals[t.cal].idx(dd));
   const undated = ns.filter(t => !t.p6 || t.p6.ES == null || t.p6.EF == null);
+  // P6 writes late dates and float on every scheduled activity; a file without any (Spider Project
+  // writes XER 5.0 this way) was not scheduled by P6, so there is nothing to score it against
+  const noLate = ns.length > 0 && !ns.some(t => t.p6 && (t.p6.LS != null || t.p6.LF != null || t.p6.TFh != null));
   const levelled = ns.filter(t => t.p6 && t.p6.RS != null && t.p6.ES != null && t.p6.RS !== t.p6.ES).length;
   const loe = tasks.filter(t => t.type === 'loe').length, wbs = tasks.filter(t => t.type === 'wbs').length;
   const o = net.options;
   const items = [
-    { key: 'resched', label: 'Exported right after a reschedule', ok: early.length === 0 && undated.length === 0,
-      note: early.length ? early.length + ' not-started activities start before the data date' : undated.length ? undated.length + ' not-started activities have no stored dates' : 'no stored start before the data date' },
+    { key: 'resched', label: 'Exported right after a reschedule', ok: early.length === 0 && undated.length === 0 && !noLate,
+      note: noLate ? 'no late dates or float stored: not scheduled by P6 (e.g. a Spider export)' : early.length ? early.length + ' not-started activities start before the data date' : undated.length ? undated.length + ' not-started activities have no stored dates' : 'no stored start before the data date' },
     { key: 'dd', label: 'Same data date both sides', ok: dd != null, note: dd != null ? fmtMoment(dd) : 'no data date in the file' },
     { key: 'level', label: 'Unlevelled dates compared', ok: true, note: levelled ? 'levelling applied to ' + levelled + ' · early dates are unlevelled' : 'no levelling in file' },
     { key: 'multi', label: 'Multiple-float-path setting honoured', ok: true, note: o.multiPath ? 'on · float and dates unaffected' : 'off' },
