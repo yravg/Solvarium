@@ -1460,6 +1460,7 @@ export default {
   'risk.register_not_saved': 'Register tidak tersimpan ke versi proyek: {error}',
   'risk.model_not_saved': 'Grup dan cabang tidak tersimpan ke versi proyek: {error}',
   'risk.missing_left_out': 'hilang: {v0} · tidak ikut simulasi',
+  'risk.run_cancelled_project_changed': 'Simulasi dibatalkan: proyek atau versi lain dibuka, atau jadwal berubah. Jalankan lagi pada jadwal yang terbuka.',
   'risk.branch_loop': 'Simulasi diblokir: cabang {id} tersambung kembali ke {at}, yang sudah mengarah ke aktivitas awal cabang, sehingga fragnet membentuk loop. Sambungkan ke aktivitas yang lebih akhir.',
   'risk.branch_rejoin_self': 'Simulasi diblokir: cabang {id} tidak bisa tersambung kembali ke {at}, aktivitas yang diikutinya. Pilih aktivitas yang lebih akhir atau kosongkan.',
   'risk.branch_unknown_rejoin': 'Simulasi diblokir: cabang {id} tersambung kembali ke {at}, yang tidak ada di jadwal ini. Perbaiki ID aktivitas atau kosongkan.',
