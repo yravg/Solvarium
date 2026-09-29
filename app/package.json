@@ -39,6 +39,7 @@
     "test:parity": "node scripts/test-analysis-parity.mjs",
     "test:cpm-minutes": "node scripts/test-cpm-minutes.mjs",
     "test:server": "node --no-warnings scripts/test-server.mjs",
+    "test:onboarding": "node scripts/test-onboarding.mjs",
     "test:server-auth": "node --no-warnings scripts/test-server-auth.mjs",
     "test:server-tenants": "node --no-warnings scripts/test-server-tenants.mjs",
     "test:server-backup": "node --no-warnings scripts/test-server-backup.mjs",
