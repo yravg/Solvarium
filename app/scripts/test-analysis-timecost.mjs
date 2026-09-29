@@ -9,6 +9,7 @@ import { DEMO, demoInputs } from '../src/analysis/timecost/demo.js';
 import * as C from '../src/analysis/timecost/costs.js';
 import { makeCalendar } from '../src/engine/engine.js';
 import { crashModel } from '../src/analysis/timecost/crash.js';
+import { aon, aoa } from '../src/analysis/timecost/network.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -191,6 +192,42 @@ console.log('F21 screen');
   const m2 = crashModel(P, sc.inputs, { normalDirect: pr.direct, coverage: 'full' });
   const re = M2.replay(m2, sc.ops, sc.softened);
   ok(re.m.end === sc.end && near(re.log[re.log.length - 1].total, sc.total), 'saved crash scenario reopens with the same finish and total');
+}
+
+
+console.log('F22 network');
+{
+  const check = (proj, label) => {
+    const r = solveCPM(proj), g = aoa(proj, r), acts = proj.activities;
+    ok(g.arrows.length === acts.length && new Set(g.arrows.map(a => a.id)).size === acts.length, label + ': one arrow per activity');
+    ok(new Set(g.arrows.map(a => a.from + '>' + a.to)).size === g.arrows.length, label + ': no two arrows share both events');
+    ok(g.dataDateEvent === 1 && g.events.every((e, i) => e.n === i + 1), label + ': events numbered 1..n, event 1 = data date');
+    // every arrow/dummy goes forward in the numbering (topological)
+    ok([...g.arrows, ...g.dummies].every(e => e.from < e.to), label + ': numbering is topological');
+    // the event graph encodes exactly the logic: finish(p) reaches start(a) ⇔ a depends on p
+    const out = new Map(); for (const e of [...g.arrows.map(a => ({ ...a, act: a.id })), ...g.dummies]) (out.get(e.from) || out.set(e.from, []).get(e.from)).push(e);
+    const reach = (from) => { const seen = new Set([from]), q = [from]; while (q.length) for (const e of out.get(q.pop()) || []) if (!seen.has(e.to)) { seen.add(e.to); q.push(e.to); } return seen; };
+    const arrow = new Map(g.arrows.map(a => [a.id, a]));
+    const anc = new Map(); const ancOf = (id) => { if (anc.has(id)) return anc.get(id); const s = new Set(); anc.set(id, s); for (const p of acts.find(a => a.id === id).preds || []) { s.add(p.id); ancOf(p.id).forEach(x => s.add(x)); } return s; };
+    let bad = 0;
+    for (const a of acts) { const r2 = reach(arrow.get(a.id).to); for (const b of acts) if (b.id !== a.id && r2.has(arrow.get(b.id).from) !== ancOf(b.id).has(a.id)) bad++; }
+    ok(bad === 0, label + ': dummies keep every dependency and add none (' + bad + ' mismatches)');
+  };
+  check(P, 'Riverside');
+  check(mk([['S', 0, []], ['A', 2, ['S']], ['B', 2, ['S']], ['C', 2, ['A', 'B']], ['D', 2, ['A']], ['E', 0, ['C', 'D']]]), 'classic dummy case');
+  check(mk([['S', 0, []], ['A', 3, ['S']], ['B', 3, ['S']], ['E', 0, ['A', 'B']]]), 'parallel arrows');
+  const lag = mk([['A', 2, []], ['B', 2, []], ['E', 0, []]]);
+  lag.activities[1].preds = [{ id: 'A', type: 'SS', lag: 1 }]; lag.activities[2].preds = [{ id: 'B', type: 'FS', lag: 0 }, { id: 'A', type: 'FS', lag: 0 }];
+  const gl = aoa(lag, solveCPM(lag));
+  ok(gl.dummies.some(d => d.label === 'SS+1'), 'lead/lag and non-FS links stay as labelled dummies');
+  const n = aon(P, cpm);
+  ok(n.nodes.length === 30 && n.nodes.every(x => x.lane >= 0) && n.nodes.every(a => n.nodes.every(b => a === b || a.lane !== b.lane || a.x1 <= b.x0 || b.x1 <= a.x0)), 'AON: every activity placed on the time scale, no two bars overlap in a lane');
+  // selection survives AON ⇄ AOA: both views read ctx.an.timecost.sel
+  const mkc = (mode) => M.makeAnalysisContext({ tab: 'timecost', subState: { timecost: 'network' }, go: () => {}, project: null, datasetKey: 'construction', an: { timecost: { sel: 'A1260', netMode: mode } }, setAn: () => {} });
+  const h1 = html(M.TC.network, mkc('aon')).replace(/<!-- -->/g, ''), h2 = html(M.TC.network, mkc('aoa')).replace(/<!-- -->/g, '');
+  ok(h1.includes('data-testid="tc-aon"') && h2.includes('data-testid="tc-aoa"'), 'AON | AOA toggle switches the view' + (h1.startsWith('THROW') ? h1.slice(0, 300) : ''));
+  ok(h1.includes('<b class="mono">A1260</b>') && h2.includes('<b class="mono">A1260</b>') && h2.includes('stroke-width="4"'), 'A1260 stays selected (and highlighted) across AON ⇄ AOA');
+  ok(h2.includes('data-dummy="1"') && /stroke-dasharray="4 3"[^>]*data-dummy/.test(h2), 'dummy arrows are dashed');
 }
 
 // @@NEXT
