@@ -2671,4 +2671,7 @@ export default {
   'howtab.needs': 'KEBUTUHAN',
   'howtab.logic': 'LOGIKA',
   'dashboardtab.re_run': '↻ Jalankan ulang',
+  'help.open_guide': "Buka panduan untuk bagian ini",
+  'help.help': "? Bantuan",
+  'help.help_link_title': "Pusat bantuan: membuka panduan untuk tab ini",
 };
