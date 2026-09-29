@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Added — plans, help and support (Phase 3, M13-M16)
+- Release notes inside the app (⋯ menu > What's new) read from this file, and a
+  one-time "What's new" notice after a version bump (`npm run test:help`).
+- Plan entitlements in `app/src/billing/plans.js`: free (2 active projects) and
+  Pro (unlimited); no feature is paid-only (`npm run test:billing`).
+
 ### Added — analysis suite (Acumen / TimeCostCurve port, F01-F46)
 Spec: `docs/references/acumen-timecost.md`. Every screen renders the Riverside · 30
 demo values from its artboard first and computes from the open project otherwise.
