@@ -61,6 +61,11 @@ console.log('show in Gantt');
   const src = f => readFileSync(join(here, '../src/views/analysis/' + f), 'utf8');
   for (const f of ['forensics/Compare.jsx', 'forensics/Windows.jsx', 'forensics/Monthly.jsx', 'quality/Quality.jsx', 'quality/Ribbon.jsx', 'risk/Results.jsx'])
     ok(/showInGantt/.test(src(f)) && !/onAgMatchFocus/.test(src(f)), f + ' drills into the filtered Gantt');
+  console.log('revision store');
+  ok(/useRevisions\(ctx\)/.test(src('quality/Ribbon.jsx')) && /revs: revCols/.test(src('quality/Ribbon.jsx')), 'Ribbon revision axis reads the saved versions');
+  ok(/store\.api\.saveVersion\(c\.id, \{ project,/.test(src('quality/Cleanse.jsx')) && /forgetRevisions/.test(src('quality/Cleanse.jsx')), 'Cleanse Write draft saves a new version');
+  ok(/revisionCards\(row, openCid/.test(src('parity/Parity.jsx')) && /patchCutoff\(openCid, \{ parity/.test(src('parity/Parity.jsx')), 'Parity cards list the saved versions and record the open one');
+  ok(/useRevisions\(ctx\)/.test(src('forensics/Compare.jsx')), 'Forensics compare picks from the saved versions');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');

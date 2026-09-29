@@ -690,6 +690,7 @@ export default {
   'quality.direction': 'Direction',
   'quality.done': 'Done',
   'quality.down': 'Down.',
+  'quality.draft_saved_as_version': 'Draft saved as {label} · {length} change{v1} · source left untouched',
   'quality.draft_downloaded_change_source_left': 'Draft downloaded · {length} change{v1} · source left untouched',
   'quality.drill_down': 'Drill-down',
   'quality.drill_down_2': 'Drill-down · {length} {v1}{v2}{v3}',
