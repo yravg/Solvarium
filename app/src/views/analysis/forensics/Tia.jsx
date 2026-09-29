@@ -4,7 +4,7 @@ import { fxCaption } from './Compare.jsx';
 import { usePrepped, projectKey, forgetRevisions, tiaStoreFor } from './useRevisions.js';
 import { EotPanel, useRegister, exportRegister } from './EotRegister.jsx';
 import { withNoticeDefault } from '../../../analysis/forensics/eot.js';
-import { MIP_TIA, PARTIES, insertFragnets, impact, tiaRun, updateBefore, tiaPackHtml, tiaRows } from '../../../analysis/forensics/tia.js';
+import { MIP_TIA, PARTIES, insertFragnets, impact, tiaRun, updateBefore, tiaPackHtml, tiaRows, validateFragnet } from '../../../analysis/forensics/tia.js';
 import { download, rowsCsv, rowsMd } from '../../../analysis/forensics/xlsx.js';
 import { dmy, dm, sgn, wdDiff, finishIso, finishActivity, milestoneIds, addDaysIso } from '../../../analysis/forensics/rev.js';
 import { createStore } from '../../../projects/store.js';
@@ -85,6 +85,8 @@ export default function Tia({ ctx }) {
 
   const doInsert = () => {
     if (!intoRev) return ctx.toast(tr('forensics.no_update_on_or_before_the_event_date'));
+    const v = validateFragnet(intoRev, ev);
+    if (!v.ok) return ctx.toast(tr('forensics.fragnet_invalid', { msg: v.errors.map(e => e.msg).join(' ') }));
     try { setProposal({ ...impact(intoRev, ev, msIds), ev: ev.id }); } catch (e) { ctx.toast(tr('forensics.fragnet_could_not_be_scheduled', { message: e.message })); }
   };
   const doSave = async () => {

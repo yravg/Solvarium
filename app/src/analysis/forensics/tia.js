@@ -152,3 +152,32 @@ export function tiaPackHtml(run, title) {
 <h2>Days of impact per window</h2><table>${head}${body}</table>
 <h2>Completion before / after insertion</h2><table><tr><th>Event</th><th>Before</th><th>After</th><th>Days</th></tr>${gantt}</table></body></html>`;
 }
+
+// T-34-05 · Can this event's fragnet go into update r? → { ok, errors: [{ code, msg }] }.
+// 'empty' no fragnet activities · 'no-tie-in' nothing ties an existing activity into the fragnet ·
+// 'unknown' a link or tie names an activity in neither the fragnet nor the update ·
+// 'completed' a tie drives an activity the update already shows complete · 'loop' the links close a cycle (path named).
+export function validateFragnet(r0, ev) {
+  const r = prep(r0), f = (ev && ev.fragnet) || {}, acts = f.acts || [], errors = [];
+  const own = new Set(acts.map(a => a.id)), key = (x) => (own.has(x) ? 'F:' + x : x), name = (k) => k.replace(/^F:/, '');
+  if (!acts.length) errors.push({ code: 'empty', msg: 'The fragnet has no activities.' });
+  const edges = [...(f.links || []), ...(f.ties || [])];
+  for (const l of edges) for (const x of [l.from, l.to]) if (!own.has(x) && !r.byId.has(x)) errors.push({ code: 'unknown', msg: `${x} is in neither the fragnet nor ${r.label}.` });
+  if (acts.length && !(f.ties || []).some(t => !own.has(t.from) && r.byId.has(t.from) && own.has(t.to))) errors.push({ code: 'no-tie-in', msg: 'No tie-in from an existing activity drives the fragnet.' });
+  for (const t of f.ties || []) { const a = !own.has(t.to) && r.byId.get(t.to); if (a && a.status === 'Complete') errors.push({ code: 'completed', msg: `Tie ${t.from} → ${t.to}: ${t.to} is already complete in ${r.label}.` }); }
+  // loop: successors over the update's logic plus the fragnet's links and ties
+  const succ = new Map(), add = (p, s) => { if (!succ.has(p)) succ.set(p, []); succ.get(p).push(s); };
+  for (const a of r.project.activities) for (const p of a.preds || []) add(p.id, a.id);
+  for (const l of edges) add(key(l.from), key(l.to));
+  const state = new Map(), stack = [];
+  const dfs = (u) => { // iterative would be safer on 50k-activity chains; ponytail: recursion is fine at fragnet-host sizes
+    state.set(u, 1); stack.push(u);
+    for (const v of succ.get(u) || []) {
+      if (state.get(v) === 1) return stack.slice(stack.indexOf(v)).concat(v);
+      if (!state.has(v)) { const c = dfs(v); if (c) return c; }
+    }
+    state.set(u, 2); stack.pop(); return null;
+  };
+  for (const s of edges.map(l => key(l.from))) { if (state.has(s)) continue; const c = dfs(s); if (c) { errors.push({ code: 'loop', msg: 'The links make a loop: ' + c.map(name).join(' → ') + '.' }); break; } }
+  return { ok: !errors.length, errors };
+}
