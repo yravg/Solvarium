@@ -1839,4 +1839,11 @@ export default {
   'timecost.y_added_direct_cost_not_priced': ' · y = tambahan biaya langsung (belum dihargai)',
   'shell.ext_csv': '.csv',
   'shell.ext_md': '.md',
+  'nav.parity': 'Paritas',
+  'nav.parity_passed': 'Lulus',
+  'nav.parity_failed': 'Gagal · {n} selisih',
+  'nav.parity_loop': 'Gagal · loop logika',
+  'nav.parity_stale': 'Kedaluwarsa',
+  'nav.parity_not_checked': 'Belum dicek',
+  'nav.parity_na': 'Tidak berlaku',
 };
