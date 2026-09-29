@@ -5,6 +5,7 @@ import { scheduleOf } from '../../../analysis/quality/schedule.js';
 import { runGuards } from '../../../analysis/quality/integrity.js';
 import { buildScorecard, HEADLINE, DEFAULT_WEIGHTS, narrativeText } from '../../../analysis/quality/scorecard.js';
 import { thresholdsOf } from './Quality.jsx';
+import { schemeOf } from './Metrics.jsx';
 import { tr } from '../../../i18n/index.js';
 
 // Assurance · Scorecard (Scorecard.dc.html, F10): file facts, 12 headline checks, WBS L1, float and link profiles,
@@ -21,13 +22,14 @@ export default function Scorecard({ ctx }) {
   const [offending, setOffending] = useState(null); // { title, ids, no? }: side list of the activities behind a number
   const [how, setHow] = useState(false); // 'How is this scored?' panel
   const saved = weightsOf(ctx.project);
+  const scheme = ctx.isDemo ? null : schemeOf(ctx);
   const model = useMemo(() => {
     if (ctx.isDemo) return SCORECARD;
     if (!(ctx.project.activities || []).length) return { empty: true };
     const g = runGuards(ctx.project);
     if (g.blocked) return { blocked: g.blocked };
-    return buildScorecard(scheduleOf(ctx.project, ctx.cpm), { meta: ctx.meta, startDate: ctx.startDate, thresholds: thresholdsOf(ctx.project), weights: saved });
-  }, [ctx.isDemo, ctx.project, ctx.cpm, JSON.stringify(saved), JSON.stringify(thresholdsOf(ctx.project)), runN]);
+    return buildScorecard(scheduleOf(ctx.project, ctx.cpm), { meta: ctx.meta, startDate: ctx.startDate, thresholds: thresholdsOf(ctx.project), weights: saved, scheme });
+  }, [ctx.isDemo, ctx.project, ctx.cpm, JSON.stringify(saved), JSON.stringify(scheme), JSON.stringify(thresholdsOf(ctx.project)), runN]);
   // Empty, not-rated and read-error states (T-28-02): never a blank or partial score.
   const v = ctx.v || {};
   const importAnother = () => { const r = v.smFileRef && v.smFileRef.current; if (r) r.click(); else ctx.go('projects'); };
@@ -43,7 +45,7 @@ export default function Scorecard({ ctx }) {
   if (model.blocked) {
     return <div className="anq"><div className="panel" style={{ padding: 14, fontSize: 12, color: '#5C6B60' }} data-testid="scorecard-blocked"><b style={{ color: '#B4451F' }}>{tr('quality.not_scored_circular_logic')}</b>{' '}{tr('quality.fix_the_loop_on_the_quality_screen_first', { v0: model.blocked.ids.join(' → '), v1: model.blocked.ids[0] })}</div></div>;
   }
-  const openCheck = no => { ctx.setAn('quality', { openRow: no }); ctx.go('assurance', 'quality'); };
+  const openCheck = no => { if (model.set) return ctx.go('assurance', 'metrics'); ctx.setAn('quality', { openRow: no }); ctx.go('assurance', 'quality'); };
   const c = model.counts;
   const list = (title, ids, no) => setOffending({ title, ids: ids || [], no });
   const toGantt = id => { if (ctx.showInGantt) ctx.showInGantt([id], id); };
@@ -88,7 +90,7 @@ export default function Scorecard({ ctx }) {
               <button className="btn ghost sm" type="button" onClick={() => ctx.go('assurance', 'quality')}>{tr('quality.open_in_quality')}</button></div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 6, padding: '8px 14px 10px' }}>
               {model.cards.map(k => (
-                <div key={k.no} className="card click" data-testid={'headline-' + k.no} onClick={() => list('#' + k.no + ' ' + k.lbl, k.ids, k.no)} style={{ borderLeft: '3px solid ' + EDGE[k.result], display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <div key={k.no} className="card click" data-testid={'headline-' + k.no} onClick={() => list((model.set ? '' : '#') + k.no + ' ' + k.lbl, k.ids, k.no)} style={{ borderLeft: '3px solid ' + EDGE[k.result], display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <span className="lbl">{k.lbl}</span><b style={{ fontSize: 16, color: INK[k.result] }}>{k.value}</b>
                   <span className="mono" style={{ fontSize: 9.5, color: '#8A8264', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{k.sub}</span>
                 </div>
@@ -149,7 +151,7 @@ export default function Scorecard({ ctx }) {
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
           <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-            <div className="ph"><span className="lbl">{tr('quality.composite_score')}</span><span className="cap">{tr('quality.weighted_12_checks_pass_1_warn_fail_0')}</span><div style={{ flexGrow: 1 }} /><button className="btn ghost sm" type="button" data-testid="scorecard-how-toggle" aria-expanded={how} onClick={() => setHow(!how)}>{tr('quality.sc_how_scored')}</button></div>
+            <div className="ph"><span className="lbl">{tr('quality.composite_score')}</span><span className="cap">{model.set ? tr('quality.sc_set_weighted', { name: model.set.name, n: model.set.n }) : tr('quality.weighted_12_checks_pass_1_warn_fail_0')}</span><div style={{ flexGrow: 1 }} /><button className="btn ghost sm" type="button" data-testid="scorecard-how-toggle" aria-expanded={how} onClick={() => setHow(!how)}>{tr('quality.sc_how_scored')}</button></div>
             {how ? (
               <div data-testid="scorecard-how" style={{ padding: '8px 14px', fontSize: 11.5, lineHeight: 1.5, color: '#3E4B41', borderBottom: '1px solid #EAE0CC', display: 'flex', flexDirection: 'column', gap: 4 }}>
                 <span>{tr('quality.sc_how_formula')}</span>
@@ -170,6 +172,12 @@ export default function Scorecard({ ctx }) {
                 </div>
               </div>
             </div>
+            {model.set ? (
+              <div data-testid="scorecard-set" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 14px 9px', borderTop: '1px solid #EAE0CC', background: '#F6F0E2', fontSize: 11, color: '#5C6B60' }}>
+                <span>{tr('quality.sc_set_weights', { name: model.set.name, w: model.set.weights })}</span><div style={{ flexGrow: 1 }} />
+                <button className="btn sm" type="button" onClick={() => ctx.go('assurance', 'metrics')}>{tr('quality.sc_set_edit')}</button>
+              </div>
+            ) : <>
             <div className="mono" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '3px 10px', padding: '6px 14px 8px', fontSize: 11 }}>
               {HEADLINE.map(h => {
                 const ch = model.changed.some(x => x.lbl === h.short);
@@ -186,6 +194,7 @@ export default function Scorecard({ ctx }) {
               {editing ? <><button className="btn ghost sm" type="button" onClick={() => setEditing(null)}>{tr('quality.cancel')}</button><button className="btn primary sm" type="button" onClick={saveWeights}>{tr('quality.save_weights')}</button></>
                 : <button className="btn sm" type="button" onClick={() => setEditing({ ...model.weights })}>{tr('quality.edit_weights')}</button>}
             </div>
+            </>}
           </div>
 
           {offending ? (
