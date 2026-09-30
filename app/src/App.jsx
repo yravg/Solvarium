@@ -3,22 +3,18 @@ import * as Engine from './engine/engine.js';
 import { trendSelfTests } from './analysis/forensics/selftest.js';
 import * as ARCL from './engine/arcl.js';
 import * as Agent from './agent/agent.js';
-import { runHealth, schemeLabel, dcmaSummary, dcmaHealthScore, buildHealthReportMd, healthItemsCsv, buildAssuranceNarrative, floatHistogram } from './agent/dcma.js';
+import { schemeLabel, dcmaSummary, dcmaHealthScore, buildHealthReportMd, healthItemsCsv, floatHistogram } from './agent/dcma.js';
 import { PROVIDER_PRESETS, readModelConfig, activeProvider, providerFor, providerReady, buildGrounding, normalizeArgs, chatHistory, openModelStore, browserStore } from './agent/models.js';
-import { EVAL_CASES, runEval, rulesAnswer } from './agent/evalset.js';
+import { EVAL_CASES } from './agent/evalset.js';
 import { LIVE_TRAIN_VERSION, readLiveTrainOn, writeLiveTrainOn } from './agent/trainMeta.js';
 import { buildProjectSummary, inferSoftCodes } from './agent/projectSummary.js';
-import { MODES_SAMPLE } from './agent/samples/modesSample.js';
 import { createSessions, bucketSessions, agoLabel, providerOf } from './agent/sessions.js';
 import { PRESETS, fillPreset, buildPrompt } from './agent/presets.js';
-import { createLessons, chipNodeIds, buildBrain, localGraph, refsFor } from './agent/brain.js';
+import { createLessons, chipNodeIds, localGraph } from './agent/brain.js';
 import { createAuditLog, diffProjects } from './projects/auditLog.js';
 import { pillText } from './agent/mentions.js';
-import { classifyQuery } from './agent/templates.js';
 import { buildProcessingSteps, buildMatchGroups, chatToMarkdown } from './agent/steps.js';
-import {
-  diagnoseDrivingWording, compressIntro, compressReduceLine, editsAcceptedLine,
-} from './agent/wording.js';
+import { editsAcceptedLine } from './agent/wording.js';
 import Header from './views/Header.jsx';
 import AgentTab from './views/AgentTab.jsx';
 import ModelSetupTab from './views/ModelSetupTab.jsx';
@@ -62,7 +58,7 @@ import { baseOf as tcBaseOf, activeCrash, shiftDay, idxDate as tcDate, k as tcK,
 import { tick as playTick } from './analysis/timecost/playback.js';
 import { createStore } from './projects/store.js';
 import { tr, getLocale, onLocale } from './i18n/index.js';
-import { monthShort, dayMonth, fmtNum, parseNum } from './i18n/format.js';
+import { monthShort, dayMonth, parseNum } from './i18n/format.js';
 import { dataCrashError as crashError } from './crash/validate.js';
 import { parsePredText, describeLinks } from './util/preds.js';
 import { fmtDayP6, pickNextAction } from './util/shell.js';
@@ -75,9 +71,10 @@ import { dataTabActions } from './state/dataTab.js';
 import { dragLabActions } from './state/dragLab.js';
 import { howActions } from './state/how.js';
 import { scenarioActions } from './state/scenarios.js';
+import { agentActions } from './state/agent.js';
 
 export default class App extends React.Component {
-  _mixins = mixin(this, ioActions, projectActions, scheduleActions, dataTabActions, dragLabActions, howActions, scenarioActions); // state/*.js method groups, bound per instance like arrow fields
+  _mixins = mixin(this, ioActions, projectActions, scheduleActions, dataTabActions, dragLabActions, howActions, scenarioActions, agentActions); // state/*.js method groups, bound per instance like arrow fields
   state = {
     ready: false, tab: 'projects', datasetKey: 'construction', objective: 'time',
     sub: {}, an: {}, // analysis areas: remembered sub-tab per main tab, per-area state bags (analysis/context.js)
@@ -229,371 +226,9 @@ export default class App extends React.Component {
 
 
 
-  // ---------- scheduling agent (chat → deterministic proposals → replan) ----------
-  agentPush(msg) {
-    // functional updates throughout: several agent setStates land in one React
-    // batch, so object-form updates computed from this.state would clobber
-    // each other
-    let m = msg;
-    if (msg.role === 'agent' && !msg.refs && this.lessons) {
-      const tag = { ...this.agentProjectTag(), dataDate: this.state.startDate };
-      const lessons = this.lessons.forNodes(chipNodeIds(tag.project, msg.chips || [])).filter(l => l.session !== this.state.agent.sessionId).slice(-3);
-      const text = lessons.length ? `Earlier on this scope: ${lessons.length} accepted change${lessons.length > 1 ? 's' : ''} (see references).\n` + msg.text : msg.text;
-      m = { ...msg, text, refs: refsFor({ tag, chips: msg.chips || [], lessons, text: msg.text }) };
-    }
-    this.setState(s => ({ agent: { ...s.agent, msgs: [...s.agent.msgs, { t: Date.now() + Math.random(), ...m }] } }));
-  }
-  agentSetBusy(b) { this.setState(s => ({ agent: { ...s.agent, busy: b } })); }
-  // Model layer: patch = { on, providerId, provider: { id, baseUrl, apiKey, model, disconnect } }.
-  // A provider is usable once its Test succeeded (connected).
-  async agentModelSet(patch) {
-    try {
-      const cfg = await this.modelStore.save(patch);
-      this.setState(s => ({ agent: { ...s.agent, model: cfg } }));
-    } catch (e) {
-      const id = (patch.provider || {}).id || patch.providerId;
-      this.setState(s => ({ agent: { ...s.agent, modelTests: { ...s.agent.modelTests, [id]: { ok: false, detail: e.message } } } }));
-    }
-  }
-  async agentModelTest(id, patch) {
-    this.setState(s => ({ agent: { ...s.agent, modelTests: { ...s.agent.modelTests, [id]: { busy: true } } } }));
-    let r;
-    try { r = await this.modelStore.test(id, patch); } catch (e) { r = { ok: false, detail: e.message }; }
-    this.setState(s => ({ agent: { ...s.agent, model: r.cfg || s.agent.model, modelTests: { ...s.agent.modelTests, [id]: { ok: r.ok, detail: r.detail || '', count: (r.models || []).length } } } }));
-  }
-  // Accuracy benchmark (evalset.js) on the built-in construction project:
-  // the rule parser, the model alone (its tool args only), and the pipeline
-  // the chat runs (model args checked by agent.js against the wording).
-  async agentBench(id) {
-    const p = this.E.buildConstruction();
-    const cpm = this.E.solveCPM(p);
-    const edit = (r) => (r && r.ok ? { kind: r.kind, value: r.value, ids: [...new Set(r.proposal.edits.map(e => e.activityId))] } : null);
-    this.setState(s => ({ agent: { ...s.agent, bench: { busy: true, id } } }));
-    const rules = await runEval(q => rulesAnswer(p, q));
-    let model = null, pipeline = null, error = '';
-    if (id) {
-      const prov = providerFor(this.state.agent.model, id);
-      const replies = {};
-      const ask = async (q) => {
-        if (!(q in replies)) {
-          const g = buildGrounding({ project: p, message: q, projectCode: 'CONSTRUCTION', cpm });
-          replies[q] = await this.modelStore.chat(prov.id, prov.model, g.system, [{ role: 'user', content: q }]);
-        }
-        return replies[q];
-      };
-      try {
-        model = await runEval(async q => {
-          const out = await ask(q);
-          if (!out.toolArgs) return null;
-          const n = normalizeArgs(p, out.toolArgs, '');
-          return edit(Agent.resolveEditIntent(p, '', n.filter, n));
-        });
-        pipeline = await runEval(async q => {
-          const out = await ask(q);
-          if (!out.toolArgs) return rulesAnswer(p, q);
-          const n = normalizeArgs(p, out.toolArgs, q);
-          return edit(Agent.resolveEditIntent(p, q, n.filter, n));
-        });
-      } catch (e) { error = e.message; }
-    }
-    this.setState(s => ({ agent: { ...s.agent, bench: { busy: false, id, rules, model, pipeline, error } } }));
-  }
-  // PlanLab-style turn: the reply carries the template it was interpreted as,
-  // the processing log and the elapsed time; the busy log stays visible for a
-  // minimum beat so the steps read one by one.
-  async agentReply(msg) {
-    const turn = this._agentTurn;
-    if (!turn) { this.agentPush(msg); return; }
-    const minShow = Math.min(1800, 240 * (turn.steps ? turn.steps.length : 6));
-    const wait = minShow - (Date.now() - turn.t0);
-    if (wait > 0) await new Promise(r => setTimeout(r, wait));
-    const elapsedMs = Date.now() - turn.t0;
-    const cls = classifyQuery(turn.text, { queryType: turn.queryType, structural: turn.structural, intentKind: turn.intentKind, hasProposal: !!msg.proposal });
-    const steps = buildProcessingSteps(turn.text, { templateId: cls.templateId, chips: msg.chips, hasProposal: !!msg.proposal, elapsedMs, structural: turn.structural, mode: msg.mode });
-    this.agentPush({ ...msg, elapsedMs, template: cls.templateId, steps });
-  }
 
-  // ---------- agent sessions (history), forks, knowledge network ----------
-  // Switching chats mid-reply would drop the pending reply into the other chat.
-  agentSessionOpen = (id) => {
-    if (this.state.agent.busy) return;
-    const s = this.sessions.get(id); if (!s) return;
-    this.setState(st => ({ agent: { ...st.agent, msgs: s.turns, sessionId: id, preset: s.preset || null, view: 'thread' } }));
-  };
-  agentSessionNew = () => !this.state.agent.busy && this.setState(s => ({ agent: { ...s.agent, msgs: [], sessionId: null, preset: null, draft: '', draftRev: s.agent.draftRev + 1, draftRefs: [] } }));
-  agentSessionDelete = (id) => {
-    if (this.state.agent.busy && this.state.agent.sessionId === id) return;
-    if (typeof window !== 'undefined' && !window.confirm('Delete this chat?')) return;
-    this.sessions.remove(id);
-    this.setState(s => ({ agent: { ...s.agent, sessRev: s.agent.sessRev + 1, ...(s.agent.sessionId === id ? { msgs: [], sessionId: null, preset: null } : {}) } }));
-  };
-  agentFork = (msgT) => {
-    const ag = this.state.agent;
-    const idx = ag.msgs.findIndex(m => m.t === msgT);
-    if (idx < 0 || !ag.sessionId) return;
-    const f = this.sessions.fork(ag.sessionId, idx);
-    if (f) this.agentSessionOpen(f.id);
-  };
-  agentBuildBrain = async () => {
-    const tag = this.agentProjectTag();
-    const entries = [{ code: tag.project, name: this.project.name, version: tag.version || 'current', project: this.project }];
-    for (const code of this.state.agent.grants) {
-      const row = this.state.projRows.find(p => p.code === code); if (!row || !row.cutoffs.length) continue;
-      const cut = row.cutoffs[row.cutoffs.length - 1];
-      try { entries.push({ code, name: row.name, version: cut.label, project: (await this.projApi.loadVersion(cut.id)).project }); } catch { /* version without data */ }
-    }
-    this._brain = buildBrain(entries, this.lessons.list());
-    this._brainKey = this.state.agent.brainRev + '|' + this.state.agent.grants.join(',') + '|' + this.state.editRev + '|' + tag.project;
-    this.setState(s => ({ agent: { ...s.agent } })); // re-render with the new graph
-  };
 
-  curSchedule() { return this.leveled && this.leveled.ok ? this.leveled : this.baseline; }
 
-  agentAnswerQuery(q) {
-    const p = this.project, E = this.E;
-    const sched = this.curSchedule();
-    const unit = this.unit();
-    const spanOf = (res) => this.span(res);
-    if (q.type === 'level') {
-      const before = spanOf(sched);
-      const res = E.airl(p, this.order);
-      this.leveled = res; this.levelEvents = res.events; this._critCache = null;
-      this.setState({ display: 'airl', anim: { ...this.state.anim, phase: 'idle', playing: false, cursor: res.events.length } });
-      const delayed = res.events.filter(e => e.delayed > 0).length;
-      this.pushUpdate('level', 'Leveled · AIRL (from chat)', `${before}${unit} → ${spanOf(res)}${unit} · ${delayed} pushed`);
-      return { text: `Applied AIRL resource leveling. Duration ${before}${unit} → ${spanOf(res)}${unit}; ${delayed} activities pushed for capacity. The plan is resource-feasible.`, changed: true };
-    }
-    if (q.type === 'dcma') {
-      const { findings, c, blocked, label } = this.runDcmaChecks();
-      if (blocked) return { text: `Health checks blocked: ${blocked.text}. Break the loop first; the Quality board lists it.` };
-      const bad = findings.filter(f => f.status !== 'pass').map(f => `${f.status.toUpperCase()} — ${f.title}: ${f.message}`);
-      const offer = (findings.some(f => f.id === 'dcma-missing-logic' && f.status === 'fail')
-        || findings.some(f => f.id === 'dcma-missing-successors' && f.status === 'fail')
-        || findings.some(f => f.id === 'dcma-leads' && f.status === 'fail'))
-        ? '\nSay “fix open ends” or “fix housekeeping” to propose repairs, or “show schedule assurance” for a float narrative.'
-        : '';
-      return { text: `Schedule health (metric set: ${label}, score ${dcmaHealthScore(findings)}/100): ${c.pass} pass · ${c.warn} warn · ${c.fail} fail.` + (bad.length ? '\n' + bad.join('\n') : '\nAll checks clean.') + offer + '\nFull table on the Validation tab.' };
-    }
-    if (q.type === 'assurance') {
-      const findings = runHealth(p, this.baseline, this.activeScheme());
-      const text = buildAssuranceNarrative(p, this.baseline, findings);
-      this.setState({ dcma: findings });
-      return { text };
-    }
-    if (q.type === 'fix_housekeeping') {
-      const hk = Agent.buildHousekeepingProposal(p, this.baseline);
-      if (!hk.ok) return { text: hk.summary };
-      const proposal = this.attachProposalImpact(hk.proposal);
-      return { text: hk.summary, proposal, matches: proposal.matches };
-    }
-    if (q.type === 'float_of') {
-      const c = q.chip;
-      if (c.kind === 'activity') {
-        const a = p.activities.find(x => x.id === c.id);
-        if (!a) return { text: `Activity ${c.id} not found.`, chips: q.chips };
-        const tf = this.baseline.TF[a.id];
-        const ls = this.baseline.LS?.[a.id];
-        return { text: `${a.id} ${a.name}: total float is ${tf}${unit}${tf === 0 ? ' — critical path' : ` (LS day ${ls})`}.`, chips: q.chips };
-      }
-      // For group scopes, report min/max
-      const group = c.kind === 'wbs' ? p.activities.filter(a => a.wbs === c.id)
-        : p.activities.filter(a => a.name.toLowerCase().includes(String(c.id).toLowerCase()));
-      if (!group.length) return { text: 'Nothing matches that scope.', chips: q.chips };
-      const tfs = group.map(a => ({ id: a.id, name: a.name, tf: this.baseline.TF[a.id] ?? 0 })).sort((x, y) => x.tf - y.tf);
-      const rows = tfs.slice(0, 8).map(r => `${r.id} ${r.name}: ${r.tf}${unit}`).join('\n');
-      return { text: `Total float for ${c.label} (${group.length} activities):\n${rows}${tfs.length > 8 ? `\n(+${tfs.length - 8} more)` : ''}`, chips: q.chips };
-    }
-    if (q.type === 'overload_days') {
-      const sched = this.leveled || this.baseline;
-      let total = 0;
-      const details = [];
-      for (const r of p.resources) {
-        const u = sched.usage?.[r.id];
-        if (!u) continue;
-        let rOver = 0;
-        for (let t = 0; t <= sched.makespan; t++) if (u[t] > r.cap) rOver++;
-        if (rOver) { total += rOver; details.push(`${r.name}: ${rOver} over-capacity days`); }
-      }
-      if (!total) return { text: 'Zero overloaded resource-days on the current schedule — plan is feasible.' };
-      return { text: `${total} overloaded resource-days across ${details.length} resource${details.length > 1 ? 's' : ''}:\n${details.join('\n')}\nThe plan is not executable. Run "Level resources" to resolve.` };
-    }
-    if (q.type === 'rc_duration') {
-      if (this.leveled) {
-        const d = this.span(this.leveled);
-        return { text: `Resource-constrained duration (AIRL): ${d}${unit}, finishing ${this.fmtDate(this.leveled.makespan)}. CPM logic bound: ${this.span(this.baseline)}${unit}.` };
-      }
-      return { text: `No resource-leveled plan yet. The CPM logic bound is ${this.span(this.baseline)}${unit}. Run "Level resources" or "Optimize" to get the resource-constrained duration.` };
-    }
-    if (q.type === 'optimize_n') {
-      const n = q.iters;
-      // Override iterations via tweaks, then trigger optimize
-      const twState = this.state.tweaks || {};
-      const prev = { ...twState };
-      this.setState({ tweaks: { ...twState, saIterations: n } }, () => {
-        this.runOptimize();
-        // Restore previous tweaks after a beat so only this run uses N
-        setTimeout(() => this.setState({ tweaks: prev }), 500);
-      });
-      return { text: `Optimization started for ${fmtNum(n)} iterations — the Simulate tab shows the live search. Best schedule applied on completion.` };
-    }
-    if (q.type === 'modes_sample') {
-      const pack = Agent.buildModesSampleProposal(p, MODES_SAMPLE);
-      if (!pack.ok) return { text: pack.summary, warn: true };
-      return {
-        text: pack.summary,
-        proposal: this.attachProposalImpact(pack.proposal),
-        matches: pack.proposal.matches,
-      };
-    }
-    if (q.type === 'compare_critical') {
-      const curCrit = p.activities.filter(a => this.baseline?.critical?.has(a.id)).map(a => a.id);
-      let baseCrit = curCrit;
-      if (this.changeBaseline?.criticalIds?.length) baseCrit = this.changeBaseline.criticalIds;
-      else if (this.changeBaseline?.byId) {
-        // Approximate: activities that had TF=0 at baseline snapshot if stored; else same set note.
-        baseCrit = Object.keys(this.changeBaseline.byId).filter(id => this.changeBaseline.byId[id].tf === 0);
-        if (!baseCrit.length) baseCrit = curCrit;
-      }
-      const cmp = Agent.compareCriticalPath(baseCrit, curCrit);
-      const hint = (!this.changeBaseline)
-        ? '\n(No Change baseline yet — set baseline from Gantt or Accept a proposal first for a real diff. Showing current critical set vs itself as a sample.)'
-        : '';
-      return { text: cmp.text + hint };
-    }
-    if (q.type === 'pdf_sample') {
-      const html = Agent.buildScheduleSummaryPdfHtml(p, sched, { unit });
-      try {
-        const blob = new Blob([html], { type: 'text/html' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = (p.name || 'schedule').replace(/[^\w.-]+/g, '_') + '-summary-SAMPLE.pdf.html';
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 2000);
-      } catch { /* ignore download failures in non-DOM */ }
-      return {
-        text: 'Downloaded a SAMPLE schedule summary (HTML renamed for print-to-PDF). This is not a full PDF engine — open the file and use Print → Save as PDF.',
-      };
-    }
-    if (q.type === 'optimize') {
-      setTimeout(() => this.runOptimize(), 50);
-      return { text: 'Optimize started — the Simulate tab shows the live ordering search. The best schedule is applied when it completes.' };
-    }
-    if (q.type === 'when') {
-      const c = q.chip;
-      const dateOf = (S, F, dur) => ({ s: this.fmtDate(S), f: this.fmtDate(dur > 0 ? F - 1 : F) });
-      if (c.kind === 'activity') {
-        const a = p.activities.find(x => x.id === c.id);
-        const d = dateOf(sched.S[a.id], sched.F[a.id], a.dur);
-        return { text: `${a.id} ${a.name} ${q.qtype === 'start' ? 'starts' : 'finishes'} on ${q.qtype === 'start' ? d.s : d.f} (${this.leveled ? 'AIRL leveled' : 'CPM'} schedule; start ${d.s}, finish ${d.f}).`, chips: q.chips };
-      }
-      const group = c.kind === 'wbs' ? p.activities.filter(a => a.wbs === c.id)
-        : c.kind === 'resource' ? p.activities.filter(a => (a.req || {})[c.id] > 0)
-        : p.activities.filter(a => a.name.toLowerCase().includes(String(c.id).toLowerCase()));
-      if (!group.length) return { text: 'Nothing matches that scope.', chips: q.chips };
-      const minS = Math.min(...group.map(a => sched.S[a.id]));
-      const maxF = Math.max(...group.map(a => sched.F[a.id]));
-      return { text: `${c.label}: ${group.length} activities, ${this.fmtDate(minS)} → ${this.fmtDate(Math.max(minS, maxF - 1))} (${this.leveled ? 'AIRL leveled' : 'CPM'} schedule).`, chips: q.chips };
-    }
-    if (q.type === 'critical') {
-      const crit = p.activities.filter(a => this.baseline.critical.has(a.id));
-      const names = crit.slice(0, 12).map(a => a.id + ' ' + a.name).join(', ');
-      const more = crit.length > 12 ? ` (+${crit.length - 12} more)` : '';
-      return { text: `${crit.length} critical activities (CPM zero float). Project duration ${spanOf(sched)}${unit}, finish ${this.fmtDate(sched.makespan)}.\nCritical: ${names}${more}` };
-    }
-    if (q.type === 'duration') {
-      return { text: `Project duration is ${spanOf(sched)}${unit} (${sched.makespan} elapsed days), finishing ${this.fmtDate(sched.makespan)} on the ${this.leveled ? 'AIRL leveled' : 'CPM'} schedule.` };
-    }
-    if (q.type === 'zerofloat') {
-      const zero = p.activities.filter(a => this.baseline.TF[a.id] === 0);
-      const names = zero.slice(0, 12).map(a => a.id).join(', ');
-      return { text: `${zero.length} activities have zero total float: ${names}${zero.length > 12 ? ` (+${zero.length - 12} more)` : ''}.` };
-    }
-    if (q.type === 'drag') {
-      const table = this.dragTable('cpm');
-      const top = table.rows.filter(r => r.drag > 0).slice(0, 5);
-      if (!top.length) return { text: 'No activity carries positive drag right now.' };
-      const rows = top.map(r => `${r.id} ${r.name}: +${this.project.defaultCal === 'wd5' ? r.dragWd : r.drag}${unit} (${this.fmtMoney(r.dragCost)})`).join('\n');
-      return { text: `Highest removal-based drag (CPM):\n${rows}\nFull table in the Drag Lab.` };
-    }
-    if (q.type === 'resource') {
-      const r = q.resource;
-      const asg = p.activities.filter(a => (a.req || {})[r.id] > 0);
-      const u = sched.usage[r.id]; let peak = 0; for (let t = 0; t <= sched.makespan; t++) peak = Math.max(peak, u[t]);
-      return { text: `${r.name} (${r.id}): capacity ${r.cap}/day at ${this.fmtMoney(r.rate)}/day, assigned to ${asg.length} activities, peak demand ${peak} on the current schedule.` };
-    }
-    if (q.type === 'count') {
-      const filt = Agent.chipsToFilter(q.chips);
-      const n = Agent.filterIsEmpty(filt) ? 0 : Agent.filterActivities(p, filt).length;
-      return { text: `${n} activities match your filters.`, chips: q.chips };
-    }
-    if (q.type === 'diagnose_late') {
-      const d = Agent.diagnoseLate(p, q, sched);
-      if (!d.target) return { text: d.text, chips: q.chips };
-      const targetLabel = `${d.target.name}`;
-      const driverLabel = d.driver ? d.driver.activity.name : null;
-      const text = driverLabel
-        ? diagnoseDrivingWording(targetLabel, driverLabel)
-        : d.text + ' Would you like to see the driving path?';
-      this.setState(s => ({ agent: { ...s.agent, lastDiagnoseId: d.target.id } }));
-      return { text, chips: q.chips, matches: [{ label: targetLabel.toLowerCase(), count: d.targets.length }] };
-    }
-    if (q.type === 'driving_path') {
-      const id = q.activityId || this.state.agent.lastDiagnoseId;
-      if (!id) return { text: 'Ask why an activity starts late first, then I can show its driving path.' };
-      const dp = Agent.drivingPath(p, id, sched);
-      if (!dp.target || !dp.path.length) return { text: 'No driving path found for that activity.' };
-      const lines = dp.path.map((a, i) => `${i + 1}. ${a.id} ${a.name} (${a.dur}${unit}${sched.S ? ', start ' + this.fmtDate(sched.S[a.id]) : ''})`);
-      return {
-        text: `Driving path into ${dp.target.id} ${dp.target.name} (latest-finish predecessors first):\n` + lines.join('\n'),
-        chips: q.chips,
-      };
-    }
-    if (q.type === 'list_month') {
-      const res = Agent.activitiesInMonth(p, sched, q.chips, q.monthOffset || 1);
-      const n = res.activities.length;
-      if (!n) return { text: 'No matching activities overlap the next-month window on the current schedule.', chips: q.chips };
-      const rows = res.activities.slice(0, 12).map(a => `${a.id} ${a.name} · ${this.fmtDate(sched.S[a.id])} → ${this.fmtDate(a.dur > 0 ? sched.F[a.id] - 1 : sched.F[a.id])}`);
-      const more = n > 12 ? `\n(+${n - 12} more)` : '';
-      return {
-        text: `${n} activit${n === 1 ? 'y' : 'ies'} in the next-month window (day ${res.window.start}–${res.window.end} from project start):\n` + rows.join('\n') + more,
-        chips: q.chips,
-        matches: [{ label: 'next month', count: n }],
-      };
-    }
-    if (q.type === 'summary') {
-      return { text: buildProjectSummary(p).text, chips: [] };
-    }
-    if (q.type === 'crash_advice') {
-      const ranked = Agent.crashAdvice(p, (id, cut) => this.E.crashWhatIf(p, id, cut, { mode: 'airl', order: this.order }));
-      if (!ranked.length) return { text: 'No activity has crash data (max cut and cost per day) — add it in the Data tab first.' };
-      const lines = ranked.slice(0, 5).map(r => `${r.actId} ${r.name}: cut ${r.cut}${unit} saves ${r.savedWd}${unit} · time + LD ${this.fmtMoney(r.timeSaving + r.penaltySaving)} − crash ${this.fmtMoney(r.crashCost)} = ${r.net >= 0 ? '+' : ''}${this.fmtMoney(r.net)}`);
-      const best = ranked[0];
-      if (best.net <= 0) return { text: 'No crash pays for itself on the current plan:\n' + lines.join('\n') + '\nCrash what-ifs are in the Drag Lab.' };
-      const text = `Best crash on the current plan: ${best.actId} ${best.name}, net ${'+' + this.fmtMoney(best.net)}.\n` + lines.join('\n');
-      const proposal = this.attachProposalImpact({
-        id: 'crash' + Date.now(), status: 'pending', summary: text, kind: 'add_duration_days', chips: [],
-        edits: [{ activityId: best.actId, activityName: best.name, field: 'duration', before: best.dur, after: best.dur - best.cut }],
-        matches: [{ label: best.actId, count: 1, ids: [best.actId] }],
-        scenarioName: `Crash ${best.actId} ${best.cut}d`, editCount: 1,
-      });
-      return { text, matches: proposal.matches, proposal };
-    }
-    if (q.type === 'compress_to') {
-      const c = Agent.compressionCandidates(p, q, this.baseline || sched);
-      if (!c.target) return { text: 'I need a clear milestone/activity to pull in (use #).', chips: q.chips };
-      const targetLabel = c.target.id + ' ' + c.target.name;
-      const lines = (c.edits || []).map(e => compressReduceLine(e.activityId, e.before, e.after));
-      const text = compressIntro(targetLabel) + (lines.length ? '\n' + lines.join('\n') : '\nNo upstream durations available to cut.');
-      const proposal = c.edits.length ? this.attachProposalImpact({
-        id: 'cmp' + Date.now(), status: 'pending', summary: text, kind: 'set_duration', edits: c.edits, chips: q.chips,
-        matches: [{ label: (q.targetText || c.target.name).toLowerCase(), count: 1 }],
-        scenarioName: `Pull in ${c.target.name} ${c.days}d`, editCount: c.edits.length,
-      }) : null;
-      return { text, chips: q.chips, matches: proposal?.matches, proposal };
-    }
-    return { text: this.agentExamples().map(e => '- ' + e).join('\n'), pre: 'Try examples:' };
-  }
 
   agentExamples() {
     if (this.state.datasetKey === 'construction') {
