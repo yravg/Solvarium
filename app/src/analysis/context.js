@@ -2,6 +2,38 @@
 // Plain JS (no JSX) so node test scripts can import it directly.
 import { RIVERSIDE } from './demo/riverside.js';
 import { parityFor } from './parity/api.js';
+import { DEMO_INPUTS, inputsFor } from './reports/demoInputs.js';
+import { loadDemoInputs } from './reports/demoStore.js';
+
+// T-22-10 / T-22-03: the demo inputs every analysis screen reads (ctx.demoInputs).
+// Demo: the rows stored on the open version in the Projects store, else the seeded generator.
+// Real project: empty inputs marked "set in project setup". Any failure gives { state: 'error', reason };
+// the Shell then shows "Demo inputs could not be generated" with Retry instead of a half-filled screen.
+// Mock failure for demos and browser checks: ?demoInputs=fail fails until Retry is clicked once.
+const MOCK_FAIL = typeof location !== 'undefined' && /[?&]demoInputs=fail\b/.test(location.search || '');
+let lastInputs = null; // { key, val }: one entry, so each render does not re-read the store
+// A store version holds demo.* rows only on the construction demo (saveDemoInputs refuses others), so an open
+// Riverside clone reads its own stored rows while a real project stays empty.
+export function demoInputsState({ isDemo, store, retry = 0, load }) {
+  const cid = (store && store.openCutoffId) || null;
+  const key = isDemo + '|' + cid + '|' + retry, rows = store ? store.rows : null; // a store reload re-reads
+  if (!load && lastInputs && lastInputs.key === key && lastInputs.rows === rows) return lastInputs.val;
+  let val;
+  try {
+    const stored = !load && cid && store.api && store.api.loadRecords ? loadDemoInputs(store.api, cid) : null;
+    if (!isDemo && !stored) val = { state: 'real', inputs: inputsFor(null) };
+    else {
+      if (MOCK_FAIL && !retry) throw new Error('seed file demo-inputs.json did not load (mock failure)');
+      const inputs = load ? load() : stored || DEMO_INPUTS();
+      if (!inputs || !(inputs.revisions || []).length) throw new Error('the seed produced no revisions');
+      val = { state: 'ok', inputs, stored: !!stored };
+    }
+  } catch (e) {
+    val = { state: 'error', reason: String((e && e.message) || e) };
+  }
+  if (!load) lastInputs = { key, rows, val };
+  return val;
+}
 
 // Main tabs and their sub-tab strips, in the order the artboards draw them (design note s3).
 // `area` = the folder under views/analysis/ whose index.js registers the sub-tab's component.
@@ -56,6 +88,7 @@ export function subOf(tab, subState) {
  *   demo                      RIVERSIDE demo dataset (design note s4)
  *   isDemo                    true when the open project is the Riverside · 30 demo → render from `demo`
  *   meta                      { name, rev, dataDate, source } of what is on screen (demo or real)
+ *   demoInputs                { state: 'ok'|'real'|'error', inputs, stored, reason } F41 inputs; retryDemoInputs() reloads
  *   source                    { kind, name, xer } of the open imported file, xer = the XER text (null otherwise)
  *   parity                    { state: 'passed'|'failed'|'rejected'|'loop'|'unknown', mismatches, rev, reason } → strip badge
  *   an                        per-area state bag: an[area] (survives tab switches, not reloads)
@@ -80,12 +113,14 @@ export function subOf(tab, subState) {
  *   d.byCode   Map(code → row) · d.finish (ms) · d.net / d.res for the raw analysis CPM
  * Cached per project and source text; the demo returns source 'demo' and no rows (screens use ctx.demo).
  */
-export function makeAnalysisContext({ tab, subState, go, v, E, project, cpm, plan, startDate, datasetKey, realMeta, source, an, setAn, toast, store, showInGantt, pushUpdate, selection, select, refAgent, proposeEdits }) {
+export function makeAnalysisContext({ tab, subState, go, v, E, project, cpm, plan, startDate, datasetKey, realMeta, source, an, setAn, toast, store, showInGantt, pushUpdate, selection, select, refAgent, proposeEdits, loadDemoInputs: loadDemo }) {
   const sub = subOf(tab, subState);
   const isDemo = datasetKey === 'construction' || !project;
   const bags = an || {};
+  const demoInputs = demoInputsState({ isDemo, store, retry: (bags.demoInputs || {}).retry || 0, load: loadDemo });
+  const di = demoInputs.state === 'ok' ? demoInputs.inputs : null;
   const meta = isDemo
-    ? { name: RIVERSIDE.name, rev: RIVERSIDE.rev, dataDate: RIVERSIDE.dataDate, source: RIVERSIDE.source }
+    ? { name: RIVERSIDE.name, rev: di ? di.rev : RIVERSIDE.rev, dataDate: di ? di.dataDate : RIVERSIDE.dataDate, source: RIVERSIDE.source }
     : { name: '—', rev: '—', dataDate: '—', source: '—', ...(realMeta || {}) };
   const pr = bags.parity && bags.parity.result;
   const xp = !isDemo && source && source.xer ? parityFor(source.xer) : null;
@@ -95,7 +130,9 @@ export function makeAnalysisContext({ tab, subState, go, v, E, project, cpm, pla
   return {
     tab, sub: sub ? sub.key : null, area: sub ? sub.area : null, go,
     v, E, project: project || null, cpm: cpm || null, plan: plan || null, startDate,
-    demo: RIVERSIDE, isDemo, meta, source: source || null, parity, an: bags, setAn, toast, store: store || null,
+    demo: RIVERSIDE, isDemo, meta, demoInputs,
+    retryDemoInputs: () => setAn && setAn('demoInputs', p => ({ retry: (p.retry || 0) + 1 })),
+    source: source || null, parity, an: bags, setAn, toast, store: store || null,
     showInGantt: showInGantt || null, pushUpdate: pushUpdate || null,
     selection: selection || null, select: select || null, refAgent: refAgent || null, proposeEdits: proposeEdits || null,
   };
