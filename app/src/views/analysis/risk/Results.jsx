@@ -173,12 +173,12 @@ function Tornado({ title, cap, method, tagCls, tagStyle, head, rows, foot, top, 
   const color = method === 'SSI' ? '#14332C' : '#D9482B';
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }} data-testid={'tornado-' + method}>
-      <div className="hd"><span className="lbl">{title}</span><span className="cap">{cap}</span><div style={{ flexGrow: 1 }} />
+      <div className="hd" style={{ flex: 'none', minWidth: 0, flexWrap: 'wrap', rowGap: 4 }}><span className="lbl" style={{ flex: 'none', whiteSpace: 'nowrap' }}>{title}</span><span className="cap" style={{ flex: 'none', whiteSpace: 'nowrap' }}>{cap}</span><div style={{ flexGrow: 1 }} />
         {switcher}
         {onTop ? <button type="button" className="btn cream ghost sm" style={{ height: 20, padding: '0 4px' }} onClick={onTop} title={tr('risk.top_n')}>{tr('risk.top', { top })}</button> : null}
         {onTop ? <button type="button" className="btn cream ghost sm" style={{ height: 20, padding: '0 4px' }} onClick={() => download(`tornado-${method}.svg`, tornadoSvg(title, method, rows.map(r => ({ ...r, color }))), 'image/svg+xml')}>⤓ SVG</button> : null}
         {onTop ? <button type="button" className="btn cream ghost sm" style={{ height: 20, padding: '0 4px' }} onClick={() => downloadPng(`tornado-${method}.png`, tornadoSvg(title, method, rows.map(r => ({ ...r, color }))))}>⤓ PNG</button> : null}
-        <span className={'tag sm ' + (tagCls || '')} style={tagStyle}>{tr('risk.ranked_by', { method })}</span></div>
+        <span className={'tag sm ' + (tagCls || '')} style={{ flex: 'none', whiteSpace: 'nowrap', ...tagStyle }}>{tr('risk.ranked_by', { method })}</span></div>
       <div style={{ padding: '6px 14px 2px 14px', display: 'grid', gridTemplateColumns: '170px minmax(0, 1fr) 36px', gap: '0px 8px' }}><span className="lbl">{head}</span><span className="lbl">{method}</span><span className="lbl" style={{ textAlign: 'right' }}>{tr('risk.idx')}</span></div>
       <div style={{ padding: '0px 14px', display: 'flex', flexDirection: 'column' }}>
         {rows.length ? rows.map((r, i) => <div key={r.label} className={r.onClick ? 'click' : ''} onClick={r.onClick} style={{ display: 'grid', gridTemplateColumns: '170px minmax(0, 1fr) 36px', gap: 8, alignItems: 'center', height: 31, borderBottom: i < rows.length - 1 ? '1px solid #EFE6D4' : 0 }}>
