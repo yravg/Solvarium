@@ -14,8 +14,9 @@ export function parityState(parity, applicable = true) {
   return { key: 'none', color: '#8A8264', text: tr('nav.parity_not_checked') };
 }
 
-export default function ParityBadge({ parity, applicable = true, onClick, testid = 'parity-state' }) {
+export default function ParityBadge({ parity, applicable = true, onClick, testid = 'parity-state', label }) {
   const p = parityState(parity, applicable);
+  if (label) p.text = label; // header wording (T-18-12): 'P6 parity: passed' / 'Parity not passed'
   const title = parity && parity.reason ? parity.reason : undefined;
   const body = <><span style={{ display: 'inline-block', width: 7, height: 7, borderRadius: 4, background: p.color, marginRight: 5 }} />{p.text}</>;
   const style = { display: 'inline-flex', alignItems: 'center', fontSize: 11, color: p.color, whiteSpace: 'nowrap', background: 'none', border: 0, padding: 0, font: 'inherit', cursor: onClick ? 'pointer' : 'default' };

@@ -315,6 +315,11 @@ const withDates = (spec, net, res, tweak = {}) => ({
   const off = runParity(xer(withDates(base, n0, r0, { C: { late_start_date: '2024-10-16 14:00' } })));
   ok(off.state === 'failed' && off.mismatches === 1 && off.cmp.mismatches[0].field === 'LS' && off.cmp.mismatches[0].deltaUnits === -60, 'one late start moved by 1 h: 1 mismatch, Δ −60 min');
   ok(typeof optionInPlay(off.net, off.cmp.mismatches[0]) === 'string', 'the mismatch names an option in play');
+  const offX = xer(withDates(base, n0, r0, { C: { late_start_date: '2024-10-16 14:00' } }));
+  const { parityWhy } = await import('../src/state/settings.js');
+  const why = parityWhy(runParity(offX), offX);
+  ok(why.lines.join('|') === 'Late start differs from P6 by 1 h on 1 activities' && why.acts.map(a => a.code).join() === 'C', 'T-18-12: "Parity not passed" lists the reason per field and names the activities');
+  ok(parityWhy({ state: 'rejected', reason: 'Exported without scheduling' }, null).lines[0] === 'Exported without scheduling', 'T-18-12: a rejected file gives its reason');
   const { parityMarkdown } = await import('../src/analysis/parity/parity.js');
   const pmd = parityMarkdown({ state: off.state, mismatches: off.mismatches, dataDate: null, finish: null, rows: [{ id: 'C', name: 'C', cal: 'Std', es: 0, ef: 0, ls: 0, lf: 0, tfh: 1.5, tfwd: 0.2, p6: '4/5' }],
     mism: [{ id: 'C', name: 'C', field: 'LS', p6: 'a', ours: 'b', delta: '−1h', cal: 'Std', option: 'x' }] }, { name: 'P1', rev: 'rev 2' });

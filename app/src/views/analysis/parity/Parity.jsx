@@ -94,7 +94,7 @@ export default function Parity({ ctx }) {
   const bag = ctx.an.parity || {};
   const units = { ...DEFAULT_UNITS, ...(bag.units || {}) };
   const unit = RESOLUTIONS[units.resolution] || 60000;
-  const [display, setDisplay] = useState(bag.display || units.display);
+  const display = bag.display || units.display; // shared with the header units switch (T-18-12)
   const [floatSel, setFloatSel] = useState(null);
   const [floatCopy, setFloatCopy] = useState(null);
   const [run, setRun] = useState(0);
@@ -126,7 +126,7 @@ export default function Parity({ ctx }) {
   };
   const exp = () => { if (demo) return ctx.toast(tr('parity.demo_project_open_a_p6_file_to_export')); download('parity-' + String(m.name || 'project').replace(/\W+/g, '-') + '.csv', csv(real, m)); };
   const expMd = () => { if (demo) return ctx.toast(tr('parity.demo_project_open_a_p6_file_to_export')); download('parity-' + String(m.name || 'project').replace(/\W+/g, '-') + '.md', parityMarkdown(real, m, display), 'text/markdown'); };
-  const setDisp = (d) => { setDisplay(d); ctx.setAn('parity', { display: d }); };
+  const setDisp = (d) => ctx.setAn('parity', { display: d });
   const dt = (t) => fmtDate(t, display);
 
   if (!demo && real.empty) {
