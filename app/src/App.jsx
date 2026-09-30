@@ -71,27 +71,13 @@ import { guardUpload, sizeProblem } from './io/uploadGuard.js';
 import { tr, getLocale, onLocale } from './i18n/index.js';
 import { fmtDay, monthShort, dayMonth, fmtNum, parseNum } from './i18n/format.js';
 import { dataCrashError as crashError } from './crash/validate.js';
-const contractError = (a, dur) => !a.contract ? '' : dur > 0 ? tr('data.contract_not_milestone')
-  : !/^\d{4}-\d{2}-\d{2}$/.test(a.contractDate || '') || isNaN(Date.parse(a.contractDate + 'T00:00:00Z')) ? tr('data.contract_date_required') : '';
 import { spiderToProject, projectToSpiderJSON, projectToSpiderTabText } from './io/spider.js';
 import { readGanttWorkbook, ganttToProject, taskSheetToProject, projectToGanttWorkbook } from './io/xlsxGantt.js';
 import * as fflate from 'fflate';
 import { offlineIndexHtml } from './io/offlineHtml.js';
 import { parsePredText, describeLinks } from './util/preds.js';
 import { fmtDayP6, pickNextAction } from './util/shell.js';
-
-// Style-string builder used throughout: the prototype computed dynamic styles
-// as CSS strings; views convert them with sx().
-const S = (o) => Object.entries(o).map(([k, v]) => k.replace(/[A-Z]/g, m => '-' + m.toLowerCase()) + ':' + v).join(';');
-
-const TW_DEFAULTS = { rule: 'LST', searchEffort: 'standard', saIterations: null, saSamples: null, seed: 12, showDependencyLinks: true };
-
-// Scenarios and the updates feed survive reloads on this machine. A failed
-// read or a full quota falls back to memory only.
-const lsRead = (key, fallback) => { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; } };
-const lsWrite = (key, val) => { try { localStorage.setItem(key, JSON.stringify(val)); } catch { /* quota / private mode */ } };
-const UPDATES_KEY = 'airl.updates.v1';
-const readUpdates = () => lsRead(UPDATES_KEY, []).map(u => ({ ...u, when: new Date(u.when) }));
+import { S, TW_DEFAULTS, lsRead, lsWrite, UPDATES_KEY, readUpdates, contractError } from './state/shared.js';
 
 export default class App extends React.Component {
   state = {

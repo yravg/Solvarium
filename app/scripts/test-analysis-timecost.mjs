@@ -1,4 +1,5 @@
 // Time–Cost area: F42 setup/costs, F20 crash engine, F21/F22/F23 screens, F44 acceleration + XER write-back.
+import { appSource } from './appSource.mjs';
 import { build } from 'esbuild';
 import { mkdtempSync, writeFileSync, rmSync } from 'fs';
 import { join, dirname } from 'path';
@@ -390,7 +391,7 @@ console.log('F21 crash outside the tab (main Gantt, KPI strip, header)');
   ok(sc.name === 'S' && sc.saved === 0, 'the newer of applied steps and an opened scenario wins');
   ok(shiftDay(3, '2024-07-17', '2024-07-15') === 5 && shiftDay(null, 'x', 'y') === null, 'playback day moves onto the main Gantt grid');
   const { readFileSync } = await import('fs');
-  const app = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../src/App.jsx'), 'utf8');
+  const app = appSource();
   ok(/key: 'crash'/.test(app) && /outline:1\.5px dashed #D9482B/.test(app) && /crashScenRows\(\)/.test(app) && /playChip/.test(app) && /syncPlayClock/.test(app), 'App wires the crash KPI, crashed bars, crash scenarios, header playback and clock');
 }
 

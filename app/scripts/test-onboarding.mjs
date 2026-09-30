@@ -1,6 +1,7 @@
 // Onboarding checklist (T-15-04, T-15-05): steps stored per user, ticked by app events, demo fallback,
 // skip and restart, the panel render, and the App.jsx wiring of the four events.
 // Usage: npm run test:onboarding
+import { appSource } from './appSource.mjs';
 import { build } from 'esbuild';
 import { mkdtempSync, rmSync, readFileSync } from 'fs';
 import { join } from 'path';
@@ -61,7 +62,7 @@ try {
 
 console.log('events wired in App.jsx (T-15-05) and strings');
 {
-  const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  const app = appSource();
   const body = (name) => { const i = app.indexOf('\n  ' + name + '('); return i < 0 ? '' : app.slice(i, app.indexOf('\n  }', i)); };
   ok(/tickOnboarding\('level'/.test(body('runLevel')), 'levelling ticks "level"');
   ok(/tickOnboarding\('optimize'/.test(body('runOptimize')), 'optimizing ticks "optimize"');

@@ -1,4 +1,5 @@
 // Analysis shell: every sub-tab in AREAS resolves to a registry component that renders with the demo context.
+import { appSource } from './appSource.mjs';
 import { build } from 'esbuild';
 import { mkdtempSync, writeFileSync, rmSync } from 'fs';
 import { join, dirname } from 'path';
@@ -63,7 +64,7 @@ console.log('show in Gantt');
   c.showInGantt(['A1', 'A2'], 'rev 1 → rev 2');
   ok(calls.length === 1 && calls[0][0].length === 2 && calls[0][1] === 'rev 1 → rev 2', 'ctx.showInGantt passes ids and label through');
   const { readFileSync } = await import('fs');
-  const app = readFileSync(join(here, '../src/App.jsx'), 'utf8'), gt = readFileSync(join(here, '../src/views/GanttTab.jsx'), 'utf8');
+  const app = appSource(), gt = readFileSync(join(here, '../src/views/GanttTab.jsx'), 'utf8');
   ok(/showInGantt: this\.showInGantt/.test(app) && /gtActs = focusIds \? p\.activities\.filter/.test(app), 'App wires showInGantt and filters the activity rows');
   ok(/gantt-focus-chip/.test(gt) && /gtFocus\.onClear/.test(gt), 'Gantt shows a clear-filter chip');
   ok(/from: ANALYSIS_TABS\.includes\(s\.tab\)/.test(app) && /gantt-back-chip/.test(gt) && /from\.sub === 'quality' \? 'DCMA'/.test(app), "Gantt drill-down from an analysis screen shows a 'Back to DCMA' return chip");
