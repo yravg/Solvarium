@@ -467,7 +467,7 @@ const p = E.buildConstruction();
   const fs = await import('node:fs');
   const appSrc = appSource();
   check('App answers crash_advice with a duration proposal', /q\.type === 'crash_advice'/.test(appSrc) && /Agent\.crashAdvice\(/.test(appSrc));
-  check('App blocks chat switching while a reply is pending', /agentSessionNew = \(\) => !this\.state\.agent\.busy/.test(appSrc) && /agentSessionOpen = \(id\) => \{\s*if \(this\.state\.agent\.busy\) return;/.test(appSrc));
+  check('App blocks chat switching while a reply is pending', /agentSessionNew(?: = \(\) => |\(\) \{ return \()!this\.state\.agent\.busy/.test(appSrc) && /agentSessionOpen(?: = \(id\) =>|\(id\)) \{\s*if \(this\.state\.agent\.busy\) return;/.test(appSrc));
   check('App persists updates feed and scenarios', /lsWrite\(UPDATES_KEY/.test(appSrc) && /this\.saveScenarios\(\)/.test(appSrc) && /this\.scenarios = this\.loadScenarios\(\)/.test(appSrc));
 }
 
