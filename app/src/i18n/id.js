@@ -2854,4 +2854,11 @@ export default {
   'agenttab.try_examples_2': 'COBA CONTOH',
   'agenttab.updates': 'PEMBARUAN',
   'agenttab.you': 'Anda',
+  'projects.downgraded_caption': "Paket Gratis (sebelumnya Pro) · akun demo setelah turun paket",
+  'projects.readonly_banner': "Paket Anda kini mengizinkan {limit} proyek aktif. {n} lainnya hanya-baca.",
+  'projects.readonly_banner_sub': "Proyek hanya-baca tetap bisa dibuka, dibandingkan, dan diekspor; penyuntingan dan revisi baru dimatikan. Arsipkan satu proyek atau tingkatkan paket untuk menyunting lagi. Tidak ada yang dihapus.",
+  'projects.readonly_why': "Hanya-baca setelah perubahan paket: arsipkan proyek atau tingkatkan paket untuk menyuntingnya",
+  'projects.readonly_note': "melebihi batas sejak 01/11/2024",
+  'projects.import_revision': "Impor revisi",
+  'projects.edit_schedule': "Sunting",
 };
