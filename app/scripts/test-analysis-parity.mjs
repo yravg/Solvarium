@@ -260,6 +260,18 @@ console.log('completed activities out of sequence');
     { code: 'R', h: 16 }, { code: 'A', h: 24, status: 'TK_Active', p6: { act_start_date: '2024-10-07 08:00', remain_drtn_hr_cnt: '16' } },
     { code: 'B', h: 8 }], links: [['R', 'A'], ['A', 'B', 'SS']] }));
   ok(solveTimeCpm(held).ES[code(held, 'B')] === U(2024, 10, 16, 8), 'an SS successor of an in-progress activity waits for its remaining work to start');
+  // the lag left of an SS link counts from the remaining start: A started Fri 11/10, 8 h elapsed to the data date, so the other 8 h of a 16 h lag run from Wed 16/10 08:00
+  const rsLag = networkFromXer(xer({ tasks: [
+    { code: 'R', h: 16 }, { code: 'A', h: 24, status: 'TK_Active', p6: { act_start_date: '2024-10-11 08:00', remain_drtn_hr_cnt: '16' } },
+    { code: 'B', h: 8 }], links: [['R', 'A'], ['A', 'B', 'SS', 16]] }));
+  ok(solveTimeCpm(rsLag).ES[code(rsLag, 'B')] === U(2024, 10, 17, 8), 'the SS lag left after the data date runs from the remaining start of an in-progress predecessor');
+  // the push travels on through completed activities to the first open one
+  const chain = networkFromXer(xer({ tasks: [
+    { code: 'R', h: 16 }, { code: 'A', h: 24, status: 'TK_Active', p6: { act_start_date: '2024-10-07 08:00', remain_drtn_hr_cnt: '16' } },
+    { code: 'C1', h: 8, status: 'TK_Complete', p6: { act_start_date: '2024-10-01 08:00', act_end_date: '2024-10-01 17:00', remain_drtn_hr_cnt: '0' } },
+    { code: 'C2', h: 8, status: 'TK_Complete', p6: { act_start_date: '2024-10-02 08:00', act_end_date: '2024-10-02 17:00', remain_drtn_hr_cnt: '0' } },
+    { code: 'N', h: 8 }], links: [['R', 'A'], ['A', 'C1', 'SS'], ['C1', 'C2'], ['C2', 'N']] }));
+  ok(solveTimeCpm(chain).ES[code(chain, 'N')] === U(2024, 10, 16, 8), 'completed activities pushed by a held in-progress one pass the push on to their open successor');
   // the SS lag already ran from A's actual start: A's late remaining start is B's late start, not B's minus the lag
   const ssl = networkFromXer(xer({ tasks: [
     { code: 'A', h: 24, status: 'TK_Active', p6: { act_start_date: '2024-10-07 08:00', remain_drtn_hr_cnt: '8' } },
