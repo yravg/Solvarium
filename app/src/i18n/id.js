@@ -2091,6 +2091,7 @@ export default {
   'shell.sub_risk_weather': 'Jendela cuaca',
   'shell.sub_timecost_crash': 'Crash',
   'shell.sub_timecost_network': 'Jaringan',
+  'shell.sub_timecost_candidates': 'Kandidat',
   // timecost
   'timecost.acceleration_crash': 'Percepatan · crash ≤ {ACCEL_PCT}%',
   'timecost.accept_plan': 'Terima sebagai versi baru',
@@ -2393,6 +2394,7 @@ export default {
   'timecost.accel_no_gain': 'tidak ada hasil: pemotongan tidak di jalur penentu',
   'timecost.accel_write': 'Tulis jadwal percepatan (logika tetap)',
   'timecost.accel_flag_above': 'Tandai sisa durasi di atas (hari kerja)',
+  'timecost.accel_open_candidates': 'Ubah kandidat ▸',
   'timecost.accel_flag': 'Tanda',
   'timecost.accel_flag_review': 'tinjau',
   'timecost.accel_flag_tip': 'Sisa durasi di atas {n} hari kerja: mungkin placeholder atau masa tunggu. Tidak pernah dipotong otomatis; centang untuk menyertakannya.',
