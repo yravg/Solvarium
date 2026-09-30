@@ -260,7 +260,7 @@ export function solveTimeCpm(net, over = {}) {
       const lc = lagCal(i, s);
       if (l.type === 'FS') fin(c.snapFinish(l.lag ? lc.add(LSx[s], -l.lag, true) : LSx[s]));
       else if (l.type === 'FF') fin(c.snapFinish(l.lag ? lc.add(LF[s], -l.lag, false) : LF[s]));
-      else if (l.type === 'SS') sta(l.lag ? lc.add(LSx[s], -l.lag, true) : LSx[s]);
+      else if (l.type === 'SS') sta(l.lag && t.status !== 'Active' ? lc.add(LSx[s], -l.lag, true) : LSx[s]);
       else sta(lc.add(LF[s], -l.lag, true));
     }
     if (open && o.openCritical) fin(EF[i]);
