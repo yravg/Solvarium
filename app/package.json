@@ -35,6 +35,7 @@
     "test:timelapse": "node scripts/test-timelapse.mjs",
     "test:montecarlo": "node scripts/test-analysis-montecarlo.mjs",
     "test:submittal": "node scripts/test-analysis-submittal.mjs",
+    "test:mc-benchmark": "node scripts/test-analysis-benchmark.mjs",
     "test:portfolio": "node scripts/test-portfolio.mjs",
     "test:risk-correlation": "node scripts/test-analysis-riskcorr.mjs",
     "test:risks": "node scripts/test-analysis-risk.mjs",
