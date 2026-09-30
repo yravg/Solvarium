@@ -3,7 +3,6 @@ import * as Engine from './engine/engine.js';
 import { trendSelfTests } from './analysis/forensics/selftest.js';
 import * as ARCL from './engine/arcl.js';
 import * as Agent from './agent/agent.js';
-import { activeScheme } from './analysis/quality/schemeStore.js';
 import { runHealth, schemeLabel, dcmaSummary, dcmaHealthScore, buildHealthReportMd, healthItemsCsv, buildAssuranceNarrative, floatHistogram } from './agent/dcma.js';
 import { PROVIDER_PRESETS, readModelConfig, activeProvider, providerFor, providerReady, buildGrounding, normalizeArgs, chatHistory, openModelStore, browserStore } from './agent/models.js';
 import { EVAL_CASES, runEval, rulesAnswer } from './agent/evalset.js';
@@ -67,7 +66,7 @@ import { monthShort, dayMonth, fmtNum, parseNum } from './i18n/format.js';
 import { dataCrashError as crashError } from './crash/validate.js';
 import { parsePredText, describeLinks } from './util/preds.js';
 import { fmtDayP6, pickNextAction } from './util/shell.js';
-import { S, TW_DEFAULTS, lsRead, lsWrite, UPDATES_KEY, readUpdates, contractError, DS_LABEL } from './state/shared.js';
+import { S, TW_DEFAULTS, lsWrite, UPDATES_KEY, readUpdates, contractError, DS_LABEL } from './state/shared.js';
 import { mixin } from './state/mixin.js';
 import { ioActions } from './state/io.js';
 import { projectActions } from './state/projects.js';
@@ -75,9 +74,10 @@ import { scheduleActions } from './state/schedule.js';
 import { dataTabActions } from './state/dataTab.js';
 import { dragLabActions } from './state/dragLab.js';
 import { howActions } from './state/how.js';
+import { scenarioActions } from './state/scenarios.js';
 
 export default class App extends React.Component {
-  _mixins = mixin(this, ioActions, projectActions, scheduleActions, dataTabActions, dragLabActions, howActions); // state/*.js method groups, bound per instance like arrow fields
+  _mixins = mixin(this, ioActions, projectActions, scheduleActions, dataTabActions, dragLabActions, howActions, scenarioActions); // state/*.js method groups, bound per instance like arrow fields
   state = {
     ready: false, tab: 'projects', datasetKey: 'construction', objective: 'time',
     sub: {}, an: {}, // analysis areas: remembered sub-tab per main tab, per-area state bags (analysis/context.js)
@@ -225,118 +225,9 @@ export default class App extends React.Component {
 
 
 
-  // ---------- updates feed (append-only, newest first) ----------
-  // A recorded P6 parity result no longer describes the open version once its data changes.
-  parityStale(reason) {
-    const c = this._custom && this._custom.proj;
-    if (!c || !c.cutoffId || !this.projApi) return;
-    try { if (this.projApi.markParityStale(c.cutoffId, reason)) this.projLoad(); } catch { /* version gone */ }
-  }
 
-  pushUpdate(kind, title, detail) {
-    this.setState(s => ({ updates: [{ t: Date.now() + Math.random(), kind, title, detail: detail || '', when: new Date() }, ...s.updates].slice(0, 60) }));
-  }
 
-  // ---------- scenarios (PlanLab-style named forks) ----------
-  // Stored per project + version. Calendars hold typed arrays, so they are
-  // dropped and rebuilt on restore with the same wd5/all7 recipe accept uses.
-  scenarioKey() { const t = this.agentProjectTag(); return 'airl.scenarios.v1:' + t.project + '|' + t.version + '|' + this.project.name; }
-  saveScenarios() {
-    lsWrite(this.scenarioKey(), (this.scenarios || []).slice(-10).map(s => ({
-      ...s, day0: s.day0 ?? s.project.calendars[s.project.defaultCal].day0, project: { ...s.project, calendars: undefined },
-    })));
-  }
-  loadScenarios() { return lsRead(this.scenarioKey(), []); }
-  cloneProject(p) {
-    return {
-      ...p,
-      activities: (p.activities || []).map(a => ({
-        ...a,
-        preds: (a.preds || []).map(x => ({ ...x })),
-        req: { ...(a.req || {}) },
-        codes: a.codes ? [...a.codes] : undefined,
-        crash: a.crash ? { ...a.crash } : null,
-      })),
-      resources: (p.resources || []).map(r => ({ ...r })),
-    };
-  }
-  snapshotChangeBaseline(project, sched) {
-    const byId = {};
-    const crit = this.baseline?.critical || new Set();
-    const tfMap = this.baseline?.TF || {};
-    for (const a of project.activities || []) {
-      byId[a.id] = { dur: a.dur, S: sched.S?.[a.id], F: sched.F?.[a.id], tf: tfMap[a.id] };
-    }
-    return {
-      makespan: sched.makespan,
-      byId,
-      criticalIds: [...crit],
-    };
-  }
-  attachProposalImpact(proposal) {
-    if (!proposal || !this.project || !this.E) return proposal;
-    const unit = this.unit();
-    const impact = Agent.estimateProposalImpact(
-      this.project, proposal, (proj) => this.E.solveCPM(proj), (res) => this.span(res),
-    );
-    if (!impact) return proposal;
-    impact.finishLabel = this.fmtDate(impact.makespanAfter);
-    impact.unit = unit;
-    return { ...proposal, impact };
-  }
-  restoreScenario = (id) => {
-    const sc = (this.scenarios || []).find(s => s.id === id);
-    if (!sc) return;
-    this.project = this.cloneProject(sc.project);
-    if (!this.project.calendars) {
-      const h = this.project.horizon, E = this.E;
-      this.project.calendars = { wd5: E.makeCalendar('wd5', '5-day week', [1, 1, 1, 1, 1, 0, 0], sc.day0, h), all7: E.makeCalendar('all7', '24/7', [1, 1, 1, 1, 1, 1, 1], sc.day0, h) };
-    }
-    this.baseline = this.E.solveCPM(this.project);
-    this.order = (sc.order || []).slice();
-    this.orderRule = sc.orderRule || 'LST';
-    this.leveled = null; this.levelEvents = null; this._opt = null; this._dragCache = {}; this._critCache = null;
-    this.changeBaseline = sc.changeBaseline || null;
-    this.activeScenarioId = id;
-    this.stopLoop();
-    this.setState(s => ({
-      display: 'cpm',
-      anim: { ...s.anim, phase: 'idle', playing: false, cursor: 0 },
-      editRev: s.editRev + 1, selection: null, draft: null, draftErrors: [],
-      convRev: s.convRev + 1, scenRev: (s.scenRev || 0) + 1, lastMove: null,
-      dragLab: { ...s.dragLab, zeroed: null, results: {} },
-    }));
-    this.parityStale('scenario restored');
-    this.pushUpdate('accepted', 'Scenario restored · ' + sc.name, this.project.activities.length + ' activities · CPM ' + this.span(this.baseline) + this.unit());
-  };
-  setChangeBaselineNow = () => {
-    if (!this.project || !this.baseline) return;
-    this.changeBaseline = this.snapshotChangeBaseline(this.project, this.curSchedule());
-    this.setState(s => ({ scenRev: (s.scenRev || 0) + 1 }));
-    this.pushUpdate('data', 'Change baseline set', 'Gantt Change column vs current schedule');
-  };
 
-  // ---------- schedule health = the active metric set (T-24-09, T-26-11) ----------
-  activeScheme() {
-    const st = this.state, c = this._custom;
-    return activeScheme({ an: st.an, isDemo: st.datasetKey === 'construction' || !this.project, project: this.project,
-      store: c && c.proj ? { openId: c.proj.id } : null, meta: { name: c && c.proj ? '' : st.datasetKey === 'custom' && c ? '⬆ ' + String(st.customName || 'imported').replace(/.[^.]*$/, '').slice(0, 12) + ' · ' + (st.customKind || 'SM') : DS_LABEL[st.datasetKey] || st.datasetKey } }); // = switchLabel, the Metrics view's attach key
-  }
-  runDcmaChecks = () => {
-    if (!this.state.ready) return;
-    const blocked = loopBlock(this.project);
-    if (blocked) {
-      this.setState({ dcma: null, dcmaBlocked: true });
-      this.pushUpdate('dcma', 'DCMA checks blocked', blocked.text);
-      return { blocked };
-    }
-    const scheme = this.activeScheme(), label = schemeLabel(scheme);
-    const findings = runHealth(this.project, this.baseline, scheme);
-    const c = dcmaSummary(findings);
-    this.setState({ dcma: findings, dcmaScheme: label, dcmaBlocked: false });
-    this.pushUpdate('dcma', 'Health checks run · ' + label, `${c.pass} pass · ${c.warn} warn · ${c.fail} fail`);
-    return { findings, c, label };
-  };
 
   // ---------- scheduling agent (chat → deterministic proposals → replan) ----------
   agentPush(msg) {
