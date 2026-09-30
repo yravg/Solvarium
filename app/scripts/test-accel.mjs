@@ -4,7 +4,7 @@ import { crashModel, optionsFor } from '../src/analysis/timecost/crash.js';
 import { priceProject, applyTemplate, emptyInputs } from '../src/analysis/timecost/costs.js';
 import { DEMO, demoInputs } from '../src/analysis/timecost/demo.js';
 import { parseXER, xerToProject, projectToXER, diffProjects } from '../src/io/xer.js';
-import { accelCandidates, seedPicks, rulePicks, cutsAtStep, leastCostCuts, priceCuts, crashSideTable, patchXER, accXerName, accelPlan, planCuts, ACCEL_MEMO_TYPE } from '../src/analysis/timecost/accel.js';
+import { accelCandidates, seedPicks, rulePicks, cutsAtStep, leastCostCuts, priceCuts, crashSideTable, patchXER, accXerName, accelPlan, planCuts, ACCEL_MEMO_TYPE, stepSizes, snapPicks, editorCuts, accelSequence, changeLog, withRowOptions, noteLine } from '../src/analysis/timecost/accel.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -132,6 +132,40 @@ console.log('patchXER: shorter remaining duration + activity note, nothing else'
   ok(legacy.text.length < out.text.length && !/SchedMate acceleration/.test(legacy.text) && legacy.check.ok, 'without a revision no note is written (legacy call)');
   const crlf = patchXER(x.replace(/\n/g, '\r\n'), cuts, { rev: 'ACC01' });
   ok(crlf.check.ok && !/[^\r]\n/.test(crlf.text), 'CRLF files keep CRLF line endings after the notes are added');
+}
+
+console.log('Candidates board: step sizes, sequence, change log, row edits');
+{
+  const p = mk([['S', 0, []], ['A', 4, ['S']], ['C', 5, ['A']], ['P', 12, ['S']], ['E', 0, ['C', 'P']]]);
+  const opt = (act, daysSaved, perDay) => ({ optionId: act, act, mode: 'LINEAR', daysSaved, totalCost: daysSaved * perDay });
+  const inp = { money: { indirectRateWeek: 7 }, indirectEndMilestone: 'E', crashLimitPct: 40, activities: {}, crashOptions: [opt('A', 2, 2), opt('C', 1, 0.5), { ...opt('P', 3, 9), measure: 'Night shift', label: 'Night shift' }] };
+  const m = crashModel(p, inp, { normalDirect: 100, coverage: 'full' });
+  ok(stepSizes(null, 5, '1').join() === '1,2,3,4,5' && stepSizes(null, 5, '2').join() === '2,4' && stepSizes(null, 3, 'discrete').join() === '3', 'step sizes: every day, every second day, a lone cap without options');
+  ok(stepSizes([{ cap: 1 }, { cap: 2 }, { cap: 3 }], 4, 'discrete').join() === '1,3', 'discrete steps are the cumulative option caps within the row cap');
+  const rows = [{ id: 'A', cap: 2, rem: 4 }, { id: 'C', cap: 2, rem: 5 }];
+  const sn = snapPicks(rows, { A: { on: true, cut: '3' }, C: { on: true, cut: '1' } }, { step: '2' });
+  ok(sn.A.on && sn.A.cut === '2' && !sn.C.on && sn.C.cut === '', 'snapping to a 2 wd step lowers 3 to 2 and unticks a 1 wd cut with no size left');
+  ok(editorCuts(rows, { A: { on: true, cut: '1' } }, { step: '2' }).errors.A === 'step' && !editorCuts(rows, { A: { on: true, cut: '2' } }, { step: '2' }).errors.A, 'a cut off the step grid is refused (error step), one on it passes');
+  const cal = p.calendars.D7, base = m.measure({}, false);
+  const free = accelSequence(m, [{ id: 'A', cap: 2 }, { id: 'C', cap: 2 }], { step: '1' });
+  ok(free.stop === 'lock' && free.steps.length === 0 && free.locked.length === 2, 'a parallel 12 d path holds the finish: cuts on A and C gain nothing, both are locked, no step is taken');
+  const seq = accelSequence(m, [{ id: 'A', cap: 2 }, { id: 'C', cap: 2 }, { id: 'P', cap: 3 }], { step: '1' });
+  ok(seq.steps.length > 0 && seq.steps[0].id === 'P' && seq.steps.every(x => x.gain > 0) && seq.to < seq.from, 'only the costed activity that gains time is used, in order of cost per day gained');
+  const tgt = accelSequence(m, [{ id: 'P', cap: 3 }], { step: '1', target: base.end - 2, cal });
+  ok(tgt.stop === 'target' && tgt.steps.length === 2, 'the sequence stops as soon as the target date is met (2 of 3 steps)');
+  const noTgt = accelSequence(m, [{ id: 'P', cap: 3 }], { step: '1' });
+  ok(noTgt.stop !== 'target' && noTgt.steps.length === 3, 'without a target it runs to the caps');
+  const byId = new Map([['P', { id: 'P', measure: 'Night shift' }]]);
+  const cl = changeLog([{ id: 'P', rem: 12, take: 2 }, { id: 'A', rem: 4, take: 0 }], m.options, byId);
+  ok(cl.length === 1 && cl[0].oldRem === 12 && cl[0].newRem === 10 && cl[0].cost === 18 && cl[0].measure === 'Night shift', 'change log lists only cut rows: remaining before and after, price, measure');
+  ok(noteLine('ACC01', { measure: 'Night shift', cost: 18, oldRem: 12, newRem: 10 }) === 'SchedMate ACC01 | measure: Night shift | cost: 18 | remaining duration 12 wd to 10 wd', 'the note preview has the exact note format');
+  const P = DEMO.project, dm = crashModel(P, demoInputs(), { normalDirect: null, coverage: 'none' }), dc = planCuts(accelPlan(P, dm.step(dm.step(dm.start())).cuts));
+  const one = Object.keys(dc)[0], o2 = patchXER(projectToXER(P, solveCPM(P), { start: DEMO.day0 }), dc, { rev: 'ACC01', notes: { [one]: { measure: 'Night shift', cost: 18 } } });
+  ok(o2.log.length > 0 && parseXER(o2.text).tables.TASKMEMO.rows.some(r => r.task_memo.includes(noteLine('ACC01', o2.log.find(x => x.id === one)))), 'the preview note equals the note patchXER writes into the XER');
+  const e0 = withRowOptions(inp, { A: { days: '1', cost: '3' } }), a0 = e0.crashOptions.find(o => o.act === 'A');
+  ok(a0.daysSaved === 1 && a0.totalCost === 3 && e0.crashOptions.length === 3 && inp.crashOptions[0].daysSaved === 2, 'a row edit changes its own option and leaves the setup input untouched');
+  const e1 = withRowOptions(inp, { Z: { measure: 'Overtime', days: '2', cost: '', mode: 'STEP', risk: 'permit' } }), z = e1.crashOptions.find(o => o.act === 'Z');
+  ok(z && z.measure === 'Overtime' && z.daysSaved === 2 && z.totalCost == null && z.mode === 'STEP' && z.risk === 'permit', 'a row without an option starts one; a blank cost stays unpriced, not free');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
