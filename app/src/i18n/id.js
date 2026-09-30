@@ -2861,4 +2861,10 @@ export default {
   'projects.readonly_note': "melebihi batas sejak 01/11/2024",
   'projects.import_revision': "Impor revisi",
   'projects.edit_schedule': "Sunting",
+  'projects.refusal_pick': "Pilih proyek yang akan diarsipkan",
+  'projects.refusal_archive_retry': "Arsipkan dan coba lagi",
+  'projects.refusal_no_archives': "Jatah arsip minggu ini habis; arsip dibuka lagi {v0}. Tingkatkan paket untuk mengimpor sekarang.",
+  'projects.refusal_imported': "terimpor",
+  'projects.refusal_retried_demo': "{name} diarsipkan. Jadwal diimpor ke slot yang kosong (demo).",
+  'projects.refusal_archived_import_again': "{name} diarsipkan. Impor file lagi untuk memakai slot yang kosong.",
 };
