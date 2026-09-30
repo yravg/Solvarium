@@ -18,10 +18,13 @@ export const DEFAULT_LOCALE = 'en';
 export const REVIEWED = ['en', 'id'];
 export const isDraft = code => !REVIEWED.includes(code);
 export const STORAGE_KEY = 'schedmate_locale';
-// en and id are bundled; the other ten load on demand through LOADERS (code → () => import('./xx.js'))
-// as their tables land. Until then those locales show English per key.
+// en and id are bundled; the other ten load on demand through LOADERS (code → () => import('./xx.js')).
+// T-17-05: the ten are machine drafts of the chrome (header, tabs, main screens); a key they lack shows in English.
 export const TABLES = { en, id };
-export const LOADERS = {};
+export const LOADERS = {
+  'zh-CN': () => import('./zh-CN.js'), ja: () => import('./ja.js'), hi: () => import('./hi.js'), es: () => import('./es.js'), ar: () => import('./ar.js'),
+  fr: () => import('./fr.js'), bn: () => import('./bn.js'), pt: () => import('./pt.js'), ru: () => import('./ru.js'), ur: () => import('./ur.js'),
+};
 const failed = {};
 
 export function localeFromNavigator(langs) {
