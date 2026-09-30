@@ -417,7 +417,7 @@ SECTIONS.contract = async function (pg, ok) {
     const E = await import('/src/engine/engine.js');
     const { writeRegister } = await import('/src/analysis/forensics/eot.js');
     const s = createStore({ E, fetchText: async () => '' });
-    writeRegister(s, s.session().cutoff_id, { milestones: [{ id: 'M010', name: 'Handover', act: 'J32', contract: '2024-09-02', ld: 'whole works', claims: [{ ev: 'EV-01', claimed: 12, awarded: null, notice: 'N-001', noticeDays: 5, limitDays: 28, status: '' }] }] });
+    writeRegister(s, s.session().cutoff_id, { calendar: { week: [true, true, true, true, true, false, false], off: [], on: [] }, milestones: [{ id: 'M010', name: 'Handover', act: 'J32', contract: '2024-09-02', ld: 'whole works', claims: [{ ev: 'EV-01', claimed: 12, awarded: null, notice: 'N-001', noticeDays: 5, limitDays: 28, status: '' }] }] });
   });
   await pg.reload(); await pg.waitForSelector('.gtop');
   fx = await eotPanel(pg);
@@ -427,7 +427,7 @@ SECTIONS.contract = async function (pg, ok) {
   await pg.fill('input[aria-label="EoT awarded"]', '10');
   await untilReg(pg, '"awarded":10');
   const r1 = await row();
-  ok(r1 !== r0 && /16\/09/.test(r1), 'an award of 10 moves the current contract date 10 working days, to 16/09/2024: ' + r1);
+  ok(r1 !== r0 && /16\/09/.test(r1), 'an award of 10 moves the current contract date 10 working days on its own Mon-Fri calendar, to 16/09/2024: ' + r1);
   const reg = await regOf(pg);
   ok(/N-001/.test(reg) && /"limitDays":28/.test(reg), 'the register keeps the notice reference and time-bar limit');
   // Level and a DCMA run change no register value

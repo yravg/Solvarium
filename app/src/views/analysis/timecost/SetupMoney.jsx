@@ -127,7 +127,7 @@ export default function SetupMoney({ ctx, left = null }) {
           if (base.demo) { edit(d => { d.contract = demoInputs().contract; return d; }); setNote(tr('timecost.imported_m040_m050_m060_eot_4_wd')); return; }
           const F = (cpm && cpm.F) || {}, fin = Object.keys(F).reduce((a, k) => (a == null || F[k] > F[a] ? k : a), null);
           let rows = [];
-          try { rows = contractRowsFromRegister(loadRegister(projectKey(ctx)), fin); } catch { /* unreadable register: same as empty */ }
+          try { rows = contractRowsFromRegister(loadRegister(projectKey(ctx), ctx.project, ctx.startDate), fin); } catch { /* unreadable register: same as empty */ }
           if (rows.length) setPreview(contractImportPreview(draft.contract, rows));
           else ctx.toast && ctx.toast(tr('timecost.the_contract_register_has_no_rows_yet'));
         }} data-testid="tc-import-register">{tr('timecost.import_from_contract_register')}</button>

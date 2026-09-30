@@ -52,6 +52,7 @@ export default {
   'forensics.totals_awarded': 'EoT awarded {n} wd',
   'forensics.totals_pending': '{n} pending award',
   'forensics.totals_excluded': '{n} excluded (time-barred or non-compliant)',
+  'forensics.totals_calendar': 'Working days: {name} calendar, {n} holidays',
   'forensics.current_contract_date_title': 'Original contract date; the arrow shows the current contract date (original plus awarded EoT)',
   'forensics.v_id_required': '{field}: enter a milestone ID.',
   'forensics.v_id_duplicate': '{field}: another milestone already uses this ID.',
