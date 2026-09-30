@@ -260,6 +260,12 @@ console.log('completed activities out of sequence');
     { code: 'R', h: 16 }, { code: 'A', h: 24, status: 'TK_Active', p6: { act_start_date: '2024-10-07 08:00', remain_drtn_hr_cnt: '16' } },
     { code: 'B', h: 8 }], links: [['R', 'A'], ['A', 'B', 'SS']] }));
   ok(solveTimeCpm(held).ES[code(held, 'B')] === U(2024, 10, 16, 8), 'an SS successor of an in-progress activity waits for its remaining work to start');
+  // the SS lag already ran from A's actual start: A's late remaining start is B's late start, not B's minus the lag
+  const ssl = networkFromXer(xer({ tasks: [
+    { code: 'A', h: 24, status: 'TK_Active', p6: { act_start_date: '2024-10-07 08:00', remain_drtn_hr_cnt: '8' } },
+    { code: 'B', h: 40 }], links: [['A', 'B', 'SS', 8]] }));
+  const rl = solveTimeCpm(ssl);
+  ok(rl.LS[code(ssl, 'A')] === U(2024, 10, 14, 8) && rl.LF[code(ssl, 'A')] === U(2024, 10, 14, 17) && rl.TF[code(ssl, 'A')] === 0, 'an in-progress predecessor of an SS link has its late start at the late start of its successor (lag already elapsed)');
   // a finish milestone held only by the data date sits at Mon 08:00, not at the previous Fri 17:00
   const fm = networkFromXer(xer({ tasks: [
     { code: 'C', h: 8, status: 'TK_Complete', p6: { act_start_date: '2024-10-07 08:00', act_end_date: '2024-10-07 17:00', remain_drtn_hr_cnt: '0' } },
