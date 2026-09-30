@@ -7,10 +7,12 @@ import { dirname, join } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 // usage: node build-singlefile.mjs [out.html] [built dir, default dist]
-const assets = join(process.argv[3] || join(root, 'dist'), 'assets');
+const built = process.argv[3] || join(root, 'dist'), assets = join(built, 'assets');
 const files = readdirSync(assets);
-const jsFile = files.find(f => f.endsWith('.js'));
-const cssFile = files.find(f => f.endsWith('.css'));
+// the entry named by index.html, not the first .js: locale tables and workers are chunks of their own
+const index = readFileSync(join(built, 'index.html'), 'utf8');
+const jsFile = (index.match(/src="\/?assets\/([^"]+\.js)"/) || [])[1];
+const cssFile = (index.match(/href="\/?assets\/([^"]+\.css)"/) || [])[1] || files.find(f => f.endsWith('.css'));
 if (!jsFile || !cssFile) throw new Error('dist/assets incomplete — run `npm run build` first');
 
 // `</script` inside JS strings must not close the inline tag
