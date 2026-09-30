@@ -207,14 +207,19 @@ export function trace(project, meta, F, sim, id) {
 // ---------- exports ----------
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const demoMark = (st) => (st.demo ? ' · ' + DEMO_TAG : '');
-const footerHtml = (st) => `<footer>${esc(st.rev)} · DD ${esc(st.dataDate)} · parity ${esc(st.parity)} · ${esc(st.version)} · generated ${esc(st.generated)}${demoMark(st)}</footer>`;
-// PDF-ready page: A4 margins, repeated table heads, rows kept whole; the source block (manifest.js) opens page one.
+const footerText = (st) => `${st.rev} · DD ${st.dataDate} · parity ${st.parity} · ${st.version} · generated ${st.generated}${st.demo ? ' · ' + DEMO_TAG : ''}`;
+const footerHtml = (st) => `<footer>${esc(footerText(st))}</footer>`;
+const cssStr = (s) => '"' + String(s ?? '').replace(/[\\"]/g, '\\$&').replace(/[<\n]/g, c => (c === '<' ? '\\3C ' : '\\A ')) + '"';
+// A table whose first row is all headers gets a thead so the head repeats on every printed page.
+const withHeads = (html) => html.replace(/<table>(<tr>(?:<th>[^<]*<\/th>)+<\/tr>)/g, '<table><thead>$1</thead>');
+// PDF-ready page (print to PDF): A4 margins, repeated table heads, rows kept whole, the revision / data date / parity line and
+// "Page n of m" in the page margin on every page; the source block (manifest.js) opens page one.
 const page = (title, body, st, recipient, block) => `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>
-@page{size:A4;margin:16mm 14mm 20mm}body{font:13px/1.55 system-ui,sans-serif;color:#16261F;max-width:760px;margin:24px auto;padding:0 16px}h1{font-size:20px}h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#14332C;margin:18px 0 4px;break-after:avoid}
+@page{size:A4;margin:16mm 14mm 20mm;@bottom-left{content:${cssStr(footerText(st))};font:8px monospace;color:#5C6B60;width:78%;text-align:left}@bottom-right{content:"Page " counter(page) " of " counter(pages);font:8px monospace;color:#5C6B60;width:22%;text-align:right}}body{font:13px/1.55 system-ui,sans-serif;color:#16261F;max-width:760px;margin:24px auto;padding:0 16px}h1{font-size:20px}h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#14332C;margin:18px 0 4px;break-after:avoid}p{orphans:3;widows:3}h1,h2{break-inside:avoid}
 .cite{font:10px monospace;border:1px solid #D8CDB8;border-radius:4px;padding:0 5px;margin-left:4px;color:#5C6B60;white-space:nowrap}table{border-collapse:collapse;width:100%;font-size:12px}td,th{border-bottom:1px solid #EAE0CC;padding:3px 6px;text-align:left;vertical-align:top}
 thead{display:table-header-group}tr{break-inside:avoid}table.source{width:auto;margin:0 0 14px;font:11px monospace;background:#F6F0E2}table.source th{color:#5C6B60;font-weight:500;padding-right:14px}
-.pass{color:#2F6B4F}.warn{color:#9A6A12}.fail{color:#B4451F}footer{margin-top:24px;border-top:2px solid #14332C;padding-top:6px;font:10px monospace;color:#5C6B60}@media print{body{margin:0;max-width:none}footer{position:fixed;bottom:0;left:0;right:0}}</style></head><body>
-${recipient ? `<p style="color:#8A8264">For: ${esc(recipient)}</p>` : ''}${block ? sourceHtml(block) : ''}${body}${footerHtml(st)}</body></html>`;
+.pass{color:#2F6B4F}.warn{color:#9A6A12}.fail{color:#B4451F}footer{margin-top:24px;border-top:2px solid #14332C;padding-top:6px;font:10px monospace;color:#5C6B60}@media print{body{margin:0;max-width:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}footer{display:none}}</style></head><body>
+${recipient ? `<p style="color:#8A8264">For: ${esc(recipient)}</p>` : ''}${block ? sourceHtml(block) : ''}${withHeads(body)}${footerHtml(st)}</body></html>`;
 const table = (head, rows) => `<table><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 
 export function execHtml(nar, rows, st, recipient, block) {
