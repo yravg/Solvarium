@@ -71,15 +71,28 @@ function ParityBanner({ ctx }) {
   );
 }
 
+// T-22-03: the demo inputs failed to generate. The analysis screen shows this row (PortfolioBoard "Could not read"
+// row) instead of a half-filled screen; the schedule itself still opens. Retry re-runs the generator.
+function DemoInputsError({ ctx }) {
+  return (
+    <div role="alert" data-testid="demo-inputs-error" style={{ display: 'flex', alignItems: 'center', gap: 10, margin: 14, padding: '10px 14px', borderRadius: 6, background: '#FBEDE8' }}>
+      <span className="tag bad"><span className="dot" />{tr('shell.demo_inputs_failed')}</span>
+      <span style={{ fontSize: 11, color: '#8A8264', flexGrow: 1, minWidth: 0 }}>{ctx.demoInputs.reason}</span>
+      <button type="button" className="btn ghost sm" data-testid="demo-inputs-retry" onClick={ctx.retryDemoInputs}>{tr('projects.retry')}</button>
+    </div>
+  );
+}
+
 // Analysis tab body. `home` renders instead of a registry entry for Projects → Projects (the existing home).
 export default function AnalysisShell({ ctx, home }) {
   useLocale(); // re-render every screen when the language changes
   const Comp = componentFor(AREAS[ctx.tab].subs.find(x => x.key === ctx.sub));
+  const failed = ctx.demoInputs && ctx.demoInputs.state === 'error' && ANALYSIS_TABS.includes(ctx.tab);
   return (
     <div className="an">
       <SubStrip ctx={ctx} Comp={Comp} />
       <ParityBanner ctx={ctx} />
-      <div className="an-body">{Comp ? <Comp ctx={ctx} /> : home || null}</div>
+      <div className="an-body">{failed ? <DemoInputsError ctx={ctx} /> : Comp ? <Comp ctx={ctx} /> : home || null}</div>
     </div>
   );
 }
