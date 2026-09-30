@@ -158,6 +158,17 @@ export const SECTIONS = {
     ok(await ganttSnap(pg) === gantt0, 'export leaves the Gantt unchanged');
     const rt = await pg.evaluate(async (text) => { const m = await import('/src/io/xer.js'); const r = m.roundTrip(text); return { ok: r.ok, counts: r.counts, mismatches: r.mismatches }; }, xer);
     ok(rt.ok && rt.counts.activities > 0, 'round-trip check: ' + rt.counts.activities + ' activities, zero differences ' + JSON.stringify(rt.mismatches));
+    // same dialog, P6 XML: name switches to .xml, round trip reads it back with zero differences, file is APIBusinessObjects
+    await pg.click('[data-testid="export-toggle"]'); await pg.click('[data-testid="export-xer"]');
+    await pg.selectOption('[data-testid="xer-export-format"]', 'xml');
+    await pg.waitForFunction(() => /\.xml$/.test((document.querySelector('[data-testid="xer-export-name"]') || {}).innerText || ''));
+    await pg.click('[data-testid="xer-roundtrip-run"]');
+    ok(await pg.locator('[data-testid="roundtrip-ok"]').waitFor({ timeout: 5000 }).then(() => true, () => false), 'P6 XML: round-trip check in the dialog reads zero differences');
+    const dx = pg.waitForEvent('download');
+    await pg.click('[data-testid="xer-export-go"]:not([disabled])');
+    const xml = await readDownload(await dx);
+    const good = /<APIBusinessObjects/.test(xml) && /<Activity>/.test(xml);
+    ok(good, 'version exported as P6 XML');
     await pg.setInputFiles('[data-testid="import-input"]', file);
     await pg.click('[data-testid="import-preview-confirm"]');
     await pg.waitForSelector('[data-testid="import-panel"]', { timeout: 60000 });
