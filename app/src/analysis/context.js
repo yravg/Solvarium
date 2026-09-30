@@ -57,7 +57,7 @@ export const AREAS = {
     s('inputs', 'Inputs', 'risk'), s('register', 'Register', 'risk'), s('results', 'Results', 'risk'), s('paths', 'Paths', 'risk'),
     s('exposure', 'Exposure', 'risk'), s('costrisk', 'Cost risk', 'risk'), s('scenarios', 'Scenarios', 'risk'), s('weather', 'Weather windows', 'risk'), s('benchmark', 'Benchmark', 'risk'),
   ] },
-  timecost: { label: 'Time–Cost', subs: [s('crash', 'Crash', 'timecost'), s('network', 'Network', 'timecost')] },
+  timecost: { label: 'Time–Cost', subs: [s('crash', 'Crash', 'timecost'), s('candidates', 'Candidates', 'timecost'), s('network', 'Network', 'timecost')] },
   reports: { label: 'Reports', subs: [
     s('reports', 'Reports', 'reports'), s('monthly', 'Monthly', 'forensics'), s('trace', 'Trace', 'reports'), s('agent', 'Agent', 'reports'),
   ] },

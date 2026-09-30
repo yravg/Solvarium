@@ -13,7 +13,7 @@ import { rowsCsv, download } from '../../../analysis/forensics/xlsx.js';
 // Time–Cost · Crash (TimeCost.dc.html): KPI cards, total cost vs duration curve, step log, manual cut, acceleration
 // and the logic network preview. F20 engine, F21 screen, F44 acceleration box.
 const LOG = '22px 54px minmax(0, 1fr) 36px 44px 48px 58px';
-const CUT = '52px minmax(0, 1fr) 48px 54px 44px 44px 50px 50px 150px 110px';
+const CUT = '52px minmax(0, 1fr) 48px 54px 66px 30px 50px 50px 150px 110px';
 const tagSm = { height: 18, padding: '0 7px', fontSize: 9.5, letterSpacing: '.04em' };
 const mini = { height: 18, width: 20, padding: 0, justifyContent: 'center' };
 
@@ -103,13 +103,13 @@ export default function Crash({ ctx }) {
           <span className="d">{tr('timecost.per_week', { v0: indirectSet ? (placeholder ? tr('timecost.demo_value') : 'entered') + ' · ' + k(mo.inputs.money.indirectRateWeek / 7, 2) + '/cd' : tr('timecost.set_in_project_setup') })}</span>
         </div>
         <div style={{ flexGrow: 1 }} />
-        <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-end', gap: 6, position: 'relative' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-end', gap: 6, position: 'relative', flex: 'none' }}>
           <div style={{ display: 'flex', gap: 6 }}>
             {model.label !== 'optimal' && <span className={'tag ' + (model.label === 'best found' ? '' : 'bad')} style={tagSm} data-testid="tc-label"><span className="dot" />{model.label}</span>}
             {placeholder && <span className="tag warn" style={tagSm}><span className="dot" />{tr('timecost.placeholder_rate_every_cost_below')}</span>}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span className="mono" style={{ width: 270, fontSize: 9, lineHeight: 1.3, color: '#8A8264', textAlign: 'right' }}>{tr('timecost.set_in_project_setup_by_the_planner')}</span>
+            <span className="mono" style={{ width: 170, fontSize: 9, lineHeight: 1.3, color: '#8A8264', textAlign: 'right' }}>{tr('timecost.set_in_project_setup_by_the_planner')}</span>
             {scenarios.length > 0 && <button className="btn sm" type="button" onClick={() => setScOpen(o => !o)}>{tr('timecost.scenarios', { length: scenarios.length })}</button>}
             <button className="btn sm" type="button" disabled={now.step === 0 || !!ctx.isDemo || !ctx.proposeEdits} title={ctx.proposeEdits ? tr('timecost.send_to_review_title') : tr('timecost.crash_proposal_unavailable')} onClick={sendReview} data-testid="tc-send-review">{tr('timecost.send_to_review')}</button>
             <button className="btn primary" type="button" onClick={openSave} data-testid="tc-save-scenario">{tr('timecost.save_as_scenario')}</button>
@@ -141,7 +141,7 @@ export default function Crash({ ctx }) {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 520px', gridTemplateRows: '318px minmax(260px, 1fr)', gap: 10, padding: '10px 14px 12px', flexGrow: 1, minHeight: 0 }}>
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
-          <div className="ph"><span className="lbl">{tr('timecost.total_cost_vs_duration')}</span><span className="cap">{view === 'delay' ? tr('timecost.dc_cap') : tr('timecost.direct_indirect_per_step_ld_is_computed')}</span><div style={{ flexGrow: 1 }} />
+          <div className="ph"><span className="lbl">{tr('timecost.total_cost_vs_duration')}</span><span className="cap" title={view === 'delay' ? tr('timecost.dc_cap') : tr('timecost.direct_indirect_per_step_ld_is_computed')} style={{ flex: '1 1 0', minWidth: 0, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{view === 'delay' ? tr('timecost.dc_cap') : tr('timecost.direct_indirect_per_step_ld_is_computed')}</span>
             <div className="seg" data-testid="tc-view">{[['curve', 'dc_curve'], ['delay', 'dc_delay']].map(([v, l]) => <button key={v} type="button" className={'pill' + (view === v ? ' on' : '')} onClick={() => setView(v)} data-testid={'tc-view-' + v}>{tr('timecost.' + l)}</button>)}</div>
             <button className="btn ink sm" type="button" disabled={!!cur.stop} onClick={() => push([full[1]].filter(Boolean))} data-testid="tc-step">{tr('timecost.crash_one_step')}</button>
             <button className="btn ink sm" type="button" disabled={!lc || lc.step <= now.step} onClick={toLeast} data-testid="tc-least">{tr('timecost.to_least_cost')}</button>
@@ -269,7 +269,7 @@ function Curve({ applied, projected, lc, ld, now, fin, mo, main, defCal }) {
         {ldWd != null && ldWd >= lo && ldWd <= hi && <><line x1={x(ldWd)} y1={H0} x2={x(ldWd)} y2={H1} stroke="#D9482B" strokeWidth="1.2"><title>{tr('timecost.tip_ld_line', { d: main.ldDate, wd: ldWd }) + (ldRefOf(mo.inputs, 'whole') ? ' · ' + ldRefOf(mo.inputs, 'whole') : '')}</title></line><text x={x(ldWd) + 5} y={16} fontSize="9" fill="#B23A20" fontWeight="600">{tr('timecost.ld_date_register', { v0: main.ldDate.slice(8, 10), v1: main.ldDate.slice(5, 7) })}</text></>}
         {cWd != null && cWd >= lo && cWd <= hi && cWd !== ldWd && <><line x1={x(cWd)} y1={H0} x2={x(cWd)} y2={H1} stroke="#B23A20" strokeDasharray="1 3"><title>{tr('timecost.tip_contract_line', { d: main.contractDate, wd: cWd })}</title></line><text x={x(cWd) + 5} y={16} fontSize="9" fill="#B23A20">{tr('timecost.contract', { v0: main.contractDate.slice(8, 10), v1: main.contractDate.slice(5, 7) })}</text></>}
         {showLd && <g data-testid="tc-ld-avoided"><polyline points={projected.map(r => x(r.wd).toFixed(2) + ',' + y(net(r)).toFixed(2)).join(' ')} fill="none" stroke="#2F6B4F" strokeWidth="1.4" strokeDasharray="2 3" />
-          <text x={x(ld.wd) + 6} y={y(net(ld)) + 12} fontSize="9" fill="#2F6B4F">{tr('timecost.net_of_ld_avoided', { v0: k(saved(ld)) })}</text></g>}
+          <text x={x(ld.wd) + 6} y={Math.min(y(net(ld)) + 12, H1 - 20)} fontSize="9" fill="#2F6B4F">{tr('timecost.net_of_ld_avoided', { v0: k(saved(ld)) })}</text></g>}
         <polyline points={pts(applied)} fill="none" stroke="#14332C" strokeWidth="2.2" />
         {proj.length > 1 && <polyline points={pts(proj)} fill="none" stroke="#14332C" strokeWidth="1.6" strokeDasharray="6 4" />}
         <g fill="#14332C">{applied.map(r => <circle key={r.step} cx={x(r.wd)} cy={y(val(r))} r="4">{tip(r)}</circle>)}</g>
