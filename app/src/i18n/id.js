@@ -2419,6 +2419,7 @@ export default {
   'agent.preset_trace': "Telusuri aktivitas",
   'agent.preset_crash': "Crash biaya terendah",
   'agent.preset_cleanse': "Bersihkan jadwal",
+  'agent.preset_openends': "Perbaiki ujung terbuka",
   'agent.preset_uncertainty': "Template ketidakpastian",
   'agent.preset_fragnet': "Sisipkan fragnet",
   'agent.preset_progress': "Catat progres",
