@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { RiskStyle, riskState, currentResult, fmtFinish, dayIndex, dayDate, pctS, download, setupMoney, setupInputs, Rate, num } from './common.jsx';
-import { ldExposure, ldRefOf } from '../../../analysis/timecost/costs.js';
-import { SetInSetup } from '../timecost/SetupMoney.jsx';
+import { addWd, contractCalendar } from '../../../analysis/forensics/eot.js';
+import { ldExposure, ldRefOf, ldMissingParts, LD_REF_FIELDS, wholeKey } from '../../../analysis/timecost/costs.js';
 import { riskCaption } from './Results.jsx';
 import { RegisterPanel, Heatmap } from './Register.jsx';
-import { ldDays, ldSummary, ldHistogram, LD_BINS, weatherSummary, parseHindcast, exposureExport, ldBasis, ratesStore, checkRate, rateRows, ratesTotalStatus, accelCompare } from '../../../analysis/risk/exposure.js';
+import { ldDays, ldSummary, ldHistogram, LD_BINS, weatherSummary, parseHindcast, exposureExport, ldBasis, ratesStore, rateDraft, checkRate, rateRows, ratesTotalStatus, accelCompare } from '../../../analysis/risk/exposure.js';
 import { baseOf, records } from '../../../analysis/timecost/model.js';
 import { loadAccelPlans } from '../../../analysis/timecost/accel.js';
 import { DEMO_LD, DEMO_STANDBY, DEMO_WEATHER, DEMO_RUN, DEMO_ACCEL } from '../../../analysis/risk/demo.js';
@@ -19,10 +19,15 @@ const wCol = w => (w >= 0.65 ? '#F3E5C3' : w >= 0.5 ? '#F2CBBE' : '#E7A08C');
 export function exposureFile(ctx, res, c) {
   const m = moneyOf(ctx, res);
   const capDays = c.capDays != null ? c.capDays : m.ldRate > 0 && m.ldCap != null ? Math.floor(m.ldCap / m.ldRate) : null;
-  const ld = dayIndex(ctx.startDate, c.ldDate);
-  const x = exposureExport(res, ld, capDays, m, { project: ctx.meta.name, rev: ctx.meta.rev, seed: res.seed, iterations: res.iterations, ldDate: fmtFinish(ctx.startDate, ld + 1, 'd', true), ldRef: ldRefOf(setupInputs(ctx), 'whole'), ldDrafts: setupInputs(ctx).ldDrafts, fmt: t => fmtFinish(ctx.startDate, t, 'd', true) });
+  const ld = ldDayOf(ctx, c.ldDate, 'whole');
+  const x = exposureExport(res, ld, capDays, m, { project: ctx.meta.name, rev: ctx.meta.rev, seed: res.seed, iterations: res.iterations, ldDate: fmtFinish(ctx.startDate, ld + 1, 'd', true), ldRef: ldRefOf(setupInputs(ctx), 'whole'), ldDrafts: draftsOf(ctx), fmt: t => fmtFinish(ctx.startDate, t, 'd', true) });
   return x && { md: x.md, csv: x.csv };
 }
+
+// Day index of the day LD starts: the LD date plus the start-day offset of Project setup (working days; 0 = the next working day). key 'whole' = the whole-works row.
+const ldDayOf = (ctx, iso, key) => { const inp = setupInputs(ctx), n = ((inp.ldStart || {})[key === 'whole' ? wholeKey(inp) : key]) | 0; return dayIndex(ctx.startDate, n > 0 && iso ? addWd(iso, n, contractCalendar(ctx.project, ctx.startDate)) : iso); };
+// LD rates left out as drafts: those in Project setup and those in the Rates table.
+export const draftsOf = ctx => [...(setupInputs(ctx).ldDrafts || []), ...rateStoreFor(ctx).rates().filter(rateDraft).map(r => ({ id: r.id, missing: ldMissingParts(r.ref) }))];
 
 function Basis({ ctx, st, res, onEdit }) {
   const c = st.contract;
@@ -90,19 +95,19 @@ function LdPanel({ ctx, st, res }) {
   } else if (res && c && c.ldDate) {
     const sec = (c.sections || [])[0];
     const secK = sec ? Math.max(0, res.tracked.indexOf(sec.act || res.tracked[1])) : null;
-    const W = ldSummary(ldDays(res, 0, dayIndex(ctx.startDate, c.ldDate)), capDays);
-    const S = sec && sec.ldDate && secK != null ? ldSummary(ldDays(res, secK, dayIndex(ctx.startDate, sec.ldDate)), null) : null;
-    const days = ldDays(res, whole || !S ? 0 : secK, dayIndex(ctx.startDate, whole || !S ? c.ldDate : sec.ldDate));
+    const W = ldSummary(ldDays(res, 0, ldDayOf(ctx, c.ldDate, 'whole')), capDays);
+    const S = sec && sec.ldDate && secK != null ? ldSummary(ldDays(res, secK, ldDayOf(ctx, sec.ldDate, sec.act)), null) : null;
+    const days = ldDays(res, whole || !S ? 0 : secK, whole || !S ? ldDayOf(ctx, c.ldDate, 'whole') : ldDayOf(ctx, sec.ldDate, sec.act));
     hist = ldHistogram(days);
     const Q = whole || !S ? W : S;
     const binOf = d => (d === 0 ? 0 : Math.min(7, Math.ceil(d / 2)));
     markers = { [binOf(Q.p50)]: 'P50', [binOf(Q.p80)]: 'P80', [binOf(Q.p90)]: 'P90' };
     const f = x => (S ? x : '—');
-    rows = [['LD date', S ? fmtFinish(ctx.startDate, dayIndex(ctx.startDate, sec.ldDate) + 1, 'd') : '—', fmtFinish(ctx.startDate, dayIndex(ctx.startDate, c.ldDate) + 1, 'd')],
+    rows = [['LD date', S ? fmtFinish(ctx.startDate, ldDayOf(ctx, sec.ldDate, sec.act) + 1, 'd') : '—', fmtFinish(ctx.startDate, ldDayOf(ctx, c.ldDate, 'whole') + 1, 'd')],
       ['P50', f(S && (S.p50 ? S.p50 : '0 d · none')), W.p50 || '0 d · none'], ['P80', f(S && (S.p80 || '0 d · none')), W.p80 || '0 d · none'], ['P90', f(S && (S.p90 || '0 d · none')), W.p90 || '0 d · none']];
     pLd = [S ? pctS(S.pLd) : '—', pctS(W.pLd)];
     capLine = W.cap ? `${W.p90} of ${W.cap} LD-days · ${pctS(W.capUse)}` : tr('risk.no_cap_entered'); capBar = W.capUse || 0; capHits = W.capHits;
-    note = `LD-days past ${fmtFinish(ctx.startDate, dayIndex(ctx.startDate, whole || !S ? c.ldDate : sec.ldDate) + 1, 'd')} · ${pctS(Q.none)} of iterations owe none`;
+    note = `LD-days past ${fmtFinish(ctx.startDate, (whole || !S ? ldDayOf(ctx, c.ldDate, 'whole') : ldDayOf(ctx, sec.ldDate, sec.act)) + 1, 'd')} · ${pctS(Q.none)} of iterations owe none`;
   }
   const max = hist ? Math.max(1, ...hist) : 1;
   const n = res ? res.iterations : DEMO_RUN.iterations;
@@ -141,7 +146,7 @@ function LdPanel({ ctx, st, res }) {
           </div>
         </div>
         <div style={{ flexGrow: 1 }} />
-        {(setupInputs(ctx).ldDrafts || []).length > 0 && <div className="mono" data-testid="risk-ld-drafts" style={{ padding: '4px 14px 0', fontSize: 9.5, color: '#B4451F' }}>{tr('risk.ld_drafts_left_out', { ids: setupInputs(ctx).ldDrafts.map(x => x.id).join(', ') })}</div>}
+        {draftsOf(ctx).length > 0 && <div className="mono" data-testid="risk-ld-drafts" style={{ padding: '4px 14px 0', fontSize: 9.5, color: '#B4451F' }}>{tr('risk.ld_drafts_left_out', { ids: draftsOf(ctx).map(x => x.id).join(', ') })}</div>}
         {basis.length > 0 && <div className="mono" data-testid="risk-ld-refs" style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 14px', padding: '4px 14px 0', fontSize: 9.5, color: '#5C6B60' }}><span className="lbl">{tr('risk.ld_basis_label')}</span>
           {basis.map(b => <span key={b.id} data-testid={'risk-ld-ref-' + b.id}>{b.id} · {b.ref || <span style={{ color: '#B23A20' }}>{tr('risk.ld_no_ref')}</span>}</span>)}</div>}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 14px 10px 14px' }}>{rated ? null : <span className="tag warn sm"><span className="dot" />{tr('risk.placeholder_rate')}</span>}<span style={{ fontSize: 10, color: '#5C6B60', lineHeight: 1.35 }}>{tr('risk.ld_dates_come_from_the_register_rates')}</span></div>
@@ -162,7 +167,7 @@ function rateStoreFor(ctx) {
   if (!s) {
     s = ratesStore(memStore(), null); MEM_RATES.set(base.projectId, s);
     if (base.demo) {
-      const m = setupMoney(ctx), put = (type, target, value) => value != null && s.saveRate({ type, target, value, currency: 'k' });
+      const m = setupMoney(ctx), refs = setupInputs(ctx).ldRefs || {}, put = (type, target, value) => value != null && s.saveRate({ type, target, value, currency: 'k', ref: type === 'dayRate' ? null : refs[target] });
       put('ldRate', 'M060', m.ldRate); put('ldCap', 'M060', m.ldCap); put('dayRate', 'vessel', m.vesselDayRate);
       Object.entries(m.sectional || {}).forEach(([k, v]) => put('ldRate', k, v));
       s.confirm('ldRate:M060', 'Demo planner', '2026-09-01');
@@ -174,7 +179,7 @@ function rateStoreFor(ctx) {
 // else Project setup money; a rate counts as confirmed only when its rate record is confirmed.
 function moneyOf(ctx, res) {
   const m = setupMoney(ctx), whole = ctx.isDemo ? 'M060' : res ? res.tracked[0] : null;
-  const rows = rateStoreFor(ctx).rates(), get = id => rows.find(r => r.id === id) || null;
+  const rows = rateStoreFor(ctx).rates().filter(r => !rateDraft(r)), get = id => rows.find(r => r.id === id) || null;
   const pick = (id, fb) => { const r = id && get(id); return r ? [r.value, !!r.confirmed] : [fb ?? null, false]; };
   const [ldRate, cR] = pick(whole && 'ldRate:' + whole, m.ldRate), [ldCap, cC] = pick(whole && 'ldCap:' + whole, m.ldCap);
   const [vesselDayRate, cD] = pick('dayRate:vessel', m.vesselDayRate);
@@ -195,19 +200,20 @@ function RatesTable({ ctx, st, res }) {
   const rows = rateRows(rates, targets), total = ratesTotalStatus(rows);
   const edit = (id, patch) => setDraft({ ...draft, [id]: { ...draft[id], ...patch } });
   const save = r => {
-    const d = draft[r.id], out = store.saveRate({ type: r.type, target: r.target, value: d.value ?? r.rate?.value, currency: d.currency ?? r.rate?.currency ?? '' });
+    const d = draft[r.id], out = store.saveRate({ type: r.type, target: r.target, value: d.value ?? r.rate?.value, currency: d.currency ?? r.rate?.currency ?? '', ref: { ...(r.rate && r.rate.ref), ...d.ref } });
     if (out.error) { ctx.toast(rateErr(out.error)); return; }
     const { [r.id]: _, ...rest } = draft; setDraft(rest); bump(x => x + 1);
   };
   const badge = r => (r.status === 'confirmed' ? <span className="tag ok sm" data-status="confirmed"><span className="dot" />{tr('risk.rate_confirmed', { at: r.rate.confirmed.at, by: r.rate.confirmed.by })}</span>
+    : r.status === 'draft' ? <span className="tag fl sm" data-status="draft"><span className="dot" />{tr('risk.rate_draft', { parts: ldMissingParts(r.rate.ref).map(f => tr('timecost.ld_col_' + f)).join(', ') })}</span>
     : r.status === 'placeholder' ? <span className="tag warn sm" data-status="placeholder"><span className="dot" />{tr('risk.rate_placeholder')}</span>
       : <span className="tag sm" data-status="none" style={{ color: '#8A8264' }}>{tr('risk.rate_none')}</span>);
   const cols = '120px 70px 110px 70px minmax(0, 1fr) minmax(0, 1.3fr) auto';
-  const basis = ldBasis(setupInputs(ctx));
-  const refCell = r => {
+    const refCell = r => {
     if (r.type === 'dayRate') return '—';
-    const b = basis.find(x => x.id === r.target) || (r.target === targets[0] ? basis.find(x => x.whole) : null);
-    return b && b.ref ? <span data-testid={'rate-ref-' + r.id}>{b.ref}</span> : r.rate ? <SetInSetup ctx={ctx} field="ld" label={tr('risk.ld_no_ref')} /> : '—';
+    if (!r.rate) return '—';
+    const d = draft[r.id], ref = { ...r.rate.ref, ...(d && d.ref) };
+    return <span style={{ display: 'flex', gap: 3 }} data-testid={'rate-ref-' + r.id}>{LD_REF_FIELDS.map(f => <input key={f} className={'cell mono' + (r.status === 'draft' && !(ref[f] || '').trim() ? ' err' : '')} style={{ width: 0, flex: '1 1 0' }} aria-label={tr('timecost.ld_col_' + f) + ' ' + r.target} placeholder={tr('timecost.ld_col_' + f)} value={ref[f] || ''} onChange={e => edit(r.id, { ref: { ...ref, [f]: e.target.value } })} data-testid={'rate-ref-' + f + '-' + r.id} />)}</span>;
   };
   return (
     <div style={{ padding: '8px 14px 0 14px' }}>
@@ -249,7 +255,7 @@ function AccelCompare({ ctx, st, res }) {
   else if (!c || !c.ldDate) why = tr('risk.ld_exposure_refused_no_ld_date_in_the');
   else {
     const m = mo, capDays = c.capDays != null ? c.capDays : m.ldRate > 0 && m.ldCap != null ? Math.floor(m.ldCap / m.ldRate) : null;
-    p80Days = ldSummary(ldDays(res, 0, dayIndex(ctx.startDate, c.ldDate)), capDays).p80;
+    p80Days = ldSummary(ldDays(res, 0, ldDayOf(ctx, c.ldDate, 'whole')), capDays).p80;
     let plans = []; try { plans = base.cid ? loadAccelPlans(records(), base.cid) : []; } catch { /* no store */ }
     options = plans.map(p => ({ name: p.name, saved: p.saved || 0, price: p.price }));
     if (!options.length) why = tr('risk.accel_no_plans');
