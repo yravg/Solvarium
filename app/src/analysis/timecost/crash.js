@@ -139,7 +139,7 @@ export function optionsFor(project, inputs) {
     const key = o.act + '|' + (o.group || o.optionId);
     const slope = o.totalCost / o.daysSaved;
     const prev = explicit[key];
-    if (!prev || slope < prev.slope) explicit[key] = { act: o.act, cap: o.daysSaved, slope, mode: o.mode === 'STEP' ? 'STEP' : 'LINEAR', total: o.totalCost, label: o.label || o.optionId, minRem: o.minRem ?? 1 };
+    if (!prev || slope < prev.slope) explicit[key] = { act: o.act, cap: o.daysSaved, slope, mode: o.mode === 'STEP' ? 'STEP' : 'LINEAR', total: o.totalCost, label: o.label || o.optionId, measure: o.measure || null, risk: o.risk || null, minRem: o.minRem ?? 1 };
   }
   for (const o of Object.values(explicit)) (out[o.act] || (out[o.act] = [])).push(o);
   for (const a of project.activities) {

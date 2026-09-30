@@ -1,31 +1,28 @@
-// Acceleration cut editor (T-42-02): near-critical filter, 20 % cap, row picks and invalid input.
+// Acceleration cut editor (T-42-02, v1.3.3): candidate filter, 20 % cap, row picks and invalid input.
 // Runs under npm run test:analysis.
 import { build } from 'esbuild';
 import { mkdtempSync, writeFileSync, rmSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
-import { solveCPM, wdBetween } from '../src/engine/engine.js';
-import { DEMO } from '../src/analysis/timecost/demo.js';
-import { accelCandidates, editorCuts, seedPicks, accelPlan, ACCEL_PCT, NEAR_CRITICAL_WD } from '../src/analysis/timecost/accel.js';
+import { solveCPM } from '../src/engine/engine.js';
+import { DEMO, demoInputs } from '../src/analysis/timecost/demo.js';
+import { priceProject } from '../src/analysis/timecost/costs.js';
+import { crashModel } from '../src/analysis/timecost/crash.js';
+import { accelCandidates, editorCuts, seedPicks, accelPlan, ACCEL_PCT } from '../src/analysis/timecost/accel.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 const P = DEMO.project, cpm = solveCPM(P), byId = new Map(P.activities.map(a => [a.id, a]));
 
-console.log('T-42-02 near-critical candidates');
-const c5 = accelCandidates(P, cpm, NEAR_CRITICAL_WD);
-ok(c5.length > 0 && c5.every(c => c.tf <= NEAR_CRITICAL_WD), `every row has total float at or below ${NEAR_CRITICAL_WD} wd (${c5.length} rows)`);
+console.log('T-42-02 candidates (v1.3.3: duration drives the end milestone, priced)');
+const inputs = demoInputs(), price = priceProject(P, cpm, inputs, null);
+const model = crashModel(P, inputs, { normalDirect: price.direct, coverage: price.coverage.state });
+const res = accelCandidates(P, cpm, { endId: model.endId, priced: price, inputs }), c5 = res.rows;
+ok(c5.length > 0 && c5.every(c => !c.flag && !c.added), `demo: ${c5.length} candidates, none flagged or added back`);
 ok(c5.every(c => { const a = byId.get(c.id); return a.status !== 'Complete' && a.kind !== 'LOE'; }), 'no complete or level-of-effort activity is listed');
 ok(c5.every(c => c.cap === Math.floor(c.rem * ACCEL_PCT / 100 + 1e-9) && c.cap <= c.rem * 0.2), 'each row caps its cut at 20 % of the remaining duration');
-{
-  const a = byId.get(c5[0].id), cal = P.calendars[a.cal || P.defaultCal];
-  const [x, y] = a.status === 'Active' ? [cpm.EF[a.id], cpm.LF[a.id]] : [cpm.ES[a.id], cpm.LS[a.id]];
-  ok(c5[0].tf === wdBetween(cal, Math.min(x, y), Math.max(x, y)) * (y >= x ? 1 : -1), 'float is counted in working days on the activity calendar');
-}
-ok(c5.every((c, i) => i === 0 || c5[i - 1].tf <= c.tf), 'most critical rows first');
-const c0 = accelCandidates(P, cpm, 0), c99 = accelCandidates(P, cpm, 999);
-ok(c0.length <= c5.length && c5.length <= c99.length && c0.every(c => c.tf <= 0), 'a lower threshold never lists more rows; 0 keeps the critical path only');
-ok(accelCandidates({ ...P, activities: P.activities.map(a => ({ ...a, status: 'Complete' })) }, cpm, 99).length === 0, 'everything complete: no rows');
+ok(c5.every((c, i) => i === 0 || c5[i - 1].rem >= c.rem), 'longest remaining duration first');
+ok(accelCandidates({ ...P, activities: P.activities.map(a => ({ ...a, status: 'Complete' })) }, cpm, { endId: model.endId, priced: price, inputs }).rows.length === 0, 'everything complete: no rows');
 
 console.log('T-42-02 row picks and invalid input');
 const cap = c5.find(c => c.cap >= 1), id = cap.id;
@@ -59,7 +56,7 @@ let h = '';
 try { h = M.renderToString(M.createElement(M.TC.crash, { ctx })).replace(/<!-- -->/g, ''); } catch (e) { h = 'THROW ' + e.stack; }
 console.log('T-42-02 cut editor on the crash screen');
 ok(h.includes('data-testid="tc-cut-editor"') && h.includes('data-testid="tc-cut-threshold"'), 'the acceleration box has the cut editor and its threshold');
-ok((h.match(/data-testid="tc-cut-row"/g) || []).length === c5.length, `one editor row per near-critical activity (${c5.length})`);
+ok((h.match(/data-testid="tc-cut-row"/g) || []).length === c5.length, `one editor row per candidate (${c5.length})`);
 ok(!h.includes('tc-cut-error'), 'no input errors at first');
 
 console.log('T-41-05 empty state, log end and save dialog');
