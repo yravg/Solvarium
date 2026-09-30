@@ -48,6 +48,7 @@
     "test:server-usage": "node --no-warnings scripts/test-server-usage.mjs",
     "test:roles": "node --no-warnings scripts/test-roles.mjs",
     "test:upload-local": "node --no-warnings scripts/test-upload-local.mjs",
+    "test:offline-zip": "node scripts/test-offline-zip.mjs",
     "test:server-ai": "node --no-warnings scripts/test-server-ai.mjs",
     "test:synth-fixtures": "node --no-warnings scripts/test-synth-fixtures.mjs",
     "test:remote-store": "node --no-warnings scripts/test-remote-store.mjs",
