@@ -23,6 +23,8 @@
     "test:logic-gen": "node scripts/test-logic-gen.mjs",
     "test:network": "node scripts/test-network.mjs",
     "test:gantt-parity": "node scripts/test-gantt-parity.mjs",
+    "test:gantt-layers": "node scripts/test-gantt-layers.mjs",
+    "test:e2e-gantt": "node scripts/test-e2e-gantt.mjs",
     "test:revision-diff": "node scripts/test-revision-diff.mjs",
     "test:spider": "node scripts/test-spider.mjs",
     "test:xlsx": "node scripts/test-xlsx.mjs",
