@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import UploadLocal from './UploadLocal.jsx';
 import './projects.css';
 import { CATALOG, isTutorial, isDemoGalleryProject, latestCutoff, fmtDate, ago } from './store.js';
 import ParityBadge from './ParityBadge.jsx';
@@ -195,6 +196,7 @@ export function ProjectsHome({ pv }) {
           </div>
           <div className="projects-actions">
             <button className="dc-btn ghost" onClick={() => pv.setNav(true)} data-testid="projects-nav-open">Projects &amp; documents</button>
+            <UploadLocal />
             <button className="dc-btn ghost" onClick={pv.importClick} title=".xer · P6 / MS Project .xml · Spider .json · .xlsx / .xlsm · PSPLIB .sm">Import</button>
             <button className="dc-btn primary" onClick={() => pv.setNew(true)}>+ New project</button>
           </div>
