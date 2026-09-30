@@ -7,7 +7,7 @@ const BADGE = { XER: '#2F6B4F', SPJ: '#B4451F', XLSX: '#1F6B8A', SM: '#5C6B60' }
 const GUIDE = { SPJ: 'import-spider', XLSX: 'import-excel' };
 
 // Import summary panel — floats top-right after a file import; dismissable, with an optional re-import action.
-export default function ImportPanel({ s, onClose, onAction, onScorecard }) {
+export default function ImportPanel({ s, onClose, onAction, onScorecard, onLogic }) {
   if (!s) return null;
   return (
     <div className="import-panel" data-testid="import-panel">
@@ -34,6 +34,12 @@ export default function ImportPanel({ s, onClose, onAction, onScorecard }) {
       {s.action && onAction ? (
         <div style={{ padding: '4px 14px 2px' }}>
           <button onClick={onAction} data-testid="import-action" title="Re-imports the workbook; edits since import are dropped" style={{ fontFamily: mono, fontSize: 10, padding: '3px 9px', borderRadius: 4, border: '1px solid #6B4A2A', background: 'transparent', color: '#F0C9A0', cursor: 'pointer' }}>{s.action}</button>
+        </div>
+      ) : null}
+      {onLogic ? (
+        <div style={{ padding: '4px 14px 2px' }}>
+          <div style={{ fontSize: 10.5, color: '#F0C9A0', marginBottom: 3 }}>{tr('logic.banner')}</div>
+          <button onClick={onLogic} data-testid="import-logic-repair" style={{ fontFamily: mono, fontSize: 10, padding: '3px 9px', borderRadius: 4, border: '1px solid #6B4A2A', background: '#3A2A1A', color: '#F0C9A0', cursor: 'pointer' }}>{tr('logic.open')}</button>
         </div>
       ) : null}
       {onScorecard ? (
