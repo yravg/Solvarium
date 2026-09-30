@@ -48,6 +48,9 @@ import { makeAnalysisContext, ANALYSIS_TABS, AREAS } from './analysis/context.js
 import { loopBlock, runGuards, guardFindings, guardRows } from './analysis/quality/integrity.js';
 import { DEMO_TAG } from './analysis/reports/demoInputs.js';
 import { chooseStorage } from './projects/remoteStorage.js';
+
+// Built-in dataset labels: the project switcher and the Metrics view's attach key (module level: both methods read it).
+const DS_LABEL = { construction: 'Riverside · 30', j30: 'j30', j120: 'j120', surgery: 'Surgery', mfg: 'Job-shop' };
 import { answerAnalysis, detectAnalysisIntent, ANALYSIS_PRESETS, presetQuestion, analysisLesson, earlierRuns, compareEarlier } from './agent/analysisTools.js';
 import { applyProposals as cleanseApply } from './analysis/quality/cleanse.js';
 import { facts as anFacts, simFacts as anSimFacts } from './analysis/reports/pack.js';
@@ -1348,7 +1351,6 @@ export default class App extends React.Component {
     const importClick = () => this.smFileRef.current && this.smFileRef.current.click();
     const c = this._custom;
     const customLabel = c && c.proj ? '▤ ' + c.proj.code : '⬆ ' + String(st.customName || 'imported').replace(/\.[^.]*$/, '').slice(0, 12) + ' · ' + (st.customKind || 'SM');
-    const DS_LABEL = { construction: 'Riverside · 30', j30: 'j30', j120: 'j120', surgery: 'Surgery', mfg: 'Job-shop' };
     const dsItem = (k, label) => ({ key: k, label, on: st.datasetKey === k, onClick: pick(() => ready && st.datasetKey !== k && this.initDataset(k, false)) });
     const recent = (st.projRows || []).filter(r => !(c && c.proj && c.proj.id === r.id)).slice(0, 5)
       .map(r => ({ key: 'p' + r.id, label: '▤ ' + r.code + ' · ' + r.name, on: false, onClick: pick(() => this.projRequestOpen(r)) }));
