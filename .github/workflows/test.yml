@@ -81,6 +81,18 @@ jobs:
       - name: "e2e: shell UI (test-shell-ui.mjs)"
         if: ${{ !cancelled() }}
         run: node scripts/test-shell-ui.mjs
+      - name: "e2e flow: import (test-e2e-import.mjs)"
+        if: ${{ !cancelled() }}
+        run: node scripts/test-e2e-import.mjs
+      - name: "e2e flow: agent accept (test-e2e-agent.mjs)"
+        if: ${{ !cancelled() }}
+        run: node scripts/test-e2e-agent.mjs
+      - name: "e2e flow: version saving (test-e2e-versions.mjs)"
+        if: ${{ !cancelled() }}
+        run: node scripts/test-e2e-versions.mjs
+      - name: "e2e flow: export (test-e2e-export.mjs)"
+        if: ${{ !cancelled() }}
+        run: node scripts/test-e2e-export.mjs
       - name: "e2e: local store UI (test-store-local-ui.mjs)"
         if: ${{ !cancelled() }}
         run: |
