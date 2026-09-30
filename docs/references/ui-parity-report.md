@@ -1,0 +1,78 @@
+# UI parity report
+
+Differences between the design canvas boards and the app that were not changed in the views. One section per agent; append, do not overwrite.
+
+## crash-options (Time-Cost: Crash, Candidates, Network, Playback, Setup money)
+
+Compared with a Playwright text-node and geometry pass at 1440x900 (boards converted to static HTML) on the Riverside demo.
+Fixed in the views: Crash header row no longer wraps under the KPI cards, chart header no longer takes three lines, the "net of LD avoided" label no longer overprints the least-cost label, the Manual cut "Limit 20%" header is no longer clipped, the acceleration cut editor moved to its own Candidates sub-tab (AccelCandidates) so the step log is visible again, and the Crash screen keeps the compact acceleration strip of the TimeCost board.
+
+### Demo data versus the TimeCost board (not changed)
+| Board element | Board | App demo |
+| --- | --- | --- |
+| Normal finish, cost | 39 wd, 546.5k = 410.0 + 136.5 ind | 39 wd, 546.3k = 410.0 + 136.3 ind |
+| Least cost | 35 wd, 538.3k after step 2 | 34 wd, 541.8k after step 5 |
+| Least duration | 32 wd, 540.1k, 6 steps | 34 wd, 541.8k, 5 steps |
+| Indirect rate | 3.5k per wd | 18.0k per week, priced per calendar day (2.57k/cd) |
+| A1220 / A1240 remaining | 15 wd each | 7 wd / 9 wd |
+| Manual cut candidates | 7 (A1290, A1220, A1250, A1260, A1270, A1240, A1200), multi-day cuts | 5, one-day cuts |
+Why: the Riverside network is shared and pinned by the forensics, risk and timelapse tests, and the crash engine prices indirect cost per calendar day (PRD v1.3.3), not per working day. Changing the demo to the board would move those pins.
+
+### Crash (TimeCost board)
+- KPI row: board shows only the indirect KPI plus the placeholder tag and hint; app adds Send to review and a scenarios button.
+- Chart panel: app adds the Total cost / Delay vs cost toggle and the LD-avoided line; caption is clamped to two lines (full text on hover). Board has none of these.
+- Step log: app adds a .csv button. Board subtitle "CPM to the minute, seconds optional" reads "CPM on the day grid" in the app (no time-unit setting yet).
+- Header (all screens, chrome, not changed here): app shows a "Not applicable" status beside the project pill, a Help link, a language select and the Score pill; the boards have none.
+
+### Candidates (AccelCandidates board)
+- Board: two-column screen with a least-cost toggle, long-duration flag input, Step selector (1 wd, 2 wd, Discrete), chips (selected, excluded by rule, no cost, costs demo value), per-row Measure type select, Days saved and Cost k inputs, Slope and Flag / Reason columns, Excluded by rule and Excluded no cost sections, Sequence, Step options, Change-log preview and Export panels.
+- App: cut editor (tick, cut wd, remaining, new remaining, flag), threshold input, rule and least-cost starts, excluded list with add back, plan summary, XER write, accept and choose. Missing: Step selector (crash steps are always 1 wd), per-row measure/days/cost inputs (these live in Project setup, Crash options), Sequence and Step options panels, change-log preview, export card with parity and source chips.
+
+### Network and Playback (TimeCostNetwork board)
+- App adds a toolbar (WBS bands, Find activity, zoom, Trace, Critical only, SVG, PNG), WBS band labels and a date scale header; board draws only the AON/AOA switch. WBS bands are on by default when the version has WBS.
+- Playback: app adds step arrows and a Cost / Labour-hours toggle and a delta on the totals line.
+
+### GanttScenarioOverlay (Gantt tab, classic content, not changed)
+Not compared: the Gantt tab throws "gtShiftLag is not defined" on load in the current working tree (uncommitted Spider-Gantt edits), so the overlay could not be rendered. Board shows: scenario chip in the header, KPI strip with finish shift, red scenario bar with Constraint softened toggle and Save as scenario / Exit overlay, crash overlay Gantt with cut hatching, lock icon and Selected cut / Finish / Source cards.
+
+### Project setup (Setup board)
+- The board's Projects > Setup page starts with A Time units (resolution, display, calendars); the app page starts with the money and crash-options panels. The Time units and calendar sections are not in the app setup page (Projects tab and setup form, not changed).
+- No board draws the Crash options editor (US-CC02); its style follows the Setup panels and the AccelCandidates Measure / Days / Cost columns.
+
+## ui-shell-reports (Header, KPI strip, analysis Shell, Reports, Agent drawer, all boards)
+
+Method: the 18 live boards were rendered as static HTML at 1440x900 and compared with the running app (Riverside demo, own dev port) using a text-node plus geometry pass and screenshots. The boards are snapshots from different dates, so many differences are features the app gained later; those are listed as "app additions", not regressions.
+
+### Fixed in the views
+- KPI strip: card min-width 140 (content-box, as the board's `.kpi`), value line-height 1.15, side cards min-width 120; card widths now 170/212/170/170/207 like the board.
+- Sub-tab strip: inactive pill colour `#5C6B60` (board), parity badge in the dark header only when the version has a parity result (`parityBadge.applicable`); it showed "Not applicable" on the demo.
+- Header: language select styled as a dark-header control (28 px pill), status text hidden below 1560 px so the button row keeps the board's positions.
+- Analysis screens and Projects: the floating "Agent" button covered the right-hand panels (Reports agent input, Portfolio gate). It is now an inline pill at the right end of the sub-strip (`data-testid="agent-fab"`, same drawer). Classic tabs keep the floating button.
+- Reports: the pack panel now scrolls inside the column with Generate / Build pack / Print preview pinned at the bottom (it overflowed 900 px because of Schedule report, revision and recent exports).
+- Dashboard: middle row height 290 px (was 340) so the critical path and health panels line up with the board.
+- id.js: seven `import.*` keys added (learned export, sheet picker); `test-analysis-i18n` passes.
+
+### App additions (in every screen, not on the boards)
+Help link, language select, Score tag beside the parity tag, engine status text, "Not applicable" / parity states, Level now next-step button on the Overloaded card, Copy / Markdown on the deficiency list, Contract scheme picker, Search / disposition filters on the submittal history, Compare with previous, Send to review, Schedule report (DWTS layout) and Recent exports on Reports, LD rate fields, retention card on Plan & limits, Templates / Build a schedule / Audit log / train chip on the drawer and Agent tab, provider pills.
+
+### Not changed (classic tab content or the Projects tab, or needs a data model)
+| Board | Element | Board | App |
+| --- | --- | --- | --- |
+| Projects, Portfolio, Setup, Limits | Page head | Title "Projects", meta line, buttons Projects & documents / Import / + New project above the strip | Head lives on the Projects sub-tab only; the sub-strip has an extra Portfolio pill. Head buttons are in `app/src/projects/` (not edited). |
+| Setup | A Time units | Resolution (hour / minute / second), default display, calendar table with working hours and breaks | Not present; the page starts with money and crash options (see crash-options section). Needs a time-resolution model. |
+| Limits | Refused-import row | "Archive a project" button | Inline picker with radio choice and "Archive and retry" |
+| Limits | Header text | "7 revisions · 1 baseline" beside title | Shown in the slot card |
+| Portfolio | Row detail | Plain "not run" text, `›` chevron | "No simulation" plus "Run simulation ›" link, detail and history icon buttons, filter box, extra demo rows (Bridge, Office, Plant K error row) |
+| Portfolio | Gate card | Static thresholds | Contract scheme select, hard-stop / fail / warning lists, Search and filter on history |
+| ReportsAgent | Composer | "Ask about P80, quality, trace A1220, crash..." shown as text | Same text as input placeholder |
+| ReportDwts | Layout designer | Three-pane designer (panels, page preview) | Compact Layout box in the pack panel (columns, paper, save); no page preview |
+| DcmaStandards | Standards editor | Results / Standards tabs, per-check defaults vs this project | Different structure (Assurance > Quality); checks are edited in the settings menu |
+| AuditRetention | Settings menu shell | Left nav (Account, Language, Projects & plan, Models, Notifications) with retention and audit log | Retention card lives on Plan & limits; audit log is its own view |
+| Main / Simulate | Priority order rail | 16 rows, no collapse control | 22+ rows and a fold chevron (Rail); drawer sits lower (top 237 vs 152) because the header has two extra rows |
+| Drawer | Proposal card | Accept / Reject in the card header, edit rows visible, source chips, Fork from here | Collapsible card, edit rows behind the chevron, Accept / Reject / Gantt / Scenario footer, Copy / Copy MD / Fork links |
+| Dashboard | Health checks | "DCMA 13-point suite not run yet" | "Schedule health not run yet ... with the active metric set" (scheme-based); "Not applicable" chip |
+| Dashboard | Updates feed | six seeded entries | Only real events (1 on a fresh session) |
+| Models, Validation, Agent, AgentV2 | Whole tab | Older layout | Not compared in detail (classic tabs); Agent has the Task presets rail collapsed control and the ANALYSIS preset group |
+
+### Suite
+See the results at the end of this section (added after the runs).
