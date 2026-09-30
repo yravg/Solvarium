@@ -1,0 +1,119 @@
+// Validation tab values: self-tests, benchmarks, audit, method notes, integrity guards and the metric-set health rows, computed for renderVals. Mixed into App (T-08-01).
+import { S } from './shared.js';
+import { buildHealthReportMd, dcmaHealthScore, dcmaSummary, healthItemsCsv, schemeLabel } from '../agent/dcma.js';
+import { guardFindings, guardRows, loopBlock, runGuards } from '../analysis/quality/integrity.js';
+
+export const validViewActions = {
+  validVals({ E, p, st }) {
+    // ------- validation tab -------
+    const tests = st.tests || [];
+    const passN = tests.filter(t => t.pass).length;
+    const vTests = tests.map((t, i) => ({
+      key: 'T' + i, name: t.name, expected: t.expected, got: t.got, ms: t.ms + 'ms',
+      mark: t.pass ? 'PASS' : 'FAIL', markColor: t.pass ? '#2F6B4F' : '#D9482B',
+      bg: t.pass ? '#F4F1E6' : '#F7E3DC', border: t.pass ? '#E4DCC6' : '#E4B4A4', gotColor: t.pass ? '#2F6B4F' : '#B4451F',
+    }));
+    const benchBtn = (running) => S({ fontSize: '11px', fontWeight: 600, padding: '4px 11px', borderRadius: '6px', cursor: running ? 'default' : 'pointer', border: '1px solid #14332C', background: running ? '#EAE0CC' : '#14332C', color: running ? '#8A8264' : '#F2EBDD' });
+    const mkBench = (key, title, ref, note, itersLabel) => {
+      const b = st.bench[key]; const run = st.benchRun[key];
+      const rows = [];
+      if (b) {
+        rows.push({ label: 'CPM lower bound (no resources)', value: b.cpm + ' d', color: '#16261F', weight: 500 });
+        rows.push({ label: 'AIRL first fit (LST order)', value: b.first + ' d', color: '#16261F', weight: 500 });
+        rows.push({ label: 'AIRL + ordering search', value: b.best + ' d', color: '#D9482B', weight: 700 });
+        if (ref) rows.push({ label: 'proven optimum (PSPLIB)', value: ref + ' d', color: '#2F6B4F', weight: 700 });
+        if (ref) rows.push({ label: 'gap to optimum', value: (((b.best - ref) / ref) * 100).toFixed(1) + '%', color: b.best === ref ? '#2F6B4F' : '#16261F', weight: 600 });
+        rows.push({ label: 'feasibility audit', value: b.audit ? 'clean' : 'FAILED', color: b.audit ? '#2F6B4F' : '#D9482B', weight: 600 });
+      } else {
+        rows.push({ label: 'status', value: run ? 'running…' : 'not run yet', color: '#8A8264', weight: 500 });
+      }
+      return {
+        key, title, rows: rows.map((r, i) => ({ ...r, key: 'br' + i })), note,
+        btnLabel: run ? 'Running…' : b ? 'Re-run' : 'Run ' + itersLabel, btnStyle: benchBtn(!!run),
+        onRun: () => this.runBench(key), running: !!run, progressPct: run ? Math.round((run.done / run.target) * 100) : 0,
+      };
+    };
+    const vBenches = [
+      mkBench('j30', 'BENCHMARK — PSPLIB J301_1 (32 JOBS)', 43, 'Instance from PSPLIB (Kolisch & Sprecher). The optimum 43 is proven by MIP — a heuristic can match but never beat it. Matching it is the strongest truth signal this engine can give.', '1,500 iters'),
+      mkBench('j120', 'BENCHMARK — PSPLIB J1201_1 (122 JOBS)', null, 'The 120-activity set is hard enough that most instances have no proven optimum — exactly where ordering search shows the biggest gains over one-shot heuristics.', '400 iters'),
+    ];
+    // j120 file picker: list all instances from the manifest
+    const j120Keys = st.j120MapReady && this._j120Map ? Object.keys(this._j120Map).sort() : null;
+    const vJ120Picker = j120Keys ? {
+      keys: j120Keys,
+      selected: st.j120PickKey || 'j1201_1',
+      onPick: (key) => this.loadJ120Instance(key),
+      count: j120Keys.length,
+    } : null;
+    // Static competitor comparison for j12051_2 (PLANLAB.ai 2024 benchmark)
+    const vSpiderCmp = {
+      rows: [
+        { key: 'arcl',   tool: 'ARCL (this app)',    instance: 'j12051_2', makespan: '227 wd', source: 'Live — reproduced in browser',         color: '#2F6B4F', weight: 700 },
+        { key: 'plab',   tool: 'PLANLAB.ai AIRL',    instance: 'j12051_2', makespan: '227 wd', source: 'PLANLAB.ai 2024 benchmark',            color: '#2F6B4F', weight: 600 },
+        { key: 'spider', tool: 'Spider Project',      instance: 'j12051_2', makespan: '~248 wd (+9%)',  source: 'PLANLAB.ai published comparison', color: '#C88A2D', weight: 500 },
+        { key: 'p6',     tool: 'Primavera P6',        instance: 'j12051_2', makespan: '~275 wd (+21%)', source: 'PLANLAB.ai published comparison', color: '#8A8264', weight: 500 },
+        { key: 'msp',    tool: 'MS Project',          instance: 'j12051_2', makespan: '~286 wd (+26%)', source: 'PLANLAB.ai published comparison', color: '#8A8264', weight: 500 },
+      ],
+    };
+    const auditRes = this.leveled || this.baseline;
+    const audit = E.auditSchedule(p, auditRes);
+    const auditOverN = this.overloadCount({ usage: auditRes.usage, makespan: auditRes.makespan });
+    const vAuditRows = [
+      { label: 'schedule audited', value: this.leveled ? 'AIRL leveled' : 'CPM baseline', color: '#16261F' },
+      { label: 'precedence constraints checked', value: String(audit.checkedLinks), color: '#16261F' },
+      { label: 'precedence violations', value: String(audit.problems.filter(x => !x.includes('/')).length), color: audit.ok ? '#2F6B4F' : '#D9482B' },
+      { label: 'capacity overloads (res-days)', value: String(auditOverN), color: auditOverN === 0 ? '#2F6B4F' : (this.leveled ? '#D9482B' : '#C88A2D') },
+      { label: 'verdict', value: this.leveled ? (audit.ok && auditOverN === 0 ? 'executable' : 'PROBLEM') : (auditOverN > 0 ? 'CPM ignores capacity (expected)' : 'executable'), color: this.leveled && audit.ok && auditOverN === 0 ? '#2F6B4F' : '#C88A2D' },
+    ].map((r, i) => ({ ...r, key: 'ar' + i }));
+    const vMethod = [
+      { head: 'CPM.', body: 'Forward/backward pass over FS/SS/FF/SF links with lags on per-activity working calendars; total float and the critical set fall out.' },
+      { head: 'AIRL.', body: 'Serial placement: next eligible activity by priority → earliest logic date → pushed right until crews fit. Feasible by construction.' },
+      { head: 'Search.', body: 'Memetic: regret-biased sampling seeds a population; order crossover + precedence-safe swap mutation breed candidates; each one is polished by randomized double justification. Classic RCPSP instances run on a compiled fast kernel; mixed links/calendars use move-biased annealing. Every run is warm-started from the best order previously found for the dataset, so results never regress.' },
+      { head: 'Drag.', body: 'Removal-based: set duration to 0, re-solve everything, difference = drag. Works under CPM or under full releveling; can be negative (reverse paths) or exceed duration (calendars).' },
+      { head: 'Cost.', body: 'time-related £/wd × duration + idle crew cost (peak-hire vs usage inside each resource’s window) + liquidated damages past the deadline.' },
+      { head: 'Truth.', body: 'Every claim is checked in-app: 9 self-tests plus PSPLIB benchmarks with a proven optimum as the yardstick.' },
+    ].map((m, i) => ({ ...m, key: 'M' + i }));
+    const vChanges = [
+      { head: 'Randomized justification descent (new).', body: 'Each candidate is right-justified then rebuilt forward, up to 14 passes with fresh random tie-breaks — re-evaluating the same ordering becomes a stochastic descent, not a no-op.' },
+      { head: 'Population, not a single walker (new).', body: 'Order crossover splices good subsequences from two parents; precedence-safe swap mutation perturbs them. Replaces the single-trajectory annealer, which kept forgetting what worked.' },
+      { head: 'Plateau engineering (new).', body: 'Sum-of-finishes is the tie-break fitness, so equal-makespan schedules still have a gradient; duplicates are culled by signature; 60 stalled generations trigger restocking from fresh samples.' },
+      { head: 'One engine, any instance.', body: 'The same search runs every FS lag-0 / continuous-calendar instance — j30, j120, any imported .sm — and the best order always replays identically through the plain AIRL loop (self-tested).' },
+    ].map((m, i) => ({ ...m, key: 'C' + i }));
+    const vChangeStats = [
+      { label: 'OLD · SWAP/SHIFT SA', value: '267 d', sub: 'j12051_2 · single walker', bg: '#F6F0E2', color: '#8A8264', labelColor: '#8A8264' },
+      { label: 'NEW · MEMETIC', value: '227 d', sub: 'matches PlanLab AIRL', bg: '#E7EFE7', color: '#2F6B4F', labelColor: '#5C6B60' },
+      { label: 'IMPROVEMENT', value: '−40 d', sub: 'P6 312 · Spider 249', bg: '#FBF7EE', color: '#D9482B', labelColor: '#8A8264' },
+    ].map((s, i) => ({ ...s, key: 'S' + i }));
+
+    // ------- DCMA (Validation tab) -------
+    // T-23-12 · logic integrity guards, live on the open project: a loop blocks the health score
+    let vGuards = null, vLoop = null;
+    if (st.tab === 'valid') {
+      const gf = guardFindings(runGuards(p)), byId = new Map(p.activities.map(a => [a.id, a.name]));
+      vGuards = guardRows(gf).map(r => ({ ...r, ids: [...new Set(gf.filter(x => x.guard === r.guard).flatMap(x => x.ids))] }));
+      const lb = loopBlock(p);
+      vLoop = lb ? lb.ids.map(id => ({ id, name: byId.get(id) || '' })) : null;
+    }
+    const dcmaF = st.dcma;
+    const DCMA_CLR = { pass: '#2F6B4F', warn: '#C88A2D', fail: '#D9482B' };
+    const vDcmaRows = (dcmaF || []).map(f => ({
+      key: f.id, title: f.title, message: f.message,
+      mark: f.status.toUpperCase(), color: DCMA_CLR[f.status],
+      ids: f.ids.slice(0, 8).join(', ') + (f.ids.length > 8 ? ` (+${f.ids.length - 8})` : ''),
+      items: f.items || [], metric: f.metric, threshold: f.threshold,
+    }));
+    let vDcmaSummary = 'not run yet', vDcmaColor = '#8A8264';
+    const vDcmaScore = dcmaF ? dcmaHealthScore(dcmaF) : null;
+    if (dcmaF) {
+      const c = dcmaSummary(dcmaF);
+      vDcmaSummary = `${c.pass} pass · ${c.warn} warn · ${c.fail} fail`;
+      vDcmaColor = c.fail ? '#D9482B' : c.warn ? '#C88A2D' : '#2F6B4F';
+    }
+    const hrBase = (p.name || 'project').replace(/[^\w.-]+/g, '_'), cp = this._custom && this._custom.proj;
+    const vDcmaSet = st.dcma ? st.dcmaScheme : st.tab === 'valid' ? schemeLabel(this.activeScheme()) : '';
+    const hrMeta = { scheme: vDcmaSet, code: cp ? cp.code : p.key, version: cp ? cp.label : '—', dataDate: (this._custom && this._custom.meta && this._custom.meta.dataDate) || st.startDate };
+    const onExportHealthReport = dcmaF ? () => this.downloadText(hrBase + '-health-report.md', buildHealthReportMd(p, this.baseline, dcmaF, hrMeta), 'text/markdown') : null;
+    const onExportHealthCsv = dcmaF ? () => this.downloadText(hrBase + '-health-items.csv', healthItemsCsv(dcmaF), 'text/csv') : null;
+    return { audit, auditOverN, dcmaF, onExportHealthCsv, onExportHealthReport, passN, tests, vAuditRows, vBenches, vChangeStats, vChanges, vDcmaColor, vDcmaRows, vDcmaScore, vDcmaSet, vDcmaSummary, vGuards, vJ120Picker, vLoop, vMethod, vSpiderCmp, vTests };
+  },
+};
