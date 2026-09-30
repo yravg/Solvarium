@@ -8,7 +8,7 @@ import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
 import { readGanttWorkbook, ganttToProject, taskSheetToProject, projectToGanttWorkbook, roundTrip, daysBetween, isoToSerial, serialToIso, parseTextDate, uncertaintyToWorkbook, readUncertaintyWorkbook } from '../src/io/xlsxGantt.js';
 import { solveCPM, datasets } from '../src/engine/engine.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
-import { clientFixture } from './fixtures.mjs';
+import { clientFixture, SYNTHETIC } from './fixtures.mjs';
 
 const REV08B = clientFixture('xlsx-client-a-rev08b');
 const REV08A = clientFixture('xlsx-client-a-rev08a');
@@ -29,8 +29,18 @@ function section(title, file, fn) {
   try { return fn(); } catch (e) { fail++; console.log('FAIL  threw: ' + (e.stack || e)); return null; }
 }
 
+// (S) CI: synthetic stand-ins (synth-fixtures.mjs) get generic checks; the client values below need the real files
+if (SYNTHETIC) section('(S) synthetic REV 00 / 08A / 08B', REV08B, () => {
+  for (const f of [REV00, REV08A, REV08B]) {
+    const rows = readGanttWorkbook(f).rows.filter(r => r.kind === 'vessel');
+    ok(rows.length > 0 && rows.every(r => r.spans.length > 0), `${f.split('/').pop()}: ${rows.length} rows, each with bars`);
+  }
+  const rt = roundTrip(readFileSync(REV08B));
+  ok(rt.diff.spans === 0 && rt.diff.labels === 0 && rt.diff.dates === 0 && rt.diff.rows === 0 && rt.diff.colors === 0, 'synthetic REV 08B round-trips: ' + JSON.stringify(rt.diff));
+});
+
 // (1) read REV 08B
-const g = section('(1) read REV 08B', REV08B, () => {
+const g = SYNTHETIC ? null : section('(1) read REV 08B', REV08B, () => {
   const t0 = Date.now();
   const g = readGanttWorkbook(REV08B);
   info(`parsed in ${Date.now() - t0} ms · sheet "${g.sheetName}" · header row ${g.dateHeader.row} · ${g.meta.sheets.length} sheets · ${g.meta.mergedRanges} merged ranges · date1904 ${g.meta.date1904} · textHeader ${g.meta.textHeader}`);

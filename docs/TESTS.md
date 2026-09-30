@@ -72,4 +72,4 @@ Real P6 and Excel client files never enter the repository. `app/scripts/fixtures
 
 - Checks that use them: `test:xer`, `test:xlsx`, `test:parity` and `test-io-ui.mjs`.
 - When a file is missing, the check prints `SKIP` and the suite still passes.
-- CI sets `AIRL_P6_DIR=/nonexistent`, so in CI every one of these checks skips. They run only on the owner's laptop.
+- CI generates synthetic stand-ins with `node scripts/synth-fixtures.mjs /tmp/synth-fixtures` and sets `AIRL_P6_DIR=/tmp/synth-fixtures` (decision D6). The folder carries `fixtures.map.json`, so `test:xer` and `test:xlsx` import, solve and round-trip those files instead of skipping. Checks tied to real client values (data-date gains, vessel counters) run only on the owner's laptop.
