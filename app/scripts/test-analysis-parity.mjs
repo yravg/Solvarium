@@ -481,6 +481,22 @@ export { createElement } from 'react';`);
 
 await xmlSection();
 
+console.log('parity stamp on exports (F01/F02)');
+{
+  const { setExportStamp, stampLine, stamped, parityWord } = await import('../src/analysis/parity/stamp.js');
+  const meta = { name: 'Demo', rev: 'Update 3', dataDate: '2024-10-14' };
+  ok(['passed', 'failed', 'rejected', 'loop', 'unknown', undefined].map(x => parityWord(x && { state: x })).join() === 'passed,failed,not checked,not checked,not checked,not checked', 'parity word: passed, failed, or not checked');
+  setExportStamp(meta, { state: 'passed', mismatches: 0 });
+  ok(stampLine() === 'Demo · Update 3 · DD 2024-10-14 · parity passed · 0 mismatches', 'stamp line names revision, data date and parity');
+  ok(stamped('a.csv', 'x,y').startsWith('# Demo · Update 3') && stamped('a.md', '# t').startsWith('> Demo · Update 3') && stamped('a.svg', '<svg/>') === '<svg/>', 'CSV and Markdown are stamped, other types are left alone');
+  ok(stamped('a.csv', '# Demo · parity passed\nx') === '# Demo · parity passed\nx', 'a file that already names its parity status is not stamped twice');
+  setExportStamp(meta, { state: 'rejected' });
+  ok(/parity not checked$/.test(stampLine()), 'a rejected file reads as not checked');
+  const src = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
+  ok(['../src/analysis/forensics/xlsx.js', '../src/analysis/quality/xlsx.js', '../src/views/analysis/risk/common.jsx'].every(f => /stamped\(name, /.test(src(f))), 'every analysis download helper stamps its text');
+  ok(/setExportStamp\(ctx\.meta, ctx\.parity\)/.test(src('../src/views/analysis/Shell.jsx')), 'the analysis shell publishes the open revision to the stamp');
+}
+
 console.log('P6 fixtures (' + (existsSync(P6_DIR) ? 'AIRL_P6_DIR' : 'AIRL_P6_DIR missing, skipped') + ')');
 if (existsSync(P6_DIR)) {
   const local = new URL('./fixtures.local.json', import.meta.url);
