@@ -84,7 +84,7 @@ export default function Header({ v, pv }) {
               </div>
             ) : null}
           </div>
-          {v.parityBadge ? (
+          {v.parityBadge && v.parityBadge.applicable ? (
             <div style={{ position: 'relative' }}>
               <ParityBadge parity={v.parityBadge.parity} applicable={v.parityBadge.applicable} label={v.parityBadge.headLabel} onClick={v.parityBadge.why ? v.parityBadge.onWhy : v.parityBadge.onClick} testid="header-parity" />
               {v.parityBadge.why && v.parityBadge.whyOpen ? (
