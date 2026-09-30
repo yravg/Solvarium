@@ -489,7 +489,7 @@ export { createElement } from 'react';`);
   const html = (props) => M.renderToString(M.createElement(M.Dialog, props)).replace(/<!-- -->/g, '');
   M.setLocale('en');
   const h = html(M.MOCK_EXPORT);
-  ok(h.includes('Export to P6 (.xer)') && h.includes('Update 7 · 2024-10-14') && h.includes('RVD_Update-7_2024-10-14.xer'), 'mock dialog: version picker and file name with code, version label and data date');
+  ok(h.includes('Export to P6') && h.includes('xer-export-format') && h.includes('P6 XML (.xml)') && h.includes('Update 7 · 2024-10-14') && h.includes('RVD_Update-7_2024-10-14.xer'), 'mock dialog: version picker and file name with code, version label and data date');
   ok(h.includes('30 activities · 41 links · 2 calendars · 6 resources'), 'mock dialog: report lists what the file carries');
   ok(h.includes('data-testid="xer-warning-link-type"') && h.includes('data-testid="xer-warning-sub-hour"') && h.includes('A14, A17') && h.includes('Continue and download') && h.includes('Cancel'), 'mock dialog: named warnings with activity IDs, Cancel or Continue');
   const blocked = html({ ...M.MOCK_EXPORT, report: { ...M.MOCK_EXPORT.report, check: { ...M.MOCK_EXPORT.report.check, errors: [{ code: 'loop', ids: ['A12', 'A14', 'A17'], text: '' }] } } });
@@ -497,7 +497,7 @@ export { createElement } from 'react';`);
   ok(html({ ...M.MOCK_EXPORT, report: null }).includes('xer-export-loading'), 'loading state while the version is checked');
   M.setLocale('id');
   const hi = html(M.MOCK_EXPORT);
-  ok(hi.includes('Ekspor ke P6 (.xer)') && hi.includes('Lanjutkan dan unduh') && hi.includes('30 aktivitas'), 'dialog renders in Indonesian');
+  ok(hi.includes('Ekspor ke P6') && hi.includes('Format') && hi.includes('Lanjutkan dan unduh') && hi.includes('30 aktivitas'), 'dialog renders in Indonesian');
   M.setLocale('en');
 }
 
@@ -506,9 +506,9 @@ console.log('\n— Export dialog wired to the exporter and validator —');
 {
   const { readFileSync: rf } = await import('node:fs');
   const app = appSource();
-  ok(/exportVersionXER\(this\.E, this\.projApi, cid\)/.test(app) && /<ExportP6Dialog \{\.\.\.this\.state\.xerDlg\} onSelect=\{this\.xerSelect\}/.test(app), 'App runs exportVersionXER for the version picked in the dialog');
+  ok(/exportVersionP6XML : exportVersionXER\)\(this\.E, this\.projApi, cid\)/.test(app) && /<ExportP6Dialog \{\.\.\.this\.state\.xerDlg\} onSelect=\{this\.xerSelect\}/.test(app), 'App runs exportVersionXER for the version picked in the dialog');
   ok(/key: 'xer', label: 'Primavera P6 \.xer', onClick: \(\) => this\.openXerDialog\(\)/.test(app) && /if \(!p \|\| !this\.projApi\) \{ this\.onExportXER\(\); return; \}/.test(app), 'Gantt export menu opens the dialog; with no saved project it downloads the open schedule');
-  ok(/this\.downloadText\(r\.name, r\.text, 'application\/octet-stream'\)/.test(app) && /if \(!r \|\| !r\.text\) return;/.test(app), 'Continue downloads the checked file; a blocked version has no file to download');
+  ok(/this\.downloadText\(r\.name, r\.text, r\.name\.endsWith\('\.xml'\) \? 'application\/xml' : 'application\/octet-stream'\)/.test(app) && /if \(!r \|\| !r\.text\) return;/.test(app), 'Continue downloads the checked file; a blocked version has no file to download');
   // the dialog renders a real exportVersionXER report
   const { exportVersionXER } = await import('../src/io/xerExport.js');
   const { createStore } = await import('../src/projects/store.js');
@@ -595,6 +595,16 @@ console.log('\n— round-trip check: re-import the exported file and diff it aga
   ok(r1.state === 'diff' && r1.rows.some(r => r.id === 'A3' && r.field === 'status' && r.source === 'Active' && r.file === 'NotStart'), 'a changed file shows the difference row (A3 status Active → NotStart)');
   const r2 = roundTripCheck(rep.project, 'not a schedule');
   ok(r2.state === 'unreadable' && /ERMHDR/.test(r2.error), 'an unreadable file gives the unreadable state with the reason');
+  const { exportVersionP6XML, xerToP6XML } = await import('../src/io/xerExport.js');
+  const xrep = await exportVersionP6XML(E, store, pr.cutoffs[0].id);
+  ok(xrep.name.endsWith('.xml') && /^<\?xml/.test(xrep.text) && xrep.check.warnings.every(w => w.code !== 'xml-cross-dates'), 'P6 XML export: .xml name, XML text, no cross-project warning without cross-project links');
+  const rx = roundTripCheck(xrep.project, xrep.text);
+  ok(rx.state === 'ok' && rx.rows.length === 0 && rx.checked === base.activities.length, 'P6 XML re-imports with zero differences (status, actuals, remaining, holiday, data date)');
+  const px = parseXER(rep.text);
+  px.tables.TASKPRED.fields.push('aref', 'arls'); px.tables.TASKPRED.rows[0].aref = '2024-08-01 08:00'; px.tables.TASKPRED.rows[1].arls = '2024-08-05 17:00';
+  const { writeXER } = await import('../src/io/xer.js');
+  const cross = xerToP6XML(writeXER(px)).crossDates;
+  ok(cross.length === 2 && cross.every(c => /^A\d+$/.test(c)), 'cross-project link dates (aref / arls) are listed by activity ID for the export summary: ' + cross.join(', '));
   const { readFileSync: rf } = await import('node:fs');
   const app = appSource(), dlg = rf(new URL('../src/views/ExportP6Dialog.jsx', import.meta.url), 'utf8');
   ok(/check: roundTripCheck\(r\.project, r\.text\)/.test(app) && /onCheck=\{this\.xerRoundTrip\}/.test(app) && /<RoundTripCheck result=\{rt\} \/>/.test(dlg), 'dialog Check round trip runs roundTripCheck on the file it will download and shows the result');
