@@ -3,6 +3,7 @@
 // records (/api/orgs/:org/records/:kind/:id, T-10-04). Everything is read once when it opens, so the
 // store stays synchronous; writes go to the server in order in the background (flush() waits for them).
 // Keys that are not project, session or lesson data (view settings, drafts) stay in `local`.
+import { pickOrg, savedOrg } from './account.js';
 const P = 'airl.projects.v1';
 const MAP = [
   [/^airl\.projects\.v1$/, () => ['project', 'index']],
@@ -58,14 +59,14 @@ export async function openRemoteStorage({ org, fetchImpl = globalThis.fetch, bas
 
 /**
  * T-10-06: which storage the project store uses. The single-file build and a signed-out visitor keep the
- * browser's localStorage, with no sign-in prompt; a signed-in member gets the first organisation's storage.
+ * browser's localStorage, with no sign-in prompt; a signed-in member gets the chosen (else the first) organisation's storage.
  * Any failure (no API, HTTP error) also keeps localStorage. → { mode: 'local'|'remote', storage, reason }
  */
 export async function chooseStorage({ embed = false, local = typeof localStorage !== 'undefined' ? localStorage : memory(), fetchImpl = globalThis.fetch, open = openRemoteStorage } = {}) {
   if (embed) return { mode: 'local', storage: local, reason: 'single-file build' };
   let me = null;
   try { const r = await fetchImpl('/api/auth/me', { credentials: 'same-origin' }); me = r.ok ? await r.json() : null; } catch { me = null; }
-  const org = me && me.user && (me.orgs || [])[0];
+  const org = me && me.user && pickOrg(me, savedOrg(local)); // T-10-02: the organisation picked in the header switcher
   if (!org) return { mode: 'local', storage: local, reason: 'signed out' };
   try { return { mode: 'remote', storage: await open({ org: org.id, fetchImpl, local }), reason: 'signed in' }; }
   catch (e) { return { mode: 'local', storage: local, reason: e.message }; }
