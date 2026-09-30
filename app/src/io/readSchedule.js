@@ -8,6 +8,7 @@ import { xmlProblem, noActivities } from './importCheck.js';
 import { guardUpload } from './uploadGuard.js';
 import { spiderToProject } from './spider.js';
 import { readGanttWorkbook, ganttToProject, taskSheetToProject } from './xlsxGantt.js';
+import { importWithTemplates } from './xlsxTemplates.js';
 import { tr } from '../i18n/index.js';
 
 /** buf: ArrayBuffer of the file → { kind: 'XLSX'|'XER'|'MSPXML'|'P6XML'|'SPJ', project, meta, xerText } or { kind: 'SM', text }. */
@@ -21,10 +22,14 @@ export function readSchedule(buf, name = '', opts = {}) {
   let kind, project, meta, xerText = null;
   if (isZip || ext === 'xlsx' || ext === 'xlsm') {
     kind = 'XLSX';
+    const so = opts.sheet ? { sheet: opts.sheet } : {};
     let gantt = null;
-    try { gantt = readGanttWorkbook(buf); } catch (err) { if (!/No daily date header/.test(err.message)) throw err; }
+    try { gantt = readGanttWorkbook(buf, so); } catch (err) { if (!/No daily date header/.test(err.message)) throw err; }
     if (gantt) ({ project, meta } = ganttToProject(gantt, { linkAcrossVessels: !!opts.linkAcrossVessels }));
-    else ({ project, meta } = taskSheetToProject(buf)); // task table (Task / Start / End columns), no bar chart
+    else { // task table (Task / Start / End columns), no bar chart; other layouts (P6 activity table…) via the template registry
+      try { ({ project, meta } = taskSheetToProject(buf, so)); }
+      catch (err) { const t = /No task table/.test(err.message) && importWithTemplates(buf, so, opts && opts.learnedTemplates); if (!t) throw err; ({ project, meta } = t); }
+    }
     meta.sheetNames = meta.sheetNames || [meta.sheetName];
   } else if (head.startsWith('ERMHDR') || ext === 'xer') {
     kind = 'XER';
