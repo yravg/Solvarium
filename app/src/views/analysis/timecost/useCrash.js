@@ -23,6 +23,6 @@ export function useCrash(ctx) {
     return seq;
   }, [model, cur]);
   // contract milestone: setup first, else the EoT register (read-only selector); null → "Contract date not set"
-  const main = useMemo(() => mainMilestone(mo.inputs, mo.demo ? null : loadRegister(projectKey(ctx)), model.endId), [mo, model]); // eslint-disable-line react-hooks/exhaustive-deps
+  const main = useMemo(() => mainMilestone(mo.inputs, mo.demo ? null : loadRegister(projectKey(ctx), ctx.project, ctx.startDate), model.endId), [mo, model]); // eslint-disable-line react-hooks/exhaustive-deps
   return { mo, model, hist, cur, full, setHist, key, main };
 }

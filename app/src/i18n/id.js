@@ -52,6 +52,7 @@ export default {
   'forensics.totals_awarded': 'EoT diberikan {n} wd',
   'forensics.totals_pending': '{n} menunggu keputusan',
   'forensics.totals_excluded': '{n} dikecualikan (lewat batas waktu atau tidak sesuai)',
+  'forensics.totals_calendar': 'Hari kerja: kalender {name}, {n} hari libur',
   'forensics.current_contract_date_title': 'Tanggal kontrak awal; panah menunjukkan tanggal kontrak saat ini (awal ditambah EoT yang diberikan)',
   'forensics.v_id_required': '{field}: isi ID milestone.',
   'forensics.v_id_duplicate': '{field}: ID ini sudah dipakai milestone lain.',

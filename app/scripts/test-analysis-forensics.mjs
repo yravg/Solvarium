@@ -247,6 +247,17 @@ const asPlanned = (D, label, options) => rev(label, edit(base, (q, A) => {
 const chain = [asPlanned(16, 'm1'), asPlanned(30, 'm2'), asPlanned(47, 'm3'), asPlanned(77, 'm4', { progressOverride: true })];
 const mlog = MO.controlLog(chain), per = MO.periodsOf(mlog);
 ok(per.map(p => p.label).join() === 'Jul 2024,Aug 2024,Sep 2024' && per[1].idx === 2, 'month-end revision per month (Aug → the 31/08 update, not 14/08)');
+{ // hand-checked SPI(t): Mon 15/07/2024 is day 0 on a 5-day calendar; the update is at day 14 (Mon 29/07)
+  const cal = E.makeCalendar('Std', 'Std', [1, 1, 1, 1, 1, 0, 0], 0, 60);
+  const mk = (dataDate, acts) => rev('r' + dataDate, { key: 's', name: 's', unit: 'd', horizon: 60, defaultCal: 'Std', calendars: { Std: cal }, resources: [], dataDate, activities: acts.map(a => ({ name: a.id, preds: [], req: {}, ...a })) });
+  const bl = mk(0, [{ id: 'A', dur: 4 }, { id: 'B', dur: 6 }, { id: 'C', dur: 5 }, { id: 'M', dur: 0 }, { id: 'L', dur: 3, kind: 'LOE' }]);
+  // A complete days 0-7 (6 wd: Mon-Fri + Mon 22/07), B active since day 7 (5 wd to the data date) with 3 wd left, C not started
+  const cur = mk(14, [{ id: 'A', dur: 4, status: 'Complete', actStart: 0, actFinish: 8 }, { id: 'B', dur: 6, status: 'Active', actStart: 7, remain: 3 }, { id: 'C', dur: 5 }, { id: 'M', dur: 0, status: 'Complete', actStart: 3, actFinish: 3 }, { id: 'L', dur: 3, kind: 'LOE', status: 'Active', actStart: 0, remain: 2 }]);
+  const m = MO.periodMetrics(cur, bl), sp = m.metrics.find(x => x.key === 'spit');
+  ok(m.spit.bl === 10 && m.spit.cur === 14 && Math.abs(sp.v - 10 / 14) < 1e-12 && sp.ids.join() === 'A,B', 'SPI(t): Σ BL 4 + 6 over Σ (6 + 5 + 3) = 0.714; not-started, milestone and LOE work stay out');
+  const noBl = MO.periodMetrics(cur, mk(0, [{ id: 'A', dur: 0 }, { id: 'B', dur: 6 }, { id: 'C', dur: 5 }]));
+  ok(noBl.spit.bl === 6 && noBl.metrics.find(x => x.key === 'spit').ids.join() === 'B', 'an activity whose baseline duration is 0 (or is not in the baseline) is left out');
+}
 ok(mlog[0].same === null && mlog[1].same === true && mlog[3].same === false, 'control log flags a period whose scheduling options differ');
 const mrun = MO.runPeriod(chain, 2);
 ok(mrun.base.label === 'm3' && mrun.cur.label === 'm4' && mrun.last && mrun.last.cur === 'm3' && mrun.last.base === 'm1', 'baseline = previous month-end revision; last period measured the same way');
@@ -295,7 +306,8 @@ ok(MO.workbookSheets(mrun).map(s => s.name).join() === 'Control_Log,Ribbon_Input
   const got = Object.fromEntries(mrun.this.metrics.map(m => [m.key, m.v]));
   const off = Object.keys(PIN).filter(k => typeof PIN[k] === 'number' ? Math.abs(got[k] - PIN[k]) > 1e-9 : got[k] !== PIN[k]);
   ok(mrun.this.from === '2024-08-31' && mrun.this.to === '2024-09-30' && Object.keys(PIN).length === 18 && !off.length, 'pinned sample period Sep 2024: all 18 metrics match the hand-checked values' + (off.length ? ' (off: ' + off.map(k => k + '=' + got[k]).join(', ') + ')' : ''));
-  ok(mrun.this.spit.bl === 26 && mrun.this.spit.cur === 26 && M.fin.dv === 0, 'pinned: SPI(t) 26 / 26 wd, finish movement 0 wd');
+  const under = P4.project.activities.filter(a => (a.status === 'Active' || a.status === 'Complete') && a.dur > 0 && a.kind !== 'LOE');
+  ok(M.fin.dv === 0 && under.length === 11 && mrun.this.spit.bl === 78 && mrun.this.spit.cur === 78 && under.reduce((n, a) => n + P3.byId.get(a.id).dur, 0) === 78, 'pinned: SPI(t) over the 11 activities under way with a duration = 78 / 78 wd, finish movement 0 wd');
 }
 
 // ---- screens: demo ctx and a real ctx (revisions primed) both render
