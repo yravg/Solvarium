@@ -41,6 +41,27 @@ async function ganttSnap(pg) { await tab(pg, 'Gantt'); await pg.waitForTimeout(3
 async function projectsSnap(pg) { await tab(pg, 'Projects'); await pg.waitForSelector('text=My projects'); return pg.locator('[data-testid="project-card-DEMO-J30"]').innerText(); }
 
 export const SECTIONS = {
+  // T-22-03: ?demoInputs=fail mocks a failed seed. The schedule still opens; every analysis screen shows the error
+  // with the reason and Retry, never a half-filled screen; Retry regenerates and the screen comes back.
+  async demoInputsError(pg, ok) {
+    await pg.goto(BASE + '/?demoInputs=fail');
+    await pg.waitForSelector('.gtop');
+    await tab(pg, 'Gantt');
+    ok(await pg.locator('[data-testid="demo-inputs-error"]').count() === 0, 'the demo schedule still opens in the Gantt');
+    for (const [main, key] of [['Forensics', 'compare'], ['Risk', 'results'], ['Time–Cost', 'crash'], ['Assurance', 'scorecard']]) {
+      await sub(pg, main, key);
+      const err = pg.locator('[data-testid="demo-inputs-error"]');
+      await err.waitFor();
+      const t = await err.innerText();
+      ok(/Demo inputs could not be generated/.test(t) && /mock failure/.test(t) && await pg.locator('[data-testid="demo-inputs-retry"]').isVisible(), main + ' · ' + key + ': error, reason and Retry');
+    }
+    await pg.click('[data-testid="demo-inputs-retry"]');
+    await pg.waitForSelector('[data-testid="demo-inputs-error"]', { state: 'detached' });
+    const strip = await pg.locator('[data-testid="analysis-strip"]').innerText();
+    ok(/rev 07/.test(strip), 'Retry regenerates the inputs: the screen is back with rev 07 in the header');
+    await sub(pg, 'Forensics', 'compare');
+    ok(await pg.locator('[data-testid="demo-inputs-error"]').count() === 0, 'other screens stay filled after Retry');
+  },
   // T-32-11: three versions → two window rows, a concurrency flag when both parties' events reach the path
   async windows(pg, ok) {
     await demoVersions(pg, 3);
