@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { RiskStyle, RunStamp, riskState, download, startRun, fmtFinish, fmt1, regStore } from './common.jsx';
 import { riskTags, riskCaption } from './Results.jsx';
-import { PROB_BANDS, IMPACT_BANDS, cellOf, score, heat, proposeRisks, acceptProposal, validateRisk, registerToCsv, registerFromCsv } from '../../../analysis/risk/register.js';
+import { PROB_BANDS, IMPACT_BANDS, cellOf, score, heat, proposeRisks, acceptProposal, validateRisk, registerToCsv, registerFromCsv, registerToXlsx, registerFromXlsx } from '../../../analysis/risk/register.js';
 import { DEMO_PROPOSED, DEMO_ACT_MAP } from '../../../analysis/risk/demo.js';
 import { percentiles } from '../../../analysis/risk/sensitivity.js';
+import { XLSX_MIME } from '../../../analysis/quality/xlsx.js';
 import { tr } from '../../../i18n/index.js';
 
 // Risk · register and 5×5 map (F26). Port of the register + heatmap panels of Exposure.dc.html.
@@ -36,7 +37,8 @@ export function RegisterPanel({ ctx, st, edit, onEdit, style }) {
   };
   const importCsv = async e => {
     const f = e.target.files && e.target.files[0]; if (!f) return;
-    const rows = registerFromCsv(await f.text());
+    let rows;
+    try { rows = /\.xlsx$/i.test(f.name) ? registerFromXlsx(await f.arrayBuffer()) : registerFromCsv(await f.text()); } catch (err) { ctx.toast(`Import refused: ${err.message}`); e.target.value = ''; return; }
     const ids = ctx.project ? new Set(ctx.project.activities.map(a => a.id)) : null;
     const bad = rows.map(r => validateRisk(r, ids)).filter(Boolean);
     if (bad.length) ctx.toast(`Import refused: ${bad[0]}${bad.length > 1 ? ` (+${bad.length - 1} more)` : ''}`);
@@ -48,8 +50,9 @@ export function RegisterPanel({ ctx, st, edit, onEdit, style }) {
       <div className="hd"><span className="lbl">{tr('risk.risk_register')}</span><span className="cap">{tr('risk.accepted_proposed_pre_post_mitigation', { length: acc.length, length_: props.length })}</span>
         {cell ? <button type="button" className="tag sm" style={{ cursor: 'pointer' }} onClick={() => ctx.setAn('risk', { cell: null })}>{tr('risk.cell', { cell })}</button> : null}
         <div style={{ flexGrow: 1 }} />
-        {edit ? <label className="btn cream ghost sm" style={{ cursor: 'pointer' }}>{tr('risk.import')}<input type="file" accept=".csv,text/csv" onChange={importCsv} style={{ display: 'none' }} /></label> : null}
-        <button className="btn cream ghost sm" type="button" onClick={() => download('risk-register.csv', registerToCsv(st.register))}>{tr('risk.excel')}</button>
+        {edit ? <label className="btn cream ghost sm" style={{ cursor: 'pointer' }}>{tr('risk.import')}<input type="file" accept=".csv,.xlsx,text/csv" data-testid="risk-import" onChange={importCsv} style={{ display: 'none' }} /></label> : null}
+        <button className="btn cream ghost sm" type="button" onClick={() => download('risk-register.xlsx', registerToXlsx(st.register), XLSX_MIME)}>{tr('risk.excel')}</button>
+        <button className="btn cream ghost sm" type="button" onClick={() => download('risk-register.csv', registerToCsv(st.register))}>{tr('risk.csv')}</button>
         <button className="btn cream sm" type="button" onClick={() => (onEdit ? onEdit('new') : ctx.go('risk', 'register'))}>{tr('risk.risk')}</button></div>
       <div className="th" style={RG}><span className="lbl">ID</span><span className="lbl">{tr('risk.risk_event')}</span><span className="lbl">{tr('risk.mapped')}</span><span className="lbl">{tr('risk.prob')}</span><span className="lbl">O/ML/P wd</span><span className="lbl">{tr('risk.cost')}</span><span className="lbl">{tr('risk.owner')}</span><span className="lbl">{tr('risk.due')}</span><span className="lbl">{tr('risk.mitigation')}</span><span className="lbl">{tr('risk.score')}</span></div>
       <div style={{ overflow: 'auto', minHeight: 0 }}>

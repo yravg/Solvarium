@@ -3,6 +3,9 @@
 //         mitigation, mitigationCost, status: 'accepted' | 'proposed' | 'closed', weather? }
 import { computeDragTable } from '../../engine/engine.js';
 import { runHealth } from '../../agent/dcma.js';
+import { unzipSync } from 'fflate';
+import { writeXlsx } from '../quality/xlsx.js';
+import { listSheets, parseSheet, parseSharedStrings, toU8 } from '../../io/xlsxGantt.js';
 
 export const PROB_BANDS = ['VL', 'L', 'M', 'H', 'VH']; // ≤ 10, < 30, < 45, < 70, ≥ 70 % (bands as drawn on the Exposure board)
 export const IMPACT_BANDS = ['<2', '2–4', '5–9', '10–19', '20+']; // most-likely impact, wd
@@ -98,15 +101,33 @@ function splitCsv(line) {
 }
 export function registerFromCsv(text) {
   const lines = String(text).replace(/\r/g, '').split('\n').filter(l => l.trim());
-  const head = splitCsv(lines.shift()).map(h => h.trim());
+  return registerFromGrid(splitCsv(lines.shift()), lines.map(splitCsv));
+}
+// head: column names, rows: arrays of cell text; columns outside COLS are ignored (CSV and xlsx share this)
+function registerFromGrid(head0, rows) {
+  const head = head0.map(h => String(h == null ? '' : h).trim());
   const num = new Set(['prob', 'postProb', 'o', 'ml', 'p', 'cost', 'mitigationCost']);
-  return lines.map(l => {
-    const c = splitCsv(l), r = {};
-    head.forEach((h, i) => { if (!COLS.includes(h)) return; const v = (c[i] ?? '').trim(); r[h] = h === 'acts' ? v.split(/[\s;]+/).filter(Boolean) : num.has(h) ? (v === '' ? null : +v) : v; });
+  return rows.map(c => {
+    const r = {};
+    head.forEach((h, i) => { if (!COLS.includes(h)) return; const v = String(c[i] ?? '').trim(); r[h] = h === 'acts' ? v.split(/[\s;]+/).filter(Boolean) : num.has(h) ? (v === '' ? null : +v) : v; });
     if (r.o == null && r.ml == null) r.weather = true;
     r.status = r.status || 'accepted';
     return r;
   }).filter(r => r.id);
+}
+
+// Excel round trip: one sheet 'Risk register', header row = COLS, numbers stay numbers. The reader takes the first
+// sheet whose header holds an 'id' and a 'title' column.
+export const registerToXlsx = (register) => writeXlsx([{ name: 'Risk register', rows: [COLS, ...register.map(r => COLS.map(k => (k === 'acts' ? (r.acts || []).join(' ') : r[k] == null ? '' : r[k])))] }]);
+export function registerFromXlsx(input) {
+  const pkg = unzipSync(toU8(input)), sst = parseSharedStrings(pkg['xl/sharedStrings.xml'] ? new TextDecoder().decode(pkg['xl/sharedStrings.xml']) : '');
+  for (const sh of listSheets(pkg)) {
+    if (!sh.path || !pkg[sh.path]) continue;
+    const grid = [...parseSheet(new TextDecoder().decode(pkg[sh.path]), sst).rows.entries()].sort((a, b) => a[0] - b[0]).map(([, cells]) => { const row = []; for (const [c, cell] of cells) row[c - 1] = cell.v == null ? '' : cell.v; return row; });
+    const hi = grid.findIndex(r => r.some(x => String(x).trim() === 'id') && r.some(x => String(x).trim() === 'title'));
+    if (hi >= 0) return registerFromGrid(grid[hi], grid.slice(hi + 1));
+  }
+  throw new Error('No sheet with an id and a title column');
 }
 
 // Register rows per Projects-store version: record kind 'risk' (id = register id, e.g. 'R-03'), carried into the
