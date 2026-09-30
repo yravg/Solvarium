@@ -12,6 +12,7 @@ import { createStore } from '../src/projects/store.js';
 import { createSessions } from '../src/agent/sessions.js';
 import { createLessons } from '../src/agent/brain.js';
 import { openRemoteStorage, recordFor, chooseStorage } from '../src/projects/remoteStorage.js';
+import { readAccount, pickOrg, requestLink, signIn as signInLink, signOut, createOrg, linkToken, initials, ORG_KEY } from '../src/projects/account.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -76,6 +77,36 @@ try {
   ok(noApi.mode === 'local', 'dev server with no API (HTML reply): localStorage');
   const inn = await chooseStorage({ local: loc, fetchImpl: as(ana) });
   ok(inn.mode === 'remote' && inn.storage.org === orgA, 'signed in: the organisation storage');
+
+  console.log('account shell (T-10-02)');
+  const api = (session) => (u, init = {}) => fetch(base + u, { ...init, headers: { ...(init.headers || {}), ...(session ? { authorization: 'Bearer ' + session } : {}) } });
+  ok((await readAccount({ embed: true, fetchImpl: () => { throw new Error('no network'); } })).state === 'none', 'single-file build: no account UI, no call to the API');
+  ok((await readAccount({ fetchImpl: async () => new Response('<!doctype html>', { status: 200 }) })).state === 'none', 'dev server or static host (HTML reply): no account UI');
+  ok((await readAccount({ fetchImpl: async () => { throw new TypeError('offline'); } })).state === 'none', 'offline: no account UI');
+  ok((await readAccount({ fetchImpl: api(null) })).state === 'signed-out', 'API reachable, no session: signed out (the Sign in button shows)');
+  await requestLink('cy@example.com', api(null));
+  const cyTok = linkToken('?' + /signin=[\w-]+/.exec([...mailer.outbox].reverse().find(x => x.to === 'cy@example.com').text)[0]);
+  const cyIn = await signInLink(cyTok, 'Cy Planner', api(null));
+  ok(cyIn.user.email === 'cy@example.com' && cyIn.user.name === 'Cy Planner', 'the link from the email signs in and creates the account with the name given');
+  let reused = ''; try { await signInLink(cyTok, '', api(null)); } catch (e) { reused = e.message; }
+  ok(/invalid or has expired/.test(reused), 'the same link does not sign in twice');
+  const cy = await signIn('cy@example.com');
+  const me0 = await readAccount({ fetchImpl: api(cy) });
+  ok(me0.state === 'signed-in' && me0.me.user.name === 'Cy Planner' && me0.me.orgs.length === 0 && initials(me0.me.user) === 'CP', 'signed in: the menu shows the user; no organisation yet');
+  const o1 = await createOrg('Cy North', api(cy)), o2 = await createOrg('Cy South', api(cy));
+  const me = (await readAccount({ fetchImpl: api(cy) })).me;
+  ok(me.orgs.length === 2 && me.orgs.every(o => o.role === 'owner'), 'creating organisations from the menu makes the user their owner');
+  ok(pickOrg(me, null).id === o1.id && pickOrg(me, o2.id).id === o2.id && pickOrg(me, orgA).id === o1.id, 'switcher: the picked organisation, else the first; one the user is not in falls back');
+  const pickedLoc = (id) => ({ getItem: (k) => (k === ORG_KEY ? String(id) : null), setItem() {}, removeItem() {} });
+  const s1c = await chooseStorage({ local: pickedLoc(o1.id), fetchImpl: api(cy) });
+  await createStore({ E, storage: s1c.storage, fetchText }).createProject({ from_template: 'demo-j30' }); await s1c.storage.flush();
+  const s2c = await chooseStorage({ local: pickedLoc(o2.id), fetchImpl: api(cy) });
+  ok(s1c.storage.org === o1.id && s2c.storage.org === o2.id, 'after a switch the app opens the picked organisation storage');
+  ok((await createStore({ E, storage: s2c.storage, fetchText }).projects()).length === 0, 'a project saved in one organisation does not show in the other');
+  const snoop = await chooseStorage({ local: pickedLoc(o1.id), fetchImpl: as(ana) });
+  ok(snoop.storage.org === orgA, 'a saved organisation the user does not belong to is ignored (their own opens)');
+  await signOut(api(cy));
+  ok((await readAccount({ fetchImpl: api(cy) })).state === 'signed-out', 'sign out ends the session');
 
   console.log('other organisation');
   let refused = 0; try { await openRemoteStorage({ org: orgA, fetchImpl: as(bo) }); } catch (e) { refused = e.status; }
