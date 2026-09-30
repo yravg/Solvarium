@@ -1,0 +1,90 @@
+// Resource Gantt roll-up, histogram modes, and diagram-strip series (SPG-26..29 / F52). Pure.
+import { sCurve } from '../timecost/playback.js';
+
+/** Department rows: resources grouped by type (P6 rsrc_type) with quantity, duration and cost roll-ups. */
+export function departments(project, S, F) {
+  const groups = new Map();
+  for (const r of project.resources) {
+    const g = r.type || r.dept || 'Resources';
+    if (!groups.has(g)) groups.set(g, { name: g, resources: [], qty: 0, dur: 0, cost: 0, first: Infinity, last: -Infinity });
+    const d = groups.get(g); d.resources.push(r);
+    for (const a of project.activities) {
+      const u = (a.req || {})[r.id]; if (!(u > 0) || a.dur <= 0 || S[a.id] === undefined) continue;
+      const cal = project.calendars[a.cal || project.defaultCal], hpd = (cal && cal.hoursPerDay) || 8;
+      d.qty += u * a.dur * hpd; d.dur += a.dur; d.cost += u * a.dur * hpd * ((r.rate || 0) / hpd);
+      d.first = Math.min(d.first, S[a.id]); d.last = Math.max(d.last, F[a.id]);
+    }
+  }
+  return [...groups.values()].map(d => ({ ...d, first: isFinite(d.first) ? d.first : null, last: isFinite(d.last) ? d.last : null }));
+}
+
+/** Daily demand of one resource (units) or hours; usage = dd.usage[id] (units per day). */
+export function dailySeries(project, r, usage, win, mode) {
+  const u = (usage && usage[r.id]) || [];
+  const hpd = 8;
+  return Array.from({ length: win }, (_, t) => (u[t] || 0) * (mode === 'hours' ? hpd : 1));
+}
+/** Sum resource series of several resources (resource-centre option). */
+export const sumSeries = (list) => list.reduce((acc, s) => { s.forEach((v, i) => { acc[i] = (acc[i] || 0) + v; }); return acc; }, []);
+/** Buckets of `size` days (day 1, week 7, month ~30 by calendar): peak/sum per bucket → [{t0,t1,v,over}]. */
+export function bucketize(series, cap, bucket, day0, mode) {
+  const out = []; const DAY = 86400000;
+  const size = bucket === 'week' ? 7 : bucket === 'month' ? 0 : 1;
+  for (let t = 0; t < series.length;) {
+    let t1;
+    if (size) t1 = Math.min(series.length, t + size);
+    else { const d = new Date(day0 + t * DAY); t1 = Math.min(series.length, Math.round((Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) - day0) / DAY)); }
+    if (t1 <= t) t1 = t + 1;
+    let v = 0; for (let i = t; i < t1; i++) v = mode === 'hours' ? v + series[i] : Math.max(v, series[i]);
+    const c = mode === 'hours' ? cap * (t1 - t) * 8 : cap;
+    out.push({ t0: t, t1, v, avail: c, over: v > c });
+    t = t1;
+  }
+  return out;
+}
+/** Total hours across the project of every assignment (used to check the histogram sums to the XER hours). */
+export function totalAssignmentHours(project, S) {
+  let h = 0;
+  for (const a of project.activities) { if (a.dur <= 0 || S[a.id] === undefined) continue; const cal = project.calendars[a.cal || project.defaultCal], hpd = (cal && cal.hoursPerDay) || 8; for (const k of Object.keys(a.req || {})) h += a.req[k] * a.dur * hpd; }
+  return h;
+}
+
+// --- diagram strip panels: each returns { note } when it cannot draw, or { series:[{name,color,pts:[{t,v}]}], unit } ---
+const per = (project, cpm, priced) => sCurve(project, cpm, priced, 0, Math.ceil(cpm.makespan));
+/** Cost per period and cumulative S-curve. priced = priceProject(...).per or null. */
+export function costPanel(project, cpm, priced, cumulative) {
+  if (!priced) return { note: 'cost not set up (F42)' };
+  const cum = per(project, cpm, priced);
+  if (!cum.length || cum[0].v == null) return { note: 'cost not set up (F42)' };
+  const pts = cumulative ? cum : cum.map((p, i) => ({ t: p.t, v: i ? p.v - cum[i - 1].v : 0 }));
+  return { unit: '', series: [{ name: cumulative ? 'Cumulative cost' : 'Cost per day', color: '#14332C', pts }] };
+}
+/** EVA: PV (planned S-curve), EV (PV scaled by physical %), AC when actual cost exists; SPI at the last day. */
+export function evaPanel(project, cpm, priced, ev) {
+  if (!priced) return { note: 'cost not set up (F42)' };
+  const pv = per(project, cpm, priced);
+  if (!pv.length || pv[0].v == null) return { note: 'cost not set up (F42)' };
+  const dd = project.dataDate | 0;
+  const evPts = pv.map(p => ({ t: p.t, v: p.t <= dd ? (ev ? ev(p.t) : null) : null })).filter(p => p.v != null);
+  const series = [{ name: 'PV', color: '#B3A88C', pts: pv }];
+  if (evPts.length) series.push({ name: 'EV', color: '#2F6B4F', pts: evPts });
+  return { series };
+}
+/** Workload of a chosen resource or group: daily units or hours over time. */
+export function workloadPanel(project, usage, win, resId, mode, centre) {
+  const rs = resId ? project.resources.filter(r => r.id === resId) : centre ? project.resources : project.resources.slice(0, 1);
+  if (!rs.length) return { note: 'no resources' };
+  const s = sumSeries(rs.map(r => dailySeries(project, r, usage, win, mode)));
+  const cap = rs.reduce((a, r) => a + (r.cap || 0), 0) * (mode === 'hours' ? 8 : 1);
+  return { unit: mode === 'hours' ? 'h' : '', cap, series: [{ name: rs.length > 1 ? 'Group workload' : rs[0].name, color: '#3E7CB1', pts: s.map((v, t) => ({ t, v })) }] };
+}
+/** Trend across revisions (F17): finish day of each stored revision, oldest first. revs: [{label, finishDay}] */
+export function trendPanel(revs) {
+  const pts = (revs || []).filter(r => r.finishDay != null).map((r, i) => ({ t: i, v: r.finishDay, label: r.label }));
+  return pts.length > 1 ? { series: [{ name: 'Finish (project day)', color: '#B4451F', pts }], unit: 'd', indexed: true } : { note: 'needs at least two stored revisions' };
+}
+/** Path for a series scaled into a panel of height h (top pad 6, bottom pad 6) and x = t*ppd. */
+export function seriesPath(pts, ppd, h, vmax, vmin = 0) {
+  const span = Math.max(1e-9, vmax - vmin);
+  return pts.map((p, i) => (i ? 'L' : 'M') + (p.t * ppd).toFixed(1) + ',' + (h - 6 - ((p.v - vmin) / span) * (h - 12)).toFixed(1)).join(' ');
+}
