@@ -3,7 +3,7 @@
 // organisation is indistinguishable from one that does not exist. Viewers read; owners and editors write.
 import { HttpError } from './auth.mjs';
 
-export const KINDS = ['project', 'version', 'scenario', 'update', 'session', 'lesson'];
+export const KINDS = ['project', 'version', 'scenario', 'update', 'session', 'lesson', 'setting'];
 
 export function createRecords({ db, auth, now = () => Date.now() }) {
   const iso = () => new Date(now()).toISOString();
