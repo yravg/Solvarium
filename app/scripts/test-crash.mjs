@@ -4,13 +4,14 @@ import { execFileSync } from 'child_process';
 import fs from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
-import { makeCalendar } from '../src/engine/engine.js';
-import { crashModel } from '../src/analysis/timecost/crash.js';
+import { makeCalendar, solveCPM } from '../src/engine/engine.js';
+import { crashModel, drivingNet } from '../src/analysis/timecost/crash.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 const near = (a, b, e = 1e-6) => a != null && b != null && Math.abs(a - b) < e;
 const H = 200;
+const drivingNetActs = (p) => drivingNet(p, solveCPM(p), 'E').durOn.size;
 function mk(acts) {
   const cal = makeCalendar('D7', '7d', [1, 1, 1, 1, 1, 1, 1], 0, H);
   return { key: 't', name: 't', horizon: H, defaultCal: 'D7', calendars: { D7: cal }, dataDate: 0, resources: [{ id: 'R', cap: 99 }],
@@ -58,6 +59,45 @@ console.log('textbook example 2 · two parallel paths, the pair is cut together'
   const lc = m.leastCost(L);
   ok(lc && lc.end === 7 && near(lc.total, 108) && L.every(r => r.total >= lc.total - 1e-9), 'least cost is 7 d at 108, the lowest total of all rows');
   ok(JSON.stringify(p) === before, 'crashing leaves the open schedule unchanged');
+}
+
+console.log('resource-less activity with a cost stays crashable (PRD v1.3.3 decision 4)');
+{
+  // S → A(4, no resources) → C(5) → E. Normal 9 d. A: 2 d at 1.5/day (priced by a spread, so no crew); C unpriced.
+  // Hand-worked: only A carries a cost, so steps 1–2 cut A (1.5 each) → 8 d, 7 d; then A is spent and C has no cost → stop.
+  const p = mk([['S', 0, []], ['A', 4, ['S']], ['C', 5, ['A']], ['E', 0, ['C']]]);
+  p.activities.find(a => a.id === 'A').req = {};
+  const st = (() => { const m = crashModel(p, inputs([opt('A', 2, 1.5)]), { normalDirect: 100, coverage: 'full' }); return m.run(m.start()); })(), L = st.log;
+  ok(L.length === 3 && L[1].acts.join() === 'A' && near(L[1].cost, 1.5) && L[2].end === 7 && near(L[2].total, 100 + 3 + 7), 'unresourced A is cut twice at 1.5 → 7 d, total 110 (got ' + (L.length - 1) + ' steps)');
+  const p2 = mk([['S', 0, []], ['A', 4, ['S']], ['E', 0, ['A']]]); p2.activities[1].req = {};
+  const m2 = crashModel(p2, inputs([]), { normalDirect: null, coverage: 'none' });
+  ok(m2.run(m2.start()).log.length === 1, 'an activity with no cost from any source (no crew, no slope, no option) is still left out');
+}
+
+console.log('Phillips-Dessouky cases of the Python reference (test_crash_curve.py)');
+{
+  // S → D(3) → A(5), B(5) → E. Indirect 500/day. A 100/day ×3, B 300/day ×3, D 350/day ×2 plus exclusive group {100, 25}/day ×2.
+  const toy = (extra = [], links = []) => { const p = mk([['S', 0, []], ['D', 3, ['S']], ['A', 5, ['D']], ['B', 5, ['D']], ['E', 0, ['A', 'B']], ...extra]); links.forEach(([id, pr, type]) => { const a = p.activities.find(x => x.id === id); a.preds.push({ id: pr, type, lag: 0 }); }); return p; };
+  const I = (options, rate = 3500) => ({ money: { indirectRateWeek: rate }, indirectEndMilestone: 'E', crashLimitPct: 40, activities: {}, crashOptions: options });
+  const o = (optionId, act, daysSaved, totalCost, group) => ({ optionId, act, mode: 'LINEAR', daysSaved, totalCost, ...(group ? { group } : {}) });
+  const opts1 = [o('a', 'A', 3, 300), o('b', 'B', 3, 900), o('d', 'D', 2, 700), o('d2', 'D', 2, 200, 'x'), o('d3', 'D', 2, 50, 'x')];
+  const p = toy(), m = crashModel(p, I(opts1), { normalDirect: 0, coverage: 'full' }), st = m.run(m.start()), L = st.log, costs = L.slice(1).map(r => r.cost);
+  ok(drivingNetActs(p) === 3, 'step 0: 3 duration arcs on the path');
+  ok(costs.join() === '25,25,400,400,400', 'cut costs [25, 25, 400, 400, 400] (got ' + costs + ')');
+  ok(!costs.includes(100) && !costs.includes(125), 'exclusive group: the 100/day option is never stacked');
+  const lc = m.leastCost(L);
+  ok(lc && L[0].end - lc.end === 5, 'least cost = 5 days saved (every cut below the 500/day indirect)');
+  ok(L[0].end - L[L.length - 1].end === 5 && /fully crashed/.test(st.stop), 'fully crashed after 5 days (D floor 1 d, A and B cap 3)');
+  ok(near(lc.total - L[0].total, 25 + 25 + 1200 - 2500), 'total delta at 5 days = 25 + 25 + 1200 − 2500 = −1250');
+  const o2 = [o('a', 'A', 3, 30), o('b', 'B', 1, 10), o('d', 'D', 2, 50)];
+  const m2 = crashModel(toy(), I(o2, 7000), { normalDirect: 0, coverage: 'full' }), c2 = m2.run(m2.start()).log.slice(1).map(r => r.cost);
+  ok(c2.join() === '20,25,25', 'parallel cut: A+B (20) first, then D (50 / 2 d = 25) twice, then stop (got ' + c2 + ')');
+  const m3 = crashModel(toy(), I(opts1), { normalDirect: 0, coverage: 'partial' });
+  ok(m3.label === 'partial' && m3.leastCost(m3.run(m3.start()).log) === null, 'partial coverage: labelled partial, no least-cost point');
+  const p5 = toy([['Z', 5, ['A']]], [['E', 'Z', 'FF']]); p5.activities.find(a => a.id === 'Z').preds = [{ id: 'A', type: 'SS', lag: 0 }];
+  const m5 = crashModel(p5, I(opts1), { normalDirect: 0, coverage: 'full' }), c5 = m5.run(m5.start()).log.slice(1).map(r => r.cost);
+  ok(drivingNetActs(p5) === 4, 'Z (SS from A, FF to E) is a 4th parallel duration arc');
+  ok(c5.join() === '25,25', 'Z has no crash option, so only D can be cut: [25, 25] (got ' + c5 + ')');
 }
 
 console.log('no cost data');
