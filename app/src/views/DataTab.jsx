@@ -3,6 +3,7 @@ import React from 'react';
 import sx from '../util/sx.js';
 import { useUncertainty, UncHead, UncCells, UncBar } from './DataUncertainty.jsx';
 import { tr } from '../i18n/index.js';
+import { canEdit, useRole } from '../projects/role.js';
 
 const mono = "'IBM Plex Mono',monospace";
 const card = { background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8 };
@@ -12,7 +13,9 @@ const cellInput = { fontSize: 11, padding: '4px 7px', borderRadius: 5, border: '
 
 export default function DataTab({ v, ctx }) {
   const u = useUncertainty(ctx);
+  const viewOnly = !canEdit(useRole()); // T-12-04: a viewer can look but not save
   return (
+    <fieldset disabled={viewOnly} data-testid="data-fieldset" title={viewOnly ? tr('roles.viewer_tip') : undefined} style={{ border: 0, margin: 0, padding: 0, minWidth: 0, height: '100%' }}>
     <div style={{ height: '100%', display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 12, padding: '12px 18px', minHeight: 0 }}>
       <Rail id="data-left" side="left" label={tr('datatab.project')} width={330}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0, overflowY: 'auto' }}>
@@ -137,5 +140,6 @@ export default function DataTab({ v, ctx }) {
         </div>
       </div>
     </div>
+    </fieldset>
   );
 }
