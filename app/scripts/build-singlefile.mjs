@@ -16,7 +16,17 @@ const cssFile = (index.match(/href="\/?assets\/([^"]+\.css)"/) || [])[1] || file
 if (!jsFile || !cssFile) throw new Error('dist/assets incomplete — run `npm run build` first');
 
 // `</script` inside JS strings must not close the inline tag
-const js = readFileSync(join(assets, jsFile), 'utf8').replace(/<\/script/g, '<\\/script');
+// T-17-09: lazy chunks with no imports of their own (the ten locale tables) ride along as strings and load
+// from a blob: URL, so every language works offline; a relative import() would look for a file that is not there.
+const chunks = {};
+let js = readFileSync(join(assets, jsFile), 'utf8').replace(/import\("\.\/([^"]+\.js)"\)/g, (m, f) => {
+  const src = files.includes(f) ? readFileSync(join(assets, f), 'utf8') : '';
+  if (!src || /\bimport\b/.test(src)) return m;
+  chunks[f] = src;
+  return 'import(URL.createObjectURL(new Blob([__SM_CHUNKS__[' + JSON.stringify(f) + ']],{type:"text/javascript"})))';
+});
+js = 'const __SM_CHUNKS__=' + JSON.stringify(chunks) + ';\n' + js;
+js = js.replace(/<\/script/g, '<\\/script');
 const css = readFileSync(join(assets, cssFile), 'utf8');
 const sm = readFileSync(join(root, 'public/uploads/j12051_2.sm'), 'utf8');
 const best = readFileSync(join(root, 'public/best-order-227.json'), 'utf8').trim();
