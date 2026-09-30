@@ -209,7 +209,8 @@ export function solveTimeCpm(net, over = {}) {
     }
     ES[i] = es;
     // a finish milestone held only by the data date (or by completed work pushed to it) sits on that working moment (P6)
-    const atDD = drv[i].every(p => pushed[p]) && efMin == null && !(t.cstr || []).length;
+    const lagLeft = (l, to) => { const lc = lagCal(l.from, to), pt = tasks[l.from], act = l.type === 'FS' || l.type === 'FF' ? pt.actEnd : pt.actStart; return l.lag - Math.max(lc.idx(dd) - lc.idx(act ?? dd), 0); };
+    const atDD = drv[i].every(p => pushed[p] && !P.pred[i].some(l => l.from === p && lagLeft(l, i) > 0)) && efMin == null && !(t.cstr || []).length;
     EF[i] = d > 0 ? c.add(es, d, false) : (t.type === 'finish' && !atDD ? c.snapFinish(es) : es);
     if (t.type === 'finish') ES[i] = EF[i];
   }
