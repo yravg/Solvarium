@@ -6,6 +6,7 @@
 // removed one, and writes that as a "Revision note" project notebook (MEMOTYPE + WBSMEMO on the project WBS node).
 import { projectToXER, parseXER, writeXER, xerToProject, diffProjects } from './xer.js';
 import { checkExport } from './xerCheck.js';
+import { writeP6XML } from './p6xmlWrite.js';
 
 const addDays = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 const slug = s => String(s || '').trim().replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '');
@@ -97,4 +98,10 @@ export function roundTripCheck(src, text) {
   }
   if ((src.dataDate || 0) !== (back.dataDate || 0)) rows.push({ id: '—', field: 'dataDate', source: String(src.dataDate || 0), file: String(back.dataDate || 0) });
   return { state: rows.length ? 'diff' : 'ok', checked: src.activities.length, rows };
+}
+
+/** Same export as exportVersionXER, written as P6 XML (.xml) for tools that take APIBusinessObjects. */
+export async function exportVersionP6XML(E, store, cid, o) {
+  const r = await exportVersionXER(E, store, cid, o);
+  return { ...r, name: r.name.replace(/\.xer$/, '.xml'), text: r.text ? writeP6XML(parseXER(r.text)) : null };
 }
