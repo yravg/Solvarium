@@ -57,6 +57,40 @@ ok(pub.parity.state === 'failed' && pub.parity.mismatches === 4, 'parity result 
   ok(!at('risk', 'results', { parity: { result: { state: 'passed', mismatches: 0 } } }).includes('parity-banner'), 'passed parity: no banner');
 }
 
+console.log('demo inputs (T-22-10, T-22-03)');
+{
+  const { generateDemoInputs, DEMO_TAG } = await import('../src/analysis/reports/demoInputs.js');
+  const { toRecords, kindOf, INPUT_KINDS } = await import('../src/analysis/reports/demoStore.js');
+  const base = { tab: 'forensics', subState: {}, go: () => {}, v: {}, an: {}, toast: () => {} };
+  const demo = makeAnalysisContext({ ...base, project: null, datasetKey: 'construction', setAn: () => {} });
+  ok(demo.demoInputs.state === 'ok' && demo.demoInputs.inputs.revisions.length === 7 && demo.demoInputs.inputs.revisions[6].rev === 'rev 07', 'demo: seven revisions rev 01..rev 07 from the seeded generator');
+  ok(demo.meta.rev === demo.demoInputs.inputs.rev && demo.meta.dataDate === demo.demoInputs.inputs.dataDate, 'demo header rev and data date come from the demo inputs');
+  const real = makeAnalysisContext({ ...base, project: { activities: [] }, datasetKey: 'custom', setAn: () => {} });
+  ok(real.demoInputs.state === 'real' && real.demoInputs.inputs.real && real.demoInputs.inputs.riskRegister.length === 0 && real.demoInputs.inputs.money.ldRatePerWd.setup, 'real project: empty inputs marked set in project setup');
+  const recs = toRecords(generateDemoInputs(7));
+  const api = { loadRecords: (cid, kind) => (cid === 'v1' ? recs[INPUT_KINDS.find(k => kindOf(k) === kind)] || [] : []) };
+  const clone = makeAnalysisContext({ ...base, project: { activities: [] }, datasetKey: 'custom', setAn: () => {}, store: { api, rows: [], openCutoffId: 'v1' } });
+  ok(clone.demoInputs.state === 'ok' && clone.demoInputs.stored && clone.demoInputs.inputs.seed === 7, 'open Riverside clone reads the demo inputs stored on its version in the Projects store');
+  const other = makeAnalysisContext({ ...base, project: { activities: [] }, datasetKey: 'custom', setAn: () => {}, store: { api, rows: [], openCutoffId: 'v2' } });
+  ok(other.demoInputs.state === 'real', 'a version with no demo rows stays a real project');
+  ok(JSON.stringify(clone.demoInputs.inputs.money).includes('"demo":true') && DEMO_TAG === 'demo value', 'stored money keeps the demo value tag');
+  let patched = null;
+  const bad = (tab, sub) => makeAnalysisContext({ ...base, tab, subState: { [tab]: sub }, project: null, datasetKey: 'construction', setAn: (a, fn) => { patched = [a, fn({})]; }, loadDemoInputs: () => { throw new Error('seed file missing'); } });
+  const fc = bad('forensics', 'compare');
+  ok(fc.demoInputs.state === 'error' && fc.demoInputs.reason === 'seed file missing', 'a failing seed gives state error with the reason');
+  fc.retryDemoInputs();
+  ok(patched && patched[0] === 'demoInputs' && patched[1].retry === 1, 'Retry bumps an.demoInputs.retry so the next render regenerates');
+  let all = true, n = 0;
+  for (const tab of ANALYSIS_TABS) for (const sub of AREAS[tab].subs) {
+    const h = M.renderToString(M.createElement(M.Shell, { ctx: bad(tab, sub.key) })).replace(/<!-- -->/g, '');
+    n++;
+    if (!(h.includes('data-testid="demo-inputs-error"') && h.includes('Demo inputs could not be generated') && h.includes('seed file missing') && h.includes('data-testid="demo-inputs-retry"') && h.includes('data-testid="analysis-strip"'))) { all = false; console.log('    missing on ' + tab + '/' + sub.key); }
+  }
+  ok(all && n > 20, 'every analysis screen (' + n + ') shows the error with Retry instead of a half-filled screen');
+  const setup = M.renderToString(M.createElement(M.Shell, { ctx: bad('projects', 'setup') }));
+  ok(!setup.includes('demo-inputs-error'), 'Projects · Setup still opens when the demo inputs fail');
+}
+
 console.log('show in Gantt');
 {
   const calls = [];
