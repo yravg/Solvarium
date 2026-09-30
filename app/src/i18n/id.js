@@ -2124,6 +2124,8 @@ export default {
   'timecost.ld_no_ref': "tanpa referensi",
   'timecost.ld_ref_missing': "{n} tarif LD masih draf, dikeluarkan sampai eksibit, klausul, dan halaman diisi",
   'timecost.ld_col_cap': "Batas LD · total",
+  'timecost.ld_hd_rate': "Tarif / hari",
+  'timecost.ld_hd_cap': "Batas",
   'timecost.ld_col_source': "Sumber",
   'timecost.ld_col_start': "LD mulai",
   'timecost.ld_start_note': "hari mulai = hari setelah tanggal milestone; 0 = hari kerja berikutnya",
