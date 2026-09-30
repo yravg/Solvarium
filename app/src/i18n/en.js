@@ -908,6 +908,7 @@ export default {
   'quality.break_the_loop_first_no_rule_runs_on_a': '{v0} → {v1}. Break the loop first; no rule runs on a looped network.',
   'quality.break_the_loop_then_the_ribbon_runs': '{v0} → {v1}. Break the loop, then the ribbon runs.',
   'quality.browser_storage_blocked_library_kept': 'Browser storage blocked · library kept for this session only',
+  'quality.bench_org_save_failed': 'Could not save the library to the organisation · kept in this browser',
   'quality.by_when': 'By · when',
   'quality.calendar': 'Calendar',
   'quality.cancel': 'Cancel',
