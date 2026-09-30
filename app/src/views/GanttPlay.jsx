@@ -67,7 +67,7 @@ export function PlayBar({ ctx }) {
 // playback line and the strip cursor sit at the same x. No activities, no cost or no baseline → a plain note, never a blank strip.
 // Project-setup pricing when it prices anything, else the resources' day rates (the same rates behind the Total cost KPI):
 // units × rate × remaining duration per activity. {} when neither gives a cost.
-function pricedOrRated(P, priced) {
+export function pricedOrRated(P, priced) {
   if (priced && Object.values(priced).some(c => (c.td || 0) + (c.fixed || 0))) return priced;
   const rate = Object.fromEntries((P.resources || []).map(r => [r.id, +r.rate || 0])), per = {};
   for (const a of P.activities) {
