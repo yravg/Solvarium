@@ -1,18 +1,39 @@
 // F06/F07 DCMA 14-point to specification (spec s2 point 4). Beside agent/dcma.js runHealth (the active metric set).
 import { population, linkPopulation, criticalPathTest, cpli, CSTR_LABEL, CSTR_ORDER, HARD } from './schedule.js';
 
+// DCMA-EA PAM 200.1 (2012) 14-point limits: the default set. A project stores only the values it overrides.
+export const THRESHOLD_SET = 'DCMA-EA PAM 200.1';
 export const DEFAULT_THRESHOLDS = { logicPct: 5, lagsPct: 5, fsPct: 90, hardPct: 5, floatWd: 44, floatPct: 5, durWd: 44, durPct: 5, missedPct: 5, cpli: 0.95, bei: 0.95, warnPt: 1 };
 
 // Editable rows of the Thresholds panel (artboard order).
 export const THRESHOLD_ROWS = [
+  { key: 'logicPct', label: '#1 Logic', fmt: v => '≤ ' + v + '%' },
   { key: 'lagsPct', label: '#3 Lags', fmt: v => '≤ ' + v + '%' },
+  { key: 'fsPct', label: '#4 FS relationships', fmt: v => '≥ ' + v + '%' },
   { key: 'floatWd', label: '#6 High float limit', fmt: v => v + ' wd' },
+  { key: 'floatPct', label: '#6 High float share', fmt: v => '≤ ' + v + '%' },
   { key: 'durWd', label: '#8 High duration limit', fmt: v => v + ' wd' },
+  { key: 'durPct', label: '#8 High duration share', fmt: v => '≤ ' + v + '%' },
+  { key: 'missedPct', label: '#11 Missed tasks', fmt: v => '≤ ' + v + '%' },
   { key: 'hardPct', label: '#5 Hard constraints', fmt: v => '≤ ' + v + '%' },
   { key: 'cpli', label: '#13 CPLI', fmt: v => '≥ ' + v.toFixed(2) },
   { key: 'bei', label: '#14 BEI', fmt: v => '≥ ' + v.toFixed(2) },
   { key: 'warnPt', label: 'Warn band', fmt: v => '± ' + v + ' pt' },
 ];
+// GAO Schedule Assessment Guide (GAO-16-89G) best practices, and which DCMA check speaks to each: a cross-reference, not a GAO scoring.
+export const GAO_GUIDE = 'GAO-16-89G';
+export const GAO_PRACTICES = { 1: 'Capturing all activities', 2: 'Sequencing all activities', 3: 'Assigning resources to all activities', 4: 'Establishing the duration of all activities', 5: 'Verifying traceability horizontally and vertically', 6: 'Confirming that the critical path is valid', 7: 'Ensuring reasonable total float', 8: 'Conducting a schedule risk analysis', 9: 'Updating the schedule using actual progress and logic', 10: 'Maintaining a baseline schedule' };
+const GAO_OF = { 1: [2], 2: [2], 3: [2], 4: [2], 5: [2, 6], 6: [7], 7: [7], 8: [4], 9: [9], 10: [3], 11: [9, 10], 12: [6], 13: [6], 14: [9, 10] };
+export const gaoRef = no => (GAO_OF[no] || []).map(n => 'BP' + n).join(', ');
+export const gaoTip = no => (GAO_OF[no] || []).map(n => `BP${n} ${GAO_PRACTICES[n]}`).join(' · ');
+export const overriddenKeys = T => Object.keys(DEFAULT_THRESHOLDS).filter(k => T && T[k] != null && T[k] !== DEFAULT_THRESHOLDS[k]);
+/** One line naming the limit set a run used: the PAM 200.1 defaults, or the defaults with the project's overrides listed. */
+export function thresholdSetText(T) {
+  const over = overriddenKeys(T);
+  if (!over.length) return THRESHOLD_SET + ' defaults';
+  const one = k => { const t = THRESHOLD_ROWS.find(x => x.key === k); return t ? t.label + ' ' + t.fmt(T[k]) : k + ' ' + T[k]; };
+  return `${THRESHOLD_SET} defaults with ${over.length} project override${over.length === 1 ? '' : 's'}: ${over.map(one).join(', ')}`;
+}
 export const parseThreshold = s => { const m = /-?\d+(\.\d+)?/.exec(String(s)); return m ? parseFloat(m[0]) : null; };
 
 const pct = (n, d) => (d ? (100 * n) / d : 0);
@@ -68,7 +89,7 @@ export function runDcma14(s, thresholds, opts = {}) {
   for (const r of rows) counts[r.result]++;
   const loe = s.acts.filter(a => a.loe && a.incomplete).length;
   return {
-    rows, counts, thresholds: T,
+    rows, counts, thresholds: T, set: { name: THRESHOLD_SET, overrides: overriddenKeys(T), text: thresholdSetText(T) },
     denomNote: `denominators: ${s.acts.length} activities · ${s.acts.filter(a => a.incomplete).length} incomplete → ${P} normal + milestones (LOE / WBS summary ${loe} excluded) · #2–4: ${L} links` + (due.length ? ` · #11/#14: ${due.length} with baseline finish ≤ data date` : ''),
   };
 }
@@ -99,15 +120,15 @@ export function dcmaMarkdown(meta, res, scheme = 'DCMA 14-point', logicMd = '') 
   const c = res.counts || {};
   return [
     `# Issue report · ${esc(meta.name)}`, '',
-    `- Project: ${esc(meta.name)}`, `- Version: ${esc(meta.rev)}`, `- Data date: ${esc(meta.dataDate)}`, `- Scheme: ${esc(scheme)}`,
+    `- Project: ${esc(meta.name)}`, `- Version: ${esc(meta.rev)}`, `- Data date: ${esc(meta.dataDate)}`, `- Scheme: ${esc(scheme)}`, `- Threshold set: ${esc(setText(res))}`, `- Cross-reference: ${GAO_GUIDE} best practices (BP column)`,
     `- Result: ${c.pass ?? 0} pass · ${c.warn ?? 0} warn · ${c.fail ?? 0} fail`,
     ...(meta.score != null ? [`- Health score: ${Number(meta.score).toFixed(1)} / 100`] : []),
     ...(meta.uncertainty ? [`- ${uncertaintyLine(meta.uncertainty)}`] : []), '',
     '## Thresholds used', '',
     ...res.rows.map(r => `- ${String(r.no).padStart(2, '0')} ${esc(r.name)}: ${esc(r.thr)}${r.overridden ? ' (override)' : ''}`), '',
     '## Checks', '',
-    '| # | Check | Num | Denom | Value | Threshold | Counted over | Result |', '|---|---|---|---|---|---|---|---|',
-    ...res.rows.map(r => `| ${r.no} | ${esc(r.name)} | ${esc(r.num)} | ${esc(r.den)} | ${esc(r.fmt)} | ${esc(r.thr)} | ${esc(r.over)} | ${r.result} |`), '',
+    '| # | Check | BP | Num | Denom | Value | Threshold | Counted over | Result |', '|---|---|---|---|---|---|---|---|---|',
+    ...res.rows.map(r => `| ${r.no} | ${esc(r.name)} | ${esc(gaoRef(r.no))} | ${esc(r.num)} | ${esc(r.den)} | ${esc(r.fmt)} | ${esc(r.thr)} | ${esc(r.over)} | ${r.result} |`), '',
     ...failing(res).flatMap(r => [`## ${String(r.no).padStart(2, '0')} ${esc(r.name)} · ${r.result} · threshold ${esc(r.thr)}`, '',
       '| ID | Name | WBS | Value |', '|---|---|---|---|', ...r.drill.map(x => `| ${esc(x.id)} | ${esc(x.name)} | ${esc(x.wbs)} | ${esc(x.value)} |`), '']),
     ...(logicMd ? [logicMd] : []),
@@ -120,12 +141,13 @@ export function uncertaintyLine(u) {
   return `Uncertainty coverage: ${u.ranged} of ${u.total} activities ranged · ${u.det} deterministic${c.length ? ` · critical path ${cr} of ${c.length} ranged` : ''}`;
 }
 
+const setText = res => (res.set ? res.set.text : thresholdSetText(res.thresholds));
 function failing(res) { return res.rows.filter(r => (r.result === 'fail' || r.result === 'warn') && r.drill && r.drill.length); }
 const csvQ = v => { const t = v == null ? '' : String(v); return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
 /** Whole detailed result as one CSV: one line per failing item, and one line for each check with no items. */
 export function dcmaReportCsv(meta, res) {
-  const head = ['Project', 'Version', 'Data date', 'Health score', 'Check', 'Check name', 'Result', 'Value', 'Threshold', 'Activity ID', 'Activity name', 'WBS', 'Item value'];
-  const base = r => [meta.name, meta.rev, meta.dataDate, meta.score != null ? Number(meta.score).toFixed(1) : '', r.no, r.name, r.result, r.fmt, r.thr];
+  const head = ['Project', 'Version', 'Data date', 'Health score', 'Check', 'Check name', 'Result', 'Value', 'Threshold', GAO_GUIDE, 'Threshold set', 'Activity ID', 'Activity name', 'WBS', 'Item value'];
+  const base = r => [meta.name, meta.rev, meta.dataDate, meta.score != null ? Number(meta.score).toFixed(1) : '', r.no, r.name, r.result, r.fmt, r.thr, gaoRef(r.no), setText(res)];
   const lines = res.rows.flatMap(r => (failing({ rows: [r] }).length ? r.drill.map(x => [...base(r), x.id, x.name, x.wbs, x.value]) : [[...base(r), '', '', '', '']]));
   return [head, ...lines].map(r => r.map(csvQ).join(',')).join('\r\n') + '\r\n';
 }
@@ -137,8 +159,8 @@ export function drillCsv(rows) {
 }
 
 export function dcmaReportHtml(meta, res, esc = x => String(x).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))) {
-  const tr = res.rows.map(r => `<tr><td>${r.no}</td><td>${esc(r.name)}</td><td>${r.num ?? '—'}</td><td>${r.den ?? '—'}</td><td>${esc(r.fmt)}</td><td>${esc(r.thr)}</td><td>${esc(r.over)}</td><td class="${r.result.replace('/', '')}">${r.result}</td></tr>`).join('');
-  return `<!doctype html><html><head><meta charset="utf-8"><title>DCMA 14-point · ${esc(meta.name)}</title><style>body{font:13px system-ui,sans-serif;margin:24px;color:#16261F}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 6px;text-align:left}th{background:#EFE6D4}.pass{color:#2F6B4F}.warn{color:#9A6C12}.fail{color:#B4451F;font-weight:700}</style></head><body><h1>DCMA 14-point assessment</h1><p>${esc(meta.name)} · ${esc(meta.rev)} · data date ${esc(meta.dataDate)} · ${res.counts.pass} pass · ${res.counts.warn} warn · ${res.counts.fail} fail</p><p>${esc(res.denomNote)}</p>${meta.uncertainty ? `<p class="unc">${esc(uncertaintyLine(meta.uncertainty))}</p>` : ''}<table><tr><th>#</th><th>Check</th><th>Num</th><th>Denom</th><th>Value</th><th>Threshold</th><th>Counted over</th><th>Result</th></tr>${tr}</table></body></html>`;
+  const tr = res.rows.map(r => `<tr><td>${r.no}</td><td>${esc(r.name)}</td><td>${r.num ?? '—'}</td><td>${r.den ?? '—'}</td><td>${esc(r.fmt)}</td><td>${esc(r.thr)}</td><td>${esc(gaoRef(r.no))}</td><td>${esc(r.over)}</td><td class="${r.result.replace('/', '')}">${r.result}</td></tr>`).join('');
+  return `<!doctype html><html><head><meta charset="utf-8"><title>DCMA 14-point · ${esc(meta.name)}</title><style>body{font:13px system-ui,sans-serif;margin:24px;color:#16261F}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 6px;text-align:left}th{background:#EFE6D4}.pass{color:#2F6B4F}.warn{color:#9A6C12}.fail{color:#B4451F;font-weight:700}</style></head><body><h1>DCMA 14-point assessment</h1><p>${esc(meta.name)} · ${esc(meta.rev)} · data date ${esc(meta.dataDate)} · ${res.counts.pass} pass · ${res.counts.warn} warn · ${res.counts.fail} fail</p><p>${esc(res.denomNote)}</p><p>Threshold set: ${esc(setText(res))} · cross-reference: ${GAO_GUIDE} best practices (BP)</p>${meta.uncertainty ? `<p class="unc">${esc(uncertaintyLine(meta.uncertainty))}</p>` : ''}<table><tr><th>#</th><th>Check</th><th>Num</th><th>Denom</th><th>Value</th><th>Threshold</th><th>BP</th><th>Counted over</th><th>Result</th></tr>${tr}</table></body></html>`;
 }
 
 // Version schema (Projects store records): one carried 'assurance' row per version,

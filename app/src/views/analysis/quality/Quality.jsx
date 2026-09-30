@@ -4,7 +4,7 @@ import { QUALITY } from '../../../analysis/quality/demo.js';
 import { scheduleOf, dayFmt, minuteCriticalPathTest } from '../../../analysis/quality/schedule.js';
 import { analysisDates } from '../../../analysis/parity/api.js';
 import { runGuards, logicIntegrityMd } from '../../../analysis/quality/integrity.js';
-import { runDcma14, constraintMap, drillRows, dcmaReportHtml, dcmaMarkdown, dcmaReportCsv, drillCsv, DEFAULT_THRESHOLDS, THRESHOLD_ROWS, parseThreshold, loadAssurance, saveAssurance } from '../../../analysis/quality/dcma14.js';
+import { runDcma14, constraintMap, drillRows, dcmaReportHtml, dcmaMarkdown, dcmaReportCsv, drillCsv, DEFAULT_THRESHOLDS, THRESHOLD_ROWS, THRESHOLD_SET, GAO_GUIDE, gaoRef, gaoTip, parseThreshold, loadAssurance, saveAssurance } from '../../../analysis/quality/dcma14.js';
 import { writeXlsx, download, XLSX_MIME } from '../../../analysis/quality/xlsx.js';
 import { tr } from '../../../i18n/index.js';
 import { headerScore } from '../../../analysis/quality/scorecard.js';
@@ -18,9 +18,9 @@ const DRILL_PAGE = 25; // drill-down rows shown before "Show all N"
 
 // Assurance · Quality (Quality.dc.html, F05–F07): logic integrity guards, DCMA 14-point with drill-down,
 // per-project thresholds and the P6 constraint mapping. Riverside demo = artboard values; a real project is computed.
-const COLS = '22px minmax(0, 1fr) 54px 54px 58px 78px 206px 48px';
+const COLS = '22px minmax(0, 1fr) 54px 54px 58px 78px 168px 58px 48px';
 const DCOLS = '50px minmax(0, 1fr) 150px 96px 96px 96px 60px';
-const ROW_OF = { lagsPct: 3, floatWd: 6, durWd: 8, hardPct: 5, cpli: 13, bei: 14 };
+const ROW_OF = { logicPct: 1, lagsPct: 3, fsPct: 4, floatWd: 6, floatPct: 6, durWd: 8, durPct: 8, hardPct: 5, missedPct: 11, cpli: 13, bei: 14 };
 const TONE = { ok: '#2F6B4F', warn: '#C08A1E', bad: '#B4451F' };
 const VALUE_HEAD = { float: 'TF · own cal', neg: 'TF · own cal', dur: 'Remaining', hard: 'Constraint', logic: 'Missing', lags: 'Link', leads: 'Link', fs: 'Link' };
 
@@ -131,13 +131,13 @@ export default function Quality({ ctx }) {
     download('dcma-14-' + (ctx.meta.name || 'project').replace(/\W+/g, '-') + '.xlsx', writeXlsx(sheets), XLSX_MIME);
   };
   const printable = () => {
-    const html = dcmaReportHtml(reportMeta(), model.report || { rows: model.rows, counts: model.counts });
+    const html = dcmaReportHtml(reportMeta(), model.report || { rows: model.rows, counts: model.counts, thresholds: model.thresholds });
     const w = typeof window !== 'undefined' && window.open('', '_blank');
     if (w) { w.document.write(html); w.document.close(); w.focus(); w.print(); } else download('dcma-14.html', html, 'text/html');
   };
   const slug = (ctx.meta.name || 'project').replace(/\W+/g, '-');
   const reportMeta = () => { const h = model.demo ? { score: ctx.demo.quality.score } : headerScore(ctx.project, ctx.cpm, activeScheme(ctx)); return { ...ctx.meta, score: h ? h.score : null, uncertainty: uncertaintyOf(ctx) }; };
-  const reportCsv = () => download('dcma-14-report-' + slug + '.csv', dcmaReportCsv(reportMeta(), model.report || { rows: model.rows, counts: model.counts }), 'text/csv');
+  const reportCsv = () => download('dcma-14-report-' + slug + '.csv', dcmaReportCsv(reportMeta(), model.report || { rows: model.rows, counts: model.counts, thresholds: model.thresholds }), 'text/csv');
   const issueReport = () => {
     const res = model.report || { rows: model.rows, counts: model.counts };
     download('dcma-14-issues-' + slug + '.md', dcmaMarkdown(reportMeta(), res, undefined, model.demo ? '' : logicIntegrityMd(runGuards(ctx.project))), 'text/markdown');
@@ -216,7 +216,7 @@ export default function Quality({ ctx }) {
               ))}
             </div>
             <div style={{ overflow: 'auto', minHeight: 0 }}>
-              <div className="tr h" style={{ gridTemplateColumns: COLS }}><span>#</span><span>{tr('quality.check')}</span><span className="n">{tr('quality.num')}</span><span className="n">{tr('quality.denom')}</span><span className="n">{tr('quality.value')}</span><span>{tr('quality.threshold')}</span><span>{tr('quality.counted_over')}</span><span>{tr('quality.result')}</span></div>
+              <div className="tr h" style={{ gridTemplateColumns: COLS }}><span>#</span><span>{tr('quality.check')}</span><span className="n">{tr('quality.num')}</span><span className="n">{tr('quality.denom')}</span><span className="n">{tr('quality.value')}</span><span>{tr('quality.threshold')}</span><span>{tr('quality.counted_over')}</span><span title={GAO_GUIDE}>{tr('quality.gao_col')}</span><span>{tr('quality.result')}</span></div>
               {model.rows.map((r, i) => {
                 const isOpen = open === r.no && r.drill;
                 const last = i === model.rows.length - 1;
@@ -229,6 +229,7 @@ export default function Quality({ ctx }) {
                       <span className="n">{r.num ?? '—'}</span><span className="n">{r.den ?? '—'}</span><span className="n">{r.fmt}</span>
                       <span className="m" style={r.overridden ? { color: '#D9482B' } : undefined}>{r.thr}{r.overridden ? ' ●' : ''}</span>
                       <span style={{ color: '#8A8264' }}>{r.over}</span>
+                      <span className="m" data-testid={'dcma-gao-' + r.no} title={gaoTip(r.no)} style={{ color: '#5C6B60' }}>{gaoRef(r.no)}</span>
                       <span>{r.result === 'n/c' ? <span className="res" style={{ background: '#EFE6D4', color: '#8A8264' }}>n/c</span> : <span className={'res ' + r.result}>{r.result}</span>}</span>
                     </div>
                     {isOpen ? (
@@ -263,7 +264,7 @@ export default function Quality({ ctx }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
           <div className="ph"><span className="lbl">{tr('quality.thresholds')}</span><span className="cap">{tr('quality.this_project')}</span><div style={{ flexGrow: 1 }} />
-            <span className="tag"><span className="dot" style={{ background: nOver ? '#D9482B' : '#2F6B4F' }} />{nOver ? nOver + ' override' + (nOver === 1 ? '' : 's') : 'defaults'}</span>
+            <span className="tag"><span className="dot" style={{ background: nOver ? '#D9482B' : '#2F6B4F' }} /><span data-testid="dcma-thr-set">{nOver ? tr('quality.thr_set_over', { set: THRESHOLD_SET, n: nOver }) : tr('quality.thr_set_defaults', { set: THRESHOLD_SET })}</span></span>
           </div>
           <div className="tr h" style={{ gridTemplateColumns: 'minmax(0, 1fr) 56px 76px' }}><span>{tr('quality.check')}</span><span>{tr('quality.default')}</span><span>{tr('quality.this_project_2')}</span></div>
           {THRESHOLD_ROWS.map((t, i) => {
