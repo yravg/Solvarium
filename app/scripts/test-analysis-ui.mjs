@@ -531,7 +531,7 @@ SECTIONS.ribbon = async function (pg, ok) {
   ok(await ribbonTotals(pg) === t0, 'the Project column totals are the same on the WBS and Period axes');
   await R.locator('.seg button:text-is("Revision")').click();
   await pg.waitForSelector('[data-testid="ribbon-one-version"]');
-  ok(/at least two/.test(await pg.locator('[data-testid="ribbon-one-version"]').innerText()), 'one saved version: the Revision axis says why it cannot compare');
+  ok(/only one saved version/.test(await pg.locator('[data-testid="ribbon-one-version"]').innerText()), 'one saved version: the Revision axis says why it cannot compare');
   await R.locator('.seg button:text-is("WBS")').click();
   // VT4 Relationship lags (active set: Validation tab) warns in 1.5 Internals & MEP: the cell lists A25 and A27, a click on A25 opens it on the Gantt
   await pg.locator('[data-testid="ribbon-VT4"] .chip').nth(4).click();

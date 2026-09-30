@@ -94,6 +94,14 @@ export function scoreOf(cells) {
   return { ...c, scored, score: scored ? Math.round((100 * c.pass) / scored) : null };
 }
 
+/** Why an axis cannot be drawn (Ribbon axes artboard): 'none' | 'wbs' | 'period' | 'revision' | null. `revs` = saved versions. */
+export function axisBlock(s, axis, { startDate, revs } = {}) {
+  if (!s.acts.length) return 'none';
+  if (axis === 'wbs') return s.acts.some(a => a.wbs) ? null : 'wbs';
+  if (axis === 'period') return columnsOf(s, 'period', { startDate }).length ? null : 'period';
+  return revs && revs.length > 1 ? null : 'revision';
+}
+
 /** The ribbon: rows = scheme metrics that score (report-only left out), columns of the axis plus Project. */
 export function buildRibbon(s, scheme, { axis = 'wbs', startDate, rev, revs, wbsLevel = 1, period = 'auto' } = {}) {
   const cols = columnsOf(s, axis, { startDate, rev, revs, wbsLevel, period });
