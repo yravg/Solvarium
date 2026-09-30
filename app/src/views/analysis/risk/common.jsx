@@ -1,6 +1,6 @@
 import React from 'react';
 import { expandTemplate } from '../../../analysis/risk/uncertainty.js';
-import { simulate, branchProblems } from '../../../analysis/risk/mc.js';
+import { simulate, branchProblems, runBlock } from '../../../analysis/risk/mc.js';
 import { fnv1a } from '../../../analysis/risk/fingerprint.js';
 import { scenarioStoreKey, listScenarios, writeScenarios, uniqueName } from '../../../analysis/risk/scenarios.js';
 import { DEMO_REGISTER, DEMO_ACT_MAP, DEMO_RUN } from '../../../analysis/risk/demo.js';
@@ -187,18 +187,21 @@ export function branchProblem(project, branches) {
 export function startRun(ctx, mode) {
   const st = riskState(ctx);
   if (!ctx.project) { ctx.toast(tr('risk.open_a_project_to_run_the_simulation')); return; }
-  const why = matrixProblem(st.groups) || branchProblem(ctx.project, st.branches);
+  const blk = runBlock(ctx.project);
+  const why = (blk && blockText(blk)) || matrixProblem(st.groups) || branchProblem(ctx.project, st.branches);
   if (why) { ctx.toast(why); return; }
   const cfg = buildCfg(st, mode);
   const month0 = dayDate(ctx.startDate, 0).getUTCMonth();
   if (cfg.weather) cfg.weather = { ...cfg.weather, day0Month: month0 };
-  const opts = { iterations: st.iterations, seed: st.seed, rc: st.rc };
+  // T-45-07: every iteration also runs the hour-resolution CPM, on the P6 file's own calendars once parity passed
+  const opts = { iterations: st.iterations, seed: st.seed, rc: st.rc, hours: true, startDate: ctx.startDate, xer: ctx.parity.state === 'passed' && ctx.source && ctx.source.xer ? ctx.source.xer : null };
   const stamp = { iterations: st.iterations, seed: st.seed, mode, rc: st.rc, parity: ctx.parity.state, rev: ctx.meta.rev, cid: openCid(ctx), sched: scheduleSig(ctx.project), cost: costSig(st.cost), at: new Date().toISOString(), weatherRefused: st.weather && !st.weather.monthly ? tr('risk.no_hindcast_dataset') : (!st.weather ? tr('risk.no_hindcast_dataset') : null), contract: st.contract, costDemo: !!(st.cost && st.cost.demoValue) };
   const key = mode === 'post' ? 'resultPost' : 'result';
   // keep the analyst data that produced the run, so demo defaults become explicit state
   const keep = { inputs: st.inputs, inputsKey: inputsKey(ctx), register: st.register, weather: st.weather, contract: st.contract, cost: st.cost };
   const finish = (result) => {
     ctx.setAn('risk', { ...keep, [key]: { ...result, stamp }, running: null, mode });
+    if (result.cancelled) ctx.toast(tr('risk.cancelled_at', { at: result.cancelled.at.toLocaleString('en-GB'), of: result.cancelled.of.toLocaleString('en-GB') }));
     // keep the run's confidence and criticality records on the open Projects-store version
     if (stamp.cid && result.ok) try { resultsStore(records(), stamp.cid).save(result, stamp, { dataDate: ctx.project.dataDate ?? null }); } catch { /* read-only version: session only */ }
   };
@@ -218,6 +221,9 @@ export function startRun(ctx, mode) {
   worker.postMessage({ project: portable(ctx.project), cfg, opts });
 }
 export function cancelRun(ctx, why) {
+  // Cancel keeps the iterations done so far: the worker stops between slices and posts the partial result.
+  // A changed project (why) drops the run instead, so it never lands on another version.
+  if (worker && !why) { worker.postMessage({ type: 'stop' }); ctx.setAn('risk', p => ({ running: p.running ? { ...p.running, stopping: true } : null })); return; }
   if (worker) { worker.terminate(); worker = null; }
   runFor = null;
   ctx.setAn('risk', { running: null });
@@ -254,6 +260,7 @@ export function RunBar({ ctx, note, children, showConv = true, convTag = false, 
     poly = pts.map((p, i) => `${(i * 64 / (pts.length - 1)).toFixed(1)},${(10 + (p.p80 - last) / span * 8).toFixed(1)}`).join(' ');
   }
   const noParity = ctx.parity.state !== 'passed';
+  const blk = runBlock(ctx.project);
   const tag = demoView || (conv && conv.converged) ? <span className="tag ok sm"><span className="dot" />{tr('risk.converged')}</span> : conv ? <span className="tag warn sm"><span className="dot" />{tr('risk.not_converged')}</span> : null;
   return (
     <div style={{ padding: '10px 14px 0px 14px' }}>
@@ -272,14 +279,18 @@ export function RunBar({ ctx, note, children, showConv = true, convTag = false, 
         </> : convTag ? tag : null}
         {children}
         {isStale(ctx, res) ? <span className="tag warn sm" data-testid="risk-stale"><span className="dot" />{tr('risk.results_stale_rerun')}</span> : null}
+        {blk ? <span className="tag warn sm" data-testid="risk-blocked" style={{ gap: 6 }}><span className="dot" />{blockText(blk)}{' '}{blk.ids.length
+          ? <button type="button" className="btn cream ghost sm" style={{ height: 18, padding: '0 4px' }} onClick={() => ctx.showInGantt && ctx.showInGantt(blk.ids, blockText(blk))}>{tr('risk.blocked_show')}</button>
+          : <button type="button" className="btn cream ghost sm" style={{ height: 18, padding: '0 4px' }} onClick={() => ctx.go('valid')}>{tr('risk.blocked_validation')}</button>}</span> : null}
         {noParity ? <span className="tag warn sm" data-testid="risk-parity-warn"><span className="dot" />{tr('risk.parity_not_passed')}</span> : null}
         <div style={{ flexGrow: 1 }} />
         {right}
         <div className="seg cream"><button type="button" className={st.mode === 'pre' ? 'on' : ''} onClick={() => set({ mode: 'pre' })}>{tr('risk.pre_mitigation')}</button><button type="button" className={st.mode === 'post' ? 'on' : ''} onClick={() => set({ mode: 'post' })}>{tr('risk.post')}</button></div>
         {running ? <>
+          <span className="trk" style={{ width: 80 }} data-testid="risk-progress-bar"><i style={{ width: (running.total ? running.done / running.total * 100 : 0) + '%', background: '#2F6B4F' }} /></span>
           <span className="mono" style={{ fontSize: 10.5, color: '#3E4B41' }} data-testid="risk-progress">{running.done.toLocaleString('en-GB')} / {running.total.toLocaleString('en-GB')}</span>
-          <button className="btn cream sm" type="button" onClick={() => cancelRun(ctx)}>{tr('risk.cancel')}</button>
-        </> : <button className="btn ink sm" type="button" data-testid="risk-run" onClick={() => startRun(ctx, st.mode)} title={noParity ? tr('risk.runs_with_a_visible_parity_not_passed') : ''}>{runLabel}</button>}
+          <button className="btn cream sm" type="button" data-testid="risk-cancel" disabled={!!running.stopping} onClick={() => cancelRun(ctx)}>{tr('risk.cancel')}</button>
+        </> : <button className="btn ink sm" type="button" data-testid="risk-run" disabled={!!blk} onClick={() => startRun(ctx, st.mode)} title={blk ? blockText(blk) : noParity ? tr('risk.runs_with_a_visible_parity_not_passed') : ''}>{runLabel}</button>}
         <button className="btn cream ghost sm" type="button" onClick={() => exportResult(ctx, res)}>{tr('risk.export')}</button>
       </div>
     </div>
@@ -317,7 +328,13 @@ function exportResult(ctx, res) {
 export function RunStamp({ ctx, res }) {
   if (!res) return <span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }}>{ctx.isDemo ? tr('risk.it_seed_parity_demo_value', { v0: DEMO_RUN.iterations.toLocaleString('en-GB'), seed: DEMO_RUN.seed, state: ctx.parity.state, rev: ctx.meta.rev }) : tr('risk.no_run_yet')}</span>;
   const s = res.stamp || {};
-  return <span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }} data-testid="risk-stamp">{tr('risk.it_seed_parity_mitigation', { v0: res.iterations.toLocaleString('en-GB'), seed: res.seed, parity: s.parity, rev: s.rev, v4: s.mode === 'post' ? 'post' : 'pre' })}{res.fingerprint ? ` · #${res.fingerprint}` : ''}</span>;
+  return <span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }} data-testid="risk-stamp">{tr('risk.it_seed_parity_mitigation', { v0: res.iterations.toLocaleString('en-GB'), seed: res.seed, parity: s.parity, rev: s.rev, v4: s.mode === 'post' ? 'post' : 'pre' })}{res.fingerprint ? ` · #${res.fingerprint}` : ''}{res.cancelled ? <b style={{ color: '#9A6E12' }} data-testid="risk-cancelled">{' · ' + tr('risk.cancelled_at', { at: res.cancelled.at.toLocaleString('en-GB'), of: res.cancelled.of.toLocaleString('en-GB') })}</b> : null}</span>;
+}
+
+// Plain reason the schedule cannot be simulated (T-45-07): open ends, a logic loop or no calendar.
+export function blockText(b) {
+  const ids = b.ids.slice(0, 5).join(', ') + (b.ids.length > 5 ? ' …' : '');
+  return b.code === 'open' ? tr('risk.blocked_open', { n: b.ids.length, ids }) : b.code === 'loop' ? tr('risk.blocked_loop') : tr('risk.blocked_nocal', { ids: ids || '—' });
 }
 
 // ---------------------------------------------------------------- scenarios (F32)
