@@ -8,6 +8,7 @@ import { createAuth, memoryMailer, HttpError } from './auth.mjs';
 import { createRecords, recordRoutes } from './records.mjs';
 import { createAi } from './ai.mjs';
 import { createAccount, accountRoutes } from './account.mjs';
+import { createUsage, usageRoutes } from './usage.mjs';
 import { buildInfo } from '../app/buildinfo.mjs';
 
 export const { version: VERSION, commit: COMMIT } = buildInfo();
@@ -33,11 +34,13 @@ const send = (res, status, data, headers = {}) => {
 };
 
 /** The request handler, so tests and a host process can mount it. */
-export function createApp({ db = openDb(), mailer = memoryMailer(), now, appUrl, ai: aiOpts = {} } = {}) {
+export function createApp({ db = openDb(), mailer = memoryMailer(), now, appUrl, ai: aiOpts = {},
+  operators = (process.env.SCHEDMATE_OPERATORS || '').split(','), backupDir = process.env.SCHEDMATE_BACKUP_DIR || null } = {}) {
   const auth = createAuth({ db, mailer, now, appUrl });
   const records = createRecords({ db, auth, now });
   const ai = createAi({ db, now, ...aiOpts });
   const account = createAccount({ db, auth, now });
+  const usage = createUsage({ db, auth, now, operators, backupDir });
   // /api/ai/* acts for ?org=<id>, or the user's first organisation. Owners change the setup; any member chats.
   const orgFor = (req, user, roles) => {
     const q = new URL(req.url, 'http://x').searchParams.get('org');
@@ -63,6 +66,7 @@ export function createApp({ db = openDb(), mailer = memoryMailer(), now, appUrl,
     ['POST', /^\/api\/invites\/accept$/, ({ user, body }) => auth.acceptInvite(user, body.token), true],
     ...recordRoutes(records),
     ...accountRoutes(account),
+    ...usageRoutes(usage),
     ['GET', /^\/api\/ai\/setup$/, ({ req, user }) => ai.setup(orgFor(req, user)), true],
     ['PUT', /^\/api\/ai\/setup$/, ({ req, user, body }) => ai.save(orgFor(req, user, ['owner']), body), true],
     ['POST', /^\/api\/ai\/setup\/test$/, ({ req, user, body }) => { const { id, ...rest } = body; return ai.test(orgFor(req, user, ['owner']), id, rest); }, true],
@@ -79,6 +83,11 @@ export function createApp({ db = openDb(), mailer = memoryMailer(), now, appUrl,
       if (r.signedIn && !user) return send(res, 401, { error: 'Sign in first.' });
       const body = req.method === 'GET' ? {} : await bodyOf(req);
       const out = await r.fn({ req, res, body, user, m: r.m });
+      try { usage.track(req, path, user); } catch (e) { console.error(e); } // counting never fails a request
+      if (out && out.html) { // the operations page
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'" });
+        return res.end(out.html);
+      }
       if (out && out.file) { // a download, such as the data export ZIP
         res.writeHead(200, { 'content-type': out.file.type, 'content-disposition': `attachment; filename="${out.file.name}"`, 'cache-control': 'no-store' });
         return res.end(out.file.bytes);
