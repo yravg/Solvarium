@@ -55,5 +55,24 @@ console.log('uploadGuard (T-12-03)');
   ok(/named \.xlsx/.test(guardUpload(enc('hello'), 'fake.xlsx') || ''), 'a text file renamed .xlsx is refused');
 }
 
+console.log('App shell split (T-08-01)');
+{
+  const { readFileSync, readdirSync } = await import('fs');
+  const dir = new URL('../src/', import.meta.url);
+  const app = readFileSync(new URL('App.jsx', dir), 'utf8');
+  const mods = readdirSync(new URL('state/', dir)).map(f => [f, readFileSync(new URL('state/' + f, dir), 'utf8')]);
+  const lines = (s) => s.split('\n').length;
+  ok(lines(app) <= 800 && mods.every(([, s]) => lines(s) <= 800), 'App.jsx and every src/state module stay at or under 800 lines (App ' + lines(app) + ')');
+  // Each group's methods are bound onto the instance: a name defined twice would silently replace the other.
+  const names = mods.flatMap(([f, s]) => [...s.matchAll(/^  (?:async )?([A-Za-z_$][\w$]*)\(/gm)].map(m => m[1] + ' (' + f + ')'));
+  const classNames = [...app.matchAll(/^  (?:async )?([A-Za-z_$][\w$]*)(?:\(| = )/gm)].map(m => m[1]);
+  const seen = new Map(), dup = [];
+  for (const n of names) { const k = n.split(' ')[0]; if (seen.has(k) || classNames.includes(k)) dup.push(n); seen.set(k, n); }
+  ok(names.length > 100 && dup.length === 0, names.length + ' state methods, no name defined twice' + (dup.length ? ' — ' + dup.join(', ') : ''));
+  const groups = [...app.matchAll(/import \{ (\w+) \} from '\.\/state\/\w+\.jsx?';/g)].map(m => m[1]).filter(g => g !== 'mixin');
+  const mixed = (app.match(/_mixins = mixin\(this, ([^)]*)\)/) || [, ''])[1].split(', ');
+  ok(groups.length >= 10 && groups.every(g => mixed.includes(g)), 'every imported state group is mixed into App (' + groups.length + ')');
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);

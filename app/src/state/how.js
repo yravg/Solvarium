@@ -1,5 +1,5 @@
 // How it works tab: the demo, the twice-run consistency check, replay of the best order and the tab's values. Mixed into App (T-08-01).
-import { S } from '../state/shared.js';
+import { S } from './shared.js';
 
 export const howActions = {
   // ---------- How-it-works tab ----------

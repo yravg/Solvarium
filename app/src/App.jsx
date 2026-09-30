@@ -175,56 +175,11 @@ export default class App extends React.Component {
 
   tw() { return this.state.tweaks || TW_DEFAULTS; }
 
-
   // ---------- Projects workspace (src/projects) ----------
   // One collection (projRows) feeds the Projects home, the navigator, the New project
   // modal and the version picker. this._custom.proj = { id, cutoffId, code, label } marks
   // the workspace as a saved project version.
   projFileRef = React.createRef();
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
   renderVals() {
     const st = this.state;
@@ -706,11 +661,6 @@ export default class App extends React.Component {
       ...this.agentVals(st, ready),
     };
   }
-
-
-
-
-
 
   render() {
     const v = this.renderVals();
