@@ -21,6 +21,7 @@ import { runPeriod } from '../analysis/forensics/monthly.js';
 import { scorecardModel } from '../views/analysis/quality/Scorecard.jsx';
 import { tickOnboarding } from '../onboarding/checklist.js';
 import { tr } from '../i18n/index.js';
+import { ANALYSIS_TABS } from '../analysis/context.js';
 import { collectFindings } from '../analysis/reports/collect.js';
 import { readRegister } from '../analysis/forensics/eot.js';
 
@@ -579,7 +580,10 @@ export const agentChatActions = {
     out.onAgAttach = (e) => { const f = e.target.files && e.target.files[0]; if (f) this.importFile(f, { preview: true }); e.target.value = ''; };
     out.agDrawerOpen = ag.drawerOpen;
     out.onAgDrawer = () => this.setState(s => ({ agent: { ...s.agent, drawerOpen: !s.agent.drawerOpen } }));
-    out.agFabVisible = ready && st.tab !== 'agent' && st.tab !== 'gantt' && !(st.tab === 'sim' && st.tour >= 0);
+    // Analysis screens and Projects open the drawer from an inline pill in their sub-strip, as the design boards draw them.
+    const inlineTab = st.tab === 'projects' || ANALYSIS_TABS.includes(st.tab);
+    out.agFabInline = ready && inlineTab;
+    out.agFabVisible = ready && !inlineTab && st.tab !== 'agent' && st.tab !== 'gantt' && !(st.tab === 'sim' && st.tour >= 0);
     return out;
   },
 };

@@ -52,7 +52,7 @@ export default function DashboardTab({ v }) {
       </div>
 
       {/* row 2 */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1.15fr 1fr 1fr', gap: 12, minHeight: 300, height: 340, flex: 'none' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '1.15fr 1fr 1fr', gap: 12, minHeight: 260, height: 290, flex: 'none' }}>
         <div style={card} data-testid="dash-health">
           <div style={hd}>{tr('dashboardtab.health_checks')}{' '}<span style={{ ...dim, fontWeight: 400, letterSpacing: 0 }}>{d.healthLine}</span><div style={{ flex: 1 }} />
             {v.parityBadge ? <ParityBadge {...v.parityBadge} testid="dash-parity" /> : null}
