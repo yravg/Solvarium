@@ -1,0 +1,64 @@
+// Hierarchy and filters (SPG-22..25 / F51): expand to level, hide levels, open-ends filters that share the DCMA
+// exclusions, dangling filters (F05 task 7), uses-resource filter, invert, show/hide selected, structure switch.
+import { openEndInfo } from '../../agent/dcma.js';
+
+export const levelOf = (path) => (path ? String(path).split(' / ').length : 1);
+
+/** Group key of an activity for the chosen row structure: WBS path, first activity code, or main resource (OBS). */
+export function groupKeyOf(structure, a) {
+  if (structure === 'code') return (a.codes || [])[0] || 'No code';
+  if (structure === 'obs') { const k = Object.keys(a.req || {}).sort((x, y) => (a.req[y] || 0) - (a.req[x] || 0))[0]; return k || 'Unassigned'; }
+  return a.wbs || 'Other';
+}
+/** Which structures the data can drive. */
+export function structuresAvailable(project) {
+  const acts = project.activities;
+  return { wbs: acts.some(a => a.wbs), code: acts.some(a => (a.codes || []).length), obs: acts.some(a => Object.keys(a.req || {}).length) };
+}
+
+/** Does a group row show, and do its activities? level = depth of the group. */
+export function groupVisibility(level, s, collapsedByUser) {
+  const showRow = !((s.hideFrom != null && level >= s.hideFrom) || (s.hideUpTo != null && level <= s.hideUpTo));
+  const tooDeep = s.expandLevel != null && level > s.expandLevel;
+  const collapsedByLevel = s.expandLevel != null && level === s.expandLevel;
+  return { showRow, hidden: tooDeep, collapsed: tooDeep || collapsedByLevel || !!collapsedByUser };
+}
+/** Ancestors of a WBS path, shallowest first: 'A / B / C' -> ['A','A / B','A / B / C']. */
+export const pathChain = (path) => { const parts = String(path).split(' / '); return parts.map((_, i) => parts.slice(0, i + 1).join(' / ')); };
+/** Shift-click: expand `key` one level only (its direct children stay collapsed). */
+export function expandOneLevel(collapsed, key, allKeys) {
+  const next = { ...collapsed, [key]: false };
+  for (const k of allKeys) if (k.startsWith(key + ' / ') && levelOf(k) === levelOf(key) + 1) next[k] = true;
+  return next;
+}
+
+/**
+ * Open-ends sets. noPred / noSucc use the DCMA exclusions (one project start, one project sink are badged,
+ * not counted) so counts equal the Validation tab. dangling* are looser and labelled "Dangling":
+ * dangling start = no FS/SS predecessor, dangling finish = no FS/SF successor (F05 task 7).
+ */
+export function openEndSets(project, cpm) {
+  const info = openEndInfo(project, cpm);
+  const acts = project.activities;
+  const hasPred = new Set(), hasSucc = new Set();
+  for (const a of acts) for (const l of a.preds || []) { const t = l.type || 'FS'; if (t === 'FS' || t === 'SS') hasPred.add(a.id); if (t === 'FS' || t === 'SF') hasSucc.add(l.id); }
+  return {
+    noPred: new Set(info.openStarts.map(a => a.id)), noSucc: new Set(info.openEnds.map(a => a.id)),
+    start: info.start ? info.start.id : null, sink: info.sink ? info.sink.id : null,
+    danglingStart: new Set(acts.filter(a => !hasPred.has(a.id) && a.dur >= 0).map(a => a.id)),
+    danglingFinish: new Set(acts.filter(a => !hasSucc.has(a.id)).map(a => a.id)),
+  };
+}
+export const OPEN_LABEL = { none: 'All activities', noPred: 'No predecessor', noSucc: 'No successor', danglingStart: 'Dangling start', danglingFinish: 'Dangling finish' };
+
+/** Filtered activity list. selected = Set of ids for show-only / hide selected. */
+export function filterActivities(project, cpm, s, selected) {
+  let list = project.activities;
+  const keep = new Set(list.map(a => a.id));
+  if (s.openFilter !== 'none') { const sets = openEndSets(project, cpm); const m = sets[s.openFilter] || new Set(); for (const id of [...keep]) if (!m.has(id)) keep.delete(id); }
+  if (s.filterRes) for (const a of list) if (!((a.req || {})[s.filterRes] > 0)) keep.delete(a.id);
+  if (s.selMode !== 'all' && selected && selected.size) for (const id of [...keep]) { const sel = selected.has(id); if (s.selMode === 'only' ? !sel : sel) keep.delete(id); }
+  const active = s.openFilter !== 'none' || !!s.filterRes || (s.selMode !== 'all' && selected && selected.size > 0);
+  if (active && s.invertFilter) { const all = new Set(list.map(a => a.id)); const inv = new Set([...all].filter(id => !keep.has(id))); return list.filter(a => inv.has(a.id)); }
+  return list.filter(a => keep.has(a.id));
+}

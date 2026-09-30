@@ -1,22 +1,15 @@
-// Gantt layouts (SPG-30 / F53). A layout is a named bundle of display settings.
+// Gantt layouts (SPG-30 / F53, F54). A layout is a named bundle of every display setting.
 // Phase 1: per user, keyed by (owner, project), handed to a colleague as JSON.
-// Every record carries `owner` and `scope` ('user' | 'project') from day one so the shared
-// project layouts of phase 2 (F54 admin portal) need no data conversion.
+// Phase 2 (F54): project-scope layouts live with the project; admins publish, rename and retire them;
+// users copy one into their own and edit the copy. Every record carries `owner` and `scope`
+// ('user' | 'project') from day one, so phase 1 data needs no conversion.
+import { DEFAULT_SETTINGS, normalizeSettings } from './settings.js';
+export { DEFAULT_SETTINGS, normalizeSettings };
+
 export const LAYOUT_FORMAT = 'schedmate.gantt.layout';
 export const STORE_KEY = 'schedmate.gantt.layouts.v1';
-export const LINK_STYLES = ['spider', 'p6'];
-export const PROGRESS_FIELDS = ['phys', 'dur', 'eva'];
-
-/** Settings a fresh layout starts from: Spider arrows (SPG-13), physical % fill (SPG-10). */
-export const DEFAULT_SETTINGS = Object.freeze({ linkStyle: 'spider', progressField: 'phys', zoom: 'week', links: null, twoTone: false });
-
-/** Force every setting into its allowed range; unknown keys are kept (later cards add theirs). */
-export function normalizeSettings(s) {
-  const o = { ...DEFAULT_SETTINGS, ...(s && typeof s === 'object' ? s : {}) };
-  if (!LINK_STYLES.includes(o.linkStyle)) o.linkStyle = DEFAULT_SETTINGS.linkStyle;
-  if (!PROGRESS_FIELDS.includes(o.progressField)) o.progressField = DEFAULT_SETTINGS.progressField;
-  return o;
-}
+/** Only an owner/admin of the project may write project-scope layouts (projects/role.js: owner). */
+export const canPublish = (role) => role === 'owner' || role === 'admin';
 
 let seq = 0;
 const newId = () => 'L' + Date.now().toString(36) + (seq++).toString(36) + Math.random().toString(36).slice(2, 6);
@@ -27,11 +20,11 @@ export function makeLayout({ name, settings, owner, project, scope = 'user', id 
 }
 
 const BUILTIN = [
-  ['b:planner', 'Planner (CPM)', {}],
-  ['b:critical', 'Critical path', {}],
-  ['b:progress', 'Progress update', { progressField: 'phys' }],
-  ['b:resource', 'Resource loading', {}],
-  ['b:baseline', 'Baseline comparison', {}],
+  ['b:planner', 'Planner (CPM)', { floatKind: 'tf', showCompared: true }],
+  ['b:critical', 'Critical path', { colorPreset: 'criticality', drivingBold: true, longestPath: true, showAlap: true, labelFields: ['name', 'dur', 'tf'] }],
+  ['b:progress', 'Progress update', { progressField: 'phys', twoTone: true, labelFields: ['name', 'pct'] }],
+  ['b:resource', 'Resource loading', { panels: ['workload'], histAvail: true, colorPreset: 'resource' }],
+  ['b:baseline', 'Baseline comparison', { showCompared: true, showOnlyInCompared: true, compareKey: 'baseline', labelFields: ['name', 'sd', 'fd'] }],
 ];
 export const builtinLayouts = () => BUILTIN.map(([id, name, settings]) => ({ id, name, owner: 'system', scope: 'project', project: '', builtin: true, settings: normalizeSettings(settings), savedAt: 0 }));
 
@@ -40,20 +33,27 @@ function readAll(store) {
 }
 const writeAll = (store, list) => store.setItem(STORE_KEY, JSON.stringify(list));
 
-/** Layouts one user sees in one project: their own, plus project-scoped ones (phase 2). Never another user's. */
+/** What one user sees in one project: built-ins, their own, and the project's published layouts. Never another user's. */
 export function listLayouts(store, { user, project }) {
-  const mine = readAll(store).filter(l => l && ((l.scope === 'user' && l.owner === user) || l.scope === 'project') && l.project === (project || ''));
+  const mine = readAll(store).filter(l => l && l.project === (project || '') && !l.retired && ((l.scope === 'user' && l.owner === user) || l.scope === 'project'));
   return [...builtinLayouts(), ...mine.map(l => ({ ...l, settings: normalizeSettings(l.settings) }))];
 }
+/** Admin view: every project-scope layout including retired ones. */
+export const listShared = (store, { project }) => readAll(store).filter(l => l && l.scope === 'project' && l.project === (project || ''));
 
-/** Save (insert or replace by id). Only the owner replaces a user layout; project scope needs the admin portal (F54). */
-export function saveLayout(store, layout) {
+/** Save (insert or replace by id). Users replace only their own; project scope needs an admin role. */
+export function saveLayout(store, layout, { role = 'editor' } = {}) {
   if (layout.builtin) throw new Error('built-in layouts cannot be overwritten; save as new');
-  if (layout.scope !== 'user') throw new Error('only user-scope layouts can be saved before the admin portal exists');
+  if (layout.scope !== 'user' && layout.scope !== 'project') throw new Error('unknown layout scope');
+  if (layout.scope === 'project' && !canPublish(role)) throw new Error('only admins can save shared layouts');
   const all = readAll(store);
   const rec = { ...layout, settings: normalizeSettings(layout.settings), savedAt: Date.now() };
   const i = all.findIndex(l => l.id === rec.id);
-  if (i >= 0) { if (all[i].owner !== rec.owner) throw new Error('not your layout'); all[i] = rec; } else all.push(rec);
+  if (i >= 0) {
+    if (all[i].scope === 'user' && all[i].owner !== rec.owner) throw new Error('not your layout');
+    if (all[i].scope === 'project' && !canPublish(role)) throw new Error('a shared layout cannot be edited in place by a non-admin; copy it first');
+    all[i] = rec;
+  } else all.push(rec);
   writeAll(store, all);
   return rec;
 }
@@ -64,9 +64,37 @@ export function deleteLayout(store, id, user) {
   return keep.length !== all.length;
 }
 
+/** Admin: publish the given settings as a shared layout of the project. */
+export function publishLayout(store, { name, settings, owner, project }, { role }) {
+  return saveLayout(store, makeLayout({ name, settings, owner, project, scope: 'project' }), { role });
+}
+const editShared = (store, id, role, fn) => {
+  if (!canPublish(role)) throw new Error('only admins can change shared layouts');
+  const all = readAll(store), i = all.findIndex(l => l.id === id && l.scope === 'project');
+  if (i < 0) throw new Error('shared layout not found');
+  all[i] = fn({ ...all[i] }); writeAll(store, all); return all[i];
+};
+export const renameShared = (store, id, name, { role }) => editShared(store, id, role, l => ({ ...l, name: String(name || l.name).trim() || l.name, savedAt: Date.now() }));
+/** Retiring hides it from every dropdown; users' copies are separate records and stay. */
+export const retireShared = (store, id, { role }) => editShared(store, id, role, l => ({ ...l, retired: true, savedAt: Date.now() }));
+/** A user copies a shared layout into their own (new id, owner = user, scope 'user') and edits the copy. */
+export function copyToUser(store, layout, { user, project }) {
+  return saveLayout(store, makeLayout({ name: layout.name + ' (copy)', settings: layout.settings, owner: user, project, scope: 'user' }));
+}
+
 export function exportLayout(layout) {
-  const { name, settings } = layout;
-  return JSON.stringify({ format: LAYOUT_FORMAT, version: 1, name, owner: layout.owner, scope: layout.scope, settings: normalizeSettings(settings) }, null, 2);
+  return JSON.stringify({ format: LAYOUT_FORMAT, version: 1, name: layout.name, owner: layout.owner, scope: layout.scope, settings: normalizeSettings(layout.settings) }, null, 2);
+}
+
+/** Settings of a layout this project's data cannot honour (the import names them instead of dropping silently). */
+export function unsupportedSettings(settings, project) {
+  const out = [], acts = (project && project.activities) || [], res = (project && project.resources) || [];
+  if (settings.progressField === 'eva' && !acts.some(a => a.cost > 0)) out.push('EVA % fill (cost not set up)');
+  if (settings.structure === 'code' && !acts.some(a => (a.codes || []).length)) out.push('code structure (no activity codes)');
+  if (settings.structure === 'wbs' && !acts.some(a => a.wbs)) out.push('WBS structure (no WBS)');
+  if (settings.filterRes && !res.some(r => r.id === settings.filterRes)) out.push('resource filter ' + settings.filterRes);
+  if (settings.panelRes && !res.some(r => r.id === settings.panelRes)) out.push('workload resource ' + settings.panelRes);
+  return out;
 }
 
 /** Import a colleague's file: it becomes the importer's own layout (new id, owner = importer, scope 'user'). */
