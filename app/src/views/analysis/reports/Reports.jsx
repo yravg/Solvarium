@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Th, Mark, Tag, Head, Ref, Cite, download } from './bits.jsx';
 import { useReport } from './useReport.js';
-import { PACKS, buildReport, facts, trace as traceOf, svgOf } from '../../../analysis/reports/pack.js';
+import { PACKS, buildReport, facts, trace as traceOf, svgOf, demoPackInputs } from '../../../analysis/reports/pack.js';
+import { windowList } from '../../../analysis/forensics/windows.js';
+import { loadRevisions } from '../forensics/useRevisions.js';
 import { sourceBlock, recentExports, buildPack } from '../../../analysis/reports/manifest.js';
 import { HALFSTEP_KIND } from '../../../analysis/forensics/halfStep.js';
 import { proposalExpired, answerAnalysis } from '../../../agent/analysisTools.js';
@@ -67,18 +69,33 @@ function PackPanel({ ctx, R }) {
   const logoRef = useRef(null);
   const set = (patch) => ctx.setAn('reports', patch);
   const st = R.st;
-  // Inputs of buildReport for the open revision; the demo previews against the construction fixture.
+  // Update windows of the open project up to the open version, for the forensic package (T-59-03)
+  const [wins, setWins] = useState(null);
+  useEffect(() => {
+    if (!R.real || !R.F || !R.F.attr) return undefined;
+    let live = true;
+    loadRevisions(ctx).then(revs => {
+      if (!live) return;
+      try {
+        const upto = revs.findIndex(r => r.cid === R.cid);
+        setWins(windowList((upto >= 0 ? revs.slice(0, upto + 1) : revs).filter(r => !r.tia)).map(w => ({ label: w.label, pair: w.A.label + ' → ' + w.B.label + ' · ' + w.dd, dF: w.dF })));
+      } catch { setWins(null); }
+    }, () => live && setWins(null));
+    return () => { live = false; };
+  }, [R.real, R.cid, R.F]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Inputs of buildReport for the open revision; the demo previews against the construction fixture, with fixture
+  // diff, windows, half-step, TIA and Monte Carlo results so every package has a preview (T-59-03).
   const inputs = () => {
     if (!R.real) {
       const project = ctx.E.datasets.construction(), meta = { name: 'Riverside · 30', rev: 'rev 07', dataDate: '15/10/2024 08:00', startDate: '2024-07-01' };
-      const F = facts(ctx.E, project, meta.startDate, null);
-      return { project, meta, F: F.ok ? F : null, sim: null, nar: DEMO_NAR, rows: DEMO_ROWS, st, base: 'demo', block: (ids) => sourceBlock({ projectCode: 'RIV30', meta, parity: { state: 'passed' }, activityIds: ids }) };
+      const X = demoPackInputs(ctx.E, project, meta.startDate);
+      return { project, meta, ...X, nar: DEMO_NAR, rows: DEMO_ROWS, st, base: 'demo', block: (ids) => sourceBlock({ projectCode: 'RIV30', meta, parity: { state: 'passed' }, activityIds: ids }) };
     }
     const newest = (kind) => { try { return ctx.store.api.loadRecords(R.cid, kind).sort((x, y) => String(x.at).localeCompare(String(y.at))).pop() || null; } catch { return null; } };
     return { project: ctx.project, meta: R.meta, F: R.F, sim: R.sim, nar: R.nar, rows: R.rows, st, recipient: b.recipient, logo: b.logo,
       base: (ctx.meta.name || 'project').replace(/\W+/g, '-') + '-' + String(ctx.meta.rev).replace(/\W+/g, ''),
       block: (ids) => sourceBlock({ projectCode: R.row && R.row.code, meta: R.meta, parity: ctx.parity, activityIds: ids }),
-      halfStep: R.cid ? newest(HALFSTEP_KIND) : null, tia: R.cid ? newest('tia-analysis') : null };
+      halfStep: R.cid ? newest(HALFSTEP_KIND) : null, tia: R.cid ? newest('tia-analysis') : null, windows: wins };
   };
   const errText = (r) => (r.code === 'needs-prev' ? tr('reports.needs_a_second_revision') : r.code === 'needs-sim' ? tr('reports.run_monte_carlo_first') : tr('reports.the_schedule_does_not_solve', { error: R.error || '' }));
   const generate = () => {

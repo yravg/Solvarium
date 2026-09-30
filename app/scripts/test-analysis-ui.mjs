@@ -1336,6 +1336,43 @@ SECTIONS.healthmd = async function (pg, ok) {
 };
 
 
+// T-59-03: on the demo the Reports tab previews every package: the forensic package from the fixture diff, windows,
+// half-step and TIA, the risk package from the fixture Monte Carlo run; previewing never changes the schedule
+SECTIONS.packpreview = async function (pg, ok) {
+  const csv0 = await scheduleCsv(pg);
+  await sub(pg, 'Reports', 'reports');
+  const skip = pg.locator('button:has-text("Skip onboarding")'); // the Get started card covers the pack buttons
+  if (await skip.count()) await skip.first().click();
+  const view = async (k) => {
+    await pg.click('[data-testid="pack-' + k + '"]');
+    await pg.click('[data-testid="pack-preview"]:not([disabled])');
+    const fr = pg.frameLocator('[data-testid="report-preview"] iframe');
+    const t = (await fr.locator('body').innerText()).replace(/\s+/g, ' ');
+    await pg.keyboard.press('Escape'); // the dialog closes on Escape (its × has focus)
+    await pg.waitForSelector('[data-testid="report-preview"]', { state: 'detached' });
+    return t;
+  };
+  const f = await view('forensic');
+  ok(/Diff · MIP 3\.3 · rev 06 → rev 07/i.test(f) && /The finish moved \+\d+ wd/.test(f), 'forensic preview: diff of rev 06 → rev 07 with the finish movement (' + (f.match(/The finish moved \S+ wd/) || [''])[0] + ')');
+  ok(/Half-step · MIP 3\.4/i.test(f) && /M060 Handover \(demo value\)/.test(f) && /EV-04 Roof plant platform/.test(f) && /Update windows/i.test(f) && /W6\s+rev 06 → 07/.test(f), 'forensic preview: half-step, TIA and update-window tables from the fixtures');
+  const r = await view('risk');
+  ok(/P50 P80 P90/.test(r) && /12\/12\/2024/.test(r) && /MEP second fix/.test(r) && /demo value/.test(r), 'risk preview: P-dates, criticality and the run from the fixture Monte Carlo result');
+  ok(await scheduleCsv(pg) === csv0, 'previewing both packages leaves the schedule export unchanged');
+  // a real project with two versions: the forensic package lists its update window from the stored versions
+  await openDemo(pg, 'DEMO-RIV');
+  await pg.click('[data-testid="version-picker"] button:text-is("Save version")');
+  await pg.waitForFunction(() => document.querySelectorAll('[data-testid="version-picker"] option').length === 2);
+  await sub(pg, 'Reports', 'reports');
+  await pg.click('[data-testid="pack-forensic"]');
+  await pg.waitForSelector('[data-testid="pack-generate"]:not([disabled])');
+  await pg.waitForTimeout(1500); // the stored versions load for the window list
+  const d = pg.waitForEvent('download');
+  await pg.click('[data-testid="pack-generate"]');
+  const html = await readDownload(await d);
+  const w = (html.match(/<td>W1<\/td><td>[^<]*<\/td><td>[^<]*<\/td>/) || [''])[0];
+  ok(/Update windows/.test(html) && /Update 1 → Update 2/.test(w), 'DEMO-RIV with a second version: the forensic package lists window ' + w.replace(/<[^>]+>/g, ' ').trim());
+};
+
 // run the named sections (all when none) in fresh contexts; ok(cond, msg) reports, errors collects page errors
 export async function runAnalysisChecks(browser, ok, errors, names) {
   for (const name of names && names.length ? names : Object.keys(SECTIONS)) {
