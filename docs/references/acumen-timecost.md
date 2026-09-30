@@ -133,6 +133,7 @@ The planner exports a revision (cleansed, crashed or accepted proposals) to XER 
 #### F04 P6 XML and MS Project XML import
 The planner can open P6 XML and MS Project XML files as well as XER, for example subcontractor schedules, and get the same project model.
 **Status:** extend the import panel (`ImportPanel.jsx`); the parsers are new.
+**Owner decision:** MS Project XML import (task 2) moved to Phase 2 and is nice to have. P6 XML stays in this phase.
 **Tasks:**
 1. Parse P6 XML into the same project model as XER in `app/src/io/p6xml.js`.
 2. Parse MS Project XML (tasks, links, calendars, resources, baseline) in `app/src/io/mspxml.js`, mapping MSP task types to P6 activity types.
