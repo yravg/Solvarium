@@ -2,7 +2,7 @@
 import { S } from './shared.js';
 import { dayMonth, monthShort } from '../i18n/format.js';
 import { exportTimelinePng } from '../views/TimelineView.jsx';
-import { getLocale } from '../i18n/index.js';
+import { getLocale, tr } from '../i18n/index.js';
 import { layoutTimeline } from '../views/timelineLayout.js';
 
 export const ganttViewActions = {
@@ -69,15 +69,20 @@ export const ganttViewActions = {
         if (d == null || d === 0) return null;
         return (d > 0 ? '+' : '−') + Math.abs(d) + 'd';
       };
+      // T-18-12: a P6 file whose parity passed shows its minute-resolution CPM dates in the table (baseline CPM view;
+      // AIRL leveled dates stay on the engine's day grid). Bars keep the day grid geometry.
+      const mv = dd.kind === 'cpm' ? this.minuteView() : null, md = mv && mv.passed ? mv : null;
       const mkActRow = (a) => {
         const Sv = dd.S[a.id], Fv = dd.F[a.id];
+        const mr = md ? md.a.byCode.get(a.id) : null;
         const placed = Sv !== undefined;
         const isCrit = geom.crit.has(a.id);
         const isMs = a.dur === 0;
         const sel = st.selection === a.id;
         const x = placed ? Sv * ppd : 0, w = placed ? Math.max(2, (Fv - Sv) * ppd) : 0;
-        const sd = placed ? this.fmtDate(Sv) : '—';
-        const fd = placed ? this.fmtDate(a.dur > 0 ? Fv - 1 : Fv) : '—';
+        const sd = mr ? md.date(mr.ES) : placed ? this.fmtDate(Sv) : '—';
+        const fd = mr ? md.date(mr.EF) : placed ? this.fmtDate(a.dur > 0 ? Fv - 1 : Fv) : '—';
+        const durTxt = mr ? md.work(md.a.net.tasks[mr.i].dur, mr) : a.dur + unit;
         const tfv = bl.TF[a.id];
         const fl = !isMs && placed && bl.LF[a.id] !== undefined ? Math.max(0, (bl.LF[a.id] - Fv) * ppd) : 0;
         let change = '—', changeColor = '#B3A88C', changed = false;
@@ -98,16 +103,16 @@ export const ganttViewActions = {
           || (a.codes || [])[0]
           || '';
         return {
-          key: a.id, aid: a.id, isAct: true, isGroup: false, h: rowH, id: a.id, name: a.name, dur: a.dur + unit, sd, fd,
+          key: a.id, aid: a.id, isAct: true, isGroup: false, h: rowH, id: a.id, name: a.name, dur: durTxt, sd, fd, minute: !!mr,
           code: shortCode, codeTitle: (a.codes || []).join(', '),
           change, changeColor,
           nameColor: changed ? '#B4451F' : '#3E4B41',
-          tf: tfv === undefined ? '—' : tfv + 'd', tfColor: tfv === 0 ? '#D9482B' : '#8A8264',
+          tf: mr ? md.work(mr.TF, mr) : tfv === undefined ? '—' : tfv + 'd', tfColor: (mr ? mr.critical : tfv === 0) ? '#D9482B' : '#8A8264',
           idColor: isCrit ? '#D9482B' : '#5C6B60', fs: fsN,
           tblBg: sel ? '#EFE6D4' : '#FBF7EE',
           chartBg: sel ? 'rgba(239,230,212,.5)' : 'transparent',
           onClick: () => this.setState({ selection: sel ? null : a.id }),
-          tip: a.id + ' — ' + a.name + ' · ' + a.dur + unit + ' · ' + sd + ' → ' + fd + (shortCode ? ' · ' + shortCode : '') + (changed ? ' · change ' + change : '') + (cut ? ' · crashed −' + cut + ' wd' : ''),
+          tip: a.id + ' — ' + a.name + ' · ' + durTxt + ' · ' + sd + ' → ' + fd + (shortCode ? ' · ' + shortCode : '') + (changed ? ' · change ' + change : '') + (cut ? ' · crashed −' + cut + ' wd' : ''),
           crashed: cut ? '−' + cut : '',
           barStyle: placed && !isMs ? 'position:absolute; left:' + x.toFixed(1) + 'px; top:' + yPad + 'px; width:' + w.toFixed(1) + 'px; height:' + barH + 'px; border-radius:2px; background:' + (isCrit ? '#D9482B' : '#2F5347') + '; z-index:2; ' + barEdge + ' transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
           msStyle: placed && isMs ? 'position:absolute; left:' + (x - 4.5).toFixed(1) + 'px; top:' + (rowH / 2 - 4.5).toFixed(1) + 'px; width:9px; height:9px; transform:rotate(45deg); background:' + (isCrit ? '#D9482B' : '#16261F') + '; z-index:2;' : 'display:none;',
@@ -313,7 +318,7 @@ export const ganttViewActions = {
         gtTableW: tableW, gtChartW: chartW, gtTotalW: tableW + chartW,
         gtRowH: rowH, gtLinksTop: headerH + sumH, gtLinksH: Math.max(10, rowsH),
         gtHasDl: !!dlElapsed, gtDlX: +((dlElapsed || 0) * ppd).toFixed(1), gtDlLabel: 'deadline wd' + (p.deadlineWd || ''),
-        gtCaption: (dd.kind === 'cpm' ? 'CPM earliest dates — capacity-blind' : dd.kind === 'placing' ? 'AIRL placement in progress' : dd.kind === 'search' ? 'live candidate from ordering search' : 'AIRL leveled — resource-feasible') + ' · start ' + this.fmtDate(0),
+        gtCaption: (dd.kind === 'cpm' ? 'CPM earliest dates — capacity-blind' : dd.kind === 'placing' ? 'AIRL placement in progress' : dd.kind === 'search' ? 'live candidate from ordering search' : 'AIRL leveled — resource-feasible') + ' · start ' + this.fmtDate(0) + (md ? ' · ' + tr('nav.gantt_minute_dates') : ''),
         gtFootLeft: view === 'tl'
           ? nAct + ' activities · time flows down · lanes by ' + ({ wbs: 'WBS phase', res: 'main resource', crit: 'criticality' }[tlLaneMode]) + ' · overlapping activities split into sub-columns' + (gtTl && gtTl.hists.length ? ' · right strips = daily demand vs capacity' : '')
           : view === 'act'
@@ -330,7 +335,7 @@ export const ganttViewActions = {
         gtHasChangeBaseline: !!chgBase,
         gtSetBaseline: this.setChangeBaselineNow,
         gtSum: {
-          name: p.name, dur: spanShown + unit, sd: this.fmtDate(0), fd: this.fmtDate(dd.makespan),
+          name: p.name, dur: spanShown + unit, sd: md && md.a.rows.length ? md.date(Math.min(...md.a.rows.map(r => r.ES))) : this.fmtDate(0), fd: md ? md.date(md.a.finish) : this.fmtDate(dd.makespan),
           barStyle: 'position:absolute; left:0; top:11px; width:' + sumW.toFixed(1) + 'px; height:8px; background:#16261F; border-radius:2px; z-index:2; transition:width .3s;',
           lbl: this.fmtDate(dd.makespan), lblStyle: 'position:absolute; left:' + (sumW + 8).toFixed(1) + 'px; top:0; line-height:30px; font-family:\'IBM Plex Mono\',monospace; font-size:9px; color:#5C6B60; white-space:nowrap; z-index:3;',
         },

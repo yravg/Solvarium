@@ -286,7 +286,7 @@ export default class App extends React.Component {
       { key: 'cost', label: 'Total cost', value: this.fmtMoney(costs.total), unit: '', sub: `time ${this.fmtMoney(costs.timeCost)} · idle ${this.fmtMoney(costs.idleCost)} · LDs ${this.fmtMoney(costs.penalty)}`, color: st.objective === 'cost' ? '#D9482B' : '#16261F', onClick: () => this.setState({ tab: 'data', tour: -1 }) },
       { key: 'over', label: 'Overloaded res-days', value: String(overN), unit: '', sub: overN ? 'plan not executable' : 'within capacity', color: overN ? '#D9482B' : '#2F6B4F', onClick: () => this.setState(s => ({ tab: 'gantt', tour: -1, gantt: { ...(s.gantt || {}), view: 'res' } })), action: act('level', 'Level now', () => this.runLevel(st.tab === 'sim')) },
       { key: 'cpm', label: 'vs CPM logic bound', value: (delta >= 0 ? '+' : '−') + Math.abs(delta), unit: unit, sub: 'CPM ' + baseSpan + unit + ' ignores crews', color: delta > 0 ? '#B4451F' : '#2F6B4F', onClick: () => this.setState({ tab: 'sim', tour: -1 }), action: act('optimize', 'Optimize', () => this.runOptimize()) },
-      { key: 'finish', label: 'Finish date', value: anFinish != null ? fmtMoment(anFinish, 'h:mm', { year4: true }) : this.fmtDate(dd.makespan), unit: '',
+      { key: 'finish', label: 'Finish date', value: anFinish != null ? fmtMoment(anFinish, ((st.an || {}).parity || {}).display || 'h:mm', { year4: true }) : this.fmtDate(dd.makespan), unit: '',
         sub: anFinish != null ? 'P6-parity CPM · minute calendars' : an ? 'engine dates · P6 parity ' + an.parity.state + (an.parity.reason ? ': ' + an.parity.reason : an.parity.mismatches ? ' (' + an.parity.mismatches + ' mismatches)' : '')
           : blVar == null ? 'start ' + this.fmtDate(0) + ' · ' + dd.makespan + ' elapsed d' : (blVar > 0 ? '+' : blVar < 0 ? '−' : '±') + Math.abs(blVar) + ' ' + unit + ' vs baseline',
         subColor: blVar == null ? null : blVar <= 0 ? '#2F6B4F' : blVar <= 7 ? '#C88A2D' : '#D9482B',
@@ -399,10 +399,13 @@ export default class App extends React.Component {
       selName = selA.name;
       const predsStr = selA.preds.map(x => x.id + (x.type !== 'FS' ? x.type : '') + (x.lag ? (x.lag > 0 ? '+' + x.lag : x.lag) : '')).join(', ') || '—';
       const reqStr = Object.entries(selA.req || {}).map(([k, v]) => v + '×' + k).join(' ') || '—';
+      // T-18-12: parity passed = the P6 minute CPM on the activity's own calendar, in the header's display unit
+      const mv = dd.kind === 'cpm' ? this.minuteView() : null, mr = mv && mv.passed ? mv.a.byCode.get(selA.id) : null;
       selRows = [
-        { label: 'duration', value: selA.dur + unit, color: '#16261F' },
-        { label: 'float (TF)', value: b.TF[selA.id] + 'd', color: b.TF[selA.id] === 0 ? '#D9482B' : '#16261F' },
-        { label: 'CPM ES→EF', value: b.S[selA.id] + '→' + b.F[selA.id], color: '#16261F' },
+        { label: 'duration', value: mr ? mv.work(mv.a.net.tasks[mr.i].dur, mr) : selA.dur + unit, color: '#16261F' },
+        { label: 'float (TF)', value: mr ? mv.work(mr.TF, mr) : b.TF[selA.id] + 'd', color: (mr ? mr.critical : b.TF[selA.id] === 0) ? '#D9482B' : '#16261F' },
+        { label: 'CPM ES→EF', value: mr ? mv.date(mr.ES) + ' → ' + mv.date(mr.EF) : b.S[selA.id] + '→' + b.F[selA.id], color: '#16261F' },
+        ...(mr ? [{ label: 'calendar', value: mr.calName, color: '#16261F' }] : []),
         { label: 'scheduled', value: (dd.S[selA.id] ?? '·') + '→' + (dd.F[selA.id] ?? '·'), color: '#16261F' },
         { label: 'preds', value: predsStr, color: '#16261F' },
         { label: 'crews', value: reqStr, color: '#16261F' },
@@ -653,6 +656,7 @@ export default class App extends React.Component {
       vGuards, vLoop, onGuardPick: id => { this.showInGantt([id], id); this.setState({ selection: id }); },
       vParity: this.parityVals(),
       parityBadge: this.parityBadgeVals(),
+      unitsSwitch: this.unitsSwitchVals(),
       // search settings
       ...this.tweakVals(),
       // how it works
