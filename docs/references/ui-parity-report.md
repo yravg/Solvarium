@@ -79,3 +79,27 @@ Help link, language select, Score tag beside the parity tag, engine status text,
 - Load flake, no change: `fixopenends` timed out once in the full run (20 s wait for the proposal card) and passes alone; `network` in `test-projects-ui` hit "Target crashed" while the C: drive was nearly full; `dcmadrill` "download canceled" and `roundtrip` selectOption timeout passed on rerun (the roundtrip one coincided with an uncommitted ExportP6Dialog edit by another agent).
 - Hermes-caused (in-progress Gantt work, left alone): `playback`, `playfill`, `ganttcurve` and the "no page errors" line in `test:analysis-ui` fail with `playFills is not defined` in `GanttTab.jsx:39` (the name is used at HEAD too, commit 3c1e7d1, and defined nowhere; it breaks the Gantt whenever playback is on). `test-analysis-i18n` fails on hard-coded strings in `GanttTab.jsx` ("Settings" at 78, "remove" at 384). `test-analysis-shell` "App wires showInGantt and filters the activity rows" greps for `gtActs = focusIds ? ...` that moved into `state/ganttView.js` (uncommitted).
 - Green: `test:engine`, `test:shell`, `test-shell-ui` (22 checks, including the new strip Agent pill check), `test:locale-parity` (81), `test-analysis-reports`, `test-analysis-ui` compare / weather / healthmd / dcma14 / dcmadrill / roundtrip / fixopenends, `npm run build`. Full `test:analysis-ui` run: 235 checks pass, 5 fail (the four Hermes ones plus the fixopenends flake).
+
+## gaps-quality-forensics (Quality and Forensics)
+
+Method: each board rendered from the canvas (`Ribbon`, `RibbonAxes`, `Cleanse`, `Benchmark`, `Compare`, `EotRegister`, `Monthly`, `Windows`, `TIA`, `HalfStep`, `Trend`) at 1440 x 900 with Playwright against the app on :33091, same Riverside 30 project. Compared layout (columns, row pitch, panel order, wrapping), not only text.
+
+### Fixed in the views
+- Ribbon: an axis that cannot be drawn (no saved revisions, no WBS, no period) shows one panel saying why, not an empty grid (2310a1f).
+- Benchmark: library kept in the organisation store when signed in, browser storage otherwise (99a4d42); entry rows wrap to two lines with tags ellipsised, and the KPI tiles wrap their note instead of widening the row (01fdc35).
+- Cleanse: rule and proposal rows grow to fit wrapped text instead of clipping at 22 px (01fdc35).
+- EoT register: column widths follow the board so the last three columns no longer push the ID column out (01fdc35).
+- Compare: the register grid gets a single `minmax(0, 1fr)` row so the detail pane scrolls inside the panel (01fdc35).
+- Windows, Monthly, HalfStep, TIA: no differences beyond the list below.
+
+### App additions (in these screens, not on the boards)
+Cleanse writes a store version; Benchmark org-store sync toast; EoT contract calendar select; Show in Gantt by activity ids; SPI(t) metric (F43) with the definition line; Score tag beside the parity tag.
+
+### Not changed
+| Board | Element | Board | App |
+| --- | --- | --- | --- |
+| all | Shell header | one-line header with Level, Optimize, Export | adds Help link and language select; at 1440 the strip below wraps to two rows, pushing TIA and HalfStep footers below the fold (chrome, not this section) |
+| Monthly | Ribbon row pitch | tiles 50 px pitch, score cells aligned to the tile grid | tiles 50 px pitch, score column starts 2 px higher; trend chart labels "rolling 4 periods" vs board "rolling 12 periods" (data has 7 revisions) |
+| Monthly | Output panel | "Save to report pack" in the footer row | Button clipped at the right edge at 1440 (footer flex, panel width 420) |
+| HalfStep | Plan changes | table below the fold | same, needs page scroll |
+| Time-Cost | SPI(t) | Fuse reference 0.54 / 0.52 | 0.584 / 0.552 (documented in `acumen-timecost.md`; residual open) |
