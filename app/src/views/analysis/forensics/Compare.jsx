@@ -151,7 +151,7 @@ export default function Compare({ ctx }) {
           <button className="btn ink sm" type="button" disabled={demo || !draft} onClick={runCompare} data-testid="fx-compare-run">{tr('forensics.compare')}</button>
         </div>
         {fields ? <Fields settings={settings} set={setS} close={() => setFields(false)} /> : null}
-        <div style={{ display: 'grid', gridTemplateColumns: '236px minmax(0, 1fr)', flexGrow: 1, minHeight: 0 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '236px minmax(0, 1fr)', gridTemplateRows: 'minmax(0, 1fr)', flexGrow: 1, minHeight: 0 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 12px', borderRight: '1px solid #EAE0CC' }}>
             {!demo && other.projects.length > 1 ? <select className="btn ghost sm" aria-label={tr('forensics.project')} value={foreign ? pid : ''} onChange={e => pickProject(e.target.value)} data-testid="fx-compare-project">
               {other.projects.map(p => <option key={p.id} value={p.id === other.open ? '' : p.id}>{(p.code ? p.code + ' · ' : '') + p.name}{p.id === other.open ? ' · ' + tr('forensics.open') : ''}</option>)}

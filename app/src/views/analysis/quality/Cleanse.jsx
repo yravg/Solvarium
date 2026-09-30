@@ -134,9 +134,9 @@ export default function Cleanse({ ctx }) {
           const n = base.found[r.key] || 0, g = r.report ? null : base.ruleGain[r.key] || '—';
           const pendN = base.props.filter(p => p.rule === r.key && st(p.id) === 'pending').length;
           return (
-            <div key={r.key} className="tr" style={{ gridTemplateColumns: '12px minmax(0, 1fr) 40px 44px', padding: '6px 14px', minHeight: 44, boxSizing: 'border-box' }} data-testid={'cleanse-rule-' + r.key}>
+            <div key={r.key} className="tr" style={{ gridTemplateColumns: '12px minmax(0, 1fr) 40px 44px', padding: '6px 14px', height: 'auto', minHeight: 44, boxSizing: 'border-box' }} data-testid={'cleanse-rule-' + r.key}>
               <span className={'cb' + (off.has(r.key) ? '' : ' on')} onClick={() => toggleRule(r.key)} style={{ cursor: 'pointer' }} />
-              <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}><b style={{ fontSize: 12, fontWeight: 600 }}>{r.name}</b><span className="code" style={{ fontSize: 10, lineHeight: 1.35 }}>{(base.ruleDesc && base.ruleDesc[r.key]) || r.desc}</span>
+              <span style={{ display: 'flex', flexDirection: 'column', gap: 2, whiteSpace: 'normal', overflow: 'visible' }}><b style={{ fontSize: 12, fontWeight: 600 }}>{r.name}</b><span className="code" style={{ fontSize: 10, lineHeight: 1.35 }}>{(base.ruleDesc && base.ruleDesc[r.key]) || r.desc}</span>
                 {pendN && !r.report ? <span style={{ display: 'flex', gap: 10 }} data-testid={'cleanse-bulk-' + r.key}>
                   <button type="button" className="lnk m" style={{ fontSize: 10, color: '#2F6B4F' }} onClick={() => bulk('accepted', r.key)}>{tr('quality.accept_all_n', { n: pendN })}</button>
                   <button type="button" className="lnk m" style={{ fontSize: 10, color: '#8A8264' }} onClick={() => bulk('rejected', r.key)}>{tr('quality.reject_all_n', { n: pendN })}</button>
@@ -158,9 +158,9 @@ export default function Cleanse({ ctx }) {
           {shown.map(p => {
             const s = st(p.id);
             return (
-              <div key={p.id} className="tr" style={{ gridTemplateColumns: PCOLS, padding: '6px 14px', minHeight: 46, boxSizing: 'border-box', ...(s === 'rejected' ? { background: '#F7F2E6' } : s === 'accepted' ? { background: '#F1F4EC' } : {}) }} data-testid="cleanse-prop">
+              <div key={p.id} className="tr" style={{ gridTemplateColumns: PCOLS, padding: '6px 14px', height: 'auto', minHeight: 46, boxSizing: 'border-box', ...(s === 'rejected' ? { background: '#F7F2E6' } : s === 'accepted' ? { background: '#F1F4EC' } : {}) }} data-testid="cleanse-prop">
                 <span className="tag" style={{ height: 19, padding: '0 7px', fontSize: 9, justifyContent: 'center' }}>{p.tag}</span>
-                <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}><b style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.title}</b><span className="code" style={{ fontSize: 10.5, color: '#3E4B41' }}>{p.detail}</span></span>
+                <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0, whiteSpace: 'normal', overflow: 'visible' }}><b style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.title}</b><span className="code" style={{ fontSize: 10.5, color: '#3E4B41' }}>{p.detail}</span></span>
                 <span className="mono" style={{ fontSize: 11, fontWeight: 600, textAlign: 'right', color: s === 'rejected' || !(p.gain > 0) ? '#8A8264' : '#2F6B4F' }}>{p.gain == null ? '—' : f1(p.gain) === '0.0' ? '0.0' : sg(p.gain)}</span>
                 <span style={{ display: 'flex', gap: 4, justifyContent: 'flex-end', alignItems: 'center' }}>
                   {s === 'pending' ? <><button className="btn primary sm" type="button" onClick={() => decide(p.id, 'accepted')}>{tr('quality.accept')}</button><button className="btn ghost sm" type="button" onClick={() => decide(p.id, 'rejected')}>{tr('quality.reject')}</button></>
