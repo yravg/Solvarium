@@ -240,6 +240,7 @@ console.log('completed activities out of sequence');
     { code: 'B', h: 8 }], links: [['P', 'M', 'FF'], ['M', 'B', 'FS', 48]] }));
   const r = solveTimeCpm(net);
   ok(r.ok && r.ES[code(net, 'B')] === U(2024, 10, 18, 8), 'a pushed completed milestone passes on only the lag left after the data date');
+  ok(r.LF[code(net, 'P')] === U(2024, 10, 15, 17) && r.TF[code(net, 'P')] === 0, 'backward: the 32 h of lag already elapsed are used up, so P has no float');
   ok(r.EF[code(net, 'M')] === U(2024, 10, 7, 17), 'the pushed milestone still reports its actual finish');
   // C finished after the data date (Mon 14/10 17:00): its 16 h FF lag runs from the data date, so D ends Tue 17:00
   const late = networkFromXer(xer({ tasks: [

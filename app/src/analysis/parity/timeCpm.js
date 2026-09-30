@@ -158,6 +158,7 @@ export function solveTimeCpm(net, over = {}) {
     for (const l of P.pred[i]) {
       const lc = lagCal(l.from, i), p = l.from, pt = tasks[p];
       if (off(l) || isDone && pt.status === 'Complete' && !pushed[p]) continue;
+      // a completed successor takes no lag from a completed predecessor (P6 pushes it to the pushed date)
       // a completed predecessor's lag runs from its actual date, but no later than the data date; a
       // pushed one has used up the lag elapsed up to the data date, and the rest runs from the pushed date
       // an in-progress predecessor's start-side lag also runs from its actual start (no later than the
@@ -166,7 +167,8 @@ export function solveTimeCpm(net, over = {}) {
         const rs = pt.status === 'Active' && startSide ? RS[p] : null;
         if (pt.status === 'Complete' && !pushed[p]) v = Math.min(v, dd);
         if (rs != null) v = Math.max(rs, dd);
-        const lag = (pushed[p] || rs != null) && l.lag > 0 ? Math.max(l.lag - Math.max(lc.idx(dd) - lc.idx(act ?? dd), 0), 0) : l.lag;
+        const lag0 = isDone && pt.status === 'Complete' ? 0 : l.lag;
+        const lag = (pushed[p] || rs != null) && lag0 > 0 ? Math.max(lag0 - Math.max(lc.idx(dd) - lc.idx(act ?? dd), 0), 0) : lag0;
         if (lag) v = lc.add(v, lag, false);
         return rs != null ? Math.max(v, rs) : v;
       };
@@ -218,6 +220,14 @@ export function solveTimeCpm(net, over = {}) {
   if (finish === -Infinity) for (let i = 0; i < n; i++) if (EF[i] != null) finish = Math.max(finish, EF[i]);
   const lateFrom = o.useProjectEnd && o.projectEnd != null ? o.projectEnd : finish;
 
+  // a pushed completed activity has used up the lag elapsed before the data date on its outgoing links
+  const lagOut = (l, lc) => {
+    const t = tasks[l.from];
+    if (!pushed[l.from] || l.lag <= 0) return l.lag;
+    const act = l.type === 'FS' || l.type === 'FF' ? t.actEnd : t.actStart;
+    return Math.max(l.lag - Math.max(lc.idx(dd) - lc.idx(act ?? dd), 0), 0);
+  };
+
   // A start milestone's late date is a start moment: the earliest raw limit (successor late start,
   // constraint date, project finish) kept as is when it is working time or a shift start, else moved
   // back to the end of the previous shift (P6: MSO Mon 00:00 on a holiday Monday -> Fri 17:00, while a
@@ -230,8 +240,9 @@ export function solveTimeCpm(net, over = {}) {
       if (LS[s] == null) continue;
       open = false;
       const lc = lagCal(i, s);
-      const v = l.type === 'FS' || l.type === 'SS' ? (l.lag ? lc.add(LSx[s], -l.lag, true) : LSx[s])
-        : l.type === 'FF' ? (l.lag ? lc.add(LF[s], -l.lag, false) : LF[s]) : lc.add(LF[s], -l.lag, true);
+      const lg = lagOut(l, lc);
+      const v = l.type === 'FS' || l.type === 'SS' ? (lg ? lc.add(LSx[s], -lg, true) : LSx[s])
+        : l.type === 'FF' ? (lg ? lc.add(LF[s], -lg, false) : LF[s]) : lc.add(LF[s], -lg, true);
       m = Math.min(m, v);
     }
     if (open && o.openCritical) m = Math.min(m, EF[i]);
@@ -261,10 +272,11 @@ export function solveTimeCpm(net, over = {}) {
       if (LS[s] == null) continue;
       open = false;
       const lc = lagCal(i, s);
-      if (l.type === 'FS') fin(c.snapFinish(l.lag ? lc.add(LSx[s], -l.lag, true) : LSx[s]));
-      else if (l.type === 'FF') fin(c.snapFinish(l.lag ? lc.add(LF[s], -l.lag, false) : LF[s]));
-      else if (l.type === 'SS') sta(l.lag && t.status !== 'Active' ? lc.add(LSx[s], -l.lag, true) : LSx[s]);
-      else sta(lc.add(LF[s], -l.lag, true));
+      const lg = lagOut(l, lc);
+      if (l.type === 'FS') fin(c.snapFinish(lg ? lc.add(LSx[s], -lg, true) : LSx[s]));
+      else if (l.type === 'FF') fin(c.snapFinish(lg ? lc.add(LF[s], -lg, false) : LF[s]));
+      else if (l.type === 'SS') sta(lg && t.status !== 'Active' ? lc.add(LSx[s], -lg, true) : LSx[s]);
+      else sta(lc.add(LF[s], -lg, true));
     }
     if (open && o.openCritical) fin(EF[i]);
     if (extFinish && t.extLF != null) fin(c.snapFinish(t.extLF));
