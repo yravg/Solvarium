@@ -27,6 +27,8 @@ export const ANALYSIS_INTENTS = [
   { key: 'monthly', module: 'Reports · Monthly', re: /\bmonthly\b|this month'?s? (?:metrics|report)|spi\s?\(?t\)?|month[- ]end/i },
   { key: 'pdate', module: 'Risk · Monte Carlo', re: /\bp\s?(50|80|90)\b|confidence|probabilit/i },
   { key: 'crash', module: 'Time–Cost · Crash', re: /\bcrash|least[- ]cost|compress/i },
+  // T-28-11: the health scorecard composite, cited with the version and data date it was read from
+  { key: 'health', module: 'Assurance · Scorecard', re: /\bhealth\s+(?:score|scorecard|report)\b|\bscorecard\b/i },
   { key: 'quality', module: 'Assurance · DCMA', re: /\bscore\b|quality|dcma/i },
   { key: 'trace', module: 'Reports · Trace', re: /\btrace\b|why\b.*\b([A-Z]+\d+)\b|what drives|driving/i },
 ];
@@ -36,6 +38,7 @@ const MODULE = Object.fromEntries(ANALYSIS_INTENTS.map(i => [i.key, i.module]));
 export const ANALYSIS_PRESETS = [
   { key: 'pdate', label: 'P80 finish', q: 'What is the P80 finish?' },
   { key: 'quality', label: 'Quality score', q: 'What is the schedule quality score?' },
+  { key: 'health', label: 'Health score', q: 'What is the health score?' },
   { key: 'guards', label: 'Logic guards', q: 'Run the logic checks' },
   { key: 'diff', label: 'Forensic diff', q: 'Run a forensic diff of the last two revisions' },
   { key: 'monthly', label: 'Monthly metrics', q: 'Show the monthly metrics' },
@@ -131,10 +134,25 @@ export function proposalExpired(proposal, env) {
   const c = env.E.solveCPM(env.project);
   return c.ok && c.makespan !== b.makespan ? 'The schedule changed since this proposal. Ask again.' : null;
 }
+// T-28-11: the scorecard composite the Scorecard screen shows (env.sc, same model), cited with version and data date.
+function healthAnswer(env) {
+  const key = 'health', m = env.sc;
+  const meta = env.isDemo ? { rev: env.demo.rev, dataDate: env.demo.dataDate } : env.meta || {};
+  const ref = { to: ['assurance', 'scorecard'], label: 'Assurance · Scorecard · ' + meta.rev };
+  if (!m || m.empty) return { key, text: ['Open a project with activities first; the scorecard has nothing to score.'], ref };
+  if (m.blocked) return { key, text: ['Not scored: the logic loops. Break the loop, then ask again.'], ref };
+  const c = m.counts, n = m.cards.length;
+  return {
+    key, ids: [...new Set(m.cards.filter(k => k.result === 'fail').flatMap(k => k.ids || []))],
+    text: ['The health scorecard reads ', { b: `${m.score == null ? '—' : m.score.toFixed(1)} · ${m.maturity ? m.maturity.code + ' ' + m.maturity.name : 'not rated'}` }, `: ${c.pass} of ${n} headline checks pass, ${c.warn} warn, ${c.fail} fail. ${m.narrative.head}`],
+    meta: `Scorecard · ${meta.rev} · DD ${meta.dataDate} · ${env.isDemo ? 'parity passed' : parityNote(env.parity)}`, ref,
+  };
+}
 // Answer one analysis question. Returns null when the message is not an analysis question.
 function answerCore(q, env) {
   const key = detectAnalysisIntent(q);
   if (!key) return null;
+  if (key === 'health') return healthAnswer(env);
   if (env.isDemo) return { key, ...DEMO[key](q, env) };
   const { meta, F, sim } = env;
   if (!env.project) return { key, text: ['Open a project first.'] };

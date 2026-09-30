@@ -583,6 +583,20 @@ const p = E.buildConstruction();
     check('analysis: App and Reports agents read crash slopes from setup', /crash: ctx\.isDemo \? \[\] : crashSlopes\(ctx\)/.test(fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8')) && /crash: R\.real \? crashSlopes\(ctx\)/.test(fs.readFileSync(new URL('../src/views/analysis/reports/Reports.jsx', import.meta.url), 'utf8')));
   }
   check('analysis: quality answer cites DCMA', /DCMA · rev 01/.test(AT.answerAnalysis('quality score', env).meta));
+  // T-28-11: 'health score' answers from the scorecard composite, cited with version and data date; the Markdown report carries both
+  {
+    const SC = await import('../src/analysis/quality/scorecard.js');
+    const { scheduleOf } = await import('../src/analysis/quality/schedule.js');
+    const sc = SC.buildScorecard(scheduleOf(p, E.solveCPM(p)), { meta, startDate: meta.startDate });
+    const h = AT.answerAnalysis('What is the health score?', { ...env, sc });
+    check('analysis: health score answers the scorecard composite with version and data date', h.key === 'health' && h.text[1].b.startsWith(sc.score.toFixed(1) + ' · ' + sc.maturity.code) && h.meta.startsWith('Scorecard · rev 01 · DD 01/07/2024') && h.ref.to.join('/') === 'assurance/scorecard', h.meta);
+    check('analysis: "quality score" still reads DCMA, "health score" the scorecard', AT.detectAnalysisIntent('What is the schedule quality score?') === 'quality' && AT.detectAnalysisIntent('show the scorecard') === 'health');
+    const r = AT.withRecord('What is the health score?', h, env);
+    check('analysis: health answer record carries rev and data date', r.record.rev === 'rev 01' && r.record.dataDate === '01/07/2024' && r.record.module === 'Assurance · Scorecard');
+    const md = SC.scorecardMarkdown(sc, meta);
+    check('scorecard Markdown report: version, data date, composite and every headline check', md.startsWith('# Health scorecard · P') && md.includes('Version: rev 01 · Data date: 01/07/2024') && md.includes('Score ' + sc.score.toFixed(1)) && sc.cards.every(k => md.includes('| ' + k.lbl + ' |')) && md.includes('## WBS level 1'));
+    check('wiring: the agent health answer reads the Scorecard screen model', /env\.sc = scorecardModel\(ctx\)/.test((await import('fs')).readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8')));
+  }
   const mo = AT.answerAnalysis('Show the monthly metrics', { isDemo: true, demo: RIVERSIDE });
   check('analysis: demo monthly cites the period and links Reports · Monthly', /Oct 2024/.test(mo.text[0]) && /SPI\(t\) 0\.89/.test(mo.text[1].b) && mo.ref.to.join('/') === 'reports/monthly');
   check('analysis: monthly with one version asks for two', /two versions/.test(AT.answerAnalysis('monthly metrics', env).text[0]));
