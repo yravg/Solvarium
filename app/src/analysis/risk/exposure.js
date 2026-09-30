@@ -1,6 +1,7 @@
 // LD and standby exposure from a run (F29, F30). The LD date is always an input from the
 // Contract/EoT register (engine day index); nothing here derives it from the schedule.
 import { pct } from './sample.js';
+import { ldRows, ldRefText } from '../timecost/costs.js';
 
 // LD-days per iteration: calendar days the tracked finish runs past the LD date (finish day = t − 1).
 export function ldDays(res, k, ldDay) {
@@ -50,9 +51,13 @@ export function parseHindcast(text) {
   return miss.length ? { error: `hindcast is missing months: ${miss.join(', ')}` } : { monthly };
 }
 
+// LD basis per milestone for display and export: rows that carry a rate or a contract reference, the reference as
+// "Exhibit C · cl. 12.3 · p. 45" (null = none entered). inputs = the Project setup inputs.
+export const ldBasis = inputs => ldRows(inputs || {}).filter(r => r.rate != null || r.ref).map(r => ({ id: r.id, whole: r.whole, rate: r.rate, ref: ldRefText(r.ref) }));
+
 // Exposure export (F30): { md, csv } for the whole-works LD position of one run. Both open with a
 // placeholder warning while the LD rate or cap is not set in Project setup. money = { ldRate, ldCap };
-// meta = { project, rev, seed, iterations, ldDate, fmt(t) → finish label }.
+// meta = { project, rev, seed, iterations, ldDate, ldRef (contract reference of the LD rate), fmt(t) → finish label }.
 export function exposureExport(res, ldDay, capDays, money, meta) {
   const days = ldDays(res, 0, ldDay);
   if (!days) return null;
@@ -69,10 +74,11 @@ export function exposureExport(res, ldDay, capDays, money, meta) {
     '', `Share of iterations owing LD: ${(S.pLd * 100).toFixed(1)}%`,
     S.cap ? `LD cap: ${S.cap} days, reached in ${S.capHits} of ${S.n} iterations` : 'LD cap: none set',
     `LD rate: ${m.ldRate ?? 'not set'} · LD cap (money): ${m.ldCap ?? 'not set'}`,
+    `LD rate basis: ${meta.ldRef || 'no contract reference set in Project setup'}`,
     '', 'LD is shown apart and is never netted into cost contingency.',
   ].join('\n');
   const csv = [
-    ...(placeholder ? ['# ' + warn] : []), '# ' + head,
+    ...(placeholder ? ['# ' + warn] : []), '# ' + head, '# LD rate basis: ' + (meta.ldRef || 'no contract reference set in Project setup'),
     'iteration,finish,LD-days,exposure',
     ...days.map((d, i) => `${i + 1},${meta.fmt ? meta.fmt(res.finish[0][i]) : res.finish[0][i]},${d},${money$(d)}`),
   ].join('\n');

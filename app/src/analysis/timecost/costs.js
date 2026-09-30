@@ -15,7 +15,7 @@ export function emptyInputs() {
   return {
     demo: false,
     money: { ldRate: null, ldCap: null, sectional: {}, vesselDayRate: null, indirectRateWeek: null, weatherAllowance: null, tdShare: null },
-    indirectEndMilestone: null, crashLimitPct: 20, contract: [], activities: {},
+    ldRefs: {}, indirectEndMilestone: null, crashLimitPct: 20, contract: [], activities: {},
     rates: [], spreads: [], spreadTags: [], lumpSums: [], wbsEstimate: [], crashOptions: [], audit: [], entered: null, reviewed: null,
   };
 }
@@ -47,6 +47,50 @@ export function validateSetup(inputs) {
   }
   for (const [k, v] of Object.entries((inputs && inputs.money && inputs.money.sectional) || {})) if (v != null && (!isFinite(v) || v < 0)) out['sec:' + k] = 'min0';
   return out;
+}
+
+// ---------------------------------------------------------------- LD rates with contract reference (owner decision, 30 Sep 2026)
+// One LD rate per contract milestone, each with the contract reference it comes from (exhibit, clause, page).
+// The whole-works rate stays in money.ldRate and sectional rates in money.sectional[id], so every reader keeps working;
+// inputs.ldRefs[id] = { exhibit, clause, page } holds the reference, keyed by the contract milestone id.
+export const LD_REF_FIELDS = ['exhibit', 'clause', 'page'];
+export const wholeKey = (inputs) => ((inputs.contract || []).find(c => c.main) || {}).id || 'main';
+
+/** Rows for the LD table: whole works first, then the other contract milestones, then sectional rates entered without a contract row. */
+export function ldRows(inputs) {
+  const m = (inputs && inputs.money) || {}, wk = wholeKey(inputs || {}), sec = m.sectional || {}, ref = (inputs && inputs.ldRefs) || {};
+  const main = ((inputs && inputs.contract) || []).find(c => c.main);
+  const rows = [{ key: wk, id: wk, name: main ? main.name : '', whole: true, rate: m.ldRate ?? null, ref: ref[wk] || null }];
+  const seen = new Set([wk]);
+  for (const c of (inputs && inputs.contract) || []) {
+    if (!c.id || seen.has(c.id) || c.timeBarred || !(c.ldDate || c.contractDate || sec[c.id] != null)) continue;
+    seen.add(c.id); rows.push({ key: c.id, id: c.id, name: c.name || '', whole: false, rate: sec[c.id] ?? null, ref: ref[c.id] || null });
+  }
+  for (const k of Object.keys(sec)) if (!seen.has(k)) { seen.add(k); rows.push({ key: k, id: k, name: '', whole: false, rate: sec[k] ?? null, ref: ref[k] || null }); }
+  return rows;
+}
+
+/** "Exhibit C · cl. 12.3 · p. 45"; null when no part of the reference is filled. */
+export function ldRefText(ref) {
+  const r = ref || {}, t = [r.exhibit, r.clause && 'cl. ' + r.clause, r.page && 'p. ' + r.page].map(x => (x == null ? '' : String(x).trim())).filter(Boolean);
+  return t.length ? t.join(' · ') : null;
+}
+/** Reference text of one milestone key, or of the whole-works row for key 'whole'. */
+export const ldRefOf = (inputs, key) => ldRefText(((inputs && inputs.ldRefs) || {})[key === 'whole' ? wholeKey(inputs || {}) : key]);
+/** Ids of rows that carry a rate but no exhibit: the reference the owner asks for is missing. */
+export const ldRefMissing = (inputs) => ldRows(inputs).filter(r => r.rate != null && !(r.ref && String(r.ref.exhibit || '').trim())).map(r => r.id);
+
+/** New inputs with one LD row changed: patch = { rate?, exhibit?, clause?, page? } (blank clears). */
+export function setLd(inputs, key, patch) {
+  const d = { ...inputs, money: { ...inputs.money, sectional: { ...(inputs.money.sectional || {}) } }, ldRefs: { ...(inputs.ldRefs || {}) } };
+  if ('rate' in patch) { if (key === wholeKey(inputs)) d.money.ldRate = patch.rate; else d.money.sectional[key] = patch.rate; }
+  const f = LD_REF_FIELDS.filter(x => x in patch);
+  if (f.length) {
+    const next = { ...(d.ldRefs[key] || {}) };
+    for (const x of f) { const v = patch[x] == null ? '' : String(patch[x]); if (v.trim()) next[x] = v; else delete next[x]; }
+    if (Object.keys(next).length) d.ldRefs[key] = next; else delete d.ldRefs[key];
+  }
+  return d;
 }
 
 /** How many schema fields hold a value → { filled, total, missing: [key] }. */
@@ -86,6 +130,7 @@ export function diffAudit(before, after, role, when) {
   for (const [p, label] of FIELDS) add(label, get(before, p), get(after, p));
   const sec = new Set([...Object.keys(before.money?.sectional || {}), ...Object.keys(after.money?.sectional || {})]);
   for (const k of sec) add('Sectional LD ' + k, before.money?.sectional?.[k], after.money?.sectional?.[k]);
+  for (const k of new Set([...Object.keys(before.ldRefs || {}), ...Object.keys(after.ldRefs || {})])) add('LD reference ' + k, ldRefText(before.ldRefs?.[k]), ldRefText(after.ldRefs?.[k]));
   const ids = new Set([...Object.keys(before.activities || {}), ...Object.keys(after.activities || {})]);
   for (const id of ids) add('Cost slope ' + id, before.activities?.[id]?.slope, after.activities?.[id]?.slope);
   for (const id of ids) add('Normal cost ' + id, before.activities?.[id]?.normal, after.activities?.[id]?.normal);
@@ -162,8 +207,8 @@ export function templateSheets(inputs, project) {
     { name: 'Spread_Tags', rows: [['spread_id', 'task_code', 'wbs_code'], ...(i.spreadTags || []).map(r => [r.spread, e(r.act), e(r.wbs)])] },
     { name: 'LumpSums', rows: [['task_code', 'wbs_code', 'amount'], ...(i.lumpSums || []).map(r => [e(r.act), e(r.wbs), r.amount])] },
     { name: 'WBSEstimate', rows: [['wbs_code', 'td_cost_total', 'fixed_cost', 'fixed_target_task_code'], ...(i.wbsEstimate || []).map(r => [r.wbs, r.td, r.fixed, e(r.fixedTarget)])] },
-    { name: 'Crash_Options', rows: [['option_id', 'task_code', 'label', 'mode', 'days_saved', 'total_cost', 'exclusive_group', 'min_rem_days'],
-      ...(i.crashOptions || []).map(o => [o.optionId, e(o.act), e(o.label), o.mode, o.daysSaved, o.totalCost, e(o.group), e(o.minRem)])] },
+    { name: 'Crash_Options', rows: [['option_id', 'task_code', 'label', 'mode', 'days_saved', 'total_cost', 'exclusive_group', 'min_rem_days', 'measure_type', 'risk_note'],
+      ...(i.crashOptions || []).map(o => [o.optionId, e(o.act), e(o.label), o.mode, o.daysSaved, o.totalCost, e(o.group), e(o.minRem), e(o.measure), e(o.risk)])] },
     { name: 'Activities', rows: [['task_code', 'name', 'status', 'remaining_days'],
       ...((project && project.activities) || []).filter(a => a.status !== 'Complete').map(a => [a.id, a.name || '', a.status || 'Not Started', a.status === 'Active' ? a.remain : a.dur])] },
   ];
@@ -212,7 +257,8 @@ export function applyTemplate(base, sheets, project) {
     if (a && a.status === 'Complete') { warnings.push('Crash_Options row ' + r._row + ': ' + act + ' is complete, option ignored'); continue; }
     const minRem = num(r.min_rem_days) || 1, rem = a ? (a.status === 'Active' ? a.remain : a.dur) : null;
     if (rem != null && ds > rem - minRem + 1e-9) { errors.push('Crash_Options row ' + r._row + ': days_saved ' + ds + ' > remaining ' + rem + ' - floor ' + minRem); continue; }
-    inputs.crashOptions.push({ optionId: oid, act, label: str(r.label) || oid, mode, daysSaved: ds, totalCost: tc, group: str(r.exclusive_group) || null, minRem });
+    inputs.crashOptions.push({ optionId: oid, act, label: str(r.label) || oid, mode, daysSaved: ds, totalCost: tc, group: str(r.exclusive_group) || null, minRem,
+      ...(str(r.measure_type) ? { measure: str(r.measure_type) } : {}), ...(str(r.risk_note) ? { risk: str(r.risk_note) } : {}) });
   }
   const counts = Object.fromEntries(TEMPLATE_SHEETS.map(s => [s, (sheets[s] || []).length]));
   return { inputs, errors, warnings, counts };
@@ -329,6 +375,16 @@ export function ldExposure(money, daysLate) {
 export function ldAvoided(money, ldWd, normalWd, wd) {
   if (ldWd == null || !money || money.ldRate == null) return null;
   return ldExposure(money, normalWd - ldWd) - ldExposure(money, wd - ldWd);
+}
+
+/** Delay-vs-cost: per crash step, working days past the LD date (negative = early), the LD money that finish owes and the crash cost paid so far. Null without an LD date. */
+export function delayCost(money, ldWd, steps) {
+  if (ldWd == null) return null;
+  const rate = money && money.ldRate != null ? money.ldRate : null, cap = money && money.ldCap != null ? money.ldCap : null;
+  return {
+    rate, cap, capDays: rate > 0 && cap != null ? cap / rate : null,
+    rows: steps.map(r => ({ step: r.step, wd: r.wd, late: r.wd - ldWd, ld: ldExposure(money, r.wd - ldWd), added: r.added ?? null })),
+  };
 }
 
 export const wdLate = (cal, ldIdx, finishIdx) => (finishIdx > ldIdx ? wdBetween(cal, ldIdx, finishIdx) : 0);
