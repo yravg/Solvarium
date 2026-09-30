@@ -47,7 +47,9 @@ try {
   const before = { csv: await scheduleCsv(), stored: await versions() };
   await tab('Reports');
   await pg.waitForSelector('[data-testid="pack-generate"]');
-  const card = async (k) => (await pg.locator('[data-testid="pack-' + k + '"]').innerText()).replace(/\s+/g, ' ');
+  const skip = pg.locator('button:has-text("Skip onboarding")'); // the Get started card covers the pack buttons
+  if (await skip.count()) await skip.first().click();
+  const card =async (k) => (await pg.locator('[data-testid="pack-' + k + '"]').innerText()).replace(/\s+/g, ' ');
   const KEYS = ['exec', 'workbook', 'dcma', 'forensic', 'risk'];
   const cards = await Promise.all(KEYS.map(card));
   ok(['Executive summary', 'Scheduler workbook', 'DCMA report', 'Forensic package', 'Risk package'].every((n, i) => cards[i].startsWith(n)), 'the Reports tab lists the five report types with a description each');
