@@ -1,6 +1,6 @@
 // Updates feed, scenarios and change baseline persistence (per project + version), and schedule health from the active metric set. Mixed into App (T-08-01).
 import * as Agent from '../agent/agent.js';
-import { DS_LABEL, lsRead, lsWrite } from '../state/shared.js';
+import { DS_LABEL, lsRead, lsWrite } from './shared.js';
 import { activeScheme } from '../analysis/quality/schemeStore.js';
 import { dcmaSummary, runHealth, schemeLabel } from '../agent/dcma.js';
 import { loopBlock } from '../analysis/quality/integrity.js';
