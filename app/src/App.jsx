@@ -49,8 +49,6 @@ import { loopBlock, runGuards, guardFindings, guardRows } from './analysis/quali
 import { DEMO_TAG } from './analysis/reports/demoInputs.js';
 import { chooseStorage } from './projects/remoteStorage.js';
 
-// Built-in dataset labels: the project switcher and the Metrics view's attach key (module level: both methods read it).
-const DS_LABEL = { construction: 'Riverside · 30', j30: 'j30', j120: 'j120', surgery: 'Surgery', mfg: 'Job-shop' };
 import { answerAnalysis, detectAnalysisIntent, ANALYSIS_PRESETS, presetQuestion, analysisLesson, earlierRuns, compareEarlier } from './agent/analysisTools.js';
 import { applyProposals as cleanseApply } from './analysis/quality/cleanse.js';
 import { facts as anFacts, simFacts as anSimFacts } from './analysis/reports/pack.js';
@@ -69,7 +67,7 @@ import { monthShort, dayMonth, fmtNum, parseNum } from './i18n/format.js';
 import { dataCrashError as crashError } from './crash/validate.js';
 import { parsePredText, describeLinks } from './util/preds.js';
 import { fmtDayP6, pickNextAction } from './util/shell.js';
-import { S, TW_DEFAULTS, lsRead, lsWrite, UPDATES_KEY, readUpdates, contractError } from './state/shared.js';
+import { S, TW_DEFAULTS, lsRead, lsWrite, UPDATES_KEY, readUpdates, contractError, DS_LABEL } from './state/shared.js';
 import { mixin } from './state/mixin.js';
 import { ioActions } from './state/io.js';
 import { projectActions } from './state/projects.js';
