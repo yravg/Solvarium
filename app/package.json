@@ -53,6 +53,7 @@
     "test:synth-fixtures": "node --no-warnings scripts/test-synth-fixtures.mjs",
     "test:remote-store": "node --no-warnings scripts/test-remote-store.mjs",
     "test:store-local-ui": "node scripts/test-store-local-ui.mjs",
+    "test:e2e": "node scripts/test-e2e-import.mjs && node scripts/test-e2e-agent.mjs && node scripts/test-e2e-versions.mjs && node scripts/test-e2e-export.mjs",
     "test:xml": "node scripts/test-analysis-parity.mjs xml",
     "test:guards": "node scripts/test-analysis-quality.mjs guards",
     "test:metrics": "node scripts/test-analysis-quality.mjs metrics",
