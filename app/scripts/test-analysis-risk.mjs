@@ -11,6 +11,7 @@ import { spearman } from '../src/analysis/risk/correlate.js';
 import { fnv1a } from '../src/analysis/risk/fingerprint.js';
 import { confidenceMd, confidenceResults, percentiles, probBy, ssiTornado, crucialityTornado, costTornado, pathTable, nearCritical, mergeBias, convergence, heuristic } from '../src/analysis/risk/sensitivity.js';
 import { makeAnalysisContext } from '../src/analysis/context.js';
+import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -222,6 +223,10 @@ console.log('F26 register');
   const csv = R.registerToCsv(DEMO_REGISTER.slice(0, 3));
   const back = R.registerFromCsv(csv);
   ok(back.length === 3 && back[0].title === DEMO_REGISTER[0].title && back[2].weather === true && back[0].ml === 5, 'register CSV round trip keeps rows and weather risks');
+  const xl = R.registerFromXlsx(R.registerToXlsx(DEMO_REGISTER));
+  ok(xl.length === DEMO_REGISTER.length && xl.every((r, i) => r.id === DEMO_REGISTER[i].id && r.title === DEMO_REGISTER[i].title && r.prob === DEMO_REGISTER[i].prob && r.ml == DEMO_REGISTER[i].ml && (r.acts || []).join(' ') === (DEMO_REGISTER[i].acts || []).join(' ')) && xl.filter(r => r.weather).length === DEMO_REGISTER.filter(r => r.o == null && r.ml == null).length, 'register xlsx round trip keeps ids, titles, numbers, mapped activities and weather risks');
+  ok(R.registerToXlsx(DEMO_REGISTER.slice(0, 2)).length > 0 && R.registerFromXlsx(R.registerToXlsx([{ id: 'R-9', title: 'A & B "quoted"', acts: ['A1', 'A2'], prob: 25, o: 1, ml: 2, p: 3, status: 'accepted' }]))[0].title === 'A & B "quoted"', 'register xlsx escapes text and reads mapped activities back as a list');
+  { let msg = ''; try { R.registerFromXlsx(writeXlsx([{ name: 'Other', rows: [['a', 'b'], [1, 2]] }])); } catch (e) { msg = e.message; } ok(/id and a title/.test(msg), 'register xlsx without an id and title header is refused'); }
   ok(/unknown activity/.test(R.validateRisk({ id: 'R-1', title: 'x', prob: 20, acts: ['ZZ'], o: 1, ml: 2, p: 3 }, new Set(['A1']))), 'unknown mapped activity refused');
   const regHtml = txt(M.renderToString(M.createElement(M.RISK.register, { ctx: mkCtx('register', {}, P) })));
   ok(regHtml.includes('R-09') && regHtml.includes('Proposed from schedule analysis') && regHtml.includes('Mitigation cost') && regHtml.includes('P80 pre'), 'Register: table, proposals, heatmap and pre/post P80 with mitigation cost');
@@ -337,6 +342,11 @@ console.log('F29/F30 exposure');
     ok(ph.placeholder && ph.md.startsWith('> **PLACEHOLDER RATES') && ph.csv.startsWith('# PLACEHOLDER RATES') && /\| P80 \| \d+ \| no rate set \|/.test(ph.md), 'exposure export: placeholder header on Markdown and CSV; no rate reads "no rate set", not zero');
     const rows = ok2.csv.split('\n').filter(l => /^\d/.test(l));
     ok(!ok2.placeholder && !ok2.md.includes('PLACEHOLDER') && rows.length === re.iterations && rows.every(l => { const [, , d, m] = l.split(','); return +m === Math.min(+d * 10000, 150000); }) && ok2.md.includes('never netted'), 'exposure export: confirmed rates drop the header; CSV exposure per iteration = LD days × rate, capped'); }
+  { const meta = { project: 'P', rev: 'rev 1', seed: re.seed, iterations: re.iterations, ldDate: 'D' };
+    const ref = X.exposureExport(re, det, 20, { ldRate: 10000 }, { ...meta, ldRef: 'Exhibit C (sample) · cl. 12.3 · p. 45' }), none = X.exposureExport(re, det, 20, { ldRate: 10000 }, meta);
+    ok(ref.md.includes('LD rate basis: Exhibit C (sample) · cl. 12.3 · p. 45') && ref.csv.includes('# LD rate basis: Exhibit C (sample)') && none.md.includes('no contract reference set in Project setup'), 'exposure export states the LD contract reference, or that none is set'); }
+  { const eh = txt(html.exposure);
+    ok(eh.includes('Exhibit C (sample)') && html.exposure.includes('data-testid="risk-ld-refs"') && html.exposure.includes('data-testid="rate-ref-'), 'Exposure shows the contract reference beside the LD rates'); }
   ok(txt(html.exposure).includes('⤓ Markdown'), 'Exposure offers Markdown export beside CSV');
   ok(X.parseHindcast('jan,40%\nfeb,0.5').error === 'hindcast is missing months: mar, apr, may, jun, jul, aug, sep, oct, nov, dec', 'partial hindcast refused naming the missing months');
   const expRun = { ...rw, stamp: { mode: 'pre' } };

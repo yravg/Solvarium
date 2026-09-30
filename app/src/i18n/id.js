@@ -1482,6 +1482,7 @@ export default {
   'risk.every_live_activity_carries_o_ml_p': 'Setiap aktivitas aktif membawa O/ML/P.',
   'risk.excel': '⤓ Excel',
   'risk.export': '⤓ Ekspor',
+  'risk.csv': '⤓ CSV',
   'risk.export_md': '⤓ Markdown',
   'risk.export_csv': '⤓ CSV',
   'risk.exposure': 'Eksposur',
