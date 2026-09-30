@@ -2861,4 +2861,10 @@ export default {
   'projects.readonly_note': "over the limit since 01/11/2024",
   'projects.import_revision': "Import revision",
   'projects.edit_schedule': "Edit",
+  'projects.refusal_pick': "Pick a project to archive",
+  'projects.refusal_archive_retry': "Archive and retry",
+  'projects.refusal_no_archives': "No archives left this week; archiving opens again {v0}. Upgrade to import now.",
+  'projects.refusal_imported': "imported",
+  'projects.refusal_retried_demo': "{name} archived. The schedule was imported into the freed slot (demo).",
+  'projects.refusal_archived_import_again': "{name} archived. Import the file again to use the freed slot.",
 };
