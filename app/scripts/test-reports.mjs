@@ -5,6 +5,7 @@ import { unzipSync, strFromU8 } from 'fflate';
 import { facts, traced, narrative, stamp, buildReport } from '../src/analysis/reports/pack.js';
 import { sourceBlock, buildPack, MANIFEST_SCHEMA } from '../src/analysis/reports/manifest.js';
 import { collectFindings, MODULES } from '../src/analysis/reports/collect.js';
+import { rewriteNarrative, findingsOf, REWRITE_SYSTEM } from '../src/analysis/reports/rewrite.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -46,6 +47,26 @@ for (const [label, code, project] of [['Riverside Depot', 'RIV30', E.datasets.co
   ok(man.files.filter(f => f.ok).every(f => z[f.name]) && Object.keys(z).length === 4, 'every built file is in the zip beside manifest.json');
   ok(pk.failed.join() === 'risk,forensic' && man.files.filter(f => !f.ok).every(f => f.error && f.name === null), 'failed reports named with their reason');
   ok(JSON.stringify(project) === before, 'the project is unchanged');
+}
+
+// F38 Rewrite with model: wording only. A finding that loses or gains a figure keeps its drafted text; citations never change.
+{
+  const project = E.datasets.construction(), START = '2024-07-01', meta = { name: 'Riverside Depot', rev: 'rev 01', dataDate: '01/07/2024 08:00', startDate: START };
+  const nar = narrative(project, meta, facts(E, project, START, null), null, null);
+  const fs = findingsOf(nar);
+  console.log('Rewrite with model');
+  const reply = JSON.stringify(fs.map((f, i) => ({ id: f.id, text: i === 0 ? 'Bad: ' + f.text + ' Also 999 wd.' : i === 1 ? 'Reworded: ' + f.text : f.text })));
+  let sent = null;
+  const r = await rewriteNarrative(nar, async (system, messages) => { sent = { system, messages }; return { text: '```json' + String.fromCharCode(10) + reply + String.fromCharCode(10) + '```' }; });
+  ok(sent.system === REWRITE_SYSTEM && JSON.parse(sent.messages[0].content.split(String.fromCharCode(10))[1]).length === fs.length, 'the model gets every finding with its source citation');
+  ok(r.changed.join() === 'f2' && r.kept.includes('f1'), 'a rewrite that adds a figure is refused; a pure rewording is taken');
+  ok(findingsOf(r.nar).every((f, i) => f.cite === fs[i].cite && f.section === fs[i].section), 'every citation and section is unchanged');
+  ok(r.nar.sections[0].lines[1].text.startsWith('Reworded: '), 'the reworded sentence is in place');
+  ok(JSON.stringify(nar).includes('Reworded') === false, 'the drafted narrative is not mutated');
+  let err = null; try { await rewriteNarrative(nar, async () => 'no list here'); } catch (e) { err = e.message; }
+  ok(/list of findings/.test(err), 'a reply without JSON is an error, the draft stays');
+  err = null; try { await rewriteNarrative(nar, null); } catch (e) { err = e.message; }
+  ok(/No model/.test(err), 'no connected model is an error');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
