@@ -157,6 +157,12 @@ console.log('LD rates with contract reference');
     ok(C.ldCurves(part, 30) === null && C.ldCurves(mixed, 30).series.map(x => x.id).join() === 'M050' && C.ldCurves(mixed, 30).rowsLeftOut.join() === 'main,M045', 'draft rows are not drawn, named as left out');
     const dcv = C.ldCurves(dd, 30);
     ok(dcv.series.find(x => x.id === 'M040').capDay === 10 && dcv.series.find(x => x.id === 'M060').capDay === 12.5, 'demo curves: sectional M040 cap bites at day 10, before the whole-works cap at day 12.5');
+    console.log('T-42 LD starts');
+    const sd = C.setLd(dd, 'M040', { start: 2 }), m40 = C.ldRows(sd).find(r => r.id === 'M040'), m50 = C.ldRows(sd).find(r => r.id === 'M050');
+    ok(m40.start === 2 && m50.start === 0 && C.ldStartOn(m50) === '2024-11-15' && C.ldStartOn(m40) === '2024-10-29' && C.ldStartOn(C.ldRows(C.emptyInputs())[0]) === null, 'LD starts = LD date + start-day offset in working days (Fri 25/10 + 2 wd = Tue 29/10); 0 = the LD date itself; no LD date = none');
+    ok(!('M040' in C.setLd(sd, 'M040', { start: 0 }).ldStart) && !('M040' in C.setLd(sd, 'M040', { start: -3 }).ldStart) && !('M040' in (dd.ldStart || {})) && C.diffAudit(dd, sd, 'Planner', 'w').some(r => r.field === 'LD start day M040' && r.new === 2), 'start day 0 or below clears it, setLd leaves its input alone, the change writes an audit row');
+    const sc = C.ldCurves(sd, 30).series.find(x => x.id === 'M040');
+    ok(sc.values[2] === 0 && sc.values[3] === 3 && sc.capDay === 12 && sc.start === 2, 'delay curve: no LD until the start day passes, cap reached start + cap / rate days late');
   }
   const sv = Mo.saveSetup(at('Update 2'), f, { role: 'Planner', when: '2031-02-02T08:00' });
   ok(Mo.inputsFor(at('Update 2')).ldRefs.main.exhibit === 'Exhibit D' && sv.audit.some(r => r.field === 'LD reference main'), 'references save into the version and read back with their audit rows');
@@ -221,6 +227,9 @@ console.log('T-37-05 setup screen');
   M.costs.saveInputs('Setup-demo-src', 'U1', { ...demoInputs(), audit: [] }, { when: '2030-01-01T08:00' });
   const dh = html(real('Setup-demo-src'));
   ok(/data-testid="tc-ld-source-M040"[^>]*>demo value</.test(dh) && /data-testid="tc-ld-cap-M040"[^>]*value="30"/.test(dh) && dh.includes('tc-ld-chart-label-M040') && !dh.includes('tc-ld-draft-'), 'demo rows show source demo value, sectional cap, a chart line each and no draft');
+  M.costs.saveInputs('Setup-demo-src', 'U1', { ...C.setLd({ ...demoInputs(), audit: [] }, 'M040', { start: 2 }) }, { when: '2030-01-01T08:00' });
+  const sh = html(real('Setup-demo-src'));
+  ok(/data-testid="tc-ld-starts-M040"[^>]*>29\/10\/2024 17:00</.test(sh) && /data-testid="tc-ld-starts-M050"[^>]*>15\/11\/2024 17:00</.test(sh) && /data-testid="tc-ld-start-M040"[^>]*value="2"/.test(sh) && sh.includes('start day = days after the milestone date; 0 = the next working day') && /data-testid="tc-ld-starts-M060"[^>]*>05\/12\/2024 17:00</.test(sh), 'LD table: LD starts column with the date, a start-day input per row, and the note');
   ok(l.includes('data-testid="tc-ld-audit"') && /tc-ld-audit.*?Sectional LD M070|tc-ld-audit.*?LD/.test(l), 'the LD audit panel lists the LD changes of the saved version');
   void dm;
 }

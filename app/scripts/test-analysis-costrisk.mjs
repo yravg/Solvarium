@@ -49,7 +49,7 @@ const txt = h => h.replace(/<!-- -->/g, '').replace(/<[^>]+>/g, ' ').replace(/\s
 const ctx = () => makeAnalysisContext({ tab: 'risk', subState: { risk: 'costrisk' }, go: () => {}, v: {}, E: null, project: P, cpm: solveCPM(P), datasetKey: 'custom', an: { risk: { result: a, cost, contract: { contractDate: '2024-11-29', eotWd: 0, ldDate: '2024-12-05' } } }, setAn: () => {}, toast: () => {} });
 const withLd = rate => {
   const x = ctx(), base = M.emptyInputs();
-  M.saveInputs(x.meta.name || 'project', x.meta.rev || 'current', { ...base, money: { ...base.money, ldRate: rate } });
+  M.saveInputs(x.meta.name || 'project', x.meta.rev || 'current', { ...base, money: { ...base.money, ldRate: rate }, ldRefs: { main: { exhibit: 'C', clause: '12.4', page: '41' } } });
   const h = M.renderToString(M.createElement(M.CostRisk, { ctx: ctx() }));
   const seg = (id) => { const i = h.indexOf(`data-testid="${id}"`); return i < 0 ? '' : txt(h.slice(h.indexOf('>', i) + 1, h.indexOf('</div>', i))); };
   return { contingency: seg('risk-contingency'), all: txt(h), ld: (txt(h).match(/\d+ × [\d,.]+ = [\d,.]+/) || [''])[0] };

@@ -1,7 +1,7 @@
 // LD and standby exposure from a run (F29, F30). The LD date is always an input from the
 // Contract/EoT register (engine day index); nothing here derives it from the schedule.
 import { pct } from './sample.js';
-import { ldRows, ldRefText } from '../timecost/costs.js';
+import { ldRows, ldRefText, ldComplete, ldMissingParts, LD_REF_FIELDS } from '../timecost/costs.js';
 
 // LD-days per iteration: calendar days the tracked finish runs past the LD date (finish day = t − 1).
 export function ldDays(res, k, ldDay) {
@@ -140,8 +140,8 @@ export function parseHindcastSeries(text) {
 // Rates per Projects-store version (F51): record kind 'rate', carried into the next saved version with the
 // confirmation it had. Row: { id: '<type>:<target>', type: 'ldRate' | 'ldCap' | 'dayRate', target: milestone id
 // (ldRate / ldCap) or 'vessel' (dayRate), value (≥ 0, currency per day; ldCap a money total), currency,
-// confirmed: { by, at } | null }. A rate is a placeholder until confirmed; changing its value or currency
-// clears the confirmation. moneyOpts(target) gives exposureMoney its rates and confirmed flags.
+// confirmed: { by, at } | null, ref: { exhibit, clause, page } }. A rate is a placeholder until confirmed; changing its value or currency
+// clears the confirmation. Draft rule (as in Project setup): an LD rate or cap without exhibit, clause and page is a draft, left out of moneyOpts and named in `drafts`. moneyOpts(target) gives exposureMoney its rates and confirmed flags.
 export const RATE_KIND = 'rate';
 export const RATE_TYPES = ['ldRate', 'ldCap', 'dayRate'];
 export function checkRate(r) {
@@ -151,6 +151,8 @@ export function checkRate(r) {
   if (!r.currency || !String(r.currency).trim()) return `${r.type} for ${r.target}: currency is required`;
   return null;
 }
+export const rateDraft = r => (r.type === 'ldRate' || r.type === 'ldCap') && !ldComplete(r.ref);
+const cleanRef = ref => { const o = {}; for (const f of LD_REF_FIELDS) { const v = ref && ref[f] != null ? String(ref[f]).trim() : ''; if (v) o[f] = v; } return Object.keys(o).length ? o : null; };
 export function ratesStore(store, cid) {
   const rows = () => { try { return store.loadRecords(cid, RATE_KIND); } catch { return []; } };
   const one = id => rows().find(x => x.id === id) || null;
@@ -160,8 +162,8 @@ export function ratesStore(store, cid) {
     saveRate(r) {
       const e = checkRate(r); if (e) return { error: e };
       const id = r.type + ':' + r.target, old = one(id), value = +r.value, currency = String(r.currency).trim();
-      const confirmed = old && old.value === value && old.currency === currency ? old.confirmed : null;
-      return { row: store.saveRecord(cid, RATE_KIND, { id, type: r.type, target: r.target, value, currency, confirmed }, { carry: true }) };
+      const confirmed = old && old.value === value && old.currency === currency ? old.confirmed : null, ref = r.ref !== undefined ? cleanRef(r.ref) : old ? old.ref || null : null;
+      return { row: store.saveRecord(cid, RATE_KIND, { id, type: r.type, target: r.target, value, currency, confirmed, ref }, { carry: true }) };
     },
     confirm(id, by, at = new Date().toISOString().slice(0, 10)) {
       const r = one(id); if (!r) return { error: 'rate not found' }; if (!by) return { error: 'name who confirms the rate' };
@@ -169,10 +171,11 @@ export function ratesStore(store, cid) {
     },
     remove: id => store.deleteRecord(cid, RATE_KIND, id),
     moneyOpts(target, vessel = 'vessel') {
-      const g = (t, k) => one(t + ':' + k);
+      const g = (t, k) => one(t + ':' + k), drafts = [];
       const ld = g('ldRate', target), cap = g('ldCap', target), day = g('dayRate', vessel);
-      return { ldRate: ld ? ld.value : null, ldCap: cap ? cap.value : null, dayRate: day ? day.value : null,
-        confirmed: { ldRate: !!(ld && ld.confirmed), ldCap: !!(cap && cap.confirmed), dayRate: !!(day && day.confirmed) } };
+      for (const r of [ld, cap]) if (r && rateDraft(r)) drafts.push({ id: r.id, missing: ldMissingParts(r.ref) });
+      return { drafts, ldRate: ld && !rateDraft(ld) ? ld.value : null, ldCap: cap && !rateDraft(cap) ? cap.value : null, dayRate: day ? day.value : null,
+        confirmed: { ldRate: !!(ld && !rateDraft(ld) && ld.confirmed), ldCap: !!(cap && !rateDraft(cap) && cap.confirmed), dayRate: !!(day && day.confirmed) } };
     },
   };
 }
@@ -181,11 +184,11 @@ export function ratesStore(store, cid) {
 // plus the vessel day rate. status: 'none' (reads "No rate set", never 0) | 'placeholder' | 'confirmed'.
 export function rateRows(rates, targets, vessel = 'vessel') {
   const by = new Map((rates || []).map(r => [r.id, r]));
-  const row = (type, target) => { const r = by.get(type + ':' + target) || null; return { id: type + ':' + target, type, target, rate: r, status: !r ? 'none' : r.confirmed ? 'confirmed' : 'placeholder' }; };
+  const row = (type, target) => { const r = by.get(type + ':' + target) || null; return { id: type + ':' + target, type, target, rate: r, status: !r ? 'none' : rateDraft(r) ? 'draft' : r.confirmed ? 'confirmed' : 'placeholder' }; };
   return [...(targets || []).flatMap((t, i) => (i ? [row('ldRate', t)] : [row('ldRate', t), row('ldCap', t)])), row('dayRate', vessel)];
 }
 // A total built from even one unconfirmed rate stays a placeholder; nothing set → 'none'.
-export const ratesTotalStatus = rows => { const set = rows.filter(r => r.rate); return !set.length ? 'none' : set.every(r => r.status === 'confirmed') ? 'confirmed' : 'placeholder'; };
+export const ratesTotalStatus = rows => { const set = rows.filter(r => r.rate && r.status !== 'draft'); return !set.length ? 'none' : set.every(r => r.status === 'confirmed') ? 'confirmed' : 'placeholder'; };
 
 // Acceleration vs damages (F51 / T-51-03): per option {name, saved (wd), price}, the LD it avoids at P80 —
 // min(saved, P80 LD-days) × LD rate — and net = avoided − price. null rate or price → null (reads "No rate set").

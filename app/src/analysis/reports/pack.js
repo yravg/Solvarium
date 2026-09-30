@@ -11,6 +11,7 @@ import { costSummary, jcl } from '../risk/jcl.js';
 import { DEMO_TAG } from './demoInputs.js';
 import { HALFSTEP, TIA_ROWS, WINDOWS } from '../forensics/demo.js';
 import { eotRows } from '../forensics/eot.js';
+import { ldDraftLines } from '../risk/exposure.js';
 import { scheduleHtml } from './layout.js';
 import { DEMO_RUN, DEMO_CONF, DEMO_SSI, DEMO_ACT_MAP } from '../risk/demo.js';
 
@@ -354,10 +355,13 @@ export function crashLeastCost(E, project, crash, targetWd = Infinity) {
 // halfStep, tia, base (file name stem), logo (data URL) }. → { report, ok: true, name, type, data } or
 // { report, ok: false, code: 'needs-prev' | 'needs-sim' | 'unsolved', error } — nothing is written either way.
 export const REPORT_ERRORS = { 'needs-prev': 'Needs a second revision to compare', 'needs-sim': 'Run a Monte Carlo simulation first', unsolved: 'The schedule does not solve' };
+// Reports that quote LD money or dates name the LD rates left out as drafts (no exhibit, clause and page), x.ldDrafts = [{ id, missing }].
+const LD_REPORTS = ['exec', 'risk', 'forensic'];
 export function buildReport(key, x) {
   const fail = (code) => ({ report: key, ok: false, code, error: REPORT_ERRORS[code] });
   if (!x.F) return fail('unsolved');
-  const html = (h, suffix) => ({ report: key, ok: true, name: x.base + suffix, type: 'text/html', data: x.logo ? h.replace('<body>', `<body><img src="${x.logo}" alt="" style="max-height:48px">`) : h });
+  const note = LD_REPORTS.includes(key) ? ldDraftLines(x.ldDrafts).map(l => `<p class="fail" data-ld-drafts>${esc(l)}</p>`).join('') : '';
+  const html = (h, suffix) => ({ report: key, ok: true, name: x.base + suffix, type: 'text/html', data: x.logo || note ? h.replace('<body>', '<body>' + (x.logo ? `<img src="${x.logo}" alt="" style="max-height:48px">` : '') + note) : h });
   if (key === 'exec') return html(execHtml(x.nar, x.rows, x.st, x.recipient, x.block(x.rows.map(r => r.id))), '-summary.html');
   if (key === 'schedule') return { report: key, ok: true, name: x.base + '-schedule.html', type: 'text/html', data: scheduleHtml({ project: x.project, meta: x.meta, F: x.F, st: x.st, layout: x.layout, logo: x.logo }) };
   if (key === 'workbook') return { report: key, ok: true, name: x.base + '-workbook.xlsx', type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', data: workbook(x.project, x.F, x.st, x.block(x.project.activities.map(a => a.id))) };

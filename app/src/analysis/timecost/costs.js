@@ -8,6 +8,7 @@ import { unzipSync, strFromU8 } from 'fflate';
 import { unxml, colToIdx } from '../../io/xlsxGantt.js';
 import { parseXER, xerToProject } from '../../io/xer.js';
 import { wdBetween } from '../../engine/engine.js';
+import { addWd } from '../forensics/eot.js';
 
 export const TEMPLATE_SHEETS = ['Project', 'Rates', 'Spreads', 'Spread_Tags', 'LumpSums', 'WBSEstimate', 'Crash_Options'];
 
@@ -15,7 +16,7 @@ export function emptyInputs() {
   return {
     demo: false,
     money: { ldRate: null, ldCap: null, sectional: {}, sectionalCap: {}, vesselDayRate: null, indirectRateWeek: null, weatherAllowance: null, tdShare: null },
-    ldRefs: {}, ldSource: {}, indirectEndMilestone: null, crashLimitPct: 20, contract: [], activities: {},
+    ldRefs: {}, ldSource: {}, ldStart: {}, indirectEndMilestone: null, crashLimitPct: 20, contract: [], activities: {},
     rates: [], spreads: [], spreadTags: [], lumpSums: [], wbsEstimate: [], crashOptions: [], audit: [], entered: null, reviewed: null,
   };
 }
@@ -58,13 +59,14 @@ export const LD_REF_FIELDS = ['exhibit', 'clause', 'page'];
 export const wholeKey = (inputs) => ((inputs.contract || []).find(c => c.main) || {}).id || 'main';
 
 /** Rows for the LD table: whole works first, then the other contract milestones, then sectional rates entered without a contract row.
- *  row = { key, id, name, whole, rate, cap, ref, source: 'demo' | 'manual' | null, status: 'empty' | 'draft' | 'referenced' }.
+ *  row = { key, id, name, whole, rate, cap, ref, ldDate, start, source: 'demo' | 'manual' | null, status: 'empty' | 'draft' | 'referenced' }.
+ *  start = working days after the LD date before the rate bites (inputs.ldStart[id], default 0 = the next working day).
  *  Draft rule (owner decision): a rate or cap without exhibit, clause and page is a draft, left out of every exposure and flagged. */
 export function ldRows(inputs) {
-  const m = (inputs && inputs.money) || {}, wk = wholeKey(inputs || {}), sec = m.sectional || {}, cap = m.sectionalCap || {}, ref = (inputs && inputs.ldRefs) || {}, src = (inputs && inputs.ldSource) || {};
+  const m = (inputs && inputs.money) || {}, wk = wholeKey(inputs || {}), sec = m.sectional || {}, cap = m.sectionalCap || {}, ref = (inputs && inputs.ldRefs) || {}, src = (inputs && inputs.ldSource) || {}, st = (inputs && inputs.ldStart) || {};
   const row = (id, name, whole, rate, capV) => {
-    const r = ref[id] || null, has = rate != null || capV != null;
-    return { key: id, id, name, whole, rate, cap: capV, ref: r, source: has ? src[id] || (inputs && inputs.demo ? 'demo' : 'manual') : null, status: !has ? 'empty' : ldComplete(r) ? 'referenced' : 'draft' };
+    const r = ref[id] || null, has = rate != null || capV != null, c = ((inputs && inputs.contract) || []).find(x => x.id === id);
+    return { key: id, id, name, whole, rate, cap: capV, ref: r, ldDate: (c && c.ldDate) || null, start: st[id] > 0 ? Math.floor(st[id]) : 0, source: has ? src[id] || (inputs && inputs.demo ? 'demo' : 'manual') : null, status: !has ? 'empty' : ldComplete(r) ? 'referenced' : 'draft' };
   };
   const main = ((inputs && inputs.contract) || []).find(c => c.main);
   const rows = [row(wk, main ? main.name : '', true, m.ldRate ?? null, m.ldCap ?? null)];
@@ -76,6 +78,9 @@ export function ldRows(inputs) {
   for (const k of new Set([...Object.keys(sec), ...Object.keys(cap)])) if (!seen.has(k)) { seen.add(k); rows.push(row(k, '', false, sec[k] ?? null, cap[k] ?? null)); }
   return rows;
 }
+
+/** ISO date the LD rate starts to bite: the row's LD date plus its start-day offset in working days on `cal`; null without an LD date. */
+export const ldStartOn = (row, cal) => (row.ldDate ? (row.start > 0 ? addWd(row.ldDate, row.start, cal) : row.ldDate) : null);
 
 /** True when exhibit, clause and page are all filled. */
 export const ldComplete = (ref) => LD_REF_FIELDS.every(f => ref && String(ref[f] ?? '').trim());
@@ -104,10 +109,11 @@ export function ldReferenced(inputs) {
 
 /** New inputs with one LD row changed: patch = { rate?, cap?, exhibit?, clause?, page? } (blank clears). An edit marks the row manual. */
 export function setLd(inputs, key, patch) {
-  const d = { ...inputs, money: { ...inputs.money, sectional: { ...(inputs.money.sectional || {}) }, sectionalCap: { ...(inputs.money.sectionalCap || {}) } }, ldRefs: { ...(inputs.ldRefs || {}) }, ldSource: { ...(inputs.ldSource || {}) } };
+  const d = { ...inputs, money: { ...inputs.money, sectional: { ...(inputs.money.sectional || {}) }, sectionalCap: { ...(inputs.money.sectionalCap || {}) } }, ldRefs: { ...(inputs.ldRefs || {}) }, ldSource: { ...(inputs.ldSource || {}) }, ldStart: { ...(inputs.ldStart || {}) } };
   const whole = key === wholeKey(inputs);
   if ('rate' in patch) { if (whole) d.money.ldRate = patch.rate; else d.money.sectional[key] = patch.rate; }
   if ('cap' in patch) { if (whole) d.money.ldCap = patch.cap; else d.money.sectionalCap[key] = patch.cap; }
+  if ('start' in patch) { const n = Math.floor(+patch.start); if (n > 0) d.ldStart[key] = n; else delete d.ldStart[key]; }
   const f = LD_REF_FIELDS.filter(x => x in patch);
   if (f.length) {
     const next = { ...(d.ldRefs[key] || {}) };
@@ -124,8 +130,8 @@ export function setLd(inputs, key, patch) {
 export function ldCurves(inputs, days = 30) {
   const rows = ldRows(inputs || {}), used = rows.filter(r => r.status === 'referenced' && r.rate > 0);
   if (!used.length) return null;
-  const at = (r, d) => (r.cap != null ? Math.min(d * r.rate, r.cap) : d * r.rate);
-  const series = used.map(r => ({ id: r.id, name: r.name, rate: r.rate, cap: r.cap, capDay: r.cap != null ? r.cap / r.rate : null, values: Array.from({ length: days + 1 }, (_, d) => at(r, d)) }));
+  const at = (r, d) => { const n = Math.max(0, d - r.start); return r.cap != null ? Math.min(n * r.rate, r.cap) : n * r.rate; };
+  const series = used.map(r => ({ id: r.id, name: r.name, rate: r.rate, cap: r.cap, start: r.start, capDay: r.cap != null ? r.start + r.cap / r.rate : null, values: Array.from({ length: days + 1 }, (_, d) => at(r, d)) }));
   return { days, series, combined: Array.from({ length: days + 1 }, (_, d) => series.reduce((t, x) => t + x.values[d], 0)), rowsLeftOut: rows.filter(r => r.status === 'draft').map(r => r.id) };
 }
 
@@ -168,6 +174,7 @@ export function diffAudit(before, after, role, when) {
   for (const k of sec) add('Sectional LD ' + k, before.money?.sectional?.[k], after.money?.sectional?.[k]);
   for (const k of new Set([...Object.keys(before.money?.sectionalCap || {}), ...Object.keys(after.money?.sectionalCap || {})])) add('Sectional LD cap ' + k, before.money?.sectionalCap?.[k], after.money?.sectionalCap?.[k]);
   for (const k of new Set([...Object.keys(before.ldRefs || {}), ...Object.keys(after.ldRefs || {})])) add('LD reference ' + k, ldRefText(before.ldRefs?.[k]), ldRefText(after.ldRefs?.[k]));
+  for (const k of new Set([...Object.keys(before.ldStart || {}), ...Object.keys(after.ldStart || {})])) add('LD start day ' + k, before.ldStart?.[k], after.ldStart?.[k]);
   const ids = new Set([...Object.keys(before.activities || {}), ...Object.keys(after.activities || {})]);
   for (const id of ids) add('Cost slope ' + id, before.activities?.[id]?.slope, after.activities?.[id]?.slope);
   for (const id of ids) add('Normal cost ' + id, before.activities?.[id]?.normal, after.activities?.[id]?.normal);
