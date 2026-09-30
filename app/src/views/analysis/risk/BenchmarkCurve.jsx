@@ -40,7 +40,7 @@ export default function BenchmarkCurve({ curve, res, dates, startDate, toolName 
             <path d={line('ours')} fill="none" stroke="#14332C" strokeWidth="2" />
             {[50, 80, 90].filter(q => inside(P[q])).map(q => <g key={q}><circle cx={x(P[q])} cy={y(ownAt(P[q]))} r="4" fill="#14332C" /><text x={x(P[q]) + 7} y={y(ownAt(P[q])) + 12} fontSize="10" fill="#14332C" fontWeight="700">P{q}</text></g>)}
             <line x1={x(curve.at)} y1={y(ownAt(curve.at))} x2={x(curve.at)} y2={Y0} stroke="#14332C" strokeDasharray="2 2" />
-            <text x={x(curve.at) - 6} y={y(ownAt(curve.at)) - 8} fontSize="9" fill="#B23A20" textAnchor="end" fontWeight="600" data-testid="bench-curve-maxgap">{tr('risk.bench_max_gap', { v: curve.gap.toFixed(1), d: d(curve.at) })}</text>
+            <text x={x(curve.at) + (x(curve.at) < X0 + 130 ? 6 : -6)} y={y(ownAt(curve.at)) - 8} fontSize="9" fill="#B23A20" textAnchor={x(curve.at) < X0 + 130 ? 'start' : 'end'} fontWeight="600" data-testid="bench-curve-maxgap">{tr('risk.bench_max_gap', { v: curve.gap.toFixed(1), d: d(curve.at) })}</text>
             {ticks.map(t => <text key={t} x={x(t)} y="222" fontSize="9" fill="#8A8264" textAnchor="middle">{d(t)}</text>)}
             <text x={X1} y="234" fontSize="9" fill="#8A8264" textAnchor="end">{tr('risk.bench_curve_axis', { id: curve.id })}</text>
           </svg>
