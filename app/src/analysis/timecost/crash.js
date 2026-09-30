@@ -137,7 +137,7 @@ export function optionsFor(project, inputs) {
   const pct = (inputs.crashLimitPct ?? 20) / 100, out = {};
   const explicit = {};
   for (const o of inputs.crashOptions || []) {
-    if (!(o.daysSaved > 0) || !(o.totalCost >= 0)) continue;
+    if (!(o.daysSaved > 0) || o.totalCost == null || !(o.totalCost >= 0)) continue;
     const key = o.act + '|' + (o.group || o.optionId);
     const slope = o.totalCost / o.daysSaved;
     const prev = explicit[key];

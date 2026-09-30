@@ -100,6 +100,38 @@ console.log('Phillips-Dessouky cases of the Python reference (test_crash_curve.p
   ok(c5.join() === '25,25', 'Z has no crash option, so only D can be cut: [25, 25] (got ' + c5 + ')');
 }
 
+console.log('crash options editor (US-CC02): patching, checks, audit, template round trip');
+{
+  const C = await import('../src/analysis/timecost/costs.js');
+  const { writeXlsx } = await import('../src/analysis/forensics/xlsx.js');
+  const { crashSideTable } = await import('../src/analysis/timecost/accel.js');
+  const p = mk([['A', 5, []], ['B', 4, ['A']], ['E', 0, ['B']]]);
+  let o = C.newCrashOption({ crashOptions: [] }, 'B');
+  ok(o.optionId === 'O1' && o.act === 'B' && o.mode === 'LINEAR' && o.daysSaved === 1 && o.totalCost == null && o.minRem === 1, 'a new option is LINEAR, 1 wd, no cost yet, floor 1 wd, id O1');
+  ok(C.newCrashOption({ crashOptions: [o] }, 'A').optionId === 'O2', 'the next option id is unused');
+  ok(C.crashOptionIssues({ crashOptions: [o] }, p)[0].cost && !C.crashOptionIssues({ crashOptions: [o] }, p)[0].days, 'an option without a cost is flagged on cost');
+  o = C.patchCrashOption(o, { slope: 1.5 }); o = C.patchCrashOption(o, { daysSaved: 2 });
+  ok(o.daysSaved === 2 && o.totalCost === 3 && C.optionSlope(o) === 1.5, 'LINEAR: per-day slope 1.5, then 2 wd = total 3');
+  o = C.patchCrashOption(o, { daysSaved: 3 });
+  ok(o.totalCost === 4.5 && C.optionSlope(o) === 1.5, 'LINEAR keeps the per-day slope when the days change');
+  o = C.patchCrashOption(o, { mode: 'STEP' }); o = C.patchCrashOption(o, { daysSaved: 2, totalCost: 9 });
+  ok(o.mode === 'STEP' && o.totalCost === 9 && o.daysSaved === 2, 'STEP: days saved and total price stand alone');
+  ok(C.crashOptionIssues({ crashOptions: [o] }, p)[0] === undefined, 'a complete option has no issue');
+  const over = C.crashOptionIssues({ crashOptions: [{ ...o, daysSaved: 4 }, { ...o, optionId: 'O1', act: 'Z' }, { ...o, optionId: 'O1', minRem: 0 }] }, p);
+  ok(over[0].over && over[1].act && over[1].dup && over[2].dup && over[2].floor, 'over remaining less the floor, unknown activity, duplicate id and floor below 1 are flagged per row');
+  const cur = { ...C.emptyInputs(), indirectEndMilestone: 'E', crashOptions: [{ ...o, group: 'G1', measure: 'Night shift', risk: 'Noise permit', label: 'O1' }, C.patchCrashOption(C.patchCrashOption(C.newCrashOption({ crashOptions: [o] }, 'A'), { totalCost: 1 }), { slope: 0.5 })] };
+  const back = C.applyTemplate(C.emptyInputs(), C.readTemplate(writeXlsx(C.templateSheets(cur, p))), p);
+  ok(back.errors.length === 0 && JSON.stringify(back.inputs.crashOptions) === JSON.stringify(cur.crashOptions.map(x => ({ ...x, minRem: x.minRem ?? 1 }))), 'editor options survive the Excel template round trip');
+  const t = crashSideTable(cur);
+  ok(t.B[0].kind === 'discrete' && t.B[0].measure === 'Night shift' && t.B[0].risk === 'Noise permit' && t.A[0].kind === 'per-day', 'the crash side-table keys the options on task_code');
+  const rows = C.diffAudit(C.emptyInputs(), cur, 'Planner', 'T');
+  ok(rows.some(r => r.field === 'Crash option O1' && /B · STEP · 2 wd · 9/.test(r.new)) && C.diffAudit(cur, cur, 'Planner', 'T').length === 0, 'adding options writes one audit row each; no change writes none');
+  const gone = C.diffAudit(cur, { ...cur, crashOptions: [] }, 'Planner', 'T');
+  ok(gone.length === 2 && gone.every(r => r.new === null), 'removing options writes an audit row each');
+  const m = crashModel(p, { ...inputs([]), crashOptions: [{ optionId: 'X', act: 'A', mode: 'LINEAR', daysSaved: 2, totalCost: null }] }, { normalDirect: 1, coverage: 'full' });
+  ok(!m.options.A, 'an option with no cost is never priced as free');
+}
+
 console.log('no cost data');
 {
   const p = mk([['S', 0, []], ['A', 4, ['S']], ['E', 0, ['A']]]);

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { solveCPM, wdBetween } from '../../../engine/engine.js';
 import { demoInputs } from '../../../analysis/timecost/demo.js';
-import { emptyInputs, readTemplate, applyTemplate, priceProject, templateSheets, validateSetup, setupCompleteness, SETUP_SCHEMA, ldRows, setLd, ldRefMissing, ldMissingParts, ldCurves } from '../../../analysis/timecost/costs.js';
+import { emptyInputs, readTemplate, applyTemplate, priceProject, templateSheets, validateSetup, newCrashOption, patchCrashOption, optionSlope, crashOptionIssues, setupCompleteness, SETUP_SCHEMA, ldRows, setLd, ldRefMissing, ldMissingParts, ldCurves } from '../../../analysis/timecost/costs.js';
 import { writeXlsx, download } from '../../../analysis/forensics/xlsx.js';
 import { baseOf, inputsFor, saveSetup, markSetupReviewed, idxDate, dateIdx, isoDate, contractRowsFromRegister, contractImportPreview } from '../../../analysis/timecost/model.js';
 import { loadRegister } from '../../../analysis/forensics/eot.js';
@@ -45,7 +45,8 @@ const CROW = '50px minmax(0, 1fr) 118px 110px 118px 200px';
 const LROW = '50px minmax(0, 1fr) 84px 84px 116px 62px 52px 84px';
 const LD_COLORS = ['#2F6B4F', '#C08A1E', '#D9482B', '#5C6B60'];
 const kfmt = (v) => (Math.round(v * 10) / 10).toLocaleString('en-GB');
-const SROW = '50px minmax(0, 1fr) 60px 70px 96px 118px';
+const OROW = '46px 74px minmax(0, 1fr) 72px 52px 74px 64px 48px minmax(0, 1fr) 22px';
+const SROW ='50px minmax(0, 1fr) 60px 70px 96px 118px';
 const inp = { width: '100%', height: 20, boxSizing: 'border-box', border: '1px solid var(--line)', borderRadius: 4, background: 'var(--card)', color: 'var(--text)', font: '10.5px var(--font-mono)', padding: '0 6px' };
 
 /** Delay against cost: LD money per referenced row and combined, each row capped at its own cap (ldCurves). */
@@ -92,6 +93,8 @@ export default function SetupMoney({ ctx, left = null }) {
 
   const cpm = useMemo(() => solveCPM(base.project), [base.project]);
   const check = useMemo(() => validateCrashInputs(base.project, draft), [base.project, draft]);
+  const optBad = useMemo(() => crashOptionIssues(draft, base.project), [base.project, draft]);
+  const [newOptAct, setNewOptAct] = useState('');
   const bad = useMemo(() => validateSetup(draft), [draft]); // T-37-05: field -> rule broken; Save waits until empty
   const done = useMemo(() => setupCompleteness(draft), [draft]);
   const errRow = (k, label) => (bad[k] ? <div className="tr" data-testid="tc-field-error" style={{ gridTemplateColumns: '1fr', padding: '2px 14px', fontSize: 11, color: '#B3261E', borderBottom: 0 }}><span>{tr('timecost.v_' + bad[k], { field: label })}</span></div> : null);
@@ -100,6 +103,7 @@ export default function SetupMoney({ ctx, left = null }) {
   const demoVals = draft.demo;
   const ld = ldRows(draft), noRef = ldRefMissing(draft), curves = useMemo(() => ldCurves(draft), [draft]);
   const ldAudit = (draft.audit || []).filter(r => /LD/.test(r.field || r.text || '')).slice(0, 4);
+  const editOpt = (i, patch) => edit(d => { d.crashOptions[i] = patchCrashOption(d.crashOptions[i], patch); d.demo = false; return d; });
   const editLd = (key, patch) => edit(d => ({ ...setLd(d, key, patch), demo: false }));
   const tagCell = (v) => <span><span className="cite">{demoVals ? tr('timecost.demo_value') : v == null ? 'empty' : 'entered'}</span></span>;
 
@@ -168,7 +172,7 @@ export default function SetupMoney({ ctx, left = null }) {
         <button className="btn sm" type="button" onClick={() => fileRef.current && fileRef.current.click()} data-testid="tc-import-template">{tr('timecost.cost_template')}</button>
         <input ref={fileRef} type="file" accept=".xlsx" style={{ display: 'none' }} onChange={onFile} />
         <span className={'tag ' + (done.filled === done.total ? 'ok' : 'warn')} data-testid="tc-completeness" title={done.missing.length ? tr('timecost.setup_missing', { v0: SETUP_SCHEMA.filter(f => done.missing.includes(f.key)).map(f => f.label + ' (' + f.unit + ')').join(', ') }) : undefined}><span className="dot" />{tr('timecost.setup_complete', { filled: done.filled, total: done.total })}</span>
-        <button className="btn primary sm" type="button" onClick={save} disabled={!dirty || Object.keys(bad).length > 0} data-testid="tc-save">{tr('timecost.save')}</button>
+        <button className="btn primary sm" type="button" onClick={save} disabled={!dirty || Object.keys(bad).length > 0 || Object.keys(optBad).length > 0} data-testid="tc-save">{tr('timecost.save')}</button>
         {preview && <div data-testid="tc-import-preview" style={{ flexBasis: '100%', display: 'flex', flexDirection: 'column', gap: 4, borderTop: '1px solid var(--line)', paddingTop: 6 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <b style={{ fontSize: 12 }}>{tr('timecost.import_preview')}</b>
@@ -314,6 +318,43 @@ export default function SetupMoney({ ctx, left = null }) {
             <div style={{ padding: '6px 14px 8px', fontSize: 10.5, color: '#8A8264' }}>{tr('timecost.only_remaining_activities_are', { v0: (draft.crashOptions || []).length ? tr('timecost.crash_options_from_the_template', { length: draft.crashOptions.length }) : '' })}</div>
           </div>
         </div>
+      </div>
+
+      <div className="panel" data-testid="tc-crash-options" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', flex: 'none' }}>
+        <div className="ph"><span className="lbl">{tr('timecost.co_title')}</span><span className="cap">{tr('timecost.co_cap')}</span><div style={{ flexGrow: 1 }} />
+          <span className="cite">{(draft.crashOptions || []).length}</span></div>
+        <div className="tr h" style={{ gridTemplateColumns: OROW, gap: 6 }}><span>{tr('timecost.co_col_id')}</span><span>{tr('timecost.co_col_act')}</span><span>{tr('timecost.co_col_measure')}</span><span>{tr('timecost.co_col_mode')}</span><span>{tr('timecost.co_col_days')}</span><span>{tr('timecost.co_col_cost')}</span><span>{tr('timecost.co_col_group')}</span><span>{tr('timecost.co_col_floor')}</span><span>{tr('timecost.co_col_risk')}</span><span /></div>
+        {(draft.crashOptions || []).length === 0 && <div className="tr" style={{ gridTemplateColumns: '1fr', borderBottom: 0 }}><span className="cap" data-testid="tc-co-empty">{tr('timecost.co_empty')}</span></div>}
+        {(draft.crashOptions || []).map((o, i) => {
+          const b = optBad[i] || {}, f = (k) => (b[k] ? { ...inp, borderColor: '#B3261E' } : inp), step = o.mode === 'STEP', row = 'tc-co-' + i;
+          return (
+            <React.Fragment key={i}>
+              <div className="tr" data-testid={row} style={{ gridTemplateColumns: OROW, gap: 6, borderBottom: Object.keys(b).length ? 0 : undefined }}>
+                <span><input style={f('dup')} aria-label={tr('timecost.co_col_id') + ' ' + (i + 1)} value={o.optionId} onChange={e => editOpt(i, { optionId: e.target.value.trim(), label: o.label === o.optionId ? e.target.value.trim() : o.label })} data-testid={row + '-id'} /></span>
+                <span><select style={f('act')} aria-label={tr('timecost.co_col_act') + ' ' + o.optionId} value={o.act} onChange={e => editOpt(i, { act: e.target.value })} data-testid={row + '-act'}>
+                  {!remaining.some(a => a.id === o.act) && <option value={o.act}>{o.act || '—'}</option>}
+                  {remaining.map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}</select></span>
+                <span><input style={inp} aria-label={tr('timecost.co_col_measure') + ' ' + o.optionId} value={o.measure || ''} onChange={e => editOpt(i, { measure: e.target.value || undefined })} data-testid={row + '-measure'} /></span>
+                <span><select style={f('mode')} aria-label={tr('timecost.co_col_mode') + ' ' + o.optionId} value={o.mode} onChange={e => editOpt(i, { mode: e.target.value })} data-testid={row + '-mode'}>
+                  <option value="LINEAR">{tr('timecost.co_mode_linear')}</option><option value="STEP">{tr('timecost.co_mode_step')}</option></select></span>
+                <span><input style={f('days')} type="number" min="1" step="1" aria-label={tr('timecost.co_col_days') + ' ' + o.optionId} value={o.daysSaved ?? ''} onChange={e => editOpt(i, { daysSaved: numOrNull(e.target.value) })} data-testid={row + '-days'} /></span>
+                <span><input style={f('cost')} type="number" min="0" step="0.1" placeholder={'‹' + tr(step ? 'timecost.co_cost_total' : 'timecost.co_cost_day') + '›'} aria-label={tr('timecost.co_col_cost') + ' ' + o.optionId}
+                  value={(step ? o.totalCost : optionSlope(o)) ?? ''} onChange={e => editOpt(i, step ? { totalCost: numOrNull(e.target.value) } : { slope: numOrNull(e.target.value) })} data-testid={row + '-cost'} /></span>
+                <span><input style={inp} aria-label={tr('timecost.co_col_group') + ' ' + o.optionId} value={o.group || ''} onChange={e => editOpt(i, { group: e.target.value.trim() || null })} data-testid={row + '-group'} /></span>
+                <span><input style={f('floor')} type="number" min="1" step="1" aria-label={tr('timecost.co_col_floor') + ' ' + o.optionId} value={o.minRem ?? ''} onChange={e => editOpt(i, { minRem: numOrNull(e.target.value) })} data-testid={row + '-floor'} /></span>
+                <span><input style={inp} aria-label={tr('timecost.co_col_risk') + ' ' + o.optionId} value={o.risk || ''} onChange={e => editOpt(i, { risk: e.target.value || undefined })} data-testid={row + '-risk'} /></span>
+                <span><button type="button" className="btn ghost sm" style={{ padding: '0 4px' }} title={tr('timecost.co_remove')} aria-label={tr('timecost.co_remove') + ' ' + o.optionId} data-testid={row + '-remove'}
+                  onClick={() => edit(d => { d.crashOptions.splice(i, 1); d.demo = false; return d; })}>×</button></span>
+              </div>
+              {Object.keys(b).length > 0 && <div data-testid={row + '-error'} style={{ padding: '2px 14px 4px', fontSize: 11, color: '#B3261E', borderBottom: '1px solid #EAE0CC' }}>{Object.keys(b).map(k => tr('timecost.co_v_' + k, { id: o.optionId || (i + 1) })).join(' ')}</div>}
+            </React.Fragment>);
+        })}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 14px 8px', borderTop: '1px solid #EAE0CC' }}>
+          <select style={{ ...inp, width: 240 }} aria-label={tr('timecost.co_pick')} value={newOptAct} onChange={e => setNewOptAct(e.target.value)} data-testid="tc-co-pick">
+            <option value="">{tr('timecost.co_pick')}</option>{remaining.map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}</select>
+          <button className="btn sm" type="button" disabled={!newOptAct} data-testid="tc-co-add" onClick={() => edit(d => { d.crashOptions = [...(d.crashOptions || []), newCrashOption(d, newOptAct)]; d.demo = false; return d; })}>{tr('timecost.co_add')}</button>
+        </div>
+        <div style={{ padding: '0 14px 8px', fontSize: 10.5, color: '#8A8264' }}>{tr('timecost.co_note')}</div>
       </div>
       </div>
 
