@@ -49,7 +49,7 @@ export default function Scenarios({ ctx }) {
           <div className="panel" data-testid="risk-scenario-curves">
             <div className="hd"><span className="lbl">{tr('risk.cumulative_finish')}</span><span className="cap">{tr('risk.scenario_probability_of_finishing_by', { length: list.length, v1: list.length > 1 ? 's' : '' })}</span></div>
             <div style={{ padding: '0 10px 6px 6px' }}>
-              <svg viewBox="0 0 540 214" width="100%" style={{ display: 'block', fontFamily: "'IBM Plex Mono', monospace" }}>
+              <svg viewBox="0 0 540 214" width="100%" style={{ display: 'block', maxHeight: 300, fontFamily: "'IBM Plex Mono', monospace" }}>
                 <line x1="40" y1="190" x2="520" y2="190" stroke="#C9BDA3" /><line x1="40" y1="14" x2="40" y2="190" stroke="#C9BDA3" />
                 {[0.5, 0.8].map(q => <g key={q}><line x1="40" y1={Y(q)} x2="520" y2={Y(q)} stroke="#EFE6D4" /><text x="36" y={Y(q) + 3} fontSize="8.5" fill="#8A8264" textAnchor="end">P{q * 100}</text></g>)}
                 <text x="36" y="193" fontSize="8.5" fill="#8A8264" textAnchor="end">0</text><text x="36" y="17" fontSize="8.5" fill="#8A8264" textAnchor="end">100%</text>

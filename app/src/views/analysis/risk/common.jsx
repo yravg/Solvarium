@@ -41,6 +41,7 @@ const CSS = `
 .rk .seg button{height:24px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:#5C6B60;font:inherit;font-size:11.5px;font-weight:600;cursor:pointer}
 .rk .seg button.on{background:#14332C;color:#F2EBDD}
 .rk .phc{display:inline-flex;align-items:center;height:16px;padding:0 5px;border-radius:4px;border:1px dashed #C08A1E;font-family:var(--font-mono);font-size:9px;color:#8A6414;white-space:nowrap}
+.rk [data-testid="risk-runbar"]>*{flex:none;white-space:nowrap}.rk [data-testid="risk-runbar"]>.rk-fit{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .rk .click{cursor:pointer}.rk .click:hover{background:#F3ECDC}
 .rk input.cell{width:100%;height:20px;padding:0 5px;border:1px solid #D8CDB8;border-radius:4px;background:#FFFDF6;font-size:11px;box-sizing:border-box}
 .rk input.cell.err{border-color:#D9482B;background:#FBE9E3}
@@ -273,7 +274,7 @@ export function RunBar({ ctx, note, children, showConv = true, convTag = false, 
         <span className="mono" style={{ fontSize: 11.5, color: '#3E4B41' }}>{tr('risk.iterations')}{' '}<input className="mono" aria-label={tr('risk.iterations')} value={st.iterations} onChange={e => set({ iterations: Math.max(100, Math.min(100000, +e.target.value || 0)) })} style={{ width: 58, border: 0, background: 'transparent', fontWeight: 700, fontSize: 11.5, color: '#16261F', padding: 0 }} /></span>
         <span className="mono" style={{ fontSize: 11.5, color: '#3E4B41' }}>{tr('risk.seed')}{' '}<input className="mono" aria-label={tr('risk.seed')} value={st.seed} onChange={e => set({ seed: +e.target.value || 0 })} style={{ width: 34, border: 0, background: 'transparent', fontWeight: 700, fontSize: 11.5, color: '#16261F', padding: 0 }} /></span>
         <div style={{ width: 1, height: 22, background: '#E0D6C2' }} />
-        <span className="mono" style={{ fontSize: 10.5, color: '#8A8264' }}>{note || tr('risk.cpm_on_native_calendars_whole_working')}</span>
+        <span className="mono rk-fit" title={note || undefined} style={{ fontSize: 10.5, color: '#8A8264' }}>{note || tr('risk.cpm_on_native_calendars_whole_working')}</span>
         {showConv ? <>
           <div style={{ width: 1, height: 22, background: '#E0D6C2' }} />
           <span className="lbl">{tr('risk.convergence')}</span>
@@ -330,9 +331,9 @@ function exportResult(ctx, res) {
 
 // Stamp every result shows (F24/F45 acceptance): iterations, seed, parity status, revision.
 export function RunStamp({ ctx, res }) {
-  if (!res) return <span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }}>{ctx.isDemo ? tr('risk.it_seed_parity_demo_value', { v0: DEMO_RUN.iterations.toLocaleString('en-GB'), seed: DEMO_RUN.seed, state: ctx.parity.state, rev: ctx.meta.rev }) : tr('risk.no_run_yet')}</span>;
+  if (!res) return <span className="mono rk-fit" style={{ fontSize: 9.5, color: '#8A8264' }}>{ctx.isDemo ? tr('risk.it_seed_parity_demo_value', { v0: DEMO_RUN.iterations.toLocaleString('en-GB'), seed: DEMO_RUN.seed, state: ctx.parity.state, rev: ctx.meta.rev }) : tr('risk.no_run_yet')}</span>;
   const s = res.stamp || {};
-  return <span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }} data-testid="risk-stamp">{tr('risk.it_seed_parity_mitigation', { v0: res.iterations.toLocaleString('en-GB'), seed: res.seed, parity: s.parity, rev: s.rev, v4: s.mode === 'post' ? 'post' : 'pre' })}{res.fingerprint ? ` · #${res.fingerprint}` : ''}{res.cancelled ? <b style={{ color: '#9A6E12' }} data-testid="risk-cancelled">{' · ' + tr('risk.cancelled_at', { at: res.cancelled.at.toLocaleString('en-GB'), of: res.cancelled.of.toLocaleString('en-GB') })}</b> : null}</span>;
+  return <span className="mono rk-fit" style={{ fontSize: 9.5, color: '#8A8264' }} data-testid="risk-stamp">{tr('risk.it_seed_parity_mitigation', { v0: res.iterations.toLocaleString('en-GB'), seed: res.seed, parity: s.parity, rev: s.rev, v4: s.mode === 'post' ? 'post' : 'pre' })}{res.fingerprint ? ` · #${res.fingerprint}` : ''}{res.cancelled ? <b style={{ color: '#9A6E12' }} data-testid="risk-cancelled">{' · ' + tr('risk.cancelled_at', { at: res.cancelled.at.toLocaleString('en-GB'), of: res.cancelled.of.toLocaleString('en-GB') })}</b> : null}</span>;
 }
 
 // Plain reason the schedule cannot be simulated (T-45-07): open ends, a logic loop or no calendar.
