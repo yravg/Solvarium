@@ -2,7 +2,12 @@
 import { decodeXERBytes, writeBackXER, writeXER, xerToProject } from '../io/xer.js';
 import { exportVersionXER, roundTripCheck } from '../io/xerExport.js';
 import * as fflate from 'fflate';
-import { ganttToProject, projectToGanttWorkbook, readGanttWorkbook, taskSheetToProject } from '../io/xlsxGantt.js';
+import { importWithTemplates } from '../io/xlsxTemplates.js';
+import { activeProvider, providerReady } from '../agent/models.js';
+import { SHIPPED_TEMPLATES } from '../io/shippedTemplates.js';
+import { aiMapWorkbook, loadLearned, saveLearned } from '../io/xlsxAiMap.js';
+import { getAskSheet } from '../io/importPrefs.js';
+import { ganttToProject, projectToGanttWorkbook, readGanttWorkbook, taskSheetToProject, listWorkbookSheets } from '../io/xlsxGantt.js';
 import { guardUpload, sizeProblem } from '../io/uploadGuard.js';
 import { isMSPXML, mspxmlToProject } from '../io/mspxml.js';
 import { noActivities, xmlProblem } from '../io/importCheck.js';
@@ -44,6 +49,11 @@ export const ioActions = {
       if (big) throw new Error(big);
       const buf = await file.arrayBuffer();
       const bytes = new Uint8Array(buf);
+      // several sheets in a workbook: ask which to import (Settings toggle), same for the AI import
+      if (bytes[0] === 0x50 && bytes[1] === 0x4B && !(opts && (opts.sheet || opts.sheetAsked)) && getAskSheet()) {
+        let sheets = []; try { sheets = listWorkbookSheets(buf); } catch { /* the reader reports a broken workbook */ }
+        if (sheets.length > 1) return void this.setState({ sheetPick: { file, opts: opts || {}, sheets, ai: !!(opts && opts.ai) } });
+      }
       const pre = guardUpload(bytes, name);
       if (pre) throw new Error(pre);
       const head = new TextDecoder('latin1').decode(bytes.subarray(0, 4096)).trimStart();
@@ -51,10 +61,26 @@ export const ioActions = {
       let kind, project, meta, xerText = null;
       if (isZip || ext === 'xlsx' || ext === 'xlsm') {
         kind = 'XLSX';
+        const so = opts && opts.sheet ? { sheet: opts.sheet } : {};
         let gantt = null;
-        try { gantt = readGanttWorkbook(buf); } catch (err) { if (!/No daily date header/.test(err.message)) throw err; }
+        try { gantt = readGanttWorkbook(buf, so); } catch (err) { if (!/No daily date header/.test(err.message)) throw err; }
         if (gantt) ({ project, meta } = ganttToProject(gantt, { linkAcrossVessels: !!(opts && opts.linkAcrossVessels) }));
-        else ({ project, meta } = taskSheetToProject(buf)); // task table (Task / Start / End columns), no bar chart
+        else { // task table (Task / Start / End columns), no bar chart; other layouts (P6 activity table…) via the template registry
+          try { ({ project, meta } = taskSheetToProject(buf, so)); }
+          catch (err) {
+            if (!/No task table/.test(err.message)) throw err;
+            let t = importWithTemplates(buf, so, loadLearned(globalThis.localStorage, SHIPPED_TEMPLATES));
+            if (!t) { // unknown layout: the configured model maps the columns; the planner confirms in the preview
+              const ag = this.state.agent, prov = ag.model && ag.model.on ? activeProvider(ag.model) : null;
+              if (!prov || !providerReady(prov) || !this.modelStore) throw new Error(err.message + ' — connect a model in Settings to let AI map this layout');
+              const ai = await aiMapWorkbook(buf, (system, messages) => this.modelStore.chat(prov.id, prov.model, system, messages), so);
+              if (ai.error) throw new Error(err.message + ' — AI mapping failed: ' + ai.error);
+              t = ai.result; t.meta.aiTemplate = ai.template; t.meta.aiModel = prov.name + ' · ' + prov.model;
+              t.meta.warnings.unshift('Columns mapped by AI (' + t.meta.aiModel + '): ' + Object.entries(ai.template.columns).map(([f, r]) => f).join(', ') + '. Import to save this layout as a learned template.');
+            }
+            ({ project, meta } = t);
+          }
+        }
         meta.sheetNames = meta.sheetNames || [meta.sheetName];
       } else if (head.startsWith('ERMHDR') || ext === 'xer') {
         kind = 'XER';
@@ -82,6 +108,7 @@ export const ioActions = {
       if (none) throw new Error(none);
       meta = meta || {}; meta.parseMs = Math.round(performance.now() - t0);
       const load = () => {
+        if (meta.aiTemplate) saveLearned(meta.aiTemplate, { file: name, model: meta.aiModel, rows: meta.importSummary && meta.importSummary.rows }); // learn only after the planner confirms
         this.finishImport(kind, name, project, meta, kind === 'XLSX' && !meta.taskSheet ? buf : null, opts);
         if (xerText && this._custom) this._custom.xer = xerText; // parity reads the file's own dates and options (analysis/parity)
       };
@@ -147,7 +174,12 @@ export const ioActions = {
   // Re-import the same workbook with the cross-vessel handoff links on/off (edits since import are dropped, like Reset).
   relinkImport() {
     const c = this._custom;
-    if (c && c.kind === 'XLSX' && c.raw) this.importFile(new File([c.raw], c.name), { linkAcrossVessels: !c.meta.linked });
+    if (c && c.kind === 'XLSX' && c.raw) this.importFile(new File([c.raw], c.name), { sheet: c.meta.sheetName, sheetAsked: true, linkAcrossVessels: !c.meta.linked });
+  },
+  // Sheet picker result: one sheet → normal import; several → each becomes its own project (first one is shown).
+  sheetPickConfirm(names) {
+    const p = this.state.sheetPick; this.setState({ sheetPick: null }); if (!p) return;
+    names.forEach(sheet => this.importFile(names.length > 1 ? new File([p.file], p.file.name.replace(/(\.[^.]+)?$/, ' - ' + sheet + '$1')) : p.file, { ...p.opts, sheet, sheetAsked: true, ...(names.length > 1 ? { toProject: true, preview: false } : {}) }));
   },
   previewConfirm() { const p = this.state.importPreview; this.setState({ importPreview: null }); if (p) p.load(); },
   previewPick(projId) { const p = this.state.importPreview; if (p) this.importFile(p.file, { ...p.opts, projId }); }, // another project of a multi-project XER
