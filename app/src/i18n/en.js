@@ -2764,4 +2764,13 @@ export default {
   'onb.use_demo': "No schedule yet? Use the Riverside Depot demo",
   'onb.used_demo': "Riverside Depot demo",
   'onb.skip': "Skip onboarding",
+  'account.title': "Account",
+  'account.signed_out': "Sign in to download your organisation's data or manage member accounts. This copy runs without an account, and your projects stay in this browser.",
+  'account.export': "Download all data of {org} (ZIP)",
+  'account.exporting': "Preparing the ZIP…",
+  'account.export_failed': "The download failed. Try again.",
+  'account.delete': "Delete account",
+  'account.delete_confirm': "Delete the SchedMate account of {email}? They are signed out and lose access to {org}. Their projects stay with the organisation. This cannot be undone.",
+  'account.deleted': "The account of {email} is deleted.",
+  'account.delete_note': "Owners can delete a member's account. The audit log keeps who deleted whom and when, with no project content.",
 };
