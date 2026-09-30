@@ -11,6 +11,8 @@ import { latestCutoff } from '../../../projects/store.js';
 import { narrativeStore, narrativeRecord, toNarrative, narrativeBanners } from '../../../analysis/reports/narrativeStore.js';
 import { fmtDmyHm } from '../../../analysis/reports/plan.js';
 import { crashSlopes } from '../../../analysis/timecost/model.js';
+import { readRegister } from '../../../analysis/forensics/eot.js';
+import { rewriteNarrative } from '../../../analysis/reports/rewrite.js';
 import { tr } from '../../../i18n/index.js';
 
 // Reports · Reports (Reports.dc.html, F37–F39): report pack, draft narrative, activity trace, agent.
@@ -49,6 +51,9 @@ const DEMO_CHAT = [{ get q() { return tr('reports.what_is_the_p80_finish'); } },
 const pctS = (x) => (x == null ? tr('reports.not_run') : Math.round(x * 100) + '%');
 const wdS = (x) => (x == null ? '—' : x + ' wd');
 const bag = (ctx) => ctx.an.reports || {};
+// The model rewrite of the drafted narrative, while it still matches the schedule it was made from; else null.
+const rewriteOf = (b, R) => (b.rewrite && b.rewrite.cid === (R.cid || null) && R.nar && b.rewrite.src === JSON.stringify(R.nar) ? b.rewrite : null);
+const draftNar = (b, R) => { const w = rewriteOf(b, R); return w ? w.nar : R.nar; };
 
 // ---------------------------------------------------------------- report pack
 // What each report needs before it can run → the missing-requirement message, or null.
@@ -92,10 +97,11 @@ function PackPanel({ ctx, R }) {
       return { project, meta, ...X, nar: DEMO_NAR, rows: DEMO_ROWS, st, base: 'demo', block: (ids) => sourceBlock({ projectCode: 'RIV30', meta, parity: { state: 'passed' }, activityIds: ids }) };
     }
     const newest = (kind) => { try { return ctx.store.api.loadRecords(R.cid, kind).sort((x, y) => String(x.at).localeCompare(String(y.at))).pop() || null; } catch { return null; } };
-    return { project: ctx.project, meta: R.meta, F: R.F, sim: R.sim, nar: R.nar, rows: R.rows, st, recipient: b.recipient, logo: b.logo,
+    return { project: ctx.project, meta: R.meta, F: R.F, sim: R.sim, nar: draftNar(b, R), rows: R.rows, st, recipient: b.recipient, logo: b.logo,
       base: (ctx.meta.name || 'project').replace(/\W+/g, '-') + '-' + String(ctx.meta.rev).replace(/\W+/g, ''),
       block: (ids) => sourceBlock({ projectCode: R.row && R.row.code, meta: R.meta, parity: ctx.parity, activityIds: ids }),
-      halfStep: R.cid ? newest(HALFSTEP_KIND) : null, tia: R.cid ? newest('tia-analysis') : null, windows: wins };
+      halfStep: R.cid ? newest(HALFSTEP_KIND) : null, tia: R.cid ? newest('tia-analysis') : null, windows: wins,
+      eot: R.cid ? (() => { try { return readRegister(ctx.store.api, R.cid); } catch { return null; } })() : null };
   };
   const errText = (r) => (r.code === 'needs-prev' ? tr('reports.needs_a_second_revision') : r.code === 'needs-sim' ? tr('reports.run_monte_carlo_first') : tr('reports.the_schedule_does_not_solve', { error: R.error || '' }));
   const generate = () => {
@@ -207,13 +213,14 @@ function NarrativePanel({ ctx, R }) {
   const ns = R.real && R.cid && ctx.store && ctx.store.api && ctx.store.api.loadRecords ? narrativeStore(ctx.store.api, R.cid) : null;
   const rec = ns ? ns.read() : null;
   const frozen = rec && (rec.status === 'reviewed' || rec.status === 'issued');
-  const nar = frozen ? toNarrative(rec) : R.real ? R.nar : DEMO_NAR;
+  const rw = R.real ? rewriteOf(b, R) : b.rewrite && b.rewrite.demo ? b.rewrite : null;
+  const nar = frozen ? toNarrative(rec) : R.real ? (rw ? rw.nar : R.nar) : rw ? rw.nar : DEMO_NAR;
   const rows = R.real ? R.rows : DEMO_ROWS;
   const when = (iso) => fmtDmyHm(Date.parse(iso));
   const reviewed = ns ? (frozen ? { at: when(rec.reviewedAt) } : null) : b.reviewed && b.reviewed.rev === rev ? b.reviewed : null;
   const issued = rec && rec.status === 'issued' ? { at: when(rec.issuedAt) } : null;
   const discarded = ns ? !!rec && rec.status === 'discarded' : b.discarded === rev;
-  const draftRec = () => narrativeRecord(R.nar, { cid: R.cid, rev, ranAt: R.collected ? R.collected.ranAt : {} });
+  const draftRec = () => narrativeRecord(draftNar(b, R), { cid: R.cid, rev, ranAt: R.collected ? R.collected.ranAt : {} });
   const write = (fn, msg) => { try { fn(); bump(n => n + 1); if (msg) ctx.toast(msg); } catch (err) { ctx.toast(err.message); } };
   const onDiscard = () => (ns ? write(() => ns.discard(draftRec())) : set({ discarded: rev, reviewed: null }));
   const onAgain = () => (ns ? write(() => ns.remove()) : set({ discarded: null }));
@@ -223,11 +230,23 @@ function NarrativePanel({ ctx, R }) {
   };
   const onIssue = () => (ns ? write(() => ns.issue(), tr('reports.narrative_issued')) : set({ issuedDemo: rev }));
   // Demo: mock states — reviewed shows a stale Monte Carlo source, Issue locks the mock narrative.
-  const banners = ns ? narrativeBanners(rec, { ranAt: R.collected ? R.collected.ranAt : {}, live: R.nar })
+  const banners = ns ? narrativeBanners(rec, { ranAt: R.collected ? R.collected.ranAt : {}, live: draftNar(b, R) })
     : discarded ? [] : b.issuedDemo === rev ? [{ kind: 'issued', at: reviewed ? reviewed.at : '', by: 'planner' }, { kind: 'stale', sources: ['Monte Carlo'] }]
     : reviewed ? [{ kind: 'stale', sources: ['Monte Carlo'] }] : [{ kind: 'review' }];
   const issuedNow = issued || (!ns && b.issuedDemo === rev ? { at: reviewed ? reviewed.at : '' } : null);
   const openTrace = (id) => { set({ traceId: id }); };
+  const [busy, setBusy] = useState(false);
+  const mc = ctx.modelChat;
+  const onRewrite = async () => {
+    if (!mc) return ctx.toast(tr('reports.rewrite_connect_a_model'));
+    setBusy(true);
+    try {
+      const r = await rewriteNarrative(R.real ? R.nar : DEMO_NAR, mc.chat);
+      set({ rewrite: { cid: R.cid || null, src: R.real ? JSON.stringify(R.nar) : 'demo', demo: !R.real, nar: r.nar, model: mc.name, changed: r.changed.length, kept: r.kept.length } });
+      ctx.toast(tr('reports.rewrite_done', { changed: r.changed.length, kept: r.kept.length }));
+    } catch (err) { ctx.toast(tr('reports.rewrite_failed', { error: err.message })); }
+    setBusy(false);
+  };
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
       <Head label={tr('reports.draft_narrative')} cap={tr('reports.executive_summary', { rev })}>
@@ -269,11 +288,12 @@ function NarrativePanel({ ctx, R }) {
         <span>{R.st.rev}</span><span>DD {R.st.dataDate}</span><span style={{ color: R.st.parityOk ? '#2F6B4F' : '#B4451F' }}>{tr('reports.parity_2', { v0: R.st.parityOk ? 'passed' : tr('reports.not_passed') })}</span><span>{R.st.version}</span><span>{tr('reports.generated_3', { generated: R.st.generated })}</span><div style={{ flexGrow: 1 }} /><span>p 1/2</span>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 16px 12px' }}>
-        <span style={{ fontSize: 10.5, color: 'var(--muted)' }}>{tr('reports.model_rewrite_keeps_every_citation')}</span>
+        <span style={{ fontSize: 10.5, color: 'var(--muted)' }} data-testid="rewrite-note">{rw ? tr('reports.rewritten_by', { model: rw.model, changed: rw.changed, kept: rw.kept }) : tr('reports.model_rewrite_keeps_every_citation')}</span>
         <div style={{ flexGrow: 1 }} />
         {issuedNow ? <span className="mono" style={{ fontSize: 10.5, color: 'var(--muted)' }} data-testid="narrative-locked">{tr('reports.issued_and_locked')}</span> : <>
           <button className="btn ghost sm" type="button" onClick={onDiscard}>{tr('reports.discard')}</button>
-          <button className="btn sm" type="button" onClick={() => ctx.toast(tr('reports.model_rewrite_is_not_connected_yet_the'))}>{tr('reports.rewrite_with_model')}</button>
+          {rw ? <button className="btn ghost sm" type="button" data-testid="rewrite-undo" onClick={() => set({ rewrite: null })}>{tr('reports.use_drafted_text')}</button> : null}
+          <button className="btn sm" type="button" data-testid="rewrite-model" disabled={busy || frozen || discarded} title={mc ? mc.name : tr('reports.rewrite_connect_a_model')} onClick={onRewrite}>{busy ? tr('reports.rewriting') : tr('reports.rewrite_with_model')}</button>
           {reviewed ? <button className="btn primary sm" type="button" data-testid="narrative-issue" onClick={onIssue}>{tr('reports.issue')}</button>
             : <button className="btn primary sm" type="button" disabled={discarded} onClick={onReview}>{tr('reports.mark_reviewed')}</button>}
         </>}

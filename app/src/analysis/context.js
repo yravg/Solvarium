@@ -99,6 +99,7 @@ export function subOf(tab, subState) {
  *   refAgent(ids)             open the Agent tab with those activity ids added to the composer as reference chips
  *   proposeEdits({ summary, edits, kind, scenarioName })  post a pending agent proposal card (Accept / Reject); false if refused
  *   pushUpdate(kind, title, detail)   add an entry to the Updates feed (null in tests)
+ *   modelChat                 { name, chat(system, messages) → { text } } of the connected model provider, or null (Reports › Rewrite with model)
  *   store                     projects store { api, rows, open(row), reload(), openId } or null (F34–F36, F46)
  * }
  * Parity builders publish their result with setAn('parity', { result: { state, mismatches, rev } }).
@@ -113,7 +114,7 @@ export function subOf(tab, subState) {
  *   d.byCode   Map(code → row) · d.finish (ms) · d.net / d.res for the raw analysis CPM
  * Cached per project and source text; the demo returns source 'demo' and no rows (screens use ctx.demo).
  */
-export function makeAnalysisContext({ tab, subState, go, v, E, project, cpm, plan, startDate, datasetKey, realMeta, source, an, setAn, toast, store, showInGantt, pushUpdate, selection, select, refAgent, proposeEdits, loadDemoInputs: loadDemo }) {
+export function makeAnalysisContext({ tab, subState, go, v, E, project, cpm, plan, startDate, datasetKey, realMeta, source, an, setAn, toast, store, showInGantt, pushUpdate, selection, select, refAgent, proposeEdits, modelChat, loadDemoInputs: loadDemo }) {
   const sub = subOf(tab, subState);
   const isDemo = datasetKey === 'construction' || !project;
   const bags = an || {};
@@ -135,5 +136,6 @@ export function makeAnalysisContext({ tab, subState, go, v, E, project, cpm, pla
     source: source || null, parity, an: bags, setAn, toast, store: store || null,
     showInGantt: showInGantt || null, pushUpdate: pushUpdate || null,
     selection: selection || null, select: select || null, refAgent: refAgent || null, proposeEdits: proposeEdits || null,
+    modelChat: modelChat || null,
   };
 }
