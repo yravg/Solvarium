@@ -21,6 +21,7 @@ export function sandboxProvider({ storage, now = () => Date.now(), rand = Math.r
     name: 'sandbox',
     async checkout({ tier, email, termsVersion }) {
       if (!BUYABLE.includes(tier)) return { ok: false, error: 'not_buyable' };
+      if (!termsVersion) return { ok: false, error: 'terms_not_accepted' }; // T-13-05: versioned acceptance
       const s = read(), at = now(), plan = PLANS[tier];
       s.sub = { id: id('sub'), tier, status: 'active', email: email || '', startedAt: new Date(at).toISOString(), renewsAt: new Date(addMonth(at)).toISOString(), cancelAtPeriodEnd: false, termsVersion: termsVersion || null };
       invoice(s, plan, at);
