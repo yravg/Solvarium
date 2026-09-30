@@ -1,4 +1,5 @@
 import React from 'react';
+import { stamped } from '../../../analysis/parity/stamp.js';
 import { expandTemplate } from '../../../analysis/risk/uncertainty.js';
 import { simulate, branchProblems, runBlock } from '../../../analysis/risk/mc.js';
 import { fnv1a } from '../../../analysis/risk/fingerprint.js';
@@ -303,7 +304,7 @@ export function RunBar({ ctx, note, children, showConv = true, convTag = false, 
 export function download(name, text, type = 'text/csv') {
   if (typeof document === 'undefined') return;
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.href = URL.createObjectURL(new Blob([stamped(name, text)], { type }));
   a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
