@@ -1,4 +1,5 @@
 // Timeline layout self-tests (pure math, no DOM): node scripts/test-timeline.mjs
+import { appSource } from './appSource.mjs';
 import * as E from '../src/engine/engine.js';
 import { layoutTimeline, barsOverlap, TL } from '../src/views/timelineLayout.js';
 
@@ -60,7 +61,7 @@ ok(L120.dims.totalW > TL.AXIS_W, 'j120 total width');
 import { readFileSync } from 'node:fs';
 const src = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
 console.log('== views wiring');
-const tv = src('views/TimelineView.jsx'), gt = src('views/GanttTab.jsx'), app = src('App.jsx'), dash = src('views/DashboardTab.jsx');
+const tv = src('views/TimelineView.jsx'), gt = src('views/GanttTab.jsx'), app = appSource(), dash = src('views/DashboardTab.jsx');
 ok(/export const TL_THEMES = \{[\s\S]*airl:[\s\S]*planlab:/.test(tv), 'TimelineView exports airl + planlab themes');
 ok(tv.includes("'#6D5DE7'") && tv.includes("'#E8636F'") && tv.includes('barFill: (b) => (b.isCrit'), 'planlab theme: violet blocks, red critical');
 ok(!/fill="#(FBF7EE|F6F0E2|16261F|8A8264)"/.test(tv), 'no hard-coded chrome colours left in the timeline SVG');

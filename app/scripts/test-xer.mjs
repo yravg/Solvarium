@@ -1,6 +1,7 @@
 // XER import / export / round-trip verification against real files.
 // Fixtures are referenced by ABSOLUTE path and never copied into the repo;
 // confidential client schedules print counts + first 3 ids only.
+import { appSource } from './appSource.mjs';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { P6_DIR, clientFixture, SYNTHETIC } from './fixtures.mjs';
@@ -504,7 +505,7 @@ export { createElement } from 'react';`);
 console.log('\n— Export dialog wired to the exporter and validator —');
 {
   const { readFileSync: rf } = await import('node:fs');
-  const app = rf(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  const app = appSource();
   ok(/exportVersionXER\(this\.E, this\.projApi, cid\)/.test(app) && /<ExportP6Dialog \{\.\.\.this\.state\.xerDlg\} onSelect=\{this\.xerSelect\}/.test(app), 'App runs exportVersionXER for the version picked in the dialog');
   ok(/key: 'xer', label: 'Primavera P6 \.xer', onClick: \(\) => this\.openXerDialog\(\)/.test(app) && /if \(!p \|\| !this\.projApi\) \{ this\.onExportXER\(\); return; \}/.test(app), 'Gantt export menu opens the dialog; with no saved project it downloads the open schedule');
   ok(/this\.downloadText\(r\.name, r\.text, 'application\/octet-stream'\)/.test(app) && /if \(!r \|\| !r\.text\) return;/.test(app), 'Continue downloads the checked file; a blocked version has no file to download');
@@ -539,7 +540,7 @@ export { createElement } from 'react';`);
 console.log('\n— Export to P6 entry points —');
 {
   const { readFileSync: rf } = await import('node:fs');
-  const app = rf(new URL('../src/App.jsx', import.meta.url), 'utf8'), tabSrc = rf(new URL('../src/projects/ProjectsTab.jsx', import.meta.url), 'utf8');
+  const app = appSource(), tabSrc = rf(new URL('../src/projects/ProjectsTab.jsx', import.meta.url), 'utf8');
   ok(/data-testid="version-export-xer"[^\n]*onClick=\{\(\) => pv\.exportXer\(sel\.cutoff\.id, sel\.project\.id\)\}/.test(tabSrc), 'Projects version row: Export to P6 opens the dialog on the selected version');
   ok(/data-testid="picker-export-xer" onClick=\{\(\) => pv\.exportXer\(c\.id, p\.id\)\}/.test(tabSrc), 'version picker: Export to P6 opens the dialog on the open version');
   ok(/exportXer: \(cid, projectId\) => this\.openXerDialog\(cid, projectId\)/.test(app) && /onClick: \(\) => this\.openXerDialog\(\)/.test(app), 'both entries and the Gantt export menu route to the same dialog');
@@ -595,7 +596,7 @@ console.log('\n— round-trip check: re-import the exported file and diff it aga
   const r2 = roundTripCheck(rep.project, 'not a schedule');
   ok(r2.state === 'unreadable' && /ERMHDR/.test(r2.error), 'an unreadable file gives the unreadable state with the reason');
   const { readFileSync: rf } = await import('node:fs');
-  const app = rf(new URL('../src/App.jsx', import.meta.url), 'utf8'), dlg = rf(new URL('../src/views/ExportP6Dialog.jsx', import.meta.url), 'utf8');
+  const app = appSource(), dlg = rf(new URL('../src/views/ExportP6Dialog.jsx', import.meta.url), 'utf8');
   ok(/check: roundTripCheck\(r\.project, r\.text\)/.test(app) && /onCheck=\{this\.xerRoundTrip\}/.test(app) && /<RoundTripCheck result=\{rt\} \/>/.test(dlg), 'dialog Check round trip runs roundTripCheck on the file it will download and shows the result');
 }
 

@@ -1,5 +1,6 @@
 // F40 multi-language UI on the analysis screens: table parity, slots, glossary lock, no hard-coded JSX text,
 // locale choice, and every analysis screen rendering in Indonesian with no raw key or empty slot left.
+import { appSource } from './appSource.mjs';
 import { build } from 'esbuild';
 import { mkdtempSync, writeFileSync, rmSync, readFileSync, readdirSync } from 'fs';
 import { join, dirname } from 'path';
@@ -123,7 +124,7 @@ console.log('translation coverage (T-17-03)');
   ok(hj.includes('data-testid="lang-draft-ja"'), 'a draft language picked in the header shows its badge next to the menu');
   M.setLocale('id');
   ok(M.renderToString(M.createElement(M.LangSettings)).includes('Disimpan di perangkat ini') && !M.renderToString(M.createElement(M.LangPick, {})).includes('lang-draft-'), 'Settings panel follows the language; Indonesian shows no draft badge');
-  const hsrc = readFileSync(join(here, '../src/views/Header.jsx'), 'utf8'), asrc = readFileSync(join(here, '../src/App.jsx'), 'utf8');
+  const hsrc = readFileSync(join(here, '../src/views/Header.jsx'), 'utf8'), asrc = appSource();
   ok(/<LangPick testid="header-lang-pick"/.test(hsrc) && /data-testid="settings-panel"[\s\S]*<LangSettings/.test(hsrc) && /onLocale\(\(\) => this\.forceUpdate\(\)\)/.test(asrc), 'main header carries the picker and the Settings panel; the app re-renders on a language change');
   const vsrc = readFileSync(join(here, '../src/views/ValidationTab.jsx'), 'utf8');
   ok(vsrc.includes('<TranslationCoverage />'), 'the Validation tab shows the coverage panel');
