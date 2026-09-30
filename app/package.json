@@ -40,6 +40,7 @@
     "test:cpm-minutes": "node scripts/test-cpm-minutes.mjs",
     "test:server": "node --no-warnings scripts/test-server.mjs",
     "test:onboarding": "node scripts/test-onboarding.mjs",
+    "test:plan-ui": "node scripts/test-plan-ui.mjs",
     "test:server-auth": "node --no-warnings scripts/test-server-auth.mjs",
     "test:server-tenants": "node --no-warnings scripts/test-server-tenants.mjs",
     "test:server-backup": "node --no-warnings scripts/test-server-backup.mjs",
