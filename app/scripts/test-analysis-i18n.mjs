@@ -75,7 +75,7 @@ console.log('screens in Indonesian');
 const tmp = mkdtempSync(join(here, '../node_modules/.an-i18n-'));
 const fwd = (p) => JSON.stringify(join(here, p).split(String.fromCharCode(92)).join('/'));
 writeFileSync(join(tmp, 'entry.jsx'), `export { REGISTRY, default as Shell } from ${fwd('../src/views/analysis/Shell.jsx')};
-export { setLocale, getLocale, loadTable, loadError, TABLES, tr, isRtl, translationCoverage as liveCoverage } from ${fwd('../src/i18n/index.js')};
+export { setLocale, getLocale, loadTable, loadError, TABLES, LOADERS, isDraft, isFallback, tr, isRtl, translationCoverage as liveCoverage } from ${fwd('../src/i18n/index.js')};
 export { default as Coverage } from ${fwd('../src/views/TranslationCoverage.jsx')};
 export { LangPick, LangSettings } from ${fwd('../src/views/LangPick.jsx')};
 export { renderToString } from 'react-dom/server';
@@ -83,6 +83,8 @@ export { createElement } from 'react';`);
 const out = join(tmp, 'bundle.mjs');
 await build({ entryPoints: [join(tmp, 'entry.jsx')], bundle: true, format: 'esm', platform: 'node', outfile: out, jsx: 'automatic', loader: { '.js': 'jsx' }, external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'error' });
 const M = await import(pathToFileURL(out).href);
+// The older checks below assume no draft table is loaded; the T-17-05 section restores the real loaders.
+const REAL_LOADERS = { ...M.LOADERS }; for (const k of Object.keys(M.LOADERS)) delete M.LOADERS[k];
 rmSync(tmp, { recursive: true, force: true });
 const KEY = /\b(shell|parity|quality|forensics|timecost|risk|reports|projects)\.[a-z0-9_]{3,}\b/;
 const render = (tab, key) => {
@@ -161,6 +163,27 @@ console.log('picker, right-to-left and coverage on the real resolver (T-17-12)')
   const h = M.renderToString(M.createElement(M.Coverage, {}));
   ok(h.includes('data-testid="coverage-pt"') && /data-testid="coverage-ar" dir="rtl"/.test(h), 'the coverage panel reads the live tables');
   delete M.TABLES.pt; M.setLocale('en'); delete globalThis.document;
+}
+
+console.log('machine-drafted tables for the ten locales (T-17-05)');
+{
+  const drafts = LOCALES.map(l => l.code).filter(c => c !== 'en' && c !== 'id');
+  Object.assign(M.LOADERS, REAL_LOADERS);
+  ok(drafts.length === 10 && drafts.every(c => typeof M.LOADERS[c] === 'function'), 'each of the ten draft locales has a loader');
+  const slots = s => (String(s).match(/\{\w+\}/g) || []).sort().join();
+  for (const c of drafts) {
+    const tb = await M.loadTable(c);
+    const keys = tb ? Object.keys(tb) : [];
+    const bad = keys.filter(k => !(k in en) || !String(tb[k]).trim() || slots(tb[k]) !== slots(en[k]) || !glossaryGuard(en[k], tb[k]).ok);
+    ok(tb && keys.length >= 150 && !bad.length && M.isFallback(c) === false && M.isDraft(c), c + ': ' + keys.length + ' keys, slots and glossary terms intact' + (bad.length ? ' · bad ' + bad.slice(0, 3).join() : ''));
+  }
+  M.setLocale('ja');
+  const hj = render('assurance', 'parity') + M.renderToString(M.createElement(M.LangPick, {}));
+  ok(M.tr('shell.sub_assurance_parity') === 'パリティ' && hj.includes('lang-draft-ja') && !hj.includes('table failed to load'), 'Japanese chrome shows from its draft table with the draft badge');
+  M.setLocale('ar');
+  ok(M.tr('shell.language') === 'اللغة' && M.tr('shell.sub_forensics_eot').includes('EoT'), 'Arabic draft keeps glossary terms in English');
+  ok(M.liveCoverage().filter(r => r.fallback).length === 0, 'coverage report: no locale left on full English fallback');
+  M.setLocale('en');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
