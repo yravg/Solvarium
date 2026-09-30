@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { tr } from '../i18n/index.js';
 import { PLANS } from './plans.js';
 import { billing, tierOf, PLAN_EVENT } from './checkout.js';
+import { acceptance } from '../help/legal.js';
 
 // Pricing and Billing (T-13-02), shown in the help overlay. Checkout runs on the sandbox provider:
 // no card is taken and no money moves until decision D3 picks a hosted provider.
@@ -22,12 +23,13 @@ function useSubscription(provider) {
 
 const SandboxNote = () => <div className="card" data-testid="billing-sandbox" style={{ background: '#F5E9CC', borderColor: '#E3CD98', fontSize: 11.5 }}>{tr('billing.sandbox_note')}</div>;
 
-export function Pricing({ provider = billing(), onBilling }) {
+export function Pricing({ provider = billing(), onBilling, legal = [], onLegal }) {
   const [sub, refresh] = useSubscription(provider);
   const [email, setEmail] = useState('');
   const [step, setStep] = useState(null); // null | 'pay' | 'done'
+  const [agreed, setAgreed] = useState(false);
   const tier = tierOf(sub);
-  const pay = async () => { const r = await provider.checkout({ tier: 'pro', email }); refresh(); if (r.ok) setStep('done'); };
+  const pay = async () => { const r = await provider.checkout({ tier: 'pro', email, termsVersion: agreed ? acceptance(legal) : null }); refresh(); if (r.ok) setStep('done'); };
   const card = (key, price, lines, action) => (
     <div className="card" data-testid={'plan-' + key} style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '12px 14px', borderColor: tier === key ? 'var(--accent)' : undefined }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}><b style={{ fontSize: 15 }}>{tr('billing.plan_' + key)}</b>{tier === key ? <span className="tag">{tr('billing.current')}</span> : null}</div>
@@ -54,8 +56,12 @@ export function Pricing({ provider = billing(), onBilling }) {
           <b>{tr('billing.checkout_title', { price: pro.price + ' ' + pro.currency })}</b>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 3 }}><span className="lbl">{tr('billing.email')}</span>
             <input type="email" value={email} onChange={e => setEmail(e.target.value)} style={{ font: 'inherit', padding: '6px 9px', border: '1px solid var(--line)', borderRadius: 8 }} /></label>
+          <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 12 }}>
+            <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} data-testid="checkout-accept" />
+            <span>{tr('legal.accept')} {legal.map((d, i) => <React.Fragment key={d.id}>{i ? ' · ' : ''}<a href={'#legal-' + d.id} data-testid={'checkout-legal-' + d.id} onClick={e => { e.preventDefault(); if (onLegal) onLegal(d.id); }}>{d.title}</a> <span className="mono cap">v{d.version}</span></React.Fragment>)}</span>
+          </label>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button className="btn primary sm" type="button" data-testid="checkout-pay" onClick={pay}>{tr('billing.pay_sandbox')}</button>
+            <button className="btn primary sm" type="button" data-testid="checkout-pay" disabled={!agreed || !legal.length} onClick={pay}>{tr('billing.pay_sandbox')}</button>
             <button className="btn ghost sm" type="button" onClick={() => setStep(null)}>{tr('projects.cancel')}</button>
           </div>
         </div>
@@ -84,6 +90,7 @@ export function Billing({ provider = billing() }) {
           : <button className="btn ghost sm" type="button" data-testid="billing-cancel" onClick={act(() => provider.cancel())}>{tr('billing.cancel_period_end')}</button>) : null}
       </div>
       {tier === 'pro' && sub.cancelAtPeriodEnd ? <span className="cap">{tr('billing.cancel_effect')}</span> : null}
+      {sub && sub.termsVersion ? <span className="cap mono" data-testid="billing-accepted">{tr('legal.accepted', { versions: sub.termsVersion })}</span> : null}
       <div className="lbl">{tr('billing.invoices')}</div>
       {invoices.length ? (
         <table className="mono" data-testid="billing-invoices" style={{ fontSize: 12, borderCollapse: 'collapse' }}>
