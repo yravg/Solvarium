@@ -13,8 +13,8 @@ jobs:
       run:
         working-directory: app
     env:
-      # Real P6/Excel fixtures live on the owner's machine only; these suites skip them here.
-      AIRL_P6_DIR: /nonexistent
+      # Client P6/Excel files stay on the owner's machine (D6); CI runs the fixture suites on synthetic stand-ins.
+      AIRL_P6_DIR: /tmp/synth-fixtures
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,6 +23,7 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci
+      - run: node scripts/synth-fixtures.mjs /tmp/synth-fixtures
       - run: npm run test:engine
       - run: npm run test:agent
       - run: npm run test:timeline
