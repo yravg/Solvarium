@@ -9,6 +9,7 @@ import { HALFSTEP_KIND } from '../../../analysis/forensics/halfStep.js';
 import { proposalExpired, answerAnalysis } from '../../../agent/analysisTools.js';
 import { latestCutoff } from '../../../projects/store.js';
 import { narrativeStore, narrativeRecord, toNarrative, narrativeBanners } from '../../../analysis/reports/narrativeStore.js';
+import { LAYOUT_IDS, COLUMNS, COLUMN_LABEL, PAPERS, loadLayout, saveLayout, normalizeLayout } from '../../../analysis/reports/layout.js';
 import { fmtDmyHm } from '../../../analysis/reports/plan.js';
 import { crashSlopes } from '../../../analysis/timecost/model.js';
 import { readRegister } from '../../../analysis/forensics/eot.js';
@@ -65,6 +66,43 @@ function needOf(key, R) {
   if (key === 'risk' && !R.sim) return tr('reports.run_monte_carlo_first');
   return null;
 }
+// Schedule report layout (F46 default: DWTS P6 schedule). Edits live in the reports bag until Save layout.
+function LayoutBox({ L, set, onSave }) {
+  const up = (patch) => set({ layout: normalizeLayout({ ...L, ...patch }) });
+  const inp = { height: 24, padding: '0 6px', borderRadius: 6, border: '1px solid #D8CDB8', background: '#FFFDF6', font: 'inherit', fontSize: 11.5, color: 'var(--ink)', minWidth: 0 };
+  const chk = (label, on, fn, id) => <label key={id} style={{ display: 'flex', gap: 4, alignItems: 'center', fontSize: 11 }}><input type="checkbox" data-testid={'layout-' + id} checked={on} onChange={e => fn(e.target.checked)} />{label}</label>;
+  return (
+    <div data-testid="layout-box" style={{ margin: '12px 12px 0', padding: '8px 10px', border: '1px solid #E0D6C2', borderRadius: 8, background: '#FBF7EE', display: 'grid', gridTemplateColumns: '84px minmax(0, 1fr)', gap: '6px 8px', alignItems: 'center' }}>
+      <span className="lbl" style={{ gridColumn: '1 / 3' }}>{tr('reports.layout_title')}</span>
+      <span className="lbl">{tr('reports.layout_kind')}</span>
+      <select data-testid="layout-id" value={L.id} onChange={e => up({ id: e.target.value })} style={inp}>{LAYOUT_IDS.map(k => <option key={k} value={k}>{tr('reports.layout_' + k)}</option>)}</select>
+      <span className="lbl">{tr('reports.layout_logo_text')}</span>
+      <input data-testid="layout-logo-text" value={L.logoText} onChange={e => up({ logoText: e.target.value })} style={inp} />
+      <span className="lbl">{tr('reports.layout_accent')}</span>
+      <input data-testid="layout-accent" type="color" value={L.accent} onChange={e => up({ accent: e.target.value })} style={{ ...inp, width: 44, padding: 0 }} />
+      <span className="lbl">{tr('reports.layout_client')}</span>
+      <input data-testid="layout-client" value={L.client} onChange={e => up({ client: e.target.value, header: { ...L.header, client: !!e.target.value } })} style={inp} />
+      <span className="lbl">{tr('reports.layout_columns')}</span>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 10px' }}>{COLUMNS.map(c => chk(COLUMN_LABEL[c], L.columns.includes(c), on => up({ columns: on ? [...L.columns, c] : L.columns.filter(k => k !== c) }), 'col-' + c))}</div>
+      <span className="lbl">{tr('reports.layout_paper')}</span>
+      <div style={{ display: 'flex', gap: 8 }}>
+        <select data-testid="layout-paper" value={L.paper} onChange={e => up({ paper: e.target.value })} style={inp}>{PAPERS.map(k => <option key={k} value={k}>{k}</option>)}</select>
+        <select data-testid="layout-rows" aria-label={tr('reports.layout_rows')} value={L.rowsPerPage} onChange={e => up({ rowsPerPage: +e.target.value })} style={inp}>{[...new Set([20, 30, 40, 60, 80, L.rowsPerPage])].sort((a, b) => a - b).map(k => <option key={k} value={k}>{k}</option>)}</select>
+      </div>
+      <span />
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 12px' }}>
+        {chk(tr('reports.layout_group'), L.groupBy === 'wbs', on => up({ groupBy: on ? 'wbs' : 'none' }), 'group')}
+        {chk(tr('reports.layout_crit'), L.critRed, on => up({ critRed: on }), 'crit')}
+        {chk(tr('reports.layout_parity'), L.footerParity, on => up({ footerParity: on }), 'parity')}
+      </div>
+      <span />
+      <div style={{ display: 'flex', gap: 6 }}>
+        <button className="btn sm" type="button" data-testid="layout-save" onClick={onSave}>{tr('reports.layout_save')}</button>
+        <button className="btn ghost sm" type="button" data-testid="layout-reset" onClick={() => set({ layout: normalizeLayout(null) })}>{tr('reports.layout_reset')}</button>
+      </div>
+    </div>
+  );
+}
 function PackPanel({ ctx, R }) {
   const b = bag(ctx);
   const pick = b.pack || 'exec';
@@ -74,6 +112,7 @@ function PackPanel({ ctx, R }) {
   const logoRef = useRef(null);
   const set = (patch) => ctx.setAn('reports', patch);
   const st = R.st;
+  const L = b.layout || loadLayout();
   // Update windows of the open project up to the open version, for the forensic package (T-59-03)
   const [wins, setWins] = useState(null);
   useEffect(() => {
@@ -94,10 +133,10 @@ function PackPanel({ ctx, R }) {
     if (!R.real) {
       const project = ctx.E.datasets.construction(), meta = { name: 'Riverside · 30', rev: 'rev 07', dataDate: '15/10/2024 08:00', startDate: '2024-07-01' };
       const X = demoPackInputs(ctx.E, project, meta.startDate);
-      return { project, meta, ...X, nar: DEMO_NAR, rows: DEMO_ROWS, st, base: 'demo', block: (ids) => sourceBlock({ projectCode: 'RIV30', meta, parity: { state: 'passed' }, activityIds: ids }) };
+      return { project, meta, ...X, nar: DEMO_NAR, rows: DEMO_ROWS, st, layout: L, logo: b.logo, base: 'demo', block: (ids) => sourceBlock({ projectCode: 'RIV30', meta, parity: { state: 'passed' }, activityIds: ids }) };
     }
     const newest = (kind) => { try { return ctx.store.api.loadRecords(R.cid, kind).sort((x, y) => String(x.at).localeCompare(String(y.at))).pop() || null; } catch { return null; } };
-    return { project: ctx.project, meta: R.meta, F: R.F, sim: R.sim, nar: draftNar(b, R), rows: R.rows, st, recipient: b.recipient, logo: b.logo,
+    return { project: ctx.project, meta: R.meta, F: R.F, sim: R.sim, nar: draftNar(b, R), rows: R.rows, st, recipient: b.recipient, logo: b.logo, layout: L,
       base: (ctx.meta.name || 'project').replace(/\W+/g, '-') + '-' + String(ctx.meta.rev).replace(/\W+/g, ''),
       block: (ids) => sourceBlock({ projectCode: R.row && R.row.code, meta: R.meta, parity: ctx.parity, activityIds: ids }),
       halfStep: R.cid ? newest(HALFSTEP_KIND) : null, tia: R.cid ? newest('tia-analysis') : null, windows: wins,
@@ -173,6 +212,7 @@ function PackPanel({ ctx, R }) {
         <button type="button" onClick={() => (b.logo ? set({ logo: null, logoName: null }) : logoRef.current && logoRef.current.click())} style={{ height: 26, display: 'flex', alignItems: 'center', padding: '0 8px', borderRadius: 6, border: '1px dashed #C9BCA3', background: 'transparent', font: 'inherit', fontSize: 11.5, color: 'var(--muted)', cursor: 'pointer', textAlign: 'left' }}>{b.logo ? b.logoName + ' · remove' : tr('reports.add_logo_generic_template')}</button>
         <input ref={logoRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={onLogo} />
       </div>
+      {pick === 'schedule' ? <LayoutBox L={L} set={set} onSave={() => { try { saveLayout(L); ctx.toast(tr('reports.layout_saved')); } catch { /* storage blocked */ } }} /> : null}
       <div style={{ padding: '12px 12px 0' }}>
         <div className="lbl" style={{ marginBottom: 5 }}>{tr('reports.footer_stamp_every_page')}</div>
         <div className="mono" style={{ borderTop: '2px solid var(--ink)', background: '#F6F0E2', borderRadius: '0 0 8px 8px', padding: '8px 10px', display: 'grid', gridTemplateColumns: '84px minmax(0, 1fr)', gap: '3px 8px', fontSize: 10.5, color: '#3E4B41' }}>

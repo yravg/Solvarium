@@ -11,11 +11,13 @@ import { costSummary, jcl } from '../risk/jcl.js';
 import { DEMO_TAG } from './demoInputs.js';
 import { HALFSTEP, TIA_ROWS, WINDOWS } from '../forensics/demo.js';
 import { eotRows } from '../forensics/eot.js';
+import { scheduleHtml } from './layout.js';
 import { DEMO_RUN, DEMO_CONF, DEMO_SSI, DEMO_ACT_MAP } from '../risk/demo.js';
 
 export const VERSION = 'SchedMate 1.1.0'; // keep equal to package.json "version" (test-analysis-reports checks it)
 export const PACKS = [
   { key: 'exec', name: 'Executive summary', fmt: 'PDF · HTML', desc: '2 pages · score, slip, P80, top drivers' },
+  { key: 'schedule', name: 'Schedule report', fmt: 'PDF · HTML', desc: 'DWTS P6 layout · activity table with bars' },
   { key: 'workbook', name: 'Scheduler workbook', fmt: 'XLSX', desc: 'one sheet per category, activity lists' },
   { key: 'dcma', name: 'DCMA report', fmt: 'PDF · HTML', desc: '14 checks with offending activity IDs' },
   { key: 'forensic', name: 'Forensic package', fmt: 'PDF', desc: 'diff · windows · half-step · TIA, MIP labels' },
@@ -357,6 +359,7 @@ export function buildReport(key, x) {
   if (!x.F) return fail('unsolved');
   const html = (h, suffix) => ({ report: key, ok: true, name: x.base + suffix, type: 'text/html', data: x.logo ? h.replace('<body>', `<body><img src="${x.logo}" alt="" style="max-height:48px">`) : h });
   if (key === 'exec') return html(execHtml(x.nar, x.rows, x.st, x.recipient, x.block(x.rows.map(r => r.id))), '-summary.html');
+  if (key === 'schedule') return { report: key, ok: true, name: x.base + '-schedule.html', type: 'text/html', data: scheduleHtml({ project: x.project, meta: x.meta, F: x.F, st: x.st, layout: x.layout, logo: x.logo }) };
   if (key === 'workbook') return { report: key, ok: true, name: x.base + '-workbook.xlsx', type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', data: workbook(x.project, x.F, x.st, x.block(x.project.activities.map(a => a.id))) };
   if (key === 'dcma') return html(dcmaHtml(x.project, x.F, x.st, x.block(dcmaIds(x.F))), '-dcma.html');
   if (key === 'risk') return x.sim ? html(riskHtml(x.project, x.meta, x.sim, x.st, x.block(x.sim.crit.map(c => c[0]))), '-risk.html') : fail('needs-sim');
