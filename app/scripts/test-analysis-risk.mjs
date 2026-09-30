@@ -142,6 +142,8 @@ export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';
 export { saveScenario, loadScenarios } from ${norm(join(here, '../src/views/analysis/risk/common.jsx'))};
 export { records } from ${norm(join(here, '../src/analysis/timecost/model.js'))};
+export * as costs from ${norm(join(here, '../src/analysis/timecost/costs.js'))};
+export { setupMoney, setupInputs } from ${norm(join(here, '../src/views/analysis/risk/common.jsx'))};
 export { registerStore } from ${norm(join(here, '../src/analysis/risk/register.js'))};
 export { isStale, projectChanged, cancelRun, saveInputs, savedInputs, riskState } from ${norm(join(here, '../src/views/analysis/risk/common.jsx'))};
 export { default as DataTab } from ${norm(join(here, '../src/views/DataTab.jsx'))};
@@ -348,6 +350,17 @@ console.log('F29/F30 exposure');
   { const eh = txt(html.exposure);
     ok(eh.includes('Exhibit C (sample)') && html.exposure.includes('data-testid="risk-ld-refs"') && html.exposure.includes('data-testid="rate-ref-'), 'Exposure shows the contract reference beside the LD rates'); }
   ok(txt(html.exposure).includes('⤓ Markdown'), 'Exposure offers Markdown export beside CSV');
+  { const meta = { project: 'P', rev: 'rev 1', seed: re.seed, iterations: re.iterations, ldDate: 'D' }, drafts = [{ id: 'M045', missing: ['page'] }, { id: 'main', missing: ['clause', 'page'] }];
+    const dx = X.exposureExport(re, det, 20, { ldRate: 10000 }, { ...meta, ldDrafts: drafts }), nx = X.exposureExport(re, det, 20, { ldRate: 10000 }, meta);
+    ok(dx.md.includes('LD rates left out as drafts: M045 (page missing); main (clause, page missing)') && dx.csv.includes('# LD rates left out as drafts: M045 (page missing)') && !nx.md.includes('left out as drafts'), 'exposure export names the draft LD rates left out; nothing when none');
+    ok(X.ldBasis({ ...M.costs.emptyInputs(), money: { ...M.costs.emptyInputs().money, ldRate: 5 } }).length === 0, 'the LD basis lists referenced rows only'); }
+  { const dctx = (name) => makeAnalysisContext({ tab: 'risk', subState: { risk: 'exposure' }, go: () => {}, v: {}, E: null, project: P, cpm: solveCPM(P), datasetKey: 'custom', realMeta: { name, rev: 'U1' }, an: {}, setAn: () => {}, toast: () => {} });
+    const raw = M.costs.setLd(M.costs.setLd(M.costs.emptyInputs(), 'main', { rate: 7000 }), 'M050', { rate: 900, cap: 4000, exhibit: 'Exh. A', clause: '2', page: '3' });
+    M.costs.saveInputs('LdDraft', 'U1', raw, { when: '2030-01-01T08:00' });
+    const c = dctx('LdDraft'), mo = M.setupMoney(c), si = M.setupInputs(c);
+    ok(mo.ldRate == null && mo.sectional.M050 === 900 && mo.sectionalCap.M050 === 4000 && si.ldDrafts.map(x => x.id).join() === 'main', 'setupMoney and setupInputs return referenced rows only, the draft whole-works rate is left out');
+    M.costs.saveInputs('LdOk', 'U1', M.costs.setLd(raw, 'main', { exhibit: 'Exh. A', clause: '1', page: '9' }), { when: '2030-01-01T08:00' });
+    ok(M.setupMoney(dctx('LdOk')).ldRate === 7000 && !M.setupInputs(dctx('LdOk')).ldDrafts, 'a complete reference brings the rate back and clears the draft list'); }
   ok(X.parseHindcast('jan,40%\nfeb,0.5').error === 'hindcast is missing months: mar, apr, may, jun, jul, aug, sep, oct, nov, dec', 'partial hindcast refused naming the missing months');
   const expRun = { ...rw, stamp: { mode: 'pre' } };
   const exHtml = txt(M.renderToString(M.createElement(M.RISK.exposure, { ctx: mkCtx('exposure', { risk: { result: expRun, weather: wx } }, P) })));
@@ -361,6 +374,9 @@ console.log('F29/F30 exposure');
   }
   ok(exHtml.includes('allowance treatment · included in programme'), 'Exposure: results state the allowance treatment');
   const exReal = txt(M.renderToString(M.createElement(M.RISK.exposure, { ctx: mkCtx('exposure', { risk: { result: expRun } }, P, 'custom') })));
+  { const wr = n => makeAnalysisContext({ tab: 'risk', subState: { risk: 'exposure' }, go: () => {}, v: {}, E: null, project: P, cpm: solveCPM(P), datasetKey: 'custom', realMeta: { name: n, rev: 'U1' }, an: { risk: { result: expRun, contract: { contractDate: '', eotWd: 0, ldDate: '2030-01-01', sections: [], capDays: null } } }, setAn: () => {}, toast: () => {} });
+    const eh = M.renderToString(M.createElement(M.RISK.exposure, { ctx: wr('LdDraft') })), ok2 = M.renderToString(M.createElement(M.RISK.exposure, { ctx: wr('LdOk') }));
+    ok(eh.includes('data-testid="risk-ld-drafts"') && !ok2.includes('risk-ld-drafts'), 'Exposure flags the draft LD rate left out, and stops when the reference is complete'); }
   ok(exReal.includes('LD exposure refused') && /Missing input: (<b>)?hindcast dataset/.test(exReal), 'Exposure on a real project without contract or hindcast refuses and names the input');
   { // T-51-02 Rates table
     const conf = { id: 'ldRate:M1', type: 'ldRate', target: 'M1', value: 10000, currency: 'USD', confirmed: { by: 'R. Owner', at: '2026-09-01' } };
