@@ -250,7 +250,7 @@ export function xerToProject(textOrParsed, opts = {}) {
     const isMile = t.task_type === 'TT_Mile' || t.task_type === 'TT_FinMile';
     const dur = isMile ? 0 : Math.max(0, Math.round(num(t.target_drtn_hr_cnt, 0) / hpd));
     const remainDays = isMile ? 0 : Math.max(0, Math.round(num(t.remain_drtn_hr_cnt, 0) / hpd));
-    const act = { id, name: t.task_name || id, dur, preds: [], req: {}, cal: calId(t.clndr_id), crash: null, wbs: pathOf(t.wbs_id), p6: { taskId: t.task_id, type: t.task_type, status: t.status_code, wbsId: t.wbs_id } };
+    const act = { id, name: t.task_name || id, dur, preds: [], req: {}, cal: calId(t.clndr_id), crash: null, wbs: pathOf(t.wbs_id), p6: { taskId: t.task_id, type: t.task_type, status: t.status_code, wbsId: t.wbs_id, phys: t.phys_complete_pct === '' || t.phys_complete_pct == null ? null : num(t.phys_complete_pct, 0), target: isMile ? 0 : num(t.target_drtn_hr_cnt, 0), remain: isMile ? 0 : num(t.remain_drtn_hr_cnt, 0), pctType: t.complete_pct_type || null } };
     activities.push(act);
     byStatus[t.status_code || '?'] = (byStatus[t.status_code || '?'] || 0) + 1;
     byType[t.task_type || '?'] = (byType[t.task_type || '?'] || 0) + 1;

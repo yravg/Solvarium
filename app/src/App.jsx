@@ -52,6 +52,7 @@ import { S, TW_DEFAULTS, lsWrite, UPDATES_KEY, readUpdates, contractError, DS_LA
 import { mixin } from './state/mixin.js';
 import { validViewActions } from './state/validView.js';
 import { ganttViewActions } from './state/ganttView.js';
+import { ganttLayoutActions } from './state/ganttLayouts.js';
 import { ioActions } from './state/io.js';
 import { projectActions } from './state/projects.js';
 import { scheduleActions } from './state/schedule.js';
@@ -65,7 +66,7 @@ import { settingsActions } from './state/settings.js';
 import { dashboardActions } from './state/dashboard.js';
 
 export default class App extends React.Component {
-  _mixins = mixin(this, ioActions, projectActions, scheduleActions, dataTabActions, dragLabActions, howActions, scenarioActions, agentActions, agentChatActions, settingsActions, dashboardActions, ganttViewActions, validViewActions, logicActions); // state/*.js method groups, bound per instance like arrow fields
+  _mixins = mixin(this, ioActions, projectActions, scheduleActions, dataTabActions, dragLabActions, howActions, scenarioActions, agentActions, agentChatActions, settingsActions, dashboardActions, ganttViewActions, ganttLayoutActions, validViewActions, logicActions); // state/*.js method groups, bound per instance like arrow fields
   state = {
     ready: false, tab: 'projects', datasetKey: 'construction', objective: 'time',
     sub: {}, an: {}, // analysis areas: remembered sub-tab per main tab, per-area state bags (analysis/context.js)
