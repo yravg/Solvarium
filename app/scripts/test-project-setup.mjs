@@ -225,5 +225,19 @@ console.log('T-37-05 setup screen');
   void dm;
 }
 
+console.log('US-CC02 crash options editor');
+{
+  const open = P.activities.filter(a => a.status !== 'Complete' && (a.status === 'Active' ? a.remain : a.dur) > 3), a1 = open[0], a2 = open[1];
+  const e0 = html(real('Setup-co-empty'));
+  ok(e0.includes('data-testid="tc-crash-options"') && e0.includes('data-testid="tc-co-empty"') && e0.includes('data-testid="tc-co-add"'), 'the panel shows an empty state and an add row on a setup without options');
+  const opts = [{ optionId: 'O1', act: a1.id, label: 'O1', mode: 'LINEAR', daysSaved: 2, totalCost: 3, group: 'G1', minRem: 1, measure: 'Night shift', risk: 'Noise permit' },
+    { optionId: 'O2', act: a2.id, label: 'O2', mode: 'STEP', daysSaved: 99, totalCost: 9, group: null, minRem: 1 }];
+  M.costs.saveInputs('Setup-co', 'U1', { ...C.emptyInputs(), crashOptions: opts }, { when: '2030-01-01T08:00' });
+  const h = html(real('Setup-co'));
+  ok(!h.includes('tc-co-empty') && /data-testid="tc-co-0-measure"[^>]*value="Night shift"/.test(h) && /data-testid="tc-co-0-risk"[^>]*value="Noise permit"/.test(h) && /data-testid="tc-co-0-group"[^>]*value="G1"/.test(h), 'saved options come back with measure, group and risk note');
+  ok(/data-testid="tc-co-0-cost"[^>]*value="1.5"/.test(h) && /data-testid="tc-co-1-cost"[^>]*value="9"/.test(h), 'a per-day option shows its slope (total / days), a step option its total price');
+  ok(/data-testid="tc-co-1-error"[^>]*>O2: days saved leave less than the floor/.test(h) && !h.includes('tc-co-0-error'), 'a row saving more than remaining less the floor is named in red, a good row is not');
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
