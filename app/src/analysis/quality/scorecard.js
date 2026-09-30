@@ -1,7 +1,7 @@
 // F10 schedule health scorecard: file facts, 12 headline checks, WBS L1 roll-up, float and link profiles,
 // weighted composite with a maturity level, and an auto-written reading of the file with metric citations.
 import { runGuards } from './integrity.js';
-import { runDcma14, constraintMap } from './dcma14.js';
+import { runDcma14, constraintMap, gaoRef, gaoTip } from './dcma14.js';
 import { dayFmt, scheduleOf } from './schedule.js';
 import { runScheme, PRESETS } from './metrics.js';
 
@@ -55,7 +55,7 @@ export function buildScorecard(s, { meta = {}, startDate, thresholds, weights = 
   const W = { ...DEFAULT_WEIGHTS, ...weights };
   const row = no => res.rows.find(r => r.no === no);
   const run = scheme ? runScheme(scheme, s) : null;
-  const cards = run ? setCards(run) : HEADLINE.map(h => { const r = row(h.no); return { no: h.no, lbl: h.lbl, value: r.result === 'n/c' ? '—' : h.no === 9 ? String(r.num) : r.fmt, result: r.result, sub: cardSub(h, r), ids: r.ids }; });
+  const cards = run ? setCards(run) : HEADLINE.map(h => { const r = row(h.no); return { no: h.no, lbl: h.lbl, value: r.result === 'n/c' ? '—' : h.no === 9 ? String(r.num) : r.fmt, result: r.result, sub: cardSub(h, r), ids: r.ids, gao: gaoRef(h.no), gaoTip: gaoTip(h.no) }; });
   const counts = { pass: 0, warn: 0, fail: 0, 'n/c': 0 };
   for (const c of cards) counts[c.result]++;
   const score = run ? run.composite : compositeOf(res.rows, W);
