@@ -117,20 +117,7 @@ export default function Limits({ ctx }) {
           </div>
         </div>
 
-        {m.refused ? (
-          <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-            <div className="ph"><span className="lbl">{m.refused.title}</span><span className="cap">{m.refused.sub}</span><div style={{ flexGrow: 1 }} /><Tag kind="bad">{tr('projects.refused', { when: m.refused.when })}</Tag></div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14, margin: '12px 14px', padding: '12px 14px', border: '1px solid #EBB9AC', borderLeft: '3px solid #D9482B', borderRadius: 8, background: '#FBEFE9' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 3, flexGrow: 1 }}>
-                <b style={{ fontSize: 13.5, color: '#5C3A2E' }}>{m.refused.message}</b>
-                <span style={{ fontSize: 11, color: '#8A6A5C' }}>{m.refused.detail}</span>
-              </div>
-              <button className="btn ghost sm" type="button" onClick={() => ctx.go('projects', 'home')}>{tr('projects.cancel')}</button>
-              <button className="btn sm" type="button" onClick={m.slots[0] ? archive(m.slots[m.slots.length - 1]) : undefined}>{tr('projects.archive_a_project')}</button>
-              <button className="btn primary sm" type="button" onClick={() => openHelp('pricing')} data-testid="refusal-upgrade">{tr('projects.upgrade')}</button>
-            </div>
-          </div>
-        ) : null}
+        {m.refused ? <Refusal m={m} left={left} real={real} ctx={ctx} /> : null}
 
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', flexGrow: 1, minHeight: 0 }}>
           <div className="ph"><span className="lbl">{tr('projects.archived_projects')}</span><span className="cap">{tr('projects.read_only_kept_never_deleted')}</span><div style={{ flexGrow: 1 }} /><span className="cap">{tr('projects.archived', { length: m.archived.length })}</span></div>
@@ -179,6 +166,52 @@ export default function Limits({ ctx }) {
           <div style={{ margin: '8px 14px 10px', padding: '6px 10px', border: '1px solid #E0D6C2', borderRadius: 6, background: '#F6F0E2', fontSize: 11, color: '#3E4B41' }}>{tr('projects.checked_on_the_server_at_import_and_un')}</div>
         </div>
       </div>
+    </div>
+  );
+}
+// T-14-02: the refused import offers an archive picker, "archive and retry", and upgrade.
+// Retry needs a picked project and an archive left this week. The demo simulates the retry;
+// the real store archives, then sends the user back to import the file again (it was not kept).
+export const canRetry = (pick, slots, left) => pick != null && !!slots[pick] && left > 0;
+export function Refusal({ m, left, real, ctx, initial = {} }) {
+  const [pick, setPick] = React.useState(initial.pick ?? null);
+  const [done, setDone] = React.useState(initial.done ?? null);
+  const ok = canRetry(pick, m.slots, left);
+  const retry = async () => {
+    if (!ok) return;
+    const s = m.slots[pick];
+    if (!real) return setDone(s.name);
+    try { await ctx.store.api.archiveProject(s.id); await ctx.store.reload(); ctx.toast(tr('projects.refusal_archived_import_again', { name: s.name })); ctx.go('projects', 'home'); }
+    catch (e) { await ctx.store.reload(); ctx.toast(e.message); }
+  };
+  return (
+    <div className="panel" data-testid="refusal" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      <div className="ph"><span className="lbl">{m.refused.title}</span><span className="cap">{m.refused.sub}</span><div style={{ flexGrow: 1 }} />{done ? <Tag kind="ok">{tr('projects.refusal_imported')}</Tag> : <Tag kind="bad">{tr('projects.refused', { when: m.refused.when })}</Tag>}</div>
+      {done ? (
+        <div data-testid="refusal-done" style={{ margin: '12px 14px', padding: '12px 14px', border: '1px solid #B9D8C4', borderLeft: '3px solid #2F6B4F', borderRadius: 8, background: '#EEF6F0', fontSize: 13 }}>{tr('projects.refusal_retried_demo', { name: done })}</div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, margin: '12px 14px', padding: '12px 14px', border: '1px solid #EBB9AC', borderLeft: '3px solid #D9482B', borderRadius: 8, background: '#FBEFE9' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <b style={{ fontSize: 13.5, color: '#5C3A2E' }}>{m.refused.message}</b>
+            <span style={{ fontSize: 11, color: '#8A6A5C' }}>{m.refused.detail}</span>
+          </div>
+          <fieldset style={{ border: 0, margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <legend className="lbl" style={{ padding: 0, marginBottom: 4 }}>{tr('projects.refusal_pick')}</legend>
+            {m.slots.map((s, i) => (
+              <label key={s.name + i} data-testid={'refusal-pick-' + i} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, cursor: 'pointer' }}>
+                <input type="radio" name="refusal-pick" checked={pick === i} onChange={() => setPick(i)} />
+                <b>{s.name}</b><span className="cap">{s.current}</span>{s.readOnly ? <Tag kind="warn">{tr('projects.read_only')}</Tag> : null}
+              </label>
+            ))}
+          </fieldset>
+          {left > 0 ? null : <span data-testid="refusal-no-archives" style={{ fontSize: 11, color: '#8A6A5C' }}>{tr('projects.refusal_no_archives', { v0: m.resetsAt })}</span>}
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+            <button className="btn ghost sm" type="button" onClick={() => ctx.go('projects', 'home')}>{tr('projects.cancel')}</button>
+            <button className="btn sm" type="button" data-testid="refusal-retry" disabled={!ok} style={ok ? null : { opacity: 0.45, cursor: 'not-allowed' }} onClick={retry}>{tr('projects.refusal_archive_retry')}</button>
+            <button className="btn primary sm" type="button" onClick={() => openHelp('pricing')} data-testid="refusal-upgrade">{tr('projects.upgrade')}</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
