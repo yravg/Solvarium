@@ -71,9 +71,10 @@ import { mixin } from './state/mixin.js';
 import { ioActions } from './state/io.js';
 import { projectActions } from './state/projects.js';
 import { scheduleActions } from './state/schedule.js';
+import { dataTabActions } from './state/dataTab.js';
 
 export default class App extends React.Component {
-  _mixins = mixin(this, ioActions, projectActions, scheduleActions); // state/*.js method groups, bound per instance like arrow fields
+  _mixins = mixin(this, ioActions, projectActions, scheduleActions, dataTabActions); // state/*.js method groups, bound per instance like arrow fields
   state = {
     ready: false, tab: 'projects', datasetKey: 'construction', objective: 'time',
     sub: {}, an: {}, // analysis areas: remembered sub-tab per main tab, per-area state bags (analysis/context.js)
@@ -208,164 +209,10 @@ export default class App extends React.Component {
 
 
 
-  // ---------- tour ----------
-  tourSpec() {
-    const p = this.project; const E = this.E;
-    const over = this.baseline ? this.baseline.overloads : [];
-    const worst = over.slice().sort((a, b) => b.peak - a.peak).slice(0, 3)
-      .map(o => { const r = p.resources.find(x => x.id === o.res); return `${r ? r.name : o.res} at ${o.peak}/${r ? r.cap : '?'}`; }).join(' · ');
-    const u = this.unit();
-    return [
-      { title: 'The base schedule — pure CPM', body: `Every activity sits at its earliest logic date (FS/SS/FF/SF + lags, working calendars). ${this.span(this.baseline)}${u} end-to-end — but CPM assumes infinite resources.`, primary: 'Show the problem' },
-      { title: 'The problem: stacked resource demand', body: `The red spikes below are physically impossible: ${worst || 'demand exceeds capacity'}. Planners fix this by hand with artificial lags. AIRL fixes it by construction.`, primary: 'Run the AIRL loop' },
-      { title: 'AIRL places one activity at a time', body: 'The loop: take the highest-priority activity whose predecessors are placed → put it at its earliest logic date → push it right until every crew it needs is free. Dashed outlines show the push.', primary: 'Watching…' },
-      { title: 'Now search the space of orderings', body: 'The ordering IS the schedule — so optimize the ordering. A population of orderings evolves: crossover splices good subsequences, mutation nudges them, and every candidate is polished by randomized justification — slide everything right, rebuild forward, repeat while it shortens.', primary: 'Searching…' },
-      { title: 'Leveled, feasible, faster', body: 'Zero overloads, and shorter than the first-fit plan. Next: open the Drag Lab to see which activities are actually adding time — removal-based drag, drag cost in money, and crash what-ifs.', primary: 'Open Drag Lab' },
-    ];
-  }
-  tourNext = () => {
-    const t = this.state.tour;
-    if (t === 0) this.setState({ tour: 1 });
-    else if (t === 1) { this.setState({ tour: 2 }); this.runLevel(true); }
-    else if (t === 2) { if (this.state.anim.phase === 'placing') this.skipPhase(); else { this.setState({ tour: 3 }); this.runOptimize(); } }
-    else if (t === 3) { if (this.state.anim.phase === 'searching') { this.finishSearch(); } else this.setState({ tour: 4 }); }
-    else if (t === 4) this.setState({ tour: -1, tab: 'drag', dragLab: { ...this.state.dragLab, sample: 'dataset' } });
-  };
 
-  skipPhase = () => {
-    const { anim, tour } = this.state;
-    if (anim.phase === 'placing') this.setState({ anim: { ...anim, cursor: this.levelEvents.length, phase: 'idle', playing: false }, tour: tour === 2 ? 3 : tour });
-    else if (anim.phase === 'searching') this.finishSearch();
-  };
 
-  // ---------- data tab ----------
-  ensureDraft() {
-    if (this.state.draft) return this.state.draft;
-    const p = this.project;
-    const ser = (a) => a.preds.map(x => x.id + ((x.type && x.type !== 'FS') ? x.type : '') + (x.lag ? (x.lag > 0 ? '+' + x.lag : String(x.lag)) : '')).join(', ');
-    const draft = {
-      dayCost: p.dayCost, deadlineWd: p.deadlineWd ?? '', penaltyPerDay: p.penaltyPerDay,
-      resources: p.resources.map(r => ({ id: r.id, name: r.name, cap: r.cap, rate: r.rate, color: r.color })),
-      activities: p.activities.map(a => ({ id: a.id, name: a.name, dur: a.dur, cal: a.cal || p.defaultCal, preds: ser(a), req: { ...a.req }, contract: !!a.contract, contractDate: a.contractDate || '', crashCut: a.crash ? a.crash.maxCut : '', crashCost: a.crash ? a.crash.costPerDay : '' })),
-    };
-    this._draftHold = draft;
-    return draft;
-  }
-  gtSplitDown = (e) => {
-    e.preventDefault();
-    const x0 = e.clientX;
-    const g0 = this.state.gantt || { zoom: 'week', links: null };
-    const w0 = Math.max(380, Math.min(760, g0.tableW || 490));
-    let raf = 0, lastX = x0;
-    const move = (ev) => {
-      lastX = ev.clientX;
-      if (!raf) raf = requestAnimationFrame(() => {
-        raf = 0;
-        const w = Math.max(380, Math.min(760, w0 + (lastX - x0)));
-        this.setState({ gantt: { ...(this.state.gantt || g0), tableW: w } });
-      });
-    };
-    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
-  };
-  setDraft(fn) { const d = this.state.draft || this.ensureDraft(); fn(d); this.setState({ draft: { ...d } }); }
-  predPrefix() { return this.state.datasetKey === 'construction' ? 'A' : 'J'; }
-  // T-32-05: a contract milestone is a zero-duration activity with a typed contract date (YYYY-MM-DD)
-  applyDraft = () => {
-    const d = this.state.draft || this.ensureDraft();
-    const E = this.E; const p = this.project;
-    const errors = [];
-    const prefix = this.predPrefix();
-    const parsePreds = (s, selfId, ids) => {
-      const r = parsePredText(s, selfId, ids, prefix);
-      for (const e of r.errors) errors.push({ msg: selfId + ': ' + e });
-      return r.links;
-    };
-    const ids = new Set(d.activities.map(a => a.id));
-    const acts = d.activities.map(a => {
-      const dur = Math.max(0, Math.round(parseNum(a.dur) || 0));
-      const req = {}; for (const [k, v] of Object.entries(a.req)) { const n = Math.max(0, Math.round(Number(v) || 0)); if (n > 0) req[k] = n; }
-      const old = p.activities.find(x => x.id === a.id);
-      const cErr = contractError(a, dur), kErr = crashError(a, dur);
-      if (cErr) errors.push({ msg: a.id + ': ' + cErr });
-      if (kErr) errors.push({ msg: a.id + ': ' + kErr });
-      const blank = (x) => x === '' || x == null;
-      const crash = blank(a.crashCut) && blank(a.crashCost) ? null : { ...(old && old.crash), maxCut: Math.round(Number(a.crashCut)), costPerDay: Number(a.crashCost) };
-      return { id: a.id, name: a.name || a.id, dur, cal: a.cal, preds: parsePreds(a.preds, a.id, ids), req, crash, wbs: old ? old.wbs : undefined,
-        ...(a.contract ? { contract: true, contractDate: a.contractDate } : {}) };
-    });
-    const resources = d.resources.map((r, i) => ({ ...p.resources[i], name: r.name, cap: Math.max(1, Math.round(parseNum(r.cap) || 1)), rate: Math.max(0, Math.round(parseNum(r.rate) || 0)) }));
-    const totalDur = acts.reduce((s, a) => s + a.dur, 0);
-    const horizon = Math.max(p.horizon, Math.ceil(totalDur * 1.6) + 20);
-    const wk5 = [1, 1, 1, 1, 1, 0, 0], wk7 = [1, 1, 1, 1, 1, 1, 1];
-    const day0 = p.calendars[p.defaultCal].day0;
-    const proj = {
-      ...p, horizon, resources, activities: acts,
-      dayCost: Math.max(0, Number(d.dayCost) || 0),
-      deadlineWd: d.deadlineWd === '' || d.deadlineWd === null ? null : Math.max(1, Math.round(Number(d.deadlineWd) || 0)),
-      penaltyPerDay: Math.max(0, Number(d.penaltyPerDay) || 0),
-      calendars: { wd5: E.makeCalendar('wd5', '5-day week', wk5, day0, horizon), all7: E.makeCalendar('all7', '24/7', wk7, day0, horizon) },
-    };
-    if (errors.length) { this.setState({ draftErrors: errors }); return; }
-    const cpm = E.solveCPM(proj);
-    if (!cpm.ok) { this.setState({ draftErrors: [{ msg: cpm.error }] }); return; }
-    this.snapUndo('Apply');
-    this.toastUndo('Data applied · ' + this._undo.before + ' → ' + this.span(cpm) + ' ' + this.unit());
-    this.project = proj; this.baseline = cpm;
-    this.order = E.makeOrder(proj, 'LST'); this.orderRule = 'LST';
-    this.leveled = null; this.levelEvents = null; this._opt = null; this.conv = []; this.log = []; this._dragCache = {}; this._critCache = null;
-    this.stopLoop();
-    this.setState({
-      display: 'cpm', anim: { ...this.state.anim, phase: 'idle', playing: false, cursor: 0 },
-      draftErrors: [], draft: null, editRev: this.state.editRev + 1, selection: null, lastMove: null,
-      dragLab: { ...this.state.dragLab, zeroed: null, results: {} }, convRev: this.state.convRev + 1,
-    });
-    this.parityStale('data edits applied');
-    this.pushUpdate('data', 'Data edits applied', proj.activities.length + ' activities · CPM ' + this.span(cpm) + this.unit());
-  };
 
-  // ---------- benchmarks ----------
-  runBench(key) {
-    if (this.state.benchRun[key]) return;
-    const E = this.E;
-    const p = key === 'j30' ? E.buildJ30() : E.buildJ120();
-    const iters = key === 'j30' ? 1500 : 400;
-    const cpm = E.solveCPM(p);
-    const first = E.airl(p, E.makeOrder(p, 'LST'));
-    const opt = E.createOptimizer(p, { objective: 'time', seed: 5, iters });
-    const target = opt.total ?? iters;
-    this.setState({ benchRun: { ...this.state.benchRun, [key]: { done: 0, target } } });
-    const chunk = () => {
-      const t1 = performance.now();
-      while (performance.now() - t1 < 30 && opt.iter < target) opt.step();
-      if (opt.iter < target) {
-        this.setState({ benchRun: { ...this.state.benchRun, [key]: { done: opt.iter, target } } });
-        setTimeout(chunk, 0);
-      } else {
-        const bench = { cpm: cpm.makespan, first: first.makespan, best: opt.best.res.makespan, iters: target, audit: E.auditSchedule(p, opt.best.res).ok };
-        this.setState({ bench: { ...this.state.bench, [key]: bench }, benchRun: { ...this.state.benchRun, [key]: null } });
-      }
-    };
-    setTimeout(chunk, 30);
-  }
 
-  // Load a specific j120 instance from the manifest file picker
-  loadJ120Instance(key) {
-    if (!this._j120Map) return;
-    const path = this._j120Map[key]; if (!path) return;
-    // path looks like './uploads/j1201_j12050/j1201_1-xxx.sm' — strip ./uploads/ prefix
-    const fetchPath = path.replace(/^\.\/uploads\//, '');
-    fetch('/uploads/' + fetchPath).then(r => r.ok ? r.text() : null).then(text => {
-      if (!text) return;
-      try {
-        const p = this.E.buildFromSMText(text, key + '.sm');
-        this.setCustom('SM', key + '.sm', p, { warnings: [] }, text);
-        this.setState({ customName: key + '.sm', customKind: 'SM', j120PickKey: key });
-        this.initDataset('custom', false);
-      } catch (e) { console.warn('j120 load failed', e); }
-    }).catch(() => {});
-  }
 
   // ---------- geometry builders ----------
   ganttGeom(dd) {
