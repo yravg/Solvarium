@@ -11,5 +11,7 @@ export function fnv1a(str) {
 
 // res: a run() / simulate() result. Hashes the seed, iteration count and every sampled array.
 export function runFingerprint(res) {
-  return fnv1a(JSON.stringify([res.seed, res.iterations, res.tracked, res.finish, res.cost, res.firedBits]));
+  const parts = [res.seed, res.iterations, res.tracked, res.finish, res.cost, res.firedBits];
+  if (res.hours) parts.push(res.hours.finish); // hour-resolution finishes (T-45-07), only when the run has them
+  return fnv1a(JSON.stringify(parts));
 }
