@@ -92,8 +92,10 @@ const memoryStorage = () => { const m = new Map(); return { getItem: k => (m.has
 // E = engine module; fetchText(name) → Promise<string> for catalog .sm files.
 // plan: null (local / offline build: no limits) or 'free' / { activeLimit, archivesPerWeek } (F46).
 // clock: () => ms (tests); user: name written to the audit log.
-export function createStore({ E, storage, fetchText, plan = null, clock = () => Date.now(), user = 'local user' }) {
-  const PLAN = plan === 'free' ? FREE_PLAN : plan ? { ...FREE_PLAN, ...plan } : null;
+// planApi (T-14-12, projects/planApi.js): signed in, the server decides every import, archive and un-archive and
+// holds the slot counter and audit log; `plan` is then ignored and nothing is enforced twice.
+export function createStore({ E, storage, fetchText, plan = null, clock = () => Date.now(), user = 'local user', planApi = null }) {
+  const PLAN = planApi ? null : plan === 'free' ? FREE_PLAN : plan ? { ...FREE_PLAN, ...plan } : null;
   const st = storage || (typeof localStorage !== 'undefined' ? localStorage : memoryStorage());
   const read = () => { try { return JSON.parse(st.getItem(KEY) || 'null') || { seq: 0, projects: [], audit: [] }; } catch { return { seq: 0, projects: [], audit: [] }; } };
   const write = (db) => st.setItem(KEY, JSON.stringify(db));
@@ -112,6 +114,12 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
     audit(db, { action, subject, result: d.allow ? 'allow' : 'refuse', message: d.message });
     if (!d.allow) { write(db); const e = new Error(d.message); e.planRefused = true; throw e; }
     return d;
+  };
+  // The server's decision, before the local read-check-write; a refusal throws like the local gate does.
+  const planGate = async (action, body) => {
+    const d = await planApi.act(action, body);
+    if (!d.allow) { const e = new Error(d.message); e.planRefused = true; throw e; }
+    return d.projectId ?? null;
   };
   const find = (db, id) => db.projects.find(p => p.id === id) || fail('Project not found');
   const findCut = (db, cid) => {
@@ -193,6 +201,8 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       const entry = catalogEntry(String(body.from_template || 'blank').toLowerCase()) || fail('Unknown template');
       if (body.cutoff_date && !validIso(body.cutoff_date)) fail('Date must be yyyy-mm-dd');
       const payload = body.project || await catalogProject(entry);
+      // with no identity (a template or blank project) the project always takes a slot of its own
+      const planId = planApi ? await planGate('import', { identity: body.identity || { short: 'SM-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), db: 'local' }, name: body.name || payload.name || entry.name }) : null;
       const db = read();
       // F46: identity match → new revision of that project (no slot); else a slot is needed.
       const identity = body.identity || null;
@@ -210,7 +220,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
         name: body.name || (clone ? entry.name + ' copy' : entry.key === 'blank' && !body.project ? 'New project' : payload.name || 'Imported project'),
         location: body.location ?? (entry.location || ''), industry: body.industry ?? entry.industry, contract_no: body.contract_no || '',
         kind: clone ? 'demo' : 'my', notes: body.notes || '', cutoffs: [], updated_at: now(),
-        ...(identity ? { identity } : {}), ...(body.ai_built ? { ai_built: String(body.ai_built) } : {}), archived_at: null,
+        ...(identity ? { identity } : {}), ...(body.ai_built ? { ai_built: String(body.ai_built) } : {}), ...(planId != null ? { plan_id: planId } : {}), archived_at: null,
       };
       db.projects.push(p);
       addCutoff(db, p, { label: versionLabel(1), cutoff_date: body.cutoff_date || isoToday(), ver: 1 }, payload, body.startDate);
@@ -374,21 +384,33 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
     async refreshPortfolio(id, { sim } = {}) { const all = readPf(), snap = cachedSnapshot(find(read(), id), sim, all, true); writePf(all); return snap; },
     session() { try { return JSON.parse(st.getItem(KEY + '.session') || 'null'); } catch { return null; } },
     setSession(project_id, cutoff_id) { st.setItem(KEY + '.session', JSON.stringify({ project_id, cutoff_id })); },
-    audit() { return read().audit || []; },
+    audit() { return (planApi && planApi.snapshot && planApi.snapshot.audit) || read().audit || []; },
     // F46: archive frees a slot (at most N per calendar week); un-archive needs a free slot. Both audited.
     async archiveProject(id) {
+      const p0 = find(read(), id);
+      if (planApi && p0.plan_id != null) await planGate('archive', { projectId: p0.plan_id });
       const db = read(); const p = find(db, id);
       gate(db, 'archive', { projectId: id }, p.name);
       p.archived_at = now(); db.archives = [...(db.archives || []), p.archived_at].slice(-50);
       write(db); return p;
     },
     async unarchiveProject(id) {
+      const p0 = find(read(), id);
+      if (planApi && p0.plan_id != null) await planGate('unarchive', { projectId: p0.plan_id });
       const db = read(); const p = find(db, id);
       gate(db, 'unarchive', { projectId: id }, p.name);
       p.archived_at = null; p.updated_at = now(); write(db); return p;
     },
     // Plan status for the Plan & limits screen (free-plan rules even when the local build does not enforce them).
-    planStatus() { const db = read(); return { ...planStatus(db.projects, db.archives || [], clock(), PLAN || FREE_PLAN), enforced: !!PLAN }; },
+    planStatus() {
+      const db = read(), snap = planApi && planApi.snapshot;
+      if (!snap) return { ...planStatus(db.projects, db.archives || [], clock(), PLAN || FREE_PLAN), enforced: !!PLAN };
+      // Counter, allowance and read-only ids from the server (JSON null = unlimited); the lists stay this store's rows.
+      const inf = (n) => (n == null ? Infinity : n), ro = new Set(snap.readOnlyIds || []);
+      const s = planStatus(db.projects, db.archives || [], clock(), { tier: snap.tier, activeLimit: inf(snap.limit), archivesPerWeek: inf(snap.archivesPerWeek) });
+      return { ...s, used: snap.used, limit: inf(snap.limit), free: inf(snap.free), archivesUsed: snap.archivesUsed, archivesLeft: inf(snap.archivesLeft),
+        weekOf: snap.weekOf, resetsAt: snap.resetsAt, readOnlyIds: db.projects.filter(p => ro.has(p.plan_id)).map(p => p.id), enforced: true };
+    },
   };
 }
 

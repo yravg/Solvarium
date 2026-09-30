@@ -9,6 +9,7 @@ import { createRecords, recordRoutes } from './records.mjs';
 import { createAi } from './ai.mjs';
 import { createAccount, accountRoutes } from './account.mjs';
 import { createUsage, usageRoutes } from './usage.mjs';
+import { planRoutes } from './plans.mjs';
 import { buildInfo } from '../app/buildinfo.mjs';
 
 export const { version: VERSION, commit: COMMIT } = buildInfo();
@@ -67,6 +68,7 @@ export function createApp({ db = openDb(), mailer = memoryMailer(), now, appUrl,
     ...recordRoutes(records),
     ...accountRoutes(account),
     ...usageRoutes(usage),
+    ...planRoutes(db, auth), // T-14-12: slot counter, import gate, archive / un-archive
     ['GET', /^\/api\/ai\/setup$/, ({ req, user }) => ai.setup(orgFor(req, user)), true],
     ['PUT', /^\/api\/ai\/setup$/, ({ req, user, body }) => ai.save(orgFor(req, user, ['owner']), body), true],
     ['POST', /^\/api\/ai\/setup\/test$/, ({ req, user, body }) => { const { id, ...rest } = body; return ai.test(orgFor(req, user, ['owner']), id, rest); }, true],
