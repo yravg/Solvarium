@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './quality.css';
 import { BENCHMARK } from '../../../analysis/quality/demo.js';
 import { scheduleOf } from '../../../analysis/quality/schedule.js';
@@ -6,6 +6,8 @@ import { runGuards } from '../../../analysis/quality/integrity.js';
 import { maturity } from '../../../analysis/quality/scorecard.js';
 import { schemeOf } from './Metrics.jsx';
 import { BENCH, SECTORS, CONTRACTORS, THIN, QLABEL, benchValues, entryOf, positionAll, MIN_SET, inSet, fmtV, fmtQ, narrative, scoreBands, loadLibrary, saveLibrary, benchMarkdown, demoLibrary, exportLibrary, importLibrary, sameEntry, addOrReplace, retag } from '../../../analysis/quality/benchmark.js';
+import { OFFLINE_BUILD } from '../../../analysis/context.js';
+import { openOrgLibrary } from '../../../analysis/quality/benchmarkSync.js';
 import { download } from '../../../analysis/quality/xlsx.js';
 import { tr } from '../../../i18n/index.js';
 
@@ -64,7 +66,25 @@ export default function Benchmark({ ctx, compact }) {
   const [tagging, setTagging] = useState(null); // entry id whose tags are being edited
   const [delId, setDelId] = useState(null); // entry id waiting for delete confirmation
   const fileRef = useRef(null);
-  const setAndSave = next => { setLib(next); if (!demo && !saveLibrary(store(), next)) ctx.toast(tr('quality.browser_storage_blocked_library_kept')); };
+  const orgRef = useRef(null); // the organisation library when signed in; null keeps the browser only
+  const edited = useRef(false);
+  useEffect(() => {
+    if (demo) return undefined;
+    let live = true;
+    openOrgLibrary(store(), { embed: OFFLINE_BUILD }).then(o => {
+      if (!live || !o) return;
+      orgRef.current = o;
+      if (o.entries && !edited.current) { setLib(o.entries); saveLibrary(store(), o.entries); }
+      else if (!o.entries) { const mine = loadLibrary(store()); if (mine.length) o.push(mine); }
+    });
+    return () => { live = false; };
+  }, [demo]);
+  const setAndSave = next => {
+    setLib(next); edited.current = true;
+    if (demo) return;
+    if (!saveLibrary(store(), next)) ctx.toast(tr('quality.browser_storage_blocked_library_kept'));
+    if (orgRef.current) orgRef.current.push(next).then(ok => { if (!ok) ctx.toast(tr('quality.bench_org_save_failed')); });
+  };
 
   const cur = useMemo(() => {
     if (fixed) return null;
