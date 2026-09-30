@@ -11,7 +11,7 @@ import * as E from '../src/engine/engine.js';
 import { createStore } from '../src/projects/store.js';
 import { createSessions } from '../src/agent/sessions.js';
 import { createLessons } from '../src/agent/brain.js';
-import { openRemoteStorage, recordFor } from '../src/projects/remoteStorage.js';
+import { openRemoteStorage, recordFor, chooseStorage } from '../src/projects/remoteStorage.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -65,6 +65,17 @@ try {
   ok(store2.loadRecords(v2.id, 'scenarios').some(r => r.name === 'Crane delay'), 'the scenario is there');
   ok(store2.session()?.cutoff_id === v2.id, 'after a reload the last open project and version come from the organisation');
   ok(createSessions(s2).list().length === 1 && createLessons(s2).list().some(l => /Crane lead time/.test(l.text)), 'the chat session and the lesson are there');
+
+  console.log('storage choice (T-10-06)');
+  const loc = { getItem: () => null, setItem() {}, removeItem() {} };
+  const emb = await chooseStorage({ embed: true, local: loc, fetchImpl: () => { throw new Error('no network in the single file'); } });
+  ok(emb.mode === 'local' && emb.storage === loc && emb.reason === 'single-file build', 'single-file build: localStorage, no call to the API');
+  const out = await chooseStorage({ local: loc, fetchImpl: (u, i) => fetch(base + u, i) });
+  ok(out.mode === 'local' && out.storage === loc && out.reason === 'signed out', 'signed out: localStorage');
+  const noApi = await chooseStorage({ local: loc, fetchImpl: async () => new Response('<!doctype html>', { status: 200 }) });
+  ok(noApi.mode === 'local', 'dev server with no API (HTML reply): localStorage');
+  const inn = await chooseStorage({ local: loc, fetchImpl: as(ana) });
+  ok(inn.mode === 'remote' && inn.storage.org === orgA, 'signed in: the organisation storage');
 
   console.log('other organisation');
   let refused = 0; try { await openRemoteStorage({ org: orgA, fetchImpl: as(bo) }); } catch (e) { refused = e.status; }

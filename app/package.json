@@ -52,6 +52,7 @@
     "test:server-ai": "node --no-warnings scripts/test-server-ai.mjs",
     "test:synth-fixtures": "node --no-warnings scripts/test-synth-fixtures.mjs",
     "test:remote-store": "node --no-warnings scripts/test-remote-store.mjs",
+    "test:store-local-ui": "node scripts/test-store-local-ui.mjs",
     "test:xml": "node scripts/test-analysis-parity.mjs xml",
     "test:guards": "node scripts/test-analysis-quality.mjs guards",
     "test:metrics": "node scripts/test-analysis-quality.mjs metrics",
