@@ -103,3 +103,32 @@ Cleanse writes a store version; Benchmark org-store sync toast; EoT contract cal
 | Monthly | Output panel | "Save to report pack" in the footer row | Button clipped at the right edge at 1440 (footer flex, panel width 420) |
 | HalfStep | Plan changes | table below the fold | same, needs page scroll |
 | Time-Cost | SPI(t) | Fuse reference 0.54 / 0.52 | 0.584 / 0.552 (documented in `acumen-timecost.md`; residual open) |
+
+## risk-ui (Risk: Inputs, Register, Results, Paths, Exposure, Cost risk, Scenarios, Weather, Benchmark, LD rates)
+
+Method: boards `Risk`, `RiskInputs`, `RiskRegister`, `RiskPaths`, `RiskScenarios`, `RiskBenchmark`, `CostRisk`, `Exposure`, `LdRates` rendered from the canvas and compared with the Riverside demo at 1440 x 900 (Playwright, after a 5,000-iteration run where the board shows results). Weather has no board; it was compared with the weather panel on `Exposure`.
+
+### Fixed in the views
+- Exposure: the LD, Standby and Weather panels collapsed to 2 px under the Rates table (grid row grew from the content, panel was `min-height: 0`). The screen now scrolls and each row keeps 330 px or more.
+- Analysis strip (all Risk screens): meta text, tags and buttons wrap to a second line instead of clipping at the right edge (`.an-strip`).
+- Run bar: the note and stamp truncate with an ellipsis; buttons and tags stay on one line.
+- Paths: the Gantt drew at width 520 inside a 900 px panel and scaled its text to 16 px; it now draws at 1340. Scenarios and Set-up money charts got a `maxHeight` for the same reason.
+- Results: tornado panel headers wrap under the title when the panel is narrow (top N, SVG, PNG, ranked-by tag were cut off).
+- Benchmark: three columns as on the board (reference tool, model check and tolerance on the left; finish and criticality tables in the middle; S-curves and run time on the right). Table headers use the grid header row, the synthetic note is a dashed amber block, the S-curve "max gap" label flips side near the axis.
+- Set-up LD rates table: headers read "Rate / day" and "Cap" (new keys `timecost.ld_hd_rate`, `timecost.ld_hd_cap`, en and id); the exhibit column is 150 px, so "Exhibit C (sample)" is no longer cut.
+- Tests: `test:analysis-ui riskparity` (Exposure panel heights, Benchmark column order, chart text under 16 px on Paths, Scenarios and Benchmark, LD headers); `test:costrisk` npm script added.
+
+### LD-rate test conflict
+Not reproducible at HEAD: `test-analysis-costrisk.mjs` and `test-analysis-risk.mjs` pass alone and in parallel. The failure seen by crash-options was a timing race with da6eccb, which changed the source (a rate without exhibit, clause and page is a draft and stays out of the totals) and the test (`ldRefs`) in one commit while suites were running. No shared state or order dependency.
+
+### App additions (not on the boards)
+Rates table and reference columns on Exposure, template chips, coverage bar, Thresholds / near-critical / merge-bias / Gantt panels on Results, cost histogram on Cost risk, Score tag and Agent pill in the strip, tornado SVG / PNG export buttons.
+
+### Not changed
+| Board | Element | Board | App |
+| --- | --- | --- | --- |
+| Weather | whole screen | no board | compared with the Exposure weather panel only |
+| LdRates | right column | "LD exposure on the time-cost curve" chart beside the rates | not in Set-up; the delay-against-cost chart sits below the audit trail |
+| LdRates | screen structure | one E panel with Add rate and Generate sample rates in the header | Set-up page with sections A to E, a Save row and a milestone-rate form under the table (Projects tab structure, not touched) |
+| CostRisk, Risk | numbers | board data (A1200 ids, P80 109) | Riverside demo (A2..A14, P80 115); copy and layout match |
+| Results | footers | full note text | note scrolls inside its panel at 900 px height |
