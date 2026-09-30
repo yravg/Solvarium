@@ -1,5 +1,6 @@
 // Minimal .xlsx writer (inline strings, one sheet per entry) on fflate, already a dependency.
 import { zipSync, strToU8 } from 'fflate';
+import { stamped } from '../parity/stamp.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const col = (i) => { let s = ''; for (i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s; return s; };
@@ -46,7 +47,7 @@ export function writeXlsx(sheets) {
 }
 
 export function download(name, data, type) {
-  const url = URL.createObjectURL(new Blob([data], { type: type || 'application/octet-stream' }));
+  const url = URL.createObjectURL(new Blob([stamped(name, data)], { type: type || 'application/octet-stream' }));
   const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
