@@ -1,6 +1,7 @@
 // F37 report pack: source block, manifest, recent exports. Usage: node scripts/test-analysis-reportpack.mjs
 import { sourceBlock, checkSource, sourceRows, sourceHtml, sourceMd, manifest, recentExports, parityLabel, RECENT_CAP, MANIFEST_SCHEMA, buildPack } from '../src/analysis/reports/manifest.js';
 
+import { DEFAULT_LAYOUT, normalizeLayout, loadLayout, saveLayout, scheduleRows } from '../src/analysis/reports/layout.js';
 import * as E from '../src/engine/engine.js';
 import { unzipSync, strFromU8 } from 'fflate';
 import { facts, traced, narrative, stamp, execHtml, riskHtml, dcmaHtml, dcmaIds, forensicHtml, forensicIds, simFacts, buildReport, demoPackInputs } from '../src/analysis/reports/pack.js';
@@ -101,6 +102,23 @@ console.log('T-59-02 print previews on fixture results');
   const allFail = buildPack(['risk'], x);
   ok(Object.keys(unzipSync(allFail.data)).join() === 'manifest.json' && allFail.manifest.files[0].ok === false, 'every report failing still gives a zip with the manifest');
   ok(JSON.stringify(project) === before, 'building the pack leaves the project unchanged');
+
+  console.log('F46 schedule report layout');
+  const sr = buildReport('schedule', x), plainS = (h) => h.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  ok(sr.ok && sr.name === 'demo-schedule.html' && DEFAULT_LAYOUT.id === 'dwts' && /layout: DWTS P6 schedule/.test(sr.data), 'default layout is DWTS P6 schedule and the footer names it');
+  ok(/parity passed · 0 mismatches/.test(sr.data) && /Revision rev 07/.test(plainS(sr.data)) && /data date 15\/10\/2024 08:00/.test(sr.data) && /Page 1 of \d+/.test(sr.data), 'footer: revision, data date, parity status, page x of y');
+  const ths = [...sr.data.matchAll(/<th class="[^"]*">([^<]*)<\/th>/g)].map(m => m[1]).join();
+  ok(ths === 'ID,Activity name,OD,RD,Start,Finish,TF,Bar chart', 'activity table follows the P6 column order');
+  const rowsS = scheduleRows(project, F.cpm, fm.startDate), a0 = rowsS.find(r => r.kind === 'act');
+  ok(rowsS.filter(r => r.kind === 'act').length === project.activities.length && rowsS[0].kind === 'group' && a0.od >= 0 && /^\d\d\/\d\d\/\d{4}$/.test(a0.finish), 'one table row per activity, grouped by WBS, dates dd/mm/yyyy');
+  ok(/class="crit"/.test(sr.data) && /#B4451F/.test(sr.data) && !/class="crit"/.test(buildReport('schedule', { ...x, layout: { critRed: false } }).data), 'critical rows in red, switchable');
+  ok(/<img src="data:image\/png;base64,AAA"/.test(buildReport('schedule', { ...x, logo: 'data:image/png;base64,AAA' }).data) && /<b class="lt">ACME<\/b>/.test(buildReport('schedule', { ...x, layout: { logoText: 'ACME' } }).data), 'logo image or logo text variable');
+  const gn = buildReport('schedule', { ...x, layout: { id: 'generic', accent: '#123456' } }).data;
+  ok(/layout: Generic/.test(gn) && !/Bar chart/.test(gn) && !/class="hd"/.test(gn) && /#123456/.test(gn) && /<h1>/.test(gn), 'generic layout: plain header and table, no bars, colour variable');
+  ok(normalizeLayout({ id: 'x', accent: 'red', columns: [], rowsPerPage: 1 }).accent === '#14332C' && normalizeLayout({ columns: [] }).columns.length === 8 && normalizeLayout({ columns: ['name', 'id'] }).columns.join() === 'id,name', 'layout input normalised: bad colour, empty or unordered columns');
+  const ms = mem(); saveLayout({ ...DEFAULT_LAYOUT, id: 'generic', logoText: 'X' }, ms);
+  ok(loadLayout(ms).id === 'generic' && loadLayout(ms).logoText === 'X' && loadLayout(mem()).id === 'dwts' && loadLayout(null).id === 'dwts', 'layout saved and reloaded; default when nothing saved');
+  ok(JSON.stringify(project) === before, 'schedule report leaves the project unchanged');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
