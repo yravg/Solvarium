@@ -345,7 +345,7 @@ export function AgentPanel({ ctx, R }) {
   const b = bag(ctx);
   const [q, setQ] = useState(b.draft || ''); // a question handed over by another screen (Portfolio › Ask the agent)
   useEffect(() => { if (b.draft) ctx.setAn('reports', { draft: null }); }, []);
-  const env = { E: ctx.E, project: ctx.project, meta: R.meta || ctx.meta, parity: ctx.parity, F: R.F, sim: R.sim, crash: R.real ? crashSlopes(ctx) : [], isDemo: !R.real, demo: ctx.demo };
+  const env = { E: ctx.E, project: ctx.project, meta: R.meta || ctx.meta, parity: ctx.parity, F: R.F, sim: R.sim, findings: R.collected || null, eot: R.cid ? (() => { try { return readRegister(ctx.store.api, R.cid); } catch { return null; } })() : null, crash: R.real ? crashSlopes(ctx) : [], isDemo: !R.real, demo: ctx.demo };
   const chat = b.chat || (R.real ? [] : DEMO_CHAT.map(c => ({ ...c, a: answerAnalysis(c.q, env) })));
   const setChat = (c) => ctx.setAn('reports', { chat: c });
   const ask = (e) => {

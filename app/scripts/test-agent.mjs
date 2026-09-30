@@ -583,6 +583,24 @@ const p = E.buildConstruction();
     const fs = await import('fs');
     check('analysis: App and Reports agents read crash slopes from setup', /crash: ctx\.isDemo \? \[\] : crashSlopes\(ctx\)/.test(appSource()) && /crash: R\.real \? crashSlopes\(ctx\)/.test(fs.readFileSync(new URL('../src/views/analysis/reports/Reports.jsx', import.meta.url), 'utf8')));
   }
+  {
+    // F39 gap: risk drivers, delay analysis, report pack and cost curve answer from the analysis modules and link their screen
+    const id0 = p.activities.find(x => x.dur > 0).id, has = (x, to) => x.ref && x.ref.to.join('/') === to && x.record && x.record.module;
+    const rd = AT.answerAnalysis('What are the top risk drivers?', { ...env, sim: { crit: [[id0, 0.82]], iterations: 1000, seed: 7, stamp: {} } });
+    check('analysis: risk drivers rank criticality from the run and open Risk · Exposure', has(rd, 'risk/exposure') && rd.record.ids[0] === id0 && /82%/.test(rd.text[1].b) && /seed 7/.test(rd.meta));
+    check('analysis: risk drivers without a simulation say to run one', AT.answerAnalysis('top risk drivers', env).state === 'unavailable');
+    const fnd = { found: [{ module: 'Half-step', lines: [{ text: 'Half-step rev 01 → rev 02: the finish moved +3 wd.', cite: 'Half-step · rev 01' }] }], missing: ['Monte Carlo', 'TIA', 'Trend'] };
+    const fo = AT.answerAnalysis('Summarise the TIA and half-step results', { ...env, findings: fnd, eot: { milestones: [{ id: 'M1', name: 'X', contract: '2024-10-01', claims: [{ ev: 'E1', claimed: 3, awarded: 2 }] }] } });
+    check('analysis: forensic answer quotes the saved finding and the EoT totals, opens Forensics', has(fo, 'forensics/halfstep') && /moved \+3 wd/.test(fo.text[1]) && /1 claims, 3 wd claimed/.test(fo.text[1]));
+    check('analysis: forensic with nothing saved is unavailable and links Forensics', ['forensic findings', 'delay analysis'].every(q => { const x = AT.answerAnalysis(q, { ...env, findings: { found: [], missing: [] } }); return x.state === 'unavailable' && x.ref.to[0] === 'forensics'; }));
+    const rp = AT.answerAnalysis('Which reports are ready for the pack?', { ...env, findings: fnd });
+    check('analysis: report pack lists what is saved and what was not run', has(rp, 'reports/reports') && /Half-step/.test(rp.text[1].b) && /not run: Monte Carlo, TIA, Trend/.test(rp.text[2]));
+    const cc = AT.answerAnalysis('What does the time-cost curve say?', { ...env, crash });
+    check('analysis: cost curve reads the full crash without proposing an edit', has(cc, 'timecost/crash') && !cc.proposal && /steps/.test(cc.text[2]) && AT.detectAnalysisIntent('Crash to least cost') === 'crash');
+    check('analysis: every new answer is unavailable, not invented, without its data', ['top risk drivers', 'delay analysis', 'report pack', 'time-cost curve'].every(q => AT.answerAnalysis(q, env).state === 'unavailable'));
+    check('analysis: new intents answer on the demo project with a record', ['top risk drivers', 'delay analysis', 'report pack', 'time-cost curve'].every(q => { const x = AT.answerAnalysis(q, { isDemo: true, demo: RIVERSIDE }); return x && x.ref && x.record.demo; }));
+    check('wiring: schedule-agent answers (health, crash advice, driving path) carry a screen chip', /const SCREEN_OF = \{/.test(appSource()) && /crash_advice: \{ label: 'Time–Cost · Crash'/.test(appSource()) && /refs: \[\{ kind: 'screen', label: to\.label/.test(appSource()));
+  }
   check('analysis: quality answer cites DCMA', /DCMA · rev 01/.test(AT.answerAnalysis('quality score', env).meta));
   // T-28-11: 'health score' answers from the scorecard composite, cited with version and data date; the Markdown report carries both
   {

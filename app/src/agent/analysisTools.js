@@ -7,7 +7,10 @@
 //        isDemo, demo (RIVERSIDE) }
 import { crashLeastCost, trace } from '../analysis/reports/pack.js';
 import { isoAdd, dmy } from '../analysis/reports/portfolio.js';
-import { MONTHLY } from '../analysis/forensics/demo.js';
+import { MONTHLY, TIA_FOOT, EOT_REGISTER } from '../analysis/forensics/demo.js';
+import { DEMO_SSI } from '../analysis/risk/demo.js';
+import { registerTotals } from '../analysis/forensics/eot.js';
+import { MODULES } from '../analysis/reports/collect.js';
 import { diffRevisions, CAT_LABEL } from '../analysis/forensics/diff.js';
 import { runGuards, guardFindings } from '../analysis/quality/integrity.js';
 import { proposeCleanse, applyProposals } from '../analysis/quality/cleanse.js';
@@ -24,8 +27,12 @@ export const ANALYSIS_INTENTS = [
   { key: 'progress', module: 'Projects · Progress', re: /record(?:ing)? progress|progress (?:update|round)|update progress/i },
   { key: 'diff', module: 'Forensics · Compare', re: /forensic diff|\bdiff\b|what changed|compare (?:update|rev)/i },
   { key: 'guards', module: 'Assurance · Logic guards', re: /logic (?:check|guard)s?|\bloops?\b/i },
+  { key: 'forensic', module: 'Forensics · Delay analysis', re: /\btia\b|half[- ]step|\beot\b|extension of time|delay analysis|delay claims?|forensic (?:findings?|summary|result)/i },
+  { key: 'report', module: 'Reports · Pack', re: /report pack|narrative|which reports|ready (?:to|for) (?:report|issue)|issue (?:the )?report/i },
   { key: 'monthly', module: 'Reports · Monthly', re: /\bmonthly\b|this month'?s? (?:metrics|report)|spi\s?\(?t\)?|month[- ]end/i },
+  { key: 'riskdrivers', module: 'Risk · Exposure', re: /risk drivers?|top drivers?|tornado|criticality|biggest risks?|what puts the finish at risk/i },
   { key: 'pdate', module: 'Risk · Monte Carlo', re: /\bp\s?(50|80|90)\b|confidence|probabilit/i },
+  { key: 'costcurve', module: 'Time–Cost · Curve', re: /cost curve|time\W{0,3}cost|least[- ]duration|cost of (?:finishing|recover)|what does (?:it|acceleration) cost/i },
   { key: 'crash', module: 'Time–Cost · Crash', re: /\bcrash|least[- ]cost|compress/i },
   // T-28-11: the health scorecard composite, cited with the version and data date it was read from
   { key: 'health', module: 'Assurance · Scorecard', re: /\bhealth\s+(?:score|scorecard|report)\b|\bscorecard\b/i },
@@ -43,6 +50,10 @@ export const ANALYSIS_PRESETS = [
   { key: 'diff', label: 'Forensic diff', q: 'Run a forensic diff of the last two revisions' },
   { key: 'monthly', label: 'Monthly metrics', q: 'Show the monthly metrics' },
   { key: 'trace', label: 'Trace an activity', q: 'Trace {act}' },
+  { key: 'riskdrivers', label: 'Risk drivers', q: 'What are the top risk drivers?' },
+  { key: 'forensic', label: 'Delay analysis', q: 'Summarise the delay analysis' },
+  { key: 'costcurve', label: 'Cost curve', q: 'What does the time-cost curve say?' },
+  { key: 'report', label: 'Report pack', q: 'Which reports are ready for the pack?' },
   { key: 'crash', label: 'Crash to least cost', q: 'Crash to least cost' },
   { key: 'cleanse', label: 'Cleanse', q: 'Cleanse the schedule' },
   { key: 'openends', label: 'Fix open ends', q: 'Fix open ends' },
@@ -66,6 +77,10 @@ function monthlyAnswer(run, rev, parity) {
 const DEMO = {
   monthly: (q, env) => monthlyAnswer(MONTHLY, env.demo.rev, 'parity passed'),
   pdate: (q, env) => ({ text: ['The P80 finish is ', { b: env.demo.risk.p80 }, '.'], meta: `scenario Base · 5,000 iterations · seed 42 · ${env.demo.rev} · parity passed`, ref: { to: ['risk', 'results'], label: 'Risk · Simulation results · ' + env.demo.rev } }),
+  riskdrivers: (q, env) => ({ text: ['Top risk drivers: ', { b: DEMO_SSI.slice(0, 3).map(r => r[0].split(' ')[0] + ' ' + Math.round(r[2] * 100) + '%').join(' · ') }, ' of the finish variance.'], meta: `Monte Carlo · 5,000 iterations · seed 42 · ${env.demo.rev} · parity passed`, ref: { to: ['risk', 'exposure'], label: 'Risk · Exposure · ' + env.demo.rev }, ids: DEMO_SSI.slice(0, 3).map(r => r[0].split(' ')[0]) }),
+  forensic: (q, env) => ({ text: ['M060 slipped ', { b: '+5 wd' }, ` (2 from progress, 3 from revisions); the TIA explains ${TIA_FOOT.explained} of ${TIA_FOOT.observed} wd, and the EoT register holds ${EOT_REGISTER.milestones.reduce((s, m) => s + m.claims.length, 0)} claims.`], meta: `Half-step · TIA · EoT register · ${env.demo.rev}`, ref: { to: ['forensics', 'halfstep'], label: 'Forensics · Half-step · ' + env.demo.rev } }),
+  costcurve: (q, env) => ({ text: ['Least-cost finish ', { b: env.demo.timeCost.leastCost }, `, least-duration finish ${env.demo.timeCost.leastDuration}, ${env.demo.timeCost.crashCandidates} crash candidates.`], meta: `Time–Cost · ${env.demo.rev}`, ref: { to: ['timecost', 'crash'], label: 'Time–Cost · Crash · ' + env.demo.rev } }),
+  report: (q, env) => ({ text: ['All ', { b: MODULES.length + ' of ' + MODULES.length + ' analyses' }, ' are saved for this revision; the narrative is ready for review.'], meta: `Reports · ${env.demo.rev}`, ref: { to: ['reports', 'reports'], label: 'Reports · ' + env.demo.rev } }),
   crash: (q, env) => ({
     proposal: {
       title: 'Crash to least cost', cuts: [{ id: 'A1220', name: 'MEP second fix', wd: 2 }, { id: 'A1230', name: 'Fit-out', wd: 1 }, { id: 'A1260', name: 'Commissioning', wd: 1 }],
@@ -211,6 +226,28 @@ function answerCore(q, env) {
     if (!t) return { key, text: ['Name an activity ID to trace, for example "trace ', { b: (env.project.activities.find(a => a.dur > 0) || {}).id || 'A1' }, '".'] };
     return { key, text: [`${t.id} ${t.name}: `, { b: `${t.checks} checks failed${t.slipWd != null ? ', ' + t.slipWd + ' wd slip' : ''}${t.share != null ? ', ' + Math.round(t.share * 100) + '% criticality share' : ''}` }, '.'], meta: `Trace · ${meta.rev}`, ref: { to: ['reports', 'trace'], label: 'Reports · Trace · ' + t.id }, traceId: t.id };
   }
+  if (key === 'riskdrivers') {
+    if (!sim || !sim.crit.length) return na(key, ['No simulation has run on ', { b: meta.rev }, '; run one to rank the risk drivers.'], { to: ['risk', 'results'], label: 'Risk · Simulation results' });
+    const top = sim.crit.filter(([, v]) => v > 0).slice(0, 5), by = new Map(p.activities.map(x => [x.id, x]));
+    return { key, ids: top.map(([id]) => id), text: ['Most often critical: ', { b: top.map(([id, v]) => id + ' ' + Math.round(v * 100) + '%').join(' · ') || 'none' }, top.length ? ' (' + top.map(([id]) => (by.get(id) || {}).name).filter(Boolean).slice(0, 3).join(', ') + ').' : '.'], meta: `Monte Carlo · ${sim.iterations.toLocaleString('en-GB')} iterations · seed ${sim.seed} · ${meta.rev} · ${parityNote(env.parity)}`, ref: { to: ['risk', 'exposure'], label: 'Risk · Exposure · ' + meta.rev } };
+  }
+  if (key === 'forensic' || key === 'report') {
+    const fnd = env.findings;
+    if (!fnd) return na(key, ['Save this project as a version in Projects, then run the analyses, before asking for a summary.'], { to: ['projects', 'home'], label: 'Projects · Save a version' });
+    if (key === 'report') return { key, text: [fnd.found.length ? 'Saved for the pack: ' : 'Nothing is saved yet for the pack. ', { b: fnd.found.map(f => f.module).join(', ') || 'no analyses' }, fnd.missing.length ? `; not run: ${fnd.missing.join(', ')}.` : '.'], meta: `Reports · ${meta.rev} · ${parityNote(env.parity)}`, ref: { to: ['reports', 'reports'], label: 'Reports · ' + meta.rev } };
+    const lines = fnd.found.filter(f => f.module !== 'Monte Carlo').flatMap(f => f.lines.map(l => l.text));
+    const tot = env.eot ? registerTotals(env.eot) : null;
+    if (!lines.length && !(tot && tot.claims)) return na(key, ['No half-step, TIA or EoT result is saved on ', { b: meta.rev }, '. Run one in Forensics first.'], { to: ['forensics', 'halfstep'], label: 'Forensics · Half-step' });
+    return { key, text: [{ b: lines.length + ' saved finding' + (lines.length === 1 ? '' : 's') }, ': ' + lines.join(' ') + (tot && tot.claims ? ` EoT register: ${tot.claims} claims, ${tot.claimed} wd claimed, ${tot.awarded} wd awarded.` : '')], meta: `Forensics · ${meta.rev} · ${parityNote(env.parity)}`, ref: { to: ['forensics', 'halfstep'], label: 'Forensics · Half-step · ' + meta.rev } };
+  }
+  if (key === 'costcurve') {
+    const cr = (env.crash || []).filter(c => c.slope != null && c.maxCutWd > 0);
+    if (!cr.length) return na(key, ['Crash slopes are not set for this project. Enter crash limits and cost slopes in Time–Cost first.'], { to: ['timecost', 'crash'], label: 'Time–Cost · Crash' });
+    const r = crashLeastCost(env.E, p, cr);
+    if (!r.ok) return { key, text: ['Cannot read the curve: ' + r.error] };
+    const d = (t) => dmy(isoAdd(meta.startDate, Math.max(0, t - 1)));
+    return { key, ids: r.cuts.map(c => c.id), text: [`Finish ${d(r.before)}; the full crash reaches `, { b: d(r.after) + ' (−' + (r.before - r.after) + ' d)' }, ` for ${Math.round(r.cost * 10) / 10} in ${r.steps.length} steps.`], meta: `Time–Cost · ${meta.rev} · ${parityNote(env.parity)}`, ref: { to: ['timecost', 'crash'], label: 'Time–Cost · Crash · ' + meta.rev } };
+  }
   // crash
   const crash = (env.crash || []).filter(c => c.slope != null && c.maxCutWd > 0);
   if (!crash.length) return na(key, ['Crash slopes are not set for this project. Enter crash limits and cost slopes in Time–Cost before asking for a least-cost crash.'], { to: ['timecost', 'crash'], label: 'Time–Cost · Crash' });
@@ -252,6 +289,10 @@ export const ANALYSIS_EVAL = [
   { q: 'Cleanse the schedule to lift the quality score', key: 'cleanse' },
   { q: 'Apply the uncertainty template', key: 'uncertainty' },
   { q: 'Insert a fragnet for EV-03', key: 'fragnet' },
+  { q: 'What are the top risk drivers?', key: 'riskdrivers' },
+  { q: 'Summarise the TIA and half-step results', key: 'forensic' },
+  { q: 'Which reports are ready for the pack?', key: 'report' },
+  { q: 'What does the time-cost curve say?', key: 'costcurve' },
   { q: 'Record progress for this period', key: 'progress' },
   { q: 'Add 3 days lag after every #Piling activity', key: null },
 ];
