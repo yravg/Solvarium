@@ -2820,6 +2820,8 @@ export default {
   'retention.more': "More years",
   'retention.default': "default {n}",
   'retention.counted': "Counted from the date of each entry.",
+  'retention.storage_near': "Browser storage for the audit log is nearly full ({n} MB). Export the CSV and keep it; nothing is deleted.",
+  'retention.storage_failed': "The browser refused to save the last audit entry (storage full at {n} MB). Export the CSV now; nothing has been deleted.",
   'retention.forever': "Keep forever",
   'retention.forever_note': "When on, the years field is ignored and no entry is ever flagged.",
   'retention.never_purge': "Never purge automatically",

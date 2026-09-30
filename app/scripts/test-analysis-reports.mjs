@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import { VERSION, stamp, facts, traced, narrative, trace, execHtml, dcmaMd, workbook, simFacts, riskHtml, crashLeastCost } from '../src/analysis/reports/pack.js';
 import { unzipSync, strFromU8 } from 'fflate';
 import { policyOf, setPolicy, expiresAt, isPast, retentionSummary, policyText, DEFAULT_YEARS } from '../src/analysis/retention.js';
-import { createAuditLog } from '../src/projects/auditLog.js';
+import { createAuditLog, WARN_BYTES } from '../src/projects/auditLog.js';
 import * as retention from '../src/analysis/retention.js';
 
 let fails = 0;
@@ -182,6 +182,44 @@ console.log('F46 audit retention');
   ok(retentionSummary([], () => p7).oldest === null && retentionSummary([{ at: T(2001, 1, 1) }], () => ({ years: 7, forever: true })).firstFlag === null, 'empty and forever summaries');
   ok(log.list().length === 4 && log.list('P1')[0].seq === old.seq && !Object.keys(retention).some(k => /purge|delete|remove|prune/i.test(k)), 'nothing is purged: flagged rows stay in the log and the module has no delete');
   ok(policyText({ years: 1, forever: false }) === '1 year' && policyText({ years: 7, forever: true }) === 'kept forever' && young.seq === 2, 'policy text');
+}
+
+console.log('F46 retention: nothing dropped, keyed by code, synced to the organisation');
+{
+  const st = mem(), log = createAuditLog({ storage: st, clock: () => T(2026, 9, 30) });
+  for (let i = 0; i < 5200; i++) log.append({ user: 'a', project: 'P-100', text: 'p' + i });
+  ok(log.list().length === 5200 && log.list()[0].text === 'p0' && log.list().at(-1).seq === 5200, 'no row cap: 5,200 rows all kept, oldest first still there');
+  ok(!log.status().near && !log.status().failed && log.status().rows === 5200 && log.status().bytes > 0, 'status: rows and bytes, no warning below the threshold');
+  const big = mem(); big.setItem('airl.audit.v1', JSON.stringify([{ seq: 1, at: 1, pad: 'x'.repeat(WARN_BYTES) }]));
+  ok(createAuditLog({ storage: big }).status().near && createAuditLog({ storage: big }).list().length === 1, 'status warns at the size threshold and deletes nothing');
+  const full = { getItem: () => null, setItem: () => { throw new Error('quota'); } }, fl = createAuditLog({ storage: full });
+  fl.append({ user: 'a', project: 'P-100', text: 'x' });
+  ok(fl.status().failed, 'a write the browser refuses is reported, not swallowed');
+  const s2 = mem(); setPolicy({ years: 3, forever: false }, { st: s2, scope: 'P-100', now: 111 });
+  ok(policyOf('P-100', s2).years === 3 && policyOf('Riverside', s2).scope === 'default' && policyOf('P-100', s2).scope === 'project', 'the override is keyed by the project code; a display name does not match it');
+
+  const { syncRetention, FORMAT } = await import('../src/analysis/retentionSync.js');
+  const calls = [], org = { data: null };
+  const jr = (status, body) => ({ ok: status < 400, status, json: async () => body });
+  const fake = (signedIn) => async (u, init = {}) => {
+    calls.push((init.method || 'GET') + ' ' + u);
+    if (u === '/api/auth/me') return signedIn ? jr(200, { user: { id: 'u1' }, orgs: [{ id: 7, name: 'A' }, { id: 8, name: 'B' }] }) : jr(401, { error: 'no' });
+    if (init.method === 'PUT') { org.data = JSON.parse(init.body).data; return jr(200, {}); }
+    return org.data ? jr(200, { data: org.data }) : jr(404, {});
+  };
+  const withOrg = (m) => { m.setItem('airl.org.v1', '8'); return m; };
+  const a = withOrg(mem());
+  ok(await syncRetention(a, { fetchImpl: fake(false) }) === 'none' && await syncRetention(a, { embed: true, fetchImpl: fake(true) }) === 'none', 'sync: signed out or single-file build stays in the browser');
+  ok(await syncRetention(a, { fetchImpl: fake(true) }) === 'same' && !calls.some(c => c.startsWith('PUT')), 'sync: nothing set on either side changes nothing');
+  setPolicy({ years: 10, forever: false }, { st: a, now: 200 }); setPolicy({ years: 4, forever: false }, { st: a, scope: 'P-100', now: 300 });
+  ok(await syncRetention(a, { fetchImpl: fake(true) }) === 'pushed' && org.data.format === FORMAT && org.data.policy.workspace.years === 10 && org.data.policy.projects['P-100'].years === 4 && calls.includes('PUT /api/orgs/8/records/setting/retention'), 'sync: a newer local setting is written to the organisation (kind setting)');
+  const b = withOrg(mem());
+  ok(await syncRetention(b, { fetchImpl: fake(true) }) === 'pulled' && policyOf(null, b).years === 10 && policyOf('P-100', b).years === 4, 'sync: another browser of the same organisation takes the organisation copy');
+  setPolicy({ years: 12, forever: false }, { st: b, now: 400 });
+  ok(await syncRetention(b, { fetchImpl: fake(true) }) === 'pushed' && await syncRetention(a, { fetchImpl: fake(true) }) === 'pulled' && policyOf(null, a).years === 12, 'sync: the newer stamp wins in either direction');
+  ok(await syncRetention(a, { fetchImpl: fake(true) }) === 'same', 'sync: equal stamps change nothing');
+  ok(await syncRetention(a, { fetchImpl: async u => { if (u === '/api/auth/me') return jr(200, { user: {}, orgs: [{ id: 8 }] }); throw new Error('offline'); } }) === 'none'
+    && await syncRetention(withOrg(Object.assign(mem(), {})), { fetchImpl: async (u, i = {}) => (u === '/api/auth/me' ? jr(200, { user: {}, orgs: [{ id: 8 }] }) : jr(500, {})) }) === 'none', 'sync: an API failure keeps the browser copy');
 }
 
 console.log('screens render (real project)');

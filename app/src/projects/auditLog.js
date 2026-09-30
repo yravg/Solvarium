@@ -3,10 +3,12 @@
 // there is no path to edit or delete a row. Rows are frozen when read.
 // Local backend: localStorage key airl.audit.v1. The row shape matches the store audit rows
 // ({ at, user, action, ... }) so a server log (server/audit.mjs) can take them unchanged.
-// ponytail: keeps the newest 5,000 rows in the browser; the server log has no cap.
+// Nothing is dropped: no row cap. The browser has a storage quota, so status() warns at WARN_BYTES and
+// reports a write the quota refused; the answer is to export the CSV, never to trim the log.
 
 const KEY = 'airl.audit.v1';
-const CAP = 5000;
+export const WARN_BYTES = 3_000_000;
+let failed = false; // the last write the browser refused (shared: the log is opened from several screens)
 
 // Before/after values between two projects: finish span plus every activity whose duration or links changed.
 export function diffProjects(before, after) {
@@ -33,8 +35,13 @@ export function createAuditLog({ storage, clock } = {}) {
     append(row) {
       const all = read();
       const out = { seq: (all.length ? all[all.length - 1].seq : 0) + 1, at: now(), action: 'accept', ...row };
-      try { st && st.setItem(KEY, JSON.stringify([...all, out].slice(-CAP))); } catch { /* storage full or blocked */ }
+      try { st && st.setItem(KEY, JSON.stringify([...all, out])); failed = false; } catch { failed = true; }
       return Object.freeze({ ...out });
+    },
+    // rows, bytes held, near (size threshold reached), failed (the last write was refused by the browser)
+    status() {
+      let raw = ''; try { raw = (st && st.getItem(KEY)) || ''; } catch { /* blocked */ }
+      return { rows: read().length, bytes: raw.length, near: raw.length >= WARN_BYTES, failed };
     },
     list(project) {
       return read().filter(r => project == null || r.project === project).map(r => Object.freeze(r));
