@@ -2,6 +2,7 @@ import ParityBadge from '../projects/ParityBadge.jsx';
 import React, { useState } from 'react';
 import { LangPick, LangSettings } from './LangPick.jsx';
 import AccountSettings from './AccountSettings.jsx';
+import AccountMenu from './AccountMenu.jsx';
 import { VersionPicker } from '../projects/ProjectsTab.jsx';
 import HelpDot from '../help/HelpDot.jsx';
 import { openHelp } from '../help/open.js';
@@ -112,6 +113,7 @@ export default function Header({ v, pv }) {
           <button type="button" onClick={() => openHelp('help')} className="btn ghost" data-testid="help-link" title={tr('help.help_link_title')}>{tr('help.help')}</button>
           <LangPick testid="header-lang-pick" />
           <SettingsMenu />
+          <AccountMenu />
         </div>
         <div className="gt-rule" />
         <div className="gt-tabs">

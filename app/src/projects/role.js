@@ -2,6 +2,7 @@
 // and records.mjs refuses viewer writes with 403). Signed in, the role is the one in the active organisation
 // from /api/auth/me. Signed out, in the single file or on the dev server, you own your own browser: 'owner'.
 import { useEffect, useState } from 'react';
+import { savedOrg } from './account.js';
 
 export const ROLES = ['owner', 'editor', 'viewer'];
 export const canEdit = (role) => role !== 'viewer';
@@ -22,7 +23,7 @@ function load() {
   if (loaded || typeof fetch !== 'function') return;
   loaded = true;
   fetch('/api/auth/me', { credentials: 'same-origin' })
-    .then(r => (r.ok ? r.json() : null)).then(me => { if (me && me.user) setRole(roleFromMe(me)); })
+    .then(r => (r.ok ? r.json() : null)).then(me => { if (me && me.user) setRole(roleFromMe(me, savedOrg(globalThis.localStorage))); })
     .catch(() => {}); // no API here: stay 'owner'
 }
 
