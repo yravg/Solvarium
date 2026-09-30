@@ -69,5 +69,26 @@ for (const [label, code, project] of [['Riverside Depot', 'RIV30', E.datasets.co
   ok(/No model/.test(err), 'no connected model is an error');
 }
 
+// Print to PDF: paged A4 output. Static checks always run; the headless print runs when a Chromium is installed.
+{
+  console.log('Print CSS');
+  const project = E.datasets.construction(), START = '2024-07-01', meta = { name: 'Riverside Depot', rev: 'rev 01', dataDate: '01/07/2024 08:00', startDate: START };
+  const F = facts(E, project, START, null), nar = narrative(project, meta, F, null, null);
+  const mk = (n) => ({ project, meta, F, sim: null, nar, rows: Array.from({ length: n }, () => traced(project, F, null)).flat(), st: stamp(meta, { state: 'passed', mismatches: 0 }, now), base: 'riv30', block: (ids) => sourceBlock({ projectCode: 'RIV30', meta, parity: { state: 'passed' }, activityIds: ids, now }) });
+  const short = buildReport('exec', mk(1)).data, long = buildReport('exec', mk(6)).data;
+  ok(/@bottom-left\{content:"rev 01 · DD 01\/07\/2024 08:00 · parity/.test(long) && /@bottom-right\{content:"Page " counter\(page\) " of " counter\(pages\)/.test(long), 'the revision line and "Page n of m" print in the page margin');
+  ok(!/position:\s*fixed/.test(long) && /footer\{display:none\}/.test(long), 'no fixed footer that runs over the last rows; the in-page footer is screen only');
+  ok(/<table><thead><tr><th>ID<\/th>/.test(long) && /thead\{display:table-header-group\}/.test(long) && /tr\{break-inside:avoid\}/.test(long), 'the activity table has a head that repeats on each printed page and rows are kept whole');
+  let browser = null; try { browser = await (await import('playwright')).chromium.launch(); } catch { /* no browser installed: static checks only */ }
+  if (!browser) console.log('  - headless print skipped: no Chromium');
+  else {
+    const pdf = async (h) => { const pg = await browser.newPage(); await pg.setContent(h); const b = await pg.pdf({ preferCSSPageSize: true }); await pg.close(); return Buffer.from(b).toString('latin1'); };
+    const pages = (s) => (s.match(/\/Type\s*\/Page[^s]/g) || []).length;
+    const a = await pdf(short), b = await pdf(long);
+    ok(pages(a) === 1 && pages(b) >= 2, `headless print: a short report is ${pages(a)} A4 page, the long one ${pages(b)}`);
+    await browser.close();
+  }
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
