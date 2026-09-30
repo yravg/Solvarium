@@ -74,5 +74,8 @@ Help link, language select, Score tag beside the parity tag, engine status text,
 | Dashboard | Updates feed | six seeded entries | Only real events (1 on a fresh session) |
 | Models, Validation, Agent, AgentV2 | Whole tab | Older layout | Not compared in detail (classic tabs); Agent has the Task presets rail collapsed control and the ANALYSIS preset group |
 
-### Suite
-See the results at the end of this section (added after the runs).
+### Suite (own port :33084, one suite at a time)
+- Real, fixed in the tests (90e9cdf): compare CSV counted the new project stamp line as a J-row; weather and health Markdown now start with a stamp line; DCMA rows gained a GAO reference cell before the result badge. These were stale checks, not app bugs.
+- Load flake, no change: `fixopenends` timed out once in the full run (20 s wait for the proposal card) and passes alone; `network` in `test-projects-ui` hit "Target crashed" while the C: drive was nearly full; `dcmadrill` "download canceled" and `roundtrip` selectOption timeout passed on rerun (the roundtrip one coincided with an uncommitted ExportP6Dialog edit by another agent).
+- Hermes-caused (in-progress Gantt work, left alone): `playback`, `playfill`, `ganttcurve` and the "no page errors" line in `test:analysis-ui` fail with `playFills is not defined` in `GanttTab.jsx:39` (the name is used at HEAD too, commit 3c1e7d1, and defined nowhere; it breaks the Gantt whenever playback is on). `test-analysis-i18n` fails on hard-coded strings in `GanttTab.jsx` ("Settings" at 78, "remove" at 384). `test-analysis-shell` "App wires showInGantt and filters the activity rows" greps for `gtActs = focusIds ? ...` that moved into `state/ganttView.js` (uncommitted).
+- Green: `test:engine`, `test:shell`, `test-shell-ui` (22 checks, including the new strip Agent pill check), `test:locale-parity` (81), `test-analysis-reports`, `test-analysis-ui` compare / weather / healthmd / dcma14 / dcmadrill / roundtrip / fixopenends, `npm run build`. Full `test:analysis-ui` run: 235 checks pass, 5 fail (the four Hermes ones plus the fixopenends flake).
