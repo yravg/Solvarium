@@ -10,6 +10,7 @@ import { sourceHtml, sourceRows } from './manifest.js';
 import { costSummary, jcl } from '../risk/jcl.js';
 import { DEMO_TAG } from './demoInputs.js';
 import { HALFSTEP, TIA_ROWS, WINDOWS } from '../forensics/demo.js';
+import { eotRows } from '../forensics/eot.js';
 import { DEMO_RUN, DEMO_CONF, DEMO_SSI, DEMO_ACT_MAP } from '../risk/demo.js';
 
 export const VERSION = 'SchedMate 1.1.0'; // keep equal to package.json "version" (test-analysis-reports checks it)
@@ -262,7 +263,8 @@ export const dcmaIds = (F) => [...new Set(F.findings.filter(f => f.status !== 'p
 // newest saved half-step (MIP 3.4) and TIA (MIP 3.6/3.7) runs. null without a previous revision (nothing to compare).
 // saved: { halfStep (halfstep-analysis record) | null, tia (tia-analysis record) | null }
 // windows: [{ label, pair, dF }] consecutive update windows (Forensics › Windows), oldest first, or null.
-export function forensicHtml(project, meta, F, st, { halfStep = null, tia = null, windows = null, block = null } = {}) {
+// eot: the version's contract / EoT register (Forensics › EoT register) or null; printed as saved, never computed here.
+export function forensicHtml(project, meta, F, st, { halfStep = null, tia = null, windows = null, eot = null, block = null } = {}) {
   if (!F.attr) return null;
   const moved = project.activities.map(a => ({ a, d: F.slipOf(a.id) })).filter(x => x.d).sort((x, y) => y.d - x.d);
   const sg = (v) => (v == null ? '—' : (v > 0 ? '+' : '') + v);
@@ -279,6 +281,9 @@ export function forensicHtml(project, meta, F, st, { halfStep = null, tia = null
   body += '<h2>Update windows · MIP 3.4</h2>' + (windows && windows.length
     ? table(['Window', 'Revisions · data date', 'Finish moved (wd)'], windows.map(w => [esc(w.label), esc(w.pair), sg(w.dF)]))
     : '<p>Only one update window: the diff above is the whole window analysis.</p>');
+  body += '<h2>EoT register · F18</h2>' + (eot && eot.milestones && eot.milestones.length
+    ? (rows => table(rows[0].map(esc), rows.slice(1).map(r => r.map(esc))))(eotRows(eot)) + '<p class="cite">Contract dates and awards as entered in the register; LD date = contract date + in-time EoT awarded.</p>'
+    : '<p>No contract or EoT register is saved for this version.</p>');
   return page('Forensic package', body, st, null, block);
 }
 export const forensicIds = (project, F) => project.activities.filter(a => F.slipOf(a.id)).map(a => a.id);
@@ -350,6 +355,6 @@ export function buildReport(key, x) {
   if (key === 'workbook') return { report: key, ok: true, name: x.base + '-workbook.xlsx', type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', data: workbook(x.project, x.F, x.st, x.block(x.project.activities.map(a => a.id))) };
   if (key === 'dcma') return html(dcmaHtml(x.project, x.F, x.st, x.block(dcmaIds(x.F))), '-dcma.html');
   if (key === 'risk') return x.sim ? html(riskHtml(x.project, x.meta, x.sim, x.st, x.block(x.sim.crit.map(c => c[0]))), '-risk.html') : fail('needs-sim');
-  if (key === 'forensic') return x.F.attr ? html(forensicHtml(x.project, x.meta, x.F, x.st, { halfStep: x.halfStep, tia: x.tia, windows: x.windows, block: x.block(forensicIds(x.project, x.F)) }), '-forensic.html') : fail('needs-prev');
+  if (key === 'forensic') return x.F.attr ? html(forensicHtml(x.project, x.meta, x.F, x.st, { halfStep: x.halfStep, tia: x.tia, windows: x.windows, eot: x.eot, block: x.block(forensicIds(x.project, x.F)) }), '-forensic.html') : fail('needs-prev');
   return { report: key, ok: false, code: 'unknown', error: 'Unknown report ' + key };
 }

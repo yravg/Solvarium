@@ -4,6 +4,7 @@ import { buildHealthReportMd, dcmaHealthScore, dcmaSummary, floatHistogram } fro
 import { listScenarios as listCrashScenarios } from '../analysis/timecost/model.js';
 import { pillText } from '../agent/mentions.js';
 import { tick as playTick } from '../analysis/timecost/playback.js';
+import { activeProvider, providerReady } from '../agent/models.js';
 import { tr } from '../i18n/index.js';
 
 export const dashboardActions = {
@@ -105,6 +106,12 @@ export const dashboardActions = {
     return { label: tr('gantt.back_to', { label: from.sub === 'quality' ? 'DCMA' : sub ? sub.label : (AREAS[from.tab] || {}).label || from.tab }),
       onClick: () => this.setState(s => ({ tab: from.tab, menu: null, sub: from.sub ? { ...s.sub, [from.tab]: from.sub } : s.sub, gantt: { ...(s.gantt || {}), focus: null } })) };
   },
+  // The connected model provider as one chat call, or null when none is ready (the same gate the Agent tab uses).
+  modelChatOf() {
+    const ag = this.state.agent, prov = ag.model && ag.model.on ? activeProvider(ag.model) : null;
+    if (!prov || !providerReady(prov) || !this.modelStore) return null;
+    return { name: prov.name + ' · ' + prov.model, chat: (system, messages) => this.modelStore.chat(prov.id, prov.model, system, messages).finally(() => this.refreshAiUsage()) };
+  },
   // One context object for every analysis screen (shape documented in analysis/context.js).
   analysisCtx(v) {
     const st = this.state;
@@ -121,6 +128,7 @@ export const dashboardActions = {
       showInGantt: this.showInGantt, pushUpdate: (kind, title, detail) => this.pushUpdate(kind, title, detail),
       selection: st.selection, select: (id) => this.setState({ selection: id || null }),
       proposeEdits: this.proposeFromAnalysis,
+      modelChat: this.modelChatOf(),
       refAgent: (ids) => this.setState(s => ({ tab: 'agent', menu: null, agent: { ...s.agent, view: 'thread', draft: [String(s.agent.draft || '').trim(), ...ids.map(pillText)].filter(Boolean).join(' ') + ' ', draftRev: s.agent.draftRev + 1 } })),
       store: this.projApi ? { api: this.projApi, rows: st.projRows, open: this.projGo, reload: () => this.projLoad(), openId: c && c.proj ? c.proj.id : null, openCutoffId: c && c.proj ? c.proj.cutoffId : null } : null,
     });

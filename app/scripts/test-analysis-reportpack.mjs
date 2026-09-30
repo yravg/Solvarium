@@ -88,6 +88,8 @@ console.log('T-59-02 print previews on fixture results');
   ok(rk.ok && rk.name === 'demo-risk.html' && /12\/12\/2024/.test(rk.data) && /5000/.test(rk.data) && new Set(X.sim.crit.map(c => c[0])).size === X.sim.crit.length && X.sim.crit.every(([id]) => project.activities.some(a => a.id === id)), 'demo risk preview: fixture P50/P80/P90, run and criticality on fixture activities');
   const wz = forensicHtml(project, fm, X.F, st, { windows: [{ label: 'W1', pair: 'Update 1 → Update 2 · 2024-08-01', dF: 2 }] });
   ok(/<td>W1<\/td><td>Update 1 → Update 2 · 2024-08-01<\/td><td>\+2<\/td>/.test(wz) && /Only one update window/.test(forensicHtml(project, fm, X.F, st)), 'forensic package lists the update windows it is given, else says there is only one');
+  const ez = forensicHtml(project, fm, X.F, st, { eot: { milestones: [{ id: 'MS1', name: 'Handover', act: '', contract: '2024-11-29', ld: 'LD', claims: [{ ev: 'EV-04', claimed: 5, awarded: 3, notice: 'N-01' }] }] } });
+  ok(/EoT register/.test(ez) && /MS1 Handover/.test(ez) && /<td>EV-04<\/td>/.test(ez) && /No contract or EoT register/.test(forensicHtml(project, fm, X.F, st)), 'forensic package prints the saved EoT register, else says none is saved');
   ok(JSON.stringify(project) === before, 'previews leave the fixture unchanged');
 
   console.log('T-59-08 Build pack .zip');
