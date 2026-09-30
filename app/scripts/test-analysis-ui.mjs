@@ -15,6 +15,8 @@ const sub = async (pg, main, key) => { await tab(pg, main); await pg.click('[dat
 
 async function fresh(browser, errors) {
   const ctx = await browser.newContext({ viewport: { width: 1500, height: 900 }, acceptDownloads: true });
+  // the Get started card (fixed, bottom-left) covers buttons such as Data > Apply & re-solve; test:onboarding covers it
+  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ skipped: true })); } catch { /* opaque origin */ } });
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(e.message));
   pg.on('console', m => { if (m.type() === 'error' && !/same key/.test(m.text())) errors.push(m.text()); });
@@ -93,7 +95,7 @@ export const SECTIONS = {
     await demoVersions(pg, 1);
     await tab(pg, 'Validation');
     await pg.click('button:text-is("Run checks")');
-    const warn = pg.locator('[data-testid^="dcma-check-"]:has-text("WARN")').first();
+    const warn = pg.locator('[data-testid^="dcma-check-"]:has-text("⚠ WARN")').first();
     const key = await warn.getAttribute('data-testid');
     await warn.locator('[role="button"]').click();
     const rows = pg.locator('[data-testid="' + key + '"] [data-testid="dcma-drill-row"]');
@@ -107,7 +109,7 @@ export const SECTIONS = {
     ok(await pg.locator('body').innerText().then(t => t.includes(id)), 'Gantt shows ' + id);
     await tab(pg, 'Validation');
     ok(await pg.locator('[data-testid="' + key + '"] [data-testid="dcma-drill-table"]').isVisible(), 'back on Validation the check is still expanded');
-    const pass = pg.locator('[data-testid^="dcma-check-"]:has-text("PASS")').first();
+    const pass = pg.locator('[data-testid^="dcma-check-"]:has-text("✓ PASS")').first();
     await pass.locator('[role="button"]').click();
     ok(/No activities fail this check/.test(await pass.innerText()), 'a passing check says no activities fail');
     const [md] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="dcma-report-md"]')]);
@@ -508,7 +510,7 @@ SECTIONS.ribbon = async function (pg, ok) {
   const wbs = await heads();
   ok(await rows.count() >= 10 && wbs.length === 6 && /^1\.1 /.test(wbs[0]), 'WBS axis: ' + await rows.count() + ' metric rows × ' + wbs.length + ' WBS columns (' + wbs.map(h => h.split('\n')[0]).join(', ') + ')');
   const chips = await R.locator('.tr[data-testid^="ribbon-"] .chip').evaluateAll(n => n.map(x => x.className));
-  ok(chips.some(c => / p$/.test(c)) && chips.some(c => / f$/.test(c)), 'cells are coloured against their threshold (pass and fail chips present)');
+  ok(chips.some(c => / p$/.test(c)) && chips.some(c => / [wf]$/.test(c)), 'cells are coloured against their threshold (pass and warn or fail chips present)');
   const t0 = await ribbonTotals(pg);
   const at = Date.now();
   await R.locator('.seg button:text-is("Period")').click();
@@ -520,11 +522,11 @@ SECTIONS.ribbon = async function (pg, ok) {
   await pg.waitForSelector('[data-testid="ribbon-one-version"]');
   ok(/at least two/.test(await pg.locator('[data-testid="ribbon-one-version"]').innerText()), 'one saved version: the Revision axis says why it cannot compare');
   await R.locator('.seg button:text-is("WBS")').click();
-  // LG3 Lags fails in 1.5 Internals & MEP: the cell lists A25 and A27, a click on A25 opens it on the Gantt
-  await pg.locator('[data-testid="ribbon-LG3"] .chip').nth(4).click();
+  // VT4 Relationship lags (active set: Validation tab) warns in 1.5 Internals & MEP: the cell lists A25 and A27, a click on A25 opens it on the Gantt
+  await pg.locator('[data-testid="ribbon-VT4"] .chip').nth(4).click();
   const cell = pg.locator('[data-testid="ribbon-cell"]');
   const ids = await cell.locator('.tr.click > span:first-child').allInnerTexts();
-  ok(/LG3 Lags × 1\.5/.test(await cell.innerText()) && ids.includes('A25'), 'LG3 × 1.5 lists its failing activities: ' + ids.join(', '));
+  ok(/VT4 Relationship lags × 1\.5/.test(await cell.innerText()) && ids.includes('A25'), 'VT4 × 1.5 lists its failing activities: ' + ids.join(', '));
   await cell.locator('.tr.click:has-text("A25")').first().click();
   await pg.waitForSelector('[data-testid="gantt-focus-chip"]');
   ok(/A25 · 1 activities/.test(await pg.locator('[data-testid="gantt-focus-chip"]').innerText()), 'clicking A25 opens the Gantt on A25');
@@ -718,7 +720,7 @@ SECTIONS.submittal = async function (pg, ok) {
   const first = G.locator('[data-testid="deficiencies"] [data-testid^="deficiency-group-"]').first();
   ok(/Return/.test(g) && score >= 70, 'the no-logic .xer is Rejected (Return) although it scores ' + score + ' (minimum 70)');
   ok((await first.getAttribute('data-testid')) === 'deficiency-group-hard' && /Hard stop\s*Missing predecessors/i.test(await first.innerText()), 'the failing hard stop is listed first with its Hard stop tag');
-  ok(/Missing predecessors A10 A11 .* \+\d+ threshold 1 · measured 30/.test(g), 'each deficiency shows the metric, threshold, measured value and at most 10 activity ids');
+  ok(/Missing predecessors (A\d+ ){10}\+20 threshold ≤1 · measured 30/.test(g), 'each deficiency shows the metric, threshold, measured value and at most 10 activity ids: ' + (g.match(/Missing predecessors A.{0,90}/) || [''])[0]);
   const md = await readDownload((await Promise.all([pg.waitForEvent('download'), G.locator('button:has-text("Markdown")').click()]))[0]);
   ok(/Missing predecessors/.test(md) && /riv-nologic/.test(md), 'Markdown export carries the deficiency list (' + md.length + ' chars)');
   await G.locator('button:text-is("Copy")').click();
@@ -750,6 +752,9 @@ SECTIONS.returns = async function (pg, ok) {
   await sub(pg, 'Projects', 'portfolio');
   const P = pg.locator('#pf-progress');
   await P.locator('[data-testid="new-round"]').click();
+  // the dialog proposes a data date relative to today: read it, the new version is labelled with it ("Wed 07-Oct-26")
+  const dd = new Date(await P.locator('[data-testid="new-round-dialog"] input[type=date]').first().inputValue() + 'T00:00:00Z');
+  const ddLabel = 'Sun Mon Tue Wed Thu Fri Sat'.split(' ')[dd.getUTCDay()] + ' ' + String(dd.getUTCDate()).padStart(2, '0') + '-' + 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[dd.getUTCMonth()] + '-' + String(dd.getUTCFullYear()).slice(2);
   await P.locator('[data-testid="new-round-dialog"] button.primary').click();
   const leads = P.locator('[data-testid="round-lead"]');
   await leads.first().waitFor();
@@ -793,7 +798,7 @@ SECTIONS.returns = async function (pg, ok) {
   const s1 = await saved();
   const [oldKey] = Object.keys(s0), newKey = Object.keys(s1).find(k => !(k in s0));
   const changed = newKey ? s1[newKey].filter((a, i) => JSON.stringify(a) !== JSON.stringify(s1[oldKey][i])) : [];
-  ok(/^Update 2 · Tue 06-Oct-26/.test(after[0]) && after[1] === before.vers[0] && JSON.stringify(s1[oldKey]) === JSON.stringify(s0[oldKey]), 'Accept adds "' + after[0] + '" at the round\'s data date; ' + after[1] + ' is stored unchanged');
+  ok(after[0].startsWith('Update 2 · ' + ddLabel) && after[1] === before.vers[0] && JSON.stringify(s1[oldKey]) === JSON.stringify(s0[oldKey]), 'Accept adds "' + after[0] + '" at the round\'s data date; ' + after[1] + ' is stored unchanged');
   ok(changed.map(a => a.id + ' ' + a.status).join(', ') === 'A2 Complete, A3 Active', 'the new version holds only the accepted rows: ' + changed.map(a => a.id + ' ' + a.status).join(', '));
 };
 
@@ -1042,7 +1047,8 @@ SECTIONS.dcmadrill = async function (pg, ok) {
     const c = checks.nth(i), rule = c.locator('[data-testid="dcma-rule"]');
     const title = await rule.innerText(), tip = await rule.getAttribute('title'), r = rep[title];
     const mark = tip.split(' · ').pop();
-    if (!r || !tip.startsWith(title + ': measured ') || !tip.includes('limit ' + r.thr) || mark !== r.status) bad.push(title + ' tip "' + tip + '" vs report ' + JSON.stringify(r && [r.status, r.thr]));
+    // a set metric without bands (VT12 Critical path test) has no Threshold line in the report and "limit —" on screen
+    if (!r || !tip.startsWith(title + ': measured ') || !tip.includes('limit ' + (r.thr ?? '—')) || mark !== r.status) bad.push(title + ' tip "' + tip + '" vs report ' + JSON.stringify(r && [r.status, r.thr]));
     tips.push(tip);
     if (mark === 'PASS') continue;
     await c.locator('[role="button"]').click();
