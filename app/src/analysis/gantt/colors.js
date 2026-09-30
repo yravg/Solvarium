@@ -1,0 +1,80 @@
+// Colour rules, bar labels and tooltips (SPG-17..21 / F50). A rule maps a field to a colour: numeric ranges or
+// categorical values, separate for activities and summary rows. Presets: Criticality, WBS, Main resource,
+// Criticality index (F28 supplies the field).
+export const CRIT_BANDS = [
+  { max: -0.0001, color: '#D9482B', label: 'TF < 0' },
+  { max: 0, color: '#B4162B', label: 'TF = 0' },
+  { max: 5, color: '#E0A02D', label: 'TF ≤ 5 d' },
+  { max: Infinity, color: '#3E7CB1', label: 'TF > 5 d' },
+];
+const PALETTE = ['#3E7CB1', '#2F6B4F', '#C88A2D', '#7D5BA6', '#B5473F', '#2E8B8B', '#8A6D3B', '#5B5BA6', '#6F8F3A', '#A0507A'];
+
+/** Rule = { field, kind:'range'|'value', bands:[{max,color,label}] | values:{v:color} }. */
+export function presetRule(name) {
+  if (name === 'criticality') return { field: 'tf', kind: 'range', bands: CRIT_BANDS };
+  if (name === 'wbs') return { field: 'wbs', kind: 'value', values: {} };
+  if (name === 'resource') return { field: 'res', kind: 'value', values: {} };
+  return null;
+}
+/** Rule for the settings: a saved custom rule wins, then the preset, then a chosen field with default bands. */
+export function ruleFor(s) {
+  if (s.colorRules && s.colorRules.field) return s.colorRules;
+  const p = presetRule(s.colorPreset); if (p) return p;
+  if (s.colorField === 'tf') return presetRule('criticality');
+  if (s.colorField === 'pct') return { field: 'pct', kind: 'range', bands: [{ max: 0, color: '#B3A88C', label: '0 %' }, { max: 50, color: '#E0A02D', label: '≤ 50 %' }, { max: 99.99, color: '#3E7CB1', label: '< 100 %' }, { max: Infinity, color: '#2F6B4F', label: '100 %' }] };
+  if (['wbs', 'res', 'type', 'cal'].includes(s.colorField)) return { field: s.colorField, kind: 'value', values: {} };
+  return null;
+}
+
+/** Field value of an activity for colouring. `ctx` = { tf, resource:{id:res}, pct }. */
+export function fieldValue(field, a, ctx) {
+  switch (field) {
+    case 'tf': return ctx.tf(a.id);
+    case 'wbs': return (a.wbs || 'Other');
+    case 'res': { const k = Object.keys(a.req || {}).sort((x, y) => (a.req[y] || 0) - (a.req[x] || 0))[0]; return k || 'none'; }
+    case 'type': return a.dur === 0 ? 'Milestone' : a.kind === 'LOE' ? 'LOE' : (a.p6 && a.p6.type) || 'Task';
+    case 'cal': return a.cal || 'default';
+    case 'pct': return ctx.pct(a);
+    default: return null;
+  }
+}
+
+/** Colour for a value under a rule; categorical values get a stable palette colour by first appearance. */
+export function colorOf(rule, v, resColors = {}) {
+  if (!rule || v == null) return null;
+  if (rule.kind === 'range') { const n = +v; if (!isFinite(n)) return null; for (const b of rule.bands) if (n <= b.max) return b.color; return null; }
+  const key = String(v);
+  if (rule.values[key]) return rule.values[key];
+  if (rule.field === 'res' && resColors[key]) return (rule.values[key] = resColors[key]);
+  return (rule.values[key] = PALETTE[Object.keys(rule.values).length % PALETTE.length]);
+}
+/** Legend generated from the rule: bands for a range rule, the values met for a categorical one. */
+export const legendOf = (rule) => (!rule ? [] : rule.kind === 'range' ? rule.bands.map(b => ({ label: b.label, color: b.color })) : Object.entries(rule.values).map(([k, c]) => ({ label: k, color: c })));
+
+/** Collapsed-group painting: critical parts red, or child-group colours, in a set priority order (critical first). */
+export function groupSegments(mode, acts, { crit, S, F, ppd, groupOf, childColor }) {
+  if (mode === 'off') return [];
+  const segs = [];
+  if (mode === 'children') {
+    const seen = new Map();
+    for (const a of acts) { if (S[a.id] === undefined) continue; const g = groupOf(a), c = seen.get(g) || { x0: Infinity, x1: -Infinity }; c.x0 = Math.min(c.x0, S[a.id]); c.x1 = Math.max(c.x1, F[a.id]); seen.set(g, c); }
+    for (const [g, c] of seen) segs.push({ x: c.x0 * ppd, w: Math.max(2, (c.x1 - c.x0) * ppd), color: childColor(g), prio: 1 });
+  }
+  for (const a of acts) if (crit.has(a.id) && S[a.id] !== undefined) segs.push({ x: S[a.id] * ppd, w: Math.max(2, (F[a.id] - S[a.id]) * ppd), color: '#D9482B', prio: 0 });
+  return segs.sort((x, y) => y.prio - x.prio); // lower priority painted first, critical on top
+}
+
+// --- labels and tooltips ---
+export const FIELD_LABEL = { name: 'Name', id: 'ID', dur: 'Dur', tf: 'TF', ff: 'FF', sd: 'Start', fd: 'Finish', pct: '%', res: 'Resource', wbs: 'WBS', es: 'ES/EF', ls: 'LS/LF' };
+/** Text of one field for an activity given pre-formatted values `v` ({name,id,dur,tf,ff,sd,fd,pct,res,wbs,es,ls}). */
+export const fieldText = (f, v) => (v[f] == null || v[f] === '' ? '' : String(v[f]));
+export const labelText = (fields, v) => fields.map(f => fieldText(f, v)).filter(Boolean).join(' · ');
+export const tooltipText = (fields, v) => fields.map(f => (FIELD_LABEL[f] || f) + ': ' + fieldText(f, v)).filter(l => !/: $/.test(l)).join(' · ');
+/** Row height for rows-per-cell (1-3): labels above the bar need the extra rows. */
+export const rowHeightFor = (base, rowsPerCell) => base + (Math.max(1, Math.min(3, rowsPerCell | 0)) - 1) * Math.round(base * 0.7);
+/** Label anchor within the row: beside (right of bar), above (upper line), inside (bar). */
+export function labelBox(pos, x, w, rowH, barTop, barH, fs) {
+  if (pos === 'above') return { left: x, top: Math.max(0, barTop - fs - 3), inside: false };
+  if (pos === 'inside') return { left: x + 3, top: barTop + (barH - fs) / 2 - 1, inside: true };
+  return { left: x + w + 7, top: (rowH - fs) / 2 - 1, inside: false };
+}
