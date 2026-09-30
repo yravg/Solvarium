@@ -44,3 +44,52 @@ jobs:
       - run: npm run build
       - name: dist carries no client data
         run: test ! -e dist/data
+
+  # Browser flows (T-08-02): build the app, serve it on :33033 and drive it in Chromium. Each UI script is its
+  # own named step; SHOT_DIR collects screenshots (and the dev-server log), uploaded only when a step fails.
+  e2e:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    env:
+      AIRL_P6_DIR: /tmp/synth-fixtures
+      UI_URL: http://localhost:33033
+      SHOT_DIR: ${{ github.workspace }}/app/e2e-shots
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/synth-fixtures.mjs /tmp/synth-fixtures
+      - run: npm run build
+      - name: dev server on :33033
+        run: |
+          mkdir -p "$SHOT_DIR"
+          nohup npx vite --port 33033 --strictPort > "$SHOT_DIR/vite.log" 2>&1 &
+          for i in $(seq 1 60); do curl -sf "$UI_URL" > /dev/null && exit 0; sleep 1; done
+          echo "dev server did not start"; exit 1
+      - name: "e2e: projects UI (test-projects-ui.mjs)"
+        run: node scripts/test-projects-ui.mjs
+      - name: "e2e: IO UI (test-io-ui.mjs)"
+        if: ${{ !cancelled() }}
+        run: node scripts/test-io-ui.mjs
+      - name: "e2e: shell UI (test-shell-ui.mjs)"
+        if: ${{ !cancelled() }}
+        run: node scripts/test-shell-ui.mjs
+      - name: "e2e: local store UI (test-store-local-ui.mjs)"
+        if: ${{ !cancelled() }}
+        run: |
+          node scripts/build-singlefile.mjs /tmp/airl-engine-singlefile.html
+          SINGLE_FILE=/tmp/airl-engine-singlefile.html node scripts/test-store-local-ui.mjs
+      - name: screenshots on failure
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screenshots
+          path: app/e2e-shots
+          if-no-files-found: ignore

@@ -92,6 +92,7 @@ await page.waitForSelector('[data-testid="dashboard"]');
 ok(true, 'reload with a saved project version lands on Dashboard');
 
 ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
+if (fails && process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + '/shell-ui-failed.png' }); // CI uploads SHOT_DIR on failure
 await browser.close();
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');
 process.exit(fails ? 1 : 0);
