@@ -218,15 +218,19 @@ Open, by area:
 - Forensics: "Show in Gantt" opens the Gantt with a toast, not a filter by ids
   (needs `ctx.showInGantt` in App.jsx); F43 reference-workbook match untested;
   EoT contract calendar is Mon-Fri with no holidays.
-- Time-Cost: crash cuts and playback are not shown on the main Gantt, KPI strip
-  or header; the Crash demo is computed from the Riverside project, so its
-  figures differ from the artboard literals (39/34 wd vs 39/35/32 wd).
+- Time-Cost: the Crash demo is computed from the Riverside project, so its
+  figures differ from the artboard literals (39 to 34 wd, least cost 34 wd vs
+  39/35/32 wd). Not reproducible: the artboard network has A1220 and A1240 at
+  15 wd, the demo has 7 and 9 wd. The demo curve is deterministic and pinned in
+  `test:analysis-timecost`.
 - Risk: cost tornado, delay-vs-cost chart and LD overlay on the time-cost curve
-  not built; register import/export is CSV, not xlsx.
-- Reports: PDF is print-to-PDF from HTML; forensic package and "Rewrite with
-  model" not connected; main Agent tab does not route to the analysis answers.
-- F46 limits are enforced only when the store is created with `plan: 'free'`
-  (the local build is unlimited).
+  not built (owner-features); the register imports and exports .xlsx and CSV.
+- Reports: PDF is print-to-PDF from HTML (page-margin footer, repeating table
+  heads, checked by a headless print in `test:reports` when Chromium is there).
+  "Rewrite with model" works only on wording; a figure change is refused.
+- F46 limits are enforced by the organisation's plan API (`createStore({ planApi })`,
+  remote mode only). `plan: 'free'` is a test-only path. The local and
+  single-file builds are unlimited by design (commit e56d330, `test:plan-api`).
 
 ## Verification status (all green at handoff)
 
