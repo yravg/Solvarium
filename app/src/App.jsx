@@ -45,7 +45,7 @@ import ExportP6Dialog from './views/ExportP6Dialog.jsx';
 import { ProjectsHome, ProjectsDialogs } from './projects/ProjectsTab.jsx';
 import AnalysisShell from './views/analysis/Shell.jsx';
 import { makeAnalysisContext, ANALYSIS_TABS, AREAS } from './analysis/context.js';
-import { loopBlock, breakLoops, runGuards, guardFindings, guardRows } from './analysis/quality/integrity.js';
+import { loopBlock, runGuards, guardFindings, guardRows } from './analysis/quality/integrity.js';
 import { DEMO_TAG } from './analysis/reports/demoInputs.js';
 import { chooseStorage } from './projects/remoteStorage.js';
 import { answerAnalysis, detectAnalysisIntent, ANALYSIS_PRESETS, presetQuestion, analysisLesson, earlierRuns, compareEarlier } from './agent/analysisTools.js';
@@ -62,7 +62,7 @@ import { baseOf as tcBaseOf, activeCrash, shiftDay, idxDate as tcDate, k as tcK,
 import { tick as playTick } from './analysis/timecost/playback.js';
 import { createStore } from './projects/store.js';
 import { tr, getLocale, onLocale } from './i18n/index.js';
-import { fmtDay, monthShort, dayMonth, fmtNum, parseNum } from './i18n/format.js';
+import { monthShort, dayMonth, fmtNum, parseNum } from './i18n/format.js';
 import { dataCrashError as crashError } from './crash/validate.js';
 import { parsePredText, describeLinks } from './util/preds.js';
 import { fmtDayP6, pickNextAction } from './util/shell.js';
@@ -70,9 +70,10 @@ import { S, TW_DEFAULTS, lsRead, lsWrite, UPDATES_KEY, readUpdates, contractErro
 import { mixin } from './state/mixin.js';
 import { ioActions } from './state/io.js';
 import { projectActions } from './state/projects.js';
+import { scheduleActions } from './state/schedule.js';
 
 export default class App extends React.Component {
-  _mixins = mixin(this, ioActions, projectActions); // state/*.js method groups, bound per instance like arrow fields
+  _mixins = mixin(this, ioActions, projectActions, scheduleActions); // state/*.js method groups, bound per instance like arrow fields
   state = {
     ready: false, tab: 'projects', datasetKey: 'construction', objective: 'time',
     sub: {}, an: {}, // analysis areas: remembered sub-tab per main tab, per-area state bags (analysis/context.js)
@@ -193,291 +194,19 @@ export default class App extends React.Component {
   // the workspace as a saved project version.
   projFileRef = React.createRef();
 
-  // ---------- dataset / schedule state ----------
-  // Deep clone of the stored custom project (calendars keep their typed arrays; activities/preds/req are copied).
-  cloneCustomProject() {
-    const c = this._custom;
-    if (c.kind === 'SM' && c.raw) return this.E.buildFromSMText(c.raw, c.name || 'imported.sm');
-    const p = c.project;
-    return {
-      ...p,
-      calendars: Object.fromEntries(Object.entries(p.calendars || {}).map(([k, cal]) => [k, { ...cal }])),
-      resources: p.resources.map(r => ({ ...r })),
-      activities: p.activities.map(a => ({ ...a, preds: (a.preds || []).map(x => ({ ...x })), req: { ...(a.req || {}) } })),
-    };
-  }
-  initDataset(key, firstLoad) {
-    const E = this.E;
-    if (key === 'custom' && !this._custom) key = 'construction';
-    this.project = key === 'custom' ? this.cloneCustomProject() : key === 'surgery' ? ARCL.buildSurgery() : key === 'mfg' ? ARCL.buildManufacturing() : E.datasets[key]();
-    this.baseline = E.solveCPM(this.project);
-    // a stored or imported version with a logic loop: the CPM leaves each loop-closing link out so the rest still draws;
-    // loopBlock(this.project) names the loop on the screens that check it (DCMA, Network)
-    const solvable = !this.baseline.ok && loopBlock(this.project) ? breakLoops(this.project) : this.project;
-    if (solvable !== this.project) this.baseline = E.solveCPM(solvable);
-    this.orderRule = this.tw().rule || 'LST';
-    this.order = E.makeOrder(solvable, this.orderRule);
-    this.leveled = null; this.levelEvents = null; this._opt = null;
-    this.conv = []; this.log = []; this._dragCache = {}; this._critCache = null;
-    this.scenarios = this.loadScenarios(); this.activeScenarioId = null; this.changeBaseline = null;
-    this._undo = null;
-    this.stopLoop();
-    this.setState({
-      ready: true, datasetKey: key, display: 'cpm',
-      anim: { phase: 'idle', playing: false, speed: this.state.anim.speed, cursor: 0 },
-      convRev: this.state.convRev + 1, selection: null,
-      tour: -1, toast: null, draft: null, draftErrors: [], lastMove: null,
-      dragLab: { ...this.state.dragLab, sample: firstLoad ? 'fig1' : this.state.dragLab.sample, zeroed: null, results: {} },
-      scenRev: (this.state.scenRev || 0) + 1,
-      crash: { actId: (this.project.activities.find(a => a.crash) || {}).id || null, cut: 1 },
-      howReplay: null, howTwice: null,
-      agent: { ...this.state.agent, msgs: [], busy: false, sessionId: null, preset: null },
-      dcma: null,
-    });
-    this.pushUpdate(firstLoad ? 'loaded' : 'reset', (firstLoad ? 'Loaded ' : 'Reset to ') + this.project.name, this.project.activities.length + ' activities · CPM ' + this.span(this.baseline) + this.unit());
-    if (firstLoad) setTimeout(() => this.setState({ tests: [...this.E.runSelfTests(), ...trendSelfTests()] }), 600);
-  }
 
-  runLevel(animate) {
-    const E = this.E;
-    this.snapUndo('Level');
-    const res = E.airl(this.project, this.order);
-    this.toastUndo('Leveled · ' + this._undo.before + ' → ' + this.span(res) + ' ' + this.unit());
-    tickOnboarding('level');
-    this.pushUpdate('level', 'Leveled · AIRL', this.span(this.baseline) + this.unit() + ' CPM → ' + this.span(res) + this.unit() + ' leveled');
-    this.leveled = res; this.levelEvents = res.events; this._critCache = null;
-    if (animate) {
-      this.setState({ display: 'airl', anim: { ...this.state.anim, phase: 'placing', playing: true, cursor: 0 }, tour: this.state.tour });
-      this.startLoop();
-    } else {
-      this.setState({ display: 'airl', anim: { ...this.state.anim, phase: 'idle', playing: false, cursor: this.levelEvents.length } });
-    }
-  }
 
-  targetIters() {
-    const t = { construction: 700, j30: 1200, j120: 320 }[this.state.datasetKey];
-    if (t) return t;
-    const n = this.project ? this.project.activities.length : 30;
-    return n > 90 ? 320 : n > 45 ? 600 : 900;
-  }
 
-  runOptimize() {
-    tickOnboarding('optimize');
-    if (this.state.anim.phase === 'searching') { // toggle pause
-      this.setState({ anim: { ...this.state.anim, playing: !this.state.anim.playing } });
-      if (!this.state.anim.playing) this.startLoop();
-      return;
-    }
-    this.snapUndo('Optimize');
-    if (!this.leveled) { const res = this.E.airl(this.project, this.order); this.leveled = res; this.levelEvents = res.events; }
-    const tw = this.tw();
-    const fastEligible = this.state.objective === 'time' && this.E.isFastProject && this.E.isFastProject(this.project);
-    const autoIters = fastEligible ? (this.project.activities.length > 60 ? 88000 : 20000) : this.targetIters();
-    const effortMult = { quick: 0.25, standard: 1, deep: 4 }[tw.searchEffort ?? 'standard'] ?? 1;
-    const iters = tw.saIterations ?? Math.max(50, Math.min(200000, Math.round(autoIters * effortMult)));
-    const optOpts = { objective: this.state.objective, seed: tw.seed ?? 12, iters };
-    if (tw.saSamples != null) optOpts.samples = tw.saSamples;
-    const bk = this.bestKnown();
-    if (bk) optOpts.warmStarts = [bk.order];
-    this._opt = (this.project.domain ? ARCL.createSolver : this.E.createOptimizer)(this.project, optOpts); // domain datasets (surgery/mfg) route to ARCL; classic RCPSP keeps the AIRL optimizer
-    this._optTarget = this._opt.total ?? iters;
-    this._optAccRate = 0; this._optBestSpan = null;
-    this.conv = [];
-    this.log = bk ? [{ txt: 'warm start · stored best ' + bk.mk + 'd seeded', ok: true, best: true }] : [];
-    this._critCache = null;
-    this.setState({ display: 'airl', anim: { ...this.state.anim, phase: 'searching', playing: true, cursor: this.levelEvents ? this.levelEvents.length : 0 } });
-    this.startLoop();
-  }
 
-  finishSearch() {
-    const opt = this._opt; if (!opt) return;
-    if (!opt.fast) {
-      while (opt.iter < this._optTarget) { const e = opt.step(); if (opt.iter % 25 === 0 || e.isBest) this.pushConv(e); }
-      this.completeSearch();
-      return;
-    }
-    if (this._finishing) return;
-    this._finishing = true;
-    this.stopLoop();
-    const chunk = () => {
-      if (this._opt !== opt) { this._finishing = false; return; }
-      const t1 = performance.now();
-      let e = null;
-      while (performance.now() - t1 < 45 && opt.iter < this._optTarget) { e = opt.step(); if (e.isBest || opt.iter % 40 === 0) this.pushConv(e); }
-      if (e) { this._optAccRate = Math.round((e.acceptRate || 0) * 100); this._optBestSpan = e.bestMakespan; }
-      this.setState({ convRev: this.state.convRev + 1 });
-      if (opt.iter < this._optTarget) setTimeout(chunk, 0);
-      else { this._finishing = false; this.completeSearch(); }
-    };
-    setTimeout(chunk, 0);
-  }
-  completeSearch() {
-    const opt = this._opt;
-    this.order = opt.best.order.slice();
-    this.leveled = opt.best.res; this.levelEvents = opt.best.res.events; this._critCache = null; this._dragCache = {};
-    if (this.state.objective === 'time' && this.leveled && this.leveled.ok && !this.project.domain) this.persistBest(this.leveled.makespan, this.order);
-    if (this._undo && this._undo.label === 'Optimize') this.toastUndo('Optimized · ' + this._undo.before + ' → ' + this.span(this.leveled) + ' ' + this.unit());
-    this.pushUpdate('optimize', 'Optimize completed', 'best ' + this.span(this.leveled) + this.unit() + ' after ' + fmtNum(opt.iter || 0) + ' evaluations');
-    this.stopLoop();
-    this.setState({ display: 'airl', anim: { ...this.state.anim, phase: 'done', playing: false }, convRev: this.state.convRev + 1, tour: this.state.tour === 3 ? 4 : this.state.tour });
-  }
 
-  reset() { this.initDataset(this.state.datasetKey, false); }
 
-  // ---------- one-step undo ----------
-  // Level, Optimize, Apply and Accept replace this.project/baseline/leveled rather than mutate
-  // them, so the snapshot holds references. ponytail: one step only; a history stack when asked.
-  snapUndo(label) {
-    this._undo = {
-      label, project: this.project, baseline: this.baseline, order: this.order.slice(), orderRule: this.orderRule,
-      leveled: this.leveled, levelEvents: this.levelEvents, changeBaseline: this.changeBaseline,
-      display: this.state.display, before: this.span(this.curSchedule()),
-    };
-  }
-  toastUndo(text, ms = 8000) {
-    clearTimeout(this._toastT);
-    this.setState({ toast: text });
-    this._toastT = setTimeout(() => this.setState({ toast: null }), ms);
-  }
-  undo = () => {
-    const u = this._undo; if (!u) return;
-    if (u.run) { this._undo = null; clearTimeout(this._toastT); this.setState({ toast: null }); u.run().catch(e => this.projErr(e)); return; } // AI builder open
-    this.stopLoop(); this._opt = null; this._undo = null; // stop a running search before restoring
-    Object.assign(this, { project: u.project, baseline: u.baseline, order: u.order, orderRule: u.orderRule, leveled: u.leveled, levelEvents: u.levelEvents, changeBaseline: u.changeBaseline });
-    this._dragCache = {}; this._critCache = null;
-    clearTimeout(this._toastT);
-    this.setState(s => ({
-      display: u.display, anim: { ...s.anim, phase: 'idle', playing: false, cursor: u.levelEvents ? u.levelEvents.length : 0 },
-      editRev: s.editRev + 1, convRev: s.convRev + 1, toast: null, draft: null, draftErrors: [], selection: null, lastMove: null,
-    }));
-    this.pushUpdate('reset', 'Undo · ' + u.label, 'back to ' + u.before + ' ' + this.unit());
-  };
 
-  // ---------- animation loop ----------
-  startLoop() {
-    if (this._raf) return;
-    this._lastT = performance.now();
-    const tick = (now) => {
-      this._raf = null;
-      if (this._finishing) return;
-      const { anim } = this.state;
-      if (!anim.playing) return;
-      if (anim.phase === 'placing') {
-        const interval = 240 / anim.speed;
-        if (now - this._lastT >= interval) {
-          this._lastT = now;
-          const next = anim.cursor + 1;
-          if (next >= this.levelEvents.length) {
-            this.setState({ anim: { ...anim, cursor: this.levelEvents.length, phase: 'idle', playing: false }, tour: this.state.tour === 2 ? 3 : this.state.tour });
-            return;
-          }
-          this.setState({ anim: { ...anim, cursor: next } });
-        }
-      } else if (anim.phase === 'searching') {
-        const opt = this._opt;
-        let last = null;
-        if (opt.fast) {
-          const budget = anim.speed >= 16 ? 14 : anim.speed >= 4 ? 9 : 3;
-          const t1 = performance.now();
-          while (performance.now() - t1 < budget && opt.iter < this._optTarget) {
-            last = opt.step();
-            if (last.isBest || opt.iter % 40 === 0) this.pushConv(last);
-          }
-        } else {
-          const k = Math.max(1, Math.round(anim.speed * 1.5));
-          for (let i = 0; i < k && opt.iter < this._optTarget; i++) { last = opt.step(); this.pushConv(last); }
-        }
-        if (last) {
-          this._optAccRate = Math.round((last.acceptRate || 0) * 100);
-          this._optBestSpan = last.bestMakespan;
-          if (last.accepted || last.isBest) this.pushLog(last);
-          this.setState({ convRev: this.state.convRev + 1, lastMove: { a: last.a, b: last.b, t: Date.now() } });
-        }
-        if (opt.iter >= this._optTarget) { this.completeSearch(); return; }
-      } else { return; }
-      this._raf = requestAnimationFrame(tick);
-    };
-    this._raf = requestAnimationFrame(tick);
-  }
-  stopLoop() { if (this._raf) cancelAnimationFrame(this._raf); this._raf = null; }
 
-  pushConv(e) {
-    const v = this.state.objective === 'cost' ? e.score : (this.project.defaultCal === 'wd5' ? e.makespanWd : e.makespan);
-    const b = this.state.objective === 'cost' ? e.bestScore : (this.project.defaultCal === 'wd5' ? e.bestMakespanWd : e.bestMakespan);
-    this.conv.push({ i: e.iter, v, b });
-    if (this.conv.length > 1400) this.conv = this.conv.filter((_, ix) => ix % 2 === 0);
-  }
-  pushLog(e) {
-    const unit = this.project.defaultCal === 'wd5' ? 'wd' : 'd';
-    const val = this.state.objective === 'cost' ? this.fmtMoney(e.score) : (this.project.defaultCal === 'wd5' ? e.makespanWd : e.makespan) + unit;
-    this.log.unshift({ txt: `${e.moveType} ${e.a} → pos ${e.j + 1} · ${val}`, ok: e.accepted, best: e.isBest });
-    if (this.log.length > 9) this.log.pop();
-  }
 
-  // ---------- helpers ----------
-  fmtMoney(v) {
-    const c = this.project ? (this.project.currency || '£') : '£';
-    const s = v < 0 ? '−' : ''; v = Math.abs(v);
-    if (v >= 1e6) return s + c + (v / 1e6).toFixed(2) + 'm';
-    if (v >= 1e3) return s + c + Math.round(v / 1e3) + 'k';
-    return s + c + Math.round(v);
-  }
-  startUTC() {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(this.state.startDate || '');
-    return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : Date.UTC(2024, 6, 15);
-  }
-  fmtDate(t) {
-    return fmtDay(this.startUTC() + t * 86400000);
-  }
-  unit() { return this.project && this.project.defaultCal === 'wd5' ? 'wd' : 'd'; }
-  span(res) { return this.project.defaultCal === 'wd5' ? res.makespanWd : res.makespan; }
 
-  occupied(a, S) {
-    const cal = this.project.calendars[a.cal || this.project.defaultCal];
-    const out = []; if (a.dur <= 0) return out;
-    let i = cal.firstIdxAtOrAfter[Math.max(0, Math.min(S, cal.horizon))];
-    for (let k = 0; k < a.dur && i + k < cal.workList.length; k++) out.push(cal.workList[i + k]);
-    return out;
-  }
 
-  displayData() {
-    const { display, anim } = this.state;
-    if (!this.state.ready) return null;
-    if (anim.phase === 'searching' && this._opt) {
-      const r = this._opt.cur.res;
-      return { S: r.S, F: r.F, makespan: r.makespan, usage: r.usage, overloads: r.overloads, kind: 'search', partial: null, res: r };
-    }
-    if (anim.phase === 'placing' && this.levelEvents) {
-      const evs = this.levelEvents.slice(0, anim.cursor);
-      const S = {}, F = {}; const placed = new Set();
-      const usage = {}; for (const r of this.project.resources) usage[r.id] = new Int16Array(this.project.horizon + 2);
-      let mk = 0;
-      const map = new Map(this.project.activities.map(a => [a.id, a]));
-      for (const e of evs) {
-        S[e.id] = e.start; F[e.id] = e.finish; placed.add(e.id); mk = Math.max(mk, e.finish);
-        const a = map.get(e.id);
-        for (const t of this.occupied(a, e.start)) for (const [rid, u] of Object.entries(a.req || {})) if (usage[rid]) usage[rid][t] += u;
-      }
-      return { S, F, makespan: mk, usage, overloads: [], kind: 'placing', partial: placed, res: this.leveled, current: evs[evs.length - 1] || null };
-    }
-    const r = display === 'airl' && this.leveled ? this.leveled : this.baseline;
-    return { S: r.S, F: r.F, makespan: r.makespan, usage: r.usage, overloads: r.overloads, kind: r === this.baseline ? 'cpm' : 'airl', partial: null, res: r };
-  }
 
-  critSet(dd) {
-    if (dd.kind === 'cpm') return this.baseline.critical;
-    if ((dd.kind === 'airl') && this.state.anim.phase === 'done') {
-      if (!this._critCache) this._critCache = this.E.airlCritical(this.project, this.leveled);
-      return this._critCache;
-    }
-    return new Set();
-  }
 
-  dragTable(mode) {
-    const key = mode + ':' + this.state.editRev + ':' + (this.leveled ? this.span(this.leveled) : 'x');
-    if (!this._dragCache[key]) this._dragCache[key] = this.E.computeDragTable(this.project, { mode, order: this.order });
-    return this._dragCache[key];
-  }
 
   // ---------- tour ----------
   tourSpec() {
