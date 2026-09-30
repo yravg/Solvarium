@@ -244,7 +244,7 @@ console.log('F26 register');
     ok(r2.list().map(r => r.id).join() === 'R-01' && rs.list().length === 2, 'new version carries open risks only; the closed risk stays on the version it was closed on');
     r2.saveRisk({ ...r1, prob: 10 });
     ok(rs.list().find(r => r.id === 'R-01').prob === 40, 'editing the carried risk leaves the older version unchanged'); }
-  { const E = await import('../src/engine/engine.js'), st = M.records(), Q = E.datasets.construction();
+  { const E = await import('../src/engine/engine.js'), st = M.records(), Q = E.datasets.construction(), LDREF = { exhibit: 'C', clause: '12.4', page: '41' };
     const pj = await st.createProject({ project: Q, name: 'Stored', startDate: '2024-07-01' }), cid = pj.cutoffs[0].id;
     M.registerStore(st, cid).saveRisk({ id: 'R-07', title: 'Stored crane risk', acts: ['A18'], prob: 60, postProb: 30, o: 2, ml: 12, p: 20, status: 'accepted' });
     st.setSession(pj.id, cid);
@@ -288,24 +288,32 @@ console.log('F29/F30 exposure');
     const v2 = await st.saveVersion(cid, { cutoff_date: '2024-08-01' }), w2 = W.weatherStore(st, v2.id);
     w2.saveAllowance({ actId: 'A18', allowanceD: 5 });
     ok(w2.limits()[0].hs === 2.5 && w2.hindcast().name === 'buoy.csv' && w2.allowances()[0].allowanceD === 5 && ws.allowances()[0].allowanceD === 3, 'weather records carry into the next version; editing it leaves the older version'); }
-  { const { createStore } = await import('../src/projects/store.js'), E = await import('../src/engine/engine.js');
+  { const { createStore } = await import('../src/projects/store.js'), E = await import('../src/engine/engine.js'), LDREF = { exhibit: 'C', clause: '12.4', page: '41' };
     const m = {}, st = createStore({ E, storage: { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; } } });
     const pj = await st.createProject({ project: E.datasets.construction(), name: 'Rt', startDate: '2024-07-01' }), cid = pj.cutoffs[0].id, rt = X.ratesStore(st, cid);
     ok(/0 or more/.test(rt.saveRate({ type: 'ldRate', target: 'M1', value: -5, currency: 'USD' }).error) && /currency/.test(rt.saveRate({ type: 'ldRate', target: 'M1', value: 5 }).error) && /unknown/.test(rt.saveRate({ type: 'x', target: 'M1', value: 5, currency: 'USD' }).error), 'rates: negative value, missing currency and unknown type refused with messages');
     const o0 = rt.moneyOpts('M1');
     ok(o0.ldRate === null && o0.dayRate === null, 'rates: nothing set → null (No rate set), never zero');
-    rt.saveRate({ type: 'ldRate', target: 'M1', value: 10000, currency: 'USD' }); rt.saveRate({ type: 'ldCap', target: 'M1', value: 500000, currency: 'USD' }); rt.saveRate({ type: 'dayRate', target: 'vessel', value: 20000, currency: 'USD' });
+    rt.saveRate({ type: 'ldRate', target: 'M1', value: 10000, currency: 'USD' , ref: LDREF }); rt.saveRate({ type: 'ldCap', target: 'M1', value: 500000, currency: 'USD' , ref: LDREF }); rt.saveRate({ type: 'dayRate', target: 'vessel', value: 20000, currency: 'USD' });
     ok(rt.rates().length === 3 && rt.rates().every(r => r.confirmed === null) && X.exposureMoney(re, { ldDay: det, ...rt.moneyOpts('M1') }).placeholder, 'rates: saved as placeholders; a total from them keeps the placeholder flag');
     ok(/name/.test(rt.confirm('ldRate:M1').error) && rt.confirm('ldRate:M1', 'QS', '2024-07-03').row.confirmed.by === 'QS', 'rates: confirm needs a name and keeps who and when');
     rt.confirm('ldCap:M1', 'QS', '2024-07-03'); rt.confirm('dayRate:vessel', 'QS', '2024-07-03');
     const oc = rt.moneyOpts('M1');
     ok(oc.ldRate === 10000 && oc.ldCap === 500000 && oc.confirmed.ldRate && oc.confirmed.dayRate && !X.exposureMoney(re, { ldDay: det, ...oc }).placeholder, 'rates: all confirmed → exposure total loses the placeholder flag');
-    rt.saveRate({ type: 'ldRate', target: 'M1', value: 10000, currency: 'USD' });
+    rt.saveRate({ type: 'ldRate', target: 'M1', value: 10000, currency: 'USD' , ref: LDREF });
     ok(rt.rates().find(r => r.id === 'ldRate:M1').confirmed, 'rates: saving the same value keeps the confirmation');
     const v2 = await st.saveVersion(cid, { cutoff_date: '2024-08-01' }), r2 = X.ratesStore(st, v2.id);
     ok(r2.rates().length === 3 && r2.rates().find(r => r.id === 'ldRate:M1').confirmed.at === '2024-07-03', 'rates carry into the next version with their confirmation');
-    r2.saveRate({ type: 'ldRate', target: 'M1', value: 12000, currency: 'USD' });
-    ok(r2.rates().find(r => r.id === 'ldRate:M1').confirmed === null && rt.rates().find(r => r.id === 'ldRate:M1').value === 10000, 'rates: a changed value is a placeholder again; the older version keeps its rate'); }
+    r2.saveRate({ type: 'ldRate', target: 'M1', value: 12000, currency: 'USD' , ref: LDREF });
+    ok(r2.rates().find(r => r.id === 'ldRate:M1').confirmed === null && rt.rates().find(r => r.id === 'ldRate:M1').value === 10000, 'rates: a changed value is a placeholder again; the older version keeps its rate');
+    // T-42 draft rule on the rates store: no exhibit, clause and page → left out of moneyOpts, named in drafts
+    const dr = X.ratesStore(st, v2.id);
+    dr.saveRate({ type: 'ldRate', target: 'M2', value: 3000, currency: 'USD' }); dr.saveRate({ type: 'ldRate', target: 'M3', value: 4000, currency: 'USD', ref: { exhibit: 'C', clause: '1' } });
+    const od = dr.moneyOpts('M2'), o3 = dr.moneyOpts('M3');
+    ok(od.ldRate === null && od.drafts.length === 1 && od.drafts[0].id === 'ldRate:M2' && od.drafts[0].missing.join() === 'exhibit,clause,page' && o3.drafts[0].missing.join() === 'page', 'rates draft: no reference → rate left out, drafts name what is missing');
+    ok(X.rateRows(dr.rates(), ['M1', 'M2']).find(r => r.id === 'ldRate:M2').status === 'draft' && X.ratesTotalStatus(X.rateRows(dr.rates().filter(r => r.target === 'M2'), ['M2'])) === 'none', 'rates draft: row status draft, not counted in the total');
+    dr.saveRate({ type: 'ldRate', target: 'M2', value: 3000, currency: 'USD', ref: { exhibit: 'C', clause: '2', page: '9' } });
+    ok(dr.moneyOpts('M2').ldRate === 3000 && dr.moneyOpts('M2').drafts.length === 0, 'rates draft: filling exhibit, clause and page makes it count'); }
   { const W = await import('../src/analysis/risk/weather.js'), { applyEdits } = await import('../src/agent/agent.js');
     const a18 = P.activities.find(a => a.id === 'A18');
     const [d1, d2] = W.weatherDelays(P, [{ actId: 'A18', allowanceD: 3, downtimeD: { p50: 4, p90: 6.2 } }, { actId: 'A28', allowanceD: 5, downtimeD: { p50: 2, p90: 4 } }, { actId: 'NOPE', allowanceD: 0, downtimeD: { p90: 9 } }]);
@@ -364,6 +372,12 @@ console.log('F29/F30 exposure');
   ok(X.parseHindcast('jan,40%\nfeb,0.5').error === 'hindcast is missing months: mar, apr, may, jun, jul, aug, sep, oct, nov, dec', 'partial hindcast refused naming the missing months');
   const expRun = { ...rw, stamp: { mode: 'pre' } };
   const exHtml = txt(M.renderToString(M.createElement(M.RISK.exposure, { ctx: mkCtx('exposure', { risk: { result: expRun, weather: wx } }, P) })));
+  { // T-42: the LD date the exposure counts from moves by the start-day offset of Project setup
+    const cs = () => mkCtx('exposure', { risk: { result: expRun, weather: wx, contract: { contractDate: '', eotWd: 0, ldDate: '2030-01-04', sections: [], capDays: null } } }, P, 'custom'), x0 = cs(), nm = x0.meta.name || 'project';
+    const put = st => M.costs.saveInputs(nm, x0.meta.rev || 'current', { ...M.costs.emptyInputs(), ldStart: st }, { when: '2030-01-01T08:00' });
+    const past = () => (txt(M.renderToString(M.createElement(M.RISK.exposure, { ctx: cs() }))).match(/LD-days past (\S+)/) || [])[1];
+    put({}); const d0 = past(); put({ main: 3 }); const d3 = past(); M.costs.clearInputs(nm);
+    ok(d0 && d3 && d0 !== d3 && /09/.test(d3), `Exposure: LD-days count from LD date + start day (Fri 04/01 + 3 wd → ${d0} becomes ${d3})`); }
   ok(/7 × 12 = 84/.test(exHtml) && exHtml.includes('data-testid="rate-ldCap">150') && exHtml.includes('‹vessel day rate›'), 'Exposure: demo LD money uses the demo Project setup rates (12 per day, cap 150)');
   {
     const real = { risk: { result: expRun, weather: wx, contract: { contractDate: '', eotWd: 0, ldDate: '2030-01-01', sections: [], capDays: null } } };
@@ -379,8 +393,9 @@ console.log('F29/F30 exposure');
     ok(eh.includes('data-testid="risk-ld-drafts"') && !ok2.includes('risk-ld-drafts'), 'Exposure flags the draft LD rate left out, and stops when the reference is complete'); }
   ok(exReal.includes('LD exposure refused') && /Missing input: (<b>)?hindcast dataset/.test(exReal), 'Exposure on a real project without contract or hindcast refuses and names the input');
   { // T-51-02 Rates table
-    const conf = { id: 'ldRate:M1', type: 'ldRate', target: 'M1', value: 10000, currency: 'USD', confirmed: { by: 'R. Owner', at: '2026-09-01' } };
-    const cap = { id: 'ldCap:M1', type: 'ldCap', target: 'M1', value: 500000, currency: 'USD', confirmed: null };
+    const LDREF = { exhibit: 'C', clause: '12.4', page: '41' };
+    const conf = { id: 'ldRate:M1', type: 'ldRate', target: 'M1', value: 10000, currency: 'USD', confirmed: { by: 'R. Owner', at: '2026-09-01' }, ref: LDREF };
+    const cap = { id: 'ldCap:M1', type: 'ldCap', target: 'M1', value: 500000, currency: 'USD', confirmed: null, ref: LDREF };
     const rr = X.rateRows([conf, cap], ['M1', 'M2']);
     ok(rr.map(r => r.id + '=' + r.status).join(' ') === 'ldRate:M1=confirmed ldCap:M1=placeholder ldRate:M2=none dayRate:vessel=none', 'rates rows: LD rate per milestone, cap on the first, vessel day rate; each confirmed, placeholder or none');
     ok(X.ratesTotalStatus(rr) === 'placeholder' && X.ratesTotalStatus(X.rateRows([conf], ['M1'])) === 'confirmed' && X.ratesTotalStatus(X.rateRows([], ['M1'])) === 'none', 'a total from even one unconfirmed rate stays placeholder; all confirmed → confirmed');
@@ -399,11 +414,14 @@ console.log('F29/F30 exposure');
       const E = await import('../src/engine/engine.js'), st = M.records(), Q = E.datasets.construction();
       const pj = await st.createProject({ project: Q, name: 'RatesWire', startDate: '2024-07-01' }), cid = pj.cutoffs[0].id, rt = X.ratesStore(st, cid), t0 = expRun.tracked[0];
       st.setSession(pj.id, cid);
-      rt.saveRate({ type: 'ldRate', target: t0, value: 10000, currency: 'USD' }); rt.saveRate({ type: 'ldCap', target: t0, value: 500000, currency: 'USD' }); rt.saveRate({ type: 'dayRate', target: 'vessel', value: 5000, currency: 'USD' });
+      rt.saveRate({ type: 'ldRate', target: t0, value: 10000, currency: 'USD' , ref: LDREF }); rt.saveRate({ type: 'ldCap', target: t0, value: 500000, currency: 'USD' , ref: LDREF }); rt.saveRate({ type: 'dayRate', target: 'vessel', value: 5000, currency: 'USD' });
       const an = { risk: { result: expRun, weather: wx, contract: { contractDate: '', eotWd: 0, ldDate: '2024-07-20', sections: [], capDays: null } } };
       const before = JSON.stringify(Q.activities), cx = () => mkCtx('exposure', an, Q, 'custom');
       const r0 = txt(M.renderToString(M.createElement(M.RISK.exposure, { ctx: cx() })));
       ok(/ × 10,000 = /.test(r0) && r0.includes('placeholder rate') && M.RISK.exposure.tags(cx()) !== null, 'wired: LD money uses the version\'s rate records (× 10,000), still placeholder until confirmed');
+      rt.saveRate({ type: 'ldRate', target: 'MX', value: 900, currency: 'USD' });
+      ok(/data-testid="risk-ld-drafts"[^>]*>[^<]*ldRate:MX/.test(M.renderToString(M.createElement(M.RISK.exposure, { ctx: cx() }))) && M.renderToString(M.createElement(M.RISK.exposure, { ctx: cx() })).includes('data-testid="rate-ref-exhibit-ldRate:MX"'), 'wired: a rate record without a reference is named as a draft on Exposure and its reference is entered in the Rates table');
+      rt.remove('ldRate:MX');
       rt.confirm('ldRate:' + t0, 'R. Owner', '2026-09-01');
       ok(M.RISK.exposure.tags(cx()) !== null, 'wired: LD rate confirmed but cap not → the total keeps the placeholder tag');
       rt.confirm('ldCap:' + t0, 'R. Owner', '2026-09-01'); rt.confirm('dayRate:vessel', 'R. Owner', '2026-09-01');
