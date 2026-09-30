@@ -4,7 +4,7 @@
 // Usage: npm run test:mc-benchmark   (BENCH_ITER=5000 for the full-size timing run; default 300)
 import { datasets } from '../src/engine/engine.js';
 import { simulate } from '../src/analysis/risk/mc.js';
-import { parseReference, compare, compatibility, benchmarkMd, syntheticReference, referenceCsv, timeRun, stressProject, triInputs, TOLERANCE } from '../src/analysis/risk/benchmark.js';
+import { parseReference, compare, compatibility, benchmarkMd, syntheticReference, referenceCsv, timeRun, stressProject, triInputs, refCdf, basisOf, TOLERANCE } from '../src/analysis/risk/benchmark.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -40,6 +40,43 @@ ok(wide.ok, 'the tolerance is an input');
 const swapped = { ...ref, rows: ref.rows.map(r => (r.rank === 1 ? { ...r, rank: 4 } : r)) };
 ok(compare(res, P, swapped, { startDate: START }).checks.some(c => c.kind === 'rank' && c.result === 'fail' && c.delta === -3), 'tornado rank off by 3 places fails');
 ok(compare(res, P, { ...ref, rows: [...ref.rows, { id: 'ZZ99', p50: null, ci: 50, rank: 1 }] }, { startDate: START }).unmatched.join() === 'ZZ99', 'reference rows without a matching activity are listed, not scored');
+
+console.log('probability of a date, S-curve, rank basis');
+{
+  const sorted = Array.from(res.finish[0]).sort((a, b) => a - b), q = (x) => sorted[Math.floor(x * (sorted.length - 1))];
+  const iso = (t) => new Date(Date.parse(START) + (t - 1) * 86400000).toISOString().slice(0, 10);
+  const dates = [{ key: 'contract', label: 'contract', iso: iso(q(0.15)) }, { key: 'ld', label: 'LD date', iso: iso(q(0.5)) }];
+  const back2 = parseReference(csv);
+  ok(back2.meta.rankBasis === 'ssi' && Object.keys(back2.curve).join() === res.tracked[0] && back2.curve[res.tracked[0]].length > 5 && back2.curve[res.tracked[0]].every(x => x.p >= 0 && x.p <= 1) && back2.rows.length === ref.rows.length, 'CSV carries the rank basis and the S-curve points; curve rows are not result rows');
+  ok(/,date,probability/.test(csv) && JSON.stringify(parseReference(csv).curve) === JSON.stringify(parseReference(referenceCsv(back2)).curve), 'curve points survive a second CSV round trip');
+  const pj = parseReference(JSON.stringify({ tool: 'Spider Project', rankBasis: 'criticality index', rows: [{ id: 'M', date: '2024-12-01', probability: 0.5 }, { id: 'M', date: '2024-12-05', probability: '80%' }] }));
+  ok(pj.ok && pj.meta.rankBasis === 'criticality' && pj.rows.length === 0 && pj.curve.M.length === 2 && pj.curve.M[0].p === 0.5 && pj.curve.M[1].p === 0.8, 'JSON: rank basis names, fraction and percent probabilities');
+  ok(basisOf('SSI') === 'ssi' && basisOf('Criticality index') === 'criticality' && basisOf('cruciality') === 'cruciality' && basisOf('Duration correlation') === 'correlation' && basisOf('') === null, 'rank basis names read');
+  const pts = [{ t: 10, p: 0.1 }, { t: 14, p: 0.5 }, { t: 16, p: 0.9 }];
+  ok(Math.abs(refCdf(pts, 12) - 0.3) < 1e-12 && refCdf(pts, 14) === 0.5 && refCdf(pts, 16) === 0.9 && refCdf(pts, 9) === null && refCdf(pts, 17) === null && refCdf([], 5) === null, 'reference S-curve: linear between its points, never extended past them');
+
+  const c0 = compare(res, P, ref, { startDate: START, dates });
+  const pr = c0.checks.filter(c => c.kind === 'prob'), cv = c0.checks.filter(c => c.kind === 'curve');
+  ok(pr.length === 2 && pr.every(c => c.unit === 'pts' && c.tol === TOLERANCE.probPts && Math.abs(c.delta + 1) < 0.6 && c.result === 'pass') && pr[0].measure === 'P(≤ contract)' && pr[1].measure === 'P(≤ LD date)', 'probability of the contract and LD dates: reference one point above ours, delta about -1 pt inside ± ' + TOLERANCE.probPts);
+  ok(cv.length === 1 && Math.abs(cv[0].delta - 1) < 0.6 && cv[0].result === 'pass' && c0.curves.length === 1 && c0.curves[0].gap === cv[0].delta && c0.curves[0].points.every(x => x.ours >= 0 && x.ref >= 0), 'S-curve max gap about 1 pt, inside ≤ ' + TOLERANCE.curvePts + '; the overlay points are returned');
+  ok(compare(res, P, ref, { startDate: START }).checks.every(c => c.kind !== 'prob') && compare(res, P, ref, { startDate: START }).checks.some(c => c.kind === 'curve'), 'no contract or LD date: no probability rows, the S-curve is still compared');
+  const off = compare(res, P, syntheticReference(res, P, START, { curveGap: 5 }), { startDate: START, dates });
+  ok(!off.ok && off.checks.filter(c => c.kind === 'prob' && c.result === 'fail').length >= 1 && off.checks.find(c => c.kind === 'curve').result === 'fail', 'a reference curve 5 pts above ours fails the probability rows and the S-curve gap');
+  ok(compare(res, P, ref, { startDate: START, dates: [{ key: 'x', label: 'far', iso: '2030-01-01' }] }).checks.every(c => c.kind !== 'prob'), 'a date outside the reference curve is not scored');
+  ok(compare(res, P, ref, { startDate: START, dates, tol: { probPts: 0.1, curvePts: 0.1 } }).checks.filter(c => c.kind === 'prob' || c.kind === 'curve').every(c => c.result === 'fail'), 'both new tolerances are inputs');
+
+  ok(c0.rank.state === 'same' && c0.rank.ref === 'ssi' && c0.checks.filter(c => c.kind === 'rank').every(c => c.basis === 'ssi'), 'rank basis stated as SSI: rank rows scored on SSI');
+  const noBasis = compare(res, P, { ...ref, meta: { ...ref.meta, rankBasis: undefined } }, { startDate: START });
+  ok(noBasis.rank.state === 'unstated' && noBasis.checks.every(c => c.kind !== 'rank') && noBasis.checks.some(c => c.kind === 'ci'), 'no rank basis stated: rank not compared (criticality still is)');
+  const cor = compare(res, P, { ...ref, meta: { ...ref.meta, rankBasis: 'correlation' } }, { startDate: START });
+  ok(cor.rank.state === 'unsupported' && cor.rank.ref === 'correlation' && cor.checks.every(c => c.kind !== 'rank'), 'a basis SchedMate does not rank on is named and not compared');
+  const critRef = { ...ref, meta: { ...ref.meta, rankBasis: 'criticality' }, rows: ref.rows.map(r => (r.rank != null ? { ...r, rank: null } : r)) };
+  const top = ref.rows.filter(r => r.rank != null).map(r => r.id).slice(0, 3);
+  const critRows = critRef.rows.map(r => (top.includes(r.id) ? { ...r, rank: 1 } : r));
+  const cr = compare(res, P, { ...critRef, rows: critRows }, { startDate: START });
+  ok(cr.rank.state === 'same' && cr.checks.filter(c => c.kind === 'rank').length === 3 && cr.checks.filter(c => c.kind === 'rank').every(c => c.basis === 'criticality' && c.ours >= 1), 'criticality basis: our rank is by criticality index, not SSI');
+  ok(/Tornado rank basis: ssi/.test(benchmarkMd(c0)) && /does not state one/.test(benchmarkMd(noBasis)) && /does not rank on/.test(benchmarkMd(cor)) && /S-curve \S+: max gap/.test(benchmarkMd(c0)) && /P\(≤ LD date\)/.test(benchmarkMd(c0)), 'report text names the rank basis, the probability rows and the S-curve gap');
+}
 
 console.log('preconditions');
 ok(compatibility(res, P, ref.meta).rows.every(r => r.state === 'same' || r.state === 'n/a') && compatibility(res, P, ref.meta).blocked === false, 'same network, distributions and iterations');
@@ -90,6 +127,14 @@ export { createElement } from 'react';`);
   h = html();
   ok(/data-testid="bench-synthetic-tag"/.test(h) && /Not an export of the tool/.test(h) && /data-testid="bench-finish"/.test(h) && /data-testid="bench-ci"/.test(h) && /P90/.test(h) && /\d+ pass/.test(h), 'synthetic reference stated as such; finish table, criticality table, counts shown');
   ok(!/bench-blocked/.test(h) && (h.match(/>same</g) || []).length >= 4, 'compatibility table: same model rows');
+  ok(/data-testid="bench-curve"/.test(h) && /data-testid="bench-curve-maxgap"[^>]*>max gap [\d.]+ pt at \d\d\/\d\d/.test(h) && /data-testid="bench-curve-gap"/.test(h) && /S-curves · finish of/.test(h) && /data-testid="bench-curve-toggle"[^>]*>Table</.test(h), 'S-curve overlay: both curves, gap shading, max gap and its date, chart / table toggle');
+  ok(/P\(≤ contract \d\d\/\d\d\)/.test(h) && /P\(≤ LD date \d\d\/\d\d\)/.test(h) && /S-curve max gap/.test(h) && /data-testid="bench-tol-probPts"/.test(h) && /data-testid="bench-tol-curvePts"/.test(h), 'probability-of-date rows for the contract and LD dates, S-curve gap row, both new tolerance inputs');
+  ok(/data-testid="bench-rank-basis" data-state="same"[^>]*>Tornado rank compared on SSI/.test(h), 'rank basis stated on the screen');
+  an = { risk: { result: res, bench: { tool: 'spider', refs: { spider: { ...ref, meta: { ...ref.meta, rankBasis: undefined } } } } } };
+  ok(/data-state="unstated"[^>]*>The reference does not state its tornado rank basis/.test(html()), 'no rank basis in the file: the screen says rank is not compared');
+  an = { risk: { result: res, bench: { tool: 'spider', refs: { spider: { ...ref, meta: { ...ref.meta, rankBasis: 'correlation' } } } } } };
+  ok(/data-state="unsupported"[^>]*>The reference ranks on CORRELATION/.test(html()), 'a rank basis SchedMate lacks is named');
+  an = { risk: { result: res, bench: { tool: 'spider', refs: { spider: { ...ref, name: 'synthetic reference' } } } } };
   an = { risk: { result: res, bench: { tool: 'spider', refs: { spider: { ...ref, meta: { ...ref.meta, iterations: 5000 } } } } } };
   h = html();
   ok(/data-testid="bench-blocked"/.test(h) && !/data-testid="bench-finish"/.test(h), 'different model: blocked notice, no comparison tables');
