@@ -2820,6 +2820,8 @@ export default {
   'retention.more': "Tambah tahun",
   'retention.default': "bawaan {n}",
   'retention.counted': "Dihitung dari tanggal tiap entri.",
+  'retention.storage_near': "Penyimpanan browser untuk log audit hampir penuh ({n} MB). Ekspor CSV dan simpan; tidak ada yang dihapus.",
+  'retention.storage_failed': "Browser menolak menyimpan entri audit terakhir (penyimpanan penuh, {n} MB). Ekspor CSV sekarang; tidak ada yang dihapus.",
   'retention.forever': "Simpan selamanya",
   'retention.forever_note': "Bila aktif, isian tahun diabaikan dan tidak ada entri yang ditandai.",
   'retention.never_purge': "Jangan pernah hapus otomatis",
