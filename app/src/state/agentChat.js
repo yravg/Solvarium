@@ -21,6 +21,17 @@ import { runPeriod } from '../analysis/forensics/monthly.js';
 import { scorecardModel } from '../views/analysis/quality/Scorecard.jsx';
 import { tickOnboarding } from '../onboarding/checklist.js';
 import { tr } from '../i18n/index.js';
+import { collectFindings } from '../analysis/reports/collect.js';
+import { readRegister } from '../analysis/forensics/eot.js';
+
+// Schedule-agent answers that have an analysis screen behind them get a chip that opens it.
+const SCREEN_OF = {
+  dcma: { label: 'Assurance · Quality', to: ['assurance', 'quality'] },
+  assurance: { label: 'Assurance · Quality', to: ['assurance', 'quality'] },
+  crash_advice: { label: 'Time–Cost · Crash', to: ['timecost', 'crash'] },
+  driving_path: { label: 'Risk · Paths', to: ['risk', 'paths'] },
+  compare_critical: { label: 'Risk · Paths', to: ['risk', 'paths'] },
+};
 
 export const agentChatActions = {
   agentExamples() {
@@ -135,7 +146,8 @@ export const agentChatActions = {
       }
       if (q) {
         const a = this.agentAnswerQuery(q);
-        await this.agentReply({ role: 'agent', text: a.text, chips: a.chips || [], matches: a.matches || [], mode: 'rules' });
+        const to = SCREEN_OF[q.type];
+        await this.agentReply({ role: 'agent', text: a.text, chips: a.chips || [], matches: a.matches || [], mode: 'rules', ...(to ? { refs: [{ kind: 'screen', label: to.label, to: to.to }] } : {}) });
         return;
       }
       await this.agentReply({ role: 'agent', text: 'I can query the schedule or propose edits. Use # to mention activities, WBS, or activity codes.\n\nTry:\n' + this.agentExamples().map(e => '- ' + e).join('\n'), chips: [], mode: 'rules' });
@@ -161,6 +173,14 @@ export const agentChatActions = {
       const risk = this.state.an.risk || {};
       if (key === 'quality' || key === 'trace') env.F = anFacts(this.E, p, ctx.startDate, null);
       env.sim = anSimFacts(risk.mode === 'post' ? risk.resultPost : risk.result, ctx.startDate);
+      if ((key === 'forensic' || key === 'report') && ctx.store && ctx.store.api && ctx.store.api.loadRecords) {
+        const row = (ctx.store.rows || []).find(r => r.id === ctx.store.openId), cuts = row ? [...row.cutoffs].sort((x, y) => x.cutoff_date.localeCompare(y.cutoff_date)) : [];
+        const cut = cuts.find(c => c.id === ctx.store.openCutoffId) || cuts[cuts.length - 1];
+        if (cut) {
+          env.findings = collectFindings(ctx.store.api, cut.id, { rev: ctx.meta.rev, startDate: ctx.startDate });
+          try { env.eot = readRegister(ctx.store.api, cut.id); } catch { env.eot = null; }
+        }
+      }
       if (key === 'monthly' || key === 'diff') {
         const revs = (await loadRevisions({ E: this.E, project: p, meta: ctx.meta, startDate: ctx.startDate })).filter(r => !r.tia);
         if (key === 'diff') env.revs = revs;
