@@ -1278,6 +1278,38 @@ SECTIONS.importpreview = async function (pg, ok) {
   await P.waitFor({ state: 'detached' });
 };
 
+// T-39-10: the agent's 'Fix open ends' task preset runs the cleanse open-end rule: on a P6 XML with one activity that
+// has no successor it proposes the link to the finish as a cleanse row, nothing moves until Accept, and Accept
+// writes the link into the schedule
+SECTIONS.fixopenends = async function (pg, ok) {
+  const xml = P6_XML_MINI.replace(/<Relationship><ObjectId>4<\/ObjectId>.*?<\/Relationship>/, '');
+  await pg.setInputFiles('[data-testid="import-input"]', { name: 'open-end.xml', mimeType: 'text/xml', buffer: Buffer.from(xml) });
+  await pg.click('[data-testid="import-preview-confirm"]');
+  await pg.waitForSelector('[data-testid="import-panel"]');
+  await pg.locator('[data-testid="import-panel"] button[title="Close"]').click();
+  const csv0 = await scheduleCsv(pg);
+  await pg.click('.gt-tabs button:has-text("Agent")');
+  await pg.click('[data-testid="agent-presets"] button:has-text("Fix open ends")'); // a task preset fills the composer
+  const box = pg.locator('[data-testid="agent-composer"] textarea, [data-testid="agent-composer"] [contenteditable="true"]').first();
+  await pg.waitForFunction(() => /Fix open ends/.test((document.querySelector('[data-testid="agent-composer"] textarea') || document.querySelector('[data-testid="agent-composer"] [contenteditable="true"]') || {}).value || (document.querySelector('[data-testid="agent-composer"] [contenteditable="true"]') || {}).innerText || ''));
+  await box.press('Enter');
+  const P = pg.locator('[data-testid="agent-proposal"]').last();
+  await P.waitFor({ timeout: 20000 });
+  const t = (await pg.locator('body').innerText()).replace(/\s+/g, ' ');
+  ok(/Fix open ends:/.test(t) && /A30 Xml A30: no successor → link to M99/.test(t), 'Fix open ends answers with the cleanse open-end fix: ' + (t.match(/Fix open ends:.{0,120}/) || [''])[0]);
+  ok(!/Schedule Housekeeping/.test(t), 'the older housekeeping proposal is not used');
+  ok(await scheduleCsv(pg) === csv0, 'nothing in the schedule changes before Accept (schedule export identical)');
+  await pg.click('.gt-tabs button:has-text("Agent")');
+  const acc = P.locator('[data-testid="agent-accept"]');
+  if (!(await acc.count())) await P.locator('button[aria-expanded]').first().click();
+  await acc.click();
+  await pg.waitForFunction(() => /accepted|applied/i.test(document.body.innerText), null, { timeout: 15000 });
+  const csv = await scheduleCsv(pg);
+  const m99 = text => text.split(/\r?\n/).find(l => /^"?M99/.test(l)) || '';
+  const row = m99(csv);
+  ok(/A30/.test(row) && !/A30/.test(m99(csv0)), 'Accept writes the link: M99 now lists A30 as a predecessor (' + row.slice(0, 80) + ')');
+};
+
 // run the named sections (all when none) in fresh contexts; ok(cond, msg) reports, errors collects page errors
 export async function runAnalysisChecks(browser, ok, errors, names) {
   for (const name of names && names.length ? names : Object.keys(SECTIONS)) {

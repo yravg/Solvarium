@@ -2419,6 +2419,7 @@ export default {
   'agent.preset_trace': "Trace an activity",
   'agent.preset_crash': "Crash to least cost",
   'agent.preset_cleanse': "Cleanse",
+  'agent.preset_openends': "Fix open ends",
   'agent.preset_uncertainty': "Uncertainty template",
   'agent.preset_fragnet': "Insert a fragnet",
   'agent.preset_progress': "Record progress",
