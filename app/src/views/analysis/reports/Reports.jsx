@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Th, Mark, Tag, Head, Ref, Cite, download } from './bits.jsx';
 import { useReport } from './useReport.js';
+import { draftsOf } from '../risk/Exposure.jsx';
 import { PACKS, buildReport, facts, trace as traceOf, svgOf, demoPackInputs } from '../../../analysis/reports/pack.js';
 import { windowList } from '../../../analysis/forensics/windows.js';
 import { loadRevisions } from '../forensics/useRevisions.js';
@@ -139,7 +140,7 @@ function PackPanel({ ctx, R }) {
     return { project: ctx.project, meta: R.meta, F: R.F, sim: R.sim, nar: draftNar(b, R), rows: R.rows, st, recipient: b.recipient, logo: b.logo, layout: L,
       base: (ctx.meta.name || 'project').replace(/\W+/g, '-') + '-' + String(ctx.meta.rev).replace(/\W+/g, ''),
       block: (ids) => sourceBlock({ projectCode: R.row && R.row.code, meta: R.meta, parity: ctx.parity, activityIds: ids }),
-      halfStep: R.cid ? newest(HALFSTEP_KIND) : null, tia: R.cid ? newest('tia-analysis') : null, windows: wins,
+      ldDrafts: draftsOf(ctx), halfStep: R.cid ? newest(HALFSTEP_KIND) : null, tia: R.cid ? newest('tia-analysis') : null, windows: wins,
       eot: R.cid ? (() => { try { return readRegister(ctx.store.api, R.cid); } catch { return null; } })() : null };
   };
   const errText = (r) => (r.code === 'needs-prev' ? tr('reports.needs_a_second_revision') : r.code === 'needs-sim' ? tr('reports.run_monte_carlo_first') : tr('reports.the_schedule_does_not_solve', { error: R.error || '' }));
@@ -180,6 +181,7 @@ function PackPanel({ ctx, R }) {
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
       <Head label={tr('reports.report_pack')} cap={tr('reports.pick_one')} />
+      <div style={{ flex: 1, minHeight: 0, overflow: 'auto' }} data-testid="pack-scroll">
       <div style={{ padding: '10px 12px 0', display: 'grid', gridTemplateColumns: '72px minmax(0, 1fr) auto', gap: 8, alignItems: 'center' }}>
         <span className="lbl">{tr('reports.revision')}</span>
         <select data-testid="pack-revision" value={R.real ? R.cid || '' : DEMO_REVS[DEMO_REVS.length - 1]} onChange={e => (R.real && R.row ? ctx.store.open(R.row, e.target.value) : ctx.toast(tr('reports.demo_revision')))}
@@ -231,8 +233,8 @@ function PackPanel({ ctx, R }) {
           </div>
         )) : <span className="cap">{tr('reports.no_exports_yet')}</span>}
       </div>
-      <div style={{ flexGrow: 1 }} />
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', padding: '10px 12px 12px' }}>
+      </div>
+      <div style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', padding: '10px 12px 12px', borderTop: '1px solid #E0D6C2' }}>
         <button className="btn ink sm" type="button" data-testid="pack-generate" disabled={!!need} title={need || undefined} onClick={generate}>{tr('reports.generate')}</button>
         <button className="btn sm" type="button" data-testid="pack-build" onClick={pack}>{tr('reports.build_pack', { n: sel.length })}</button>
         <button className="btn sm" type="button" data-testid="pack-preview" disabled={!!need || pick === 'workbook'} onClick={preview}>{tr('reports.print_preview')}</button>
