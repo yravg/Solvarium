@@ -1,4 +1,4 @@
-// Help centre, release notes and support (M16). Usage: node scripts/test-help.mjs
+// Help centre, release notes, support, pricing, legal and the landing page (M13, M15, M16). Usage: node scripts/test-help.mjs
 import { build } from 'esbuild';
 import { readFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -140,6 +140,22 @@ console.log('legal pages (T-13-05)');
   ok(!pr.includes('checkout-accept'), 'Pricing hides the acceptance box until Upgrade is pressed');
   const host = readFileSync(join(here, '../src/help/HelpHost.jsx'), 'utf8'), bv = readFileSync(join(here, '../src/billing/BillingViews.jsx'), 'utf8');
   ok(host.includes("['legal', 'legal.legal']") && /data-testid="checkout-pay" disabled=\{!agreed/.test(bv) && bv.includes("'checkout-legal-' + d.id"), 'legal pages open from the overlay and from checkout, and Pay waits for acceptance');
+}
+
+console.log('landing page (T-15-01)');
+{
+  const E = await import('../src/engine/engine.js');
+  const { createDemo, gapPct } = await import('../src/landing/demo.js');
+  const t0 = Date.now(), d = createDemo(E);
+  ok(d.cpm === E.solveCPM(E.buildConstruction()).makespan && d.first > d.cpm && d.name.startsWith('Riverside Depot'), 'the demo levels Riverside Depot: CPM bound ' + d.cpm + ' wd, serial levelling ' + d.first + ' wd');
+  const seen = [];
+  while (!d.done) seen.push(d.step(20).best);
+  ok(d.best < d.first && d.best >= d.cpm && seen.every((v, i) => !i || v <= seen[i - 1]) && d.trace.length >= 2, 'the AIRL finish moves towards the bound and never back: ' + d.trace.map(x => x.makespan).join(' → ') + ' (gap ' + gapPct(d.best, d.cpm) + '%)');
+  ok(Date.now() - t0 < 5000, 'the full demo runs in ' + (Date.now() - t0) + ' ms, in small steps the page animates');
+  const html = await render('src/landing/Landing.jsx', { autoRun: false });
+  ok(['landing-cpm', 'landing-first', 'landing-best', 'landing-gap', 'landing-open'].every(id => html.includes('data-testid="' + id + '"')) && html.includes(d.cpm + ' wd'), 'the landing page shows the CPM bound, the serial and AIRL finishes, the gap and an Open SchedMate link');
+  const main = readFileSync(join(here, '../src/main.jsx'), 'utf8'), src = readFileSync(join(here, '../src/landing/Landing.jsx'), 'utf8') + readFileSync(join(here, '../src/landing/demo.js'), 'utf8');
+  ok(/\/welcome/.test(main) && main.includes("has('landing')") && !/projects\/store|localStorage|sessionStorage|fetch\(/.test(src), 'a visitor opens /welcome without signing in; the demo reads no store and saves nothing');
 }
 
 rmSync(tmp, { recursive: true, force: true });
