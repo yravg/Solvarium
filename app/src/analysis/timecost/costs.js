@@ -171,8 +171,12 @@ export function diffAudit(before, after, role, when) {
   const ids = new Set([...Object.keys(before.activities || {}), ...Object.keys(after.activities || {})]);
   for (const id of ids) add('Cost slope ' + id, before.activities?.[id]?.slope, after.activities?.[id]?.slope);
   for (const id of ids) add('Normal cost ' + id, before.activities?.[id]?.normal, after.activities?.[id]?.normal);
+  const opt = (inputs) => Object.fromEntries((inputs.crashOptions || []).map(o => [o.optionId, optionText(o)]));
+  const ob = opt(before), oa = opt(after);
+  for (const id of new Set([...Object.keys(ob), ...Object.keys(oa)])) add('Crash option ' + id, ob[id], oa[id]);
   return rows;
 }
+const optionText = (o) => [o.act, o.mode, o.daysSaved + ' wd', o.totalCost, o.group, o.measure, o.minRem > 1 ? 'floor ' + o.minRem : null, o.risk].filter(x => x != null && x !== '').join(' · ');
 const fmtV = (v) => (v == null || v === '' ? 'empty' : String(v));
 
 /** Save inputs for (project, rev); appends one audit row per changed field. Returns the saved inputs. */
@@ -249,6 +253,47 @@ export function templateSheets(inputs, project) {
     { name: 'Activities', rows: [['task_code', 'name', 'status', 'remaining_days'],
       ...((project && project.activities) || []).filter(a => a.status !== 'Complete').map(a => [a.id, a.name || '', a.status || 'Not Started', a.status === 'Active' ? a.remain : a.dur])] },
   ];
+}
+
+// ---------------------------------------------------------------- crash options editor (US-CC02)
+// An option row is { optionId, act, label, mode: 'LINEAR' | 'STEP', daysSaved, totalCost, group, minRem, measure?, risk? }, the
+// same shape applyTemplate reads from the Crash_Options sheet. LINEAR is priced per day (totalCost = slope × daysSaved), STEP is
+// all-or-nothing (totalCost is the price of the whole cut). A draft row without a cost is never priced as free.
+const round6 = (x) => Math.round(x * 1e6) / 1e6;
+/** Slope per day of a LINEAR option (total / days); null when either is unset. */
+export const optionSlope = (o) => (o && o.daysSaved > 0 && o.totalCost != null ? round6(o.totalCost / o.daysSaved) : null);
+
+/** A blank option on activity `act`, with the next free id O1, O2 … */
+export function newCrashOption(inputs, act) {
+  const used = new Set(((inputs && inputs.crashOptions) || []).map(o => o.optionId));
+  let n = 1; while (used.has('O' + n)) n++;
+  return { optionId: 'O' + n, act, label: 'O' + n, mode: 'LINEAR', daysSaved: 1, totalCost: null, group: null, minRem: 1 };
+}
+
+/** Option with `patch` applied. patch.slope prices a LINEAR option per day; a LINEAR option keeps its slope when the days change. */
+export function patchCrashOption(o, patch) {
+  const { slope, ...rest } = patch, n = { ...o, ...rest };
+  if ('slope' in patch) n.totalCost = slope == null || n.daysSaved == null ? null : round6(slope * n.daysSaved);
+  else if ('daysSaved' in patch && n.daysSaved > 0 && o.mode !== 'STEP' && n.mode !== 'STEP' && optionSlope(o) != null) n.totalCost = round6(optionSlope(o) * n.daysSaved);
+  return n;
+}
+
+/** Rows of the crash options that break a rule → { rowIndex: { dup, act, mode, days, cost, floor, over } }. Empty when all are fine. */
+export function crashOptionIssues(inputs, project) {
+  const list = (inputs && inputs.crashOptions) || [], acts = new Map(((project && project.activities) || []).map(a => [a.id, a])), count = {}, out = {};
+  for (const o of list) count[o.optionId] = (count[o.optionId] || 0) + 1;
+  list.forEach((o, i) => {
+    const bad = {}, a = acts.get(o.act), floor = o.minRem ?? 1;
+    if (!o.optionId || count[o.optionId] > 1) bad.dup = true;
+    if (!a || a.status === 'Complete' || a.kind === 'LOE') bad.act = true;
+    if (o.mode !== 'LINEAR' && o.mode !== 'STEP') bad.mode = true;
+    if (!(o.daysSaved > 0)) bad.days = true;
+    if (o.totalCost == null || !(o.totalCost >= 0)) bad.cost = true;
+    if (!(floor >= 1)) bad.floor = true;
+    if (a && o.daysSaved > 0 && o.daysSaved > remOf(a) - Math.max(1, floor) + 1e-9) bad.over = true;
+    if (Object.keys(bad).length) out[i] = bad;
+  });
+  return out;
 }
 
 /** Merge a parsed template into inputs. Returns { inputs, errors, warnings, counts }. */
