@@ -4,7 +4,7 @@ import { RIBBON } from '../../../analysis/quality/demo.js';
 import { scheduleOf } from '../../../analysis/quality/schedule.js';
 import { runGuards } from '../../../analysis/quality/integrity.js';
 import { PRESETS } from '../../../analysis/quality/metrics.js';
-import { buildRibbon, cellActs, ribbonOrder, ribbonCsv, ribbonMarkdown, wbsDepth, PERIODS } from '../../../analysis/quality/ribbon.js';
+import { buildRibbon, axisBlock, cellActs, ribbonOrder, ribbonCsv, ribbonMarkdown, wbsDepth, PERIODS } from '../../../analysis/quality/ribbon.js';
 import { writeXlsx, download, XLSX_MIME } from '../../../analysis/quality/xlsx.js';
 import { Stepper, schemeOf } from './Metrics.jsx';
 import { useRevisions } from '../forensics/useRevisions.js';
@@ -58,6 +58,7 @@ export default function Ribbon({ ctx }) {
     const s = scheduleOf(ctx.project, ctx.cpm);
     const r = buildRibbon(s, scheme, { axis, startDate: ctx.startDate, rev: ctx.meta.rev, revs: revCols, wbsLevel, period });
     r.depth = wbsDepth(s);
+    r.block = axisBlock(s, axis, { startDate: ctx.startDate, revs: saved });
     const n = r.rows.length;
     r.scores = r.scores.map(x => ({ ...x, note: noteOf(x, n) }));
     r.total = { ...r.total, note: noteOf(r.total, n) };
@@ -69,9 +70,9 @@ export default function Ribbon({ ctx }) {
     // Open the first failing cell so the lower panel has something to say.
     let open = null;
     r.rows.some((row, i) => row.cells.some((c, j) => (c.result === 'fail' ? ((open = { row: i, col: j }), true) : false)));
-    r.open = open;
+    r.open = r.block ? null : open;
     return r;
-  }, [ctx.isDemo, ctx.project, ctx.cpm, axis, revCols, wbsLevel, period, JSON.stringify(scheme)]);
+  }, [ctx.isDemo, ctx.project, ctx.cpm, axis, revCols, saved, wbsLevel, period, JSON.stringify(scheme)]);
 
   if (model.blocked) {
     return <div className="anq"><div className="panel" style={{ padding: 14, fontSize: 12, color: '#5C6B60' }} data-testid="ribbon-blocked"><b style={{ color: '#B4451F' }}>{tr('quality.not_scored_circular_logic')}</b>{' '}{tr('quality.break_the_loop_then_the_ribbon_runs', { v0: model.blocked.ids.join(' → '), v1: model.blocked.ids[0] })}</div></div>;
@@ -133,6 +134,12 @@ export default function Ribbon({ ctx }) {
           <button className="btn ghost sm" type="button" onClick={excelRibbon}>{tr('quality.excel')}</button>
           <button className="btn ghost sm" type="button" data-testid="ribbon-csv" onClick={csvRibbon}>{tr('quality.csv_export')}</button>
           <button className="btn ghost sm" type="button" data-testid="ribbon-md" onClick={mdRibbon}>{tr('quality.md_export')}</button></div>
+        {model.block ? (
+          <div data-testid="ribbon-blocked-axis" style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '22px 14px' }}>
+            <b style={{ fontSize: 13 }}>{tr('quality.ribbon_block_' + model.block + '_title')}</b>
+            <span data-testid="ribbon-one-version" style={{ fontSize: 11.5, color: '#5C6B60' }}>{tr('quality.ribbon_block_' + model.block)}</span>
+          </div>
+        ) : <>
         <div className="tr" style={{ gridTemplateColumns: COLS, columnGap: 8, padding: '0 14px', height: 40, background: '#F3ECDD' }}>
           <span className="th" role="button" tabIndex={0} style={{ cursor: 'pointer' }} data-testid="ribbon-sort-code" aria-sort={sortBy === 'code' ? 'ascending' : 'none'} onClick={() => sortOn('code')}>{axis === 'wbs' ? AXIS_HEAD.wbs.replace('level 1', 'level ' + wbsLevel) : AXIS_HEAD[axis]}{sortBy === 'code' ? ' ▾' : ''}</span>
           {model.cols.map((c, j) => (
@@ -142,7 +149,6 @@ export default function Ribbon({ ctx }) {
           ))}
           <div role="button" tabIndex={0} data-testid="ribbon-sort-total" aria-sort={sortBy === 'total' ? 'descending' : 'none'} title={tr('quality.sort_worst_first')} onClick={() => sortOn('total')} style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0, cursor: 'pointer' }}><b style={{ fontSize: 11.5 }}>{tr('quality.project')}{sortBy === 'total' ? ' ▾' : ''}</b><span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }}>{model.totalSub}</span></div>
         </div>
-        {!model.demo && axis === 'revision' && !revCols ? <div data-testid="ribbon-one-version" style={{ padding: '6px 14px', fontSize: 11.5, color: '#7A5314', background: '#FBF1DF' }}>{tr('quality.ribbon_one_version')}</div> : null}
         {order.map(i => [model.rows[i], i]).map(([r, i]) => (
           <div key={r.def.code} className="tr" style={{ gridTemplateColumns: COLS, columnGap: 8, padding: '0 14px', height: 25 }} data-testid={'ribbon-' + r.def.code}>
             <span style={{ display: 'flex', gap: 8, alignItems: 'baseline', whiteSpace: 'nowrap', overflow: 'hidden' }}><span className="code" style={{ width: 28 }}>{r.def.code}</span><b style={{ fontWeight: 600 }}>{r.def.name}</b></span>
@@ -155,6 +161,7 @@ export default function Ribbon({ ctx }) {
           {model.scores.map((x, j) => <Score key={j} x={x} />)}
           <span><Score x={model.total} /></span>
         </div>
+        </>}
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 420px', gap: 10, flexGrow: 1, minHeight: 0 }}>
