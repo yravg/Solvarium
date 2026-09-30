@@ -11,7 +11,7 @@ export const ganttViewActions = {
     const gt = st.gantt || { zoom: 'week', links: null };
     const nAct = p.activities.length;
     const gtLinksOn = gt.links == null ? nAct <= 60 : gt.links;
-    let gtv = { ganttVisible: false, gtRows: [], gtMonths: [], gtT2: [], gtVLines: [], gtBands: [], gtLinks: [], gtHeadCols: [], gtZoomChips: [], gtLegend: [], gtTableW: 490, gtChartW: 200, gtTotalW: 690, gtRowH: 24, gtLinksTop: 76, gtLinksH: 10, gtHasDl: false, gtDlX: 0, gtDlLabel: '', gtCaption: '', gtFootLeft: '', gtFootRight: '', gtSum: { name: '', dur: '', sd: '', fd: '', barStyle: 'display:none;', lbl: '', lblStyle: 'display:none;' }, gtLinksToggle: () => {}, gtLinksLabel: '', gtLinksStyle: '', gtActMode: true, gtResMode: false, gtModeChips: [], gtResRows: [], gtNameW: 194, gtSumNameW: 234, gtGrpNameW: 234, gtResNameW: 180, gtHasWbs: false, gtWbsToggle: () => {}, gtWbsLabel: '', gtWbsStyle: '', gtSplitDown: () => {} };
+    let gtv = { ganttVisible: false, gtRows: [], gtMonths: [], gtT2: [], gtVLines: [], gtBands: [], gtLinks: [], gtHeadCols: [], gtZoomChips: [], gtLegend: [], gtTableW: 490, gtChartW: 200, gtTotalW: 690, gtRowH: 24, gtLinksTop: 76, gtLinksH: 10, gtHasDl: false, gtDlX: 0, gtDlLabel: '', gtCaption: '', gtFootLeft: '', gtFootRight: '', gtSum: { name: '', dur: '', sd: '', fd: '', barStyle: 'display:none;', lbl: '', lblStyle: 'display:none;' }, gtLinksToggle: () => {}, gtLinksLabel: '', gtLinksStyle: '', gtActMode: true, gtResMode: false, gtModeChips: [], gtResRows: [], gtNameW: 194, gtSumNameW: 234, gtGrpNameW: 234, gtResNameW: 180, gtHasWbs: false, gtWbsToggle: () => {}, gtWbsLabel: '', gtWbsStyle: '', gtColDown: () => {} };
     if (st.tab === 'gantt') {
       const ppd = { month: 2.8, week: 7, day: 20 }[gt.zoom] || 7;
       const isConG = p.defaultCal === 'wd5';
@@ -27,8 +27,11 @@ export const ganttViewActions = {
       const mv = dd.kind === 'cpm' ? this.minuteView() : null, md = mv && mv.passed ? mv : null;
       const wide = md ? { d: 0, 'h:mm': 1, 'h:mm:ss': 2 }[md.disp] || 0 : 0;
       const dateW = [82, 116, 134][wide], durW = [52, 84, 100][wide], tfW = [40, 84, 100][wide];
-      const tableW = tableW0 + (gt.view === 'res' || gt.view === 'tl' ? 0 : 2 * (dateW - 82) + (durW - 52) + (tfW - 40));
       const nameW = tableW0 - 296 - chgW - codeW, resNameW = tableW0 - 310;
+      // every table column is draggable (gantt.colW overrides); the table is the sum of its columns
+      const cwv = (k, d) => Math.max(28, Math.min(700, (gt.colW || {})[k] ?? d));
+      const eW = { id: cwv('id', 40), name: cwv('name', nameW), code: cwv('code', codeW), dur: cwv('dur', durW), sd: cwv('sd', dateW), fd: cwv('fd', dateW), tf: cwv('tf', tfW), chg: cwv('chg', chgW), rname: cwv('rname', resNameW), cap: cwv('cap', 46), peak: cwv('peak', 46), over: cwv('over', 52), util: cwv('util', 166) };
+      const tableW = gt.view === 'tl' ? tableW0 : gt.view === 'res' ? eW.rname + eW.cap + eW.peak + eW.over + eW.util : eW.id + eW.name + eW.code + eW.dur + eW.sd + eW.fd + eW.tf + eW.chg;
       const chartW = Math.ceil(win * ppd) + 170;
       const rowH = nAct <= 45 ? 26 : nAct <= 80 ? 22 : 19;
       const fsN = nAct <= 45 ? 11.5 : nAct <= 80 ? 10.5 : 9.5;
@@ -280,22 +283,23 @@ export const ganttViewActions = {
         gtModeChips: [['act', 'Activities'], ['res', 'Resources'], ['tl', 'Timeline']].map(([k, label]) => ({
           key: k, label, onClick: () => this.setState({ gantt: { ...gt, view: k } }), style: chipG(view === k),
         })),
-        gtNameW: nameW, gtCodeW: codeW, gtDateW: dateW, gtDurW: durW, gtTfW: tfW, gtSumNameW: 40 + nameW, gtGrpNameW: 40 + nameW, gtResNameW: resNameW, gtChgW: chgW,
+        gtIdW: eW.id, gtNameW: eW.name, gtCodeW: eW.code, gtSdW: eW.sd, gtFdW: eW.fd, gtDurW: eW.dur, gtTfW: eW.tf, gtSumNameW: eW.id + eW.name, gtGrpNameW: eW.id + eW.name, gtResNameW: eW.rname, gtChgW: eW.chg,
+        gtCapW: eW.cap, gtPeakW: eW.peak, gtOverW: eW.over, gtUtilW: eW.util,
         gtHasWbs: hasWbs && view === 'act',
         gtWbsToggle: () => this.setState({ gantt: { ...gt, wbs: !useWbs } }),
         gtWbsLabel: useWbs ? '▦ WBS on' : '▦ WBS off',
         gtWbsStyle: S({ fontSize: '11px', fontWeight: 600, padding: '4px 10px', borderRadius: '5px', border: '1px solid ' + (useWbs ? '#14332C' : '#D8CDB8'), background: useWbs ? '#14332C' : 'transparent', color: useWbs ? '#F2EBDD' : '#5C6B60', cursor: 'pointer' }),
-        gtSplitDown: this.gtSplitDown,
+        gtColDown: (k, w, e) => this.gtColDown(k, w, e),
         gtHeadCols: (view === 'act' ? [
-          { label: 'ID', w: 40, just: 'center' }, { label: 'ACTIVITY', w: nameW, just: 'flex-start' },
-          { label: 'CODE', w: codeW, just: 'center' },
-          { label: 'DUR', w: durW, just: 'flex-end' }, { label: 'START', w: dateW, just: 'flex-end' },
-          { label: 'FINISH', w: dateW, just: 'flex-end' }, { label: 'TF', w: tfW, just: 'flex-end' },
-          { label: 'CHANGE', w: chgW, just: 'flex-end' },
+          { k: 'id', label: 'ID', w: eW.id, just: 'center' }, { k: 'name', label: 'ACTIVITY', w: eW.name, just: 'flex-start' },
+          { k: 'code', label: 'CODE', w: eW.code, just: 'center' },
+          { k: 'dur', label: 'DUR', w: eW.dur, just: 'flex-end' }, { k: 'sd', label: 'START', w: eW.sd, just: 'flex-end' },
+          { k: 'fd', label: 'FINISH', w: eW.fd, just: 'flex-end' }, { k: 'tf', label: 'TF', w: eW.tf, just: 'flex-end' },
+          { k: 'chg', label: 'CHANGE', w: eW.chg, just: 'flex-end' },
         ] : [
-          { label: 'RESOURCE', w: resNameW, just: 'flex-start' }, { label: 'CAP', w: 46, just: 'flex-end' },
-          { label: 'PEAK', w: 46, just: 'flex-end' }, { label: 'OVER', w: 52, just: 'flex-end' },
-          { label: 'UTILISATION', w: 166, just: 'flex-start' },
+          { k: 'rname', label: 'RESOURCE', w: eW.rname, just: 'flex-start' }, { k: 'cap', label: 'CAP', w: eW.cap, just: 'flex-end' },
+          { k: 'peak', label: 'PEAK', w: eW.peak, just: 'flex-end' }, { k: 'over', label: 'OVER', w: eW.over, just: 'flex-end' },
+          { k: 'util', label: 'UTILISATION', w: eW.util, just: 'flex-start' },
         ]).map((c, i) => ({ ...c, key: 'hc' + i })),
         gtZoomChips: [['month', 'Month'], ['week', 'Week'], ['day', 'Day']].map(([k, label]) => ({
           key: k, label, onClick: () => this.setState({ gantt: { ...gt, zoom: k } }), style: chipG(gt.zoom === k),
