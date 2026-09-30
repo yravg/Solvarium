@@ -273,6 +273,12 @@ console.log('completed activities out of sequence');
     { code: 'C2', h: 8, status: 'TK_Complete', p6: { act_start_date: '2024-10-02 08:00', act_end_date: '2024-10-02 17:00', remain_drtn_hr_cnt: '0' } },
     { code: 'N', h: 8 }], links: [['R', 'A'], ['A', 'C1', 'SS'], ['C1', 'C2'], ['C2', 'N']] }));
   ok(solveTimeCpm(chain).ES[code(chain, 'N')] === U(2024, 10, 16, 8), 'completed activities pushed by a held in-progress one pass the push on to their open successor');
+  // a predecessor in another project of the file bounds the start by the date P6 stores on the link (lag included)
+  const own = xer({ tasks: [{ code: 'A', h: 8 }, { code: 'B', h: 8 }], links: [['A', 'B']], so: { sched_outer_depend_type: 'SD_Both' } });
+  const ext = (txt) => networkFromXer(txt.replace('\tlag_hr_cnt', '\tlag_hr_cnt\taref\tarls').replace(/(PR_FS\t0)(\r\n)/g, '$1\t\t$2')
+    .replace('%E', '%R\t9\t100\t999\t1\t2\tPR_FS\t40\t2024-10-16 08:00\t\r\n%E'));
+  const extNet = ext(own);
+  ok(extNet.info.external === 1 && solveTimeCpm(extNet).ES[code(extNet, 'A')] === U(2024, 10, 16, 8), 'an external predecessor holds the start at the date stored on its link');
   // the SS lag already ran from A's actual start: A's late remaining start is B's late start, not B's minus the lag
   const ssl = networkFromXer(xer({ tasks: [
     { code: 'A', h: 24, status: 'TK_Active', p6: { act_start_date: '2024-10-07 08:00', remain_drtn_hr_cnt: '8' } },
