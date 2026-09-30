@@ -1,5 +1,6 @@
 // Headless checks for the scheduling-agent pipeline against the construction
 // dataset: intent parsing, scoping, proposal edits, apply + replan.
+import { appSource } from './appSource.mjs';
 import * as E from '../src/engine/engine.js';
 import * as A from '../src/agent/agent.js';
 import * as T from '../src/agent/templates.js';
@@ -314,7 +315,7 @@ const p = E.buildConstruction();
   check('pdf sample html labeled SAMPLE', /SAMPLE/i.test(html) && /<table/i.test(html), html.slice(0, 120));
 
   // 4–5 / UI wiring (static source checks)
-  const appSrc = fs.readFileSync(path.join(root, 'src/App.jsx'), 'utf8');
+  const appSrc = appSource();
   const agentTabSrc = fs.readFileSync(path.join(root, 'src/views/AgentTab.jsx'), 'utf8');
   const ganttSrc = fs.readFileSync(path.join(root, 'src/views/GanttTab.jsx'), 'utf8');
   check('Gantt embeds AgentTab sidebar', /ganttVisible[\s\S]*AgentTab[\s\S]*compact/s.test(appSrc) || /AgentTab v=\{v\} compact/.test(appSrc), 'App.jsx split wiring');
@@ -464,7 +465,7 @@ const p = E.buildConstruction();
   const direct = E.crashWhatIf(p, ranked[0].actId, ranked[0].cut, { mode: 'airl', order });
   check('crash: one best option per crashable activity, sorted by net', ranked.length === crashable && sorted && direct.net === ranked[0].net, ranked.slice(0, 3).map(r => `${r.actId}-${r.cut}d:${r.net}`).join(' '));
   const fs = await import('node:fs');
-  const appSrc = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  const appSrc = appSource();
   check('App answers crash_advice with a duration proposal', /q\.type === 'crash_advice'/.test(appSrc) && /Agent\.crashAdvice\(/.test(appSrc));
   check('App blocks chat switching while a reply is pending', /agentSessionNew = \(\) => !this\.state\.agent\.busy/.test(appSrc) && /agentSessionOpen = \(id\) => \{\s*if \(this\.state\.agent\.busy\) return;/.test(appSrc));
   check('App persists updates feed and scenarios', /lsWrite\(UPDATES_KEY/.test(appSrc) && /this\.saveScenarios\(\)/.test(appSrc) && /this\.scenarios = this\.loadScenarios\(\)/.test(appSrc));
@@ -580,7 +581,7 @@ const p = E.buildConstruction();
     const rs = AT.answerAnalysis('Crash to least cost', { ...env, crash: slopes });
     check('analysis: crash slopes come from Project setup (slope 3, cap 20% of remaining)', slopes.length > 0 && slopes.every(c => c.slope === 3 && c.maxCutWd === Math.floor(p.activities.find(a => a.id === c.id).dur * 0.2 + 1e-9)) && rs.proposal && rs.proposal.cuts.length > 0);
     const fs = await import('fs');
-    check('analysis: App and Reports agents read crash slopes from setup', /crash: ctx\.isDemo \? \[\] : crashSlopes\(ctx\)/.test(fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8')) && /crash: R\.real \? crashSlopes\(ctx\)/.test(fs.readFileSync(new URL('../src/views/analysis/reports/Reports.jsx', import.meta.url), 'utf8')));
+    check('analysis: App and Reports agents read crash slopes from setup', /crash: ctx\.isDemo \? \[\] : crashSlopes\(ctx\)/.test(appSource()) && /crash: R\.real \? crashSlopes\(ctx\)/.test(fs.readFileSync(new URL('../src/views/analysis/reports/Reports.jsx', import.meta.url), 'utf8')));
   }
   check('analysis: quality answer cites DCMA', /DCMA · rev 01/.test(AT.answerAnalysis('quality score', env).meta));
   // T-28-11: 'health score' answers from the scorecard composite, cited with version and data date; the Markdown report carries both
@@ -595,7 +596,7 @@ const p = E.buildConstruction();
     check('analysis: health answer record carries rev and data date', r.record.rev === 'rev 01' && r.record.dataDate === '01/07/2024' && r.record.module === 'Assurance · Scorecard');
     const md = SC.scorecardMarkdown(sc, meta);
     check('scorecard Markdown report: version, data date, composite and every headline check', md.startsWith('# Health scorecard · P') && md.includes('Version: rev 01 · Data date: 01/07/2024') && md.includes('Score ' + sc.score.toFixed(1)) && sc.cards.every(k => md.includes('| ' + k.lbl + ' |')) && md.includes('## WBS level 1'));
-    check('wiring: the agent health answer reads the Scorecard screen model', /env\.sc = scorecardModel\(ctx\)/.test((await import('fs')).readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8')));
+    check('wiring: the agent health answer reads the Scorecard screen model', /env\.sc = scorecardModel\(ctx\)/.test(appSource()));
   }
   const mo = AT.answerAnalysis('Show the monthly metrics', { isDemo: true, demo: RIVERSIDE });
   check('analysis: demo monthly cites the period and links Reports · Monthly', /Oct 2024/.test(mo.text[0]) && /SPI\(t\) 0\.89/.test(mo.text[1].b) && mo.ref.to.join('/') === 'reports/monthly');
@@ -613,7 +614,7 @@ const p = E.buildConstruction();
   check('states: proposal expires when the finish moved', /schedule changed/.test(AT.proposalExpired(r.proposal, { ...env, project: moved }) || ''));
   const rj = (await import('fs')).readFileSync(new URL('../src/views/analysis/reports/Reports.jsx', import.meta.url), 'utf8');
   check('states: Reports agent refuses an expired proposal and shows the warning', /const gone = proposalExpired\(p, env\)/.test(rj) && /c\.a\.warn \?/.test(rj));
-  const app = (await import('fs')).readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  const app = appSource();
   check('analysis: main Agent tab routes analysis questions to answerAnalysis', /await this\.agentAnalysis\(msg, q\)/.test(app) && /answerAnalysis\(msg, env\)/.test(app));
 
   const fs0 = await import('fs');
