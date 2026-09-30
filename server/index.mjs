@@ -7,6 +7,7 @@ import { openDb } from './db/migrate.mjs';
 import { createAuth, memoryMailer, HttpError } from './auth.mjs';
 import { createRecords, recordRoutes } from './records.mjs';
 import { createAi } from './ai.mjs';
+import { createAccount, accountRoutes } from './account.mjs';
 import { buildInfo } from '../app/buildinfo.mjs';
 
 export const { version: VERSION, commit: COMMIT } = buildInfo();
@@ -36,6 +37,7 @@ export function createApp({ db = openDb(), mailer = memoryMailer(), now, appUrl,
   const auth = createAuth({ db, mailer, now, appUrl });
   const records = createRecords({ db, auth, now });
   const ai = createAi({ db, now, ...aiOpts });
+  const account = createAccount({ db, auth, now });
   // /api/ai/* acts for ?org=<id>, or the user's first organisation. Owners change the setup; any member chats.
   const orgFor = (req, user, roles) => {
     const q = new URL(req.url, 'http://x').searchParams.get('org');
@@ -60,6 +62,7 @@ export function createApp({ db = openDb(), mailer = memoryMailer(), now, appUrl,
     ['PUT', /^\/api\/orgs\/([\w-]+)\/members\/([\w-]+)$/, ({ user, body, m }) => auth.setRole(user, m[1], m[2], body.role), true],
     ['POST', /^\/api\/invites\/accept$/, ({ user, body }) => auth.acceptInvite(user, body.token), true],
     ...recordRoutes(records),
+    ...accountRoutes(account),
     ['GET', /^\/api\/ai\/setup$/, ({ req, user }) => ai.setup(orgFor(req, user)), true],
     ['PUT', /^\/api\/ai\/setup$/, ({ req, user, body }) => ai.save(orgFor(req, user, ['owner']), body), true],
     ['POST', /^\/api\/ai\/setup\/test$/, ({ req, user, body }) => { const { id, ...rest } = body; return ai.test(orgFor(req, user, ['owner']), id, rest); }, true],
@@ -75,7 +78,12 @@ export function createApp({ db = openDb(), mailer = memoryMailer(), now, appUrl,
       const user = r.signedIn ? auth.userFor(sessionOf(req)) : null;
       if (r.signedIn && !user) return send(res, 401, { error: 'Sign in first.' });
       const body = req.method === 'GET' ? {} : await bodyOf(req);
-      send(res, 200, await r.fn({ req, res, body, user, m: r.m }));
+      const out = await r.fn({ req, res, body, user, m: r.m });
+      if (out && out.file) { // a download, such as the data export ZIP
+        res.writeHead(200, { 'content-type': out.file.type, 'content-disposition': `attachment; filename="${out.file.name}"`, 'cache-control': 'no-store' });
+        return res.end(out.file.bytes);
+      }
+      send(res, 200, out);
     } catch (e) {
       if (e instanceof HttpError) return send(res, e.status, { error: e.message, ...(e.extra || {}) });
       send(res, 500, { error: 'Server error.' }); // details stay in the server log, never in the response

@@ -2764,4 +2764,13 @@ export default {
   'onb.use_demo': "Belum punya jadwal? Pakai demo Riverside Depot",
   'onb.used_demo': "Demo Riverside Depot",
   'onb.skip': "Lewati panduan awal",
+  'account.title': "Akun",
+  'account.signed_out': "Masuk untuk mengunduh data organisasi Anda atau mengelola akun anggota. Salinan ini berjalan tanpa akun, dan proyek Anda tetap di browser ini.",
+  'account.export': "Unduh semua data {org} (ZIP)",
+  'account.exporting': "Menyiapkan ZIP…",
+  'account.export_failed': "Unduhan gagal. Coba lagi.",
+  'account.delete': "Hapus akun",
+  'account.delete_confirm': "Hapus akun SchedMate milik {email}? Mereka dikeluarkan dan kehilangan akses ke {org}. Proyek mereka tetap di organisasi. Tindakan ini tidak dapat dibatalkan.",
+  'account.deleted': "Akun {email} sudah dihapus.",
+  'account.delete_note': "Pemilik dapat menghapus akun anggota. Log audit menyimpan siapa menghapus siapa dan kapan, tanpa isi proyek.",
 };
