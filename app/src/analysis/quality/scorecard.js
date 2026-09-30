@@ -145,3 +145,41 @@ export function headerScore(project, cpm, scheme = null) {
   const m = maturity(score);
   return { score, level: m ? m.code : null, blocked: false };
 }
+
+// T-28-11: the scorecard as a Markdown health report. Same model the screen shows (no re-scoring), headed by the
+// project, version and data date it was read from so a pasted copy says which file it describes.
+export function scorecardMarkdown(m, { name, rev, dataDate } = {}) {
+  const cell = v => String(v == null ? '' : v).replace(/\|/g, '\|').replace(/\s*\n\s*/g, ' ');
+  const table = (head, rows) => ['| ' + head.join(' | ') + ' |', '|' + head.map(() => ' --- |').join(''), ...rows.map(r => '| ' + r.map(cell).join(' | ') + ' |')].join('\n');
+  const c = m.counts || {};
+  const mat = m.maturity ? `${m.maturity.code} ${m.maturity.name}` : 'not rated';
+  return [
+    `# Health scorecard · ${name || 'project'}`,
+    `Version: ${rev || '—'} · Data date: ${dataDate || '—'}`,
+    '',
+    '## Composite',
+    `Score ${m.score == null ? '—' : m.score.toFixed(1)} / 100 · maturity ${mat} · ${c.pass || 0} pass, ${c.warn || 0} warn, ${c.fail || 0} fail, ${c['n/c'] || 0} not computable`,
+    '',
+    '## File facts',
+    table(['Fact', 'Value', 'Note'], m.facts.map(f => [f[0], f[1], f[2] || ''])),
+    '',
+    '## Headline checks',
+    table(['#', 'Check', 'Value', 'Result', 'Threshold'], m.cards.map(k => [k.no, k.lbl, k.value, k.result, (k.sub || '').replace(/\s*→$/, '')])),
+    '',
+    '## WBS level 1',
+    table(['Code', 'WBS', 'Activities', 'Done', 'Critical', 'Flags', 'Window'], [...m.wbs.map(w => [w.code, w.name, w.n, w.done, w.crit, w.flags, w.window]), ['', 'Total', m.total.n, m.total.done, m.total.crit, m.total.flags, m.total.window]]),
+    '',
+    `## Total float (${m.incN} open activities, working days)`,
+    table(['Float', 'Activities'], m.floatBins.map(b => [b.lbl, b.n])),
+    '',
+    `## Relationships (${m.L})`,
+    table(['Type', 'Count'], m.types.map(t => [t.t, t.n])),
+    '',
+    '## Constraints',
+    table(['Constraint', 'Activities'], m.cstr.map(x => [x.lbl, x.n])),
+    '',
+    '## Reading',
+    narrativeText(m.narrative).split('\n').map((l, i) => (i ? '- ' + l : '**' + l + '**')).join('\n'),
+    '',
+  ].join('\n');
+}
