@@ -3,7 +3,7 @@
 // confidential client schedules print counts + first 3 ids only.
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
-import { P6_DIR, clientFixture } from './fixtures.mjs';
+import { P6_DIR, clientFixture, SYNTHETIC } from './fixtures.mjs';
 import { parseXER, xerToProject, projectToXER, roundTrip, diffProjects, decodeXERBytes, parseCalendarData } from '../src/io/xer.js';
 
 let fail = 0, pass = 0;
@@ -195,8 +195,11 @@ for (const [key, path] of [['Client A', FIX.clientA], ['Client B', FIX.clientB],
     for (const r of cmp.reasons) info('  reason: ' + r);
     if (cmp.top10.length) { info('  top residual root deviations (ids only):'); for (const r of cmp.top10) info('    ' + r); }
     measured.push(key + ': ' + cmp.short);
-    ok(cmp.after.pct > cmp.before.pct + 20, key + ' ES±1d match on not-started activities improves by >20 pts (' + cmp.before.pct + '% → ' + cmp.after.pct + '%)');
-    ok(cmp.afterAll.pct > cmp.beforeAll.pct, key + ' overall ES±1d match improves (' + cmp.beforeAll.pct + '% → ' + cmp.afterAll.pct + '%)');
+    if (SYNTHETIC) info('synthetic stand-in (no progress or constraints): the data-date gain checks run on the real client files');
+    else {
+      ok(cmp.after.pct > cmp.before.pct + 20, key + ' ES±1d match on not-started activities improves by >20 pts (' + cmp.before.pct + '% → ' + cmp.after.pct + '%)');
+      ok(cmp.afterAll.pct > cmp.beforeAll.pct, key + ' overall ES±1d match improves (' + cmp.beforeAll.pct + '% → ' + cmp.afterAll.pct + '%)');
+    }
     ok(Math.abs(cmp.oursFromDD - cmp.p6Makespan) <= 3, key + ' makespan from data date within 3 d of P6 (ours ' + cmp.oursFromDD + ' vs P6 ' + cmp.p6Makespan + ' cd)');
     const nStat = project.activities.filter(a => a.status).length, nCstr = project.activities.filter(a => a.cstr).length, nLoe = project.activities.filter(a => a.kind === 'LOE').length;
     const exc = Object.values(project.calendars).reduce((s, c) => s + ((c.exceptions || []).length + (c.workExceptions || []).length), 0);
