@@ -14,7 +14,7 @@ function Gantt({ ctx, res }) {
   const acts = P.activities.filter(a => a.status !== 'Complete' && a.kind !== 'LOE' && res.det.ES[a.id] != null)
     .sort((a, b) => res.det.ES[a.id] - res.det.ES[b.id] || a.id.localeCompare(b.id));
   const lo = Math.min(...acts.map(a => res.det.ES[a.id])), hi = Math.max(...acts.map(a => res.det.EF[a.id])) + 1;
-  const W = 520, X = t => 150 + (t - lo) / Math.max(1, hi - lo) * (W - 160), rh = 14;
+  const W = 1340, X = t => 150 + (t - lo) / Math.max(1, hi - lo) * (W - 200), rh = 14;
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }} data-testid="risk-ci-gantt">
       <div className="hd"><span className="lbl">{tr('risk.criticality_gantt')}</span><span className="cap">{tr('risk.deterministic_bars_coloured_by')}</span><div style={{ flexGrow: 1 }} />

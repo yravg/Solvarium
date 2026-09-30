@@ -215,7 +215,7 @@ input:focus, select:focus { outline: 2px solid #D9482B; outline-offset: -1px; }
 /* ---- Analysis areas (Assurance · Forensics · Risk · Time–Cost · Reports · Projects setup) ----
    Scoped to .an; classes and values ported from the .dc.html artboards so screens can copy their markup. */
 .an { height: 100%; display: flex; flex-direction: column; min-height: 0; font-family: var(--font-sans); color: var(--text); }
-.an-strip { flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 14px 0; }
+.an-strip { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 14px 0; }
 .an-body { flex: 1; min-height: 0; overflow: auto; }
 .an .mono { font-family: var(--font-mono); }
 .an .lbl { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .13em; text-transform: uppercase; color: var(--muted); }
@@ -267,6 +267,8 @@ table[data-cr] td, table[data-cr] th { overflow: hidden; text-overflow: ellipsis
 
 /* UI parity with the design canvas: cream sub-tab strip text, dark header language select, status text only when there is room */
 .an-strip .seg .pill:not(.on) { color: #5C6B60; }
+.an-strip > .mono:not(.tag) { flex: none; white-space: nowrap; }
+.an-strip .tag, .an-strip .btn { flex: none; white-space: nowrap; }
 .gt-row select[data-testid="header-lang-pick"] { height: 28px !important; padding: 0 8px; border-radius: 99px; border: 1px solid var(--ink-line-2) !important; background: transparent !important; color: var(--ink-muted) !important; font-size: 11.5px !important; cursor: pointer; }
 .gt-row select[data-testid="header-lang-pick"]:hover { color: var(--on-ink-2); border-color: var(--on-ink); }
 .gt-row select[data-testid="header-lang-pick"] option { background: var(--panel); color: var(--text); }

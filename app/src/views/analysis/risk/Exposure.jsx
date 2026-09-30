@@ -370,12 +370,12 @@ export default function Exposure({ ctx }) {
   const st = riskState(ctx), res = currentResult(ctx, st);
   const [edit, setEdit] = useState(false);
   return (
-    <div className="rk" style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }} data-testid="risk-exposure">
+    <div className="rk" style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, overflow: 'auto' }} data-testid="risk-exposure">
       <RiskStyle />
       <Basis ctx={ctx} st={st} res={res} onEdit={() => setEdit(!edit)} />
       {edit ? <ContractEditor ctx={ctx} st={st} onClose={() => setEdit(false)} /> : null}
       <RatesTable ctx={ctx} st={st} res={res} />
-      <div style={{ display: 'grid', gridTemplateColumns: '540px minmax(0, 1fr) minmax(0, 1fr)', gridTemplateRows: '356px minmax(0, 1fr) auto', gap: 10, padding: '10px 14px 12px 14px', flexGrow: 1, minHeight: 0 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '540px minmax(0, 1fr) minmax(0, 1fr)', gridTemplateRows: '356px minmax(330px, auto) auto', gap: 10, padding: '10px 14px 12px 14px', flex: 'none' }}>
         <div style={{ gridColumn: '1 / 4', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 360px', gap: 10, minHeight: 0 }}>
           <RegisterPanel ctx={ctx} st={st} />
           <Heatmap ctx={ctx} st={st} />
