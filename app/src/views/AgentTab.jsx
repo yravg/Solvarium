@@ -10,6 +10,7 @@ import BrainView from './BrainView.jsx';
 import ScheduleBuilder from './ScheduleBuilder.jsx';
 import AuditLogView from './AuditLogView.jsx';
 import { tr } from '../i18n/index.js';
+import { canEdit, useRole } from '../projects/role.js';
 
 const mono = "'IBM Plex Mono',monospace";
 const card = { background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8 };
@@ -74,6 +75,7 @@ const editGrid = { display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0
 function ProposalCard({ p, onDecide, onFocus }) {
   const [open, setOpen] = useState(false);
   const pending = p.status === 'pending';
+  const viewOnly = !canEdit(useRole()); // T-12-04: a viewer sees no Accept
   const n = p.editCount != null ? p.editCount : (p.edits?.length || 0);
   const impactLine = pending && p.impact ? estimatedImpactLine(p.impact, p.impact.unit || 'd') : null;
   const tone = p.status === 'accepted' ? '#2F6B4F' : p.status === 'rejected' ? '#8A8264' : '#16261F';
@@ -112,7 +114,7 @@ function ProposalCard({ p, onDecide, onFocus }) {
         </div>
       ) : null}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', borderTop: '1px solid #EAE0CC' }}>
-        {pending && !p.expired ? (
+        {pending && !p.expired && viewOnly ? <span className="tag" data-testid="agent-view-only" title={tr('roles.viewer_tip')}>{tr('roles.view_only')}</span> : pending && !p.expired ? (
           <>
             <button onClick={() => onDecide(p.t, true)} className="btn sm primary" style={{ boxShadow: 'none' }} data-testid="agent-accept">{tr('agenttab.accept')}</button>
             <button onClick={() => onDecide(p.t, false)} className="btn sm ghost">{tr('agenttab.reject')}</button>
