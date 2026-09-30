@@ -2,7 +2,7 @@
 // plus its stored inputs. Plain JS so tests can call it.
 import { solveCPM } from '../../engine/engine.js';
 import { DEMO, demoInputs, isoToUtc } from './demo.js';
-import { loadInputs, saveInputs, emptyInputs, priceProject } from './costs.js';
+import { loadInputs, saveInputs, emptyInputs, priceProject, ldReferenced } from './costs.js';
 import { createStore } from '../../projects/store.js';
 import { contractSelector, ldDate, calOf, withNoticeDefault } from '../forensics/eot.js';
 import { optionsFor } from './crash.js';
@@ -62,7 +62,7 @@ export function crashSlopes(ctx) {
 export function modelOf(ctx, inputsOverride) {
   const base = baseOf(ctx);
   const cpm = solveCPM(base.project);
-  const inputs = inputsOverride || inputsFor(base);
+  const inputs = ldReferenced(inputsOverride || inputsFor(base));
   const price = cpm.ok ? priceProject(base.project, cpm, inputs, null) : null;
   return { ...base, cpm, inputs, price };
 }

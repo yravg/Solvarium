@@ -53,7 +53,10 @@ export function parseHindcast(text) {
 
 // LD basis per milestone for display and export: rows that carry a rate or a contract reference, the reference as
 // "Exhibit C · cl. 12.3 · p. 45" (null = none entered). inputs = the Project setup inputs.
-export const ldBasis = inputs => ldRows(inputs || {}).filter(r => r.rate != null || r.ref).map(r => ({ id: r.id, whole: r.whole, rate: r.rate, ref: ldRefText(r.ref) }));
+export const ldBasis = inputs => ldRows(inputs || {}).filter(r => r.status === 'referenced').map(r => ({ id: r.id, whole: r.whole, rate: r.rate, ref: ldRefText(r.ref) }));
+
+// Draft LD rates (no complete exhibit, clause and page) are left out of every figure and named in every report.
+export const ldDraftLines = drafts => (drafts && drafts.length ? ['LD rates left out as drafts: ' + drafts.map(d => d.id + ' (' + d.missing.join(', ') + ' missing)').join('; ')] : []);
 
 // Exposure export (F30): { md, csv } for the whole-works LD position of one run. Both open with a
 // placeholder warning while the LD rate or cap is not set in Project setup. money = { ldRate, ldCap };
@@ -75,10 +78,11 @@ export function exposureExport(res, ldDay, capDays, money, meta) {
     S.cap ? `LD cap: ${S.cap} days, reached in ${S.capHits} of ${S.n} iterations` : 'LD cap: none set',
     `LD rate: ${m.ldRate ?? 'not set'} · LD cap (money): ${m.ldCap ?? 'not set'}`,
     `LD rate basis: ${meta.ldRef || 'no contract reference set in Project setup'}`,
+    ...ldDraftLines(meta.ldDrafts),
     '', 'LD is shown apart and is never netted into cost contingency.',
   ].join('\n');
   const csv = [
-    ...(placeholder ? ['# ' + warn] : []), '# ' + head, '# LD rate basis: ' + (meta.ldRef || 'no contract reference set in Project setup'),
+    ...(placeholder ? ['# ' + warn] : []), '# ' + head, '# LD rate basis: ' + (meta.ldRef || 'no contract reference set in Project setup'), ...ldDraftLines(meta.ldDrafts).map(l => '# ' + l),
     'iteration,finish,LD-days,exposure',
     ...days.map((d, i) => `${i + 1},${meta.fmt ? meta.fmt(res.finish[0][i]) : res.finish[0][i]},${d},${money$(d)}`),
   ].join('\n');

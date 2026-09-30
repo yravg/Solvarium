@@ -163,6 +163,7 @@ export default function Crash({ ctx }) {
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><i style={{ width: 9, height: 9, borderRadius: '50%', background: '#D9482B', display: 'inline-block' }} />{tr('timecost.current_2')}</span>
             <div style={{ flexGrow: 1 }} />
             <span>{tr('timecost.indirect')}{' '}<span style={{ color: '#9A6E12' }}>{indirectSet ? k(mo.inputs.money.indirectRateWeek) + '/wk ÷ 7' : tr('timecost.indirect_rate')}</span>{' '}{tr('timecost.calendar_days_to', { endId: model.endId })}</span>
+            {(mo.inputs.ldDrafts || []).length > 0 && <span data-testid="tc-ld-drafts" style={{ color: '#B4451F' }}>{tr('timecost.ld_drafts_left_out', { ids: mo.inputs.ldDrafts.map(x => x.id).join(', ') })}</span>}
             {mo.inputs.money && mo.inputs.money.ldRate != null && <span data-testid="tc-ld-basis">{ldRefOf(mo.inputs, 'whole') ? tr('timecost.ld_basis', { ref: ldRefOf(mo.inputs, 'whole') }) : tr('timecost.ld_basis_none')}</span>}
             {placeholder && <span className="tag warn" style={tagSm}><span className="dot" />{tr('timecost.placeholder_rate')}</span>}
           </div>
