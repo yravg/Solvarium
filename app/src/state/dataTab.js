@@ -46,18 +46,17 @@ export const dataTabActions = {
     this._draftHold = draft;
     return draft;
   },
-  gtSplitDown(e) {
-    e.preventDefault();
-    const x0 = e.clientX;
-    const g0 = this.state.gantt || { zoom: 'week', links: null };
-    const w0 = Math.max(380, Math.min(760, g0.tableW || 490));
+  // Gantt table column drag: gantt.colW[key] = width in px; ganttView sums the columns into the table width.
+  gtColDown(key, w0, e) {
+    e.preventDefault(); e.stopPropagation();
+    const x0 = e.clientX, dir = getComputedStyle(e.currentTarget).direction === 'rtl' ? -1 : 1;
     let raf = 0, lastX = x0;
     const move = (ev) => {
       lastX = ev.clientX;
       if (!raf) raf = requestAnimationFrame(() => {
         raf = 0;
-        const w = Math.max(380, Math.min(760, w0 + (lastX - x0)));
-        this.setState({ gantt: { ...(this.state.gantt || g0), tableW: w } });
+        const w = Math.max(28, Math.min(700, Math.round(w0 + dir * (lastX - x0))));
+        this.setState(s => { const g = s.gantt || { zoom: 'week', links: null }; return { gantt: { ...g, colW: { ...g.colW, [key]: w } } }; });
       });
     };
     const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };

@@ -113,11 +113,11 @@ export default function GanttTab({ v, ctx }) {
             <div style={{ position: 'sticky', top: 0, zIndex: 30, display: 'flex', width: v.gtTotalW, height: 46, background: '#F6F0E2', borderBottom: '1px solid #D8CDB8' }}>
               <div dir={td} data-gt-table="1" style={{ position: 'sticky', left: 0, zIndex: 40, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'stretch', background: '#F6F0E2', borderRight: '2px solid #D8CDB8' }}>
                 {v.gtHeadCols.map(c => (
-                  <div key={c.key} style={{ width: c.w, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: c.just, padding: '0 6px', fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: '#8A8264', borderRight: '1px solid #EAE0CC' }}>{c.label}</div>
+                  <div key={c.key} style={{ width: c.w, flex: 'none', position: 'relative', boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: c.just, padding: '0 6px', fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: '#8A8264', borderRight: '1px solid #EAE0CC' }}>
+                    {c.label}
+                    {v.gtColDown ? <div onPointerDown={e => v.gtColDown(c.k, c.w, e)} title={tr('gantttab.drag_to_resize_table')} className="hv-split" style={{ position: 'absolute', insetInlineEnd: -4, top: 0, bottom: 0, width: 9, cursor: 'col-resize', zIndex: 5, touchAction: 'none' }} /> : null}
+                  </div>
                 ))}
-                <div onPointerDown={v.gtSplitDown} title={tr('gantttab.drag_to_resize_table')} className="hv-split" style={{ position: 'absolute', right: -6, top: 0, bottom: 0, width: 13, cursor: 'col-resize', zIndex: 5, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 3, touchAction: 'none' }}>
-                  <div style={{ width: 4, height: 15, borderLeft: '1.5px solid #9A9078', borderRight: '1.5px solid #9A9078' }} />
-                </div>
               </div>
               <div style={{ width: v.gtChartW, flex: 'none', position: 'relative', overflow: 'hidden' }}>
                 {v.gtMonths.map(m => (
@@ -139,8 +139,8 @@ export default function GanttTab({ v, ctx }) {
                     <span style={{ width: v.gtSumNameW, flex: 'none', padding: '0 6px 0 10px', fontSize: 11.5, fontWeight: 700, color: '#16261F', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>▾ {v.gtSum.name}</span>
                     <span style={{ width: v.gtCodeW || 48, flex: 'none' }} />
                     <span style={{ width: v.gtDurW || 52, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 10, fontWeight: 600, color: '#16261F' }}>{v.gtSum.dur}</span>
-                    <span style={{ width: v.gtDateW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 9.5, color: '#3E4B41' }}>{v.gtSum.sd}</span>
-                    <span style={{ width: v.gtDateW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 9.5, color: '#3E4B41' }}>{v.gtSum.fd}</span>
+                    <span style={{ width: v.gtSdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 9.5, color: '#3E4B41' }}>{v.gtSum.sd}</span>
+                    <span style={{ width: v.gtFdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 9.5, color: '#3E4B41' }}>{v.gtSum.fd}</span>
                     <span style={{ width: v.gtTfW || 40, flex: 'none' }} />
                     <span style={{ width: v.gtChgW || 56, flex: 'none' }} />
                   </div>
@@ -160,8 +160,8 @@ export default function GanttTab({ v, ctx }) {
                       </span>
                       <span style={{ width: v.gtCodeW || 48, flex: 'none' }} />
                       <span style={{ width: v.gtDurW || 52, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 10, fontWeight: 600, color: '#16261F' }}>{r.dur}</span>
-                      <span style={{ width: v.gtDateW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 9.5, color: '#3E4B41' }}>{r.sd}</span>
-                      <span style={{ width: v.gtDateW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 9.5, color: '#3E4B41' }}>{r.fd}</span>
+                      <span style={{ width: v.gtSdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 9.5, color: '#3E4B41' }}>{r.sd}</span>
+                      <span style={{ width: v.gtFdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 9.5, color: '#3E4B41' }}>{r.fd}</span>
                       <span style={{ width: v.gtTfW || 40, flex: 'none' }} />
                       <span style={{ width: v.gtChgW || 56, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 9.5, color: r.changeColor || '#B3A88C' }}>{r.change || '—'}</span>
                     </div>
@@ -173,7 +173,7 @@ export default function GanttTab({ v, ctx }) {
                 ) : (
                   <div key={r.key} onClick={r.onClick} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
                     <div className="hv-rowcell" dir={td} data-gt-table="1" style={{ position: 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: r.tblBg, borderRight: '2px solid #D8CDB8', borderBottom: '1px solid #EFE6D4' }}>
-                      <span style={{ width: 40, flex: 'none', textAlign: 'center', fontFamily: mono, fontSize: r.fs, fontWeight: 600, color: r.idColor }}>{r.id}</span>
+                      <span style={{ width: v.gtIdW || 40, flex: 'none', textAlign: 'center', fontFamily: mono, fontSize: r.fs, fontWeight: 600, color: r.idColor }}>{r.id}</span>
                       <span style={{ width: v.gtNameW, flex: 'none', padding: '0 6px', fontSize: r.fs, color: r.nameColor || '#3E4B41', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</span>
                       <span title={r.codeTitle || ''} style={{ width: v.gtCodeW || 48, flex: 'none', padding: '0 4px', textAlign: 'center', boxSizing: 'border-box' }}>
                         {r.code ? (
@@ -181,8 +181,8 @@ export default function GanttTab({ v, ctx }) {
                         ) : <span style={{ color: '#B3A88C' }}>—</span>}
                       </span>
                       <span style={{ width: v.gtDurW || 52, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: '#5C6B60', boxSizing: 'border-box' }}>{r.dur}</span>
-                      <span style={{ width: v.gtDateW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: '#3E4B41', boxSizing: 'border-box' }}>{r.sd}</span>
-                      <span style={{ width: v.gtDateW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: '#3E4B41', boxSizing: 'border-box' }}>{r.fd}</span>
+                      <span style={{ width: v.gtSdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: '#3E4B41', boxSizing: 'border-box' }}>{r.sd}</span>
+                      <span style={{ width: v.gtFdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: '#3E4B41', boxSizing: 'border-box' }}>{r.fd}</span>
                       <span style={{ width: v.gtTfW || 40, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: r.tfColor, boxSizing: 'border-box' }}>{r.tf}</span>
                       <span style={{ width: v.gtChgW || 56, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, fontWeight: r.change && r.change !== '—' ? 700 : 400, color: r.changeColor || '#B3A88C', boxSizing: 'border-box' }}>{r.change || '—'}</span>
                     </div>
@@ -211,10 +211,10 @@ export default function GanttTab({ v, ctx }) {
                       <span style={{ display: 'block', fontFamily: mono, fontSize: 8.5, color: '#8A8264' }}>{rr.nAsg}</span>
                     </span>
                   </span>
-                  <span style={{ width: 46, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 10.5, color: '#3E4B41', boxSizing: 'border-box' }}>{rr.cap}</span>
-                  <span style={{ width: 46, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 10.5, fontWeight: 600, color: rr.peakColor, boxSizing: 'border-box' }}>{rr.peak}</span>
-                  <span style={{ width: 52, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 10.5, color: rr.overColor, boxSizing: 'border-box' }}>{rr.over}</span>
-                  <span style={{ width: 166, flex: 'none', display: 'flex', alignItems: 'center', gap: 7, padding: '0 12px 0 10px', boxSizing: 'border-box' }}>
+                  <span style={{ width: v.gtCapW || 46, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 10.5, color: '#3E4B41', boxSizing: 'border-box' }}>{rr.cap}</span>
+                  <span style={{ width: v.gtPeakW || 46, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 10.5, fontWeight: 600, color: rr.peakColor, boxSizing: 'border-box' }}>{rr.peak}</span>
+                  <span style={{ width: v.gtOverW || 52, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 10.5, color: rr.overColor, boxSizing: 'border-box' }}>{rr.over}</span>
+                  <span style={{ width: v.gtUtilW || 166, flex: 'none', display: 'flex', alignItems: 'center', gap: 7, padding: '0 12px 0 10px', boxSizing: 'border-box' }}>
                     <span style={{ flex: 1, height: 5, borderRadius: 3, background: '#EAE0CC', overflow: 'hidden' }}><span style={{ display: 'block', height: '100%', width: rr.utilPct + '%', borderRadius: 3, background: rr.utilColor }} /></span>
                     <span style={{ fontFamily: mono, fontSize: 9.5, color: '#5C6B60', width: 32, textAlign: 'end' }}>{rr.util}</span>
                   </span>

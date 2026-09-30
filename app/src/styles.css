@@ -259,3 +259,8 @@ input:focus, select:focus { outline: 2px solid #D9482B; outline-offset: -1px; }
 .split .btn.caret:dir(rtl) { border-radius: 9px 0 0 9px; border-left: none; border-right: 1px solid rgba(255,243,232,.35); }
 .rail-toggle[data-side="left"]:dir(rtl) { right: auto; left: -9px; }
 .rail-toggle[data-side="right"]:dir(rtl) { left: auto; right: -9px; }
+
+/* column resize (util/colResize.js) */
+body.cr-hot, body.cr-hot *, body.cr-drag, body.cr-drag * { cursor: col-resize !important; }
+body.cr-drag { user-select: none; }
+table[data-cr] td, table[data-cr] th { overflow: hidden; text-overflow: ellipsis; }
