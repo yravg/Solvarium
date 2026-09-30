@@ -1,42 +1,67 @@
-// Acceleration (F44): the accepted crash cuts as an acceleration plan, capped at 20% of each remaining duration,
-// its days saved against the contract variance, its price against the LD avoided, and the write-back into a
-// copy of the original XER that changes only TASK durations (logic, lags and constraints untouched).
+// Acceleration (F44 · US-CX01, PRD v1.3.3): an acceleration plan capped at 20% of each remaining duration (or the
+// measure's own limit), its days saved against the contract variance, its price against the LD avoided, and the
+// write-back into a copy of the original XER that changes only TASK remaining durations, plus one activity note per
+// changed task (measure, cost, revision). Logic, lags, constraints and every other line are untouched.
 import { wdBetween } from '../../engine/engine.js';
-import { xerToProject, diffProjects } from '../../io/xer.js';
+import { xerToProject, diffProjects, parseXER } from '../../io/xer.js';
+import { drivingNet, optionsFor, HARD } from './crash.js';
 import { ldExposure } from './costs.js';
 import { dateIdx } from './model.js';
 
 export const ACCEL_PCT = 20;
 const remOf = (a) => (a.status === 'Active' ? (a.remain ?? a.dur) : a.dur);
 
-/** Rows per cut activity: {id, name, rem, cut, cap, take, why}. take = what the plan applies (never > cap, 0 if complete). */
-export function accelPlan(project, cuts) {
+/** Rows per cut activity: {id, name, rem, cut, cap, take, why}. take = what the plan applies (never > cap, 0 if complete).
+ *  caps = { id: cap } for activities whose measure sets its own limit; the rest use ACCEL_PCT of the remaining duration. */
+export function accelPlan(project, cuts, caps) {
   const map = new Map(project.activities.map(a => [a.id, a]));
   return Object.entries(cuts || {}).filter(([, c]) => c > 0).map(([id, cut]) => {
     const a = map.get(id);
     if (!a) return { id, name: id, rem: 0, cut, cap: 0, take: 0, why: 'not in the schedule' };
-    const rem = remOf(a), cap = Math.floor(rem * ACCEL_PCT / 100 + 1e-9);
+    const rem = remOf(a), own = caps && caps[id] != null, cap = own ? caps[id] : Math.floor(rem * ACCEL_PCT / 100 + 1e-9);
     if (a.status === 'Complete') return { id, name: a.name, rem: 0, cut, cap: 0, take: 0, why: 'complete' };
-    return { id, name: a.name, rem, cut, cap, take: Math.min(cut, cap), why: cut > cap ? 'capped at ' + ACCEL_PCT + '%' : '' };
+    return { id, name: a.name, rem, cut, cap, take: Math.min(cut, cap), why: cut > cap ? (own ? 'capped at the measure limit' : 'capped at ' + ACCEL_PCT + '%') : '' };
   });
 }
-// T-42-02 · cut editor. Candidates: not complete, not LOE/WBS, remaining > 0, total float (wd, own calendar) ≤ threshold.
-export const NEAR_CRITICAL_WD = 5;
-export function accelCandidates(project, cpm, threshold = NEAR_CRITICAL_WD) {
-  const out = [];
+// T-42-02 / US-CX01 · candidate filter (PRD v1.3.3). An activity is a candidate when
+//   - its duration drives the indirect end milestone: it sits on the driving path to the milestone with both its start and
+//     finish events on it, its finish not pushed by an FF/SF link in and its start not decoupled by an SS/SF link out
+//     (= xer_parity dur_on_path from the float-to-milestone pass; drivingNet is its port on the engine CPM);
+//   - it is not ALAP and has no hard constraint (SO FO MSO MFO SNLT FNLT, either constraint slot);
+//   - some cost source prices it (priced.per[id].total: XER, rate card, spread, lump sum, WBS estimate) or setup holds a
+//     crash option or slope for it. An activity with no resources is not dropped for that: a spread day rate prices it.
+// include = ids the user added back; they become rows whatever the filter says. Remaining durations above placeholderWd
+// are flagged for review, never taken automatically. → { rows, excluded }; excluded = driving-path activities dropped, with why.
+export const PLACEHOLDER_WD = 100;
+const NOCRASH = new Set([...HARD, 'ALAP']);
+const pinned = (a) => [a.cstr, a.cstr2].some(c => c && NOCRASH.has(c.type));
+export function accelCandidates(project, cpm, { endId, priced, inputs, include = [], placeholderWd = PLACEHOLDER_WD } = {}) {
+  const out = { rows: [], excluded: [] };
   if (!cpm || !cpm.ok) return out;
+  const live = (a) => a.status !== 'Complete' && a.kind !== 'LOE' && a.kind !== 'WBS' && remOf(a) > 0;
+  const end = endId && project.activities.some(a => a.id === endId) ? endId
+    : project.activities.filter(a => a.kind !== 'LOE').reduce((b, a) => (!b || cpm.EF[a.id] > cpm.EF[b.id] ? a : b), null)?.id;
+  const net = drivingNet(project, cpm, end), inc = new Set(include);
+  const opts = optionsFor(project, inputs || {}), custom = new Set(((inputs && inputs.crashOptions) || []).map(o => o.act));
+  const slope = (id) => ((inputs && inputs.activities && inputs.activities[id]) || {}).slope > 0;
+  const hasCost = (id) => custom.has(id) || slope(id) || !!(priced && priced.per[id] && priced.per[id].total != null);
   for (const a of project.activities) {
-    if (a.status === 'Complete' || a.kind === 'LOE' || a.kind === 'WBS') continue;
-    const rem = remOf(a);
-    if (!(rem > 0)) continue;
-    const cal = project.calendars[a.cal || project.defaultCal] || project.calendars[project.defaultCal];
-    const [x, y] = a.status === 'Active' ? [cpm.EF[a.id], cpm.LF[a.id]] : [cpm.ES[a.id], cpm.LS[a.id]];
-    if (x == null || y == null) continue;
-    const tf = signedWd(cal, x, y);
-    if (tf <= threshold) out.push({ id: a.id, name: a.name, rem, tf, cap: Math.floor(rem * ACCEL_PCT / 100 + 1e-9) });
+    if (!live(a)) continue;
+    const onPath = net.durOn.has(a.id) && net.events.has(a.id + '|S') && net.events.has(a.id + '|F'), added = inc.has(a.id);
+    if (!onPath && !added) continue;
+    const why = pinned(a) ? 'constraint' : !hasCost(a.id) ? 'no_cost' : null, rem = remOf(a);
+    if (why && !added) { out.excluded.push({ id: a.id, name: a.name, rem, why }); continue; }
+    const os = opts[a.id] || [], own = custom.has(a.id);
+    const cap = own ? Math.max(0, Math.min(os.reduce((t, o) => t + o.cap, 0), rem - 1)) : Math.floor(rem * ACCEL_PCT / 100 + 1e-9);
+    out.rows.push({ id: a.id, name: a.name, rem, cap, own, flag: rem > placeholderWd ? 'placeholder' : null,
+      added: !!(why || !onPath), addedWhy: why || (onPath ? null : 'off_path'), measure: own ? [...new Set(os.map(o => o.measure || o.label))].join(' / ') : null });
   }
-  return out.sort((p, q) => p.tf - q.tf || (p.id < q.id ? -1 : 1));
+  const byRem = (p, q) => q.rem - p.rem || (p.id < q.id ? -1 : 1);
+  out.rows.sort(byRem); out.excluded.sort(byRem);
+  return out;
 }
+/** Per-row caps for accelPlan: only rows whose measure sets its own limit. */
+export const candidateCaps = (rows) => Object.fromEntries(rows.filter(r => r.own).map(r => [r.id, r.cap]));
 /** Editor rows → cuts. picks = { id: { on, cut } } (cut as typed). Bad input is named per row
  *  ('whole' | 'negative' | 'over_cap') and left out of the cuts; unticked or blank rows cut nothing. */
 export function editorCuts(cands, picks) {
@@ -52,8 +77,48 @@ export function editorCuts(cands, picks) {
   }
   return { cuts, errors };
 }
-/** Editor picks seeded from the crash cuts: rows with a cut are ticked with it (at most the cap). */
-export const seedPicks = (cands, cuts) => Object.fromEntries(cands.map(c => [c.id, { on: (cuts && cuts[c.id]) > 0, cut: (cuts && cuts[c.id]) > 0 ? String(Math.min(cuts[c.id], c.cap)) : '' }]));
+/** Editor picks seeded from cuts: rows with a cut are ticked with it (at most the cap). Rows flagged as possible placeholders stay unticked. */
+export const seedPicks = (cands, cuts) => Object.fromEntries(cands.map(c => { const n = c.flag ? 0 : (cuts && cuts[c.id]) | 0; return [c.id, { on: n > 0 && c.cap > 0, cut: n > 0 ? String(Math.min(n, c.cap)) : '' }]; }));
+/** The 20% rule: every unflagged row ticked at its cap. */
+export const rulePicks = (cands) => Object.fromEntries(cands.map(c => [c.id, { on: !c.flag && c.cap > 0, cut: !c.flag && c.cap > 0 ? String(c.cap) : '' }]));
+/** Cuts after the first n steps of a crash log (a manual row cuts r.cut days on its activity; an auto step may give a day back). */
+export function cutsAtStep(log, n = log.length - 1) {
+  const cuts = {};
+  for (const r of log.slice(1, n + 1)) {
+    for (const id of r.acts) cuts[id] = (cuts[id] || 0) + r.cut;
+    for (const id of r.lengthen || []) cuts[id] = (cuts[id] || 0) - r.cut;
+  }
+  for (const id of Object.keys(cuts)) if (!(cuts[id] > 0)) delete cuts[id];
+  return cuts;
+}
+/** The US-CC01 least-cost sequence as a starting plan: the cuts at the least-cost step of the full crash run. Null when the run is unpriced. */
+export function leastCostCuts(model) {
+  const st = model.run(model.start()), lc = model.leastCost(st.log);
+  return lc ? { step: lc.step, cuts: cutsAtStep(st.log, lc.step) } : null;
+}
+/** Price of cuts from the crash options of setup: { total (null when one is unpriced), per: { id: { cost, measures[], discrete } } }. A STEP option charges once. */
+export function priceCuts(options, cuts) {
+  const per = {}; let total = 0;
+  for (const [id, d] of Object.entries(cuts || {})) {
+    if (!(d > 0)) continue;
+    let k = d, cost = 0, discrete = false; const measures = [];
+    for (const o of options[id] || []) {
+      if (k <= 0) break;
+      const take = Math.min(k, o.cap); k -= take;
+      cost += o.mode === 'STEP' ? o.total : o.slope * take; discrete = discrete || o.mode === 'STEP'; measures.push(o.measure || o.label);
+    }
+    per[id] = { cost: k > 0 || !measures.length ? null : cost, measures, discrete };
+    total = total == null || per[id].cost == null ? null : total + per[id].cost;
+  }
+  return { total, per };
+}
+/** The crash side-table of setup by activity task_code (library project + task_code; never proj_short_name or task_id):
+ *  { task_code: [{ optionId, measure, label, kind: 'discrete' | 'per-day', daysSaved, cost, risk }] }. */
+export function crashSideTable(inputs) {
+  const t = {};
+  for (const o of (inputs && inputs.crashOptions) || []) (t[o.act] || (t[o.act] = [])).push({ optionId: o.optionId, measure: o.measure || o.label, label: o.label, kind: o.mode === 'STEP' ? 'discrete' : 'per-day', daysSaved: o.daysSaved, cost: o.totalCost, risk: o.risk || null });
+  return t;
+}
 export const planCuts = (rows) => Object.fromEntries(rows.filter(r => r.take > 0).map(r => [r.id, r.take]));
 // Agent proposal edits for a plan (T-51-11): one duration edit per activity that takes a cut; the schedule
 // changes only when the planner accepts the proposal card.
@@ -90,16 +155,20 @@ export function accelSummary({ cal, day0, main, money, normal, now }) {
 /**
  * Patch the TASK durations of an XER text by cuts {activityId: working days}. Not-started work loses the days
  * from both planned and remaining duration, in-progress work from remaining only; completed work is untouched.
- * Every other line is copied byte for byte.
+ * With opts.rev (e.g. 'ACC01') each changed task also gets a task notebook entry: measure, cost, revision, old and new
+ * remaining days (notes = { activityId: { measure, cost } }). No activity, resource or relationship is added.
+ * Every other line is copied byte for byte. → { text, patched, check, log: [{ id, name, oldRem, newRem, measure, cost }] }
  */
-export function patchXER(text, cuts) {
+export function patchXER(text, cuts, { rev = null, notes = {} } = {}) {
   const { project, meta } = xerToProject(text);
   const taskOf = new Map(Object.entries(meta.taskIdMap).map(([t, id]) => [id, t]));
-  const byTask = new Map();
+  const byTask = new Map(), log = [];
   for (const a of project.activities) {
     const c = cuts[a.id]; if (!(c > 0) || a.status === 'Complete') continue;
-    const hpd = (project.calendars[a.cal] && project.calendars[a.cal].hoursPerDay) || 8;
-    byTask.set(String(taskOf.get(a.id)), { hrs: c * hpd, active: a.status === 'Active' });
+    const hpd = (project.calendars[a.cal] && project.calendars[a.cal].hoursPerDay) || 8, note = notes[a.id] || {};
+    const row = { id: a.id, name: a.name, oldRem: remOf(a), newRem: Math.max(0, remOf(a) - c), measure: note.measure ?? null, cost: note.cost ?? null };
+    byTask.set(String(taskOf.get(a.id)), { hrs: c * hpd, active: a.status === 'Active', row, proj: null });
+    log.push(row);
   }
   const lines = String(text).split(/(\r?\n)/); // keep the original line endings
   let table = null, f = null, n = 0;
@@ -107,16 +176,58 @@ export function patchXER(text, cuts) {
     const L = lines[i];
     if (L.startsWith('%T')) { table = L.slice(3).trim(); f = null; continue; }
     if (table !== 'TASK') continue;
-    if (L.startsWith('%F')) { const fs = L.slice(3).split('\t').map(s => s.trim()); f = { id: fs.indexOf('task_id'), tgt: fs.indexOf('target_drtn_hr_cnt'), rem: fs.indexOf('remain_drtn_hr_cnt') }; continue; }
+    if (L.startsWith('%F')) { const fs = L.slice(3).split('\t').map(s => s.trim()); f = { id: fs.indexOf('task_id'), proj: fs.indexOf('proj_id'), tgt: fs.indexOf('target_drtn_hr_cnt'), rem: fs.indexOf('remain_drtn_hr_cnt') }; continue; }
     if (!L.startsWith('%R') || !f) continue;
     const v = L.slice(3).split('\t'), p = byTask.get(v[f.id]); if (!p) continue;
     const cut = (k) => { if (k >= 0 && v[k] !== '') v[k] = String(Math.max(0, +v[k] - p.hrs)); };
     if (!p.active) cut(f.tgt);
     cut(f.rem);
+    p.proj = f.proj >= 0 ? v[f.proj] : ''; p.task = v[f.id];
     lines[i] = '%R\t' + v.join('\t'); n++;
   }
-  const out = lines.join('');
-  return { text: out, patched: n, check: checkPatched(project, xerToProject(out).project, cuts) };
+  let out = lines.join('');
+  if (rev && n) out = addTaskNotes(out, [...byTask.values()].filter(p => p.task != null).map(p => ({ proj: p.proj, task: p.task, text: noteText(rev, p.row) })));
+  return { text: out, patched: n, check: checkPatched(project, xerToProject(out).project, cuts), log };
+}
+
+// Notebook topic and text written for every changed task
+export const ACCEL_MEMO_TYPE = 'SchedMate acceleration';
+const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const noteText = (rev, r) => '<HTML><BODY>' + esc('SchedMate ' + rev + ' | measure: ' + (r.measure || 'duration cut') + ' | cost: ' + (r.cost == null ? 'not priced' : +r.cost.toFixed(2))
+  + ' | remaining duration ' + r.oldRem + ' wd to ' + r.newRem + ' wd') + '</BODY></HTML>';
+
+// Insert %R rows into one XER table (created before %E when missing), keeping every other byte and the file's line endings.
+function addRows(text, name, fields, rows) {
+  const parts = String(text).split(/(\r?\n)/), eol = (parts[1] || '\r\n'), line = (o, fs) => '%R\t' + fs.map(k => String(o[k] ?? '').replace(/[\t\r\n]/g, ' ')).join('\t');
+  let t = -1, last = -1, fs = fields, endAt = -1;
+  for (let i = 0; i < parts.length; i += 2) {
+    const L = parts[i];
+    if (L.startsWith('%T')) { if (t >= 0) break; if (L.slice(3).trim() === name) { t = i; last = i; } }
+    else if (L.startsWith('%E') && t < 0) endAt = i;
+    else if (t >= 0) { if (L.startsWith('%F')) fs = L.slice(3).split('\t').map(s => s.trim()); if (L.startsWith('%F') || L.startsWith('%R')) last = i; }
+  }
+  if (t >= 0) { parts.splice(last + 1, 0, ...rows.flatMap(r => [eol, line(r, fs)])); return parts.join(''); }
+  const add = ['%T\t' + name, eol, '%F\t' + fields.join('\t'), eol, ...rows.flatMap(r => [line(r, fields), eol])];
+  if (endAt >= 0) parts.splice(endAt, 0, ...add); else parts.push(...(parts[parts.length - 1] === '' ? [] : [eol]), ...add);
+  return parts.join('');
+}
+const nextId = (rows, k) => rows.reduce((m, r) => Math.max(m, parseInt(r[k], 10) || 0), 0) + 1;
+function addTaskNotes(text, items) {
+  const px = parseXER(text), mt = px.tables.MEMOTYPE, tm = px.tables.TASKMEMO;
+  const hit = mt && mt.rows.find(r => r.memo_type === ACCEL_MEMO_TYPE);
+  const typeId = hit ? hit.memo_type_id : String(nextId(mt ? mt.rows : [], 'memo_type_id'));
+  if (!hit) text = addRows(text, 'MEMOTYPE', ['memo_type_id', 'seq_num', 'eps_flag', 'proj_flag', 'wbs_flag', 'task_flag', 'memo_type'],
+    [{ memo_type_id: typeId, seq_num: (mt ? mt.rows.length : 0) + 1, eps_flag: 'N', proj_flag: 'N', wbs_flag: 'N', task_flag: 'Y', memo_type: ACCEL_MEMO_TYPE }]);
+  let id = nextId(tm ? tm.rows : [], 'memo_id');
+  return addRows(text, 'TASKMEMO', ['memo_id', 'proj_id', 'task_id', 'memo_type_id', 'task_memo'],
+    items.map(it => ({ memo_id: id++, proj_id: it.proj, task_id: it.task, memo_type_id: typeId, task_memo: it.text })));
+}
+
+/** Accelerated file name: `<source>_ACC01.xer`; a source already ending _ACCnn gives the next number (…_ACC02.xer). → { name, rev } */
+export function accXerName(source, n) {
+  const base = String(source || 'schedule').replace(/\.xer$/i, ''), m = base.match(/^(.*)_ACC(\d+)$/i);
+  const k = n || (m ? +m[2] + 1 : 1), rev = 'ACC' + String(k).padStart(2, '0');
+  return { name: (m ? m[1] : base) + '_' + rev + '.xer', rev };
 }
 
 // Self-check run before every download: same activities, relationships, lags, WBS, constraints and statuses,
