@@ -27,6 +27,13 @@ const DEMO = {
     ['15/10 10:20', 'Import', 'Quay Wall · 40 · 2 of 2 active', 'refuse'],
   ],
 };
+// T-14-04 mock: the demo account after Pro → Free. Three projects, the newest is beyond the limit and read-only.
+// Shown with ?plan=downgraded (or ctx.planDemo) until T-14-12 wires the real downgrade.
+const DOWNGRADED = {
+  ...DEMO,
+  get caption() { return tr('projects.downgraded_caption'); }, used: 3, free: 0, refused: null,
+  slots: [...DEMO.slots, { name: 'Quay Wall · 40', identity: 'QWL40 · demo-p6-db', current: 'rev 03 · 12/10/2024 08:00', inside: '3 revisions · 1 baseline', size: '40 activities · 8 resources', get note() { return tr('projects.readonly_note'); }, readOnly: true }],
+};
 const ACTION = { import: 'Import', archive: 'Archive', unarchive: 'Un-archive' };
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 
@@ -67,9 +74,19 @@ export default function Limits({ ctx }) {
     download('plan-audit.csv', csv, 'text/csv');
   };
   const left = m.archivesPer - m.archivesUsed;
+  const ro = m.slots.filter(s => s.readOnly);
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 520px', gap: 10, padding: '10px 14px 12px', minHeight: '100%', boxSizing: 'border-box' }} data-testid="limits">
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
+        {ro.length ? (
+          <div role="status" data-testid="readonly-banner" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', border: '1px solid #E8C98A', borderLeft: '3px solid #C98A1B', borderRadius: 8, background: '#FBF3E2', color: '#4A3A1E' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flexGrow: 1 }}>
+              <b style={{ fontSize: 13 }}>{tr('projects.readonly_banner', { limit: m.limit, n: ro.length })}</b>
+              <span style={{ fontSize: 11 }}>{tr('projects.readonly_banner_sub')}</span>
+            </div>
+            <button className="btn primary sm" type="button" onClick={() => openHelp('pricing')}>{tr('projects.upgrade')}</button>
+          </div>
+        ) : null}
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
           <div className="ph"><span className="lbl">{tr('projects.active_projects')}</span><span className="cap"><b style={{ color: m.free ? 'var(--ok-ink)' : '#B4451F' }}>{tr('projects.of_used', { used: m.used, limit: m.unlimited ? '∞' : m.limit })}</b>{' '}{tr(m.unlimited ? 'billing.pro_plan_unlimited' : 'projects.free_plan')}</span><div style={{ flexGrow: 1 }} />
             <div style={{ display: 'flex', gap: 3 }}>{Array.from({ length: m.unlimited ? m.used : m.limit }, (_, i) => <span key={i} style={{ width: 44, height: 8, borderRadius: 2, background: i < m.used ? '#14332C' : '#E0D6C2' }} />)}</div>
@@ -77,7 +94,7 @@ export default function Limits({ ctx }) {
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, padding: '10px 14px 12px' }}>
             {m.slots.map((s, i) => (
-              <div key={s.name + i} className="card" style={{ padding: '10px 12px', background: '#FBF7EE', borderColor: s.open ? '#14332C' : undefined, display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div key={s.name + i} className="card" data-testid={'slot-' + i} data-readonly={s.readOnly ? 'y' : 'n'} style={{ padding: '10px 12px', background: s.readOnly ? '#F3EEE3' : '#FBF7EE', borderColor: s.open ? '#14332C' : undefined, display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className="lbl">{tr('projects.slot', { v0: i + 1 })}</span><div style={{ flexGrow: 1 }} />{s.readOnly ? <Tag kind="warn">{tr('projects.read_only')}</Tag> : <Tag kind="ok">{tr('projects.active')}</Tag>}</div>
                 <div style={{ fontSize: 15, fontWeight: 700 }}>{s.name}</div>
                 <div style={{ display: 'grid', gridTemplateColumns: '96px 1fr', rowGap: 2, fontSize: 11 }}>
@@ -87,6 +104,7 @@ export default function Limits({ ctx }) {
                   <span className="lbl">{tr('projects.size')}</span><span>{s.size}</span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, paddingTop: 4, borderTop: '1px solid #EAE0CC' }}><span className="cap">{s.note}</span><div style={{ flexGrow: 1 }} />
+                  {s.readOnly ? ['import_revision', 'edit_schedule'].map(k => <button key={k} className="btn ghost sm" type="button" disabled aria-disabled="true" title={tr('projects.readonly_why')} data-testid={'ro-' + k} style={{ opacity: 0.45, cursor: 'not-allowed' }}>{tr('projects.' + k)}</button>) : null}
                   <button className="btn sm" type="button" onClick={archive(s)}>{tr('projects.archive')}</button></div>
               </div>
             ))}
@@ -164,5 +182,6 @@ export default function Limits({ ctx }) {
     </div>
   );
 }
-const modelOf = (ctx) => (!ctx.isDemo && ctx.store ? realModel(ctx.store) : DEMO);
+const demoVariant = (ctx) => ctx.planDemo || (typeof location !== 'undefined' && /[?&]plan=downgraded\b/.test(location.search) ? 'downgraded' : null);
+const modelOf = (ctx) => (!ctx.isDemo && ctx.store ? realModel(ctx.store) : demoVariant(ctx) === 'downgraded' ? DOWNGRADED : DEMO);
 Limits.caption = (ctx) => <span className="mono" style={{ fontSize: 10.5, color: '#5C6B60' }}>{modelOf(ctx).caption}</span>;
