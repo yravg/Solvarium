@@ -2,6 +2,7 @@
 // before/after values, read from the append-only log in projects/auditLog.js. Read-only: no edit or delete.
 import React from 'react';
 import { createAuditLog, auditCsv } from '../projects/auditLog.js';
+import { policyOf, isPast } from '../analysis/retention.js';
 import { tr } from '../i18n/index.js';
 
 const mono = "'JetBrains Mono', ui-monospace, monospace";
@@ -11,6 +12,8 @@ const td = { padding: '6px 8px', borderBottom: '1px solid #F0E8D8', verticalAlig
 
 export default function AuditLogView({ project, onClose, log }) {
   const rows = (log || createAuditLog()).list(project).slice().reverse();
+  const pol = policyOf(project || null), now = Date.now();
+  const polText = pol.forever ? tr('retention.kept_forever') : tr('retention.n_years', { n: pol.years });
   const download = () => {
     const url = URL.createObjectURL(new Blob([auditCsv(rows.slice().reverse())], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a');
@@ -22,6 +25,7 @@ export default function AuditLogView({ project, onClose, log }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderBottom: '1px solid #EAE0CC', flex: 'none' }}>
         <span style={{ fontSize: 15, fontWeight: 700, color: '#16261F' }}>{tr('audit.title')}</span>
         <span style={{ fontSize: 11, color: '#5C6B60' }}>{tr('audit.subtitle', { project: project || '—' })}</span>
+        <span data-testid="audit-retention" style={{ fontSize: 11, color: '#5C6B60' }}>{tr('retention.policy_line', { policy: polText })}</span>
         <div style={{ flex: 1 }} />
         <button type="button" style={btn} onClick={download} disabled={!rows.length} data-testid="audit-csv">{tr('audit.download_csv')}</button>
         <button type="button" style={btn} onClick={onClose} data-testid="audit-close">{tr('audit.close')}</button>
@@ -31,7 +35,7 @@ export default function AuditLogView({ project, onClose, log }) {
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead><tr>
               <th style={th}>{tr('audit.col_time')}</th><th style={th}>{tr('audit.col_user')}</th>
-              <th style={th}>{tr('audit.col_proposal')}</th><th style={th}>{tr('audit.col_finish')}</th><th style={th}>{tr('audit.col_changes')}</th>
+              <th style={th}>{tr('audit.col_proposal')}</th><th style={th}>{tr('audit.col_finish')}</th><th style={th}>{tr('audit.col_changes')}</th><th style={th}>{tr('retention.col')}</th>
             </tr></thead>
             <tbody>
               {rows.map(r => (
@@ -43,6 +47,7 @@ export default function AuditLogView({ project, onClose, log }) {
                   <td style={{ ...td, fontFamily: mono, fontSize: 11 }}>
                     {(r.changes || []).map((c, i) => <div key={i}>{c.id} · {c.field}: {c.before} → {c.after}</div>)}
                   </td>
+                  <td style={{ ...td, fontFamily: mono, fontSize: 11, color: isPast(r.at, policyOf(r.project || null), now) ? '#9A6C12' : '#5C6B60' }} data-testid="audit-retention-flag">{isPast(r.at, policyOf(r.project || null), now) ? tr('retention.tag_past') : tr('retention.tag_kept')}</td>
                 </tr>
               ))}
             </tbody>

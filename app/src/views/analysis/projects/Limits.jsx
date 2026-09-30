@@ -5,6 +5,7 @@ import { latestCutoff } from '../../../projects/store.js';
 import { tr } from '../../../i18n/index.js';
 import { isUnlimited } from '../../../billing/plans.js';
 import { openHelp } from '../../../help/open.js';
+import Retention from './Retention.jsx';
 
 // Projects · Plan & limits (Limits.dc.html, F46). Demo account from the artboard; the real store otherwise.
 const DEMO = {
@@ -156,6 +157,8 @@ export default function Limits({ ctx }) {
             ].map((t, i) => <div key={i} style={{ display: 'grid', gridTemplateColumns: '14px 1fr', gap: '0 8px', padding: '3px 0' }}><b className="mono" style={{ color: 'var(--muted)' }}>{i + 1}</b><span>{t}</span></div>)}
           </div>
         </div>
+
+        <Retention ctx={ctx} rows={real ? ctx.store.api.audit() : []} />
 
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', flexGrow: 1, minHeight: 0 }}>
           <div className="ph"><span className="lbl">{tr('projects.decision_audit')}</span><div style={{ flexGrow: 1 }} /><button className="btn ghost sm" type="button" onClick={exportAudit}>{tr('projects.export')}</button></div>
