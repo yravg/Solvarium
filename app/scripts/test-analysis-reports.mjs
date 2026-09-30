@@ -10,6 +10,9 @@ import { runHealth } from '../src/agent/dcma.js';
 import { readFileSync } from 'node:fs';
 import { VERSION, stamp, facts, traced, narrative, trace, execHtml, dcmaMd, workbook, simFacts, riskHtml, crashLeastCost } from '../src/analysis/reports/pack.js';
 import { unzipSync, strFromU8 } from 'fflate';
+import { policyOf, setPolicy, expiresAt, isPast, retentionSummary, policyText, DEFAULT_YEARS } from '../src/analysis/retention.js';
+import { createAuditLog } from '../src/projects/auditLog.js';
+import * as retention from '../src/analysis/retention.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -158,6 +161,29 @@ const slopes = cp0.activities.filter(a => a.dur > 2).map((a, i) => ({ id: a.id, 
 const cr = crashLeastCost(E, cp0, slopes, 4);
 ok(cr.ok && cr.after < cr.before && cr.steps.length <= 4 && cr.cuts.reduce((s, c) => s + c.wd, 0) === cr.steps.length, 'crash shortens the finish in least-cost steps (' + cr.before + ' to ' + cr.after + ', cost ' + cr.cost + ')');
 ok(E.solveCPM(cp0).makespan === b0.makespan, 'crash proposal leaves the project unchanged');
+console.log('F46 audit retention');
+{
+  const st = mem(), log = createAuditLog({ storage: st, clock: () => T(2026, 9, 30) });
+  const old = log.append({ user: 'a', project: 'P1', text: 'old proposal', at: T(2017, 1, 10) }), young = log.append({ user: 'a', project: 'P2', text: 'new proposal' });
+  ok(DEFAULT_YEARS === 7 && policyOf(null, st).years === 7 && policyOf(null, st).forever === false && policyOf(null, st).scope === 'default', 'default retention is 7 years');
+  const r = setPolicy({ years: 10, forever: false }, { st, log, role: 'owner', user: 'admin' });
+  ok(r.ok && policyOf('P1', st).years === 10 && policyOf('P1', st).scope === 'workspace', 'workspace period saved');
+  const rows = log.list();
+  ok(rows.length === 3 && rows[2].action === 'retention' && rows[2].text === 'retention set to 10 years' && rows[2].before === '7 years' && rows[2].after === '10 years' && rows[2].user === 'admin', 'change audited with old and new period');
+  ok(setPolicy({ years: 3, forever: false }, { st, log, role: 'viewer' }).code === 'role' && setPolicy({ years: 3, forever: false }, { st, log, role: 'editor' }).code === 'role' && policyOf('P1', st).years === 10 && log.list().length === 3, 'only an owner changes it; nothing saved or logged otherwise');
+  ok(['0', '100', 'x'].every(y => setPolicy({ years: y, forever: false }, { st, log }).code === 'years') && policyOf(null, st).years === 10, 'years outside 1-99 refused');
+  setPolicy({ years: 5, forever: false }, { st, log, scope: 'P1' });
+  ok(policyOf('P1', st).years === 5 && policyOf('P1', st).scope === 'project' && policyOf('P2', st).years === 10, 'project override applies to its project only');
+  const p7 = { years: 7, forever: false }, now = T(2026, 9, 30);
+  ok(isPast(T(2019, 9, 29), p7, now) && !isPast(T(2019, 10, 1), p7, now) && expiresAt(T(2019, 10, 1), p7) === T(2026, 10, 1), 'entry is past retention 7 years after its own date');
+  ok(expiresAt(T(2001, 1, 1), { years: 7, forever: true }) === null && !isPast(T(2001, 1, 1), { years: 7, forever: true }, now), 'keep forever: never flagged');
+  const S = retentionSummary([{ at: T(2017, 1, 10) }, { at: T(2024, 7, 15) }, { at: new Date(T(2025, 1, 1)).toISOString() }], () => p7, now);
+  ok(S.entries === 3 && S.past === 1 && S.oldest === T(2017, 1, 10) && S.firstFlag === expiresAt(T(2017, 1, 10), p7), 'summary: entries, oldest, past retention, first flag date');
+  ok(retentionSummary([], () => p7).oldest === null && retentionSummary([{ at: T(2001, 1, 1) }], () => ({ years: 7, forever: true })).firstFlag === null, 'empty and forever summaries');
+  ok(log.list().length === 4 && log.list('P1')[0].seq === old.seq && !Object.keys(retention).some(k => /purge|delete|remove|prune/i.test(k)), 'nothing is purged: flagged rows stay in the log and the module has no delete');
+  ok(policyText({ years: 1, forever: false }) === '1 year' && policyText({ years: 7, forever: true }) === 'kept forever' && young.seq === 2, 'policy text');
+}
+
 console.log('screens render (real project)');
 {
   const { build } = await import('esbuild');
@@ -168,10 +194,17 @@ console.log('screens render (real project)');
   const here = dirname(fileURLToPath(import.meta.url));
   const tmp = mkdtempSync(join(here, '../node_modules/.an-reports-'));
   const src = (f) => JSON.stringify(join(here, '../src/views/analysis/', f).split(String.fromCharCode(92)).join('/'));
-  writeFileSync(join(tmp, 'entry.jsx'), `export { default as Reports } from ${src('reports/Reports.jsx')};\nexport { default as Trace } from ${src('reports/Trace.jsx')};\nexport { default as Agent } from ${src('reports/Agent.jsx')};\nexport { default as Portfolio } from ${src('projects/Portfolio.jsx')};\nexport { default as Limits } from ${src('projects/Limits.jsx')};\nexport { renderToString } from 'react-dom/server';\nexport { createElement } from 'react';`);
+  writeFileSync(join(tmp, 'entry.jsx'), `export { default as Reports } from ${src('reports/Reports.jsx')};\nexport { default as Trace } from ${src('reports/Trace.jsx')};\nexport { default as Agent } from ${src('reports/Agent.jsx')};\nexport { default as Portfolio } from ${src('projects/Portfolio.jsx')};\nexport { default as Limits } from ${src('projects/Limits.jsx')};\nexport { default as AuditLogView } from ${JSON.stringify(join(here, '../src/views/AuditLogView.jsx').split(String.fromCharCode(92)).join('/'))};\nexport { renderToString } from 'react-dom/server';\nexport { createElement } from 'react';`);
   await build({ entryPoints: [join(tmp, 'entry.jsx')], bundle: true, format: 'esm', platform: 'node', outfile: join(tmp, 'b.mjs'), jsx: 'automatic', loader: { '.js': 'jsx' }, external: ['react', 'react/*', 'react-dom', 'react-dom/*', 'fflate'], logLevel: 'error' });
   const M = await import(pathToFileURL(join(tmp, 'b.mjs')).href);
   rmSync(tmp, { recursive: true, force: true });
+  {
+    const alog = createAuditLog({ storage: mem(), clock: () => T(2017, 1, 10) });
+    alog.append({ user: 'a', project: 'P1', text: 'ancient', before: '1', after: '2' });
+    alog.append({ user: 'a', project: 'P1', text: 'recent', before: '1', after: '2', at: Date.now() });
+    const av = M.renderToString(M.createElement(M.AuditLogView, { project: 'P1', onClose: () => {}, log: alog }));
+    ok(/data-testid="audit-retention"/.test(av) && /Retention: 7 years/.test(av) && /past retention/.test(av) && /kept</.test(av), 'audit log view states the retention period and flags rows past it');
+  }
   const rows = await store2.projects();
   for (const demo of [true, false]) {
     const ctx = makeAnalysisContext({ tab: 'reports', subState: {}, go: () => {}, v: {}, E, project: demo ? null : p2, cpm: null, startDate: '2024-07-01', datasetKey: demo ? 'construction' : 'mine', realMeta: { name: 'Riv', rev: 'Update 2', dataDate: '15/10/2024', source: 'test' }, an: {}, setAn: () => {}, toast: () => {}, store: { api: store2, rows, open: () => {}, reload: () => {}, openId: pr.id } });
@@ -185,6 +218,7 @@ console.log('screens render (real project)');
         const lb = M.renderToString(M.createElement(M.Reports, { ctx: { ...ctx, an: { reports: { pack: 'schedule' } } } }));
         ok(/data-testid="layout-box"/.test(lb) && /data-testid="layout-col-tf"/.test(lb) && !/data-testid="layout-box"/.test(html), `${demo ? 'demo' : 'real'} Reports shows the layout box for the schedule report only`);
       }
+      if (k === 'Limits') ok(/data-testid="retention"/.test(html) && /data-testid="retention-never-purge"[^>]*disabled/.test(html) && /Never purge automatically/.test(html) && /Save retention/.test(html) && /First flag date/.test(html), `${demo ? 'demo' : 'real'} Limits shows the retention panel with purge locked off`);
       if (!demo && k === 'Reports') ok(/Update 2/.test(html) && /cite/.test(html) && !/Riverside · 30/.test(html), 'real Reports shows the open revision, cited, no demo text');
     }
   }
