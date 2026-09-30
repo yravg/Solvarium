@@ -114,12 +114,34 @@ console.log('T-37-12 contract register import');
   ok(Mo.contractImportPreview(back.contract, rows).counts.same === 2, 'importing the same register again changes nothing');
 }
 
+console.log('LD rates with contract reference');
+{
+  const d = demoInputs(), rows = C.ldRows(d);
+  ok(rows.map(r => r.id).join() === 'M060,M040,M050' && rows[0].whole && rows[0].rate === 12 && rows[1].rate === 3, 'demo: whole works first, then the sectional milestones, EV-03 (time-barred, no date) left out');
+  ok(rows.every(r => r.ref && r.ref.exhibit && r.ref.clause && r.ref.page) && C.ldRefMissing(d).length === 0, 'demo: every sample LD rate carries a sample Exhibit, clause and page');
+  ok(C.ldRefText(rows[0].ref) === 'Exhibit C (sample) · cl. 12.3 · p. 45' && C.ldRefOf(d, 'whole') === C.ldRefText(rows[0].ref) && C.ldRefText({}) === null, 'reference text: exhibit, clause, page; empty reads null');
+  const e = C.setLd(C.emptyInputs(), 'main', { rate: 8 });
+  ok(e.money.ldRate === 8 && C.ldRefMissing(e).join() === 'main', 'a rate without an exhibit is reported as missing its reference');
+  const f = C.setLd(C.setLd(e, 'main', { exhibit: 'Exhibit D', clause: '7.1', page: '12' }), 'M040', { rate: 2, exhibit: 'Exhibit D' });
+  ok(C.ldRefMissing(f).length === 0 && f.money.sectional.M040 === 2 && C.ldRows(f).map(r => r.id).join() === 'main,M040', 'reference and a sectional rate for a milestone not in the contract list can be entered at any time');
+  const g = C.setLd(f, 'main', { exhibit: '', clause: '', page: '' });
+  ok(!g.ldRefs.main && g.ldRefs.M040.exhibit === 'Exhibit D', 'blank fields clear the reference');
+  { const snap = JSON.stringify(e); C.setLd(e, 'main', { rate: 1, exhibit: 'X' }); ok(JSON.stringify(e) === snap, 'setLd never mutates its input'); }
+  const rows2 = C.diffAudit(e, f, 'Contract engineer', '2031-02-01T08:00');
+  ok(rows2.some(r => r.field === 'LD reference main' && r.old === null && /Exhibit D · cl\. 7\.1 · p\. 12/.test(r.new) && r.role === 'Contract engineer') && rows2.some(r => r.field === 'Sectional LD M040'), 'audit rows name the changed reference and rate');
+  ok(C.diffAudit(f, C.setLd(f, 'M040', { page: '99' }), 'Planner', 'w')[0].text.includes('p. 99'), 'editing only the page writes an audit row');
+  const cm = C.setLd({ ...C.emptyInputs(), contract: [{ id: 'M090', name: 'Handover', main: true, contractDate: '2025-01-01', ldDate: '2025-01-01' }, { id: 'M080', name: 'Phase 1', contractDate: '2024-12-01', ldDate: '2024-12-01' }] }, 'M090', { rate: 5, exhibit: 'Exhibit A' });
+  ok(C.ldRows(cm).map(r => r.id).join() === 'M090,M080' && cm.money.ldRate === 5 && C.ldRefOf(cm, 'whole') === 'Exhibit A', 'the whole-works row is the main contract milestone');
+  const sv = Mo.saveSetup(at('Update 2'), f, { role: 'Planner', when: '2031-02-02T08:00' });
+  ok(Mo.inputsFor(at('Update 2')).ldRefs.main.exhibit === 'Exhibit D' && sv.audit.some(r => r.field === 'LD reference main'), 'references save into the version and read back with their audit rows');
+}
+
 // ------------------------------------------------------------------ T-37-11: missing-input links land on their field
 {
   const rf = (await import('fs')).readFileSync, src = rf(new URL('../src/views/analysis/timecost/SetupMoney.jsx', import.meta.url), 'utf8');
   const views = ['timecost/Crash.jsx', 'timecost/Acceleration.jsx', 'risk/Exposure.jsx', 'risk/CostRisk.jsx', 'risk/Weather.jsx']
     .map(f => rf(new URL('../src/views/analysis/' + f, import.meta.url), 'utf8')).join('\n');
-  const money = [...src.matchAll(/\['([\w:]+)', '[^']+', '[^']+'\]/g)].map(m => m[1]);
+  const money = [...src.matchAll(/\['([\w:]+)', '[^']+', '[^']+'\]/g)].map(m => m[1]).concat(['ldRate', 'ld']); // the LD table owns ldRate, sec:<id> and the panel id
   const targets = [...views.matchAll(/field="([\w:]+)"/g)].map(m => m[1]).concat(['costs', 'crashLimitPct']);
   const missing = [...new Set(targets)].filter(f => !src.includes('id="tc-f-' + f + '"') && !money.includes(f));
   ok(missing.length === 0, 'every "set in project setup" link has a field to land on' + (missing.length ? ': missing ' + missing.join(', ') : ''));
@@ -160,6 +182,11 @@ console.log('T-37-05 setup screen');
   const b = html(real('Setup-bad'));
   ok(b.includes('LD rate · per day must be zero or more.') && b.includes('must be between 0 and 100 %.'), 'invalid values show a red message under the field');
   ok(/id="tc-f-ldRate" style="[^"]*border-color:#B3261E/.test(b), 'the invalid field is outlined red');
+  const ldm = C.setLd(C.setLd(withMoney({ ldRate: 9 }), 'main', { exhibit: 'Exhibit Q', clause: '4.2', page: '31' }), 'M070', { rate: 2 });
+  M.costs.saveInputs('Setup-ld', 'U1', ldm, { when: '2030-01-01T08:00' });
+  const l = html(real('Setup-ld'));
+  ok(l.includes('data-testid="tc-ld-rates"') && l.includes('value="Exhibit Q"') && l.includes('value="4.2"') && l.includes('value="31"'), 'LD table shows the entered rate with its exhibit, clause and page');
+  ok(/data-testid="tc-ld-ref-missing"[^>]*>.*?1 LD rate\(s\) have no contract reference/.test(l) && l.includes('id="tc-f-sec:M070"'), 'a sectional rate without a reference is flagged, its row is editable');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');

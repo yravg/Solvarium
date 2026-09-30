@@ -53,9 +53,12 @@ export function demoInputs() {
     acc += c;
     activities[a.id] = { td: +(c * 0.65).toFixed(2), fixed: +(c * 0.35).toFixed(2), sources: ['demo'], slope: SLOPE[a.id] ?? null };
   });
+  const whole = RIVERSIDE.ldRates.find(r => r.whole), sectional = {}, ldRefs = {};
+  for (const r of RIVERSIDE.ldRates) { if (!r.whole) sectional[r.id] = r.rate; ldRefs[r.id] = { exhibit: r.exhibit, clause: r.clause, page: r.page }; }
   return {
     demo: true,
-    money: { ldRate: 12.0, ldCap: 150.0, sectional: { M040: 3.0, M050: 5.0 }, vesselDayRate: 8.0, indirectRateWeek: 18.0, weatherAllowance: '5 wd · Oct–Dec', tdShare: 0.65 },
+    money: { ldRate: whole.rate, ldCap: whole.cap, sectional, vesselDayRate: 8.0, indirectRateWeek: 18.0, weatherAllowance: '5 wd · Oct–Dec', tdShare: 0.65 },
+    ldRefs,
     indirectEndMilestone: 'A1300',
     crashLimitPct: 20,
     contract: [

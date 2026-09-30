@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { solveCPM, wdBetween } from '../../../engine/engine.js';
 import { demoInputs } from '../../../analysis/timecost/demo.js';
-import { emptyInputs, readTemplate, applyTemplate, priceProject, templateSheets, validateSetup, setupCompleteness, SETUP_SCHEMA } from '../../../analysis/timecost/costs.js';
+import { emptyInputs, readTemplate, applyTemplate, priceProject, templateSheets, validateSetup, setupCompleteness, SETUP_SCHEMA, ldRows, setLd, ldRefMissing } from '../../../analysis/timecost/costs.js';
 import { writeXlsx, download } from '../../../analysis/forensics/xlsx.js';
 import { baseOf, inputsFor, saveSetup, markSetupReviewed, idxDate, dateIdx, isoDate, contractRowsFromRegister, contractImportPreview } from '../../../analysis/timecost/model.js';
 import { loadRegister } from '../../../analysis/forensics/eot.js';
@@ -36,14 +36,14 @@ export function revealField(field, doc = typeof document !== 'undefined' ? docum
 }
 
 const MONEY = [
-  ['ldRate', 'LD rate · per day', 'LD rate'], ['ldCap', 'LD cap · total', 'LD cap'],
-  ['sec:M040', 'Sectional LD · M040 per day', 'sectional LD M040'], ['sec:M050', 'Sectional LD · M050 per day', 'sectional LD M050'],
+  ['ldCap', 'LD cap · total', 'LD cap'],
   ['vesselDayRate', 'Vessel day rate', 'vessel day rate'], ['indirectRateWeek', 'Indirect rate · per week', 'indirect rate'],
   ['weatherAllowance', 'Weather allowance', 'weather allowance'],
 ];
 const numOrNull = (s) => (s === '' || s == null || !isFinite(+s) ? null : +s);
 const ROW = 'minmax(0, 1fr) 130px 72px';
 const CROW = '50px minmax(0, 1fr) 118px 110px 118px 200px';
+const LROW = '50px minmax(0, 1fr) 96px 132px 70px 56px 82px';
 const SROW = '50px minmax(0, 1fr) 60px 70px 96px 118px';
 const inp = { width: '100%', height: 20, boxSizing: 'border-box', border: '1px solid var(--line)', borderRadius: 4, background: 'var(--card)', color: 'var(--text)', font: '10.5px var(--font-mono)', padding: '0 6px' };
 
@@ -56,6 +56,7 @@ export default function SetupMoney({ ctx, left = null }) {
   const [note, setNote] = useState(null);
   const [dirty, setDirty] = useState(false);
   const [preview, setPreview] = useState(null); // T-37-09: register import waiting for Apply
+  const [newLd, setNewLd] = useState('');
   const loaded = useRef(key);
   useEffect(() => { if (loaded.current !== key) { loaded.current = key; setDraft(inputsFor(base)); setDirty(false); } }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   const focus = ctx.an.timecost && ctx.an.timecost.focus;
@@ -69,6 +70,8 @@ export default function SetupMoney({ ctx, left = null }) {
   const price = useMemo(() => (cpm.ok ? priceProject(base.project, cpm, draft, null) : null), [base.project, cpm, draft]);
   const edit = (fn) => { setDraft(d => fn(structuredClone(d))); setDirty(true); };
   const demoVals = draft.demo;
+  const ld = ldRows(draft), noRef = ldRefMissing(draft);
+  const editLd = (key, patch) => edit(d => ({ ...setLd(d, key, patch), demo: false }));
   const tagCell = (v) => <span><span className="cite">{demoVals ? tr('timecost.demo_value') : v == null ? 'empty' : 'entered'}</span></span>;
 
   const getMoney = (f) => (f.startsWith('sec:') ? draft.money.sectional?.[f.slice(4)] : draft.money[f]);
@@ -176,6 +179,30 @@ export default function SetupMoney({ ctx, left = null }) {
         ))}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 14px 8px', borderTop: '1px solid #EAE0CC', background: '#F6F0E2', fontSize: 11, color: '#5C6B60' }}>
           {foot || <span>{tr('timecost.no_main_milestone_linked_to_an_activity')}</span>}<div style={{ flexGrow: 1 }} /><span className="cap">{tr('timecost.risk_time_cost_and_forensics_read_these')}</span>
+        </div>
+      </div>
+
+      <div className="panel" id="tc-f-ld" tabIndex={-1} style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', flex: 'none' }} data-testid="tc-ld-rates">
+        <div className="ph"><span className="lbl">{tr('timecost.ld_rates_title')}</span><span className="cap">{tr('timecost.ld_rates_cap')}</span><div style={{ flexGrow: 1 }} />
+          {noRef.length > 0 && <span className="tag warn" data-testid="tc-ld-ref-missing"><span className="dot" />{tr('timecost.ld_ref_missing', { n: noRef.length })}</span>}</div>
+        <div className="tr h" style={{ gridTemplateColumns: LROW }}><span>ID</span><span>{tr('timecost.milestone')}</span><span>{tr('timecost.ld_col_rate')}</span><span>{tr('timecost.ld_col_exhibit')}</span><span>{tr('timecost.ld_col_clause')}</span><span>{tr('timecost.ld_col_page')}</span><span>{tr('timecost.tag')}</span></div>
+        {ld.map(r => {
+          const bk = r.whole ? 'money.ldRate' : 'sec:' + r.id, fid = r.whole ? 'ldRate' : 'sec:' + r.id, ref = r.ref || {};
+          const cell = (f) => <input style={inp} aria-label={tr('timecost.ld_col_' + f) + ' ' + r.id} data-testid={'tc-ld-' + f + '-' + r.id} value={ref[f] ?? ''} onChange={e => editLd(r.key, { [f]: e.target.value })} />;
+          return (
+            <React.Fragment key={r.key}>
+              <div className="tr" style={{ gridTemplateColumns: LROW, borderBottom: bad[bk] ? 0 : undefined }}>
+                <span className="m">{r.id}</span><span>{r.name || (r.whole ? tr('timecost.ld_whole_works') : tr('timecost.ld_sectional'))}{r.name && <span className="cap"> · {r.whole ? tr('timecost.ld_whole_works') : tr('timecost.ld_sectional')}</span>}</span>
+                <span><input id={'tc-f-' + fid} style={bad[bk] ? { ...inp, borderColor: '#B3261E' } : inp} type="number" step="0.1" min="0" placeholder={'‹' + tr('timecost.ld_col_rate') + '›'} aria-label={tr('timecost.ld_col_rate') + ' ' + r.id} data-testid={'tc-ld-rate-' + r.id} value={r.rate ?? ''} onChange={e => editLd(r.key, { rate: numOrNull(e.target.value) })} /></span>
+                <span>{cell('exhibit')}</span><span>{cell('clause')}</span><span>{cell('page')}</span>
+                <span><span className={'cite'} data-testid={'tc-ld-tag-' + r.id} style={r.rate != null && !(ref.exhibit || '').trim() ? { color: '#B4451F' } : null}>{demoVals ? tr('timecost.demo_value') : r.rate == null ? 'empty' : (ref.exhibit || '').trim() ? tr('timecost.ld_referenced') : tr('timecost.ld_no_ref')}</span></span>
+              </div>
+              {errRow(bk, r.whole ? tr('timecost.ld_col_rate') : tr('timecost.ld_col_rate') + ' ' + r.id)}
+            </React.Fragment>);
+        })}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 14px 8px', borderTop: '1px solid #EAE0CC' }}>
+          <input style={{ ...inp, width: 110 }} aria-label={tr('timecost.ld_add_id')} placeholder={tr('timecost.ld_add_id')} value={newLd} onChange={e => setNewLd(e.target.value)} data-testid="tc-ld-add-id" />
+          <button className="btn sm" type="button" disabled={!newLd.trim() || ld.some(r => r.id === newLd.trim())} data-testid="tc-ld-add" onClick={() => { editLd(newLd.trim(), { rate: null }); setNewLd(''); }}>{tr('timecost.ld_add')}</button>
         </div>
       </div>
 

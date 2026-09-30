@@ -234,7 +234,7 @@ ok(h.includes('DEMO PROJECT') && h.includes('B · Contract dates') && h.includes
 ok(h.includes('06/12/2024 17:00') && h.includes('1 wd past') && h.includes('time-barred'), 'M060 forecast 06/12/2024 17:00 · 1 wd past the LD date · EV-03 time-barred');
 ok(!h.includes('analysis-preview'), 'no preview tag on the setup section');
 const hr = html(M.SetupMoney, M.makeAnalysisContext({ tab: 'projects', subState: { projects: 'setup' }, go: () => {}, project: P, cpm, startDate: DEMO.day0, datasetKey: 'custom', realMeta: { name: 'Real-1', rev: 'U1' }, an: {}, setAn: () => {} }));
-ok(hr.includes('PROJECT SETUP') && hr.includes('no cost') && hr.includes('‹LD rate›'), 'real project starts empty: placeholders and "no cost"');
+ok(hr.includes('PROJECT SETUP') && hr.includes('no cost') && hr.includes('‹LD rate · per day›'), 'real project starts empty: placeholders and "no cost"');
 
 
 console.log('F21 screen');
@@ -246,6 +246,11 @@ console.log('F21 screen');
   ok(hc.includes('placeholder rate') && hc.includes('Projected from step 0'), 'demo shows the placeholder-rate tag and projected steps');
   ok(C.ldAvoided({ ldRate: 12, ldCap: 150 }, 30, 39, 33) === 72 && C.ldAvoided({ ldRate: 12, ldCap: 60 }, 30, 39, 33) === 24 && C.ldAvoided({ ldRate: null }, 30, 39, 33) === null && C.ldAvoided({ ldRate: 12 }, null, 39, 33) === null, 'LD avoided = LD at normal finish minus LD at the crashed finish, capped; null without rate or LD date');
   ok(hc.includes('data-testid="tc-ld-avoided"') && hc.includes('net of LD avoided'), 'time-cost curve overlays the total net of LD avoided');
+  ok(hc.includes('data-testid="tc-ld-basis"') && hc.includes('Exhibit C (sample)') && hc.includes('cl. 12.3'), 'time-cost curve names the LD contract reference');
+  { const dc = C.delayCost({ ldRate: 12, ldCap: 60 }, 30, [{ step: 0, wd: 39 }, { step: 1, wd: 33, added: 5 }, { step: 2, wd: 28 }]);
+    ok(dc.capDays === 5 && dc.rows[0].late === 9 && dc.rows[0].ld === 60 && dc.rows[1].ld === 36 && dc.rows[2].late === -2 && dc.rows[2].ld === 0 && dc.rows[1].added === 5 && C.delayCost({ ldRate: 12 }, null, []) === null && C.delayCost(null, 30, [{ step: 0, wd: 39 }]).rate === null, 'delayCost: LD owed per step, capped, none before the LD date, null without a date'); }
+  { const hd = html(M.TC.crash, ctx('timecost', 'crash'));
+    ok(!hd.startsWith('THROW') && hd.includes('data-testid="tc-view-delay"') && hd.includes('data-testid="tc-view-curve"'), 'view toggle between the time-cost curve and delay-vs-cost'); }
   { const svg = hc.slice(hc.indexOf('data-testid="tc-curve"')), tips = [...svg.slice(0, svg.indexOf('</svg>')).matchAll(/<title>([^<]*)<\/title>/g)].map(x => x[1]);
     ok(tips.length >= 4 && tips.some(t => t.startsWith('Least cost · step')) && tips.some(t => t.startsWith('Current · step')) && tips.every(t => / wd · /.test(t) || /date/.test(t)), 'curve points carry hover tooltips: role, step, finish, cost (' + tips.length + ')');
     ok(tips.some(t => /^LD date \d{4}-\d{2}-\d{2} \(register\)/.test(t)), 'the LD line has its own tooltip'); }
