@@ -659,6 +659,24 @@ if (sec('F33 benchmark', 'benchmark')) {
 }
 
 if (sec('shipped datasets (Riverside Depot, j301_1, j1201_1, j12051_2)', 'guards', 'metrics')) {
+  {
+    const { openOrgLibrary } = await import('../src/analysis/quality/benchmarkSync.js');
+    const calls = [], org = { data: null };
+    const jr = (status, body) => ({ ok: status < 400, status, json: async () => body });
+    const fake = (signedIn) => async (u, init = {}) => {
+      calls.push((init.method || 'GET') + ' ' + u);
+      if (u === '/api/auth/me') return signedIn ? jr(200, { user: { id: 'u1' }, orgs: [{ id: 7, name: 'A' }, { id: 8, name: 'B' }] }) : jr(401, { error: 'no' });
+      if (init.method === 'PUT') { org.data = JSON.parse(init.body).data; return jr(200, {}); }
+      return org.data ? jr(200, { data: org.data }) : jr(404, {});
+    };
+    const local = { getItem: k => (k === 'airl.org.v1' ? '8' : null) };
+    ok(await openOrgLibrary(local, { fetchImpl: fake(false) }) === null && await openOrgLibrary(local, { embed: true, fetchImpl: fake(true) }) === null, 'benchmark sync: signed out or single-file build stays in the browser');
+    const o = await openOrgLibrary(local, { fetchImpl: fake(true) });
+    ok(o && o.org === 8 && o.entries === null && calls.includes('GET /api/orgs/8/records/benchmark/library'), 'benchmark sync: signed in uses the chosen organisation; none stored yet reads as null');
+    ok(await o.push([e]) && org.data.format === 'schedmate.benchmark.v1' && (await openOrgLibrary(local, { fetchImpl: fake(true) })).entries.length === 1, 'benchmark sync: push stores the library, the next open reads it back');
+    ok(await openOrgLibrary(local, { fetchImpl: async u => { if (u === '/api/auth/me') return jr(200, { user: {}, orgs: [{ id: 8 }] }); throw new Error('offline'); } }) === null
+      && !(await (await openOrgLibrary(local, { fetchImpl: async (u, i = {}) => (u === '/api/auth/me' ? jr(200, { user: {}, orgs: [{ id: 8 }] }) : i.method === 'PUT' ? jr(403, {}) : jr(404, {})) })).push([e])), 'benchmark sync: an API failure falls back to the browser; a refused write reports false');
+  }
   const sm = readFileSync(join(here, '../public/uploads/j12051_2.sm'), 'utf8');
   const ds = { 'Riverside Depot': buildConstruction(), j301_1: E.buildJ30(), j1201_1: E.buildJ120(), j12051_2: E.buildFromSMText(sm, 'j12051_2.sm') };
   for (const [k, p] of Object.entries(ds)) {
