@@ -4,7 +4,7 @@ import { solveCPM } from '../../engine/engine.js';
 import { DEMO, demoInputs, isoToUtc } from './demo.js';
 import { loadInputs, saveInputs, emptyInputs, priceProject } from './costs.js';
 import { createStore } from '../../projects/store.js';
-import { contractSelector, ldDate, withNoticeDefault } from '../forensics/eot.js';
+import { contractSelector, ldDate, calOf, withNoticeDefault } from '../forensics/eot.js';
 import { optionsFor } from './crash.js';
 
 const DAY = 86400000;
@@ -144,7 +144,7 @@ export const logRows = (log, nApplied, fin, head, lab = { applied: 'applied', pr
 export function contractRowsFromRegister(reg, finishId) {
   const gov = contractSelector(reg, finishId).milestone;
   return ((withNoticeDefault(reg) || {}).milestones || []).filter(m => m.id).map(m => { // register notice limit applies
-    const l = ldDate(m), row = { id: m.id, name: m.name || '', contractDate: m.contract || null, eotWd: l.awarded, ldDate: l.iso, note: m.ld || '' };
+    const l = ldDate(m, calOf(reg)), row = { id: m.id, name: m.name || '', contractDate: m.contract || null, eotWd: l.awarded, ldDate: l.iso, note: m.ld || '' };
     if (m.act) row.act = m.act;
     if (gov && gov.id === m.id) row.main = true;
     return row;

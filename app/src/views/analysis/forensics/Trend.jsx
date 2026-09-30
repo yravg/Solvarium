@@ -125,7 +125,7 @@ export default function Trend({ ctx }) {
   const t = useMemo(() => {
     if (ctx.isDemo) return TREND;
     if (!revs.length) return null;
-    const c = contractSelector(loadRegister(key), finishActivity(revs[revs.length - 1]));
+    const c = contractSelector(loadRegister(key, ctx.project, ctx.startDate), finishActivity(revs[revs.length - 1]));
     // no contract date → CPLI and TF are not computed (never against an assumed date)
     try { const t = trendSeries(revs, c.cpliDate); return c.cpliDate ? t : { ...t, contract: null, points: t.points.map(p => ({ ...p, cpli: null, tf: null })) }; } catch { return null; }
   }, [ctx.isDemo, revs, key]);

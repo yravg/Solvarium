@@ -35,6 +35,26 @@ console.log('store round trips');
   globalThis.localStorage = saved;
 }
 
+console.log('contract calendar');
+{
+  const wk5 = [true, true, true, true, true, false, false];
+  const proj = { defaultCal: 'c', calendars: { c: E.makeCalendar('c', 'Site', wk5, 0, 60, { nonWorkDays: [7, 8], workDays: [12] }) } }; // start Mon 2024-11-25: 02/12 and 03/12 off, Sat 07/12 works
+  const cal = EOT.contractCalendar(proj, '2024-11-25');
+  ok(cal.source === 'project' && cal.off.join() === '2024-12-02,2024-12-03' && cal.on.join() === '2024-12-07', 'project calendar exceptions become dated holidays and working days');
+  ok(EOT.addWd('2024-11-29', 1) === '2024-12-02' && EOT.addWd('2024-11-29', 1, cal) === '2024-12-04', 'Fri 29/11 + 1 wd skips the two holidays (Mon-Fri default lands on 02/12)');
+  ok(EOT.addWd('2024-12-04', 3, cal) === '2024-12-07', 'a working Saturday counts as a contract working day')
+  ok(EOT.addWd('2024-12-06', 1, cal) === '2024-12-07' && EOT.addWd('2024-12-07', 1, cal) === '2024-12-09', 'Fri + 1 = working Sat, Sat + 1 = Mon');
+  ok(EOT.wdBetweenIso('2024-11-29', '2024-12-04', cal) === 1 && EOT.wdBetweenIso('2024-12-04', '2024-11-29', cal) === -1 && EOT.addWd(EOT.addWd('2024-11-29', 8, cal), -8, cal) === '2024-11-29', 'counting and adding agree on the same calendar');
+  const reg = { milestones: [{ id: 'M', contract: '2024-11-29', claims: [{ ev: 'E', claimed: 2, awarded: 2 }] }] };
+  const loaded = EOT.withCalendar(reg, proj, '2024-11-25');
+  ok(EOT.ldDate(reg.milestones[0]).iso === '2024-12-03' && EOT.ldDate(reg.milestones[0], EOT.calOf(loaded)).iso === '2024-12-05', 'LD date of 2 wd awarded: 03/12 on Mon-Fri, 05/12 on the site calendar');
+  ok(EOT.contractSelector({ ...loaded, governing: 'M' }, null).ldDate === '2024-12-05' && EOT.registerTotals(loaded).awarded === 2, 'other screens read the same LD date through the register calendar');
+  ok(EOT.withCalendar({ ...reg, calendar: { week: wk5, off: [], on: [] } }, proj, '2024-11-25').calendar.off.length === 0, 'a register that carries its own calendar keeps it');
+  EOT.saveRegister('pcal', loaded);
+  ok(EOT.loadRegister('pcal').calendar === undefined && EOT.loadRegister('pcal', proj, '2024-11-25').calendar.off.length === 2, 'the project calendar is derived on load, never frozen into the saved register');
+  ok(EOT.addWd('2024-11-29', 1, { week: [false, false, false, false, false, false, false] }) === '2024-12-02', 'an empty week falls back to Mon-Fri instead of looping');
+}
+
 console.log('current-date arithmetic');
 {
   ok(EOT.addWd('2024-11-29', 0) === '2024-11-29', 'no award: current date = original contract date');

@@ -4,9 +4,10 @@
 //   planned     = activities whose baseline (previous month-end) start / finish falls in the period
 //   started/finished = the same activities with an actual start / finish in the current file
 //   critical    = current TF rounded to whole days ≤ 30, blank TF counts as 0; LOE and WBS summaries left out
-//   SPI(t)      = Σ baseline duration ÷ Σ (actual + remaining duration)
+//   SPI(t)      = Σ baseline duration ÷ Σ (actual + remaining duration), over normal activities in progress or complete
+//                 whose baseline duration is above 0; durations in working days of each activity's own calendar
 // TF is in working days on each activity's own calendar (hours per day of that calendar).
-import { prep, dataDateIso, startIso, finishIso, tfWd, wdDiff, isLOE, isDone, optionsOf, finishActivity } from './rev.js';
+import { prep, dayIso, dataDateIso, startIso, finishIso, tfWd, wdDiff, isLOE, isDone, optionsOf, finishActivity } from './rev.js';
 import { scheduleOf } from '../quality/schedule.js';
 import { buildScorecard } from '../quality/scorecard.js';
 
@@ -31,8 +32,14 @@ export function controlLog(revs0) {
 // month-end revisions, oldest first: [{ ym, label, idx }]
 export const periodsOf = (log) => log.filter(x => x.measured).map(x => ({ ym: x.ym, label: monthLabel(x.ym), idx: x.i }));
 
-// working days an activity spans in a revision (actual + remaining for started work)
-const span = (r, a) => { const c = r.cpm; if (c.S[a.id] == null || c.F[a.id] == null) return 0; return Math.max(0, wdDiff(r, startIso(r, a.id), finishIso(r, a.id), a.cal) + (c.F[a.id] > c.S[a.id] ? 1 : 0)); };
+// actual + remaining working days of a started activity on its own calendar: from its actual start to its actual
+// finish (complete) or to the data date (in progress), plus the remaining duration
+const span = (r, a) => {
+  const dd = r.project.dataDate | 0, done = isDone(a), from = a.actStart | 0, to = done ? a.actFinish : dd;
+  const ad = to == null ? 0 : Math.max(0, wdDiff(r, dayIso(r, from), dayIso(r, Math.max(from, to)), a.cal));
+  return ad + (done ? 0 : Math.max(0, a.remain || 0));
+};
+const underway = (a) => a.status === 'Active' || a.status === 'Complete';
 
 // the 18 metrics of `cur` measured against `base` (both prepped revisions)
 export function periodMetrics(cur0, base0) {
@@ -45,10 +52,9 @@ export function periodMetrics(cur0, base0) {
   const ps = B.filter(a => inP(startIso(base, a.id))).map(a => a.id);
   const pf = B.filter(a => inP(finishIso(base, a.id))).map(a => a.id);
   const as = ps.filter(started), af = pf.filter(finished);
-  // SPI(t) over the activities planned to start or finish in the period
-  // ponytail: population is our reading of the Fuse rule, which the reference workbook does not state; confirm against a fixture month
-  const pop = [...new Set([...ps, ...pf])].filter(id => cur.byId.has(id));
-  const blDur = pop.reduce((s, id) => s + span(base, base.byId.get(id)), 0), curDur = pop.reduce((s, id) => s + span(cur, cur.byId.get(id)), 0);
+  // SPI(t): normal activities in progress or complete in the current file that had a baseline duration above 0
+  const pop = cur.project.activities.filter(a => !isLOE(a) && underway(a) && (base.byId.get(a.id) || {}).dur > 0).map(a => a.id);
+  const blDur = pop.reduce((s, id) => s + base.byId.get(id).dur, 0), curDur = pop.reduce((s, id) => s + span(cur, cur.byId.get(id)), 0);
   // float population: incomplete non-LOE work in the current file
   const F = cur.project.activities.filter(a => !isLOE(a) && !isDone(a)).map(a => ({ id: a.id, tf: Math.round(tfWd(cur, a.id) ?? 0) }));
   const tf = new Map(F.map(x => [x.id, x.tf]));
