@@ -47,6 +47,7 @@ import AnalysisShell from './views/analysis/Shell.jsx';
 import { makeAnalysisContext, ANALYSIS_TABS, AREAS } from './analysis/context.js';
 import { loopBlock, breakLoops, runGuards, guardFindings, guardRows } from './analysis/quality/integrity.js';
 import { DEMO_TAG } from './analysis/reports/demoInputs.js';
+import { chooseStorage } from './projects/remoteStorage.js';
 import { answerAnalysis, detectAnalysisIntent, ANALYSIS_PRESETS, presetQuestion, analysisLesson, earlierRuns, compareEarlier } from './agent/analysisTools.js';
 import { applyProposals as cleanseApply } from './analysis/quality/cleanse.js';
 import { facts as anFacts, simFacts as anSimFacts } from './analysis/reports/pack.js';
@@ -121,16 +122,23 @@ export default class App extends React.Component {
     fetch('/uploads/j120-manifest.json').then(r => r.ok ? r.json() : null).then(map => {
       if (map && Object.keys(map).length) { this._j120Map = map; this.setState({ j120MapReady: true }); }
     }).catch(() => {});
-    this.projApi = createStore({ E: Engine, fetchText: (n) => {
+    const fetchText = (n) => {
       const emb = typeof window !== 'undefined' && window.__AIRL_EMBED__;
       if (emb && emb.sm && /j12051_2/.test(n)) return Promise.resolve(emb.sm);
       return fetch('/uploads/' + n).then(r => (r.ok ? r.text() : Promise.reject(new Error(n + ' not found'))));
-    } });
+    };
+    this.projApi = createStore({ E: Engine, fetchText });
     // Session: reopen the last project + version (falls back to nothing: Riverside stays loaded).
-    this.projLoad().then(rows => {
+    const reopen = () => this.projLoad().then(rows => {
       const s = this.projApi.session();
       const p = s && rows.find(r => r.id === s.project_id);
       if (p) this.projOpen(p, p.cutoffs.some(c => c.id === s.cutoff_id) ? s.cutoff_id : null).then(ok => { if (ok) this.setState(st => (st.tab === 'projects' ? { tab: 'dash' } : null)); });
+    });
+    reopen();
+    // T-10-06: the single file and a signed-out visitor stay on localStorage; signed in, the organisation's storage takes over.
+    chooseStorage({ embed: typeof window !== 'undefined' && !!window.__AIRL_EMBED__ }).then(b => {
+      document.documentElement.dataset.store = b.mode;
+      if (b.mode === 'remote') { this.projApi = createStore({ E: Engine, fetchText, storage: b.storage }); reopen(); }
     });
     window.addEventListener('keydown', this.onProjEsc);
   }
