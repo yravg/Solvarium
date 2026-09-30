@@ -60,13 +60,13 @@ export function tables(spec) {
 const hoursOfWeek = (week) => { let h = 0, n = 0; for (const d of Object.values(week)) { let dh = 0; for (const [s, f] of d) { const a = +s.slice(0, 2) * 60 + +s.slice(3, 5), b = f === '00:00' || f === '24:00' ? 1440 : +f.slice(0, 2) * 60 + +f.slice(3, 5); dh += Math.max(0, b - a) / 60; } if (dh) { h = Math.max(h, dh); n++; } } return { hpd: h || 8, days: n }; };
 
 // ------------------------------------------------------------ P6 XML
-const P6_TYPE = { 'Task Dependent': 'TT_Task', 'Resource Dependent': 'TT_Rsrc', 'Level of Effort': 'TT_LOE', 'Start Milestone': 'TT_Mile', 'Finish Milestone': 'TT_FinMile', 'WBS Summary': 'TT_WBS' };
-const P6_STATUS = { 'Not Started': 'TK_NotStart', 'In Progress': 'TK_Active', Completed: 'TK_Complete' };
-const P6_REL = { 'Finish to Start': 'PR_FS', 'Start to Start': 'PR_SS', 'Finish to Finish': 'PR_FF', 'Start to Finish': 'PR_SF' };
-const P6_CSTR = { 'Start On': 'CS_MSO', 'Start On or After': 'CS_MSOA', 'Start On or Before': 'CS_MSOB', 'Finish On': 'CS_MEO', 'Finish On or After': 'CS_MEOA', 'Finish On or Before': 'CS_MEOB', 'As Late As Possible': 'CS_ALAP', 'Mandatory Start': 'CS_MANDSTART', 'Mandatory Finish': 'CS_MANDFIN' };
-const DOW = { Sunday: 1, Monday: 2, Tuesday: 3, Wednesday: 4, Thursday: 5, Friday: 6, Saturday: 7 };
-const P6_LAGCAL = { Predecessor: 'rcal_Predecessor', Successor: 'rcal_Successor', '24 Hour': 'rcal_24hr', 'Project Default': 'rcal_Project' };
-const P6_FLOAT = { 'Finish Float = Late Finish - Early Finish': 'FT_FF', 'Start Float = Late Start - Early Start': 'FT_SF', 'Smallest of Start Float and Finish Float': 'FT_Smallest' };
+export const P6_TYPE = { 'Task Dependent': 'TT_Task', 'Resource Dependent': 'TT_Rsrc', 'Level of Effort': 'TT_LOE', 'Start Milestone': 'TT_Mile', 'Finish Milestone': 'TT_FinMile', 'WBS Summary': 'TT_WBS' };
+export const P6_STATUS = { 'Not Started': 'TK_NotStart', 'In Progress': 'TK_Active', Completed: 'TK_Complete' };
+export const P6_REL = { 'Finish to Start': 'PR_FS', 'Start to Start': 'PR_SS', 'Finish to Finish': 'PR_FF', 'Start to Finish': 'PR_SF' };
+export const P6_CSTR = { 'Start On': 'CS_MSO', 'Start On or After': 'CS_MSOA', 'Start On or Before': 'CS_MSOB', 'Finish On': 'CS_MEO', 'Finish On or After': 'CS_MEOA', 'Finish On or Before': 'CS_MEOB', 'As Late As Possible': 'CS_ALAP', 'Mandatory Start': 'CS_MANDSTART', 'Mandatory Finish': 'CS_MANDFIN' };
+export const DOW = { Sunday: 1, Monday: 2, Tuesday: 3, Wednesday: 4, Thursday: 5, Friday: 6, Saturday: 7 };
+export const P6_LAGCAL = { Predecessor: 'rcal_Predecessor', Successor: 'rcal_Successor', '24 Hour': 'rcal_24hr', 'Project Default': 'rcal_Project' };
+export const P6_FLOAT = { 'Finish Float = Late Finish - Early Finish': 'FT_FF', 'Start Float = Late Start - Early Start': 'FT_SF', 'Smallest of Start Float and Finish Float': 'FT_Smallest' };
 
 export function isP6XML(head) { return /<APIBusinessObjects\b/.test(head); }
 
@@ -93,7 +93,9 @@ export function p6xmlToTables(text) {
     const so = kid(p, 'ScheduleOptions');
     PROJECT.push({ proj_id: pid, proj_short_name: txt(p, 'Id') || txt(p, 'Name'), clndr_id: txt(p, 'ActivityDefaultCalendarObjectId') || txt(p, 'DefaultCalendarObjectId'), plan_start_date: xerDate(txt(p, 'PlannedStartDate')), plan_end_date: xerDate(txt(p, 'MustFinishByDate')), last_recalc_date: xerDate(txt(p, 'DataDate')), scd_end_date: xerDate(txt(p, 'ScheduledFinishDate')), export_flag: 'Y', critical_path_type: txt(p, 'CriticalActivityPathType') === 'Longest Path' ? 'CT_DrivPath' : 'CT_TotFloat', critical_drtn_hr_cnt: txt(p, 'CriticalActivityFloatThreshold') || '0' });
     if (so) {
-      SCHED.push({ proj_id: pid, sched_retained_logic: txt(so, 'UseProgressOverride') === 'true' ? 'N' : 'Y', sched_progress_override: txt(so, 'UseProgressOverride') === 'true' ? 'Y' : 'N',
+      const over = txt(so, 'OutOfSequenceScheduleType') ? txt(so, 'OutOfSequenceScheduleType') === 'Progress Override' : txt(so, 'UseProgressOverride') === 'true';
+      SCHED.push({ proj_id: pid, sched_retained_logic: over ? 'N' : 'Y', sched_progress_override: over ? 'Y' : 'N',
+        sched_outer_depend_type: txt(so, 'IncludeExternalLinks') === 'true' ? 'SD_Both' : 'SD_None', sched_use_expect_end_flag: txt(so, 'UseExpectedFinishDates') === 'true' ? 'Y' : 'N',
         sched_calendar_on_relationship_lag: P6_LAGCAL[txt(so, 'RelationshipLagCalendar')] || 'rcal_Predecessor', sched_float_type: P6_FLOAT[txt(so, 'ComputeTotalFloatType')] || 'FT_FF',
         sched_open_critical_flag: txt(so, 'MakeOpenEndedActivitiesCritical') === 'true' ? 'Y' : 'N', sched_use_project_end_date_for_float: txt(so, 'CalculateFloatBasedOnFinishDate') === 'true' ? 'Y' : 'N', enable_multiple_longest_path_calc: txt(so, 'MultipleFloatPathsEnabled') === 'true' ? 'Y' : 'N' });
     }
@@ -106,7 +108,8 @@ export function p6xmlToTables(text) {
       TASK.push({ task_id: txt(a, 'ObjectId'), proj_id: pid, wbs_id: txt(a, 'WBSObjectId') || 'P' + pid, clndr_id: txt(a, 'CalendarObjectId'), task_code: txt(a, 'Id'), task_name: txt(a, 'Name'), task_type: type || 'TT_Task', status_code: P6_STATUS[txt(a, 'Status')] || 'TK_NotStart',
         target_drtn_hr_cnt: txt(a, 'PlannedDuration'), remain_drtn_hr_cnt: txt(a, 'RemainingDuration'), phys_complete_pct: txt(a, 'PhysicalPercentComplete'),
         act_start_date: xerDate(txt(a, 'ActualStartDate')), act_end_date: xerDate(txt(a, 'ActualFinishDate')), target_start_date: xerDate(txt(a, 'PlannedStartDate')), target_end_date: xerDate(txt(a, 'PlannedFinishDate')),
-        early_start_date: xerDate(txt(a, 'EarlyStartDate')), early_end_date: xerDate(txt(a, 'EarlyFinishDate')), late_start_date: xerDate(txt(a, 'LateStartDate')), late_end_date: xerDate(txt(a, 'LateFinishDate')), total_float_hr_cnt: txt(a, 'TotalFloat'),
+        early_start_date: xerDate(txt(a, 'EarlyStartDate')), early_end_date: xerDate(txt(a, 'EarlyFinishDate')),
+        restart_date: xerDate(txt(a, 'RemainingEarlyStartDate')), reend_date: xerDate(txt(a, 'RemainingEarlyFinishDate')), expect_end_date: xerDate(txt(a, 'ExpectedFinishDate')), late_start_date: xerDate(txt(a, 'LateStartDate')), late_end_date: xerDate(txt(a, 'LateFinishDate')), total_float_hr_cnt: txt(a, 'TotalFloat'),
         cstr_type: P6_CSTR[cs] || '', cstr_date: xerDate(txt(a, 'PrimaryConstraintDate')), cstr_type2: P6_CSTR[cs2] || '', cstr_date2: xerDate(txt(a, 'SecondaryConstraintDate')),
         external_early_start_date: xerDate(txt(a, 'ExternalEarlyStartDate')), external_late_end_date: xerDate(txt(a, 'ExternalLateFinishDate')) });
     }

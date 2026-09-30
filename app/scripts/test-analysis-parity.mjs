@@ -12,10 +12,11 @@ import { networkFromXer, networkFromProject } from '../src/analysis/parity/netwo
 import { runParity, optionInPlay } from '../src/analysis/parity/parity.js';
 import { analysisDates, parityFor } from '../src/analysis/parity/api.js';
 import { fmtWork, fmtDate } from '../src/analysis/parity/units.js';
-import { decodeXERBytes, xerToProject, projectToXER } from '../src/io/xer.js';
+import { decodeXERBytes, xerToProject, projectToXER, parseXER } from '../src/io/xer.js';
 import { P6_DIR } from './fixtures.mjs';
 import { writeXER } from '../src/io/xer.js';
-import { p6xmlToProject } from '../src/io/p6xml.js';
+import { p6xmlToProject, p6xmlToTables } from '../src/io/p6xml.js';
+import { writeP6XML } from '../src/io/p6xmlWrite.js';
 import { mspxmlToProject, isMSPXML } from '../src/io/mspxml.js';
 import { precheck, xmlProblem, noActivities } from '../src/io/importCheck.js';
 import * as E from '../src/engine/engine.js';
@@ -127,6 +128,24 @@ async function xmlSection() {
     const fx = solveTimeCpm(networkFromXer(x)).finish, fm = solveTimeCpm(networkFromXer(writeXER(M.px))).finish;
     ok(cx.makespan === cm.makespan && fx === fm && fx === thu17, 'XER vs XML: same project finish (' + fmtDate(fx, 'h:mm') + ', ' + cx.makespan + ' d)');
     ok(X.meta.calendars[0].exceptionsCount === M.meta.calendars[0].exceptionsCount && JSON.stringify(X.project.activities.map(a => a.cstr || null)) === JSON.stringify(M.project.activities.map(a => a.cstr || null)), 'XER vs XML: same holiday and constraints');
+    // F03: a schedule written to P6 XML reads back the same: status, actuals, remaining dates, calendars, options
+    const src = xer({ so: { sched_progress_override: 'Y', sched_calendar_on_relationship_lag: 'rcal_24hr', sched_float_type: 'FT_SF', sched_outer_depend_type: 'SD_Both', sched_use_expect_end_flag: 'Y', sched_open_critical_flag: 'Y' },
+      tasks: [{ code: 'A', h: 24, status: 'TK_Active', p6: { act_start_date: '2024-10-10 08:00', remain_drtn_hr_cnt: '8', restart_date: '2024-10-14 08:00', reend_date: '2024-10-14 17:00' } },
+        { code: 'B', h: 16, status: 'TK_Complete', p6: { act_start_date: '2024-10-08 08:00', act_end_date: '2024-10-09 17:00', remain_drtn_hr_cnt: '0' } },
+        { code: 'C', h: 8, cal: 2, cstr: 'CS_MSOA', cstrDate: '2024-10-17 08:00' }, { code: 'D', h: 0, type: 'TT_FinMile' }],
+      links: [['B', 'A', 'FS', 8], ['A', 'C', 'SS', 4], ['C', 'D']] }).replace('(0||Exceptions()())', '(0||Exceptions()((0||0(d|45581)())))');
+    const px0 = parseXER(src), xml = writeP6XML(px0), back = p6xmlToTables(xml).px;
+    const row = (px, c) => px.tables.TASK.rows.find(r => r.task_code === c);
+    const same = (f) => ['A', 'B', 'C', 'D'].every(c => row(px0, c)[f] === row(back, c)[f]);
+    ok(['status_code', 'task_type', 'act_start_date', 'act_end_date', 'remain_drtn_hr_cnt', 'target_drtn_hr_cnt', 'restart_date', 'reend_date', 'cstr_type', 'cstr_date', 'clndr_id'].every(same), 'P6 XML writer: status, actuals, remaining dates, constraints and calendars per activity survive');
+    const linkKey = (px) => px.tables.TASKPRED.rows.map(r => [r.pred_task_id, r.task_id, r.pred_type, r.lag_hr_cnt].join()).join('|');
+    ok(linkKey(back) === linkKey(px0), 'P6 XML writer: links, types and lags survive');
+    const so0 = px0.tables.SCHEDOPTIONS.rows[0], so1 = back.tables.SCHEDOPTIONS.rows[0];
+    ok(['sched_progress_override', 'sched_calendar_on_relationship_lag', 'sched_float_type', 'sched_outer_depend_type', 'sched_use_expect_end_flag', 'sched_open_critical_flag'].every(k => so0[k] === so1[k]) && so1.sched_retained_logic === 'N', 'P6 XML writer: scheduling options survive');
+    const n0 = networkFromXer(src), n1 = networkFromXer(writeXER(back)), r0 = solveTimeCpm(n0), r1 = solveTimeCpm(n1);
+    ok(r0.ok && r1.ok && ['ES', 'EF', 'LS', 'LF', 'TF'].every(f => r0[f].join() === r1[f].join()), 'P6 XML writer: the minute CPM gives the same dates and float on the read-back file');
+    ok(n1.dataDate === n0.dataDate && [1, 2].every(k => n1.cals[k].idx(U(2024, 10, 16, 12)) === n0.cals[k].idx(U(2024, 10, 16, 12)) && n1.cals[k].idx(U(2024, 10, 20, 12)) === n0.cals[k].idx(U(2024, 10, 20, 12))), 'P6 XML writer: data date and calendar working time survive');
+    ok(/^<\?xml/.test(xml) && !/<\/?undefined/.test(xml) && p6xmlToTables(writeP6XML(back)).px.tables.TASK.rows.length === 4, 'P6 XML writer: well-formed, and writing a read-back file again is stable');
   }
 
   const xmls = existsSync(P6_DIR) ? readdirSync(P6_DIR).filter(f => /\.xml$/i.test(f)).sort() : [];
@@ -137,7 +156,6 @@ async function xmlSection() {
     ok(!r.err && r.project.activities.length > 0, 'xml fixture #' + idx + (r.err ? ' throws: ' + r.err : ' · ' + r.project.activities.length + ' activities · ' + r.meta.unmapped.length + ' unmapped'));
   });
 }
-if (process.argv.includes('xml')) { await xmlSection(); console.log(fails ? '\n✗ ' + fails + ' failed' : '\n✓ xml suite passed'); process.exit(fails ? 1 : 0); }
 
 // ---- a hand-written XER: 5d x 8h calendar (08-12, 13-17), data date Mon 14/10/2024 08:00
 const DAY5 = '(0||CalendarData()((0||DaysOfWeek()((0||1()())' + [2, 3, 4, 5, 6].map(d => `(0||${d}()((0||0(s|08:00|f|12:00)())(0||1(s|13:00|f|17:00)())))`).join('') + '(0||7()())))(0||Exceptions()())))';
@@ -159,6 +177,7 @@ function xer({ tasks, links, so = {}, dd = '2024-10-14 08:00' }) {
     '%E'].join('\r\n');
 }
 const code = (net, c) => net.tasks.findIndex(t => t.code === c);
+if (process.argv.includes('xml')) { await xmlSection(); console.log(fails ? '\n✗ ' + fails + ' failed' : '\n✓ xml suite passed'); process.exit(fails ? 1 : 0); }
 
 console.log('calendar arithmetic');
 {
@@ -223,6 +242,7 @@ const r0 = solveTimeCpm(n0);
   const rl = solveTimeCpm(loop);
   ok(!rl.ok && rl.loops.length === 3, 'a loop in logic is reported with its 3 members');
   ok(runParity(loop).state === 'loop', 'parity state for a loop is "loop"');
+  ok(/A.*B.*C/.test(runParity(loop).reason || ''), 'the loop reason names the activities in it');
   const done = { status: 'TK_Complete', p6: { act_start_date: '2024-10-07 08:00', act_end_date: '2024-10-08 17:00', remain_drtn_hr_cnt: '0' } };
   const cl = networkFromXer(xer({ tasks: [{ code: 'A', h: 8, ...done }, { code: 'B', h: 8, ...done }, { code: 'C', h: 8 }], links: [['A', 'B'], ['B', 'A'], ['B', 'C']] }));
   const rc = solveTimeCpm(cl);
@@ -463,11 +483,12 @@ if (existsSync(P6_DIR)) {
   const tally = {}; const t0 = Date.now(); let slow = 0;
   files.forEach((f, idx) => {
     const s = Date.now();
-    let st;
-    try { st = runParity(decodeXERBytes(readFileSync(P6_DIR + f))); } catch (e) { st = { state: 'error', reason: e.message }; }
+    let st, text;
+    try { text = decodeXERBytes(readFileSync(P6_DIR + f)); st = runParity(text); } catch (e) { st = { state: 'error', reason: e.message }; }
     slow = Math.max(slow, Date.now() - s);
     tally[st.state] = (tally[st.state] || 0) + 1;
     if (must.has(f)) ok(st.state === 'passed', 'fixture #' + idx + ' passes parity (' + st.state + (st.mismatches ? ' · ' + st.mismatches : '') + ')');
+    if (must.has(f) && text) { let rt; try { rt = runParity(writeXER(p6xmlToTables(writeP6XML(parseXER(text))).px)).state; } catch (e) { rt = e.message; } ok(rt === 'passed', 'fixture #' + idx + ' still passes parity after a P6 XML round trip (' + rt + ')'); }
   });
   console.log('  · ' + files.length + ' files: ' + Object.entries(tally).map(([k, v]) => v + ' ' + k).join(' · ') + ' · slowest ' + slow + ' ms · total ' + (Date.now() - t0) + ' ms');
   ok(!tally.error, 'no file throws');
