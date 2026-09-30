@@ -2,13 +2,14 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import RoundTripCheck from './RoundTripCheck.jsx';
 
-// Export to P6 (.xer) dialog (F03). The planner picks a saved version, reads the fidelity report
+// Export to P6 dialog (F03): .xer or P6 XML. The planner picks a saved version and a format, reads the fidelity report
 // (what the file carries, named warnings with activity IDs, blocking errors) and cancels or exports.
-// `report` is exportVersionXER output ({ name, check: { carries, warnings, errors } }) or null while it loads.
+// `report` is exportVersionXER / exportVersionP6XML output ({ name, check: { carries, warnings, errors } }) or null while it loads.
 
 export const MOCK_EXPORT = {
   versions: [{ id: 1, label: 'Update 6', dataDate: '2024-10-07' }, { id: 2, label: 'Update 7', dataDate: '2024-10-14' }],
   selected: 2,
+  format: 'xer',
   report: {
     name: 'RVD_Update-7_2024-10-14.xer',
     check: {
@@ -24,7 +25,7 @@ export const MOCK_EXPORT = {
 
 const mono = { fontFamily: "'IBM Plex Mono',monospace" };
 
-export default function ExportP6Dialog({ versions, selected, report, check: rt, onSelect, onCancel, onExport, onCheck }) {
+export default function ExportP6Dialog({ versions, selected, format = 'xer', report, check: rt, onSelect, onFormat, onCancel, onExport, onCheck }) {
   const check = report && report.check;
   const blocked = check && check.errors.length > 0;
   const Finding = ({ f, tone }) => (
@@ -42,6 +43,13 @@ export default function ExportP6Dialog({ versions, selected, report, check: rt, 
           <span style={{ ...mono, fontSize: 9.5, letterSpacing: '.1em', textTransform: 'uppercase' }}>{tr('export.version')}</span>
           <select data-testid="xer-export-version" value={selected ?? ''} onChange={e => onSelect && onSelect(+e.target.value)}>
             {versions.map(v => <option key={v.id} value={v.id}>{v.label} · {v.dataDate}</option>)}
+          </select>
+        </label>
+        <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <span style={{ ...mono, fontSize: 9.5, letterSpacing: '.1em', textTransform: 'uppercase' }}>{tr('export.format')}</span>
+          <select data-testid="xer-export-format" value={format} onChange={e => onFormat && onFormat(e.target.value)}>
+            <option value="xer">{tr('export.format_xer')}</option>
+            <option value="xml">{tr('export.format_xml')}</option>
           </select>
         </label>
         {!report ? <span data-testid="xer-export-loading">{tr('export.checking')}</span> : (
@@ -70,7 +78,7 @@ export default function ExportP6Dialog({ versions, selected, report, check: rt, 
           {onCheck && report && report.text ? <button className="btn ghost sm" type="button" data-testid="xer-roundtrip-run" onClick={onCheck}>{tr('export.rt_run')}</button> : null}
           <button className="btn ghost sm" type="button" data-testid="xer-export-cancel" onClick={onCancel}>{tr('export.cancel')}</button>
           <button className="btn primary sm" type="button" data-testid="xer-export-go" disabled={!report || blocked} onClick={onExport} autoFocus>
-            {blocked ? tr('export.blocked') : check && check.warnings.length ? tr('export.continue') : tr('export.download')}
+            {blocked ? tr('export.blocked') : check && check.warnings.length ? tr('export.continue') : tr('export.download', { ext: format === 'xml' ? '.xml' : '.xer' })}
           </button>
         </div>
       </div>

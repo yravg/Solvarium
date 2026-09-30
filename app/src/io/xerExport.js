@@ -7,6 +7,7 @@
 import { projectToXER, parseXER, writeXER, xerToProject, diffProjects } from './xer.js';
 import { checkExport } from './xerCheck.js';
 import { writeP6XML } from './p6xmlWrite.js';
+import { p6xmlToProject, isP6XML } from './p6xml.js';
 
 const addDays = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 const slug = s => String(s || '').trim().replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '');
@@ -77,7 +78,7 @@ export async function exportVersionXER(E, store, cid, { from } = {}) {
  * working days on each activity calendar, and the data date. -> { state: 'ok' | 'diff' | 'unreadable', checked, rows, error } */
 export function roundTripCheck(src, text) {
   let back;
-  try { back = xerToProject(text).project; } catch (e) { return { state: 'unreadable', checked: 0, rows: [], error: e.message }; }
+  try { back = (isP6XML(text.slice(0, 400)) ? p6xmlToProject(text) : xerToProject(text)).project; } catch (e) { return { state: 'unreadable', checked: 0, rows: [], error: e.message }; }
   const rows = [], B = new Map(back.activities.map(a => [a.id, a])), S = new Set(src.activities.map(a => a.id));
   const v = (a, f) => (f === 'status' ? a.status || 'NotStart' : a[f] ?? '—');
   const calPairs = new Map();
@@ -100,8 +101,18 @@ export function roundTripCheck(src, text) {
   return { state: rows.length ? 'diff' : 'ok', checked: src.activities.length, rows };
 }
 
-/** Same export as exportVersionXER, written as P6 XML (.xml) for tools that take APIBusinessObjects. */
+/** Same export as exportVersionXER, written as P6 XML (.xml) for tools that take APIBusinessObjects. The XML relationship
+ * has no place for the cross-project link dates (TASKPRED aref / arls): they are listed in the check as a warning, not dropped silently. */
 export async function exportVersionP6XML(E, store, cid, o) {
   const r = await exportVersionXER(E, store, cid, o);
-  return { ...r, name: r.name.replace(/\.xer$/, '.xml'), text: r.text ? writeP6XML(parseXER(r.text)) : null };
+  if (!r.text) return { ...r, name: r.name.replace(/\.xer$/, '.xml') };
+  const { text, crossDates } = xerToP6XML(r.text);
+  const check = crossDates.length ? { ...r.check, warnings: [...r.check.warnings, { code: 'xml-cross-dates', ids: crossDates, text: 'Cross-project link dates, not carried by P6 XML' }] } : r.check;
+  return { ...r, name: r.name.replace(/\.xer$/, '.xml'), text, check };
+}
+
+export function xerToP6XML(xerText) {
+  const px = parseXER(xerText), code = new Map(px.tables.TASK.rows.map(t => [t.task_id, t.task_code]));
+  const crossDates = [...new Set(((px.tables.TASKPRED || {}).rows || []).filter(l => l.aref || l.arls).map(l => code.get(l.task_id) || l.task_id))];
+  return { text: writeP6XML(px), crossDates };
 }
