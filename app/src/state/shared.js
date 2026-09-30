@@ -16,3 +16,6 @@ export const readUpdates = () => lsRead(UPDATES_KEY, []).map(u => ({ ...u, when:
 
 export const contractError = (a, dur) => !a.contract ? '' : dur > 0 ? tr('data.contract_not_milestone')
   : !/^\d{4}-\d{2}-\d{2}$/.test(a.contractDate || '') || isNaN(Date.parse(a.contractDate + 'T00:00:00Z')) ? tr('data.contract_date_required') : '';
+
+// Built-in dataset labels: the project switcher and the Metrics view's attach key.
+export const DS_LABEL = { construction: 'Riverside · 30', j30: 'j30', j120: 'j120', surgery: 'Surgery', mfg: 'Job-shop' };
