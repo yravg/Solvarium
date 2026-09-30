@@ -1,0 +1,565 @@
+// Agent chat: examples, send, analysis questions, proposals from analysis screens, accept/reject decisions and the Agent tab's values. Mixed into App (T-08-01).
+import { ANALYSIS_PRESETS, analysisLesson, answerAnalysis, compareEarlier, detectAnalysisIntent, earlierRuns, presetQuestion } from '../agent/analysisTools.js';
+import * as Agent from '../agent/agent.js';
+import { DEMO_TAG } from '../analysis/reports/demoInputs.js';
+import { EVAL_CASES } from '../agent/evalset.js';
+import { LIVE_TRAIN_VERSION, writeLiveTrainOn } from '../agent/trainMeta.js';
+import { PRESETS, buildPrompt } from '../agent/presets.js';
+import { PROVIDER_PRESETS, activeProvider, buildGrounding, chatHistory, normalizeArgs, providerFor, providerReady, readModelConfig } from '../agent/models.js';
+import { agoLabel, bucketSessions, providerOf } from '../agent/sessions.js';
+import { facts as anFacts, simFacts as anSimFacts } from '../analysis/reports/pack.js';
+import { buildMatchGroups, buildProcessingSteps, chatToMarkdown } from '../agent/steps.js';
+import { buildProjectSummary, inferSoftCodes } from '../agent/projectSummary.js';
+import { chipNodeIds, localGraph } from '../agent/brain.js';
+import { applyProposals as cleanseApply } from '../analysis/quality/cleanse.js';
+import { crashSlopes } from '../analysis/timecost/model.js';
+import { createAuditLog, diffProjects } from '../projects/auditLog.js';
+import { editsAcceptedLine } from '../agent/wording.js';
+import { loadRevisions } from '../views/analysis/forensics/useRevisions.js';
+import { loopBlock } from '../analysis/quality/integrity.js';
+import { runPeriod } from '../analysis/forensics/monthly.js';
+import { scorecardModel } from '../views/analysis/quality/Scorecard.jsx';
+import { tickOnboarding } from '../onboarding/checklist.js';
+import { tr } from '../i18n/index.js';
+
+export const agentChatActions = {
+  agentExamples() {
+    if (this.state.datasetKey === 'construction') {
+      return [
+        'When is #Superstructure planned to start?',
+        'Add inspection activity 5 days after #drainage activities',
+        'Add 20% to the duration of all #Piling activities',
+        'Productivity of all #Piling is down 20%',
+        "I need to add an activity called 'Inspect equipment' to each child of the WBS #Construction. It takes 2 days, and goes between 'Bulk excavation' and 'Piling'.",
+        'Why is the start of Excavation in Building 2 starting so late?',
+        'Show the driving path',
+        'Show me #Piling activities for next month',
+        'What activities do I need to accelerate to get #A16 2 weeks earlier?',
+        'Apply modes sample',
+        'Compare critical path',
+        'Export schedule summary PDF',
+        'Show schedule summary',
+        'Show schedule assurance',
+        'Fix open ends',
+        'Show critical path',
+        'Run DCMA checks',
+        'Level resources',
+      ];
+    }
+    return ['Double the duration of #J5', 'When does #J14 finish?', 'Show critical path', 'Which activity is on the critical path?', 'What is the total float of #J5?', 'Which activity is causing the most delay?', 'How many overloaded resource-days are there?', 'What is the resource-constrained duration?', 'Level the schedule', 'Optimize for 1000 iterations', 'Run DCMA checks', 'Fix open ends', 'Optimize'];
+  },
+  async agentSend(text) {
+    const msg = String(text || '').trim();
+    if (!msg || this.state.agent.busy || !this.state.ready) return;
+    const p = this.project;
+    const history = chatHistory(this.state.agent.msgs);
+    this.agentPush({ role: 'user', text: msg });
+    tickOnboarding('agent');
+    const busySteps = buildProcessingSteps(msg, {});
+    this._agentTurn = { t0: Date.now(), text: msg, steps: busySteps };
+    this.setState(s => ({ agent: { ...s.agent, busy: true, busySteps } }));
+    try {
+      const q = Agent.matchQuery(p, msg, { lastDiagnoseId: this.state.agent.lastDiagnoseId });
+      if (q) this._agentTurn.queryType = q.type;
+      if (q && q.type !== 'count' && q.type !== 'fix_housekeeping') {
+        const a = this.agentAnswerQuery(q);
+        await this.agentReply({
+          role: 'agent',
+          text: (a.pre ? a.pre + '\n' : '') + a.text,
+          chips: a.chips || [], matches: a.matches || [],
+          proposal: a.proposal ? this.attachProposalImpact(a.proposal) : null, mode: 'rules',
+        });
+        return;
+      }
+      const struct = Agent.parseStructural(p, msg);
+      if (struct) {
+        this._agentTurn.structural = struct.type || 'add';
+        if (struct.error) {
+          await this.agentReply({ role: 'agent', text: struct.error, chips: [], mode: 'rules', warn: true });
+          return;
+        }
+        const sp = Agent.buildStructuralProposal(p, struct);
+        await this.agentReply({
+          role: 'agent',
+          text: sp.summary,
+          chips: [], mode: 'rules', matches: sp.matches || [],
+          proposal: this.attachProposalImpact({
+            id: 'sp' + Date.now(), status: 'pending', summary: sp.summary, structural: sp.structural, rows: sp.rows,
+            matches: sp.matches || [], scenarioName: sp.scenarioName, editCount: (sp.rows || []).filter(r => r.field !== 'warning').length,
+          }),
+        });
+        return;
+      }
+      const an = await this.agentAnalysis(msg, q);
+      if (an) { await this.agentReply(an); return; }
+      const ag = this.state.agent;
+      if (ag.model && ag.model.on && providerReady(activeProvider(ag.model))) {
+        const prov = activeProvider(ag.model);
+        try {
+          const tag = this.agentProjectTag();
+          const lessons = this.lessons ? this.lessons.forNodes(chipNodeIds(tag.project, Agent.collectChips(p, msg))).slice(-5) : [];
+          const grounding = buildGrounding({ project: p, message: msg, projectCode: tag.project, brain: this._brain, lessons, trainVersion: LIVE_TRAIN_VERSION, cpm: this.baseline });
+          const out = await this.modelStore.chat(prov.id, prov.model, grounding.system, [...history, { role: 'user', content: msg }]).finally(() => this.refreshAiUsage());
+          const modeTag = 'llm:' + prov.id + '/' + prov.model;
+          if (out.toolArgs) {
+            // The model phrases the edit; agent.js decides it (wording and #mentions win).
+            const norm = normalizeArgs(p, out.toolArgs, msg);
+            const r = Agent.resolveEditIntent(p, msg, norm.filter, norm);
+            if (r.ok) {
+              await this.agentReply({
+                role: 'agent', text: r.summary, chips: r.chips, matches: r.matches,
+                proposal: this.attachProposalImpact(r.proposal), mode: modeTag,
+              });
+              return;
+            }
+          } else if (out.text) {
+            await this.agentReply({ role: 'agent', text: out.text, chips: grounding.chips, mode: modeTag });
+            return;
+          }
+        } catch (e) {
+          await this.agentReply({ role: 'agent', text: e.resetsAt ? tr('models.ai_limit', { time: new Date(e.resetsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }) : prov.name + ' unavailable (' + e.message + ') — using the rule-based agent.', chips: [], mode: 'rules', warn: true });
+        }
+      }
+      const r = Agent.resolveEditIntent(p, msg);
+      if (r.kind !== 'unknown') {
+        this._agentTurn.intentKind = r.kind;
+        if (r.ok) {
+          await this.agentReply({
+            role: 'agent', text: r.summary, chips: r.chips, matches: r.matches,
+            proposal: this.attachProposalImpact(r.proposal), mode: 'rules',
+          });
+        } else {
+          await this.agentReply({ role: 'agent', text: 'I need a clearer scope. ' + (r.warnings || []).join(' ') + '\nExample: ' + this.agentExamples()[0], chips: r.chips || [], mode: 'rules', warn: true });
+        }
+        return;
+      }
+      if (q) {
+        const a = this.agentAnswerQuery(q);
+        await this.agentReply({ role: 'agent', text: a.text, chips: a.chips || [], matches: a.matches || [], mode: 'rules' });
+        return;
+      }
+      await this.agentReply({ role: 'agent', text: 'I can query the schedule or propose edits. Use # to mention activities, WBS, or activity codes.\n\nTry:\n' + this.agentExamples().map(e => '- ' + e).join('\n'), chips: [], mode: 'rules' });
+    } finally {
+      this._agentTurn = null;
+      this.setState(s => ({ agent: { ...s.agent, busy: false, busySteps: [] } }));
+    }
+  },
+  // F39: analysis questions (P-dates, quality score, trace <ID>, least-cost crash, monthly metrics)
+  // answered by agent/analysisTools.js with the same facts the analysis screens use. Questions the
+  // schedule agent already matches (dcma, driving path, what to crash) and edit commands keep their path.
+  async agentAnalysis(msg, q) {
+    const key = detectAnalysisIntent(msg);
+    if (!key || (q && q.type !== 'count' && !(key === 'openends' && q.type === 'fix_housekeeping')) || msg.includes('#')) return null;
+    if (key === 'trace' && !/\btrace\b/i.test(msg)) return null;
+    const p = this.project;
+    if (Agent.resolveEditIntent(p, msg).kind !== 'unknown') return null;
+    const ctx = this.analysisCtx(this.renderVals());
+    const meta = { ...ctx.meta, startDate: ctx.startDate };
+    const env = { E: this.E, project: p, meta, parity: ctx.parity, crash: ctx.isDemo ? [] : crashSlopes(ctx), isDemo: ctx.isDemo, demo: ctx.demo, F: null, sim: null, monthly: null };
+    if (key === 'health') env.sc = scorecardModel(ctx); // T-28-11: the same model the Scorecard screen shows
+    if (!ctx.isDemo && p) {
+      const risk = this.state.an.risk || {};
+      if (key === 'quality' || key === 'trace') env.F = anFacts(this.E, p, ctx.startDate, null);
+      env.sim = anSimFacts(risk.mode === 'post' ? risk.resultPost : risk.result, ctx.startDate);
+      if (key === 'monthly' || key === 'diff') {
+        const revs = (await loadRevisions({ E: this.E, project: p, meta: ctx.meta, startDate: ctx.startDate })).filter(r => !r.tia);
+        if (key === 'diff') env.revs = revs;
+        else if (revs.length > 1) { try { env.monthly = runPeriod(revs); } catch (e) { env.monthly = { error: e.message }; } }
+      }
+    }
+    const a = answerAnalysis(msg, env);
+    if (!a) return null;
+    const md = (parts) => (parts || []).map(x => (typeof x === 'string' ? x : '**' + x.b + '**')).join('');
+    const R = a.record, tag = this.agentProjectTag();
+    const refs = [...(a.ref ? [{ kind: 'screen', label: a.ref.label, to: a.ref.to }] : []),
+      ...(R.demo ? [{ kind: 'demo', label: DEMO_TAG }] : []),
+      { kind: 'source', label: `${R.module} · ${R.rev} · DD ${R.dataDate}` }, { kind: 'parity', label: 'P6 parity: ' + R.parity },
+      ...R.ids.map(id => ({ kind: 'activity', id, label: id }))];
+    let earlier = null;
+    if (this.lessons && !ctx.isDemo && R.headline) {
+      earlier = compareEarlier(R, earlierRuns(this.lessons.list(), tag.project, a.key));
+      if (earlier) refs.push({ kind: 'lesson', id: earlier.lesson.id, session: earlier.lesson.session, label: 'Earlier · ' + earlier.lesson.record.rev + ' · ' + earlier.lesson.record.headline });
+      this.lessons.add(analysisLesson(tag, R, this.state.agent.sessionId));
+      this.setState(s => ({ agent: { ...s.agent, brainRev: s.agent.brainRev + 1 } }));
+    }
+    const tail = (a.warn ? '\n\n' + a.warn : '') + (earlier ? '\n\n' + earlier.text : '');
+    const out = { role: 'agent', chips: [], mode: 'rules', refs, analysis: a.key, record: R, q: msg, warn: !!a.warn || a.state === 'blocked' };
+    if (a.traceId) this.setState(s => ({ an: { ...s.an, reports: { ...(s.an.reports || {}), traceId: a.traceId } } }));
+    if (!a.proposal) return { ...out, text: md(a.text) + (a.meta ? '\n\n' + a.meta : '') + tail };
+    const P = a.proposal, byId = new Map((p ? p.activities : []).map(x => [x.id, x]));
+    const lines = P.cuts ? P.cuts.map(c => `- ${c.id} ${c.name}: −${c.wd} wd`).join('\n')
+      : P.rows.slice(0, 12).map(r => `- ${r.name.startsWith(r.id) ? r.name : r.id + ' ' + r.name}: ${r.after}`).join('\n') + (P.rows.length > 12 ? `\n- … ${P.rows.length - 12} more` : '');
+    const guard = P.guard ? '\n\nLogic guards: no loops' + (P.guard.warnings ? `, ${P.guard.warnings} warning${P.guard.warnings > 1 ? 's' : ''} to review` : '') + '.' : '';
+    const text = `${P.title}:\n${lines}\n\n${md(P.summary)}${P.placeholder ? ' ' + P.placeholder : ''}${guard}${tail}`;
+    if (P.review) return { ...out, text: text + `\n\nReview only: apply the ranges in ${a.ref.label}.` };
+    if (P.props && !P.demo) {
+      const edits = P.rows.map(r => ({ raw: true, activityId: r.id, activityName: r.name.startsWith(r.id) ? r.name.slice(r.id.length).trim() : r.name, field: r.what, before: r.before || '—', after: r.after }));
+      const ids = [...new Set(edits.map(e => e.activityId))], matches = [{ label: P.title.toLowerCase(), count: ids.length, ids }];
+      const { project: _drop, ...prop } = this.attachProposalImpact({ id: 'cl' + Date.now(), status: 'pending', summary: text, kind: 'cleanse', edits, fix: { kind: 'cleanse', props: P.props }, project: P.project, chips: [], matches, scenarioName: P.title, editCount: edits.length });
+      return { ...out, text, matches, proposal: prop };
+    }
+    const edits = (P.cuts || []).filter(c => byId.has(c.id)).map(c => { const x = byId.get(c.id); return { activityId: c.id, activityName: x.name, field: 'duration', before: x.dur, after: Math.max(0, x.dur - c.wd) }; });
+    if (P.demo || !edits.length) return { ...out, text: text + '\n\nDemo data: nothing to accept on this project.' };
+    const matches = [{ label: 'least-cost crash', count: edits.length, ids: edits.map(e => e.activityId) }];
+    return {
+      ...out, text, matches,
+      proposal: this.attachProposalImpact({ id: 'lc' + Date.now(), status: 'pending', summary: text, kind: 'set_duration', edits, chips: [], matches, scenarioName: 'Crash to least cost', editCount: edits.length }),
+    };
+  },
+  // An analysis screen hands the agent a ready proposal (weather lag, acceleration plan): it lands as a normal
+  // pending proposal card in the thread; nothing changes until the planner presses Accept.
+  proposeFromAnalysis({ summary, edits, kind, scenarioName }) {
+    if (!this.project || !edits || !edits.length) return false;
+    const ids = [...new Set(edits.map(e => e.activityId))];
+    const matches = [{ label: kind || 'analysis', count: ids.length, ids }];
+    this.agentPush({ role: 'agent', text: summary, chips: [], mode: 'rules', matches,
+      proposal: this.attachProposalImpact({ id: 'an' + Date.now(), status: 'pending', summary, kind: kind || 'analysis', edits, chips: [], matches, scenarioName: scenarioName || summary, editCount: edits.length }) });
+    this.setState(s => ({ tab: 'agent', menu: null, agent: { ...s.agent, view: 'thread' } }));
+    return true;
+  },
+  agentDecide(msgT, accept) {
+    const ag = this.state.agent;
+    const idx = ag.msgs.findIndex(m => m.t === msgT);
+    if (idx < 0) return;
+    const prop = ag.msgs[idx].proposal;
+    if (!prop || prop.status !== 'pending') return;
+    const sess = ag.sessionId && this.sessions ? this.sessions.get(ag.sessionId) : null;
+    if (sess && sess.project && sess.project !== this.agentProjectTag().project) return; // expired: asked on another project
+    if (!accept) {
+      this.setState(s => {
+        const msgs = s.agent.msgs.slice();
+        const i = msgs.findIndex(m => m.t === msgT);
+        if (i >= 0) msgs[i] = { ...msgs[i], proposal: { ...msgs[i].proposal, status: 'rejected' } };
+        return { agent: { ...s.agent, msgs } };
+      });
+      this.agentPush({ role: 'agent', text: 'Proposal rejected — schedule unchanged.', chips: [], mode: 'rules' });
+      this.pushUpdate('rejected', 'Proposal rejected', prop.summary);
+      return;
+    }
+    // Snapshot change baseline BEFORE accept (Gantt Δ vs this).
+    const preChange = this.snapshotChangeBaseline(this.project, this.curSchedule());
+    const E = this.E;
+    const before = this.span(this.curSchedule());
+    const wasLeveled = !!(this.leveled && this.leveled.ok);
+    const unit = this.unit();
+    const edited = prop.fix ? cleanseApply(this.project, prop.fix.props).project : prop.structural ? Agent.applyStructural(this.project, prop.structural) : Agent.applyEdits(this.project, prop.edits);
+    const loop = prop.fix || prop.kind === 'analysis' ? loopBlock(edited) : null;
+    if (loop) {
+      this.agentPush({ role: 'agent', text: 'Not applied: the edits would create a logic loop (' + loop.text + ').\nProposal left pending — schedule unchanged.', chips: [], mode: 'rules', warn: true });
+      return;
+    }
+    const totalDur = edited.activities.reduce((s, a) => s + a.dur, 0);
+    const horizon = Math.max(this.project.horizon, Math.ceil(totalDur * 1.6) + 20);
+    const wk5 = [1, 1, 1, 1, 1, 0, 0], wk7 = [1, 1, 1, 1, 1, 1, 1];
+    const day0 = this.project.calendars[this.project.defaultCal].day0;
+    // an imported schedule (XER, P6 / MS Project XML) runs on its own calendars: keep them, or every activity loses its calendar
+    // ponytail: imported calendars keep their import horizon; work past it clamps to the horizon (rebuild them if that bites)
+    const own = Object.keys(this.project.calendars || {}).some(k => k !== 'wd5' && k !== 'all7');
+    const proj = {
+      ...edited, horizon: own ? this.project.horizon : horizon,
+      calendars: own ? this.project.calendars : { wd5: E.makeCalendar('wd5', '5-day week', wk5, day0, horizon), all7: E.makeCalendar('all7', '24/7', wk7, day0, horizon) },
+    };
+    const cpm = E.solveCPM(proj);
+    if (!cpm.ok) {
+      // Leave proposal pending — do not mark accepted.
+      this.agentPush({ role: 'agent', text: 'Could not apply the edits: ' + cpm.error + '\nProposal left pending — schedule unchanged.', chips: [], mode: 'rules', warn: true });
+      return;
+    }
+    this.snapUndo('Accept');
+    const auditChanges = diffProjects(this.project, proj);
+    this.project = proj; this.baseline = cpm;
+    this.leveled = null; this.levelEvents = null; this._opt = null; this._dragCache = {}; this._critCache = null; this._bk = null;
+    if (prop.structural) { this.order = E.makeOrder(proj, 'LST'); this.orderRule = 'LST'; }
+    this.stopLoop();
+    let after, kind;
+    if (wasLeveled) {
+      const res = E.airl(proj, this.order);
+      this.leveled = res; this.levelEvents = res.events;
+      after = this.span(res); kind = 'AIRL leveled';
+    } else {
+      after = this.span(cpm); kind = 'CPM';
+    }
+    this.changeBaseline = preChange;
+    const scenarioName = prop.scenarioName || prop.structural?.scenarioName || 'Agent edits';
+    const scId = 'sc' + Date.now() + Math.random().toString(36).slice(2, 6);
+    const entry = {
+      id: scId,
+      name: scenarioName,
+      project: this.cloneProject(this.project),
+      order: (this.order || []).slice(),
+      orderRule: this.orderRule,
+      changeBaseline: preChange,
+      createdAt: Date.now(),
+      wasLeveled,
+    };
+    this.scenarios = [...(this.scenarios || []), entry];
+    this.activeScenarioId = scId;
+    this.saveScenarios();
+    const nEdits = prop.structural ? (prop.rows || []).filter(r => r.field !== 'warning').length : (prop.edits || []).length;
+    this.setState(s => {
+      const msgs = s.agent.msgs.slice();
+      const i = msgs.findIndex(m => m.t === msgT);
+      if (i >= 0) msgs[i] = { ...msgs[i], proposal: { ...msgs[i].proposal, status: 'accepted', scenarioName } };
+      return {
+        agent: { ...s.agent, msgs },
+        display: wasLeveled ? 'airl' : 'cpm',
+        anim: { ...s.anim, phase: 'idle', playing: false, cursor: this.levelEvents ? this.levelEvents.length : 0 },
+        editRev: s.editRev + 1, selection: null, draft: null, draftErrors: [],
+        convRev: s.convRev + 1, scenRev: (s.scenRev || 0) + 1, lastMove: null,
+        dragLab: { ...s.dragLab, zeroed: null, results: {} },
+      };
+    });
+    const d = after - before;
+    this.toastUndo('Accepted · ' + before + ' → ' + after + ' ' + unit);
+    // Scenario line only on the accept message (not duplicated on ProposalCard).
+    this.agentPush({
+      role: 'agent',
+      text: `${editsAcceptedLine(nEdits)}. ${kind} schedule replanned.\nTime impact: ${before}${unit} → ${after}${unit} (${d >= 0 ? '+' : '−'}${Math.abs(d)}${unit}), finish ${this.fmtDate(this.curSchedule().makespan)}.`,
+      chips: [], mode: 'rules', scenarioLine: scenarioName,
+    });
+    this.parityStale('agent proposal accepted');
+    this.pushUpdate('accepted', 'Scenario · ' + scenarioName, `${prop.summary} · ${before}${unit} → ${after}${unit}`);
+    { const t = this.agentProjectTag(); (this.auditLog || (this.auditLog = createAuditLog())).append({ user: 'local user', project: t.project, version: t.version, text: prop.summary, before: before + unit, after: after + unit, changes: auditChanges }); }
+    if (this.lessons) {
+      const userMsg = ag.msgs.slice(0, idx).reverse().find(m => m.role === 'user');
+      const tag = this.agentProjectTag();
+      this.lessons.add({
+        project: tag.project, version: tag.version, session: ag.sessionId,
+        request: userMsg ? userMsg.text : prop.summary, summary: prop.summary,
+        impact: `${before}${unit} → ${after}${unit} (${d >= 0 ? '+' : '−'}${Math.abs(d)}${unit})`,
+        nodes: chipNodeIds(tag.project, ag.msgs[idx].chips || []),
+      });
+      this.setState(s => ({ agent: { ...s.agent, brainRev: s.agent.brainRev + 1 } }));
+    }
+    if (this.state.dcma) this.runDcmaChecks();
+  },
+  agentVals(st, ready) {
+    const ag = st.agent;
+    const out = {
+      agentVisible: st.tab === 'agent',
+      modelsVisible: st.tab === 'models',
+      ganttAgentSidebar: st.tab === 'gantt',
+      agMsgs: [], agBusy: ag.busy, agExamples: [], agEntities: [], agUpdates: [],
+      onAgentSend: this.agentSend, onAgentDecide: this.agentDecide,
+      agChat: (() => {
+        const cfg = ag.model || readModelConfig({ getItem: () => null });
+        const prov = activeProvider(cfg);
+        return {
+          value: cfg.on ? prov.id : 'rules', model: prov.model,
+          models: [...new Set([prov.model, ...(prov.models || [])].filter(Boolean))],
+          options: [{ id: 'rules', label: 'Rules (built-in)', ok: true }, ...PROVIDER_PRESETS.map(x => {
+            const ok = providerReady(providerFor(cfg, x.id));
+            return { id: x.id, label: x.name + (ok ? '' : ' — not connected'), ok };
+          })],
+          onProvider: (id) => this.agentModelSet(id === 'rules' ? { on: false } : { on: true, providerId: id }),
+          onModel: (model) => this.agentModelSet({ provider: { id: prov.id, model } }),
+        };
+      })(),
+      onAgOpenModels: () => this.setState({ tab: 'models' }),
+      ms: (() => {
+        const cfg = ag.model || readModelConfig({ getItem: () => null });
+        const providers = PROVIDER_PRESETS.map(x => {
+          const p = providerFor(cfg, x.id);
+          return {
+            id: p.id, name: p.name, kind: p.kind, note: p.note, baseUrl: p.baseUrl, model: p.model,
+            models: p.models || [], needsKey: p.needsKey, keySet: p.keySet, keyHint: p.keyHint, connected: p.connected, storedIn: ag.modelMode === 'server' || ag.modelMode === 'hosted' ? ag.modelMode : 'browser',
+            ready: providerReady(p), active: !!cfg.on && cfg.providerId === p.id, test: (ag.modelTests || {})[p.id],
+            rev: [p.baseUrl, p.model, p.keyHint, p.connected].join('|'),
+            onSave: (f) => this.agentModelSet({ provider: { id: p.id, ...f } }),
+            onTest: (f) => this.agentModelTest(p.id, f),
+            onDisconnect: () => this.agentModelSet({ provider: { id: p.id, disconnect: true }, ...(cfg.providerId === p.id ? { on: false } : {}) }),
+          };
+        });
+        const ready = providers.filter(p => p.ready);
+        const act = providers.find(p => p.active);
+        return {
+          providers, bench: ag.bench, benchCases: EVAL_CASES.length, onBench: (id) => this.agentBench(id),
+          readiness: [
+            { label: 'Rule parser', ok: true, detail: 'Built in and always available; answers when no model is connected or a model call fails.' },
+            { label: tr('models.key_storage'), ok: true, detail: ag.modelMode === 'hosted' ? tr('models.key_storage_hosted') : ag.modelMode === 'server' ? tr('models.key_storage_server') : tr('models.key_storage_browser') },
+            ...(ag.aiUsage ? [{ label: tr('models.ai_usage'), ok: ag.aiUsage.used < ag.aiUsage.limit, detail: tr('models.ai_usage_detail', { used: ag.aiUsage.used, limit: ag.aiUsage.limit, time: new Date(ag.aiUsage.resetsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }) }] : []),
+            { label: 'Models connected', ok: ready.length > 0, detail: ready.length ? ready.map(p => p.name).join(', ') : 'None yet. Fill a card and press Save & test.' },
+            { label: 'Chat default', ok: !cfg.on || !!(act && act.ready), detail: !cfg.on ? 'Rules (built-in).' : act && act.ready ? act.name + ' · ' + act.model : (act ? act.name : 'Provider') + ' is not connected, so the chat falls back to rules.' },
+          ],
+        };
+      })(),
+      agLiveTrainOn: ag.liveTrainOn !== false, agLiveTrainVersion: LIVE_TRAIN_VERSION,
+      ...(() => {
+        const on = !!(ag.model && ag.model.on), prov = on ? activeProvider(ag.model) : null, ready = on && providerReady(prov);
+        return {
+          agStatus: !on ? 'RULES · TRAIN ' + LIVE_TRAIN_VERSION + (ag.liveTrainOn !== false ? ' · AUTO' : ' · MANUAL')
+            : ready ? prov.name.toUpperCase().replace(/ \(.*\)/, '') + ' · ' + (prov.model || '?')
+            : prov.name.toUpperCase().replace(/ \(.*\)/, '') + ' NOT CONNECTED → RULES',
+          agStatusColor: ready ? '#2F6B4F' : on ? '#C88A2D' : '#5C6B60',
+        };
+      })(),
+      onAgLiveTrainToggle: () => {
+        const on = !(this.state.agent.liveTrainOn !== false);
+        writeLiveTrainOn(on);
+        this.setState(s => ({ agent: { ...s.agent, liveTrainOn: on } }));
+      },
+      agLiveTrainNote: (ag.liveTrainOn !== false)
+        ? ('Live train apply ON · current pack ' + LIVE_TRAIN_VERSION + '. Learned agent.js updates auto-snapshot under src/agent/versions/ with a log. Schedule edits still need Accept.')
+        : ('Live train apply OFF · pack ' + LIVE_TRAIN_VERSION + ' is loaded, but new trained packs stay as proposals until you turn this on.'),
+    };
+    if (!ready) return out;
+    out.agExamples = this.agentExamples();
+    const p = this.project;
+    const wbsNames = [...new Set(p.activities.map(a => a.wbs).filter(Boolean))];
+    const softCodes = inferSoftCodes(p);
+    out.agSummaryText = buildProjectSummary(p).text;
+    out.agEntities = [
+      ...wbsNames.map(w => ({ key: 'w' + w, kind: 'wbs', label: w, insert: w.includes(' ') ? '#"' + w + '"' : '#' + w, detail: 'WBS phase' })),
+      ...p.resources.map(r => ({ key: 'r' + r.id, kind: 'resource', label: r.name, insert: r.name.includes(' ') ? '#"' + r.name + '"' : '#' + r.name, detail: r.id + ' · cap ' + r.cap })),
+      ...p.activities.map(a => ({ key: 'a' + a.id, kind: 'activity', label: a.id + ' ' + a.name, insert: '#' + a.id, detail: a.dur + this.unit() + (a.wbs ? ', under ' + a.wbs : '') })),
+      ...softCodes.map(c => ({
+        key: 'c' + c.id, kind: 'code', label: c.label || c.id,
+        insert: '#' + c.id,
+        detail: (c.short ? c.short + ' · ' : '') + c.count + ' activities',
+      })),
+    ];
+    out.agEntityGroups = {
+      activity: out.agEntities.filter(e => e.kind === 'activity'),
+      wbs: out.agEntities.filter(e => e.kind === 'wbs'),
+      code: out.agEntities.filter(e => e.kind === 'code'),
+    };
+    out.builder = this.builderView();
+    const tag = this.agentProjectTag();
+    const sessNow = ag.sessionId && this.sessions ? this.sessions.get(ag.sessionId) : null;
+    const sessProject = sessNow ? sessNow.project : '';
+    out.agBusySteps = ag.busySteps || [];
+    out.onAgMatchFocus = (id) => { if (id) this.setState({ tab: 'gantt', selection: id }); };
+    out.onAgSaveChat = () => {
+      if (!ag.msgs.length) return;
+      const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+      this.downloadText(`agent-chat-${stamp}.md`, chatToMarkdown(ag.msgs, { project: tag.project }), 'text/markdown;charset=utf-8');
+    };
+    out.agMsgs = ag.msgs.map(m => ({
+      key: m.t, role: m.role, text: m.text, warn: !!m.warn, mode: m.mode || '',
+      t: m.t, elapsedMs: m.elapsedMs || 0, template: m.template || null, steps: m.steps || [],
+      matchGroups: buildMatchGroups(m.proposal ? (m.proposal.matches || m.matches) : m.matches, p),
+      matches: m.matches || [], scenarioLine: m.scenarioLine || null, feedback: m.feedback || null,
+      chips: (m.chips || []).map(c => ({ key: c.kind + c.id, label: '#' + c.label, kind: c.kind })),
+      refs: (m.refs || []).map((r, i) => ({
+        key: r.kind + i, kind: r.kind, label: r.label,
+        onClick: r.kind === 'activity' && r.id ? () => this.setState({ tab: 'gantt', selection: r.id })
+          : r.kind === 'lesson' && r.session ? () => this.agentSessionOpen(r.session)
+          : r.kind === 'screen' && r.to ? () => this.setState(s => ({ tab: r.to[0], menu: null, sub: r.to[1] ? { ...s.sub, [r.to[0]]: r.to[1] } : s.sub }))
+          : null,
+      })),
+      onFork: m.role === 'agent' && ag.sessionId ? () => this.agentFork(m.t) : null,
+      onRerun: m.role === 'agent' && m.analysis && m.q ? () => this.agentSend(m.q) : null,
+      proposal: m.proposal ? {
+        t: m.t, status: m.proposal.status, summary: m.proposal.summary,
+        expired: m.proposal.status === 'pending' && !!sessProject && sessProject !== tag.project,
+        from: sessProject,
+        structural: !!m.proposal.structural,
+        matches: m.proposal.matches || m.matches || [],
+        scenarioName: m.proposal.scenarioName || null,
+        impact: m.proposal.impact || null,
+        // Exclude warning rows from edit count (PlanLab polish)
+        editCount: m.proposal.structural
+          ? (m.proposal.rows || []).filter(r => r.field !== 'warning').length
+          : (m.proposal.edits || []).length,
+        edits: m.proposal.structural
+          ? (m.proposal.rows || []).filter(r => r.field !== 'warning')
+          : (m.proposal.edits || []).map((e, i) => (e.raw ? { key: 'e' + i, activityId: e.activityId, name: e.activityId + ' ' + (e.activityName || ''), field: e.field, before: e.before, after: e.after } : {
+            key: 'e' + i, activityId: e.activityId || null, name: (e.activityId ? e.activityId + ' ' : '') + (e.activityName || e.name || ''),
+            field: e.field === 'duration' ? 'duration'
+              : e.field === 'lag_after' ? 'lag → ' + e.relatedId
+              : e.field === 'lag_before' ? 'lag ← ' + e.relatedId
+              : e.field === 'add_predecessor' ? 'pred ← ' + e.relatedId
+              : e.field === 'resource' ? 'crew · ' + (e.relatedName || e.relatedId)
+              : e.field,
+            before: e.field === 'add_predecessor' || e.field === 'resource' ? String(e.before)
+              : (e.before + (e.field === 'duration' ? this.unit() : 'd')),
+            after: e.field === 'add_predecessor' || e.field === 'resource' ? String(e.after)
+              : (e.after + (e.field === 'duration' ? this.unit() : 'd')),
+          })),
+      } : null,
+    }));
+    const KIND_LBL = { accepted: 'ACCEPT', rejected: 'REJECT', level: 'LEVEL', optimize: 'OPTIMIZE', dcma: 'DCMA', data: 'DATA', loaded: 'LOAD', reset: 'RESET' };
+    const KIND_CLR = { accepted: '#2F6B4F', rejected: '#8A8264', level: '#3E7CB1', optimize: '#D9482B', dcma: '#7D5BA6', data: '#C88A2D', loaded: '#5C6B60', reset: '#5C6B60' };
+    out.agUpdates = st.updates.slice(0, 30).map(u => ({
+      key: u.t, title: u.title, detail: u.detail,
+      kind: KIND_LBL[u.kind] || u.kind.toUpperCase(), color: KIND_CLR[u.kind] || '#5C6B60',
+      time: String(u.when.getHours()).padStart(2, '0') + ':' + String(u.when.getMinutes()).padStart(2, '0'),
+    }));
+    const scenarios = this.scenarios || [];
+    out.agScenarios = scenarios.map(s => ({
+      key: s.id, id: s.id, name: s.name, active: s.id === this.activeScenarioId,
+      onClick: () => this.restoreScenario(s.id),
+    })).concat(this.crashScenRows());
+    out.agActiveScenarioId = this.activeScenarioId;
+    out.onAgRestoreScenario = this.restoreScenario;
+    out.onAgSetBaseline = this.setChangeBaselineNow;
+    out.onAgentFeedback = (msgKey, vote) => {
+      try {
+        const list = JSON.parse(localStorage.getItem('airl.agent.feedback') || '[]');
+        list.push({ t: Date.now(), msgKey, vote, version: LIVE_TRAIN_VERSION });
+        localStorage.setItem('airl.agent.feedback', JSON.stringify(list.slice(-200)));
+      } catch { /* ignore */ }
+      this.setState(s => {
+        const msgs = s.agent.msgs.map(m => (String(m.t) === String(msgKey) || m.t === msgKey ? { ...m, feedback: vote } : m));
+        // also match by rendered key
+        const msgs2 = msgs.map(m => (m.t === msgKey ? { ...m, feedback: vote } : m));
+        return { agent: { ...s.agent, msgs: msgs2 } };
+      });
+    };
+    // ----- history (sessions) -----
+    if (this.sessions) {
+      if (this._sessRev !== ag.sessRev) { this._sessList = this.sessions.list(); this._sessRev = ag.sessRev; }
+      const now = Date.now();
+      const shown = (this._sessList || []).filter(s => s.turns.length || s.id === ag.sessionId);
+      out.agSessionCount = shown.length;
+      out.agSessionQuery = ag.sessQuery;
+      out.onAgSessionQuery = (e) => { const q = e.target.value; this.setState(s => ({ agent: { ...s.agent, sessQuery: q } })); };
+      const section = (list) => bucketSessions(list, ag.sessQuery, now).map(g => ({
+        label: g.label,
+        items: g.items.map(s => ({
+          id: s.id, title: s.title || 'New chat', active: s.id === ag.sessionId,
+          meta: `${agoLabel(s.updated, now)} · ${providerOf(s)} · ${s.turns.length} turns${s.project ? ' · ' + s.project : ''}`,
+          onOpen: () => this.agentSessionOpen(s.id), onDelete: () => this.agentSessionDelete(s.id),
+        })),
+      }));
+      // Kit-style history: free chats and preset-started tasks in their own sections.
+      out.agHistory = [
+        { key: 'chats', label: 'Chats', groups: section(shown.filter(s => !s.preset)) },
+        { key: 'tasks', label: 'Tasks', groups: section(shown.filter(s => s.preset)) },
+      ].map(sec => ({ ...sec, count: sec.groups.reduce((n, g) => n + g.items.length, 0) }));
+      out.agSessions = out.agHistory.flatMap(sec => sec.groups);
+      out.onAgSessionNew = this.agentSessionNew;
+      out.onAgFork = this.agentFork;
+    }
+    // ----- presets, draft, grants, network, composer bar -----
+    out.agProjectCode = tag.project;
+    out.agPresetQuery = ag.presetQuery || '';
+    out.onAgPresetQuery = (e) => { const q = e.target.value; this.setState(s => ({ agent: { ...s.agent, presetQuery: q } })); };
+    out.agPresets = PRESETS.filter(pr => !out.agPresetQuery || (pr.label + ' ' + pr.hint).toLowerCase().includes(out.agPresetQuery.toLowerCase())).map(pr => ({
+      id: pr.id, label: pr.label, hint: pr.hint, on: ag.preset === pr.label,
+      onClick: () => this.startPreset(pr),
+    }));
+    out.agAnalysisPresets = ANALYSIS_PRESETS.map(pr => ({ id: 'an-' + pr.key, label: tr('agent.preset_' + pr.key), hint: presetQuestion(pr, this.project), onClick: () => this.agentSend(presetQuestion(pr, this.project)) }));
+    out.agDraft = ag.draft; out.agDraftRev = ag.draftRev; out.agDraftRefs = ag.draftRefs || [];
+    out.agView = ag.view;
+    out.onAgView = (view) => this.setState(s => ({ agent: { ...s.agent, view } }));
+    out.agGrants = ag.grants.map(code => ({ code, onRemove: () => this.setState(s => ({ agent: { ...s.agent, grants: s.agent.grants.filter(c => c !== code), brainRev: s.agent.brainRev + 1 } })) }));
+    out.agGrantOptions = st.projRows.map(p => p.code).filter(c => c !== tag.project && !ag.grants.includes(c));
+    out.onAgGrantAdd = (e) => { const code = e.target.value; if (!code) return; this.setState(s => ({ agent: { ...s.agent, grants: [...s.agent.grants, code], brainRev: s.agent.brainRev + 1 } })); e.target.value = ''; };
+    const focus = ag.focus && this._brain && this._brain.nodes.some(n => n.id === ag.focus) ? ag.focus : 'p:' + tag.project;
+    out.agGraph = this._brain ? (() => { const g = localGraph(this._brain, focus, 1); return { nodes: g.nodes.map(n => ({ ...n, focus: n.id === focus })), edges: g.edges }; })() : null;
+    out.onAgFocus = (id) => this.setState(s => ({ agent: { ...s.agent, focus: id } }));
+    out.onAgCopyPrompt = async (text) => {
+      const chips = Agent.collectChips(this.project, text);
+      const lessons = this.lessons.forNodes(chipNodeIds(tag.project, chips));
+      const prompt = buildPrompt({ summary: buildProjectSummary(this.project).text, refs: [...(ag.draftRefs || []), ...chips.map(c => ({ kind: c.kind, label: c.label || c.id }))], lessons, text });
+      try { await navigator.clipboard.writeText(prompt); } catch { /* clipboard blocked: the system line still reports the size */ }
+      this.agentPush({ role: 'agent', text: `Prompt copied · ${prompt.length} characters.`, chips: [], mode: 'rules', refs: [] });
+    };
+    out.onAgAttach = (e) => { const f = e.target.files && e.target.files[0]; if (f) this.importFile(f, { preview: true }); e.target.value = ''; };
+    out.agDrawerOpen = ag.drawerOpen;
+    out.onAgDrawer = () => this.setState(s => ({ agent: { ...s.agent, drawerOpen: !s.agent.drawerOpen } }));
+    out.agFabVisible = ready && st.tab !== 'agent' && st.tab !== 'gantt' && !(st.tab === 'sim' && st.tour >= 0);
+    return out;
+  },
+};
