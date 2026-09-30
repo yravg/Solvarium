@@ -6,6 +6,7 @@
 // accounts.time_zone is stored for when per-account resets are needed.
 import { decide, planStatus as status } from '../app/src/analysis/reports/plan.js';
 import { tx } from './db/migrate.mjs';
+import { HttpError } from './auth.mjs';
 
 const INF = (n) => (n == null ? Infinity : n);
 const planOf = (db, accountId) => {
@@ -89,7 +90,26 @@ export const isReadOnly = (db, projectId) => { const r = db.prepare('SELECT arch
 export function planStatus(db, accountId, now = Date.now()) {
   const { projects, archives } = state(db, accountId);
   const s = status(projects, archives, now, planOf(db, accountId));
-  return { tier: s.plan.tier, used: s.used, limit: s.limit, free: s.free, archivesLeft: s.archivesLeft, resetsAt: s.resetsAt };
+  return { tier: s.plan.tier, used: s.used, limit: s.limit, free: s.free, archivesLeft: s.archivesLeft, archivesUsed: s.archivesUsed,
+    archivesPerWeek: s.plan.archivesPerWeek, weekOf: s.weekOf, resetsAt: s.resetsAt, readOnlyIds: s.readOnlyIds };
 }
 
 export const auditLog = (db, accountId) => db.prepare('SELECT user, action, subject, result, message, at FROM plan_audit WHERE account_id = ? ORDER BY id').all(accountId);
+
+// T-14-12: the HTTP face of this module, in index.mjs's [method, pattern, handler, signedIn] shape. The org in
+// the path is the account; membership is checked per request (404 for a stranger, 403 for a viewer acting).
+export function planRoutes(db, auth) {
+  const member = (user, org, act) => {
+    const role = auth.roleIn(user.id, org);
+    if (!role) throw new HttpError(404, 'Not found.');
+    if (act && role === 'viewer') throw new HttpError(403, 'Viewers cannot change projects.');
+    return Number(org);
+  };
+  const who = (user) => user.email || String(user.id);
+  return [
+    ['GET', /^\/api\/orgs\/([\w-]+)\/plan$/, ({ user, m }) => { const a = member(user, m[1]); return { ...planStatus(db, a), audit: auditLog(db, a).slice(-50) }; }, true],
+    ['POST', /^\/api\/orgs\/([\w-]+)\/plan\/import$/, ({ user, m, body }) => importProject(db, { accountId: member(user, m[1], true), user: who(user), identity: body.identity || {}, name: body.name }), true],
+    ['POST', /^\/api\/orgs\/([\w-]+)\/plan\/(archive|unarchive)$/, ({ user, m, body }) =>
+      (m[2] === 'archive' ? archiveProject : unarchiveProject)(db, { accountId: member(user, m[1], true), user: who(user), projectId: Number(body.projectId) }), true],
+  ];
+}

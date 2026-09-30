@@ -32,6 +32,7 @@ import AnalysisShell from './views/analysis/Shell.jsx';
 import { ANALYSIS_TABS } from './analysis/context.js';
 import { loopBlock } from './analysis/quality/integrity.js';
 import { chooseStorage } from './projects/remoteStorage.js';
+import { openPlanApi } from './projects/planApi.js';
 
 import { analysisDates } from './analysis/parity/api.js';
 import OnboardingPanel from './onboarding/OnboardingPanel.jsx';
@@ -127,7 +128,8 @@ export default class App extends React.Component {
     // T-10-06: the single file and a signed-out visitor stay on localStorage; signed in, the organisation's storage takes over.
     chooseStorage({ embed: typeof window !== 'undefined' && !!window.__AIRL_EMBED__ }).then(b => {
       document.documentElement.dataset.store = b.mode;
-      if (b.mode === 'remote') { this.projApi = createStore({ E: Engine, fetchText, storage: b.storage }); reopen(); }
+      // T-14-12: the organisation's plan service holds the slot counter and decides imports; unreachable = no limits
+      if (b.mode === 'remote') openPlanApi({ org: b.storage.org }).catch(() => null).then(planApi => { this.projApi = createStore({ E: Engine, fetchText, storage: b.storage, planApi }); reopen(); });
     });
     window.addEventListener('keydown', this.onProjEsc);
   }
