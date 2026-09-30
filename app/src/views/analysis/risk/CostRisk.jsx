@@ -1,6 +1,6 @@
 import React from 'react';
-import { RiskStyle, RunBar, RunStamp, isStale, riskState, currentResult, fmtFinish, dayIndex, dayDate, pctS, fmt1, generatedCost, saveScenario, setupMoney, Rate, num } from './common.jsx';
-import { ldExposure } from '../../../analysis/timecost/costs.js';
+import { RiskStyle, RunBar, RunStamp, isStale, riskState, currentResult, fmtFinish, dayIndex, dayDate, pctS, fmt1, generatedCost, saveScenario, setupMoney, setupInputs, Rate, num } from './common.jsx';
+import { ldExposure, ldRefOf } from '../../../analysis/timecost/costs.js';
 import { riskCaption, riskTags } from './Results.jsx';
 import { detCost, costSummary, costHistogram, jcl, scatterSample, lateBuckets } from '../../../analysis/risk/jcl.js';
 import { percentiles, probBy } from '../../../analysis/risk/sensitivity.js';
@@ -233,7 +233,8 @@ function LdApart({ ctx, st, res, S }) {
         </div>
       </>}
       <div style={{ flexGrow: 1 }} />
-      <div className="mono" style={{ padding: '8px 14px 12px 14px', fontSize: 9.5, color: '#8A8264', lineHeight: 1.45 }}>{tr('risk.ld_rate_and_cap_are_set_in_project')}</div>
+      <div className="mono" data-testid="cost-ld-ref" style={{ padding: '8px 14px 0', fontSize: 9.5, color: '#5C6B60' }}>{tr('risk.ld_basis_label')}: {ldRefOf(setupInputs(ctx), 'whole') || tr('risk.ld_no_ref')}</div>
+      <div className="mono" style={{ padding: '4px 14px 12px 14px', fontSize: 9.5, color: '#8A8264', lineHeight: 1.45 }}>{tr('risk.ld_rate_and_cap_are_set_in_project')}</div>
     </div>
   );
 }
