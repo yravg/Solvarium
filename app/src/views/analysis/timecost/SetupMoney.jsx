@@ -42,7 +42,7 @@ const MONEY = [
 const numOrNull = (s) => (s === '' || s == null || !isFinite(+s) ? null : +s);
 const ROW = 'minmax(0, 1fr) 130px 72px';
 const CROW = '50px minmax(0, 1fr) 118px 110px 118px 200px';
-const LROW = '50px minmax(0, 1fr) 84px 84px 150px 116px 62px 52px 84px';
+const LROW = '50px minmax(0, 1fr) 92px 84px 150px 150px 62px 52px 84px';
 const LD_COLORS = ['#2F6B4F', '#C08A1E', '#D9482B', '#5C6B60'];
 const kfmt = (v) => (Math.round(v * 10) / 10).toLocaleString('en-GB');
 const OROW = '46px 74px minmax(0, 1fr) 72px 52px 74px 64px 48px minmax(0, 1fr) 22px';
@@ -56,7 +56,7 @@ function LdChart({ c }) {
   const pts = vals => vals.map((v, d) => x(d).toFixed(1) + ',' + y(v).toFixed(1)).join(' ');
   return (
     <div style={{ padding: '6px 12px 8px 6px' }}>
-      <svg viewBox="0 0 470 208" width="100%" style={{ display: 'block', fontFamily: "'IBM Plex Mono', monospace" }}>
+      <svg viewBox="0 0 470 208" width="100%" style={{ display: 'block', maxHeight: 260, fontFamily: "'IBM Plex Mono', monospace" }}>
         {[0, 1, 2, 3, 4, 5].map(i => <g key={i}><line x1={X0} y1={y(max * i / 5)} x2={X1} y2={y(max * i / 5)} stroke={i ? '#EFE6D4' : '#C9BDA3'} />{i ? <text x="40" y={y(max * i / 5) + 3} fontSize="9" fill="#8A8264" textAnchor="end">{kfmt(max * i / 5)}</text> : null}</g>)}
         {c.series.map((r, i) => <g key={r.id}>
           <polyline points={pts(r.values)} fill="none" stroke={LD_COLORS[i % LD_COLORS.length]} strokeWidth="1.5" strokeDasharray={r.cap != null ? '5 3' : undefined} />
@@ -219,7 +219,7 @@ export default function SetupMoney({ ctx, left = null }) {
       <div className="panel" id="tc-f-ld" tabIndex={-1} style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', flex: 'none' }} data-testid="tc-ld-rates">
         <div className="ph"><span className="lbl">{tr('timecost.ld_rates_title')}</span><span className="cap">{tr('timecost.ld_rates_cap')}</span><div style={{ flexGrow: 1 }} />
           {noRef.length > 0 && <span className="tag warn" data-testid="tc-ld-ref-missing"><span className="dot" />{tr('timecost.ld_ref_missing', { n: noRef.length })}</span>}</div>
-        <div className="tr h" style={{ gridTemplateColumns: LROW }}><span>ID</span><span>{tr('timecost.milestone')}</span><span>{tr('timecost.ld_col_rate')}</span><span>{tr('timecost.ld_col_cap')}</span><span>{tr('timecost.ld_col_start')}</span><span>{tr('timecost.ld_col_exhibit')}</span><span>{tr('timecost.ld_col_clause')}</span><span>{tr('timecost.ld_col_page')}</span><span>{tr('timecost.ld_col_source')}</span></div>
+        <div className="tr h" style={{ gridTemplateColumns: LROW }}><span>ID</span><span>{tr('timecost.milestone')}</span><span>{tr('timecost.ld_hd_rate')}</span><span>{tr('timecost.ld_hd_cap')}</span><span>{tr('timecost.ld_col_start')}</span><span>{tr('timecost.ld_col_exhibit')}</span><span>{tr('timecost.ld_col_clause')}</span><span>{tr('timecost.ld_col_page')}</span><span>{tr('timecost.ld_col_source')}</span></div>
         {ld.map(r => {
           const bk = r.whole ? 'money.ldRate' : 'sec:' + r.id, fid = r.whole ? 'ldRate' : 'sec:' + r.id, ck = r.whole ? 'money.ldCap' : 'seccap:' + r.id, cid = r.whole ? 'ldCap' : 'seccap:' + r.id, ref = r.ref || {};
           const isDraft = r.status === 'draft', miss = ldMissingParts(r.ref);
