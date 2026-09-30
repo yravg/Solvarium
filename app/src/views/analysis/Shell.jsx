@@ -50,6 +50,7 @@ function SubStrip({ ctx, Comp }) {
       {Comp && Comp.tags ? Comp.tags(ctx) : null}
       <ScoreTag ctx={ctx} />
       <ParityTag p={ctx.parity} />
+      {ctx.v && ctx.v.agFabInline ? <button type="button" className="btn ink sm" data-testid="agent-fab" aria-expanded={ctx.v.agDrawerOpen} onClick={ctx.v.onAgDrawer} title={tr('agentdrawer.schedule_agent')}>{tr('agentdrawer.agent')}</button> : null}
     </div>
   );
 }
