@@ -1,0 +1,115 @@
+// Schedule layers (SPG-06..12, 14 / F48, F49): float, ALAP ghost, FLEX, compared schedule, constraints, driving links.
+// Everything reads the one CPM object the Validation tab scores (state/scenarios.js); nothing here recomputes CPM
+// except the compared revision, which is a different project. `cpm` = E.solveCPM result: S F ES EF LS LF TF critical.
+import * as E from '../../engine/engine.js';
+import { drivingPreds, longestPath } from '../forensics/windows.js';
+
+const calOf = (p, a) => p.calendars[(a && a.cal) || p.defaultCal] || p.calendars[p.defaultCal];
+/** Working days between day a and day b on a's successor calendar (b >= a), negative when b < a. */
+export function wdBetween(cal, a, b) { return b >= a ? E.wdBefore(cal, b) - E.wdBefore(cal, a) : -(E.wdBefore(cal, a) - E.wdBefore(cal, b)); }
+
+/**
+ * Free float per link type (Spider §1.9), in working days of the successor's calendar, minimum over successors.
+ * FS: succ.S - pred.F  SS: succ.S - pred.S  FF: succ.F - pred.F  SF: succ.F - pred.S, less the lag. Last activity: FF = TF.
+ * → { [id]: workingDays }
+ */
+export function freeFloats(project, cpm) {
+  const byId = new Map(project.activities.map(a => [a.id, a]));
+  const ff = {};
+  for (const a of project.activities) {
+    for (const l of a.preds || []) {
+      const p = byId.get(l.id); if (!p || cpm.ES[a.id] === undefined || cpm.ES[p.id] === undefined) continue;
+      const cal = calOf(project, a), lag = l.lag || 0;
+      const sS = cpm.ES[a.id], sF = cpm.EF[a.id], pS = cpm.ES[p.id], pF = cpm.EF[p.id];
+      let d;
+      switch (l.type || 'FS') { case 'SS': d = wdBetween(cal, pS, sS); break; case 'FF': d = wdBetween(cal, pF, sF); break; case 'SF': d = wdBetween(cal, pS, sF); break; default: d = wdBetween(cal, pF, sS); }
+      d -= lag;
+      ff[p.id] = ff[p.id] === undefined ? d : Math.min(ff[p.id], d);
+    }
+  }
+  for (const a of project.activities) if (ff[a.id] === undefined && cpm.TF && cpm.TF[a.id] !== undefined) ff[a.id] = cpm.TF[a.id];
+  return ff;
+}
+
+/** Float in days for the chosen kind: tf = the CPM's own TF, ff = free float, tff = finish float (LF - EF). */
+export function floatOf(kind, id, cpm, ff) {
+  if (kind === 'ff') return ff ? ff[id] : undefined;
+  if (kind === 'tff') return cpm.LF && cpm.EF && cpm.LF[id] !== undefined ? cpm.LF[id] - cpm.EF[id] : undefined;
+  return cpm.TF ? cpm.TF[id] : undefined;
+}
+
+/** Float tail: positive draws right of the bar, negative draws left in red. x/w in px. → { x, w, neg } | null */
+export function floatTail(S, F, fl, ppd) {
+  if (!fl || !isFinite(fl)) return null;
+  const w = Math.abs(fl) * ppd; if (w < 0.5) return null;
+  return fl > 0 ? { x: F * ppd, w, neg: false } : { x: S * ppd - w, w, neg: true };
+}
+
+/** ALAP ghost (late start to late finish) → { x, w } or null. */
+export function alapBar(cpm, id, ppd) {
+  if (!cpm.LS || cpm.LS[id] === undefined || cpm.LF[id] === undefined) return null;
+  return { x: cpm.LS[id] * ppd, w: Math.max(2, (cpm.LF[id] - cpm.LS[id]) * ppd) };
+}
+/** FLEX line: how far start and finish can shift (ES..LF range) → { x, w } or null. */
+export function flexLine(cpm, id, ppd) {
+  if (!cpm.ES || cpm.ES[id] === undefined || cpm.LF[id] === undefined) return null;
+  return { x: cpm.ES[id] * ppd, w: Math.max(0, (cpm.LF[id] - cpm.ES[id]) * ppd) };
+}
+
+/** Constraint markers: NET (>=) as ▲ at the start, NLT (<=) as ▼ at the finish, mandatory as ◆. */
+const NET = new Set(['SNET', 'FNET']), NLT = new Set(['SNLT', 'FNLT']);
+export function constraintMarks(a) {
+  const out = [];
+  for (const c of [a.cstr, a.cstr2]) {
+    if (!c || !c.type || c.type === 'ALAP') continue;
+    const kind = NET.has(c.type) ? 'net' : NLT.has(c.type) ? 'nlt' : 'must';
+    const finish = c.type[0] === 'F' || c.type === 'MFO';
+    out.push({ kind, type: c.type, day: c.day, finish, glyph: kind === 'net' ? '▲' : kind === 'nlt' ? '▼' : '◆' });
+  }
+  return out;
+}
+
+/** Comparison schedules offered in the picker: the CPM baseline plus stored revisions (useRevisions). */
+export function compareOptions(revs, openKey) {
+  return [{ key: 'baseline', label: 'CPM baseline' }, ...(revs || []).filter(r => r.key !== openKey && !r.tia).map(r => ({ key: r.key, label: r.label || r.key }))];
+}
+/**
+ * Compare a stored revision with the current project: bars by activity id, and ids only in the comparison.
+ * startShift = compared start day index relative to the current start (ISO dates → whole days) aligns the axes.
+ * → { S:{id}, F:{id}, only:[{id,name,S,F}] } or null
+ */
+export function comparedSchedule(current, other, shift = 0) {
+  let c; try { c = E.solveCPM(other.project || other); } catch { return null; }
+  if (!c || !c.ok) return null;
+  const ids = new Set(current.activities.map(a => a.id));
+  const S = {}, F = {}, only = [];
+  for (const a of (other.project || other).activities) {
+    if (c.S[a.id] === undefined) continue;
+    S[a.id] = c.S[a.id] + shift; F[a.id] = c.F[a.id] + shift;
+    if (!ids.has(a.id)) only.push({ id: a.id, name: a.name, S: S[a.id], F: F[a.id] });
+  }
+  return { S, F, only };
+}
+
+/**
+ * Driving links reuse what the engines record (SPG-14): drivingPreds() on the CPM already computed. Never zero-float.
+ * → Set of 'pred>succ' keys.
+ */
+export function drivingLinkSet(project, cpm) {
+  const byId = new Map(project.activities.map(a => [a.id, a]));
+  const rev = { project, cpm, byId };
+  const out = new Set();
+  for (const a of project.activities) { try { for (const pid of drivingPreds(rev, a.id)) out.add(pid + '>' + a.id); } catch { /* skip */ } }
+  return out;
+}
+/** Longest path (the F14 trace) as a set of ids and of 'pred>succ' link keys. */
+export function longestPathLinks(project, cpm) {
+  const byId = new Map(project.activities.map(a => [a.id, a]));
+  let ids = [];
+  try { ids = longestPath({ project, cpm, byId }); } catch { ids = []; }
+  const links = new Set(); for (let i = 1; i < ids.length; i++) links.add(ids[i - 1] + '>' + ids[i]);
+  return { ids, links };
+}
+
+/** Which CPM feeds the layers, named in the panel (F01/F02: whole-day grid until parity passes). */
+export const cpmSourceLabel = (minuteView) => (minuteView && minuteView.passed ? 'CPM: P6-parity minutes' : 'CPM: day grid');

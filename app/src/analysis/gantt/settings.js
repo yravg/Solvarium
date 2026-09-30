@@ -1,0 +1,92 @@
+// Every Gantt display setting a layout saves (F47-F53). One table so a layout reproduces the view exactly.
+// Defaults follow the owner decisions of 2026-09-30: Spider link arrows, physical % progress fill.
+export const LINK_STYLES = ['spider', 'p6'];
+export const PROGRESS_FIELDS = ['phys', 'dur', 'eva'];
+export const ZOOMS = ['hour', 'day', 'week', 'month', 'quarter', 'year'];
+export const ZOOM_PPD = { hour: 200, day: 20, week: 7, month: 2.8, quarter: 1.2, year: 0.4 };
+export const PPD_MIN = 0.2, PPD_MAX = 200;
+export const FLOATS = ['tf', 'ff', 'tff'];
+export const ALIGN = ['none', 'day', 'week', 'month'];
+export const LABEL_FIELDS = ['name', 'id', 'dur', 'tf', 'ff', 'sd', 'fd', 'pct', 'res', 'wbs'];
+export const LABEL_POS = ['beside', 'above', 'inside'];
+export const COLOR_FIELDS = ['none', 'tf', 'wbs', 'res', 'type', 'cal', 'pct'];
+export const COLOR_PRESETS = ['criticality', 'wbs', 'resource', 'none'];
+export const STRUCTURES = ['wbs', 'code', 'obs'];
+export const OPEN_FILTERS = ['none', 'noPred', 'noSucc', 'danglingStart', 'danglingFinish'];
+export const PANELS = ['cost', 'scurve', 'eva', 'workload', 'trend'];
+export const HIST_MODES = ['units', 'hours'];
+export const HIST_BUCKETS = ['day', 'week', 'month'];
+export const PAGE_SIZES = ['none', 'A3', 'A1'];
+
+export const DEFAULT_SETTINGS = Object.freeze({
+  // links (SPG-13/14/15/16)
+  linkStyle: 'spider', links: null, shiftLags: false, drivingBold: false, longestPath: false, linksCollapsed: true, resDeps: false,
+  // progress (SPG-10)
+  progressField: 'phys', twoTone: false,
+  // time scale (SPG-01..05)
+  zoom: 'week', ppd: null, rangeFrom: null, rangeTo: null, autoFit: false, align: 'none',
+  weekNumbering: 'date', monthNumbering: 'calendar', shadeNonWork: true, dataDateLine: true,
+  // layers (SPG-06..12)
+  showAlap: false, showFlex: false, floatKind: 'tf', showCompared: true, compareKey: 'baseline', showOnlyInCompared: false,
+  showMilestones: true, showConstraints: true, showGroupBars: true, minGap: 0,
+  // colour (SPG-17..19)
+  colorPreset: 'none', colorField: 'none', colorRules: null, groupInsight: 'critical', groupTint: false,
+  // labels (SPG-20/21)
+  labelFields: ['name'], labelPos: 'beside', rowsPerCell: 1, tipFields: ['id', 'name', 'es', 'ls', 'tf', 'ff', 'pct', 'res'],
+  // hierarchy and filters (SPG-22..25)
+  expandLevel: null, hideFrom: null, hideUpTo: null, structure: 'wbs', openFilter: 'none', filterRes: '', invertFilter: false, selMode: 'all',
+  // diagrams (SPG-27/28/29)
+  panels: [], panelH: 84, histMode: 'units', histBucket: 'day', histAvail: true, histCentre: false, panelRes: '',
+  // output (SPG-31/33)
+  pageSize: 'none', annotations: [],
+});
+
+const oneOf = (v, list, d) => (list.includes(v) ? v : d);
+const num = (v, lo, hi, d) => { const n = +v; return Number.isFinite(n) && v !== null && v !== '' ? Math.max(lo, Math.min(hi, n)) : d; };
+const strList = (v, list, d, max) => { const a = (Array.isArray(v) ? v : d).filter(x => list.includes(x)); return (a.length ? a : d).slice(0, max || 99); };
+const D = DEFAULT_SETTINGS;
+
+/** Force every setting into its allowed range; unknown keys stay (a later version's layout still loads). */
+export function normalizeSettings(s) {
+  const o = { ...D, ...(s && typeof s === 'object' ? s : {}) };
+  o.linkStyle = oneOf(o.linkStyle, LINK_STYLES, D.linkStyle);
+  o.progressField = oneOf(o.progressField, PROGRESS_FIELDS, D.progressField);
+  o.zoom = oneOf(o.zoom, ZOOMS.concat(['whole', 'fromDD']), D.zoom);
+  o.ppd = o.ppd == null || o.ppd === '' ? null : num(o.ppd, PPD_MIN, PPD_MAX, null);
+  o.align = oneOf(o.align, ALIGN, D.align);
+  o.weekNumbering = oneOf(o.weekNumbering, ['date', 'project'], D.weekNumbering);
+  o.monthNumbering = oneOf(o.monthNumbering, ['calendar', 'project'], D.monthNumbering);
+  o.floatKind = oneOf(o.floatKind, FLOATS, D.floatKind);
+  o.labelFields = strList(o.labelFields, LABEL_FIELDS, D.labelFields, 3);
+  o.tipFields = strList(o.tipFields, LABEL_FIELDS.concat(['es', 'ls']), D.tipFields, 12);
+  o.labelPos = oneOf(o.labelPos, LABEL_POS, D.labelPos);
+  o.rowsPerCell = num(o.rowsPerCell, 1, 3, 1) | 0;
+  o.colorPreset = oneOf(o.colorPreset, COLOR_PRESETS, D.colorPreset);
+  o.colorField = oneOf(o.colorField, COLOR_FIELDS, D.colorField);
+  o.groupInsight = oneOf(o.groupInsight, ['critical', 'children', 'off'], D.groupInsight);
+  o.structure = oneOf(o.structure, STRUCTURES, D.structure);
+  o.openFilter = oneOf(o.openFilter, OPEN_FILTERS, D.openFilter);
+  o.selMode = oneOf(o.selMode, ['all', 'only', 'hide'], D.selMode);
+  o.expandLevel = o.expandLevel == null || o.expandLevel === '' ? null : num(o.expandLevel, 0, 12, null);
+  o.hideFrom = o.hideFrom == null || o.hideFrom === '' ? null : num(o.hideFrom, 1, 12, null);
+  o.hideUpTo = o.hideUpTo == null || o.hideUpTo === '' ? null : num(o.hideUpTo, 1, 12, null);
+  o.panels = (Array.isArray(o.panels) ? o.panels : []).filter(x => PANELS.includes(x));
+  o.panelH = num(o.panelH, 20, 600, D.panelH);
+  o.histMode = oneOf(o.histMode, HIST_MODES, D.histMode);
+  o.histBucket = oneOf(o.histBucket, HIST_BUCKETS, D.histBucket);
+  o.pageSize = oneOf(o.pageSize, PAGE_SIZES, D.pageSize);
+  o.minGap = num(o.minGap, 0, 240, 0);
+  o.annotations = (Array.isArray(o.annotations) ? o.annotations : []).filter(a => a && typeof a.text === 'string').slice(0, 200)
+    .map(a => ({ id: String(a.id || ''), text: a.text.slice(0, 200), date: a.date == null ? null : String(a.date), row: a.row == null ? null : String(a.row) }));
+  for (const k of ['links', 'shiftLags', 'drivingBold', 'longestPath', 'linksCollapsed', 'resDeps', 'twoTone', 'autoFit', 'shadeNonWork', 'dataDateLine', 'showAlap', 'showFlex', 'showCompared',
+    'showOnlyInCompared', 'showMilestones', 'showConstraints', 'showGroupBars', 'groupTint', 'invertFilter', 'histAvail', 'histCentre']) {
+    if (k === 'links' && (o[k] == null)) continue;
+    o[k] = !!o[k];
+  }
+  o.rangeFrom = o.rangeFrom ? String(o.rangeFrom).slice(0, 10) : null;
+  o.rangeTo = o.rangeTo ? String(o.rangeTo).slice(0, 10) : null;
+  o.compareKey = String(o.compareKey || 'baseline');
+  o.filterRes = String(o.filterRes || '');
+  o.panelRes = String(o.panelRes || '');
+  return o;
+}
