@@ -202,6 +202,13 @@ console.log('F20 crash engine · Riverside demo');
   ok(st.log.slice(1).every(r => r.acts.every(id => act(id).status !== 'Complete')), 'completed work is never crashed');
   ok(Object.entries(st.cuts).every(([id, c]) => c <= Math.floor((act(id).status === 'Active' ? act(id).remain : act(id).dur) * 0.2 + 1e-9)), 'no cut exceeds the 20% crash limit');
   ok(st.log.length > 3 && m.leastCost(st.log) != null, 'curve has steps and a least-cost point');
+  {
+    // The artboard literals (39/35/32 wd) come from a network the demo project does not have (A1220 15 wd, A1240 15 wd); the
+    // demo is generated from the Riverside activities, so pin what it does produce: same run, same rows, every time.
+    const again = m.run(m.start()), lc = m.leastCost(st.log);
+    ok(JSON.stringify(again.log) === JSON.stringify(st.log), 'the demo crash run is deterministic: two runs give identical rows');
+    ok(st.log.map(r => r.wd).join() === '39,38,37,36,35,34' && lc.wd === 34 && /fully crashed/.test(st.stop), 'demo crash curve: 39 → 34 wd in five single-day steps, least cost at 34 wd');
+  }
 }
 
 // ------------------------------------------------------------------ screens (render smoke)
