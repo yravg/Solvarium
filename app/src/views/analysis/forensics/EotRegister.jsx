@@ -9,7 +9,7 @@ import { loadEvents } from '../../../analysis/forensics/tia.js';
 import { EOT_REGISTER, TIA_EVENT } from '../../../analysis/forensics/demo.js';
 import { tr } from '../../../i18n/index.js';
 
-const G = 'minmax(0,1fr) 76px 70px 72px 50px 80px 56px';
+const G = 'minmax(0,1fr) 64px 48px 58px 44px 76px 44px';
 const statusTag = (c) => { const s = claimStatus(c); return <span className={'tag sm ' + (s === 'in time' ? 'ok' : 'bad')}>{s}</span>; };
 
 // forecast finish of each linked milestone in the latest revision
