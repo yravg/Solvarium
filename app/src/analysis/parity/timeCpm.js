@@ -115,8 +115,10 @@ function prepared(net) {
   // LOE / WBS summary never drive; links between two completed activities carry no logic (P6
   // schedules files whose only loops run through completed work)
   const done = (i) => net.tasks[i].status === 'Complete';
-  const drive = net.links.filter(l => !isLoe(l.from) && !isLoe(l.to) && !(done(l.from) && done(l.to)));
-  const order = topoOrder(n, drive);
+  // a completed activity's push travels on through completed successors, so those links stay unless they close a loop
+  const live = net.links.filter(l => !isLoe(l.from) && !isLoe(l.to));
+  let drive = live, order = topoOrder(n, drive);
+  if (!order) { drive = live.filter(l => !(done(l.from) && done(l.to))); order = topoOrder(n, drive); }
   const pred = Array.from({ length: n }, () => []), succ = Array.from({ length: n }, () => []);
   for (const l of drive) { pred[l.to].push(l); succ[l.from].push(l); }
   return (net._prep = { order, pred, succ, loops: order ? [] : loopMembers(n, drive) });
@@ -155,15 +157,16 @@ export function solveTimeCpm(net, over = {}) {
     const cands = [];
     for (const l of P.pred[i]) {
       const lc = lagCal(l.from, i), p = l.from, pt = tasks[p];
-      if (off(l)) continue;
+      if (off(l) || isDone && pt.status === 'Complete' && !pushed[p]) continue;
       // a completed predecessor's lag runs from its actual date, but no later than the data date; a
       // pushed one has used up the lag elapsed up to the data date, and the rest runs from the pushed date
       // an in-progress predecessor's start-side lag also runs from its actual start (no later than the
       // data date), and the successor waits at least for its remaining work to start
       const at = (v, act, startSide) => {
         const rs = pt.status === 'Active' && startSide ? RS[p] : null;
-        if (pt.status === 'Complete' && !pushed[p] || rs != null) v = Math.min(v, dd);
-        const lag = pushed[p] && l.lag > 0 ? Math.max(l.lag - Math.max(lc.idx(dd) - lc.idx(act ?? dd), 0), 0) : l.lag;
+        if (pt.status === 'Complete' && !pushed[p]) v = Math.min(v, dd);
+        if (rs != null) v = Math.max(rs, dd);
+        const lag = (pushed[p] || rs != null) && l.lag > 0 ? Math.max(l.lag - Math.max(lc.idx(dd) - lc.idx(act ?? dd), 0), 0) : l.lag;
         if (lag) v = lc.add(v, lag, false);
         return rs != null ? Math.max(v, rs) : v;
       };
@@ -203,8 +206,8 @@ export function solveTimeCpm(net, over = {}) {
       continue;
     }
     ES[i] = es;
-    // a finish milestone held only by the data date sits on the data date's working moment (P6)
-    const atDD = !drv[i].length && efMin == null && !(t.cstr || []).length;
+    // a finish milestone held only by the data date (or by completed work pushed to it) sits on that working moment (P6)
+    const atDD = drv[i].every(p => pushed[p]) && efMin == null && !(t.cstr || []).length;
     EF[i] = d > 0 ? c.add(es, d, false) : (t.type === 'finish' && !atDD ? c.snapFinish(es) : es);
     if (t.type === 'finish') ES[i] = EF[i];
   }
