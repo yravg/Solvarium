@@ -69,6 +69,14 @@ From `app/`:
   (default, unchanged) or 'planlab' (`TL_THEMES` in TimelineView.jsx: white
   bg, dark header, violet blocks, red critical, legend strip in GanttTab).
   Static wiring checks for both live at the end of `test:timeline`.
+- Gantt Spider parity (docs/plans/spider-gantt-parity.prd.md, map in docs/references/spider-gantt-parity-map.md):
+  every display option is one key of `st.gantt`, defined and clamped in `src/analysis/gantt/settings.js`
+  (`normalizeSettings`); a Layout saves exactly those keys (`layouts.js`: per user + project, `owner`/`scope` on every
+  record, project-scope written only by an admin). Pure logic in `src/analysis/gantt/` (timescale, layers, colors,
+  filters, resource, svgExport, linkPath, progress); state in `state/ganttLayouts.js`, geometry in `state/ganttView.js`,
+  panel in GanttTab.jsx. Defaults decided by the owner: Spider link arrows, physical % progress fill. Layers read the
+  one CPM the Validation tab scores (never a second calculation). Suites: `test:gantt-parity`, `test:gantt-layers`,
+  `test:e2e-gantt` (needs a served build, `UI_URL`).
 - `src/views/*.jsx` — Header (dark chrome island: brand, dataset pills,
   ⚙ Search settings popover, Level/Optimize, Export menu, and the tab row;
   TabBar.jsx was merged into it), KpiStrip, ImportPanel, SimulateTab (tour + animated

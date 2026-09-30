@@ -113,3 +113,45 @@ export function longestPathLinks(project, cpm) {
 
 /** Which CPM feeds the layers, named in the panel (F01/F02: whole-day grid until parity passes). */
 export const cpmSourceLabel = (minuteView) => (minuteView && minuteView.passed ? 'CPM: P6-parity minutes' : 'CPM: day grid');
+
+/** Non-work runs of `cal` inside an activity's span, at least `minGapH` hours long → [{x0,x1}] in days. 0 = no splitting. */
+export function splitGaps(cal, S, F, minGapH) {
+  if (!cal || !(minGapH > 0) || F - S < 2) return [];
+  const out = []; let start = -1;
+  const off = t => (t <= cal.horizon ? !cal.isWork[t] : !cal.week[(cal.day0 + t) % 7]);
+  for (let t = Math.ceil(S); t <= F; t++) {
+    const n = t < F && off(t);
+    if (n && start < 0) start = t;
+    if (!n && start >= 0) { if (start > S && (t - start) * 24 >= minGapH) out.push({ x0: start, x1: t }); start = -1; }
+  }
+  return out;
+}
+
+/**
+ * Resource dependencies after levelling (SPG-16): for each activity the levelling engine delayed (event.delayed > 0),
+ * the activity that held a shared resource at full capacity just before it could start. Derived from the levelling
+ * result (events, S, F, usage), not from guesses: the cause must overlap the delay window, share a resource that was
+ * at capacity on the day before the start, and finish latest. → [{ from, to }] cause → delayed
+ */
+export function resourceDependencies(project, res) {
+  if (!res || !res.events) return [];
+  const byId = new Map(project.activities.map(a => [a.id, a])), out = [];
+  const cap = Object.fromEntries((project.resources || []).map(r => [r.id, r.cap]));
+  for (const ev of res.events) {
+    if (!(ev.delayed > 0)) continue;
+    const a = byId.get(ev.id); if (!a) continue;
+    const mine = Object.keys(a.req || {}).filter(k => a.req[k] > 0);
+    let best = null;
+    for (const b of project.activities) {
+      if (b.id === a.id || res.S[b.id] === undefined) continue;
+      const shared = mine.filter(k => (b.req || {})[k] > 0); if (!shared.length) continue;
+      const bs = res.S[b.id], bf = res.F[b.id];
+      if (!(bs < ev.start && bf > ev.precStart)) continue; // overlaps the delay window
+      const full = shared.some(k => (((res.usage || {})[k] || [])[ev.start - 1] || 0) + (a.req[k] || 0) > (cap[k] || 0));
+      if (!full) continue;
+      if (!best || bf > res.F[best.id]) best = b;
+    }
+    if (best) out.push({ from: best.id, to: a.id });
+  }
+  return out;
+}

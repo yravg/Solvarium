@@ -1,36 +1,89 @@
-// Gantt settings panel + layouts state (SPG-10/13/30, F48/F49/F53). Mixed into App next to ganttViewActions.
-// Settings live in st.gantt (linkStyle, progressField, layoutId); layouts persist per (user, project) in localStorage.
+// Gantt settings panel + layouts state (F47-F54). Mixed into App next to ganttViewActions.
+// Every option lives in st.gantt (analysis/gantt/settings.js); layouts persist per (user, project) in localStorage,
+// project-scope layouts (F54) beside them, written only with an admin (owner) role.
 import { readAccount } from '../projects/account.js';
-import { DEFAULT_SETTINGS, normalizeSettings, makeLayout, saveLayout, listLayouts, deleteLayout, exportLayout, importLayout } from '../analysis/gantt/layouts.js';
+import { getRole, canManage } from '../projects/role.js';
+import { loadRevisions } from '../views/analysis/forensics/useRevisions.js';
+import * as E from '../engine/engine.js';
+import { dateIdx } from '../analysis/timecost/model.js';
+import { tr } from '../i18n/index.js';
+import { DEFAULT_SETTINGS, normalizeSettings } from '../analysis/gantt/settings.js';
+import { makeLayout, saveLayout, listLayouts, deleteLayout, exportLayout, importLayout, publishLayout, renameShared, retireShared, copyToUser, unsupportedSettings } from '../analysis/gantt/layouts.js';
+import { comparedSchedule, compareOptions } from '../analysis/gantt/layers.js';
+import { evaAvailable } from '../analysis/gantt/progress.js';
+import { structuresAvailable, expandOneLevel } from '../analysis/gantt/filters.js';
+import { addAnnotation, removeAnnotation } from '../analysis/gantt/svgExport.js';
 
+const T = (k, v) => tr('gs.' + k, v);
+// everything a layout saves (SPG-30): all settings keys plus the table-side state
 const SAVED_KEYS = Object.keys(DEFAULT_SETTINGS);
+const TABS = ['show', 'time', 'links', 'colors', 'labels', 'rows', 'diagrams'];
 
 export const ganttLayoutActions = {
   gtUser() { return this._gtUser || 'local'; },
-  gtProjectKey() { const p = this.project || {}; return String(p.key || p.name || ''); },
+  gtProjectKey() { const p = this.project || {}; const c = this._custom; return String((c && c.proj && c.proj.id) || p.key || p.name || ''); },
   gtScope() { return { user: this.gtUser(), project: this.gtProjectKey() }; },
+  gtRole() { return canManage(getRole()) ? 'owner' : getRole(); },
+  gtIsAdmin() { return canManage(getRole()); },
   gtLayouts() { try { return listLayouts(localStorage, this.gtScope()); } catch { return []; } },
   gtSettingsNow() { const g = (this.state && this.state.gantt) || {}; const o = {}; for (const k of SAVED_KEYS) if (g[k] !== undefined) o[k] = g[k]; return normalizeSettings(o); },
+  gtBump() { this.setState(s => ({ gtRev: (s.gtRev || 0) + 1 })); },
 
   async gtResolveUser() {
     if (this._gtUserTried) return; this._gtUserTried = true;
-    try { const a = await readAccount({}); if (a && a.state === 'signed-in' && a.me && a.me.user) { this._gtUser = a.me.user.id || a.me.user.email; this.setState({ gtRev: (this.state.gtRev || 0) + 1 }); } } catch { /* stay local */ }
+    try { const a = await readAccount({}); if (a && a.state === 'signed-in' && a.me && a.me.user) { this._gtUser = a.me.user.id || a.me.user.email; this.gtBump(); } } catch { /* stay local */ }
   },
-  gtOpenPanel() { this.gtResolveUser(); this.setState(s => ({ gantt: { ...(s.gantt || {}), panel: 'show' } })); },
+  // stored revisions for the compared schedule (SPG-09) and the trend panel (SPG-29)
+  gtLoadRevs() {
+    const p = this.project; if (!p || this._gtRevsFor === p) return; this._gtRevsFor = p; this._gtRevs = null;
+    const st = this.state;
+    loadRevisions({ E: this.E, project: p, meta: { name: this.gtProjectKey(), rev: (this._custom && this._custom.proj && this._custom.proj.label) || '—' }, startDate: st.startDate })
+      .then(revs => {
+        if (this.project !== p) return;
+        this._gtRevs = revs; this._gtCmpCache = {};
+        this._gtTrend = revs.filter(r => !r.tia).map(r => { try { const c = E.solveCPM(r.project); const sh = dateIdx(st.startDate, r.startDate) || 0; return c.ok ? { label: r.label, finishDay: c.makespan + sh } : null; } catch { return null; } }).filter(Boolean);
+        this.gtBump();
+      }).catch(() => {});
+  },
+  gtCompared(key, p, startDate) {
+    this.gtLoadRevs();
+    const revs = this._gtRevs; if (!revs) return null;
+    const cache = this._gtCmpCache || (this._gtCmpCache = {});
+    if (cache[key] !== undefined) return cache[key];
+    const r = revs.find(x => x.key === key);
+    return (cache[key] = r ? comparedSchedule(p, r, dateIdx(startDate, r.startDate) || 0) : null);
+  },
+
+  gtOpenPanel() { this.gtResolveUser(); this.gtLoadRevs(); this.setState(s => ({ gantt: { ...(s.gantt || {}), panel: (s.gantt || {}).panel || 'show' } })); },
   gtClosePanel() { this.setState(s => ({ gantt: { ...(s.gantt || {}), panel: null } })); },
   gtSetTab(tab) { this.setState(s => ({ gantt: { ...(s.gantt || {}), panel: tab } })); },
-  gtSet(key, value) { this.setState(s => ({ gantt: { ...(s.gantt || {}), [key]: normalizeSettings({ [key]: value })[key] } })); },
-  gtApplyLayout(id) {
-    const l = this.gtLayouts().find(x => x.id === id); if (!l) return;
-    this.setState(s => ({ gantt: { ...(s.gantt || {}), ...l.settings, layoutId: l.id } }));
+  gtSet(key, value) {
+    this.setState(s => { const g = s.gantt || {}; const n = normalizeSettings({ ...g, [key]: value }); return { gantt: { ...g, [key]: n[key] === undefined ? value : n[key] } }; });
   },
-  gtResetSettings() { this.setState(s => ({ gantt: { ...(s.gantt || {}), ...DEFAULT_SETTINGS, layoutId: null } })); },
+  gtToggleIn(key, item) {
+    const cur = normalizeSettings(this.state.gantt || {})[key] || [];
+    this.gtSet(key, cur.includes(item) ? cur.filter(x => x !== item) : [...cur, item]);
+  },
+  // zoom preset: clears the continuous slider so the preset wins
+  gtSetZoom(z) { this.setState(s => ({ gantt: { ...(s.gantt || {}), zoom: z, ppd: null } })); },
+  gtExpandOne(collapsed, key, keys) { return expandOneLevel(collapsed, key, keys); },
+  gtApplyLayout(id) {
+    const l = this.gtLayouts().find(x => x.id === id);
+    if (!l) { this.setState(s => ({ gantt: { ...(s.gantt || {}), layoutId: null } })); return; }
+    this.setState(s => ({ gantt: { ...(s.gantt || {}), ...l.settings, layoutId: l.id, links: l.settings.links } }));
+    const gone = unsupportedSettings(l.settings, this.project);
+    if (gone.length) this.gtToast(T('notSupported', { list: gone.join(', ') }));
+  },
+  gtResetSettings() { this.setState(s => ({ gantt: { ...(s.gantt || {}), ...DEFAULT_SETTINGS, layoutId: null, panel: (s.gantt || {}).panel } })); },
   gtSaveLayout(asNew) {
-    const g = (this.state.gantt || {}), cur = this.gtLayouts().find(l => l.id === g.layoutId);
+    const g = this.state.gantt || {}, layouts = this.gtLayouts(), cur = layouts.find(l => l.id === g.layoutId);
     try {
-      const base = cur && !cur.builtin && cur.owner === this.gtUser() && !asNew ? cur : makeLayout({ name: asNew || !cur ? (this.gtNamePrompt('Layout name', cur ? cur.name + ' copy' : 'My layout')) : cur.name, settings: {}, owner: this.gtUser(), project: this.gtProjectKey() });
-      if (!base) return;
-      const rec = saveLayout(localStorage, { ...base, settings: this.gtSettingsNow() });
+      let base = cur && !cur.builtin && cur.scope === 'user' && cur.owner === this.gtUser() && !asNew ? cur : null;
+      if (!base) {
+        const name = this.gtNamePrompt(T('namePrompt'), cur ? cur.name + ' (copy)' : 'My layout'); if (!name) return;
+        base = makeLayout({ name, settings: {}, owner: this.gtUser(), project: this.gtProjectKey() });
+      }
+      const rec = saveLayout(localStorage, { ...base, settings: this.gtSettingsNow() }, { role: this.gtRole() });
       this.setState(s => ({ gantt: { ...(s.gantt || {}), layoutId: rec.id }, gtRev: (s.gtRev || 0) + 1 }));
     } catch (e) { this.gtToast(e.message); }
   },
@@ -38,35 +91,133 @@ export const ganttLayoutActions = {
     const id = (this.state.gantt || {}).layoutId; if (!id) return;
     if (deleteLayout(localStorage, id, this.gtUser())) this.setState(s => ({ gantt: { ...(s.gantt || {}), layoutId: null }, gtRev: (s.gtRev || 0) + 1 }));
   },
+  // F54: admin publishes / renames / retires shared layouts; users copy one to edit
+  gtPublish() {
+    try {
+      const name = this.gtNamePrompt(T('namePrompt'), 'Team layout'); if (!name) return;
+      const rec = publishLayout(localStorage, { name, settings: this.gtSettingsNow(), owner: this.gtUser(), project: this.gtProjectKey() }, { role: this.gtRole() });
+      this.setState(s => ({ gantt: { ...(s.gantt || {}), layoutId: rec.id }, gtRev: (s.gtRev || 0) + 1 }));
+    } catch (e) { this.gtToast(e.message); }
+  },
+  gtRenameShared() {
+    const id = (this.state.gantt || {}).layoutId, cur = this.gtLayouts().find(l => l.id === id); if (!cur || cur.scope !== 'project' || cur.builtin) return;
+    try { const name = this.gtNamePrompt(T('namePrompt'), cur.name); if (!name) return; renameShared(localStorage, id, name, { role: this.gtRole() }); this.gtBump(); } catch (e) { this.gtToast(e.message); }
+  },
+  gtRetireShared() {
+    const id = (this.state.gantt || {}).layoutId; if (!id) return;
+    try { retireShared(localStorage, id, { role: this.gtRole() }); this.setState(s => ({ gantt: { ...(s.gantt || {}), layoutId: null }, gtRev: (s.gtRev || 0) + 1 })); } catch (e) { this.gtToast(e.message); }
+  },
+  gtCopyShared() {
+    const cur = this.gtLayouts().find(l => l.id === (this.state.gantt || {}).layoutId); if (!cur) return;
+    try { const rec = copyToUser(localStorage, cur, this.gtScope()); this.setState(s => ({ gantt: { ...(s.gantt || {}), layoutId: rec.id }, gtRev: (s.gtRev || 0) + 1 })); } catch (e) { this.gtToast(e.message); }
+  },
   gtExportLayout() {
-    const l = this.gtLayouts().find(x => x.id === (this.state.gantt || {}).layoutId) || { name: 'Current view', owner: this.gtUser(), scope: 'user', settings: this.gtSettingsNow() };
+    const l = this.gtLayouts().find(x => x.id === (this.state.gantt || {}).layoutId) || { name: 'Current view', owner: this.gtUser(), scope: 'user' };
     const url = URL.createObjectURL(new Blob([exportLayout({ ...l, settings: this.gtSettingsNow() })], { type: 'application/json' }));
     const a = document.createElement('a'); a.href = url; a.download = String(l.name).replace(/[^\w.-]+/g, '_') + '.gantt-layout.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   },
   gtImportLayout(file) {
     if (!file) return;
-    file.text().then(t => { const rec = importLayout(localStorage, t, this.gtScope()); this.setState(s => ({ gantt: { ...(s.gantt || {}), ...rec.settings, layoutId: rec.id }, gtRev: (s.gtRev || 0) + 1 })); }).catch(e => this.gtToast(e.message));
+    file.text().then(t => {
+      const rec = importLayout(localStorage, t, this.gtScope());
+      this.setState(s => ({ gantt: { ...(s.gantt || {}), ...rec.settings, layoutId: rec.id }, gtRev: (s.gtRev || 0) + 1 }));
+      const gone = unsupportedSettings(rec.settings, this.project);
+      if (gone.length) this.gtToast(T('notSupported', { list: gone.join(', ') }));
+    }).catch(e => this.gtToast(e.message));
   },
-  gtNamePrompt(msg, def) { try { return (typeof window !== 'undefined' && window.prompt(msg, def)) || def; } catch { return def; } },
-  gtToast(m) { try { this.setState({ toast: m }); } catch { /* ignore */ } },
+  gtAddNote(text, date) {
+    const g = this.state.gantt || {}, s = normalizeSettings(g);
+    const iso = date || this.gtDataDateIso();
+    this.gtSet('annotations', addAnnotation(s.annotations, { text, date: iso, row: this.state.selection || null }));
+  },
+  gtRemoveNote(id) { this.gtSet('annotations', removeAnnotation(normalizeSettings(this.state.gantt || {}).annotations, id)); },
+  gtDataDateIso() { const d = new Date(this.startUTC() + ((this.project && this.project.dataDate) | 0) * 86400000); return d.toISOString().slice(0, 10); },
+  gtNamePrompt(msg, def) { try { return (typeof window !== 'undefined' && window.prompt(msg, def)) || null; } catch { return def; } },
+  gtToast(m) { try { this.toastUndo ? this.toastUndo(m) : this.setState({ toast: m }); } catch { /* ignore */ } },
 
-  ganttPanelVals(gt) {
-    const tabs = [['show', 'Show'], ['links', 'Links']];
-    const set = (k, v) => () => this.gtSet(k, v);
-    const eva = this.project && this.project.activities.some(a => a.cost > 0);
+  // The panel is described as data (tabs -> sections -> controls); GanttTab renders it generically.
+  ganttPanelVals(gt, { hasBac = false, hasWbs = false, p } = {}) {
+    const s = normalizeSettings(gt), set = (k, v) => () => this.gtSet(k, v);
+    const eva = hasBac || evaAvailable(p);
     const layouts = this.gtLayouts(), cur = layouts.find(l => l.id === gt.layoutId);
-    const S = this.gtSettingsNow();
+    const struct = structuresAvailable(p);
+    const choice = (key, label, opts, extra) => ({ type: 'choice', key, label: T(label), options: opts.map(([v, l, dis]) => ({ value: v, label: l, on: s[key] === v, disabled: !!dis, onClick: set(key, v) })), ...(extra || {}) });
+    const toggle = (key, label, extra) => ({ type: 'toggle', key, label: T(label), on: !!s[key], onClick: () => this.gtSet(key, !s[key]), ...(extra || {}) });
+    const num = (key, label, min, max, step) => ({ type: 'number', key, label: T(label), value: s[key] == null ? '' : s[key], min, max, step: step || 1, onChange: (v) => this.gtSet(key, v === '' ? null : +v) });
+    const date = (key, label) => ({ type: 'date', key, label: T(label), value: s[key] || '', onChange: (v) => this.gtSet(key, v || null) });
+    const multi = (key, label, opts, max) => ({ type: 'multi', key, label: T(label), options: opts.map(([v, l]) => ({ value: v, label: l, on: s[key].includes(v), disabled: !s[key].includes(v) && max && s[key].length >= max, onClick: () => this.gtToggleIn(key, v) })) });
+    const fieldOpts = ['name', 'id', 'dur', 'tf', 'ff', 'sd', 'fd', 'pct', 'res', 'wbs'].map(f => [f, T('f.' + f)]);
+    const tipOpts = fieldOpts.concat([['es', T('f.es')], ['ls', T('f.ls')]]);
+    const rOpts = [['', T('filterResAny')], ...((p && p.resources) || []).map(r => [r.id, r.name])];
+    const cmpOpts = compareOptions(this._gtRevs, 'open').map(o => [o.key, o.key === 'baseline' ? T('cmpBaseline') : o.label]);
+    const sections = {
+      show: [
+        choice('progressField', 'progressField', [['phys', T('pf.phys')], ['dur', T('pf.dur')], ['eva', eva ? T('pf.eva') : T('pf.eva') + ' — ' + T('pf.evaOff'), !eva]]),
+        toggle('twoTone', 'twoTone'), toggle('showAlap', 'showAlap'), toggle('showFlex', 'showFlex'),
+        choice('floatKind', 'floatKind', [['tf', T('fl.tf')], ['ff', T('fl.ff')], ['tff', T('fl.tff')]]),
+        toggle('showCompared', 'showCompared'),
+        { type: 'select', key: 'compareKey', label: T('compareKey'), value: s.compareKey, options: cmpOpts.map(([v, l]) => ({ value: v, label: l })), onChange: (v) => this.gtSet('compareKey', v) },
+        toggle('showOnlyInCompared', 'showOnlyInCompared'),
+        toggle('showMilestones', 'showMilestones'), toggle('showConstraints', 'showConstraints'), toggle('showGroupBars', 'showGroupBars'),
+        num('minGap', 'minGap', 0, 240), { type: 'note', text: this.gtCpmSourceText() },
+      ],
+      time: [
+        choice('zoom', 'zoom', [['hour', T('z.hour')], ['day', T('z.day')], ['week', T('z.week')], ['month', T('z.month')], ['quarter', T('z.quarter')], ['year', T('z.year')], ['whole', T('z.whole')], ['fromDD', T('z.fromDD')]].map(([v, l]) => [v, l])),
+        num('ppd', 'ppd', 0.2, 200, 0.1), date('rangeFrom', 'rangeFrom'), date('rangeTo', 'rangeTo'), toggle('autoFit', 'autoFit'),
+        choice('align', 'align', [['none', T('al.none')], ['day', T('al.day')], ['week', T('al.week')], ['month', T('al.month')]]),
+        choice('weekNumbering', 'weekNumbering', [['date', T('wn.date')], ['project', T('wn.project')]]),
+        choice('monthNumbering', 'monthNumbering', [['calendar', T('mn.calendar')], ['project', T('mn.project')]]),
+        toggle('shadeNonWork', 'shadeNonWork'), toggle('dataDateLine', 'dataDateLine'),
+      ],
+      links: [
+        { type: 'toggle', key: 'links', label: T('linksOn'), on: gt.links == null ? (p ? p.activities.length <= 60 : false) : !!gt.links, onClick: () => this.gtSet('links', !(gt.links == null ? (p ? p.activities.length <= 60 : false) : gt.links)) },
+        choice('linkStyle', 'linkStyle', [['spider', T('ls.spider')], ['p6', T('ls.p6')]]),
+        toggle('shiftLags', 'shiftLags'), toggle('drivingBold', 'drivingBold'), toggle('longestPath', 'longestPath'), toggle('linksCollapsed', 'linksCollapsed'), toggle('resDeps', 'resDeps'),
+      ],
+      colors: [
+        choice('colorPreset', 'colorPreset', [['none', T('cp.none')], ['criticality', T('cp.criticality')], ['wbs', T('cp.wbs')], ['resource', T('cp.resource')]]),
+        choice('colorField', 'colorField', [['none', T('cf.none')], ['tf', T('cf.tf')], ['wbs', T('cf.wbs')], ['res', T('cf.res')], ['type', T('cf.type')], ['cal', T('cf.cal')], ['pct', T('cf.pct')]]),
+        choice('groupInsight', 'groupInsight', [['critical', T('gi.critical')], ['children', T('gi.children')], ['off', T('gi.off')]]), toggle('groupTint', 'groupTint'),
+        { type: 'legend', label: T('legend') },
+      ],
+      labels: [
+        multi('labelFields', 'labelFields', fieldOpts, 3),
+        choice('labelPos', 'labelPos', [['beside', T('lp.beside')], ['above', T('lp.above')], ['inside', T('lp.inside')]]),
+        choice('rowsPerCell', 'rowsPerCell', [[1, '1'], [2, '2'], [3, '3']]),
+        multi('tipFields', 'tipFields', tipOpts),
+      ],
+      rows: [
+        choice('structure', 'structure', [['wbs', T('st.wbs') + (struct.wbs ? '' : ' — ' + T('st.na')), !struct.wbs], ['code', T('st.code') + (struct.code ? '' : ' — ' + T('st.na')), !struct.code], ['obs', T('st.obs') + (struct.obs ? '' : ' — ' + T('st.na')), !struct.obs]]),
+        num('expandLevel', 'expandLevel', 0, 12), num('hideFrom', 'hideFrom', 1, 12), num('hideUpTo', 'hideUpTo', 1, 12),
+        choice('openFilter', 'openFilter', [['none', T('of.none')], ['noPred', T('of.noPred')], ['noSucc', T('of.noSucc')], ['danglingStart', T('of.danglingStart')], ['danglingFinish', T('of.danglingFinish')]]),
+        { type: 'note', text: T('of.note') },
+        { type: 'select', key: 'filterRes', label: T('filterRes'), value: s.filterRes, options: rOpts.map(([v, l]) => ({ value: v, label: l })), onChange: (v) => this.gtSet('filterRes', v) },
+        toggle('invertFilter', 'invertFilter'),
+        choice('selMode', 'selMode', [['all', T('sm.all')], ['only', T('sm.only')], ['hide', T('sm.hide')]]),
+      ],
+      diagrams: [
+        multi('panels', 'panels', [['cost', T('pn.cost')], ['scurve', T('pn.scurve')], ['eva', T('pn.eva')], ['workload', T('pn.workload')], ['trend', T('pn.trend')]]),
+        num('panelH', 'panelH', 20, 600, 4),
+        choice('histMode', 'histMode', [['units', T('hm.units')], ['hours', T('hm.hours')]]),
+        choice('histBucket', 'histBucket', [['day', T('hb.day')], ['week', T('hb.week')], ['month', T('hb.month')]]),
+        toggle('histAvail', 'histAvail'), toggle('histCentre', 'histCentre'), toggle('highlightOver', 'highlightOver'),
+        { type: 'select', key: 'panelRes', label: T('panelRes'), value: s.panelRes, options: [{ value: '', label: T('panelResFirst') }, ...((p && p.resources) || []).map(r => ({ value: r.id, label: r.name }))], onChange: (v) => this.gtSet('panelRes', v) },
+        choice('pageSize', 'pageSize', [['none', T('ps.none')], ['A3', T('ps.A3')], ['A1', T('ps.A1')]]),
+        { type: 'notes', label: T('notes'), items: s.annotations.map(a => ({ id: a.id, text: a.text, date: a.date, row: a.row, onRemove: () => this.gtRemoveNote(a.id) })), empty: T('noteNone'), add: (text, d) => this.gtAddNote(text, d), textLabel: T('noteText'), dateLabel: T('noteDate'), addLabel: T('noteAdd') },
+      ],
+    };
     return {
-      gtPanelOpen: !!gt.panel, gtPanelTab: gt.panel || 'show',
+      gtPanelOpen: !!gt.panel, gtPanelTab: gt.panel || 'show', gtPanelSections: sections[gt.panel || 'show'] || [],
       gtPanelOpenFn: () => this.gtOpenPanel(), gtPanelClose: () => this.gtClosePanel(),
-      gtPanelTabs: tabs.map(([k, label]) => ({ key: k, label, on: gt.panel === k, onClick: () => this.gtSetTab(k) })),
-      gtLinkStyleOpts: [['spider', 'Spider (default)'], ['p6', 'P6 elbow arrows']].map(([k, label]) => ({ key: k, label, on: S.linkStyle === k, onClick: set('linkStyle', k) })),
-      gtProgressOpts: [['phys', 'Physical % (default)', true], ['dur', 'Duration %', true], ['eva', 'EVA %', !!eva]].map(([k, label, en]) => ({ key: k, label: en ? label : label + ' — cost not set up (F42)', on: S.progressField === k, disabled: !en, onClick: set('progressField', k) })),
-      gtLayoutOpts: layouts.map(l => ({ id: l.id, label: (l.builtin ? '' : l.scope === 'project' ? 'Shared · ' : '') + l.name })),
+      gtPanelTabs: TABS.map(k => ({ key: k, label: T('tab.' + (k === 'diagrams' ? 'diagrams' : k)), on: (gt.panel || 'show') === k, onClick: () => this.gtSetTab(k) })),
+      gtLayoutOpts: layouts.map(l => ({ id: l.id, label: (l.scope === 'project' && !l.builtin ? T('shared') + ' · ' : '') + l.name })),
       gtLayoutId: gt.layoutId || '', gtLayoutPick: id => this.gtApplyLayout(id),
-      gtLayoutCanDelete: !!(cur && !cur.builtin && cur.owner === this.gtUser()),
+      gtLayoutMine: !!(cur && !cur.builtin && cur.scope === 'user' && cur.owner === this.gtUser()),
+      gtLayoutShared: !!(cur && cur.scope === 'project' && !cur.builtin), gtIsAdmin: this.gtIsAdmin(),
       gtLayoutSave: () => this.gtSaveLayout(false), gtLayoutSaveNew: () => this.gtSaveLayout(true), gtLayoutReset: () => this.gtResetSettings(),
       gtLayoutDelete: () => this.gtDeleteLayout(), gtLayoutExport: () => this.gtExportLayout(), gtLayoutImport: f => this.gtImportLayout(f),
+      gtLayoutPublish: () => this.gtPublish(), gtLayoutRename: () => this.gtRenameShared(), gtLayoutRetire: () => this.gtRetireShared(), gtLayoutCopy: () => this.gtCopyShared(),
     };
   },
+  gtCpmSourceText() { const mv = this._custom && this._custom.xer ? this.minuteView() : null; return T(mv && mv.passed ? 'cpmSrc.min' : 'cpmSrc.day'); },
 };

@@ -1,27 +1,52 @@
 // Gantt tab values: the P6-style activity table, timeline geometry, links, bands and filters, computed for renderVals. Mixed into App (T-08-01).
+// Spider parity (F47-F53): every display option comes from st.gantt through analysis/gantt/settings.js, so a saved layout reproduces the view.
 import { S } from './shared.js';
 import { dayMonth, monthShort } from '../i18n/format.js';
 import { exportTimelinePng } from '../views/TimelineView.jsx';
 import { getLocale, tr } from '../i18n/index.js';
 import { layoutTimeline } from '../views/timelineLayout.js';
 import { linkPath } from '../analysis/gantt/linkPath.js';
-import { progressPct, pctTypeNote } from '../analysis/gantt/progress.js';
-import { normalizeSettings } from '../analysis/gantt/layouts.js';
+import { progressPct, pctTypeNote, activityBac } from '../analysis/gantt/progress.js';
+import { normalizeSettings } from '../analysis/gantt/settings.js';
+import { resolvePpd, resolveRange, buildTiers, nonWorkBands, shadingCalendar, dataDateLine } from '../analysis/gantt/timescale.js';
+import { freeFloats, floatOf, floatTail, alapBar, flexLine, constraintMarks, drivingLinkSet, longestPathLinks, splitGaps, resourceDependencies, cpmSourceLabel } from '../analysis/gantt/layers.js';
+import { ruleFor, colorOf, legendOf, fieldValue, groupSegments, labelText, tooltipText, rowHeightFor, labelBox } from '../analysis/gantt/colors.js';
+import { filterActivities, groupKeyOf, levelOf, groupVisibility, pathChain, openEndSets, OPEN_LABEL } from '../analysis/gantt/filters.js';
+import { departments, bucketize, sumSeries, dailySeries, costPanel, evaPanel, workloadPanel, trendPanel, seriesPath } from '../analysis/gantt/resource.js';
+import { ganttSvgPages, toCsv, placeAnnotations } from '../analysis/gantt/svgExport.js';
+import { pricedOrRated } from '../views/GanttPlay.jsx';
+import { priceProject } from '../analysis/timecost/costs.js';
+import { inputsFor } from '../analysis/timecost/model.js';
+import { writeXlsx, download, XLSX_MIME } from '../analysis/quality/xlsx.js';
+
+const T = (k, v) => tr('gs.' + k, v);
+const DAYMS = 86400000;
+const num = (n) => (Math.round(n * 10) / 10).toLocaleString(getLocale());
 
 export const ganttViewActions = {
   ganttVals({ crash, dd, geom, overN, p, playback, spanShown, st, unit }) {
     // ------- gantt tab (P6-style table + timeline) -------
     const gt = st.gantt || { zoom: 'week', links: null };
+    const gs = normalizeSettings(gt);
     const nAct = p.activities.length;
     const gtLinksOn = gt.links == null ? nAct <= 60 : gt.links;
     let gtv = { ganttVisible: false, gtRows: [], gtMonths: [], gtT2: [], gtVLines: [], gtBands: [], gtLinks: [], gtHeadCols: [], gtZoomChips: [], gtLegend: [], gtTableW: 490, gtChartW: 200, gtTotalW: 690, gtRowH: 24, gtLinksTop: 76, gtLinksH: 10, gtHasDl: false, gtDlX: 0, gtDlLabel: '', gtCaption: '', gtFootLeft: '', gtFootRight: '', gtSum: { name: '', dur: '', sd: '', fd: '', barStyle: 'display:none;', lbl: '', lblStyle: 'display:none;' }, gtLinksToggle: () => {}, gtLinksLabel: '', gtLinksStyle: '', gtActMode: true, gtResMode: false, gtModeChips: [], gtResRows: [], gtNameW: 194, gtSumNameW: 234, gtGrpNameW: 234, gtResNameW: 180, gtHasWbs: false, gtWbsToggle: () => {}, gtWbsLabel: '', gtWbsStyle: '', gtColDown: () => {} };
     if (st.tab === 'gantt') {
-      const ppd = { month: 2.8, week: 7, day: 20 }[gt.zoom] || 7;
       const isConG = p.defaultCal === 'wd5';
       const calG = p.calendars[p.defaultCal];
       const dlElapsed = p.deadlineWd ? (calG.workList[Math.min(p.deadlineWd - 1, calG.workList.length - 1)] + 1) : null;
-      const fullSpan = Math.max(dd.makespan, this.baseline.makespan, dlElapsed || 0, this.leveled ? this.leveled.makespan : 0);
-      const win = fullSpan + Math.max(7, Math.round(fullSpan * 0.05));
+      const day0 = this.startUTC();
+      const DAY = DAYMS;
+      const DT = t => new Date(day0 + t * DAY);
+      const bl = this.baseline;
+      const showBase = dd.kind !== 'cpm';
+      // compared schedule (SPG-09): the CPM baseline, or any stored revision (loaded by gtLoadRevs)
+      const revCmp = gs.showCompared && gs.compareKey !== 'baseline' ? this.gtCompared(gs.compareKey, p, st.startDate) : null;
+      const cmpFinish = revCmp ? Math.max(0, ...Object.values(revCmp.F)) : 0;
+      const fullSpan = Math.max(dd.makespan, this.baseline.makespan, dlElapsed || 0, this.leveled ? this.leveled.makespan : 0, cmpFinish);
+      const ppd = resolvePpd(gs, { fullSpan, viewW: Math.max(160, (st.gtViewW || 1000) - 40), dataDate: p.dataDate | 0 });
+      const range = resolveRange(gs, { fullSpan, day0 });
+      const win = Math.max(range.to, fullSpan + Math.max(7, Math.round(fullSpan * 0.05)));
       const tableW0 = Math.max(380, Math.min(760, Math.round(gt.tableW || 520)));
       const chgW = 56;
       const codeW = 48;
@@ -33,56 +58,45 @@ export const ganttViewActions = {
       const nameW = tableW0 - 296 - chgW - codeW, resNameW = tableW0 - 310;
       // every table column is draggable (gantt.colW overrides); the table is the sum of its columns
       const cwv = (k, d) => Math.max(28, Math.min(700, (gt.colW || {})[k] ?? d));
-      const eW = { id: cwv('id', 40), name: cwv('name', nameW), code: cwv('code', codeW), dur: cwv('dur', durW), sd: cwv('sd', dateW), fd: cwv('fd', dateW), tf: cwv('tf', tfW), chg: cwv('chg', chgW), rname: cwv('rname', resNameW), cap: cwv('cap', 46), peak: cwv('peak', 46), over: cwv('over', 52), util: cwv('util', 166) };
-      const tableW = gt.view === 'tl' ? tableW0 : gt.view === 'res' ? eW.rname + eW.cap + eW.peak + eW.over + eW.util : eW.id + eW.name + eW.code + eW.dur + eW.sd + eW.fd + eW.tf + eW.chg;
+      const eW = { id: cwv('id', 40), name: cwv('name', nameW), code: cwv('code', codeW), dur: cwv('dur', durW), sd: cwv('sd', dateW), fd: cwv('fd', dateW), tf: cwv('tf', tfW), chg: cwv('chg', chgW), rname: cwv('rname', resNameW), cap: cwv('cap', 46), peak: cwv('peak', 46), over: cwv('over', 52), util: cwv('util', 166), qty: cwv('qty', 64), rdur: cwv('rdur', 52), cost: cwv('cost', 72) };
+      const view = gt.view === 'res' ? 'res' : gt.view === 'tl' ? 'tl' : 'act';
+      const tableW = gt.view === 'tl' ? tableW0 : gt.view === 'res' ? eW.rname + eW.cap + eW.peak + eW.over + eW.util + eW.qty + eW.rdur + eW.cost : eW.id + eW.name + eW.code + eW.dur + eW.sd + eW.fd + eW.tf + eW.chg;
       const chartW = Math.ceil(win * ppd) + 170;
-      const rowH = nAct <= 45 ? 26 : nAct <= 80 ? 22 : 19;
+      const baseRowH = nAct <= 45 ? 26 : nAct <= 80 ? 22 : 19;
+      const rowH = rowHeightFor(baseRowH, gs.rowsPerCell);
       const fsN = nAct <= 45 ? 11.5 : nAct <= 80 ? 10.5 : 9.5;
       const headerH = 46, sumH = 30;
-      const day0 = this.startUTC();
-      const DAY = 86400000;
-      const DT = t => new Date(day0 + t * DAY);
+      // header tiers (SPG-03): year / quarter / month / week / day / hour, project-relative numbering optional
       const MO = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'], en = getLocale() === 'en';
       const mon = (m) => (en ? MO[m] : monthShort(m)); // T-17-08: the Gantt axis follows the locale
-      const months = [];
-      { const d0 = DT(0); let cur = Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth(), 1);
-        while ((cur - day0) / DAY < win) {
-          const cd = new Date(cur), next = Date.UTC(cd.getUTCFullYear(), cd.getUTCMonth() + 1, 1);
-          const t0 = Math.max(0, (cur - day0) / DAY), t1 = Math.min(win, (next - day0) / DAY);
-          const w = (t1 - t0) * ppd;
-          if (w > 0) months.push({ key: 'm' + cur, x: +(t0 * ppd).toFixed(1), w: +w.toFixed(1), label: w >= 74 ? mon(cd.getUTCMonth()) + ' ' + cd.getUTCFullYear() : w >= 28 ? mon(cd.getUTCMonth()) : '' });
-          cur = next;
-        } }
-      const t2 = [], vlines = [], bands = [];
-      for (let t = 0; t < win; t++) {
-        const dw = DT(t).getUTCDay();
-        if (gt.zoom === 'day') t2.push({ key: 't' + t, x: t * ppd, w: ppd, label: String(DT(t).getUTCDate()), bg: dw === 0 || dw === 6 ? '#EDE3D0' : 'transparent' });
-        if (dw === 1) {
-          if (gt.zoom === 'week') { const d = DT(t); t2.push({ key: 't' + t, x: t * ppd, w: 7 * ppd, label: dayMonth(d.getTime()), bg: 'transparent' }); }
-          vlines.push({ key: 'v' + t, x: +(t * ppd).toFixed(1), color: gt.zoom === 'day' ? '#E0D6C2' : '#EAE0CC' });
-        }
-        if (isConG && ppd >= 6) {
-          if (dw === 6) bands.push({ key: 'b' + t, x: t * ppd, w: Math.min(2, win - t) * ppd });
-          if (t === 0 && dw === 0) bands.push({ key: 'b0', x: 0, w: ppd });
-        }
-      }
-      for (const m of months) if (m.x > 0) vlines.push({ key: 'vm' + m.x, x: m.x, color: '#D8CDB8' });
-      const view = gt.view === 'res' ? 'res' : gt.view === 'tl' ? 'tl' : 'act';
-      const bl = this.baseline;
-      const showBase = dd.kind !== 'cpm';
-      const barH = Math.max(7, rowH - 12);
-      const yPad = Math.floor((rowH - barH) / 2);
-      const showLbl = nAct <= 60;
+      const calShade = shadingCalendar(p, p.activities);
+      const isWorkDay = t => (t <= calShade.horizon ? !!calShade.isWork[t] : !!calShade.week[(calShade.day0 + t) % 7]);
+      const tiers = buildTiers({ day0, win, ppd, weekNumbering: gs.weekNumbering, monthNumbering: gs.monthNumbering, dayFmt: (ms) => dayMonth(ms), monthName: mon, isWorkDay: gs.shadeNonWork ? isWorkDay : () => true });
+      const months = tiers.top, t2 = tiers.bottom, vlines = tiers.vlines.slice();
+      const bands = gs.shadeNonWork ? nonWorkBands(calShade, win, ppd) : [];
+      const barH = Math.max(7, baseRowH - 12);
+      // with more than one row per cell the bar sits in the lower line and labels may sit above it
+      const yPad = Math.floor((baseRowH - barH) / 2) + (gs.rowsPerCell > 1 ? rowH - baseRowH : 0);
+      const showLbl = nAct <= 60 || gs.rowsPerCell > 1 || gs.labelFields.join() !== 'name';
       const hasWbs = p.activities.some(a => a.wbs);
-      const useWbs = hasWbs && gt.wbs !== false;
+      const useWbs = gs.structure !== 'wbs' ? true : hasWbs && gt.wbs !== false;
       const collapsed = gt.collapsed || {};
       const chgBase = this.changeBaseline;
       const fmtChg = (d) => {
         if (d == null || d === 0) return null;
         return (d > 0 ? '+' : '−') + Math.abs(d) + 'd';
       };
-      const gtField = normalizeSettings(gt).progressField;
-      const mkActRow = (a) => {
+      // layers read the ONE cpm the Validation tab scores (never a second calculation)
+      const layersOn = dd.kind === 'cpm' && bl && bl.ok !== false;
+      const ffMap = layersOn && (gs.floatKind === 'ff' || gs.tipFields.includes('ff') || gs.labelFields.includes('ff')) ? freeFloats(p, bl) : null;
+      const rates = Object.fromEntries((p.resources || []).map(r => [r.id, +r.rate || 0]));
+      const resColors = Object.fromEntries((p.resources || []).map(r => [r.id, r.color]));
+      const rule = (() => { const r = ruleFor(gs); return r ? JSON.parse(JSON.stringify(r)) : null; })();
+      const fieldCtx = { tf: (id) => (bl.TF ? bl.TF[id] : undefined), pct: (a) => progressPct(a, gs.progressField, { bac: 1 }) };
+      const hasBac = p.activities.some(a => activityBac(a, rates) > 0);
+      const mainRes = (a) => { const k = Object.keys(a.req || {}).sort((x, y) => (a.req[y] || 0) - (a.req[x] || 0))[0]; return k ? ((p.resources || []).find(r => r.id === k) || { name: k }).name : ''; };
+      const rowGeo = new Map(); // id -> geometry for the SVG export
+      const mkActRow = (a, lvl = 0) => {
         const Sv = dd.S[a.id], Fv = dd.F[a.id];
         const mr = md ? md.a.byCode.get(a.id) : null;
         const placed = Sv !== undefined;
@@ -94,7 +108,15 @@ export const ganttViewActions = {
         const fd = mr ? md.date(mr.EF) : placed ? this.fmtDate(a.dur > 0 ? Fv - 1 : Fv) : '—';
         const durTxt = mr ? md.work(md.a.net.tasks[mr.i].dur, mr) : a.dur + unit;
         const tfv = bl.TF[a.id];
-        const fl = !isMs && placed && bl.LF[a.id] !== undefined ? Math.max(0, (bl.LF[a.id] - Fv) * ppd) : 0;
+        const flv = layersOn ? floatOf(gs.floatKind, a.id, bl, ffMap) : undefined;
+        const tail = layersOn && placed && !isMs ? floatTail(Sv, Fv, flv, ppd) : null;
+        const alap = layersOn && gs.showAlap && placed && !isMs ? alapBar(bl, a.id, ppd) : null;
+        const flex = layersOn && gs.showFlex && placed && !isMs ? flexLine(bl, a.id, ppd) : null;
+        let cmp = null;
+        if (gs.showCompared && !isMs && placed) {
+          if (revCmp) { if (revCmp.S[a.id] !== undefined) cmp = { x: revCmp.S[a.id] * ppd, w: Math.max(2, (revCmp.F[a.id] - revCmp.S[a.id]) * ppd) }; }
+          else if (gs.compareKey === 'baseline' && showBase && bl.S[a.id] !== undefined) cmp = { x: bl.S[a.id] * ppd, w: Math.max(2, (bl.F[a.id] - bl.S[a.id]) * ppd) };
+        }
         let change = '—', changeColor = '#B3A88C', changed = false;
         if (chgBase && chgBase.byId && chgBase.byId[a.id]) {
           const b = chgBase.byId[a.id];
@@ -112,78 +134,161 @@ export const ganttViewActions = {
         const shortCode = (a.codes || []).find(c => /^[A-Z]{2,5}$/.test(String(c)))
           || (a.codes || [])[0]
           || '';
+        const pct = progressPct(a, gs.progressField, { bac: hasBac ? 1 : 0 }), pNote = pctTypeNote(a);
+        const ruleColor = rule ? colorOf(rule, fieldValue(rule.field, a, fieldCtx), resColors) : null;
+        const fill = ruleColor || (isCrit ? '#D9482B' : '#2F5347');
+        const twoTone = gs.twoTone && pct != null && pct > 0 && a.dur > 0;
+        const bg = twoTone ? 'linear-gradient(to right,#9A9A92 0,#9A9A92 ' + pct + '%,' + fill + ' ' + pct + '%,' + fill + ' 100%)' : fill;
+        // label / tooltip template (SPG-20/21)
+        const fv = { name: a.name, id: a.id, dur: durTxt, tf: tfv === undefined ? '' : (mr ? md.work(mr.TF, mr) : tfv + 'd'), ff: ffMap && ffMap[a.id] !== undefined ? ffMap[a.id] + 'd' : '', sd, fd, pct: pct == null ? '' : pct + '%', res: mainRes(a), wbs: a.wbs || '', es: sd + ' → ' + fd,
+          ls: bl.LS && bl.LS[a.id] !== undefined ? this.fmtDate(bl.LS[a.id]) + ' → ' + this.fmtDate(Math.max(bl.LS[a.id], bl.LF[a.id] - 1)) : '' };
+        const lblTxt = showLbl && placed ? labelText(gs.labelFields, fv) : '';
+        const pos = gs.labelPos === 'above' && gs.rowsPerCell < 2 ? 'beside' : gs.labelPos;
+        const lb = labelBox(pos, x, w, rowH, yPad, barH, fsN - 1.5);
+        const tailEnd = tail && !tail.neg ? tail.w : 0;
+        const lblLeft = isMs && pos === 'beside' ? x + 9 : pos === 'beside' ? x + w + tailEnd + 7 : lb.left;
+        const marks = gs.showConstraints && placed ? constraintMarks(a).map(c => ({ x: c.day * ppd, glyph: c.glyph, title: c.type + (c.day != null ? ' ' + this.fmtDate(c.day) : '') })) : [];
+        const gaps = gs.minGap > 0 && placed && !isMs ? splitGaps(p.calendars[a.cal || p.defaultCal], Sv, Fv, gs.minGap) : [];
+        const tipBase = tooltipText(gs.tipFields, fv);
+        rowGeo.set(a.id, { bar: placed && !isMs ? { x, w, color: ruleColor || (isCrit ? '#D9482B' : '#2F5347') } : null, ms: placed && isMs && gs.showMilestones ? { x, color: isCrit ? '#D9482B' : '#16261F' } : null, alap, tail, flex, cmp, pct: pct || 0, label: lblTxt, labelX: lblLeft, labelInside: lb.inside && pos === 'inside', labelY: pos === 'beside' ? undefined : lb.top + fsN, marks: marks.map(m => ({ x: m.x, glyph: m.glyph })), barTop: yPad, barH });
         return {
-          key: a.id, aid: a.id, isAct: true, isGroup: false, h: rowH, id: a.id, name: a.name, dur: durTxt, sd, fd, minute: !!mr,
+          key: a.id, aid: a.id, isAct: true, isGroup: false, h: rowH, id: a.id, name: a.name, dur: durTxt, sd, fd, minute: !!mr, lvl,
           code: shortCode, codeTitle: (a.codes || []).join(', '),
           change, changeColor,
           nameColor: changed ? '#B4451F' : '#3E4B41',
-          tf: mr ? md.work(mr.TF, mr) : tfv === undefined ? '—' : tfv + 'd', tfColor: (mr ? mr.critical : tfv === 0) ? '#D9482B' : '#8A8264',
+          tf: mr && gs.floatKind === 'tf' ? md.work(mr.TF, mr) : flv === undefined ? (tfv === undefined ? '—' : tfv + 'd') : flv + 'd', tfColor: flv < 0 ? '#D9482B' : (mr ? mr.critical : tfv === 0) ? '#D9482B' : '#8A8264',
           idColor: isCrit ? '#D9482B' : '#5C6B60', fs: fsN,
           tblBg: sel ? '#EFE6D4' : '#FBF7EE',
           chartBg: sel ? 'rgba(239,230,212,.5)' : 'transparent',
           onClick: () => this.setState({ selection: sel ? null : a.id }),
-          tip: a.id + ' — ' + a.name + ' · ' + durTxt + ' · ' + sd + ' → ' + fd + (shortCode ? ' · ' + shortCode : '') + (changed ? ' · change ' + change : '') + (cut ? ' · crashed −' + cut + ' wd' : ''),
+          tip: tipBase + (changed ? ' · change ' + change : '') + (cut ? ' · crashed −' + cut + ' wd' : '') + (pNote ? ' · ' + pNote : ''),
           crashed: cut ? '−' + cut : '',
-          barStyle: placed && !isMs ? 'position:absolute; left:' + x.toFixed(1) + 'px; top:' + yPad + 'px; width:' + w.toFixed(1) + 'px; height:' + barH + 'px; border-radius:2px; background:' + (isCrit ? '#D9482B' : '#2F5347') + '; z-index:2; ' + barEdge + ' transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
-          msStyle: placed && isMs ? 'position:absolute; left:' + (x - 4.5).toFixed(1) + 'px; top:' + (rowH / 2 - 4.5).toFixed(1) + 'px; width:9px; height:9px; transform:rotate(45deg); background:' + (isCrit ? '#D9482B' : '#16261F') + '; z-index:2;' : 'display:none;',
-          ghostStyle: showBase && bl.S[a.id] !== undefined && !isMs ? 'position:absolute; left:' + (bl.S[a.id] * ppd).toFixed(1) + 'px; bottom:1px; width:' + Math.max(2, (bl.F[a.id] - bl.S[a.id]) * ppd).toFixed(1) + 'px; height:3px; border-radius:1px; background:#C2B695; z-index:1;' : 'display:none;',
-          floatStyle: dd.kind === 'cpm' && fl > 0.5 ? 'position:absolute; left:' + (x + w).toFixed(1) + 'px; top:' + Math.floor(rowH / 2) + 'px; width:' + fl.toFixed(1) + 'px; height:0; border-top:2px solid #C9BCA2; z-index:1;' : 'display:none;',
-          lbl: showLbl && placed ? a.name : '',
-          lblStyle: showLbl && placed ? 'position:absolute; left:' + (isMs ? x + 9 : x + w + (dd.kind === 'cpm' && fl > 0.5 ? fl : 0) + 7).toFixed(1) + 'px; top:0; line-height:' + rowH + 'px; font-size:' + (fsN - 1.5) + 'px; color:#8A8264; white-space:nowrap; z-index:3; pointer-events:none;' : 'display:none;',
+          pct, pctFillStyle: pct && placed && !isMs && !twoTone ? 'position:absolute; left:' + x.toFixed(1) + 'px; top:' + (yPad + Math.floor(barH / 2) - 1) + 'px; width:' + (w * pct / 100).toFixed(1) + 'px; height:3px; background:rgba(255,255,255,.85); z-index:3; pointer-events:none;' : 'display:none;',
+          barStyle: placed && !isMs ? 'position:absolute; left:' + x.toFixed(1) + 'px; top:' + yPad + 'px; width:' + w.toFixed(1) + 'px; height:' + barH + 'px; border-radius:2px; background:' + bg + '; z-index:2; ' + barEdge + ' transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
+          msStyle: placed && isMs && gs.showMilestones ? 'position:absolute; left:' + (x - 4.5).toFixed(1) + 'px; top:' + (yPad + barH / 2 - 4.5).toFixed(1) + 'px; width:9px; height:9px; transform:rotate(45deg); background:' + (isCrit ? '#D9482B' : '#16261F') + '; z-index:2;' : 'display:none;',
+          ghostStyle: cmp ? 'position:absolute; left:' + cmp.x.toFixed(1) + 'px; bottom:1px; width:' + cmp.w.toFixed(1) + 'px; height:3px; border-radius:1px; background:#C2B695; z-index:1;' : 'display:none;',
+          floatStyle: tail ? 'position:absolute; left:' + tail.x.toFixed(1) + 'px; top:' + (yPad + Math.floor(barH / 2)) + 'px; width:' + tail.w.toFixed(1) + 'px; height:0; border-top:2px solid ' + (tail.neg ? '#D9482B' : '#C9BCA2') + '; z-index:1;' : 'display:none;',
+          alapStyle: alap ? 'position:absolute; left:' + alap.x.toFixed(1) + 'px; top:' + (yPad - 1) + 'px; width:' + alap.w.toFixed(1) + 'px; height:' + (barH + 2) + 'px; border:1px dashed #8A8264; box-sizing:border-box; border-radius:2px; z-index:1; pointer-events:none;' : 'display:none;',
+          flexStyle: flex ? 'position:absolute; left:' + flex.x.toFixed(1) + 'px; top:' + (yPad + barH + 2) + 'px; width:' + flex.w.toFixed(1) + 'px; height:0; border-top:1px solid #7D5BA6; z-index:1; pointer-events:none;' : 'display:none;',
+          gaps: gaps.map((g, i) => ({ key: 'gp' + i, style: 'position:absolute; left:' + (g.x0 * ppd).toFixed(1) + 'px; top:' + yPad + 'px; width:' + ((g.x1 - g.x0) * ppd).toFixed(1) + 'px; height:' + barH + 'px; background:#FBF7EE; z-index:3; pointer-events:none;' })),
+          marks: marks.map((m, i) => ({ key: 'mk' + i, glyph: m.glyph, title: m.title, style: 'position:absolute; left:' + (m.x - 4).toFixed(1) + 'px; top:' + (yPad + barH - 1) + 'px; font-size:9px; line-height:9px; color:#C88A2D; z-index:4; pointer-events:none;' })),
+          lbl: lblTxt,
+          lblStyle: lblTxt ? 'position:absolute; left:' + lblLeft.toFixed(1) + 'px; top:' + lb.top.toFixed(1) + 'px; line-height:' + (fsN + 1) + 'px; font-size:' + (fsN - 1.5) + 'px; color:' + (lb.inside && pos === 'inside' ? '#FFFFFF' : '#8A8264') + '; white-space:nowrap; z-index:3; pointer-events:none;' : 'display:none;',
         };
       };
+      const mkOnlyRow = (o) => ({
+        key: 'only_' + o.id, aid: null, isAct: true, isGroup: false, h: rowH, id: o.id, name: o.name + ' · ' + T('cmpOnly'), dur: '', sd: this.fmtDate(o.S), fd: this.fmtDate(Math.max(o.S, o.F - 1)), code: '', codeTitle: '', change: '—', changeColor: '#B3A88C', nameColor: '#8A8264', tf: '—', tfColor: '#8A8264', idColor: '#8A8264', fs: fsN, tblBg: '#F6F0E2', chartBg: 'transparent',
+        onClick: () => {}, tip: o.id + ' — ' + o.name + ' · ' + T('cmpOnly'), crashed: '', pct: 0, pctFillStyle: 'display:none;',
+        barStyle: 'position:absolute; left:' + (o.S * ppd).toFixed(1) + 'px; top:' + yPad + 'px; width:' + Math.max(2, (o.F - o.S) * ppd).toFixed(1) + 'px; height:' + barH + 'px; border:1px dashed #8A8264; box-sizing:border-box; border-radius:2px; background:rgba(194,182,149,.35); z-index:2;',
+        msStyle: 'display:none;', ghostStyle: 'display:none;', floatStyle: 'display:none;', alapStyle: 'display:none;', flexStyle: 'display:none;', gaps: [], marks: [], lbl: '', lblStyle: 'display:none;',
+      });
+      // ---- rows: filters (SPG-24), structure (SPG-25), hierarchy levels (SPG-22/23) ----
       const focusIds = gt.focus ? new Set(gt.focus.ids) : null;
-      const gtActs = focusIds ? p.activities.filter(a => focusIds.has(a.id)) : p.activities;
+      let gtActs = focusIds ? p.activities.filter(a => focusIds.has(a.id)) : p.activities;
+      const gtActs0 = gtActs;
+      const selSet = st.selection ? new Set([st.selection]) : new Set();
+      let openSets = null;
+      if (view === 'act' && (gs.openFilter !== 'none' || gs.filterRes || gs.selMode !== 'all') && bl && bl.ok !== false) {
+        const kept = new Set(filterActivities(p, bl, gs, selSet).map(a => a.id));
+        gtActs = gtActs0.filter(a => kept.has(a.id));
+      }
+      if (gs.openFilter !== 'none' && bl && bl.ok !== false) openSets = openEndSets(p, bl);
+      const groupRowFor = (node, isCol, showRow) => {
+        let minS = Infinity, maxF = -Infinity, placedN = 0, gdur = 0;
+        for (const a of node.all) { const Sv = dd.S[a.id]; if (Sv === undefined) continue; placedN++; if (Sv < minS) minS = Sv; if (dd.F[a.id] > maxF) maxF = dd.F[a.id]; }
+        const placed = placedN > 0;
+        if (placed) { if (isConG) { for (const t of calG.workList) { if (t >= maxF) break; if (t >= minS) gdur++; } } else gdur = maxF - minS; }
+        const gx = placed ? minS * ppd : 0, gw2 = placed ? Math.max(2, (maxF - minS) * ppd) : 0;
+        const segs = isCol ? groupSegments(gs.groupInsight, node.all, { crit: geom.crit, S: dd.S, F: dd.F, ppd, groupOf: a => groupKeyOf(gs.structure, a), childColor: (g) => colorOf(rule || { field: 'wbs', kind: 'value', values: {} }, g, resColors) || '#14332C' }) : [];
+        const geo = { bar: placed && gs.showGroupBars ? { x: gx, w: gw2, color: '#14332C' } : null, segs, barTop: 10, barH: 6 };
+        return {
+          key: 'g_' + node.key, isGroup: true, isAct: false, h: 26, lvl: node.level - 1, gKey: node.key, showRow, geo, tint: gs.groupTint,
+          gName: (isCol ? '▸ ' : '▾ ') + (gs.structure === 'wbs' ? node.key.split(' / ').pop() : node.key), gCount: isCol ? node.all.length + ' hidden' : node.all.length + ' activities',
+          dur: placed ? gdur + unit : '—', sd: placed ? this.fmtDate(minS) : '—', fd: placed ? this.fmtDate(Math.max(minS, maxF - 1)) : '—',
+          change: '—', changeColor: '#B3A88C',
+          onClick: (e) => {
+            const g = this.state.gantt || {};
+            if (e && e.shiftKey && gs.structure === 'wbs') this.setState({ gantt: { ...g, expandLevel: null, collapsed: this.gtExpandOne(g.collapsed || {}, node.key, this._gtKeys || []) } });
+            else this.setState({ gantt: { ...g, expandLevel: null, collapsed: { ...(g.collapsed || {}), [node.key]: !isCol } } });
+          },
+          gBarStyle: placed && gs.showGroupBars ? 'position:absolute; left:' + gx.toFixed(1) + 'px; top:10px; width:' + gw2.toFixed(1) + 'px; height:6px; border-radius:1px; background:#14332C; z-index:2; transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
+          gSegs: segs.map((sg, i) => ({ key: 'sg' + i, style: 'position:absolute; left:' + sg.x.toFixed(1) + 'px; top:8px; width:' + sg.w.toFixed(1) + 'px; height:10px; border-radius:1px; background:' + sg.color + '; z-index:3; opacity:.95; pointer-events:none;' })),
+        };
+      };
       let gtRows = [];
+      const groupOfAct = new Map(); // id -> the collapsed group node that hides it
       if (view === 'act') {
         if (useWbs) {
-          const order = [], byG = new Map();
-          for (const a of gtActs) { const k = a.wbs || 'Other'; if (!byG.has(k)) { byG.set(k, []); order.push(k); } byG.get(k).push(a); }
-          for (const g of order) {
-            const list = byG.get(g);
-            const isCol = !!collapsed[g];
-            let minS = Infinity, maxF = -Infinity, placedN = 0;
-            for (const a of list) { const Sv = dd.S[a.id]; if (Sv === undefined) continue; placedN++; if (Sv < minS) minS = Sv; if (dd.F[a.id] > maxF) maxF = dd.F[a.id]; }
-            const placed = placedN > 0;
-            let gdur = 0;
-            if (placed) { if (isConG) { for (const t of calG.workList) { if (t >= maxF) break; if (t >= minS) gdur++; } } else gdur = maxF - minS; }
-            const gx = placed ? minS * ppd : 0, gw2 = placed ? Math.max(2, (maxF - minS) * ppd) : 0;
-            gtRows.push({
-              key: 'g_' + g, isGroup: true, isAct: false, h: 26,
-              gName: (isCol ? '▸ ' : '▾ ') + g, gCount: isCol ? list.length + ' hidden' : list.length + ' activities',
-              dur: placed ? gdur + unit : '—', sd: placed ? this.fmtDate(minS) : '—', fd: placed ? this.fmtDate(Math.max(minS, maxF - 1)) : '—',
-              change: '—', changeColor: '#B3A88C',
-              onClick: () => this.setState({ gantt: { ...gt, collapsed: { ...collapsed, [g]: !isCol } } }),
-              gBarStyle: placed ? 'position:absolute; left:' + gx.toFixed(1) + 'px; top:10px; width:' + gw2.toFixed(1) + 'px; height:6px; border-radius:1px; background:#14332C; z-index:2; transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
-            });
-            if (!isCol) for (const a of list) gtRows.push(mkActRow(a));
+          // group tree: WBS paths nest by ' / '; the other structures are one level
+          const nodes = new Map(), order = [];
+          const ensure = (key) => { if (!nodes.has(key)) { nodes.set(key, { key, level: gs.structure === 'wbs' ? levelOf(key) : 1, all: [], own: [], parent: null }); order.push(key); } return nodes.get(key); };
+          for (const a of gtActs) {
+            const leaf = groupKeyOf(gs.structure, a);
+            const chain = gs.structure === 'wbs' ? pathChain(leaf) : [leaf];
+            chain.forEach((k, i) => { const n = ensure(k); if (i) n.parent = chain[i - 1]; n.all.push(a); });
+            nodes.get(leaf).own.push(a);
           }
-        } else gtRows = gtActs.map(mkActRow);
+          this._gtKeys = order;
+          const emit = (key) => {
+            const n = nodes.get(key), user = collapsed[key];
+            const gv = groupVisibility(n.level, gs, user);
+            if (gv.hidden) return;
+            const kids = order.filter(k => nodes.get(k).parent === key);
+            if (gv.showRow) gtRows.push(groupRowFor(n, gv.collapsed, true));
+            if (gv.collapsed) { for (const a of n.all) groupOfAct.set(a.id, n); return; }
+            for (const a of n.own) gtRows.push(mkActRow(a, n.level));
+            for (const k of kids) emit(k);
+          };
+          for (const k of order) if (!nodes.get(k).parent) emit(k);
+        } else { this._gtKeys = []; gtRows = gtActs.map(a => mkActRow(a)); }
+        if (revCmp && gs.showOnlyInCompared && gs.showCompared) for (const o of revCmp.only) gtRows.push(mkOnlyRow(o));
       }
-      const yMid = new Map(); let rowsH = 0;
-      for (const r of gtRows) { if (r.isAct) yMid.set(r.aid, rowsH + r.h / 2); rowsH += r.h; }
+      const yMid = new Map(); let rowsH = 0; const rowTop = new Map(), grpRow = new Map();
+      for (const r of gtRows) {
+        if (r.isAct && r.aid) { yMid.set(r.aid, rowsH + yPad + barH / 2); rowTop.set(r.aid, rowsH); }
+        if (r.isGroup) { r.top = rowsH; grpRow.set(r.gKey, r); }
+        rowsH += r.h;
+      }
+      // a member of a collapsed group attaches to the group's summary bar (SPG-15)
+      const linkEnd = (id) => {
+        if (yMid.has(id) && dd.S[id] !== undefined) return { S: dd.S[id] * ppd, F: dd.F[id] * ppd, y: yMid.get(id), g: null };
+        const n = groupOfAct.get(id); if (!n || !gs.linksCollapsed) return null;
+        const gr = grpRow.get(n.key); if (!gr || !gr.geo || !gr.geo.bar) return null;
+        return { S: gr.geo.bar.x, F: gr.geo.bar.x + gr.geo.bar.w, y: gr.top + 13, g: n.key };
+      };
       const gtLinks = [];
+      const drv = gs.drivingBold && layersOn ? drivingLinkSet(p, bl) : null;
+      const lpath = gs.longestPath && layersOn ? longestPathLinks(p, bl) : null;
       if (gtLinksOn && view === 'act') {
+        const seen = new Set();
         for (const a of p.activities) {
-          const y2 = yMid.get(a.id), Sa = dd.S[a.id], Fa = dd.F[a.id];
-          if (Sa === undefined || y2 === undefined) continue;
+          const b2 = linkEnd(a.id); if (!b2) continue;
           for (const pr of a.preds) {
-            const y1 = yMid.get(pr.id);
-            const Sp = dd.S[pr.id], Fp = dd.F[pr.id]; if (Sp === undefined || y1 === undefined) continue;
+            const b1 = linkEnd(pr.id); if (!b1) continue;
+            if (b1.g && b1.g === b2.g) continue;
             const ty = pr.type || 'FS';
-            const lagPx = gtShiftLag && pr.lag ? pr.lag * ppd : 0;
-            const dPath = linkPath(gtStyle, ty, { S: Sp * ppd, F: Fp * ppd, y: y1 }, { S: Sa * ppd, F: Fa * ppd, y: y2 }, { rowH, barH, shift: lagPx });
+            if (b1.g || b2.g) { const key = (b1.g || pr.id) + '>' + (b2.g || a.id) + ':' + ty; if (seen.has(key)) continue; seen.add(key); }
+            const lagPx = gs.shiftLags && pr.lag ? pr.lag * ppd : 0;
+            const dPath = linkPath(gs.linkStyle, ty, { S: b1.S, F: b1.F, y: b1.y }, { S: b2.S, F: b2.F, y: b2.y }, { rowH, barH, shift: lagPx });
             const isCl = geom.crit.has(a.id) && geom.crit.has(pr.id);
-            gtLinks.push({ key: pr.id + '>' + a.id + ':' + (pr.type || 'FS'), d: dPath, stroke: isCl ? '#D9482B' : '#9A9078', op: isCl ? 0.8 : 0.5, mk: isCl ? 'url(#garrR)' : 'url(#garrG)' });
+            const lk = pr.id + '>' + a.id;
+            const isDrv = !!(drv && drv.has(lk)), isLp = !!(lpath && lpath.links.has(lk));
+            gtLinks.push({ key: pr.id + '>' + a.id + ':' + ty + (b1.g || b2.g ? ':g' : ''), d: dPath, stroke: isLp ? '#7D5BA6' : isCl ? '#D9482B' : '#9A9078', op: isDrv || isLp ? 0.95 : isCl ? 0.8 : 0.5, w: isLp ? 2.6 : isDrv ? 2.2 : 1.1, dash: false, mk: isCl ? 'url(#garrR)' : 'url(#garrG)' });
+          }
+        }
+        if (gs.resDeps && this.leveled) {
+          for (const rd of resourceDependencies(p, this.leveled)) {
+            const b1 = linkEnd(rd.from), b2 = linkEnd(rd.to); if (!b1 || !b2) continue;
+            gtLinks.push({ key: 'rd:' + rd.from + '>' + rd.to, d: linkPath('spider', 'FS', { S: b1.S, F: b1.F, y: b1.y }, { S: b2.S, F: b2.F, y: b2.y }, { rowH, barH }), stroke: '#7D5BA6', op: 0.9, w: 1.4, dash: true, mk: 'url(#garrG)' });
           }
         }
       }
-      // resource gantt (Spider-style): one block per resource, assignments stacked
-      // into lanes by time overlap, demand-vs-capacity strip at the bottom
+      // ---- resource gantt (Spider-style): department roll-ups, one block per resource, assignments stacked into lanes, histogram strip ----
       const gtResRows = [];
       if (view === 'res') {
         const txtOn = (hex) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return '#16261F'; const n = parseInt(m[1], 16); const L = (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; return L > 0.6 ? '#16261F' : '#F2EBDD'; };
-        for (const r of p.resources) {
+        const histPath = (bk, histH, sc) => bk.map((b, i) => (i ? 'L' : 'M') + (b.t0 * ppd).toFixed(1) + ',' + (histH - b.avail * sc).toFixed(1) + ' L' + (b.t1 * ppd).toFixed(1) + ',' + (histH - b.avail * sc).toFixed(1)).join(' ');
+        const buildRes = (r) => {
           const u = dd.usage[r.id] || [];
           let peak = 0, busy = 0, over = 0;
           for (let t = 0; t < win; t++) { const v = u[t] || 0; if (v > peak) peak = v; busy += v; if (v > r.cap) over += v - r.cap; }
@@ -200,7 +305,7 @@ export const ganttViewActions = {
           }
           const lanes = Math.max(1, laneEnd.length);
           const laneH = lanes > 12 ? 9 : lanes > 6 ? 12 : 15;
-          const histH = 16;
+          const histH = 22;
           const h = 5 + lanes * laneH + histH + 7;
           const barTxt = txtOn(r.color);
           const bars = placedBars.map(it => {
@@ -215,22 +320,44 @@ export const ganttViewActions = {
               onClick: () => this.setState({ selection: st.selection === it.a.id ? null : it.a.id }),
             };
           });
-          const scaleH = (histH - 2) / Math.max(r.cap, peak, 1);
-          const hist = [];
-          for (let t = 0; t < win; t++) {
-            const v = u[t] || 0; if (!v) continue;
-            const base = Math.min(v, r.cap), ov = v - base;
-            hist.push({ key: 'h' + t, x: +(t * ppd).toFixed(1), y: +(histH - base * scaleH).toFixed(1), w: Math.max(0.8, ppd - 0.35), h: +(base * scaleH).toFixed(2), f: r.color, o: 0.5 });
-            if (ov > 0) hist.push({ key: 'o' + t, x: +(t * ppd).toFixed(1), y: +(histH - v * scaleH).toFixed(1), w: Math.max(0.8, ppd - 0.35), h: +(ov * scaleH).toFixed(2), f: '#D9482B', o: 1 });
-          }
-          gtResRows.push({
+          const series = dailySeries(p, r, dd.usage, win, gs.histMode);
+          const bk = bucketize(series, r.cap, gs.histBucket, day0, gs.histMode);
+          const vmax = Math.max(1, ...bk.map(b => Math.max(b.v, b.avail)));
+          const sc = (histH - 2) / vmax;
+          const hist = [], overBands = [];
+          bk.forEach((b, i) => {
+            if (!b.v) return;
+            const base = Math.min(b.v, b.avail), ov = b.v - base, w = Math.max(0.8, (b.t1 - b.t0) * ppd - 0.35), x = +(b.t0 * ppd).toFixed(1);
+            hist.push({ key: 'h' + i, x, y: +(histH - base * sc).toFixed(1), w, h: +(base * sc).toFixed(2), f: r.color, o: 0.5 });
+            if (ov > 0) hist.push({ key: 'o' + i, x, y: +(histH - b.v * sc).toFixed(1), w, h: +(ov * sc).toFixed(2), f: '#D9482B', o: 1 });
+          });
+          if (gs.highlightOver) for (let t = 0; t < win; t++) if ((u[t] || 0) > r.cap) overBands.push({ key: 'ob' + t, x: +(t * ppd).toFixed(1), w: Math.max(1, ppd) });
+          const cost = asg.reduce((t, it) => t + it.a.req[r.id] * it.a.dur * (r.rate || 0), 0);
+          const hours = asg.reduce((t, it) => t + it.a.req[r.id] * it.a.dur * 8, 0);
+          return {
             key: r.id, name: r.name, color: r.color, cap: String(r.cap),
             peak: String(peak), peakColor: peak > r.cap ? '#D9482B' : '#3E4B41',
             over: over ? over + 'd' : '—', overColor: over ? '#D9482B' : '#8A8264',
             util: utilPct + '%', utilPct, utilColor: utilPct > 85 ? '#B4451F' : '#2F6B4F',
-            h, bars, hist, histH, capY: +(histH - r.cap * scaleH).toFixed(1),
+            qty: num(hours) + 'h', rdur: String(asg.reduce((t, it) => t + it.a.dur, 0)), cost: cost ? num(cost / 1000) + 'k' : '—',
+            rowBg: gs.highlightOver && over ? '#FBEDE8' : '#FBF7EE', overBands,
+            h, bars, hist, histH, capY: +(histH - r.cap * sc).toFixed(1), availPath: gs.histAvail ? histPath(bk, histH, sc) : '',
             nAsg: asg.length + (asg.length === 1 ? ' assignment' : ' assignments'),
-          });
+          };
+        };
+        for (const d of departments(p, dd.S, dd.F)) {
+          gtResRows.push({ key: 'dept_' + d.name, isDept: true, name: d.name, h: 26, color: '#14332C', nAsg: d.resources.length + ' resources',
+            qty: num(d.qty) + 'h', rdur: String(d.dur), cost: d.cost ? num(d.cost / 1000) + 'k' : '—',
+            barStyle: d.first != null ? 'position:absolute; left:' + (d.first * ppd).toFixed(1) + 'px; top:10px; width:' + Math.max(2, (d.last - d.first) * ppd).toFixed(1) + 'px; height:6px; background:#14332C; border-radius:1px; z-index:2;' : 'display:none;' });
+          for (const r of d.resources) gtResRows.push(buildRes(r));
+        }
+        if (gs.histCentre && p.resources.length > 1) {
+          const series = sumSeries(p.resources.map(r => dailySeries(p, r, dd.usage, win, gs.histMode)));
+          const capSum = p.resources.reduce((t, r) => t + r.cap, 0) * (gs.histMode === 'hours' ? 8 : 1);
+          const bk = bucketize(series, capSum, gs.histBucket, day0, gs.histMode);
+          const histH = 30, vmax = Math.max(1, ...bk.map(b => Math.max(b.v, b.avail))), sc = (histH - 2) / vmax, hist = [];
+          bk.forEach((b, i) => { if (!b.v) return; const w = Math.max(0.8, (b.t1 - b.t0) * ppd - 0.35), x = +(b.t0 * ppd).toFixed(1), base = Math.min(b.v, b.avail); hist.push({ key: 'c' + i, x, y: +(histH - base * sc).toFixed(1), w, h: +(base * sc).toFixed(2), f: '#3E7CB1', o: 0.55 }); if (b.v > base) hist.push({ key: 'co' + i, x, y: +(histH - b.v * sc).toFixed(1), w, h: +((b.v - base) * sc).toFixed(2), f: '#D9482B', o: 1 }); });
+          gtResRows.push({ key: 'centre', name: 'Resource centre (all resources)', color: '#3E7CB1', cap: String(capSum), peak: String(Math.max(0, ...series)), peakColor: '#3E4B41', over: '', overColor: '#8A8264', util: '', utilPct: 0, utilColor: '#2F6B4F', qty: '', rdur: '', cost: '', rowBg: '#F6F0E2', overBands: [], h: histH + 12, bars: [], hist, histH, capY: +(histH - capSum * sc).toFixed(1), availPath: gs.histAvail ? histPath(bk, histH, sc) : '', nAsg: 'group sum' });
         }
       }
       // vertical timeline (PlanLab-style): time down the y axis, one column per lane.
@@ -253,6 +380,74 @@ export const ganttViewActions = {
       }
       const sumW = Math.max(2, dd.makespan * ppd);
       const chipG = (on) => S({ fontSize: '11px', fontWeight: 600, padding: '4px 10px', borderRadius: '5px', border: 'none', cursor: 'pointer', background: on ? '#14332C' : 'transparent', color: on ? '#F2EBDD' : '#5C6B60' });
+      // ---- diagram strip under the Activity Gantt (SPG-28/29) ----
+      const gtPanels = [];
+      if (view === 'act' && gs.panels.length) {
+        let priced = null;
+        try { priced = pricedOrRated(p, priceProject(p, bl, inputsFor(this._tcBase || { project: p, day0: st.startDate, projectId: 'project', rev: 'current', demo: false, cid: null }), null).per); } catch { priced = null; }
+        const dataP = priced && Object.keys(priced).length > 0 ? priced : null;
+        const panelDefs = { cost: () => costPanel(p, bl, dataP, false), scurve: () => costPanel(p, bl, dataP, true),
+          eva: () => (dataP ? evaPanel(p, bl, { bacOf: a => { const c = dataP[a.id]; return c ? (c.td || 0) + (c.fixed || 0) : 0; }, pctOf: a => progressPct(a, 'phys', { bac: 1 }) }) : { note: 'cost not set up (F42)' }),
+          workload: () => workloadPanel(p, dd.usage, win, gs.panelRes, gs.histMode, gs.histCentre), trend: () => trendPanel(this._gtTrend || []) };
+        for (const key of gs.panels) {
+          const h = (gs.panelHs || {})[key] || gs.panelH, res = (panelDefs[key] || (() => ({ note: '' })))();
+          const col = (gs.panelColors || {})[key];
+          const all = (res.series || []).flatMap(s => s.pts.map(q => q.v));
+          const vmax = Math.max(1, ...all);
+          const paths = (res.series || []).map((s, i) => (s.point
+            ? { key: key + i, dot: { x: s.pts[0].t * ppd, y: h - 6 - (s.pts[0].v / vmax) * (h - 12) }, color: col || s.color, name: s.name }
+            : { key: key + i, d: seriesPath(s.pts, res.indexed ? Math.max(ppd, 20) : ppd, h, vmax), color: i === 0 && col ? col : s.color, name: s.name }));
+          const noteTxt = res.note === 'cost not set up (F42)' ? T('pnote.cost') : res.note === 'no resources' ? T('pnote.res') : res.note === 'needs at least two stored revisions' ? T('pnote.trend') : (res.note || '');
+          gtPanels.push({ key, title: T('pn.' + key) + (res.spi != null ? ' · SPI ' + res.spi : '') + (res.cap ? ' · cap ' + res.cap : ''), h, paths, note: noteTxt, capY: res.cap != null ? h - 6 - (res.cap / vmax) * (h - 12) : null });
+        }
+      }
+      // ---- table header, columns and legend ----
+      const floatHead = { tf: 'TF', ff: 'FF', tff: 'TF-F' }[gs.floatKind];
+      const headCols = (view === 'act' ? [
+        { k: 'id', label: 'ID', w: eW.id, just: 'center' }, { k: 'name', label: 'ACTIVITY', w: eW.name, just: 'flex-start' },
+        { k: 'code', label: 'CODE', w: eW.code, just: 'center' },
+        { k: 'dur', label: 'DUR', w: eW.dur, just: 'flex-end' }, { k: 'sd', label: 'START', w: eW.sd, just: 'flex-end' },
+        { k: 'fd', label: 'FINISH', w: eW.fd, just: 'flex-end' }, { k: 'tf', label: floatHead, w: eW.tf, just: 'flex-end' },
+        { k: 'chg', label: 'CHANGE', w: eW.chg, just: 'flex-end' },
+      ] : [
+        { k: 'rname', label: 'RESOURCE', w: eW.rname, just: 'flex-start' }, { k: 'cap', label: 'CAP', w: eW.cap, just: 'flex-end' },
+        { k: 'peak', label: 'PEAK', w: eW.peak, just: 'flex-end' }, { k: 'over', label: 'OVER', w: eW.over, just: 'flex-end' },
+        { k: 'qty', label: 'QTY', w: eW.qty, just: 'flex-end' }, { k: 'rdur', label: 'DUR', w: eW.rdur, just: 'flex-end' }, { k: 'cost', label: 'COST', w: eW.cost, just: 'flex-end' },
+        { k: 'util', label: 'UTILISATION', w: eW.util, just: 'flex-start' },
+      ]).map((c, i) => ({ ...c, key: 'hc' + i }));
+      const swatchColor = (sw) => (/background:(#[0-9A-Fa-f]{6})/.exec(sw) || /border-top:[\d.]+px solid (#[0-9A-Fa-f]{6})/.exec(sw) || [])[1] || '#8A8264';
+      const ruleLegend = rule ? legendOf(rule).map((l, i) => ({ key: 'rl' + i, label: l.label, swatch: 'width:10px; height:10px; border-radius:2px; background:' + l.color + '; display:inline-block;' })) : [];
+      const actLegend = [
+        ...(rule ? ruleLegend : [
+          { key: 'a', label: 'activity', swatch: 'width:10px; height:10px; border-radius:2px; background:#2F5347; display:inline-block;' },
+          { key: 'c', label: 'critical', swatch: 'width:10px; height:10px; border-radius:2px; background:#D9482B; display:inline-block;' }]),
+        ...(showBase && gs.showCompared && gs.compareKey === 'baseline' ? [{ key: 'g', label: 'CPM baseline', swatch: 'width:12px; height:3px; border-radius:1px; background:#C2B695; display:inline-block;' }] : []),
+        ...(revCmp ? [{ key: 'rc', label: 'compared revision', swatch: 'width:12px; height:3px; border-radius:1px; background:#C2B695; display:inline-block;' }] : []),
+        ...(layersOn && gs.showAlap ? [{ key: 'al', label: 'ALAP', swatch: 'width:10px; height:8px; border:1px dashed #8A8264; display:inline-block;' }] : []),
+        ...(layersOn && gs.showFlex ? [{ key: 'fx', label: 'FLEX', swatch: 'width:12px; height:0; border-top:1px solid #7D5BA6; display:inline-block;' }] : []),
+        ...(gs.twoTone ? [{ key: 'tt', label: 'actual (grey)', swatch: 'width:10px; height:10px; border-radius:2px; background:#9A9A92; display:inline-block;' }] : []),
+        ...(gs.drivingBold ? [{ key: 'dv', label: 'driving link', swatch: 'width:12px; height:0; border-top:2.5px solid #9A9078; display:inline-block;' }] : []),
+        ...(gs.longestPath ? [{ key: 'lp', label: 'longest path', swatch: 'width:12px; height:0; border-top:2.5px solid #7D5BA6; display:inline-block;' }] : []),
+        ...(chgBase ? [{ key: 'ch', label: 'Change = vs last accept', swatch: 'width:10px; height:10px; border-radius:2px; box-shadow:inset 0 0 0 1.5px #C88A2D; display:inline-block;' }] : []),
+        ...(crash ? [{ key: 'cr', label: 'crashed (' + Object.keys(crash.cuts).length + ')', swatch: 'width:10px; height:10px; border-radius:2px; outline:1.5px dashed #D9482B; outline-offset:1px; display:inline-block;' }] : []),
+        ...(dlElapsed ? [{ key: 'd', label: 'deadline', swatch: 'width:0; height:10px; border-left:2px dashed #B4451F; display:inline-block;' }] : []),
+      ];
+      // ---- data-date line (SPG-05) and notes (SPG-33) ----
+      const ddl = gs.dataDateLine && (p.dataDate | 0) > 0 ? dataDateLine(p.dataDate | 0, ppd, (t) => this.fmtDate(t)) : null;
+      const notes = placeAnnotations(gs.annotations, { dayOf: (iso) => (Date.parse(iso + 'T00:00:00Z') - day0) / DAY, ppd, rowTop });
+      // ---- export model (SPG-31/32): whole range, table columns, scale, legend, data date, links, notes, strip ----
+      const buildModel = () => {
+        const cols = headCols.map(c => ({ label: c.label, w: c.w, just: c.just }));
+        const rowsM = gtRows.filter(r => !(r.isGroup && r.showRow === false)).map(r => {
+          if (r.isGroup) return { kind: 'group', h: r.h, cells: ['', r.gName + '  ' + r.gCount, '', r.dur, r.sd, r.fd, '', ''], bar: r.geo && r.geo.bar, segs: r.geo && r.geo.segs, barTop: 10, barH: 6 };
+          return { kind: 'act', h: r.h, cells: [r.id, r.name, r.code, r.dur, r.sd, r.fd, r.tf, r.change], ...(rowGeo.get(r.aid) || {}) };
+        });
+        return { title: (p.name || 'Gantt') + ' — ' + this.fmtDate(0), cols, rows: rowsM, top: months, bottom: t2, bands, vlines: vlines.map(v => ({ x: v.x, color: v.color })),
+          links: gtLinks.map(l => ({ d: l.d, stroke: l.stroke, width: l.w, dash: l.dash })), dd: ddl, deadline: dlElapsed ? { x: dlElapsed * ppd } : null,
+          legend: actLegend.map(l => ({ label: l.label, color: swatchColor(l.swatch) })),
+          annotations: notes, chartW, headH: 46, panels: gtPanels.map(pn => ({ title: pn.title, h: pn.h, note: pn.note, paths: pn.paths.filter(q => q.d).map(q => ({ d: q.d, color: q.color })) })) };
+      };
+      const fileBase = (p.name || 'gantt').replace(/[^\w.-]+/g, '_');
       gtv = {
         ganttVisible: true,
         gtRows, gtMonths: months, gtT2: t2, gtVLines: vlines, gtBands: bands, gtLinks,
@@ -272,53 +467,41 @@ export const ganttViewActions = {
           key: k, label, onClick: () => this.setState({ gantt: { ...gt, view: k } }), style: chipG(view === k),
         })),
         gtIdW: eW.id, gtNameW: eW.name, gtCodeW: eW.code, gtSdW: eW.sd, gtFdW: eW.fd, gtDurW: eW.dur, gtTfW: eW.tf, gtSumNameW: eW.id + eW.name, gtGrpNameW: eW.id + eW.name, gtResNameW: eW.rname, gtChgW: eW.chg,
-        gtCapW: eW.cap, gtPeakW: eW.peak, gtOverW: eW.over, gtUtilW: eW.util,
+        gtCapW: eW.cap, gtPeakW: eW.peak, gtOverW: eW.over, gtUtilW: eW.util, gtQtyW: eW.qty, gtRdurW: eW.rdur, gtCostW: eW.cost,
         gtHasWbs: hasWbs && view === 'act',
         gtWbsToggle: () => this.setState({ gantt: { ...gt, wbs: !useWbs } }),
         gtWbsLabel: useWbs ? '▦ WBS on' : '▦ WBS off',
         gtWbsStyle: S({ fontSize: '11px', fontWeight: 600, padding: '4px 10px', borderRadius: '5px', border: '1px solid ' + (useWbs ? '#14332C' : '#D8CDB8'), background: useWbs ? '#14332C' : 'transparent', color: useWbs ? '#F2EBDD' : '#5C6B60', cursor: 'pointer' }),
         gtColDown: (k, w, e) => this.gtColDown(k, w, e),
-        gtHeadCols: (view === 'act' ? [
-          { k: 'id', label: 'ID', w: eW.id, just: 'center' }, { k: 'name', label: 'ACTIVITY', w: eW.name, just: 'flex-start' },
-          { k: 'code', label: 'CODE', w: eW.code, just: 'center' },
-          { k: 'dur', label: 'DUR', w: eW.dur, just: 'flex-end' }, { k: 'sd', label: 'START', w: eW.sd, just: 'flex-end' },
-          { k: 'fd', label: 'FINISH', w: eW.fd, just: 'flex-end' }, { k: 'tf', label: 'TF', w: eW.tf, just: 'flex-end' },
-          { k: 'chg', label: 'CHANGE', w: eW.chg, just: 'flex-end' },
-        ] : [
-          { k: 'rname', label: 'RESOURCE', w: eW.rname, just: 'flex-start' }, { k: 'cap', label: 'CAP', w: eW.cap, just: 'flex-end' },
-          { k: 'peak', label: 'PEAK', w: eW.peak, just: 'flex-end' }, { k: 'over', label: 'OVER', w: eW.over, just: 'flex-end' },
-          { k: 'util', label: 'UTILISATION', w: eW.util, just: 'flex-start' },
-        ]).map((c, i) => ({ ...c, key: 'hc' + i })),
-        gtZoomChips: [['month', 'Month'], ['week', 'Week'], ['day', 'Day']].map(([k, label]) => ({
-          key: k, label, onClick: () => this.setState({ gantt: { ...gt, zoom: k } }), style: chipG(gt.zoom === k),
+        gtHeadCols: headCols,
+        gtZoomChips: [['hour', T('z.hour')], ['day', T('z.day')], ['week', T('z.week')], ['month', T('z.month')], ['quarter', T('z.quarter')], ['year', T('z.year')], ['whole', T('z.whole')], ['fromDD', T('z.fromDD')]].map(([k, label]) => ({
+          key: k, label, onClick: () => this.gtSetZoom(k), style: chipG(gs.ppd == null && gs.zoom === k),
         })),
+        gtPpdValue: +ppd.toFixed(2), gtPpdSlider: (val) => this.gtSet('ppd', val),
+        gtSetViewW: (w) => { if (Math.abs((this.state.gtViewW || 0) - w) > 24) this.setState({ gtViewW: w }); },
+        gtScroll: gs.zoom === 'fromDD' ? { key: 'dd' + (p.dataDate | 0) + ':' + ppd.toFixed(2), x: (p.dataDate | 0) * ppd } : range.from > 0 ? { key: 'rg' + range.from + ':' + ppd.toFixed(2), x: range.from * ppd } : null,
+        gtScaleMenu: gt.scaleMenu || null, gtScaleMenuOpen: (x, y) => this.setState(s => ({ gantt: { ...(s.gantt || {}), scaleMenu: { x, y } } })), gtScaleMenuClose: () => this.setState(s => ({ gantt: { ...(s.gantt || {}), scaleMenu: null } })),
         gtLegend: view === 'tl' ? [
           { key: 'a', label: gt.style === 'planlab' ? 'activity' : 'activity (lane colour)', swatch: 'width:10px; height:10px; border-radius:2px; background:' + (gt.style === 'planlab' ? '#6D5DE7' : '#2F5347') + '; display:inline-block;' },
           { key: 'c', label: 'critical', swatch: 'width:10px; height:10px; border-radius:2px; background:' + (gt.style === 'planlab' ? '#E8636F' : '#D9482B') + '; display:inline-block;' },
           ...(showBase ? [{ key: 'g', label: 'CPM early start (ghost)', swatch: 'width:10px; height:10px; border-radius:2px; border:1px dashed #2F5347; background:rgba(47,83,71,.14); display:inline-block;' }] : []),
           { key: 'm', label: 'finish', swatch: 'width:12px; height:0; border-top:2px dashed #B4451F; display:inline-block;' },
-        ] : view === 'act' ? [
-          { key: 'a', label: 'activity', swatch: 'width:10px; height:10px; border-radius:2px; background:#2F5347; display:inline-block;' },
-          { key: 'c', label: 'critical', swatch: 'width:10px; height:10px; border-radius:2px; background:#D9482B; display:inline-block;' },
-          ...(showBase ? [{ key: 'g', label: 'CPM baseline', swatch: 'width:12px; height:3px; border-radius:1px; background:#C2B695; display:inline-block;' }] : []),
-          ...(chgBase ? [{ key: 'ch', label: 'Change = vs last accept', swatch: 'width:10px; height:10px; border-radius:2px; box-shadow:inset 0 0 0 1.5px #C88A2D; display:inline-block;' }] : []),
-          ...(crash ? [{ key: 'cr', label: 'crashed (' + Object.keys(crash.cuts).length + ')', swatch: 'width:10px; height:10px; border-radius:2px; outline:1.5px dashed #D9482B; outline-offset:1px; display:inline-block;' }] : []),
-          ...(dlElapsed ? [{ key: 'd', label: 'deadline', swatch: 'width:0; height:10px; border-left:2px dashed #B4451F; display:inline-block;' }] : []),
-        ] : [
+        ] : view === 'act' ? actLegend : [
           { key: 'as', label: 'assignment (resource colour)', swatch: 'width:10px; height:10px; border-radius:2px; background:#5C8A72; display:inline-block;' },
           { key: 'cr', label: 'critical', swatch: 'width:10px; height:10px; border-radius:2px; background:#FBF7EE; box-shadow:inset 0 0 0 1.5px #D9482B; display:inline-block;' },
           { key: 'ov', label: 'overload', swatch: 'width:10px; height:10px; border-radius:2px; background:#D9482B; display:inline-block;' },
-          { key: 'cp', label: 'capacity', swatch: 'width:12px; height:0; border-top:2px dashed #16261F; display:inline-block;' },
+          { key: 'cp', label: gs.histAvail ? 'availability' : 'capacity', swatch: 'width:12px; height:0; border-top:2px dashed #16261F; display:inline-block;' },
         ],
         gtTableW: tableW, gtChartW: chartW, gtTotalW: tableW + chartW,
         gtRowH: rowH, gtLinksTop: headerH + sumH, gtLinksH: Math.max(10, rowsH),
         gtHasDl: !!dlElapsed, gtDlX: +((dlElapsed || 0) * ppd).toFixed(1), gtDlLabel: 'deadline wd' + (p.deadlineWd || ''),
-        gtCaption: (dd.kind === 'cpm' ? 'CPM earliest dates — capacity-blind' : dd.kind === 'placing' ? 'AIRL placement in progress' : dd.kind === 'search' ? 'live candidate from ordering search' : 'AIRL leveled — resource-feasible') + ' · start ' + this.fmtDate(0) + (md ? ' · ' + tr('nav.gantt_minute_dates') : ''),
+        gtDd: ddl, gtNotes: notes.map(n => ({ ...n, key: n.id })), gtPanels, gtOnlyCount: revCmp ? revCmp.only.length : 0,
+        gtCaption: (dd.kind === 'cpm' ? 'CPM earliest dates — capacity-blind' : dd.kind === 'placing' ? 'AIRL placement in progress' : dd.kind === 'search' ? 'live candidate from ordering search' : 'AIRL leveled — resource-feasible') + ' · start ' + this.fmtDate(0) + (md ? ' · ' + tr('nav.gantt_minute_dates') : '') + ' · ' + T(md ? 'cpmSrc.min' : 'cpmSrc.day') + (gs.openFilter !== 'none' && openSets ? ' · ' + T('of.' + gs.openFilter) + ' ' + gtActs.length : ''),
         gtFootLeft: view === 'tl'
           ? nAct + ' activities · time flows down · lanes by ' + ({ wbs: 'WBS phase', res: 'main resource', crit: 'criticality' }[tlLaneMode]) + ' · overlapping activities split into sub-columns' + (gtTl && gtTl.hists.length ? ' · right strips = daily demand vs capacity' : '')
           : view === 'act'
-          ? nAct + ' activities · TF = total float from the CPM logic pass' + (chgBase ? ' · Change = vs last accepted scenario baseline' : '') + (showBase ? ' · thin bar = CPM baseline dates' : ' · thin line after a bar = float to late finish')
-          : p.resources.length + ' resources · overlapping assignments stack into lanes · bottom strip = daily demand vs capacity',
+          ? nAct + ' activities · ' + floatHead + ' from the CPM logic pass' + (chgBase ? ' · Change = vs last accepted scenario baseline' : '') + (showBase ? ' · thin bar = CPM baseline dates' : ' · thin line after a bar = float to late finish')
+          : p.resources.length + ' resources · overlapping assignments stack into lanes · bottom strip = demand vs ' + (gs.histAvail ? 'availability' : 'capacity'),
         gtFootRight: view === 'tl'
           ? 'finish ' + this.fmtDate(dd.makespan) + ' · hover a bar for dates/float · click to select · PNG exports the chart'
           : view === 'act'
@@ -334,7 +517,13 @@ export const ganttViewActions = {
           barStyle: 'position:absolute; left:0; top:11px; width:' + sumW.toFixed(1) + 'px; height:8px; background:#16261F; border-radius:2px; z-index:2; transition:width .3s;',
           lbl: this.fmtDate(dd.makespan), lblStyle: 'position:absolute; left:' + (sumW + 8).toFixed(1) + 'px; top:0; line-height:30px; font-family:\'IBM Plex Mono\',monospace; font-size:9px; color:#5C6B60; white-space:nowrap; z-index:3;',
         },
-        ...this.ganttPanelVals(gt),
+        gtExportSvg: () => { const pages = ganttSvgPages(buildModel(), gs.pageSize); pages.forEach((svg, i) => download(fileBase + '-gantt' + (pages.length > 1 ? '-p' + (i + 1) : '') + '.svg', svg, 'image/svg+xml')); },
+        gtExportCsv: () => { const m = buildModel(); download(fileBase + '-gantt.csv', toCsv(m.cols, m.rows), 'text/csv'); },
+        gtExportXlsx: () => { const m = buildModel(); download(fileBase + '-gantt.xlsx', writeXlsx([{ name: 'Gantt', rows: [m.cols.map(c => c.label), ...m.rows.filter(r => r.cells).map(r => r.cells.slice(0, m.cols.length))] }]), XLSX_MIME); },
+        gtBuildModel: buildModel,
+        gtCpmSource: T(md ? 'cpmSrc.min' : 'cpmSrc.day'),
+        gtHasBac: hasBac,
+        ...this.ganttPanelVals(gt, { hasBac, hasWbs, p }),
         gtLinksToggle: () => this.setState({ gantt: { ...gt, links: !gtLinksOn } }),
         gtLinksLabel: gtLinksOn ? '⇄ links on' : '⇄ links off',
         gtLinksStyle: S({ fontSize: '11px', fontWeight: 600, padding: '4px 10px', borderRadius: '5px', border: '1px solid ' + (gtLinksOn ? '#14332C' : '#D8CDB8'), background: gtLinksOn ? '#14332C' : 'transparent', color: gtLinksOn ? '#F2EBDD' : '#5C6B60', cursor: 'pointer' }),

@@ -18,6 +18,16 @@ export default function GanttTab({ v, ctx }) {
     const x = v.gtTableW + playX, left = el.scrollLeft + v.gtTableW, right = el.scrollLeft + el.clientWidth - 40;
     if (x < left || x > right) el.scrollLeft = Math.max(0, x - v.gtTableW - 80);
   }, [playX]); // eslint-disable-line react-hooks/exhaustive-deps
+  // measure the chart viewport for Whole project / From data date (SPG-01); honour the range / data-date scroll target
+  React.useEffect(() => {
+    const el = scRef.current; if (!el || !v.gtSetViewW) return undefined;
+    const w = () => v.gtSetViewW(Math.max(0, el.clientWidth - v.gtTableW));
+    w();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(w); ro.observe(el); return () => ro.disconnect();
+  }, [v.gtTableW, v.ganttVisible]); // eslint-disable-line react-hooks/exhaustive-deps
+  const scrollKey = v.gtScroll ? v.gtScroll.key : null;
+  React.useEffect(() => { const el = scRef.current; if (el && v.gtScroll) el.scrollLeft = Math.max(0, v.gtScroll.x - 20); }, [scrollKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // Criticality colour mode (T-49-02/10): same rows and geometry, fill and tooltip from the last Monte Carlo run
   const critOn = !!(ctx && v.gtActMode && (ctx.an.risk || {}).ganttColor === 'crit');
   const csrc = critOn ? critSource(ctx) : null;
@@ -65,7 +75,7 @@ export default function GanttTab({ v, ctx }) {
               {v.gtTlLaneChips.map(lc => <button key={lc.key} onClick={lc.onClick} style={sx(lc.style)}>{lc.label}</button>)}
             </div>
           ) : null}
-          <button type="button" data-testid="gantt-settings-open" onClick={v.gtPanelOpenFn} style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid #D8CDB8', background: 'transparent', color: '#5C6B60', cursor: 'pointer' }}>⚙ Settings</button>
+          <button type="button" data-testid="gantt-settings-open" onClick={v.gtPanelOpenFn} style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid #D8CDB8', background: 'transparent', color: '#5C6B60', cursor: 'pointer' }}>{tr('gs.open')}</button>
           {v.gtActMode || v.gtTlMode ? <button onClick={v.gtLinksToggle} style={sx(v.gtLinksStyle)}>{v.gtLinksLabel}</button> : null}
           {v.gtTlMode ? (
             <button onClick={v.gtTlExportPng} title={tr('gantttab.download_the_timeline_as_a_png_image')}
@@ -80,6 +90,8 @@ export default function GanttTab({ v, ctx }) {
           <div style={{ display: 'flex', gap: 3, background: '#EFE6D4', borderRadius: 7, padding: 3 }}>
             {v.gtZoomChips.map(z => <button key={z.key} onClick={z.onClick} style={sx(z.style)}>{z.label}</button>)}
           </div>
+          {v.gtActMode ? <input type="range" data-testid="gantt-zoom-slider" title={v.gtPpdValue + ' px/day'} min={Math.log(0.2)} max={Math.log(200)} step={0.02} value={Math.log(Math.max(0.2, v.gtPpdValue))} onChange={e => v.gtPpdSlider(+Math.exp(+e.target.value).toFixed(2))} style={{ width: 90 }} /> : null}
+          {v.gtActMode ? <button type="button" data-testid="gantt-export-svg" onClick={v.gtExportSvg} title={tr('gs.exportSvg')} style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid #D8CDB8', background: 'transparent', color: '#5C6B60', cursor: 'pointer' }}>⤓ SVG</button> : null}
         </div>
         {ctx && v.gtActMode ? <PlayBar ctx={ctx} /> : null}
 
@@ -120,13 +132,14 @@ export default function GanttTab({ v, ctx }) {
                   </div>
                 ))}
               </div>
-              <div style={{ width: v.gtChartW, flex: 'none', position: 'relative', overflow: 'hidden' }}>
+              <div data-testid="gantt-scale" onContextMenu={e => { if (!v.gtActMode) return; e.preventDefault(); v.gtScaleMenuOpen(e.clientX, e.clientY); }} style={{ width: v.gtChartW, flex: 'none', position: 'relative', overflow: 'hidden' }}>
                 {v.gtMonths.map(m => (
                   <div key={m.key} style={{ position: 'absolute', left: m.x, top: 0, width: m.w, height: 24, borderRight: '1px solid #D8CDB8', borderBottom: '1px solid #EAE0CC', display: 'flex', alignItems: 'center', paddingLeft: 7, fontFamily: mono, fontSize: 9.5, fontWeight: 600, letterSpacing: '.08em', color: '#5C6B60', overflow: 'hidden', whiteSpace: 'nowrap', boxSizing: 'border-box' }}>{m.label}</div>
                 ))}
                 {v.gtT2.map(t => (
                   <div key={t.key} style={{ position: 'absolute', left: t.x, top: 24, width: t.w, height: 22, borderRight: '1px solid #EAE0CC', background: t.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: mono, fontSize: 8.5, color: '#9A9078', overflow: 'hidden', boxSizing: 'border-box' }}>{t.label}</div>
                 ))}
+                {v.gtDd ? <div style={{ position: 'absolute', left: v.gtDd.x, top: 24, padding: '1px 5px', fontFamily: mono, fontSize: 8.5, color: '#FFF3E8', background: '#D9482B', borderRadius: 3, whiteSpace: 'nowrap', zIndex: 3 }}>{v.gtDd.label}</div> : null}
                 {v.gtHasDl ? (
                   <div style={{ position: 'absolute', left: v.gtDlX, top: 26, transform: 'translateX(-100%)', padding: '2px 6px', fontFamily: mono, fontSize: 8.5, color: '#FFF3E8', background: '#B4451F', borderRadius: '3px 0 0 3px', whiteSpace: 'nowrap' }}>{v.gtDlLabel}</div>
                 ) : null}
@@ -153,8 +166,8 @@ export default function GanttTab({ v, ctx }) {
                 </div>
 
                 {rows.map(r => r.isGroup ? (
-                  <div key={r.key} onClick={r.onClick} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
-                    <div dir={td} data-gt-table="1" style={{ position: 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: '#EFE6D4', borderRight: '2px solid #D8CDB8', borderBottom: '1px solid #E0D6C2' }}>
+                  <div key={r.key} onClick={r.onClick} data-testid="gantt-group-row" style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
+                    <div dir={td} data-gt-table="1" style={{ position: 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: '#EFE6D4', paddingInlineStart: (r.lvl || 0) * 12, boxSizing: 'border-box', borderRight: '2px solid #D8CDB8', borderBottom: '1px solid #E0D6C2' }}>
                       <span style={{ width: v.gtGrpNameW, flex: 'none', display: 'flex', alignItems: 'baseline', gap: 7, padding: '0 6px 0 10px', minWidth: 0 }}>
                         <span style={{ fontSize: 11.5, fontWeight: 700, color: '#16261F', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.gName}</span>
                         <span style={{ fontFamily: mono, fontSize: 8.5, color: '#8A8264', whiteSpace: 'nowrap' }}>{r.gCount}</span>
@@ -166,8 +179,9 @@ export default function GanttTab({ v, ctx }) {
                       <span style={{ width: v.gtTfW || 40, flex: 'none' }} />
                       <span style={{ width: v.gtChgW || 56, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 9.5, color: r.changeColor || '#B3A88C' }}>{r.change || '—'}</span>
                     </div>
-                    <div style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: '1px solid #E0D6C2' }}>
+                    <div style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: '1px solid #E0D6C2', background: r.tint ? 'rgba(20,51,44,.07)' : undefined }}>
                       <div style={sx(r.gBarStyle)} />
+                      {r.gSegs ? r.gSegs.map(sg => <div key={sg.key} style={sx(sg.style)} />) : null}
                       {fills && fills.get(r.key) ? <FillVeil f={fills.get(r.key)} group /> : null}
                     </div>
                   </div>
@@ -175,7 +189,7 @@ export default function GanttTab({ v, ctx }) {
                   <div key={r.key} onClick={r.onClick} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
                     <div className="hv-rowcell" dir={td} data-gt-table="1" style={{ position: 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: r.tblBg, borderRight: '2px solid #D8CDB8', borderBottom: '1px solid #EFE6D4' }}>
                       <span style={{ width: v.gtIdW || 40, flex: 'none', textAlign: 'center', fontFamily: mono, fontSize: r.fs, fontWeight: 600, color: r.idColor }}>{r.id}</span>
-                      <span style={{ width: v.gtNameW, flex: 'none', padding: '0 6px', fontSize: r.fs, color: r.nameColor || '#3E4B41', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</span>
+                      <span style={{ width: v.gtNameW, flex: 'none', padding: '0 6px', paddingInlineStart: 6 + (r.lvl || 0) * 12, boxSizing: 'border-box', fontSize: r.fs, color: r.nameColor || '#3E4B41', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</span>
                       <span title={r.codeTitle || ''} style={{ width: v.gtCodeW || 48, flex: 'none', padding: '0 4px', textAlign: 'center', boxSizing: 'border-box' }}>
                         {r.code ? (
                           <span style={{ display: 'inline-block', fontFamily: mono, fontSize: Math.max(8, (r.fs || 11) - 1.5), fontWeight: 700, letterSpacing: '.04em', padding: '1px 5px', borderRadius: 4, background: '#E8E4DC', color: '#5C6B60' }}>{r.code}</span>
@@ -188,12 +202,16 @@ export default function GanttTab({ v, ctx }) {
                       <span style={{ width: v.gtChgW || 56, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, fontWeight: r.change && r.change !== '—' ? 700 : 400, color: r.changeColor || '#B3A88C', boxSizing: 'border-box' }}>{r.change || '—'}</span>
                     </div>
                     <div style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: '1px solid rgba(224,214,194,.45)', background: r.chartBg }}>
+                      <div style={sx(r.alapStyle)} />
                       <div style={sx(r.floatStyle)} />
+                      <div style={sx(r.flexStyle)} />
                       <div style={sx(r.ghostStyle)} />
                       <div title={r.tip} style={sx(r.barStyle)} />
                       {fills && fills.get(r.key) ? <FillVeil f={fills.get(r.key)} tip={r.tip} /> : null}
                       <div title={r.tip} style={sx(r.msStyle)} />
                       {r.pctFillStyle ? <div style={sx(r.pctFillStyle)} data-pct={r.pct} /> : null}
+                      {r.gaps ? r.gaps.map(g => <div key={g.key} style={sx(g.style)} />) : null}
+                      {r.marks ? r.marks.map(m => <div key={m.key} title={m.title} style={sx(m.style)}>{m.glyph}</div>) : null}
                       <div style={sx(r.lblStyle)}>{r.lbl}</div>
                     </div>
                   </div>
@@ -203,9 +221,33 @@ export default function GanttTab({ v, ctx }) {
 
             {ctx && v.gtActMode && (ctx.an.timecost || {}).ganttCurve ? <GanttSCurve ctx={ctx} v={v} /> : null}
 
-            {v.gtResMode ? v.gtResRows.map(rr => (
-              <div key={rr.key} style={{ display: 'flex', width: v.gtTotalW, height: rr.h }}>
-                <div dir={td} data-gt-table="1" style={{ position: 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: '#FBF7EE', borderRight: '2px solid #D8CDB8', borderBottom: '1px solid #E0D6C2' }}>
+            {v.gtActMode && v.gtPanels && v.gtPanels.map(pn => (
+              <div key={pn.key} data-testid={'gantt-panel-' + pn.key} style={{ position: 'sticky', bottom: 0, zIndex: 24, display: 'flex', width: v.gtTotalW, height: pn.h, background: '#FBF7EE', borderTop: '2px solid #D8CDB8' }}>
+                <div style={{ position: 'sticky', left: 0, zIndex: 26, width: v.gtTableW, flex: 'none', boxSizing: 'border-box', padding: '6px 10px', background: '#F6F0E2', borderRight: '2px solid #D8CDB8', fontSize: 11, color: '#3E4B41', overflow: 'hidden' }}>
+                  <div style={{ fontFamily: mono, fontSize: 9.5, letterSpacing: '.08em', color: '#8A8264' }}>{pn.title}</div>
+                  {pn.note ? <div data-testid="gantt-panel-note" style={{ marginTop: 4, color: '#8A8264' }}>{pn.note}</div> : null}
+                </div>
+                <svg width={v.gtChartW} height={pn.h} style={{ flex: 'none', display: 'block' }}>
+                  {pn.capY != null ? <line x1="0" x2={v.gtChartW} y1={pn.capY} y2={pn.capY} stroke="#16261F" strokeDasharray="3 3" opacity="0.4" /> : null}
+                  {pn.paths.map(q => (q.d ? <path key={q.key} d={q.d} fill="none" stroke={q.color} strokeWidth="1.6" /> : <circle key={q.key} cx={q.dot.x} cy={q.dot.y} r="4" fill={q.color} />))}
+                </svg>
+              </div>
+            ))}
+
+            {v.gtResMode ? v.gtResRows.map(rr => (rr.isDept ? (
+              <div key={rr.key} data-testid="gantt-dept-row" style={{ display: 'flex', width: v.gtTotalW, height: rr.h }}>
+                <div dir={td} data-gt-table="1" style={{ position: 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: '#EFE6D4', borderRight: '2px solid #D8CDB8', borderBottom: '1px solid #E0D6C2' }}>
+                  <span style={{ width: v.gtResNameW + v.gtCapW + v.gtPeakW + v.gtOverW, flex: 'none', padding: '0 6px 0 10px', boxSizing: 'border-box', fontSize: 11.5, fontWeight: 700, color: '#16261F', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>▾ {rr.name} <span style={{ fontFamily: mono, fontSize: 8.5, color: '#8A8264', fontWeight: 400 }}>{rr.nAsg}</span></span>
+                  <span style={{ width: v.gtQtyW, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 10, fontWeight: 600, boxSizing: 'border-box' }}>{rr.qty}</span>
+                  <span style={{ width: v.gtRdurW, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 10, fontWeight: 600, boxSizing: 'border-box' }}>{rr.rdur}</span>
+                  <span style={{ width: v.gtCostW, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 10, fontWeight: 600, boxSizing: 'border-box' }}>{rr.cost}</span>
+                  <span style={{ width: v.gtUtilW, flex: 'none' }} />
+                </div>
+                <div style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: '1px solid #E0D6C2', background: '#EFE6D4' }}><div style={sx(rr.barStyle)} /></div>
+              </div>
+            ) : (
+              <div key={rr.key} data-testid="gantt-res-row" style={{ display: 'flex', width: v.gtTotalW, height: rr.h }}>
+                <div dir={td} data-gt-table="1" style={{ position: 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: rr.rowBg || '#FBF7EE', borderRight: '2px solid #D8CDB8', borderBottom: '1px solid #E0D6C2' }}>
                   <span style={{ width: v.gtResNameW, flex: 'none', display: 'flex', alignItems: 'center', gap: 7, padding: '0 6px 0 10px', boxSizing: 'border-box', minWidth: 0 }}>
                     <span style={{ width: 10, height: 10, borderRadius: 2, background: rr.color, flex: 'none' }} />
                     <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -216,12 +258,16 @@ export default function GanttTab({ v, ctx }) {
                   <span style={{ width: v.gtCapW || 46, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 10.5, color: '#3E4B41', boxSizing: 'border-box' }}>{rr.cap}</span>
                   <span style={{ width: v.gtPeakW || 46, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 10.5, fontWeight: 600, color: rr.peakColor, boxSizing: 'border-box' }}>{rr.peak}</span>
                   <span style={{ width: v.gtOverW || 52, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 10.5, color: rr.overColor, boxSizing: 'border-box' }}>{rr.over}</span>
+                  <span style={{ width: v.gtQtyW, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 10, color: '#5C6B60', boxSizing: 'border-box' }}>{rr.qty}</span>
+                  <span style={{ width: v.gtRdurW, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 10, color: '#5C6B60', boxSizing: 'border-box' }}>{rr.rdur}</span>
+                  <span style={{ width: v.gtCostW, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 10, color: '#5C6B60', boxSizing: 'border-box' }}>{rr.cost}</span>
                   <span style={{ width: v.gtUtilW || 166, flex: 'none', display: 'flex', alignItems: 'center', gap: 7, padding: '0 12px 0 10px', boxSizing: 'border-box' }}>
                     <span style={{ flex: 1, height: 5, borderRadius: 3, background: '#EAE0CC', overflow: 'hidden' }}><span style={{ display: 'block', height: '100%', width: rr.utilPct + '%', borderRadius: 3, background: rr.utilColor }} /></span>
                     <span style={{ fontFamily: mono, fontSize: 9.5, color: '#5C6B60', width: 32, textAlign: 'end' }}>{rr.util}</span>
                   </span>
                 </div>
-                <div style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: '1px solid #E0D6C2' }}>
+                <div style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: '1px solid #E0D6C2', background: rr.rowBg }}>
+                  {rr.overBands ? rr.overBands.map(ob => <div key={ob.key} data-testid="gantt-over-band" style={{ position: 'absolute', left: ob.x, top: 0, bottom: 0, width: ob.w, background: 'rgba(217,72,43,.10)' }} />) : null}
                   {rr.bars.map(b2 => (
                     <div key={b2.key} onClick={b2.onClick} title={b2.tip} style={sx(b2.style)}>{b2.lbl}</div>
                   ))}
@@ -229,15 +275,27 @@ export default function GanttTab({ v, ctx }) {
                     {rr.hist.map(hh => (
                       <rect key={hh.key} x={hh.x} y={hh.y} width={hh.w} height={hh.h} fill={hh.f} fillOpacity={hh.o} />
                     ))}
-                    <line x1="0" y1={rr.capY} x2={v.gtChartW} y2={rr.capY} stroke="#16261F" strokeWidth="1" strokeDasharray="3 3" opacity="0.45" />
+                    {rr.availPath ? <path data-testid="gantt-avail" d={rr.availPath} fill="none" stroke="#16261F" strokeWidth="1" strokeDasharray="3 3" opacity="0.55" /> : <line x1="0" y1={rr.capY} x2={v.gtChartW} y2={rr.capY} stroke="#16261F" strokeWidth="1" strokeDasharray="3 3" opacity="0.45" />}
                   </svg>
                 </div>
               </div>
-            )) : null}
+            ))) : null}
 
             {v.gtHasDl ? (
               <div style={{ position: 'absolute', left: v.gtTableW, top: 0, bottom: 0, width: v.gtChartW, zIndex: 14, pointerEvents: 'none' }}>
                 <div style={{ position: 'absolute', left: v.gtDlX, top: 24, bottom: 0, width: 0, borderLeft: '1.5px dashed #B4451F' }} />
+              </div>
+            ) : null}
+
+            {v.gtDd ? (
+              <div style={{ position: 'absolute', left: v.gtTableW, top: 0, bottom: 0, width: v.gtChartW, zIndex: 13, pointerEvents: 'none' }}>
+                <div data-testid="gantt-dd-line" style={{ position: 'absolute', left: v.gtDd.x, top: 24, bottom: 0, width: 0, borderLeft: '1.5px solid #D9482B', opacity: 0.8 }} />
+              </div>
+            ) : null}
+
+            {v.gtNotes && v.gtNotes.length && v.gtActMode ? (
+              <div style={{ position: 'absolute', left: v.gtTableW, top: v.gtLinksTop, width: v.gtChartW, height: 0, zIndex: 17, pointerEvents: 'none' }}>
+                {v.gtNotes.map(n => <div key={n.key} data-testid="gantt-note" style={{ position: 'absolute', left: n.x, top: n.y - 11, padding: '1px 5px', fontSize: 9, background: '#FBF1DF', border: '1px solid #C88A2D', color: '#7A5314', whiteSpace: 'nowrap', borderRadius: 3 }}>{n.text}</div>)}
               </div>
             ) : null}
 
@@ -256,7 +314,7 @@ export default function GanttTab({ v, ctx }) {
                   <marker id="garrR" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="#D9482B" /></marker>
                 </defs>
                 {v.gtLinks.map(l => (
-                  <path key={l.key} d={l.d} fill="none" stroke={l.stroke} strokeWidth="1.1" opacity={l.op} markerEnd={l.mk} />
+                  <path key={l.key} d={l.d} fill="none" stroke={l.stroke} strokeWidth={l.w || 1.1} strokeDasharray={l.dash ? '3 3' : undefined} opacity={l.op} markerEnd={l.mk} />
                 ))}
               </svg>
             ) : null}
@@ -273,54 +331,159 @@ export default function GanttTab({ v, ctx }) {
     </div>
   );
   const panel = v.gtPanelOpen ? <SettingsPanel v={v} /> : null;
-  return critOn ? (
+  const scaleMenu = v.gtScaleMenu ? <ScaleMenu v={v} /> : null;
+  // one stable wrapper: opening the panel or the criticality side panel must not remount the chart (scroll, width observer)
+  return (
     <div style={{ display: 'flex', height: '100%', minHeight: 0 }}>
       <div style={{ flex: 1, minWidth: 0 }}>{body}</div>
-      <CritPanel ctx={ctx} src={csrc} />
+      {critOn ? <CritPanel ctx={ctx} src={csrc} /> : null}
       {panel}
+      {scaleMenu}
     </div>
-  ) : panel ? <div style={{ display: 'flex', height: '100%', minHeight: 0 }}><div style={{ flex: 1, minWidth: 0 }}>{body}</div>{panel}</div> : body;
+  );
 }
 
-// Gantt settings slide-over (SPG-10/13/30): Show (progress fill) and Links (arrow style) tabs, layout footer.
+function barBox(str) {
+  const o = sx(str);
+  if (!o || o.display === 'none') return null;
+  const left = parseFloat(o.left), width = parseFloat(o.width);
+  return width > 0 ? { left, width, top: o.top, height: o.height } : null;
+}
+
+// ponytail: percent by bar pixels, i.e. calendar days on the Gantt axis; switch to working days (playback.js progressAt) if bars span long non-work gaps.
+function playFills(rows, x, date, sumStyle) {
+  const out = new Map();
+  let grp = null, all = 0, allDone = 0;
+  const close = () => { if (grp && grp.w) out.get(grp.key).pct = Math.round(grp.done * 100 / grp.w); };
+  for (const r of rows) {
+    if (r.isGroup) {
+      close();
+      const b = barBox(r.gBarStyle);
+      grp = b ? { key: r.key, w: 0, done: 0 } : null;
+      if (b) out.set(r.key, { ...b, pct: Math.round(100 * Math.max(0, Math.min(1, (x - b.left) / b.width))), x, date });
+      continue;
+    }
+    const b = barBox(r.barStyle); if (!b) continue;
+    const frac = Math.max(0, Math.min(1, (x - b.left) / b.width));
+    out.set(r.key, { ...b, pct: Math.round(frac * 100), x, date });
+    if (grp) { grp.w += b.width; grp.done += frac * b.width; }
+    all += b.width; allDone += frac * b.width;
+  }
+  close();
+  const sb = barBox(sumStyle); // project summary row: weighted over every visible activity
+  if (sb && all) out.set('__sum', { ...sb, pct: Math.round(allDone * 100 / all), x, date });
+  return out;
+}
+
+function FillVeil({ f, tip, group }) {
+  const cut = Math.max(0, Math.min(f.width, f.x - f.left));
+  const title = (tip ? tip + '\n' : '') + tr('gantt.play_pct', { pct: f.pct, date: f.date });
+  return (
+    <>
+      <div data-testid={group ? 'gantt-group-fill' : 'gantt-bar-fill'} data-pct={f.pct} title={title}
+        style={{ position: 'absolute', left: f.left + cut, top: f.top, width: f.width - cut, height: f.height, background: 'rgba(251,247,238,.62)', zIndex: 3, borderRadius: 2 }} />
+      {group ? <span style={{ position: 'absolute', left: f.x + 4, top: 0, fontFamily: mono, fontSize: 9, fontWeight: 600, color: '#D9482B', zIndex: 3, whiteSpace: 'nowrap' }}>{f.pct}%</span> : null}
+    </>
+  );
+}
+
+// Gantt settings slide-over (Spider parity): tabs mirror Spider's pages; every control is described as data by ganttPanelVals.
+const ctl = { fontSize: 12, padding: '4px 6px', border: '1px solid #D8CDB8', borderRadius: 5, background: '#FFFDF7', color: '#3E4B41', width: '100%', boxSizing: 'border-box' };
+const lab = { fontSize: 11, color: '#8A8264', margin: '10px 0 4px' };
+function Control({ c, legend }) {
+  const [txt, setTxt] = React.useState(''), [day, setDay] = React.useState('');
+  if (c.type === 'note') return <div style={{ fontSize: 10.5, color: '#8A8264', margin: '8px 0', fontStyle: 'italic' }}>{c.text}</div>;
+  if (c.type === 'toggle') return (
+    <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, padding: '4px 0', color: '#3E4B41', cursor: 'pointer' }}>
+      <input type="checkbox" data-testid={'gantt-set-' + c.key} checked={!!c.on} onChange={c.onClick} />{c.label}
+    </label>
+  );
+  if (c.type === 'choice' || c.type === 'multi') return (
+    <div>
+      <div style={lab}>{c.label}</div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+        {c.options.map(o => (
+          <button key={String(o.value)} type="button" disabled={o.disabled} data-testid={'gantt-opt-' + c.key + '-' + o.value} aria-pressed={o.on} onClick={o.onClick}
+            style={{ fontSize: 11.5, padding: '5px 9px', borderRadius: 6, border: '1px solid ' + (o.on ? '#14332C' : '#D8CDB8'), background: o.on ? '#14332C' : 'transparent', color: o.on ? '#F2EBDD' : o.disabled ? '#B3A88C' : '#3E4B41', cursor: o.disabled ? 'not-allowed' : 'pointer', textAlign: 'left' }}>{o.label}</button>
+        ))}
+      </div>
+    </div>
+  );
+  if (c.type === 'number') return (
+    <div><div style={lab}>{c.label}</div><input type="number" data-testid={'gantt-num-' + c.key} style={ctl} min={c.min} max={c.max} step={c.step} value={c.value} onChange={e => c.onChange(e.target.value)} /></div>
+  );
+  if (c.type === 'date') return (
+    <div><div style={lab}>{c.label}</div><input type="date" data-testid={'gantt-date-' + c.key} style={ctl} value={c.value} onChange={e => c.onChange(e.target.value)} /></div>
+  );
+  if (c.type === 'select') return (
+    <div><div style={lab}>{c.label}</div>
+      <select data-testid={'gantt-sel-' + c.key} style={ctl} value={c.value} onChange={e => c.onChange(e.target.value)}>{c.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select></div>
+  );
+  if (c.type === 'legend') return (
+    <div><div style={lab}>{c.label}</div>
+      {legend.length ? legend.map(l => <div key={l.key} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, padding: '2px 0' }}><span style={sx(l.swatch)} />{l.label}</div>) : null}</div>
+  );
+  if (c.type === 'notes') return (
+    <div data-testid="gantt-notes"><div style={lab}>{c.label}</div>
+      {c.items.length ? c.items.map(n => <div key={n.id} style={{ display: 'flex', gap: 6, fontSize: 11.5, padding: '2px 0' }}><span style={{ flex: 1 }}>{n.text} <span style={{ color: '#8A8264' }}>{n.date}{n.row ? ' · ' + n.row : ''}</span></span><button type="button" onClick={n.onRemove} aria-label={tr('gs.delete')} style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#B4451F' }}>✕</button></div>) : <div style={{ fontSize: 11, color: '#8A8264' }}>{c.empty}</div>}
+      <input data-testid="gantt-note-text" style={{ ...ctl, marginTop: 6 }} placeholder={c.textLabel} value={txt} onChange={e => setTxt(e.target.value)} />
+      <input type="date" data-testid="gantt-note-date" style={{ ...ctl, marginTop: 4 }} title={c.dateLabel} value={day} onChange={e => setDay(e.target.value)} />
+      <button type="button" data-testid="gantt-note-add" style={{ ...ctl, marginTop: 4, cursor: 'pointer', width: 'auto', padding: '4px 10px' }} onClick={() => { c.add(txt, day || null); setTxt(''); }}>{c.addLabel}</button>
+    </div>
+  );
+  return null;
+}
+
 function SettingsPanel({ v }) {
   const fileRef = React.useRef(null);
-  const chip = (o) => (
-    <button key={o.key} type="button" disabled={o.disabled} data-testid={'gantt-opt-' + o.key} aria-pressed={o.on} onClick={o.onClick}
-      style={{ display: 'block', width: '100%', textAlign: 'left', fontSize: 12, padding: '7px 10px', marginBottom: 5, borderRadius: 6, border: '1px solid ' + (o.on ? '#14332C' : '#D8CDB8'), background: o.on ? '#14332C' : 'transparent', color: o.on ? '#F2EBDD' : o.disabled ? '#B3A88C' : '#3E4B41', cursor: o.disabled ? 'not-allowed' : 'pointer' }}>{o.label}</button>
-  );
   const btn = { fontSize: 11, fontWeight: 600, padding: '4px 9px', borderRadius: 5, border: '1px solid #D8CDB8', background: 'transparent', color: '#5C6B60', cursor: 'pointer' };
   return (
-    <aside data-testid="gantt-settings" style={{ width: 300, flex: 'none', borderLeft: '1px solid #E0D6C2', background: '#FBF7EE', display: 'flex', flexDirection: 'column', padding: 14, overflow: 'auto' }}>
+    <aside data-testid="gantt-settings" style={{ width: 320, flex: 'none', borderLeft: '1px solid #E0D6C2', background: '#FBF7EE', display: 'flex', flexDirection: 'column', padding: 14, overflow: 'hidden' }}>
       <div style={{ display: 'flex', alignItems: 'center', marginBottom: 10 }}>
-        <span style={{ fontFamily: mono, fontSize: 10, fontWeight: 600, letterSpacing: '.13em', color: '#5C6B60', flex: 1 }}>GANTT SETTINGS</span>
-        <button type="button" onClick={v.gtPanelClose} aria-label="Close" style={btn}>✕</button>
+        <span style={{ fontFamily: mono, fontSize: 10, fontWeight: 600, letterSpacing: '.13em', color: '#5C6B60', flex: 1 }}>{tr('gs.title').toUpperCase()}</span>
+        <button type="button" onClick={v.gtPanelClose} aria-label={tr('gs.close')} style={btn}>✕</button>
       </div>
-      <div style={{ display: 'flex', gap: 3, background: '#EFE6D4', borderRadius: 7, padding: 3, marginBottom: 12 }}>
-        {v.gtPanelTabs.map(t => <button key={t.key} type="button" onClick={t.onClick} style={{ flex: 1, fontSize: 11, fontWeight: 600, padding: '4px 8px', borderRadius: 5, border: 'none', cursor: 'pointer', background: t.on ? '#14332C' : 'transparent', color: t.on ? '#F2EBDD' : '#5C6B60' }}>{t.label}</button>)}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 3, background: '#EFE6D4', borderRadius: 7, padding: 3, marginBottom: 8 }}>
+        {v.gtPanelTabs.map(t => <button key={t.key} type="button" data-testid={'gantt-tab-' + t.key} onClick={t.onClick} style={{ fontSize: 11, fontWeight: 600, padding: '4px 8px', borderRadius: 5, border: 'none', cursor: 'pointer', background: t.on ? '#14332C' : 'transparent', color: t.on ? '#F2EBDD' : '#5C6B60' }}>{t.label}</button>)}
       </div>
-      <div style={{ flex: 1 }}>
-        {v.gtPanelTab === 'links' ? (
-          <div><div style={{ fontSize: 11, color: '#8A8264', marginBottom: 6 }}>Link arrow style (saved with the layout)</div>{v.gtLinkStyleOpts.map(chip)}</div>
-        ) : (
-          <div><div style={{ fontSize: 11, color: '#8A8264', marginBottom: 6 }}>Progress fill by</div>{v.gtProgressOpts.map(chip)}</div>
-        )}
+      <div style={{ flex: 1, overflow: 'auto', paddingRight: 4 }}>
+        {v.gtPanelSections.map((c, i) => <Control key={(c.key || c.type) + i} c={c} legend={v.gtLegend} />)}
       </div>
       <div style={{ borderTop: '1px solid #EAE0CC', paddingTop: 10, marginTop: 10 }}>
-        <select data-testid="gantt-layout-select" value={v.gtLayoutId} onChange={e => v.gtLayoutPick(e.target.value)} style={{ width: '100%', fontSize: 12, padding: 5, marginBottom: 8 }}>
-          <option value="">Current view (unsaved)</option>
+        <div style={lab}>{tr('gs.layout')}</div>
+        <select data-testid="gantt-layout-select" value={v.gtLayoutId} onChange={e => v.gtLayoutPick(e.target.value)} style={{ ...ctl, marginBottom: 8 }}>
+          <option value="">{tr('gs.unsaved')}</option>
           {v.gtLayoutOpts.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
         </select>
         <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
-          <button type="button" style={btn} onClick={v.gtLayoutSave}>Save to layout</button>
-          <button type="button" style={btn} onClick={v.gtLayoutSaveNew}>Save as new</button>
-          <button type="button" style={btn} onClick={v.gtLayoutReset}>Reset to default</button>
-          {v.gtLayoutCanDelete ? <button type="button" style={btn} onClick={v.gtLayoutDelete}>Delete</button> : null}
-          <button type="button" style={btn} onClick={v.gtLayoutExport}>Export JSON</button>
-          <button type="button" style={btn} onClick={() => fileRef.current && fileRef.current.click()}>Import JSON</button>
-          <input ref={fileRef} type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={e => { v.gtLayoutImport(e.target.files[0]); e.target.value = ''; }} />
+          <button type="button" data-testid="gantt-layout-save" style={btn} onClick={v.gtLayoutSave}>{tr('gs.save')}</button>
+          <button type="button" data-testid="gantt-layout-savenew" style={btn} onClick={v.gtLayoutSaveNew}>{tr('gs.saveNew')}</button>
+          <button type="button" data-testid="gantt-layout-reset" style={btn} onClick={v.gtLayoutReset}>{tr('gs.reset')}</button>
+          {v.gtLayoutMine ? <button type="button" style={btn} onClick={v.gtLayoutDelete}>{tr('gs.delete')}</button> : null}
+          {v.gtLayoutShared ? <button type="button" data-testid="gantt-layout-copy" style={btn} onClick={v.gtLayoutCopy}>{tr('gs.copyShared')}</button> : null}
+          {v.gtIsAdmin ? <button type="button" data-testid="gantt-layout-publish" style={btn} onClick={v.gtLayoutPublish}>{tr('gs.publish')}</button> : null}
+          {v.gtIsAdmin && v.gtLayoutShared ? <button type="button" style={btn} onClick={v.gtLayoutRename}>{tr('gs.rename')}</button> : null}
+          {v.gtIsAdmin && v.gtLayoutShared ? <button type="button" style={btn} onClick={v.gtLayoutRetire}>{tr('gs.retire')}</button> : null}
+          <button type="button" style={btn} onClick={v.gtLayoutExport}>{tr('gs.exportJson')}</button>
+          <button type="button" style={btn} onClick={() => fileRef.current && fileRef.current.click()}>{tr('gs.importJson')}</button>
+          <input ref={fileRef} data-testid="gantt-layout-import" type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={e => { v.gtLayoutImport(e.target.files[0]); e.target.value = ''; }} />
+        </div>
+        <div style={{ display: 'flex', gap: 5, marginTop: 8 }}>
+          <button type="button" style={btn} onClick={v.gtExportSvg}>{tr('gs.exportSvg')}</button>
+          <button type="button" style={btn} onClick={v.gtExportCsv}>{tr('gs.exportCsv')}</button>
+          <button type="button" style={btn} onClick={v.gtExportXlsx}>{tr('gs.exportXlsx')}</button>
         </div>
       </div>
     </aside>
+  );
+}
+
+// Right-click on the time scale: zoom presets, as in Spider.
+function ScaleMenu({ v }) {
+  const m = v.gtScaleMenu;
+  return (
+    <div data-testid="gantt-scale-menu" onMouseLeave={v.gtScaleMenuClose} style={{ position: 'fixed', zIndex: 60, left: m.x, top: m.y, background: '#FBF7EE', border: '1px solid #D8CDB8', borderRadius: 6, boxShadow: '0 4px 14px rgba(0,0,0,.15)', padding: 4, minWidth: 150 }}>
+      {v.gtZoomChips.map(z => <button key={z.key} type="button" data-testid={'gantt-scale-' + z.key} onClick={() => { z.onClick(); v.gtScaleMenuClose(); }} style={{ display: 'block', width: '100%', textAlign: 'left', fontSize: 12, padding: '5px 10px', border: 'none', background: 'transparent', cursor: 'pointer', color: '#3E4B41' }}>{z.label}</button>)}
+    </div>
   );
 }

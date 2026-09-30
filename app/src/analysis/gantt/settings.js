@@ -36,9 +36,11 @@ export const DEFAULT_SETTINGS = Object.freeze({
   // hierarchy and filters (SPG-22..25)
   expandLevel: null, hideFrom: null, hideUpTo: null, structure: 'wbs', openFilter: 'none', filterRes: '', invertFilter: false, selMode: 'all',
   // diagrams (SPG-27/28/29)
-  panels: [], panelH: 84, histMode: 'units', histBucket: 'day', histAvail: true, histCentre: false, panelRes: '',
+  panels: [], highlightOver: true, panelH: 84, panelHs: {}, panelColors: {}, histMode: 'units', histBucket: 'day', histAvail: true, histCentre: false, panelRes: '',
   // output (SPG-31/33)
   pageSize: 'none', annotations: [],
+  // table side: column widths, split position, collapsed nodes, which Gantt view (saved with the layout)
+  colW: {}, tableW: null, collapsed: {}, view: 'act', wbs: null,
 });
 
 const oneOf = (v, list, d) => (list.includes(v) ? v : d);
@@ -76,10 +78,18 @@ export function normalizeSettings(s) {
   o.histBucket = oneOf(o.histBucket, HIST_BUCKETS, D.histBucket);
   o.pageSize = oneOf(o.pageSize, PAGE_SIZES, D.pageSize);
   o.minGap = num(o.minGap, 0, 240, 0);
+  const mapOf = (v, f) => { const r = {}; if (v && typeof v === 'object') for (const k of Object.keys(v).slice(0, 400)) { const x = f(v[k]); if (x !== undefined) r[k] = x; } return r; };
+  o.panelHs = mapOf(o.panelHs, x => num(x, 20, 600, undefined));
+  o.panelColors = mapOf(o.panelColors, x => (/^#[0-9a-f]{6}$/i.test(x) ? x : undefined));
+  o.colW = mapOf(o.colW, x => num(x, 28, 700, undefined));
+  o.collapsed = mapOf(o.collapsed, x => (typeof x === 'boolean' ? x : undefined));
+  o.tableW = o.tableW == null || o.tableW === '' ? null : num(o.tableW, 380, 760, null);
+  o.view = oneOf(o.view, ['act', 'res', 'tl'], 'act');
+  o.wbs = o.wbs == null ? null : !!o.wbs;
   o.annotations = (Array.isArray(o.annotations) ? o.annotations : []).filter(a => a && typeof a.text === 'string').slice(0, 200)
     .map(a => ({ id: String(a.id || ''), text: a.text.slice(0, 200), date: a.date == null ? null : String(a.date), row: a.row == null ? null : String(a.row) }));
   for (const k of ['links', 'shiftLags', 'drivingBold', 'longestPath', 'linksCollapsed', 'resDeps', 'twoTone', 'autoFit', 'shadeNonWork', 'dataDateLine', 'showAlap', 'showFlex', 'showCompared',
-    'showOnlyInCompared', 'showMilestones', 'showConstraints', 'showGroupBars', 'groupTint', 'invertFilter', 'histAvail', 'histCentre']) {
+    'showOnlyInCompared', 'showMilestones', 'showConstraints', 'showGroupBars', 'groupTint', 'invertFilter', 'histAvail', 'histCentre', 'highlightOver']) {
     if (k === 'links' && (o[k] == null)) continue;
     o[k] = !!o[k];
   }

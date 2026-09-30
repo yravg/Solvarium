@@ -59,16 +59,21 @@ export function costPanel(project, cpm, priced, cumulative) {
   const pts = cumulative ? cum : cum.map((p, i) => ({ t: p.t, v: i ? p.v - cum[i - 1].v : 0 }));
   return { unit: '', series: [{ name: cumulative ? 'Cumulative cost' : 'Cost per day', color: '#14332C', pts }] };
 }
-/** EVA: PV (planned S-curve), EV (PV scaled by physical %), AC when actual cost exists; SPI at the last day. */
-export function evaPanel(project, cpm, priced, ev) {
-  if (!priced) return { note: 'cost not set up (F42)' };
-  const pv = per(project, cpm, priced);
-  if (!pv.length || pv[0].v == null) return { note: 'cost not set up (F42)' };
-  const dd = project.dataDate | 0;
-  const evPts = pv.map(p => ({ t: p.t, v: p.t <= dd ? (ev ? ev(p.t) : null) : null })).filter(p => p.v != null);
+/**
+ * EVA on the shared axis: PV = planned cost spread over each activity's baseline span, EV = BAC x physical % at the
+ * data date (one point: the schedule carries no EV history). bacOf(a) and pctOf(a) come from the caller.
+ * → { series:[PV curve, EV point], spi } or { note }
+ */
+export function evaPanel(project, cpm, { bacOf, pctOf }) {
+  const acts = project.activities.filter(a => cpm.S[a.id] !== undefined && bacOf(a) > 0);
+  if (!acts.length) return { note: 'cost not set up (F42)' };
+  const dd = project.dataDate | 0, n = Math.ceil(cpm.makespan) + 1, pv = [];
+  for (let t = 0; t <= n; t++) { let v = 0; for (const a of acts) { const s = cpm.S[a.id], f = cpm.F[a.id]; v += bacOf(a) * (t <= s ? 0 : t >= f || f <= s ? 1 : (t - s) / (f - s)); } pv.push({ t, v }); }
+  let ev = 0; for (const a of acts) ev += bacOf(a) * ((pctOf(a) || 0) / 100);
+  const pvDd = (pv[Math.min(dd, n)] || { v: 0 }).v;
   const series = [{ name: 'PV', color: '#B3A88C', pts: pv }];
-  if (evPts.length) series.push({ name: 'EV', color: '#2F6B4F', pts: evPts });
-  return { series };
+  if (dd > 0) series.push({ name: 'EV', color: '#2F6B4F', pts: [{ t: dd, v: ev }], point: true });
+  return { series, spi: pvDd > 0 && dd > 0 ? +(ev / pvDd).toFixed(2) : null };
 }
 /** Workload of a chosen resource or group: daily units or hours over time. */
 export function workloadPanel(project, usage, win, resId, mode, centre) {

@@ -11,12 +11,14 @@ export function progressPct(a, field = 'phys', { bac } = {}) {
     if (!(p6.target > 0)) return done ? 100 : null;
     return clamp(Math.round(((p6.target - (p6.remain ?? p6.target)) / p6.target) * 100));
   }
-  if (field === 'eva') return bac > 0 && a.evPct != null ? clamp(a.evPct) : null;
-  return p6.phys == null ? (done ? 100 : null) : clamp(p6.phys);
+  const phys = p6.phys == null ? (done ? 100 : null) : clamp(p6.phys);
+  if (field === 'eva') return bac > 0 ? phys : null; // BCWP / BAC of an activity is its physical %
+  return phys;
 }
 
 /** EVA % needs cost (F42): with zero BAC the option is disabled. */
-export const evaAvailable = (activities) => activities.some(a => a.cost > 0);
+export const activityBac = (a, rates = {}) => (a.cost > 0 ? a.cost : Object.entries(a.req || {}).reduce((t, [k, u]) => t + (+u || 0) * (rates[k] || 0) * (a.dur || 0), 0));
+export const evaAvailable = (project) => { const rates = Object.fromEntries((project.resources || []).map(r => [r.id, +r.rate || 0])); return project.activities.some(a => activityBac(a, rates) > 0); };
 
 /** Tooltip badge when the activity's P6 % type is not Physical (the client's P6 bar follows its own type). */
 export function pctTypeNote(a) {

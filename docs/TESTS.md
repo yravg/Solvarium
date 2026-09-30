@@ -46,6 +46,8 @@ for s in engine agent timeline xer spider xlsx progress projects arcl agent-sess
 | `test:guards`, `test:metrics`, `test:scorecard`, `test:cleanse` | One section each of `test-analysis-quality.mjs`. |
 | `test:schedule-builder` | The AI schedule builder chat, with a scripted mock model. |
 | `test:project-setup` | The project setup screen: schema, validation and completeness. |
+| `test:gantt-parity`, `test:gantt-layers` | Gantt Spider parity: settings clamping, layouts (owner/scope, JSON export/import, shared layouts), progress fill, link routing, time scale, float/ALAP/FLEX/compared layers, colour rules, filters, resource roll-up, panels, SVG/CSV export. |
+| `test:e2e-gantt` | The Gantt settings panel in Chromium against a served build (`UI_URL`, default `http://localhost:33033`). |
 | `test:crash`, `test:network`, `test:timelapse` | Time-cost: the crash engine, the logic network and time-lapse playback. |
 | `test:contract`, `test:history`, `test:halfstep`, `test:tia`, `test:revision-diff` | Forensics: the EoT register, milestone history, half-step, time impact analysis and the change list. |
 | `test:uncertainty`, `test:montecarlo`, `test:risk-correlation`, `test:risks`, `test:scenarios` | Risk: ranges, Monte Carlo, correlation, the risk screens and saved scenarios. |

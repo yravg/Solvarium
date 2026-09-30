@@ -3,11 +3,11 @@
 import * as E from '../src/engine/engine.js';
 import { normalizeSettings, DEFAULT_SETTINGS } from '../src/analysis/gantt/settings.js';
 import { resolvePpd, resolveRange, alignDay, projectWeek, projectMonth, buildTiers, nonWorkBands, shadingCalendar, dataDateLine } from '../src/analysis/gantt/timescale.js';
-import { freeFloats, floatTail, alapBar, flexLine, constraintMarks, comparedSchedule, drivingLinkSet, longestPathLinks, cpmSourceLabel, compareOptions } from '../src/analysis/gantt/layers.js';
+import { freeFloats, floatTail, alapBar, flexLine, constraintMarks, comparedSchedule, drivingLinkSet, longestPathLinks, splitGaps, resourceDependencies, cpmSourceLabel, compareOptions } from '../src/analysis/gantt/layers.js';
 import { presetRule, ruleFor, colorOf, legendOf, fieldValue, groupSegments, labelText, tooltipText, rowHeightFor } from '../src/analysis/gantt/colors.js';
 import { openEndSets, filterActivities, groupVisibility, expandOneLevel, groupKeyOf, levelOf } from '../src/analysis/gantt/filters.js';
-import { departments, bucketize, totalAssignmentHours, costPanel, workloadPanel, trendPanel } from '../src/analysis/gantt/resource.js';
-import { ganttSvg, paginate, toCsv, addAnnotation, removeAnnotation, placeAnnotations } from '../src/analysis/gantt/svgExport.js';
+import { departments, bucketize, totalAssignmentHours, costPanel, evaPanel, workloadPanel, trendPanel } from '../src/analysis/gantt/resource.js';
+import { ganttSvg, ganttSvgPages, paginate, toCsv, addAnnotation, removeAnnotation, placeAnnotations } from '../src/analysis/gantt/svgExport.js';
 import { makeLayout, saveLayout, listLayouts, publishLayout, renameShared, retireShared, copyToUser, unsupportedSettings, listShared } from '../src/analysis/gantt/layouts.js';
 import { openEndInfo } from '../src/agent/dcma.js';
 import { linkPath } from '../src/analysis/gantt/linkPath.js';
@@ -146,6 +146,10 @@ console.log('resource roll-up and panels (F52)');
   const bh = bucketize([16, 16, 16, 16, 16, 16, 16], 2, 'week', day0, 'hours');
   ok(bh[0].v === 112 && bh[0].avail === 112 && !bh[0].over, 'resource-hours bucket carries an availability series');
   ok(costPanel(p, c, null, true).note === 'cost not set up (F42)', 'cost panel says so instead of drawing zero');
+  { const q = mk([['A', 10, []]]); q.dataDate = 5; Object.assign(q.activities[0], { status: 'Active', actStart: 0, remain: 5 }); const cq = E.solveCPM(q);
+    const ev = evaPanel(q, cq, { bacOf: () => 1000, pctOf: () => 40 });
+    ok(ev.series[0].pts[5].v === 500 && ev.series[1].pts[0].v === 400 && ev.spi === 0.8, 'EVA: PV 500 at DD, EV 400 (40 % of BAC), SPI 0.8');
+    ok(evaPanel(q, cq, { bacOf: () => 0, pctOf: () => 0 }).note === 'cost not set up (F42)', 'EVA panel names the missing cost'); }
   ok(workloadPanel(p, { R1: [1, 2, 3] }, 3, 'R1', 'units', false).series[0].pts.length === 3, 'workload panel series');
   ok(trendPanel([{ label: 'a', finishDay: 10 }]).note && trendPanel([{ label: 'a', finishDay: 10 }, { label: 'b', finishDay: 14 }]).series, 'trend panel needs two revisions');
 }
@@ -166,6 +170,21 @@ console.log('export and annotations (F53)');
   ok(removeAnnotation(an, an[0].id).length === 0, 'annotation removed');
   const kept = normalizeSettings({ annotations: an });
   ok(kept.annotations.length === 1 && kept.annotations[0].date === '2026-02-01', 'annotations save in the layout');
+}
+
+console.log('gaps, resource dependencies, pages');
+{
+  const five = E.makeCalendar('W', 'W', [1, 1, 1, 1, 1, 0, 0], 0, 400);
+  ok(splitGaps(five, 3, 12, 24).length === 1 && splitGaps(five, 3, 12, 72).length === 0 && splitGaps(five, 3, 12, 0).length === 0, 'work breaks shorter than the minimum gap are not drawn as splits');
+  const p = mk([['A', 5, []], ['B', 3, []]]); p.activities[0].req = { R1: 2 }; p.activities[1].req = { R1: 2 };
+  const lv = E.airlLevel ? null : null;
+  const res = { S: { A: 0, B: 5 }, F: { A: 5, B: 8 }, usage: { R1: [2, 2, 2, 2, 2, 2, 2, 2] }, events: [{ id: 'A', start: 0, precStart: 0, delayed: 0 }, { id: 'B', start: 5, precStart: 0, delayed: 5 }] };
+  const rd = resourceDependencies(p, res);
+  ok(rd.length === 1 && rd[0].from === 'A' && rd[0].to === 'B', 'resource dependency arrow comes from the levelling delay record');
+  ok(resourceDependencies(p, { ...res, events: [{ id: 'B', start: 0, precStart: 0, delayed: 0 }] }).length === 0, 'no delay, no arrow');
+  const pages = ganttSvgPages({ title: 't', cols: [{ label: 'A', w: 100 }], rows: [{ kind: 'act', h: 20, cells: ['x'] }], top: [], bottom: [], chartW: 5000 }, 'A3');
+  ok(pages.length > 1 && pages.every(s => s.startsWith('<svg')), 'A3 pagination gives several SVG pages');
+  ok(ganttSvgPages({ title: 't', cols: [{ label: 'A', w: 100 }], rows: [], top: [], bottom: [], chartW: 900 }, 'none').length === 1, 'one file without a paper size');
 }
 
 console.log('shared layouts, phase 2 (F54)');

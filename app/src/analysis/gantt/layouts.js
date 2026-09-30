@@ -4,6 +4,7 @@
 // users copy one into their own and edit the copy. Every record carries `owner` and `scope`
 // ('user' | 'project') from day one, so phase 1 data needs no conversion.
 import { DEFAULT_SETTINGS, normalizeSettings } from './settings.js';
+import { evaAvailable } from './progress.js';
 export { DEFAULT_SETTINGS, normalizeSettings };
 
 export const LAYOUT_FORMAT = 'schedmate.gantt.layout';
@@ -89,7 +90,7 @@ export function exportLayout(layout) {
 /** Settings of a layout this project's data cannot honour (the import names them instead of dropping silently). */
 export function unsupportedSettings(settings, project) {
   const out = [], acts = (project && project.activities) || [], res = (project && project.resources) || [];
-  if (settings.progressField === 'eva' && !acts.some(a => a.cost > 0)) out.push('EVA % fill (cost not set up)');
+  if (settings.progressField === 'eva' && !evaAvailable(project || { activities: [] })) out.push('EVA % fill (cost not set up)');
   if (settings.structure === 'code' && !acts.some(a => (a.codes || []).length)) out.push('code structure (no activity codes)');
   if (settings.structure === 'wbs' && !acts.some(a => a.wbs)) out.push('WBS structure (no WBS)');
   if (settings.filterRes && !res.some(r => r.id === settings.filterRes)) out.push('resource filter ' + settings.filterRes);
