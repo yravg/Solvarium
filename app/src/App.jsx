@@ -76,6 +76,7 @@ const contractError = (a, dur) => !a.contract ? '' : dur > 0 ? tr('data.contract
 import { spiderToProject, projectToSpiderJSON, projectToSpiderTabText } from './io/spider.js';
 import { readGanttWorkbook, ganttToProject, taskSheetToProject, projectToGanttWorkbook } from './io/xlsxGantt.js';
 import * as fflate from 'fflate';
+import { offlineIndexHtml } from './io/offlineHtml.js';
 import { parsePredText, describeLinks } from './util/preds.js';
 import { fmtDayP6, pickNextAction } from './util/shell.js';
 
@@ -496,12 +497,8 @@ export default class App extends React.Component {
       // README
       const readme = `# ARCL Studio — Offline Package\n\nGenerated: ${new Date().toISOString()}\nProject: ${this.project.name || 'Untitled'}\n\n## How to open offline\n\n1. Open \`index.html\` in a modern browser.\n2. The file is self-contained — no internet required.\n3. Data files are embedded via \`window.__AIRL_EMBED__\`.\n\n## Files\n\n- \`index.html\` — the full app (single file, engine embedded)\n- \`data/project.json\` — project data snapshot\n- \`README.md\` — this file\n`;
 
-      // Try to fetch the built index.html from the dev server; fall back to a stub.
-      let indexHtml = '<html><body><p>Run `npm run build` and use the dist/ folder for a full offline bundle.</p></body></html>';
-      try {
-        const r = await fetch('/');
-        if (r.ok) indexHtml = await r.text();
-      } catch { /* ignore */ }
+      // T-07-02: one self-contained index.html, inlined from the built assets (or from this single-file page itself).
+      const { html: indexHtml } = await offlineIndexHtml({ doc: document, fetchText: async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(u + ': ' + r.status); return r.text(); } });
 
       const files = {
         'README.md': [enc(readme), { level: 1 }],
