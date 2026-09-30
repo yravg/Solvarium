@@ -1411,6 +1411,51 @@ SECTIONS.packpreview = async function (pg, ok) {
   ok(/Update windows/.test(html) && /Update 1 → Update 2/.test(w), 'DEMO-RIV with a second version: the forensic package lists window ' + w.replace(/<[^>]+>/g, ' ').trim());
 };
 
+// UI parity: Exposure panels keep their height under the Rates table, the Benchmark sits in three columns,
+// chart text is never scaled past its design size, and the LD table headers read as on the board
+SECTIONS.riskparity = async function (pg, ok) {
+  await sub(pg, 'Risk', 'results');
+  await runRisk0(pg);
+  await pg.click('[data-testid="sub-exposure"]');
+  await pg.waitForSelector('[data-testid="risk-ld"]');
+  for (const id of ['risk-ld', 'risk-standby', 'risk-weather']) {
+    const h = (await pg.locator('[data-testid="' + id + '"]').first().boundingBox() || { height: 0 }).height;
+    ok(h > 100, 'Exposure ' + id + ' keeps its height (' + Math.round(h) + ' px)');
+  }
+  await pg.click('[data-testid="sub-benchmark"]');
+  await pg.click('[data-testid="bench-synthetic"]');
+  await pg.waitForSelector('[data-testid="bench-finish"]');
+  const box = async id => pg.locator('[data-testid="' + id + '"]').first().boundingBox();
+  const [f, c] = [await box('bench-finish'), await box('bench-compat')];
+  ok(c && f && c.x + c.width <= f.x + 2, 'Benchmark: the model check sits left of the finish percentiles');
+  ok(await pg.locator('[data-testid="bench-curve-gap"]').count() > 0, 'Benchmark: the S-curve panel is drawn');
+  for (const sub2 of ['paths', 'scenarios', 'benchmark']) {
+    await pg.click('[data-testid="sub-' + sub2 + '"]');
+    await pg.waitForTimeout(200);
+    const worst = await pg.evaluate(() => {
+      let w = 0;
+      for (const t of document.querySelectorAll('.rk svg text')) {
+        const s = t.ownerSVGElement, vb = s.viewBox.baseVal;
+        if (!vb || !vb.width) continue;
+        const fs = parseFloat(t.getAttribute('font-size') || '0') * s.getBoundingClientRect().width / vb.width;
+        if (fs > w) w = fs;
+      }
+      return w;
+    });
+    ok(worst <= 16, 'Risk ' + sub2 + ': chart text stays under 16 px on screen (' + worst.toFixed(1) + ')');
+  }
+  await tab(pg, 'Projects');
+  await pg.click('[data-testid="sub-setup"]');
+  const head = await pg.locator('[data-testid="tc-ld-row-M060"]').first().locator('xpath=preceding-sibling::div[contains(@class,"h")][1]').innerText().catch(() => '');
+  const hd = head.replace(/\s+/g, ' ');
+  ok(/RATE \/ DAY/i.test(hd) && /\bCAP\b/i.test(hd), 'LD table headers read Rate / day and Cap (' + hd + ')');
+};
+async function runRisk0(pg) {
+  await pg.click('[data-testid="risk-run"]');
+  await pg.waitForFunction(() => !!document.querySelector('[data-testid="risk-runbar"]') && /converged|iterations/i.test(document.body.innerText), null, { timeout: 60000 });
+  await pg.waitForTimeout(3000);
+}
+
 // run the named sections (all when none) in fresh contexts; ok(cond, msg) reports, errors collects page errors
 export async function runAnalysisChecks(browser, ok, errors, names) {
   for (const name of names && names.length ? names : Object.keys(SECTIONS)) {
