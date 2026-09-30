@@ -2854,4 +2854,11 @@ export default {
   'agenttab.try_examples_2': 'TRY EXAMPLES',
   'agenttab.updates': 'UPDATES',
   'agenttab.you': 'You',
+  'projects.downgraded_caption': "Free plan (was Pro) · demo account after a downgrade",
+  'projects.readonly_banner': "Your plan now allows {limit} active projects. {n} more are read-only.",
+  'projects.readonly_banner_sub': "Read-only projects still open, compare and export; editing and new revisions are off. Archive a project or upgrade to edit again. Nothing was deleted.",
+  'projects.readonly_why': "Read-only after the plan change: archive a project or upgrade to edit it",
+  'projects.readonly_note': "over the limit since 01/11/2024",
+  'projects.import_revision': "Import revision",
+  'projects.edit_schedule': "Edit",
 };
