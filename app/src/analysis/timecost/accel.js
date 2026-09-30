@@ -5,7 +5,7 @@
 import { wdBetween } from '../../engine/engine.js';
 import { xerToProject, diffProjects, parseXER } from '../../io/xer.js';
 import { drivingNet, optionsFor, HARD } from './crash.js';
-import { ldExposure } from './costs.js';
+import { ldExposure, newCrashOption } from './costs.js';
 import { dateIdx } from './model.js';
 
 export const ACCEL_PCT = 20;
@@ -64,7 +64,7 @@ export function accelCandidates(project, cpm, { endId, priced, inputs, include =
 export const candidateCaps = (rows) => Object.fromEntries(rows.filter(r => r.own).map(r => [r.id, r.cap]));
 /** Editor rows → cuts. picks = { id: { on, cut } } (cut as typed). Bad input is named per row
  *  ('whole' | 'negative' | 'over_cap') and left out of the cuts; unticked or blank rows cut nothing. */
-export function editorCuts(cands, picks) {
+export function editorCuts(cands, picks, { step = '1', options = null } = {}) {
   const cuts = {}, errors = {};
   for (const c of cands) {
     const p = picks && picks[c.id];
@@ -73,6 +73,7 @@ export function editorCuts(cands, picks) {
     if (!Number.isInteger(n)) errors[c.id] = 'whole';
     else if (n < 0) errors[c.id] = 'negative';
     else if (n > c.cap) errors[c.id] = 'over_cap';
+    else if (n > 0 && !stepSizes(options && options[c.id], c.cap, step).includes(n)) errors[c.id] = 'step';
     else if (n > 0) cuts[c.id] = n;
   }
   return { cuts, errors };
@@ -80,7 +81,35 @@ export function editorCuts(cands, picks) {
 /** Editor picks seeded from cuts: rows with a cut are ticked with it (at most the cap). Rows flagged as possible placeholders stay unticked. */
 export const seedPicks = (cands, cuts) => Object.fromEntries(cands.map(c => { const n = c.flag ? 0 : (cuts && cuts[c.id]) | 0; return [c.id, { on: n > 0 && c.cap > 0, cut: n > 0 ? String(Math.min(n, c.cap)) : '' }]; }));
 /** The 20% rule: every unflagged row ticked at its cap. */
-export const rulePicks = (cands) => Object.fromEntries(cands.map(c => [c.id, { on: !c.flag && c.cap > 0, cut: !c.flag && c.cap > 0 ? String(c.cap) : '' }]));
+export const rulePicks = (cands, { step = '1', options = null } = {}) => Object.fromEntries(cands.map(c => {
+  const n = c.flag ? 0 : Math.max(0, ...stepSizes(options && options[c.id], c.cap, step));
+  return [c.id, { on: n > 0, cut: n > 0 ? String(n) : '' }];
+}));
+
+// Step selector of the Candidates board: the cut sizes an activity offers up to its cap.
+//   '1' every whole day · '2' every second day · 'discrete' only where a crash option ends (a STEP option is all or nothing).
+export const ACCEL_STEPS = ['1', '2', 'discrete'];
+export function stepSizes(opts, cap, step = '1') {
+  const out = [];
+  if (step === 'discrete') {
+    let t = 0;
+    for (const o of opts || []) { t += o.cap; if (t <= cap) out.push(t); }
+    if (!out.length && cap > 0 && !(opts || []).length) out.push(cap);
+    return out;
+  }
+  const w = step === '2' ? 2 : 1;
+  for (let n = w; n <= cap; n += w) out.push(n);
+  return out;
+}
+/** Every ticked cut moved down to the nearest size the step allows; a cut with none left is unticked. */
+export function snapPicks(cands, picks, { step = '1', options = null } = {}) {
+  return Object.fromEntries(cands.map(c => {
+    const p = (picks && picks[c.id]) || { on: false, cut: '' }, n = Number(p.cut);
+    if (!p.on || !Number.isInteger(n) || n <= 0) return [c.id, p];
+    const ok = stepSizes(options && options[c.id], c.cap, step).filter(x => x <= n), m = ok.length ? Math.max(...ok) : 0;
+    return [c.id, m ? { on: true, cut: String(m) } : { on: false, cut: '' }];
+  }));
+}
 /** Cuts after the first n steps of a crash log (a manual row cuts r.cut days on its activity; an auto step may give a day back). */
 export function cutsAtStep(log, n = log.length - 1) {
   const cuts = {};
@@ -118,6 +147,61 @@ export function crashSideTable(inputs) {
   const t = {};
   for (const o of (inputs && inputs.crashOptions) || []) (t[o.act] || (t[o.act] = [])).push({ optionId: o.optionId, measure: o.measure || o.label, label: o.label, kind: o.mode === 'STEP' ? 'discrete' : 'per-day', daysSaved: o.daysSaved, cost: o.totalCost, risk: o.risk || null });
   return t;
+}
+/** The least-cost sequence over the ticked candidates (AccelCandidates, Sequence panel): every step takes the cheapest cost per day
+ *  of finish actually gained, measured on the crash model; it stops when the finish reaches `target` (an exclusive day index), or
+ *  when every remaining candidate gains no time (a lock: float, or a parallel path holds the finish).
+ *  → { steps: [{ n, id, cut, total, cost, gain, wd, end }], stop: 'target' | 'lock' | 'exhausted', locked: [{ id, from, to }], cuts, price, from, to }
+ *  ponytail: single-activity steps; parallel driving paths only give in together, so use the crash log's least-cost start for those. */
+export function accelSequence(model, rows, { step = '1', target = null, cal = null } = {}) {
+  const used = {}, steps = [], locked = new Map(), base = model.measure({}, false);
+  if (!base.ok) return { steps, stop: 'exhausted', locked: [], cuts: {}, price: 0, from: null, to: null };
+  const met = (m) => target != null && cal != null && signedWd(cal, target, m.end) <= 0;
+  const costOf = (id, n) => (n > 0 ? priceCuts(model.options, { [id]: n }).per[id].cost : 0);
+  let cur = base, stop = null, price = 0;
+  while (!stop) {
+    if (met(cur)) { stop = 'target'; break; }
+    if (steps.length >= 60) { stop = 'exhausted'; break; }
+    let best = null;
+    for (const r of rows) {
+      if (locked.has(r.id)) continue;
+      const u = used[r.id] || 0, inc = stepSizes(model.options[r.id], r.cap, step).find(x => x > u);
+      if (inc == null) continue;
+      const m = model.measure({ ...used, [r.id]: inc }, false), gain = m.ok ? cur.wd - m.wd : 0;
+      if (gain <= 0) { locked.set(r.id, { id: r.id, from: u + 1, to: r.cap }); continue; }
+      const a = costOf(r.id, u), b = costOf(r.id, inc), cost = a == null || b == null ? null : b - a, score = cost == null ? Infinity : cost / gain;
+      if (!best || score < best.score) best = { r, inc, m, gain, cost, score, u };
+    }
+    if (!best) { stop = locked.size ? 'lock' : 'exhausted'; break; }
+    used[best.r.id] = best.inc; cur = best.m; price = price == null || best.cost == null ? null : price + best.cost;
+    steps.push({ n: steps.length + 1, id: best.r.id, cut: best.inc - best.u, total: best.inc, cost: best.cost, gain: best.gain, wd: cur.wd, end: cur.end });
+  }
+  return { steps, stop, locked: [...locked.values()], cuts: used, price, from: base.end, to: cur.end };
+}
+
+/** Change-log preview rows for a plan: remaining duration before and after, the measure and its price. */
+export function changeLog(rows, options, byId = new Map()) {
+  const pr = priceCuts(options, planCuts(rows));
+  return rows.filter(r => r.take > 0).map(r => ({ id: r.id, oldRem: r.rem, newRem: r.rem - r.take,
+    measure: ((pr.per[r.id] || {}).measures || []).join(' / ') || (byId.get(r.id) || {}).measure || null, cost: pr.per[r.id] ? pr.per[r.id].cost : null }));
+}
+
+/** Setup crash options with the Candidates row edits applied: edits = { act: { measure, days, cost, mode, risk } } (typed strings).
+ *  A row edits its activity's first option, or starts one; a blank cost stays unpriced, never free. */
+export function withRowOptions(inputs, edits) {
+  const list = [...((inputs && inputs.crashOptions) || [])], num = (v) => (v === '' || v == null || !isFinite(Number(v)) ? null : Number(v));
+  for (const [act, e] of Object.entries(edits || {})) {
+    let i = list.findIndex(o => o.act === act);
+    if (i < 0) { i = list.length; list.push(newCrashOption({ crashOptions: list }, act)); }
+    const patch = {};
+    if ('measure' in e) { patch.measure = e.measure || undefined; patch.label = e.measure || list[i].optionId; }
+    if ('mode' in e) patch.mode = e.mode === 'STEP' ? 'STEP' : 'LINEAR';
+    if ('risk' in e) patch.risk = e.risk || undefined;
+    if ('days' in e) patch.daysSaved = num(e.days);
+    if ('cost' in e) patch.totalCost = num(e.cost);
+    list[i] = { ...list[i], ...patch };
+  }
+  return { ...inputs, crashOptions: list };
 }
 export const planCuts = (rows) => Object.fromEntries(rows.filter(r => r.take > 0).map(r => [r.id, r.take]));
 // Agent proposal edits for a plan (T-51-11): one duration edit per activity that takes a cut; the schedule
@@ -193,8 +277,9 @@ export function patchXER(text, cuts, { rev = null, notes = {} } = {}) {
 // Notebook topic and text written for every changed task
 export const ACCEL_MEMO_TYPE = 'SchedMate acceleration';
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const noteText = (rev, r) => '<HTML><BODY>' + esc('SchedMate ' + rev + ' | measure: ' + (r.measure || 'duration cut') + ' | cost: ' + (r.cost == null ? 'not priced' : +r.cost.toFixed(2))
-  + ' | remaining duration ' + r.oldRem + ' wd to ' + r.newRem + ' wd') + '</BODY></HTML>';
+export const noteLine = (rev, r) => 'SchedMate ' + rev + ' | measure: ' + (r.measure || 'duration cut') + ' | cost: ' + (r.cost == null ? 'not priced' : +r.cost.toFixed(2))
+  + ' | remaining duration ' + r.oldRem + ' wd to ' + r.newRem + ' wd';
+const noteText = (rev, r) => '<HTML><BODY>' + esc(noteLine(rev, r)) + '</BODY></HTML>';
 
 // Insert %R rows into one XER table (created before %E when missing), keeping every other byte and the file's line endings.
 function addRows(text, name, fields, rows) {
