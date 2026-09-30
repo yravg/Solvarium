@@ -908,6 +908,7 @@ export default {
   'quality.break_the_loop_first_no_rule_runs_on_a': '{v0} → {v1}. Putus loop dulu; tidak ada aturan yang berjalan pada jaringan ber-loop.',
   'quality.break_the_loop_then_the_ribbon_runs': '{v0} → {v1}. Putus loop, lalu ribbon berjalan.',
   'quality.browser_storage_blocked_library_kept': 'Penyimpanan browser diblokir · pustaka hanya disimpan untuk sesi ini',
+  'quality.bench_org_save_failed': 'Pustaka tidak dapat disimpan ke organisasi · disimpan di browser ini',
   'quality.by_when': 'Oleh · kapan',
   'quality.calendar': 'Kalender',
   'quality.cancel': 'Batal',
