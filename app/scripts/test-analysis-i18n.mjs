@@ -61,7 +61,7 @@ for (const f of readdirSync(VIEWS, { recursive: true }).filter(f => /\.jsx?$/.te
   });
 }
 // T-17-04: the main tabs are in the catalogue too
-const MAIN = ["DashboardTab","DataTab","GanttTab","ModelSetupTab","KpiStrip","SimulateTab","TimelineView","HowTab"];
+const MAIN = ["DashboardTab","DataTab","GanttTab","ModelSetupTab","KpiStrip","SimulateTab","TimelineView","HowTab","AgentTab","AgentDrawer","AgentBits"];
 for (const m of MAIN) {
   const f = m + '.jsx', src = readFileSync(join(VIEWS, '..', f), 'utf8');
   traverse(parse(src, { sourceType: 'module', plugins: ['jsx'] }), {
