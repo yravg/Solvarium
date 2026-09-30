@@ -1,47 +1,43 @@
-// SVG and table export of the Gantt (SPG-31/32/33 / F53). The SVG covers the whole project range with the table
-// columns, scale, legend, data-date line, links, annotations and strip; text stays selectable (<text>, no outlines).
+// SVG, table and note export of the Gantt (SPG-31/32/33 / F53). The SVG covers the whole project range with the table
+// columns, scale, legend, data-date line, links, notes and the diagram strip. Text stays selectable (<text>, never outlines).
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-export const PAGE_W = { A3: 1587, A1: 2245 }; // px at 96 dpi: A3 landscape 420 mm, A1 landscape 841 mm is scaled to 2245 to keep pages printable
+export const PAGE_W = { A3: 1587, A1: 3178 }; // landscape width at 96 dpi: A3 420 mm, A1 841 mm
 
 /**
- * model = { title, cols:[{label,w,just}], rows:[{kind:'group'|'act', cells:[text], bar:{x,w,color}|null, ms:{x}|null, alap, tail:{x,w,neg},
- *   cmp:{x,w}, pct, label, labelX, segs:[{x,w,color}], marks:[{x,glyph}] , h}], top:[tier], bottom:[tier], bands:[{x,w}], vlines:[{x}],
- *   links:[{d,stroke,width,dash}], dd:{x,label}|null, deadline:{x}|null, legend:[{label,color}], annotations:[{x,y,text}],
- *   chartW, headH, panels:[{title,h,paths:[{d,color}],note}] }
+ * model = { title, cols:[{label,w,just}], rows:[{kind:'group'|'act', h, cells:[text], bar:{x,w,color}|null, ms:{x,color}, alap, tail, flex, cmp,
+ *   pct, label, labelX, labelY, labelInside, segs, marks, barTop, barH}], top, bottom, bands, vlines, links:[{d,stroke,width,dash}],
+ *   dd:{x,label}, deadline:{x}, legend:[{label,color}], annotations:[{x,y,text}], chartW, headH, panels:[{title,h,paths:[{d,color}],note}] }
+ * opts.from/to: chart x range to draw (a page); the table part repeats on every page.
  */
-export function ganttSvg(m) {
-  const tableW = m.cols.reduce((a, c) => a + c.w, 0), headH = m.headH || 46, sumH = 0;
+export function ganttSvg(m, opts = {}) {
+  const tableW = m.cols.reduce((a, c) => a + c.w, 0), headH = m.headH || 46;
   const legendH = m.legend && m.legend.length ? 22 : 0, titleH = 26;
   const rowsH = m.rows.reduce((a, r) => a + r.h, 0);
   const panelsH = (m.panels || []).reduce((a, p) => a + p.h, 0);
-  const W = tableW + m.chartW, H = titleH + legendH + headH + rowsH + panelsH + 4;
-  const ox = tableW, oy = titleH + legendH + headH;
+  const from = opts.from || 0, to = opts.to == null ? m.chartW : opts.to, cw = to - from;
+  const W = tableW + cw, H = titleH + legendH + headH + rowsH + panelsH + 4;
+  const ox = tableW - from, oy = titleH + legendH + headH, hy = titleH + legendH;
   const o = [];
   o.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="IBM Plex Mono, monospace" font-size="10">`);
+  o.push(`<defs><clipPath id="cc"><rect x="${tableW}" y="${hy}" width="${cw}" height="${H - hy}"/></clipPath><marker id="ar" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="#5C6B60"/></marker></defs>`);
   o.push(`<rect width="${W}" height="${H}" fill="#FBF7EE"/>`);
-  o.push(`<defs><marker id="ar" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="#5C6B60"/></marker></defs>`);
-  o.push(`<text x="10" y="17" font-size="13" font-weight="700" fill="#16261F">${esc(m.title)}</text>`);
-  if (legendH) { let lx = 10; for (const l of m.legend) { o.push(`<rect x="${lx}" y="${titleH + 5}" width="10" height="10" fill="${esc(l.color)}"/><text x="${lx + 14}" y="${titleH + 14}" fill="#5C6B60">${esc(l.label)}</text>`); lx += 24 + l.label.length * 6; } }
-  // header
-  const hy = titleH + legendH;
+  o.push(`<text x="10" y="17" font-size="13" font-weight="700" fill="#16261F">${esc(m.title)}${opts.page ? esc('  (page ' + opts.page + ')') : ''}</text>`);
+  if (legendH) { let lx = 10; for (const l of m.legend) { o.push(`<rect x="${lx}" y="${titleH + 5}" width="10" height="10" fill="${esc(l.color)}"/><text x="${lx + 14}" y="${titleH + 14}" fill="#5C6B60">${esc(l.label)}</text>`); lx += 24 + String(l.label).length * 6; } }
   o.push(`<rect x="0" y="${hy}" width="${W}" height="${headH}" fill="#F6F0E2" stroke="#D8CDB8"/>`);
-  let cx = 0; for (const c of m.cols) { o.push(`<text x="${c.just === 'flex-end' ? cx + c.w - 6 : cx + 6}" y="${hy + headH / 2 + 3}" text-anchor="${c.just === 'flex-end' ? 'end' : 'start'}" fill="#8A8264" font-size="9">${esc(c.label)}</text>`); cx += c.w; o.push(`<line x1="${cx}" y1="${hy}" x2="${cx}" y2="${hy + headH + rowsH}" stroke="#EAE0CC"/>`); }
+  let cx = 0;
+  for (const c of m.cols) { const end = c.just === 'flex-end'; o.push(`<text x="${end ? cx + c.w - 6 : cx + 6}" y="${hy + headH / 2 + 3}" text-anchor="${end ? 'end' : 'start'}" fill="#8A8264" font-size="9">${esc(c.label)}</text>`); cx += c.w; o.push(`<line x1="${cx}" y1="${hy}" x2="${cx}" y2="${oy + rowsH}" stroke="#EAE0CC"/>`); }
+  o.push('<g clip-path="url(#cc)">');
   for (const t of m.top) o.push(`<text x="${ox + t.x + 5}" y="${hy + 15}" fill="#5C6B60" font-weight="600" font-size="9.5">${esc(t.label)}</text><line x1="${ox + t.x + t.w}" y1="${hy}" x2="${ox + t.x + t.w}" y2="${hy + 24}" stroke="#D8CDB8"/>`);
   for (const t of m.bottom) { if (t.bg && t.bg !== 'transparent') o.push(`<rect x="${ox + t.x}" y="${hy + 24}" width="${t.w}" height="22" fill="${t.bg}"/>`); if (t.label) o.push(`<text x="${ox + t.x + t.w / 2}" y="${hy + 38}" text-anchor="middle" fill="#9A9078" font-size="8.5">${esc(t.label)}</text>`); }
-  // chart background
   for (const b of m.bands || []) o.push(`<rect x="${ox + b.x}" y="${oy}" width="${b.w}" height="${rowsH}" fill="#EDE3D0"/>`);
   for (const v of m.vlines || []) o.push(`<line x1="${ox + v.x}" y1="${oy}" x2="${ox + v.x}" y2="${oy + rowsH}" stroke="${v.color || '#EAE0CC'}"/>`);
-  // rows
   let y = oy;
   for (const r of m.rows) {
-    o.push(`<line x1="0" y1="${y + r.h}" x2="${W}" y2="${y + r.h}" stroke="#EFE6D4"/>`);
-    if (r.kind === 'group') o.push(`<rect x="0" y="${y}" width="${tableW}" height="${r.h}" fill="#EFE6D4"/>`);
-    let tx = 0; r.cells.forEach((t, i) => { const c = m.cols[i]; if (!c) return; const end = c.just === 'flex-end'; o.push(`<text x="${end ? tx + c.w - 6 : tx + 6}" y="${y + r.h / 2 + 3}" text-anchor="${end ? 'end' : 'start'}" fill="${r.kind === 'group' ? '#16261F' : '#3E4B41'}"${r.kind === 'group' ? ' font-weight="700"' : ''}>${esc(t)}</text>`); tx += c.w; });
     const by = y + (r.barTop != null ? r.barTop : r.h / 2 - 5), bh = r.barH || 10;
     if (r.cmp) o.push(`<rect x="${ox + r.cmp.x}" y="${y + r.h - 5}" width="${r.cmp.w}" height="3" fill="#C2B695"/>`);
     if (r.alap) o.push(`<rect x="${ox + r.alap.x}" y="${by - 1}" width="${r.alap.w}" height="${bh + 2}" fill="none" stroke="#8A8264" stroke-dasharray="3 2"/>`);
     if (r.tail) o.push(`<line x1="${ox + r.tail.x}" y1="${y + r.h / 2}" x2="${ox + r.tail.x + r.tail.w}" y2="${y + r.h / 2}" stroke="${r.tail.neg ? '#D9482B' : '#C9BCA2'}" stroke-width="2"/>`);
-    if (r.flex) o.push(`<line x1="${ox + r.flex.x}" y1="${y + r.h / 2 + 5}" x2="${ox + r.flex.x + r.flex.w}" y2="${y + r.h / 2 + 5}" stroke="#7D5BA6" stroke-width="1"/>`);
+    if (r.flex) o.push(`<line x1="${ox + r.flex.x}" y1="${y + r.h / 2 + 5}" x2="${ox + r.flex.x + r.flex.w}" y2="${y + r.h / 2 + 5}" stroke="#7D5BA6"/>`);
     if (r.bar) { o.push(`<rect x="${ox + r.bar.x}" y="${by}" width="${r.bar.w}" height="${bh}" rx="2" fill="${r.bar.color}"/>`); if (r.pct > 0) o.push(`<rect x="${ox + r.bar.x}" y="${by + bh / 2 - 1}" width="${(r.bar.w * r.pct / 100).toFixed(1)}" height="3" fill="#fff" fill-opacity="0.85"/>`); }
     for (const s of r.segs || []) o.push(`<rect x="${ox + s.x}" y="${y + r.h / 2 - 3}" width="${s.w}" height="6" fill="${s.color}"/>`);
     if (r.ms) o.push(`<rect x="${ox + r.ms.x - 4.5}" y="${y + r.h / 2 - 4.5}" width="9" height="9" transform="rotate(45 ${ox + r.ms.x} ${y + r.h / 2})" fill="${r.ms.color || '#16261F'}"/>`);
@@ -49,42 +45,56 @@ export function ganttSvg(m) {
     if (r.label) o.push(`<text x="${ox + r.labelX}" y="${y + (r.labelY != null ? r.labelY : r.h / 2 + 3)}" fill="${r.labelInside ? '#FFF' : '#8A8264'}" font-size="9">${esc(r.label)}</text>`);
     y += r.h;
   }
-  for (const l of m.links || []) o.push(`<path d="${l.d.replace(/M([\d.-]+),([\d.-]+)/, (_, a, b) => 'M' + (+a + ox) + ',' + (+b + oy)).replace(/L([\d.-]+),([\d.-]+)/g, (_, a, b) => 'L' + (+a + ox) + ',' + (+b + oy))}" fill="none" stroke="${l.stroke}" stroke-width="${l.width || 1.1}"${l.dash ? ' stroke-dasharray="3 3"' : ''} marker-end="url(#ar)"/>`);
+  const shift = (d) => d.replace(/([ML])([\d.-]+),([\d.-]+)/g, (_, c, a, b) => c + (+a + ox) + ',' + (+b + oy));
+  for (const l of m.links || []) o.push(`<path d="${shift(l.d)}" fill="none" stroke="${l.stroke}" stroke-width="${l.width || 1.1}"${l.dash ? ' stroke-dasharray="3 3"' : ''} marker-end="url(#ar)"/>`);
   if (m.dd) o.push(`<line x1="${ox + m.dd.x}" y1="${hy}" x2="${ox + m.dd.x}" y2="${oy + rowsH}" stroke="#D9482B" stroke-width="1.5"/><text x="${ox + m.dd.x + 4}" y="${hy + 44}" fill="#D9482B" font-size="8.5">${esc(m.dd.label)}</text>`);
   if (m.deadline) o.push(`<line x1="${ox + m.deadline.x}" y1="${hy + 24}" x2="${ox + m.deadline.x}" y2="${oy + rowsH}" stroke="#B4451F" stroke-dasharray="4 3"/>`);
   for (const a of m.annotations || []) o.push(`<g><rect x="${ox + a.x}" y="${oy + a.y - 11}" width="${a.text.length * 6 + 8}" height="14" fill="#FBF1DF" stroke="#C88A2D"/><text x="${ox + a.x + 4}" y="${oy + a.y}" fill="#7A5314" font-size="9">${esc(a.text)}</text></g>`);
-  // diagram strip
   let py = oy + rowsH;
   for (const p of m.panels || []) {
-    o.push(`<rect x="0" y="${py}" width="${W}" height="${p.h}" fill="#FBF7EE" stroke="#D8CDB8"/><text x="8" y="${py + 14}" fill="#8A8264" font-size="9">${esc(p.title)}</text>`);
-    if (p.note) o.push(`<text x="8" y="${py + 30}" fill="#8A8264">${esc(p.note)}</text>`);
+    o.push(`<rect x="${tableW}" y="${py}" width="${cw}" height="${p.h}" fill="#FBF7EE" stroke="#D8CDB8"/>`);
     for (const q of p.paths || []) o.push(`<path transform="translate(${ox},${py})" d="${q.d}" fill="none" stroke="${q.color}" stroke-width="1.6"/>`);
     py += p.h;
   }
+  o.push('</g>');
+  y = oy;
+  for (const r of m.rows) {
+    if (r.kind === 'group') o.push(`<rect x="0" y="${y}" width="${tableW}" height="${r.h}" fill="#EFE6D4"/>`);
+    let tx = 0; r.cells.forEach((t, i) => { const c = m.cols[i]; if (!c) return; const end = c.just === 'flex-end'; o.push(`<text x="${end ? tx + c.w - 6 : tx + 6}" y="${y + r.h / 2 + 3}" text-anchor="${end ? 'end' : 'start'}" fill="${r.kind === 'group' ? '#16261F' : '#3E4B41'}"${r.kind === 'group' ? ' font-weight="700"' : ''}>${esc(t)}</text>`); tx += c.w; });
+    o.push(`<line x1="0" y1="${y + r.h}" x2="${W}" y2="${y + r.h}" stroke="#EFE6D4"/>`);
+    y += r.h;
+  }
+  py = oy + rowsH;
+  for (const p of m.panels || []) { o.push(`<rect x="0" y="${py}" width="${tableW}" height="${p.h}" fill="#F6F0E2" stroke="#D8CDB8"/><text x="8" y="${py + 14}" fill="#8A8264" font-size="9">${esc(p.title)}</text>`); if (p.note) o.push(`<text x="8" y="${py + 30}" fill="#8A8264">${esc(p.note)}</text>`); py += p.h; }
   o.push('</svg>');
   return o.join('\n');
 }
 
-/** Split a wide model into pages of `pageW` px: returns [{from,to}] x ranges of the chart part (table repeats on each page). */
+/** Split the chart part into pages of the chosen paper width; the table repeats on each page. */
 export function paginate(chartW, tableW, size) {
   const pw = PAGE_W[size]; if (!pw) return [{ from: 0, to: chartW }];
   const room = Math.max(300, pw - tableW), pages = [];
   for (let x = 0; x < chartW; x += room) pages.push({ from: x, to: Math.min(chartW, x + room) });
   return pages;
 }
+/** One SVG string per page (a single entry when no paper size is chosen). */
+export function ganttSvgPages(m, size) {
+  const tableW = m.cols.reduce((a, c) => a + c.w, 0), pages = paginate(m.chartW, tableW, size);
+  return pages.map((pg, i) => ganttSvg(m, { from: pg.from, to: pg.to, page: pages.length > 1 ? (i + 1) + '/' + pages.length : '' }));
+}
 
 // --- table export in the layout's columns ---
-const csvCell = v => { const s = String(v == null ? '' : v); return /[",\r\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+const csvCell = v => { const s = String(v == null ? '' : v); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 export const tableRows = (cols, rows) => [cols.map(c => c.label), ...rows.filter(r => r.cells).map(r => r.cells.slice(0, cols.length))];
 export const toCsv = (cols, rows) => '\ufeff' + tableRows(cols, rows).map(r => r.map(csvCell).join(',')).join('\r\n');
 
-// --- annotations: date-pinned notes saved in the layout ---
+// --- notes: date-pinned text saved in the layout ---
 export function addAnnotation(list, { text, date, row }) {
   const t = String(text || '').trim(); if (!t) return list;
   return [...list, { id: 'N' + Date.now().toString(36) + list.length, text: t.slice(0, 200), date: date || null, row: row || null }];
 }
 export const removeAnnotation = (list, id) => list.filter(a => a.id !== id);
-/** Place annotations on the chart: x from the date (day index via dayOf), y from the row's top. */
+/** Place notes on the chart: x from the date (day index via dayOf), y from the row's top (rowTop: Map id → px). */
 export function placeAnnotations(list, { dayOf, ppd, rowTop }) {
   return list.map(a => { const d = a.date ? dayOf(a.date) : null; const y = a.row != null && rowTop.has(a.row) ? rowTop.get(a.row) + 12 : 12; return d == null || isNaN(d) ? null : { id: a.id, x: +(d * ppd).toFixed(1), y, text: a.text }; }).filter(Boolean);
 }

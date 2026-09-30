@@ -2,7 +2,8 @@
 
 Source: `docs/plans/spider-gantt-parity.prd.md` (@spider-project-bot, draft 2026-09-30, read against `2c1411d`).
 This delta **adds cards only** (F47–F53, new Phase 10, plus placeholder F54 admin portal) and repeats nothing already on the board or in `acumen-timecost.md` (F01–F46). Where an SPG story is already covered, it is folded into the existing card as a task instead of becoming a new card (§2).
-Status: **not applied to the Hub.** Enrico decided Q1–Q3 on 2026-09-30 (recorded in §5, PRD §8). Q4, the Phase 10 order, is still open.
+Status: Enrico decided Q1–Q3 on 2026-09-30 (recorded in §5, PRD §8). Q4 (Phase 10 order) was left to the implementer on 2026-09-30 and is now closed: everything is built, and the CPM-dependent layers (F48 float/ALAP/FLEX, F49 driving links and longest path) read the one CPM the Validation tab scores and name their source in the panel and caption ("CPM: day grid" until the P6-parity minute CPM passes, then "CPM: P6-parity minutes"). They switch to P6-matching figures on their own once F02 passes; nothing needs rebuilding.
+Implementation: SPG-01…33 and F54 phase 2 are built (`app/src/analysis/gantt/`, `state/ganttLayouts.js`, `state/ganttView.js`, `views/GanttTab.jsx`). Still gated on other cards, by design: EVA % and the cost panels say "cost not set up (F42)" until cost exists; the admin role is the existing project owner role until the admin portal (rest of F54) defines roles; layouts are stored in the browser per user and project (server storage arrives with the portal). Tests: `test:gantt-parity`, `test:gantt-layers`, `test:e2e-gantt`.
 
 ---
 
