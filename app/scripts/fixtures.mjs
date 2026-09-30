@@ -7,6 +7,8 @@ import { existsSync, readFileSync } from 'node:fs';
 export const P6_DIR = (process.env.AIRL_P6_DIR || 'C:/Users/Enrico D. Marlon/OneDrive/(88) NexPlan Solutions/P6/(0) All P6/').replace(/\\/g, '/').replace(/\/?$/, '/');
 
 const LOCAL = new URL('./fixtures.local.json', import.meta.url);
-const names = existsSync(LOCAL) ? JSON.parse(readFileSync(LOCAL, 'utf8')) : {};
+// A folder made by synth-fixtures.mjs carries its own fixtures.map.json (synthetic files, no client data).
+const DIR_MAP = P6_DIR + 'fixtures.map.json';
+const names = existsSync(DIR_MAP) ? JSON.parse(readFileSync(DIR_MAP, 'utf8')) : existsSync(LOCAL) ? JSON.parse(readFileSync(LOCAL, 'utf8')) : {};
 
 export const clientFixture = (key) => P6_DIR + (names[key] || 'unmapped/' + key);
