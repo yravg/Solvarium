@@ -102,6 +102,7 @@ export default function Scorecard({ ctx }) {
                 <div key={k.no} className="card click" data-testid={'headline-' + k.no} onClick={() => list((model.set ? '' : '#') + k.no + ' ' + k.lbl, k.ids, k.no)} style={{ borderLeft: '3px solid ' + EDGE[k.result], display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <span className="lbl">{k.lbl}</span><b style={{ fontSize: 16, color: INK[k.result] }}>{k.value}</b>
                   <span className="mono" style={{ fontSize: 9.5, color: '#8A8264', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{k.sub}</span>
+                  {k.gao ? <span className="mono" data-testid={'headline-gao-' + k.no} title={k.gaoTip} style={{ fontSize: 9.5, color: '#5C6B60' }}>{tr('quality.gao_short', { bp: k.gao })}</span> : null}
                 </div>
               ))}
             </div>
