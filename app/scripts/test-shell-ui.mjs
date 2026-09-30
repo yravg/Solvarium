@@ -91,6 +91,15 @@ await page.waitForSelector('[data-testid="version-picker"]');
 await page.waitForSelector('[data-testid="dashboard"]');
 ok(true, 'reload with a saved project version lands on Dashboard');
 
+// analysis screens: no floating button over the panels; the strip pill opens the drawer
+await tab(page, 'Reports');
+await page.waitForSelector('[data-testid="analysis-strip"] [data-testid="agent-fab"]');
+ok(!(await page.locator('.fab').count()), 'no floating agent button on an analysis screen');
+await page.click('[data-testid="analysis-strip"] [data-testid="agent-fab"]');
+ok(await page.isVisible('[data-testid="agent-drawer"]'), 'strip Agent pill opens the drawer on Reports');
+await page.click('[data-testid="agent-drawer"] .drawer-x');
+ok(!(await page.isVisible('[data-testid="agent-drawer"]')), 'drawer closes');
+
 ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 if (fails && process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + '/shell-ui-failed.png' }); // CI uploads SHOT_DIR on failure
 await browser.close();
