@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { RiskStyle, riskState, currentResult, download, fmtFinish } from './common.jsx';
+import { RiskStyle, riskState, currentResult, download, fmtFinish, dayIndex } from './common.jsx';
+import BenchmarkCurve from './BenchmarkCurve.jsx';
 import { riskCaption } from './Results.jsx';
 import { TOOLS, TOLERANCE, parseReference, compare, benchmarkMd, syntheticReference, referenceCsv, stressProject, triInputs, timeRun } from '../../../analysis/risk/benchmark.js';
 import { Tag } from '../reports/bits.jsx';
@@ -42,7 +43,9 @@ export default function Benchmark({ ctx }) {
   const file = useRef(null);
   const [err, setErr] = useState('');
   const real = !!ctx.project && !!res && res.ok;
-  const cmp = real && ref ? compare(res, ctx.project, ref, { startDate: ctx.startDate, tol }) : null;
+  const c0 = st.contract || {}, short = (v) => { const q = dayIndex(ctx.startDate, v); return q == null ? null : fmtFinish(ctx.startDate, q + 1, 'd'); };
+  const dates = [['contract', c0.contractDate, 'risk.bench_contract'], ['ld', c0.ldDate, 'risk.bench_ld']].filter(([, iso]) => short(iso)).map(([key, iso, lbl]) => ({ key, iso, label: tr(lbl) + ' ' + short(iso), t: dayIndex(ctx.startDate, iso) + 1 }));
+  const cmp = real && ref ? compare(res, ctx.project, ref, { startDate: ctx.startDate, tol, dates }) : null;
   const onFile = (e) => {
     const f = e.target.files && e.target.files[0]; e.target.value = '';
     if (!f) return;
@@ -58,8 +61,11 @@ export default function Benchmark({ ctx }) {
   const exportMd = () => download('mc-benchmark-' + tool + '.md', benchmarkMd(cmp, { title: tr('risk.bench_title') }), 'text/markdown');
   const setTol = (k) => (e) => patch(ctx, { tol: { ...(b.tol || {}), [k]: Math.max(0, +e.target.value || 0) } });
   const T = b.timing, run = b.timingRun;
-  const fin = cmp && !cmp.blocked ? cmp.checks.filter(c => c.kind === 'finish') : [], rest = cmp && !cmp.blocked ? cmp.checks.filter(c => c.kind !== 'finish') : [];
-  const cell = (c, v) => (c.kind === 'finish' ? fmtFinish(ctx.startDate, v, 'd', true) : c.kind === 'ci' ? (Math.round(v * 10) / 10).toFixed(1) : v == null ? '—' : v);
+  const FIN = ['finish', 'prob', 'curve'], live = cmp && !cmp.blocked;
+  const fin = live ? cmp.checks.filter(c => FIN.includes(c.kind)) : [], rest = live ? cmp.checks.filter(c => !FIN.includes(c.kind)) : [];
+  const cell = (c, v) => (c.kind === 'finish' ? fmtFinish(ctx.startDate, v, 'd', true) : c.kind === 'prob' ? (Math.round(v * 10) / 10) + '%' : c.kind === 'ci' || c.kind === 'curve' ? (Math.round(v * 10) / 10).toFixed(1) : v == null ? '—' : v);
+  const label = (c) => (c.kind === 'curve' ? tr('risk.bench_tol_curve') : c.measure);
+  const basisNote = live ? tr('risk.bench_rank_' + cmp.rank.state, { basis: String(cmp.rank.ref || '').toUpperCase() }) : '';
   const G = { gridTemplateColumns: 'minmax(0, 1fr) 84px 84px 84px 60px 60px' };
   return (
     <div className="rk" style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, overflow: 'auto' }} data-testid="risk-benchmark">
@@ -90,9 +96,9 @@ export default function Benchmark({ ctx }) {
             </div></div>
           <div className="panel"><div className="hd"><span className="lbl">{tr('risk.bench_tolerance')}</span><span className="cap">{tr('risk.bench_tolerance_cap')}</span></div>
             <div style={{ padding: '8px 12px', display: 'grid', gridTemplateColumns: '1fr 70px', gap: 6, alignItems: 'center' }}>
-              {[['finishWd', 'risk.bench_tol_finish', 'wd'], ['ciPts', 'risk.bench_tol_ci', 'pts'], ['rank', 'risk.bench_tol_rank', 'places']].map(([k, key, u]) => (
+              {[['finishWd', 'risk.bench_tol_finish', 'wd'], ['probPts', 'risk.bench_tol_prob', 'pts'], ['ciPts', 'risk.bench_tol_ci', 'pts'], ['rank', 'risk.bench_tol_rank', 'places'], ['curvePts', 'risk.bench_tol_curve', 'pts']].map(([k, key, u]) => (
                 <React.Fragment key={k}><span style={{ fontSize: 12 }}>{tr(key)} <span className="cap">± {u}</span></span>
-                  <input data-testid={'bench-tol-' + k} type="number" min={0} step={k === 'ciPts' ? 0.5 : 1} value={tol[k]} onChange={setTol(k)} style={{ height: 24, textAlign: 'center' }} /></React.Fragment>
+                  <input data-testid={'bench-tol-' + k} type="number" min={0} step={k === 'ciPts' || k === 'probPts' || k === 'curvePts' ? 0.5 : 1} value={tol[k]} onChange={setTol(k)} style={{ height: 24, textAlign: 'center' }} /></React.Fragment>
               ))}
             </div></div>
           <div className="panel" data-testid="bench-timing"><div className="hd"><span className="lbl">{tr('risk.bench_runtime')}</span><Tag kind="warn">{tr('risk.bench_measured')}</Tag></div>
@@ -122,10 +128,12 @@ export default function Benchmark({ ctx }) {
           {cmp && !cmp.blocked ? <>
             <div className="panel" data-testid="bench-finish"><div className="hd"><span className="lbl">{tr('risk.bench_finish')}</span><span className="cap">{TOOLS[tool]}</span></div>
               <div className="th" style={G}><span>{tr('risk.bench_measure')}</span><span>SchedMate</span><span>{tr('risk.bench_reference')}</span><span>Δ</span><span>{tr('risk.bench_tol')}</span><span>{tr('risk.bench_result')}</span></div>
-              {fin.length ? fin.map((c, i) => <div key={i} className="tr" style={G}><span>{c.id} · {c.measure}</span><span className="m">{cell(c, c.ours)}</span><span className="m">{cell(c, c.ref)}</span><span className="m">{sign(c.delta)} {c.unit}</span><span className="m">± {c.tol}</span><span ><Tag kind={KIND[c.result]}>{c.result}</Tag></span></div>) : <div className="cap" style={{ padding: '8px 14px' }}>{tr('risk.bench_no_rows')}</div>}
+              {fin.length ? fin.map((c, i) => <div key={i} className="tr" style={G}><span>{c.id} · {label(c)}</span><span className="m">{cell(c, c.ours)}</span><span className="m">{cell(c, c.ref)}</span><span className="m">{sign(c.delta)} {c.unit}</span><span className="m">± {c.tol}</span><span ><Tag kind={KIND[c.result]}>{c.result}</Tag></span></div>) : <div className="cap" style={{ padding: '8px 14px' }}>{tr('risk.bench_no_rows')}</div>}
             </div>
+            {cmp.curves.map(cv => <BenchmarkCurve key={cv.id} curve={cv} res={res} dates={dates} startDate={ctx.startDate} toolName={TOOLS[tool]} />)}
             <div className="panel" data-testid="bench-ci"><div className="hd"><span className="lbl">{tr('risk.bench_ci_rank')}</span></div>
               <div className="th" style={G}><span>{tr('risk.bench_activity')}</span><span>SchedMate</span><span>{tr('risk.bench_reference')}</span><span>Δ</span><span>{tr('risk.bench_tol')}</span><span>{tr('risk.bench_result')}</span></div>
+              <div className="cap" data-testid="bench-rank-basis" data-state={cmp.rank.state} style={{ padding: '6px 14px' }}>{basisNote}</div>
               {rest.length ? rest.map((c, i) => <div key={i} className="tr" style={G} title={c.name}><span>{c.id} · {c.name} · {c.measure}</span><span className="m">{cell(c, c.ours)}</span><span className="m">{cell(c, c.ref)}</span><span className="m">{Number.isFinite(c.delta) ? sign(c.delta) + ' ' + c.unit : tr('risk.bench_absent')}</span><span className="m">± {c.tol}</span><span ><Tag kind={KIND[c.result]}>{c.result}</Tag></span></div>) : <div className="cap" style={{ padding: '8px 14px' }}>{tr('risk.bench_no_rows')}</div>}
               {cmp.unmatched.length ? <div className="cap" style={{ padding: '6px 14px 8px' }} data-testid="bench-unmatched">{tr('risk.bench_unmatched', { ids: cmp.unmatched.join(', ') })}</div> : null}
             </div>
