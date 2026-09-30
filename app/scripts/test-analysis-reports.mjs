@@ -182,6 +182,8 @@ console.log('screens render (real project)');
       if (k === 'Reports') {
         const pv = M.renderToString(M.createElement(M.Reports, { ctx: { ...ctx, an: { reports: { preview: { key: 'dcma', html: '<p>x</p>' } } } } }));
         ok(/data-testid="report-preview"/.test(pv) && /srcDoc|srcdoc/i.test(pv), `${demo ? 'demo' : 'real'} Reports shows the print preview dialog`);
+        const lb = M.renderToString(M.createElement(M.Reports, { ctx: { ...ctx, an: { reports: { pack: 'schedule' } } } }));
+        ok(/data-testid="layout-box"/.test(lb) && /data-testid="layout-col-tf"/.test(lb) && !/data-testid="layout-box"/.test(html), `${demo ? 'demo' : 'real'} Reports shows the layout box for the schedule report only`);
       }
       if (!demo && k === 'Reports') ok(/Update 2/.test(html) && /cite/.test(html) && !/Riverside · 30/.test(html), 'real Reports shows the open revision, cited, no demo text');
     }
