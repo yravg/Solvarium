@@ -1310,6 +1310,32 @@ SECTIONS.fixopenends = async function (pg, ok) {
   ok(/A30/.test(row) && !/A30/.test(m99(csv0)), 'Accept writes the link: M99 now lists A30 as a predecessor (' + row.slice(0, 80) + ')');
 };
 
+// T-28-11: the Scorecard downloads a Markdown health report headed by version and data date, and the agent's
+// 'Health score' preset answers the same composite citing the same version and data date
+SECTIONS.healthmd = async function (pg, ok) {
+  await pg.setViewportSize({ width: 1340, height: 900 });
+  await openDemo(pg, 'DEMO-RIV');
+  const csv0 = await scheduleCsv(pg);
+  const sc = await scoreOf(pg);
+  const d = pg.waitForEvent('download');
+  await pg.click('[data-testid="scorecard-markdown"]');
+  const dl = await d;
+  const md = await readDownload(dl);
+  const head = md.match(/^Version: (.+?) · Data date: (.+)$/m) || [];
+  const labels = await pg.locator('[data-testid^="headline-"]').count();
+  ok(/\.md$/.test(dl.suggestedFilename()) && md.startsWith('# Health scorecard') && head[1] && head[2] && head[2] !== '—', 'Markdown report ' + dl.suggestedFilename() + ': version ' + head[1] + ', data date ' + head[2]);
+  ok(md.includes('Score ' + sc.composite + ' / 100') && (md.split('## Headline checks')[1] || '').split('## WBS')[0].split('\n').filter(l => l.startsWith('| ')).length === labels + 2 && /## WBS level 1/.test(md) && /## Reading/.test(md), 'the report carries the screen composite ' + sc.composite + ', all ' + labels + ' headline checks, the WBS table and the reading');
+  await pg.click('.gt-tabs button:has-text("Agent")');
+  await pg.click('[data-testid="agent-analysis-presets"] button:has-text("Health score")');
+  await pg.waitForFunction(() => /Scorecard · .+ · DD /.test(document.body.innerText), null, { timeout: 20000 });
+  const t = (await pg.locator('body').innerText()).replace(/\s+/g, ' ');
+  const ans = (t.match(/The health scorecard reads .{0,160}/) || [''])[0];
+  const cite = (t.match(/Scorecard · (.+?) · DD (\S+ ?\S*?) · parity/) || []);
+  ok(ans.includes(sc.composite) && cite[1] === head[1] && head[2].startsWith(cite[2].trim()), 'agent: ' + ans.slice(0, 90) + ' | cites ' + cite[0]);
+  ok(await scheduleCsv(pg) === csv0, 'the report and the answer leave the schedule unchanged');
+};
+
+
 // run the named sections (all when none) in fresh contexts; ok(cond, msg) reports, errors collects page errors
 export async function runAnalysisChecks(browser, ok, errors, names) {
   for (const name of names && names.length ? names : Object.keys(SECTIONS)) {

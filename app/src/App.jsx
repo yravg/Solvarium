@@ -54,6 +54,7 @@ import { applyProposals as cleanseApply } from './analysis/quality/cleanse.js';
 import { facts as anFacts, simFacts as anSimFacts } from './analysis/reports/pack.js';
 import { runPeriod } from './analysis/forensics/monthly.js';
 import { loadRevisions } from './views/analysis/forensics/useRevisions.js';
+import { scorecardModel } from './views/analysis/quality/Scorecard.jsx';
 import { analysisDates } from './analysis/parity/api.js';
 import { saveScheduleModel } from './projects/p6schedule.js';
 import OnboardingPanel from './onboarding/OnboardingPanel.jsx';
@@ -2283,6 +2284,7 @@ export default class App extends React.Component {
     const ctx = this.analysisCtx(this.renderVals());
     const meta = { ...ctx.meta, startDate: ctx.startDate };
     const env = { E: this.E, project: p, meta, parity: ctx.parity, crash: ctx.isDemo ? [] : crashSlopes(ctx), isDemo: ctx.isDemo, demo: ctx.demo, F: null, sim: null, monthly: null };
+    if (key === 'health') env.sc = scorecardModel(ctx); // T-28-11: the same model the Scorecard screen shows
     if (!ctx.isDemo && p) {
       const risk = this.state.an.risk || {};
       if (key === 'quality' || key === 'trace') env.F = anFacts(this.E, p, ctx.startDate, null);

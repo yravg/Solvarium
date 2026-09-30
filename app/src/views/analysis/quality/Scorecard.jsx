@@ -3,7 +3,8 @@ import './quality.css';
 import { SCORECARD } from '../../../analysis/quality/demo.js';
 import { scheduleOf } from '../../../analysis/quality/schedule.js';
 import { runGuards } from '../../../analysis/quality/integrity.js';
-import { buildScorecard, HEADLINE, DEFAULT_WEIGHTS, narrativeText } from '../../../analysis/quality/scorecard.js';
+import { buildScorecard, HEADLINE, DEFAULT_WEIGHTS, narrativeText, scorecardMarkdown } from '../../../analysis/quality/scorecard.js';
+import { download } from '../../../analysis/quality/xlsx.js';
 import { thresholdsOf } from './Quality.jsx';
 import { schemeOf } from './Metrics.jsx';
 import { tr } from '../../../i18n/index.js';
@@ -16,6 +17,15 @@ const WCOLS = '40px minmax(0, 1fr) 76px 56px 64px 56px 150px';
 
 const weightsOf = p => (p && p.assurance && p.assurance.weights) || {};
 
+// The scorecard model for an analysis ctx: the screen and the agent's health-score answer (T-28-11) read the same one.
+export function scorecardModel(ctx) {
+  if (ctx.isDemo) return SCORECARD;
+  if (!ctx.project || !(ctx.project.activities || []).length) return { empty: true };
+  const g = runGuards(ctx.project);
+  if (g.blocked) return { blocked: g.blocked };
+  return buildScorecard(scheduleOf(ctx.project, ctx.cpm), { meta: ctx.meta, startDate: ctx.startDate, thresholds: thresholdsOf(ctx.project), weights: weightsOf(ctx.project), scheme: schemeOf(ctx) });
+}
+
 export default function Scorecard({ ctx }) {
   const [editing, setEditing] = useState(null);
   const [runN, setRunN] = useState(0);
@@ -23,13 +33,7 @@ export default function Scorecard({ ctx }) {
   const [how, setHow] = useState(false); // 'How is this scored?' panel
   const saved = weightsOf(ctx.project);
   const scheme = ctx.isDemo ? null : schemeOf(ctx);
-  const model = useMemo(() => {
-    if (ctx.isDemo) return SCORECARD;
-    if (!(ctx.project.activities || []).length) return { empty: true };
-    const g = runGuards(ctx.project);
-    if (g.blocked) return { blocked: g.blocked };
-    return buildScorecard(scheduleOf(ctx.project, ctx.cpm), { meta: ctx.meta, startDate: ctx.startDate, thresholds: thresholdsOf(ctx.project), weights: saved, scheme });
-  }, [ctx.isDemo, ctx.project, ctx.cpm, JSON.stringify(saved), JSON.stringify(scheme), JSON.stringify(thresholdsOf(ctx.project)), runN]);
+  const model = useMemo(() => scorecardModel(ctx), [ctx.isDemo, ctx.project, ctx.cpm, JSON.stringify(saved), JSON.stringify(scheme), JSON.stringify(thresholdsOf(ctx.project)), runN]);
   // Empty, not-rated and read-error states (T-28-02): never a blank or partial score.
   const v = ctx.v || {};
   const importAnother = () => { const r = v.smFileRef && v.smFileRef.current; if (r) r.click(); else ctx.go('projects'); };
@@ -64,7 +68,12 @@ export default function Scorecard({ ctx }) {
     const t = narrativeText(model.narrative);
     if (typeof navigator !== 'undefined' && navigator.clipboard) navigator.clipboard.writeText(t).then(() => ctx.toast(tr('quality.reading_copied_paste_it_into_the_report')), () => ctx.toast(tr('quality.copy_blocked_by_the_browser')));
   };
-  const scoreTxt = model.score == null ? '—' : model.score.toFixed(1);
+  const markdown = () => {
+    const m = ctx.meta || {};
+    const safe = String(m.name || 'project').replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '') || 'project';
+    download(`${safe}-${String(m.rev || 'rev').replace(/\s+/g, '')}-health.md`, scorecardMarkdown(model, m), 'text/markdown');
+  };
+  const scoreTxt =model.score == null ? '—' : model.score.toFixed(1);
 
   return (
     <div className="anq" data-testid="scorecard-screen" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -221,6 +230,7 @@ export default function Scorecard({ ctx }) {
             <div style={{ flexGrow: 1 }} />
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px 10px', borderTop: '1px solid #EAE0CC' }}><span className="mono" style={{ fontSize: 10, color: '#8A8264' }}>{tr('quality.chips_open_the_metric')}</span><div style={{ flexGrow: 1 }} />
               <button className="btn ghost sm" type="button" onClick={copy}>{tr('quality.copy_to_report')}</button>
+              <button className="btn ghost sm" type="button" data-testid="scorecard-markdown" onClick={markdown}>{tr('quality.sc_markdown')}</button>
               <button className="btn ink sm" type="button" onClick={() => { setRunN(n => n + 1); ctx.toast(ctx.isDemo ? tr('quality.demo_reading_rewritten_on_your_own') : tr('quality.reading_rewritten_from', { rev: ctx.meta.rev })); }}>{tr('quality.rewrite')}</button></div>
           </div>
         </div>
