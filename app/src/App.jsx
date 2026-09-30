@@ -2187,7 +2187,7 @@ export default class App extends React.Component {
     try {
       const q = Agent.matchQuery(p, msg, { lastDiagnoseId: this.state.agent.lastDiagnoseId });
       if (q) this._agentTurn.queryType = q.type;
-      if (q && q.type !== 'count') {
+      if (q && q.type !== 'count' && q.type !== 'fix_housekeeping') {
         const a = this.agentAnswerQuery(q);
         await this.agentReply({
           role: 'agent',
@@ -2276,7 +2276,7 @@ export default class App extends React.Component {
   // schedule agent already matches (dcma, driving path, what to crash) and edit commands keep their path.
   async agentAnalysis(msg, q) {
     const key = detectAnalysisIntent(msg);
-    if (!key || (q && q.type !== 'count') || msg.includes('#')) return null;
+    if (!key || (q && q.type !== 'count' && !(key === 'openends' && q.type === 'fix_housekeeping')) || msg.includes('#')) return null;
     if (key === 'trace' && !/\btrace\b/i.test(msg)) return null;
     const p = this.project;
     if (Agent.resolveEditIntent(p, msg).kind !== 'unknown') return null;
@@ -2380,9 +2380,12 @@ export default class App extends React.Component {
     const horizon = Math.max(this.project.horizon, Math.ceil(totalDur * 1.6) + 20);
     const wk5 = [1, 1, 1, 1, 1, 0, 0], wk7 = [1, 1, 1, 1, 1, 1, 1];
     const day0 = this.project.calendars[this.project.defaultCal].day0;
+    // an imported schedule (XER, P6 / MS Project XML) runs on its own calendars: keep them, or every activity loses its calendar
+    // ponytail: imported calendars keep their import horizon; work past it clamps to the horizon (rebuild them if that bites)
+    const own = Object.keys(this.project.calendars || {}).some(k => k !== 'wd5' && k !== 'all7');
     const proj = {
-      ...edited, horizon,
-      calendars: { wd5: E.makeCalendar('wd5', '5-day week', wk5, day0, horizon), all7: E.makeCalendar('all7', '24/7', wk7, day0, horizon) },
+      ...edited, horizon: own ? this.project.horizon : horizon,
+      calendars: own ? this.project.calendars : { wd5: E.makeCalendar('wd5', '5-day week', wk5, day0, horizon), all7: E.makeCalendar('all7', '24/7', wk7, day0, horizon) },
     };
     const cpm = E.solveCPM(proj);
     if (!cpm.ok) {
