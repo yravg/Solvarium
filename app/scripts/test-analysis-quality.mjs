@@ -4,7 +4,7 @@ import { makeCalendar, solveCPM, buildConstruction } from '../src/engine/engine.
 import { unzipSync, strFromU8 } from 'fflate';
 import { scheduleOf } from '../src/analysis/quality/schedule.js';
 import { runGuards, findLoops, findOutOfSequence } from '../src/analysis/quality/integrity.js';
-import { runDcma14, constraintMap, drillRows, dcmaReportHtml, dcmaMarkdown, dcmaReportCsv, drillCsv } from '../src/analysis/quality/dcma14.js';
+import { runDcma14, constraintMap, drillRows, dcmaReportHtml, dcmaMarkdown, dcmaReportCsv, drillCsv, THRESHOLD_SET, DEFAULT_THRESHOLDS, THRESHOLD_ROWS, gaoRef, gaoTip, thresholdSetText } from '../src/analysis/quality/dcma14.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 import { LIBRARY, CATEGORIES, validateDef, validateFields, SCHEME_FORMAT, evaluate, libraryByCode, DCMA_MAP, presetScheme, exportScheme, importScheme, runScheme, composite, compile, schemeMarkdown } from '../src/analysis/quality/metrics.js';
 import { failingFirst, versionDelta } from '../src/analysis/quality/metrics.js';
@@ -167,6 +167,19 @@ if (sec('F07 drill-down and report', 'dcma')) {
   const rc = dcmaReportCsv(meta, full).split(String.fromCharCode(13, 10)).filter(Boolean);
   const itemN = bad.reduce((a, r) => a + r.drill.length, 0), emptyN = full.rows.length - bad.length;
   ok(rc[0].startsWith('Project,Version,Data date,Health score,Check') && rc.length - 1 === itemN + emptyN && rc[1].startsWith('P-01,R3,2026-09-01,78.0,'), 'T-25-07: report CSV has one line per failing item plus one per clean check (' + itemN + ' + ' + emptyN + ')');
+  {
+    const pam = { logicPct: 5, lagsPct: 5, fsPct: 90, hardPct: 5, floatWd: 44, floatPct: 5, durWd: 44, durPct: 5, missedPct: 5, cpli: 0.95, bei: 0.95 };
+    ok(THRESHOLD_SET === 'DCMA-EA PAM 200.1' && Object.entries(pam).every(([k, v]) => DEFAULT_THRESHOLDS[k] === v) && res.set.text === 'DCMA-EA PAM 200.1 defaults' && res.thresholds.leads === undefined, 'default thresholds are the DCMA-EA PAM 200.1 limits');
+    ok(res.rows.every(r => /^BP(10|[1-9])(, BP(10|[1-9]))*$/.test(gaoRef(r.no))) && gaoRef(6) === 'BP7' && gaoRef(14) === 'BP9, BP10' && gaoTip(12).includes('Confirming that the critical path is valid'), 'every DCMA check cross-references GAO-16-89G best practices');
+    const ov = runDcma14(s, { lagsPct: 10, hardPct: 5 });
+    ok(ov.set.overrides.join() === 'lagsPct' && ov.set.text.includes('with 1 project override: #3 Lags ≤ 10%') && thresholdSetText({ lagsPct: 5 }) === 'DCMA-EA PAM 200.1 defaults', 'the set text names the overrides and ignores values equal to the default');
+    const mdo = dcmaMarkdown({ name: 'P' }, ov), mdd = dcmaMarkdown({ name: 'P' }, res);
+    ok(mdd.includes('- Threshold set: DCMA-EA PAM 200.1 defaults') && mdo.includes('- Threshold set: DCMA-EA PAM 200.1 defaults with 1 project override') && mdd.includes('| # | Check | BP |') && mdd.includes('GAO-16-89G'), 'issue report states the threshold set and the GAO cross-reference');
+    const cv = dcmaReportCsv({ name: 'P' }, ov), CRLF = String.fromCharCode(13, 10);
+    ok(dcmaReportHtml({ name: 'x', rev: 'r', dataDate: 'd' }, ov).includes('Threshold set: DCMA-EA PAM 200.1 defaults with 1 project override') && cv.split(CRLF)[1].includes('DCMA-EA PAM 200.1 defaults with 1 project override') && cv.startsWith('Project,Version,Data date,Health score,Check,Check name,Result,Value,Threshold,GAO-16-89G,Threshold set,'), 'HTML and CSV reports state the threshold set');
+    ok(THRESHOLD_ROWS.every(t => t.key in DEFAULT_THRESHOLDS) && ['logicPct', 'fsPct', 'floatPct', 'durPct', 'missedPct'].every(k => THRESHOLD_ROWS.some(t => t.key === k)) && ov.thresholds.lagsPct === 10, 'every stored threshold is editable in the Thresholds panel');
+  }
+
   const r3 = res.rows[2];
   const dc = drillCsv(drillRows(s, r3));
   ok(dc.split('\r\n')[0] === 'ID,Name,Calendar,EF,LF,Value' && dc.split('\r\n').length - 2 === drillRows(s, r3).length, 'T-24-11: drill-down CSV has one line per panel row');
@@ -295,6 +308,7 @@ if (sec("F05–F07 Quality screen", 'dcma', 'guards')) {
   const names = ['Logic', 'Leads', 'Lags', 'Relationship types', 'Hard constraints', 'High float', 'Negative float', 'High duration', 'Invalid dates', 'Resources', 'Missed tasks', 'Critical path test', 'CPLI', 'BEI'];
   const rib = rq.slice(rq.indexOf('data-testid="dcma-ribbon"'), rq.indexOf('data-testid="dcma-1"'));
   ok(chips.join() === '1,2,3,4,5,6,7,8,9,10,11,12,13,14' && names.every(n => rib.includes('>' + n)), 'ribbon: 14 checks in DCMA order, named Logic … BEI');
+  ok(rq.includes('data-testid="dcma-gao-1"') && rq.includes('data-testid="dcma-thr-set"') && rq.includes('DCMA-EA PAM 200.1 defaults') && rq.includes('>BP2<'), 'Quality shows the GAO column and the threshold set');
   const rr = runDcma14(scheduleOf(rp, solveCPM(rp)), {});
   ok(rr.rows.every(r => rib.includes((r.num ?? '—') + ' / ' + (r.den ?? '—') + ' = ' + r.fmt)), 'every chip shows numerator / denominator = value from the same run as the table');
   ok(rq.includes('data-testid="quality-scheme"') && rq.includes('DCMA 14-point · this table') && rq.includes('GAO') && rq.includes('data-testid="quality-run"'), 'scheme selector lists DCMA 14-point and the other presets, with a Run button');
@@ -387,6 +401,7 @@ if (sec('F10 scorecard', 'scorecard')) {
   ok(sc.floatBins.reduce((a, b) => a + b.n, 0) === sc.incN, 'float bins cover every incomplete activity');
   ok(sc.types.reduce((a, t) => a + t.n, 0) === sc.L && sc.cstr.reduce((a, c) => a + c.n, 0) >= s.acts.length - 0, 'link types add up; constraint rows cover the file');
   ok(sc.narrative.lines.every(l => Array.isArray(l.cites)) && sc.narrative.lines.some(l => l.cites.some(c => c.no === 11 && /n\/c/.test(c.text))), 'reading cites its numbers; missing baseline cited as n/c');
+  ok(sc.cards.every(k => /^BP\d/.test(k.gao) && k.gaoTip.length > 0), 'scorecard headline cards carry the GAO-16-89G cross-reference');
   const sc2 = buildScorecard(s, { weights: { 14: 0, 11: 0, 13: 0, 6: 30 } });
   ok(sc2.changed.length === 4 && sc2.weights[6] === 30, 'custom weights recorded against the defaults');
   const h = render('scorecard', ctxOf('scorecard', null));
