@@ -54,10 +54,13 @@ rmSync(tmp, { recursive: true, force: true });
 const ctx = M.makeAnalysisContext({ tab: 'timecost', subState: { timecost: 'crash' }, go: () => {}, v: {}, E: null, project: null, datasetKey: 'construction', an: {}, setAn: () => {}, toast: () => {} });
 let h = '';
 try { h = M.renderToString(M.createElement(M.TC.crash, { ctx })).replace(/<!-- -->/g, ''); } catch (e) { h = 'THROW ' + e.stack; }
-console.log('T-42-02 cut editor on the crash screen');
-ok(h.includes('data-testid="tc-cut-editor"') && h.includes('data-testid="tc-cut-threshold"'), 'the acceleration box has the cut editor and its threshold');
-ok((h.match(/data-testid="tc-cut-row"/g) || []).length === c5.length, `one editor row per candidate (${c5.length})`);
-ok(!h.includes('tc-cut-error'), 'no input errors at first');
+console.log('T-42-02 cut editor on the Candidates screen');
+ok(h.includes('data-testid="tc-accel"') && h.includes('data-testid="tc-accel-open"') && !h.includes('tc-cut-editor'), 'the Crash screen keeps the compact acceleration strip with a link to Candidates');
+let hc = '';
+try { hc = M.renderToString(M.createElement(M.TC.candidates, { ctx })).replace(/<!-- -->/g, ''); } catch (e) { hc = 'THROW ' + e.stack; }
+ok(hc.includes('data-testid="tc-cut-editor"') && hc.includes('data-testid="tc-cut-threshold"') && !hc.includes('tc-accel-open'), 'Candidates has the cut editor and its threshold');
+ok((hc.match(/data-testid="tc-cut-row"/g) || []).length === c5.length, `one editor row per candidate (${c5.length})`);
+ok(!hc.includes('tc-cut-error'), 'no input errors at first');
 
 console.log('T-41-05 empty state, log end and save dialog');
 const ER = M.emptyReason;

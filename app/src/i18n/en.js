@@ -2091,6 +2091,7 @@ export default {
   'shell.sub_risk_weather': 'Weather windows',
   'shell.sub_timecost_crash': 'Crash',
   'shell.sub_timecost_network': 'Network',
+  'shell.sub_timecost_candidates': 'Candidates',
   // timecost
   'timecost.acceleration_crash': 'Acceleration · crash ≤ {ACCEL_PCT}%',
   'timecost.accept_plan': 'Accept as new version',
@@ -2393,6 +2394,7 @@ export default {
   'timecost.accel_no_gain': 'no gain: the cuts miss the driving path',
   'timecost.accel_write': 'Write accelerated schedule (logic kept)',
   'timecost.accel_flag_above': 'Flag remaining duration above (wd)',
+  'timecost.accel_open_candidates': 'Edit candidates ▸',
   'timecost.accel_flag': 'Flag',
   'timecost.accel_flag_review': 'review',
   'timecost.accel_flag_tip': 'Remaining duration above {n} wd: possible placeholder or hold. It is never cut automatically; tick it to include it.',

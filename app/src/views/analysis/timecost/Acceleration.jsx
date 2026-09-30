@@ -30,7 +30,7 @@ function AccelState({ s }) {
   return null;
 }
 
-export default function Acceleration({ ctx, C }) {
+export default function Acceleration({ ctx, C, full }) {
   const { mo, cur } = C;
   const file = useRef(null);
   const [msg, setMsg] = useState('');
@@ -59,7 +59,7 @@ export default function Acceleration({ ctx, C }) {
     if (!a || a.status === 'Complete' || a.kind === 'LOE' || a.kind === 'WBS') return setMsg(tr('timecost.accel_add_unknown', { id }));
     addBack(id); setAddId('');
   };
-  const useLeast = () => {
+  const startLeast = () => {
     const r = leastCostCuts(C.model);
     if (!r) return setMsg(tr('timecost.accel_no_least'));
     const known = new Set(cands.map(c => c.id)), miss = Object.keys(r.cuts).filter(id => !known.has(id));
@@ -67,6 +67,7 @@ export default function Acceleration({ ctx, C }) {
     setPicks(null); setStart({ kind: 'least', cuts: r.cuts }); setMsg('');
   };
   const resetStart = () => { setPicks(null); setStart(null); };
+  useEffect(() => { if (full) startLeast(); }, [cutsKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const rows = accelPlan(mo.project, touched ? ed.cuts : cur.cuts, caps);
   const cuts = planCuts(rows);
   const blocked = !Object.keys(cuts).length || (touched && Object.keys(ed.errors).length > 0) || !thrOk; // bad editor input: nothing to write or accept
@@ -119,10 +120,11 @@ export default function Acceleration({ ctx, C }) {
     setMsg(ctx.proposeEdits && ctx.proposeEdits({ summary, edits, kind: 'set_duration', scenarioName: tr('timecost.accel_plan_name', { rev: mo.rev }) }) ? tr('timecost.accel_proposal_sent') : tr('timecost.accel_proposal_unavailable'));
   };
 
-  return (
-    <div style={{ margin: '6px 14px 10px', padding: '6px 10px', borderRadius: 8, background: '#F3EAD8', fontSize: 10.5, lineHeight: 1.45, color: '#3E4B41' }} data-testid="tc-accel">
+  const header = (
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className="lbl">{tr('timecost.acceleration_crash', { ACCEL_PCT })}</span><div style={{ flexGrow: 1 }} />
         <button className="btn cream sm" type="button" style={{ height: 22 }} disabled={blocked} onClick={() => file.current && file.current.click()} data-testid="tc-accel-write">{tr('timecost.accel_write')}</button></div>
+  );
+  const editor = (
       <div data-testid="tc-cut-editor" style={{ display: 'flex', flexDirection: 'column', gap: 2, margin: '3px 0 5px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
           <span className="lbl">{tr('timecost.accel_flag_above')}</span>
@@ -131,12 +133,12 @@ export default function Acceleration({ ctx, C }) {
           <span className="cap" data-testid="tc-cut-count">{tr('timecost.accel_rows', { n: cands.length })}</span>
           <div style={{ flexGrow: 1 }} />
           <button className="btn ghost sm" type="button" onClick={() => { setPicks(null); setStart({ kind: 'rule' }); }} data-testid="tc-cut-rule">{tr('timecost.accel_start_rule', { pct: ACCEL_PCT })}</button>
-          <button className="btn ghost sm" type="button" onClick={useLeast} data-testid="tc-cut-least">{tr('timecost.accel_start_least')}</button>
+          <button className="btn ghost sm" type="button" onClick={startLeast} data-testid="tc-cut-least">{tr('timecost.accel_start_least')}</button>
           {touched && <button className="btn ghost sm" type="button" onClick={resetStart} data-testid="tc-cut-reset">{tr('timecost.use_crash_cuts')}</button>}
         </div>
         {!thrOk && <div style={{ color: '#B3261E' }}>{tr('timecost.threshold_invalid')}</div>}
         {!cands.length ? <div className="cap" data-testid="tc-cut-none">{tr('timecost.accel_no_rows')}</div> : (
-          <div style={{ maxHeight: 150, overflow: 'auto', border: '1px solid #E0D6C2', borderRadius: 6, background: 'var(--card)' }}>
+          <div style={{ maxHeight: full ? 420 : 150, overflow: 'auto', border: '1px solid #E0D6C2', borderRadius: 6, background: 'var(--card)' }}>
             <div className="mono" style={{ display: 'grid', gridTemplateColumns: CUTROW, gap: 6, padding: '2px 6px', fontSize: 9.5, color: '#8A8264', borderBottom: '1px solid #EAE0CC' }}><span /><span>ID</span><span>{tr('timecost.activity')}</span><span>{tr('timecost.accel_flag')}</span><span>{tr('timecost.rem')}</span><span>{tr('timecost.cut_max', { pct: ACCEL_PCT })}</span><span>{tr('timecost.new_rem')}</span></div>
             {cands.map(c => {
               const pk = eff[c.id] || { on: false, cut: '' }, err = ed.errors[c.id], take = ed.cuts[c.id] || 0;
@@ -170,6 +172,9 @@ export default function Acceleration({ ctx, C }) {
           </div>
         </details>
       </div>
+  );
+  const summary = (
+    <>
       {!rows.length ? <div className="cap">{tr('timecost.apply_crash_steps_or_manual_cuts_to')}</div> : <>
         <div className="mono" data-testid="tc-accel-rows">{rows.map(r => <span key={r.id} style={{ marginRight: 10, color: r.why ? '#B23A20' : undefined }}>{r.id} −{r.take}/{r.cap} wd{r.why ? ' (' + r.why + ')' : ''}</span>)}</div>
         <div className="mono" data-testid="tc-accel-days">{tr('timecost.saves')}{' '}<b>{s.saved} wd</b>{' '}{tr('timecost.variance_to_contract')}{' '}{s.variance == null ? <SetInSetup ctx={ctx} field="contract" label={tr('timecost.contract_date')} /> : sgn(s.variance) + ' wd'}{s.net != null && <>{' '}{tr('timecost.net')}{' '}<b style={{ color: s.net >= 0 ? '#2F6B4F' : '#B45309' }}>{sgn(s.net)} wd</b></>}{' '}<AccelState s={s} /></div>
@@ -189,5 +194,17 @@ export default function Acceleration({ ctx, C }) {
         <span className="lbl">{tr('timecost.accel_log_title')}</span>
         {log.map(r => <div key={r.id} className="mono" style={{ fontSize: 9.5 }}>{r.id} {r.oldRem} → {r.newRem} wd · {r.measure || tr('timecost.accel_measure_default')} · {r.cost == null ? tr('timecost.accel_not_priced') : k(r.cost)}</div>)}
       </div>}
+    </>
+  );
+  if (full) return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 420px', gap: 10, padding: '10px 14px 12px', alignItems: 'start' }} data-testid="tc-accel">
+      <div className="panel" style={{ padding: '8px 12px', fontSize: 10.5, lineHeight: 1.45, color: '#3E4B41' }}>{header}{editor}</div>
+      <div className="panel" style={{ padding: '8px 12px', fontSize: 10.5, lineHeight: 1.45, color: '#3E4B41' }}>{summary}</div>
+    </div>);
+  return (
+    <div style={{ margin: '6px 14px 10px', padding: '6px 10px', borderRadius: 8, background: '#F3EAD8', fontSize: 10.5, lineHeight: 1.45, color: '#3E4B41' }} data-testid="tc-accel">
+      {header}
+      {summary}
+      <button className="btn ghost sm" type="button" onClick={() => ctx.go('timecost', 'candidates')} data-testid="tc-accel-open">{tr('timecost.accel_open_candidates')}</button>
     </div>);
 }
