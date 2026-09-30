@@ -1,8 +1,10 @@
 // Project audit log (T-12-05): every accepted agent proposal with user, time, proposal text and the
 // before/after values, read from the append-only log in projects/auditLog.js. Read-only: no edit or delete.
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { createAuditLog, auditCsv } from '../projects/auditLog.js';
 import { policyOf, isPast } from '../analysis/retention.js';
+import { syncRetention } from '../analysis/retentionSync.js';
+import { OFFLINE_BUILD } from '../analysis/context.js';
 import { tr } from '../i18n/index.js';
 
 const mono = "'JetBrains Mono', ui-monospace, monospace";
@@ -11,6 +13,9 @@ const th = { textAlign: 'left', fontFamily: mono, fontSize: 9.5, letterSpacing: 
 const td = { padding: '6px 8px', borderBottom: '1px solid #F0E8D8', verticalAlign: 'top', fontSize: 12, color: '#16261F' };
 
 export default function AuditLogView({ project, onClose, log }) {
+  const [, setTick] = useState(0);
+  useEffect(() => { if (typeof localStorage !== 'undefined') syncRetention(localStorage, { embed: OFFLINE_BUILD }).then(r => r === 'pulled' && setTick(t => t + 1)); }, []);
+  const st = (log || createAuditLog()).status();
   const rows = (log || createAuditLog()).list(project).slice().reverse();
   const pol = policyOf(project || null), now = Date.now();
   const polText = pol.forever ? tr('retention.kept_forever') : tr('retention.n_years', { n: pol.years });
@@ -26,6 +31,7 @@ export default function AuditLogView({ project, onClose, log }) {
         <span style={{ fontSize: 15, fontWeight: 700, color: '#16261F' }}>{tr('audit.title')}</span>
         <span style={{ fontSize: 11, color: '#5C6B60' }}>{tr('audit.subtitle', { project: project || '—' })}</span>
         <span data-testid="audit-retention" style={{ fontSize: 11, color: '#5C6B60' }}>{tr('retention.policy_line', { policy: polText })}</span>
+        {st.near || st.failed ? <span data-testid="audit-storage" style={{ fontSize: 11, color: '#9A6C12' }}>{tr(st.failed ? 'retention.storage_failed' : 'retention.storage_near', { n: (st.bytes / 1e6).toFixed(1) })}</span> : null}
         <div style={{ flex: 1 }} />
         <button type="button" style={btn} onClick={download} disabled={!rows.length} data-testid="audit-csv">{tr('audit.download_csv')}</button>
         <button type="button" style={btn} onClick={onClose} data-testid="audit-close">{tr('audit.close')}</button>

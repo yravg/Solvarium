@@ -1,24 +1,30 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Tag } from '../reports/bits.jsx';
 import { fmtDmy } from '../../../analysis/reports/plan.js';
 import { DEFAULT_YEARS, MAX_YEARS, policyOf, setPolicy, retentionSummary } from '../../../analysis/retention.js';
+import { syncRetention } from '../../../analysis/retentionSync.js';
+import { OFFLINE_BUILD } from '../../../analysis/context.js';
 import { createAuditLog } from '../../../projects/auditLog.js';
 import { canManage, getRole } from '../../../projects/role.js';
 import { tr } from '../../../i18n/index.js';
 
 // Settings · Data retention & audit (AuditRetention.dc.html, F46). Sets the period, shows what it flags; deletes nothing.
 export default function Retention({ ctx, rows = [] }) {
-  const project = ctx.meta && ctx.meta.name;
+  const project = ctx.v && ctx.v.agProjectCode; // the code audit rows carry; the override is keyed by it
   const [scope, setScope] = useState(null); // null = workspace
   const [tick, setTick] = useState(0);
   const [draft, setDraft] = useState(() => policyOf(null));
   const role = getRole(), can = canManage(role);
+  const local = () => (typeof localStorage !== 'undefined' ? localStorage : null);
+  const sync = () => syncRetention(local(), { embed: OFFLINE_BUILD }).then(r => { if (r === 'pulled') { setDraft(policyOf(scope)); setTick(t => t + 1); } });
+  useEffect(() => { if (local()) sync(); }, []);
   const pick = (s) => { setScope(s); setDraft(policyOf(s)); };
   const save = () => {
     const r = setPolicy(draft, { scope, role, user: role });
     if (!r.ok) return ctx.toast(tr(r.code === 'role' ? 'retention.owner_only' : 'retention.bad_years', { max: MAX_YEARS }));
-    setDraft(r.policy); setTick(tick + 1); ctx.toast(tr('retention.saved'));
+    setDraft(r.policy); setTick(tick + 1); ctx.toast(tr('retention.saved')); sync();
   };
+  const st = createAuditLog().status();
   const S = retentionSummary([...createAuditLog().list(), ...rows], (r) => policyOf(r.project || null));
   const saved = policyOf(scope);
   const dirty = draft.forever !== saved.forever || draft.years !== saved.years;
@@ -52,6 +58,7 @@ export default function Retention({ ctx, rows = [] }) {
           <input data-testid="retention-never-purge" type="checkbox" checked disabled readOnly />{tr('retention.never_purge')}<Tag kind="ok">{tr('retention.locked')}</Tag></label>
         <span className="cap">{tr('retention.never_purge_note')}</span>
       </div>
+      {st.near || st.failed ? <div className="card" data-testid="retention-storage" style={{ ...box, margin: '0 12px', background: '#FBF3E0', borderColor: '#E0D6C2' }}><span className="cap">{tr(st.failed ? 'retention.storage_failed' : 'retention.storage_near', { n: (st.bytes / 1e6).toFixed(1) })}</span></div> : null}
       <div style={{ ...box, display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }} data-testid="retention-kpis">
         <div className="kpi" style={{ minWidth: 0 }}><span className="lbl">{tr('retention.entries')}</span><span className="v" style={{ fontSize: 17 }}>{S.entries}</span></div>
         <div className="kpi" style={{ minWidth: 0 }}><span className="lbl">{tr('retention.oldest')}</span><span className="v" style={{ fontSize: 17 }}>{S.oldest == null ? '—' : fmtDmy(S.oldest)}</span></div>
