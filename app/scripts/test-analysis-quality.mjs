@@ -659,13 +659,6 @@ if (sec('F33 benchmark', 'benchmark')) {
     const rt = retag(L, 'x1', { sector: '', contractor: 'Specialist' });
     ok(rt[0].sector === null && rt[0].contractor === 'Specialist' && rt[1] === L[1] && L[0].sector === 'Civils', 'T-55-02: tag editor retags one entry, others untouched');
   }
-  const h = render('benchmark', ctxOf('benchmark', null));
-  ok(h.includes('data-testid="bench-import"') && h.includes('data-testid="benchmark-screen"') && h.includes('3 of 9 in bottom quartile') && h.includes('1.2 · 2.8 · 5.1 %') && h.includes('Demo · Warehouse A') && h.includes('14 of 22'), 'demo renders the artboard values');
-  const rr = render('benchmark', ctxOf('benchmark', buildConstruction()));
-  ok(rr.includes('The library is empty') && rr.includes('0 of 0') && (rr.match(/data-testid="bench-[a-z]+"/g) || []).length >= 9, 'real project with an empty library: positions shown, seed offered');
-}
-
-if (sec('shipped datasets (Riverside Depot, j301_1, j1201_1, j12051_2)', 'guards', 'metrics')) {
   {
     const { openOrgLibrary } = await import('../src/analysis/quality/benchmarkSync.js');
     const calls = [], org = { data: null };
@@ -684,6 +677,13 @@ if (sec('shipped datasets (Riverside Depot, j301_1, j1201_1, j12051_2)', 'guards
     ok(await openOrgLibrary(local, { fetchImpl: async u => { if (u === '/api/auth/me') return jr(200, { user: {}, orgs: [{ id: 8 }] }); throw new Error('offline'); } }) === null
       && !(await (await openOrgLibrary(local, { fetchImpl: async (u, i = {}) => (u === '/api/auth/me' ? jr(200, { user: {}, orgs: [{ id: 8 }] }) : i.method === 'PUT' ? jr(403, {}) : jr(404, {})) })).push([e])), 'benchmark sync: an API failure falls back to the browser; a refused write reports false');
   }
+  const h = render('benchmark', ctxOf('benchmark', null));
+  ok(h.includes('data-testid="bench-import"') && h.includes('data-testid="benchmark-screen"') && h.includes('3 of 9 in bottom quartile') && h.includes('1.2 · 2.8 · 5.1 %') && h.includes('Demo · Warehouse A') && h.includes('14 of 22'), 'demo renders the artboard values');
+  const rr = render('benchmark', ctxOf('benchmark', buildConstruction()));
+  ok(rr.includes('The library is empty') && rr.includes('0 of 0') && (rr.match(/data-testid="bench-[a-z]+"/g) || []).length >= 9, 'real project with an empty library: positions shown, seed offered');
+}
+
+if (sec('shipped datasets (Riverside Depot, j301_1, j1201_1, j12051_2)', 'guards', 'metrics')) {
   const sm = readFileSync(join(here, '../public/uploads/j12051_2.sm'), 'utf8');
   const ds = { 'Riverside Depot': buildConstruction(), j301_1: E.buildJ30(), j1201_1: E.buildJ120(), j12051_2: E.buildFromSMText(sm, 'j12051_2.sm') };
   for (const [k, p] of Object.entries(ds)) {
