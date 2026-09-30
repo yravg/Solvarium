@@ -83,7 +83,23 @@ export default function Header({ v, pv }) {
               </div>
             ) : null}
           </div>
-          {v.parityBadge ? <ParityBadge {...v.parityBadge} testid="header-parity" /> : null}
+          {v.parityBadge ? (
+            <div style={{ position: 'relative' }}>
+              <ParityBadge parity={v.parityBadge.parity} applicable={v.parityBadge.applicable} label={v.parityBadge.headLabel} onClick={v.parityBadge.why ? v.parityBadge.onWhy : v.parityBadge.onClick} testid="header-parity" />
+              {v.parityBadge.why && v.parityBadge.whyOpen ? (
+                <div className="export-menu left" data-testid="parity-why" style={{ width: 360 }}>
+                  <div className="menu-hd">{tr('nav.parity_why_title')}</div>
+                  {v.parityBadge.why.lines.map((l, i) => <div key={i} style={{ fontSize: 11.5, padding: '4px 10px' }}>{l}</div>)}
+                  {v.parityBadge.why.acts.length ? <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--ink-muted)', padding: '4px 10px', maxHeight: 180, overflow: 'auto' }} data-testid="parity-why-acts">
+                    {v.parityBadge.why.acts.slice(0, 30).map(a => <div key={a.code}>{a.code} · {a.name}</div>)}
+                    {v.parityBadge.why.acts.length > 30 ? <div>{tr('nav.parity_why_more', { n: v.parityBadge.why.acts.length - 30 })}</div> : null}
+                  </div> : null}
+                  <button type="button" className="export-item" onClick={v.parityBadge.onClick} data-testid="parity-why-open">{tr('nav.parity_why_open')}</button>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+          {v.unitsSwitch ? <div className="seg" title={tr('nav.units_switch_title')} data-testid="units-switch">{v.unitsSwitch.map(u => <button key={u.key} type="button" onClick={u.onClick} className={'pill' + (u.on ? ' on' : '')} data-testid={'units-' + u.key}>{u.label}</button>)}</div> : null}
           <input type="file" accept=".sm,.SM,.txt,.xer,.XER,.xml,.XML,.json,.xlsx,.xlsm" ref={v.smFileRef} onChange={v.onImportFile} style={{ display: 'none' }} data-testid="import-input" />
           {v.importError ? <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#F0A48E', maxWidth: 230, lineHeight: 1.35 }}>{v.importError}</div> : null}
           <div className="spacer" />

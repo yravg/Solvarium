@@ -1,6 +1,8 @@
 // Search settings (the Tweaks panel) and the P6 / source-tool parity badge and values. Mixed into App (T-08-01).
 import { S } from './shared.js';
-import { analysisDates } from '../analysis/parity/api.js';
+import { analysisDates, parityFor } from '../analysis/parity/api.js';
+import { DEFAULT_UNITS, DISPLAYS, fmtDate as fmtMoment, fmtWork } from '../analysis/parity/units.js';
+import { tr } from '../i18n/index.js';
 import { fmtDayP6 } from '../util/shell.js';
 
 export const settingsActions = {
@@ -41,8 +43,33 @@ export const settingsActions = {
     const row = open && (st.projRows || []).find(r => r.id === open.id);
     const cut = row && (row.cutoffs || []).find(x => x.id === open.cutoffId);
     let parity = (cut && cut.parity) || null;
-    if (!parity && custom && c.xer) { try { parity = analysisDates({ project: this.project, source: { xer: c.xer }, startDate: st.startDate, an: st.an }).parity; } catch { parity = null; } }
-    return { parity, applicable: !!parity, onClick: () => this.setState(s => ({ tab: 'assurance', menu: null, tour: -1, sub: { ...s.sub, assurance: 'parity' } })) };
+    const mv = custom && c.xer ? this.minuteView() : null;
+    if (!parity && mv) parity = mv.a.parity;
+    const go = () => this.setState(s => ({ tab: 'assurance', menu: null, tour: -1, sub: { ...s.sub, assurance: 'parity' } }));
+    // T-18-12: the header names what drives the dates; a click on "Parity not passed" lists why and which activities
+    const passed = !!parity && parity.state === 'passed';
+    return { parity, applicable: !!parity, onClick: go, headLabel: parity ? tr(passed ? 'nav.parity_p6_passed' : 'nav.parity_not_passed') : null,
+      why: parity && !passed ? parityWhy(parity, custom ? c.xer : null, mv ? mv.a.unit : 60000) : null,
+      whyOpen: st.menu === 'parity', onWhy: () => this.setState(s => ({ menu: s.menu === 'parity' ? null : 'parity', exportOpen: false, twOpen: false })) };
+  },
+  // T-18-12: minute-resolution CPM of the open P6 file (analysis/parity), formatted in the header's display unit.
+  // passed = parity passed, so these dates drive the Gantt, KPIs and analysis; otherwise the day grid stays.
+  minuteView() {
+    const st = this.state, c = this._custom, p = this.project;
+    if (!c || !c.xer || !p || p.key !== 'custom') return null;
+    let a; try { a = analysisDates({ project: p, source: { xer: c.xer }, startDate: st.startDate, an: st.an }); } catch { return null; }
+    const disp = ((st.an || {}).parity || {}).display || DEFAULT_UNITS.display;
+    return { a, disp, passed: a.parity.state === 'passed' && a.rows.length > 0,
+      date: (t) => fmtMoment(t, disp, { year4: true }),
+      work: (units, r) => { const w = fmtWork(units, a.unit, a.net.cals[r.cal].unitsPerDay(), disp); return disp === 'd' && w !== '—' ? w + 'd' : w; } };
+  },
+  // Header units switch (Days · hh:mm · hh:mm:ss): display only, never recalculates. Shown while a P6 file is open.
+  unitsSwitchVals() {
+    const c = this._custom;
+    if (!c || !c.xer || !this.project || this.project.key !== 'custom') return null;
+    const cur = ((this.state.an || {}).parity || {}).display || DEFAULT_UNITS.display;
+    return DISPLAYS.map(d => ({ key: d, label: d === 'd' ? tr('parity.days') : d.replace('h', 'hh'), on: d === cur,
+      onClick: () => this.setState(s => ({ an: { ...s.an, parity: { ...(s.an.parity || {}), display: d } } })) }));
   },
   // ---------- source-tool parity (imported P6 / Spider / Excel dates vs our CPM) ----------
   parityVals() {
@@ -90,3 +117,20 @@ export const settingsActions = {
     return val;
   },
 };
+
+const FIELD_KEY = { ES: 'nav.parity_f_start', EF: 'nav.parity_f_finish', LS: 'nav.parity_f_late_start', LF: 'nav.parity_f_late_finish', TF: 'nav.parity_f_float' };
+// T-18-12: why parity did not pass. { lines: ["Finish differs from P6 by 2 h on 3 activities", …], acts: [{ code, name }] }.
+// A failed live check groups its mismatches per field (largest difference in hours); any other state gives its reason.
+export function parityWhy(parity, xer, unit = 60000) {
+  const p = xer ? parityFor(xer, unit) : null;
+  const mism = (p && p.cmp && p.cmp.mismatches) || [];
+  if (!mism.length) return { lines: [parity.reason || tr('nav.parity_failed', { n: parity.mismatches ?? '?' })], acts: [] };
+  const hr = unit / 3600000, by = new Map(), acts = new Map();
+  for (const m of mism) {
+    const g = by.get(m.field) || { h: 0, codes: new Set() };
+    g.h = Math.max(g.h, Math.abs(m.deltaUnits) * hr); g.codes.add(m.code); by.set(m.field, g);
+    acts.set(m.code, m.name);
+  }
+  const lines = [...by].map(([f, g]) => tr('nav.parity_why', { field: tr(FIELD_KEY[f] || 'nav.parity_f_finish'), h: Math.round(g.h * 100) / 100, n: g.codes.size }));
+  return { lines, acts: [...acts].map(([code, name]) => ({ code, name })) };
+}
