@@ -1,3 +1,4 @@
+import { fmtDate as fmtMoment } from '../../../analysis/parity/units.js';
 import React from 'react';
 import { RiskStyle, RunBar, RunStamp, isStale, storedRun, riskState, currentResult, unmodelledCount, fmtFinish, dayIndex, pctS, download, downloadPng } from './common.jsx';
 import { percentiles, probBy, detRank, histogram, ssiTornado, crucialityTornado, costTornado, pathTable, mergeBias, PLEVELS, wdAt, confidenceResults, confidenceMd } from '../../../analysis/risk/sensitivity.js';
@@ -18,6 +19,15 @@ export const riskCaption = ctx => <span className="mono" style={{ fontSize: 10.5
 
 function Unit({ ctx, st }) {
   return <div className="seg cream" style={{ padding: 2 }}>{['d', 'h:mm', 'h:mm:ss'].map(u => <button key={u} type="button" style={{ height: 20 }} className={st.unit === u ? 'on' : ''} onClick={() => ctx.setAn('risk', { unit: u })}>{u}</button>)}</div>;
+}
+
+// T-45-07: the project finish from the hour-resolution CPM each iteration re-ran on native calendars.
+function HourRow({ res }) {
+  const s = res.hours.finish.filter(Number.isFinite).sort((a, b) => a - b);
+  if (!s.length) return null;
+  const q = p => fmtMoment(s[Math.min(s.length - 1, Math.floor(p * (s.length - 1)))], 'h:mm', { year4: true });
+  return <div className="mono" style={{ padding: '4px 14px', fontSize: 10, color: '#3E4B41', borderTop: '1px dashed #E0D6C2' }} data-testid="risk-hours">
+    {tr('risk.hour_cpm_row', { p10: q(0.1), p50: q(0.5), p90: q(0.9), det: fmtMoment(res.hours.det, 'h:mm', { year4: true }) })}</div>;
 }
 
 function Confidence({ ctx, st, res }) {
@@ -48,6 +58,7 @@ function Confidence({ ctx, st, res }) {
           <span style={hi || bold ? {} : { color: '#8A8264' }}>{r[0]}</span>{r.slice(1).map((x, i) => <span key={i}>{x}</span>)}</div>;
       })}
       <div className="tr mono" style={{ ...G, color: '#8A8264', borderTop: '1px solid #E0D6C2' }}><span>CPM</span>{cpm.map((x, i) => <span key={i}>{x}</span>)}</div>
+      {res && res.hours ? <HourRow res={res} /> : null}
       <div className="tr mono" style={{ ...G, color: '#B23A20' }}><span>{tr('risk.contract')}</span>{contract.map((x, i) => <span key={i}>{x}</span>)}</div>
       <div style={{ padding: '5px 14px 3px 14px', display: 'flex', alignItems: 'center', gap: 8 }}><span className="lbl">{tr('risk.p_meet_date')}</span><div style={{ flexGrow: 1 }} /><span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }}>{note || tr('risk.dates_from_contract_eot_register_eot_4')}</span></div>
       <div style={{ padding: '2px 14px 6px 14px', display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 10 }}>
