@@ -9,6 +9,8 @@ import { loopBlock, runGuards, logicIntegrityMd } from '../quality/integrity.js'
 import { sourceHtml, sourceRows } from './manifest.js';
 import { costSummary, jcl } from '../risk/jcl.js';
 import { DEMO_TAG } from './demoInputs.js';
+import { HALFSTEP, TIA_ROWS, WINDOWS } from '../forensics/demo.js';
+import { DEMO_RUN, DEMO_CONF, DEMO_SSI, DEMO_ACT_MAP } from '../risk/demo.js';
 
 export const VERSION = 'SchedMate 1.1.0'; // keep equal to package.json "version" (test-analysis-reports checks it)
 export const PACKS = [
@@ -259,7 +261,8 @@ export const dcmaIds = (F) => [...new Set(F.findings.filter(f => f.status !== 'p
 // Forensic package: diff of the open revision against the previous one (MIP 3.3) with the slip attribution, plus the
 // newest saved half-step (MIP 3.4) and TIA (MIP 3.6/3.7) runs. null without a previous revision (nothing to compare).
 // saved: { halfStep (halfstep-analysis record) | null, tia (tia-analysis record) | null }
-export function forensicHtml(project, meta, F, st, { halfStep = null, tia = null, block = null } = {}) {
+// windows: [{ label, pair, dF }] consecutive update windows (Forensics › Windows), oldest first, or null.
+export function forensicHtml(project, meta, F, st, { halfStep = null, tia = null, windows = null, block = null } = {}) {
   if (!F.attr) return null;
   const moved = project.activities.map(a => ({ a, d: F.slipOf(a.id) })).filter(x => x.d).sort((x, y) => y.d - x.d);
   const sg = (v) => (v == null ? '—' : (v > 0 ? '+' : '') + v);
@@ -273,10 +276,30 @@ export function forensicHtml(project, meta, F, st, { halfStep = null, tia = null
   body += '<h2>Time impact analysis · MIP 3.6/3.7</h2>' + (tia
     ? `<p>${esc(tia.name)}: ${tia.events.length} event(s), ${sg(tia.total)} wd to completion (${esc(tia.mode)}).</p>` + table(tia.rows[0].map(esc), tia.rows.slice(1).map(r => r.map(esc)))
     : '<p>No time impact analysis is saved for this version.</p>');
-  body += '<h2>Update windows</h2><p>Window analysis is read on the Forensics › Windows page; it is not stored with the version.</p>';
+  body += '<h2>Update windows · MIP 3.4</h2>' + (windows && windows.length
+    ? table(['Window', 'Revisions · data date', 'Finish moved (wd)'], windows.map(w => [esc(w.label), esc(w.pair), sg(w.dF)]))
+    : '<p>Only one update window: the diff above is the whole window analysis.</p>');
   return page('Forensic package', body, st, null, block);
 }
 export const forensicIds = (project, F) => project.activities.filter(a => F.slipOf(a.id)).map(a => a.id);
+
+// T-59-03: the demo's forensic and risk package previews run on fixtures, never on a real project. The previous
+// revision is the construction fixture with MEP second fix (A25) and commissioning (A29) 3 days shorter, so the diff
+// and slip attribution are real engine output; half-step, TIA, windows and the Monte Carlo result are the Riverside
+// fixtures the Forensics and Risk screens show. Every block says it is a demo value.
+export function demoPackInputs(E, project, startDate) {
+  const prev = structuredClone(project);
+  for (const a of prev.activities) if (a.id === 'A25' || a.id === 'A29') a.dur = Math.max(1, a.dur - 3);
+  const F = facts(E, project, startDate, { project: prev, label: 'rev 06' });
+  const at = HALFSTEP.rows.map(r => { const [id, ...n] = r.name.split(' '); return { id, name: n.join(' ') + ' (' + DEMO_TAG + ')', progress: r.progress, revision: r.revision, total: r.total }; });
+  const tia = { name: 'TIA · ' + DEMO_TAG, mode: 'sequential', events: TIA_ROWS, total: TIA_ROWS[TIA_ROWS.length - 1].sum,
+    rows: [['Window', 'Event', 'Title', 'Delay (wd)', 'Cumulative (wd)'], ...TIA_ROWS.map(r => [r.w, r.ev, r.title, String(r.d[r.d.length - 1]), String(r.sum)])] };
+  const p = (lbl) => DEMO_CONF.rows.find(r => r[0] === lbl)[1].split(' ')[0] + '/2024';
+  const sim = { p50: p('P50'), p80: p('P80'), p90: p('P90'), iterations: DEMO_RUN.iterations, seed: DEMO_RUN.seed, cost: null, costRisk: null,
+    crit: DEMO_SSI.map(([name, , v]) => [DEMO_ACT_MAP[name.split(' ')[0]], v]).filter(([id], i, xs) => id && xs.findIndex(x => x[0] === id) === i), stamp: { mode: 'pre', rev: 'rev 07 · ' + DEMO_TAG } };
+  return { F: F.ok ? F : null, halfStep: { rows: at, baseline: { label: HALFSTEP.A }, current: { label: HALFSTEP.B }, at: HALFSTEP.w + ' · ' + DEMO_TAG }, tia,
+    windows: WINDOWS.map(w => ({ label: w.label, pair: w.pair, dF: w.dF })), sim };
+}
 
 // Chart → SVG: serialise the first <svg> in a DOM node.
 export function svgOf(node) {
@@ -327,6 +350,6 @@ export function buildReport(key, x) {
   if (key === 'workbook') return { report: key, ok: true, name: x.base + '-workbook.xlsx', type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', data: workbook(x.project, x.F, x.st, x.block(x.project.activities.map(a => a.id))) };
   if (key === 'dcma') return html(dcmaHtml(x.project, x.F, x.st, x.block(dcmaIds(x.F))), '-dcma.html');
   if (key === 'risk') return x.sim ? html(riskHtml(x.project, x.meta, x.sim, x.st, x.block(x.sim.crit.map(c => c[0]))), '-risk.html') : fail('needs-sim');
-  if (key === 'forensic') return x.F.attr ? html(forensicHtml(x.project, x.meta, x.F, x.st, { halfStep: x.halfStep, tia: x.tia, block: x.block(forensicIds(x.project, x.F)) }), '-forensic.html') : fail('needs-prev');
+  if (key === 'forensic') return x.F.attr ? html(forensicHtml(x.project, x.meta, x.F, x.st, { halfStep: x.halfStep, tia: x.tia, windows: x.windows, block: x.block(forensicIds(x.project, x.F)) }), '-forensic.html') : fail('needs-prev');
   return { report: key, ok: false, code: 'unknown', error: 'Unknown report ' + key };
 }

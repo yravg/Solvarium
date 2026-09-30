@@ -3,7 +3,7 @@ import { sourceBlock, checkSource, sourceRows, sourceHtml, sourceMd, manifest, r
 
 import * as E from '../src/engine/engine.js';
 import { unzipSync, strFromU8 } from 'fflate';
-import { facts, traced, narrative, stamp, execHtml, riskHtml, dcmaHtml, dcmaIds, forensicHtml, forensicIds, simFacts, buildReport } from '../src/analysis/reports/pack.js';
+import { facts, traced, narrative, stamp, execHtml, riskHtml, dcmaHtml, dcmaIds, forensicHtml, forensicIds, simFacts, buildReport, demoPackInputs } from '../src/analysis/reports/pack.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -80,6 +80,14 @@ console.log('T-59-02 print previews on fixture results');
   ok(dc.ok && dc.name === 'demo-dcma.html' && F.findings.every(f => dc.data.includes(f.status.toUpperCase())) && /@page\{size:A4/.test(dc.data), 'DCMA preview HTML: every check with its status, print-ready');
   ok(buildReport('risk', x).code === 'needs-sim' && buildReport('forensic', x).code === 'needs-prev' && buildReport('exec', { ...x, F: null }).code === 'unsolved', 'missing inputs → coded reason, no file');
   ok(buildReport('workbook', x).ok && buildReport('workbook', x).data instanceof Uint8Array, 'workbook builds as bytes (no preview)');
+  // T-59-03: the demo previews the forensic and risk packages from fixture diff, windows, half-step, TIA and Monte Carlo results
+  const X = demoPackInputs(E, project, fm.startDate), xd = { ...x, ...X };
+  const fz = buildReport('forensic', xd), rk = buildReport('risk', xd);
+  const plain = (h) => h.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  ok(fz.ok && fz.name === 'demo-forensic.html' && /Diff · MIP 3\.3 · rev 06 → rev 07/.test(fz.data) && X.F.slipWd > 0 && /M060 Handover \(demo value\)/.test(plain(fz.data)) && /EV-04 Roof plant platform/.test(plain(fz.data)) && /W6 rev 06 → 07 · 15\/10 \+5/.test(plain(fz.data)), 'demo forensic preview: engine diff (+' + X.F.slipWd + ' wd), fixture half-step, TIA and update windows');
+  ok(rk.ok && rk.name === 'demo-risk.html' && /12\/12\/2024/.test(rk.data) && /5000/.test(rk.data) && new Set(X.sim.crit.map(c => c[0])).size === X.sim.crit.length && X.sim.crit.every(([id]) => project.activities.some(a => a.id === id)), 'demo risk preview: fixture P50/P80/P90, run and criticality on fixture activities');
+  const wz = forensicHtml(project, fm, X.F, st, { windows: [{ label: 'W1', pair: 'Update 1 → Update 2 · 2024-08-01', dF: 2 }] });
+  ok(/<td>W1<\/td><td>Update 1 → Update 2 · 2024-08-01<\/td><td>\+2<\/td>/.test(wz) && /Only one update window/.test(forensicHtml(project, fm, X.F, st)), 'forensic package lists the update windows it is given, else says there is only one');
   ok(JSON.stringify(project) === before, 'previews leave the fixture unchanged');
 
   console.log('T-59-08 Build pack .zip');
