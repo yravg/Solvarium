@@ -19,6 +19,7 @@
     "test:history": "node scripts/test-history.mjs",
     "test:halfstep": "node scripts/test-halfstep.mjs",
     "test:tia": "node scripts/test-tia.mjs",
+    "test:logic-gen": "node scripts/test-logic-gen.mjs",
     "test:network": "node scripts/test-network.mjs",
     "test:revision-diff": "node scripts/test-revision-diff.mjs",
     "test:spider": "node scripts/test-spider.mjs",
