@@ -289,10 +289,10 @@ export default function Benchmark({ ctx, compact }) {
                 </div>
               );
               return (
-                <div key={e.id} style={{ display: 'grid', gridTemplateColumns: LCOLS, gap: 8, alignItems: 'center', height: 30, borderBottom: '1px solid #F0E8D8', fontSize: 12, ...(on ? {} : { color: '#8A8264' }) }} data-testid="bench-entry">
+                <div key={e.id} style={{ display: 'grid', gridTemplateColumns: LCOLS, gap: 8, alignItems: 'center', minHeight: 30, padding: '2px 0', borderBottom: '1px solid #F0E8D8', fontSize: 12, ...(on ? {} : { color: '#8A8264' }) }} data-testid="bench-entry">
                   <span style={{ width: 8, height: 8, borderRadius: '50%', background: on ? '#2F6B4F' : '#D8CFBC' }} />
-                  <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}><b>{e.label}</b> <span className="mono" style={{ fontSize: 10, color: '#8A8264' }}>{e.rev} · {on ? 'added ' + dmy(e.added) : tr('quality.not_in_set')}</span></span>
-                  <span className="mono" role="button" tabIndex={0} title={tr('quality.bench_edit_tags')} data-testid="bench-tags" style={{ fontSize: 10.5, color: '#5C6B60', cursor: 'pointer', textDecoration: 'underline dotted' }} onClick={() => (demo ? ctx.toast(tr('quality.demo_library_remove_entries_from_your')) : setTagging(e.id))}>{tagTxt(e)}</span>
+                  <span style={{ lineHeight: 1.25 }}><b>{e.label}</b> <span className="mono" style={{ fontSize: 10, color: '#8A8264' }}>{e.rev} · {on ? 'added ' + dmy(e.added) : tr('quality.not_in_set')}</span></span>
+                  <span className="mono" role="button" tabIndex={0} title={tr('quality.bench_edit_tags')} data-testid="bench-tags" style={{ fontSize: 10.5, color: '#5C6B60', cursor: 'pointer', textDecoration: 'underline dotted', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} onClick={() => (demo ? ctx.toast(tr('quality.demo_library_remove_entries_from_your')) : setTagging(e.id))}>{tagTxt(e)}</span>
                   <span className="mono" style={{ fontSize: 11 }}>{e.values.score == null ? '—' : Math.round(e.values.score)}</span>
                   <button className="btn ghost sm" type="button" title={tr('quality.remove_from_the_library')} style={{ padding: '0 5px' }} onClick={() => (demo ? remove(e.id) : setDelId(e.id))}>×</button>
                 </div>
