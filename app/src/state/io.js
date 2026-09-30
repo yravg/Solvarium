@@ -1,6 +1,6 @@
 // Import (.sm / .xer / P6 and MS Project XML / Spider / Excel) and every export of the open schedule. Mixed into App (T-08-01).
 import { decodeXERBytes, writeBackXER, writeXER, xerToProject } from '../io/xer.js';
-import { exportVersionXER, roundTripCheck } from '../io/xerExport.js';
+import { exportVersionXER, exportVersionP6XML, roundTripCheck } from '../io/xerExport.js';
 import * as fflate from 'fflate';
 import { importWithTemplates } from '../io/xlsxTemplates.js';
 import { activeProvider, providerReady } from '../agent/models.js';
@@ -224,16 +224,18 @@ export const ioActions = {
     if (!p || !this.projApi) { this.onExportXER(); return; }
     const versions = [...p.cutoffs].sort((x, y) => (x.cutoff_date < y.cutoff_date ? -1 : 1)).map(c => ({ id: c.id, label: c.label, dataDate: c.cutoff_date }));
     const sel = typeof cid === 'number' ? cid : a && a.project.id === p.id ? a.cutoff.id : versions[versions.length - 1].id;
-    this.setState({ xerDlg: { versions, selected: sel, report: null }, exportOpen: false });
+    this.setState({ xerDlg: { versions, selected: sel, format: 'xer', report: null }, exportOpen: false });
     this.xerSelect(sel);
   },
-  xerSelect(cid) {
-    this.setState(s => (s.xerDlg ? { xerDlg: { ...s.xerDlg, selected: cid, report: null, check: null } } : null));
-    exportVersionXER(this.E, this.projApi, cid)
-      .then(report => this.setState(s => (s.xerDlg && s.xerDlg.selected === cid ? { xerDlg: { ...s.xerDlg, report } } : null)))
+  xerSelect(cid, format) {
+    const fmt = format || (this.state.xerDlg && this.state.xerDlg.format) || 'xer';
+    this.setState(s => (s.xerDlg ? { xerDlg: { ...s.xerDlg, selected: cid, format: fmt, report: null, check: null } } : null));
+    (fmt === 'xml' ? exportVersionP6XML : exportVersionXER)(this.E, this.projApi, cid)
+      .then(report => this.setState(s => (s.xerDlg && s.xerDlg.selected === cid && s.xerDlg.format === fmt ? { xerDlg: { ...s.xerDlg, report } } : null)))
       .catch(e => { this.setState({ xerDlg: null }); this.toastUndo('Export to P6: ' + e.message); });
   },
   // Round trip: re-import the exported text through the XER importer and diff it against the stored version.
+  xerFormat(format) { this.xerSelect(this.state.xerDlg.selected, format); },
   xerRoundTrip() {
     const r = this.state.xerDlg && this.state.xerDlg.report;
     if (r && r.text) this.setState(s => ({ xerDlg: { ...s.xerDlg, check: roundTripCheck(r.project, r.text) } }));
@@ -241,7 +243,7 @@ export const ioActions = {
   xerDownload() {
     const r = this.state.xerDlg && this.state.xerDlg.report;
     if (!r || !r.text) return;
-    this.downloadText(r.name, r.text, 'application/octet-stream');
+    this.downloadText(r.name, r.text, r.name.endsWith('.xml') ? 'application/xml' : 'application/octet-stream');
     this.setState({ xerDlg: null });
   },
   onExportSpiderJSON() {
