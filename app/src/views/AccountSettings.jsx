@@ -1,8 +1,10 @@
 // Account section of the Settings panel (T-12-06): download all of an organisation's data as a ZIP, and, for
-// owners, delete a member's account. It talks to the SchedMate API (server/account.mjs). With no API or no
+// owners, delete a member's account. The Members panel (T-12-04) lists each organisation's members; owners
+// change roles and invite people. It talks to the SchedMate API (server/account.mjs). With no API or no
 // session (the single-file build, the dev server, signed out) it says so and shows nothing else.
 import React, { useEffect, useState } from 'react';
 import { tr } from '../i18n/index.js';
+import { ROLES, setRole, roleFromMe } from '../projects/role.js';
 
 const getJson = async (url, opts) => {
   const r = await fetch(url, { credentials: 'same-origin', ...opts });
@@ -20,7 +22,7 @@ export default function AccountSettings() {
 
   useEffect(() => {
     let live = true;
-    getJson('/api/auth/me').then(d => { if (!live) return; setMe(d); d.orgs.filter(o => o.role === 'owner').forEach(loadMembers); }).catch(() => live && setMe(null));
+    getJson('/api/auth/me').then(d => { if (!live) return; setMe(d); setRole(roleFromMe(d)); d.orgs.forEach(loadMembers); }).catch(() => live && setMe(null));
     return () => { live = false; };
   }, []);
 
@@ -42,6 +44,18 @@ export default function AccountSettings() {
     catch (e) { setMsg(e.message); }
   };
 
+  const changeRole = async (org, m, role) => {
+    try { await getJson(`/api/orgs/${org.id}/members/${m.id}`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ role }) }); setMsg(tr('members.role_changed', { email: m.email, role: tr('members.role_' + role) })); }
+    catch (e) { setMsg(e.message); }
+    loadMembers(org);
+  };
+  const invite = async (org, form) => {
+    const email = form.email.value.trim(), role = form.role.value;
+    try { await getJson(`/api/orgs/${org.id}/invites`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, role }) }); setMsg(tr('members.invited', { email })); form.reset(); }
+    catch (e) { setMsg(e.message); }
+  };
+  const roleOpts = ROLES.map(r => <option key={r} value={r}>{tr('members.role_' + r)}</option>);
+
   return (
     <div data-testid="settings-account" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       <div className="menu-hd">{tr('account.title')}</div>
@@ -50,15 +64,28 @@ export default function AccountSettings() {
           {me.orgs.map(org => (
             <div key={org.id} data-testid={'account-org-' + org.id}>
               <button type="button" className="export-item" data-testid={'account-export-' + org.id} onClick={() => download(org)}>{tr('account.export', { org: org.name })}</button>
-              {org.role === 'owner' ? (members[org.id] || []).filter(m => m.id !== me.user.id).map(m => (
-                <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '2px 10px', fontSize: 11 }}>
-                  <span style={{ flexGrow: 1, overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.email} · {m.role}</span>
-                  <button type="button" className="pill" data-testid={'account-delete-' + m.id} onClick={() => remove(org, m)}>{tr('account.delete')}</button>
+              <div className="menu-hd" data-testid={'members-' + org.id}>{tr('members.title', { org: org.name })}</div>
+              {(members[org.id] || []).map(m => (
+                <div key={m.id} data-testid={'member-' + m.id} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '2px 10px', fontSize: 11 }}>
+                  <span style={{ flexGrow: 1, overflow: 'hidden', textOverflow: 'ellipsis' }} title={m.email}>{m.email}</span>
+                  {org.role === 'owner' && m.id !== me.user.id ? (
+                    <>
+                      <select aria-label={tr('members.role')} data-testid={'member-role-' + m.id} value={m.role} onChange={e => changeRole(org, m, e.target.value)} style={{ fontSize: 10.5 }}>{roleOpts}</select>
+                      <button type="button" className="pill" data-testid={'account-delete-' + m.id} onClick={() => remove(org, m)}>{tr('account.delete')}</button>
+                    </>
+                  ) : <span className="tag">{tr('members.role_' + m.role)}</span>}
                 </div>
-              )) : null}
+              ))}
+              {org.role === 'owner' ? (
+                <form data-testid={'member-invite-' + org.id} onSubmit={e => { e.preventDefault(); invite(org, e.currentTarget); }} style={{ display: 'flex', gap: 4, padding: '4px 10px' }}>
+                  <input name="email" type="email" required placeholder={tr('members.invite_email')} aria-label={tr('members.invite_email')} style={{ flexGrow: 1, minWidth: 0, fontSize: 11 }} />
+                  <select name="role" defaultValue="editor" aria-label={tr('members.role')} style={{ fontSize: 10.5 }}>{roleOpts}</select>
+                  <button type="submit" className="pill">{tr('members.invite')}</button>
+                </form>
+              ) : null}
             </div>
           ))}
-          <div style={note}>{tr('account.delete_note')}</div>
+          <div style={note}>{tr('members.roles_note')} {tr('account.delete_note')}</div>
         </>
       )}
       {msg ? <div style={note} role="status" data-testid="account-msg">{msg}</div> : null}
