@@ -61,6 +61,10 @@ try { hc = M.renderToString(M.createElement(M.TC.candidates, { ctx })).replace(/
 ok(hc.includes('data-testid="tc-cut-editor"') && hc.includes('data-testid="tc-cut-threshold"') && !hc.includes('tc-accel-open'), 'Candidates has the cut editor and its threshold');
 ok((hc.match(/data-testid="tc-cut-row"/g) || []).length === c5.length, `one editor row per candidate (${c5.length})`);
 ok(!hc.includes('tc-cut-error'), 'no input errors at first');
+ok(['tc-step-1', 'tc-step-2', 'tc-step-discrete'].every(t => hc.includes('data-testid="' + t + '"')), 'the Step selector offers 1 wd, 2 wd and Discrete');
+ok(c5.every(c => ['measure', 'days', 'cost'].every(f => hc.includes('data-testid="tc-row-' + f + '-' + c.id + '"'))), 'every candidate row has measure, days and cost inputs');
+ok(['tc-seq', 'tc-step-options', 'tc-changelog', 'tc-export', 'tc-accel-export'].every(t => hc.includes('data-testid="' + t + '"')), 'Sequence, Step options, Change-log preview and the _ACC01.xer export card are on the screen');
+ok(/_ACC01\.xer/.test(hc) && !hc.includes('tc-opt-save'), 'the export button names the _ACC01.xer file; Save and Discard show only after a row edit');
 
 console.log('T-41-05 empty state, log end and save dialog');
 const ER = M.emptyReason;
