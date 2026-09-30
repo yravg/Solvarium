@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import './forensics.css';
 import { fxCaption } from './Compare.jsx';
 import { usePrepped, projectKey } from './useRevisions.js';
-import { ldDate, registerTotals, validateRegister, claimStatus, wdBetweenIso, loadRegister, saveRegisterResult, blankRegister, eotRows, withNoticeDefault, noticeDeadlines, contractSelector } from '../../../analysis/forensics/eot.js';
+import { ldDate, registerTotals, validateRegister, claimStatus, wdBetweenIso, calOf, withCalendar, loadRegister, saveRegisterResult, blankRegister, eotRows, withNoticeDefault, noticeDeadlines, contractSelector } from '../../../analysis/forensics/eot.js';
 import { writeXlsx, download, rowsCsv, rowsMd } from '../../../analysis/forensics/xlsx.js';
 import { dmy, dm, fin, wdDiff, finishIso, milestoneIds, dataDateIso, finishActivity } from '../../../analysis/forensics/rev.js';
 import { loadEvents } from '../../../analysis/forensics/tia.js';
@@ -21,10 +21,10 @@ function forecasts(reg, last) {
 
 // Right column of the TIA artboard: the register, the excluded-claim note and the LD date cards. Read-only.
 export function EotPanel({ ctx, reg, fc, last, onEdit, onExport }) {
-  const ms = reg.milestones;
+  const ms = reg.milestones, cal = calOf(reg);
   const excluded = ms.flatMap(m => (m.claims || []).filter(c => claimStatus(c) !== 'in time').map(c => ({ m, c })));
   const withLd = ms.filter(m => m.claims && m.claims.length).sort((a, b) => (b.ld || '').includes('whole') - (a.ld || '').includes('whole'));
-  const past = (m) => { const f = fc[m.id], ld = ldDate(m).iso; return f && ld ? (last ? wdDiff(last, ld, f) : wdBetweenIso(ld, f)) : null; };
+  const past = (m) => { const f = fc[m.id], ld = ldDate(m, cal).iso; return f && ld ? (last ? wdDiff(last, ld, f) : wdBetweenIso(ld, f, cal)) : null; };
   const [main, ...rest] = withLd;
   const tot = registerTotals(reg);
   // T-36-04 · governing milestone (register choice, else the one linked to the schedule finish) and the variance of
@@ -42,12 +42,13 @@ export function EotPanel({ ctx, reg, fc, last, onEdit, onExport }) {
         <span><b>{tr('forensics.totals_awarded', { n: tot.awarded })}</b></span>
         <span className="mut">{tr('forensics.totals_pending', { n: tot.pending })}</span>
         {tot.excluded ? <span className="up">{tr('forensics.totals_excluded', { n: tot.excluded })}</span> : null}
+        {cal.source === 'project' ? <span className="mut" data-testid="fx-eot-cal">{tr('forensics.totals_calendar', { name: cal.name, n: cal.off.length })}</span> : null}
       </div>
       <div style={{ overflow: 'auto', minHeight: 0, flexShrink: 1 }}>
         <div className="r h" style={{ gridTemplateColumns: G, columnGap: 6, padding: '0 10px', letterSpacing: '.05em' }}><span>{tr('forensics.milestone')}</span><span>{tr('forensics.contract_date')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.eot_claimed')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.eot_awarded')}</span><span>{tr('forensics.notice_ref')}</span><span>{tr('forensics.time_bar')}</span><span style={{ textAlign: 'right' }} title={tr('forensics.variance_title')}>{tr('forensics.variance')}</span></div>
         {ms.map(m => (
           <React.Fragment key={m.id}>
-            <div className="r" style={{ gridTemplateColumns: G, columnGap: 6, padding: '0 10px', background: '#F6F0E2', fontWeight: 600, height: ldDate(m).awarded ? 34 : undefined, lineHeight: 1.15 }}><span>{m.id} {m.name}{gov && gov.id === m.id ? <> <span className="tag sm ink" data-testid="fx-eot-gov-tag">{tr('forensics.governing')}</span></> : null}</span><span className="num" title={tr('forensics.current_contract_date_title')}>{dmy(m.contract)}{ldDate(m).awarded ? <><br /><span className="dn" style={{ fontSize: 9.5 }}>→ {dmy(ldDate(m).iso)}</span></> : null}</span><span className="num" style={{ textAlign: 'right' }}>{(m.claims || []).reduce((q, c) => q + (Number(c.claimed) || 0), 0) || ''}</span><span className="num" style={{ textAlign: 'right' }}>{ldDate(m).awarded || ''}</span><span /><span className="mono mut" style={{ fontSize: 9.5 }}>{m.ld || ''}</span><span style={{ textAlign: 'right' }} data-testid="fx-eot-var">{variance(m)}</span></div>
+            <div className="r" style={{ gridTemplateColumns: G, columnGap: 6, padding: '0 10px', background: '#F6F0E2', fontWeight: 600, height: ldDate(m, cal).awarded ? 34 : undefined, lineHeight: 1.15 }}><span>{m.id} {m.name}{gov && gov.id === m.id ? <> <span className="tag sm ink" data-testid="fx-eot-gov-tag">{tr('forensics.governing')}</span></> : null}</span><span className="num" title={tr('forensics.current_contract_date_title')}>{dmy(m.contract)}{ldDate(m, cal).awarded ? <><br /><span className="dn" style={{ fontSize: 9.5 }}>→ {dmy(ldDate(m, cal).iso)}</span></> : null}</span><span className="num" style={{ textAlign: 'right' }}>{(m.claims || []).reduce((q, c) => q + (Number(c.claimed) || 0), 0) || ''}</span><span className="num" style={{ textAlign: 'right' }}>{ldDate(m, cal).awarded || ''}</span><span /><span className="mono mut" style={{ fontSize: 9.5 }}>{m.ld || ''}</span><span style={{ textAlign: 'right' }} data-testid="fx-eot-var">{variance(m)}</span></div>
             {(m.claims || []).map((c, k) => {
               const bad = claimStatus(c) !== 'in time';
               return (
@@ -66,7 +67,7 @@ export function EotPanel({ ctx, reg, fc, last, onEdit, onExport }) {
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 12px 12px', flexGrow: 1, minHeight: 0 }}>
         {main ? (() => {
-          const l = ldDate(main), p = past(main);
+          const l = ldDate(main, cal), p = past(main);
           return (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 5, padding: '10px 12px', border: '1px solid #14332C', borderRadius: 9, background: '#FFFDF6' }}>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}><span className="lbl">{tr('forensics.ld_date', { id: main.id })}</span><b style={{ fontSize: 20, letterSpacing: '-.3px' }} className="mono">{fin(l.iso)}</b><div style={{ flexGrow: 1 }} /><span className="tag sm">{tr('forensics.from_register')}</span></div>
@@ -77,7 +78,7 @@ export function EotPanel({ ctx, reg, fc, last, onEdit, onExport }) {
             </div>
           );
         })() : null}
-        {rest.map(m => { const l = ldDate(m), p = past(m); return (
+        {rest.map(m => { const l = ldDate(m, cal), p = past(m); return (
           <div key={m.id} style={{ display: 'flex', alignItems: 'baseline', gap: 10, padding: '8px 12px', border: '1px solid #E0D6C2', borderRadius: 9, background: '#FFFDF6' }}>
             <span className="lbl">{tr('forensics.ld_date', { id: m.id })}</span><b className="mono" style={{ fontSize: 14 }}>{dmy(l.iso)}</b><span className="mono" style={{ fontSize: 10.5, color: '#8A8264' }}>= {dmy(m.contract)} + {l.awarded} wd</span><div style={{ flexGrow: 1 }} />
             {fc[m.id] ? <span style={{ fontSize: 11, color: p > 0 ? '#B23A20' : '#2F6B4F' }}>{tr('forensics.forecast_wd_past', { v0: dm(fc[m.id]), v1: Math.max(0, p || 0) })}</span> : null}
@@ -94,16 +95,17 @@ export function EotPanel({ ctx, reg, fc, last, onEdit, onExport }) {
   );
 }
 
+const loadReg = (ctx, key) => withCalendar(loadRegister(key, ctx.project, ctx.startDate) || blankRegister(), ctx.project, ctx.startDate);
 export function useRegister(ctx) {
   const key = projectKey(ctx);
-  const [reg, setReg] = useState(() => (ctx.isDemo ? EOT_REGISTER : loadRegister(key) || blankRegister()));
+  const [reg, setReg] = useState(() => (ctx.isDemo ? EOT_REGISTER : loadReg(ctx, key)));
   // T-36-08 · saves go to the open Projects-store version (eot.js); a refused save (storage full, read-only
   // project) keeps the stored register and says why, and the screen shows what is stored.
   const save = (r) => {
     if (ctx.isDemo) { setReg(r); return; }
     const res = saveRegisterResult(key, r);
     if (res.ok) { setReg(r); return; }
-    setReg(loadRegister(key) || blankRegister());
+    setReg(loadReg(ctx, key));
     ctx.toast(tr('forensics.register_save_failed', { msg: res.error }));
   };
   return [reg, save];

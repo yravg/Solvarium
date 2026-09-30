@@ -23,7 +23,7 @@ export function useWindows(ctx, sel) {
   const data = useMemo(() => {
     if (ctx.isDemo || revs.length < 2) return null;
     const wins = windowList(revs).map(w => { try { const h = halfStep(w.A, w.B, [w.finishId]); return { ...w, P: h.finish ? h.finish.progress : null, R: h.finish ? h.finish.revision : null }; } catch { return { ...w, P: null, R: null }; } });
-    const register = loadRegister(key);
+    const register = loadRegister(key, ctx.project, ctx.startDate);
     return { wins, register, events: tiaStoreFor(ctx).events(), trend: floatTrend(revs, register) };
   }, [ctx.isDemo, revs, key, ver]);
   // T-32-04 · retag one event from the delay list: saved with the TIA events (the event log shows the same tag)

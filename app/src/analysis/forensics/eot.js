@@ -9,18 +9,38 @@
 import { createStore } from '../../projects/store.js';
 
 const DAY = 86400000;
-// ponytail: contract working days are Mon–Fri with no holiday list; add a contract calendar if a contract needs one
-export function addWd(iso, n) {
+// Contract working calendar: { week: [7 bools, Mon..Sun], off: ['YYYY-MM-DD' holidays], on: [working exceptions] }.
+// Default Mon-Fri; a register carries its own (reg.calendar) or takes the project's default calendar (contractCalendar).
+const MON_FRI = { week: [true, true, true, true, true, false, false], off: [], on: [] };
+const isoOfMs = (t) => new Date(t).toISOString().slice(0, 10);
+const worker = (cal) => {
+  const c = cal && cal.week && (cal.week.some(Boolean) || (cal.on || []).length) ? cal : MON_FRI, off = new Set(c.off || []), on = new Set(c.on || []);
+  return (t) => { const iso = isoOfMs(t); return off.has(iso) ? false : on.has(iso) ? true : !!c.week[(new Date(t).getUTCDay() + 6) % 7]; };
+};
+export const calOf = (reg) => (reg && reg.calendar) || MON_FRI;
+
+// the project's default calendar as a contract calendar: weekly pattern plus its exception days (day index → date from startDate)
+export function contractCalendar(project, startDate) {
+  const cal = project && project.calendars && project.calendars[project.defaultCal];
+  if (!cal || !cal.week || !startDate) return MON_FRI;
+  const at = (t) => isoOfMs(Date.parse(startDate + 'T00:00:00Z') + t * DAY);
+  return { week: cal.week.map(Boolean), off: (cal.exceptions || []).map(at), on: (cal.workExceptions || []).map(at), source: 'project', name: cal.name || project.defaultCal };
+}
+// register with the project calendar filled in unless it carries its own; the derived one is never saved (see saveRegisterResult)
+export const withCalendar = (reg, project, startDate) => (reg && !reg.calendar && project ? { ...reg, calendar: contractCalendar(project, startDate) } : reg);
+
+export function addWd(iso, n, cal) {
+  const work = worker(cal);
   let t = Date.parse(iso + 'T00:00:00Z'), k = Math.abs(n | 0);
   const step = n < 0 ? -DAY : DAY;
-  while (k > 0) { t += step; const d = new Date(t).getUTCDay(); if (d !== 0 && d !== 6) k--; }
-  return new Date(t).toISOString().slice(0, 10);
+  while (k > 0) { t += step; if (work(t)) k--; }
+  return isoOfMs(t);
 }
 
-// signed Mon–Fri working days from a to b (same ceiling as addWd)
-export function wdBetweenIso(a, b) {
-  const s = a <= b ? 1 : -1; let n = 0;
-  for (let t = Date.parse((s > 0 ? a : b) + 'T00:00:00Z'), e = Date.parse((s > 0 ? b : a) + 'T00:00:00Z'); t < e;) { t += DAY; const d = new Date(t).getUTCDay(); if (d !== 0 && d !== 6) n++; }
+// signed contract working days from a to b (same ceiling as addWd)
+export function wdBetweenIso(a, b, cal) {
+  const work = worker(cal), s = a <= b ? 1 : -1; let n = 0;
+  for (let t = Date.parse((s > 0 ? a : b) + 'T00:00:00Z'), e = Date.parse((s > 0 ? b : a) + 'T00:00:00Z'); t < e;) { t += DAY; if (work(t)) n++; }
   return s * n;
 }
 
@@ -32,11 +52,11 @@ export function claimStatus(c) {
 export const counts = (c) => claimStatus(c) === 'in time' && c.awarded != null && c.awarded > 0;
 
 // → { iso, awarded (wd), counted: [claims], excluded: [claims], pending: [claims] }
-export function ldDate(ms) {
+export function ldDate(ms, cal) {
   const claims = ms.claims || [];
   const counted = claims.filter(counts), excluded = claims.filter(c => claimStatus(c) !== 'in time'), pending = claims.filter(c => claimStatus(c) === 'in time' && c.awarded == null);
   const awarded = counted.reduce((s, c) => s + c.awarded, 0);
-  return { iso: ms.contract ? addWd(ms.contract, awarded) : null, awarded, counted, excluded, pending };
+  return { iso: ms.contract ? addWd(ms.contract, awarded, cal) : null, awarded, counted, excluded, pending };
 }
 
 // register totals header (T-36-01): milestones, EoT claimed and awarded (in-time awards only, as the LD date counts
@@ -46,9 +66,9 @@ export function registerTotals(reg) {
   return {
     milestones: ms.length, claims: claims.length,
     claimed: claims.reduce((s, c) => s + (Number(c.claimed) || 0), 0),
-    awarded: ms.reduce((s, m) => s + ldDate(m).awarded, 0),
-    pending: ms.reduce((s, m) => s + ldDate(m).pending.length, 0),
-    excluded: ms.reduce((s, m) => s + ldDate(m).excluded.length, 0),
+    awarded: ms.reduce((s, m) => s + ldDate(m, calOf(reg)).awarded, 0),
+    pending: ms.reduce((s, m) => s + ldDate(m, calOf(reg)).pending.length, 0),
+    excluded: ms.reduce((s, m) => s + ldDate(m, calOf(reg)).excluded.length, 0),
   };
 }
 
@@ -79,7 +99,7 @@ export function validateRegister(reg) {
 }
 
 // contract-date view for other screens (CPLI, LD exposure, time–cost): read-only copies
-export const contractDates = (reg) => ((withNoticeDefault(reg) || {}).milestones || []).map(ms => ({ id: ms.id, act: ms.act, name: ms.name, contract: ms.contract, ld: ldDate(ms).iso }));
+export const contractDates = (reg) => ((withNoticeDefault(reg) || {}).milestones || []).map(ms => ({ id: ms.id, act: ms.act, name: ms.name, contract: ms.contract, ld: ldDate(ms, calOf(reg)).iso }));
 
 // Read-only contract-dates selector for other screens. The governing milestone is reg.governing (a milestone id)
 // when set, else the milestone linked to the schedule's finish activity; nothing is guessed from the schedule.
@@ -132,13 +152,15 @@ export function writeRegister(store, cid, reg) {
   for (const m of listMilestones(store, cid)) if (!keep.has(m.id)) deleteMilestone(store, cid, m.id);
   store.saveRecord(cid, REGISTER_KIND, { ...rest, id: 'settings' }, { carry: true });
 }
-export function loadRegister(key) {
+// project + startDate (optional): a register without its own calendar takes the project's default calendar and holidays
+export function loadRegister(key, project, startDate) {
   const v = sessionVersion(key);
-  if (v) { try { const r = readRegister(v.store, v.cid); if (r) return r; } catch { /* unreadable: legacy copy */ } }
-  return legacyLoad(key);
+  if (v) { try { const r = readRegister(v.store, v.cid); if (r) return withCalendar(r, project, startDate); } catch { /* unreadable: legacy copy */ } }
+  return withCalendar(legacyLoad(key), project, startDate);
 }
 // → { ok, error } (error = the storage message, e.g. 'Storage is full: …')
 export function saveRegisterResult(key, reg) {
+  if (reg && reg.calendar && reg.calendar.source === 'project') { const { calendar, ...rest } = reg; reg = rest; } // eslint-disable-line no-unused-vars
   try {
     const v = sessionVersion(key);
     if (v) writeRegister(v.store, v.cid, reg); else localStorage.setItem(KEY + key, JSON.stringify(reg));
@@ -152,7 +174,7 @@ export function eotRows(reg) {
   reg = withNoticeDefault(reg);
   const rows = [['Milestone', 'Activity', 'Contract date', 'Event', 'EoT claimed (wd)', 'EoT awarded (wd)', 'Notice ref', 'Time-bar', 'LD date']];
   for (const ms of reg.milestones) {
-    rows.push([ms.id + ' ' + ms.name, ms.act || '', ms.contract || '', '', '', '', '', ms.ld || '', ldDate(ms).iso || '']);
+    rows.push([ms.id + ' ' + ms.name, ms.act || '', ms.contract || '', '', '', '', '', ms.ld || '', ldDate(ms, calOf(reg)).iso || '']);
     for (const c of ms.claims || []) rows.push(['', '', '', c.ev, c.claimed ?? '', c.awarded == null ? 'pending' : c.awarded, c.notice || '', claimStatus(c), '']);
   }
   return rows;
@@ -169,7 +191,7 @@ export function noticeDeadlines(reg, events, today, warn = 5) {
   for (const m of (withNoticeDefault(reg) || { milestones: [] }).milestones) for (const c of m.claims || []) {
     const d = date.get(c.ev);
     if (c.noticeDays != null || c.limitDays == null || !d || claimStatus(c) !== "in time") continue;
-    const due = addWd(d, c.limitDays), left = wdBetweenIso(today, due);
+    const cal = calOf(reg), due = addWd(d, c.limitDays, cal), left = wdBetweenIso(today, due, cal);
     if (left <= warn) out.push({ ms: m.id, ev: c.ev, due, left });
   }
   return out.sort((a, b) => a.left - b.left);

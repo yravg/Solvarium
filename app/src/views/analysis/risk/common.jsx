@@ -70,7 +70,7 @@ export function dayIndex(startDate, s) {
 function registerContract(ctx) {
   try {
     const F = (ctx.cpm && ctx.cpm.F) || {}, fin = Object.keys(F).reduce((a, k) => (a == null || F[k] > F[a] ? k : a), null);
-    const m = mainMilestone(inputsFor(baseOf(ctx)), loadRegister(projectKey(ctx)), fin);
+    const m = mainMilestone(inputsFor(baseOf(ctx)), loadRegister(projectKey(ctx), ctx.project, ctx.startDate), fin);
     return m && m.ldDate ? { contractDate: m.contractDate || null, eotWd: m.eotWd ?? (m.contractDate ? wdBetweenIso(m.contractDate, m.ldDate) : null), ldDate: m.ldDate, fromRegister: !!m.fromRegister } : null;
   } catch { return null; }
 }
