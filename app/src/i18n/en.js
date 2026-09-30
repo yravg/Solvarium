@@ -2773,4 +2773,9 @@ export default {
   'account.delete_confirm': "Delete the SchedMate account of {email}? They are signed out and lose access to {org}. Their projects stay with the organisation. This cannot be undone.",
   'account.deleted': "The account of {email} is deleted.",
   'account.delete_note': "Owners can delete a member's account. The audit log keeps who deleted whom and when, with no project content.",
+  'legal.legal': "Legal",
+  'legal.draft': "DRAFT",
+  'legal.version_effective': "version {version} · effective {date}",
+  'legal.accept': "I accept the",
+  'legal.accepted': "Accepted at checkout: {versions}",
 };

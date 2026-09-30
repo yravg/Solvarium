@@ -4,7 +4,7 @@ import { searchGuides, inlineTokens } from './guides.js';
 
 const Inline = ({ s }) => inlineTokens(s).map((t, i) => (t.b ? <b key={i}>{t.b}</b> : t.code ? <code key={i} className="mono">{t.code}</code> : <React.Fragment key={i}>{t.t}</React.Fragment>));
 
-function Body({ text }) {
+export function Body({ text }) {
   const blocks = [];
   for (const line of text.split('\n')) {
     if (/^- /.test(line)) { const last = blocks[blocks.length - 1]; if (last && last.ul) last.ul.push(line.slice(2)); else blocks.push({ ul: [line.slice(2)] }); }

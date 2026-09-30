@@ -2773,4 +2773,9 @@ export default {
   'account.delete_confirm': "Hapus akun SchedMate milik {email}? Mereka dikeluarkan dan kehilangan akses ke {org}. Proyek mereka tetap di organisasi. Tindakan ini tidak dapat dibatalkan.",
   'account.deleted': "Akun {email} sudah dihapus.",
   'account.delete_note': "Pemilik dapat menghapus akun anggota. Log audit menyimpan siapa menghapus siapa dan kapan, tanpa isi proyek.",
+  'legal.legal': "Legal",
+  'legal.draft': "DRAF",
+  'legal.version_effective': "versi {version} · berlaku {date}",
+  'legal.accept': "Saya menyetujui",
+  'legal.accepted': "Disetujui saat checkout: {versions}",
 };
