@@ -8,7 +8,7 @@ import { runDcma14, constraintMap, drillRows, dcmaReportHtml, dcmaMarkdown, dcma
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 import { LIBRARY, CATEGORIES, validateDef, validateFields, SCHEME_FORMAT, evaluate, libraryByCode, DCMA_MAP, presetScheme, exportScheme, importScheme, runScheme, composite, compile, schemeMarkdown } from '../src/analysis/quality/metrics.js';
 import { failingFirst, versionDelta } from '../src/analysis/quality/metrics.js';
-import { buildRibbon, cellActs, actsCsv, ribbonOrder, ribbonCsv, ribbonMarkdown } from '../src/analysis/quality/ribbon.js';
+import { buildRibbon, axisBlock, cellActs, actsCsv, ribbonOrder, ribbonCsv, ribbonMarkdown } from '../src/analysis/quality/ribbon.js';
 import { proposeCleanse, applyProposals, scoreProject, cleanseRecords, saveCleanseRecords, CLEANSE_KINDS, sourceKey } from '../src/analysis/quality/cleanse.js';
 import { createStore } from '../src/projects/store.js';
 import { BENCH, benchValues, entryOf, pct, quartilesOf, quartile, positionAll, narrative, scoreBands, loadLibrary, saveLibrary, demoLibrary, inSet, verdict, MIN_SET, exportLibrary, importLibrary, sameEntry, addOrReplace, retag } from '../src/analysis/quality/benchmark.js';
@@ -471,6 +471,13 @@ if (sec('F11 ribbon', 'ribbon')) {
   const per = buildRibbon(s, presetScheme('DCMA'), { axis: 'period', startDate: '2024-06-03' });
   ok(per.cols.length >= 2 && per.cols.reduce((a, c) => a + c.ids.length, 0) === s.acts.length && /^[A-Z][a-z]{2} \d{4}$/.test(per.cols[0].lbl), 'period columns are months and cover every activity');
   ok(buildRibbon(s, presetScheme('DCMA'), { axis: 'revision', rev: 'Update 1' }).cols.length === 1, 'revision axis: one column for a single file');
+  {
+    const none = { acts: [] }, nowbs = { acts: [{ id: 'x', wbs: '', ef: 3 }] };
+    ok(axisBlock(none, 'wbs') === 'none' && axisBlock(none, 'revision', { revs: [1, 2] }) === 'none', 'ribbon axes: no activities blocks every axis');
+    ok(axisBlock(nowbs, 'wbs') === 'wbs' && axisBlock(s, 'wbs') === null && axisBlock(nowbs, 'period', { startDate: '2024-06-03' }) === null, 'ribbon axes: WBS blocked only when no activity carries a code');
+    ok(axisBlock(nowbs, 'period', {}) === 'period' && axisBlock(s, 'period', { startDate: '2024-06-03' }) === null, 'ribbon axes: period blocked without a start date');
+    ok(axisBlock(s, 'revision', { revs: [1] }) === 'revision' && axisBlock(s, 'revision', {}) === 'revision' && axisBlock(s, 'revision', { revs: [1, 2] }) === null, 'ribbon axes: revision needs two saved versions');
+  }
   {
     const q = buildRibbon(s, presetScheme('DCMA'), { axis: 'period', startDate: '2024-06-03', period: 'quarter' });
     const y = buildRibbon(s, presetScheme('DCMA'), { axis: 'period', startDate: '2024-06-03', period: 'year' });
