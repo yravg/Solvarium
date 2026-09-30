@@ -133,8 +133,15 @@ export function networkFromXer(input, { unit = 60000 } = {}) {
   const links = []; let external = 0;
   for (const r of T('TASKPRED')) {
     const a = index[r.pred_task_id], b = index[r.task_id];
-    if (b == null) continue;
-    if (a == null) { external++; continue; }
+    if (a == null && b == null) continue;
+    if (a == null || b == null) {
+      // the other end is in another project of the file: P6 stores the date it imposes on this end (lag included)
+      external++;
+      const type = (r.pred_type || 'PR_FS').replace('PR_', '');
+      if (b != null && (type === 'FS' || type === 'SS') && ms(r.aref) != null) tasks[b].extES = Math.max(tasks[b].extES ?? -Infinity, ms(r.aref));
+      if (a != null && (type === 'FS' || type === 'FF') && ms(r.arls) != null) tasks[a].extLF = Math.min(tasks[a].extLF ?? Infinity, ms(r.arls));
+      continue;
+    }
     links.push({ from: a, to: b, type: (r.pred_type || 'PR_FS').replace('PR_', ''), lag: Math.round(num(r.lag_hr_cnt) * U) });
   }
   const hasSucc = new Uint8Array(tasks.length), hasPred = new Uint8Array(tasks.length);
