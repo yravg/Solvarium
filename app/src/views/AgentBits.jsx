@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { splitHashPills } from '../agent/agent.js';
 import { formatElapsed } from '../agent/steps.js';
+import { tr } from '../i18n/index.js';
 
 // Small PlanLab-style pieces shared by AgentTab and the drawer: the spark
 // avatar, the progressive processing log, collapsible match rows and the
@@ -140,13 +141,13 @@ export function MatchRows({ groups, onFocus }) {
             <button type="button" onClick={() => canOpen && setOpen(o => ({ ...o, [g.key]: !isOpen }))} aria-expanded={isOpen}
               style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 6, padding: '4px 8px', border: 'none', background: 'transparent', cursor: canOpen ? 'pointer' : 'default', fontFamily: mono, fontSize: 10.5, color: '#5C6B60', textAlign: 'left' }}>
               <span style={{ color: '#2F6B4F' }}>✓</span>
-              <span style={{ flex: 1 }}>{g.count} item{g.count === 1 ? '' : 's'} matching &quot;{g.label}&quot;</span>
+              <span style={{ flex: 1 }}>{tr(g.count === 1 ? 'agentbits.item_matching' : 'agentbits.items_matching', { count: g.count, label: g.label })}</span>
               {canOpen ? <span style={{ transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }}>▾</span> : null}
             </button>
             {isOpen ? (
               <div style={{ padding: '2px 8px 6px', display: 'flex', flexDirection: 'column', gap: 2, maxHeight: 160, overflowY: 'auto' }}>
                 {g.items.map(it => (
-                  <button key={it.id} type="button" onClick={() => onFocus && onFocus(it.id)} title="Show on Gantt"
+                  <button key={it.id} type="button" onClick={() => onFocus && onFocus(it.id)} title={tr('agentbits.show_on_gantt')}
                     style={{ display: 'flex', gap: 8, alignItems: 'baseline', padding: '2px 4px', border: 'none', background: 'transparent', cursor: onFocus ? 'pointer' : 'default', textAlign: 'left', fontSize: 11.5, color: '#16261F', borderRadius: 4 }}
                     className="hv-paper">
                     <span className="inline-pill" style={pillStyle}>#{it.id}</span>

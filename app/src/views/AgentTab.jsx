@@ -25,9 +25,9 @@ const copy = (t) => { try { navigator.clipboard.writeText(t); } catch { /* clipb
 function MsgTools({ m }) {
   return (
     <div className="msg-tools">
-      <button type="button" onClick={() => copy(plainText(m.text))} title="Copy as plain text">Copy</button>
-      <button type="button" onClick={() => copy(m.text || '')} title="Copy as Markdown">Copy MD</button>
-      {m.onFork ? <button type="button" onClick={m.onFork} title="Start a new chat from this reply">Fork</button> : null}
+      <button type="button" onClick={() => copy(plainText(m.text))} title={tr('agenttab.copy_as_plain_text')}>{tr('agenttab.copy')}</button>
+      <button type="button" onClick={() => copy(m.text || '')} title={tr('agenttab.copy_as_markdown')}>{tr('agenttab.copy_md')}</button>
+      {m.onFork ? <button type="button" onClick={m.onFork} title={tr('agenttab.start_a_new_chat_from_this_reply')}>{tr('agenttab.fork')}</button> : null}
       {m.onRerun ? <button type="button" onClick={m.onRerun} title={tr('agent.rerun_hint')} data-testid="agent-rerun">{tr('agent.rerun')}</button> : null}
     </div>
   );
@@ -47,12 +47,12 @@ function HistorySection({ sec }) {
             <div key={s.id} className={'hist-row' + (s.active ? ' on' : '')} onClick={s.onOpen}>
               <span className="hist-title">{s.title}</span>
               <span className="hist-meta">{s.meta}</span>
-              <button type="button" className="hist-x" aria-label={'Delete chat: ' + s.title} onClick={(e) => { e.stopPropagation(); s.onDelete(); }}>×</button>
+              <button type="button" className="hist-x" aria-label={tr('agenttab.delete_chat', { title: s.title })} onClick={(e) => { e.stopPropagation(); s.onDelete(); }}>×</button>
             </div>
           ))}
         </div>
       )) : null}
-      {open && !sec.count ? <div style={{ padding: '2px 12px 8px', fontSize: 11, color: '#9A9078' }}>{sec.key === 'tasks' ? 'Task presets start here.' : 'No chats yet.'}</div> : null}
+      {open && !sec.count ? <div style={{ padding: '2px 12px 8px', fontSize: 11, color: '#9A9078' }}>{sec.key === 'tasks' ? tr('agenttab.task_presets_start_here') : tr('agenttab.no_chats_yet')}</div> : null}
     </div>
   );
 }
@@ -84,21 +84,21 @@ function ProposalCard({ p, onDecide, onFocus }) {
         style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 8, padding: '7px 10px', border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}>
         <span style={{ color: p.status === 'rejected' ? '#B3A88C' : '#2F6B4F', fontSize: 12 }}>{p.status === 'rejected' ? '×' : '✓'}</span>
         <span style={{ fontSize: 12, fontWeight: 600, color: tone, flex: 1 }}>
-          {p.status === 'pending' ? editsProposedLine(n) : p.status === 'accepted' ? editsAcceptedLine(n) : `${n} Edits rejected`}
+          {p.status === 'pending' ? editsProposedLine(n) : p.status === 'accepted' ? editsAcceptedLine(n) : tr('agenttab.edits_rejected', { n })}
         </span>
-        {pending && p.expired ? <span style={{ fontSize: 10.5, color: '#8A8264' }}>Expired · from {p.from}</span> : null}
+        {pending && p.expired ? <span style={{ fontSize: 10.5, color: '#8A8264' }}>{tr('agenttab.expired_from', { from: p.from })}</span> : null}
         <span style={{ color: '#8A8264', fontSize: 11, transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }}>▾</span>
       </button>
       {impactLine ? (
         <div style={{ padding: '5px 10px', fontFamily: mono, fontSize: 11, color: '#5C6B60', background: '#F6F0E2', borderTop: '1px solid #EAE0CC' }}>
-          {impactLine}{p.impact?.finishLabel ? ` · finish ${p.impact.finishLabel}` : ''}
+          {impactLine}{p.impact?.finishLabel ? tr('agenttab.finish', { finishLabel: p.impact.finishLabel }) : ''}
         </div>
       ) : null}
       {open ? (
         <div style={{ maxHeight: 220, overflowY: 'auto', borderTop: '1px solid #EAE0CC' }}>
           {p.summary ? <div style={{ padding: '6px 10px', fontSize: 11.5, color: '#3E4B41', lineHeight: 1.5, borderBottom: '1px solid #F0E8D6' }}><InlineHashes text={p.summary} /></div> : null}
           <div style={{ ...editGrid, padding: '4px 10px', fontFamily: mono, fontSize: 8.5, letterSpacing: '.1em', color: '#8A8264', borderBottom: '1px solid #F0E8D6' }}>
-            <span>ACTIVITY</span><span>FIELD</span><span style={{ textAlign: 'right' }}>BEFORE</span><span /><span style={{ textAlign: 'right' }}>AFTER</span>
+            <span>{tr('agenttab.activity')}</span><span>FIELD</span><span style={{ textAlign: 'right' }}>{tr('agenttab.before')}</span><span /><span style={{ textAlign: 'right' }}>AFTER</span>
           </div>
           {(p.edits || []).map(e => (
             <div key={e.key} style={{ ...editGrid, padding: '3px 10px', fontFamily: mono, fontSize: 10.5, borderBottom: '1px solid #F6F0E2', alignItems: 'baseline' }}>
@@ -114,14 +114,14 @@ function ProposalCard({ p, onDecide, onFocus }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', borderTop: '1px solid #EAE0CC' }}>
         {pending && !p.expired ? (
           <>
-            <button onClick={() => onDecide(p.t, true)} className="btn sm primary" style={{ boxShadow: 'none' }} data-testid="agent-accept">Accept</button>
-            <button onClick={() => onDecide(p.t, false)} className="btn sm ghost">Reject</button>
+            <button onClick={() => onDecide(p.t, true)} className="btn sm primary" style={{ boxShadow: 'none' }} data-testid="agent-accept">{tr('agenttab.accept')}</button>
+            <button onClick={() => onDecide(p.t, false)} className="btn sm ghost">{tr('agenttab.reject')}</button>
           </>
         ) : null}
-        {firstId && onFocus ? <button type="button" onClick={() => onFocus(firstId)} className="btn sm ghost" title="Select the first edited activity on the Gantt">Gantt</button> : null}
+        {firstId && onFocus ? <button type="button" onClick={() => onFocus(firstId)} className="btn sm ghost" title={tr('agenttab.select_the_first_edited_activity_on_the')}>{tr('agenttab.gantt')}</button> : null}
         <div style={{ flex: 1 }} />
-        <span style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: '#8A8264' }}>SCENARIO</span>
-        <span style={{ fontSize: 11, fontWeight: 600, color: '#6B4FA0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 160 }}>{p.scenarioName || (pending ? 'Pending review' : 'Agent edits')}</span>
+        <span style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: '#8A8264' }}>{tr('agenttab.scenario')}</span>
+        <span style={{ fontSize: 11, fontWeight: 600, color: '#6B4FA0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 160 }}>{p.scenarioName || (pending ? tr('agenttab.pending_review') : tr('agenttab.agent_edits'))}</span>
       </div>
     </div>
   );
@@ -135,12 +135,12 @@ function TemplatesCard({ onSend, onClose, compact }) {
     .map(g => ({ ...g, items: g.items.filter(t => !f || t.id.includes(f) || t.description.toLowerCase().includes(f)) }))
     .filter(g => g.items.length);
   return (
-    <div role="dialog" aria-label="Query templates" data-testid="agent-templates"
+    <div role="dialog" aria-label={tr('agenttab.query_templates')} data-testid="agent-templates"
       style={{ position: 'absolute', top: '100%', left: compact ? 8 : 12, right: compact ? 8 : 12, marginTop: 4, maxHeight: compact ? 300 : 400, overflowY: 'auto', background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8, boxShadow: '0 10px 28px rgba(20,40,32,.16)', zIndex: 50, padding: '8px 10px 10px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-        <span style={{ fontFamily: mono, fontSize: 9.5, fontWeight: 600, letterSpacing: '.1em', color: '#8A8264' }}>QUERY TEMPLATES</span>
-        <input value={q} onChange={e => setQ(e.target.value)} placeholder="filter" className="rail-filter" style={{ margin: 0, flex: 1 }} autoFocus />
-        <button type="button" onClick={onClose} aria-label="Close templates" style={{ fontSize: 14, lineHeight: 1, width: 22, height: 22, border: 'none', borderRadius: 4, background: 'transparent', color: '#8A8264', cursor: 'pointer', padding: 0 }}>×</button>
+        <span style={{ fontFamily: mono, fontSize: 9.5, fontWeight: 600, letterSpacing: '.1em', color: '#8A8264' }}>{tr('agenttab.query_templates_2')}</span>
+        <input value={q} onChange={e => setQ(e.target.value)} placeholder={tr('agenttab.filter')} className="rail-filter" style={{ margin: 0, flex: 1 }} autoFocus />
+        <button type="button" onClick={onClose} aria-label={tr('agenttab.close_templates')} style={{ fontSize: 14, lineHeight: 1, width: 22, height: 22, border: 'none', borderRadius: 4, background: 'transparent', color: '#8A8264', cursor: 'pointer', padding: 0 }}>×</button>
       </div>
       {groups.map(g => (
         <div key={g.category} style={{ marginBottom: 8 }}>
@@ -157,7 +157,7 @@ function TemplatesCard({ onSend, onClose, compact }) {
           ))}
         </div>
       ))}
-      {!groups.length ? <div style={{ fontSize: 11, color: '#9A9078', padding: 6 }}>No template matches.</div> : null}
+      {!groups.length ? <div style={{ fontSize: 11, color: '#9A9078', padding: 6 }}>{tr('agenttab.no_template_matches')}</div> : null}
     </div>
   );
 }
@@ -166,9 +166,9 @@ function Thumbs({ msgKey, vote, onFeedback }) {
   if (!onFeedback) return null;
   return (
     <div style={{ display: 'inline-flex', gap: 4, marginTop: 6, alignItems: 'center' }}>
-      <button type="button" title="Helpful" onClick={() => onFeedback(msgKey, 'up')}
+      <button type="button" title={tr('agenttab.helpful')} onClick={() => onFeedback(msgKey, 'up')}
         style={{ fontSize: 12, padding: '2px 7px', borderRadius: 4, border: '1px solid ' + (vote === 'up' ? '#2F6B4F' : '#E0D6C2'), background: vote === 'up' ? '#EFF5EE' : 'transparent', color: vote === 'up' ? '#2F6B4F' : '#8A8264', cursor: 'pointer' }}>👍</button>
-      <button type="button" title="Not helpful" onClick={() => onFeedback(msgKey, 'down')}
+      <button type="button" title={tr('agenttab.not_helpful')} onClick={() => onFeedback(msgKey, 'down')}
         style={{ fontSize: 12, padding: '2px 7px', borderRadius: 4, border: '1px solid ' + (vote === 'down' ? '#B4451F' : '#E0D6C2'), background: vote === 'down' ? '#F7E9DC' : 'transparent', color: vote === 'down' ? '#B4451F' : '#8A8264', cursor: 'pointer' }}>👎</button>
     </div>
   );
@@ -237,11 +237,11 @@ export default function AgentTab({ v, compact = false }) {
       background: isCompact ? '#F2EBDD' : undefined,
     }}>
       {!isCompact ? (
-        <Rail id="agent-left" side="left" label="TASK PRESETS" width={220}>
+        <Rail id="agent-left" side="left" label={tr('agenttab.task_presets')} width={220}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0, overflowY: 'auto' }}>
           <div style={{ ...card, display: 'flex', flexDirection: 'column', minHeight: 0, flex: 'none' }} data-testid="agent-presets">
-            <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC' }}><span style={secLbl}>TASK PRESETS</span></div>
-            <input value={v.agPresetQuery || ''} onChange={v.onAgPresetQuery} placeholder="filter" className="rail-filter" />
+            <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC' }}><span style={secLbl}>{tr('agenttab.task_presets')}</span></div>
+            <input value={v.agPresetQuery || ''} onChange={v.onAgPresetQuery} placeholder={tr('agenttab.filter')} className="rail-filter" />
             <div style={{ overflowY: 'auto', padding: '4px 6px 8px' }}>
               {(v.agPresets || []).map(p => (
                 <button key={p.id} type="button" onClick={p.onClick} className={'preset' + (p.on ? ' on' : '')}>
@@ -265,9 +265,9 @@ export default function AgentTab({ v, compact = false }) {
             </div>
           ) : null}
           <div style={{ ...card, padding: '10px 12px', flex: 'none' }}>
-            <div style={secLbl}>REFERENCES</div>
+            <div style={secLbl}>{tr('agenttab.references')}</div>
             <div style={{ fontSize: 11, color: '#8A8264', marginTop: 6, lineHeight: 1.5 }}>
-              {(v.agDraftRefs || []).length ? v.agDraftRefs.map((r, i) => <div key={i}><b style={{ color: KIND_COLORS[r.kind] || '#5C6B60' }}>{r.kind}</b> {r.label}</div>) : 'Entities the next request will read appear here. Every reply lists what it used.'}
+              {(v.agDraftRefs || []).length ? v.agDraftRefs.map((r, i) => <div key={i}><b style={{ color: KIND_COLORS[r.kind] || '#5C6B60' }}>{r.kind}</b> {r.label}</div>) : tr('agenttab.entities_the_next_request_will_read')}
             </div>
           </div>
         </div>
@@ -277,42 +277,38 @@ export default function AgentTab({ v, compact = false }) {
         {building ? <ScheduleBuilder b={v.builder} onClose={() => setBuilding(false)} /> : null}
         {auditOpen ? <AuditLogView project={v.agProjectCode} onClose={() => setAuditOpen(false)} /> : null}
         <div ref={examplesWrapRef} style={{ padding: isCompact ? '8px 10px 6px' : '10px 14px 7px', display: 'flex', alignItems: 'baseline', gap: isCompact ? 8 : 12, borderBottom: '1px solid #EAE0CC', flexWrap: 'wrap', position: 'relative', zIndex: anyOpen ? 40 : undefined, flex: 'none' }}>
-          <span style={{ fontSize: isCompact ? 13 : 15, fontWeight: 700, color: '#16261F' }}>AI agents</span>
+          <span style={{ fontSize: isCompact ? 13 : 15, fontWeight: 700, color: '#16261F' }}>{tr('agenttab.ai_agents')}</span>
           <button
             type="button"
             onClick={() => setExamplesOpen(o => !o)}
             aria-expanded={examplesOpen}
             aria-haspopup="dialog"
-            title="Try examples"
+            title={tr('agenttab.try_examples')}
             style={{
               fontSize: 11, fontWeight: 500, padding: '2px 0', border: 'none', background: 'transparent',
               color: examplesOpen ? '#2F6B4F' : '#8A8264', textDecoration: 'underline', textUnderlineOffset: 2,
               cursor: 'pointer', whiteSpace: 'nowrap', lineHeight: 1.2,
             }}
-          >
-            Try examples
-          </button>
+          >{tr('agenttab.try_examples')}</button>
           <button
             type="button"
             onClick={() => { setTemplatesOpen(o => !o); setExamplesOpen(false); }}
             aria-expanded={templatesOpen}
             aria-haspopup="dialog"
-            title="Query templates the agent understands"
+            title={tr('agenttab.query_templates_the_agent_understands')}
             style={{
               fontSize: 11, fontWeight: 500, padding: '2px 0', border: 'none', background: 'transparent',
               color: templatesOpen ? '#2F6B4F' : '#8A8264', textDecoration: 'underline', textUnderlineOffset: 2,
               cursor: 'pointer', whiteSpace: 'nowrap', lineHeight: 1.2,
             }}
-          >
-            Templates
-          </button>
+          >{tr('agenttab.templates')}</button>
           <button type="button" onClick={() => setBuilding(true)} data-testid="agent-build" className="pill on" style={{ fontSize: 11 }}>{tr('builder.open_btn')}</button>
           <button type="button" onClick={() => setAuditOpen(true)} data-testid="agent-audit" className="pill" style={{ fontSize: 11 }}>{tr('audit.open_btn')}</button>
           {templatesOpen ? <TemplatesCard compact={isCompact} onSend={sendText} onClose={() => setTemplatesOpen(false)} /> : null}
           {!isCompact ? (
             <span className="seg" style={{ marginLeft: 6 }}>
-              <button type="button" className={'pill' + (v.agView !== 'network' ? ' on' : '')} onClick={() => v.onAgView('thread')}>Thread</button>
-              <button type="button" className={'pill' + (v.agView === 'network' ? ' on' : '')} onClick={() => v.onAgView('network')}>Network</button>
+              <button type="button" className={'pill' + (v.agView !== 'network' ? ' on' : '')} onClick={() => v.onAgView('thread')}>{tr('agenttab.thread')}</button>
+              <button type="button" className={'pill' + (v.agView === 'network' ? ' on' : '')} onClick={() => v.onAgView('network')}>{tr('agenttab.network')}</button>
             </span>
           ) : null}
           <div style={{ flex: 1 }} />
@@ -320,7 +316,7 @@ export default function AgentTab({ v, compact = false }) {
           {examplesOpen ? (
             <div
               role="dialog"
-              aria-label="Try examples"
+              aria-label={tr('agenttab.try_examples')}
               style={{
                 position: 'absolute', top: '100%', left: isCompact ? 8 : 12, right: isCompact ? 8 : 12, marginTop: 4,
                 maxHeight: isCompact ? 260 : 320, overflowY: 'auto',
@@ -329,12 +325,12 @@ export default function AgentTab({ v, compact = false }) {
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                <span style={{ fontFamily: mono, fontSize: 9.5, fontWeight: 600, letterSpacing: '.1em', color: '#8A8264' }}>TRY EXAMPLES</span>
+                <span style={{ fontFamily: mono, fontSize: 9.5, fontWeight: 600, letterSpacing: '.1em', color: '#8A8264' }}>{tr('agenttab.try_examples_2')}</span>
                 <div style={{ flex: 1 }} />
                 <button
                   type="button"
                   onClick={() => setExamplesOpen(false)}
-                  aria-label="Close examples"
+                  aria-label={tr('agenttab.close_examples')}
                   style={{ fontSize: 14, lineHeight: 1, width: 22, height: 22, border: 'none', borderRadius: 4, background: 'transparent', color: '#8A8264', cursor: 'pointer', padding: 0 }}
                 >
                   ×
@@ -359,7 +355,7 @@ export default function AgentTab({ v, compact = false }) {
 
         {scenarios.length > 0 ? (
           <div style={{ padding: '8px 14px', borderBottom: '1px solid #EAE0CC', display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', background: '#F6F0E2' }}>
-            <span style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: '#8A8264' }}>SCENARIOS</span>
+            <span style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: '#8A8264' }}>{tr('agenttab.scenarios')}</span>
             {scenarios.map(s => (
               <button key={s.key} type="button" onClick={s.onClick}
                 style={{ fontSize: 11, fontWeight: 600, padding: '3px 10px', borderRadius: 12, border: '1px solid ' + (s.active ? '#6B4FA0' : '#D8CDB8'), background: s.active ? '#EDE6F5' : '#FFFDF8', color: s.active ? '#6B4FA0' : '#5C6B60', cursor: 'pointer' }}>
@@ -367,10 +363,8 @@ export default function AgentTab({ v, compact = false }) {
               </button>
             ))}
             {v.onAgSetBaseline ? (
-              <button type="button" onClick={v.onAgSetBaseline} title="Set Gantt Change baseline to current schedule"
-                style={{ fontSize: 10.5, marginLeft: 'auto', padding: '3px 8px', borderRadius: 5, border: '1px solid #D8CDB8', background: 'transparent', color: '#8A8264', cursor: 'pointer' }}>
-                Set baseline
-              </button>
+              <button type="button" onClick={v.onAgSetBaseline} title={tr('agenttab.set_gantt_change_baseline_to_current')}
+                style={{ fontSize: 10.5, marginLeft: 'auto', padding: '3px 8px', borderRadius: 5, border: '1px solid #D8CDB8', background: 'transparent', color: '#8A8264', cursor: 'pointer' }}>{tr('agenttab.set_baseline')}</button>
             ) : null}
           </div>
         ) : null}
@@ -380,7 +374,7 @@ export default function AgentTab({ v, compact = false }) {
         ) : (
         <div ref={threadRef} style={{ flex: 1, overflowY: 'auto', padding: isCompact ? '10px 10px' : '12px 14px', display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
           <div style={{ alignSelf: 'flex-start', maxWidth: '90%' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: '#8A8264', marginBottom: 4 }}><AgentAvatar size={18} />Schedule agent</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: '#8A8264', marginBottom: 4 }}><AgentAvatar size={18} />{tr('agenttab.schedule_agent')}</div>
             <div style={{ background: '#F6F0E2', border: '1px solid #E4DAC4', borderRadius: '10px 10px 10px 2px', padding: '10px 12px', fontSize: 12.5, lineHeight: 1.55, color: '#16261F' }}>
               {greetingText()}
               <div style={{ marginTop: 6 }}>
@@ -391,7 +385,7 @@ export default function AgentTab({ v, compact = false }) {
               ) : null}
               {v.agMsgs.length === 0 && examples.length ? (
                 <div style={{ marginTop: 10, borderTop: '1px dashed #E4DAC4', paddingTop: 8 }} data-testid="agent-inline-examples">
-                  <div style={{ fontFamily: mono, fontSize: 9.5, letterSpacing: '.1em', color: '#8A8264', marginBottom: 5 }}>TRY ASKING</div>
+                  <div style={{ fontFamily: mono, fontSize: 9.5, letterSpacing: '.1em', color: '#8A8264', marginBottom: 5 }}>{tr('agenttab.try_asking')}</div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                     {examples.slice(0, isCompact ? 4 : 6).map((ex, i) => (
                       <button key={'iex' + i} type="button" onClick={() => sendText(ex)} className="hv-paper"
@@ -407,7 +401,7 @@ export default function AgentTab({ v, compact = false }) {
 
           {v.agMsgs.map(m => m.role === 'user' ? (
             <div key={m.key} style={{ alignSelf: 'stretch' }}>
-              <div style={{ fontSize: 11, color: '#8A8264', marginBottom: 4 }}>You</div>
+              <div style={{ fontSize: 11, color: '#8A8264', marginBottom: 4 }}>{tr('agenttab.you')}</div>
               <div style={{ background: '#FFFDF8', border: '1px solid #E4DAC4', borderRadius: '10px 10px 2px 10px', padding: '8px 12px', fontSize: 12.5, lineHeight: 1.5, color: '#16261F', whiteSpace: 'pre-wrap' }}>
                 <InlineHashes text={m.text} />
               </div>
@@ -416,7 +410,7 @@ export default function AgentTab({ v, compact = false }) {
             <div key={m.key} style={{ alignSelf: 'stretch' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: '#8A8264', marginBottom: 4 }}>
                 <AgentAvatar size={18} />
-                <span>Schedule agent</span>
+                <span>{tr('agenttab.schedule_agent')}</span>
                 <span style={{ fontFamily: mono, fontSize: 10, color: '#B3A88C' }}>{formatAgentTime(m.t, m.elapsedMs)}</span>
                 {m.mode && m.mode.startsWith('llm:') ? <span style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.06em', padding: '1px 6px', borderRadius: 8, background: '#F6F0E2', color: '#8A8264' }}>LLM</span> : null}
               </div>
@@ -427,7 +421,7 @@ export default function AgentTab({ v, compact = false }) {
                 {m.proposal ? <ProposalCard p={m.proposal} onDecide={v.onAgentDecide} onFocus={v.onAgMatchFocus} /> : null}
                 {m.scenarioLine ? (
                   <div style={{ marginTop: 8, fontSize: 12 }}>
-                    <span style={{ color: '#5C6B60' }}>Created scenario </span>
+                    <span style={{ color: '#5C6B60' }}>{tr('agenttab.created_scenario')}{' '}</span>
                     <span style={{ color: '#6B4FA0', fontWeight: 600 }}>{m.scenarioLine}</span>
                   </div>
                 ) : null}
@@ -440,7 +434,7 @@ export default function AgentTab({ v, compact = false }) {
 
           {v.agBusy ? (
             <div style={{ alignSelf: 'stretch' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: '#8A8264', marginBottom: 4 }}><AgentAvatar size={18} />Schedule agent <span style={{ animation: 'blinkDot 1s infinite' }}>●</span></div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: '#8A8264', marginBottom: 4 }}><AgentAvatar size={18} />{tr('agenttab.schedule_agent')}{' '}<span style={{ animation: 'blinkDot 1s infinite' }}>●</span></div>
               <div data-testid="agent-busy" style={{ background: '#F6F0E2', border: '1px solid #E4DAC4', borderRadius: '10px 10px 10px 2px', padding: '10px 12px', fontSize: 12, color: '#5C6B60', lineHeight: 1.6 }}>
                 <ProcessingSteps steps={v.agBusySteps} active compact={isCompact} />
               </div>
@@ -455,52 +449,50 @@ export default function AgentTab({ v, compact = false }) {
           ) : null}
           {!isCompact && collapsed ? (
             <button type="button" className="composer-card collapsed" onClick={toggleCollapsed}>
-              <span style={{ color: '#8A8264', fontSize: 12 }}>{input ? input.slice(0, 90) : 'Ask or instruct the agent… (click to expand)'}</span>
+              <span style={{ color: '#8A8264', fontSize: 12 }}>{input ? input.slice(0, 90) : tr('agenttab.ask_or_instruct_the_agent_click_to')}</span>
             </button>
           ) : (
           <div className="composer-card">
           {!isCompact ? (
             <div className="grants">
-              <span style={secLbl}>PROJECTS</span>
-              <span className="grant on">{v.agProjectCode || 'open project'}</span>
+              <span style={secLbl}>{tr('agenttab.projects')}</span>
+              <span className="grant on">{v.agProjectCode || tr('agenttab.open_project')}</span>
               {(v.agGrants || []).map(g => <span key={g.code} className="grant">{g.code}<button type="button" onClick={g.onRemove} aria-label={'remove ' + g.code}>×</button></span>)}
               {(v.agGrantOptions || []).length ? (
-                <select className="grant-add" defaultValue="" onChange={v.onAgGrantAdd}><option value="">+ Project</option>{v.agGrantOptions.map(c => <option key={c} value={c}>{c}</option>)}</select>
+                <select className="grant-add" defaultValue="" onChange={v.onAgGrantAdd}><option value="">{tr('agenttab.project')}</option>{v.agGrantOptions.map(c => <option key={c} value={c}>{c}</option>)}</select>
               ) : null}
             </div>
           ) : null}
           <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
             <button type="button" onClick={() => { setInput(s => (s.endsWith('#') ? s : (s && !/\s$/.test(s) ? s + ' #' : s + '#'))); inputRef.current?.focus(); }}
-              title="Mention Activity / WBS / Activity-Code"
+              title={tr('agenttab.mention_activity_wbs_activity_code')}
               style={{ width: 36, height: 36, borderRadius: 8, border: '1px solid #D8CDB8', background: '#FFFDF6', color: '#B4451F', fontWeight: 800, cursor: 'pointer', flex: 'none' }}>#</button>
             <MentionInput
               value={input} onChange={setInput} onSubmit={send} disabled={false}
               groups={groups} compact={isCompact} inputRef={inputRef}
-              placeholder={isCompact ? 'Ask or instruct. Use # for activities/WBS.' : 'Ask questions or instruct the agents to edit the schedule. Use # to refer to activities, WBS, or activity codes. Drop a schedule file here to import it.'}
+              placeholder={isCompact ? tr('agenttab.ask_or_instruct_use_for_activities_wbs') : tr('agenttab.ask_questions_or_instruct_the_agents_to')}
             />
             {isCompact ? <button onClick={send} disabled={v.agBusy} className="btn primary" style={{ width: 44, height: 36, padding: 0, flex: 'none', opacity: v.agBusy ? 0.5 : 1 }}>↑</button> : null}
           </div>
           {!isCompact ? (
             <div className="composer-bar">
               <label className="btn sm ghost" title={tr('import.attach_title')}>📎<input type="file" hidden accept=".xer,.XER,.xml,.XML,.json,.xlsx,.xlsm,.sm,.SM,.txt" onChange={v.onAgAttach} data-testid="agent-attach" /></label>
-              <label className="pill-field">Provider
-                <select value={chat.value} onChange={e => chat.onProvider(e.target.value)} style={pillSel} data-testid="agent-model-provider">
+              <label className="pill-field">{tr('agenttab.provider')}<select value={chat.value} onChange={e => chat.onProvider(e.target.value)} style={pillSel} data-testid="agent-model-provider">
                   {chat.options.map(o => <option key={o.id} value={o.id} disabled={!o.ok}>{o.label}</option>)}
                 </select>
               </label>
               {chat.value !== 'rules' && chat.models.length ? (
-                <label className="pill-field">Model
-                  <select value={chat.model} onChange={e => chat.onModel(e.target.value)} style={pillSel}>
+                <label className="pill-field">{tr('agenttab.model')}<select value={chat.model} onChange={e => chat.onModel(e.target.value)} style={pillSel}>
                     {chat.models.map(id => <option key={id} value={id}>{id}</option>)}
                   </select>
                 </label>
               ) : null}
               <div style={{ flex: 1 }} />
-              <button type="button" className="btn sm ghost" onClick={() => v.onAgCopyPrompt(input)}>Copy prompt</button>
-              {v.onAgSaveChat ? <button type="button" className="btn sm ghost" onClick={v.onAgSaveChat} disabled={!v.agMsgs.length} title="Download this chat as Markdown">Save .md</button> : null}
-              <button type="button" className="btn sm ghost" onClick={v.onAgSessionNew}>New</button>
-              <button type="button" className="btn sm ghost" onClick={() => setInput('')}>Clear</button>
-              <button type="button" className="btn sm primary send-pill" onClick={send} disabled={v.agBusy}>Send ▶</button>
+              <button type="button" className="btn sm ghost" onClick={() => v.onAgCopyPrompt(input)}>{tr('agenttab.copy_prompt')}</button>
+              {v.onAgSaveChat ? <button type="button" className="btn sm ghost" onClick={v.onAgSaveChat} disabled={!v.agMsgs.length} title={tr('agenttab.download_this_chat_as_markdown')}>{tr('agenttab.save_md')}</button> : null}
+              <button type="button" className="btn sm ghost" onClick={v.onAgSessionNew}>{tr('agenttab.new')}</button>
+              <button type="button" className="btn sm ghost" onClick={() => setInput('')}>{tr('agenttab.clear')}</button>
+              <button type="button" className="btn sm primary send-pill" onClick={send} disabled={v.agBusy}>{tr('agenttab.send')}</button>
             </div>
           ) : null}
           </div>
@@ -508,17 +500,17 @@ export default function AgentTab({ v, compact = false }) {
         </div>
       </div>
 
-      {!isCompact ? (<Rail id="agent-right" side="right" label="HISTORY" width={280}>
+      {!isCompact ? (<Rail id="agent-right" side="right" label={tr('agenttab.history')} width={280}>
       <div style={{
         display: 'flex',
         flexDirection: 'column', gap: 12, minHeight: 0, overflowY: 'auto',
       }}>
         <div style={{ ...card, display: 'flex', flexDirection: 'column', minHeight: 200, flex: '1 1 40%' }} data-testid="agent-history">
           <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC', display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={secLbl}>HISTORY</span><div style={{ flex: 1 }} />
-            <button type="button" className="btn sm ghost" onClick={v.onAgSessionNew}>+ New</button>
+            <span style={secLbl}>{tr('agenttab.history')}</span><div style={{ flex: 1 }} />
+            <button type="button" className="btn sm ghost" onClick={v.onAgSessionNew}>{tr('agenttab.new_2')}</button>
           </div>
-          <input value={v.agSessionQuery || ''} onChange={v.onAgSessionQuery} placeholder="search chats…" className="rail-filter" />
+          <input value={v.agSessionQuery || ''} onChange={v.onAgSessionQuery} placeholder={tr('agenttab.search_chats')} className="rail-filter" />
           <div style={{ overflowY: 'auto', flex: 1 }}>
             {(v.agHistory || []).map(sec => <HistorySection key={sec.key} sec={sec} />)}
           </div>
@@ -527,24 +519,24 @@ export default function AgentTab({ v, compact = false }) {
         <div style={card}>
           <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC', display: 'flex', alignItems: 'center', gap: 8 }}>
             <span style={secLbl}>MODEL</span><div style={{ flex: 1 }} />
-            <button type="button" className="btn sm ghost" onClick={v.onAgOpenModels} data-testid="agent-open-models">Set up models →</button>
+            <button type="button" className="btn sm ghost" onClick={v.onAgOpenModels} data-testid="agent-open-models">{tr('agenttab.set_up_models')}</button>
           </div>
           <div style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div style={{ fontFamily: mono, fontSize: 10, color: v.agStatusColor }}>{v.agStatus}</div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-              <span style={{ fontSize: 12, color: '#3E4B41' }}>Live train apply</span>
+              <span style={{ fontSize: 12, color: '#3E4B41' }}>{tr('agenttab.live_train_apply')}</span>
               <button onClick={v.onAgLiveTrainToggle} style={{ fontSize: 11, fontWeight: 700, padding: '4px 12px', borderRadius: 5, border: '1px solid ' + (v.agLiveTrainOn ? '#2F6B4F' : '#D8CDB8'), background: v.agLiveTrainOn ? '#2F6B4F' : 'transparent', color: v.agLiveTrainOn ? '#F3F8F4' : '#5C6B60', cursor: 'pointer' }}>{v.agLiveTrainOn ? 'on' : 'off'}</button>
             </div>
-            <div style={{ fontFamily: mono, fontSize: 10, color: '#5C6B60' }}>agent pack {v.agLiveTrainVersion}</div>
+            <div style={{ fontFamily: mono, fontSize: 10, color: '#5C6B60' }}>{tr('agenttab.agent_pack', { agLiveTrainVersion: v.agLiveTrainVersion })}</div>
             <div style={{ fontSize: 10.5, lineHeight: 1.55, color: '#8A8264' }}>{v.agLiveTrainNote}</div>
           </div>
         </div>
 
         <div style={{ ...card, display: 'flex', flexDirection: 'column', minHeight: 120, maxHeight: 300 }}>
-          <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC', flex: 'none' }}><span style={secLbl}>UPDATES</span></div>
+          <div style={{ padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC', flex: 'none' }}><span style={secLbl}>{tr('agenttab.updates')}</span></div>
           <div style={{ flex: 1, overflowY: 'auto', padding: '6px 12px 10px' }}>
             {v.agUpdates.length === 0 ? (
-              <div style={{ fontSize: 11, color: '#9A9078', padding: '6px 0', lineHeight: 1.5 }}>Accepted proposals, scenarios, leveling, optimizer, DCMA.</div>
+              <div style={{ fontSize: 11, color: '#9A9078', padding: '6px 0', lineHeight: 1.5 }}>{tr('agenttab.accepted_proposals_scenarios_leveling')}</div>
             ) : v.agUpdates.map(u => (
               <div key={u.key} style={{ display: 'flex', gap: 7, alignItems: 'baseline', padding: '3.5px 0', borderBottom: '1px dotted #EAE0CC' }}>
                 <span style={{ fontFamily: mono, fontSize: 8, fontWeight: 700, letterSpacing: '.06em', color: u.color, width: 52, flex: 'none' }}>{u.kind}</span>
