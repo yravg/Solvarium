@@ -19,10 +19,16 @@ export const ganttViewActions = {
       const dlElapsed = p.deadlineWd ? (calG.workList[Math.min(p.deadlineWd - 1, calG.workList.length - 1)] + 1) : null;
       const fullSpan = Math.max(dd.makespan, this.baseline.makespan, dlElapsed || 0, this.leveled ? this.leveled.makespan : 0);
       const win = fullSpan + Math.max(7, Math.round(fullSpan * 0.05));
-      const tableW = Math.max(380, Math.min(760, Math.round(gt.tableW || 520)));
+      const tableW0 = Math.max(380, Math.min(760, Math.round(gt.tableW || 520)));
       const chgW = 56;
       const codeW = 48;
-      const nameW = tableW - 296 - chgW - codeW, resNameW = tableW - 310;
+      // T-18-12: a P6 file whose parity passed shows its minute-resolution CPM dates in the table (baseline CPM view;
+      // AIRL leveled dates stay on the engine's day grid). Bars keep the day grid geometry; the date columns widen.
+      const mv = dd.kind === 'cpm' ? this.minuteView() : null, md = mv && mv.passed ? mv : null;
+      const wide = md ? { d: 0, 'h:mm': 1, 'h:mm:ss': 2 }[md.disp] || 0 : 0;
+      const dateW = [82, 116, 134][wide], durW = [52, 84, 100][wide], tfW = [40, 84, 100][wide];
+      const tableW = tableW0 + (gt.view === 'res' || gt.view === 'tl' ? 0 : 2 * (dateW - 82) + (durW - 52) + (tfW - 40));
+      const nameW = tableW0 - 296 - chgW - codeW, resNameW = tableW0 - 310;
       const chartW = Math.ceil(win * ppd) + 170;
       const rowH = nAct <= 45 ? 26 : nAct <= 80 ? 22 : 19;
       const fsN = nAct <= 45 ? 11.5 : nAct <= 80 ? 10.5 : 9.5;
@@ -69,9 +75,6 @@ export const ganttViewActions = {
         if (d == null || d === 0) return null;
         return (d > 0 ? '+' : '−') + Math.abs(d) + 'd';
       };
-      // T-18-12: a P6 file whose parity passed shows its minute-resolution CPM dates in the table (baseline CPM view;
-      // AIRL leveled dates stay on the engine's day grid). Bars keep the day grid geometry.
-      const mv = dd.kind === 'cpm' ? this.minuteView() : null, md = mv && mv.passed ? mv : null;
       const mkActRow = (a) => {
         const Sv = dd.S[a.id], Fv = dd.F[a.id];
         const mr = md ? md.a.byCode.get(a.id) : null;
@@ -277,7 +280,7 @@ export const ganttViewActions = {
         gtModeChips: [['act', 'Activities'], ['res', 'Resources'], ['tl', 'Timeline']].map(([k, label]) => ({
           key: k, label, onClick: () => this.setState({ gantt: { ...gt, view: k } }), style: chipG(view === k),
         })),
-        gtNameW: nameW, gtCodeW: codeW, gtSumNameW: 40 + nameW, gtGrpNameW: 40 + nameW, gtResNameW: resNameW, gtChgW: chgW,
+        gtNameW: nameW, gtCodeW: codeW, gtDateW: dateW, gtDurW: durW, gtTfW: tfW, gtSumNameW: 40 + nameW, gtGrpNameW: 40 + nameW, gtResNameW: resNameW, gtChgW: chgW,
         gtHasWbs: hasWbs && view === 'act',
         gtWbsToggle: () => this.setState({ gantt: { ...gt, wbs: !useWbs } }),
         gtWbsLabel: useWbs ? '▦ WBS on' : '▦ WBS off',
@@ -286,8 +289,8 @@ export const ganttViewActions = {
         gtHeadCols: (view === 'act' ? [
           { label: 'ID', w: 40, just: 'center' }, { label: 'ACTIVITY', w: nameW, just: 'flex-start' },
           { label: 'CODE', w: codeW, just: 'center' },
-          { label: 'DUR', w: 52, just: 'flex-end' }, { label: 'START', w: 82, just: 'flex-end' },
-          { label: 'FINISH', w: 82, just: 'flex-end' }, { label: 'TF', w: 40, just: 'flex-end' },
+          { label: 'DUR', w: durW, just: 'flex-end' }, { label: 'START', w: dateW, just: 'flex-end' },
+          { label: 'FINISH', w: dateW, just: 'flex-end' }, { label: 'TF', w: tfW, just: 'flex-end' },
           { label: 'CHANGE', w: chgW, just: 'flex-end' },
         ] : [
           { label: 'RESOURCE', w: resNameW, just: 'flex-start' }, { label: 'CAP', w: 46, just: 'flex-end' },
