@@ -198,7 +198,7 @@ export const SECTIONS = {
     const mdTxt = await readDownload(md);
     ok(/Update 1/.test(mdTxt) && /Update 2/.test(mdTxt) && mdTxt.includes('J2'), 'Markdown report names both revisions and the rows');
     const [csv] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="fx-compare-csv"]')]);
-    const csvRows = (await readDownload(csv)).trim().split('\n').filter(l => /J\d+/.test(l)).length;
+    const csvRows = (await readDownload(csv)).trim().split('\n').filter(l => !l.startsWith('#') && /J\d+/.test(l)).length; // the first line is the project stamp
     ok(csvRows === total, 'CSV carries the same ' + csvRows + ' rows');
     await fx.locator('select[aria-label="Compare"]').selectOption('0');
     await runIfEnabled(pg, '[data-testid="fx-compare-run"]');
@@ -257,7 +257,7 @@ export const SECTIONS = {
     const [md] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="wx-report-md"]')]);
     const mdTxt = await readDownload(md);
     const d1 = ((await row.locator('[data-testid="wx-delay-days"]').innerText()).match(/\d+/) || [])[0];
-    ok(/^# Weather windows report/.test(mdTxt) && /\*\*Revision:\*\* Update 1/.test(mdTxt) && mdTxt.includes('| J2 Job 2 | Jul |') && mdTxt.includes('| ' + d1 + ' d |'), 'Markdown report carries the revision and the J2 row (' + d1 + ' d) as on screen');
+    ok(/^(> .*\n\n)?# Weather windows report/.test(mdTxt) && /\*\*Revision:\*\* Update 1/.test(mdTxt) && mdTxt.includes('| J2 Job 2 | Jul |') && mdTxt.includes('| ' + d1 + ' d |'), 'Markdown report carries the revision and the J2 row (' + d1 + ' d) as on screen');
     const csv0 = await scheduleCsv(pg);
     await tab(pg, 'Risk');
     await pg.click('[data-testid="wx-propose"]');
@@ -292,12 +292,12 @@ SECTIONS.dcma14 = async function (pg, ok) {
   const rows = [];
   for (let no = 1; no <= 14; no++) rows.push(await dcmaRow(pg, no));
   ok(rows.every((r, i) => +r[0] === i + 1 && r[1].startsWith(DCMA14[i])), '14 checks in order: ' + rows.map(r => r[1].split(' ·')[0]).join(', '));
-  ok(rows.every(r => r.length === 8 && /^(PASS|WARN|FAIL|N\/C)$/i.test(r[7])), 'each check shows numerator, denominator, value, threshold and a result badge');
+  ok(rows.every(r => r.length === 9 && /^(PASS|WARN|FAIL|N\/C)$/i.test(r[8])), 'each check shows numerator, denominator, value, threshold, a GAO reference and a result badge');
   ok(!(await pg.locator('[data-testid="dcma-15"]').count()), 'no 15th check row');
   // a stricter High float limit on this version: row 6 fails and lists its activities
   await setHighFloat(pg, 2);
   const r6 = await dcmaRow(pg, 6);
-  ok(/2 wd/.test(r6[1]) && /FAIL|WARN/i.test(r6[7]) && +r6[2] > 0, 'High float limit 2 wd: check 6 flags ' + r6[2] + ' of ' + r6[3] + ' (' + r6[7] + ')');
+  ok(/2 wd/.test(r6[1]) && /FAIL|WARN/i.test(r6[8]) && +r6[2] > 0, 'High float limit 2 wd: check 6 flags ' + r6[2] + ' of ' + r6[3] + ' (' + r6[8] + ')');
   await pg.reload(); await pg.waitForSelector('.gtop');
   await quality(pg);
   ok(await pg.inputValue(HF) === '2 wd' && (await dcmaRow(pg, 6)).join(' ') === r6.join(' '), 'the threshold and check 6 are the same after a reload');
@@ -1361,7 +1361,7 @@ SECTIONS.healthmd = async function (pg, ok) {
   const md = await readDownload(dl);
   const head = md.match(/^Version: (.+?) · Data date: (.+)$/m) || [];
   const labels = await pg.locator('[data-testid^="headline-"]').count();
-  ok(/\.md$/.test(dl.suggestedFilename()) && md.startsWith('# Health scorecard') && head[1] && head[2] && head[2] !== '—', 'Markdown report ' + dl.suggestedFilename() + ': version ' + head[1] + ', data date ' + head[2]);
+  ok(/\.md$/.test(dl.suggestedFilename()) && md.replace(/^> .*\n+/, '').startsWith('# Health scorecard') && head[1] && head[2] && head[2] !== '—', 'Markdown report ' + dl.suggestedFilename() + ': version ' + head[1] + ', data date ' + head[2]);
   ok(md.includes('Score ' + sc.composite + ' / 100') && (md.split('## Headline checks')[1] || '').split('## WBS')[0].split('\n').filter(l => l.startsWith('| ')).length === labels + 2 && /## WBS level 1/.test(md) && /## Reading/.test(md), 'the report carries the screen composite ' + sc.composite + ', all ' + labels + ' headline checks, the WBS table and the reading');
   await pg.click('.gt-tabs button:has-text("Agent")');
   await pg.click('[data-testid="agent-analysis-presets"] button:has-text("Health score")');
