@@ -19,7 +19,9 @@ try {
   const out = writeFixtures(dir);
   writeFixtures(again);
   ok(Object.keys(SYNTH).every(k => existsSync(out[k])) && existsSync(join(dir, 'fixtures.map.json')), 'the generator writes 3 .xer, 3 .xlsx and fixtures.map.json');
-  ok(readdirSync(dir).every(f => readFileSync(join(dir, f)).equals(readFileSync(join(again, f)))), 'the same seeds give byte-identical files');
+  const files = readdirSync(dir, { recursive: true }).filter(f => !f.endsWith('SP Demo'));
+  ok(files.every(f => readFileSync(join(dir, f)).equals(readFileSync(join(again, f)))), 'the same seeds give byte-identical files');
+  ok(existsSync(join(dir, 'SP Demo/1km_road_1.xer')) && existsSync(join(dir, 'SP Demo/1km_road_1.json')), 'Spider demo stand-ins for test-io-ui.mjs (SP Demo/1km_road_1.xer and .json)');
 
   console.log('xer');
   for (const k of Object.keys(SYNTH).filter(x => x.startsWith('xer'))) {
@@ -49,7 +51,7 @@ try {
   if (!existsSync(local)) console.log('  · no fixtures.local.json on this machine: name check skipped');
   else {
     const words = [...new Set(Object.values(JSON.parse(readFileSync(local, 'utf8'))).flat(Infinity).filter(p => typeof p === 'string').flatMap(p => basename(p, extname(p)).split(/[^A-Za-z0-9]+/)).filter(w => w.length >= 4 && !/^(rev|xer|xlsx|\d+)$/i.test(w) && !GENERIC.has(w.toLowerCase())))];
-    const text = readdirSync(dir).map(f => f.endsWith('.xlsx') ? Object.values(unzipSync(new Uint8Array(readFileSync(join(dir, f))))).map(strFromU8).join('\n') : readFileSync(join(dir, f), 'utf8')).join('\n').toLowerCase();
+    const text = files.map(f => f.endsWith('.xlsx') ? Object.values(unzipSync(new Uint8Array(readFileSync(join(dir, f))))).map(strFromU8).join('\n') : readFileSync(join(dir, f), 'utf8')).join('\n').toLowerCase();
     const hits = words.filter(w => text.includes(w.toLowerCase()));
     ok(hits.length === 0, `none of the ${words.length} words from client file names appears in the generated files` + (hits.length ? ' (found ' + hits.length + ')' : ''));
   }

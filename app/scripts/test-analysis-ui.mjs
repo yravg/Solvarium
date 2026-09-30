@@ -1399,7 +1399,9 @@ export async function runAnalysisChecks(browser, ok, errors, names) {
   for (const name of names && names.length ? names : Object.keys(SECTIONS)) {
     console.log('\n== ' + name);
     const { ctx, pg } = await fresh(browser, errors);
-    try { await SECTIONS[name](pg, ok); } catch (e) { ok(false, name + ' threw: ' + e.message.split('\n')[0]); }
+    let bad = false; const check = (c, m) => { if (!c) bad = true; ok(c, m); };
+    try { await SECTIONS[name](pg, check); } catch (e) { check(false, name + ' threw: ' + e.message.split('\n')[0]); }
+    if (bad && process.env.SHOT_DIR) await pg.screenshot({ path: process.env.SHOT_DIR + '/analysis-' + name + '.png' }).catch(() => {}); // CI uploads SHOT_DIR on failure
     await ctx.close();
   }
 }
