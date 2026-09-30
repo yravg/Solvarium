@@ -1947,6 +1947,7 @@ export default {
   'shell.parity_state_loop': 'logika berputar',
   'shell.parity_state_unknown': 'belum diperiksa',
   'shell.open_parity': 'Buka paritas P6',
+  'shell.demo_inputs_failed': 'Input demo tidak dapat dibuat',
   'shell.parity_passed_mismatches': 'Paritas lolos · {mismatches} selisih · {rev}',
   'shell.parity_rejected': 'Paritas ditolak · {rev}',
   'shell.preview': 'pratinjau',

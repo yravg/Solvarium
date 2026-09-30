@@ -1947,6 +1947,7 @@ export default {
   'shell.parity_state_loop': 'logic loop',
   'shell.parity_state_unknown': 'not checked',
   'shell.open_parity': 'Open P6 parity',
+  'shell.demo_inputs_failed': 'Demo inputs could not be generated',
   'shell.parity_passed_mismatches': 'Parity passed · {mismatches} mismatches · {rev}',
   'shell.parity_rejected': 'Parity rejected · {rev}',
   'shell.preview': 'preview',
