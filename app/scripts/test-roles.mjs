@@ -48,7 +48,7 @@ try {
   ok((await call('PUT', `/api/orgs/${A}/members/${viId}`, { role: 'editor' }, vi)).status === 403, 'a viewer cannot promote themself');
   ok((await call('PUT', `/api/orgs/${A}/members/${viId}`, { role: 'editor' }, ana)).status === 200, 'the owner makes them an editor from the Members panel');
   ok((await call('PUT', `/api/orgs/${A}/records/project/p1`, { data: { name: 'changed' } }, vi)).status === 200, 'as editor the same save now succeeds');
-} finally { srv.close(); }
+} finally { srv.closeAllConnections(); await new Promise(r => srv.close(r)); }
 
 console.log(fails ? '\n✗ ' + fails + ' failed' : '\n✓ roles suite passed');
-process.exit(fails ? 1 : 0);
+process.exitCode = fails ? 1 : 0;
