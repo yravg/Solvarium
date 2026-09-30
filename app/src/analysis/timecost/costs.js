@@ -14,8 +14,8 @@ export const TEMPLATE_SHEETS = ['Project', 'Rates', 'Spreads', 'Spread_Tags', 'L
 export function emptyInputs() {
   return {
     demo: false,
-    money: { ldRate: null, ldCap: null, sectional: {}, vesselDayRate: null, indirectRateWeek: null, weatherAllowance: null, tdShare: null },
-    ldRefs: {}, indirectEndMilestone: null, crashLimitPct: 20, contract: [], activities: {},
+    money: { ldRate: null, ldCap: null, sectional: {}, sectionalCap: {}, vesselDayRate: null, indirectRateWeek: null, weatherAllowance: null, tdShare: null },
+    ldRefs: {}, ldSource: {}, indirectEndMilestone: null, crashLimitPct: 20, contract: [], activities: {},
     rates: [], spreads: [], spreadTags: [], lumpSums: [], wbsEstimate: [], crashOptions: [], audit: [], entered: null, reviewed: null,
   };
 }
@@ -46,6 +46,7 @@ export function validateSetup(inputs) {
     if (typeof n !== 'number' || !isFinite(n) || n < 0 || (f.rule === 'pct100' && n > 100)) out[f.key] = f.rule;
   }
   for (const [k, v] of Object.entries((inputs && inputs.money && inputs.money.sectional) || {})) if (v != null && (!isFinite(v) || v < 0)) out['sec:' + k] = 'min0';
+  for (const [k, v] of Object.entries((inputs && inputs.money && inputs.money.sectionalCap) || {})) if (v != null && (!isFinite(v) || v < 0)) out['seccap:' + k] = 'min0';
   return out;
 }
 
@@ -56,19 +57,30 @@ export function validateSetup(inputs) {
 export const LD_REF_FIELDS = ['exhibit', 'clause', 'page'];
 export const wholeKey = (inputs) => ((inputs.contract || []).find(c => c.main) || {}).id || 'main';
 
-/** Rows for the LD table: whole works first, then the other contract milestones, then sectional rates entered without a contract row. */
+/** Rows for the LD table: whole works first, then the other contract milestones, then sectional rates entered without a contract row.
+ *  row = { key, id, name, whole, rate, cap, ref, source: 'demo' | 'manual' | null, status: 'empty' | 'draft' | 'referenced' }.
+ *  Draft rule (owner decision): a rate or cap without exhibit, clause and page is a draft, left out of every exposure and flagged. */
 export function ldRows(inputs) {
-  const m = (inputs && inputs.money) || {}, wk = wholeKey(inputs || {}), sec = m.sectional || {}, ref = (inputs && inputs.ldRefs) || {};
+  const m = (inputs && inputs.money) || {}, wk = wholeKey(inputs || {}), sec = m.sectional || {}, cap = m.sectionalCap || {}, ref = (inputs && inputs.ldRefs) || {}, src = (inputs && inputs.ldSource) || {};
+  const row = (id, name, whole, rate, capV) => {
+    const r = ref[id] || null, has = rate != null || capV != null;
+    return { key: id, id, name, whole, rate, cap: capV, ref: r, source: has ? src[id] || (inputs && inputs.demo ? 'demo' : 'manual') : null, status: !has ? 'empty' : ldComplete(r) ? 'referenced' : 'draft' };
+  };
   const main = ((inputs && inputs.contract) || []).find(c => c.main);
-  const rows = [{ key: wk, id: wk, name: main ? main.name : '', whole: true, rate: m.ldRate ?? null, ref: ref[wk] || null }];
+  const rows = [row(wk, main ? main.name : '', true, m.ldRate ?? null, m.ldCap ?? null)];
   const seen = new Set([wk]);
   for (const c of (inputs && inputs.contract) || []) {
     if (!c.id || seen.has(c.id) || c.timeBarred || !(c.ldDate || c.contractDate || sec[c.id] != null)) continue;
-    seen.add(c.id); rows.push({ key: c.id, id: c.id, name: c.name || '', whole: false, rate: sec[c.id] ?? null, ref: ref[c.id] || null });
+    seen.add(c.id); rows.push(row(c.id, c.name || '', false, sec[c.id] ?? null, cap[c.id] ?? null));
   }
-  for (const k of Object.keys(sec)) if (!seen.has(k)) { seen.add(k); rows.push({ key: k, id: k, name: '', whole: false, rate: sec[k] ?? null, ref: ref[k] || null }); }
+  for (const k of new Set([...Object.keys(sec), ...Object.keys(cap)])) if (!seen.has(k)) { seen.add(k); rows.push(row(k, '', false, sec[k] ?? null, cap[k] ?? null)); }
   return rows;
 }
+
+/** True when exhibit, clause and page are all filled. */
+export const ldComplete = (ref) => LD_REF_FIELDS.every(f => ref && String(ref[f] ?? '').trim());
+/** Parts of the reference still empty, in exhibit, clause, page order. */
+export const ldMissingParts = (ref) => LD_REF_FIELDS.filter(f => !(ref && String(ref[f] ?? '').trim()));
 
 /** "Exhibit C · cl. 12.3 · p. 45"; null when no part of the reference is filled. */
 export function ldRefText(ref) {
@@ -77,20 +89,44 @@ export function ldRefText(ref) {
 }
 /** Reference text of one milestone key, or of the whole-works row for key 'whole'. */
 export const ldRefOf = (inputs, key) => ldRefText(((inputs && inputs.ldRefs) || {})[key === 'whole' ? wholeKey(inputs || {}) : key]);
-/** Ids of rows that carry a rate but no exhibit: the reference the owner asks for is missing. */
-export const ldRefMissing = (inputs) => ldRows(inputs).filter(r => r.rate != null && !(r.ref && String(r.ref.exhibit || '').trim())).map(r => r.id);
+/** Ids of draft rows: a rate or cap is entered but exhibit, clause or page is missing. */
+export const ldRefMissing = (inputs) => ldRows(inputs).filter(r => r.status === 'draft').map(r => r.id);
 
-/** New inputs with one LD row changed: patch = { rate?, exhibit?, clause?, page? } (blank clears). */
+/** Inputs as every reader must see them: draft rates and caps removed, `ldDrafts` = [{ id, missing: [exhibit|clause|page] }].
+ *  Returns the same object when nothing is draft. Setup keeps editing the raw inputs. */
+export function ldReferenced(inputs) {
+  const drafts = ldRows(inputs || {}).filter(r => r.status === 'draft');
+  if (!drafts.length) return inputs;
+  const money = { ...inputs.money, sectional: { ...(inputs.money.sectional || {}) }, sectionalCap: { ...(inputs.money.sectionalCap || {}) } };
+  for (const r of drafts) { if (r.whole) { money.ldRate = null; money.ldCap = null; } else { delete money.sectional[r.id]; delete money.sectionalCap[r.id]; } }
+  return { ...inputs, money, ldDrafts: drafts.map(r => ({ id: r.id, missing: ldMissingParts(r.ref) })) };
+}
+
+/** New inputs with one LD row changed: patch = { rate?, cap?, exhibit?, clause?, page? } (blank clears). An edit marks the row manual. */
 export function setLd(inputs, key, patch) {
-  const d = { ...inputs, money: { ...inputs.money, sectional: { ...(inputs.money.sectional || {}) } }, ldRefs: { ...(inputs.ldRefs || {}) } };
-  if ('rate' in patch) { if (key === wholeKey(inputs)) d.money.ldRate = patch.rate; else d.money.sectional[key] = patch.rate; }
+  const d = { ...inputs, money: { ...inputs.money, sectional: { ...(inputs.money.sectional || {}) }, sectionalCap: { ...(inputs.money.sectionalCap || {}) } }, ldRefs: { ...(inputs.ldRefs || {}) }, ldSource: { ...(inputs.ldSource || {}) } };
+  const whole = key === wholeKey(inputs);
+  if ('rate' in patch) { if (whole) d.money.ldRate = patch.rate; else d.money.sectional[key] = patch.rate; }
+  if ('cap' in patch) { if (whole) d.money.ldCap = patch.cap; else d.money.sectionalCap[key] = patch.cap; }
   const f = LD_REF_FIELDS.filter(x => x in patch);
   if (f.length) {
     const next = { ...(d.ldRefs[key] || {}) };
     for (const x of f) { const v = patch[x] == null ? '' : String(patch[x]); if (v.trim()) next[x] = v; else delete next[x]; }
     if (Object.keys(next).length) d.ldRefs[key] = next; else delete d.ldRefs[key];
   }
+  for (const r of ldRows(inputs)) if (r.source === 'demo' && !d.ldSource[r.id]) d.ldSource[r.id] = 'demo';
+  d.ldSource[key] = 'manual';
   return d;
+}
+
+/** Delay-against-cost curves of the referenced rows: LD money per row and combined for 0..days days late, each row capped at its own cap.
+ *  → { days, series: [{ id, name, rate, cap, capDay, values }], combined, rowsLeftOut } or null when no referenced rate. */
+export function ldCurves(inputs, days = 30) {
+  const rows = ldRows(inputs || {}), used = rows.filter(r => r.status === 'referenced' && r.rate > 0);
+  if (!used.length) return null;
+  const at = (r, d) => (r.cap != null ? Math.min(d * r.rate, r.cap) : d * r.rate);
+  const series = used.map(r => ({ id: r.id, name: r.name, rate: r.rate, cap: r.cap, capDay: r.cap != null ? r.cap / r.rate : null, values: Array.from({ length: days + 1 }, (_, d) => at(r, d)) }));
+  return { days, series, combined: Array.from({ length: days + 1 }, (_, d) => series.reduce((t, x) => t + x.values[d], 0)), rowsLeftOut: rows.filter(r => r.status === 'draft').map(r => r.id) };
 }
 
 /** How many schema fields hold a value → { filled, total, missing: [key] }. */
@@ -130,6 +166,7 @@ export function diffAudit(before, after, role, when) {
   for (const [p, label] of FIELDS) add(label, get(before, p), get(after, p));
   const sec = new Set([...Object.keys(before.money?.sectional || {}), ...Object.keys(after.money?.sectional || {})]);
   for (const k of sec) add('Sectional LD ' + k, before.money?.sectional?.[k], after.money?.sectional?.[k]);
+  for (const k of new Set([...Object.keys(before.money?.sectionalCap || {}), ...Object.keys(after.money?.sectionalCap || {})])) add('Sectional LD cap ' + k, before.money?.sectionalCap?.[k], after.money?.sectionalCap?.[k]);
   for (const k of new Set([...Object.keys(before.ldRefs || {}), ...Object.keys(after.ldRefs || {})])) add('LD reference ' + k, ldRefText(before.ldRefs?.[k]), ldRefText(after.ldRefs?.[k]));
   const ids = new Set([...Object.keys(before.activities || {}), ...Object.keys(after.activities || {})]);
   for (const id of ids) add('Cost slope ' + id, before.activities?.[id]?.slope, after.activities?.[id]?.slope);

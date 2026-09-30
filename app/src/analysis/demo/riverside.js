@@ -76,8 +76,8 @@ export const RIVERSIDE = {
   // Sample LD terms per contract milestone with a sample contract reference (exhibit, clause, page). Demo values only.
   ldRates: [
     { id: 'M060', whole: true, rate: 12.0, cap: 150.0, exhibit: 'Exhibit C (sample)', clause: '12.3', page: '45' },
-    { id: 'M040', rate: 3.0, exhibit: 'Exhibit C (sample)', clause: '12.4', page: '46' },
-    { id: 'M050', rate: 5.0, exhibit: 'Exhibit C (sample)', clause: '12.5', page: '46' },
+    { id: 'M040', rate: 3.0, cap: 30.0, exhibit: 'Exhibit C (sample)', clause: '12.4', page: '46' },
+    { id: 'M050', rate: 5.0, cap: 45.0, exhibit: 'Exhibit C (sample)', clause: '12.5', page: '46' },
   ],
   // Placeholder money, units "k (demo)". Never real rates.
   money: { unit: 'k', demoValue: true, normal: 546.5, direct: 410.0, indirect: 136.5, ldRate: null, ldCap: null },

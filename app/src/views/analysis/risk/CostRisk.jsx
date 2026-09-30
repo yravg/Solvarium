@@ -233,6 +233,7 @@ function LdApart({ ctx, st, res, S }) {
         </div>
       </>}
       <div style={{ flexGrow: 1 }} />
+      {(setupInputs(ctx).ldDrafts || []).length > 0 && <div className="mono" data-testid="cost-ld-drafts" style={{ padding: '8px 14px 0', fontSize: 9.5, color: '#B4451F' }}>{tr('risk.ld_drafts_left_out', { ids: setupInputs(ctx).ldDrafts.map(x => x.id).join(', ') })}</div>}
       <div className="mono" data-testid="cost-ld-ref" style={{ padding: '8px 14px 0', fontSize: 9.5, color: '#5C6B60' }}>{tr('risk.ld_basis_label')}: {ldRefOf(setupInputs(ctx), 'whole') || tr('risk.ld_no_ref')}</div>
       <div className="mono" style={{ padding: '4px 14px 12px 14px', fontSize: 9.5, color: '#8A8264', lineHeight: 1.45 }}>{tr('risk.ld_rate_and_cap_are_set_in_project')}</div>
     </div>

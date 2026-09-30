@@ -20,7 +20,7 @@ export function exposureFile(ctx, res, c) {
   const m = moneyOf(ctx, res);
   const capDays = c.capDays != null ? c.capDays : m.ldRate > 0 && m.ldCap != null ? Math.floor(m.ldCap / m.ldRate) : null;
   const ld = dayIndex(ctx.startDate, c.ldDate);
-  const x = exposureExport(res, ld, capDays, m, { project: ctx.meta.name, rev: ctx.meta.rev, seed: res.seed, iterations: res.iterations, ldDate: fmtFinish(ctx.startDate, ld + 1, 'd', true), ldRef: ldRefOf(setupInputs(ctx), 'whole'), fmt: t => fmtFinish(ctx.startDate, t, 'd', true) });
+  const x = exposureExport(res, ld, capDays, m, { project: ctx.meta.name, rev: ctx.meta.rev, seed: res.seed, iterations: res.iterations, ldDate: fmtFinish(ctx.startDate, ld + 1, 'd', true), ldRef: ldRefOf(setupInputs(ctx), 'whole'), ldDrafts: setupInputs(ctx).ldDrafts, fmt: t => fmtFinish(ctx.startDate, t, 'd', true) });
   return x && { md: x.md, csv: x.csv };
 }
 
@@ -109,7 +109,7 @@ function LdPanel({ ctx, st, res }) {
   const money = (v, sec) => {
     if (typeof v !== 'number') return v;
     const r = sec ? secRate : m.ldRate;
-    if (r != null) return `${v} × ${num(r)} = ${num(ldExposure(sec ? { ldRate: r } : m, v))}`;
+    if (r != null) return `${v} × ${num(r)} = ${num(ldExposure(sec ? { ldRate: r, ldCap: (m.sectionalCap || {})[secAct] } : m, v))}`;
     return <>{v} × <Rate ctx={ctx} v={null} field={sec ? 'sec:' + secAct : 'ldRate'} label={sec ? tr('risk.ld_rate_a') : tr('risk.ld_rate')} /></>;
   };
   const rated = m.ldRate != null && m.ldCap != null && m.confirmed.ldRate && m.confirmed.ldCap; // placeholder until both are confirmed
@@ -141,6 +141,7 @@ function LdPanel({ ctx, st, res }) {
           </div>
         </div>
         <div style={{ flexGrow: 1 }} />
+        {(setupInputs(ctx).ldDrafts || []).length > 0 && <div className="mono" data-testid="risk-ld-drafts" style={{ padding: '4px 14px 0', fontSize: 9.5, color: '#B4451F' }}>{tr('risk.ld_drafts_left_out', { ids: setupInputs(ctx).ldDrafts.map(x => x.id).join(', ') })}</div>}
         {basis.length > 0 && <div className="mono" data-testid="risk-ld-refs" style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 14px', padding: '4px 14px 0', fontSize: 9.5, color: '#5C6B60' }}><span className="lbl">{tr('risk.ld_basis_label')}</span>
           {basis.map(b => <span key={b.id} data-testid={'risk-ld-ref-' + b.id}>{b.id} · {b.ref || <span style={{ color: '#B23A20' }}>{tr('risk.ld_no_ref')}</span>}</span>)}</div>}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 14px 10px 14px' }}>{rated ? null : <span className="tag warn sm"><span className="dot" />{tr('risk.placeholder_rate')}</span>}<span style={{ fontSize: 10, color: '#5C6B60', lineHeight: 1.35 }}>{tr('risk.ld_dates_come_from_the_register_rates')}</span></div>
