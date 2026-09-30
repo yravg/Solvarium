@@ -65,6 +65,7 @@ export default function GanttTab({ v, ctx }) {
               {v.gtTlLaneChips.map(lc => <button key={lc.key} onClick={lc.onClick} style={sx(lc.style)}>{lc.label}</button>)}
             </div>
           ) : null}
+          <button type="button" data-testid="gantt-settings-open" onClick={v.gtPanelOpenFn} style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid #D8CDB8', background: 'transparent', color: '#5C6B60', cursor: 'pointer' }}>⚙ Settings</button>
           {v.gtActMode || v.gtTlMode ? <button onClick={v.gtLinksToggle} style={sx(v.gtLinksStyle)}>{v.gtLinksLabel}</button> : null}
           {v.gtTlMode ? (
             <button onClick={v.gtTlExportPng} title={tr('gantttab.download_the_timeline_as_a_png_image')}
@@ -192,6 +193,7 @@ export default function GanttTab({ v, ctx }) {
                       <div title={r.tip} style={sx(r.barStyle)} />
                       {fills && fills.get(r.key) ? <FillVeil f={fills.get(r.key)} tip={r.tip} /> : null}
                       <div title={r.tip} style={sx(r.msStyle)} />
+                      {r.pctFillStyle ? <div style={sx(r.pctFillStyle)} data-pct={r.pct} /> : null}
                       <div style={sx(r.lblStyle)}>{r.lbl}</div>
                     </div>
                   </div>
@@ -270,55 +272,55 @@ export default function GanttTab({ v, ctx }) {
       </div>
     </div>
   );
+  const panel = v.gtPanelOpen ? <SettingsPanel v={v} /> : null;
   return critOn ? (
     <div style={{ display: 'flex', height: '100%', minHeight: 0 }}>
       <div style={{ flex: 1, minWidth: 0 }}>{body}</div>
       <CritPanel ctx={ctx} src={csrc} />
+      {panel}
     </div>
-  ) : body;
+  ) : panel ? <div style={{ display: 'flex', height: '100%', minHeight: 0 }}><div style={{ flex: 1, minWidth: 0 }}>{body}</div>{panel}</div> : body;
 }
 
-// bar geometry from the style strings App computes; null when the bar is hidden
-function barBox(str) {
-  const o = sx(str);
-  if (!o || o.display === 'none') return null;
-  const left = parseFloat(o.left), width = parseFloat(o.width);
-  return width > 0 ? { left, width, top: o.top, height: o.height } : null;
-}
-
-// ponytail: percent by bar pixels, i.e. calendar days on the Gantt axis; switch to working days (playback.js progressAt) if bars span long non-work gaps.
-function playFills(rows, x, date, sumStyle) {
-  const out = new Map();
-  let grp = null, all = 0, allDone = 0;
-  const close = () => { if (grp && grp.w) out.get(grp.key).pct = Math.round(grp.done * 100 / grp.w); };
-  for (const r of rows) {
-    if (r.isGroup) {
-      close();
-      const b = barBox(r.gBarStyle);
-      grp = b ? { key: r.key, w: 0, done: 0 } : null;
-      if (b) out.set(r.key, { ...b, pct: Math.round(100 * Math.max(0, Math.min(1, (x - b.left) / b.width))), x, date });
-      continue;
-    }
-    const b = barBox(r.barStyle); if (!b) continue;
-    const frac = Math.max(0, Math.min(1, (x - b.left) / b.width));
-    out.set(r.key, { ...b, pct: Math.round(frac * 100), x, date });
-    if (grp) { grp.w += b.width; grp.done += frac * b.width; }
-    all += b.width; allDone += frac * b.width;
-  }
-  close();
-  const sb = barBox(sumStyle); // project summary row: weighted over every visible activity
-  if (sb && all) out.set('__sum', { ...sb, pct: Math.round(allDone * 100 / all), x, date });
-  return out;
-}
-
-function FillVeil({ f, tip, group }) {
-  const cut = Math.max(0, Math.min(f.width, f.x - f.left));
-  const title = (tip ? tip + '\n' : '') + tr('gantt.play_pct', { pct: f.pct, date: f.date });
+// Gantt settings slide-over (SPG-10/13/30): Show (progress fill) and Links (arrow style) tabs, layout footer.
+function SettingsPanel({ v }) {
+  const fileRef = React.useRef(null);
+  const chip = (o) => (
+    <button key={o.key} type="button" disabled={o.disabled} data-testid={'gantt-opt-' + o.key} aria-pressed={o.on} onClick={o.onClick}
+      style={{ display: 'block', width: '100%', textAlign: 'left', fontSize: 12, padding: '7px 10px', marginBottom: 5, borderRadius: 6, border: '1px solid ' + (o.on ? '#14332C' : '#D8CDB8'), background: o.on ? '#14332C' : 'transparent', color: o.on ? '#F2EBDD' : o.disabled ? '#B3A88C' : '#3E4B41', cursor: o.disabled ? 'not-allowed' : 'pointer' }}>{o.label}</button>
+  );
+  const btn = { fontSize: 11, fontWeight: 600, padding: '4px 9px', borderRadius: 5, border: '1px solid #D8CDB8', background: 'transparent', color: '#5C6B60', cursor: 'pointer' };
   return (
-    <>
-      <div data-testid={group ? 'gantt-group-fill' : 'gantt-bar-fill'} data-pct={f.pct} title={title}
-        style={{ position: 'absolute', left: f.left + cut, top: f.top, width: f.width - cut, height: f.height, background: 'rgba(251,247,238,.62)', zIndex: 3, borderRadius: 2 }} />
-      {group ? <span style={{ position: 'absolute', left: f.x + 4, top: 0, fontFamily: mono, fontSize: 9, fontWeight: 600, color: '#D9482B', zIndex: 3, whiteSpace: 'nowrap' }}>{f.pct}%</span> : null}
-    </>
+    <aside data-testid="gantt-settings" style={{ width: 300, flex: 'none', borderLeft: '1px solid #E0D6C2', background: '#FBF7EE', display: 'flex', flexDirection: 'column', padding: 14, overflow: 'auto' }}>
+      <div style={{ display: 'flex', alignItems: 'center', marginBottom: 10 }}>
+        <span style={{ fontFamily: mono, fontSize: 10, fontWeight: 600, letterSpacing: '.13em', color: '#5C6B60', flex: 1 }}>GANTT SETTINGS</span>
+        <button type="button" onClick={v.gtPanelClose} aria-label="Close" style={btn}>✕</button>
+      </div>
+      <div style={{ display: 'flex', gap: 3, background: '#EFE6D4', borderRadius: 7, padding: 3, marginBottom: 12 }}>
+        {v.gtPanelTabs.map(t => <button key={t.key} type="button" onClick={t.onClick} style={{ flex: 1, fontSize: 11, fontWeight: 600, padding: '4px 8px', borderRadius: 5, border: 'none', cursor: 'pointer', background: t.on ? '#14332C' : 'transparent', color: t.on ? '#F2EBDD' : '#5C6B60' }}>{t.label}</button>)}
+      </div>
+      <div style={{ flex: 1 }}>
+        {v.gtPanelTab === 'links' ? (
+          <div><div style={{ fontSize: 11, color: '#8A8264', marginBottom: 6 }}>Link arrow style (saved with the layout)</div>{v.gtLinkStyleOpts.map(chip)}</div>
+        ) : (
+          <div><div style={{ fontSize: 11, color: '#8A8264', marginBottom: 6 }}>Progress fill by</div>{v.gtProgressOpts.map(chip)}</div>
+        )}
+      </div>
+      <div style={{ borderTop: '1px solid #EAE0CC', paddingTop: 10, marginTop: 10 }}>
+        <select data-testid="gantt-layout-select" value={v.gtLayoutId} onChange={e => v.gtLayoutPick(e.target.value)} style={{ width: '100%', fontSize: 12, padding: 5, marginBottom: 8 }}>
+          <option value="">Current view (unsaved)</option>
+          {v.gtLayoutOpts.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
+        </select>
+        <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+          <button type="button" style={btn} onClick={v.gtLayoutSave}>Save to layout</button>
+          <button type="button" style={btn} onClick={v.gtLayoutSaveNew}>Save as new</button>
+          <button type="button" style={btn} onClick={v.gtLayoutReset}>Reset to default</button>
+          {v.gtLayoutCanDelete ? <button type="button" style={btn} onClick={v.gtLayoutDelete}>Delete</button> : null}
+          <button type="button" style={btn} onClick={v.gtLayoutExport}>Export JSON</button>
+          <button type="button" style={btn} onClick={() => fileRef.current && fileRef.current.click()}>Import JSON</button>
+          <input ref={fileRef} type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={e => { v.gtLayoutImport(e.target.files[0]); e.target.value = ''; }} />
+        </div>
+      </div>
+    </aside>
   );
 }
