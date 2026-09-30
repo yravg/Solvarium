@@ -15,6 +15,8 @@ import { SetInSetup } from '../timecost/SetupMoney.jsx';
 
 /** Money inputs from Projects · Setup (costs sidecar, per project + revision). Unset fields are null. */
 export const setupMoney = ctx => { try { return inputsFor(baseOf(ctx)).money || {}; } catch { return {}; } };
+/** The whole Project setup inputs of the open version (LD references live here). */
+export const setupInputs = ctx => { try { return inputsFor(baseOf(ctx)); } catch { return {}; } };
 export const num = v => (+v).toLocaleString('en-GB', { maximumFractionDigits: 1 });
 /** One setup rate: its value, or the "set in project setup" link while it is unset. */
 export function Rate({ ctx, v, field, label }) {

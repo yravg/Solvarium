@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { wdBetween } from '../../../engine/engine.js';
 import { idxDate, dateIdx, k, replay, listScenarios, saveScenario, scenarioRecord, logRows, crashEdits } from '../../../analysis/timecost/model.js';
 import { crashModel } from '../../../analysis/timecost/crash.js';
-import { priceProject, ldAvoided } from '../../../analysis/timecost/costs.js';
+import { priceProject, ldAvoided, ldExposure, delayCost, ldRefOf } from '../../../analysis/timecost/costs.js';
 import { useCrash } from './useCrash.js';
 import { SetInSetup } from './SetupMoney.jsx';
 import Acceleration from './Acceleration.jsx';
@@ -30,6 +30,7 @@ export default function Crash({ ctx }) {
   const { mo, model, hist, cur, full, setHist } = C;
   const [cutBy, setCutBy] = useState({});
   const [scOpen, setScOpen] = useState(false);
+  const [view, setView] = useState('curve'); // 'curve' = total cost vs duration, 'delay' = LD owed vs crash cost by delay
   const [naming, setNaming] = useState(null); // Save as scenario dialog: the name being typed, null = closed
   const [nameErr, setNameErr] = useState(false);
   const names = Object.fromEntries(mo.project.activities.map(a => [a.id, a.name]));
@@ -140,7 +141,8 @@ export default function Crash({ ctx }) {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 520px', gridTemplateRows: '318px minmax(260px, 1fr)', gap: 10, padding: '10px 14px 12px', flexGrow: 1, minHeight: 0 }}>
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
-          <div className="ph"><span className="lbl">{tr('timecost.total_cost_vs_duration')}</span><span className="cap">{tr('timecost.direct_indirect_per_step_ld_is_computed')}</span><div style={{ flexGrow: 1 }} />
+          <div className="ph"><span className="lbl">{tr('timecost.total_cost_vs_duration')}</span><span className="cap">{view === 'delay' ? tr('timecost.dc_cap') : tr('timecost.direct_indirect_per_step_ld_is_computed')}</span><div style={{ flexGrow: 1 }} />
+            <div className="seg" data-testid="tc-view">{[['curve', 'dc_curve'], ['delay', 'dc_delay']].map(([v, l]) => <button key={v} type="button" className={'pill' + (view === v ? ' on' : '')} onClick={() => setView(v)} data-testid={'tc-view-' + v}>{tr('timecost.' + l)}</button>)}</div>
             <button className="btn ink sm" type="button" disabled={!!cur.stop} onClick={() => push([full[1]].filter(Boolean))} data-testid="tc-step">{tr('timecost.crash_one_step')}</button>
             <button className="btn ink sm" type="button" disabled={!lc || lc.step <= now.step} onClick={toLeast} data-testid="tc-least">{tr('timecost.to_least_cost')}</button>
             <button className="btn sm" type="button" disabled={full.length < 2} onClick={() => push(full.slice(1))} data-testid="tc-full">{tr('timecost.fully_crash')}</button></div>
@@ -150,7 +152,8 @@ export default function Crash({ ctx }) {
               <span className="cap" style={{ maxWidth: 440 }}>{tr(empty === 'cost' ? 'timecost.empty_no_cost' : 'timecost.empty_no_limits')}</span>
               <SetInSetup ctx={ctx} field={empty === 'cost' ? 'costs' : 'crashLimitPct'} label={tr('timecost.open_data_setup')} />
             </div>
-          ) : <Curve applied={applied} projected={projected} lc={lc} ld={ld} now={now} fin={fin} mo={mo} main={main} defCal={defCal} />}
+          ) : view === 'delay' ? <DelayCurve mo={mo} main={main} defCal={defCal} projected={projected} now={now} />
+            : <Curve applied={applied} projected={projected} lc={lc} ld={ld} now={now} fin={fin} mo={mo} main={main} defCal={defCal} />}
           {!main && <div className="cap" data-testid="tc-no-contract" style={{ padding: '2px 14px', color: '#9A6E12' }}>{tr('timecost.contract_date_not_set')}{' '}<button type="button" className="mono" onClick={() => ctx.go('forensics', 'eot')} style={{ border: 0, background: 'none', padding: 0, cursor: 'pointer', color: '#9A6E12', fontSize: 'inherit', textDecoration: 'underline dotted' }}>‹{tr('timecost.open_eot_register')}›</button></div>}
           <div className="mono" style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '4px 14px 8px', fontSize: 10.5, color: '#5C6B60', flexWrap: 'wrap' }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><i style={{ width: 16, height: 2, background: '#14332C', display: 'inline-block' }} />{tr('timecost.applied')}</span>
@@ -160,6 +163,7 @@ export default function Crash({ ctx }) {
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><i style={{ width: 9, height: 9, borderRadius: '50%', background: '#D9482B', display: 'inline-block' }} />{tr('timecost.current_2')}</span>
             <div style={{ flexGrow: 1 }} />
             <span>{tr('timecost.indirect')}{' '}<span style={{ color: '#9A6E12' }}>{indirectSet ? k(mo.inputs.money.indirectRateWeek) + '/wk ÷ 7' : tr('timecost.indirect_rate')}</span>{' '}{tr('timecost.calendar_days_to', { endId: model.endId })}</span>
+            {mo.inputs.money && mo.inputs.money.ldRate != null && <span data-testid="tc-ld-basis">{ldRefOf(mo.inputs, 'whole') ? tr('timecost.ld_basis', { ref: ldRefOf(mo.inputs, 'whole') }) : tr('timecost.ld_basis_none')}</span>}
             {placeholder && <span className="tag warn" style={tagSm}><span className="dot" />{tr('timecost.placeholder_rate')}</span>}
           </div>
         </div>
@@ -261,7 +265,7 @@ function Curve({ applied, projected, lc, ld, now, fin, mo, main, defCal }) {
       <svg viewBox={`0 0 ${W} 236`} width="100%" height="236" style={{ display: 'block', fontFamily: "'IBM Plex Mono', monospace" }} data-testid="tc-curve">
         <line x1={X0} y1={H1} x2={X1} y2={H1} stroke="#C9BDA3" />
         {ticks.map(v => <g key={v}><line x1={X0} y1={y(v)} x2={X1} y2={y(v)} stroke="#EFE6D4" /><text x={44} y={y(v) + 3} fontSize="9" fill="#8A8264" textAnchor="end">{v.toFixed(stepV < 1 ? 1 : 0)}k</text></g>)}
-        {ldWd != null && ldWd >= lo && ldWd <= hi && <><line x1={x(ldWd)} y1={H0} x2={x(ldWd)} y2={H1} stroke="#D9482B" strokeWidth="1.2"><title>{tr('timecost.tip_ld_line', { d: main.ldDate, wd: ldWd })}</title></line><text x={x(ldWd) + 5} y={16} fontSize="9" fill="#B23A20" fontWeight="600">{tr('timecost.ld_date_register', { v0: main.ldDate.slice(8, 10), v1: main.ldDate.slice(5, 7) })}</text></>}
+        {ldWd != null && ldWd >= lo && ldWd <= hi && <><line x1={x(ldWd)} y1={H0} x2={x(ldWd)} y2={H1} stroke="#D9482B" strokeWidth="1.2"><title>{tr('timecost.tip_ld_line', { d: main.ldDate, wd: ldWd }) + (ldRefOf(mo.inputs, 'whole') ? ' · ' + ldRefOf(mo.inputs, 'whole') : '')}</title></line><text x={x(ldWd) + 5} y={16} fontSize="9" fill="#B23A20" fontWeight="600">{tr('timecost.ld_date_register', { v0: main.ldDate.slice(8, 10), v1: main.ldDate.slice(5, 7) })}</text></>}
         {cWd != null && cWd >= lo && cWd <= hi && cWd !== ldWd && <><line x1={x(cWd)} y1={H0} x2={x(cWd)} y2={H1} stroke="#B23A20" strokeDasharray="1 3"><title>{tr('timecost.tip_contract_line', { d: main.contractDate, wd: cWd })}</title></line><text x={x(cWd) + 5} y={16} fontSize="9" fill="#B23A20">{tr('timecost.contract', { v0: main.contractDate.slice(8, 10), v1: main.contractDate.slice(5, 7) })}</text></>}
         {showLd && <g data-testid="tc-ld-avoided"><polyline points={projected.map(r => x(r.wd).toFixed(2) + ',' + y(net(r)).toFixed(2)).join(' ')} fill="none" stroke="#2F6B4F" strokeWidth="1.4" strokeDasharray="2 3" />
           <text x={x(ld.wd) + 6} y={y(net(ld)) + 12} fontSize="9" fill="#2F6B4F">{tr('timecost.net_of_ld_avoided', { v0: k(saved(ld)) })}</text></g>}
@@ -279,6 +283,41 @@ function Curve({ applied, projected, lc, ld, now, fin, mo, main, defCal }) {
         {now.noTime && <text x={Math.max(250, x(now.wd) - 11)} y={y(val(now)) + 7} fontSize="9" fill="#B23A20" textAnchor="end">{tr('timecost.step_cut_bought_no_time', { step: now.step, v1: now.acts[0] })}</text>}
         {xs.map((w, i) => (i % everyX === 0 ? <text key={w} x={x(w)} y={222} fontSize="9" fill="#8A8264" textAnchor="middle">{w}</text> : null))}
         <text x={830} y={234} fontSize="9" fill="#8A8264" textAnchor="end">{tr('timecost.remaining_duration_from_wd', { v0: idxDate(mo.day0, DD, { short: true }), v1: priced ? '' : tr('timecost.y_added_direct_cost_not_priced') })}</text>
+      </svg>
+    </div>);
+}
+// Delay vs cost: x = working days past the LD date, y = money. The red line is the LD owed at that delay (capped);
+// the dots are the crash steps at their finish, the green line the crash cost paid to reach each one.
+function DelayCurve({ mo, main, defCal, projected }) {
+  const DD = mo.project.dataDate | 0, money = mo.inputs.money;
+  const ldWd = main && main.ldDate ? wdBetween(defCal, DD, dateIdx(mo.day0, main.ldDate) + 1) : null;
+  const D = delayCost(money, ldWd, projected);
+  if (!D || D.rate == null) return <div className="cap" data-testid="tc-delay-empty" style={{ flexGrow: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, textAlign: 'center' }}>{tr('timecost.dc_no_ld')}</div>;
+  const W = 850, H0 = 14, H1 = 206, X0 = 50, X1 = 830, ref = ldRefOf(mo.inputs, 'whole');
+  const lates = D.rows.map(r => r.late);
+  const lo = Math.min(0, ...lates) - 1, hi = Math.max(0, ...lates) + 1;
+  const grid = []; for (let l = lo; l <= hi; l++) grid.push(l);
+  const paid = D.rows.filter(r => r.added != null);
+  const ymax = Math.max(1, D.cap != null && D.capDays != null && D.capDays <= hi ? D.cap : 0, ...D.rows.map(r => r.ld ?? 0), ...paid.map(r => r.added)) * 1.12;
+  const x = (l) => X0 + (l - lo) * (X1 - X0) / (hi - lo), y = (v) => H1 - v * (H1 - H0 - 13) / ymax;
+  const ticks = []; const st = niceStep(ymax / 5); for (let v = 0; v <= ymax; v += st) ticks.push(v);
+  const every = Math.ceil(grid.length / 16);
+  return (
+    <div style={{ padding: '6px 14px 0 8px' }}>
+      <svg viewBox={`0 0 ${W} 236`} width="100%" height="236" style={{ display: 'block', fontFamily: "'IBM Plex Mono', monospace" }} data-testid="tc-delay-curve">
+        <line x1={X0} y1={H1} x2={X1} y2={H1} stroke="#C9BDA3" />
+        {ticks.map(v => <g key={v}><line x1={X0} y1={y(v)} x2={X1} y2={y(v)} stroke="#EFE6D4" /><text x={44} y={y(v) + 3} fontSize="9" fill="#8A8264" textAnchor="end">{v.toFixed(st < 1 ? 1 : 0)}k</text></g>)}
+        <line x1={x(0)} y1={H0} x2={x(0)} y2={H1} stroke="#D9482B" strokeWidth="1.2"><title>{tr('timecost.tip_ld_line', { d: main.ldDate, wd: ldWd }) + (ref ? ' · ' + ref : '')}</title></line>
+        <text x={x(0) + 5} y={16} fontSize="9" fill="#B23A20" fontWeight="600">{tr('timecost.ld_date_register', { v0: main.ldDate.slice(8, 10), v1: main.ldDate.slice(5, 7) })}</text>
+        {D.cap != null && D.capDays != null && <g><line x1={X0} y1={y(D.cap)} x2={X1} y2={y(D.cap)} stroke="#B23A20" strokeDasharray="3 3" /><text x={X1} y={y(D.cap) - 3} fontSize="9" fill="#B23A20" textAnchor="end">{tr('timecost.dc_cap_at', { cap: D.cap })}</text></g>}
+        <polyline data-testid="tc-delay-ld-line" points={grid.map(l => x(l).toFixed(2) + ',' + y(ldExposure(money, l)).toFixed(2)).join(' ')} fill="none" stroke="#D9482B" strokeWidth="1.8" />
+        {paid.length > 1 && <polyline points={paid.slice().sort((a, b) => a.late - b.late).map(r => x(r.late).toFixed(2) + ',' + y(r.added).toFixed(2)).join(' ')} fill="none" stroke="#2F6B4F" strokeWidth="1.4" strokeDasharray="2 3" />}
+        <g fill="#14332C">{D.rows.map(r => <circle key={r.step} cx={x(r.late)} cy={y(r.ld ?? 0)} r="4" data-testid="tc-delay-pt"><title>{tr('timecost.dc_tip', { step: r.step, late: r.late, ld: r.ld == null ? '—' : k(r.ld), added: r.added == null ? '—' : k(r.added) })}</title></circle>)}</g>
+        <g fill="#2F6B4F">{paid.map(r => <circle key={r.step} cx={x(r.late)} cy={y(r.added)} r="3"><title>{tr('timecost.dc_tip', { step: r.step, late: r.late, ld: r.ld == null ? '—' : k(r.ld), added: k(r.added) })}</title></circle>)}</g>
+        <text x={X0 + 6} y={30} fontSize="10" fill="#B23A20" fontWeight="600">{tr('timecost.dc_ld')}</text>
+        <text x={X0 + 6} y={43} fontSize="10" fill="#2F6B4F" fontWeight="600">{tr('timecost.dc_crash')}</text>
+        {grid.map((l, i) => (i % every === 0 ? <text key={l} x={x(l)} y={222} fontSize="9" fill="#8A8264" textAnchor="middle">{l}</text> : null))}
+        <text x={830} y={234} fontSize="9" fill="#8A8264" textAnchor="end">{tr('timecost.dc_x')}</text>
       </svg>
     </div>);
 }

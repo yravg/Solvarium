@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { RiskStyle, riskState, currentResult, fmtFinish, dayIndex, dayDate, pctS, download, setupMoney, Rate, num } from './common.jsx';
-import { ldExposure } from '../../../analysis/timecost/costs.js';
+import { RiskStyle, riskState, currentResult, fmtFinish, dayIndex, dayDate, pctS, download, setupMoney, setupInputs, Rate, num } from './common.jsx';
+import { ldExposure, ldRefOf } from '../../../analysis/timecost/costs.js';
+import { SetInSetup } from '../timecost/SetupMoney.jsx';
 import { riskCaption } from './Results.jsx';
 import { RegisterPanel, Heatmap } from './Register.jsx';
-import { ldDays, ldSummary, ldHistogram, LD_BINS, weatherSummary, parseHindcast, exposureExport, ratesStore, checkRate, rateRows, ratesTotalStatus, accelCompare } from '../../../analysis/risk/exposure.js';
+import { ldDays, ldSummary, ldHistogram, LD_BINS, weatherSummary, parseHindcast, exposureExport, ldBasis, ratesStore, checkRate, rateRows, ratesTotalStatus, accelCompare } from '../../../analysis/risk/exposure.js';
 import { baseOf, records } from '../../../analysis/timecost/model.js';
 import { loadAccelPlans } from '../../../analysis/timecost/accel.js';
 import { DEMO_LD, DEMO_STANDBY, DEMO_WEATHER, DEMO_RUN, DEMO_ACCEL } from '../../../analysis/risk/demo.js';
@@ -19,7 +20,7 @@ export function exposureFile(ctx, res, c) {
   const m = moneyOf(ctx, res);
   const capDays = c.capDays != null ? c.capDays : m.ldRate > 0 && m.ldCap != null ? Math.floor(m.ldCap / m.ldRate) : null;
   const ld = dayIndex(ctx.startDate, c.ldDate);
-  const x = exposureExport(res, ld, capDays, m, { project: ctx.meta.name, rev: ctx.meta.rev, seed: res.seed, iterations: res.iterations, ldDate: fmtFinish(ctx.startDate, ld + 1, 'd', true), fmt: t => fmtFinish(ctx.startDate, t, 'd', true) });
+  const x = exposureExport(res, ld, capDays, m, { project: ctx.meta.name, rev: ctx.meta.rev, seed: res.seed, iterations: res.iterations, ldDate: fmtFinish(ctx.startDate, ld + 1, 'd', true), ldRef: ldRefOf(setupInputs(ctx), 'whole'), fmt: t => fmtFinish(ctx.startDate, t, 'd', true) });
   return x && { md: x.md, csv: x.csv };
 }
 
@@ -79,7 +80,7 @@ function LdPanel({ ctx, st, res }) {
   const [whole, setWhole] = useState(true);
   const c = st.contract;
   let hist, bins = LD_BINS, rows, pLd, capLine, capBar, capHits, note, markers = {};
-  const m = moneyOf(ctx, res);
+  const m = moneyOf(ctx, res), basis = ldBasis(setupInputs(ctx));
   const capDays = c && c.capDays != null ? c.capDays : m.ldRate > 0 && m.ldCap != null ? Math.floor(m.ldCap / m.ldRate) : ctx.isDemo ? 20 : null;
   const secAct = ((c && c.sections) || [])[0]?.act || 'M040', secRate = m.sectional && m.sectional[secAct];
   if (!res && ctx.isDemo) {
@@ -140,6 +141,8 @@ function LdPanel({ ctx, st, res }) {
           </div>
         </div>
         <div style={{ flexGrow: 1 }} />
+        {basis.length > 0 && <div className="mono" data-testid="risk-ld-refs" style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 14px', padding: '4px 14px 0', fontSize: 9.5, color: '#5C6B60' }}><span className="lbl">{tr('risk.ld_basis_label')}</span>
+          {basis.map(b => <span key={b.id} data-testid={'risk-ld-ref-' + b.id}>{b.id} · {b.ref || <span style={{ color: '#B23A20' }}>{tr('risk.ld_no_ref')}</span>}</span>)}</div>}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 14px 10px 14px' }}>{rated ? null : <span className="tag warn sm"><span className="dot" />{tr('risk.placeholder_rate')}</span>}<span style={{ fontSize: 10, color: '#5C6B60', lineHeight: 1.35 }}>{tr('risk.ld_dates_come_from_the_register_rates')}</span></div>
       </>}
     </div>
@@ -198,7 +201,13 @@ function RatesTable({ ctx, st, res }) {
   const badge = r => (r.status === 'confirmed' ? <span className="tag ok sm" data-status="confirmed"><span className="dot" />{tr('risk.rate_confirmed', { at: r.rate.confirmed.at, by: r.rate.confirmed.by })}</span>
     : r.status === 'placeholder' ? <span className="tag warn sm" data-status="placeholder"><span className="dot" />{tr('risk.rate_placeholder')}</span>
       : <span className="tag sm" data-status="none" style={{ color: '#8A8264' }}>{tr('risk.rate_none')}</span>);
-  const cols = '120px 70px 110px 70px minmax(0, 1fr) auto';
+  const cols = '120px 70px 110px 70px minmax(0, 1fr) minmax(0, 1.3fr) auto';
+  const basis = ldBasis(setupInputs(ctx));
+  const refCell = r => {
+    if (r.type === 'dayRate') return '—';
+    const b = basis.find(x => x.id === r.target) || (r.target === targets[0] ? basis.find(x => x.whole) : null);
+    return b && b.ref ? <span data-testid={'rate-ref-' + r.id}>{b.ref}</span> : r.rate ? <SetInSetup ctx={ctx} field="ld" label={tr('risk.ld_no_ref')} /> : '—';
+  };
   return (
     <div style={{ padding: '8px 14px 0 14px' }}>
       <div className="panel" style={{ display: 'flex', flexDirection: 'column' }} data-testid="risk-rates">
@@ -206,7 +215,7 @@ function RatesTable({ ctx, st, res }) {
           <label className="mono" style={{ fontSize: 10.5 }}>{tr('risk.rate_confirm_as')}{' '}<input className="cell" style={{ width: 120 }} value={by} placeholder={tr('risk.rate_your_name')} onChange={e => setBy(e.target.value)} data-testid="rate-by" /></label>
           <span data-testid="rate-total">{tr('risk.rate_totals')}{' '}{total === 'confirmed' ? <span className="tag ok sm"><span className="dot" />{tr('risk.rate_confirmed_short')}</span> : <span className="tag warn sm"><span className="dot" />{tr('risk.rate_placeholder')}</span>}</span></div>
         <div className="mono" style={{ display: 'grid', gridTemplateColumns: cols, gap: '3px 8px', alignItems: 'center', padding: '6px 14px 8px 14px', fontSize: 10.5 }}>
-          <span className="lbl">{tr('risk.rate_col_rate')}</span><span className="lbl">{tr('risk.rate_col_target')}</span><span className="lbl">{tr('risk.rate_col_value')}</span><span className="lbl">{tr('risk.rate_col_currency')}</span><span className="lbl">{tr('risk.rate_col_status')}</span><span />
+          <span className="lbl">{tr('risk.rate_col_rate')}</span><span className="lbl">{tr('risk.rate_col_target')}</span><span className="lbl">{tr('risk.rate_col_value')}</span><span className="lbl">{tr('risk.rate_col_currency')}</span><span className="lbl">{tr('risk.rate_col_status')}</span><span className="lbl">{tr('risk.rate_col_ref')}</span><span />
           {rows.map(r => {
             const d = draft[r.id], value = d && d.value !== undefined ? d.value : r.rate ? r.rate.value : '', currency = d && d.currency !== undefined ? d.currency : r.rate ? r.rate.currency : '';
             const err = d ? rateErr(checkRate({ type: r.type, target: r.target, value, currency })) : null;
@@ -215,6 +224,7 @@ function RatesTable({ ctx, st, res }) {
               <input className={'cell mono' + (err ? ' err' : '')} aria-label={tr(rateLabel[r.type]) + ' ' + r.target} aria-invalid={!!err} value={value} placeholder={tr('risk.rate_none')} onChange={e => edit(r.id, { value: e.target.value })} data-testid={'rate-value-' + r.id} />
               <input className={'cell mono' + (err && /currency/i.test(err) ? ' err' : '')} aria-label={tr('risk.rate_col_currency') + ' ' + r.target} value={currency} placeholder="USD" onChange={e => edit(r.id, { currency: e.target.value })} />
               <span data-testid={'rate-status-' + r.id}>{badge(r)}{err ? <span style={{ color: '#B23A20', marginLeft: 6 }} data-testid="rate-error">{err}</span> : null}</span>
+              <span style={{ fontSize: 10 }}>{refCell(r)}</span>
               <span style={{ display: 'flex', gap: 4 }}>
                 {d ? <button type="button" className="btn ink sm" disabled={!!err} onClick={() => save(r)}>{tr('risk.save')}</button> : null}
                 {r.status === 'placeholder' && !d ? <button type="button" className="btn cream sm" disabled={!by.trim()} title={by.trim() ? '' : tr('risk.rate_name_needed')} onClick={() => { const o = store.confirm(r.id, by.trim()); if (o.error) ctx.toast(o.error); bump(x => x + 1); }} data-testid={'rate-confirm-' + r.id}>{tr('risk.rate_confirm')}</button> : null}
