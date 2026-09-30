@@ -1,6 +1,7 @@
 import ParityBadge from '../projects/ParityBadge.jsx';
 import React, { useState } from 'react';
 import { LangPick, LangSettings } from './LangPick.jsx';
+import { SheetAskSetting, LearnedExport } from './SheetPick.jsx';
 import AccountSettings from './AccountSettings.jsx';
 import AccountMenu from './AccountMenu.jsx';
 import { VersionPicker } from '../projects/ProjectsTab.jsx';
@@ -16,7 +17,7 @@ function SettingsMenu() {
   return (
     <div style={{ position: 'relative' }}>
       <button type="button" className="avatar" data-testid="settings-toggle" title={tr('shell.settings')} aria-label={tr('shell.settings')} aria-expanded={open ? 'true' : 'false'} onClick={() => setOpen(o => !o)} style={{ border: 0, cursor: 'pointer' }}>SM</button>
-      {open ? <div className="export-menu" data-testid="settings-panel" style={{ width: 260 }}><div className="menu-hd">{tr('shell.settings')}</div><LangSettings /><AccountSettings /></div> : null}
+      {open ? <div className="export-menu" data-testid="settings-panel" style={{ width: 260 }}><div className="menu-hd">{tr('shell.settings')}</div><LangSettings /><SheetAskSetting /><LearnedExport /><AccountSettings /></div> : null}
     </div>
   );
 }

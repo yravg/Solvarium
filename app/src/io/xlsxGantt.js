@@ -47,7 +47,7 @@ export function parseTextDate(s) {
 export function slug(s, max = 24) {
   return String(s).toUpperCase().replace(/\(.*?\)/g, ' ').replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, max).replace(/-$/, '') || 'ROW';
 }
-function toU8(input) {
+export function toU8(input) {
   if (input instanceof Uint8Array) return input;
   if (input instanceof ArrayBuffer) return new Uint8Array(input);
   if (typeof input === 'string') { // Node path (sync builtin access, no static import → browser-safe)
@@ -110,11 +110,11 @@ function parseStyles(stylesXml, theme) {
 }
 
 // ───────────────────────── package + sheet parsing ─────────────────────────
-function parseSharedStrings(xmlText) {
+export function parseSharedStrings(xmlText) {
   if (!xmlText) return [];
   return [...xmlText.matchAll(/<si>([\s\S]*?)<\/si>/g)].map(m => unxml([...m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(x => x[1]).join('')));
 }
-function listSheets(pkg) {
+export function listSheets(pkg) {
   const wb = strFromU8(pkg['xl/workbook.xml']);
   const rels = strFromU8(pkg['xl/_rels/workbook.xml.rels']);
   const relMap = {};
@@ -127,8 +127,10 @@ function listSheets(pkg) {
     return { name: unxml((a.match(/name="([^"]*)"/) || [])[1]), rId: (a.match(/r:id="([^"]+)"/) || [])[1], hidden: /state="hidden"/.test(a) };
   }).map(s => ({ ...s, path: relMap[s.rId] }));
 }
-const isDate1904 = pkg => /<workbookPr\b[^>]*\bdate1904="(1|true)"/.test(strFromU8(pkg['xl/workbook.xml']));
-function parseSheet(xmlText, sst) {
+/** Sheets of a workbook: [{ name, hidden }] (input = ArrayBuffer / Uint8Array). */
+export function listWorkbookSheets(input) { return listSheets(unzipSync(toU8(input))).map(s => ({ name: s.name, hidden: s.hidden })); }
+export const isDate1904 = pkg => /<workbookPr\b[^>]*\bdate1904="(1|true)"/.test(strFromU8(pkg['xl/workbook.xml']));
+export function parseSheet(xmlText, sst) {
   const rows = new Map(); // row → Map(col → cell)
   const rowAttrs = new Map(); // row → raw attribute string (ht, customHeight, hidden, outlineLevel, s…)
   for (const rm of xmlText.matchAll(/<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g)) {
@@ -166,7 +168,7 @@ export function pickSheet(sheets, want) {
 }
 // Auto-pick order: visible REV* sheets, other visible sheets, then hidden ones. Workbooks that keep an
 // old hidden 'Rev.09 (…)' master in front of the live scenario sheet need it.
-const sheetCandidates = sheets => {
+export const sheetCandidates = sheets => {
   const rev = s => /^rev/i.test(s.name);
   return [...sheets.filter(s => !s.hidden && rev(s)), ...sheets.filter(s => !s.hidden && !rev(s)), ...sheets.filter(s => s.hidden)];
 };
@@ -464,7 +466,6 @@ export function taskSheetToProject(input, opts = {}) {
   const date1904 = isDate1904(pkg);
   const cands = (opts.sheet ? [pickSheet(sheets, opts.sheet)] : sheetCandidates(sheets)).filter(s => s && pkg[s.path]);
   const ser = v => typeof v === 'number' && v + (date1904 ? DATE1904_OFFSET : 0) > 20000 ? v + (date1904 ? DATE1904_OFFSET : 0) : null;
-  const isoTime = x => { const d = new Date(Math.round((x - 25569) * 86400) * 1000); return d.toISOString().slice(0, 16).replace('T', ' '); };
   for (const sheet of cands) {
     const { rows } = parseSheet(strFromU8(pkg[sheet.path]), sst);
     let hdrRow = 0, col = null;
@@ -484,40 +485,49 @@ export function taskSheetToProject(input, opts = {}) {
       tasks.push({ row: r, name: text.trim(), wbs, s, e: Math.max(s, e), progress: col.progress ? cells.get(col.progress)?.v ?? null : null });
     }
     if (!tasks.length) continue;
-    const d0 = Math.floor(Math.min(...tasks.map(t => t.s)));
-    const day0 = serialToIso(d0), day0Weekday = (new Date(day0 + 'T00:00:00Z').getUTCDay() + 6) % 7;
-    const rid = slug(sheet.name) || 'VESSEL';
-    const activities = [{ id: 'START', name: 'Project start (day 0)', dur: 0, preds: [], req: {}, cal: 'all7', crash: null, wbs: 'Milestones' }];
-    const asPlanned = { START: { start: day0, end: day0, offset: 0 } };
-    const perDay = new Map(); let prev = null;
-    for (const t of tasks) {
-      const S = Math.floor(t.s) - d0;
-      const last = t.e > t.s && Number.isInteger(t.e) ? t.e - 1 : Math.floor(t.e); // an end at 00:00 does not touch that day
-      const dur = t.e > t.s ? last - d0 - S + 1 : 0;
-      const id = 'R' + t.row;
-      const pred = !prev ? { id: 'START', type: 'FS', lag: S }
-        : S >= prev.F ? { id: prev.id, type: 'FS', lag: S - prev.F }
-        : S >= prev.S ? { id: prev.id, type: 'SS', lag: S - prev.S }
-        : { id: 'START', type: 'FS', lag: S };
-      activities.push({ id, name: t.name, dur, preds: [pred], req: dur ? { [rid]: 1 } : {}, cal: 'all7', crash: null, wbs: t.wbs });
-      asPlanned[id] = { start: serialToIso(d0 + S), end: serialToIso(d0 + S + Math.max(dur, 1) - 1), startTime: isoTime(t.s), endTime: isoTime(t.e), offset: S, progress: t.progress, row: t.row, vessel: rid };
-      for (let k = S; k < S + dur; k++) perDay.set(k, (perDay.get(k) || 0) + 1);
-      prev = { id, S, F: S + dur };
-    }
-    const lastDay = Math.max(...activities.map(a => (asPlanned[a.id].offset || 0) + a.dur));
-    const horizon = lastDay + 1 + (opts.horizonPad ?? 60);
-    const cap = Math.max(1, ...perDay.values());
     const titleCell = [...(rows.get(2) || new Map()).values()].find(c => typeof c.v === 'string');
-    const project = {
-      key: 'custom', name: opts.name || (titleCell ? titleCell.v.trim() : sheet.name), unit: 'd', horizon, defaultCal: 'all7',
-      calendars: { all7: makeCalendar('all7', 'Continuous', [true, true, true, true, true, true, true], day0Weekday, horizon) },
-      resources: [{ id: rid, name: sheet.name, cap, rate: 0, color: PALETTE[0] }], activities, dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: 'USD',
-    };
-    const warnings = [`day grid: ${tasks.length} tasks rounded to the calendar days they touch (hours kept in meta.asPlanned)`];
-    if (cap > 1) warnings.push(`${sheet.name}: up to ${cap} tasks share one day, capacity set to ${cap}`);
-    return { project, meta: { day0, day0Weekday, horizon, asPlanned, warnings, sheetName: sheet.name, title: project.name, taskSheet: true, headerRow: hdrRow } };
+    return buildTaskProject(tasks, { sheetName: sheet.name, title: titleCell ? titleCell.v.trim() : sheet.name, hdrRow, opts });
   }
   throw new Error('No task table (Task + Start + End columns) found');
+}
+
+// Shared tail of every task-table reader: tasks [{ row, id?, name, wbs, s, e, progress?, float? }] (s/e = Excel serials,
+// fractions kept) → engine project + meta. Logic follows list order; see taskSheetToProject for the rules.
+const isoTime = x => { const d = new Date(Math.round((x - 25569) * 86400) * 1000); return d.toISOString().slice(0, 16).replace('T', ' '); };
+export function buildTaskProject(tasks, { sheetName, title, hdrRow = 0, opts = {}, extraMeta = {} }) {
+  const usedIds = new Set(['START']);
+  const uniq = id => { let u = id, n = 2; while (usedIds.has(u)) u = id + '#' + n++; usedIds.add(u); return u; };
+  const d0 = Math.floor(Math.min(...tasks.map(t => t.s)));
+  const day0 = serialToIso(d0), day0Weekday = (new Date(day0 + 'T00:00:00Z').getUTCDay() + 6) % 7;
+  const rid = slug(sheetName) || 'VESSEL';
+  const activities = [{ id: 'START', name: 'Project start (day 0)', dur: 0, preds: [], req: {}, cal: 'all7', crash: null, wbs: 'Milestones' }];
+  const asPlanned = { START: { start: day0, end: day0, offset: 0 } };
+  const perDay = new Map(); let prev = null;
+  for (const t of tasks) {
+    const S = Math.floor(t.s) - d0;
+    const last = t.e > t.s && Number.isInteger(t.e) ? t.e - 1 : Math.floor(t.e); // an end at 00:00 does not touch that day
+    const dur = t.e > t.s ? last - d0 - S + 1 : 0;
+    const id = uniq(t.id || 'R' + t.row);
+    const pred = !prev ? { id: 'START', type: 'FS', lag: S }
+      : S >= prev.F ? { id: prev.id, type: 'FS', lag: S - prev.F }
+      : S >= prev.S ? { id: prev.id, type: 'SS', lag: S - prev.S }
+      : { id: 'START', type: 'FS', lag: S };
+    activities.push({ id, name: t.name, dur, preds: [pred], req: dur ? { [rid]: 1 } : {}, cal: 'all7', crash: null, wbs: t.wbs });
+    asPlanned[id] = { start: serialToIso(d0 + S), end: serialToIso(d0 + S + Math.max(dur, 1) - 1), startTime: isoTime(t.s), endTime: isoTime(t.e), offset: S, progress: t.progress, ...(t.float != null ? { float: t.float } : {}), row: t.row, vessel: rid };
+    for (let k = S; k < S + dur; k++) perDay.set(k, (perDay.get(k) || 0) + 1);
+    prev = { id, S, F: S + dur };
+  }
+  const lastDay = Math.max(...activities.map(a => (asPlanned[a.id].offset || 0) + a.dur));
+  const horizon = lastDay + 1 + (opts.horizonPad ?? 60);
+  const cap = Math.max(1, ...perDay.values());
+  const project = {
+    key: 'custom', name: opts.name || title, unit: 'd', horizon, defaultCal: 'all7',
+    calendars: { all7: makeCalendar('all7', 'Continuous', [true, true, true, true, true, true, true], day0Weekday, horizon) },
+    resources: [{ id: rid, name: sheetName, cap, rate: 0, color: PALETTE[0] }], activities, dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: 'USD',
+  };
+  const warnings = [`day grid: ${tasks.length} tasks rounded to the calendar days they touch (hours kept in meta.asPlanned)`];
+  if (cap > 1) warnings.push(`${sheetName}: up to ${cap} tasks share one day, capacity set to ${cap}`);
+  return { project, meta: { day0, day0Weekday, horizon, asPlanned, warnings, sheetName, title: project.name, taskSheet: true, headerRow: hdrRow, ...extraMeta } };
 }
 
 // ───────────────────────── projectToGanttWorkbook ─────────────────────────
