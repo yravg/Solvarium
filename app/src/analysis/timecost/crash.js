@@ -10,6 +10,8 @@
 // - Mandatory, "on" and "on or before" constraints on the driving path stop the curve; the caller
 //   may re-run with soften:true as a what-if (logged).
 // - STEP (all-or-nothing) options make the result "best found"; only remaining work is crashed.
+// - A candidate needs a cost from some source (setup slope or crash option, see optionsFor); an activity with no crew is not
+//   dropped for that, a spread day rate may price it.
 // - A project with no or partial cost on the driving path is labelled "no cost" / "partial" and never priced as 0.
 import { solveCPM, advanceWork, wdBetween } from '../../engine/engine.js';
 
@@ -188,7 +190,6 @@ export function crashModel(project, inputs, opts = {}) {
     if (!a || done(a) || a.kind === 'LOE' || cstrs(a).some(c => PINNED.includes(c.type))) return false;
     if (included.has(a.id)) return true;
     if (excluded.has(a.id)) return false;
-    if (!a.req || !Object.keys(a.req).length) return false; // no resources: left out unless added back
     return remOf(a) <= maxLen;
   };
   const DD = project.dataDate | 0, rateDay = rateWeek > 0 ? rateWeek / 7 : 0;
