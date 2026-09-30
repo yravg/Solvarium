@@ -16,6 +16,8 @@ import { expandTemplate } from '../analysis/risk/uncertainty.js';
 // T-61-06: one intent per delivered module (phases 4 to 9). The schedule-changing ones come first so
 // "cleanse to lift the quality score" is a cleanse, not a quality read-out.
 export const ANALYSIS_INTENTS = [
+  // T-39-10: the 'Fix open ends' preset runs the cleanse open-end and lead rules, so it lands as a cleanse proposal
+  { key: 'openends', module: 'Assurance · Cleanse', re: /\bfix\s+(?:the\s+)?(?:open\s+ends?|housekeeping)\b/i },
   { key: 'cleanse', module: 'Assurance · Cleanse', re: /\bcleanse\b|clean up the (?:schedule|logic)/i },
   { key: 'fragnet', module: 'Forensics · TIA', re: /\bfragnet/i },
   { key: 'uncertainty', module: 'Risk · Uncertainty', re: /uncertainty|three[- ]point (?:ranges?|template)/i },
@@ -40,6 +42,7 @@ export const ANALYSIS_PRESETS = [
   { key: 'trace', label: 'Trace an activity', q: 'Trace {act}' },
   { key: 'crash', label: 'Crash to least cost', q: 'Crash to least cost' },
   { key: 'cleanse', label: 'Cleanse', q: 'Cleanse the schedule' },
+  { key: 'openends', label: 'Fix open ends', q: 'Fix open ends' },
   { key: 'uncertainty', label: 'Uncertainty template', q: 'Apply the uncertainty template' },
   { key: 'fragnet', label: 'Insert a fragnet', q: 'Insert a fragnet for the latest delay event' },
   { key: 'progress', label: 'Record progress', q: 'Record progress for this period' },
@@ -72,6 +75,7 @@ const DEMO = {
   diff: (q, env) => ({ text: ['rev 06 → rev 07: ', { b: '14 changes' }, ' (2 red flags): 6 durations, 4 relationships, 3 progress, 1 calendar.'], meta: `Compare · MIP 3.3 · ${env.demo.rev}`, ref: { to: ['forensics', 'compare'], label: 'Forensics · Compare · rev 06 → rev 07' }, ids: ['A1220', 'A1230', 'A1190'] }),
   guards: (q, env) => ({ text: ['Logic guards: ', { b: 'no loops' }, ', 2 warnings (1 open end, 1 out-of-sequence).'], meta: `Logic guards · ${env.demo.rev}`, ref: { to: ['assurance', 'quality'], label: 'Assurance · Quality · ' + env.demo.rev }, ids: ['A1240', 'A1190'] }),
   // Mock edits (T-61-02): the demo shows each proposal kind; nothing can be accepted on demo data.
+  openends: (q, env) => DEMO.cleanse(q, env),
   cleanse: (q, env) => mock('Cleanse', [['A1240', 'External works', 'open end', '—', 'link to A1290, FS 0'], ['A1100', 'Slab curing', 'lag', 'FS+7', 'insert A1100-L Wait · 7 wd']], 'Finish 06/12 → ', '06/12/2024 17:00', ' (0 wd) · 2 cleanse fixes', ['assurance', 'cleanse']),
   fragnet: (q, env) => mock('Insert fragnet', [['EV-03', 'Late steel delivery', 'fragnet', '—', '8 wd before A1120']], 'Finish 06/12 → ', '16/12/2024 17:00', ' (+8 wd) · TIA prospective', ['forensics', 'tia']),
   uncertainty: (q, env) => mock('Uncertainty template', [['A1050', 'Piling', 'range', '9 wd', 'O 8.1 · ML 9 · P 12.6'], ['A1120', 'Steel erection', 'range', '9 wd', 'O 8.1 · ML 9 · P 12.6']], 'Deterministic finish 06/12 → ', '06/12/2024 17:00', ' (0 wd) · O 90% · P 140%', ['risk', 'inputs']),
@@ -150,14 +154,15 @@ function answerCore(q, env) {
     const by = {}; for (const x of f) if (x.status === 'Warning') by[x.guard] = (by[x.guard] || 0) + 1;
     return { key, text: ['Logic guards: ', { b: loops.length ? loops.length + ' loop' + (loops.length > 1 ? 's' : '') + ' (scoring blocked)' : 'no loops' }, `, ${warn} warning${warn === 1 ? '' : 's'}${warn ? ' (' + Object.entries(by).map(([k, n]) => n + ' ' + k).join(', ') + ')' : ''}.`], meta: `Logic guards · ${meta.rev} · ${parityNote(env.parity)}`, ref: { to: ['assurance', 'quality'], label: 'Assurance · Quality · ' + meta.rev }, ids: f.flatMap(x => x.ids) };
   }
-  if (key === 'cleanse') {
+  if (key === 'cleanse' || key === 'openends') {
+    const only = key === 'openends', title = only ? 'Fix open ends' : 'Cleanse';
     const cpm = env.E.solveCPM(p);
     if (!cpm.ok) return { key, text: ['The schedule does not solve: ' + cpm.error] };
-    const { props } = proposeCleanse(p, cpm, { startDate: meta.startDate });
-    if (!props.length) return { key, text: ['Nothing to cleanse: no open ends, leads, long lags, hard constraints, high float or long durations.'], ref: { to: ['assurance', 'cleanse'], label: 'Assurance · Cleanse' } };
+    const { props } = proposeCleanse(p, cpm, { startDate: meta.startDate, rules: only ? new Set(['open', 'leads']) : undefined });
+    if (!props.length) return { key, text: [only ? 'No open ends or leads to fix: schedule housekeeping looks clean.' : 'Nothing to cleanse: no open ends, leads, long lags, hard constraints, high float or long durations.'], ref: { to: ['assurance', 'cleanse'], label: 'Assurance · Cleanse' } };
     const np = applyProposals(p, props).project, b = finishOf(env.E, p, meta), a = finishOf(env.E, np, meta);
     if (!a) return { key, text: ['The cleansed schedule does not solve; review the fixes one by one in Cleanse.'], ref: { to: ['assurance', 'cleanse'], label: 'Assurance · Cleanse' } };
-    return { key, proposal: { title: 'Cleanse', rows: props.map(x => ({ id: x.title.split(' ')[0], name: x.title, what: x.tag, before: '', after: x.detail })), summary: [`Finish ${b.label} → `, { b: a.label + ' 17:00' }, ` (${a.t - b.t >= 0 ? '+' : '−'}${Math.abs(a.t - b.t)} d) · ${props.length} cleanse fixes`], project: np, props, basis: { rev: meta.rev, makespan: b.t } }, ref: { to: ['assurance', 'cleanse'], label: 'Assurance · Cleanse · ' + meta.rev } };
+    return { key, proposal: { title, rows: props.map(x => ({ id: x.title.split(' ')[0], name: x.title, what: x.tag, before: '', after: x.detail })), summary: [`Finish ${b.label} → `, { b: a.label + ' 17:00' }, ` (${a.t - b.t >= 0 ? '+' : '−'}${Math.abs(a.t - b.t)} d) · ${props.length} cleanse fixes`], project: np, props, basis: { rev: meta.rev, makespan: b.t } }, ref: { to: ['assurance', 'cleanse'], label: 'Assurance · Cleanse · ' + meta.rev } };
   }
   if (key === 'uncertainty') {
     const ranges = expandTemplate(p), ids = Object.keys(ranges);
