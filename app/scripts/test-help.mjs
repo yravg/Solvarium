@@ -115,13 +115,31 @@ console.log('pricing and billing screens (T-13-02)');
   const pr = await render('src/billing/BillingViews.jsx', { provider: pay }, 'Pricing');
   ok(['free', 'pro', 'team'].every(k => pr.includes('data-testid="plan-' + k + '"')) && pr.includes('data-testid="pricing-upgrade"') && pr.includes('data-testid="billing-sandbox"'), 'Pricing shows Free, Pro (Upgrade) and Team (later), with the sandbox note');
   const b0 = await render('src/billing/BillingViews.jsx', { provider: pay }, 'Billing');
-  await pay.checkout({ tier: 'pro' });
+  await pay.checkout({ tier: 'pro', termsVersion: 'terms@0.1-draft' });
   const b1 = await render('src/billing/BillingViews.jsx', { provider: pay }, 'Billing');
   const inv = pay.invoices()[0];
   ok(!b0.includes('billing-invoices') && b1.includes('data-testid="invoice-' + inv.id + '"') && b1.includes('data-testid="billing-cancel"') && b1.includes(inv.issuedAt.slice(0, 10)), 'Billing lists the invoice after checkout and offers cancel at period end');
   ok((await render('src/billing/BillingViews.jsx', { provider: pay }, 'Pricing')).includes('data-testid="plan-pro"') && !(await render('src/billing/BillingViews.jsx', { provider: pay }, 'Pricing')).includes('pricing-upgrade'), 'on Pro, Pricing offers Manage instead of Upgrade');
   const host = readFileSync(join(here, '../src/help/HelpHost.jsx'), 'utf8');
   ok(host.includes("['pricing', 'billing.pricing']") && host.includes("['billing', 'billing.billing']"), 'Pricing and Billing open in the help overlay');
+}
+
+console.log('legal pages (T-13-05)');
+{
+  const { LEGAL_IDS, loadLegal, acceptance } = await import('../src/help/legal.js');
+  const read = (loc) => Object.fromEntries(LEGAL_IDS.map(id => [id, readFileSync(join(here, '../src/help/legal', loc, id + '.md'), 'utf8')]));
+  const sources = { en: read('en'), id: read('id') };
+  const en = loadLegal(sources, 'en'), idl = loadLegal(sources, 'id');
+  ok(en.length === 3 && en.every(d => d.version && /^\d{4}-\d{2}-\d{2}$/.test(d.effective) && d.draft && d.sections[0].id === 'draft'), 'Terms, Privacy and Licence each carry a version, an effective date and a DRAFT notice first');
+  ok(idl.every((d, i) => d.title !== en[i].title && d.version === en[i].version && d.sections.map(s => s.id).join() === en[i].sections.map(s => s.id).join()), 'Indonesian texts match the English sections and share their version');
+  ok(acceptance(en) === 'terms@0.1-draft privacy@0.1-draft licence@0.1-draft', 'checkout records the accepted versions: ' + acceptance(en));
+  const lv = await render('src/help/LegalView.jsx', { docs: en, doc: 'privacy' });
+  ok(lv.includes('data-testid="legal-privacy"') && lv.includes('data-testid="legal-draft"') && lv.includes('0.1-draft') && lv.includes('2026-10-01'), 'the legal page shows the version, effective date and DRAFT tag');
+  const { sandboxProvider } = await import('../src/billing/checkout.js');
+  const pr = await render('src/billing/BillingViews.jsx', { provider: sandboxProvider({ storage: mem() }), legal: en }, 'Pricing');
+  ok(!pr.includes('checkout-accept'), 'Pricing hides the acceptance box until Upgrade is pressed');
+  const host = readFileSync(join(here, '../src/help/HelpHost.jsx'), 'utf8'), bv = readFileSync(join(here, '../src/billing/BillingViews.jsx'), 'utf8');
+  ok(host.includes("['legal', 'legal.legal']") && /data-testid="checkout-pay" disabled=\{!agreed/.test(bv) && bv.includes("'checkout-legal-' + d.id"), 'legal pages open from the overlay and from checkout, and Pay waits for acceptance');
 }
 
 rmSync(tmp, { recursive: true, force: true });

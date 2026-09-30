@@ -6,6 +6,9 @@ import ReleaseNotes from './ReleaseNotes.jsx';
 import HelpTab from './HelpTab.jsx';
 import SupportForm from './SupportForm.jsx';
 import { Pricing, Billing } from '../billing/BillingViews.jsx';
+import LegalView from './LegalView.jsx';
+import { loadLegal } from './legal.js';
+import legalSources from './legalSources.js';
 import { loadGuides, guideForTab } from './guides.js';
 import guideSources from './guideSources.js';
 import changelog from '../../../CHANGELOG.md?raw';
@@ -20,6 +23,7 @@ const VIEWS = [
   ['support', 'help.support'],
   ['pricing', 'billing.pricing'],
   ['billing', 'billing.billing'],
+  ['legal', 'legal.legal'],
 ];
 
 // 'import-xer#panel' → { guide, section }; no section → the guide of the current tab.
@@ -29,6 +33,7 @@ export default function HelpHost({ tab }) {
   const locale = useLocale();
   const guides = useMemo(() => loadGuides(guideSources, locale), [locale]);
   const releases = useMemo(() => parseChangelog(changelog), []);
+  const legal = useMemo(() => loadLegal(legalSources, locale), [locale]);
   const [open, setOpen] = useState(null); // { view, section }
   const [notice, setNotice] = useState(false);
   useEffect(() => {
@@ -61,8 +66,9 @@ export default function HelpHost({ tab }) {
             <div className="an-body" style={{ padding: '12px 16px' }}>
               {open.view === 'help' ? <HelpTab guides={guides} {...helpTarget(open.section, tab)} /> : null}
               {open.view === 'support' ? <SupportForm version={VERSION} locale={locale} tab={tab} /> : null}
-              {open.view === 'pricing' ? <Pricing onBilling={() => setOpen({ view: 'billing' })} /> : null}
+              {open.view === 'pricing' ? <Pricing legal={legal} onLegal={(id) => setOpen({ view: 'legal', section: id })} onBilling={() => setOpen({ view: 'billing' })} /> : null}
               {open.view === 'billing' ? <Billing /> : null}
+              {open.view === 'legal' ? <LegalView docs={legal} doc={open.section} onDoc={(id) => setOpen({ view: 'legal', section: id })} /> : null}
               {open.view === 'notes' ? <ReleaseNotes releases={releases} version={VERSION} /> : null}
             </div>
           </div>
