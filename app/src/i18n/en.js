@@ -2124,6 +2124,8 @@ export default {
   'timecost.ld_no_ref': "no reference",
   'timecost.ld_ref_missing': "{n} LD rate(s) are drafts, left out until exhibit, clause and page are filled",
   'timecost.ld_col_cap': "LD cap · total",
+  'timecost.ld_hd_rate': "Rate / day",
+  'timecost.ld_hd_cap': "Cap",
   'timecost.ld_col_source': "Source",
   'timecost.ld_col_start': "LD starts",
   'timecost.ld_start_note': "start day = days after the milestone date; 0 = the next working day",
