@@ -10,6 +10,7 @@ import { pathToFileURL } from 'node:url';
 import * as E from '../src/engine/engine.js';
 import { projectToXER } from '../src/io/xer.js';
 import { projectToGanttWorkbook } from '../src/io/xlsxGantt.js';
+import { projectToSpiderJSON } from '../src/io/spider.js';
 
 const rng = (seed) => () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
 const WBS = ['Site Preparation', 'Foundations', 'Structure', 'Services', 'Finishes', 'Commissioning'];
@@ -58,6 +59,11 @@ export function writeFixtures(dir) {
     map[key] = f.file; out[key] = join(dir, f.file);
   }
   writeFileSync(join(dir, 'fixtures.map.json'), JSON.stringify(map, null, 2) + '\n');
+  // T-08-02: stand-ins at the Spider demo paths test-io-ui.mjs opens (P6_DIR + 'SP Demo/…'), so CI skips no file.
+  const road = synthProject(55, 40), roadCpm = E.solveCPM(road);
+  mkdirSync(join(dir, 'SP Demo'), { recursive: true });
+  writeFileSync(join(dir, 'SP Demo/1km_road_1.xer'), projectToXER(road, roadCpm, { cpm: roadCpm, start: '2027-01-04' }));
+  writeFileSync(join(dir, 'SP Demo/1km_road_1.json'), projectToSpiderJSON(road, roadCpm, { day0: '2027-01-04' }));
   return out;
 }
 
