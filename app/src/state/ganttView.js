@@ -4,6 +4,9 @@ import { dayMonth, monthShort } from '../i18n/format.js';
 import { exportTimelinePng } from '../views/TimelineView.jsx';
 import { getLocale, tr } from '../i18n/index.js';
 import { layoutTimeline } from '../views/timelineLayout.js';
+import { linkPath } from '../analysis/gantt/linkPath.js';
+import { progressPct, pctTypeNote } from '../analysis/gantt/progress.js';
+import { normalizeSettings } from '../analysis/gantt/layouts.js';
 
 export const ganttViewActions = {
   ganttVals({ crash, dd, geom, overN, p, playback, spanShown, st, unit }) {
@@ -78,6 +81,7 @@ export const ganttViewActions = {
         if (d == null || d === 0) return null;
         return (d > 0 ? '+' : '−') + Math.abs(d) + 'd';
       };
+      const gtField = normalizeSettings(gt).progressField;
       const mkActRow = (a) => {
         const Sv = dd.S[a.id], Fv = dd.F[a.id];
         const mr = md ? md.a.byCode.get(a.id) : null;
@@ -167,24 +171,8 @@ export const ganttViewActions = {
             const y1 = yMid.get(pr.id);
             const Sp = dd.S[pr.id], Fp = dd.F[pr.id]; if (Sp === undefined || y1 === undefined) continue;
             const ty = pr.type || 'FS';
-            let x1, x2, intoLeft = true;
-            if (ty === 'FS') { x1 = Fp * ppd; x2 = Sa * ppd; }
-            else if (ty === 'SS') { x1 = Sp * ppd; x2 = Sa * ppd; }
-            else if (ty === 'FF') { x1 = Fp * ppd; x2 = Fa * ppd; intoLeft = false; }
-            else { x1 = Sp * ppd; x2 = Fa * ppd; intoLeft = false; }
-            let dPath;
-            const ymid = y1 < y2 ? y1 + rowH / 2 : y1 - rowH / 2;
-            if (intoLeft) {
-              // down-first routing: short stub at the pred row, drop to the successor's
-              // row, then run horizontally into its left edge — never a long run at y1.
-              const stub = ty === 'SS' ? x1 - 5 : x1 + 5;
-              if (x2 - 2 >= stub) dPath = 'M' + x1.toFixed(1) + ',' + y1 + ' L' + stub.toFixed(1) + ',' + y1 + ' L' + stub.toFixed(1) + ',' + y2 + ' L' + x2.toFixed(1) + ',' + y2;
-              else dPath = 'M' + x1.toFixed(1) + ',' + y1 + ' L' + stub.toFixed(1) + ',' + y1 + ' L' + stub.toFixed(1) + ',' + ymid + ' L' + (x2 - 6).toFixed(1) + ',' + ymid + ' L' + (x2 - 6).toFixed(1) + ',' + y2 + ' L' + x2.toFixed(1) + ',' + y2;
-            } else {
-              // into the right edge (FF/SF): stub, slip between rows, then approach from the right
-              const ext = Math.max(x1 + 3, x2) + 7;
-              dPath = 'M' + x1.toFixed(1) + ',' + y1 + ' L' + (x1 + 3).toFixed(1) + ',' + y1 + ' L' + (x1 + 3).toFixed(1) + ',' + ymid + ' L' + ext.toFixed(1) + ',' + ymid + ' L' + ext.toFixed(1) + ',' + y2 + ' L' + x2.toFixed(1) + ',' + y2;
-            }
+            const lagPx = gtShiftLag && pr.lag ? pr.lag * ppd : 0;
+            const dPath = linkPath(gtStyle, ty, { S: Sp * ppd, F: Fp * ppd, y: y1 }, { S: Sa * ppd, F: Fa * ppd, y: y2 }, { rowH, barH, shift: lagPx });
             const isCl = geom.crit.has(a.id) && geom.crit.has(pr.id);
             gtLinks.push({ key: pr.id + '>' + a.id + ':' + (pr.type || 'FS'), d: dPath, stroke: isCl ? '#D9482B' : '#9A9078', op: isCl ? 0.8 : 0.5, mk: isCl ? 'url(#garrR)' : 'url(#garrG)' });
           }
@@ -346,6 +334,7 @@ export const ganttViewActions = {
           barStyle: 'position:absolute; left:0; top:11px; width:' + sumW.toFixed(1) + 'px; height:8px; background:#16261F; border-radius:2px; z-index:2; transition:width .3s;',
           lbl: this.fmtDate(dd.makespan), lblStyle: 'position:absolute; left:' + (sumW + 8).toFixed(1) + 'px; top:0; line-height:30px; font-family:\'IBM Plex Mono\',monospace; font-size:9px; color:#5C6B60; white-space:nowrap; z-index:3;',
         },
+        ...this.ganttPanelVals(gt),
         gtLinksToggle: () => this.setState({ gantt: { ...gt, links: !gtLinksOn } }),
         gtLinksLabel: gtLinksOn ? '⇄ links on' : '⇄ links off',
         gtLinksStyle: S({ fontSize: '11px', fontWeight: 600, padding: '4px 10px', borderRadius: '5px', border: '1px solid ' + (gtLinksOn ? '#14332C' : '#D8CDB8'), background: gtLinksOn ? '#14332C' : 'transparent', color: gtLinksOn ? '#F2EBDD' : '#5C6B60', cursor: 'pointer' }),
