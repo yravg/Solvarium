@@ -7,6 +7,7 @@ import { DEMO_REGISTER, DEMO_ACT_MAP, DEMO_RUN } from '../../../analysis/risk/de
 import { convergence, staleReason, resultsStore } from '../../../analysis/risk/sensitivity.js';
 import { tr } from '../../../i18n/index.js';
 import { baseOf, inputsFor, mainMilestone, records } from '../../../analysis/timecost/model.js';
+import { ldReferenced } from '../../../analysis/timecost/costs.js';
 import { registerStore } from '../../../analysis/risk/register.js';
 import { riskModelStore, checkMatrix } from '../../../analysis/risk/correlate.js';
 import { loadRegister, wdBetweenIso } from '../../../analysis/forensics/eot.js';
@@ -14,9 +15,9 @@ import { projectKey } from '../forensics/useRevisions.js';
 import { SetInSetup } from '../timecost/SetupMoney.jsx';
 
 /** Money inputs from Projects · Setup (costs sidecar, per project + revision). Unset fields are null. */
-export const setupMoney = ctx => { try { return inputsFor(baseOf(ctx)).money || {}; } catch { return {}; } };
-/** The whole Project setup inputs of the open version (LD references live here). */
-export const setupInputs = ctx => { try { return inputsFor(baseOf(ctx)); } catch { return {}; } };
+export const setupMoney = ctx => { try { return ldReferenced(inputsFor(baseOf(ctx))).money || {}; } catch { return {}; } };
+/** The Project setup inputs of the open version as readers see them: draft LD rates left out, listed in `ldDrafts`. */
+export const setupInputs = ctx => { try { return ldReferenced(inputsFor(baseOf(ctx))); } catch { return {}; } };
 export const num = v => (+v).toLocaleString('en-GB', { maximumFractionDigits: 1 });
 /** One setup rate: its value, or the "set in project setup" link while it is unset. */
 export function Rate({ ctx, v, field, label }) {

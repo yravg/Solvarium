@@ -122,7 +122,7 @@ console.log('LD rates with contract reference');
   ok(C.ldRefText(rows[0].ref) === 'Exhibit C (sample) · cl. 12.3 · p. 45' && C.ldRefOf(d, 'whole') === C.ldRefText(rows[0].ref) && C.ldRefText({}) === null, 'reference text: exhibit, clause, page; empty reads null');
   const e = C.setLd(C.emptyInputs(), 'main', { rate: 8 });
   ok(e.money.ldRate === 8 && C.ldRefMissing(e).join() === 'main', 'a rate without an exhibit is reported as missing its reference');
-  const f = C.setLd(C.setLd(e, 'main', { exhibit: 'Exhibit D', clause: '7.1', page: '12' }), 'M040', { rate: 2, exhibit: 'Exhibit D' });
+  const f = C.setLd(C.setLd(e, 'main', { exhibit: 'Exhibit D', clause: '7.1', page: '12' }), 'M040', { rate: 2, exhibit: 'Exhibit D', clause: '7.2', page: '13' });
   ok(C.ldRefMissing(f).length === 0 && f.money.sectional.M040 === 2 && C.ldRows(f).map(r => r.id).join() === 'main,M040', 'reference and a sectional rate for a milestone not in the contract list can be entered at any time');
   const g = C.setLd(f, 'main', { exhibit: '', clause: '', page: '' });
   ok(!g.ldRefs.main && g.ldRefs.M040.exhibit === 'Exhibit D', 'blank fields clear the reference');
@@ -132,6 +132,32 @@ console.log('LD rates with contract reference');
   ok(C.diffAudit(f, C.setLd(f, 'M040', { page: '99' }), 'Planner', 'w')[0].text.includes('p. 99'), 'editing only the page writes an audit row');
   const cm = C.setLd({ ...C.emptyInputs(), contract: [{ id: 'M090', name: 'Handover', main: true, contractDate: '2025-01-01', ldDate: '2025-01-01' }, { id: 'M080', name: 'Phase 1', contractDate: '2024-12-01', ldDate: '2024-12-01' }] }, 'M090', { rate: 5, exhibit: 'Exhibit A' });
   ok(C.ldRows(cm).map(r => r.id).join() === 'M090,M080' && cm.money.ldRate === 5 && C.ldRefOf(cm, 'whole') === 'Exhibit A', 'the whole-works row is the main contract milestone');
+  console.log('LD draft rule, caps, source');
+  {
+    const part = C.setLd(C.emptyInputs(), 'main', { rate: 8, exhibit: 'Exhibit D', clause: '7.1' });
+    ok(C.ldRows(part)[0].status === 'draft' && C.ldMissingParts(part.ldRefs.main).join() === 'page' && C.ldRefMissing(part).join() === 'main', 'a rate with exhibit and clause but no page is a draft, page missing');
+    ok(C.ldRows(f)[0].status === 'referenced' && C.ldRows(C.emptyInputs())[0].status === 'empty', 'complete reference = referenced; nothing entered = empty');
+    const withCap = C.setLd(C.setLd(f, 'M040', { cap: 30 }), 'main', { cap: 250 });
+    ok(withCap.money.sectionalCap.M040 === 30 && withCap.money.ldCap === 250 && C.ldRows(withCap).find(r => r.id === 'M040').cap === 30 && C.ldRows(withCap)[0].cap === 250, 'per-milestone cap: sectional caps in sectionalCap, whole-works cap in ldCap');
+    ok(C.validateSetup(C.setLd(f, 'M040', { cap: -1 }))['seccap:M040'] === 'min0', 'a negative sectional cap is refused');
+    ok(C.diffAudit(f, withCap, 'Planner', 'w').some(r => r.field === 'Sectional LD cap M040' && r.new === 30), 'a sectional cap change writes an audit row');
+    const mixed = C.setLd(C.setLd({ ...part, money: { ...part.money, sectional: {}, sectionalCap: {} } }, 'M050', { rate: 3, exhibit: 'Exh. C', clause: '1', page: '2', cap: 45 }), 'M045', { rate: 0.6, cap: 18, exhibit: 'Exh. D', clause: '3.2(b)' });
+    const R = C.ldReferenced(mixed);
+    ok(R.money.ldRate === null && R.money.ldCap === null && R.money.sectional.M050 === 3 && R.money.sectionalCap.M050 === 45 && !('M045' in R.money.sectional) && !('M045' in R.money.sectionalCap), 'ldReferenced leaves draft rates and caps out and keeps referenced ones');
+    ok(R.ldDrafts.map(d => d.id + ':' + d.missing.join('+')).join() === 'main:page,M045:page' && mixed.money.ldRate === 8 && mixed.money.sectional.M045 === 0.6, 'ldDrafts names each draft and its missing parts; the raw inputs keep the draft values');
+    ok(C.ldReferenced(f) === f && C.ldReferenced(C.emptyInputs()).ldDrafts === undefined, 'nothing draft: same inputs back, no draft list');
+    const dm = C.ldRows(demoInputs()), dd = demoInputs();
+    ok(dm.every(r => r.source === 'demo' && r.status === 'referenced') && dd.money.sectionalCap.M040 === 30 && dm.find(r => r.id === 'M040').cap === 30, 'demo: rates and sectional caps are demo values, all referenced');
+    const ed = C.setLd(dd, 'M050', { rate: 6 });
+    ok(C.ldRows(ed).find(r => r.id === 'M050').source === 'manual' && C.ldRows(ed).find(r => r.id === 'M040').source === 'demo' && C.ldRows(ed)[0].source === 'demo', 'an edit marks only its own row manual; the other demo rows stay demo');
+    ok(C.ldRows(C.setLd(C.emptyInputs(), 'main', { rate: 4 }))[0].source === 'manual' && C.ldRows(C.emptyInputs())[0].source === null, 'a typed rate is manual; an empty row has no source');
+    const cv = C.ldCurves(C.ldReferenced(C.setLd(C.setLd(mixed, 'main', { page: '9' }), 'M045', { page: '4' })), 30);
+    ok(cv && cv.series.map(x => x.id).join() === 'main,M050,M045' && cv.series.find(x => x.id === 'M050').values[10] === 30 && cv.series.find(x => x.id === 'M050').values[20] === 45 && cv.series.find(x => x.id === 'M050').capDay === 15, 'delay curves: each row capped at its own cap (3 per day, cap 45 reached at day 15)');
+    ok(cv.combined[30] === cv.series.reduce((t, x) => t + x.values[30], 0) && cv.rowsLeftOut.length === 0, 'combined curve is the sum of the rows');
+    ok(C.ldCurves(part, 30) === null && C.ldCurves(mixed, 30).series.map(x => x.id).join() === 'M050' && C.ldCurves(mixed, 30).rowsLeftOut.join() === 'main,M045', 'draft rows are not drawn, named as left out');
+    const dcv = C.ldCurves(dd, 30);
+    ok(dcv.series.find(x => x.id === 'M040').capDay === 10 && dcv.series.find(x => x.id === 'M060').capDay === 12.5, 'demo curves: sectional M040 cap bites at day 10, before the whole-works cap at day 12.5');
+  }
   const sv = Mo.saveSetup(at('Update 2'), f, { role: 'Planner', when: '2031-02-02T08:00' });
   ok(Mo.inputsFor(at('Update 2')).ldRefs.main.exhibit === 'Exhibit D' && sv.audit.some(r => r.field === 'LD reference main'), 'references save into the version and read back with their audit rows');
 }
@@ -141,7 +167,7 @@ console.log('LD rates with contract reference');
   const rf = (await import('fs')).readFileSync, src = rf(new URL('../src/views/analysis/timecost/SetupMoney.jsx', import.meta.url), 'utf8');
   const views = ['timecost/Crash.jsx', 'timecost/Acceleration.jsx', 'risk/Exposure.jsx', 'risk/CostRisk.jsx', 'risk/Weather.jsx']
     .map(f => rf(new URL('../src/views/analysis/' + f, import.meta.url), 'utf8')).join('\n');
-  const money = [...src.matchAll(/\['([\w:]+)', '[^']+', '[^']+'\]/g)].map(m => m[1]).concat(['ldRate', 'ld']); // the LD table owns ldRate, sec:<id> and the panel id
+  const money = [...src.matchAll(/\['([\w:]+)', '[^']+', '[^']+'\]/g)].map(m => m[1]).concat(['ldRate', 'ldCap', 'ld']); // the LD table owns ldRate, ldCap, sec:<id> and the panel id
   const targets = [...views.matchAll(/field="([\w:]+)"/g)].map(m => m[1]).concat(['costs', 'crashLimitPct']);
   const missing = [...new Set(targets)].filter(f => !src.includes('id="tc-f-' + f + '"') && !money.includes(f));
   ok(missing.length === 0, 'every "set in project setup" link has a field to land on' + (missing.length ? ': missing ' + missing.join(', ') : ''));
@@ -186,7 +212,17 @@ console.log('T-37-05 setup screen');
   M.costs.saveInputs('Setup-ld', 'U1', ldm, { when: '2030-01-01T08:00' });
   const l = html(real('Setup-ld'));
   ok(l.includes('data-testid="tc-ld-rates"') && l.includes('value="Exhibit Q"') && l.includes('value="4.2"') && l.includes('value="31"'), 'LD table shows the entered rate with its exhibit, clause and page');
-  ok(/data-testid="tc-ld-ref-missing"[^>]*>.*?1 LD rate\(s\) have no contract reference/.test(l) && l.includes('id="tc-f-sec:M070"'), 'a sectional rate without a reference is flagged, its row is editable');
+  ok(/data-testid="tc-ld-ref-missing"[^>]*>.*?1 LD rate\(s\) are drafts/.test(l) && l.includes('id="tc-f-sec:M070"'), 'a sectional rate without a reference is flagged, its row is editable');
+  ok(l.includes('data-testid="tc-ld-draft-M070"') && /tc-ld-draft-M070[^>]*>.*?Exhibit, Clause, Page missing/.test(l) && !l.includes('data-testid="tc-ld-draft-main"'), 'a draft row shows which parts are missing; a complete row shows none');
+  ok(l.includes('id="tc-f-ldCap"') && l.includes('data-testid="tc-ld-cap-M070"'), 'the cap is a column of the LD table, one input per milestone incl. whole works');
+  ok(/data-testid="tc-ld-source-main"[^>]*>manual</.test(l) && /data-testid="tc-ld-source-M070"[^>]*>manual</.test(l), 'typed rows show source manual');
+  ok(/data-testid="tc-ld-chart-label-main"/.test(l) && !l.includes('tc-ld-chart-label-M070') && l.includes('M070') && /left out.*M070|M070.*left out/.test(l.slice(l.indexOf('data-testid="tc-ld-chart"'))), 'the delay chart draws the referenced row and names the draft one as left out');
+  const dm = html(real('Setup-demo-src'));
+  M.costs.saveInputs('Setup-demo-src', 'U1', { ...demoInputs(), audit: [] }, { when: '2030-01-01T08:00' });
+  const dh = html(real('Setup-demo-src'));
+  ok(/data-testid="tc-ld-source-M040"[^>]*>demo value</.test(dh) && /data-testid="tc-ld-cap-M040"[^>]*value="30"/.test(dh) && dh.includes('tc-ld-chart-label-M040') && !dh.includes('tc-ld-draft-'), 'demo rows show source demo value, sectional cap, a chart line each and no draft');
+  ok(l.includes('data-testid="tc-ld-audit"') && /tc-ld-audit.*?Sectional LD M070|tc-ld-audit.*?LD/.test(l), 'the LD audit panel lists the LD changes of the saved version');
+  void dm;
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
