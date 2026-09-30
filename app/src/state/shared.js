@@ -1,0 +1,18 @@
+// Small helpers the App shell and its state/ modules share (moved out of App.jsx, T-08-01).
+import { tr } from '../i18n/index.js';
+
+// Style-string builder used throughout: the prototype computed dynamic styles
+// as CSS strings; views convert them with sx().
+export const S = (o) => Object.entries(o).map(([k, v]) => k.replace(/[A-Z]/g, m => '-' + m.toLowerCase()) + ':' + v).join(';');
+
+export const TW_DEFAULTS = { rule: 'LST', searchEffort: 'standard', saIterations: null, saSamples: null, seed: 12, showDependencyLinks: true };
+
+// Scenarios and the updates feed survive reloads on this machine. A failed
+// read or a full quota falls back to memory only.
+export const lsRead = (key, fallback) => { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; } };
+export const lsWrite = (key, val) => { try { localStorage.setItem(key, JSON.stringify(val)); } catch { /* quota / private mode */ } };
+export const UPDATES_KEY = 'airl.updates.v1';
+export const readUpdates = () => lsRead(UPDATES_KEY, []).map(u => ({ ...u, when: new Date(u.when) }));
+
+export const contractError = (a, dur) => !a.contract ? '' : dur > 0 ? tr('data.contract_not_milestone')
+  : !/^\d{4}-\d{2}-\d{2}$/.test(a.contractDate || '') || isNaN(Date.parse(a.contractDate + 'T00:00:00Z')) ? tr('data.contract_date_required') : '';
