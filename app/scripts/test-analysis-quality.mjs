@@ -264,6 +264,12 @@ await build({ entryPoints: [entry], bundle: true, format: 'esm', platform: 'node
 const M = await import(pathToFileURL(out).href);
 rmSync(tmp, { recursive: true, force: true });
 export const render = (key, ctx) => { try { return M.renderToString(M.createElement(M.Q[key], { ctx })).replace(/<!-- -->/g, ''); } catch (e) { return 'THROW ' + e.stack; } };
+// the Ribbon remembers its layout (side = Simple, below = Detail) in localStorage; the checks that read the score row and the reading guide are about Detail
+export const renderLayout = (layout, key, ctx) => {
+  const had = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, get: () => ({ getItem: (k) => (k === 'airl.ribbon.layout.v1' ? layout : null), setItem() {}, removeItem() {} }) });
+  try { return render(key, ctx); } finally { if (had) Object.defineProperty(globalThis, 'localStorage', had); else delete globalThis.localStorage; }
+};
 export const ctxOf = (sub, project, extra) => makeAnalysisContext({ tab: 'assurance', subState: { assurance: sub }, go: () => {}, v: {}, E, project, cpm: project ? solveCPM(project) : null,
   startDate: '2024-06-03', datasetKey: project ? 'custom' : 'construction', realMeta: { name: 'Test', rev: 'Update 1' }, an: {}, setAn: () => {}, toast: () => {}, ...extra });
 
@@ -509,12 +515,14 @@ if (sec('F11 ribbon', 'ribbon')) {
     const md = ribbonMarkdown(m, { name: 'Depot', rev: 'r2' });
     ok(md.startsWith('# Ribbon · Depot r2') && md.includes('| B1 B1 name | pass 0 | pass 0 |') && md.includes('| **Score** | 40 | 40 |') && md.includes('Across.'), 'Markdown export: table, score row and reading');
   }
-  const h = render('ribbon', ctxOf('ribbon', null));
+  const h = renderLayout('below', 'ribbon', ctxOf('ribbon', null));
   ok(h.includes('data-testid="ribbon-screen"') && h.includes('CN1 Hard constraints × 1.5 Services &amp; commissioning') && h.includes('MEP first fix') && h.includes('12 scored · 1 n/c'), 'demo renders the artboard values');
-  const rr = render('ribbon', ctxOf('ribbon', buildConstruction(), { an: { quality: { scheme: presetScheme('DCMA') } } }));
-  const rv = render('ribbon', ctxOf('ribbon', buildConstruction()));
+  const rr = renderLayout('below', 'ribbon', ctxOf('ribbon', buildConstruction(), { an: { quality: { scheme: presetScheme('DCMA') } } }));
+  const rv = renderLayout('below', 'ribbon', ctxOf('ribbon', buildConstruction()));
   ok(rv.includes('data-testid="ribbon-VT1"') && !rv.includes('data-testid="ribbon-LG3"'), 'T-26-11: with no set of its own the ribbon reads the default Validation tab set');
   ok(rr.includes('data-testid="ribbon-LG3"') && !rr.includes('MEP first fix') && rr.includes('Update 1') && rr.includes('Lags fail in'), 'real project: computed ribbon and reading');
+  const rs = renderLayout('side', 'ribbon', ctxOf('ribbon', buildConstruction()));
+  ok(rs.includes('data-layout="side"') && rs.includes('Time period') && rs.includes('Failing activities') && !rs.includes('Ribbon score') && rs.includes('data-testid="ribbon-layout-below"'), 'Simple layout: failing activities beside the grid, Time period axis, no score row, a toggle back to Detail');
 }
 
 if (sec('F19 cleanse', 'cleanse')) {
