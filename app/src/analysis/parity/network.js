@@ -4,6 +4,7 @@
 //   networkFromProject(project, startDate, { unit }) -> net (day-grid project: shift 08:00 + hours per day)
 //   readSchedOptions(parsed)                      -> [{ key, label, value, field, raw }]  every option from the file
 import { parseXER, parseP6Date } from '../../io/xer.js';
+import { readSchedOptions, pickProject } from '../../io/schedOptions.js';
 import { WorkCalendar } from './timeCpm.js';
 
 const DAY = 86400000;
@@ -33,54 +34,8 @@ export function parseShifts(data) {
 }
 const p6dow = (dayMs) => new Date(dayMs).getUTCDay() + 1;
 
-// Every scheduling option the analysis CPM reads, with the file field it came from (F01 task 1).
-export function readSchedOptions(px) {
-  const T = (n) => (px.tables[n] && px.tables[n].rows) || [];
-  const proj = pickProject(px);
-  const so = T('SCHEDOPTIONS').find(r => r.proj_id === proj.proj_id) || {};
-  const yes = (v) => v === 'Y';
-  const LAG = { rcal_Predecessor: 'Predecessor calendar', rcal_Successor: 'Successor calendar', rcal_24hr: '24-hour calendar', rcal_Project: 'Project default calendar' };
-  const FT = { FT_FF: 'Finish float (LF − EF)', FT_SF: 'Start float (LS − ES)', FT_Smallest: 'Smallest of start and finish float' };
-  const OUT = { SD_None: 'Ignored', SD_Start: 'External early start used', SD_Finish: 'External late finish used', SD_Both: 'External early start and late finish used' };
-  const progress = yes(so.sched_progress_override) ? 'Progress override' : so.sched_retained_logic === 'N' ? 'Actual dates' : 'Retained logic';
-  const critH = num(proj.critical_drtn_hr_cnt);
-  return {
-    proj, so,
-    opts: {
-      progress, retained: progress === 'Retained logic', override: progress === 'Progress override',
-      lagCal: so.sched_calendar_on_relationship_lag || 'rcal_Predecessor',
-      floatType: so.sched_float_type || 'FT_FF',
-      criticalType: proj.critical_path_type || 'CT_TotFloat', criticalHours: critH,
-      openCritical: yes(so.sched_open_critical_flag),
-      outer: so.sched_outer_depend_type || 'SD_None',
-      useProjectEnd: yes(so.sched_use_project_end_date_for_float),
-      multiPath: yes(so.enable_multiple_longest_path_calc),
-      lagEarlyStart: yes(so.sched_lag_early_start_flag),
-      useExpectEnd: yes(so.sched_use_expect_end_flag),
-    },
-    rows: [
-      { key: 'progress', label: 'Progress logic', value: progress, field: 'retained_logic ' + (so.sched_retained_logic || '—') + (yes(so.sched_progress_override) ? ' · override Y' : '') },
-      { key: 'lagCal', label: 'Lag calendar', value: LAG[so.sched_calendar_on_relationship_lag] || so.sched_calendar_on_relationship_lag || 'Predecessor calendar', field: so.sched_calendar_on_relationship_lag || 'rcal_Predecessor' },
-      { key: 'float', label: 'Total float', value: FT[so.sched_float_type] || so.sched_float_type || FT.FT_FF, field: so.sched_float_type || 'FT_FF' },
-      { key: 'critical', label: 'Critical when', value: proj.critical_path_type === 'CT_DrivPath' ? 'Longest path' : 'Total float ≤ ' + critH + 'h', field: (proj.critical_path_type || 'CT_TotFloat') + ' · ' + critH + 'h' },
-      { key: 'open', label: 'Open ends', value: yes(so.sched_open_critical_flag) ? 'Critical' : 'Not critical', field: 'open_critical ' + (so.sched_open_critical_flag || 'N') },
-      { key: 'outer', label: 'External links', value: OUT[so.sched_outer_depend_type] || 'Ignored', field: 'outer_depend ' + (so.sched_outer_depend_type || 'SD_None').replace('SD_', '') },
-      { key: 'multi', label: 'Float paths', value: yes(so.enable_multiple_longest_path_calc) ? 'Multiple paths on' : 'Multiple paths off', field: 'multi_path ' + (so.enable_multiple_longest_path_calc || 'N') },
-      { key: 'projEnd', label: 'Float to', value: yes(so.sched_use_project_end_date_for_float) && proj.plan_end_date ? 'Must-finish-by ' + proj.plan_end_date : 'Project early finish', field: 'proj_end_float ' + (so.sched_use_project_end_date_for_float || 'N') },
-    ],
-  };
-}
-
-export function pickProject(px) {
-  const rows = (px.tables.PROJECT && px.tables.PROJECT.rows) || [];
-  const tasks = (px.tables.TASK && px.tables.TASK.rows) || [];
-  const cnt = {}; for (const t of tasks) cnt[t.proj_id] = (cnt[t.proj_id] || 0) + 1;
-  const exp = rows.filter(p => p.export_flag === 'Y' && cnt[p.proj_id]);
-  const pool = exp.length ? exp : rows.filter(p => cnt[p.proj_id]);
-  const p = (pool.length ? pool : rows).slice().sort((a, b) => (cnt[b.proj_id] || 0) - (cnt[a.proj_id] || 0))[0];
-  if (!p) throw new Error('XER has no PROJECT row');
-  return p;
-}
+// readSchedOptions / pickProject live in io/schedOptions.js (shared with the XER importer); re-exported here.
+export { readSchedOptions, pickProject };
 
 const TYPE = { TT_Mile: 'start', TT_FinMile: 'finish', TT_LOE: 'loe', TT_WBS: 'wbs' };
 const STATUS = { TK_NotStart: 'NotStart', TK_Active: 'Active', TK_Complete: 'Complete' };

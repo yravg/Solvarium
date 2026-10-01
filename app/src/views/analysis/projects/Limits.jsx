@@ -56,7 +56,8 @@ function realModel(store) {
     }),
     refused: lastRefused ? { title: tr('projects.import_refused'), sub: lastRefused.subject, when: fmtDmyHm(Date.parse(lastRefused.at)), message: lastRefused.message, detail: tr('projects.nothing_was_imported_a_new_revision_of') } : null,
     archived: s.archived.map(p => ({ id: p.id, name: p.name, identity: ident(p), at: fmtDmyHm(Date.parse(p.archived_at)), revs: plural(p.cutoffs.length, 'revision') })),
-    archivesUsed: s.archivesUsed, archivesPer: s.plan.archivesPerWeek, weekOf: fmtDmy(s.weekOf), resetsAt: tr('projects.mon_00_00', { v0: fmtDmy(s.resetsAt) }),
+    archivesUsed: s.archivesUsed, archivesPer: s.plan.archivesPerWeek, weekOf: fmtDmy(s.weekOf, s.tz), resetsAt: tr('projects.mon_00_00', { v0: fmtDmy(s.resetsAt, s.tz) }),
+    pending: s.pending || 0,
     audit: audit.slice(-8).map(a => [fmtDmyHm(Date.parse(a.at)).slice(0, 5) + ' ' + fmtDmyHm(Date.parse(a.at)).slice(-5), ACTION[a.action] || a.action, a.subject + (a.message ? ' · ' + a.message : ''), a.result]),
   };
 }
@@ -109,7 +110,7 @@ export default function Limits({ ctx }) {
                   <button className="btn sm" type="button" onClick={archive(s)}>{tr('projects.archive')}</button></div>
               </div>
             ))}
-            {Array.from({ length: m.unlimited ? 0 : Math.max(0, m.limit - m.slots.length) }, (_, i) => (
+            {Array.from({ length: m.unlimited ? 0 : Math.max(0, m.limit - m.slots.length - (m.pending || 0)) }, (_, i) => (
               <div key={'free' + i} className="card" style={{ padding: '10px 12px', borderStyle: 'dashed', display: 'flex', flexDirection: 'column', gap: 6, justifyContent: 'center', minHeight: 120 }}>
                 <span className="lbl">{tr('projects.slot', { v0: m.slots.length + i + 1 })}</span><span className="cap">{tr('projects.free_import_a_schedule_or_start_a_new')}</span>
                 <button className="btn sm" type="button" style={{ alignSelf: 'flex-start' }} onClick={() => ctx.go('projects', 'home')}>{tr('projects.open_projects')}</button>
@@ -143,6 +144,7 @@ export default function Limits({ ctx }) {
             <div className="kpi" style={{ minWidth: 130, height: 58 }}><span className="lbl">{tr('projects.used')}</span><span className="v">{m.archivesUsed}<small>{tr('projects.of', { archivesPer: m.archivesPer })}</small></span><span className="d">{tr('projects.week_of', { weekOf: m.weekOf })}</span></div>
             <div className="kpi" style={{ flexGrow: 1, height: 58 }}><span className="lbl">{tr('projects.next_reset')}</span><span className="v" style={{ fontSize: 17 }}>{m.resetsAt}</span><span className="d">{tr('projects.calendar_week_resets_monday_00_00')}</span></div>
           </div>
+          {m.pending ? <div data-testid="pending-slot" role="status" style={{ margin: '0 14px 10px', padding: '6px 10px', border: '1px solid #E8C98A', borderLeft: '3px solid #C98A1B', borderRadius: 6, background: '#FBF3E2', fontSize: 11, color: '#4A3A1E' }}><b>{tr('projects.pending_slot', { n: m.pending })}</b>{' · '}{tr('projects.pending_slot_note', { when: m.resetsAt })}</div> : null}
         </div>
 
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>

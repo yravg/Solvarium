@@ -50,6 +50,16 @@ console.log('percentile differences');
   ok(tsv.length === 3 && tsv[1].includes('(baseline)') && tsv[2].endsWith(['+' + rows[1].d[50], '+' + rows[1].d[80], '+' + rows[1].d[90]].map(x => x.replace('+0', '0')).join('\t')), 'Copy table carries the dates and the signed differences');
   ok(S.compareRows([], 'x').length === 0 && S.compareRows([a], 'missing')[0].base, 'no scenarios → no rows; an unknown baseline falls back to the first scenario'); }
 
+console.log('cost S-curve overlay (US-SC01)');
+{ const full = { id: 'a', cost: { 50: 100, 80: 120, 90: 130 }, costCurve: Array.from({ length: 21 }, (_, i) => 80 + i * 3) };
+  const part = { id: 'b', cost: { 50: 110, 80: 140, 90: 150 } }, none = { id: 'c', cost: null }, junk = { id: 'd', cost: { 50: 1, 80: NaN, 90: 3 } };
+  const f = S.costPoints(full), pp = S.costPoints(part);
+  ok(f.length === 21 && f[0][0] === 80 && f[20][0] === 140 && f[20][1] === 1 && f.every((p, i) => i === 0 || (p[0] >= f[i - 1][0] && p[1] > f[i - 1][1])), 'a saved cost curve gives 21 ascending (cost, probability) points');
+  ok(pp.length === 3 && pp.map(p => p[1]).join() === '0.5,0.8,0.9' && pp[1][0] === 140, 'a scenario with only P50 / P80 / P90 costs gives those three points and nothing interpolated');
+  ok(S.costPoints(none) === null && S.costPoints(junk) === null && S.costPoints(null) === null, 'no cost, a missing percentile or no scenario gives no curve');
+  const ov = S.costOverlay([full, none, part]);
+  ok(ov.length === 2 && ov[0].i === 0 && ov[1].i === 2, 'the overlay keeps only scenarios with cost and their position (so colours match the finish chart)'); }
+
 console.log('schedule unchanged');
 ok(JSON.stringify(P) === before && JSON.stringify(E.solveCPM(P).EF) === detBefore, 'saving and comparing scenarios never changes the schedule or its CPM dates');
 { const r = E.solveCPM(E.buildJ30()); ok(r.makespan === 38, 'engine self-test: j30 CPM 38'); }

@@ -170,12 +170,16 @@ export function saveRegisterResult(key, reg) {
 export const saveRegister = (key, reg) => saveRegisterResult(key, reg).ok;
 export const blankRegister = () => ({ milestones: [] });
 
+// Method tag on every EoT output (US-FC03: "every forensic output labelled with its MIP"). The register holds the days a
+// windowed time impact analysis proves and the days awarded; the EoT pack is the MIP 3.7 reference case. Schedule-proven
+// days and commercial valuation stay separate: nothing in the register is computed from the schedule.
+export const MIP_EOT = 'MIP 3.7';
 export function eotRows(reg) {
   reg = withNoticeDefault(reg);
-  const rows = [['Milestone', 'Activity', 'Contract date', 'Event', 'EoT claimed (wd)', 'EoT awarded (wd)', 'Notice ref', 'Time-bar', 'LD date']];
+  const rows = [['Milestone', 'Activity', 'Contract date', 'Event', 'EoT claimed (wd)', 'EoT awarded (wd)', 'Notice ref', 'Time-bar', 'LD date', 'Method']];
   for (const ms of reg.milestones) {
-    rows.push([ms.id + ' ' + ms.name, ms.act || '', ms.contract || '', '', '', '', '', ms.ld || '', ldDate(ms, calOf(reg)).iso || '']);
-    for (const c of ms.claims || []) rows.push(['', '', '', c.ev, c.claimed ?? '', c.awarded == null ? 'pending' : c.awarded, c.notice || '', claimStatus(c), '']);
+    rows.push([ms.id + ' ' + ms.name, ms.act || '', ms.contract || '', '', '', '', '', ms.ld || '', ldDate(ms, calOf(reg)).iso || '', MIP_EOT]);
+    for (const c of ms.claims || []) rows.push(['', '', '', c.ev, c.claimed ?? '', c.awarded == null ? 'pending' : c.awarded, c.notice || '', claimStatus(c), '', MIP_EOT]);
   }
   return rows;
 }

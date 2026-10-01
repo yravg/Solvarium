@@ -265,12 +265,12 @@ ok(MO.runPeriod(chain, 2, 1).base.label === 'm2', 'baseline override');
 const P3 = prep(chain[2]), P4 = prep(chain[3]), mfrom = '2024-08-31', mto = '2024-09-30';
 const planS = P3.project.activities.filter(a => { const x = sIso(P3, a.id); return x >= mfrom && x <= mto; }).map(a => a.id);
 const M = Object.fromEntries(mrun.this.metrics.map(m => [m.key, m]));
-ok(mrun.this.metrics.length === 18 && M.ps.v === planS.length && M.ps.v > 0, `planned starts = baseline starts in the inclusive period (${planS.length})`);
+ok(mrun.this.metrics.filter(m => m.tier === 'primary').map(m => m.key).join() === MO.PRIMARY_KEYS.join() && MO.PRIMARY_KEYS.length === 18 && M.ps.v === planS.length && M.ps.v > 0, `planned starts = baseline starts in the inclusive period (${planS.length})`);
 const tfs = P4.project.activities.filter(a => a.status !== 'Complete').map(a => Math.round(tfWd(P4, a.id) ?? 0));
 ok(M.near.v === tfs.filter(x => x <= 30).length && M.neg.v === tfs.filter(x => x < 0).length, 'near-critical = rounded TF ≤ 30 d on own calendar, incomplete work only');
 ok(Math.abs(M.spit.v - mrun.this.spit.bl / mrun.this.spit.cur) < 1e-9 && M.spit.v > 0.8 && M.spit.v <= 1.25, 'SPI(t) = Σ baseline duration ÷ Σ (actual + remaining)');
 ok(M.cps.ids.every(id => planS.includes(id)) && M.fin.kind === 'date', 'critical planned starts ⊂ planned starts; finish forecast listed');
-ok(MO.workbookSheets(mrun).map(s => s.name).join() === 'Control_Log,Ribbon_Input,Tables,Dashboard', 'workbook sheets Control_Log, Ribbon_Input, Tables, Dashboard');
+ok(MO.workbookSheets(mrun).map(s => s.name).join() === 'Control_Log,Ribbon_Input,Fuse_Tables,Dashboard', 'workbook sheets Control_Log, Ribbon_Input, Fuse_Tables, Dashboard');
 { // T-38-02: the Dashboard sheet holds the nine chart series, one row per period (at most 12)
   const dash = MO.workbookSheets(mrun)[3].rows, keys = MO.DASHBOARD_CHARTS.map(c => c[0]);
   ok(MO.DASHBOARD_CHARTS.length === 9 && keys.every(k => M[k]) && dash[0].length === 11 && dash.length - 1 === Math.min(12, mrun.trends.length), 'Dashboard sheet: 9 chart series (all ribbon metrics) × ' + (dash.length - 1) + ' periods');
@@ -283,7 +283,7 @@ ok(MO.workbookSheets(mrun).map(s => s.name).join() === 'Control_Log,Ribbon_Input
   const { writeXlsx } = await import('../src/analysis/forensics/xlsx.js');
   const { unzipSync, strFromU8 } = await import('fflate');
   const sheets = MO.fillMonthlyTemplate(MO.MONTHLY_TEMPLATE, mrun), n = sheets[3].rows.length;
-  ok(sheets.map(s => s.name).join() === 'Control_Log,Ribbon_Input,Tables,Dashboard' && sheets[1].rows.length === 19, 'template filler: Control log, Ribbon input (18 metrics), Tables, Dashboard');
+  ok(sheets.map(s => s.name).join() === 'Control_Log,Ribbon_Input,Fuse_Tables,Dashboard' && sheets[1].rows.length === 1 + mrun.this.metrics.length && sheets[1].rows.filter(r => r[4] === 'primary').length === 18, 'template filler: Control log, Ribbon input (18 primary + secondary + context rows), Fuse_Tables, Dashboard');
   const zip = unzipSync(writeXlsx(sheets)), charts = Object.keys(zip).filter(k => /^xl\/charts\/chart\d+\.xml$/.test(k)).sort();
   ok(charts.length === 9, 'workbook holds nine chart parts (' + charts.length + ')');
   const ct = strFromU8(zip['[Content_Types].xml']), sh4 = strFromU8(zip['xl/worksheets/sheet4.xml']);
@@ -294,7 +294,7 @@ ok(MO.workbookSheets(mrun).map(s => s.name).join() === 'Control_Log,Ribbon_Input
   ok(anchors.length === 9 && anchors.every(a => +a.match(/row>(\d+)$/)[1] >= n), 'the nine charts sit below the 12-period table');
   let err = null; try { MO.fillMonthlyTemplate(null, mrun); } catch (e) { err = e; }
   ok(err && err.code === 'template-missing' && err.missing.length === 4, 'no template: export stops with template-missing (all four sheets named)');
-  err = null; try { MO.fillMonthlyTemplate({ ...MO.MONTHLY_TEMPLATE, sheets: ['Control_Log', 'Tables'] }, mrun); } catch (e) { err = e; }
+  err = null; try { MO.fillMonthlyTemplate({ ...MO.MONTHLY_TEMPLATE, sheets: ['Control_Log', 'Fuse_Tables'] }, mrun); } catch (e) { err = e; }
   ok(err && err.code === 'template-missing' && err.missing.join() === 'Ribbon_Input,Dashboard', 'template missing two sheets: the error names Ribbon_Input and Dashboard');
 }
 { // T-38-08 · pinned sample period. There is no reference-tool data for this project (owner decision 30 Sep 2026),
@@ -302,12 +302,66 @@ ok(MO.workbookSheets(mrun).map(s => s.name).join() === 'Control_Log,Ribbon_Input
   // of the as-planned chain. Hand check: 19 incomplete non-LOE activities; 15 with TF ≤ 30 d → 15/19 = 78.9 %;
   // none negative; 1 with TF > 44 wd → 1/19; progress follows the plan, so Σ baseline = Σ actual+remaining = 26 wd
   // and SPI(t) = 1.00, every planned start / finish happened, and the finish (2024-12-18) did not move.
-  const PIN = { ps: 3, pf: 2, as: 1, af: 1, spit: 1, avgf: 256 / 19, avgn: 6, near: 15, pnear: 15 / 19, neg: 0, pneg: 0, cps: 1, cpf: 0, crit: 11, fin: '2024-12-18', score: 73.21428571428571, hf: 1 / 19, hard: 0 };
+  // Fuse rules (PRD US-PMR01): completed work has a blank TF that counts as 0, so every planned start / finish that already
+  // happened is critical: cps = ps = 3 and cpf = pf = 2 (the earlier build left completed work out and read 1 and 0).
+  const PIN = { ps: 3, pss: 3, psn: 0, pf: 2, pff: 2, pfn: 0, spit: 1, avgf: 256 / 19, cps: 3, cpss: 3, cpsn: 0, cpf: 2, cpff: 2, cpfn: 0, avgn: 6, near: 15, neg: 0, score: 73.21428571428571,
+    pnear: 15 / 19, pneg: 0, crit: 11, fin: '2024-12-18', hf: 1 / 19, hard: 0 };
   const got = Object.fromEntries(mrun.this.metrics.map(m => [m.key, m.v]));
   const off = Object.keys(PIN).filter(k => typeof PIN[k] === 'number' ? Math.abs(got[k] - PIN[k]) > 1e-9 : got[k] !== PIN[k]);
-  ok(mrun.this.from === '2024-08-31' && mrun.this.to === '2024-09-30' && Object.keys(PIN).length === 18 && !off.length, 'pinned sample period Sep 2024: all 18 metrics match the hand-checked values' + (off.length ? ' (off: ' + off.map(k => k + '=' + got[k]).join(', ') + ')' : ''));
+  ok(mrun.this.from === '2024-08-31' && mrun.this.to === '2024-09-30' && Object.keys(PIN).length === mrun.this.metrics.length && !off.length, 'pinned sample period Sep 2024: all 18 primary + 2 secondary + 4 context metrics match the hand-checked values' + (off.length ? ' (off: ' + off.map(k => k + '=' + got[k]).join(', ') + ')' : ''));
   const under = P4.project.activities.filter(a => (a.status === 'Active' || a.status === 'Complete') && a.dur > 0 && a.kind !== 'LOE');
   ok(M.fin.dv === 0 && under.length === 11 && mrun.this.spit.bl === 78 && mrun.this.spit.cur === 78 && under.reduce((n, a) => n + P3.byId.get(a.id).dur, 0) === 78, 'pinned: SPI(t) over the 11 activities under way with a duration = 78 / 78 wd, finish movement 0 wd');
+}
+
+{ // US-PMR01 · synthetic month-end pair that exercises each Fuse rule. Mon 15/07/2024 = day 0 on a Mon–Fri calendar;
+  // baseline update at day 0, current update at day 28 (Mon 12/08/2024), window 15/07 → 12/08 inclusive at both ends.
+  const cal = E.makeCalendar('Std', 'Std', [1, 1, 1, 1, 1, 0, 0], 0, 300);
+  const pr = (id, type) => (type ? { p6: { type } } : {});
+  const mk = (label, dataDate, acts) => rev(label, { key: 's', name: 's', unit: 'd', horizon: 300, defaultCal: 'Std', calendars: { Std: cal }, resources: [], dataDate,
+    activities: acts.map(a => ({ name: a.id, preds: (a.after || []).map(x => ({ id: x, type: 'FS', lag: 0 })), req: {}, ...a, ...pr(a.id, a.type) })) });
+  const A = (id, dur, after, x) => ({ id, dur, after, ...x });
+  const baseS = mk('Jul-end', 0, [A('A', 5), A('B', 5, ['A']), A('C', 10, ['B']), A('D', 5, ['C']), A('E', 60, ['D']), A('F', 3, ['A']), A('X', 3, ['A']),
+    A('MS', 0, [], { type: 'TT_Mile' }), A('MF', 0, ['B'], { type: 'TT_FinMile' }), A('L', 5, [], { kind: 'LOE' })]);
+  const curS = mk('Aug-end', 28, [A('A', 5, [], { status: 'Complete', actStart: 0, actFinish: 5 }), A('B', 5, ['A'], { status: 'Complete', actStart: 7, actFinish: 12 }),
+    A('C', 10, ['B'], { status: 'Active', actStart: 15, remain: 4 }), A('D', 5, ['C']), A('E', 60, ['D']), A('F', 3, ['A']),
+    A('MS', 0, [], { type: 'TT_Mile', status: 'Complete', actStart: 0, actFinish: 0 }), A('MF', 0, ['B'], { type: 'TT_FinMile' }), A('L', 5, [], { kind: 'LOE', status: 'Active', actStart: 0, remain: 2 }), A('N', 4)]);
+  const sm = MO.periodMetrics(curS, baseS), g = (k) => sm.metrics.find(m => m.key === k), ids = (k) => g(k).ids.slice().sort().join();
+  ok(sm.from === '2024-07-15' && sm.to === '2024-08-12', 'window = baseline data date → current data date, both ends inclusive');
+  ok(ids('ps') === 'A,B,C,D,F,MS', 'planned starts: window ends inclusive (D starts on the data date 12/08), E starts after it, the finish milestone MF is left out, the start milestone MS counts; X (gone from the current file), N (new) and the LOE are not in the population');
+  ok(ids('pss') === 'A,B,C,MS' && ids('psn') === 'D,F', 'planned starts split by actual start present in the current file: 4 started (A, B, C, MS), 2 not (D, F)');
+  ok(ids('pf') === 'A,B,C,F,MF', 'planned finishes: the start milestone MS is left out, the finish milestone MF counts, D finishes after the window');
+  ok(ids('pff') === 'A,B' && ids('pfn') === 'C,F,MF', 'planned finishes split by complete in the current file: 2 finished, 3 not');
+  ok(ids('cps') === 'A,B,C,D,MS' && ids('cpss') === 'A,B,C,MS' && ids('cpsn') === 'D', 'critical planned starts: completed work has a blank TF read as 0 so counts critical (A, B, MS); F has TF 66 wd > 30 and is out');
+  ok(ids('cpf') === 'A,B,C' && ids('cpff') === 'A,B' && ids('cpfn') === 'C', 'critical planned finishes: A and B complete (blank TF = 0), C TF 0; F (66 wd) and the finish milestone MF (69 wd) are not critical');
+  ok(ids('near') === 'C,D,E' && g('near').v === 3 && g('avgn').v === 0 && g('neg').v === 0, 'near-critical = rounded TF ≤ 30 d over incomplete non-LOE work (C, D, E); completed work and the LOE stay out of the float metrics');
+  ok(Math.abs(g('avgf').v - 200 / 6) < 1e-9 && Math.abs(g('pnear').v - 3 / 6) < 1e-12, 'average float over the 6 incomplete activities = (0+0+0+66+69+65)/6; % near-critical = 3 of 6');
+  ok(sm.spit.bl === 20 && sm.spit.cur === 23 && Math.abs(g('spit').v - 20 / 23) < 1e-12, 'SPI(t) (PMR) = Σ baseline 5+5+10 over Σ actual+remaining 5+5+(9+4) = 20 / 23');
+  ok(sm.metrics.filter(m => m.tier === 'primary').map(m => m.key).join() === MO.PRIMARY_KEYS.join() && sm.mip === 'MIP 3.3', 'the 18 primary metrics come first in the PRD order; the output is labelled MIP 3.3');
+  // a baseline-started activity takes its actual start as the planned start; a negative-float activity is counted
+  const baseH = mk('Jul-end', 14, [A('H', 12, [], { status: 'Active', actStart: 7, remain: 6 }), A('J', 4, ['H'])]); // H started 22/07, before a 29/07 window
+  const curH = mk('Aug-end', 28, [A('H', 12, [], { status: 'Active', actStart: 7, remain: 3 }), A('J', 4, ['H'], { cstr: { type: 'FNLT', day: 33 } })]);
+  const mh = MO.periodMetrics(curH, baseH), gh = (k) => mh.metrics.find(m => m.key === k);
+  ok(gh('ps').v === 0 && gh('neg').ids.join() === 'J' && gh('pneg').v === 1 / 2, 'planned start uses the baseline ACTUAL start (H started 22/07, before the window: not planned); a finish-no-later-than constraint makes J negative float (1 of 2 open)');
+}
+
+console.log('US-PMR01 control log baseline status');
+{
+  const P = [{ ym: '2024-07', dd: '2024-07-31' }, { ym: '2024-08', dd: '2024-08-30' }];
+  const st = MO.baselineStatus;
+  ok(st('2024-07-31', '2024-08', P) === 'Confirmed', 'baseline data date = previous month-end update data date → Confirmed');
+  ok(st('2024-07-26', '2024-08', P) === 'Probable' && st('2024-08-03', '2024-08', P) === 'Unknown', 'within 7 days of the previous month last day → Probable; a baseline inside the current month → Unknown');
+  ok(st('2024-07-15', '2024-08', P) === 'Unknown' && st(null, '2024-08', P) === 'Unknown', 'a mid-month baseline far from month-end, or no baseline → Unknown');
+  ok(st('2024-06-20', '2024-08', [{ ym: '2024-06', dd: '2024-06-20' }]) === 'Probable' && st('2024-06-05', '2024-08', [{ ym: '2024-06', dd: '2024-06-20' }]) === 'Unknown', 'previous calendar month has no update: the latest earlier measured update is Probable, any other is Unknown');
+  ok(mlog[0].blStatus === 'Unknown' && mlog[0].blDd === null && mlog[1].blRev === 'm1' && mlog[1].blDd === '2024-07-31' && mlog[1].blStatus === 'Confirmed' && mlog[3].blRev === 'm3' && mlog[3].blDd === '2024-08-31' && mlog[3].blStatus === 'Confirmed', 'control log: baseline file and data date per row (previous month-end update), first month Unknown');
+  ok(MO.runPeriod(chain, 2).this.blStatus === 'Confirmed' && MO.runPeriod(chain, 2, 1).this.blStatus === 'Unknown' && MO.runPeriod(chain, 0).this.blStatus === 'Unknown', 'run status follows the baseline actually used: default Confirmed, a mid-month override Unknown, first month Unknown');
+  const sh = MO.workbookSheets(mrun)[0].rows;
+  ok(sh[0].slice(4, 7).join() === 'Baseline file,Baseline data date,Baseline status' && sh[sh.length - 1][4] === 'm3' && sh[sh.length - 1][5] === '2024-08-31' && sh[sh.length - 1][6] === 'Confirmed', 'Control_Log sheet carries baseline file, baseline data date and baseline status');
+  const rec = MO.periodRecord(mrun);
+  ok(rec.mip === 'MIP 3.3' && rec.log.blStatus === 'Confirmed' && rec.log.blFile === 'm3', 'the stored period record keeps the baseline and the MIP label');
+  // scheduling options identical: every option the importer provides, not a fixed four
+  const withOpt = (label, o) => ({ ...asPlanned(16, label), options: { retainedLogic: true, lagEarlyStart: 'N', useExpectEnd: 'Y', ...o } });
+  const lg = MO.controlLog([withOpt('o1', {}), { ...asPlanned(30, 'o2'), options: { retainedLogic: true, lagEarlyStart: 'N', useExpectEnd: 'Y' } }, { ...asPlanned(47, 'o3'), options: { retainedLogic: true, lagEarlyStart: 'Y', useExpectEnd: 'Y' } }]);
+  ok(lg[1].same === true && lg[2].same === false, 'scheduling options identical: a changed lag-calculation flag with the same progress mode is a difference');
 }
 
 // ---- screens: demo ctx and a real ctx (revisions primed) both render

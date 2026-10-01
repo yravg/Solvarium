@@ -387,16 +387,38 @@ function Navigator({ pv }) {
   );
 }
 
+// Parent proposal (PRD US-EN01): the imported file shares most activity IDs with a library project, so it is offered as the
+// next update of that project (no slot) or, if the user says so, a new project (a slot). Answer through pv.chooseParent.
+function ParentPrompt({ pv }) {
+  const f = pv.parentFor;
+  const pct = Math.round(f.ratio * 100);
+  return (
+    <div className="overlay">
+      <div className="dialog" role="dialog" aria-modal="true" aria-label={tr('projects.parent_title')} data-testid="parent-prompt">
+        <h3>{tr('projects.parent_title')}</h3>
+        <p data-testid="parent-prompt-text">{tr('projects.parent_text', { name: f.projectName, shared: f.shared.toLocaleString('en-US'), total: f.total.toLocaleString('en-US'), pct, next: f.next })}</p>
+        <p className="cap" style={{ fontSize: 11.5 }}>{f.blocked ? tr(f.blocked === 'archived' ? 'projects.parent_blocked_archived' : 'projects.parent_blocked_readonly', { name: f.projectName }) : tr('projects.parent_no_slot')}</p>
+        <div className="actions">
+          <button className="dc-btn ghost" data-testid="parent-cancel" onClick={() => pv.chooseParent('cancel')}>{tr('projects.parent_cancel')}</button>
+          <button className="dc-btn" data-testid="parent-new" onClick={() => pv.chooseParent('new')}>{tr('projects.parent_new')}</button>
+          <button className="dc-btn primary" data-testid="parent-attach" disabled={!!f.blocked} onClick={() => pv.chooseParent('attach')} autoFocus>{tr('projects.parent_attach', { next: f.next })}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // Dialog stack, rendered once at the app root. Top of stack wins Esc (App.onKeyDown).
 export function ProjectsDialogs({ pv }) {
   return (
     <div className="ydcs">
-      <input type="file" ref={pv.projFileRef} accept=".sm,.SM,.txt,.xer,.XER,.xml,.XML,.json,.xlsx,.xlsm" onChange={pv.onProjFile} style={{ display: 'none' }} data-testid="project-import-input" />
+      <input type="file" ref={pv.projFileRef} accept=".sm,.SM,.txt,.xer,.XER,.xml,.XML,.p6xml,.P6XML,.json,.xlsx,.xlsm" onChange={pv.onProjFile} style={{ display: 'none' }} data-testid="project-import-input" />
       {pv.navOpen ? <Navigator pv={pv} /> : null}
       {pv.newOpen ? <NewProjectModal pv={pv} /> : null}
       {pv.propsOpen && pv.activeCutoff ? <VersionProperties key={pv.activeCutoff.id} pv={pv} /> : null}
       {pv.tourFor ? <TourPrompt pv={pv} /> : null}
       {pv.deleteFor ? <DeleteConfirm key={pv.deleteFor.id} pv={pv} /> : null}
+      {pv.parentFor ? <ParentPrompt pv={pv} /> : null}
     </div>
   );
 }

@@ -1,20 +1,34 @@
-// Monte Carlo schedule + cost risk core (F24, F26, F28, F29, F31, F45). Pure and seeded: the same
-// project, config, seed and iteration count give identical arrays. Runs in mc.worker.js in the app
-// and directly in node tests. Every iteration re-runs the engine CPM (native calendars, P6 status,
-// constraints) with sampled durations passed through solveCPM's durOverride.
-// The engine grid is whole working days, so its sampled durations round to days. With opts.hours (the app
-// always sets it, T-45-07) each iteration also re-runs the F01 analysis CPM (parity/timeCpm.js) at one-hour
-// resolution on every activity's own calendar, with the unrounded draws: result.hours.finish holds the
-// project finish of each iteration in UTC ms, to the hour.
-import { solveCPM, airl, airlCritical, makeOrder, makeCalendar, wdBefore } from '../../engine/engine.js';
-import { makeRng, inverse, sample, pct, checkOmlp } from './sample.js';
-import { groupIndex, drawUniforms } from './correlate.js';
-import { runFingerprint } from './fingerprint.js';
+// Monte Carlo schedule + cost risk core (F24, F26, F28, F29, F31, F45; speed work WP4 / US-MC01). Pure and seeded:
+// the same project, config, seed and iteration count give identical arrays, whatever number of workers ran them.
+//
+// How a run is built
+//   prepare()      the engine project with fragnets and wide calendars, the deterministic CPM, the input checks.
+//   makeRunCtx()   everything that does not change per iteration (typed tables, the CPM solver, the hour net).
+//   blockSteps()   one block of BLOCK iterations: draw, solve, accumulate into typed arrays (a "partial").
+//   Aggregator     merges partials in block order into the result the UI reads. Streaming: per-iteration arrays
+//                  that the UI never reads (merge-node start dates, path tallies, criticality) are folded into
+//                  counts, so 100,000 iterations of a 5,000-activity schedule stay in a few tens of MB.
+//   simulate()     all of the above in one process; mcPool.js spreads the blocks over Web Workers and merges the
+//                  same partials, which is why the result does not depend on the worker count.
+// Reproducibility: block b draws from its own stream (sample.js blockSeed; block 0 = the plain seed), so the draws
+// of iteration i depend on (seed, i) only. Each iteration solves with the typed-array CPM kernel (cpmKernel.js),
+// which reproduces solveCPM's dates and critical set exactly (asserted in test:montecarlo); it falls back to
+// solveCPM itself for what the kernel does not model (level-of-effort, ALAP, fractional durations) and for
+// resource-constrained runs (opts.rc), and says so in result.engine / result.engineWhy.
+// Hour resolution (opts.hours, the app always sets it, T-45-07): the same draws on the hour grid, see hourEvery().
+import { solveCPM, airl, airlCritical, makeOrder, makeCalendar } from '../../engine/engine.js';
+import { blockRng, inverse, sample, pct, checkOmlp, normal, normCdf } from './sample.js';
+import { groupIndex } from './correlate.js';
+import { buildKernel, buildCsr } from './cpmKernel.js';
 import { networkFromXer, networkFromProject } from '../parity/network.js';
 import { solveTimeCpm } from '../parity/timeCpm.js';
+import { hourKernelFor } from './hourKernel.js';
 
 const isDone = a => a.status === 'Complete';
 const isLOE = a => a.kind === 'LOE';
+
+/** Iterations per block: the unit of seeding, of work hand-out to the workers and of cancel/progress granularity. */
+export const BLOCK = 250;
 
 /**
  * cfg = {
@@ -115,25 +129,6 @@ export function prepare(project, cfg = {}) {
   return { ok: true, project: p, byId, det, cfg, inputs, modelled, unmodelled, skipped, tracked, events, branches, merges, baseDur, live: live.map(a => a.id) };
 }
 
-// Driving path of one solved iteration: from the terminal, step to the predecessor that set its
-// start (latest implied start: finish for FS/FF, start for SS/SF, plus lag) until work is complete.
-function drivingPath(prep, res, term) {
-  const out = [];
-  let cur = term, guard = 0;
-  while (cur && guard++ < prep.live.length + 4) {
-    if (!cur.startsWith('BR:')) out.push(cur);
-    const a = prep.byId.get(cur);
-    let next = null, best = -Infinity;
-    for (const q of a.preds) {
-      const pa = prep.byId.get(q.id);
-      if (!pa || isDone(pa) || isLOE(pa)) continue;
-      const t = (q.type === 'SS' || q.type === 'SF' ? res.S[q.id] : res.F[q.id]) + (q.lag || 0);
-      if (t > best) { best = t; next = q.id; }
-    }
-    cur = next;
-  }
-  return out.reverse();
-}
 
 // Weather downtime for one activity: working days lost before `dur` workable days are found,
 // each day workable with probability w (negative binomial draw).
@@ -145,15 +140,7 @@ function weatherDown(rng, dur, w) {
   return lost;
 }
 
-/**
- * opts = { iterations, seed, correlation (default true), rc (resource-constrained via airl),
- *          onProgress(done, total, partial) , progressEvery }
- * Returns plain arrays so the worker can post them. The result record, per iteration i:
- *   finish[k][i]   engine day index of tracked[k]'s finish (tracked[0] = project finish)
- *   cost[i]        total cost = costParts.risk[i] + costParts.time[i] + costParts.fixed[i]
- *                  (risk-event cost, time-dependent cost scaled by sampled duration, fixed cost with its spread)
- * plus seed, iterations and, from simulate(), fingerprint; the UI adds the run stamp (common.jsx).
- */
+
 // Why a schedule cannot be simulated (T-45-07): { code: 'nocal' | 'loop' | 'open', ids } or null.
 // Open ends = live activities other than the first start without a predecessor or the last finish without a successor.
 const blocks = new WeakMap();
@@ -181,7 +168,13 @@ export function runBlock(project) {
   return out;
 }
 
+
+// ============================================================================ run context
 const HOUR = 3600000;
+const MERGE_KEEP = 5000;   // exact quantile points kept per merge node (n <= MERGE_KEEP: every value)
+const GROUP_BYTES = 5e6;   // sampled durations of correlation-group members kept: floor(GROUP_BYTES / N) members, at least 8
+const PATH_CAP = 5000;     // distinct driving paths tallied per block and per run; later ones count as "other"
+
 // Hour-resolution network for the Monte Carlo (T-45-07): the imported P6 file when there is one (its own calendars
 // and scheduling options), else the engine project on its calendars. null when it cannot be solved.
 function hourNet(prep, opts) {
@@ -202,6 +195,455 @@ function hourNet(prep, opts) {
   return { net, idx, det: det.finish, units };
 }
 
+// Hour CPM cost rule. The hour finish is solved on every iteration while that is cheap: always for the typed hour
+// kernel (hourKernel.js), and for the full analysis CPM while activities x iterations stays under HOUR_FULL_BUDGET.
+// Past that budget (large schedule on the full CPM, e.g. a progressed P6 file) the hour CPM runs on every k-th
+// iteration (k = ceil(budget share), a fixed stride on the global iteration number, so the sample does not depend
+// on the worker count) and the other hour finishes stay NaN. result.hours.every says which; the percentiles read
+// the solved iterations only. Small schedules are never thinned: 800 activities x 10,000 iterations is the cut.
+export const HOUR_FULL_BUDGET = 8e6;
+export function hourEvery(nActs, N, kernel) {
+  if (kernel) return 1;
+  return Math.max(1, Math.ceil(nActs * N / HOUR_FULL_BUDGET));
+}
+
+export function makeRunCtx(prep, opts = {}) {
+  const N = Math.max(1, opts.iterations | 0 || 1000), seed = opts.seed | 0 || 1;
+  const { project, cfg, byId, modelled, tracked, events, branches, merges, det } = prep;
+  const acts = project.activities, n = acts.length;
+  const aidx = new Map(acts.map((a, i) => [a.id, i]));
+  const at = id => aidx.get(id);
+  const useCorr = opts.correlation !== false;
+  const gidx = useCorr ? groupIndex(cfg.groups) : new Map();
+  const nGroups = useCorr ? (cfg.groups || []).length : 0;
+  const M = modelled.length;
+  const kern = opts.rc ? { ok: false, reason: 'resource-constrained iterations' } : opts.engine === 'solveCPM' ? { ok: false, reason: 'solveCPM requested' } : buildKernel(project);
+  const num = kern.ok ? Int32Array : Float64Array;
+  const origRemain = acts.map(a => a.remain), baseRem = new num(n), baseD = new num(n), baseDurPrep = new Float64Array(n);
+  const status = new Uint8Array(n);
+  acts.forEach((a, i) => { baseRem[i] = a.remain == null ? -1 : a.remain; baseD[i] = a.dur; baseDurPrep[i] = prep.baseDur(a.id); status[i] = a.status === 'Active' ? 1 : a.status === 'Complete' ? 2 : 0; });
+  const gMemAll = useCorr ? modelled.map((id, i) => (gidx.has(id) ? i : -1)).filter(i => i >= 0) : [];
+  const gKeep = Math.max(8, Math.floor(GROUP_BYTES / N));
+  const wx0 = cfg.weather && cfg.weather.monthly && (cfg.weather.acts || []).length ? cfg.weather : null;
+  const wxActs = wx0 ? wx0.acts.filter(id => byId.has(id) && !isDone(byId.get(id))) : [];
+  const costEntries = cfg.cost && cfg.cost.items ? Object.entries(cfg.cost.items).filter(([id]) => byId.has(id)) : [];
+  const term = at(tracked[0]);
+  const live = prep.live, liveSlot = new Int32Array(n).fill(-1);
+  live.forEach((id, s) => { liveSlot[at(id)] = s; });
+  const csr = buildCsr(project);
+  const skipPath = Uint8Array.from(acts, a => (isDone(a) || isLOE(a) ? 1 : 0)), isBR = Uint8Array.from(acts, a => (a.id.startsWith('BR:') ? 1 : 0));
+  const hr = opts.hours ? hourNet(prep, opts) : null;
+  const hk = hr ? hourKernelFor(hr.net, prep, at) : null;
+  const rcx = {
+    N, seed, nBlocks: Math.ceil(N / BLOCK), n, M, useCorr, nGroups,
+    every: opts.progressEvery || Math.max(50, Math.floor(N / 20)),
+    engine: kern.ok ? 'kernel' : 'solveCPM', engineWhy: kern.ok ? '' : kern.reason,
+    modIdx: Int32Array.from(modelled, at),
+    specs: modelled.map(id => ({ dist: 'tri', ...prep.inputs[id], o: +prep.inputs[id].o, ml: +prep.inputs[id].ml, p: +prep.inputs[id].p })),
+    mActive: Uint8Array.from(modelled, id => (byId.get(id).status === 'Active' ? 1 : 0)),
+    gGrp: Int32Array.from(modelled, id => (gidx.has(id) ? gidx.get(id).g : -1)), gW: Float64Array.from(modelled, id => (gidx.has(id) ? gidx.get(id).w : 0)),
+    gMem: gMemAll.slice(0, gKeep), gMemOf: gMemAll.length,
+    events: events.map(e => ({ prob: e.prob, spec: e.spec, cost: e.cost, acts: Int32Array.from(e.acts, at), active: Uint8Array.from(e.acts, id => (byId.get(id).status === 'Active' ? 1 : 0)) })),
+    branches: branches.map(b => ({ prob: +b.prob, frags: fragnetOf(b).map(f => ({ ai: at(f.aid), spec: { o: +f.o, ml: +f.ml, p: +f.p } })) })),
+    wx: wx0 ? { treatment: wx0.treatment || 'included', monthly: wx0.monthly, acts: Int32Array.from(wxActs, at), month: Int32Array.from(wxActs, id => (((wx0.day0Month | 0) + Math.floor((det.ES[id] || 0) / 30.44)) % 12)), allow: (+wx0.allowanceWd || 0) / Math.max(1, wxActs.length), ids: wxActs } : null,
+    cost: { items: costEntries.map(([id, ci]) => ({ ai: at(id), b: prep.baseDur(id), td: +ci.timeDep || 0, fx: +ci.fixed || 0 })), fixedLo: cfg.cost ? (cfg.cost.fixedLo ?? -0.05) : 0, fixedHi: cfg.cost ? (cfg.cost.fixedHi ?? 0.12) : 0 },
+    mrg: Int32Array.from(merges, at), live: Int32Array.from(live, at), liveSlot, trk: Int32Array.from(tracked, at), term,
+    csr, skipPath, isBR, status, baseD, baseRem, baseDurPrep, origRemain,
+    hr, hk, hourEvery: hr ? hourEvery(n, N, hk) : 1,
+    // iteration scratch (one block runs at a time per runner)
+    U: new Float64Array(M), common: new Float64Array(nGroups), dur: new Int32Array(M), vDraw: new Float64Array(M),
+    D: new num(n), REM: new num(n), ovFlag: new Uint8Array(n), ovList: new Int32Array(n), remList: new Int32Array(M + events.reduce((s, e) => s + e.acts.length, 0) + 8),
+    rawVal: new Float64Array(n), rawSet: new Uint8Array(n), rawList: new Int32Array(n),
+    pathBuf: new Int32Array(live.length + 8), actIds: acts.map(a => a.id),
+  };
+  rcx.solver = kern.ok ? kernelSolver(kern, rcx) : engineSolver(prep, rcx, opts);
+  rcx.hasCost = rcx.cost.items.length > 0 || events.some(e => e.cost);
+  return rcx;
+}
+
+const kernelSolver = (kern, rcx) => ({ ES: kern.ES, EF: kern.EF, S: kern.S, F: kern.F, crit: kern.crit, solve() { kern.solve(rcx.D, rcx.REM); } });
+
+// The reference path: the engine's own per-iteration CPM (or AIRL when opts.rc), exactly as before the kernel.
+function engineSolver(prep, rcx, opts) {
+  const { project, byId } = prep, acts = project.activities, n = acts.length, ids = acts.map(a => a.id);
+  const priority = opts.rc ? makeOrder(project, 'LST') : null;
+  const out = { ES: new Int32Array(n), EF: new Int32Array(n), S: new Int32Array(n), F: new Int32Array(n), crit: new Uint8Array(n) };
+  out.solve = () => {
+    const ov = {};
+    for (let k = 0; k < rcx.ovN; k++) { const i = rcx.ovList[k]; ov[ids[i]] = rcx.D[i]; }
+    for (let k = 0; k < rcx.remN; k++) { const i = rcx.remList[k]; acts[i].remain = rcx.REM[i]; }
+    let res, crit;
+    if (opts.rc) { res = airl(project, priority, { durOverride: ov }); crit = airlCritical(project, res); res = { ...res, EF: res.F }; }
+    else { res = solveCPM(project, { durOverride: ov }); crit = res.critical; }
+    for (let k = 0; k < rcx.remN; k++) { const i = rcx.remList[k]; acts[i].remain = rcx.origRemain[i]; } // restore in-progress remaining durations
+    out.crit.fill(0);
+    for (const id of crit) { const i = byId.has(id) ? rcx.solverAt(id) : -1; if (i >= 0) out.crit[i] = 1; }
+    for (let i = 0; i < n; i++) { const id = ids[i]; out.ES[i] = res.ES ? res.ES[id] : res.S[id]; out.EF[i] = res.EF[id]; out.S[i] = res.S[id]; out.F[i] = res.F[id]; }
+  };
+  const at = new Map(ids.map((id, i) => [id, i])); rcx.solverAt = id => at.get(id);
+  return out;
+}
+
+// Plain, serialisable description of a run: what the Aggregator and the UI need besides the per-iteration arrays.
+export function describeRun(prep, rcx, opts = {}) {
+  const { project } = prep, cal = project.calendars[project.defaultCal];
+  const ids = project.activities.map(a => a.id);
+  return {
+    N: rcx.N, seed: rcx.seed, every: rcx.every, tracked: prep.tracked, K: prep.tracked.length,
+    events: prep.events.map(e => ({ id: e.id, acts: e.acts, prob: e.prob, cost: e.cost })), E: prep.events.length,
+    branches: prep.branches.map(b => ({ id: b.id })),
+    live: prep.live, modelled: prep.modelled, mergeIds: prep.merges, actIds: ids,
+    gMemIds: rcx.gMem.map(i => prep.modelled[i]), gMemOf: rcx.gMemOf,
+    correlation: rcx.useCorr && rcx.nGroups > 0, rc: !!opts.rc,
+    hasCost: rcx.hasCost, hasHours: !!rcx.hr,
+    hours: rcx.hr ? { unit: HOUR, det: rcx.hr.det, source: opts.xer ? 'xer' : 'project', every: rcx.hourEvery, kernel: !!rcx.hk } : null,
+    weather: rcx.wx ? { treatment: rcx.wx.treatment, acts: rcx.wx.ids } : null,
+    engine: rcx.engine, engineWhy: rcx.engineWhy, block: BLOCK,
+    idxBefore: cal.idxBefore, horizon: cal.horizon,
+    extras: {
+      unmodelled: prep.unmodelled, modelled: prep.modelled, skipped: prep.skipped,
+      names: Object.fromEntries(project.activities.map(a => [a.id, a.name])), cal: project.defaultCal,
+      wdIdx: Array.from(cal.idxBefore), det: { TF: prep.det.TF, EF: prep.det.EF, ES: prep.det.ES },
+    },
+  };
+}
+
+// ============================================================================ one block of iterations
+function drawInto(rcx, rng) {
+  const { U, common, gGrp, gW, M, nGroups } = rcx;
+  for (let g = 0; g < nGroups; g++) common[g] = normal(rng);
+  for (let i = 0; i < M; i++) {
+    const g = gGrp[i];
+    if (g < 0) { U[i] = rng(); continue; }
+    const w = gW[i];
+    U[i] = normCdf(w * common[g] + Math.sqrt(1 - w * w) * normal(rng));
+  }
+}
+const setOv = (rcx, ai, v) => { rcx.D[ai] = v; if (!rcx.ovFlag[ai]) { rcx.ovFlag[ai] = 1; rcx.ovList[rcx.ovN++] = ai; } };
+const setRaw = (rcx, ai, v) => { rcx.rawVal[ai] = v; if (!rcx.rawSet[ai]) { rcx.rawSet[ai] = 1; rcx.rawList[rcx.rawN++] = ai; } };
+const setRem = (rcx, ai, v) => { rcx.REM[ai] = v; rcx.remList[rcx.remN++] = ai; };
+
+// The hour finish of this iteration: the same draws on the hour grid; a milestone lengthened by a risk runs as a
+// task for this iteration. NaN when the hour CPM fails.
+function hourFinish(rcx) {
+  const { hr, hk } = rcx;
+  const d = {}, flip = [];
+  for (let r = 0; r < rcx.rawN; r++) {
+    const ai = rcx.rawList[r], id = rcx.actIds[ai], u = hr.units(id, rcx.rawVal[ai]); if (u == null) continue;
+    const i = hr.idx.get(id), t = hr.net.tasks[i];
+    d[i] = u;
+    if (u > 0 && (t.type === 'start' || t.type === 'finish')) { flip.push([i, t.type]); t.type = 'task'; }
+  }
+  let fin;
+  if (hk) fin = hk.finish(d, flip);
+  else { const h = solveTimeCpm(hr.net, { dur: d }); fin = h.ok ? h.finish : NaN; }
+  for (const [i, ty] of flip) hr.net.tasks[i].type = ty;
+  return fin;
+}
+
+/**
+ * Block b of the run as a generator: yields the iterations done in the block after each one (next('stop') ends it
+ * there) and returns the block's partial: typed arrays for its iterations plus its streaming tallies.
+ */
+export function* blockSteps(prep, rcx, b) {
+  const { N, seed, M, n } = rcx, nGroups = rcx.nGroups;
+  const from = b * BLOCK, len = Math.min(BLOCK, N - from), rng = blockRng(seed, b);
+  const { events, branches, wx, cost, mrg, live, liveSlot, trk, term, csr, skipPath, isBR, solver, modIdx, specs, mActive, gMem, hr, D, REM, baseD, baseRem, baseDurPrep, status, ovFlag, ovList, rawSet, rawList, dur, vDraw, U, pathBuf } = rcx;
+  const E = events.length, nl = live.length, nLive = live.length;
+  const finish = Array.from(trk, () => new Int32Array(len));
+  const costA = new Float64Array(len), costRisk = new Float64Array(len), costTime = new Float64Array(len), costFixed = new Float64Array(len);
+  const wxDown = new Float32Array(len), wxClaim = new Float32Array(len), fired = new Uint8Array(len * Math.max(1, E));
+  const hFin = new Float64Array(hr ? len : 0).fill(NaN);
+  const branchFired = new Uint32Array(branches.length), eventCrit = new Uint32Array(E), critCount = new Uint32Array(nLive);
+  const dSum = new Float64Array(M), dSq = new Float64Array(M), dxC = new Float64Array(M);
+  const mergeEs = mrg.map(() => new Int32Array(len)), gDur = gMem.map(() => new Float32Array(len)), pathOf = new Int32Array(len);
+  const pathMap = new Map(), paths = [];
+  let pathOther = 0, done = len;
+  const { pS, pA, pT, pL } = csr;
+  rcx.ovN = 0; rcx.rawN = 0; rcx.remN = 0;
+  D.set(baseD); REM.set(baseRem);
+
+  for (let j = 0; j < len; j++) {
+    // ---- the iteration's state: durations back to plan, then the draws on top
+    for (let k = 0; k < rcx.ovN; k++) { const i = ovList[k]; ovFlag[i] = 0; D[i] = baseD[i]; }
+    for (let k = 0; k < rcx.rawN; k++) rawSet[rawList[k]] = 0;
+    for (let k = 0; k < rcx.remN; k++) { const i = rcx.remList[k]; REM[i] = baseRem[i]; }
+    rcx.ovN = 0; rcx.rawN = 0; rcx.remN = 0;
+    drawInto(rcx, rng);
+    for (let m = 0; m < M; m++) {
+      const v = inverse(specs[m], U[m]), d = Math.max(0, Math.round(v)), ai = modIdx[m];
+      dur[m] = d; vDraw[m] = Math.max(0, v); setRaw(rcx, ai, vDraw[m]);
+      if (mActive[m]) setRem(rcx, ai, d); else setOv(rcx, ai, d);
+    }
+    let evCost = 0;
+    for (let k = 0; k < E; k++) {
+      const e = events[k];
+      if (rng() >= e.prob) continue;
+      fired[j * E + k] = 1;
+      const sv = sample(e.spec, rng), add = Math.max(0, Math.round(sv));
+      evCost += e.cost || 0;
+      for (let q = 0; q < e.acts.length; q++) {
+        const ai = e.acts[q];
+        setRaw(rcx, ai, (rcx.rawSet[ai] ? rcx.rawVal[ai] : baseDurPrep[ai]) + Math.max(0, sv));
+        if (status[ai] === 1) setRem(rcx, ai, (REM[ai] >= 0 ? REM[ai] : baseDurPrep[ai]) + add);
+        else setOv(rcx, ai, D[ai] + add);
+      }
+    }
+    for (let k = 0; k < branches.length; k++) {
+      const br = branches[k];
+      if (rng() >= br.prob) continue;
+      branchFired[k]++;
+      for (const f of br.frags) { const sv = sample(f.spec, rng); setOv(rcx, f.ai, Math.max(0, Math.round(sv))); setRaw(rcx, f.ai, Math.max(0, sv)); }
+    }
+    if (wx) {
+      let down = 0, claim = 0;
+      for (let q = 0; q < wx.acts.length; q++) {
+        const ai = wx.acts[q], d0 = ovFlag[ai] ? D[ai] : baseDurPrep[ai];
+        const lost = weatherDown(rng, d0, wx.monthly[wx.month[q]]);
+        down += lost;
+        const beyond = Math.max(0, lost - wx.allow);
+        claim += beyond;
+        const add = wx.treatment === 'claimable' ? lost : beyond; // included: allowance already in the programme
+        if (add > 0) { setOv(rcx, ai, d0 + Math.round(add)); setRaw(rcx, ai, (rcx.rawSet[ai] ? rcx.rawVal[ai] : baseDurPrep[ai]) + Math.round(add)); }
+      }
+      wxDown[j] = down; wxClaim[j] = claim;
+    }
+    // ---- solve
+    solver.solve();
+    if (hr && (from + j) % rcx.hourEvery === 0) hFin[j] = hourFinish(rcx);
+    // ---- accumulate
+    for (let k = 0; k < trk.length; k++) finish[k][j] = solver.EF[trk[k]];
+    for (let q = 0; q < gMem.length; q++) gDur[q][j] = vDraw[gMem[q]]; // the draw before rounding to whole days, so ties do not blur the measured rank correlation
+    const crit = solver.crit, ES = solver.ES, S = solver.S, F = solver.F;
+    for (let s = 0; s < nLive; s++) if (crit[live[s]]) critCount[s]++;
+    const tEF = solver.EF[term];
+    for (let m = 0; m < M; m++) { dSum[m] += dur[m]; dSq[m] += dur[m] * dur[m]; }
+    for (let k = 0; k < E; k++) {
+      if (!fired[j * E + k]) continue;
+      const ea = events[k].acts;
+      for (let q = 0; q < ea.length; q++) if (crit[ea[q]]) { eventCrit[k]++; break; }
+    }
+    for (let k = 0; k < mrg.length; k++) mergeEs[k][j] = ES[mrg[k]];
+    // driving path: from the terminal, step to the predecessor that set its start (latest implied start: finish for
+    // FS/FF, start for SS/SF, plus lag) until work is complete; recorded from the end backwards
+    let plen = 0, cur = term, guard = 0, h1 = -2128831035, h2 = 0x9747b28c | 0;
+    while (cur >= 0 && guard++ < nl + 4) {
+      if (!isBR[cur]) { pathBuf[plen++] = cur; h1 = Math.imul(h1 ^ cur, 16777619); h2 = (Math.imul(h2 + cur + 1, 0x85ebca6b) ^ (h2 >>> 13)) | 0; }
+      let next = -1, best = -Infinity;
+      for (let k = pS[cur], e = pS[cur + 1]; k < e; k++) {
+        const q = pA[k];
+        if (skipPath[q]) continue;
+        const t = (pT[k] === 1 || pT[k] === 3 ? S[q] : F[q]) + pL[k];
+        if (t > best) { best = t; next = q; }
+      }
+      cur = next;
+    }
+    const hk2 = h1 + ':' + h2 + ':' + plen;
+    let bucket = pathMap.get(hk2), pe = null;
+    if (bucket) for (const c of bucket) { if (c.acts.length === plen) { let same = true; for (let q = 0; q < plen; q++) if (c.acts[q] !== pathBuf[q]) { same = false; break; } if (same) { pe = c; break; } } }
+    if (!pe) {
+      if (paths.length < PATH_CAP) { pe = { idx: paths.length, acts: pathBuf.slice(0, plen), count: 0 }; paths.push(pe); if (bucket) bucket.push(pe); else pathMap.set(hk2, [pe]); }
+      else { pathOther++; pathOf[j] = -1; }
+    }
+    if (pe) { pe.count++; pathOf[j] = pe.idx; }
+    if (cost.items.length || E) {
+      let ct = 0, cf = 0;
+      for (const ci of cost.items) {
+        const ai = ci.ai;
+        const sd = ovFlag[ai] ? D[ai] : (status[ai] === 1 ? (rcx.origRemain[ai] == null ? NaN : rcx.origRemain[ai]) : baseD[ai]);
+        ct += ci.td * (ci.b > 0 ? sd / ci.b : 1);
+        if (ci.fx) cf += ci.fx * (1 + sample({ o: cost.fixedLo, ml: 0, p: cost.fixedHi }, rng));
+      }
+      costRisk[j] = evCost; costTime[j] = ct; costFixed[j] = cf;
+      costA[j] = evCost + ct + cf;
+      for (let m = 0; m < M; m++) dxC[m] += dur[m] * costA[j];
+    }
+    if ((yield j + 1) === 'stop' && j + 1 < len) { done = j + 1; break; }
+  }
+  for (let k = 0; k < rcx.remN; k++) REM[rcx.remList[k]] = baseRem[rcx.remList[k]]; // leave the scratch at plan for the next block
+  const cut = done < len ? a => a.slice(0, done) : a => a;
+  return {
+    b, from, n: done,
+    finish: finish.map(cut), cost: cut(costA), costRisk: cut(costRisk), costTime: cut(costTime), costFixed: cut(costFixed),
+    wxDown: cut(wxDown), wxClaim: cut(wxClaim), fired: done < len ? fired.slice(0, done * Math.max(1, E)) : fired, hFin: hr ? cut(hFin) : null,
+    branchFired, eventCrit, critCount, dSum, dSq, dxC, mergeEs: mergeEs.map(cut), gDur: gDur.map(cut), pathOf: cut(pathOf),
+    paths: paths.map(p => ({ acts: p.acts, count: p.count })), pathOther,
+  };
+}
+
+/** The ArrayBuffers of a partial, for postMessage's transfer list. */
+export function partialBuffers(p) {
+  const out = [], add = a => { if (a && a.buffer && !out.includes(a.buffer)) out.push(a.buffer); };
+  for (const k of ['cost', 'costRisk', 'costTime', 'costFixed', 'wxDown', 'wxClaim', 'fired', 'hFin', 'branchFired', 'eventCrit', 'critCount', 'dSum', 'dSq', 'dxC', 'pathOf']) add(p[k]);
+  for (const k of ['finish', 'mergeEs', 'gDur']) for (const a of p[k]) add(a);
+  for (const q of p.paths) add(q.acts);
+  return out;
+}
+
+// ============================================================================ merging partials
+const clampIdx = (a, t) => a[Math.max(0, Math.min(t, a.length - 1))];
+
+/** Merges partials of one run, added in block order, into the run's result. */
+export class Aggregator {
+  constructor(meta) {
+    this.m = meta;
+    const N = meta.N, E = meta.E, mk = (T, len) => new T(len);
+    this.finish = Array.from({ length: meta.K }, () => mk(Int32Array, N));
+    this.cost = mk(Float64Array, N); this.costRisk = mk(Float64Array, N); this.costTime = mk(Float64Array, N); this.costFixed = mk(Float64Array, N);
+    this.wxDown = mk(Float32Array, N); this.wxClaim = mk(Float32Array, N); this.fired = mk(Uint8Array, N * Math.max(1, E));
+    this.hFin = meta.hasHours ? new Float64Array(N).fill(NaN) : null;
+    this.branchFired = new Uint32Array(meta.branches.length); this.eventCrit = new Uint32Array(E); this.firedN = new Uint32Array(E);
+    this.critCount = new Uint32Array(meta.live.length);
+    this.dSum = new Float64Array(meta.modelled.length); this.dSq = new Float64Array(meta.modelled.length); this.dxC = new Float64Array(meta.modelled.length);
+    this.mergeMaps = meta.mergeIds.map(() => new Map());
+    this.gDur = meta.gMemIds.map(() => new Float32Array(N));
+    this.pathOf = new Int32Array(N); this.pathMap = new Map(); this.paths = []; this.pathOther = 0;
+    this.n = 0; this.blocks = 0;
+  }
+  add(p) {
+    const m = this.m, from = p.from, n = p.n, E = m.E;
+    if (from !== this.n) throw new Error('blocks must be added in order');
+    for (let k = 0; k < m.K; k++) this.finish[k].set(p.finish[k], from);
+    this.cost.set(p.cost, from); this.costRisk.set(p.costRisk, from); this.costTime.set(p.costTime, from); this.costFixed.set(p.costFixed, from);
+    this.wxDown.set(p.wxDown, from); this.wxClaim.set(p.wxClaim, from);
+    this.fired.set(p.fired, from * Math.max(1, E));
+    if (E) for (let i = 0, L = n * E; i < L; i++) if (p.fired[i]) this.firedN[i % E]++;
+    if (this.hFin && p.hFin) this.hFin.set(p.hFin, from);
+    for (let k = 0; k < this.branchFired.length; k++) this.branchFired[k] += p.branchFired[k];
+    for (let k = 0; k < E; k++) this.eventCrit[k] += p.eventCrit[k];
+    for (let s = 0; s < this.critCount.length; s++) this.critCount[s] += p.critCount[s];
+    for (let i = 0; i < this.dSum.length; i++) { this.dSum[i] += p.dSum[i]; this.dSq[i] += p.dSq[i]; this.dxC[i] += p.dxC[i]; }
+    for (let k = 0; k < this.mergeMaps.length; k++) { const mp = this.mergeMaps[k], es = p.mergeEs[k]; for (let j = 0; j < n; j++) mp.set(es[j], (mp.get(es[j]) || 0) + 1); }
+    for (let q = 0; q < this.gDur.length; q++) this.gDur[q].set(p.gDur[q], from);
+    const g = p.paths.map(pt => {
+      const ids = []; for (let i = pt.acts.length - 1; i >= 0; i--) ids.push(m.actIds[pt.acts[i]]);
+      const key = ids.join('>');
+      let pe = this.pathMap.get(key);
+      if (!pe) { if (this.paths.length >= PATH_CAP) { this.pathOther += pt.count; return -1; } pe = { idx: this.paths.length, acts: ids, count: 0 }; this.paths.push(pe); this.pathMap.set(key, pe); }
+      pe.count += pt.count; return pe.idx;
+    });
+    for (let j = 0; j < n; j++) { const l = p.pathOf[j]; this.pathOf[from + j] = l >= 0 ? g[l] : -1; }
+    this.pathOther += p.pathOther;
+    this.n += n; this.blocks++;
+  }
+  /** The run's result: { ok, iterations, seed, tracked, finish, cost, ... } (simulate() adds names, det, fingerprint). */
+  result() {
+    const m = this.m, N = m.N, n = this.n, E = m.E, cut = a => (n < N ? a.slice(0, n) : a);
+    const finish = this.finish.map(cut), cost = cut(this.cost);
+    const cancelled = n < N;
+    const wd = t => clampIdx(m.idxBefore, t);
+    // convergence: the P80 finish (working days) of the first `every`, 2·`every`, … iterations, exactly
+    const conv = [];
+    for (let at = m.every; at <= n; at += m.every) conv.push({ n: at, p80: wd(pct(finish[0].slice(0, at).sort(), 0.8)) });
+    if (!conv.length || conv[conv.length - 1].n !== n) conv.push({ n, p80: wd(pct(finish[0].slice().sort(), 0.8)) });
+    const sigma = (s, q) => Math.sqrt(Math.max(0, q / n - (s / n) ** 2));
+    const tF = Array.from(finish[0], f => wd(f));
+    const tMean = tF.reduce((a, b) => a + b, 0) / n, tSd = Math.sqrt(tF.reduce((a, b) => a + (b - tMean) ** 2, 0) / n);
+    const cMean = cost.reduce((a, b) => a + b, 0) / n, cSd = Math.sqrt(cost.reduce((a, b) => a + (b - cMean) ** 2, 0) / n);
+    // Pearson correlation of a sampled duration with total cost (0 when either does not vary)
+    const costCorr = i => { const sd = sigma(this.dSum[i], this.dSq[i]); return sd > 0 && cSd > 0 ? (this.dxC[i] / n - (this.dSum[i] / n) * cMean) / (sd * cSd) : 0; };
+    const merges = m.mergeIds.map((id, k) => mergeNode(id, this.mergeMaps[k], n));
+    return {
+      ok: true, iterations: n, seed: m.seed, correlation: m.correlation, rc: m.rc, engine: m.engine, engineWhy: m.engineWhy, block: BLOCK,
+      ...(cancelled ? { cancelled: { at: n, of: N } } : {}),
+      hours: m.hasHours ? { unit: HOUR, det: m.hours.det, finish: Array.from(this.hFin.subarray(0, n)), source: m.hours.source, every: m.hours.every, kernel: m.hours.kernel } : null,
+      tracked: m.tracked, finish: finish.map(a => Array.from(a)), cost: Array.from(cost),
+      costParts: { risk: Array.from(cut(this.costRisk)), time: Array.from(cut(this.costTime)), fixed: Array.from(cut(this.costFixed)) }, hasCost: m.hasCost,
+      weather: m.weather ? { down: Array.from(cut(this.wxDown)), claim: Array.from(cut(this.wxClaim)), treatment: m.weather.treatment, acts: m.weather.acts } : null,
+      events: m.events.map((e, k) => ({ id: e.id, acts: e.acts, prob: e.prob, fired: this.firedN[k], cruciality: this.eventCrit[k] / n })),
+      firedBits: n < N ? this.fired.slice(0, n * Math.max(1, E)) : this.fired,
+      branches: m.branches.map((b, k) => ({ id: b.id, fired: this.branchFired[k] })),
+      crit: Object.fromEntries(m.live.map((id, s) => [id, this.critCount[s] / n])),
+      durStats: m.modelled.map((id, i) => ({ id, mean: this.dSum[i] / n, sd: sigma(this.dSum[i], this.dSq[i]), costCorr: costCorr(i) })),
+      projSdWd: tSd,
+      paths: this.paths.slice().sort((a, b) => b.count - a.count).map(p => ({ acts: p.acts, index: p.count / n })),
+      ...(this.pathOther ? { pathsOther: this.pathOther / n } : {}),
+      pathOf: Array.from(cut(this.pathOf)),
+      groupDurs: Object.fromEntries(m.gMemIds.map((id, q) => [id, Array.from(cut(this.gDur[q]))])),
+      ...(m.gMemOf > m.gMemIds.length ? { groupDursKept: { kept: m.gMemIds.length, of: m.gMemOf } } : {}),
+      merges, conv,
+    };
+  }
+}
+
+// A merge node's start dates over the run: every value when n <= MERGE_KEEP, else MERGE_KEEP exact quantile points
+// (the value at rank ceil(k·n/MERGE_KEEP)), so the nearest-rank P80 of `es` is the P80 of all n iterations. p80 is exact.
+function mergeNode(id, counts, n) {
+  const keys = [...counts.keys()].sort((a, b) => a - b), pts = Math.min(n, MERGE_KEEP), es = new Array(pts);
+  let k = 0, cum = 0, p80 = NaN;
+  const rank80 = Math.min(n, Math.max(1, Math.ceil(0.8 * n)));
+  for (const v of keys) {
+    cum += counts.get(v);
+    if (Number.isNaN(p80) && cum >= rank80) p80 = v;
+    while (k < pts && Math.ceil(((k + 1) * n) / pts) <= cum) es[k++] = v;
+  }
+  return { id, es, p80, n };
+}
+
+// ============================================================================ running
+// Streaming fingerprint: FNV-1a over the JSON text of [seed, iterations, tracked, finish, cost, firedBits(, hours.finish)]
+// (fingerprint.js runFingerprint on plain arrays), without building the text.
+function fnvNumbers(h, a, step) {
+  h = fnvStr(h, '[');
+  for (let i = 0; i < a.length; i++) { if (i) h = fnvStr(h, ','); const v = a[i]; h = fnvStr(h, Number.isFinite(v) ? String(v) : 'null'); }
+  return fnvStr(h, ']');
+}
+function fnvStr(h, s) { for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return h; }
+export function streamFingerprint(res) {
+  let h = 0x811c9dc5 | 0;
+  h = fnvStr(h, '[' + res.seed + ',' + res.iterations + ',' + JSON.stringify(res.tracked) + ',[');
+  res.finish.forEach((a, i) => { if (i) h = fnvStr(h, ','); h = fnvNumbers(h, a); });
+  h = fnvStr(h, '],'); h = fnvNumbers(h, res.cost); h = fnvStr(h, ','); h = fnvNumbers(h, res.firedBits);
+  if (res.hours) { h = fnvStr(h, ','); h = fnvNumbers(h, res.hours.finish); }
+  h = fnvStr(h, ']');
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
+
+/** The finished result of a run: the aggregate plus the project's names, deterministic CPM and the fingerprint. */
+export function finalize(meta, agg, plainFinish0) {
+  const out = agg.result();
+  Object.assign(out, meta.extras);
+  out.fingerprint = streamFingerprint(out);
+  if (plainFinish0 && !out.cancelled) out.noCorr = { finish0: plainFinish0 };
+  return out;
+}
+
+/** Everything one process needs to run blocks of a simulation: { ok, prep, rcx, meta, job(b, variant) } or { ok:false, error }. */
+export function createRunner(project, cfg, opts = {}) {
+  const prep = prepare(project, cfg);
+  if (!prep.ok) return prep;
+  const rcx = makeRunCtx(prep, opts), meta = describeRun(prep, rcx, opts);
+  let plain = null;
+  const withPlain = !!(cfg.groups || []).length && opts.correlation !== false && opts.withoutCorrelation !== false;
+  const plainCtx = () => plain || (plain = makeRunCtx(prep, { ...opts, correlation: false, onProgress: null, hours: false }));
+  return {
+    ok: true, prep, rcx, meta, withPlain,
+    plainMeta: withPlain ? describeRun(prep, plainCtx(), { ...opts, correlation: false, hours: false }) : null,
+    // variant 'plain': the same blocks without correlation and without the hour pass (the P80 comparison, F31)
+    job: (b, variant) => blockSteps(prep, variant === 'plain' ? plainCtx() : rcx, b),
+  };
+}
+
+// Drives the blocks of one run in order inside this process: yields the iterations done, honours next('stop').
+function* driveBlocks(rn, agg, onProgress, variant) {
+  const { rcx } = rn, N = rcx.N;
+  let stopAsked = false;
+  for (let b = 0; b < rcx.nBlocks; b++) {
+    const g = rn.job(b, variant);
+    let r = g.next();
+    while (!r.done) {
+      const done = b * BLOCK + r.value;
+      if (onProgress && (done % rcx.every === 0 || done === N)) onProgress(done, N);
+      const cmd = yield done;
+      if (cmd === 'stop') stopAsked = true;
+      r = g.next(cmd);
+    }
+    agg.add(r.value);
+    if (r.value.n < Math.min(BLOCK, N - r.value.from)) break; // cut short by stop
+    if (stopAsked && b + 1 < rcx.nBlocks) break;
+  }
+}
+
 export function run(prep, opts = {}) {
   const g = runSteps(prep, opts);
   let r = g.next();
@@ -212,177 +654,12 @@ export function run(prep, opts = {}) {
 // run() as a generator: yields the iterations done after each one; next('stop') ends the run there and
 // returns the partial result (cancelled: { at, of }). The worker drives it in time slices so Cancel is heard.
 export function* runSteps(prep, opts = {}) {
-  const N = Math.max(1, opts.iterations | 0 || 1000), seed = opts.seed | 0 || 1;
-  const hr = opts.hours ? hourNet(prep, opts) : null;
-  const hFin = new Float64Array(hr ? N : 0);
-  let stopped = 0;
-  const rng = makeRng(seed);
-  const { project, cfg, byId, modelled, tracked, events, branches, merges, det } = prep;
-  const useCorr = opts.correlation !== false;
-  const gidx = useCorr ? groupIndex(cfg.groups) : new Map();
-  const nGroups = useCorr ? (cfg.groups || []).length : 0;
-  const specs = modelled.map(id => ({ dist: 'tri', ...prep.inputs[id], o: +prep.inputs[id].o, ml: +prep.inputs[id].ml, p: +prep.inputs[id].p }));
-  const active = modelled.map(id => byId.get(id).status === 'Active');
-  const wx = cfg.weather && cfg.weather.monthly && (cfg.weather.acts || []).length ? cfg.weather : null;
-  const wxActs = wx ? wx.acts.filter(id => byId.has(id) && !isDone(byId.get(id))) : [];
-  const wxAllow = wx ? (+wx.allowanceWd || 0) / Math.max(1, wxActs.length) : 0;
-  const costItems = cfg.cost && cfg.cost.items ? Object.entries(cfg.cost.items).filter(([id]) => byId.has(id)) : [];
-  const fixedLo = cfg.cost ? (cfg.cost.fixedLo ?? -0.05) : 0, fixedHi = cfg.cost ? (cfg.cost.fixedHi ?? 0.12) : 0;
-  const term = tracked[0];
-  const priority = opts.rc ? makeOrder(project, 'LST') : null;
-  const defCal = project.calendars[project.defaultCal];
-
-  let finish = tracked.map(() => new Int32Array(N));
-  let cost = new Float64Array(N);
-  let costRisk = new Float64Array(N), costTime = new Float64Array(N), costFixed = new Float64Array(N); // per-iteration breakdown of cost
-  let wxDown = new Float32Array(N), wxClaim = new Float32Array(N);
-  let fired = new Uint8Array(N * Math.max(1, events.length));
-  const branchFired = new Uint32Array(branches.length);
-  const eventCrit = new Uint32Array(events.length);
-  const critCount = {}; for (const id of prep.live) critCount[id] = 0;
-  const dSum = new Float64Array(modelled.length), dSq = new Float64Array(modelled.length);
-  const dxT = new Float64Array(modelled.length); // Σ dur·finish for the SSI correlation sign check
-  const dxC = new Float64Array(modelled.length); // Σ dur·cost for the cost tornado correlation
-  let mergeEs = merges.map(() => new Int32Array(N));
-  const paths = new Map(); // key → { acts, count }
-  let pathOf = new Int32Array(N);
-  const conv = [];
-  // F31 scatter: per-iteration sampled durations of correlation-group members (modelled ones only)
-  const gMem = useCorr ? modelled.map((id, i) => (gidx.has(id) ? i : -1)).filter(i => i >= 0) : [];
-  let gDur = gMem.map(() => new Float32Array(N));
-  const every = opts.progressEvery || Math.max(50, Math.floor(N / 20));
-
-  for (let it = 0; it < N; it++) {
-    const ov = {}, raw = {}; // raw: unrounded working days for the hour CPM
-    const U = drawUniforms(rng, modelled, gidx, nGroups);
-    const dur = new Float64Array(modelled.length);
-    for (let i = 0; i < modelled.length; i++) {
-      const v = inverse(specs[i], U[i]), d = Math.max(0, Math.round(v));
-      dur[i] = d; raw[modelled[i]] = Math.max(0, v);
-      if (active[i]) byId.get(modelled[i]).remain = d; else ov[modelled[i]] = d;
-    }
-    let evCost = 0;
-    events.forEach((e, k) => {
-      if (rng() >= e.prob) return;
-      fired[it * events.length + k] = 1;
-      const sv = sample(e.spec, rng), add = Math.max(0, Math.round(sv));
-      evCost += e.cost || 0;
-      for (const id of e.acts) {
-        const a = byId.get(id);
-        raw[id] = (id in raw ? raw[id] : prep.baseDur(id)) + Math.max(0, sv);
-        if (a.status === 'Active') a.remain = (a.remain ?? prep.baseDur(id)) + add;
-        else ov[id] = (id in ov ? ov[id] : a.dur) + add;
-      }
-    });
-    branches.forEach((b, k) => {
-      if (rng() >= +b.prob) return;
-      branchFired[k]++;
-      for (const f of fragnetOf(b)) { const sv = sample({ o: +f.o, ml: +f.ml, p: +f.p }, rng); ov[f.aid] = Math.max(0, Math.round(sv)); raw[f.aid] = Math.max(0, sv); }
-    });
-    if (wx) {
-      let down = 0, claim = 0;
-      for (const id of wxActs) {
-        const m = ((wx.day0Month | 0) + Math.floor((det.ES[id] || 0) / 30.44)) % 12;
-        const d0 = id in ov ? ov[id] : prep.baseDur(id);
-        const lost = weatherDown(rng, d0, wx.monthly[m]);
-        down += lost;
-        const beyond = Math.max(0, lost - wxAllow);
-        claim += beyond;
-        const add = wx.treatment === 'claimable' ? lost : beyond; // included: allowance already in the programme
-        if (add > 0) { ov[id] = d0 + Math.round(add); raw[id] = (id in raw ? raw[id] : prep.baseDur(id)) + Math.round(add); }
-      }
-      wxDown[it] = down; wxClaim[it] = claim;
-    }
-    let res, crit;
-    if (opts.rc) { res = airl(project, priority, { durOverride: ov }); crit = airlCritical(project, res); res = { ...res, EF: res.F }; }
-    else { res = solveCPM(project, { durOverride: ov }); crit = res.critical; }
-    // restore in-progress remaining durations for the next iteration
-    for (let i = 0; i < modelled.length; i++) if (active[i]) byId.get(modelled[i]).remain = prep.baseDur(modelled[i]);
-    for (const e of events) for (const id of e.acts) { const a = byId.get(id); if (a.status === 'Active') a.remain = prep.baseDur(id); }
-
-    if (hr) {
-      // the same draws on the hour grid; a milestone lengthened by a risk runs as a task for this iteration
-      const d = {}, flip = [];
-      for (const id in raw) {
-        const u = hr.units(id, raw[id]); if (u == null) continue;
-        const i = hr.idx.get(id), t = hr.net.tasks[i];
-        d[i] = u;
-        if (u > 0 && (t.type === 'start' || t.type === 'finish')) { flip.push([i, t.type]); t.type = 'task'; }
-      }
-      const h = solveTimeCpm(hr.net, { dur: d });
-      for (const [i, ty] of flip) hr.net.tasks[i].type = ty;
-      hFin[it] = h.ok ? h.finish : NaN;
-    }
-    tracked.forEach((id, k) => { finish[k][it] = res.EF[id]; });
-    // the draw before rounding to whole days, so ties do not blur the measured rank correlation
-    gMem.forEach((i, k) => { gDur[k][it] = Math.max(0, inverse(specs[i], U[i])); });
-    for (const id of crit) if (id in critCount) critCount[id]++;
-    for (let i = 0; i < modelled.length; i++) { dSum[i] += dur[i]; dSq[i] += dur[i] * dur[i]; dxT[i] += dur[i] * res.EF[term]; }
-    events.forEach((e, k) => { if (fired[it * events.length + k] && e.acts.some(id => crit.has(id))) eventCrit[k]++; });
-    merges.forEach((id, k) => { mergeEs[k][it] = res.ES ? res.ES[id] : res.S[id]; });
-    const path = drivingPath(prep, res, term);
-    const key = path.join('>');
-    let pe = paths.get(key);
-    if (!pe) { pe = { idx: paths.size, acts: path, count: 0 }; paths.set(key, pe); }
-    pe.count++; pathOf[it] = pe.idx;
-    if (costItems.length || events.length) {
-      let ct = 0, cf = 0;
-      for (const [id, ci] of costItems) {
-        const b = prep.baseDur(id), a = byId.get(id);
-        const sd = id in ov ? ov[id] : (a.status === 'Active' ? a.remain : a.dur);
-        ct += (+ci.timeDep || 0) * (b > 0 ? sd / b : 1);
-        if (+ci.fixed) cf += +ci.fixed * (1 + sample({ o: fixedLo, ml: 0, p: fixedHi }, rng));
-      }
-      costRisk[it] = evCost; costTime[it] = ct; costFixed[it] = cf;
-      cost[it] = evCost + ct + cf;
-      for (let i = 0; i < modelled.length; i++) dxC[i] += dur[i] * cost[it];
-    }
-    if ((it + 1) % every === 0 || it === N - 1) {
-      const done = it + 1;
-      const s = Array.from(finish[0].subarray(0, done)).sort((a, b) => a - b);
-      conv.push({ n: done, p80: wdBefore(defCal, pct(s, 0.8)) });
-      if (opts.onProgress) opts.onProgress(done, N);
-    }
-    if ((yield it + 1) === 'stop' && it + 1 < N) { stopped = it + 1; break; }
-  }
-  const n = stopped || N;
-  if (stopped) { // cancelled: keep the iterations done so far
-    const cut = a => a.slice(0, n);
-    finish = finish.map(cut); cost = cut(cost); costRisk = cut(costRisk); costTime = cut(costTime); costFixed = cut(costFixed);
-    wxDown = cut(wxDown); wxClaim = cut(wxClaim); fired = fired.slice(0, n * Math.max(1, events.length)); mergeEs = mergeEs.map(cut); pathOf = cut(pathOf); gDur = gDur.map(cut);
-    const s = Array.from(finish[0]).sort((a, b) => a - b);
-    if (!conv.length || conv[conv.length - 1].n !== n) conv.push({ n, p80: wdBefore(defCal, pct(s, 0.8)) });
-  }
-  const sigma = (s, q) => Math.sqrt(Math.max(0, q / n - (s / n) ** 2));
-  const tF = Array.from(finish[0], f => wdBefore(defCal, f));
-  const tMean = tF.reduce((a, b) => a + b, 0) / n;
-  const tSd = Math.sqrt(tF.reduce((a, b) => a + (b - tMean) ** 2, 0) / n);
-  const cMean = cost.reduce((a, b) => a + b, 0) / n, cSd = Math.sqrt(cost.reduce((a, b) => a + (b - cMean) ** 2, 0) / n);
-  // Pearson correlation of a sampled duration with total cost (0 when either does not vary)
-  const costCorr = i => { const sd = sigma(dSum[i], dSq[i]); return sd > 0 && cSd > 0 ? (dxC[i] / n - (dSum[i] / n) * cMean) / (sd * cSd) : 0; };
-  return {
-    ok: true, iterations: n, seed, correlation: useCorr && nGroups > 0, rc: !!opts.rc,
-    ...(stopped ? { cancelled: { at: n, of: N } } : {}),
-    hours: hr ? { unit: HOUR, det: hr.det, finish: Array.from(hFin.subarray(0, n)), source: opts.xer ? 'xer' : 'project' } : null,
-    tracked, finish: finish.map(a => Array.from(a)), cost: Array.from(cost), costParts: { risk: Array.from(costRisk), time: Array.from(costTime), fixed: Array.from(costFixed) }, hasCost: costItems.length > 0 || events.some(e => e.cost),
-    weather: wx ? { down: Array.from(wxDown), claim: Array.from(wxClaim), treatment: wx.treatment || 'included', acts: wxActs } : null,
-    events: events.map((e, k) => ({ id: e.id, acts: e.acts, prob: e.prob, fired: countFired(fired, events.length, k, n), cruciality: eventCrit[k] / n })),
-    firedBits: Array.from(fired),
-    branches: branches.map((b, k) => ({ id: b.id, fired: branchFired[k] })),
-    crit: Object.fromEntries(Object.entries(critCount).map(([id, c]) => [id, c / n])),
-    durStats: modelled.map((id, i) => ({ id, mean: dSum[i] / n, sd: sigma(dSum[i], dSq[i]), costCorr: costCorr(i) })),
-    projSdWd: tSd,
-    paths: [...paths.values()].sort((a, b) => b.count - a.count).map(p => ({ acts: p.acts, index: p.count / n })),
-    pathOf: Array.from(pathOf),
-    groupDurs: Object.fromEntries(gMem.map((i, k) => [modelled[i], Array.from(gDur[k])])),
-    merges: merges.map((id, k) => ({ id, es: Array.from(mergeEs[k]) })),
-    conv,
-  };
+  const rcx = makeRunCtx(prep, opts), meta = describeRun(prep, rcx, opts), agg = new Aggregator(meta);
+  yield* driveBlocks({ rcx, job: (b) => blockSteps(prep, rcx, b) }, agg, opts.onProgress, 'main');
+  return agg.result();
 }
 
-function countFired(bits, E, k, n) { let c = 0; for (let i = 0; i < n; i++) c += bits[i * E + k]; return c; }
-
-// One call: prepare + run (what the worker does).
+// One call: prepare + run (what a single process does; mcPool.js is the multi-worker form).
 export function simulate(project, cfg, opts) {
   const g = simulateSteps(project, cfg, opts);
   let r = g.next();
@@ -390,23 +667,19 @@ export function simulate(project, cfg, opts) {
   return r.value;
 }
 
-// simulate() as a generator (see runSteps): the worker's time-sliced, cancellable form.
-export function* simulateSteps(project, cfg, opts) {
-  const prep = prepare(project, cfg);
-  if (!prep.ok) return prep;
-  const out = yield* runSteps(prep, opts);
-  out.unmodelled = prep.unmodelled;
-  out.modelled = prep.modelled;
-  out.skipped = prep.skipped;
-  out.names = Object.fromEntries(prep.project.activities.map(a => [a.id, a.name]));
-  out.cal = prep.project.defaultCal;
-  out.wdIdx = Array.from(prep.project.calendars[prep.project.defaultCal].idxBefore); // working days before day t
-  out.det = { TF: prep.det.TF, EF: prep.det.EF, ES: prep.det.ES };
-  out.fingerprint = runFingerprint(out);
+// simulate() as a generator (see runSteps): the cancellable, time-sliceable form.
+export function* simulateSteps(project, cfg, opts = {}) {
+  const rn = createRunner(project, cfg, opts);
+  if (!rn.ok) return rn;
+  const agg = new Aggregator(rn.meta);
+  yield* driveBlocks(rn, agg, opts.onProgress, 'main');
   // F31: P80 without correlation from the same seed, when groups exist
-  if (!out.cancelled && opts.withoutCorrelation !== false && (cfg.groups || []).length && opts.correlation !== false) {
-    const plain = run(prepare(project, cfg), { ...opts, correlation: false, onProgress: null, hours: false });
-    out.noCorr = { finish0: plain.finish[0] };
+  let plain = null;
+  if (rn.withPlain && agg.n === rn.rcx.N) {
+    const pa = new Aggregator(rn.plainMeta);
+    const g = driveBlocks(rn, pa, null, 'plain');
+    while (!g.next().done);
+    plain = Array.from(pa.finish[0]);
   }
-  return out;
+  return finalize(rn.meta, agg, plain);
 }

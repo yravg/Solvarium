@@ -6,6 +6,18 @@ export const DISTS = { tri: 'Triangular', pert: 'PERT', uni: 'Uniform', logn: 'L
 
 export function makeRng(seed) { return mulberry32((seed | 0) || 1); }
 
+// Block seeding (WP4): a run is cut into blocks of BLOCK iterations and block b has its own stream, so the
+// draws of iteration i depend only on (seed, i) and never on how many workers ran. Block 0 keeps the plain
+// seed, so a run of at most one block draws exactly what the single-stream sampler drew before.
+export function blockSeed(seed, b) {
+  const s = (seed | 0) || 1;
+  if (!b) return s;
+  let h = Math.imul(s ^ 0x9E3779B9, 0x85EBCA6B) ^ Math.imul((b + 0x7F4A7C15) | 0, 0xC2B2AE35);
+  h ^= h >>> 15; h = Math.imul(h, 0x2C1B3C6D); h ^= h >>> 12; h = Math.imul(h, 0x297A2D39); h ^= h >>> 15;
+  return (h | 0) || 1;
+}
+export function blockRng(seed, b) { return mulberry32(blockSeed(seed, b)); }
+
 // Standard normal from two uniforms (Box–Muller).
 export function normal(rng) {
   const u = Math.max(rng(), 1e-12), v = rng();

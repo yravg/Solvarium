@@ -15,6 +15,7 @@ import { offlineIndexHtml } from '../io/offlineHtml.js';
 import { p6xmlToProject } from '../io/p6xml.js';
 import { projectToSpiderJSON, projectToSpiderTabText, spiderToProject } from '../io/spider.js';
 import { tickOnboarding } from '../onboarding/checklist.js';
+import { logAudit } from '../projects/auditLog.js';
 import { tr } from '../i18n/index.js';
 
 export const ioActions = {
@@ -125,6 +126,7 @@ export const ioActions = {
   finishImport(kind, name, project, meta, raw, opts) {
     this.setCustom(kind, name, project, meta, raw);
     tickOnboarding('import');
+    logAudit('import', { subject: name, message: kind + ' · ' + project.activities.length + ' activities', kind, activities: project.activities.length, mode: opts && opts.toVersion ? 'version' : opts && opts.toProject ? 'project' : 'open' });
     if (opts && opts.toProject) this.projFromImport(kind, name, project, meta);
     if (opts && opts.toVersion) this.projVersionFromImport(opts.toVersion, project, meta);
     const day0 = meta && meta.day0 && /^\d{4}-\d{2}-\d{2}$/.test(String(meta.day0).slice(0, 10)) ? String(meta.day0).slice(0, 10) : null;

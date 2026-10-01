@@ -14,6 +14,10 @@ export const fin = (iso) => (iso ? dmy(iso) + ' 17:00' : '—');
 export const sta = (iso) => (iso ? dmy(iso) + ' 08:00' : '—');
 export const sgn = (n) => (n == null ? '—' : n > 0 ? '+' + n : n < 0 ? '−' + Math.abs(n) : '0');
 
+// The two SPI(t) definitions in the product; every screen and export that shows one names which.
+export const SPIT_TREND = 'SPI(t) · Trend: ES ÷ AT (earned schedule ÷ actual time)';
+export const SPIT_PMR = 'SPI(t) · Monthly PMR: Σ baseline duration ÷ Σ (actual + remaining duration)';
+
 export const isLOE = (a) => a.kind === 'LOE' || a.kind === 'WBS';
 export const isDone = (a) => a.status === 'Complete';
 
@@ -22,6 +26,48 @@ export function optionsOf(r) {
   const o = r.options || (r.project && (r.project.schedOptions || (r.project.meta && r.project.meta.schedOptions))) || null;
   return o ? { retainedLogic: o.retainedLogic !== false && !o.progressOverride, progressOverride: !!o.progressOverride, ...o } : null;
 }
+// US-SO01 · every scheduling option the importer provides is compared, not a fixed four. Values are normalised
+// (P6 'Y'/'N', true/false → Yes/No); a key recorded in only one of the two files is "not recorded", never a change.
+// retainedLogic / progressOverride are derived into one progress mode and compared as that mode.
+const OPTION_LABELS = {
+  lagEarlyStart: 'Lag from early start', useExpectEnd: 'Use expected finish dates',
+  calendarOnRelationshipLag: 'Calendar for relationship lag', floatType: 'Total float calculation', openCriticalFlag: 'Open ends critical',
+  criticalDrtn: 'Critical float threshold', outOfSequence: 'Out-of-sequence progress', multipleFloatPaths: 'Multiple float paths',
+  retainedLogic: 'Retained logic', progressOverride: 'Progress override',
+};
+const camel = (k) => String(k).replace(/^sched_/, '').replace(/_([a-z0-9])/g, (_, c) => c.toUpperCase());
+export const optionLabel = (k) => OPTION_LABELS[k] || OPTION_LABELS[camel(k)] || (() => { const w = camel(k).replace(/([A-Z])/g, ' $1').trim().toLowerCase(); return w.charAt(0).toUpperCase() + w.slice(1); })();
+export const optionValue = (v) => (v == null || v === '' ? null : v === true || v === 'Y' || v === 'true' || v === 'TRUE' ? 'Yes' : v === false || v === 'N' || v === 'false' || v === 'FALSE' ? 'No' : typeof v === 'object' ? JSON.stringify(v) : String(v));
+export function optionChanges(oA, oB) {
+  if (!oA || !oB) return [];
+  const out = [];
+  for (const k of new Set([...Object.keys(oA), ...Object.keys(oB)])) {
+    if (k === 'retainedLogic' || k === 'progressOverride') continue;
+    const a = optionValue(oA[k]), b = optionValue(oB[k]);
+    if (a == null || b == null || a === b) continue;
+    out.push({ key: k, label: optionLabel(k), a, b });
+  }
+  return out;
+}
+export const optionsEqual = (oA, oB) => !!oA && !!oB && progressMode(oA) === progressMode(oB) && !optionChanges(oA, oB).length;
+
+// start / finish milestone: P6 task type when the importer kept it, else a zero-duration activity with no
+// predecessor (start) or with predecessors (finish), the same split the XER writer uses. LOE / WBS and tasks → null.
+export function mileKind(a) {
+  const t = a.p6 && a.p6.type;
+  if (t === 'TT_Mile') return 'start';
+  if (t === 'TT_FinMile') return 'finish';
+  if (a.kind === 'LOE' || a.kind === 'WBS' || (t && t !== 'TT_Mile' && t !== 'TT_FinMile')) return null;
+  return a.dur === 0 ? ((a.preds || []).length ? 'finish' : 'start') : null;
+}
+
+// A revision from a file read by io/readSchedule: { label, project, startDate, options, file } for prep().
+export function revisionFromRead(res, name, fallbackStart) {
+  if (!res || !res.project) throw new Error('not a schedule file');
+  const meta = res.meta || {};
+  return { label: String(name || 'file').replace(/\.[^.]+$/, ''), file: name, project: res.project, startDate: meta.day0 || fallbackStart || '2024-07-15', options: meta.schedOptions || null };
+}
+
 export const progressMode = (o) => (!o ? 'Retained logic' : o.progressOverride ? 'Progress override' : o.retainedLogic ? 'Retained logic' : 'Actual dates');
 
 export function prep(r) {

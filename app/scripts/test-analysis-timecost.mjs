@@ -175,7 +175,7 @@ const inT = (slopes, extra) => ({ money: { indirectRateWeek: 7 }, indirectEndMil
   const p = mk([['S', 0, []], ['B', 5, ['S']], ['C', 3, ['S']], ['E', 0, ['B', 'C']]]);
   const m = crashModel(p, inT({ B: 1, C: 1 }), { normalDirect: 0, coverage: 'full' });
   const s = m.manual(m.start(), 'C', 1);
-  ok(s.log[1].noTime && /bought no time/.test(s.log[1].why), 'manual cut on a floating activity is flagged "bought no time"');
+  ok(s.log[1].noTime && /^0 days bought/.test(s.log[1].why) && s.log[1].gained === 0, 'manual cut on a floating activity is flagged "0 days bought" (gained 0)');
   ok(m.manual(m.start(), 'B', 5).error, 'manual cut beyond the crash limit is refused');
 }
 {
@@ -189,10 +189,14 @@ const inT = (slopes, extra) => ({ money: { indirectRateWeek: 7 }, indirectEndMil
   const p = mk([['S', 0, []], ['B', 5, ['S']], ['E', 0, ['B']]]);
   const step = crashModel(p, inT({}, { crashOptions: [{ optionId: 'o', act: 'B', mode: 'STEP', daysSaved: 2, totalCost: 4 }] }), { normalDirect: 0, coverage: 'full' });
   ok(step.label === 'best found' && step.stepUsed, 'STEP options label the result "best found"');
+  // PRD US-CC01: the curve refuses to run when the indirect rate or the end milestone is blank (a setup message, never a default)
   const noMs = crashModel(p, inT({ B: 1 }, { indirectEndMilestone: null }), { normalDirect: 0, coverage: 'full' });
-  ok(!noMs.priced && noMs.leastCost(noMs.run(noMs.start()).log) === null && noMs.warnings.some(w => /end milestone/.test(w)), 'no indirect end milestone → warning and no least-cost point');
+  ok(noMs.refused && !noMs.priced && /^setup: indirect end milestone not set/.test(noMs.start().stop) && noMs.start().block.kind === 'setup' && noMs.run(noMs.start()).log.length === 1 && noMs.leastCost(noMs.run(noMs.start()).log) === null, 'blank end milestone → refused with a setup message, no steps, no least-cost point');
+  const noRate = crashModel(p, inT({ B: 1 }, { money: { indirectRateWeek: null } }), { normalDirect: 0, coverage: 'full' });
+  ok(noRate.refused && /indirect rate not set/.test(noRate.start().stop) && noRate.manual(noRate.start(), 'B', 1).error, 'blank indirect rate → refused; a manual cut is refused too');
+  ok(crashModel(p, inT({ B: 1 }, { money: { indirectRateWeek: null }, indirectEndMilestone: null }), { normalDirect: 0, coverage: 'full' }).start().stop.includes('indirect rate and indirect end milestone'), 'both blank → one message names both');
   const part = crashModel(p, inT({ B: 1 }), { normalDirect: null, coverage: 'partial' });
-  ok(part.label === 'partial' && part.start().log[0].total === null, 'partial cost → labelled "partial", totals not priced as 0');
+  ok(part.label === 'partial' && part.start().log[0].total === null && !part.refused, 'partial COVERAGE (missing costs) still runs: labelled "partial", totals not priced as 0, no refusal');
 }
 console.log('F20 crash engine · Riverside demo');
 {
