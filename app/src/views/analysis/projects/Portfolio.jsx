@@ -9,6 +9,7 @@ import { latestCutoff } from '../../../projects/store.js';
 import { tr } from '../../../i18n/index.js';
 import GateEditor from './GateEditor.jsx';
 import Deficiencies from './Deficiencies.jsx';
+import PortfolioDash from './PortfolioDash.jsx';
 import ProgressRounds from './ProgressRounds.jsx';
 import { listRounds, stageReturn, proposalsOf, rejectProposals, acceptProposals } from '../../../analysis/reports/progressStore.js';
 
@@ -66,6 +67,9 @@ const DEMO_DEF = { 'rev 04': ['negative float', 'high float', 'leads'], 'rev 03'
 const DEMO_REG = DEMO_SUB.history.map(([rev, received, score, disposition, deciding]) => ({ rev, received, score, disposition, deciding, res: { deficiencies: DEMO_DEF[rev].map(check => ({ check })) } }));
 const DEMO_GATES = { ...DEFAULT_GATES, name: 'Contract A · set A' }; // mock contract scheme
 const DISP = { Pass: '#2F6B4F', Conditional: '#C08A1E', Return: '#D9482B' };
+// Portfolio view: dashboard = PortfolioBoard (summary tiles + one row per project), full = also the submittal gate and progress collection
+const VIEW_KEY = 'airl.portfolio.view.v1';
+const readView = () => { try { return localStorage.getItem(VIEW_KEY) === 'full' ? 'full' : 'dashboard'; } catch { return 'dashboard'; } };
 const readSubs = () => { try { return submittalStore().all(); } catch { return {}; } }; // storage off: history lives for the session
 
 // Real rows: store.portfolio() snapshots (cached in localStorage, rebuilt when a version changes), with a
@@ -107,6 +111,8 @@ function simFor(ctx, row) {
 // last update time of a project row, local dd/mm/yyyy hh:mm
 const stamp = (iso) => { const d = new Date(iso), p = n => String(n).padStart(2, '0'); return isNaN(d) ? '—' : p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); };
 export default function Portfolio({ ctx }) {
+  const [view, setViewState] = useState(readView);
+  const setView = (k) => { setViewState(k); try { localStorage.setItem(VIEW_KEY, k); } catch { /* blocked store: lasts for this visit */ } };
   const [status, setStatus] = useState('all');
   const [ragF, setRagF] = useState('all');
   const [text, setText] = useState('');
@@ -274,11 +280,14 @@ export default function Portfolio({ ctx }) {
       </div>
     </div>
   );
+  const viewToggle = <div className="seg" data-testid="pf-view" title={tr('projects.pd_view_title')}>{[['dashboard', 'projects.pd_view_dash'], ['full', 'projects.pd_view_full']].map(([k, key]) => <button key={k} type="button" className={'pill' + (view === k ? ' on' : '')} aria-pressed={view === k} data-testid={'pf-view-' + k} onClick={() => setView(k)}>{tr(key)}</button>)}</div>;
+  if (view === 'dashboard') return <PortfolioDash rows={rows} shown={shown} real={real} busy={busy} onRefresh={refresh} onFull={() => setView('full')} toggle={viewToggle} />;
   const clearFilters = () => { setStatus('all'); setRagF('all'); setText(''); };
   const focus = (id) => { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 450px', gap: 10, padding: '10px 14px 12px', minHeight: '100%', boxSizing: 'border-box' }} data-testid="portfolio">
       <div style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: 10 }}>
+        {viewToggle}
         <Seg items={[['portfolio', tr('projects.portfolio')], ['submittals', tr('projects.submittals')], ['progress', tr('projects.progress')]]} value="portfolio" onPick={k => focus('pf-' + k)} />
         <span style={{ fontSize: 11.5, color: 'var(--muted)' }}>{tr('projects.every_project_on_one_screen_click_a_row')}</span>
         <Tag kind="warn" style={{ height: 20, fontSize: 9.5 }}>{tr('projects.more_than_2_projects_needs_a_paid_plan')}</Tag>
