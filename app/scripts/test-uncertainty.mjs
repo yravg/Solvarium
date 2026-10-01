@@ -2,6 +2,8 @@
 import { checkRange, mostLikely, withFallback, expandTemplate, TEMPLATES, applyTemplate, coverage } from '../src/analysis/risk/uncertainty.js';
 import { datasets, solveCPM } from '../src/engine/engine.js';
 import { dcmaMarkdown, dcmaReportHtml } from '../src/analysis/quality/dcma14.js';
+import { simulate } from '../src/analysis/risk/mc.js';
+import { DEFAULT_ITERATIONS, MIN_ITERATIONS, MAX_ITERATIONS, LOW_ITERATIONS, clampIterations, iterationAdvice } from '../src/analysis/risk/mcPool.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -55,6 +57,24 @@ console.log('coverage (T-46-10)');
   const line = `Uncertainty coverage: ${cv.ranged} of ${cv.total} activities ranged · ${cv.det} deterministic · critical path ${cv.crit.filter(x => x.ranged).length} of ${cv.crit.length} ranged`;
   ok(md.includes('- ' + line) && html.includes(line), 'DCMA Markdown and printable report carry: ' + line);
   ok(!dcmaMarkdown(meta, res).includes('Uncertainty coverage'), 'no coverage passed → no line (older callers unchanged)');
+}
+console.log('ranges drive the simulation: the four distributions at the default iteration count (US-MC01)');
+{
+  const act = P.activities.find(x => x.dur >= 3), O = 2, ML = 4, PP = 9, N = DEFAULT_ITERATIONS;
+  // analytical means of the sampled duration: triangular (O+ML+P)/3, PERT (O+4ML+P)/6, uniform (O+P)/2, lognormal ML·exp(σ²/2) with P the 90th percentile
+  const sg = Math.log(PP / ML) / 1.2815515655, want = { tri: (O + ML + PP) / 3, pert: (O + 4 * ML + PP) / 6, uni: (O + PP) / 2, logn: ML * Math.exp(sg * sg / 2) };
+  const got = {};
+  for (const dist of Object.keys(want)) { const r = simulate(P, { inputs: { [act.id]: { o: O, ml: ML, p: PP, dist } } }, { iterations: N, seed: 11 }); got[dist] = r.durStats.find(d => d.id === act.id).mean; ok(r.iterations === N, dist + ': ' + N.toLocaleString('en-GB') + ' iterations'); }
+  ok(Object.keys(want).every(d => Math.abs(got[d] - want[d]) < 0.2), `mean sampled duration ${Object.entries(got).map(([d, m]) => d + ' ' + m.toFixed(2) + ' (expected ' + want[d].toFixed(2) + ')').join(' · ')}, within 0.2 wd`);
+  ok(got.pert < got.tri && got.uni > got.tri, 'PERT leans on the most likely value (mean below the triangular), uniform on the range (mean above it)');
+}
+console.log('iteration counts (US-MC01)');
+{
+  ok(DEFAULT_ITERATIONS === 10000 && MIN_ITERATIONS === 100 && MAX_ITERATIONS === 100000 && LOW_ITERATIONS === 10000, 'default 10,000, range 100 to 100,000, low-count warning below 10,000');
+  ok([[5, 100], ['abc', 100], ['', 100], [99.6, 100], [250000, 100000], [12345, 12345], ['2500.4', 2500], [100000, 100000]].every(([v, w]) => clampIterations(v) === w), 'the iteration box clamps to 100–100,000');
+  ok(iterationAdvice(100, 9999, 4).low && !iterationAdvice(100, 10000, 4).low && iterationAdvice(100, 1000, 4).low, 'low-count warning below 10,000 (it used to be 1,000)');
+  const a = iterationAdvice(5000, 100000, 4), b = iterationAdvice(5000, 5000, 1), c = iterationAdvice(100, 100000, 4);
+  ok(a.slow && Math.round(a.secondsNow) > 30 && b.low && Math.round(b.seconds10k) > 20 && !c.slow, `a slow note when the schedule size makes the run slow: 5,000 activities x 100,000 on 4 workers ~${Math.round(a.secondsNow)} s; at 5,000 iterations on one core the warning adds that 10,000 would take ~${Math.round(b.seconds10k)} s; 100 activities never`);
 }
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);

@@ -12,7 +12,8 @@ import { createServer } from 'node:http';
 import { openDb } from '../../server/db/migrate.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
-import { createPdfRenderer, launchChromium } from '../../server/pdf.mjs';
+import { createPdfRenderer, launchChromium, pdfRoutes, chromiumCandidates } from '../../server/pdf.mjs';
+import { auditReport } from '../src/analysis/reports/audit.js';
 import { sourceBlock, buildPack, MANIFEST_SCHEMA } from '../src/analysis/reports/manifest.js';
 import { collectFindings, MODULES } from '../src/analysis/reports/collect.js';
 import { rewriteNarrative, findingsOf, REWRITE_SYSTEM } from '../src/analysis/reports/rewrite.js';
@@ -155,6 +156,7 @@ console.log('US-RP01 Quality & Risk report, cover and template');
   ok(/Chance of finishing on or before/.test(t1) && /Contract date/.test(t1) && sim.contract.pContract != null, 'the contract-date probability is reported');
   ok(!/<script/i.test(q1.data) && !/https?:\/\//.test(q1.data.replace(/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, '')), 'self-contained: no script and no external reference');
 
+  ok(/SchedMate [\d.]+ · generated 29\/09\/2026 10:12 · by Ana Planner &lt;ana@example\.com&gt;/.test(buildReport('schedule', base).data) && /SchedMate [\d.]+ · generated 29\/09\/2026 10:12 · by Ana/.test(buildReport('exec', base).data) && /SchedMate [\d.]+ · generated 29\/09\/2026 10:12 · by Ana/.test(buildReport('dcma', base).data), 'every HTML report footer: SchedMate version, generated date and the author');
   // cover page
   const tpl = { ...GENERIC_TEMPLATE, client: 'OWNERCO', accent: '#7A1F5C', coverNote: 'Weekly update', source: 'project', logo: 'data:image/png;base64,iVBORw0KGgo=' };
   const qc = buildReport('qualityrisk', { ...base, template: tpl, recipient: 'OWNERCO' });
@@ -244,6 +246,25 @@ console.log('Server-side PDF (Integration §4)');
       ok(rs.status === 200 && /application\/pdf/.test(rs.headers.get('content-type')) && buf.subarray(0, 5).toString() === '%PDF-' && /filename="My-report\.pdf"/.test(rs.headers.get('content-disposition')), `a member gets application/pdf (${buf.length} bytes in ${Date.now() - t1} ms)`);
     } finally { srv.close(); await app.pdf?.renderer?.close?.(); }
   }
+}
+
+console.log('PDF route without a Chromium, and the audit trail');
+{
+  const auth = { roleIn: (uid, org) => (String(org) === '1' ? 'owner' : null) };
+  const run = async (renderer, org, body) => { const h = pdfRoutes({ auth, renderer })[0][2]; try { return await h({ user: { id: 7 }, m: [null, org], body }); } catch (e) { return { err: e }; } };
+  const gone = await run({ render: async () => { throw Object.assign(new Error('no chromium'), { code: 'pdf-unavailable' }); } }, '1', { html: '<p>x</p>' });
+  ok(gone.err && gone.err.status === 501 && gone.err.extra.code === 'pdf-unavailable', 'no Chromium on the host: 501 with code pdf-unavailable, so the app falls back to print-to-PDF');
+  const good = await run({ render: async (html) => Buffer.from('%PDF-1.4 ' + html.length) }, '1', { html: '<p>x</p>', name: 'a b/c.html' });
+  ok(good.file && good.file.type === 'application/pdf' && good.file.name === 'a-b-c.pdf' && Buffer.isBuffer(good.file.bytes), 'a rendered page comes back as a PDF download with a safe file name');
+  ok((await run({ render: async () => Buffer.from('x') }, '2', { html: '<p>x</p>' })).err.status === 404, 'not a member of the organisation: 404 (never 403)');
+  ok((await run({ render: async () => Buffer.from('x') }, '1', {})).err.status === 400 && (await run({ render: async () => Buffer.from('x') }, '1', { html: 'x'.repeat(7 * 1024 * 1024) })).err.status === 413, 'no page: 400; a page over the size limit: 413');
+  const ce = console.error; console.error = () => {}; // the server logs the detail; the response does not carry it
+  const boom = await run({ render: async () => { throw new Error('boom'); } }, '1', { html: '<p>x</p>' }); console.error = ce;
+  ok(boom.err.status === 500 && !/boom/.test(boom.err.message), 'a render failure is a plain 500, never a stack trace');
+  ok(chromiumCandidates({ SCHEDMATE_CHROMIUM: '/nonexistent/chrome' }).every(p => p === undefined || !p.includes('nonexistent')), 'Chromium candidates: only paths that exist are tried');
+  const rows = [];
+  ok(auditReport({ report: 'qualityrisk', name: 'riv-quality-risk.pdf', format: 'pdf', via: 'server', project: 'RIV', revision: 'Update 2' }, (kind, d) => rows.push([kind, d])) === true && rows[0][0] === 'export' && rows[0][1].subject === 'riv-quality-risk.pdf' && rows[0][1].version === 'Update 2' && /pdf · server/.test(rows[0][1].message), 'every report export is written to the audit trail as an "export" row (project, version, file, format)');
+  ok(auditReport({ report: 'x', format: 'html' }, () => { throw new Error('quota'); }) === false && auditReport({ report: 'x', format: 'html' }, undefined) !== undefined, 'an audit failure never blocks the export');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');

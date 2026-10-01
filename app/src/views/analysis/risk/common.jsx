@@ -2,7 +2,7 @@ import React from 'react';
 import { stamped } from '../../../analysis/parity/stamp.js';
 import { expandTemplate } from '../../../analysis/risk/uncertainty.js';
 import { branchProblems, runBlock } from '../../../analysis/risk/mc.js';
-import { startSimulation, defaultWorkers } from '../../../analysis/risk/mcPool.js';
+import { startSimulation, DEFAULT_ITERATIONS, LOW_ITERATIONS, SLOW_RUN_SECONDS, clampIterations, iterationAdvice, workersAvailable } from '../../../analysis/risk/mcPool.js';
 import { fnv1a } from '../../../analysis/risk/fingerprint.js';
 import { scenarioStoreKey, listScenarios, writeScenarios, uniqueName } from '../../../analysis/risk/scenarios.js';
 import { DEMO_REGISTER, DEMO_ACT_MAP, DEMO_RUN } from '../../../analysis/risk/demo.js';
@@ -153,22 +153,9 @@ export function buildCfg(st, mode) {
 }
 
 // ---------------------------------------------------------------- iterations (US-MC01)
-// Default 10,000, settable from 100 to 100,000. Below LOW_ITERATIONS the P-values and tornado ranks still move between
-// runs, so the run bar says so; a schedule big enough to make a run slow gets an estimate beside it.
-export const DEFAULT_ITERATIONS = 10000, MIN_ITERATIONS = 100, MAX_ITERATIONS = 100000, LOW_ITERATIONS = 10000;
-export const clampIterations = v => Math.max(MIN_ITERATIONS, Math.min(MAX_ITERATIONS, Math.round(+v) || 0));
-// Seconds a run takes, measured at about 0.45 µs per activity per iteration per core (typed CPM kernel + hour pass,
-// 5,000 activities: 2.1 ms per iteration on one core), spread over the workers; the page itself counts as one core.
-export const RUN_US_PER_ACT_ITER = 0.45;
-export const workersAvailable = () => (typeof Worker === 'undefined' ? 1 : defaultWorkers());
-export const estimateSeconds = (acts, iterations, workers = workersAvailable()) => (acts * iterations * RUN_US_PER_ACT_ITER * 1e-6) / Math.max(1, workers);
-export const SLOW_RUN_SECONDS = 30;
-// → { low, slow, secondsNow, seconds10k }: low = fewer than LOW_ITERATIONS; slow = this run is estimated past SLOW_RUN_SECONDS;
-// seconds10k = what the default count would take (shown with the low warning when that is itself slow).
-export function iterationAdvice(acts, iterations, workers = workersAvailable()) {
-  const secondsNow = estimateSeconds(acts, iterations, workers), seconds10k = estimateSeconds(acts, LOW_ITERATIONS, workers);
-  return { low: iterations < LOW_ITERATIONS, slow: secondsNow >= SLOW_RUN_SECONDS, secondsNow, seconds10k };
-}
+// Default 10,000, settable from 100 to 100,000; below LOW_ITERATIONS the run bar warns, and a schedule big enough to
+// make a run slow gets an estimate beside it. The numbers and the estimate live in mcPool.js (pure, tested in node).
+export { DEFAULT_ITERATIONS, MIN_ITERATIONS, MAX_ITERATIONS, LOW_ITERATIONS, SLOW_RUN_SECONDS, clampIterations, estimateSeconds, iterationAdvice, workersAvailable } from '../../../analysis/risk/mcPool.js';
 
 // ---------------------------------------------------------------- running (worker pool, or the page in slices)
 let worker = null; // the running simulation handle (mcPool.js startSimulation): { cancel(), abort() }

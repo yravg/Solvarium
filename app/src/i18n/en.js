@@ -3425,6 +3425,7 @@ export default {
   'projects.pending_slot': "{n} archived, slot held until the reset",
   'projects.pending_slot_note': "The weekly archive allowance is used. Archiving is still allowed, but its slot only frees on {when}.",
   'projects.in_days': "in {n} d",
+  'projects.days_past': "{n} d past the data date",
   'projects.demo_open_scorecard': "Demo row: open your own project to see its scorecard.",
   'projects.top_risks': "Top risks",
   'projects.open_scorecard': "Open the scorecard",

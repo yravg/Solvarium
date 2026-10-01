@@ -195,15 +195,17 @@ function hourNet(prep, opts) {
   return { net, idx, det: det.finish, units };
 }
 
-// Hour CPM cost rule. The hour finish is solved on every iteration while that is cheap: always for the typed hour
-// kernel (hourKernel.js), and for the full analysis CPM while activities x iterations stays under HOUR_FULL_BUDGET.
-// Past that budget (large schedule on the full CPM, e.g. a progressed P6 file) the hour CPM runs on every k-th
-// iteration (k = ceil(budget share), a fixed stride on the global iteration number, so the sample does not depend
-// on the worker count) and the other hour finishes stay NaN. result.hours.every says which; the percentiles read
-// the solved iterations only. Small schedules are never thinned: 800 activities x 10,000 iterations is the cut.
+// Hour CPM cost rule. The hour finish is the forward pass of the analysis CPM; hourKernel.js runs it on typed tables
+// (~0.4 µs per activity), the full solveTimeCpm (opts.noHourKernel, or a net the kernel cannot read) costs ~3.6 µs.
+// It is solved on every iteration while activities x iterations stays within a budget: HOUR_KERNEL_BUDGET (3e8:
+// 5,000 activities up to 60,000 iterations) for the kernel, HOUR_FULL_BUDGET (8e6: 800 activities x 10,000) for the
+// full CPM. Past it the hour CPM runs on every k-th iteration (k = ceil(activities x iterations / budget), a fixed
+// stride on the global iteration number, so the sample does not depend on the worker count); the other hour
+// finishes stay NaN and result.hours.every says k. The percentiles read the solved iterations only. Small schedules
+// are never thinned, and the day-grid results are never thinned. opts.hourBudget overrides the budget (tests).
 export const HOUR_FULL_BUDGET = 8e6, HOUR_KERNEL_BUDGET = 3e8;
-export function hourEvery(nActs, N, kernel) {
-  return Math.max(1, Math.ceil(nActs * N / (kernel ? HOUR_KERNEL_BUDGET : HOUR_FULL_BUDGET)));
+export function hourEvery(nActs, N, kernel, budget) {
+  return Math.max(1, Math.ceil(nActs * N / (budget || (kernel ? HOUR_KERNEL_BUDGET : HOUR_FULL_BUDGET))));
 }
 
 export function makeRunCtx(prep, opts = {}) {
@@ -250,7 +252,7 @@ export function makeRunCtx(prep, opts = {}) {
     cost: { items: costEntries.map(([id, ci]) => ({ ai: at(id), b: prep.baseDur(id), td: +ci.timeDep || 0, fx: +ci.fixed || 0 })), fixedLo: cfg.cost ? (cfg.cost.fixedLo ?? -0.05) : 0, fixedHi: cfg.cost ? (cfg.cost.fixedHi ?? 0.12) : 0 },
     mrg: Int32Array.from(merges, at), live: Int32Array.from(live, at), liveSlot, trk: Int32Array.from(tracked, at), term,
     csr, skipPath, isBR, status, baseD, baseRem, baseDurPrep, origRemain,
-    hr, hk, hIdx, hTdur, hB, hUpd, hourEvery: hr ? hourEvery(n, N, hk) : 1,
+    hr, hk, hIdx, hTdur, hB, hUpd, hourEvery: hr ? hourEvery(n, N, hk, opts.hourBudget) : 1,
     // iteration scratch (one block runs at a time per runner)
     U: new Float64Array(M), common: new Float64Array(nGroups), dur: new Int32Array(M), vDraw: new Float64Array(M),
     D: new num(n), REM: new num(n), ovFlag: new Uint8Array(n), ovList: new Int32Array(n), remList: new Int32Array(M + events.reduce((s, e) => s + e.acts.length, 0) + 8),
@@ -463,7 +465,7 @@ export function* blockSteps(prep, rcx, b) {
       let ct = 0, cf = 0;
       for (const ci of cost.items) {
         const ai = ci.ai;
-        const sd = ovFlag[ai] ? D[ai] : (status[ai] === 1 ? (rcx.origRemain[ai] == null ? NaN : rcx.origRemain[ai]) : baseD[ai]);
+        const sd = ovFlag[ai] ? D[ai] : (status[ai] === 1 ? (rcx.origRemain[ai] == null ? baseDurPrep[ai] : rcx.origRemain[ai]) : baseD[ai]);
         ct += ci.td * (ci.b > 0 ? sd / ci.b : 1);
         if (ci.fx) cf += ci.fx * (1 + sample({ o: cost.fixedLo, ml: 0, p: cost.fixedHi }, rng));
       }
