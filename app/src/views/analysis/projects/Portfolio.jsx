@@ -356,7 +356,7 @@ export default function Portfolio({ ctx }) {
             <button className="btn sm" type="button" data-testid="edit-gates" onClick={() => setEditGates(!editGates)}>{tr('projects.edit_gates')}</button>
             {real && projKey ? <button className="btn sm" type="button" onClick={() => scoreProject(ctx.project, ctx.meta.rev)}>{tr('projects.score_current')}</button> : null}
             <button className="btn ink sm" type="button" onClick={scoreClick}>{tr('projects.score_file')}</button>
-            <input ref={fileRef} type="file" accept=".xer,.json,.xlsx,.xlsm,.xml" style={{ display: 'none' }} onChange={onScoreFile} />
+            <input ref={fileRef} type="file" accept=".xer,.json,.xlsx,.xlsm,.xml,.p6xml" style={{ display: 'none' }} onChange={onScoreFile} />
           </Head>
           <div style={{ padding: '8px 14px 0', display: 'flex', flexDirection: 'column', gap: 8 }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11.5 }}><span className="lbl">{tr('projects.contract_scheme')}</span>
