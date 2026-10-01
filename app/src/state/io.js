@@ -1,6 +1,6 @@
 // Import (.sm / .xer / P6 and MS Project XML / Spider / Excel) and every export of the open schedule. Mixed into App (T-08-01).
 import { decodeXERBytes, writeBackXER, writeXER, xerToProject } from '../io/xer.js';
-import { exportVersionXER, exportVersionP6XML, roundTripCheck } from '../io/xerExport.js';
+import { exportVersionXER, exportVersionP6XML, exportVersionMSP, roundTripCheck } from '../io/xerExport.js';
 import * as fflate from 'fflate';
 import { importWithTemplates } from '../io/xlsxTemplates.js';
 import { activeProvider, providerReady } from '../agent/models.js';
@@ -232,7 +232,7 @@ export const ioActions = {
   xerSelect(cid, format) {
     const fmt = format || (this.state.xerDlg && this.state.xerDlg.format) || 'xer';
     this.setState(s => (s.xerDlg ? { xerDlg: { ...s.xerDlg, selected: cid, format: fmt, report: null, check: null } } : null));
-    (fmt === 'xml' ? exportVersionP6XML : exportVersionXER)(this.E, this.projApi, cid)
+    (fmt === 'xml' ? exportVersionP6XML : fmt === 'msp' ? exportVersionMSP : exportVersionXER)(this.E, this.projApi, cid)
       .then(report => this.setState(s => (s.xerDlg && s.xerDlg.selected === cid && s.xerDlg.format === fmt ? { xerDlg: { ...s.xerDlg, report } } : null)))
       .catch(e => { this.setState({ xerDlg: null }); this.toastUndo('Export to P6: ' + e.message); });
   },

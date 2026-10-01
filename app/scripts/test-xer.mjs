@@ -506,7 +506,7 @@ console.log('\n— Export dialog wired to the exporter and validator —');
 {
   const { readFileSync: rf } = await import('node:fs');
   const app = appSource();
-  ok(/exportVersionP6XML : exportVersionXER\)\(this\.E, this\.projApi, cid\)/.test(app) && /<ExportP6Dialog \{\.\.\.this\.state\.xerDlg\} onSelect=\{this\.xerSelect\}/.test(app), 'App runs exportVersionXER for the version picked in the dialog');
+  ok(/exportVersionP6XML : fmt === 'msp' ? exportVersionMSP : exportVersionXER\)\(this\.E, this\.projApi, cid\)/.test(app) && /<ExportP6Dialog \{\.\.\.this\.state\.xerDlg\} onSelect=\{this\.xerSelect\}/.test(app), 'App runs exportVersionXER for the version picked in the dialog');
   ok(/key: 'xer', label: 'Primavera P6 \.xer', onClick: \(\) => this\.openXerDialog\(\)/.test(app) && /if \(!p \|\| !this\.projApi\) \{ this\.onExportXER\(\); return; \}/.test(app), 'Gantt export menu opens the dialog; with no saved project it downloads the open schedule');
   ok(/this\.downloadText\(r\.name, r\.text, r\.name\.endsWith\('\.xml'\) \? 'application\/xml' : 'application\/octet-stream'\)/.test(app) && /if \(!r \|\| !r\.text\) return;/.test(app), 'Continue downloads the checked file; a blocked version has no file to download');
   // the dialog renders a real exportVersionXER report
