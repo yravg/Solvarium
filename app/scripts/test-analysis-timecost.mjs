@@ -82,10 +82,28 @@ console.log('F42 setup inside Projects store versions');
     ok(pc.per[aid].total === 500 && pc.per[aid].fixed === 500, 'normal cost prices the activity as fixed cost');
     S.setSession(pr.id, v2.id);
   }
-  const sb = { projectId: 'Side-1', rev: 'U1', cid: null };
-  M.saveSetup(sb, { ...C.emptyInputs(), crashLimitPct: 12 }, { role: 'Planner', when: '2030-02-01T08:00' });
-  M.markSetupReviewed(sb, 'Contract engineer', '2030-02-02T08:00');
-  ok(C.loadInputs('Side-1', 'U1').reviewed?.by === 'Contract engineer' && C.loadInputs('Side-1', 'U1').entered.by === 'Planner', 'read / save / mark reviewed also work outside the store (sidecar)');
+  // US-CX01: a loose file (no library project) has nothing to key the crash side-table on: saving is refused, never keyed on the file name
+  const sb = { projectId: 'Side-1', legacyId: 'Side-1', rev: 'U1', cid: null, demo: false, library: false };
+  let refused = null; try { M.saveSetup(sb, { ...C.emptyInputs(), crashLimitPct: 12 }, { role: 'Planner' }); } catch (e) { refused = e; }
+  ok(refused && refused.code === 'library_required' && C.loadInputs('Side-1', 'U1') === null, 'setup of a loose file (not in the library) is refused with a library_required error and writes no sidecar');
+  const sidecar = { sidecar: true };
+  M.saveSetup(sb, { ...C.emptyInputs(), crashLimitPct: 12 }, { role: 'Planner', when: '2030-02-01T08:00', ...sidecar });
+  M.markSetupReviewed({ ...sb }, 'Contract engineer', '2030-02-02T08:00');
+  ok(C.loadInputs('Side-1', 'U1')?.reviewed?.by === 'Contract engineer' && C.loadInputs('Side-1', 'U1').entered.by === 'Planner', 'the explicit sidecar escape hatch (and the demo) still read / save / mark reviewed');
+  {
+    // the base keys on the LIBRARY project id; the file name is only the old read-only key
+    const lib = await S.createProject({ project: DEMO.project, cutoff_date: '2031-03-03' }), lc = lib.cutoffs[0].id; S.setSession(lib.id, lc);
+    const bl = M.baseOf({ project: DEMO.project, startDate: DEMO.day0, meta: { name: 'Renamed-Export', rev: 'U1' }, store: { openId: lib.id, openCutoffId: lc } });
+    ok(bl.projectId === lib.id && bl.legacyId === 'Renamed-Export' && bl.library && bl.cid === lc && bl.name === 'Renamed-Export', 'baseOf keys on the library project id (ctx.store), keeps the file name only as legacyId');
+    C.saveInputs('Renamed-Export', 'U1', { ...C.emptyInputs(), crashLimitPct: 33 }, { role: 'Planner', when: '2031-03-03T08:00' });
+    const noRec = { ...bl, cid: null };
+    ok(M.inputsFor(noRec).crashLimitPct === 33, 'setup saved before under the file name (sidecar) is still read: legacy key fallback');
+    M.saveSetup(bl, { ...M.inputsFor(bl), crashLimitPct: 34 }, { role: 'Planner', when: '2031-03-04T08:00' });
+    ok(S.loadRecords(lc, 'setup')[0].crashLimitPct === 34 && M.inputsFor(bl).crashLimitPct === 34, 'the next save lands in the library version record (migrated), which wins over the sidecar');
+    const stale = M.baseOf({ project: DEMO.project, startDate: DEMO.day0, meta: { name: 'Loose', rev: 'U1' }, store: { openId: null, openCutoffId: null } });
+    ok(stale.cid === null && !stale.library && stale.projectId === 'Loose', 'an app store with no open version beats a stale stored session (no cid, keyed by name, not saveable)');
+    S.setSession(pr.id, v2.id);
+  }
   {
     const reg = { milestones: [{ id: 'M060', name: 'Handover', act: 'A1300', contract: '2024-11-29', claims: [{ ev: 'EV-01', awarded: 4 }] }] };
     const fromReg = M.mainMilestone(C.emptyInputs(), reg, 'A1300');
