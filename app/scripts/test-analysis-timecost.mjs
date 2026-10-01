@@ -304,11 +304,19 @@ console.log('F22 network');
   const n = aon(P, cpm);
   ok(n.nodes.length === 30 && n.nodes.every(x => x.lane >= 0) && n.nodes.every(a => n.nodes.every(b => a === b || a.lane !== b.lane || a.x1 <= b.x0 || b.x1 <= a.x0)), 'AON: every activity placed on the time scale, no two bars overlap in a lane');
   // selection survives AON ⇄ AOA: both views read ctx.an.timecost.sel
-  const mkc = (mode) => M.makeAnalysisContext({ tab: 'timecost', subState: { timecost: 'network' }, go: () => {}, project: null, datasetKey: 'construction', an: { timecost: { sel: 'A1260', netMode: mode } }, setAn: () => {} });
-  const h1 = html(M.TC.network, mkc('aon')).replace(/<!-- -->/g, ''), h2 = html(M.TC.network, mkc('aoa')).replace(/<!-- -->/g, '');
+  const mkc = (mode, netStyle) => M.makeAnalysisContext({ tab: 'timecost', subState: { timecost: 'network' }, go: () => {}, project: null, datasetKey: 'construction', an: { timecost: { sel: 'A1260', netMode: mode, netStyle } }, setAn: () => {} });
+  // time-scaled style
+  const h1 = html(M.TC.network, mkc('aon', 'timeline')).replace(/<!-- -->/g, ''), h2 = html(M.TC.network, mkc('aoa', 'timeline')).replace(/<!-- -->/g, '');
   ok(h1.includes('data-testid="tc-aon"') && h2.includes('data-testid="tc-aoa"'), 'AON | AOA toggle switches the view' + (h1.startsWith('THROW') ? h1.slice(0, 300) : ''));
   ok(h1.includes('<b class="mono">A1260</b>') && h2.includes('<b class="mono">A1260</b>') && h2.includes('stroke-width="4"'), 'A1260 stays selected (and highlighted) across AON ⇄ AOA');
   ok(h2.includes('data-dummy="1"') && /stroke-dasharray="4 3"[^>]*data-dummy/.test(h2), 'dummy arrows are dashed');
+  // diagram style (the NetworkAON / NetworkAOA boards) is the default
+  const d1 = html(M.TC.network, mkc('aon')).replace(/<!-- -->/g, ''), d2 = html(M.TC.network, mkc('aoa')).replace(/<!-- -->/g, '');
+  ok(d1.includes('data-testid="tc-aon"') && d1.includes('data-style="diagram"') && d2.includes('data-testid="tc-aoa"') && d2.includes('data-style="diagram"'), 'diagram is the default drawing style and keeps the AON | AOA test ids');
+  ok(d1.includes('data-testid="tc-style-diagram"') && d1.includes('data-testid="tc-style-timeline"'), 'the style toggle offers Diagram and Time-scaled');
+  ok(d1.includes('data-testid="tc-net-card-id">A1260') && d2.includes('data-testid="tc-net-card-id">A1260') && d2.includes('stroke-width="4"'), 'diagram: A1260 stays selected (floating card, thick arrow) across AON ⇄ AOA');
+  ok(/stroke-dasharray="6 5"[^>]*data-dummy/.test(d2) && d2.includes('>dummy<'), 'diagram: dummies are dashed 6 5 and labelled');
+  ok(/wd 0/.test(d1) && !/data-testid="tc-net-sel"[^>]*>\s*<span class="lbl">/.test(d1), 'diagram: wd axis, and the floating card replaces the Selected strip');
 }
 
 // ------------------------------------------------------------------ F23

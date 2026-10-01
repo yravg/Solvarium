@@ -510,6 +510,61 @@ async function openDemo(pg, code) {
   await pg.click('button:text-is("Just open")');
   await pg.waitForSelector('[data-testid="version-picker"]');
 }
+// Network, Diagram style (NetworkAON / NetworkAOA boards): fixed 128×50 cards on a wd axis, numbered event circles, floating card.
+SECTIONS.networkdiagram = async function (pg, ok) {
+  await openDemo(pg, 'DEMO-RIV');
+  const before = { store: await storeSnap(pg), gantt: await ganttSnap(pg) };
+  await sub(pg, 'Time–Cost', 'network');
+  await pg.waitForSelector('[data-testid="tc-aon"] [data-node]');
+  const svg = pg.locator('[data-testid="tc-aon"]');
+  ok(await svg.getAttribute('data-style') === 'diagram' && await pg.locator('[data-testid="tc-style-diagram"][aria-pressed="true"]').count() === 1, 'Diagram is the default style, the toggle shows it pressed');
+  const cards = await svg.locator('[data-node]').evaluateAll(gs => gs.map(g => { const r = g.querySelector('rect'), t = [...g.querySelectorAll('text')].map(x => x.textContent); return { id: g.getAttribute('data-node'), x: +r.getAttribute('x'), y: +r.getAttribute('y'), w: +r.getAttribute('width'), h: +r.getAttribute('height'), stroke: r.getAttribute('stroke'), l1: t[0], l2: t[1] }; }));
+  ok(cards.length >= 20 && cards.every(c => c.w === 128 && c.h === 50), 'every activity is a 128 × 50 card (' + cards.length + ')');
+  ok(cards.every(c => /^\S+ · \d+ wd · TF -?\d+$/.test(c.l1) && c.l2 && c.l2.length <= 17), 'card line 1 reads "ID · dur wd · TF n", line 2 the name (≤ 17 characters): ' + cards[0].l1 + ' / ' + cards[0].l2);
+  const overlap = cards.some((a, i) => cards.some((b, j) => j > i && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h));
+  ok(!overlap, 'no two cards overlap');
+  ok(cards.some(c => c.stroke === '#D9482B') && cards.some(c => c.stroke === '#B3A88C'), 'critical cards have a red outline, the others a grey one');
+  const axis = (await svg.locator('[data-testid="tc-date-axis"] text').allTextContents());
+  ok(axis.length > 3 && axis.every(t => /^wd \d+$/.test(t)), 'the axis counts working days: ' + axis.slice(0, 4).join(', '));
+  ok(await pg.locator('[data-testid="tc-net-note"]').innerText().then(t => /Boxes sit on the date axis/.test(t) && /Red = critical/.test(t)), 'the board note sits under the drawing');
+  ok(await pg.locator('[data-testid="tc-net-sel"]').count() === 0, 'nothing selected: no floating card');
+  // select a card → floating card with the board rows
+  const id = cards.find(c => c.stroke === '#D9482B').id;
+  await svg.locator('[data-node="' + id + '"]').dispatchEvent('click');
+  const card = (await pg.locator('[data-testid="tc-net-sel"]').innerText()).replace(/\s+/g, ' ');
+  ok(new RegExp('^' + id + ' .* (CRITICAL )?START \\d\\d/\\d\\d/\\d{4} FINISH \\d\\d/\\d\\d/\\d{4} TOTAL FLOAT -?\\d+ wd.* CREW .* PREDECESSORS .* SUCCESSORS .*Show in Gantt').test(card), 'floating card of ' + id + ': ' + card.slice(0, 150));
+  ok(await svg.locator('[data-node="' + id + '"] rect').first().getAttribute('stroke-width') === '3', 'the selected card is outlined 3 px');
+  // AOA: circles r=16, "ID · dur" arrows, dashed dummies, same selection, same card
+  await pg.click('[data-testid="tc-mode-aoa"]');
+  await pg.waitForSelector('[data-testid="tc-aoa"]');
+  const aoa = pg.locator('[data-testid="tc-aoa"]');
+  const circles = await aoa.locator('circle').evaluateAll(cs => cs.map(c => c.getAttribute('r')));
+  const labels = await aoa.locator('[data-arrow] text').allTextContents();
+  ok(circles.length > 5 && circles.every(r => r === '16') && labels.length === cards.length && labels.every(t => /^\S+ · \d+$/.test(t)), 'AOA: ' + circles.length + ' event circles (r 16), one "ID · dur" arrow per activity (' + labels.slice(0, 3).join(', ') + ')');
+  ok(await aoa.locator('[data-dummy]').count() > 0 && await aoa.locator('[data-dummy]').evaluateAll(l => l.every(e => e.getAttribute('stroke-dasharray') === '6 5')), 'dummies are dashed 6 5');
+  ok(await aoa.locator('[data-arrow="' + id + '"] line').nth(1).getAttribute('stroke-width') === '4' && /^\S+/.test(await pg.locator('[data-testid="tc-net-sel"]').innerText()) && (await pg.locator('[data-testid="tc-net-sel"]').innerText()).startsWith(id), 'AOA keeps ' + id + ' selected (4 px arrow, same floating card)');
+  ok(/numbered circles are events/i.test(await pg.locator('[data-testid="tc-net-note"]').innerText()) && (await pg.locator('[data-testid="tc-net-note"]').innerText()).includes('(' + id + ')'), 'the AOA note names the selected activity');
+  // zoom scales the whole drawing; Fit fits it
+  const w0 = +(await aoa.getAttribute('width'));
+  await pg.click('[data-testid="tc-zoom-in"]');
+  const w1 = +(await pg.locator('[data-testid="tc-aoa"]').getAttribute('width'));
+  ok(Math.abs(w1 / w0 - 1.25) < 0.02, 'zoom in scales the drawing 1.25× (' + w0 + ' → ' + w1 + ')');
+  await pg.click('[data-testid="tc-zoom-fit"]');
+  const box = await pg.locator('[data-testid="tc-aoa"]').locator('xpath=..').evaluate(e => e.clientWidth);
+  ok(+(await pg.locator('[data-testid="tc-aoa"]').getAttribute('width')) <= box, 'Fit makes the drawing fit the panel width');
+  // Time-scaled keeps working, is remembered after a reload, and the Selected strip comes back
+  await pg.click('[data-testid="tc-style-timeline"]');
+  await pg.click('[data-testid="tc-mode-aon"]');
+  await pg.waitForSelector('[data-testid="tc-aon"]:not([data-style])');
+  ok(await pg.locator('[data-testid="tc-net-sel"]').count() === 1 && await pg.locator('[data-testid="tc-net-card-id"]').count() === 0, 'Time-scaled: the Selected strip replaces the floating card');
+  await pg.reload(); await pg.waitForSelector('.gtop');
+  await sub(pg, 'Time–Cost', 'network');
+  await pg.waitForSelector('[data-testid="tc-aon"]');
+  ok(await pg.locator('[data-testid="tc-style-timeline"][aria-pressed="true"]').count() === 1 && await pg.locator('[data-testid="tc-aon"][data-style="diagram"]').count() === 0, 'the style choice is remembered after a reload');
+  await pg.click('[data-testid="tc-style-diagram"]');
+  await pg.waitForSelector('[data-testid="tc-aon"][data-style="diagram"]');
+  ok(await storeSnap(pg) === before.store && await ganttSnap(pg) === before.gantt, 'the saved version and the Gantt are unchanged by the view');
+};
 SECTIONS.ribbon = async function (pg, ok) {
   await openDemo(pg, 'DEMO-RIV');
   const before = { gantt: await ganttSnap(pg), csv: await scheduleCsv(pg) };
@@ -893,6 +948,7 @@ SECTIONS.network = async function (pg, ok) {
   const before = { store: await storeSnap(pg), gantt: await ganttSnap(pg) };
   await sub(pg, 'Time–Cost', 'network');
   await pg.waitForSelector('[data-testid="tc-aon"] [data-node]');
+  await pg.click('[data-testid="tc-style-timeline"]'); // the checks below are about the time-scaled drawing; SECTIONS.networkdiagram covers the diagram style
   const nodes = await pg.locator('[data-testid="tc-aon"] [data-node]').count();
   const cap = await pg.locator('[data-testid="tc-network"] .ph .cap').first().innerText();
   ok(nodes === store.n && new RegExp(store.n + ' activities · ' + store.links + ' links').test(cap), 'every activity is a box (' + nodes + ') and the arrows match the project logic: ' + cap);

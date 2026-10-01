@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { aon, aoa, loadNetView, saveNetView, svgFile, traceSet, findAct, zoomStep, fitZoom, WINDOW_AT, boxInView, criticalOnly } from '../../../analysis/timecost/network.js';
+import { aon, aoa, diagramAON, diagramAOA, DG, loadNetView, saveNetView, svgFile, traceSet, findAct, zoomStep, fitZoom, WINDOW_AT, boxInView, criticalOnly } from '../../../analysis/timecost/network.js';
 import { projectKey } from '../forensics/useRevisions.js';
 import { download } from '../../../analysis/forensics/xlsx.js';
 import { drivingNet } from '../../../analysis/timecost/crash.js';
@@ -10,6 +10,7 @@ import Playback, { playDay } from './Playback.jsx';
 import { progressAt } from '../../../analysis/timecost/playback.js';
 import { tr } from '../../../i18n/index.js';
 import { loopBlock } from '../../../analysis/quality/integrity.js';
+import { DiagramGraph, NodeCard } from './NetworkDiagram.jsx';
 
 // Time–Cost · Network (F22): time-scaled logic network, activity-on-node by default, AOA toggle.
 // Shows the current crash state; the selection lives in ctx.an.timecost.sel so it survives AON ⇄ AOA and tab switches.
@@ -17,12 +18,15 @@ const RED = '#D9482B', INK = '#14332C', MUTED = '#8A8264';
 
 // T-43-02 · WBS bands are on when the project has WBS codes, unless the planner turned them off
 const wbsOn = (ctx, p) => !!(p && p.activities.some(a => a.wbs)) && !(ctx.an.timecost && ctx.an.timecost.netWbs === false);
+// Drawing style (diagram = the NetworkAON / NetworkAOA boards, timeline = the time-scaled drawing); remembered per project
+const styleOf = (ctx) => (ctx.an.timecost && ctx.an.timecost.netStyle) || 'diagram';
 function useNet(ctx, C, only) {
   const { cur, model } = C;
   const bands = !only && wbsOn(ctx, cur.m.p);
   // T-43-04 · zoom lives in ctx.an.timecost, so it survives AON ⇄ AOA and tab switches; the Crash preview never zooms
   const zoom = only ? 1 : (ctx.an.timecost && ctx.an.timecost.netZoom) || 1;
   const critOnly = !only && !!(ctx.an.timecost && ctx.an.timecost.netCrit);
+  const style = only ? 'timeline' : styleOf(ctx), mode = (ctx.an.timecost && ctx.an.timecost.netMode) || 'aon';
   return useMemo(() => {
     const p = cur.m.p, res = cur.m.res;
     const drv = model.endId ? drivingNet(p, res, model.endId).acts : new Set();
@@ -39,8 +43,9 @@ function useNet(ctx, C, only) {
     const xs = proj.activities.flatMap(a => [res.S[a.id], res.F[a.id]]);
     const t0 = Math.min(p.dataDate | 0, ...xs), t1 = Math.max(...xs, t0 + 1);
     const PX0 = only ? Math.max(4, 470 / (t1 - t0 + 2)) : Math.max(12, Math.min(26, 1400 / (t1 - t0 + 2))), PX = PX0 * zoom;
-    return { proj, res, drv, PX, PX0, t0, t1, on: aon(proj, res, crit, Math.ceil((only ? 38 : 44) / PX), bands), oa: aoa(proj, res, crit), total: p.activities.length };
-  }, [cur, model, only, bands, zoom, critOnly, ctx.cpm, ctx.isDemo]);
+    const dg = style === 'diagram' ? { ...(mode === 'aoa' ? diagramAOA(proj, res, crit) : diagramAON(proj, res, crit)), zoom: (ctx.an.timecost && ctx.an.timecost.netZoom) || 1 } : null;
+    return { proj, res, drv, PX, PX0, t0, t1, dg, on: aon(proj, res, crit, Math.ceil((only ? 38 : 44) / PX), bands), oa: aoa(proj, res, crit), total: p.activities.length };
+  }, [cur, model, only, bands, zoom, critOnly, ctx.cpm, ctx.isDemo, style, mode]);
 }
 
 function Graph({ ctx, net, mode, height, compact, day0, play, trace, view }) {
@@ -136,6 +141,11 @@ function Legend({ mode, bands }) {
       {bands ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><i style={{ width: 14, height: 9, background: '#F4EEE0', border: '1px solid #E6DCC8', display: 'inline-block' }} />{tr('timecost.wbs_band')}</span> : null}
     </div>);
 }
+function StyleSeg({ ctx }) {
+  const style = styleOf(ctx);
+  const set = (m) => { saveNetView(projectKey(ctx), { style: m }); ctx.setAn('timecost', { netStyle: m, netZoom: 1 }); };
+  return <div className="seg" data-testid="tc-net-style" title={tr('timecost.nd_style_title')}>{[['diagram', 'timecost.nd_style_diagram'], ['timeline', 'timecost.nd_style_time']].map(([m, key]) => <button key={m} type="button" className={'pill' + (style === m ? ' on' : '')} aria-pressed={style === m} onClick={() => set(m)} data-testid={'tc-style-' + m}>{tr(key)}</button>)}</div>;
+}
 function ModeSeg({ ctx }) {
   const mode = (ctx.an.timecost && ctx.an.timecost.netMode) || 'aon';
   const set = (m) => { saveNetView(projectKey(ctx), { mode: m }); ctx.setAn('timecost', { netMode: m }); };
@@ -176,7 +186,7 @@ export default function Network({ ctx }) {
   const C = useCrash(ctx);
   const box = useRef(null);
   // remembered view of this project (per viewer); a mode already chosen this session wins
-  useEffect(() => { if (!(ctx.an.timecost && ctx.an.timecost.netMode)) { const v = loadNetView(projectKey(ctx)); if (v.mode !== 'aon') ctx.setAn('timecost', { netMode: v.mode }); } }, [ctx.project]);
+  useEffect(() => { const t = ctx.an.timecost || {}; if (!t.netMode || !t.netStyle) { const v = loadNetView(projectKey(ctx)), patch = {}; if (!t.netMode && v.mode !== 'aon') patch.netMode = v.mode; if (!t.netStyle && v.style !== 'diagram') patch.netStyle = v.style; if (Object.keys(patch).length) ctx.setAn('timecost', patch); } }, [ctx.project]);
   const net = useNet(ctx, C, false);
   const mode = (ctx.an.timecost && ctx.an.timecost.netMode) || 'aon';
   const sel = ctx.an.timecost && ctx.an.timecost.sel;
@@ -193,9 +203,10 @@ export default function Network({ ctx }) {
   const [view, setView] = useState(null), [full, setFull] = useState(false), raf = useRef(0);
   const readView = () => { cancelAnimationFrame(raf.current); raf.current = requestAnimationFrame(() => { const b = box.current; if (b) setView({ l: b.scrollLeft, t: b.scrollTop, w: b.clientWidth, h: b.clientHeight }); }); };
   useEffect(() => { readView(); window.addEventListener('resize', readView); return () => { window.removeEventListener('resize', readView); cancelAnimationFrame(raf.current); }; }, [net.total > 0]);
-  const windowed = !full && view && net.on.nodes.length > WINDOW_AT ? view : null;
+  const windowed = !full && view && net.on.nodes.length > WINDOW_AT ? (diagram ? { l: view.l / zoom, t: view.t / zoom, w: view.w / zoom, h: view.h / zoom } : view) : null;
   const exportAll = (fmt) => { flushSync(() => setFull(true)); exportNet(box.current, fmt, 'network-' + mode); setFull(false); };
   const critOn = !!(ctx.an.timecost && ctx.an.timecost.netCrit);
+  const style = styleOf(ctx), diagram = style === 'diagram' && !!net.dg;
   // bring the picked activity into view (node in AON, arrow in AOA)
   const reveal = (id) => requestAnimationFrame(() => { const el = box.current && box.current.querySelector('[data-node="' + id + '"],[data-arrow="' + id + '"]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', inline: 'center' }); });
   const search = () => { const hit = findAct(net.proj.activities, q); setMiss(!hit); if (hit) { ctx.setAn('timecost', { sel: hit.id }); if (ctx.select) ctx.select(hit.id); reveal(hit.id); } };
@@ -210,25 +221,26 @@ export default function Network({ ctx }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '10px 14px 12px', height: '100%', minHeight: 0, boxSizing: 'border-box' }} data-testid="tc-network">
       {loop ? <div className="panel" style={{ padding: '8px 14px', background: '#FBE3DA', borderColor: RED, color: '#B23A20', flex: 'none', fontSize: 11.5 }} data-testid="tc-net-loop">{tr('timecost.net_loop', { loop: [...loop.ids, loop.ids[0]].map(id => id + ' ' + (nameOf.get(id) || '')).join(' → ') })}</div> : null}
-      <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden', flex: '1 1 auto' }}>
-        <div className="ph"><span className="lbl">{tr('timecost.logic_network')}</span><span className="cap">{tr('timecost.time_scaled_activities', { length: net.proj.activities.length, v1: mode === 'aoa' ? tr('timecost.events_dummies', { length: net.oa.events.length, length_: net.oa.dummies.length }) : on(net) + ' links', v2: crashed ? tr('timecost.current_crash_state_crashed', { crashed }) : '' })}</span><div style={{ flexGrow: 1 }} />
-          {net.proj.activities.some(x => x.wbs) ? <button className={'btn sm' + (wbsOn(ctx, net.proj) ? ' ink' : ' ghost')} type="button" aria-pressed={wbsOn(ctx, net.proj)} onClick={() => ctx.setAn('timecost', { netWbs: !wbsOn(ctx, net.proj) })} data-testid="tc-net-wbs">{tr('timecost.wbs_bands')}</button> : null}
+      <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden', flex: '1 1 auto', position: 'relative' }}>
+        <div className="ph"><span className="lbl">{tr('timecost.logic_network')}</span>{diagram ? <><span className="cap" data-testid="tc-net-caption" style={{ minWidth: 0, flex: '0 1 auto', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={tr('timecost.nd_caption', { name: ctx.meta.name, rev: ctx.meta.rev })}>{tr('timecost.nd_caption', { name: ctx.meta.name, rev: ctx.meta.rev })}</span><span className="cap mono" data-testid="tc-net-counts" style={{ flex: 'none', whiteSpace: 'nowrap' }}>{mode === 'aoa' ? tr('timecost.nd_counts_aoa', { n: net.proj.activities.length, events: net.oa.events.length, dummies: net.oa.dummies.length }) : tr('timecost.nd_counts_aon', { n: net.proj.activities.length, links: on(net) })}{crashed ? ' · ' + tr('timecost.current_crash_state_crashed', { crashed }) : ''}</span></> : <span className="cap">{tr('timecost.time_scaled_activities', { length: net.proj.activities.length, v1: mode === 'aoa' ? tr('timecost.events_dummies', { length: net.oa.events.length, length_: net.oa.dummies.length }) : on(net) + ' links', v2: crashed ? tr('timecost.current_crash_state_crashed', { crashed }) : '' })}</span>}<div style={{ flexGrow: 1 }} />
+          {!diagram && net.proj.activities.some(x => x.wbs) ? <button className={'btn sm' + (wbsOn(ctx, net.proj) ? ' ink' : ' ghost')} type="button" aria-pressed={wbsOn(ctx, net.proj)} onClick={() => ctx.setAn('timecost', { netWbs: !wbsOn(ctx, net.proj) })} data-testid="tc-net-wbs">{tr('timecost.wbs_bands')}</button> : null}
           <input className="btn ghost sm" style={{ width: 130, borderColor: miss ? RED : undefined }} value={q} placeholder={tr('timecost.net_search')} aria-label={tr('timecost.net_search')} title={miss ? tr('timecost.net_search_none', { q }) : undefined} onChange={e => { setQ(e.target.value); setMiss(false); }} onKeyDown={e => { if (e.key === 'Enter') search(); }} data-testid="tc-net-search" />
           <div className="seg" data-testid="tc-net-zoom">
             <button type="button" className="pill" title={tr('timecost.zoom_out')} aria-label={tr('timecost.zoom_out')} onClick={() => setZoom(zoomStep(zoom, -1))} data-testid="tc-zoom-out">−</button>
             <span className="mono" style={{ fontSize: 10.5, padding: '0 6px', alignSelf: 'center' }} data-testid="tc-zoom-level">{Math.round(zoom * 100)}%</span>
             <button type="button" className="pill" title={tr('timecost.zoom_in')} aria-label={tr('timecost.zoom_in')} onClick={() => setZoom(zoomStep(zoom, 1))} data-testid="tc-zoom-in">+</button>
-            <button type="button" className="pill" title={tr('timecost.zoom_fit_title')} onClick={() => box.current && setZoom(fitZoom(box.current.clientWidth, net.t1 - net.t0 + 2, net.PX0))} data-testid="tc-zoom-fit">{tr('timecost.zoom_fit')}</button>
+            <button type="button" className="pill" title={tr('timecost.zoom_fit_title')} onClick={() => box.current && setZoom(diagram ? Math.min(4, Math.max(0.25, Math.floor((box.current.clientWidth - 16) / net.dg.W * 100) / 100)) : fitZoom(box.current.clientWidth, net.t1 - net.t0 + 2, net.PX0))} data-testid="tc-zoom-fit">{tr('timecost.zoom_fit')}</button>
           </div>
           <button className={'btn sm' + (traceOn ? ' ink' : ' ghost')} type="button" disabled={!a} aria-pressed={traceOn} title={tr('timecost.trace_title')} onClick={() => ctx.setAn('timecost', { netTrace: !traceOn })} data-testid="tc-net-trace">{tr('timecost.trace')}</button>
           <button className={'btn sm' + (critOn ? ' ink' : ' ghost')} type="button" aria-pressed={critOn} title={tr('timecost.critical_only_title')} onClick={() => ctx.setAn('timecost', { netCrit: !critOn })} data-testid="tc-net-crit">{tr('timecost.critical_only')}</button>
-          <ModeSeg ctx={ctx} />
+          <StyleSeg ctx={ctx} /><ModeSeg ctx={ctx} />
           <button className="btn ghost sm" type="button" title={tr('timecost.export_svg_title')} onClick={() => exportAll('svg')} data-testid="tc-net-svg">{tr('timecost.export_svg')}</button>
           <button className="btn ghost sm" type="button" title={tr('timecost.export_png_title')} onClick={() => exportAll('png')} data-testid="tc-net-png">{tr('timecost.export_png')}</button></div>
-        <div ref={box} onScroll={readView} style={{ overflow: 'auto', flex: '1 1 auto', minHeight: 0, padding: '6px 8px 0' }}><Graph ctx={ctx} net={net} mode={mode} day0={C.mo.day0} play={playDay(ctx, net)} trace={trace} view={windowed} /></div>
-        <Legend mode={mode} bands={mode === 'aon' && net.on.bands.length > 0} />
+        <div ref={box} onScroll={readView} style={{ overflow: 'auto', flex: '1 1 auto', minHeight: 0, padding: '6px 8px 0' }}>{diagram ? <DiagramGraph dg={net.dg} mode={mode} day0={C.mo.day0} res={net.res} play={playDay(ctx, net)} trace={trace} view={windowed} sel={sel} dd={net.proj.dataDate | 0} pick={(id) => { ctx.setAn('timecost', { sel: id }); if (ctx.select) ctx.select(id); }} /> : <Graph ctx={ctx} net={net} mode={mode} day0={C.mo.day0} play={playDay(ctx, net)} trace={trace} view={windowed} />}</div>
+        {diagram ? <div className="mono" style={{ padding: '0 14px 10px', fontSize: 10.5, color: MUTED }} data-testid="tc-net-note">{tr(mode === 'aoa' ? 'timecost.nd_note_aoa' : 'timecost.nd_note_aon', { sel: sel ? ' (' + sel + ')' : '' })}</div> : <Legend mode={mode} bands={mode === 'aon' && net.on.bands.length > 0} />}
+        {diagram && a ? <NodeCard ctx={ctx} a={a} res={res} drv={net.drv} day0={C.mo.day0} resName={resName} succs={succs} onClose={() => { ctx.setAn('timecost', { sel: null }); if (ctx.select) ctx.select(null); }} /> : null}
       </div>
-      <div className="panel" style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '8px 14px', flex: 'none', fontSize: 11.5, flexWrap: 'wrap' }} data-testid="tc-net-sel">
+      {diagram ? null : <div className="panel" style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '8px 14px', flex: 'none', fontSize: 11.5, flexWrap: 'wrap' }} data-testid="tc-net-sel">
         <span className="lbl">{tr('timecost.selected')}</span>
         {a ? <>
           <b className="mono">{a.id}</b><span>{a.name}</span>
@@ -241,7 +253,7 @@ export default function Network({ ctx }) {
           {ctx.refAgent ? <button className="btn ghost sm" type="button" title={tr('timecost.ask_agent_title', { id: a.id })} onClick={() => ctx.refAgent([a.id])} data-testid="tc-net-agent">{tr('timecost.ask_agent')}</button> : null}
           <button className="btn ghost sm" type="button" onClick={() => { ctx.setAn('timecost', { sel: null }); if (ctx.select) ctx.select(null); }}>{tr('timecost.clear')}</button>
         </> : <span className="cap">{tr('timecost.click_an_activity_on_the_network_to')}</span>}
-      </div>
+      </div>}
       <Playback ctx={ctx} C={C} net={net} />
     </div>);
 }
