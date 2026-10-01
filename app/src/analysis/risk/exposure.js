@@ -62,7 +62,8 @@ export const ldDraftLines = drafts => (drafts && drafts.length ? ['LD rates left
 // placeholder warning while the LD rate or cap is not set in Project setup. money = { ldRate, ldCap };
 // meta = { project, rev, seed, iterations, ldDate, ldRef (contract reference of the LD rate), fmt(t) → finish label }.
 export function exposureExport(res, ldDay, capDays, money, meta) {
-  const days = ldDays(res, 0, ldDay);
+  const k = (meta && meta.k) || 0; // tracked index of the whole-works milestone (US-LD01), 0 = the first tracked finish
+  const days = ldDays(res, k, ldDay);
   if (!days) return null;
   const S = ldSummary(days, capDays), m = money || {};
   const placeholder = m.ldRate == null || m.ldCap == null || (m.confirmed && !(m.confirmed.ldRate && m.confirmed.ldCap)); // confirmed: from the Rates table (T-51-10)
@@ -84,7 +85,7 @@ export function exposureExport(res, ldDay, capDays, money, meta) {
   const csv = [
     ...(placeholder ? ['# ' + warn] : []), '# ' + head, '# LD rate basis: ' + (meta.ldRef || 'no contract reference set in Project setup'), ...ldDraftLines(meta.ldDrafts).map(l => '# ' + l),
     'iteration,finish,LD-days,exposure',
-    ...days.map((d, i) => `${i + 1},${meta.fmt ? meta.fmt(res.finish[0][i]) : res.finish[0][i]},${d},${money$(d)}`),
+    ...days.map((d, i) => `${i + 1},${meta.fmt ? meta.fmt(res.finish[k][i]) : res.finish[k][i]},${d},${money$(d)}`),
   ].join('\n');
   return { md, csv, placeholder, summary: S };
 }

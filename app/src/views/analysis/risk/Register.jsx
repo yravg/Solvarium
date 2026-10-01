@@ -52,15 +52,15 @@ export function RegisterPanel({ ctx, st, edit, onEdit, style }) {
   };
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden', ...style }} data-testid="risk-register">
-      <div className="hd"><span className="lbl">{tr('risk.risk_register')}</span><span className="cap">{tr('risk.accepted_proposed_pre_post_mitigation', { length: acc.length, length_: props.length })}</span>
+      <div className="hd" style={{ flexShrink: 0 }}><span className="lbl">{tr('risk.risk_register')}</span><span className="cap">{tr('risk.accepted_proposed_pre_post_mitigation', { length: acc.length, length_: props.length })}</span>
         {cell ? <button type="button" className="tag sm" style={{ cursor: 'pointer' }} onClick={() => ctx.setAn('risk', { cell: null })}>{tr('risk.cell', { cell })}</button> : null}
         <div style={{ flexGrow: 1 }} />
         {edit ? <label className="btn cream ghost sm" style={{ cursor: 'pointer' }}>{tr('risk.import')}<input type="file" accept=".csv,.xlsx,text/csv" data-testid="risk-import" onChange={importCsv} style={{ display: 'none' }} /></label> : null}
         <button className="btn cream ghost sm" type="button" onClick={() => download('risk-register.xlsx', registerToXlsx(st.register), XLSX_MIME)}>{tr('risk.excel')}</button>
         <button className="btn cream ghost sm" type="button" onClick={() => download('risk-register.csv', registerToCsv(st.register))}>{tr('risk.csv')}</button>
         <button className="btn cream sm" type="button" onClick={() => (onEdit ? onEdit('new') : ctx.go('risk', 'register'))}>{tr('risk.risk')}</button></div>
-      <div className="th" style={RG}><span className="lbl">ID</span><span className="lbl">{tr('risk.risk_event')}</span><span className="lbl">{tr('risk.rr_category')}</span><span className="lbl">{tr('risk.mapped')}</span><span className="lbl">{tr('risk.prob')}</span><span className="lbl">O/ML/P wd</span><span className="lbl">{tr('risk.cost')}</span><span className="lbl">{tr('risk.owner')}</span><span className="lbl">{tr('risk.due')}</span><span className="lbl">{tr('risk.mitigation')}</span><span className="lbl">{tr('risk.score')}</span></div>
-      <div style={{ overflow: 'auto', minHeight: 0 }}>
+      <div className="th" style={{ ...RG, flexShrink: 0 }}><span className="lbl">ID</span><span className="lbl">{tr('risk.risk_event')}</span><span className="lbl">{tr('risk.rr_category')}</span><span className="lbl">{tr('risk.mapped')}</span><span className="lbl">{tr('risk.prob')}</span><span className="lbl">O/ML/P wd</span><span className="lbl">{tr('risk.cost')}</span><span className="lbl">{tr('risk.owner')}</span><span className="lbl">{tr('risk.due')}</span><span className="lbl">{tr('risk.mitigation')}</span><span className="lbl">{tr('risk.score')}</span></div>
+      <div style={{ overflow: 'auto', flex: '1 1 0', minHeight: 112 }}>
         {rows.map(r => {
           const s0 = score(r), s1 = score(r, true), od = isOverdue(r, asOf);
           return <div key={r.id} className={'tr' + (onEdit ? ' click' : '')} data-testid={'risk-row-' + r.id} title={[r.source && tr('risk.rr_source') + ': ' + r.source, r.description].filter(Boolean).join(' · ') || undefined} style={{ ...RG, height: 22, ...(ctx.an.risk && ctx.an.risk.focus === r.id ? { background: '#F3EAD8' } : {}) }} onClick={onEdit ? () => onEdit(r.id) : undefined}>
@@ -74,8 +74,8 @@ export function RegisterPanel({ ctx, st, edit, onEdit, style }) {
         })}
         {!rows.length ? <div className="cap" style={{ padding: '8px 14px' }}>{cell ? tr('risk.no_accepted_risk_in_this_cell') : tr('risk.no_accepted_risks_yet_add_one_or_accept')}</div> : null}
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 14px 5px 14px' }}><span className="lbl" style={{ color: '#9A6E12' }}>{tr('risk.proposed_from_schedule_analysis')}</span><span className="cap">{tr('risk.not_in_the_register_or_the_simulation')}</span></div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '0px 14px 10px 14px' }} data-testid="risk-proposed">
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 14px 5px 14px', flexShrink: 0 }}><span className="lbl" style={{ color: '#9A6E12' }}>{tr('risk.proposed_from_schedule_analysis')}</span><span className="cap">{tr('risk.not_in_the_register_or_the_simulation')}</span></div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '0px 14px 10px 14px', overflow: 'auto', flex: '0 1 auto', maxHeight: 230, minHeight: 36 }} data-testid="risk-proposed">
         {props.map(p => <div key={p.id + p.text} style={{ display: 'grid', gridTemplateColumns: '44px 150px minmax(0, 1fr) 110px auto', gap: 8, alignItems: 'center', height: 28, padding: '0px 6px 0px 10px', border: '1px dashed #D9B868', borderRadius: 7, background: '#FDF7E8', fontSize: 11 }}>
           <b className="mono" style={{ color: '#9A6E12' }}>{p.id}</b><span className="tag sm">{p.kind}</span><span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={p.text}>{p.text}</span><span className="mono" style={{ color: '#5C6B60' }}>{shown(p)}</span>
           <div style={{ display: 'flex', gap: 4 }}><button className="btn primary sm" type="button" style={{ height: 22, boxShadow: 'none' }} onClick={() => decide(p, true)}>{tr('risk.accept')}</button>{onEdit ? <button className="btn cream sm" type="button" style={{ height: 22 }} onClick={() => onEdit({ proposal: p })}>{tr('risk.edit_then_accept')}</button> : null}<button className="btn cream ghost sm" type="button" style={{ height: 22 }} onClick={() => decide(p, false)}>{tr('risk.reject')}</button></div></div>)}
@@ -126,7 +126,7 @@ function Editor({ ctx, st, id, onClose }) {
   const [r, setR] = useState(orig ? { ...orig } : prop ? { ...acceptProposal(st.register, prop).pop(), actsShown: prop.actsShown } : { ...BLANK, id: next });
   const ids = ctx.project ? new Set(ctx.project.activities.map(a => a.id)) : null;
   const err = validateRisk(r, ids);
-  const f = (k, num) => ({ value: Array.isArray(r[k]) ? r[k].join(' ') : r[k] ?? '', onChange: e => setR({ ...r, [k]: k === 'acts' ? e.target.value.split(/[\s,]+/).filter(Boolean) : num ? (e.target.value === '' ? null : +e.target.value) : e.target.value, ...(k === 'acts' ? { actsShown: undefined } : {}) }) });
+  const f = (k, num) => ({ value: Array.isArray(r[k]) ? r[k].join(' ') : (typeof r[k] === 'number' && !Number.isFinite(r[k])) || r[k] == null ? '' : r[k], onChange: e => setR({ ...r, [k]: k === 'acts' ? e.target.value.split(/[\s,]+/).filter(Boolean) : num ? (e.target.value === '' || !Number.isFinite(+e.target.value) ? null : +e.target.value) : e.target.value, ...(k === 'acts' ? { actsShown: undefined } : {}) }) });
   const save = () => {
     if (err) return;
     const register = orig ? st.register.map(x => (x.id === id ? r : x)) : [...st.register, r];
