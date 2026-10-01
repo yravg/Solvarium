@@ -1,8 +1,9 @@
 // F38 narrative records in the Projects store (store.saveRecord / loadRecords, one row per version).
 // Record kind 'narrative', id 'current', not carried into a new version: a narrative belongs to the update it describes.
 //
-// citation  { module, rev, ranAt, label }               label = the chip text as printed; module = the source ('DCMA', 'Risk', 'Slip attribution' …),
-//                                                       rev = the revision it read, ranAt = ISO time of the run | null
+// citation  { module, rev, ranAt, label, status }       label = the chip text as printed; module = the source ('DCMA', 'Risk', 'Slip attribution' …),
+//                                                       rev = the revision it read, ranAt = ISO time of the run | null,
+//                                                       status = the module's state when drafted: 'run' | 'stale' | 'not run' (US-AI01)
 // finding   { id, section, text, citation, activityIds } id 'f1', 'f2' … in reading order; activityIds found in the text
 // narrative { id: 'current', schema: 'narrative.v1', cid, rev, title, status: 'draft' | 'reviewed' | 'issued' | 'discarded',
 //             sections: [label], findings: [finding], createdAt, reviewedAt, reviewedBy, issuedAt, issuedBy }
@@ -12,9 +13,9 @@ export const STATUSES = ['draft', 'reviewed', 'issued', 'discarded'];
 export const LOCKED = 'This narrative is issued and locked';
 
 // "DCMA · rev 07" → { module: 'DCMA', rev: 'rev 07' }; the last part is the revision, the first the module.
-export function citation(cite, ranAt = null) {
+export function citation(cite, ranAt = null, status = null) {
   const parts = String(cite || '').split(' · ');
-  return { module: parts[0] || '', rev: parts.length > 1 ? parts[parts.length - 1] : '', ranAt, label: String(cite || '') };
+  return { module: parts[0] || '', rev: parts.length > 1 ? parts[parts.length - 1] : '', ranAt, label: String(cite || ''), status: status || (/ not run$/.test(String(cite || '')) ? 'not run' : 'run') };
 }
 
 const ACT_ID = /\b[A-Z]{1,4}\d{1,6}\b/g;
@@ -23,7 +24,7 @@ const ACT_ID = /\b[A-Z]{1,4}\d{1,6}\b/g;
 export function narrativeRecord(nar, { cid, rev, now = new Date().toISOString(), ranAt = {} } = {}) {
   const findings = [];
   for (const s of nar.sections) for (const l of s.lines) {
-    const c = citation(l.cite);
+    const c = citation(l.cite, null, l.status);
     findings.push({ id: 'f' + (findings.length + 1), section: s.label, text: l.text, citation: { ...c, ranAt: ranAt[c.module] ?? null }, activityIds: [...new Set(l.text.match(ACT_ID) || [])] });
   }
   return { id: 'current', schema: NARRATIVE_SCHEMA, cid, rev, title: nar.title, status: 'draft', sections: nar.sections.map(s => s.label), findings, createdAt: now, reviewedAt: null, reviewedBy: null, issuedAt: null, issuedBy: null };
@@ -32,7 +33,7 @@ export function narrativeRecord(nar, { cid, rev, now = new Date().toISOString(),
 // Record → narrative() shape for the screens and the HTML export.
 export const toNarrative = (rec) => ({
   title: rec.title,
-  sections: rec.sections.map(label => ({ label, lines: rec.findings.filter(f => f.section === label).map(f => ({ text: f.text, cite: f.citation.label || f.citation.module + ' · ' + f.citation.rev })) })),
+  sections: rec.sections.map(label => ({ label, lines: rec.findings.filter(f => f.section === label).map(f => ({ text: f.text, cite: f.citation.label || f.citation.module + ' · ' + f.citation.rev, status: f.citation.status })) })),
 });
 
 // → error text, or null when the record is well formed.
@@ -82,7 +83,9 @@ export function narrativeBanners(rec, { ranAt = {}, live = null } = {}) {
   if (rec.status === 'discarded') return [];
   const since = rec.reviewedAt || rec.issuedAt || '';
   const sources = Object.entries(ranAt).filter(([, at]) => at && at > since).map(([m]) => m);
-  if (live && JSON.stringify(toNarrative(rec).sections) !== JSON.stringify(live.sections.map(s => ({ label: s.label, lines: s.lines.map(l => ({ text: l.text, cite: l.cite })) })))) sources.push('schedule');
+  // the text and citations are compared, not the status: a module going stale is its own banner (ranAt)
+  const plain = (secs) => JSON.stringify(secs.map(s => ({ label: s.label, lines: s.lines.map(l => ({ text: l.text, cite: l.cite })) })));
+  if (live && plain(toNarrative(rec).sections) !== plain(live.sections)) sources.push('schedule');
   const out = rec.status === 'issued' ? [{ kind: 'issued', at: rec.issuedAt, by: rec.issuedBy }] : [];
   if (sources.length) out.push({ kind: 'stale', sources });
   return out;
