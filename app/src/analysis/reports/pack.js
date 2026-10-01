@@ -250,7 +250,7 @@ function withCollected(sections, collected, liveSim) {
 function exposureLine(project, sim, rev) {
   const ex = exposureShare(sim);
   const top = project.activities.map(a => [a.id, ex.of(a.id)]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
-  return top.length ? [{ text: `${top.map(([id, v]) => `${id} carries ${Math.round(v * 100)}%`).join(', ')} of the exposure.`, cite: 'Exposure · ' + ex.basis + ' · ' + rev }] : [];
+  return top.length ? [line(`${top.map(([id, v]) => `${id} carries ${Math.round(v * 100)}%`).join(', ')} of the exposure.`, 'Exposure · ' + ex.basis + ' · ' + rev)] : [];
 }
 
 // One activity's trace: what quality, delay and risk say about it.

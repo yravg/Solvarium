@@ -1,7 +1,8 @@
 import React from 'react';
 import { stamped } from '../../../analysis/parity/stamp.js';
 import { expandTemplate } from '../../../analysis/risk/uncertainty.js';
-import { simulate, branchProblems, runBlock } from '../../../analysis/risk/mc.js';
+import { branchProblems, runBlock } from '../../../analysis/risk/mc.js';
+import { startSimulation, defaultWorkers } from '../../../analysis/risk/mcPool.js';
 import { fnv1a } from '../../../analysis/risk/fingerprint.js';
 import { scenarioStoreKey, listScenarios, writeScenarios, uniqueName } from '../../../analysis/risk/scenarios.js';
 import { DEMO_REGISTER, DEMO_ACT_MAP, DEMO_RUN } from '../../../analysis/risk/demo.js';
@@ -115,7 +116,7 @@ export function riskState(ctx) {
   const demo = ctx.isDemo;
   const rs = regStore(ctx), ms = r.groups && r.branches ? null : modelStore(ctx);
   return {
-    iterations: r.iterations || 5000, seed: r.seed ?? 42, mode: r.mode || 'pre', unit: r.unit || 'h:mm', rc: !!r.rc,
+    iterations: r.iterations || DEFAULT_ITERATIONS, seed: r.seed ?? 42, mode: r.mode || 'pre', unit: r.unit || 'h:mm', rc: !!r.rc,
     inputs: (r.inputs && (!r.inputsKey || r.inputsKey === inputsKey(ctx)) ? r.inputs : null) || savedInputs(ctx) || (demo && ctx.project ? templateInputs(ctx.project) : {}),
     register: rs ? rs.list() : r.register || (demo ? DEMO_REGISTER.map(x => ({ ...x, actsShown: x.acts, acts: x.acts.map(a => DEMO_ACT_MAP[a] || a), cost: x.cost ?? 1.5, mitigationCost: x.postProb < x.prob ? 0.4 : 0 })) : []),
     proposed: r.proposed || null,
@@ -151,8 +152,26 @@ export function buildCfg(st, mode) {
   return { inputs: st.inputs, events, groups: st.groups, branches: st.branches, weather: st.weather && st.weather.monthly ? st.weather : null, cost: st.cost, mode };
 }
 
-// ---------------------------------------------------------------- running (worker)
-let worker = null;
+// ---------------------------------------------------------------- iterations (US-MC01)
+// Default 10,000, settable from 100 to 100,000. Below LOW_ITERATIONS the P-values and tornado ranks still move between
+// runs, so the run bar says so; a schedule big enough to make a run slow gets an estimate beside it.
+export const DEFAULT_ITERATIONS = 10000, MIN_ITERATIONS = 100, MAX_ITERATIONS = 100000, LOW_ITERATIONS = 10000;
+export const clampIterations = v => Math.max(MIN_ITERATIONS, Math.min(MAX_ITERATIONS, Math.round(+v) || 0));
+// Seconds a run takes, measured at about 0.45 µs per activity per iteration per core (typed CPM kernel + hour pass,
+// 5,000 activities: 2.1 ms per iteration on one core), spread over the workers; the page itself counts as one core.
+export const RUN_US_PER_ACT_ITER = 0.45;
+export const workersAvailable = () => (typeof Worker === 'undefined' ? 1 : defaultWorkers());
+export const estimateSeconds = (acts, iterations, workers = workersAvailable()) => (acts * iterations * RUN_US_PER_ACT_ITER * 1e-6) / Math.max(1, workers);
+export const SLOW_RUN_SECONDS = 30;
+// → { low, slow, secondsNow, seconds10k }: low = fewer than LOW_ITERATIONS; slow = this run is estimated past SLOW_RUN_SECONDS;
+// seconds10k = what the default count would take (shown with the low warning when that is itself slow).
+export function iterationAdvice(acts, iterations, workers = workersAvailable()) {
+  const secondsNow = estimateSeconds(acts, iterations, workers), seconds10k = estimateSeconds(acts, LOW_ITERATIONS, workers);
+  return { low: iterations < LOW_ITERATIONS, slow: secondsNow >= SLOW_RUN_SECONDS, secondsNow, seconds10k };
+}
+
+// ---------------------------------------------------------------- running (worker pool, or the page in slices)
+let worker = null; // the running simulation handle (mcPool.js startSimulation): { cancel(), abort() }
 function portable(p) {
   return { name: p.name, activities: p.activities, calendars: p.calendars, defaultCal: p.defaultCal, horizon: p.horizon, dataDate: p.dataDate, resources: p.resources || [], dayCost: p.dayCost };
 }
@@ -210,26 +229,35 @@ export function startRun(ctx, mode) {
     // keep the run's confidence and criticality records on the open Projects-store version
     if (stamp.cid && result.ok) try { resultsStore(records(), stamp.cid).save(result, stamp, { dataDate: ctx.project.dataDate ?? null }); } catch { /* read-only version: session only */ }
   };
-  if (worker) worker.terminate();
+  if (worker) worker.abort();
   runFor = { cid: stamp.cid, sched: stamp.sched };
-  // the single-file build has no worker file to load (file:// page, origin null): run on the page instead
-  try { worker = typeof Worker === 'undefined' ? null : new Worker(new URL('../../../analysis/risk/mc.worker.js', import.meta.url), { type: 'module' }); } catch { worker = null; }
-  if (!worker) { runFor = null; finish(simulate(portable(ctx.project), cfg, opts)); return; }
   ctx.setAn('risk', { ...keep, running: { done: 0, total: st.iterations, mode } });
-  worker.onmessage = (e) => {
-    const m = e.data;
-    // another project or version opened while running: stop, never write this run into the new one
-    if (projectChanged(runFor, { cid: openCid(ctx), sched: runFor && runFor.sched })) { cancelRun(ctx, tr('risk.run_cancelled_project_changed')); return; }
-    if (m.type === 'progress') ctx.setAn('risk', { running: { done: m.done, total: m.total, mode } });
-    else { worker.terminate(); worker = null; runFor = null; if (m.type === 'done') finish(m.result); else { ctx.setAn('risk', { running: null }); ctx.toast(tr('risk.simulation_failed', { error: m.error })); } }
-  };
-  worker.postMessage({ project: portable(ctx.project), cfg, opts });
+  // a pool of Web Workers (one per core, at most 8) merges its blocks in order, so the result does not depend on the
+  // worker count; the single-file build has no worker file (file:// page), so the run goes on the page in slices
+  const handle = startSimulation({ project: portable(ctx.project), cfg, opts }, {
+    onProgress: (done, total) => {
+      // another project or version opened while running: stop, never write this run into the new one
+      if (projectChanged(runFor, { cid: openCid(ctx), sched: runFor && runFor.sched })) { cancelRun(ctx, tr('risk.run_cancelled_project_changed')); return; }
+      ctx.setAn('risk', { running: { done, total, mode } });
+    },
+    onDone: (result) => {
+      if (worker !== handle) return;
+      worker = null;
+      const moved = projectChanged(runFor, { cid: openCid(ctx), sched: runFor && runFor.sched });
+      runFor = null;
+      if (moved) { ctx.setAn('risk', { running: null }); ctx.toast(tr('risk.run_cancelled_project_changed')); return; }
+      if (result.ok === false) { ctx.setAn('risk', { running: null }); if (!result.cancelled) ctx.toast(tr('risk.simulation_failed', { error: result.error })); return; }
+      finish(result);
+    },
+    onError: (error) => { if (worker !== handle) return; worker = null; runFor = null; ctx.setAn('risk', { running: null }); ctx.toast(tr('risk.simulation_failed', { error })); },
+  });
+  worker = handle;
 }
 export function cancelRun(ctx, why) {
-  // Cancel keeps the iterations done so far: the worker stops between slices and posts the partial result.
+  // Cancel keeps the iterations done so far: the pool stops between slices and merges the finished blocks.
   // A changed project (why) drops the run instead, so it never lands on another version.
-  if (worker && !why) { worker.postMessage({ type: 'stop' }); ctx.setAn('risk', p => ({ running: p.running ? { ...p.running, stopping: true } : null })); return; }
-  if (worker) { worker.terminate(); worker = null; }
+  if (worker && !why) { worker.cancel(); ctx.setAn('risk', p => ({ running: p.running ? { ...p.running, stopping: true } : null })); return; }
+  if (worker) { worker.abort(); worker = null; }
   runFor = null;
   ctx.setAn('risk', { running: null });
   if (why) ctx.toast(why);
@@ -271,7 +299,7 @@ export function RunBar({ ctx, note, children, showConv = true, convTag = false, 
     <div style={{ padding: '10px 14px 0px 14px' }}>
       <div className="panel" style={{ display: 'flex', alignItems: 'center', gap: 14, height: 44, padding: '0px 10px 0px 14px' }} data-testid="risk-runbar">
         <span className="lbl">{tr('risk.run')}</span>
-        <span className="mono" style={{ fontSize: 11.5, color: '#3E4B41' }}>{tr('risk.iterations')}{' '}<input className="mono" aria-label={tr('risk.iterations')} value={st.iterations} onChange={e => set({ iterations: Math.max(100, Math.min(100000, +e.target.value || 0)) })} style={{ width: 58, border: 0, background: 'transparent', fontWeight: 700, fontSize: 11.5, color: '#16261F', padding: 0 }} /></span>
+        <span className="mono" style={{ fontSize: 11.5, color: '#3E4B41' }}>{tr('risk.iterations')}{' '}<input className="mono" aria-label={tr('risk.iterations')} value={st.iterations} onChange={e => set({ iterations: clampIterations(e.target.value) })} style={{ width: 58, border: 0, background: 'transparent', fontWeight: 700, fontSize: 11.5, color: '#16261F', padding: 0 }} /></span>
         <span className="mono" style={{ fontSize: 11.5, color: '#3E4B41' }}>{tr('risk.seed')}{' '}<input className="mono" aria-label={tr('risk.seed')} value={st.seed} onChange={e => set({ seed: +e.target.value || 0 })} style={{ width: 34, border: 0, background: 'transparent', fontWeight: 700, fontSize: 11.5, color: '#16261F', padding: 0 }} /></span>
         <div style={{ width: 1, height: 22, background: '#E0D6C2' }} />
         <span className="mono rk-fit" title={note || undefined} style={{ fontSize: 10.5, color: '#8A8264' }}>{note || tr('risk.cpm_on_native_calendars_whole_working')}</span>
@@ -348,7 +376,8 @@ export const scenarioKey = ctx => scenarioStoreKey((ctx.project && ctx.project.n
 export const loadScenarios = ctx => listScenarios(scenarioKey(ctx));
 export const storeScenarios = (ctx, list) => writeScenarios(scenarioKey(ctx), list);
 // Saved scenario record: { id, name, note, at, project (code), rev, dataDate, seed, iterations, mode, parity,
-// tracked, p {10,50,80,90} (engine days), cost, ldP80, weatherP80, curve (21 finish days at 0..100%), state }.
+// tracked, p {10,50,80,90} (engine days), cost, ldP80, weatherP80, curve (21 finish days at 0..100%),
+// costCurve (21 cost values at 0..100%, null without cost), state }.
 export function scenarioOf(ctx, name, note = '') {
   const st = riskState(ctx), res = currentResult(ctx, st);
   if (!res) return null;
@@ -364,6 +393,7 @@ export function scenarioOf(ctx, name, note = '') {
     p: { 10: q(0.1), 50: q(0.5), 80: q(0.8), 90: q(0.9) }, cost: c ? { 50: cq(0.5), 80: cq(0.8), 90: cq(0.9) } : null,
     ldP80: ld != null ? Math.max(0, q(0.8) - 1 - ld) : null, weatherP80: wx ? wx[Math.ceil(0.8 * wx.length) - 1] : null,
     curve: Array.from({ length: 21 }, (_, i) => q(Math.max(0.001, i / 20))),
+    costCurve: c ? Array.from({ length: 21 }, (_, i) => cq(Math.max(0.001, i / 20))) : null, // cost at 0..100 % in 5 % steps, for the Scenarios overlay
     state: { inputs: st.inputs, register: st.register, groups: st.groups, branches: st.branches, weather: st.weather, contract: st.contract, cost: st.cost, iterations: res.iterations, seed: res.seed, mode: (res.stamp && res.stamp.mode) || st.mode, rc: !!res.rc },
   };
 }

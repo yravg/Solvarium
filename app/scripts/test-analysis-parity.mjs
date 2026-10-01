@@ -396,7 +396,7 @@ const withDates = (spec, net, res, tweak = {}) => ({
 console.log('P6 parity preconditions: levelling and in-progress activities (WP2)');
 {
   // levelling: a not-started activity whose remaining early start differs from its early start was moved by resource levelling
-  const lev = runParity(xer(withDates(base, n0, r0, { C: { restart_date: '2024-10-16 08:00', reend_date: '2024-10-16 12:00' } })));
+  const lev = runParity(xer(withDates(base, n0, r0, { C: { restart_date: '2024-10-17 08:00', reend_date: '2024-10-17 12:00' } })));
   const levItem = lev.pre.items.find(i => i.key === 'level');
   ok(lev.state === 'rejected' && !levItem.ok && /levelling applied to 1 not-started activity \(C\)/.test(levItem.note) && /^Unlevelled dates compared: levelling applied/.test(lev.reason), 'levelled in P6 (remaining early start differs from early start): rejected as levelled, not scored');
   ok(lev.pre.items.find(i => i.key === 'level').note !== 'no levelling in file' && lev.mismatches === null, 'a rejected levelled file reports no mismatch count');
