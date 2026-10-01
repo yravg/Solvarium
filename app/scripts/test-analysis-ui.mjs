@@ -12,6 +12,9 @@ export const tab = async (pg, name) => {
   else await pg.click('.gt-tabs button:text-is("' + name + '")');
 };
 const sub = async (pg, main, key) => { await tab(pg, main); await pg.click('[data-testid="sub-' + key + '"]'); };
+// the Portfolio and Ribbon screens open in their board layouts; the older sections below are about the Full portfolio and the Below ribbon
+const pfFull = async (pg) => { await pg.click('[data-testid="pf-view-full"]'); await pg.waitForSelector('[data-testid="portfolio"]'); };
+const ribbonBelow = async (pg) => { await pg.waitForSelector('[data-testid="ribbon-layout-below"]'); await pg.click('[data-testid="ribbon-layout-below"]'); };
 
 async function fresh(browser, errors) {
   const ctx = await browser.newContext({ viewport: { width: 1500, height: 900 }, acceptDownloads: true });
@@ -510,10 +513,120 @@ async function openDemo(pg, code) {
   await pg.click('button:text-is("Just open")');
   await pg.waitForSelector('[data-testid="version-picker"]');
 }
+// Network, Diagram style (NetworkAON / NetworkAOA boards): fixed 128×50 cards on a wd axis, numbered event circles, floating card.
+SECTIONS.networkdiagram = async function (pg, ok) {
+  await openDemo(pg, 'DEMO-RIV');
+  const before = { store: await storeSnap(pg), gantt: await ganttSnap(pg) };
+  await sub(pg, 'Time–Cost', 'network');
+  await pg.waitForSelector('[data-testid="tc-aon"] [data-node]');
+  const svg = pg.locator('[data-testid="tc-aon"]');
+  ok(await svg.getAttribute('data-style') === 'diagram' && await pg.locator('[data-testid="tc-style-diagram"][aria-pressed="true"]').count() === 1, 'Diagram is the default style, the toggle shows it pressed');
+  const cards = await svg.locator('[data-node]').evaluateAll(gs => gs.map(g => { const r = g.querySelector('rect'), t = [...g.querySelectorAll('text')].map(x => x.textContent); return { id: g.getAttribute('data-node'), x: +r.getAttribute('x'), y: +r.getAttribute('y'), w: +r.getAttribute('width'), h: +r.getAttribute('height'), stroke: r.getAttribute('stroke'), l1: t[0], l2: t[1] }; }));
+  ok(cards.length >= 20 && cards.every(c => c.w === 128 && c.h === 50), 'every activity is a 128 × 50 card (' + cards.length + ')');
+  ok(cards.every(c => /^\S+ · \d+ wd · TF -?\d+$/.test(c.l1) && c.l2 && c.l2.length <= 17), 'card line 1 reads "ID · dur wd · TF n", line 2 the name (≤ 17 characters): ' + cards[0].l1 + ' / ' + cards[0].l2);
+  const overlap = cards.some((a, i) => cards.some((b, j) => j > i && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h));
+  ok(!overlap, 'no two cards overlap');
+  ok(cards.some(c => c.stroke === '#D9482B') && cards.some(c => c.stroke === '#B3A88C'), 'critical cards have a red outline, the others a grey one');
+  const axis = (await svg.locator('[data-testid="tc-date-axis"] text').allTextContents());
+  ok(axis.length > 3 && axis.every(t => /^wd \d+$/.test(t)), 'the axis counts working days: ' + axis.slice(0, 4).join(', '));
+  ok(await pg.locator('[data-testid="tc-net-note"]').innerText().then(t => /Boxes sit on the date axis/.test(t) && /Red = critical/.test(t)), 'the board note sits under the drawing');
+  ok(await pg.locator('[data-testid="tc-net-sel"]').count() === 0, 'nothing selected: no floating card');
+  // select a card → floating card with the board rows
+  const id = cards.find(c => c.stroke === '#D9482B').id;
+  await svg.locator('[data-node="' + id + '"]').dispatchEvent('click');
+  const card = (await pg.locator('[data-testid="tc-net-sel"]').innerText()).replace(/\s+/g, ' ');
+  ok(new RegExp('^' + id + ' .* (CRITICAL )?START \\d\\d/\\d\\d/\\d{4} FINISH \\d\\d/\\d\\d/\\d{4} TOTAL FLOAT -?\\d+ wd.* CREW .* PREDECESSORS .* SUCCESSORS .*Show in Gantt').test(card), 'floating card of ' + id + ': ' + card.slice(0, 150));
+  ok(await svg.locator('[data-node="' + id + '"] rect').first().getAttribute('stroke-width') === '3', 'the selected card is outlined 3 px');
+  // AOA: circles r=16, "ID · dur" arrows, dashed dummies, same selection, same card
+  await pg.click('[data-testid="tc-mode-aoa"]');
+  await pg.waitForSelector('[data-testid="tc-aoa"]');
+  const aoa = pg.locator('[data-testid="tc-aoa"]');
+  const circles = await aoa.locator('circle').evaluateAll(cs => cs.map(c => c.getAttribute('r')));
+  const labels = await aoa.locator('[data-arrow] text').allTextContents();
+  ok(circles.length > 5 && circles.every(r => r === '16') && labels.length === cards.length && labels.every(t => /^\S+ · \d+$/.test(t)), 'AOA: ' + circles.length + ' event circles (r 16), one "ID · dur" arrow per activity (' + labels.slice(0, 3).join(', ') + ')');
+  ok(await aoa.locator('[data-dummy]').count() > 0 && await aoa.locator('[data-dummy]').evaluateAll(l => l.every(e => e.getAttribute('stroke-dasharray') === '6 5')), 'dummies are dashed 6 5');
+  ok(await aoa.locator('[data-arrow="' + id + '"] line').nth(1).getAttribute('stroke-width') === '4' && /^\S+/.test(await pg.locator('[data-testid="tc-net-sel"]').innerText()) && (await pg.locator('[data-testid="tc-net-sel"]').innerText()).startsWith(id), 'AOA keeps ' + id + ' selected (4 px arrow, same floating card)');
+  ok(/numbered circles are events/i.test(await pg.locator('[data-testid="tc-net-note"]').innerText()) && (await pg.locator('[data-testid="tc-net-note"]').innerText()).includes('(' + id + ')'), 'the AOA note names the selected activity');
+  // zoom scales the whole drawing; Fit fits it
+  const w0 = +(await aoa.getAttribute('width'));
+  await pg.click('[data-testid="tc-zoom-in"]');
+  const w1 = +(await pg.locator('[data-testid="tc-aoa"]').getAttribute('width'));
+  ok(Math.abs(w1 / w0 - 1.25) < 0.02, 'zoom in scales the drawing 1.25× (' + w0 + ' → ' + w1 + ')');
+  await pg.click('[data-testid="tc-zoom-fit"]');
+  const box = await pg.locator('[data-testid="tc-aoa"]').locator('xpath=..').evaluate(e => e.clientWidth);
+  ok(+(await pg.locator('[data-testid="tc-aoa"]').getAttribute('width')) <= box, 'Fit makes the drawing fit the panel width');
+  // Time-scaled keeps working, is remembered after a reload, and the Selected strip comes back
+  await pg.click('[data-testid="tc-style-timeline"]');
+  await pg.click('[data-testid="tc-mode-aon"]');
+  await pg.waitForSelector('[data-testid="tc-aon"]:not([data-style])');
+  ok(await pg.locator('[data-testid="tc-net-sel"]').count() === 1 && await pg.locator('[data-testid="tc-net-card-id"]').count() === 0, 'Time-scaled: the Selected strip replaces the floating card');
+  await pg.reload(); await pg.waitForSelector('.gtop');
+  await sub(pg, 'Time–Cost', 'network');
+  await pg.waitForSelector('[data-testid="tc-aon"]');
+  ok(await pg.locator('[data-testid="tc-style-timeline"][aria-pressed="true"]').count() === 1 && await pg.locator('[data-testid="tc-aon"][data-style="diagram"]').count() === 0, 'the style choice is remembered after a reload');
+  await pg.click('[data-testid="tc-style-diagram"]');
+  await pg.waitForSelector('[data-testid="tc-aon"][data-style="diagram"]');
+  ok(await storeSnap(pg) === before.store && await ganttSnap(pg) === before.gantt, 'the saved version and the Gantt are unchanged by the view');
+};
+// Ribbon, Side layout (RibbonAxes board): failing activities right of the grid, no score row, "Time period" axis.
+SECTIONS.ribbonside = async function (pg, ok) {
+  await openDemo(pg, 'DEMO-RIV');
+  await sub(pg, 'Assurance', 'ribbon');
+  await pg.waitForSelector('[data-testid="ribbon-screen"]');
+  const R = pg.locator('[data-testid="ribbon-screen"]');
+  ok(await R.getAttribute('data-layout') === 'side' && await pg.locator('[data-testid="ribbon-layout-side"][aria-pressed="true"]').count() === 1, 'Simple (side panel) is the default layout');
+  const g = await R.locator('.panel').first().boundingBox(), c = await pg.locator('[data-testid="ribbon-cell"]').boundingBox();
+  ok(c.x >= g.x + g.width && Math.abs(c.width - 430) < 3, 'the failing-activities panel sits right of the grid, 430 px wide (' + Math.round(c.width) + ')');
+  ok(/Time period/.test(await R.locator('.seg').first().innerText()) && !/RIBBON SCORE/i.test(await R.innerText()), 'axis reads WBS | Time period | Revision, and the score row is left to the Below layout');
+  await R.locator('[data-testid="ribbon-VT4"] .chip').nth(4).click();
+  const cell = pg.locator('[data-testid="ribbon-cell"]');
+  const t = (await cell.innerText()).replace(/\s+/g, ' ');
+  const rows = await cell.locator('[data-testid="ribbon-cell-row"]').count();
+  ok(/FAILING ACTIVITIES/i.test(t) && rows >= 1 && /Click an activity to select it on the Gantt tab/.test(t) && /Colour against each metric/.test(t) && await cell.locator('[data-testid="ribbon-cell-row"] .chip').first().innerText().then(x => /^FL /.test(x)), 'a cell opens its activities: ' + rows + ' rows with ID, name, value, FL chip and Select in Gantt');
+  await cell.locator('button:text-is("Select in Gantt ›")').first().click();
+  await pg.waitForSelector('[data-testid="gantt-focus-chip"]');
+  ok(true, 'Select in Gantt opens the activity on the Gantt');
+  await sub(pg, 'Assurance', 'ribbon');
+  await pg.click('[data-testid="ribbon-cell-close"]').catch(() => {});
+  ok(/No cell fails|Click any cell/.test(await pg.locator('[data-testid="ribbon-cell"]').innerText()), 'the × closes the panel');
+  await pg.click('[data-testid="ribbon-layout-below"]');
+  ok(await R.getAttribute('data-layout') === 'below' && /RIBBON SCORE/i.test(await R.innerText()), 'Below brings back the score row and the lower panels');
+  await pg.reload(); await pg.waitForSelector('.gtop');
+  await sub(pg, 'Assurance', 'ribbon');
+  await pg.waitForSelector('[data-testid="ribbon-screen"]');
+  ok(await pg.locator('[data-testid="ribbon-screen"]').getAttribute('data-layout') === 'below', 'the layout choice is remembered after a reload');
+  await pg.click('[data-testid="ribbon-layout-side"]');
+};
+// Portfolio, Dashboard view (PortfolioBoard): five tiles, one row per project, Reading the row; Full keeps the gate.
+SECTIONS.portfoliodash = async function (pg, ok) {
+  await openDemo(pg, 'DEMO-RIV');
+  await sub(pg, 'Projects', 'portfolio');
+  await pg.waitForSelector('[data-testid="portfolio-dash"]');
+  ok(await pg.locator('[data-testid="pf-view-dashboard"][aria-pressed="true"]').count() === 1, 'Dashboard is the default Portfolio view');
+  const tiles = (await pg.locator('[data-testid="portfolio-tiles"] .kpi').allInnerTexts()).map(x => x.replace(/\s+/g, ' ').trim());
+  ok(tiles.length === 5 && /^PROJECTS \d/.test(tiles[0]) && /^AVERAGE HEALTH/.test(tiles[1]) && /^WORST SLIP/.test(tiles[2]) && /^LATEST P80/.test(tiles[3]) && /^TOTAL EXPOSURE/.test(tiles[4]), 'five tiles: ' + tiles.map(x => x.split(' ').slice(0, 2).join(' ')).join(' · '));
+  const head = (await pg.locator('[data-testid="portfolio-dash"]').innerText()).replace(/\s+/g, ' ');
+  ok(/LATEST VERSION/.test(head) && /NEXT MILESTONE/.test(head) && /READING THE ROW/.test(head) && /Riverside Depot/.test(head) && /Update 1/.test(head), 'table columns, the project row and Reading the row');
+  ok(await pg.locator('[data-testid="portfolio-row"]').count() === 1 && /No simulation/.test(await pg.locator('[data-testid="portfolio-row"]').innerText()), 'a project without a simulation says so (no zero)');
+  ok(await pg.locator('[data-testid="edit-gates"]').count() === 0, 'the submittal gate is not on the dashboard');
+  await pg.click('[data-testid="pd-open-gate"]');
+  await pg.waitForSelector('[data-testid="portfolio"] [data-testid="edit-gates"]');
+  ok(await pg.locator('[data-testid="pf-view-full"][aria-pressed="true"]').count() === 1, 'the link under Reading the row opens the Full view with the gate');
+  await pg.reload(); await pg.waitForSelector('.gtop');
+  await sub(pg, 'Projects', 'portfolio');
+  await pg.waitForSelector('[data-testid="portfolio"]');
+  ok(true, 'the view choice is remembered after a reload');
+  await pg.click('[data-testid="pf-view-dashboard"]');
+  await pg.waitForSelector('[data-testid="portfolio-dash"]');
+  await pg.locator('[data-testid="portfolio-row"]').first().click();
+  await pg.waitForSelector('.gtop');
+  ok(await pg.locator('[data-testid="gantt-focus-chip"], .gt-tabs button[aria-selected="true"]:text-is("Gantt")').count() >= 1, 'a row opens the project on the Gantt tab');
+};
 SECTIONS.ribbon = async function (pg, ok) {
   await openDemo(pg, 'DEMO-RIV');
   const before = { gantt: await ganttSnap(pg), csv: await scheduleCsv(pg) };
   await sub(pg, 'Assurance', 'ribbon');
+  await ribbonBelow(pg);
   await pg.waitForSelector('[data-testid="ribbon-screen"]');
   const R = pg.locator('[data-testid="ribbon-screen"]');
   const rows = R.locator('.tr[data-testid^="ribbon-"]');
@@ -547,6 +660,7 @@ SECTIONS.ribbon = async function (pg, ok) {
   await pg.click('[data-testid="version-picker"] button:text-is("Save version")');
   await pg.waitForFunction(() => document.querySelectorAll('[data-testid="version-picker"] option').length === 2);
   await sub(pg, 'Assurance', 'ribbon');
+  await ribbonBelow(pg);
   await R.locator('.seg button:text-is("Revision")').click();
   await pg.waitForFunction(() => document.querySelectorAll('[data-testid^="ribbon-sort-"]').length === 4);
   ok(!(await pg.locator('[data-testid="ribbon-one-version"]').count()) && (await heads()).join().includes('Update 2'), 'after Save version (opened earlier) the Revision axis shows Update 1 and Update 2, no message');
@@ -717,6 +831,7 @@ SECTIONS.submittal = async function (pg, ok) {
   let inPred = false;
   const noLogic = xer.split(/\r?\n/).filter(l => { if (l.startsWith('%T')) inPred = /TASKPRED/.test(l); return !(inPred && l.startsWith('%R')); }).join('\r\n');
   await sub(pg, 'Projects', 'portfolio');
+  await pfFull(pg);
   const G = pg.locator('#pf-submittals');
   await G.waitFor();
   ok(/No submission scored yet/.test(await G.innerText()), 'no submission yet: the gate says so');
@@ -747,6 +862,7 @@ SECTIONS.submittal = async function (pg, ok) {
   ok(await hist() === h0, 'an unreadable .xer shows "' + (await pg.locator('[data-testid="toast"]:has-text("broken.xer")').innerText()).split('\n')[0].slice(0, 60) + '" and adds no submittal');
   await pg.reload(); await pg.waitForSelector('.gtop');
   await sub(pg, 'Projects', 'portfolio');
+  await pfFull(pg);
   await G.waitFor();
   ok(await hist() === h0, 'both submittals and their results are listed after a reload');
   await pg.waitForSelector('[data-testid="toast"]', { state: 'detached', timeout: 10000 }).catch(() => {});
@@ -762,6 +878,7 @@ SECTIONS.returns = async function (pg, ok) {
   const vers = () => pg.locator('[data-testid="version-picker"] option').allInnerTexts();
   const before = { gantt: await ganttSnap(pg), csv: await scheduleCsv(pg), vers: await vers() };
   await sub(pg, 'Projects', 'portfolio');
+  await pfFull(pg);
   const P = pg.locator('#pf-progress');
   await P.locator('[data-testid="new-round"]').click();
   // the dialog proposes a data date relative to today: read it, the new version is labelled with it ("Wed 07-Oct-26")
@@ -800,6 +917,7 @@ SECTIONS.returns = async function (pg, ok) {
   ok(await ganttSnap(pg) === before.gantt && await scheduleCsv(pg) === before.csv && JSON.stringify(await vers()) === JSON.stringify(before.vers), 'before Accept the Gantt, the schedule export and the version list (' + before.vers.join(', ') + ') are unchanged');
   // Accept: the next version at the round's data date, holding the accepted rows only
   await sub(pg, 'Projects', 'portfolio');
+  await pfFull(pg);
   // each saved version's project, by storage key
   const saved = () => pg.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter(k => /^airl\.projects\.v1\.p\./.test(k)).map(k => [k, JSON.parse(JSON.parse(localStorage[k]).project).activities])));
   const s0 = await saved();
@@ -895,6 +1013,7 @@ SECTIONS.network = async function (pg, ok) {
   const before = { store: await storeSnap(pg), gantt: await ganttSnap(pg) };
   await sub(pg, 'Time–Cost', 'network');
   await pg.waitForSelector('[data-testid="tc-aon"] [data-node]');
+  await pg.click('[data-testid="tc-style-timeline"]'); // the checks below are about the time-scaled drawing; SECTIONS.networkdiagram covers the diagram style
   const nodes = await pg.locator('[data-testid="tc-aon"] [data-node]').count();
   const cap = await pg.locator('[data-testid="tc-network"] .ph .cap').first().innerText();
   ok(nodes === store.n && new RegExp(store.n + ' activities · ' + store.links + ' links').test(cap), 'every activity is a box (' + nodes + ') and the arrows match the project logic: ' + cap);
@@ -1002,6 +1121,7 @@ SECTIONS.portfolio = async function (pg, ok) {
   await sub(pg, 'Projects', 'home'); await openDemo(pg, 'DEMO-J30');
   const gantt0 = await ganttSnap(pg);
   await sub(pg, 'Projects', 'portfolio');
+  await pfFull(pg);
   await pg.waitForFunction(() => document.querySelectorAll('[data-testid="portfolio-row"]').length === 2);
   const rows = await rowsOf();
   const full = /^.+ DEMO-\S+ · \d+ activities.* \d+(\.\d)? .* [+−]\d+ wd (\d+ \/ \d+|—) \S+ .+ \d\d\/\d\d\/\d{4} · TF -?\d+ d (\d+ d past the data date|in \d+ d.*?) ?No simulation Run simulation › No simulation Run simulation › Update \d+ \d\d\/\d\d\/\d{4} updated \d\d\/\d\d\/\d{4} \d\d:\d\d/;
@@ -1018,6 +1138,7 @@ SECTIONS.portfolio = async function (pg, ok) {
   await pg.fill('[data-testid="portfolio-filter"]', '');
   ok(await ganttSnap(pg) === gantt0, 'the open project Gantt is unchanged after the Portfolio visit');
   await sub(pg, 'Projects', 'portfolio');
+  await pfFull(pg);
   // row click: that project at its latest version on the Gantt, header matching the row
   const riv = (await rowsOf()).find(r => /DEMO-RIV/.test(r));
   await pg.locator('[data-testid="portfolio-row"]', { hasText: 'DEMO-RIV' }).locator('div').first().click();
@@ -1030,6 +1151,7 @@ SECTIONS.portfolio = async function (pg, ok) {
   // an unreadable project: its badge, the other row still loads
   await pg.evaluate(() => { const k = Object.keys(localStorage).filter(x => /^airl\.projects\.v1\.p\./.test(x)).sort()[0]; localStorage[k] = '{not json'; });
   await sub(pg, 'Projects', 'portfolio');
+  await pfFull(pg);
   await pg.click('[data-testid="portfolio"] button:text-is("Refresh")');
   await pg.waitForSelector('[data-testid="portfolio-row-failed"]');
   ok(/Could not read project/.test(await pg.locator('[data-testid="portfolio-row-failed"]').innerText()) && (await rowsOf()).length === 1, 'an unreadable project shows "Could not read project" and the other row still loads');
@@ -1229,6 +1351,7 @@ SECTIONS.receive = async function (pg, ok) {
   const { writeXlsx } = await import(new URL('../src/analysis/quality/xlsx.js', import.meta.url));
   await openDemo(pg, 'DEMO-RIV');
   await sub(pg, 'Projects', 'portfolio');
+  await pfFull(pg);
   const G = pg.locator('#pf-submittals');
   await G.waitFor();
   const hist = async () => (await G.innerText()).replace(/\s+/g, ' ').split('DECIDING GATE ').pop();

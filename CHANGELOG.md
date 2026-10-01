@@ -67,6 +67,16 @@ demo values from its artboard first and computes from the open project otherwise
   and progress returns (F34-F36), free-plan limits (F46).
 - New suites: `test:parity`, `test:xml`, `test:analysis` (runs the seven
   `test-analysis-*.mjs` scripts).
+- Time-Cost › Network: a **Simple** (board) drawing style that follows the NetworkAON and
+  NetworkAOA boards (128 × 50 cards on a "wd" axis, bezier links with the type on
+  non-FS arrows, numbered event circles with "ID · dur" arrows, dashed dummies and
+  leads, a floating card for the selected activity, the board notes). It is the
+  default; **Detail** keeps the earlier time-scaled drawing.
+- Simple / Detail toggles: the Time-Cost Network, the Assurance Ribbon and the Projects
+  Portfolio each open in the layout of their design board (**Simple**) and keep the
+  earlier, fuller layout as **Detail**, remembered per screen. Ribbon Simple puts the
+  failing activities beside the grid; Portfolio Simple shows five summary tiles and
+  one row per project, with the submittal gate and progress collection in Detail.
 
 ### Fixed — integration pass
 - Parity badge in the analysis strip shows rejected and logic-loop files instead
