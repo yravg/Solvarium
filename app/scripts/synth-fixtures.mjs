@@ -62,7 +62,12 @@ export function writeFixtures(dir) {
   // T-08-02: stand-ins at the Spider demo paths test-io-ui.mjs opens (P6_DIR + 'SP Demo/…'), so CI skips no file.
   const road = synthProject(55, 40), roadCpm = E.solveCPM(road);
   mkdirSync(join(dir, 'SP Demo'), { recursive: true });
-  writeFileSync(join(dir, 'SP Demo/1km_road_1.xer'), projectToXER(road, roadCpm, { cpm: roadCpm, start: '2027-01-04' }));
+  // Spider exports this file with a Cyrillic ERMHDR field in Windows-1251, not UTF-8; test-xer.mjs checks the encoding
+  // fallback on it, so the stand-in carries the same kind of header (А-я map to 0xC0-0xFF in cp1251).
+  const cp1251 = (str) => Buffer.from([...str].map(ch => { const c = ch.charCodeAt(0); return c >= 0x410 && c <= 0x44F ? c - 0x350 : c; }));
+  const roadXer = projectToXER(road, roadCpm, { cpm: roadCpm, start: '2027-01-04' });
+  const nl = roadXer.indexOf('\n');
+  writeFileSync(join(dir, 'SP Demo/1km_road_1.xer'), Buffer.concat([cp1251(roadXer.slice(0, nl).replace(/\r$/, '') + '\t\u041F\u0440\u043E\u0435\u043A\u0442'), cp1251(roadXer.slice(roadXer.charAt(nl - 1) === '\r' ? nl - 1 : nl))]));
   writeFileSync(join(dir, 'SP Demo/1km_road_1.json'), projectToSpiderJSON(road, roadCpm, { day0: '2027-01-04' }));
   return out;
 }
