@@ -2,6 +2,43 @@
 
 ## Unreleased
 
+### Added — PRD v1.3.3 gap closure (1 Oct 2026)
+- Agent: **Identify risks** (Analysis presets, or ask "Identify risks" / "What could go
+  wrong?") proposes register rows from the schedule structure (16 rules), cited like
+  the other analysis answers (module, revision, data date) with a Rerun chip and an
+  Open in Register link. Nothing enters the register until you accept a row, and the
+  answer says it is deterministic when no model is connected. The module also takes
+  lessons accepted on the same scope, earlier register decisions, and (with a
+  connected model) extra rows and rewordings whose figures are shown as suggestions
+  and checked (O <= ML <= P, probability 0-1); those inputs reach the chat through the
+  wiring listed in HANDOFF.md.
+- Export: P6 XML (`.xml`) and Microsoft Project XML next to `.xer` in Export to P6,
+  with a fidelity report of what the target cannot hold.
+- Import: blank Excel import templates (schedule, estimates, risks, EoT, benchmarks,
+  contract); a parent project is proposed by activity-ID overlap; the imported XER is
+  kept with its version so Parity survives a reload.
+- Cleanse: Accept writes a new project version with its change log (ISO timestamps,
+  who accepted); an unsaved file still downloads a JSON draft.
+- Risk: Monte Carlo runs on all cores (default 10,000 iterations, 100 to 100,000),
+  with a cost tornado, a delay-vs-cost view and an LD overlay on the time-cost curve;
+  weather uses each operation's own start month.
+- Time-Cost: the curve refuses to run without the indirect rate and end milestone, and
+  stops at step 0 when the longest path differs from the file's P6 driving flags.
+- Reports: one combined Quality & Risk report, a cover page and template per project
+  or recipient, and server-rendered PDF with vector charts (browser print is the
+  fallback); report exports are logged to the audit trail.
+- Server: append-only audit trail (`/api/orgs/:org/audit`), a plan gate on record
+  writes (HTTP 402 with an entitlement code), plan tier and refusal code on every
+  plan decision, read-only projects beyond the plan limit.
+- "Show in Gantt" filters the Gantt to the chosen activities with a back link; the EoT
+  contract calendar is derived from the project calendar.
+
+### Changed
+- Monte Carlo seeding: a run is cut into blocks of 250 iterations, each with its own
+  seeded stream. A run of up to 250 iterations draws exactly as before; beyond that,
+  the same seed gives different draws (and slightly different P-values) than earlier
+  versions. Results no longer depend on the number of workers.
+
 ### Added — plans, help and support (Phase 3, M13-M16)
 - Release notes inside the app (⋯ menu > What's new) read from this file, and a
   one-time "What's new" notice after a version bump (`npm run test:help`).

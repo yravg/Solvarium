@@ -14,7 +14,8 @@ npm run build      # production build in dist/
 npm run test:engine  # headless engine verification (self-tests + benchmarks)
 ```
 
-The fifteen suites CI runs (each must stay green; `../docs/TESTS.md` maps them):
+The core fifteen of the thirty-four suites the CI Node job runs (each must stay green;
+`../docs/TESTS.md` lists all thirty-four):
 
 ```bash
 npm run test:engine     # engine self-tests, j30 optimum 43, j12051_2 replay 227 d
@@ -34,10 +35,15 @@ npm run test:server-auth  # API accounts, organisations, invites and roles
 npm run test:server-ai  # /api/ai proxy, encrypted keys and request limits
 ```
 
-`package.json` also holds area suites that CI does not run (`test:analysis`,
-`test:risks`, `test:reports`, `test:parity` and others); run them on a laptop
-when you change that area. The Playwright UI scripts need the dev server on
-:33033 and are not run in CI:
+The other nineteen are `test:parity`, `test:xml`, `test:cleanse`,
+`test:cleanse-rules`, `test:analysis-timecost`, `test:analysis-weather`, the server
+suites (`test:server-tenants`, `-backup`, `-account`, `-usage`, `-audit`),
+`test:roles`, `test:plan-api`, `test:plan-ui`, `test:upload-local`,
+`test:offline-zip`, `test:onboarding`, `test:synth-fixtures` and
+`test:remote-store`. `package.json` also holds area suites that only run on a
+laptop or in the browser job (`test:analysis`, `test:montecarlo`, `test:risks`,
+`test:reports` and others); run them when you change that area. The Playwright UI
+scripts need the dev server on :33033; CI runs them in a separate browser job:
 
 ```bash
 node scripts/test-projects-ui.mjs   # Playwright, dev server on :33033
@@ -48,7 +54,7 @@ node scripts/test-io-ui.mjs         # Playwright, dev server on :33033
 They read them from `AIRL_P6_DIR` and skip any file that is missing. Those files
 are never copied into the repository. `test:spider` uses the demos committed in
 `public/uploads/spider-demo/`. CI (`../.github/workflows/test.yml`) runs the
-fifteen suites and the build.
+thirty-four suites and the build in one job and the browser scripts in another.
 
 `node scripts/build-singlefile.mjs ../airl-engine-singlefile.html` (after
 `npm run build`) writes a self-contained single-file build.

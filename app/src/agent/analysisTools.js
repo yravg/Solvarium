@@ -364,7 +364,7 @@ export function parseModelRisks(text, project, ruleRows) {
   if (!j || typeof j !== 'object') { out.unreadable = true; return out; }
   const live = new Map(project.activities.filter(a => a.status !== 'Complete').map(a => [a.id.toLowerCase(), a.id]));
   const list = Array.isArray(j.risks) ? j.risks : [];
-  list.slice(0, RISK_MODEL_MAX).forEach((m, k) => {
+  list.slice(0, 3 * RISK_MODEL_MAX).forEach((m, k) => {
     const tag = 'M-' + String(out.rows.length + 1).padStart(2, '0');
     m = m && typeof m === 'object' ? m : {};
     const title = clip(m.title, 120), body = clip(m.text || m.description, 400);
@@ -374,6 +374,7 @@ export function parseModelRisks(text, project, ruleRows) {
     const dup = ruleRows.find(r => r.title.toLowerCase() === title.toLowerCase() || (r.acts.length === acts.length && r.acts.every(a => acts.includes(a)) && r.kind !== 'drag'));
     if (dup) { out.refused.push({ what: title, why: 'repeats ' + dup.id }); return; }
     if (out.rows.some(r => r.title.toLowerCase() === title.toLowerCase())) { out.refused.push({ what: title, why: 'repeated' }); return; }
+    if (out.rows.length >= RISK_MODEL_MAX) { out.refused.push({ what: title, why: `more than ${RISK_MODEL_MAX} model rows` }); return; }
     const cat = RISK_CATEGORIES.find(c => c.toLowerCase() === String(m.category || '').toLowerCase());
     const fig = checkRiskFigures(m);
     if (fig.why) out.refused.push({ what: title, why: fig.why + ' (figures not shown)' });
@@ -421,7 +422,9 @@ function riskAnswer(env, res, model) {
   const mode = model && !model.error ? 'rules + lessons + model' : 'deterministic (rules + lessons)';
   const metaLine = `Risk · Register · ${meta.rev || '—'} · DD ${meta.dataDate || '—'} · ${mode} · ${parityNote(env.parity)}`;
   if (!rows.length) return { key, text: ['No risk proposals: no structural condition (near-critical float, constraints, resources, open ends, large lags and the rest) was found on ', { b: meta.rev || 'this revision' }, '. ', model && !model.error ? 'The model proposed nothing the rules accept. ' : RISK_RULES_ONLY], meta: metaLine, ref: RISK_REF, risks: { ...res, rows, model, deterministic: !(model && !model.error) } };
-  const shown = rows.slice(0, 8), earlier = res.lessons.slice(0, 5);
+  const ruleRows = rows.filter(r => r.origin === 'rule'), modelRows = rows.filter(r => r.origin === 'model');
+  const shown = [...ruleRows.slice(0, Math.max(3, 8 - modelRows.length)), ...modelRows], earlier = res.lessons.slice(0, 5);
+  const nIn = rows.filter(r => r.state === 'in-register').length, nRej = rows.filter(r => r.state === 'rejected-before').length;
   const notes = [];
   if (model && model.error) notes.push(`Model unavailable (${model.error}); the deterministic result is shown.`);
   else if (model) {
@@ -429,7 +432,7 @@ function riskAnswer(env, res, model) {
     if (model.unreadable) notes.push('The model reply could not be read, so nothing from it is shown.');
     if (model.refused.length) notes.push(`Refused by the rules (${model.refused.length}): ${model.refused.slice(0, 4).map(x => `${x.what} — ${x.why}`).join('; ')}.`);
   } else notes.push(RISK_RULES_ONLY);
-  const text = ['Identified ', { b: rows.length + ' risk proposal' + (rows.length === 1 ? '' : 's') }, `: ${rows.filter(r => r.origin === 'rule').length} from the schedule structure${model && !model.error ? `, ${model.rows.length} from the model` : ''}${earlier.length ? `, ${earlier.length} earlier lesson${earlier.length === 1 ? '' : 's'} on this scope` : ''}.\n\n`,
+  const text = ['Identified ', { b: rows.length + ' risk proposal' + (rows.length === 1 ? '' : 's') }, `: ${rows.filter(r => r.origin === 'rule').length} from the schedule structure${model && !model.error ? `, ${model.rows.length} from the model` : ''}${earlier.length ? `, ${earlier.length} earlier lesson${earlier.length === 1 ? '' : 's'} on this scope` : ''}${nIn ? `; ${nIn} already in the register` : ''}${nRej ? `; ${nRej} rejected before` : ''}.\n\n`,
     shown.map(rowLine).join('\n'), rows.length > shown.length ? `\n- … ${rows.length - shown.length} more in the Register` : '',
     earlier.length ? '\n\nEarlier on this scope:\n' + earlier.map(l => '- ' + lessonLine(l)).join('\n') : '',
     '\n\n' + notes.join(' '), '\n\nFigures are editable placeholders. Nothing enters the register until you Accept a row there.'];
