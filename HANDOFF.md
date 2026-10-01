@@ -338,10 +338,15 @@ Still open after the gap closure:
 - Submitter portal.
 - Responsible-party filter.
 - MIP 3.5 recast (labelled in the references, not implemented).
-- Wiring of "Identify risks" into the Agent tab: the module and tests are in, the
-  chat path still calls `answerAnalysis` (rules only); passing `lessons`,
-  `riskHistory`, `register` and the ready provider's `chat` to
-  `answerRisksWithModel` is the state/agentChat.js change that remains.
+- Engine critical flag on non-continuous calendars (confirmed 1 Oct 2026): the day-grid
+  `solveCPM` measures float in elapsed days from an unsnapped early start. On a Mon–Fri
+  calendar a chain of three 5-working-day activities (A→B→C, makespan 15 wd) returns
+  TF A 0, B 2, C 2 and flags only A critical. The minute CPM
+  (`analysis/parity/timeCpm.js`) and the quality module's working-day float are right, so
+  the dashboard and DCMA agree with P6; the engine's own flag and `bl.TF === 0` readers are
+  not. `engine.js` is untouched: the owner will supply a more accurate Spider-class engine
+  (github.com/yraveragework/generativescheduler); fix there, with a failing test first.
+  The House A reproduction (S18 boards of the Spider PRD) shows the same six activities.
 
 ## Verification status (all green at handoff)
 

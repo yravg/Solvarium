@@ -691,6 +691,7 @@ const p = E.buildConstruction();
   // App and Agent tab wiring (static): chips from the record, Rerun, the Analysis preset group, cleanse accept + loop guard
   check('wiring: chips name module/version/data date, parity and activity IDs', /kind: 'source', label: `\$\{R\.module\} · \$\{R\.rev\} · DD \$\{R\.dataDate\}`/.test(app) && /'P6 parity: ' \+ R\.parity/.test(app) && /R\.ids\.map\(id => \(\{ kind: 'activity', id/.test(app));
   const tabSrc = fs0.readFileSync(new URL('../src/views/AgentTab.jsx', import.meta.url), 'utf8');
+  check('wiring: Identify risks feeds lessons and earlier register decisions and uses the model only through answerRisksWithModel', /key === 'risks' && !ctx\.isDemo && p/.test(app) && /env\.lessons = this\.lessons/.test(app) && /riskHistoryFrom\(ctx\.store\.api/.test(app) && /await answerRisksWithModel\(msg, env/.test(app) && /providerReady\(prov\)/.test(app));
   check('wiring: Rerun re-asks the question; the Agent tab lists the Analysis presets', /onRerun: m\.role === 'agent' && m\.analysis && m\.q \? \(\) => this\.agentSend\(m\.q\)/.test(app) && /agAnalysisPresets = ANALYSIS_PRESETS/.test(app) && /data-testid="agent-rerun"/.test(tabSrc) && /agent-analysis-presets/.test(tabSrc));
   check('wiring: cleanse Accept re-applies the fixes and refuses a loop', /prop\.fix \? cleanseApply\(this\.project, prop\.fix\.props\)\.project/.test(app) && /loopBlock\(edited\)/.test(app));
   // US-RR01 'Identify risks': rules first, history second, a model only suggests; nothing is written without Accept
