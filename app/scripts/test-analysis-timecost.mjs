@@ -88,7 +88,7 @@ console.log('F42 setup inside Projects store versions');
   ok(refused && refused.code === 'library_required' && C.loadInputs('Side-1', 'U1') === null, 'setup of a loose file (not in the library) is refused with a library_required error and writes no sidecar');
   const sidecar = { sidecar: true };
   M.saveSetup(sb, { ...C.emptyInputs(), crashLimitPct: 12 }, { role: 'Planner', when: '2030-02-01T08:00', ...sidecar });
-  M.markSetupReviewed({ ...sb }, 'Contract engineer', '2030-02-02T08:00');
+  M.markSetupReviewed({ ...sb }, 'Contract engineer', '2030-02-02T08:00', sidecar);
   ok(C.loadInputs('Side-1', 'U1')?.reviewed?.by === 'Contract engineer' && C.loadInputs('Side-1', 'U1').entered.by === 'Planner', 'the explicit sidecar escape hatch (and the demo) still read / save / mark reviewed');
   {
     // the base keys on the LIBRARY project id; the file name is only the old read-only key

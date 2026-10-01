@@ -360,15 +360,19 @@ export function* blockSteps(prep, rcx, b) {
   const pathMap = new Map(), paths = [];
   let pathOther = 0, done = len;
   const { pS, pA, pT, pL } = csr;
-  rcx.ovN = 0; rcx.rawN = 0; rcx.remN = 0;
-  D.set(baseD); REM.set(baseRem);
-
-  for (let j = 0; j < len; j++) {
-    // ---- the iteration's state: durations back to plan, then the draws on top
+  if (rcx.ovN == null) { rcx.ovN = 0; rcx.rawN = 0; rcx.remN = 0; }
+  const clear = () => { // scratch back to plan: only what the last iteration touched
     for (let k = 0; k < rcx.ovN; k++) { const i = ovList[k]; ovFlag[i] = 0; D[i] = baseD[i]; }
     for (let k = 0; k < rcx.rawN; k++) rawSet[rawList[k]] = 0;
     for (let k = 0; k < rcx.remN; k++) { const i = rcx.remList[k]; REM[i] = baseRem[i]; }
     rcx.ovN = 0; rcx.rawN = 0; rcx.remN = 0;
+  };
+  clear();
+  D.set(baseD); REM.set(baseRem);
+
+  for (let j = 0; j < len; j++) {
+    // ---- the iteration's state: durations back to plan, then the draws on top
+    clear();
     drawInto(rcx, rng);
     for (let m = 0; m < M; m++) {
       const v = inverse(specs[m], U[m]), d = Math.max(0, Math.round(v)), ai = modIdx[m];
@@ -460,7 +464,7 @@ export function* blockSteps(prep, rcx, b) {
     }
     if ((yield j + 1) === 'stop' && j + 1 < len) { done = j + 1; break; }
   }
-  for (let k = 0; k < rcx.remN; k++) REM[rcx.remList[k]] = baseRem[rcx.remList[k]]; // leave the scratch at plan for the next block
+  clear(); // leave the scratch at plan for the next block
   const cut = done < len ? a => a.slice(0, done) : a => a;
   return {
     b, from, n: done,
