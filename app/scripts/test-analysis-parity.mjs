@@ -411,9 +411,9 @@ console.log('P6 parity preconditions: levelling and in-progress activities (WP2)
   ok(pA.state === 'passed' && pA.cmp.activeActs === 1 && pA.cmp.activities === 4, 'in-progress activity scored: 1 active + 3 not started (incl. the start milestone) compared, 0 mismatches');
   const iA = code(nA, 'A');
   ok(pA.cmp.fields === 5 * 3 + 3, 'three not-started activities × 5 values + the active one × 3 (EF, LF, TF) = 18 fields compared');
-  const bad = runParity(xer(withDates(act, nA, rA, { A: { ...aTw, early_end_date: p6(rA.EF[iA] + 60 * 60000) } })));
+  const bad = runParity(xer(withDates(act, nA, rA, { A: { ...aTw, early_end_date: p6(rA.EF[iA] - 60 * 60000) } })));
   ok(bad.state === 'failed' && bad.cmp.mismatches.some(m => m.code === 'A' && m.field === 'EF'), 'an in-progress finish that differs from P6 by 1 h is a mismatch on EF');
-  const off = runParity(xer(withDates(act, nA, rA, { A: { ...aTw, early_end_date: p6(rA.EF[iA] + 60 * 60000) } })), { scoreActive: false });
+  const off = runParity(xer(withDates(act, nA, rA, { A: { ...aTw, early_end_date: p6(rA.EF[iA] - 60 * 60000) } })), { scoreActive: false });
   ok(off.state === 'passed' && off.cmp.activeActs === 0, 'scoreActive:false compares only the not-started activities (previous behaviour)');
   const eStart = runParity(xer(withDates(act, nA, rA, { A: { ...aTw, early_start_date: '2024-10-01 08:00', late_start_date: '2024-10-02 08:00' } })));
   ok(eStart.state === 'passed', 'an in-progress early / late start is not compared (the actual start is an input)');
