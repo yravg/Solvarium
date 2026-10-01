@@ -59,7 +59,7 @@ export function mspxmlToTables(text) {
   let baseline = 0, otherBaselines = 0;
   const leaf = new Set();
   for (const t of tasks) {
-    const lvl = +txt(t, 'OutlineLevel') || 1, uid = txt(t, 'UID');
+    const lvl = txt(t, 'OutlineLevel') === '' ? 1 : +txt(t, 'OutlineLevel'), uid = txt(t, 'UID'); // level 0 = the project summary task (a falsy 0 must not become 1)
     if (lvl === 0) continue; // project summary task
     const parent = parentAt[lvl - 1] || 'W0';
     if (txt(t, 'Summary') === '1') { WBS.push({ wbs_id: 'W' + uid, proj_id: pid, proj_node_flag: 'N', wbs_short_name: txt(t, 'WBS') || txt(t, 'OutlineNumber') || uid, wbs_name: txt(t, 'Name'), parent_wbs_id: parent }); parentAt[lvl] = 'W' + uid; parentAt.length = lvl + 1; continue; }
