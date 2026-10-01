@@ -406,15 +406,16 @@ console.log('P6 parity preconditions: levelling and in-progress activities (WP2)
   const act = { tasks: [{ code: 'S', h: 0, type: 'TT_Mile' }, { code: 'A', h: 24, status: 'TK_Active', rh: 12, p6: { act_start_date: '2024-10-14 08:00', remain_drtn_hr_cnt: 12 } }, { code: 'B', h: 16 }, { code: 'D', h: 0, type: 'TT_FinMile' }],
     links: [['S', 'A'], ['A', 'B'], ['B', 'D']] };
   const nA = networkFromXer(xer(act)), rA = solveTimeCpm(nA);
-  const pA = runParity(xer(withDates(act, nA, rA)));
-  ok(pA.state === 'passed' && pA.cmp.activeActs === 1 && pA.cmp.activities === 3, 'in-progress activity scored: 1 active + 2 not started compared, 0 mismatches');
+  const aTw = { act_start_date: '2024-10-14 08:00', remain_drtn_hr_cnt: 12 }; // withDates replaces a task's p6 block: the actuals ride in the tweak
+  const pA = runParity(xer(withDates(act, nA, rA, { A: aTw })));
+  ok(pA.state === 'passed' && pA.cmp.activeActs === 1 && pA.cmp.activities === 4, 'in-progress activity scored: 1 active + 3 not started (incl. the start milestone) compared, 0 mismatches');
   const iA = code(nA, 'A');
-  ok(pA.cmp.fields === 5 * 2 + 3 + 2 * 0 + 0 || pA.cmp.fields >= 13, 'active activity contributes EF, LF and TF (fields compared: ' + pA.cmp.fields + ')');
-  const bad = runParity(xer(withDates(act, nA, rA, { A: { early_end_date: p6(rA.EF[iA] + 60 * 60000) } })));
+  ok(pA.cmp.fields === 5 * 3 + 3, 'three not-started activities × 5 values + the active one × 3 (EF, LF, TF) = 18 fields compared');
+  const bad = runParity(xer(withDates(act, nA, rA, { A: { ...aTw, early_end_date: p6(rA.EF[iA] + 60 * 60000) } })));
   ok(bad.state === 'failed' && bad.cmp.mismatches.some(m => m.code === 'A' && m.field === 'EF'), 'an in-progress finish that differs from P6 by 1 h is a mismatch on EF');
-  const off = runParity(xer(withDates(act, nA, rA, { A: { early_end_date: p6(rA.EF[iA] + 60 * 60000) } })), { scoreActive: false });
+  const off = runParity(xer(withDates(act, nA, rA, { A: { ...aTw, early_end_date: p6(rA.EF[iA] + 60 * 60000) } })), { scoreActive: false });
   ok(off.state === 'passed' && off.cmp.activeActs === 0, 'scoreActive:false compares only the not-started activities (previous behaviour)');
-  const eStart = runParity(xer(withDates(act, nA, rA, { A: { early_start_date: '2024-10-01 08:00', late_start_date: '2024-10-02 08:00' } })));
+  const eStart = runParity(xer(withDates(act, nA, rA, { A: { ...aTw, early_start_date: '2024-10-01 08:00', late_start_date: '2024-10-02 08:00' } })));
   ok(eStart.state === 'passed', 'an in-progress early / late start is not compared (the actual start is an input)');
 }
 
