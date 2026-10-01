@@ -178,6 +178,15 @@ From `app/`:
   `app/public/data/` (gitignored, old manifest shelf) is no longer read;
   `vite build` still deletes `dist/data/`. Never commit client schedules or
   copy P6 fixtures into the repo.
+- Monte Carlo (`src/analysis/risk/`): `cpmKernel.js` is the typed-array CPM each
+  iteration solves on (equal to `solveCPM`; falls back for LOE, ALAP, fractional
+  durations and levelled runs); `mcPool.js` spreads 250-iteration seeded blocks over
+  Web Workers (result independent of the worker count).
+- `server/` (repo root, optional API): `audit.mjs` append-only audit trail,
+  `pdf.mjs` report PDF in headless Chromium (501 when none).
+- `src/io/schedOptions.js` reads P6 scheduling options and picks the subject
+  project (shared by `xer.js` and the analysis CPM); `src/io/importTemplates.js`
+  builds the blank Excel import templates.
 - Durations/lags are integer working days on the engine's day grid; day 0 =
   project start (KPI date picker, default 2024-07-15).
 - Accepting a proposal rebuilds calendars/horizon like DataTab's Apply, then

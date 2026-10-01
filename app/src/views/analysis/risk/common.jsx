@@ -6,10 +6,14 @@ import { startSimulation, DEFAULT_ITERATIONS, LOW_ITERATIONS, SLOW_RUN_SECONDS, 
 import { fnv1a } from '../../../analysis/risk/fingerprint.js';
 import { scenarioStoreKey, listScenarios, writeScenarios, uniqueName } from '../../../analysis/risk/scenarios.js';
 import { DEMO_REGISTER, DEMO_ACT_MAP, DEMO_RUN } from '../../../analysis/risk/demo.js';
-import { convergence, staleReason, resultsStore } from '../../../analysis/risk/sensitivity.js';
+import { convergence, staleReason, resultsStore, percentiles } from '../../../analysis/risk/sensitivity.js';
+import { contractTracked } from '../../../analysis/risk/exposure.js';
+import { weatherStore, wxPerAct, weatherCfg } from '../../../analysis/risk/weather.js';
+import { logAudit } from '../../../projects/auditLog.js';
+import { solveCPM } from '../../../engine/engine.js';
 import { tr } from '../../../i18n/index.js';
-import { baseOf, inputsFor, mainMilestone, records } from '../../../analysis/timecost/model.js';
-import { ldReferenced } from '../../../analysis/timecost/costs.js';
+import { baseOf, inputsFor, mainMilestone, records, contractRowsFromRegister } from '../../../analysis/timecost/model.js';
+import { ldReferenced, priceProject, xerCostRows } from '../../../analysis/timecost/costs.js';
 import { registerStore } from '../../../analysis/risk/register.js';
 import { riskModelStore, checkMatrix } from '../../../analysis/risk/correlate.js';
 import { loadRegister, wdBetweenIso } from '../../../analysis/forensics/eot.js';
@@ -76,8 +80,14 @@ export function dayIndex(startDate, s) {
 function registerContract(ctx) {
   try {
     const F = (ctx.cpm && ctx.cpm.F) || {}, fin = Object.keys(F).reduce((a, k) => (a == null || F[k] > F[a] ? k : a), null);
-    const m = mainMilestone(inputsFor(baseOf(ctx)), loadRegister(projectKey(ctx), ctx.project, ctx.startDate), fin);
-    return m && m.ldDate ? { contractDate: m.contractDate || null, eotWd: m.eotWd ?? (m.contractDate ? wdBetweenIso(m.contractDate, m.ldDate) : null), ldDate: m.ldDate, fromRegister: !!m.fromRegister } : null;
+    const inp = inputsFor(baseOf(ctx)), reg = loadRegister(projectKey(ctx), ctx.project, ctx.startDate);
+    const m = mainMilestone(inp, reg, fin);
+    if (!m || !m.ldDate) return null;
+    // the whole-works milestone activity and the other contract milestones that carry an activity and an LD date (sections):
+    // Project setup's contract rows when it has any, else the EoT register. Each is counted on its own finish (US-LD01).
+    const rows = (inp.contract || []).length ? inp.contract : contractRowsFromRegister(reg, fin);
+    const sections = rows.filter(r => r.id && r.id !== m.id && !r.main && r.act && r.ldDate && !r.timeBarred).map(r => ({ id: r.id, name: r.name || r.id, act: r.act, ldDate: r.ldDate }));
+    return { contractDate: m.contractDate || null, eotWd: m.eotWd ?? (m.contractDate ? wdBetweenIso(m.contractDate, m.ldDate) : null), ldDate: m.ldDate, act: m.act || null, sections, fromRegister: !!m.fromRegister };
   } catch { return null; }
 }
 
@@ -123,7 +133,7 @@ export function riskState(ctx) {
     groups: r.groups || (ms ? ms.groups() : []), branches: r.branches || (ms ? ms.branches() : []),
     weather: r.weather !== undefined ? r.weather : (demo ? demoWeather() : null),
     contract: r.contract || (demo ? { contractDate: '2024-11-29', eotWd: 4, ldDate: '2024-12-05', sections: [{ name: 'Section A', ldDate: '2024-10-25' }] } : registerContract(ctx)),
-    cost: r.cost !== undefined ? r.cost : (demo && ctx.project ? generatedCost(ctx.project) : null),
+    cost: r.cost !== undefined ? r.cost : (demo && ctx.project ? generatedCost(ctx.project) : pricedCost(ctx)),
     result: r.result || null, resultPost: r.resultPost || null, running: r.running || null,
   };
 }
@@ -144,12 +154,77 @@ export function generatedCost(project) {
   return { items, fixedLo: -0.05, fixedHi: 0.12, demoValue: true };
 }
 
-export function buildCfg(st, mode) {
+// Cost model of a real project from the cost source order of Project setup (US-CRA01, same priceProject the time-cost track runs):
+// 1 cost in the XER · 2 rate card x quantity · 3 spread day rates · 4 lump sums · 5 WBS estimate. Each priced activity becomes a cost item
+// (td -> timeDep, fixed -> fixed); an unpriced activity is MISSING, never 0, and is listed (never sampled). The indirect rate per week
+// of Project setup is added to every iteration as rate x the sampled duration in weeks (the number the crash curve uses).
+// → { items, fixedLo, fixedHi, indirect: { ratePerWeek, endId, detWeeks } | null, indirectMissing, priced, of, missing[], partial[],
+//     coverage (priceProject's), sources: { [source]: n }, xer: bool, basis: 'priceProject' } or null (no project / demo).
+// Memoised on the project and the inputs that price it; the XER text is read only when the open file is one.
+const pricedMemo = new WeakMap();
+export function pricedCost(ctx) {
+  const P = ctx.project;
+  if (!P || ctx.isDemo) return null;
+  try {
+    const inp = setupInputs(ctx), text = ctx.source && typeof ctx.source.xer === 'string' ? ctx.source.xer : null, m = inp.money || {};
+    const key = fnv1a(JSON.stringify([inp.rates, inp.spreads, inp.spreadTags, inp.lumpSums, inp.wbsEstimate, inp.activities, m.indirectRateWeek, inp.indirectEndMilestone])) + ':' + (text ? text.length : 0) + ':' + scheduleSig(P);
+    const hit = pricedMemo.get(P);
+    if (hit && hit.key === key) return hit.value;
+    const cpm = ctx.cpm && ctx.cpm.S && ctx.cpm.F ? ctx.cpm : solveCPM(P);
+    if (!cpm || !cpm.ok) return null;
+    let xer = null;
+    if (text) { try { xer = xerCostRows(text); } catch { xer = null; } }
+    const price = priceProject(P, cpm, inp, xer);
+    const items = {}, partial = [], sources = {};
+    for (const [id, r] of Object.entries(price.per)) {
+      if (r.total == null) continue;
+      items[id] = { timeDep: +(r.td || 0), fixed: +(r.fixed || 0) };
+      if ((r.unrated || []).length) partial.push(id);
+      for (const n of r.sources) sources[n] = (sources[n] || 0) + 1;
+    }
+    const endId = price.coverage.endId, rate = m.indirectRateWeek;
+    const detWeeks = endId && cpm.EF && cpm.EF[endId] != null ? Math.max(0, cpm.EF[endId] - (P.dataDate | 0)) / 7 : null;
+    const value = { items, fixedLo: -0.05, fixedHi: 0.12, indirect: rate > 0 && endId && detWeeks != null ? { ratePerWeek: +rate, endId, detWeeks } : null, indirectMissing: !(rate > 0),
+      priced: Object.keys(items).length, of: Object.keys(price.per).length, missing: price.missing, partial, coverage: price.coverage, sources, xer: !!xer, basis: 'priceProject' };
+    pricedMemo.set(P, { key, value });
+    return value;
+  } catch { return null; }
+}
+
+// The activity whose finish is the project's (the engine's default first tracked activity): the latest early finish among live activities.
+export function terminalOf(project, cpm) {
+  if (!project || !cpm || !cpm.EF) return null;
+  const live = project.activities.filter(a => a.status !== 'Complete' && a.kind !== 'LOE');
+  return live.reduce((m, a) => (!m || cpm.EF[a.id] > cpm.EF[m.id] ? a : m), null)?.id || null;
+}
+// The finishes a run keeps (US-LD01): the whole-works milestone activity first (its LD date counts on it), then the section
+// milestones, then the usual project milestones. Without a whole-works activity (or when it is not in the schedule) the project's own
+// finish stands first and the Exposure screen says so; nothing here falls back to another milestone silently.
+export function trackedFor(contract, project, cpm) {
+  const own = contractTracked(contract, project);
+  if (!own.length) return undefined; // no contract activity: the engine's default (terminal + the last milestones)
+  const whole = contract && contract.act && own[0] === contract.act ? own[0] : null;
+  const out = [...new Set([whole || terminalOf(project, cpm) || own[0], ...own])];
+  if (cpm && cpm.EF && project) {
+    const ms = project.activities.filter(a => a.dur === 0 && a.status !== 'Complete' && a.kind !== 'LOE' && (a.preds || []).length && !out.includes(a.id)).sort((a, b) => cpm.EF[b.id] - cpm.EF[a.id]);
+    for (const a of ms) { if (out.length >= 4) break; out.push(a.id); }
+  }
+  return out;
+}
+
+export function buildCfg(st, mode, project, cpm) {
   const events = st.register.filter(e => e.status === 'accepted' && !e.weather && e.ml != null).map(e => ({
     id: e.id, acts: e.acts, prob: e.prob / 100, o: e.o, ml: e.ml, p: e.p, cost: e.cost || 0,
     postProb: e.postProb != null ? e.postProb / 100 : null, postO: e.postO ?? e.o, postMl: e.postMl ?? e.ml, postP: e.postP ?? e.p, postCost: e.cost || 0,
   }));
-  return { inputs: st.inputs, events, groups: st.groups, branches: st.branches, weather: st.weather && st.weather.monthly ? st.weather : null, cost: st.cost, mode };
+  const tracked = trackedFor(st.contract, project, cpm);
+  return { inputs: st.inputs, events, groups: st.groups, branches: st.branches, weather: st.weather && st.weather.monthly ? st.weather : null, cost: st.cost, mode, ...(tracked ? { tracked } : {}) };
+}
+
+// Weather records of the open version for a run (read-only; Weather.jsx owns the editing store): the Projects-store version, else the session bag.
+export function wxReadStore(ctx) {
+  const cid = ctx.isDemo || !ctx.project ? null : baseOf(ctx).cid, mem = (ctx.an.risk || {}).wxMem || {};
+  return weatherStore(cid ? records() : { loadRecords: (c, k) => mem[k] || [], saveRecord: r => r, deleteRecord: () => true }, cid || 'mem');
 }
 
 // ---------------------------------------------------------------- iterations (US-MC01)
@@ -201,12 +276,15 @@ export function startRun(ctx, mode) {
   const blk = runBlock(ctx.project);
   const why = (blk && blockText(blk)) || matrixProblem(st.groups) || branchProblem(ctx.project, st.branches);
   if (why) { ctx.toast(why); return; }
-  const cfg = buildCfg(st, mode);
+  const cfg = buildCfg(st, mode, ctx.project, ctx.cpm);
   const month0 = dayDate(ctx.startDate, 0).getUTCMonth();
+  // per-operation weather (US-WW01): each operation with its own Hs / Tp limits and alpha, month read at the iteration's own start
+  let wxPer = null; try { wxPer = wxPerAct(wxReadStore(ctx)); } catch { wxPer = null; }
+  cfg.weather = weatherCfg(cfg.weather, wxPer);
   if (cfg.weather) cfg.weather = { ...cfg.weather, day0Month: month0 };
   // T-45-07: every iteration also runs the hour-resolution CPM, on the P6 file's own calendars once parity passed
   const opts = { iterations: st.iterations, seed: st.seed, rc: st.rc, hours: true, startDate: ctx.startDate, xer: ctx.parity.state === 'passed' && ctx.source && ctx.source.xer ? ctx.source.xer : null };
-  const stamp = { iterations: st.iterations, seed: st.seed, mode, rc: st.rc, parity: ctx.parity.state, rev: ctx.meta.rev, cid: openCid(ctx), sched: scheduleSig(ctx.project), cost: costSig(st.cost), at: new Date().toISOString(), weatherRefused: st.weather && !st.weather.monthly ? tr('risk.no_hindcast_dataset') : (!st.weather ? tr('risk.no_hindcast_dataset') : null), contract: st.contract, costDemo: !!(st.cost && st.cost.demoValue) };
+  const stamp = { iterations: st.iterations, seed: st.seed, mode, rc: st.rc, parity: ctx.parity.state, rev: ctx.meta.rev, cid: openCid(ctx), sched: scheduleSig(ctx.project), cost: costSig(st.cost), at: new Date().toISOString(), weatherSource: wxPer && wxPer.source ? { ...wxPer.source, perOperation: Object.keys(wxPer.perAct).length } : null, weatherRefused: cfg.weather ? null : tr('risk.no_hindcast_dataset'), contract: st.contract, costDemo: !!(st.cost && st.cost.demoValue) };
   const key = mode === 'post' ? 'resultPost' : 'result';
   // keep the analyst data that produced the run, so demo defaults become explicit state
   const keep = { inputs: st.inputs, inputsKey: inputsKey(ctx), register: st.register, weather: st.weather, contract: st.contract, cost: st.cost };
@@ -215,6 +293,11 @@ export function startRun(ctx, mode) {
     if (result.cancelled) ctx.toast(tr('risk.cancelled_at', { at: result.cancelled.at.toLocaleString('en-GB'), of: result.cancelled.of.toLocaleString('en-GB') }));
     // keep the run's confidence and criticality records on the open Projects-store version
     if (stamp.cid && result.ok) try { resultsStore(records(), stamp.cid).save(result, stamp, { dataDate: ctx.project.dataDate ?? null }); } catch { /* read-only version: session only */ }
+    // one audit row per finished run (T-12-05): who ran how many iterations and where the P80 landed
+    if (result.ok) try {
+      const n = result.iterations, p80 = percentiles(result, 0)[80];
+      logAudit('montecarlo', { project: ctx.meta.name, version: ctx.meta.rev, subject: 'Monte Carlo', message: `${n.toLocaleString('en-GB')} iterations · P80 ${fmtFinish(ctx.startDate, p80, 'd', true)}${result.cancelled ? ' · cancelled' : ''}`, iterations: n, seed: result.seed, mode });
+    } catch { /* the log never stops a run */ }
   };
   if (worker) worker.abort();
   runFor = { cid: stamp.cid, sched: stamp.sched };
