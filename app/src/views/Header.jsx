@@ -6,6 +6,7 @@ import AccountSettings from './AccountSettings.jsx';
 import AccountMenu from './AccountMenu.jsx';
 import { VersionPicker } from '../projects/ProjectsTab.jsx';
 import HelpDot from '../help/HelpDot.jsx';
+import { ImportTemplatesMenu } from './ImportPanel.jsx';
 import { openHelp } from '../help/open.js';
 import { tr } from '../i18n/index.js';
 
@@ -81,6 +82,8 @@ export default function Header({ v, pv }) {
                     {g.items.map(it => <button key={it.key} onClick={it.onClick} className={'export-item' + (it.on ? ' on' : '')} data-testid={'switch-' + it.key}>{it.label}</button>)}
                   </React.Fragment>
                 ))}
+                <div className="menu-hd">{tr('import.tpl_menu')}</div>
+                <div style={{ padding: '2px 10px 6px' }} data-testid="switch-import-templates"><ImportTemplatesMenu project={v.importTplProject || null} /></div>
               </div>
             ) : null}
           </div>

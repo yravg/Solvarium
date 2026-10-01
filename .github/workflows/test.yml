@@ -39,6 +39,11 @@ jobs:
       # P6 parity and the XML importers (no browser; fixture scans skip without AIRL_P6_DIR files)
       - run: npm run test:parity
       - run: npm run test:xml
+      # data cleansing (rule set + screen logic), time-cost crash and weather analysis (Node only; the browser part of test:analysis runs in the e2e job)
+      - run: npm run test:cleanse
+      - run: npm run test:cleanse-rules
+      - run: npm run test:analysis-timecost
+      - run: npm run test:analysis-weather
       # API server suites: throwaway in-memory node:sqlite databases on a random local port
       - run: npm run test:server
       - run: npm run test:server-auth
@@ -47,8 +52,8 @@ jobs:
       - run: npm run test:server-backup
       - run: npm run test:server-account
       - run: npm run test:server-usage
-      # audit trail + records gate (no npm alias yet: package.json is not in this work package)
-      - run: node --no-warnings scripts/test-server-audit.mjs
+      # audit trail + records gate
+      - run: npm run test:server-audit
       - run: npm run test:roles
       - run: npm run test:plan-api
       - run: npm run test:plan-ui

@@ -4,6 +4,7 @@ import { DS_LABEL, lsRead, lsWrite } from './shared.js';
 import { activeScheme } from '../analysis/quality/schemeStore.js';
 import { dcmaSummary, runHealth, schemeLabel } from '../agent/dcma.js';
 import { loopBlock } from '../analysis/quality/integrity.js';
+import { logAudit } from '../projects/auditLog.js';
 
 export const scenarioActions = {
   // ---------- updates feed (append-only, newest first) ----------
@@ -100,6 +101,14 @@ export const scenarioActions = {
     return activeScheme({ an: st.an, isDemo: st.datasetKey === 'construction' || !this.project, project: this.project,
       store: c && c.proj ? { openId: c.proj.id } : null, meta: { name: c && c.proj ? '' : st.datasetKey === 'custom' && c ? '⬆ ' + String(st.customName || 'imported').replace(/.[^.]*$/, '').slice(0, 12) + ' · ' + (st.customKind || 'SM') : DS_LABEL[st.datasetKey] || st.datasetKey } }); // = switchLabel, the Metrics view's attach key
   },
+  // Audit trail row for a DCMA run (projects/auditLog.js). Project / version are the open saved version when there is one. Never throws.
+  auditDcma(label, findings, c) {
+    try {
+      const pr = this._custom && this._custom.proj;
+      logAudit('dcma', { project: pr ? pr.code : (this.project && this.project.name) || null, version: pr ? pr.label : null, subject: 'DCMA 14-point',
+        result: c.fail ? 'fail' : c.warn ? 'warn' : 'pass', message: label + ' · ' + c.pass + ' pass · ' + c.warn + ' warn · ' + c.fail + ' fail', checks: findings.length });
+    } catch { /* the trail never blocks a run */ }
+  },
   runDcmaChecks() {
     if (!this.state.ready) return;
     const blocked = loopBlock(this.project);
@@ -113,6 +122,7 @@ export const scenarioActions = {
     const c = dcmaSummary(findings);
     this.setState({ dcma: findings, dcmaScheme: label, dcmaBlocked: false });
     this.pushUpdate('dcma', 'Health checks run · ' + label, `${c.pass} pass · ${c.warn} warn · ${c.fail} fail`);
+    this.auditDcma(label, findings, c);
     return { findings, c, label };
   },
 };

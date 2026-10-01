@@ -38,6 +38,7 @@ export function PlayBar({ ctx }) {
   const p = playState(ctx);
   if (!p) return ctx.project ? <div data-testid="gantt-playbar" style={{ padding: '5px 14px', borderBottom: '1px solid #EAE0CC', flex: 'none', fontSize: 11, color: '#8A8264' }}>{tr('timecost.play_empty')}</div> : null;
   const curveOn = !!(ctx.an.timecost || {}).ganttCurve;
+  const crashOn = !!activeCrash(ctx.an.timecost, ctx.project); // only offered while the Crash tab holds an applied step or an opened scenario
   return (
     <div data-testid="gantt-playbar" style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 14px', borderBottom: '1px solid #EAE0CC', flex: 'none', fontSize: 11 }}>
       <span style={{ fontFamily: "'IBM Plex Mono',monospace", fontSize: 9.5, letterSpacing: '.12em', color: '#8A8264' }}>{tr('gantt.play_title')}</span>
@@ -57,6 +58,12 @@ export function PlayBar({ ctx }) {
         <input type="checkbox" data-testid="gantt-play-curve" checked={curveOn} onChange={e => ctx.setAn('timecost', { ganttCurve: e.target.checked })} />
         {tr('gantt.play_curve')}
       </label>
+      {crashOn ? (
+        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginLeft: 8, color: '#5C6B60', cursor: 'pointer' }} title={tr('gantt.show_crashed_title')}>
+          <input type="checkbox" data-testid="gantt-show-crashed" checked={!!(ctx.an.timecost || {}).showCrashed} onChange={e => ctx.setAn('timecost', { showCrashed: e.target.checked })} />
+          {tr('gantt.show_crashed')}
+        </label>
+      ) : null}
     </div>
   );
 }

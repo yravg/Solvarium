@@ -6,6 +6,7 @@ import { saveScheduleModel } from '../projects/p6schedule.js';
 import { saveSourceXer, loadSourceXer } from '../projects/sourceXer.js';
 import { findParent, idsOf, newSchedmateId } from '../projects/parentMatch.js';
 import { logAudit } from '../projects/auditLog.js';
+import { recordSpreadDays } from '../analysis/forensics/spread.js';
 
 export const projectActions = {
   projErr(err) { return (this.setState(s => ({ projUi: { ...s.projUi, error: (err && err.message) || String(err) } }))); },
@@ -120,7 +121,7 @@ export const projectActions = {
       // schedmateId: this project is known by its own ID from now on, never by proj_short_name (it changes every month)
       const p = await this.projApi.createProject({ project, code: base, name: project.name && project.name !== name ? project.name : base, industry: kind + ' import', startDate: day0, schedmateId: newSchedmateId() });
       if (this._custom === c) { c.proj = { id: p.id, cutoffId: p.cutoffs[0].id, code: p.code, label: p.cutoffs[0].label }; this.projApi.setSession(p.id, p.cutoffs[0].id); }
-      this.projKeepP6Model(p.cutoffs[0].id, c);
+      this.projKeepP6Model(p.cutoffs[0].id, c, project, p.cutoffs[0].label);
       logAudit('save', { project: p.code, version: p.cutoffs[0].label, subject: name, message: 'new project from ' + kind + ' import', kind, activities: project.activities.length });
       this.projUiSet({ new: false });
       await this.projLoad();
@@ -128,7 +129,9 @@ export const projectActions = {
   },
   // T-18-04: a P6 source keeps its minute calendars and scheduling options on the version (projects/p6schedule.js),
   // and the file itself (projects/sourceXer.js, size-guarded) so parity survives a reload.
-  projKeepP6Model(cid, c) {
+  projKeepP6Model(cid, c, project, label) {
+    // an XLSX vessel Gantt also keeps its marine spread days on the version (analysis/forensics/spread.js); null for any other import
+    if (c && c.kind === 'XLSX' && project) { try { recordSpreadDays(this.projApi, cid, project, c.meta, label); } catch { /* the spread is optional */ } }
     if (!c || !c.xer) return;
     try { saveScheduleModel(this.projApi, cid, c.xer); } catch { /* not a readable P6 file: the day grid stays */ }
     const r = saveSourceXer(this.projApi, cid, c.xer, { name: c.name, meta: c.meta });
@@ -144,7 +147,7 @@ export const projectActions = {
       const owner = this.state.projRows.find(r => r.cutoffs.some(x => x.id === cid));
       const free = dd && owner && !owner.cutoffs.some(x => x.cutoff_date === dd);
       const v = await this.projApi.saveVersion(cid, { project, startDate: day0, ...(free ? { cutoff_date: dd } : {}) });
-      this.projKeepP6Model(v.id, c);
+      this.projKeepP6Model(v.id, c, project, v.label);
       const p = (await this.projLoad()).find(r => r.id === v.project_id);
       if (this._custom === c && p) { c.proj = { id: p.id, cutoffId: v.id, code: p.code, label: v.label }; this.projApi.setSession(p.id, v.id); }
       if (p) { this.pushUpdate('version', 'Saved ' + p.code + ' · ' + v.label, 'imported · ' + v.activity_count + ' activities'); logAudit('save', { project: p.code, version: v.label, subject: c && c.name, message: 'imported as ' + v.label, activities: v.activity_count }); }

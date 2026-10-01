@@ -74,5 +74,39 @@ console.log('App shell split (T-08-01)');
   ok(groups.length >= 10 && groups.every(g => mixed.includes(g)), 'every imported state group is mixed into App (' + groups.length + ')');
 }
 
+console.log('Cross-package wiring (WP12)');
+{
+  const { readFileSync } = await import('fs');
+  const src = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
+  const has = (f, re, m) => ok(re.test(src(f)), m);
+  has('state/dashboard.js', /exportXer: \(cid, pid\) => this\.openXerDialog\(cid, pid\)/, 'analysis ctx.store.exportXer opens the Export-to-P6 dialog (Cleanse button)');
+  has('state/dashboard.js', /p6Dates: \(c && c\.meta && c\.meta\.p6Dates\) \|\| null/, 'analysis ctx.meta carries the import\'s p6Dates (crash driving flags need no re-parse)');
+  for (const f of ['views/AgentTab.jsx', 'views/analysis/projects/Portfolio.jsx', 'views/analysis/forensics/Compare.jsx', 'views/Header.jsx', 'projects/ProjectsTab.jsx']) has(f, /\.p6xml/i, f + ' accepts .p6xml');
+  has('projects/ProjectsTab.jsx', /OPENABLE = \/[^\n]*p6xml/, 'the library shelf can open .p6xml');
+  has('views/Header.jsx', /<ImportTemplatesMenu project=\{v\.importTplProject/, 'Import menu mounts the Templates menu with the open project');
+  has('App.jsx', /importTplProject: this\.project/, 'App passes the open project to the Import menu');
+  has('views/ImportPreview.jsx', /stubProjects/, 'import preview filters stub projects out of the project selector');
+  has('views/analysis/parity/Parity.jsx', /t\.status === 'Active' \? 3/, 'Parity marks in-progress rows as scored (EF · LF · TF)');
+  has('state/scenarios.js', /logAudit\('dcma', \{[^}]*subject: 'DCMA 14-point'/, 'a DCMA run writes an audit row');
+  has('state/projects.js', /recordSpreadDays\(this\.projApi, cid, project, c\.meta, label\)/, 'an XLSX import records its marine spread days on the new version');
+  has('state/ganttLayouts.js', /\['float', T\('cp\.float'\)\]/, "Gantt colour preset picker lists 'float'");
+}
+
+console.log('Main Gantt follows the crash step (opt-in)');
+{
+  const { scheduleActions } = await import('../src/state/schedule.js');
+  const crit0 = new Set(['A']), critC = new Set(['B']);
+  const base = { S: { A: 0, B: 0 }, F: { A: 5, B: 3 }, makespan: 5, usage: {}, overloads: [], kind: 'cpm', partial: null, res: { critical: crit0 } };
+  const res = { ok: true, S: { A: 0, B: 0 }, F: { A: 2, B: 3 }, makespan: 3, critical: critC };
+  const crash = { day0: '2024-07-15', state: { m: { res, p: { activities: [{ id: 'A', dur: 2 }, { id: 'B', dur: 3 }] } }, log: [{}, {}] } };
+  const f = (dd, cr, tc) => scheduleActions.crashedDisplay.call({}, dd, cr, tc, '2024-07-15');
+  ok(f(base, crash, { showCrashed: false }) === base && f(base, crash, {}) === base && f(base, null, { showCrashed: true }) === base, 'toggle off (default), or no active crash: the display is untouched');
+  ok(f({ ...base, kind: 'airl' }, crash, { showCrashed: true }).crashed === undefined, 'only the CPM display is replaced');
+  const d = f(base, crash, { showCrashed: true });
+  ok(d.crashed && d.F.A === 2 && d.makespan === 3 && d.crashStep === 1 && d.crashDur.A === 2, 'toggle on: bars, makespan and durations come from the crash state');
+  const ctx = { baseline: { critical: crit0 }, state: { anim: { phase: 'idle' } } };
+  ok(scheduleActions.critSet.call(ctx, base) === crit0 && scheduleActions.critSet.call(ctx, d) === critC, 'critSet: the red path follows the crash only when crashed');
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
