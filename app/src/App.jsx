@@ -528,7 +528,7 @@ export default class App extends React.Component {
       sd: dateOfS(a.id), fd: dateOfF(a.id, (p.activities.find(x => x.id === a.id) || { dur: 0 }).dur),
       onName: e => this.setDraft(d => d.activities[i].name = e.target.value),
       onDur: e => this.setDraft(d => d.activities[i].dur = e.target.value),
-      onCal: e => this.setDraft(d => d.activities[i].cal = e.target.value),
+      onCal: e => this.setDraft(d => d.activities[i].cal = e.target.value), calOpts: Object.entries(p.calendars).filter(([k]) => k !== 'wd5' && k !== 'all7').map(([k, c]) => ({ id: k, name: c.name || k })),
       onPreds: e => this.setDraft(d => d.activities[i].preds = e.target.value),
       contract: !!a.contract, contractDate: a.contractDate || '', contractKey: rev + ':k' + a.id,
       contractErr: contractError(a, Math.max(0, Math.round(parseNum(a.dur) || 0))),
