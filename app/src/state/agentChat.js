@@ -1,5 +1,5 @@
 // Agent chat: examples, send, analysis questions, proposals from analysis screens, accept/reject decisions and the Agent tab's values. Mixed into App (T-08-01).
-import { ANALYSIS_PRESETS, analysisLesson, answerAnalysis, compareEarlier, detectAnalysisIntent, earlierRuns, presetQuestion } from '../agent/analysisTools.js';
+import { ANALYSIS_PRESETS, analysisLesson, answerAnalysis, answerRisksWithModel, compareEarlier, detectAnalysisIntent, earlierRuns, presetQuestion, riskHistoryFrom } from '../agent/analysisTools.js';
 import * as Agent from '../agent/agent.js';
 import { DEMO_TAG } from '../analysis/reports/demoInputs.js';
 import { EVAL_CASES } from '../agent/evalset.js';
@@ -188,7 +188,25 @@ export const agentChatActions = {
         else if (revs.length > 1) { try { env.monthly = runPeriod(revs); } catch (e) { env.monthly = { error: e.message }; } }
       }
     }
-    const a = answerAnalysis(msg, env);
+    let a;
+    if (key === 'risks' && !ctx.isDemo && p) {
+      // Identify risks: rule rows plus history (lessons, earlier register decisions) and, when a provider is ready,
+      // model suggestions. The model only proposes; nothing reaches the register until the planner accepts a row there.
+      const risk = this.state.an.risk || {};
+      env.lessons = this.lessons ? this.lessons.list() : [];
+      env.projectCode = this.agentProjectTag().project;
+      env.register = risk.register || [];
+      env.decided = risk.decided || [];
+      try {
+        const row = ctx.store && (ctx.store.rows || []).find(r => r.id === ctx.store.openId);
+        const cuts = row ? [...row.cutoffs].sort((x, y) => x.cutoff_date.localeCompare(y.cutoff_date)) : [];
+        env.riskHistory = ctx.store && ctx.store.api ? riskHistoryFrom(ctx.store.api, cuts.map(c => ({ id: c.id, label: c.label })), { skip: ctx.store.openCutoffId }) : [];
+      } catch { env.riskHistory = []; }
+      const ag = this.state.agent, prov = ag.model && ag.model.on ? activeProvider(ag.model) : null;
+      a = prov && providerReady(prov)
+        ? await answerRisksWithModel(msg, env, (system, messages) => this.modelStore.chat(prov.id, prov.model, system, messages).finally(() => this.refreshAiUsage()), prov.model)
+        : answerAnalysis(msg, env);
+    } else a = answerAnalysis(msg, env);
     if (!a) return null;
     const md = (parts) => (parts || []).map(x => (typeof x === 'string' ? x : '**' + x.b + '**')).join('');
     const R = a.record, tag = this.agentProjectTag();
