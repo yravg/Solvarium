@@ -21,6 +21,21 @@ const shiftsOf = (seg) => [...seg.matchAll(SHIFT)].map(m => (m[1] != null ? [hh(
 const endOut = (f) => { const [h, m] = f.split(':').map(Number); return m ? f : hh((h + 23) % 24, '59'); };
 const workTimes = (shifts) => shifts.map(([s, f]) => '<WorkTime><Start>' + s + ':00</Start><Finish>' + endOut(f) + ':00</Finish></WorkTime>').join('');
 
+/** clndr_data -> { week: { 1..7 (P6: 1 = Sunday): [['HH:MM', 'HH:MM']] }, holidays: [{ date: 'YYYY-MM-DD', shifts }] } (a holiday with shifts is a working exception). */
+export function calendarParts(r) {
+  const s = String(r.clndr_data || ''), dow = s.indexOf('DaysOfWeek'), exc = s.indexOf('Exceptions');
+  const block = dow >= 0 ? s.slice(dow, exc > dow ? exc : undefined) : '';
+  const at = [1, 2, 3, 4, 5, 6, 7].map(d => block.indexOf('(0||' + d + '()('));
+  const week = {};
+  [1, 2, 3, 4, 5, 6, 7].forEach((d, i) => {
+    const next = at.filter(x => x > at[i]).sort((a, b) => a - b)[0];
+    week[d] = at[i] < 0 ? [] : shiftsOf(block.slice(at[i], next ?? block.length));
+  });
+  const body = exc >= 0 ? s.slice(exc) : '', hits = [...body.matchAll(/\(d\|(\d+)\)/g)];
+  const holidays = hits.map((h, i) => ({ date: new Date(Date.UTC(1899, 11, 30) + +h[1] * 86400000).toISOString().slice(0, 10), shifts: shiftsOf(body.slice(h.index + h[0].length, i + 1 < hits.length ? hits[i + 1].index : undefined)) }));
+  return { week, holidays, hasDays: dow >= 0 };
+}
+
 function calendarXml(r) {
   const s = String(r.clndr_data || ''), dow = s.indexOf('DaysOfWeek'), exc = s.indexOf('Exceptions');
   const block = dow >= 0 ? s.slice(dow, exc > dow ? exc : undefined) : '';
