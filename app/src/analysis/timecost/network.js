@@ -165,14 +165,70 @@ export function criticalOnly(project, crit) {
   return { ...project, activities: project.activities.filter(a => keep.has(a.id)).map(a => ({ ...a, preds: (a.preds || []).filter(q => keep.has(q.id)) })) };
 }
 
-// Per-project remembered view settings (T-43-11): AON/AOA mode survives a reload, per viewer in localStorage.
+// ---- Diagram style (NetworkAON / NetworkAOA boards): fixed-size cards and numbered event circles, same data as above.
+export const DG = { X0: 40, TOP: 34, PXWD: 22, CARD_W: 128, CARD_H: 50, ROW: 84, EV_R: 16, EV_ROW: 110, EV_GAP: 140 };
+
+/** AON diagram: one 128×50 card per activity at its early start on a "wd" axis; the critical chain sits on the middle row,
+ *  other rows alternate above and below it so no two cards overlap. Links leave the right edge (or the left for S-) and enter the left edge (or the right for -F). */
+export function diagramAON(project, res, critSet) {
+  const { X0, TOP, PXWD, CARD_W, CARD_H, ROW } = DG;
+  const base = aon(project, res, critSet, Math.ceil((CARD_W + 16) / PXWD), false);
+  const L = Math.max(base.lanes, 1), up = Math.ceil((L - 1) / 2);
+  const rowOf = (l) => up + (l === 0 ? 0 : l % 2 ? -((l + 1) >> 1) : l >> 1);
+  const rows = Math.max(...base.nodes.map(n => rowOf(n.lane)), 0) + 1;
+  const t0 = base.nodes.length ? Math.min(...base.nodes.map(n => n.x0)) : 0, g0 = Math.floor(t0 / 5) * 5;
+  const tfOf = (id) => res.TF[id];
+  const byId = new Map(project.activities.map(a => [a.id, a]));
+  const cards = base.nodes.map(n => ({ id: n.id, name: n.name, dur: byId.get(n.id).dur, tf: tfOf(n.id), crit: n.crit, done: n.done, ms: n.ms, t0: n.x0, t1: n.x1, x: X0 + (n.x0 - g0) * PXWD, y: TOP + rowOf(n.lane) * ROW, w: CARD_W, h: CARD_H }));
+  const last = base.nodes.length ? Math.max(...base.nodes.map(n => n.x1)) : g0;
+  const ticks = []; for (let t = g0; t <= last + 5; t += 5) ticks.push({ t, x: X0 + (t - g0) * PXWD });
+  const W = Math.round(Math.max(...cards.map(c => c.x + c.w), ...ticks.map(k => k.x)) + 40);
+  return { cards, links: base.links, ticks, g0, W, H: TOP + rows * ROW + 24, rows };
+}
+
+/** AOA diagram: events are circles in columns (longest path from the data-date event), activities are straight arrows labelled "ID · dur",
+ *  dummies and leads dashed. The critical events share the middle line; the rest sit above and below, ordered by their neighbours. */
+export function diagramAOA(project, res, critSet) {
+  const { X0, TOP, EV_R, EV_ROW, EV_GAP } = DG;
+  const oa = aoa(project, res, critSet);
+  const byId = new Map(project.activities.map(a => [a.id, a]));
+  const edges = [
+    ...oa.arrows.map(a => ({ kind: 'arrow', id: a.id, name: a.name, from: a.from, to: a.to, crit: a.crit, done: a.done, dur: byId.get(a.id).dur })),
+    ...oa.dummies.map(d => ({ kind: 'dummy', from: d.from, to: d.to, crit: false, label: d.label })),
+  ];
+  const ev = oa.events.map(e => e.n), into = new Map(ev.map(n => [n, []])), outOf = new Map(ev.map(n => [n, []]));
+  for (const e of edges) { if (!into.has(e.to) || !outOf.has(e.from)) continue; into.get(e.to).push(e); outOf.get(e.from).push(e); }
+  const rank = new Map();
+  for (const n of ev) rank.set(n, into.get(n).reduce((r, e) => Math.max(r, (rank.get(e.from) ?? 0) + 1), 0)); // events are numbered in topological order
+  const critEv = new Set(); for (const e of edges) if (e.crit) { critEv.add(e.from); critEv.add(e.to); }
+  const layers = []; for (const n of ev) (layers[rank.get(n)] || (layers[rank.get(n)] = [])).push(n);
+  const row = new Map();
+  for (const layer of layers) {
+    if (!layer) continue;
+    const want = new Map(layer.map(n => { const ps = into.get(n).filter(e => row.has(e.from)); return [n, critEv.has(n) ? 0 : ps.length ? ps.reduce((s, e) => s + row.get(e.from), 0) / ps.length : 0]; }));
+    const order = [...layer].sort((a, b) => (critEv.has(b) - critEv.has(a)) || want.get(a) - want.get(b) || a - b), used = new Set();
+    for (const n of order) {
+      const w = Math.round(want.get(n));
+      let r = w; for (let d = 0; used.has(r); d++) r = w + (d % 2 ? -((d + 1) >> 1) : (d >> 1) + 1);
+      used.add(r); row.set(n, r);
+    }
+  }
+  const minRow = Math.min(0, ...row.values()), maxRow = Math.max(0, ...row.values());
+  const pos = new Map(ev.map(n => [n, { x: X0 + (rank.get(n) ?? 0) * EV_GAP, y: TOP + EV_R + 8 + (row.get(n) - minRow) * EV_ROW }]));
+  return {
+    events: ev.map(n => ({ n, ...pos.get(n), dd: n === oa.dataDateEvent, crit: critEv.has(n) })), edges, pos,
+    W: Math.round(X0 + Math.max(0, ...layers.map((_, i) => i)) * EV_GAP + EV_R + 60), H: TOP + EV_R * 2 + 24 + (maxRow - minRow) * EV_ROW, dataDateEvent: oa.dataDateEvent,
+  };
+}
+
+// Per-project remembered view settings (T-43-11): AON/AOA mode and the drawing style (diagram | time-scaled) survive a reload, per viewer in localStorage.
 // An unreadable or blocked store gives the defaults; a refused write changes nothing.
 export const NET_VIEW_KEY = 'airl.network.view.v1';
 const lsNet = () => { try { return globalThis.localStorage || null; } catch { return null; } };
 const readAll = (store) => { try { return JSON.parse(store.getItem(NET_VIEW_KEY)) || {}; } catch { return {}; } };
 export function loadNetView(pkey, store = lsNet()) {
   const v = readAll(store)[pkey] || {};
-  return { mode: v.mode === 'aoa' ? 'aoa' : 'aon' };
+  return { mode: v.mode === 'aoa' ? 'aoa' : 'aon', style: v.style === 'timeline' ? 'timeline' : 'diagram' };
 }
 export function saveNetView(pkey, patch, store = lsNet()) {
   try { const all = readAll(store); all[pkey] = { ...loadNetView(pkey, store), ...patch }; store.setItem(NET_VIEW_KEY, JSON.stringify(all)); return true; } catch { return false; }
