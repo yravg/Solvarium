@@ -8,7 +8,8 @@ import { fileURLToPath, pathToFileURL } from 'url';
 import { datasets, solveCPM } from '../src/engine/engine.js';
 import { makeAnalysisContext, AREAS } from '../src/analysis/context.js';
 import { parseHindcastSeries } from '../src/analysis/risk/exposure.js';
-import { monthlyWorkability, waitingTime, weatherDelays } from '../src/analysis/risk/weather.js';
+import { monthlyWorkability, waitingTime, weatherDelays, wxPerAct, weatherCfg, hindcastSource, checkHindcastSource } from '../src/analysis/risk/weather.js';
+import { simulate } from '../src/analysis/risk/mc.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -87,6 +88,46 @@ const hh = M.renderToString(M.createElement(M.Weather, { ctx: hooked }));
 ok(hooked.proposeEdits && (hh.match(/data-testid="wx-propose"[^>]*>/g) || []).filter(b => !/disabled/.test(b)).length === 1, 'with the agent hook, Propose delay is enabled only on the row with a delay');
 const prop = M.delayProposal(exp);
 ok(prop.kind === 'weather_lag' && prop.summary === exp.summary && prop.edits.length > 0 && prop.edits.every(e => e.field === 'lag_before' && e.after - e.before === exp.delay), `proposal card: "${prop.summary}" as lag_before edits`);
+
+console.log('hindcast source and per-operation weather for the Monte Carlo (US-WW01) · synthetic series, labelled as such');
+{ const ws = M.wxStore(mk()).ws;
+  ok(ws.saveSource({ dataset: 'x', location: 'y' }).error !== 'no-hindcast' && !ws.saveSource({ dataset: '', location: 'y' }).row && ws.saveSource({ dataset: '', location: 'y' }).error === 'dataset' && ws.saveSource({ dataset: 'a', location: '' }).error === 'location' && ws.saveSource({ dataset: 'a', location: 'b', years: -1 }).error === 'years', 'source: dataset and location are required, years must be above 0');
+  const h0 = hindcastSource(ws.hindcast());
+  ok(h0.dataset === 'x' && h0.location === 'y' && h0.years === 2 && h0.resolution === '3-hourly' && h0.complete, `source fields kept on the hindcast record; years and resolution default to the file (${h0.years} yr, ${h0.resolution})`);
+  ws.saveSource({ dataset: 'SYNTHETIC test series', location: 'grid 0,0', years: 2, resolution: '3-hourly', synthetic: true });
+  ok(hindcastSource(ws.hindcast()).synthetic === true && !hindcastSource({ spanDays: 800 }).complete && hindcastSource({ spanDays: 800 }).missing.join() === 'dataset,location' && !checkHindcastSource({ dataset: 'a', location: 'b' }), 'a synthetic series is flagged; no source = incomplete, naming what is missing');
+  const per = wxPerAct(ws);
+  ok(Object.keys(per.perAct).sort().join() === 'A18,A28' && per.perAct.A18.length === 12 && per.allowanceAct.A28 === 30 && per.skipped.length === 0 && per.source.synthetic, 'wxPerAct: each operation with a stored limit and a full hindcast row gives its own 12 workable shares and allowance');
+  ws.saveLimit({ actId: 'A5', hs: 1, alpha: 1, hours: 6 });
+  const per2 = wxPerAct(ws);
+  ok(per2.skipped.length === 1 && per2.skipped[0].id === 'A5' && per2.skipped[0].reason === 'no-hindcast' && !('A5' in per2.perAct), 'an operation with a limit but no hindcast row is named as skipped, never treated as always workable');
+  ws.remove('limit', ws.limits().find(l => l.actId === 'A5').id);
+  const cfg = weatherCfg(null, per);
+  ok(cfg.acts.join() === 'A18,A28' && cfg.perAct === per.perAct && cfg.treatment === 'included' && weatherCfg({ monthly: Array(12).fill(0.5), acts: ['A5'], treatment: 'claimable' }, per).acts.join() === 'A5,A18,A28' && weatherCfg(null, { perAct: {} }) === null, 'weatherCfg lays the per-operation shares over the shared block');
+
+  // the Monte Carlo on them
+  const inp = Object.fromEntries(P.activities.filter(a => a.dur >= 3).map(a => [a.id, { o: Math.round(a.dur * 0.9), ml: a.dur, p: Math.round(a.dur * 1.4), dist: 'tri' }]));
+  const wx = { ...cfg, day0Month: 6 };
+  const a = simulate(P, { inputs: inp, weather: wx }, { iterations: 500, seed: 3 }), b = simulate(P, { inputs: inp, weather: wx }, { iterations: 500, seed: 3 });
+  ok(a.ok && a.weather && a.weather.perAct.join() === 'A18,A28' && a.weather.startMonth === 'sampled' && a.weather.down.some(x => x > 0) && a.fingerprint === b.fingerprint, 'per-operation weather runs, names its operations, reads the month at the iteration start, repeats with the seed');
+  // the same run on the reference engine path (typed kernel off) gives the same arrays: the weather draws sit outside the solver
+  const c = simulate(P, { inputs: inp, weather: wx }, { iterations: 500, seed: 3, engine: 'solveCPM' });
+  ok(a.engine === 'kernel' && c.engine === 'solveCPM' && JSON.stringify(a.finish) === JSON.stringify(c.finish) && JSON.stringify(a.weather.down) === JSON.stringify(c.weather.down), 'kernel and solveCPM give identical finishes and downtime with per-operation weather');
+  // limits differ per operation: A18 always workable → only A28 can lose days
+  const only28 = simulate(P, { inputs: inp, weather: { ...wx, perAct: { A18: Array(12).fill(1), A28: Array(12).fill(0.4) }, allowanceAct: { A18: 0, A28: 0 } } }, { iterations: 300, seed: 3 });
+  const none = simulate(P, { inputs: inp, weather: { ...wx, perAct: { A18: Array(12).fill(1), A28: Array(12).fill(1) } } }, { iterations: 300, seed: 3 });
+  ok(none.weather.down.every(x => x === 0) && only28.weather.down.some(x => x > 0), 'each operation uses its own share: all-workable operations lose nothing');
+  // month of the sampled start: constant shares make the month irrelevant, so sampled and planned are identical; shares that vary by month differ
+  const flat = { ...wx, perAct: { A18: Array(12).fill(0.6), A28: Array(12).fill(0.6) } }, season = { ...wx, perAct: { A18: Array.from({ length: 12 }, (_, i) => 0.2 + 0.06 * i), A28: Array.from({ length: 12 }, (_, i) => 0.2 + 0.06 * i) } };
+  const run = (w, startMonth) => simulate(P, { inputs: inp, weather: { ...w, startMonth } }, { iterations: 600, seed: 5 });
+  ok(JSON.stringify(run(flat, 'sampled').finish) === JSON.stringify(run(flat, 'planned').finish) && JSON.stringify(run(season, 'sampled').finish) !== JSON.stringify(run(season, 'planned').finish), 'the month follows the iteration\'s own start: flat shares give identical runs in both modes, seasonal shares do not');
+  // an operation with no share at all is listed, not simulated as always workable
+  const sk = simulate(P, { inputs: inp, weather: { acts: ['A28'], perAct: { A18: Array(12).fill(0.5) }, treatment: 'included', day0Month: 6 } }, { iterations: 100, seed: 3 });
+  ok(sk.weather.skipped.join() === 'A28' && sk.weather.acts.join() === 'A18', 'an operation with no workable-share row is listed as skipped in the result');
+  // the shared (single 12-month array) form still works as before
+  const shared = simulate(P, { inputs: inp, weather: { acts: ['A18', 'A28'], monthly: Array(12).fill(0.5), allowanceWd: 4, treatment: 'included', day0Month: 6 } }, { iterations: 200, seed: 3 });
+  ok(shared.weather && shared.weather.perAct.length === 0 && shared.weather.down.some(x => x > 0), 'the shared monthly form still runs');
+}
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);

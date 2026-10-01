@@ -18,7 +18,7 @@ Tick every box in order. When a step fails, stop and fix the cause before you co
 
 ## 2. Tests
 
-- [ ] Run the fifteen CI suites. Each prints its pass count and exits with code 0. `docs/TESTS.md` says what each suite covers.
+- [ ] Run the CI suites listed in section 1 of `docs/TESTS.md` (the "Node job" one-liner runs them all). Each prints its pass count and exits with code 0. `docs/TESTS.md` says what each suite covers.
 
   ```bash
   npm run test:engine
