@@ -2,7 +2,7 @@
 import { ok, done, riverside, rev, edit } from './forensics-fixture.mjs';
 import { prep, finishIso, tfWd, wdDiff, milestoneIds } from '../src/analysis/forensics/rev.js';
 import { serializeProject } from '../src/projects/store.js';
-import { milestoneGrid, finishMovements, snapshotMatrix, SNAP_FIELDS, NEAR_WD, gridRows, movementRows, matrixRows, historyMd } from '../src/analysis/forensics/history.js';
+import { milestoneGrid, finishMovements, snapshotMatrix, SNAP_FIELDS, NEAR_WD, gridRows, movementRows, matrixRows, historyMd, MIP_HISTORY } from '../src/analysis/forensics/history.js';
 
 const base = riverside();
 const v2 = edit(base, (q, A) => { A('A1200').dur = 14; A('A1220').preds[0].lag = 3; A('A1250').cstr = { type: 'SNET', day: 40 }; });
@@ -47,6 +47,14 @@ ok(mr.length === mv.length + 1 && mr.slice(1).every((r, i) => r[5] === mv[i].dF)
 ok(xr.length === sm0.rows.length + 2 && xr[xr.length - 1].slice(2).join() === sm0.counts.join(), 'matrix rows end with the count per version');
 const md = historyMd({ grid: g, movements: mv, matrix: sm0, from: 'Update 1', to: 'Update 3' });
 ok(/## Milestone finish dates/.test(md) && /## Largest finish movements \(Update 1 → Update 3\)/.test(md) && /## Snapshot matrix · Critical/.test(md) && md.split(/\n/).filter(l => l.startsWith('| A')).length >= g.rows.length + mv.length, 'one .md report holds grid, movements and matrix');
+
+ok(/^MIP 3\.3 · /m.test(md) && MIP_HISTORY === 'MIP 3.3', 'the history report is labelled with its method (MIP 3.3)');
+{ // FC04: the matrix names its marks in the PRD words (✓ present · absent · — not in file) and the delta can be taken against any revision
+  const any0 = milestoneGrid(revs, ms, 0), anyMid = milestoneGrid(revs, ms, 1);
+  ok(any0.vs === revs[0].label && anyMid.vs === revs[1].label && any0.rows.every(r => r.delta === null || typeof r.delta === 'number'), 'Δ finish is taken against the chosen comparison revision, by index');
+  const src = (await import('fs')).readFileSync(new URL('../src/views/analysis/forensics/Compare.jsx', import.meta.url), 'utf8'), en = (await import('../src/i18n/en.js')).default;
+  ok(/'✓'/.test(src) && en['forensics.snap_legend'].startsWith('✓') && /not in file/.test(en['forensics.snap_legend']) && /data-testid="fx-hist-vs"/.test(src), 'snapshot matrix draws ✓ for present, · absent, — not in file; the grid has a comparison-revision picker');
+}
 
 console.log('one version and read-only');
 const one = milestoneGrid([revs[0]], ms);

@@ -169,7 +169,7 @@ const monthlyMetrics = (t) => {
   return [
     P('ps', 1, 'Planned Starts', t[0], { good: 0 }), P('pss', 1, 'Planned Starts · started', started, { good: 1 }), P('psn', 1, 'Planned Starts · not started', t[2][1] - started, { good: -1 }),
     P('pf', 1, 'Planned Finishes', t[1], { good: 0 }), P('pff', 1, 'Planned Finishes · finished', finished, { good: 1 }), P('pfn', 1, 'Planned Finishes · not finished', t[3][1] - finished, { good: -1 }),
-    MT('spit', 1, 'SPI(t) · PMR', 'x2', t[4], { tier: 'primary', good: 1 }),
+    MT('spit', 1, 'SPI(t)', 'x2', t[4], { tier: 'primary', good: 1, def: 'SPI(t) · Monthly PMR: Σ baseline duration ÷ Σ (actual + remaining duration)' }),
     MT('avgf', 2, 'Average Float', 'float', t[5], { tier: 'primary', good: 1 }),
     P('cps', 3, 'Critical Planned Starts', cps, { good: 0 }), P('cpss', 3, 'Critical Planned Starts · started', cpss, { good: 1 }), P('cpsn', 3, 'Critical Planned Starts · not started', cps - cpss, { good: -1 }),
     P('cpf', 3, 'Critical Planned Finishes', cpf, { good: 0 }), P('cpff', 3, 'Critical Planned Finishes · finished', cpff, { good: 1 }), P('cpfn', 3, 'Critical Planned Finishes · not finished', cpf - cpff, { good: -1 }),

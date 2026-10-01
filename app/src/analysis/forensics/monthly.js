@@ -116,7 +116,7 @@ export function periodMetrics(cur0, base0) {
   const metrics = [
     n('ps', 1, 'Planned Starts', id(ps), 0), n('pss', 1, 'Planned Starts · started', id(pss), 1), n('psn', 1, 'Planned Starts · not started', id(psn), -1),
     n('pf', 1, 'Planned Finishes', id(pf), 0), n('pff', 1, 'Planned Finishes · finished', id(pff), 1), n('pfn', 1, 'Planned Finishes · not finished', id(pfn), -1),
-    { key: 'spit', group: 1, tier: 'primary', label: 'SPI(t) · PMR', kind: 'x2', v: curDur ? blDur / curDur : null, ids: under, good: 1 },
+    { key: 'spit', group: 1, tier: 'primary', label: 'SPI(t)', def: SPIT_PMR, kind: 'x2', v: curDur ? blDur / curDur : null, ids: under, good: 1 },
     { key: 'avgf', group: 2, tier: 'primary', label: 'Average Float', kind: 'float', v: avg(F), ids: [], good: 1 },
     n('cps', 3, 'Critical Planned Starts', id(cps), 0), n('cpss', 3, 'Critical Planned Starts · started', id(cpss), 1), n('cpsn', 3, 'Critical Planned Starts · not started', id(cpsn), -1),
     n('cpf', 3, 'Critical Planned Finishes', id(cpf), 0), n('cpff', 3, 'Critical Planned Finishes · finished', id(cpff), 1), n('cpfn', 3, 'Critical Planned Finishes · not finished', id(cpfn), -1),
@@ -171,7 +171,7 @@ export function workbookSheets(run, fmt) {
   return [
     { name: 'Control_Log', rows: [['Period', 'Revision', 'Schedule file', 'Data date', 'Baseline file', 'Baseline data date', 'Baseline status', 'Activities', 'Scheduling options identical', 'Baseline dates', 'Measured'],
       ...run.log.map(x => [monthLabel(x.ym), x.rev, x.file, x.dd, x.blFile || '', x.blDd || '', x.blStatus || 'Unknown', x.acts, same(x), x.baseline, x.measured ? 'yes' : ''])] },
-    { name: 'Ribbon_Input', rows: [['Group', 'Metric', 'This period', 'Last period', 'Tier', 'Preview'], ...run.this.metrics.map(m => [m.group, m.label, f(m), last.has(m.key) ? f(last.get(m.key)) : '', m.tier || '', m.preview ? 'preview' : ''])] },
+    { name: 'Ribbon_Input', rows: [['Group', 'Metric', 'This period', 'Last period', 'Tier', 'Preview', 'Method'], ...run.this.metrics.map(m => [m.group, m.label, f(m), last.has(m.key) ? f(last.get(m.key)) : '', m.tier || '', m.preview ? 'preview' : '', MIP_MONTHLY])] },
     { name: 'Fuse_Tables', rows: [['Metric', 'Activity'], ...run.this.metrics.flatMap(m => m.ids.map(id => [m.label, id]))] },
     // one column per dashboard chart, one row per period (at most 12): the source range of each of the nine charts
     { name: 'Dashboard', rows: [['Period', 'Revision', ...DASHBOARD_CHARTS.map(([k]) => label.get(k) || k)],

@@ -158,5 +158,135 @@ console.log('folder picker fallback (T-07-04): a picked folder groups like the d
   ok(src.includes('showDirectoryPicker') && src.includes('webkitdirectory') && src.includes("tr('projects.pick_folder')"), 'the shelf offers Pick a folder with both browser paths');
 }
 
+console.log('parent proposal on import (US-EN01): activity-ID overlap, two consecutive monthly revisions');
+{
+  const { idOverlap, proposeParent, findParent, idsOf, blockedReason, OVERLAP_MIN } = await import('../src/projects/parentMatch.js');
+  const { synthProject } = await import('./synth-fixtures.mjs');
+  const { projectToXER, xerToProject } = await import('../src/io/xer.js');
+  const { projectActions } = await import('../src/state/projects.js');
+  // R1: 400 activities. R2 (next month): the last 8 are gone, 9 new ones follow activity 10, and the file is renamed
+  // (a short name that changes every month, like R518 -> R519-6): 392 of 409 IDs shared.
+  const r1 = synthProject(11, 400);
+  const r2 = synthProject(11, 400);
+  r2.name = 'Synthetic project R2';
+  r2.activities.splice(392);
+  for (let i = 0; i < 9; i++) r2.activities.push({ id: 'NEW' + String(i + 1).padStart(3, '0'), name: 'Added in month 2 ' + i, dur: 3, preds: [{ id: r2.activities[10].id, type: 'FS', lag: 0 }], req: {}, cal: 'wd5', wbs: 'Structure' });
+  const xer = (p, start) => projectToXER(p, E.solveCPM(p), { cpm: E.solveCPM(p), start });
+  const x1 = xer(r1, '2027-01-04'), x2 = xer(r2, '2027-02-01');
+  const i1 = xerToProject(x1), i2 = xerToProject(x2);
+  const unrelated = synthProject(77, 400); unrelated.activities.forEach(a => { const n = 'ZZ' + a.id; unrelated.activities.forEach(b => b.preds.forEach(p => { if (p.id === a.id) p.id = n; })); a.id = n; });
+  const iU = xerToProject(xer(unrelated, '2027-01-04'));
+
+  const o = idOverlap(idsOf(i2.project), idsOf(i1.project));
+  ok(o.shared === 392 && o.total === 401, 'R1 -> R2: ' + o.shared + ' of ' + o.total + ' activity IDs shared (' + Math.round(o.ratio * 100) + '%)');
+  ok(o.ratio >= OVERLAP_MIN && idOverlap(idsOf(iU.project), idsOf(i1.project)).shared === 0, 'a monthly revision is far above the ' + OVERLAP_MIN * 100 + '% threshold; an unrelated project shares nothing');
+  const ids = (n, from = 0) => new Set(Array.from({ length: n }, (_, i) => 'A' + (from + i)));
+  ok(idOverlap(ids(100), ids(100, 40)).ratio === 0.6 && idOverlap(ids(10), ids(100)).ratio === 0.1, 'overlap is shared / the larger set, so a small export of a big project is not mistaken for its revision');
+  const cand = (n, ver = 1, from = 0) => ({ project: { id: n + from, code: 'P' + n + '-' + from, name: 'P' + n, cutoffs: [{ id: n, ver }] }, cutoff: { id: n, ver }, ids: ids(n, from) });
+  ok(proposeParent(ids(100, 40), [cand(100)]) && !proposeParent(ids(100, 41), [cand(100)]), 'exactly 60% is proposed, 59% is not');
+  ok(proposeParent(ids(2), [cand(2)]) === null && proposeParent(ids(3), [cand(3)]).shared === 3, 'two shared generic IDs are not evidence; three are');
+  ok(proposeParent(ids(100), [cand(100, 1, 30), cand(100, 1, 10), cand(100, 1, 60)]).project.code === 'P100-10' && proposeParent(ids(100), [cand(100, 4)]).next === 'Update 5', 'the best overlap wins, and the next version number follows the latest');
+
+  // the library: R1 saved as a project (with its SchedMate ID), plus an archived project and a demo
+  const store = createStore({ E, storage: mem(), fetchText: async () => '', plan: 'free', user: 'planner' });
+  const lib = await store.createProject({ project: i1.project, code: 'R1', name: 'Library project', schedmateId: 'sm-test-1' });
+  ok(lib.identity && lib.identity.schedmateId === 'sm-test-1' && /^SM-/.test(lib.identity.short), 'a file import keeps its own SchedMate ID, with a short name of its own (not proj_short_name)');
+  const find = (project, rows) => findParent({ ids: idsOf(project), rows: rows || [], loadVersion: (cid) => store.loadVersion(cid) });
+  const rows = await store.projects();
+  const m = await find(i2.project, rows);
+  ok(m && m.project.id === lib.id && m.shared === 392 && m.next === 'Update 2' && m.blocked === null, 'findParent proposes the library project: ' + (m && m.shared) + ' of ' + (m && m.total) + ', next ' + (m && m.next));
+  ok((await find(iU.project, rows)) === null, 'an unrelated project gets no proposal');
+  ok((await find(i2.project, rows.map(p => ({ ...p, kind: 'demo' })))) === null, 'demos are never proposed as a parent');
+  ok((await find(i2.project, rows.map(p => ({ ...p, archived_at: '2027-01-01T00:00:00.000Z' })))).blocked === 'archived', 'an archived parent is proposed but flagged: archived and read-only');
+  ok(blockedReason({ id: 7 }, [7]) === 'read-only' && blockedReason({ id: 7 }, []) === null, 'a read-only parent (beyond the plan limit) is flagged');
+
+  console.log('import flow in the app: prompt, attach as Update N (no slot), or a new project');
+  const mkApp = () => {
+    const app = { ...projectActions, projApi: createStore({ E, storage: mem(), fetchText: async () => '', plan: 'free', user: 'planner' }), pushUpdate() {}, projErr(e) { app.err = e.message; }, setCustom(kind, name, project, meta) { app._custom = { kind, name, project, meta: meta || {}, raw: null }; }, initDataset() {},
+      state: { projRows: [], projUi: {}, datasetKey: 'custom', tab: 'projects' },
+      setState(p) { Object.assign(app.state, typeof p === 'function' ? p(app.state) : p); } };
+    return app;
+  };
+  const app = mkApp();
+  const imp = async (a, name, i, xerText) => { a._custom = { kind: 'XER', name, project: i.project, meta: i.meta, xer: xerText }; await a.projFromImport('XER', name, i.project, i.meta); };
+  await imp(app, 'R1.xer', i1, x1);
+  ok(!app.state.projUi.parentFor && (await app.projApi.projects()).length === 1, 'the first file has no parent: a new project, no prompt');
+  const lib1 = (await app.projApi.projects())[0];
+  ok(lib1.identity.schedmateId && /^sm-/.test(lib1.identity.schedmateId), 'it was created with a SchedMate ID');
+  await app.projLoad();
+  await imp(app, 'R2.xer', i2, x2);
+  const pf = app.state.projUi.parentFor;
+  ok(pf && pf.code === lib1.code && pf.shared === 392 && pf.next === 'Update 2' && !pf.blocked && (await app.projApi.projects()).length === 1, 'R2 shares 392 IDs with it: the prompt is raised and nothing is saved yet: ' + (pf && pf.shared + ' of ' + pf.total));
+  ok((app.projVals().parentFor || {}).next === 'Update 2' && typeof app.projVals().chooseParent === 'function', 'the Projects dialogs read the prompt from pv.parentFor and answer with pv.chooseParent');
+  // fill the free plan so a new project would be refused: revisions must not need a slot
+  await app.projApi.createProject({ from_template: 'blank' });
+  ok(app.projApi.planStatus().used === 2 && app.projApi.planStatus().free === 0, 'the free plan is now full (2 of 2)');
+  await app.projParentChoose('attach');
+  const after = (await app.projApi.projects()).find(p => p.id === lib1.id);
+  ok(!app.state.projUi.parentFor && after.cutoffs.length === 2 && after.cutoffs[1].label === 'Update 2' && app.projApi.planStatus().used === 2, 'Attach: Update 2 of the same project, on a full plan, taking no slot');
+  ok(after.cutoffs[1].cutoff_date === '2027-02-01' || after.cutoffs[1].cutoff_date > after.cutoffs[0].cutoff_date, 'the version takes the file\'s data date (' + after.cutoffs[1].cutoff_date + ')');
+  const { loadSourceXer: loadSrc } = await import('../src/projects/sourceXer.js');
+  ok(loadSrc(app.projApi, after.cutoffs[1].id).xer === x2 && loadSrc(app.projApi, after.cutoffs[0].id).xer === x1, 'each version kept the file it was imported from');
+  await app.projLoad();
+  ok(await app.projOpen((await app.projApi.projects()).find(p => p.id === lib1.id), after.cutoffs[0].id) && app._custom.xer === x1 && app._custom.proj.cutoffId === after.cutoffs[0].id, 'opening a stored version puts its source XER back on the open schedule (_custom.xer), so parity and write-back see the file after a reload');
+  // the same file again, answered "new project": refused on the full plan like any new project (it takes a slot)
+  await imp(app, 'R2b.xer', i2, x2);
+  ok(app.state.projUi.parentFor && app.state.projUi.parentFor.next === 'Update 3', 'the same file again is proposed as Update 3');
+  await app.projParentChoose('new');
+  ok(/Free plan: 2 active projects/.test(app.err || '') && (await app.projApi.projects()).length === 2, 'Create a new project takes a slot: refused on the full plan, nothing saved');
+  await imp(app, 'R2c.xer', i2, x2);
+  await app.projParentChoose('cancel');
+  ok(!app.state.projUi.parentFor && (await app.projApi.projects()).length === 2 && !app._parentPending, 'Keep open, do not save: nothing is stored');
+}
+
+{
+  const tab = fs.readFileSync('src/projects/ProjectsTab.jsx', 'utf8');
+  const en = (await import('../src/i18n/en.js')).default, id = (await import('../src/i18n/id.js')).default;
+  const keys = ['parent_title', 'parent_text', 'parent_attach', 'parent_new', 'parent_cancel', 'parent_no_slot', 'parent_blocked_archived', 'parent_blocked_readonly', 'pending_slot', 'pending_slot_note'].map(k => 'projects.' + k);
+  ok(tab.includes('data-testid="parent-prompt"') && tab.includes("pv.chooseParent('attach')") && tab.includes("pv.chooseParent('new')") && tab.includes('{pv.parentFor ? <ParentPrompt'), 'the Projects dialogs render the prompt with Attach / Create new / Keep open');
+  ok(keys.every(k => en[k] && id[k] && id[k] !== en[k]) && /\{shared\}.*\{total\}.*\{next\}/.test(en['projects.parent_text']), 'its strings exist in English and Indonesian: "N of M activity IDs shared, attach as Update N"');
+}
+
+console.log('source XER kept with the version (parity survives a reload)');
+{
+  const { saveSourceXer, loadSourceXer, MAX_PACKED_CHARS } = await import('../src/projects/sourceXer.js');
+  const { synthProject } = await import('./synth-fixtures.mjs');
+  const { projectToXER, xerToProject } = await import('../src/io/xer.js');
+  const { makeAnalysisContext } = await import('../src/analysis/context.js');
+  const { parityFor } = await import('../src/analysis/parity/api.js');
+  const p = synthProject(11, 60), text = projectToXER(p, E.solveCPM(p), { cpm: E.solveCPM(p), start: '2027-01-04' });
+  const shared = mem();
+  const store = createStore({ E, storage: shared, fetchText: async () => '' });
+  const imported = xerToProject(text);
+  const pr = await store.createProject({ project: imported.project, name: 'Kept', code: 'KEPT' });
+  const cid = pr.cutoffs[0].id;
+  const res = saveSourceXer(store, cid, text, { name: 'kept.xer', meta: imported.meta });
+  ok(res.saved === 'xer' && res.packed < text.length / 2, 'the XER is stored compressed (' + text.length + ' chars -> ' + res.packed + ')');
+  const reloaded = createStore({ E, storage: shared, fetchText: async () => '' });
+  ok(loadSourceXer(reloaded, cid).xer === text, 'after a reload (a new store on the same storage) the exact text comes back');
+  const rows = await reloaded.projects();
+  const ctxOf = (source) => makeAnalysisContext({ tab: 'assurance', subState: {}, v: {}, E, project: imported.project, datasetKey: 'custom', source, store: { api: reloaded, rows, openCutoffId: cid }, an: {} });
+  const ctx = ctxOf({ kind: 'PRJ', name: 'Kept', xer: null });
+  ok(ctx.source.xer === text && ctx.source.kind === 'PRJ' && ctx.parity.state === parityFor(text).state && ctx.parity.state !== 'unknown', 'a reopened version feeds ctx.source.xer, so parity reads "' + ctx.parity.state + '" instead of unknown');
+  const bare = makeAnalysisContext({ tab: 'assurance', subState: {}, v: {}, E, project: imported.project, datasetKey: 'custom', source: { kind: 'PRJ', name: 'Kept', xer: null }, store: { api: createStore({ E, storage: mem(), fetchText: async () => '' }), rows, openCutoffId: cid }, an: {} });
+  ok(bare.source.xer === null && bare.parity.state === 'unknown', 'with nothing stored the parity is "unknown", as before');
+  const v2 = await reloaded.saveVersion(cid, {});
+  ok(loadSourceXer(reloaded, v2.id) === null, 'a version saved from edits does not inherit the file (it is no longer that file)');
+  // size guard
+  const big = createStore({ E, storage: mem(), fetchText: async () => '' });
+  const bp = await big.createProject({ project: imported.project, name: 'Big', code: 'BIG' });
+  const g = saveSourceXer(big, bp.cutoffs[0].id, text, { name: 'big.xer', meta: imported.meta, maxChars: 100 });
+  const kept = loadSourceXer(big, bp.cutoffs[0].id);
+  ok(g.saved === 'dates' && kept.xer === null && kept.truncated && kept.dates.length === 60 && /cap/.test(kept.reason), 'above the cap only the P6 dates record is kept (' + kept.dates.length + ' activities), with the reason');
+  const ctxBig = makeAnalysisContext({ tab: 'assurance', subState: {}, v: {}, E, project: imported.project, datasetKey: 'custom', source: { kind: 'PRJ', name: 'Big', xer: null }, store: { api: big, rows: await big.projects(), openCutoffId: bp.cutoffs[0].id }, an: {} });
+  ok(ctxBig.parity.state === 'unknown' && /too large to keep/.test(ctxBig.parity.reason), 'parity then says the file was too large to keep and must be imported again');
+  // quota: a storage that refuses large writes
+  const store2 = createStore({ E, storage: (() => { const m = mem(); return { getItem: m.getItem, removeItem: m.removeItem, setItem(k, v) { if (/\.r\./.test(k) && String(v).length > 3000) throw Object.assign(new Error('quota'), { name: 'QuotaExceededError' }); m.setItem(k, v); } }; })(), fetchText: async () => '' });
+  const q = await store2.createProject({ project: imported.project, name: 'Q', code: 'Q' });
+  const rq = saveSourceXer(store2, q.cutoffs[0].id, text, { name: 'q.xer', meta: { p6Dates: {} } });
+  ok(rq.saved === 'dates' || rq.saved === 'none', 'a full storage never throws: ' + rq.saved + ' (' + (rq.reason || '').slice(0, 30) + ')');
+  ok(MAX_PACKED_CHARS > 100000 && MAX_PACKED_CHARS <= 2000000, 'the default cap suits a 5 MB localStorage (' + MAX_PACKED_CHARS + ' chars)');
+}
+
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');
 process.exit(fails ? 1 : 0);

@@ -69,10 +69,17 @@ export function planStatus(projects, archives, now, plan = FREE_PLAN, tz) {
   const active = rows.filter(p => !p.archived_at).sort((a, b) => a.id - b.id);
   const archived = rows.filter(p => p.archived_at);
   const ws = weekStart(now, tz), reset = nextReset(now, tz);
-  const week = (archives || []).filter(t => Date.parse(t) >= ws).sort();
-  const used = week.length;
-  const heldAt = new Set(week.slice(plan.archivesPerWeek)); // archives beyond the allowance: no slot freed yet
-  const pending = archived.filter(p => heldAt.has(p.archived_at)).sort((a, b) => a.id - b.id);
+  // archive events: ISO strings, or { at, id } when the project is known (the server's archive_events, the store's own log)
+  const events = (archives || []).map(e => (typeof e === 'string' ? { at: e } : { at: e.at, id: e.id ?? e.projectId ?? null })).filter(e => Date.parse(e.at) >= ws)
+    .sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+  const used = events.length;
+  // archives beyond the allowance (the 3rd and later of the week) free no slot until the reset: their project stays pending
+  const taken = new Set(), pending = [];
+  for (const e of events.slice(plan.archivesPerWeek)) {
+    const p = archived.find(x => !taken.has(x.id) && x.archived_at === e.at && (e.id == null || e.id === x.id));
+    if (p) { taken.add(p.id); pending.push(p); }
+  }
+  pending.sort((a, b) => a.id - b.id);
   return {
     plan, active, archived, tz: tz || null,
     used: active.length, limit: plan.activeLimit, free: Math.max(0, plan.activeLimit - active.length - pending.length),

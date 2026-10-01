@@ -2,7 +2,7 @@
 // F37 report pack, F38 narrative + trace. Usage: node scripts/test-analysis-reports.mjs
 import * as E from '../src/engine/engine.js';
 import { createStore } from '../src/projects/store.js';
-import { weekStart, nextReset, planStatus } from '../src/analysis/reports/plan.js';
+import { weekStart, nextReset, planStatus, fmtDmy } from '../src/analysis/reports/plan.js';
 import { generateDemoInputs, inputsFor, inputLabel, DEMO_TAG, SETUP_TAG } from '../src/analysis/reports/demoInputs.js';
 import { RIVERSIDE } from '../src/analysis/demo/riverside.js';
 import { portfolioRow, scoreSubmission, deficiencyCsv, proposalsFromCsv, applyProposals, returnTemplateCsv, pctOf, sortRows } from '../src/analysis/reports/portfolio.js';
@@ -25,6 +25,13 @@ ok(weekStart(T(2024, 10, 15, 10, 20)) === T(2024, 10, 14), 'Tue 15/10/2024 → w
 ok(weekStart(T(2024, 10, 20, 23, 59)) === T(2024, 10, 14), 'Sun 20/10 23:59 still week of 14/10');
 ok(weekStart(T(2024, 10, 21, 0, 0)) === T(2024, 10, 21), 'Mon 21/10 00:00 starts a new week');
 ok(nextReset(T(2024, 10, 15, 10)) === T(2024, 10, 21), 'next reset Mon 21/10 00:00');
+// the account time zone (Intl), UTC when unknown: Tue 15/10/2024 10:20 UTC
+const U = Date.UTC(2024, 9, 15, 10, 20);
+ok(weekStart(U, 'UTC') === Date.UTC(2024, 9, 14) && nextReset(U, 'UTC') === Date.UTC(2024, 9, 21), 'UTC: week of Mon 14/10 00:00, next reset Mon 21/10 00:00');
+ok(weekStart(Date.UTC(2024, 9, 20, 17, 30), 'Asia/Jakarta') === Date.UTC(2024, 9, 20, 17) && weekStart(Date.UTC(2024, 9, 20, 16, 59), 'Asia/Jakarta') === Date.UTC(2024, 9, 13, 17), 'Asia/Jakarta (UTC+7): Monday 00:00 local is Sunday 17:00 UTC');
+ok(weekStart(Date.UTC(2024, 10, 4, 5, 30), 'America/New_York') === Date.UTC(2024, 10, 4, 5), 'New York: the week of Mon 04/11 starts 05:00 UTC (EST, after the clocks went back)');
+ok(nextReset(Date.UTC(2024, 9, 30, 12), 'America/New_York') === Date.UTC(2024, 10, 4, 5), 'New York: the reset after Tue 29/10 is Mon 04/11 00:00 EST, across the DST change');
+ok(weekStart(U, 'Not/AZone') === Date.UTC(2024, 9, 14), 'an unknown zone falls back to UTC');
 
 console.log('F46 store');
 let clock = T(2024, 10, 14, 9, 0);
@@ -55,11 +62,15 @@ const won = (await api.projects()).find(p => p.code === 'AAA' || p.code === 'BBB
 await throws(() => api.unarchiveProject(hbw.id), /no free slot/, 'un-archive needs a free slot');
 await api.archiveProject(won.id);
 ok(api.planStatus().archivesLeft === 0, 'second archive this week uses the last one');
-await throws(() => api.archiveProject(riv.id), /Archive limit: 2 per calendar week\. Resets Mon 21\/10\/2024 00:00/, 'third archive in one week refused with the reset time');
+const third = await api.archiveProject(riv.id);
+ok(third.archived_at, 'a third archive in one week is allowed (US-EN01)');
+const held = api.planStatus();
+ok(held.used === 0 && held.pending === 1 && held.pendingIds[0] === riv.id && held.free === 1 && held.archivesLeft === 0 && fmtDmy(held.pendingUntil) === '21/10/2024', 'but it frees no slot: 1 pending, 1 of 2 free, held until Mon 21/10/2024 00:00');
+ok(api.audit().some(a => a.action === 'archive' && a.result === 'allow' && /held until Mon 21\/10\/2024 00:00/.test(a.message)), 'the decision says the slot is held until the reset');
 clock = T(2024, 10, 21, 0, 0);
-ok(api.planStatus().archivesLeft === 2, 'Monday 00:00 resets the counter');
-await api.archiveProject(riv.id);
-ok(api.planStatus().used === 0, 'archive allowed again after the reset');
+ok(api.planStatus().archivesLeft === 2 && api.planStatus().pending === 0 && api.planStatus().free === 2, 'Monday 00:00 resets the counter and releases the held slot');
+await api.unarchiveProject(riv.id);
+ok(api.planStatus().used === 1, 'un-archive works after the reset');
 
 console.log('F46 audit + downgrade');
 const aud = api.audit().filter(a => a.result);

@@ -399,6 +399,7 @@ ok(MO.workbookSheets(mrun).map(s => s.name).join() === 'Control_Log,Ribbon_Input
   ok(ids('near') === 'C,D,E' && g('near').v === 3 && g('avgn').v === 0 && g('neg').v === 0, 'near-critical = rounded TF ≤ 30 d over incomplete non-LOE work (C, D, E); completed work and the LOE stay out of the float metrics');
   ok(Math.abs(g('avgf').v - 200 / 6) < 1e-9 && Math.abs(g('pnear').v - 3 / 6) < 1e-12, 'average float over the 6 incomplete activities = (0+0+0+66+69+65)/6; % near-critical = 3 of 6');
   ok(sm.spit.bl === 20 && sm.spit.cur === 23 && Math.abs(g('spit').v - 20 / 23) < 1e-12, 'SPI(t) (PMR) = Σ baseline 5+5+10 over Σ actual+remaining 5+5+(9+4) = 20 / 23');
+  ok(g('spit').def === MO.SPIT_PMR && /Monthly PMR/.test(MO.SPIT_PMR) && MO.workbookSheets({ ...mrun, this: sm, last: null })[1].rows.every((r, i) => i === 0 || r[6] === 'MIP 3.3'), 'the monthly SPI(t) names its definition; every Ribbon_Input row carries the method tag MIP 3.3');
   ok(sm.metrics.filter(m => m.tier === 'primary').map(m => m.key).join() === MO.PRIMARY_KEYS.join() && sm.mip === 'MIP 3.3', 'the 18 primary metrics come first in the PRD order; the output is labelled MIP 3.3');
   // a baseline-started activity takes its actual start as the planned start; a negative-float activity is counted
   const baseH = mk('Jul-end', 14, [A('H', 12, [], { status: 'Active', actStart: 7, remain: 6 }), A('J', 4, ['H'])]); // H started 22/07, before a 29/07 window

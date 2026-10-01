@@ -109,6 +109,46 @@ function LayoutBox({ L, set, onSave }) {
     </div>
   );
 }
+// Cover page and report template (US-RP01): stored with the project (records of the open version, carried into every new
+// version), per project or per recipient; the generic EPCI template applies until one is saved.
+function TemplateBox({ ctx, R, b, set, tpl, tplApi }) {
+  const [draft, setDraft] = useState(null);
+  const recipient = (b.recipient || '').trim();
+  const d = draft || { client: tpl.client, accent: tpl.accent, coverNote: tpl.coverNote, scope: tpl.source === 'recipient' ? 'recipient' : 'project' };
+  const upd = (patch) => setDraft({ ...d, ...patch });
+  const inp = { height: 24, padding: '0 6px', borderRadius: 6, border: '1px solid #D8CDB8', background: '#FFFDF6', font: 'inherit', fontSize: 11.5, color: 'var(--ink)', minWidth: 0 };
+  const scope = d.scope === 'recipient' && recipient ? 'recipient' : 'project';
+  const onSave = () => {
+    if (!tplApi) return ctx.toast(tr('reports.template_demo'));
+    const r = tplApi.save(templateOf({ ...d, scope, recipient, logo: b.logo || tpl.logo }, { by: R.who && R.who.author }));
+    if (r.error) return ctx.toast(r.error);
+    setDraft(null); set({ tplRev: (b.tplRev || 0) + 1 });
+    ctx.toast(tr('reports.template_saved', { scope: scope === 'recipient' ? tr('reports.template_scope_recipient', { name: recipient }) : tr('reports.template_scope_project') }));
+  };
+  return (
+    <div data-testid="template-box" style={{ margin: '12px 12px 0', padding: '8px 10px', border: '1px solid #E0D6C2', borderRadius: 8, background: '#FBF7EE', display: 'grid', gridTemplateColumns: '84px minmax(0, 1fr)', gap: '6px 8px', alignItems: 'center' }}>
+      <span className="lbl" style={{ gridColumn: '1 / 3' }}>{tr('reports.template_title')}</span>
+      <span className="lbl">{tr('reports.template_cover')}</span>
+      <label style={{ display: 'flex', gap: 4, alignItems: 'center', fontSize: 11 }}><input type="checkbox" data-testid="template-cover" checked={b.cover !== false} onChange={e => set({ cover: e.target.checked })} />{tr('reports.template_cover_on')}</label>
+      <span className="lbl">{tr('reports.template_scope')}</span>
+      <select data-testid="template-scope" value={scope} onChange={e => upd({ scope: e.target.value })} style={inp}>
+        <option value="project">{tr('reports.template_scope_project')}</option>
+        <option value="recipient" disabled={!recipient}>{tr('reports.template_scope_recipient', { name: recipient || '—' })}</option>
+      </select>
+      <span className="lbl">{tr('reports.layout_client')}</span>
+      <input data-testid="template-client" value={d.client} onChange={e => upd({ client: e.target.value })} style={inp} />
+      <span className="lbl">{tr('reports.layout_accent')}</span>
+      <input data-testid="template-accent" type="color" value={d.accent || GENERIC_TEMPLATE.accent} onChange={e => upd({ accent: e.target.value })} style={{ ...inp, width: 44, padding: 0 }} />
+      <span className="lbl">{tr('reports.template_note')}</span>
+      <input data-testid="template-note" value={d.coverNote} onChange={e => upd({ coverNote: e.target.value })} style={inp} />
+      <span />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <button className="btn sm" type="button" data-testid="template-save" onClick={onSave}>{tr('reports.template_save')}</button>
+        <span className="mono" data-testid="template-source" style={{ fontSize: 9.5, color: 'var(--muted)' }}>{tr('reports.template_source', { source: tr('reports.template_src_' + tpl.source, { name: tpl.recipient }) })}</span>
+      </div>
+    </div>
+  );
+}
 function PackPanel({ ctx, R }) {
   const b = bag(ctx);
   const pick = b.pack || 'exec';
@@ -119,6 +159,9 @@ function PackPanel({ ctx, R }) {
   const set = (patch) => ctx.setAn('reports', patch);
   const st = R.st;
   const L = b.layout || loadLayout();
+  const tplApi = R.real && R.cid && ctx.store && ctx.store.api && ctx.store.api.loadRecords ? templateStore(ctx.store.api, R.cid) : null;
+  const tpl = resolveTemplate(tplApi ? tplApi.list() : [], b.recipient);
+  const acct = useAccount();
   // Update windows of the open project up to the open version, for the forensic package (T-59-03)
   const [wins, setWins] = useState(null);
   useEffect(() => {
@@ -139,10 +182,10 @@ function PackPanel({ ctx, R }) {
     if (!R.real) {
       const project = ctx.E.datasets.construction(), meta = { name: 'Riverside · 30', rev: 'rev 07', dataDate: '15/10/2024 08:00', startDate: '2024-07-01' };
       const X = demoPackInputs(ctx.E, project, meta.startDate);
-      return { project, meta, ...X, nar: DEMO_NAR, rows: DEMO_ROWS, st, layout: L, logo: b.logo, base: 'demo', block: (ids) => sourceBlock({ projectCode: 'RIV30', meta, parity: { state: 'passed' }, activityIds: ids }) };
+      return { project, meta, ...X, nar: DEMO_NAR, rows: DEMO_ROWS, st, layout: L, logo: b.logo, base: 'demo', template: b.cover === false ? null : tpl, recipient: b.recipient, block: (ids) => sourceBlock({ projectCode: 'RIV30', meta, parity: { state: 'passed' }, activityIds: ids }) };
     }
     const newest = (kind) => { try { return ctx.store.api.loadRecords(R.cid, kind).sort((x, y) => String(x.at).localeCompare(String(y.at))).pop() || null; } catch { return null; } };
-    return { project: ctx.project, meta: R.meta, F: R.F, sim: R.sim, nar: draftNar(b, R), rows: R.rows, st, recipient: b.recipient, logo: b.logo, layout: L,
+    return { project: ctx.project, meta: R.meta, F: R.F, sim: R.sim, nar: draftNar(b, R), rows: R.rows, st, recipient: b.recipient, logo: b.logo, layout: L, template: b.cover === false ? null : tpl, register: R.register, thresholds: R.thresholds,
       base: (ctx.meta.name || 'project').replace(/\W+/g, '-') + '-' + String(ctx.meta.rev).replace(/\W+/g, ''),
       block: (ids) => sourceBlock({ projectCode: R.row && R.row.code, meta: R.meta, parity: ctx.parity, activityIds: ids }),
       ldDrafts: draftsOf(ctx), halfStep: R.cid ? newest(HALFSTEP_KIND) : null, tia: R.cid ? newest('tia-analysis') : null, windows: wins,
@@ -154,6 +197,7 @@ function PackPanel({ ctx, R }) {
     const r = buildReport(pick, inputs());
     if (!r.ok) return ctx.toast(errText(r));
     download(r.name, r.type === 'text/html' ? r.data : new Blob([r.data], { type: r.type }), r.type);
+    auditReport({ report: pick, name: r.name, format: r.type === 'text/html' ? 'html' : 'xlsx', project: (R.row && R.row.code) || ctx.meta.name, revision: ctx.meta.rev });
     setRecent(recentExports().add({ report: pick, name: r.name, projectCode: (R.row && R.row.code) || ctx.meta.name, revision: ctx.meta.rev, parity: st.parityOk ? 'Passed' : ctx.parity && ctx.parity.state && ctx.parity.state !== 'idle' ? 'Failed' : 'Not run' }));
     ctx.toast(tr('reports.generated', { name: PACKS.find(p => p.key === pick).name }));
   };
@@ -163,6 +207,7 @@ function PackPanel({ ctx, R }) {
     const keys = PACKS.map(p => p.key).filter(k => sel.includes(k));
     const pk = buildPack(keys, inputs());
     download(pk.name, new Blob([pk.data], { type: 'application/zip' }), 'application/zip');
+    auditReport({ report: 'pack', name: pk.name, format: 'zip', project: (R.row && R.row.code) || ctx.meta.name, revision: ctx.meta.rev });
     setRecent(recentExports().add({ report: 'pack', name: pk.name, projectCode: (R.row && R.row.code) || ctx.meta.name, revision: ctx.meta.rev, parity: pk.manifest.parity }));
     ctx.toast(pk.failed.length ? tr('reports.pack_built_with_failures', { n: keys.length - pk.failed.length, failed: pk.failed.map(k => PACKS.find(p => p.key === k).name).join(', ') }) : tr('reports.pack_built', { n: keys.length }));
   };
@@ -172,11 +217,31 @@ function PackPanel({ ctx, R }) {
     if (r.type !== 'text/html') return ctx.toast(tr('reports.no_preview_for_workbook'));
     set({ preview: { key: pick, html: r.data } });
   };
+  // PDF: rendered on the server (headless Chromium, vector charts kept) when signed in to an organisation; the browser's own
+  // print-to-PDF (the preview's Print button) is the fallback when the server cannot, or nobody is signed in.
+  const pdf = async () => {
+    if (!R.real) return ctx.toast(tr('reports.demo_open_your_own_project_to_generate'));
+    const r = buildReport(pick, inputs());
+    if (!r.ok) return ctx.toast(errText(r));
+    if (r.type !== 'text/html') return ctx.toast(tr('reports.pdf_xlsx'));
+    const info = { report: pick, project: (R.row && R.row.code) || ctx.meta.name, revision: ctx.meta.rev };
+    const fall = (why) => { set({ preview: { key: pick, html: r.data } }); ctx.toast(tr('reports.pdf_fallback', { reason: why })); auditReport({ ...info, name: r.name.replace(/\.html$/, '.pdf'), format: 'pdf', via: 'print' }); };
+    if (!acct.org) return fall(tr('reports.pdf_signed_out'));
+    try {
+      const resp = await fetch('/api/orgs/' + encodeURIComponent(acct.org.id) + '/reports/pdf', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ html: r.data, name: r.name }) });
+      if (!resp.ok) { const j = await resp.json().catch(() => null); return fall((j && j.error) || 'HTTP ' + resp.status); }
+      const blob = await resp.blob(), name = r.name.replace(/\.html$/, '.pdf');
+      download(name, blob, 'application/pdf');
+      auditReport({ ...info, name, format: 'pdf', via: 'server' });
+      ctx.toast(tr('reports.pdf_server_done', { name }));
+    } catch (e) { fall(e.message); }
+  };
   const chart = () => {
     const svgs = [...document.querySelectorAll('svg')].filter(s => s.getBoundingClientRect().width > 200);
     const s = svgs.length ? svgOf({ querySelector: () => svgs[0] }) : null;
     if (!s) return ctx.toast(tr('reports.no_chart_on_this_screen_open_a_chart'));
     download('chart.svg', s, 'image/svg+xml');
+    auditReport({ report: 'chart', name: 'chart.svg', format: 'svg', project: (R.row && R.row.code) || ctx.meta.name, revision: ctx.meta.rev });
   };
   const onLogo = (e) => {
     const f = e.target.files && e.target.files[0]; e.target.value = '';
@@ -220,6 +285,7 @@ function PackPanel({ ctx, R }) {
         <input ref={logoRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={onLogo} />
       </div>
       {pick === 'schedule' ? <LayoutBox L={L} set={set} onSave={() => { try { saveLayout(L); ctx.toast(tr('reports.layout_saved')); } catch { /* storage blocked */ } }} /> : null}
+      {pick !== 'workbook' ? <TemplateBox key={(tpl.id || 'g') + (b.tplRev || 0) + (b.recipient || '')} ctx={ctx} R={R} b={b} set={set} tpl={tpl} tplApi={tplApi} /> : null}
       <div style={{ padding: '12px 12px 0' }}>
         <div className="lbl" style={{ marginBottom: 5 }}>{tr('reports.footer_stamp_every_page')}</div>
         <div className="mono" style={{ borderTop: '2px solid var(--ink)', background: '#F6F0E2', borderRadius: '0 0 8px 8px', padding: '8px 10px', display: 'grid', gridTemplateColumns: '84px minmax(0, 1fr)', gap: '3px 8px', fontSize: 10.5, color: '#3E4B41' }}>
@@ -228,6 +294,7 @@ function PackPanel({ ctx, R }) {
           <span style={{ color: 'var(--muted)' }}>{tr('reports.parity')}</span><span style={{ color: st.parityOk ? '#2F6B4F' : '#B4451F' }}>{st.parity}</span>
           <span style={{ color: 'var(--muted)' }}>{tr('reports.version')}</span><span>{st.version}</span>
           <span style={{ color: 'var(--muted)' }}>{tr('reports.generated_2')}</span><span>{st.generated}</span>
+          <span style={{ color: 'var(--muted)' }}>{tr('reports.prepared_by')}</span><span data-testid="stamp-author">{st.author || '—'}</span>
         </div>
       </div>
       <div style={{ padding: '12px 12px 0' }} data-testid="pack-recent">
@@ -243,6 +310,7 @@ function PackPanel({ ctx, R }) {
         <button className="btn ink sm" type="button" data-testid="pack-generate" disabled={!!need} title={need || undefined} onClick={generate}>{tr('reports.generate')}</button>
         <button className="btn sm" type="button" data-testid="pack-build" onClick={pack}>{tr('reports.build_pack', { n: sel.length })}</button>
         <button className="btn sm" type="button" data-testid="pack-preview" disabled={!!need || pick === 'workbook'} onClick={preview}>{tr('reports.print_preview')}</button>
+        <button className="btn sm" type="button" data-testid="pack-pdf" title={tr('reports.pdf_title')} disabled={!!need || pick === 'workbook'} onClick={pdf}>{tr('reports.pdf_button')}</button>
         <div style={{ flexGrow: 1 }} />
         <button className="btn ghost sm" type="button" onClick={chart}>{tr('reports.chart_svg')}</button>
       </div>
@@ -316,15 +384,15 @@ function NarrativePanel({ ctx, R }) {
           <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--ink)', letterSpacing: '-.2px' }}>{nar.title}</div>
           {nar.sections.map(s => (
             <div key={s.label}><div className="lbl" style={{ color: 'var(--ink)', marginBottom: 1 }}>{s.label}</div>
-              {s.lines.map((l, i) => <React.Fragment key={i}>{i ? ' ' : ''}{l.text}<Cite>{l.cite}</Cite></React.Fragment>)}
+              {s.lines.map((l, i) => <React.Fragment key={i}>{i ? ' ' : ''}{l.text}<Cite>{l.cite}{/ not run$/.test(l.cite) ? '' : ' · ' + (l.status || 'run')}</Cite></React.Fragment>)}
             </div>
           ))}
           <div>
             <div className="lbl" style={{ color: 'var(--ink)', marginBottom: 3 }}>{tr('reports.activities_driving_quality_delay_and')}{' '}<Cite>{tr('reports.trace', { rev })}</Cite></div>
-            <div style={{ display: 'grid', gridTemplateColumns: '56px minmax(0, 1fr) 90px 90px 96px', gap: 8, alignItems: 'center', height: 22, borderBottom: '1px solid #EAE0CC' }}><Th>ID</Th><Th>{tr('reports.activity')}</Th><Th>{tr('reports.checks_failed')}</Th><Th>{R.real ? tr('reports.slip') : tr('reports.slip_w6')}</Th><Th>{tr('reports.exposure_share')}</Th></div>
+            <div style={{ display: 'grid', gridTemplateColumns: '56px minmax(0, 1fr) 76px 74px 80px 84px', gap: 8, alignItems: 'center', height: 22, borderBottom: '1px solid #EAE0CC' }}><Th>ID</Th><Th>{tr('reports.activity')}</Th><Th>{tr('reports.checks_failed')}</Th><Th>{R.real ? tr('reports.slip') : tr('reports.slip_w6')}</Th><Th>{tr('reports.ld_share')}</Th><Th>{tr('reports.exposure_share')}</Th></div>
             {rows.map((r, i) => (
-              <div key={r.id} className="mono" onClick={() => openTrace(r.id)} style={{ display: 'grid', gridTemplateColumns: '56px minmax(0, 1fr) 90px 90px 96px', gap: 8, alignItems: 'center', height: 24, borderBottom: i < rows.length - 1 ? '1px solid #F0E8D8' : 0, fontSize: 11, cursor: 'pointer' }}>
-                <b>{r.id}</b><span style={{ fontFamily: 'var(--font-sans, inherit)', fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</span><span>{r.checks}</span><span>{wdS(r.contribWd ?? r.slipWd)}</span><span>{pctS(r.share)}</span>
+              <div key={r.id} className="mono" onClick={() => openTrace(r.id)} style={{ display: 'grid', gridTemplateColumns: '56px minmax(0, 1fr) 76px 74px 80px 84px', gap: 8, alignItems: 'center', height: 24, borderBottom: i < rows.length - 1 ? '1px solid #F0E8D8' : 0, fontSize: 11, cursor: 'pointer' }}>
+                <b>{r.id}</b><span style={{ fontFamily: 'var(--font-sans, inherit)', fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</span><span>{r.checks}</span><span>{wdS(r.contribWd ?? r.slipWd)}</span><span data-testid="narrative-ld">{r.ld == null ? '—' : fmtLd(r.ld)}</span><span>{pctS(r.share)}</span>
               </div>
             ))}
           </div>
@@ -374,7 +442,7 @@ export function TracePanel({ ctx, R, grow }) {
         <div style={{ padding: '8px 14px 0', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
           <div style={{ border: '1px solid ' + (t.checks ? '#EDB9A9' : '#E0D6C2'), borderRadius: 8, padding: '6px 9px', background: t.checks ? '#FBE9E2' : '#F6F0E2' }}><span className="lbl">{tr('reports.checks_failed')}</span><br /><b style={{ fontSize: 18 }}>{t.checks}</b><br /><span className="mono" style={{ fontSize: 9, color: 'var(--muted)' }}>{cites[0]}</span></div>
           <div style={{ border: '1px solid ' + ((t.contribWd ?? t.slipWd) > 0 ? '#E4CD98' : '#E0D6C2'), borderRadius: 8, padding: '6px 9px', background: (t.contribWd ?? t.slipWd) > 0 ? '#FBF1DA' : '#F6F0E2' }}><span className="lbl">{tr('reports.days_to_slip')}</span><br /><b style={{ fontSize: 18 }}>{t.contribWd ?? t.slipWd ?? '—'}</b>{t.projSlipWd != null ? <span style={{ fontSize: 11, color: 'var(--muted)' }}>{' '}{tr('reports.of_wd', { projSlipWd: t.projSlipWd })}</span> : null}<br /><span className="mono" style={{ fontSize: 9, color: 'var(--muted)' }}>{cites[1]}</span></div>
-          <div style={{ border: '1px solid #E0D6C2', borderRadius: 8, padding: '6px 9px', background: '#F6F0E2' }}><span className="lbl">{tr('reports.exposure_share')}</span><br /><b style={{ fontSize: 18 }}>{t.share == null ? '—' : Math.round(t.share * 100) + '%'}</b><br /><span className="mono" style={{ fontSize: 9, color: 'var(--muted)' }}>{cites[2]}</span></div>
+          <div data-testid="trace-ld" style={{ border: '1px solid ' + (t.ld > 0 ? '#E4CD98' : '#E0D6C2'), borderRadius: 8, padding: '6px 9px', background: t.ld > 0 ? '#FBF1DA' : '#F6F0E2' }}><span className="lbl">{tr('reports.ld_share')}</span><br /><b style={{ fontSize: 18 }}>{t.ld == null ? '—' : fmtLd(t.ld)}</b>{t.ldInfo && t.ldInfo.placeholder ? <> <Mark>{tr('reports.ld_placeholder')}</Mark></> : null}<br /><span className="mono" style={{ fontSize: 9, color: 'var(--muted)' }}>{t.ldInfo ? t.ldInfo.text : tr('reports.ld_none')}</span><br /><span className="mono" data-testid="trace-exposure" style={{ fontSize: 9, color: 'var(--muted)' }}>{tr('reports.exposure_share')} {t.share == null ? '—' : Math.round(t.share * 100) + '%'} · {cites[2]}</span></div>
         </div>
         <div style={{ padding: '6px 14px 10px', display: 'flex', flexDirection: 'column', fontSize: 11.5, color: '#3E4B41' }}>
           {t.lines.map((l, i) => (
