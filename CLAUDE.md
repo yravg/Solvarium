@@ -38,7 +38,11 @@ From `app/`:
   `node scripts/test-io-ui.mjs`, `node scripts/test-shell-ui.mjs` (landing,
   switcher, Lab menu, KPI next step + Undo). Set `UI_URL` for another port.
 - `node scripts/build-singlefile.mjs out.html` — self-contained single-file
-  build (after `npm run build`); embeds j12051_2.sm + best-order-227.json.
+  build (after `npm run build`); embeds j12051_2.sm + best-order-227.json and
+  stores the app + locale chunks as gzip/base64 inflated by a tiny loader
+  (`DecompressionStream`). `npm run test:singlefile-size` holds the size
+  budget (1.8 MB; ceiling 2 MiB, docs/RELEASE.md). Regenerate the committed
+  root `airl-engine-singlefile.html` at every release.
 
 ## Architecture
 

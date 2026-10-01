@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Changed — single-file size (1 Oct 2026)
+- The single-file build (`airl-engine-singlefile.html`) stores its script and the ten locale
+  tables as gzip + base64 and inflates them with `DecompressionStream`: 3,357,054 bytes
+  before, 1,612,494 bytes now (the committed copy was 755,766 bytes and stale; it is
+  regenerated). Same code, same results. `npm run test:singlefile-size` holds a
+  1,800,000-byte budget and CI runs it after the build; see `docs/RELEASE.md`.
+
 ### Added — PRD v1.3.3 gap closure (1 Oct 2026)
 - Agent: **Identify risks** (Analysis presets, or ask "Identify risks" / "What could go
   wrong?") proposes register rows from the schedule structure (16 rules), cited like
