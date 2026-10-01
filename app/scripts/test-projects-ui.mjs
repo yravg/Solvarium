@@ -50,8 +50,10 @@ await page.screenshot({ path: SHOT + '/projects-home.png' });
 await page.click('[data-testid="projects-nav-open"]');
 await page.waitForSelector('[data-testid="projects-navigator"]');
 await page.click('.nav-storages button:text-is("Demos")');
-const demoRows = await page.locator('.nav-table tbody tr:not(.catalog)').count();
-ok(demoRows === 2, 'navigator Demos lists DEMO-J30 × 2 versions (' + demoRows + ')');
+// the Demos storage may hold other demo clones (the CI runner shows 5 rows); what matters is that DEMO-J30 lists its 2 versions
+const demoCodes = await page.locator('.nav-table tbody tr:not(.catalog) td.mono:first-child').allTextContents();
+const j30Rows = demoCodes.filter(c => c.trim() === 'DEMO-J30').length;
+ok(j30Rows === 2 && demoCodes.length >= 2, 'navigator Demos lists DEMO-J30 × 2 versions (' + j30Rows + ' of ' + demoCodes.length + ' rows: ' + demoCodes.map(c => c.trim()).join(', ') + ')');
 await page.screenshot({ path: SHOT + '/projects-navigator.png' });
 await page.keyboard.press('Escape');
 ok(!(await page.isVisible('[data-testid="projects-navigator"]')), 'Esc closes navigator');
