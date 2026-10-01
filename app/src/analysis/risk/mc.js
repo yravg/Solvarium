@@ -356,7 +356,7 @@ export function* blockSteps(prep, rcx, b) {
   const hFin = new Float64Array(hr ? len : 0).fill(NaN);
   const branchFired = new Uint32Array(branches.length), eventCrit = new Uint32Array(E), critCount = new Uint32Array(nLive);
   const dSum = new Float64Array(M), dSq = new Float64Array(M), dxC = new Float64Array(M);
-  const mergeEs = mrg.map(() => new Int32Array(len)), gDur = gMem.map(() => new Float32Array(len)), pathOf = new Int32Array(len);
+  const mergeEs = Array.from(mrg, () => new Int32Array(len)), gDur = gMem.map(() => new Float32Array(len)), pathOf = new Int32Array(len);
   const pathMap = new Map(), paths = [];
   let pathOther = 0, done = len;
   const { pS, pA, pT, pL } = csr;
