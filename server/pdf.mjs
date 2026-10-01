@@ -9,7 +9,9 @@
 // playwright is a devDependency. A host without it, or without a Chromium, answers 501 { code: 'pdf-unavailable' } and the app
 // falls back to the browser's own print-to-PDF.
 import { existsSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { HttpError } from './auth.mjs';
 
 export const PDF_MAX_HTML = 6 * 1024 * 1024;
@@ -28,10 +30,18 @@ export function chromiumCandidates(env = process.env) {
   return [...new Set(out)].filter(p => p === undefined || existsSync(p));
 }
 
+const HERE = dirname(fileURLToPath(import.meta.url));
+// playwright is a dev dependency of the app (app/node_modules); the server sits beside it, so look there when a plain import fails.
+async function loadPlaywright() {
+  try { return await import('playwright'); } catch { /* not resolvable from server/ */ }
+  const req = createRequire(join(HERE, '..', 'app', 'package.json'));
+  return import(pathToFileURL(req.resolve('playwright')).href);
+}
+
 // → a launched playwright browser, or throws Error with code 'pdf-unavailable'.
 export async function launchChromium(env = process.env) {
   let chromium;
-  try { ({ chromium } = await import('playwright')); } catch (e) { throw Object.assign(new Error('playwright is not installed'), { code: 'pdf-unavailable' }); }
+  try { const pw = await loadPlaywright(); chromium = pw.chromium || (pw.default && pw.default.chromium); if (!chromium) throw new Error('no chromium export'); } catch (e) { throw Object.assign(new Error('playwright is not installed'), { code: 'pdf-unavailable' }); }
   const root = typeof process.getuid === 'function' && process.getuid() === 0;
   let last = null;
   for (const executablePath of chromiumCandidates(env)) {

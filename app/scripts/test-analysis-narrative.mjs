@@ -95,7 +95,7 @@ sapi.saveRecord(cid, 'halfstep-analysis', { v: 1, at: '2026-09-28T08:00:00Z', ba
 sapi.saveRecord(cid, 'halfstep-analysis', { v: 1, at: '2026-09-29T08:00:00Z', baseline: { label: 'Update 1' }, current: { label: 'Update 2' }, finish: { total: 6, progress: 2, revision: 4 } }, { carry: true });
 sapi.saveRecord(cid, 'tia-analysis', { name: 'TIA 1', at: '2026-09-29T07:00:00Z', events: ['E1', 'E2'], total: 4 });
 const c1 = collectFindings(sapi, cid, { rev: meta.rev, startDate: START });
-ok(c1.found.length === 3 && c1.missing.join() === 'Trend', 'saved Monte Carlo, half-step and TIA results read; Trend missing');
+ok(c1.found.length === 3 && c1.missing.join() === 'Trend,Milestones,Cleanse,EoT register,Benchmark', 'saved Monte Carlo, half-step and TIA results read; the other modules missing');
 const hsl = c1.found.find(f => f.module === 'Half-step');
 ok(/\+6 wd, \+2 from progress and \+4 from revisions/.test(hsl.lines[0].text) && hsl.ranAt === '2026-09-29T08:00:00Z', 'the newest half-step run is the one read, with its run time');
 ok(/P80 18\/10\/2024/.test(c1.found[0].lines[0].text) && c1.ranAt['Monte Carlo'] === '2026-09-29T09:00:00Z', 'Monte Carlo P-dates from the saved run, dated');

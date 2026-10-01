@@ -155,7 +155,7 @@ ok(/Update 2 · DD 15\/10\/2024/.test(dcmaMd(p2, Fp, stm)), 'DCMA markdown ends 
 const stD = stamp(meta, { state: 'passed' }, T(2026, 9, 29, 10, 12), true);
 ok(!/demo value/.test(dcmaMd(p2, Fp, stm)) && /demo value/.test(dcmaMd(p2, Fp, stD)) && /demo value<\/footer>/.test(execHtml(nar, traced(p2, Fp, null), stD)), 'demo stamp (T-22-11): report footers carry the demo value tag only on the demo');
 const wb = unzipSync(workbook(p2, Fp, stm));
-ok(Object.keys(wb).filter(k => /worksheets\/sheet/.test(k)).length === 6 && /Update 2/.test(strFromU8(wb['xl/worksheets/sheet1.xml'])), 'workbook: summary + 4 category sheets + activities');
+ok(Object.keys(wb).filter(k => /worksheets\/sheet/.test(k)).length === 12 && /Update 2/.test(strFromU8(wb['xl/worksheets/sheet1.xml'])) && /Summary pivot/.test(strFromU8(wb['xl/worksheets/sheet1.xml'])), 'workbook: summary pivot + nine metric category sheets + validation checks + activities');
 ok(riskHtml(p2, meta, null, stm) === null, 'risk package refused without a simulation');
 
 console.log('F38 trace');
