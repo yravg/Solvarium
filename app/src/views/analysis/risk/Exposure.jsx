@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { RiskStyle, riskState, currentResult, fmtFinish, dayIndex, dayDate, pctS, download, setupMoney, setupInputs, Rate, num } from './common.jsx';
 import { addWd, contractCalendar } from '../../../analysis/forensics/eot.js';
-import { ldExposure, ldRefOf, ldMissingParts, LD_REF_FIELDS, wholeKey } from '../../../analysis/timecost/costs.js';
+import { ldRefOf, ldMissingParts, LD_REF_FIELDS, wholeKey } from '../../../analysis/timecost/costs.js';
 import { riskCaption } from './Results.jsx';
 import { RegisterPanel, Heatmap } from './Register.jsx';
 import { ldDays, ldSummary, ldHistogram, LD_BINS, weatherSummary, parseHindcast, exposureExport, ldBasis, ratesStore, rateDraft, checkRate, rateRows, ratesTotalStatus, accelCompare, ldBasisOf, ldMoneyHistogram, ldDelayCurve, exposureMoney, ldTradeoff, tradeoffExport } from '../../../analysis/risk/exposure.js';
@@ -22,8 +22,9 @@ const wCol = w => (w >= 0.65 ? '#F3E5C3' : w >= 0.5 ? '#F2CBBE' : '#E7A08C');
 export function exposureFile(ctx, res, c) {
   const m = moneyOf(ctx, res);
   const capDays = c.capDays != null ? c.capDays : m.ldRate > 0 && m.ldCap != null ? Math.floor(m.ldCap / m.ldRate) : null;
-  const ld = ldDayOf(ctx, c.ldDate, 'whole');
-  const x = exposureExport(res, ld, capDays, m, { project: ctx.meta.name, rev: ctx.meta.rev, seed: res.seed, iterations: res.iterations, ldDate: fmtFinish(ctx.startDate, ld + 1, 'd', true), ldRef: ldRefOf(setupInputs(ctx), 'whole'), ldDrafts: draftsOf(ctx), fmt: t => fmtFinish(ctx.startDate, t, 'd', true) });
+  const ld = ldDayOf(ctx, c.ldDate, 'whole'), wb = ldBasisOf(res, c, { demo: ctx.isDemo }).whole;
+  if (wb.refused) return null; // the whole-works milestone is not among the finishes this run tracked: nothing is exported on another finish
+  const x = exposureExport(res, ld, capDays, m, { k: wb.k, project: ctx.meta.name, rev: ctx.meta.rev, seed: res.seed, iterations: res.iterations, ldDate: fmtFinish(ctx.startDate, ld + 1, 'd', true), ldRef: ldRefOf(setupInputs(ctx), 'whole'), ldDrafts: draftsOf(ctx), fmt: t => fmtFinish(ctx.startDate, t, 'd', true) });
   return x && { md: x.md, csv: x.csv };
 }
 
@@ -37,7 +38,9 @@ function Basis({ ctx, st, res, onEdit }) {
   const d = s => (s ? fmtFinish(ctx.startDate, dayIndex(ctx.startDate, s) + 1, 'd') : '—');
   const set = patch => ctx.setAn('risk', patch);
   const exportAs = kind => {
+    const wb = res && c && c.ldDate ? ldBasisOf(res, c, { demo: ctx.isDemo }).whole : null;
     const x = res && c && c.ldDate ? exposureFile(ctx, res, c) : null;
+    if (wb && wb.refused) { ctx.toast(refusedText('whole', wb.refused)); return; }
     if (!x) { ctx.toast(tr('risk.run_the_simulation_and_enter_the_ld')); return; }
     download(`ld-exposure-seed${res.seed}.${kind}`, x[kind], kind === 'md' ? 'text/markdown' : 'text/csv');
   };
@@ -389,21 +392,23 @@ function AccelCompare({ ctx, st, res }) {
 
 // Vessel-days on hire by revision (US-MS01, WP7): the spread days kept with each version of the open project, read through
 // spreadDaysByRevision. null until read, or when the project is not in the Projects store (the demo keeps its own demo values).
+export async function loadSpread(ctx) {
+  const cid = ctx.isDemo || !ctx.project ? null : baseOf(ctx).cid;
+  if (!cid) return null;
+  try {
+    const store = createStore({ E: null, fetchText: async () => '' }), ss = store.session();
+    const p = ss && (await store.projects()).find(x => x.id === ss.project_id);
+    return p ? spreadDaysByRevision(store, p.cutoffs) : null;
+  } catch { return null; /* no store: no spread days */ }
+}
 function useSpread(ctx) {
   const [out, setOut] = useState(null);
   const cid = ctx.isDemo || !ctx.project ? null : baseOf(ctx).cid;
   useEffect(() => {
     let live = true; setOut(null);
-    if (!cid) return undefined;
-    (async () => {
-      try {
-        const store = createStore({ E: null, fetchText: async () => '' }), ss = store.session();
-        const p = ss && (await store.projects()).find(x => x.id === ss.project_id);
-        if (p && live) setOut(spreadDaysByRevision(records(), p.cutoffs));
-      } catch { /* no store: no spread days */ }
-    })();
+    if (cid) loadSpread(ctx).then(r => { if (live) setOut(r); });
     return () => { live = false; };
-  }, [cid]);
+  }, [cid]); // eslint-disable-line react-hooks/exhaustive-deps
   return out;
 }
 
@@ -538,6 +543,8 @@ function EldBody({ ctx, st, res }) {
   const meta = { project: ctx.meta.name, rev: ctx.meta.rev, seed: res.seed, iterations: res.iterations, ldDate: c.ldDate };
   const exp = kind => { const x = tradeoffExport(T, meta, { placeholder }); download('ld-vs-crash-seed' + res.seed + '.' + kind, x[kind], kind === 'md' ? 'text/markdown' : 'text/csv'); };
   const b = T.bestRow, cols = '34px minmax(0, 1.4fr) 54px 74px 74px 62px 74px 74px 74px';
+  // the P80 view of the same steps through accelCompare (Acceleration vs LD): days saved against the P80 LD-days, priced at the LD rate
+  const p80 = accelCompare(T.rows.slice(1).map(r => ({ name: tr('risk.eld_step', { step: r.step }), saved: r.gain, price: r.crashCost })), { ldRate: mo.ldRate, p80Days: T.rows[0].p80Days });
   return <>
     <div style={{ display: 'grid', gridTemplateColumns: '460px minmax(0, 1fr)', gap: 12, padding: '6px 14px 0' }}>
       <div><EldChart T={T} /></div>
@@ -548,6 +555,7 @@ function EldBody({ ctx, st, res }) {
           <span className="mono">{tr('risk.eld_cost_line', { cost: num(b.crashCost), from: num(T.rows[0].eld), to: num(b.eld), net: num(b.net) })}</span>
           <span className="mono">{tr('risk.eld_p80_line', { from: num(T.rows[0].p80Ld), to: num(b.p80Ld) })}</span>
         </> : <span data-testid="risk-eld-nobest">{T.refused === 'no-rate' ? <>{tr('risk.eld_needs_rate')} <Rate ctx={ctx} v={null} field="ldRate" label={tr('risk.ld_rate')} /></> : tr('risk.eld_unpriced')}</span>}
+        {mo.ldRate != null ? <span className="mono" style={{ fontSize: 10 }} data-testid="risk-eld-p80-view">{p80.best ? tr('risk.eld_p80_view', { name: p80.best }) : tr('risk.eld_p80_view_none')}</span> : null}
         <span style={{ color: '#5C6B60', fontSize: 10 }}>{tr('risk.eld_assumption')}</span>
         <div style={{ display: 'flex', gap: 6 }}><button type="button" className="btn cream sm" data-testid="risk-eld-csv" onClick={() => exp('csv')}>{tr('risk.export')}</button><button type="button" className="btn cream sm" data-testid="risk-eld-md" onClick={() => exp('md')}>{tr('risk.export_md')}</button></div>
       </div>

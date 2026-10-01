@@ -97,6 +97,42 @@ console.log('typed-array CPM kernel = solveCPM (same seed → identical finishes
     ok(kernels === 12 && diff === 0, `kernel solves: ${solves} random-duration solves on 12 networks, ES / EF / S / F and the critical set equal solveCPM on every activity`); }
 }
 
+console.log('per-operation weather (US-WW01) and the indirect rate (US-CRA01) in the iteration loop');
+{ const season = Array.from({ length: 12 }, (_, i) => 0.2 + 0.05 * i), flat = Array(12).fill(0.6);
+  const wxc = { acts: ['A18', 'A28'], perAct: { A18: season, A28: flat }, allowanceAct: { A18: 2, A28: 0 }, treatment: 'included', day0Month: 6 };
+  const cfg = { inputs: tri(P), weather: wxc, cost: { items: { A10: { timeDep: 5, fixed: 3 }, A11: { timeDep: 4, fixed: 0 } }, indirect: { ratePerWeek: 7, endId: 'A29', detWeeks: 10 } } };
+  let r = kernelEqualsEngine(P, cfg, { iterations: 600, seed: 7, hours: true, startDate: '2026-10-05' });
+  ok(r.ok, 'per-operation weather (month at the sampled start, own allowance) and the indirect rate: kernel and solveCPM give identical results (' + (r.why || r.fingerprint) + ')');
+  r = kernelEqualsEngine(P, { ...cfg, weather: { ...wxc, startMonth: 'planned' } }, { iterations: 600, seed: 7 });
+  ok(r.ok, 'the planned-start month mode is equal on both engine paths too');
+  // randomised networks with per-operation weather and indirect cost
+  { const bad = [];
+    for (let sd = 61; sd <= 68; sd++) {
+      const Pr = randomProject(sd, 50 + sd, { progress: sd % 2 === 0, cstr: sd % 3 !== 0 }), cf = randomCfg(Pr, sd, { events: true });
+      const ids = Pr.activities.filter(a => a.dur > 0 && a.status !== 'Complete').slice(0, 3).map(a => a.id);
+      cf.weather = { acts: ids, perAct: Object.fromEntries(ids.map((id, i) => [id, Array.from({ length: 12 }, (_, m) => 0.3 + 0.05 * ((m + i) % 12))])), treatment: sd % 2 ? 'claimable' : 'included', day0Month: sd % 12 };
+      cf.cost = { items: Object.fromEntries(ids.map(id => [id, { timeDep: 3, fixed: 1 }])), indirect: { ratePerWeek: 5, detWeeks: 12 } };
+      const k = kernelEqualsEngine(Pr, cf, { iterations: BLOCK + 30, seed: sd });
+      if (!k.ok) bad.push('seed ' + sd + ': ' + k.why);
+    }
+    ok(!bad.length, 'eight random networks with per-operation weather and indirect cost: identical across engines' + (bad.length ? ' · ' + bad[0] : '')); }
+  // indirect: with no uncertainty every iteration pays rate x (finish of the end activity - data date) / 7 on top of the items
+  { const flat0 = Object.fromEntries(P.activities.map(a => [a.id, { o: a.dur, ml: a.dur, p: a.dur, dist: 'tri' }])), det = solveCPM(P);
+    const base = simulate(P, { inputs: flat0, cost: { items: { A10: { timeDep: 5, fixed: 3 } } } }, { iterations: 30, seed: 2 });
+    const ind = simulate(P, { inputs: flat0, cost: { items: { A10: { timeDep: 5, fixed: 3 } }, indirect: { ratePerWeek: 14, endId: 'A29' } } }, { iterations: 30, seed: 2 });
+    const want = 14 * (det.EF.A29 - (P.dataDate | 0)) / 7;
+    ok(ind.hasCost && ind.cost.every((c, i) => Math.abs(c - base.cost[i] - want) < 1e-9) && ind.costParts.time.every((t, i) => Math.abs(t - base.costParts.time[i] - want) < 1e-9) && want > 0, `the indirect rate adds rate x duration in weeks to the time-dependent cost of every iteration (${want.toFixed(2)})`);
+    const noRate = simulate(P, { inputs: flat0, cost: { items: { A10: { timeDep: 5, fixed: 3 } }, indirect: { ratePerWeek: 0 } } }, { iterations: 30, seed: 2 });
+    ok(JSON.stringify(noRate.cost) === JSON.stringify(base.cost), 'a blank indirect rate adds nothing (missing, never 0 charged)');
+    const onlyInd = simulate(P, { inputs: flat0, cost: { items: {}, indirect: { ratePerWeek: 14, endId: 'A29' } } }, { iterations: 30, seed: 2 });
+    ok(onlyInd.hasCost && onlyInd.cost.every(c => Math.abs(c - want) < 1e-9), 'indirect alone makes a cost run'); }
+  // the pool: the result is the same on 1 and 3 workers
+  { const NW0 = nodeWorkers(), pr = (w) => new Promise((res, rej) => { startSimulation({ project: P, cfg, opts: { iterations: 3 * BLOCK + 50, seed: 7 } }, { onDone: res, onError: rej }, { spawn: NW0.spawn, workers: w }); });
+    const ref = plainResult(simulate(P, cfg, { iterations: 3 * BLOCK + 50, seed: 7 }));
+    const d1 = firstDiff(plainResult(await pr(1)), ref), d3 = firstDiff(plainResult(await pr(3)), ref);
+    ok(d1 === '' && d3 === '', `per-operation weather: 1 and 3 workers give simulate()'s result field for field (${d1 || 'identical'} / ${d3 || 'identical'})`); }
+}
+
 console.log('what the kernel does not model falls back to solveCPM, and says so');
 { const inputs = tri(P);
   const loe = { ...P, activities: P.activities.map((a, i) => (i === 3 ? { ...a, kind: 'LOE' } : a)) };
