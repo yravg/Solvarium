@@ -8,6 +8,7 @@ import { projectToXER, parseXER, writeXER, xerToProject, diffProjects } from './
 import { checkExport } from './xerCheck.js';
 import { writeP6XML } from './p6xmlWrite.js';
 import { p6xmlToProject, isP6XML } from './p6xml.js';
+import { writeMSPXML, mspxmlToProject, isMSPXML } from './mspxml.js';
 
 const addDays = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 const slug = s => String(s || '').trim().replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '');
@@ -79,7 +80,7 @@ export async function exportVersionXER(E, store, cid, { from } = {}) {
  * working days on each activity calendar, and the data date. -> { state: 'ok' | 'diff' | 'unreadable', checked, rows, error } */
 export function roundTripCheck(src, text) {
   let back;
-  try { back = (isP6XML(text.slice(0, 400)) ? p6xmlToProject(text) : xerToProject(text)).project; } catch (e) { return { state: 'unreadable', checked: 0, rows: [], error: e.message }; }
+  try { back = (isMSPXML(text.slice(0, 400)) ? mspxmlToProject(text) : isP6XML(text.slice(0, 400)) ? p6xmlToProject(text) : xerToProject(text)).project; } catch (e) { return { state: 'unreadable', checked: 0, rows: [], error: e.message }; }
   const rows = [], B = new Map(back.activities.map(a => [a.id, a])), S = new Set(src.activities.map(a => a.id));
   const v = (a, f) => (f === 'status' ? a.status || 'NotStart' : a[f] ?? '—');
   const calPairs = new Map();
@@ -110,6 +111,19 @@ export async function exportVersionP6XML(E, store, cid, o) {
   const { text, crossDates } = xerToP6XML(r.text);
   const check = crossDates.length ? { ...r.check, warnings: [...r.check.warnings, { code: 'xml-cross-dates', ids: crossDates, text: 'Cross-project link dates, not carried by P6 XML' }] } : r.check;
   return { ...r, name: r.name.replace(/\.xer$/, '.xml'), text, check };
+}
+
+/** The same export as Microsoft Project XML (MSPDI, Project 2010-2021): the version's XER written through writeMSPXML. What MSP cannot hold (level-of-effort
+ * and WBS-summary activity types, Start On / Finish On constraints, inter-project links) is listed as warnings with the activity IDs. */
+export async function exportVersionMSP(E, store, cid, o) {
+  const r = await exportVersionXER(E, store, cid, o);
+  const name = r.name.replace(/\.xer$/, '-msp.xml');
+  if (!r.text) return { ...r, name };
+  const rep = { warnings: [] };
+  const text = writeMSPXML(parseXER(r.text), { report: rep });
+  const TXT = { 'msp-loe': 'Level-of-effort / WBS-summary activities, written as plain tasks', 'msp-constraint': 'Start On / Finish On or secondary constraints, written as Must Start / Must Finish or left out', 'msp-ext-links': 'Inter-project links, not carried by MS Project XML' };
+  const warnings = rep.warnings.map(w => ({ code: w.code, ids: w.ids, text: TXT[w.code] + ' (' + w.ids.length + '): ' + w.ids.slice(0, 10).join(', ') + (w.ids.length > 10 ? ', …' : '') }));
+  return { ...r, name, text, check: { ...r.check, warnings: [...r.check.warnings, ...warnings] } };
 }
 
 export function xerToP6XML(xerText) {
