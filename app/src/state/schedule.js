@@ -4,6 +4,8 @@ import { breakLoops, loopBlock } from '../analysis/quality/integrity.js';
 import { fmtDay, fmtNum } from '../i18n/format.js';
 import { tickOnboarding } from '../onboarding/checklist.js';
 import { trendSelfTests } from '../analysis/forensics/selftest.js';
+import { shiftDay } from '../analysis/timecost/model.js';
+import { shiftRes } from '../analysis/timecost/playback.js';
 
 export const scheduleActions = {
   // ---------- dataset / schedule state ----------
@@ -265,8 +267,18 @@ export const scheduleActions = {
     const r = display === 'airl' && this.leveled ? this.leveled : this.baseline;
     return { S: r.S, F: r.F, makespan: r.makespan, usage: r.usage, overloads: r.overloads, kind: r === this.baseline ? 'cpm' : 'airl', partial: null, res: r };
   },
+  // Main Gantt follows the crash step (opt-in, ctx.an.timecost.showCrashed): the active crash state's solved CPM replaces the baseline
+  // dates when the display is CPM. `crash` = activeCrash(...) from App.renderVals; any other case returns dd untouched.
+  crashedDisplay(dd, crash, tc, startDate) {
+    if (!dd || dd.kind !== 'cpm' || !crash || !tc || !tc.showCrashed) return dd;
+    const m = crash.state && crash.state.m;
+    if (!m || !m.res || m.res.ok === false || !m.res.S) return dd;
+    const shift = shiftDay(0, crash.day0, startDate) || 0, r = shiftRes(m.res, shift);
+    const crashDur = {}; for (const a of (m.p && m.p.activities) || []) crashDur[a.id] = a.dur;
+    return { ...dd, S: r.S, F: r.F, makespan: (r.makespan || 0) + shift, usage: r.usage || dd.usage, overloads: r.overloads || [], res: r, crashed: true, crashDur, crashStep: crash.state.log.length - 1 };
+  },
   critSet(dd) {
-    if (dd.kind === 'cpm') return this.baseline.critical;
+    if (dd.kind === 'cpm') return dd.crashed ? dd.res.critical : this.baseline.critical;
     if ((dd.kind === 'airl') && this.state.anim.phase === 'done') {
       if (!this._critCache) this._critCache = this.E.airlCritical(this.project, this.leveled);
       return this._critCache;

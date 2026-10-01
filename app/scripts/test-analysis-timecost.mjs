@@ -461,6 +461,8 @@ console.log('WP6 parity gate and P6 flags (consumers of ctx.parity / ctx.source)
   ok(!hs.startsWith('THROW') && !hs.includes('data-testid="tc-gate"'), 'a PSPLIB source is not gated');
   // p6DrivingOf: the flags come from the XER text, only for an open XER
   const x = projectToXER(P, cpm, { start: DEMO.day0 }), flagged = MM.p6DrivingOf({ isDemo: false, source: { xer: x } });
+  const pd = MM.p6DrivingOf({ isDemo: false, meta: { p6Dates: { A: { driving: true }, B: { driving: false }, C: { driving: true } } }, source: { xer: 'junk' } });
+  ok(JSON.stringify(pd) === '["A","C"]' && JSON.stringify(MM.p6DrivingOf({ isDemo: false, meta: { p6Dates: null }, source: { xer: x } })) === JSON.stringify(flagged), 'driving flags come from meta.p6Dates when the import passed them (no re-parse); without it the XER text is read as before');
   ok(Array.isArray(flagged) && MM.p6DrivingOf({ isDemo: true, source: { xer: x } }) === null && MM.p6DrivingOf({ isDemo: false, source: { xer: null } }) === null && MM.p6DrivingOf({ isDemo: false, source: { xer: 'junk' } }) !== undefined, 'driving flags are read from the open XER text (null for the demo, a non-XER or an unreadable file)');
 }
 
