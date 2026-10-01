@@ -8,7 +8,9 @@
 // start milestone when it has no predecessors, else a finish milestone; summary tasks become
 // WBS nodes; everything else is a task-dependent activity.
 import { xerToProject } from './xer.js';
-import { parseXML, kid, kidsOf, txt, findAll, xerDate, clndrData, tables } from './p6xml.js';
+import { parseXML, kid, kidsOf, txt, findAll, xerDate, clndrData, tables, hoursOfWeek } from './p6xml.js';
+import { calendarParts } from './p6xmlWrite.js';
+import { projectSelection } from './schedOptions.js';
 
 export function isMSPXML(head) { return /<Project\b[^>]*schemas\.microsoft\.com\/project/.test(head); }
 
@@ -45,7 +47,7 @@ export function mspxmlToTables(text) {
       for (const d of txt(e, 'Type') && txt(e, 'Type') !== '1' ? ds.slice(0, 1) : ds) exc.push({ date: d, shifts: txt(e, 'DayWorking') === '1' ? shiftsOf(e) : [] });
     }
     for (let d = 1; d <= 7; d++) if (!week[d]) week[d] = d === 1 || d === 7 ? [] : [['08:00', '12:00'], ['13:00', '17:00']];
-    CAL.push({ clndr_id: uid, clndr_name: txt(c, 'Name') || 'Calendar ' + uid, clndr_type: txt(c, 'IsBaseCalendar') === '1' ? 'CA_Base' : 'CA_Rsrc', default_flag: uid === projCal ? 'Y' : 'N', day_hr_cnt: minPerDay / 60, clndr_data: clndrData(week, exc) });
+    CAL.push({ clndr_id: uid, clndr_name: txt(c, 'Name') || 'Calendar ' + uid, clndr_type: txt(c, 'IsBaseCalendar') === '1' ? 'CA_Base' : 'CA_Rsrc', default_flag: uid === projCal ? 'Y' : 'N', day_hr_cnt: Object.values(week).some(d => d.length) ? hoursOfWeek(week).hpd : minPerDay / 60, clndr_data: clndrData(week, exc) });
   }
   const pid = '1';
   const PROJECT = [{ proj_id: pid, proj_short_name: txt(P, 'Name') || txt(P, 'Title') || 'MSP', clndr_id: projCal, plan_start_date: xerDate(txt(P, 'StartDate')), plan_end_date: '', scd_end_date: xerDate(txt(P, 'FinishDate')), last_recalc_date: xerDate(txt(P, 'StatusDate') || txt(P, 'CurrentDate') || txt(P, 'StartDate')), export_flag: 'Y' }];
