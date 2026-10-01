@@ -3425,6 +3425,7 @@ export default {
   'projects.pending_slot': "{n} diarsipkan, slot ditahan sampai reset",
   'projects.pending_slot_note': "Jatah arsip mingguan sudah terpakai. Mengarsipkan tetap boleh, tetapi slotnya baru bebas pada {when}.",
   'projects.in_days': "dalam {n} h",
+  'projects.days_past': "{n} h lewat dari data date",
   'projects.demo_open_scorecard': "Baris demo: buka proyek Anda sendiri untuk melihat kartu skornya.",
   'projects.top_risks': "Risiko teratas",
   'projects.open_scorecard': "Buka kartu skor",
