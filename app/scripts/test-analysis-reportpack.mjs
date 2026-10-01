@@ -4,7 +4,8 @@ import { sourceBlock, checkSource, sourceRows, sourceHtml, sourceMd, manifest, r
 import { DEFAULT_LAYOUT, normalizeLayout, loadLayout, saveLayout, scheduleRows } from '../src/analysis/reports/layout.js';
 import * as E from '../src/engine/engine.js';
 import { unzipSync, strFromU8 } from 'fflate';
-import { facts, traced, narrative, stamp, execHtml, riskHtml, dcmaHtml, dcmaIds, forensicHtml, forensicIds, simFacts, buildReport, demoPackInputs } from '../src/analysis/reports/pack.js';
+import { facts, traced, narrative, stamp, execHtml, riskHtml, dcmaHtml, dcmaIds, forensicHtml, forensicIds, simFacts, buildReport, demoPackInputs, schedOptionFlags, optionFlagsHtml } from '../src/analysis/reports/pack.js';
+import { distributionSvg, costDistributionSvg, tornadoSvg, cumulativePoints } from '../src/analysis/reports/charts.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -122,6 +123,60 @@ console.log('T-59-02 print previews on fixture results');
   const ms = mem(); saveLayout({ ...DEFAULT_LAYOUT, id: 'generic', logoText: 'X' }, ms);
   ok(loadLayout(ms).id === 'generic' && loadLayout(ms).logoText === 'X' && loadLayout(mem()).id === 'dwts' && loadLayout(null).id === 'dwts', 'layout saved and reloaded; default when nothing saved');
   ok(JSON.stringify(project) === before, 'schedule report leaves the project unchanged');
+}
+
+
+console.log('US-MC02 / US-RP01 risk package: P10, contract probability, header, S-curve');
+{
+  const START = '2024-07-01', project = E.datasets.construction(), m = { name: 'Riv', rev: 'Update 2', dataDate: '15/10/2024 08:00', startDate: START };
+  const st = stamp(m, { state: 'passed', mismatches: 0 }, T(2026, 9, 29, 10, 12), false, 'enrico@example.com');
+  const fin = Array.from({ length: 500 }, (_, i) => 150 + (i % 50)), cost = Array.from({ length: 500 }, (_, i) => 100 + (i % 50));
+  const res = { ok: true, hasCost: true, iterations: 500, seed: 11, tracked: ['A29'], names: { A29: 'Commissioning', A25: 'MEP second fix' }, finish: [fin], cost, crit: { A25: 0.8, A29: 0.5 },
+    durStats: [{ id: 'A25', mean: 10, sd: 3, costCorr: 0.5 }], events: [{ id: 'R-01', cruciality: 0.2 }], firedBits: Array.from({ length: 500 }, (_, i) => i % 4 === 0 ? 1 : 0), projSdWd: 6,
+    correlation: true, rc: false, weather: null, modelled: ['A25'], unmodelled: ['A1'], stamp: { mode: 'post', rev: 'Update 2', sched: 'ab12', at: '2026-09-29T09:00:00Z', contract: { contractDate: '2024-12-02', ldDate: '2024-12-09' } }, fingerprint: 'deadbeef' };
+  const sim = simFacts(res, START, 120, { inputs: { A25: { dist: 'pert' }, A29: { dist: 'tri' }, A1: { dist: 'pert' } } });
+  const pct = (a, q) => { const x = [...a].sort((u, v) => u - v); return x[Math.min(x.length - 1, Math.max(0, Math.ceil(q * x.length) - 1))]; };
+  ok(sim.raw[10] === pct(fin, 0.1) && sim.raw[90] === pct(fin, 0.9) && sim.costP[10] === pct(cost, 0.1) && sim.costRisk.p10 === pct(cost, 0.1) && sim.p10 !== sim.p50, 'simFacts carries P10 for dates and for cost');
+  const dayIdx = Math.round((Date.parse('2024-12-02') - Date.parse(START)) / 86400000), expect = fin.filter(t => t <= dayIdx + 1).length / fin.length;
+  ok(Math.abs(sim.contract.pContract - expect) < 1e-9 && sim.contract.pLd >= sim.contract.pContract, 'contract-date probability = share of iterations finishing on or before it (' + Math.round(expect * 100) + '%); the LD date is later, so at least as likely');
+  const h = riskHtml(project, m, sim, st, 'x' && sourceBlock({ projectCode: 'RIV', meta: m, parity: { state: 'passed' }, activityIds: [], now: T(2026, 9, 29) }));
+  const plain = (x) => x.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<svg[\s\S]*?<\/svg>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
+  const t = plain(h);
+  ok(/<th>P10<\/th><th>P50<\/th><th>P80<\/th><th>P90<\/th>/.test(h) && h.includes('<td>' + sim.p10 + '</td>') && /<th>P10 cost<\/th><th>P50 cost<\/th>/.test(h) && h.includes('<td>' + sim.costRisk.p10.toFixed(1) + '</td>'), 'date and cost tables: P10 added');
+  ok(/Contract date/.test(t) && /Chance of finishing on or before/.test(t) && h.includes('<b>' + Math.round(sim.contract.pContract * 100) + '%</b>') && /LD date \(contract \+ EoT awarded\)/.test(t), 'contract and LD date probabilities in the package');
+  ok(/Distributions/.test(t) && /PERT 2, Triangular 1/.test(t) && /rank-correlation groups applied/.test(t) && /1 accepted risk event sampled · post-mitigation/.test(t) && /Data date/.test(t) && /15\/10\/2024 08:00/.test(t) && /Calendars/.test(t) && Object.values(project.calendars).every(c => t.includes(c.name)) && /#deadbeef/.test(t), 'header: distributions, correlation state, register / mitigation state, data date, calendars, fingerprint');
+  const svg = h.match(/<svg[\s\S]*?<\/svg>/g) || [];
+  ok(svg.length >= 3 && svg.every(x => /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 \d+ \d+"/.test(x) && !/<image|<script|href=/.test(x)), `${svg.length} charts as inline SVG (S-curve, cost, tornados), vector only`);
+  const sc = svg[0], poly = (/data-series="s-curve"[^>]*>/.exec(sc) || [''])[0], pts = /<polyline points="([^"]+)"[^>]*data-series="s-curve"/.exec(sc)[1].split(' ').map(q => q.split(',').map(Number));
+  ok(pts.length === sim.hist.length + 1 && pts.every((q, i) => i === 0 || q[1] <= pts[i - 1][1] + 1e-9) && Math.abs(pts[pts.length - 1][1] - 24) < 0.1, 'the S-curve polyline is the cumulative share per bin, rising to 100% (Distribution polyline math)');
+  const cp = cumulativePoints([{ from: 0, to: 4, n: 2 }, { from: 5, to: 9, n: 3 }], 5);
+  ok(cp[0][0] === 5 && cp[0][1] === 0.4 && cp[1][1] === 1, 'cumulativePoints: share by bin boundary');
+  ok(distributionSvg({ bins: [], iterations: 0 }) === null && costDistributionSvg(null) === null && tornadoSvg([]) === null && tornadoSvg([{ label: 'a', value: NaN }]) === null, 'no data → no chart, never an empty frame');
+  ok(/target|LD /.test(svg[0]) && /P80 /.test(svg[0]) && /P10 /.test(svg[0]), 'the S-curve is marked at P10, P50, P80, P90 and the LD date');
+  ok(/by enrico@example\.com/.test(h) && /@bottom-left\{content:"[^"]*generated 29\/09\/2026 10:12 · by enrico@example\.com"/.test(h), 'footer, on screen and in the page margin: version, generated date and the author');
+  ok(!/ by /.test(riskHtml(project, m, sim, stamp(m, { state: 'passed' }, T(2026, 9, 29, 10, 12)), null).match(/<footer>[\s\S]*?<\/footer>/)[0]), 'no signed-in user → no author in the footer');
+}
+
+console.log('US-SO01 scheduling-option red flags in the forensic and executive reports');
+{
+  const START = '2024-07-01', cur = E.datasets.construction(), prev = E.datasets.construction();
+  const m = { name: 'Riv', rev: 'Update 2', dataDate: '15/10/2024 08:00', startDate: START }, st = stamp(m, { state: 'passed' }, T(2026, 9, 29, 10, 12));
+  prev.schedOptions = { retainedLogic: true, progressOverride: false, calendarForSlack: 'Predecessor' };
+  cur.schedOptions = { retainedLogic: false, progressOverride: true, calendarForSlack: 'Successor' };
+  const flags = schedOptionFlags(prev, cur);
+  ok(flags.length === 2 && flags[0].field === 'Progressed activities' && flags[0].a === 'Retained logic' && flags[0].b === 'Progress override' && flags.some(f => f.field === 'calendarForSlack' && f.a === 'Predecessor' && f.b === 'Successor'), 'a changed progress mode and a changed option are flagged: ' + flags.map(f => f.field).join(', '));
+  const same = E.datasets.construction(); same.schedOptions = { ...prev.schedOptions };
+  ok(schedOptionFlags(prev, same).length === 0 && schedOptionFlags(E.datasets.construction(), cur) === null, 'no change → none; one side without recorded options → not comparable (null)');
+  const F = facts(E, cur, START, { project: prev, label: 'Update 1' });
+  ok(F.optionFlags.length === 2 && facts(E, cur, START, null).optionFlags === null, 'facts carry the flags of the open update against the previous one');
+  const fz = forensicHtml(cur, m, F, st, {}), plain = (x) => x.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  ok(/Scheduling options · red flags · MIP 3\.3/.test(fz) && /Retained logic/.test(fz) && /Progress override/.test(fz) && (fz.match(/⚑ red flag/g) || []).length === 2 && /not as a finding of responsibility/.test(fz), 'forensic package: the scheduling-option red-flag section lists each change');
+  ok(/<h2>Update windows · MIP 3\.3<\/h2>/.test(fz) && !/MIP 3\.4<\/h2>[\s\S]{0,120}Update windows/.test(fz) && /Half-step · MIP 3\.4/.test(fz), 'the update-windows label is MIP 3.3 (half-step stays MIP 3.4)');
+  const ex = execHtml(narrative(cur, m, F, null), traced(cur, F, null), st, null, null, { ld: null, optionFlags: F.optionFlags });
+  ok(/<h2>Scheduling options · red flags<\/h2>/.test(ex) && (ex.match(/⚑ red flag/g) || []).length === 2, 'executive report: the same section');
+  ok(/data-so-flags="not-compared"/.test(optionFlagsHtml(null)) && /data-so-flags="none"/.test(optionFlagsHtml([])) && !/<h2>Scheduling options/.test(execHtml(narrative(cur, m, F, null), traced(cur, F, null), st, null, null)), 'not comparable and no-change are said in words; the section is left out when the caller gives no flags');
+  const built = buildReport('exec', { project: cur, meta: m, F, sim: null, nar: narrative(cur, m, F, null), rows: traced(cur, F, null), st, base: 'x', block: (ids) => sourceBlock({ projectCode: 'R', meta: m, parity: { state: 'passed' }, activityIds: ids, now: T(2026, 9, 29) }) });
+  ok(/Scheduling options · red flags/.test(built.data), 'buildReport(exec) prints the section from the facts');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');

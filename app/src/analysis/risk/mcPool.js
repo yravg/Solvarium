@@ -16,6 +16,23 @@ export function defaultWorkers() {
   return Math.max(1, Math.min(8, hc));
 }
 
+// ---------------------------------------------------------------- iteration counts (US-MC01)
+// Default 10,000, settable from 100 to 100,000. Below LOW_ITERATIONS the P-values and tornado ranks still move between
+// runs. A run is "slow" past SLOW_RUN_SECONDS; the estimate is 0.45 µs per activity per iteration per core (typed CPM
+// kernel + hour pass: 5,000 activities cost 2.1 ms per iteration on one core), divided by the workers; with no worker
+// the page itself is one core.
+export const DEFAULT_ITERATIONS = 10000, MIN_ITERATIONS = 100, MAX_ITERATIONS = 100000, LOW_ITERATIONS = 10000, SLOW_RUN_SECONDS = 30;
+export const RUN_US_PER_ACT_ITER = 0.45;
+export const clampIterations = v => Math.max(MIN_ITERATIONS, Math.min(MAX_ITERATIONS, Math.round(+v) || 0));
+export const workersAvailable = () => (typeof Worker === 'undefined' ? 1 : defaultWorkers());
+export const estimateSeconds = (acts, iterations, workers = workersAvailable()) => (acts * iterations * RUN_US_PER_ACT_ITER * 1e-6) / Math.max(1, workers);
+// → { low, slow, secondsNow, seconds10k }: low = fewer than LOW_ITERATIONS; slow = this run is estimated past
+// SLOW_RUN_SECONDS; seconds10k = what the default count would take (shown with the low warning when that is itself slow).
+export function iterationAdvice(acts, iterations, workers = workersAvailable()) {
+  const secondsNow = estimateSeconds(acts, iterations, workers), seconds10k = estimateSeconds(acts, LOW_ITERATIONS, workers);
+  return { low: iterations < LOW_ITERATIONS, slow: secondsNow >= SLOW_RUN_SECONDS, secondsNow, seconds10k };
+}
+
 // The browser worker. The pattern `new Worker(new URL(...), { type: 'module' })` is what Vite bundles.
 function browserWorker() {
   try { return typeof Worker === 'undefined' ? null : new Worker(new URL('./mc.worker.js', import.meta.url), { type: 'module' }); } catch { return null; }
@@ -39,7 +56,13 @@ function runPool(payload, hooks, first, spawn, W, N, nBlocks) {
   let doneIters = 0, ready = 0;
   const post = noFn(payload.opts);
   const kill = () => { for (const w of workers) { try { w.terminate(); } catch { /* gone */ } } };
-  const fail = (error) => { if (state.finished) return; state.finished = true; kill(); if (hooks.onError) hooks.onError(error); };
+  let inner = null; // the page itself, when the workers cannot start (a file:// page loads no worker script)
+  const fail = (error) => {
+    if (state.finished) return;
+    state.finished = true; kill();
+    if (!ready && !state.meta && !inner) { inner = runInline(payload, hooks); handle.mode = 'inline'; handle.workers = 0; return; }
+    if (hooks.onError) hooks.onError(error);
+  };
   const busy = () => workers.filter(w => w.busy).length;
 
   const finish = (cancelled) => {
@@ -125,10 +148,11 @@ function runPool(payload, hooks, first, spawn, W, N, nBlocks) {
     w.postMessage({ type: 'init', project: payload.project, cfg: payload.cfg, opts: post });
   });
 
-  return {
+  const handle = {
     mode: 'workers', workers: workers.length,
-    abort() { state.finished = true; kill(); }, // drop the run: nothing is reported
+    abort() { if (inner) return inner.abort(); state.finished = true; kill(); }, // drop the run: nothing is reported
     cancel() {
+      if (inner) return inner.cancel();
       if (state.finished || state.stopping) return;
       state.stopping = true;
       for (const w of workers) if (w.busy) w.postMessage({ type: 'stop' });
@@ -138,6 +162,7 @@ function runPool(payload, hooks, first, spawn, W, N, nBlocks) {
       if (t && t.unref) t.unref();
     },
   };
+  return handle;
 }
 
 // ---------------------------------------------------------------- the page itself (no worker available)

@@ -177,6 +177,16 @@ export function writeMSPXML(px, { report } = {}) {
   const loeIds = tasks.filter(t => t.task_type === 'TT_LOE' || t.task_type === 'TT_WBS').map(t => t.task_code); warn('msp-loe', loeIds);
   const softCstr = tasks.filter(t => t.cstr_type === 'CS_MSO' || t.cstr_type === 'CS_MEO' || t.cstr_type2).map(t => t.task_code); warn('msp-constraint', softCstr);
 
+  // Lags: P6 holds hours on its lag calendar (predecessor / successor / 24 h / project default); MS Project (and this reader) count a
+  // link's lag on the successor's calendar. The same number of working days is written, in successor-calendar hours.
+  const hpdById = {}; for (const c of cals) hpdById[String(c.clndr_id)] = hpdOf(c);
+  const hpdFor = (id) => hpdById[String(id)] || defHpd;
+  const lagRule = (T('SCHEDOPTIONS').find(o => o.proj_id === pid) || T('SCHEDOPTIONS')[0] || {}).sched_calendar_on_relationship_lag || 'rcal_Successor';
+  const taskById = {}; for (const t of tasks) taskById[t.task_id] = t;
+  const lagHours = (r, succ) => {
+    const h = lagRule === 'rcal_Predecessor' ? hpdFor((taskById[r.pred_task_id] || {}).clndr_id) : lagRule === 'rcal_24hr' ? 24 : lagRule === 'rcal_Project' ? hpdFor(proj.clndr_id) : hpdFor(succ.clndr_id);
+    return num(r.lag_hr_cnt) / h * hpdFor(succ.clndr_id);
+  };
   let seqId = 0;
   const out = [];
   const taskXml = (t, level, outline) => {
@@ -189,7 +199,7 @@ export function writeMSPXML(px, { report } = {}) {
     const es = t.early_start_date || t.restart_date || t.target_start_date, ef = t.early_end_date || t.reend_date || t.target_end_date;
     const aS = t.act_start_date || (t.status_code !== 'TK_NotStart' ? proj.last_recalc_date : ''), aF = t.act_end_date || (t.status_code === 'TK_Complete' ? ef : '');
     const cs = MSP_CSTR[t.cstr_type];
-    const links = (pred[t.task_id] || []).map(r => '<PredecessorLink><PredecessorUID>' + uidOf[r.pred_task_id] + '</PredecessorUID><Type>' + (MSP_LINK[r.pred_type] ?? 1) + '</Type><CrossProject>0</CrossProject><LinkLag>' + Math.round(num(r.lag_hr_cnt) * 600) + '</LinkLag><LagFormat>5</LagFormat></PredecessorLink>').join('');
+    const links = (pred[t.task_id] || []).map(r => '<PredecessorLink><PredecessorUID>' + uidOf[r.pred_task_id] + '</PredecessorUID><Type>' + (MSP_LINK[r.pred_type] ?? 1) + '</Type><CrossProject>0</CrossProject><LinkLag>' + Math.round(lagHours(r, t) * 600) + '</LinkLag><LagFormat>5</LagFormat></PredecessorLink>').join('');
     const bl = t.target_start_date || t.target_end_date ? '<Baseline><Number>0</Number>' + E('Start', mdate(t.target_start_date)) + E('Finish', mdate(t.target_end_date)) + '</Baseline>' : '';
     return '<Task>' + E('UID', uidOf[t.task_id]) + E('ID', ++seqId) + E('Name', t.task_name || t.task_code) + '<Type>0</Type><IsNull>0</IsNull>' + E('WBS', t.task_code) + E('OutlineNumber', outline) + E('OutlineLevel', level)
       + E('Start', mdate(es)) + E('Finish', mdate(ef)) + E('Duration', mdur(mile ? 0 : tgt)) + '<DurationFormat>7</DurationFormat><Milestone>' + (mile ? 1 : 0) + '</Milestone><Summary>0</Summary>'
