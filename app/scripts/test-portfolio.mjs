@@ -90,16 +90,29 @@ console.log('Portfolio tab (server render)');
   rmSync(tmp, { recursive: true, force: true });
   globalThis.__pf = { M, makeAnalysisContext };
 }
-const render = async ({ demo, rows = [], an = {}, sub = {}, view = 'Portfolio', openId = null }) => {
+// the Portfolio screen remembers its view (dashboard | full) in localStorage; the older checks below are about the Full view
+const withView = (pfView, fn) => {
+  const had = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, get: () => ({ getItem: (k) => (k === 'airl.portfolio.view.v1' ? pfView : null), setItem() {}, removeItem() {} }) });
+  try { return fn(); } finally { if (had) Object.defineProperty(globalThis, 'localStorage', had); else delete globalThis.localStorage; }
+};
+const render = async ({ demo, rows = [], an = {}, sub = {}, view = 'Portfolio', openId = null, pfView = 'full' }) => {
   const { M, makeAnalysisContext } = globalThis.__pf;
   const ctx = makeAnalysisContext({ tab: 'projects', subState: sub, go: () => {}, v: {}, E, project: demo ? null : E.datasets.construction(), cpm: null, startDate: '2024-07-01', datasetKey: demo ? 'construction' : 'mine', realMeta: { name: 'Riv', rev: 'Update 2', dataDate: '15/10/2024', source: 'test' }, an, setAn: () => {}, toast: () => {}, store: { api: st, rows, open: () => {}, reload: () => {}, openId } });
-  try { return M.renderToString(M.createElement(M[view], { ctx })); } catch (e) { return 'THROW ' + e.message; }
+  try { return withView(pfView, () => M.renderToString(M.createElement(M[view], { ctx }))); } catch (e) { return 'THROW ' + e.message; }
 };
 const count = (html, id) => (html.match(new RegExp('data-testid="' + id + '"', 'g')) || []).length;
 { const html = await render({ demo: true });
   ok(count(html, 'portfolio-row') === 9 && count(html, 'portfolio-row-failed') === 1, 'demo: 9 readable rows and 1 unreadable');
   ok(/Could not read project/.test(html) && /stale/.test(html) && /1 version/.test(html) && /No simulation/.test(html) && /Run simulation/.test(html), 'demo covers unreadable, stale, single-version and no-simulation projects');
   ok(!/not run</.test(html), 'no-simulation cells say "No simulation", not a blank or zero'); }
+// Dashboard view (PortfolioBoard): five tiles, one row per project, the unreadable one flagged, Reading the row
+{ const html = await render({ demo: true, pfView: 'dashboard' }), t = html.replace(/<!-- -->/g, '');
+  ok(count(html, 'portfolio-dash') === 1 && count(html, 'portfolio-row') === 9 && count(html, 'portfolio-row-failed') === 1, 'dashboard: 9 readable rows and 1 unreadable');
+  ok(['pd-projects', 'pd-health', 'pd-slip', 'pd-p80', 'pd-exposure'].every(id => count(html, id) === 1), 'dashboard: the five summary tiles');
+  ok(/Average health/.test(t) && /Worst slip/.test(t) && /Latest P80/.test(t) && /Total exposure/.test(t) && /1 could not be read/.test(t), 'dashboard: tile labels and the unreadable count');
+  ok(/Latest version/.test(t) && /Next milestone/.test(t) && /Reading the row/.test(t) && /No simulation/.test(t) && /Run simulation/.test(t), 'dashboard: table columns, Reading the row, no-simulation rows say so');
+  ok(count(html, 'edit-gates') === 0 && count(html, 'pd-open-gate') === 1, 'dashboard: the gate and progress panels sit in the Full view, one click away'); }
 { const rows = await st.projects();
   const pf = await st.portfolio();
   const bad = failedSnapshot(rows[0], 'boom'); bad.projectId = 999; bad.name = 'Broken one';
