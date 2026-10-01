@@ -66,8 +66,13 @@ try {
   await store.archiveProject(qwl.id);
   const hbw = (await store.projects()).find(p => p.code === 'HBW');
   const e4 = await refusal(store.archiveProject(hbw.id));
-  ok(e4 && e4.planRefused && /Resets Mon .+ 00:00/.test(e4.message), 'a third archive in the same week is refused until Monday 00:00: ' + (e4 && e4.message));
-  ok(!(await store.projects()).find(p => p.id === hbw.id).archived_at, 'the refused archive leaves the project active');
+  ok(e4 === null && !!(await store.projects()).find(p => p.id === hbw.id).archived_at, 'a third archive in the same week is allowed (PRD US-EN01)');
+  s = store.planStatus();
+  ok(s.archivesLeft === 0 && s.pending === 1 && s.pendingIds.join() === String(hbw.id) && s.used === 0 && s.free === 1 && s.pendingUntil === s.resetsAt && s.tz === 'UTC', 'but it frees no slot: the store shows 1 pending slot, 1 of 2 free, and when it resets (Monday 00:00 UTC)');
+  const e5 = await refusal(store.archiveProject(riv.id));
+  ok(e5 && e5.planRefused && /already archived/.test(e5.message), 'archiving an archived project is refused');
+  await store.unarchiveProject(hbw.id);
+  ok(!(await store.projects()).find(p => p.id === hbw.id).archived_at && store.planStatus().used === 1, 'un-archiving the pending project works: it never gave its slot up');
 
   console.log('two browsers race for one free slot');
   const other = await browser(ana, org, (() => { const m = memory(); m.setItem('airl.projects.v1', JSON.stringify({ seq: 100, projects: [], audit: [] })); return m; })());

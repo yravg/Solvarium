@@ -341,7 +341,8 @@ ok(MO.workbookSheets(mrun).map(s => s.name).join() === 'Control_Log,Ribbon_Input
   const baseH = mk('Jul-end', 14, [A('H', 12, [], { status: 'Active', actStart: 7, remain: 6 }), A('J', 4, ['H'])]); // H started 22/07, before a 29/07 window
   const curH = mk('Aug-end', 28, [A('H', 12, [], { status: 'Active', actStart: 7, remain: 3 }), A('J', 4, ['H'], { cstr: { type: 'FNLT', day: 33 } })]);
   const mh = MO.periodMetrics(curH, baseH), gh = (k) => mh.metrics.find(m => m.key === k);
-  ok(gh('ps').v === 0 && gh('neg').ids.join() === 'J' && gh('pneg').v === 1 / 2, 'planned start uses the baseline ACTUAL start (H started 22/07, before the window: not planned); a finish-no-later-than constraint makes J negative float (1 of 2 open)');
+  ok(gh('ps').ids.join() === 'J' && gh('pf').ids.join() === 'H,J', 'planned start uses the baseline ACTUAL start: H started 22/07, before the window, so it is not a planned start (J is); both finish in the window');
+  ok(gh('neg').ids.join() === 'H,J' && gh('neg').v === 2 && gh('avgn').v === -2 && gh('pneg').v === 1, 'a finish-no-later-than constraint (day 33) gives J and its driver H −2 wd of float: both counted negative, average −2, 2 of 2 open');
 }
 
 console.log('US-PMR01 control log baseline status');
