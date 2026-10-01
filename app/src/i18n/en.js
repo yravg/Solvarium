@@ -2366,6 +2366,8 @@ export default {
   'timecost.nd_counts_aoa': '{n} activities · {events} events · {dummies} dummies',
   'timecost.nd_note_aon': 'Boxes sit on the date axis (early start). Arrows follow FS, SS, FF and SF links; the link type is written on every non-FS arrow. Red = critical, as on the Gantt.',
   'timecost.nd_note_aoa': 'Numbered circles are events; solid arrows are activities labelled ID · duration; dashed arrows are dummies and leads (negative lags). Switching AON ⇄ AOA keeps zoom, scroll and the selected activity{sel}.',
+  'timecost.nd_tag_aon': 'activity on node',
+  'timecost.nd_tag_aoa': 'activity on arrow',
   'timecost.nd_lead': 'lead −{n}',
   'timecost.nd_dummy': 'dummy',
   'timecost.nd_complete': 'complete',

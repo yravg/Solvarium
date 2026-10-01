@@ -259,4 +259,5 @@ export default function Network({ ctx }) {
 }
 const on = (net) => net.on.links.length;
 
-Network.caption = (ctx) => <span className="mono" style={{ fontSize: 10.5, color: '#8A8264' }}>{tr('timecost.dd_aon_default_aoa_with_dummies', { rev: ctx.meta.rev, dataDate: ctx.meta.dataDate })}</span>;
+Network.caption = (ctx) => <span className="mono" style={{ fontSize: 10.5, color: '#8A8264', display: 'inline-flex', alignItems: 'center', gap: 8 }}>{tr('timecost.dd_aon_default_aoa_with_dummies', { rev: ctx.meta.rev, dataDate: ctx.meta.dataDate })}
+  {styleOf(ctx) === 'diagram' ? <span className="tag" data-testid="tc-net-kind">{tr(((ctx.an.timecost && ctx.an.timecost.netMode) || 'aon') === 'aoa' ? 'timecost.nd_tag_aoa' : 'timecost.nd_tag_aon')}</span> : null}</span>;

@@ -30,6 +30,12 @@ demo values from its artboard first and computes from the open project otherwise
   and progress returns (F34-F36), free-plan limits (F46).
 - New suites: `test:parity`, `test:xml`, `test:analysis` (runs the seven
   `test-analysis-*.mjs` scripts).
+- Time-Cost › Network: a **Diagram** drawing style that follows the NetworkAON and
+  NetworkAOA boards (128 × 50 cards on a "wd" axis, bezier links with the type on
+  non-FS arrows, numbered event circles with "ID · dur" arrows, dashed dummies and
+  leads, a floating card for the selected activity, the board notes). It is the
+  default; **Time-scaled** keeps the earlier drawing and a toggle in the panel
+  header switches between them, remembered per project.
 
 ### Fixed — integration pass
 - Parity badge in the analysis strip shows rejected and logic-loop files instead

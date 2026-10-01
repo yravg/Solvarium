@@ -2366,6 +2366,8 @@ export default {
   'timecost.nd_counts_aoa': '{n} aktivitas · {events} event · {dummies} dummy',
   'timecost.nd_note_aon': 'Kotak diletakkan pada sumbu tanggal (mulai paling awal). Panah mengikuti tautan FS, SS, FF dan SF; jenis tautan ditulis pada setiap panah non-FS. Merah = kritis, seperti di Gantt.',
   'timecost.nd_note_aoa': 'Lingkaran bernomor adalah event; panah tebal adalah aktivitas berlabel ID · durasi; panah putus-putus adalah dummy dan lead (lag negatif). Berpindah AON ⇄ AOA mempertahankan zoom, gulir, dan aktivitas terpilih{sel}.',
+  'timecost.nd_tag_aon': 'aktivitas pada node',
+  'timecost.nd_tag_aoa': 'aktivitas pada panah',
   'timecost.nd_lead': 'lead −{n}',
   'timecost.nd_dummy': 'dummy',
   'timecost.nd_complete': 'selesai',
