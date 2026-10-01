@@ -33,6 +33,7 @@
     "test:projects": "node scripts/test-projects.mjs",
     "test:arcl": "node scripts/test-arcl.mjs",
     "test:shell": "node scripts/test-shell.mjs",
+    "test:datatab-apply": "node scripts/test-datatab-apply.mjs",
     "test:analysis": "node scripts/test-analysis.mjs",
     "test:uncertainty": "node scripts/test-uncertainty.mjs",
     "test:timelapse": "node scripts/test-timelapse.mjs",

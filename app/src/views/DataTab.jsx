@@ -101,6 +101,7 @@ export default function DataTab({ v, ctx }) {
               <select key={a.calKey} defaultValue={a.cal} onChange={a.onCal} style={{ fontSize: 10.5, padding: '4px 3px', borderRadius: 5, border: '1px solid #E4DAC4', background: '#FFFDF6', color: '#16261F' }}>
                 <option value="wd5">{tr('datatab.5_day')}</option>
                 <option value="all7">24/7</option>
+                {a.calOpts.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
               <span style={{ display: 'flex', alignItems: 'center', gap: 4 }} title={a.contractErr || v.dContractTip}>
                 <input type="checkbox" key={a.contractKey + 'f'} defaultChecked={a.contract} onChange={a.onContract} data-testid={'contract-' + a.id} />

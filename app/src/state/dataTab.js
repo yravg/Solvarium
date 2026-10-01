@@ -1,8 +1,21 @@
 // Guided tour, the Data tab editor (draft, validation, apply) and the j30/j120 benchmarks. Mixed into App (T-08-01).
-import { contractError } from './shared.js';
+import { contractError, growCalendars } from './shared.js';
 import { dataCrashError as crashError } from '../crash/validate.js';
 import { parseNum } from '../i18n/format.js';
 import { parsePredText } from '../util/preds.js';
+
+// The Data tab's editable view of a project (nine activity fields, three project fields, resources). Apply compares the
+// edited draft with a fresh draftOf(project) and writes back only what differs: everything else the project carries
+// (status, actuals, constraints, baseline, calendars, schedOptions, ...) stays exactly as it was.
+export function draftOf(p) {
+  const ser = (a) => a.preds.map(x => x.id + ((x.type && x.type !== 'FS') ? x.type : '') + (x.lag ? (x.lag > 0 ? '+' + x.lag : String(x.lag)) : '')).join(', ');
+  return {
+    dayCost: p.dayCost, deadlineWd: p.deadlineWd ?? '', penaltyPerDay: p.penaltyPerDay,
+    resources: p.resources.map(r => ({ id: r.id, name: r.name, cap: r.cap, rate: r.rate, color: r.color })),
+    activities: p.activities.map(a => ({ id: a.id, name: a.name, dur: a.dur, cal: a.cal || p.defaultCal, preds: ser(a), req: { ...a.req }, contract: !!a.contract, contractDate: a.contractDate || '', crashCut: a.crash ? a.crash.maxCut : '', crashCost: a.crash ? a.crash.costPerDay : '' })),
+  };
+}
+const same = (x, y) => String(x ?? '') === String(y ?? '');
 
 export const dataTabActions = {
   // ---------- tour ----------
@@ -36,13 +49,7 @@ export const dataTabActions = {
   // ---------- data tab ----------
   ensureDraft() {
     if (this.state.draft) return this.state.draft;
-    const p = this.project;
-    const ser = (a) => a.preds.map(x => x.id + ((x.type && x.type !== 'FS') ? x.type : '') + (x.lag ? (x.lag > 0 ? '+' + x.lag : String(x.lag)) : '')).join(', ');
-    const draft = {
-      dayCost: p.dayCost, deadlineWd: p.deadlineWd ?? '', penaltyPerDay: p.penaltyPerDay,
-      resources: p.resources.map(r => ({ id: r.id, name: r.name, cap: r.cap, rate: r.rate, color: r.color })),
-      activities: p.activities.map(a => ({ id: a.id, name: a.name, dur: a.dur, cal: a.cal || p.defaultCal, preds: ser(a), req: { ...a.req }, contract: !!a.contract, contractDate: a.contractDate || '', crashCut: a.crash ? a.crash.maxCut : '', crashCost: a.crash ? a.crash.costPerDay : '' })),
-    };
+    const draft = draftOf(this.project);
     this._draftHold = draft;
     return draft;
   },
@@ -77,29 +84,50 @@ export const dataTabActions = {
       return r.links;
     };
     const ids = new Set(d.activities.map(a => a.id));
+    const base = draftOf(p), baseOf = new Map(base.activities.map(a => [a.id, a]));
+    const blank = (x) => x === '' || x == null;
+    // Each row starts from the project's own activity (status, actuals, constraints, baseline, codes, ... all ride along)
+    // and only the cells the user changed are written.
     const acts = d.activities.map(a => {
+      const old = p.activities.find(x => x.id === a.id), b = baseOf.get(a.id) || {};
       const dur = Math.max(0, Math.round(parseNum(a.dur) || 0));
-      const req = {}; for (const [k, v] of Object.entries(a.req)) { const n = Math.max(0, Math.round(Number(v) || 0)); if (n > 0) req[k] = n; }
-      const old = p.activities.find(x => x.id === a.id);
       const cErr = contractError(a, dur), kErr = crashError(a, dur);
       if (cErr) errors.push({ msg: a.id + ': ' + cErr });
       if (kErr) errors.push({ msg: a.id + ': ' + kErr });
-      const blank = (x) => x === '' || x == null;
-      const crash = blank(a.crashCut) && blank(a.crashCost) ? null : { ...(old && old.crash), maxCut: Math.round(Number(a.crashCut)), costPerDay: Number(a.crashCost) };
-      return { id: a.id, name: a.name || a.id, dur, cal: a.cal, preds: parsePreds(a.preds, a.id, ids), req, crash, wbs: old ? old.wbs : undefined,
-        ...(a.contract ? { contract: true, contractDate: a.contractDate } : {}) };
+      const out = { ...(old || { id: a.id, wbs: undefined }), preds: ((old && old.preds) || []).map(x => ({ ...x })), req: { ...((old && old.req) || {}) } };
+      if (!same(a.name, b.name)) out.name = a.name || a.id;
+      if (!same(a.dur, b.dur)) out.dur = dur;
+      if (!same(a.cal, b.cal)) out.cal = a.cal;
+      if (!same(a.preds, b.preds)) {
+        const prev = (old && old.preds) || [];
+        out.preds = parsePreds(a.preds, a.id, ids).map(l => { const o = prev.find(x => x.id === l.id && (x.type || 'FS') === l.type && (x.lag || 0) === l.lag); return o ? { ...o } : l; });
+      }
+      for (const [k, v] of Object.entries(a.req || {})) {
+        if (same(v, (b.req || {})[k])) continue;
+        const n = Math.max(0, Math.round(Number(v) || 0));
+        if (n > 0) out.req[k] = n; else delete out.req[k];
+      }
+      if (!same(a.crashCut, b.crashCut) || !same(a.crashCost, b.crashCost)) {
+        out.crash = blank(a.crashCut) && blank(a.crashCost) ? null : { ...(old && old.crash), maxCut: Math.round(Number(a.crashCut)), costPerDay: Number(a.crashCost) };
+      }
+      if (!!a.contract !== !!b.contract || !same(a.contractDate, b.contractDate)) {
+        delete out.contract; delete out.contractDate;
+        if (a.contract) { out.contract = true; out.contractDate = a.contractDate; }
+      }
+      return out;
     });
-    const resources = d.resources.map((r, i) => ({ ...p.resources[i], name: r.name, cap: Math.max(1, Math.round(parseNum(r.cap) || 1)), rate: Math.max(0, Math.round(parseNum(r.rate) || 0)) }));
-    const totalDur = acts.reduce((s, a) => s + a.dur, 0);
-    const horizon = Math.max(p.horizon, Math.ceil(totalDur * 1.6) + 20);
-    const wk5 = [1, 1, 1, 1, 1, 0, 0], wk7 = [1, 1, 1, 1, 1, 1, 1];
+    const resources = d.resources.map((r, i) => { const o = p.resources[i], b = base.resources[i] || {};
+      return { ...o, name: same(r.name, b.name) ? o.name : r.name, cap: same(r.cap, b.cap) ? o.cap : Math.max(1, Math.round(parseNum(r.cap) || 1)), rate: same(r.rate, b.rate) ? o.rate : Math.max(0, Math.round(parseNum(r.rate) || 0)) }; });
+    const sumDur = (list) => list.reduce((s, a) => s + a.dur, 0);
+    const horizon = sumDur(acts) === sumDur(p.activities) ? p.horizon : Math.max(p.horizon, Math.ceil(sumDur(acts) * 1.6) + 20);
     const day0 = p.calendars[p.defaultCal].day0;
     const proj = {
       ...p, horizon, resources, activities: acts,
-      dayCost: Math.max(0, Number(d.dayCost) || 0),
-      deadlineWd: d.deadlineWd === '' || d.deadlineWd === null ? null : Math.max(1, Math.round(Number(d.deadlineWd) || 0)),
-      penaltyPerDay: Math.max(0, Number(d.penaltyPerDay) || 0),
-      calendars: { wd5: E.makeCalendar('wd5', '5-day week', wk5, day0, horizon), all7: E.makeCalendar('all7', '24/7', wk7, day0, horizon) },
+      dayCost: same(d.dayCost, base.dayCost) ? p.dayCost : Math.max(0, Number(d.dayCost) || 0),
+      deadlineWd: same(d.deadlineWd, base.deadlineWd) ? p.deadlineWd : d.deadlineWd === '' || d.deadlineWd === null ? null : Math.max(1, Math.round(Number(d.deadlineWd) || 0)),
+      penaltyPerDay: same(d.penaltyPerDay, base.penaltyPerDay) ? p.penaltyPerDay : Math.max(0, Number(d.penaltyPerDay) || 0),
+      // every calendar the project has stays (imported ids, weeks, holidays); the 5-day / 24/7 ones are added when an activity is switched to them
+      calendars: growCalendars(E, p.calendars, horizon, day0, acts.some(a => a.cal === 'wd5' || a.cal === 'all7')),
     };
     if (errors.length) { this.setState({ draftErrors: errors }); return; }
     const cpm = E.solveCPM(proj);
