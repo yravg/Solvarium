@@ -11,7 +11,7 @@ import { spearman } from '../src/analysis/risk/correlate.js';
 import { fnv1a } from '../src/analysis/risk/fingerprint.js';
 import { confidenceMd, confidenceResults, percentiles, probBy, ssiTornado, crucialityTornado, costTornado, pathTable, nearCritical, mergeBias, convergence, heuristic } from '../src/analysis/risk/sensitivity.js';
 import { makeAnalysisContext } from '../src/analysis/context.js';
-import { ldDays, ldSummary } from '../src/analysis/risk/exposure.js';
+import { ldDays, ldSummary, contractTracked, contractActIssues, ldBasisOf, ldMoneyHistogram, ldDelayCurve, ldTradeoff, tradeoffExport, exposureMoney } from '../src/analysis/risk/exposure.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 
 let fails = 0;
@@ -141,7 +141,8 @@ const norm = p => JSON.stringify(p.split(String.fromCharCode(92)).join('/'));
 writeFileSync(entry, `export { default as RISK } from ${norm(join(here, '../src/views/analysis/risk/index.js'))};
 export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';
-export { saveScenario, loadScenarios, dayIndex } from ${norm(join(here, '../src/views/analysis/risk/common.jsx'))};
+export { saveScenario, loadScenarios, dayIndex, buildCfg, trackedFor, pricedCost, startRun } from ${norm(join(here, '../src/views/analysis/risk/common.jsx'))};
+export { ldFigures, refusedText, loadSpread, exposureFile } from ${norm(join(here, '../src/views/analysis/risk/Exposure.jsx'))};
 export { records } from ${norm(join(here, '../src/analysis/timecost/model.js'))};
 export * as costs from ${norm(join(here, '../src/analysis/timecost/costs.js'))};
 export { setupMoney, setupInputs } from ${norm(join(here, '../src/views/analysis/risk/common.jsx'))};
@@ -465,7 +466,7 @@ console.log('F45 cost risk and JCL');
   { const rs = r => txt(M.renderToString(M.createElement(M.RISK.results, { ctx: mkCtx('results', { risk: { result: r, cost, inputs } }, P) })));
     const fresh = rs(rcst), old = rs({ ...rcst, stamp: { ...rcst.stamp, sched: 'changed0' } });
     ok(!fresh.includes('Results out of date') && old.includes('Results out of date, rerun') && old.includes('data-testid="tornado-cruciality"'), 'changed schedule: out-of-date banner, old results stay visible');
-    ok(fresh.includes('Low iteration count (500)') && !rs({ ...rcst, iterations: 1000 }).includes('Low iteration count'), 'fewer than 1,000 iterations: low-iteration banner'); }
+    ok(fresh.includes('Low iteration count (500)') && fresh.includes('10,000') && rs({ ...rcst, iterations: 1000 }).includes('Low iteration count (1,000)') && !rs({ ...rcst, iterations: 10000 }).includes('Low iteration count'), 'fewer than 10,000 iterations (LOW_ITERATIONS of the run bar): low-iteration banner'); }
   const crOf = r => txt(M.renderToString(M.createElement(M.RISK.costrisk, { ctx: mkCtx('costrisk', { risk: { result: r, cost, contract: { contractDate: '2024-11-29', eotWd: 0, ldDate: '2024-12-05' } } }, P) })));
   ok(!crHtml.includes('Results are stale'), 'fresh run: no stale banner');
   const staleHtml = crOf({ ...rcst, stamp: { ...rcst.stamp, sched: 'changed0' } });
@@ -638,6 +639,139 @@ console.log('F25 ranges on the Data tab (T-46-01/04/07)');
     && /O \(9\) is greater than ML \(1\)/.test(rh) && /Activity ID is not in this schedule/.test(rh) && /Apply <!-- -->?1<!-- -->? ranges|Apply 1 ranges/.test(rh), 'import review lists the rows to apply and each skipped row with its reason');
   ok(M.saveInputs(dctx('Alpha'), { ...M.savedInputs(dctx('Alpha')), ...Object.fromEntries(rv2.rows.map(r => [r.id, r])) }) && M.savedInputs(dctx('Alpha'))[live2[1].id].p === live2[1].dur + 2 && P.activities.map(a => a.dur).join() === durs, 'applied Excel ranges persist and leave planned durations alone');
   delete globalThis.localStorage; }
+console.log('WP10 LD per contract milestone, LD money, standby, expected LD (US-LD01 / LD02)');
+{ const cpmP = solveCPM(P), whole = 'A29', secA = 'A18', secB = 'A28';
+  const contract = { contractDate: '', eotWd: 0, ldDate: '2024-12-05', act: whole, sections: [{ name: 'Section A', act: secA, ldDate: '2024-10-25' }, { name: 'Section B', act: secB, ldDate: '2024-11-20' }] };
+  // 1 · the run tracks the contract milestones, whole works first
+  ok(contractTracked(contract, P).join() === [whole, secA, secB].join() && contractTracked({ ...contract, act: 'ZZ9' }, P).join() === [secA, secB].join() && contractActIssues({ ...contract, act: 'ZZ9' }, P)[0].act === 'ZZ9' && contractTracked(null, P).length === 0, 'contractTracked: whole-works act first, then the section acts; an act not in the schedule is dropped and named');
+  const st0 = { register: [], inputs, groups: [], branches: [], weather: null, cost: null, contract };
+  const cfg0 = M.buildCfg(st0, 'pre', P, cpmP);
+  ok(cfg0.tracked[0] === whole && cfg0.tracked.includes(secA) && cfg0.tracked.includes(secB) && new Set(cfg0.tracked).size === cfg0.tracked.length, `buildCfg tracks [whole-works act, section acts, ...] (${cfg0.tracked.join(', ')})`);
+  ok(M.buildCfg({ ...st0, contract: { ...contract, act: null, sections: [] } }, 'pre', P, cpmP).tracked === undefined && M.trackedFor({ ...contract, act: 'ZZ9' }, P, cpmP)[0] !== 'ZZ9' && M.trackedFor({ ...contract, act: null }, P, cpmP)[0] === 'A29', 'no contract activity: the engine default; a missing whole-works act puts the project finish first');
+  const run = simulate(P, { inputs, tracked: cfg0.tracked }, { iterations: 400, seed: 21 });
+  const B = ldBasisOf(run, contract);
+  ok(B.whole.k === 0 && B.whole.linked && B.sections[0].k === run.tracked.indexOf(secA) && B.sections[1].k === run.tracked.indexOf(secB) && B.sections.every(x => x.k > 0), 'ldBasisOf: each LD date reads the finish of its own milestone activity');
+  const dayOf = iso => Math.round((Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) - Date.UTC(2024, 6, 15)) / 864e5);
+  const dSec = ldDays(run, B.sections[0].k, dayOf('2024-10-25')), dWrong = ldDays(run, 0, dayOf('2024-10-25'));
+  ok(dSec.every((d, i) => d === Math.max(0, run.finish[B.sections[0].k][i] - 1 - dayOf('2024-10-25'))) && JSON.stringify(dSec) !== JSON.stringify(dWrong), 'sectional LD-days count on the section milestone finish, not on the project finish (index 0)');
+  // 2 · a milestone that is not tracked is refused, never read as index 0
+  const defRun = simulate(P, { inputs }, { iterations: 200, seed: 21 });
+  const expRun = { ...rw, stamp: { mode: 'pre' } }, c5 = { ...contract, act: 'A5', sections: [{ name: 'Section A', act: 'A6', ldDate: '2024-10-25' }] };
+  const Bd = ldBasisOf(defRun, c5), Bn = ldBasisOf(run, { ...contract, sections: [{ name: 'S', ldDate: '2024-10-25' }, { name: 'T', act: secA }] }), Bz = ldBasisOf(run, { ...contract, act: undefined });
+  ok(!defRun.tracked.includes('A5') && !defRun.tracked.includes('A6') && Bd.whole.refused && Bd.whole.refused.code === 'act-not-tracked' && Bd.sections.every(x => x.refused && x.refused.code === 'act-not-tracked' && x.k == null), 'activities the run did not track: refused with a code, no index');
+  ok(Bn.sections[0].refused.code === 'no-act' && Bn.sections[1].refused.code === 'no-date' && Bz.whole.linked === false && Bz.whole.k === 0, 'a section with no activity or no date is refused; a whole-works row with no act says it is on the project finish');
+  ok(ldBasisOf(defRun, { ...contract, act: undefined, sections: [{ name: 'S', ldDate: '2024-10-25' }] }, { demo: true }).sections[0].k === 1, 'the demo contract may omit the section act (tracked[1])');
+  // on screen: the refusal is visible and no LD figure follows
+  { const ct = { contractDate: '', eotWd: 0, ldDate: '2024-12-05', act: 'A18', sections: [] };
+    ok(!expRun.tracked.includes('A18'), 'setup: the demo run does not track A18');
+    const h = txt(M.renderToString(M.createElement(M.RISK.exposure, { ctx: mkCtx('exposure', { risk: { result: expRun, weather: wx, contract: ct } }, P) })));
+    ok(h.includes('data-testid="risk-ld-refused-basis"') && /LD for Whole works refused: its milestone activity A18 is not among the finishes this run tracked/.test(h) && !/data-testid="risk-ld-hist-days"/.test(h) && h.includes('data-testid="risk-ld-chart-note"'), 'Exposure: a whole-works act the run did not track is refused on the LD panel and the chart, no histogram');
+    const hc = txt(M.renderToString(M.createElement(M.RISK.costrisk, { ctx: mkCtx('costrisk', { risk: { result: expRun, contract: ct, cost: { items: { A10: { timeDep: 1, fixed: 1 } } } } }, P) })));
+    ok(hc.includes('data-testid="cost-ld-refused-basis"'), 'Cost risk: the LD panel refuses the same way'); }
+  // the LD of the whole works counts on the whole-works milestone when it is tracked first
+  { const wr = simulate(P, { inputs, tracked: [secA, whole] }, { iterations: 100, seed: 3 }), W = ldBasisOf(wr, { ...contract, act: whole, sections: [] });
+    ok(W.whole.k === 1 && wr.tracked[W.whole.k] === whole, 'whole-works LD uses the whole-works milestone even when it is not the first tracked finish'); }
+
+  // 3 · LD cap as a share of the contract value
+  { const C = M.costs, e = C.emptyInputs(), withRef = (m, extra = {}) => ({ ...e, money: { ...e.money, ldRate: 10, ...m }, ldRefs: { main: { exhibit: 'C', clause: '1', page: '2' } }, ...extra });
+    ok(C.ldCapFrom({ contractValue: 2000000, ldCapPct: 10 }) === 200000 && C.ldCapFrom({ contractValue: 2000000 }) === null && C.ldCapFrom({ ldCapPct: 10 }) === null && C.ldCapFrom({ contractValue: 0, ldCapPct: 10 }) === null, 'ldCapFrom = contract value x cap % ÷ 100, null while either is blank');
+    const r = C.ldReferenced(withRef({ contractValue: 1000000, ldCapPct: 10 }));
+    ok(r.money.ldCap === 100000 && r.ldCapDerived === true && C.ldRows(withRef({ contractValue: 1000000, ldCapPct: 10 }))[0].cap === 100000, 'a referenced whole-works row takes the derived cap everywhere readers look (money.ldCap, the LD rows)');
+    ok(C.ldReferenced(withRef({ contractValue: 1000000, ldCapPct: 10, ldCap: 50000 })).money.ldCap === 50000 && !C.ldReferenced(withRef({ contractValue: 1000000, ldCapPct: 10, ldCap: 50000 })).ldCapDerived, 'a cap entered directly wins over the derived one');
+    ok(C.ldReferenced({ ...withRef({ contractValue: 1000000, ldCapPct: 10 }), ldRefs: {} }).money.ldCap === null, 'a draft row (no exhibit, clause and page) still leaves its cap out');
+    const sheets = C.templateSheets(withRef({ contractValue: 3000000, ldCapPct: 7.5 }), P), proj = sheets.find(x => x.name === 'Project').rows;
+    ok(proj.some(r => r[0] === 'contract_value' && r[1] === 3000000) && proj.some(r => r[0] === 'ld_cap_pct' && r[1] === 7.5), 'the template carries contract_value and ld_cap_pct');
+    const back = C.applyTemplate(C.emptyInputs(), { Project: [{ field: 'contract_value', value: 3000000, _row: 2 }, { field: 'ld_cap_pct', value: 7.5, _row: 3 }] }, P);
+    ok(back.inputs.money.contractValue === 3000000 && back.inputs.money.ldCapPct === 7.5 && C.ldCapFrom(back.inputs.money) === 225000, 'the template reads them back: cap 225000'); }
+
+  // 4 · LD in money: histogram, P-values, cap
+  { const rate = 1000, capM = 6000, cap = 10, kS = B.sections[0].k, med = Array.from(run.finish[kS]).sort((a, b) => a - b)[200], ldS = med - 8; // an LD date eight days before the median finish: most iterations owe LD, some reach the cap
+    const mo = exposureMoney(run, { ldDay: ldS, k: kS, capDays: cap, ldRate: rate, ldCap: capM, confirmed: { ldRate: true, ldCap: true } });
+    const days = ldDays(run, kS, ldS), H = ldMoneyHistogram(mo.ld, { cap: capM });
+    ok(mo.ld.every((v, i) => v === Math.min(Math.min(days[i], cap) * rate, capM)) && mo.ldP.p80 <= capM && mo.ldP.p50 <= mo.ldP.p80 && mo.ldP.p80 <= mo.ldP.p90, 'exposureMoney LD money = days x rate capped in days and money; P50 ≤ P80 ≤ P90, never above the cap');
+    ok(H && H.atCap > 0 && H.counts[0] > 0 && H.counts.reduce((a, b) => a + b, 0) === days.length && H.counts[0] === days.filter(d => d === 0).length && H.atCap === mo.ld.filter(v => v >= capM).length && H.counts[H.counts.length - 1] === H.atCap && H.edges[H.edges.length - 1] >= Math.min(capM, Math.max(...mo.ld)) - 1e-9, `LD money histogram covers every iteration: ${H && H.counts.join(' / ')} (none / money bins / at the cap ${H && H.atCap})`);
+    ok(ldMoneyHistogram(null) === null && ldMoneyHistogram(Array(10).fill(0)).counts[0] === 10, 'no money → no histogram; no LD → one bar at none');
+    const cur = ldDelayCurve(days, { ldRate: rate, capDays: cap, ldCap: capM });
+    ok(cur.capKink && cur.capKink.x === 6 && cur.capKink.money === 6000 && cur.money[3] === 3000 && cur.money[cur.maxDays] === 6000 && Math.abs(cur.cum[cur.maxDays] - 1) < 1e-9 && Math.abs(cur.freq.reduce((a, b) => a + b, 0) - 1) < 1e-9 && ldDelayCurve(days, { capDays: cap }).money[3] === null, 'delay curve: the money line bends flat where the cap bites (day 6), cumulative reaches 1, no rate → no money line');
+  }
+
+  // 5 · standby and the LD + standby total through exposureMoney, on screen
+  { const ld0 = dayOf('2024-12-05'), mo = exposureMoney(rw, { ldDay: ld0, k: 0, ldRate: 12, ldCap: 150, dayRate: 8, confirmed: { ldRate: true, ldCap: true, dayRate: false } });
+    ok(mo.total.every((t, i) => Math.abs(t - mo.ld[i] - mo.standby[i]) < 1e-9) && mo.standbyP.p80 === mo.standby.slice().sort((a, b) => a - b)[Math.ceil(0.8 * mo.standby.length) - 1] && mo.placeholder, 'exposureMoney: total = LD + standby per iteration; an unconfirmed day rate keeps the total a placeholder');
+    const sb = exposureMoney(rw, { ldDay: ld0, k: 0, ldRate: 12, ldCap: 150, dayRate: 8, standbyBasis: 'claim' });
+    ok(sb.standby.every((v, i) => v === rw.weather.claim[i] * 8), 'the standby basis can be the days beyond the allowance');
+    const h = txt(M.renderToString(M.createElement(M.RISK.exposure, { ctx: mkCtx('exposure', { risk: { result: expRun, weather: wx } }, P) })));
+    ok(h.includes('data-testid="risk-standby-total"') && ['P50', 'P80', 'P90'].every(l => h.includes('data-testid="risk-standby-money-' + l + '"') && h.includes('data-testid="risk-standby-total-' + l + '"')), 'Exposure shows standby money and the LD + standby total at P50 / P80 / P90');
+    const em = exposureMoney(expRun, { ldDay: ld0, k: 0, capDays: 12, ldRate: 12, ldCap: 150, dayRate: 8 }), n0 = v => Math.round(v * 10) / 10;
+        const g = id => ((h.match(new RegExp('data-testid="' + id + '"[^>]*>([^<]*)')) || [])[1] || '').trim();
+    ok(g('risk-standby-money-P80') === `× 8 = ${n0(em.standbyP.p80)}` && g('risk-standby-total-P80') === String(n0(em.totalP.p80)), `standby P80 ${n0(em.standbyP.p80)} and LD + standby P80 ${n0(em.totalP.p80)} come from exposureMoney`);
+    ok(h.includes('data-testid="risk-ld-chart-money"') && h.includes('data-testid="risk-ld-chart-kink"') && h.includes('data-testid="risk-ld-chart-mode"'), 'Exposure draws the dual-axis chart with the money line and the cap kink'); }
+
+  // 6 · LD02: expected LD along a crash sequence
+  { const crash = [{ step: 0, wd: 80, end: 100, total: 1000, direct: 800, indirect: 200, acts: [] }, { step: 1, wd: 78, end: 97, total: 1010, direct: 830, indirect: 180, acts: ['A10'] }, { step: 2, wd: 76, end: 94, total: 1090, direct: 950, indirect: 140, acts: ['A10', 'A11'] }, { step: 3, wd: 70, end: 85, total: 1700, direct: 1600, indirect: 100, acts: ['A12'] }];
+    const mkRun = fin => ({ finish: [Int32Array.from(fin)] });
+    const fin = Array.from({ length: 200 }, (_, i) => 100 + (i % 20)); // finishes 100..119, LD day 99 → LD-days 0..19+
+    const T = ldTradeoff(crash, mkRun(fin), { k: 0, ldDay: 99, ldRate: 100, ldCap: null, capDays: null });
+    ok(T.rows.length === 4 && T.rows[0].gain === 0 && T.rows[1].gain === 3 && T.rows[3].gain === 15 && T.rows[1].crashCost === 10 && T.rows[3].crashCost === 700, 'per step: days gained and crash cost against step 0');
+    ok(T.rows.every((r, i) => i === 0 || r.eld <= T.rows[i - 1].eld) && T.rows[0].eld > T.rows[3].eld && T.rows[0].p80Days > T.rows[3].p80Days && Math.abs(T.rows[1].eld - 680) < 1e-6 && Math.abs(T.rows[1].eldSaved - 270) < 1e-6, 'expected LD and P80 LD-days fall as the finish moves earlier (LD-days 0..19 at 100 a day: E[LD] 950 → 680 for 3 days gained; days under 3 cannot go below 0)');
+    const sums = T.rows.map(r => r.crashCost + r.eld), best = sums.indexOf(Math.min(...sums));
+    ok(T.best === best && T.bestRow.total === sums[best] && best > 0, `the recommended step minimises crash cost + E[LD] (step ${T.best})`);
+    ok(ldTradeoff(crash, mkRun(fin), { k: 0, ldDay: 99, ldRate: 100, ldCap: 500, capDays: null }).rows[0].eld <= 500 && ldTradeoff(crash, mkRun(fin), { k: 0, ldDay: 99, ldRate: null }).refused === 'no-rate' && ldTradeoff(crash, mkRun(fin), { k: 0, ldDay: null }).refused === 'no-ld-date' && ldTradeoff([crash[0]], mkRun(fin), { k: 0, ldDay: 99, ldRate: 1 }).rows.length === 1, 'the money cap bounds E[LD]; no rate → refused (never 0); no LD date → refused');
+    const unpriced = ldTradeoff(crash.map(r => ({ ...r, total: null })), mkRun(fin), { k: 0, ldDay: 99, ldRate: 100 });
+    ok(unpriced.best === null && unpriced.rows.every(r => r.crashCost === null && r.total === null), 'unpriced crash steps give no cost and no recommendation, not 0');
+    const X0 = tradeoffExport(T, { project: 'P', rev: 'r1', seed: 7, iterations: 200, ldDate: '2024-12-05' }, { placeholder: true });
+    ok(X0.md.startsWith('> **PLACEHOLDER RATES') && X0.md.includes('(recommended)') && X0.md.includes('Recommended: step ' + T.best) && X0.csv.split('\n').filter(l => l.endsWith(',Y')).length === 1 && X0.csv.split('\n').filter(l => /^\d+,/.test(l)).length === 4 && !tradeoffExport(T, {}, {}).md.includes('PLACEHOLDER'), 'export: Markdown and CSV, the recommended step marked, the placeholder header while a rate is unconfirmed');
+    const h = txt(M.renderToString(M.createElement(M.RISK.exposure, { ctx: mkCtx('exposure', { risk: { result: expRun, weather: wx } }, P) })));
+    ok(h.includes('data-testid="risk-expected-ld"') && h.includes('data-testid="risk-eld-compute"'), 'Exposure carries the expected-LD panel; the crash sequence is computed on request'); }
+}
+
+console.log('WP10 vessel-days by revision (WP7 spread record) and the LD export on the whole-works finish');
+{ const mem = {}, ls = { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } };
+  globalThis.localStorage = ls;
+  try {
+    const { createStore } = await import('../src/projects/store.js'), E = await import('../src/engine/engine.js'), { spreadRecord, SPREAD_KIND } = await import('../src/analysis/forensics/spread.js');
+    const st = createStore({ E, storage: ls }), pj = await st.createProject({ project: E.datasets.construction(), name: 'SpreadP', startDate: '2024-07-01' }), c1 = pj.cutoffs[0].id;
+    const v2 = await st.saveVersion(c1, { cutoff_date: '2024-08-01' });
+    st.saveRecord(c1, SPREAD_KIND, spreadRecord('rev 05', [{ rid: 'V1', vessel: 'Barge 1', activeDays: 62, counterDays: null, spans: 3, first: '2024-08-01', last: '2024-10-01' }]));
+    st.saveRecord(v2.id, SPREAD_KIND, spreadRecord('rev 06', [{ rid: 'V1', vessel: 'Barge 1', activeDays: 69, counterDays: null, spans: 3, first: '2024-08-01', last: '2024-10-08' }, { rid: 'V2', vessel: 'Tug', activeDays: 12, counterDays: null, spans: 1, first: '2024-09-01', last: '2024-09-12' }]));
+    st.setSession(pj.id, v2.id);
+    const realCtx = makeAnalysisContext({ tab: 'risk', subState: { risk: 'exposure' }, go: () => {}, v: {}, E: null, project: P, cpm: solveCPM(P), datasetKey: 'custom', realMeta: { name: 'SpreadP', rev: 'rev 06' }, store: { openId: pj.id, openCutoffId: v2.id }, an: { risk: {} }, setAn: () => {}, toast: () => {} });
+    const sp = await M.loadSpread(realCtx);
+    const tot = Object.fromEntries((sp ? sp.revisions : []).map(r => [r.cid, r.totalVesselDays])), tug = sp && sp.matrix.rows.find(r => r.vessel === 'Tug');
+    ok(sp && sp.revisions.length === 2 && sp.revisions.every(r => r.has) && tot[c1] === 62 && tot[v2.id] === 81 && sp.matrix.vessels.join() === 'Barge 1,Tug' && tug.days[sp.revisions.findIndex(r => r.cid === c1)] === 0 && tug.days[sp.revisions.findIndex(r => r.cid === v2.id)] === 12, 'loadSpread reads spreadDaysByRevision for the open project: vessel-days per revision (62 → 81), a vessel absent in a revision counts 0');
+    ok(await M.loadSpread(mkCtx('exposure', {}, P)) === null, 'the demo reads no stored spread (it keeps its labelled demo values)');
+  } finally { delete globalThis.localStorage; }
+  // the LD export counts on the whole-works milestone and refuses a milestone the run did not track
+  const tr2 = simulate(P, { inputs, tracked: ['A18', 'A29'] }, { iterations: 100, seed: 3 }), tctx = (c) => mkCtx('exposure', { risk: { result: tr2, contract: c } }, P, 'custom');
+  const c0 = { contractDate: '', eotWd: 0, ldDate: '2024-12-05', act: 'A29', sections: [], capDays: 20 };
+  const f = M.exposureFile(tctx(c0), tr2, c0), kA29 = tr2.tracked.indexOf('A29');
+  const Wk = ldSummary(ldDays(tr2, kA29, Math.round((Date.UTC(2024, 11, 5) - Date.UTC(2024, 6, 15)) / 864e5)), 20);
+  ok(f && f.csv.split('\n').filter(l => /^\d+,/.test(l)).length === 100 && f.md.includes(`| P80 | ${Wk.p80} |`), `the LD export counts on the whole-works milestone A29 (P80 ${Wk.p80} LD-days)`);
+  ok(M.exposureFile(tctx({ ...c0, act: 'A5' }), tr2, { ...c0, act: 'A5' }) === null, 'the LD export refuses a milestone the run did not track (no export on another finish)');
+}
+
+console.log('WP10 follow-ups: merge bias on the exact P80, the audit row of a finished run');
+{ const res = simulate(P, { inputs }, { iterations: 600, seed: 4 }), m0 = res.merges.find(m => m.es.length);
+  ok(m0 && Number.isFinite(m0.p80), 'merge nodes carry an exact P80');
+  // a thinned result: es holds quantile points only, so its own P80 differs from the exact one
+  const probe = { ...res, merges: res.merges.map(m => ({ ...m, es: m.es.map(() => 0), p80: m.p80 })) }, old = { ...res, merges: res.merges.map(m => { const { p80, ...rest } = m; return rest; }) };
+  const exact = mergeBias(probe, Infinity, 0), fallback = mergeBias(old, Infinity, 0);
+  ok(exact.every(x => x.p80 === res.merges.find(m => m.id === x.id).p80) && exact.length === mergeBias(res, Infinity, 0).length && fallback.length === mergeBias(res, Infinity, 0).length, 'mergeBias reads m.p80 when present (es thinned above 5,000 iterations) and falls back to the es quantile for an older result');
+  // the audit row
+  const mem = {}, ls = { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } };
+  globalThis.localStorage = ls;
+  try {
+    let bag = { iterations: 300, seed: 5 };
+    const ctx = makeAnalysisContext({ tab: 'risk', subState: { risk: 'results' }, go: () => {}, v: {}, E: null, project: P, cpm: solveCPM(P), datasetKey: 'custom', realMeta: { name: 'AuditProj', rev: 'U2' }, an: { risk: bag }, setAn: (k, p) => { const patch = typeof p === 'function' ? p(bag) : p; bag = { ...bag, ...patch }; ctx.an = { risk: bag }; }, toast: () => {} });
+    ctx.an = { risk: bag };
+    M.startRun(ctx, 'pre');
+    for (let i = 0; i < 400 && !(bag.result && bag.result.ok); i++) await new Promise(r => setTimeout(r, 25));
+    const rows = JSON.parse(mem['airl.audit.v1'] || '[]'), row = rows.find(r => r.action === 'montecarlo');
+    ok(bag.result && bag.result.ok && row && row.project === 'AuditProj' && row.version === 'U2' && row.subject === 'Monte Carlo' && /^300 iterations · P80 \d\d\/\d\d\/\d{4}$/.test(row.message) && row.detail && row.detail.iterations === 300, `a finished run adds one audit row: ${row && row.message}`);
+    ok(rows.filter(r => r.action === 'montecarlo').length === 1, 'exactly one audit row per run');
+  } finally { delete globalThis.localStorage; }
+}
+
 console.log('WP5 risk register generators, rows, tornado and paths');
 {
   const R = await import('../src/analysis/risk/register.js'), S = await import('../src/analysis/risk/sensitivity.js'), E = await import('../src/engine/engine.js');

@@ -2,6 +2,7 @@
 // blocking on a different model, and the cost per iteration on a 5,000-activity network. Every reference here is SYNTHETIC: it is made
 // from a SchedMate run with fixed offsets and is not an export of Spider Project or Primavera Risk Analysis.
 // Usage: npm run test:mc-benchmark   (BENCH_ITER=n sets the iterations of the per-iteration timing run; default 300)
+import { readFileSync } from 'fs';
 import { datasets } from '../src/engine/engine.js';
 import { simulate } from '../src/analysis/risk/mc.js';
 import { parseReference, compare, compatibility, benchmarkMd, syntheticReference, referenceCsv, timeRun, stressProject, triInputs, refCdf, basisOf, TOLERANCE } from '../src/analysis/risk/benchmark.js';
@@ -149,6 +150,12 @@ export { createElement } from 'react';`);
   an = { risk: { result: res, bench: { tool: 'pra', timing: { seconds: 3.6, activities: 5000, links: 6829, iterations: 300, perSecond: 83, budgetS: 60, share: 0.06, pass: true } } } };
   h = html();
   ok(/data-testid="bench-seconds"[^>]*>3\.6 s/.test(h) && /6% of the 60 s budget/.test(h), 'run-time card shows measured seconds and share of the budget');
+  an = { risk: { result: res, bench: { tool: 'pra', timing: { seconds: 21.4, activities: 5000, links: 6829, iterations: 10000, perSecond: 467, budgetS: 60, share: 0.36, pass: true, workers: 8 } } } };
+  h = html();
+  ok(/data-testid="bench-seconds"[^>]*>21\.4 s/.test(h) && /467 it\/s · 8 workers/.test(h.replace(/<!-- -->/g, '')) || /8 workers/.test(h), 'run-time card names the workers of the pool');
+  // the timing run goes through startSimulation (the Risk screens' worker pool) at the 10,000-iteration floor, not one bare worker at 5,000
+  const src = readFileSync(new URL('../src/views/analysis/risk/Benchmark.jsx', import.meta.url), 'utf8'), pool = await import('../src/analysis/risk/mcPool.js');
+  ok(/startSimulation\(/.test(src) && !/new Worker\(/.test(src) && !/mc\.worker/.test(src) && /BENCH_ITERATIONS = LOW_ITERATIONS/.test(src) && pool.LOW_ITERATIONS === 10000 && /startTiming\(ctx, BENCH_ITERATIONS, 60\)/.test(src) && !/startTiming\(ctx, 5000/.test(src), 'the run-time card starts startSimulation with LOW_ITERATIONS (10,000), not a bare 5,000-iteration worker');
 }
 
 console.log(fails ? `\n✗ ${fails} failed` : '\n✓ Monte Carlo benchmark suite passed');

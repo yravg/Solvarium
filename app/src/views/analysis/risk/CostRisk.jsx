@@ -46,7 +46,7 @@ function CostModel({ ctx, st, res }) {
     rows = DEMO_COST.rows.map(([id, n, rem, td, fx, ev]) => [id, n, rem, td, fx, ev]);
     tot = [tr('risk.deterministic_06_12_2024_17_00'), '47.6', '52.4', '= 100.0'];
     events = DEMO_COST.events; done = 'Complete at rev 07, so no cost risk: Site clearance, Piling, Pile caps, Ground beams, Steel erection.';
-  } else if (st.cost && P) {
+  } else if (st.cost && P && (Object.keys(st.cost.items).length || st.cost.basis !== 'priceProject')) { // a priced cost with nothing priced is "no cost model" (the coverage card says why)
     const by = new Map(P.activities.map(a => [a.id, a]));
     const rem = a => (a.status === 'Active' ? a.remain ?? a.dur : a.dur);
     rows = Object.entries(st.cost.items).map(([id, c]) => { const a = by.get(id) || { name: id, dur: 0 }; return [id, a.name, rem(a), c.timeDep, c.fixed, evOf(id) || null]; });
