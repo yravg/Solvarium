@@ -21,6 +21,7 @@ import { runPeriod } from '../analysis/forensics/monthly.js';
 import { scorecardModel } from '../views/analysis/quality/Scorecard.jsx';
 import { tickOnboarding } from '../onboarding/checklist.js';
 import { tr } from '../i18n/index.js';
+import { growCalendars } from './shared.js';
 import { ANALYSIS_TABS } from '../analysis/context.js';
 import { collectFindings } from '../analysis/reports/collect.js';
 import { readRegister } from '../analysis/forensics/eot.js';
@@ -289,14 +290,12 @@ export const agentChatActions = {
     }
     const totalDur = edited.activities.reduce((s, a) => s + a.dur, 0);
     const horizon = Math.max(this.project.horizon, Math.ceil(totalDur * 1.6) + 20);
-    const wk5 = [1, 1, 1, 1, 1, 0, 0], wk7 = [1, 1, 1, 1, 1, 1, 1];
     const day0 = this.project.calendars[this.project.defaultCal].day0;
-    // an imported schedule (XER, P6 / MS Project XML) runs on its own calendars: keep them, or every activity loses its calendar
-    // ponytail: imported calendars keep their import horizon; work past it clamps to the horizon (rebuild them if that bites)
-    const own = Object.keys(this.project.calendars || {}).some(k => k !== 'wd5' && k !== 'all7');
+    // every calendar the project has stays (an imported schedule runs on its own, holidays included); each is rebuilt from its own
+    // week and exception days when the horizon grows, and the built-in 5-day / 24/7 ones are added only when an added activity names them
     const proj = {
-      ...edited, horizon: own ? this.project.horizon : horizon,
-      calendars: own ? this.project.calendars : { wd5: E.makeCalendar('wd5', '5-day week', wk5, day0, horizon), all7: E.makeCalendar('all7', '24/7', wk7, day0, horizon) },
+      ...edited, horizon,
+      calendars: growCalendars(E, this.project.calendars, horizon, day0, edited.activities.some(a => a.cal === 'wd5' || a.cal === 'all7')),
     };
     const cpm = E.solveCPM(proj);
     if (!cpm.ok) {
