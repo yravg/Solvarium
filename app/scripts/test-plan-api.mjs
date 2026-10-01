@@ -157,10 +157,10 @@ try {
   console.log('the Projects store with and without the plan service');
   const rs = await openRemoteStorage({ org: orgC, fetchImpl: fetchAs(cy) });
   const skipping = createStore({ E, storage: rs, fetchText: async () => '', user: 'cy' }); // signed in, but never asked /plan/import
-  const before = (await skipping.projects()).length;
+  const nBefore = (await skipping.projects()).length;
   const eSkip = await refusal(skipping.createProject({ project: E.buildConstruction(), name: 'Sneaky', code: 'SNK' }));
   ok(eSkip && eSkip.planRefused && /plan entry|plan\/import/.test(eSkip.message) && eSkip.code === 'entitlement_required', 'createProject without the plan service throws a plan refusal from the server\'s 402: ' + (eSkip && eSkip.message));
-  ok((await skipping.projects()).length === before, 'and the storage rolled the project back');
+  ok((await skipping.projects()).length === nBefore, 'and the storage rolled the project back');
   const pa = await openPlanApi({ org: orgC, fetchImpl: fetchAs(cy) });
   const asked = createStore({ E, storage: await openRemoteStorage({ org: orgC, fetchImpl: fetchAs(cy) }), fetchText: async () => '', planApi: pa, user: 'cy' });
   ok(pa.snapshot.readOnlyIds.length === 1, 'the plan snapshot lists the read-only project');
