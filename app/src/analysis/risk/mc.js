@@ -686,12 +686,13 @@ export function* simulateSteps(project, cfg, opts = {}) {
   if (!rn.ok) return rn;
   const agg = new Aggregator(rn.meta);
   yield* driveBlocks(rn, agg, opts.onProgress, 'main');
-  // F31: P80 without correlation from the same seed, when groups exist
+  // F31: P80 without correlation from the same seed, when groups exist (the same blocks without correlation and hours;
+  // its yields are N + done, so a time-slicing driver sees the run still going; a stop request does not apply to it)
   let plain = null;
   if (rn.withPlain && agg.n === rn.rcx.N) {
-    const pa = new Aggregator(rn.plainMeta);
-    const g = driveBlocks(rn, pa, null, 'plain');
-    while (!g.next().done);
+    const pa = new Aggregator(rn.plainMeta), N = rn.rcx.N, g = driveBlocks(rn, pa, null, 'plain');
+    let r = g.next();
+    while (!r.done) { yield N + r.value; r = g.next(); }
     plain = Array.from(pa.finish[0]);
   }
   return finalize(rn.meta, agg, plain);

@@ -1,13 +1,40 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import HelpDot from '../help/HelpDot.jsx';
+import { IMPORT_TEMPLATES, downloadImportTemplate } from '../io/importTemplates.js';
 
 const mono = "'IBM Plex Mono',monospace";
-const BADGE = { XER: '#2F6B4F', SPJ: '#B4451F', XLSX: '#1F6B8A', SM: '#5C6B60' };
+const BADGE = { XER: '#2F6B4F', P6XML: '#2F6B4F', MSPXML: '#1F4E8A', SPJ: '#B4451F', XLSX: '#1F6B8A', SM: '#5C6B60' };
 const GUIDE = { SPJ: 'import-spider', XLSX: 'import-excel' };
 
+// Templates menu (PRD: a pre-formatted Excel template for each import type, downloadable from the UI): one blank .xlsx per import type,
+// built by io/importTemplates.js. `project` (optional) fills the activity list of the project-specific ones (three-point estimates,
+// progress return, cost setup). Exported on its own so a toolbar or an import menu can mount it too.
+export function ImportTemplatesMenu({ project = null, dark = true }) {
+  const [open, setOpen] = React.useState(false);
+  const col = dark ? { fg: '#F2EBDD', mut: '#9DB4A8', bg: '#14332C', line: '#2C5247' } : { fg: '#14332C', mut: '#5C6B60', bg: '#FFFDF7', line: '#D8CDB8' };
+  const go = (id) => { try { downloadImportTemplate(id, { project }); } catch (e) { console.warn('template download failed', e); } setOpen(false); };
+  return (
+    <span style={{ position: 'relative', display: 'inline-block' }} data-testid="import-templates">
+      <button type="button" onClick={() => setOpen(o => !o)} aria-haspopup="menu" aria-expanded={open} data-testid="import-templates-btn" title={tr('import.tpl_hint')}
+        style={{ fontFamily: mono, fontSize: 10, padding: '2px 8px', borderRadius: 4, border: '1px solid ' + col.line, background: 'transparent', color: col.fg, cursor: 'pointer' }}>{tr('import.tpl_menu')} ▾</button>
+      {open ? (
+        <div role="menu" data-testid="import-templates-list" style={{ position: 'absolute', right: 0, top: '100%', marginTop: 4, minWidth: 210, zIndex: 20, background: col.bg, border: '1px solid ' + col.line, borderRadius: 8, boxShadow: '0 8px 24px rgba(0,0,0,.3)', padding: 4 }} onKeyDown={e => { if (e.key === 'Escape') setOpen(false); }}>
+          <div style={{ fontSize: 10, color: col.mut, padding: '4px 8px 6px', lineHeight: 1.35 }}>{tr('import.tpl_hint')}</div>
+          {IMPORT_TEMPLATES.map(t => (
+            <button key={t.id} type="button" role="menuitem" data-testid={'import-template-' + t.id} onClick={() => go(t.id)}
+              style={{ display: 'block', width: '100%', textAlign: 'left', border: 'none', background: 'transparent', color: col.fg, fontSize: 12, padding: '5px 8px', borderRadius: 5, cursor: 'pointer' }}>
+              {tr(t.label)}{t.needsProject && !project ? <span style={{ color: col.mut }}> · {tr('import.tpl_blank')}</span> : null}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </span>
+  );
+}
+
 // Import summary panel — floats top-right after a file import; dismissable, with an optional re-import action.
-export default function ImportPanel({ s, onClose, onAction, onScorecard, onLogic }) {
+export default function ImportPanel({ s, onClose, onAction, onScorecard, onLogic, project = null }) {
   if (!s) return null;
   return (
     <div className="import-panel" data-testid="import-panel">
@@ -15,6 +42,7 @@ export default function ImportPanel({ s, onClose, onAction, onScorecard, onLogic
         <span style={{ fontFamily: mono, fontSize: 9.5, fontWeight: 700, letterSpacing: '.08em', padding: '2px 7px', borderRadius: 4, background: BADGE[s.kind] || '#5C6B60', color: '#FFF3E8' }}>{s.kind}</span>
         <span style={{ fontSize: 12.5, fontWeight: 700, color: '#F2EBDD', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }} title={s.name}>{s.name}</span>
         <HelpDot to={(GUIDE[s.kind] || 'import-xer') + '#panel'} dark />
+        <ImportTemplatesMenu project={project} />
         {s.parseMs ? <span style={{ fontFamily: mono, fontSize: 9.5, color: '#9DB4A8' }}>{s.parseMs} ms</span> : null}
         <button onClick={onClose} title="Close" style={{ border: 'none', background: 'transparent', color: '#9DB4A8', cursor: 'pointer', fontSize: 15, lineHeight: 1, padding: '0 2px' }}>×</button>
       </div>

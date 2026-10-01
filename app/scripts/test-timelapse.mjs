@@ -110,6 +110,7 @@ console.log('playback strip wiring and states (T-44-05, T-44-10)');
 export { makeAnalysisContext } from ${f('../src/analysis/context.js')};
 export { primeRevisions } from ${f('../src/views/analysis/forensics/useRevisions.js')};
 export * as MODEL from ${f('../src/analysis/timecost/model.js')};
+export { GanttSCurve } from ${f('../src/views/GanttPlay.jsx')};
 export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';`);
   const out = join(tmp, 'bundle.mjs');
@@ -150,6 +151,22 @@ export { createElement } from 'react';`);
     MM.saveScenario('TL', MM.scenarioRecord({ id: 'tl-sc', name: 'Night shift', rev: 'Update 1', inputs: inpQ, state: stq }));
     const withSc = view(Q, { playT: DD + 7, playSrc: 'sc:tl-sc' });
     ok(!withSc.startsWith('THROW') && withSc.includes('Scenario · Night shift') && /<option value="sc:tl-sc" selected="">/.test(withSc) && withSc.includes('— Night shift') && withSc.includes('data-curve="planned"'), 'a saved crash scenario is a playback source: listed, selected and drawn as the planned curve' + (withSc.startsWith('THROW') ? ' · ' + withSc.slice(0, 200) : ''));
+  }
+  { // Gantt S-curve strip (US-CC06): draws the active crash scenario, not only the open schedule
+    const { crashModel } = await import('../src/analysis/timecost/crash.js');
+    const cq = solveCPM(Q), crit = Q.activities.filter(a => a.status !== 'Complete' && a.dur >= 3 && cq.TF[a.id] === 0).map(a => a.id);
+    const lastId = Q.activities.filter(a => a.kind !== 'LOE').reduce((b, a) => (!b || cq.EF[a.id] > cq.EF[b.id] ? a : b), null).id;
+    const inpQ = { money: { indirectRateWeek: 7 }, indirectEndMilestone: lastId, crashLimitPct: 50, activities: Object.fromEntries(crit.map(id => [id, { slope: 1 }])) };
+    const mq = crashModel(Q, inpQ, { normalDirect: 0, coverage: 'full' }), s0 = mq.start(), s2 = mq.step(mq.step(s0));
+    const strip = (tc) => {
+      const c = M.makeAnalysisContext({ tab: 'gantt', subState: {}, go: () => {}, v: {}, E: null, project: Q, cpm: cq, startDate: '2026-01-12', realMeta: { name: 'GS', rev: 'Update 1' }, datasetKey: 'custom', an: { timecost: { playT: 3, playDay0: '2026-01-12', ...tc } }, setAn: () => {}, toast: () => {} });
+      try { return M.renderToString(M.createElement(M.GanttSCurve, { ctx: c, v: { gtPpd: 7, gtTotalW: 2400, gtTableW: 300, gtChartW: 2100 } })).replace(/<!-- -->/g, ''); } catch (e) { return 'THROW ' + e.stack; }
+    };
+    const pathOf = (h) => (/data-curve="planned" d="([^"]+)"|d="([^"]+)"[^>]*data-curve="planned"/.exec(h) || []).slice(1).find(Boolean) || '';
+    const open = strip({}), crashed = strip({ crash: { hist: [s0, s2], project: Q, day0: '2026-01-12', at: 5 } }), pickedOpen = strip({ crash: { hist: [s0, s2], project: Q, day0: '2026-01-12', at: 5 }, playSrc: 'current' });
+    ok(!open.startsWith('THROW') && open.includes('data-source="current"') && open.includes('data-testid="gantt-scurve-basis"'), 'no crash applied: the strip draws the open schedule, with a basis selector' + (open.startsWith('THROW') ? ' · ' + open.slice(0, 200) : ''));
+    ok(!crashed.startsWith('THROW') && crashed.includes('data-source="crash"') && crashed.includes('Crash state · step 2') && crashed.includes('data-testid="gantt-scurve-source"') && pathOf(crashed) !== pathOf(open) && pathOf(crashed) !== '', 'a crash on show: the strip draws it (a different curve), and the source picker names the crash state');
+    ok(pickedOpen.includes('data-source="current"') && pathOf(pickedOpen) === pathOf(open), 'picking the open schedule brings the plain curve back');
   }
   const counted = view({ ...datasets.construction(), resources: [], activities: datasets.construction().activities.map(a => ({ ...a, req: {} })) }, { playT: DD + 7 });
   ok(!counted.startsWith('THROW') && counted.includes('data-curve="planned"') && !counted.includes('No resource demand'), 'nothing costed and no crews: the strip opens on the activity count (US-CC06) and draws a curve');
