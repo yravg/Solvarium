@@ -208,29 +208,140 @@ on the Riverside demo with no page errors, compared them to the artboards in
 sub-tab map is `AREAS` in `app/src/analysis/context.js`. Per-agent notes are in
 `.checkpoints/build-*.md`.
 
-Open, by area:
-- Parity: 9 of 52 local P6 fixtures pass; 36 fail, 5 loop, 2 rejected (start-
-  milestone late dates, Spider exports, out-of-sequence progress). The analysis
-  CPM dates do not yet drive the Gantt and KPI tiles; no P6 XML writer.
-- Quality: Ribbon and Cleanse compare against this file only (no revision
-  store); Cleanse writes a JSON draft, not a new store version. Benchmark library
-  is per browser.
-- Forensics: "Show in Gantt" opens the Gantt with a toast, not a filter by ids
-  (needs `ctx.showInGantt` in App.jsx); F43 reference-workbook match untested;
-  EoT contract calendar is Mon-Fri with no holidays.
+Status by area (re-read against the code on 2026-10-01; items marked built were
+open in the 2026-09-29 list):
+- Parity: the P6 XML writer is built: `io/p6xmlWrite.js` `writeP6XML` is the inverse
+  of `p6xmlToTables` (calendars with shifts and holiday exceptions, scheduling
+  options, WBS, status, actuals, constraints, links, assignments), offered by
+  `exportVersionP6XML` / the Export to P6 dialog; the MS Project XML writer
+  `writeMSPXML` in `io/mspxml.js` (MSPDI, Project 2010-2021) sits next to it and
+  reports what MSP cannot hold in `report.warnings`. Still open: the local P6
+  fixture scan (9 of 52 pass at the last count; start-milestone late dates,
+  Spider exports and out-of-sequence progress) and the analysis CPM dates do not
+  yet drive the Gantt and KPI tiles.
+- Quality: Cleanse writes a new Projects-store version when a library version is
+  open (`Cleanse.jsx` `writeDraft` -> `ctx.store.api.saveVersion`, with the
+  change-log records on the new version) and downloads a JSON draft only for an
+  unsaved file. Ribbon reads the saved revisions (`useRevisions`). The benchmark
+  library is per browser when signed out; in an organisation it syncs as
+  `benchmark` records.
+- Forensics: "Show in Gantt" filters by ids: `showInGantt(ids, label)` in
+  `state/dashboard.js` sets `gantt.focus`, the Gantt keeps those activities and
+  shows a focus chip with a back link to the screen that asked (`state/ganttView.js`).
+  The EoT contract calendar is derived from the project's default calendar
+  (`contractCalendar` / `withCalendar` in `analysis/forensics/eot.js`: weekly
+  pattern plus holidays and working exceptions; a register can still carry its
+  own, and the derived one is never saved). F43 reference-workbook match is still
+  untested.
 - Time-Cost: the Crash demo is computed from the Riverside project, so its
   figures differ from the artboard literals (39 to 34 wd, least cost 34 wd vs
   39/35/32 wd). Not reproducible: the artboard network has A1220 and A1240 at
   15 wd, the demo has 7 and 9 wd. The demo curve is deterministic and pinned in
-  `test:analysis-timecost`.
-- Risk: cost tornado, delay-vs-cost chart and LD overlay on the time-cost curve
-  not built (owner-features); the register imports and exports .xlsx and CSV.
-- Reports: PDF is print-to-PDF from HTML (page-margin footer, repeating table
-  heads, checked by a headless print in `test:reports` when Chromium is there).
-  "Rewrite with model" works only on wording; a figure change is refused.
+  `test:analysis-timecost`. Delay-vs-cost chart (`delayCost` in `timecost/costs.js`,
+  the "delay" view of `Crash.jsx`) and the LD-avoided overlay on the crash curve
+  (`ldAvoided`, `data-testid="tc-ld-avoided"`) are built.
+- Risk: the cost tornado is built (`costTornado` in `risk/sensitivity.js`, drawn in
+  `Results.jsx`); the register imports and exports .xlsx and CSV.
+- Reports: PDF is rendered on the server in headless Chromium when signed in to an
+  organisation (`server/pdf.mjs`, vector charts kept) and falls back to the
+  browser's print-to-PDF; `qualityRiskHtml` is the one combined Quality & Risk
+  report. "Rewrite with model" works only on wording; a figure change is refused.
 - F46 limits are enforced by the organisation's plan API (`createStore({ planApi })`,
   remote mode only). `plan: 'free'` is a test-only path. The local and
   single-file builds are unlimited by design (commit e56d330, `test:plan-api`).
+
+## PRD v1.3.3 gap closure (1 Oct 2026)
+
+Twelve work packages closed the gaps between the PRD v1.3.3 master table and the
+code. What changed and where (numbering follows the gap-closure plan; each area
+has its own suite, listed in `docs/TESTS.md`):
+
+- WP1 analysis/quality: float diagnostics (`quality/floatDiag.js`,
+  `FloatDiagnostics.jsx`), score trend over saved versions (`quality/trend.js`,
+  scored like the portfolio), DCMA 14, metric library and scorecard changes
+  (`dcma14.js`, `metrics.js`, `scorecard.js`).
+- WP2 io: P6 XML and MSP XML writers (above); `io/schedOptions.js` reads the P6
+  scheduling options and picks the subject project, shared by the XER importer
+  (`io/xer.js`) and the analysis CPM (`analysis/parity/network.js`);
+  `io/importTemplates.js` builds the blank import templates (schedule, estimates,
+  risks, EoT, benchmarks, contract); `projects/sourceXer.js` keeps the imported
+  XER with its version (zlib + base64 record `source-xer`, not carried forward,
+  size-guarded) so parity survives a reload; `projects/parentMatch.js` proposes
+  the parent project of an import by activity-ID overlap.
+- WP3 server: records gate (`server/records.mjs`: a write to a library project
+  needs a plan row, not archived, not read-only, else HTTP 402 with an
+  `entitlement_*` code, audited), plan rules (`server/plans.mjs`,
+  `analysis/reports/plan.js`: archive allowance per week in the account time zone,
+  read-only beyond the limit, `plan_tier` and `code` on `plan_audit`, migration
+  010), append-only `audit_log` (`server/audit.mjs`, migration 011, `POST/GET
+  /api/orgs/:org/audit`, app side `projects/auditLog.js` `logAudit`, local rows
+  migrate up once), server PDF route (`server/pdf.mjs`).
+- WP4 Monte Carlo: typed-array CPM kernel (`risk/cpmKernel.js`, equal to
+  `solveCPM` for dates and critical set, falls back for LOE / ALAP / fractional
+  durations / resource-levelled runs) and forward-only hour kernel
+  (`risk/hourKernel.js`); runs are cut into blocks of 250 iterations
+  (`BLOCK` in `risk/mc.js`) with one seeded stream per block (`sample.js`
+  `blockSeed`), so results do not depend on the worker count; Web Worker pool
+  with an inline fallback for file:// (`risk/mcPool.js`, `mcWorkerCore.js`,
+  `mc.worker.js`); streaming aggregation; iterations 100 to 100,000, default
+  10,000. Seed note: block 0 keeps the plain seed, so a run of 250 iterations or
+  fewer draws exactly as before, but iteration 251 onward now comes from per-block
+  streams, so the same seed over more than 250 iterations gives different draws
+  (and slightly different P-values) than versions before this change.
+- WP5 risk register: 16 rule generators in `proposeRisks` (`risk/register.js`:
+  near-critical, constrained milestone, deadline squeeze, resource conflict,
+  missing resources, drag, DCMA, high float, long duration, open end, large lag,
+  calendar mismatch, merge hub, fan-out, overlap link, critical density); nothing
+  enters the register until accepted.
+- WP6 time-cost: the run refuses when the indirect rate or end milestone is blank,
+  and stops at step 0 when the longest path differs from the file's P6
+  `driving_path_flag` set (`timecost/crash.js`, `model.js` `p6DrivingOf`, parity
+  gate for imported P6 files); coverage of the driving-path duration; deadline
+  step; setup keyed on the library project id (`timecost/model.js`).
+- WP7 forensics: marine spread days per revision (`forensics/spread.js`), revision
+  model, compare / diff, monthly metrics and trend rework, print page
+  (`forensics/print.js`), contract calendar from the project (above).
+- WP8 reports: one combined Quality & Risk report (`reports/pack.js`
+  `qualityRiskHtml`), cover page and templates per project / recipient
+  (`reports/cover.js`), inline-SVG charts (`reports/charts.js`), LD share per
+  activity (`reports/ldShare.js`), report exports logged to the audit trail
+  (`reports/audit.js`), server PDF via `Reports.jsx`.
+- WP9 cleanse: the rule set of `quality/cleanse.js` (open ends, leads, lags over
+  5 wd, hard to soft constraints, high float, high duration split, redundant and
+  reverse links, negative float report), identity-stamped ISO change log,
+  revision label, writes a new store version (`test:cleanse-rules`).
+- WP10 LD / cost / weather (risk): per-operation weather windows with the month of
+  each operation's own start, LD and standby exposure, cost risk with the
+  indirect-cost rate, and the risk views (`risk/weather.js`, `exposure.js`,
+  `jcl.js`, `views/analysis/risk/`).
+- WP11 AI risk identification (US-RR01) and this refresh: the "Identify risks"
+  analysis preset (`agent/analysisTools.js`: `identifyRisks`, `answerRisksWithModel`,
+  `acceptRiskRows`, `riskHistoryFrom`; `agent/brain.js` `scopeLessons`). Rules
+  first (`proposeRisks`), then history on the same scope (accepted lessons,
+  earlier register decisions across versions, DCMA and drag findings), then, only
+  when a model provider is ready, extra rows and rewordings from the model. The
+  model's reply is parsed and checked by rules (activities must exist, probability
+  a fraction 0..1, O <= ML <= P, no repeat of a rule row, a rewording must keep the
+  activity ids); its figures are shown as suggestions and applied only when the
+  planner takes them; nothing is written until Accept (`acceptRiskRows` re-validates
+  with `validateRisk`). With no model the answer is deterministic and says so.
+- WP12 wiring: state/*, App.jsx, Parity / ImportPreview / Portfolio / Compare
+  views, Gantt settings and the package scripts that tie the above together.
+
+Still open after the gap closure:
+- Actual Dates solver branch: the option is read and shown (`io/schedOptions.js`,
+  `analysis/parity/timeCpm.js` header), but the solver runs it as retained logic.
+- Reference XER parity gate: needs the reference files (external data).
+- Fuse equality for PMR (external reference results).
+- Hindcast data for weather windows (the owner supplies the source).
+- IBR / PMR audit report specification.
+- Submitter portal.
+- Responsible-party filter.
+- MIP 3.5 recast (labelled in the references, not implemented).
+- Wiring of "Identify risks" into the Agent tab: the module and tests are in, the
+  chat path still calls `answerAnalysis` (rules only); passing `lessons`,
+  `riskHistory`, `register` and the ready provider's `chat` to
+  `answerRisksWithModel` is the state/agentChat.js change that remains.
 
 ## Verification status (all green at handoff)
 

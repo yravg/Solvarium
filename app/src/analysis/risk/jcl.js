@@ -5,7 +5,8 @@ import { pct } from './sample.js';
 // Deterministic cost = every item at its base (time-dependent × 1, fixed × 1), no events fired.
 export function detCost(cost) {
   if (!cost || !cost.items) return null;
-  return Object.values(cost.items).reduce((s, c) => s + (+c.timeDep || 0) + (+c.fixed || 0), 0);
+  const ind = cost.indirect && +cost.indirect.ratePerWeek > 0 ? cost.indirect.ratePerWeek * (+cost.indirect.detWeeks || 0) : 0; // indirect rate x deterministic duration in weeks
+  return Object.values(cost.items).reduce((s, c) => s + (+c.timeDep || 0) + (+c.fixed || 0), 0) + ind;
 }
 
 export function costSummary(res, budget) {

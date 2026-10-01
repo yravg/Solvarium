@@ -106,7 +106,8 @@ export function nearCritical(r, top = 8, min = 0.1) {
 // Merge-bias points: merge nodes whose P80 start is later than their deterministic start (working days).
 export function mergeBias(r, top = 5, minGap = 1) {
   return r.merges.map(m => {
-    const p80 = pct(Array.from(m.es).sort((a, b) => a - b), 0.8), det = r.det.ES[m.id];
+    // m.p80 is exact; m.es is thinned to 5,000 quantile points past 5,000 iterations, so its own P80 is only the fallback for an older result
+    const p80 = m.p80 != null && !Number.isNaN(m.p80) ? m.p80 : pct(Array.from(m.es).sort((a, b) => a - b), 0.8), det = r.det.ES[m.id];
     return { id: m.id, name: r.names[m.id], det, p80, gap: wdAt(r, p80) - wdAt(r, det) };
   }).filter(x => x.gap >= Math.max(1, minGap)).sort((a, b) => b.gap - a.gap).slice(0, top);
 }

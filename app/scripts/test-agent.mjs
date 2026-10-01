@@ -693,6 +693,84 @@ const p = E.buildConstruction();
   const tabSrc = fs0.readFileSync(new URL('../src/views/AgentTab.jsx', import.meta.url), 'utf8');
   check('wiring: Rerun re-asks the question; the Agent tab lists the Analysis presets', /onRerun: m\.role === 'agent' && m\.analysis && m\.q \? \(\) => this\.agentSend\(m\.q\)/.test(app) && /agAnalysisPresets = ANALYSIS_PRESETS/.test(app) && /data-testid="agent-rerun"/.test(tabSrc) && /agent-analysis-presets/.test(tabSrc));
   check('wiring: cleanse Accept re-applies the fixes and refuses a loop', /prop\.fix \? cleanseApply\(this\.project, prop\.fix\.props\)\.project/.test(app) && /loopBlock\(edited\)/.test(app));
+  // US-RR01 'Identify risks': rules first, history second, a model only suggests; nothing is written without Accept
+  {
+    const REG = await import('../src/analysis/risk/register.js');
+    const rk = runs.find(r => r.pr.key === 'risks').a;
+    check('risks: intent and preset route to Risk · Register; "risk drivers" stays the Exposure read-out', AT.detectAnalysisIntent('Identify risks') === 'risks' && AT.detectAnalysisIntent('What could go wrong with this schedule?') === 'risks' && AT.detectAnalysisIntent('Identify the risk drivers') === 'riskdrivers' && AT.detectAnalysisIntent('What are the top risk drivers?') === 'riskdrivers');
+    check('risks: the rule parser leaves it alone (no query, no edit)', !A.matchQuery(p, 'Identify risks', {}) && A.resolveEditIntent(p, 'Identify risks').kind === 'unknown');
+    const base = REG.proposeRisks(p, E.solveCPM(p), null);
+    check('risks: the rows are the register generators\' proposals, as proposals (not applied)', rk.risks.ok && rk.risks.rows.length === base.length && base.length > 0 && rk.risks.rows.every(r => r.status === 'proposed' && r.origin === 'rule' && base.some(b => b.id === r.id && b.title === r.title)) && !rk.proposal);
+    check('risks: cited like the other analysis presets (module · rev · status, record, parity) with Open in Register and a headline', rk.record.module === 'Risk · Register' && rk.record.rev === 'rev 01' && rk.record.dataDate === '01/07/2024' && rk.record.parity === 'not checked' && /^\d+ risk proposals?$/.test(rk.record.headline) && rk.ref.label === 'Open in Register' && rk.ref.to.join('/') === 'risk/register' && /Risk · Register · rev 01 · DD 01\/07\/2024/.test(rk.meta) && rk.record.ids.length > 0 && /\*\*P-\d\d\*\*.*· proposed ·/.test(rk.text.filter(x => typeof x === 'string').join('')));
+    check('risks: no model → says it is deterministic (rules + lessons only)', /no model is connected/.test(rk.text.join('')) && /deterministic/.test(rk.meta) && rk.risks.deterministic === true);
+    const again = AT.answerAnalysis('Identify risks', envC);
+    check('risks: deterministic — the same schedule gives identical rows, text and record', JSON.stringify([rk.risks.rows, rk.text, rk.meta, rk.record]) === JSON.stringify([again.risks.rows, again.text, again.meta, again.record]));
+    check('risks: the answer does not touch the schedule', E.solveCPM(p).makespan === mk0 && JSON.stringify(p.activities) === snap);
+    // history: lessons on the scope, earlier register decisions, DCMA / drag cross-findings
+    const { createLessons, scopeLessons } = await import('../src/agent/brain.js');
+    const first = rk.risks.rows[0], act0 = p.activities.find(x => x.id === first.acts[0]);
+    const store = (() => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; })();
+    const LS = createLessons(store, () => 1_790_000_000_000);
+    LS.add({ project: 'construction', version: 'Update 1', request: 'Add 20% to ' + act0.name, summary: 's', impact: '48wd → 50wd (+2wd)', nodes: ['a:construction/' + act0.id], session: 's9' });
+    LS.add({ project: 'construction', version: 'Update 1', request: 'unrelated scope', summary: 's', impact: '+9wd', nodes: ['a:construction/NOPE', 'n:nothing'] });
+    LS.add(AT.analysisLesson({ project: 'construction', version: 'rev 01' }, rk.record, 's1')); // an earlier 'Identify risks' run is compared, not cited as a lesson
+    const ls = AT.answerAnalysis('Identify risks', { ...envC, projectCode: 'construction', lessons: LS.list() });
+    const fr = ls.risks.rows.find(r => r.id === first.id);
+    check('risks: an accepted lesson on the scope is surfaced as a reference ("Earlier on this scope"), others are not', fr.evidence.some(e => e.kind === 'lesson' && /Add 20%/.test(e.label)) && /Earlier on this scope:\n- .*Add 20% to/.test(ls.text.join('')) && !/unrelated scope/.test(ls.text.join('')) && ls.risks.lessons.length === 1 && scopeLessons(LS.list(), { code: 'construction', activities: [act0] }).length === 1);
+    check('risks: a lesson ranks its row ahead of rows without history', ls.risks.rows[0].id === fr.id && ls.risks.rows.length === rk.risks.rows.length);
+    const kindRow = rk.risks.rows.find(r => r.kind === 'resource conflict') || rk.risks.rows[1];
+    const hist = [{ version: 'Update 2', rows: [{ id: 'R-04', source: kindRow.kind, acts: [kindRow.acts[0]], status: 'accepted', prob: 55, o: 2, ml: 4, p: 9 }, { id: 'R-05', source: 'zzz', acts: ['A1'], status: 'closed', prob: 10, o: 1, ml: 2, p: 3 }] }];
+    const rejected = rk.risks.rows[rk.risks.rows.length - 1];
+    const hs = AT.answerAnalysis('Identify risks', { ...envC, riskHistory: hist, decided: { [rejected.text]: 'rejected' }, register: [{ id: 'R-09', source: base.find(b => b.id !== kindRow.id && b.id !== rejected.id).kind, acts: base.find(b => b.id !== kindRow.id && b.id !== rejected.id).acts, status: 'accepted' }] });
+    const hk = hs.risks.rows.find(r => r.id === kindRow.id), hr = hs.risks.rows.find(r => r.id === rejected.id);
+    check('risks: an earlier accepted decision on the same finding is cited and its settled figures are only a suggestion', hk.evidence.some(e => e.kind === 'decision' && /Accepted before as R-04 in Update 2/.test(e.label)) && hk.suggest && hk.suggest.source === 'history' && hk.suggest.prob === 55 && hk.prob === kindRow.prob && /accepted before as r-04/.test(hs.text.join('')));
+    check('risks: a finding rejected earlier is flagged and ranked after the new ones; one already in the register is marked, not repeated as new', hr.state === 'rejected-before' && hs.risks.rows[hs.risks.rows.length - 1].id === rejected.id && hs.risks.rows.some(r => r.state === 'in-register' && r.inRegister === 'R-09') && /rejected before/.test(hs.text.join('')) && /already in the register/.test(hs.text.join('')));
+    check('risks: DCMA / drag findings the agent grounds on are cross-cited', rk.risks.rows.some(r => r.evidence.some(e => e.kind === 'drag' || e.kind === 'dcma')) || !base.some(b => b.kind === 'drag' || b.kind === 'DCMA'));
+    check('risks: riskHistoryFrom reads the other versions\' register rows and skips the open one', (() => { const api = { loadRecords: (cid, k) => (k === 'risk' ? [{ id: 'R-0' + cid, source: 'drag', acts: ['A1'], status: 'accepted' }] : []) }; const h = AT.riskHistoryFrom(api, [{ id: 1, label: 'Update 1' }, { id: 2, label: 'Update 2' }], { skip: 2 }); return h.length === 1 && h[0].version === 'Update 1' && h[0].rows[0].id === 'R-01' && AT.riskHistoryFrom({ loadRecords() { throw new Error('x'); } }, [{ id: 1 }]).length === 1; })());
+    // the model: extra rows and rewordings are checked by rules; figures are suggestions; nothing is written
+    const ids = p.activities.filter(x => x.dur > 0 && !base.some(b => b.acts.includes(x.id))).map(x => x.id), [a1, a2, a3, a4] = ids;
+    const reply = { risks: [
+      { title: 'Late steel delivery', text: 'Steel for ' + a1 + ' could arrive late', activity_ids: [a1], category: 'resource', probability: 0.4, optimistic: 2, most_likely: 5, pessimistic: 12 },
+      { title: 'Percent as number', text: 'x', activity_ids: [a2], probability: 40, optimistic: 1, most_likely: 2, pessimistic: 3 },
+      { title: 'Backwards range', text: 'x', activity_ids: [a3], probability: 0.2, optimistic: 9, most_likely: 4, pessimistic: 6 },
+      { title: 'Ghost activity', text: 'x', activity_ids: ['ZZ99'], probability: 0.2, optimistic: 1, most_likely: 2, pessimistic: 3 },
+      { title: 'Repeats a rule row', text: 'x', activity_ids: base[0].acts, probability: 0.2, optimistic: 1, most_likely: 2, pessimistic: 3 },
+      { title: 'No figures at all', text: 'Access to ' + a4 + ' is tight', activity_ids: [a4] },
+    ], rewrites: [{ id: base[0].id, title: 'Rephrased ' + base[0].acts.join(' + '), text: base[0].text + ' (rephrased)' }, { id: base[1].id, title: 'Drops the activity', text: 'nothing' }] };
+    let sawSystem = '', calls = 0;
+    const ask = async (system, messages) => { calls++; sawSystem = system; return { toolArgs: { op: 'multiply_duration', value: 2, activity_ids: [a1] }, text: '```json\n' + JSON.stringify(reply) + '\n```' }; };
+    const regBefore = [{ id: 'R-01', title: 'Existing', acts: [a1], prob: 20, postProb: 20, o: 1, ml: 2, p: 3, status: 'accepted', source: 'drag' }], regSnap = JSON.stringify(regBefore);
+    const spy = { saves: 0, saveRecord() { this.saves++; }, deleteRecord() { this.saves++; } };
+    const ma = await AT.answerRisksWithModel('Identify risks', { ...envC, register: regBefore }, ask, 'claude/test');
+    const mm = ma.risks.rows.filter(r => r.origin === 'model');
+    check('risks: model call is grounded (activities, rule rows to avoid, JSON contract) and made once', calls === 1 && /--- ACTIVITIES ---/.test(sawSystem) && /--- RULE-BASED PROPOSALS ---/.test(sawSystem) && /probability is a fraction from 0 to 1/.test(sawSystem) && /cannot edit the register or the schedule/.test(sawSystem) && sawSystem.includes(base[0].id));
+    check('risks: valid model rows are added as proposals tagged "model suggestion"; the rule rows stay', mm.length === 4 && mm[0].title === 'Late steel delivery' && mm[0].kind === 'model suggestion' && mm[0].status === 'proposed' && mm[0].id === 'M-01' && mm[1].id === 'M-02' && ma.risks.rows.filter(r => r.origin === 'rule').length === base.length && ma.risks.deterministic === false && /rules \+ lessons \+ model/.test(ma.meta) && !/no model is connected/.test(ma.text.join('')));
+    check('risks: a valid model figure set is shown as a suggestion; the row keeps the register placeholders; category matched to the register list', mm[0].suggest && mm[0].suggest.source === 'model' && mm[0].suggest.prob === 40 && mm[0].suggest.o === 2 && mm[0].suggest.ml === 5 && mm[0].suggest.p === 12 && mm[0].prob === 25 && mm[0].ml === 3 && mm[0].category === 'Resource' && /suggested 40% · 2\/5\/12 wd \(model, not applied\)/.test(ma.text.join('')));
+    const why = ma.risks.model.refused.map(x => x.what + ':' + x.why).join('|');
+    check('risks: bad numbers are refused — probability 40 (not a fraction), O > ML — and shown with no suggestion', /Percent as number:probability must be a fraction/.test(why) && /Backwards range:impact needs O ≤ ML ≤ P/.test(why) && !ma.risks.rows.some(r => r.title === 'Percent as number' && r.suggest) && !ma.risks.rows.some(r => r.title === 'Backwards range' && r.suggest) && /Refused by the rules \(/.test(ma.text.join('')));
+    check('risks: unknown activities and repeats of a rule row are dropped; a row with no figures (or only refused ones) keeps the placeholders and no suggestion', /Ghost activity:names no activity/.test(why) && /Repeats a rule row:repeats /.test(why) && !ma.risks.rows.some(r => r.title === 'Ghost activity' || r.title === 'Repeats a rule row') && ma.risks.rows.some(r => r.title === 'No figures at all' && !r.suggest && r.prob === 25));
+    check('risks: a rewording is a suggestion beside the original and is refused when it drops an activity id', (() => { const w = ma.risks.rows.find(r => r.id === base[0].id), d = ma.risks.rows.find(r => r.id === base[1].id); return w.wording && w.title === base[0].title && w.text === base[0].text && /rephrased/.test(w.wording.text) && !d.wording && /dropped/.test(why); })());
+    check('risks: the model\'s propose_edits call never reaches the register or the schedule', ma.risks.model.ignoredToolCall === true && JSON.stringify(regBefore) === regSnap && E.solveCPM(p).makespan === mk0 && JSON.stringify(p.activities) === snap && !ma.proposal);
+    check('risks: nothing is written without Accept (register and store untouched)', spy.saves === 0 && JSON.stringify(regBefore) === regSnap);
+    // Accept: the only write path
+    const actIds = new Set(p.activities.map(x => x.id));
+    const acc = AT.acceptRiskRows(regBefore, [mm[0], ma.risks.rows.find(r => r.id === base[0].id)], { actIds });
+    check('risks: Accept appends rows with the register\'s own rules; model rows are sourced "model suggestion", figures stay placeholders, wording stays the original', acc.accepted.length === 2 && acc.register.length === 3 && acc.register[1].source === 'model suggestion' && acc.register[1].prob === 25 && acc.register[1].status === 'accepted' && acc.register[2].title === base[0].title && JSON.stringify(regBefore) === regSnap && acc.register.slice(1).every(r => REG.validateRisk(r, actIds) === ''));
+    const acc2 = AT.acceptRiskRows(regBefore, [mm[0], ma.risks.rows.find(r => r.id === base[0].id)], { actIds, useSuggested: [mm[0].id], useWording: [base[0].id] });
+    check('risks: suggested figures and wording apply only when the planner takes them', acc2.register[1].prob === 40 && acc2.register[1].o === 2 && acc2.register[1].ml === 5 && acc2.register[1].p === 12 && /rephrased/.test(acc2.register[2].description));
+    const bad = AT.acceptRiskRows([], [{ id: 'M-09', kind: 'model suggestion', title: 'x', text: 'x', acts: ['ZZ99'], prob: 20, o: 1, ml: 2, p: 3 }, { id: 'M-10', kind: 'model suggestion', title: 'y', text: 'y', acts: [a1], prob: 20, o: 5, ml: 2, p: 3 }], { actIds });
+    check('risks: Accept re-validates — unknown activity and O > ML are refused, register unchanged', bad.accepted.length === 0 && bad.refused.length === 2 && bad.register.length === 0);
+    // failing / unreadable / absent model: the deterministic rows stand
+    const down = await AT.answerRisksWithModel('Identify risks', envC, async () => { throw new Error('HTTP 500'); }, 'claude/test');
+    check('risks: a failing model leaves the deterministic result and says so', down.risks.rows.length === base.length && down.risks.rows.every(r => r.origin === 'rule') && /Model unavailable \(HTTP 500\)/.test(down.text.join('')) && /deterministic/.test(down.meta));
+    const junk = await AT.answerRisksWithModel('Identify risks', envC, async () => ({ text: 'sure, here are some thoughts' }), 'x');
+    check('risks: an unreadable model reply adds nothing', junk.risks.rows.length === base.length && junk.risks.model.unreadable && /could not be read/.test(junk.text.join('')));
+    check('risks: no ask function → same as the sync answer', JSON.stringify((await AT.answerRisksWithModel('Identify risks', envC, null)).risks.rows) === JSON.stringify(rk.risks.rows) && (await AT.answerRisksWithModel('P80?', envC, ask)).key === 'pdate');
+    const dr = dm.find(a => a.key === 'risks');
+    check('risks: the demo answers from the demo proposals, marked demo, linking the Register', dr && dr.record.demo && /3 risk proposals/.test(dr.record.headline) && dr.ref.to.join('/') === 'risk/register' && /no model is connected/.test(dr.text.join('')));
+    check('risks: the preset label is in the English and Indonesian tables (locale parity)', ['en', 'id'].every(l => /'agent\.preset_risks': "/.test(fs0.readFileSync(new URL('../src/i18n/' + l + '.js', import.meta.url), 'utf8'))));
+    check('risks: a project that does not solve says so instead of listing rows', (() => { const x = AT.answerAnalysis('Identify risks', { ...envC, cpm: { ok: false, error: 'loop' } }); return /does not solve: loop/.test(x.text[0]); })());
+  }
 }
 // 9b. DCMA 14-point to specification (Assurance > Quality): the construction dataset as the fixture
 {
