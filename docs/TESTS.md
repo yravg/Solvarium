@@ -10,7 +10,7 @@ There are three kinds:
 
 ## 1. CI suites
 
-The Node job runs these thirty-four npm scripts in this order, then `npm run build`, then checks that `dist/data` does not exist. A second job (`e2e`) builds the app, serves it on :33033 and runs `test:analysis` (all `scripts/test-analysis-*.mjs`, including the browser part) and the Playwright UI and flow scripts of section 3 in Chromium.
+The Node job runs these thirty-four npm scripts in this order, then `npm run build`, then `test:singlefile-size` on that build (the thirty-fifth, below the table), then checks that `dist/data` does not exist. A second job (`e2e`) builds the app, serves it on :33033 and runs `test:analysis` (all `scripts/test-analysis-*.mjs`, including the browser part) and the Playwright UI and flow scripts of section 3 in Chromium.
 
 | npm script | Script | What it covers |
 |---|---|---|
@@ -48,6 +48,8 @@ The Node job runs these thirty-four npm scripts in this order, then `npm run bui
 | `test:onboarding` | `test-onboarding.mjs` | The onboarding checklist: steps per user, ticked by app events, skip and restart. |
 | `test:synth-fixtures` | `test-synth-fixtures.mjs` | The synthetic client fixtures: they import, solve and round-trip, the same seed gives the same bytes, and no client name appears in them. |
 | `test:remote-store` | `test-remote-store.mjs` | Organisation storage for projects, versions, scenarios, sessions and lessons over real HTTP: a second browser of the same user sees them, another organisation sees nothing. |
+
+`test:singlefile-size` (`test-singlefile-size.mjs`) runs after `npm run build` with `SINGLE_DIST=dist`, so it reuses that build. Without `SINGLE_DIST` it builds into a temp folder first (about 10 seconds). It bundles the single-file page with `build-singlefile.mjs` and checks: the file is at most `BUDGET_BYTES` (1,800,000 bytes, set in the script; the 2 MiB release ceiling is also asserted); the gzip payload inflates to exactly the bytes in `dist/assets` (the entry script and all ten locale chunks, so the page runs the same code as the web build); and the page has exactly the two inline classic scripts that Export ZIP rebuilds the page from. It prints the size, the headroom and where the bytes go. To measure by hand: `npm run build && node scripts/build-singlefile.mjs /tmp/single.html && wc -c /tmp/single.html`.
 
 Run the Node job's suites in one line:
 

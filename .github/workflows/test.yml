@@ -63,6 +63,9 @@ jobs:
       - run: npm run test:synth-fixtures
       - run: npm run test:remote-store
       - run: npm run build
+      # T-62-01: the single-file build stays under its tested size budget (reuses the dist/ just built)
+      - name: single-file size budget
+        run: SINGLE_DIST=dist npm run test:singlefile-size
       - name: dist carries no client data
         run: test ! -e dist/data
 
