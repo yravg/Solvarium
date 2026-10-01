@@ -94,7 +94,7 @@ export default function Playback({ ctx, C, net }) {
           <line x1={x(DD)} y1={TOP} x2={x(DD)} y2={H - BOT} stroke={RED} strokeDasharray="3 3" />
           <line x1={x(t)} y1={TOP - 4} x2={x(t)} y2={H - BOT} stroke={RED} strokeWidth="1.5" data-cursor={t} />
           <text x={Math.min(x(t) + 3, W - 60)} y={H - 5} fontSize="9" fill="#B23A20">{date}</text>
-          <text x={W - 220} y={TOP + 8} fontSize="9">{hasBase ? <tspan fill="#B3A88C">{baseLabel}{' '}</tspan> : null}<tspan fill={INK}>{src && src.key !== 'crash' ? tr('timecost.planned_src', { name: src.label }) : tr('timecost.planned')}</tspan></text>
+          <text x={W - 220} y={TOP + 8} fontSize="9">{hasBase ? <tspan fill="#B3A88C">{baseLabel}{' '}</tspan> : null}<tspan fill={INK}>{src && src.key !== 'crash' ? tr('timecost.planned_src', { name: String(src.label).replace(/^—\s*/, '') }) : tr('timecost.planned')}</tspan></text>
         </svg>
       </div> : null}
     </div>);

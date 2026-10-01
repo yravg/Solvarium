@@ -5,7 +5,7 @@ import fs from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { makeCalendar, solveCPM } from '../src/engine/engine.js';
-import { crashModel, drivingNet } from '../src/analysis/timecost/crash.js';
+import { crashModel, drivingNet, p6DrivingCheck, cutsAtStep } from '../src/analysis/timecost/crash.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -138,6 +138,103 @@ console.log('no cost data');
   const m = crashModel(p, inputs([]), { normalDirect: null, coverage: 'none' });
   const st = m.run(m.start());
   ok(st.log.length === 1 && !!st.stop, 'nothing can be shortened → no steps, and a stop reason (' + st.stop + ')');
+}
+
+console.log('step-0 check against the P6 driving_path_flag set (US-CC01, XER only)');
+{
+  // longest path S → A(4) → C(5) → E = 9 d; B(3) is parallel with 6 d float
+  const p = mk([['S', 0, []], ['A', 4, ['S']], ['C', 5, ['A']], ['B', 3, ['S']], ['E', 0, ['C', 'B']]]);
+  const run = (flags) => crashModel(p, inputs([opt('A', 2, 2), opt('C', 1, 0.5)]), { normalDirect: 100, coverage: 'full', p6Driving: flags });
+  const same = run(['S', 'A', 'C', 'E']), st = same.start();
+  ok(!st.stop && st.p6 && st.p6.ok && st.p6.sm === 4 && same.step(st).log.length === 2, 'recomputed path equals the P6 flags: the run starts');
+  const extra = run(['S', 'A', 'C', 'E', 'B']), se = extra.start();
+  ok(/driving path differs from P6 driving_path_flag/.test(se.stop) && /only P6: B/.test(se.stop) && !/only SchedMate/.test(se.stop) && se.block.kind === 'p6' && se.p6.onlyP6.join() === 'B', 'P6 flags an activity SchedMate does not: the run stops and lists B as only-in-P6');
+  ok(extra.run(se).log.length === 1 && extra.manual(se, 'A', 1).error === se.stop, 'a stopped run takes no automatic step and no manual cut');
+  const miss = run(['S', 'A', 'E']), sm = miss.start();
+  ok(sm.block && sm.block.kind === 'p6' && /only SchedMate: C/.test(sm.stop) && sm.p6.onlySm.join() === 'C', 'SchedMate traces an activity P6 does not flag: listed as only-in-SchedMate');
+  ok(!run(null).start().stop && run(null).start().p6 === null && !run([]).start().stop, 'not an XER (null) or no driving flag in the file (empty): no check');
+  const done = mk([['S', 0, []], ['A', 4, ['S']], ['E', 0, ['A']]]); done.activities.push({ id: 'Z', name: 'Z', dur: 3, status: 'Complete', preds: [], cal: 'D7', req: {} });
+  ok(p6DrivingCheck(done, solveCPM(done), ['S', 'A', 'E', 'Z']).ok, 'a completed activity flagged only by P6 is not on any live path and is ignored');
+  // a mid-project end milestone does not raise a false alarm: the check traces to the project finish, the set P6 flags
+  const mid = mk([['S', 0, []], ['A', 4, ['S']], ['M', 0, ['A']], ['B', 6, ['M']], ['E', 0, ['B']]]);
+  const mm = crashModel(mid, { ...inputs([opt('A', 2, 1)]), indirectEndMilestone: 'M' }, { normalDirect: 0, coverage: 'full', p6Driving: ['S', 'A', 'M', 'B', 'E'] }).start();
+  ok(!mm.stop && mm.p6.ok, 'end milestone M before the project finish: compared on the path to the project finish, the same set P6 flags');
+  ok(crashModel(p, inputs([opt('A', 2, 2)]), { normalDirect: 100, coverage: 'full', p6Driving: ['S', 'A', 'E'] }).start().stop.startsWith('driving path differs') && crashModel(p, { ...inputs([]), indirectEndMilestone: null }, { normalDirect: 0, coverage: 'full', p6Driving: ['S', 'A', 'E'] }).start().block.kind === 'setup', 'the setup refusal outranks the P6 stop (nothing else to fix until setup is entered)');
+}
+
+console.log('deadline-met point (US-CC01): FNLT on the end milestone, else the contract date');
+{
+  const base = () => mk([['S', 0, []], ['A', 4, ['S']], ['C', 5, ['A']], ['E', 0, ['C']]]);
+  const withFnlt = (day) => { const p = base(); p.activities.find(a => a.id === 'E').cstr = { type: 'FNLT', day }; return p; };
+  const I = inputs([opt('A', 2, 2), opt('C', 1, 0.5)]);
+  // finishes: 9 (normal), 8, 7, 6
+  const m = crashModel(withFnlt(7), I, { normalDirect: 100, coverage: 'full', deadlineEnd: 8 }), s0 = m.start();
+  ok(!s0.stop, 'a finish-no-later-than on the end milestone is the deadline, not a hard stop on the driving path');
+  const st = m.run(s0), L = st.log;
+  ok(m.deadline.source === 'FNLT' && m.deadline.end === 7 && m.deadlineStep(L) === 2 && L.map(r => !!r.deadlineMet).join() === 'false,false,true,false', 'deadlineStep = first step finishing by the FNLT day (step 2, 7 d); only that row is tagged, FNLT wins over the contract date');
+  const lc = m.leastCost(L);
+  ok(lc && lc.step === 1 && lc.step !== m.deadlineStep(L), 'the deadline point is separate from the least-cost point (step 1)');
+  const c = crashModel(base(), I, { normalDirect: 100, coverage: 'full', deadlineEnd: 8 }), cl = c.run(c.start()).log;
+  ok(c.deadline.source === 'contract' && c.deadlineStep(cl) === 1 && cl[1].deadlineMet && !cl[2].deadlineMet, 'no FNLT: the contract date (exclusive day 8) is the deadline, met at step 1');
+  const none = crashModel(base(), I, { normalDirect: 100, coverage: 'full' });
+  ok(none.deadline === null && none.deadlineStep(none.run(none.start()).log) === null, 'no FNLT and no contract date: no deadline, no marker');
+  const late = crashModel(withFnlt(2), I, { normalDirect: 100, coverage: 'full' });
+  ok(late.deadlineStep(late.run(late.start()).log) === null, 'a deadline the full crash cannot reach is never marked');
+  const early = crashModel(withFnlt(20), I, { normalDirect: 100, coverage: 'full' });
+  ok(early.deadlineStep(early.run(early.start()).log) === 0 && early.start().log[0].deadlineMet, 'already met at normal duration: step 0 carries the tag');
+}
+
+console.log('explicit include beats ALAP / mandatory exclusion; candidate grid columns');
+{
+  const mkp = (x) => { const p = mk([['S', 0, []], ['A', 4, ['S']], ['C', 5, ['A']], ['E', 0, ['C']]]); Object.assign(p.activities.find(a => a.id === 'A'), x); return p; };
+  const I = inputs([opt('A', 2, 2), opt('C', 1, 0.5)]);
+  const alap = crashModel(mkp({ cstr: { type: 'ALAP' } }), I, { normalDirect: 100, coverage: 'full' });
+  ok(alap.candidates(alap.start()).find(c => c.id === 'A').eligible === false && alap.manual(alap.start(), 'A', 1).error, 'ALAP: left out, a manual cut is refused');
+  const back = crashModel(mkp({ cstr: { type: 'ALAP' } }), { ...I, include: ['A'] }, { normalDirect: 100, coverage: 'full' });
+  ok(back.candidates(back.start()).find(c => c.id === 'A').eligible && back.candidates(back.start()).find(c => c.id === 'A').added && !back.manual(back.start(), 'A', 1).error, 'ALAP added back: eligible, crashable (include is checked before the pinned rule)');
+  const mso = crashModel(mkp({ cstr: { type: 'MSO', day: 0 } }), I, { normalDirect: 100, coverage: 'full' });
+  ok(/hard constraint/.test(mso.start().stop), 'an MSO on the driving path stops the curve');
+  const msoBack = crashModel(mkp({ cstr: { type: 'MSO', day: 0 } }), { ...I, include: ['A'] }, { normalDirect: 100, coverage: 'full' });
+  ok(!msoBack.start().stop && msoBack.step(msoBack.start()).log.length === 2, 'the same MSO added back by the user: no stop, the curve runs');
+  const ex = crashModel(mkp({}), { ...I, exclude: ['A'], include: ['A'] }, { normalDirect: 100, coverage: 'full' });
+  ok(ex.candidates(ex.start()).find(c => c.id === 'A').eligible, 'include wins over exclude as well');
+  const priced = crashModel(mkp({}), I, { normalDirect: 100, coverage: 'full', per: { A: { total: 20 }, C: { total: null } } });
+  const ca = priced.candidates(priced.start()).find(c => c.id === 'A'), cc = priced.candidates(priced.start()).find(c => c.id === 'C');
+  ok(ca.crashDur === 2 && near(ca.normalCost, 20) && near(ca.crashCost, 24) && cc.normalCost === null && cc.crashCost === null && cc.crashDur === 4, 'candidate row: crash duration, normal direct cost, crash direct cost (normal + days × slope); unpriced stays null, never 0');
+}
+
+console.log('step log columns and output contract');
+{
+  const p = mk([['S', 0, []], ['B', 5, ['S']], ['C', 3, ['S']], ['E', 0, ['B', 'C']]]);
+  const M = await import('../src/analysis/timecost/model.js');
+  const m = crashModel(p, inputs([opt('B', 2, 1), opt('C', 1, 1)]), { normalDirect: 50, coverage: 'full' });
+  const s1 = m.manual(m.start(), 'B', 1), s2 = m.manual(s1, 'C', 1);
+  ok(s1.log[1].gained === 1 && s1.log[1].direct === 51 && near(s1.log[1].indirect, 4) && s1.log[1].wd === 4, 'a driving cut: gained 1 wd, direct 51, indirect 4 (1 per calendar day)');
+  ok(s2.log[2].gained === 0 && s2.log[2].noTime && /^0 days bought/.test(s2.log[2].why), 'a cut on a floating activity: gained 0, flagged "0 days bought"');
+  const rows = M.logRows(s2.log, 3, r => 'd' + r.wd, ['#']);
+  ok(rows[1].length === 14 && rows[1][10] === 1 && rows[1][11] === 51 && rows[1][12] === 4 && rows[2][10] === 0, 'CSV rows carry gained, direct and indirect after the original columns');
+  const K = M.crashContract(s2);
+  ok(K.length === 3 && Object.keys(K[1]).join() === 'step,wd,end,calDays,direct,indirect,total,acts,lengthen', 'output contract rows: step, wd, end, calDays, direct, indirect, total, acts, lengthen');
+  ok(K[0].step === 0 && K[0].acts.length === 0 && K[1].acts.join() === 'B' && K[1].direct === 51 && K[1].indirect === 4 && K[1].total === 55 && K[1].calDays === 4 && K[1].wd === 4, 'contract values: Normal is step 0; step 1 crashed B, 51 + 4 = 55 over 4 calendar days');
+  const un = M.crashContract(crashModel(p, inputs([opt('B', 2, 1)]), { normalDirect: null, coverage: 'none' }).start());
+  ok(un[0].direct === null && un[0].total === null && un[0].indirect != null, 'unpriced: direct and total are null, never 0');
+  K[1].acts.push('X'); ok(!s2.log[1].acts.includes('X'), 'the contract is a copy, the state is untouched');
+}
+
+console.log('scenario comparison columns (US-CC03)');
+{
+  const M = await import('../src/analysis/timecost/model.js');
+  const p = mk([['S', 0, []], ['A', 4, ['S']], ['C', 5, ['A']], ['E', 0, ['C']]]);
+  const m = crashModel(p, inputs([opt('A', 2, 2), opt('C', 1, 0.5)]), { normalDirect: 100, coverage: 'full' });
+  const full = m.run(m.start()), lc = m.leastCost(full.log), saved = m.step(m.start());
+  const cols = M.scenarioColumns({ log: full.log, lc, saved: [{ id: 's1', name: 'Night shift', state: saved }], money: { ldRate: 10, ldCap: null }, ldWd: 7 });
+  ok(cols.map(c => c.key).join() === 'normal,least,full,sc:s1', 'Normal, Least-cost, Fully crashed, then each saved scenario');
+  ok(cols[0].wd === 9 && cols[0].nCut === 0 && near(cols[0].total, 109) && cols[0].ld === 20, 'Normal: 9 wd, total 109, LD 2 d past a day-7 LD date at 10/day = 20, nothing cut');
+  ok(cols[1].step === 1 && cols[1].nCut === 1 && cols[1].wd === 8 && cols[1].ld === 10, 'Least cost: step 1, 1 activity cut, 8 wd, LD 10');
+  ok(cols[2].wd === 6 && cols[2].nCut === 2 && cols[2].ld === 0 && cols[2].direct === 104.5 && cols[2].indirect === 6, 'Fully crashed: 6 wd, 2 activities cut (A, C), no LD, direct 104.5 + indirect 6');
+  ok(cols[3].saved && cols[3].label === 'Night shift' && cols[3].nCut === 1 && cols[3].wd === 8, 'a saved scenario column: its own name, wd and number of activities cut');
+  ok(M.scenarioColumns({ log: full.log, lc: null, money: {}, ldWd: null }).every(c => c.ld === null) && M.scenarioColumns({ log: full.log, lc: null, money: {} }).length === 2, 'no LD rate or date: LD blank (null, not 0); no least-cost point: two columns');
+  ok(JSON.stringify(cutsAtStep(full.log, 1)) === '{"C":1}' && JSON.stringify(cutsAtStep(full.log)) === '{"C":1,"A":2}', 'cutsAtStep (shared with the acceleration start) gives the cuts after n steps');
 }
 
 console.log('AIRL engine untouched');

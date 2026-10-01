@@ -20,7 +20,7 @@ const zoneOf = (db, accountId) => { const r = db.prepare('SELECT time_zone FROM 
 const state = (db, accountId) => ({
   projects: db.prepare('SELECT id, schedmate_id, short_name, source_db, name, archived_at, read_only FROM projects WHERE account_id = ? ORDER BY id').all(accountId)
     .map(r => ({ id: Number(r.id), name: r.name, archived_at: r.archived_at, readOnly: !!r.read_only, schedmate_id: r.schedmate_id, identity: { short: r.short_name, db: r.source_db } })),
-  archives: db.prepare("SELECT at FROM archive_events WHERE account_id = ? AND action = 'archive'").all(accountId).map(r => r.at),
+  archives: db.prepare("SELECT at, project_id FROM archive_events WHERE account_id = ? AND action = 'archive' ORDER BY id").all(accountId).map(r => ({ at: r.at, id: Number(r.project_id) })),
 });
 // Every decision row carries the plan it was made under (plan_tier) and, for a refusal, its code.
 const audit = (db, accountId, user, action, subject, d, at, tier = planOf(db, accountId).tier) =>
