@@ -16,7 +16,8 @@
 // duration and LOE flags map onto the engine's optional activity fields
 // (a.cstr, a.status, a.actStart, a.actFinish, a.remain, a.kind); P6's own
 // dates and the raw values stay in `meta` for comparison.
-import { makeCalendar, toXER } from '../engine/engine.js';
+import { makeCalendar, toXER, wdBetween } from '../engine/engine.js';
+import { projectSelection, readSchedOptions, xerVersionInfo, XER_MIN, XER_MAX } from './schedOptions.js';
 
 // ------------------------------------------------------------ encoding
 export function decodeXERBytes(bytes, encoding) {
@@ -133,6 +134,9 @@ const STATUS_ENGINE = { TK_NotStart: 'NotStart', TK_Active: 'Active', TK_Complet
 // exclusive finish index: a finish stamped after midnight occupies that day -> next day boundary
 const finishIndex = (d, day0) => { if (!d || !day0) return null; const i = dayIndex(d, day0); return d.getUTCHours() + d.getUTCMinutes() > 0 ? i + 1 : i; };
 
+// first non-empty value among alternative column names (older / other writers name some fields differently)
+const pick = (row, ...names) => { for (const n of names) if (row[n] != null && row[n] !== '') return row[n]; return ''; };
+
 // ------------------------------------------------------------ importer
 export function xerToProject(textOrParsed, opts = {}) {
   const px = typeof textOrParsed === 'string' ? parseXER(textOrParsed) : textOrParsed;
@@ -145,17 +149,22 @@ export function xerToProject(textOrParsed, opts = {}) {
   const taskRows = T('TASK');
   const taskCountBy = {}; for (const t of taskRows) taskCountBy[t.proj_id] = (taskCountBy[t.proj_id] || 0) + 1;
   const projects = projRows.map(p => ({ id: p.proj_id, shortName: p.proj_short_name, exportFlag: p.export_flag, tasks: taskCountBy[p.proj_id] || 0, planStart: isoDT(parseP6Date(p.plan_start_date)), dataDate: isoDT(parseP6Date(p.last_recalc_date)) }));
-  let proj = null;
-  if (opts.projId != null) proj = projRows.find(p => String(p.proj_id) === String(opts.projId)) || null;
-  if (!proj) {
-    const cands = projRows.filter(p => (taskCountBy[p.proj_id] || 0) > 0);
-    const exp = cands.filter(p => p.export_flag === 'Y');
-    const pool = exp.length ? exp : (cands.length ? cands : projRows);
-    proj = pool.slice().sort((a, b) => (taskCountBy[b.proj_id] || 0) - (taskCountBy[a.proj_id] || 0))[0] || null;
-  }
+  // Subject = PROJECT.export_flag 'Y' with tasks (largest when several). Every other project is an external-link stub (or a
+  // baseline copy): its tasks are never counted or scored; links to them are carried on project.extLinks (below).
+  const sel = projectSelection(px, opts.projId);
+  const proj = sel.proj;
   if (!proj) throw new Error('XER has no PROJECT row');
   const PID = proj.proj_id;
-  if (projRows.length > 1) warn('file holds ' + projRows.length + ' projects; imported "' + proj.proj_short_name + '" (' + (taskCountBy[PID] || 0) + ' tasks)');
+  const otherSubjects = sel.subjects.filter(p => p.proj_id !== PID);
+  if (projRows.length > 1) {
+    warn('file holds ' + projRows.length + ' projects; imported "' + proj.proj_short_name + '" (' + (taskCountBy[PID] || 0) + ' tasks)'
+      + (sel.stubs.length ? '; ' + sel.stubs.length + ' other project(s) are external-link stubs or baselines, kept for external relationships and not scored' : ''));
+  }
+  if (otherSubjects.length && opts.projId == null) warn(otherSubjects.length + ' other project(s) are also flagged for export (export_flag Y) and were not imported: ' + otherSubjects.map(p => '"' + (p.proj_short_name || p.proj_id) + '" (' + (taskCountBy[p.proj_id] || 0) + ' tasks)').join(', ') + '; pick one in the import preview to open it instead');
+  // P6 version from ERMHDR: warn outside the supported schema range
+  const hdr = xerVersionInfo(px.header);
+  if (hdr.supported === false) warn('XER written by P6 v' + hdr.version + ', outside the supported v' + XER_MIN + '–v' + XER_MAX + ' range; missing tables or fields are tolerated but check the result against P6');
+  else if (hdr.supported == null && !hdr.textual && px.header.raw) warn('XER header carries no readable P6 version; assuming a v' + XER_MIN + '–v' + XER_MAX + ' layout');
   const myTasks = taskRows.filter(t => t.proj_id === PID);
   if (!myTasks.length) warn('project "' + proj.proj_short_name + '" has no TASK rows');
 
@@ -199,6 +208,8 @@ export function xerToProject(textOrParsed, opts = {}) {
   if (!defaultCalP6) { calInfo['0'] = { id: 'C0', p6Id: '0', name: 'Default 5×8', hoursPerDay: 8, week: [1, 1, 1, 1, 1, 0, 0], exceptionsCount: 0, exceptions: [], hasDays: false }; defaultCalP6 = '0'; }
   const calId = (p6) => (calInfo[p6] ? calInfo[p6].id : calInfo[defaultCalP6].id);
   const hpdOf = (p6) => (calInfo[p6] ? calInfo[p6].hoursPerDay : calInfo[defaultCalP6].hoursPerDay);
+  const noData = Object.values(calInfo).filter(c => usedCal.has(c.p6Id) && !c.hasDays && !/^Missing calendar/.test(c.name));
+  if (noData.length) warn(noData.length + ' calendar(s) have no readable working-time data (clndr_data empty or in an unknown layout): ' + noData.slice(0, 3).map(c => c.name).join(', ') + (noData.length > 3 ? ', …' : '') + '; assumed a Mon–Fri week at ' + noData[0].hoursPerDay + ' h/day');
   const excTotal = Object.values(calInfo).filter(c => usedCal.has(c.p6Id)).reduce((s, c) => s + c.exceptionsCount, 0);
   if (excTotal) warn(excTotal + ' calendar exception days (holidays / working exceptions) applied to the engine calendars (also listed in meta.calendars)');
 
@@ -238,6 +249,24 @@ export function xerToProject(textOrParsed, opts = {}) {
     resources.push({ id: rid, name: r.rsrc_name || rid, cap: Math.max(1, Math.round(cap)), rate: Math.round((rateCost[r.rsrc_id] || 0) * hpd), color: PALETTE[i % PALETTE.length], p6Id: r.rsrc_id, type: r.rsrc_type || '' });
   });
 
+  // ---- baseline: another project of the file that is this project's baseline (PROJECT.sum_base_proj_id, else a copy whose
+  // orig_proj_id names it). Its task dates, matched by task_code, become a.blStart / a.blFinish (day grid, finish exclusive).
+  // Without a baseline project the planned (target) dates stay on a.tgtStart / a.tgtFinish; opts.targetIsBaseline (MS Project
+  // XML: its baseline 0 is carried as planned dates) promotes them to the baseline.
+  let baseProj = null, baseAmbiguous = false;
+  {
+    const others = projRows.filter(p => p.proj_id !== PID && (taskCountBy[p.proj_id] || 0) > 0);
+    baseProj = others.find(p => proj.sum_base_proj_id && String(p.proj_id) === String(proj.sum_base_proj_id)) || null;
+    if (!baseProj) { const cs = others.filter(p => p.orig_proj_id && String(p.orig_proj_id) === String(PID)); baseProj = cs[0] || null; baseAmbiguous = cs.length > 1; }
+  }
+  const codeOfRow = (t) => (t.task_code || ('T' + t.task_id)).trim() || ('T' + t.task_id);
+  const blByCode = {};
+  if (baseProj) for (const t of taskRows) if (t.proj_id === baseProj.proj_id) blByCode[codeOfRow(t)] = t;
+  const blDate = (r, fin) => (fin ? parseP6Date(r.act_end_date) || parseP6Date(r.reend_date) || parseP6Date(r.early_end_date) || parseP6Date(r.target_end_date)
+    : parseP6Date(r.act_start_date) || parseP6Date(r.restart_date) || parseP6Date(r.early_start_date) || parseP6Date(r.target_start_date));
+  const baseInfo = { source: 'none', projId: baseProj ? baseProj.proj_id : null, shortName: baseProj ? baseProj.proj_short_name || '' : '', dataDate: baseProj ? isoDT(parseP6Date(baseProj.last_recalc_date)) : null, matched: 0, unmatched: 0, clamped: 0, targets: 0, ambiguous: baseAmbiguous };
+  let blLatest = null, tgtLatest = null;
+
   // ---- activities
   const ids = new Set(); const idOf = {}; const activities = []; const actuals = {}; const constraints = []; const p6Dates = {}; const byStatus = {}; const byType = {};
   const dupCodes = [], unknownCstr = [];
@@ -275,8 +304,32 @@ export function xerToProject(textOrParsed, opts = {}) {
       const finishKind = et === 'FO' || et === 'FNET' || et === 'FNLT' || et === 'MFO';
       return { type: et, day: d ? Math.max(0, finishKind && !isMile ? finishIndex(d, day0) : dayIndex(d, day0)) : 0, p6: type };
     };
-    if (t.cstr_type) { constraints.push({ id, type: t.cstr_type, label: CSTR[t.cstr_type] || t.cstr_type, date: isoDT(parseP6Date(t.cstr_date)) }); const c = cstrOf(t.cstr_type, t.cstr_date); if (c) act.cstr = c; else unknownCstr.push(t.cstr_type); }
-    if (t.cstr_type2) { constraints.push({ id, type: t.cstr_type2, label: CSTR[t.cstr_type2] || t.cstr_type2, date: isoDT(parseP6Date(t.cstr_date2)), secondary: true }); const c = cstrOf(t.cstr_type2, t.cstr_date2); if (c) act.cstr2 = c; else unknownCstr.push(t.cstr_type2); }
+    // constraint fields: P6 writes cstr_type / cstr_date (primary) and cstr_type2 / cstr_date2 (secondary, P6 8+). Other writers
+    // use constraint_type / constraint_date or a numbered primary (cstr_type1); absent columns simply mean no constraint.
+    const cT1 = pick(t, 'cstr_type', 'cstr_type1', 'constraint_type'), cD1 = pick(t, 'cstr_date', 'cstr_date1', 'constraint_date'), cT2 = pick(t, 'cstr_type2'), cD2 = pick(t, 'cstr_date2');
+    if (cT1) { constraints.push({ id, type: cT1, label: CSTR[cT1] || cT1, date: isoDT(parseP6Date(cD1)) }); const c = cstrOf(cT1, cD1); if (c) act.cstr = c; else unknownCstr.push(cT1); }
+    if (cT2) { constraints.push({ id, type: cT2, label: CSTR[cT2] || cT2, date: isoDT(parseP6Date(cD2)), secondary: true }); const c = cstrOf(cT2, cD2); if (c) act.cstr2 = c; else unknownCstr.push(cT2); }
+    // planned (target) dates: carried as additive day-grid fields; a real baseline project overrides them below
+    const tS = parseP6Date(t.target_start_date), tF = parseP6Date(t.target_end_date);
+    if (tS) act.tgtStart = Math.max(0, dayIndex(tS, day0));
+    if (tF) act.tgtFinish = isMile ? (act.tgtStart != null ? act.tgtStart : Math.max(0, dayIndex(tF, day0))) : Math.max(act.tgtStart || 0, finishIndex(tF, day0));
+    if (tS || tF) baseInfo.targets++;
+    if (tF && (!tgtLatest || tF > tgtLatest)) tgtLatest = tF;
+    if (baseProj) {
+      const br = blByCode[codeOfRow(t)];
+      if (!br) baseInfo.unmatched++;
+      else {
+        const bs = blDate(br, false), bf = blDate(br, true);
+        if (bs || bf) {
+          baseInfo.matched++;
+          if (bs) { const i = dayIndex(bs, day0); if (i < 0) baseInfo.clamped++; act.blStart = Math.max(0, i); }
+          if (bf) { const i = isMile ? dayIndex(bf, day0) : finishIndex(bf, day0); if (i < 0) baseInfo.clamped++; act.blFinish = isMile ? (act.blStart != null ? act.blStart : Math.max(0, i)) : Math.max(act.blStart || 0, i); if (!blLatest || bf > blLatest) blLatest = bf; }
+        }
+      }
+    } else if (opts.targetIsBaseline) {
+      if (act.tgtStart != null) act.blStart = act.tgtStart;
+      if (act.tgtFinish != null) act.blFinish = act.tgtFinish;
+    }
     const ES = parseP6Date(t.early_start_date), EF = parseP6Date(t.early_end_date), LS = parseP6Date(t.late_start_date), LF = parseP6Date(t.late_end_date);
     p6Dates[id] = { ES: isoDT(ES), EF: isoDT(EF), LS: isoDT(LS), LF: isoDT(LF), ESd: dayIndex(ES, day0), EFd: dayIndex(EF, day0), LSd: dayIndex(LS, day0), LFd: dayIndex(LF, day0), TF_days: t.total_float_hr_cnt === '' || t.total_float_hr_cnt == null ? null : Math.round(num(t.total_float_hr_cnt) / hpd), driving: t.driving_path_flag === 'Y' };
   }
@@ -298,13 +351,36 @@ export function xerToProject(textOrParsed, opts = {}) {
   }
 
   // ---- relationships
-  let unresolved = 0, external = 0, links = 0, leads = 0, duplicates = 0;
+  let unresolved = 0, external = 0, externalOut = 0, links = 0, leads = 0, duplicates = 0;
   const seenLink = new Set();
+  // Relationships whose other end sits in another project of the file (an external-link stub): not part of the network, but
+  // carried on project.extLinks (+ the stub rows on project.extStubs) so an export writes them back.
+  const extLinks = [], extStubs = { projects: {}, tasks: {}, wbs: {} };
+  const taskById = {}; for (const t of taskRows) taskById[t.task_id] = t;
+  const projById = {}; for (const p of projRows) projById[p.proj_id] = p;
+  const wbsAll = {}; for (const w of T('PROJWBS')) wbsAll[w.wbs_id] = w;
+  const keepStub = (p, dir) => {
+    const mineId = dir === 'in' ? p.task_id : p.pred_task_id, extTaskId = dir === 'in' ? p.pred_task_id : p.task_id;
+    const extTask = taskById[extTaskId] || null;
+    const extProjId = (dir === 'in' ? p.pred_proj_id : p.proj_id) || (extTask && extTask.proj_id) || '';
+    if (!extProjId || extProjId === PID) return false;
+    const lagCal = lagCalRule === 'rcal_Predecessor' ? (dir === 'in' ? extTask?.clndr_id : myTasks.find(t => t.task_id === mineId)?.clndr_id) : lagCalRule === 'rcal_24hr' ? null : lagCalRule === 'rcal_Project' ? proj.clndr_id : (dir === 'in' ? myTasks.find(t => t.task_id === mineId)?.clndr_id : extTask?.clndr_id);
+    const hpd = lagCal === null ? 24 : hpdOf(lagCal);
+    extLinks.push({ act: idOf[mineId], dir, type: (p.pred_type || 'PR_FS').replace(/^PR_/, ''), lagHr: num(p.lag_hr_cnt, 0), lag: Math.round(num(p.lag_hr_cnt, 0) / hpd), extTask: extTaskId, extCode: extTask ? extTask.task_code || '' : '', extName: extTask ? extTask.task_name || '' : '', extProj: extProjId, extProjName: (projById[extProjId] && projById[extProjId].proj_short_name) || '', row: { ...p } });
+    if (projById[extProjId]) extStubs.projects[extProjId] = { ...projById[extProjId] };
+    if (extTask) {
+      extStubs.tasks[extTaskId] = { ...extTask };
+      for (let w = wbsAll[extTask.wbs_id], k = 0; w && k < 64; w = wbsAll[w.parent_wbs_id], k++) extStubs.wbs[w.wbs_id] = { ...w };
+    }
+    return true;
+  };
   for (const p of T('TASKPRED')) {
-    if (!taskIdSet.has(p.task_id)) continue;
+    const succMine = taskIdSet.has(p.task_id), predMine = taskIdSet.has(p.pred_task_id);
+    if (predMine && !succMine && keepStub(p, 'out')) { externalOut++; continue; }
+    if (!succMine) continue;
     const succ = actById[idOf[p.task_id]];
     const predId = idOf[p.pred_task_id];
-    if (!predId) { if (p.pred_proj_id && p.pred_proj_id !== PID) external++; else unresolved++; continue; }
+    if (!predId) { if (p.pred_proj_id && p.pred_proj_id !== PID) { external++; keepStub(p, 'in'); } else unresolved++; continue; }
     const type = (p.pred_type || 'PR_FS').replace(/^PR_/, '');
     const st = myTasks.find(t => t.task_id === p.task_id), pt = myTasks.find(t => t.task_id === p.pred_task_id);
     const lagCal = lagCalRule === 'rcal_Predecessor' ? pt?.clndr_id : lagCalRule === 'rcal_24hr' ? null : lagCalRule === 'rcal_Project' ? proj.clndr_id : st?.clndr_id;
@@ -319,17 +395,33 @@ export function xerToProject(textOrParsed, opts = {}) {
     links++;
   }
   if (unresolved) warn(unresolved + ' TASKPRED rows reference unknown tasks (dropped)');
-  if (external) warn(external + ' inter-project relationships dropped (predecessor outside this project)');
+  if (external || externalOut) warn((external + externalOut) + ' inter-project relationships (' + external + ' in, ' + externalOut + ' out) are outside this project: not in the network and not scored, kept as external links (project.extLinks) and written back on export');
   if (leads) warn(leads + ' negative lags (leads) kept as-is');
   if (constraints.length) warn(constraints.length + ' date constraints applied (a.cstr): ' + Object.entries(constraints.reduce((m, c) => (m[c.type] = (m[c.type] || 0) + 1, m), {})).map(([k, v]) => k + '×' + v).join(', ') + (unknownCstr.length ? '; ' + unknownCstr.length + ' unknown/undated constraint(s) skipped' : ''));
   const progressed = Object.keys(actuals).length;
   if (progressed) warn(progressed + ' progressed activities: status / actual start / finish / remaining applied (a.status …); data date = day ' + dataDateIdx);
   if (byType.TT_LOE || byType.TT_WBS) warn(((byType.TT_LOE || 0) + (byType.TT_WBS || 0)) + ' level-of-effort / WBS-summary activities imported as kind:LOE (span their links, never drive)');
 
+  if (baseProj) baseInfo.source = baseInfo.matched ? 'baseline' : 'none';
+  else if (opts.targetIsBaseline && baseInfo.targets) { baseInfo.source = 'target'; baseInfo.matched = baseInfo.targets; }
+  if (baseProj && baseInfo.matched) warn('baseline "' + (baseProj.proj_short_name || baseProj.proj_id) + '" read from the file: start / finish carried for ' + baseInfo.matched + ' of ' + activities.length + ' activities' + (baseAmbiguous ? ' (several baseline copies found, took the first)' : '') + (baseInfo.clamped ? '; ' + baseInfo.clamped + ' date(s) before day 0 clamped to day 0' : ''));
+  else if (baseProj) warn('baseline project "' + (baseProj.proj_short_name || baseProj.proj_id) + '" found but none of its tasks match by task_code; no baseline carried');
+
+  // ---- contract finish for CPLI (never the EoT register; analysis reads that elsewhere). Order: PROJECT.plan_end_date (P6
+  // "Must Finish By"), else the latest baseline finish (baseline project, else the planned/target finish), else none.
+  // A finish date means the end of that day, so the exclusive day index is the date's index + 1.
+  let dlDate = parseP6Date(proj.plan_end_date), deadlineSource = dlDate ? 'plan_end' : 'none', deadlineBasis = dlDate ? 'plan_end_date' : null;
+  if (!dlDate) {
+    const b = blLatest || tgtLatest;
+    if (b) { dlDate = b; deadlineSource = 'baseline'; deadlineBasis = blLatest ? 'baseline project' : 'target (planned) dates'; }
+  }
+  let dlIdx = dlDate ? dayIndex(dlDate, day0) + 1 : null;
+  if (dlIdx != null && dlIdx < 1) { warn('contract finish ' + isoDate(dlDate) + ' is before day 0; ignored for CPLI'); dlIdx = null; dlDate = null; deadlineSource = 'none'; deadlineBasis = null; }
+
   // ---- horizon & calendars
   const sumDur = activities.reduce((s, a) => s + a.dur, 0);
   const maxP6 = Math.max(0, ...Object.values(p6Dates).map(d => d.LFd || d.EFd || 0));
-  const horizon = Math.min(Math.max(60, Math.ceil(Math.max(sumDur * 1.5, maxP6 * 1.5)) + 30), 400000);
+  const horizon = Math.min(Math.max(60, Math.ceil(Math.max(sumDur * 1.5, maxP6 * 1.5)) + 30, (dlIdx || 0) + 30), 400000);
   const calendars = {};
   for (const c of Object.values(calInfo)) {
     const nonWorkDays = [], workDays = [];
@@ -341,20 +433,40 @@ export function xerToProject(textOrParsed, opts = {}) {
     calendars[c.id] = Object.assign(makeCalendar(c.id, c.name, c.week.slice(), day0Weekday, horizon, { nonWorkDays, workDays }), { hoursPerDay: c.hoursPerDay, p6Id: c.p6Id });
   }
 
+  const defCalObj = calendars[calInfo[defaultCalP6].id];
+  const deadlineWd = dlIdx != null && defCalObj ? wdBetween(defCalObj, 0, dlIdx) : 0;
+  if (!(deadlineWd > 0)) { deadlineSource = 'none'; deadlineBasis = null; dlDate = null; }
+  const deadlineInfo = { source: deadlineSource, basis: deadlineBasis, date: dlDate ? isoDate(dlDate) : null, wd: deadlineWd > 0 ? deadlineWd : null };
+  const so = readSchedOptions(schedOpt && Object.keys(schedOpt).length ? { tables: { ...px.tables, SCHEDOPTIONS: { fields: Object.keys(schedOpt), rows: [{ ...schedOpt, proj_id: PID }] } } } : px, proj);
+  // every SCHEDOPTIONS flag as booleans / codes (forensics diffs read retainedLogic + progressOverride; progress is the P6 mode name)
+  const schedOptions = {
+    present: !!(schedOpt && Object.keys(schedOpt).length),
+    retainedLogic: schedOpt.sched_retained_logic !== 'N', progressOverride: schedOpt.sched_progress_override === 'Y',
+    progress: so.opts.progress, lagCalendar: so.opts.lagCal, lagCalendarApplied: lagCalRule, floatType: so.opts.floatType,
+    criticalType: so.opts.criticalType, criticalHours: so.opts.criticalHours, openCritical: so.opts.openCritical, externalLinks: so.opts.outer,
+    useProjectEnd: so.opts.useProjectEnd, multiPath: so.opts.multiPath, lagEarlyStart: so.opts.lagEarlyStart, useExpectEnd: so.opts.useExpectEnd,
+  };
   const project = {
     key: 'custom', name: proj.proj_short_name || 'XER import', unit: 'd', horizon, defaultCal: calInfo[defaultCalP6].id, calendars, resources,
     dataDate: dataDateIdx,
     activities: activities.map(a => { const { p6, ...rest } = a; return rest; }),
-    dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: currencyOf(px) || 'USD',
+    dayCost: 0, deadlineWd: deadlineInfo.wd, deadlineSource: deadlineInfo.source, penaltyPerDay: 0, currency: currencyOf(px) || 'USD',
+    schedOptions,
+    ...(baseInfo.source !== 'none' ? { baselineSource: baseInfo.source } : {}),
+    ...(extLinks.length ? { extLinks, extStubs } : {}),
     note: 'Imported from XER "' + (proj.proj_short_name || '') + '" — ' + activities.length + ' activities, ' + links + ' relationships, data date ' + (isoDT(dataDate) || 'n/a') + '.',
     refOptimal: null, refCPM: null,
   };
   const meta = {
     projShortName: proj.proj_short_name || '', projId: PID, dataDate: isoDT(dataDate), dataDateIdx, planStart: isoDT(planStart), day0: isoDate(day0), day0Weekday, lagCalendarRule: lagCalRule,
-    schedOptions: { retainedLogic: schedOpt.sched_retained_logic !== 'N', progressOverride: schedOpt.sched_progress_override === 'Y', lagEarlyStart: schedOpt.sched_lag_early_start_flag, useExpectEnd: schedOpt.sched_use_expect_end_flag },
-    projects, xerVersion: px.header.version,
+    schedOptions,
+    deadline: deadlineInfo, deadlineSource: deadlineInfo.source, baseline: baseInfo,
+    projects, xerVersion: px.header.version, xerHeader: hdr,
+    otherSubjects: otherSubjects.map(p => ({ id: p.proj_id, shortName: p.proj_short_name || '', tasks: taskCountBy[p.proj_id] || 0 })),
+    stubProjects: sel.stubs.map(p => ({ id: p.proj_id, shortName: p.proj_short_name || '', tasks: taskCountBy[p.proj_id] || 0, baseline: !!baseProj && p.proj_id === baseProj.proj_id })),
+    extLinks: { in: external, out: externalOut, projects: [...new Set(extLinks.map(l => l.extProjName || l.extProj))] },
     calendars: Object.values(calInfo).map(c => ({ id: c.id, p6Id: c.p6Id, name: c.name, hoursPerDay: c.hoursPerDay, week: c.week, exceptionsCount: c.exceptionsCount, exceptions: c.exceptions, used: usedCal.has(c.p6Id) })),
-    wbs, tasks: { count: activities.length, byStatus, byType, links, unresolvedLinks: unresolved, externalLinks: external, duplicateLinks: duplicates },
+    wbs, tasks: { count: activities.length, byStatus, byType, links, unresolvedLinks: unresolved, externalLinks: external, externalOut, duplicateLinks: duplicates },
     actuals, constraints, p6Dates, taskIdMap: idOf, warnings,
   };
   return { project, meta };
@@ -488,7 +600,7 @@ export function writeBackXER(xer, project, opts = {}) {
   const srcLag = {};
   const srcCode = {}; for (const [id, t] of Object.entries(srcByCode)) srcCode[t.task_id] = id;
   for (const r of S('TASKPRED')) if (srcCode[r.task_id] && srcCode[r.pred_task_id]) srcLag[srcCode[r.pred_task_id] + '|' + srcCode[r.task_id] + '|' + (r.pred_type || 'PR_FS')] = r.lag_hr_cnt;
-  const lagRule = (S('SCHEDOPTIONS')[0] || {}).sched_calendar_on_relationship_lag || 'rcal_Successor'; // no options in the file: the importer's default
+  const lagRule = (S('SCHEDOPTIONS')[0] || {}).sched_calendar_on_relationship_lag || (project.schedOptions && project.schedOptions.lagCalendarApplied) || 'rcal_Successor'; // no options in the file: the importer's default
   for (const r of T('TASKPRED').rows) {
     const from = codeOfTaskId[r.pred_task_id], to = codeOfTaskId[r.task_id]; if (!from || !to) continue;
     const pred = (actOf[to].preds || []).find(p => p.id === from && 'PR_' + (p.type || 'FS') === r.pred_type); if (!pred) continue;
@@ -498,17 +610,75 @@ export function writeBackXER(xer, project, opts = {}) {
     r.lag_hr_cnt = sv != null && Math.round(num(sv) / h) === (pred.lag || 0) ? sv : h * (pred.lag || 0);
   }
 
+  // external-link stubs (other projects of the source file that this one has relationships with): written back as
+  // export_flag N projects with their stub tasks, so the inter-project links survive. Ids are renumbered past the export's own.
+  const extLinks = Array.isArray(project.extLinks) ? project.extLinks : [];
+  if (extLinks.length) {
+    const stubs = project.extStubs || { projects: {}, tasks: {}, wbs: {} };
+    const PJ = T('PROJECT'), WB = T('PROJWBS'), TK = task, TP = T('TASKPRED');
+    const maxId = (rows, k) => rows.reduce((m, r) => Math.max(m, num(r[k], 0)), 0);
+    let nProj = maxId(PJ.rows, 'proj_id'), nWbs = maxId(WB.rows, 'wbs_id'), nTask = maxId(TK.rows, 'task_id'), nPred = maxId(TP.rows, 'task_pred_id');
+    const addRow = (tbl, row) => { for (const k of Object.keys(row)) field(tbl, k); tbl.rows.push(row); };
+    const taskIdOfCode = {}; for (const r of TK.rows) taskIdOfCode[r.task_code] = r.task_id;
+    const myPid = projRow.proj_id, projMap = {}, wbsMap = {}, taskMap = {};
+    const stubProj = (pid, name) => {
+      if (projMap[pid] != null) return projMap[pid];
+      const row = { ...(stubs.projects[pid] || { proj_short_name: name || ('EXT' + pid) }) };
+      projMap[pid] = row.proj_id = ++nProj;
+      Object.assign(row, { export_flag: 'N', clndr_id: projRow.clndr_id, sum_base_proj_id: '', orig_proj_id: '' });
+      addRow(PJ, row);
+      return projMap[pid];
+    };
+    const stubTask = (l) => {
+      if (taskMap[l.extTask] != null) return taskMap[l.extTask];
+      const row = { ...(stubs.tasks[l.extTask] || { task_code: l.extCode, task_name: l.extName, task_type: 'TT_Task', status_code: 'TK_NotStart' }) };
+      const pid = stubProj(l.extProj, l.extProjName);
+      // WBS chain of the stub task, parents first so parent_wbs_id can be remapped
+      const chain = []; for (let w = stubs.wbs[row.wbs_id], k = 0; w && k < 64; w = stubs.wbs[w.parent_wbs_id], k++) chain.unshift(w);
+      for (const w of chain) if (wbsMap[w.wbs_id] == null) { const wr = { ...w }; wbsMap[w.wbs_id] = wr.wbs_id = ++nWbs; wr.proj_id = pid; wr.parent_wbs_id = wbsMap[w.parent_wbs_id] != null ? wbsMap[w.parent_wbs_id] : ''; addRow(WB, wr); }
+      taskMap[l.extTask] = row.task_id = ++nTask;
+      Object.assign(row, { proj_id: pid, wbs_id: wbsMap[row.wbs_id] != null ? wbsMap[row.wbs_id] : '', clndr_id: projRow.clndr_id });
+      addRow(TK, row);
+      return taskMap[l.extTask];
+    };
+    for (const l of extLinks) {
+      const mine = taskIdOfCode[l.act]; if (mine == null) continue; // the activity was removed since the import
+      const ext = stubTask(l), epid = projMap[l.extProj];
+      const row = { ...l.row, task_pred_id: ++nPred, pred_type: l.row.pred_type || 'PR_' + l.type, lag_hr_cnt: l.row.lag_hr_cnt != null ? l.row.lag_hr_cnt : l.lagHr };
+      if (l.dir === 'in') Object.assign(row, { task_id: mine, proj_id: myPid, pred_task_id: ext, pred_proj_id: epid });
+      else Object.assign(row, { task_id: ext, proj_id: epid, pred_task_id: mine, pred_proj_id: myPid });
+      addRow(TP, row);
+    }
+  }
+
   // project row: data date and the source file's scheduling options
   const P = T('PROJECT');
-  for (const f of ['last_recalc_date', 'critical_path_type', 'critical_drtn_hr_cnt']) field(P, f);
+  for (const f of ['last_recalc_date', 'critical_path_type', 'critical_drtn_hr_cnt', 'plan_end_date']) field(P, f);
+  // Must Finish By: the engine export stamps the scheduled finish here, which would read back as a contract date (CPLI = 1). Write the
+  // imported must-finish date (the source's own stamp when it still names the same working day), else leave it blank.
+  {
+    const dcal = project.calendars && project.calendars[defCal], dl = project.deadlineWd;
+    const sdl = srcProj && parseP6Date(srcProj.plan_end_date);
+    const wdOf = (d) => (dcal ? wdBetween(dcal, 0, Math.round((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - day0) / 86400000) + 1) : null);
+    if (project.deadlineSource === 'plan_end' && dl > 0 && dcal) projRow.plan_end_date = sdl && wdOf(sdl) === dl ? srcProj.plan_end_date : p6Stamp(dayMs(dcal.workList[Math.min(dl, dcal.workList.length) - 1] || 0), shiftEnd(defCal));
+    else projRow.plan_end_date = '';
+  }
   const ddIdx = project.dataDate || 0;
   const sdd = srcProj && parseP6Date(srcProj.last_recalc_date);
   projRow.last_recalc_date = sdd && Math.round((Date.UTC(sdd.getUTCFullYear(), sdd.getUTCMonth(), sdd.getUTCDate()) - day0) / 86400000) === ddIdx ? srcProj.last_recalc_date : p6Stamp(dayMs(ddIdx), shiftStart(defCal));
+  const po = project.schedOptions;
   if (srcProj) { projRow.critical_path_type = srcProj.critical_path_type || ''; projRow.critical_drtn_hr_cnt = srcProj.critical_drtn_hr_cnt || ''; }
+  else if (po && po.present) { projRow.critical_path_type = po.criticalType || ''; projRow.critical_drtn_hr_cnt = po.criticalHours != null ? po.criticalHours : ''; }
   const so = src ? (S('SCHEDOPTIONS').find(r => srcProj && r.proj_id === srcProj.proj_id) || S('SCHEDOPTIONS')[0]) : null;
   if (so) {
     const fields = Object.keys(so);
     px.tables.SCHEDOPTIONS = { fields, rows: [{ ...so, proj_id: projRow.proj_id }] };
+  } else if (po && po.present) { // no source file: write the options the importer read (a saved version keeps them)
+    const yn = (b) => (b ? 'Y' : 'N');
+    const row = { proj_id: projRow.proj_id, sched_retained_logic: yn(po.retainedLogic !== false), sched_progress_override: yn(po.progressOverride), sched_calendar_on_relationship_lag: po.lagCalendarApplied || po.lagCalendar || 'rcal_Successor',
+      sched_float_type: po.floatType || 'FT_FF', sched_open_critical_flag: yn(po.openCritical), sched_outer_depend_type: po.externalLinks || 'SD_None', sched_use_project_end_date_for_float: yn(po.useProjectEnd),
+      enable_multiple_longest_path_calc: yn(po.multiPath), sched_lag_early_start_flag: yn(po.lagEarlyStart), sched_use_expect_end_flag: yn(po.useExpectEnd) };
+    px.tables.SCHEDOPTIONS = { fields: Object.keys(row), rows: [row] };
   }
   return writeXER(px);
 }

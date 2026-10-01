@@ -1,12 +1,11 @@
 import React from 'react';
 import { RiskStyle, RunBar, RunStamp, riskState, currentResult, pctS, fmtFinish } from './common.jsx';
 import { PathsPanel, riskCaption, riskTags, pathThresholds } from './Results.jsx';
-import { nearCritical, mergeBias, heuristic, wdAt } from '../../../analysis/risk/sensitivity.js';
+import { nearCritical, mergeBias, heuristic, wdAt, ciColor, CI_GRADIENT, NEAR_CRITICAL_TOP } from '../../../analysis/risk/sensitivity.js';
 import { tr } from '../../../i18n/index.js';
 
 // Risk · probabilistic critical paths (F28): criticality Gantt, near-critical list, merge bias,
 // optional resource-constrained run. Before a run only the WBS "criticality heuristic" is shown.
-const ciColor = ci => (ci >= 0.6 ? '#14332C' : ci >= 0.3 ? '#D9482B' : ci >= 0.1 ? '#C08A1E' : '#B7CFC0');
 
 function Gantt({ ctx, res }) {
   const P = ctx.project;
@@ -18,7 +17,7 @@ function Gantt({ ctx, res }) {
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }} data-testid="risk-ci-gantt">
       <div className="hd"><span className="lbl">{tr('risk.criticality_gantt')}</span><span className="cap">{tr('risk.deterministic_bars_coloured_by')}</span><div style={{ flexGrow: 1 }} />
-        {[['≥ 60%', '#14332C'], ['30–60%', '#D9482B'], ['10–30%', '#C08A1E'], ['< 10%', '#B7CFC0']].map(([l, c]) => <span key={l} className="mono" style={{ fontSize: 9.5, display: 'inline-flex', alignItems: 'center', gap: 4 }}><i style={{ width: 10, height: 8, background: c, display: 'inline-block' }} />{l}</span>)}</div>
+        <span className="mono" data-testid="risk-ci-legend" style={{ fontSize: 9.5, display: 'inline-flex', alignItems: 'center', gap: 4 }}>0%<i style={{ width: 70, height: 8, borderRadius: 2, background: CI_GRADIENT, display: 'inline-block' }} />100%</span></div>
       <div style={{ overflow: 'auto', padding: '4px 10px 8px 10px' }}>
         <svg viewBox={`0 0 ${W} ${acts.length * rh + 6}`} width="100%" style={{ display: 'block', fontFamily: "'IBM Plex Mono', monospace" }}>
           {acts.map((a, i) => {
@@ -55,8 +54,8 @@ function Side({ ctx, st, res }) {
     return (
       <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }} data-testid="risk-heuristic">
         <div className="hd"><span className="lbl">{tr('risk.criticality_heuristic')}</span><span className="cap">{tr('risk.per_wbs_chain_before_a_run')}</span><div style={{ flexGrow: 1 }} /><span className="tag warn sm">{tr('risk.heuristic_not_an_index')}</span></div>
-        {h.length ? h.map(g => <div key={g.wbs} className="tr" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 80px 110px', height: 24, padding: '0 14px' }}>
-          <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{g.wbs}</span><span className="mono">min TF {g.minTF}</span>
+        {h.length ? h.map(g => <div key={g.wbs} className="tr" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 120px 110px', height: 24, padding: '0 14px' }}>
+          <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{g.wbs}</span><span className="mono" title={tr('risk.rr_heuristic_share', { pct: Math.round(g.share * 100) })}>min TF {g.minTF} · {Math.round(g.share * 100)}%</span>
           <div className="trk"><i style={{ width: g.score * 100 + '%', background: '#8A8264' }} /></div></div>)
           : <div className="cap" style={{ padding: 14 }}>{ctx.isDemo ? tr('risk.demo_view_run_the_simulation_to_replace') : tr('risk.open_a_schedule_to_see_the_heuristic')}</div>}
         <div className="cap" style={{ padding: '8px 14px' }}>{tr('risk.score_1_smallest_float_in_the_chain')}</div>
@@ -64,11 +63,11 @@ function Side({ ctx, st, res }) {
     );
   }
   const thr = pathThresholds(ctx), q = thr.q.trim().toLowerCase(), hit = m => !q || (m.id + ' ' + (m.name || '')).toLowerCase().includes(q);
-  const nc = nearCritical(res, Infinity, thr.nc / 100).filter(hit).slice(0, 10), mb = mergeBias(res, Infinity, thr.gap).filter(hit).slice(0, 6);
+  const nc = nearCritical(res, Infinity, thr.nc / 100).filter(hit).slice(0, NEAR_CRITICAL_TOP), mb = mergeBias(res, Infinity, thr.gap).filter(hit).slice(0, 6);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
       <Thresholds ctx={ctx} thr={thr} />
-      <div className="panel" style={{ overflow: 'hidden' }} data-testid="risk-near-critical">
+      <div className="panel" style={{ overflow: 'auto', maxHeight: 520 }} data-testid="risk-near-critical">
         <div className="hd"><span className="lbl">{tr('risk.near_critical_activities')}</span><span className="cap">{tr('risk.index_from_with_positive_float', { v0: thr.nc })}</span></div>
         {nc.length ? nc.map(a => <div key={a.id} className="tr" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 60px 110px', height: 22, padding: '0 14px' }}>
           <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.id} {a.name}</span><span className="mono">TF +{a.tf}</span>

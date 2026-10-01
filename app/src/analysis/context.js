@@ -4,6 +4,7 @@ import { RIVERSIDE } from './demo/riverside.js';
 import { parityFor } from './parity/api.js';
 import { DEMO_INPUTS, inputsFor } from './reports/demoInputs.js';
 import { loadDemoInputs } from './reports/demoStore.js';
+import { loadSourceXer } from '../projects/sourceXer.js';
 
 // T-22-10 / T-22-03: the demo inputs every analysis screen reads (ctx.demoInputs).
 // Demo: the rows stored on the open version in the Projects store, else the seeded generator.
@@ -32,6 +33,20 @@ export function demoInputsState({ isDemo, store, retry = 0, load }) {
     val = { state: 'error', reason: String((e && e.message) || e) };
   }
   if (!load) lastInputs = { key, rows, val };
+  return val;
+}
+
+// A stored version reopened after a reload has no XER in memory: the source file kept with the version
+// (projects/sourceXer.js) feeds ctx.source.xer, so Assurance · Parity reads the file's own dates again.
+// One entry cached on the version id and the store's rows, so a render does not unpack the file again.
+let lastSource = null; // { cid, rows, val }
+export function storedSourceFor(store, isDemo) {
+  const cid = (store && store.openCutoffId) || null;
+  if (isDemo || !cid || !store.api || !store.api.loadRecords) return null;
+  if (lastSource && lastSource.cid === cid && lastSource.rows === store.rows) return lastSource.val;
+  let val = null;
+  try { val = loadSourceXer(store.api, cid); } catch { val = null; }
+  lastSource = { cid, rows: store.rows, val };
   return val;
 }
 
@@ -89,7 +104,8 @@ export function subOf(tab, subState) {
  *   isDemo                    true when the open project is the Riverside · 30 demo → render from `demo`
  *   meta                      { name, rev, dataDate, source } of what is on screen (demo or real)
  *   demoInputs                { state: 'ok'|'real'|'error', inputs, stored, reason } F41 inputs; retryDemoInputs() reloads
- *   source                    { kind, name, xer } of the open imported file, xer = the XER text (null otherwise)
+ *   source                    { kind, name, xer } of the open imported file, xer = the XER text (null otherwise); a stored
+ *                             version reopened after a reload gets its xer from the source file kept with it (projects/sourceXer.js)
  *   parity                    { state: 'passed'|'failed'|'rejected'|'loop'|'unknown', mismatches, rev, reason } → strip badge
  *   an                        per-area state bag: an[area] (survives tab switches, not reloads)
  *   setAn(area, patch|fn)     merge into an[area]; fn form gets the previous bag (functional setState)
@@ -124,8 +140,12 @@ export function makeAnalysisContext({ tab, subState, go, v, E, project, cpm, pla
     ? { name: RIVERSIDE.name, rev: di ? di.rev : RIVERSIDE.rev, dataDate: di ? di.dataDate : RIVERSIDE.dataDate, source: RIVERSIDE.source }
     : { name: '—', rev: '—', dataDate: '—', source: '—', ...(realMeta || {}) };
   const pr = bags.parity && bags.parity.result;
+  const stored = !(source && source.xer) ? storedSourceFor(store, isDemo) : null;
+  if (stored && stored.xer) source = { kind: 'XER', name: (source && source.name) || stored.name || '', ...(source || {}), xer: stored.xer };
   const xp = !isDemo && source && source.xer ? parityFor(source.xer) : null;
+  const tooBig = !xp && stored && stored.truncated ? { state: 'unknown', mismatches: null, reason: 'the source file was too large to keep with this version: ' + stored.reason + '. Import it again to check parity.' } : null;
   const parity = xp ? { rev: meta.rev, state: xp.state, mismatches: xp.mismatches, reason: xp.reason || null }
+    : tooBig ? { rev: meta.rev, ...tooBig }
     : pr ? { rev: meta.rev, ...pr }
     : isDemo ? { ...RIVERSIDE.parity } : { state: 'unknown', mismatches: null, rev: meta.rev };
   return {

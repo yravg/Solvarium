@@ -3,12 +3,14 @@ import { population, linkPopulation, criticalPathTest, cpli, CSTR_LABEL, CSTR_OR
 
 // DCMA-EA PAM 200.1 (2012) 14-point limits: the default set. A project stores only the values it overrides.
 export const THRESHOLD_SET = 'DCMA-EA PAM 200.1';
-export const DEFAULT_THRESHOLDS = { logicPct: 5, lagsPct: 5, fsPct: 90, hardPct: 5, floatWd: 44, floatPct: 5, durWd: 44, durPct: 5, missedPct: 5, cpli: 0.95, bei: 0.95, warnPt: 1 };
+export const DEFAULT_THRESHOLDS = { logicPct: 5, lagsPct: 5, fsPct: 90, hardPct: 5, floatWd: 44, floatPct: 5, durWd: 44, durPct: 5, missedPct: 5, cpli: 0.95, bei: 0.95, warnPt: 1,
+  lagWd: 5 }; // lagWd: a link with a lag longer than this many working days is an "excessive lag" (PRD US-DG01); default 5 wd
 
 // Editable rows of the Thresholds panel (artboard order).
 export const THRESHOLD_ROWS = [
   { key: 'logicPct', label: '#1 Logic', fmt: v => '≤ ' + v + '%' },
   { key: 'lagsPct', label: '#3 Lags', fmt: v => '≤ ' + v + '%' },
+  { key: 'lagWd', label: '#3 Excessive lag limit', fmt: v => v + ' wd' },
   { key: 'fsPct', label: '#4 FS relationships', fmt: v => '≥ ' + v + '%' },
   { key: 'floatWd', label: '#6 High float limit', fmt: v => v + ' wd' },
   { key: 'floatPct', label: '#6 High float share', fmt: v => '≤ ' + v + '%' },
@@ -41,6 +43,20 @@ const pct = (n, d) => (d ? (100 * n) / d : 0);
 const bandLow = (v, lim, w) => (v <= lim ? 'pass' : lim > 0 && v <= lim + w ? 'warn' : 'fail');
 const bandHigh = (v, lim, w) => (v >= lim ? 'pass' : v >= lim - w ? 'warn' : 'fail');
 
+/** Why CPLI cannot be computed, in words: names what is missing (the contract finish date, a solved CPM, or remaining work). */
+export function cpliMissing(s) {
+  if (!s.cpm) return 'no CPM result · network did not solve';
+  if (s.deadlineWd == null) return 'no contract finish date (deadline) set · CPLI needs one';
+  if (!s.remainWd) return 'no remaining duration · finish not after data date';
+  return 'no contract or baseline finish set';
+}
+
+/** Excessive lags: links (successor incomplete) whose lag is longer than `wd` working days. Returns { wd, n, links, ids }. */
+export function longLags(s, wd = DEFAULT_THRESHOLDS.lagWd) {
+  const links = linkPopulation(s).filter(l => l.lag > wd);
+  return { wd, n: links.length, links, ids: [...new Set(links.map(l => l.to))] };
+}
+
 /** Run the 14 checks. Returns rows { no, key, name, num, den, value, fmt, thr, over, result, ids, cols } plus counts. */
 export function runDcma14(s, thresholds, opts = {}) {
   const T = { ...DEFAULT_THRESHOLDS, ...(thresholds || {}) };
@@ -64,14 +80,15 @@ export function runDcma14(s, thresholds, opts = {}) {
   act(7, 'neg', 'Negative float' + (neg.length ? ' · ' + neg.slice(0, 3).map(a => a.id).join(', ') + (neg.length > 3 ? ' …' : '') : ''), neg.map(a => a.id), 0, '= 0%');
   act(8, 'dur', `High duration · > ${T.durWd} wd on own calendar`, pop.filter(a => a.task && a.rem > T.durWd).map(a => a.id), T.durPct, '≤ ' + T.durPct + '%');
   act(9, 'invalid', 'Invalid dates', pop.filter(a => (a.aS != null && a.aS > s.DD) || (a.aF != null && a.aF > s.DD) || (a.status === 'NotStart' && a.es != null && a.es < s.DD)).map(a => a.id), 0, '= 0%');
-  if (s.hasResources) act(10, 'res', 'Resources · work without resources', pop.filter(a => a.task && !a.hasRes).map(a => a.id), 0, '= 0%');
-  else rows.push({ no: 10, key: 'res', name: 'Resources · work without resources', num: null, den: P, value: null, fmt: '—', thr: '= 0%', over: 'no resources loaded', result: 'n/c', ids: [] });
+  // #10 is informational in the specification: the count is shown and drillable, it never passes or fails.
+  if (s.hasResources) { const ids = pop.filter(a => a.task && !a.hasRes).map(a => a.id); rows.push({ no: 10, key: 'res', name: 'Resources · work without resources', num: ids.length, den: P, value: pct(ids.length, P), fmt: pct(ids.length, P).toFixed(1) + '%', thr: 'informational', over: 'incomplete normal + milestones · informational', result: 'info', ids }); }
+  else rows.push({ no: 10, key: 'res', name: 'Resources · work without resources', num: null, den: P, value: null, fmt: '—', thr: 'informational', over: 'no resources loaded', result: 'n/c', ids: [] });
   // #11 / #14 need baseline finishes on or before the data date.
   const due = s.acts.filter(a => !a.loe && a.blF != null && a.blF <= s.DD);
   if (due.length) {
-    const missed = due.filter(a => !a.done || (a.aF != null && a.aF > a.blF));
+    const missed = due.filter(a => !a.done); // baseline-due and NOT finished; finished-late activities are BEI's business, not #11's
     const done = due.filter(a => a.done);
-    rows.push({ no: 11, key: 'missed', name: 'Missed tasks', num: missed.length, den: due.length, value: pct(missed.length, due.length), fmt: pct(missed.length, due.length).toFixed(1) + '%', thr: '≤ ' + T.missedPct + '%', over: 'baseline finish ≤ data date', result: bandLow(pct(missed.length, due.length), T.missedPct, w), ids: missed.map(a => a.id) });
+    rows.push({ no: 11, key: 'missed', name: 'Missed tasks', num: missed.length, den: due.length, value: pct(missed.length, due.length), fmt: pct(missed.length, due.length).toFixed(1) + '%', thr: '≤ ' + T.missedPct + '%', over: 'baseline finish ≤ data date, not finished', result: bandLow(pct(missed.length, due.length), T.missedPct, w), ids: missed.map(a => a.id) });
     const bei = done.length / due.length;
     rows.push({ no: 14, key: 'bei', name: 'BEI · baseline execution index', num: done.length, den: due.length, value: bei, fmt: bei.toFixed(2), thr: '≥ ' + T.bei.toFixed(2), over: 'done ÷ baseline finish ≤ data date', result: bandHigh(bei, T.bei, w / 100), ids: due.filter(a => !a.done).map(a => a.id) });
   } else {
@@ -83,9 +100,9 @@ export function runDcma14(s, thresholds, opts = {}) {
   const c = cpli(s);
   rows.push(c
     ? { no: 13, key: 'cpli', name: 'CPLI · vs contract / baseline completion', num: c.cp + c.ff, den: c.cp, value: c.value, fmt: c.value.toFixed(2), thr: '≥ ' + T.cpli.toFixed(2), over: 'CP wd + finish float ÷ CP wd', result: bandHigh(c.value, T.cpli, w / 100), ids: [] }
-    : { no: 13, key: 'cpli', name: 'CPLI · vs contract / baseline completion', num: null, den: null, value: null, fmt: '—', thr: '≥ ' + T.cpli.toFixed(2), over: 'no contract or baseline finish set', result: 'n/c', ids: [] });
+    : { no: 13, key: 'cpli', name: 'CPLI · vs contract / baseline completion', num: null, den: null, value: null, fmt: '—', thr: '≥ ' + T.cpli.toFixed(2), over: cpliMissing(s), result: 'n/c', ids: [] });
   rows.sort((a, b) => a.no - b.no);
-  const counts = { pass: 0, warn: 0, fail: 0, 'n/c': 0 };
+  const counts = { pass: 0, warn: 0, fail: 0, 'n/c': 0, info: 0 };
   for (const r of rows) counts[r.result]++;
   const loe = s.acts.filter(a => a.loe && a.incomplete).length;
   return {
@@ -108,7 +125,7 @@ export function drillRows(s, row) {
   if (row.links) return row.links.map(l => { const b = s.byId.get(l.to); return { id: l.to, name: b ? b.name : '', wbs: b ? b.wbs : '', cal: b ? b.calName : '', es: b && b.es, ef: b && b.ef, lf: b && b.lf, value: `${l.from} → ${l.to} ${l.type}${l.lag ? (l.lag > 0 ? '+' : '') + l.lag : ''}` }; });
   return row.ids.map(id => {
     const a = s.byId.get(id);
-    const value = row.key === 'float' || row.key === 'neg' ? a.tfWd + ' wd' : row.key === 'dur' ? a.rem + ' wd' : row.key === 'hard' ? a.cstr.filter(c => HARD.has(c.type)).map(c => c.type).join(' ') : row.key === 'logic' ? (!a.nPred ? 'no predecessor' : 'no successor') : a.status;
+    const value = row.key === 'float' || row.key === 'neg' ? a.tfWd + ' wd' : row.key === 'dur' ? a.rem + ' wd' : row.key === 'hard' ? a.cstr.filter(c => HARD.has(c.type)).map(c => c.type).join(' ') : row.key === 'logic' ? (!a.nPred ? 'no predecessor' : 'no successor') : row.key === 'res' ? 'no resource' : a.status;
     return { id, name: a.name, wbs: a.wbs, cal: a.calName, es: a.es, ef: a.ef, lf: a.lf, value };
   });
 }
@@ -152,10 +169,27 @@ export function dcmaReportCsv(meta, res) {
   return [head, ...lines].map(r => r.map(csvQ).join(',')).join('\r\n') + '\r\n';
 }
 
-/** CSV of one check's drill-down rows (ID, name, calendar, EF, LF, value). */
+/** CSV of one check's drill-down rows (ID, name, WBS, calendar, EF, LF, value), in the order given (the panel's sort). */
 export function drillCsv(rows) {
   const q = v => { const t = v == null ? '' : String(v); return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
-  return [['ID', 'Name', 'Calendar', 'EF', 'LF', 'Value'], ...rows.map(x => [x.id, x.name, x.cal, x.ef, x.lf, x.value])].map(r => r.map(q).join(',')).join('\r\n') + '\r\n';
+  return [['ID', 'Name', 'WBS', 'Calendar', 'EF', 'LF', 'Value'], ...rows.map(x => [x.id, x.name, x.wbs, x.cal, x.ef, x.lf, x.value])].map(r => r.map(q).join(',')).join('\r\n') + '\r\n';
+}
+
+/** Drill-down columns that click-to-sort (id, name, wbs, cal, ef, lf, value) and how each reads a row. Dates sort on the day
+ * index (efN / lfN, else ef / lf when numeric), the value on its leading number when it has one ("12 wd", "-3 wd"). */
+export const DRILL_SORT_KEYS = ['id', 'name', 'wbs', 'cal', 'ef', 'lf', 'value'];
+const lead = v => { const m = /^\s*(-?\d+(?:\.\d+)?)/.exec(String(v == null ? '' : v)); return m ? parseFloat(m[1]) : null; };
+const sortKeyOf = (key, r) => (key === 'ef' ? (r.efN != null ? r.efN : lead(r.ef)) : key === 'lf' ? (r.lfN != null ? r.lfN : lead(r.lf)) : key === 'value' ? (lead(r.value) ?? String(r.value ?? '').toLowerCase()) : String(r[key] ?? '').toLowerCase());
+/** Stable sort of drill rows by a column, dir 1 = ascending, -1 = descending; empty values go last either way. */
+export function sortDrill(rows, key, dir = 1) {
+  if (!DRILL_SORT_KEYS.includes(key)) return rows.slice();
+  const d = dir < 0 ? -1 : 1;
+  return rows.map((r, i) => [r, i, sortKeyOf(key, r)]).sort((a, b) => {
+    const x = a[2], y = b[2], ex = x == null || x === '', ey = y == null || y === '';
+    if (ex || ey) return ex === ey ? a[1] - b[1] : ex ? 1 : -1;
+    const c = typeof x === 'number' && typeof y === 'number' ? x - y : typeof x === 'number' ? -1 : typeof y === 'number' ? 1 : x < y ? -1 : x > y ? 1 : 0;
+    return c ? c * d : a[1] - b[1];
+  }).map(x => x[0]);
 }
 
 export function dcmaReportHtml(meta, res, esc = x => String(x).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))) {

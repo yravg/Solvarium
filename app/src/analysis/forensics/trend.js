@@ -3,12 +3,16 @@
 //   planned  = baseline activities whose baseline finish is before the data date
 //   actual   = activities complete in revision i
 //   BEI      = actual ÷ planned
-//   ES       = time at which the baseline curve reached `actual` (linear between days); SPI(t) = ES ÷ AT
+//   ES       = time at which the baseline curve reached `actual`; SPI(t) = ES ÷ AT. This is the TREND definition
+//              (earned schedule over actual time); the Monthly PMR SPI(t) is a different measure (rev.js SPIT_PMR).
+//   cost basis (US-ES01, when cost is loaded) = the same with the baseline curve weighted by activity cost: earned value =
+//              cost of the activities complete in revision i, ES = time the cost-weighted baseline curve reached it
+//              (linear between finishes), SPI(t) cost = ES ÷ AT. Also one series per WBS phase (first WBS level).
 //   CPLI     = (CPL + TF) ÷ CPL, CPL = working days data date → forecast finish, TF = forecast finish → contract date
 //   volatility = critical activities that entered or left since the previous revision ÷ critical in either
 //   float bands = open (not complete) activities counted by total float in working days, FLOAT_BANDS
 //   float losers = activities whose total float fell most since the previous revision (matched through renumbers)
-import { prep, finishIso, dataDateIso, tfWd, wdDiff, finishActivity, isLOE, isDone, daysBetweenIso } from './rev.js';
+import { prep, finishIso, dataDateIso, tfWd, wdDiff, finishActivity, isLOE, isDone, daysBetweenIso, SPIT_TREND, SPIT_PMR } from './rev.js';
 import { matchActivities } from './diff.js';
 import { rowsMd } from './xlsx.js';
 
@@ -20,19 +24,49 @@ export const FLOAT_BANDS = [
 export const bandOf = (tf) => FLOAT_BANDS.findIndex(b => tf <= b.hi);
 export const LOSERS_MAX = 10;
 
+export { SPIT_TREND, SPIT_PMR };
+export const phaseOf = (a) => String(a.wbs || '').split(' / ')[0] || '—';
+
+// US-ES01 · the cumulative baseline plan, ONE function for the Trend S-curve, the earned-schedule maths here and the
+// playback / S-curve strip (playback.js can adopt it). src = a revision ({ project, startDate, label? }, prepped or not).
+// Baseline finishes of every non-LOE activity, as day offsets from the baseline start (the finish moment = the end of
+// that day), sorted by time; basis 'count' weighs each activity 1, 'cost' weighs it by its cost (not cost-loaded → 0).
+// → { basis, hasCost, total, totalCost, items: [{ id, t, c, phase }], curve: [{ t, n, c, w }] } where n = cumulative
+// count, c = cumulative cost, w = cumulative weight of the chosen basis.
+export function cumulativePlan(src, basis = 'count') {
+  const r = prep(src.project ? src : { label: 'plan', project: src, startDate: '2000-01-03' });
+  const items = r.project.activities.filter(a => !isLOE(a)).map(a => ({ id: a.id, t: daysBetweenIso(r.startDate, finishIso(r, a.id)) + 1, c: a.cost > 0 ? a.cost : 0, phase: phaseOf(a) })).sort((x, y) => x.t - y.t);
+  let n = 0, c = 0;
+  const curve = items.map(x => { n++; c += x.c; return { t: x.t, n, c, w: basis === 'cost' ? c : n }; });
+  return { basis, hasCost: c > 0, total: n, totalCost: c, items, curve };
+}
+// time (day offset) at which a cumulative plan reaches `value` of its basis: count = the finish of the value-th activity
+// (whole days), cost = linear between the finishes that straddle the value. 0 at no earned value, the last finish beyond the total.
+export function earnedScheduleAt(plan, value) {
+  const cv = plan.curve;
+  if (!cv.length || !(value > 0)) return 0;
+  if (value >= cv[cv.length - 1].w) return cv[cv.length - 1].t;
+  if (plan.basis !== 'cost') return cv[Math.min(cv.length, Math.ceil(value)) - 1].t;
+  let p = { t: 0, w: 0 };
+  for (const x of cv) { if (x.w >= value) return x.w === p.w ? x.t : p.t + ((value - p.w) / (x.w - p.w)) * (x.t - p.t); p = x; }
+  return cv[cv.length - 1].t;
+}
+// S-curve axis and legend in millions of the project currency (USD m by default): "12.40 USD m"
+export const usdM = (v, cur = 'USD') => (v == null ? '—' : (v / 1e6).toFixed(2) + ' ' + cur + ' m');
+export const sCurveLegend = (t) => { const u = (t.currency || 'USD') + ' m'; return { unit: u, items: [{ key: 'planned', label: 'Baseline planned (' + u + ')', dash: true }, { key: 'earned', label: 'Earned cost (' + u + ')' }], total: usdM(t.totalCost, t.currency || 'USD') }; };
+
 export function trendSeries(revs0, contractIso) {
   const revs = revs0.map(prep), BL = revs[0];
   if (!BL) return null;
   const blStart = BL.startDate;
   // baseline finish per activity as a day offset from the baseline start (finish moment = end of that day)
-  const blF = BL.project.activities.filter(a => !isLOE(a)).map(a => ({ id: a.id, t: daysBetweenIso(blStart, finishIso(BL, a.id)) + 1, c: a.cost > 0 ? a.cost : 0 })).sort((x, y) => x.t - y.t);
+  const plan = cumulativePlan(BL, 'count'), planCost = cumulativePlan(BL, 'cost'), blF = plan.items;
   const costOf = (acts) => acts.reduce((s, a) => s + (a.cost > 0 ? a.cost : 0), 0);
   const plannedBy = (t) => { let n = 0; for (const x of blF) if (x.t <= t) n++; else break; return n; };
-  const esOf = (count) => { // earned schedule: first time the baseline curve reaches `count`
-    if (count <= 0) return 0;
-    if (count > blF.length) return blF[blF.length - 1].t;
-    return blF[count - 1].t; // ponytail: step curve in whole days, no interpolation inside a day
-  };
+  const esOf = (count) => earnedScheduleAt(plan, count); // ponytail: step curve in whole days, no interpolation inside a day
+  // by WBS phase: the baseline plan of each first-level phase and the baseline members of it complete in each revision
+  const phaseNames = [...new Set(blF.map(x => x.phase))];
+  const phasePlan = new Map(phaseNames.map(ph => { const items = blF.filter(x => x.phase === ph); let n = 0, c = 0; const curve = items.map(x => { n++; c += x.c; return { t: x.t, n, c, w: n }; }); return [ph, { items, count: { basis: 'count', curve }, cost: { basis: 'cost', curve: curve.map(x => ({ ...x, w: x.c })) }, total: n, totalCost: c }]; }));
   const fid = finishActivity(revs[revs.length - 1]);
   const blFin = finishIso(BL, BL.byId.has(fid) ? fid : finishActivity(BL));
   const contract = contractIso || blFin;
@@ -65,14 +99,20 @@ export function trendSeries(revs0, contractIso) {
       left = [...prevMapped].filter(x => !crit.has(x)).map(id => ({ id, name: nm(id) || ((prevRev.byId.get(id) || {}).name || '') }));
     }
     const plannedCost = blF.reduce((s, x) => s + (x.t <= at ? x.c : 0), 0), actualCost = costOf(acts.filter(isDone));
-    points.push({ i, label: r.label, dd, planned, actual, plannedCost, actualCost, totalCost: costOf(acts), total: acts.length, bei: planned ? actual / planned : null, es, at, spit: at > 0 ? es / at : null,
+    const esCost = planCost.hasCost ? earnedScheduleAt(planCost, actualCost) : null;
+    const phases = phaseNames.map(ph => {
+      const pp = phasePlan.get(ph), done = pp.items.filter(x => r.byId.has(x.id) && isDone(r.byId.get(x.id))), dc = done.reduce((s, x) => s + x.c, 0);
+      const es = earnedScheduleAt(pp.count, done.length), esc = pp.totalCost > 0 ? earnedScheduleAt(pp.cost, dc) : null;
+      return { phase: ph, total: pp.total, planned: pp.items.filter(x => x.t <= at).length, actual: done.length, plannedCost: pp.items.reduce((s, x) => s + (x.t <= at ? x.c : 0), 0), actualCost: dc, es, spit: at > 0 ? es / at : null, esCost: esc, spitCost: esc != null && at > 0 ? esc / at : null };
+    });
+    points.push({ i, label: r.label, dd, planned, actual, plannedCost, actualCost, totalCost: costOf(acts), total: acts.length, bei: planned ? actual / planned : null, es, at, spit: at > 0 ? es / at : null, esCost, spitCost: esCost != null && at > 0 ? esCost / at : null, phases,
       finish: fin, dFinish: wdDiff(r, blFin, fin), tf, cpli: (cpl + tf) / cpl, critical: crit.size, volatility: vol, entered, left, bands, losers });
     prevCrit = crit; prevRev = r; prevTf = tfs;
   });
-  let cum = 0;
-  const curve = blF.map((x, k) => ({ t: x.t, n: k + 1, c: (cum += x.c) }));
-  const totalCost = cum; // T-35-03 · cost S-curve: same baseline finishes weighted by activity cost; 0 = not cost-loaded
-  return { basis: 'activity-count basis' /* indices count activities; the S-curve can switch to cost when hasCost */, baseline: BL.label, blStart, blFin, contract, contractFromRegister: !!contractIso, finishId: fid, total: blF.length, totalCost, hasCost: totalCost > 0, curve, points };
+  const curve = plan.curve.map(({ t, n, c }) => ({ t, n, c }));
+  const totalCost = plan.totalCost; // T-35-03 · cost S-curve: same baseline finishes weighted by activity cost; 0 = not cost-loaded
+  return { basis: 'activity-count basis' /* indices count activities; the S-curve can switch to cost when hasCost */, baseline: BL.label, blStart, blFin, contract, contractFromRegister: !!contractIso, finishId: fid, total: blF.length, totalCost, hasCost: totalCost > 0,
+    currency: BL.project.currency || 'USD', costBasis: totalCost > 0 ? 'cost basis (earned schedule from the cost-weighted baseline curve)' : null, phaseNames, spitDefinition: { trend: SPIT_TREND, pmr: SPIT_PMR }, curve, points };
 }
 
 // T-35-07 · Per-version trend snapshot, stored as the 'trend-snapshot' record of each Projects store version
@@ -101,10 +141,13 @@ export function trendMd(t, title = 'Trend report') {
   const f2 = (v) => (v == null ? '—' : v.toFixed(2)), s = (v) => (v == null ? '—' : v > 0 ? '+' + v : String(v));
   const P = t.points, last = P[P.length - 1];
   const out = [`# ${title}`, '',
-    `Baseline ${t.baseline} (finish ${t.blFin}) · contract date ${t.contract || 'not set'} · ${P.length} versions · ${t.basis}`, '',
+    `MIP 3.3 · Baseline ${t.baseline} (finish ${t.blFin}) · contract date ${t.contract || 'not set'} · ${P.length} versions · ${t.basis}`, '',
+    `${SPIT_TREND}. ${SPIT_PMR} is a different measure and is not shown here.`, '',
     '## Per version', '',
-    rowsMd([['Version', 'Data date', 'Planned', 'Actual', 'BEI', 'SPI(t)', 'CPLI', 'TF (wd)', 'Forecast finish', 'Δ finish (wd)', 'Critical', 'Volatility'],
+    rowsMd([['Version', 'Data date', 'Planned', 'Actual', 'BEI', 'SPI(t) ES÷AT', 'CPLI', 'TF (wd)', 'Forecast finish', 'Δ finish (wd)', 'Critical', 'Volatility'],
       ...P.map(p => [p.label, p.dd, p.planned, p.actual, f2(p.bei), f2(p.spit), f2(p.cpli), s(p.tf), p.finish, s(p.dFinish), p.critical, p.volatility == null ? '—' : Math.round(p.volatility * 100) + '%'])])];
+  if (t.hasCost) out.push(`## Cost basis (${(t.currency || 'USD')} m)`, '', rowsMd([['Version', 'Planned cost', 'Earned cost', 'ES (d)', 'SPI(t) cost basis'], ...P.map(p => [p.label, usdM(p.plannedCost, t.currency), usdM(p.actualCost, t.currency), p.esCost == null ? '—' : p.esCost.toFixed(1), f2(p.spitCost)])]));
+  if (last.phases && last.phases.length) out.push(`## By WBS phase, ${last.label}`, '', rowsMd([['Phase', 'Planned', 'Actual', 'ES (d)', 'SPI(t)', ...(t.hasCost ? ['SPI(t) cost basis'] : [])], ...last.phases.map(p => [p.phase, p.planned + '/' + p.total, p.actual, p.es, f2(p.spit), ...(t.hasCost ? [f2(p.spitCost)] : [])])]));
   if (last.bands) out.push('## Float bands (open activities, TF in wd)', '', rowsMd([['Version', ...FLOAT_BANDS.map(b => b.label)], ...P.map(p => [p.label, ...p.bands])]));
   if (P.length > 1) {
     const prev = P[P.length - 2];

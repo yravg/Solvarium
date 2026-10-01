@@ -2,14 +2,15 @@ import React, { useEffect, useMemo, useState } from 'react';
 import './forensics.css';
 import { usePrepped, recordsFor } from './useRevisions.js';
 import { UnitSeg, showInGantt, fxCaption } from './Compare.jsx';
-import { runPeriod, drillRows, fillMonthlyTemplate, MONTHLY_TEMPLATE, storeRun, DASHBOARD_CHARTS } from '../../../analysis/forensics/monthly.js';
+import { runPeriod, drillRows, fillMonthlyTemplate, MONTHLY_TEMPLATE, storeRun, DASHBOARD_CHARTS, MIP_MONTHLY } from '../../../analysis/forensics/monthly.js';
 import { writeXlsx, download } from '../../../analysis/forensics/xlsx.js';
 import { dmy, dm, sta, fin, sgn } from '../../../analysis/forensics/rev.js';
 import { MONTHLY } from '../../../analysis/forensics/demo.js';
 import { tr } from '../../../i18n/index.js';
 
 // F43 · Monthly report metrics, ported from Monthly.dc.html (Reports → Monthly).
-const LOG = '58px 50px 146px 118px 34px minmax(0, 1fr) 110px 140px';
+const LOG = '52px 44px 108px 98px 30px minmax(60px, 1fr) 100px 98px 74px 100px';
+const BLCOL = { Confirmed: '#2F6B4F', Probable: '#9A6E12', Unknown: '#8A8264' };
 const DR = '50px minmax(0, 1fr) 70px 120px';
 const OUT = '110px minmax(0, 1fr) 56px';
 const RED = '#B23A20', OK = '#2F6B4F', MUT = '#8A8264';
@@ -156,7 +157,7 @@ export default function Monthly({ ctx }) {
           {demo ? <b style={{ color: '#16261F' }}>{T.base}</b> : <select className="inp cellin" style={{ width: 'auto', display: 'inline-flex' }} value={pend.b ?? run.baseIdx} onChange={e => setPend({ ...pend, k: pend.k ?? run.at, b: +e.target.value })} title={tr('forensics.baseline_the_previous_month_end')}>
             {run.log.filter(x => x.i < run.periods[pend.k ?? run.at].idx).map(x => <option key={x.i} value={x.i}>{x.rev}</option>)}</select>} {sta(T.from)}</span>
         <div style={{ width: 1, height: 22, background: '#E0D6C2' }} />
-        <span className="lbl">{tr('forensics.scheme')}</span><span style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }}>{tr('forensics.monthly_18_metrics')}</span>
+        <span className="lbl">{tr('forensics.scheme')}</span><span style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }}>{tr('forensics.monthly_18_metrics')}</span><span className="tag sm ink" data-testid="fx-monthly-mip">{MIP_MONTHLY}</span>
         <div style={{ flexGrow: 1 }} />
         {saved && (saved.err ? <span className="tag sm" style={{ color: RED }} data-testid="fx-monthly-saved" title={saved.err}>{tr('forensics.period_not_saved')}</span>
           : <span className="tag ok sm" data-testid="fx-monthly-saved">{tr('forensics.periods_saved', { n: saved.n })}</span>)}
@@ -170,7 +171,7 @@ export default function Monthly({ ctx }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0, minWidth: 0 }}>
           <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
             <div className="hd"><span className="lbl">{tr('forensics.control_log_2')}</span><span className="cap">{tr('forensics.one_row_per_revision_rolling_marks_the', { span })}</span><div style={{ flexGrow: 1 }} /><span className="tag sm">{tr('forensics.revisions_3', { length: run.log.length })}</span></div>
-            <div className="th" style={{ gridTemplateColumns: LOG, gap: 8 }}>{[tr('forensics.period'), 'Rev', tr('forensics.schedule_file'), tr('forensics.data_date_2'), tr('forensics.act'), tr('forensics.scheduling_options_identical'), 'Baseline', tr('forensics.parity')].map(h => <span key={h} className="lbl">{h}</span>)}</div>
+            <div className="th" style={{ gridTemplateColumns: LOG, gap: 8 }}>{[tr('forensics.period'), 'Rev', tr('forensics.schedule_file'), tr('forensics.data_date_2'), tr('forensics.act'), tr('forensics.scheduling_options_identical'), tr('forensics.baseline_file'), tr('forensics.baseline_dd'), tr('forensics.baseline_status'), tr('forensics.parity')].map(h => <span key={h} className="lbl">{h}</span>)}</div>
             <div style={{ maxHeight: 180, overflow: 'auto' }}>
               {run.log.map((x, i) => {
                 const isCur = demo ? i === run.log.length - 1 : x.i === run.periods[run.at].idx, diff = x.same === false || typeof x.same === 'string' && /^no/.test(x.same);
@@ -178,7 +179,7 @@ export default function Monthly({ ctx }) {
                 const same = x.same === null ? <span style={{ color: MUT }}>{tr('forensics.reference_run')}</span> : x.same === true ? <span>{tr('forensics.yes')}</span> : <span style={diff ? { color: RED, fontWeight: 600 } : { color: MUT }}>{x.same === false ? 'no' : x.same}</span>;
                 return (
                   <div key={x.rev + i} className="tr2 mono" style={st}>
-                    <span style={x.measured ? { fontWeight: 600 } : null}>{diff ? <span style={{ color: RED }} title={tr('forensics.options_differ')}>⚠ </span> : x.measured ? '▸ ' : ''}{x.period}</span>{x.measured ? <b>{x.rev}</b> : <span>{x.rev}</span>}<span>{x.file}</span><span>{sta(x.dd)}</span><span>{x.acts}</span>{same}<span>{x.baseline}</span>
+                    <span style={x.measured ? { fontWeight: 600 } : null}>{diff ? <span style={{ color: RED }} title={tr('forensics.options_differ')}>⚠ </span> : x.measured ? '▸ ' : ''}{x.period}</span>{x.measured ? <b>{x.rev}</b> : <span>{x.rev}</span>}<span>{x.file}</span><span>{sta(x.dd)}</span><span>{x.acts}</span>{same}<span title={x.blFile || ''}>{x.blRev || '—'}</span><span>{x.blDd ? sta(x.blDd) : '—'}</span><span style={{ color: BLCOL[x.blStatus] || MUT, fontWeight: x.blStatus === 'Confirmed' ? 600 : undefined }} title={tr('forensics.baseline_status_title')}>{x.blStatus || '—'}</span>
                     <span style={{ color: x.pcls === 'ok' ? OK : x.pcls === 'bad' ? RED : x.pcls === 'warn' ? '#9A6E12' : MUT }}>{x.parity || tr('forensics.run_parity')}</span>
                   </div>
                 );

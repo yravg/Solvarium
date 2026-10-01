@@ -43,7 +43,8 @@ function stableIds(px, prev, note) {
   const idOf = new Map(prev.activities.map((a, i) => [a.id, TASK0 + 1 + i]));
   let next = TASK0 + prev.activities.length;
   const map = {};
-  for (const r of px.tables.TASK.rows) map[r.task_id] = String(idOf.get(r.task_code) ?? ++next);
+  const mainPid = px.tables.PROJECT.rows[0].proj_id; // external-link stub tasks (other projects) never take an activity's id
+  for (const r of px.tables.TASK.rows) map[r.task_id] = String((r.proj_id === mainPid ? idOf.get(r.task_code) : undefined) ?? ++next);
   for (const r of px.tables.TASK.rows) r.task_id = map[r.task_id];
   for (const r of (px.tables.TASKPRED || { rows: [] }).rows) { r.task_id = map[r.task_id] ?? r.task_id; r.pred_task_id = map[r.pred_task_id] ?? r.pred_task_id; }
   for (const r of (px.tables.TASKRSRC || { rows: [] }).rows) r.task_id = map[r.task_id] ?? r.task_id;

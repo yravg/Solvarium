@@ -9,6 +9,7 @@ import { unxml, colToIdx } from '../../io/xlsxGantt.js';
 import { parseXER, xerToProject } from '../../io/xer.js';
 import { wdBetween } from '../../engine/engine.js';
 import { addWd } from '../forensics/eot.js';
+import { drivingNet } from './crash.js';
 
 export const TEMPLATE_SHEETS = ['Project', 'Rates', 'Spreads', 'Spread_Tags', 'LumpSums', 'WBSEstimate', 'Crash_Options'];
 
@@ -377,10 +378,11 @@ const under = (code, node) => !!code && (code === node || code.startsWith(node +
 const remOf = (a) => (a.status === 'Active' ? (a.remain ?? a.dur) : a.dur);
 
 /**
- * Price the remaining work. cpm = solveCPM(project) (for dates and float); xer = xerCostRows() or null.
- * Returns { per: {id: {td, fixed, total, sources[], unrated[]}}, missing[], coverage: {state, priced, of, missing[]}, direct }
+ * Price the remaining work. cpm = solveCPM(project) (for dates and float); xer = xerCostRows() or null; endOverride = end milestone id
+ * (default: the setup's indirect end milestone, else the project finish).
+ * Returns { per: {id: {td, fixed, total, sources[], unrated[]}}, missing[], coverage: {state, priced, of, missing[], pct, wd, wdMissing, endId}, direct }
  */
-export function priceProject(project, cpm, inputs, xer) {
+export function priceProject(project, cpm, inputs, xer, endOverride) {
   const live = project.activities.filter(a => a.status !== 'Complete' && a.kind !== 'LOE' && remOf(a) > 0);
   const per = {};
   const slot = (id) => per[id] || (per[id] = { td: 0, fixed: 0, sources: [], unrated: [] });
@@ -446,11 +448,25 @@ export function priceProject(project, cpm, inputs, xer) {
     if (!s || (!s.td && !s.fixed)) { if (s) s.total = null; else per[a.id] = { td: null, fixed: null, total: null, sources: [], unrated: [] }; missing.push(a.id); continue; }
     s.total = s.td + s.fixed; direct += s.total;
   }
-  // coverage on the driving path (zero float, remaining, with duration)
-  const path = live.filter(a => (cpm.TF[a.id] | 0) <= 0);
+  // coverage of the remaining driving-path DURATION (US-CC01): the activities whose duration drives the end milestone
+  // (drivingNet durOn, recomputed on the CPM; not TF <= 0, which also catches deadline-constrained work off the path),
+  // weighted by remaining working days. pct = priced share of that duration; 'full' only at 100%.
+  const endId = pathEnd(project, cpm, inputs, endOverride);
+  const net = endId ? drivingNet(project, cpm, endId) : null;
+  const path = live.filter(a => net && net.durOn.has(a.id));
   const pm = path.filter(a => missing.includes(a.id) || (per[a.id].unrated || []).length);
-  const state = !path.length ? 'none' : pm.length === 0 ? 'full' : pm.length === path.length ? 'none' : 'partial';
-  return { per, missing, direct: missing.length === live.length ? null : direct, coverage: { state, priced: path.length - pm.length, of: path.length, missing: pm.map(a => a.id) } };
+  const wdAll = path.reduce((t, a) => t + remOf(a), 0), wdMiss = pm.reduce((t, a) => t + remOf(a), 0);
+  const state = !path.length ? 'none' : pm.length === 0 ? 'full' : wdMiss >= wdAll ? 'none' : 'partial';
+  const pct = wdAll > 0 ? Math.round((1000 * (wdAll - wdMiss)) / wdAll) / 10 : null;
+  return { per, missing, direct: missing.length === live.length ? null : direct, coverage: { state, priced: path.length - pm.length, of: path.length, missing: pm.map(a => a.id), pct, wd: wdAll, wdMissing: wdMiss, endId } };
+}
+// the end milestone the driving path is traced to: the setup's indirect end milestone when it is in the project, else the latest early finish
+function pathEnd(project, cpm, inputs, endOverride) {
+  const ids = new Set(project.activities.map(a => a.id));
+  const given = endOverride || (inputs && inputs.indirectEndMilestone);
+  if (given && ids.has(given)) return given;
+  const last = project.activities.filter(a => a.kind !== 'LOE').reduce((b, a) => (!b || cpm.EF[a.id] > cpm.EF[b.id] ? a : b), null);
+  return last ? last.id : null;
 }
 
 /** Days past the LD date → LD exposure, capped. Null when the rate is not set. */
