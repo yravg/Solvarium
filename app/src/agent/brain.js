@@ -69,3 +69,21 @@ export function refsFor({ tag, chips = [], lessons = [], text = '' }) {
   if (/\bDCMA\b/.test(text)) refs.push({ kind: 'check', label: 'DCMA 11 checks' });
   return refs;
 }
+
+// "Earlier on this scope" for a set of activities of the open project (risk identification): the lessons whose
+// nodes touch one of the activities, their WBS phase, or the scope name of that phase (the project-free n: node,
+// so a lesson learned on another project with the same phase name surfaces too). A lesson that is itself a
+// 'risks' analysis run is left out (the next run is compared with it separately). Newest first, at most `limit`.
+export function scopeLessons(lessons, { code, activities = [], limit = 3 }) {
+  const want = new Set();
+  for (const a of activities) {
+    want.add('a:' + code + '/' + a.id);
+    if (a.wbs) { want.add('w:' + code + '/' + a.wbs); want.add('n:' + low(a.wbs)); }
+  }
+  return (lessons || [])
+    .filter(l => !(l.kind === 'analysis' && l.record && l.record.key === 'risks') && (l.nodes || []).some(n => want.has(n)))
+    .sort((a, b) => (b.when || 0) - (a.when || 0) || String(a.id).localeCompare(String(b.id)))
+    .slice(0, limit);
+}
+// One line per lesson as the model brief and the Copy prompt print it: date · project · request → impact.
+export const lessonLine = (l) => `${new Date(l.when || 0).toISOString().slice(0, 10)} · ${l.project || '—'} · ${String(l.request || '').slice(0, 60)} → ${l.impact || ''}`.trim();

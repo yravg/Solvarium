@@ -38,7 +38,7 @@ export const ganttViewActions = {
       const day0 = this.startUTC();
       const DAY = DAYMS;
       const DT = t => new Date(day0 + t * DAY);
-      const bl = this.baseline;
+      const bl = dd.crashed ? dd.res : this.baseline; // crashed display: float and critical follow the crash step
       const showBase = dd.kind !== 'cpm';
       // compared schedule (SPG-09): the CPM baseline, or any stored revision (loaded by gtLoadRevs)
       const revCmp = gs.showCompared && gs.compareKey !== 'baseline' ? this.gtCompared(gs.compareKey, p, st.startDate) : null;
@@ -52,7 +52,7 @@ export const ganttViewActions = {
       const codeW = 48;
       // T-18-12: a P6 file whose parity passed shows its minute-resolution CPM dates in the table (baseline CPM view;
       // AIRL leveled dates stay on the engine's day grid). Bars keep the day grid geometry; the date columns widen.
-      const mv = dd.kind === 'cpm' ? this.minuteView() : null, md = mv && mv.passed ? mv : null;
+      const mv = dd.kind === 'cpm' && !dd.crashed ? this.minuteView() : null, md = mv && mv.passed ? mv : null;
       const wide = md ? { d: 0, 'h:mm': 1, 'h:mm:ss': 2 }[md.disp] || 0 : 0;
       const dateW = [82, 116, 134][wide], durW = [52, 84, 100][wide], tfW = [40, 84, 100][wide];
       const nameW = tableW0 - 296 - chgW - codeW, resNameW = tableW0 - 310;
@@ -87,7 +87,7 @@ export const ganttViewActions = {
         return (d > 0 ? '+' : '−') + Math.abs(d) + 'd';
       };
       // layers read the ONE cpm the Validation tab scores (never a second calculation)
-      const layersOn = dd.kind === 'cpm' && bl && bl.ok !== false;
+      const layersOn = dd.kind === 'cpm' && !dd.crashed && bl && bl.ok !== false;
       const ffMap = layersOn && (gs.floatKind === 'ff' || gs.tipFields.includes('ff') || gs.labelFields.includes('ff')) ? freeFloats(p, bl) : null;
       const rates = Object.fromEntries((p.resources || []).map(r => [r.id, +r.rate || 0]));
       const resColors = Object.fromEntries((p.resources || []).map(r => [r.id, r.color]));
@@ -106,7 +106,7 @@ export const ganttViewActions = {
         const x = placed ? Sv * ppd : 0, w = placed ? Math.max(2, (Fv - Sv) * ppd) : 0;
         const sd = mr ? md.date(mr.ES) : placed ? this.fmtDate(Sv) : '—';
         const fd = mr ? md.date(mr.EF) : placed ? this.fmtDate(a.dur > 0 ? Fv - 1 : Fv) : '—';
-        const durTxt = mr ? md.work(md.a.net.tasks[mr.i].dur, mr) : a.dur + unit;
+        const durTxt = mr ? md.work(md.a.net.tasks[mr.i].dur, mr) : (dd.crashed && dd.crashDur && dd.crashDur[a.id] != null ? dd.crashDur[a.id] : a.dur) + unit;
         const tfv = bl.TF[a.id];
         const flv = layersOn ? floatOf(gs.floatKind, a.id, bl, ffMap) : undefined;
         const tail = layersOn && placed && !isMs ? floatTail(Sv, Fv, flv, ppd) : null;
