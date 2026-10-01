@@ -1,12 +1,20 @@
 // Bundle the built app (dist/) into one self-contained HTML page with the
 // j12051_2.sm instance and the stored best order embedded inline, so it runs
-// under a CSP that blocks all network requests. Run `npm run build` first.
+// with no network at all. Run `npm run build` first.
+//
+// T-62-01 size: the app script is about 3.2 MB of minified JS, which alone broke the 2 MB gate. The page now
+// carries it as gzip + base64 (about 1.2 MB) and a 1 KB loader inflates it with the browser's own
+// DecompressionStream (Chrome/Edge 80+, Firefox 113+, Safari 16.4+) before the app starts. Nothing is dropped:
+// the page runs the same bytes as dist/, so every result is identical. The size budget is tested by
+// scripts/test-singlefile-size.mjs (docs/RELEASE.md, "Single-file size budget").
+//
+// Usage: node build-singlefile.mjs [out.html] [built dir, default dist]
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-// usage: node build-singlefile.mjs [out.html] [built dir, default dist]
 const built = process.argv[3] || join(root, 'dist'), assets = join(built, 'assets');
 const files = readdirSync(assets);
 // the entry named by index.html, not the first .js: locale tables and workers are chunks of their own
@@ -15,21 +23,45 @@ const jsFile = (index.match(/src="\/?assets\/([^"]+\.js)"/) || [])[1];
 const cssFile = (index.match(/href="\/?assets\/([^"]+\.css)"/) || [])[1] || files.find(f => f.endsWith('.css'));
 if (!jsFile || !cssFile) throw new Error('dist/assets incomplete — run `npm run build` first');
 
-// `</script` inside JS strings must not close the inline tag
-// T-17-09: lazy chunks with no imports of their own (the ten locale tables) ride along as strings and load
+const pack = (text) => gzipSync(Buffer.from(text, 'utf8'), { level: 9 }).toString('base64');
+
+// T-17-09: lazy chunks with no imports of their own (the ten locale tables) ride along gzipped and load on demand
 // from a blob: URL, so every language works offline; a relative import() would look for a file that is not there.
+// __SM_CHUNK__(name) (defined by the loader below) inflates the chunk and imports it.
 const chunks = {};
-let js = readFileSync(join(assets, jsFile), 'utf8').replace(/import\("\.\/([^"]+\.js)"\)/g, (m, f) => {
+const js = readFileSync(join(assets, jsFile), 'utf8').replace(/import\("\.\/([^"]+\.js)"\)/g, (m, f) => {
   const src = files.includes(f) ? readFileSync(join(assets, f), 'utf8') : '';
   if (!src || /\bimport\b/.test(src)) return m;
-  chunks[f] = src;
-  return 'import(URL.createObjectURL(new Blob([__SM_CHUNKS__[' + JSON.stringify(f) + ']],{type:"text/javascript"})))';
+  chunks[f] = pack(src);
+  return '__SM_CHUNK__(' + JSON.stringify(f) + ')';
 });
-js = 'const __SM_CHUNKS__=' + JSON.stringify(chunks) + ';\n' + js;
-js = js.replace(/<\/script/g, '<\\/script');
 const css = readFileSync(join(assets, cssFile), 'utf8');
 const sm = readFileSync(join(root, 'public/uploads/j12051_2.sm'), 'utf8');
 const best = readFileSync(join(root, 'public/best-order-227.json'), 'utf8').trim();
+
+// The loader: base64 → bytes → DecompressionStream('gzip') → text. The app starts as an inline module script that
+// is removed from the DOM again right after it is queued, so the page keeps exactly two scripts (the embed and
+// this loader) and "Export ZIP" from the page (io/offlineHtml.js) rebuilds the same self-contained file.
+const loader = `
+var P = __SM_PAYLOAD__;
+function inflate(b64) {
+  var s = atob(b64), u = new Uint8Array(s.length);
+  for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+  return new Response(new Response(u).body.pipeThrough(new DecompressionStream('gzip'))).text();
+}
+window.__SM_CHUNK__ = function (f) {
+  return inflate(P.chunks[f]).then(function (src) { return import(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))); });
+};
+inflate(P.main).then(function (src) {
+  var s = document.createElement('script');
+  s.type = 'module';
+  s.textContent = src;
+  document.head.appendChild(s);
+  s.remove();
+}).catch(function (e) {
+  document.getElementById('root').textContent = 'This page needs a current browser (Chrome or Edge 80, Firefox 113, Safari 16.4 or newer). ' + (e && e.message ? e.message : e);
+});
+`;
 
 const html = `<title>AIRL Scheduling Engine</title>
 <style>
@@ -39,11 +71,11 @@ html, body { overflow: hidden; }
 </style>
 <div id="root"></div>
 <script>window.__AIRL_EMBED__ = { sm: ${JSON.stringify(sm)}, best: ${best} };</script>
-<script type="module">
-${js}
-</script>
+<script>
+var __SM_PAYLOAD__ = ${JSON.stringify({ main: pack(js), chunks })};${loader}</script>
 `;
 
 const out = process.argv[2] || join(root, 'dist/airl-singlefile.html');
 writeFileSync(out, html);
-console.log('wrote', out, Math.round(html.length / 1024) + 'KB');
+const bytes = Buffer.byteLength(html);
+console.log('wrote', out, Math.round(bytes / 1024) + 'KB', '(' + bytes + ' bytes; app script ' + js.length + ' bytes before gzip)');
