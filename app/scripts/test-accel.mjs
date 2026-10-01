@@ -134,6 +134,32 @@ console.log('patchXER: shorter remaining duration + activity note, nothing else'
   ok(crlf.check.ok && !/[^\r]\n/.test(crlf.text), 'CRLF files keep CRLF line endings after the notes are added');
 }
 
+console.log('US-CX01 write-back: the patched file re-imports with nothing changed but the cut durations');
+{
+  const P = DEMO.project, cpm = solveCPM(P), m = crashModel(P, demoInputs(), { normalDirect: null, coverage: 'none' });
+  const cuts = planCuts(accelPlan(P, m.step(m.step(m.start())).cuts)), ids = Object.keys(cuts).sort();
+  const x = projectToXER(P, cpm, { start: DEMO.day0 });
+  // (a) re-import diff = 0: a patch with no cut changes nothing at all; the file comes back byte for byte
+  const none = patchXER(x, {}, { rev: 'ACC01' });
+  const d0 = diffProjects(xerToProject(x).project, xerToProject(none.text).project);
+  ok(none.text === x && none.patched === 0 && none.check.ok && Object.values(d0.mismatches).every(n => n === 0), 'an empty patch returns the file unchanged and re-imports with 0 mismatches in every category');
+  // (b) with cuts: logic, lags, WBS, activities, constraints, statuses, calendars unchanged; only the cut remaining durations differ
+  const out = patchXER(x, cuts, { rev: 'ACC01', notes: {} }), A = xerToProject(x).project, B = xerToProject(out.text).project, d = diffProjects(A, B);
+  ok(['links', 'lags', 'activities', 'wbs'].every(k => d.mismatches[k] === 0), 're-import diff: links, lags, activities and WBS = 0 on the patched file');
+  const strip = (q) => JSON.stringify(q.activities.map(({ dur, remain, ...a }) => a)) + JSON.stringify(Object.keys(q.calendars)) + q.dataDate;
+  ok(strip(A) === strip(B), 'logic unchanged: every activity field except duration / remaining (constraints, status, preds with type and lag, WBS, calendar, resources) and the calendar list are identical');
+  const rem = (a) => (a.status === 'Active' ? a.remain : a.dur), byA = new Map(A.activities.map(a => [a.id, a]));
+  const changed = B.activities.filter(b => rem(b) !== rem(byA.get(b.id))).map(b => b.id).sort();
+  ok(changed.join() === ids.join() && B.activities.every(b => rem(byA.get(b.id)) - rem(b) === (cuts[b.id] || 0)), 'only the cut activities changed, each by exactly its cut (' + ids.length + ' of ' + A.activities.length + ')');
+  const second = patchXER(out.text, {}, { rev: 'ACC02' });
+  ok(second.text === out.text && parseXER(out.text).tables.TASKPRED.rows.length === parseXER(x).tables.TASKPRED.rows.length, 'the written file is a stable re-import: a further empty patch is a no-op and the relationship table is the same size');
+  // source never modified
+  const before = String(x); patchXER(x, cuts, { rev: 'ACC01' }); ok(x === before, 'the source text is never modified');
+  // the side-table keys on task_code (activity id) and carries the option fields, never a file or project name
+  const t = crashSideTable({ crashOptions: [{ optionId: 'O1', act: ids[0], label: 'Shift', mode: 'STEP', daysSaved: 2, totalCost: 9, measure: 'Night shift', risk: 'Noise' }] });
+  ok(Object.keys(t).join() === ids[0] && t[ids[0]][0].kind === 'discrete' && t[ids[0]][0].daysSaved === 2 && t[ids[0]][0].cost === 9, 'crash side-table: keyed on the activity task_code, with measure, days saved, cost and discrete / per-day');
+}
+
 console.log('Candidates board: step sizes, sequence, change log, row edits');
 {
   const p = mk([['S', 0, []], ['A', 4, ['S']], ['C', 5, ['A']], ['P', 12, ['S']], ['E', 0, ['C', 'P']]]);

@@ -128,7 +128,7 @@ export default function Monthly({ ctx }) {
     const l = lastBy.get(m.key), bad = alarm(m);
     return (
       <button type="button" key={m.key} className={'mt' + (bad ? ' bad' : '') + (m.key === pick ? ' sel' : '')} onClick={() => setPick(m.key)}
-        style={{ ...(m.key === 'neg' && bad ? { boxShadow: 'inset 3px 0 0 #D9482B' + (m.key === pick ? ', 0 0 0 1.5px #14332C' : '') } : null), ...(m.key === 'score' && m.v != null ? { borderColor: '#B7CFC0' } : null) }}>
+        title={m.def} style={{ ...(m.key === 'neg' && bad ? { boxShadow: 'inset 3px 0 0 #D9482B' + (m.key === pick ? ', 0 0 0 1.5px #14332C' : '') } : null), ...(m.key === 'score' && m.v != null ? { borderColor: '#B7CFC0' } : null) }}>
         <span className="n">{m.label}</span>{delta(m, l, unit) || <span className="dg nt">—</span>}
         <span className="v" style={{ ...(m.kind === 'date' ? { fontSize: 13 } : null), ...(m.result === 'fail' ? { color: RED } : null) }}>{val(m, unit)}{m.preview ? <span className="prev" style={{ marginLeft: 6 }}>{tr('forensics.preview')}</span> : null}</span>
         <span className="l">{m.kind === 'date' && L ? 'last ' + dm(l && l.v) : lastTxt(l, unit)}</span>

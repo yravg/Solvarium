@@ -39,14 +39,14 @@ export function demoInputsState({ isDemo, store, retry = 0, load }) {
 // A stored version reopened after a reload has no XER in memory: the source file kept with the version
 // (projects/sourceXer.js) feeds ctx.source.xer, so Assurance · Parity reads the file's own dates again.
 // One entry cached on the version id and the store's rows, so a render does not unpack the file again.
-let lastSource = null; // { cid, rows, val }
+let lastSource = null; // { cid, rows, api, val }
 export function storedSourceFor(store, isDemo) {
   const cid = (store && store.openCutoffId) || null;
   if (isDemo || !cid || !store.api || !store.api.loadRecords) return null;
-  if (lastSource && lastSource.cid === cid && lastSource.rows === store.rows) return lastSource.val;
+  if (lastSource && lastSource.cid === cid && lastSource.rows === store.rows && lastSource.api === store.api) return lastSource.val;
   let val = null;
   try { val = loadSourceXer(store.api, cid); } catch { val = null; }
-  lastSource = { cid, rows: store.rows, val };
+  lastSource = { cid, rows: store.rows, api: store.api, val };
   return val;
 }
 

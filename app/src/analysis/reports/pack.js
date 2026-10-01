@@ -51,6 +51,8 @@ export function stamp(meta, parity, now = Date.now(), demo = false, author = '')
 }
 
 // ---------- simulation read-outs (result published by the Risk area into an.risk.result) ----------
+// chart data is an extra: a result without the fields (an older run, a fixture) still gets its P-dates
+const safe = (f, d = null) => { try { return f(); } catch { return d; } };
 const pctOf = (arr, q) => { const s = Array.from(arr).sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.max(0, Math.ceil(q * s.length) - 1))]; };
 // budget: deterministic cost (Risk · Cost risk uses the same); costRisk holds cost P-values, contingency
 // (P80 cost − budget) and the joint confidence of finishing by the P80 date within budget, all from this run.
@@ -73,10 +75,10 @@ export function simFacts(res, startDate, budget = null, opts = {}) {
     p10: day(p10t), p50: day(raw[50]), p80: day(p80t), p90: day(raw[90]), p80t, raw,
     iterations: res.iterations, seed: res.seed, crit, cost, costRisk, stamp: res.stamp || {}, contract, startDate,
     // chart data (plain numbers, so the report can draw it without the raw iteration arrays)
-    hist: histogram(res, 0, 24), tracked: res.names ? res.names[res.tracked[0]] || res.tracked[0] : (res.tracked && res.tracked[0]) || null,
-    costHist: res.hasCost ? costHistogram(res) : null,
+    hist: safe(() => histogram(res, 0, 24)), tracked: res.names ? res.names[res.tracked[0]] || res.tracked[0] : (res.tracked && res.tracked[0]) || null,
+    costHist: res.hasCost ? safe(() => costHistogram(res)) : null,
     costP: res.hasCost && res.cost ? { 10: pctOf(res.cost, 0.1), 50: pctOf(res.cost, 0.5), 80: pctOf(res.cost, 0.8), 90: pctOf(res.cost, 0.9) } : null,
-    tornado: { duration: ssiTornado(res, 8).map(r => ({ id: r.id, name: r.name, value: r.ssi, ci: r.ci })), cost: costTornado(res, 8).map(r => ({ id: r.id, name: r.name, kind: r.kind, value: r.r })),
+    tornado: { duration: safe(() => ssiTornado(res, 8).map(r => ({ id: r.id, name: r.name, value: r.ssi, ci: r.ci })), []), cost: safe(() => costTornado(res, 8).map(r => ({ id: r.id, name: r.name, kind: r.kind, value: r.r })), []),
       risk: (res.events || []).slice().sort((a, b) => b.cruciality - a.cruciality).slice(0, 8).map(e => ({ id: e.id, value: e.cruciality })) },
     run: { correlation: !!res.correlation, rc: !!res.rc, events: (res.events || []).length, modelled: (res.modelled || []).length, unmodelled: (res.unmodelled || []).length, weather: !!res.weather,
       dists, mode: (res.stamp && res.stamp.mode) || 'pre', hasCost: !!res.hasCost, cancelled: !!res.cancelled, fingerprint: res.fingerprint || null },

@@ -201,10 +201,9 @@ function hourNet(prep, opts) {
 // iteration (k = ceil(budget share), a fixed stride on the global iteration number, so the sample does not depend
 // on the worker count) and the other hour finishes stay NaN. result.hours.every says which; the percentiles read
 // the solved iterations only. Small schedules are never thinned: 800 activities x 10,000 iterations is the cut.
-export const HOUR_FULL_BUDGET = 8e6;
+export const HOUR_FULL_BUDGET = 8e6, HOUR_KERNEL_BUDGET = 3e8;
 export function hourEvery(nActs, N, kernel) {
-  if (kernel) return 1;
-  return Math.max(1, Math.ceil(nActs * N / HOUR_FULL_BUDGET));
+  return Math.max(1, Math.ceil(nActs * N / (kernel ? HOUR_KERNEL_BUDGET : HOUR_FULL_BUDGET)));
 }
 
 export function makeRunCtx(prep, opts = {}) {
@@ -233,7 +232,9 @@ export function makeRunCtx(prep, opts = {}) {
   const csr = buildCsr(project);
   const skipPath = Uint8Array.from(acts, a => (isDone(a) || isLOE(a) ? 1 : 0)), isBR = Uint8Array.from(acts, a => (a.id.startsWith('BR:') ? 1 : 0));
   const hr = opts.hours ? hourNet(prep, opts) : null;
-  const hk = hr ? hourKernelFor(hr.net, prep, at) : null;
+  const hk = hr && !opts.noHourKernel ? hourKernelFor(hr.net) : null;
+  const hIdx = new Int32Array(n).fill(-1), hTdur = new Float64Array(n), hB = new Float64Array(n), hUpd = new Float64Array(n);
+  if (hr) acts.forEach((a, i) => { const t = hr.idx.get(a.id); if (t == null) return; const tk = hr.net.tasks[t]; hIdx[i] = t; hTdur[i] = tk.dur; hB[i] = prep.baseDur(a.id); hUpd[i] = hr.net.cals[tk.cal].unitsPerDay(); });
   const rcx = {
     N, seed, nBlocks: Math.ceil(N / BLOCK), n, M, useCorr, nGroups,
     every: opts.progressEvery || Math.max(50, Math.floor(N / 20)),
@@ -249,7 +250,7 @@ export function makeRunCtx(prep, opts = {}) {
     cost: { items: costEntries.map(([id, ci]) => ({ ai: at(id), b: prep.baseDur(id), td: +ci.timeDep || 0, fx: +ci.fixed || 0 })), fixedLo: cfg.cost ? (cfg.cost.fixedLo ?? -0.05) : 0, fixedHi: cfg.cost ? (cfg.cost.fixedHi ?? 0.12) : 0 },
     mrg: Int32Array.from(merges, at), live: Int32Array.from(live, at), liveSlot, trk: Int32Array.from(tracked, at), term,
     csr, skipPath, isBR, status, baseD, baseRem, baseDurPrep, origRemain,
-    hr, hk, hourEvery: hr ? hourEvery(n, N, hk) : 1,
+    hr, hk, hIdx, hTdur, hB, hUpd, hourEvery: hr ? hourEvery(n, N, hk) : 1,
     // iteration scratch (one block runs at a time per runner)
     U: new Float64Array(M), common: new Float64Array(nGroups), dur: new Int32Array(M), vDraw: new Float64Array(M),
     D: new num(n), REM: new num(n), ovFlag: new Uint8Array(n), ovList: new Int32Array(n), remList: new Int32Array(M + events.reduce((s, e) => s + e.acts.length, 0) + 8),
@@ -326,19 +327,27 @@ const setRem = (rcx, ai, v) => { rcx.REM[ai] = v; rcx.remList[rcx.remN++] = ai; 
 // The hour finish of this iteration: the same draws on the hour grid; a milestone lengthened by a risk runs as a
 // task for this iteration. NaN when the hour CPM fails.
 function hourFinish(rcx) {
-  const { hr, hk } = rcx;
+  const { hr, hk, hIdx, hTdur, hB, hUpd } = rcx;
+  if (hk) {
+    hk.begin();
+    for (let r = 0; r < rcx.rawN; r++) {
+      const ai = rcx.rawList[r], i = hIdx[ai]; if (i < 0) continue;
+      const u = hB[ai] > 0 ? Math.round(hTdur[ai] * rcx.rawVal[ai] / hB[ai]) : Math.round(rcx.rawVal[ai] * hUpd[ai]);
+      const ty = hr.net.tasks[i].type;
+      hk.set(i, u, u > 0 && (ty === 'start' || ty === 'finish'));
+    }
+    return hk.finish();
+  }
   const d = {}, flip = [];
   for (let r = 0; r < rcx.rawN; r++) {
-    const ai = rcx.rawList[r], id = rcx.actIds[ai], u = hr.units(id, rcx.rawVal[ai]); if (u == null) continue;
-    const i = hr.idx.get(id), t = hr.net.tasks[i];
+    const ai = rcx.rawList[r], i = hIdx[ai]; if (i < 0) continue;
+    const u = hr.units(rcx.actIds[ai], rcx.rawVal[ai]), t = hr.net.tasks[i];
     d[i] = u;
     if (u > 0 && (t.type === 'start' || t.type === 'finish')) { flip.push([i, t.type]); t.type = 'task'; }
   }
-  let fin;
-  if (hk) fin = hk.finish(d, flip);
-  else { const h = solveTimeCpm(hr.net, { dur: d }); fin = h.ok ? h.finish : NaN; }
+  const h = solveTimeCpm(hr.net, { dur: d });
   for (const [i, ty] of flip) hr.net.tasks[i].type = ty;
-  return fin;
+  return h.ok ? h.finish : NaN;
 }
 
 /**
