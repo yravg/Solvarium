@@ -201,7 +201,7 @@ export default function Compare({ ctx }) {
             </select>
             {!demo ? <div style={{ display: 'flex', flexDirection: 'column', gap: 3, marginTop: 4 }} data-testid="fx-compare-files">
               <span className="lbl">{tr('forensics.load_two_files')}</span>
-              <input type="file" multiple accept=".xer,.xml,.json,.xlsx,.xlsm" aria-label={tr('forensics.load_two_files')} style={{ fontSize: 10, maxWidth: '100%' }} onChange={e => { loadFiles(e.target.files); e.target.value = ''; }} data-testid="fx-compare-files-input" />
+              <input type="file" multiple accept=".xer,.xml,.p6xml,.json,.xlsx,.xlsm" aria-label={tr('forensics.load_two_files')} style={{ fontSize: 10, maxWidth: '100%' }} onChange={e => { loadFiles(e.target.files); e.target.value = ''; }} data-testid="fx-compare-files-input" />
               {files ? <button className="btn ghost sm" type="button" onClick={() => { setFiles(null); setSel(null); setDraft(null); setStored(null); setFileErr(''); }}>{tr('forensics.clear_files')}</button> : null}
               {fileErr ? <span className="cap" style={{ color: '#B23A20' }} data-testid="fx-compare-files-err">{fileErr}</span> : null}
             </div> : null}
