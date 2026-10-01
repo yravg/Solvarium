@@ -36,8 +36,21 @@ export const BLOCK = 250;
  *   events:   [{ id, acts:[actId], prob, o, ml, p, cost, postProb, postO, postMl, postP, postCost }]  accepted risks
  *   groups:   [{ id, acts:[actId], rho }]               rank correlation groups (F31)
  *   branches: [{ id, name, prob, after, o, ml, p }]     conditional fragnet after `after` (F31)
- *   weather:  { acts:[actId], monthly:[12 workable shares], allowanceWd, treatment, day0Month } (F29)
- *   cost:     { items: { [actId]: { timeDep, fixed } }, fixedLo, fixedHi }  cost index (F45)
+ *   weather:  { acts:[actId], monthly:[12 workable shares], allowanceWd, treatment, day0Month,
+ *               perAct?: { [actId]: [12 workable shares] }   per-operation workable share (the operation's own Hs / Tp limits
+ *                                                            and DNV alpha already applied; wins over `monthly`),
+ *               allowanceAct?: { [actId]: wd }               per-operation allowance (wins over allowanceWd / acts),
+ *               startMonth?: 'sampled' (default) | 'planned' } (F29, US-WW01)
+ *             Month of an operation = the calendar month of ITS OWN START IN THIS ITERATION ('sampled': the iteration is
+ *             solved once with its duration draws to read the start, the weather downtime is drawn for that month, and
+ *             it is solved again with the downtime added; 'planned': the month of the deterministic start, one solve).
+ *             The draws come from the block's own stream, so the result does not depend on the worker count.
+ *             An operation with no workable-share row (perAct nor monthly) is not modelled and is listed in
+ *             result.weather.skipped, never treated as always workable.
+ *   cost:     { items: { [actId]: { timeDep, fixed } }, fixedLo, fixedHi,
+ *               indirect?: { ratePerWeek, endId?, detWeeks? } }  cost (F45; index units or currency). `indirect` adds
+ *             ratePerWeek x (the iteration's finish of endId, default the first tracked activity, minus the data date)
+ *             / 7 to the time-dependent cost of every iteration (US-CRA01: the rate the time-cost track uses).
  *   tracked:  [actId]  finish dates to keep per iteration (default: terminal + zero-duration milestones)
  *   mode:     'pre' | 'post'   mitigation state of the register
  * }
@@ -233,8 +246,12 @@ export function makeRunCtx(prep, opts = {}) {
   acts.forEach((a, i) => { baseRem[i] = a.remain == null ? -1 : a.remain; baseD[i] = a.dur; baseDurPrep[i] = prep.baseDur(a.id); status[i] = a.status === 'Active' ? 1 : a.status === 'Complete' ? 2 : 0; });
   const gMemAll = useCorr ? modelled.map((id, i) => (gidx.has(id) ? i : -1)).filter(i => i >= 0) : [];
   const gKeep = Math.max(8, Math.floor(GROUP_BYTES / N));
-  const wx0 = cfg.weather && cfg.weather.monthly && (cfg.weather.acts || []).length ? cfg.weather : null;
-  const wxActs = wx0 ? wx0.acts.filter(id => byId.has(id) && !isDone(byId.get(id))) : [];
+  const wxc = cfg.weather || null, wxPer = (wxc && wxc.perAct) || {};
+  const wxOk = m => Array.isArray(m) && m.length === 12 && m.every(x => typeof x === 'number' && x >= 0 && x <= 1);
+  const wxWant = wxc ? [...new Set([...(wxc.acts || []), ...Object.keys(wxPer)])].filter(id => byId.has(id) && !isDone(byId.get(id))) : [];
+  const wxShare = id => (wxOk(wxPer[id]) ? wxPer[id] : wxOk(wxc.monthly) ? wxc.monthly : null);
+  const wxActs = wxWant.filter(id => wxShare(id)), wxSkipped = wxWant.filter(id => !wxShare(id));
+  const wx0 = wxActs.length ? wxc : null;
   const costEntries = cfg.cost && cfg.cost.items ? Object.entries(cfg.cost.items).filter(([id]) => byId.has(id)) : [];
   const term = at(tracked[0]);
   const live = prep.live, liveSlot = new Int32Array(n).fill(-1);
@@ -256,8 +273,16 @@ export function makeRunCtx(prep, opts = {}) {
     gMem: gMemAll.slice(0, gKeep), gMemOf: gMemAll.length,
     events: events.map(e => ({ prob: e.prob, spec: e.spec, cost: e.cost, acts: Int32Array.from(e.acts, at), active: Uint8Array.from(e.acts, id => (byId.get(id).status === 'Active' ? 1 : 0)) })),
     branches: branches.map(b => ({ prob: +b.prob, frags: fragnetOf(b).map(f => ({ ai: at(f.aid), spec: { o: +f.o, ml: +f.ml, p: +f.p } })) })),
-    wx: wx0 ? { treatment: wx0.treatment || 'included', monthly: wx0.monthly, acts: Int32Array.from(wxActs, at), month: Int32Array.from(wxActs, id => (((wx0.day0Month | 0) + Math.floor((det.ES[id] || 0) / 30.44)) % 12)), allow: (+wx0.allowanceWd || 0) / Math.max(1, wxActs.length), ids: wxActs } : null,
-    cost: { items: costEntries.map(([id, ci]) => ({ ai: at(id), b: prep.baseDur(id), td: +ci.timeDep || 0, fx: +ci.fixed || 0 })), fixedLo: cfg.cost ? (cfg.cost.fixedLo ?? -0.05) : 0, fixedHi: cfg.cost ? (cfg.cost.fixedHi ?? 0.12) : 0 },
+    wx: wx0 ? {
+      treatment: wx0.treatment || 'included', ids: wxActs, skipped: wxSkipped, acts: Int32Array.from(wxActs, at),
+      share: Float64Array.from(wxActs.flatMap(wxShare)), // 12 workable shares per operation
+      day0Month: wx0.day0Month | 0, sampled: wx0.startMonth !== 'planned', month: new Int32Array(wxActs.length),
+      month0: Int32Array.from(wxActs, id => (((wx0.day0Month | 0) + Math.floor((det.ES[id] || 0) / 30.44)) % 12)),
+      allow: Float64Array.from(wxActs, id => (wx0.allowanceAct && wx0.allowanceAct[id] != null ? +wx0.allowanceAct[id] || 0 : (+wx0.allowanceWd || 0) / Math.max(1, wxActs.length))),
+      perAct: wxActs.filter(id => wxOk(wxPer[id])),
+    } : null,
+    cost: { items: costEntries.map(([id, ci]) => ({ ai: at(id), b: prep.baseDur(id), td: +ci.timeDep || 0, fx: +ci.fixed || 0 })), fixedLo: cfg.cost ? (cfg.cost.fixedLo ?? -0.05) : 0, fixedHi: cfg.cost ? (cfg.cost.fixedHi ?? 0.12) : 0,
+      ind: cfg.cost && cfg.cost.indirect && +cfg.cost.indirect.ratePerWeek > 0 ? { rate: +cfg.cost.indirect.ratePerWeek, ai: byId.has(cfg.cost.indirect.endId) ? at(cfg.cost.indirect.endId) : term, from: project.dataDate | 0 } : null },
     mrg: Int32Array.from(merges, at), live: Int32Array.from(live, at), liveSlot, trk: Int32Array.from(tracked, at), term,
     csr, skipPath, isBR, status, baseD, baseRem, baseDurPrep, origRemain,
     hr, hk, hIdx, hTdur, hB, hUpd, hourEvery: hr ? hourEvery(n, N, hk, opts.hourBudget) : 1,
@@ -268,7 +293,7 @@ export function makeRunCtx(prep, opts = {}) {
     pathBuf: new Int32Array(live.length + 8), actIds: acts.map(a => a.id),
   };
   rcx.solver = kern.ok ? kernelSolver(kern, rcx) : engineSolver(prep, rcx, opts);
-  rcx.hasCost = rcx.cost.items.length > 0 || events.some(e => e.cost);
+  rcx.hasCost = rcx.cost.items.length > 0 || !!rcx.cost.ind || events.some(e => e.cost);
   return rcx;
 }
 
@@ -308,7 +333,7 @@ export function describeRun(prep, rcx, opts = {}) {
     correlation: rcx.useCorr && rcx.nGroups > 0, rc: !!opts.rc,
     hasCost: rcx.hasCost, hasHours: !!rcx.hr,
     hours: rcx.hr ? { unit: HOUR, det: rcx.hr.det, source: opts.xer ? 'xer' : 'project', every: rcx.hourEvery, kernel: !!rcx.hk } : null,
-    weather: rcx.wx ? { treatment: rcx.wx.treatment, acts: rcx.wx.ids } : null,
+    weather: rcx.wx ? { treatment: rcx.wx.treatment, acts: rcx.wx.ids, skipped: rcx.wx.skipped, perAct: rcx.wx.perAct, startMonth: rcx.wx.sampled ? 'sampled' : 'planned' } : null,
     engine: rcx.engine, engineWhy: rcx.engineWhy, block: BLOCK,
     idxBefore: cal.idxBefore, horizon: cal.horizon,
     extras: {
@@ -419,12 +444,16 @@ export function* blockSteps(prep, rcx, b) {
       for (const f of br.frags) { const sv = sample(f.spec, rng); setOv(rcx, f.ai, Math.max(0, Math.round(sv))); setRaw(rcx, f.ai, Math.max(0, sv)); }
     }
     if (wx) {
+      // the month of each operation = the month of its start in this iteration: one solve with the duration draws reads
+      // the start, the downtime is then drawn for that month and the iteration is solved again below
+      if (wx.sampled) { solver.solve(); for (let q = 0; q < wx.acts.length; q++) wx.month[q] = (wx.day0Month + Math.floor(solver.ES[wx.acts[q]] / 30.44)) % 12; }
+      else wx.month.set(wx.month0);
       let down = 0, claim = 0;
       for (let q = 0; q < wx.acts.length; q++) {
         const ai = wx.acts[q], d0 = ovFlag[ai] ? D[ai] : baseDurPrep[ai];
-        const lost = weatherDown(rng, d0, wx.monthly[wx.month[q]]);
+        const lost = weatherDown(rng, d0, wx.share[q * 12 + wx.month[q]]);
         down += lost;
-        const beyond = Math.max(0, lost - wx.allow);
+        const beyond = Math.max(0, lost - wx.allow[q]);
         claim += beyond;
         const add = wx.treatment === 'claimable' ? lost : beyond; // included: allowance already in the programme
         if (add > 0) { setOv(rcx, ai, d0 + Math.round(add)); setRaw(rcx, ai, (rcx.rawSet[ai] ? rcx.rawVal[ai] : baseDurPrep[ai]) + Math.round(add)); }
@@ -469,8 +498,8 @@ export function* blockSteps(prep, rcx, b) {
       else { pathOther++; pathOf[j] = -1; }
     }
     if (pe) { pe.count++; pathOf[j] = pe.idx; }
-    if (cost.items.length || E) {
-      let ct = 0, cf = 0;
+    if (cost.items.length || cost.ind || E) {
+      let ct = cost.ind ? cost.ind.rate * Math.max(0, solver.EF[cost.ind.ai] - cost.ind.from) / 7 : 0, cf = 0; // indirect: rate per week x sampled duration in weeks
       for (const ci of cost.items) {
         const ai = ci.ai;
         const sd = ovFlag[ai] ? D[ai] : (status[ai] === 1 ? (rcx.origRemain[ai] == null ? baseDurPrep[ai] : rcx.origRemain[ai]) : baseD[ai]);
@@ -572,7 +601,7 @@ export class Aggregator {
       hours: m.hasHours ? { unit: HOUR, det: m.hours.det, finish: Array.from(this.hFin.subarray(0, n)), source: m.hours.source, every: m.hours.every, kernel: m.hours.kernel } : null,
       tracked: m.tracked, finish: finish.map(a => Array.from(a)), cost: Array.from(cost),
       costParts: { risk: Array.from(cut(this.costRisk)), time: Array.from(cut(this.costTime)), fixed: Array.from(cut(this.costFixed)) }, hasCost: m.hasCost,
-      weather: m.weather ? { down: Array.from(cut(this.wxDown)), claim: Array.from(cut(this.wxClaim)), treatment: m.weather.treatment, acts: m.weather.acts } : null,
+      weather: m.weather ? { down: Array.from(cut(this.wxDown)), claim: Array.from(cut(this.wxClaim)), treatment: m.weather.treatment, acts: m.weather.acts, skipped: m.weather.skipped, perAct: m.weather.perAct, startMonth: m.weather.startMonth } : null,
       events: m.events.map((e, k) => ({ id: e.id, acts: e.acts, prob: e.prob, fired: this.firedN[k], cruciality: this.eventCrit[k] / n })),
       firedBits: n < N ? this.fired.slice(0, n * Math.max(1, E)) : this.fired,
       branches: m.branches.map((b, k) => ({ id: b.id, fired: this.branchFired[k] })),

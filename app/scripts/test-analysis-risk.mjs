@@ -11,6 +11,7 @@ import { spearman } from '../src/analysis/risk/correlate.js';
 import { fnv1a } from '../src/analysis/risk/fingerprint.js';
 import { confidenceMd, confidenceResults, percentiles, probBy, ssiTornado, crucialityTornado, costTornado, pathTable, nearCritical, mergeBias, convergence, heuristic } from '../src/analysis/risk/sensitivity.js';
 import { makeAnalysisContext } from '../src/analysis/context.js';
+import { ldDays, ldSummary } from '../src/analysis/risk/exposure.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 
 let fails = 0;
@@ -140,7 +141,7 @@ const norm = p => JSON.stringify(p.split(String.fromCharCode(92)).join('/'));
 writeFileSync(entry, `export { default as RISK } from ${norm(join(here, '../src/views/analysis/risk/index.js'))};
 export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';
-export { saveScenario, loadScenarios } from ${norm(join(here, '../src/views/analysis/risk/common.jsx'))};
+export { saveScenario, loadScenarios, dayIndex } from ${norm(join(here, '../src/views/analysis/risk/common.jsx'))};
 export { records } from ${norm(join(here, '../src/analysis/timecost/model.js'))};
 export * as costs from ${norm(join(here, '../src/analysis/timecost/costs.js'))};
 export { setupMoney, setupInputs } from ${norm(join(here, '../src/views/analysis/risk/common.jsx'))};
@@ -378,7 +379,10 @@ console.log('F29/F30 exposure');
     const past = () => (txt(M.renderToString(M.createElement(M.RISK.exposure, { ctx: cs() }))).match(/LD-days past (\S+)/) || [])[1];
     put({}); const d0 = past(); put({ main: 3 }); const d3 = past(); M.costs.clearInputs(nm);
     ok(d0 && d3 && d0 !== d3 && /09/.test(d3), `Exposure: LD-days count from LD date + start day (Fri 04/01 + 3 wd → ${d0} becomes ${d3})`); }
-  ok(/7 × 12 = 84/.test(exHtml) && exHtml.includes('data-testid="rate-ldCap">150') && exHtml.includes('‹vessel day rate›'), 'Exposure: demo LD money uses the demo Project setup rates (12 per day, cap 150)');
+  { // the expected figure is read off the same seeded run (its P80 / P90 LD-days move whenever the sampling changes), never hard-coded
+    const dctx = mkCtx('exposure', { risk: { result: expRun, weather: wx } }, P), ld0 = M.dayIndex(dctx.startDate, '2024-12-05');
+    const Wd = ldSummary(ldDays(expRun, 0, ld0), 12), money = d => `${d} × 12 = ${Math.min(d * 12, 150)}`;
+    ok(Wd.p80 > 0 && exHtml.includes(money(Wd.p80)) && exHtml.includes(money(Wd.p90)) && exHtml.includes('data-testid="rate-ldCap">150') && exHtml.includes('‹vessel day rate›'), `Exposure: demo LD money uses the demo Project setup rates (12 per day, cap 150): P80 ${money(Wd.p80)}, P90 ${money(Wd.p90)}`); }
   {
     const real = { risk: { result: expRun, weather: wx, contract: { contractDate: '', eotWd: 0, ldDate: '2030-01-01', sections: [], capDays: null } } };
     const rx = txt(M.renderToString(M.createElement(M.RISK.exposure, { ctx: mkCtx('exposure', real, P, 'custom') })));

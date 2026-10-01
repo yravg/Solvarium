@@ -56,9 +56,11 @@ export function parityModel(ctx, { unit, display, floatCopy, run }) {
   if (res && res.ok) net.tasks.forEach((t, i) => {
     if (t.type === 'loe' || t.type === 'wbs') return;
     const cal = net.cals[t.cal], tf = res.TF[i];
-    const scored = t.status === 'NotStart' && cmp;
+    // not-started rows are scored on ES EF LS LF TF (5), in-progress rows on EF LF TF (3): the comparator's FIELDS / FIELDS_ACTIVE
+    const nf = !cmp ? 0 : t.status === 'NotStart' ? 5 : t.status === 'Active' ? 3 : 0;
+    const scored = nf > 0;
     rows.push({ id: t.code, name: t.name + (t.type === 'finish' || t.type === 'start' ? ' ◆' : ''), cal: calLabel(t.cal), es: res.ES[i], ef: res.EF[i], ls: res.LS[i], lf: res.LF[i],
-      tfh: tf == null ? null : tf / perH, tfwd: tf == null ? null : tf / cal.unitsPerDay(), p6: scored ? (5 - (miss.get(i) || 0)) + '/5' : t.status === 'Complete' ? 'done' : 'active', off: miss.has(i) });
+      tfh: tf == null ? null : tf / perH, tfwd: tf == null ? null : tf / cal.unitsPerDay(), p6: scored ? (nf - (miss.get(i) || 0)) + '/' + nf : t.status === 'Complete' ? 'done' : 'active', p6Fields: nf === 3 ? 'EF · LF · TF' : nf === 5 ? 'ES · EF · LS · LF · TF' : '', off: miss.has(i) });
   });
   rows.sort((a, b) => (a.off === b.off ? (a.es || 0) - (b.es || 0) : a.off ? -1 : 1));
   let finIdx = -1;
@@ -67,7 +69,7 @@ export function parityModel(ctx, { unit, display, floatCopy, run }) {
   return {
     state: p.state, reason: p.reason || null, mismatches: p.mismatches, dataDate: net.dataDate, version: net.info.version,
     options, pre: pre.items, preMet: pre.items.filter(i => i.ok).length,
-    compared: cmp ? cmp.fields : null, acts: cmp ? cmp.activities : null,
+    compared: cmp ? cmp.fields : null, acts: cmp ? cmp.activities : null, activeActs: cmp ? cmp.activeActs || 0 : 0,
     finish: res && res.ok ? res.finish : null, finishCode: finIdx >= 0 ? net.tasks[finIdx].code : '',
     p6Same: res && res.ok && net.info.scdEnd != null ? net.cals[net.tasks[finIdx].cal].idx(net.info.scdEnd) === net.cals[net.tasks[finIdx].cal].idx(res.finish) : null,
     rows, floatType: net.options.floatType, copy: res !== p.res,
@@ -197,7 +199,7 @@ export default function Parity({ ctx }) {
             <div className="kpi" style={{ minWidth: 150, height: 58, boxSizing: 'border-box', ...kTone }}><span className="lbl">{tr('parity.parity')}</span>
               <span className="v" style={{ color: kColor }}>{mis == null ? '—' : mis}<small>{mis == null ? state : 'mismatches'}</small></span><span className="d">{state} · {m.rev}</span></div>
             <div className="kpi" style={{ minWidth: 120, height: 58, boxSizing: 'border-box' }}><span className="lbl">{tr('parity.compared')}</span>
-              <span className="v">{demo ? 150 : real.compared ?? '—'}<small>{tr('parity.values')}</small></span><span className="d">{tr('parity.activities_5_fields', { v0: demo ? '30' : real.acts ?? 0 })}</span></div>
+              <span className="v">{demo ? 150 : real.compared ?? '—'}<small>{tr('parity.values')}</small></span><span className="d">{!demo && real.activeActs ? tr('parity.activities_mixed_fields', { v0: real.acts ?? 0, v1: real.activeActs }) : tr('parity.activities_5_fields', { v0: demo ? '30' : real.acts ?? 0 })}</span></div>
             <div className="kpi" style={{ minWidth: 150, height: 58, boxSizing: 'border-box' }}><span className="lbl">{tr('parity.cpm_finish', { v0: units.resolution === 'second' ? tr('parity.second') : tr('parity.minute') })}</span>
               <span className="v" style={{ fontSize: 17 }}>{demo ? D.finish : dt(real.finish)}</span>
               <span className="d">{demo ? D.finishNote : real.finishCode + (real.p6Same == null ? '' : real.p6Same ? ' · P6 same' : ' · P6 differs')}</span></div>
@@ -220,13 +222,13 @@ export default function Parity({ ctx }) {
                   <span className="m">{demo ? r.es : dt(r.es)}</span><span className="m">{demo ? r.ef : dt(r.ef)}</span><span className="m">{demo ? r.ls : dt(r.ls)}</span><span className="m">{demo ? r.lf : dt(r.lf)}</span>
                   <span className="n" style={neg ? { color: RED } : undefined}>{demo ? r.tfh : fmtHours(r.tfh)}</span>
                   <span className="n" style={neg ? { color: RED } : undefined}>{demo ? r.tfwd : r.tfwd == null ? '—' : signed(r.tfwd.toFixed(1))}</span>
-                  <span className="n" style={{ color: r.off ? BAD : /\/5$/.test(r.p6) ? OK : '#8A8264' }}>{r.p6}</span>
+                  <span className="n" title={r.p6Fields ? tr('parity.scored_fields', { fields: r.p6Fields }) : undefined} style={{ color: r.off ? BAD : /\/\d$/.test(r.p6) ? OK : '#8A8264' }}>{r.p6}</span>
                 </Row>
               );
             })}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 14px 8px', fontSize: 11, color: '#8A8264' }}>
-            <span className="mono" style={{ fontSize: 10 }}>{demo ? tr('parity.22_more_activities_all_5_5') : tr('parity.activities_not_started_ones_compared', { length: rows.length })}</span>
+            <span className="mono" style={{ fontSize: 10 }}>{demo ? tr('parity.22_more_activities_all_5_5') : tr('parity.activities_not_started_ones_compared', { length: rows.length })}{!demo && real.activeActs ? ' · ' + tr('parity.active_scored_note', { n: real.activeActs }) : ''}</span>
             <span className="mono" style={{ fontSize: 10, color: OK }}>{tr('parity.cpm_to_the_minute_seconds_optional')}</span>
             <div style={{ flexGrow: 1 }} /><span>{tr('parity.tf_wd_on_own_calendar')}</span>
           </div>

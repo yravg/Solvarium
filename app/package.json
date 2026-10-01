@@ -36,6 +36,7 @@
     "test:analysis": "node scripts/test-analysis.mjs",
     "test:uncertainty": "node scripts/test-uncertainty.mjs",
     "test:timelapse": "node scripts/test-timelapse.mjs",
+    "test:server-audit": "node --no-warnings scripts/test-server-audit.mjs",
     "test:analysis-timecost": "node scripts/test-analysis-timecost.mjs",
     "test:analysis-weather": "node scripts/test-analysis-weather.mjs",
     "test:montecarlo": "node scripts/test-analysis-montecarlo.mjs",
