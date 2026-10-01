@@ -60,7 +60,7 @@ const rec = narrativeRecord(nar2, { cid: 'c1', rev: meta.rev, now: '2026-09-29T1
 ok(checkNarrative(rec) === null && rec.status === 'draft' && rec.findings.length === nar2.sections.reduce((s, x) => s + x.lines.length, 0), 'record: draft, one finding per cited sentence (' + rec.findings.length + ')');
 ok(rec.findings.every(f => f.citation.module && f.citation.rev) && rec.findings.find(f => f.citation.module === 'Risk').citation.ranAt === '2026-09-29T09:00:00Z', 'every finding carries its citation; ran-at time from the collector');
 ok(rec.findings.some(f => f.activityIds.includes('A29')), 'activity IDs picked out of the finding text');
-ok(JSON.stringify(toNarrative(rec)) === JSON.stringify({ title: nar2.title, sections: nar2.sections.map(s => ({ label: s.label, lines: s.lines.map(l => ({ text: l.text, cite: l.cite })) })) }), 'record → narrative round-trips the text and citations');
+ok(JSON.stringify(toNarrative(rec)) === JSON.stringify({ title: nar2.title, sections: nar2.sections.map(s => ({ label: s.label, lines: s.lines.map(l => ({ text: l.text, cite: l.cite, status: l.status })) })) }), 'record → narrative round-trips the text and citations');
 ok(/no citation/.test(checkNarrative({ ...rec, findings: [{ ...rec.findings[0], citation: { module: '' } }] })) && /status/.test(checkNarrative({ ...rec, status: 'final' })), 'uncited finding and unknown status are refused');
 const sapi = createStore({ E, storage: mem() });
 const sp = await sapi.createProject({ project: base(), name: 'Riv', startDate: START });
@@ -141,7 +141,7 @@ console.log('T-60-12 totals, determinism, engine unchanged');
   ok(texts.every(l => l.cite && / · /.test(l.cite)), 'every sentence ends with a module · revision citation (' + texts.length + ')');
   const saved = narrativeStore(sapi, other.id); saved.save(r1.r);
   const back = toNarrative(narrativeStore(sapi, other.id).read());
-  ok(JSON.stringify(back) === JSON.stringify({ title: r1.n.title, sections: r1.n.sections.map(x => ({ label: x.label, lines: x.lines.map(l => ({ text: l.text, cite: l.cite })) })) }), 'after a store reload the narrative reads back word for word');
+  ok(JSON.stringify(back) === JSON.stringify({ title: r1.n.title, sections: r1.n.sections.map(x => ({ label: x.label, lines: x.lines.map(l => ({ text: l.text, cite: l.cite, status: l.status })) })) }), 'after a store reload the narrative reads back word for word');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
