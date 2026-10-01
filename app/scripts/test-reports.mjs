@@ -89,7 +89,7 @@ for (const [label, code, project] of [['Riverside Depot', 'RIV30', E.datasets.co
   ok(/@bottom-left\{content:"rev 01 · DD 01\/07\/2024 08:00 · parity/.test(long) && /@bottom-right\{content:"Page " counter\(page\) " of " counter\(pages\)/.test(long), 'the revision line and "Page n of m" print in the page margin');
   ok(!/position:\s*fixed/.test(long) && /footer\{display:none\}/.test(long), 'no fixed footer that runs over the last rows; the in-page footer is screen only');
   ok(/<table><thead><tr><th>ID<\/th>/.test(long) && /thead\{display:table-header-group\}/.test(long) && /tr\{break-inside:avoid\}/.test(long), 'the activity table has a head that repeats on each printed page and rows are kept whole');
-  let browser = null; try { browser = await (await import('playwright')).chromium.launch(); } catch { /* no browser installed: static checks only */ }
+  let browser = null; try { browser = await launchChromium(); } catch { /* no browser installed: static checks only */ }
   if (!browser) console.log('  - headless print skipped: no Chromium');
   else {
     const pdf = async (h) => { const pg = await browser.newPage(); await pg.setContent(h); const b = await pg.pdf({ preferCSSPageSize: true }); await pg.close(); return Buffer.from(b).toString('latin1'); };
@@ -97,6 +97,152 @@ for (const [label, code, project] of [['Riverside Depot', 'RIV30', E.datasets.co
     const a = await pdf(short), b = await pdf(long);
     ok(pages(a) === 1 && pages(b) >= 2, `headless print: a short report is ${pages(a)} A4 page, the long one ${pages(b)}`);
     await browser.close();
+  }
+}
+
+
+// ---------------------------------------------------------------------------------------------------------------
+console.log('US-RP02 activity-level workbook');
+{
+  const project = E.datasets.construction(), START = '2024-07-01', meta = { name: 'Riverside Depot', rev: 'rev 01', dataDate: '01/07/2024 08:00', startDate: START };
+  const F = facts(E, project, START, null), st = stamp(meta, { state: 'passed', mismatches: 0 }, now);
+  const wbk = unzipSync(buildReport('workbook', { project, meta, F, st, base: 'riv', block: (ids) => sourceBlock({ projectCode: 'RIV30', meta, parity: { state: 'passed' }, activityIds: ids, now }) }).data);
+  const wbx = strFromU8(wbk['xl/workbook.xml']), names = [...wbx.matchAll(/<sheet name="([^"]+)"/g)].map(m => m[1].replace(/&amp;/g, '&'));
+  ok(names[0] === 'Summary' && METRIC_CATEGORIES.length === 9 && METRIC_CATEGORIES.every((c, i) => names[1 + i] === c), 'sheet 1 is the Summary, then one sheet per library category: ' + names.slice(1, 10).join(' · '));
+  const sheet = (i) => strFromU8(wbk['xl/worksheets/sheet' + (i + 1) + '.xml']);
+  const cells = (xml) => [...xml.matchAll(/<row r="(\d+)">([\s\S]*?)<\/row>/g)].map(r => [...r[2].matchAll(/<c r="[A-Z]+\d+"[^>]*>(?:<is><t[^>]*>([^<]*)<\/t><\/is>|<v>([^<]*)<\/v>)<\/c>/g)].map(c => (c[1] ?? c[2] ?? '').replace(/&amp;/g, '&')));
+  const sum = cells(sheet(0)), pivotAt = sum.findIndex(r => r[0] === 'Category');
+  ok(pivotAt > 0 && sum[pivotAt].join() === 'Category,Pass,Warn,Fail,Info,Not computed,Flagged activities' && METRIC_CATEGORIES.every((c, i) => sum[pivotAt + 1 + i][0] === c) && sum[pivotAt + 10][0] === 'All categories', 'Summary pivot: category x pass / warn / fail counts, one row per category and a total');
+  const mw = metricWorkbook(project, F);
+  ok(mw.pivot.reduce((a, r) => a + r[1] + r[2] + r[3] + r[4] + r[5], 0) === 44, 'the pivot counts every one of the 44 library metrics exactly once');
+  const logic = cells(sheet(1));
+  ok(logic[0].join() === 'Metric,Metric name,Result,Metric value,Threshold,ID,Name,WBS,Item value,Item result', 'category sheet header: metric, result, value, threshold, then ID, Name, WBS, item value and pass / fail');
+  const flagged = mw.categories.flatMap(c => c.rows.slice(1)).filter(r => r[5]);
+  ok(flagged.length > 0 && flagged.every(r => r[5] && r[6] && ['pass', 'warn', 'fail', 'info'].includes(r[9])), `${flagged.length} flagged-activity rows, each with ID, Name and a result`);
+  const s = scheduleOf(project, F.cpm), byId = new Map(s.acts.map(a => [a.id, a]));
+  ok(flagged.every(r => byId.has(r[5]) && byId.get(r[5]).name === r[6] && (byId.get(r[5]).wbs || '') === r[7]), 'the ID, Name and WBS in a row are the activity\'s own');
+  ok(mw.categories.every(c => c.rows.length > 1), 'a category with nothing flagged still lists its metrics');
+  ok(Object.keys(wbk).includes('[Content_Types].xml') && Object.keys(wbk).includes('xl/workbook.xml') && !/<f>/.test(sheet(1)), 'plain OOXML (inline strings, no macros or formulas): opens in Excel 2016 and later');
+}
+
+console.log('US-RP01 Quality & Risk report, cover and template');
+{
+  const project = E.datasets.construction(), START = '2024-07-01', meta = { name: 'Riverside Depot', rev: 'rev 01', dataDate: '01/07/2024 08:00', startDate: START };
+  const F = facts(E, project, START, null), st = stamp(meta, { state: 'passed', mismatches: 0 }, now, false, 'Ana Planner <ana@example.com>');
+  const nar = narrative(project, meta, F, null, null);
+  const base = { project, meta, F, sim: null, nar, rows: traced(project, F, null), st, base: 'riv', block: (ids) => sourceBlock({ projectCode: 'RIV30', meta, parity: { state: 'passed' }, activityIds: ids, now }) };
+  const plain = (h) => h.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<svg[\s\S]*?<\/svg>/g, ' [svg] ').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/\s+/g, ' ');
+  ok(PACKS.some(p => p.key === 'qualityrisk' && /Quality & Risk/.test(p.name)), 'the pack lists the combined Quality & Risk report');
+  const q0 = buildReport('qualityrisk', base), t0 = plain(q0.data);
+  ok(q0.ok && q0.name === 'riv-quality-risk.html', 'builds without a simulation (one document)');
+  ok(['Executive summary', 'DCMA scorecard', 'Quality metrics', 'Risk register summary', 'Monte Carlo output'].every(h => new RegExp('<h2>' + h.replace(/&/g, '&amp;')).test(q0.data) || t0.includes(h)), 'sections: Executive summary, DCMA scorecard, Quality metrics, Risk register summary, Monte Carlo output');
+  const d14 = runDcma14(scheduleOf(project, F.cpm));
+  ok(/data-scorecard-set="dcma14"/.test(q0.data) && /DCMA 14-point/.test(t0) && /13-check Validation set/.test(t0) && d14.rows.every(r => t0.includes(r.name)), 'the DCMA scorecard is the 14-point set (all 14 rows) and says the pack\'s other reports use the 13-check Validation set');
+  ok(/No risk register is saved/.test(t0) && /No simulation has run/.test(t0) && /Risk · not run/.test(t0), 'no register and no simulation: each section says so');
+  ok(/by Ana Planner &lt;ana@example.com&gt;/.test(q0.data) && /v1\.1\.0 · generated 29\/09\/2026 10:12 · by Ana/.test(plain(q0.data).replace('SchedMate 1.1.0', 'v1.1.0')) || /SchedMate [\d.]+ · generated 29\/09\/2026 10:12 · by Ana Planner &lt;ana@example\.com&gt;/.test(q0.data), 'footer: SchedMate version, generated date and the author');
+  // with a simulation, a register and the charts
+  const res = { ok: true, hasCost: true, iterations: 400, seed: 9, tracked: ['A29'], names: { A29: 'Commissioning' }, finish: [Array.from({ length: 400 }, (_, i) => 150 + (i % 40))], cost: Array.from({ length: 400 }, (_, i) => 90 + (i % 40)),
+    crit: { A25: 0.8, A29: 0.6 }, durStats: [{ id: 'A25', mean: 10, sd: 3, costCorr: 0.4 }, { id: 'A29', mean: 6, sd: 1, costCorr: 0.1 }], events: [{ id: 'R-01', cruciality: 0.3, prob: 30 }], firedBits: Array.from({ length: 400 }, (_, i) => (i % 3 === 0 ? 1 : 0)), projSdWd: 5, correlation: true, modelled: ['A25', 'A29'], unmodelled: [], stamp: { mode: 'pre', rev: 'rev 01', contract: { contractDate: '2024-12-02', ldDate: '2024-12-09' } },
+    wdIdx: Array.from({ length: 400 }, (_, i) => i), det: { EF: { A29: 160 } } };
+  const sim = simFacts(res, START, 100, { inputs: { A25: { dist: 'pert' }, A29: { dist: 'tri' } } });
+  const register = [{ id: 'R-01', title: 'Late MEP delivery', acts: ['A25'], prob: 60, ml: 12, status: 'accepted', owner: 'MEP lead', mitigation: 'Expedite' }, { id: 'R-02', title: 'Weather loss', acts: ['A25'], prob: 20, ml: 3, status: 'accepted' }, { id: 'R-03', title: 'Old risk', acts: ['A25'], prob: 80, ml: 25, status: 'closed' }];
+  const q1 = buildReport('qualityrisk', { ...base, sim, register });
+  ok(q1.ok && /<svg[^>]*role="img"[^>]*aria-label="Finish date distribution and S-curve"/.test(q1.data) && /data-series="s-curve"/.test(q1.data) && /Cost distribution and S-curve/.test(q1.data), 'the S-curve and histogram are inline SVG (vector)');
+  ok(/Duration tornado/.test(q1.data) && /data-bar="A25 /.test(q1.data) && /Cost tornado/.test(q1.data), 'the tornado is inline SVG');
+  const t1 = plain(q1.data);
+  ok(/P10 P50 P80 P90/.test(t1) && /P10 cost P50 cost P80 cost P90 cost/.test(t1) && sim.p10 && t1.includes(sim.p10), 'confidence tables: P10, P50, P80, P90 for date and for cost');
+  ok(/R-01 Late MEP delivery/.test(t1) && /R-02 Weather loss/.test(t1) && /1 open above score 15/.test(t1) && !/R-03 Old risk/.test(t1), 'risk register summary lists the open risks with their scores and the top-risk count, closed ones left out of the table');
+  ok(/Chance of finishing on or before/.test(t1) && /Contract date/.test(t1) && sim.contract.pContract != null, 'the contract-date probability is reported');
+  ok(!/<script/i.test(q1.data) && !/https?:\/\//.test(q1.data.replace(/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, '')), 'self-contained: no script and no external reference');
+
+  // cover page
+  const tpl = { ...GENERIC_TEMPLATE, client: 'PTTEP', accent: '#7A1F5C', coverNote: 'Weekly update', source: 'project', logo: 'data:image/png;base64,iVBORw0KGgo=' };
+  const qc = buildReport('qualityrisk', { ...base, template: tpl, recipient: 'PTTEP' });
+  const cover = (qc.data.match(/<section class="cover"[\s\S]*?<\/section>/) || [''])[0], cb = qc.data.split('<body>')[1];
+  ok(cb.trimStart().startsWith('<section class="cover"') && cover.includes('src="data:image/png;base64,iVBORw0KGgo="') && cover.includes('Riverside Depot') && cover.includes('rev 01') && cover.includes('01/07/2024 08:00') && cover.includes('PTTEP') && cover.includes('29/09/2026 10:12') && cover.includes('Ana Planner') && cover.includes('#7A1F5C') && cover.includes('Weekly update'), 'cover page: logo, project, revision, data date, recipient, generated date, author, accent colour');
+  ok(['exec', 'dcma', 'schedule', 'qualityrisk'].every(k => /<section class="cover"/.test(buildReport(k, { ...base, template: tpl, layout: undefined }).data)) && !/<section class="cover"/.test(buildReport('exec', base).data), 'every HTML pack gets the cover when a template applies, none without one');
+  ok(withCover('<html><head></head><body>x</body></html>', { title: 'T', project: 'P', accent: 'bad' }).includes('#14332C') && withCover('no body', { title: 'T' }) === 'no body', 'a bad accent falls back to the default; a page without a body is returned unchanged');
+}
+
+console.log('US-RP01 template per project and per recipient (stored with the project)');
+{
+  const store = createStore({ E, fetchText: async () => '' });
+  const p = await store.createProject({ name: 'Template test', from_template: 'demo-riv' }).catch(() => null);
+  const cid = p && (p.cutoffs || [])[0] && p.cutoffs[0].id;
+  if (!cid) console.log('  - template store skipped: no project could be created');
+  else {
+    const ts = templateStore(store, cid);
+    ok(ts.list().length === 0 && resolveTemplate(ts.list(), 'PTTEP').source === 'generic' && resolveTemplate([], '').name === 'Generic EPCI', 'no template saved: the generic EPCI default');
+    const a = ts.save(templateOf({ scope: 'project', client: 'TNS-GZS', accent: '#14332C' })), b = ts.save(templateOf({ scope: 'recipient', recipient: 'PTTEP', client: 'PTTEP', accent: '#7A1F5C', coverNote: 'For PTTEP' }));
+    ok(a.row && b.row && ts.list().length === 2 && ts.get('recipient', ' pttep ').client === 'PTTEP', 'a project template and a recipient template are stored as records of the version');
+    ok(resolveTemplate(ts.list(), 'PTTEP').source === 'recipient' && resolveTemplate(ts.list(), 'Other').source === 'project' && resolveTemplate(ts.list(), '').client === 'TNS-GZS', 'the recipient\'s template wins, else the project\'s');
+    const v2 = await store.saveVersion(cid, { project: E.datasets.construction(), startDate: '2024-07-01', notes: 'next' }).catch(() => null);
+    ok(v2 && templateStore(store, v2.id).list().length === 2, 'templates are carried into the next saved version (the project keeps its template)');
+    ok(checkTemplate({ scope: 'recipient', recipient: '' }) && checkTemplate({ scope: 'project', accent: 'red' }) && checkTemplate({ scope: 'project', logo: 'data:text/html;base64,AAAA' }) && !checkTemplate({ scope: 'project', accent: '#aabbcc' }), 'bad scope, accent or logo is refused');
+    ok(ts.save({ scope: 'project', accent: 'nope' }).error && ts.list().length === 2, 'a refused template is not stored');
+  }
+}
+
+console.log('Server-side PDF (Integration §4)');
+{
+  const START = '2024-07-01';
+  // a large synthetic project: 3,000 activities on 40 lanes
+  const base = E.datasets.construction(), N = 3000, acts = [];
+  for (let i = 0; i < N; i++) {
+    const lane = i % 40, row = Math.floor(i / 40), preds = [];
+    if (row > 0) preds.push({ id: 'S' + String(i - 40).padStart(4, '0'), type: 'FS', lag: 0 });
+    if (lane > 0 && row > 0 && i % 7 === 0) preds.push({ id: 'S' + String(i - 41).padStart(4, '0'), type: 'SS', lag: 1 });
+    acts.push({ id: 'S' + String(i).padStart(4, '0'), name: 'Task ' + i, dur: 1 + (i * 7) % 12, preds, wbs: 'Area ' + (lane % 8) + ' / Package ' + lane, cal: 'wd5' });
+  }
+  const big = { ...base, activities: acts, resources: [], horizon: 4000 };
+  const meta = { name: 'Synthetic 3000', rev: 'rev 01', dataDate: '01/07/2024 08:00', startDate: START };
+  let t0 = Date.now();
+  const F = facts(E, big, START, null), st = stamp(meta, { state: 'passed', mismatches: 0 }, now, false, 'Test Author');
+  const nar = narrative(big, meta, F, null, null);
+  const res = { ok: true, hasCost: true, iterations: 2000, seed: 3, tracked: ['S2999'], names: { S2999: 'Task 2999' }, finish: [Array.from({ length: 2000 }, (_, i) => 300 + (i * 37) % 90)], cost: Array.from({ length: 2000 }, (_, i) => 900 + (i * 13) % 200),
+    crit: { S2999: 0.9 }, durStats: Array.from({ length: 30 }, (_, i) => ({ id: 'S' + String(i).padStart(4, '0'), mean: 5, sd: 1 + i / 10, costCorr: 0.1 })), events: [], projSdWd: 12, stamp: { mode: 'pre', rev: 'rev 01' }, wdIdx: [], det: { EF: {} } };
+  const sim = simFacts(res, START, 1000, { inputs: {} });
+  const x = { project: big, meta, F, sim, nar, rows: traced(big, F, sim), st, base: 'syn', template: GENERIC_TEMPLATE, block: (ids) => sourceBlock({ projectCode: 'SYN', meta, parity: { state: 'passed' }, activityIds: ids, now }) };
+  const r = buildReport('qualityrisk', x);
+  const build = Date.now() - t0;
+  ok(F.ok && r.ok && r.data.length > 20000, `combined report on ${N} activities built in ${build} ms (${Math.round(r.data.length / 1024)} KB of HTML)`);
+
+  let renderer = createPdfRenderer();
+  const have = await renderer.available();
+  if (!have) console.log('  - server PDF skipped: no Chromium available');
+  else {
+    try {
+      t0 = Date.now();
+      const pdf = await renderer.render(r.data);
+      const ms = Date.now() - t0 + build, txt = Buffer.from(pdf).toString('latin1');
+      ok(Buffer.from(pdf).subarray(0, 5).toString() === '%PDF-' && (txt.match(/\/Type\s*\/Page[^s]/g) || []).length >= 3, `PDF is a real document of ${(txt.match(/\/Type\s*\/Page[^s]/g) || []).length} pages`);
+      ok(ms < 30000, `combined report on ${N} activities: build + PDF in ${ms} ms (< 30 s)`);
+      // vectors kept: the SVG paths are drawn as vector operators, not a raster image
+      const small = await renderer.render('<!doctype html><html><body><svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100"><polyline points="0,90 50,60 100,40 200,5" fill="none" stroke="#14332C" stroke-width="2"/><rect x="10" y="10" width="40" height="30" fill="#B7CFC0"/></svg></body></html>');
+      const sTxt = Buffer.from(small).toString('latin1');
+      ok(!/\/Subtype\s*\/Image/.test(sTxt), 'inline SVG charts stay vectors in the PDF (no raster image object)');
+      // no network, no scripts: a request to anywhere is aborted and the page still renders
+      const net = await renderer.render('<!doctype html><html><body><p>offline</p><img src="http://127.0.0.1:9/x.png"><script>document.body.innerHTML="changed"</script></body></html>');
+      ok(Buffer.from(net).subarray(0, 5).toString() === '%PDF-', 'the page renders with its network requests refused and its scripts off');
+    } finally { await renderer.close(); }
+
+    // the route: members only, 400 without html, application/pdf for a member
+    const mailer = memoryMailer(), db = openDb(':memory:');
+    const app = createApp({ db, mailer }), srv = createServer(app);
+    await new Promise(r2 => srv.listen(0, '127.0.0.1', r2));
+    const baseUrl = `http://127.0.0.1:${srv.address().port}`;
+    const call = async (path, body, session) => { const rs = await fetch(baseUrl + path, { method: 'POST', headers: { 'content-type': 'application/json', ...(session ? { authorization: 'Bearer ' + session } : {}) }, body: JSON.stringify(body || {}) }); return rs; };
+    const signIn = async (email) => { await call('/api/auth/link', { email }); const m = [...mailer.outbox].reverse().find(y => y.to === email), tok = /signin=([\w-]+)/.exec(m.text)[1]; const rs = await call('/api/auth/signin', { token: tok, name: email.split('@')[0] }); return (/sm_session=([^;]+)/.exec(rs.headers.get('set-cookie') || '') || [])[1]; };
+    try {
+      const ana = await signIn('ana@example.com'), bo = await signIn('bo@example.com');
+      const org = (await (await call('/api/orgs', { name: 'Org A' }, ana)).json()).id;
+      const html = '<!doctype html><html><head><meta charset="utf-8"><title>t</title><style>@page{size:A4}</style></head><body><h1>Report</h1><svg xmlns="http://www.w3.org/2000/svg" width="100" height="40"><rect width="100" height="40" fill="#14332C"/></svg></body></html>';
+      ok((await call(`/api/orgs/${org}/reports/pdf`, { html })).status === 401, 'signed out: sign in first');
+      ok((await call(`/api/orgs/${org}/reports/pdf`, { html }, bo)).status === 404, 'a member of another organisation gets 404');
+      ok((await call(`/api/orgs/${org}/reports/pdf`, { html: '' }, ana)).status === 400, 'no html: 400');
+      const t1 = Date.now(), rs = await call(`/api/orgs/${org}/reports/pdf`, { html, name: 'My report.html' }, ana), buf = Buffer.from(await rs.arrayBuffer());
+      ok(rs.status === 200 && /application\/pdf/.test(rs.headers.get('content-type')) && buf.subarray(0, 5).toString() === '%PDF-' && /filename="My-report\.pdf"/.test(rs.headers.get('content-disposition')), `a member gets application/pdf (${buf.length} bytes in ${Date.now() - t1} ms)`);
+    } finally { srv.close(); await app.pdf?.renderer?.close?.(); }
   }
 }
 

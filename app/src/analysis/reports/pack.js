@@ -439,7 +439,7 @@ function registerHtml(register, sim) {
   const p = (r) => (post && r.postProb != null ? r.postProb : r.prob), ml = (r) => (post && r.postMl != null ? r.postMl : r.ml);
   return '<h2>Risk register summary</h2>'
     + `<p>${sm.rows.length} risk${sm.rows.length === 1 ? '' : 's'}: ${sm.byStatus.accepted} accepted, ${sm.byStatus.proposed} proposed, ${sm.closed} closed · ${sm.top.length} open above score ${TOP_RISK_SCORE} of 25 · scores shown ${post ? 'post' : 'pre'}-mitigation (probability band × impact band).</p>`
-    + table(['ID', 'Risk', 'Probability', 'Impact ML (wd)', 'Score', 'Status', 'Owner', 'Mitigation'], sm.rows.slice(0, 12).map(r => [esc(r.id), esc(r.title), p(r) == null ? '—' : p(r) + '%', ml(r) == null ? 'weather' : ml(r), `<b>${r.sc}</b> (${PROB_BANDS[probBand(p(r) || 0)]} × ${ml(r) == null ? '2–4' : IMPACT_BANDS[impactBand(ml(r))]})`, esc(r.status || ''), esc(r.owner || '—'), esc(r.mitigation || '—')]));
+    + table(['ID', 'Risk', 'Probability', 'Impact ML (wd)', 'Score', 'Status', 'Owner', 'Mitigation'], sm.open.slice(0, 12).map(r => [esc(r.id), esc(r.title), p(r) == null ? '—' : p(r) + '%', ml(r) == null ? 'weather' : ml(r), `<b>${r.sc}</b> (${PROB_BANDS[probBand(p(r) || 0)]} × ${ml(r) == null ? '2–4' : IMPACT_BANDS[impactBand(ml(r))]})`, esc(r.status || ''), esc(r.owner || '—'), esc(r.mitigation || '—')]));
 }
 
 // ---- US-RP01 · One combined Quality & Risk report (single document) ----
