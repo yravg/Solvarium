@@ -7,6 +7,7 @@ import { drivingNet } from '../../../analysis/timecost/crash.js';
 import { idxDate } from '../../../analysis/timecost/model.js';
 import { useCrash } from './useCrash.js';
 import Playback, { playDay } from './Playback.jsx';
+import { usePlaySource } from './usePlaySource.js';
 import { progressAt } from '../../../analysis/timecost/playback.js';
 import { tr } from '../../../i18n/index.js';
 import { loopBlock } from '../../../analysis/quality/integrity.js';
@@ -43,7 +44,7 @@ function useNet(ctx, C, only) {
   }, [cur, model, only, bands, zoom, critOnly, ctx.cpm, ctx.isDemo]);
 }
 
-function Graph({ ctx, net, mode, height, compact, day0, play, trace, view }) {
+function Graph({ ctx, net, mode, height, compact, day0, play, trace, view, fillRes }) {
   const dim = (id) => (trace && !trace.has(id) ? 0.15 : 1);
   const sel = ctx.an.timecost && ctx.an.timecost.sel;
   // one selection for Network and Gantt: the Gantt row highlights what is picked here
@@ -118,7 +119,7 @@ function Graph({ ctx, net, mode, height, compact, day0, play, trace, view }) {
           <g key={n.id} onClick={() => pick(n.id)} style={{ cursor: 'pointer' }} opacity={dim(n.id)} data-node={n.id}>
             {n.ms ? <path d={`M${x(n.x0)},${y(n.lane) - 6} l6,6 l-6,6 l-6,-6 z`} fill={c} />
               : <rect x={x(n.x0)} y={y(n.lane) - 6} width={Math.max(4, x(n.x1) - x(n.x0))} height={12} rx="3" fill={n.done ? '#EFE6D4' : n.crit ? '#FBE3DA' : '#E3EEE6'} stroke={c} strokeWidth={s ? 2.5 : 1.2} />}
-            {play != null && !n.ms && !n.done && <rect x={x(n.x0)} y={y(n.lane) - 6} width={Math.max(4, x(n.x1) - x(n.x0)) * progressAt(n, net.res, play)} height={12} rx="3" fill={n.crit ? RED : INK} opacity=".45" data-fill={n.id} pointerEvents="none" />}
+            {play != null && !n.ms && !n.done && <rect x={x(n.x0)} y={y(n.lane) - 6} width={Math.max(4, x(n.x1) - x(n.x0)) * progressAt(n, fillRes || net.res, play)} height={12} rx="3" fill={n.crit ? RED : INK} opacity=".45" data-fill={n.id} pointerEvents="none" />}
             {s && <rect x={x(n.x0) - 4} y={y(n.lane) - 10} width={Math.max(12, x(n.x1) - x(n.x0)) + 8} height={20} rx="5" fill="none" stroke={RED} strokeWidth="1.5" strokeDasharray="2 2" />}
             <text x={x(n.x0)} y={y(n.lane) - 10} fontSize="9.5" fill={n.done ? MUTED : n.crit ? '#B23A20' : '#3E4B41'} fontWeight={s ? 700 : 400}>{n.id}{!compact && x(n.x1) - x(n.x0) > 150 ? ' ' + short(n.name) : ''}</text><title>{n.id + " " + n.name}</title>
           </g>);
@@ -178,6 +179,8 @@ export default function Network({ ctx }) {
   // remembered view of this project (per viewer); a mode already chosen this session wins
   useEffect(() => { if (!(ctx.an.timecost && ctx.an.timecost.netMode)) { const v = loadNetView(projectKey(ctx)); if (v.mode !== 'aon') ctx.setAn('timecost', { netMode: v.mode }); } }, [ctx.project]);
   const net = useNet(ctx, C, false);
+  // the time-lapse bars fill from the chosen playback source (crash state on show, baseline or a saved crash scenario)
+  const PS = usePlaySource(ctx, C.mo, { cur: { project: C.cur.m.p, res: C.cur.m.res, label: tr('timecost.src_crash', { step: C.cur.log.length - 1 }) }, hist0: C.hist[0] });
   const mode = (ctx.an.timecost && ctx.an.timecost.netMode) || 'aon';
   const sel = ctx.an.timecost && ctx.an.timecost.sel;
   // the Gantt's selected activity is selected here too when the tab opens
@@ -225,7 +228,7 @@ export default function Network({ ctx }) {
           <ModeSeg ctx={ctx} />
           <button className="btn ghost sm" type="button" title={tr('timecost.export_svg_title')} onClick={() => exportAll('svg')} data-testid="tc-net-svg">{tr('timecost.export_svg')}</button>
           <button className="btn ghost sm" type="button" title={tr('timecost.export_png_title')} onClick={() => exportAll('png')} data-testid="tc-net-png">{tr('timecost.export_png')}</button></div>
-        <div ref={box} onScroll={readView} style={{ overflow: 'auto', flex: '1 1 auto', minHeight: 0, padding: '6px 8px 0' }}><Graph ctx={ctx} net={net} mode={mode} day0={C.mo.day0} play={playDay(ctx, net)} trace={trace} view={windowed} /></div>
+        <div ref={box} onScroll={readView} style={{ overflow: 'auto', flex: '1 1 auto', minHeight: 0, padding: '6px 8px 0' }}><Graph ctx={ctx} net={net} mode={mode} day0={C.mo.day0} play={playDay(ctx, net)} trace={trace} view={windowed} fillRes={PS.src && PS.src.key !== 'crash' ? PS.src.res : null} /></div>
         <Legend mode={mode} bands={mode === 'aon' && net.on.bands.length > 0} />
       </div>
       <div className="panel" style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '8px 14px', flex: 'none', fontSize: 11.5, flexWrap: 'wrap' }} data-testid="tc-net-sel">

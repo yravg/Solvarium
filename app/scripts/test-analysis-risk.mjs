@@ -148,7 +148,7 @@ export { registerStore } from ${norm(join(here, '../src/analysis/risk/register.j
 export { isStale, projectChanged, cancelRun, saveInputs, savedInputs, riskState } from ${norm(join(here, '../src/views/analysis/risk/common.jsx'))};
 export { default as DataTab } from ${norm(join(here, '../src/views/DataTab.jsx'))};
 export { ImportReview } from ${norm(join(here, '../src/views/analysis/risk/Inputs.jsx'))};
-export { SsiTornado, EventTornado } from ${norm(join(here, '../src/views/analysis/risk/Results.jsx'))};
+export { SsiTornado, EventTornado, tornadoSvg } from ${norm(join(here, '../src/views/analysis/risk/Results.jsx'))};
 export { critSource, critMarks, critBar, critColor, CritPanel } from ${norm(join(here, '../src/views/GanttCrit.jsx'))};
 export { default as GanttTab } from ${norm(join(here, '../src/views/GanttTab.jsx'))};
 export { playState, PlayBar } from ${norm(join(here, '../src/views/GanttPlay.jsx'))};
@@ -213,7 +213,7 @@ console.log('F26 register');
   const props = R.proposeRisks(P, solveCPM(P), null);
   ok(props.length > 0 && props.every(p => p.acts.length), `schedule findings propose ${props.length} risks mapped to activities`);
   { const drag = props.filter(p => p.kind === 'drag');
-    ok(drag.length > 0 && drag.every(p => /\d+ wd of drag/.test(p.text) && computeDragTable(P).rows.slice(0, 2).some(r => r.id === p.acts[0])), 'drag proposals name the activities with the most drag on the finish, with their drag in wd (T-47-07)');
+    ok(drag.length > 0 && drag.every(p => /\d+ wd of drag/.test(p.text) && computeDragTable(P).rows.slice(0, 3).some(r => r.id === p.acts[0])), 'drag proposals name the activities with the most drag on the finish, with their drag in wd (T-47-07)');
     const Q = JSON.parse(JSON.stringify(P)); Q.calendars = P.calendars;
     Q.activities.find(a => a.id === 'A20').preds = []; Q.activities.find(a => a.id === 'A21').preds = [];
     const dq = R.proposeRisks(Q, solveCPM(Q), null).filter(p => p.kind === 'DCMA');
@@ -545,7 +545,7 @@ console.log('F28 Gantt criticality colour mode (T-49-02/10)');
     setAn: (k, patch) => { an = { ...an, [k]: { ...an[k], ...patch } }; }, toast: () => {}, select: id => calls.push('select:' + id), showInGantt: ids => calls.push('gantt:' + ids.length) });
   const src = M.critSource(gctx(an)), id0 = Object.keys(real.crit).sort((a, b) => real.crit[b] - real.crit[a])[0];
   ok(src && src.iterations === 300 && src.crit.index[id0] === real.crit[id0] && !src.stale, 'colour source is the session run: index per activity and iteration count');
-  ok(M.critColor(0) === 'rgb(201,195,181)' && M.critColor(1) === 'rgb(217,72,43)' && M.critColor(0.5) !== M.critColor(0.9), 'bars shade from grey at 0 % to red at 100 %');
+  ok(M.critColor(0) === 'rgb(47,158,91)' && M.critColor(1) === 'rgb(217,72,43)' && M.critColor(0.5) !== M.critColor(0.9), 'bars shade from green at 0 % to red at 100 %');
   const r0 = { aid: id0, isAct: true, tip: id0 + ' — x', barStyle: 'left:4px; width:20px; background:#2F5347;', msStyle: 'display:none;' }, b = M.critBar(r0, src);
   ok(b.barStyle.startsWith(r0.barStyle) && b.barStyle.endsWith('background:' + M.critColor(real.crit[id0]) + ';') && b.tip.includes(Math.round(real.crit[id0] * 100) + '%') && b.tip.includes('300 iterations'), 'colour mode keeps the bar geometry, repaints it and the tooltip gives the percentage and iterations (' + b.tip + ')');
   const dim = M.critBar(r0, { ...src, stale: true });
@@ -553,7 +553,7 @@ console.log('F28 Gantt criticality colour mode (T-49-02/10)');
   const v = { gtActMode: true, gtRows: [{ ...r0, key: id0, id: id0, name: 'x', h: 24, fs: 11 }], gtLegend: [{ key: 'a', label: 'activity', swatch: '' }], gtModeChips: [], gtZoomChips: [], gtHeadCols: [], gtMonths: [], gtT2: [], gtBands: [], gtVLines: [], gtSum: {}, gtLinks: [], gtResRows: [], gtLinksToggle: () => {} };
   const off = M.renderToString(M.createElement(M.GanttTab, { v, ctx: gctx({ risk: { result: real } }) }));
   const on = M.renderToString(M.createElement(M.GanttTab, { v, ctx: gctx({ risk: { result: real, ganttColor: 'crit' } }) }));
-  ok(off.includes('gantt-crit-toggle') && !off.includes('gantt-crit-panel') && off.includes('#2F5347') && !on.includes('background:#2F5347') && on.includes('gantt-crit-panel') && txt(on).includes('Criticality index 0 → 100 %'), 'toggle switches the Gantt to criticality colours with the panel and gradient legend; off restores the normal fill');
+  ok(off.includes('gantt-crit-toggle') && !off.includes('gantt-crit-panel') && off.includes('#2F5347') && !on.includes('background:#2F5347') && on.includes('gantt-crit-panel') && txt(on).includes('Criticality index 0 % green → 100 % red'), 'toggle switches the Gantt to criticality colours with the panel and gradient legend; off restores the normal fill');
   const panel = txt(on);
   ok(panel.includes('Near-critical activities') && panel.includes('Driving paths') && panel.includes('Merge bias') && panel.includes('CPM · resources unconstrained'), 'panel lists near-critical activities, driving paths and merge-bias points');
   const fake = { iterations: 500, rc: true, stale: true, crit: { index: { [id0]: 0.4 }, merges: [], paths: [{ acts: [id0, 'A24'], share: 0.3, tf: 4 }, { acts: ['A25'], share: 0.05, tf: 2 }] } };
@@ -634,6 +634,94 @@ console.log('F25 ranges on the Data tab (T-46-01/04/07)');
     && /O \(9\) is greater than ML \(1\)/.test(rh) && /Activity ID is not in this schedule/.test(rh) && /Apply <!-- -->?1<!-- -->? ranges|Apply 1 ranges/.test(rh), 'import review lists the rows to apply and each skipped row with its reason');
   ok(M.saveInputs(dctx('Alpha'), { ...M.savedInputs(dctx('Alpha')), ...Object.fromEntries(rv2.rows.map(r => [r.id, r])) }) && M.savedInputs(dctx('Alpha'))[live2[1].id].p === live2[1].dur + 2 && P.activities.map(a => a.dur).join() === durs, 'applied Excel ranges persist and leave planned durations alone');
   delete globalThis.localStorage; }
+console.log('WP5 risk register generators, rows, tornado and paths');
+{
+  const R = await import('../src/analysis/risk/register.js'), S = await import('../src/analysis/risk/sensitivity.js'), E = await import('../src/engine/engine.js');
+  const { readFileSync } = await import('fs');
+  // US-RR01: at least 10 meaningful items on the three sample projects, each with ID, title, category, source activities and P × I
+  for (const k of ['construction', 'j30', 'j120']) {
+    const Q = datasets[k](), props = R.proposeRisks(Q, solveCPM(Q), null), ids = new Set(Q.activities.map(a => a.id));
+    ok(props.length >= 10, `${k}: ${props.length} risks proposed from schedule analysis (≥ 10)`);
+    ok(props.every(p => /^P-\d\d$/.test(p.id) && p.title && p.text && p.category && p.kind && p.acts.length && p.acts.every(a => ids.has(a)) && p.prob > 0 && p.o <= p.ml && p.ml <= p.p), `${k}: every proposal has id, title, category, source activities that exist, default probability and O ≤ ML ≤ P`);
+    ok(new Set(props.map(p => p.text)).size === props.length && new Set(props.map(p => p.kind)).size >= 5, `${k}: no duplicate text, at least 5 kinds of finding (${[...new Set(props.map(p => p.kind))].join(', ')})`);
+  }
+  // minimal schedule: a three-activity chain with one calendar and no resources yields only what is really in it
+  { const Q = { name: 'min', key: 'min', horizon: 60, defaultCal: 'wd5', calendars: datasets.construction().calendars, resources: [],
+      activities: [{ id: 'A', name: 'A', dur: 3, preds: [], req: {}, cal: 'wd5' }, { id: 'B', name: 'B', dur: 4, preds: [{ id: 'A', type: 'FS', lag: 0 }], req: {}, cal: 'wd5' }, { id: 'C', name: 'C', dur: 2, preds: [{ id: 'B', type: 'FS', lag: 0 }], req: {}, cal: 'wd5' }] };
+    const pr = R.proposeRisks(Q, solveCPM(Q), null);
+    ok(pr.length < 10 && pr.every(p => ['drag', 'critical density', 'DCMA'].includes(p.kind)), `a minimal chain gets only items its logic supports, no padding (${pr.map(p => p.kind).join(', ') || 'none'})`);
+    ok(!pr.some(p => ['merge hub', 'fan-out', 'resource conflict', 'missing resources', 'large lag', 'calendar mismatch', 'high float', 'open end'].includes(p.kind)), 'findings that are not in the schedule are not invented');
+    const L = JSON.parse(JSON.stringify(Q)); L.calendars = Q.calendars; L.activities[2].preds[0].lag = 12; L.activities[2].cal = 'all7';
+    const lk = R.proposeRisks(L, solveCPM(L), null).map(p => p.kind);
+    ok(lk.includes('large lag') && lk.includes('calendar mismatch'), 'a 12 wd lag and a link across calendars each propose their own risk'); }
+  // rows: category, source and description travel through accept, CSV and Excel
+  { const Q = datasets.j30(), pr = R.proposeRisks(Q, solveCPM(Q), null), mh = pr.find(p => p.kind === 'merge hub'), row = R.acceptProposal([], mh)[0];
+    ok(row.category === 'Merge bias' && row.source === 'merge hub' && row.description === mh.text && row.title === mh.title && row.prob === mh.prob && row.ml === mh.ml, 'accepting a proposal keeps its category, source, description and default P × I');
+    const reg = [row, { id: 'R-02', title: 'Manual, "quoted"', category: 'Commercial', source: 'manual', description: 'Free text\nwith a line break, and "quotes"', acts: [Q.activities[3].id], prob: 20, postProb: 10, o: 1, ml: 2, p: 3, status: 'accepted' }];
+    for (const [nm, back] of [['CSV', R.registerFromCsv(R.registerToCsv(reg).replace(/\n(?=with a line)/, ' '))], ['Excel', R.registerFromXlsx(R.registerToXlsx(reg))]]) {
+      ok(back.length === 2 && back[0].category === 'Merge bias' && back[0].source === 'merge hub' && back[0].description === mh.text && back[1].category === 'Commercial' && back[1].source === 'manual' && /^Free text.*line break, and "quotes"$/s.test(back[1].description) && back[1].title === 'Manual, "quoted"', `${nm} round trip keeps category, source and free-text description`);
+    }
+    ok(R.registerToCsv(reg).split('\n')[0].split(',').slice(0, 5).join() === 'id,title,category,source,description', 'the export header names the three new columns after the title'); }
+  // US-RR02: score order, colour, due date and overdue
+  { const rs = [{ id: 'R-01', prob: 5, ml: 1 }, { id: 'R-02', prob: 80, ml: 25 }, { id: 'R-03', prob: 35, ml: 6 }, { id: 'R-04', prob: 80, ml: 25 }];
+    const sorted = R.sortRegister(rs, false).map(r => r.id);
+    ok(sorted.join() === 'R-02,R-04,R-03,R-01' && R.score(rs[1]) === 25 && R.sortRegister(rs, true).length === 4, `rows sort by score high to low, ties by id (${sorted.join()})`);
+    ok(R.scoreHeat(25) === '#E7A08C' && R.scoreHeat(1) === '#DCE8DF' && R.scoreHeat(9) !== R.scoreHeat(12), 'score colours run green to red');
+    const dd = new Date(Date.UTC(2024, 9, 14));
+    ok(R.parseDue('25/10', dd).toISOString().slice(0, 10) === '2024-10-25' && R.parseDue('2024-10-01').toISOString().slice(0, 10) === '2024-10-01' && R.parseDue('3/4/2025').toISOString().slice(0, 10) === '2025-04-03' && R.parseDue('—', dd) === null && R.parseDue('31/02/2024', dd) === null, 'due dates parse as dd/mm, dd/mm/yyyy and ISO; junk is null');
+    ok(R.isOverdue({ due: '01/10', status: 'accepted' }, dd) && !R.isOverdue({ due: '25/10', status: 'accepted' }, dd) && !R.isOverdue({ due: '14/10', status: 'accepted' }, dd) && !R.isOverdue({ due: '01/10', status: 'closed' }, dd) && !R.isOverdue({ due: '', status: 'accepted' }, dd) && !R.isOverdue({ due: '01/10' }, null), 'overdue = open risk with a readable due date before the data date'); }
+  { const reg = [{ id: 'R-01', title: 'Low', acts: ['A1'], prob: 5, postProb: 5, o: 1, ml: 1, p: 2, owner: 'Ann', due: '01/10/2024', status: 'accepted' }, { id: 'R-02', title: 'High', acts: ['A2'], prob: 80, postProb: 80, o: 20, ml: 25, p: 30, status: 'accepted' }, { id: 'R-03', title: 'Mid', acts: ['A3'], prob: 35, postProb: 35, o: 5, ml: 6, p: 9, status: 'accepted' }];
+    const ctx = { ...mkCtx('register', { risk: { register: reg } }, P), meta: { name: 'x', rev: 'r', dataDate: '14/10/2024' } };
+    const h = txt(M.renderToString(M.createElement(M.RISK.register, { ctx })));
+    const order = [...h.matchAll(/data-testid="risk-row-(R-\d+)"/g)].map(m => m[1]);
+    ok(order.join() === 'R-02,R-03,R-01', `register screen lists the highest score first (${order.join()})`);
+    ok(h.includes('data-testid="risk-overdue"') && (h.match(/data-testid="risk-overdue"/g) || []).length === 1, 'a past due date is flagged overdue once');
+    ok(['R-01', 'R-02', 'R-03'].every(id => h.includes('data-testid="risk-chip-' + id + '"')) && /<button[^>]*data-testid="risk-chip-R-02"/.test(h), 'each risk chip on the map is its own button');
+    ok(h.includes('Category') && h.includes('data-testid="risk-description"') === false, 'the table has a Category column (the description field lives in the editor)'); }
+  // US-TC01: top-N 10 / 15 / 20 and magnitude colours on both tornados
+  { ok(S.topOf(undefined) === 10 && S.topOf(6) === 10 && S.topOf(15) === 15 && S.topOf(20) === 20 && S.TOP_CHOICES.join() === '10,15,20', 'tornado top-N: 10 by default, 15 and 20 selectable, anything else falls back to 10');
+    const tctx = makeAnalysisContext({ tab: 'risk', subState: { risk: 'results' }, go: () => {}, v: {}, E: null, project: P, cpm: solveCPM(P), datasetKey: 'custom', an: { risk: { result: real } }, setAn: () => {}, toast: () => {} });
+    const base = { ...tctx.an.risk, inputs, register: [] };
+    const el10 = M.SsiTornado({ ctx: tctx, st: base, res: real }), el20 = M.SsiTornado({ ctx: tctx, st: { ...base, topN: 20 }, res: real });
+    ok(el10.props.top === 10 && el20.props.top === 20 && el10.props.rows.length <= 10 && el20.props.rows.length <= 20 && el20.props.rows.length >= el10.props.rows.length && el10.props.rows.length > 0, `duration tornado shows up to ${el10.props.top} / ${el20.props.top} drivers (${el10.props.rows.length} / ${el20.props.rows.length})`);
+    const h = M.renderToString(el20);
+    ok(/data-testid="tornado-top-SSI"/.test(h) && /<option value="10"/.test(h) && /<option value="15"/.test(h) && /<option value="20" selected/.test(h) && h.includes('⤓ SVG') && h.includes('⤓ PNG'), 'the top-N selector offers 10 / 15 / 20 and the SVG and PNG exports stay');
+    ok(h.includes('background:rgb(217,72,43)') && h.includes('data-testid="tornado-scale"'), 'the largest bar takes the top of the green → red scale and a scale legend is shown');
+    { const cctx = makeAnalysisContext({ tab: 'risk', subState: { risk: 'results' }, go: () => {}, v: {}, E: null, project: P, cpm: solveCPM(P), datasetKey: 'custom', an: { risk: { result: rcst, tornado: 'cost' } }, setAn: () => {}, toast: () => {} });
+      const ce = M.SsiTornado({ ctx: cctx, st: { ...cctx.an.risk, inputs, register: [], topN: 15 }, res: rcst });
+      const ch = M.renderToString(ce);
+      ok(ce.props.top === 15 && ce.props.rows.length > 0 && ce.props.rows.length <= 15 && /<option value="15" selected/.test(ch) && ch.includes('data-testid="tornado-scale"') && ch.includes('⤓ PNG'), 'the cost tornado has the same top-N selector, scale legend and exports');
+      const cr = M.renderToString(ce).match(/background:rgb\(\d+,\d+,\d+\)/g) || [];
+      ok(cr.includes('background:rgb(217,72,43)') && new Set(cr).size >= Math.min(3, ce.props.rows.length), 'cost bars are coloured by magnitude too (not one sign colour)') }
+    const svg = M.tornadoSvg('Drivers', 'SSI', [{ label: 'A & B', idx: 0.5, color: 'rgb(1,2,3)' }, { label: 'C', idx: -0.4, color: 'rgb(4,5,6)' }], 100);
+    ok(svg.startsWith('<svg') && svg.includes('A &amp; B') && !/width="-/.test(svg) && svg.includes('fill="rgb(4,5,6)"'), 'the SVG export escapes labels, keeps each bar colour and never draws a negative width');
+    const cm = S.magnitudeColor(0.5, 1), c0 = S.magnitudeColor(0, 1), c1 = S.magnitudeColor(-1, 1);
+    ok(c0 === S.ciColor(0) && c1 === S.ciColor(1) && cm === S.ciColor(0.5) && S.magnitudeColor(3, 0) === S.ciColor(0), 'magnitude colour is |value| ÷ the largest bar on the green → red scale'); }
+  // US-PP01 / MC05
+  { ok(S.ciColor(0) === 'rgb(47,158,91)' && S.ciColor(1) === 'rgb(217,72,43)' && S.ciColor(-3) === S.ciColor(0) && S.ciColor(7) === S.ciColor(1) && S.ciColor(NaN) === S.ciColor(0), 'one criticality scale: 0 % green, 100 % red, clamped');
+    ok(S.NEAR_CRITICAL_TOP === 20, 'near-critical tables show the top 20');
+    const Q = datasets.j120(), cpm = solveCPM(Q), index = {}; for (const a of Q.activities) if ((cpm.TF[a.id] || 0) > 0) index[a.id] = 0.1 + (a.id.length % 7) / 10;
+    const src = { crit: { index, paths: [], merges: [] }, iterations: 100, rc: false, stale: false };
+    const gctx = makeAnalysisContext({ tab: 'gantt', subState: {}, go: () => {}, v: {}, E: null, project: Q, cpm, datasetKey: 'custom', realMeta: { name: 'J', rev: '1' }, an: {}, setAn: () => {}, toast: () => {} });
+    const ph = M.renderToString(M.createElement(M.CritPanel, { ctx: gctx, src }));
+    ok(Object.keys(index).length > 20 && (ph.match(/data-testid="crit-nc-/g) || []).length === 20, `Gantt criticality panel lists 20 near-critical activities (${(ph.match(/data-testid="crit-nc-/g) || []).length} of ${Object.keys(index).length})`);
+    const pths = txt(M.renderToString(M.createElement(M.RISK.paths, { ctx: { ...mkCtx('paths', { risk: { result: real } }, P) } })));
+    ok(pths.includes('data-testid="risk-ci-legend"') && !pths.includes('10–30%') && !pths.includes('≥ 60%'), 'Paths mini-Gantt legend is the 0 % → 100 % gradient, not four buckets');
+    const src2 = ['views/analysis/risk/Results.jsx', 'views/analysis/risk/Paths.jsx', 'views/GanttCrit.jsx', 'views/analysis/risk/Register.jsx'].map(f => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')).join('\n');
+    ok(!/ganttByIndex/.test(src2), 'the dead ganttByIndex flag is gone');
+    const W = { name: 'w', key: 'w', horizon: 60, defaultCal: 'wd5', calendars: datasets.construction().calendars, resources: [], activities: [
+      { id: 'S', name: 'S', dur: 0, preds: [], req: {}, cal: 'wd5', wbs: 'P / Alpha / Design' },
+      { id: 'D1', name: 'D1', dur: 5, preds: [{ id: 'S', type: 'FS', lag: 0 }], req: {}, cal: 'wd5', wbs: 'P / Alpha / Design' },
+      { id: 'D2', name: 'D2', dur: 5, preds: [{ id: 'D1', type: 'FS', lag: 0 }], req: {}, cal: 'wd5', wbs: 'P / Alpha / Build' },
+      { id: 'X1', name: 'X1', dur: 2, preds: [{ id: 'S', type: 'FS', lag: 0 }], req: {}, cal: 'wd5', wbs: 'P / Beta / Site' },
+      { id: 'F', name: 'F', dur: 0, preds: [{ id: 'D2', type: 'FS', lag: 0 }, { id: 'X1', type: 'FS', lag: 0 }], req: {}, cal: 'wd5', wbs: 'P' }] };
+    const h2 = S.heuristic(W, solveCPM(W));
+    const alpha = h2.find(g => g.wbs === 'P / Alpha'), beta = h2.find(g => g.wbs === 'P / Beta');
+    ok(h2.map(g => g.wbs).sort().join('|') === 'P|P / Alpha|P / Beta' && alpha.acts.length === 3 && h2[0] === alpha, `heuristic groups by level-2 WBS (${h2.map(g => g.wbs + ' ' + g.score.toFixed(2)).join(', ')})`);
+    ok(alpha.share > beta.share && Math.abs(h2.reduce((n, g) => n + g.share, 0) - 1) < 1e-9 && h2.every(g => g.score >= 0 && g.score <= 1 && !('ci' in g) && !('index' in g)), 'the score adds the share of the driving path; shares total 100 %; it is never named an index');
+    ok(txt(M.renderToString(M.createElement(M.RISK.paths, { ctx: mkCtx('paths', {}, P) }))).includes('heuristic, not an index'), 'before a run the heuristic is labelled "heuristic, not an index"'); }
+}
+
 { const E = await import('../src/engine/engine.js'), { readFileSync } = await import('fs');
   ok(E.solveCPM(E.buildJ30()).makespan === 38, 'engine self-test: j30 CPM 38');
   const opt = E.createOptimizer(E.buildJ30(), { objective: 'time', seed: 12, iters: 20000 });

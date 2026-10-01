@@ -48,13 +48,13 @@ export function mspxmlToTables(text) {
     CAL.push({ clndr_id: uid, clndr_name: txt(c, 'Name') || 'Calendar ' + uid, clndr_type: txt(c, 'IsBaseCalendar') === '1' ? 'CA_Base' : 'CA_Rsrc', default_flag: uid === projCal ? 'Y' : 'N', day_hr_cnt: minPerDay / 60, clndr_data: clndrData(week, exc) });
   }
   const pid = '1';
-  const PROJECT = [{ proj_id: pid, proj_short_name: txt(P, 'Name') || txt(P, 'Title') || 'MSP', clndr_id: projCal, plan_start_date: xerDate(txt(P, 'StartDate')), plan_end_date: xerDate(txt(P, 'FinishDate')), last_recalc_date: xerDate(txt(P, 'StatusDate') || txt(P, 'CurrentDate') || txt(P, 'StartDate')), export_flag: 'Y' }];
+  const PROJECT = [{ proj_id: pid, proj_short_name: txt(P, 'Name') || txt(P, 'Title') || 'MSP', clndr_id: projCal, plan_start_date: xerDate(txt(P, 'StartDate')), plan_end_date: '', scd_end_date: xerDate(txt(P, 'FinishDate')), last_recalc_date: xerDate(txt(P, 'StatusDate') || txt(P, 'CurrentDate') || txt(P, 'StartDate')), export_flag: 'Y' }];
   const SCHED = [{ proj_id: pid, sched_retained_logic: 'Y', sched_progress_override: 'N', sched_calendar_on_relationship_lag: 'rcal_Successor', sched_float_type: 'FT_FF', sched_open_critical_flag: 'N' }];
   const WBS = [{ wbs_id: 'W0', proj_id: pid, proj_node_flag: 'Y', wbs_short_name: PROJECT[0].proj_short_name, wbs_name: PROJECT[0].proj_short_name, parent_wbs_id: '' }];
   const TASK = [], PRED = [], TR = [], RSRC = [];
   const tasks = kidsOf(kid(P, 'Tasks'), 'Task').filter(t => txt(t, 'IsNull') !== '1');
   const parentAt = []; // outline level -> wbs id
-  let baseline = 0;
+  let baseline = 0, otherBaselines = 0;
   const leaf = new Set();
   for (const t of tasks) {
     const lvl = +txt(t, 'OutlineLevel') || 1, uid = txt(t, 'UID');
@@ -71,6 +71,7 @@ export function mspxmlToTables(text) {
     if (ct > 7) unmapped.add('constraint type ' + ct);
     const bl = kidsOf(t, 'Baseline').find(b => txt(b, 'Number') === '0');
     if (bl) baseline++;
+    if (kidsOf(t, 'Baseline').some(b => txt(b, 'Number') !== '0')) otherBaselines++;
     const cal = txt(t, 'CalendarUID');
     TASK.push({ task_id: uid, proj_id: pid, wbs_id: parent, clndr_id: cal && cal !== '-1' && cals[cal] ? cal : projCal, task_code: txt(t, 'WBS') || txt(t, 'ID') || uid, task_name: txt(t, 'Name'),
       task_type: mile ? (preds.length ? 'TT_FinMile' : 'TT_Mile') : 'TT_Task', status_code: aF || pct >= 100 ? 'TK_Complete' : aS || pct > 0 ? 'TK_Active' : 'TK_NotStart',
@@ -89,7 +90,7 @@ export function mspxmlToTables(text) {
   if (dropped) unmapped.add(dropped + ' link(s) to or from summary tasks');
   for (const r of kidsOf(kid(P, 'Resources'), 'Resource')) { if (!txt(r, 'Name')) continue; RSRC.push({ rsrc_id: txt(r, 'UID'), rsrc_short_name: txt(r, 'Initials') || txt(r, 'Name'), rsrc_name: txt(r, 'Name'), rsrc_type: txt(r, 'Type') === '0' ? 'RT_Mat' : txt(r, 'Type') === '2' ? 'RT_Equip' : 'RT_Labor', def_qty_per_hr: txt(r, 'MaxUnits') || '1' }); }
   for (const a of kidsOf(kid(P, 'Assignments'), 'Assignment')) if (leaf.has(txt(a, 'TaskUID')) && RSRC.some(r => r.rsrc_id === txt(a, 'ResourceUID'))) TR.push({ taskrsrc_id: txt(a, 'UID'), task_id: txt(a, 'TaskUID'), proj_id: pid, rsrc_id: txt(a, 'ResourceUID'), target_qty_per_hr: txt(a, 'Units') || '1' });
-  if (baseline) unmapped.add('baseline dates kept as planned dates on ' + baseline + ' activities (not a separate baseline)');
+  if (otherBaselines) unmapped.add('baselines 1-10 on ' + otherBaselines + ' activities (only baseline 0 is read, as the baseline start / finish)');
   const px = { header: { raw: 'ERMHDR\tMSP XML\t\tProject\t\t\t\tMS Project XML\t', version: 'MSP XML ' + (txt(P, 'SaveVersion') || ''), date: '', kind: 'Project', user: '', db: '', dbName: '', product: 'MS Project XML', currency: txt(P, 'CurrencyCode') },
     tables: tables({ CALENDAR: CAL, PROJECT, SCHEDOPTIONS: SCHED, PROJWBS: WBS, RSRC, TASK, TASKPRED: PRED.filter(r => leaf.has(r.pred_task_id)), TASKRSRC: TR }) };
   return { px, unmapped: [...unmapped] };
@@ -97,7 +98,7 @@ export function mspxmlToTables(text) {
 
 export function mspxmlToProject(text, opts = {}) {
   const { px, unmapped } = mspxmlToTables(text);
-  const { project, meta } = xerToProject(px, opts);
+  const { project, meta } = xerToProject(px, { targetIsBaseline: true, ...opts }); // MSP baseline 0 rides in the planned dates; it is the baseline
   meta.source = 'MSP XML'; meta.unmapped = unmapped;
   for (const u of unmapped) meta.warnings.push('not mapped: ' + u);
   project.note = project.note.replace('Imported from XER', 'Imported from MS Project XML');

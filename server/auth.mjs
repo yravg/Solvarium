@@ -7,7 +7,7 @@ import { tx } from './db/migrate.mjs';
 export const ROLES = ['owner', 'editor', 'viewer'];
 const LINK_MIN = 15, SESSION_DAYS = 30, INVITE_DAYS = 7;
 
-export class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }
+export class HttpError extends Error { constructor(status, message, extra) { super(message); this.status = status; if (extra) this.extra = extra; } }
 const hash = (t) => createHash('sha256').update(String(t)).digest('hex');
 const token = () => randomBytes(32).toString('base64url');
 const normEmail = (e) => String(e || '').trim().toLowerCase();

@@ -17,6 +17,24 @@
 //               floatType: 'FT_FF'|'FT_SF'|'FT_Smallest', retained, override, useProjectEnd, projectEnd,
 //               openCritical, outer: 'SD_None'|'SD_Start'|'SD_Finish'|'SD_Both', criticalType, criticalUnits }
 
+// Scheduling options read from the file but NOT given their own solver branch (WP2, items 7 and 8; reasons, so a later change starts from facts):
+//
+//  * 'Actual Dates' (SCHEDOPTIONS sched_retained_logic N and sched_progress_override N): net.options.progress names it, but the solver
+//    runs it as retained logic. P6 documents the option only as 'out-of-sequence activities are scheduled from their actual dates';
+//    how the remaining duration of an out-of-sequence in-progress activity is placed (from the data date, from the actual start,
+//    and what it does to successors' lags) is not specified well enough to reproduce to the minute, and no reference file
+//    scheduled under that option is in the repo. Implementing it from the manual alone would risk silent mismatches on exactly the
+//    files the zero-tolerance parity gate is meant to certify, so it is left NOT DONE. A file that uses it is flagged by
+//    readSchedOptions().opts.progress === 'Actual Dates' (shown in the options table), and its out-of-sequence activities are the
+//    ones to compare first when a reference file arrives.
+//  * sched_use_expect_end_flag (Use Expected Finish Dates): P6 re-derives an activity's remaining duration from its expected finish
+//    on every schedule run, so the stored remain_drtn_hr_cnt in a file exported right after F9 already carries it and the solver
+//    reproduces the file as stored. Only what-if edits (the DCMA 12 delay test) would need it recomputed; not implemented.
+//  * sched_lag_early_start_flag (start-to-start lag from early start or actual start) and enable_multiple_longest_path_calc (float
+//    paths: changes which activities are flagged as paths, not any date or float) are read into options but do not change the dates.
+//
+// Levelling is likewise not modelled: parity.js rejects a file whose remaining early starts differ from its early starts (levelled in P6).
+
 const DAY = 86400000;
 
 function bisectRight(a, x) { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] <= x) lo = m + 1; else hi = m; } return lo; }

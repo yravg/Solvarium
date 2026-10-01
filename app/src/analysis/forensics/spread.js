@@ -1,0 +1,54 @@
+// US-MS01 · Marine spread days per revision (vessel × active days), kept per version so the vessel standby exposure
+// (LD model) can read how the spread grew or shrank between revisions of the offshore Excel schedule.
+// Read-only to io/xlsxGantt.js: the vessel rows of the import (project resources + meta.asPlanned spans) are only read.
+//
+// Stored as the 'spread-days' record of each Projects store version (one record per version, id 1, NOT carried into new
+// versions: every version keeps the spread of its own import). Record:
+//   { id: 1, v: 1, label, vessels: [{ rid, vessel, activeDays, counterDays | null, spans, first, last }], totalVesselDays }
+// activeDays = distinct calendar days covered by the vessel's spans (the same count the importer matches to the sheet's
+// own total counter); counterDays = that counter when the sheet had one.
+const DAY = 86400000;
+const dayNo = (iso) => Math.round(Date.parse(iso + 'T00:00:00Z') / DAY);
+
+export const SPREAD_KIND = 'spread-days';
+
+// project/meta as returned by readSchedule for an XLSX vessel Gantt → vessel rows (empty for any other import)
+export function spreadFromImport(project, meta) {
+  const planned = (meta && meta.asPlanned) || {};
+  const out = [];
+  for (const r of (project && project.resources) || []) {
+    const spans = Object.values(planned).filter(p => p && p.vessel === r.id && p.start && p.end);
+    if (!spans.length) continue;
+    const days = new Set();
+    for (const s of spans) for (let d = dayNo(s.start); d <= dayNo(s.end); d++) days.add(d);
+    const all = [...days].sort((a, b) => a - b);
+    out.push({ rid: r.id, vessel: r.name || r.id, activeDays: days.size, counterDays: r.totalDays ?? null, spans: spans.length,
+      first: new Date(all[0] * DAY).toISOString().slice(0, 10), last: new Date(all[all.length - 1] * DAY).toISOString().slice(0, 10) });
+  }
+  return out;
+}
+
+export const spreadRecord = (label, vessels) => ({ id: 1, v: 1, label: label || '', vessels, totalVesselDays: vessels.reduce((s, x) => s + x.activeDays, 0) });
+
+// Call at import, once the version exists. store = Projects store (sync record calls). → the stored record, or null when
+// the import has no vessel rows (not an offshore Excel Gantt), or when the version cannot be written (read-only / full).
+export function recordSpreadDays(store, cid, project, meta, label) {
+  const vessels = spreadFromImport(project, meta);
+  if (!vessels.length) return null;
+  try { return store.saveRecord(cid, SPREAD_KIND, spreadRecord(label, vessels)); } catch { return null; }
+}
+
+// Spread days of each revision, oldest first. versions = the project's cutoffs ({ id, label, cutoff_date }) or bare ids.
+// → { revisions: [{ cid, label, cutoff, has, vessels, totalVesselDays }]  (has = false: no spread recorded for that version),
+//     matrix: { vessels: [name], revisions: [label], rows: [{ vessel, days: [n | null] }] } }  (null = no record for that version)
+export function spreadDaysByRevision(store, versions) {
+  const list = (versions || []).map(v => (typeof v === 'object' ? v : { id: v })).slice()
+    .sort((a, b) => String(a.cutoff_date || '').localeCompare(String(b.cutoff_date || '')) || (a.ver || 0) - (b.ver || 0));
+  const revs = list.map(v => {
+    const rec = store.loadRecords(v.id, SPREAD_KIND).find(x => x.v === 1) || null;
+    return { cid: v.id, label: v.label || String(v.id), cutoff: v.cutoff_date || null, has: !!rec, vessels: rec ? rec.vessels : [], totalVesselDays: rec ? rec.totalVesselDays : null };
+  });
+  const names = [...new Set(revs.flatMap(r => r.vessels.map(x => x.vessel)))];
+  const matrix = { vessels: names, revisions: revs.map(r => r.label), rows: names.map(n => ({ vessel: n, days: revs.map(r => { const x = r.vessels.find(y => y.vessel === n); return x ? x.activeDays : r.has ? 0 : null; }) })) };
+  return { revisions: revs, matrix };
+}

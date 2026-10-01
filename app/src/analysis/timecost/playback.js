@@ -1,5 +1,9 @@
 // Time-lapse playback (F23): planned progress at a playback day and the cumulative planned cost S-curve.
 // Day indices on the engine grid (exclusive finish). Completed work is 100% and costs nothing (never priced).
+// TODO(US-ES01): the S-curve basis here (cost, labour-hours, activity count) must stay the same as the Trend S-curve's.
+// forensics/trend.js cumulativePlan(src, 'count' | 'cost') is that single definition and is owned by the Trend work package;
+// until it exports a per-day series on this day grid, countCurve below follows its count rule (cumulative activities
+// finished, whole days, LOE excluded) and cost uses sCurve's even spread. Switch to cumulativePlan once it is available.
 
 export const PERIOD = 7; // one tick = one week
 
@@ -7,6 +11,7 @@ export const PERIOD = 7; // one tick = one week
 export function progressAt(a, res, t) {
   if (a.status === 'Complete') return 1;
   const s = res.S[a.id], f = res.F[a.id];
+  if (s == null || f == null) return 0; // not in this schedule (another source's activity list)
   if (t <= s) return 0;
   if (t >= f) return 1;
   return (t - s) / (f - s);
@@ -85,4 +90,48 @@ export function loadPlayPrefs(store = ls()) {
 }
 export function savePlayPrefs(patch, store = ls()) {
   try { store.setItem(PLAY_PREFS_KEY, JSON.stringify({ ...loadPlayPrefs(store), ...patch })); return true; } catch { return false; }
+}
+
+/**
+ * Cumulative number of activities finished at each day t0..t1 (the US-ES01 count basis: LOE excluded, an activity counts from the
+ * day after its finish day). v is null when the project has no activities.
+ */
+export function countCurve(project, res, t0, t1) {
+  const fin = project.activities.filter(a => a.kind !== 'LOE' && res.F[a.id] != null).map(a => res.F[a.id]);
+  const out = [];
+  for (let t = t0; t <= t1; t++) out.push({ t, v: fin.length ? fin.filter(f => f <= t).length : null });
+  return out;
+}
+
+// ---- S-curve basis (US-CC06): cumulative planned direct cost, else labour-hours, else activity count when nothing is costed.
+export const BASES = ['cost', 'hours', 'count'];
+const priced = (per) => !!per && Object.values(per).some(c => c && ((c.td || 0) + (c.fixed || 0)) > 0);
+export function defaultBasis(per, project) {
+  if (priced(per)) return 'cost';
+  const demand = (project.activities || []).some(a => a.status !== 'Complete' && Object.values(a.req || {}).some(u => +u > 0));
+  return demand ? 'hours' : 'count';
+}
+export function curveFor(basis, project, res, per, t0, t1) {
+  return basis === 'hours' ? hoursCurve(project, res, t0, t1) : basis === 'count' ? countCurve(project, res, t0, t1) : sCurve(project, res, per, t0, t1);
+}
+
+// ---- playback / S-curve source (US-CC05 / US-CC06): the schedule the time-lapse and the strip play.
+//   'crash'     the crash state on show (Time–Cost) / the active crash or opened scenario (Gantt)
+//   'current'   the open schedule as loaded (no crash)
+//   'baseline'  the earliest saved version (pickBaseline), moved onto this grid; the demo's is the normal-duration run
+//   'sc:<id>'   a saved crash scenario, replayed on its own inputs
+// env = { crash, current, baseline, scenarios } where each is { project, res, label } on this day grid (null = not available);
+// scenarios = [{ id, name, project, res }]. An unknown or unavailable choice falls back to `fallback`.
+export function resolvePlaySource(sel, env, fallback = 'crash') {
+  const hit = (k) => {
+    if (k === 'crash' || k === 'current' || k === 'baseline') { const e = env[k]; return e && e.project && e.res ? { key: k, label: e.label || k, project: e.project, res: e.res } : null; }
+    const m = /^sc:(.+)$/.exec(k || ''), sc = m && (env.scenarios || []).find(x => String(x.id) === m[1]);
+    return sc && sc.project && sc.res ? { key: k, label: sc.name, project: sc.project, res: sc.res, scenario: true } : null;
+  };
+  return hit(sel) || hit(fallback) || hit('current');
+}
+/** The baseline / stored schedule as a source on this grid: its own CPM moved by the start-date difference. solve = solveCPM. */
+export function gridSource(project, startDate, day0, solve, dayDiff, label) {
+  const shift = startDate && day0 ? dayDiff(day0, startDate) : 0;
+  return { project: { ...project, dataDate: (project.dataDate | 0) + shift }, res: shiftRes(solve(project), shift), shift, label };
 }
