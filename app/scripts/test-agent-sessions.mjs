@@ -3,7 +3,7 @@ import { createSessions, bucketSessions, agoLabel, providerOf } from '../src/age
 import * as E from '../src/engine/engine.js';
 import * as A from '../src/agent/agent.js';
 import { PRESETS, fillPreset, buildPrompt } from '../src/agent/presets.js';
-import { createLessons, chipNodeIds, buildBrain, localGraph, refsFor } from '../src/agent/brain.js';
+import { createLessons, chipNodeIds, buildBrain, localGraph, refsFor, scopeLessons, lessonLine } from '../src/agent/brain.js';
 
 let fail = 0;
 const check = (name, cond, got) => { if (!cond) fail++; console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${got !== undefined ? '  → ' + got : ''}`); };
@@ -91,6 +91,25 @@ const DAY = 86400000;
   check('different scope does not match', L.forNodes(chipNodeIds('B', [{ kind: 'wbs', id: 'Roof', label: 'Roof' }])).length === 0);
   const refs = refsFor({ tag: { project: 'B', version: 'Update 3', dataDate: '2024-07-15' }, chips: [{ kind: 'wbs', id: 'Piling', label: 'Piling' }], lessons: cross, text: 'DCMA 11 checks ran' });
   check('refs: version, chip, lesson, check', ['version', 'wbs', 'lesson', 'check'].every(k => refs.some(r => r.kind === k)), refs.map(r => r.kind).join(','));
+}
+// scope lessons for risk identification (US-RR01)
+{
+  const pA = E.buildConstruction();
+  const act = pA.activities.find(a => a.wbs) || pA.activities[0];
+  let t = 1758700000000;
+  const L = createLessons(mem(), () => t);
+  L.add({ project: 'A', version: 'Update 1', request: 'older edit', summary: 's', impact: '+1wd', nodes: ['a:A/' + act.id] });
+  t += 1000;
+  L.add({ project: 'A', version: 'Update 2', request: 'newer edit', summary: 's', impact: '+2wd', nodes: ['a:A/' + act.id] });
+  L.add({ project: 'B', version: 'Update 5', request: 'same phase elsewhere', summary: 's', impact: '+3wd', nodes: act.wbs ? ['n:' + act.wbs.toLowerCase()] : ['a:A/' + act.id] });
+  L.add({ project: 'A', version: 'rev 01', kind: 'analysis', request: 'Identify risks', summary: 'x', impact: '3 risk proposals', record: { key: 'risks', headline: '3 risk proposals' }, nodes: ['a:A/' + act.id] });
+  L.add({ project: 'A', version: 'rev 01', kind: 'analysis', request: 'quality score', summary: 'x', impact: '74', record: { key: 'quality', headline: '74' }, nodes: ['a:A/' + act.id] });
+  L.add({ project: 'A', version: 'Update 1', request: 'elsewhere', summary: 's', impact: '+9wd', nodes: ['a:A/NOPE'] });
+  const got = scopeLessons(L.list(), { code: 'A', activities: [act] });
+  check('scope lessons: touching the activity or its phase name, newest first, limited to 3', got.length === 3 && got[0].request !== 'older edit' && got.every(l => l.request !== 'elsewhere'), got.map(l => l.request).join(' | '));
+  check('scope lessons: an earlier "Identify risks" run is not cited as a lesson, other analysis lessons are', !got.concat(scopeLessons(L.list(), { code: 'A', activities: [act], limit: 9 })).some(l => l.request === 'Identify risks') && scopeLessons(L.list(), { code: 'A', activities: [act], limit: 9 }).some(l => l.request === 'quality score'));
+  check('scope lessons: another project\'s lesson on the same phase name surfaces; another code does not match a: nodes', (!act.wbs || scopeLessons(L.list(), { code: 'Z', activities: [act], limit: 9 }).some(l => l.request === 'same phase elsewhere')) && scopeLessons(L.list(), { code: 'Z', activities: [{ id: act.id }], limit: 9 }).length === 0);
+  check('scope lessons: nothing for no activities; lessonLine reads date · project · request → impact', scopeLessons(L.list(), { code: 'A', activities: [] }).length === 0 && /^2025-09-24 · A · older edit → \+1wd$/.test(lessonLine(L.list()[0])), lessonLine(L.list()[0]));
 }
 console.log(fail ? `\n${fail} FAILED` : '\nall agent-sessions checks passed');
 process.exit(fail ? 1 : 0);

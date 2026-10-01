@@ -5,61 +5,81 @@ Every test is a plain Node script in `app/scripts/`. There is no test framework.
 There are three kinds:
 
 1. **CI suites**: npm scripts that `.github/workflows/test.yml` runs on every push to `main`, on every pull request and on every `v*` tag.
-2. **Other unit suites**: npm scripts for the analysis screens and newer features. They run headless like the CI suites, but CI does not run them yet. Run the ones that cover your change before you commit.
+2. **Other unit suites**: npm scripts for the analysis screens and newer features. They run headless like the CI suites, but CI does not run them (apart from `test:analysis`, which the browser job runs). Run the ones that cover your change before you commit.
 3. **Playwright UI scripts** and **client-fixture checks**: these need a running app or files that exist only on the owner's laptop. CI does not run them.
 
 ## 1. CI suites
 
-CI runs these fifteen npm scripts in this order, then `npm run build`, then checks that `dist/data` does not exist.
+The Node job runs these thirty-four npm scripts in this order, then `npm run build`, then checks that `dist/data` does not exist. A second job (`e2e`) builds the app, serves it on :33033 and runs `test:analysis` (all `scripts/test-analysis-*.mjs`, including the browser part) and the Playwright UI and flow scripts of section 3 in Chromium.
 
 | npm script | Script | What it covers |
 |---|---|---|
 | `test:engine` | `test-engine.mjs` | The in-app engine self-tests, the PSPLIB j30 optimum of 43 days, and the stored order that replays j12051_2 at exactly 227 days. |
-| `test:agent` | `test-agent.mjs` | The scheduling agent on the construction dataset: intent parsing, `#` mentions, proposal edits, Accept with replanning, and the schedule-health checks. |
+| `test:agent` | `test-agent.mjs` | The scheduling agent on the construction dataset: intent parsing, `#` mentions, proposal edits, Accept with replanning, the schedule-health checks, the analysis presets (including Identify risks: determinism without a model, refusal of bad model figures, nothing written without Accept) and the model-setup server. |
 | `test:timeline` | `test-timeline.mjs` | The vertical timeline layout. Pure layout math, no DOM. |
-| `test:xer` | `test-xer.mjs` | P6 XER import, export and round trips, including calendars, constraints and actuals. Client files are optional (section 4). |
+| `test:xer` | `test-xer.mjs` | P6 XER import, export and round trips, including calendars, constraints and actuals; the MS Project XML writer (`writeMSPXML`) round trip. Client files are optional (section 4). |
 | `test:spider` | `test-spider.mjs` | Spider Project JSON and tab-text round trips on the demos in `app/public/uploads/spider-demo/`. |
 | `test:xlsx` | `test-xlsx.mjs` | Excel vessel-Gantt import and export. Client workbooks are optional (section 4). |
 | `test:progress` | `test-progress.mjs` | P6 rules in the engine: calendar exceptions, date constraints, data date and actuals, LOE spans, and unchanged results for projects without them. |
 | `test:projects` | `test-projects.mjs` | The Projects store in `app/src/projects/store.js`: catalog clones, versions, guards, records and payload round trips. |
 | `test:arcl` | `test-arcl.mjs` | The ARCL solver: its self-tests, its contract with the app shell, and the MTS priority rule. |
-| `test:agent-sessions` | `test-agent-sessions.mjs` | Saved agent chat sessions: create, bucket by date, age labels and provider names. |
+| `test:agent-sessions` | `test-agent-sessions.mjs` | Saved agent chat sessions: create, bucket by date, age labels and provider names; task presets; the knowledge network and the lessons that surface on a scope (`scopeLessons`). |
 | `test:shell` | `test-shell.mjs` | App shell helpers: predecessor text, the P6 date format and the next-step picker. |
 | `test:cpm-minutes` | `test-cpm-minutes.mjs` | The minute-resolution CPM: calendars, holidays, scheduling options, P6 parity and repeat-run timing. |
+| `test:parity` | `test-analysis-parity.mjs` | The analysis CPM against P6 (F01, F02), the XML importers, and the parity gate. With `AIRL_P6_DIR` it also scores every `.xer` there (CI: synthetic stand-ins). |
+| `test:xml` | `test-analysis-parity.mjs xml` | The P6 XML and MS Project XML section of the parity suite only, including the `writeP6XML` round trip through `p6xmlToTables`. |
+| `test:cleanse` | `test-analysis-quality.mjs cleanse` | The cleanse section of the quality suite (F19): proposals, accept / reject, DCMA before and after. |
+| `test:cleanse-rules` | `test-cleanse.mjs` | The cleanse rule set (US-CL01 / US-DG01): contract milestones, candidate lists, the 5 wd lag limit, LOE tags, split edits, redundant and reverse links, identity and ISO change log, revision label, batched gains. |
+| `test:analysis-timecost` | `test-analysis-timecost.mjs` | Time-Cost: project setup money, the crash engine, the setup refusal and the step-0 check against the file's P6 driving flags, screens, acceleration and the accelerated XER. |
+| `test:analysis-weather` | `test-analysis-weather.mjs` | Risk · Weather windows: empty state, hindcast summary with gap warnings, limits editor, allowance and delay table. |
 | `test:server` | `test-server.mjs` | The API server modules on throwaway `node:sqlite` databases: migrations, plans, plan limits and the append-only plan audit. |
 | `test:server-auth` | `test-server-auth.mjs` | API accounts over real HTTP on a random port: `/health`, register, sign-in, sign-out, organisations, invites and roles. |
 | `test:server-ai` | `test-server-ai.mjs` | The `/api/ai` proxy: encrypted key storage, last-4 display, calls through the server with a fake provider, and the per-organisation request limit. |
+| `test:server-tenants` | `test-server-tenants.mjs` | Tenant isolation: a member of one organisation can neither read, find nor change another's records, on every organisation-scoped route. |
+| `test:server-backup` | `test-server-backup.mjs` | Daily database snapshots, 30-day retention, the weekly restore test and the operations-page status. |
+| `test:server-account` | `test-server-account.mjs` | Account data export and admin deletion over real HTTP. |
+| `test:server-usage` | `test-server-usage.mjs` | The usage recorder and the operations page, with a settable clock. |
+| `test:server-audit` | `test-server-audit.mjs` | The append-only `audit_log` (POST / GET `/api/orgs/:org/audit`, UPDATE and DELETE refused even from SQL), the signed-in user taken from the session, and local rows migrated up once. |
+| `test:roles` | `test-roles.mjs` | Project roles: the app's rules and the API refusing the same actions. |
+| `test:plan-api` | `test-plan-api.mjs` | The Projects store against the plan API: slot counter, refusals (HTTP 402 with an `entitlement_*` code), weekly archive allowance, read-only state, the plan audit, and the records write gate (a write that skips the plan route is refused). |
+| `test:plan-ui` | `test-plan-ui.mjs` | The Plan & limits screen rendered to static HTML with mock data. |
+| `test:upload-local` | `test-upload-local.mjs` | Copying what this browser saved into an organisation through the records API. |
+| `test:offline-zip` | `test-offline-zip.mjs` | The offline `index.html` of the ZIP export for a served build, the single-file build and the dev server. |
+| `test:onboarding` | `test-onboarding.mjs` | The onboarding checklist: steps per user, ticked by app events, skip and restart. |
+| `test:synth-fixtures` | `test-synth-fixtures.mjs` | The synthetic client fixtures: they import, solve and round-trip, the same seed gives the same bytes, and no client name appears in them. |
+| `test:remote-store` | `test-remote-store.mjs` | Organisation storage for projects, versions, scenarios, sessions and lessons over real HTTP: a second browser of the same user sees them, another organisation sees nothing. |
 
-Run all fifteen in one line:
+Run the Node job's suites in one line:
 
 ```bash
-for s in engine agent timeline xer spider xlsx progress projects arcl agent-sessions shell cpm-minutes server server-auth server-ai; do npm run test:$s || break; done
+for s in engine agent timeline xer spider xlsx progress projects arcl agent-sessions shell cpm-minutes parity xml cleanse cleanse-rules analysis-timecost analysis-weather server server-auth server-ai server-tenants server-backup server-account server-usage server-audit roles plan-api plan-ui upload-local offline-zip onboarding synth-fixtures remote-store; do npm run test:$s || break; done
 ```
 
 ## 2. Other unit suites
 
 | npm script | What it covers |
 |---|---|
-| `test:analysis` | Runs every `scripts/test-analysis-*.mjs` in turn: the analysis screens for quality, forensics, risk, time-cost, reports, narrative, weather and i18n. |
-| `test:parity` | The analysis CPM against P6 (F01, F02). With `AIRL_P6_DIR` it also scores every `.xer` there. |
-| `test:xml` | The P6 XML part of the parity suite. |
-| `test:guards`, `test:metrics`, `test:scorecard`, `test:cleanse` | One section each of `test-analysis-quality.mjs`. |
+| `test:analysis` | Runs every `scripts/test-analysis-*.mjs` in turn (23 scripts): quality, forensics, risk, Monte Carlo, time-cost, reports, narrative, weather, i18n and the browser part (`test-analysis-ui.mjs`, which needs a served build and Chromium). CI runs it in the browser job. |
+| `test:guards`, `test:metrics`, `test:scorecard` | One section each of `test-analysis-quality.mjs`. |
 | `test:schedule-builder` | The AI schedule builder chat, with a scripted mock model. |
 | `test:project-setup` | The project setup screen: schema, validation and completeness. |
 | `test:gantt-parity`, `test:gantt-layers` | Gantt Spider parity: settings clamping, layouts (owner/scope, JSON export/import, shared layouts), progress fill, link routing, time scale, float/ALAP/FLEX/compared layers, colour rules, filters, resource roll-up, panels, SVG/CSV export. |
 | `test:e2e-gantt` | The Gantt settings panel in Chromium against a served build (`UI_URL`, default `http://localhost:33033`). |
 | `test:crash`, `test:network`, `test:timelapse` | Time-cost: the crash engine, the logic network and time-lapse playback. |
 | `test:contract`, `test:history`, `test:halfstep`, `test:tia`, `test:revision-diff` | Forensics: the EoT register, milestone history, half-step, time impact analysis and the change list. |
-| `test:uncertainty`, `test:montecarlo`, `test:risk-correlation`, `test:risks`, `test:costrisk`, `test:scenarios` | Risk: ranges, Monte Carlo, correlation, the risk screens, cost-risk and LD-rate references, saved scenarios. |
+| `test:uncertainty`, `test:risk-correlation`, `test:risks`, `test:costrisk`, `test:scenarios` | Risk: ranges, correlation, the risk screens (register generators, accept / reject), cost-risk and LD-rate references, saved scenarios. |
+| `test:montecarlo` | Monte Carlo (US-MC01): zero-variance equality, seed repeatability, the typed-array CPM kernel against `solveCPM` and the hour kernel against the hour CPM, block seeding, the worker pool (results identical for any worker count), streaming results, the iteration defaults and clamps, a **10,000-iteration x 5,000-activity timing run (must finish under 60 s)** and a 100,000-iteration memory run (peak resident under 1,500 MB). `MC_BIG=1` adds 100,000 x 5,000 (about a minute, peak under 2,500 MB); `MC_WORKERS=n` sets the pool size (default min(cores, 8)). Part of `test:analysis`. |
+| `test:mc-benchmark` | The Monte Carlo benchmark (F45, `test-analysis-benchmark.mjs`): reference import, P50 / P80 / P90, criticality and tornado deltas against a tolerance, blocking on a different model, and the cost per iteration on a 5,000-activity network (`BENCH_ITER=n`, default 300). The references are synthetic. Part of `test:analysis`. |
 | `test:submittal`, `test:portfolio`, `test:demo-data`, `test:reports` | The submittal gate, the portfolio, the demo analysis inputs and the report pack. |
 | `test:server-tenants`, `test:server-backup` | The API: one organisation can never read or change another's records; daily database backups, retention and the restore test. |
 | `test:billing`, `test:help` | Plans, billing and legal pages; the help centre and release notes. |
 | `test:locale-parity` | The UI language never changes engine results or exports, in all twelve languages. |
-| `test:reports-offline` | Builds the single-file HTML and generates every report in a headless browser with the network cut off. It needs Playwright's Chromium. |
+| `test:reports-offline` | Builds the single-file HTML and generates every report in a headless browser with the network cut off. It needs a Chromium (see "Where Chromium comes from") and skips without one. |
+| `test:xlsx-templates` | The Excel import-template registry (`io/xlsxTemplates.js`, P6 activity-table layouts) and the blank import templates of `io/importTemplates.js`. The real client template fixture skips when absent. |
 
 ## 3. Playwright UI scripts
 
-These scripts drive the app in headless Chromium. Start the dev server first (`npm run dev`, port 33033), or point them at another address with `UI_URL=...`. They are not in CI.
+These scripts drive the app in headless Chromium. Start the dev server first (`npm run dev`, port 33033), or point them at another address with `UI_URL=...`. CI runs them in the `e2e` job against a served build.
 
 | Script | What it covers |
 |---|---|
@@ -67,6 +87,14 @@ These scripts drive the app in headless Chromium. Start the dev server first (`n
 | `node scripts/test-io-ui.mjs` | The universal import, the export menu and the parity card. Uses client files when present. |
 | `node scripts/test-shell-ui.mjs` | The app shell: landing page, switcher, Lab menu, KPI strip, next step with undo, and the predecessor check. |
 | `npm run test:analysis-ui` | The analysis tabs (Assurance, Forensics, Risk, Time-Cost, Reports). Pass section names to run only some of them. |
+| `node scripts/test-e2e-import.mjs`, `test-e2e-agent.mjs`, `test-e2e-versions.mjs`, `test-e2e-export.mjs` (`npm run test:e2e`) | The four end-to-end flows: import, agent accept, version saving, export. |
+| `npm run test:store-local-ui` | The local store UI on the single-file build (`SINGLE_FILE=<path>`). |
+
+### Where Chromium comes from
+
+- The Playwright scripts (`test-*-ui.mjs`, `test-e2e-*.mjs`, `test:analysis-ui`) call `chromium.launch()`, so they use the browser Playwright downloaded for its own version: `npx playwright install chromium` (CI does this with `--with-deps`).
+- The server PDF renderer (`server/pdf.mjs`), `test:reports` (headless print and server PDF) and `test:reports-offline` use `launchChromium()`, which tries in order: the path in `SCHEDMATE_CHROMIUM`; Playwright's own download; a `chromium` or `chromium-NNN/chrome-linux/chrome` under `PLAYWRIGHT_BROWSERS_PATH`; the same under `/opt/pw-browsers`. It adds `--no-sandbox` when running as root. Only paths that exist are tried.
+- With no Chromium the PDF route answers HTTP 501 `{ code: 'pdf-unavailable' }` (the app falls back to the browser's print-to-PDF) and the Chromium parts of `test:reports` and `test:reports-offline` print a skip line and pass.
 
 ## 4. Client-fixture checks (`AIRL_P6_DIR`)
 

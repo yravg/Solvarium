@@ -1,6 +1,6 @@
 import { fmtDate as fmtMoment } from '../../../analysis/parity/units.js';
 import React from 'react';
-import { RiskStyle, RunBar, RunStamp, isStale, storedRun, riskState, currentResult, unmodelledCount, fmtFinish, dayIndex, pctS, download, downloadPng } from './common.jsx';
+import { RiskStyle, RunBar, RunStamp, isStale, storedRun, riskState, currentResult, unmodelledCount, fmtFinish, dayIndex, pctS, download, downloadPng, LOW_ITERATIONS } from './common.jsx';
 import { percentiles, probBy, detRank, histogram, ssiTornado, crucialityTornado, costTornado, pathTable, mergeBias, PLEVELS, wdAt, confidenceResults, confidenceMd, magnitudeColor, CI_GRADIENT, TOP_CHOICES, topOf } from '../../../analysis/risk/sensitivity.js';
 import { DEMO_CONF, DEMO_EVENTS, DEMO_SSI, DEMO_PATHS, DEMO_RUN } from '../../../analysis/risk/demo.js';
 import { tr } from '../../../i18n/index.js';
@@ -270,8 +270,7 @@ export function PathsPanel({ ctx, res, style, top = 4 }) {
   );
 }
 
-// ponytail: fixed 1,000-iteration floor; derive from the convergence trace if analysts want it adaptive.
-const LOW_ITERATIONS = 1000;
+// The low-iteration warning uses mcPool.js's LOW_ITERATIONS (10,000, the default count), the same floor the run bar warns at.
 // After a reload the session run is gone; the results store still holds the version's last run (confidence
 // records only). Show those P-values, flagged out of date when the schedule changed; rerun for the charts.
 export function SavedRun({ ctx, st, row }) {
