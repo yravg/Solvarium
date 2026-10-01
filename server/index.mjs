@@ -11,6 +11,7 @@ import { createAccount, accountRoutes } from './account.mjs';
 import { createUsage, usageRoutes } from './usage.mjs';
 import { planRoutes } from './plans.mjs';
 import { createAudit, auditRoutes } from './audit.mjs';
+import { pdfRoutes } from './pdf.mjs';
 import { buildInfo } from '../app/buildinfo.mjs';
 
 export const { version: VERSION, commit: COMMIT } = buildInfo();
@@ -72,6 +73,7 @@ export function createApp({ db = openDb(), mailer = memoryMailer(), now, appUrl,
     ...usageRoutes(usage),
     ...planRoutes(db, auth), // T-14-12: slot counter, import gate, archive / un-archive
     ...auditRoutes(audit),   // append-only audit trail: POST / GET /api/orgs/:org/audit
+    ...pdfRoutes({ auth }),  // POST /api/orgs/:org/reports/pdf: report HTML → PDF in headless Chromium (501 when none)
     ['GET', /^\/api\/ai\/setup$/, ({ req, user }) => ai.setup(orgFor(req, user)), true],
     ['PUT', /^\/api\/ai\/setup$/, ({ req, user, body }) => ai.save(orgFor(req, user, ['owner']), body), true],
     ['POST', /^\/api\/ai\/setup\/test$/, ({ req, user, body }) => { const { id, ...rest } = body; return ai.test(orgFor(req, user, ['owner']), id, rest); }, true],

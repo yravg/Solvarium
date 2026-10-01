@@ -167,6 +167,25 @@ try {
   const mine = await asked.createProject({ project: E.buildConstruction(), name: 'Mine', code: 'MINE' }).catch(e => e);
   ok(mine instanceof Error && mine.planRefused && /2 active projects/.test(mine.message), 'with the plan service the refusal is the plan refusal (a third project on free): ' + mine.message);
 
+  console.log('read-only projects take no change in the store either (downgrade)');
+  {
+    const eSave = await refusal(store.saveVersion(extra.cutoffs[0].id, {}));
+    ok(eSave && /read-only/.test(eSave.message) && /beyond the plan limit/.test(eSave.message), 'saveVersion on a project beyond the limit is refused: ' + (eSave && eSave.message));
+    ok((await refusal(store.patchProject(extra.id, { notes: 'x' })) || {}).message?.includes('read-only') && (await refusal(store.patchCutoff(extra.cutoffs[0].id, { notes: 'x' })) || {}).message?.includes('read-only'), 'so are patchProject and patchCutoff');
+    let eRec = null; try { store.saveRecord(extra.cutoffs[0].id, 'k', { a: 1 }); } catch (e) { eRec = e; }
+    ok(eRec && /read-only/.test(eRec.message), 'and saveRecord');
+    const inLimit = (await store.projects()).find(p => !store.planStatus().readOnlyIds.includes(p.id) && !p.archived_at);
+    ok(inLimit && (await store.saveVersion(inLimit.cutoffs[0].id, {})).ver >= 2, 'a project inside the limit still saves versions');
+    // the same without a plan service: the local rules (free plan passed to createStore) after the plan changed under the same storage
+    const shared = memory();
+    const pro = createStore({ E, storage: shared, fetchText: async () => '', plan: { activeLimit: 5, archivesPerWeek: 2 } });
+    for (const c of ['L1', 'L2', 'L3']) await imp(pro, c);
+    const free = createStore({ E, storage: shared, fetchText: async () => '', plan: 'free' });
+    const l3 = (await free.projects()).find(p => p.code === 'L3'), l1 = (await free.projects()).find(p => p.code === 'L1');
+    const eL = await refusal(free.saveVersion(l3.cutoffs[0].id, {}));
+    ok(eL && /read-only/.test(eL.message) && (await free.saveVersion(l1.cutoffs[0].id, {})).ver === 2, 'local plan rules: after a downgrade the newest project is read-only and the first still saves');
+  }
+
   console.log('who may act');
   const view = await browser(vi, org);
   const eV = await refusal(imp(view.store, 'VVV'));

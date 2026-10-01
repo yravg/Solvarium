@@ -44,8 +44,8 @@ export function saveSetup(base, inputs, opts = {}) {
   return persistSetup(base, { ...inputs, reviewed: role === 'Contract engineer' ? { by: role, when } : null }, { ...opts, role, when });
 }
 /** Mark the saved setup reviewed: reviewer and time, one audit line; who entered the values is kept. */
-export function markSetupReviewed(base, by, when = minute()) {
-  return persistSetup(base, { ...inputsFor(base), reviewed: { by, when } }, { role: by, when, note: 'Reviewed by ' + by, keepEntered: true });
+export function markSetupReviewed(base, by, when = minute(), opts = {}) {
+  return persistSetup(base, { ...inputsFor(base), reviewed: { by, when } }, { ...opts, role: by, when, note: 'Reviewed by ' + by, keepEntered: true });
 }
 // into the open version's Projects-store record when there is one, else the costs sidecar
 function persistSetup(base, inputs, opts) {

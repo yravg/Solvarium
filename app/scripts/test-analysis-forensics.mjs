@@ -232,6 +232,69 @@ console.log('T-35-07 trend snapshot per version');
   ok(TR.trendSnapshot(costed).cost === 12.5, 'cost-loaded activities → cost is their sum');
 }
 
+console.log('US-ES01 earned schedule: cost basis, WBS phases, one cumulative plan');
+{
+  // Mon 15/07/2024 = day 0, Mon–Fri. X (5 d, USD 1 m) and Y (10 d, USD 3 m) start together, Z (5 d, USD 2 m) follows both.
+  // Baseline finishes (end of day offset): X 5, Y 12 (10 wd over a weekend), Z 19 → cumulative cost 1 m @5, 4 m @12, 6 m @19.
+  const cal = E.makeCalendar('Std', 'Std', [1, 1, 1, 1, 1, 0, 0], 0, 200);
+  const mk = (label, dataDate, acts) => rev(label, { key: 'es', name: 'es', unit: 'd', horizon: 200, defaultCal: 'Std', calendars: { Std: cal }, resources: [], dataDate, currency: 'USD',
+    activities: acts.map(a => ({ name: a.id, preds: (a.after || []).map(x => ({ id: x, type: 'FS', lag: 0 })), req: {}, cal: 'Std', ...a })) }, { retainedLogic: true });
+  const act = (id, dur, cost, wbs, after, x) => ({ id, dur, cost, wbs, after, ...x });
+  const plan = [act('X', 5, 1e6, 'Ph1 / civil'), act('Y', 10, 3e6, 'Ph2 / steel'), act('Z', 5, 2e6, 'Ph1 / civil', ['X', 'Y'])];
+  const b0 = mk('base', 0, plan);
+  // data date Mon 29/07 (day 14): Y complete, X still running with 2 wd left (out of baseline order), Z not started
+  const r2 = mk('upd', 14, [act('X', 5, 1e6, 'Ph1 / civil', [], { status: 'Active', actStart: 0, remain: 2 }), act('Y', 10, 3e6, 'Ph2 / steel', [], { status: 'Complete', actStart: 0, actFinish: 12 }), act('Z', 5, 2e6, 'Ph1 / civil', ['X', 'Y'])]);
+  const cc = TR.cumulativePlan(b0, 'count'), cm = TR.cumulativePlan(b0, 'cost');
+  ok(cc.curve.map(x => x.t).join() === '5,12,19' && cc.curve.map(x => x.n).join() === '1,2,3' && cc.curve.map(x => x.w).join() === '1,2,3' && cc.total === 3 && cc.hasCost && cc.totalCost === 6e6, 'cumulativePlan(count): baseline finishes 5, 12, 19, cumulative count 1, 2, 3, total cost 6 m');
+  ok(cm.curve.map(x => x.w).join() === '1000000,4000000,6000000' && cm.curve.map(x => x.t).join() === '5,12,19' && cm.basis === 'cost', 'cumulativePlan(cost): the same finishes weighted by cost, 1 m, 4 m, 6 m');
+  ok(TR.cumulativePlan(b0.project, 'cost').curve.map(x => x.t + ':' + x.c).join() === cm.curve.map(x => x.t + ':' + x.c).join(), 'one function for revision or bare project: same curve');
+  ok(TR.earnedScheduleAt(cm, 0) === 0 && TR.earnedScheduleAt(cm, 1e6) === 5 && TR.earnedScheduleAt(cm, 4e6) === 12 && Math.abs(TR.earnedScheduleAt(cm, 2.5e6) - 8.5) < 1e-9 && TR.earnedScheduleAt(cm, 9e9) === 19, 'ES on the cost curve: linear between finishes (2.5 m → 5 + 1.5/3 × 7 = 8.5), capped at the last finish');
+  ok(TR.earnedScheduleAt(cc, 1) === 5 && TR.earnedScheduleAt(cc, 2) === 12, 'ES on the count curve: the finish of the n-th activity');
+  const t = TR.trendSeries([b0, r2]), p = t.points[1];
+  ok(t.hasCost && t.totalCost === 6e6 && t.currency === 'USD' && t.phaseNames.join() === 'Ph1,Ph2', 'result: cost loaded (6 m USD), phases Ph1 and Ph2');
+  ok(p.es === 5 && Math.abs(p.spit - 5 / 14) < 1e-12, 'count basis: 1 activity complete → ES 5, SPI(t) = 5 ÷ 14');
+  ok(Math.abs(p.esCost - (5 + (2 / 3) * 7)) < 1e-9 && Math.abs(p.spitCost - (5 + (2 / 3) * 7) / 14) < 1e-9, 'cost basis: earned cost 3 m → ES 5 + 2/3 × 7 = 9.667, SPI(t) cost = 9.667 ÷ 14 (differs from the count basis)');
+  const ph = Object.fromEntries(p.phases.map(x => [x.phase, x]));
+  ok(ph.Ph1.actual === 0 && ph.Ph1.es === 0 && ph.Ph1.spit === 0 && ph.Ph2.actual === 1 && ph.Ph2.es === 12 && Math.abs(ph.Ph2.spit - 12 / 14) < 1e-12 && Math.abs(ph.Ph2.spitCost - 12 / 14) < 1e-12, 'by WBS phase: Ph1 earned nothing (ES 0); Ph2 is complete against its own curve: ES 12, SPI(t) 12 ÷ 14 on both bases');
+  ok(ph.Ph1.total === 2 && ph.Ph1.planned === 1 && ph.Ph2.planned === 1, 'phase plan: Ph1 holds X and Z (X planned by day 14), Ph2 holds Y');
+  const lg = TR.sCurveLegend(t);
+  ok(TR.usdM(6e6) === '6.00 USD m' && lg.unit === 'USD m' && lg.total === '6.00 USD m' && lg.items.every(i => /\(USD m\)/.test(i.label)), 'S-curve legend and total in USD m');
+  const md = TR.trendMd(t);
+  ok(/MIP 3\.3/.test(md) && md.includes(TR.SPIT_TREND) && md.includes('Monthly PMR') && /## Cost basis \(USD m\)/.test(md) && /## By WBS phase/.test(md), 'trend Markdown: MIP label, which SPI(t) it shows, cost-basis and by-phase tables');
+  ok(TR.SPIT_TREND.includes('ES ÷ AT') && TR.SPIT_PMR.includes('Σ baseline duration') && TR.SPIT_TREND !== TR.SPIT_PMR, 'the two SPI(t) definitions are labelled apart (Trend ES ÷ AT, Monthly PMR Σ BL ÷ Σ (AD + RD))');
+  const nocost = TR.trendSeries([mk('b', 0, plan.map(a => ({ ...a, cost: 0 }))), r2]);
+  ok(!nocost.hasCost && nocost.points[1].esCost === null && nocost.points[1].spitCost === null && nocost.points[1].phases.every(x => x.spitCost === null), 'no cost loaded: no cost basis (null, never a guess)');
+}
+
+console.log('US-MS01 spread days per revision');
+{
+  const { ganttToProject } = await import('../src/io/xlsxGantt.js');
+  const SP = await import('../src/analysis/forensics/spread.js');
+  const { createStore } = await import('../src/projects/store.js');
+  const gantt = (rows) => ({ sheetName: 'REV00', rows, warnings: [], meta: {} });
+  const sp = (label, start, end, c0) => ({ label, start, end, days: Math.round((Date.parse(end) - Date.parse(start)) / 864e5) + 1, col: c0, colEnd: c0 + 1, colorRgb: 'FF0000' });
+  const v = (label, spans, totalDays) => ({ kind: 'vessel', row: 8, label, spans, markers: [], totalDays });
+  const g0 = gantt([v('PLB', [sp('Lay A', '2024-07-15', '2024-07-19', 1), sp('Lay B', '2024-07-22', '2024-07-23', 8)], 7), v('DSV', [sp('Dive', '2024-07-17', '2024-07-18', 3), sp('Dive overlap', '2024-07-18', '2024-07-19', 4)], null)]);
+  const imp = ganttToProject(g0);
+  const vs = SP.spreadFromImport(imp.project, imp.meta);
+  ok(vs.length === 2 && vs[0].vessel === 'PLB' && vs[0].activeDays === 7 && vs[0].counterDays === 7 && vs[0].first === '2024-07-15' && vs[0].last === '2024-07-23', 'vessel PLB: 5 + 2 active days over two spans, sheet counter 7');
+  ok(vs[1].vessel === 'DSV' && vs[1].activeDays === 3 && vs[1].counterDays === null && vs[1].spans === 2, 'overlapping spans of one vessel count each calendar day once (17–19/07 = 3 days)');
+  ok(SP.spreadFromImport({ resources: [], activities: [] }, {}).length === 0, 'an import without vessel rows has no spread');
+  const S = createStore({ E, fetchText: async () => '' });
+  const pr = await S.createProject({ project: riverside(), cutoff_date: '2024-07-15' });
+  const c1 = pr.cutoffs[0].id;
+  const rec = SP.recordSpreadDays(S, c1, imp.project, imp.meta, 'REV00');
+  ok(rec && rec.v === 1 && rec.totalVesselDays === 10 && S.loadRecords(c1, SP.SPREAD_KIND).length === 1, 'import stores one spread-days record on the version: total 7 + 3 = 10 vessel-days');
+  const v2 = await S.saveVersion(c1, { cutoff_date: '2024-08-19' });
+  ok(S.loadRecords(v2.id, SP.SPREAD_KIND).length === 0 && SP.recordSpreadDays(S, v2.id, { resources: [], activities: [] }, {}, 'x') === null, 'a new version starts without a spread record (each version keeps its own import); a non-offshore import stores nothing');
+  const imp2 = ganttToProject(gantt([v('PLB', [sp('Lay A', '2024-07-15', '2024-07-19', 1), sp('Lay B', '2024-07-22', '2024-07-26', 8)], 10), v('Crane', [sp('Lift', '2024-07-22', '2024-07-22', 8)], 1)]));
+  SP.recordSpreadDays(S, v2.id, imp2.project, imp2.meta, 'REV01');
+  const by = SP.spreadDaysByRevision(S, pr.cutoffs.concat((await S.projects()).find(x => x.id === pr.id).cutoffs).filter((x, i, a) => a.findIndex(y => y.id === x.id) === i));
+  ok(by.revisions.length === 2 && by.revisions[0].totalVesselDays === 10 && by.revisions[1].totalVesselDays === 11, 'spreadDaysByRevision: total vessel-days per revision, oldest first (10 → 11)');
+  ok(by.matrix.vessels.join() === 'PLB,DSV,Crane' && by.matrix.rows[0].days.join() === '7,10' && by.matrix.rows[1].days.join() === '3,0' && by.matrix.rows[2].days.join() === '0,1', 'vessel × revision matrix: PLB 7 → 10, DSV 3 → 0 (left the spread), Crane 0 → 1');
+  ok(SP.spreadDaysByRevision(S, [c1, 999999]).matrix.rows[0].days.join() === '7,' , 'a version with no record reads as no data (null), not zero');
+}
+
 console.log('F43 monthly metrics');
 const MO = await import('../src/analysis/forensics/monthly.js');
 const { startIso: sIso, addDaysIso } = await import('../src/analysis/forensics/rev.js');
