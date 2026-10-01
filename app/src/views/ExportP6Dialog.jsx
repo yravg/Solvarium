@@ -50,6 +50,7 @@ export default function ExportP6Dialog({ versions, selected, format = 'xer', rep
           <select data-testid="xer-export-format" value={format} onChange={e => onFormat && onFormat(e.target.value)}>
             <option value="xer">{tr('export.format_xer')}</option>
             <option value="xml">{tr('export.format_xml')}</option>
+            <option value="msp">{tr('export.format_msp')}</option>
           </select>
         </label>
         {!report ? <span data-testid="xer-export-loading">{tr('export.checking')}</span> : (
@@ -78,7 +79,7 @@ export default function ExportP6Dialog({ versions, selected, format = 'xer', rep
           {onCheck && report && report.text ? <button className="btn ghost sm" type="button" data-testid="xer-roundtrip-run" onClick={onCheck}>{tr('export.rt_run')}</button> : null}
           <button className="btn ghost sm" type="button" data-testid="xer-export-cancel" onClick={onCancel}>{tr('export.cancel')}</button>
           <button className="btn primary sm" type="button" data-testid="xer-export-go" disabled={!report || blocked} onClick={onExport} autoFocus>
-            {blocked ? tr('export.blocked') : check && check.warnings.length ? tr('export.continue') : tr('export.download', { ext: format === 'xml' ? '.xml' : '.xer' })}
+            {blocked ? tr('export.blocked') : check && check.warnings.length ? tr('export.continue') : tr('export.download', { ext: format === 'xml' || format === 'msp' ? '.xml' : '.xer' })}
           </button>
         </div>
       </div>
