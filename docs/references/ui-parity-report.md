@@ -132,3 +132,29 @@ Rates table and reference columns on Exposure, template chips, coverage bar, Thr
 | LdRates | screen structure | one E panel with Add rate and Generate sample rates in the header | Set-up page with sections A to E, a Save row and a milestone-rate form under the table (Projects tab structure, not touched) |
 | CostRisk, Risk | numbers | board data (A1200 ids, P80 109) | Riverside demo (A2..A14, P80 115); copy and layout match |
 | Results | footers | full note text | note scrolls inside its panel at 900 px height |
+
+## network-diagram (Time-Cost › Network, boards NetworkAON and NetworkAOA)
+
+Method: both boards rendered from the canvas (version 1790748683-aab9) at 1440 x 900 and compared with the Network screen on the Riverside demo (Playwright against the dev server). The board data is a hand-placed 10-activity mock; the app draws the real layout of the open version.
+
+### Added in the views
+- A **Diagram** style that follows the boards, next to the earlier **Time-scaled** drawing. A toggle in the panel header switches; the choice is remembered per project (`airl.network.view.v1`, key `style`). Diagram is the default; the Crash preview card keeps the time-scaled drawing.
+- AON: 128 × 50 cards (line 1 `ID · dur wd · TF n` in mono 10 px, line 2 the name in 12 px semibold, cut at 17 characters), early start on a `wd N` axis every 5 working days, critical cards outlined red 1.8, others grey 1, selected 3. Links are cubic curves leaving the right edge (left for S-) and entering the left edge (right for -F), red 2 px when critical, with the type and lag on every non-FS arrow. Where the successor starts less than 40 px right of the exit the link steps around through the gap between rows. The critical chain sits on the middle row, the other rows alternate above and below.
+- AOA: numbered circles r 16 in columns (longest path from the data-date event), straight arrows labelled `ID · dur`, dashed `6 5` dummies labelled `dummy` or `lead −n`, the selected arrow 4 px.
+- Floating card for the selected activity (top right of the panel: id, name, critical chip, Start, Finish, Total float, Crew, Predecessors, Successors, Show in Gantt), the board notes under the drawing, the board caption and an "activity on node / arrow" tag. Zoom and Fit scale the whole drawing (SVG viewBox), so text and cards zoom together.
+- Selection, Trace, Search, Critical only, playback line and fill, windowing for large networks, SVG and PNG export work in both styles.
+
+### Differences that remain
+| Element | Board | App |
+| --- | --- | --- |
+| Data | 10 hand-placed activities, ids A1 to A12 | the open version (30 activities, 41 links on the Riverside demo) |
+| Row pitch | 120 px | 84 px, so a 30-activity network needs fewer scrolls |
+| AON x scale | 22 px per wd, card 128 px | same; cards in one row keep a 16 px gap, so busy stretches use more rows than the mock |
+| AOA layout | 7 columns, 3 rows | one column per event rank (37 events on the demo), 110 px row pitch; long arrows and parallel dummies can cross and their labels overlap on dense networks |
+| Header | caption, AON / AOA, zoom tag, Fit, search | adds style toggle, WBS bands (Time-scaled only), Trace, Critical only, SVG, PNG |
+| Empty / loop messages | two example boxes under the panel | shown in place when the state occurs (`tc-net-empty`, `tc-net-loop`) |
+
+Tests: `test-analysis-timecost.mjs` (style, test ids, selection across AON ⇄ AOA, dummies), `test-analysis-ui.mjs networkdiagram` (19 checks: card size, no overlap, wd axis, floating card, AOA circles and labels, zoom and Fit, remembered style). The older `network` section now selects Time-scaled first.
+
+### Not changed (boards RibbonAxes and PortfolioBoard)
+Both describe behaviour the app already has (ribbon axes with the "axis cannot be drawn" message, drill-down panel; portfolio with an empty-store state and an unreadable-project row) in the layout of the older Ribbon and Portfolio boards. Their own layouts differ: RibbonAxes puts the failing-activities panel to the right of the grid; PortfolioBoard shows five summary tiles (Projects, Average health, Worst slip, Latest P80, Total exposure) and a "Reading the row" card.
