@@ -159,27 +159,36 @@ export const TREND = {
 };
 
 // ---- Monthly artboard (F43): Oct 2024 = rev 07 measured against rev 06
-const LG = (period, rev, dd, same, parity, pcls, measured) => ({ ym: '2024-' + { Jul: '07', Aug: '08', Sep: '09', Oct: '10' }[period], period, rev, file: 'riverside30_' + rev.replace(' ', '') + '.xer', dd, acts: 30, same, baseline: rev === 'rev 01' ? 'BL1 set' : 'BL1 unchanged', parity, pcls, measured });
+const LG = (period, rev, dd, same, parity, pcls, measured, bl = []) => ({ blRev: bl[0] || null, blFile: bl[0] ? 'riverside30_' + bl[0].replace(' ', '') + '.xer' : null, blDd: bl[1] || null, blStatus: bl[2] || 'Unknown', ym: '2024-' + { Jul: '07', Aug: '08', Sep: '09', Oct: '10' }[period], period, rev, file: 'riverside30_' + rev.replace(' ', '') + '.xer', dd, acts: 30, same, baseline: rev === 'rev 01' ? 'BL1 set' : 'BL1 unchanged', parity, pcls, measured });
 const MT = (key, group, label, kind, v, x) => ({ key, group, label, kind, v, ids: [], ...x });
-const monthlyMetrics = (t) => [
-  MT('ps', 1, 'Planned Starts', 'n', t[0], { good: 0 }), MT('pf', 1, 'Planned Finishes', 'n', t[1], { good: 0 }),
-  MT('as', 1, 'Actual Starts vs planned', 'ratio', t[2][0] / t[2][1], { num: t[2][0], den: t[2][1], good: 1 }),
-  MT('af', 1, 'Actual Finishes vs planned', 'ratio', t[3][0] / t[3][1], { num: t[3][0], den: t[3][1], good: 1 }),
-  MT('spit', 1, 'SPI(t)', 'x2', t[4], { good: 1 }),
-  MT('avgf', 2, 'Average Float', 'float', t[5], { good: 1 }), MT('avgn', 2, 'Avg Near-Critical Float', 'float', t[6], { good: 1 }),
-  MT('near', 2, 'Near-Critical Count (TF ≤ 30 d)', 'n', t[7], { good: -1 }), MT('pnear', 2, '% Near-Critical', 'pct', t[7] / 30, { good: -1 }),
-  MT('neg', 2, 'Negative Float Count', 'n', t[8], { good: -1, ids: t[8] ? ['A1270', 'A1290', 'A1300'] : [] }), MT('pneg', 2, '% Negative Float', 'pct', t[8] / 30, { good: -1 }),
-  MT('cps', 3, 'Critical Planned Starts', 'n', t[9], { good: 0 }), MT('cpf', 3, 'Critical Planned Finishes', 'n', t[10], { good: 0 }),
-  MT('crit', 3, 'Critical Activities', 'n', t[11], { good: -1 }), MT('fin', 3, 'M060 forecast finish', 'date', t[12], { dv: t[13], good: -1 }),
-  MT('score', 4, 'Score', 'score', t[14], { level: 'L3', good: 1 }), MT('hf', 4, 'High Float % (>44 wd)', 'pct', t[15], { result: t[15] > 0.05 ? 'fail' : 'pass', good: -1 }),
-  MT('hard', 4, 'Hard constraints', 'n', 4, { good: -1 }),
-];
+// t = [planned starts, planned finishes, [started, planned starts], [finished, planned finishes], SPI(t), avg float, avg near-critical float,
+//      near count, negative count, critical planned starts, critical planned finishes, critical activities, finish, finish Δ, score, high float %]
+const monthlyMetrics = (t) => {
+  const started = t[2][0], finished = t[3][0], cps = t[9], cpf = t[10], cpss = Math.min(cps, started), cpff = Math.min(cpf, finished);
+  const P = (key, group, label, v, x) => MT(key, group, label, 'n', v, { tier: 'primary', ...x });
+  return [
+    P('ps', 1, 'Planned Starts', t[0], { good: 0 }), P('pss', 1, 'Planned Starts · started', started, { good: 1 }), P('psn', 1, 'Planned Starts · not started', t[2][1] - started, { good: -1 }),
+    P('pf', 1, 'Planned Finishes', t[1], { good: 0 }), P('pff', 1, 'Planned Finishes · finished', finished, { good: 1 }), P('pfn', 1, 'Planned Finishes · not finished', t[3][1] - finished, { good: -1 }),
+    MT('spit', 1, 'SPI(t) · PMR', 'x2', t[4], { tier: 'primary', good: 1 }),
+    MT('avgf', 2, 'Average Float', 'float', t[5], { tier: 'primary', good: 1 }),
+    P('cps', 3, 'Critical Planned Starts', cps, { good: 0 }), P('cpss', 3, 'Critical Planned Starts · started', cpss, { good: 1 }), P('cpsn', 3, 'Critical Planned Starts · not started', cps - cpss, { good: -1 }),
+    P('cpf', 3, 'Critical Planned Finishes', cpf, { good: 0 }), P('cpff', 3, 'Critical Planned Finishes · finished', cpff, { good: 1 }), P('cpfn', 3, 'Critical Planned Finishes · not finished', cpf - cpff, { good: -1 }),
+    MT('avgn', 2, 'Average Near-Critical Float', 'float', t[6], { tier: 'primary', good: 1 }),
+    P('near', 2, 'Near-Critical Count (TF ≤ 30 d)', t[7], { good: -1 }),
+    P('neg', 2, 'Negative Float Count', t[8], { good: -1, ids: t[8] ? ['A1270', 'A1290', 'A1300'] : [] }),
+    MT('score', 4, 'Score', 'score', t[14], { tier: 'primary', level: 'L3', good: 1 }),
+    MT('pnear', 2, '% Near-Critical', 'pct', t[7] / 30, { tier: 'secondary', good: -1 }), MT('pneg', 2, '% Negative Float', 'pct', t[8] / 30, { tier: 'secondary', good: -1 }),
+    P('crit', 3, 'Critical Activities', t[11], { good: -1, tier: 'context' }), MT('fin', 3, 'M060 forecast finish', 'date', t[12], { tier: 'context', dv: t[13], good: -1 }),
+    MT('hf', 4, 'High Float % (>44 wd)', 'pct', t[15], { tier: 'context', result: t[15] > 0.05 ? 'fail' : 'pass', good: -1 }),
+    P('hard', 4, 'Hard constraints', 4, { good: -1, tier: 'context' }),
+  ];
+};
 export const MONTHLY = {
   log: [
     LG('Jul', 'rev 01', '2024-07-15', null, 'passed', 'ok', true), LG('Jul', 'rev 02', '2024-07-31', true, 'not scored · loop', 'warn', false),
-    LG('Aug', 'rev 03', '2024-08-15', 'no · exported without reschedule', 'rejected', 'bad', false), LG('Aug', 'rev 04', '2024-08-30', true, 'passed', 'ok', true),
-    LG('Sep', 'rev 05', '2024-09-13', true, 'failed · 4 mismatches', 'bad', false), LG('Sep', 'rev 06', '2024-09-30', true, 'passed', 'ok', true),
-    LG('Oct', 'rev 07', '2024-10-15', true, 'passed · 0 mismatches', 'ok', true),
+    LG('Aug', 'rev 03', '2024-08-15', 'no · exported without reschedule', 'rejected', 'bad', false, ['rev 01', '2024-07-15', 'Confirmed']), LG('Aug', 'rev 04', '2024-08-30', true, 'passed', 'ok', true, ['rev 01', '2024-07-15', 'Confirmed']),
+    LG('Sep', 'rev 05', '2024-09-13', true, 'failed · 4 mismatches', 'bad', false, ['rev 04', '2024-08-30', 'Confirmed']), LG('Sep', 'rev 06', '2024-09-30', true, 'passed', 'ok', true, ['rev 04', '2024-08-30', 'Confirmed']),
+    LG('Oct', 'rev 07', '2024-10-15', true, 'passed · 0 mismatches', 'ok', true, ['rev 06', '2024-09-30', 'Confirmed']),
   ],
   note: 'Jul falls back to rev 01: rev 02 has circular logic (A1130 → A1140 → A1150 → A1130). Rev 03 is kept in the log but never measured.',
   periods: [{ ym: '2024-07', label: 'Jul 2024' }, { ym: '2024-08', label: 'Aug 2024' }, { ym: '2024-09', label: 'Sep 2024' }, { ym: '2024-10', label: 'Oct 2024' }],

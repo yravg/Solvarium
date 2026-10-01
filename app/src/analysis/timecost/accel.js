@@ -4,7 +4,7 @@
 // changed task (measure, cost, revision). Logic, lags, constraints and every other line are untouched.
 import { wdBetween } from '../../engine/engine.js';
 import { xerToProject, diffProjects, parseXER } from '../../io/xer.js';
-import { drivingNet, optionsFor, HARD } from './crash.js';
+import { drivingNet, optionsFor, HARD, cutsAtStep } from './crash.js';
 import { ldExposure, newCrashOption } from './costs.js';
 import { dateIdx } from './model.js';
 
@@ -110,16 +110,8 @@ export function snapPicks(cands, picks, { step = '1', options = null } = {}) {
     return [c.id, m ? { on: true, cut: String(m) } : { on: false, cut: '' }];
   }));
 }
-/** Cuts after the first n steps of a crash log (a manual row cuts r.cut days on its activity; an auto step may give a day back). */
-export function cutsAtStep(log, n = log.length - 1) {
-  const cuts = {};
-  for (const r of log.slice(1, n + 1)) {
-    for (const id of r.acts) cuts[id] = (cuts[id] || 0) + r.cut;
-    for (const id of r.lengthen || []) cuts[id] = (cuts[id] || 0) - r.cut;
-  }
-  for (const id of Object.keys(cuts)) if (!(cuts[id] > 0)) delete cuts[id];
-  return cuts;
-}
+// cutsAtStep(log, n): the cuts after the first n steps of a crash log lives in crash.js (shared with the scenario comparison)
+export { cutsAtStep };
 /** The US-CC01 least-cost sequence as a starting plan: the cuts at the least-cost step of the full crash run. Null when the run is unpriced. */
 export function leastCostCuts(model) {
   const st = model.run(model.start()), lc = model.leastCost(st.log);

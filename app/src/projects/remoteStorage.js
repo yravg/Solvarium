@@ -4,6 +4,7 @@
 // store stays synchronous; writes go to the server in order in the background (flush() waits for them).
 // Keys that are not project, session or lesson data (view settings, drafts) stay in `local`.
 import { pickOrg, savedOrg } from './account.js';
+import { setAuditContext, syncLocalAudit } from './auditLog.js';
 const P = 'airl.projects.v1';
 const MAP = [
   [/^airl\.projects\.v1$/, () => ['project', 'index']],
@@ -40,20 +41,32 @@ export async function openRemoteStorage({ org, fetchImpl = globalThis.fetch, bas
     for (const rec of await r.json()) { const k = keyFor(kind, rec.id); if (k && typeof rec.data === 'string') cache.set(k, rec.data); }
   }
   let chain = Promise.resolve();
-  const errors = [];
-  const send = (key, method, data) => {
+  const errors = [], refused = [];
+  // `prior`: what the cache held before this write. HTTP 402 is the server's entitlement gate (the project has no plan
+  // entry, is archived or read-only): the write did not happen, so the cache goes back and the refusal is kept for
+  // takeRefusal(), which the project store turns into a plan refusal.
+  const send = (key, method, data, prior) => {
     const [kind, id] = recordFor(key);
     chain = chain.then(() => call(url(kind, id), { method, ...(method === 'PUT' ? { body: JSON.stringify({ data }) } : {}) }))
-      .then((r) => { if (!r.ok && !(method === 'DELETE' && r.status === 404)) errors.push(method + ' ' + kind + '/' + id + ': HTTP ' + r.status); })
+      .then(async (r) => {
+        if (r.status === 402) {
+          const j = await r.json().catch(() => ({}));
+          if (prior === undefined) cache.delete(key); else cache.set(key, prior);
+          refused.push({ key, message: j.message || j.error || 'The plan service refused this change.', code: j.code || 'entitlement' });
+          errors.push(method + ' ' + kind + '/' + id + ': HTTP 402');
+        } else if (!r.ok && !(method === 'DELETE' && r.status === 404)) errors.push(method + ' ' + kind + '/' + id + ': HTTP ' + r.status);
+      })
       .catch((e) => { errors.push(method + ' ' + kind + '/' + id + ': ' + e.message); });
   };
   return {
     mode: 'remote', org, errors,
     getItem: (k) => (recordFor(k) ? (cache.has(k) ? cache.get(k) : null) : local.getItem(k)),
-    setItem: (k, v) => { if (!recordFor(k)) return local.setItem(k, v); cache.set(k, String(v)); send(k, 'PUT', String(v)); },
+    setItem: (k, v) => { if (!recordFor(k)) return local.setItem(k, v); const prior = cache.has(k) ? cache.get(k) : undefined; cache.set(k, String(v)); send(k, 'PUT', String(v), prior); },
     removeItem: (k) => { if (!recordFor(k)) return local.removeItem(k); cache.delete(k); send(k, 'DELETE'); },
     /** Resolves when every write so far has reached the server. */
     flush: () => chain,
+    /** The oldest write the server refused with 402 since the last call ({ key, message, code }), or null. */
+    takeRefusal: () => refused.shift() || null,
   };
 }
 
@@ -67,7 +80,10 @@ export async function chooseStorage({ embed = false, local = typeof localStorage
   let me = null;
   try { const r = await fetchImpl('/api/auth/me', { credentials: 'same-origin' }); me = r.ok ? await r.json() : null; } catch { me = null; }
   const org = me && me.user && pickOrg(me, savedOrg(local)); // T-10-02: the organisation picked in the header switcher
-  if (!org) return { mode: 'local', storage: local, reason: 'signed out' };
+  // The audit trail names the signed-in member (never the 'local user' literal) and goes to the organisation's log.
+  if (!org) { setAuditContext({ user: null, org: null }); return { mode: 'local', storage: local, reason: 'signed out' }; }
+  setAuditContext({ user: me.user, org: org.id, fetchImpl });
+  syncLocalAudit({ storage: local }).catch(() => {}); // rows written while signed out or offline go up once
   try { return { mode: 'remote', storage: await open({ org: org.id, fetchImpl, local }), reason: 'signed in' }; }
   catch (e) { return { mode: 'local', storage: local, reason: e.message }; }
 }

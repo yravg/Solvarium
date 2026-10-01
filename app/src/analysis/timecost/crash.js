@@ -13,9 +13,23 @@
 // - A candidate needs a cost from some source (setup slope or crash option, see optionsFor); an activity with no crew is not
 //   dropped for that, a spread day rate may price it.
 // - A project with no or partial cost on the driving path is labelled "no cost" / "partial" and never priced as 0.
+// - PRD US-CC01: the run REFUSES (state.block 'setup') when the indirect rate or the indirect end milestone is blank, and
+//   STOPS at step 0 (state.block 'p6') when the longest path SchedMate traces differs from the file's P6 driving_path_flag set.
+// - The first step whose finish meets the deadline (finish-no-later-than on the end milestone, else the contract date)
+//   is tagged row.deadlineMet and reported by deadlineStep(log); it is separate from the least-cost point.
 import { solveCPM, advanceWork, wdBetween } from '../../engine/engine.js';
 
 export const HARD = ['SO', 'FO', 'MSO', 'MFO', 'SNLT', 'FNLT'];
+/** Cuts ({id: wd}) after the first n steps of a crash log (a manual row cuts r.cut days on its activity; an auto step may give a day back). */
+export function cutsAtStep(log, n = log.length - 1) {
+  const cuts = {};
+  for (const r of log.slice(1, n + 1)) {
+    for (const id of r.acts) cuts[id] = (cuts[id] || 0) + r.cut;
+    for (const id of r.lengthen || []) cuts[id] = (cuts[id] || 0) - r.cut;
+  }
+  for (const id of Object.keys(cuts)) if (!(cuts[id] > 0)) delete cuts[id];
+  return cuts;
+}
 const PINNED = ['SO', 'FO', 'MSO', 'MFO', 'ALAP']; // these activities are never crashable
 const INF = Infinity;
 const cstrs = (a) => [a.cstr, a.cstr2].filter(c => c && c.type);
@@ -73,6 +87,27 @@ export function drivingNet(project, res, endId) {
   }
   const acts = new Set([...seen].map(k => k.split('|')[0]));
   return { events: seen, acts, durOn: new Set([...acts].filter(id => durOn(map.get(id)))), inLinks, end: endId };
+}
+
+/**
+ * Step-0 check (US-CC01): the longest path SchedMate traces to the project finish against the file's P6 driving_path_flag set.
+ * Compared over incomplete, non-LOE activities (completed work is not on any live path). The path is traced to the project
+ * finish, the activity set P6 flags, not to the indirect end milestone, so a mid-project milestone cannot raise a false alarm;
+ * every activity that finishes last is traced (a tie is several ends). A file with no driving flag at all is not checked.
+ * p6 = Set | array of activity ids flagged driving. → null (not checked) | { ok, onlySm: [ids], onlyP6: [ids], sm, p6 }
+ */
+export function p6DrivingCheck(project, res, p6) {
+  const flagged = p6 ? new Set(p6) : null;
+  if (!flagged || !flagged.size) return null;
+  const live = project.activities.filter(a => !done(a) && a.kind !== 'LOE');
+  if (!live.length) return null;
+  const last = Math.max(...live.map(a => res.EF[a.id]));
+  const sm = new Set();
+  for (const a of live) if (res.EF[a.id] === last) for (const id of drivingNet(project, res, a.id).acts) sm.add(id);
+  const liveIds = new Set(live.map(a => a.id));
+  const onlySm = [...sm].filter(id => liveIds.has(id) && !flagged.has(id)).sort();
+  const onlyP6 = [...flagged].filter(id => liveIds.has(id) && !sm.has(id)).sort();
+  return { ok: !onlySm.length && !onlyP6.length, onlySm, onlyP6, sm: [...sm].filter(id => liveIds.has(id)).length, p6: [...flagged].filter(id => liveIds.has(id)).length };
 }
 
 // ---- Dinic max-flow; returns { flow, side } (side = source side of the min cut), flow INF when no finite cut
@@ -164,11 +199,22 @@ function segCost(opts, k) {
 }
 const capOf = (opts) => (opts || []).reduce((s, o) => s + o.cap, 0);
 
+/** The activity the curve runs to: the setup's indirect end milestone when it is in the project, else the latest early finish. */
+export function endIdFor(project, res, inputs) {
+  const g = inputs && inputs.indirectEndMilestone;
+  if (g && project.activities.some(a => a.id === g)) return g;
+  const last = project.activities.filter(a => a.kind !== 'LOE').reduce((b, a) => (!b || res.EF[a.id] > res.EF[b.id] ? a : b), null);
+  return last ? last.id : undefined;
+}
+
 /**
  * Crash model over one project. inputs = Project setup values (see costs.js):
  *   { indirectEndMilestone, money: { indirectRateWeek }, crashLimitPct, crashOptions, activities: {id: {slope, td, fixed}},
  *     exclude: [ids], include: [ids] }
- * opts = { soften: bool, normalDirect: number|null, coverage: 'full'|'partial'|'none', maxLenWd }
+ * opts = { soften: bool, normalDirect: number|null, coverage: 'full'|'partial'|'none', maxLenWd,
+ *           p6Driving: ids flagged driving_path_flag in the XER (null = not an XER, no step-0 check),
+ *           deadlineEnd: exclusive day index of the contract date (used when the end milestone has no FNLT),
+ *           per: price.per ({id: {total}}) for the candidate grid's normal / crash direct cost }
  */
 export function crashModel(project, inputs, opts = {}) {
   const map = new Map(project.activities.map(a => [a.id, a]));
@@ -176,22 +222,32 @@ export function crashModel(project, inputs, opts = {}) {
   const rateWeek = inputs.money && inputs.money.indirectRateWeek;
   const endGiven = inputs.indirectEndMilestone && map.has(inputs.indirectEndMilestone) ? inputs.indirectEndMilestone : null;
   const base0 = solveCPM(project);
-  const endId = endGiven || project.activities.filter(a => a.kind !== 'LOE').reduce((b, a) => (!b || base0.EF[a.id] > base0.EF[b.id] ? a : b), null)?.id;
+  const endId = endIdFor(project, base0, inputs);
   const warnings = [];
-  if (!endGiven) warnings.push('No indirect end milestone set: the curve runs to the project finish and shows no least-cost point.');
-  if (!(rateWeek > 0)) warnings.push('No indirect rate set: no least-cost point.');
+  // PRD US-CC01: the curve refuses to run when the rate or the milestone is blank (a setup message, never a silent default)
+  const missingSetup = [!(rateWeek > 0) && 'indirect rate', !endGiven && 'indirect end milestone'].filter(Boolean);
+  const setupStop = missingSetup.length ? 'setup: ' + missingSetup.join(' and ') + ' not set · enter ' + (missingSetup.length > 1 ? 'them' : 'it') + ' in Project setup' : null;
+  if (setupStop) warnings.push(setupStop);
   const coverage = opts.coverage || 'none';
   if (coverage !== 'full') warnings.push(coverage === 'partial' ? 'Partial cost on the driving path: curve labelled "partial", no least-cost point.' : 'No cost: curve labelled "no cost", totals not priced.');
   const priced = !!endGiven && rateWeek > 0 && coverage === 'full';
   const stepUsed = Object.values(optsBy).some(l => l.some(o => o.mode === 'STEP'));
   const excluded = new Set(inputs.exclude || []), included = new Set(inputs.include || []);
   const maxLen = opts.maxLenWd ?? 100;
+  // an explicit include wins over the pinned (ALAP / mandatory / must-on) rule and the exclude list; done and LOE never crash
   const eligible = (a) => {
-    if (!a || done(a) || a.kind === 'LOE' || cstrs(a).some(c => PINNED.includes(c.type))) return false;
+    if (!a || done(a) || a.kind === 'LOE') return false;
     if (included.has(a.id)) return true;
+    if (cstrs(a).some(c => PINNED.includes(c.type))) return false;
     if (excluded.has(a.id)) return false;
     return remOf(a) <= maxLen;
   };
+  // deadline: finish-no-later-than on the end milestone, else the contract date (both exclusive day indexes)
+  const endAct = map.get(endId);
+  const fnlt = endAct ? cstrs(endAct).find(c => c.type === 'FNLT' && Number.isFinite(c.day)) : null;
+  const deadline = fnlt ? { end: fnlt.day, source: 'FNLT' } : opts.deadlineEnd != null ? { end: opts.deadlineEnd, source: 'contract' } : null;
+  const metAt = (log, end) => deadline != null && end <= deadline.end && !log.some(r => r.end <= deadline.end);
+  const deadlineStep = (log) => { const r = deadline ? log.find(x => x.end <= deadline.end) : null; return r ? r.step : null; };
   const DD = project.dataDate | 0, rateDay = rateWeek > 0 ? rateWeek / 7 : 0;
   const defCal = project.calendars[project.defaultCal];
 
@@ -207,7 +263,11 @@ export function crashModel(project, inputs, opts = {}) {
 
   function hardOnPath(net) {
     const hit = [];
-    for (const id of net.acts) { const a = map.get(id); for (const c of cstrs(a)) if (HARD.includes(c.type)) hit.push({ id, type: c.type }); }
+    for (const id of net.acts) {
+      if (included.has(id)) continue; // the user added it back: its constraint is theirs to accept
+      const a = map.get(id);
+      for (const c of cstrs(a)) if (HARD.includes(c.type) && !(c === fnlt && id === endId)) hit.push({ id, type: c.type }); // the deadline itself is not a stop
+    }
     return hit;
   }
 
@@ -215,17 +275,22 @@ export function crashModel(project, inputs, opts = {}) {
   function start(soften) {
     const soft = new Set();
     const m0 = measure({}, soft);
-    let stop = null;
-    if (!m0.ok) stop = m0.res.error || 'CPM failed';
+    let stop = null, block = null, p6 = null;
+    if (!m0.ok) { stop = m0.res.error || 'CPM failed'; block = { kind: 'cpm', msg: stop }; }
     else {
       const hits = hardOnPath(drivingNet(m0.p, m0.res, endId));
       if (hits.length && soften) hits.forEach(h => soft.add(h.id));
       else if (hits.length) stop = 'hard constraint on the driving path: ' + hits.map(h => h.id + ' ' + h.type).join(', ') + ' · soften constraints as a what-if to continue';
+      // step-0 check against P6 (XER only): checked on the unsoftened network, the one the file was scheduled on
+      p6 = p6DrivingCheck(m0.p, m0.res, opts.p6Driving);
+      if (p6 && !p6.ok) { stop = 'driving path differs from P6 driving_path_flag' + (p6.onlySm.length ? ' · only SchedMate: ' + p6.onlySm.join(', ') : '') + (p6.onlyP6.length ? ' · only P6: ' + p6.onlyP6.join(', ') : ''); block = { kind: 'p6', msg: stop }; }
     }
+    if (setupStop) { stop = setupStop; block = { kind: 'setup', msg: setupStop }; } // the setup refusal comes first: nothing else to fix until it is set
     const m = soft.size ? measure({}, soft) : m0;
-    const log = [{ step: 0, type: 'normal', acts: [], lengthen: [], cut: 0, cost: 0, added: 0, ...row(m, {}), direct: direct(0) }];
+    const log = [{ step: 0, type: 'normal', acts: [], lengthen: [], cut: 0, cost: 0, added: 0, gained: 0, ...row(m, {}), direct: direct(0) }];
     log[0].total = total(log[0]);
-    return { cuts: {}, soft, log, m, added: 0, stop, softened: [...soft] };
+    if (m.ok && metAt([], m.end)) log[0].deadlineMet = true;
+    return { cuts: {}, soft, log, m, added: 0, stop, block, p6, softened: [...soft] };
   }
   const total = (r) => (r.direct == null || r.indirect == null ? null : r.direct + r.indirect);
 
@@ -256,8 +321,9 @@ export function crashModel(project, inputs, opts = {}) {
     if (!m.ok || m.end >= st.m.end) return { ...st, stop: 'cut bought no time (non-working gap on the path)' };
     const added = st.added + cut.cost;
     const kind = cut.lengthen.length ? 'cut' : cut.shorten.length === 1 ? (net.acts.size > 0 && pathCount(net) > 1 ? 'shared' : 'single') : cut.shorten.length === 2 ? 'pair' : 'cut';
-    const r = { step: st.log.length, type: 'auto', kind, acts: cut.shorten, lengthen: cut.lengthen, cut: 1, cost: cut.cost, slope: cut.cost, added, ...row(m, {}), direct: direct(added) };
+    const r = { step: st.log.length, type: 'auto', kind, acts: cut.shorten, lengthen: cut.lengthen, cut: 1, cost: cut.cost, slope: cut.cost, added, gained: st.m.wd - m.wd, ...row(m, {}), direct: direct(added) };
     r.total = total(r);
+    if (metAt(st.log, m.end)) r.deadlineMet = true;
     return { ...st, cuts, m, added, log: [...st.log, r] };
   }
 
@@ -270,6 +336,7 @@ export function crashModel(project, inputs, opts = {}) {
 
   // manual cut of `days` on one activity; flags a cut that bought no time
   function manual(st, id, days) {
+    if (st.block) return { ...st, error: st.block.msg };
     const a = map.get(id), o = optsBy[id];
     if (!a || !eligible(a) || !o || !(days > 0)) return { ...st, error: id + ' is not crashable' };
     const used = st.cuts[id] || 0, room = Math.min(capOf(o) - used, remOf(a) - used - 1);
@@ -278,11 +345,12 @@ export function crashModel(project, inputs, opts = {}) {
     const cuts = { ...st.cuts, [id]: used + days };
     const m = measure(cuts, st.soft);
     const added = st.added + cost, saved = st.m.end - m.end;
-    const r = { step: st.log.length, type: 'manual', kind: 'manual', acts: [id], lengthen: [], cut: days, cost, slope: cost / days, added, ...row(m, {}), direct: direct(added), noTime: saved <= 0 };
+    const r = { step: st.log.length, type: 'manual', kind: 'manual', acts: [id], lengthen: [], cut: days, cost, slope: cost / days, added, gained: st.m.wd - m.wd, ...row(m, {}), direct: direct(added), noTime: saved <= 0 };
     r.total = total(r);
+    if (metAt(st.log, m.end)) r.deadlineMet = true;
     if (r.noTime) {
       const tf = st.m.res.TF[id];
-      r.why = 'bought no time · ' + id + ' has ' + (tf > 0 ? '+' + tf + ' d float' : 'no driving role') + ' · the driving path still ends at ' + st.m.wd + ' wd';
+      r.why = '0 days bought · ' + id + ' has ' + (tf > 0 ? '+' + tf + ' d float' : 'no driving role') + ' · the driving path still ends at ' + st.m.wd + ' wd';
     }
     return { ...st, cuts, m, added, log: [...st.log, r], stop: null, error: null };
   }
@@ -311,15 +379,19 @@ export function crashModel(project, inputs, opts = {}) {
       const onPath = net.durOn.has(a.id), tf = Math.max(0, st.m.res.TF[a.id] | 0);
       if (!onPath && tf > nearWd) continue;
       const used = st.cuts[a.id] || 0, orig = map.get(a.id);
-      const room = Math.max(0, Math.min(capOf(o), remOf(orig) - 1) - used);
-      out.push({ id: a.id, name: a.name, path: onPath ? 1 : tfs.indexOf(tf) + 1, onPath, normal: remOf(orig), limit: capOf(o), cut: used, slope: o[0].slope, mode: o[0].mode, tf: onPath ? 0 : tf, room, eligible: eligible(orig) });
+      const lim = Math.max(0, Math.min(capOf(o), remOf(orig) - 1)), room = Math.max(0, lim - used);
+      // normal direct cost of the remaining work (price.per) and the cost with the full crash limit taken (null = unpriced, never 0)
+      const nc = opts.per && opts.per[a.id] && opts.per[a.id].total != null ? opts.per[a.id].total : null;
+      let add = 0; for (let j = 0; j < lim; j++) add += segCost(o, j) ?? 0;
+      out.push({ id: a.id, name: a.name, path: onPath ? 1 : tfs.indexOf(tf) + 1, onPath, normal: remOf(orig), limit: capOf(o), cut: used, slope: o[0].slope, mode: o[0].mode, tf: onPath ? 0 : tf, room,
+        crashDur: remOf(orig) - lim, normalCost: nc, crashCost: nc == null ? null : nc + add, eligible: eligible(orig), added: included.has(a.id), pinned: cstrs(orig).some(c => PINNED.includes(c.type)) });
     }
     return out.sort((x, y) => x.path - y.path || x.slope - y.slope);
   }
 
   return {
-    endId, endGiven, rateWeek, priced, stepUsed, warnings, coverage, options: optsBy,
-    label: coverage === 'none' ? 'no cost' : coverage === 'partial' ? 'partial' : stepUsed ? 'best found' : 'optimal',
+    endId, endGiven, rateWeek, priced, stepUsed, warnings, coverage, options: optsBy, deadline, deadlineStep, setupStop,
+    refused: !!setupStop, label: coverage === 'none' ? 'no cost' : coverage === 'partial' ? 'partial' : stepUsed ? 'best found' : 'optimal',
     start: () => state0, step, run, manual, leastCost, candidates, measure,
     soften: () => start(true),
   };

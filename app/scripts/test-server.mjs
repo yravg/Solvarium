@@ -56,12 +56,22 @@ const account = (db, name = 'Org') => Number(db.prepare('INSERT INTO accounts (n
   ok(imp('HARB').allow, 'the next import goes through');
   ok(archiveProject(db, { accountId: acc, user: 'ana', projectId: 1, now: MON + 3600e3 }).allow, 'second archive this week');
   const a3 = archiveProject(db, { accountId: acc, user: 'ana', projectId: 3, now: MON + 7200e3 });
-  ok(!a3.allow && /Resets Mon .* 00:00/.test(a3.message), 'a third archive in the week is refused with the Monday 00:00 reset');
+  ok(a3.allow && a3.pending && /held until Mon 05\/10\/2026 00:00/.test(a3.message), 'a third archive in the week is ALLOWED, but its slot is held until the Monday 00:00 reset: ' + a3.message);
+  const held = planStatus(db, acc, MON + 7200e3);
+  ok(held.used === 0 && held.pending === 1 && held.pendingIds.join() === '3' && held.free === 1 && held.pendingUntil === Date.UTC(2026, 9, 5) && held.resetsAt === Date.UTC(2026, 9, 5) && held.archivesLeft === 0, 'planStatus shows the pending slot (HARB), 1 free of 2, and when the allowance resets (Mon 05/10/2026 00:00 UTC)');
   const un = unarchiveProject(db, { accountId: acc, user: 'ana', projectId: 2, now: MON + 7200e3 });
-  ok(un.allow && planStatus(db, acc, MON).used === 2, 'un-archive takes the free slot');
-  ok(!unarchiveProject(db, { accountId: acc, user: 'ana', projectId: 1, now: MON + 7200e3 }).allow, 'un-archive with no free slot is refused');
+  ok(un.allow && planStatus(db, acc, MON).used === 1 && planStatus(db, acc, MON).free === 0, 'un-archive takes the one free slot (the pending one stays held)');
+  const noSlot = unarchiveProject(db, { accountId: acc, user: 'ana', projectId: 1, now: MON + 7200e3 });
+  ok(!noSlot.allow && noSlot.code === 'no_slot', 'un-archive with no free slot is refused');
+  const newco = imp('NEWCO');
+  ok(!newco.allow && /1 archived project holds a slot until Mon 05\/10\/2026 00:00/.test(newco.message), 'while the slot is pending a new project is refused, and the message says who holds it: ' + newco.message.slice(-60));
+  const afterReset = planStatus(db, acc, Date.UTC(2026, 9, 5, 0, 0));
+  ok(afterReset.pending === 0 && afterReset.free === 1 && afterReset.archivesLeft === 2, 'Monday 00:00 releases the slot and resets the allowance');
+  const keep = unarchiveProject(db, { accountId: acc, user: 'ana', projectId: 3, now: MON + 8000e3 });
+  ok(keep.allow && /slot kept/.test(keep.message), 'un-archiving the pending project is allowed: it never gave its slot up');
   const log = auditLog(db, acc);
-  ok(log.length === 12 && log.every(r => r.user === 'ana' && r.at) && log.filter(r => r.result === 'refuse').length === 4, 'every decision is in the plan audit with user and time (8 allow, 4 refuse)');
+  ok(log.length === 14 && log.every(r => r.user === 'ana' && r.at) && log.filter(r => r.result === 'refuse').length === 4 && log.filter(r => r.result === 'allow').length === 10, 'every decision is in the plan audit with user and time (10 allow, 4 refuse)');
+  ok(log.every(r => r.planTier === 'free') && log.filter(r => r.result === 'refuse').every(r => r.code), 'every decision row carries the plan tier it was made under, and a refusal its code');
 }
 {
   // two imports at the same moment, from two connections in two threads, with one free slot
@@ -96,6 +106,20 @@ const account = (db, name = 'Org') => Number(db.prepare('INSERT INTO accounts (n
   ok(log.length === 2 && log.filter(r => r.result === 'allow').length === 1 && log.filter(r => r.result === 'refuse').length === 1, 'the audit shows one allow and one refuse');
 }
 
+console.log('archive reset in the account time zone (US-EN01)');
+{
+  const db = fresh('tz.db');
+  const acc = account(db);
+  db.prepare("UPDATE accounts SET time_zone = 'Pacific/Auckland' WHERE id = ?").run(acc);
+  const SUN_UTC = Date.UTC(2026, 8, 27, 12); // Sun 27/09 12:00 UTC = Mon 28/09 01:00 in Auckland (NZDT, UTC+13)
+  const s = planStatus(db, acc, SUN_UTC);
+  ok(s.timeZone === 'Pacific/Auckland' && s.weekOf === Date.UTC(2026, 8, 27, 11) && s.resetsAt === Date.UTC(2026, 9, 4, 11), 'the week starts Monday 00:00 Auckland time (Sun 11:00 UTC), not Monday 00:00 UTC');
+  const before = planStatus(db, acc, Date.UTC(2026, 8, 27, 10));
+  ok(before.weekOf === Date.UTC(2026, 8, 20, 12), 'an hour earlier it is still Sunday night in Auckland: the previous week (starting before the daylight-saving change, so 12:00 UTC)');
+  db.prepare("UPDATE accounts SET time_zone = 'Mars/Base' WHERE id = ?").run(acc);
+  ok(planStatus(db, acc, SUN_UTC).weekOf === Date.UTC(2026, 8, 21), 'an unknown zone falls back to UTC');
+}
+
 console.log('downgrade (T-14-09)');
 {
   const db = fresh('c.db');
@@ -113,6 +137,8 @@ console.log('downgrade (T-14-09)');
   ok(isReadOnly(db, 4) && !isReadOnly(db, 3), 'archiving one frees one read-only project');
   ok(auditLog(db, acc).some(r => r.action === 'plan' && r.subject === 'free' && /2 project\(s\) read-only/.test(r.message)), 'the plan change is in the audit');
   ok(setPlan(db, { accountId: acc, user: 'ana', tier: 'pro', now: MON }).readOnlyIds.length === 0 && !isReadOnly(db, 4), 'upgrading again makes every active project writable');
+  const tiers = auditLog(db, acc);
+  ok(tiers.filter(r => r.action === 'plan').map(r => r.planTier).join() === 'pro,free,pro' && tiers.filter(r => r.action === 'import' && r.result === 'allow').every(r => r.planTier === 'pro'), 'plan_tier: imports on Pro say pro; each plan change carries the tier it moved to');
 }
 
 console.log('subscription webhooks (T-13-03, sandbox provider)');

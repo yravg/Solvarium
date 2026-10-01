@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import './forensics.css';
 import { usePrepped, projectKey } from './useRevisions.js';
 import { fxCaption, showInGantt } from './Compare.jsx';
-import { trendSeries, trendMd, FLOAT_BANDS } from '../../../analysis/forensics/trend.js';
+import { trendSeries, trendMd, FLOAT_BANDS, sCurveLegend, usdM, SPIT_TREND, SPIT_PMR } from '../../../analysis/forensics/trend.js';
 import { MIP_WINDOW } from '../../../analysis/forensics/windows.js';
 import { loadRegister, contractSelector } from '../../../analysis/forensics/eot.js';
 import { finishActivity, dm, dmy, sgn } from '../../../analysis/forensics/rev.js';
@@ -55,7 +55,8 @@ function Chart({ title, cap, series, pts, sel, pick, refY, bars, fmt, testid, he
 function SCurve({ t, sel, pick }) {
   const [mode, setMode] = useState('count'), cost = mode === 'cost' && t.hasCost; // T-35-03 · Count / Cost toggle
   const W = 440, H = 120, L = 34, R = 8, T = 10, B = 18, pts = t.points, top = cost ? t.totalCost : t.total;
-  const cv = (c) => (cost ? c.c : c.n), av = (p) => (cost ? p.actualCost : p.actual), money = (v) => (v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? Math.round(v / 1e3) + 'k' : String(Math.round(v)));
+  const cv = (c) => (cost ? c.c : c.n), av = (p) => (cost ? p.actualCost : p.actual), money = (v) => (v / 1e6).toFixed(2); // US-ES01 · cost axis and tooltips in millions of the project currency (USD m)
+  const lg = sCurveLegend(t);
   const tMax = Math.max(1, ...t.curve.map(c => c.t), ...pts.map(p => p.at));
   const x = (d) => L + (d * (W - L - R)) / tMax, y = (v) => T + (H - T - B) * (1 - v / Math.max(1, top));
   const step = [[0, 0]]; t.curve.forEach(c => { step.push([c.t, step[step.length - 1][1]], [c.t, cv(c)]); });
@@ -73,10 +74,12 @@ function SCurve({ t, sel, pick }) {
         <polyline points={step.map(([a, b]) => x(a) + ',' + y(b)).join(' ')} fill="none" stroke={INK} strokeWidth="1.4" strokeDasharray="4 3" />
         <polyline points={pts.map(p => x(p.at) + ',' + y(av(p))).join(' ')} fill="none" stroke={AMB} strokeWidth="1.8" />
         {s && <line x1={x(s.at)} x2={x(s.at)} y1={T - 4} y2={H - B} stroke={UP} />}
-        {pts.map((p, i) => <circle key={i} cx={x(p.at)} cy={y(av(p))} r={i === sel ? 4 : 3} fill={i === sel ? UP : '#FBF7EE'} stroke={AMB} strokeWidth="1.5" onClick={() => pick(i)} style={{ cursor: 'pointer' }}><title>{cost ? tr('forensics.dd_of_planned_cost', { label: p.label, v1: dm(p.dd), actual: money(p.actualCost), planned: money(p.plannedCost) }) : tr('forensics.dd_of_planned', { label: p.label, v1: dm(p.dd), actual: p.actual, planned: p.planned })}</title></circle>)}
+        {pts.map((p, i) => <circle key={i} cx={x(p.at)} cy={y(av(p))} r={i === sel ? 4 : 3} fill={i === sel ? UP : '#FBF7EE'} stroke={AMB} strokeWidth="1.5" onClick={() => pick(i)} style={{ cursor: 'pointer' }}><title>{cost ? tr('forensics.dd_of_planned_cost', { label: p.label, v1: dm(p.dd), actual: usdM(p.actualCost, t.currency), planned: usdM(p.plannedCost, t.currency) }) : tr('forensics.dd_of_planned', { label: p.label, v1: dm(p.dd), actual: p.actual, planned: p.planned })}</title></circle>)}
         <text x={L} y={H - 5} fill={MUT}>{dm(t.blStart)}</text><text x={W - R} y={H - 5} textAnchor="end" fill={MUT}>{dm(t.blFin)}</text>
       </svg>
-      <div className="foot" style={{ paddingTop: 2 }}><span className="mono" style={{ fontSize: 9.5, color: INK }}>{tr('forensics.baseline_planned')}</span><span className="mono" style={{ fontSize: 9.5, color: AMB }}>{tr('forensics.actual_2')}</span></div>
+      <div className="foot" style={{ paddingTop: 2 }} data-testid="fx-trend-scurve-legend">{cost
+        ? <><span className="mono" style={{ fontSize: 9.5, color: INK }}>╌ {lg.items[0].label}</span><span className="mono" style={{ fontSize: 9.5, color: AMB }}>— {lg.items[1].label}</span><span className="mono" style={{ fontSize: 9.5, color: MUT }}>{tr('forensics.scurve_total', { v: lg.total })}</span></>
+        : <><span className="mono" style={{ fontSize: 9.5, color: INK }}>{tr('forensics.baseline_planned')}</span><span className="mono" style={{ fontSize: 9.5, color: AMB }}>{tr('forensics.actual_2')}</span></>}</div>
     </div>
   );
 }
@@ -118,6 +121,22 @@ function FloatLosers({ P, sel, ctx }) {
   );
 }
 
+// US-ES01 · by WBS phase (first WBS level): each phase's own baseline curve, completed baseline members, ES and SPI(t) at the selected revision
+const PG = 'minmax(0,1fr) 54px 54px 54px 60px 60px';
+function Phases({ t, s }) {
+  const rows = s.phases || [];
+  return (
+    <div className="panel" style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }} data-testid="fx-trend-phases">
+      <div className="ph"><span className="lbl">{tr('forensics.by_wbs_phase')}</span><span className="cap">{tr('forensics.by_wbs_phase_cap', { label: s.label })}</span></div>
+      <div className="r h" style={{ gridTemplateColumns: PG }}><span>{tr('forensics.wbs_phase')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.planned')}</span><span style={{ textAlign: 'right' }}>{tr('forensics.actual_3')}</span><span style={{ textAlign: 'right' }}>ES (d)</span><span style={{ textAlign: 'right' }}>SPI(t)</span><span style={{ textAlign: 'right' }}>{tr('forensics.spit_cost_short')}</span></div>
+      {rows.map(p => <div key={p.phase} className="r" style={{ gridTemplateColumns: PG }}><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.phase}</span>
+        <span className="num" style={{ textAlign: 'right' }}>{p.planned}/{p.total}</span><span className="num" style={{ textAlign: 'right' }}>{p.actual}</span><span className="num" style={{ textAlign: 'right' }}>{p.es}</span>
+        <span className={'num' + (p.spit != null && p.spit < 0.9 ? ' up' : '')} style={{ textAlign: 'right' }}>{f2(p.spit)}</span><span className="num" style={{ textAlign: 'right' }}>{t.hasCost ? f2(p.spitCost) : '—'}</span></div>)}
+      {!rows.length ? <div className="r"><span className="cap">{tr('forensics.no_activities')}</span></div> : null}
+    </div>
+  );
+}
+
 const G = '64px 52px 60px 60px 52px 52px 52px 58px 64px 50px 54px';
 export default function Trend({ ctx }) {
   const { revs, loading } = usePrepped(ctx);
@@ -143,7 +162,7 @@ export default function Trend({ ctx }) {
   const tone = (v) => (v == null ? undefined : v < 0.9 ? UP : v < 0.95 ? AMB : undefined);
   const arrow = (k) => { const a = s[k], b = sel > 0 ? P[sel - 1][k] : null; if (a == null || b == null) return ''; const d = Math.round(a * 100) - Math.round(b * 100); return d > 0 ? ' ▲' : d < 0 ? ' ▼' : ' ▬'; };
   const charts = [
-    { title: tr('forensics.spi_t_and_bei'), cap: tr('forensics.earned_schedule_1_00_on_plan'), refY: 1, fmt: f2, help: tr('forensics.help_spit_bei'), series: [{ name: 'SPI(t)', v: p => p.spit, c: INK }, { name: 'BEI', v: p => p.bei, c: AMB, dash: '5 3' }] },
+    { title: tr('forensics.spi_t_and_bei'), cap: tr('forensics.earned_schedule_1_00_on_plan'), refY: 1, fmt: f2, help: tr('forensics.help_spit_bei'), series: [{ name: 'SPI(t) ES÷AT', v: p => p.spit, c: INK }, { name: 'BEI', v: p => p.bei, c: AMB, dash: '5 3' }].concat(t.hasCost ? [{ name: tr('forensics.spit_cost_series'), v: p => p.spitCost, c: UP, dash: '2 3' }] : []) },
     { title: 'CPLI', cap: tr('forensics.cpl_tf_cpl_1_00_on_the_contract_date'), refY: 1, fmt: f2, help: tr('forensics.help_cpli'), series: [{ name: 'CPLI', v: p => p.cpli, c: INK }] },
     { title: tr('forensics.tf_on_the_finish'), cap: `${t.finishId} vs contract ${dm(t.contract)} · wd`, refY: 0, fmt: v => sgn(Math.round(v)), help: tr('forensics.help_tf'), series: [{ name: 'TF', v: p => p.tf, c: INK }] },
     { title: tr('forensics.forecast_finish'), cap: `vs baseline ${dm(t.blFin)} · wd`, refY: 0, fmt: v => sgn(Math.round(v)), help: tr('forensics.help_forecast'), series: [{ name: 'Δ', v: p => p.dFinish, c: UP }] },
@@ -160,7 +179,7 @@ export default function Trend({ ctx }) {
       </div>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }} data-testid="fx-trend-tiles">
         {[
-          ['SPI(t)', f2(s.spit) + arrow('spit'), sel > 0 && s.spit != null && P[sel - 1].spit != null ? tr('forensics.tile_vs_prev', { v: sgn(Math.round((s.spit - P[sel - 1].spit) * 100) / 100) }) : tr('forensics.earned_schedule_1_00_on_plan'), tone(s.spit), 'spit'],
+          [tr('forensics.tile_spit_trend'), f2(s.spit) + arrow('spit'), sel > 0 && s.spit != null && P[sel - 1].spit != null ? tr('forensics.tile_vs_prev', { v: sgn(Math.round((s.spit - P[sel - 1].spit) * 100) / 100) }) : tr('forensics.earned_schedule_1_00_on_plan'), tone(s.spit), 'spit'],
           ['BEI', f2(s.bei) + arrow('bei'), tr('forensics.tile_actual_of_planned', { a: s.actual, p: s.planned }), tone(s.bei), 'bei'],
           ['CPLI', f2(s.cpli) + arrow('cpli'), t.contract ? tr('forensics.tile_contract', { d: dm(t.contract) }) : tr('forensics.contract_date_not_set'), tone(s.cpli), 'cpli'],
           [tr('forensics.forecast_finish'), dm(s.finish), tr('forensics.tile_vs_baseline', { v: sgn(s.dFinish) }), s.dFinish > 0 ? UP : undefined],
@@ -170,6 +189,12 @@ export default function Trend({ ctx }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
         <SCurve t={t} sel={sel} pick={setPick} />
         {charts.map(c => <Chart key={c.title} {...c} pts={P} sel={sel} pick={setPick} testid={'fx-trend-' + c.title.split(' ')[0].toLowerCase()} />)}
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
+        <Phases t={t} s={s} />
+        <div className="panel" style={{ padding: '9px 12px', display: 'flex', flexDirection: 'column', gap: 4 }} data-testid="fx-trend-spit-defs"><span className="lbl">{tr('forensics.spit_definitions')}</span>
+          <span style={{ fontSize: 11.5 }}>{SPIT_TREND}</span><span style={{ fontSize: 11.5 }}>{SPIT_PMR}</span>
+          {t.hasCost ? <span style={{ fontSize: 11.5 }}>{tr('forensics.spit_cost_def')}</span> : <span className="cap">{tr('forensics.spit_cost_not_loaded')}</span>}</div>
       </div>
       {s.bands ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
         <FloatBands P={P} sel={sel} pick={setPick} /><FloatLosers P={P} sel={sel} ctx={ctx} />

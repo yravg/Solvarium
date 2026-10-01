@@ -2,6 +2,7 @@
 // links, a denominator expression, bands, direction and weight. Four metrics need a CPM re-run or a scalar and
 // use a named `special` instead of a filter. Adding a metric = adding a row here or importing a JSON profile.
 import { criticalPathTest, cpli } from './schedule.js';
+import { DEFAULT_THRESHOLDS, cpliMissing } from './dcma14.js';
 import { runGuards } from './integrity.js';
 import { wdBetween, solveCPM } from '../../engine/engine.js';
 
@@ -87,6 +88,7 @@ export function rowsOf(s) {
 // ---------- the library: 44 metrics in 9 categories ----------
 export const CATEGORIES = ['Logic', 'Constraints', 'Float', 'Duration', 'Progress', 'Resources & cost', 'Critical path', 'Calendars', 'Baseline'];
 const POP = 'incomplete AND normal', LPOP = 'succ_incomplete';
+export const STARTER_NOTE = 'starter — verify against contract';
 const M = (code, name, cat, filter, den, bands, dir, formula, x) => ({ code, name, cat, scope: 'acts', filter, denominator: den, aggregate: den ? 'ratio' : 'count', bands, direction: dir, formula, ...x });
 const LK = (code, name, filter, bands, dir, formula, x) => M(code, name, 'Logic', filter, LPOP, bands, dir, formula, { scope: 'links', ...x });
 const REPORT = { report: true };
@@ -113,7 +115,7 @@ export const LIBRARY = [
   M('DU2', 'Zero-duration tasks', 'Duration', POP + ' AND task AND dur = 0', null, { pass: 0, warn: 0 }, 'lower', 'count(dur = 0 AND type = task)', { weight: 2 }),
   M('DU3', 'Long tasks (> 20 wd)', 'Duration', POP + ' AND task AND rem > 20', POP, null, 'lower', 'count(rem dur > 20 wd) ÷ incomplete tasks + ms · reported', REPORT),
   M('DU4', 'Level-of-effort activities', 'Duration', 'incomplete AND loe', null, null, 'lower', 'count(LOE) · reported', REPORT),
-  M('PR1', 'Missed tasks', 'Progress', 'normal AND due AND (NOT done OR late)', 'normal AND due', { pass: 0.05, warn: 0.10 }, 'lower', 'count(late finish) ÷ BL finish ≤ data date', { needs: ['baseline'] }),
+  M('PR1', 'Missed tasks', 'Progress', 'normal AND due AND NOT done', 'normal AND due', { pass: 0.05, warn: 0.10 }, 'lower', 'count(BL finish ≤ data date, not finished) ÷ BL finish ≤ data date', { needs: ['baseline'] }),
   M('PR2', 'BEI', 'Progress', 'normal AND due AND done', 'normal AND due', { pass: 0.95, warn: 0.90 }, 'higher', 'finished ÷ BL finish ≤ data date', { needs: ['baseline'], unit: 'ratio' }),
   M('PR3', 'Invalid dates', 'Progress', POP + ' AND invalid', POP, { pass: 0, warn: 0 }, 'lower', 'count(actual > data date OR forecast < data date) ÷ incomplete'),
   M('PR4', 'Out-of-sequence progress', 'Progress', 'normal AND oos', null, { pass: 0, warn: 2 }, 'lower', 'count(started before an FS predecessor finished)'),
@@ -136,6 +138,21 @@ export const LIBRARY = [
   M('BL4', 'Late starts vs BL', 'Baseline', 'normal AND started_late', 'normal AND has_bl', null, 'lower', 'count(actual start > BL start) · reported', { needs: ['baseline'], report: true }),
   M('BL5', 'Added since baseline', 'Baseline', 'normal AND NOT has_bl', null, null, 'lower', 'count(no baseline dates) · reported', { needs: ['baseline'], report: true }),
 ];
+// Standard each starter-pack metric is closest to: a label to filter and read by, not a claim that any contract uses it
+// (PRD US-Q02: which standard a contract references is an open item, never assumed). One of STANDARDS.
+export const STANDARDS = ['DCMA', 'GAO', 'AACE', 'NASA', 'DECM', 'DOE', 'contract'];
+const STD = {
+  LG1: 'DCMA', LG2: 'DCMA', LG3: 'DCMA', LG4: 'DCMA', LG5: 'AACE', LG6: 'AACE', LG7: 'AACE', LG8: 'GAO', LG9: 'GAO',
+  CN1: 'DCMA', CN2: 'AACE', CN3: 'AACE', CN4: 'AACE',
+  FL1: 'DCMA', FL2: 'DCMA', FL3: 'GAO', FL4: 'NASA', FL5: 'NASA',
+  DU1: 'DCMA', DU2: 'GAO', DU3: 'NASA', DU4: 'AACE',
+  PR1: 'DCMA', PR2: 'DCMA', PR3: 'DCMA', PR4: 'AACE', PR5: 'NASA', PR6: 'NASA',
+  RC1: 'DCMA', RC2: 'GAO', RC3: 'DECM', RC4: 'GAO',
+  CP1: 'DCMA', CP2: 'DCMA', CP3: 'GAO', CP4: 'GAO',
+  CA1: 'AACE', CA2: 'AACE', CA3: 'AACE',
+  BL1: 'GAO', BL2: 'AACE', BL3: 'NASA', BL4: 'NASA', BL5: 'contract',
+};
+for (const m of LIBRARY) m.std = STD[m.code];
 export const libraryByCode = new Map(LIBRARY.map(m => [m.code, m]));
 
 // T-26-07: the Validation tab's 13 checks (the default set agent/dcma.js runHealth runs) as definitions over every activity. Weight 1 each,
@@ -161,11 +178,33 @@ export const VALIDATION_DEFS = [
 export const DCMA_MAP = { 1: 'LG1', 2: 'LG2', 3: 'LG3', 4: 'LG4', 5: 'CN1', 6: 'FL1', 7: 'FL2', 8: 'DU1', 9: 'PR3', 10: 'RC1', 11: 'PR1', 12: 'CP1', 13: 'CP2', 14: 'PR2' };
 
 // ---------- presets (generic; no contract claims) ----------
-const P = (entries) => entries.map(([code, weight]) => ({ code, weight }));
+// An entry is [code, weight] or [code, weight, overrides]; overrides (bands, filter, report) win over the library definition.
+const P = (entries) => entries.map(([code, weight, x]) => ({ code, weight, ...(x || {}) }));
+// The DCMA preset carries the DCMA-EA PAM 200.1 limits of the check specification (PRD US-D01), read from the same
+// DEFAULT_THRESHOLDS the 14-point table uses, so the two cannot drift. Warn band = the table's warnPt (1 point).
+const T0 = DEFAULT_THRESHOLDS, r4 = x => Math.round(x * 1e4) / 1e4;
+const lowPct = lim => ({ bands: { pass: r4(lim / 100), warn: r4((lim + T0.warnPt) / 100) } });
+const zero = { bands: { pass: 0, warn: 0 } };
+const highPct = lim => ({ bands: { pass: r4(lim / 100), warn: r4((lim - T0.warnPt) / 100) } });
+const highRatio = lim => ({ bands: { pass: lim, warn: r4(lim - T0.warnPt / 100) } });
 export const PRESETS = {
-  DCMA: { label: 'DCMA', metrics: P([['LG1', 10], ['LG2', 8], ['LG3', 5], ['CN1', 8], ['FL1', 8], ['FL2', 10], ['DU1', 5], ['PR1', 8], ['PR2', 8], ['RC1', 3], ['RC2', 4], ['RC3', 4], ['CP1', 10], ['CP2', 10], ['BL1', 3], ['BL2', 6]]) },
+  DCMA: { label: 'DCMA', metrics: P([
+    ['LG1', 10, lowPct(T0.logicPct)], ['LG2', 8, zero], ['LG3', 5, lowPct(T0.lagsPct)], ['LG4', 5, highPct(T0.fsPct)],
+    ['CN1', 8, lowPct(T0.hardPct)], ['FL1', 8, { ...lowPct(T0.floatPct), filter: POP + ' AND tf_wd > ' + T0.floatWd }], ['FL2', 10, zero],
+    ['DU1', 5, { ...lowPct(T0.durPct), filter: POP + ' AND task AND rem > ' + T0.durWd }], ['PR3', 4, zero],
+    ['PR1', 8, lowPct(T0.missedPct)], ['PR2', 8, highRatio(T0.bei)], ['RC1', 3, { report: true }], ['RC2', 4], ['RC3', 4],
+    ['CP1', 10], ['CP2', 10, highRatio(T0.cpli)], ['BL1', 3], ['BL2', 6]]) },
   GAO: { label: 'GAO-style', metrics: P([['LG1', 12], ['LG2', 6], ['LG4', 6], ['CN1', 8], ['FL1', 8], ['FL2', 10], ['DU1', 6], ['PR3', 6], ['RC1', 8], ['CP1', 12], ['CP3', 6], ['BL1', 6], ['BL3', 6]]) },
   AACE: { label: 'AACE-style', metrics: P([['LG1', 12], ['LG3', 6], ['LG7', 4], ['CN1', 10], ['CN3', 6], ['FL2', 12], ['DU1', 8], ['PR4', 8], ['CP1', 14], ['CP2', 10], ['BL2', 10]]) },
+  // Starter profiles (PRD US-Q02 asks for DOE and NASA). Which standard a contract actually references is an open item,
+  // so these are a place to start from, labelled as such: edit the bands and weights against the contract before use.
+  DOE: { label: 'DOE starter', starter: true, note: STARTER_NOTE, metrics: P([
+    ['LG1', 10, lowPct(T0.logicPct)], ['LG2', 8, zero], ['LG3', 5, lowPct(T0.lagsPct)], ['LG4', 4, highPct(T0.fsPct)], ['CN1', 8, lowPct(T0.hardPct)],
+    ['FL1', 6, lowPct(T0.floatPct)], ['FL2', 10, zero], ['DU1', 5, lowPct(T0.durPct)], ['PR3', 4, zero], ['PR1', 8, lowPct(T0.missedPct)], ['PR2', 8, highRatio(T0.bei)],
+    ['RC2', 4], ['CP1', 10], ['CP2', 8, highRatio(T0.cpli)], ['BL1', 6], ['BL2', 6]]) },
+  NASA: { label: 'NASA starter', starter: true, note: STARTER_NOTE, metrics: P([
+    ['LG1', 10], ['LG8', 5], ['LG9', 5], ['LG2', 6], ['CN1', 8], ['CN3', 6], ['FL1', 6], ['FL2', 10], ['FL4', 6], ['DU1', 5], ['CP1', 10], ['CP3', 5],
+    ['PR3', 4], ['PR4', 6], ['BL1', 6], ['BL2', 8], ['BL3', 6]]) },
 };
 PRESETS.VALIDATION = { label: 'Validation tab', metrics: P(VALIDATION_DEFS.map(d => [d.code, 1])), custom: VALIDATION_DEFS };
 export const presetScheme = key => ({ preset: key, metrics: PRESETS[key].metrics.map(m => ({ ...m })), custom: (PRESETS[key].custom || []).map(d => ({ ...d })) });
@@ -190,7 +229,7 @@ export function bandOf(def, v) {
 export function evaluate(def, s) {
   if (!s.acts || !s.acts.length) return { value: null, num: null, den: null, ids: [], result: 'n/c', text: '—', why: 'no activities in the file' };
   const need = (def.needs || []).find(n => (n === 'baseline' && !s.hasBaseline) || (n === 'cost' && !s.hasCost) || (n === 'resources' && !s.hasResources) || (n === 'deadline' && s.deadlineWd == null));
-  if (need) return { value: null, num: null, den: null, ids: [], result: 'n/c', text: '—', why: { baseline: 'no baseline dates', cost: 'no cost loaded', resources: 'no resources loaded', deadline: 'no contract finish set' }[need] };
+  if (need) return { value: null, num: null, den: null, ids: [], result: 'n/c', text: '—', why: { baseline: 'no baseline dates', cost: 'no cost loaded', resources: 'no resources loaded', deadline: 'no contract finish date (deadline) set · CPLI needs one' }[need] };
   if (def.special) return special(def, s);
   const rows = rowsOf(s)[def.scope === 'links' ? 'links' : 'acts'];
   const fields = def.scope === 'links' ? LINK_FIELDS : ACT_FIELDS;
@@ -217,7 +256,7 @@ function special(def, s) {
   }
   if (def.special === 'cpli') {
     const c = cpli(s);
-    return c ? { value: c.value, num: c.cp + c.ff, den: c.cp, ids: [], result: bandOf(def, c.value), text: c.value.toFixed(2) } : { value: null, ids: [], result: 'n/c', text: '—', why: 'no contract finish set' };
+    return c ? { value: c.value, num: c.cp + c.ff, den: c.cp, ids: [], result: bandOf(def, c.value), text: c.value.toFixed(2) } : { value: null, ids: [], result: 'n/c', text: '—', why: cpliMissing(s) };
   }
   if (def.special === 'finish_var') {
     const sink = s.byId.get(s.sinkId);
@@ -299,6 +338,7 @@ export function validateFields(d) {
   const errs = [], add = (field, message) => errs.push({ field, message });
   if (!/^[A-Z]{1,3}\d{1,2}$/.test(d.code || '')) add('code', 'code must look like AB1');
   if (!d.name) add('name', 'name is required');
+  if (d.std != null && !STANDARDS.includes(d.std)) add('std', 'std must be one of ' + STANDARDS.join(', '));
   if (d.special) {
     if (!['cpt', 'cpli', 'finish_var', 'cost_var', 'crit_share', 'cpt_days', 'start_peak'].includes(d.special)) add('special', 'unknown special "' + d.special + '"');
     return errs;

@@ -1,0 +1,227 @@
+// Typed-array CPM kernel for the Monte Carlo loop (WP4, US-MC01).
+//
+// solveCPM (engine.js) is built for one-off solves: object maps per id, Set-based criticality, resource usage and
+// overload scans. The simulation solves the same network 10,000 to 100,000 times with only the durations changing,
+// so everything that does not change is computed once here: the topological order, predecessor and successor
+// links in CSR form, per-activity calendar / status / constraint tables and each calendar's working-day tables
+// (the engine's own workList / firstIdxAtOrAfter / idxBefore arrays, as typed arrays).
+//
+// The arithmetic is the engine's, line for line (forward pass with P6 status, retained logic and SNET / SO / FNET /
+// FO / MSO / MFO; backward pass with SNLT / FNLT / MSO / MFO caps; Active activities on remaining duration;
+// FS / SS / FF / SF with lags on the predecessor's calendar), so for the same durations the dates and the critical
+// set are identical, which test:montecarlo asserts against solveCPM itself.
+//
+// What it does not model falls back to solveCPM (buildKernel returns { ok:false, reason }):
+//   level-of-effort activities, ALAP constraints, non-integer durations or remaining durations, a missing
+//   calendar, an unknown link type, a precedence loop. Resource-levelled iterations (opts.rc) never use it.
+import { topoOrder } from '../../engine/engine.js';
+
+const LINK = { FS: 0, SS: 1, FF: 2, SF: 3 };
+const CT = { SNET: 1, SO: 2, FNET: 3, FO: 4, MSO: 5, MFO: 6, SNLT: 7, FNLT: 8 };
+const STATUS = { NotStart: 0, Active: 1, Complete: 2 };
+
+const cstrOf = a => { const out = []; if (a.cstr && a.cstr.type) out.push(a.cstr); if (a.cstr2 && a.cstr2.type) out.push(a.cstr2); return out; };
+const calKey = (project, a) => a.cal || project.defaultCal;
+const isInt = v => Number.isInteger(v);
+
+// Why the kernel cannot reproduce solveCPM on this project, or '' when it can.
+export function kernelBlocker(project) {
+  const cals = project.calendars || {}, ids = new Set(project.activities.map(a => a.id));
+  for (const a of project.activities) {
+    if (a.kind === 'LOE') return 'level-of-effort activity ' + a.id;
+    if (!cals[calKey(project, a)]) return 'no calendar for ' + a.id;
+    if (!isInt(a.dur)) return 'fractional duration on ' + a.id;
+    if (a.remain != null && (!isInt(a.remain) || a.remain < 0)) return 'unusual remaining duration on ' + a.id;
+    if (a.status && !(a.status in STATUS)) return 'unknown status on ' + a.id;
+    for (const c of cstrOf(a)) if (c.type === 'ALAP') return 'ALAP constraint on ' + a.id;
+    for (const p of a.preds || []) if (ids.has(p.id) && !((p.type || 'FS') in LINK)) return 'unknown link type on ' + a.id;
+  }
+  return '';
+}
+
+// Predecessor links in CSR form by activity index (links to unknown activities dropped, as the engine skips them).
+// pT: 0 FS, 1 SS, 2 FF, 3 SF, -1 anything else (the driving-path walk only asks "SS or SF").
+export function buildCsr(project) {
+  const acts = project.activities, n = acts.length, at = new Map(acts.map((a, i) => [a.id, i]));
+  const pS = new Int32Array(n + 1);
+  let m = 0;
+  for (let i = 0; i < n; i++) { pS[i] = m; for (const p of acts[i].preds || []) if (at.has(p.id)) m++; }
+  pS[n] = m;
+  const pA = new Int32Array(m), pT = new Int8Array(m), pL = new Int32Array(m);
+  m = 0;
+  for (let i = 0; i < n; i++) for (const p of acts[i].preds || []) {
+    if (!at.has(p.id)) continue;
+    pA[m] = at.get(p.id); pT[m] = (p.type || 'FS') in LINK ? LINK[p.type || 'FS'] : -1; pL[m] = p.lag || 0; m++;
+  }
+  return { pS, pA, pT, pL, at };
+}
+
+/**
+ * buildKernel(project) → { ok:true, solve(D, REM), ES, EF, S, F, crit, n, order } | { ok:false, reason }.
+ * project: the prepared engine project (calendars on their wide horizon). Arrays are indexed by position in
+ * project.activities. solve(D, REM): D[i] = duration of activity i this iteration (Int32Array, the base duration
+ * unless overridden), REM[i] = remaining duration of an Active activity, -1 to use D[i]. After it returns,
+ * ES / EF / S / F hold the engine's dates and crit[i] is 1 for a critical, unfinished activity.
+ */
+export function buildKernel(project) {
+  const why = kernelBlocker(project);
+  if (why) return { ok: false, reason: why };
+  const acts = project.activities, n = acts.length;
+  const orderIds = topoOrder(acts);
+  if (!orderIds) return { ok: false, reason: 'precedence loop' };
+  const { pS, pA, pT, pL, at } = buildCsr(project);
+  const ord = Int32Array.from(orderIds, id => at.get(id));
+  const DD = project.dataDate | 0;
+
+  // calendars: the engine's tables as typed arrays
+  const keys = Object.keys(project.calendars), ck = new Map(keys.map((k, i) => [k, i]));
+  const WL = keys.map(k => Int32Array.from(project.calendars[k].workList));
+  const FI = keys.map(k => Int32Array.from(project.calendars[k].firstIdxAtOrAfter));
+  const IB = keys.map(k => Int32Array.from(project.calendars[k].idxBefore));
+  const HZ = Int32Array.from(keys.map(k => project.calendars[k].horizon));
+  const cal = new Int32Array(n), status = new Uint8Array(n), s0 = new Int32Array(n), hasFin = new Uint8Array(n), actFin = new Int32Array(n);
+  const cOff = new Int32Array(n + 1), cTypeL = [], cDayL = [];
+  let anyCstr = false;
+  for (let i = 0; i < n; i++) {
+    const a = acts[i];
+    cal[i] = ck.get(calKey(project, a)); status[i] = STATUS[a.status || 'NotStart'];
+    s0[i] = a.actStart ?? DD; if (a.actFinish != null) { hasFin[i] = 1; actFin[i] = a.actFinish; }
+    cOff[i] = cTypeL.length;
+    for (const c of cstrOf(a)) { cTypeL.push(CT[c.type] || 0); cDayL.push(c.day | 0); anyCstr = true; }
+  }
+  cOff[n] = cTypeL.length;
+  const cType = Int8Array.from(cTypeL), cDay = Int32Array.from(cDayL);
+  const allowNeg = anyCstr; // projectHasConstraints
+
+  // successors of each activity for the backward pass: links into unfinished activities only (the engine's skipLate)
+  const sS = new Int32Array(n + 1);
+  for (let i = 0; i < n; i++) for (let k = pS[i]; k < pS[i + 1]; k++) if (status[i] !== 2) sS[pA[k] + 1]++;
+  for (let i = 0; i < n; i++) sS[i + 1] += sS[i];
+  const sA = new Int32Array(sS[n]), sT = new Int8Array(sS[n]), sL = new Int32Array(sS[n]), fill = sS.slice(0, n);
+  for (let i = 0; i < n; i++) for (let k = pS[i]; k < pS[i + 1]; k++) if (status[i] !== 2) { const q = fill[pA[k]]++; sA[q] = i; sT[q] = pT[k]; sL[q] = pL[k]; }
+
+  // ---- calendar arithmetic (engine.js addWork / snapStart / minStartForFinish / maxStartForFinish / advanceWork)
+  const addWork = (c, s, d) => {
+    if (d <= 0) return s;
+    const h = HZ[c], i = FI[c][s < 0 ? 0 : s > h ? h : s], k = i + d - 1, wl = WL[c];
+    return k >= wl.length ? h + 1 : wl[k] + 1;
+  };
+  const snapStart = (c, s, d) => {
+    if (d <= 0) return s;
+    const h = HZ[c], i = FI[c][s < 0 ? 0 : s > h ? h : s], wl = WL[c];
+    return i < wl.length ? wl[i] : h + 1;
+  };
+  const minStartForFinish = (c, X, d) => {
+    if (d <= 0) return X;
+    const wl = WL[c];
+    let lo = 0, hi = wl.length - 1, j = -1;
+    while (lo <= hi) { const m = (lo + hi) >> 1; if (wl[m] + 1 >= X) { j = m; hi = m - 1; } else lo = m + 1; }
+    if (j < 0) return HZ[c] + 1;
+    const i = j - d + 1;
+    return wl[i < 0 ? 0 : i];
+  };
+  const maxStartForFinish = (c, F, d) => {
+    if (d <= 0) return F;
+    const wl = WL[c];
+    let lo = 0, hi = wl.length - 1, j = -1;
+    while (lo <= hi) { const m = (lo + hi) >> 1; if (wl[m] + 1 <= F) { j = m; lo = m + 1; } else hi = m - 1; }
+    if (j < 0 || j - d + 1 < 0) return -1;
+    return wl[j - d + 1];
+  };
+  const advanceWork = (c, t, lag) => {
+    if (!lag) return t;
+    const h = HZ[c];
+    if (lag > 0) {
+      const i = FI[c][t < 0 ? 0 : t > h ? h : t], k = i + lag - 1, wl = WL[c];
+      return k >= wl.length ? h + 1 : wl[k] + 1;
+    }
+    const i = IB[c][t < 0 ? 0 : t > h + 1 ? h + 1 : t], k = i + lag; // lag < 0: step back |lag| working days
+    return k < 0 ? 0 : WL[c][k];
+  };
+  const lsFromLf = (c, lf, d) => { if (d <= 0) return lf; const r = maxStartForFinish(c, lf, d); return r < 0 ? lf - d : r; };
+
+  const ES = new Int32Array(n), EF = new Int32Array(n), S = new Int32Array(n), F = new Int32Array(n), crit = new Uint8Array(n);
+  const RS = new Int32Array(n), REMD = new Int32Array(n), LS = new Int32Array(n), LF = new Int32Array(n), RLS = new Int32Array(n);
+
+  function solve(D, REM) {
+    let makespan = 0;
+    // ---- forward pass
+    for (let q = 0; q < n; q++) {
+      const i = ord[q], st = status[i], c = cal[i], d = D[i];
+      if (st === 2) { // frozen at actuals
+        const s = s0[i]; let f = hasFin[i] ? actFin[i] : addWork(c, s, d);
+        if (f < s) f = s;
+        ES[i] = s; EF[i] = f; S[i] = s; F[i] = f; REMD[i] = 0;
+        if (f > makespan) makespan = f;
+        continue;
+      }
+      let rem = d;
+      if (st === 1) { rem = REM[i] >= 0 ? REM[i] : d; if (rem < 0) rem = 0; }
+      let logic = 0;
+      for (let k = pS[i], e = pS[i + 1]; k < e; k++) {
+        const p = pA[k], t = pT[k], lag = pL[k], cp = cal[p];
+        let v;
+        if (t === 0) v = advanceWork(cp, EF[p], lag);
+        else if (t === 1) v = advanceWork(cp, ES[p], lag);
+        else if (t === 2) v = minStartForFinish(c, advanceWork(cp, EF[p], lag), rem);
+        else v = minStartForFinish(c, advanceWork(cp, ES[p], lag), rem);
+        if (v > logic) logic = v;
+      }
+      if (st === 1) { // started: start frozen, remaining work from max(data date, retained logic)
+        const s = s0[i]; let rs = DD > logic ? DD : logic; if (s > rs) rs = s;
+        const ef = rem > 0 ? addWork(c, rs, rem) : rs;
+        ES[i] = s; S[i] = s; RS[i] = rs; REMD[i] = rem; EF[i] = ef; F[i] = ef;
+        if (ef > makespan) makespan = ef;
+        continue;
+      }
+      let es = DD > logic ? DD : logic, fixed = 0, efFixed = 0;
+      for (let k = cOff[i], e = cOff[i + 1]; k < e; k++) {
+        const day = cDay[k];
+        switch (cType[k]) {
+          case 1: case 2: if (day > es) es = day; break; // SNET, SO
+          case 3: case 4: { const v = d > 0 ? minStartForFinish(c, day, d) : day; if (v > es) es = v; break; } // FNET, FO
+          case 5: es = day; break; // MSO
+          case 6: es = d > 0 ? minStartForFinish(c, day, d) : day; fixed = 1; efFixed = day; break; // MFO
+          default: break;
+        }
+      }
+      const ef = fixed ? efFixed : addWork(c, es, d);
+      ES[i] = es; EF[i] = ef; S[i] = d > 0 ? snapStart(c, es, d) : es; F[i] = ef; RS[i] = S[i]; REMD[i] = d;
+      if (ef > makespan) makespan = ef;
+    }
+    // ---- backward pass
+    for (let q = n - 1; q >= 0; q--) {
+      const i = ord[q], st = status[i];
+      if (st === 2) { crit[i] = 0; continue; }
+      const c = cal[i], d = st === 1 ? REMD[i] : D[i];
+      let lf = makespan;
+      for (let k = sS[i], e = sS[i + 1]; k < e; k++) {
+        const s = sA[k], t = sT[k], lag = -sL[k];
+        if (t === 0) { const v = advanceWork(c, status[s] === 1 ? RLS[s] : LS[s], lag); if (v < lf) lf = v; }
+        else if (t === 1) { const v = addWork(c, advanceWork(c, status[s] === 1 ? RLS[s] : LS[s], lag), d); if (v < lf) lf = v; }
+        else if (t === 2) { const v = advanceWork(c, LF[s], lag); if (v < lf) lf = v; }
+        else if (t === 3) { const v = addWork(c, advanceWork(c, LF[s], lag), d); if (v < lf) lf = v; }
+      }
+      if (st === 1) { // started: late start of the remaining work; float is finish float
+        LF[i] = lf; RLS[i] = lsFromLf(c, lf, d); LS[i] = S[i];
+        crit[i] = lf - EF[i] <= 0 ? 1 : 0;
+        continue;
+      }
+      let ls = lsFromLf(c, lf, d);
+      for (let k = cOff[i], e = cOff[i + 1]; k < e; k++) {
+        const day = cDay[k];
+        switch (cType[k]) {
+          case 7: case 2: if (day < ls) { ls = day; lf = d > 0 ? addWork(c, ls, d) : ls; } break; // SNLT, SO
+          case 8: case 4: if (day < lf) { lf = day; ls = lsFromLf(c, lf, d); } break; // FNLT, FO
+          case 5: ls = day; lf = d > 0 ? addWork(c, day, d) : day; break; // MSO
+          case 6: lf = day; ls = lsFromLf(c, day, d); break; // MFO
+          default: break;
+        }
+      }
+      if (ls < 0 && !allowNeg) ls = 0; // legacy clamp; negative float only through date constraints
+      LF[i] = lf; LS[i] = ls; RLS[i] = ls;
+      crit[i] = ls - ES[i] <= 0 ? 1 : 0;
+    }
+  }
+  return { ok: true, solve, ES, EF, S, F, crit, n, order: ord };
+}
