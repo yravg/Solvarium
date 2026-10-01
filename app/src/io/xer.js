@@ -437,6 +437,7 @@ export function xerToProject(textOrParsed, opts = {}) {
   const deadlineWd = dlIdx != null && defCalObj ? wdBetween(defCalObj, 0, dlIdx) : 0;
   if (!(deadlineWd > 0)) { deadlineSource = 'none'; deadlineBasis = null; dlDate = null; }
   const deadlineInfo = { source: deadlineSource, basis: deadlineBasis, date: dlDate ? isoDate(dlDate) : null, wd: deadlineWd > 0 ? deadlineWd : null };
+  if (deadlineInfo.source === 'baseline') warn('CPLI is measured against the latest ' + deadlineInfo.basis + ' finish (' + deadlineInfo.date + '): the file has no Must Finish By date (PROJECT.plan_end_date)');
   const so = readSchedOptions(schedOpt && Object.keys(schedOpt).length ? { tables: { ...px.tables, SCHEDOPTIONS: { fields: Object.keys(schedOpt), rows: [{ ...schedOpt, proj_id: PID }] } } } : px, proj);
   // every SCHEDOPTIONS flag as booleans / codes (forensics diffs read retainedLogic + progressOverride; progress is the P6 mode name)
   const schedOptions = {
