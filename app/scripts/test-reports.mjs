@@ -2,7 +2,17 @@
 // missing-analysis sections and the .zip manifest. Usage: node scripts/test-reports.mjs
 import * as E from '../src/engine/engine.js';
 import { unzipSync, strFromU8 } from 'fflate';
-import { facts, traced, narrative, stamp, buildReport } from '../src/analysis/reports/pack.js';
+import { facts, traced, narrative, stamp, buildReport, metricWorkbook, PACKS, simFacts } from '../src/analysis/reports/pack.js';
+import { CATEGORIES as METRIC_CATEGORIES } from '../src/analysis/quality/metrics.js';
+import { runDcma14 } from '../src/analysis/quality/dcma14.js';
+import { scheduleOf } from '../src/analysis/quality/schedule.js';
+import { GENERIC_TEMPLATE, resolveTemplate, templateStore, templateOf, checkTemplate, withCover } from '../src/analysis/reports/cover.js';
+import { createStore } from '../src/projects/store.js';
+import { createServer } from 'node:http';
+import { openDb } from '../../server/db/migrate.mjs';
+import { createApp } from '../../server/index.mjs';
+import { memoryMailer } from '../../server/auth.mjs';
+import { createPdfRenderer, launchChromium } from '../../server/pdf.mjs';
 import { sourceBlock, buildPack, MANIFEST_SCHEMA } from '../src/analysis/reports/manifest.js';
 import { collectFindings, MODULES } from '../src/analysis/reports/collect.js';
 import { rewriteNarrative, findingsOf, REWRITE_SYSTEM } from '../src/analysis/reports/rewrite.js';
@@ -33,7 +43,7 @@ for (const [label, code, project] of [['Riverside Depot', 'RIV30', E.datasets.co
 
   // empty categories: every category sheet exists with its header even when no check lands there
   const sheets = Object.keys(wb).filter(k => /worksheets\/sheet\d+\.xml$/.test(k));
-  ok(sheets.length === 6 && sheets.every(k => /Check|Project|ID/.test(strFromU8(wb[k]))), 'workbook: summary + 4 category sheets + activities, each with a header row');
+  ok(sheets.length === 12 && sheets.every(k => /Metric|Project|ID|Check/.test(strFromU8(wb[k]))), 'workbook: summary + nine metric category sheets + validation checks + activities, each with a header row');
 
   // missing-analysis sections
   ok(collected.found.length === 0 && collected.missing.join() === MODULES.join(), 'collector lists every module as missing when nothing is saved');

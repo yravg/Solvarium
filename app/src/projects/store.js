@@ -435,7 +435,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       if (planApi && p0.plan_id != null) await planGate('archive', { projectId: p0.plan_id });
       const db = read(); const p = find(db, id);
       gate(db, 'archive', { projectId: id }, p.name);
-      p.archived_at = now(); db.archives = [...(db.archives || []), p.archived_at].slice(-50);
+      p.archived_at = now(); db.archives = [...(db.archives || []), { at: p.archived_at, id }].slice(-50);
       write(db); await settle(); return p;
     },
     async unarchiveProject(id) {
