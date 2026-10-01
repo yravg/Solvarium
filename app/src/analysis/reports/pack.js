@@ -569,7 +569,7 @@ const LD_REPORTS = ['exec', 'risk', 'forensic', 'qualityrisk'];
 // x.template (cover.js resolveTemplate) puts the cover page in front of every HTML report of the pack: logo, project, revision,
 // data date, recipient, generated date, author and the accent colour; without it a report starts as before.
 const coverFor = (key, x) => (x.template ? { title: (PACKS.find(p => p.key === key) || { name: key }).name, project: x.meta && x.meta.name, revision: x.meta && x.meta.rev, dataDate: x.meta && x.meta.dataDate,
-  recipient: x.recipient || x.template.recipient, generated: x.st && x.st.generated, author: x.st && x.st.author, version: x.st && x.st.version, client: x.template.client, accent: x.template.accent, logo: x.template.logo || x.logo, coverNote: x.template.coverNote, demo: !!(x.st && x.st.demo) } : null);
+  recipient: x.recipient || x.template.recipient, generated: x.st && x.st.generated, author: x.st && x.st.author, version: x.st && x.st.version, client: x.template.client, accent: x.template.accent, logo: x.logo || x.template.logo, coverNote: x.template.coverNote, demo: !!(x.st && x.st.demo) } : null);
 export function buildReport(key, x) {
   const fail = (code) => ({ report: key, ok: false, code, error: REPORT_ERRORS[code] });
   if (!x.F) return fail('unsolved');
