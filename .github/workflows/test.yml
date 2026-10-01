@@ -36,9 +36,25 @@ jobs:
       - run: npm run test:agent-sessions
       - run: npm run test:shell
       - run: npm run test:cpm-minutes
+      # P6 parity and the XML importers (no browser; fixture scans skip without AIRL_P6_DIR files)
+      - run: npm run test:parity
+      - run: npm run test:xml
+      # API server suites: throwaway in-memory node:sqlite databases on a random local port
       - run: npm run test:server
       - run: npm run test:server-auth
       - run: npm run test:server-ai
+      - run: npm run test:server-tenants
+      - run: npm run test:server-backup
+      - run: npm run test:server-account
+      - run: npm run test:server-usage
+      # audit trail + records gate (no npm alias yet: package.json is not in this work package)
+      - run: node --no-warnings scripts/test-server-audit.mjs
+      - run: npm run test:roles
+      - run: npm run test:plan-api
+      - run: npm run test:plan-ui
+      - run: npm run test:upload-local
+      - run: npm run test:offline-zip
+      - run: npm run test:onboarding
       - run: npm run test:synth-fixtures
       - run: npm run test:remote-store
       - run: npm run build
@@ -73,7 +89,12 @@ jobs:
           nohup npx vite --port 33033 --strictPort > "$SHOT_DIR/vite.log" 2>&1 &
           for i in $(seq 1 60); do curl -sf "$UI_URL" > /dev/null && exit 0; sleep 1; done
           echo "dev server did not start"; exit 1
+      # test:analysis runs every scripts/test-analysis-*.mjs; its UI part (test-analysis-ui.mjs) needs Chromium and the
+      # server above, which this job has, so it lives here and not in the Node-only job.
+      - name: "analysis: every analysis suite incl. the browser part (test:analysis)"
+        run: npm run test:analysis
       - name: "e2e: projects UI (test-projects-ui.mjs)"
+        if: ${{ !cancelled() }}
         run: node scripts/test-projects-ui.mjs
       - name: "e2e: IO UI (test-io-ui.mjs)"
         if: ${{ !cancelled() }}

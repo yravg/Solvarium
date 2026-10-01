@@ -51,8 +51,8 @@ export async function launchChromium(env = process.env) {
 }
 
 // One shared browser, at most MAX_PARALLEL pages at a time. close() ends it (tests, shutdown).
-export function createPdfRenderer({ launch = launchChromium, timeoutMs = PDF_TIMEOUT_MS } = {}) {
-  let browser = null, starting = null, active = 0;
+export function createPdfRenderer({ launch = launchChromium, timeoutMs = PDF_TIMEOUT_MS, idleMs = 60_000 } = {}) {
+  let browser = null, starting = null, active = 0, idle = null;
   const waiting = [];
   const get = async () => {
     if (browser && browser.isConnected()) return browser;
@@ -65,6 +65,7 @@ export function createPdfRenderer({ launch = launchChromium, timeoutMs = PDF_TIM
     async available() { try { await get(); return true; } catch { return false; } },
     // html → Buffer of the PDF
     async render(html, { landscape = false } = {}) {
+      if (idle) { clearTimeout(idle); idle = null; }
       await slot();
       let ctx = null;
       try {
@@ -76,9 +77,13 @@ export function createPdfRenderer({ launch = launchChromium, timeoutMs = PDF_TIM
         await page.setContent(html, { waitUntil: 'load', timeout: timeoutMs });
         await page.emulateMedia({ media: 'print' });
         return await page.pdf({ preferCSSPageSize: true, printBackground: true, landscape, timeout: timeoutMs });
-      } finally { if (ctx) await ctx.close().catch(() => {}); free(); }
+      } finally {
+        if (ctx) await ctx.close().catch(() => {}); free();
+        // an idle server does not keep a Chromium resident: it is closed after idleMs without a render and relaunched on the next one
+        if (!active && !idle && idleMs > 0) { idle = setTimeout(() => { idle = null; if (!active) this.close(); }, idleMs); if (idle.unref) idle.unref(); }
+      }
     },
-    async close() { const b = browser; browser = null; if (b) await b.close().catch(() => {}); },
+    async close() { if (idle) { clearTimeout(idle); idle = null; } const b = browser; browser = null; if (b) await b.close().catch(() => {}); },
   };
 }
 

@@ -175,5 +175,52 @@ console.log('submittal and gate records on the store API (T-57-05)');
   ok(/Contract B/.test(html) && html.includes('U' + (PF.SUBMITTAL_CAP + 2)) && !/Riverside|Contract A · set A/.test(html.match(/data-testid="edit-gates"[\s\S]{0,4000}/)?.[0] || ''), 'Submittals view shows the stored rule set and register of the open project');
   ok(globalThis.localStorage == null || !globalThis.localStorage.getItem(PF.SUBMITTAL_KEY), 'nothing written to the old localStorage keys'); }
 
+
+console.log('US-PD01 top risks, days to next milestone, click-through to the scorecard');
+{
+  const PD = await import('../src/analysis/reports/portfolio.js');
+  const rk = [{ id: 'R1', prob: 60, ml: 12, status: 'accepted', postProb: 10, postMl: 2 }, { id: 'R2', prob: 80, ml: 25, status: 'closed' }, { id: 'R3', prob: 20, ml: 3, status: 'proposed' }, { id: 'R4', prob: 90, ml: 30, status: 'accepted' }];
+  ok(PD.TOP_RISK_SCORE === 15, 'the top-risk threshold is one constant (score 15 of 25, where the heat map turns red)');
+  const c = PD.topRiskCount(rk);
+  ok(c.top === 2 && c.open === 3 && c.threshold === 15, 'open risks at or above the threshold: R1 (16) and R4 (25) count, closed R2 does not, R3 (4) is open but below');
+  ok(PD.topRiskCount(rk, 25).top === 1 && PD.topRiskCount(rk, 1).top === 3 && PD.topRiskCount(rk, 15, true).top === 1 && PD.topRiskCount([]).top === 0 && PD.topRiskCount(null).open === 0, 'a different threshold, post-mitigation scoring, and an empty register');
+  ok(PD.daysToNext({ next: { date: '2024-10-30' }, version: { dataDate: '2024-10-15' } }) === 15 && PD.daysToNext({ next: { date: '2024-10-10' }, version: { dataDate: '2024-10-15' } }) === -5 && PD.daysToNext({ next: null, version: { dataDate: '2024-10-15' } }) === null && PD.daysToNext(null) === null, 'days to the next milestone from the version data date (negative = past), null without one');
+  const snapN = portfolioRow(E, row, await load(st, row), null);
+  ok(PD.daysToNext(snapN) === Math.round((Date.parse(snapN.next.date) - Date.parse(snapN.version.dataDate)) / 86400000), 'the figure is read off the snapshot: ' + PD.daysToNext(snapN) + ' d to ' + snapN.next.id);
+
+  const demo = await render({ demo: true });
+  ok(/Top risks/.test(demo) && count(demo, 'portfolio-top-risks') === 9 && count(demo, 'portfolio-score') === 9 && count(demo, 'portfolio-days-to-next') === 9 && /in 15 d/.test(demo) && /3 d past the data date/.test(demo), 'demo table: Top risks column on every row, days to next milestone (past ones said so), score cell that opens the scorecard');
+  ok(/Open the scorecard/.test(demo), 'the score cell\'s tooltip says it opens the scorecard');
+  // real rows: the register of each project's latest version is read
+  const pf0 = await st.portfolio({ force: true }), tgt = pf0.snapshots.find(x => x.projectId === pr.id).version.id; // the version the snapshot's numbers come from
+  for (const r of rk) st.saveRecord(tgt, 'risk', r, { carry: true });
+  const pf = await st.portfolio({ force: true });
+  const sig = (await st.projects()).map(r => r.id + ':' + r.updated_at + ':' + (r.archived_at || '')).join('|');
+  const real = await render({ demo: false, rows: await st.projects(), openId: pr.id, an: { reports: { portfolio: { sig, snapshots: pf.snapshots, failures: [] } } } });
+  const cell = (real.match(/data-testid="portfolio-top-risks"[^>]*>(.*?)<\/div>/) || [])[1] || '';
+  ok(!real.startsWith('THROW') && /<b[^>]*>2<\/b>/.test(cell) && /\/ 3/.test(cell.replace(/<!-- -->/g, '')), 'real row: 2 top risks of 3 open, from the register store' + (real.startsWith('THROW') ? ' · ' + real : ''));
+  ok(/portfolio-days-to-next/.test(real), 'real row: days to next milestone shown');
+  // click-through: the handler goes through ctx.go('assurance', 'scorecard') after opening the project
+  const src = (await import('node:fs')).readFileSync(new URL('../src/views/analysis/projects/Portfolio.jsx', import.meta.url), 'utf8');
+  ok(/where === 'scorecard'\) ctx\.go\('assurance', 'scorecard'\)/.test(src) && /onScore: \(\) => openAt\(r\.projectId, 'scorecard'\)/.test(src) && /e\.stopPropagation\(\); r\.onScore/.test(src), 'the score opens the project at Assurance › Scorecard (the row itself still opens the Gantt)');
+}
+
+
+console.log('US-TS01 submittal register and approval route in the Portfolio tab');
+{
+  const PF = await import('../src/analysis/reports/portfolio.js'), { latestCutoff } = await import('../src/projects/store.js'), { runHealth } = await import('../src/agent/dcma.js');
+  const P = E.datasets.construction(), res = PF.scoreSubmission(runHealth(P, E.solveCPM(P)));
+  const demo = await render({ demo: true });
+  ok(/<span[^>]*>Party<\/span>|>Party</.test(demo) && /Subcontractor B/.test(demo) && count(demo, 'sub-route') === 1 && /Approval route/.test(demo) && /Submitter/.test(demo) && /Approver/.test(demo), 'demo register has the Party column and the approval route of the current submittal');
+  const r0 = (await st.projects()).find(r => r.id === pr.id), cid = latestCutoff(r0).id, sub = PF.submittalRecords(st, cid);
+  let rec = PF.submittalRecord({ rev: 'UiRev', file: 'ui.xer', received: '01/10/2026 09:00', res, party: 'Vendor Z', receivedBy: 'R. Rao' });
+  rec = PF.setRouteStep(PF.setRouteStep(rec, 'Submitter', { name: 'V. Zed' }), 'Submitter', { decision: 'approved' }, '2026-10-01T09:30:00Z');
+  sub.add(rec);
+  const html = await render({ demo: false, rows: await st.projects(), openId: pr.id });
+  ok(!html.startsWith('THROW') && /Vendor Z/.test(html) && count(html, 'sub-route') === 1 && /data-testid="route-name-Submitter"[^>]*value="V\. Zed"/.test(html) && /data-testid="route-decision-Submitter"/.test(html) && /<option value="approved" selected/.test(html) && /2026-10-01 09:30/.test(html) && /Party Vendor Z · received by R\. Rao/.test(html.replace(/<!-- -->/g, '')) && /in route · next Planner/.test(html), 'real register: party, received by and the route with who / when / decision, next role named' + (html.startsWith('THROW') ? ' · ' + html : ''));
+  ok(/data-testid="sub-party"/.test(html) && /data-testid="sub-received-by"/.test(html) && count(html, 'submittal-row') >= 1, 'party and received-by inputs for the next scored submittal; one register row per submission');
+  ok(/(?:data-testid="route-name-[A-Za-z]+")[^>]*disabled/.test(demo), 'the demo route is read-only');
+}
+
 console.log(fails ? `\n✗ ${fails} failed` : '\n✓ portfolio suite passed');
 process.exit(fails ? 1 : 0);

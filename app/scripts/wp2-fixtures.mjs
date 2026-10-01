@@ -7,12 +7,14 @@
 //   omit     table names to leave out (e.g. ['PROJWBS', 'CALENDAR'])
 export const DAY5 = '(0||CalendarData()((0||DaysOfWeek()(' + [1, 2, 3, 4, 5, 6, 7].map(d => `(0||${d}()(${d >= 2 && d <= 6 ? '(0||0(s|08:00|f|16:00)())' : ''}))`).join('') + '))(0||Exceptions()())))';
 
-export function mkXer({ header, projects, links = [], so = {}, omit = [], calData = DAY5, taskFields } = {}) {
+export const DAY24 = '(0||CalendarData()((0||DaysOfWeek()(' + [1, 2, 3, 4, 5, 6, 7].map(d => `(0||${d}()((0||0(s|00:00|f|00:00)())))`).join('') + '))(0||Exceptions()())))';
+// calendars: [{ id, name, hpd, data }] (default: one 5 x 8 h calendar, id 1); a calendar's data may carry Exceptions (holidays)
+export function mkXer({ header, projects, links = [], so = {}, omit = [], calData = DAY5, calendars, taskFields } = {}) {
   const hdr = typeof header === 'string' ? header : ['ERMHDR', (header && header.version) || '19.12', '2025-01-15', 'Project', 'admin', 'admin', 'SYN', (header && header.product) || 'Project Management', 'USD'].join('\t');
   const P = projects || [{ id: 1, name: 'MAIN', flag: 'Y', tasks: [{ id: 101, code: 'A', h: 16 }, { id: 102, code: 'B', h: 16 }] }];
   const out = [hdr];
   const T = (name, fields, rows) => { if (omit.includes(name)) return; out.push('%T\t' + name, '%F\t' + fields.join('\t'), ...rows.map(r => '%R\t' + fields.map(f => r[f] ?? '').join('\t'))); };
-  T('CALENDAR', ['clndr_id', 'default_flag', 'clndr_name', 'clndr_type', 'day_hr_cnt', 'clndr_data'], [{ clndr_id: 1, default_flag: 'Y', clndr_name: 'Standard', clndr_type: 'CA_Base', day_hr_cnt: 8, clndr_data: calData }]);
+  T('CALENDAR', ['clndr_id', 'default_flag', 'clndr_name', 'clndr_type', 'day_hr_cnt', 'clndr_data'], (calendars || [{ id: 1, name: 'Standard', hpd: 8, data: calData }]).map((c, i) => ({ clndr_id: c.id, default_flag: i === 0 ? 'Y' : 'N', clndr_name: c.name, clndr_type: 'CA_Base', day_hr_cnt: c.hpd, clndr_data: c.data })));
   const pf = ['proj_id', 'proj_short_name', 'clndr_id', 'plan_start_date', 'plan_end_date', 'last_recalc_date', 'export_flag', 'sum_base_proj_id', 'orig_proj_id', 'critical_path_type', 'critical_drtn_hr_cnt'];
   T('PROJECT', pf, P.map(p => ({ proj_id: p.id, proj_short_name: p.name, clndr_id: 1, plan_start_date: p.planStart || '2025-01-06 08:00', plan_end_date: p.planEnd || '', last_recalc_date: p.dd || '2025-01-06 08:00', export_flag: p.flag || 'Y', sum_base_proj_id: p.sumBase || '', orig_proj_id: p.orig || '', critical_path_type: 'CT_TotFloat', critical_drtn_hr_cnt: 0 })));
   if (so) {

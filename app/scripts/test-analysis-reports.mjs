@@ -267,6 +267,11 @@ console.log('screens render (real project)');
         const lb = M.renderToString(M.createElement(M.Reports, { ctx: { ...ctx, an: { reports: { pack: 'schedule' } } } }));
         ok(/data-testid="layout-box"/.test(lb) && /data-testid="layout-col-tf"/.test(lb) && !/data-testid="layout-box"/.test(html), `${demo ? 'demo' : 'real'} Reports shows the layout box for the schedule report only`);
       }
+      if (k === 'Reports') {
+        ok(/data-testid="pack-pdf"/.test(html) && /data-testid="template-box"/.test(html) && /data-testid="template-save"/.test(html) && /data-testid="template-source"/.test(html) && /data-testid="stamp-author"/.test(html) && /Quality &amp; Risk report/.test(html), `${demo ? 'demo' : 'real'} Reports: PDF button, cover template box, author in the footer stamp, the Quality & Risk report in the pack`);
+        ok(/data-testid="trace-ld"/.test(html) && /LD share/.test(html) && /Exposure share/.test(html), `${demo ? 'demo' : 'real'} Reports: the trace has the LD share tile and keeps the exposure share`);
+      }
+      if (k === 'Trace') ok(/LD share/.test(html) && /Exposure share/.test(html) && /data-testid="trace-row-ld"/.test(html), `${demo ? 'demo' : 'real'} Trace table: LD share column beside the exposure share`);
       if (k === 'Limits') ok(/data-testid="retention"/.test(html) && /data-testid="retention-never-purge"[^>]*disabled/.test(html) && /Never purge automatically/.test(html) && /Save retention/.test(html) && /First flag date/.test(html), `${demo ? 'demo' : 'real'} Limits shows the retention panel with purge locked off`);
       if (!demo && k === 'Reports') ok(/Update 2/.test(html) && /cite/.test(html) && !/Riverside · 30/.test(html), 'real Reports shows the open revision, cited, no demo text');
     }

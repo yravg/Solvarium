@@ -202,10 +202,10 @@ export function xerToProject(textOrParsed, opts = {}) {
   for (const id of usedCal) if (id && !calInfo[id]) { calInfo[id] = { id: 'C' + id, p6Id: id, name: 'Missing calendar ' + id, hoursPerDay: 8, week: [1, 1, 1, 1, 1, 0, 0], exceptionsCount: 0, exceptions: [], type: '', hasDays: false }; warn('calendar ' + id + ' referenced but not in CALENDAR table; assumed 5×8'); }
   let defaultCalP6 = proj.clndr_id && calInfo[proj.clndr_id] ? proj.clndr_id : null;
   if (!defaultCalP6) { // most used by tasks, else first
-    const cnt = {}; for (const t of myTasks) cnt[t.clndr_id] = (cnt[t.clndr_id] || 0) + 1;
+    const cnt = {}; for (const t of myTasks) if (t.clndr_id) cnt[t.clndr_id] = (cnt[t.clndr_id] || 0) + 1; // a TASK table without clndr_id (older / partial export) counts nothing
     defaultCalP6 = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || Object.keys(calInfo)[0] || null;
   }
-  if (!defaultCalP6) { calInfo['0'] = { id: 'C0', p6Id: '0', name: 'Default 5×8', hoursPerDay: 8, week: [1, 1, 1, 1, 1, 0, 0], exceptionsCount: 0, exceptions: [], hasDays: false }; defaultCalP6 = '0'; }
+  if (!defaultCalP6 || !calInfo[defaultCalP6]) { calInfo['0'] = { id: 'C0', p6Id: '0', name: 'Default 5×8', hoursPerDay: 8, week: [1, 1, 1, 1, 1, 0, 0], exceptionsCount: 0, exceptions: [], hasDays: false }; defaultCalP6 = '0'; }
   const calId = (p6) => (calInfo[p6] ? calInfo[p6].id : calInfo[defaultCalP6].id);
   const hpdOf = (p6) => (calInfo[p6] ? calInfo[p6].hoursPerDay : calInfo[defaultCalP6].hoursPerDay);
   const noData = Object.values(calInfo).filter(c => usedCal.has(c.p6Id) && !c.hasDays && !/^Missing calendar/.test(c.name));
@@ -557,7 +557,7 @@ export function writeBackXER(xer, project, opts = {}) {
   if (opts.taskIdMap) for (const [tid, id] of Object.entries(opts.taskIdMap)) if (srcTaskById[tid]) srcByCode[id] = srcTaskById[tid];
   else for (const t of S('TASK')) srcByCode[t.task_code] = t;
   const task = T('TASK');
-  for (const f of ['act_start_date', 'act_end_date', 'restart_date', 'reend_date', 'cstr_type', 'cstr_date', 'cstr_type2', 'cstr_date2']) field(task, f);
+  for (const f of ['act_start_date', 'act_end_date', 'restart_date', 'reend_date', 'cstr_type', 'cstr_date', 'cstr_type2', 'cstr_date2', 'target_start_date', 'target_end_date']) field(task, f);
   // engine constraint -> P6 code + date; the finish kinds use the exclusive finish index, so the date is the last day's shift end
   const cstrOut = (c, a, k, srcType, srcDate) => {
     if (!c) return ['', ''];
@@ -584,6 +584,13 @@ export function writeBackXER(xer, project, opts = {}) {
     if (s && s.task_type) row.task_type = s.task_type;
     if (s && s.phys_complete_pct != null) row.phys_complete_pct = s.phys_complete_pct;
     else row.phys_complete_pct = st === 'TK_Complete' ? 100 : 0;
+    // planned (target) dates: the engine export stamps the scheduled dates here, which would read back as a baseline. Write the planned dates the
+    // import carried (a.tgtStart / a.tgtFinish; the source stamp when it still names the same day), else leave them blank.
+    {
+      const dIdx = (v, fin) => { const d = parseP6Date(v); return d ? Math.round((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - day0) / 86400000) + (fin && d.getUTCHours() + d.getUTCMinutes() > 0 && a.dur > 0 ? 1 : 0) : null; };
+      row.target_start_date = a.tgtStart == null ? '' : s && dIdx(s.target_start_date, false) === a.tgtStart ? s.target_start_date : p6Stamp(dayMs(a.tgtStart), shiftStart(k));
+      row.target_end_date = a.tgtFinish == null ? '' : s && dIdx(s.target_end_date, true) === a.tgtFinish ? s.target_end_date : a.dur > 0 && a.tgtFinish > 0 ? p6Stamp(dayMs(a.tgtFinish - 1), shiftEnd(k)) : p6Stamp(dayMs(a.tgtFinish), shiftStart(k));
+    }
     row.act_start_date = row.act_end_date = '';
     if (st !== 'TK_NotStart') {
       const sa = s && parseP6Date(s.act_start_date);
