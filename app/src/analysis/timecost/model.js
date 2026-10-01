@@ -168,6 +168,8 @@ export const crashContract = (state) => state.log.map(r => ({ step: r.step, wd: 
 let p6Memo = { text: null, ids: null };
 /** ids the open XER flags driving_path_flag = Y (null when the open project is not an XER or the file cannot be read). Cached on the text. */
 export function p6DrivingOf(ctx) {
+  const pd = ctx && !ctx.isDemo && ctx.meta && ctx.meta.p6Dates; // the import already parsed the file: no re-parse (state/dashboard.js realMeta)
+  if (pd && typeof pd === 'object') return Object.entries(pd).filter(([, d]) => d && d.driving).map(([id]) => id);
   const text = ctx && !ctx.isDemo && ctx.source && ctx.source.xer;
   if (!text) return null;
   if (p6Memo.text === text) return p6Memo.ids;

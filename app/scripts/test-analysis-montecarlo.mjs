@@ -205,6 +205,7 @@ console.log('5,000 activities, 10,000 iterations (US-MC01: < 60 s)');
 { // ponytail: the construction network copied in parallel until it holds 5,000 activities (stressProject)
   const B = stressProject(P, 5000), cfg = { inputs: triInputs(B) }, H = { hours: true, startDate: '2026-10-05' };
   // one process: the typed kernel against the engine path it replaced (hours on, as the app runs it)
+  simulate(B, cfg, { iterations: 150, seed: 1, ...H }); // warm-up: JIT and the one-off network set-up stay out of the per-iteration figure
   let t = Date.now();
   const k = simulate(B, cfg, { iterations: 600, seed: 1, ...H }), kMs = (Date.now() - t) / 600;
   t = Date.now();
