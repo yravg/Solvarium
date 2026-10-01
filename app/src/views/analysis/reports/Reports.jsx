@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Th, Mark, Tag, Head, Ref, Cite, download } from './bits.jsx';
-import { useReport } from './useReport.js';
+import { useReport, useAccount } from './useReport.js';
 import { draftsOf } from '../risk/Exposure.jsx';
 import { PACKS, buildReport, facts, trace as traceOf, svgOf, demoPackInputs } from '../../../analysis/reports/pack.js';
 import { windowList } from '../../../analysis/forensics/windows.js';
@@ -15,6 +15,9 @@ import { fmtDmyHm } from '../../../analysis/reports/plan.js';
 import { crashSlopes } from '../../../analysis/timecost/model.js';
 import { readRegister } from '../../../analysis/forensics/eot.js';
 import { rewriteNarrative } from '../../../analysis/reports/rewrite.js';
+import { resolveTemplate, templateStore, templateOf, GENERIC_TEMPLATE } from '../../../analysis/reports/cover.js';
+import { auditReport } from '../../../analysis/reports/audit.js';
+import { fmtLd } from '../../../analysis/reports/ldShare.js';
 import { tr } from '../../../i18n/index.js';
 
 // Reports · Reports (Reports.dc.html, F37–F39): report pack, draft narrative, activity trace, agent.
@@ -36,12 +39,14 @@ const DEMO_NAR = {
   ],
 };
 const DEMO_ROWS = [
-  { id: 'A1220', name: 'MEP second fix', checks: 1, slipWd: 1, share: 0.38 },
-  { id: 'A1260', name: 'Commissioning', checks: 0, slipWd: 0, share: 0.24 },
-  { id: 'A1200', name: 'Cladding', checks: 2, slipWd: 0, share: 0.17 },
+  { id: 'A1220', name: 'MEP second fix', checks: 1, slipWd: 1, share: 0.38, ld: 12000 },
+  { id: 'A1260', name: 'Commissioning', checks: 0, slipWd: 0, share: 0.24, ld: 0 },
+  { id: 'A1200', name: 'Cladding', checks: 2, slipWd: 0, share: 0.17, ld: 0 },
 ];
+// demo LD rate: a placeholder, never a contract figure
+const DEMO_LD = { rate: 12000, status: 'placeholder', placeholder: true, text: 'M060 · LD rate 12,000 per day · placeholder rate' };
 const DEMO_TRACE = {
-  id: 'A1220', name: 'MEP second fix', checks: 1, slipWd: 1, projSlipWd: 5, share: 0.38,
+  id: 'A1220', name: 'MEP second fix', checks: 1, slipWd: 1, projSlipWd: 5, share: 0.38, ld: 12000, ldInfo: DEMO_LD,
   cites: ['DCMA · rev 07', 'MIP 3.3 · rev 06→07', 'at P80 · rev 07'],
   lines: [
     { get label() { return tr('reports.quality'); }, get text() { return tr('reports.lag_fs_3_d_from_a1160_mep_first_fix'); }, cite: 'DCMA 3 · rev 07' },
