@@ -44,8 +44,16 @@ export const BLOCK = 250;
  *
  * simulate() result (besides the per-iteration arrays): { ok, iterations, seed, fingerprint,
  *   modelled:[actId], unmodelled:[actId] (live, no range, run deterministic),
- *   skipped:[{ id, reason: 'unknown' | 'complete' | 'loe' | 'range', detail }] (inputs given but not sampled) }
+ *   skipped:[{ id, reason: 'unknown' | 'complete' | 'loe' | 'range', detail }] (inputs given but not sampled),
+ *   engine: 'kernel' | 'solveCPM', engineWhy (why the kernel was not used), block (iterations per seed block),
+ *   hours: { unit, det, finish[], source, every, kernel } (finish is NaN on iterations the hour pass skipped, see hourEvery),
+ *   merges: [{ id, es[] (all start days, or 5,000 exact quantile points past 5,000 iterations), p80 (exact), n }],
+ *   groupDurs (members kept: groupDursKept = { kept, of } when memory capped them), pathsOther (share of iterations
+ *   whose path fell past the 5,000-path tally), runInfo ({ mode, workers, ms }, added by mcPool.js) }
  * or { ok:false, error } when the schedule cannot be solved.
+ * opts: { iterations, seed, correlation, rc, hours, startDate, xer, progressEvery, onProgress,
+ *   withoutCorrelation:false (skip the P80-without-correlation run),
+ *   engine:'solveCPM' / noHourKernel / hourBudget (force the reference path, the full hour CPM, a hour budget: tests) }
  */
 // A branch's fragnet in chain order: the branch itself (name, O/ML/P), then its steps [{ name, o, ml, p }].
 // aid = the simulation-only activity id ('BR:B1', 'BR:B1.1', …); these never reach the deterministic schedule.
