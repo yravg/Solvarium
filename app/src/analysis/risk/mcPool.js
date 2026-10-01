@@ -127,6 +127,7 @@ function runPool(payload, hooks, first, spawn, W, N, nBlocks) {
 
   return {
     mode: 'workers', workers: workers.length,
+    abort() { state.finished = true; kill(); }, // drop the run: nothing is reported
     cancel() {
       if (state.finished || state.stopping) return;
       state.stopping = true;
@@ -148,7 +149,7 @@ function runInline(payload, hooks) {
   const t0 = Date.now(), N = Math.max(1, (payload.opts && payload.opts.iterations) | 0 || 1000);
   let stop = false, finished = false, lastP = 0;
   let g;
-  try { g = simulateSteps(payload.project, payload.cfg, { ...noFn(payload.opts) }); } catch (err) { setTimeout(() => hooks.onError && hooks.onError(String((err && err.message) || err)), 0); return { mode: 'inline', workers: 0, cancel() {} }; }
+  try { g = simulateSteps(payload.project, payload.cfg, { ...noFn(payload.opts) }); } catch (err) { setTimeout(() => hooks.onError && hooks.onError(String((err && err.message) || err)), 0); return { mode: 'inline', workers: 0, abort() {}, cancel() {} }; }
   const slice = () => {
     if (finished) return;
     try {
@@ -169,5 +170,5 @@ function runInline(payload, hooks) {
     } catch (err) { finished = true; if (hooks.onError) hooks.onError(String((err && err.message) || err)); }
   };
   tick(slice);
-  return { mode: 'inline', workers: 0, cancel() { stop = true; } };
+  return { mode: 'inline', workers: 0, abort() { finished = true; }, cancel() { stop = true; } };
 }
