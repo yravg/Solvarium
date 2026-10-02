@@ -1,0 +1,239 @@
+// The Spider Project float set of an activity, from its early / late dates (analysis/parity/timeCpm.js, profile 'spider').
+//
+//   spiderFloatSet(net, base)       -> { rows, finish }   one row per task (null when it has no dates)
+//   spiderExportFields(row)         -> the same numbers under the field names of Spider's ProjTabJSONExport
+//   spiderSummary(net, base, idxs)  -> duration / days / dates / reserve of a set of activities (the project, a WBS node)
+//   wbsSummaries(net, base, source) -> the same for every WBS node of the retained Spider source
+//
+// base = { ES, EF, LS, LF (ms, null = not scheduled), finish (ms, the latest early finish), dur? (units, default task.dur) }.
+// The dates may be the CPM dates of solveSpiderCpm or the levelled dates of a resource-constrained export: the float set is a function of
+// the dates and of the network (net.links, calendars), nothing else.
+//
+// Units: rows keep whatever net.unit is in *U fields (tf, finFloat, free ...: working units) and give hours (*H) and days (*D) next to
+// them. Every definition below was derived from the owner's real Spider exports and is pinned by scripts/test-spider-floats.mjs; the
+// evidence for each is in HANDOFF.md ('Spider float set'). In short (w = working time, eff = the activity's effective calendar =
+// its calendar AND its resources' calendars, plain = its own calendar alone):
+//
+//   total float      TF  = w_eff(LS) - w_eff(ES), signed;  Reserv = max(0, TF);  ReservD = TF / MeanWorkDay(eff)
+//   finish float         = w_eff(LF) - w_eff(EF), signed (same days rule)
+//   free float           = min over successor links of w_plain(actual) - w_plain(required)   FS: ES(s) vs EF + lag, SS: ES(s) vs ES + lag,
+//                          FF: EF(s) vs EF + lag, SF: EF(s) vs ES + lag (the successor's EARLY finish); no successor: project finish - EF;
+//                          counted in the activity's own calendar and capped by its total float and by its FinDir; days / MeanWorkDay(plain)
+//   flex start / fin     = the stretch of an activity that may start at its early start and finish later (or the reverse), counted in plain:
+//     FlexFin   = min over FS / FF successor links of (ES(s) | EF(s)) - (EF + lag), no such link: project finish - EF  (SS / SF links ignored)
+//     FlexStart = ES - max over FS / SS predecessor links of (EF(p) | ES(p)) + lag                                    (FF / SF links ignored);
+//                 no predecessor at all: 0; only FF / SF predecessors: ES - project start (data date)
+//   super reserve        = w_plain(SuperLF) - w_plain(EF), where SuperLF is a backward pass that ignores SS / SF links:
+//                          FS successor: LS(s) - lag;  FF successor: SuperLF(s) - lag (accumulates);  none: project finish; capped by FinDir.
+//     SuperNeg (own)     = the same with the successor's normal late finish LF(s) instead of SuperLF(s) (no accumulation)
+//   zero-duration activities have no super / flex reserve; a hammock (no successor) has super / flex / free = finish - EF in its plain calendar
+//   (its free float is that, capped by its total float)
+//   critical             TF <= 0.01 h, critical type 'P'
+//   NumDays              days with working time in [ES, EF); f_ReservNumDays in [ES, LS); f_ReservFinNumDays in [EF, LF) (effective calendar)
+const DAY = 86400000;
+const CRIT_H = 0.01;
+
+// distinct days that hold working time of `cal` inside [a, b)
+function workDays(cal, a, b) {
+  if (!(b > a)) return 0;
+  let lo = 0, hi = cal.starts.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (cal.ends[m] <= a) lo = m + 1; else hi = m; }
+  let n = 0, last = null;
+  for (let k = lo; k < cal.starts.length && cal.starts[k] < b; k++) {
+    const s = Math.max(a, cal.starts[k]), e = Math.min(b, cal.ends[k]);
+    if (!(e > s)) continue;
+    for (let d = Math.floor(s / DAY); d <= Math.floor((e - 1) / DAY); d++) if (d !== last) { n++; last = d; }
+  }
+  return n;
+}
+
+// working segments of cal inside [a, b)
+function segmentsIn(cal, a, b, out) {
+  let lo = 0, hi = cal.starts.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (cal.ends[m] <= a) lo = m + 1; else hi = m; }
+  for (let k = lo; k < cal.starts.length && cal.starts[k] < b; k++) { const s = Math.max(a, cal.starts[k]), e = Math.min(b, cal.ends[k]); if (e > s) out.push([s, e]); }
+}
+
+const meanDay = (net, key, fallback = 8) => { const m = net.calMeta && net.calMeta[key]; return m && m.hoursPerDay > 0 ? m.hoursPerDay : fallback; };
+
+function orderOf(n, links) { // Kahn on the given links; null on a loop
+  const indeg = new Int32Array(n), succ = Array.from({ length: n }, () => []);
+  for (const l of links) { succ[l.from].push(l.to); indeg[l.to]++; }
+  const q = [], out = [];
+  for (let i = 0; i < n; i++) if (!indeg[i]) q.push(i);
+  for (let h = 0; h < q.length; h++) { const x = q[h]; out.push(x); for (const s of succ[x]) if (--indeg[s] === 0) q.push(s); }
+  return out.length === n ? out : null;
+}
+
+export function spiderFloatSet(net, base) {
+  const { tasks, cals } = net, o = net.options || {}, n = tasks.length;
+  const U = 3600000 / net.unit;
+  const { ES, EF, LS, LF, finish } = base;
+  const durOf = (i) => (base.dur && i in base.dur ? base.dur[i] : tasks[i].dur) || 0;
+  const eff = (i) => cals[tasks[i].cal];
+  const plain = (i) => cals[tasks[i].plainCal || tasks[i].cal];
+  const lagCal = (l) => (l.cal && cals[l.cal]) || cals[o.projCal] || eff(l.from);
+  const shift = (v, lag, c) => (lag ? c.add(v, lag, false) : v);
+  const ham = (i) => tasks[i].type === 'hammock';
+  const has = (i) => ES[i] != null && EF[i] != null && LS[i] != null && LF[i] != null;
+  const dir = (i, type) => { for (const k of tasks[i].cstr || []) if (k.type === type && k.t != null) return k.t; return null; };
+  const succ = Array.from({ length: n }, () => []), pred = Array.from({ length: n }, () => []);
+  const live = net.links.filter(l => !ham(l.from) && !ham(l.to) && ES[l.from] != null && ES[l.to] != null);
+  for (const l of live) { succ[l.from].push(l); pred[l.to].push(l); }
+  const order = orderOf(n, live) || Array.from({ length: n }, (_, i) => i);
+
+  // super reserve: backward pass in the plain calendar, SS / SF links ignored (the activity may start at its ES and stretch to the finish)
+  const SLF = new Array(n).fill(null), NLF = new Array(n).fill(null);
+  for (let k = order.length - 1; k >= 0; k--) {
+    const i = order[k];
+    if (ham(i) || !has(i)) continue;
+    const pc = plain(i), fin = (v) => pc.snapFinish(v);
+    let a = finish, b = finish;
+    const fd = dir(i, 'CS_MEOB'); if (fd != null) { a = Math.min(a, fd); b = Math.min(b, fd); }
+    for (const l of succ[i]) {
+      const s = l.to; if (SLF[s] == null) continue;
+      const lc = lagCal(l);
+      if (l.type === 'FS') { const v = fin(shift(LS[s], -l.lag, lc)); a = Math.min(a, v); b = Math.min(b, v); }
+      else if (l.type === 'FF') { a = Math.min(a, fin(shift(SLF[s], -l.lag, lc))); b = Math.min(b, fin(shift(LF[s], -l.lag, lc))); }
+    }
+    SLF[i] = a; NLF[i] = b;
+  }
+
+  const rows = new Array(n).fill(null);
+  for (let i = 0; i < n; i++) {
+    if (!has(i)) continue;
+    const t = tasks[i], ec = eff(i), pc = plain(i), isHam = ham(i), isMs = !isHam && durOf(i) <= 0;
+    const effDay = meanDay(net, t.cal), plainDay = meanDay(net, t.plainCal || t.cal);
+    const row = { i, code: t.code, name: t.name, hammock: isHam, milestone: isMs };
+    // total and finish float, signed, in the effective calendar
+    row.tf = ec.idx(LS[i]) - ec.idx(ES[i]);
+    row.finFloat = ec.idx(LF[i]) - ec.idx(EF[i]);
+    // free float: counted in the activity's own (plain) calendar and never larger than its total float (a hammock has no successor: finish - EF)
+    const by = { FS: null, SS: null, FF: null, SF: null }; let free = null;
+    if (!isHam) {
+      for (const l of succ[i]) {
+        const early = l.type === 'FS' || l.type === 'FF' ? EF[i] : ES[i];
+        const req = shift(early, l.lag, lagCal(l));
+        const v = pc.idx(l.type === 'FS' || l.type === 'SS' ? ES[l.to] : EF[l.to]) - pc.idx(req);
+        by[l.type] = by[l.type] == null ? v : Math.min(by[l.type], v);
+        free = free == null ? v : Math.min(free, v);
+      }
+    }
+    if (free == null) free = pc.idx(finish) - pc.idx(EF[i]);
+    const fdir = dir(i, 'CS_MEOB'); // a FinDir is a deadline: the free float stops there too (hammock with FinDir: 0, not 64 h to the project finish)
+    if (fdir != null) free = Math.min(free, pc.idx(fdir) - pc.idx(EF[i]));
+    row.free = Math.max(0, Math.min(free, row.tf));
+    row.freeBy = Object.fromEntries(Object.entries(by).map(([k, v]) => [k, v == null ? null : v / U]));
+    // super and flex: plain calendar, none for a zero-duration activity, a hammock sits at the project finish
+    if (isHam) {
+      const v = pc.idx(finish) - pc.idx(EF[i]);
+      row.super = row.superOwn = row.flexFin = row.flexStart = v;
+    } else if (isMs) {
+      row.super = row.superOwn = row.flexFin = row.flexStart = 0;
+    } else {
+      row.super = pc.idx(SLF[i]) - pc.idx(EF[i]);
+      row.superOwn = pc.idx(NLF[i]) - pc.idx(EF[i]);
+      let f = null;
+      for (const l of succ[i]) {
+        if (l.type !== 'FS' && l.type !== 'FF') continue;
+        const v = pc.idx(l.type === 'FS' ? ES[l.to] : EF[l.to]) - pc.idx(shift(EF[i], l.lag, lagCal(l)));
+        f = f == null ? v : Math.min(f, v);
+      }
+      row.flexFin = f == null ? pc.idx(finish) - pc.idx(EF[i]) : f;
+      let g = null;
+      for (const l of pred[i]) {
+        if (l.type !== 'FS' && l.type !== 'SS') continue;
+        const v = shift(l.type === 'FS' ? EF[l.from] : ES[l.from], l.lag, lagCal(l));
+        g = g == null ? v : Math.max(g, v);
+      }
+      // no FS / SS predecessor: 0 without any predecessor, else (only FF / SF links) the distance to the project start (the data date)
+      if (g == null && pred[i].length && net.dataDate != null) g = net.dataDate;
+      row.flexStart = g == null ? 0 : Math.max(0, pc.idx(ES[i]) - pc.idx(g));
+    }
+    // hours and days: total / finish float in the effective mean day, everything else in the plain mean day
+    const H = (u) => u / U;
+    row.tfH = H(row.tf); row.tfD = row.tfH / effDay;
+    row.finFloatH = H(row.finFloat); row.finFloatD = row.finFloatH / effDay;
+    for (const k of ['free', 'flexStart', 'flexFin', 'super', 'superOwn']) { row[k + 'H'] = H(row[k]); row[k + 'D'] = row[k + 'H'] / plainDay; }
+    row.critical = row.tf <= (o.criticalUnits != null ? o.criticalUnits : Math.floor(CRIT_H * U + 1e-9));
+    row.critType = row.critical ? 'P' : null;
+    // calendar days
+    row.numDays = isMs ? 0 : workDays(ec, ES[i], EF[i]);
+    row.reservNumDays = row.tf > 0 ? workDays(ec, ES[i], LS[i]) : 0;
+    row.reservFinNumDays = row.finFloat > 0 ? workDays(ec, EF[i], LF[i]) : 0;
+    rows[i] = row;
+  }
+  return { rows, finish };
+}
+
+// the numbers of a row under the names of Spider's ProjTabJSONExport (hours, days); negative families signed, the plain ones clipped at 0
+export function spiderExportFields(r) {
+  if (!r) return null;
+  const pos = (x) => Math.max(0, x);
+  return {
+    Reserv: pos(r.tfH), ReservD: pos(r.tfD), f_ReservNumDays: r.reservNumDays,
+    ReservFinH: pos(r.finFloatH), ReservFinD: pos(r.finFloatD), f_ReservFinNumDays: r.reservFinNumDays,
+    ReservSuperH: pos(r.superH), ReservSuperD: pos(r.superD),
+    f_ReservSuperNegH: r.superOwnH, f_ReservSuperNegD: r.superOwnD,
+    f_ReservNegFinH: r.finFloatH, f_ReservNegFinD: r.finFloatD, f_ReservNegStartH: r.hammock ? 0 : r.tfH, f_ReservNegStartD: r.hammock ? 0 : r.tfD, // not written for a hammock
+    f_FreeReservH: r.freeH, f_FreeReservD: r.freeD,
+    f_FlexFinH: pos(r.flexFinH), f_FlexFinD: pos(r.flexFinD), f_FlexStartH: pos(r.flexStartH), f_FlexStartD: pos(r.flexStartD),
+    f_Critical: r.critical ? '1' : '', f_CritType: r.critType || '', NumDays: r.numDays,
+  };
+}
+
+// Duration of a set of activities (the project, a WBS node): the working time during which at least one of them is being worked on, each
+// activity in its effective calendar, every moment counted once. NumDays = the days that hold such time, plus the day of a zero-duration member.
+// Reserve = project-calendar working time between the earliest early start and the earliest late start of the members.
+export function spiderSummary(net, base, idxs) {
+  const { tasks, cals } = net, o = net.options || {}, U = 3600000 / net.unit;
+  const { ES, EF, LS, LF } = base;
+  const list = (idxs || tasks.map((_, i) => i)).filter(i => ES[i] != null && EF[i] != null);
+  if (!list.length) return null;
+  const segs = [], days = new Set();
+  for (const i of list) {
+    if (EF[i] > ES[i]) segmentsIn(cals[tasks[i].cal], ES[i], EF[i], segs);
+    else days.add(Math.floor(ES[i] / DAY));
+  }
+  segs.sort((x, y) => x[0] - y[0]);
+  let total = 0, cs = null, ce = null;
+  const flush = () => { if (cs == null) return; total += ce - cs; for (let d = Math.floor(cs / DAY); d <= Math.floor((ce - 1) / DAY); d++) days.add(d); };
+  for (const [s, e] of segs) { if (cs == null) { cs = s; ce = e; } else if (s <= ce) ce = Math.max(ce, e); else { flush(); cs = s; ce = e; } }
+  flush();
+  const pk = o.projCal, pc = cals[pk], projDay = meanDay(net, pk);
+  const es = Math.min(...list.map(i => ES[i])), ef = Math.max(...list.map(i => EF[i]));
+  const withLate = list.filter(i => LS[i] != null && LF[i] != null);
+  const ls = withLate.length ? Math.min(...withLate.map(i => LS[i])) : null, lf = withLate.length ? Math.max(...withLate.map(i => LF[i])) : null;
+  const durPlanH = total / 3600000;
+  const reservH = ls != null && pc ? (pc.idx(ls) - pc.idx(es)) / U : null;
+  return {
+    n: list.length, ES: es, EF: ef, LS: ls, LF: lf,
+    durPlan: total / net.unit, durPlanH, durPlanD: durPlanH / projDay, numDays: days.size,
+    reservH, reservD: reservH == null ? null : reservH / projDay,
+  };
+}
+
+// every WBS node of the retained Spider source: BSC path prefix (children share the parent's BSC + '.'), else the Level order of the rows
+export function wbsSummaries(net, base, source) {
+  if (!source || !Array.isArray(source.wbsCont) || !source.wbsCont.length) return [];
+  const struct = (source.wbs && source.wbs[0] && String(source.wbs[0].Code)) || String(source.wbsCont[0].StructCode);
+  const rows = source.wbsCont.filter(w => String(w.StructCode) === struct);
+  const idx = new Map(net.tasks.map((t, i) => [t.code, i]));
+  const own = {};
+  for (const ob of source.wbsObjects || []) if (String(ob.StructCode) === struct) (own[String(ob.ParentCode)] = own[String(ob.ParentCode)] || []).push(String(ob.ObjCode));
+  const byBsc = rows.every(w => w.BSC !== undefined && w.BSC !== '');
+  const under = (w, k) => {
+    if (byBsc) { const b = String(w.BSC); return rows[k] === w || b === '0' || String(rows[k].BSC).startsWith(b + '.'); }
+    return false;
+  };
+  const out = [];
+  rows.forEach((w, j) => {
+    let nodes;
+    if (byBsc) nodes = rows.filter((x, k) => under(w, k));
+    else { nodes = [w]; for (let k = j + 1; k < rows.length && +rows[k].Level > +w.Level; k++) nodes.push(rows[k]); }
+    const members = [...new Set(nodes.flatMap(x => (own[String(x.Code)] || []).map(c => idx.get(c)).filter(v => v != null)))];
+    const s = members.length ? spiderSummary(net, base, members) : null;
+    out.push({ code: String(w.Code), name: String(w.Name || w.Code), level: +w.Level || 1, bsc: w.BSC === undefined ? null : String(w.BSC), summary: s });
+  });
+  return out;
+}
