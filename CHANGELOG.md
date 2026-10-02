@@ -19,6 +19,24 @@
   100 % (ES EF LS LF TF FF critical finish float drag duration finish cost).
 - `networkFromSpider` additionally keeps `volK` / `volRef` on volume-lag links and `ownCal`,
   `spider.adjusted`, `spider.minDurH` on tasks (additive, no date changes).
+### Added — the complete Spider float set (2 Oct 2026)
+- A Spider export now yields every float Spider writes, per activity, in hours AND days: total float (days in the effective mean day), finish float, free
+  float (per link type FS / SS / FF / SF, SF on the successor's early finish; counted in the activity's own calendar, capped by its total float and FinDir),
+  super reserve and its "own" twin, flex start / finish, signed negative families under a FinDir ceiling, criticality (float <= 0.01 h, type P), the calendar-day
+  counts (`NumDays`, `f_ReservNumDays`, `f_ReservFinNumDays`), and the project / WBS duration (`DurPlan`, `NumDays`, `Reserve`: the working time during which
+  something is in progress, which is why the 99-activity sample is 1816 h, not the 1910 h elapsed). New module `analysis/parity/spiderFloats.js`;
+  `solveTimeCpm` (profile `spider`) returns it as `res.floats` / `res.project`. Against the owner's real exports every exported float field matches at 0.05 h:
+  160 / 160 rows of the 6 CPM exports and 241 / 241 rows of 6 resource-constrained exports evaluated on their own levelled dates; 68 / 68 project and WBS durations.
+  The notes' hypotheses on the hammock free float, `f_ReservNumDays`, the super / flex definition, the FinDir roll-back and `obsCont.DurPlan` are settled
+  (HANDOFF.md, 'Spider float set'); what no export can settle is listed there with the data it needs.
+- A Spider import keeps a reduced copy of the file on the project (`project.spiderSource`, 4-113 KB for the samples, size-guarded): versions and duplicates carry it,
+  the scenario store drops it. `spiderAnalysis(project)` (`analysis/parity/api.js`) returns the full per-activity result, or null without a Spider source; `stale` says
+  the day-grid project was edited after the import.
+- New suite: `npm run test:spider-floats` (CI step added): hand-computed synthetic Spider JSON, the plumbing, and the optional gate on the real exports.
+
+### Changed — Spider hammock free float (2 Oct 2026)
+- The free float of a hammock is no longer a special rule: like every activity it is counted in its own (plain) calendar and capped by its total float (and by a FinDir).
+  Same numbers on the 99-activity sample (91 h); a hammock whose plain distance exceeds its total float is now capped (21 h instead of 25 h in the synthetic test).
 
 ### Added — Spider Project CPM on the minute CPM (2 Oct 2026)
 - A Spider Project export now schedules with Spider's own maths: `networkFromSpider` +
