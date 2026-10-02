@@ -153,7 +153,9 @@ const p = E.buildConstruction();
   const fsIt = f.find(x => x.id === 'dcma-fs-only').items;
   check('non-FS items name the link type', fsIt.length === 2 && fsIt.every(i => i.value && i.value !== 'FS' && i.threshold === 'FS'), JSON.stringify(fsIt));
   const denIt = f.find(x => x.id === 'dcma-critical-density').items;
-  check('critical density items are the 12 zero-float activities', denIt.length === 12 && denIt.every(i => i.value <= 0), denIt.map(i => i.item + ':' + i.value).join());
+  // 15, not 12: float is counted in working days of the activity's own calendar (P6 / Spider). A3, A12 and A23 sit one
+  // weekend before a driving successor, so the old elapsed-day float (2 d) was a Saturday and Sunday, not float.
+  check('critical density items are the 15 zero-float activities', denIt.length === 15 && denIt.every(i => i.value <= 0), denIt.map(i => i.item + ':' + i.value).join());
   check('passing checks carry no items', f.filter(x => x.status === 'pass').every(x => !x.items.length));
 }
 
