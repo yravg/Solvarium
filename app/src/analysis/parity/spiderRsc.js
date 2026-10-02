@@ -1,0 +1,325 @@
+// Spider Project resource-constrained scheduling (RSC "Advance") on the minute CPM.
+//
+//   readSpiderResourceModel(spiderJson)          -> { resources, skills, demands, prior, alap }   what the levelling needs besides the net
+//   solveSpiderRsc(net, model, opts)             -> { ok, S, F, start, finish, delay, links, order, priority, ... }
+//   levelSpider(spiderJson, opts)                -> { net, model, res }                            one call from a Spider export
+//   rscDrag(net, model, opts)                    -> RSC drag per activity: removal + full re-levelling (may exceed the duration)
+//   bestOfDispatchVariants(net, model, opts)     -> SchedMate's explicit "Optimization (dispatch variants)": see the end of this file
+//
+// Net = networkFromSpider(): effective calendars (activity AND assigned-resource calendars, lunch shifts), link-calendar lags, hammocks
+// that never drive, StartDir as an early-start floor. Every moment is an absolute instant, every duration a count of working units
+// (minutes, or seconds with { unit: 1000 }) of the activity's effective calendar. A start rolls to the next shift, a finish stays at the
+// end of its shift (WorkCalendar.startAt / finishAt), exactly as in the CPM.
+//
+// THE SCHEME (evidence: the owner's Spider RSC exports, HANDOFF.md 'Spider resource-constrained scheduling'):
+//   * serial priority-list scheme. Repeat: among the activities whose logic predecessors are all placed, take the one with the best
+//     priority key and give it the EARLIEST resource-feasible start at or after its logic start. Later (lower priority) activities
+//     fill earlier holes, they never push a placed one. The 99-activity sample (resource calendars, lunch shifts) needs exactly this: a time-driven
+//     (non-delay) scheme starts the earlier-ready, lower-priority activity first and misses 44 of 98.
+//   * the search for the feasible start is event driven: when a resource lacks capacity inside the working time of the candidate the
+//     start jumps to the finish of the earliest-finishing activity that blocks it (instant on the minute grid, never earlier), and
+//     the blocking resource and activity are recorded: that is Spider's "Resource X (Code: x)" delay reason and the generated
+//     finish-to-start resource dependency blocker -> activity.
+//   * priority key: [ field value, -Prior, shorter duration, total float, order ]. The field is Spider's "priority field" run option,
+//     ascending unless told otherwise: 'start' = Start [ALAP] (the early start of an ASAP activity, the late start of an ALAP one; the
+//     default), 'alapStart', 'asapStart', 'alapFinish', 'asapFinish', or the values the file itself exported ('exportedAlapStart' /
+//     'exportedAsapStart', the state of a project that was levelled before). Prior is the Spider activity priority, HIGHER FIRST, and
+//     breaks ties of the field. It does NOT outrank the field (Prior first fails the 11-activity sample) and it is NOT propagated to
+//     predecessors (propagating max(own, successors) fails the Bridge export that carries Prior on its tail activities: 1 of 36).
+//     The field values come from the CPM of the logic network PLUS the resource dependencies the file already carries
+//     (f_ResourLink = Yes): the late start of a project that was levelled before is resource-aware, and re-levelling it reproduces it.
+//   * resource demand = Number x Load / 100 per assignment; a crew (resourcesMults) expands to its members, a skill pool (kind P) takes
+//     units from the first allowed member that fits the whole duration, members the activity is assigned to first. A resource flagged
+//     f_UseInSched = No is not levelled (unlimited). Capacity = Number of the resource.
+//   * a Hammock never drives and uses nothing: its dates come from the levelled predecessors afterwards.
+
+import { parseSpiderJSON } from '../../io/spider.js';
+import { networkFromSpider } from './network.js';
+import { solveTimeCpm } from './timeCpm.js';
+
+const num = (v, d = 0) => { const n = parseFloat(v); return Number.isFinite(n) ? n : d; };
+
+// "1 grd R 100 |3 mch R 100 |1 bull P 100" (crew content) / "R bld  100 |R bl1  100" (skill pool) -> items
+export function parseContentCodes(value) {
+  const items = [];
+  for (const raw of String(value || '').split('|')) {
+    const p = raw.trim().split(/\s+/).filter(Boolean);
+    if (!p.length) continue;
+    if (p[0] === 'R') { if (p.length >= 2) items.push({ kind: 'R', code: p[1], units: 1, load: p.length >= 3 ? num(p[2], 100) : 100 }); continue; }
+    if (p.length >= 3) items.push({ kind: p[2], code: p[1], units: num(p[0], 1), load: p.length >= 4 ? num(p[3], 100) : 100 });
+  }
+  return items;
+}
+
+// Resources, demands (fixed + skill pools) per activity code, activity priority (Prior) and ASAP / ALAP flag.
+export function readSpiderResourceModel(input) {
+  const sp = parseSpiderJSON(input);
+  const resources = new Map();
+  for (const r of sp.resources || []) resources.set(String(r.Code), { code: String(r.Code), name: String(r.Name || r.Code), capacity: Math.max(num(r.Number, 1), 1), cal: r.Calen ? String(r.Calen) : null, use: String(r.f_UseInSched || 'Yes') !== 'No' });
+  const skills = new Map();
+  for (const s of sp.resourcesSkills || []) {
+    const allowed = parseContentCodes(s.ContentCodes).filter(i => i.kind === 'R' && resources.has(i.code) && resources.get(i.code).use).map(i => i.code);
+    skills.set(String(s.Code), { code: String(s.Code), name: String(s.Name || s.Code), allowed });
+  }
+  const mults = new Map();
+  for (const m of sp.resourcesMults || []) mults.set(String(m.Code), parseContentCodes(m.ContentCodes));
+  const multRows = {}, assignRows = {};
+  for (const r of sp.assignsResourcesMults || []) (multRows[String(r.OperCode)] = multRows[String(r.OperCode)] || []).push(r);
+  for (const r of sp.assigns || []) (assignRows[String(r.OperCode)] = assignRows[String(r.OperCode)] || []).push(r);
+  const demands = new Map(), prior = new Map(), alap = new Map();
+  for (const a of sp.activities || []) {
+    const code = String(a.Code);
+    prior.set(code, num(a.Prior, 0));
+    alap.set(code, String(a.Alap || 'ASAP').toUpperCase() === 'ALAP');
+    const fixed = [], pools = [];
+    const addFixed = (res, units, load = 100) => { const r = resources.get(res); if (!r || !r.use) return; let u = units * load / 100; if (u <= 0) u = 1; fixed.push({ res, units: u }); };
+    const addPool = (pool, units, load = 100) => {
+      const p = skills.get(pool); if (!p || !p.allowed.length) return;
+      // members the activity is itself assigned to come first
+      const preferred = (assignRows[code] || []).filter(r => p.allowed.includes(String(r.ResCode)) && r.Number !== undefined && r.Number !== '').map(r => String(r.ResCode));
+      let u = units * load / 100; if (u <= 0) u = 1;
+      pools.push({ pool, allowed: [...new Set([...preferred, ...p.allowed])], units: u });
+    };
+    for (const mr of multRows[code] || []) for (const it of mults.get(String(mr.Code)) || []) { if (it.kind === 'R') addFixed(it.code, it.units, it.load); else if (it.kind === 'P') addPool(it.code, it.units, it.load); }
+    if (!(multRows[code] || []).length) for (const r of assignRows[code] || []) { if (r.Number === undefined || r.Number === '') continue; addFixed(String(r.ResCode), num(r.Number, 1), num(r.Load, 100)); }
+    demands.set(code, { fixed, pools });
+  }
+  return { resources, skills, demands, prior, alap };
+}
+
+// working segments [a, b) of an effective calendar from instant s for n units
+function segmentsOf(c, s, n) {
+  const out = [];
+  if (n <= 0) return out;
+  const U = c.unit;
+  let lo = 0, hi = c.starts.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (c.starts[m] <= s) lo = m + 1; else hi = m; }
+  let i = Math.max(lo - 1, 0), t = Math.max(s, c.starts[i]), rem = n;
+  while (rem > 0 && i < c.starts.length) {
+    if (t >= c.ends[i]) { i++; if (i < c.starts.length) t = c.starts[i]; continue; }
+    const use = Math.min(Math.floor((c.ends[i] - t) / U), rem);
+    if (use > 0) { out.push([t, t + use * U]); rem -= use; }
+    i++; if (i < c.starts.length) t = c.starts[i];
+  }
+  return out;
+}
+
+// first moment the demand does not fit inside the candidate's working segments: { next, blocker } = finish of the earliest-finishing
+// occupant active there. An occupant works on its own working segments (o.segs), or on its whole span ([s, f), the 'span' variant).
+function firstConflict(segs, occ, req, cap, spanOcc) {
+  const live = (o, l, r) => (spanOcc ? o.s < r && o.f > l : o.segs.some(([x, y]) => x < r && y > l));
+  for (const [a, b] of segs) {
+    const ov = occ.filter(o => o.s < b && o.f > a);
+    if (!ov.length) continue;
+    const pts = new Set([a, b]);
+    for (const o of ov) { if (spanOcc) { pts.add(Math.max(a, o.s)); pts.add(Math.min(b, o.f)); } else for (const [x, y] of o.segs) { if (x < b && y > a) { pts.add(Math.max(a, x)); pts.add(Math.min(b, y)); } } }
+    const P = [...pts].sort((x, y) => x - y);
+    for (let k = 0; k + 1 < P.length; k++) {
+      const l = P[k], r = P[k + 1]; if (l >= r) continue;
+      const act = ov.filter(o => live(o, l, r));
+      if (act.reduce((s, o) => s + o.u, 0) + req > cap + 1e-9) { let bl = act[0]; for (const o of act) if (o.f < bl.f) bl = o; return { next: bl.f, blocker: bl.code }; }
+    }
+  }
+  return null;
+}
+
+export const PRIORITY_FIELDS = ['start', 'alapStart', 'asapStart', 'alapFinish', 'asapFinish', 'exportedAlapStart', 'exportedAsapStart'];
+
+// opts: { field = 'start', direction = 'asc', resourceDependencies = true, dur = { taskIndex: units } (what-if, drag),
+//         occupancy = 'work' | 'span', priorityValues = [signed field values] (fixed priorities, e.g. kept from a base run),
+//         resourceLinks = [{ from, to }] (task indexes; replaces the resource dependencies of the file) }
+export function solveSpiderRsc(net, model, opts = {}) {
+  const o = { field: 'start', direction: 'asc', resourceDependencies: true, occupancy: 'work', ...opts };
+  if (!net.options || net.options.profile !== 'spider') return { ok: false, error: 'a Spider net (networkFromSpider) is required' };
+  const { tasks, links, cals } = net, n = tasks.length;
+  const durOf = (i) => Math.max(0, o.dur && i in o.dur ? o.dur[i] : tasks[i].dur);
+  const cpmOf = (ls) => solveTimeCpm(ls === links ? net : { ...net, _prep: undefined, links: ls }, o.dur ? { dur: o.dur } : {});
+  const logic = cpmOf(links);
+  if (!logic.ok) return { ok: false, error: logic.error };
+  const rlSrc = o.resourceLinks || net.resourceLinks;
+  const rl = o.resourceDependencies && rlSrc && rlSrc.length ? rlSrc.map(l => ({ from: l.from, to: l.to, type: 'FS', lag: 0, cal: net.options.projCal })) : [];
+  const aug = rl.length ? cpmOf([...links, ...rl]) : logic;
+  if (!aug.ok) return { ok: false, error: 'resource dependencies close a loop' };
+  const isHam = (i) => tasks[i].type === 'hammock';
+  const pred = Array.from({ length: n }, () => []), succ = Array.from({ length: n }, () => []);
+  for (const l of links) if (!isHam(l.from) && !isHam(l.to)) { pred[l.to].push(l); succ[l.from].push(l.to); }
+  const calOf = (i) => cals[tasks[i].cal];
+  const lagCal = (l) => (l.cal && cals[l.cal]) || cals[net.options.projCal] || calOf(l.from);
+  const shift = (v, lag, c) => (lag ? c.add(v, lag, false) : v);
+  const settle = (c, v) => { const w = c.idx(v), lo = c.finishAt(w), hi = c.startAt(w); return v <= lo || v >= hi ? v : hi; };
+
+  // priority field value
+  const dir = o.direction === 'desc' ? -1 : 1;
+  const own = tasks.map(t => model.prior.get(t.code) || 0);
+  const fieldOf = (i) => {
+    const t = tasks[i];
+    switch (o.field) {
+      case 'alapStart': return aug.LS[i];
+      case 'alapFinish': return aug.LF[i];
+      case 'asapStart': return aug.ES[i];
+      case 'asapFinish': return aug.EF[i];
+      case 'exportedAlapStart': return t.spider && t.spider.LS != null ? t.spider.LS : aug.LS[i];
+      case 'exportedAsapStart': return t.spider && t.spider.ES != null ? t.spider.ES : aug.ES[i];
+      default: return (model.alap.get(t.code) ? aug.LS : aug.ES)[i]; // 'start' = Start [ALAP]
+    }
+  };
+  const fv = o.priorityValues ? o.priorityValues.slice() : tasks.map((_, i) => dir * (fieldOf(i) ?? 0));
+  const keyOf = (i) => [fv[i], -own[i], durOf(i), logic.TF[i] ?? 0, i];
+  const cmp = (a, b) => { for (let k = 0; k < a.length; k++) { if (a[k] < b[k]) return -1; if (a[k] > b[k]) return 1; } return 0; };
+
+  const S = new Array(n).fill(null), F = new Array(n).fill(null);
+  const occ = new Map(), done = new Uint8Array(n), order = [], delay = new Array(n).fill(null);
+  const logicStart = new Array(n).fill(null);
+  let left = 0; for (let i = 0; i < n; i++) if (!isHam(i)) left++;
+  // nothing starts before the data date or its StartDir (early-start floor)
+  const floorOf = (i) => { let v = net.dataDate; for (const k of tasks[i].cstr || []) if (k.type === 'CS_MSOA' && k.t != null) v = Math.max(v, k.t); return v; };
+  const driver = new Array(n).fill(null); // the logic link that fixes the logic start (Spider's "Activity X; Type: ...; Lag" delay reason)
+  // logic start of an activity in working units of its calendar: the floor and every placed predecessor (FF / SF back off the duration)
+  const wLogic = (i) => {
+    const c = calOf(i), dd = durOf(i);
+    let w = c.idx(floorOf(i)), drv = null;
+    for (const l of pred[i]) {
+      const x = c.idx(shift(l.type === 'FS' || l.type === 'FF' ? F[l.from] : S[l.from], l.lag, lagCal(l)));
+      const v = l.type === 'FF' || l.type === 'SF' ? x - dd : x;
+      if (v > w || (v === w && drv == null)) { w = v; drv = l; }
+    }
+    driver[i] = drv;
+    return w;
+  };
+  while (left > 0) {
+    let pick = -1, pk = null;
+    for (let i = 0; i < n; i++) {
+      if (isHam(i) || done[i] || !pred[i].every(l => done[l.from])) continue;
+      const k = keyOf(i); if (pk == null || cmp(k, pk) < 0) { pick = i; pk = k; }
+    }
+    if (pick < 0) return { ok: false, error: 'RSC stalled' };
+    const i = pick, c = calOf(i), dd = durOf(i), t = tasks[i], dem = model.demands.get(t.code) || { fixed: [], pools: [] };
+    const w0 = wLogic(i);
+    let w = w0, start, finish, chosen = [], lastRes = null;
+    const blockers = [];
+    if (dd <= 0) {
+      let v = floorOf(i);
+      for (const l of pred[i]) v = Math.max(v, shift(l.type === 'FS' || l.type === 'FF' ? F[l.from] : S[l.from], l.lag, lagCal(l)));
+      start = finish = settle(c, v); logicStart[i] = start;
+    } else {
+      for (let guard = 0; guard < 100000; guard++) {
+        start = c.startAt(w); finish = c.finishAt(w + dd);
+        const segs = segmentsOf(c, start, dd);
+        let blk = null; chosen = []; const fails = [];
+        for (const a of dem.fixed) {
+          const r = model.resources.get(a.res);
+          const cf = firstConflict(segs, occ.get(a.res) || [], a.units, r.capacity, o.occupancy === 'span');
+          if (cf) { if (!blk) { blk = cf; lastRes = a.res; } fails.push({ resource: a.res, next: cf.next, blocker: cf.blocker }); continue; }
+          chosen.push(a);
+        }
+        if (!blk) for (const p of dem.pools) {
+          let pick2 = null, best = null;
+          for (const rc of p.allowed) {
+            const mine = chosen.filter(x => x.res === rc).map(x => ({ s: start, f: finish, u: x.units, code: t.code, segs }));
+            const cf = firstConflict(segs, [...(occ.get(rc) || []), ...mine], p.units, model.resources.get(rc).capacity, o.occupancy === 'span');
+            if (!cf) { pick2 = rc; break; }
+            if (!best || cf.next < best.next) best = cf;
+          }
+          if (!pick2) { blk = best; lastRes = p.pool; break; }
+          chosen.push({ res: pick2, units: p.units, pool: p.pool });
+        }
+        if (!blk) break;
+        blockers.push({ code: blk.blocker, resource: lastRes, conflicts: fails });
+        const nw = c.idx(blk.next);
+        w = nw > w ? nw : w + 1;
+      }
+      logicStart[i] = c.startAt(w0);
+      const segs = segmentsOf(c, start, dd);
+      for (const a of chosen) { if (!occ.has(a.res)) occ.set(a.res, []); occ.get(a.res).push({ s: start, f: finish, u: a.units, code: t.code, segs }); }
+    }
+    S[i] = start; F[i] = finish; done[i] = 1; left--; order.push(i);
+    if (blockers.length) {
+      // the reason is the binding (last) jump; when several resources block at once Spider names the scarcest one (smallest capacity, ties in
+      // demand order): road stb names bld (1) over grd (2), road rds names bl1 (1) over trc (9)
+      const last = blockers[blockers.length - 1];
+      let named = last.conflicts.length ? last.conflicts[0] : { resource: last.resource, blocker: last.code };
+      for (const cf of last.conflicts) if (model.resources.get(cf.resource).capacity < model.resources.get(named.resource).capacity) named = cf;
+      delay[i] = { kind: 'resource', resource: named.resource, resourceName: (model.resources.get(named.resource) || model.skills.get(named.resource) || {}).name || named.resource, blocker: named.blocker, blockers, from: logicStart[i], to: start, delayMs: start - logicStart[i], assignments: chosen };
+    } else if (dd > 0) delay[i] = { kind: 'logic', driver: driver[i] ? { pred: tasks[driver[i].from].code, type: driver[i].type, lag: driver[i].lag } : null, assignments: chosen };
+  }
+  // hammocks: from the levelled predecessors, never drive (ES = earliest start-side predecessor, EF = latest finish-side one)
+  for (let i = 0; i < n; i++) {
+    if (!isHam(i)) continue;
+    const c = calOf(i); let s = null, f = null;
+    for (const l of links) {
+      if (l.to !== i || S[l.from] == null || isHam(l.from)) continue;
+      const v = shift(l.type === 'FS' || l.type === 'FF' ? F[l.from] : S[l.from], l.lag, lagCal(l));
+      if (l.type === 'FS' || l.type === 'SS') s = s == null ? v : Math.min(s, v); else f = f == null ? v : Math.max(f, v);
+    }
+    S[i] = c.snapStart(s ?? net.dataDate);
+    F[i] = f != null ? c.snapFinish(Math.max(f, S[i])) : durOf(i) > 0 ? c.add(S[i], durOf(i), false) : S[i];
+  }
+  // generated finish-to-start resource dependencies: blocker -> delayed activity, unless a logic FS link already says so
+  const code2i = new Map(tasks.map((t, i) => [t.code, i])), fsPairs = new Set(links.filter(l => l.type === 'FS').map(l => l.from + '>' + l.to));
+  const gen = [], seen = new Set();
+  for (const i of order) {
+    const d = delay[i]; if (!d || d.kind !== 'resource') continue;
+    const b = code2i.get(d.blocker), key = b + '>' + i;
+    if (fsPairs.has(key) || seen.has(key)) continue;
+    seen.add(key); gen.push({ from: b, to: i, pred: d.blocker, succ: tasks[i].code, resource: d.resource, delayMs: d.delayMs });
+  }
+  let finish = -Infinity, start0 = Infinity;
+  for (let i = 0; i < n; i++) if (!isHam(i) && F[i] != null) { finish = Math.max(finish, F[i]); start0 = Math.min(start0, S[i]); }
+  return { ok: true, S, F, start: start0, finish, delay, links: gen, order, priority: { field: o.field, direction: o.direction, values: fv, own }, cpm: logic, augmented: aug, options: o };
+}
+
+// Spider JSON (text or object) -> net + resource model + levelling. opts.net = networkFromSpider options ({ unit: 1000 } for seconds).
+export function levelSpider(input, opts = {}) {
+  const { net: netOpts, ...rest } = opts;
+  const sp = parseSpiderJSON(input);
+  const net = networkFromSpider(sp, netOpts || {});
+  const model = readSpiderResourceModel(sp);
+  return { net, model, res: solveSpiderRsc(net, model, rest) };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// RSC drag: remove the activity (duration 0, links stay, it takes no resource), LEVEL AGAIN from scratch with the same options and
+// report how much the project finish moved, in working hours of the project calendar. Unlike the CPM drag it is not capped at the
+// duration (the re-levelled order changes) and it can be negative (a worse order after the removal).
+// Evidence (owner's *_RSC_advance_withCPD exports, f_DRAGH): the 99-activity sample 7 of 7, the 3-activity sample 2 of 2, the 17-activity
+// road 5 of 13, the 36-activity bridge 16 of 29. The others (bridge 9.1.1: Spider 46.67 h, here 156.67 h; negative values on non-critical
+// activities) come from a re-levelling path of Spider that none of the priority variants, with or without the file's resource
+// dependencies or a state carried from one removal to the next, reproduces: the export does not say what Spider re-levelled with.
+// opts = the options of solveSpiderRsc, plus { only: [task indexes] }. Returns { ok, base, hours[i] | null (hammock, milestone), units[i] }.
+export function rscDrag(net, model, opts = {}) {
+  const { only, ...o } = opts;
+  const base = solveSpiderRsc(net, model, o);
+  if (!base.ok) return { ok: false, error: base.error };
+  const pc = net.cals[net.options.projCal], U = 3600000 / net.unit;
+  const hours = new Array(net.tasks.length).fill(null), units = new Array(net.tasks.length).fill(null);
+  net.tasks.forEach((t, i) => {
+    if (t.type === 'hammock' || t.dur <= 0 || (only && !only.includes(i))) return;
+    const res = solveSpiderRsc(net, model, { ...o, dur: { ...(o.dur || {}), [i]: 0 } });
+    if (!res.ok) return;
+    units[i] = pc.idx(base.finish) - pc.idx(res.finish); hours[i] = units[i] / U;
+  });
+  return { ok: true, base, hours, units };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// "Optimization (dispatch variants)": SchedMate's own, deterministic stand-in for Spider's Optimization / Optimization Plus. It levels
+// with every priority-field variant (field x ascending / descending, the same kernel) and keeps the shortest project; a tie keeps the
+// first variant in this fixed order. NOT Spider's algorithm: Spider's search scheme is in no export.
+// What the exports say (HANDOFF.md): on identical data Advance and Optimization Plus agree on 5 of 6 projects; the one that differs
+// (the road, 332.92 h -> 317.14 h, -4.7 %) is exactly the schedule of the variant 'alapStart' ascending, so the variants reproduce it.
+// The bridge pair (2135 h -> 1823 h, -14.6 %) is not comparable: the Optimization Plus export has another Prep capacity (8, not 4)
+// and a Prior; on that data the plain kernel already reproduces it 36 of 36.
+export const DISPATCH_VARIANTS = ['start', 'alapStart', 'asapStart', 'alapFinish', 'asapFinish'].flatMap(field => ['asc', 'desc'].map(direction => ({ field, direction })));
+export function bestOfDispatchVariants(net, model, opts = {}) {
+  const variants = [];
+  let best = null;
+  const pc = net.cals[net.options.projCal];
+  for (const v of DISPATCH_VARIANTS) {
+    const res = solveSpiderRsc(net, model, { ...opts, field: v.field, direction: v.direction });
+    if (!res.ok) continue;
+    const row = { ...v, name: v.field + (v.direction === 'desc' ? '-' : ''), finish: res.finish, workingUnits: pc.idx(res.finish) - pc.idx(res.start) };
+    variants.push(row);
+    if (!best || row.workingUnits < best.workingUnits) best = { ...row, res };
+  }
+  return { ok: !!best, best, variants };
+}
