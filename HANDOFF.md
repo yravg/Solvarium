@@ -473,26 +473,133 @@ day-grid engine (`engine.js` `solveCPM`, `airl`, the optimizers) is untouched.
   two virtual ones. "Before" had no FF and counted the virtual activities in f; the hammock was
   skipped in e.) The `_withCPD` exports of a, b, d, e score 100 % as well. A Spider file that is not
   a CPM baseline (a levelled "Bridge 5" export) scores low, as the notes say.
-- Remaining gaps, from the roadmap: step 3, the hours + days float set for the screens
-  (`ReservD` = hours / MeanWorkDay of the effective calendar, finish float, per-link free float
-  for the Gantt layers) is computed in the solver (`TF`, `FF`, hours via `unit`) but no screen
-  reads it from a Spider source yet; step 4, extend `test:spider` itself into the golden gate (the
+- Remaining gaps, from the roadmap: step 3 (the hours + days float set, finish float, per-link
+  free float, super / flex, calendar days, project duration, the Spider source on the project and
+  `spiderAnalysis(project)`) is DONE, see 'Spider float set' below; no screen reads it yet; step 4, extend `test:spider` itself into the golden gate (the
   new suite already scores ES / EF / LS / LF / TF / FF / critical per export, this is the same
   gate in a second place); step 5, drag in hours on the minute CPM (removal drag, cap at the
   duration) and RSC removal-with-releveling; step 6, the RSC kernel on minutes (event candidates,
   finish at shift end, start rolls, `Prior`), AIRL stays for Optimization / Optimization Plus.
-  Also open: wiring the raw Spider JSON into the app (`this._custom.spider` -> `ctx.source.spider`,
-  stored version, so Validation / Gantt layers use `analysisDates` for Spider files), seconds
+  Also open: wiring the Spider source into the views (the source is now kept on the project,
+  `project.spiderSource`, and cloned by versions; `analysisDates` and the Validation / Gantt layers
+  still have to call `spiderAnalysis(project)` for it), seconds
   resolution is available (`unit: 1000`) but the volume lags are rounded to the unit, resource
   calendars are not used by levelling (roadmap 22), multi-resources / skill pools do not feed the
-  effective calendar, `Switch` / `Trigger` are left out, the Spider "super reserve" / flex and
-  `f_ReservNumDays` are not computed.
-- [H] items to confirm against more exports: resource without Calen restricts nothing; hammock
-  with several predecessors on a side (min / max) and its free float in the plain calendar; FinDir
-  evidence is one Spider export (and a synthetic test), the Sunday roll-back is verified there;
-  exceptions repeat forward from their first date only (as the reference engine does); the
-  project duration Spider prints for the 99-activity sample (1816 h) is not elapsed working time
-  on the project calendar (1910 h) and is not reproduced.
+  effective calendar, `Switch` / `Trigger` are left out.
+- [H] items still to confirm against more exports: resource without Calen restricts nothing; hammock
+  with several predecessors on a side (min / max); exceptions repeat forward from their first date
+  only (as the reference engine does). Settled by 'Spider float set' below: the hammock free float
+  (plain calendar, capped by TF and FinDir), the Sunday FinDir roll-back, the 1816 h project duration
+  (union of working time, not elapsed time).
+
+## Spider float set (roadmap step 3, 2 Oct 2026)
+
+Engine / data layer only: no view changed, the day-grid engine (`engine.js`, AIRL, the optimizers) is untouched
+(`test:engine` j30 = 43, j12051_2 = 227 d, `test:arcl`, `test:spider` unchanged). Owner decision: the maths is Spider's / P6's,
+every [H] of the notes is settled by the exports or reported below with the data that would settle it.
+
+What was added
+
+- `analysis/parity/spiderFloats.js` (new, pure): `spiderFloatSet(net, base)` gives one row per activity from the early / late dates
+  and the network (so it also runs on the levelled dates of a resource-constrained export), `spiderExportFields(row)` the same
+  numbers under Spider's field names, `spiderSummary(net, base, idxs)` the duration / days / dates / reserve of a set of activities,
+  `wbsSummaries(net, base, source)` the same for every WBS node. `solveTimeCpm` (profile `spider`) returns them as `res.floats[i]`
+  and `res.project`; `solveTimeCpm(net, { floats: false })` skips them (a drag loop that only needs dates and the finish).
+  The header of the file holds every definition; the table below says what each rests on.
+- `network.js` `networkFromSpider`: each task also carries `plainCal` (its own calendar without its resources'); the old
+  `ffCal` hammock hack is gone (the hammock is no longer a special case).
+- Plumbing: `spiderToProject` keeps a reduced Spider source on the project, `project.spiderSource` (`reduceSpiderSource` in
+  `io/spider.js`: activities / links / WBS columns on a whitelist, the whole calendar group, resource calendars, assignments, plus what Spider
+  exported per activity; 4-113 KB for the samples against 0.7-5.6 MB of the files; monteCarlo, layouts, costs are dropped; above 600 K characters the
+  columns exported for display go too (`kept: 'logic'`), above 1.2 M nothing is kept and the import says so in `meta.warnings`) and
+  `project.spiderFp`, a fingerprint of the day-grid project. Being fields of the project they travel through `serializeProject`, so
+  `saveVersion` (from the stored version and from a working state) and `duplicateProject` clone them; `state/scenarios.js`
+  `saveScenarios` drops `spiderSource` like it drops the calendars (a scenario is an edited copy). `spiderAnalysis(project, { unit })`
+  (`analysis/parity/api.js`) returns `null` without a source, else `{ ok, rows, byCode, project, wbs, stale, net, res, ... }`; seconds by
+  default, cached per project object; `stale` = the day-grid project was edited after the import. `analysisDates` still reads
+  `ctx.source.spider` only: wiring the views is the next agent's job (`spiderAnalysis(this.project)` is the call).
+
+Definitions (w = working time; eff = effective calendar = activity AND resource calendars; plain = the activity's own calendar)
+
+| Quantity | Rule | Evidence |
+|---|---|---|
+| total float, `Reserv` | `w_eff(LS) - w_eff(ES)` signed, exported clipped at 0; days = h / MeanWorkDay(eff) (7 for CAL AND 8-16) | 160 CPM rows + 241 levelled rows, 100 % at 0.05 h |
+| finish float, `ReservFin*` | `w_eff(LF) - w_eff(EF)` signed, same days rule; `f_ReservNeg*` are the signed twins (not written for a hammock) | 160 / 160 |
+| free float, `f_FreeReserv*` | min over successor links of `w_plain(actual) - w_plain(required)` (FS: ES(s) vs EF + lag; SS: ES(s) vs ES + lag; FF: EF(s) vs EF + lag; SF: EF(s) vs ES + lag), no successor: project finish - EF; capped by the total float and by the activity's FinDir; days = h / MeanWorkDay(plain) | 160 CPM rows, 241 levelled rows. The plain calendar fixes 5 levelled rows (86 h effective vs 98 h exported); the cap by TF fixes 3 levelled rows (435 vs 250 h plain) and the CPM row of a resource-calendar activity (343 h, plain would be 393 h) |
+| flex finish, `f_FlexFin*` (plain) | min over FS / FF successor links of (ES(s) \| EF(s)) - (EF + lag); SS / SF ignored; no such link: project finish - EF | 160 + 241 rows |
+| flex start, `f_FlexStart*` (plain) | ES - max over FS / SS predecessor links of (EF(p) \| ES(p)) + lag; FF / SF ignored; no predecessor at all: 0; only FF / SF predecessors: ES - data date | 160 + 241 rows (the data-date branch = the 9 rows of sample b's Opt+ export) |
+| super reserve, `ReservSuper*` (plain) | `w_plain(SuperLF) - w_plain(EF)`, SuperLF = backward pass that ignores SS / SF links: FS successor LS(s) - lag, FF successor SuperLF(s) - lag (accumulates), none: project finish, capped by FinDir | 160 + 241 rows |
+| `f_ReservSuperNeg*` | the same with LF(s) (the successor's normal late finish) for FF links: no accumulation | 160 + 241 rows |
+| zero-duration activity | super / flex = 0, free float kept | 18 milestone rows of the CPM exports |
+| hammock | no successor: super = flex fin = flex start = free = finish - EF in the plain calendar (free capped by TF and FinDir) | the hammock of the 99-activity project in 5 exports (CPM, RSC, with CPD) and of its 54-activity earlier version |
+| critical | `TF <= 0.01 h`; type `P` on every critical row of every export that has the column | 100 % (203 critical rows over all exports that carry the column) |
+| `NumDays` | days with working time in [ES, EF) (effective calendar), absent for a milestone | 153 / 153 (6 CPM exports) |
+| `f_ReservNumDays`, `f_ReservFinNumDays` | days with working time in [ES, LS) and [EF, LF), the end exclusive (a LS at the first instant of a shift does not count that day) | 121 / 121 and 120 / 120 |
+| project / WBS `DurPlan`, `NumDays`, `DurPlanD`, `Reserv` | the working time during which at least one member is being worked on, each activity in its effective calendar, every moment once (a moment counts if ANY member works then); NumDays adds the day of a zero-duration member; DurPlanD = h / MeanWorkDay(project calendar); Reserv in the project calendar between the earliest ES and the earliest LS | 68 / 68 nodes of the 6 CPM exports (incl. the 99-activity project: 1816 h, not the 1910 h elapsed), and every node of the levelled exports on their own dates (e.g. 1823 h) |
+
+Settled [H]s of the notes (how)
+
+- FlexFin == ReservSuperH wherever both exist: refuted as a general rule. It holds on FS-only networks; on SS + FF networks (sample a: an activity with FlexFin 40.94 h,
+  Super 42.77 h) and with resource calendars (Super 393 h, FlexFin 393 h but Free 343 h) it does not. Definitions above.
+- Super / flex definition: derived from the CPM exports (a, b, c, d, e: 160 rows) and confirmed on schedules the CPM does not produce: the
+  resource-constrained exports on their own levelled dates with the resource dependencies as FS logic (sample a advance and Opt+ with dependencies, sample b
+  advance (two exports) and Opt+ fix, the 99-activity RSC: 241 rows, 6 quantities, 100 %). Resource dependencies count as logic for TF, free, flex and super.
+- Hammock free float: not a special rule. Free float is counted in the activity's plain calendar and capped by its total float. The 91 h of the 99-activity
+  hammock are plain (80 h effective); the cap explains the 343 h of a resource-calendar activity (plain 393 h) and 3 levelled rows (435 vs 250 h), the plain calendar
+  5 levelled rows (86 vs 98 h effective). A FinDir caps it too (the 54-activity export: hammock with FinDir Sunday 25 Dec, free float 0, not 64 h).
+- `f_ReservNumDays`: days with working time in [ES, LS), end exclusive (121 / 121; `ceil(ReservD)` was a coincidence of the notes).
+- `obsCont.DurPlan` 1816 h vs 1910 h elapsed: Spider measures a project / WBS node as the working time during which something is in progress
+  (no idle waits, lags or StartDir gaps; overlaps counted once; each activity in its effective calendar). 68 / 68 nodes. `DurPlanD` = DurPlan / 8 everywhere
+  (also for 7 h activities: days of the PLAIN mean day, only total / finish float use the effective one).
+- Criticality P / M: P is settled (every critical row of every CPD export). M never occurs.
+- FinDir: rolls back to the last working instant (Sunday 25 Dec 08:00 -> Fri 23 Dec 17:00, verified on the free float of the 54-activity export), is a soft ceiling
+  (early dates unchanged) that creates negative float, caps the super reserve and the free float. The day grid reads it as FNLT on the exclusive finish day (step 2, unchanged).
+
+Match against what Spider exported, tolerance 0.05 h (0.5 h gives the same), activities where the quantity agrees; before = edc1c3e, after = this work:
+
+| sample | N | TF | finish float | free float | super | super (neg) | flex fin | flex start | critical | project DurPlan |
+|---|---|---|---|---|---|---|---|---|---|---|
+| a road (SS / FF, volume lags) | 17 | 17 -> 17 | n/a -> 17 | 17 -> 17 | n/a -> 17 | n/a -> 17 | n/a -> 17 | n/a -> 17 | 17 -> 17 | 283.483 h -> 283.484 h (Spider 283.485) |
+| b bridge | 36 | 36 -> 36 | n/a -> 36 | 36 -> 36 | n/a -> 36 | n/a -> 36 | n/a -> 36 | n/a -> 36 | 36 -> 36 | 1491.667 -> 1491.667 |
+| c five activities (SS / FF) | 5 | 5 -> 5 | n/a -> 5 | 5 -> 5 | n/a -> 5 | n/a -> 5 | n/a -> 5 | n/a -> 5 | 5 -> 5 | 80 -> 80 |
+| d three activities | 3 | 3 -> 3 | n/a -> 3 | 3 -> 3 | n/a -> 3 | n/a -> 3 | n/a -> 3 | n/a -> 3 | 3 -> 3 | 100 -> 100 |
+| e 99 activities | 99 | 99 -> 99 | n/a -> 99 | 99 -> 99 | n/a -> 99 | n/a -> 99 | n/a -> 99 | n/a -> 99 | 99 -> 99 | 1910 -> 1816 (Spider 1816) |
+
+(Before: the solver had TF, FF and the critical flag in units; no finish float, super, flex, hours-and-days set, calendar days or project duration; the free float
+of the hammock was an [H]. Days: ReservD, ReservFinD, ReservSuperD, SuperNegD, FreeD, FlexFinD, FlexStartD and the three day counts are 100 % as well, 98 / 98 for the
+hammock's four D fields that Spider does not write. 54 / 54 on the 54-activity FinDir export, 241 / 241 on the levelled ones.)
+
+Still open, with the data that would settle each (nothing here is hand-waved: the code takes the stated branch and a test pins it)
+
+1. Negative float. No export holds a negative value, and the only FinDir (a hammock, 54-activity export) binds the free float only. We write signed `Reserv*` /
+   `Neg*` / `SuperNeg`, clip `Reserv` and `ReservSuper` at 0, cap LF, SuperLF and free float at FinDir. Pinned by the synthetic test and by the reference engine's
+   own unit test (FinDir on a 16 h activity -> TF -8 h). To settle: a Spider export (negative float option) where a non-hammock activity has a FinDir before its early finish.
+   FinDir time of day: the one FinDir sits on a non-working Sunday, so 'the instant' (minute CPM, Fri 17:00) and 'the whole day' (the day-grid import: FNLT on the
+   exclusive finish day, available when the FinDir is at or after 08:00 + the calendar's hours) cannot be told apart; the data needed is a FinDir at a mid-shift time
+   on a working day with the activity's AlapFin.
+2. `f_CritType` = `M`: never exported. We write `P` for every critical activity. To settle: an export with an activity critical for a directive / milestone.
+3. Start-Finish links: none in 38 exports. SF is a start-type link on the predecessor and a finish-type one on the successor, so it is ignored by flex / super (by
+   symmetry); free float uses the successor's early finish (reference engine test). To settle: an export with an SF link and its float columns.
+4. An activity whose only successors are SS links (no FS / FF): flex finish / super = distance to the project finish, by symmetry with the observed FF-only-predecessor
+   rule of flex start. To settle: such an activity in an export with the super / flex columns.
+5. A hammock with two predecessors on one side (min / max rule) and with a non-critical FF predecessor: only SS + FF with a critical FF predecessor, and SS alone, exist.
+6. MeanWorkDay of an effective calendar whose working days differ in hours: only a uniform 7 h / day intersection exists (7.0 exactly). We use the mean over the first
+   year of working days. To settle: an effective calendar with a half day (ReservD vs Reserv).
+7. Float on links between activities of different base calendars: counted in the activity's own plain calendar; no export has such a link with slack. To settle:
+   a link 5-day -> 6-day (or 24 h) with positive free float.
+8. Spider writes no `D` for a hammock's super / flex fields and no signed start / finish twins for it (the gate skips those fields, 1 row each); we compute them.
+9. RSC exports without their own resource dependency links (the RSC exports of samples a, c and d that come without their dependency file) cannot be evaluated: the links Spider
+   generated are not in the file. Their dates and the project / WBS durations still match (summary rows 100 %).
+10. `f_CritIndex` is a Monte Carlo result (`analysis/risk`), not part of the deterministic set; `f_DRAGH` is the drag agent's.
+11. Fallback only: WBS membership by Level order when a file has no BSC column (synthetic test); every sample has BSC (the rows are not in tree order, BSC is).
+
+For the next agents
+
+- Drag: call `solveTimeCpm(net, { dur, floats: false })` in the removal loop; `res.finish` is the project finish. The union-duration rule does not change the
+  elapsed finish drag uses.
+- Resource kernel: `spiderFloatSet(net, { ES, EF, LS, LF, finish })` evaluates every float on any schedule (CPM or levelled); resource dependencies are ordinary FS links
+  in `net.links` for it (see `scripts/spider-float-gate.mjs`, mode `levelled`, 241 rows).
+- UI: `spiderAnalysis(project)`; the rows carry hours (`*H`), days (`*D`), raw units, `fields` (Spider names), `exported` (what the file said); check `stale`.
 
 ## Verification status (all green at handoff)
 
