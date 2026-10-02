@@ -140,14 +140,14 @@ t('hammock: non-driving; early dates from its SS / FF predecessors, late dates f
   eq(H.TF, 24, 'H float 24 h'); ok(!H.crit, 'H is not critical');
   eq(iso(res.finish), '2024-01-05 17:00', 'the project finish ignores the hammock');
 });
-t('hammock: on the effective calendar of its resources, float 7 h/day; free float in the plain calendar [H: one export]', () => {
+t('hammock: on the effective calendar of its resources, float 7 h/day; free float counted in the plain calendar and capped by the total float (settled: test-spider-floats.mjs)', () => {
   const spj = build({
     acts: [act('A', 8), act('B', 8), act('LONG', 40), act('H2', 100, { DPH: 'Hammock' })],
     links: [link('A', 'B'), link('A', 'H2', 'SS'), link('B', 'H2', 'FF')], over: { assigns: [{ OperCode: 'H2', ResCode: 'R1' }] },
   });
   const { get } = run(spj);
   eq(get('H2').EF, '2024-01-02 16:00', 'H2 finish snaps to the end of the 7 h shift, Tue 16:00');
-  eq(get('H2').TF, 21, 'H2 total float 21 h = 3 effective days of 7 h'); eq(get('H2').FF, 25, 'H2 free float 25 h counted in the plain 8 h calendar (Tue 16:00 -> Fri 17:00)');
+  eq(get('H2').TF, 21, 'H2 total float 21 h = 3 effective days of 7 h'); eq(get('H2').FF, 21, 'H2 free float: the plain 8 h calendar gives 25 h (Tue 16:00 -> Fri 17:00), capped by the total float 21 h (the real exports have 91 h < 343 h: plain, not capped)');
   eq(get('A').TF, 24, 'A float unchanged by the hammock');
 });
 

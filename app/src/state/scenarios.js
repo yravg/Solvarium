@@ -20,10 +20,12 @@ export const scenarioActions = {
   // ---------- scenarios (PlanLab-style named forks) ----------
   // Stored per project + version. Calendars hold typed arrays, so they are
   // dropped and rebuilt on restore with the same wd5/all7 recipe accept uses.
+  // The retained Spider source (project.spiderSource, io/spider.js) is dropped too: it can be large, and a scenario is an edited copy
+  // that the Spider file no longer describes; the version it was forked from keeps the source.
   scenarioKey() { const t = this.agentProjectTag(); return 'airl.scenarios.v1:' + t.project + '|' + t.version + '|' + this.project.name; },
   saveScenarios() {
     lsWrite(this.scenarioKey(), (this.scenarios || []).slice(-10).map(s => ({
-      ...s, day0: s.day0 ?? s.project.calendars[s.project.defaultCal].day0, project: { ...s.project, calendars: undefined },
+      ...s, day0: s.day0 ?? s.project.calendars[s.project.defaultCal].day0, project: { ...s.project, calendars: undefined, spiderSource: undefined },
     })));
   },
   loadScenarios() { return lsRead(this.scenarioKey(), []); },

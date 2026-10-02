@@ -40,6 +40,8 @@
 //
 // Levelling is likewise not modelled: parity.js rejects a file whose remaining early starts differ from its early starts (levelled in P6).
 
+import { spiderFloatSet, spiderSummary } from './spiderFloats.js';
+
 const DAY = 86400000;
 
 function bisectRight(a, x) { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] <= x) lo = m + 1; else hi = m; } return lo; }
@@ -398,13 +400,16 @@ export function solveTimeCpm(net, over = {}) {
 //           anchor = EF of the predecessor (FS, FF) or ES (SS, SF); the lag is counted in the LINK calendar (l.cal), finish semantics.
 // backward  w_LF = min( W(project finish) if no successor, W(FinDir), W(shifted successor anchor) [+ d for SS / SF] )
 //           anchor = LS of the successor (FS, SS) or LF (FF, SF); LF = finishAt(w_LF), LS = startAt(w_LF - d)
-// float     TF = w_LS - w_ES (signed, effective-calendar units; negative when a FinDir ceiling cannot be met), critical = TF <= tolerance,
-//           FF = min over links of W(actual) - W(required) with the SUCCESSOR early finish for FF and SF links, no successor: finish - EF
+// float     TF = w_LS - w_ES (signed, effective-calendar units; negative when a FinDir ceiling cannot be met), critical = TF <= tolerance (0.01 h),
+//           FF = min over links of W(actual) - W(required) with the SUCCESSOR early finish for FF and SF links, no successor: finish - EF.
+//           The whole float set (finish / free per link type / flex / super reserves, hours and days, calendar days) and the project duration
+//           are returned as res.floats / res.project by analysis/parity/spiderFloats.js; its header holds every definition.
 // milestone zero duration: ES = EF = the constraining instant; only an instant strictly inside non-working time rolls
 //           (forward on the forward pass, backward on the backward pass)
 // hammock   never drives: ES = earliest start-side predecessor date (FS, SS), EF = latest finish-side one (FF, SF); late dates from the
-//           predecessors' late dates the same way; TF = W(LS) - W(ES) in its effective calendar. [H] several predecessors on one side: min / max;
-//           [H] its free float is counted in the plain calendar of the activity (task.ffCal).
+//           predecessors' late dates the same way; TF = W(LS) - W(ES) in its effective calendar; its free float (= super = flex) is the distance to
+//           the project finish in the PLAIN calendar of the activity (task.plainCal; 91 h, not 80 h, in all the exports that hold a hammock).
+//           [open] several predecessors on one side take min / max: no export has a hammock with two predecessors on the same side.
 // Reference: the Spider CPM engine of the owner's Scheduling Agents project (cpm_spider.py run_cpm_engine); HANDOFF.md, 'Spider minute CPM'.
 function solveSpiderCpm(net, over, P) {
   const { tasks, cals } = net, o = net.options, n = tasks.length, dd = net.dataDate;
@@ -456,20 +461,6 @@ function solveSpiderCpm(net, over, P) {
     wLS[i] = wLF - d; LF[i] = c.finishAt(wLF); LS[i] = c.startAt(wLS[i]);
   }
 
-  // ---- float
-  for (let i = 0; i < n; i++) {
-    if (isHam(i) || ES[i] == null) continue;
-    const c = calOf(i);
-    TF[i] = wLS[i] - wES[i];
-    let ff = null;
-    for (const l of P.succ[i]) {
-      const req = shift(l.type === 'FS' || l.type === 'FF' ? EF[i] : ES[i], l.lag, lagCal(l));
-      const v = c.idx(l.type === 'FS' || l.type === 'SS' ? ES[l.to] : EF[l.to]) - c.idx(req);
-      ff = ff == null ? v : Math.min(ff, v);
-    }
-    FF[i] = Math.max(0, ff == null ? c.idx(finish) - c.idx(EF[i]) : ff);
-  }
-
   // ---- hammocks: dates from the predecessors, never drive
   for (let i = 0; i < n; i++) {
     if (!isHam(i)) continue;
@@ -488,11 +479,19 @@ function solveSpiderCpm(net, over, P) {
     LF[i] = lf != null ? c.snapFinish(Math.max(lf, LS[i])) : EF[i];
     wES[i] = c.idx(ES[i]); wLS[i] = c.idx(LS[i]);
     TF[i] = wLS[i] - wES[i];
-    const cf = cals[tasks[i].ffCal] || c; // [H] hammock free float in the plain calendar of the activity (one export), see networkFromSpider
-    FF[i] = Math.max(0, cf.idx(finish) - cf.idx(EF[i]));
+  }
+
+  // ---- the float set (analysis/parity/spiderFloats.js): total / finish / free / flex / super reserves in hours and days, calendar days, criticality
+  // over.floats === false skips it (callers that only need the dates and the finish, like a drag loop re-solving per activity)
+  const base = { ES, EF, LS, LF, finish, dur: over.dur };
+  const set = over.floats === false ? { rows: null } : spiderFloatSet(net, base);
+  for (let i = 0; i < n; i++) {
+    if (ES[i] == null) continue;
+    if (!isHam(i)) TF[i] = wLS[i] - wES[i];
+    if (set.rows) FF[i] = set.rows[i].free;
   }
 
   const critical = new Uint8Array(n), lim = o.criticalUnits || 0;
   for (let i = 0; i < n; i++) if (TF[i] != null && TF[i] <= lim) critical[i] = 1;
-  return { ok: true, profile: 'spider', ES, EF, LS, LF, TF, FF, critical, startDriven: new Uint8Array(n), drv: Array.from({ length: n }, () => []), order: P.order, finish, lateFrom: finish };
+  return { ok: true, profile: 'spider', ES, EF, LS, LF, TF, FF, critical, floats: set.rows, project: set.rows ? spiderSummary(net, base) : null, startDriven: new Uint8Array(n), drv: Array.from({ length: n }, () => []), order: P.order, finish, lateFrom: finish };
 }

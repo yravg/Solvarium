@@ -39,6 +39,11 @@ From `app/`:
   working time with an activity executing, finish float, cost roll-up (`spiderProject.js`). Synthetic
   hand-computed networks run in CI; against the owner's exports (`AIRL_SPIDER_DIR`, keys `spider-client-a..f`
   and `-cpd` twins) it prints a match table and FAILS below 100 % on a CPM export. Must stay green.
+- `npm run test:spider-floats` — the complete Spider float set (total / finish / free / super / flex in hours and days, negative
+  families, criticality, calendar days, project / WBS duration as the union of working time), the Spider source kept on the project
+  (`project.spiderSource`, cloned by versions, dropped by the scenario store) and `spiderAnalysis(project)`. Synthetic hand-computed cases
+  plus the optional gate on the owner's real exports (`AIRL_SPIDER_DIR`, keys `SPIDER_FLOAT_KEYS` in `scripts/fixtures.mjs`: CPM exports
+  and resource-constrained exports on their own levelled dates); skips without them. Must stay green.
 - Every other suite must stay green too: `test:timeline`, `test:xer`,
   `test:spider`, `test:xlsx`, `test:progress`, `test:projects`, `test:arcl`,
   `test:shell` (predecessor parser, P6 dates, KPI next step).
@@ -204,6 +209,13 @@ From `app/`:
   CS_MEOB) and `solveTimeCpm` runs the Spider semantics when `net.options.profile === 'spider'`
   (`solveSpiderCpm` in `timeCpm.js`). The day-grid engine is untouched; the day-grid import now
   carries StartDir / FinDir as SNET / FNLT constraints instead of a synthetic anchor. See HANDOFF.md.
+- Spider float set: `analysis/parity/spiderFloats.js` (pure; header = every definition and its evidence) turns early / late dates + the network
+  into one row per activity: `spiderFloatSet(net, base)`, `spiderExportFields(row)` (Spider's field names), `spiderSummary` / `wbsSummaries`
+  (project and WBS duration = union of working time). `solveTimeCpm` (profile `spider`) returns them as `res.floats` / `res.project`
+  (`{ floats: false }` skips them). Total / finish float and their days use the EFFECTIVE calendar (activity AND resources), free float / flex /
+  super and their days the activity's own (plain) one. `io/spider.js` keeps a reduced source on the project (`reduceSpiderSource`,
+  `project.spiderSource` + `spiderFp`, size-guarded) and `analysis/parity/api.js` `spiderAnalysis(project, { unit })` is the one call for
+  the views (null without a source, `stale` after a day-grid edit). See HANDOFF.md 'Spider float set' for what is settled and what is open.
 - Monte Carlo (`src/analysis/risk/`): `cpmKernel.js` is the typed-array CPM each
   iteration solves on (equal to `solveCPM`; falls back for LOE, ALAP, fractional
   durations and levelled runs); `mcPool.js` spreads 250-iteration seeded blocks over

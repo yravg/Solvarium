@@ -23,3 +23,13 @@ const spiderNames = process.env.AIRL_SPIDER_MAP && existsSync(process.env.AIRL_S
 export const SPIDER_DIR = (process.env.AIRL_SPIDER_DIR || '').replace(/\\/g, '/').replace(/\/?$/, '/');
 export const SPIDER_KEYS = ['spider-client-a', 'spider-client-b', 'spider-client-c', 'spider-client-d', 'spider-client-e', 'spider-client-f'];
 export const spiderFixture = (key) => (process.env.AIRL_SPIDER_DIR ? SPIDER_DIR + (spiderNames[key] || 'unmapped/' + key) : '/nonexistent/spider/' + key);
+
+// Spider float-set gate (test-spider-floats.mjs): the exports that carry the float / super / flex columns.
+//   CPM exports ('-cpd' = with the drag / super / flex options): the CPM of the file is scored against them;
+//   levelled exports ('-rsc', '-dep', '-opt'): resource-constrained files whose own levelled dates and resource dependencies (in the file) are the base
+//   of an independent check of the same rules; '-findir' = the export with a FinDir and a hammock.
+// Keys map to file names in AIRL_SPIDER_MAP / fixtures.local.json; unmapped or missing = SKIP.
+export const SPIDER_CPM_FLOAT_KEYS = ['spider-client-a-cpd', 'spider-client-b-cpd', 'spider-client-c', 'spider-client-d-cpd', 'spider-client-e-cpd', 'spider-client-e-findir'];
+export const SPIDER_LEVELLED_KEYS = ['spider-client-a-dep', 'spider-client-a-opt-dep', 'spider-client-b-rsc', 'spider-client-b-rsc-plain', 'spider-client-b-opt', 'spider-client-e-rsc'];
+export const SPIDER_FLOAT_KEYS = [...SPIDER_CPM_FLOAT_KEYS, ...SPIDER_LEVELLED_KEYS];
+export const spiderFloatFixture = (key) => spiderFixture(key);

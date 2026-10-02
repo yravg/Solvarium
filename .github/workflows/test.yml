@@ -41,6 +41,8 @@ jobs:
       # Spider Project CPM on the minute CPM: synthetic Spider JSON, hand-computed moments (real exports are optional and skip here)
       - run: npm run test:spider-minute-cpm
       - run: npm run test:spider-golden
+      # the complete Spider float set (total / finish / free / super / flex, hours and days, negative families, calendar days, project duration) and the Spider source kept on the project
+      - run: npm run test:spider-floats
       # P6 parity and the XML importers (no browser; fixture scans skip without AIRL_P6_DIR files)
       - run: npm run test:parity
       - run: npm run test:xml

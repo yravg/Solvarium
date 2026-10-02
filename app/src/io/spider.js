@@ -234,6 +234,61 @@ function readWbs(sp, warnings) {
   return { structCode, tree: nodes, actWbs };
 }
 
+// ----------------------------------------------------------------- the Spider source kept on the project
+// The minute CPM and the Spider float set (analysis/parity/network.js networkFromSpider, spiderFloats.js) need only a few of the ~150 tables of
+// a ProjTabJSONExport: activities / links / WBS (a whitelist of columns), the whole calendar group, the resource calendars and the assignments.
+// Dropping the Monte Carlo rows, layouts, costs and the rest keeps the source small enough to travel with every version of the project
+// (project.spiderSource; the scenario store drops it again, like the calendars). What Spider exported for each activity (dates, float,
+// super / flex, calendar days) is kept so the analysis can show its own figure next to Spider's. networkFromSpider(reduced) === networkFromSpider(full).
+const KEEP_COLS = {
+  project: ['Code', 'Name', 'Version', 'CurTime'],
+  obsCont: ['Code', 'Name', 'Calen', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'DurPlan', 'DurPlanD', 'NumDays', 'Reserv', 'ReservD'],
+  activities: ['Code', 'Name', 'Calen', 'DPH', 'Type', 'DurPlan', 'DurPlanD', 'VolPlan', 'StartDir', 'FinDir', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'FinSuperAlap',
+    'Reserv', 'ReservD', 'f_ReservNumDays', 'ReservFinH', 'ReservFinD', 'f_ReservFinNumDays', 'ReservSuperH', 'ReservSuperD', 'f_ReservSuperNegH', 'f_ReservSuperNegD', 'f_ReservNegFinH', 'f_ReservNegStartH',
+    'f_FreeReservH', 'f_FreeReservD', 'f_FlexFinH', 'f_FlexFinD', 'f_FlexStartH', 'f_FlexStartD', 'f_Critical', 'f_CritType', 'NumDays'],
+  links: ['PredCode', 'SuccCode', 'TypeSF', 'LagType', 'Lag', 'LagUnit', 'Calen', 'f_UseInSched', 'f_ResourLink'],
+  resources: ['Code', 'Calen'],
+  assigns: ['OperCode', 'ResCode'],
+  wbs: ['Code'],
+  wbsCont: ['StructCode', 'Code', 'Name', 'Level', 'BSC', 'Start', 'Fin', 'DurPlan', 'DurPlanD', 'NumDays', 'Reserv'],
+  wbsObjects: ['StructCode', 'ObjCode', 'ParentCode'],
+};
+const KEEP_WHOLE = ['weeks', 'days', 'calendars', 'excepts', 'calendarsExcepts']; // small tables, every column
+// A very large project must not make every saved version overflow the browser's storage (the server takes 8 MB per project record):
+// above SOFT the columns Spider exported for display are dropped (the analysis is unchanged, only `exported` is empty), above MAX nothing is kept.
+export const SPIDER_SOURCE_SOFT_CHARS = 600000, SPIDER_SOURCE_MAX_CHARS = 1200000;
+const LOGIC_COLS = {
+  obsCont: ['Code', 'Name', 'Calen', 'AsapStart'],
+  activities: ['Code', 'Name', 'Calen', 'DPH', 'DurPlan', 'DurPlanD', 'VolPlan', 'StartDir', 'FinDir', 'AsapStart'],
+  wbsCont: ['StructCode', 'Code', 'Name', 'Level', 'BSC'],
+};
+const pick = (row, cols) => { const o = {}; for (const c of cols) if (row[c] !== undefined && row[c] !== null && row[c] !== '') o[c] = row[c]; return o; };
+function reduceTables(sp, cols) {
+  const out = { v: 1 };
+  for (const [table, cs] of Object.entries(cols)) {
+    if (table === 'project' && sp.project && !Array.isArray(sp.project)) { out.project = pick(sp.project, cs); continue; } // an object in the real exports
+    const rows = Array.isArray(sp[table]) ? sp[table] : [];
+    out[table] = (table === 'project' || table === 'obsCont' ? rows.slice(0, 1) : rows).map(r => pick(r, cs));
+  }
+  for (const table of KEEP_WHOLE) out[table] = Array.isArray(sp[table]) ? sp[table].map(r => ({ ...r })) : [];
+  return out;
+}
+// -> the reduced source ({ v: 1, kept: 'full' | 'logic', ...tables }) or null when even the logic-only source exceeds `max`
+export function reduceSpiderSource(textOrObj, { soft = SPIDER_SOURCE_SOFT_CHARS, max = SPIDER_SOURCE_MAX_CHARS } = {}) {
+  const sp = parseSpiderJSON(textOrObj);
+  let out = reduceTables(sp, KEEP_COLS); out.kept = 'full';
+  if (JSON.stringify(out).length > soft) { out = reduceTables(sp, { ...KEEP_COLS, ...LOGIC_COLS }); out.kept = 'logic'; }
+  return JSON.stringify(out).length > max ? null : out;
+}
+// fingerprint of the day-grid project (ids, durations, links, calendars, date constraints): spiderAnalysis compares it with the project's
+// current state to say that the Spider source no longer describes the open project (an edit after the import)
+export function spiderFingerprint(project) {
+  const text = JSON.stringify((project.activities || []).map(a => [a.id, a.dur, a.cal, a.cstr || null, (a.preds || []).map(p => [p.id, p.type || 'FS', p.lag || 0])]));
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16).padStart(8, '0') + ':' + (project.activities || []).length;
+}
+
 // ----------------------------------------------------------------- import
 export function spiderToProject(textOrObj, opts = {}) {
   const sp = parseSpiderJSON(textOrObj);
@@ -397,6 +452,11 @@ export function spiderToProject(textOrObj, opts = {}) {
     wbs: wbs.tree, wbsStruct: wbs.structCode, spiderDates, skipped, warnings,
     counts: { rows: rows.length, activities: acts.length, links: linkCount, linksInFile: (sp.links || []).length, resources: resources.length, assigns: (sp.assigns || []).length },
   };
+  // the Spider source travels with the project (and with every version saved from it): spiderAnalysis(project) reads it
+  const retained = reduceSpiderSource(sp);
+  if (retained) { project.spiderSource = retained; project.spiderFp = spiderFingerprint(project); meta.spiderSource = retained; }
+  else warnings.push('the Spider source is too large to keep with the project: the Spider float set (super / flex reserves, project duration) is not available for this file');
+  meta.spiderSourceKept = retained ? retained.kept : 'none';
   return { project, meta };
 }
 
