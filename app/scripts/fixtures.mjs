@@ -14,3 +14,11 @@ export const SYNTHETIC = existsSync(DIR_MAP);
 const names = existsSync(DIR_MAP) ? JSON.parse(readFileSync(DIR_MAP, 'utf8')) : existsSync(LOCAL) ? JSON.parse(readFileSync(LOCAL, 'utf8')) : {};
 
 export const clientFixture = (key) => P6_DIR + (names[key] || 'unmapped/' + key);
+
+// Spider Project JSON exports (ProjTabJSONExport, the files with the calendars / days / assigns tables) live outside the repo too:
+// AIRL_SPIDER_DIR is the folder, the keys below map to file names in scripts/fixtures.local.json (or in the JSON file AIRL_SPIDER_MAP
+// names, for a map kept outside the repo). Unset or unmapped = SKIP.
+const spiderNames = process.env.AIRL_SPIDER_MAP && existsSync(process.env.AIRL_SPIDER_MAP) ? JSON.parse(readFileSync(process.env.AIRL_SPIDER_MAP, 'utf8')) : names;
+export const SPIDER_DIR = (process.env.AIRL_SPIDER_DIR || '').replace(/\\/g, '/').replace(/\/?$/, '/');
+export const SPIDER_KEYS = ['spider-client-a', 'spider-client-b', 'spider-client-c', 'spider-client-d', 'spider-client-e', 'spider-client-f'];
+export const spiderFixture = (key) => (process.env.AIRL_SPIDER_DIR ? SPIDER_DIR + (spiderNames[key] || 'unmapped/' + key) : '/nonexistent/spider/' + key);
