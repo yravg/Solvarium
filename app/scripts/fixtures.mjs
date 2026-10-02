@@ -33,3 +33,6 @@ export const SPIDER_CPM_FLOAT_KEYS = ['spider-client-a-cpd', 'spider-client-b-cp
 export const SPIDER_LEVELLED_KEYS = ['spider-client-a-dep', 'spider-client-a-opt-dep', 'spider-client-b-rsc', 'spider-client-b-rsc-plain', 'spider-client-b-opt', 'spider-client-e-rsc'];
 export const SPIDER_FLOAT_KEYS = [...SPIDER_CPM_FLOAT_KEYS, ...SPIDER_LEVELLED_KEYS];
 export const spiderFloatFixture = (key) => spiderFixture(key);
+// Spider RESOURCE-CONSTRAINED exports (the *_RSC* files: Advance, Optimization Plus, the *_withCPD ones with drag): same folder and map, keys spider-rsc-a ...
+export const SPIDER_RSC_KEYS = 'abcdefghijklmnopq'.split('').map(c => 'spider-rsc-' + c);
+export const spiderRscFixture = spiderFixture;
