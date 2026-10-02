@@ -510,7 +510,7 @@ links, `ownCal`, `spider.adjusted`, `spider.minDurH` on tasks).
   1. Drag = removal drag: how much the project FINISH moves earlier (finish-shift, not the change
      of the busy-time duration: 98 / 98 against 71 / 98 on the 99-activity sample).
   2. Unit = working hour of the drag calendar; default the activity's own calendar WITHOUT its
-     resources' calendars. P5B_T_D10 (16 h on a 7 h/day effective calendar) drags 18 h, IND_CLS 80 h
+     resources' calendars. A 16 h activity (7 h/day effective calendar) drags 18 h, an 80 h activity
      drags 91 h, `f_DRAGD` = 2.25 / 11.375 d = hours / 8. Spider's own user field 'DRAG/Dur (%)'
      in that file shows 112.5 % and 113.75 %.
   3. NOT capped at the duration, and signed. The cap in the earlier notes is refuted (it makes
@@ -560,7 +560,7 @@ links, `ownCal`, `spider.adjusted`, `spider.minDurH` on tasks).
     adjusted activity.
   * FinDir on a non-hammock activity in a drag export (only a hammock carries FinDir in the
     data); the model says it cannot change early dates, so it cannot change drag.
-  * Thesis_ALICE_CPM carries no drag column: our drag (2.1.5.1 and 2.1.6.1, 56 h each) is
+  * The sample-f CPM export carries no drag column: our drag (2.1.5.1 and 2.1.6.1, 56 h each) is
     unchecked. Needs its withCPD export. Cost is checked as a roll-up only; a first-principles cost
     (rate x workload + per-volume + fixed parts) matches only the bridge (every part is
     rate x workload there) and is not implemented.
