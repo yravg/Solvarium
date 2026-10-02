@@ -18,6 +18,7 @@ export const clientFixture = (key) => P6_DIR + (names[key] || 'unmapped/' + key)
 // Spider Project JSON exports (ProjTabJSONExport, the files with the calendars / days / assigns tables) live outside the repo too:
 // AIRL_SPIDER_DIR is the folder, the keys below map to file names in scripts/fixtures.local.json (or in the JSON file AIRL_SPIDER_MAP
 // names, for a map kept outside the repo). Unset or unmapped = SKIP.
+// A key may also have a '-cpd' twin (spider-client-a-cpd ...): the withCPD export of the same project, the one that carries f_DRAGH (test-spider-golden.mjs).
 const spiderNames = process.env.AIRL_SPIDER_MAP && existsSync(process.env.AIRL_SPIDER_MAP) ? JSON.parse(readFileSync(process.env.AIRL_SPIDER_MAP, 'utf8')) : names;
 export const SPIDER_DIR = (process.env.AIRL_SPIDER_DIR || '').replace(/\\/g, '/').replace(/\/?$/, '/');
 export const SPIDER_KEYS = ['spider-client-a', 'spider-client-b', 'spider-client-c', 'spider-client-d', 'spider-client-e', 'spider-client-f'];

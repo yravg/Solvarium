@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### Added — Spider activity drag in hours, project duration and the golden gate (2 Oct 2026)
+- `analysis/parity/spiderDrag.js` `computeSpiderDrag(net, { calendar, only, adjust, criticalOnly })`:
+  Spider's removal drag on the minute CPM (set the duration to 0, re-run, drag = how much the
+  project finish moves earlier), in working hours of the drag calendar (the activity's own
+  calendar by default, project or 24 h as options) and days = hours / MeanWorkDay. Signed and not
+  capped at the duration, volume lags scale with their reference activity, an `f_Adjusted` activity
+  between SS and FF predecessors is stretched, hammocks and milestones drag 0. Against the owner's
+  Spider exports: 1 km road 17 / 17 (was 10 / 17 with fixed lags), bridge 36 / 36, Duration
+  Adjustment 5 / 5 (was 3 / 5), the 99-activity sample 99 / 99 (was 96 / 98 with the duration cap).
+- `analysis/parity/spiderProject.js`: project duration (`obsCont.DurPlan`) = working time with at
+  least one activity executing (reproduces all 18 owner exports, incl. the 99-activity sample's
+  1816 h that elapsed working time (1910 h) did not), finish float, cost roll-up.
+- New suite `npm run test:spider-golden` (CI step, `docs/TESTS.md`): hand-computed synthetic drag
+  networks in CI; with `AIRL_SPIDER_DIR` a match table over every owner export that fails below
+  100 % (ES EF LS LF TF FF critical finish float drag duration finish cost).
+- `networkFromSpider` additionally keeps `volK` / `volRef` on volume-lag links and `ownCal`,
+  `spider.adjusted`, `spider.minDurH` on tasks (additive, no date changes).
+
 ### Added — Spider Project CPM on the minute CPM (2 Oct 2026)
 - A Spider Project export now schedules with Spider's own maths: `networkFromSpider` +
   `solveTimeCpm` (profile `spider`). The calendar of an activity is its own calendar AND the
