@@ -12,11 +12,16 @@
 //   task = { code, name, type: 'task'|'start'|'finish'|'loe'|'wbs', status: 'NotStart'|'Active'|'Complete',
 //            cal, dur (units; remaining for progressed work), actStart, actEnd, cstr: [{ type: 'CS_…', t }],
 //            extES, extLF, members (wbs: task indexes it spans) }
-//   link = { from, to, type: 'FS'|'SS'|'FF'|'SF', lag (units) }
+//   link = { from, to, type: 'FS'|'SS'|'FF'|'SF', lag (units), cal (Spider only: id of the calendar the lag is counted in) }
 //   options = { lagCal: 'rcal_Predecessor'|'rcal_Successor'|'rcal_24hr'|'rcal_Project', projCal, cal24,
 //               floatType: 'FT_FF'|'FT_SF'|'FT_Smallest', retained, override, useProjectEnd, projectEnd,
 //               openCritical, outer: 'SD_None'|'SD_Start'|'SD_Finish'|'SD_Both', criticalType, criticalUnits }
 
+// Two scheduling-semantics profiles share this entry point (one CPM for every analysis layer):
+//   default            Primavera P6 (net.options from the XER: retained logic, progress override, constraints, LOE ...)
+//   profile 'spider'   Spider Project (net.options.profile = 'spider', built by networkFromSpider): see solveSpiderCpm below.
+// A task of type 'hammock' (Spider) never drives, like a LOE, but takes its dates from its predecessors as Spider does.
+//
 // Scheduling options read from the file but NOT given their own solver branch (WP2, items 7 and 8; reasons, so a later change starts from facts):
 //
 //  * 'Actual Dates' (SCHEDOPTIONS sched_retained_logic N and sched_progress_override N): net.options.progress names it, but the solver
@@ -129,7 +134,7 @@ export function loopMembers(n, links) {
 function prepared(net) {
   if (net._prep) return net._prep;
   const n = net.tasks.length;
-  const isLoe = (i) => net.tasks[i].type === 'loe' || net.tasks[i].type === 'wbs';
+  const isLoe = (i) => net.tasks[i].type === 'loe' || net.tasks[i].type === 'wbs' || net.tasks[i].type === 'hammock';
   // LOE / WBS summary never drive; links between two completed activities carry no logic (P6
   // schedules files whose only loops run through completed work)
   const done = (i) => net.tasks[i].status === 'Complete';
@@ -147,6 +152,7 @@ export function solveTimeCpm(net, over = {}) {
   const o = net.options || {};
   const P = prepared(net);
   if (!P.order) return { ok: false, error: 'loop in logic', loops: P.loops };
+  if (o.profile === 'spider') return solveSpiderCpm(net, over, P);
   const n = tasks.length, dd = net.dataDate;
   const durOf = over.dur ? (i) => (i in over.dur ? over.dur[i] : tasks[i].dur) : (i) => tasks[i].dur;
   const calOf = (i) => cals[tasks[i].cal];
@@ -381,4 +387,112 @@ export function solveTimeCpm(net, over = {}) {
     for (let i = 0; i < n; i++) if (TF[i] != null && TF[i] <= lim) critical[i] = 1;
   }
   return { ok: true, ES, EF, LS, LF, TF, critical, startDriven, drv, order: P.order, finish, lateFrom };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// Spider Project semantics (net.options.profile === 'spider'). Every moment is an absolute instant; an activity is measured in
+// working time W of its own EFFECTIVE calendar (its calendar AND its resources' calendars, built by networkFromSpider):
+//   idx(t) = working units before t;  startAt(w) = latest instant with W = w (rolls to the NEXT shift start);
+//   finishAt(w) = earliest instant with W = w (stays at the END of a shift).
+// forward   w_ES = max( W(data date), W(StartDir), W(lag-shifted anchor) [- d for FF / SF] )   ES = startAt(w_ES)   EF = finishAt(w_ES + d)
+//           anchor = EF of the predecessor (FS, FF) or ES (SS, SF); the lag is counted in the LINK calendar (l.cal), finish semantics.
+// backward  w_LF = min( W(project finish) if no successor, W(FinDir), W(shifted successor anchor) [+ d for SS / SF] )
+//           anchor = LS of the successor (FS, SS) or LF (FF, SF); LF = finishAt(w_LF), LS = startAt(w_LF - d)
+// float     TF = w_LS - w_ES (signed, effective-calendar units; negative when a FinDir ceiling cannot be met), critical = TF <= tolerance,
+//           FF = min over links of W(actual) - W(required) with the SUCCESSOR early finish for FF and SF links, no successor: finish - EF
+// milestone zero duration: ES = EF = the constraining instant; only an instant strictly inside non-working time rolls
+//           (forward on the forward pass, backward on the backward pass)
+// hammock   never drives: ES = earliest start-side predecessor date (FS, SS), EF = latest finish-side one (FF, SF); late dates from the
+//           predecessors' late dates the same way; TF = W(LS) - W(ES) in its effective calendar. [H] several predecessors on one side: min / max;
+//           [H] its free float is counted in the plain calendar of the activity (task.ffCal).
+// Reference: the Spider CPM engine of the owner's Scheduling Agents project (cpm_spider.py run_cpm_engine); HANDOFF.md, 'Spider minute CPM'.
+function solveSpiderCpm(net, over, P) {
+  const { tasks, cals } = net, o = net.options, n = tasks.length, dd = net.dataDate;
+  const durOf = (i) => Math.max(0, over.dur && i in over.dur ? over.dur[i] : tasks[i].dur);
+  const calOf = (i) => cals[tasks[i].cal];
+  const lagCal = (l) => (l.cal && cals[l.cal]) || cals[o.projCal] || calOf(l.from);
+  const shift = (v, lag, c) => (lag ? c.add(v, lag, false) : v);
+  const isHam = (i) => tasks[i].type === 'hammock';
+  const dir = (i, type) => { for (const k of tasks[i].cstr || []) if (k.type === type && k.t != null) return k.t; return null; };
+  const settle = (c, v, fwd) => { const w = c.idx(v), lo = c.finishAt(w), hi = c.startAt(w); return v <= lo || v >= hi ? v : fwd ? hi : lo; };
+  const ES = new Array(n).fill(null), EF = new Array(n).fill(null), LS = new Array(n).fill(null), LF = new Array(n).fill(null);
+  const wES = new Array(n).fill(null), wLS = new Array(n).fill(null), TF = new Array(n).fill(null), FF = new Array(n).fill(null);
+
+  // ---- forward pass
+  for (const i of P.order) {
+    if (isHam(i)) continue;
+    const c = calOf(i), d = durOf(i), sDir = dir(i, 'CS_MSOA');
+    if (d <= 0) {
+      let v = dd; if (sDir != null) v = Math.max(v, sDir);
+      for (const l of P.pred[i]) v = Math.max(v, shift(l.type === 'FS' || l.type === 'FF' ? EF[l.from] : ES[l.from], l.lag, lagCal(l)));
+      ES[i] = EF[i] = settle(c, v, true); wES[i] = c.idx(ES[i]);
+      continue;
+    }
+    let w = c.idx(dd); if (sDir != null) w = Math.max(w, c.idx(sDir));
+    for (const l of P.pred[i]) {
+      const x = c.idx(shift(l.type === 'FS' || l.type === 'FF' ? EF[l.from] : ES[l.from], l.lag, lagCal(l)));
+      w = Math.max(w, l.type === 'FF' || l.type === 'SF' ? x - d : x);
+    }
+    wES[i] = w; ES[i] = c.startAt(w); EF[i] = c.finishAt(w + d);
+  }
+  let finish = -Infinity;
+  for (let i = 0; i < n; i++) if (EF[i] != null && !isHam(i)) finish = Math.max(finish, EF[i]);
+  if (finish === -Infinity) finish = dd;
+
+  // ---- backward pass
+  for (let k = P.order.length - 1; k >= 0; k--) {
+    const i = P.order[k]; if (isHam(i)) continue;
+    const c = calOf(i), d = durOf(i), succ = P.succ[i], fDir = dir(i, 'CS_MEOB');
+    const anchorOf = (l) => (l.type === 'FS' || l.type === 'SS' ? LS[l.to] : LF[l.to]);
+    if (d <= 0) {
+      const ts = []; if (!succ.length) ts.push(finish); if (fDir != null) ts.push(fDir);
+      for (const l of succ) ts.push(shift(anchorOf(l), -l.lag, lagCal(l)));
+      LS[i] = LF[i] = settle(c, Math.min(...ts), false); wLS[i] = c.idx(LS[i]);
+      continue;
+    }
+    const cands = []; if (!succ.length) cands.push(c.idx(finish)); if (fDir != null) cands.push(c.idx(fDir));
+    for (const l of succ) { const w = c.idx(shift(anchorOf(l), -l.lag, lagCal(l))); cands.push(l.type === 'SS' || l.type === 'SF' ? w + d : w); }
+    const wLF = Math.min(...cands);
+    wLS[i] = wLF - d; LF[i] = c.finishAt(wLF); LS[i] = c.startAt(wLS[i]);
+  }
+
+  // ---- float
+  for (let i = 0; i < n; i++) {
+    if (isHam(i) || ES[i] == null) continue;
+    const c = calOf(i);
+    TF[i] = wLS[i] - wES[i];
+    let ff = null;
+    for (const l of P.succ[i]) {
+      const req = shift(l.type === 'FS' || l.type === 'FF' ? EF[i] : ES[i], l.lag, lagCal(l));
+      const v = c.idx(l.type === 'FS' || l.type === 'SS' ? ES[l.to] : EF[l.to]) - c.idx(req);
+      ff = ff == null ? v : Math.min(ff, v);
+    }
+    FF[i] = Math.max(0, ff == null ? c.idx(finish) - c.idx(EF[i]) : ff);
+  }
+
+  // ---- hammocks: dates from the predecessors, never drive
+  for (let i = 0; i < n; i++) {
+    if (!isHam(i)) continue;
+    const c = calOf(i);
+    let s = null, f = null, ls = null, lf = null;
+    for (const l of net.links) {
+      if (l.to !== i || ES[l.from] == null || isHam(l.from)) continue;
+      const p = l.from, lc = lagCal(l), early = l.type === 'FS' || l.type === 'FF' ? EF[p] : ES[p], late = l.type === 'FS' || l.type === 'FF' ? LF[p] : LS[p];
+      const ve = shift(early, l.lag, lc), vl = shift(late, l.lag, lc);
+      if (l.type === 'FS' || l.type === 'SS') { s = s == null ? ve : Math.min(s, ve); ls = ls == null ? vl : Math.min(ls, vl); }
+      else { f = f == null ? ve : Math.max(f, ve); lf = lf == null ? vl : Math.max(lf, vl); }
+    }
+    ES[i] = c.snapStart(s ?? dd);
+    EF[i] = f != null ? c.snapFinish(Math.max(f, ES[i])) : durOf(i) > 0 ? c.add(ES[i], durOf(i), false) : ES[i];
+    LS[i] = ls != null ? c.snapStart(ls) : ES[i];
+    LF[i] = lf != null ? c.snapFinish(Math.max(lf, LS[i])) : EF[i];
+    wES[i] = c.idx(ES[i]); wLS[i] = c.idx(LS[i]);
+    TF[i] = wLS[i] - wES[i];
+    const cf = cals[tasks[i].ffCal] || c; // [H] hammock free float in the plain calendar of the activity (one export), see networkFromSpider
+    FF[i] = Math.max(0, cf.idx(finish) - cf.idx(EF[i]));
+  }
+
+  const critical = new Uint8Array(n), lim = o.criticalUnits || 0;
+  for (let i = 0; i < n; i++) if (TF[i] != null && TF[i] <= lim) critical[i] = 1;
+  return { ok: true, profile: 'spider', ES, EF, LS, LF, TF, FF, critical, startDriven: new Uint8Array(n), drv: Array.from({ length: n }, () => []), order: P.order, finish, lateFrom: finish };
 }

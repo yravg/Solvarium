@@ -92,6 +92,122 @@ function readCalendars(sp, warnings) {
   return out;
 }
 
+// ----------------------------------------------------------------- full calendar model (minute CPM)
+// The day grid above only needs "which weekdays work and how long". Spider's own CPM (and the minute CPM that reproduces it,
+// analysis/parity/timeCpm.js, profile 'spider') needs everything the export holds about working time:
+//   weeks[]            { Code, Mon..Sun }       code '0' = blank week (non-working)
+//   days[]             { WeekCode, DayNumber 1 = Sunday .. 7 = Saturday, Start '8:00', Fin '12:00' } one row per intra-day shift
+//   calendars[]        { Code, WeekCode, MeanWorkDay, Main, ContentCodes 'A|B' }
+//   excepts[]          { Code, Start, Fin (exclusive), WeekCode, f_ExPeriod, f_ExPeriodUnit Year|Month|Week|Day|Hour, f_IsRisk }
+//   calendarsExcepts[] { Except, Calen }        (same relation as ContentCodes: the union is used, once)
+//   resources[].Calen, assigns[] { OperCode, ResCode }  -> an activity works only when its calendar AND all its resources' calendars are open
+// Everything is kept in the model (meta.spiderCal) in Mon-first weekday order, minutes since midnight.
+const hmMin = (s) => { const m = String(s ?? '').trim().match(/^(\d{1,2}):(\d{2})/); return m ? +m[1] * 60 + +m[2] : null; };
+export const SPIDER_VIRTUAL = new Set(['00Str', '00Fin']); // Spider's automatic start / finish milestones: no logic of their own
+
+export function readSpiderCalendarModel(sp, warnings = []) {
+  sp = parseSpiderJSON(sp);
+  const weekRows = new Map((sp.weeks || []).map(w => [str(w.Code), w]));
+  const ivals = {}; // week -> Mon-first weekday -> [[startMin, endMin]]
+  for (const d of sp.days || []) {
+    const n = num(d.DayNumber), s = hmMin(d.Start); let f = hmMin(d.Fin);
+    if (n < 1 || n > 7 || s == null || f == null) continue;
+    if (f === 0) f = 1440;
+    if (f <= s) continue;
+    const wc = str(d.WeekCode), wd = (n + 5) % 7; // DayNumber 1 (Sunday) -> 6, 2 (Monday) -> 0
+    const byDay = (ivals[wc] = ivals[wc] || {});
+    (byDay[wd] = byDay[wd] || []).push([s, f]);
+  }
+  const weeks = { '0': { code: '0', name: 'Blank week', hours: [0, 0, 0, 0, 0, 0, 0], days: [[], [], [], [], [], [], []] } };
+  const addWeek = (code, name, hoursRow) => {
+    if (weeks[code]) return;
+    const hours = DAY_KEYS.map(k => num(hoursRow[k]));
+    // a weekday without `days` rows works one block of its hours from 08:00 (24 h: from 00:00); with rows, exactly those intervals
+    const days = hours.map((h, wd) => (ivals[code] && ivals[code][wd] ? ivals[code][wd].slice().sort((a, b) => a[0] - b[0]) : h > 0 ? [[Math.min(480, 1440 - Math.round(h * 60)), Math.min(480, 1440 - Math.round(h * 60)) + Math.round(h * 60)]] : []));
+    weeks[code] = { code, name, hours, days };
+  };
+  for (const w of sp.weeks || []) addWeek(str(w.Code), str(w.Name, str(w.Code)), w);
+  const excRows = new Map((sp.excepts || []).filter(e => str(e.f_IsRisk, 'No').toLowerCase() !== 'yes').map(e => [str(e.Code), e]));
+  const excByCal = {};
+  for (const ce of sp.calendarsExcepts || []) (excByCal[str(ce.Calen)] = excByCal[str(ce.Calen)] || []).push(str(ce.Except));
+  const calendars = {};
+  for (const c of sp.calendars || []) {
+    const code = str(c.Code);
+    let wc = str(c.WeekCode);
+    if (!wc || !(wc in weeks) && !ivals[wc]) { wc = '~' + code; addWeek(wc, str(c.Name, code), c); } // trimmed export: the calendar row carries the hours
+    else addWeek(wc, str(c.WeekName, wc), c);
+    const wk = weeks[wc];
+    const worked = wk.hours.filter(h => h > 0);
+    const meanWorkDay = num(c.MeanWorkDay) || num((weekRows.get(wc) || {}).MeanWorkDay) || (worked.length ? worked.reduce((a, b) => a + b, 0) / worked.length : 8);
+    const codes = [...(excByCal[code] || []), ...String(c.ContentCodes || '').split('|').map(x => x.trim()).filter(Boolean)];
+    const exceptions = [];
+    for (const ec of [...new Set(codes)]) {
+      const e = excRows.get(ec); if (!e) continue;
+      const a = parseSpiderDate(e.Start), b = parseSpiderDate(e.Fin);
+      if (!a || !b) { warnings.push(`calendar ${code}: exception ${ec} has an unreadable Start/Fin, ignored`); continue; }
+      let weekCode = str(e.WeekCode, '0') || '0';
+      if (!(weekCode in weeks)) { addWeek(weekCode, str(e.WeekName, weekCode), weekRows.get(weekCode) || {}); if (!weekRows.has(weekCode) && !ivals[weekCode]) { warnings.push(`calendar ${code}: exception ${ec} uses unknown week ${weekCode}, treated as non-working`); weekCode = '0'; } }
+      const n = num(e.f_ExPeriod), unit = str(e.f_ExPeriodUnit, 'Year');
+      const part = a.getUTCHours() + a.getUTCMinutes() + b.getUTCHours() + b.getUTCMinutes() > 0;
+      if (part) warnings.push(`calendar ${code}: exception ${ec} has a part-day boundary, applied to whole days`);
+      exceptions.push({ code: ec, name: str(e.Name, ec), start: a.getTime(), fin: b.getTime(), weekCode, repeat: n > 0 ? { n, unit } : null });
+    }
+    calendars[code] = { code, name: str(c.Name, code), weekCode: wc, meanWorkDay, hours: wk.hours.slice(), main: str(c.Main) === 'Main', exceptions };
+  }
+  const resources = {};
+  for (const r of sp.resources || []) if (str(r.Calen)) resources[str(r.Code)] = str(r.Calen);
+  const assigns = {};
+  for (const as of sp.assigns || []) { const op = str(as.OperCode), rc = str(as.ResCode); if (!op || !rc) continue; const l = (assigns[op] = assigns[op] || []); if (!l.includes(rc)) l.push(rc); }
+  const obsCal = str((sp.obsCont && sp.obsCont[0] && sp.obsCont[0].Calen) || '');
+  const defaultCal = obsCal && calendars[obsCal] ? obsCal : Object.values(calendars).find(c => c.main)?.code || Object.keys(calendars)[0] || null;
+  return { weeks, calendars, resources, assigns, defaultCal };
+}
+
+// dayMs + k x n units, the way Spider repeats an exception (Feb 29 -> Feb 28, month ends clipped); null for an unknown unit
+export function addSpiderPeriod(ms, k, repeat) {
+  const u = String(repeat.unit || '').trim().toLowerCase(), n = repeat.n * k;
+  if (u === 'week') return ms + 7 * n * MS_DAY;
+  if (u === 'day') return ms + n * MS_DAY;
+  if (u === 'hour') return ms + n * 3600000;
+  if (u !== 'year' && u !== 'month') return null;
+  const d = new Date(ms), mo0 = d.getUTCMonth() + (u === 'year' ? 12 * n : n);
+  const y = d.getUTCFullYear() + Math.floor(mo0 / 12), mo = ((mo0 % 12) + 12) % 12;
+  const day = Math.min(d.getUTCDate(), new Date(Date.UTC(y, mo + 1, 0)).getUTCDate());
+  return Date.UTC(y, mo, day, d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds());
+}
+
+// [[s, e]] x [[s, e]] -> the minutes both are open
+export function intersectShifts(a, b) {
+  if (!a.length || !b.length) return [];
+  const out = [];
+  for (const [s1, e1] of a) for (const [s2, e2] of b) { const s = Math.max(s1, s2), e = Math.min(e1, e2); if (e > s) out.push([s, e]); }
+  return out.sort((x, y) => x[0] - y[0]);
+}
+
+// shiftsOf(dayMs) -> [[startMin, endMin]] for one calendar over [fromMs, toMs]: its week, exceptions applied in file order
+// (an exception replaces the day by the same weekday of its own week; whole days; blank week = closed)
+export function spiderShiftsFn(model, calCode, fromMs, toMs, warnings = []) {
+  const cal = model.calendars[calCode];
+  const week = (code) => model.weeks[code] || model.weeks['0'];
+  const over = new Map();
+  for (const ex of cal ? cal.exceptions : []) {
+    let rep = ex.repeat;
+    for (let k = 0; k < 500000; k++) {
+      let a = rep ? addSpiderPeriod(ex.start, k, rep) : ex.start, b = rep ? addSpiderPeriod(ex.fin, k, rep) : ex.fin;
+      if (a == null || b == null) { warnings.push(`calendar ${calCode}: exception ${ex.code} has an unsupported repeat unit '${rep.unit}', applied once`); a = ex.start; b = ex.fin; rep = null; }
+      if (a > toMs) break;
+      if (b > a) for (let d = Math.max(Math.floor(a / MS_DAY), Math.floor(fromMs / MS_DAY)); d < Math.ceil(b / MS_DAY) && d * MS_DAY <= toMs; d++) over.set(d * MS_DAY, ex.weekCode);
+      if (!rep) break;
+    }
+  }
+  const base = week(cal ? cal.weekCode : '0');
+  return (dayMs) => {
+    const wd = (new Date(dayMs).getUTCDay() + 6) % 7;
+    const o = over.get(dayMs);
+    return (o != null ? week(o) : base).days[wd];
+  };
+}
+
 // ----------------------------------------------------------------- WBS
 function readWbs(sp, warnings) {
   const conts = sp.wbsCont || [], objs = sp.wbsObjects || [];
@@ -162,7 +278,7 @@ export function spiderToProject(textOrObj, opts = {}) {
     const dph = str(a.DPH, a.DurPlan !== undefined ? 'Duration' : 'Milestone');
     spiderDates[code] = {
       start: str(a.Start), fin: str(a.Fin), asapStart: str(a.AsapStart), asapFin: str(a.AsapFin),
-      alapStart: str(a.AlapStart), alapFin: str(a.AlapFin), reservD: num(a.ReservD, null), dragH: a.f_DRAGH !== undefined ? num(a.f_DRAGH) : null,
+      alapStart: str(a.AlapStart), alapFin: str(a.AlapFin), startDir: str(a.StartDir), finDir: str(a.FinDir), reservD: num(a.ReservD, null), dragH: a.f_DRAGH !== undefined ? num(a.f_DRAGH) : null,
       startDay: a.Start ? dayIndex(parseSpiderDate(a.Start), day0Midnight) : null,
       finDay: a.Fin ? dayIndex(parseSpiderDate(a.Fin), day0Midnight) : null,
       dph, alap: str(a.Alap, 'ASAP'),
@@ -179,7 +295,7 @@ export function spiderToProject(textOrObj, opts = {}) {
     acts.push({
       id: code, name: str(a.Name, code), dur, preds: [], req: {}, cal: cals[str(a.Calen)] ? str(a.Calen) : defaultCal, crash: null,
       wbs: wbs.actWbs.get(code)?.path || '',
-      spider: { dph, alap: str(a.Alap, 'ASAP'), volPlan: num(a.VolPlan, null), unit: str(a.Unit), durPlanH: num(a.DurPlan, null) },
+      spider: { dph, alap: str(a.Alap, 'ASAP'), volPlan: num(a.VolPlan, null), unit: str(a.Unit), durPlanH: num(a.DurPlan, null), calen: str(a.Calen) },
     });
   }
   const actMap = new Map(acts.map(a => [a.id, a]));
@@ -215,21 +331,26 @@ export function spiderToProject(textOrObj, opts = {}) {
     linkCount++;
   }
 
-  // StartDir (imposed "not earlier than" date): the engine has no date constraints, so emulate
-  // with an FS+lag link from a synthetic day-0 milestone (opts.startDir='ignore' to drop).
-  const dirRows = rows.filter(a => kept.has(str(a.Code)) && a.StartDir && parseSpiderDate(a.StartDir));
-  if (dirRows.length && opts.startDir !== 'ignore') {
-    const anchorId = opts.anchorId || '__day0';
-    const anchor = { id: anchorId, name: 'Project start (StartDir anchor)', dur: 0, preds: [], req: {}, cal: defaultCal, crash: null, wbs: '', spider: { dph: 'Milestone', alap: 'ASAP', synthetic: true } };
-    acts.unshift(anchor); actMap.set(anchorId, anchor); spiderDates[anchorId] = { start: '', fin: '', startDay: 0, finDay: 0, dph: 'Milestone', alap: 'ASAP', synthetic: true };
-    for (const a of dirRows) {
-      const target = actMap.get(str(a.Code));
-      const day = dayIndex(parseSpiderDate(a.StartDir), day0Midnight);
-      if (day <= 0) continue;
-      target.preds.push({ id: anchorId, type: 'FS', lag: 0, spider: { lagType: 'StartDir', startDirDay: day } });
+  // StartDir / FinDir: Spider's imposed dates are a "not earlier than" floor on the early start and a "not later than" ceiling
+  // on the late finish (soft: a ceiling the logic cannot meet shows as negative float). The engine carries both as date
+  // constraints on the day grid: StartDir -> SNET on its calendar day; FinDir -> FNLT on the exclusive finish day (the grid works
+  // 08:00 + hours per day, so a FinDir at or after the end of that shift counts the day as available, an earlier time-of-day does not).
+  // The minute CPM (analysis/parity, networkFromSpider) reads the exact instants from the file instead.
+  let dirCount = 0;
+  if (opts.startDir !== 'ignore') for (const a of rows) {
+    const act = actMap.get(str(a.Code)); if (!act) continue;
+    const sdir = a.StartDir ? parseSpiderDate(a.StartDir) : null, fdir = a.FinDir ? parseSpiderDate(a.FinDir) : null;
+    const list = [];
+    if (sdir) { const day = dayIndex(sdir, day0Midnight); if (day > 0) list.push({ type: 'SNET', day }); }
+    if (fdir) {
+      const tod = fdir.getUTCHours() + fdir.getUTCMinutes() / 60 + fdir.getUTCSeconds() / 3600;
+      list.push({ type: 'FNLT', day: dayIndex(fdir, day0Midnight) + (tod >= 8 + hpdOf(act.cal) ? 1 : 0) });
     }
-    warnings.push(`${dirRows.length} activities with StartDir: emulated as FS lags from synthetic milestone ${anchorId}`);
+    if (!list.length) continue;
+    dirCount++;
+    act.cstr = list[0]; if (list[1]) act.cstr2 = list[1];
   }
+  if (dirCount) warnings.push(`${dirCount} activities with StartDir / FinDir: imported as SNET / FNLT date constraints`);
 
   // resources
   const rateOf = {};
@@ -262,12 +383,6 @@ export function spiderToProject(textOrObj, opts = {}) {
     c.exceptionDays = excByCal[code] ? excByCal[code].size : 0;
   }
   for (const a of acts) if (!calendars[a.cal]) a.cal = defaultCal;
-  // StartDir lags: calendar-day offset -> working days on the anchor's (default) calendar
-  for (const a of acts) for (const p of a.preds) if (p.spider?.lagType === 'StartDir') {
-    const cal = calendars[defaultCal];
-    p.lag = cal.idxBefore[Math.min(p.spider.startDirDay, horizon + 1)];
-  }
-
   const project = {
     key: 'custom', name: str(sp.project?.Name, str(sp.project?.Code, 'Spider project')), unit: 'd', horizon, defaultCal,
     calendars, resources, activities: acts, dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: opts.currency || 'USD',
@@ -278,6 +393,7 @@ export function spiderToProject(textOrObj, opts = {}) {
     curTime: sp.project?.CurTime ? new Date(num(sp.project.CurTime) * 1000).toISOString() : null,
     day0: day0Midnight.toISOString().slice(0, 10), day0Weekday: d0w,
     calendars: Object.values(cals).map(c => ({ code: c.code, name: c.name, hoursPerDay: c.hoursPerDay, week: c.week, assumed: !!c.assumed, exceptionDays: c.exceptionDays || 0 })),
+    spiderCal: readSpiderCalendarModel(sp, warnings), // weeks / days / exceptions with repeat / resource calendars / assigns, for the minute CPM
     wbs: wbs.tree, wbsStruct: wbs.structCode, spiderDates, skipped, warnings,
     counts: { rows: rows.length, activities: acts.length, links: linkCount, linksInFile: (sp.links || []).length, resources: resources.length, assigns: (sp.assigns || []).length },
   };

@@ -27,6 +27,12 @@ From `app/`:
 - `npm run test:cpm-float-calendars` — total float / critical flag are WORKING days of
   the activity's own calendar (P6 / Spider maths), never elapsed grid days; byte-identical
   results on continuous calendars. Must stay green.
+- `npm run test:spider-minute-cpm` — Spider's CPM on the minute CPM (`networkFromSpider` +
+  `solveTimeCpm`, profile `spider`): effective calendar (activity AND assigned-resource calendars,
+  lunch shifts), link-calendar lags, non-driving hammock, StartDir floor / FinDir ceiling, SF free
+  float, milestone settle. Synthetic Spider JSON with hand-computed moments; the gate against the
+  owner's real Spider exports reads `AIRL_SPIDER_DIR` + `fixtures.local.json` keys `spider-client-a..f`
+  and SKIPS without them. Must stay green.
 - Every other suite must stay green too: `test:timeline`, `test:xer`,
   `test:spider`, `test:xlsx`, `test:progress`, `test:projects`, `test:arcl`,
   `test:shell` (predecessor parser, P6 dates, KPI next step).
@@ -185,6 +191,13 @@ From `app/`:
   `app/public/data/` (gitignored, old manifest shelf) is no longer read;
   `vite build` still deletes `dist/data/`. Never commit client schedules or
   copy P6 fixtures into the repo.
+- Spider minute CPM: `io/spider.js` keeps the full calendar data in `meta.spiderCal`
+  (`readSpiderCalendarModel`: weeks, intra-day `days`, exceptions with repeat, resource calendars,
+  assigns); `analysis/parity/network.js` `networkFromSpider` builds the net (effective calendar =
+  activity AND resource calendars, link-calendar lags, hammock, StartDir -> CS_MSOA, FinDir ->
+  CS_MEOB) and `solveTimeCpm` runs the Spider semantics when `net.options.profile === 'spider'`
+  (`solveSpiderCpm` in `timeCpm.js`). The day-grid engine is untouched; the day-grid import now
+  carries StartDir / FinDir as SNET / FNLT constraints instead of a synthetic anchor. See HANDOFF.md.
 - Monte Carlo (`src/analysis/risk/`): `cpmKernel.js` is the typed-array CPM each
   iteration solves on (equal to `solveCPM`; falls back for LOE, ALAP, fractional
   durations and levelled runs); `mcPool.js` spreads 250-iteration seeded blocks over
