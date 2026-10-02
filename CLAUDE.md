@@ -24,6 +24,9 @@ From `app/`:
   Must stay green.
 - `npm run test:agent-sessions` — session store, task presets (every preset
   must parse on the construction project), knowledge network and lessons.
+- `npm run test:cpm-float-calendars` — total float / critical flag are WORKING days of
+  the activity's own calendar (P6 / Spider maths), never elapsed grid days; byte-identical
+  results on continuous calendars. Must stay green.
 - Every other suite must stay green too: `test:timeline`, `test:xer`,
   `test:spider`, `test:xlsx`, `test:progress`, `test:projects`, `test:arcl`,
   `test:shell` (predecessor parser, P6 dates, KPI next step).

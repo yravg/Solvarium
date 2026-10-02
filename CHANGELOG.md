@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Fixed — float and the critical flag on non-continuous calendars (2 Oct 2026)
+- Total float and the critical flag are measured in working days of the activity's own
+  calendar, like Primavera P6 and Spider Project. On a Mon-Fri calendar the day-grid CPM counted
+  the weekend between two activities as float: a chain of three 5-working-day activities came
+  out TF 0 / 2 / 2 with one critical activity, and now comes out 0 / 0 / 0 with three. In the
+  Riverside Depot tutorial project the critical path goes from 12 to 15 activities (A3, A12 and
+  A23 join; their float was a weekend) and total float falls by the weekends it used to include
+  (A5 6 -> 4 wd, A6 14 -> 10 wd). Dates, the project finish, drag, AIRL placement and every
+  continuous-calendar result (PSPLIB j30 optimum 43, j12051_2 replay 227 d) are unchanged. The
+  Monte Carlo criticality index, the risk register and the Gantt float layers follow the same
+  float. Seeded ARCL runs on non-continuous-calendar datasets can differ because its slack
+  feature reads total float. New suite: `npm run test:cpm-float-calendars`.
+
 ### Changed — single-file size (1 Oct 2026)
 - The single-file build (`airl-engine-singlefile.html`) stores its script and the ten locale
   tables as gzip + base64 and inflates them with `DecompressionStream`: 3,357,054 bytes
