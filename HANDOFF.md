@@ -476,11 +476,10 @@ day-grid engine (`engine.js` `solveCPM`, `airl`, the optimizers) is untouched.
 - Remaining gaps, from the roadmap: step 3, the hours + days float set for the screens
   (`ReservD` = hours / MeanWorkDay of the effective calendar, finish float, per-link free float
   for the Gantt layers) is computed in the solver (`TF`, `FF`, hours via `unit`) but no screen
-  reads it from a Spider source yet; step 4, extend `test:spider` itself into the golden gate (the
-  new suite already scores ES / EF / LS / LF / TF / FF / critical per export, this is the same
-  gate in a second place); step 5, drag in hours on the minute CPM (removal drag, cap at the
-  duration) and RSC removal-with-releveling; step 6, the RSC kernel on minutes (event candidates,
-  finish at shift end, start rolls, `Prior`), AIRL stays for Optimization / Optimization Plus.
+  reads it from a Spider source yet; steps 4 and 5 (golden gate, CPM drag in hours) are done, see
+  'Spider golden gate and drag' below (RSC removal-with-releveling is still open); step 6, the RSC
+  kernel on minutes (event candidates, finish at shift end, start rolls, `Prior`), AIRL stays for
+  Optimization / Optimization Plus.
   Also open: wiring the raw Spider JSON into the app (`this._custom.spider` -> `ctx.source.spider`,
   stored version, so Validation / Gantt layers use `analysisDates` for Spider files), seconds
   resolution is available (`unit: 1000`) but the volume lags are rounded to the unit, resource
@@ -490,9 +489,82 @@ day-grid engine (`engine.js` `solveCPM`, `airl`, the optimizers) is untouched.
 - [H] items to confirm against more exports: resource without Calen restricts nothing; hammock
   with several predecessors on a side (min / max) and its free float in the plain calendar; FinDir
   evidence is one Spider export (and a synthetic test), the Sunday roll-back is verified there;
-  exceptions repeat forward from their first date only (as the reference engine does); the
-  project duration Spider prints for the 99-activity sample (1816 h) is not elapsed working time
-  on the project calendar (1910 h) and is not reproduced.
+  exceptions repeat forward from their first date only (as the reference engine does). (The
+  project duration Spider prints for the 99-activity sample, 1816 h against 1910 h elapsed, is
+  explained now: it is the working time with an activity executing, `spiderProject.js`.)
+
+## Spider golden gate and drag (roadmap steps 4 and 5, 2 Oct 2026)
+
+New files, all additive: `analysis/parity/spiderDrag.js`, `analysis/parity/spiderProject.js`,
+`scripts/test-spider-golden.mjs` (`npm run test:spider-golden`, CI step). `timeCpm.js` and the
+day-grid engine are untouched; `network.js` only adds fields (`volK` / `volRef` on volume-lag
+links, `ownCal`, `spider.adjusted`, `spider.minDurH` on tasks).
+
+- `computeSpiderDrag(net, { calendar: 'activity' | 'project' | '24h', only, adjust, criticalOnly })`
+  returns `hours[]`, `days[]` (= hours / MeanWorkDay of the drag calendar) per task. It re-runs
+  `solveTimeCpm` with the activity's duration forced to 0 (`over.dur`), on one prepared copy of the
+  net whose link lags are rewritten per run. 500 activities: 0.3 s, 2000: 4.3 s (O(n x E));
+  `criticalOnly` skips activities with float (identical on every export, not provable in general).
+- Rules settled on the owner's exports (each is pinned by a hand-computed synthetic test in CI and
+  by the fixture gate):
+  1. Drag = removal drag: how much the project FINISH moves earlier (finish-shift, not the change
+     of the busy-time duration: 98 / 98 against 71 / 98 on the 99-activity sample).
+  2. Unit = working hour of the drag calendar; default the activity's own calendar WITHOUT its
+     resources' calendars. XA15234 (16 h on a 7 h/day effective calendar) drags 18 h, X5 80 h
+     drags 91 h, `f_DRAGD` = 2.25 / 11.375 d = hours / 8. Spider's own user field 'DRAG/Dur (%)'
+     in that file shows 112.5 % and 113.75 %.
+  3. NOT capped at the duration, and signed. The cap in the earlier notes is refuted (it makes
+     the two cases above miss: 96 / 98) and never binds anywhere else. Negative drag is real:
+     1 km road snb -19.67, stb -6.56, blb -4.17, srf -5.22 h.
+  4. A volume lag is lag% (or lag / VolPlan) x the CURRENT duration of its reference activity
+     (predecessor for FS / SS, successor for FF / SF): zero the reference, the lag goes. This was
+     the whole difference between 10 / 17 and 17 / 17 on the 1 km road.
+  5. `f_Adjusted` activity with a start-side (FS / SS) and a finish-side (FF / SF) predecessor
+     = stretched: duration = working time between its start bound and its finish bound, floor
+     workload / (Number x LoadMin %). On the plan it equals DurPlan (activity 2 of Duration
+     Adjustment: 64 h = Jan 22 08:00 to Jan 29 16:00, workload 24 h at 37.5 %); after a removal
+     upstream it shrinks, which gives Spider's 8 h drag for activities 1 and 3 and none for 2
+     (plain removal: 0, -56, 0). 5 / 5.
+  6. Hammocks (never drive, finish ignores them) and milestones drag 0.
+- Project duration (`obsCont.DurPlan`) = the working time during which at least one activity is
+  executing: union over all activities (hammocks included) of their effective-calendar working
+  segments between ES and EF. Reproduces all 18 owner exports to the second, incl. the 99-activity
+  CPM (1816 h; elapsed 1910 h) and RSC (1823 h) files with the same start and finish. Finish float
+  = W(LF) - W(EF) in the effective calendar (computed in `spiderFinishFloat`, `solveSpiderCpm`
+  has no such field). Cost: `obsCont.CostPlan` = sum of `assignsCosts[].Plan` exactly (1 km road,
+  bridge, 99-activity sample).
+- Gate numbers (matched / checked, seconds resolution, largest deviation 0.0006 h = 2 s; before =
+  plain removal with fixed lags and the duration cap):
+
+  | key | N | ES EF LS LF TF FF crit finish float | drag before -> after | duration | cost |
+  |---|---|---|---|---|---|
+  | a 1 km road | 17 | 17 / 17 | 10 -> 17 | ok | ok |
+  | b bridge | 36 | 36 / 36 | 36 -> 36 | ok | ok |
+  | c Duration Adjustment | 5 | 5 / 5 | 3 -> 5 | ok | n/a (no cost) |
+  | d Project 1_easy (withCPD) | 3 | 3 / 3 | 3 -> 3 | ok | n/a |
+  | e 99 activities | 99 | 99 / 99 | 96 -> 99 (98 non-hammock) | ok | ok |
+  | f ALICE | 11 | 11 / 11 | no drag column | ok | n/a |
+
+- Still not settled, and what would settle it:
+  * Drag calendar 'activity' (own Calen) against 'project': every export with drag has all
+    activities on the project calendar, so the two cannot be told apart (the effective calendar is
+    refuted). Needs a withCPD export where an activity's own calendar differs from the project
+    calendar and has drag > 0.
+  * A cap at the duration measured in drag-calendar hours: never binds in the data. Needs an
+    export with drag larger than the activity's duration in drag-calendar hours (SS / FF / volume
+    lags can do that) to see whether Spider clips it.
+  * The stretch rule rests on ONE export (Duration Adjustment). Its floor (workload / max load)
+    and whether the stretch also applies with only FF or only SS bounds cannot be told apart there
+    (the window equals the workload after each removal). Needs an export where an adjusted
+    activity's window after a removal is shorter than its workload, or a start-only / finish-only
+    adjusted activity.
+  * FinDir on a non-hammock activity in a drag export (only a hammock carries FinDir in the
+    data); the model says it cannot change early dates, so it cannot change drag.
+  * Thesis_ALICE_CPM carries no drag column: our drag (2.1.5.1 and 2.1.6.1, 56 h each) is
+    unchecked. Needs its withCPD export. Cost is checked as a roll-up only; a first-principles cost
+    (rate x workload + per-volume + fixed parts) matches only the bridge (every part is
+    rate x workload there) and is not implemented.
+  * RSC-mode drag (removal + re-levelling, may exceed the duration) is the resource kernel's job.
 
 ## Verification status (all green at handoff)
 
