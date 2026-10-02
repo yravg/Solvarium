@@ -479,13 +479,13 @@ day-grid engine (`engine.js` `solveCPM`, `airl`, the optimizers) is untouched.
   reads it from a Spider source yet; step 4, extend `test:spider` itself into the golden gate (the
   new suite already scores ES / EF / LS / LF / TF / FF / critical per export, this is the same
   gate in a second place); step 5, drag in hours on the minute CPM (removal drag, cap at the
-  duration) and RSC removal-with-releveling; step 6, the RSC kernel on minutes (event candidates,
-  finish at shift end, start rolls, `Prior`), AIRL stays for Optimization / Optimization Plus.
+  duration) and RSC removal-with-releveling; step 6, the RSC kernel on minutes: DONE, see
+  'Spider resource-constrained scheduling' below (the rule is a serial priority list, not event candidates).
   Also open: wiring the raw Spider JSON into the app (`this._custom.spider` -> `ctx.source.spider`,
   stored version, so Validation / Gantt layers use `analysisDates` for Spider files), seconds
   resolution is available (`unit: 1000`) but the volume lags are rounded to the unit, resource
-  calendars are not used by levelling (roadmap 22), multi-resources / skill pools do not feed the
-  effective calendar, `Switch` / `Trigger` are left out, the Spider "super reserve" / flex and
+  calendars are used by the Spider levelling (`spiderRsc.js`) but not by the day-grid AIRL,
+  multi-resources / skill pools do not feed the effective calendar, `Switch` / `Trigger` are left out, the Spider "super reserve" / flex and
   `f_ReservNumDays` are not computed.
 - [H] items to confirm against more exports: resource without Calen restricts nothing; hammock
   with several predecessors on a side (min / max) and its free float in the plain calendar; FinDir
@@ -493,6 +493,103 @@ day-grid engine (`engine.js` `solveCPM`, `airl`, the optimizers) is untouched.
   exceptions repeat forward from their first date only (as the reference engine does); the
   project duration Spider prints for the 99-activity sample (1816 h) is not elapsed working time
   on the project calendar (1910 h) and is not reproduced.
+
+## Spider resource-constrained scheduling (roadmap step 6, 2 Oct 2026)
+
+Owner decision unchanged: SchedMate's maths follows P6 and Spider (SDPM); AIRL, `engine.js`
+`airl()` / `createOptimizer` and the chat agent stay as they are (day-grid results identical, the
+only shared file touched is `analysis/parity/network.js`, additively). New file:
+`src/analysis/parity/spiderRsc.js`; suite `npm run test:spider-rsc` (CI step, `docs/TESTS.md`);
+optional gate keys `spider-rsc-a..q` (`fixtures.mjs`: `spiderRscFixture`, `SPIDER_RSC_KEYS`).
+
+**Result.** All 17 owner RSC exports (6 projects, Advance, Optimization Plus, `_withCPD`) are
+reproduced on every start and finish within 0.5 h: 17/17, 17/17, 3/3, 3/3, 5/5, 5/5, 11/11, 11/11,
+98/98 (hammock too), 98/98, 36/36, 36/36, 36/36, 17/17, 36/36, 3/3, 98/98. At second resolution
+(`unit: 1000`) the 99-activity and the bridge exports are exact to the second, the road within 2 s
+(fractional-hour durations rounded to whole seconds). Before = the day-grid AIRL levelling of the
+imported project (starts within 1 day): 14/17, 8/17, 2/3, 2/3, 5/5, 5/5, 7/13, 7/13, 54/98, 54/98,
+2/36, 29/38, 28/36, 15/17, 2/36, 3/3, 54/98. The reference Python kernel of the notes (unmodified,
+30 min): road 17/17, easy 3/3 start 2/3 finish, Duration Adjustment 3/5 + 0, the 11-activity sample 5/11 + 0, bridge
+4/36, the 99-activity sample 50/98 + 38/98, road Optimization Plus 5/17. Generated resource dependencies equal
+Spider's exactly (road Advance and Optimization Plus 5/5 against the `(with resource dependencies)`
+files, 99-activity sample 5/5, 11-activity sample 4/4, bridge 12/12, bridge Optimization Plus 2/2); delay reasons: the named
+resource and the delay in days 100 % (except the one Duration Adjustment activity below), the
+driving predecessor of an undelayed activity 100 %; the skill-pool member chosen equals the
+resource Spider lists for the activity 7/7.
+
+**Rules SETTLED by the data** (each is pinned by `test:spider-rsc`, the gate shows the evidence):
+1. Scheme: serial priority list with the earliest resource-feasible start, NOT a time-driven
+   (non-delay) scheme. The 99-activity sample (a 12-unit resource of capacity 40) forces it: the
+   earlier-ready, lower-priority activity P1F is held back until the three Prior-100000 activities
+   that become ready two days later are placed; the time-driven kernel gets 54/98, the serial one 98/98.
+2. The search for the start is event driven: jump to the finish of the earliest-finishing active
+   occupant that blocks (never earlier), the start rolls to the next shift, the finish stays at shift
+   end (11-activity, easy and Duration Adjustment samples). A milestone stays at the constraining instant.
+3. Resource calendars in levelling = the effective calendar of the CPM step (activity AND resource
+   calendars, lunch shifts): the 99-activity sample 98/98, where 24 activities use 8-16 resources on an 8-12 + 13-17 calendar.
+4. Demand = `Number x Load / 100`; capacity = the resource `Number` (not `NumPlan` / `NumCur`: bridge
+   with `NumCur` 1/36, the Bridge 5 export with `NumPlan` 6/36); `f_UseInSched = No` = not levelled;
+   a crew (`resourcesMults`) expands to its members; a skill pool takes the first allowed member that
+   fits the whole duration, members the activity is assigned to first (road 7/7).
+5. Priority key = [priority field, -Prior, shorter duration, total float, order]. Prior breaks ties
+   of the field; it does NOT outrank it (Prior first: the 11-activity sample 3/11) and is NOT propagated to
+   predecessors (the owner board F18 says effective = max(own, successors): the bridge
+   `_withCPD` export, which carries Prior 5 / 10 on its tail activities and the same schedule as the
+   one without, is 1/36 with propagation and 36/36 without).
+6. Field values: CPM of the logic network PLUS the resource dependencies the file already carries
+   (`f_ResourLink = Yes`, `f_UseInSched = No`: the late start of a levelled project is resource-aware):
+   bridge Advance, 36/36 only this way (1/36 from the logic network alone).
+7. The hammock takes no resource and never drives; its dates come from the levelled predecessors
+   (the 99-activity sample's hammock exact). The delay reason names the BINDING jump; when several resources block
+   at once Spider names the scarcest one (smallest capacity, then demand order: road stb `bld` over
+   `grd`, road rds `bl1` over `trc`); a logic-driven start names the link that fixes it.
+8. Optimization Plus: on identical data it equals Advance for 4 of 5 comparable projects (the 99- and 11-activity,
+   easy and Duration Adjustment samples); the road differs (332.92 h -> 317.14 h, -4.7 %) and is exactly
+   the schedule of the priority field `alapStart` (17/17). The bridge pair (2135 h -> 1823 h, -14.6 %) is
+   NOT an Advance / Optimization Plus pair: the Optimization Plus export has Prep capacity 8 (not 4)
+   and Prior 1 on one activity; the plain kernel reproduces it 36/36. So the exports show no search
+   beyond the kernel.
+
+**What SchedMate offers.** `solveSpiderRsc(net, model, { field, direction, resourceDependencies })`
+(default field `start` = Start [ALAP], ascending); `levelSpider(json)`; `rscDrag`;
+`bestOfDispatchVariants` = the shortest project over {start, alapStart, asapStart, alapFinish,
+asapFinish} x {asc, desc}, ties by that order, clearly SchedMate's own, deterministic: road 317.13 h
+(Spider's Optimization Plus 317.14), never longer than Spider's Advance; bridge 2135 -> 2050 h on the
+Advance data. `occupancy: 'work' | 'span'` (an occupant books its working segments or its whole
+span) gives identical results on every export.
+
+**NOT settled (precisely what is missing).**
+- The priority field is a Spider run option stored in no export. Found by reproduction: `start`
+  (ES ascending; with the file's dependencies) reproduces road Advance, easy, Duration Adjustment,
+  the 11- and 99-activity samples, bridge (Advance and Optimization Plus) and the `_withCPD` bridge / 99-activity / easy;
+  `alapStart` reproduces road Optimization Plus, the 99- and 11-activity samples, easy, Duration Adjustment (not the
+  Advance road or the bridge); the road `_withCPD` export needs `asapFinish` descending (a brr-before-trs
+  tie the other road exports break the other way). The default `start` is a choice. A Spider export
+  that records the run options (or the same project exported after each field) would settle it.
+- The Bridge 5 export is 36/36 only with the file's exported AlapStart (`exportedAlapStart`, the
+  state of an earlier levelling); 32/36 from the logic network. The levelled state that fed Spider's
+  priority is not in the file; the Bridge Advance run needs the resource dependencies of an earlier
+  run in its priority state (see 6) and the CPM baseline alone does not reach it. What would settle
+  it: the same project exported before any levelling and after one.
+- Tie order after field and Prior: shorter duration first, smaller total float, then file order are
+  all consistent; the data only discriminates on the road (trs before brr): `dur` ascending, file order
+  and `TF` descending all fit, code order and `TF` ascending do not. Chosen: `dur` ascending.
+- Duration Adjustment (`f_Adjusted`): the RSC export carries the adjusted duration (activity 2: 64 h in
+  the CPM export, 24 h after levelling) and the kernel reproduces it 5/5 with it, but the rule that
+  chose 24 h is not derivable from one sample (total assigned work on the one resource is then gapless,
+  40 + 40 + 24 + 40 = 144 h = the project duration, a hypothesis only). Spider counts that activity's
+  "8 days" delay from the logic start with the unadjusted 64 h; SchedMate says 3 days.
+- RSC drag (`f_DRAGH`) = removal + full re-levelling is implemented, and it equals Spider on the 99-activity
+  sample 7/7 and the 3-activity sample 2/2, but only 5/13 on the road and 16/29 on the bridge (Spider's bridge
+  values include negative drags on non-critical activities and critical ones below the duration,
+  e.g. 9.1.1: 46.67 h, SchedMate 156.67 h). No priority variant, with or without the file's
+  dependencies, nor a state carried from one removal to the next, reproduces them; the export does not
+  say what Spider re-levelled with. Drag can exceed the duration (pinned by a hand-computed test) and be negative.
+- Spider's Optimization / Optimization Plus search itself, and `Standard`, `Optimization`,
+  `Previous version`: nothing in an export separates them (item 8).
+- Not modelled: duration from workload / productivity when resources change (pool durations
+  `adjusted_duration_hours` of the reference kernel are not needed by any export), variable load,
+  split / interruptible activities, teams, materials, `Switch` / `Trigger`.
 
 ## Verification status (all green at handoff)
 
