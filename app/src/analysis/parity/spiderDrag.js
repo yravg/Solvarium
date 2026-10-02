@@ -8,8 +8,8 @@
 // scripts/test-spider-golden.mjs; per-sample match rates in HANDOFF.md, 'Spider golden gate and drag'):
 //   1. The unit is the working hour of the DRAG CALENDAR: the activity's own calendar (default, `calendar: 'activity'`; its own Calen
 //      WITHOUT the calendars of its resources), the project calendar, or clock hours ('24h'). days = hours / MeanWorkDay of that calendar
-//      (24 for '24h'). Evidence: FinMat XA15234 lasts 16 h on a 7 h/day effective calendar and drags 18 h = 2.25 d of the 8 h/day
-//      calendar; X5 80 h drags 91 h = 11.375 d (Spider's own 'DRAG/Dur (%)' field shows 112.5 % and 113.75 %).
+//      (24 for '24h'). Evidence: a 16 h activity in sample e (spider-client-e) lasts 16 h on a 7 h/day effective calendar and drags 18 h = 2.25 d of the 8 h/day
+//      calendar; an 80 h activity drags 91 h = 11.375 d (Spider's own 'DRAG/Dur (%)' field shows 112.5 % and 113.75 %).
 //   2. Not capped at the activity's duration and signed. A removal can move the finish later: a milestone left by the removal sits at the
 //      FF bound of its predecessor and its SS successors start later (1 km road: snb -19.67 h, stb -6.56 h, blb -4.17 h, srf -5.22 h, 17 / 17).
 //      The cap 'drag <= duration' that earlier notes assumed never binds in any export and is refuted in hours of the effective calendar.
