@@ -44,6 +44,13 @@ From `app/`:
   (`project.spiderSource`, cloned by versions, dropped by the scenario store) and `spiderAnalysis(project)`. Synthetic hand-computed cases
   plus the optional gate on the owner's real exports (`AIRL_SPIDER_DIR`, keys `SPIDER_FLOAT_KEYS` in `scripts/fixtures.mjs`: CPM exports
   and resource-constrained exports on their own levelled dates); skips without them. Must stay green.
+- `npm run test:spider-rsc` — Spider's resource-constrained scheduling (RSC Advance) on the minute CPM
+  (`analysis/parity/spiderRsc.js`): serial priority-list scheme, earliest resource-feasible start by
+  event jumps to the blocker's finish, effective calendars (resource calendars) in levelling, demand
+  `Number x Load / 100`, crews, skill pools, generated finish-to-start resource dependencies with blocker
+  and delay reason, hammocks non-driving, RSC drag (removal + re-levelling), and the explicit
+  `bestOfDispatchVariants`. Synthetic hand-computed cases run in CI; the gate on the owner's RSC exports
+  reads `AIRL_SPIDER_DIR` + keys `spider-rsc-a..q` and SKIPS without them. Must stay green.
 - Every other suite must stay green too: `test:timeline`, `test:xer`,
   `test:spider`, `test:xlsx`, `test:progress`, `test:projects`, `test:arcl`,
   `test:shell` (predecessor parser, P6 dates, KPI next step).
@@ -216,6 +223,14 @@ From `app/`:
   super and their days the activity's own (plain) one. `io/spider.js` keeps a reduced source on the project (`reduceSpiderSource`,
   `project.spiderSource` + `spiderFp`, size-guarded) and `analysis/parity/api.js` `spiderAnalysis(project, { unit })` is the one call for
   the views (null without a source, `stale` after a day-grid edit). See HANDOFF.md 'Spider float set' for what is settled and what is open.
+- Spider RSC: `analysis/parity/spiderRsc.js` levels a `networkFromSpider` net with Spider's resource-
+  constrained scheduling: serial priority list (key: priority field `start` | `alapStart` | `asapStart` | ...,
+  then Prior higher-first, shorter duration, float), each activity at its earliest resource-feasible start
+  (jump to the blocker's finish, start rolls / finish stays at shift end), demand `Number x Load / 100`,
+  crews, skill pools, resource calendars via the effective calendar, hammocks after the fact; returns the
+  generated blocker -> activity dependencies and delay reasons. `rscDrag` = removal + re-levelling,
+  `bestOfDispatchVariants` = SchedMate's deterministic stand-in for Optimization (Plus). AIRL / `engine.js`
+  are untouched. What is settled and what is not: HANDOFF.md, 'Spider resource-constrained scheduling'.
 - Monte Carlo (`src/analysis/risk/`): `cpmKernel.js` is the typed-array CPM each
   iteration solves on (equal to `solveCPM`; falls back for LOE, ALAP, fractional
   durations and levelled runs); `mcPool.js` spreads 250-iteration seeded blocks over

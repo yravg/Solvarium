@@ -37,6 +37,22 @@
 ### Changed — Spider hammock free float (2 Oct 2026)
 - The free float of a hammock is no longer a special rule: like every activity it is counted in its own (plain) calendar and capped by its total float (and by a FinDir).
   Same numbers on the 99-activity sample (91 h); a hammock whose plain distance exceeds its total float is now capped (21 h instead of 25 h in the synthetic test).
+### Added — Spider resource-constrained scheduling on the minute CPM (2 Oct 2026)
+- `analysis/parity/spiderRsc.js` levels a Spider project the way Spider's RSC Advance does: a serial
+  priority list (priority field, then Prior higher-first, shorter duration, float), each activity at its
+  earliest resource-feasible start (the start jumps to the finish of the activity that blocks it, rolls
+  to the next shift, the finish stays at shift end), demand `Number x Load / 100`, crews, skill pools,
+  resource calendars through the effective calendar, hammocks that never drive, and the generated
+  finish-to-start resource dependencies with the blocking resource, the blocker and the delay in days.
+  It reproduces every start and finish of the owner's 17 Spider RSC exports within 0.5 h (the 99-activity
+  sample 98 of 98, was 54 of 98 on the day-grid AIRL levelling; the bridge 36 of 36, was 2 of 36) and
+  Spider's generated dependencies and delay reasons exactly.
+- RSC drag (removal and full re-levelling, not capped at the duration) and an explicit
+  best-of-dispatch-variants option, SchedMate's deterministic stand-in for Optimization (Plus): it reaches
+  Spider's Optimization Plus on the road (-4.7 %). What the exports do not settle is in HANDOFF.md.
+- New suite: `npm run test:spider-rsc` (CI step; hand-computed synthetic levelling, optional gate on the
+  owner's exports through `AIRL_SPIDER_DIR`, keys `spider-rsc-a..q`). `AIRL`, `engine.js` and every
+  day-grid result are unchanged.
 
 ### Added — Spider Project CPM on the minute CPM (2 Oct 2026)
 - A Spider Project export now schedules with Spider's own maths: `networkFromSpider` +
