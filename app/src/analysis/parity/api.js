@@ -9,12 +9,16 @@
 //     byCode: Map(code -> row),
 //   }
 //   parityFor(xerText, unit)      -> runParity result, cached on the text (last file per unit)
+//   spiderAnalysis(project)       -> the full per-activity Spider result of a project that carries a Spider source (project.spiderSource,
+//                                    kept by io/spider.js spiderToProject and cloned by every version), null otherwise: see below
 //
 // Source order: the XER text the project was imported from (full P6 options, parity checkable),
 // else the engine project on its day calendars (08:00 + hours per day; parity 'unknown').
 // Cached per (project object, source text, unit), so calling it from every render is cheap.
 import { networkFromXer, networkFromProject, networkFromSpider } from './network.js';
 import { solveTimeCpm } from './timeCpm.js';
+import { spiderExportFields, wbsSummaries } from './spiderFloats.js';
+import { spiderFingerprint } from '../../io/spider.js';
 import { runParity } from './parity.js';
 import { RESOLUTIONS } from './units.js';
 
@@ -73,6 +77,45 @@ function build(source, net, res, parity, unit) {
     });
   }
   return { source, parity, unit, net, res, rows, byCode, finish: res && res.ok ? res.finish : null };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// spiderAnalysis(project, { unit }) -> null without a Spider source, else
+//   { ok, source: 'spider', unit, net, res, finish, stale, warnings,
+//     rows: [{ code, name, type, cal, calName, plainCal, ES, EF, LS, LF (UTC wall-clock ms), tf / tfH / tfD, finFloat..., free..., freeBy,
+//              flexStart..., flexFin..., super..., superOwn..., critical, critType, numDays, reservNumDays, reservFinNumDays, hammock, milestone,
+//              fields (the Spider export names, hours and days), exported (what Spider itself exported for the activity) }],
+//     byCode: Map, project: { durPlanH, durPlanD, numDays, ES, EF, LS, LF, reservH, reservD } (obsCont), wbs: [{ code, name, level, summary }] }
+// or { ok: false, error } when the logic has a loop. Seconds by default (Spider works to the second), cached per project object and unit.
+// `stale` = the day-grid project was edited after the import, so the Spider source no longer describes it (the figures are still those of the file).
+// Pure: no state, no storage. The views call it; nothing here changes the day-grid engine.
+const spiderCache = new WeakMap();
+export function spiderAnalysis(project, o = {}) {
+  const src = project && project.spiderSource;
+  if (!src) return null;
+  const unit = o.unit || 1000;
+  const hit = spiderCache.get(project);
+  if (hit && hit.src === src && hit.unit === unit) return hit.out;
+  let out;
+  try {
+    const net = networkFromSpider(src, { unit });
+    const res = solveTimeCpm(net);
+    if (!res.ok) out = { ok: false, source: 'spider', unit, error: res.error, loops: res.loops || [] };
+    else {
+      const rows = [], byCode = new Map();
+      net.tasks.forEach((t, i) => {
+        const f = res.floats[i]; if (!f) return;
+        const row = {
+          ...f, type: t.type, cal: t.cal, plainCal: t.plainCal || t.cal, calName: (net.calMeta[t.cal] || {}).name || t.cal, status: t.status,
+          ES: res.ES[i], EF: res.EF[i], LS: res.LS[i], LF: res.LF[i], fields: spiderExportFields(f), exported: t.spider || null,
+        };
+        rows.push(row); byCode.set(t.code, row);
+      });
+      out = { ok: true, source: 'spider', unit, net, res, finish: res.finish, warnings: net.warnings || [], rows, byCode, project: res.project, wbs: wbsSummaries(net, res, src), stale: !!project.spiderFp && project.spiderFp !== spiderFingerprint(project) };
+    }
+  } catch (e) { out = { ok: false, source: 'spider', unit, error: (e && e.message) || String(e) }; }
+  spiderCache.set(project, { src, unit, out });
+  return out;
 }
 
 export { networkFromXer, networkFromProject, networkFromSpider, solveTimeCpm, runParity };

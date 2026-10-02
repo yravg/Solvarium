@@ -164,6 +164,8 @@ export function networkFromProject(project, startDate, { unit = 60000 } = {}) {
 //  * StartDir -> CS_MSOA (early-start floor), FinDir -> CS_MEOB (late-finish ceiling); a Hammock is a task of type 'hammock';
 //  * the virtual 00Str / 00Fin milestones, Switch / Trigger activities and links with f_UseInSched <> Yes (resource dependencies) are left out.
 // task.spider keeps what Spider exported (ES / EF / LS / LF as UTC wall-clock ms, TFh / FFh in hours, critical) for the parity gate.
+// task.cal = the effective calendar (total / finish float, dates), task.plainCal = the activity's own calendar (free float, super / flex reserves and
+// their days, analysis/parity/spiderFloats.js); net.calMeta[key].hoursPerDay = the MeanWorkDay of either.
 export function networkFromSpider(input, { unit = 60000 } = {}) {
   const sp = parseSpiderJSON(input);
   const warnings = [];
@@ -225,8 +227,9 @@ export function networkFromSpider(input, { unit = 60000 } = {}) {
     index[code] = tasks.length;
     tasks.push({
       id: code, code, name: String(a.Name || code), type: dph === 'Hammock' ? 'hammock' : 'task', status: 'NotStart', cal,
-      // [H] one export: a hammock's total float is in its effective calendar, its free float in its own plain calendar (91 h, not 80 h)
-      ...(dph === 'Hammock' ? { ffCal: calFor([known(a.Calen) || projCalCode]) } : {}),
+      // plainCal = the activity's own calendar without its resources' (analysis/parity/spiderFloats.js: free float of a hammock, super and flex
+      // reserves and their days are counted in it; total and finish float in the effective calendar `cal`)
+      plainCal: calFor([known(a.Calen) || projCalCode]),
       dur: Math.round(durH * U), actStart: null, actEnd: null, cstr, extES: null, extLF: null,
       spider: { dph, durH, calen: String(a.Calen || projCalCode), resources: model.assigns[code] || [], ES: ms(a.AsapStart) ?? ms(a.Start), EF: ms(a.AsapFin) ?? ms(a.Fin), LS: ms(a.AlapStart), LF: ms(a.AlapFin), TFh: h(a.Reserv), FFh: h(a.f_FreeReservH), critical: a.f_Critical === '1' },
       p6: null,
