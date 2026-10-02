@@ -235,13 +235,15 @@ export function networkFromSpider(input, { unit = 60000 } = {}) {
       plainCal: calFor([known(a.Calen) || projCalCode]),
       dur: Math.round(durH * U), actStart: null, actEnd: null, cstr, extES: null, extLF: null,
       ownCal: calFor([known(a.Calen) || projCalCode]), // the activity's own calendar without its resources' (the drag calendar, spiderDrag.js)
-      spider: { dph, durH, adjusted: String(a.f_Adjusted) === 'Yes', minDurH: minDur.get(code) || 0, calen: String(a.Calen || projCalCode), resources: model.assigns[code] || [], ES: ms(a.AsapStart) ?? ms(a.Start), EF: ms(a.AsapFin) ?? ms(a.Fin), LS: ms(a.AlapStart), LF: ms(a.AlapFin), TFh: h(a.Reserv), FFh: h(a.f_FreeReservH), critical: a.f_Critical === '1' },
+      spider: { dph, durH, adjusted: String(a.f_Adjusted) === 'Yes', minDurH: minDur.get(code) || 0, prior: nm(a.Prior), alap: String(a.Alap || 'ASAP'), calen: String(a.Calen || projCalCode), resources: model.assigns[code] || [], ES: ms(a.AsapStart) ?? ms(a.Start), EF: ms(a.AsapFin) ?? ms(a.Fin), LS: ms(a.AlapStart), LF: ms(a.AlapFin), TFh: h(a.Reserv), FFh: h(a.f_FreeReservH), critical: a.f_Critical === '1' },
       p6: null,
     });
   }
-  const links = [];
+  const links = [], resourceLinks = [];
   for (const l of sp.links || []) {
     const pc = String(l.PredCode), sc = String(l.SuccCode);
+    // resource dependencies Spider generated in an earlier levelling (f_ResourLink = Yes, not used in scheduling): kept apart for spiderRsc.js
+    if (String(l.f_ResourLink) === 'Yes' && index[pc] != null && index[sc] != null && !SPIDER_VIRTUAL.has(pc) && !SPIDER_VIRTUAL.has(sc)) resourceLinks.push({ from: index[pc], to: index[sc] });
     if (String(l.f_UseInSched === undefined ? 'Yes' : l.f_UseInSched) !== 'Yes') continue;
     if (SPIDER_VIRTUAL.has(pc) || SPIDER_VIRTUAL.has(sc)) continue;
     const a = index[pc], b = index[sc];
@@ -262,7 +264,7 @@ export function networkFromSpider(input, { unit = 60000 } = {}) {
   const hasSucc = new Uint8Array(tasks.length), hasPred = new Uint8Array(tasks.length);
   for (const l of links) { hasSucc[l.from] = 1; hasPred[l.to] = 1; }
   return {
-    source: 'Spider', unit, dataDate, cals, calMeta, tasks, links, warnings,
+    source: 'Spider', unit, dataDate, cals, calMeta, tasks, links, resourceLinks, warnings,
     options: { profile: 'spider', lagCal: 'rcal_Predecessor', projCal, floatType: 'FT_SF', criticalType: 'CT_TotFloat', criticalUnits: Math.floor(0.01 * U), retained: true, progress: 'Retained logic' },
     optionRows: null,
     info: { project: String(obs.Name || (sp.project && sp.project.Name) || ''), projId: String((sp.project && sp.project.Code) || ''), version: String((sp.project && sp.project.Version) || ''), dataDate, external: 0, openEnds: tasks.filter((t, i) => t.type !== 'hammock' && (!hasSucc[i] || !hasPred[i])).length },
