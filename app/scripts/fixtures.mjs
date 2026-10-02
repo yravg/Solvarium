@@ -22,3 +22,7 @@ const spiderNames = process.env.AIRL_SPIDER_MAP && existsSync(process.env.AIRL_S
 export const SPIDER_DIR = (process.env.AIRL_SPIDER_DIR || '').replace(/\\/g, '/').replace(/\/?$/, '/');
 export const SPIDER_KEYS = ['spider-client-a', 'spider-client-b', 'spider-client-c', 'spider-client-d', 'spider-client-e', 'spider-client-f'];
 export const spiderFixture = (key) => (process.env.AIRL_SPIDER_DIR ? SPIDER_DIR + (spiderNames[key] || 'unmapped/' + key) : '/nonexistent/spider/' + key);
+
+// Spider RESOURCE-CONSTRAINED exports (the *_RSC* files: Advance, Optimization Plus, the *_withCPD ones with drag): same folder and map, keys spider-rsc-a ...
+export const SPIDER_RSC_KEYS = 'abcdefghijklmnopq'.split('').map(c => 'spider-rsc-' + c);
+export const spiderRscFixture = spiderFixture;
