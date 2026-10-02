@@ -138,6 +138,8 @@ export function buildKernel(project) {
     const i = IB[c][t < 0 ? 0 : t > h + 1 ? h + 1 : t], k = i + lag; // lag < 0: step back |lag| working days
     return k < 0 ? 0 : WL[c][k];
   };
+  // working days of calendar c before day t (engine.js wdAt): float and the critical flag are measured in working time
+  const wdAt = (c, t) => { if (t < 0) return t; const h = HZ[c] + 1; return t > h ? IB[c][h] + (t - h) : IB[c][t]; };
   const lsFromLf = (c, lf, d) => { if (d <= 0) return lf; const r = maxStartForFinish(c, lf, d); return r < 0 ? lf - d : r; };
 
   const ES = new Int32Array(n), EF = new Int32Array(n), S = new Int32Array(n), F = new Int32Array(n), crit = new Uint8Array(n);
@@ -204,7 +206,7 @@ export function buildKernel(project) {
       }
       if (st === 1) { // started: late start of the remaining work; float is finish float
         LF[i] = lf; RLS[i] = lsFromLf(c, lf, d); LS[i] = S[i];
-        crit[i] = lf - EF[i] <= 0 ? 1 : 0;
+        crit[i] = wdAt(c, lf) - wdAt(c, EF[i]) <= 0 ? 1 : 0;
         continue;
       }
       let ls = lsFromLf(c, lf, d);
@@ -220,7 +222,7 @@ export function buildKernel(project) {
       }
       if (ls < 0 && !allowNeg) ls = 0; // legacy clamp; negative float only through date constraints
       LF[i] = lf; LS[i] = ls; RLS[i] = ls;
-      crit[i] = ls - ES[i] <= 0 ? 1 : 0;
+      crit[i] = wdAt(c, ls) - wdAt(c, ES[i]) <= 0 ? 1 : 0;
     }
   }
   return { ok: true, solve, ES, EF, S, F, crit, n, order: ord };

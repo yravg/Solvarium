@@ -79,10 +79,7 @@ export function costTornado(r, top = 6) {
 // det. TF = smallest deterministic float on the path in working days. Hidden critical = TF > 0 and index ≥ 5%.
 // hiddenAt: share of iterations from which a path with positive float is flagged hidden critical (default 10%).
 export function pathTable(r, top = 4, hiddenAt = 0.1) {
-  const tfWd = id => {
-    const es = r.det.ES[id], tf = r.det.TF[id] || 0;
-    return wdAt(r, es + tf) - wdAt(r, es);
-  };
+  const tfWd = id => r.det.TF[id] || 0; // the CPM's TF is working days of the activity's own calendar
   const rows = r.paths.map((p, i) => {
     const first = p.acts[0], last = p.acts[p.acts.length - 1];
     const tf = Math.min(...p.acts.map(tfWd));
@@ -99,7 +96,7 @@ export function pathTable(r, top = 4, hiddenAt = 0.1) {
 // Near-critical activities: criticality index between 10% and 90% with positive deterministic float.
 export function nearCritical(r, top = 8, min = 0.1) {
   return Object.entries(r.crit).filter(([id, ci]) => ci >= min && (r.det.TF[id] || 0) > 0)
-    .map(([id, ci]) => ({ id, name: r.names[id], ci, tf: wdAt(r, r.det.ES[id] + r.det.TF[id]) - wdAt(r, r.det.ES[id]) }))
+    .map(([id, ci]) => ({ id, name: r.names[id], ci, tf: r.det.TF[id] }))
     .sort((a, b) => b.ci - a.ci).slice(0, top);
 }
 

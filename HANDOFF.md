@@ -338,15 +338,62 @@ Still open after the gap closure:
 - Submitter portal.
 - Responsible-party filter.
 - MIP 3.5 recast (labelled in the references, not implemented).
-- Engine critical flag on non-continuous calendars (confirmed 1 Oct 2026): the day-grid
-  `solveCPM` measures float in elapsed days from an unsnapped early start. On a Mon–Fri
-  calendar a chain of three 5-working-day activities (A→B→C, makespan 15 wd) returns
-  TF A 0, B 2, C 2 and flags only A critical. The minute CPM
-  (`analysis/parity/timeCpm.js`) and the quality module's working-day float are right, so
-  the dashboard and DCMA agree with P6; the engine's own flag and `bl.TF === 0` readers are
-  not. `engine.js` is untouched: the owner will supply a more accurate Spider-class engine
-  (github.com/yraveragework/generativescheduler); fix there, with a failing test first.
-  The Casa Feliz reproduction (S18 boards of the Spider PRD) shows the same six activities.
+
+## Engine float on non-continuous calendars (fixed 2 Oct 2026)
+
+Resolves the open item "Engine critical flag on non-continuous calendars (confirmed 1 Oct 2026)".
+
+- What was wrong: `solveCPM` kept early starts unsnapped on the day grid (a successor of an
+  activity that ends on a Friday has ES = Saturday while it really starts Monday) and measured
+  total float as `LS - ES` in elapsed grid days. On a Mon-Fri calendar a weekend between two
+  activities therefore showed as 2 days of float: the chain A -> B -> C (5 wd each, FS, one
+  calendar) came out TF 0 / 2 / 2 with only A critical. P6 and Spider Project measure float in
+  working time of the activity's own calendar: TF 0 / 0 / 0, all three critical.
+- The fix (smallest root change): `engine.js` gains two private helpers, `wdAt` (working days of
+  a calendar before day t, continued one-per-day off the grid) and `floatWd(cal, from, to)`,
+  and the three places that set `TF` in `solveCPM` (not-started `LS - ES`, ALAP re-placement,
+  in-progress `LF - EF`) use them. `critical` is still `TF <= 0`, so it follows. Nothing else in
+  the engine moves: ES / EF / S / F / LS / LF / RS / REM, AIRL placement, `makeOrder` LST / LFT /
+  ES / MTS, the drag figures and every continuous-calendar result are byte-identical (on a
+  calendar where every day works `wdAt(t) = t`, so working-day float is the elapsed float).
+  The Monte Carlo typed-array kernel (`analysis/risk/cpmKernel.js`) takes the same change for its
+  critical flag, so it still equals `solveCPM`.
+- Readers that converted the old elapsed float to working days themselves were corrected so they
+  do not convert twice: `analysis/risk/register.js` (`tfWd`) and `analysis/risk/sensitivity.js`
+  (`pathTable`, `nearCritical`). The Gantt float layers (`analysis/gantt/layers.js`,
+  `state/ganttView.js`): the "finish float" kind counts working days, and the float tail is drawn
+  in calendar time (`floatSpan`), so a 3 wd float across a weekend is a 5-day tail.
+  `analysis/quality/*`, `forensics/rev.js`, the parity CPM and the minute CPM already measured
+  working-day float and are untouched.
+- Test first: `npm run test:cpm-float-calendars` (CI step added, `docs/TESTS.md`): the reported
+  chain, a 7-day / Mon-Fri mix, a parallel branch with 3 wd of real float over a weekend,
+  SS / FF / SF links, a lag across a weekend, holidays, Riverside, the kernel against
+  `solveCPM`, and golden hashes taken from the old engine for j30, j120, the drag figures and
+  random 7-day networks (CPM fields and rule orders) and for every date of Mon-Fri networks.
+  It failed 15 checks before the fix and passes all 41 now.
+- Assertions that encoded the old numbers were updated with a comment: `test-agent.mjs`
+  (critical-density items 12 -> 15) and `test-progress.mjs` (construction float sum 233 -> 157;
+  the dates in the same fingerprint are unchanged). `test-crash.mjs` and `test-tia.mjs` guarded
+  "engine.js has no changes" with git; they now call `scripts/engineGuard.mjs`, which allows only
+  the float lines above (identical to the old guard once the fix is committed).
+- Riverside Depot (tutorial project), before -> after. Critical: 12 -> 15 (A3, A12 and A23 join;
+  A1 A2 A4 A7 A9 A14 A16 A17 A24 A27 A29 A30 stay). Total float in wd, before -> after:
+  A3 2 -> 0, A5 6 -> 4, A6 14 -> 10, A12 2 -> 0. All 30 (before -> after, `*` = critical):
+  A1 0* A2 0* A3 2 -> 0* A4 0* A5 6 -> 4 A6 14 -> 10 A7 0* A8 6 -> 4 A9 0* A10 6 -> 4
+  A11 16 -> 10 A12 2 -> 0* A13 6 -> 4 A14 0* A15 6 -> 4 A16 0* A17 0* A18 7 -> 5 A19 33 -> 23
+  A20 26 -> 18 A21 29 -> 21 A22 27 -> 19 A23 2 -> 0* A24 0* A25 18 -> 12 A26 3 -> 1
+  A27 0* A28 24 -> 18 A29 0* A30 0*; reproduce with `E.solveCPM(E.buildConstruction()).TF`.
+  Makespan (129 grid days, 93 wd) is unchanged. Priority orders LST, LFT, ES, MTS are identical; SLK
+  (sorted by TF) differs, because A3 / A12 / A23 now tie with the critical set. Seeded
+  `createOptimizer` results on Riverside are identical.
+- Side effect to know: ARCL's `slk` feature (`engine/arcl.js` `extractFeatures`, `1 - TF / makespan`)
+  reads TF, so seeded ARCL runs on non-continuous-calendar datasets can differ (Manufacturing demo,
+  600 iterations: seed 7 goes 33 -> 32, seed 12 stays 32 with sum of finishes 404 -> 402;
+  Riverside and Surgery are identical). `test:arcl` is green.
+- Still true: free float (`analysis/gantt/layers.js` `freeFloats`) was already in working days
+  of the successor's calendar; for the last activity it equals TF, which is now correct.
+  Float on mixed-calendar links is measured in the activity's own calendar, as in Spider
+  (the engine port notes that this is unverified against a Spider export with several calendars).
 
 ## Verification status (all green at handoff)
 

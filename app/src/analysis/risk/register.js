@@ -67,7 +67,7 @@ export function proposeRisks(project, cpm, res) {
   const liveIds = new Set(live.map(a => a.id)), byId = new Map(live.map(a => [a.id, a]));
   const cal = project.calendars[project.defaultCal];
   const wd = (s, f) => (cal ? cal.idxBefore[Math.min(f, cal.idxBefore.length - 1)] - cal.idxBefore[Math.min(s, cal.idxBefore.length - 1)] : f - s);
-  const tfWd = a => wd(cpm.ES[a.id], cpm.ES[a.id] + Math.max(0, cpm.TF[a.id]));
+  const tfWd = a => Math.max(0, cpm.TF[a.id]); // TF is already working days of the activity's own calendar
   const mk = cpm.makespanWd != null ? cpm.makespanWd : wd(0, cpm.makespan);
   const work = live.filter(a => a.dur > 0);
   const succs = new Map(live.map(a => [a.id, []]));

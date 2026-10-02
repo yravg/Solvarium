@@ -9,7 +9,7 @@ import { linkPath } from '../analysis/gantt/linkPath.js';
 import { progressPct, pctTypeNote, activityBac } from '../analysis/gantt/progress.js';
 import { normalizeSettings } from '../analysis/gantt/settings.js';
 import { resolvePpd, resolveRange, buildTiers, nonWorkBands, shadingCalendar, dataDateLine } from '../analysis/gantt/timescale.js';
-import { freeFloats, floatOf, floatTail, alapBar, flexLine, constraintMarks, drivingLinkSet, longestPathLinks, splitGaps, resourceDependencies, cpmSourceLabel } from '../analysis/gantt/layers.js';
+import { freeFloats, floatOf, floatSpan, floatTail, alapBar, flexLine, constraintMarks, drivingLinkSet, longestPathLinks, splitGaps, resourceDependencies, cpmSourceLabel } from '../analysis/gantt/layers.js';
 import { ruleFor, colorOf, legendOf, fieldValue, groupSegments, labelText, tooltipText, rowHeightFor, labelBox } from '../analysis/gantt/colors.js';
 import { filterActivities, groupKeyOf, levelOf, groupVisibility, pathChain, openEndSets, OPEN_LABEL } from '../analysis/gantt/filters.js';
 import { departments, bucketize, sumSeries, dailySeries, costPanel, evaPanel, workloadPanel, trendPanel, seriesPath } from '../analysis/gantt/resource.js';
@@ -108,8 +108,9 @@ export const ganttViewActions = {
         const fd = mr ? md.date(mr.EF) : placed ? this.fmtDate(a.dur > 0 ? Fv - 1 : Fv) : '—';
         const durTxt = mr ? md.work(md.a.net.tasks[mr.i].dur, mr) : (dd.crashed && dd.crashDur && dd.crashDur[a.id] != null ? dd.crashDur[a.id] : a.dur) + unit;
         const tfv = bl.TF[a.id];
-        const flv = layersOn ? floatOf(gs.floatKind, a.id, bl, ffMap) : undefined;
-        const tail = layersOn && placed && !isMs ? floatTail(Sv, Fv, flv, ppd) : null;
+        const aCal = p.calendars && (p.calendars[a.cal || p.defaultCal] || p.calendars[p.defaultCal]);
+        const flv = layersOn ? floatOf(gs.floatKind, a.id, bl, ffMap, aCal) : undefined;
+        const tail = layersOn && placed && !isMs ? floatTail(Sv, Fv, floatSpan(aCal, Sv, Fv, flv), ppd) : null; // float is working days; the tail is drawn in calendar time
         const alap = layersOn && gs.showAlap && placed && !isMs ? alapBar(bl, a.id, ppd) : null;
         const flex = layersOn && gs.showFlex && placed && !isMs ? flexLine(bl, a.id, ppd) : null;
         let cmp = null;

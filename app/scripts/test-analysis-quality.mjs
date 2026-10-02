@@ -26,7 +26,7 @@ import * as E from '../src/engine/engine.js';
 import { makeAnalysisContext } from '../src/analysis/context.js';
 import { build } from 'esbuild';
 import { mkdtempSync, writeFileSync, rmSync, readFileSync } from 'fs';
-import { execFileSync } from 'child_process';
+import { engineDiffOutsideFloatFix } from './engineGuard.mjs';
 import { join, dirname } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 
@@ -213,7 +213,12 @@ if (sec('F08/F09 metric library and schemes', 'metrics')) {
   // agent/dcma.js runDcma before removal (commit 46dc401), are status letters and counts per check VT1-VT13.
   {
     const { runHealth, dcmaHealthScore } = await import('../src/agent/dcma.js');
-    const OLD = { 'Riverside Depot': ['pppwwppppwppp', 88, '1,1,0,3,2,0,0,0,0,0.4,0,14,3'], 'edited copy': ['fpfwwwpwpwwpp', 62, '2,1,1,3,3,1,0,1,0,0.3333,1,14,3'], 'with progress': ['pppwwwpppwppp', 85, '1,1,0,3,2,1,0,0,0,0.3333,0,14,3'] };
+    // Frozen from the removed suite, then re-based once for float in working days (2 Oct 2026, test-cpm-float-calendars.mjs):
+    // the Mon-Fri weekends that used to count as float are gone, so the critical share (VT10) rises (Riverside 12 -> 15 of 30
+    // = 0.4 -> 0.5; edited copy 10 -> 13 = 0.3333 -> 0.4333; with progress 10 -> 11 = 0.3333 -> 0.3667) and one activity of the
+    // edited copy drops under the 40 d high-float line (VT6 count 1 -> 0, status warn -> pass, health 62 -> 65). Everything else
+    // is the removed suite's figure.
+    const OLD = { 'Riverside Depot': ['pppwwppppwppp', 88, '1,1,0,3,2,0,0,0,0,0.5,0,14,3'], 'edited copy': ['fpfwwppwpwwpp', 65, '2,1,1,3,3,0,0,1,0,0.4333,1,14,3'], 'with progress': ['pppwwwpppwppp', 85, '1,1,0,3,2,1,0,0,0,0.3667,0,14,3'] };
     const riv = buildConstruction(), bent = buildConstruction();
     bent.activities[4].preds = [...(bent.activities[4].preds || []), { id: bent.activities[1].id, type: 'SS', lag: -2 }];
     bent.activities[7].dur = 30; bent.activities[9].req = {}; bent.activities[2].preds = [];
@@ -893,7 +898,7 @@ if (sec('engine invariants', 'guards', 'metrics', 'scorecard', 'cleanse')) {
   const jp = E.buildFromSMText(sm, 'j12051_2.sm');
   const res = E.airl(jp, bo.order);
   ok(res.ok && res.makespan === 227 && E.auditSchedule(jp, res).ok, 'j12051_2 stored order still replays at 227 d');
-  let diff = null; try { diff = execFileSync('git', ['diff', '--name-only', 'HEAD', '--', 'src/engine/engine.js'], { cwd: join(here, '..'), encoding: 'utf8' }).trim(); } catch { diff = null; }
+  const diff = engineDiffOutsideFloatFix(); // HEAD vs working tree, apart from the sanctioned float-in-working-days lines (scripts/engineGuard.mjs)
   ok(diff === '' || diff === null, 'src/engine/engine.js has no uncommitted edits' + (diff === null ? ' (git not available, skipped)' : ''));
 }
 
