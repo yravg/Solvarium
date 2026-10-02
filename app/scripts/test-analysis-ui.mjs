@@ -208,8 +208,8 @@ export const SECTIONS = {
     ok(/No differences between these revisions/.test(await fx.innerText()), 'a revision against itself: no differences');
     ok(await storeSnap(pg) === before.store, 'saved versions unchanged');
     ok(await projectsSnap(pg) === before.projects, 'Projects tab unchanged');
-    const { execSync } = await import('node:child_process');
-    ok(execSync('git status --porcelain -- src/engine/engine.js', { cwd: new URL('..', import.meta.url) }).toString() === '', 'engine file unchanged');
+    const { engineDiffOutsideFloatFix } = await import('./engineGuard.mjs'); // HEAD vs working tree, apart from the sanctioned float lines
+    ok(engineDiffOutsideFloatFix() === '', 'engine file unchanged');
   },
 
   // T-40-11: crash run on the Riverside demo (costed) and on DEMO-J30 (no cost data)

@@ -10,7 +10,7 @@ There are three kinds:
 
 ## 1. CI suites
 
-The Node job runs these thirty-four npm scripts in this order, then `npm run build`, then `test:singlefile-size` on that build (the thirty-fifth, below the table), then checks that `dist/data` does not exist. A second job (`e2e`) builds the app, serves it on :33033 and runs `test:analysis` (all `scripts/test-analysis-*.mjs`, including the browser part) and the Playwright UI and flow scripts of section 3 in Chromium.
+The Node job runs these thirty-five npm scripts in this order, then `npm run build`, then `test:singlefile-size` on that build (the thirty-sixth, below the table), then checks that `dist/data` does not exist. A second job (`e2e`) builds the app, serves it on :33033 and runs `test:analysis` (all `scripts/test-analysis-*.mjs`, including the browser part) and the Playwright UI and flow scripts of section 3 in Chromium.
 
 | npm script | Script | What it covers |
 |---|---|---|
@@ -26,6 +26,7 @@ The Node job runs these thirty-four npm scripts in this order, then `npm run bui
 | `test:agent-sessions` | `test-agent-sessions.mjs` | Saved agent chat sessions: create, bucket by date, age labels and provider names; task presets; the knowledge network and the lessons that surface on a scope (`scopeLessons`). |
 | `test:shell` | `test-shell.mjs` | App shell helpers: predecessor text, the P6 date format and the next-step picker. |
 | `test:cpm-minutes` | `test-cpm-minutes.mjs` | The minute-resolution CPM: calendars, holidays, scheduling options, P6 parity and repeat-run timing. |
+| `test:cpm-float-calendars` | `test-cpm-float-calendars.mjs` | Total float, free float and the critical flag in working days of the activity's own calendar on Mon-Fri, mixed 7-day / Mon-Fri and holiday networks (FS / SS / FF / SF, lags over a weekend, Riverside = 15 critical), the Monte Carlo kernel agreeing with `solveCPM`, and golden hashes proving that continuous-calendar results (j30, j120, drag figures, random 7-day networks) and every date of a Mon-Fri network are unchanged. |
 | `test:parity` | `test-analysis-parity.mjs` | The analysis CPM against P6 (F01, F02), the XML importers, and the parity gate. With `AIRL_P6_DIR` it also scores every `.xer` there (CI: synthetic stand-ins). |
 | `test:xml` | `test-analysis-parity.mjs xml` | The P6 XML and MS Project XML section of the parity suite only, including the `writeP6XML` round trip through `p6xmlToTables`. |
 | `test:cleanse` | `test-analysis-quality.mjs cleanse` | The cleanse section of the quality suite (F19): proposals, accept / reject, DCMA before and after. |
@@ -54,7 +55,7 @@ The Node job runs these thirty-four npm scripts in this order, then `npm run bui
 Run the Node job's suites in one line:
 
 ```bash
-for s in engine agent timeline xer spider xlsx progress projects arcl agent-sessions shell cpm-minutes parity xml cleanse cleanse-rules analysis-timecost analysis-weather server server-auth server-ai server-tenants server-backup server-account server-usage server-audit roles plan-api plan-ui upload-local offline-zip onboarding synth-fixtures remote-store; do npm run test:$s || break; done
+for s in engine agent timeline xer spider xlsx progress projects arcl agent-sessions shell cpm-minutes cpm-float-calendars parity xml cleanse cleanse-rules analysis-timecost analysis-weather server server-auth server-ai server-tenants server-backup server-account server-usage server-audit roles plan-api plan-ui upload-local offline-zip onboarding synth-fixtures remote-store; do npm run test:$s || break; done
 ```
 
 ## 2. Other unit suites

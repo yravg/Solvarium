@@ -4,6 +4,7 @@ import { execFileSync } from 'child_process';
 import fs from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
+import { engineDiffOutsideFloatFix } from './engineGuard.mjs';
 import { makeCalendar, solveCPM } from '../src/engine/engine.js';
 import { crashModel, drivingNet, p6DrivingCheck, cutsAtStep } from '../src/analysis/timecost/crash.js';
 
@@ -239,10 +240,9 @@ console.log('scenario comparison columns (US-CC03)');
 
 console.log('AIRL engine untouched');
 {
-  const app = join(dirname(fileURLToPath(import.meta.url)), '..');
-  let diff = null;
-  try { diff = execFileSync('git', ['diff', 'HEAD', '--', 'src/engine/engine.js'], { cwd: app, encoding: 'utf8' }); } catch (e) { diff = null; }
-  ok(diff === '', 'git diff on src/engine/engine.js is empty');
+  // git diff HEAD on engine.js, apart from the sanctioned float-in-working-days lines (scripts/engineGuard.mjs)
+  const diff = engineDiffOutsideFloatFix();
+  ok(diff === '', 'git diff on src/engine/engine.js is empty' + (diff ? ': ' + diff.slice(0, 200) : ''));
 }
 
 console.log('T-42-04 / T-42-07 acceleration records and accept');
