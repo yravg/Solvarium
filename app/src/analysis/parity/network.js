@@ -214,6 +214,9 @@ export function networkFromSpider(input, { unit = 60000 } = {}) {
   };
   const index = {}, tasks = [];
   const h = (v) => nm(v);
+  // [H] lower bound of a stretched (f_Adjusted) activity: workload at the highest load, WorkLoadPlan / (Number x LoadMin / 100) (see spiderDrag.js)
+  const minDur = new Map();
+  for (const r of sp.assigns || []) { const wl = nm(r.WorkLoadPlan); if (wl > 0) { const d = wl / ((nm(r.Number) || 1) * ((nm(r.LoadMin) || 100) / 100)); const c = String(r.OperCode); minDur.set(c, Math.max(minDur.get(c) || 0, d)); } }
   for (const a of usable) {
     const code = String(a.Code), dph = String(a.DPH || (a.DurPlan !== undefined ? 'Duration' : 'Milestone'));
     const cal = calOfAct(a);
@@ -228,7 +231,8 @@ export function networkFromSpider(input, { unit = 60000 } = {}) {
       // [H] one export: a hammock's total float is in its effective calendar, its free float in its own plain calendar (91 h, not 80 h)
       ...(dph === 'Hammock' ? { ffCal: calFor([known(a.Calen) || projCalCode]) } : {}),
       dur: Math.round(durH * U), actStart: null, actEnd: null, cstr, extES: null, extLF: null,
-      spider: { dph, durH, calen: String(a.Calen || projCalCode), resources: model.assigns[code] || [], ES: ms(a.AsapStart) ?? ms(a.Start), EF: ms(a.AsapFin) ?? ms(a.Fin), LS: ms(a.AlapStart), LF: ms(a.AlapFin), TFh: h(a.Reserv), FFh: h(a.f_FreeReservH), critical: a.f_Critical === '1' },
+      ownCal: calFor([known(a.Calen) || projCalCode]), // the activity's own calendar without its resources' (the drag calendar, spiderDrag.js)
+      spider: { dph, durH, adjusted: String(a.f_Adjusted) === 'Yes', minDurH: minDur.get(code) || 0, calen: String(a.Calen || projCalCode), resources: model.assigns[code] || [], ES: ms(a.AsapStart) ?? ms(a.Start), EF: ms(a.AsapFin) ?? ms(a.Fin), LS: ms(a.AlapStart), LF: ms(a.AlapFin), TFh: h(a.Reserv), FFh: h(a.f_FreeReservH), critical: a.f_Critical === '1' },
       p6: null,
     });
   }
@@ -241,16 +245,16 @@ export function networkFromSpider(input, { unit = 60000 } = {}) {
     if (a == null || b == null) { warnings.push(`link ${pc}->${sc}: unknown or unsupported activity, dropped`); continue; }
     const type = { 'Finish-Start': 'FS', 'Start-Start': 'SS', 'Finish-Finish': 'FF', 'Start-Finish': 'SF' }[String(l.TypeSF)] || 'FS';
     const lc = known(l.Calen) || projCalCode, lag = nm(l.Lag), unitName = String(l.LagUnit || 'Hour');
-    let lagH = 0;
+    let lagH = 0, volLag = null; // volLag: hours of lag per hour of the reference activity's CURRENT duration (volume lags scale with it, spiderDrag.js)
     if (lag !== 0) {
       if (String(l.LagType) === 'Volume') {
         const ref = byCode.get(type === 'FF' || type === 'SF' ? sc : pc), dur = nm(ref && ref.DurPlan), vol = nm(ref && ref.VolPlan);
-        if (unitName === '% of volume' || unitName === '% of Volume') lagH = dur > 0 ? lag / 100 * dur : 0;
-        else if (/^unit of volume$/i.test(unitName)) lagH = vol > 0 && dur > 0 ? lag / (vol / dur) : 0;
+        if (unitName === '% of volume' || unitName === '% of Volume') { lagH = dur > 0 ? lag / 100 * dur : 0; volLag = { k: lag / 100 }; }
+        else if (/^unit of volume$/i.test(unitName)) { lagH = vol > 0 && dur > 0 ? lag / (vol / dur) : 0; volLag = vol > 0 ? { k: lag / vol } : null; }
       } else if (/^day$/i.test(unitName)) lagH = lag * (model.calendars[lc].meanWorkDay || 8);
       else lagH = lag;
     }
-    links.push({ from: a, to: b, type, lag: Math.round(lagH * U), cal: calFor([lc]) });
+    links.push({ from: a, to: b, type, lag: Math.round(lagH * U), cal: calFor([lc]), ...(volLag ? { volK: volLag.k, volRef: type === 'FF' || type === 'SF' ? b : a } : {}) });
   }
   const hasSucc = new Uint8Array(tasks.length), hasPred = new Uint8Array(tasks.length);
   for (const l of links) { hasSucc[l.from] = 1; hasPred[l.to] = 1; }

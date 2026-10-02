@@ -33,6 +33,12 @@ From `app/`:
   float, milestone settle. Synthetic Spider JSON with hand-computed moments; the gate against the
   owner's real Spider exports reads `AIRL_SPIDER_DIR` + `fixtures.local.json` keys `spider-client-a..f`
   and SKIPS without them. Must stay green.
+- `npm run test:spider-golden` — the Spider golden gate: activity DRAG in hours on the Spider minute CPM
+  (`analysis/parity/spiderDrag.js` `computeSpiderDrag`: removal drag, signed, uncapped, drag calendar
+  activity / project / 24 h, volume lags scale with their reference, f_Adjusted stretch), project duration =
+  working time with an activity executing, finish float, cost roll-up (`spiderProject.js`). Synthetic
+  hand-computed networks run in CI; against the owner's exports (`AIRL_SPIDER_DIR`, keys `spider-client-a..f`
+  and `-cpd` twins) it prints a match table and FAILS below 100 % on a CPM export. Must stay green.
 - Every other suite must stay green too: `test:timeline`, `test:xer`,
   `test:spider`, `test:xlsx`, `test:progress`, `test:projects`, `test:arcl`,
   `test:shell` (predecessor parser, P6 dates, KPI next step).

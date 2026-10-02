@@ -40,6 +40,7 @@ jobs:
       - run: npm run test:cpm-float-calendars
       # Spider Project CPM on the minute CPM: synthetic Spider JSON, hand-computed moments (real exports are optional and skip here)
       - run: npm run test:spider-minute-cpm
+      - run: npm run test:spider-golden
       # P6 parity and the XML importers (no browser; fixture scans skip without AIRL_P6_DIR files)
       - run: npm run test:parity
       - run: npm run test:xml
