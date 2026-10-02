@@ -4,7 +4,7 @@
 //                                       of every activity's working segments (its effective calendar) between its early start and its
 //                                       early finish, hammocks included, each instant counted once. Not "finish - start": a gap between
 //                                       two activities is not counted and a 7 h/day activity beside an 8 h/day one adds nothing while they
-//                                       overlap. SETTLED on all 18 Spider exports of the owner (CPM and RSC; FinMat 1816 h CPM and
+//                                       overlap. SETTLED on all 18 Spider exports of the owner (CPM and RSC; the 99-activity sample 1816 h CPM and
 //                                       1823 h RSC on the same start and finish, 1 km road 283.4847 h, bridge 1491.667 h ...), see HANDOFF.md.
 //   spiderFinishFloat(net, res)      -> per task, units: working units between early and late finish in the effective calendar
 //                                       (Spider ReservFinH). Computed here from EF / LF because solveSpiderCpm does not return it.
