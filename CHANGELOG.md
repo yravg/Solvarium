@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+### Added — Spider Project CPM on the minute CPM (2 Oct 2026)
+- A Spider Project export now schedules with Spider's own maths: `networkFromSpider` +
+  `solveTimeCpm` (profile `spider`). The calendar of an activity is its own calendar AND the
+  calendars of the resources assigned to it (8-12 + 13-17 with a resource calendar 8-16 is 7 h a
+  working day), with the lunch shifts of the file, exceptions with repeat (Year / Month / Week /
+  Day / Hour) and blank or part-day exception weeks. Lags are counted in the link calendar, a
+  Hammock no longer drives (dates from its SS / FF predecessors and their late dates), StartDir is
+  an early-start floor and FinDir a soft late-finish ceiling with negative float, milestones stay
+  at the constraining instant, and total / free float (SF uses the successor's early finish) and
+  the critical flag are in hours of the effective calendar. Against what Spider exported (0.5 h):
+  the 99-activity sample goes from 33 / 1 / 5 / 2 of 98 to 99 / 99 / 99 / 99 of 99 on ES / EF /
+  LS / LF, and every other CPM export scores 100 % on ES, EF, LS, LF, TF, free float and critical.
+- `meta.spiderCal` on the Spider import keeps the weeks, intra-day shifts, exceptions with their
+  repeat, resource calendars and assignments.
+- New suite: `npm run test:spider-minute-cpm` (CI step added; optional gate on the owner's real
+  Spider exports through `AIRL_SPIDER_DIR`).
+
+### Changed — Spider import on the day grid (2 Oct 2026)
+- StartDir / FinDir are imported as SNET / FNLT date constraints instead of a synthetic
+  "Project start" milestone with FS lags (FinDir was not read before). Day-grid dates, makespans
+  and the `test:spider` figures are unchanged.
+
 ### Fixed — float and the critical flag on non-continuous calendars (2 Oct 2026)
 - Total float and the critical flag are measured in working days of the activity's own
   calendar, like Primavera P6 and Spider Project. On a Mon-Fri calendar the day-grid CPM counted

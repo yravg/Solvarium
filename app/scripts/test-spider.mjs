@@ -34,10 +34,10 @@ for (const f of present) {
   const { project, meta } = r;
   const rows = (sp.activities || []).length;
   const real = project.activities.filter(a => !a.spider?.synthetic).length;
-  check(real === rows - meta.skipped.length, `${name}: ${real} activities = ${rows} rows − ${meta.skipped.length} skipped${real !== project.activities.length ? ' (+1 synthetic StartDir anchor)' : ''}`);
+  check(real === rows - meta.skipped.length, `${name}: ${real} activities = ${rows} rows − ${meta.skipped.length} skipped`);
   const ids = new Set(project.activities.map(a => a.id));
   let bad = 0, nlinks = 0;
-  for (const a of project.activities) for (const p of a.preds) { if (p.spider?.lagType === 'StartDir') continue; nlinks++; if (!ids.has(p.id)) bad++; }
+  for (const a of project.activities) for (const p of a.preds) { nlinks++; if (!ids.has(p.id)) bad++; }
   const dropped = meta.warnings.filter(w => /dropped|skipped$/.test(w)).length;
   check(bad === 0 && nlinks + dropped === meta.counts.linksInFile, `${name}: ${nlinks} links resolve (${meta.counts.linksInFile} in file, ${dropped} dropped with warning)`);
   const cpm = E.solveCPM(project);
@@ -69,8 +69,9 @@ for (const L of loaded.filter(x => /_CPM/i.test(x.name))) {
     if (a.preds.some(p => p.spider && p.spider.lagType === 'Volume')) why.push('volume lag');
     if (s.alap && s.alap !== 'ASAP') why.push('ALAP');
     if (a.preds.some(p => !project.activities.find(x => x.id === p.id))) why.push('dropped pred');
-    if (a.preds.some(p => p.spider && p.spider.lagType === 'StartDir')) why.push('StartDir date constraint');
-    if (a.preds.some(p => project.activities.find(x => x.id === p.id)?.preds.some(q => q.spider?.lagType === 'StartDir'))) why.push('downstream of StartDir');
+    // StartDir / FinDir are SNET / FNLT date constraints on the activity itself now (no synthetic anchor link)
+    if (a.cstr) why.push('StartDir/FinDir date constraint');
+    if (a.preds.some(p => project.activities.find(x => x.id === p.id)?.cstr)) why.push('downstream of a date constraint');
     if (meta.skipped.length && a.preds.length === 0) why.push('hammock/switch in file');
     if (project.activities.some(x => x.cal !== project.defaultCal)) why.push('multi-calendar');
     if (!why.length) why.push('duration rounding / sub-day times');

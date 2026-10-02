@@ -10,7 +10,7 @@ There are three kinds:
 
 ## 1. CI suites
 
-The Node job runs these thirty-five npm scripts in this order, then `npm run build`, then `test:singlefile-size` on that build (the thirty-sixth, below the table), then checks that `dist/data` does not exist. A second job (`e2e`) builds the app, serves it on :33033 and runs `test:analysis` (all `scripts/test-analysis-*.mjs`, including the browser part) and the Playwright UI and flow scripts of section 3 in Chromium.
+The Node job runs these thirty-six npm scripts in this order, then `npm run build`, then `test:singlefile-size` on that build (the thirty-seventh, below the table), then checks that `dist/data` does not exist. A second job (`e2e`) builds the app, serves it on :33033 and runs `test:analysis` (all `scripts/test-analysis-*.mjs`, including the browser part) and the Playwright UI and flow scripts of section 3 in Chromium.
 
 | npm script | Script | What it covers |
 |---|---|---|
@@ -27,6 +27,7 @@ The Node job runs these thirty-five npm scripts in this order, then `npm run bui
 | `test:shell` | `test-shell.mjs` | App shell helpers: predecessor text, the P6 date format and the next-step picker. |
 | `test:cpm-minutes` | `test-cpm-minutes.mjs` | The minute-resolution CPM: calendars, holidays, scheduling options, P6 parity and repeat-run timing. |
 | `test:cpm-float-calendars` | `test-cpm-float-calendars.mjs` | Total float, free float and the critical flag in working days of the activity's own calendar on Mon-Fri, mixed 7-day / Mon-Fri and holiday networks (FS / SS / FF / SF, lags over a weekend, Riverside = 15 critical), the Monte Carlo kernel agreeing with `solveCPM`, and golden hashes proving that continuous-calendar results (j30, j120, drag figures, random 7-day networks) and every date of a Mon-Fri network are unchanged. |
+| `test:spider-minute-cpm` | `test-spider-minute-cpm.mjs` | Spider Project's CPM on the minute CPM (profile `spider`): synthetic Spider JSON with hand-computed moments (lunch shifts, effective calendar = activity AND resource calendars, link-calendar lags, hammock, StartDir / FinDir, SF free float, exceptions with repeat, milestones that stay at the constraining instant), what the import keeps in `meta.spiderCal`, StartDir / FinDir as engine date constraints, and an optional gate against the owner's real Spider exports (`AIRL_SPIDER_DIR`, section 4; skips without them). |
 | `test:parity` | `test-analysis-parity.mjs` | The analysis CPM against P6 (F01, F02), the XML importers, and the parity gate. With `AIRL_P6_DIR` it also scores every `.xer` there (CI: synthetic stand-ins). |
 | `test:xml` | `test-analysis-parity.mjs xml` | The P6 XML and MS Project XML section of the parity suite only, including the `writeP6XML` round trip through `p6xmlToTables`. |
 | `test:cleanse` | `test-analysis-quality.mjs cleanse` | The cleanse section of the quality suite (F19): proposals, accept / reject, DCMA before and after. |
@@ -55,7 +56,7 @@ The Node job runs these thirty-five npm scripts in this order, then `npm run bui
 Run the Node job's suites in one line:
 
 ```bash
-for s in engine agent timeline xer spider xlsx progress projects arcl agent-sessions shell cpm-minutes cpm-float-calendars parity xml cleanse cleanse-rules analysis-timecost analysis-weather server server-auth server-ai server-tenants server-backup server-account server-usage server-audit roles plan-api plan-ui upload-local offline-zip onboarding synth-fixtures remote-store; do npm run test:$s || break; done
+for s in engine agent timeline xer spider xlsx progress projects arcl agent-sessions shell cpm-minutes cpm-float-calendars spider-minute-cpm parity xml cleanse cleanse-rules analysis-timecost analysis-weather server server-auth server-ai server-tenants server-backup server-account server-usage server-audit roles plan-api plan-ui upload-local offline-zip onboarding synth-fixtures remote-store; do npm run test:$s || break; done
 ```
 
 ## 2. Other unit suites
@@ -104,5 +105,6 @@ These scripts drive the app in headless Chromium. Start the dev server first (`n
 Real P6 and Excel client files never enter the repository. `app/scripts/fixtures.mjs` reads them from the folder in `AIRL_P6_DIR`. The file names come from `app/scripts/fixtures.local.json`, which is gitignored.
 
 - Checks that use them: `test:xer`, `test:xlsx`, `test:parity` and `test-io-ui.mjs`.
+- Spider Project exports (the full `ProjTabJSONExport` files with the calendars, days and assigns tables) are read the same way from `AIRL_SPIDER_DIR`; `fixtures.local.json` (or the JSON file named by `AIRL_SPIDER_MAP`) maps the keys `spider-client-a` to `spider-client-f` to file names. `test:spider-minute-cpm` then scores ES / EF / LS / LF / TF / FF / critical against what Spider exported (tolerance 0.5 h); with the variable unset it prints one SKIP line, which is what CI does.
 - When a file is missing, the check prints `SKIP` and the suite still passes.
 - CI generates synthetic stand-ins with `node scripts/synth-fixtures.mjs /tmp/synth-fixtures` and sets `AIRL_P6_DIR=/tmp/synth-fixtures` (decision D6). The folder carries `fixtures.map.json`, so `test:xer` and `test:xlsx` import, solve and round-trip those files instead of skipping. Checks tied to real client values (data-date gains, vessel counters) run only on the owner's laptop.

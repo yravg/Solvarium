@@ -395,6 +395,105 @@ Resolves the open item "Engine critical flag on non-continuous calendars (confir
   Float on mixed-calendar links is measured in the activity's own calendar, as in Spider
   (the engine port notes that this is unverified against a Spider export with several calendars).
 
+## Spider minute CPM (roadmap steps 1 and 2, 2 Oct 2026)
+
+Owner decision (2 Oct 2026): SchedMate's schedule maths must be mathematically correct like P6
+and Spider Project (leaning to Spider / SDPM); AIRL and the chat agent stay as they are. This is
+steps 1 and 2 of the Spider engine roadmap (SPIDER_ALGO notes, section 8 "Suggested order"). The
+day-grid engine (`engine.js` `solveCPM`, `airl`, the optimizers) is untouched.
+
+- One CPM for the analysis layers: `analysis/parity/timeCpm.js` `solveTimeCpm` is still the
+  single entry point. With `net.options.profile === 'spider'` it runs `solveSpiderCpm` (same file,
+  same `WorkCalendar`, `startAt` / `finishAt` boundary convention, `prepared()` order); every other
+  net runs the P6 code exactly as before (`test:cpm-minutes`, `test:parity`, `test:xer` green). The
+  Spider pass is a separate function because Spider's maths differs from P6's in places that
+  cannot be switched with a flag without touching P6 parity (milestone settle, lag calendar on the
+  backward pass, late start, FinDir, hammock, free float); it is the line-by-line port of the
+  reference engine (`cpm_spider.py run_cpm_engine`) on minutes.
+- What the Spider import keeps: `spiderToProject` puts `meta.spiderCal` on the result
+  (`readSpiderCalendarModel`): `weeks` (hours and, per Mon-first weekday, the intra-day intervals
+  from `days[]`, DayNumber 1 = Sunday; a weekday without `days` rows works one block of its hours
+  from 08:00, 24 h from 00:00), `calendars` (week, MeanWorkDay, exceptions with
+  `{ start, fin, weekCode, repeat: { n, unit } }`; `calendarsExcepts` and `ContentCodes` unioned
+  once; `f_IsRisk = Yes` dropped; blank week `0` = closed; part-day boundaries applied to whole
+  days with a warning), `resources` (resource code -> calendar), `assigns` (activity -> resource
+  codes) and `defaultCal` (obsCont Calen). Each day-grid activity also carries `spider.calen`.
+  Repeats: Year / Month / Week / Day / Hour, Feb 29 -> Feb 28, month ends clipped (`addSpiderPeriod`).
+- Effective calendar rule: an activity is measured in its own calendar AND the calendar of every
+  assigned resource (`assigns[].ResCode` -> `resources[].Calen`); a resource without a Calen
+  restricts nothing [H]. 8-12 + 13-17 on `5D_8H` with a resource calendar 8-16 gives 7 h per working
+  day. DurPlan (hours), all four dates, total float, free float and the critical flag are counted
+  in that calendar; `calMeta[id].hoursPerDay` is its mean working day (7, not 8). A link lag stays in
+  the LINK calendar (`Calen`, default the project calendar): Hour as is, Day x that calendar's
+  MeanWorkDay, `% of volume` / `Unit of volume` from the DurPlan / VolPlan of the predecessor (FS,
+  SS) or the successor (FF, SF). If the calendars never overlap the activity calendar is used alone
+  with a warning.
+- Hammock (DPH `Hammock`): kept as a task of type `hammock`, never drives (`prepared()` leaves its
+  links out of the passes, like LOE). ES = earliest FS / SS predecessor date, EF = latest FF / SF
+  predecessor date; LS / LF from the predecessors' late dates the same way; TF = W(LS) - W(ES);
+  the project finish ignores it. Links out of a hammock are not used. [H] several predecessors on
+  one side take min (start) / max (finish); [H] its free float is counted in the plain calendar of
+  the activity, not the effective one (one export: 91 h, not 80 h).
+- StartDir / FinDir on the minute CPM: StartDir -> `CS_MSOA`, an early-start floor on the working
+  time (a Saturday rolls to Monday 08:00); FinDir -> `CS_MEOB`, a late-finish ceiling that rolls
+  back to the last working instant, soft: early dates do not move, a ceiling the logic cannot meet
+  shows as negative float (`TF` is signed, critical = TF <= 0). Milestones stay at the
+  constraining instant; only an instant strictly inside non-working time rolls (forward on the
+  forward pass, backward on the backward pass).
+- StartDir / FinDir on the day grid (`spiderToProject`): no more synthetic `__day0` anchor with FS
+  lags. StartDir -> SNET on its calendar day, FinDir -> FNLT on the exclusive finish day (a FinDir
+  at or after 08:00 + the calendar's hours counts the day as available). The day-grid results that
+  `test:spider` pins are identical (1km road 16/17, bridge 35/36, the 98-activity sample 53/98
+  starts within 1 d, makespans 32 / 173 / 341 d, before and after).
+- `networkFromSpider(spiderJsonOrText, { unit })` (`analysis/parity/network.js`) builds the net
+  (skips the virtual `00Str` / `00Fin`, Switch / Trigger and links with `f_UseInSched <> Yes`, so
+  resource-dependency links do not enter the logic) and keeps what Spider exported on
+  `task.spider` for the gate. `analysisDates({ source: { spider } })` reads it. Nothing in the app
+  stores the raw Spider file yet (see open items).
+- Tests: `npm run test:spider-minute-cpm` (CI step, `docs/TESTS.md`). Synthetic Spider JSON built
+  in the test with hand-computed moments (2024-01-01 is a Monday); it failed 28 checks before the
+  code existed. The optional gate reads real exports from `AIRL_SPIDER_DIR` (keys
+  `spider-client-a..f` in `scripts/fixtures.local.json` or the JSON file `AIRL_SPIDER_MAP`, the full `ProjTabJSONExport` files, not the
+  reduced "normalised" copies, which carry no calendars) and skips otherwise. Tolerance 0.5 h.
+- Match against what Spider exported, activities where the quantity agrees (before = the old path,
+  `spiderToProject` -> `networkFromProject` -> `solveTimeCpm`; after = `networkFromSpider`):
+
+  | key | N before / after | ES | EF | LS | LF | TF | FF | critical |
+  |---|---|---|---|---|---|---|---|---|
+  | a | 17 / 17 | 1 -> 17 | 1 -> 17 | 2 -> 17 | 1 -> 17 | 4 -> 17 | n/a -> 17 | 8 -> 17 |
+  | b | 36 / 36 | 5 -> 36 | 4 -> 36 | 2 -> 36 | 1 -> 36 | 10 -> 36 | n/a -> 36 | 36 -> 36 |
+  | c | 5 / 5 | 5 -> 5 | 5 -> 5 | 5 -> 5 | 5 -> 5 | 5 -> 5 | n/a -> 5 | 5 -> 5 |
+  | d | 3 / 3 | 3 -> 3 | 0 -> 3 | 3 -> 3 | 0 -> 3 | 3 -> 3 | n/a -> 3 | 3 -> 3 |
+  | e | 98 / 99 | 33 -> 99 | 1 -> 99 | 5 -> 99 | 2 -> 99 | 14 -> 99 | n/a -> 99 | 98 -> 99 |
+  | f | 13 / 11 | 13 -> 11 | 13 -> 11 | 12 -> 11 | 12 -> 11 | 13 -> 11 | n/a -> 11 | 13 -> 11 |
+
+  (a = road with volume lags and a 6-day calendar, b = bridge with Day lags and holidays, c = five
+  activities with SS / FF, d = no links, e = the 99-activity project with lunch shifts, resource
+  calendars, a hammock, 29 StartDir and a collective-vacation exception, f = 11 activities + the
+  two virtual ones. "Before" had no FF and counted the virtual activities in f; the hammock was
+  skipped in e.) The `_withCPD` exports of a, b, d, e score 100 % as well. A Spider file that is not
+  a CPM baseline (a levelled "Bridge 5" export) scores low, as the notes say.
+- Remaining gaps, from the roadmap: step 3, the hours + days float set for the screens
+  (`ReservD` = hours / MeanWorkDay of the effective calendar, finish float, per-link free float
+  for the Gantt layers) is computed in the solver (`TF`, `FF`, hours via `unit`) but no screen
+  reads it from a Spider source yet; step 4, extend `test:spider` itself into the golden gate (the
+  new suite already scores ES / EF / LS / LF / TF / FF / critical per export, this is the same
+  gate in a second place); step 5, drag in hours on the minute CPM (removal drag, cap at the
+  duration) and RSC removal-with-releveling; step 6, the RSC kernel on minutes (event candidates,
+  finish at shift end, start rolls, `Prior`), AIRL stays for Optimization / Optimization Plus.
+  Also open: wiring the raw Spider JSON into the app (`this._custom.spider` -> `ctx.source.spider`,
+  stored version, so Validation / Gantt layers use `analysisDates` for Spider files), seconds
+  resolution is available (`unit: 1000`) but the volume lags are rounded to the unit, resource
+  calendars are not used by levelling (roadmap 22), multi-resources / skill pools do not feed the
+  effective calendar, `Switch` / `Trigger` are left out, the Spider "super reserve" / flex and
+  `f_ReservNumDays` are not computed.
+- [H] items to confirm against more exports: resource without Calen restricts nothing; hammock
+  with several predecessors on a side (min / max) and its free float in the plain calendar; FinDir
+  evidence is one Spider export (and a synthetic test), the Sunday roll-back is verified there;
+  exceptions repeat forward from their first date only (as the reference engine does); the
+  project duration Spider prints for the 99-activity sample (1816 h) is not elapsed working time
+  on the project calendar (1910 h) and is not reproduced.
+
 ## Verification status (all green at handoff)
 
 v1.1.0 (2026-09-24): all 9 `npm run test:*` suites, `npm run build`, and both
