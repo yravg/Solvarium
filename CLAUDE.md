@@ -308,7 +308,9 @@ Prose: short and direct in commits and reports; never compress code, commands, p
 
 ## Session sync (sessions do not share memory — the repo does)
 
-- Start of a session: read this file, then the newest sections of `HANDOFF.md` (state, decisions, open items) and `docs/WORKSPACE.md` (workspace contract: one descriptor per screen, lazy windows, `makeApi`).
+- Start of a session: run `bash tools/session-start.sh` (branch vs origin, last commits, `STATE.md`, builds the Graft graph in the background), then read `STATE.md`, the newest sections of `HANDOFF.md` and `docs/WORKSPACE.md` (workspace contract: one descriptor per screen, lazy windows, `makeApi`). A session sees only what is pushed on its branch: check out `claude/determined-lamport-360cmn` (or the default branch once it is merged).
+- `STATE.md` is the one short page (under 40 lines): replace its facts at the end of every session or wave, then append the detail to `HANDOFF.md`. Commit and push both.
+- Graft (`graft/`, gitignored): `npx -y @nanonets/graft ask "<question>"` and `skeleton <file>` locate code cheaply; the match is lexical, so confirm with Grep before editing. Do not run `graft init` (it rewrites instruction files and hooks).
 - End of a session or wave: append a dated section to `HANDOFF.md` (what merged, what is open, how it was verified), commit and push the branch. Anything not in the repo is lost to the next session.
 - Agent briefs, scratch notes and local credentials stay out of the repo; decisions that matter go in `HANDOFF.md`.
 
