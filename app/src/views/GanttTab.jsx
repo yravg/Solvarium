@@ -272,7 +272,7 @@ export default function GanttTab({ v, ctx }) {
             {v.gtActMode ? (
               <>
                 <div style={{ display: 'flex', width: v.gtTotalW, height: 30 }}>
-                  <div dir={td} data-gt-table="1" style={{ position: 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: '#EFE6D4', borderRight: '2px solid #D8CDB8', borderBottom: '1px solid #E0D6C2' }}>
+                  <div dir={td} data-gt-table="1" style={{ position: 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: v.gtRootRow || '#EFE6D4', borderRight: '2px solid #D8CDB8', borderBottom: '1px solid #E0D6C2' }}>
                     <span style={{ width: v.gtSumNameW, flex: 'none', padding: '0 6px 0 10px', fontSize: 11.5, fontWeight: 700, color: '#16261F', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>▾ {v.gtSum.name}</span>
                     <span style={{ width: v.gtCodeW || 48, flex: 'none' }} />
                     <span style={{ width: v.gtDurW || 52, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 10, fontWeight: 600, color: '#16261F' }}>{v.gtSum.dur}</span>
@@ -447,7 +447,7 @@ export default function GanttTab({ v, ctx }) {
 
             {v.gtDd ? (
               <div style={{ position: 'absolute', left: v.gtTableW, top: 0, bottom: 0, width: v.gtChartW, zIndex: 13, pointerEvents: 'none' }}>
-                <div data-testid="gantt-dd-line" style={{ position: 'absolute', left: v.gtDd.x, top: 24, bottom: 0, width: 0, borderLeft: '1.5px solid #D9482B', opacity: 0.8 }} />
+                <div data-testid="gantt-dd-line" style={{ position: 'absolute', left: v.gtDd.x, top: 24, bottom: 0, width: 0, borderLeft: '1.5px ' + (v.gtDd.dash ? 'dashed ' : 'solid ') + (v.gtDd.color || '#D9482B'), opacity: 0.8 }} />
               </div>
             ) : null}
 

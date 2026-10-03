@@ -47,6 +47,7 @@ jobs:
       # deploy kit: scripts parse, no secrets, compose / Caddy / workflow say what docs/ops/DEPLOY.md promises, serve.mjs, and (Docker here) the image builds and the container answers
       - run: npm run test:deploy
       - run: npm run test:ws-w1
+      - run: npm run test:ws-w2
       - run: npm run test:ws-c04
       - run: npm run test:ws-c01
       - run: npm run test:ws-c02
@@ -54,6 +55,10 @@ jobs:
       - run: npm run test:ws-c03
       - run: npm run test:ws-c09
       - run: npm run test:ws-c08
+      - run: npm run test:ws-c10
+      - run: npm run test:ws-c12
+      - run: npm run test:ws-c11
+      - run: npm run test:ws-w3
       # float and the critical flag in working days on non-continuous calendars (P6 / Spider semantics)
       - run: npm run test:cpm-float-calendars
       # Spider Project CPM on the minute CPM: synthetic Spider JSON, hand-computed moments (real exports are optional and skip here)

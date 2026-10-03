@@ -1,0 +1,162 @@
+// The hosted script API (F30: SP-15-14, SP-16-07, SP-15-13, SP-20-36): the pure part behind server/scripts.mjs and the F30 reference screen.
+//
+//   POST /api/orgs/:org/scripts/run   { script, macros?, files?, project?, dryRun?, skipUnsupported?, profile? }  -> the run report (exit 0 / 1 / 2, log, reports, files)
+//
+//   effectiveRole(memberRole, tokenRole)   the role a request runs with: a personal API token can only lower the member's role, never raise it
+//   hostedRun({ E, role, project, body, now }) -> { status, body }   200 with the report; 400 bad request; 402 / 403 / 404 when the first refusal of the run is an entitlement, a role or a hidden object
+//   ROUTES / openApi() / HTTP_CODES / TOKEN_RULES   the reference the OpenAPI browser lists (server/scripts.mjs serves the same list at GET /api/openapi.json)
+//   jsSample() / pythonSample() / REGRESSION        the wrappers and the regression harness list
+import { createSession, memFs, logLine } from './cmdSession.js';
+import { parseMacroFile } from './cmdScript.js';
+import { SERVER_ROLE } from './access.js';
+
+export const RANK = { viewer: 0, planner: 1, admin: 2 };
+/** server role (owner / editor / viewer) -> workspace role */
+export const roleOf = (serverRole) => SERVER_ROLE[serverRole] || null;
+/** the lower of the member's role and the token's role; a token without a role takes the member's */
+export const effectiveRole = (memberRole, tokenRole) => (!tokenRole ? memberRole : RANK[tokenRole] < RANK[memberRole] ? tokenRole : memberRole);
+export const LIMITS = { script: 1000000, files: 200, fileBytes: 2000000 };
+
+export const HTTP_CODES = [
+  [200, 'the run finished: read exit 0 (clean), 1 (warnings) or 2 (a command aborted); the report is the body'],
+  [400, 'the body is not a script run: no script, a file or macro that is not text, an unknown option'],
+  [401, 'no session and no personal API token'],
+  [402, 'the project is archived or beyond the plan limit (read-only) and the script writes; code entitlement_project_archived / entitlement_project_read_only, the body carries the report up to the refusal'],
+  [403, 'the role (member role, lowered by the token scope) may not run that command'],
+  [404, 'not a member of the organisation, or the project or object is not in it (never 403: a stranger cannot tell it exists)'],
+  [413, 'the script or a file is too large'],
+];
+export const TOKEN_RULES = [
+  'A personal API token is minted by a member of the organisation and belongs to that organisation only.',
+  'Its role is viewer, planner or admin and is never higher than the role of the member who minted it.',
+  'The request runs with the lower of the member role and the token role.',
+  'A token opens POST /api/orgs/:org/scripts/run and nothing else; it is shown once and stored as a hash; revoking it stops it at once.',
+];
+
+const R = (method, path, summary, auth, role, tag, codes = [200, 401, 404]) => ({ method, path, summary, auth, role, tag, codes });
+/** every route of the API server, as the server registers them (test-ws-c11-server.mjs compares this list with the live routes) */
+export const ROUTES = [
+  R('GET', '/health', 'liveness, version and commit', 'none', null, 'system', [200]),
+  R('POST', '/api/auth/link', 'mail a one-time sign-in link', 'none', null, 'auth', [200, 400]),
+  R('POST', '/api/auth/signin', 'exchange the link for a session', 'none', null, 'auth', [200, 401]),
+  R('POST', '/api/auth/signout', 'end the session', 'none', null, 'auth', [200]),
+  R('GET', '/api/auth/me', 'the signed-in user and organisations', 'session', 'viewer', 'auth', [200, 401]),
+  R('POST', '/api/orgs', 'create an organisation', 'session', 'viewer', 'organisations', [200, 400, 401]),
+  R('GET', '/api/orgs/:org/members', 'members and roles', 'session', 'viewer', 'organisations'),
+  R('POST', '/api/orgs/:org/invites', 'invite by e-mail', 'session', 'owner', 'organisations', [200, 400, 401, 403, 404]),
+  R('PUT', '/api/orgs/:org/members/:id', 'change a role', 'session', 'owner', 'organisations', [200, 400, 401, 403, 404, 409]),
+  R('DELETE', '/api/orgs/:org/members/:id', 'remove a member and their data', 'session', 'owner', 'organisations', [200, 401, 403, 404]),
+  R('POST', '/api/invites/accept', 'accept an invitation', 'session', 'viewer', 'organisations', [200, 401, 404]),
+  R('GET', '/api/orgs/:org/records/:kind', 'list records of a kind', 'session', 'viewer', 'records'),
+  R('GET', '/api/orgs/:org/records/:kind/:id', 'read one record', 'session', 'viewer', 'records'),
+  R('PUT', '/api/orgs/:org/records/:kind/:id', 'write one record', 'session', 'editor', 'records', [200, 401, 402, 403, 404, 413]),
+  R('DELETE', '/api/orgs/:org/records/:kind/:id', 'delete one record', 'session', 'editor', 'records', [200, 401, 403, 404]),
+  R('GET', '/api/orgs/:org/export', 'download the organisation data as a ZIP', 'session', 'owner', 'organisations', [200, 401, 403, 404]),
+  R('POST', '/api/orgs/:org/usage', 'report a usage event', 'session', 'viewer', 'usage'),
+  R('GET', '/ops', 'operations page', 'session', 'operator', 'usage', [200, 401, 403]),
+  R('GET', '/api/ops/usage', 'usage summary', 'session', 'operator', 'usage', [200, 401, 403]),
+  R('GET', '/api/ops/usage.csv', 'usage summary as CSV', 'session', 'operator', 'usage', [200, 401, 403]),
+  R('GET', '/api/orgs/:org/plan', 'plan status and the entitlement audit', 'session', 'viewer', 'plan'),
+  R('POST', '/api/orgs/:org/plan/import', 'import a project (the limit check)', 'session', 'editor', 'plan', [200, 401, 402, 403, 404]),
+  R('POST', '/api/orgs/:org/plan/:action', 'archive or un-archive a project', 'session', 'editor', 'plan', [200, 401, 402, 403, 404, 409]),
+  R('GET', '/api/orgs/:org/billing', 'billing summary of the organisation', 'session', 'viewer', 'billing', [200, 401, 403, 404]),
+  R('GET', '/api/orgs/:org/billing/quote', 'price and payment provider for a country', 'session', 'viewer', 'billing', [200, 401, 403, 404]),
+  R('POST', '/api/orgs/:org/billing/checkout', 'start a checkout (Xendit, Paddle or sandbox by country)', 'session', 'owner', 'billing', [200, 400, 401, 403, 404, 502]),
+  R('POST', '/api/webhooks/billing/:provider', 'payment provider webhook (verified by signature)', 'none', null, 'billing', [200, 400, 401, 404]),
+  R('GET', '/api/orgs/:org/audit', 'the audit trail', 'session', 'viewer', 'audit'),
+  R('POST', '/api/orgs/:org/audit', 'append audit rows', 'session', 'viewer', 'audit', [200, 401, 404, 413]),
+  R('POST', '/api/orgs/:org/reports/pdf', 'report HTML to PDF', 'session', 'viewer', 'reports', [200, 400, 401, 404, 413, 501]),
+  R('GET', '/api/ai/setup', 'model setup', 'session', 'viewer', 'ai'),
+  R('PUT', '/api/ai/setup', 'save the model setup', 'session', 'owner', 'ai', [200, 401, 403, 404]),
+  R('POST', '/api/ai/setup/test', 'test a provider', 'session', 'owner', 'ai', [200, 401, 403, 404]),
+  R('GET', '/api/ai/usage', 'model usage', 'session', 'viewer', 'ai'),
+  R('POST', '/api/ai/chat', 'chat with the agent', 'session', 'viewer', 'ai'),
+  R('POST', '/api/orgs/:org/scripts/run', 'run a script headless (the same session as the command line)', 'session or token', 'viewer', 'scripts', [200, 400, 401, 402, 403, 404, 413]),
+  R('GET', '/api/orgs/:org/tokens', 'list the personal API tokens (never the secret)', 'session', 'viewer', 'scripts'),
+  R('POST', '/api/orgs/:org/tokens', 'mint a personal API token scoped to a role', 'session', 'viewer', 'scripts', [200, 400, 401, 403, 404]),
+  R('DELETE', '/api/orgs/:org/tokens/:id', 'revoke a token', 'session', 'viewer', 'scripts', [200, 401, 404]),
+  R('GET', '/api/openapi.json', 'this listing as OpenAPI 3', 'none', null, 'system', [200]),
+];
+
+/** a path or a route regexp source -> a comparable shape: every parameter is ":p" */
+export const shapeOf = (p) => String(p).replace(/^\^/, '').replace(/\$$/, '').replace(/\\\//g, '/').replace(/\\\./g, '.').replace(/\([^()]*\)/g, ':p').replace(/:[A-Za-z]+/g, ':p');
+
+export function openApi(routes = ROUTES, info = {}) {
+  const paths = {};
+  for (const r of routes) {
+    const params = [...r.path.matchAll(/:(\w+)/g)].map(m => ({ name: m[1], in: 'path', required: true, schema: { type: 'string' } }));
+    const res = {}; for (const c of r.codes) res[String(c)] = { description: (HTTP_CODES.find(h => h[0] === c) || [0, 'see the status'])[1].split(';')[0] };
+    (paths[r.path.replace(/:(\w+)/g, '{$1}')] ||= {})[r.method.toLowerCase()] = { summary: r.summary, tags: [r.tag], parameters: params, responses: res, 'x-auth': r.auth, 'x-role': r.role };
+  }
+  return { openapi: '3.0.3', info: { title: 'SchedMate API', version: info.version || '1', description: 'Script runs, organisations, records, plan, audit and reports.' }, paths };
+}
+
+// ---------------------------------------------------------------- the run
+const isText = (v) => typeof v === 'string';
+const dec = (b) => new TextDecoder().decode(b);
+/** project: null | { id, archived, readOnly } (the caller has already answered 404 for a project outside the organisation) */
+export function hostedRun({ E, role, project = null, body, now }) {
+  const b = body && typeof body === 'object' && !Array.isArray(body) ? body : null;
+  const bad = (status, error, extra = {}) => ({ status, body: { error, ...extra } });
+  if (!b || !isText(b.script) || !b.script.trim()) return bad(400, 'Give the script as text: { "script": "PROJCALCSCHED ();" }.');
+  if (b.script.length > LIMITS.script) return bad(413, 'The script is too large.');
+  if (!RANK.hasOwnProperty(role)) return bad(403, 'No role for this request.');
+  const files = b.files == null ? {} : b.files;
+  if (typeof files !== 'object' || Array.isArray(files) || !Object.values(files).every(isText)) return bad(400, '"files" is { path: text }.');
+  if (Object.keys(files).length > LIMITS.files) return bad(413, 'At most ' + LIMITS.files + ' files.');
+  if (Object.values(files).some(t => t.length > LIMITS.fileBytes)) return bad(413, 'A file is too large.');
+  if (b.macros != null && !isText(b.macros) && (typeof b.macros !== 'object' || Array.isArray(b.macros))) return bad(400, '"macros" is the text of a macro file or { NAME: value }.');
+  for (const k of ['dryRun', 'skipUnsupported']) if (b[k] != null && typeof b[k] !== 'boolean') return bad(400, '"' + k + '" is true or false.');
+  if (b.profile != null && !['auto', 'day', 'spider'].includes(b.profile)) return bad(400, '"profile" is auto, day or spider.');
+  let fs; try { fs = memFs(files); } catch (e) { return bad(400, e.message); }
+  const macros = isText(b.macros) ? parseMacroFile(b.macros) : b.macros || {};
+  const s = createSession({ E, fs, now, user: 'api', role, readOnly: !!(project && project.readOnly), archived: !!(project && project.archived), dryRun: !!b.dryRun, skipUnsupported: !!b.skipUnsupported, profile: b.profile || 'auto', macros });
+  const r = s.run(b.script, { file: 'api' });
+  const written = {}; for (const f of fs.list()) written[f] = f in files ? undefined : fs.text(f);
+  const report = { exit: r.exit, log: r.log.map(logLine), reports: r.reports, audit: r.audit, planned: r.planned, stats: r.stats, dryRun: !!r.dryRun, files: Object.fromEntries(Object.entries(written).filter(([, v]) => v != null && v.length <= 200000)) };
+  const refusal = r.exit === 2 && r.log.find(e => e.status === 'refused');
+  if (refusal) {
+    const code = refusal.code === 402 ? 'entitlement_' + (project && project.archived ? 'project_archived' : 'project_read_only') : refusal.code === 403 ? 'forbidden' : 'not_found';
+    return { status: refusal.code, body: { error: String(refusal.message || '').replace(/^HTTP \d+: /, ''), code, ...report } };
+  }
+  return { status: 200, body: report };
+}
+
+// ---------------------------------------------------------------- wrappers and the regression harness
+export const jsSample = () => [
+  "// schedmate-script.mjs: the ES-module wrapper of the headless session (src/workspace/logic/scriptApi.js)",
+  "import { run, command } from './scriptApi.js';",
+  "import * as E from './engine.js';",
+  "",
+  "const report = run('PROJCALCSCHED ();', { E, files: { 'in/a.txt': '...' }, role: 'planner' });",
+  "console.log(report.exit, report.reports[0].finish);",
+  "",
+  "const one = command('PROJCALCSCHED', [], { E, project });   // one command, no script",
+].join('\n');
+export const pythonSample = () => [
+  'import json, subprocess',
+  '',
+  'def run(script, macros=None, root=".", quiet=True):',
+  '    """Run a script with the command line and return the JSON report: {"exit": 0|1|2, "reports": [...], "stats": {...}}"""',
+  '    args = ["node", "scripts/schedmate-cli.mjs", "run", script, "--root", root, "--json", "report.json"]',
+  '    if macros: args += ["--macros", macros]',
+  '    if quiet: args.append("--quiet")',
+  '    p = subprocess.run(args, capture_output=True, text=True)',
+  '    with open(root + "/report.json") as f:',
+  '        report = json.load(f)',
+  '    report["exit"] = p.returncode',
+  '    return report',
+  '',
+  'if __name__ == "__main__":',
+  '    r = run("nightly.pscript", macros="site.pmac")',
+  '    print(r["exit"], len(r["reports"]))',
+].join('\n');
+/** the regression harness: one script per behaviour that must not change, each with the exit code it must give */
+export const REGRESSION = [
+  { id: 'R1', name: 'Casa Feliz script 1 replays to the golden dates', script: 'cf_script1', exit: 0, suite: 'test:ws-c11' },
+  { id: 'R2', name: 'Casa Feliz script 2 (Standard levelling) replays to the golden dates', script: 'cf_script2', exit: 0, suite: 'test:ws-c11' },
+  { id: 'R3', name: 'Nightly Riverside run: exit 1 with two warnings', script: 'nightly.pscript', exit: 1, suite: 'test:ws-c11' },
+  { id: 'R4', name: 'The command line and the window give the same JSON report', script: 'nightly.pscript', exit: 1, suite: 'test:ws-c11' },
+  { id: 'R5', name: 'A viewer is refused a writing command (403) and a hidden object is 404', script: 'viewer.pscript', exit: 2, suite: 'test:ws-c11' },
+  { id: 'R6', name: 'The hosted run answers 402 on an archived project', script: 'hosted', exit: 2, suite: 'test:ws-c11' },
+];
