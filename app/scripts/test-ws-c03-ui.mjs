@@ -530,6 +530,12 @@ if (want('F22')) {
     await pg.waitForFunction(() => window.__wsApp._undo && /^Fill Dur A9 down/.test(window.__wsApp._undo.label));
     ok(true, 'F22: Fill down from the selected A9 is one undo step: ' + (await pg.evaluate(() => window.__wsApp._undo.label)));
     await pg.evaluate(() => window.__wsApp.undo());
+    // the keys on a focused bar: Ctrl+D fills the duration of the row above, Ctrl+X then Ctrl+V move an activity
+    await pg.locator('[data-testid="gt-bar-A10"]').focus();
+    await pg.keyboard.press('Control+d');
+    await pg.waitForFunction((d) => window.__wsApp.project.activities.find(a => a.id === 'A10').dur === d, d0);
+    ok(true, 'F22: Ctrl+D on the focused bar A10 fills the duration of the row above');
+    await pg.evaluate(() => window.__wsApp.undo());
     // area menu: New phase, Payment schedule, Add to Performance Input, Exclude, Enclose
     const area = async () => { const a = await pg.locator('[data-testid="gt-row-A3"]').evaluate(e => { const r = e.parentElement.children[1].getBoundingClientRect(); return { x: r.left + 480, y: r.top + r.height / 2 }; }); await pg.mouse.click(a.x, a.y, { button: 'right' }); await pg.waitForSelector('[data-testid="gt-menu-area"]'); };
     await area();
