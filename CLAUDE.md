@@ -68,6 +68,10 @@ From `app/`:
   numbers from the Spider CPM / RSC plan the Gantt shows (same cell formatters), says so when the Spider view is stale, and is byte-identical on every other project (golden hashes). Must stay green.
 - `node scripts/test-spider-library-ui.mjs` — Projects "Project folders" shelf with a temporary folder of synthetic Spider JSON (writes and restores `app/library.local.json`): Open keeps the Spider
   source, the profile chip, the parity card; "+ My projects" keeps the source in the saved version.
+- `npm run test:deploy` — the deploy kit (`deploy/`, `.github/workflows/deploy.yml`, `.dockerignore`): scripts parse, no secrets committed, compose / Caddy basic auth /
+  workflow checked, `deploy/serve.mjs` in-process, and with a working Docker daemon the image is built and the container answers `/`, `/api/model-setup`, shows the commit stamp,
+  keeps the keys volume across restarts and holds no `*.local.json` / client data (SKIPs that layer without Docker; `DEPLOY_TEST_DOCKER=0` skips it on purpose). Must stay green.
+- `deploy/local.sh` (Windows `start-preview.bat`) — the built app on http://localhost:33033: Docker (same image and compose as the VPS) or `vite preview` without it.
 - Every other suite must stay green too: `test:timeline`, `test:xer`,
   `test:spider`, `test:xlsx`, `test:progress`, `test:projects`, `test:arcl`,
   `test:shell` (predecessor parser, P6 dates, KPI next step).
@@ -85,7 +89,7 @@ From `app/`:
   build (after `npm run build`); embeds j12051_2.sm + best-order-227.json and
   stores the app + locale chunks as gzip/base64 inflated by a tiny loader
   (`DecompressionStream`). `npm run test:singlefile-size` holds the size
-  budget (1.8 MB; ceiling 2 MiB, docs/RELEASE.md). Regenerate the committed
+  budget (1.95 MB; ceiling 2 MiB, docs/RELEASE.md). Regenerate the committed
   root `airl-engine-singlefile.html` at every release.
 
 ## Architecture
@@ -271,6 +275,11 @@ From `app/`:
   iteration solves on (equal to `solveCPM`; falls back for LOE, ALAP, fractional
   durations and levelled runs); `mcPool.js` spreads 250-iteration seeded blocks over
   Web Workers (result independent of the worker count).
+- Deploy (`deploy/`, `docs/ops/DEPLOY.md`): `Dockerfile` (npm ci + build with the commit as build arg, then a run stage with only dist, the two API modules and `serve.mjs`, user node),
+  `serve.mjs` (production server: dist with brotli / gzip / immutable `/assets`, `/healthz`, the same `modelsetup.mjs` and, only when `SCHEDMATE_LIBRARY_DIR` is set, `library.mjs`; keys in
+  `SCHEDMATE_DATA_DIR` = the `/data` volume), `docker-compose.yml` (app + caddy with basic auth, one compose project per instance `main` / `preview`, `.tls` and `.library` add-ons),
+  `deploy.sh` (clone / checkout / build / swap / health / rollback, run on the VPS), `bootstrap.sh`, `set-auth.sh`, `ssh-gate.sh`, and `.github/workflows/deploy.yml` (gate, then SSH).
+  The footer commit stamp comes from `app/buildinfo.mjs` (`SCHEDMATE_COMMIT`, set by the Dockerfile from `COMMIT`).
 - `server/` (repo root, optional API): `audit.mjs` append-only audit trail,
   `pdf.mjs` report PDF in headless Chromium (501 when none).
 - `src/io/schedOptions.js` reads P6 scheduling options and picks the subject
@@ -286,6 +295,24 @@ From `app/`:
   reloads.
 - Warm starts: best-known order per project signature in localStorage +
   `public/best-order-227.json`; searches never regress below it.
+
+## Working discipline (every session, every subagent)
+
+Karpathy's four principles lead; the ponytail ladder serves them; terse prose is only a tool. Accuracy is never traded for brevity.
+1. Think before coding: state assumptions and the smallest verifiable plan; if two readings exist, say so, do not pick silently.
+2. Simplicity first: least code that passes. Ladder before writing any: skip it → reuse it from this repo → stdlib → native browser feature → installed dependency → one line → minimum viable code. Read the real code flow first.
+3. Surgical changes: touch only what the task needs; match surrounding style; mention unrelated findings, do not fix them.
+4. Goal-driven loops: failing test first, then pass, then stop. Run the suites of the areas touched while iterating, the full gate once at the end.
+Never cut: input validation at trust boundaries, undo / version save, security checks, accessibility, errors the user can see.
+Prose: short and direct in commits and reports; never compress code, commands, paths, errors, security or irreversible warnings. UI strings stay normal product English. Before reporting, review your own diff for bloat (unused option, duplicate helper, speculative abstraction) and delete it.
+
+## Session sync (sessions do not share memory — the repo does)
+
+- Start of a session: run `bash tools/session-start.sh` (branch vs origin, last commits, `STATE.md`, builds the Graft graph in the background), then read `STATE.md`, the newest sections of `HANDOFF.md` and `docs/WORKSPACE.md` (workspace contract: one descriptor per screen, lazy windows, `makeApi`). A session sees only what is pushed on its branch: check out `claude/determined-lamport-360cmn` (or the default branch once it is merged).
+- `STATE.md` is the one short page (under 40 lines): replace its facts at the end of every session or wave, then append the detail to `HANDOFF.md`. Commit and push both.
+- Graft (`graft/`, gitignored): `npx -y @nanonets/graft ask "<question>"` and `skeleton <file>` locate code cheaply; the match is lexical, so confirm with Grep before editing. Do not run `graft init` (it rewrites instruction files and hooks).
+- End of a session or wave: append a dated section to `HANDOFF.md` (what merged, what is open, how it was verified), commit and push the branch. Anything not in the repo is lost to the next session.
+- Agent briefs, scratch notes and local credentials stay out of the repo; decisions that matter go in `HANDOFF.md`.
 
 ## Invariants (self-tested — do not break)
 

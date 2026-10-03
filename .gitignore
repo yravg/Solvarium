@@ -16,3 +16,6 @@
 
 # Claude Code personal settings
 .claude/settings.local.json
+
+# deploy: per-instance env files hold the password hash (they live under /opt/schedmate on the VPS; this guards a stray copy)
+/deploy/.env

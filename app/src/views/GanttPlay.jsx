@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { reducedNow, stepFor } from '../workspace/logic/motion.js';
 import { shiftDay, idxDate, k, baseOf, inputsFor, activeCrash } from '../analysis/timecost/model.js';
 import { curveFor, defaultBasis, BASES, shiftRes } from '../analysis/timecost/playback.js';
 import { priceProject } from '../analysis/timecost/costs.js';
@@ -27,6 +28,9 @@ export function playState(ctx) {
     fwd: () => put({ playing: false, playT: Math.min(t1, t + step) }),
     reset: () => ctx.setAn('timecost', { playing: false, playT: null }),
     speed: s => put({ playStep: s }),
+    // F39: a scrub slider moves the date line (manual scrub is never blocked by reduced motion) and the rate is any whole number of days per second
+    scrub: x => put({ playT: Math.max(t0, Math.min(t1, Math.round(x))) }),
+    rate: n => put({ playStep: stepFor(n) }),
     // T-44-11 owner decision: on by default (playback keeps running on any tab); off = App pauses it on a tab switch
     setKeep: on => ctx.setAn('timecost', { keepPlaying: on }),
   };
@@ -36,6 +40,8 @@ const btn = { fontSize: 11, fontWeight: 600, padding: '3px 9px', borderRadius: 5
 
 export function PlayBar({ ctx }) {
   const p = playState(ctx);
+  const reduced = reducedNow(); // F39: under reduced motion auto-play stops, the scrub slider stays
+  useEffect(() => { if (reduced && p && p.playing) p.play(); }, [reduced, p && p.playing]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!p) return ctx.project ? <div data-testid="gantt-playbar" style={{ padding: '5px 14px', borderBottom: '1px solid #EAE0CC', flex: 'none', fontSize: 11, color: '#8A8264' }}>{tr('timecost.play_empty')}</div> : null;
   const curveOn = !!(ctx.an.timecost || {}).ganttCurve;
   const crashOn = !!activeCrash(ctx.an.timecost, ctx.project); // only offered while the Crash tab holds an applied step or an opened scenario
@@ -43,12 +49,17 @@ export function PlayBar({ ctx }) {
     <div data-testid="gantt-playbar" style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 14px', borderBottom: '1px solid #EAE0CC', flex: 'none', fontSize: 11 }}>
       <span style={{ fontFamily: "'IBM Plex Mono',monospace", fontSize: 9.5, letterSpacing: '.12em', color: '#8A8264' }}>{tr('gantt.play_title')}</span>
       <button type="button" style={btn} data-testid="gantt-play-back" onClick={p.back} aria-label={tr('gantt.play_back')}>⏮</button>
-      <button type="button" style={{ ...btn, background: p.playing ? '#D9482B' : '#14332C', borderColor: 'transparent', color: '#F2EBDD' }} data-testid="gantt-play" onClick={p.play}>{p.playing ? tr('timecost.pause') : tr('timecost.play')}</button>
+      <button type="button" disabled={reduced} title={reduced ? tr('ws.f39.reduced_hint') : undefined} style={{ ...btn, background: p.playing ? '#D9482B' : '#14332C', borderColor: 'transparent', color: '#F2EBDD', opacity: reduced ? 0.45 : 1 }} data-testid="gantt-play" onClick={p.play}>{p.playing ? tr('timecost.pause') : tr('timecost.play')}</button>
       <button type="button" style={btn} data-testid="gantt-play-fwd" onClick={p.fwd} aria-label={tr('gantt.play_fwd')}>⏭</button>
       <button type="button" style={btn} data-testid="gantt-play-reset" onClick={p.reset}>{tr('timecost.reset')}</button>
       <select aria-label={tr('gantt.play_speed')} data-testid="gantt-play-speed" value={p.step} onChange={e => p.speed(+e.target.value)} style={{ fontSize: 11, padding: '2px 4px', border: '1px solid #D8CDB8', borderRadius: 5, background: '#FBF7EE' }}>
         {GANTT_SPEEDS.map(([k, s]) => <option key={k} value={s}>{tr('gantt.play_speed_' + k)}</option>)}
       </select>
+      <input type="range" data-testid="gantt-play-scrub" aria-label={tr('ws.f39.scrub')} min={p.t0} max={p.t1} step={1} value={p.t} onChange={e => p.scrub(+e.target.value)} style={{ width: 150 }} />
+      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#5C6B60' }} title={tr('ws.f39.rate_title')}>
+        <input type="number" data-testid="gantt-play-rate" min={1} max={365} value={p.step} onChange={e => p.rate(e.target.value)} style={{ width: 46, fontSize: 11, padding: '2px 4px', border: '1px solid #D8CDB8', borderRadius: 5, background: '#FBF7EE' }} />{tr('ws.f39.days_per_s')}
+      </label>
+      {reduced ? <span data-testid="gantt-play-reduced" style={{ fontSize: 10.5, color: '#8A8264' }}>{tr('ws.f39.reduced_on')}</span> : null}
       <span className="mono" data-testid="gantt-play-date" style={{ fontSize: 11, color: p.playing ? '#D9482B' : '#14332C' }}>{p.on ? p.date : '—'}</span>
       <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginLeft: 8, color: '#5C6B60', cursor: 'pointer' }}>
         <input type="checkbox" data-testid="gantt-play-keep" checked={p.keep} onChange={e => p.setKeep(e.target.checked)} />

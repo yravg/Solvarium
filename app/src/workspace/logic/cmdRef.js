@@ -1,0 +1,127 @@
+// F70 Command reference: the script commands of seven families (Spider PRD Appendix B), each with its parameters, the screen that does the same job in
+// SchedMate and a status: implemented (the job can be done in a screen that exists), stub (part of it), unsupported (no equivalent: the command
+// answers with an error naming the screen). A command with a script binding (`runnable`) also runs through executeCommand, which a script editor
+// (F35 / F71) calls. Pure: files and documents come in and out through ctx.
+import { COMMANDS, CATALOGUE_SIZE } from './cmdData.js';
+import { buildExport } from './exportFormats.js';
+import { projectTables } from './tableExport.js';
+import { readTsvSet } from './spiderTsv.js';
+import { analyze } from './importWizard.js';
+import { copyPhaseAsProject, updatePhaseByProject, insertProjectAsPhase } from './phaseOps.js';
+import * as DS from './docSheets.js';
+import { applyBook } from './refBooks.js';
+
+export { CATALOGUE_SIZE };
+export const FAMILIES = [
+  { id: 'phase', label: 'Phase and sub-project' }, { id: 'structure', label: 'Structure and WBS' }, { id: 'compare', label: 'Comparison' }, { id: 'export', label: 'Export' },
+  { id: 'view', label: 'Table and Gantt view' }, { id: 'docs', label: 'Documents' }, { id: 'ref', label: 'Reference books' },
+];
+const FAM_UI = { phase: ['F21', 'WBS / phases'], structure: ['F21', 'WBS / phases and structures'], compare: ['F36', 'Comparison'], export: ['F12', 'Export dialog'], view: ['F09', 'Table engine'], docs: ['F70', 'Document sheet'], ref: ['F48', 'Reference books'] };
+// per command: [feature or tab, label, status]; anything not listed is unsupported with its family screen
+const SPEC = {
+  PROJCOPYPHASEASPROJ: ['F70', 'Phase round trip (this window)', 'implemented'], PROJUPDATEPHASEBYPROJ: ['F70', 'Phase round trip (this window)', 'implemented'], PROJINSPROJASPHASE: ['F70', 'Phase round trip (this window)', 'implemented'],
+  PROJTRUNCATE: ['F54', 'Monthly control cycle > new baseline', 'unsupported'], PROJCONSOLIDATEPHASE: ['F67', 'Measurement round > merge back', 'unsupported'], PROJDISTRIBUTEPHASE: ['F67', 'Measurement round > sub-file split', 'unsupported'],
+PROJCREATEPAYMENTPHASE: ['F73', 'Payment schedule generator', 'unsupported'], SETDISTRPROJ: ['F67', 'Measurement round > sub-file options', 'unsupported'], SETPROJMERGEOPTIONS: ['F67', 'Measurement round > merge options', 'unsupported'],
+  SETCOPYPROJ: ['F70', 'Copy options: multiplier and prefix / suffix only', 'stub'],
+  PROJCOMPAREBASEPROJ: ['gantt', 'Gantt > Compare > CPM baseline', 'implemented'], PROJCOMPAREPREVPROJ: ['gantt', 'Gantt > Compare > a saved version', 'implemented'], PROJDELCOMPARE: ['gantt', 'Gantt > Compare > none', 'implemented'],
+  PROJCOMPAREPROJ: ['gantt', 'Compare with another version of this project only', 'stub'],
+  PROJMSPXMLEXPORT: ['F12', 'Export > MS Project XML', 'implemented'], PROJFILEEXPORT: ['F12', 'Export > Spider tables', 'implemented'], PROJJSONEXPORT: ['F12', 'Export > JSON', 'implemented'],
+  PROJTABEXCELEXPORT: ['F12', 'Export > Excel (a table)', 'implemented'], PROJTABHTMLEXPORT: ['F12', 'Export > HTML (a table)', 'implemented'], PROJTABJSONEXPORT: ['F12', 'Export > JSON (a table)', 'implemented'],
+  PROJTABTEXTEXPORT: ['F12', 'Export > CSV (a table)', 'implemented'], PROJTABFILEEXPORT: ['F12', 'Export > CSV (a table)', 'stub'], PROJSETP3EEXPORT: ['F12', 'Export > XER options', 'stub'],
+  CREATEPROJFILE: ['F13', 'Import > Spider tables', 'implemented'], CREATEPROJJSON: ['F16', 'Import wizard', 'implemented'], CREATEPROJMSPXML: ['F16', 'Import wizard', 'implemented'], CREATEPROJPRMXER: ['F16', 'Import wizard', 'implemented'],
+  SETFILEEXPIMP: ['F13', 'Spider tables: delimiter, encoding, date order', 'implemented'],
+  PROJTABHIDECOLUMNS: ['gantt', 'Gantt column chooser (the Gantt table only)', 'stub'], PROJTABSHOWCOLUMNS: ['gantt', 'Gantt column chooser (the Gantt table only)', 'stub'], PROJTABSORT: ['gantt', 'Gantt header sort (the Gantt table only)', 'stub'],
+  PROJTABSORTCOLUMNS: ['gantt', 'Gantt header sort (one column)', 'stub'], PROJTABCLEARFILTER: ['gantt', 'Gantt filters (the Gantt table only)', 'stub'], PROJTABINVERTFILTER: ['gantt', 'Gantt filters (the Gantt table only)', 'stub'],
+  PROJTABSHOW: ['gantt', 'Tabs', 'stub'], PROJTABPRINT: ['F47', 'Print preview', 'stub'], PROJSETGANTT: ['gantt', 'Gantt settings and layouts', 'stub'], PROJGANTTSORTINSIDEGROUPS: ['gantt', 'Gantt sort inside groups', 'stub'],
+  PROJTABDOCCOPY: ['F12', 'Export dialog > Copy as new document', 'implemented'], PROJTABUPLOADTOWEB: ['F65', 'Publish > Upload to WEB', 'implemented'],
+  CREATEDOCNEW: ['F70', 'Document sheet', 'implemented'], CREATEDOCTEXT: ['F70', 'Document sheet', 'implemented'], CREATEDOCJSON: ['F70', 'Document sheet', 'implemented'], DELETEDOC: ['F70', 'Document sheet', 'implemented'],
+  DOCADDFIELD: ['F70', 'Document sheet > Fields', 'implemented'], DOCDELFIELD: ['F70', 'Document sheet > Fields', 'implemented'], DOCSETKEYFIELD: ['F70', 'Document sheet', 'implemented'],
+  DOCAPPLYFILTERVALUES: ['F70', 'Document sheet > Filter', 'implemented'], DOCCLEARFILTER: ['F70', 'Document sheet > Filter', 'implemented'], DOCINVERTFILTER: ['F70', 'Document sheet > Filter', 'implemented'],
+  DOCRUNFORMULA: ['F70', 'Document sheet > Run formula', 'implemented'], DOCCOMPAREDOC: ['F70', 'Document sheet > Compare', 'implemented'], DOCDELCOMPARE: ['F70', 'Document sheet > Compare', 'implemented'], DOCMERGEDOC: ['F70', 'Document sheet > Merge', 'implemented'],
+  DOCAPPLYCURRPROJTAB: ['F70', 'Document sheet > Apply', 'implemented'], DOCAPPLYPROJTAB: ['F70', 'Document sheet > Apply', 'implemented'], DOCAPPLYCURRPROJ: ['F70', 'Document sheet > Apply', 'implemented'],
+  DOCHIDECOLUMNS: ['F70', 'Document sheet > Fields', 'implemented'], DOCSHOWCOLUMNS: ['F70', 'Document sheet > Fields', 'implemented'], DOCCLEARCOLUMNS: ['F70', 'Document sheet > Fields', 'implemented'],
+  DOCDELETEOBJECTSALL: ['F70', 'Document sheet', 'implemented'], DOCDELETEOBJECTSFILTERED: ['F70', 'Document sheet', 'implemented'],
+  DOCEXCELEXPORT: ['F70', 'Document sheet > Export', 'implemented'], DOCHTMLEXPORT: ['F70', 'Document sheet > Export', 'implemented'], DOCJSONEXPORT: ['F70', 'Document sheet > Export', 'implemented'], DOCTEXTEXPORT: ['F70', 'Document sheet > Export', 'implemented'], DOCFILEEXPORT: ['F70', 'Document sheet > Export', 'implemented'],
+  DOCSAVE: ['F70', 'Documents are saved with the project', 'implemented'], DOCSAVEAS: ['F70', 'Document sheet', 'implemented'], DOCSETPROP: ['F70', 'Document sheet', 'implemented'], DOCSHOW: ['F70', 'Document sheet', 'implemented'], DOCCLOSE: ['F70', 'Document sheet', 'implemented'],
+  PROJAPPLYREF: ['F70', 'Reference book result (this window)', 'implemented'], PROJAPPLYREFALL: ['F70', 'Reference book result (this window)', 'stub'],
+};
+const RUNNABLE = new Set(['PROJCOPYPHASEASPROJ', 'PROJUPDATEPHASEBYPROJ', 'PROJINSPROJASPHASE', 'SETCOPYPROJ', 'PROJMSPXMLEXPORT', 'PROJFILEEXPORT', 'PROJJSONEXPORT', 'PROJTABEXCELEXPORT', 'PROJTABHTMLEXPORT', 'PROJTABJSONEXPORT', 'PROJTABTEXTEXPORT', 'CREATEPROJFILE', 'CREATEPROJJSON', 'CREATEPROJMSPXML', 'CREATEPROJPRMXER', 'SETFILEEXPIMP',
+  'CREATEDOCNEW', 'CREATEDOCTEXT', 'CREATEDOCJSON', 'DELETEDOC', 'DOCADDFIELD', 'DOCDELFIELD', 'DOCSETKEYFIELD', 'DOCAPPLYFILTERVALUES', 'DOCCLEARFILTER', 'DOCINVERTFILTER', 'DOCRUNFORMULA', 'DOCCOMPAREDOC', 'DOCDELCOMPARE', 'DOCMERGEDOC', 'DOCAPPLYCURRPROJTAB', 'DOCAPPLYPROJTAB', 'DOCHIDECOLUMNS', 'DOCSHOWCOLUMNS', 'DOCCLEARCOLUMNS',
+  'DOCDELETEOBJECTSALL', 'DOCDELETEOBJECTSFILTERED', 'DOCEXCELEXPORT', 'DOCHTMLEXPORT', 'DOCJSONEXPORT', 'DOCTEXTEXPORT', 'DOCFILEEXPORT', 'DOCSAVEAS', 'DOCSETPROP', 'PROJAPPLYREF', 'PROJTABDOCCOPY']);
+
+/** every command of a family (all of them with no id): { name, params, description, family, ui: { feature, label }, status, runnable } */
+export function commands(family = null) {
+  return COMMANDS.filter(c => !family || c[0] === family).map(([fam, name, params, description]) => {
+    const s = SPEC[name], f = FAM_UI[fam];
+    return { name, params, description, family: fam, ui: { feature: s ? s[0] : f[0], label: s ? s[1] : f[1] }, status: s ? s[2] : 'unsupported', runnable: RUNNABLE.has(name) };
+  });
+}
+export const commandByName = (name) => commands().find(c => c.name === String(name).toUpperCase()) || null;
+export const counts = () => Object.fromEntries(FAMILIES.map(f => [f.id, commands(f.id).length]));
+export const statusCounts = () => { const n = { implemented: 0, stub: 0, unsupported: 0 }; for (const c of commands()) n[c.status]++; return n; };
+/** NAME(p1, p2) text of a command */
+export const signature = (c) => c.name + '(' + c.params + ')';
+
+// ---------------------------------------------------------------- run
+const kv = (args) => { const o = {}; for (const a of args) { const m = /^\s*([A-Za-z]+)\s*:\s*(.*)$/.exec(a); if (m) o[m[1].toUpperCase()] = m[2].trim(); } return o; };
+const doc = (st, code) => { const d = st.docs[code || st.cur]; if (!d) throw new Error('no current document: CREATEDOCNEW or CREATEDOCTEXT first'); return d; };
+const put = (st, d) => { st.docs[d.code] = d; st.cur = d.code; return d; };
+const fileOut = (r) => ({ ok: r.ok, files: r.ok ? [{ name: r.name, bytes: r.bytes }] : [], warnings: r.report.warnings.map(w => w.text), errors: r.report.errors.map(w => w.text), error: r.ok ? undefined : r.report.errors.map(w => w.text).join('; ') });
+const withName = (o, name) => (name ? { ...o, files: o.files.map(f => ({ ...f, name })) } : o);
+const tableExp = (fmt) => (args, ctx) => { const tab = String(args[0] || 'activities').toLowerCase(), t = projectTables(ctx.project, ctx.cpm)[tab]; if (!t) return { ok: false, error: 'unknown table "' + tab + '" (activities, links, resources, assignments)' }; return fileOut(buildExport({ ...ctx, table: t }, fmt, { scope: 'table', table: tab })); };
+const docExp = (fmt) => (args, ctx) => { const d = doc(ctx.state, null), bytes = DS.exportDoc(d, fmt, ctx.stamp || ''); return { ok: true, files: [{ name: args[0] || d.code + (fmt === 'xlsx' ? '.xlsx' : fmt === 'html' ? '.html' : fmt === 'json' ? '.json' : '.csv'), bytes: typeof bytes === 'string' ? new TextEncoder().encode(bytes) : bytes }] }; };
+const state = (ctx) => (ctx.state || (ctx.state = { docs: {}, cur: null, books: {}, cmp: null, copy: null, copyOptions: {}, fileOptions: {} }));
+
+const RUN = {
+  PROJMSPXMLEXPORT: (a, c) => withName(fileOut(buildExport(c, 'msp', {})), a[0]),
+  PROJFILEEXPORT: (a, c) => fileOut(buildExport(c, 'tsv', { ...(c.state && c.state.fileOptions || {}), prefix: a[0] != null ? a[0] : undefined })),
+  PROJJSONEXPORT: (a, c) => withName(fileOut(buildExport(c, 'json', {})), a[0]),
+  PROJTABEXCELEXPORT: (a, c) => tableExp('xlsx')(a, c), PROJTABHTMLEXPORT: (a, c) => tableExp('html')(a, c), PROJTABJSONEXPORT: (a, c) => tableExp('json')(a, c), PROJTABTEXTEXPORT: (a, c) => tableExp('csv')(a, c),
+  SETFILEEXPIMP: (a, c) => { const o = kv(a), s = state(c); s.fileOptions = { ...s.fileOptions, ...(o.TEXT ? { dir: o.TEXT, delimiter: '\t' } : {}), ...(o.DELIMITER ? { delimiter: o.DELIMITER === 'TAB' ? '\t' : o.DELIMITER } : {}), ...(o.DATEORDER ? { dateOrder: o.DATEORDER } : {}) }; return { ok: true, options: s.fileOptions }; },
+  CREATEPROJFILE: (a, c) => { const files = c.readDir ? c.readDir(state(c).fileOptions.dir) : c.files; if (!files || !files.length) return { ok: false, error: 'no table files: SETFILEEXPIMP(TEXT: dir) first' }; const r = readTsvSet(files, { dateOrder: state(c).fileOptions.dateOrder }); return r.ok ? { ok: true, project: r.project, summary: r.summary } : { ok: false, error: r.error }; },
+  CREATEPROJJSON: (a, c) => readOne(a[0], c), CREATEPROJMSPXML: (a, c) => readOne(a[0], c), CREATEPROJPRMXER: (a, c) => readOne(a[0], c),
+  PROJCOPYPHASEASPROJ: (a, c) => { const r = copyPhaseAsProject(c.project, a[0]); if (r.error) return { ok: false, error: r.error }; state(c).copy = { phase: a[0], project: r.project }; return { ok: true, activities: r.ids.length, droppedLinks: r.dropped.length, project: r.project }; },
+  PROJUPDATEPHASEBYPROJ: (a, c) => { const cp = state(c).copy; if (!cp) return { ok: false, error: 'PROJCOPYPHASEASPROJ first' }; const r = updatePhaseByProject(c.project, a[0] || cp.phase, cp.project); return { ok: true, project: r.project, changed: r.changed, added: r.added, removed: r.removed }; },
+  SETCOPYPROJ: (a, c) => { const o = kv(a), s = state(c); s.copyOptions = { mult: o.CMULT ? +o.CMULT : s.copyOptions.mult, prefix: o.CPREF !== undefined ? o.CPREF : s.copyOptions.prefix, suffix: o.CPOST !== undefined ? o.CPOST : s.copyOptions.suffix }; return { ok: true, options: s.copyOptions, warnings: o.CFROM || o.CREPL ? ['CFROM / CREPL (replace text in codes) are not supported: prefix, suffix and multiplier are'] : [] }; },
+  PROJINSPROJASPHASE: (a, c) => { const cp = state(c).copy; if (!cp) return { ok: false, error: 'PROJCOPYPHASEASPROJ first' }; const r = insertProjectAsPhase(c.project, cp.project, { ...state(c).copyOptions, phase: a[0] ? a[0] + ' (copy)' : cp.phase + ' (copy)' }); return r.error ? { ok: false, error: r.error } : { ok: true, project: r.project, ids: r.ids }; },
+  CREATEDOCNEW: (a, c) => ({ ok: true, doc: put(state(c), DS.newDoc(a[0], a[1] || '1')) }),
+  CREATEDOCTEXT: (a, c) => { const bytes = c.readFile && c.readFile(a[0]); if (!bytes) return { ok: false, error: 'file not found: ' + a[0] }; const t = new TextDecoder().decode(bytes).replace(/^﻿/, '').split(/\r?\n/).filter(Boolean).map(l => l.split('\t')); return { ok: true, doc: put(state(c), DS.fromTable({ title: a[0].replace(/\.[^.]+$/, ''), cols: t[0], rows: t.slice(1) }, { code: a[0].replace(/\.[^.]+$/, '').toUpperCase().slice(0, 12) })) }; },
+  CREATEDOCJSON: (a, c) => { const bytes = c.readFile && c.readFile(a[0]); if (!bytes) return { ok: false, error: 'file not found: ' + a[0] }; const j = JSON.parse(new TextDecoder().decode(bytes)); if (!Array.isArray(j.columns) || !Array.isArray(j.rows)) return { ok: false, error: 'not a document JSON (columns and rows)' }; return { ok: true, doc: put(state(c), DS.fromTable({ title: j.title || a[0], cols: j.columns, rows: j.rows.map(r => Object.values(r)) }, { code: String(j.title || 'DOC').toUpperCase().slice(0, 12) })) }; },
+  DELETEDOC: (a, c) => { const s = state(c); if (!s.docs[a[0]]) return { ok: false, error: 'no document ' + a[0] }; delete s.docs[a[0]]; if (s.cur === a[0]) s.cur = null; return { ok: true }; },
+  DOCADDFIELD: (a, c) => ({ ok: true, doc: put(state(c), DS.addField(doc(state(c)), a[0], a[1], a[2])) }), DOCDELFIELD: (a, c) => ({ ok: true, doc: put(state(c), DS.delField(doc(state(c)), a[0])) }),
+  DOCSETKEYFIELD: (a, c) => ({ ok: true, doc: put(state(c), DS.setKey(doc(state(c)), a[0])) }),
+  DOCAPPLYFILTERVALUES: (a, c) => ({ ok: true, doc: put(state(c), DS.applyFilter(doc(state(c)), a[0], a[1], a[2])) }), DOCCLEARFILTER: (a, c) => ({ ok: true, doc: put(state(c), DS.clearFilter(doc(state(c)))) }), DOCINVERTFILTER: (a, c) => ({ ok: true, doc: put(state(c), DS.invertFilter(doc(state(c)))) }),
+  DOCRUNFORMULA: (a, c) => { const r = DS.runFormula(doc(state(c)), a[0]); put(state(c), r.doc); return { ok: !r.errors.length, doc: r.doc, changed: r.changed, errors: r.errors.map(e => 'row ' + e.row + ' ' + e.key + ': ' + e.message), error: r.errors.length ? r.errors.length + ' rows failed' : undefined }; },
+  DOCCOMPAREDOC: (a, c) => { const s = state(c), other = s.docs[a[0]]; if (!other) return { ok: false, error: 'no document ' + a[0] }; s.cmp = DS.compareDocs(doc(s), other); return { ok: true, compare: s.cmp }; }, DOCDELCOMPARE: (a, c) => { state(c).cmp = null; return { ok: true }; },
+  DOCMERGEDOC: (a, c) => { const s = state(c), other = s.docs[a[0]]; if (!other) return { ok: false, error: 'no document ' + a[0] }; const r = DS.mergeDocs(doc(s), other); put(s, r.doc); return { ok: true, doc: r.doc, added: r.added }; },
+  DOCHIDECOLUMNS: (a, c) => ({ ok: true, doc: put(state(c), DS.hideColumns(doc(state(c)), a)) }), DOCSHOWCOLUMNS: (a, c) => ({ ok: true, doc: put(state(c), DS.showColumns(doc(state(c)), a.filter(x => !/^\d$/.test(x)))) }), DOCCLEARCOLUMNS: (a, c) => ({ ok: true, doc: put(state(c), DS.clearColumns(doc(state(c)))) }),
+  DOCDELETEOBJECTSALL: (a, c) => ({ ok: true, doc: put(state(c), DS.deleteRows(doc(state(c)), 'all')) }), DOCDELETEOBJECTSFILTERED: (a, c) => ({ ok: true, doc: put(state(c), DS.deleteRows(doc(state(c)), 'filtered')) }),
+  DOCEXCELEXPORT: (a, c) => docExp('xlsx')(a, c), DOCHTMLEXPORT: (a, c) => docExp('html')(a, c), DOCJSONEXPORT: (a, c) => docExp('json')(a, c), DOCTEXTEXPORT: (a, c) => docExp('text')(a, c), DOCFILEEXPORT: (a, c) => docExp('text')(a, c),
+  DOCSAVEAS: (a, c) => { const d = doc(state(c)); return { ok: true, doc: put(state(c), { ...d, code: a[0] || d.code, ver: a[1] || d.ver }) }; },
+  DOCSETPROP: (a, c) => { const o = kv(a), d = doc(state(c)); return { ok: true, doc: put(state(c), { ...d, code: o.CODE || d.code, ver: o.VER || d.ver, name: o.NAME || d.name, notes: o.NOTES !== undefined ? o.NOTES : d.notes }) }; },
+  PROJTABDOCCOPY: (a, c) => {
+    const tab = String(a[0] || 'activities').toLowerCase(), t = projectTables(c.project, c.cpm)[tab]; if (!t) return { ok: false, error: 'unknown table "' + tab + '"' };
+    const start = tab === 'activities' && c.cpm && c.cpm.ES ? Object.fromEntries(c.project.activities.map(x => [x.id, new Date(Date.parse((c.startISO || '2024-01-01') + 'T00:00:00Z') + c.cpm.ES[x.id] * 86400000).toISOString().slice(0, 10)])) : null;
+    return { ok: true, doc: put(state(c), tab === 'activities' ? { ...DS.fromProject(c.project, { code: 'ACTIVITIES', start }) } : DS.fromTable(t, { code: tab.toUpperCase().slice(0, 12), key: t.cols[0] })) };
+  },
+  DOCAPPLYCURRPROJTAB: (a, c) => applyDoc(a[0], c), DOCAPPLYPROJTAB: (a, c) => applyDoc(a[3] || 'ACTIVITIES', c),
+  PROJAPPLYREF: (a, c) => { const book = state(c).books[a[0]]; if (!book) return { ok: false, error: 'no reference book ' + a[0] + ' (load it in the Reference book panel)' }; const r = applyBook(c.project, book); return r.problems.length ? { ok: false, error: 'plan gate failed: ' + r.problems.join('; ') } : { ok: true, project: r.project, changes: r.changes, hash: r.hash }; },
+};
+function readOne(name, c) {
+  const bytes = c.readFile && c.readFile(name); if (!bytes) return { ok: false, error: 'file not found: ' + name };
+  const A = analyze({ files: [{ name, bytes }] }, { E: c.E }); return A.ok ? { ok: true, project: A.project, summary: A.counts, findings: A.findings.map(f => f.code + ' (' + f.count + ')') } : { ok: false, error: A.error };
+}
+function applyDoc(tab, c) {
+  if (String(tab || 'ACTIVITIES').toUpperCase() !== 'ACTIVITIES') return { ok: false, error: 'only the ACTIVITIES table can be applied to; "' + tab + '" has no document target here' };
+  const d = doc(state(c)), p = DS.applyPreview(c.project, d), r = DS.applyAccepted(c.project, p.rows);
+  return { ok: true, project: r.project, applied: r.applied, skipped: p.skipped };
+}
+
+/** execute one command; -> { ok, error?, ...result } and, for a command that is not supported, the error names the screen to use */
+export function executeCommand(name, args = [], ctx = {}) {
+  const c = commandByName(name); if (!c) return { ok: false, error: 'unknown command ' + String(name).toUpperCase() };
+  if (c.status === 'unsupported') return { ok: false, unsupported: true, error: c.name + ' is not supported: use ' + c.ui.label + ' (' + c.ui.feature + ')' };
+  if (!c.runnable) return { ok: false, screenOnly: true, error: c.name + ' has no script binding yet: do it in ' + c.ui.label + ' (' + c.ui.feature + ')' };
+  state(ctx);
+  try { return { command: c.name, ...RUN[c.name](args.map(x => String(x).trim()), ctx) }; } catch (e) { return { ok: false, error: c.name + ': ' + ((e && e.message) || e) }; }
+}

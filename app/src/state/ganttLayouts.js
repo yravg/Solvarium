@@ -7,6 +7,7 @@ import { loadRevisions } from '../views/analysis/forensics/useRevisions.js';
 import * as E from '../engine/engine.js';
 import { dateIdx } from '../analysis/timecost/model.js';
 import { tr } from '../i18n/index.js';
+import { signalsOf } from '../workspace/logic/signals.js';
 import { DEFAULT_SETTINGS, normalizeSettings } from '../analysis/gantt/settings.js';
 import { makeLayout, saveLayout, listLayouts, deleteLayout, exportLayout, importLayout, publishLayout, renameShared, retireShared, copyToUser, unsupportedSettings } from '../analysis/gantt/layouts.js';
 import { comparedSchedule, compareOptions } from '../analysis/gantt/layers.js';
@@ -146,8 +147,8 @@ export const ganttLayoutActions = {
     const num = (key, label, min, max, step) => ({ type: 'number', key, label: T(label), value: s[key] == null ? '' : s[key], min, max, step: step || 1, onChange: (v) => this.gtSet(key, v === '' ? null : +v) });
     const date = (key, label) => ({ type: 'date', key, label: T(label), value: s[key] || '', onChange: (v) => this.gtSet(key, v || null) });
     const multi = (key, label, opts, max) => ({ type: 'multi', key, label: T(label), options: opts.map(([v, l]) => ({ value: v, label: l, on: s[key].includes(v), disabled: !s[key].includes(v) && max && s[key].length >= max, onClick: () => this.gtToggleIn(key, v) })) });
-    const fieldOpts = ['name', 'id', 'dur', 'tf', 'ff', 'sd', 'fd', 'pct', 'res', 'wbs'].map(f => [f, T('f.' + f)]);
-    const tipOpts = fieldOpts.concat([['es', T('f.es')], ['ls', T('f.ls')]]);
+    const fieldOpts = ['name', 'id', 'dur', 'tf', 'ff', 'sd', 'fd', 'pct', 'res', 'wbs'].map(f => [f, T('f.' + f)]).concat([['code', tr('ws.f22.f_code')]]); // F22: the code is a label field too
+    const tipOpts = fieldOpts.concat([['es', T('f.es')], ['ls', T('f.ls')], ['drv', tr('ws.f22.f_drv')]]); // F22: ... and the driving predecessor a tooltip field
     const rOpts = [['', T('filterResAny')], ...((p && p.resources) || []).map(r => [r.id, r.name])];
     const cmpOpts = compareOptions(this._gtRevs, 'open').map(o => [o.key, o.key === 'baseline' ? T('cmpBaseline') : o.label]);
     const sections = {
@@ -159,7 +160,10 @@ export const ganttLayoutActions = {
         { type: 'select', key: 'compareKey', label: T('compareKey'), value: s.compareKey, options: cmpOpts.map(([v, l]) => ({ value: v, label: l })), onChange: (v) => this.gtSet('compareKey', v) },
         toggle('showOnlyInCompared', 'showOnlyInCompared'),
         toggle('showMilestones', 'showMilestones'), toggle('showConstraints', 'showConstraints'), toggle('showGroupBars', 'showGroupBars'),
-        num('minGap', 'minGap', 0, 240), { type: 'note', text: this.gtCpmSourceText() },
+        num('minGap', 'minGap', 0, 240),
+        { type: 'toggle', key: 'whyClick', label: tr('ws.f53.gantt_click'), on: s.whyClick !== false, onClick: () => this.gtSet('whyClick', !(s.whyClick !== false)) },
+        { type: 'toggle', key: 'whyCol', label: tr('ws.f53.gantt_col'), on: !!s.whyCol, onClick: () => this.gtSet('whyCol', !s.whyCol) },
+        { type: 'note', text: this.gtCpmSourceText() },
       ],
       time: [
         choice('zoom', 'zoom', [['hour', T('z.hour')], ['day', T('z.day')], ['week', T('z.week')], ['month', T('z.month')], ['quarter', T('z.quarter')], ['year', T('z.year')], ['whole', T('z.whole')], ['fromDD', T('z.fromDD')]].map(([v, l]) => [v, l])),
@@ -177,6 +181,8 @@ export const ganttLayoutActions = {
       colors: [
         choice('colorPreset', 'colorPreset', [['none', T('cp.none')], ['criticality', T('cp.criticality')], ['float', T('cp.float')], ['wbs', T('cp.wbs')], ['resource', T('cp.resource')]]),
         choice('colorField', 'colorField', [['none', T('cf.none')], ['tf', T('cf.tf')], ['wbs', T('cf.wbs')], ['res', T('cf.res')], ['type', T('cf.type')], ['cal', T('cf.cal')], ['pct', T('cf.pct')]]),
+        { type: 'select', key: 'colorSignal', label: tr('ws.f52.gantt_signal'), value: s.colorSignal, options: [{ value: '', label: '—' }, ...Object.keys(signalsOf(p && p.ext)).map(c => ({ value: c, label: c }))], onChange: (v) => this.gtSet('colorSignal', v) },
+        { type: 'toggle', key: 'signalMarkers', label: tr('ws.f52.gantt_markers'), on: !!s.signalMarkers, onClick: () => this.gtSet('signalMarkers', !s.signalMarkers) },
         choice('groupInsight', 'groupInsight', [['critical', T('gi.critical')], ['children', T('gi.children')], ['off', T('gi.off')]]), toggle('groupTint', 'groupTint'),
         { type: 'legend', label: T('legend') },
       ],

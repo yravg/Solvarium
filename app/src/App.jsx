@@ -10,7 +10,6 @@ import { createLessons, chipNodeIds } from './agent/brain.js';
 import Header from './views/Header.jsx';
 import AgentTab from './views/AgentTab.jsx';
 import ModelSetupTab from './views/ModelSetupTab.jsx';
-import { APP_VERSION, APP_COMMIT } from './version.js';
 import KpiStrip from './views/KpiStrip.jsx';
 import SimulateTab from './views/SimulateTab.jsx';
 import HowTab from './views/HowTab.jsx';
@@ -66,9 +65,18 @@ import { agentChatActions } from './state/agentChat.js';
 import { settingsActions } from './state/settings.js';
 import { dashboardActions } from './state/dashboard.js';
 import { spiderActions } from './state/spider.js';
+import { workspaceActions } from './state/workspace.js';
+import { historyActions } from './state/history.js';
+import { wsWindowActions, wsInitial } from './state/wsWindows.js';
+import WindowHost from './workspace/WindowHost.jsx';
+import { StatusBar } from './workspace/ShellChrome.jsx';
+import { ganttEditActions } from './state/ganttEdit.js';
+import { ganttMotionActions } from './state/ganttMotion.js';
+import { signalsActions } from './state/signalsView.js';
+import { whyActions } from './state/whyView.js';
 
 export default class App extends React.Component {
-  _mixins = mixin(this, ioActions, projectActions, scheduleActions, dataTabActions, dragLabActions, howActions, scenarioActions, agentActions, agentChatActions, settingsActions, dashboardActions, spiderActions, ganttViewActions, ganttLayoutActions, validViewActions, logicActions); // state/*.js method groups, bound per instance like arrow fields
+  _mixins = mixin(this, ioActions, projectActions, scheduleActions, dataTabActions, dragLabActions, howActions, scenarioActions, agentActions, agentChatActions, settingsActions, dashboardActions, spiderActions, workspaceActions, wsWindowActions, ganttEditActions, ganttMotionActions, signalsActions, whyActions, ganttViewActions, ganttLayoutActions, validViewActions, logicActions, historyActions); // state/*.js method groups, bound per instance like arrow fields
   state = {
     ready: false, tab: 'projects', datasetKey: 'construction', objective: 'time',
     sub: {}, an: {}, // analysis areas: remembered sub-tab per main tab, per-area state bags (analysis/context.js)
@@ -87,6 +95,7 @@ export default class App extends React.Component {
       sessionId: null, sessRev: 0, sessQuery: '', preset: null, presetQuery: '', draft: null, draftRev: 0, draftRefs: [], view: 'thread', grants: [], drawerOpen: false, brainRev: 0, focus: null },
     updates: readUpdates(), dcma: null, dcmaOpen: null,
     projRows: [], projUi: { nav: false, new: false, props: false, tourFor: null, deleteFor: null, error: '' },
+    ws: wsInitial(), // workspace windows (state/wsWindows.js, workspace/logic/dock.js)
   };
 
   // ---------- lifecycle ----------
@@ -693,10 +702,11 @@ export default class App extends React.Component {
         {v.logic ? <LogicRepair L={v.logic} app={this} /> : null}
         {v.sheetPick ? <SheetPick p={v.sheetPick} onConfirm={v.onSheetConfirm} onCancel={v.onSheetCancel} /> : null}
         {v.importPreview ? <ImportPreview p={v.importPreview} onPick={v.onPreviewPick} onConfirm={v.onPreviewConfirm} onCancel={v.onPreviewCancel} /> : null}
-        <Header v={v} pv={pv} />
+        <Header v={v} pv={pv} app={this} />
         {v.spider && v.spider.stale ? <SpiderStale s={v.spider} /> : null}
         {v.spider && v.spider.level && v.spider.level.dragJob ? <SpiderDragBar job={v.spider.level.dragJob} /> : null}
         {v.kpiVisible ? <KpiStrip v={v} /> : null}
+        <WindowHost app={this} v={v}>
         <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
           {this.state.tab === 'projects' && pv ? <AnalysisShell ctx={this.analysisCtx(v)} home={<ProjectsHome pv={pv} />} /> : null}
           {ANALYSIS_TABS.includes(this.state.tab) ? <AnalysisShell ctx={this.analysisCtx(v)} /> : null}
@@ -720,8 +730,9 @@ export default class App extends React.Component {
           <HelpHost tab={this.state.tab} />
           <OnboardingPanel onUseDemo={() => { if (this.state.ready && this.state.datasetKey !== 'construction') this.initDataset('construction', false); tickOnboarding('import', { demo: true }); }} />
         </div>
+        </WindowHost>
         {v.simVisible ? <Footer v={v} /> : null}
-        <div data-testid="app-version" style={{ flex: 'none', padding: '2px 12px', fontFamily: "'IBM Plex Mono',monospace", fontSize: 9.5, color: '#8A8264', textAlign: 'right', borderTop: '1px solid #EAE0CC' }}>{tr('app.version', { version: APP_VERSION, commit: APP_COMMIT })}</div>
+        <StatusBar app={this} v={v} />
         {pv ? <ProjectsDialogs pv={pv} /> : null}
         {this.state.xerDlg ? <ExportP6Dialog {...this.state.xerDlg} onSelect={this.xerSelect} onFormat={this.xerFormat} onCheck={this.xerRoundTrip} onCancel={() => this.setState({ xerDlg: null })} onExport={this.xerDownload} /> : null}
       </div>
