@@ -98,5 +98,125 @@ await t('F35 policy: roles, archived, hidden nodes, tolerant keys, digest (SP-AB
   ok(/^[0-9a-f]{16}$/.test(d1) && d1 === d2 && d1 !== d3, 'the argument digest is 16 hex digits, stable, and changes with an argument');
 });
 
+// ---------------------------------------------------------------- F30 headless session (SP-15-03, SP-15-04, SP-15-05, SP-AB-02, SP-AB-04, SP-AB-05, SP-AB-08, SP-15-16)
+// Synthetic project, hand-computed. Calendar Mon-Fri 08-12 13-17 from Mon 2024-01-01 08:00. A 16 h, B 16 h, C 16 h, D 8 h; A>B, A>C, B>D, C>D;
+// resource R2 (1 unit) on B and C. CPM: A d1-2, B and C d3-4, D d5 -> 5 wd, finish Fri 2024-01-05 17:00. RSC: B and C cannot overlap -> 7 wd, Tue 2024-01-09 17:00.
+const E = await import('../src/engine/engine.js');
+const { build, act, link } = await import('./spider-synth.mjs');
+const { spiderJsonToTables } = await import('../src/workspace/logic/spiderTsv.js');
+const { createSession, memFs, normPath, logLine, reportJson } = await import('../src/workspace/logic/cmdSession.js');
+const { spiderAnalysis } = await import('../src/analysis/parity/api.js');
+const synthTables = () => {
+  const sp = build({ acts: [act('A', 16), act('B', 16), act('C', 16), act('D', 8)], links: [link('A', 'B'), link('A', 'C'), link('B', 'D'), link('C', 'D')],
+    over: { resources: [{ Code: 'R2', Name: 'Crew', Number: '1', Calen: 'CAL' }], assigns: [{ OperCode: 'B', ResCode: 'R2', Number: '1', Load: '100' }, { OperCode: 'C', ResCode: 'R2', Number: '1', Load: '100' }] } });
+  const tb = spiderJsonToTables(sp, 'MDY'), files = {};
+  for (const [n, x] of Object.entries(tb)) files['in/syn_' + n + '.txt'] = [x.fields.join('\t'), ...x.rows.map(r => r.join('\t'))].join('\r\n') + '\r\n';
+  return files;
+};
+const sess = (o = {}) => { const fs = o.fs || memFs(synthTables()); return { fs, s: createSession({ E, fs, now: () => Date.UTC(2024, 0, 3, 9, 0), user: 'ana', ...o }) }; };
+const HEAD = 'SETFILEEXPIMP (TEXT : in, DATEORDER : MDY);\nCREATEPROJFILE ();\n';
+
+await t('F30 session: script 1 on the synthetic project (CPM, cost, usage, save, export)', () => {
+  const { fs, s } = sess();
+  const r = s.run(HEAD + 'PROJCALCSCHED ();\nPROJCALCCOST ();\nPROJCALCRES ();\nPROJSAVEAS (SYN, 001, out);\nPROJFILEEXPORT (out/exp_);\nCLOSEALL ();\n', { file: 'nightly.pscript' });
+  eq([r.exit, r.stats.statements, r.stats.executed], [0, 8, 8], 'exit 0, eight statements all executed [' + r.log.filter(e => e.status !== 'ok').map(logLine).join(' / ') + ']');
+  const sched = r.reports.find(x => x.command === 'PROJCALCSCHED');
+  eq([sched.finish, sched.makespan, sched.ok], ['2024-01-05 17:00', 5, true], 'Spider CPM: finish Fri 2024-01-05 17:00, 5 working days');
+  eq(Object.keys(sched), ['command', 'line', 'ok', 'finish', 'makespan', 'cost', 'warnings', 'elapsedMs'], 'JSON report key order (SP-15-05)');
+  eq(sched.line, 3, 'the report carries the script line');
+  const res = r.reports.find(x => x.command === 'PROJCALCRES');
+  eq(res.peaks.find(p => p.res === 'R2'), { res: 'R2', cap: 1, peak: 2, overDays: 2 }, 'CPM usage: B and C in parallel put R2 at 2 of 1 on two days');
+  ok(fs.list().some(p => p === 'out/SYN.001.sprj.json') && fs.list().filter(p => p.startsWith('out/exp_')).length > 3, 'PROJSAVEAS wrote the project file, PROJFILEEXPORT the table files');
+  eq(r.audit.map(a => a.command), ['PROJSAVEAS', 'PROJFILEEXPORT'].filter(c => entryOf(c).audit), 'an audit row for each command that writes');
+  eq(JSON.parse(reportJson(r)).reports.length, 3, 'the JSON report has one object per PROJCALC* command');
+  ok(r.log[2].report && /^\[nightly\.pscript:|^\[line 3\]/.test(logLine(r.log[2])) || /line 3/.test(logLine(r.log[2])), 'a log line names the line');
+});
+
+await t('F30 session: script 2, optimising levelling, standard macros (SP-15-04, SP-15-05)', () => {
+  const { s } = sess();
+  const r = s.run(HEAD + 'PROJSETSCHED (TYPE : OPTIM, DIRFORW : Y, PRIOR : AsapStart);\nPROJCALCSCHEDRES ();\nPROJSAVEAS (#ProjCode, 002, out);\n');
+  const rep = r.reports[0];
+  eq([r.exit, rep.command, rep.finish, rep.makespan], [0, 'PROJCALCSCHEDRES', '2024-01-09 17:00', 7], 'Spider RSC: B and C serialised, 7 working days, Tue 2024-01-09 17:00 [' + r.log.filter(e => e.status !== 'ok').map(logLine).join(' / ') + ']');
+  ok(rep.bestOrder && rep.bestOrder.makespan === 7, 'a best-order block names the makespan');
+  ok(r.files.some(f => /\.002\.sprj\.json$/.test(f.path)) && !r.files.some(f => /#/.test(f.path)), '#ProjCode is replaced when the command runs');
+});
+
+await t('F30 session: day-grid profile, best order replays through airl (SP-15-04)', () => {
+  const { s } = sess({ profile: 'day' });
+  const r = s.run(HEAD + 'PROJCALCSCHED ();\nPROJSETSCHED (TYPE : OPTIM);\nPROJCALCSCHEDRES ();\n');
+  eq([r.reports[0].makespan, r.reports[0].finish], [5, '2024-01-05'], 'day-grid CPM: 5 working days');
+  eq([r.reports[1].makespan, r.reports[1].bestOrder.replaysThroughAirl], [7, true], 'AIRL: 7 working days and the best order replays identically');
+});
+
+await t('F30 session: SchedMate edits SM_ carry through the Spider source (hand-computed)', () => {
+  const fin = (cmd) => { const { s } = sess(); const r = s.run(HEAD + cmd + '\nPROJCALCSCHED ();\n'); return [r.exit, r.reports[0].makespan, r.reports[0].finish]; };
+  eq(fin('SM_SETDUR (B, 3);'), [0, 6, '2024-01-08 17:00'], 'B 2 -> 3 days: 6 wd, Mon 2024-01-08 17:00');
+  eq(fin('SM_DELAY (A, 2);'), [0, 5, '2024-01-09 17:00'], 'A delayed 2 days (start no earlier than Wed): finish Tue 2024-01-09 17:00; the duration is the working time with an activity executing (Spider), the two idle days are not in it');
+  eq(fin('SM_DELAY (D, 1);'), [0, 5, '2024-01-08 17:00'], 'D delayed 1 day (lag on its links): finish Mon 2024-01-08 17:00, the idle day is not executing time');
+  eq(fin('SM_SETLAG (A, B, 1);'), [0, 6, '2024-01-08 17:00'], 'A>B lag 1: B starts a day later, 6 wd');
+});
+
+await t('F30 session: exit codes and policy (SP-15-03, SP-AB-04, SP-AB-05)', () => {
+  const uns = registry().find(e => e.status === 'unsupported'), un = uns.name;
+  let r = sess().s.run(HEAD + 'PROJCALCSCHED ();\n' + un + ' ();\nPROJCALCCOST ();\n');
+  eq([r.exit, r.log[3].status, /not supported/.test(r.log[3].message) && r.log[3].message.includes(un) && r.log[3].message.includes('line 4'), r.log.length, r.reports.length], [2, 'unsupported', true, 4, 1], 'an unsupported command stops the run, exit 2, naming command and line; the rest is not run');
+  r = sess({ skipUnsupported: true }).s.run(HEAD + un + ' ();\nPROJCALCSCHED ();\n');
+  eq([r.exit, r.log[2].status, r.reports.length], [1, 'skipped', 1], '--skip-unsupported logs it, continues, ends with exit 1');
+  r = sess().s.run(HEAD + 'CLOSEALL (SAVE : N, EXTRA : 1);\n');
+  eq(r.exit, 1, 'a tolerant unknown key: exit 1 (warnings)');
+  r = sess().s.run('PROJCALCSCHED PROJCALCCOST');
+  eq([r.exit, r.stats.executed], [2, 0], 'a syntax error: exit 2, nothing runs');
+  r = sess().s.run(HEAD + 'PROJCALCSCHED ();\nPROJCALCSCHED ();\n');
+  eq(r.exit, 0, 'a clean run is exit 0');
+  r = sess().s.run('PROJCALCSCHED ();');
+  eq([r.exit, /no open project/.test(r.log[0].message)], [2, true], 'a command that needs a project and has none aborts: exit 2');
+  r = sess({ role: 'viewer' }).s.run(HEAD + 'PROJCALCSCHED ();\nPROJSAVEAS (SYN, 1, out);\n');
+  eq([r.exit, r.log[3].status, r.log[3].code, r.reports.length], [2, 'refused', 403, 1], 'viewer: calculation runs, a write is refused with 403');
+  r = sess({ role: 'planner', archived: true }).s.run(HEAD + 'PROJSAVEAS (SYN, 1, out);\n');
+  eq([r.exit, r.log[2].code], [2, 402], 'archived project: a write is refused with 402');
+  r = sess({ role: 'planner', hidden: (c) => c === 'MEP' }).s.run('PROJCOPYPHASEASPROJ (MEP);\n');
+  eq(r.log[0].code, 404, 'a hidden node answers 404');
+});
+
+await t('F30 session: dry run changes nothing and lists the audit rows (SP-AB-08)', () => {
+  const { fs, s } = sess({ dryRun: true }), before = fs.list().join();
+  const r = s.run(HEAD + 'SM_SETDUR (B, 3);\nPROJCALCSCHED ();\nPROJSAVEAS (SYN, 001, out);\nOPENFILE (out/SYN.001.sprj.json);\n');
+  eq([r.exit, fs.list().join() === before, r.dryRun], [0, true, true], 'dry run: exit 0, the file system is untouched');
+  eq(r.planned.map(p => p.command), ['SM_SETDUR', 'PROJSAVEAS'].filter(c => entryOf(c).audit), 'the planned audit rows are listed');
+  eq(r.audit, [], 'no audit row is written');
+  eq(r.reports[0].makespan, 6, 'the calculation still runs on the copy');
+  ok(r.files.every(f => f.dry), 'files that would be written are marked dry');
+  const row = r.planned[0];
+  eq(Object.keys(row), ['project', 'version', 'user', 'command', 'digest', 'at', 'line'], 'an audit row: project, version, user, command, digest, time, line');
+  eq([row.user, row.line, row.at], ['ana', 3, '2024-01-03T09:00:00.000Z'], 'the row carries the user, the script line and the time');
+});
+
+await t('F30 session: paths, OPENFILE round trip, monitoring cycle (SP-15-03)', () => {
+  eq([normPath('C:\\out\\x.txt'), normPath('./a//b'), normPath('../x'), normPath('a/../x')], ['out/x.txt', 'a/b', null, null], 'normPath: drive dropped, backslash to slash, .. refused');
+  const { fs, s } = sess();
+  let r = s.run(HEAD + 'PROJSETPROP (NAME : Round trip);\nSM_SETDUR (B, 3);\nPROJSAVEAS (SYN, 001, out);\nCLOSEALL ();\nOPENFILE (out/SYN.001.sprj.json);\nPROJCALCSCHED ();\n');
+  eq([r.exit, r.reports[0].makespan, s.project().name], [0, 6, 'Round trip'], 'a saved project reopens with its edit and its name');
+  r = s.run('PROJMONITORFILEEXPORT (mon/);\n');
+  eq([r.exit, fs.list().filter(p => p.startsWith('mon/')).length], [0, 1], 'the performance input table is written');
+  const p = fs.list().find(x => x.startsWith('mon/')), lines = fs.text(p).split(/\r\n/).filter(Boolean);
+  eq(lines[0].split('\t'), ['Level', 'Code', 'Name', 'VolPlan', 'VolDone', 'VolRest', 'DurDone', 'DurRest', 'Fin'], 'the monitoring file has the Spider columns');
+  fs.writeFile(p, lines.map((l, i) => { const c = l.split('\t'); if (c[1] === 'A') c[4] = c[3]; return c.join('\t'); }).join('\r\n') + '\r\n');
+  r = s.run('PROJMONITORFILEIMPORT (mon/);\nPROJMONITORAPPLY ();\n');
+  eq(s.project().activities.find(a => a.id === 'A').status, 'Complete', 'import + apply marks the fully done activity complete [' + r.log.map(logLine).join(' / ') + ']');
+});
+
+await t('F30 session: the numbers are the UI numbers (parity)', () => {
+  const { s } = sess(); const r = s.run(HEAD + 'PROJCALCSCHED ();\n');
+  const a = spiderAnalysis(s.project());
+  eq([r.reports[0].finish, r.reports[0].makespan], [new Date(a.finish).toISOString().slice(0, 16).replace('T', ' '), a.project.durPlanD], 'the session finish and duration are spiderAnalysis, the call the Gantt reads');
+});
+
+await t('F30 session: the registry lists the commands the session binds (honest status)', () => {
+  const s = createSession({ E }), ext = EXTENSIONS.map(e => e[0]);
+  eq(Object.keys(BOUND).filter(n => BOUND[n][0] !== 'unsupported').sort(), s.bound.filter(n => !ext.includes(n)).sort(), 'BOUND (not unsupported) = the handlers of the session, minus the SM_ extensions');
+  ok(ext.every(n => s.bound.includes(n)), 'every SM_ extension has a handler');
+  ok(s.bound.every(n => entryOf(n) && entryOf(n).status !== 'unsupported'), 'every bound command is implemented or stub in the registry');
+});
+
 console.log(`\n${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);
