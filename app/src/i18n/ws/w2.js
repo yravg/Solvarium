@@ -377,6 +377,8 @@ const T = [
   ['ws.rb.c_layouts', 'Layouts', 'Tata letak'],
   ['ws.rb.c_edit', 'Edit', 'Ubah'],
   ['ws.rb.c_context', 'Project', 'Proyek'],
+  ['ws.rb.gv_act', 'Activities', 'Aktivitas'],
+  ['ws.rb.gv_res', 'Resources', 'Sumber daya'],
   ['ws.rb.c_menus', 'Menus', 'Menu'],
 ];
 
