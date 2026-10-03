@@ -31,7 +31,9 @@ export async function openPostgres(url, { schema, scratch = false, max = 10 } = 
   if (schema && !SCHEMA.test(schema)) throw new Error('Invalid schema name: ' + schema);
   if (schema) { // the schema must exist before a pooled connection puts it on its search_path
     const boot = new Pool({ connectionString: url, max: 1 });
-    try { await boot.query(`CREATE SCHEMA IF NOT EXISTS ${schema}`); } finally { await boot.end(); }
+    try { await boot.query(`CREATE SCHEMA IF NOT EXISTS ${schema}`); }
+    catch (e) { if (!e || (e.code !== '23505' && e.code !== '42P06')) throw e; } // IF NOT EXISTS is not race-proof: two creators, same schema
+    finally { await boot.end(); }
   }
   const pool = new Pool({ connectionString: url, max, types: typeParsers, ...(schema ? { options: `-c search_path=${schema}` } : {}) });
   pool.on('error', (e) => console.error('postgres idle client error:', e.message));
