@@ -264,8 +264,8 @@ function analyzeTsv(A, files, opts) {
   if (!r.ok) { A.error = r.error; A.needsDateOrder = !!r.needsDateOrder; return A; }
   const sp = r.spJson;
   A.findings = spiderFindings(sp);
-  A.tables = r.report.rows.map(x => ({ table: x.table, read: x.rows, created: x.status === 'mapped' ? x.rows : 0, dropped: 0, status: x.status === 'mapped' ? 'mapped' : 'carried' }));
-  A.carried = [{ text: r.report.counts.parked + ' parked tables kept as raw rows and written back unchanged' + (r.kept ? '' : ' (not kept: over the carry limit)') }];
+  A.tables = r.report.rows.map(x => ({ table: x.table, read: x.rows, created: x.status === 'mapped' ? x.rows : 0, dropped: 0, status: x.status === 'mapped' ? 'mapped' : x.status === 'ignored' ? 'ignored' : 'carried' }));
+  A.carried = [{ text: (r.report.counts.parked + r.report.counts.ignored) + ' parked tables kept as raw rows and written back unchanged' + (r.report.counts.ignored ? ' (' + r.report.counts.ignored + ' of them display / print tables, ignored)' : '') + (r.kept ? '' : ' (not kept: over the carry limit)') }];
   A.lost = r.report.ignored.map(x => ({ text: x.file + ': ' + x.reason }));
   if (r.report.refs.total) A.findings.push(F('missing-ref', 'warning', 'Parked rows that name a code missing from its table', r.report.refs.rows.map(x => where(x.table, x.row, x.column, x.code))));
   return finish(A, r.project, r.meta, { dateOrder: r.dateOrder });
