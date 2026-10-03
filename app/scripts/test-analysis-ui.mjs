@@ -45,6 +45,8 @@ const storeSnap = (pg) => pg.evaluate(() => Object.keys(localStorage).filter(k =
 // the workspace status bar (selection count, unsaved flag) is left out: a view may select an activity without changing the Gantt
 async function ganttSnap(pg) {
   await tab(pg, 'Gantt'); await pg.waitForTimeout(300);
+  await pg.waitForSelector('[data-testid="f20-bar-compact"]', { timeout: 8000 }).catch(() => {}); // the selector bar is a lazy chunk: snapshot after it has mounted and the screen redrew
+  await pg.waitForTimeout(300);
   return pg.evaluate(() => { const sb = document.querySelector('[data-testid="ws-status"]'); if (sb) sb.style.display = 'none'; const t = document.querySelector('.gmain, main, #root').innerText; if (sb) sb.style.display = ''; return t; });
 }
 async function projectsSnap(pg) { await tab(pg, 'Projects'); await pg.waitForSelector('text=My projects'); return pg.locator('[data-testid="project-card-DEMO-J30"]').innerText(); }

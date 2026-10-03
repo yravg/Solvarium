@@ -8,6 +8,8 @@ import { useC01Css } from './c01css.js';
 export default function EmbedBars({ app, kind, mode, tableView }) {
   useC01Css();
   const api = app.wsApi();
+  // the feature strings are in now: screens that were drawn before them (Gantt legend) redraw once with the real text
+  useEffect(() => { if (app.forceUpdate) app.forceUpdate(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Alt+1..9 expands to that level on the Data tab (the Gantt has its own shortcut, F39)
   useEffect(() => {
     if (kind !== 'selector' || !tableView) return undefined;
