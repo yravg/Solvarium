@@ -93,7 +93,7 @@ const safeName = (n) => (String(n || 'report').replace(/\.(pdf|html?)$/i, '').re
 // The handler answers { file: { type, name, bytes } }, which index.mjs sends as a download.
 export function pdfRoutes({ auth, renderer = createPdfRenderer(), onExport = null } = {}) {
   const route = ['POST', /^\/api\/orgs\/([\w-]+)\/reports\/pdf$/, async ({ user, m, body }) => {
-    if (!auth.roleIn(user.id, m[1])) throw new HttpError(404, 'Not found.'); // the tenant check: members only, never 403
+    if (!(await auth.roleIn(user.id, m[1]))) throw new HttpError(404, 'Not found.'); // the tenant check: members only, never 403
     const html = body && body.html;
     if (typeof html !== 'string' || !html.trim()) throw new HttpError(400, 'Give the report page as html.');
     if (html.length > PDF_MAX_HTML) throw new HttpError(413, 'The report page is too large to render.');

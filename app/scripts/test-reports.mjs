@@ -229,7 +229,7 @@ console.log('Server-side PDF (Integration §4)');
     } finally { await renderer.close(); }
 
     // the route: members only, 400 without html, application/pdf for a member
-    const mailer = memoryMailer(), db = openDb(':memory:');
+    const mailer = memoryMailer(), db = await openDb(':memory:');
     const app = createApp({ db, mailer }), srv = createServer(app);
     await new Promise(r2 => srv.listen(0, '127.0.0.1', r2));
     const baseUrl = `http://127.0.0.1:${srv.address().port}`;
