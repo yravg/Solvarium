@@ -1,0 +1,88 @@
+// The selector bar (F20): object view, structure, layout (with its menu), time scale, current phase, level. Full on the F20 window; compact
+// (object view, structure, layout, level) on the F09 table. It drives the Gantt through the app's settings (gtSet / gtSetZoom / layouts) and
+// the tables through the view bus, so the Gantt and every table show the same structure, level and layout.
+import React, { useRef, useState } from 'react';
+import { normalizeSettings } from '../../analysis/gantt/settings.js';
+import { objectViews, structures, maxLevel, currentPhase, SCALE, scaleIndex } from '../logic/selectorBar.js';
+import { bus } from '../logic/viewBus.js';
+import { DEFAULT_COLS } from '../logic/tableEngine.js';
+import * as LA from './layoutActions.js';
+
+const tableOf = { act: 'activities', res: 'assignments', mat: null };
+
+export default function SelectorBar({ api, compact, tableView, onTableView, onManage, onMsg }) {
+  const T = (k, v) => api.t('ws.f20.' + k, v);
+  const [menu, setMenu] = useState(false);
+  const fileRef = useRef(null);
+  const project = api.project();
+  if (!project) return null;
+  const app = api.app || {}, gs = normalizeSettings((app.state && app.state.gantt) || {});
+  const view = tableView ? (tableView === 'assignments' ? 'res' : 'act') : (app.state && app.state.gantt && app.state.gantt.view) || 'act';
+  const st = structures(project), lv = maxLevel(project);
+  const prefs = api.prefs('F09');
+  const tblKey = 'table.' + (tableView || 'activities');
+  const tbl = bus.get(tblKey) || prefs.get(tblKey, null) || {};
+  const structure = tableView ? (tbl.structure || 'wbs') : gs.structure;
+  const level = tableView ? tbl.level : gs.expandLevel;
+  const ls = LA.layouts(api), curId = LA.currentId(api), cur = ls.find(l => l.id === curId);
+  const msg = (m) => onMsg && onMsg(m);
+  const setTable = (patch) => {
+    for (const v of ['activities', 'assignments', 'links']) {
+      const key = 'table.' + v, t = bus.get(key) || prefs.get(key, null) || (v === 'activities' ? { cols: DEFAULT_COLS.activities.map(id => ({ id })), structure: 'wbs' } : null);
+      if (!t) continue;
+      const next = { ...t, ...patch }; prefs.set(key, next); bus.set(key, next);
+    }
+  };
+  const setView = (v) => { if (app.gtSet) app.gtSet('view', v); if (onTableView && tableOf[v]) onTableView(tableOf[v]); };
+  const setStructure = (id) => { const s = st.find(x => x.id === id); if (!s || !s.available) return; if (!s.tableOnly && app.gtSet) app.gtSet('structure', id); setTable({ structure: id, collapsed: {} }); };
+  const setLevel = (n) => { if (app.gtSet) app.gtSet('expandLevel', n); setTable({ level: n, collapsed: {} }); };
+  const zi = scaleIndex(gs.zoom);
+  const setZoom = (i) => { const z = SCALE[Math.max(0, Math.min(SCALE.length - 1, i))]; if (app.gtSetZoom) app.gtSetZoom(z.id); };
+  const phase = currentPhase(project, api.cpm(), api.selection()[0]);
+  const run = (fn) => { try { const r = fn(); setMenu(false); return r; } catch (e) { msg(e.message); setMenu(false); return null; } };
+  const ask = (q, d) => { try { return window.prompt(q, d); } catch { return d; } };
+  const admin = LA.isAdmin(api);
+  const box = (label, node, testid) => (<div className="c01-sel" data-testid={testid}><span className="c01-lbl">{label}</span>{node}</div>);
+  return (
+    <div className={'c01-selbar' + (compact ? ' compact' : '')} data-testid={compact ? 'f20-bar-compact' : 'f20-bar'}>
+      {box(T('object_view'), <select className="c01-in" value={view} data-testid="f20-view" onChange={e => setView(e.target.value)}>{objectViews(project).map(v => <option key={v.id} value={v.id} disabled={!v.available}>{T('ov_' + v.id) + (v.available ? '' : ' — ' + v.reason)}</option>)}</select>)}
+      {box(T('structure'), <select className="c01-in" value={structure} data-testid="f20-structure" onChange={e => setStructure(e.target.value)}>{st.map(s => <option key={s.id} value={s.id} disabled={!s.available}>{s.label + (s.available ? '' : ' — ' + s.reason)}</option>)}</select>)}
+      {box(T('layout'), (
+        <span className="c01-row" style={{ flexWrap: 'nowrap', gap: 4, position: 'relative' }}>
+          <select className="c01-in" value={curId} data-testid="f20-layout" onChange={e => { if (e.target.value) { LA.applyLayout(api, e.target.value); msg(T('loaded')); } }}>
+            <option value="">{T('current_view')}</option>
+            {ls.map(l => <option key={l.id} value={l.id}>{l.name + (l.builtin ? ' · ' + T('builtin') : l.scope === 'project' ? ' · ' + T('project') : '')}</option>)}
+          </select>
+          {cur ? <span className={'c01-chip' + (cur.scope === 'project' ? ' ink' : '')}>{cur.builtin ? T('builtin') : T(cur.scope)}</span> : null}
+          <button type="button" className="btn sm" aria-haspopup="menu" data-testid="f20-layout-menu" onClick={() => setMenu(!menu)}>▾</button>
+          {menu ? <div className="c01-menu" role="menu" style={{ top: 34, right: 0, minWidth: 280 }} onMouseLeave={() => setMenu(false)} data-testid="f20-menu">
+            <div className="c01-muted" style={{ padding: '4px 9px' }}>{cur ? T('owner', { o: cur.owner }) : T('current_view')}</div>
+            <button type="button" disabled={!cur || cur.builtin || cur.scope !== 'user'} data-testid="f20-save-current" onClick={() => run(() => { LA.saveAs(api, { mode: 'current' }); msg(T('saved')); })}>{T('save_current')}<kbd>Ctrl+S</kbd></button>
+            <button type="button" data-testid="f20-save-new" onClick={() => run(() => { const n = ask(T('name_prompt'), cur ? cur.name + ' (copy)' : 'My layout'); if (n) { LA.saveAs(api, { mode: 'new', name: n }); msg(T('saved')); } })}>{T('save_new')}</button>
+            {ls.filter(l => !l.builtin && l.scope === 'user' && l.owner === LA.scopeOf(api).user && l.id !== curId).map(l => <button type="button" key={l.id} onClick={() => run(() => { LA.saveAs(api, { mode: 'existing', targetId: l.id }); msg(T('saved')); })}>{T('save_existing', { n: l.name })}</button>)}
+            <hr />
+            <button type="button" onClick={() => { setMenu(false); fileRef.current && fileRef.current.click(); }}>{T('load_file')}</button>
+            <button type="button" data-testid="f20-save-file" onClick={() => run(() => { LA.toFile(api, curId); msg(T('file_saved')); })}>{T('save_file')}<kbd>.json</kbd></button>
+            <hr />
+            <button type="button" disabled={!cur || cur.builtin || (cur.scope === 'project' && !admin)} data-testid="f20-rename" onClick={() => run(() => { const n = ask(T('name_prompt'), cur.name); if (n) { LA.rename(api, cur.id, n); msg(T('renamed')); } })}>{T('rename')}<kbd>F2</kbd></button>
+            <button type="button" disabled={!admin} title={admin ? '' : T('admin_only')} data-testid="f20-publish" onClick={() => run(() => { const n = ask(T('name_prompt'), cur ? cur.name : 'Team layout'); if (n) { LA.saveAs(api, { scope: 'project', name: n }); msg(T('published')); } })}>{T('publish')}</button>
+            {onManage ? <><hr /><button type="button" onClick={() => { setMenu(false); onManage(); }}>{T('manage')}</button></> : null}
+          </div> : null}
+          <input ref={fileRef} type="file" accept=".json,application/json" style={{ display: 'none' }} data-testid="f20-file" onChange={e => { const f = e.target.files && e.target.files[0]; if (f) f.text().then(t => { try { LA.fromFile(api, t); msg(T('file_loaded')); } catch (er) { msg(er.message); } }); e.target.value = ''; }} />
+        </span>), 'f20-layout-box')}
+      {!compact ? box(T('time_scale'), (
+        <span className="c01-row" style={{ flexWrap: 'nowrap', gap: 4 }}>
+          <button type="button" className="btn sm ghost" aria-label={T('finer')} onClick={() => setZoom(zi - 1)}>◀</button>
+          <input type="range" min={0} max={SCALE.length - 1} value={zi} aria-label={T('time_scale')} data-testid="f20-scale" onChange={e => setZoom(+e.target.value)} style={{ width: 110 }} />
+          <button type="button" className="btn sm ghost" aria-label={T('coarser')} onClick={() => setZoom(zi + 1)}>▶</button>
+          <b data-testid="f20-zoom">{T('z_' + (SCALE[zi] || SCALE[2]).id)}</b>
+        </span>)) : null}
+      {!compact ? box(T('phase'), <b className="c01-phase" data-testid="f20-phase" title={phase}>{phase || '—'}</b>) : null}
+      {box(T('level'), (
+        <span className="c01-row" style={{ flexWrap: 'nowrap', gap: 3 }}>
+          {Array.from({ length: Math.min(9, lv) }, (_, i) => i + 1).map(n => <button key={n} type="button" className={'c01-lvl' + (level === n ? ' on' : '')} data-testid={'f20-level-' + n} onClick={() => setLevel(n)} title={'Alt+' + n}>{n}</button>)}
+          <button type="button" className={'c01-lvl' + (level == null ? ' on' : '')} data-testid="f20-level-all" onClick={() => setLevel(null)}>{T('all')}</button>
+        </span>))}
+    </div>
+  );
+}
