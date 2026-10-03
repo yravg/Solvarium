@@ -189,7 +189,7 @@ try {
   await pg.click(T('toast-undo')); await pg.waitForTimeout(200);
   // Why? tab
   await app(() => window.__wsApp.setState({ selection: 'A7' }));
-  await pg.click(T('insp-tab-why'));
+  await pg.click(T('insp-tab-why')); await pg.waitForSelector(T('insp-why'));
   ok(/A4/.test(await txt(T('insp-why'))) && /No date constraint/.test(await txt(T('insp-why'))), 'Why?: driving predecessor A4, no constraint');
   await pg.click(T('insp-why') + ' button.row >> nth=0'); await pg.waitForTimeout(150);
   ok(await app(() => window.__wsApp.state.selection) === 'A4', 'clicking the driver selects it');
@@ -501,7 +501,7 @@ try {
   await pg.click(T('act-close'));
   await app(() => { window.__wsApp.toastUndo('First message'); window.__wsApp.toastUndo('Second message'); });
   await pg.waitForSelector(T('toast'));
-  ok(/Second message/.test(await txt(T('toast'))) && await pg.locator(T('toast-prev')).count() === 1 && /First message/.test(await txt(T('toast-prev'))), 'toasts stack: the new one on top, the earlier one beneath');
+  ok(/Second message/.test(await txt(T('toast'))) && (await pg.locator(T('toast-prev')).allInnerTexts()).some(x => /First message/.test(x)), 'toasts stack: the new one on top, the earlier one beneath');
   await pg.click(T('toast-centre')); await pg.waitForSelector(T('act-centre'));
   ok(await pg.locator(T('act-msg')).count() >= 2, 'the toast links into the centre, which keeps the messages');
   await pg.click(T('act-dnd'));

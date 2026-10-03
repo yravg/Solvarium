@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { tr } from '../../i18n/index.js';
 import { G } from './glyphs.jsx';
 import { usePanels, selectedIds, criticalIds, overloadDays } from './adapter.js';
-import { activityFacts, whyFacts } from './inspectorFeed.js';
+import { activityFacts } from './inspectorFeed.js';
 import { problemCounts } from './problemsFeed.js';
 import { Chips, Histogram, stamp } from './bits.jsx';
 import * as I from '../logic/inspector.js';
@@ -80,20 +80,22 @@ function Props({ app, id }) {
   );
 }
 
+// Why? reads the F53 explanation (state/whyView.js, workspace/logic/whyTrace.js) of the plan on screen: CPM, AIRL or Spider RSC rows.
 function Why({ app, id }) {
-  const f = activityFacts(app, id), w = whyFacts(app, id);
-  const t = I.whyTrace({ project: app.project, id, driving: w.driving, wait: w.wait, critical: !!(f && f.critical) });
-  const api = app.wsApi();
-  if (!t) return <div className="ws-ins-empty">{tr('ws.insp.gone')}</div>;
+  const api = app.wsApi(), m = app.whyModel ? app.whyModel(id, 'start') : null;
+  if (!m) return <div className="ws-ins-note" data-testid="insp-why-loading">{tr('ws.insp.why_loading')}</div>;
+  const drives = m.links.filter(l => l.drives), r = m.resource;
+  const lag = (l) => (l.lag ? (l.lag > 0 ? '+' : '') + l.lag : '');
   return (
-    <div className="ws-ins-why" data-testid="insp-why">
+    <div className="ws-ins-why" data-testid="insp-why" data-reason={m.reason || ''}>
+      <div className="ws-ins-note"><b>{tr('ws.insp.reason_' + (m.reason || 'none'))}</b></div>
       <div className="ws-ins-h">{tr('ws.insp.driving')}</div>
-      {t.driving.length ? t.driving.map(d => <button type="button" key={d.id} className="row" onClick={() => api.select([d.id])}><b className="aid">{d.id}</b> {d.name}</button>) : <div className="ws-ins-note">{tr('ws.insp.no_driver')}</div>}
+      {drives.length ? drives.map(l => <button type="button" key={l.id} className="row" onClick={() => api.select([l.id])}><b className="aid">{l.id}</b> {l.name} <small>{l.type}{lag(l)}</small></button>) : <div className="ws-ins-note">{tr('ws.insp.no_driver')}</div>}
       <div className="ws-ins-h">{tr('ws.insp.constraint')}</div>
-      {t.constraints.length ? t.constraints.map((c, i) => <div className="row" key={i}>{c.type}{c.day != null ? ' · ' + app.fmtDate(c.day) : ''}</div>) : <div className="ws-ins-note">{tr('ws.insp.no_constraint')}</div>}
+      {m.constraints.length ? m.constraints.map((c, i) => <div className="row" key={i}>{c.type}{c.day != null ? ' \u00B7 ' + app.fmtDate(c.day) : ''}{c.binding ? ' \u00B7 ' + tr('ws.insp.binding') : ''}</div>) : <div className="ws-ins-note">{tr('ws.insp.no_constraint')}</div>}
       <div className="ws-ins-h">{tr('ws.insp.resource_wait')}</div>
-      {t.wait ? <button type="button" className="row" onClick={() => api.select([t.wait.by])}>{tr('ws.insp.waited', { by: t.wait.by + (t.wait.byName ? ' ' + t.wait.byName : ''), res: t.wait.res, d: t.wait.days == null ? '?' : t.wait.days })}</button> : <div className="ws-ins-note">{tr('ws.insp.no_wait')}</div>}
-      <div className="ws-ins-note">{w.source === 'grid-spider' ? tr('ws.insp.why_grid_spider') : tr('ws.insp.why_grid')}</div>
+      {r && r.blockers && r.blockers.length ? <button type="button" className="row" onClick={() => api.select([r.blockers[0].id])}>{tr('ws.insp.waited', { by: r.blockers.map(b => b.id).slice(0, 3).join(', '), res: r.name || r.resource, d: m.placedLaterWd || '?' })}</button> : <div className="ws-ins-note">{tr('ws.insp.no_wait')}</div>}
+      <div className="ws-ins-note">{tr('ws.insp.why_plan', { plan: m.planLabel })}{app.whyOpen ? <button type="button" className="btn sm ghost" data-testid="insp-why-full" onClick={() => app.whyOpen(id, 'start')}>{tr('ws.insp.why_full')}</button> : null}</div>
     </div>
   );
 }

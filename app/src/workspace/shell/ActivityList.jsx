@@ -26,8 +26,10 @@ export default function Centre({ app, v }) {
   useEffect(() => (app._spDragJob ? app._spDragJob.subscribe(tick) : undefined), [app._spDragJob]);
   const running = runningOf(app), notes = notesOf(app, dismissed);
   const done = AC.doneItems(app.state.updates, { clearedAt: act.clearedAt, canUndo: !!app._undo });
-  const a = app.projActive ? app.projActive() : null;
-  const sv = AC.saveState({ unsaved: unsavedEdits(app), updates: app.state.updates, canSave: !!a });
+  const a = app.projActive ? app.projActive() : null, [bak, setBak] = useState(null);
+  // the last backup a Save version left (logic/versions.js is a lazy chunk of its own)
+  useEffect(() => { let on = true; import('../logic/versions.js').then(m => { const l = m.listBackups(localStorage, a ? a.project.id : null); if (on) setBak(l.length ? l[0].at : null); }).catch(() => {}); return () => { on = false; }; }, [a && a.cutoff && a.cutoff.id, app.state.editRev, (app.state.updates || []).length]);
+  const sv = AC.saveState({ unsaved: unsavedEdits(app), updates: app.state.updates, canSave: !!a, autosave: app._auto, lastBackup: bak });
   const dismiss = (ids) => { const next = new Set([...dismissed, ...ids]); setDismissed(next); pref.set('dismissed', [...next].slice(-60)); };
   const cancel = (j) => {
     if (j.id === 'mc') import('../../views/analysis/risk/common.jsx').then(m => m.cancelRun(app.analysisCtx(v)));
@@ -46,9 +48,10 @@ export default function Centre({ app, v }) {
       <div className={'save ' + sv.state} data-testid="act-save">
         <span className="it" data-testid="act-save-unsaved"><i className={'dot' + (sv.unsaved ? ' dirty' : '')} />{sv.unsaved ? tr('ws.act.unsaved', { n: sv.unsaved }) : tr('ws.act.clean')}</span>
         <span className="it">{sv.lastSaved ? tr('ws.act.saved_at', { t: hhmm(sv.lastSaved) }) : tr('ws.act.not_saved')}</span>
+        <span className="it" data-testid="act-save-auto">{sv.lastAuto ? tr('ws.act.autosaved', { t: hhmm(sv.lastAuto) }) : tr('ws.act.autosave_next')}</span>
+        <span className="it" data-testid="act-save-backup">{sv.lastBackup ? tr('ws.act.backup_at', { t: hhmm(sv.lastBackup) }) : tr('ws.act.no_backup')}</span>
         {sv.lastExport ? <span className="it">{tr('ws.act.export_at', { t: hhmm(sv.lastExport) })}</span> : null}
         <button type="button" className="btn sm primary" disabled={!sv.canSave} data-testid="act-save-now" title={sv.canSave ? '' : tr('ws.act.save_why')} onClick={() => a && app.projSaveVersion(a.cutoff.id)}>{tr('ws.act.save_now')}</button>
-        <div className="note">{tr('ws.act.autosave_note')}</div>
       </div>
       <div className="sec"><div className="sh">{tr('ws.act.running')}<span>{running.length}</span></div>
         {!running.length ? <div className="empty" data-testid="act-running-empty">{tr('ws.act.none_running')}</div> : null}
