@@ -1,11 +1,12 @@
-// SchedMate API: /health and the account routes (T-10-01). No real mail provider yet (the memory mailer stands in
-// until D2 lands). Start: node server/index.mjs [db file]. The database is PostgreSQL when DATABASE_URL is a
+// SchedMate API: /health and the account routes (T-10-01). Mail goes through mail.mjs (MAIL_PROVIDER env; the memory mailer is the
+// default of createApp for tests). Start: node server/index.mjs [db file]. The database is PostgreSQL when DATABASE_URL is a
 // postgres:// URL (D1: the VPS), else the SQLite file (default schedmate.db): see db/index.mjs.
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { openDb, databaseTarget } from './db/index.mjs';
 import { createAuth, memoryMailer, HttpError } from './auth.mjs';
+import { mailerFromEnv } from './mail.mjs';
 import { createRecords, recordRoutes } from './records.mjs';
 import { createAi } from './ai.mjs';
 import { createAccount, accountRoutes } from './account.mjs';
@@ -121,5 +122,5 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const port = Number(process.env.PORT) || 33034;
   const target = databaseTarget(process.argv[2]);
   const db = await openDb(target);
-  createServer(createApp({ db })).listen(port, () => console.log(`SchedMate API ${VERSION} on :${port} (${db.dialect})`));
+  createServer(createApp({ db, mailer: mailerFromEnv() })).listen(port, () => console.log(`SchedMate API ${VERSION} on :${port} (${db.dialect})`));
 }
