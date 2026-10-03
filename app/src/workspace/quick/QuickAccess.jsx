@@ -28,6 +28,7 @@ const platform = K.detectPlatform();
 const history = createHistory(40);
 export const navHistory = history;
 let anchor = null; // the row a Shift+click range starts from
+const OVERLAY_KEYS = ['Ctrl+K', 'Ctrl+G', 'Ctrl+F', 'F7', 'F3', 'Shift+F3']; // still answered while an overlay is open
 
 export default function QuickAccess({ app, v }) {
   const quick = getQuick();
@@ -72,7 +73,7 @@ export default function QuickAccess({ app, v }) {
         if (s.menu) { stop(); q.closeMenu(); } else if (s.open) { stop(); q.close(); } else if (s.focusMode) { stop(); q.focus(false); }
         return;
       }
-      if (s.open && combo !== 'Ctrl+K' && combo !== 'Ctrl+G') return; // an overlay owns the keyboard
+      if (s.open && !OVERLAY_KEYS.includes(combo)) return; // an overlay owns the keyboard
       if (s.menu) return;
       if (K.isShellKey(combo) && combo !== 'Alt+Left' && combo !== 'Alt+Right') return; // the window host owns it
       if (!/\+/.test(combo) && combo.length === 1 && combo !== '?') return; // plain typing
@@ -102,9 +103,10 @@ export default function QuickAccess({ app, v }) {
   useEffect(() => {
     const onClick = (e) => {
       const a = appRef.current;
-      if (!(e.ctrlKey || e.metaKey || e.shiftKey) || !a.state.ready || a.state.tab !== 'gantt') return;
+      if (!a.state.ready || a.state.tab !== 'gantt') return;
       const id = rowIdOf(e.target);
       if (!id) return;
+      if (!(e.ctrlKey || e.metaKey || e.shiftKey)) { anchor = id; return; } // a plain click only sets the range anchor
       e.preventDefault(); e.stopPropagation();
       const cur = O.selIds(a);
       if (e.shiftKey && anchor && anchor !== id) {
@@ -121,8 +123,9 @@ export default function QuickAccess({ app, v }) {
       if (!id) return;
       e.preventDefault();
       let ids = O.selIds(a);
-      if (!ids.includes(id)) { ids = [id]; O.setSel(a, ids); }
-      openRowMenu(a, e.clientX, e.clientY, ids);
+      const x = e.clientX, y = e.clientY;
+      if (!ids.includes(id)) { ids = [id]; O.setSel(a, ids); setTimeout(() => openRowMenu(a, x, y, ids), 0); return; } // after the selection state landed: item states read it
+      openRowMenu(a, x, y, ids);
     };
     document.addEventListener('click', onClick, true);
     document.addEventListener('contextmenu', onMenu, true);
