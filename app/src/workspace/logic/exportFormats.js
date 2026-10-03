@@ -10,6 +10,7 @@ import { writeMSPXML } from '../../io/mspxml.js';
 import { xerToP6XML } from '../../io/xerExport.js';
 import { checkExport } from '../../io/xerCheck.js';
 import { projectToSpiderJSON } from '../../io/spider.js';
+import { spiderFromSource } from '../../io/spiderCarry.js';
 import { projectToGanttWorkbook } from '../../io/xlsxGantt.js';
 import { ganttSvgPages } from '../../analysis/gantt/svgExport.js';
 import { withResourceLinks } from './levelResults.js';
@@ -38,7 +39,7 @@ export const DEFAULT_OPTIONS = {
   p6xml: { cutCodes: false, codeLen: 40, codeMode: 'rename', resourceLinks: false, unusedLinks: false },
   xlsx: { scope: 'gantt', table: 'activities' },
   csv: { scope: 'schedule', table: 'activities' },
-  json: { scope: 'spider', table: 'activities' },
+  json: { scope: 'auto', table: 'activities' }, // auto = the kept Spider file when the project has one, else the day grid
   tsv: { delimiter: '\t', encoding: 'utf-8', dateOrder: 'MDY', minimal: false, eol: 'CRLF', prefix: null },
   html: { scope: 'gantt', table: 'activities' },
   svg: { page: '' },
@@ -150,7 +151,8 @@ export function exportReport(ctx, fmt, options) {
   }
   if ((fmt === 'xlsx' || fmt === 'csv' || fmt === 'json' || fmt === 'html') && o.scope === 'table' && !ctx.table && !projectTables(p)[o.table]) errors.push({ code: 'no-table', ids: [], text: 'No table to export' });
   if (fmt === 'csv' && o.scope === 'schedule') add({ code: 'csv-flat', ids: [], text: 'One flat sheet: calendars and the resource calendars are not in a CSV' });
-  if (fmt === 'json' && o.scope === 'spider' && ctx.project.spiderSource) add({ code: 'spider-only', ids: [], text: 'Written from the day grid: Spider-only attributes beyond the kept columns are not in this JSON (the Spider tables export keeps them)' });
+  if (fmt === 'json' && o.scope === 'day-grid' && ctx.project.spiderSource) add({ code: 'spider-only', ids: [], text: 'Written from the day grid: Spider-only attributes are not in this JSON (choose the kept Spider file to write them back)' });
+  if (fmt === 'json' && o.scope !== 'table' && o.scope !== 'day-grid' && ctx.project.spiderSource) { const cr = ctx.project.ext && ctx.project.ext.F13j; notes.push(cr && !cr.dropped ? 'written from the kept Spider file with every carried column and table' : 'written from the kept Spider file; the other columns were over the size limit and are not carried'); }
   const cleaned = warnings.filter(Boolean);
   return { format: fmt, name: fileName(ctx, fmt, o), carries, warnings: cleaned, errors, lost, notes, ok: errors.length === 0 };
 }
@@ -197,6 +199,7 @@ export function buildExport(ctx, fmt, options) {
   } else if (fmt === 'csv' && o.scope !== 'table') out.text = '﻿# ' + (ctx.stamp || '') + '\r\n' + ctx.E.scheduleCSV(p, ctx.cpm, ctx.res && ctx.res !== ctx.cpm ? ctx.res : null).replace(/\n/g, '\r\n');
   else if (fmt === 'csv') out.text = tableToCsv(tableFor(ctx, o), { stamp: ctx.stamp });
   else if (fmt === 'json' && o.scope === 'table') out.text = tableToJson(tableFor(ctx, o), { stamp: ctx.stamp });
+  else if (fmt === 'json' && o.scope !== 'day-grid' && p.spiderSource) out.text = JSON.stringify(spiderFromSource(p.spiderSource, p.ext && p.ext.F13j), null, 1);
   else if (fmt === 'json') out.text = projectToSpiderJSON(p, ctx.res, { day0: ctx.startISO, notes: 'Exported by SchedMate. ' + (ctx.stamp || '') });
   else if (fmt === 'xlsx' && o.scope === 'table') out.bytes = tableToXlsx(tableFor(ctx, o), { stamp: ctx.stamp });
   else if (fmt === 'xlsx') {

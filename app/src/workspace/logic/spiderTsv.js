@@ -6,7 +6,7 @@ import { zipSync, unzipSync, strToU8 } from 'fflate';
 import { spiderToProject, formatSpiderDate, parseSpiderDate, projectToSpiderJSON, parseSpiderJSON, KEEP_COLS } from '../../io/spider.js';
 import { SPIDER_TABLES, TABLE_JSON, JSON_TABLE, MAPPED, MINIMAL_SET, tableInfo, tableStatus } from './spiderSchema.js';
 
-export const CARRY_MAX_CHARS = 3000000; // the carry is saved with every version (browser storage): above this only the report is kept
+export const CARRY_MAX_CHARS = 1200000; // the carry is saved with every version (browser storage): above this only the report is kept
 const DATE_RE = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/;
 const CANON_RE = /^\d{2}\/\d{2}\/\d{2}  \d{2}:\d{2}:\d{2}$/;
 const ALIAS = { proj: { ProjVer: 'Version' } }; // TSV column -> JSON key where the two exports name a field differently
@@ -183,7 +183,7 @@ export function readTsvSet(files, opts = {}) {
   const raw = Object.fromEntries(Object.entries(rt.tables).map(([k, t]) => [k, { fields: t.fields, rows: t.rows }]));
   const chars = sizeOf(raw), kept = chars <= CARRY_MAX_CHARS;
   const carry = kept ? { v: 1, prefix: rt.prefix, dateOrder: order, encoding: rt.encoding, eol: rt.eol, delimiter: rt.delimiter, fp: project.spiderFp || null, tables: raw } : null;
-  if (carry) project.ext = { ...(project.ext || {}), F13: carry };
+  { const { F13j, ...rest } = project.ext || {}; project.ext = carry ? { ...rest, F13: carry } : rest; } // the table carry replaces the JSON one
   const warnings = [...(meta.warnings || [])];
   if (!kept) warnings.push('The raw tables (' + Math.round(chars / 1024) + ' KB) exceed the carry limit (' + Math.round(CARRY_MAX_CHARS / 1024) + ' KB): unmodelled columns and tables are not kept for re-export.');
   if (report.refs.total) warnings.push(report.refs.total + ' parked rows reference a code missing from its table (first: ' + report.refs.rows[0].table + ' row ' + report.refs.rows[0].row + ', ' + report.refs.rows[0].column + ' ' + report.refs.rows[0].code + ').');

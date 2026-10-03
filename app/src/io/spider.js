@@ -10,6 +10,7 @@
 // Dates are `MM/DD/YY  HH:MM:SS` (two spaces). CurTime is unix seconds.
 
 import { makeCalendar, makeCalendarWithExceptions, solveCPM } from '../engine/engine.js';
+import { buildSpiderCarry } from './spiderCarry.js';
 
 // ----------------------------------------------------------------- helpers
 const num = (v, d = 0) => { if (v === undefined || v === null || v === '') return d; const n = Number(v); return Number.isFinite(n) ? n : d; };
@@ -257,7 +258,7 @@ export const KEEP_COLS = {
   wbsCont: ['StructCode', 'Code', 'Name', 'Level', 'BSC', 'Start', 'Fin', 'DurPlan', 'DurPlanD', 'NumDays', 'Reserv'],
   wbsObjects: ['StructCode', 'ObjCode', 'ParentCode'],
 };
-const KEEP_WHOLE = ['weeks', 'days', 'calendars', 'excepts', 'calendarsExcepts']; // small tables, every column
+export const KEEP_WHOLE = ['weeks', 'days', 'calendars', 'excepts', 'calendarsExcepts']; // small tables, every column
 // A very large project must not make every saved version overflow the browser's storage (the server takes 8 MB per project record):
 // above SOFT the columns Spider exported for display are dropped (the analysis is unchanged, only `exported` is empty), above MAX nothing is kept.
 export const SPIDER_SOURCE_SOFT_CHARS = 600000, SPIDER_SOURCE_MAX_CHARS = 1200000;
@@ -511,6 +512,7 @@ export function spiderToProject(textOrObj, opts = {}) {
   // the Spider source travels with the project (and with every version saved from it): spiderAnalysis(project) reads it
   const retained = reduceSpiderSource(sp);
   if (retained) { project.spiderSource = retained; project.spiderFp = spiderFingerprint(project); project.spiderFpR = spiderResourceFingerprint(project); meta.spiderSource = retained; }
+  if (retained) { const carry = buildSpiderCarry(sp, KEEP_COLS, KEEP_WHOLE); if (carry) { project.ext = { ...(project.ext || {}), F13j: carry }; meta.spiderCarry = { dropped: carry.dropped, chars: carry.chars, ...carry.counts }; } } // what the reduced source drops, for a lossless re-export (io/spiderCarry.js)
   else warnings.push('the Spider source is too large to keep with the project: the Spider float set (super / flex reserves, project duration) is not available for this file');
   meta.spiderSourceKept = retained ? retained.kept : 'none';
   return { project, meta };

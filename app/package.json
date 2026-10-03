@@ -62,6 +62,8 @@
     "test:ws-w1-ui": "node scripts/test-ws-w1-ui.mjs",
     "test:ws-c04": "node scripts/test-ws-c04.mjs",
     "test:ws-c04-ui": "node scripts/test-ws-c04-ui.mjs",
+    "test:ws-c07": "node scripts/test-ws-c07.mjs",
+    "test:ws-c07-ui": "node scripts/test-ws-c07-ui.mjs",
     "test:spider-app": "node scripts/test-spider-app.mjs",
     "test:agent-spider": "node scripts/test-agent-spider.mjs",
     "test:spider-ui": "node scripts/test-spider-ui.mjs",
