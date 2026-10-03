@@ -679,6 +679,100 @@ if (want('F39')) {
   }
 }
 
+// ------------------------------------------------------------------------------------------------------------------ F52
+if (want('F52')) {
+  console.log('== F52 Signals, markers, types and indicator tiles');
+  const s = await open('F52', { w: 1700, h: 950 }); const { pg } = s;
+  await pg.waitForSelector('[data-testid="f52-siglist"]');
+  const codes = await pg.locator('[data-testid^="f52-sig-"]:not([data-testid="f52-siglist"])').evaluateAll(n => n.map(x => x.dataset.testid.slice(8)));
+  ok(['SIG_TF', 'SIG_FIN', 'SIG_COST', 'SIG_SPI', 'SIG_CPI', 'SIG_SP', 'SIG_BUF', 'COD_SIG01'].every(c => codes.includes(c)), 'F52: the default signals are listed (' + codes.length + ')');
+  ok(/R red/.test(await txt(pg, '[data-testid="f52-describe"]')) || (await txt(pg, '[data-testid="f52-describe"]')).length > 5, 'F52: the editor says what the signal means');
+  // invalid edit is refused, valid edit is saved on the project
+  await pg.click('[data-testid="f52-newsig"]');
+  ok(await pg.locator('[data-testid="f52-code"]').inputValue() === 'SIG_01', 'F52: a new signal opens a draft with the next free code');
+  await pg.fill('[data-testid="f52-to-0"]', '8'); await pg.keyboard.press('Tab');
+  await pg.waitForSelector('[data-testid="f52-errors"]');
+  ok(await pg.locator('[data-testid="f52-save"]').isDisabled(), 'F52: overlapping intervals show an error and Save stays off');
+  await pg.fill('[data-testid="f52-to-0"]', '5'); await pg.keyboard.press('Tab');
+  await pg.waitForSelector('[data-testid="f52-describe"]');
+  await pg.click('[data-testid="f52-save"]');
+  await pg.waitForFunction(() => { const e = window.__wsApp.project.ext; return e && e.F52 && e.F52.signals && e.F52.signals.some(x => x.code === 'SIG_01'); });
+  ok(true, 'F52: Save writes the signal to the project (ext.F52.signals)');
+  // edit SIG_TF: a "less than 2 days" red band
+  await pg.click('[data-testid="f52-sig-SIG_TF"]');
+  await pg.fill('[data-testid="f52-to-0"]', '2'); await pg.keyboard.press('Tab');
+  await pg.fill('[data-testid="f52-from-1"]', '2'); await pg.keyboard.press('Tab');
+  await pg.waitForSelector('[data-testid="f52-describe"]');
+  await pg.click('[data-testid="f52-save"]');
+  await pg.waitForFunction(() => { const e = window.__wsApp.project.ext; return e.F52.signals.some(x => x.code === 'SIG_TF' && x.intervals[0].to === 2); });
+  ok(true, 'F52: the edited SIG_TF is saved (red below 2 wd)');
+  // apply to bars, markers, column
+  await pg.click('[data-testid="f52-apply-bars"]');
+  await pg.click('[data-testid="f52-apply-markers"]');
+  await pg.click('[data-testid="f52-apply-col"]');
+  ok(await pg.evaluate(() => { const g = window.__wsApp.state.gantt; return g.colorSignal === 'SIG_TF' && g.signalMarkers === true && (g.reserveCols.includes('sig') || g.spiderCols.includes('sig')); }), 'F52: apply to bars, markers and the column sets the Gantt settings');
+  await pg.waitForTimeout(400);
+  await shot(pg, 'F52');
+  // the Gantt now shows them
+  await pg.evaluate(() => { window.__wsApp.setState({ tab: 'gantt' }); document.querySelector('[data-ws-harness]').style.display = 'none'; });
+  await pg.waitForSelector('[data-testid="gantt-scroll"]');
+  const exp = await pg.evaluate(() => {
+    const a = window.__wsApp, cpm = a.baseline, p = a.project;
+    return { tf: Object.fromEntries(p.activities.map(x => [x.id, cpm.TF[x.id]])) };
+  });
+  const nRed = Object.values(exp.tf).filter(v => v < 2).length;
+  const marks = await pg.locator('[data-testid^="gt-sig-"]').count();
+  ok(marks > 0, 'F52: the Gantt draws signal markers on the bars (' + marks + ')');
+  const barColors = await pg.evaluate(() => [...document.querySelectorAll('[data-testid^="gt-bar-"]')].map(n => [n.dataset.testid.slice(7), getComputedStyle(n).backgroundColor]));
+  const red = barColors.filter(([, c]) => c === 'rgb(217, 72, 43)').length;
+  ok(red > 0 && red <= nRed, 'F52: bars under the red band take the signal colour (' + red + ' of ' + nRed + ' with float below 2 wd)');
+  ok(await pg.locator('[data-testid="gt-cell-sig"]').count() > 0, 'F52: the signal column shows in the table');
+  await pg.evaluate(() => { document.querySelector('[data-ws-harness]').style.display = ''; });
+
+  // markers tab + XLSX export carries the colour fill
+  await pg.click('[data-testid="f52-tab-markers"]');
+  await pg.waitForSelector('[data-testid="f52-markers"]');
+  ok(await pg.locator('[data-testid^="f52-mk-"]').count() === 8, 'F52: the marker preview lists the first activities');
+  const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="f52-export"]')]);
+  ok(dl.suggestedFilename() === 'signals.xlsx', 'F52: the export downloads signals.xlsx');
+  // types
+  await pg.click('[data-testid="f52-tab-types"]');
+  ok(await pg.locator('[data-testid^="f52-type-"]').count() === 6, 'F52: six DPH types');
+  await pg.evaluate(() => { const i = document.querySelector('[data-testid="f52-tcolor-Duration"]'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, '#123456'); i.dispatchEvent(new Event('input', { bubbles: true })); });
+  await pg.waitForFunction(() => { const e = window.__wsApp.project.ext; return e.F52.types && e.F52.types.Duration && e.F52.types.Duration.color.toLowerCase() === '#123456'; });
+  ok(true, 'F52: editing the Duration colour is saved on the project');
+  // tiles
+  await pg.click('[data-testid="f52-tab-tiles"]');
+  await pg.waitForSelector('[data-testid="f52-tilegrid"]');
+  ok(await pg.locator('[data-testid^="ind-"][data-state]').count() === 6, 'F52: six indicator tiles');
+  const states = await pg.locator('[data-testid^="ind-"][data-state]').evaluateAll(n => Object.fromEntries(n.map(x => [x.dataset.testid.slice(4), x.dataset.state])));
+  ok(states.finish === 'ok' && states.sp === 'unavailable' && states.buffer === 'unavailable', 'F52: finish is computed; success probability and buffer say why they are unavailable (' + JSON.stringify(states) + ')');
+  ok(/buffer/i.test(await txt(pg, '[data-testid="ind-buffer"]')), 'F52: the buffer tile names the missing input');
+  await pg.fill('[data-testid="f52-buffer-size"]', '10'); await pg.keyboard.press('Enter');
+  await pg.waitForFunction(() => document.querySelector('[data-testid="ind-buffer"]').dataset.state === 'ok');
+  ok(true, 'F52: defining a buffer turns its tile on');
+  // dashboard
+  await pg.evaluate(() => { window.__wsApp.setState({ tab: 'dash' }); document.querySelector('[data-ws-harness]').style.display = 'none'; });
+  await pg.waitForSelector('[data-testid="dash-indicators"]');
+  ok(await pg.locator('[data-testid="dash-indicators"] [data-testid^="ind-"][data-state]').count() === 6, 'F52: the Dashboard shows the six tiles');
+  ok(/R red|< |>= /.test(await pg.locator('[data-testid="dash-indicators"] [data-testid="ind-finish"]').getAttribute('title')), 'F52: a tile tooltip names the signal thresholds');
+  await pg.evaluate(() => { document.querySelector('[data-ws-harness]').style.display = ''; });
+  // View > Other
+  await pg.click('[data-testid="f52-tab-other"]');
+  const other = await pg.locator('[data-testid^="f52-other-"]').evaluateAll(n => n.map(x => [x.dataset.testid.slice(10), x.dataset.built, x.disabled, x.title]));
+  ok(other.length === 11, 'F52: View > Other lists eleven entries');
+  ok(other.filter(o => o[1] === '0').every(o => o[2] && /SP-/.test(o[3])), 'F52: the entries not built are disabled and name their story');
+  ok(other.filter(o => o[1] === '1').every(o => !o[2]), 'F52: the built entries are enabled');
+  // viewer: read only
+  await pg.evaluate(async () => { const m = await import('/src/projects/role.js'); m.setRole('viewer'); window.__wsApp.forceUpdate(); });
+  await pg.click('[data-testid="f52-tab-types"]');
+  await pg.waitForSelector('[data-testid="f52-viewer"]');
+  ok(await pg.locator('[data-testid="f52-tcolor-Duration"]').isDisabled(), 'F52: a viewer cannot edit the types');
+  await pg.click('[data-testid="f52-tab-signals"]');
+  ok(await pg.locator('[data-testid="f52-newsig"]').isDisabled(), 'F52: ... nor add a signal');
+  await done(s, 'F52');
+}
+
 await browser.close();
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');
 process.exit(fails ? 1 : 0);

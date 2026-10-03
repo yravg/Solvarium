@@ -4,6 +4,12 @@ import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import fs from 'node:fs';
 import { createStore, reviveProject, serializeProject } from '../src/projects/store.js';
+import { signalFor, markerOf, signalFromRule, describeSignal, validateSignal, signalsOf, DEFAULT_SIGNALS, typesOf, typeOf, typeStyle, lineCss, DPH_TYPES, VIEW_OTHER, ICONS } from '../src/workspace/logic/signals.js';
+import { indicatorTiles, earnedFraction, plannedFraction } from '../src/workspace/logic/indicators.js';
+import { presetRule, colorOf } from '../src/analysis/gantt/colors.js';
+import { writeXlsx } from '../src/analysis/quality/xlsx.js';
+import { ganttSvg } from '../src/analysis/gantt/svgExport.js';
+import { unzipSync, strFromU8 } from 'fflate';
 import { collapseCommand, keyCommand, animateRows, isReduced, flipDeltas, changedCells, toastModel, createProgress, zoomAt, scrubDay, stepFor, FLASH_COLOR, FLASH_MS, GHOST_MS, ROW_MS, TOAST_MS, PROGRESS_DELAY_MS } from '../src/workspace/logic/motion.js';
 import { planMove, planDuration, planLink, planUnlink, planSetNet, planCreate, planNewAfter, planDelete, drivingPredOf, impact, menuModel, canEditBar, linkTypeFor } from '../src/workspace/logic/ganttEdit.js';
 import { earnedSeries, beamOf, linkFilter, fitNameWidth, asgRows, paneAxis, paletteOf, PALETTE_DEFAULT, isHammock, dcmaCounts, statusLine } from '../src/workspace/logic/ganttPanes.js';
@@ -300,6 +306,117 @@ async function versionKeeps(key, value) {
   eq([stepFor(5), stepFor('0'), stepFor(1000), stepFor(2.4)], [5, 1, 365, 2], 'F39: days per second becomes a whole step');
 }
 
+// ---------------------------------------------------------------------------------------------------------------- F52
+{
+  const S = signalsOf(null);
+  const col = (sig, v) => { const h = signalFor(S[sig], v); return h && h.code; };
+  eq([-3, 0, 0.9, 1, 4.99, 5, 40].map(v => col('SIG_TF', v)), ['R', 'R', 'R', 'A', 'A', 'G', 'G'], 'F52: SIG_TF: below 1 red, 1 to 5 amber, 5 and up green (from inclusive, to exclusive)');
+  eq([0, 1, 1.9, 2, 3, 4, 4.5, 5].map(v => col('COD_SIG01', v)), [null, 'M', 'M', 'S', 'C', 'I', 'I', null], 'F52: COD_SIG01: 1 M yellow, 2 S green, 3 C red, 4 I blue, nothing outside');
+  eq(signalFor(S.COD_SIG01, 1).color, '#D9A400', 'F52: COD_SIG01 value 1 is yellow');
+  eq([signalFor(S.SIG_SPI, 0.94).code, signalFor(S.SIG_SPI, 0.8999).code, signalFor(S.SIG_SPI, 1.02).code, signalFor(S.SIG_CPI, 1.02).code], ['A', 'R', 'G', 'G'], 'F52: the screen demo: SPI 0.94 amber, CPI 1.02 green');
+  eq([signalFor(S.SIG_SP, 0.62).code, signalFor(S.SIG_BUF, 0.41).code], ['R', 'A'], 'F52: the screen demo: success probability 62 % red, buffer 41 % amber');
+  eq(signalFor(S.SIG_COST, 1).code + signalFor(S.SIG_COST, 1.02).code + signalFor(S.SIG_COST, 1.06).code, 'GAR', 'F52: SIG_COST: <= 1 green, up to 1.05 amber, above red');
+  ok(signalFor(S.SIG_TF, null) === null && signalFor(S.SIG_TF, '') === null && signalFor(null, 3) === null && signalFor(S.SIG_TF, NaN) === null, 'F52: no value, no signal');
+  eq(describeSignal(S.SIG_SPI, c => ({ '#D9482B': 'red', '#E0A02D': 'amber', '#2F6B4F': 'green' }[c])), '< 0.9 R red · 0.9 to 1 A amber · >= 1 G green', 'F52: the tooltip names the thresholds');
+  // markers: an icon the target cannot draw falls back to the colour dot
+  const mk = markerOf(S.SIG_TF, 0), fb = markerOf({ intervals: [{ from: null, to: null, color: '#112233', icon: 'nonsense', code: 'X' }] }, 5);
+  ok(mk.glyph === ICONS.streetlight && !mk.fallback && mk.color === '#D9482B', 'F52: the street-light marker draws a dot in the interval colour');
+  ok(fb.fallback === true && fb.glyph === ICONS.dot && fb.color === '#112233', 'F52: an unsupported icon falls back to the colour');
+  // the Gantt colour rule becomes a signal with the same colours for every value
+  for (const name of ['criticality', 'float']) {
+    const rule = presetRule(name), sig = signalFromRule(rule);
+    const probes = [-9, -1, -0.0001, -0.00005, 0, 0.0001, 0.5, 1, 4.99, 5, 5.0001, 10, 20, 44, 44.1, 300];
+    ok(probes.every(v => (signalFor(sig, v) || {}).color === colorOf(rule, v)), 'F52: the "' + name + '" colour rule as a signal gives the rule\'s colour for ' + probes.length + ' values');
+    ok(validateSignal(sig).length === 0, 'F52: ... and it is a valid signal (' + sig.intervals.length + ' intervals)');
+  }
+  // validation
+  ok(validateSignal({ code: 'X', intervals: [] }).length >= 2, 'F52: a one-letter code and no interval are refused');
+  ok(validateSignal({ code: 'SIG_A', intervals: [{ from: 0, to: 5, color: '#112233' }, { from: 3, to: 9, color: '#445566' }] }).some(e => /overlap/.test(e)), 'F52: overlapping intervals are refused');
+  ok(validateSignal({ code: 'SIG_A', intervals: [{ from: 5, to: 5, color: '#112233' }] }).some(e => /below/.test(e)), 'F52: from must be below to');
+  ok(validateSignal({ code: 'SIG_A', intervals: [{ from: 0, to: 5, color: 'red' }] }).some(e => /#rrggbb/.test(e)), 'F52: a colour must be #rrggbb');
+  eq(validateSignal(S.SIG_TF), [], 'F52: the default signals are valid');
+  ok(DEFAULT_SIGNALS.every(sg => validateSignal(sg).length === 0), 'F52: every default signal validates');
+  // a project's own signal overrides or adds by code; an invalid one is ignored
+  const mine = { F52: { signals: [{ code: 'SIG_TF', name: 'mine', field: 'tf', intervals: [{ from: null, to: 10, code: 'X', color: '#123456' }] }, { code: 'SIG_NEW', field: 'dur', intervals: [{ from: null, to: null, color: '#654321', code: 'N' }] }, { code: 'b', intervals: [] }] } };
+  const sm = signalsOf(mine);
+  ok(sm.SIG_TF.name === 'mine' && sm.SIG_NEW && !sm.b && Object.keys(sm).length === DEFAULT_SIGNALS.length + 1, 'F52: ext.F52.signals overrides by code, adds new ones and drops invalid ones');
+  // types
+  const T0 = typesOf(null);
+  eq(Object.keys(T0), DPH_TYPES, 'F52: six DPH types');
+  ok(T0.Hammock.line === 'bracket' && T0.Milestone.line === 'diamond' && T0.Switch.line === 'dashdot' && T0.Trigger.line === 'dotted' && T0.Hammock.color === '#B08CD8', 'F52: default styles: hammock bracket purple, milestone diamond, switch dash-dot, trigger dotted');
+  const T1 = typesOf({ F52: { types: { Duration: { color: '#0000ff', line: 'dashed', show2d: true, desc: 'x' }, Hammock: { color: 'nope', line: 'zigzag' } } } });
+  ok(T1.Duration.color === '#0000FF' && T1.Duration.line === 'dashed' && T1.Duration.show2d === true && T1.Duration.desc === 'x', 'F52: a type style is edited without touching activities');
+  ok(T1.Hammock.color === T0.Hammock.color && T1.Hammock.line === 'bracket', 'F52: a bad colour or line form is ignored');
+  eq([typeOf({ dur: 3 }), typeOf({ dur: 0 }), typeOf({ kind: 'LOE', dur: 5 }), typeOf({ type: 'Productivity', dur: 5 }), typeOf({ type: 'Zzz', dur: 5 })], ['Duration', 'Milestone', 'Hammock', 'Productivity', 'Duration'], 'F52: the type of an activity');
+  eq(typeStyle(T1, { dur: 4 }).color, '#0000FF', 'F52: the style of a Duration activity follows the types table');
+  eq(lineCss('solid', '#112233'), 'background:#112233;', 'F52: solid line form');
+  ok(/dashed #112233/.test(lineCss('dashed', '#112233')) && /dotted #112233/.test(lineCss('dotted', '#112233')) && /border-bottom:none/.test(lineCss('bracket', '#112233')), 'F52: dashed, dotted and bracket forms');
+  // View > Other
+  ok(VIEW_OTHER.length === 11, 'F52: View > Other lists eleven entries');
+  eq(VIEW_OTHER.filter(e => !e.built).map(e => e.id + ':' + e.story), ['userfields:SP-12-02', 'books:SP-13-01', 'statistic:SP-AA-25', 'areas:SP-AA-25'], 'F52: entries that are not built carry their story id');
+  ok(VIEW_OTHER.filter(e => e.built).every(e => e.opens), 'F52: every built entry opens an existing screen');
+}
+{
+  // indicator tiles, hand-computed on a 15 day project: A 10 d (cost 1000) then B 5 d (cost 500), continuous calendar
+  const H = 400, wk7 = [1, 1, 1, 1, 1, 1, 1];
+  const base = (extra = {}, acts) => ({ key: 'x', name: 'x', unit: 'd', horizon: H, defaultCal: 'c', calendars: { c: E.makeCalendar('c', 'c', wk7, 0, H) }, resources: [], dayCost: 1000, deadlineWd: null, penaltyPerDay: 0, currency: '£',
+    activities: acts || [{ id: 'A', name: 'A', dur: 10, preds: [], req: {}, cal: 'c', cost: 1000 }, { id: 'B', name: 'B', dur: 5, preds: [{ id: 'A', type: 'FS', lag: 0 }], req: {}, cal: 'c', cost: 500 }], ...extra });
+  const tiles = (p, o = {}) => Object.fromEntries(indicatorTiles({ project: p, cpm: E.solveCPM(p), fmtDate: (t) => 'D' + t, ...o }).map(t => [t.key, t]));
+  const t0 = tiles(base());
+  eq(t0.finish.value, 'D15', 'F52: finish tile shows the finish date');
+  eq(t0.finish.sub, 'no deadline set', 'F52: no deadline, no margin');
+  ok(t0.finish.hit === null, 'F52: ... and no signal colour');
+  eq([tiles(base({ deadlineWd: 20 })).finish.hit.code, tiles(base({ deadlineWd: 18 })).finish.hit.code, tiles(base({ deadlineWd: 14 })).finish.hit.code], ['G', 'A', 'R'], 'F52: margin 5 wd green, 3 wd amber, -1 wd red');
+  eq(tiles(base({ deadlineWd: 14 })).finish.sub, '1 d past the deadline', 'F52: a missed deadline says so');
+  ok(/SIG_FIN: /.test(t0.finish.title) && /< 0 R red/.test(t0.finish.title), 'F52: the tooltip carries the thresholds');
+  // cost
+  eq(t0.cost.value, '£15k', 'F52: total cost = 15 d x £1,000 = £15,000 (time cost)');
+  eq([14500, 12000, 20000].map(b => tiles(base({ ext: { F52: { budget: b } } })).cost.hit.code), ['A', 'R', 'G'], 'F52: with a budget the cost tile is coloured: 15000 / 14500 = 1.03 amber, / 12000 = 1.25 red, / 20000 = 0.75 green');
+  const un = tiles(base({ dayCost: 0 }, [{ id: 'A', name: 'A', dur: 10, preds: [], req: {}, cal: 'c' }]));
+  eq([un.cost.state, un.cost.note, un.spi.note, un.cpi.note], ['unavailable', 'cost not set up', 'cost not set up', 'cost not set up'], 'F52: without any cost the tiles say "cost not set up" instead of drawing zero');
+  // SPI and CPI at data date 5: A active, 5.3 days remain -> 47 % earned = 470; PV = 1000 x 5/10 = 500
+  // (a 150 day project so the remaining days stay whole: A 100 d cost 1000 active from day 0, B 50 d cost 500, data date 50)
+  const act = (remain, extra = {}) => base({ dataDate: 50 }, [{ id: 'A', name: 'A', dur: 100, preds: [], req: {}, cal: 'c', cost: 1000, status: 'Active', actStart: 0, remain, ...extra }, { id: 'B', name: 'B', dur: 50, preds: [{ id: 'A', type: 'FS', lag: 0 }], req: {}, cal: 'c', cost: 500 }]);
+  near(earnedFraction({ status: 'Active', dur: 100, remain: 53 }), 0.47, 'F52: earned fraction of an active activity = 1 - remaining / duration', 1e-9);
+  near(plannedFraction(0, 100, 50), 0.5, 'F52: planned fraction at day 50 of a 0..100 span', 1e-12);
+  const sp = tiles(act(53));
+  eq([sp.spi.value, sp.spi.hit.code, sp.spi.sub], ['0.94', 'A', 'EV / PV at the data date'], 'F52: SPI = 470 / 500 = 0.94 amber: earned 47 % of 1000, planned 50 % of 1000 at the data date (the screen demo)');
+  eq([tiles(act(60)).spi.value, tiles(act(60)).spi.hit.code, tiles(act(40)).spi.value, tiles(act(40)).spi.hit.code], ['0.80', 'R', '1.20', 'G'], 'F52: SPI 0.80 red, 1.20 green');
+  eq(sp.cpi.note, 'no actual cost entered', 'F52: CPI needs an actual cost: none entered, so the tile says so');
+  const cp = tiles(act(53, { actCost: 460 }));
+  eq([cp.cpi.value, cp.cpi.hit.code], ['1.02', 'G'], 'F52: CPI = 470 / 460 = 1.02 green (the screen demo)');
+  eq(tiles(base()).spi.note, 'no progress yet: the data date is the project start', 'F52: no data date, no SPI');
+  // success probability from a Monte Carlo result: 100 samples, 62 finish within the deadline day
+  const finish = [Array.from({ length: 100 }, (_, i) => (i < 62 ? 14 : 20))];
+  const spt = tiles(base({ deadlineWd: 15 }), { risk: { result: { finish } } });
+  eq([spt.sp.value, spt.sp.hit.code], ['62%', 'R'], 'F52: success probability 62 % red (the screen demo)');
+  eq(tiles(base({ deadlineWd: 15 })).sp.note, 'run a Monte Carlo (Risk tab)', 'F52: no simulation yet: the tile says how to get one');
+  eq(tiles(base()).sp.note, 'no deadline set', 'F52: no deadline, no success probability');
+  // buffer: 12 wd buffer, baseline finish 10, finish now 15 -> 5 / 12 = 41.7 %
+  const bt = tiles(base({ ext: { F52: { buffer: { sizeWd: 12, baseWd: 10 } } } }));
+  eq([bt.buffer.value, bt.buffer.hit.code, bt.buffer.sub], ['42%', 'A', '5 of 12 wd consumed'], 'F52: buffer 5 of 12 wd consumed = 42 %, amber');
+  eq(tiles(base()).buffer.note, 'no buffer defined', 'F52: no buffer defined, no tile value');
+  eq(Object.keys(t0), ['finish', 'cost', 'spi', 'cpi', 'sp', 'buffer'], 'F52: the six tiles in order');
+  // the Riverside demo itself: finish, cost; SPI/CPI/SP/buffer honestly unavailable
+  const rp = E.buildConstruction(), rt = tiles(rp);
+  ok(rt.finish.value === 'D129' && rt.cost.state === 'ok' && rt.spi.state === 'unavailable' && rt.cpi.state === 'unavailable', 'F52: on the demo the finish and cost tiles are real, SPI and CPI say why they are not');
+}
+{
+  // exports: signal colours reach the SVG and the XLSX
+  const xl = writeXlsx([{ name: 'Gantt', rows: [['ID', 'SIGNAL'], ['A1', 'G'], ['A2', 'R'], ['A3', '']], fills: { '1,1': '#2f6b4f', '2,1': '#D9482B', '3,1': '#2F6B4F' } }]);
+  const z = unzipSync(xl), sty = strFromU8(z['xl/styles.xml']), sh = strFromU8(z['xl/worksheets/sheet1.xml']);
+  ok(/rgb="FF2F6B4F"/.test(sty) && /rgb="FFD9482B"/.test(sty), 'F52: the XLSX holds the signal colours as cell fills');
+  ok((sty.match(/<fill><patternFill patternType="solid">/g) || []).length === 2, 'F52: equal colours share one fill (2 distinct)');
+  ok(/<c r="B2" s="1" t="inlineStr">/.test(sh) && /<c r="B3" s="2" t="inlineStr">/.test(sh) && /<c r="B4" s="1"\/>/.test(sh), 'F52: the cells point at their fill (an empty coloured cell is written too)');
+  ok(/styles\+xml/.test(strFromU8(z['[Content_Types].xml'])) && /rIdStyles/.test(strFromU8(z['xl/_rels/workbook.xml.rels'])), 'F52: the styles part is registered');
+  const plain = unzipSync(writeXlsx([{ name: 'A', rows: [['x', 1]] }]));
+  ok(!plain['xl/styles.xml'] && !/ s="\d/.test(strFromU8(plain['xl/worksheets/sheet1.xml'])), 'F52: a workbook without fills has no styles part, as before');
+  const m = { title: 't', cols: [{ label: 'ID', w: 40, just: 'center' }, { label: 'SIGNAL', w: 60, just: 'flex-start' }], rows: [{ kind: 'act', h: 20, cells: ['A1', 'G'], cellColors: [null, '#2F6B4F'] }], top: [], bottom: [], chartW: 100, headH: 46 };
+  const svg = ganttSvg(m);
+  ok(/<rect x="43" y="\d+(\.\d+)?" width="54" height="16" rx="3" fill="#2F6B4F"\/>/.test(svg), 'F52: the SVG draws the signal cell in its colour');
+}
+
 await versionKeeps('F06', { thresholdH: 16, basis: 'finish', unit: 'd', dragCal: '24h', floats: false });
+await versionKeeps('F52', { signals: [{ code: 'SIG_01', name: 'mine', field: 'tf', intervals: [{ from: null, to: 5, code: 'R', color: '#D9482B', icon: 'streetlight' }, { from: 5, to: null, code: 'G', color: '#2F6B4F', icon: 'streetlight' }] }], types: { Duration: { color: '#123456', line: 'dashed' } }, budget: 250000, buffer: { sizeWd: 10, baseWd: 60 } });
 
 console.log('test-ws-c03: ' + n + ' checks passed');

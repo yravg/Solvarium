@@ -7,6 +7,7 @@ import { loadRevisions } from '../views/analysis/forensics/useRevisions.js';
 import * as E from '../engine/engine.js';
 import { dateIdx } from '../analysis/timecost/model.js';
 import { tr } from '../i18n/index.js';
+import { signalsOf } from '../workspace/logic/signals.js';
 import { DEFAULT_SETTINGS, normalizeSettings } from '../analysis/gantt/settings.js';
 import { makeLayout, saveLayout, listLayouts, deleteLayout, exportLayout, importLayout, publishLayout, renameShared, retireShared, copyToUser, unsupportedSettings } from '../analysis/gantt/layouts.js';
 import { comparedSchedule, compareOptions } from '../analysis/gantt/layers.js';
@@ -177,6 +178,8 @@ export const ganttLayoutActions = {
       colors: [
         choice('colorPreset', 'colorPreset', [['none', T('cp.none')], ['criticality', T('cp.criticality')], ['float', T('cp.float')], ['wbs', T('cp.wbs')], ['resource', T('cp.resource')]]),
         choice('colorField', 'colorField', [['none', T('cf.none')], ['tf', T('cf.tf')], ['wbs', T('cf.wbs')], ['res', T('cf.res')], ['type', T('cf.type')], ['cal', T('cf.cal')], ['pct', T('cf.pct')]]),
+        { type: 'select', key: 'colorSignal', label: tr('ws.f52.gantt_signal'), value: s.colorSignal, options: [{ value: '', label: '—' }, ...Object.keys(signalsOf(p && p.ext)).map(c => ({ value: c, label: c }))], onChange: (v) => this.gtSet('colorSignal', v) },
+        { type: 'toggle', key: 'signalMarkers', label: tr('ws.f52.gantt_markers'), on: !!s.signalMarkers, onClick: () => this.gtSet('signalMarkers', !s.signalMarkers) },
         choice('groupInsight', 'groupInsight', [['critical', T('gi.critical')], ['children', T('gi.children')], ['off', T('gi.off')]]), toggle('groupTint', 'groupTint'),
         { type: 'legend', label: T('legend') },
       ],

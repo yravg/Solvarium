@@ -1,6 +1,7 @@
 import React from 'react';
 import ParityBadge from '../projects/ParityBadge.jsx';
 import { tr } from '../i18n/index.js';
+import IndicatorTiles from './IndicatorTiles.jsx';
 
 // Project dashboard (PlanLab-style overview): KPIs, health checks, critical
 // path, milestones/phases, float distribution, resources, scenarios, updates.
@@ -51,6 +52,14 @@ export default function DashboardTab({ v }) {
           </div>
         ))}
       </div>
+
+      {/* indicator tiles coloured by signals (F52) */}
+      {d.indicators && d.indicators.length ? (
+        <div style={{ flex: 'none' }}>
+          <div style={{ ...dim, letterSpacing: '.13em', fontWeight: 600, color: '#5C6B60', marginBottom: 6 }}>{tr('ws.f52.indicators')}</div>
+          <IndicatorTiles tiles={d.indicators} testid="dash-indicators" />
+        </div>
+      ) : null}
 
       {/* row 2 */}
       <div style={{ display: 'grid', gridTemplateColumns: '1.15fr 1fr 1fr', gap: 12, minHeight: 260, height: 290, flex: 'none' }}>
