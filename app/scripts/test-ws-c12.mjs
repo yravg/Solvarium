@@ -221,7 +221,7 @@ await t('F40 eager readers: float decimals, layout defaults, EVA colours', () =>
 
 await t('F40 colours: Spider classic values, layers default < user < project, lines', () => {
   eq(WS.SPIDER_CLASSIC.palette, { normal: '#7D7D7D', critical: '#E00000', group: '#1DB31D', root: '#1A1AA0', resource: '#8B5A2B' }, 'Spider classic: normal / critical / phase / project / resources');
-  eq(WS.SPIDER_CLASSIC.lines, { rootRow: '#F1E7C9', dataDate: '#333333', dash: true }, 'Spider classic: root row #F1E7C9, data date dashed #333');
+  eq(WS.SPIDER_CLASSIC.lines, { rootRow: '#F1E7C9', dataDate: '#333333', dash: true, phaseText: '#1A1AA0' }, 'Spider classic: root row #F1E7C9, data date dashed #333, phase text #1A1AA0');
   eq([WS.SPIDER_CLASSIC.eva.acwp, WS.SPIDER_CLASSIC.eva.ev, WS.SPIDER_CLASSIC.eva.pv, WS.SPIDER_CLASSIC.eva.dur, WS.SPIDER_CLASSIC.eva.exp], ['#1A56C8', '#E00000', '#1DB31D', '#1A56C8', '#D1109E'], 'EVA legend ACWP blue, BCWP red, BCWS green; trend Duration blue, Expenses magenta');
   eq(paletteOf(null), PALETTE_DEFAULT, 'no layers: the default palette (c03 invariant)');
   setUser('palette', { normal: '#7d7d7d', critical: 'red' });
@@ -245,6 +245,49 @@ await t('F40 colours: Spider classic values, layers default < user < project, li
 
 await t('F40 density: 20 px and 24 px modes, auto keeps the old sizes', () => {
   eq([WS.densityPx('20', 30), WS.densityPx('24', 200), WS.densityPx('auto', 30), WS.densityPx('auto', 60), WS.densityPx('auto', 100)], [20, 24, 26, 22, 19], '20 / 24 explicit; auto = 26 / 22 / 19 by activity count');
+});
+
+await t('F40 feature flags, script macros, colour preset, phase text, rows per cell (SP-04-08, SP-18-02, SP-17-15, SP-17-14)', async () => {
+  LS.clear();
+  eq(WS.FLAG_KEYS, ['spiderTsv', 'timeLocation', 'materials', 'changeHighlight'], 'four feature flags: Spider TSV carry, Time x Location, Materials, Change highlight');
+  eq(WS.readFlags(() => undefined), { spiderTsv: true, timeLocation: true, materials: false, changeHighlight: true }, 'defaults: Materials is reserved (off), the rest on');
+  eq(WS.normFlags({ spiderTsv: 0, materials: 1, bogus: 1 }), { spiderTsv: false, timeLocation: true, materials: true, changeHighlight: true }, 'junk keys dropped, values are booleans, a missing flag keeps its default');
+  eq(WS.normFlags('x'), WS.readFlags(() => undefined), 'a non-object is the defaults');
+  eq(WS.changedFlags({ spiderTsv: false, timeLocation: true, materials: false, changeHighlight: true }), ['spiderTsv'], 'Reset marks only the flags that differ');
+  const { featureFlag } = await import('../src/util/userPrefs.js');
+  eq([featureFlag('spiderTsv'), featureFlag('materials')], [true, false], 'the eager reader gives the default without a stored value');
+  setUser('flags', { spiderTsv: false, materials: true }); eq([featureFlag('spiderTsv'), featureFlag('materials'), featureFlag('changeHighlight')], [false, true, true], 'and the stored value when there is one');
+  LS.clear();
+  eq(WS.normOption('scriptMacros', '  A = 1  \nB = 2 '), 'A = 1  \nB = 2', 'script macros: a trimmed text');
+  eq([WS.normOption('scriptMacros', 5), WS.normOption('scriptMacros', null), WS.normOption('scriptMacros', 'x'.repeat(5000)).length], ['5', '', 4000], 'a number is text, null is empty, 4000 characters at most');
+  ok(WS.OPTION_KEYS.includes('scriptMacros') && WS.OPTIONS.scriptMacros.def === '', 'the option row exists with no macros by default');
+  eq(WS.changedKeys({ ...WS.readOptions((k, d) => d), scriptMacros: 'A = 1' }), ['scriptMacros'], 'a text marks the option as changed');
+  eq(WS.readOptions((k, d) => d).scriptMacros, '', 'default read');
+  eq(WS.macroCheck('A = 1\nnope\nB : 2').errors.map(e => e.line), [2], 'the option text is checked line by line');
+  // preset
+  const user = (palette, lines) => ({ palette, lines });
+  eq(WS.presetOf(user({}, {})), 'schedmate', 'no user colours = the SchedMate preset');
+  eq(WS.presetOf(user({ ...WS.SPIDER_CLASSIC.palette }, { ...WS.SPIDER_CLASSIC.lines })), 'spider', 'exactly the Spider classic values = Spider classic');
+  eq(WS.presetOf(user({ ...WS.SPIDER_CLASSIC.palette, normal: '#123456' }, { ...WS.SPIDER_CLASSIC.lines })), 'custom', 'any other change = Custom');
+  eq(WS.presetOf(user({ normal: '#112233' }, {})), 'custom', 'one own colour = Custom');
+  eq(WS.presetOf(null), 'schedmate', 'nothing stored');
+  eq(WS.PRESETS, ['schedmate', 'spider', 'custom'], 'the selector lists SchedMate, Spider classic, Custom');
+  // phase text colour: a line key (user pref lines, project ext.F40.lines), the old colour by default
+  ok(WS.COLOR_KEYS.includes('phaseText') && WS.COLOR_KEYS.includes('rootRow'), 'colour elements: root row fill and phase text are both there');
+  const gp = await import('../src/workspace/logic/ganttPanes.js');
+  eq(gp.phaseTextOf(null), '#16261F', 'phase text: the dark ink the Gantt always used');
+  setUser('lines', { phaseText: '#1A1AA0' }); eq(gp.phaseTextOf(null), '#1A1AA0', 'user colour');
+  eq(gp.phaseTextOf({ F40: { lines: { phaseText: '#334455' } } }), '#334455', 'project colour wins');
+  eq(gp.phaseTextOf({ F40: { lines: { phaseText: 'red' } } }), '#1A1AA0', 'a bad colour is ignored'); LS.clear();
+  eq(lineColorsOf(null), { dataDate: '#D9482B', rootRow: '#EFE6D4', dash: false }, 'lineColorsOf is unchanged (c03 invariant)');
+  eq(WS.SPIDER_CLASSIC.lines.phaseText, '#1A1AA0', 'Spider classic phase text #1A1AA0');
+  eq(WS.projectColorPatch({}, 'phaseText', '#1a1aa0').F40.lines, { phaseText: '#1A1AA0' }, 'a project override of the phase text goes to ext.F40.lines');
+  eq(WS.projectColorClear(WS.projectColorPatch({}, 'phaseText', '#1a1aa0'), 'phaseText').F40.lines, {}, 'and clears');
+  const L = WS.colorLayers({ lines: { phaseText: '#1A1AA0' } }, {});
+  eq([L.value.phaseText, L.source.phaseText, WS.colorLayers(null, {}).value.phaseText], ['#1A1AA0', 'user', '#16261F'], 'layers: phase text value and source');
+  // rows per cell
+  eq([WS.rowHeightPx('20', 30, 1), WS.rowHeightPx('20', 30, 2), WS.rowHeightPx('24', 30, 3), WS.rowHeightPx('auto', 30, 2)], [20, 34, 24 + 2 * 17, 26 + 18], 'rows per cell: base + (n-1) x 70 % of the base, the Gantt rule');
+  eq(WS.rowHeightPx('20', 30, 9), WS.rowHeightPx('20', 30, 3), 'at most 3');
 });
 
 await t('F40 thumbnail: Riverside rows from the engine CPM, critical = total float 0, resource strip', () => {
