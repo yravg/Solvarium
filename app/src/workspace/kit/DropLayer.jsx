@@ -40,7 +40,7 @@ export default function DropLayer({ app }) {
     const txt = (key, vals) => tr('ws.dnd.' + key, vals);
 
     // ---- sources: Gantt table rows are draggable while the Gantt shows (an attribute, so the Gantt render is untouched)
-    const arm = () => { if (app.state.tab !== 'gantt') return; document.querySelectorAll(ROW).forEach(el => { if (!el.draggable && role() !== 'viewer') { el.draggable = true; el.setAttribute('data-kit-drag', '1'); } }); };
+    const arm = () => { if (app.state.tab !== 'gantt') return; document.querySelectorAll(ROW + ':not([data-kit-drag])').forEach(el => { if (role() !== 'viewer') { el.draggable = true; el.setAttribute('data-kit-drag', '1'); } }); };
     let raf = 0; const kick = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; arm(); }); };
     arm();
     const mo = new MutationObserver(kick); mo.observe(document.body, { childList: true, subtree: true });

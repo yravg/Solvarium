@@ -94,7 +94,8 @@ export function MiniToolbar({ app, v }) {
     window.addEventListener('keydown', key);
     return () => { window.removeEventListener('scroll', f, true); window.removeEventListener('resize', f); window.removeEventListener('keydown', key); if (raf) cancelAnimationFrame(raf); };
   }, [sigKey, !!dlg]);
-  const show = enabled && pos && hidden !== sigKey && ids.length > 0;
+  const ws = app.state.ws, covered = !!(ws && ws.groups && ws.groups.some(g => g.max || (g.mode === 'float' && !g.min))); // a floating or maximised window is above the Gantt: the toolbar stays out of its way
+  const show = enabled && pos && hidden !== sigKey && ids.length > 0 && !covered;
   const run = (id) => { const c = api.hotkeys; void c; kitCommand(app, id); };
   const btn = (id, label, cmd, off, reason) => (
     <button type="button" className="km-b" disabled={off} data-testid={'kit-mini-' + id} onClick={() => run(cmd)} {...api.tip('gantt:mini', off ? reason : tr('ws.q.tip_' + id), { hotkey: cmd })} aria-label={label}>{label}</button>

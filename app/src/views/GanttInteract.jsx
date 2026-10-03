@@ -4,7 +4,7 @@
 // committed through v.gtEdit (state/ganttEdit.js -> wsCommit): one gesture = one undo step.
 //
 //   bar drag          pointerdown on a bar, move, release: SNET at the new start (ghost at the old place, tip "NET 29-Jul-24 (+3 wd)")
-//   Alt-drag          Alt + pointerdown at the right end of a bar: duration in whole working days (productivity preview when a volume exists)
+//   edge drag         pointerdown on the right 4 px of a bar (Alt: 10 px), move, release: duration in whole working days (productivity preview when a volume exists)
 //   draw a link       drag from the round handle at a bar's end onto another bar: FS, Shift SS, Ctrl FF, Alt SF; a phase row is "forbidden"
 //   double-click      on a bar or row: Properties; on empty chart: a new 1 d activity as a NET at that date in the nearest group
 //   right-click       row, bar, column header, chart area; Shift+F10 / the menu key on a focused bar
@@ -92,7 +92,8 @@ export default function GanttInteract({ v, host, onColumns }) {
       clearTip();
       const br = (bar || handle.parentElement).getBoundingClientRect();
       let kind = handle ? 'link' : 'move';
-      if (!handle && e.altKey && e.clientX >= br.right - 10) kind = 'dur';
+      // U07: the right edge of a bar (4 px) resizes it with a plain drag; Alt widens the grip to 10 px as before
+      if (!handle && ((e.altKey && e.clientX >= br.right - 10) || (!e.altKey && !e.shiftKey && !e.ctrlKey && !e.metaKey && br.width >= 18 && e.clientX >= br.right - 4))) kind = 'dur';
       const can = ed.canEdit(id, { duration: kind === 'dur' });
       if (!can.ok) {
         if (kind !== 'move' || can.reason === 'viewer') say(reasonText(vRef.current, id, can));
@@ -217,6 +218,8 @@ export default function GanttInteract({ v, host, onColumns }) {
       }, delay);
     };
     const onOver = (e) => { const bar = e.target.closest && e.target.closest('[data-bar]'); if (bar && !bar.contains(e.relatedTarget)) showTip(bar, 260); };
+    // the resize cursor on the right edge of a bar
+    const onHover = (e) => { if (drag.current) return; const bar = e.target.closest && e.target.closest('[data-bar]'); if (!bar) return; const r = bar.getBoundingClientRect(); bar.style.cursor = r.width >= 18 && e.clientX >= r.right - 4 && edit() ? 'ew-resize' : ''; };
     const onOut = (e) => { const bar = e.target.closest && e.target.closest('[data-bar]'); if (bar && !bar.contains(e.relatedTarget)) clearTip(); };
     const onFocus = (e) => { const bar = e.target.closest && e.target.closest('[data-bar]'); if (bar) showTip(bar, 0); };
     const onBlur = (e) => { const bar = e.target.closest && e.target.closest('[data-bar]'); if (bar) clearTip(); };
@@ -268,13 +271,14 @@ export default function GanttInteract({ v, host, onColumns }) {
     el.addEventListener('dblclick', onDbl);
     el.addEventListener('contextmenu', onCtx);
     el.addEventListener('mouseover', onOver);
+    el.addEventListener('pointermove', onHover);
     el.addEventListener('mouseout', onOut);
     el.addEventListener('focusin', onFocus);
     el.addEventListener('focusout', onBlur);
     el.addEventListener('keydown', onKey);
     return () => {
       el.removeEventListener('click', onCell); el.removeEventListener('pointerdown', onDown); el.removeEventListener('dblclick', onDbl); el.removeEventListener('contextmenu', onCtx);
-      el.removeEventListener('mouseover', onOver); el.removeEventListener('mouseout', onOut); el.removeEventListener('focusin', onFocus);
+      el.removeEventListener('mouseover', onOver); el.removeEventListener('pointermove', onHover); el.removeEventListener('mouseout', onOut); el.removeEventListener('focusin', onFocus);
       el.removeEventListener('focusout', onBlur); el.removeEventListener('keydown', onKey);
       window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); window.removeEventListener('keydown', onEsc, true);
       clearTimeout(tipTimer.current); clearTimeout(msgTimer.current); cancelAnimationFrame(raf.current);

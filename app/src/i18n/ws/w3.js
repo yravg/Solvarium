@@ -4,6 +4,8 @@
 // w3x.js, a lazy table loaded with the other feature-window strings (workspace/strings.js), so the main bundle stays small. Keys: ws.<area>.<slug>.
 const T = [
   ['ws.kit.what_is', 'What is this?', 'Apa ini?'],
+  ['ws.kit.menu', 'Quick access', 'Akses cepat'],
+  ['ws.cmd.view_palette', 'Command palette', 'Palet perintah'], ['ws.cmd.view_hotkeys', 'Keyboard shortcuts', 'Pintasan papan ketik'],
   ['ws.cmd.edit_copy', 'Copy rows', 'Salin baris'],
   ['ws.cmd.edit_paste', 'Paste rows (as copies)', 'Tempel baris (sebagai salinan)'],
   ['ws.cmd.edit_duplicate', 'Duplicate rows', 'Gandakan baris'],
