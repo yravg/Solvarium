@@ -1,0 +1,225 @@
+// F48 Fragnet library, reference books and norm application. Three tabs: Fragnets (copy a phase as a fragnet, keep it in the user's library, insert it with
+// a multiplier, code rules and validated tie-in links), Reference books (typed norm tables, import / export JSON and XLSX), Norm application (a productivity
+// book applied to the assignments, diff preview, Accept / Reject). Every number and rule: logic/fragnets.js, logic/normBooks.js. Schedule changes go through
+// api.commit (one undo step); the library and the books are per-user stored values (api.prefs).
+import React from 'react';
+import { phases } from '../logic/phaseOps.js';
+import * as FG from '../logic/fragnets.js';
+import * as NB from '../logic/normBooks.js';
+import { parsePredText } from '../../util/preds.js';
+import { saveProject } from './c05ui.jsx';
+import { useAppRev, Chip, Btn, Sec, Check, Tabs, Txt, Sel, Num, saveText, saveXlsx, usePref, tp } from './c12kit.jsx';
+
+const cell = { padding: '3px 6px' };
+const field = { display: 'flex', flexDirection: 'column', gap: 2, fontSize: 11.5, color: 'var(--muted, #8A8264)', fontWeight: 600 };
+const f2 = (x) => (x == null ? '—' : String(Math.round(x * 1000) / 1000));
+const today = () => new Date().toISOString().slice(0, 10);
+const pick = (accept, onText, onBytes) => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.onchange = () => { const f = i.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => (/\.xlsx$/i.test(f.name) ? onBytes(new Uint8Array(r.result)) : onText(String(r.result))); if (/\.xlsx$/i.test(f.name)) r.readAsArrayBuffer(f); else r.readAsText(f); }; i.click(); };
+
+export default function F48Window({ api, props }) {
+  const t = api.t, ro = api.role() === 'viewer';
+  useAppRev(api);
+  const [tab, setTab] = React.useState((props && props.tab) || 'fragnets');
+  const [lib, setLib] = usePref(api, 'F48', 'fragnets', []);
+  const [books, setBooks] = usePref(api, 'F48', 'books', []);
+  const [msg, setMsg] = React.useState(null);
+  const say = (text, bad) => setMsg({ text, bad: !!bad });
+  const common = { api, t, ro, say, lib, setLib, books, setBooks };
+  return (
+    <div className="c4" data-testid="f48">
+      <div className="c4-head"><span className="c4-title">{t('ws.c12.f48_title')}</span><span className="c4-sub">{t('ws.c12.f48_sub')}</span></div>
+      <Tabs value={tab} onChange={setTab} tabs={[{ v: 'fragnets', label: t('ws.c12.f48_tab_frag') }, { v: 'books', label: t('ws.c12.f48_tab_books') }, { v: 'norms', label: t('ws.c12.f48_tab_norms') }]} />
+      {msg ? <div className={'c4-note ' + (msg.bad ? 'c4-bad' : 'c4-good')} style={{ padding: '6px 14px 0' }} role="status" data-testid={msg.bad ? 'f48-refuse' : 'f48-msg'}>{msg.text}</div> : null}
+      <div className="c4-body">
+        {tab === 'fragnets' ? <Fragnets {...common} /> : tab === 'books' ? <Books {...common} /> : <Norms {...common} />}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- fragnets
+function Fragnets({ api, t, ro, say, lib, setLib }) {
+  const project = api.project(), ph = React.useMemo(() => phases(project), [project]);
+  const [phase, setPhase] = React.useState('');
+  const [name, setName] = React.useState('');
+  const [sel, setSel] = React.useState(lib[0] ? lib[0].id : '');
+  const [o, setO] = React.useState({ mult: '1', prefix: '', suffix: '', from: '', repl: '', phase: '', after: '', before: '' });
+  const set = (k) => (v) => setO(c => ({ ...c, [k]: v }));
+  const cur = lib.find(f => f.id === sel) || null, ids = React.useMemo(() => new Set(project.activities.map(a => a.id)), [project]);
+  const pa = parsePredText(o.after, '', ids, ''), pb = parsePredText(o.before, '', ids, '');
+  const plan = React.useMemo(() => (cur ? FG.planInsert(project, cur, { ...o, mult: o.mult, after: pa.links, before: pb.links }) : null), [project, cur, o.mult, o.prefix, o.suffix, o.from, o.repl, o.phase, o.after, o.before]);
+  const bad = plan ? [...plan.errors.map(e => t('ws.c12.f48_e_' + e.code) + (e.detail ? ': ' + e.detail : '')), ...pa.errors, ...pb.errors] : [];
+  const make = () => {
+    const r = FG.makeFragnet(project, phase || (ph[0] && ph[0].path), { name: name.trim() || phase || (ph[0] && ph[0].path), at: today() });
+    if (r.error) return say(r.error, true);
+    const was = lib.find(f => f.id === r.fragnet.id);
+    setLib(l => FG.saveToLibrary(l, r.fragnet)); setSel(r.fragnet.id);
+    say(t('ws.c12.f48_made', { name: r.fragnet.name, n: r.fragnet.count, d: r.dropped.length, v: was ? was.version + 1 : 1 }));
+  };
+  const insert = () => {
+    if (!plan || !plan.project || bad.length) return;
+    const res = api.commit(plan.project, t('ws.c12.f48_commit', { name: cur.name, mult: o.mult }));
+    if (res && res.ok === false) return say(res.error || t('ws.c12.f48_refused'), true);
+    say(t('ws.c12.f48_inserted', { n: plan.ids.length, k: o.mult || 1 }));
+  };
+  const importLib = () => pick('.json,application/json', (text) => {
+    const r = FG.parseLibrary(text);
+    if (r.problems.length) return say(r.problems.map(p => t('ws.c12.f48_e_' + p.code) + (p.detail ? ': ' + p.detail : '')).join('; '), true);
+    setLib(l => r.fragnets.reduce((a, f) => FG.saveToLibrary(a, f), l)); say(t('ws.c12.f48_imported', { n: r.fragnets.length }));
+  }, () => say(t('ws.c12.f48_e_not_library'), true));
+  return (
+    <>
+      <Sec title={t('ws.c12.f48_copy_title')} testid="f48-copy">
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+          <label style={field}>{t('ws.c12.f48_phase')}
+            <Sel value={phase || (ph[0] ? ph[0].path : '')} onChange={setPhase} testid="f48-phase" options={ph.map(p => ({ v: p.path, label: p.path + ' (' + p.count + ')' }))} />
+          </label>
+          <label style={field}>{t('ws.c12.f48_name')}<Txt value={name} onChange={setName} width={180} testid="f48-name" placeholder={phase || (ph[0] && ph[0].path) || ''} /></label>
+          <Btn kind="primary" onClick={make} disabled={ro || !ph.length} data-testid="f48-make" {...tp(api, 'frag.make')}>{t('ws.c12.f48_make', { n: (ph.find(p => p.path === (phase || (ph[0] && ph[0].path))) || { count: 0 }).count })}</Btn>
+          <span className="c4-grow" />
+          <Btn onClick={() => saveText(api, 'fragnets.json', FG.libraryToJson(lib), 'application/json')} disabled={!lib.length} data-testid="f48-lib-export" {...tp(api, 'frag.export')}>{t('ws.c12.f48_lib_export')}</Btn>
+          <Btn onClick={importLib} data-testid="f48-lib-import" {...tp(api, 'frag.import')}>{t('ws.c12.f48_lib_import')}</Btn>
+        </div>
+      </Sec>
+      <Sec title={t('ws.c12.f48_library', { n: lib.length })} testid="f48-library">
+        {!lib.length ? <div className="c4-muted">{t('ws.c12.f48_library_empty')}</div> : (
+          <table className="c4-tbl"><thead><tr><th>{t('ws.c12.f48_name')}</th><th className="n">{t('ws.c12.f48_version')}</th><th className="n">{t('ws.c12.f48_items')}</th><th>{t('ws.c12.f48_source')}</th><th /></tr></thead>
+            <tbody>{lib.map(f => (
+              <tr key={f.id} data-testid={'f48-frag-' + f.id} data-ctx="c12.frag" style={f.id === sel ? { background: 'rgba(217,72,43,.07)' } : undefined} onClick={() => setSel(f.id)}>
+                <td><b>{f.name}</b> <span className="c4-muted c4-mono">{f.phase}</span></td><td className="n">v{f.version}</td>
+                <td className="n">{f.count}{f.dropped ? <span className="c4-muted"> · {t('ws.c12.f48_dropped', { n: f.dropped })}</span> : null}</td>
+                <td className="c4-muted">{f.from}{f.at ? ' · ' + f.at : ''}</td>
+                <td><Btn kind="link" onClick={(e) => { e.stopPropagation(); setLib(l => FG.removeFromLibrary(l, f.id)); if (sel === f.id) setSel(''); }} disabled={ro} data-testid={'f48-del-' + f.id} {...tp(api, 'frag.remove')}>{t('ws.c12.f48_remove')}</Btn></td>
+              </tr>))}</tbody></table>)}
+      </Sec>
+      {cur ? (
+        <Sec title={t('ws.c12.f48_insert_title', { name: cur.name, v: cur.version })} testid="f48-insert" right={<Chip kind={bad.length ? 'bad' : 'good'} testid="f48-state">{bad.length ? t('ws.c12.f48_refused_n', { n: bad.length }) : t('ws.c12.f48_ready')}</Chip>}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 10 }}>
+            <label style={field}>{t('ws.c12.f48_mult')}<Txt value={o.mult} onChange={set('mult')} width={90} testid="f48-mult" /></label>
+            <label style={field}>{t('ws.c12.f48_prefix')}<Txt value={o.prefix} onChange={set('prefix')} width={90} testid="f48-prefix" /></label>
+            <label style={field}>{t('ws.c12.f48_suffix')}<Txt value={o.suffix} onChange={set('suffix')} width={90} testid="f48-suffix" /></label>
+            <label style={field}>{t('ws.c12.f48_from')}<Txt value={o.from} onChange={set('from')} width={90} testid="f48-from" /></label>
+            <label style={field}>{t('ws.c12.f48_repl')}<Txt value={o.repl} onChange={set('repl')} width={90} testid="f48-repl" /></label>
+            <label style={field}>{t('ws.c12.f48_wbs')}<Txt value={o.phase} onChange={set('phase')} width={150} testid="f48-wbs" placeholder={cur.name} /></label>
+            <label style={field}>{t('ws.c12.f48_after')}<Txt value={o.after} onChange={set('after')} width={150} testid="f48-after" placeholder="A7, A8SS+2" /></label>
+            <label style={field}>{t('ws.c12.f48_before')}<Txt value={o.before} onChange={set('before')} width={150} testid="f48-before" placeholder="A20" /></label>
+          </div>
+          {bad.length ? <ul style={{ margin: '8px 0 0', paddingLeft: 18 }} className="c4-bad" data-testid="f48-errors">{bad.map((b, i) => <li key={i}>{b}</li>)}</ul> : null}
+          {plan && plan.rows.length ? (
+            <table className="c4-tbl" style={{ marginTop: 8 }} data-testid="f48-preview"><thead><tr><th>{t('ws.c12.f48_code')}</th><th>{t('ws.c12.f48_name')}</th><th>{t('ws.c12.f48_scale')}</th><th className="n">{t('ws.c12.f48_dur')}</th><th className="n">{t('ws.c12.f48_vol')}</th></tr></thead>
+              <tbody>{plan.rows.map(r => (
+                <tr key={r.from} data-testid={'f48-row-' + r.from}>
+                  <td className="c4-mono">{r.from} {'→'} <b>{r.to}</b></td><td>{r.name}</td>
+                  <td><input type="checkbox" checked={r.scalable} disabled={ro} onChange={e => setLib(l => l.map(f => (f.id === cur.id ? FG.setScale(f, r.from, e.target.checked) : f)))} aria-label={t('ws.c12.f48_scale') + ' ' + r.from} data-testid={'f48-scale-' + r.from} {...tp(api, 'frag.scale')} /></td>
+                  <td className="n">{r.dur[0]}{' → '}<b data-testid={'f48-dur-' + r.from}>{r.dur[1]}</b></td>
+                  <td className="n">{r.vol[0] == null ? '—' : <>{f2(r.vol[0])}{' → '}<b data-testid={'f48-vol-' + r.from}>{f2(r.vol[1])}</b> {r.unit}</>}</td>
+                </tr>))}</tbody></table>) : null}
+          <div style={{ marginTop: 10, display: 'flex', gap: 8, alignItems: 'center' }}>
+            <Btn kind="primary" onClick={insert} disabled={ro || !!bad.length || !plan || !plan.project} data-testid="f48-insert-go" {...tp(api, 'frag.insert')}>{t('ws.c12.f48_insert', { n: cur.count })}</Btn>
+            <span className="c4-muted">{t('ws.c12.f48_insert_note')}</span>
+          </div>
+        </Sec>) : null}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- reference books
+function Books({ api, t, ro, say, books, setBooks }) {
+  const project = api.project();
+  const [sel, setSel] = React.useState(books[0] ? books[0].id : '');
+  const [nb, setNb] = React.useState({ code: '', kind: 'productivity' });
+  const cur = books.find(b => b.id === sel) || null, probs = cur ? NB.validateBook(cur) : [];
+  const upd = (fn) => setBooks(l => l.map(b => (b.id === sel ? fn(b) : b)));
+  const row = (i, patch) => upd(b => ({ ...b, rows: b.rows.map((r, j) => (j === i ? { ...r, ...patch } : r)) }));
+  const merge = (list) => { setBooks(l => [...l.filter(b => !list.some(x => x.id === b.id)), ...list]); if (list[0]) setSel(list[0].id); };
+  const report = (r, ok) => (r.problems.length ? say(r.problems.map(p => t('ws.c12.f48_e_' + p.code) + (p.detail ? ': ' + p.detail : '')).join('; '), true) : (merge(r.books), say(t(ok, { n: r.books.length }))));
+  const addNew = () => {
+    const b = NB.newBook({ code: nb.code, kind: nb.kind, organisation: '', rows: [{ key: nb.kind === 'productivity' || nb.kind === 'consumption' ? 'ZEM_EX' : 'KEY', value: 1, unit: '', note: '' }] });
+    if (!b.code) return say(t('ws.c12.f48_e_no_code'), true);
+    if (books.some(x => x.id === b.id)) return say(t('ws.c12.f48_e_book_exists', { code: b.code }), true);
+    merge([b]); setNb({ ...nb, code: '' }); say(t('ws.c12.f48_book_added', { code: b.code }));
+  };
+  const standard = () => { const s = NB.standardBooks(project).filter(b => !books.some(x => x.code === b.code)); merge(s); say(t('ws.c12.f48_standard_made', { n: s.length })); };
+  const attached = cur && cur.attached.includes(project.name);
+  return (
+    <>
+      <Sec title={t('ws.c12.f48_books', { n: books.length })} testid="f48-books" right={<><Btn onClick={standard} disabled={ro} data-testid="f48-standard" {...tp(api, 'book.standard')}>{t('ws.c12.f48_standard')}</Btn>
+        <Btn onClick={() => pick('.json,.xlsx', (x) => report(NB.parseBooks(x), 'ws.c12.f48_imported_books'), (x) => report(NB.readBooksXlsx(x), 'ws.c12.f48_imported_books'))} disabled={ro} data-testid="f48-books-import" {...tp(api, 'book.import')}>{t('ws.c12.f48_import')}</Btn>
+        <Btn onClick={() => saveText(api, 'reference-books.json', NB.booksToJson(books), 'application/json')} disabled={!books.length} data-testid="f48-books-json" {...tp(api, 'book.export_json')}>{t('ws.c12.f48_export_json')}</Btn>
+        <Btn onClick={() => saveXlsx('reference-books.xlsx', NB.booksToSheets(books))} disabled={!books.length} data-testid="f48-books-xlsx" {...tp(api, 'book.export_xlsx')}>{t('ws.c12.f48_export_xlsx')}</Btn></>}>
+        {!books.length ? <div className="c4-muted">{t('ws.c12.f48_books_empty')}</div> : (
+          <table className="c4-tbl"><thead><tr><th>{t('ws.c12.f48_code')}</th><th>{t('ws.c12.f48_kind')}</th><th className="n">{t('ws.c12.f48_version')}</th><th>{t('ws.c12.f48_org')}</th><th className="n">{t('ws.c12.f48_rows')}</th><th>{t('ws.c12.f48_attached')}</th></tr></thead>
+            <tbody>{books.map(b => (
+              <tr key={b.id} data-testid={'f48-book-' + b.code} data-ctx="c12.book" style={b.id === sel ? { background: 'rgba(217,72,43,.07)' } : undefined} onClick={() => setSel(b.id)}>
+                <td><b>{b.code}</b></td><td>{t('ws.c12.f48_kind_' + b.kind)}</td><td className="n">v{b.version}</td><td>{b.organisation}</td><td className="n">{b.rows.length}</td><td className="c4-muted">{b.attached.join(', ') || '—'}</td>
+              </tr>))}</tbody></table>)}
+        <div style={{ display: 'flex', gap: 8, marginTop: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+          <label style={field}>{t('ws.c12.f48_code')}<Txt value={nb.code} onChange={(v) => setNb(c => ({ ...c, code: v }))} width={120} testid="f48-newbook-code" /></label>
+          <label style={field}>{t('ws.c12.f48_kind')}<Sel value={nb.kind} onChange={(v) => setNb(c => ({ ...c, kind: v }))} testid="f48-newbook-kind" options={NB.KINDS.map(k => ({ v: k, label: t('ws.c12.f48_kind_' + k) }))} /></label>
+          <Btn onClick={addNew} disabled={ro} data-testid="f48-newbook" {...tp(api, 'book.new')}>{t('ws.c12.f48_new_book')}</Btn>
+        </div>
+      </Sec>
+      {cur ? (
+        <Sec title={cur.code + ' · v' + cur.version} testid="f48-book-edit" right={<>
+          <Btn onClick={() => upd(b => ({ ...b, attached: attached ? b.attached.filter(x => x !== project.name) : [...b.attached, project.name] }))} disabled={ro} data-testid="f48-attach" {...tp(api, 'book.attach')}>{attached ? t('ws.c12.f48_detach') : t('ws.c12.f48_attach')}</Btn>
+          <Btn onClick={() => { setBooks(l => l.map(b => (b.id === cur.id ? { ...b, version: b.version + 1, id: b.code.toLowerCase() + '@' + (b.version + 1) } : b))); setSel(cur.code.toLowerCase() + '@' + (cur.version + 1)); }} disabled={ro || probs.length > 0} data-testid="f48-bump" {...tp(api, 'book.version')}>{t('ws.c12.f48_new_version')}</Btn>
+          <Btn kind="link" onClick={() => { setBooks(l => l.filter(b => b.id !== cur.id)); setSel(''); }} disabled={ro} data-testid="f48-book-del" {...tp(api, 'book.remove')}>{t('ws.c12.f48_remove')}</Btn></>}>
+          <div style={{ display: 'flex', gap: 10, marginBottom: 8 }}>
+            <label style={field}>{t('ws.c12.f48_org')}<Txt value={cur.organisation} onChange={(v) => upd(b => ({ ...b, organisation: v }))} width={180} testid="f48-org" /></label>
+          </div>
+          <table className="c4-tbl" data-testid="f48-rows"><thead><tr><th>{t('ws.c12.f48_key')}</th><th className="n">{t('ws.c12.f48_value')}</th><th>{t('ws.c12.f48_unit')}</th><th>{t('ws.c12.f48_note')}</th><th /></tr></thead>
+            <tbody>{cur.rows.map((r, i) => (
+              <tr key={i} data-ctx="c12.bookrow">
+                <td><Txt value={r.key} onChange={(v) => row(i, { key: v.toUpperCase() })} width={90} testid={'f48-key-' + i} /></td>
+                <td className="n"><Num value={r.value} onChange={(v) => row(i, { value: v })} width={80} min={0} testid={'f48-val-' + i} /></td>
+                <td><Txt value={r.unit} onChange={(v) => row(i, { unit: v })} width={70} testid={'f48-unit-' + i} /></td>
+                <td><Txt value={r.note} onChange={(v) => row(i, { note: v })} width={170} testid={'f48-note-' + i} /></td>
+                <td><Btn kind="link" onClick={() => upd(b => ({ ...b, rows: b.rows.filter((_, j) => j !== i) }))} disabled={ro} data-testid={'f48-row-del-' + i} {...tp(api, 'book.row_remove')}>{t('ws.c12.f48_remove')}</Btn></td>
+              </tr>))}</tbody></table>
+          <Btn onClick={() => upd(b => ({ ...b, rows: [...b.rows, { key: '', value: 1, unit: '', note: '' }] }))} disabled={ro} data-testid="f48-row-add" {...tp(api, 'book.row_add')}>{t('ws.c12.f48_add_row')}</Btn>
+          {probs.length ? <ul className="c4-bad" style={{ margin: '8px 0 0', paddingLeft: 18 }} data-testid="f48-book-problems">{probs.map((p, i) => <li key={i}>{t('ws.c12.f48_e_' + p.code) + (p.detail ? ': ' + p.detail : '')}</li>)}</ul> : <div className="c4-good" style={{ marginTop: 6 }}>{t('ws.c12.f48_book_ok')}</div>}
+        </Sec>) : null}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- norm application
+function Norms({ api, t, ro, say, books }) {
+  const project = api.project(), prod = books.filter(b => b.kind === 'productivity');
+  const [id, setId] = React.useState(prod[0] ? prod[0].id : ''), [recalc, setRecalc] = React.useState(true), [rejected, setRejected] = React.useState(false);
+  const book = prod.find(b => b.id === id) || prod[0] || null;
+  const res = React.useMemo(() => (book ? NB.applyNorms(project, book, { recalc }) : null), [project, book, recalc]);
+  React.useEffect(() => setRejected(false), [book, recalc]);
+  const changed = res ? res.rows.filter(r => r.changed) : [], durs = res ? res.durations.filter(d => d.skipped || d.before !== d.after) : [];
+  const accept = () => {
+    const r = saveProject(api, project, res.project, t('ws.c12.f48_norms_commit', { code: book.code }));
+    if (r && r.ok === false) return say(r.error || t('ws.c12.f48_refused'), true);
+    setRejected(false); say(t('ws.c12.f48_norms_done', { n: changed.length }));
+  };
+  if (!book) return <Sec title={t('ws.c12.f48_tab_norms')}><div className="c4-muted" data-testid="f48-norms-empty">{t('ws.c12.f48_norms_empty')}</div></Sec>;
+  return (
+    <Sec title={t('ws.c12.f48_norms_title')} testid="f48-norms">
+      <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+        <label style={field}>{t('ws.c12.f48_book')}<Sel value={book.id} onChange={(v) => { setId(v); setRejected(false); }} testid="f48-norm-book" options={prod.map(b => ({ v: b.id, label: b.code + ' v' + b.version }))} /></label>
+        <Check checked={recalc} onChange={setRecalc} label={t('ws.c12.f48_recalc')} testid="f48-recalc" />
+        <span className="c4-grow" />
+        <Btn kind="primary" onClick={accept} disabled={ro || !res || res.problems.length > 0 || !changed.length || rejected} data-testid="f48-accept" {...tp(api, 'norm.accept')}>{t('ws.c12.f48_accept')}</Btn>
+        <Btn onClick={() => { setRejected(true); say(t('ws.c12.f48_rejected')); }} disabled={!changed.length || rejected} data-testid="f48-reject" {...tp(api, 'norm.reject')}>{t('ws.c12.f48_reject')}</Btn>
+      </div>
+      {res.problems.length ? <ul className="c4-bad" data-testid="f48-norm-problems">{res.problems.map((p, i) => <li key={i}>{t('ws.c12.f48_e_' + p.code) + (p.detail ? ': ' + p.detail : '')}</li>)}</ul> : null}
+      {rejected ? <div className="c4-muted" style={{ marginTop: 8 }} data-testid="f48-rejected">{t('ws.c12.f48_rejected')}</div> : (
+        <>
+          <h5 style={{ margin: '12px 0 4px' }}>{t('ws.c12.f48_diff')} <Chip kind={changed.length ? 'warn' : 'good'} testid="f48-diff-n">{changed.length}</Chip></h5>
+          {changed.length ? (
+            <table className="c4-tbl" data-testid="f48-diff"><thead><tr><th>{t('ws.c12.f48_act')}</th><th>{t('ws.c12.f48_res')}</th><th>{t('ws.c12.f48_key')}</th><th className="n">{t('ws.c12.f48_prod')}</th></tr></thead>
+              <tbody>{changed.map(r => <tr key={r.key} data-testid={'f48-diff-' + r.key}><td className="c4-mono">{r.act}</td><td>{r.res}</td><td className="c4-mono">{r.typeKey}</td><td className="n">{f2(r.before)}{' → '}<b>{f2(r.after)}</b> {r.unit}</td></tr>)}</tbody></table>
+          ) : <div className="c4-muted">{t('ws.c12.f48_diff_none')}</div>}
+          {durs.length ? (
+            <table className="c4-tbl" style={{ marginTop: 8 }} data-testid="f48-durs"><thead><tr><th>{t('ws.c12.f48_act')}</th><th className="n">{t('ws.c12.f48_dur')}</th><th>{t('ws.c12.f48_hours')}</th></tr></thead>
+              <tbody>{durs.map(d => <tr key={d.act} data-testid={'f48-dur-' + d.act}><td className="c4-mono">{d.act}</td><td className="n">{d.before}{' → '}<b>{d.after}</b></td><td className="c4-muted">{d.skipped ? t('ws.c12.f48_skip_' + d.skipped) : f2(d.hours) + ' h'}</td></tr>)}</tbody></table>) : null}
+          <h5 style={{ margin: '12px 0 4px' }}>{t('ws.c12.f48_unmatched')} <Chip kind={res.unmatched.length ? 'warn' : 'good'} testid="f48-unmatched-n">{res.unmatched.length}</Chip></h5>
+          {res.unmatched.length ? <ul style={{ margin: 0, paddingLeft: 18, maxHeight: 160, overflow: 'auto' }} data-testid="f48-unmatched">{res.unmatched.map(u => <li key={u.key} data-testid={'f48-un-' + u.key}><span className="c4-mono">{u.act} {u.res}</span> {u.typeKey ? <span className="c4-mono">({u.typeKey})</span> : null} {' · '}{t('ws.c12.f48_r_' + u.reason.split(':')[0])}</li>)}</ul> : null}
+        </>)}
+    </Sec>
+  );
+}

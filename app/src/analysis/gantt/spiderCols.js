@@ -10,9 +10,10 @@
 // Every column is a real Spider quantity (analysis/parity/spiderFloats.js: total float = Reserv, finish float = ReservFin, free float = f_FreeReserv,
 // super reserve = ReservSuper, FLEX start / finish, DRAG = f_DRAG); this file only formats and orders them, it calculates nothing.
 // The settings that choose them (visible columns, hours or days, the sort) live in analysis/gantt/settings.js and are saved with a layout.
-export const SPIDER_COL_KEYS = ['tf', 'tff', 'ff', 'sup', 'fxs', 'fxf', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly'];
+import { userPref } from '../../util/userPrefs.js';
+export const SPIDER_COL_KEYS = ['tf', 'tff', 'ff', 'sup', 'fxs', 'fxf', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly', 'why', 'sig']; // 'why' (F53) and 'sig' (F52) are drawn by the Gantt itself
 // the table always has the TF column; these are the others the chooser can add (rcf / dly appear with a levelled plan only)
-export const CHOOSABLE_COLS = ['tff', 'ff', 'sup', 'fxs', 'fxf', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly'];
+export const CHOOSABLE_COLS = ['tff', 'ff', 'sup', 'fxs', 'fxf', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly', 'sig'];
 export const LEVEL_ONLY_COLS = ['rcf', 'dly'];
 export const DEFAULT_SPIDER_COLS = ['ff', 'drag', 'crit'];
 export const FLOAT_UNITS = ['h', 'd'];
@@ -31,12 +32,15 @@ export const SPIDER_COLS = {
   ctype: { label: 'spider.col_ctype', title: 'spider.col_ctype_title', w: 44, num: false },
   rcf: { label: 'spider.col_rcf', title: 'spider.col_rcf_title', w: 70, num: true },
   dly: { label: 'spider.col_dly', title: 'spider.col_dly_title', w: 200, num: false },
+  why: { label: 'ws.f53.col_why', title: 'ws.f53.col_why_title', w: 200, num: false }, // F53: the reason of delay (resource / link / constraint), drawn by the Gantt from workspace/logic/whyTrace.js; chosen with gantt.whyCol, not the chooser
+  sig: { label: 'ws.f52.col_sig', title: 'ws.f52.col_sig_title', w: 64, num: false }, // F52: the signal marker (drawn by the Gantt, which knows the signal)
 };
 
 const minus = (n) => (n < 0 ? '−' : '');
 export function fmtFloatValue(v, unit = 'h') {
   if (v == null || !Number.isFinite(v)) return '—';
-  const r = Math.round(v * 100) / 100;
+  const q = 10 ** Math.max(0, Math.min(4, userPref('decimals', 2))); // F40: decimal digits of a float cell (default 2)
+  const r = Math.round(v * q) / q;
   return minus(r) + String(Math.abs(r)) + (unit === 'd' ? 'd' : 'h');
 }
 

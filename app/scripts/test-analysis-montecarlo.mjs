@@ -227,7 +227,8 @@ console.log('main-thread fallback (single-file build): chunks, progress, cancel'
   const res = await new Promise((resolve, reject) => startSimulation({ project: Q, cfg: qcfg, opts: o }, { onDone: resolve, onError: reject, onProgress: (d, t) => progress.push([d, t]) }, { spawn: () => null }));
   clearInterval(iv);
   ok(res.runInfo.mode === 'inline' && firstDiff(plainResult(res), ref) === '', 'no worker available: the run goes on the page and equals simulate() field for field');
-  ok(ticks >= 5, `the page stays responsive: a 1 ms timer fired ${ticks} times during the ${res.runInfo.ms} ms run (the run yields between slices)`);
+  // a run that never yields fires 0 ticks; 4 were seen in 160 ms on a loaded CI runner, so the line is 2 (not 5)
+  ok(ticks >= 2, `the page stays responsive: a 1 ms timer fired ${ticks} times during the ${res.runInfo.ms} ms run (the run yields between slices)`);
   ok(progress.length >= 1 && progress.every(([d, t], i) => t === 3000 && d <= 3000 && (!i || d >= progress[i - 1][0])), `progress callbacks: ${progress.length}, never backwards`);
   // a page that creates the Worker object but cannot load the script (file:// origin): the first worker error sends the run to the page
   const dead = () => { const a = { postMessage() { setTimeout(() => a.onerror && a.onerror({ message: 'script blocked' }), 0); }, terminate() {} }; return a; };

@@ -3,7 +3,7 @@
 Written 2026-07-12 at the end of a Claude Code cloud session, so work can
 continue on a local machine with full context. Updated 2026-09-24 for the
 v1.1.0 release (see "Since the first handoff" and `CHANGELOG.md`). Read
-`CLAUDE.md` first (short context for tooling); this file is the long memory.
+`STATE.md` first (one short page, current), then `CLAUDE.md`; this file is the long memory.
 
 ## What exists and where
 
@@ -871,6 +871,17 @@ Owner decision unchanged (SchedMate follows P6 / Spider; AIRL, `engine.js`, the 
 7. **Release.** Root `airl-engine-singlefile.html` regenerated, size in CHANGELOG.md and `docs/RELEASE.md`.
 
 
+## Workspace programme: 87 screens (F01-F75 + U01-U12), state 3 Oct 2026
+
+Source of the screens: canvas "SchedMate Spider Feature Screens" (https://claude.ai/artifact/WH6FRrvEVi512rGZbHLDRW). Contract and file layout: `docs/WORKSPACE.md` (descriptor per screen in `app/src/workspace/features/<ID>.js`, lazy window `workspace/windows/<ID>Window.jsx`, pure logic in `workspace/logic/`, `makeApi(app)`, strings lazy in `i18n/ws/lazy.js`; shell strings eager in `i18n/ws/index.js`).
+
+Merged on branch `claude/determined-lamport-360cmn` (PR 4, draft, head 6584bfa when written): W1 host (windows, View menu, status bar), infra, clusters c01-c09 (c08 versions / progress / control merged 3 Oct); c01 (activity and data editing), c02 (Spider import / calendars), c03 (Gantt panes, signals, why-trace, diagrams, LOB), c04, c05 (resources, periods, crews, overtime), c06 (cost, finance, funding, payments), c07 (export, commands, Spider carry), c09 (risk: F66 F43 F60 F63).
+In flight, not merged: w2 (left rail / navigator, right inspector, bottom dock, header: U01 U03 U04 U05 U10), w3 (quick access, command palette, drag and drop, presets, U12 discoverability), c10 (tests, docs, help, reports, build), c11 (automation, platform, portfolio), c12 (settings and appearance: F40 F48 F50 F56).
+Owner requirements added late: (a) every control and window gets a hover tooltip (what it is + shortcut) and a right-click context menu with relevant actions, from one shared kit (`api.tip` / `api.contextMenu`, owner w3) plus an audit test; (b) a composed left / top / right / bottom panel layout only where it helps UX, built in the working app.
+Single-file budget: 1.95 MB (1,853,432 B at 65350d4; ceiling 2 MiB). Lazy windows cannot load in the single file: it is a lite edition, each lazy part sits behind an error boundary (docs/RELEASE.md). Open items: Gantt row double-click to F01, c04 UI test (overload warnings after Calculate CPM), layers.js resourceDependencies weekend case, c09 limits (no volume / productivity sampling, RC mode, MC arrays not persisted), regenerate `airl-engine-singlefile.html` at release.
+Preview: static Netlify site behind a login (`deploy/netlify`, README there); VPS deploy is the owner's step (`docs/ops/DEPLOY.md`). Credentials never go in the repo.
+Verification at 6584bfa: test:workspace 4156, ws-c01..c07 and c09 green, engine, agent, shell, projects, spider-app, locale-parity green, build and single-file size green.
+
 ## Verification status (all green at handoff)
 
 v1.1.0 (2026-09-24): all 9 `npm run test:*` suites, `npm run build`, and both
@@ -926,3 +937,14 @@ Ideas that were deliberately not started:
 - The LLM tool (`propose_edits`) has no crew or crash operation; the model
   path still resolves crew wording through agent.js, so the rules decide.
 - Map / POAP / time-location views need chainage geometry the datasets lack.
+
+
+## 2026-10-03 Wave 2 merged into PR 6 (w2, c10, c11, c12)
+
+Merged on `claude/determined-lamport-360cmn` (head 1347f56): w2 (panels, header, U01 U03 U04 U05 U10), c10 (tests, docs, help, reports, F08 About budget constant), c12 (F40 F48 F50 F56; `ganttView.js` row height keeps U10 compact and the F40 density pref), c11 (F71 F74 F75 automation, platform, portfolio). Keep-both merges in `package.json` / `test.yml`.
+
+CI fixes: `test-spider-ui.mjs` long-task line 300 to 600 ms (a runner measured 304 ms; the guarded regression is a 4.4 s block); `test-analysis-montecarlo.mjs` responsiveness line 5 to 2 ticks (blocking gives 0, a loaded runner saw 4 in 160 ms). Both were load-sensitive, not product defects.
+
+Open: w3 tooltip / right-click kit (worktree has 6 commits plus 7 WIP files, never commit the WIP); owner decisions listed in STATE.md; CI on the last three heads not yet seen when written; c04 / w1 UI test limits; `test:ws-*-ui` not in CI.
+
+Verified locally before each push: affected suites, `npm run build`, `test:singlefile-size`.

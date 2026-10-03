@@ -36,7 +36,7 @@
 
 import { parseSpiderJSON } from '../../io/spider.js';
 import { networkFromSpider } from './network.js';
-import { solveTimeCpm } from './timeCpm.js';
+import { solveTimeCpm, fitContinuous } from './timeCpm.js';
 
 const num = (v, d = 0) => { const n = parseFloat(v); return Number.isFinite(n) ? n : d; };
 
@@ -120,7 +120,7 @@ function firstConflict(segs, occ, req, cap, spanOcc) {
     for (let k = 0; k + 1 < P.length; k++) {
       const l = P[k], r = P[k + 1]; if (l >= r) continue;
       const act = ov.filter(o => live(o, l, r));
-      if (act.reduce((s, o) => s + o.u, 0) + req > cap + 1e-9) { let bl = act[0]; for (const o of act) if (o.f < bl.f) bl = o; return { next: bl.f, blocker: bl.code }; }
+      if (act.reduce((s, o) => s + o.u, 0) + req > cap + 1e-9) { let bl = act[0]; for (const o of act) if (o.f < bl.f) bl = o; return { next: bl.f, blocker: bl.code, at: l }; }
     }
   }
   return null;
@@ -172,6 +172,48 @@ export function solveSpiderRsc(net, model, opts = {}) {
 
   const S = new Array(n).fill(null), F = new Array(n).fill(null);
   const occ = new Map(), done = new Uint8Array(n), order = [], delay = new Array(n).fill(null), assigned = new Array(n).fill(null);
+  // F69 interruptions (net.options.interruptions from source.schedmate, or opts.interruptions): null = every activity continuous (default)
+  const intr = o.interruptions !== undefined ? o.interruptions : (net.options.interruptions || null);
+  const pieces = new Array(n).fill(null), interruptions = new Array(n).fill(null);
+  // an interruptible (Split = Yes) activity is placed in pieces: it works while its resources are free and pauses when one is short (a
+  // higher-priority activity placed before it holds the resource); a free window shorter than its minimum continuous chunk is skipped unless it
+  // finishes the work; with 'restrict' a pause longer than the limit restarts the activity after that pause. Calendar breaks are not
+  // interruptions: pauses are counted in working units of the activity's calendar. Fixed demands only (an activity on a skill pool stays whole).
+  const placeSplit = (i, wStart) => {
+    const c = calOf(i), dd = durOf(i), t = tasks[i], dem = model.demands.get(t.code) || { fixed: [], pools: [] };
+    const minChunk = t.minChunk || 0, restrict = intr.restrict == null ? null : intr.restrict;
+    let w = wStart;
+    for (let attempt = 0; attempt < 10000; attempt++) {
+      let rem = dd, cur = w, lastEnd = null, restartAt = null, pendingBy = [];
+      const got = [], interrupts = [], blockers = [];
+      for (let guard = 0; rem > 0 && guard < 100000; guard++) {
+        const s0 = c.startAt(cur), segs = segmentsOf(c, s0, rem);
+        let at = null, next = null, who = null;
+        for (const a of dem.fixed) {
+          const cf = firstConflict(segs, occ.get(a.res) || [], a.units, model.resources.get(a.res).capacity, o.occupancy === 'span');
+          if (cf && (at == null || cf.at < at)) { at = cf.at; next = cf.next; who = { code: cf.blocker, resource: a.res }; }
+        }
+        const run = at == null ? rem : Math.max(0, c.idx(at) - c.idx(s0));
+        if (run > 0 && (run >= minChunk || run >= rem)) {
+          const take = Math.min(run, rem), w0p = c.idx(s0);
+          if (lastEnd != null && w0p > lastEnd) {
+            if (restrict != null && w0p - lastEnd > restrict) { restartAt = w0p; break; }
+            interrupts.push({ from: c.finishAt(lastEnd), to: s0, by: [...new Set(pendingBy)] });
+          }
+          got.push(...segmentsOf(c, s0, take)); rem -= take; lastEnd = w0p + take; pendingBy = [];
+          if (rem <= 0) break;
+        }
+        if (at == null) break;
+        blockers.push({ code: who.code, resource: who.resource, conflicts: [] });
+        if (lastEnd != null) pendingBy.push(who.code);
+        const nw = c.idx(next);
+        cur = nw > cur ? nw : cur + Math.max(1, run);
+      }
+      if (restartAt != null) { w = restartAt; continue; }
+      return { start: got[0][0], finish: got[got.length - 1][1], pieces: got, interrupts, blockers, chosen: dem.fixed.slice() };
+    }
+    return null;
+  };
   const logicStart = new Array(n).fill(null);
   let left = 0; for (let i = 0; i < n; i++) if (!isHam(i)) left++;
   // nothing starts before the data date or its StartDir (early-start floor)
@@ -200,12 +242,19 @@ export function solveSpiderRsc(net, model, opts = {}) {
     const w0 = wLogic(i);
     let w = w0, start, finish, chosen = [], lastRes = null;
     const blockers = [];
+    const sp = dd > 0 && intr && t.split && !t.continuous && !dem.pools.length ? placeSplit(i, w0) : null;
     if (dd <= 0) {
       let v = floorOf(i);
       for (const l of pred[i]) v = Math.max(v, shift(l.type === 'FS' || l.type === 'FF' ? F[l.from] : S[l.from], l.lag, lagCal(l)));
       start = finish = settle(c, v); logicStart[i] = start;
+    } else if (sp) {
+      start = sp.start; finish = sp.finish; chosen = sp.chosen; blockers.push(...sp.blockers);
+      pieces[i] = sp.pieces; interruptions[i] = sp.interrupts;
+      logicStart[i] = c.startAt(w0);
+      for (const a of chosen) { if (!occ.has(a.res)) occ.set(a.res, []); occ.get(a.res).push({ s: start, f: finish, u: a.units, code: t.code, segs: sp.pieces }); }
     } else {
       for (let guard = 0; guard < 100000; guard++) {
+        if (t.continuous) w = fitContinuous(c, w, dd); // F69: no calendar break inside a continuous activity
         start = c.startAt(w); finish = c.finishAt(w + dd);
         const segs = segmentsOf(c, start, dd);
         let blk = null; chosen = []; const fails = [];
@@ -269,7 +318,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
   }
   let finish = -Infinity, start0 = Infinity;
   for (let i = 0; i < n; i++) if (!isHam(i) && F[i] != null) { finish = Math.max(finish, F[i]); start0 = Math.min(start0, S[i]); }
-  return { ok: true, S, F, start: start0, finish, delay, assigned, links: gen, order, priority: { field: o.field, direction: o.direction, values: fv, own }, cpm: logic, augmented: aug, options: o };
+  return { ok: true, S, F, start: start0, finish, delay, assigned, links: gen, order, priority: { field: o.field, direction: o.direction, values: fv, own }, cpm: logic, augmented: aug, options: o, pieces, interruptions };
 }
 
 // Spider JSON (text or object) -> net + resource model + levelling. opts.net = networkFromSpider options ({ unit: 1000 } for seconds).
