@@ -1,3 +1,68 @@
-// Workspace strings of cluster c03: English source + Indonesian (both must carry exactly the same keys; scripts/test-workspace.mjs).
-// Keys: ws.<area>.<slug>. Other locales fall back to English per key.
-export default { en: {}, id: {} };
+// Workspace strings of cluster c03 (Gantt, diagrams, signals): English source + Indonesian. Both carry exactly the same keys
+// (scripts/test-workspace.mjs). Keys: ws.<area>.<slug>. Other locales fall back to English per key.
+// Authored as [key, en, id] rows so the two languages stay side by side.
+const ROWS = [
+  // ---- F06 Float, drag and criticality
+  ['ws.f06.title', 'Float, drag and criticality', 'Float, drag, dan kekritisan'],
+  ['ws.f06.units', 'Float units', 'Satuan float'],
+  ['ws.f06.hours', 'Hours (h)', 'Jam (j)'],
+  ['ws.f06.days', 'Days (wd)', 'Hari (hk)'],
+  ['ws.f06.threshold', 'Critical when float is at most', 'Kritis bila float paling banyak'],
+  ['ws.f06.hours_unit', 'hours', 'jam'],
+  ['ws.f06.basis_start', 'Start', 'Mulai'],
+  ['ws.f06.basis_finish', 'Finish', 'Selesai'],
+  ['ws.f06.drag_cal', 'DRAG calendar', 'Kalender DRAG'],
+  ['ws.f06.cal_activity', 'Activity', 'Aktivitas'],
+  ['ws.f06.cal_main', 'Main', 'Utama'],
+  ['ws.f06.cal_24h', '24 h', '24 jam'],
+  ['ws.f06.nofloats', 'Without calculating floats', 'Tanpa menghitung float'],
+  ['ws.f06.nofloats_hint', 'DRAG only: the float families are not calculated or shown', 'Hanya DRAG: keluarga float tidak dihitung atau ditampilkan'],
+  ['ws.f06.n_critical', '{n} critical of {total}', '{n} kritis dari {total}'],
+  ['ws.f06.type_p_title', 'P: project-critical, the late dates come from the project finish', 'P: kritis proyek, tanggal terlambat berasal dari selesai proyek'],
+  ['ws.f06.type_m_title', 'M: target-critical, a finish or start directive (FNLT, SNLT, FinDir) tightens the late dates', 'M: kritis target, arahan selesai atau mulai (FNLT, SNLT, FinDir) mengetatkan tanggal terlambat'],
+  ['ws.f06.n_negative', '{n} with negative float', '{n} dengan float negatif'],
+  ['ws.f06.agree', 'Day grid and minute CPM agree: {n} critical', 'Grid hari dan CPM menit sepakat: {n} kritis'],
+  ['ws.f06.agree_title', 'The day-grid CPM and the Spider minute CPM flag the same activities critical', 'CPM grid hari dan CPM menit Spider menandai aktivitas kritis yang sama'],
+  ['ws.f06.disagree', 'The two CPMs differ on {n} activities', 'Kedua CPM berbeda pada {n} aktivitas'],
+  ['ws.f06.disagree_title', 'Open the Consistency tab to see which activities differ', 'Buka tab Konsistensi untuk melihat aktivitas yang berbeda'],
+  ['ws.f06.unmapped', '{n} constraint(s) not in the minute CPM', '{n} kendala tidak ada di CPM menit'],
+  ['ws.f06.tab_rows', 'Activities', 'Aktivitas'],
+  ['ws.f06.tab_examples', 'Worked examples', 'Contoh perhitungan'],
+  ['ws.f06.tab_consistency', 'Consistency', 'Konsistensi'],
+  ['ws.f06.calculating', 'calculating DRAG', 'menghitung DRAG'],
+  ['ws.f06.col_id', 'ID', 'ID'],
+  ['ws.f06.col_name', 'Activity', 'Aktivitas'],
+  ['ws.f06.col_tf', 'TF start', 'TF mulai'],
+  ['ws.f06.col_tff', 'TF finish', 'TF selesai'],
+  ['ws.f06.col_free', 'Free float', 'Float bebas'],
+  ['ws.f06.col_super', 'Super reserve', 'Cadangan super'],
+  ['ws.f06.col_fxs', 'FLEX start', 'FLEX mulai'],
+  ['ws.f06.col_fxf', 'FLEX finish', 'FLEX selesai'],
+  ['ws.f06.col_drag', 'DRAG', 'DRAG'],
+  ['ws.f06.col_crit', 'Crit', 'Krit'],
+  ['ws.f06.col_type', 'Type', 'Tipe'],
+  ['ws.f06.col_marks', 'NET / NLT', 'NET / NLT'],
+  ['ws.f06.computed_note', 'Computed after every calculation, never stored. Hours and days are working time of the activity calendar.', 'Dihitung setelah setiap kalkulasi, tidak pernah disimpan. Jam dan hari adalah waktu kerja kalender aktivitas.'],
+  ['ws.f06.ex_fnlt', 'FNLT on B at day 8', 'FNLT pada B di hari ke-8'],
+  ['ws.f06.ex_fnlt_hint', '5-5-5 chain, Monday to Friday', 'Rantai 5-5-5, Senin sampai Jumat'],
+  ['ws.f06.ex_tf', 'TF', 'TF'],
+  ['ws.f06.ex_reading', 'Reading', 'Arti'],
+  ['ws.f06.ex_a', 'carries the deadline upstream, negative float', 'membawa tenggat ke hulu, float negatif'],
+  ['ws.f06.ex_b', 'the deadline is on B, negative float, missed', 'tenggat ada di B, float negatif, terlewat'],
+  ['ws.f06.ex_c', 'finish unchanged: the NLT is soft', 'selesai tidak berubah: NLT bersifat lunak'],
+  ['ws.f06.ex_makespan', 'Makespan {el} elapsed days ({wd} working days), unchanged by the deadline', 'Makespan {el} hari kalender ({wd} hari kerja), tidak berubah oleh tenggat'],
+  ['ws.f06.ex_drag', 'DRAG, removal based', 'DRAG, berbasis penghapusan'],
+  ['ws.f06.ex_drag_hint', 'engine samples', 'contoh mesin'],
+  ['ws.f06.ex_reverse', 'Reverse path (FF, SS)', 'Jalur terbalik (FF, SS)'],
+  ['ws.f06.ex_calendar', 'Calendar sample', 'Contoh kalender'],
+  ['ws.f06.ex_dur', 'duration {n} d, drag exceeds it', 'durasi {n} h, drag melebihinya'],
+  ['ws.f06.cons_text', 'The day-grid CPM and the Spider minute CPM must flag the same activities critical. A constraint the minute CPM cannot carry (only SNET and FNLT are carried, as StartDir and FinDir) is listed, never hidden.', 'CPM grid hari dan CPM menit Spider harus menandai aktivitas kritis yang sama. Kendala yang tidak dapat dibawa CPM menit (hanya SNET dan FNLT, sebagai StartDir dan FinDir) ditampilkan, tidak disembunyikan.'],
+  ['ws.f06.cons_day', 'Day grid', 'Grid hari'],
+  ['ws.f06.cons_minute', 'Minute CPM', 'CPM menit'],
+  ['ws.f06.cons_only', 'Only in one of them', 'Hanya di salah satu'],
+  ['ws.f06.cons_unmapped', 'Constraints not carried', 'Kendala tidak dibawa'],
+];
+
+const en = {}, id = {};
+for (const [k, e, i] of ROWS) { en[k] = e; id[k] = i; }
+export default { en, id };
