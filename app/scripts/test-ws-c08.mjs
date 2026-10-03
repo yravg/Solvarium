@@ -374,4 +374,49 @@ console.log('F46 Earned value');
   ok(tr.length === 2 && near(tr[1].spi, 0.92) && tr[1].finish === '2024-07-24' && tr[1].cost === 1220 && tr[0].finish === '2024-07-24', 'trend rows: Update 2 SPI 0.920, forecast finish 24-Jul, forecast cost 1,220');
 }
 
+// ============================================================ F62 Trend and variance tables
+console.log('F62 Trend and variance tables');
+{
+  const T = await import('../src/workspace/logic/trendTable.js');
+  const S = '2024-07-15';
+  const withMs = (p, over = {}) => ({ ...p, activities: [...p.activities.map(a => (over[a.id] ? { ...a, dur: over[a.id] } : a)), { id: 'MS', name: 'Handover', dur: 0, preds: [{ id: 'C', type: 'FS', lag: 0 }], req: {}, crash: null, cal: 'all7', wbs: 'Close' }] });
+  const ver = (label, cutoff, over) => ({ label, cutoff, project: withMs(chain(), over), startDate: S });
+  const versions = [ver('Update 1', '2024-07-15', {}), ver('Update 2', '2024-07-22', { A: 7 }), ver('Update 3', '2024-07-29', { A: 7, B: 5 }), ver('Update 4', '2024-08-05', { A: 6, B: 5 })];
+  const { revs, skipped } = T.revisions(versions);
+  ok(revs.length === 4 && skipped.length === 0, 'four versions solved');
+  const objs = T.trendObjects(revs);
+  ok(objs.length === 1 && objs[0].code === 'MS' && objs[0].directive === 'Finish', 'the objects: the project finish (the Handover milestone)');
+  const table = T.trendTable(revs, objs);
+  eq(table[0].points.map(p => p.date), ['2024-07-27', '2024-07-29', '2024-07-30', '2024-07-29'], 'hand: handover on day 12, 14, 15, 14 = 27-Jul, 29-Jul, 30-Jul, 29-Jul');
+  const p1 = table[0].points[1];
+  ok(p1.objCode === 'MS' && p1.spentObjType === 'Activity' && p1.spentObjCode === 'MS' && p1.structCode === 'Close' && p1.directive === 'Finish' && p1.probTerm === null && p1.method === 'CPM', 'trend row: ObjCode, SpentObjType / Code, StructCode, Directive, Date, ProbTerm, Method');
+  const vt = T.varianceTable(revs, table[0], { baseIdx: 0, contractIso: '2024-07-28' });
+  eq(vt.map(r => r.dPrev), [0, 2, 1, -1], 'variance against the previous version: 0, +2, +1, -1 wd');
+  eq(vt.map(r => r.dBase), [0, 2, 3, 2], 'against the baseline Update 1: 0, +2, +3, +2 wd (cumulative slip)');
+  eq(vt.map(r => r.dContract), [-1, 1, 2, 1], 'against the contract date 28-Jul: -1, +1, +2, +1 wd');
+  const vt2 = T.varianceTable(revs, table[0], { baseIdx: 1 });
+  eq(vt2.map(r => r.dBase), [-2, 0, 1, 0], 'another baseline (Update 2) re-bases the variance');
+  // probability trend
+  const pt = T.probTrend([{ label: 'Update 2', startDate: S, record: { confidence: { iterations: 1000, rows: [{ id: 'MS', p: { 80: 16 }, probTarget: 0.71 }] } } }, { label: 'Update 3', startDate: S, record: null }], 'MS', (d, s) => new Date(Date.parse(s + 'T00:00:00Z') + d * 86400000).toISOString().slice(0, 10));
+  eq(Object.keys(pt), ['Update 2'], 'probability trend only for versions that have a risk run'); ok(pt['Update 2'].p80 === '2024-07-31' && pt['Update 2'].probTarget === 0.71, 'P80 day 16 = 31-Jul, P(meet) 71 %');
+  const tp = T.trendTable(revs, objs, { risk: pt });
+  ok(tp[0].points[1].probTerm === '2024-07-31' && tp[0].points[1].method === 'MC P80 · 1,000 it' && tp[0].points[2].method === 'CPM', 'ProbTerm and Method come from the stored Monte Carlo run');
+  // series
+  const ser = T.seriesTable(revs, { baseIdx: 0 });
+  ok(ser.length === 4 && ser.every(s => 'spi' in s && 'cpi' in s && 'spitTrend' in s && 'spitPmr' in s && 'bei' in s && 'cpli' in s), 'series per version: SPI, CPI, SPI(t) in both definitions, BEI, CPLI');
+  ok(T.SERIES_DEFS.find(d => d.key === 'spitTrend').def.includes('ES') && /Monthly PMR/.test(T.SERIES_DEFS.find(d => d.key === 'spitPmr').label), 'both SPI(t) definitions are labelled');
+  // stored trend and staleness
+  const st = T.buildStored(revs, { baselineRef: { code: 'RIV', version: '1' }, baseIdx: 0, contractIso: '2024-07-28' });
+  ok(st.trendRows === 4 && st.varianceRows === 4 && st.variance[0].rows[3].dBase === 2, 'stored trend: 4 trend rows and 4 variance rows');
+  const now = { baseline: { code: 'RIV', version: '1' }, contractIso: '2024-07-28', labels: revs.map(r => r.label) };
+  ok(!T.isStale(st, now) && T.isStale(st, { ...now, contractIso: '2024-08-04' }) && T.isStale(st, { ...now, baseline: { code: 'RIV', version: '2' } }) && T.isStale(st, { ...now, labels: [...now.labels, 'Update 5'] }) && T.isStale(null, now), 'stale after a contract-date, baseline or version-list change');
+  // reports and the scripted call
+  const rep = T.runReport('variance-trend', { revs, stored: st, series: ser, versions: '1..4' });
+  ok(rep.rows.length === 5 && rep.rows[0][3] === 'Δ previous' && rep.rows[2][3] === '+2 wd' && rep.rows[4][4] === '+2 wd' && /^# Variance trend/.test(rep.md) && rep.csv.split('\n')[0].includes('Version'), 'variance trend report: header, +2 wd on Update 2, Markdown and CSV');
+  ok(T.runReport('variance-trend', { revs, stored: st, series: ser, versions: '2..3' }).rows.length === 3, 'report.run("variance-trend", { versions: "2..3" }) covers two versions');
+  ok((() => { try { T.runReport('variance-trend', { revs, stored: st, series: ser, versions: '0..9' }); } catch (e) { return /versions must look like/.test(e.message); } return false; })() && (() => { try { T.runReport('nope', { revs, stored: st, series: ser }); } catch (e) { return /Unknown report template/.test(e.message); } return false; })(), 'a bad range or template is refused with the reason');
+  eq(T.runReport('finish-trend', { revs, stored: st, series: ser }).rows[1], ['Update 1', '2024-07-27'], 'finish trend by milestone');
+  ok(T.runReport('eva-series', { revs, stored: st, series: ser }).rows[0].length === 8, 'EVA series template: version, data date and the six series');
+}
+
 console.log('\n' + n + ' checks passed');
