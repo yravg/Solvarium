@@ -399,6 +399,80 @@ await t('F75 dashboard, report, portfolio commands (SP-AB-17)', () => {
   eq(PF.consolidate([facts.depot, { status: 'failed' }]).failed, 1, 'consolidate counts failed');
 });
 
+await t('F75 health score, trend, rounds, top risk on every row (SP-17-22, SP-16-06)', () => {
+  const f = PF.readFacts(E, fig(), { id: 'x', name: 'X', prevScore: 60, rounds: [2, 3] });
+  eq([f.score, f.level, f.topRisk.no], [67.9, 'L3', 1], 'score = the scorecard composite of the member (fig1: 67.9, L3); top risk = the first failing headline check (#1 logic)');
+  ok(/D/.test(f.topRisk.text) && /1\/4/.test(f.topRisk.text), 'the top risk names the activity and the count: ' + f.topRisk.text);
+  eq([f.trend, f.rounds], [7.9, [2, 3]], 'trend = score minus the previous update score; rounds as recorded');
+  eq(PF.readFacts(E, fig(), { id: 'x' }).trend, null, 'no earlier update: no trend');
+  let p = PF.newProgramme('P'); p.members = [{ id: 'x', name: 'X', prevScore: 60, rounds: [2, 3] }, { id: 'y', name: 'Y', rounds: [1, 2] }];
+  const facts = { x: PF.readMember(E, p.members[0], () => fig()), y: { status: 'failed', error: 'e' } };
+  const g = PF.ganttRows(p, facts);
+  eq([g[0].score, g[0].level, g[0].trend, g[0].rounds, g[0].topRisk.no], [67.9, 'L3', 7.9, [2, 3], 1], 'Gantt row carries score, level, trend, rounds, top risk');
+  const rows = PF.reportRows(p, facts);
+  eq(rows[0].score, '67.9 L3', 'report score cell'); eq(rows[0].rounds, '2 / 3', 'report rounds cell'); eq(rows[0].trend, '+7.9', 'report trend cell');
+  ok(/logic/i.test(rows[0].topRisk), 'report top risk cell');
+  ok(rows[0].nextMs !== undefined, 'report next milestone cell');
+  ok(['Score', 'Trend', 'Rounds', 'Top risk', 'Next milestone'].every(h => PF.CSV_HEAD.includes(h)), 'CSV header carries score, trend, rounds, top risk, next milestone');
+  eq(PF.reportCsv(rows).split('\r\n')[0], PF.CSV_HEAD.join(','), 'CSV header = CSV_HEAD');
+  const sum = PF.programmeScore(p, facts);
+  eq([sum.score, sum.level, sum.rounds, sum.read, sum.failed], [67.9, 'L3', [2, 3], 1, 1], 'programme line: mean score of the read members, rounds summed over members read');
+});
+
+await t('F75 link kind scheduled vs carried and TF (SP-16-05)', () => {
+  let p = PF.newProgramme('P'); p.members = [{ id: 'x', name: 'X' }, { id: 'y', name: 'Y' }];
+  const facts = { x: PF.readFacts(E, fig(), { id: 'x' }), y: PF.readFacts(E, fig(), { id: 'y' }) };
+  const sc = PF.addLink(p, { from: { member: 'x', activity: 'C' }, to: { member: 'y', activity: 'A' }, type: 'FS', lag: 2 }, facts).prog;
+  eq(sc.links[0].kind, 'scheduled', 'default kind = scheduled');
+  const ca = PF.addLink(p, { from: { member: 'x', activity: 'C' }, to: { member: 'y', activity: 'A' }, type: 'FS', lag: 2, kind: 'carried' }, facts).prog;
+  eq(ca.links[0].kind, 'carried', 'carried kind kept');
+  eq(PF.addLink(p, { from: { member: 'x', activity: 'C' }, to: { member: 'y', activity: 'A' }, kind: 'bogus' }, facts).ok, false, 'unknown kind refused');
+  eq(PF.programmeDates(sc, facts).dates.y.offset, 12, 'scheduled link moves the target (+12)');
+  eq(PF.programmeDates(ca, facts).dates.y.offset, 0, 'carried link is kept, not calculated: the target does not move');
+  const rev = PF.addLink(ca, { from: { member: 'y', activity: 'A' }, to: { member: 'x', activity: 'A' }, kind: 'carried' }, facts);
+  eq(rev.ok, true, 'a carried link never closes a scheduling loop');
+  eq(PF.linkRows(sc, facts).map(r => [r.kind, r.offset, r.tf, r.drives]), [['scheduled', 12, 0, true]], 'scheduled link: needed offset 12, TF 0 d, drives the target');
+  eq(PF.linkRows(ca, facts).map(r => [r.kind, r.offset, r.tf, r.drives]), [['carried', 12, -12, false]], 'carried link: would need 12, the target is at 0 so TF = -12 d, does not drive');
+  eq(PF.setLinkKind(ca, ca.links[0].id, 'scheduled').prog.links[0].kind, 'scheduled', 'setLinkKind carried -> scheduled');
+  const one = PF.setLinkKind(rev.prog, rev.prog.links[0].id, 'scheduled').prog;
+  eq(PF.setLinkKind(one, one.links[1].id, 'scheduled').ok, false, 'making the reverse link scheduled would close a loop: refused');
+  eq(PF.setLinkKind(ca, ca.links[0].id, 'x').ok, false, 'unknown kind refused');
+  const withBase = { ...sc, sharedLevelling: true, priority: { x: 1, y: 2 } };
+  eq(PF.linkRows(withBase, facts)[0].tf >= 0, true, 'under shared levelling the TF reads from the placed dates (never negative for a scheduled link)');
+});
+
+await t('F75 shared levelling reserves per pool (SP-16-05)', () => {
+  let p = PF.newProgramme('P'); p.members = [{ id: 'x', name: 'X' }, { id: 'y', name: 'Y' }];
+  const low = () => { const q = fig(); q.activities = q.activities.map(a => ({ ...a, req: { LAB: 2 } })); return q; }; // Y: 2 laborers on every activity, peak 4
+  const facts = { x: PF.readFacts(E, fig(), { id: 'x' }), y: PF.readFacts(E, low(), { id: 'y' }) };
+  const sh = { ...p, priority: { x: 1, y: 2 }, sharedLevelling: true };
+  eq(PF.sharedLevel(sh, facts).placements.map(q => [q.member, q.offset]), [['x', 0], ['y', 7]], 'no reserve: Y waits 7 days (X peaks at 8 on days 3-6)');
+  const t0 = PF.poolTable(sh, facts);
+  eq(t0.length, 1, 'one pool: LAB');
+  eq([t0[0].pool, t0[0].cap, t0[0].reserve, t0[0].peaks, t0[0].result], ['LAB', 8, null, { x: 8, y: 4 }, 'ok'], 'cap 8 (largest a member declares), no reserve, peak per project, result ok (no day over)');
+  const r = PF.setReserve(sh, 'LAB', 'x', 3, facts);
+  eq(r.ok, true, 'reserve accepted');
+  eq(PF.poolTable(r.prog, facts)[0].reserve, { member: 'x', units: 3 }, 'reserve row: 3 units held for X');
+  const lv = PF.sharedLevel(r.prog, facts);
+  eq(lv.placements.map(q => [q.member, q.offset]), [['x', 0], ['y', 10]], 'every project but X sees 8 - 3 = 5 units: Y (2 + X 4 = 6 > 5 on days 0-2) waits until X is done: offset 10');
+  eq(PF.poolTable(r.prog, facts)[0].heldFor, 'x', 'the table says who the units are held for');
+  eq(PF.setReserve(sh, 'LAB', 'x', 9, facts).ok, false, 'a reserve above the capacity is refused');
+  eq(PF.setReserve(sh, 'NOPE', 'x', 1, facts).ok, false, 'an unknown pool is refused');
+  eq(PF.setReserve(sh, 'LAB', 'zz', 1, facts).ok, false, 'an unknown member is refused');
+  eq(PF.setReserve(r.prog, 'LAB', 'x', 0, facts).prog.reserves, {}, 'reserve 0 clears it');
+  eq(PF.poolTable({ ...sh, sharedLevelling: false }, facts)[0].result, 'over', 'without the toggle the members sit on their own dates: X 8 + Y 4 on days 3-6 is over the pool');
+});
+
+await t('F75 dashboard overload tile and latest finish (SP-16-06)', () => {
+  const load = PD.demoLoader(E), prog = PD.demoProgramme();
+  const facts = Object.fromEntries(prog.members.map(m => [m.id, PF.readMember(E, m, load)]));
+  const d = PF.dashboard(prog, facts);
+  eq(d.overload.sum, Object.values(facts).filter(f => f.status === 'ok').reduce((s, f) => s + f.overloads, 0), 'overload res-days = sum of the members read');
+  ok(d.rows.filter(r => r.status === 'ok').every(r => r.overloads != null), 'each ok row carries its overload');
+  eq(d.latestFinish.date, PF.consolidate(Object.values(facts)).finish, 'latest finish tile = consolidated finish');
+  ok(typeof d.latestFinish.member === 'string', 'names the project that finishes last');
+});
+
 await t('F75 portfolio commands in a script never change a member (SP-AB-17)', () => {
   const p = fig(); const mem = memFs({});
   const sess = createSession({ E, fs: mem, user: 'u', project: p, code: 'FIG', ver: '1' });

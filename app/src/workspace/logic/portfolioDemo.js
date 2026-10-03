@@ -6,9 +6,9 @@
 import { newProgramme, addNode, assignMember, addLink, setPriority } from './portfolio.js';
 
 export const DEMO_SPECS = [
-  { id: 'depot', name: 'Riverside Depot', src: 'depot', version: 'Update 3', dataDate: '2024-08-12', start: '2024-07-15', progress: 22, node: 'bld' },
-  { id: 'road', name: 'Riverside Road works', src: 'road', version: 'Update 2', dataDate: '2024-09-09', start: '2024-09-02', progress: 40, node: 'civ' },
-  { id: 'land', name: 'Riverside Landscape', src: 'land', version: 'Update 1', dataDate: '2024-11-04', start: '2024-11-04', progress: 0, node: 'pub' },
+  { id: 'depot', name: 'Riverside Depot', src: 'depot', version: 'Update 3', dataDate: '2024-08-12', start: '2024-07-15', progress: 22, node: 'bld', prevScore: 88.5, rounds: [3, 3] },
+  { id: 'road', name: 'Riverside Road works', src: 'road', version: 'Update 2', dataDate: '2024-09-09', start: '2024-09-02', progress: 40, node: 'civ', prevScore: 70, rounds: [2, 3] },
+  { id: 'land', name: 'Riverside Landscape', src: 'land', version: 'Update 1', dataDate: '2024-11-04', start: '2024-11-04', progress: 0, node: 'pub', prevScore: 95, rounds: [1, 2] },
   { id: 'util', name: 'Riverside Utilities', src: 'missing', version: 'Update 4', dataDate: '2024-10-01', start: '2024-10-01', progress: 0, node: 'civ' },
 ];
 export function demoLoader(E) {
@@ -30,7 +30,7 @@ export function demoProgramme() {
   p = must(addNode(p, { id: 'civ', name: 'Civil works', parent: 'root' }));
   p = must(addNode(p, { id: 'bld', name: 'Buildings', parent: 'root' }));
   p = must(addNode(p, { id: 'pub', name: 'Public realm', parent: 'root' }));
-  p = { ...p, members: DEMO_SPECS.map(s => ({ id: s.id, name: s.name, src: s.src, version: s.version, dataDate: s.dataDate, start: s.start, progress: s.progress, node: null })) };
+  p = { ...p, members: DEMO_SPECS.map(s => ({ id: s.id, name: s.name, src: s.src, version: s.version, dataDate: s.dataDate, start: s.start, progress: s.progress, node: null, prevScore: s.prevScore, rounds: s.rounds })) };
   for (const s of DEMO_SPECS) p = must(assignMember(p, s.id, s.node));
   p = setPriority(setPriority(setPriority(p, 'depot', 1), 'road', 2), 'land', 3);
   const l = addLink(p, { id: 'L1', from: { member: 'depot', activity: 'A30' }, to: { member: 'land', activity: 'A' }, type: 'FS', lag: 0 });
