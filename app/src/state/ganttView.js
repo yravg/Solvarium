@@ -13,7 +13,7 @@ import { freeFloats, floatOf, floatSpan, floatTail, alapBar, flexLine, constrain
 import { ruleFor, colorOf, legendOf, fieldValue, groupSegments, labelText, tooltipText, rowHeightFor, labelBox } from '../analysis/gantt/colors.js';
 import { filterActivities, groupKeyOf, levelOf, groupVisibility, pathChain, openEndSets, OPEN_LABEL } from '../analysis/gantt/filters.js';
 import { departments, bucketize, sumSeries, dailySeries, costPanel, evaPanel, workloadPanel, trendPanel, seriesPath } from '../analysis/gantt/resource.js';
-import { ganttSvgPages, toCsv, placeAnnotations } from '../analysis/gantt/svgExport.js';
+import { ganttSvgPages, toCsv, ganttXlsxSheets, placeAnnotations } from '../analysis/gantt/svgExport.js';
 import { pricedOrRated } from '../views/GanttPlay.jsx';
 import { priceProject } from '../analysis/timecost/costs.js';
 import { inputsFor } from '../analysis/timecost/model.js';
@@ -107,7 +107,19 @@ export const ganttViewActions = {
       // header tiers (SPG-03): year / quarter / month / week / day / hour, project-relative numbering optional
       const MO = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'], en = getLocale() === 'en';
       const mon = (m) => (en ? MO[m] : monthShort(m)); // T-17-08: the Gantt axis follows the locale
-      const calShade = shadingCalendar(p, p.activities);
+      // The rows in play: the focus list, then the open-end / resource / selection filters (SPG-24). The same set
+      // drives the rows below and the shading calendar (SPG-04: one calendar in view shades with its own).
+      const rowsInView = () => {
+        const focusIds = gt.focus ? new Set(gt.focus.ids) : null;
+        const all = focusIds ? p.activities.filter(a => focusIds.has(a.id)) : p.activities;
+        const selSet = st.selection ? new Set([st.selection]) : new Set();
+        if (view === 'act' && (gs.openFilter !== 'none' || gs.filterRes || gs.selMode !== 'all') && bl && bl.ok !== false) {
+          const kept = new Set(filterActivities(p, bl, gs, selSet).map(a => a.id));
+          return { all, kept: all.filter(a => kept.has(a.id)), selSet };
+        }
+        return { all, kept: all, selSet };
+      };
+      const calShade = shadingCalendar(p, rowsInView().kept);
       const isWorkDay = t => (t <= calShade.horizon ? !!calShade.isWork[t] : !!calShade.week[(calShade.day0 + t) % 7]);
       const tiers = buildTiers({ day0, win, ppd, weekNumbering: gs.weekNumbering, monthNumbering: gs.monthNumbering, dayFmt: (ms) => dayMonth(ms), monthName: mon, isWorkDay: gs.shadeNonWork ? isWorkDay : () => true });
       const months = tiers.top, t2 = tiers.bottom, vlines = tiers.vlines.slice();
@@ -244,15 +256,9 @@ export const ganttViewActions = {
         msStyle: 'display:none;', ghostStyle: 'display:none;', floatStyle: 'display:none;', alapStyle: 'display:none;', flexStyle: 'display:none;', gaps: [], marks: [], lbl: '', lblStyle: 'display:none;',
       });
       // ---- rows: filters (SPG-24), structure (SPG-25), hierarchy levels (SPG-22/23) ----
-      const focusIds = gt.focus ? new Set(gt.focus.ids) : null;
-      let gtActs = focusIds ? p.activities.filter(a => focusIds.has(a.id)) : p.activities;
-      const gtActs0 = gtActs;
-      const selSet = st.selection ? new Set([st.selection]) : new Set();
+      const { all: gtActs0, kept: gtKept, selSet } = rowsInView();
+      let gtActs = gtKept;
       let openSets = null;
-      if (view === 'act' && (gs.openFilter !== 'none' || gs.filterRes || gs.selMode !== 'all') && bl && bl.ok !== false) {
-        const kept = new Set(filterActivities(p, bl, gs, selSet).map(a => a.id));
-        gtActs = gtActs0.filter(a => kept.has(a.id));
-      }
       if (gs.openFilter !== 'none' && bl && bl.ok !== false) openSets = openEndSets(p, bl);
       const groupRowFor = (node, isCol, showRow) => {
         let minS = Infinity, maxF = -Infinity, placedN = 0, gdur = 0;
@@ -538,7 +544,7 @@ export const ganttViewActions = {
         ...(p.activities.some(isHammock) ? [{ key: 'hm', label: tr('ws.f07.lg_hammock'), swatch: 'width:12px; height:8px; border-radius:2px; background:' + pal.hammock + '; display:inline-block;' }] : []),
         ...(gs.showMilestones && p.activities.some(a => a.dur === 0) ? [{ key: 'ms', label: tr('ws.f07.lg_milestone'), swatch: 'width:8px; height:8px; transform:rotate(45deg); background:#16261F; display:inline-block;' }] : []),
         ...(gs.showConstraints && p.activities.some(a => constraintMarks(a).length) ? [{ key: 'nn', label: 'NET ▲ NLT ▼', swatch: 'width:12px; height:0; border-top:2px solid #C88A2D; display:inline-block;' }] : []),
-        ...(gs.dataDateLine && (p.dataDate | 0) > 0 ? [{ key: 'dl', label: tr('ws.f07.lg_datadate'), swatch: 'width:0; height:10px; border-left:2px solid #D9482B; display:inline-block;' }] : []),
+        ...(gs.dataDateLine ? [{ key: 'dl', label: tr('ws.f07.lg_datadate'), swatch: 'width:0; height:10px; border-left:2px solid #D9482B; display:inline-block;' }] : []),
         ...(showBase && gs.showCompared && gs.compareKey === 'baseline' ? [{ key: 'g', label: 'CPM baseline', swatch: 'width:12px; height:3px; border-radius:1px; background:#C2B695; display:inline-block;' }] : []),
         ...(revCmp ? [{ key: 'rc', label: 'compared revision', swatch: 'width:12px; height:3px; border-radius:1px; background:#C2B695; display:inline-block;' }] : []),
         ...(layersOn && gs.showAlap ? [{ key: 'al', label: 'ALAP', swatch: 'width:10px; height:8px; border:1px dashed #8A8264; display:inline-block;' }] : []),
@@ -551,7 +557,7 @@ export const ganttViewActions = {
         ...(dlElapsed ? [{ key: 'd', label: 'deadline', swatch: 'width:0; height:10px; border-left:2px dashed #B4451F; display:inline-block;' }] : []),
       ];
       // ---- data-date line (SPG-05) and notes (SPG-33) ----
-      const ddl = gs.dataDateLine && (p.dataDate | 0) > 0 ? dataDateLine(p.dataDate | 0, ppd, (t) => this.fmtDate(t)) : null;
+      const ddl = gs.dataDateLine ? dataDateLine(p.dataDate | 0, ppd, (t) => this.fmtDate(t)) : null;
       const notes = placeAnnotations(gs.annotations, { dayOf: (iso) => (Date.parse(iso + 'T00:00:00Z') - day0) / DAY, ppd, rowTop });
       // ---- export model (SPG-31/32): whole range, table columns, scale, legend, data date, links, notes, strip ----
       const buildModel = () => {
@@ -662,7 +668,7 @@ export const ganttViewActions = {
         },
         gtExportSvg: () => { const pages = ganttSvgPages(buildModel(), gs.pageSize); pages.forEach((svg, i) => download(fileBase + '-gantt' + (pages.length > 1 ? '-p' + (i + 1) : '') + '.svg', svg, 'image/svg+xml')); },
         gtExportCsv: () => { const m = buildModel(); download(fileBase + '-gantt.csv', '# ' + m.title + '\r\n' + toCsv(m.cols, m.rows), 'text/csv'); },
-        gtExportXlsx: () => { const m = buildModel(); download(fileBase + '-gantt.xlsx', writeXlsx([{ name: 'Gantt', rows: [m.cols.map(c => c.label), ...m.rows.filter(r => r.cells).map(r => r.cells.slice(0, m.cols.length))], fills: Object.fromEntries(m.rows.filter(r => r.cells).flatMap((r, ri) => (r.cellColors || []).map((c, ci) => (c ? [(ri + 1) + ',' + ci, c] : null)).filter(Boolean))) }, { name: 'Info', rows: [[m.title], [this.calcStamp()]] }]), XLSX_MIME); },
+        gtExportXlsx: () => { const m = buildModel(); download(fileBase + '-gantt.xlsx', writeXlsx(ganttXlsxSheets(m, this.calcStamp())), XLSX_MIME); },
         gtBuildModel: buildModel,
         gtCpmSource: T(md ? 'cpmSrc.min' : 'cpmSrc.day'),
         gtHasBac: hasBac,

@@ -99,6 +99,10 @@ jobs:
       - run: npm run test:onboarding
       - run: npm run test:synth-fixtures
       - run: npm run test:remote-store
+      # Spider Gantt parity (SPG-01..33): the pure logic of the settings, layers, colours, filters, layouts and export
+      - run: npm run test:gantt-parity
+      - run: npm run test:gantt-layers
+      - run: npm run test:locale-parity
       # PostgreSQL is not available in this job: the runner prints a notice and exits 0 (the real run is the next job)
       - run: npm run test:server-pg
       - run: npm run build
@@ -212,6 +216,9 @@ jobs:
       - name: "e2e flow: export (test-e2e-export.mjs)"
         if: ${{ !cancelled() }}
         run: node scripts/test-e2e-export.mjs
+      - name: "e2e flow: Spider Gantt parity (test-e2e-gantt.mjs)"
+        if: ${{ !cancelled() }}
+        run: node scripts/test-e2e-gantt.mjs
       - name: "e2e: local store UI (test-store-local-ui.mjs)"
         if: ${{ !cancelled() }}
         run: |
