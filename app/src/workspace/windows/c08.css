@@ -1,0 +1,24 @@
+/* Cluster c08 windows (F05 F31 F34 F36 F46 F54 F62 F67): additions to the c04 kit look (c04.css), scoped under .c4. */
+.c4 .c8-scroll { overflow: auto; border: 1px solid var(--c4-line); border-radius: 8px; background: var(--c4-card); }
+.c4 .c8-scroll .c4-tbl th { position: sticky; top: 0; background: var(--c4-card); z-index: 1; }
+.c4 .c4-tbl tr.c8-sel td { background: #FBEDE6; }
+.c4 .c4-tbl tr.c8-click { cursor: pointer; }
+.c4 .c4-tbl tr.c8-click:hover td { background: #F6F0E2; }
+.c4 .c4-tbl tr.c8-off td { color: var(--muted, #8A8264); }
+.c4 .c4-tbl tr.c8-off td.c8-lbl { text-decoration: line-through; }
+.c4 .c4-tbl td.c8-edit { background: #FFF6CF; padding: 0; }
+.c4 .c4-tbl td.c8-edit input { width: 100%; border: none; background: transparent; padding: 4px 6px; font: inherit; text-align: right; font-family: var(--font-mono, monospace); }
+.c4 .c4-tbl td.c8-edit input:focus { outline: 2px solid var(--accent, #D9482B); outline-offset: -2px; background: #fff; }
+.c4 .c4-tbl td.c8-flag { color: #8C5E12; background: #FCF7EA; }
+.c4 .c8-banner { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border: 1px solid #E6CF9F; background: #FCF7EA; border-radius: 8px; font-size: 12px; }
+.c4 .c8-banner.bad { border-color: #E4B4A4; background: #FCF1EC; }
+.c4 .c8-banner.good { border-color: #B9D2C2; background: #F1F7F2; }
+.c4 .c8-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.c4 .c8-bar input[type="search"], .c4 .c8-bar input[type="text"], .c4 .c8-bar input[type="date"], .c4 .c8-bar input[type="number"], .c4 .c8-bar select { font-size: 12px; padding: 4px 7px; border: 1px solid var(--line-2, #D8CDB8); border-radius: 5px; background: #fff; color: inherit; }
+.c4 .c8-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; align-items: start; }
+.c4 .c8-svg text { font-family: var(--font-mono, monospace); font-size: 10px; fill: #5C5640; }
+.c4 .c8-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--muted, #8A8264); }
+.c4 .c8-legend i { display: inline-block; width: 18px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+.c4 .c8-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.c4 .c8-mono { font-family: var(--font-mono, monospace); }
+.c4 .c8-over { position: absolute; inset: 0; z-index: 5; background: var(--c4-soft); display: flex; flex-direction: column; min-height: 0; }
