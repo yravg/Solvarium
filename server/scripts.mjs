@@ -16,47 +16,47 @@ const bearer = (req) => (/^Bearer\s+(\S+)/.exec(req.headers.authorization || '')
 
 export function scriptRoutes({ db, auth, audit, now = () => Date.now() }) {
   const iso = () => new Date(now()).toISOString();
-  const member = (user, org) => { const r = auth.roleIn(user.id, org); if (!r) throw new HttpError(404, 'Not found.'); return roleOf(r); };
+  const member = async (user, org) => { const r = await auth.roleIn(user.id, org); if (!r) throw new HttpError(404, 'Not found.'); return roleOf(r); };
   // a session or a personal token -> { user, tokenRole }
-  const principal = (req, org) => {
+  const principal = async (req, org) => {
     const b = bearer(req), cookie = /(?:^|;\s*)sm_session=([^;]+)/.exec(req.headers.cookie || '');
-    const user = auth.userFor(b || (cookie && decodeURIComponent(cookie[1])));
+    const user = await auth.userFor(b || (cookie && decodeURIComponent(cookie[1])));
     if (user) return { user, tokenRole: null };
-    const t = b && db.prepare('SELECT * FROM api_tokens WHERE token_hash = ? AND revoked_at IS NULL').get(hash(b));
+    const t = b && await db.get('SELECT * FROM api_tokens WHERE token_hash = ? AND revoked_at IS NULL', hash(b));
     if (!t) throw new HttpError(401, 'Sign in first, or send a personal API token.');
     if (String(t.account_id) !== String(org)) throw new HttpError(404, 'Not found.'); // a token belongs to one organisation
-    const u = db.prepare('SELECT * FROM users WHERE id = ?').get(t.user_id);
+    const u = await db.get('SELECT * FROM users WHERE id = ?', t.user_id);
     if (!u) throw new HttpError(401, 'The token owner is gone.');
     return { user: u, tokenRole: t.role };
   };
   const row = (t) => ({ id: Number(t.id), label: t.label, role: t.role, createdAt: t.created_at, revoked: !!t.revoked_at, user: t.user_id });
   return [
     ['POST', /^\/api\/orgs\/([\w-]+)\/scripts\/run$/, async ({ req, m, body }) => {
-      const { user, tokenRole } = principal(req, m[1]);
-      const role = effectiveRole(member(user, m[1]), tokenRole);
+      const { user, tokenRole } = await principal(req, m[1]);
+      const role = effectiveRole(await member(user, m[1]), tokenRole);
       let project = null;
       if (body && body.project != null) {
-        const p = planRow(db, Number(m[1]), body.project.id ?? body.project);
+        const p = await planRow(db, Number(m[1]), body.project.id ?? body.project);
         if (!p) throw new HttpError(404, 'Not found.'); // another organisation's project is not here
         project = p;
       }
       const r = hostedRun({ E, role, project, body, now });
-      try { audit.add(user, m[1], { action: 'script', project: project ? String(project.name) : null, subject: 'scripts/run', result: r.status === 200 ? 'ok' : 'refuse', message: 'exit ' + (r.body.exit ?? '-') + ' HTTP ' + r.status + (tokenRole ? ' (token ' + tokenRole + ')' : ''), detail: { role, statements: r.body.stats && r.body.stats.statements, dryRun: !!(body && body.dryRun) } }); } catch (e) { console.error(e); }
+      try { await audit.add(user, m[1], { action: 'script', project: project ? String(project.name) : null, subject: 'scripts/run', result: r.status === 200 ? 'ok' : 'refuse', message: 'exit ' + (r.body.exit ?? '-') + ' HTTP ' + r.status + (tokenRole ? ' (token ' + tokenRole + ')' : ''), detail: { role, statements: r.body.stats && r.body.stats.statements, dryRun: !!(body && body.dryRun) } }); } catch (e) { console.error(e); }
       if (r.status !== 200) { const { error, ...rest } = r.body; throw new HttpError(r.status, error, rest); }
       return r.body;
     }],
-    ['GET', /^\/api\/orgs\/([\w-]+)\/tokens$/, ({ user, m }) => { member(user, m[1]); return { tokens: db.prepare('SELECT * FROM api_tokens WHERE account_id = ? AND user_id = ? ORDER BY id').all(Number(m[1]), user.id).map(row) }; }, true],
-    ['POST', /^\/api\/orgs\/([\w-]+)\/tokens$/, ({ user, m, body }) => {
-      const mine = member(user, m[1]), role = (body && body.role) || mine;
+    ['GET', /^\/api\/orgs\/([\w-]+)\/tokens$/, async ({ user, m }) => { await member(user, m[1]); return { tokens: (await db.all('SELECT * FROM api_tokens WHERE account_id = ? AND user_id = ? ORDER BY id', Number(m[1]), user.id)).map(row) }; }, true],
+    ['POST', /^\/api\/orgs\/([\w-]+)\/tokens$/, async ({ user, m, body }) => {
+      const mine = await member(user, m[1]), role = (body && body.role) || mine;
       if (!(role in RANK)) throw new HttpError(400, 'Role must be viewer, planner or admin.');
       if (RANK[role] > RANK[mine]) throw new HttpError(403, 'A token cannot have a higher role than yours (' + mine + ').');
       const secret = 'smt_' + randomBytes(24).toString('hex');
-      const id = db.prepare('INSERT INTO api_tokens (account_id, user_id, label, role, token_hash, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(Number(m[1]), user.id, String((body && body.label) || '').slice(0, 80), role, hash(secret), iso()).lastInsertRowid;
+      const { id } = await db.get('INSERT INTO api_tokens (account_id, user_id, label, role, token_hash, created_at) VALUES (?, ?, ?, ?, ?, ?) RETURNING id', Number(m[1]), user.id, String((body && body.label) || '').slice(0, 80), role, hash(secret), iso());
       return { id: Number(id), token: secret, role, note: 'Shown once; only its hash is stored.' };
     }, true],
-    ['DELETE', /^\/api\/orgs\/([\w-]+)\/tokens\/([\w-]+)$/, ({ user, m }) => {
-      member(user, m[1]);
-      const r = db.prepare('UPDATE api_tokens SET revoked_at = ? WHERE id = ? AND account_id = ? AND user_id = ? AND revoked_at IS NULL').run(iso(), Number(m[2]), Number(m[1]), user.id);
+    ['DELETE', /^\/api\/orgs\/([\w-]+)\/tokens\/([\w-]+)$/, async ({ user, m }) => {
+      await member(user, m[1]);
+      const r = await db.run('UPDATE api_tokens SET revoked_at = ? WHERE id = ? AND account_id = ? AND user_id = ? AND revoked_at IS NULL', iso(), Number(m[2]), Number(m[1]), user.id);
       if (!r.changes) throw new HttpError(404, 'Not found.');
       return { revoked: true };
     }, true],
