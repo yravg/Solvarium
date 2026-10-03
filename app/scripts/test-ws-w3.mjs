@@ -269,6 +269,58 @@ const byId = new Map(cmds.map(c => [c.id, c]));
   ok(pc.every(r => r.ours && !/^ws\./.test(r.ours)), 'platform rows are worded');
 }
 
+// ---------- presets (U09) ----------
+{
+  const D = await import('../src/workspace/logic/dock.js');
+  const Pz = await import('../src/workspace/logic/presets.js');
+  const fx = (id, extra = {}) => defineFeature({ id, name: 'Screen ' + id, category: 'plan', load: () => import('../src/workspace/registry.js'), ...extra });
+  const feats = ['F01', 'F15', 'F03', 'F21', 'F36', 'F17', 'F14', 'F28'].map(id => fx(id));
+  const host = { w: 1400, h: 800 };
+  ok(Pz.PRESETS.map(p => p.id).join() === 'planner,scheduler,cost,risk,manager,viewer', 'six presets: planner, scheduler, cost controller, risk analyst, manager, viewer');
+  ok(Pz.PRESETS.every(p => p.tab && Array.isArray(p.pins) && Array.isArray(p.windows) && p.windows.every(w => D.ZONES.includes(w.zone))), 'every preset sets a default view, rail items and docked windows in valid zones');
+  ok(Pz.PRESETS.find(p => p.id === 'viewer').locked && !Pz.PRESETS.find(p => p.id === 'planner').locked, 'only the viewer preset locks the layout');
+  const d1 = Pz.describe(Pz.presetById('planner'), feats, 'planner');
+  eq(d1.rail.filter(r => r.ok).map(r => r.id), ['F01', 'F15', 'F03', 'F21', 'F36'], 'preview: the planner rail items that exist');
+  eq(d1.skipped, ['F31'], 'preview: F31 is not in this build, so it is skipped and listed');
+  eq(Pz.describe(Pz.presetById('scheduler'), feats, 'planner').windows.map(w => w.id + ':' + w.zone + ':' + w.ok), ['F17:left:true', 'F14:bottom:true'], 'preview: scheduler windows and zones');
+  const gated = [...feats.filter(f => f.id !== 'F01'), fx('F01', { minRole: 'admin' })];
+  ok(Pz.describe(Pz.presetById('planner'), gated, 'planner').rail.find(r => r.id === 'F01').reason === 'role', 'a screen the role may not open is skipped with the reason role');
+
+  // apply to a workspace that has a floating window and an unrelated docked one
+  let ws = D.emptyWs();
+  ws = D.openWin(ws, feats.find(f => f.id === 'F28'), null, host);        // floating, not in the preset
+  ws = D.openWin(ws, { ...feats.find(f => f.id === 'F03'), dock: 'left' }, null, host); // docked, kept
+  const plan = Pz.planApply(ws, Pz.presetById('planner'), { features: feats, role: 'planner', host });
+  ok(plan.opened.join() === 'F01' && plan.skipped.join() === 'F31', 'planner opens F01 and skips F31: ' + JSON.stringify({ o: plan.opened, s: plan.skipped }));
+  const g01 = D.groupOf(plan.ws, 'F01');
+  ok(g01.mode === 'dock' && g01.zone === 'right', 'F01 is docked right');
+  ok(!!plan.ws.wins.F28 && D.groupOf(plan.ws, 'F28').min === true && plan.minimised.join() === 'F28', 'the floating window the preset does not use is minimised, not closed');
+  ok(!!plan.ws.wins.F03 && D.groupOf(plan.ws, 'F03').zone === 'left' && !D.groupOf(plan.ws, 'F03').min, 'a docked window is kept');
+  eq(Object.keys(plan.ws.wins).sort(), ['F01', 'F03', 'F28'], 'no window was closed');
+  const again = Pz.planApply(plan.ws, Pz.presetById('planner'), { features: feats, role: 'planner', host });
+  eq(Object.keys(again.ws.wins).sort(), ['F01', 'F03', 'F28'], 'applying the same preset twice adds no window');
+  ok(again.opened.length === 0 && again.pins.join() === 'F01,F15,F03,F21,F36', 'idempotent: nothing new opened, same pins');
+  // a window that is open but floating moves to the preset's zone
+  let ws2 = D.openWin(D.emptyWs(), feats.find(f => f.id === 'F17'), null, host);
+  const p2 = Pz.planApply(ws2, Pz.presetById('scheduler'), { features: feats, role: 'planner', host });
+  ok(D.groupOf(p2.ws, 'F17').zone === 'left' && p2.docked.join() === 'F17' && p2.opened.join() === 'F14', 'an open window moves to its zone, the missing one opens');
+  ok(p2.tab === 'gantt' && p2.view === 'res', 'scheduler: default view Gantt in resource mode');
+  ok(Pz.planApply(D.emptyWs(), Pz.presetById('manager'), { features: feats, role: 'viewer', host }).tab === 'dash', 'manager: dashboard first');
+  eq(Pz.planApply(D.emptyWs(), Pz.presetById('viewer'), { features: feats, role: 'viewer', host }).locked, true, 'viewer preset locks the layout');
+  ok(Pz.lockedFor('viewer', false) && !Pz.lockedFor('planner', false) && Pz.lockedFor('planner', true), 'a viewer cannot unlock the layout');
+  eq([Pz.ROLE_PRESET.viewer, Pz.ROLE_PRESET.planner, Pz.ROLE_PRESET.admin], ['viewer', 'planner', 'planner'], 'role defaults');
+
+  // user presets
+  const st = memStore(), mine = Pz.createMine(st, 'ann');
+  ok(mine.set('My review', { ws: plan.ws, pins: ['F01', 'F99'], tab: 'dash', view: 'res', locked: true, base: 'planner' }) && mine.list().length === 1, 'save the current workspace as a preset');
+  const got = mine.get('My review', feats.map(f => f.id));
+  ok(got.tab === 'dash' && got.locked && got.base === 'planner' && got.pins.join() === 'F01', 'a stored preset keeps view, lock and only known pins');
+  eq(Object.keys(got.ws.wins).sort(), ['F01', 'F03', 'F28'], 'a stored preset restores its windows');
+  ok(Pz.createMine(st, 'bob').list().length === 0 && Pz.createMine(st, 'ann').list()[0].wins === 3, 'user presets are per user');
+  ok(!mine.set('  ', { ws: plan.ws }) && mine.remove('My review') && mine.list().length === 0, 'a blank name is refused; remove works');
+  ok(mine.get('nope', null) === null, 'unknown preset');
+}
+
 // ---------- i18n: same keys in both languages, real text ----------
 {
   const bad = Object.keys(ws.en).filter(k => k.startsWith('ws.') && (typeof ws.en[k] !== 'string' || !ws.en[k]));

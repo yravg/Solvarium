@@ -13,6 +13,8 @@ import { createHistory } from '../logic/history.js';
 import { rowMenuGroups } from '../logic/contextMenu.js';
 import { findMatches } from '../logic/selectionOps.js';
 import * as O from '../logic/appOps.js';
+import * as P from '../logic/presets.js';
+import { applyBuiltin } from '../logic/presetOps.js';
 import { rowIdOf, visibleRows, paintSelection, rowsRect } from './rowDom.js';
 import { openContextMenu } from './menuApi.js';
 import Palette from './Palette.jsx';
@@ -163,6 +165,26 @@ export default function QuickAccess({ app, v }) {
   const matches = useMemo(() => (qs.open === 'find' && app.project ? findMatches(app.project, qs.find.q, qs.find.scope) : []), [qs.open, qs.find.q, qs.find.scope, app.project]);
   useEffect(() => { paintSelection(ids, qs.open === 'find' ? matches : null); });
   useEffect(() => { document.documentElement.classList.toggle('ws-focus', !!qs.focusMode); return () => document.documentElement.classList.remove('ws-focus'); }, [qs.focusMode]);
+
+  // workspace presets (U09): the note with its own undo fades, a locked layout cannot be dragged, a viewer starts on the read-only preset
+  const effRole = ready ? (O.canEditNow(app) ? app.wsRole() : 'viewer') : 'planner';
+  const locked = ready && P.lockedFor(effRole, app.wsApi().prefs('U09').get('locked', false));
+  const lockedRef = useRef(false); lockedRef.current = locked;
+  useEffect(() => { document.documentElement.classList.toggle('ws-locked', !!locked); return () => document.documentElement.classList.remove('ws-locked'); }, [locked]);
+  useEffect(() => {
+    const down = (e) => {
+      if (!lockedRef.current || !e.target || !e.target.closest) return;
+      if (e.target.closest('.ws-grip, .ws-tab') || (e.target.closest('[data-ws-title]') && !e.target.closest('button'))) { e.stopPropagation(); e.preventDefault(); }
+    };
+    window.addEventListener('pointerdown', down, true);
+    return () => window.removeEventListener('pointerdown', down, true);
+  }, []);
+  useEffect(() => { if (!qs.note) return undefined; const t = setTimeout(() => getQuick().undoNote(null), 9000); return () => clearTimeout(t); }, [qs.note]);
+  useEffect(() => {
+    if (!ready || effRole !== 'viewer') return;
+    let done = false; try { done = !!sessionStorage.getItem('airl.ws.U09.viewer'); sessionStorage.setItem('airl.ws.U09.viewer', '1'); } catch { /* no session storage: apply once per mount */ }
+    if (!done && app.wsApi().prefs('U09').get('active', null) !== 'viewer') applyBuiltin(app, 'viewer');
+  }, [ready, effRole]);
 
   if (!ready) return null;
   const prefs = app.wsApi().prefs('U06');

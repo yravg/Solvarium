@@ -108,3 +108,9 @@ html.ws-focus .gtop, html.ws-focus .kpis, html.ws-focus .ws-status, html.ws-focu
 .wq-focus-pill { position: fixed; top: 10px; right: 14px; z-index: 100; display: flex; align-items: center; gap: 10px; padding: 5px 6px 5px 12px; border-radius: 999px; background: var(--ink); color: var(--on-ink-2); font: 600 11.5px var(--font-sans); box-shadow: 0 8px 22px -10px rgba(10,24,20,.7); opacity: .9; }
 .wq-focus-pill:hover { opacity: 1; }
 .wq-focus-pill kbd { background: var(--ink-2); border-color: var(--ink-line-2); color: var(--ink-muted); }
+
+/* a locked layout: no drag, no resize, no dock menu */
+html.ws-locked .ws-grip, html.ws-locked [data-testid^="ws-dock-"], html.ws-locked [data-testid^="ws-float-"] { display: none !important; }
+html.ws-locked .ws-title { cursor: default; }
+.wq-strip .chip.note { display: inline-flex; gap: 8px; align-items: center; background: var(--ink); border-color: var(--ink); color: var(--on-ink-2); }
+.wq-strip .chip.note button { border: 0; background: transparent; color: #FFC9B8; font: 700 11px var(--font-sans); cursor: pointer; text-decoration: underline; padding: 0; }

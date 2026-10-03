@@ -58,7 +58,12 @@ export default function QuickStrip({ app, history, rev }) {
         {act ? <><span className="sep">&rsaquo;</span>{seg('act', act.id + ' ' + act.name, actMenu, true)}</> : null}
       </nav>
       <span className="sp" />
-      {sum ? <button type="button" className="chip" data-testid="wq-sum" title={tr('ws.q.sum_title') + ' (Ctrl+Shift+C)'} onClick={() => getQuick().hooks.copyTotal && getQuick().hooks.copyTotal()}>&Sigma; {tr('ws.sum.chip', { n: sum.n, wd: sum.wd, unit })}</button> : null}
+      {q.get().note ? (
+        <span className="chip note" role="status" data-testid="wq-note">{q.get().note.label}
+          <button type="button" data-testid="wq-note-undo" onClick={() => q.get().note.run()}>{tr('ws.ps.undo')}</button>
+        </span>
+      ) : null}
+      {sum ?<button type="button" className="chip" data-testid="wq-sum" title={tr('ws.q.sum_title') + ' (Ctrl+Shift+C)'} onClick={() => getQuick().hooks.copyTotal && getQuick().hooks.copyTotal()}>&Sigma; {tr('ws.sum.chip', { n: sum.n, wd: sum.wd, unit })}</button> : null}
       {st.tab === 'gantt' ? (
         <span className="toggles" role="group" aria-label={tr('ws.q.toggles')}>
           <button type="button" className={'tg' + (linksOn ? ' on' : '')} aria-pressed={linksOn ? 'true' : 'false'} data-testid="wq-tg-links" title={tr('ws.q.tg_links_t')} onClick={() => app.setState(s => ({ gantt: { ...(s.gantt || {}), links: !linksOn } }))}>{tr('ws.q.tg_links')}</button>
