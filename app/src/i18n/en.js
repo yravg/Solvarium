@@ -3463,6 +3463,7 @@ export default {
   'billing.cancel_period_end': "Cancel at period end",
   'billing.cancel_effect': "After that date, projects beyond the free limit become read-only. Nothing is deleted.",
   'billing.invoices': "Invoices",
+  'billing.resume_new_checkout': "This plan cannot be resumed. Start a new checkout from Pricing.",
   'billing.paid': "paid",
   'billing.pay_hosted': "Continue to payment",
   'billing.hosted_via': "Price from the server: {price} a month through {provider}",

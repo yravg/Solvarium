@@ -3463,6 +3463,7 @@ export default {
   'billing.cancel_period_end': "Batalkan di akhir periode",
   'billing.cancel_effect': "Setelah tanggal itu, proyek di atas batas gratis menjadi hanya-baca. Tidak ada yang dihapus.",
   'billing.invoices': "Faktur",
+  'billing.resume_new_checkout': "Paket ini tidak bisa dilanjutkan. Mulai checkout baru dari Harga.",
   'billing.paid': "lunas",
   'billing.pay_hosted': "Lanjut ke pembayaran",
   'billing.hosted_via': "Harga dari server: {price} per bulan lewat {provider}",

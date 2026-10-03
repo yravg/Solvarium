@@ -94,6 +94,8 @@ console.log('hosted billing client: server quote, status and checkout, local fal
     if (url === '/api/auth/me') return reply(200, { user: { id: 1, email: 'a@b.c' }, orgs: [{ id: 7, name: 'Acme' }] });
     if (url.startsWith('/api/orgs/7/billing/quote')) return reply(200, { provider: 'xendit', currency: 'IDR', amountCents: 39900000, draft: true });
     if (url === '/api/orgs/7/billing/checkout') return reply(200, { provider: 'xendit', mode: 'sandbox', checkoutUrl: 'https://pay.example/x' });
+    if (url === '/api/orgs/7/billing/cancel') return reply(200, { tier: 'pro', subscription: { tier: 'pro', status: 'active', cancel_at_period_end: true, renews_at: '2026-11-01T00:00:00Z' }, invoices: [] });
+    if (url === '/api/orgs/7/billing/resume') return reply(400, { error: 'This plan cannot be resumed. Start a new checkout.', code: 'resume_not_supported' });
     if (url === '/api/orgs/7/billing') return reply(200, { tier: 'free', subscription: null, invoices: [] });
     return reply(404, {});
   };
@@ -107,6 +109,10 @@ console.log('hosted billing client: server quote, status and checkout, local fal
   const refusing = await openHostedBilling({ fetchImpl: api({ '/api/orgs/7/billing/checkout': reply(400, { error: 'Accept the current terms first.', code: 'terms_not_accepted' }) }), storage: mem() });
   const refused = await refusing.checkout({ email: 'a@b.c', country: 'ID' });
   ok(!refused.ok && refused.error === 'terms_not_accepted', 'a server refusal comes back as { ok: false, error: code }');
+  const cx = await h.cancel();
+  ok(cx.ok && cx.summary.subscription.cancel_at_period_end === true && calls.some(c => c[0] === 'POST' && c[1] === '/api/orgs/7/billing/cancel'), 'cancel posts to the server and returns the new summary');
+  const rs = await h.resume();
+  ok(!rs.ok && rs.error === 'resume_not_supported', 'resume refused by the server: the code comes back (Xendit: start a new checkout)');
   ok(await openHostedBilling({ fetchImpl: async () => reply(404, {}), storage: mem() }) === null, 'no hosted API: null, the local sandbox stays');
   ok(await openHostedBilling({ fetchImpl: async () => reply(401, { error: 'x' }), storage: mem() }) === null, 'signed out: null');
 }
