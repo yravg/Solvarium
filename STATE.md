@@ -16,9 +16,9 @@ Updated: 2026-10-04 (local main: Option A ribbon reaches every menu entry and fe
 - Merge every open PR, then the owner continues locally (Orca desktop).
 
 ## Open
-- Owner: go-ahead to fix the in-progress CPM gap in `timeCpm.js` (EF/LF/TF on started activities with actual-start constraints, ALAP zero-duration; not gated, `scoreActive:false`); confirm the 12 `sharedKey` features that keep a Spider built-in key; preview password rotation; approve the Netlify preview redeploy; optional SessionStart hook for `tools/session-start.sh`.
+- Owner: confirm the 12 `sharedKey` features that keep a Spider built-in key; preview password rotation; approve the Netlify preview redeploy; optional SessionStart hook for `tools/session-start.sh`.
 - Unverified provider notes (Xendit / Paddle live, PostgreSQL on a real server) are in the bodies of PR 8 and PR 10.
-- Known limits: `test:ws-*-ui` and test:analysis-ui need browsers and a dev server (not in CI); heavy runs can hit low memory, run one browser script at a time. test:deploy fails on Windows only (file modes). Parity gate: owner chose B (keep in-progress scoring, fix tests / fixtures).
+- Known limits: `test:ws-*-ui` and test:analysis-ui need browsers and a dev server (not in CI); heavy runs can hit low memory, run one browser script at a time. test:deploy fails on Windows only (file modes). Parity gate: owner chose B (keep in-progress scoring, fix tests / fixtures). In-progress solver gap: 1333 -> 46 field mismatches on the clean fixtures (`node scripts/autoresearch-parity.mjs`); 46 left (SS to a started / pushed successor, ALAP with SS lag, 2 stored-ALAP cases) plus 165 in fixtures 17-19 that also fail on not-started activities; still `scoreActive:false` in the fixtures loop.
 
 ## Rules that bit us
 - Merge an agent branch with keep-both in `package.json`, `test.yml`, `App.jsx` mixins; run the suite list, build and `test:singlefile-size` before every push.
