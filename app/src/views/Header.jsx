@@ -10,6 +10,7 @@ import { ImportTemplatesMenu } from './ImportPanel.jsx';
 import { openHelp } from '../help/open.js';
 import { tr } from '../i18n/index.js';
 import { ProfileChip, ProfileChoice, SpiderLevelMenu, VarLoadChip } from './SpiderBits.jsx';
+import { HeaderButtons } from '../workspace/ShellChrome.jsx';
 
 const RULES = [['LST', 'LST — latest start'], ['LFT', 'LFT — latest finish'], ['SLK', 'SLK — min slack'], ['ES', 'ES — earliest start'], ['MTS', 'MTS — most total successors']];
 
@@ -65,7 +66,7 @@ function Menu({ items, testid, left }) {
   );
 }
 
-export default function Header({ v, pv }) {
+export default function Header({ v, pv, app }) {
   return (
     <div className="gtop">
       {v.anyMenuOpen ? <div className="menu-backdrop" onClick={v.onMenusClose} /> : null}
@@ -151,7 +152,7 @@ export default function Header({ v, pv }) {
         </div>
         <div className="gt-rule" />
         <div className="gt-tabs">
-          {v.mainTabs.map(t => <button key={t.key} onClick={t.onClick} className="tab" aria-selected={t.on ? 'true' : 'false'}>{t.label}</button>)}
+          {v.mainTabs.map((t, i) => <React.Fragment key={t.key}><button onClick={t.onClick} className="tab" aria-selected={t.on ? 'true' : 'false'}>{t.label}</button>{i === 0 ? <HeaderButtons app={app} v={v} /> : null}</React.Fragment>)}
           <div style={{ position: 'relative' }}>
             <button onClick={v.onLabToggle} className="tab" aria-selected={v.labOn ? 'true' : 'false'} data-testid="lab-toggle" title="Simulate, How it works, Drag Lab, Validation">{v.labLabel} ▾</button>
             {v.labOpen ? <Menu items={v.labTabs} testid="lab" left /> : null}
