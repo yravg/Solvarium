@@ -6,6 +6,7 @@ import { createRunLog, runDelta, resolvedItems } from '../logic/calcReport.js';
 import { normalizeCalcOptions, normalizeRcsOptions } from '../logic/calcOptions.js';
 import { startLevel } from '../logic/levelRun.js';
 import { calcState } from '../logic/calcState.js';
+import { jobs } from '../shell/jobStore.js';
 import { useAppRev, showInGantt, Chip, Btn, Sec, Check, Bar, signed, money, runKey } from './c04kit.jsx';
 
 const lc = (s) => String(s).toLowerCase();
@@ -24,17 +25,24 @@ export function calcCommand(api, cmd, setBusy, onRun) {
   const prefs = api.prefs('F10');
   const log = createRunLog(prefs, runKey(api));
   const opts = normalizeCalcOptions(api.ext('F19'));
-  const after = (run) => { if (onRun) onRun(run); if (prefs.get('showReports', true)) api.open('F10'); };
+  const after = (run) => {
+    if (onRun) onRun(run);
+    if (run && run.status === 'aborted' && run.error && api.app.toastCalcFailed) api.app.toastCalcFailed(run.error, () => calcCommand(api, cmd, setBusy, onRun));
+    if (prefs.get('showReports', true)) api.open('F10');
+  };
   if (cmd === 'level') {
     let shown = false;
-    const t0 = Date.now();
+    const t0 = Date.now(), jid = 'level:' + t0;
     const n = api.app.project ? api.app.project.activities.length : null;
-    let h;
+    let h = null;
+    // the levelling is a job: the activity centre lists it and a progress toast with Cancel shows after 300 ms (U11)
+    jobs.start({ id: jid, kind: 'level', cancel: () => h && h.cancel() });
     calcState.begin({ label: 'rcs', n, cancel: () => h && h.cancel() }); // before the run: an instant run ends it at once
     h = startLevel(api, normalizeRcsOptions(api.ext('F18')), {
-      onProgress: (p) => { calcState.progress(p.pct); if (setBusy && (shown || Date.now() - t0 >= 300)) { shown = true; setBusy({ ...p, cancel: () => h.cancel() }); } },
-      onDone: (run) => { endRun(api, run, 'level'); if (setBusy) setBusy(null); after(run); },
+      onProgress: (p) => { calcState.progress(p.pct); jobs.update(jid, { pct: p.pct == null ? null : p.pct, label: p.label || '' }); if (setBusy && (shown || Date.now() - t0 >= 300)) { shown = true; setBusy({ ...p, cancel: () => h.cancel() }); } },
+      onDone: (run) => { jobs.done(jid); endRun(api, run, 'level'); if (setBusy) setBusy(null); after(run); },
     }, { log });
+    if (h.mode === 'instant' || h.mode === 'none') jobs.done(jid);
     if (setBusy && h.mode !== 'instant' && h.mode !== 'none') setTimeout(() => { if (!shown) { shown = true; setBusy(b => b || { pct: 0, label: '', cancel: () => h.cancel() }); } }, 300);
     return null;
   }
@@ -55,6 +63,13 @@ export function calcCommand(api, cmd, setBusy, onRun) {
   return null;
 }
 
+/** One calculation command the way the F10 buttons run it (options window first when asked): also the F02 menu bar, toolbar and F9 / F8 keys. */
+export function shellCalc(api, c, setBusy, onRun) {
+  if (c === 'level' && normalizeRcsOptions(api.ext('F18')).showBefore) { api.open('F18'); return; } // the RCS options window first
+  if ((c === 'cpm' || c === 'level') && normalizeCalcOptions(api.ext('F19')).showBefore) { api.open('F19', { cmd: c }); return; }
+  calcCommand(api, c, setBusy, onRun);
+}
+
 export default function F10Window({ api }) {
   const t = api.t, rev = useAppRev(api);
   const prefs = api.prefs('F10');
@@ -72,11 +87,7 @@ export default function F10Window({ api }) {
   const good = log.lastGood();
   const delta = runDelta(prev, last), resolved = resolvedItems(prev, last);
   const cur = api.app.project ? api.app.project.currency || '£' : '£';
-  const cmd = (c) => {
-    if (c === 'level' && normalizeRcsOptions(api.ext('F18')).showBefore) { api.open('F18'); return; } // the RCS options window first
-    if ((c === 'cpm' || c === 'level') && normalizeCalcOptions(api.ext('F19')).showBefore) { api.open('F19', { cmd: c }); return; }
-    calcCommand(api, c, setBusy, () => bump());
-  };
+  const cmd = (c) => shellCalc(api, c, setBusy, () => bump());
   const itemText = (r, it) => t('ws.calc.item_' + lc(r), it.vals || {});
   const aborted = last && last.status === 'aborted';
   const abortRows = ev.aborts, warnRows = ev.warnings;

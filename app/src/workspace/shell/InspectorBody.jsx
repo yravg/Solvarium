@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { tr } from '../../i18n/index.js';
 import { G } from './glyphs.jsx';
 import { usePanels, selectedIds, criticalIds, overloadDays } from './adapter.js';
-import { activityFacts } from './inspectorFeed.js';
+import { activityFacts, freeFloatOf } from './inspectorFeed.js';
 import { problemCounts } from './problemsFeed.js';
 import { Chips, Histogram, stamp } from './bits.jsx';
 import * as I from '../logic/inspector.js';
@@ -45,6 +45,9 @@ function Props({ app, id }) {
   const a = f.a, unit = app.unit(), links = I.linkRows(p, id), calOpts = Object.values(p.calendars || {}).map(c => ({ v: c.id, l: c.name || c.id }));
   const used = Object.keys(a.req || {}), free = (p.resources || []).filter(r => !used.includes(r.id));
   const api = app.wsApi();
+  const cur = p.currency || '\u00a3', money = (x) => cur + Math.round(x).toLocaleString('en-GB');
+  const cost = I.costRow(p, app._undo ? app._undo.project : null, id), cline = I.constraintLine(a, (d) => app.fmtDate(d));
+  let drv = []; try { const wm = app.whyModel ? app.whyModel(id, 'start') : null; drv = wm ? wm.links.filter(l => l.drives) : []; } catch { drv = []; }
   return (
     <div className="ws-ins-props" data-testid="insp-props" data-source={f.source}>
       <div className="ws-ins-id"><b>{a.id}</b>{f.critical ? <span className="chip crit">{tr('ws.insp.critical')}</span> : null}{a.dur === 0 ? <span className="chip">{tr('ws.insp.milestone')}</span> : null}{a.wbs ? <span className="chip wbs" title={a.wbs}>{a.wbs}</span> : null}</div>
@@ -55,8 +58,13 @@ function Props({ app, id }) {
         <div><span className="k">{tr('ws.insp.start')}</span><span className="v ro" data-testid="insp-start">{f.start}</span></div>
         <div><span className="k">{tr('ws.insp.finish')}</span><span className="v ro" data-testid="insp-finish">{f.finish}</span></div>
         <div><span className="k">{tr('ws.insp.tf')}</span><span className={'v ro' + (f.critical ? ' crit' : '')} data-testid="insp-tf">{f.tf}</span></div>
+        <div><span className="k">{tr('ws.insp.ff')}</span><span className="v ro" data-testid="insp-ff">{freeFloatOf(app, id)}</span></div>
         {f.rc ? <div><span className="k">{tr('ws.insp.rcf')}</span><span className="v ro">{f.rc}</span></div> : null}
+        {cost ? <div><span className="k">{tr('ws.insp.cost')}</span><span className="v ro" data-testid="insp-cost">{money(cost.now)}{cost.was !== null ? <small data-testid="insp-cost-was"> {tr('ws.insp.was', { v: money(cost.was) })}</small> : null}</span></div> : null}
       </div>
+      {cline ? <div className="ws-ins-f" data-testid="insp-constraint"><span className="k">{tr('ws.insp.constraint')}</span><span className="v ro">{cline}</span></div> : null}
+      {drv.length ? <div className="ws-ins-f" data-testid="insp-driving"><span className="k">{tr('ws.insp.driving_pred')}</span><span className="v ro">{drv.map(l => <button type="button" key={l.id} className="aid" title={l.name} onClick={() => api.select([l.id])}>{l.id} {l.type}</button>)}</span></div> : null}
+      {a.wbs ? <div className="ws-ins-f" data-testid="insp-wbs"><span className="k">{tr('ws.insp.wbs')}</span><span className="v ro">{a.wbs}</span></div> : null}
       <div className="ws-ins-h">{tr('ws.insp.resources')}</div>
       {used.map(rid => { const r = (p.resources || []).find(x => x.id === rid); return <Edit key={rid} app={app} id={id} field={'req:' + rid} value={String(a.req[rid])} label={(r ? r.name : rid) + ' (' + rid + ')'} type="number" suffix={r ? '/ ' + r.cap : ''} testid={'insp-req-' + rid} />; })}
       {free.length ? (
@@ -100,16 +108,44 @@ function Why({ app, id }) {
   );
 }
 
+// Who can be @mentioned: the users of the project's organisation (F74) and the resource names.
+export const peopleOf = (app) => {
+  const org = (app.wsApi().ext('F74') || {}).org, p = app.project;
+  return [...new Set([...((org && org.users) || []).map(u => u.name).filter(Boolean), ...((p && p.resources) || []).map(r => r.name || r.id)])];
+};
+
 function Notes({ app, id }) {
-  const api = app.wsApi(), ext = api.ext('U04'), list = I.notesOf(ext, id), [text, setText] = useState('');
-  const add = () => { const next = I.addNote(ext, id, text); if (!next) return; api.setExt('U04', next, 'Note on ' + id); setText(''); };
+  const api = app.wsApi(), ext = api.ext('U04'), list = I.notesOf(ext, id), [text, setText] = useState(''), [sug, setSug] = useState(null), [hi, setHi] = useState(0), ta = useRef(null);
+  const people = peopleOf(app);
+  const add = () => { const next = I.addNote(ext, id, text, Date.now(), app.wsUser()); if (!next) return; api.setExt('U04', next, 'Note on ' + id); setText(''); setSug(null); };
+  const refresh = (t, caret) => { const g = I.suggest(t, caret, app.project, people); setSug(g && g.items.length ? g : null); setHi(0); };
+  const pick = (item) => {
+    const r = I.applySuggestion(text, sug, item); setText(r.text); setSug(null);
+    requestAnimationFrame(() => { if (ta.current) { ta.current.focus(); ta.current.setSelectionRange(r.caret, r.caret); } });
+  };
+  const onKey = (e) => {
+    if (sug) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); setHi(h => (h + 1) % sug.items.length); return; }
+      if (e.key === 'ArrowUp') { e.preventDefault(); setHi(h => (h - 1 + sug.items.length) % sug.items.length); return; }
+      if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); pick(sug.items[hi]); return; }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setSug(null); return; }
+    }
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); add(); }
+  };
   return (
     <div className="ws-ins-notes" data-testid="insp-notes">
-      <textarea value={text} onChange={e => setText(e.target.value)} placeholder={tr('ws.insp.note_ph')} aria-label={tr('ws.insp.note_ph')} data-testid="insp-note-input" maxLength={I.MAX_NOTE}
-        onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); add(); } }} />
+      <div className="ws-ins-comp">
+        <textarea ref={ta} value={text} onChange={e => { setText(e.target.value); refresh(e.target.value, e.target.selectionStart); }} placeholder={tr('ws.insp.note_ph')} aria-label={tr('ws.insp.note_ph')} data-testid="insp-note-input" maxLength={I.MAX_NOTE}
+          onKeyDown={onKey} onBlur={() => setTimeout(() => setSug(null), 150)} />
+        {sug ? (
+          <div className="ws-ins-pick" role="listbox" data-testid="insp-note-pick" aria-label={sug.trigger === '#' ? tr('ws.insp.pick_acts') : tr('ws.insp.pick_people')}>
+            {sug.items.map((it, i) => <button type="button" role="option" key={it.id} aria-selected={i === hi ? 'true' : 'false'} className={i === hi ? 'on' : ''} data-testid={'insp-pick-' + it.id} onMouseDown={e => { e.preventDefault(); pick(it); }}>{it.kind === 'act' ? <b className="aid">{it.id}</b> : <b className="av">{I.initialsOf(it.id)}</b>} {it.label}</button>)}
+          </div>
+        ) : null}
+      </div>
       <button type="button" className="btn sm primary" disabled={!text.trim()} data-testid="insp-note-add" onClick={add}>{tr('ws.insp.note_add')}</button>
       {list.map(n => (
-        <div className="note" key={n.id} data-testid="insp-note"><div className="meta"><time>{stamp(n.at)}</time><button type="button" className="ib" aria-label={tr('ws.insp.note_del')} title={tr('ws.insp.note_del')} onClick={() => api.setExt('U04', I.removeNote(ext, id, n.id), 'Note removed')}><G n="close" s={12} /></button></div><div className="tx"><Chips text={n.text} project={app.project} onPick={(x) => api.select([x])} /></div></div>
+        <div className="note" key={n.id} data-testid="insp-note"><div className="meta">{n.by ? <b className="av" title={n.by === 'local' ? tr('ws.insp.me') : n.by} data-testid="insp-note-by">{I.initialsOf(n.by)}</b> : null}<time>{stamp(n.at)}</time><button type="button" className="ib" aria-label={tr('ws.insp.note_del')} title={tr('ws.insp.note_del')} onClick={() => api.setExt('U04', I.removeNote(ext, id, n.id), 'Note removed')}><G n="close" s={12} /></button></div><div className="tx"><Chips text={n.text} project={app.project} people={people} onPick={(x) => api.select([x])} /></div></div>
       ))}
       {!list.length ? <div className="ws-ins-note">{tr('ws.insp.no_notes')}</div> : null}
     </div>
@@ -127,6 +163,12 @@ function AgentMini({ app }) {
         <div className={'prop ' + prop.status} data-testid="insp-proposal">
           <b>{prop.summary}</b>
           {prop.impact ? <div className="imp">{typeof prop.impact === 'string' ? prop.impact : (prop.impact.text || '')}</div> : null}
+          {(prop.edits || []).length ? (
+            <table className="ws-ins-edits" data-testid="insp-edits"><thead><tr><th>{tr('ws.insp.e_act')}</th><th>{tr('ws.insp.e_field')}</th><th>{tr('ws.insp.e_before')}</th><th>{tr('ws.insp.e_after')}</th></tr></thead>
+              <tbody>{prop.edits.slice(0, 6).map((e, i) => <tr key={i}><td><b className="aid">{e.activityId}</b></td><td>{e.field}</td><td>{String(e.before)}</td><td>{String(e.after)}</td></tr>)}</tbody></table>
+          ) : null}
+          {prop.edits && prop.edits.length > 6 ? <div className="ws-ins-note">{tr('ws.insp.e_more', { n: prop.edits.length - 6 })}</div> : null}
+          {prop.scenarioName ? <div className="scn" data-testid="insp-scenario"><span className="k">{tr('ws.insp.scenario')}</span> <b>{prop.scenarioName}</b></div> : null}
           {prop.status === 'pending' ? (
             <div className="acts"><button type="button" className="btn sm primary" data-testid="insp-accept" onClick={() => app.agentDecide(last.t, true)}>{tr('ws.insp.accept')}</button><button type="button" className="btn sm" data-testid="insp-reject" onClick={() => app.agentDecide(last.t, false)}>{tr('ws.insp.reject')}</button></div>
           ) : <div className="st">{tr('ws.insp.' + prop.status)}</div>}
@@ -160,7 +202,8 @@ function Empty({ app }) {
   const act = {
     select: () => P.patch('nav', { open: true, folded: false }),
     level: () => (app.spiderOn() ? app.spiderLevelRun({}) : app.runLevel(false)),
-    problems: () => P.patch('bottom', { open: true, tab: 'problems' }),
+    problems: () => { P.patch('bottom', { open: true, tab: 'problems' }); if (app.wsFeature('F10')) app.wsOpen('F10'); }, // the warnings and the calculation report behind them
+    agent: () => { P.patch('insp', { open: true, tab: 'agent' }); P.patchView('insp', app.state.tab, { tab: 'agent' }); },
     critical: () => app.showInGantt([...crit], tr('ws.insp.critical')),
   };
   return (

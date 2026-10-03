@@ -71,6 +71,7 @@ import { historyActions } from './state/history.js';
 import { wsWindowActions, wsInitial } from './state/wsWindows.js';
 import WindowHost from './workspace/WindowHost.jsx';
 import { StatusBar } from './workspace/ShellChrome.jsx';
+import ShellBar from './workspace/shell/ShellBar.jsx';
 import { ganttEditActions } from './state/ganttEdit.js';
 import { ganttMotionActions } from './state/ganttMotion.js';
 import { signalsActions } from './state/signalsView.js';
@@ -706,6 +707,7 @@ export default class App extends React.Component {
         <Header v={v} pv={pv} app={this} />
         {v.spider && v.spider.stale ? <SpiderStale s={v.spider} /> : null}
         {v.spider && v.spider.level && v.spider.level.dragJob ? <SpiderDragBar job={v.spider.level.dragJob} /> : null}
+        <ShellBar app={this} v={v} />
         {v.kpiVisible ? <KpiStrip v={v} /> : null}
         <WindowHost app={this} v={v}>
         <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
