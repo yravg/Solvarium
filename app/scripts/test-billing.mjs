@@ -83,5 +83,33 @@ console.log('multi-currency prices and checkout records (D3, D4 draft)');
   ok(none.subscription().currency === 'USD' && none.invoices()[0].amountCents === PLANS.pro.price * 100 && currencyForCountry(undefined) === 'USD', 'no country: the USD default');
 }
 
+console.log('hosted billing client: server quote, status and checkout, local fallback');
+{
+  const { openHostedBilling } = await import('../src/billing/hosted.js');
+  const calls = [];
+  const reply = (status, body) => ({ ok: status < 400, status, json: async () => body });
+  const api = (over = {}) => async (url, init = {}) => {
+    calls.push([init.method || 'GET', url, init.body]);
+    if (over[url]) return over[url];
+    if (url === '/api/auth/me') return reply(200, { user: { id: 1, email: 'a@b.c' }, orgs: [{ id: 7, name: 'Acme' }] });
+    if (url.startsWith('/api/orgs/7/billing/quote')) return reply(200, { provider: 'xendit', currency: 'IDR', amountCents: 39900000, draft: true });
+    if (url === '/api/orgs/7/billing/checkout') return reply(200, { provider: 'xendit', mode: 'sandbox', checkoutUrl: 'https://pay.example/x' });
+    if (url === '/api/orgs/7/billing') return reply(200, { tier: 'free', subscription: null, invoices: [] });
+    return reply(404, {});
+  };
+  const h = await openHostedBilling({ fetchImpl: api(), storage: mem() });
+  ok(h && h.org === 7, 'signed in: the organisation is picked');
+  const q = await h.quote('id');
+  ok(q.provider === 'xendit' && calls.some(c => c[1] === '/api/orgs/7/billing/quote?country=ID'), 'quote asks the server with the upper-case country');
+  const co = await h.checkout({ email: 'a@b.c', country: 'id', termsVersion: 'terms@0.2-draft' });
+  ok(co.ok && co.checkoutUrl === 'https://pay.example/x' && JSON.parse(calls.find(c => c[1].endsWith('/checkout'))[2]).country === 'ID', 'checkout posts country and terms, returns the provider URL');
+  ok((await h.summary()).tier === 'free', 'summary reads the billing status');
+  const refusing = await openHostedBilling({ fetchImpl: api({ '/api/orgs/7/billing/checkout': reply(400, { error: 'Accept the current terms first.', code: 'terms_not_accepted' }) }), storage: mem() });
+  const refused = await refusing.checkout({ email: 'a@b.c', country: 'ID' });
+  ok(!refused.ok && refused.error === 'terms_not_accepted', 'a server refusal comes back as { ok: false, error: code }');
+  ok(await openHostedBilling({ fetchImpl: async () => reply(404, {}), storage: mem() }) === null, 'no hosted API: null, the local sandbox stays');
+  ok(await openHostedBilling({ fetchImpl: async () => reply(401, { error: 'x' }), storage: mem() }) === null, 'signed out: null');
+}
+
 if (fails) { console.log(`\n${fails} failed`); process.exit(1); }
 console.log('\nall billing checks passed');
