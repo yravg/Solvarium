@@ -343,6 +343,17 @@ section('F09 table engine');
   ok(/not a number/.test(TE.editCell('activities', pu, 'A4', 'uf.Rate', 'abc', tctx).error) && U.extOf(TE.editCell('activities', pu, 'A4', 'uf.Rate', '1.8', tctx).project).values.A4.Rate === '1.8', 'number user field');
   const pr = U.setRename(P0, 'DurPlan', { alt: 'Duração', short: 'Dur' });
   ok(TE.catalog('activities', pr, tctx).find(f => f.key === 'dur').name === 'Duração', 'standard-field rename shows in the table header');
+  // SP-05-26: enum labels of a standard field (State: Not started -> Waiting, ...), shown by the table; the stored value is untouched
+  { const pe = U.setRename(P0, 'State', { enumLabels: { 'Not started': 'Waiting', Completed: 'Done' } });
+    eq(pe.ext.F49.renames.State.enumLabels.Completed, 'Done', 'enum labels stored on the standard field');
+    const sf = TE.catalog('activities', pe, tctx).find(f => f.key === 'state'), a4 = P0.activities.find(a => a.id === 'A4');
+    eq(TE.formatValue(sf, TE.valueOf(sf, a4, {}), tctx), 'Waiting', 'State cell shows the project label');
+    eq(TE.formatValue(sf, TE.valueOf(sf, { ...a4, status: 'Complete', actStart: 0, actFinish: 3 }, {}), tctx), 'Done', 'Completed -> Done');
+    const dp = U.setRename(P0, 'DPH', { enumLabels: { Hammock: 'Summary' } });
+    eq(TE.catalog('activities', dp, tctx).find(f => f.key === 'dph').options.find(o => o.value === 'Hammock').label, 'Summary', 'Type column option label changes, value stays');
+    ok(!U.setRename(pe, 'State', { enumLabels: {} }).ext.F49.renames.State, 'no labels, no alias: the rename row goes');
+    ok(U.setRename(P0, 'State', { enumLabels: { Completed: ' ' } }).ext.F49.renames.State === undefined, 'a blank label means the standard one');
+  }
   // 100,000 rows: the row model is linear and the visible window formats in one frame
   const big = { ...P0, activities: Array.from({ length: 100000 }, (_, i) => ({ id: 'B' + i, name: 'Activity ' + i, dur: (i * 7) % 13, preds: [], req: {}, cal: 'wd5', wbs: 'Zone ' + (i % 50) })) };
   let t0 = Date.now(); const bigRows = TE.buildRows('activities', big, { structure: 'wbs', sort: { key: 'dur', dir: 'asc' } }, { unit: 'wd' }); const tBuild = Date.now() - t0;
