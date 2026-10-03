@@ -752,6 +752,11 @@ await t('F30 hosted run: roles, 402, bad requests (SP-15-14, SP-16-07)', () => {
   eq(HA.hostedRun({ E, role: 'admin', body: { script: ' ' } }).status, 400, 'no script: 400');
   eq(HA.hostedRun({ E, role: 'admin', body: body({ files: { 'a/../../x': 'y' } }) }).status, 400, 'a path that climbs out: 400');
   eq(HA.hostedRun({ E, role: 'admin', body: body({ profile: 'x' }) }).status, 400, 'a bad profile: 400');
+  const g1 = HA.hostedRun({ E, role: 'admin', body: body({ files: { 'in/plan.xer': 'MZ not a P6 file' } }) });
+  ok(g1.status === 400 && g1.body.code === 'upload_refused' && /.xer/.test(g1.body.error), 'upload guard: a file named .xer that is not P6 text is refused with the reason (400)');
+  eq(HA.hostedRun({ E, role: 'admin', body: body({ files: { 'in/tool.exe': 'MZ' } }) }).body.code, 'upload_refused', 'upload guard: an unsupported extension is refused');
+  eq(HA.hostedRun({ E, role: 'admin', body: body({ files: { 'in/empty.xer': '' } }) }).body.code, 'upload_refused', 'upload guard: an empty file is refused');
+  ok(HA.hostedRun({ E, role: 'admin', body: body({ files: { 'in/plan.xer': 'ERMHDR 20.12' } }) }).body.code !== 'upload_refused', 'upload guard: a file with a P6 header passes the guard');
   eq([HA.effectiveRole('admin', 'viewer'), HA.effectiveRole('viewer', 'admin'), HA.effectiveRole('planner', null), HA.effectiveRole('planner', 'planner')], ['viewer', 'viewer', 'planner', 'planner'], 'a token only lowers the role');
   eq([HA.roleOf('owner'), HA.roleOf('editor'), HA.roleOf('viewer'), HA.roleOf('x')], ['admin', 'planner', 'viewer', null], 'server roles map to workspace roles');
   const oa = HA.openApi();
