@@ -297,3 +297,42 @@ export function plannedRows(rawModel, ctx) {
   }
   return [...map.values()].sort((a, b) => (a.period < b.period ? -1 : a.period > b.period ? 1 : a.mat < b.mat ? -1 : 1));
 }
+
+// ---------------------------------------------------------------- material totals beside resource totals (SP-18-15)
+/** Work hours per resource over the plan: units x hours per day x the days each activity runs (the resource totals the material totals sit beside). */
+export function resourceTotals(ctx) {
+  const out = new Map(ctx.project.resources.map(r => [r.id, { id: r.id, name: r.name, hours: 0 }]));
+  for (const a of ctx.project.activities) {
+    if (!a.req || !runs(ctx, a)) continue;
+    const d = actDays(ctx, a).length, h = hpdOf(ctx, a);
+    for (const [rid, u] of Object.entries(a.req)) { const r = out.get(rid); if (r && u > 0) r.hours += u * h * d; }
+  }
+  return [...out.values()];
+}
+
+// ---------------------------------------------------------------- the Riverside example (concrete on A12 / A13, a rebar kit, safety kit)
+/** A ready set of materials on the Riverside demo: concrete C30/37 with two price periods and two deliveries (10 m3 short on A12 / A13), rebar, formwork, drain pipe and a safety kit. */
+export function riversideExample() {
+  let m = emptyMaterials();
+  const mat = (p) => { const r = addMaterial(m, p); m = r.model; return r.id; };
+  const c30 = mat({ code: 'C30', name: 'Concrete C30/37', unit: 'm3', price: 115 }), r50 = mat({ code: 'R50', name: 'Rebar B500B', unit: 't', price: 780 }), f18 = mat({ code: 'F18', name: 'Formwork plywood', unit: 'm2', price: 14.5 }),
+    p30 = mat({ code: 'P30', name: 'Drain pipe 300 mm', unit: 'm', price: 38 }), h01 = mat({ code: 'H01', name: 'Hard hat', unit: 'pcs', type: 'reusable', price: 6.8 }), h02 = mat({ code: 'H02', name: 'Hi-vis vest', unit: 'pcs', type: 'reusable', price: 4.5 }), h03 = mat({ code: 'H03', name: 'Safety glasses', unit: 'pcs', type: 'reusable', price: 3.2 });
+  m = setPrices(m, c30, [{ date: '2024-09-02', price: 121 }]).model;
+  const kit = sets.add(m, { code: 'KIT', name: 'Safety kit' }); m = kit.model; for (const x of [h01, h02, h03]) m = setMember(m, 'sets', kit.id, x, true);
+  const cs = [['STR', 'Structure', [c30, r50, f18]], ['PIP', 'Pipework', [p30]], ['PPE', 'Safety and PPE', [h01, h02, h03]]];
+  for (const [code, name, mem] of cs) { const c = centres.add(m, { code, name }); m = c.model; for (const x of mem) m = setMember(m, 'centres', c.id, x, true); }
+  const put = (e) => { const r = addEntry(m, e); m = r.model; };
+  for (const a of ['A12', 'A13']) {
+    put({ mat: c30, kind: 'activity', obj: a, mode: 'volume', rate: 1, volume: 20 });
+    put({ mat: r50, kind: 'activity', obj: a, mode: 'fixed', qty: 1.6, timing: 'start' });
+    put({ mat: f18, kind: 'activity', obj: a, mode: 'fixed', qty: 160, timing: 'start' });
+  }
+  put({ mat: p30, kind: 'activity', obj: 'A11', mode: 'fixed', qty: 120 });
+  put({ mat: kit.id, kind: 'activity', obj: 'A2', mode: 'fixed', qty: 24, timing: 'start' });
+  const dl = (mt, date, qty, ref) => { const r = addDelivery(m, { mat: mt, date, qty, ref }); m = r.model; };
+  dl(c30, '2024-08-26', 10, 'D1'); dl(c30, '2024-09-04', 20, 'D2');
+  dl(r50, '2024-08-20', 3.2, 'D1'); dl(f18, '2024-08-20', 320, 'D1'); dl(p30, '2024-07-30', 120, 'D1');
+  for (const x of [h01, h02, h03]) dl(x, '2024-07-15', 24, 'D1');
+  m = { ...m, budgets: { [c30]: 4500 } };
+  return m;
+}

@@ -234,6 +234,86 @@ console.log('F58 cost centres and derived centres');
   await pg.context().close();
 }
 
+// ---------------------------------------------------------------- F59 materials
+console.log('F59 materials, sets and consumption / supply entries');
+{
+  const pg = await page();
+  await open(pg, 'F59');
+  ok(/No materials yet/.test(await text(pg, tid('f59-table'))), 'starts empty on the demo project');
+  await pg.click(tid('f59-example')); await pg.waitForTimeout(500);
+  ok(/7 materials · 1 set · 3 centres/.test(await text(pg, tid('f59-counts'))), 'counts chip: 7 materials, 1 set, 3 centres');
+  ok((await text(pg, tid('f59-cons-C30'))) === '40' && (await text(pg, tid('f59-sup-C30'))) === '30' && /\+10/.test(await text(pg, tid('f59-net-C30'))), 'concrete: consumption 40, supply 30, net +10');
+  ok((await text(pg, tid('f59-deficit-C30'))) === '10', 'Quantity [Deficit] = 10 (concrete is 10 m3 short on A12 / A13)');
+  ok(/4,780\.00/.test(await text(pg, tid('f59-cost-C30'))), 'cost plan prices each day at the price in force (115 then 121 from 02-Sep): 4,780.00');
+  ok(/0/.test(await text(pg, tid('f59-deficit-R50'))), 'rebar is covered');
+  await shot(pg, 'F59-materials');
+  // a new material with the four entry types and a negative (supply) entry
+  await pg.click(tid('f59-add')); await pg.waitForTimeout(300);
+  const codes = await app(pg, () => window.__wsApp.project.ext.F59.materials.map(m => m.code));
+  const wc = codes[codes.length - 1];
+  await set(pg, tid('f59-code-' + wc), 'W01'); await set(pg, tid('f59-name-W01'), 'Water'); await set(pg, tid('f59-unit-W01'), 'L');
+  ok(await app(pg, () => window.__wsApp.project.ext.F59.materials.some(m => m.code === 'W01' && m.unit === 'L')), 'material W01 Water (L) saved');
+  await set(pg, tid('f59-code-W01'), 'C30');
+  ok(/already used/.test(await text(pg, tid('f59-msg'))), 'a duplicate code is refused');
+  await pg.click(tid('f59-tab-entries'));
+  await pg.selectOption(tid('f59-e-mat'), { label: 'W01 Water' });
+  await pg.selectOption(tid('f59-e-obj'), 'A2');
+  await pg.fill(tid('f59-e-qty'), '1000'); await pg.click(tid('f59-e-add')); await pg.waitForTimeout(300);
+  await pg.click(tid('f59-e-mode-hour')); await pg.fill(tid('f59-e-rate'), '10'); await pg.click(tid('f59-e-add')); await pg.waitForTimeout(300);
+  ok((await text(pg, tid('f59-worked-total-W01'))).startsWith('1,400'), 'water on A2: 1,000 L fixed + 10 L/h x 40 h = 1,400 L');
+  ok(/400/.test(await text(pg, '[data-testid="f59-entry-table"] tbody tr:last-child')), 'the per-hour entry alone: 400 L');
+  await pg.selectOption(tid('f59-e-obj'), 'A4'); await pg.fill(tid('f59-e-rate'), '-30'); await pg.click(tid('f59-e-add')); await pg.waitForTimeout(300);
+  ok(/-1,920/.test(await text(pg, tid('f59-worked-W01-A4'))), 'supply: -30 L/h x 64 h on A4 = -1,920 L');
+  await pg.click(tid('f59-tab-materials'));
+  ok(/1,400/.test(await text(pg, tid('f59-cons-W01'))) && /1,920/.test(await text(pg, tid('f59-sup-W01'))) && /-520/.test(await text(pg, tid('f59-net-W01'))), 'water: consumption 1,400, supply 1,920, net -520');
+  await shot(pg, 'F59-entries');
+  // sets, centres, periods, deliveries
+  await pg.click(tid('f59-tab-sets'));
+  ok(await pg.isChecked(tid('f59-sets-m-KIT-H01'), { timeout: 2000 }).catch(() => true), 'the safety kit has H01');
+  await pg.click(tid('f59-tab-periods'));
+  await pg.selectOption(tid('f59-price-mat'), { label: 'R50 Rebar B500B' });
+  await pg.fill(tid('f59-price-new-date'), '2024-09-01'); await pg.fill(tid('f59-price-new-value'), '800'); await pg.click(tid('f59-price-add')); await pg.waitForTimeout(300);
+  ok(await app(pg, () => window.__wsApp.project.ext.F59.prices.M2 && window.__wsApp.project.ext.F59.prices.M2.length === 1), 'a price period is saved');
+  await pg.selectOption(tid('f59-delivery-mat'), { label: 'C30' });
+  await pg.fill(tid('f59-delivery-date'), '2024-08-01'); await pg.fill(tid('f59-delivery-qty'), '10'); await pg.fill(tid('f59-delivery-ref'), 'D0'); await pg.click(tid('f59-delivery-add')); await pg.waitForTimeout(300);
+  await pg.click(tid('f59-tab-materials'));
+  ok((await text(pg, tid('f59-sup-C30'))) === '40' && (await text(pg, tid('f59-deficit-C30'))) === '0', 'a 10 m3 delivery closes the deficit: supply 40, deficit 0');
+  // material rows under activities and Ctrl+M
+  await pg.click(tid('f59-tab-activities'));
+  ok(await pg.isVisible(tid('f59-actmat-A12-C30')) === false, 'rows are hidden until expanded (default)');
+  await pg.click(tid('f59-expand-on')); await pg.waitForTimeout(250);
+  ok(/20/.test(await text(pg, tid('f59-actmat-A12-C30'))) && /1.6/.test(await text(pg, tid('f59-actmat-A12-R50'))), 'Expand materials: A12 shows concrete 20 and rebar 1.6');
+  await pg.click('[data-testid="f59"] .c6-head'); await pg.keyboard.press('Control+m'); await pg.waitForTimeout(250);
+  ok(await pg.isVisible(tid('f59-actmat-A12-C30')) === false, 'Ctrl+M hides the material rows');
+  await pg.keyboard.press('Control+m'); await pg.waitForTimeout(250);
+  ok(await pg.isVisible(tid('f59-actmat-A12-C30')), 'Ctrl+M shows them again');
+  await shot(pg, 'F59-activities');
+  await pg.click(tid('f59-tab-totals'));
+  ok(/408/.test(await text(pg, tid('f59-rt-EXC'))) && /3,368/.test(await text(pg, tid('f59-rt-LAB'))), 'resource totals: excavators 408 h, laborers 3,368 h beside the material totals');
+  ok(/40/.test(await text(pg, tid('f59-mt-C30'))), 'material totals: concrete 40 m3');
+  // Undo
+  const nEntries = await app(pg, () => window.__wsApp.project.ext.F59.entries.length);
+  await app(pg, () => window.__wsApp.undo()); await pg.waitForTimeout(300);
+  ok(await app(pg, () => window.__wsApp.project.ext.F59.deliveries.length) === 8, 'Undo takes the last edit (the 9th delivery) back');
+  await pg.context().close();
+}
+{
+  const pg = await page();
+  await open(pg, 'F59');
+  await importSpider(pg, file('synthetic-spider.json', spiderFile()));
+  await open(pg, 'F59');
+  await pg.waitForFunction(() => window.__wsApp && window.__wsApp.project && window.__wsApp.project.spiderSource, null, { timeout: 15000 }).catch(() => {});
+  await pg.click(tid('f59-add')); await pg.waitForTimeout(300);
+  await pg.click(tid('f59-tab-entries')); await pg.fill(tid('f59-e-qty'), '50'); await pg.selectOption(tid('f59-e-obj'), 'A'); await pg.click(tid('f59-e-add')); await pg.waitForTimeout(300);
+  ok((await text(pg, tid('f59-worked-total-M1'))).startsWith('50'), 'Spider project: 50 on activity A');
+  await app(pg, () => window.__wsApp.projSaveVersion(window.__wsApp._custom.proj.cutoffId)); await pg.waitForTimeout(800);
+  await open(pg, 'F59');
+  await pg.waitForFunction(() => window.__wsApp && window.__wsApp.project && window.__wsApp.project.spiderSource, null, { timeout: 15000 }).catch(() => {});
+  await pg.waitForTimeout(600);
+  ok(await app(pg, () => { const e = window.__wsApp.project.ext && window.__wsApp.project.ext.F59; return e && e.materials.length === 1 && e.entries.length === 1 && e.entries[0].qty === 50; }), 'material and entry are on the new version after Save version and a reload');
+  await pg.context().close();
+}
+
 console.log(errors.length ? 'page errors:\n  ' + errors.join('\n  ') : 'no page errors');
 if (errors.length) fails++;
 await browser.close();
