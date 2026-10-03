@@ -252,17 +252,28 @@ export function networkFromSpider(input, { unit = 60000 } = {}) {
     const a = index[pc], b = index[sc];
     if (a == null || b == null) { warnings.push(`link ${pc}->${sc}: unknown or unsupported activity, dropped`); continue; }
     const type = { 'Finish-Start': 'FS', 'Start-Start': 'SS', 'Finish-Finish': 'FF', 'Start-Finish': 'SF' }[String(l.TypeSF)] || 'FS';
-    const lc = known(l.Calen) || projCalCode, lag = nm(l.Lag), unitName = String(l.LagUnit || 'Hour');
-    let lagH = 0, volLag = null; // volLag: hours of lag per hour of the reference activity's CURRENT duration (volume lags scale with it, spiderDrag.js)
-    if (lag !== 0) {
-      if (String(l.LagType) === 'Volume') {
-        const ref = byCode.get(type === 'FF' || type === 'SF' ? sc : pc), dur = nm(ref && ref.DurPlan), vol = nm(ref && ref.VolPlan);
-        if (unitName === '% of volume' || unitName === '% of Volume') { lagH = dur > 0 ? lag / 100 * dur : 0; volLag = { k: lag / 100 }; }
-        else if (/^unit of volume$/i.test(unitName)) { lagH = vol > 0 && dur > 0 ? lag / (vol / dur) : 0; volLag = vol > 0 ? { k: lag / vol } : null; }
-      } else if (/^day$/i.test(unitName)) lagH = lag * (model.calendars[lc].meanWorkDay || 8);
-      else lagH = lag;
+    // lag -> hours: Time (Hour, Day x MeanWorkDay of the lag calendar) or Volume ('% of volume', 'Unit of volume' of the reference activity)
+    const lagHours = (lag, unitName, lagType, lcode, refCode) => {
+      let lagH = 0, volLag = null; // volLag: hours of lag per hour of the reference activity's CURRENT duration (volume lags scale with it, spiderDrag.js)
+      if (lag !== 0) {
+        if (String(lagType) === 'Volume') {
+          const ref = byCode.get(refCode), dur = nm(ref && ref.DurPlan), vol = nm(ref && ref.VolPlan);
+          if (unitName === '% of volume' || unitName === '% of Volume') { lagH = dur > 0 ? lag / 100 * dur : 0; volLag = { k: lag / 100 }; }
+          else if (/^unit of volume$/i.test(unitName)) { lagH = vol > 0 && dur > 0 ? lag / (vol / dur) : 0; volLag = vol > 0 ? { k: lag / vol } : null; }
+        } else if (/^day$/i.test(unitName)) lagH = lag * (model.calendars[lcode].meanWorkDay || 8);
+        else lagH = lag;
+      }
+      return { lagH, volLag };
+    };
+    const lc = known(l.Calen) || projCalCode;
+    const first = lagHours(nm(l.Lag), String(l.LagUnit || 'Hour'), l.LagType, lc, type === 'FF' || type === 'SF' ? sc : pc);
+    links.push({ from: a, to: b, type, lag: Math.round(first.lagH * U), cal: calFor([lc]), ...(first.volLag ? { volK: first.volLag.k, volRef: type === 'FF' || type === 'SF' ? b : a } : {}) });
+    // double link (f_Double = Yes): a second relationship of the same type whose lag (f_LagType2 / f_Lag2 / f_LagUnit2 / f_Calen2) refers to the
+    // SUCCESSOR; it schedules as a second constraint on the pair and the later implied date wins (SP-05-22, SP-06-13; F15)
+    if (String(l.f_Double) === 'Yes') {
+      const lc2 = known(l.f_Calen2) || lc, second = lagHours(nm(l.f_Lag2), String(l.f_LagUnit2 || 'Hour'), l.f_LagType2 || 'Time', lc2, sc);
+      links.push({ from: a, to: b, type, lag: Math.round(second.lagH * U), cal: calFor([lc2]), double: true, ...(second.volLag ? { volK: second.volLag.k, volRef: b } : {}) });
     }
-    links.push({ from: a, to: b, type, lag: Math.round(lagH * U), cal: calFor([lc]), ...(volLag ? { volK: volLag.k, volRef: type === 'FF' || type === 'SF' ? b : a } : {}) });
   }
   const hasSucc = new Uint8Array(tasks.length), hasPred = new Uint8Array(tasks.length);
   for (const l of links) { hasSucc[l.from] = 1; hasPred[l.to] = 1; }
