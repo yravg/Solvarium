@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import * as HN from '../src/workspace/logic/headerNav.js';
 import * as AC from '../src/workspace/logic/activity.js';
 import * as RP from '../src/workspace/logic/runReport.js';
-import * as EV from '../src/workspace/logic/eva.js';
+import { evaCompute } from '../src/workspace/logic/eva.js';
 import * as CO from '../src/workspace/logic/console.js';
 import * as I from '../src/workspace/logic/inspector.js';
 import * as H from '../src/workspace/logic/histogram.js';
@@ -220,15 +220,12 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   ok(row('vs_prev').value === RP.signed(lev.makespanWd - cpm.makespanWd, 'wd') && row('vs_prev').tone === (lev.makespanWd > cpm.makespanWd ? 'bad' : 'good'), 'report: change against the previous run, bad when longer');
   ok(row('vs_cpm').value === row('vs_prev').value && row('overload').tone === 'good' && row('problems').value === '2 / 5' && row('problems').tone === 'bad', 'report: against the CPM bound, no overload, 2 errors / 5 warnings');
   ok(RP.reportModel({ plan: null, cpmSpan: null, runs: [], problems: null }).rows.find(r => r.key === 'vs_prev').none, 'no previous run: nothing to compare');
-  // EVA: hand computed on two activities
-  const P2 = { dataDate: 5, resources: [], activities: [{ id: 'A', dur: 10, cost: 100, p6: { phys: 50 } }, { id: 'B', dur: 10, cost: 200, p6: { phys: 0 } }, { id: 'M', dur: 0, cost: 50 }, { id: 'Z', dur: 3 }] };
-  const S2 = { A: 0, B: 10, M: 5, Z: 0 }, F2 = { A: 10, B: 20, M: 5, Z: 3 };
-  const e0 = EV.evaModel(P2, S2, F2);
-  eq([e0.bac, e0.pv, e0.ev, e0.spi], [350, 100, 50, 0.5], 'EVA at data date 5: BAC 350, PV 100x0.5 + 200x0 + 50 (milestone reached) = 100, EV 50, SPI 0.5');
-  const e1 = EV.evaModel({ ...P2, dataDate: 15 }, S2, F2);
-  eq([e1.pv, e1.spi], [100 + 100 + 50, 0.2], 'at data date 15: PV 100 + 200x0.5 + 50 = 250, SPI 50 / 250 = 0.2');
-  ok(!EV.evaModel(proj, cpm.S, cpm.F).hasProgress && EV.evaModel(proj, cpm.S, cpm.F).spi === null && EV.evaModel(proj, cpm.S, cpm.F).bac > 0, 'Riverside has cost but no progress: BAC only, no SPI');
-  ok(!EV.evaModel({ activities: [{ id: 'x', dur: 2 }], resources: [] }, {}, {}).available, 'no cost data: EVA not available');
+  // EVA tab = the F46 computation: A1 to A3 complete at data date 40 -> earned value is their budget, hand computed (units x rate x duration)
+  const done = { ...proj, dataDate: 40, activities: proj.activities.map(a => (['A1', 'A2', 'A3'].includes(a.id) ? { ...a, status: 'Complete', p6: { phys: 100 } } : a)) };
+  const ev = evaCompute({ project: done, startDate: '2024-07-15' });
+  ok(ev.ok && ev.project.bcwp === 3 * 220 * 5 + (4 * 220 * 6 + 1 * 600 * 6), 'EVA: earned value of A2 + A3 = 3 LAB x 220 x 5 + (4 LAB x 220 x 6 + 1 EXC x 600 x 6) = 12,180');
+  ok((ev.project.spi === null ? ev.project.bcws === 0 : Math.abs(ev.project.spi - ev.project.bcwp / ev.project.bcws) < 1e-6) && ev.project.noActual, 'SPI = earned / planned (none while nothing is planned), no CPI without actual cost');
+  ok(evaCompute({ project: { ...proj, activities: [{ id: 'x', dur: 2, preds: [], req: {} }], resources: [] }, startDate: '2024-07-15' }).ok === false, 'a project with no cost data: EVA not available');
   // console
   const ctx = { project: proj, finish: () => 'Finish 21-Nov-24', critical: () => [...crit], facts: (id) => ({ tf: id === 'A7' ? '0d' : '4d', critical: id === 'A7' }), problems: () => ({ error: 0, warn: 8 }), over: () => 29, canUndo: () => true };
   const cmd = (l) => CO.runCommand(l, ctx);

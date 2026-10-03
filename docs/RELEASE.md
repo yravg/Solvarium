@@ -65,12 +65,14 @@ Tick every box in order. When a step fails, stop and fix the cause before you co
 
 | Number | Value | Where it lives |
 |---|---|---|
-| Budget (tested) | 1,850,000 bytes (about 1.76 MiB) | `BUDGET_BYTES` in `app/scripts/test-singlefile-size.mjs` |
+| Budget (tested) | 1,950,000 bytes (about 1.86 MiB) | `BUDGET_BYTES` in `app/scripts/test-singlefile-size.mjs` |
 | Ceiling (never raise) | 2 MiB (2,097,152 bytes) | `CEILING_BYTES` in the same script; the test also checks the budget stays under it |
 | Measured at 1 Oct 2026 | 1,612,494 bytes (1575 KB) | the budget is this plus about 10 % |
 | Measured at 3 Oct 2026 | 1,756,456 bytes (1,715 KB) | the Spider engine in the app, the RSC drag worker, the `spider.*` strings of the ten locales and 37 KB more font glyphs; headroom 2.4 % |
 
 Why the number is what it is. The web build's entry script is 3.2 MB of minified JavaScript, so the raw single file measured 3,357,054 bytes against the old 2 MB gate. Most of that is real product: the analysis suite (`views/analysis` and `analysis/`, about 48 % of the code), the English and Indonesian UI tables (470 KB), the font subsets for the non-Latin locales (300 KB of base64), React and the importers. Dropping any of it would drop features from an offline file, which must work with no network. So `build-singlefile.mjs` keeps the code and stores it as gzip + base64 (the app script at about 1.5 MB, the ten locale tables at 53 KB, the stylesheet at 41 KB). A 1 KB loader inflates it with the browser's own `DecompressionStream` before the app starts: Chrome and Edge 80, Firefox 113, Safari 16.4 or newer. The inflated bytes equal `dist/assets/index-*.js`, so results are identical, and `test-singlefile-size.mjs` checks that on every run. The locale tables inflate only when that language is chosen.
+
+**Lite edition.** The single file embeds only the entry script, the stylesheet and the import-free locale chunks. Lazy chunks that import other chunks (the workspace windows, the Indicators and Why panels, the versions module) cannot load from a `file://` page and the full set does not fit the ceiling. Each of them sits behind an error boundary (`views/LazyBoundary.jsx`, `workspace/LazyWindow.jsx`) and shows a "could not load" notice instead of a blank page. Anything that must work offline belongs in the entry chunk. The web build loads them all.
 
 Lazy chunks do not help this number. In the web build, splitting the analysis suite into lazy chunks would cut the first download, but the single file must carry every chunk anyway, so its size would not change. Compression is what reduces it. If the size grows past the budget:
 

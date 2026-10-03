@@ -1,0 +1,311 @@
+// F72 Time-location chart (line of balance) and 2D zones. Segments from (X start, activity start) to (X finish, activity finish) against a location axis,
+// series by field value with a colour and a line form, team clashes where two series cross, a scrub date shared with the Gantt playback, axis setup, and 2D
+// zones coloured by status at the scrub date. The maths is in workspace/logic/lob.js; the setup and the zones are saved on the project (ext.F72).
+import React from 'react';
+import { fieldCatalog, setupOf, lobModel, lobScene, lobSvg, zoneStatus, zonesFromPoints, autoPlaceByZone, LINE_FORMS, STATUS_COLORS } from '../logic/lob.js';
+import { download } from '../../analysis/quality/xlsx.js';
+import { Seg, Field, NumInput, Badge, Section, WinFrame, inputStyle, C, mono, useAppRev, useViewer, thStyle, tdStyle } from './c03ui.jsx';
+
+const fmtN = (v) => String(Math.round(v * 100) / 100).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const DAY = 86400000;
+const STATUSES = ['notstarted', 'inprogress', 'complete', 'delayed'];
+
+export default function F72Window({ api, props }) {
+  const t = api.t, app = api.app;
+  const [project] = useAppRev(api);
+  const viewer = useViewer(api);
+  const [tab, setTab] = React.useState((props && props.tab) || 'chart');
+  const [hover, setHover] = React.useState(null);
+  const [selZone, setSelZone] = React.useState(null);
+  const [draw, setDraw] = React.useState(false);
+  const [rub, setRub] = React.useState(null);
+  const [layoutName, setLayoutName] = React.useState('');
+  const ext = (project && project.ext) || {};
+  const f72 = ext.F72 || {};
+  const setup = setupOf(ext);
+  const w = app.whyPlan();
+  const plan = w ? w.plan : null;
+  const critical = project && plan ? app.critSet({ kind: 'cpm' }) : new Set();
+  const fmt = (d) => app.fmtDate(d);
+  const tc = (app.state.an && app.state.an.timecost) || {};
+  const t1 = plan ? Math.max(...Object.values(plan.F || {}), 1) : 1, t0 = project ? project.dataDate | 0 : 0;
+  const scrub = tc.playT == null ? null : Math.max(0, Math.min(t1, tc.playT));
+  const day = scrub != null ? scrub : t0;
+  const cat = project ? fieldCatalog(project, ext) : { numeric: [], text: [] };
+  const model = React.useMemo(() => (project && plan ? lobModel(project, plan, setup, ext, { fmt, critical, day: scrub }) : null), [project, plan, f72, scrub]); // eslint-disable-line react-hooks/exhaustive-deps
+  const scene = model ? lobScene(model, { width: 900, height: 560, scrub, title: (project.name || '') + ' · ' + t('ws.f72.title') }) : null;
+
+  // handlers read the latest saved record, not the one of the last render, so two quick edits never overwrite each other
+  const latest = () => api.ext('F72') || {};
+  const save = (patch, label) => { if (!viewer) api.setExt('F72', { ...latest(), ...patch }, label || t('ws.f72.title')); };
+  const dayOfIso = (iso) => Math.round((Date.parse(iso + 'T00:00:00Z') - app.startUTC()) / DAY);
+  const isoOfDay = (d) => new Date(app.startUTC() + Math.max(0, d) * DAY).toISOString().slice(0, 10);
+  const put = (patch) => app.setState(s => ({ an: { ...s.an, timecost: { ...(s.an.timecost || {}), playDay0: s.startDate, playEnd: t1, playMs: 1000, ...patch } } }));
+  const play = () => put(tc.playing ? { playing: false, playT: scrub == null ? t0 : scrub } : { playing: true, playT: scrub == null || scrub >= t1 ? 0 : scrub, playStep: tc.playStep || 7 });
+  const step = tc.playStep || 7;
+
+  const setStyle = (v, patch) => { if (patch.color) patch = { ...patch, color: patch.color.toUpperCase() }; const ss = latest().seriesStyle || {}; save({ seriesStyle: { ...ss, [v]: { ...(ss[v] || {}), ...patch } } }, t('ws.f72.series')); };
+  const setPoint = (i, patch) => save({ points: setupOf({ F72: latest() }).points.map((p, k) => (k === i ? { ...p, ...patch } : p)) }, t('ws.f72.points'));
+  const setDelivery = (i, patch) => save({ deliveries: setupOf({ F72: latest() }).deliveries.map((p, k) => (k === i ? { ...p, ...patch } : p)) }, t('ws.f72.deliveries'));
+  const exportSvg = () => { if (scene) download(String(project.name || 'project').replace(/[^A-Za-z0-9._-]+/g, '_') + '-time-location.svg', lobSvg(scene), 'image/svg+xml'); };
+
+  // the data grid: F72 fields kept on the project
+  const fields = f72.fields || {};
+  const setFieldVal = (key, id, val, meta) => {
+    const fl = latest().fields || {}, cur = fl[key] || { name: meta.name, ...(meta.text ? { text: true } : {}), values: {} };
+    const values = { ...cur.values }; if (val === '' || val == null) delete values[id]; else values[id] = val;
+    save({ fields: { ...fl, [key]: { ...cur, values } } }, t('ws.f72.tab_data'));
+  };
+  const fillZones = () => {
+    const ap = autoPlaceByZone(project);
+    save({ fields: { ...fields, xs: { name: (fields.xs && fields.xs.name) || t('ws.f72.x_start'), values: { ...((fields.xs && fields.xs.values) || {}), ...ap.xs } }, xf: { name: (fields.xf && fields.xf.name) || t('ws.f72.x_finish'), values: { ...((fields.xf && fields.xf.values) || {}), ...ap.xf } } }, xStart: 'xs', xFinish: 'xf', xMin: 0, xMax: 300, series: setup.series === 'wbs' || setup.series === 'res' ? setup.series : 'wbs', points: setup.points.length ? setup.points : [{ x: 150, caption: t('ws.f72.zone_b') }] }, t('ws.f72.fill_zones'));
+  };
+  const canFill = project ? Object.keys(autoPlaceByZone(project).xs).length > 0 : false;
+
+  // 2D zones
+  const zones = setup.zones;
+  const saveZones = (z, label) => save({ zones: z }, label || t('ws.f72.tab_2d'));
+  const zoneRows = zones.map(z => ({ z, st: plan ? zoneStatus(z, project, plan, day) : { status: 'notstarted', pct: 0, planned: 0, actual: null } }));
+  const svgPt = (e, el) => { const r = el.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 60 }; };
+  const onPlanDown = (e) => {
+    if (!draw || viewer) return;
+    const el = e.currentTarget, p0 = svgPt(e, el); setRub({ x: p0.x, y: p0.y, w: 0, h: 0 });
+    const move = (ev) => { const p = svgPt(ev, el); setRub({ x: Math.min(p0.x, p.x), y: Math.min(p0.y, p.y), w: Math.abs(p.x - p0.x), h: Math.abs(p.y - p0.y) }); };
+    const up = (ev) => {
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
+      const p = svgPt(ev, el), r = { x: Math.min(p0.x, p.x), y: Math.min(p0.y, p.y), w: Math.abs(p.x - p0.x), h: Math.abs(p.y - p0.y) };
+      setRub(null);
+      if (r.w < 3 || r.h < 3) return;
+      let n = 1; while (zones.some(z => z.id === 'z' + n)) n++;
+      const nz = { id: 'z' + n, name: t('ws.f72.zone') + ' ' + n, source: 'drawn', rect: { x: Math.round(r.x * 10) / 10, y: Math.round(r.y * 10) / 10 * (100 / 60), w: Math.round(r.w * 10) / 10, h: Math.round(r.h * (100 / 60) * 10) / 10 }, acts: [] };
+      saveZones([...zones, nz], t('ws.f72.draw_zone')); setSelZone(nz.id); setDraw(false);
+    };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+  };
+  const zonesNow = () => setupOf({ F72: latest() }).zones;
+  const patchZone = (id, patch) => saveZones(zonesNow().map(z => (z.id === id ? { ...z, ...patch } : z)));
+  const toggleAct = (zid, aid) => { const z = zonesNow().find(q => q.id === zid); if (z) patchZone(zid, { acts: z.acts.includes(aid) ? z.acts.filter(x => x !== aid) : [...z.acts, aid] }); };
+  const importZones = (file) => {
+    const rd = new FileReader();
+    rd.onload = () => {
+      try {
+        const arr = JSON.parse(String(rd.result)), list = Array.isArray(arr) ? arr : arr.zones;
+        const norm = setupOf({ F72: { zones: (list || []).map((q, i) => ({ id: q.id ? String(q.id) : 'i' + (i + 1), name: q.name, source: 'imported', rect: q.rect || { x: q.x, y: q.y, w: q.w, h: q.h }, acts: q.acts })) } }).zones;
+        if (!norm.length) { api.toast(t('ws.f72.import_none')); return; }
+        const keep = zones.filter(z => !norm.some(n => n.id === z.id));
+        saveZones([...keep, ...norm], t('ws.f72.import_zones'));
+      } catch { api.toast(t('ws.f72.import_bad')); }
+    };
+    rd.readAsText(file);
+  };
+  const sz = zones.find(z => z.id === selZone) || null;
+  const th = { ...thStyle, textAlign: 'left' }, td = { ...tdStyle, textAlign: 'left', fontFamily: 'inherit', fontSize: 12 };
+  const ncol = (k) => cat.numeric.find(f => f.key === k);
+
+  // the tooltip of a segment
+  const segTip = (id) => {
+    const s = model && model.segments.find(x => x.id === id); if (!s) return '';
+    return s.name + ' · ' + s.series + ' · X ' + fmtN(s.x1) + ' → ' + fmtN(s.x2) + ' · ' + fmt(s.t1) + ' → ' + fmt(Math.max(s.t1, s.t2 - 1)) + ' · ' + t('ws.f72.slope', { v: fmtN(Math.abs(s.rate)), d: s.dur });
+  };
+
+  return (
+    <WinFrame testid="f72-window">
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 14px', background: C.card, borderBottom: '1px solid ' + C.line, flexWrap: 'wrap' }}>
+        <Seg testid="f72-tab" value={tab} onChange={setTab} options={[{ value: 'chart', label: t('ws.f72.tab_chart') }, { value: 'data', label: t('ws.f72.tab_data') }, { value: '2d', label: t('ws.f72.tab_2d') }]} />
+        <span style={{ flex: 1 }} />
+        {viewer ? <Badge tone="warn" testid="f72-viewer">{t('ws.f72.viewer')}</Badge> : null}
+        {tab === 'chart' ? <button type="button" className="btn ink" data-testid="f72-export" onClick={exportSvg} disabled={!scene}>↓ SVG</button> : null}
+      </div>
+
+      {tab === 'chart' ? (
+        <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 340px', overflow: 'hidden' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', minHeight: 0, minWidth: 0 }}>
+            <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 6 }} data-testid="f72-canvas">
+              {scene && model.segments.length ? (
+                <svg data-testid="lob-svg" width={scene.width} height={scene.height} viewBox={'0 0 ' + scene.width + ' ' + scene.height} style={{ display: 'block', background: '#FBF7EE' }} role="img" aria-label={t('ws.f72.title')}>
+                  {scene.lines.map(l => (
+                    <line key={l.id} data-testid={l.kind === 'seg' ? 'lob-seg-' + l.id.slice(4) : 'lob-' + l.kind + '-' + l.id} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} stroke={l.stroke} strokeWidth={l.w} strokeDasharray={l.dash || undefined} strokeLinecap={l.kind === 'seg' ? 'round' : undefined}
+                      style={l.kind === 'seg' ? { cursor: 'pointer' } : undefined} onMouseEnter={l.kind === 'seg' ? () => setHover(l.id.slice(4)) : undefined} onMouseLeave={l.kind === 'seg' ? () => setHover(null) : undefined} onClick={l.kind === 'seg' ? () => api.select([l.id.slice(4)]) : undefined}>
+                      {l.kind === 'seg' ? <title>{segTip(l.id.slice(4))}</title> : null}
+                    </line>))}
+                  {scene.lines.filter(l => l.kind === 'seg').map(l => <line key={'hit' + l.id} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} stroke="transparent" strokeWidth={10} style={{ cursor: 'pointer' }} onMouseEnter={() => setHover(l.id.slice(4))} onMouseLeave={() => setHover(null)} onClick={() => api.select([l.id.slice(4)])} />)}
+                  {scene.texts.map((x, i) => <text key={i} x={x.x} y={x.y} fontSize={x.size} fill={x.color} textAnchor={x.anchor} fontWeight={x.bold ? 700 : undefined}>{x.s}</text>)}
+                  {scene.marks.map(k => k.kind === 'clash'
+                    ? <path key={k.id} data-testid={'lob-' + k.id} d={'M' + k.x + ',' + (k.y - 7) + ' L' + (k.x + 6) + ',' + (k.y + 5) + ' L' + (k.x - 6) + ',' + (k.y + 5) + ' z'} fill="#D9482B" style={{ cursor: 'pointer' }}><title>{k.title}</title></path>
+                    : <circle key={k.id} data-testid={'lob-' + k.id} cx={k.x} cy={k.y} r="4.5" fill={k.color} stroke="#FBF7EE" strokeWidth="1.5"><title>{k.title}</title></circle>)}
+                  {scene.legend.map((g, i) => <g key={i}><line x1={g.x} y1={g.y} x2={g.x + 22} y2={g.y} stroke={g.color} strokeWidth="2.4" strokeDasharray={g.dash || undefined} /><text x={g.x + 28} y={g.y + 3} fontSize="10" fill="#3E4B41">{g.label}</text></g>)}
+                </svg>
+              ) : <div style={{ padding: 20, color: C.muted }} data-testid="lob-empty">{t('ws.f72.empty')}<div style={{ marginTop: 8 }}><button type="button" className="btn" data-testid="f72-goto-data" onClick={() => setTab('data')}>{t('ws.f72.goto_data')}</button>{canFill ? <button type="button" className="btn ink" style={{ marginLeft: 8 }} data-testid="f72-fill-empty" onClick={fillZones} disabled={viewer}>{t('ws.f72.fill_zones')}</button> : null}</div></div>}
+            </div>
+            <div data-testid="lob-tip" style={{ padding: '4px 14px', fontSize: 11.5, color: C.soft, minHeight: 20, borderTop: '1px solid ' + C.line, background: C.card }}>{hover ? segTip(hover) : (model ? t('ws.f72.status', { n: model.segments.length, total: model.total, c: model.clashes.length, u: model.unplaced.length }) : '')}</div>
+            <div data-testid="f72-play" style={{ padding: '8px 14px', borderTop: '1px solid ' + C.line, background: '#FFFDF7', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <span style={{ fontFamily: mono, fontSize: 9.5, letterSpacing: '.12em', color: C.muted }}>{t('ws.f72.playback')}</span>
+              <button type="button" className="btn ink" data-testid="f72-play-btn" onClick={play}>{tc.playing ? t('ws.f72.pause') : t('ws.f72.play')}</button>
+              <button type="button" className="btn" data-testid="f72-reset" onClick={() => app.setState(s => ({ an: { ...s.an, timecost: { ...(s.an.timecost || {}), playing: false, playT: null } } }))}>{t('ws.f72.reset')}</button>
+              <label style={{ fontSize: 11.5, display: 'flex', alignItems: 'center', gap: 6 }}>{t('ws.f72.per_second')}
+                <select data-testid="f72-rate" style={inputStyle} value={step} onChange={e => put({ playStep: +e.target.value })}>{[[1, t('ws.f72.r_day')], [7, t('ws.f72.r_week')], [14, t('ws.f72.r_2weeks')], [30, t('ws.f72.r_month')]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+              </label>
+              <input type="range" data-testid="f72-scrub" min={0} max={t1} step={1} value={scrub == null ? t0 : scrub} onChange={e => put({ playing: false, playT: +e.target.value })} style={{ flex: 1, minWidth: 140 }} aria-label={t('ws.f72.scrub')} />
+              <span data-testid="f72-date" style={{ fontFamily: mono, fontSize: 11.5, minWidth: 82 }}>{scrub == null ? '—' : fmt(scrub)}</span>
+              <span style={{ fontSize: 11, color: C.muted }}>{t('ws.f72.shared')}</span>
+            </div>
+          </div>
+
+          <div style={{ borderLeft: '1px solid ' + C.line, overflow: 'auto', padding: '10px 14px' }} data-testid="f72-side">
+            <Section title={t('ws.f72.axis')} hint={t('ws.f72.axis_hint')}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                <Field label={t('ws.f72.x_start_field')}><select data-testid="f72-xstart" style={inputStyle} value={setup.xStart} disabled={viewer} onChange={e => save({ xStart: e.target.value }, t('ws.f72.axis'))}>{cat.numeric.map(f => <option key={f.key} value={f.key}>{f.label}</option>)}{ncol(setup.xStart) ? null : <option value={setup.xStart}>{setup.xStart}</option>}</select></Field>
+                <Field label={t('ws.f72.x_finish_field')}><select data-testid="f72-xfinish" style={inputStyle} value={setup.xFinish} disabled={viewer} onChange={e => save({ xFinish: e.target.value }, t('ws.f72.axis'))}>{cat.numeric.map(f => <option key={f.key} value={f.key}>{f.label}</option>)}{ncol(setup.xFinish) ? null : <option value={setup.xFinish}>{setup.xFinish}</option>}</select></Field>
+                <Field label={t('ws.f72.x_min')}><NumInput testid="f72-xmin" value={setup.xMin == null ? 0 : setup.xMin} width={90} onCommit={v => save({ xMin: v }, t('ws.f72.axis'))} /></Field>
+                <Field label={t('ws.f72.x_max')}><NumInput testid="f72-xmax" value={setup.xMax == null ? (model ? model.axis.xmax : 0) : setup.xMax} width={90} onCommit={v => save({ xMax: v }, t('ws.f72.axis'))} /></Field>
+              </div>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 8, flexWrap: 'wrap' }}>
+                <span style={{ fontSize: 11.5 }}>{t('ws.f72.y_range')}</span>
+                <Seg testid="f72-yrange" value={setup.y.mode} onChange={(v) => save({ y: v === 'whole' ? { mode: 'whole' } : { mode: 'range', from: Math.max(0, t0), to: t1 } }, t('ws.f72.axis'))} options={[{ value: 'whole', label: t('ws.f72.y_whole') }, { value: 'range', label: t('ws.f72.y_custom') }]} />
+              </div>
+              {setup.y.mode === 'range' ? (
+                <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
+                  <input type="date" data-testid="f72-yfrom" style={inputStyle} value={isoOfDay(setup.y.from)} disabled={viewer} onChange={e => { const d = dayOfIso(e.target.value); if (d < setup.y.to) save({ y: { mode: 'range', from: d, to: setup.y.to } }, t('ws.f72.axis')); }} />
+                  <input type="date" data-testid="f72-yto" style={inputStyle} value={isoOfDay(setup.y.to)} disabled={viewer} onChange={e => { const d = dayOfIso(e.target.value); if (d > setup.y.from) save({ y: { mode: 'range', from: setup.y.from, to: d } }, t('ws.f72.axis')); }} />
+                </div>) : null}
+            </Section>
+
+            <Section title={t('ws.f72.points')} hint={t('ws.f72.points_hint')} right={<button type="button" className="btn" data-testid="f72-point-add" disabled={viewer} onClick={() => save({ points: [...setup.points, { x: model ? Math.round((model.axis.xmin + model.axis.xmax) / 2) : 0, caption: '' }] }, t('ws.f72.points'))}>+ {t('ws.f72.add')}</button>}>
+              {setup.points.map((p, i) => (
+                <div key={i} data-testid={'f72-point-' + i} style={{ display: 'flex', gap: 6, marginBottom: 4 }}>
+                  <NumInput testid={'f72-point-x-' + i} value={p.x} width={74} onCommit={v => setPoint(i, { x: v })} />
+                  <input style={{ ...inputStyle, flex: 1, minWidth: 0 }} data-testid={'f72-point-cap-' + i} defaultValue={p.caption} key={i + p.caption} placeholder={t('ws.f72.caption')} disabled={viewer} onBlur={e => { if (e.target.value !== p.caption) setPoint(i, { caption: e.target.value }); }} />
+                  <button type="button" className="btn ghost" data-testid={'f72-point-del-' + i} disabled={viewer} onClick={() => save({ points: setup.points.filter((_, k) => k !== i) }, t('ws.f72.points'))}>×</button>
+                </div>))}
+            </Section>
+
+            <Section title={t('ws.f72.series')} hint={t('ws.f72.series_hint')}>
+              <Field label={t('ws.f72.series_by')}><select data-testid="f72-series" style={inputStyle} value={setup.series} disabled={viewer} onChange={e => save({ series: e.target.value }, t('ws.f72.series'))}>{cat.text.map(f => <option key={f.key} value={f.key}>{f.label}</option>)}</select></Field>
+              <table style={{ borderCollapse: 'collapse', width: '100%', marginTop: 6 }}>
+                <thead><tr><th style={th}>{t('ws.f72.colour')}</th><th style={th}>{t('ws.f72.value')}</th><th style={th}>{t('ws.f72.acts')}</th><th style={th}>{t('ws.f72.line')}</th></tr></thead>
+                <tbody>{model ? model.series.map(s => (
+                  <tr key={s.value} data-testid={'f72-series-' + s.value}>
+                    <td style={td}><input type="color" data-testid={'f72-scolor-' + s.value} value={s.color.toLowerCase()} disabled={viewer} onChange={e => setStyle(s.value, { color: e.target.value })} style={{ width: 28, height: 20, padding: 0, border: '1px solid ' + C.line2, borderRadius: 4 }} /></td>
+                    <td style={td}>{s.value}</td><td style={td}>{s.count}</td>
+                    <td style={td}><select style={inputStyle} data-testid={'f72-sline-' + s.value} value={s.line} disabled={viewer} onChange={e => setStyle(s.value, { line: e.target.value })}>{LINE_FORMS.map(l => <option key={l} value={l}>{t('ws.f52.line_' + l)}</option>)}</select></td>
+                  </tr>)) : null}</tbody>
+              </table>
+              <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>{t('ws.f72.series_note')}</div>
+            </Section>
+
+            <Section title={t('ws.f72.clashes')} hint={model ? t('ws.f72.clashes_n', { n: model.clashes.length }) : ''}>
+              <div data-testid="f72-clashes">
+                {model && model.clashes.length ? model.clashes.map(c => (
+                  <button key={c.a + c.b} type="button" data-testid={'f72-clash-' + c.a + '-' + c.b} onClick={() => put({ playing: false, playT: Math.round(c.day) })} style={{ display: 'flex', width: '100%', gap: 8, alignItems: 'center', textAlign: 'left', padding: '3px 4px', border: 'none', background: 'transparent', cursor: 'pointer', font: 'inherit', fontSize: 11.5 }}>
+                    <span style={{ color: '#D9482B' }}>▲</span><span style={{ flex: 1 }}>{c.a} × {c.b}</span><span style={{ fontFamily: mono }}>{fmtN(c.x)}</span><span style={{ fontFamily: mono, color: C.muted }}>{fmt(Math.round(c.day))}</span>
+                  </button>)) : <div style={{ fontSize: 11.5, color: C.muted }}>{t('ws.f72.no_clash')}</div>}
+              </div>
+              <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>{t('ws.f72.clash_note')}</div>
+            </Section>
+
+            <Section title={t('ws.f72.deliveries')} hint={t('ws.f72.deliveries_hint')} right={<button type="button" className="btn" data-testid="f72-del-add" disabled={viewer} onClick={() => save({ deliveries: [...setup.deliveries, { value: 0, unit: '', caption: '' }] }, t('ws.f72.deliveries'))}>+ {t('ws.f72.add')}</button>}>
+              {setup.deliveries.map((d, i) => (
+                <div key={i} data-testid={'f72-del-' + i} style={{ display: 'flex', gap: 6, marginBottom: 4 }}>
+                  <NumInput testid={'f72-del-v-' + i} value={d.value} width={74} onCommit={v => setDelivery(i, { value: v })} />
+                  <input style={{ ...inputStyle, width: 52 }} data-testid={'f72-del-u-' + i} defaultValue={d.unit} key={'u' + i + d.unit} placeholder="m2" disabled={viewer} onBlur={e => { if (e.target.value !== d.unit) setDelivery(i, { unit: e.target.value }); }} />
+                  <input style={{ ...inputStyle, flex: 1, minWidth: 0 }} data-testid={'f72-del-c-' + i} defaultValue={d.caption} key={'c' + i + d.caption} placeholder={t('ws.f72.caption')} disabled={viewer} onBlur={e => { if (e.target.value !== d.caption) setDelivery(i, { caption: e.target.value }); }} />
+                  <button type="button" className="btn ghost" data-testid={'f72-del-del-' + i} disabled={viewer} onClick={() => save({ deliveries: setup.deliveries.filter((_, k) => k !== i) }, t('ws.f72.deliveries'))}>×</button>
+                </div>))}
+            </Section>
+
+            <Section title={t('ws.f72.layouts')} hint={t('ws.f72.layouts_hint')}>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <input style={{ ...inputStyle, flex: 1, minWidth: 0 }} data-testid="f72-layout-name" value={layoutName} placeholder={t('ws.f72.layout_name')} disabled={viewer} onChange={e => setLayoutName(e.target.value)} />
+                <button type="button" className="btn" data-testid="f72-layout-save" disabled={viewer || !layoutName.trim()} onClick={() => { const { zones: _z, ...rest } = setup; save({ layouts: [...(f72.layouts || []).filter(l => l.name !== layoutName.trim()), { name: layoutName.trim(), setup: rest }] }, t('ws.f72.layouts')); setLayoutName(''); }}>{t('ws.f72.layout_save')}</button>
+              </div>
+              {(f72.layouts || []).map(l => (
+                <div key={l.name} data-testid={'f72-layout-' + l.name} style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 4, fontSize: 12 }}>
+                  <span style={{ flex: 1 }}>{l.name}</span>
+                  <button type="button" className="btn ghost" data-testid={'f72-layout-apply-' + l.name} disabled={viewer} onClick={() => save({ ...l.setup }, t('ws.f72.layouts'))}>{t('ws.f72.layout_apply')}</button>
+                  <button type="button" className="btn ghost" data-testid={'f72-layout-del-' + l.name} disabled={viewer} onClick={() => save({ layouts: f72.layouts.filter(x => x.name !== l.name) }, t('ws.f72.layouts'))}>×</button>
+                </div>))}
+            </Section>
+          </div>
+        </div>
+      ) : null}
+
+      {tab === 'data' ? (
+        <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: '12px 16px' }} data-testid="f72-data">
+          <Section title={t('ws.f72.data_title')} hint={t('ws.f72.data_hint')} right={canFill ? <button type="button" className="btn" data-testid="f72-fill-zones" disabled={viewer} onClick={fillZones}>{t('ws.f72.fill_zones')}</button> : null}>
+            <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+              <thead><tr><th style={th}>{t('ws.f72.col_id')}</th><th style={th}>{t('ws.f72.col_name')}</th><th style={th}>{(fields.xs && fields.xs.name) || t('ws.f72.x_start')}</th><th style={th}>{(fields.xf && fields.xf.name) || t('ws.f72.x_finish')}</th><th style={th}>{(fields.team && fields.team.name) || t('ws.f72.team')}</th></tr></thead>
+              <tbody>{(project ? project.activities : []).filter(a => a.dur > 0).map(a => {
+                const v = (k) => (fields[k] && fields[k].values && fields[k].values[a.id] != null ? fields[k].values[a.id] : '');
+                return (
+                  <tr key={a.id} data-testid={'f72-row-' + a.id}>
+                    <td style={{ ...td, fontFamily: mono, fontWeight: 600 }}>{a.id}</td><td style={td}>{a.name}</td>
+                    {['xs', 'xf'].map(k => <td key={k} style={td}><input type="number" style={{ ...inputStyle, width: 90 }} data-testid={'f72-' + k + '-' + a.id} defaultValue={v(k)} key={k + a.id + v(k)} disabled={viewer} onBlur={e => { const n = e.target.value === '' ? '' : +e.target.value; if (String(n) !== String(v(k))) setFieldVal(k, a.id, n, { name: k === 'xs' ? t('ws.f72.x_start') : t('ws.f72.x_finish') }); }} /></td>)}
+                    <td style={td}><input style={{ ...inputStyle, width: 120 }} data-testid={'f72-team-' + a.id} defaultValue={v('team')} key={'t' + a.id + v('team')} disabled={viewer} onBlur={e => { if (e.target.value !== String(v('team'))) setFieldVal('team', a.id, e.target.value, { name: t('ws.f72.team'), text: true }); }} /></td>
+                  </tr>);
+              })}</tbody>
+            </table>
+            <div style={{ fontSize: 11.5, color: C.muted, marginTop: 8 }}>{t('ws.f72.data_note')}</div>
+          </Section>
+        </div>
+      ) : null}
+
+      {tab === '2d' ? (
+        <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: '12px 16px', display: 'grid', gridTemplateColumns: 'minmax(320px, 1fr) minmax(360px, 1fr)', gap: 18, alignContent: 'start' }} data-testid="f72-2d">
+          <div>
+            <Section title={t('ws.f72.zones')} hint={t('ws.f72.zones_hint')} right={<span style={{ display: 'flex', gap: 6 }}>
+              <button type="button" className={'pill' + (draw ? ' on' : '')} aria-pressed={draw} data-testid="f72-draw" disabled={viewer} onClick={() => setDraw(d => !d)}>{t('ws.f72.draw_zone')}</button>
+              <button type="button" className="btn" data-testid="f72-zones-axis" disabled={viewer || !setup.points.length} title={t('ws.f72.zones_axis_title')} onClick={() => saveZones([...zones.filter(z => z.source !== 'axis'), ...zonesFromPoints(project, setup, ext)], t('ws.f72.zones_axis'))}>{t('ws.f72.zones_axis')}</button>
+              <label className="btn" style={{ cursor: viewer ? 'default' : 'pointer' }}>{t('ws.f72.import_zones')}<input type="file" accept=".json,application/json" data-testid="f72-import" disabled={viewer} style={{ display: 'none' }} onChange={e => { const f = e.target.files && e.target.files[0]; if (f) importZones(f); e.target.value = ''; }} /></label>
+            </span>}>
+              <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+                <thead><tr><th style={th}>{t('ws.f72.zone')}</th><th style={th}>{t('ws.f72.source')}</th><th style={th}>{t('ws.f72.mapped')}</th><th style={th}>{t('ws.f72.at_scrub')}</th><th style={{ ...th, textAlign: 'right' }}>%</th></tr></thead>
+                <tbody>{zoneRows.map(({ z, st }) => (
+                  <tr key={z.id} data-testid={'f72-zone-' + z.id} data-status={st.status} onClick={() => setSelZone(z.id)} style={{ cursor: 'pointer', background: z.id === selZone ? '#F6F0E2' : 'transparent' }}>
+                    <td style={{ ...td, fontWeight: 600 }}>{z.name}</td><td style={{ ...td, color: C.muted }}>{t('ws.f72.src_' + z.source)}</td>
+                    <td style={td}>{z.acts.slice(0, 4).join(', ')}{z.acts.length > 4 ? ' +' + (z.acts.length - 4) : ''}</td>
+                    <td style={td}><span style={{ display: 'inline-block', width: 9, height: 9, borderRadius: 2, background: STATUS_COLORS[st.status], marginRight: 6 }} />{t('ws.f72.st_' + st.status)}</td>
+                    <td style={{ ...td, textAlign: 'right', fontFamily: mono }} data-testid={'f72-zone-pct-' + z.id}>{st.pct} %{st.actual != null && st.status === 'delayed' ? ' ' + t('ws.f72.vs', { p: Math.round(st.planned * 100) }) : ''}</td>
+                  </tr>))}
+                </tbody>
+              </table>
+              {!zones.length ? <div style={{ fontSize: 12, color: C.muted, marginTop: 6 }} data-testid="f72-nozones">{t('ws.f72.no_zones')}</div> : null}
+              {sz ? (
+                <div data-testid="f72-zone-edit" style={{ marginTop: 10, padding: 10, border: '1px solid ' + C.line2, borderRadius: 8, background: '#FFFDF7' }}>
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                    <input style={{ ...inputStyle, flex: 1 }} data-testid="f72-zone-name" defaultValue={sz.name} key={sz.id + sz.name} disabled={viewer} onBlur={e => { if (e.target.value && e.target.value !== sz.name) patchZone(sz.id, { name: e.target.value }); }} />
+                    <button type="button" className="btn ghost" data-testid="f72-zone-del" disabled={viewer} onClick={() => { saveZones(zones.filter(z => z.id !== sz.id)); setSelZone(null); }}>{t('ws.f72.remove')}</button>
+                  </div>
+                  <div style={{ fontSize: 11, color: C.muted, margin: '6px 0 3px' }}>{t('ws.f72.map_acts')}</div>
+                  <div style={{ maxHeight: 150, overflow: 'auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(150px,1fr))', gap: 2 }}>
+                    {project.activities.filter(a => a.dur > 0).map(a => <label key={a.id} style={{ fontSize: 11.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}><input type="checkbox" data-testid={'f72-map-' + a.id} checked={sz.acts.includes(a.id)} disabled={viewer} onChange={() => toggleAct(sz.id, a.id)} /> <b style={{ fontFamily: mono }}>{a.id}</b> {a.name}</label>)}
+                  </div>
+                </div>) : null}
+            </Section>
+          </div>
+          <div>
+            <Section title={t('ws.f72.view2d')} hint={t('ws.f72.view2d_hint', { date: fmt(day) })}>
+              <svg data-testid="f72-plan" viewBox="0 0 100 60" style={{ width: '100%', background: '#14332C', borderRadius: 8, display: 'block', cursor: draw ? 'crosshair' : 'default', touchAction: 'none' }} onPointerDown={onPlanDown}>
+                {zoneRows.map(({ z, st }) => (
+                  <g key={z.id} data-testid={'f72-plan-zone-' + z.id} data-status={st.status} onClick={(e) => { if (!draw) { e.stopPropagation(); setSelZone(z.id); } }} style={{ cursor: draw ? 'crosshair' : 'pointer' }}>
+                    <rect x={z.rect.x} y={z.rect.y * 0.6} width={z.rect.w} height={z.rect.h * 0.6} fill={STATUS_COLORS[st.status]} fillOpacity=".78" stroke={z.id === selZone ? '#FBF7EE' : 'rgba(0,0,0,.35)'} strokeWidth={z.id === selZone ? 0.8 : 0.4} rx="0.8" />
+                    <text x={z.rect.x + z.rect.w / 2} y={z.rect.y * 0.6 + z.rect.h * 0.3} fontSize="3" fill="#FBF7EE" textAnchor="middle" fontWeight="700">{z.name}</text>
+                    <text x={z.rect.x + z.rect.w / 2} y={z.rect.y * 0.6 + z.rect.h * 0.3 + 3.4} fontSize="2.6" fill="#FBF7EE" textAnchor="middle">{st.pct} %</text>
+                  </g>))}
+                {rub ? <rect data-testid="f72-rubber" x={rub.x} y={rub.y} width={rub.w} height={rub.h} fill="rgba(251,247,238,.25)" stroke="#FBF7EE" strokeDasharray="1.4 1" strokeWidth="0.4" /> : null}
+              </svg>
+              <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginTop: 6, fontSize: 11.5 }} data-testid="f72-legend">
+                {STATUSES.map(s => <span key={s}><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: STATUS_COLORS[s], marginRight: 5 }} />{t('ws.f72.st_' + s)}</span>)}
+              </div>
+              <div style={{ fontSize: 11.5, color: C.muted, marginTop: 6 }}>{t('ws.f72.status_note')}</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8 }}>
+                <input type="range" data-testid="f72-scrub2" min={0} max={t1} step={1} value={scrub == null ? t0 : scrub} onChange={e => put({ playing: false, playT: +e.target.value })} style={{ flex: 1 }} aria-label={t('ws.f72.scrub')} />
+                <span style={{ fontFamily: mono, fontSize: 11.5 }} data-testid="f72-date2">{fmt(day)}</span>
+              </div>
+            </Section>
+          </div>
+        </div>
+      ) : null}
+    </WinFrame>
+  );
+}
+

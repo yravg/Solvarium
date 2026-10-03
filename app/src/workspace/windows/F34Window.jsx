@@ -1,0 +1,242 @@
+// F34 Performance Input: the period table with yellow input cells, the progress rules, Apply (next version at the new data date), the performance
+// archive with drill-down and the actual material costs. Rules and maths: workspace/logic/perfInput.js, Apply over the store: perfApply.js.
+import React from 'react';
+import * as P from '../logic/perfInput.js';
+import { applyPeriod } from '../logic/perfApply.js';
+import { fmtDate, nextPeriod } from '../../projects/store.js';
+import { useAppRev, useRun, Btn, Chip, Sec, Tabs, Check, Kpi, money } from './c08kit.jsx';
+
+// editable yellow cell: the value is held locally and written (one undo step) when the cell loses focus with a changed value
+function Cell({ value, onCommit, type = 'number', title, flag, testid, width }) {
+  const [v, setV] = React.useState(value == null ? '' : String(value));
+  React.useEffect(() => { setV(value == null ? '' : String(value)); }, [value]);
+  const done = () => { if (v !== (value == null ? '' : String(value))) onCommit(v); };
+  return (
+    <td className={'c8-edit' + (flag ? ' c8-flag' : '')} title={title}>
+      <input type={type === 'date' ? 'date' : 'text'} inputMode={type === 'number' ? 'decimal' : undefined} value={v} onChange={e => setV(e.target.value)} onBlur={done}
+        onKeyDown={e => { if (e.key === 'Enter') e.target.blur(); }} style={{ minWidth: width || 64, textAlign: type === 'date' ? 'left' : 'right' }} data-testid={testid} aria-label={testid} />
+    </td>
+  );
+}
+const f1 = (v) => (v == null ? '' : Math.round(v * 100) / 100);
+
+export default function F34Window({ api, props }) {
+  const t = api.t, app = api.app, E = app.E, store = app.projApi;
+  useAppRev(api);
+  const project = api.project(), rec = P.readRecord(project), active = app.projActive ? app.projActive() : null;
+  const startDate = app.state.startDate;
+  const [tabSel, setTab] = React.useState((props && props.tab) || 'input');
+  const [run, err, setErr] = useRun();
+  const [ok, setOk] = React.useState('');
+  const [onlyIn, setOnlyIn] = React.useState(true);
+  const [dlg, setDlg] = React.useState(false);
+  const [arch, setArch] = React.useState(null);
+  const [open, setOpen] = React.useState(() => new Set());
+  const tab = tabSel;
+  const startIso = active ? active.cutoff.cutoff_date : (P.isoOf(project.dataDate | 0, startDate) || startDate);
+  const endIso = rec.input.periodEnd || nextPeriod(startIso);
+  const per = P.periodOf({ startDate, startIso, endIso });
+  const cpm = React.useMemo(() => E.solveCPM(project), [project]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ids = P.includedIds(project, cpm, per, rec.input);
+  const shown = onlyIn ? ids : project.activities.filter(P.isWork).map(a => a.id);
+  const byId = new Map(project.activities.map(a => [a.id, a]));
+  const ctx = { project, plan: rec.plan, archive: rec.archive, mode: rec.input.volMode, ddFrom: per.ddFrom, ddTo: per.ddTo, startDate };
+  const spiderOn = !!(project.spiderSource && app.calcProfile && app.calcProfile() === 'spider');
+  // every write reads the CURRENT record, so two quick edits never overwrite each other
+  const mutate = (fn, label) => { const cur = P.readRecord(api.project()), next = fn(cur); api.setExt('F34', { plan: next.plan, input: next.input, archive: next.archive }, label); };
+  const setEntry = (id, field, value) => mutate(c => ({ ...c, input: { ...c.input, rows: { ...c.input.rows, [id]: { ...(c.input.rows[id] || {}), [field]: value } } } }), t('ws.perf.entry_label', { id }));
+  const setPlan = (id, patch) => mutate(c => ({ ...c, plan: { ...c.plan, [id]: { ...(c.plan[id] || {}), ...patch } } }), t('ws.perf.plan_label', { id }));
+  const setInput = (patch, label) => mutate(c => ({ ...c, input: { ...c.input, ...patch } }), label || t('ws.perf.period_label'));
+  const addIds = (list) => mutate(c => ({ ...c, input: { ...c.input, ids: [...new Set([...(c.input.ids || []), ...list])] } }), t('ws.perf.add_label'));
+  const sel = api.selection();
+
+  // ---- the Apply preview: results of every row, the ignored inputs, the finish before and after
+  const preview = React.useMemo(() => {
+    const out = P.applyInput(project, rec, { startDate, startIso, endIso, ids, fromVer: active ? active.cutoff.ver : null, toVer: active ? active.cutoff.ver + 1 : null });
+    const after = out.errors.length ? null : E.solveCPM(out.project);
+    const wd = project.defaultCal === 'wd5', span = (r) => (wd ? r.makespanWd : r.makespan);
+    return { out, finishBefore: cpm.ok ? span(cpm) : null, finishAfter: after && after.ok ? span(after) : null, wd };
+  }, [project, endIso, startIso, startDate]); // eslint-disable-line react-hooks/exhaustive-deps
+  const resOf = new Map(preview.out.results.map(r => [r.id, r]));
+  const errOf = (id, f) => preview.out.errors.find(e => e.id === id && e.field === f);
+  const flagOf = (id, f) => preview.out.flags.find(x => x.id === id && x.field === f);
+
+  const doApply = () => run(async () => {
+    if (preview.out.errors.length) throw new Error(preview.out.errors.map(e => (e.id ? e.id + ': ' : '') + e.text).join('; '));
+    if (active) {
+      const res = await applyPeriod(store, E, { cid: active.cutoff.id, project, startDate, endIso, ids });
+      app.pushUpdate('version', 'Saved ' + res.row.code + ' · ' + res.cutoff.label, 'performance input · data date ' + res.cutoff.cutoff_date);
+      await app.projLoad();
+      await app.projOpen((await store.projects()).find(p => p.id === res.row.id), res.cutoff.id);
+      setDlg(false); setOk(t('ws.perf.applied', { file: res.file, date: fmtDate(res.cutoff.cutoff_date) }));
+    } else {
+      const r = api.commit(preview.out.project, t('ws.perf.apply_label'));
+      if (!r.ok) throw new Error(r.error);
+      setDlg(false); setOk(t('ws.perf.applied_open', { date: fmtDate(endIso) }));
+    }
+  });
+
+  // ---- hierarchy: WBS header rows above their activities
+  const tree = [];
+  let seen = [];
+  for (const id of shown) {
+    const a = byId.get(id), path = String(a.wbs || '').split(' / ').filter(Boolean);
+    path.forEach((seg, lev) => { if (seen[lev] !== seg || seen.slice(0, lev).join('/') !== path.slice(0, lev).join('/')) { tree.push({ head: true, lev: lev + 1, name: seg, key: path.slice(0, lev + 1).join('/') }); } });
+    seen = path;
+    tree.push({ a, lev: path.length + 1 });
+  }
+  const cols = 25;
+  const kindName = (k) => t('ws.perf.k_' + k);
+  const notIn = project.activities.filter(a => P.isWork(a) && a.status !== 'Complete' && !ids.includes(a.id));
+  const cost = (v) => money(project.currency, v);
+  const archTotals = P.archiveTotals(rec.archive);
+
+  return (
+    <div className="c4" data-testid="f34">
+      <div className="c4-head">
+        <span className="c4-title">{t('ws.perf.title')}</span>
+        <span className="c4-sub" data-testid="f34-period">{fmtDate(startIso)} - {fmtDate(endIso)} · {active ? active.project.code + ' ' + active.cutoff.label : project.name}</span>
+        <span className="c4-grow" />
+        <label className="c4-sub" htmlFor="f34-end">{t('ws.perf.period_end')}</label>
+        <input id="f34-end" type="date" value={endIso} onChange={e => setInput({ periodEnd: e.target.value })} data-testid="f34-end" style={{ font: 'inherit', padding: '3px 6px', border: '1px solid #D8CDB8', borderRadius: 5 }} />
+        <Btn kind="primary" onClick={() => setDlg(true)} disabled={!per.ok} data-testid="f34-apply">{t('ws.perf.apply')}</Btn>
+      </div>
+      <Tabs value={tab} onChange={setTab} tabs={[{ v: 'input', label: t('ws.perf.tab_input') }, { v: 'archive', label: t('ws.perf.tab_archive') }, { v: 'mat', label: t('ws.perf.tab_mat') }]} />
+      <div className="c4-body">
+        {err ? <div className="c8-banner bad" role="alert" data-testid="f34-error"><span>{err}</span><span className="c4-grow" /><Btn onClick={() => setErr('')}>{t('ws.ver.dismiss')}</Btn></div> : null}
+        {ok ? <div className="c8-banner good" data-testid="f34-ok"><span>{ok}</span><span className="c4-grow" /><Btn onClick={() => setOk('')}>{t('ws.ver.dismiss')}</Btn></div> : null}
+        {spiderOn ? <div className="c8-banner" data-testid="f34-spider">{t('ws.perf.spider_note')}<span className="c4-grow" /><Btn onClick={() => app.setCalcProfile && app.setCalcProfile('day')}>{t('ws.perf.show_day')}</Btn></div> : null}
+        {!per.ok ? <div className="c8-banner bad">{t('ws.perf.bad_period')}</div> : null}
+
+        {dlg ? (
+          <Sec title={t('ws.perf.apply_title')} testid="f34-dialog" kind="warn">
+            <div className="c4-kpis">
+              <Kpi label={t('ws.perf.rows')} value={preview.out.results.length} testid="f34-rows" />
+              <Kpi label={t('ws.perf.data_date')} value={fmtDate(endIso)} />
+              <Kpi label={t('ws.perf.finish_before')} value={preview.finishBefore == null ? '—' : preview.finishBefore + (preview.wd ? ' wd' : ' d')} />
+              <Kpi label={t('ws.perf.finish_after')} value={preview.finishAfter == null ? '—' : preview.finishAfter + (preview.wd ? ' wd' : ' d')} testid="f34-finish-after" />
+              <Kpi label={t('ws.perf.result')} value={active ? active.project.code + '.' + String(active.cutoff.ver + 1).padStart(3, '0') : '—'} testid="f34-result" />
+            </div>
+            <div className="c4-note" style={{ margin: '6px 0' }}>{t(active ? 'ws.perf.apply_steps' : 'ws.perf.apply_steps_open')}</div>
+            <Check checked disabled off label={t('ws.perf.opt_resched')} sub={t('ws.perf.opt_always')} />
+            <Check checked disabled off label={t('ws.perf.opt_eva')} sub={t('ws.perf.opt_always')} />
+            {preview.out.flags.length ? <div className="c4-note" data-testid="f34-flags">{preview.out.flags.map(f => f.id + ': ' + f.text).join(' · ')}</div> : null}
+            {preview.out.errors.length ? <div className="c4-bad" role="alert">{preview.out.errors.map(e => (e.id ? e.id + ': ' : '') + e.text).join('; ')}</div> : null}
+            <div className="c8-bar" style={{ marginTop: 8 }}>
+              <Btn kind="primary" onClick={doApply} disabled={!preview.out.results.length || preview.out.errors.length > 0} data-testid="f34-do-apply">{t('ws.perf.apply')}</Btn>
+              <Btn onClick={() => setDlg(false)}>{t('ws.ver.cancel')}</Btn>
+            </div>
+          </Sec>
+        ) : null}
+
+        {tab === 'input' ? (
+          <>
+            <div className="c8-bar">
+              <Btn onClick={() => addIds(sel.filter(id => byId.has(id)))} disabled={!sel.length} data-testid="f34-add-sel">{t('ws.perf.add_sel')}</Btn>
+              <select value="" onChange={e => { if (e.target.value) addIds([e.target.value]); }} aria-label={t('ws.perf.add')} data-testid="f34-add-pick"><option value="">{t('ws.perf.add')}</option>{notIn.map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}</select>
+              <Check checked={onlyIn} onChange={setOnlyIn} label={t('ws.perf.only_in')} testid="f34-only" />
+              <span className="c4-grow" />
+              <label className="c4-sub" htmlFor="f34-mode">{t('ws.perf.field')}</label>
+              <select id="f34-mode" value={rec.input.volMode} onChange={e => setInput({ volMode: e.target.value }, t('ws.perf.mode_label'))} data-testid="f34-mode">
+                <option value="cum">{t('ws.perf.mode_cum')}</option><option value="period">{t('ws.perf.mode_period')}</option>
+              </select>
+            </div>
+            <div className="c8-scroll" style={{ flex: 1, minHeight: 160 }}>
+              <table className="c4-tbl c8-perf" data-testid="f34-table" style={{ minWidth: 1900 }}>
+                <thead>
+                  <tr>
+                    <th>{t('ws.perf.lev')}</th><th>{t('ws.perf.code')}</th><th>{t('ws.perf.name')}</th><th>{t('ws.perf.type')}</th><th>{t('ws.perf.status')}</th><th className="n">{t('ws.perf.remain_h')}</th><th>{t('ws.perf.flags')}</th><th>{t('ws.perf.p_start')}</th><th>{t('ws.perf.p_finish')}</th>
+                    <th className="n">{t('ws.perf.vol_plan')}</th><th className="n">{t('ws.perf.vol_before')}</th><th className="n">{t('ws.perf.vol_done')}</th><th className="n">{t('ws.perf.vol_rem')}</th><th className="n">{t('ws.perf.pct')}</th>
+                    <th className="n">{t('ws.perf.dur_before')}</th><th className="n">{t('ws.perf.dur_spent')}</th><th className="n">{t('ws.perf.dur_remain')}</th><th className="n">{t('ws.perf.qty')}</th><th className="n">{t('ws.perf.res_hours')}</th><th className="n">{t('ws.perf.workload')}</th>
+                    <th className="n">{t('ws.perf.mat_before')}</th><th className="n">{t('ws.perf.mat_cons')}</th><th className="n">{t('ws.perf.mat_fixed')}</th><th>{t('ws.perf.act_start')}</th><th>{t('ws.perf.act_finish')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {tree.map((row, i) => {
+                    if (row.head) return <tr key={"h" + row.key + i} className="c8-head"><td className="c4-mono">{row.lev}</td><td /><td><b style={{ paddingLeft: (row.lev - 1) * 12 }}>{row.name}</b></td><td colSpan={cols - 3} /></tr>;
+                    const a = row.a, id = a.id, e = rec.input.rows[id] || {}, p = P.planOf(a, rec.plan), kind = P.kindOf(a, rec.plan), b = P.rowBefore(a, rec.plan, rec.archive), r = resOf.get(id);
+                    const dur = kind === 'duration', prod = kind === 'productivity';
+                    const hpd = P.hpdOf(project, a);
+                    const fl = (f) => flagOf(id, f), er = (f) => errOf(id, f);
+                    const txt = (f) => (fl(f) ? fl(f).text : er(f) ? er(f).text : undefined);
+                    const bad = (f) => !!fl(f) || !!er(f);
+                    return (
+                      <tr key={id} data-testid={'f34-row-' + id}>
+                        <td className="c4-mono">{row.lev}</td><td className="c4-mono">{id}</td><td style={{ paddingLeft: row.lev * 10, minWidth: 190 }}>{a.name}</td><td><Chip kind="na">{kindName(kind)}</Chip></td>
+                        <td data-testid={'f34-res-' + id} className="c8-nw">{r ? <><Chip kind={r.status === 'Complete' ? 'good' : r.status === 'Active' ? 'warn' : 'na'}>{r.status}</Chip> {f1(r.pct)}%</> : ''}</td>
+                        <td className="n c4-mono" data-testid={'f34-remain-' + id}>{r && r.remainH != null ? f1(r.remainH) : ''}{r && r.remain != null && hpd ? <span className="c4-muted"> ({r.remain} d)</span> : ''}</td>
+                        <td className="c4-note" data-testid={'f34-flag-' + id}>{[...preview.out.flags.filter(x => x.id === id), ...preview.out.errors.filter(x => x.id === id)].map(x => x.field).join(', ')}</td>
+                        <td className="c8-nw">{cpm.ok && cpm.S[id] != null ? fmtDate(P.isoOf(cpm.S[id], startDate)) : ''}</td><td className="c8-nw">{cpm.ok && cpm.F[id] != null ? fmtDate(P.isoOf(cpm.F[id] - (cpm.F[id] > cpm.S[id] ? 1 : 0), startDate)) : ''}</td>
+                        <Cell value={p.vol} onCommit={v => setPlan(id, { vol: v === '' ? null : +v })} testid={'f34-plan-' + id} title={t('ws.perf.vol_plan_tip', { unit: p.unit || '' })} />
+                        <td className="n c4-mono">{f1(b.volBefore)}</td>
+                        <Cell value={e.volDone} onCommit={v => setEntry(id, 'volDone', v)} testid={'f34-voldone-' + id} flag={bad('volDone')} title={txt('volDone')} />
+                        <Cell value={e.volRem} onCommit={v => setEntry(id, 'volRem', v)} testid={'f34-volrem-' + id} flag={bad('volRem')} title={txt('volRem')} />
+                        <Cell value={e.pct} onCommit={v => setEntry(id, 'pct', v)} testid={'f34-pct-' + id} flag={bad('pct') || bad('noVolume')} title={txt('noVolume')} />
+                        <td className="n c4-mono">{f1(b.spentH)}</td>
+                        <Cell value={e.durSpentH} onCommit={v => setEntry(id, 'durSpentH', v)} testid={'f34-spent-' + id} flag={bad('durSpentH')} title={txt('durSpentH')} />
+                        <Cell value={e.durRemainH} onCommit={v => setEntry(id, 'durRemainH', v)} testid={'f34-remh-' + id} flag={bad('durRemainH')} title={txt('durRemainH')} />
+                        <Cell value={e.qtyActual} onCommit={v => setEntry(id, 'qtyActual', v)} testid={'f34-qty-' + id} />
+                        <Cell value={e.resHours} onCommit={v => setEntry(id, 'resHours', v)} testid={'f34-reshours-' + id} />
+                        <Cell value={e.workload} onCommit={v => setEntry(id, 'workload', v)} testid={'f34-workload-' + id} flag={bad('workload')} title={txt('workload')} />
+                        <td className="n c4-mono">{f1(b.matBefore)}</td>
+                        <Cell value={e.matConsumed} onCommit={v => setEntry(id, 'matConsumed', v)} testid={'f34-matcons-' + id} />
+                        <Cell value={e.matFixed} onCommit={v => setEntry(id, 'matFixed', v)} testid={'f34-matfix-' + id} />
+                        <Cell value={e.actStart} type="date" onCommit={v => setEntry(id, 'actStart', v)} testid={'f34-astart-' + id} flag={bad('actStart')} title={txt('actStart')} width={118} />
+                        <Cell value={e.actFinish} type="date" onCommit={v => setEntry(id, 'actFinish', v)} testid={'f34-afinish-' + id} flag={bad('actFinish')} title={txt('actFinish')} width={118} />
+                      </tr>
+                    );
+                  })}
+                  {!tree.length ? <tr><td colSpan={cols} className="c4-muted" data-testid="f34-empty">{t('ws.perf.none')}</td></tr> : null}
+                </tbody>
+              </table>
+            </div>
+            <Sec title={t('ws.perf.rules_title')} testid="f34-rules"><div className="c4-note">{t('ws.perf.rules')}</div></Sec>
+          </>
+        ) : null}
+
+        {tab === 'archive' ? (
+          <div className="c8-cols">
+            <Sec title={t('ws.perf.periods')} testid="f34-archive">
+              {rec.archive.length ? rec.archive.slice().reverse().map(per2 => (
+                <div key={per2.id} className={'c4-row c8-click' + (arch === per2.id ? ' c8-sel' : '')} style={{ cursor: 'pointer' }} onClick={() => setArch(arch === per2.id ? null : per2.id)} data-testid={'f34-period-' + per2.id}>
+                  <b>{fmtDate(per2.start)} - {fmtDate(per2.finish)}</b><Chip kind="na">{t('ws.perf.ver_to', { from: per2.fromVer == null ? '-' : per2.fromVer, to: per2.toVer == null ? '-' : per2.toVer })}</Chip><span className="c4-grow" /><span className="c4-muted">{per2.rows.length} {t('ws.perf.rows').toLowerCase()}</span>
+                </div>
+              )) : <div className="c4-note" data-testid="f34-noarchive">{t('ws.perf.no_archive')}</div>}
+              <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.perf.archive_note')}</div>
+            </Sec>
+            <Sec title={t('ws.perf.facts')} testid="f34-facts">
+              {arch ? (
+                <table className="c4-tbl">
+                  <thead><tr><th>{t('ws.perf.code')}</th><th>{t('ws.perf.name')}</th><th className="n">{t('ws.perf.vol_cum')}</th><th className="n">{t('ws.perf.vol_period')}</th><th className="n">%</th><th className="n">{t('ws.perf.res_hours')}</th><th className="n">{t('ws.perf.cost')}</th></tr></thead>
+                  <tbody>
+                    {(rec.archive.find(x => x.id === arch) || { rows: [] }).rows.flatMap(f => {
+                      const a = byId.get(f.id), isO = open.has(arch + ':' + f.id);
+                      const out = [<tr key={f.id} className="c8-click" onClick={() => setOpen(s => { const n = new Set(s); n.has(arch + ':' + f.id) ? n.delete(arch + ':' + f.id) : n.add(arch + ':' + f.id); return n; })} data-testid={'f34-fact-' + f.id}><td className="c4-mono">{f.id}</td><td>{f.name}</td><td className="n c4-mono">{f1(f.volDone)}</td><td className="n c4-mono">{f1(f.volPeriod)}</td><td className="n c4-mono">{f1(f.pct)}</td><td className="n c4-mono">{f1(f.resHours)}</td><td className="n c4-mono">{cost(f.actualCost)}</td></tr>];
+                      if (isO && a) for (const s of P.assignmentSplit(project, a, f)) out.push(<tr key={f.id + s.resource} className="c4-muted" data-testid={'f34-assign-' + f.id + '-' + s.resource}><td /><td>{t('ws.perf.assignment', { res: s.name })}</td><td /><td /><td /><td className="n c4-mono">{f1(s.hours)}</td><td className="n c4-mono">{cost(s.cost)}</td></tr>);
+                      return out;
+                    })}
+                  </tbody>
+                </table>
+              ) : <div className="c4-note">{t('ws.perf.pick_period')}</div>}
+            </Sec>
+          </div>
+        ) : null}
+
+        {tab === 'mat' ? (
+          <div className="c8-scroll" style={{ flex: 1, minHeight: 160 }}>
+            <table className="c4-tbl" data-testid="f34-mat">
+              <thead><tr><th>{t('ws.perf.code')}</th><th>{t('ws.perf.name')}</th><th className="n">{t('ws.perf.mat_before')}</th><th className="n">{t('ws.perf.mat_cons')}</th><th className="n">{t('ws.perf.mat_fixed')}</th><th className="n">{t('ws.perf.total')}</th></tr></thead>
+              <tbody>
+                {project.activities.filter(a => archTotals.has(a.id) || (rec.input.rows[a.id] && (rec.input.rows[a.id].matConsumed || rec.input.rows[a.id].matFixed))).map(a => {
+                  const tt = archTotals.get(a.id) || { matCost: 0 }, e = rec.input.rows[a.id] || {}, cons = +e.matConsumed || 0, fix = +e.matFixed || 0;
+                  return <tr key={a.id} data-testid={'f34-matrow-' + a.id}><td className="c4-mono">{a.id}</td><td>{a.name}</td><td className="n c4-mono">{cost(tt.matCost)}</td><td className="n c4-mono">{cost(cons)}</td><td className="n c4-mono">{cost(fix)}</td><td className="n c4-mono">{cost(tt.matCost + cons + fix)}</td></tr>;
+                })}
+                {![...archTotals.values()].some(x => x.matCost) && !Object.values(rec.input.rows).some(e => e.matConsumed || e.matFixed) ? <tr><td colSpan={6} className="c4-muted">{t('ws.perf.no_mat')}</td></tr> : null}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
