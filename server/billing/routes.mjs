@@ -12,8 +12,8 @@ import { ProviderError } from './common.mjs';
 import { normCountry, currencyForCountry, priceFor } from '../../app/src/billing/plans.js';
 
 export function billingRoutes(db, auth, { env = process.env, transport, now, appUrl } = {}) {
-  const member = (user, org, owner) => {
-    const role = auth.roleIn(user.id, org);
+  const member = async (user, org, owner) => {
+    const role = await auth.roleIn(user.id, org);
     if (!role) throw new HttpError(404, 'Not found.');
     if (owner && role !== 'owner') throw new HttpError(403, 'Only an owner can change billing.');
     return Number(org);
@@ -26,10 +26,10 @@ export function billingRoutes(db, auth, { env = process.env, transport, now, app
   };
   const url = (req) => new URL(req.url, 'http://x');
   return [
-    ['GET', /^\/api\/orgs\/([\w-]+)\/billing\/quote$/, ({ req, user, m }) => { member(user, m[1]); return quote(url(req).searchParams.get('country')); }, true],
-    ['GET', /^\/api\/orgs\/([\w-]+)\/billing$/, ({ user, m }) => { const a = member(user, m[1]); return { ...billingSummary(db, a), ...billingDetails(db, a) }; }, true],
+    ['GET', /^\/api\/orgs\/([\w-]+)\/billing\/quote$/, async ({ req, user, m }) => { await member(user, m[1]); return quote(url(req).searchParams.get('country')); }, true],
+    ['GET', /^\/api\/orgs\/([\w-]+)\/billing$/, async ({ user, m }) => { const a = await member(user, m[1]); return { ...(await billingSummary(db, a)), ...(await billingDetails(db, a)) }; }, true],
     ['POST', /^\/api\/orgs\/([\w-]+)\/billing\/checkout$/, async ({ user, m, body }) => {
-      const accountId = member(user, m[1], true);
+      const accountId = await member(user, m[1], true);
       const email = String(body.email || user.email || '').trim();
       if (!/^[^@\s]+@[^@\s]+$/.test(email)) throw new HttpError(400, 'A billing email is required.');
       try {
@@ -41,11 +41,11 @@ export function billingRoutes(db, auth, { env = process.env, transport, now, app
         throw e;
       }
     }, true],
-    ['POST', /^\/api\/webhooks\/billing\/(sandbox|xendit|paddle)$/, ({ req, m }) => {
+    ['POST', /^\/api\/webhooks\/billing\/(sandbox|xendit|paddle)$/, async ({ req, m }) => {
       const name = m[1];
       if (!PROVIDERS.includes(name) || !configured(env)[name]) throw new HttpError(404, 'Not found.');
       const raw = req.rawBody || '';
-      const out = handleWebhook(db, buildProvider(name, env, { transport, now }), raw, req.headers[SIGNATURE_HEADER[name]], now ? { now: now() } : undefined);
+      const out = await handleWebhook(db, buildProvider(name, env, { transport, now }), raw, req.headers[SIGNATURE_HEADER[name]], now ? { now: now() } : undefined);
       if (out.status !== 200) throw new HttpError(out.status, out.result, { result: out.result });
       return { result: out.result };
     }, false],

@@ -7,7 +7,7 @@ import { createServer } from 'node:http';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createHmac } from 'node:crypto';
-import { openDb } from '../../server/db/migrate.mjs';
+import { openDb, openTestDb, isPgUrl } from '../../server/db/index.mjs';
 import { importProject, auditLog, isReadOnly } from '../../server/plans.mjs';
 import { handleWebhook, billingSummary } from '../../server/billing.mjs';
 import { billingDetails } from '../../server/billing/meta.mjs';
@@ -22,8 +22,12 @@ import { PLANS, priceFor, currencyForCountry, formatMoney } from '../../app/src/
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 const MON = Date.UTC(2026, 8, 28, 9);            // the clock of every handler call
-const account = (db) => Number(db.prepare('INSERT INTO accounts (name, created_at) VALUES (?, ?)').run('Org', new Date(MON).toISOString()).lastInsertRowid);
-const threeProjects = (db, acc) => ['A', 'B', 'C'].forEach(s => importProject(db, { accountId: acc, user: 'ana', identity: { short: s }, now: MON }));
+const PG = isPgUrl(process.env.DATABASE_URL);
+const dbs = [];
+const fresh = async () => { const db = await openTestDb(); dbs.push(db); return db; }; // :memory: SQLite, or a private PostgreSQL schema when DATABASE_URL is a postgres:// URL
+const account = async (db) => Number((await db.get('INSERT INTO accounts (name, created_at) VALUES (?, ?) RETURNING id', 'Org', new Date(MON).toISOString())).id);
+console.log(PG ? 'database: PostgreSQL (private schema per suite)' : 'database: SQLite');
+const threeProjects = async (db, acc) => { for (const s of ['A', 'B', 'C']) await importProject(db, { accountId: acc, user: 'ana', identity: { short: s }, now: MON }); };
 const tmpKeys = { XENDIT_SECRET_KEY: 'test-xendit-secret', XENDIT_WEBHOOK_TOKEN: 'test-xendit-token', PADDLE_API_KEY: 'test-paddle-key', PADDLE_WEBHOOK_SECRET: 'test-paddle-secret', PADDLE_PRICE_ID_PRO: 'pri_test_pro' };
 // A transport that records every call and answers from a table keyed by "METHOD /path".
 const recorder = (answers) => { const calls = []; const t = async (url, o) => { const u = new URL(url); calls.push({ method: o.method, host: u.origin, path: u.pathname, headers: o.headers, body: o.body ? JSON.parse(o.body) : null }); const a = answers[o.method + ' ' + u.pathname]; return typeof a === 'function' ? a(o) : a || { status: 404, json: { error: 'unexpected' } }; }; t.calls = calls; return t; };
@@ -76,51 +80,51 @@ console.log('Paddle: webhook signature (Paddle-Signature: ts + h1 over "ts:rawBo
   ok(!p.verify(raw, `ts=${ts};h1=${good.slice(0, 10)}`) && !p.verify(raw, `ts=${ts};h1=${good}00`), 'a truncated or extended h1 is refused');
   ok(JSON.stringify(parseSignatureHeader(' ts=1 ; h1=aa ;h1=bb ')) === '{"ts":"1","h1":["aa","bb"]}', 'the header parser tolerates spaces and repeated h1');
   // replay: the same signed delivery sent again
-  const db = openDb(':memory:'), acc = account(db);
+  const db = await fresh(), acc = (await account(db));
   const prov = paddleProvider({ webhookSecret: S, now });
   const body = JSON.stringify({ event_id: 'evt_r', event_type: 'subscription.activated', occurred_at: '2026-09-28T09:00:00Z', data: { id: 'sub_r', status: 'active', currency_code: 'USD', next_billed_at: '2026-10-28T09:00:00Z', custom_data: { account_id: String(acc) } } });
   const h = paddleHeader(S, body, ts);
-  ok(handleWebhook(db, prov, body, h, { now: MON }).result === 'applied', 'replay setup: the first delivery is applied');
-  ok(handleWebhook(db, prov, body, h, { now: MON }).result === 'duplicate', 'replay inside the window: same event ID, answered duplicate, nothing applied twice');
+  ok((await handleWebhook(db, prov, body, h, { now: MON })).result === 'applied', 'replay setup: the first delivery is applied');
+  ok((await handleWebhook(db, prov, body, h, { now: MON })).result === 'duplicate', 'replay inside the window: same event ID, answered duplicate, nothing applied twice');
   const later = paddleProvider({ webhookSecret: S, now: () => MON + 10 * 60 * 1000 });
-  const r = handleWebhook(db, later, body, h, { now: MON });
+  const r = (await handleWebhook(db, later, body, h, { now: MON }));
   ok(r.status === 401 && r.result === 'bad signature', 'replay after the window: the old signature is refused (401)');
-  ok(db.prepare('SELECT COUNT(*) AS n FROM webhook_events').get().n === 1, 'only one event row was ever written');
+  ok((await db.get('SELECT COUNT(*) AS n FROM webhook_events')).n === 1, 'only one event row was ever written');
 }
 
 console.log('Paddle: events, ordering, idempotency');
 {
   const S = 'pdl_ntfset_synthetic', ts = Math.floor(MON / 1000);
-  const db = openDb(':memory:'), acc = account(db);
+  const db = await fresh(), acc = (await account(db));
   const prov = paddleProvider({ webhookSecret: S, now: () => MON });
   const sub = (status, o = {}) => ({ id: 'sub_01', status, currency_code: 'USD', next_billed_at: '2026-10-28T09:00:00Z', scheduled_change: null, custom_data: { account_id: String(acc) }, ...o });
   const txn = (id, o = {}) => ({ id, status: 'completed', currency_code: 'USD', billed_at: '2026-09-28T09:00:00Z', created_at: '2026-09-28T08:59:00Z', subscription_id: 'sub_01', custom_data: { account_id: String(acc) }, details: { totals: { grand_total: '2900' } }, ...o });
   const ev = (id, type, at, data) => JSON.stringify({ event_id: id, event_type: type, occurred_at: at, notification_id: 'ntf_' + id, data });
-  const send = (raw, header) => handleWebhook(db, prov, raw, header === undefined ? paddleHeader(S, raw, ts) : header, { now: MON });
-  threeProjects(db, acc);
-  ok(send(ev('e1', 'subscription.created', '2026-09-28T09:00:00Z', sub('trialing'))).result === 'applied' && billingSummary(db, acc).tier === 'pro', 'subscription.created (trialing) starts Pro as active');
-  ok(send(ev('e2', 'subscription.activated', '2026-09-28T09:00:05Z', sub('active'))).result === 'applied' && billingSummary(db, acc).subscription.status === 'active', 'subscription.activated: active');
+  const send = async (raw, header) => (await handleWebhook(db, prov, raw, header === undefined ? paddleHeader(S, raw, ts) : header, { now: MON }));
+  (await threeProjects(db, acc));
+  ok((await send(ev('e1', 'subscription.created', '2026-09-28T09:00:00Z', sub('trialing')))).result === 'applied' && (await billingSummary(db, acc)).tier === 'pro', 'subscription.created (trialing) starts Pro as active');
+  ok((await send(ev('e2', 'subscription.activated', '2026-09-28T09:00:05Z', sub('active')))).result === 'applied' && (await billingSummary(db, acc)).subscription.status === 'active', 'subscription.activated: active');
   const done = ev('e3', 'transaction.completed', '2026-09-28T09:00:06Z', txn('txn_01'));
-  ok(send(done).result === 'applied' && send(done).result === 'duplicate', 'transaction.completed is applied once; a repeat delivery is a duplicate');
-  const sum = billingSummary(db, acc);
+  ok((await send(done)).result === 'applied' && (await send(done)).result === 'duplicate', 'transaction.completed is applied once; a repeat delivery is a duplicate');
+  const sum = (await billingSummary(db, acc));
   ok(sum.invoices.length === 1 && sum.invoices[0].amount_cents === 2900 && sum.invoices[0].currency === 'USD' && sum.invoices[0].status === 'paid', 'the invoice: 2900 cents (29.00) USD, paid');
-  ok(billingDetails(db, acc).invoiceProviders.txn_01 === 'paddle' && billingDetails(db, acc).provider === 'paddle' && billingDetails(db, acc).currency === 'USD', 'provider and currency are recorded on the subscription and the invoice');
-  send(ev('e4', 'subscription.updated', '2026-10-01T09:00:00Z', sub('active', { scheduled_change: { action: 'cancel', effective_at: '2026-10-28T09:00:00Z' } })));
-  const s4 = billingSummary(db, acc).subscription;
+  ok((await billingDetails(db, acc)).invoiceProviders.txn_01 === 'paddle' && (await billingDetails(db, acc)).provider === 'paddle' && (await billingDetails(db, acc)).currency === 'USD', 'provider and currency are recorded on the subscription and the invoice');
+  (await send(ev('e4', 'subscription.updated', '2026-10-01T09:00:00Z', sub('active', { scheduled_change: { action: 'cancel', effective_at: '2026-10-28T09:00:00Z' } }))));
+  const s4 = (await billingSummary(db, acc)).subscription;
   ok(s4.cancel_at_period_end === 1 || s4.cancel_at_period_end === true, 'a scheduled cancellation sets cancel at period end');
-  ok(billingSummary(db, acc).tier === 'pro' && s4.renews_at === '2026-10-28T09:00:00Z', 'and Pro stays until that date');
-  ok(send(ev('e5', 'subscription.past_due', '2026-10-05T09:00:00Z', sub('past_due'))).result === 'applied' && billingSummary(db, acc).subscription.status === 'past_due' && billingSummary(db, acc).tier === 'pro', 'subscription.past_due keeps the paid plan, state past_due');
-  ok(send(ev('e6', 'subscription.canceled', '2026-10-28T09:00:00Z', sub('canceled', { next_billed_at: null }))).result === 'applied', 'subscription.canceled is applied');
-  ok(billingSummary(db, acc).tier === 'free' && isReadOnly(db, 3) && !isReadOnly(db, 1) && billingSummary(db, acc).subscription.renews_at === null, 'canceled: back to free, projects beyond 2 read-only, no renewal date');
-  const late = send(ev('e7', 'subscription.updated', '2026-10-15T09:00:00Z', sub('active')));
-  ok(late.result === 'stale' && billingSummary(db, acc).tier === 'free', 'an older update delivered after the cancellation is stale and does not bring Pro back');
-  ok(send(ev('e8', 'transaction.completed', '2026-10-02T09:00:00Z', txn('txn_00', { billed_at: '2026-10-02T09:00:00Z' }))).result === 'applied' && billingSummary(db, acc).invoices.length === 2, 'an out-of-order transaction still records its invoice');
-  ok(send(ev('e9', 'transaction.payment_failed', '2026-10-28T09:01:00Z', txn('txn_02', { status: 'past_due' }))).result === 'applied' && billingSummary(db, acc).invoices.find(i => i.id === 'txn_02').status === 'failed', 'transaction.payment_failed records a failed invoice');
-  ok(send(ev('e10', 'address.created', '2026-10-28T09:02:00Z', { id: 'add_1' })).result === 'ignored' && send(ev('e11', 'subscription.updated', '2026-10-28T09:03:00Z', sub('active', { custom_data: {} }))).result === 'ignored', 'an event type we do not handle, or one without our account ID, is answered 200 ignored (no retry storm) and changes nothing');
-  ok(send(ev('e12', 'subscription.updated', '2026-10-29T09:00:00Z', sub('mystery'))).status === 400, 'an unknown subscription status is a bad payload (400)');
-  ok(send(ev('e13', 'subscription.updated', '2026-10-29T09:00:00Z', sub('active')), 'ts=1;h1=00').status === 401, 'a bad signature is refused (401) before anything is parsed');
-  ok(send('{not json', 'ts=1;h1=00').status === 401 && send('{not json').status === 400, 'signed garbage is a bad payload (400)');
-  ok(auditLog(db, acc).filter(r => r.action === 'plan').every(r => r.user === 'billing:paddle'), 'plan changes from Paddle are audited as billing:paddle');
+  ok((await billingSummary(db, acc)).tier === 'pro' && s4.renews_at === '2026-10-28T09:00:00Z', 'and Pro stays until that date');
+  ok((await send(ev('e5', 'subscription.past_due', '2026-10-05T09:00:00Z', sub('past_due')))).result === 'applied' && (await billingSummary(db, acc)).subscription.status === 'past_due' && (await billingSummary(db, acc)).tier === 'pro', 'subscription.past_due keeps the paid plan, state past_due');
+  ok((await send(ev('e6', 'subscription.canceled', '2026-10-28T09:00:00Z', sub('canceled', { next_billed_at: null })))).result === 'applied', 'subscription.canceled is applied');
+  ok((await billingSummary(db, acc)).tier === 'free' && (await isReadOnly(db, 3)) && !(await isReadOnly(db, 1)) && (await billingSummary(db, acc)).subscription.renews_at === null, 'canceled: back to free, projects beyond 2 read-only, no renewal date');
+  const late = (await send(ev('e7', 'subscription.updated', '2026-10-15T09:00:00Z', sub('active'))));
+  ok(late.result === 'stale' && (await billingSummary(db, acc)).tier === 'free', 'an older update delivered after the cancellation is stale and does not bring Pro back');
+  ok((await send(ev('e8', 'transaction.completed', '2026-10-02T09:00:00Z', txn('txn_00', { billed_at: '2026-10-02T09:00:00Z' })))).result === 'applied' && (await billingSummary(db, acc)).invoices.length === 2, 'an out-of-order transaction still records its invoice');
+  ok((await send(ev('e9', 'transaction.payment_failed', '2026-10-28T09:01:00Z', txn('txn_02', { status: 'past_due' })))).result === 'applied' && (await billingSummary(db, acc)).invoices.find(i => i.id === 'txn_02').status === 'failed', 'transaction.payment_failed records a failed invoice');
+  ok((await send(ev('e10', 'address.created', '2026-10-28T09:02:00Z', { id: 'add_1' }))).result === 'ignored' && (await send(ev('e11', 'subscription.updated', '2026-10-28T09:03:00Z', sub('active', { custom_data: {} })))).result === 'ignored', 'an event type we do not handle, or one without our account ID, is answered 200 ignored (no retry storm) and changes nothing');
+  ok((await send(ev('e12', 'subscription.updated', '2026-10-29T09:00:00Z', sub('mystery')))).status === 400, 'an unknown subscription status is a bad payload (400)');
+  ok((await send(ev('e13', 'subscription.updated', '2026-10-29T09:00:00Z', sub('active')), 'ts=1;h1=00')).status === 401, 'a bad signature is refused (401) before anything is parsed');
+  ok((await send('{not json', 'ts=1;h1=00')).status === 401 && (await send('{not json')).status === 400, 'signed garbage is a bad payload (400)');
+  ok((await auditLog(db, acc)).filter(r => r.action === 'plan').every(r => r.user === 'billing:paddle'), 'plan changes from Paddle are audited as billing:paddle');
   // pause and trialing mapping, via parse
   const parse = (type, data) => prov.parse(ev('p', type, '2026-10-30T09:00:00Z', data));
   ok(parse('subscription.updated', sub('paused')).subscription.status === 'canceled' && parse('subscription.updated', sub('trialing')).subscription.status === 'active', 'paused maps to canceled, trialing to active');
@@ -163,39 +167,39 @@ console.log('Xendit: callback token');
 console.log('Xendit: events, ordering, idempotency');
 {
   const T = 'test-xendit-token';
-  const db = openDb(':memory:'), acc = account(db);
+  const db = await fresh(), acc = (await account(db));
   const prov = xenditProvider({ secretKey: 'test-xendit-secret', webhookToken: T });
-  const send = (o) => { const raw = JSON.stringify(o); return handleWebhook(db, prov, raw, T, { now: MON }); };
+  const send = async (o) => { const raw = JSON.stringify(o); return (await handleWebhook(db, prov, raw, T, { now: MON })); };
   const rec = (event, created, d) => ({ event, business_id: 'biz_1', created, data: { reference_id: `schedmate-acct-${acc}-1`, currency: 'IDR', ...d } });
-  threeProjects(db, acc);
+  (await threeProjects(db, acc));
   const act = rec('recurring.plan.activated', '2026-09-28T09:00:00Z', { id: 'repl_1', status: 'ACTIVE' });
-  ok(send(act).result === 'applied' && send(act).result === 'duplicate', 'recurring.plan.activated is applied once, a repeat is a duplicate');
-  ok(billingSummary(db, acc).tier === 'pro' && billingSummary(db, acc).subscription.status === 'active', 'activation: Pro, active');
+  ok((await send(act)).result === 'applied' && (await send(act)).result === 'duplicate', 'recurring.plan.activated is applied once, a repeat is a duplicate');
+  ok((await billingSummary(db, acc)).tier === 'pro' && (await billingSummary(db, acc)).subscription.status === 'active', 'activation: Pro, active');
   const paid = rec('recurring.cycle.succeeded', '2026-09-28T09:00:10Z', { id: 'cycle_1', plan_id: 'repl_1', status: 'SUCCEEDED', amount: 399000, scheduled_timestamp: '2026-09-28T09:00:00Z' });
-  ok(send(paid).result === 'applied', 'recurring.cycle.succeeded (paid) is applied');
-  const sum = billingSummary(db, acc);
+  ok((await send(paid)).result === 'applied', 'recurring.cycle.succeeded (paid) is applied');
+  const sum = (await billingSummary(db, acc));
   ok(sum.invoices.length === 1 && sum.invoices[0].amount_cents === 39900000 && sum.invoices[0].currency === 'IDR' && sum.invoices[0].status === 'paid', 'the invoice: IDR 399,000 (stored as 39,900,000 hundredths), paid');
   ok(sum.subscription.renews_at === '2026-10-28T09:00:00.000Z', 'the renewal date is one month after the cycle');
-  ok(billingDetails(db, acc).provider === 'xendit' && billingDetails(db, acc).currency === 'IDR' && billingDetails(db, acc).invoiceProviders.cycle_1 === 'xendit', 'provider and currency are recorded on the subscription and the invoice');
-  ok(db.prepare('SELECT provider_sub_id FROM subscriptions WHERE account_id = ?').get(acc).provider_sub_id === 'repl_1', 'the plan ID is kept as the subscription ID');
+  ok((await billingDetails(db, acc)).provider === 'xendit' && (await billingDetails(db, acc)).currency === 'IDR' && (await billingDetails(db, acc)).invoiceProviders.cycle_1 === 'xendit', 'provider and currency are recorded on the subscription and the invoice');
+  ok((await db.get('SELECT provider_sub_id FROM subscriptions WHERE account_id = ?', acc)).provider_sub_id === 'repl_1', 'the plan ID is kept as the subscription ID');
   const failed = rec('recurring.cycle.failed', '2026-10-28T09:00:00Z', { id: 'cycle_2', plan_id: 'repl_1', status: 'FAILED', amount: 399000, scheduled_timestamp: '2026-10-28T09:00:00Z' });
-  ok(send(failed).result === 'applied' && billingSummary(db, acc).subscription.status === 'past_due' && billingSummary(db, acc).tier === 'pro', 'recurring.cycle.failed: past_due, plan kept while Xendit retries');
-  ok(billingSummary(db, acc).invoices.find(i => i.id === 'cycle_2').status === 'failed', 'and the failed charge is on the invoice list as failed');
+  ok((await send(failed)).result === 'applied' && (await billingSummary(db, acc)).subscription.status === 'past_due' && (await billingSummary(db, acc)).tier === 'pro', 'recurring.cycle.failed: past_due, plan kept while Xendit retries');
+  ok((await billingSummary(db, acc)).invoices.find(i => i.id === 'cycle_2').status === 'failed', 'and the failed charge is on the invoice list as failed');
   const cancel = rec('recurring.plan.inactivated', '2026-11-05T09:00:00Z', { id: 'repl_1', status: 'INACTIVE' });
-  ok(send(cancel).result === 'applied' && billingSummary(db, acc).tier === 'free' && isReadOnly(db, 3) && !isReadOnly(db, 1), 'recurring.plan.inactivated (cancelled): free, projects beyond 2 read-only');
-  ok(send(rec('recurring.cycle.succeeded', '2026-10-29T09:00:00Z', { id: 'cycle_late', plan_id: 'repl_1', amount: 399000 })).result === 'stale' && billingSummary(db, acc).tier === 'free', 'a payment event older than the cancellation is stale: Pro does not come back');
-  ok(billingSummary(db, acc).invoices.some(i => i.id === 'cycle_late'), 'but its invoice is still recorded');
+  ok((await send(cancel)).result === 'applied' && (await billingSummary(db, acc)).tier === 'free' && (await isReadOnly(db, 3)) && !(await isReadOnly(db, 1)), 'recurring.plan.inactivated (cancelled): free, projects beyond 2 read-only');
+  ok((await send(rec('recurring.cycle.succeeded', '2026-10-29T09:00:00Z', { id: 'cycle_late', plan_id: 'repl_1', amount: 399000 }))).result === 'stale' && (await billingSummary(db, acc)).tier === 'free', 'a payment event older than the cancellation is stale: Pro does not come back');
+  ok((await billingSummary(db, acc)).invoices.some(i => i.id === 'cycle_late'), 'but its invoice is still recorded');
   // invoice callbacks (fallback flow)
   const inv = (status, o = {}) => ({ id: 'inv_x', external_id: `schedmate-acct-${acc}-99`, status, amount: 399000, currency: 'IDR', updated: '2026-11-10T09:00:00Z', created: '2026-11-10T08:00:00Z', ...o });
-  const exp = send(inv('EXPIRED'));
-  ok(exp.result === 'applied' && billingSummary(db, acc).tier === 'free' && billingSummary(db, acc).invoices.find(i => i.id === 'inv_x').status === 'failed', 'invoice EXPIRED: a failed invoice, no plan change');
-  ok(send(inv('PAID', { paid_at: '2026-11-10T09:30:00Z', paid_amount: 399000, updated: '2026-11-10T09:30:00Z' })).result === 'applied' && billingSummary(db, acc).tier === 'pro', 'invoice PAID (a later event): Pro, the same invoice becomes paid');
-  ok(billingSummary(db, acc).invoices.find(i => i.id === 'inv_x').status === 'paid' && billingSummary(db, acc).subscription.renews_at === '2026-12-10T09:30:00.000Z', 'the invoice row is updated in place; renewal one month after payment');
-  ok(send(inv('SETTLED', { paid_at: '2026-11-10T09:30:00Z', updated: '2026-11-10T09:31:00Z' })).result === 'applied', 'SETTLED counts as paid too');
-  ok(send(rec('recurring.cycle.created', '2026-11-11T09:00:00Z', { id: 'c9', plan_id: 'repl_1' })).result === 'ignored', 'an event type we do not handle is ignored (200)');
-  ok(send({ event: 'recurring.plan.activated', created: '2026-11-12T09:00:00Z', data: { id: 'repl_z', reference_id: 'someone-else' } }).result === 'ignored', 'no account in the reference: ignored');
-  ok(handleWebhook(db, prov, '{}', 'bad', { now: MON }).status === 401 && handleWebhook(db, prov, '{nope', T, { now: MON }).status === 400, 'bad token 401; malformed body 400');
-  ok(auditLog(db, acc).filter(r => r.action === 'plan').every(r => r.user === 'billing:xendit'), 'plan changes from Xendit are audited as billing:xendit');
+  const exp = (await send(inv('EXPIRED')));
+  ok(exp.result === 'applied' && (await billingSummary(db, acc)).tier === 'free' && (await billingSummary(db, acc)).invoices.find(i => i.id === 'inv_x').status === 'failed', 'invoice EXPIRED: a failed invoice, no plan change');
+  ok((await send(inv('PAID', { paid_at: '2026-11-10T09:30:00Z', paid_amount: 399000, updated: '2026-11-10T09:30:00Z' }))).result === 'applied' && (await billingSummary(db, acc)).tier === 'pro', 'invoice PAID (a later event): Pro, the same invoice becomes paid');
+  ok((await billingSummary(db, acc)).invoices.find(i => i.id === 'inv_x').status === 'paid' && (await billingSummary(db, acc)).subscription.renews_at === '2026-12-10T09:30:00.000Z', 'the invoice row is updated in place; renewal one month after payment');
+  ok((await send(inv('SETTLED', { paid_at: '2026-11-10T09:30:00Z', updated: '2026-11-10T09:31:00Z' }))).result === 'applied', 'SETTLED counts as paid too');
+  ok((await send(rec('recurring.cycle.created', '2026-11-11T09:00:00Z', { id: 'c9', plan_id: 'repl_1' }))).result === 'ignored', 'an event type we do not handle is ignored (200)');
+  ok((await send({ event: 'recurring.plan.activated', created: '2026-11-12T09:00:00Z', data: { id: 'repl_z', reference_id: 'someone-else' } })).result === 'ignored', 'no account in the reference: ignored');
+  ok((await handleWebhook(db, prov, '{}', 'bad', { now: MON })).status === 401 && (await handleWebhook(db, prov, '{nope', T, { now: MON })).status === 400, 'bad token 401; malformed body 400');
+  ok((await auditLog(db, acc)).filter(r => r.action === 'plan').every(r => r.user === 'billing:xendit'), 'plan changes from Xendit are audited as billing:xendit');
 }
 
 console.log('Xendit: checkout request');
@@ -248,7 +252,7 @@ console.log('startCheckout: provider chosen per checkout');
 console.log('HTTP: quote, checkout and webhook routes');
 {
   const mailer = memoryMailer();
-  const db = openDb(':memory:');
+  const db = await fresh();
   const t = recorder({
     'POST /customers': { status: 201, json: { id: 'cust-1' } },
     'POST /recurring/plans': { status: 201, json: { id: 'repl_http', actions: [{ action: 'AUTH', url: 'https://x.test/a' }] } },
@@ -256,7 +260,7 @@ console.log('HTTP: quote, checkout and webhook routes');
   });
   const clock = { t: MON };
   const srv = createServer(createApp({ db, mailer, now: () => clock.t, appUrl: 'https://app.example', billing: { env: tmpKeys, transport: t } }));
-  const srvOff = createServer(createApp({ db: openDb(':memory:'), mailer: memoryMailer(), now: () => clock.t }));
+  const srvOff = createServer(createApp({ db: await fresh(), mailer: memoryMailer(), now: () => clock.t }));
   await new Promise(r => srv.listen(0, '127.0.0.1', r)); await new Promise(r => srvOff.listen(0, '127.0.0.1', r));
   const call = async (port, method, path, body, session, headers = {}, raw) => {
     const res = await fetch(`http://127.0.0.1:${port}${path}`, { method, headers: { 'content-type': 'application/json', ...(session ? { authorization: 'Bearer ' + session } : {}), ...headers }, body: raw !== undefined ? raw : body ? JSON.stringify(body) : undefined });
@@ -318,6 +322,39 @@ console.log('HTTP: quote, checkout and webhook routes');
   } finally { srv.close(); srvOff.close(); }
 }
 
+console.log('parallel deliveries (one database, many connections on PostgreSQL)');
+{
+  const ts = Math.floor(MON / 1000);
+  const db = await fresh(), acc = await account(db);
+  await threeProjects(db, acc);
+  const pad = paddleProvider({ webhookSecret: 'pdl-par', now: () => MON }), xen = xenditProvider({ secretKey: 'k', webhookToken: 'tok' });
+  const padRaw = (id, type, at, data) => JSON.stringify({ event_id: id, event_type: type, occurred_at: at, data: { id: 'sub_par', status: 'active', currency_code: 'USD', next_billed_at: '2026-10-28T09:00:00Z', custom_data: { account_id: String(acc) }, ...data } });
+  const padSend = (raw) => handleWebhook(db, pad, raw, paddleHeader('pdl-par', raw, ts), { now: MON });
+  const act = padRaw('par_1', 'subscription.activated', '2026-09-28T09:00:00Z', {});
+  const r1 = await Promise.all(Array.from({ length: 8 }, () => padSend(act)));
+  const n = (x) => r1.filter(r => r.result === x).length;
+  ok(n('applied') === 1 && n('duplicate') === 7 && r1.every(r => r.status === 200), 'Paddle: 8 parallel deliveries of one event: applied once, 7 duplicates');
+  ok((await db.get('SELECT COUNT(*) AS n FROM webhook_events')).n === 1 && (await db.get("SELECT COUNT(*) AS n FROM plan_audit WHERE action = 'plan'")).n === 1 && (await billingSummary(db, acc)).tier === 'pro', 'one event row, one plan change, Pro');
+  const txn = padRaw('par_t', 'transaction.completed', '2026-09-28T09:00:06Z', { id: 'txn_par', status: 'completed', billed_at: '2026-09-28T09:00:00Z', details: { totals: { grand_total: '2900' } } });
+  const r2 = await Promise.all(Array.from({ length: 8 }, () => padSend(txn)));
+  ok(r2.filter(r => r.result === 'applied').length === 1 && (await billingSummary(db, acc)).invoices.length === 1 && (await billingDetails(db, acc)).invoiceProviders.txn_par === 'paddle', '8 parallel deliveries of a transaction: one invoice, tagged paddle');
+  // newest and older events racing: the newest always wins, whatever the arrival order
+  const cancel = padRaw('par_c', 'subscription.canceled', '2026-10-28T09:00:00Z', { status: 'canceled', next_billed_at: null });
+  const olds = ['par_o1', 'par_o2', 'par_o3', 'par_o4', 'par_o5', 'par_o6', 'par_o7'].map((id, i) => padRaw(id, 'subscription.updated', `2026-10-0${i + 1}T09:00:00Z`, {}));
+  const mixed = [...olds.slice(0, 3), cancel, ...olds.slice(3)];
+  const r3 = await Promise.all(mixed.map(padSend));
+  ok(r3.every(r => r.status === 200) && (await billingSummary(db, acc)).tier === 'free' && (await billingSummary(db, acc)).subscription.status === 'canceled', 'a cancellation raced by 7 older updates: the account ends on free / canceled');
+  ok((await db.get("SELECT COUNT(*) AS n FROM webhook_events WHERE id LIKE 'par_o%'")).n === 7, 'every racing event was recorded once');
+  // Xendit, same event 8 times in parallel on another account
+  const acc2 = await account(db);
+  const xsend = (raw) => handleWebhook(db, xen, raw, 'tok', { now: MON });
+  const xraw = JSON.stringify({ event: 'recurring.cycle.succeeded', created: '2026-09-28T09:00:10Z', data: { id: 'cycle_par', plan_id: 'repl_par', reference_id: `schedmate-acct-${acc2}-1`, currency: 'IDR', amount: 399000, scheduled_timestamp: '2026-09-28T09:00:00Z' } });
+  const r4 = await Promise.all(Array.from({ length: 8 }, () => xsend(xraw)));
+  ok(r4.filter(r => r.result === 'applied').length === 1 && r4.filter(r => r.result === 'duplicate').length === 7, 'Xendit: 8 parallel deliveries of one event: applied once, 7 duplicates');
+  const b2 = await billingSummary(db, acc2);
+  ok(b2.invoices.length === 1 && b2.invoices[0].amount_cents === 39900000 && b2.tier === 'pro' && (await billingDetails(db, acc2)).currency === 'IDR', 'one IDR invoice and Pro on the second account');
+}
+
 console.log('no keys in the repository');
 {
   const here = fileURLToPath(new URL('.', import.meta.url));
@@ -326,5 +363,6 @@ console.log('no keys in the repository');
   ok(bad.length === 0, 'provider code and docs hold no key-shaped strings (' + files.length + ' files scanned)');
 }
 
+for (const d of dbs) await d.close();
 if (fails) { console.log(`\n${fails} failed`); process.exit(1); }
 console.log('\nall provider checks passed');
