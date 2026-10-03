@@ -3,6 +3,8 @@
 import React from 'react';
 import { analyze, loadImport, restoreAppState, MAP_FIELDS, errorCount } from '../logic/importWizard.js';
 import { saveLearned, loadLearned, exportLearned } from '../../io/xlsxAiMap.js';
+import { excelGrid, setHeaderTarget } from '../logic/importMapping.js';
+import { tieOpenEnds, repairProject } from '../logic/importRepair.js';
 import { useT, Chip, Btn, Sec, Check, Kpi, Findings, DropZone, download } from './c07kit.jsx';
 
 const KIND_CHIP = { XER: 'good', P6XML: 'good', MSPXML: 'info', SPJ: 'warn', JSONT: 'warn', XLSX: 'info', TSV: 'warn', SM: 'na' };
@@ -19,18 +21,20 @@ export default function F16Window({ api }) {
   const [open, setOpen] = React.useState({});
   const [ack, setAck] = React.useState(false);
   const [asProject, setAsProject] = React.useState(false);
+  const [showAll, setShowAll] = React.useState(false);
+  const [repair, setRepair] = React.useState(null); // null = offered, 'applied' | 'kept'
 
   const run = (fs, o) => {
     setOpts(o); setSnap(null); setSaved(false); setAck(false);
     const learned = (() => { try { return loadLearned(); } catch { return []; } })();
     const a = analyze({ files: fs }, { ...o, learned, E: api.engine() });
     setA(a); setFiles(fs);
-    if (a.mapping) setMapping(m => (o.mapping ? m : { ...a.mapping.guess }));
+    if (a.mapping) setMapping(m => (o.mapping ? m : { ...a.mapping.guess, ...a.mapping.learned }));
     return a;
   };
   const onFiles = (fs) => { setStep(1); const a = run(fs, {}); if (a.ok) setStep(1); };
   const again = (patch) => run(files, { ...opts, ...patch });
-  const importNow = (toProject) => { try { setAsProject(!!toProject); setSnap(loadImport(app, A, { toProject })); api.toast(t('f16_imported', { n: A.counts.activities })); } catch (e) { api.toast(String(e.message || e)); } };
+  const importNow = (toProject) => { try { setRepair(null); setAsProject(!!toProject); setSnap(loadImport(app, A, { toProject })); api.toast(t('f16_imported', { n: A.counts.activities })); } catch (e) { api.toast(String(e.message || e)); } };
   const undo = () => { if (snap) { restoreAppState(app, snap); setSnap(null); api.toast(t('f16_undone')); } };
   const cancel = () => { setFiles(null); setA(null); setStep(1); setSnap(null); };
   const saveTemplate = () => { if (A && A.mapping && A.mapping.template) { saveLearned(A.mapping.template, { file: A.name, rows: A.counts ? A.counts.activities : 0 }); setSaved(true); } };
@@ -38,6 +42,10 @@ export default function F16Window({ api }) {
   const open_ends = (() => { try { return app.logicDetect ? app.logicDetect() : null; } catch { return null; } })();
 
   const canMap = A && A.mapping && A.kind === 'XLSX';
+  const hasGrid = !!(A && (canMap || A.grid));
+  const plan = React.useMemo(() => (snap && !asProject ? tieOpenEnds(api.project()) : null), [snap, asProject]); // eslint-disable-line react-hooks/exhaustive-deps
+  const applyRepair = () => { const r = api.commit(repairProject(api.project(), plan.links), t('f16_rep_h')); if (r.ok) { setRepair('applied'); api.toast(t('f16_rep_done', { n: plan.links.length })); } else api.toast(String(r.error || '')); };
+  const learnedN = (() => { try { return loadLearned().length; } catch { return 0; } })();
   const items = (f) => f.items.map((i, k) => <li key={k} className="c7-mono">{i.where}{i.text ? ' = ' + i.text : ''}</li>);
 
   return (
@@ -85,7 +93,7 @@ export default function F16Window({ api }) {
                 </div>
               ) : null}
               {A.warnings.length ? <div className="c7-note" data-testid="f16-warnings">{t('f16_warnings', { n: A.warnings.length })}: {A.warnings.slice(0, 4).join(' · ')}</div> : null}
-              <div className="c7-row">{canMap ? <Btn kind={A.needsMapping ? 'primary' : ''} onClick={() => setStep(2)} data-testid="f16-to-map">{t('f16_to_map')}</Btn> : null}
+              <div className="c7-row">{hasGrid ? <Btn kind={A.needsMapping ? 'primary' : ''} onClick={() => setStep(2)} data-testid="f16-to-map">{t('f16_to_map')}</Btn> : null}
                 {A.ok ? <Btn kind="primary" onClick={() => setStep(3)} data-testid="f16-to-dry">{t('f16_to_dry')}</Btn> : null}</div>
             </Sec>
           </>
@@ -105,7 +113,11 @@ export default function F16Window({ api }) {
                   <Btn onClick={exportTemplates} data-testid="f16-export-tpl">{t('f16_export_tpl')}</Btn></div>
                 {A.error ? <div data-testid="f16-map-error" className="c7-note">{A.error}</div> : null}
               </>
-            ) : <div className="c7-note" data-testid="f16-nomap">{t('f16_nomap', { f: A.label || '' })}</div>}
+            ) : null}
+            {canMap ? <MapGrid grid={excelGrid({ headers: A.mapping.headers, sample: A.mapping.sample, guess: A.mapping.guess, learned: A.mapping.learned || {}, mapping })} t={t} all={showAll} setAll={setShowAll}
+              onTarget={(h, f) => setMapping(m => setHeaderTarget(m, h, f))} targets={MAP_FIELDS} learnedN={learnedN} learnedFields={Object.keys(A.mapping.learned || {}).length} /> : null}
+            {!canMap && A.grid ? <><div className="c7-note">{t('f16_map_fixed', { f: A.label || '' })}</div><MapGrid grid={A.grid} t={t} all={showAll} setAll={setShowAll} /></> : null}
+            {!canMap && !A.grid ? <div className="c7-note" data-testid="f16-nomap">{t('f16_nomap', { f: A.label || '' })}</div> : null}
           </Sec>
         ) : null}
 
@@ -127,6 +139,13 @@ export default function F16Window({ api }) {
                 <div style={{ flex: 1, minWidth: 240 }}><Findings list={A.lost.map(c => ({ code: 'l', text: c.text }))} title={t('f16_lost_h')} kind="warn" testid="f16-lost" /></div>
               </div>
             ) : null}
+            {plan && plan.links.length && !repair ? (
+              <Sec title={t('f16_rep_h')} kind="warn" testid="f16-inline-repair">
+                <div className="c7-note">{t('f16_rep_n', { n: plan.links.length, s: plan.startId, f: plan.finishId })}</div>
+                <ul className="c7-list" data-testid="f16-rep-list">{plan.notes.slice(0, 8).map((n, i) => <li key={i}>{n}</li>)}{plan.notes.length > 8 ? <li>...</li> : null}</ul>
+                <div className="c7-row"><Btn kind="primary" onClick={applyRepair} data-testid="f16-rep-apply">{t('f16_rep_apply', { n: plan.links.length })}</Btn><Btn onClick={() => setRepair('kept')} data-testid="f16-rep-keep">{t('f16_rep_keep')}</Btn></div>
+              </Sec>
+            ) : repair ? <div className="c7-note" data-testid="f16-rep-state"><Chip kind={repair === 'applied' ? 'good' : 'na'}>{repair === 'applied' ? t('f16_rep_applied') : t('f16_rep_kept')}</Chip></div> : null}
             {open_ends && open_ends.openEnds > 0 && snap ? <Sec title={t('f16_repair')} testid="f16-repair"><div className="c7-row"><span>{t('f16_repair_n', { n: open_ends.openEnds })}</span><Btn onClick={() => app.logicOpen && app.logicOpen()} data-testid="f16-repair-open">{t('f16_repair_open')}</Btn></div></Sec> : null}
             {errorCount(A) > 0 && !snap ? <Check checked={ack} onChange={setAck} label={t('f16_ack')} sub={t('f16_ack_sub')} testid="f16-ack" /> : null}
             <div className="c7-row">
@@ -138,6 +157,25 @@ export default function F16Window({ api }) {
           </>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+const TG = 8;
+function MapGrid({ grid, t, all, setAll, onTarget, targets, learnedN, learnedFields }) {
+  const rows = all ? grid.rows : grid.rows.slice(0, TG);
+  const tagKind = { auto: 'good', learned: 'info', manual: 'warn', unmapped: 'na' };
+  return (
+    <div data-testid="f16-mapgrid" style={{ marginTop: 8 }}>
+      <div className="c7-scroll"><table className="c7-tbl"><thead><tr><th>{t('f16_map_src')}</th><th>{t('f16_map_sample')}</th><th /><th>{t('f16_map_target')}</th><th>{t('f16_map_tag')}</th></tr></thead>
+        <tbody>{rows.map(r => (
+          <tr key={r.source} data-testid={'f16-mg-' + r.source}><td className="c7-mono">{r.source}</td><td className="c7-mono">{r.sample}</td><td>{'>'}</td>
+            <td>{onTarget ? <select value={r.target} onChange={e => onTarget(r.source, e.target.value)} aria-label={r.source} data-testid={'f16-mgsel-' + r.source}><option value="">-</option>{targets.map(f => <option key={f} value={f}>{t('f16_f_' + f)}</option>)}</select>
+              : r.target ? (r.target === 'user_field' || r.target === 'activity_code' ? t('f16_tg_' + r.target) + ' ' + r.targetName : t('f16_tg_' + r.target)) : '-'}</td>
+            <td><Chip kind={tagKind[r.tag]} testid={'f16-tag-' + r.source}>{t('f16_tag_' + r.tag)}</Chip></td></tr>))}</tbody></table></div>
+      <div className="c7-row"><span className="c7-note" data-testid="f16-mg-count">{t('f16_map_shown', { n: rows.length, m: grid.total, u: grid.unmapped })}</span>
+        {grid.total > TG ? <Btn kind="link" onClick={() => setAll(!all)} data-testid="f16-mg-all">{all ? t('f16_map_fewer') : t('f16_map_all')}</Btn> : null}</div>
+      {learnedN != null ? <div className="c7-note" data-testid="f16-tpl-n">{t('f16_tpl_n', { n: learnedN, m: learnedFields || 0 })}</div> : null}
     </div>
   );
 }
