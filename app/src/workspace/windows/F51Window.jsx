@@ -116,7 +116,7 @@ function Crews({ api, p, t, crews, skills, save, err, bump, setMsg, initial }) {
             <div style={{ ...S.card, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }} data-testid="f51-crew-editor">
               <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
                 <label style={S.sub}>{t('ws.f51.crew_name')} <input value={d.name} onChange={e => setD({ ...d, name: e.target.value })} data-testid="f51-crew-name" style={{ ...S.input, width: 220 }} /></label>
-                <Pill>{crew.code}</Pill>{crew.store === 'ext' ? <Pill title={t('ws.f51.src_day_tip')}>{t('ws.f51.expands')}</Pill> : null}
+                <Pill>{crew.code}</Pill>{crew.imported ? <Pill tone="ok" title={t('ws.f51.imported_tip')} testid={'f51-imported-' + crew.code}>{t('ws.f51.imported')}</Pill> : null}{crew.store === 'ext' ? <Pill title={t('ws.f51.src_day_tip')}>{t('ws.f51.expands')}</Pill> : null}
               </div>
               <table style={{ borderCollapse: 'collapse', fontSize: 12 }}>
                 <thead><tr><th style={{ ...S.th, textAlign: 'left' }}>{t('ws.f51.member')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f51.qty')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f51.load')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f51.rate')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f51.cost_day')}</th><th /></tr></thead>
