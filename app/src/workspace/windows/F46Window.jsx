@@ -28,6 +28,7 @@ export default function F46Window({ api, props }) {
   const [open, setOpen] = React.useState(false);
   const [tpl, setTpl] = React.useState('summary');
   const [fmt, setFmt] = React.useState('csv');
+  const [calcN, setCalcN] = React.useState(0); // Calculate EVA / ES: a fresh calculation on demand
   const cur = money.bind(null, project.currency);
   const { versions, vers } = useVersionList(api);
 
@@ -47,7 +48,7 @@ export default function F46Window({ api, props }) {
       return { calc: C.calcModel(C.normalizeModel(api.ext('F32'), project), ctx, { materials: M.normalizeMaterials(api.ext('F59')) }), cmodel: G.normalizeCentres(api.ext('F58')) };
     } catch { return null; }
   }, [needCost, project, startDate]); // eslint-disable-line react-hooks/exhaustive-deps
-  const res = React.useMemo(() => X.evaCompute({ project, baseline, startDate, param, scope, pf: pfTyped, cost }), [project, baseline, startDate, JSON.stringify(param), scope, pfTyped, cost]); // eslint-disable-line react-hooks/exhaustive-deps
+  const res = React.useMemo(() => X.evaCompute({ project, baseline, startDate, param, scope, pf: pfTyped, cost }), [project, baseline, startDate, JSON.stringify(param), scope, pfTyped, cost, calcN]); // eslint-disable-line react-hooks/exhaustive-deps
   const p = res.ok ? res.project : null;
   const trend = React.useMemo(() => (versions && versions.length ? X.evaTrend(vers, { baseline, param, scope, pf: pfTyped }) : []), [versions, project, baseline, JSON.stringify(param), scope, pfTyped]); // eslint-disable-line react-hooks/exhaustive-deps
   const phases = [...new Set(project.activities.map(X.phaseOf).filter(Boolean))];
@@ -135,6 +136,10 @@ export default function F46Window({ api, props }) {
               <label className="c4-field" title={pfDisabled ? t('ws.eva.pf_needs') : ''}>{t('ws.eva.pf')}
                 <input type="number" step="0.01" min="0" disabled={pfDisabled} placeholder={p && p.pfDefault ? nf(p.pfDefault) : '1 / CPI'} defaultValue={pfTyped == null ? '' : pfTyped} key={String(pfTyped) + pfDisabled}
                   onBlur={e => { const v = e.target.value === '' ? null : +e.target.value; if (v !== pfTyped) save({ pf: v }, t('ws.eva.pf')); }} onKeyDown={e => { if (e.key === 'Enter') e.target.blur(); }} data-testid="f46-pf" /></label>
+            </div>
+            <div className="c8-bar" style={{ marginTop: 6 }}>
+              <Btn kind="primary" onClick={() => { setCalcN(n => n + 1); if (app.projLoad) app.projLoad(); }} data-testid="f46-calc">{t('ws.eva.calc')}</Btn>
+              <Btn onClick={() => { api.setExt('F46', {}, t('ws.eva.reset_label')); setCalcN(n => n + 1); }} disabled={!rec.param && !rec.scope && rec.pf == null} data-testid="f46-reset">{t('ws.eva.reset')}</Btn>
             </div>
             {pfDisabled && p ? <div className="c4-note" data-testid="f46-pf-why">{t('ws.eva.pf_needs')}</div> : null}
             <div className="c4-note">{t('ws.eva.pf_note')}</div>

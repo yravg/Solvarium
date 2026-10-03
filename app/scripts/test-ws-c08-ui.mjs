@@ -149,6 +149,43 @@ console.log('F05 storage, Save as and versions');
   await pg.waitForSelector('[data-testid="f05-ok"]:has-text("Restored as")');
   await pg.click('[data-testid="tab-versions"]');
   ok(await pg.isVisible('[data-testid="f05-ver-3"]'), 'restore added the backup as the next version');
+  await pg.click('[data-testid="tab-backups"]');
+  ok((await text(pg, '[data-testid="f05-trig-' + bid + '"]')) === 'Save' && (await pg.locator('[data-testid^="f05-trig-"]').evaluateAll(els => els.some(e => e.textContent === 'Before restore'))), 'backup list: a Trigger column; the restore wrote a "Before restore" backup of the open version');
+  await pg.selectOption('[data-testid="f05-bakstore"]', 'my');
+  ok((await pg.locator('[data-testid^="f05-restore-"]').count()) >= 1, 'the backup list follows the storage: My projects lists the backup of RIV-NC');
+  await pg.selectOption('[data-testid="f05-bakstore"]', 'demo');
+  // the baseline target is gone: relink from the backup of that version, or clear it
+  await pg.click('[data-testid="tab-versions"]');
+  await app(pg, async () => {
+    const V = await import('/src/workspace/logic/versions.js'), a = window.__wsApp, row = (await a.projApi.projects()).find(x => x.code === 'DEMO-RIV'), api = window.__wsApi;
+    V.makeBackup(localStorage, { pid: row.id, code: 'DEMO-RIV', cid: row.cutoffs[0].id, ver: 7, label: 'Update 7', project: a.project, startDate: a.state.startDate, at: Date.now() });
+    api.commit(V.withBaseline(api.project(), { code: 'DEMO-RIV', version: '7', storage: 'local' }), 'baseline to a missing version');
+  });
+  await pg.waitForSelector('[data-testid="f05-relink"]');
+  ok(!(await pg.isDisabled('[data-testid="f05-rl-backup"]')) && (await text(pg, '[data-testid="f05-relink"]')).includes('DEMO-RIV.007') && (await text(pg, '[data-testid="f05-rl-used"]')).includes('Compare') && (await text(pg, '[data-testid="f05-rl-used"]')).includes('Gantt baseline bars'), 'the relink prompt offers the backup of DEMO-RIV.007, another version or clearing, and names what uses the baseline');
+  await pg.click('[data-testid="f05-rl-apply"]');
+  await pg.waitForSelector('[data-testid="f05-ok"]:has-text("relinked")');
+  const rl = await app(pg, async () => { const a = window.__wsApp, row = (await a.projApi.projects()).find(x => x.code === 'DEMO-RIV'); return { b: a.project.ext.F23.baseline.version, vers: row.cutoffs.map(c => c.ver) }; });
+  ok(rl.vers.includes(+rl.b) && rl.b !== '7', 'relinked from the backup: restored as the next version (' + rl.b + ') and the baseline points at it');
+  await app(pg, async () => { const V = await import('/src/workspace/logic/versions.js'), api = window.__wsApi; api.commit(V.withBaseline(api.project(), { code: 'DEMO-RIV', version: '8', storage: 'local' }), 'baseline to another missing version'); });
+  await pg.waitForSelector('[data-testid="f05-relink"]');
+  ok(await pg.isDisabled('[data-testid="f05-rl-backup"]'), 'no backup of that version: only choose another or clear');
+  await pg.check('[data-testid="f05-rl-clear"]'); await pg.click('[data-testid="f05-rl-apply"]');
+  await pg.waitForFunction(() => !window.__wsApp.project.ext.F23.baseline.version);
+  ok(true, 'clear the baseline from the prompt');
+  // Open from storage: the storages
+  await pg.click('[data-testid="tab-open"]');
+  await pg.selectOption('[data-testid="f05-storage-sel"]', 'demo');
+  ok(await pg.isVisible('[data-testid="f05-item-DEMO-RIV-1"]') && (await pg.locator('[data-testid="f05-item-RIV-NC-1"]').count()) === 0, 'storage Demo projects lists DEMO-RIV only');
+  await pg.selectOption('[data-testid="f05-storage-sel"]', 'my');
+  ok(await pg.isVisible('[data-testid="f05-item-RIV-NC-1"]') && (await pg.locator('[data-testid="f05-item-DEMO-RIV-1"]').count()) === 0, 'storage My projects lists RIV-NC only');
+  await pg.selectOption('[data-testid="f05-storage-sel"]', 'books');
+  await pg.waitForSelector('[data-testid="f05-books"]');
+  ok(await pg.isVisible('[data-testid="f05-nothing"]'), 'storage Reference books: nothing kept on a project yet, and it says how to add one');
+  await pg.selectOption('[data-testid="f05-storage-sel"]', 'reports');
+  await pg.waitForSelector('[data-testid="f05-reports"]');
+  await pg.selectOption('[data-testid="f05-storage-sel"]', 'my');
+  ok(await pg.isDisabled('[data-testid="f05-show-folder"]'), 'Show in folder is disabled in a browser (no file path), with the reason');
   // Open from storage: the unsaved-changes prompt, then the list
   await setDur(pg, 'A5', 9);
   await pg.click('[data-testid="tab-open"]');
