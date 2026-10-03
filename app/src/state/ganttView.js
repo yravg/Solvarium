@@ -11,6 +11,8 @@ import { normalizeSettings } from '../analysis/gantt/settings.js';
 import { resolvePpd, resolveRange, buildTiers, nonWorkBands, shadingCalendar, dataDateLine } from '../analysis/gantt/timescale.js';
 import { freeFloats, floatOf, floatSpan, floatTail, alapBar, flexLine, constraintMarks, drivingLinkSet, longestPathLinks, splitGaps, resourceDependencies, cpmSourceLabel } from '../analysis/gantt/layers.js';
 import { getPanels } from '../workspace/logic/panels.js';
+import { stageGapsDays } from '../workspace/logic/interruptions.js';
+import { cancelledBar, branchCaption } from '../workspace/logic/ganttBranch.js';
 import { ruleFor, colorOf, legendOf, fieldValue, groupSegments, labelText, tooltipText, rowHeightFor, labelBox } from '../analysis/gantt/colors.js';
 import { filterActivities, groupKeyOf, levelOf, groupVisibility, pathChain, openEndSets, OPEN_LABEL } from '../analysis/gantt/filters.js';
 import { departments, bucketize, sumSeries, dailySeries, costPanel, evaPanel, workloadPanel, trendPanel, seriesPath } from '../analysis/gantt/resource.js';
@@ -213,14 +215,17 @@ export const ganttViewActions = {
         const tailEnd = tail && !tail.neg ? tail.w : 0;
         const lblLeft = isMs && pos === 'beside' ? x + 9 : pos === 'beside' ? x + w + tailEnd + 7 : lb.left;
         const marks = gs.showConstraints && placed ? constraintMarks(a).map(c => ({ x: c.day * ppd, glyph: c.glyph, title: c.type + (c.day != null ? ' ' + this.fmtDate(c.day) : '') })) : [];
-        const gaps = gs.minGap > 0 && placed && !isMs ? splitGaps(p.calendars[a.cal || p.defaultCal], Sv, Fv, gs.minGap) : [];
+        // F69 (SP-06-25): the pauses between the stages of an interruptible activity are cut out of the bar, like the calendar gaps
+        const gaps = [...(gs.minGap > 0 && placed && !isMs ? splitGaps(p.calendars[a.cal || p.defaultCal], Sv, Fv, gs.minGap) : []), ...(placed && !isMs && a.intr && a.intr.stages ? stageGapsDays(p, a, Sv, this.E) : [])];
+        // F61 (SP-20-07): a cancelled branch activity keeps a dashed grey bar of its own duration (the day grid holds it at zero)
+        const cxb = placed ? cancelledBar(p, a, Sv, this.E) : null;
         const tipBase = tooltipText(gs.tipFields, fv);
         rowGeo.set(a.id, { bar: placed && !isMs ? { x, w, color: fill, crit: isCrit ? crk : '' } : null, ms: placed && isMs && gs.showMilestones ? { x, color: isCrit ? '#D9482B' : '#16261F' } : null, alap, tail, flex, cmp, pct: pct || 0, label: lblTxt, labelX: lblLeft, labelInside: lb.inside && pos === 'inside', labelY: pos === 'beside' ? undefined : lb.top + fsN, marks: marks.map(m => ({ x: m.x, glyph: m.glyph })), barTop: yPad, barH });
         return {
           key: a.id, aid: a.id, isAct: true, isGroup: false, h: rowH, dayS: Sv, dayF: Fv, placed, isMs, barTop: yPad, barH, wbs: a.wbs || '', canHandle: placed && !isMs, id: a.id, name: a.name, dur: durTxt, sd, fd, minute: !!mr, lvl,
           code: shortCode, codeTitle: (a.codes || []).join(', '),
           change, changeColor,
-          nameColor: changed ? '#B4451F' : '#3E4B41',
+          nameColor: a.cancelled ? '#9A9A92' : changed ? '#B4451F' : '#3E4B41',
           tf: sr ? spiderCell('tf', sr, spOpt).text : mr && gs.floatKind === 'tf' ? md.work(mr.TF, mr) : flv === undefined ? (tfv === undefined ? '—' : tfv + 'd') : flv + 'd', tfColor: sr ? spiderCell('tf', sr, spOpt).color : flv < 0 ? '#D9482B' : (mr ? mr.critical : tfv === 0) ? '#D9482B' : '#8A8264',
           spCells,
           idColor: isCrit ? '#D9482B' : '#5C6B60', fs: fsN,
@@ -231,7 +236,8 @@ export const ganttViewActions = {
           crashed: cut ? '−' + cut : '',
           pct, pctFillStyle: pct && placed && !isMs && !twoTone ? 'position:absolute; left:' + x.toFixed(1) + 'px; top:' + (yPad + Math.floor(barH / 2) - 1) + 'px; width:' + (w * pct / 100).toFixed(1) + 'px; height:3px; background:rgba(255,255,255,.85); z-index:3; pointer-events:none;' : 'display:none;',
           barStyle: placed && !isMs ? 'position:absolute; left:' + x.toFixed(1) + 'px; top:' + yPad + 'px; width:' + w.toFixed(1) + 'px; height:' + barH + 'px; border-radius:2px; ' + (lineForm !== 'solid' && !twoTone ? lineCss(lineForm, fill) : 'background:' + bg + ';') + ' z-index:2; ' + (isCrit ? critCss(crk, lineForm === 'solid' && !twoTone ? bg : '') : '') + barEdge + ' transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
-          msStyle: placed && isMs && gs.showMilestones ? 'position:absolute; left:' + (x - 4.5).toFixed(1) + 'px; top:' + (yPad + barH / 2 - 4.5).toFixed(1) + 'px; width:9px; height:9px; transform:rotate(45deg); background:' + (isCrit ? '#D9482B' : '#16261F') + '; z-index:2;' : 'display:none;',
+          cxStyle: cxb ? 'position:absolute; left:' + (cxb.x0 * ppd).toFixed(1) + 'px; top:' + yPad + 'px; width:' + Math.max(2, (cxb.x1 - cxb.x0) * ppd).toFixed(1) + 'px; height:' + barH + 'px; box-sizing:border-box; border:1.5px dashed #9A9A92; border-radius:2px; background:repeating-linear-gradient(135deg,rgba(154,154,146,.28) 0,rgba(154,154,146,.28) 4px,rgba(154,154,146,.08) 4px,rgba(154,154,146,.08) 8px); z-index:2; pointer-events:none;' : 'display:none;', cancelled: !!a.cancelled,
+          msStyle: placed && isMs && gs.showMilestones && !a.cancelled ? 'position:absolute; left:' + (x - 4.5).toFixed(1) + 'px; top:' + (yPad + barH / 2 - 4.5).toFixed(1) + 'px; width:9px; height:9px; transform:rotate(45deg); background:' + (isCrit ? '#D9482B' : '#16261F') + '; z-index:2;' : 'display:none;',
           ghostStyle: cmp ? 'position:absolute; left:' + cmp.x.toFixed(1) + 'px; bottom:1px; width:' + cmp.w.toFixed(1) + 'px; height:3px; border-radius:1px; background:#C2B695; z-index:1;' : 'display:none;',
           floatStyle: tail ? 'position:absolute; left:' + tail.x.toFixed(1) + 'px; top:' + (yPad + Math.floor(barH / 2)) + 'px; width:' + tail.w.toFixed(1) + 'px; height:0; border-top:2px solid ' + (tail.neg ? '#D9482B' : '#C9BCA2') + '; z-index:1;' : 'display:none;',
           alapStyle: alap ? 'position:absolute; left:' + alap.x.toFixed(1) + 'px; top:' + (yPad - 1) + 'px; width:' + alap.w.toFixed(1) + 'px; height:' + (barH + 2) + 'px; border:1px dashed #8A8264; box-sizing:border-box; border-radius:2px; z-index:1; pointer-events:none;' : 'display:none;',
@@ -644,7 +650,7 @@ export const ganttViewActions = {
         } : null,
         gtToggleMaterials: () => this.gtSet('showMaterials', !gs.showMaterials),
         gtDd: ddl, gtRootRow: lc.rootRow, gtNotes: notes.map(n => ({ ...n, key: n.id })), gtPanels, gtOnlyCount: revCmp ? revCmp.only.length : 0,
-        gtCaption: (dd.kind === 'cpm' ? 'CPM earliest dates — capacity-blind' : dd.kind === 'placing' ? 'AIRL placement in progress' : dd.kind === 'search' ? 'live candidate from ordering search' : 'AIRL leveled — resource-feasible') + ' · start ' + this.fmtDate(0) + (md ? ' · ' + tr('nav.gantt_minute_dates') : '') + (sdv ? ' · ' + tr('spider.gantt_minute_dates') + ' · ' + this.calcStamp() : ' · ' + T(md ? 'cpmSrc.min' : 'cpmSrc.day')) + (gs.openFilter !== 'none' && openSets ? ' · ' + T('of.' + gs.openFilter) + ' ' + gtActs.length : ''),
+        gtCaption: (dd.kind === 'cpm' ? 'CPM earliest dates — capacity-blind' : dd.kind === 'placing' ? 'AIRL placement in progress' : dd.kind === 'search' ? 'live candidate from ordering search' : 'AIRL leveled — resource-feasible') + ' · start ' + this.fmtDate(0) + (md ? ' · ' + tr('nav.gantt_minute_dates') : '') + (sdv ? ' · ' + tr('spider.gantt_minute_dates') + ' · ' + this.calcStamp() : ' · ' + T(md ? 'cpmSrc.min' : 'cpmSrc.day')) + (gs.openFilter !== 'none' && openSets ? ' · ' + T('of.' + gs.openFilter) + ' ' + gtActs.length : '') + branchCaption(p, tr),
         gtFootLeft: view === 'tl'
           ? nAct + ' activities · time flows down · lanes by ' + ({ wbs: 'WBS phase', res: 'main resource', crit: 'criticality' }[tlLaneMode]) + ' · overlapping activities split into sub-columns' + (gtTl && gtTl.hists.length ? ' · right strips = daily demand vs capacity' : '')
           : view === 'act'
