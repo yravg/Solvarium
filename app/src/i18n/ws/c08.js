@@ -819,6 +819,22 @@ const S = {
   'ws.tip.f05_rl_apply': ['Do the chosen relink', 'Jalankan penautan ulang yang dipilih'],
   'ws.tip.f05_open_book': ['Open this reference book in the Command reference', 'Buka buku acuan ini di Referensi perintah'],
   'ws.tip.f05_open_report': ['Open this report template (opens the project first when it is another one)', 'Buka templat laporan ini (membuka proyeknya dulu bila proyek lain)'],
+  'ws.undo.menu_title': ['Undo: the last 20 steps', 'Urungkan: 20 langkah terakhir'],
+  'ws.undo.menu_undo_tip': ['Undo the last step (Ctrl+Z)', 'Urungkan langkah terakhir (Ctrl+Z)'],
+  'ws.undo.menu_back': ['undo {n}', 'urung {n}'],
+  'ws.undo.menu_redo': ['redo {n}', 'ulang {n}'],
+  'ws.undo.menu_empty': ['Nothing to undo yet', 'Belum ada yang bisa diurungkan'],
+  'ws.undo.menu_table': ['Open Undo table', 'Buka tabel Urung'],
+  'ws.undo.check': ['What this step restores', 'Yang dipulihkan langkah ini'],
+  'ws.undo.check_then': ['Before the step', 'Sebelum langkah'],
+  'ws.undo.check_now': ['Now', 'Sekarang'],
+  'ws.undo.check_display': ['Display', 'Tampilan'],
+  'ws.undo.check_finish': ['Finish', 'Selesai'],
+  'ws.undo.check_overloaded': ['Overloaded days', 'Hari kelebihan beban'],
+  'ws.undo.check_logic': ['Logic hash', 'Hash logika'],
+  'ws.undo.check_same': ['same', 'sama'],
+  'ws.undo.check_diff': ['differs', 'berbeda'],
+  'ws.undo.used': ['{n} of {d} used', '{n} dari {d} terpakai'],
 };
 const en = {}, id = {};
 for (const [k, [e, i]] of Object.entries(S)) { en[k] = e; id[k] = i; }
