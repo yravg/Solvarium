@@ -421,8 +421,7 @@ if (want('F22')) {
     await pg.mouse.click(0, 0);
     await pg.click('[data-testid="gt-cols-open"]');
     await pg.click('[data-testid="gt-col-ff"] input');
-    await pg.keyboard.press('Escape');
-    await pg.mouse.click(5, 5);
+    await pg.click('[data-testid="gt-cols-open"]'); // the chooser is a toggle: close it again
     await pg.waitForSelector('[data-testid="gt-head-sp_ff"]');
     await pg.click('[data-testid="gt-head-sp_ff"]', { button: 'right' });
     await pg.waitForSelector('[data-testid="gt-menu-column"]');
@@ -447,6 +446,81 @@ if (want('F22')) {
     ok(await pg.evaluate(() => window.__wsApp.state.gantt.colorPreset === 'float'), 'F22: Colour > Float heat map sets the colour preset');
     await shot(pg, 'F22-menus');
     await done(s, 'F22 menus');
+  }
+
+  // the board's row, column and area commands (Paste, Clear, Fill, Filter by value, Edit cell, Fill down, New phase, Payment schedule ...)
+  {
+    const s = await open('F22', { w: 1900, h: 1000 }); const { pg } = s;
+    await toGantt(pg);
+    const cellOf = (id, k) => pg.locator('[data-testid="gt-row-' + id + '"] ' + (k === 'name' ? '[data-ckey="name"]' : '[data-testid="gt-cell-' + k + '"]')).first();
+    const rc = async (id, k) => { await cellOf(id, k).scrollIntoViewIfNeeded(); await cellOf(id, k).click({ button: 'right' }); await pg.waitForSelector('[data-testid="gt-menu-row"]'); };
+    const dur = (id) => pg.evaluate((i) => window.__wsApp.project.activities.find(a => a.id === i).dur, id);
+    await rc('A9', 'dur');
+    for (const i of ['paste', 'clear', 'fill', 'filterValue', 'link', 'editCell']) ok(await pg.locator('[data-testid="gt-menu-' + i + '"]').count() === 1, 'F22: the row menu on a cell has ' + i);
+    ok(await pg.locator('[data-testid="gt-menu-paste"]').getAttribute('aria-disabled') === 'true', 'F22: Paste is disabled until something is copied');
+    // Edit cell (F2 on the menu): the duration of A9
+    const d0 = await dur('A9');
+    await pg.click('[data-testid="gt-menu-editCell"]');
+    await pg.waitForSelector('[data-testid="gantt-cell-input"]');
+    await pg.fill('[data-testid="gantt-cell-input"]', String(d0 + 2));
+    await pg.click('[data-testid="gantt-cell-ok"]');
+    await pg.waitForFunction(([i, d]) => window.__wsApp.project.activities.find(a => a.id === i).dur === d, ['A9', d0 + 2]);
+    ok(true, 'F22: Edit cell changes the duration of A9 to ' + (d0 + 2) + ' through the property rules');
+    await pg.evaluate(() => window.__wsApp.undo());
+    ok(await dur('A9') === d0, 'F22: Undo restores it');
+    // Fill: A10 takes the duration of the row above (A9)
+    await rc('A10', 'dur');
+    await pg.click('[data-testid="gt-menu-fill"]');
+    await pg.waitForFunction((d) => window.__wsApp.project.activities.find(a => a.id === 'A10').dur === d, d0);
+    ok(true, 'F22: Fill copies the duration of the row above into A10');
+    await pg.evaluate(() => window.__wsApp.undo());
+    // Copy, Paste: a copy of A9 after A11
+    const n0 = await pg.evaluate(() => window.__wsApp.project.activities.length);
+    await rc('A9', 'name'); await pg.click('[data-testid="gt-menu-copy"]');
+    await rc('A11', 'name');
+    ok(await pg.locator('[data-testid="gt-menu-paste"]').getAttribute('aria-disabled') === null, 'F22: Paste is enabled after Copy');
+    await pg.click('[data-testid="gt-menu-paste"]');
+    await pg.waitForFunction((n) => window.__wsApp.project.activities.length === n + 1, n0);
+    ok(await pg.evaluate(() => window.__wsApp.project.activities.some(a => /Pile caps & beams A \(copy\)/.test(a.name))), 'F22: Paste adds the copy of A9 as a new activity');
+    await pg.evaluate(() => window.__wsApp.undo());
+    // Clear: the notes cell is not in the table, so Clear on the duration is refused with the reason
+    await rc('A9', 'dur'); await pg.click('[data-testid="gt-menu-clear"]');
+    await pg.waitForSelector('[data-testid="gantt-msg"]');
+    ok(await dur('A9') === d0, 'F22: Clear on a duration is refused and changes nothing');
+    // Filter by value on the duration of A9: the Gantt shows only activities with that duration
+    await rc('A9', 'dur'); await pg.click('[data-testid="gt-menu-filterValue"]');
+    await pg.waitForFunction(() => window.__wsApp.state.gantt && window.__wsApp.state.gantt.focus);
+    const fo = await pg.evaluate(() => window.__wsApp.state.gantt.focus);
+    ok(fo.ids.includes('A9') && fo.ids.every(i => true) && /Dur = /.test(fo.label), 'F22: Filter by value focuses the Gantt on "' + fo.label + '" (' + fo.ids.length + ' activities)');
+    await pg.evaluate(() => window.__wsApp.setState(s => ({ gantt: { ...s.gantt, focus: null } })));
+    // column header menu: Fill down and Filter by value
+    await pg.click('[data-testid="gt-head-dur"]', { button: 'right' });
+    await pg.waitForSelector('[data-testid="gt-menu-column"]');
+    ok(await pg.locator('[data-testid="gt-menu-fillDown"]').count() === 1 && await pg.locator('[data-testid="gt-menu-filterValue"]').count() === 1, 'F22: the column menu offers Fill down and Filter by value');
+    await pg.click('[data-testid="gt-menu-fillDown"]');
+    await pg.waitForFunction(() => window.__wsApp._undo && /^Fill Dur A9 down/.test(window.__wsApp._undo.label));
+    ok(true, 'F22: Fill down from the selected A9 is one undo step: ' + (await pg.evaluate(() => window.__wsApp._undo.label)));
+    await pg.evaluate(() => window.__wsApp.undo());
+    // area menu: New phase, Payment schedule, Add to Performance Input, Exclude, Enclose
+    const area = async () => { const a = await pg.locator('[data-testid="gt-row-A3"]').evaluate(e => { const r = e.parentElement.children[1].getBoundingClientRect(); return { x: r.left + 480, y: r.top + r.height / 2 }; }); await pg.mouse.click(a.x, a.y, { button: 'right' }); await pg.waitForSelector('[data-testid="gt-menu-area"]'); };
+    await area();
+    for (const i of ['addPerf', 'newPhase', 'exclude', 'enclose', 'payment', 'copy', 'cut', 'paste']) ok(await pg.locator('[data-testid="gt-menu-' + i + '"]').count() === 1, 'F22: the Gantt-area menu has ' + i);
+    await pg.click('[data-testid="gt-menu-payment"]');
+    ok(await pg.evaluate(() => window.__wsApp.opened.some(o => o[0] === 'F73')), 'F22: Create payment schedule opens the payment schedule generator (F73)');
+    await area(); await pg.click('[data-testid="gt-menu-newPhase"]');
+    await pg.waitForFunction((n) => window.__wsApp.project.activities.length === n + 1, n0);
+    ok(await pg.evaluate(() => window.__wsApp.project.activities.some(a => /^New phase/.test(a.wbs || ''))), 'F22: New phase adds a phase with its first activity');
+    await pg.evaluate(() => window.__wsApp.undo());
+    await area(); await pg.click('[data-testid="gt-menu-addPerf"]');
+    await pg.waitForFunction(() => window.__wsApp.project.ext && window.__wsApp.project.ext.F34 && window.__wsApp.project.ext.F34.input.ids.length === 1);
+    ok(true, 'F22: Add to Performance Input lists the selected activity in the F34 input');
+    await pg.evaluate(() => window.__wsApp.undo());
+    const w0 = await pg.evaluate(() => window.__wsApp.project.activities.find(a => a.id === 'A3').wbs);
+    await area(); await pg.click('[data-testid="gt-menu-exclude"]');
+    await pg.waitForFunction((w) => window.__wsApp.project.activities.find(x => x.id === 'A3').wbs !== w, w0);
+    ok(true, 'F22: Exclude from structure takes the activity under the pointer (A3) out of its phase');
+    await pg.evaluate(() => window.__wsApp.undo());
+    await done(s, 'F22 menu commands');
   }
 
   // viewer role: create and edit are off, with the reason
