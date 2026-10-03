@@ -8,7 +8,7 @@ import * as SP from '../src/io/spider.js';
 import { networkFromSpider } from '../src/analysis/parity/network.js';
 import { build, act, link, sd } from './spider-synth.mjs';
 import { checkAborts, checkWarnings, overloadRows, snapshotRun, runDelta, resolvedKeys, createRunLog, ABORT_RULES, WARNING_RULES } from '../src/workspace/logic/calcReport.js';
-import { runCommand, evaluate, peaksOf, costsOf, planOnScreen } from '../src/workspace/logic/calcCommands.js';
+import { runCommand, runCommandAsync, evaluate, peaksOf, costsOf, planOnScreen } from '../src/workspace/logic/calcCommands.js';
 import { makeApi } from '../src/workspace/api.js';
 import { workspaceActions } from '../src/state/workspace.js';
 import { loadKit } from './agent-harness.mjs';
@@ -21,11 +21,12 @@ import { projectToXER } from '../src/io/xer.js';
 import { startLevel } from '../src/workspace/logic/levelRun.js';
 import { levelResults, withResourceLinks, withoutResourceLinks, storedResourceLinks, replayJ12051, storeSpiderResourceLinks, dropSpiderResourceLinks, spiderStoredLinks } from '../src/workspace/logic/levelResults.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
-import { normalizeProps, dayOf, isoOf, deadlineWdOf, finishDayOfWd, floatRows, criticalCount, thresholdCounts, riskClass, rebandRegister, newProjectPayload } from '../src/workspace/logic/projectProps.js';
+import { limitStrip, LIMIT_STEPS, dcmaBands, timeUnits, rebandTable, portfolioView, normalizeProps, dayOf, isoOf, deadlineWdOf, finishDayOfWd, floatRows, criticalCount, thresholdCounts, riskClass, rebandRegister, newProjectPayload } from '../src/workspace/logic/projectProps.js';
 import { synthDayProject, runBench, BENCHES, hashRun, determinism, capacityRows, storageUsage, moneyCheck } from '../src/workspace/logic/perfMonitor.js';
 import { SYNTHETIC_RSC, benchSynthetic, benchOpenProject, benchHouseA, benchPsplib, goalMeter, benchCsv, benchMarkdown } from '../src/workspace/logic/levelBench.js';
 import { thresholdCritical, reviewSettings, criticalSettings } from '../src/workspace/logic/critThreshold.js';
 import { scheduleOf } from '../src/analysis/quality/schedule.js';
+import { createCalcState, indicatorModel } from '../src/workspace/logic/calcState.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import c04strings from '../src/i18n/ws/c04.js';
 
@@ -179,6 +180,65 @@ await t('F19 scope "Following date": the engine data-date floor, one Undo step',
   ok(p.activities.every(a => app.baseline.S[a.id] >= 10), 'no activity starts before day 10 (engine data-date floor)');
   eq(app.baseline.makespan, E.solveCPM({ ...p, dataDate: 10 }).makespan, 'cross-check: the engine on the same project');
   ok(app._undo && app._undo.project === p, 'Undo returns to the project before the scope change');
+});
+await t('F10 progress: CPM, peaks and costs run in steps, report their progress and can be cancelled (SP-17-38)', async () => {
+  const p = E.buildConstruction();
+  // the same record as the one-go run
+  for (const cmd of ['cpm', 'peaks', 'costs']) {
+    const a = headless(p), b = headless(p);
+    const sync = runCommand(a.api, cmd, {});
+    const seen = [];
+    const h = runCommandAsync(b.api, cmd, {}, { onProgress: (x) => seen.push(x) });
+    const run = await h.promise;
+    eq([run.status, run.finishWd, run.cmd, !!run.peaks, !!run.costs], [sync.status, sync.finishWd, sync.cmd, !!sync.peaks, !!sync.costs], cmd + ': the stepped run gives the record of the one-go run');
+    ok(seen.length >= 2 && seen.every((x, i) => i === 0 || x.pct >= seen[i - 1].pct) && seen[seen.length - 1].pct <= 100, cmd + ': ' + seen.length + ' progress steps, rising');
+  }
+  // Cancel at the first step: nothing recorded, nothing changed
+  const { app, api } = headless(p), log = createRunLog(memStore(), 'c');
+  const h = runCommandAsync(api, 'cpm', {}, { log, onProgress: () => h.cancel() });
+  const r = await h.promise;
+  ok(r && r.cancelled === true && log.list().length === 0, 'Cancel: the run is discarded and not recorded');
+  // Cancel after the scope commit puts the data date back (one Undo)
+  const x = headless(p), dd0 = x.app.project.dataDate | 0;
+  x.app.undo = function () { const u = this._undo; this.project = u.project; this.baseline = u.baseline; }; // the headless App has no history tracker: the snapshot the commit took is the Undo
+  let n = 0; const h2 = runCommandAsync(x.api, 'cpm', { scope: 'afterDate', scopeDay: 10 }, { onProgress: () => { if (++n === 2) h2.cancel(); } });
+  const r2 = await h2.promise;
+  ok(r2.cancelled === true && (x.app.project.dataDate | 0) === dd0, 'Cancel after the scope step restores the data date (' + dd0 + ')');
+  // an abort is reported without a cancel path
+  const bad = { ...p, activities: p.activities.map(a => (a.id === 'A14' ? { ...a, dur: -2 } : a)) };
+  const y = headless(p); y.app.project = bad;
+  const r3 = await runCommandAsync(y.api, 'cpm', {}).promise;
+  eq(r3.status, 'aborted', 'an abort still ends the stepped run with the aborted record');
+});
+await t('F25 footer calculation indicator: idle, calculating with Cancel, edited with auto-recalc', () => {
+  let nowT = 1000;
+  const cs = createCalcState({ now: () => nowT });
+  const seen = []; const un = cs.subscribe(() => seen.push(cs.get().status));
+  let m = indicatorModel(cs.get(), { autoRecalc: true, now: nowT });
+  eq(m.kind, 'idle', 'nothing calculated yet: idle');
+  cs.calculated({ kind: 'cpm', ms: 0.4, n: 30, at: 34867000 });
+  m = indicatorModel(cs.get(), { autoRecalc: true, now: nowT });
+  eq([m.kind, m.last.kind, m.last.ms, m.last.n, m.canCancel, m.dirty], ['idle', 'cpm', 0.4, 30, false, false], 'idle after a run: the last-run stamp (CPM 0.4 ms, 30 activities)');
+  let cancelled = 0;
+  cs.begin({ label: 'rcs', n: 5000, cancel: () => cancelled++ });
+  nowT += 2700;
+  m = indicatorModel(cs.get(), { autoRecalc: true, now: nowT });
+  eq([m.kind, m.label, m.n, m.elapsedS, m.canCancel], ['calculating', 'rcs', 5000, 2.7, true], 'calculating: RCS, 5,000 activities, 2.7 s, Cancel available');
+  cs.progress(40); eq(cs.get().pct, 40, 'progress is kept');
+  cs.cancel(); eq(cancelled, 1, 'Cancel calls the run\'s cancel');
+  cs.end(); eq(cs.get().status, 'idle', 'the run ended');
+  // an edit with auto-recalc on is recalculated at once: no dirty flag; with it off the footer says edited
+  cs.edited({ autoRecalc: true, ms: 0.3, n: 31, at: 1 });
+  eq([cs.get().dirty, cs.get().last.ms, cs.get().last.n], [false, 0.3, 31], 'auto-recalc on: an edit re-runs the CPM and stamps it');
+  cs.edited({ autoRecalc: false, ms: 0.3, n: 32, at: 2 });
+  m = indicatorModel(cs.get(), { autoRecalc: false, now: nowT });
+  eq([m.kind, m.dirty, m.last.n], ['edited', true, 31], 'auto-recalc off: edited, the stamp still shows the last calculation (31 activities)');
+  cs.calculated({ kind: 'cpm', ms: 0.5, n: 32, at: 3 });
+  eq(indicatorModel(cs.get(), { autoRecalc: false, now: nowT }).kind, 'idle', 'running the calculation clears the edited flag');
+  eq(indicatorModel({ ...cs.get(), status: 'calculating', since: 0, label: 'cpm' }, { autoRecalc: true, now: 400 }).elapsedS, 0.4, 'elapsed seconds are read from the clock');
+  ok(seen.length >= 6, 'listeners are told of every change (' + seen.length + ')');
+  un(); cs.calculated({ kind: 'cpm', ms: 1, n: 1, at: 4 });
+  ok(seen.length >= 6, 'a removed listener hears nothing more');
 });
 await t('F19 commands on the Spider profile: Spider minute CPM and Spider RSC', () => {
   // S -> A 16 h (R1) -> C 8 h ; S -> B 8 h (R1) -> D 8 h ; R1 capacity 1 (scripts/test-spider-ui.mjs hand-computed: RSC finish Fri 17:00)
@@ -429,6 +489,39 @@ await t('F23 critical threshold is the one value the Gantt, DCMA and Dashboard r
   eq(scheduleOf(p, cpm).acts.filter(a => a.crit).length, cpm.critical.size, 'DCMA: no threshold = the engine set');
   const { app } = headless(f23);
   eq(app.critSet({ kind: 'cpm' }).size, 16, 'Gantt: critSet follows F23');
+});
+await t('F23 "if the limit were" strip, DCMA bands, time units, portfolio list and the per-risk re-band', () => {
+  const p = E.buildConstruction(), cpm = E.solveCPM(p), { app } = headless(p), rows = floatRows(app);
+  eq(LIMIT_STEPS, [0, 8, 16, 40, 80], 'the strip asks about 0, 8, 16, 40 and 80 hours');
+  const strip = limitStrip(rows, 'start');
+  eq(strip.map(x => x.n), [0, 8, 16, 40, 80].map(h => p.activities.filter(a => cpm.TF[a.id] * 8 <= h).length), 'each limit counts the activities whose float is at most that many hours (engine TF x 8 h)');
+  eq(strip.map(x => x.n), [15, 16, 16, 22, 24], 'Riverside: 15 / 16 / 16 / 22 / 24, the numbers on the board');
+  // DCMA bands: the metric set of the version with its pass and warn bands and where the project stands
+  const bands = dcmaBands(p, cpm);
+  ok(bands.length >= 8 && bands.every(b => b.name && ['pass', 'warn', 'fail', 'n/c'].includes(b.status)), 'DCMA bands: ' + bands.length + ' metrics, each with a name and a status');
+  const share = bands.find(b => /critical/i.test(b.name));
+  ok(share && share.pass != null && share.warn != null, 'the critical path density row carries its pass and warn bands (' + (share && share.pass) + ' / ' + (share && share.warn) + ')');
+  // time units: what the project says about hours per day, the contract and the money
+  const tu = timeUnits(p);
+  eq([tu.hpd, tu.deadline, tu.ld, tu.dayCost], [8, p.deadlineWd, p.penaltyPerDay, p.dayCost], 'time units: hours per day of the main calendar, deadline wd, LDs per wd, day cost');
+  // the portfolio page lists the programme the project belongs to
+  const pv0 = portfolioView(p);
+  eq([pv0.members.length, pv0.name], [0, ''], 'no programme on the project: an empty list');
+  const withProg = { ...p, ext: { F75: { name: 'Riverside programme', members: [{ id: 'm1', name: 'Quayside Annex', version: 'Update 1' }, { id: 'm2', name: 'Depot fit-out', version: 'Update 2' }], priority: { m1: 2, m2: 1 } } } };
+  const pv = portfolioView(withProg);
+  eq([pv.name, pv.members.map(m => m.name)], ['Riverside programme', ['Depot fit-out', 'Quayside Annex']], 'the programme members, ranked by their programme priority');
+  // per-risk re-band: probability class %, impact coefficient, score = class % / 20 x coefficient, band with the limits (Upper 20, Average 8 -> 6)
+  const rec = normalizeProps({ thresholds: { upper: 20, average: 6 } });
+  const register = [
+    { id: 'R6', name: 'Design change MEP', prob: 85, ml: 25 },
+    { id: 'R3', name: 'Late steel delivery', prob: 80, ml: 12 },
+    { id: 'R2', name: 'Piling rig breakdown', prob: 45, ml: 6 },
+    { id: 'R4', name: 'Wet weather', prob: 62, weather: true },
+    { id: 'R9', name: 'Closed', prob: 90, ml: 30, status: 'closed' },
+  ];
+  const rb = rebandTable(register, rec, { upper: 20, average: 8 });
+  eq(rb.rows.map(r => [r.id, r.prob, r.coef, r.score, r.was, r.now]), [['R6', 80, 5, 20, 'upper', 'upper'], ['R3', 80, 4, 16, 'average', 'average'], ['R2', 40, 3, 6, 'low', 'average'], ['R4', 60, 2, 6, 'low', 'average']], 'per-risk table: P, I, score (class % / 20 x coefficient) and the band with the old and the new limits (closed risks left out)');
+  eq(rb.changed, 2, '2 risks change band when Average goes from 8 to 6');
 });
 await t('F23 New project step: sw001 v1, data date 31/05/2010, target 01/07/2010, an empty plan with a root phase', () => {
   const p = newProjectPayload(E, { code: 'SW001', name: 'Teste de Marcos Decisorios', dataDate: '2010-05-31', targetDate: '2010-07-01' });
