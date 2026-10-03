@@ -188,6 +188,7 @@ export function menuModel(kind, o = {}) {
   const viewer = o.role === 'viewer', off = viewer ? 'viewer' : undefined;
   const edit = (it) => (off ? { ...it, disabled: off } : it);
   const props = o.canProps === false ? [] : [{ id: 'props', hotkey: 'Enter' }];
+  const why = { id: 'why' }; // F53: the "Why?" trace of the date, on an activity row or bar
   const sep = { sep: true };
   if (kind === 'column') {
     return [{ id: 'autofit' }, ...(o.columnKey && o.hideable ? [{ id: 'hide' }] : []), sep, { id: 'sortAsc' }, { id: 'sortDesc' }, sep, { id: 'columns' }];
@@ -208,7 +209,7 @@ export function menuModel(kind, o = {}) {
     edit({ id: 'linkTo' }),
     ...(o.hasPredLinks || o.hasSuccLinks ? [edit({ id: 'removeLinks', sub: [...(o.hasPredLinks ? [{ id: 'removePred' }] : []), ...(o.hasSuccLinks ? [{ id: 'removeSucc' }] : [])].map(edit) })] : []),
   ];
-  const rowItems = [...props, edit({ id: 'newAfter', hotkey: 'Ins' }), edit({ id: 'delete', hotkey: 'Del', danger: true }), sep, { id: 'copy', hotkey: 'Ctrl+C' }];
-  if (kind === 'bar') return [...props, edit({ id: 'newAfter', hotkey: 'Ins' }), edit({ id: 'delete', hotkey: 'Del', danger: true }), sep, ...link, edit({ id: 'setNet' }), sep, { id: 'copy', hotkey: 'Ctrl+C' }];
+  const rowItems = [...props, why, edit({ id: 'newAfter', hotkey: 'Ins' }), edit({ id: 'delete', hotkey: 'Del', danger: true }), sep, { id: 'copy', hotkey: 'Ctrl+C' }];
+  if (kind === 'bar') return [...props, why, edit({ id: 'newAfter', hotkey: 'Ins' }), edit({ id: 'delete', hotkey: 'Del', danger: true }), sep, ...link, edit({ id: 'setNet' }), sep, { id: 'copy', hotkey: 'Ctrl+C' }];
   return rowItems;
 }

@@ -187,15 +187,15 @@ if (want('F07')) {
   await pg.waitForFunction(() => window.__wsApp.project.ext && window.__wsApp.project.ext.F07 && window.__wsApp.project.ext.F07.palette.critical === '#0000ff');
   ok(true, 'F07: a palette colour is saved on the project');
   await pg.evaluate(() => { document.querySelector('[data-ws-harness]').style.display = 'none'; });
-  await pg.waitForFunction(() => { const r = document.querySelector('[data-testid="gt-row-A2"]'); const b = r && r.parentElement.children[1].querySelector('div[title]'); return b && /rgb\(0, 0, 255\)/.test(b.style.background); });
+  await pg.waitForFunction(() => { const r = document.querySelector('[data-testid="gt-row-A2"]'); const b = r && r.parentElement.children[1].querySelector('[data-testid^="gt-bar-"]'); return b && /rgb\(0, 0, 255\)/.test(b.style.background); });
   ok(true, 'F07: the critical bars take the project colour');
   await pg.evaluate(() => window.__wsApp.undo());
-  await pg.waitForFunction(() => { const r = document.querySelector('[data-testid="gt-row-A2"]'); const b = r && r.parentElement.children[1].querySelector('div[title]'); return b && /rgb\(217, 72, 43\)/.test(b.style.background); });
+  await pg.waitForFunction(() => { const r = document.querySelector('[data-testid="gt-row-A2"]'); const b = r && r.parentElement.children[1].querySelector('[data-testid^="gt-bar-"]'); return b && /rgb\(217, 72, 43\)/.test(b.style.background); });
   ok(true, 'F07: Undo restores the default critical colour');
   // hammock encoding: a level-of-effort activity is drawn in hammock purple
   const hres = await pg.evaluate(() => { const a = window.__wsApp, p = a.project; return a.wsCommit({ ...p, activities: p.activities.map(x => (x.id === 'A5' ? { ...x, kind: 'LOE' } : x)) }, 'LOE test').ok; });
   ok(hres, 'F07: committed an LOE activity');
-  await pg.waitForFunction(() => { const r = document.querySelector('[data-testid="gt-row-A5"]'); const b = r && r.parentElement.children[1].querySelector('div[title]'); return b && /rgb\(176, 140, 216\)/.test(b.style.background); });
+  await pg.waitForFunction(() => { const r = document.querySelector('[data-testid="gt-row-A5"]'); const b = r && r.parentElement.children[1].querySelector('[data-testid^="gt-bar-"]'); return b && /rgb\(176, 140, 216\)/.test(b.style.background); });
   ok(true, 'F07: a hammock / level-of-effort span is drawn in hammock purple #B08CD8');
   await shot(pg, 'F07-gantt');
   await pg.evaluate(() => { document.querySelector('[data-ws-harness]').style.display = ''; });
@@ -544,7 +544,8 @@ if (want('F39')) {
     await pg.keyboard.press('Control+Shift+Equal');
     await pg.waitForFunction(() => window.__wsApp.state.gantt.collapsed && window.__wsApp.state.gantt.collapsed.Superstructure === false);
     ok(true, 'F39: Ctrl+Shift+ opens the next level of the selected phase');
-    // reduced motion: no slide at all
+    // reduced motion: no slide at all (let the slide of the previous step end first)
+    await pg.waitForTimeout(500);
     await pg.evaluate(() => { localStorage.setItem('airl.ws.F39.motion', '"reduce"'); window.__wsApp.forceUpdate(); window.__slid2 = false; const iv = setInterval(() => { if ([...document.querySelectorAll('[data-rowkey]')].some(n => /120ms/.test(n.style.transition) || n.classList.contains('gt-rowin'))) window.__slid2 = true; }, 8); setTimeout(() => clearInterval(iv), 900); });
     await pg.keyboard.press('Control+Minus');
     await pg.waitForTimeout(1000);
@@ -771,6 +772,141 @@ if (want('F52')) {
   await pg.click('[data-testid="f52-tab-signals"]');
   ok(await pg.locator('[data-testid="f52-newsig"]').isDisabled(), 'F52: ... nor add a signal');
   await done(s, 'F52');
+}
+
+// ------------------------------------------------------------------------------------------------------------------ F53
+if (want('F53')) {
+  console.log('== F53 "Why?" trace and detailed schedule');
+  const proj = E.buildConstruction(), cpm = E.solveCPM(proj);
+  const s = await open('F53', { w: 1800, h: 1000, props: { id: 'A5' } }); const { pg } = s;
+  await pg.waitForSelector('[data-testid="why-panel"]');
+  // the plain CPM first: no resource delays
+  ok(await pg.locator('[data-testid="why-panel"]').getAttribute('data-id') === 'A5', 'F53: the window opens on the activity it was given (A5)');
+  ok(/Start/.test(await txt(pg, '[data-testid="why-header"]')) && /A5/.test(await txt(pg, '[data-testid="why-header"]')), 'F53: the header names the activity and the field');
+  ok(/unlevelled CPM/.test(await txt(pg, '[data-testid="why-resource"]')), 'F53: on the plain CPM the resource section says the schedule is unlevelled');
+  ok(/CPM/.test(await txt(pg, '[data-testid="f53-plan"]')), 'F53: the window says which plan it reads (CPM)');
+  // level with AIRL, expected numbers from the engine on the same order
+  const order = await pg.evaluate(() => { window.__wsApp.runLevel(false); return window.__wsApp.order; });
+  const lev = E.airl(proj, order);
+  const ev = Object.fromEntries(lev.events.map(e => [e.id, e]));
+  const delayed = proj.activities.filter(a => ev[a.id].delayed > 0).map(a => a.id);
+  ok(delayed.length > 0, 'F53: setup: AIRL delays ' + delayed.length + ' activities on Riverside');
+  const first = delayed[0];
+  await pg.selectOption('[data-testid="f53-activity"]', first);
+  await pg.waitForFunction((id) => document.querySelector('[data-testid="why-panel"]').dataset.id === id && document.querySelector('[data-testid="why-panel"]').dataset.reason === 'resource', first);
+  ok(/AIRL/.test(await txt(pg, '[data-testid="f53-plan"]')), 'F53: after Level the window reads the AIRL plan');
+  ok(/resource/.test(await txt(pg, '[data-testid="why-reason"]')), 'F53: ' + first + ' (delayed ' + ev[first].delayed + ' d by the engine) says reason: resource');
+  const resLine = await txt(pg, '[data-testid="why-res-line"]');
+  ok(/busy/.test(resLine) && /holds/.test(resLine) && /needs/.test(resLine), 'F53: the resource section names the busy resource, who holds it and what the activity needs (' + resLine.slice(0, 90) + ')');
+  ok(await pg.locator('[data-testid="why-strip"]').count() === 1, 'F53: the usage strip is drawn');
+  ok(/max\( precedence/.test(await txt(pg, '[data-testid="why-formula"]')), 'F53: the formula shows max( precedence, resource free )');
+  await shot(pg, 'F53');
+  // the driving chain hops through the resource holder and chips switch the activity
+  const chips = await pg.locator('[data-testid^="why-chain-"]').count();
+  ok(chips >= 2, 'F53: the driving chain is drawn (' + chips + ' activities)');
+  const chipId = await pg.locator('[data-testid^="why-chain-"]').first().getAttribute('data-testid');
+  await pg.click('[data-testid="' + chipId + '"]');
+  await pg.waitForFunction((id) => document.querySelector('[data-testid="why-panel"]').dataset.id === id, chipId.slice(10));
+  ok(true, 'F53: a chain chip opens the trace of that activity (' + chipId.slice(10) + ')');
+  // finish and cost
+  await pg.click('[data-testid="why-field-finish"]');
+  await pg.waitForFunction(() => document.querySelector('[data-testid="why-panel"]').dataset.field === 'finish');
+  ok(/finish = start/.test(await txt(pg, '[data-testid="why-formula"]')), 'F53: Finish shows finish = start + duration');
+  await pg.click('[data-testid="why-field-cost"]');
+  await pg.selectOption('[data-testid="f53-activity"]', 'A9');
+  await pg.waitForSelector('[data-testid="why-cost"]');
+  const costRows = await pg.locator('[data-testid^="why-cost-"]').count();
+  const a9 = proj.activities.find(a => a.id === 'A9'), a9cost = Object.entries(a9.req || {}).reduce((t, [r, u]) => t + u * (proj.resources.find(x => x.id === r).rate || 0) * a9.dur, 0);
+  ok(costRows === Object.keys(a9.req || {}).length && a9cost > 0, 'F53: Cost lists one line per resource of A9 (' + costRows + ')');
+  ok((await txt(pg, '[data-testid="why-value"]')) === (proj.currency || '') + (a9cost < 1e4 ? String(a9cost) : Math.round(a9cost / 1e3) + 'k'), 'F53: the cost value is the resource build-up (' + a9cost + ')');
+  await pg.click('[data-testid="why-field-start"]');
+  // reasons tab
+  await pg.click('[data-testid="f53-tab-reasons"]');
+  await pg.waitForSelector('[data-testid="f53-reasons"]');
+  ok(await pg.locator('[data-testid^="f53-row-"]').count() === 30, 'F53: the reasons table lists every activity (30)');
+  const nRes = await pg.locator('[data-testid^="f53-row-"][data-reason="resource"]').count();
+  ok(nRes === delayed.length, 'F53: exactly the engine-delayed activities are "resource" (' + nRes + ' of ' + delayed.length + ')');
+  ok(/^resource · \w+ ← \w+ \+\d+wd$/.test(await txt(pg, '[data-testid="f53-reason-' + first + '"]')), 'F53: a resource reason reads "resource · RES ← holder +n wd"');
+  ok(await pg.locator('[data-testid="f53-row-A1"]').getAttribute('data-reason') === '', 'F53: an activity at the project start has no reason');
+  await pg.click('[data-testid="f53-filter-link"]');
+  ok(await pg.locator('[data-testid^="f53-row-"]:not([data-reason="link"])').count() === 0, 'F53: the link filter keeps only link rows');
+  await pg.click('[data-testid="f53-filter-all"]');
+  await pg.click('[data-testid="f53-row-' + first + '"]');
+  await pg.waitForSelector('[data-testid="why-panel"]');
+  ok(await pg.locator('[data-testid="why-panel"]').getAttribute('data-id') === first, 'F53: a row opens its trace');
+  // detailed schedule
+  await pg.click('[data-testid="f53-tab-detail"]');
+  await pg.waitForSelector('[data-testid="f53-detail"]');
+  const runsPage = await pg.locator('[data-testid^="f53-iv-A"]').evaluateAll(n => n.filter(x => /^f53-iv-A\d+$/.test(x.dataset.testid)).map(x => [x.dataset.testid.slice(7), +x.dataset.runs]));
+  const spans = runsPage.filter(([, r]) => r > 1);
+  const nDur = proj.activities.filter(a => a.dur > 0).length;
+  ok(runsPage.length === nDur && spans.length > 0, 'F53: every activity with a duration draws its working intervals (' + nDur + '); ' + spans.length + ' span a calendar break (more than one interval)');
+  const wk = proj.calendars[proj.defaultCal];
+  const nodeRuns = (id) => { const a = proj.activities.find(x => x.id === id), days = []; let i = wk.firstIdxAtOrAfter[lev.S[id]]; for (let k = 0; k < a.dur; k++) days.push(wk.workList[i + k]); let n = 0; days.forEach((d, j) => { if (j === 0 || d !== days[j - 1] + 1) n++; }); return n; };
+  ok(runsPage.every(([id, r]) => r === nodeRuns(id)), 'F53: the interval counts equal the working-day runs computed from the engine plan');
+  await pg.click('[data-testid="f53-iv-' + spans[0][0] + '"]');
+  await pg.waitForSelector('[data-testid="f53-iv-summary"]');
+  ok(/intervals/.test(await txt(pg, '[data-testid="f53-iv-summary"]')), 'F53: the selected activity lists its intervals with dates and hours');
+  await shot(pg, 'F53-detail');
+  // switch the Gantt toggles from the window, then use the Gantt
+  await pg.click('[data-testid="f53-tab-why"]');
+  await pg.click('[data-testid="f53-gantt-col"]');
+  await pg.evaluate(() => { window.__wsApp.setState({ tab: 'gantt' }); window.__wsApp.gtSet('ppd', 8); document.querySelector('[data-ws-harness]').style.display = 'none'; });
+  await pg.waitForSelector('[data-testid="gt-row-A4"]');
+  await pg.waitForSelector('[data-testid="gt-cell-why"]');
+  const colText = await pg.evaluate((id) => document.querySelector('[data-testid="gt-row-' + id + '"] [data-testid="gt-cell-why"]').textContent, first);
+  ok(/^resource · /.test(colText), 'F53: the Gantt column "Reason of delay" shows "' + colText + '" for ' + first);
+  ok(await pg.evaluate(() => document.querySelector('[data-testid="gt-row-A1"] [data-testid="gt-cell-why"]').textContent === '—'), 'F53: ... and nothing for an activity at the project start');
+  // click a Start cell: the side panel opens beside the chart
+  ok(await pg.locator('[data-testid="gantt-why"]').count() === 0, 'F53: no panel before a click');
+  await pg.click('[data-testid="gt-row-' + first + '"] [data-testid="gt-cell-sd"]');
+  await pg.waitForSelector('[data-testid="gantt-why"] [data-testid="why-panel"]');
+  ok(await pg.locator('[data-testid="gantt-why"] [data-testid="why-panel"]').getAttribute('data-id') === first && await pg.locator('[data-testid="gantt-why"] [data-testid="why-panel"]').getAttribute('data-field') === 'start', 'F53: clicking the Start cell of ' + first + ' opens its start trace beside the Gantt');
+  await pg.click('[data-testid="gt-row-A6"] [data-testid="gt-cell-fd"]');
+  await pg.waitForFunction(() => { const p = document.querySelector('[data-testid="gantt-why"] [data-testid="why-panel"]'); return p && p.dataset.id === 'A6' && p.dataset.field === 'finish'; });
+  ok(true, 'F53: clicking the Finish cell of A6 explains its finish');
+  await shot(pg, 'F53-gantt');
+  // bar end click
+  await pg.evaluate(() => window.__wsApp.gtSet('whyCol', false)); // the extra column would leave little chart width
+  await pg.evaluate(() => { const sc = document.querySelector('[data-testid="gantt-scroll"]'), b = document.querySelector('[data-testid="gt-bar-A8"]'); const t = document.querySelector('[data-gt-table]'); sc.scrollLeft += b.getBoundingClientRect().left - (t ? t.getBoundingClientRect().right : 600) - 60; }); // clear of the sticky table
+  await pg.waitForTimeout(150);
+  const bb = await pg.locator('[data-testid="gt-bar-A8"]').boundingBox();
+  await pg.mouse.click(bb.x + 2, bb.y + bb.height / 2);
+  await pg.waitForFunction(() => { const p = document.querySelector('[data-testid="gantt-why"] [data-testid="why-panel"]'); return p && p.dataset.id === 'A8' && p.dataset.field === 'start'; });
+  ok(true, 'F53: a click on the left end of a bar explains its start');
+  await pg.mouse.click(bb.x + bb.width - 2, bb.y + bb.height / 2);
+  await pg.waitForFunction(() => { const p = document.querySelector('[data-testid="gantt-why"] [data-testid="why-panel"]'); return p && p.dataset.id === 'A8' && p.dataset.field === 'finish'; });
+  ok(true, 'F53: a click on the right end explains its finish');
+  ok(await pg.evaluate((n) => window.__wsApp.project.activities.length === n, proj.activities.length) && await pg.evaluate(() => !window.__wsApp.state.editRev), 'F53: explaining never edits the schedule (no edit counter bump)');
+  // the panel's links
+  await pg.click('[data-testid="why-go-reports"]');
+  await pg.waitForFunction(() => window.__wsApp.state.tab === 'reports' && window.__wsApp.state.sub.reports === 'trace' && window.__wsApp.state.an.reports.traceId === 'A8');
+  ok(true, 'F53: the panel links to Reports > Trace for the same activity');
+  await pg.evaluate(() => window.__wsApp.setState({ tab: 'gantt' }));
+  await pg.waitForSelector('[data-testid="gantt-why"]');
+  await pg.click('[data-testid="why-go-forensics"]');
+  await pg.waitForFunction(() => window.__wsApp.state.tab === 'forensics' && window.__wsApp.state.sub.forensics === 'windows');
+  ok(true, 'F53: ... and to Forensics > Windows');
+  await pg.evaluate(() => window.__wsApp.setState({ tab: 'gantt' }));
+  await pg.waitForSelector('[data-testid="gantt-why"]');
+  await pg.click('[data-testid="why-close"]');
+  await pg.waitForFunction(() => !document.querySelector('[data-testid="gantt-why"]'));
+  ok(true, 'F53: the panel closes');
+  // context menu item
+  await pg.click('[data-testid="gt-row-A9"] [data-testid="gt-cell-dur"]', { button: 'right' });
+  await pg.waitForSelector('[data-testid="gt-menu-why"]');
+  await pg.click('[data-testid="gt-menu-why"]');
+  await pg.waitForSelector('[data-testid="gantt-why"] [data-testid="why-panel"][data-id="A9"]');
+  ok(true, 'F53: the row context menu has "Why?"');
+  // the switch: clicking a date no longer opens anything
+  await pg.click('[data-testid="why-close"]');
+  await pg.evaluate(() => window.__wsApp.gtSet('whyClick', false));
+  await pg.click('[data-testid="gt-row-A7"] [data-testid="gt-cell-sd"]');
+  await pg.waitForTimeout(250);
+  ok(await pg.locator('[data-testid="gantt-why"]').count() === 0, 'F53: with "Click a date to explain it" off a click opens nothing');
+  // a layout keeps the two settings
+  ok(await pg.evaluate(() => { const g = window.__wsApp.state.gantt; return g.whyCol === false && g.whyClick === false; }), 'F53: the column and the click switch are Gantt settings (they save with a layout)');
+  await done(s, 'F53');
 }
 
 await browser.close();

@@ -103,6 +103,8 @@ export const ganttEditActions = {
         if (typeof this.wsOpen === 'function') { this.wsOpen('F01', { id }); return; }
         this.setState({ tab: 'data' });
       },
+      /** F53: the "Why?" trace of a start, finish or cost (the side panel; works without the workspace host) */
+      openWhy: (id, field) => this.whyOpen(id, field),
       openFeature: (fid, props) => {
         if (typeof this.wsOpen === 'function') { this.wsOpen(fid, props); return true; }
         this.toastUndo(T('no_host', { id: fid }));
