@@ -4002,4 +4002,8 @@ export default {
   "spider.parity_rsc_with": "The levelled plan reproduces the file with the priority field {field}, {dir}",
   "spider.field_exportedAlapStart": "the ALAP start kept in the file (an earlier levelling)",
   "spider.field_exportedAsapStart": "the ASAP start kept in the file (an earlier levelling)",
+  "spider.dragcal_hd": "DRAG CALENDAR",
+  "spider.dragcal_activity": "Activity",
+  "spider.dragcal_project": "Main",
+  "spider.dragcal_24h": "24 h",
 };

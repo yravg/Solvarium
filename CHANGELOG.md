@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Added — the Spider minute engine in the app (3 Oct 2026)
+- A project imported from a Spider export now runs on the Spider minute engine. Calculation profile per project: SchedMate day grid, Spider minute CPM (default for a
+  Spider source) or P6 options (default for an XER); switch it from the header chip, the Search settings popover or the version properties. It is saved with the version,
+  carried by Save version and shown in the KPI area and on every export and report (CSV, Gantt export, health report, report pack, Spider JSON notes).
+- Gantt: minute start / finish with the shift rules, and the float, free float, super reserve, flex start / finish, drag, criticality, type and effective-calendar columns in
+  hours or days, a column chooser, a drag-calendar option (activity / project / 24 h) and sorting by a header click. The KPI strip, Dashboard (critical count, float histogram,
+  working-time duration, finish), Data tab and DCMA read the same Spider CPM.
+- Level menu: Spider RSC (Advance) with the priority field and direction, SchedMate's own Best of variants, RSC drag, the generated resource dependencies drawn as links, the delay reason
+  and blocker per activity and the resource-constrained float. AIRL and Optimize are unchanged. The plan is saved with the version and levelled again on open.
+- Validation: a Spider parity card compares the live calculation with the values Spider exported in the file (early / late dates, total and free float, critical, drag, project
+  start / finish / duration, tolerance 0.5 h); a file calculated with resource levelling is compared with the levelled plan. Both read 100 % on the owner's exports.
+- Edits keep the Spider values live: duration, lag, links, activity add / remove, capacity, demand, calendar, name and SNET / FNLT reach the Spider source from the Data tab, an agent
+  proposal, AI logic and a restored scenario. Any other edit shows "Spider view is stale" with a one-click rebuild from the day grid or a switch to the day grid.
+- New suites `npm run test:spider-app` (CI) and `node scripts/test-spider-ui.mjs`. English and Indonesian strings (`spider.*`).
+
 ### Added — Spider activity drag in hours, project duration and the golden gate (2 Oct 2026)
 - `analysis/parity/spiderDrag.js` `computeSpiderDrag(net, { calendar, only, adjust, criticalOnly })`:
   Spider's removal drag on the minute CPM (set the duration to 0, re-run, drag = how much the

@@ -128,13 +128,14 @@ export const spiderActions = {
   spiderDragState() {
     const a = this.project && this.project.spiderSource ? spiderAnalysis(this.project) : null;
     if (!a || !a.ok) return { map: null, pending: false };
+    const cal = normalizeSettings(this.state.gantt || {}).dragCal; // the drag calendar option of the Gantt (F06): the activity's own, the project's or 24 h
     const d = this._spDrag;
-    if (d && d.a === a) return d;
-    const st = { a, map: null, array: null, pending: true };
+    if (d && d.a === a && d.cal === cal) return d;
+    const st = { a, cal, map: null, array: null, pending: true };
     this._spDrag = st;
     setTimeout(() => {
       try {
-        const r = computeSpiderDrag(a.net, { calendar: 'activity' });
+        const r = computeSpiderDrag(a.net, { calendar: cal });
         const m = new Map();
         a.net.tasks.forEach((t, i) => { if (r.hours[i] != null) m.set(t.code, { h: r.hours[i], d: r.days[i] }); });
         st.map = m; st.array = r.hours;
