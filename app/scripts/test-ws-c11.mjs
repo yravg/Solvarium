@@ -671,14 +671,14 @@ await t('F74 export encryption: AES-GCM with a PBKDF2 key, the passphrase is nev
   const X = await import('../src/workspace/logic/exportCrypt.js');
   eq(X.checkPassphrase('short').ok, false, 'a passphrase of 7 characters is refused');
   eq(X.checkPassphrase('long enough').ok, true, 'eight characters or more is accepted');
-  const env = await X.encryptText('correct horse', 'At,User\r\n2024,u1\r\n');
+  const env = await X.encryptText('correct horse', 'At,User\r\n2024,marker-plaintext-u1\r\n');
   eq([env.format, env.alg, env.kdf, env.hash], ['schedmate-encrypted', 'AES-GCM', 'PBKDF2', 'SHA-256'], 'the envelope names its algorithms');
   ok(env.iterations >= 200000, 'PBKDF2 iterations are ' + env.iterations);
-  ok(!JSON.stringify(env).includes('u1') && !JSON.stringify(env).includes('correct horse'), 'neither the text nor the passphrase is in the envelope');
-  eq(await X.decryptEnvelope('correct horse', env), 'At,User\r\n2024,u1\r\n', 'round trip');
+  ok(!JSON.stringify(env).includes('marker-plaintext') && !JSON.stringify(env).includes('correct horse'), 'neither the text nor the passphrase is in the envelope');
+  eq(await X.decryptEnvelope('correct horse', env), 'At,User\r\n2024,marker-plaintext-u1\r\n', 'round trip');
   let bad = null; try { await X.decryptEnvelope('wrong horse!', env); } catch (e) { bad = e.message; }
   ok(bad && /passphrase/.test(bad), 'a wrong passphrase fails: ' + bad);
-  const env2 = await X.encryptText('correct horse', 'At,User\r\n2024,u1\r\n');
+  const env2 = await X.encryptText('correct horse', 'At,User\r\n2024,marker-plaintext-u1\r\n');
   ok(env2.salt !== env.salt && env2.iv !== env.iv && env2.data !== env.data, 'fresh salt and iv every time');
   let tam = null; try { await X.decryptEnvelope('correct horse', { ...env, data: env.data.slice(0, -4) + (env.data.slice(-4) === 'AAAA' ? 'BBBB' : 'AAAA') }); } catch (e) { tam = e.message; }
   ok(tam, 'a changed ciphertext is detected (GCM tag)');
