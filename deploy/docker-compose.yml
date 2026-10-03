@@ -1,0 +1,90 @@
+# SchedMate: one stack per INSTANCE.
+#
+#   main     production             ports 80 / 443    (DOMAIN set -> automatic HTTPS)
+#   preview  the branch under test  port 8081 (HTTP)  (own data volume, own password)
+#
+# An instance is one compose project named schedmate-<INSTANCE>, so containers, network and volumes are
+# separate and both can run on one VPS. deploy.sh runs this file with the instance's env file:
+#
+#   docker compose --env-file /opt/schedmate/<instance>/.env -f deploy/docker-compose.yml up -d
+#
+# Variables are documented in deploy/.env.example. Nothing secret is in this file; the image holds no keys.
+# Two optional add-on files are layered by deploy.sh (COMPOSE_FILE in the env file):
+#   docker-compose.tls.yml      publishes 443 (added when DOMAIN is set)
+#   docker-compose.library.yml  mounts LIBRARY_DIR read-only and turns the folder library API on
+name: schedmate-${INSTANCE:-main}
+
+services:
+  app:
+    image: schedmate-${INSTANCE:-main}:${IMAGE_TAG:-local}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      args:
+        COMMIT: ${COMMIT:-}
+        BUILD_DATE: ${BUILD_DATE:-}
+      # only for a VPS / network that inspects TLS (see .env.example): BUILD_CA_FILE, BUILD_NETWORK
+      network: ${BUILD_NETWORK:-default}
+      secrets:
+        - cacert
+    init: true
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      PORT: "33033"
+    volumes:
+      # model-setup.local.json (provider API keys). Not in the image; survives restarts, rebuilds and rollbacks.
+      - data:/data
+    # no `ports:` on purpose: the app has no login of its own, only caddy (basic auth) can reach it
+    expose:
+      - "33033"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:33033/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+  caddy:
+    image: ${CADDY_IMAGE:-caddy:2-alpine}
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    # AUTH_MODE=on (default) puts basic auth in front of everything; off is for 127.0.0.1 only (see .env.example)
+    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile.${AUTH_MODE:-on}", "--adapter", "caddyfile"]
+    environment:
+      SITE_ADDRESS: ${DOMAIN:-:80}
+      BASIC_AUTH_USER: ${BASIC_AUTH_USER:-}
+      BASIC_AUTH_HASH: ${BASIC_AUTH_HASH:-}
+    ports:
+      - "${HTTP_BIND:-0.0.0.0}:${HTTP_PORT:-80}:80"
+    volumes:
+      # the folder, not one file: git replaces files on checkout and a single-file bind mount would keep the old one
+      - ./caddy:/etc/caddy:ro
+      - caddy_data:/data     # certificates (keep them: Let's Encrypt rate-limits re-issuing)
+      - caddy_config:/config
+
+volumes:
+  data:
+  caddy_data:
+  caddy_config:
+
+secrets:
+  cacert:
+    file: ${BUILD_CA_FILE:-/dev/null}
