@@ -270,12 +270,7 @@ export function buildCommands(ctx) {
 }
 
 // Enabled state of one command now: { ok, reason }.
-export function stateOf(cmd, app) {
-  if (cmd.status === 'na' || !cmd.run) return cmd.owner ? { ok: true, reason: '' } : { ok: false, reason: cmd.reason || tr('ws.cmd.reason_na') };
-  let why = null;
-  try { why = cmd.enabled ? cmd.enabled(app) : null; } catch { why = null; }
-  return why ? { ok: false, reason: why } : { ok: true, reason: '' };
-}
+export { stateOf } from './tips.js'; // lives with the tip logic so the eager tooltip code does not pull this registry in
 
 // ---------- palette search ----------
 // Ranked: label prefix > word prefix > contains > group / keyword / key match. Empty query -> [] (the palette shows recents then groups).

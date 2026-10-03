@@ -9,7 +9,7 @@
 //            'css:<selector>' (any element matching), or 'any'. items = [{ key, label, hint?, onClick(ctx), disabled?, reason? }] or a function
 //            (ctx) => items. Every menu ends with the common group: What is this? (the help card), plus the window actions on a window.
 import { formatCombo, canon } from './keys.js';
-import { stateOf } from './commands.js';
+import { tr } from '../../i18n/index.js';
 
 export const TIP_DELAY = 500;
 
@@ -107,4 +107,12 @@ function groupOfFeature(app, featureId) {
   if (!ws) return null;
   const key = app.wsKeyOf ? app.wsKeyOf(featureId) : featureId;
   return ws.groups.find(g => g.keys.includes(key)) || null;
+}
+
+// Is a command available now: { ok, reason } (a command with no run is not available yet).
+export function stateOf(cmd, app) {
+  if (cmd.status === 'na' || !cmd.run) return cmd.owner ? { ok: true, reason: '' } : { ok: false, reason: cmd.reason || tr('ws.cmd.reason_na') };
+  let why = null;
+  try { why = cmd.enabled ? cmd.enabled(app) : null; } catch { why = null; }
+  return why ? { ok: false, reason: why } : { ok: true, reason: '' };
 }
