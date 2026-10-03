@@ -1,0 +1,289 @@
+// Cluster c04 (calculation options, RCS, reports, performance): the pure logic behind F10 F18 F19 F23 F25 F41 F44.
+// Hand-computed expectations on small synthetic projects (engine.js day grid, synthetic Spider JSON from scripts/spider-synth.mjs, 2024-01-01 is a
+// Monday) and cross-checks against the engines themselves (never a second calculation). No client data.
+//
+// Usage: npm run test:ws-c04
+import * as E from '../src/engine/engine.js';
+import * as SP from '../src/io/spider.js';
+import { networkFromSpider } from '../src/analysis/parity/network.js';
+import { build, act, link, sd } from './spider-synth.mjs';
+import { checkAborts, checkWarnings, overloadRows, snapshotRun, runDelta, resolvedKeys, createRunLog, ABORT_RULES } from '../src/workspace/logic/calcReport.js';
+import { runCommand, evaluate, peaksOf, costsOf, planOnScreen } from '../src/workspace/logic/calcCommands.js';
+import { makeApi } from '../src/workspace/api.js';
+import { workspaceActions } from '../src/state/workspace.js';
+import { loadKit } from './agent-harness.mjs';
+import { startVariantSearch, searchOptions } from '../src/workspace/logic/rscSearch.js';
+import { bestOfDispatchVariants, readSpiderResourceModel } from '../src/analysis/parity/spiderRsc.js';
+import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
+import { benchSpiderFile } from './spider-bench-synth.mjs';
+import { normalizeCalcOptions, normalizeRcsOptions, rcsMethod, rcsScriptLine, setResourceLevelling, levelledResources, p6Options, p6WhatIf, CALC_SUPPORT } from '../src/workspace/logic/calcOptions.js';
+import { projectToXER } from '../src/io/xer.js';
+import { startLevel } from '../src/workspace/logic/levelRun.js';
+
+// a headless App: the app's own state/*.js groups (scripts/agent-harness.mjs) plus the workspace commit path; one Undo step like the app
+const kit = await loadKit();
+const headless = (project, o) => {
+  const app = kit.makeApp(project, o);
+  for (const [k, f] of Object.entries(workspaceActions)) app[k] = f.bind(app);
+  app.snapUndo = function (label) { this._undo = { label, project: this.project, baseline: this.baseline, leveled: this.leveled, before: this.span(this.curSchedule()) }; };
+  return { app, api: makeApi(app) };
+};
+
+let fails = 0, passes = 0;
+const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
+const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + (JSON.stringify(a) === JSON.stringify(b) ? '' : `  [got ${JSON.stringify(a)}, want ${JSON.stringify(b)}]`));
+const t = async (name, fn) => { console.log(name); try { await fn(); } catch (e) { ok(false, name + ' threw: ' + String((e && e.stack) || e).split('\n').slice(0, 4).join(' | ')); } };
+const memStore = () => { const m = {}; return { get: (k, d) => (k in m ? JSON.parse(m[k]) : d), set: (k, v) => { m[k] = JSON.stringify(v); } }; };
+const res = (code, number, x = {}) => ({ Code: code, Name: 'Res ' + code, Number: String(number), Calen: 'CAL', ...x });
+const asg = (op, rc, number = 1, x = {}) => ({ OperCode: op, ResCode: rc, Number: String(number), Load: '100', ...x });
+
+// a 5-day-week day-grid project: S (milestone) -> A 5 d (R x2) ; S -> B 5 d (R x2) ; A, B -> F (milestone). R capacity 3.
+// CPM: A and B both days 0-4 -> R uses 4 > 3 on days 0,1,2,3,4 (5 res-days, peak 4, excess 1 a day), finish day 5 = 5 wd.
+const H = 40, wk5 = [1, 1, 1, 1, 1, 0, 0];
+const tiny = (over = {}) => ({
+  key: 'custom', name: 'tiny', unit: 'wd', horizon: H, defaultCal: 'wd5', calendars: { wd5: E.makeCalendar('wd5', '5-day', wk5, 0, H) },
+  resources: [{ id: 'R', name: 'Crew R', cap: 3, rate: 100 }],
+  activities: [
+    { id: 'S', name: 'Start', dur: 0, preds: [], req: {}, cal: 'wd5' },
+    { id: 'A', name: 'Alpha', dur: 5, preds: [{ id: 'S', type: 'FS', lag: 0 }], req: { R: 2 }, cal: 'wd5' },
+    { id: 'B', name: 'Beta', dur: 5, preds: [{ id: 'S', type: 'FS', lag: 0 }], req: { R: 2 }, cal: 'wd5' },
+    { id: 'F', name: 'Finish', dur: 0, preds: [{ id: 'A', type: 'FS', lag: 0 }, { id: 'B', type: 'FS', lag: 0 }], req: {}, cal: 'wd5' },
+  ],
+  dayCost: 1000, deadlineWd: null, penaltyPerDay: 0, currency: '£', ...over,
+});
+
+// ================================================================ F10 calculation report
+await t('F10 abort catalogue: a clean day-grid project passes every evaluated rule', () => {
+  const r = checkAborts(tiny());
+  eq(r.rules.map(x => x.id), ABORT_RULES, 'all nine abort rules are listed in catalogue order');
+  eq(r.aborts.length, 0, 'no abort');
+  eq(r.rules.filter(x => x.state === 'na').map(x => x.id), ['negProductivity', 'prodNoProductivity', 'hammockNoFinish', 'teamCalendar', 'prevVersionMissing', 'portfolioNoPortfolio'], 'rules the day grid cannot have are not evaluated, with a reason');
+  ok(r.rules.filter(x => x.state === 'na').every(x => x.reason), 'every not-evaluated rule says why');
+});
+await t('F10 aborts: negative duration, negative quantity, link cycle name the objects', () => {
+  const p = tiny();
+  p.activities[1].dur = -2; p.activities[2].req = { R: -1 };
+  p.activities[1].preds.push({ id: 'B', type: 'FS', lag: 0 }); p.activities[2].preds.push({ id: 'A', type: 'FS', lag: 0 });
+  const r = checkAborts(p);
+  const by = Object.fromEntries(r.rules.map(x => [x.id, x]));
+  eq(by.negDuration.items.map(i => [i.ids, i.vals.dur]), [[['A'], -2]], 'A: negative duration -2');
+  eq(by.negVolume.items.map(i => [i.ids, i.vals.what, i.vals.value]), [[['B'], 'R', -1]], 'B: negative quantity of R');
+  eq(by.linkCycle.state, 'fail', 'the cycle is an abort');
+  eq(by.linkCycle.items[0].ids.slice().sort(), ['A', 'B'], 'the loop names A and B');
+  ok(/A -> B -> A|B -> A -> B/.test(by.linkCycle.items[0].vals.path), 'the loop path reads ' + by.linkCycle.items[0].vals.path);
+  eq(r.aborts.length, 3, 'three aborts');
+  ok(!E.solveCPM(p).ok, 'cross-check: the engine itself refuses the cycle');
+});
+await t('F10 aborts on the Spider source: hammock without finish conditions, productivity without productivity, team calendar, negative workload', () => {
+  const f = build({
+    acts: [act('A', 16), act('B', 8), act('H', 0, { DPH: 'Hammock' }), act('P', 0, { DPH: 'Productivity', VolPlan: '120' }), act('Q', 0, { DPH: 'Productivity' }), act('W', 8, { Calen: 'CAL' }), act('K', 8)],
+    links: [link('A', 'B'), link('A', 'H'), link('B', 'H')],
+    over: {
+      calendars: [...build({ acts: [] }).calendars, { Code: 'WE', Name: 'Weekends only', WeekCode: 'WWE', Sat: '8', Sun: '8' }],
+      weeks: [...build({ acts: [] }).weeks, { Code: 'WWE', Name: 'Weekends', Sat: '8', Sun: '8' }],
+      resources: [res('R1', 1), res('RW', 1, { Calen: 'WE' })],
+      assigns: [asg('W', 'RW'), asg('K', 'R1', 1, { WorkLoadPlan: '-4' })],
+    },
+  });
+  const { project } = SP.spiderToProject(f);
+  const by = Object.fromEntries(checkAborts(project).rules.map(x => [x.id, x]));
+  eq(by.hammockNoFinish.items.map(i => i.ids[0]), ['H'], 'H has only start-side links (FS): no finish condition');
+  eq(by.prodNoProductivity.items.map(i => [i.ids[0], i.vals.why]), [['P', 'assignment'], ['Q', 'volume']], 'P has volume but no assignment, Q has no volume');
+  eq(by.teamCalendar.items.map(i => [i.ids[0], i.vals.calendars]), [['W', 'CAL AND WE']], 'W: Mon-Fri activity calendar AND a weekend-only resource never work together');
+  eq(by.negProductivity.items.map(i => [i.ids[0], i.vals.what, i.vals.value]), [['K', 'R1.WorkLoadPlan', -4]], 'K: negative workload');
+  // cross-check with the minute engine: it detects the same empty calendar intersection (and falls back to the activity calendar)
+  const net = networkFromSpider(f);
+  ok(net.warnings.some(w => /never work at the same time/.test(w)), 'the minute CPM reports the same team calendar conflict');
+});
+await t('F10 warnings: overloads of the CPM, quantity above capacity, Spider notes', () => {
+  const p = tiny(), cpm = E.solveCPM(p);
+  const ov = overloadRows(p, cpm);
+  eq(ov.map(o => [o.res, o.days, o.peak, o.excess, o.from, o.to]), [['R', 5, 4, 5, 0, 4]], 'R over capacity days 0..4: 5 res-days, peak 4 of 3, excess 5 unit-days');
+  const w = checkWarnings(p, cpm, { cpm });
+  const by = Object.fromEntries(w.rules.map(x => [x.id, x]));
+  eq(by.overload.items[0].ids, ['A', 'B'], 'the overload names the activities that use R in that window');
+  eq(by.overAssigned.state, 'pass', 'no single demand above capacity');
+  const p2 = tiny(); p2.activities[1].req = { R: 5 };
+  eq(checkWarnings(p2, E.solveCPM(p2), {}).rules.find(x => x.id === 'overAssigned').items.map(i => [i.ids[0], i.vals.need, i.vals.cap]), [['A', 5, 3]], 'A needs 5 of R, capacity 3');
+  const lev = E.airl(p, E.makeOrder(p, 'LST'));
+  eq(overloadRows(p, lev).length, 0, 'the AIRL levelled plan has no overload (B after A)');
+  eq(lev.makespanWd, 10, 'cross-check: levelled finish 10 wd (A then B)');
+});
+await t('F10 run snapshot, delta, resolved warnings and the run log', () => {
+  const p = tiny(), cpm = E.solveCPM(p);
+  const w1 = checkWarnings(p, cpm, { cpm }).warnings;
+  const s1 = snapshotRun(p, cpm, { kind: 'cpm', critical: cpm.critical, warnings: w1, ms: 0.42, at: 1 });
+  eq([s1.finishWd, s1.critical, s1.overResDays, s1.cost], [5, 4, 5, 5000], 'CPM: 5 wd, 4 critical (S, A, B, F), 5 overloaded res-days, cost 5 wd x £1,000 + no idle = £5,000');
+  const lev = E.airl(p, E.makeOrder(p, 'LST'));
+  const s2 = snapshotRun(p, lev, { kind: 'level', critical: E.airlCritical(p, lev), warnings: checkWarnings(p, lev, {}).warnings, at: 2 });
+  const c = E.computeCosts(p, lev);
+  eq(s2.cost, Math.round(c.total * 100) / 100, 'levelled cost = engine computeCosts total');
+  eq(runDelta(s1, s2), { finishWd: 5, cost: Math.round((c.total - 5000) * 100) / 100, critical: s2.critical - 4, overResDays: -5 }, 'delta vs the CPM run: +5 wd, cost difference, overloads -5');
+  eq(resolvedKeys(s1, s2), w1.map(x => x.key), 'the overload warning is resolved by the levelled run');
+  const log = createRunLog(memStore(), 'tiny', 3);
+  for (let i = 0; i < 4; i++) log.push({ ...s1, at: i });
+  eq(log.list().map(r => r.n), [2, 3, 4], 'the log keeps the last 3 runs and numbers them');
+  log.push({ ...s1, status: 'aborted', at: 9 });
+  eq([log.last().status, log.lastGood().n], ['aborted', 4], 'last = the aborted run, last good = run 4');
+});
+
+await t('F10/F19 commands: CPM, Level, Peaks, Costs on Riverside through the app engines', () => {
+  const p = E.buildConstruction(), { app, api } = headless(p);
+  const log = createRunLog(memStore(), 'riverside');
+  const cpm = E.solveCPM(p);
+  const r1 = runCommand(api, 'cpm', { chainPeaks: true, chainCosts: true }, { log });
+  eq([r1.status, r1.kind, r1.finishWd], ['ok', 'cpm', cpm.makespanWd], 'CPM run: ok, finish = engine makespan ' + cpm.makespanWd + ' wd');
+  ok(typeof r1.ms === 'number' && r1.ms >= 0, 'the run is timed (' + r1.ms + ' ms)');
+  eq(r1.costs.total, Math.round(E.computeCosts(p, cpm).total * 100) / 100, 'chained costs = engine computeCosts on the CPM');
+  eq(r1.peaks.map(x => x.res), ['LAB', 'EXC', 'PIL', 'CRP', 'STL', 'MEP'], 'chained peaks: one row per resource');
+  const lab = r1.peaks.find(x => x.res === 'LAB');
+  let pk = 0; for (let d = 0; d <= cpm.makespan; d++) pk = Math.max(pk, cpm.usage.LAB[d]);
+  eq([lab.cap, lab.peakCpm], [8, pk], 'LAB capacity 8, CPM peak = the engine usage maximum ' + pk);
+  ok(r1.overResDays > 0, 'the capacity-blind CPM overloads ' + r1.overResDays + ' res-days');
+  const r2 = runCommand(api, 'level', {}, { log });
+  const lev = E.airl(p, E.makeOrder(p, 'LST'));
+  eq([r2.status, r2.kind, r2.finishWd, r2.overResDays], ['ok', 'level', lev.makespanWd, 0], 'Level: AIRL finish ' + lev.makespanWd + ' wd, no overload');
+  eq(runDelta(log.list()[0], log.list()[1]).finishWd, lev.makespanWd - cpm.makespanWd, 'delta vs the CPM run in wd');
+  ok(resolvedKeys(log.list()[0], log.list()[1]).length > 0, 'levelling resolves the CPM overload warnings');
+  const r3 = runCommand(api, 'cpm', { chainPeaks: false, chainCosts: false }, { log });
+  eq([app.state.display, r3.finishWd, !!r3.peaks, !!r3.costs], ['cpm', cpm.makespanWd, false, false], 'CPM again: the CPM is displayed, chains off = no peaks / costs');
+  eq(log.list().length, 3, 'three runs logged');
+});
+await t('F10/F19 commands: an abort stops the calculation and names the objects', () => {
+  const p = E.buildConstruction(), { app, api } = headless(p);
+  const bad = { ...p, activities: p.activities.map(a => (a.id === 'A14' ? { ...a, dur: -2 } : a)) };
+  app.project = bad; // an imported version carrying a negative duration (a commit of this would be refused the same way)
+  const before = app.baseline;
+  const r = runCommand(api, 'cpm', {});
+  eq([r.status, r.abortItems.map(a => [a.rule, a.ids[0], a.vals.dur])], ['aborted', [['negDuration', 'A14', -2]]], 'aborted: A14 negative duration -2');
+  ok(app.baseline === before, 'nothing was recalculated');
+  const rl = runCommand(api, 'level', {});
+  ok(rl.status === 'aborted' && !app.leveled, 'Level is refused as well');
+});
+await t('F19 scope "Following date": the engine data-date floor, one Undo step', () => {
+  const p = E.buildConstruction(), { app, api } = headless(p);
+  const r = runCommand(api, 'cpm', { scope: 'afterDate', scopeDay: 10 });
+  eq([r.status, app.project.dataDate], ['ok', 10], 'the project data date is day 10');
+  ok(p.activities.every(a => app.baseline.S[a.id] >= 10), 'no activity starts before day 10 (engine data-date floor)');
+  eq(app.baseline.makespan, E.solveCPM({ ...p, dataDate: 10 }).makespan, 'cross-check: the engine on the same project');
+  ok(app._undo && app._undo.project === p, 'Undo returns to the project before the scope change');
+});
+await t('F19 commands on the Spider profile: Spider minute CPM and Spider RSC', () => {
+  // S -> A 16 h (R1) -> C 8 h ; S -> B 8 h (R1) -> D 8 h ; R1 capacity 1 (scripts/test-spider-ui.mjs hand-computed: RSC finish Fri 17:00)
+  const f = build({
+    acts: [act('S', 0), act('A', 16), act('B', 8), act('C', 8), act('D', 8), act('E', 8)],
+    links: [link('S', 'A'), link('S', 'B'), link('A', 'C'), link('B', 'D'), link('C', 'E'), link('D', 'E')],
+    over: { resources: [res('R1', 1)], assigns: [asg('A', 'R1'), asg('B', 'R1')] },
+  });
+  const { project } = SP.spiderToProject(f);
+  const { app, api } = headless(project, { custom: true });
+  eq(app.calcProfile(), 'spider', 'the Spider profile is the default with a Spider source');
+  const r1 = runCommand(api, 'cpm', {});
+  ok(r1.status === 'ok' && /Spider minute CPM/.test(r1.engine), 'CPM run on the Spider minute CPM: ' + r1.engine);
+  eq(r1.finishText, app.spiderHeadline('cpm').finishText, 'finish = the Spider CPM finish ' + r1.finishText);
+  const r2 = runCommand(api, 'level', { level: { field: 'start', direction: 'asc', variant: 'advance' } });
+  ok(r2.status === 'ok' && /Spider RSC/.test(r2.engine), 'Level runs Spider RSC: ' + r2.engine);
+  const run = app.spiderRunOf(app.leveled);
+  ok(!!run && r2.finishText === app.spiderHeadline('rsc').finishText, 'finish = the RSC run finish ' + r2.finishText);
+  eq(r2.overResDays, 0, 'the levelled plan has no overload on the Spider capacities');
+});
+
+// ================================================================ F18 run control (sliced best of variants)
+const pump = () => { const q = []; return { defer: (f) => q.push(f), run(max = 1e6) { let n = 0; while (q.length && n++ < max) q.shift()(); }, q }; };
+await t('F18 sliced variant search = bestOfDispatchVariants; Cancel keeps the best so far; the time budget stops it', () => {
+  const { project } = SP.spiderToProject(benchSpiderFile(48, 3));
+  const net = networkFromSpider(project.spiderSource, { unit: 1000 }), model = readSpiderResourceModel(project.spiderSource);
+  const ref = bestOfDispatchVariants(net, model, {});
+  const P = pump(); let out = null, prog = 0;
+  startVariantSearch(project, { defer: P.defer, onProgress: () => prog++, onDone: (o) => { out = o; } });
+  P.run();
+  eq([out.best.name, out.best.workingUnits], [ref.best.name, ref.best.workingUnits], 'full run: the same best variant ' + out.best.name + ' (' + out.best.hours.toFixed(2) + ' h)');
+  eq(out.variants.map(v => [v.name, v.workingUnits]), ref.variants.map(v => [v.name, v.workingUnits]), 'every variant scores the same as the engine (10 variants)');
+  eq([prog, out.cancelled, out.timedOut], [10, false, false], 'ten progress reports, not cancelled');
+  const lv = runSpiderLevel(project, searchOptions(out.best));
+  eq(lv.finish, ref.best.res.finish, 'applying the best variant as an Advance run reproduces its schedule');
+  const P2 = pump(); let out2 = null;
+  const h = startVariantSearch(project, { defer: P2.defer, onDone: (o) => { out2 = o; } });
+  P2.run(3); h.cancel();
+  const first3 = ref.variants.slice(0, 3).reduce((b, v) => (!b || v.workingUnits < b.workingUnits ? v : b), null);
+  eq([out2.cancelled, out2.done, out2.best.name], [true, 3, first3.name], 'Cancel after 3 variants keeps the best of those 3: ' + first3.name);
+  let clock = 0; const P3 = pump(); let out3 = null;
+  startVariantSearch(project, { defer: P3.defer, budgetMs: 2500, clock: () => (clock += 1000), onDone: (o) => { out3 = o; } });
+  P3.run();
+  ok(out3.timedOut && out3.done < 10 && out3.best, 'a 2.5 s budget on a 1 s/variant clock stops after ' + out3.done + ' variants with a best kept');
+});
+
+// ================================================================ F19 / F18 option records
+await t('F19 options record: defaults, untrusted values, what SchedMate honours', () => {
+  const d = normalizeCalcOptions(null);
+  eq([d.scope, d.direction, d.chainPeaks, d.chainCosts, d.fillDelay, d.showBefore], ['afterDataDate', 'forward', true, true, true, false], 'defaults: following data date, forward, chain peaks + costs, fill reason of delay on');
+  const n = normalizeCalcOptions({ scope: 'x', scopeDay: -3, direction: 'backward', p6: { lagCal: 'rcal_Successor', floatType: 'bad', criticalHours: 8 } });
+  eq([n.scope, n.scopeDay, n.direction, n.p6], ['afterDataDate', null, 'backward', { lagCal: 'rcal_Successor', criticalHours: 8 }], 'bad values fall back, valid ones are kept');
+  eq([CALC_SUPPORT.direction.backward, CALC_SUPPORT.adjustDurations, CALC_SUPPORT.fillDelay], ['no', 'no', 'always'], 'backward scheduling and duration adjustment are marked as not in SchedMate');
+});
+await t('F18 options record, methods per profile, script line', () => {
+  const r = normalizeRcsOptions({ method: 'optimization', field: 'alapStart', direction: 'desc', budgetMs: 5, levelRes: { R1: false, R2: true } });
+  eq([r.method, r.field, r.direction, r.budgetMs, r.levelRes], ['optimization', 'alapStart', 'desc', 500, { R1: false }], 'budget clamped to 0.5 s, only unlevelled resources kept');
+  eq([rcsMethod('standard', 'spider').run, rcsMethod('optimization', 'spider').run, rcsMethod('standard', 'day').run, rcsMethod('optimization', 'day').run, rcsMethod('advanced', 'day').run, rcsMethod('previous', 'spider').run],
+    ['spider-advance', 'spider-variants', 'airl', 'airl-search', null, null], 'Spider: Advance kernel / best of variants; day grid: AIRL pass / AIRL search; Advanced on the day grid and Previous version are not in SchedMate');
+  eq(rcsScriptLine({ method: 'optimization', field: 'alapStart', direction: 'asc' }), 'PROJSETSCHED(TYPE:OPTIM, DIRFORW:Y, PRIOR:AlapStart, ORDERASC:Y) ; PROJCALCSCHEDRES()', 'script equivalent line');
+});
+await t('F18 resources to level: Do not level = Spider f_UseInSched No, unlimited in the levelling', () => {
+  // A 16 h and B 8 h both need R1 (capacity 1), from Mon 08:00: levelled B waits for A (or A for B); not levelled both start Mon 08:00
+  const f = build({ acts: [act('A', 16), act('B', 8)], over: { resources: [res('R1', 1)], assigns: [asg('A', 'R1'), asg('B', 'R1')] } });
+  const { project } = SP.spiderToProject(f);
+  const lv = runSpiderLevel(project, {});
+  eq(lv.links.length, 1, 'levelled: one generated resource dependency');
+  const p2 = setResourceLevelling(project, { R1: false });
+  ok(p2 !== project && p2.spiderSource.resources[0].f_UseInSched === 'No' && project.spiderSource.resources[0].f_UseInSched !== 'No', 'a new project, the original untouched');
+  eq(levelledResources(p2), { R1: false }, 'levelledResources reads it back');
+  const lv2 = runSpiderLevel(p2, {});
+  eq([lv2.links.length, lv2.rows.get('A').S, lv2.rows.get('B').S], [0, Date.UTC(2024, 0, 1, 8), Date.UTC(2024, 0, 1, 8)], 'not levelled: no dependency, A and B both start Mon 08:00');
+  ok(setResourceLevelling(p2, { R1: false }) === p2, 'no change returns the same project');
+  eq(setResourceLevelling(p2, {}).spiderSource.resources[0].f_UseInSched, 'Yes', 'level again');
+});
+await t('F19 P6 options of an imported XER and the minute CPM with edited options', () => {
+  const p = E.buildConstruction();
+  const xer = projectToXER(p, E.solveCPM(p), { start: '2024-07-15' });
+  const o = p6Options(xer);
+  ok(o && o.rows.length >= 6, 'the file options are read (' + o.rows.map(r => r.key).join(', ') + ')');
+  const w = p6WhatIf(xer, {});
+  ok(w.file.ok && w.edited.finish === w.file.finish && w.edited.critical === w.file.critical, 'no edit: the same finish and critical count');
+  const w2 = p6WhatIf(xer, { criticalHours: 100000 });
+  eq([w2.edited.finish === w2.file.finish, w2.edited.critical], [true, p.activities.length], 'critical when float <= 100,000 h: every activity is critical, the finish does not move');
+});
+
+await t('F18 Level command: methods per profile, resources to level through the commit path, Cancel keeps the best', () => {
+  const p = E.buildConstruction(), { app, api } = headless(p);
+  let run = null;
+  startLevel(api, { method: 'standard' }, { onDone: (r) => { run = r; } });
+  const lev = E.airl(p, E.makeOrder(p, 'LST'));
+  eq([run.status, run.engineRun, run.finishWd, run.overResDays], ['ok', 'airl', lev.makespanWd, 0], 'day grid Standard = one AIRL pass, ' + lev.makespanWd + ' wd');
+  let un = null; startLevel(api, { method: 'previous' }, { onDone: (r) => { un = r; } });
+  eq([un.status, un.note], ['unsupported', 'no-previous'], 'Previous version is reported as not in SchedMate, nothing runs');
+  // Spider: A 16 h + B 8 h on R1 (capacity 1), C 8 h after A
+  const f = build({ acts: [act('A', 16), act('B', 8), act('C', 8)], links: [link('A', 'C')], over: { resources: [res('R1', 1)], assigns: [asg('A', 'R1'), asg('B', 'R1')] } });
+  const { project } = SP.spiderToProject(f);
+  const h2 = headless(project, { custom: true });
+  let r1 = null; startLevel(h2.api, { method: 'advanced', field: 'start', direction: 'asc' }, { onDone: (r) => { r1 = r; } });
+  ok(r1.status === 'ok' && r1.engineRun === 'spider-advance' && !!h2.app.spiderRunOf(h2.app.leveled), 'Spider Advanced = the Spider RSC kernel');
+  const ref = runSpiderLevel(project, { field: 'start', direction: 'asc' });
+  eq(h2.app.spiderRunOf(h2.app.leveled).finish, ref.finish, 'same finish as runSpiderLevel');
+  let r2 = null; startLevel(h2.api, { method: 'advanced', levelRes: { R1: false } }, { onDone: (r) => { r2 = r; } });
+  eq(h2.app.project.spiderSource.resources[0].f_UseInSched, 'No', 'Do not level R1 is committed to the Spider source');
+  const run2 = h2.app.spiderRunOf(h2.app.leveled);
+  eq([run2.links.length, run2.rows.get('B').S], [0, Date.UTC(2024, 0, 1, 8)], 'R1 unlimited: no resource dependency, B starts Mon 08:00 with A');
+  ok(h2.app.toasts.some(x => /Resources to level/.test(x)), 'the change went through the commit path (toast with one Undo step)');
+  const P = pump(); let r3 = null, progress = [];
+  const hd = startLevel(h2.api, { method: 'optimization', levelRes: {} }, { onProgress: (x) => progress.push(x.pct), onDone: (r) => { r3 = r; } }, { defer: P.defer });
+  eq(hd.mode, 'slices', 'Optimization on the Spider profile runs the variants in slices');
+  P.run(2); hd.cancel();
+  ok(r3 && r3.status === 'ok' && r3.cancelled && r3.variantsDone === 2 && progress.length === 2, 'Cancel after 2 of 10 variants: the best so far (' + (r3 && r3.picked) + ') is applied');
+  const P2 = pump(); let r4 = null;
+  startLevel(h2.api, { method: 'optimizationPlus' }, { onDone: (r) => { r4 = r; } }, { defer: P2.defer }); P2.run();
+  const run4 = h2.app.spiderRunOf(h2.app.leveled);
+  ok(r4.status === 'ok' && !r4.cancelled && run4.picked, 'run to the end: the app plan is labelled best of variants (' + run4.picked.field + ' ' + run4.picked.direction + ')');
+});
+
+console.log(`\ntest-ws-c04: ${passes} passed, ${fails} failed`);
+if (fails) process.exit(1);
