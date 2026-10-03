@@ -6,7 +6,7 @@ Answers from Enrico to the open items in `phases-0-3.plan.md` ("Decisions for En
 |---|---|---|---|
 | D1 | Hosting | Hostinger VPS with PostgreSQL | Decided. Code still on SQLite: port is open work. |
 | D3 | Payment provider | Xendit for Indonesia, Paddle for international | Decided. Only the sandbox provider exists: integrations are open work. |
-| D4 | Price, project limit, Team plan | Not answered | Still open. |
+| D4 | Price, project limit, Team plan | Not answered; best recommendation taken (see "Defaults taken while the owner is away") | Taken as a default, to audit. |
 | D9 | Support email | `nriico103@gmail.com` for now | Applied in `support.js`. Response targets are still the plan's drafts. |
 | D10 | Legal texts | Best recommendation, supplied by the agent | Applied as `0.2-draft`. Needs counsel review before launch. |
 
@@ -64,6 +64,28 @@ Before launch, open items that only Enrico or counsel can close:
 5. Check the refund and cancellation wording against Paddle's and Xendit's seller terms.
 
 These texts are a recommendation, not legal advice.
+
+## Defaults taken while the owner is away
+
+Enrico asked for every open item to proceed on generic information and the best recommendation, to be audited all at once after delivery. Each default below is a recommendation, not a confirmed decision; change any of them and the listed place follows.
+
+| Item | Default taken | Why | Where it lives |
+|---|---|---|---|
+| D4 price | Pro: USD 29 per month (international, Paddle) and IDR 399,000 per month (Indonesia, Xendit). Both flagged draft. | The USD figure was already the draft price in `billing/plans.js`; the IDR figure is set for local purchasing power instead of a straight conversion (about IDR 470,000). | `PLANS.pro.prices` |
+| D4 limit | Free: 2 active projects, 2 archives a week. Pro: unlimited active projects. One paid plan per user. | The plan's own default (F46 for free; "every feature on every plan"). | `billing/plans.js`, `analysis/reports/plan.js` |
+| D4 Team plan | Not offered for now (`available: false`). Revisit when a customer asks for seats. | Avoids building seat management with no buyer. | `billing/plans.js` |
+| D2 sign-in | Email magic link, already built. A real mail provider is still needed; see below. | Planners often have no Google account at work. | `server/auth.mjs` |
+| D5 trial | None. The free plan is the trial. | Free already has every feature. | `landing/`, `onboarding/` |
+| D6 fixtures | Client fixtures never enter the repo; CI uses synthetic files from `synth-fixtures.mjs`. | The standing client data policy. | `scripts/synth-fixtures.mjs` |
+| D7 AI keys | The tenant's own key through the proxy; an operator key is a later paid add-on. | No AI cost to the operator. | `server/ai.mjs` |
+| D8 time zone | The weekly archive reset uses the account's time zone, UTC as fallback. | The plan's default. | `server/plans.mjs` |
+| D9 targets | Blocker 4 business hours, major 1 business day, minor 3 business days, question 5 business days. | The plan's drafts are reasonable for a one-person operation. | `help/support.js` `SEVERITIES` |
+
+Open and still needing the owner, because no default can stand in for them:
+- The Hostinger VPS, a domain and the SSH deploy key (D1).
+- A verified Xendit business account with recurring payments, and Paddle seller approval (D3).
+- The operator's legal name and postal address, and counsel review of the legal texts (D10).
+- A transactional email provider account for sign-in links (D2): any provider with an HTTP API or SMTP will do.
 
 ## Order of work from here
 
