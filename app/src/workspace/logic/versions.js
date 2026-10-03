@@ -9,7 +9,7 @@
 //   saveAs(store, o)                                            Save as CODE.VERSION: a new project, or a new version of an existing code (never overwrites)
 //   makeBackup / listBackups / pruneBackups / restoreBackup / testRestore   backups on save, 30-day retention, restore as a NEW version, restore test
 //   atomicSet / autoSave / readAutoSave / clearAutoSave / recoveryNote       autosave every 30 s with atomic writes and the crash-recovery note
-import { versionLabel, nextPeriod, serializeProject, reviveProject } from '../../projects/store.js';
+import { versionLabel, nextPeriod, serializeProject, reviveProject, isDemoGalleryProject, latestCutoff } from '../../projects/store.js';
 import { projectToSpiderTabText } from '../../io/spider.js';
 
 export const FORMAT = 1;
@@ -179,9 +179,10 @@ export const reviveAutoSave = (E, a) => reviveProject(E, a.project);
 // index airl.projects.v1.bak = { seq, items: [{ id, pid, code, cid, ver, label, at, activities, bytes }] }, payload airl.projects.v1.bak.<id>, restore test airl.projects.v1.bak.test
 const BAK = 'airl.projects.v1.bak';
 const readIdx = (st) => { try { return JSON.parse(st.getItem(BAK) || 'null') || { seq: 0, items: [] }; } catch { return { seq: 0, items: [] }; } };
-export function makeBackup(storage, { pid, code, cid, ver, label, project, startDate = null, at = Date.now() }) {
+export const BACKUP_TRIGGERS = ['autosave', 'save', 'before-restore'];
+export function makeBackup(storage, { pid, code, cid, ver, label, project, startDate = null, at = Date.now(), trigger = 'save' }) {
   const idx = readIdx(storage), text = JSON.stringify({ project: serializeProject(project), startDate });
-  const item = { id: ++idx.seq, pid, code, cid, ver, label, at, activities: project.activities.length, bytes: text.length };
+  const item = { id: ++idx.seq, pid, code, cid, ver, label, at, trigger: BACKUP_TRIGGERS.includes(trigger) ? trigger : 'save', activities: project.activities.length, bytes: text.length };
   try {
     storage.setItem(BAK + '.' + item.id, text);
     idx.items.push(item);
@@ -237,3 +238,33 @@ export function onVersionSaved(store, storage, { row, cutoff, project, startDate
   return out;
 }
 export const journalOf = (store, cid) => { const r = store.loadRecords(cid, JOURNAL_KIND).find(x => x.id === 'j'); return r ? r.steps : []; };
+
+// ---------------------------------------------------------------- Open from storage: the storages
+// My projects (own work), Demo projects (the gallery and tutorials), Reference books (the books kept on projects: F70), My reports (the report templates kept on projects: F47)
+export const STORAGE_TABS = ['my', 'demo', 'books', 'reports'];
+export const rowsIn = (rows, tab) => (tab === 'demo' ? rows.filter(isDemoGalleryProject) : tab === 'my' ? rows.filter(p => !isDemoGalleryProject(p)) : []);
+/** the books and the report templates kept on the latest version of every project: { books: [{ project, name, code, version, rules, book }], reports: [{ project, id, kind, name, scope, at }] } */
+export async function extItems(store, rows) {
+  const books = [], reports = [];
+  for (const p of rows) {
+    const c = latestCutoff(p); if (!c) continue;
+    let ext = null; try { ext = (await store.loadVersion(c.id)).project.ext || null; } catch { continue; }
+    for (const b of (ext && ext.F70 && ext.F70.books) || []) books.push({ project: p, cutoff: c, code: b.code, name: b.name || '', version: String(b.version || '1'), rules: (b.rules || []).length, book: b });
+    for (const t of (ext && ext.F47 && ext.F47.templates) || []) if (t && t.id && !String(t.id).startsWith('starter:')) reports.push({ project: p, cutoff: c, id: t.id, kind: t.kind, name: t.name || t.id, scope: t.scope || 'project', at: String(t.updatedAt || '').slice(0, 10) });
+  }
+  return { books, reports };
+}
+
+// ---------------------------------------------------------------- the baseline target is gone: the three ways out
+export const BASELINE_USED_BY = ['compare', 'trend', 'gantt'];
+/** what the relink prompt offers for a missing baseline: the newest backup of exactly that version (or null), choosing another version, clearing */
+export function relinkOptions(baseline, backups, thisCode) {
+  if (!baseline) return null;
+  const code = baseline.code || thisCode, backup = (backups || []).filter(b => b.code === code && String(b.ver) === String(baseline.version)).sort((a, b) => b.at - a.at)[0] || null;
+  return { code, version: baseline.version, backup, choose: true, clear: true };
+}
+/** relink from a backup: the backup is restored as the next version (never overwrites) and the project's baseline points at it -> { cutoff, project } */
+export async function relinkFromBackup(store, storage, E, project, baseline, backup, thisCode) {
+  const cutoff = await restoreBackup(store, storage, E, backup.id);
+  return { cutoff, project: withBaseline(project, { code: baseline.code || thisCode, version: cutoff.ver, storage: baseline.storage }) };
+}
