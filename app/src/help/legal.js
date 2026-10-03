@@ -21,5 +21,5 @@ export function loadLegal(sources, locale = 'en') {
   });
 }
 
-// What checkout records: "terms@0.1-draft privacy@0.1-draft licence@0.1-draft".
+// What checkout records: "terms@0.2-draft privacy@0.2-draft licence@0.2-draft".
 export const acceptance = (docs) => docs.map(d => d.id + '@' + d.version).join(' ');
