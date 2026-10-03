@@ -46,7 +46,7 @@ export function ribbonModel(gid, ctx, tabs) {
     }
     if (spec.startsWith('gv:')) {
       const v = spec.slice(3), label = t('ws.bar.gantt_' + (v === 'tl' ? 'tl' : v === 'res' ? 'res' : 'act'));
-      return { key: spec, label, icon: v === 'tl' ? 'tl' : v === 'res' ? 'res' : 'gantt', tip: label, act: { do: 'gantt-view', view: v }, testid: 'rb-gv-' + v };
+      return { key: spec, label: v === 'tl' ? label : t('ws.rb.gv_' + v), icon: v === 'tl' ? 'tl' : v === 'res' ? 'res' : 'gantt', tip: label, act: { do: 'gantt-view', view: v }, testid: 'rb-gv-' + v };
     }
     return { key: 'reset', label: t('ws.rb.back_cpm'), icon: 'reset', tip: t('ws.rb.back_cpm_tip'), act: { do: 'reset' }, testid: 'rb-reset' };
   };
