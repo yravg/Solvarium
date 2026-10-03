@@ -13,6 +13,7 @@ export function toggleNav(P) {
 export const toggleInspector = (P) => P.patch('insp', { open: !P.get('insp').open, folded: false });
 export const toggleBottom = (P) => P.patch('bottom', { open: !P.get('bottom').open });
 
+export const BOTTOM_KEYS = { R: 'report', P: 'problems', L: 'log', S: 'resources', E: 'eva', C: 'console', N: 'notes' };
 const typing = (el) => !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 
 // Pure: which action a key event means (null for none). Node tests use it.
@@ -21,6 +22,8 @@ export function matchPanelKey(e) {
   if (a && !c && !s && /^[1-9]$/.test(k)) return { do: 'rail', n: Number(k) };
   if (a && !c && !s && (k === 'i' || k === 'I')) return { do: 'inspector' };
   if (c && !a && !s && (k === 'j' || k === 'J')) return { do: 'bottom' };
+  // Alt+Shift+letter opens a bottom-panel tab (Alt+Shift+arrows and Enter belong to the window host)
+  if (a && s && !c) { const L = e.code && /^Key[A-Z]$/.test(e.code) ? e.code.slice(3) : String(k).toUpperCase(); if (BOTTOM_KEYS[L]) return { do: 'bottom-tab', tab: BOTTOM_KEYS[L] }; }
   return null;
 }
 
@@ -33,6 +36,7 @@ export function useShellKeys(app) {
       const P = getPanels();
       if (m.do === 'rail') { if (app._wsRailGo && app._wsRailGo(m.n)) e.preventDefault(); }
       else if (m.do === 'inspector') { e.preventDefault(); toggleInspector(P); }
+      else if (m.do === 'bottom-tab') { e.preventDefault(); P.patchView('bottom', app.state.tab, { tab: m.tab }); P.patch('bottom', { open: true }); }
       else { e.preventDefault(); toggleBottom(P); }
     };
     window.addEventListener('keydown', onKey);

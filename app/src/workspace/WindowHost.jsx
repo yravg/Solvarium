@@ -11,6 +11,7 @@ import LazyWindow from './LazyWindow.jsx';
 import { Icon } from './icons.jsx';
 import { LeftRailHost } from './shell/LeftRail.jsx';
 import InspectorPanel from './shell/InspectorPanel.jsx';
+import BottomPanel from './shell/BottomPanel.jsx';
 import { OPEN_EVENT } from './open.js';
 
 const ZONE_LABEL = { left: 'ws.win.dock_left', right: 'ws.win.dock_right', bottom: 'ws.win.dock_bottom', center: 'ws.win.dock_center' };
@@ -308,6 +309,7 @@ export default function WindowHost({ app, v, children }) {
           {Cg && !Cg.min ? <div className="ws-cover">{frame(Cg, { strip: false })}</div> : null}
         </div>
         {Bg ? <div className="ws-dock bottom" style={{ height: sizeOf('bottom') }} data-testid="ws-dock-bottom"><div className="ws-split" onPointerDown={e => onSplitDown(e, 'bottom')} />{frame(Bg)}</div> : null}
+        <BottomPanel app={app} />
       </div>
       {Rg ? <div className="ws-dock right" style={{ width: sizeOf('right') }} data-testid="ws-dock-right"><div className="ws-split" onPointerDown={e => onSplitDown(e, 'right')} />{frame(Rg)}</div> : null}
       <InspectorPanel app={app} />
