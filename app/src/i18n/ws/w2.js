@@ -277,6 +277,15 @@ const T = [
   ['ws.act.n_import', 'Import finished: {title}', 'Impor selesai: {title}'],
   ['ws.hdr.search', 'Search', 'Cari'],
   ['ws.hdr.search_title', 'Search screens and commands', 'Cari layar dan perintah'],
+  // F74 viewer mode banner (shell/ViewerBanner.jsx)
+  ['ws.viewer.banner', 'You are viewing as {who} (viewer). This view is read-only: Level, Optimize, Accept, Save version and Export are off. Ask an owner for edit rights.', 'Anda melihat sebagai {who} (pembaca). Tampilan ini hanya-baca: Ratakan, Optimalkan, Terima, Simpan versi, dan Ekspor nonaktif. Minta hak ubah kepada pemilik.'],
+  ['ws.viewer.banner_anon', 'You are a viewer. This view is read-only: Level, Optimize, Accept, Save version and Export are off. Ask an owner for edit rights.', 'Anda pembaca. Tampilan ini hanya-baca: Ratakan, Optimalkan, Terima, Simpan versi, dan Ekspor nonaktif. Minta hak ubah kepada pemilik.'],
+  ['ws.viewer.leave', 'Back to my role', 'Kembali ke peran saya'],
+  ['ws.viewer.reason_level', 'Viewing only: levelling writes a new plan', 'Hanya melihat: perataan menulis rencana baru'],
+  ['ws.viewer.reason_optimize', 'Viewing only: the search writes a new plan', 'Hanya melihat: pencarian menulis rencana baru'],
+  ['ws.viewer.reason_accept', 'Viewing only: accepting a proposal edits the schedule', 'Hanya melihat: menerima usulan mengubah jadwal'],
+  ['ws.viewer.reason_save_version', 'Viewing only: a new version is a write', 'Hanya melihat: versi baru adalah penulisan'],
+  ['ws.viewer.reason_export', 'Viewing only: exports are released by an editor', 'Hanya melihat: ekspor dirilis oleh editor'],
 ];
 
 export default { en: Object.fromEntries(T.map(([k, e]) => [k, e])), id: Object.fromEntries(T.map(([k, , i]) => [k, i])) };
