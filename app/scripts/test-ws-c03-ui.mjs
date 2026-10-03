@@ -899,7 +899,7 @@ if (want('F53')) {
   console.log('== F53 "Why?" trace and detailed schedule');
   const proj = E.buildConstruction(), cpm = E.solveCPM(proj);
   const s = await open('F53', { w: 1800, h: 1000, props: { id: 'A5' } }); const { pg } = s;
-  await pg.waitForSelector('[data-testid="why-panel"]');
+  await pg.waitForSelector('[data-testid="why-panel"][data-id]'); // the trace maths loads on first use: the panel is empty until it has
   // the plain CPM first: no resource delays
   ok(await pg.locator('[data-testid="why-panel"]').getAttribute('data-id') === 'A5', 'F53: the window opens on the activity it was given (A5)');
   ok(/Start/.test(await txt(pg, '[data-testid="why-header"]')) && /A5/.test(await txt(pg, '[data-testid="why-header"]')), 'F53: the header names the activity and the field');
