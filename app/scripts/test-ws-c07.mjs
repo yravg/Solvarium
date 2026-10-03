@@ -528,5 +528,75 @@ await t('F45 matrix and live round trips (SP-01-03, SP-02-13, SP-19-11)', () => 
   ok(FD.DECISION_SPRJ.reason.length > 100 && FD.IFC.state === 'gated', 'decision record and the gated IFC card carry a reason');
 });
 
+// ================================================================ F65 publish
+const PB = await import('../src/workspace/logic/publish.js');
+const http = await import('node:http');
+
+await t('F65 viewer page and offline package (SP-16-09, SP-16-08)', () => {
+  const p = riverside(), c = ctxOf(p, { versionLabel: 'Update 3', user: 'Site planner' });
+  const pack = PB.viewerHtml(c, { scope: 'pack', pageSize: '' });
+  ok(/<nav role="tablist">/.test(pack) && ['gantt', 'table', 'dash', 'notes', 'progress'].every(id => pack.includes('data-t="' + id + '"')), 'pack: Gantt, Table, Dashboard, Notes, Progress tabs');
+  ok(!/\ssrc=|<link|@import|https?:\/\/(?!www\.w3\.org)/.test(pack), 'self-contained: no external script, stylesheet or link');
+  ok(/no scheduling engine inside/.test(pack) && /Read-only/.test(pack) && /Update 3/.test(pack), 'offline statement, read-only, version label');
+  eq((pack.match(/<tr><td>A\d+<\/td>/g) || []).length, 30, 'table tab: 30 activity rows');
+  const finish = new Date(Date.parse('2024-07-15T00:00:00Z') + (c.cpm.makespan - 1) * 86400000).toISOString().slice(0, 10);
+  ok(pack.includes('<b>' + finish + '</b><span>Finish</span>') && pack.includes('<b>30</b><span>Activities</span>'), 'dashboard tiles: 30 activities, finish ' + finish);
+  const data = JSON.parse(/<script type="application\/json" id="d">([\s\S]*?)<\/script>/.exec(pack)[1]); eq([data.project, data.version], [p.name, 'Update 3'], 'embedded data block');
+  const g = PB.viewerHtml(c, { scope: 'gantt' }); ok(!/data-t="table"/.test(g) && /<svg/.test(g), 'Gantt-only page: no table or form, one SVG');
+  const a1 = PB.viewerHtml(c, { scope: 'gantt', pageSize: 'A1' }), a3 = PB.viewerHtml(c, { scope: 'gantt', pageSize: 'A3' });
+  ok((a3.match(/<svg/g) || []).length >= (a1.match(/<svg/g) || []).length, 'A3 gives at least as many pages as A1');
+  const z = PB.publishZip(c, { scope: 'pack' }); eq(z.files, ['index.html', 'data/schedule.csv', 'data/notes.json', 'README.txt'], 'zip: index.html + data + README');
+  const f = unzipSync(z.bytes); ok(strFromU8(f['index.html']).startsWith('<!doctype html>') && /A4/.test(strFromU8(f['data/schedule.csv'])) && /no network/.test(strFromU8(f['README.txt'])), 'zip contents');
+  const dd = PB.viewerHtml(c, { scope: 'gantt', dataDay: 14 }); ok(/Data date 2024-07-29/.test(dd), 'data date line drawn at day 14 = 2024-07-29');
+});
+
+await t('F65 notes come back keyed by activity id (SP-AA-04)', () => {
+  const p = riverside();
+  const file = JSON.stringify({ kind: 'schedmate-notes', project: 'x', notes: [{ activity: 'A14', text: 'Crane booked late', by: 'Site manager', at: '2024-10-02' }, { activity: 'A16', text: 'Weather hold', by: 'Site manager', at: '2024-10-03' }, { activity: 'ZZ', text: 'who?' }, { activity: 'A1', text: ' ' }] });
+  const r = PB.parseNotes(file, p);
+  eq([r.ok, r.notes.length, r.unknown], [true, 3, ['ZZ']], '3 notes read (the empty one dropped), unknown id ZZ reported');
+  const a = PB.acceptNotes({ other: 1 }, r.notes);
+  eq([a.added, Object.keys(a.ext.notes), a.ext.other], [2, ['A14', 'A16'], 1], 'accepted into activity notes: 2 (the unknown id is not), other ext data untouched');
+  eq(PB.acceptNotes(a.ext, r.notes).added, 0, 'accepting the same file twice adds nothing');
+  ok(!PB.parseNotes('{"kind":"other"}', p).ok && !PB.parseNotes('not json', p).ok, 'a wrong file is refused with a reason');
+});
+
+await t('F65 progress proposals are staged, then applied (SP-16-08)', () => {
+  const p = riverside();
+  const file = { kind: 'schedmate-progress', by: 'Foreman', proposals: [{ activity: 'A2', actualStart: '2024-07-15', actualFinish: '2024-07-24', percent: 100 }, { activity: 'A3', actualStart: '2024-13-01' }, { activity: 'NOPE', percent: 10 }, { activity: 'A4', percent: 150 }] };
+  const r = PB.parseProposals(file, p);
+  eq(r.proposals.map(x => x.problems.length), [0, 1, 1, 1], 'staged: A2 clean; an impossible date (month 13), an unknown activity and 150 % are flagged');
+  const base = E.solveCPM(p);
+  eq([base.ES.A2, base.ES.A3, base.EF.A3], [0, 5, 15], 'before: A2 days 0-4, A3 released on day 5 (Saturday), runs Mon 22 Jul to Mon 29 Jul = finish index 15');
+  const ap = PB.applyProposals(p, '2024-07-15', r.proposals);
+  eq([ap.applied, ap.project.activities.find(a => a.id === 'A2').status, ap.project.activities.find(a => a.id === 'A2').actFinish, ap.dataDate], [['A2'], 'Complete', 10, 10], 'A2 complete, actual finish Wed 24 Jul = day 9 (exclusive 10), data date day 10');
+  const after = E.solveCPM(ap.project);
+  ok(after.ok, 'the schedule solves'); eq([after.ES.A3, after.EF.A3], [10, 18], 'A3 now released Thu 25 Jul (day 10): 6 working days end on Thu 1 Aug = finish index 18 (+3 days)');
+  ok(after.makespan >= base.makespan + 3, 'the finish moves by at least those 3 days: ' + base.makespan + ' -> ' + after.makespan);
+});
+
+await t('F65 hosting target: upload, notes, delete, 404 (SP-AA-04)', async () => {
+  const store = new Map();
+  const srv = http.createServer((req, res) => {
+    let body = ''; req.on('data', d => { body += d; }); req.on('end', () => {
+      if (req.headers.authorization !== 'Bearer tok') { res.statusCode = 401; return res.end(); }
+      if (req.method === 'PUT') { store.set(req.url, body); res.statusCode = 201; return res.end(); }
+      if (req.method === 'DELETE') { for (const k of [...store.keys()]) if (k.startsWith(req.url)) store.delete(k); res.statusCode = 204; return res.end(); }
+      const v = store.get(req.url); if (v == null) { res.statusCode = 404; return res.end(); } res.end(v);
+    });
+  });
+  await new Promise(r => srv.listen(0, r));
+  try {
+    const base = 'http://127.0.0.1:' + srv.address().port + '/plans', w = PB.webStore(base, 'riverside', { token: 'tok' });
+    eq((await w.upload('<html>x</html>')).ok, true, 'upload (PUT) ok');
+    eq((await w.check()).status, 200, 'the link opens');
+    store.set('/plans/riverside/notes.json', JSON.stringify({ kind: 'schedmate-notes', notes: [{ activity: 'A14', text: 'hi' }] }));
+    const n = await w.downloadNotes(); ok(n.ok && PB.parseNotes(n.text, riverside()).notes.length === 1, 'notes downloaded from the target and parsed');
+    eq((await w.remove()).ok, true, 'delete ok');
+    eq((await w.check()).status, 404, 'the link shows 404 after delete');
+    eq((await PB.webStore(base, 'riverside', { token: 'wrong' }).upload('x')).status, 401, 'a wrong token is refused by the target');
+  } finally { srv.close(); }
+});
+
 console.log(`\n${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);

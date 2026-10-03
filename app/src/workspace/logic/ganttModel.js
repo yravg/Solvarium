@@ -5,6 +5,13 @@ const DAY = 86400000;
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const isoOf = (startISO, d) => new Date(Date.parse(startISO + 'T00:00:00Z') + d * DAY).toISOString().slice(0, 10);
 
+// the engine's ES / S is where the activity is released (the pred's finish); the first working day of its calendar at or after that is where it starts
+export function firstWorkDay(project, a, s) {
+  const cal = project.calendars && project.calendars[a.cal || project.defaultCal];
+  if (!cal || !cal.workList || !cal.firstIdxAtOrAfter || a.dur <= 0 || s >= cal.firstIdxAtOrAfter.length) return s;
+  const i = cal.firstIdxAtOrAfter[s]; return i < cal.workList.length ? cal.workList[i] : s;
+}
+
 /**
  * input: { project, sched: { S, F, critical?: Set | string[] }, startISO, title, dataDay?, links? (default: when <= 120 activities), ppd?, rowH?, ids? (only these rows) }
  * -> model for ganttSvg
@@ -19,7 +26,7 @@ export function simpleGanttModel(input) {
   const cols = [{ label: 'ID', w: 56 }, { label: 'Activity', w: 190 }, { label: 'Dur', w: 38, just: 'flex-end' }, { label: 'Start', w: 74 }, { label: 'Finish', w: 74 }];
   const rowOf = new Map();
   const rows = acts.map((a, i) => {
-    const s = sched.S[a.id], f = Math.max(sched.F[a.id] ?? s, s), mile = !(a.dur > 0);
+    const s = firstWorkDay(project, a, sched.S[a.id]), f = Math.max(sched.F[a.id] ?? s, s), mile = !(a.dur > 0);
     rowOf.set(a.id, i);
     const color = crit.has(a.id) ? '#D9482B' : '#1F6F5C';
     const cells = [a.id, a.name, String(a.dur), isoOf(startISO, s), isoOf(startISO, mile ? s : f - 1)];
