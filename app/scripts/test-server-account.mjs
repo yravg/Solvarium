@@ -2,7 +2,7 @@
 // The server listens on a random port and is closed before exit. Usage: npm run test:server-account
 import { createServer } from 'node:http';
 import { unzipSync, strFromU8 } from 'fflate';
-import { openDb } from '../../server/db/migrate.mjs';
+import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
 
@@ -10,7 +10,7 @@ let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 
 const mailer = memoryMailer();
-const db = openDb(':memory:');
+const db = await openTestDb();
 const srv = createServer(createApp({ db, mailer }));
 await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${srv.address().port}`;
@@ -78,13 +78,14 @@ try {
   ok(!members.some(m => m.email === 'ed@example.com'), 'the members list no longer shows them');
   const p1 = (await call('GET', `/api/orgs/${A}/records/project/p1`, null, ana)).body;
   ok(p1.data.name === 'Riverside test build' && p1.updatedBy === anaId, 'the organisation keeps the project they wrote, now attributed to the owner');
-  const audit = db.prepare("SELECT * FROM account_audit WHERE action = 'delete-user'").all();
+  const audit = await db.all("SELECT * FROM account_audit WHERE action = 'delete-user'");
   ok(audit.length === 1 && audit[0].subject === edId && audit[0].actor === anaId && audit[0].account_id === A, 'the audit log keeps the deletion: who, whom and when');
   ok(!JSON.stringify(audit).includes('Riverside') && !JSON.stringify(audit).includes('ed@example.com'), 'the audit row holds no project content and no email');
-  let blocked = false; try { db.prepare('DELETE FROM account_audit').run(); } catch { blocked = true; }
+  let blocked = false; try { await db.run('DELETE FROM account_audit'); } catch { blocked = true; }
   ok(blocked, 'the account audit is append-only');
 } finally {
   srv.close();
+  await db.close();
 }
 
 console.log(fails ? '\n✗ ' + fails + ' failed' : '\n✓ account suite passed');

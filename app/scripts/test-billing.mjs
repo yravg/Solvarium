@@ -63,5 +63,25 @@ console.log('sandbox checkout and billing (T-13-02)');
   ok(JSON.parse(st.getItem(BILLING_KEY)).sub.status === 'ended', 'subscription state kept under ' + BILLING_KEY);
 }
 
+console.log('multi-currency prices and checkout records (D3, D4 draft)');
+{
+  const { sandboxProvider } = await import('../src/billing/checkout.js');
+  const { priceFor, currencyForCountry } = await import('../src/billing/plans.js');
+  ok(priceFor('pro', 'USD').amount === 29 && priceFor('pro', 'IDR').amount === 399000 && PLANS.pro.draft && PLANS.pro.prices.USD.draft && PLANS.pro.prices.IDR.draft, 'Pro is USD 29 and IDR 399000 a month, both DRAFT');
+  const terms = 'terms@0.1-draft';
+  const usd = sandboxProvider({ storage: mem(), now: () => Date.UTC(2026, 8, 30, 9) });
+  await usd.checkout({ tier: 'pro', email: 'a@b.c', termsVersion: terms, country: 'US' });
+  ok(usd.subscription().currency === 'USD' && usd.subscription().provider === 'sandbox' && usd.invoices()[0].currency === 'USD' && usd.invoices()[0].amountCents === 2900 && usd.invoices()[0].provider === 'sandbox', 'US buyer: subscription and invoice record USD and the provider; 29.00 charged');
+  let t = Date.UTC(2026, 8, 30, 9);
+  const idr = sandboxProvider({ storage: mem(), now: () => t });
+  await idr.checkout({ tier: 'pro', email: 'a@b.c', termsVersion: terms, country: 'id' });
+  ok(idr.subscription().currency === 'IDR' && idr.subscription().country === 'ID' && idr.invoices()[0].currency === 'IDR' && idr.invoices()[0].amountCents === 39900000, 'Indonesian buyer: IDR on the subscription and the invoice, 399000 charged');
+  t = Date.UTC(2026, 9, 31, 9);
+  ok(idr.invoices().length === 2 && idr.invoices().every(i => i.currency === 'IDR' && i.amountCents === 39900000), 'a renewal bills again in the same currency');
+  const none = sandboxProvider({ storage: mem(), now: () => t });
+  await none.checkout({ tier: 'pro', termsVersion: terms });
+  ok(none.subscription().currency === 'USD' && none.invoices()[0].amountCents === PLANS.pro.price * 100 && currencyForCountry(undefined) === 'USD', 'no country: the USD default');
+}
+
 if (fails) { console.log(`\n${fails} failed`); process.exit(1); }
 console.log('\nall billing checks passed');

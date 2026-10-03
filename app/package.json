@@ -88,6 +88,8 @@
     "test:server-auth": "node --no-warnings scripts/test-server-auth.mjs",
     "test:server-tenants": "node --no-warnings scripts/test-server-tenants.mjs",
     "test:server-backup": "node --no-warnings scripts/test-server-backup.mjs",
+    "test:server-db": "node --no-warnings scripts/test-server-db.mjs",
+    "test:server-pg": "node --no-warnings scripts/test-server-pg.mjs",
     "test:server-account": "node --no-warnings scripts/test-server-account.mjs",
     "test:server-usage": "node --no-warnings scripts/test-server-usage.mjs",
     "test:roles": "node --no-warnings scripts/test-roles.mjs",
@@ -112,12 +114,14 @@
     "test:reports-offline": "node scripts/test-reports-offline.mjs",
     "test:fonts": "node scripts/test-fonts.mjs",
     "test:billing": "node scripts/test-billing.mjs",
+    "test:billing-providers": "node --no-warnings scripts/test-billing-providers.mjs",
     "test:help": "node scripts/test-help.mjs",
     "test:locale-parity": "node scripts/test-locale-parity.mjs",
     "test:rtl": "node scripts/test-rtl.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3",
+    "pg": "^8.23.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

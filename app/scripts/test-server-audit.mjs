@@ -3,7 +3,7 @@
 // local rows migrated up once. Over real HTTP on a throwaway in-memory database, closed before exit.
 // Usage: node --no-warnings scripts/test-server-audit.mjs
 import { createServer } from 'node:http';
-import { openDb } from '../../server/db/migrate.mjs';
+import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
 import { createAuditLog, logAudit, normalizeRow, mergeAudit, setAuditContext, auditUser, auditFlush, fetchServerAudit, syncLocalAudit } from '../src/projects/auditLog.js';
@@ -14,7 +14,7 @@ const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails
 const memory = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
 
 const mailer = memoryMailer();
-const db = openDb(':memory:');
+const db = await openTestDb();
 const srv = createServer(createApp({ db, mailer }));
 await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${srv.address().port}`;
@@ -40,9 +40,9 @@ try {
   const url = `/api/orgs/${A}/audit`;
 
   console.log('the table is append-only');
-  const cols = db.prepare("PRAGMA table_info(audit_log)").all().map(c => c.name);
+  const cols = await db.columns('audit_log');
   ok(['account_id', 'user', 'action', 'project', 'version', 'subject', 'result', 'message', 'detail', 'ref', 'at'].every(c => cols.includes(c)), 'audit_log has who, what, project, version, result, detail and time');
-  const tier = db.prepare("PRAGMA table_info(plan_audit)").all().map(c => c.name);
+  const tier = await db.columns('plan_audit');
   ok(tier.includes('plan_tier') && tier.includes('code'), 'plan_audit carries plan_tier (migration 010) and the refusal code');
 
   console.log('POST and GET');
@@ -60,9 +60,9 @@ try {
 
   console.log('no way to change or delete a row');
   ok((await call('PUT', url, { action: 'x' }, ana)).status === 405 && (await call('DELETE', url, null, ana)).status === 405, 'the route has no PUT and no DELETE (405)');
-  const trig = (sql) => { try { db.exec(sql); return null; } catch (e) { return e.message; } };
-  ok(/append-only/.test(trig("UPDATE audit_log SET user = 'x'")) && /append-only/.test(trig('DELETE FROM audit_log')), 'the database refuses UPDATE and DELETE on audit_log, even from SQL');
-  ok(db.prepare('SELECT count(*) n FROM audit_log').get().n === 2, 'both rows are still there');
+  const trig = async (sql) => { try { await db.exec(sql); return null; } catch (e) { return e.message; } };
+  ok(/append-only/.test(await trig('UPDATE audit_log SET "user" = \'x\'')) && /append-only/.test(await trig('DELETE FROM audit_log')), 'the database refuses UPDATE and DELETE on audit_log, even from SQL');
+  ok((await db.get('SELECT count(*) n FROM audit_log')).n === 2, 'both rows are still there');
 
   console.log('tenants and sign-in');
   ok((await call('GET', url)).status === 401 && (await call('POST', url, { action: 'x' })).status === 401, 'signed out: sign in first');
@@ -123,6 +123,7 @@ try {
   setAuditContext({ user: null, org: null });
 } finally {
   srv.close();
+  await db.close();
 }
 console.log(fails ? fails + ' FAILED' : 'all passed');
 process.exit(fails ? 1 : 0);
