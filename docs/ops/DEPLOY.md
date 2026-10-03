@@ -177,7 +177,81 @@ log (the VPS output is streamed there) and the last 40 app log lines are printed
 * **Backups:** the model keys are in the volume `schedmate-main_data`. Copy it out with
   `docker run --rm -v schedmate-main_data:/data -v "$PWD":/out alpine tar czf /out/schedmate-data.tgz -C /data .`
   and keep the certificates volume (`schedmate-main_caddy_data`) if you use a domain. Project data in the app is stored in
-  each browser (local-first), not on the VPS.
+  each browser (local-first), not on the VPS. With the PostgreSQL container (section 8) the database has its own
+  schedule: `pg_dump` every night and a weekly restore test, see `docs/ops/restore.md`.
+
+## 8. PostgreSQL (the database, decision D1)
+
+The optional API in `server/` (accounts, organisations, records, plan limits, billing, audit, usage) keeps its data in a database. On the VPS that is **PostgreSQL 16**. Locally, in the single-file build and in CI it stays **SQLite** (no install, nothing to configure). The API chooses by `DATABASE_URL`: a `postgres://` URL means PostgreSQL, anything else means the SQLite file. The tables are identical; the migrations (`server/db/migrations`, one list, one set of ids) run on both, with a `.pg.sql` twin where PostgreSQL needs different SQL.
+
+Today the web container serves the built app only; the API is started with `node server/index.mjs` (or wired into the container later). The Postgres container below is the database it will use.
+
+**Switch it on for an instance** (as the deploy user, on the VPS):
+
+```bash
+nano /opt/schedmate/main/.env
+#   POSTGRES_PASSWORD=<paste the output of:  openssl rand -hex 24 >
+#   POSTGRES_PORT=5432          (preview: 5433, so the two instances do not clash)
+/opt/schedmate/deploy.sh main main
+```
+
+`deploy.sh` sees `POSTGRES_PASSWORD`, adds `deploy/docker-compose.postgres.yml` and starts the `postgres` container next to the app:
+
+| | |
+|---|---|
+| Image | `postgres:16-alpine` (`POSTGRES_IMAGE` to pin another tag) |
+| Data | named volume `schedmate-<instance>_pgdata`: kept across restarts, new images and rollbacks |
+| Health check | `pg_isready`; the app waits for a healthy database |
+| Reachable from | the `app` container as `postgres:5432`, and the host as `127.0.0.1:${POSTGRES_PORT}` (for migrations, backups, `psql`). Never on the public address. |
+| Credentials | `POSTGRES_USER` (`schedmate`), `POSTGRES_DB` (`schedmate`) and `POSTGRES_PASSWORD`, all in the instance `.env` (mode 600, outside git). The repository holds no password. |
+| `DATABASE_URL` | the app container gets `postgres://schedmate:<password>@postgres:5432/schedmate` automatically. A `DATABASE_URL` line in the `.env` wins (use it for an external PostgreSQL, for example `...?sslmode=require`). |
+
+`deploy.sh` refuses a `POSTGRES_PASSWORD` shorter than 16 characters or with characters other than letters, digits, `-` and `_` (it is used inside a URL). Do not change the password after the first start: the database keeps the one it was created with (change it with `ALTER ROLE` and then edit the `.env`).
+
+**Run the API against it** from the host (needs Node 22+ and `npm ci` in `app/`):
+
+```bash
+cd /srv/schedmate/app/app && npm ci
+DATABASE_URL=postgres://schedmate:<password>@127.0.0.1:5432/schedmate node --no-warnings ../server/index.mjs
+```
+
+The API runs the migrations itself when it opens the database. To run them alone: `DATABASE_URL=... node --no-warnings server/db/migrate.mjs` (prints what it applied). Several processes can start at once: an advisory lock makes each migration run once.
+
+**Concurrency.** Every plan action (import, archive, downgrade, billing webhook) takes the account's row lock (`SELECT ... FOR UPDATE` on its `accounts` row), so two imports racing for the last free slot create one project, and other accounts are not slowed down. On SQLite the same actions use `BEGIN IMMEDIATE`. `npm run test:server-pg` runs 24 parallel imports against the free limit to check it.
+
+**Backups** use `pg_dump` and are tested by restoring into a scratch database every week: see `docs/ops/restore.md` (schedule, status check, restore after data loss, the drill log). Install the client tools on the host: `apt-get install postgresql-client-16`.
+
+**Test it before you rely on it** (any machine with PostgreSQL 16): `cd app && DATABASE_URL=postgres://user:password@127.0.0.1:5432/scratchdb npm run test:server-pg`. The suites create private schemas and drop them; the role needs `CREATE SCHEMA` and `CREATE DATABASE` rights. Without `DATABASE_URL` the command says it skipped and exits 0. CI runs it in the `server-postgres` job of `.github/workflows/test.yml` against a `postgres:16` service container.
+
+## 9. Payments (Xendit and Paddle, decision D3)
+
+The API server (`server/`, not the static preview container) takes payments through two providers, picked **per
+checkout by the buyer's billing country**: Indonesia (`ID`) pays in **IDR** through **Xendit**, every other country pays in
+**USD** through **Paddle** (merchant of record, it handles VAT). A provider that has no keys is not used: its buyers get the
+**sandbox** (no card, no money moves). With no variables set at all, everything is sandbox. Live mode exists only when you
+set the keys below in the environment of the API process; they never go in the repository or in a file under git.
+
+| Variable | Needed for | Meaning |
+|---|---|---|
+| `XENDIT_SECRET_KEY` | Xendit | Secret API key (`xnd_development_...` is test mode, `xnd_production_...` is live) |
+| `XENDIT_WEBHOOK_TOKEN` | Xendit | The callback verification token from the Xendit dashboard (sent as `x-callback-token`) |
+| `XENDIT_FLOW` | optional | `recurring` (default, a monthly recurring plan) or `invoice` (one invoice link; does not renew by itself) |
+| `PADDLE_API_KEY` | Paddle | Paddle Billing API key |
+| `PADDLE_WEBHOOK_SECRET` | Paddle | The notification destination's endpoint secret key (`Paddle-Signature` is checked with it) |
+| `PADDLE_PRICE_ID_PRO` | Paddle | ID (`pri_...`) of the monthly Pro price in USD, created in the Paddle catalogue |
+| `PADDLE_ENV` | optional | `sandbox` (default) or `production`; picks `sandbox-api.paddle.com` or `api.paddle.com` |
+| `BILLING_SANDBOX_SECRET` | optional | Signing secret of the sandbox webhook endpoint; unset = that endpoint answers 404 |
+
+Both providers need a provider account first (merchant approval takes days to weeks). Set these webhook URLs in the dashboards:
+
+* Xendit: `https://YOUR_DOMAIN/api/webhooks/billing/xendit` (recurring and invoice callbacks)
+* Paddle: `https://YOUR_DOMAIN/api/webhooks/billing/paddle`, events `subscription.created`, `.activated`, `.updated`,
+  `.canceled`, `.past_due`, `transaction.completed`, `transaction.payment_failed`
+
+The Paddle price and the default payment link (Paddle > Checkout settings) must exist, or checkout answers 502. Prices are
+DRAFT recommendations (USD 29 and IDR 399,000 a month) until decision D4 is closed; they live in `app/src/billing/plans.js`.
+The webhook endpoints answer 401 for a bad token or signature, 400 for a malformed body and 200 otherwise, and a repeated
+or out-of-order delivery is harmless (idempotent on the event ID; an older event never rolls a subscription back).
 
 ---
 
