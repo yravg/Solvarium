@@ -26,7 +26,7 @@ const CSS = `
 body.gt-dragging,body.gt-dragging *{cursor:grabbing!important;user-select:none!important}
 body.gt-linking,body.gt-linking *{cursor:crosshair!important;user-select:none!important}
 body.gt-forbidden,body.gt-forbidden *{cursor:not-allowed!important}
-.gt-menu{position:fixed;z-index:80;min-width:200px;background:#FBF7EE;border:1px solid #D8CDB8;border-radius:8px;box-shadow:0 8px 28px rgba(20,40,32,.28);padding:4px;font-family:'Space Grotesk',sans-serif;font-size:12px;color:#16261F}
+.gt-menu{position:fixed;z-index:95;min-width:200px;background:#FBF7EE;border:1px solid #D8CDB8;border-radius:8px;box-shadow:0 8px 28px rgba(20,40,32,.28);padding:4px;font-family:'Space Grotesk',sans-serif;font-size:12px;color:#16261F}
 .gt-menu .mi{display:flex;align-items:center;gap:14px;padding:6px 10px;border-radius:5px;cursor:pointer;white-space:nowrap;position:relative}
 .gt-menu .mi:hover,.gt-menu .mi.on{background:#EFE6D4}
 .gt-menu .mi.off{color:#B3A88C;cursor:default}
