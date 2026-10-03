@@ -8,11 +8,13 @@ import { tr, isRtl, useLocale } from '../i18n/index.js';
 import { PlayBar, GanttSCurve } from './GanttPlay.jsx';
 import GanttInteract from './GanttInteract.jsx';
 import GanttColChooser from './GanttColChooser.jsx';
+import { useWsStrings } from '../workspace/strings.js';
 import { keyCommand, animateRows, flipDeltas, zoomAt, FLASH_MS, ROW_MS } from '../workspace/logic/motion.js';
 
 const mono = "'IBM Plex Mono',monospace";
 
 export default function GanttTab({ v, ctx }) {
+  useWsStrings(); // the Gantt menus, panes and column chooser read feature-window strings (lazy chunk)
   // follow the Time–Cost playback line: keep it in view as it moves
   const scRef = React.useRef(null), contentRef = React.useRef(null);
   // F07: one vertical cursor over the chart area and every lower pane, with the date read-out (DOM updates through refs: no re-render per mouse move)

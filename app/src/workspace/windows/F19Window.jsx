@@ -190,7 +190,7 @@ export default function F19Window({ api, props }) {
         <Sec title={t('ws.opts.stamp')} testid="f19-stamp">
           <div className="c4-stamp">{app.calcStamp ? app.calcStamp() : ''} · {d.scope}{d.scope === 'afterDate' && d.scopeDay != null ? ' ' + isoOf(d.scopeDay) : ''} · {d.direction} · {d.rcs.rule} · seed {d.rcs.seed}{runs.length ? ' · ' + t('ws.calc.run_n', { n: runs[runs.length - 1].n }) + (runs[runs.length - 1].ms != null ? ' ' + runs[runs.length - 1].ms + ' ms' : '') : ''}</div>
         </Sec>
-        {busy ? <div className="c4-toast" data-testid="f19-toast"><span>{t('ws.c4.calculating', { what: t('ws.opts.c_rcs') })} {busy.done != null ? busy.done + ' / ' + busy.total : ''}</span><div style={{ width: 120 }}><Bar pct={busy.pct} /></div><Btn onClick={() => busy.cancel()}>{t('ws.c4.cancel')}</Btn></div> : null}
+        {busy ? <div className="c4-toast" data-testid="f19-toast"><span>{t('ws.c4.calculating', { what: t('ws.c4.what_' + (busy.cmd || 'level')) })} {busy.done != null ? busy.done + ' / ' + busy.total : ''}</span><div style={{ width: 120 }}><Bar pct={busy.pct} /></div><Btn onClick={() => busy.cancel()}>{t('ws.c4.cancel')}</Btn></div> : null}
       </div>
     </div>
   );

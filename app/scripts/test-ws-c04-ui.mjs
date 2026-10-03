@@ -147,6 +147,34 @@ console.log('F19 scheduling options');
   await pg.context().close();
 }
 
+// ---------------------------------------------------------------- F10 progress toast with Cancel, F8 and F9 keys
+console.log('F10 progress toast, Cancel and keys');
+{
+  const pg = await page();
+  await open(pg, 'F10');
+  const n0 = await app(pg, () => window.__wsApp.project.activities.length);
+  // slow the steps down (each pause between two steps takes 250 ms) so the 300 ms toast can be seen
+  await pg.evaluate(() => { const st = window.setTimeout; window.__stOrig = st; window.setTimeout = (f, ms, ...a) => st(f, ms === 0 ? 250 : ms, ...a); });
+  const runs0 = await text(pg, '[data-testid="f10-runs"] tbody tr:first-child td:first-child');
+  await pg.click('[data-testid="f10-costs"]');
+  await pg.waitForSelector('[data-testid="f10-toast"]', { timeout: 5000 });
+  ok(/Calculating costs/.test(await text(pg, '[data-testid="f10-toast"]')) && await pg.isVisible('[data-testid="f10-toast-cancel"]'), 'a run longer than 300 ms shows "Calculating costs" with Cancel');
+  await pg.click('[data-testid="f10-toast-cancel"]');
+  await pg.waitForFunction(() => !document.querySelector('[data-testid="f10-toast"]'), null, { timeout: 5000 });
+  ok(await text(pg, '[data-testid="f10-runs"] tbody tr:first-child td:first-child') === runs0, 'Cancel: the run is not recorded');
+  // F8 runs the costs, Ctrl+F8 the peaks, F9 the CPM: the toast shows for each
+  for (const [keys, what] of [['F8', 'costs'], ['Control+F8', 'peak workloads'], ['F9', 'CPM']]) {
+    await pg.focus('[data-testid="f10"]');
+    await pg.keyboard.press(keys);
+    await pg.waitForSelector('[data-testid="f10-toast"]', { timeout: 5000 });
+    ok(new RegExp('Calculating ' + what).test(await text(pg, '[data-testid="f10-toast"]')), keys + ' starts the calculation of ' + what);
+    await pg.waitForFunction(() => !document.querySelector('[data-testid="f10-toast"]'), null, { timeout: 8000 });
+  }
+  await pg.evaluate(() => { window.setTimeout = window.__stOrig; });
+  ok(await app(pg, () => window.__wsApp.project.activities.length) === n0, 'nothing in the schedule changed');
+  await pg.close();
+}
+
 // ---------------------------------------------------------------- F18 RCS options (Spider and day grid)
 console.log('F18 resource-constrained scheduling options');
 {
@@ -296,6 +324,44 @@ console.log('F25 performance, capacity and determinism');
   await pg.waitForSelector('[data-testid="f25-rows"]', { timeout: 10000 });
   ok(/: (\d+) of 30 activities/.test(await text(pg, '[data-testid="f25-rows"]')) && !/: 0 of/.test(await text(pg, '[data-testid="f25-rows"]')), 'UI readout on the Gantt: ' + await text(pg, '[data-testid="f25-rows"]'));
   await shot(pg, 'F25');
+  await pg.context().close();
+}
+
+// ---------------------------------------------------------------- F25 footer calculation indicator and "Recalculate diagrams automatically"
+console.log('F25 footer indicator and auto-recalc');
+{
+  const pg = await page();
+  await open(pg, 'F25');
+  const st = () => pg.getAttribute('[data-testid="ws-sb-calc"]', 'data-state');
+  ok(await st() === 'idle' && /not calculated yet|calculated/.test(await text(pg, '[data-testid="ws-sb-calc"]')), 'the status bar has the calculation indicator, idle: ' + await text(pg, '[data-testid="ws-sb-calc"]'));
+  // an edit with auto-recalc on is recalculated at once and stamped
+  await app(pg, () => { const a = window.__wsApp; const p = a.project; window.__wsApi.commit({ ...p, activities: p.activities.map(x => (x.id === 'A2' ? { ...x, dur: x.dur + 1 } : x)) }, 'edit A2'); });
+  await pg.waitForFunction(() => /calculated \d\d:\d\d:\d\d · CPM/.test(document.querySelector('[data-testid="ws-sb-calc"]').textContent));
+  ok(true, 'auto-recalc on: the edit re-ran the CPM and the footer stamps it: ' + await text(pg, '[data-testid="ws-sb-calc"]'));
+  // a long run: calculating with Cancel
+  await pg.evaluate(() => { const so = window.setTimeout; window.__stOrig = so; window.setTimeout = (f, ms, ...a) => so(f, ms === 0 ? 250 : ms, ...a); });
+  await pg.evaluate(() => window.__wsApi.open('F10'));
+  await pg.waitForSelector('[data-testid="f10-cpm"]');
+  await pg.click('[data-testid="f10-cpm"]');
+  await pg.waitForFunction(() => document.querySelector('[data-testid="ws-sb-calc"]').dataset.state === 'calculating');
+  ok(/CPM · 30 act/.test(await text(pg, '[data-testid="ws-sb-calc"]')) && await pg.isVisible('[data-testid="ws-sb-calc-cancel"]'), 'calculating: ' + await text(pg, '[data-testid="ws-sb-calc"]'));
+  await pg.click('[data-testid="ws-sb-calc-cancel"]');
+  await pg.waitForFunction(() => document.querySelector('[data-testid="ws-sb-calc"]').dataset.state === 'idle', null, { timeout: 5000 });
+  ok(true, 'Cancel in the footer stops the run');
+  await pg.evaluate(() => { window.setTimeout = window.__stOrig; });
+  // auto-recalc off: the edit is flagged, the diagrams keep the last calculation, running the CPM brings them up to date
+  await pg.click('[data-testid="ws-sb-auto"]');
+  ok(await app(pg, () => window.__wsApp.project.ext.F23.autoRecalc === false), 'the auto-recalc chip switches the project flag (ext.F23.autoRecalc) off');
+  await app(pg, () => { const a = window.__wsApp; const p = a.project; window.__wsApi.commit({ ...p, activities: p.activities.map(x => (x.id === 'A2' ? { ...x, dur: x.dur + 2 } : x)) }, 'edit A2 again'); });
+  await pg.waitForFunction(() => document.querySelector('[data-testid="ws-sb-calc"]').dataset.state === 'edited');
+  ok(/edited · auto-recalc off · click to run F9/.test(await text(pg, '[data-testid="ws-sb-calc"]')), 'auto-recalc off: the footer says "' + await text(pg, '[data-testid="ws-sb-calc"]') + '"');
+  const dur0 = await app(pg, () => window.__wsApp._calcSnap.project.activities.find(a => a.id === 'A2').dur), dur1 = await app(pg, () => window.__wsApp.project.activities.find(a => a.id === 'A2').dur);
+  ok(dur1 === dur0 + 2, 'the diagrams hold the project as it was at the last calculation (A2 ' + dur0 + ' wd), the schedule has ' + dur1);
+  await pg.click('[data-testid="ws-sb-calc"]');
+  await pg.waitForFunction(() => document.querySelector('[data-testid="ws-sb-calc"]').dataset.state === 'idle' && !window.__wsApp._calcSnap, null, { timeout: 8000 });
+  ok(true, 'a click on the indicator runs the CPM: idle again, the diagrams are up to date');
+  await pg.click('[data-testid="ws-sb-auto"]');
+  ok(await app(pg, () => window.__wsApp.project.ext.F23.autoRecalc === true), 'switching auto-recalc on again');
   await pg.context().close();
 }
 

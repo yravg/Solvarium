@@ -121,7 +121,7 @@ export default function F23Window({ api, props }) {
           </Sec>
           <Sec>
             <label className="c4-field" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>{t('ws.props.default_dur')} {num(r.defaultDur, (v) => setRec({ defaultDur: v }))}</label>
-            <Check off checked label={t('ws.props.auto')} sub={t('ws.props.auto_sub')} />
+            <Check checked={r.autoRecalc} onChange={(v) => setRec({ autoRecalc: v })} label={t('ws.props.auto')} sub={t('ws.props.auto_sub')} testid="f23-auto" />
           </Sec>
         </>) : null}
         {page === 'additional' ? (<>
