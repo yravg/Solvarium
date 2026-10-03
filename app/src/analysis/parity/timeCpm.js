@@ -346,7 +346,7 @@ export function solveTimeCpm(net, over = {}) {
   // ---- As Late As Possible: early dates slide right within free float (successors' early dates stay put)
   for (let k = P.order.length - 1; k >= 0; k--) {
     const i = P.order[k], t = tasks[i];
-    if (t.status !== 'NotStart' || !(t.cstr || []).some(q => q.type === 'CS_ALAP') || ES[i] == null) continue;
+    if (t.status === 'Complete' || !(t.cstr || []).some(q => q.type === 'CS_ALAP') || ES[i] == null) continue;
     const c = calOf(i), d = durOf(i);
     let ef = null;
     for (const l of P.succ[i]) {
@@ -364,6 +364,7 @@ export function solveTimeCpm(net, over = {}) {
     if (ef == null) ef = c.snapFinish(finish);
     if (ef == null || ef <= EF[i]) continue;
     EF[i] = ef;
+    if (t.status === 'Active') continue; // the actual start stays; only the remaining work slides
     ES[i] = d > 0 ? c.startAt(Math.max(c.idx(ef) - d, 0)) : (t.type === 'start' ? c.snapStart(ef) : ef);
     if (t.type === 'finish') ES[i] = EF[i];
   }
