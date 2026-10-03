@@ -5,6 +5,7 @@ import { activeScheme } from '../analysis/quality/schemeStore.js';
 import { dcmaSummary, runHealth, schemeLabel } from '../agent/dcma.js';
 import { loopBlock } from '../analysis/quality/integrity.js';
 import { logAudit } from '../projects/auditLog.js';
+import { stripCarry, pickCarry } from '../workspace/logic/carry.js';
 
 export const scenarioActions = {
   // ---------- updates feed (append-only, newest first) ----------
@@ -25,7 +26,7 @@ export const scenarioActions = {
   scenarioKey() { const t = this.agentProjectTag(); return 'airl.scenarios.v1:' + t.project + '|' + t.version + '|' + this.project.name; },
   saveScenarios() {
     lsWrite(this.scenarioKey(), (this.scenarios || []).slice(-10).map(s => ({
-      ...s, day0: s.day0 ?? s.project.calendars[s.project.defaultCal].day0, project: { ...s.project, calendars: undefined, spiderSource: undefined },
+      ...s, day0: s.day0 ?? s.project.calendars[s.project.defaultCal].day0, project: { ...s.project, calendars: undefined, spiderSource: undefined, ext: stripCarry(s.project.ext) },
     })));
   },
   loadScenarios() { return lsRead(this.scenarioKey(), []); },
@@ -74,6 +75,7 @@ export const scenarioActions = {
     const prev = this.project;
     this.project = this.cloneProject(sc.project);
     // a scenario keeps no Spider source once stored (saveScenarios drops it): the open project's source follows the scenario's edits instead
+    if (prev && prev.ext) this.project = { ...this.project, ext: { ...pickCarry(prev.ext), ...(this.project.ext || {}) } }; // the table / JSON carry (workspace/logic/carry.js) is not stored with a scenario either
     if (prev && prev.spiderSource && !this.project.spiderSource) this.project = this.spiderSyncEdit({ ...this.project, spiderSource: prev.spiderSource, spiderFp: prev.spiderFp, spiderFpR: prev.spiderFpR });
     if (!this.project.calendars) {
       const h = this.project.horizon, E = this.E;

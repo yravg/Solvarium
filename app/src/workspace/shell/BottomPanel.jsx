@@ -10,7 +10,7 @@ import { activityFacts } from './inspectorFeed.js';
 import { Histogram, Chips, stamp } from './InspectorPanel.jsx';
 import { BOTTOM_KEYS } from './keys.js';
 import { BOTTOM_TABS, BOTTOM_MIN, SNAPS, snapBottom } from '../logic/panels.js';
-import * as RP from '../logic/calcReport.js';
+import * as RP from '../logic/runReport.js';
 import * as PB from '../logic/problems.js';
 import * as H from '../logic/histogram.js';
 import * as I from '../logic/inspector.js';

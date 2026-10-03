@@ -9,7 +9,7 @@ import * as PB from '../src/workspace/logic/problems.js';
 import { readFileSync } from 'node:fs';
 import * as HN from '../src/workspace/logic/headerNav.js';
 import * as AC from '../src/workspace/logic/activity.js';
-import * as RP from '../src/workspace/logic/calcReport.js';
+import * as RP from '../src/workspace/logic/runReport.js';
 import * as EV from '../src/workspace/logic/eva.js';
 import * as CO from '../src/workspace/logic/console.js';
 import * as I from '../src/workspace/logic/inspector.js';

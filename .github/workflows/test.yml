@@ -38,12 +38,18 @@ jobs:
       - run: npm run test:cpm-minutes
       # workspace contract: feature registry, api, wsCommit / ext, i18n parity
       - run: npm run test:workspace
+      # cluster c05 (Resources: F11 F14 F17 F51 F57): assignment model and calculator, loading and overloads, resource master, crews / skills / teams, periods and overtime
+      - run: npm run test:ws-c05
       # Netlify preview login gate: hashing, signed sessions, the edge function on a fake runtime
       - run: npm run test:netlify-auth
       # deploy kit: scripts parse, no secrets, compose / Caddy / workflow say what docs/ops/DEPLOY.md promises, serve.mjs, and (Docker here) the image builds and the container answers
       - run: npm run test:deploy
       - run: npm run test:ws-w1
       - run: npm run test:ws-w2
+      - run: npm run test:ws-c04
+      - run: npm run test:ws-c01
+      - run: npm run test:ws-c02
+      - run: npm run test:ws-c07
       # float and the critical flag in working days on non-continuous calendars (P6 / Spider semantics)
       - run: npm run test:cpm-float-calendars
       # Spider Project CPM on the minute CPM: synthetic Spider JSON, hand-computed moments (real exports are optional and skip here)
