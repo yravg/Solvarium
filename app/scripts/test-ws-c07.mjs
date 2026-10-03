@@ -153,8 +153,8 @@ await t('F13 a project that never saw a table set (day grid -> tables, SP-18-34)
 });
 
 // ================================================================ F12 export
-const { FORMATS, DEFAULT_OPTIONS, cutCodes, exportReport, buildExport, spiderFacts, exportRoundTrip } = await import('../src/workspace/logic/exportFormats.js');
-const { resourceIcs, resourceIntervals, icsResources } = await import('../src/workspace/logic/ics.js');
+const { FORMATS, DEFAULT_OPTIONS, cutCodes, exportReport, buildExport, spiderFacts, exportRoundTrip, exportPreCheck, conversionPreview, customName } = await import('../src/workspace/logic/exportFormats.js');
+const { resourceIcs, resourceIntervals, icsResources, icsPreview, icsSched } = await import('../src/workspace/logic/ics.js');
 const { tableToCsv, tableToJson, tableToHtml, tableToXlsx, columnKeys, projectTables } = await import('../src/workspace/logic/tableExport.js');
 const { mspxmlToProject } = await import('../src/io/mspxml.js');
 const { xerToProject, parseXER } = await import('../src/io/xer.js');
@@ -734,6 +734,8 @@ await t('Strings: every key the windows use exists in English and Indonesian wit
   for (const f of ['phase', 'structure', 'compare', 'export', 'view', 'docs', 'ref']) used.add('f70_fam_' + f);
   for (const s of ['implemented', 'stub', 'unsupported']) used.add('f70_st_' + s);
   for (const s of ['carry', 'spider', 'day']) used.add('f13_source_' + s);
+  for (const k of ['duration', 'lag', 'deadline']) used.add('f12_conv_' + k);
+  for (const k of ['activities', 'links', 'durations', 'lags']) used.add('f12_pre_' + k);
   const bare = [...used].filter(k => /_$/.test(k)); // 'f13_source_' + x style prefixes are covered above
   const missing = [...used].filter(k => !/_$/.test(k) && !(('ws.c7.' + k) in c07.en));
   eq(missing, [], 'no missing key (' + used.size + ' keys used)'); void bare;
@@ -751,6 +753,45 @@ await t('F12 round trip of what was written (SP-14-07, SP-19-11)', () => {
   eq(exportRoundTrip(c, 'svg', {}, buildExport(c, 'svg', {})).ok, null, 'a format with no reader says so');
   const noLinks = buildExport(c, 'msp', { links: false }), r = exportRoundTrip(c, 'msp', { links: false }, noLinks);
   ok(r.ok === false && r.counts.links === 41, 'MSP without links: the round trip reports the 41 links that are not in the file');
+});
+
+// ---- canvas alignment: F12 additions (ICS preview and date source, editable name, conversion preview, check before the file is written)
+await t('F12 ICS preview and CPM / levelled dates (SP-14-10, SP-AA-01)', () => {
+  const p = riverside(), c = ctxOf(p), pv = icsPreview(c, 'EXC', { from: '2024-07-15', to: '2024-07-21', sched: c.cpm });
+  eq([pv.length, pv.map(x => x.event).join()], [7, 'true,true,true,true,true,false,false'], 'one preview row per day, Saturday and Sunday are "non-working, no event"');
+  eq(pv[0].intervals, ['08:00-16:00'], 'the interval as the VEVENT will carry it');
+  const a4 = c.cpm.ES.A4, day = new Date(Date.parse('2024-07-15T00:00:00Z') + a4 * 86400000).toISOString().slice(0, 10);
+  ok(icsPreview(c, 'EXC', { from: day, to: day, sched: c.cpm })[0].summary.startsWith('A4'), 'the summary names the activity booked that day');
+  // a levelled plan that moves A4 three days later: "cpm" keeps the early dates, "levelled" follows the plan
+  const lev = { S: { ...c.cpm.ES, A4: a4 + 3 }, F: { ...c.cpm.EF, A4: c.cpm.EF.A4 + 3 }, makespan: c.cpm.makespan + 3 };
+  const lc = ctxOf(p, { res: lev }), d3 = new Date(Date.parse('2024-07-15T00:00:00Z') + (a4 + 3) * 86400000).toISOString().slice(0, 10);
+  eq([icsSched(lc, 'cpm').S.A4, icsSched(lc, 'levelled').S.A4, icsSched(lc, 'auto').S.A4, icsSched(c, 'levelled').S.A4], [a4, a4 + 3, a4 + 3, a4], 'date source: cpm / levelled / auto, no levelled plan falls back to CPM');
+  const txt = (o) => buildExport(lc, 'ics', { resources: ['EXC'], from: day, to: d3, zip: false, ...o }).text;
+  const ev = (o) => (txt(o).split('BEGIN:VEVENT').find(e => e.includes('DTSTART:' + day.replace(/-/g, '') + 'T080000')) || '');
+  ok(/SUMMARY:A4/.test(ev({ dates: 'cpm' })), 'dates from CPM: A4 on its early day');
+  ok(!/SUMMARY:A4/.test(ev({ dates: 'levelled' })), 'dates from the levelled plan: A4 not on its early day');
+});
+
+await t('F12 editable file name and lag format (SP-14-07)', () => {
+  const c = ctxOf(riverside());
+  eq([customName('my plan', 'Riverside-msp.xml'), customName('a/b\\c.xml', 'x.xml'), customName('  ', 'x.xer'), customName('plan.XER', 'x.xer')], ['my_plan.xml', 'a_b_c.xml', 'x.xer', 'plan.xer'], 'stem sanitised, the format extension kept, blank = automatic');
+  eq([exportReport(c, 'msp', { name: 'Update 7' }).name, buildExport(c, 'xer', { name: 'upd7' }).name, buildExport(c, 'ics', { name: 'cal', zip: true }).name], ['Update_7.xml', 'upd7.xer', 'cal.zip'], 'the typed name is the written name');
+  const M = (o) => buildExport(c, 'msp', o).text;
+  ok(/<LagFormat>5<\/LagFormat>/.test(M({})) && /<LagFormat>7<\/LagFormat>/.test(M({ lagFormat: 'auto' })) && /<LagFormat>5<\/LagFormat>/.test(M({ lagFormat: 'auto', durFormat: 5 })), 'link format "according to settings" follows the duration format');
+});
+
+await t('F12 conversion preview and the check before writing (SP-14-07, SP-19-11)', () => {
+  const p = riverside(); p.activities = p.activities.map(a => (a.id === 'A5' ? { ...a, cstr: { type: 'FNLT', day: 40 } } : a));
+  const c = ctxOf(p), rows = conversionPreview(c, 'msp', { deadline: true });
+  const dur = rows.find(r => r.kind === 'duration');
+  ok(dur && dur.schedmate.endsWith('wd') && /\(\d+ h\)/.test(dur.written), 'duration row: working days in SchedMate, hours in the file (' + (dur && dur.schedmate + ' -> ' + dur.written) + ')');
+  ok(rows.some(r => r.kind === 'lag' && /LinkLag/.test(r.written)) && rows.some(r => r.kind === 'deadline' && /Deadline/.test(r.written)), 'link lag and deadline rows');
+  eq(conversionPreview(c, 'xer', {}), [], 'only the MS Project writer has a conversion');
+  const pre = exportPreCheck(c, 'msp', {});
+  ok(pre.ok && pre.counts.activities === 0 && pre.counts.links === 0 && pre.counts.durations === 0 && pre.counts.lags === 0, 'check before export: 0 mismatches in activities, links, durations, lags');
+  const bad = exportPreCheck(c, 'msp', { links: false });
+  ok(bad.ok === false && bad.counts.links === 41, 'a file without links shows the 41 missing links before anything is written');
+  eq(exportPreCheck(c, 'xer', { cutCodes: true, codeLen: 1, codeMode: 'refuse' }).blocked, true, 'a blocked report has nothing to check');
 });
 
 await t('Descriptors (the workspace contract)', async () => {
