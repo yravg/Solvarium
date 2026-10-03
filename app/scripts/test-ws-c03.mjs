@@ -14,6 +14,7 @@ import { collapseCommand, keyCommand, animateRows, isReduced, flipDeltas, change
 import { planMove, planDuration, planLink, planUnlink, planSetNet, planCreate, planNewAfter, planDelete, drivingPredOf, impact, menuModel, canEditBar, linkTypeFor } from '../src/workspace/logic/ganttEdit.js';
 import { earnedSeries, beamOf, linkFilter, fitNameWidth, asgRows, paneAxis, paletteOf, PALETTE_DEFAULT, isHammock, dcmaCounts, statusLine } from '../src/workspace/logic/ganttPanes.js';
 import { explainWhy, delayReasons, reasonText, workingIntervals } from '../src/workspace/logic/whyTrace.js';
+import { ranksOf, layeredLayout, neighbourhood, wbsTree, obsTree, proposeLink, sceneSvg, DIAGRAMS, NODE } from '../src/workspace/logic/diagrams.js';
 import { reviewModel, reviewSettings, thresholdCritical, consistency, fnltExample, dragSamples, dayGridNet } from '../src/workspace/logic/floatReview.js';
 
 let n = 0;
@@ -493,7 +494,120 @@ async function versionKeeps(key, value) {
   ok(rv.activities.every(a => { const w = explainWhy({ project: rv, cpm: rcpm, plan: rlv, id: a.id }); return w.upstream[w.upstream.length - 1].id === a.id; }), 'F53: Riverside: every driving chain ends at the activity itself');
 }
 
+// ---------------------------------------------------------------------------------------------------------------- F55
+{
+  const H = 300, wk7 = [1, 1, 1, 1, 1, 1, 1];
+  const mk = (acts, extra = {}) => ({ key: 'x', name: 'Net', unit: 'd', horizon: H, defaultCal: 'c', calendars: { c: E.makeCalendar('c', 'c', wk7, 0, H) }, resources: [{ id: 'X', name: 'Crane', cap: 5, rate: 10 }, { id: 'Y', name: 'Crew', cap: 5, rate: 20 }], dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: '£', activities: acts, ...extra });
+  const A = (id, dur, preds = [], extra = {}) => ({ id, name: 'Act ' + id, dur, preds, req: {}, cal: 'c', ...extra });
+  const L = (id, type = 'FS', lag = 0) => ({ id, type, lag });
+  // ranks: A -> B -> D, A -> C -> D, E alone; a long chain A -> B -> C -> D with A -> D keeps D at rank 3
+  const ids = ['A', 'B', 'C', 'D', 'E'], pm = { B: [{ id: 'A' }], C: [{ id: 'A' }], D: [{ id: 'B' }, { id: 'C' }], A: [], E: [] };
+  const rk = ranksOf(ids, (i) => pm[i]);
+  eq([...ids].map(i => rk.rank.get(i)), [0, 1, 1, 2, 0], 'F55: rank = longest predecessor chain (A0 B1 C1 D2 E0)');
+  const pm2 = { A: [], B: [{ id: 'A' }], C: [{ id: 'B' }], D: [{ id: 'C' }, { id: 'A' }] };
+  eq(ranksOf(['A', 'B', 'C', 'D'], (i) => pm2[i]).rank.get('D'), 3, 'F55: a shortcut link does not shorten the longest chain (D stays at rank 3)');
+  const cyc = ranksOf(['P', 'Q'], (i) => (i === 'P' ? [{ id: 'Q' }] : [{ id: 'P' }]));
+  ok(cyc.cyclic === true, 'F55: a loop in the links is reported, not a crash');
+  // layered layout: crossing removed by the barycentre sweep; D (pred A) sits above C (pred B)
+  const pn = mk([A('A', 2), A('B', 2), A('C', 2, [L('B')]), A('D', 2, [L('A')])]);
+  const cn = E.solveCPM(pn), ln = layeredLayout(pn, { cpm: cn, critical: new Set() });
+  const nd = Object.fromEntries(ln.nodes.map(n => [n.id, n]));
+  eq([nd.A.rank, nd.B.rank, nd.C.rank, nd.D.rank], [0, 0, 1, 1], 'F55: layout ranks');
+  eq([nd.A.row, nd.B.row, nd.D.row, nd.C.row], [0, 1, 0, 1], 'F55: ordering inside a rank follows the predecessors: no crossing (D above C)');
+  eq([nd.D.x, nd.D.y, nd.C.y, nd.A.x], [NODE.w + NODE.gx, 0, NODE.h + NODE.gy, 0], 'F55: x = rank x (width + gap), y = row x (height + gap)');
+  eq([ln.shown, ln.total, ln.ranks], [4, 4, 2], 'F55: the layout reports shown / total / ranks');
+  const e1 = ln.edges.find(e => e.from === 'A' && e.to === 'D');
+  eq([e1.x1, e1.y1, e1.x2, e1.y2], [NODE.w, NODE.h / 2, NODE.w + NODE.gx, NODE.h / 2], 'F55: an edge leaves the right middle of the predecessor and enters the left middle of the successor');
+  ok(/^M172,23 C/.test(e1.d), 'F55: the edge path is a cubic curve starting at the predecessor');
+  // critical nodes and links: only a driving link between two critical nodes is red
+  const pc = mk([A('A', 3), A('B', 5, [L('A')]), A('C', 1, [L('A')]), A('D', 2, [L('B'), L('C')])]);
+  const cc = E.solveCPM(pc), crit = new Set(pc.activities.filter(a => cc.TF[a.id] <= 0).map(a => a.id));
+  eq([...crit].sort(), ['A', 'B', 'D'], 'F55: setup: A B D are critical, C has float');
+  const lc = layeredLayout(pc, { cpm: cc, critical: crit });
+  eq(Object.fromEntries(lc.edges.map(e => [e.from + e.to, e.critical])), { AB: true, AC: false, BD: true, CD: false }, 'F55: critical links are the driving links between critical nodes (A-B, B-D)');
+  const lo = layeredLayout(pc, { cpm: cc, critical: crit, criticalOnly: true });
+  eq([lo.nodes.map(n => n.id).sort(), lo.edges.length, lo.shown, lo.total], [['A', 'B', 'D'], 2, 3, 4], 'F55: critical only keeps the critical nodes and the links between them');
+  eq(lc.scene.boxes.find(b => b.id === 'B').tone + lc.scene.boxes.find(b => b.id === 'C').tone, 'critnormal', 'F55: critical boxes are red-toned');
+  // non-FS links carry their type and lag
+  const ps = mk([A('A', 3), A('B', 2, [L('A', 'SS', 3)])]);
+  const ls = layeredLayout(ps, { cpm: E.solveCPM(ps), critical: new Set() });
+  eq([ls.scene.paths[0].label, ls.scene.paths[0].dash], ['SS +3', true], 'F55: an SS +3 link is dashed and labelled');
+  // trace of the driving chain
+  const lt = layeredLayout(pc, { cpm: cc, critical: crit, trace: ['A', 'B', 'D'] });
+  eq([lt.nodes.filter(n => n.traced).map(n => n.id), lt.edges.filter(e => e.traced).map(e => e.from + e.to).sort()], [['A', 'B', 'D'], ['AB', 'BD']], 'F55: the traced chain marks its nodes and the links between them');
+  // predecessors / successors of one activity
+  const nbp = neighbourhood(pc, cc, 'D', { critical: crit });
+  eq([nbp.preds.map(p => p.id + (p.link.driving ? '*' : '')), nbp.succs.length, nbp.scene.boxes.length], [['B*', 'C'], 0, 3], 'F55: D has predecessors B (driving) and C, no successors');
+  eq(nbp.notes, ['B → D driving', 'C → D ' + cc.TF.C + ' wd float'], 'F55: the notes say which link drives and the float of the others');
+  // Riverside demo
+  const rv = E.buildConstruction(), rc = E.solveCPM(rv), rcrit = new Set(rv.activities.filter(a => rc.TF[a.id] <= 0).map(a => a.id));
+  const nb12 = neighbourhood(rv, rc, 'A12', { critical: rcrit });
+  eq([nb12.preds.map(p => p.id), nb12.succs.map(s => s.id), nb12.notes], [['A9', 'A11'], ['A14'], ['A9 → A12 driving', 'A11 → A12 10 wd float', 'A12 → A14 driving']], 'F55: Riverside A12: predecessors A9 (driving) and A11 (10 wd float), successor A14 (driving)');
+  const lr = layeredLayout(rv, { cpm: rc, critical: rcrit }), lcr = layeredLayout(rv, { cpm: rc, critical: rcrit, criticalOnly: true });
+  eq([lr.shown, lr.total, lcr.shown, lcr.total, lr.cyclic], [30, 30, rcrit.size, 30, false], 'F55: Riverside layered network: 30 nodes; critical only ' + rcrit.size);
+  ok(lr.nodes.every(n => n.rank === 0 ? rv.activities.find(a => a.id === n.id).preds.length === 0 : rv.activities.find(a => a.id === n.id).preds.every(p => lr.nodes.find(q => q.id === p.id).rank < n.rank)), 'F55: Riverside: every node ranks strictly after its predecessors');
+  // WBS: nested paths, hand-computed roll-up on a continuous calendar
+  const pw = mk([A('A', 4, [], { wbs: 'Civil / Earthworks', req: { X: 1 } }), A('B', 6, [L('A')], { wbs: 'Civil / Earthworks', req: { X: 2 } }), A('C', 3, [L('B')], { wbs: 'Civil / Roads', cost: 500 }), A('D', 5, [], { wbs: 'MEP' }), A('E', 2)]);
+  const cw = E.solveCPM(pw), tw = wbsTree(pw, cw, { critical: new Set(['A', 'B', 'C']) });
+  const byName = Object.fromEntries(tw.nodes.map(n => [n.path || 'root', n]));
+  eq([byName['Civil / Earthworks'].roll.S, byName['Civil / Earthworks'].roll.F, byName['Civil / Earthworks'].roll.wd, byName['Civil / Earthworks'].roll.cost], [0, 10, 10, 4 * 10 + 6 * 2 * 10], 'F55: Earthworks rolls up A + B: days 0 to 10, 10 wd, cost 40 + 120');
+  eq([byName.Civil.roll.S, byName.Civil.roll.F, byName.Civil.roll.cost, byName.Civil.roll.nCrit], [0, 13, 160 + 500, 3], 'F55: Civil rolls up its children: finish day 13, cost 160 + the stated 500, 3 critical');
+  eq([byName.MEP.roll.wd, byName.MEP.roll.cost, byName['(no WBS)'].roll.wd], [5, 0, 2], 'F55: MEP 5 wd, no cost; an activity with no WBS hangs under "(no WBS)"');
+  eq([tw.root.children.map(c => c.name), tw.root.roll.wd], [['Civil', 'MEP', '(no WBS)'], 13], 'F55: root children are the top phases; the project rolls up to 13 wd');
+  eq(tw.scene.boxes.length, 6, 'F55: the WBS scene has a box per node (root, 3 phases, 2 sub-phases = 6)');
+  const tc = wbsTree(pw, cw, { collapsed: new Set(['wbs:Civil']) });
+  eq([tc.scene.boxes.length, tc.scene.boxes.find(b => b.id === 'wbs:Civil').fold], [4, 'closed'], 'F55: collapsing Civil hides its two sub-phases');
+  eq(tw.scene.boxes.find(b => b.id === 'wbs:Civil').fold, 'open', 'F55: an expanded node says so');
+  const tsel = wbsTree(pw, cw, { selected: 'D' });
+  eq(tsel.scene.boxes.filter(b => b.selected).map(b => b.id).sort(), ['wbs:MEP', 'wbs:root'], 'F55: the nodes that contain the selected activity are marked (selection persists)');
+  // Riverside WBS against numbers computed here from the CPM
+  const rw = wbsTree(rv, rc, { critical: rcrit });
+  const rates = Object.fromEntries(rv.resources.map(r => [r.id, r.rate]));
+  const costOf = (a) => (a.cost > 0 ? a.cost : Object.entries(a.req || {}).reduce((t, [r, u]) => t + u * rates[r] * a.dur, 0));
+  eq(rw.root.children.map(c => c.name), ['Set-up & enabling', 'Groundworks & foundations', 'Superstructure', 'Envelope', 'Internals & MEP', 'Externals & handover'], 'F55: Riverside has the six phases of the demo');
+  ok(rw.root.children.every(c => { const mem = rv.activities.filter(a => a.wbs === c.name), S = Math.min(...mem.map(a => rc.S[a.id])), F = Math.max(...mem.map(a => rc.F[a.id])); return c.roll.S === S && c.roll.F === F && c.roll.cost === mem.reduce((t, a) => t + costOf(a), 0) && c.roll.nCrit === mem.filter(a => rcrit.has(a.id)).length; }), 'F55: Riverside: each phase rolls up the CPM dates, the cost and the critical count of its activities');
+  eq(Math.round(rw.root.roll.cost), Math.round(rv.activities.reduce((t, a) => t + costOf(a), 0)), 'F55: the root cost is the sum of every activity cost');
+  // OBS: default = root + one node per resource; custom structure rolls up the branch
+  const od = obsTree(pw, cw, null);
+  eq([od.root.name, od.root.children.map(c => c.name)], ['Net team', ['X · Crane', 'Y · Crew']], 'F55: the default OBS is a root and one node per resource');
+  eq(od.root.children.map(c => c.roll.cost), [4 * 1 * 10 + 6 * 2 * 10, 0], 'F55: a resource node costs units x duration x rate (X: 40 + 120, Y: 0)');
+  const obs = { nodes: [{ id: 'r', name: 'Team', parent: null, person: 'R. Hale', resources: [] }, { id: 'a', name: 'Civil crew', parent: 'r', person: 'T. Mbeki', resources: [] }, { id: 'b', name: 'Cranes', parent: 'a', person: '', resources: ['X'] }, { id: 'c', name: 'Crews', parent: 'r', person: '', resources: ['Y'] }] };
+  const oc = obsTree(pw, cw, obs);
+  const oa = oc.nodes.find(n => n.id === 'a'), ob = oc.nodes.find(n => n.id === 'b');
+  eq([oa.roll.cost, ob.roll.cost, oa.person, oa.ids.sort()], [160, 160, 'T. Mbeki', ['A', 'B']], 'F55: a parent node rolls up its child: Civil crew = the cranes branch, with its responsible person');
+  eq([oc.scene.boxes.length, oc.orphans, obsTree(pw, cw, { nodes: obs.nodes.slice(0, 3) }).orphans], [4, [], ['Y']], 'F55: a resource that is in no node is reported as not in the structure');
+  const lines = oc.scene.boxes.find(b => b.id === 'a').lines.join(' | ');
+  ok(/T\. Mbeki/.test(lines), 'F55: the box shows the responsible person');
+  // OBS tree survives a broken structure: parent loop and unknown parent
+  const bad = obsTree(pw, cw, { nodes: [{ id: 'r', name: 'R', parent: null, resources: [] }, { id: 'p', name: 'P', parent: 'q', resources: [] }, { id: 'q', name: 'Q', parent: 'p', resources: ['X'] }] });
+  ok(bad.root.id === 'r' && bad.scene.boxes.length >= 1, 'F55: a parent loop in the saved OBS does not break the chart');
+  // drag-to-link proposal
+  const pr = proposeLink(pc, 'C', 'B', 'FS');
+  const after = E.solveCPM(pr.edited);
+  eq([pr.ok, pr.before.start, pr.after.start, pr.before.tf, pr.after.tf, pr.delta.start], [true, cc.S.B, after.S.B, cc.TF.B, after.TF.B, after.S.B - cc.S.B], 'F55: a link proposal reports the target start and total float before and after from the engine CPM');
+  eq([pr.label, pc.activities.find(a => a.id === 'B').preds.length, pr.edited.activities.find(a => a.id === 'B').preds.length], ['Link C → B FS', 1, 2], 'F55: the proposal is an edited copy; the project itself is not touched');
+  const lp = proposeLink(pc, 'D', 'A', 'FS');
+  eq([lp.ok, lp.reason, lp.path], [false, 'loop', ['A', 'B', 'D', 'A']], 'F55: a link that closes a loop is refused and the loop is named');
+  eq([proposeLink(pc, 'A', 'B', 'FS').reason, proposeLink(pc, 'A', 'A', 'FS').reason, proposeLink(pc, 'A', 'ZZ', 'FS').reason, proposeLink(pc, 'C', 'B', 'FS', { role: 'viewer' }).reason], ['exists', 'self', 'missing', 'viewer'], 'F55: existing link, self link, unknown activity and viewer are refused with a reason');
+  const chg = proposeLink(pc, 'A', 'B', 'SS');
+  eq([chg.ok, chg.changed, chg.edited.activities.find(a => a.id === 'B').preds.find(l => l.id === 'A').type], [true, true, 'SS'], 'F55: drawing another type over an existing link proposes changing it');
+  const rp = proposeLink(rv, 'A8', 'A11', 'FS'), rq = E.solveCPM(rp.edited);
+  eq([rp.ok, rp.before.tf, rp.after.tf, rp.before.finishWd, rp.after.finishWd], [true, rc.TF.A11, rq.TF.A11, rc.makespanWd, rq.makespanWd], 'F55: Riverside A8 → A11: float ' + rc.TF.A11 + ' → ' + rq.TF.A11 + ' wd, finish unchanged');
+  // SVG export of a scene
+  const svg = sceneSvg(rw.scene, { title: 'Riverside & co' });
+  ok(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg"') && svg.trim().endsWith('</svg>'), 'F55: the export is a standalone SVG document');
+  eq((svg.match(/<g data-id=/g) || []).length, rw.scene.boxes.length, 'F55: the SVG holds one group per box of the scene');
+  ok(/Set-up &amp; enabling/.test(svg) && !/&\s/.test(svg.replace(/&amp;|&lt;|&gt;|&quot;/g, '')), 'F55: text is XML-escaped');
+  ok(/Riverside &amp; co/.test(svg), 'F55: the title is in the file');
+  ok(/stroke="#D9482B"/.test(sceneSvg(lc.scene)), 'F55: critical links are red in the file');
+  // the menu
+  eq(DIAGRAMS.filter(d => !d.sep).map(d => d.id), ['gantt', 'resgantt', 'material', 'wbs', 'obs', 'network', 'timeloc', 'model2d', 'dashboard'], 'F55: View > Diagrams lists the nine entries of the canvas');
+  eq(DIAGRAMS.filter(d => !d.sep && !d.built).map(d => d.id + ':' + d.story), ['material:SP-AA-17'], 'F55: only the Material Gantt is gated, with its story');
+  ok(DIAGRAMS.filter(d => d.built).every(d => d.opens), 'F55: every built entry says what it opens');
+}
+
 await versionKeeps('F06', { thresholdH: 16, basis: 'finish', unit: 'd', dragCal: '24h', floats: false });
+await versionKeeps('F55', { obs: { nodes: [{ id: 'r', name: 'Team', parent: null, person: 'R. Hale', resources: [] }, { id: 'a', name: 'Civil', parent: 'r', person: 'T. Mbeki', resources: ['LAB'] }] } });
 await versionKeeps('F52', { signals: [{ code: 'SIG_01', name: 'mine', field: 'tf', intervals: [{ from: null, to: 5, code: 'R', color: '#D9482B', icon: 'streetlight' }, { from: 5, to: null, code: 'G', color: '#2F6B4F', icon: 'streetlight' }] }], types: { Duration: { color: '#123456', line: 'dashed' } }, budget: 250000, buffer: { sizeWd: 10, baseWd: 60 } });
 
 console.log('test-ws-c03: ' + n + ' checks passed');
