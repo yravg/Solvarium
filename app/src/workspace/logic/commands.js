@@ -11,6 +11,8 @@ import { canon, formatCombo } from './keys.js';
 import { getQuick } from './quick.js';
 import * as O from './appOps.js';
 import { GROUPS } from './commandLabels.js';
+import { PRESETS } from './presets.js';
+import { applyBuiltin } from './presetOps.js';
 import { NA_TEXT, PLAT, ROW_REASON, kid } from './rowTexts.js';
 
 const label = (id, vals) => tr('ws.cmd.' + kid(id), vals);
@@ -242,6 +244,8 @@ export function buildCommands(ctx) {
   // main tabs ("Go to view")
   const tabs = views || [];
   for (const t of tabs) out.push(mk({ id: 'tab:' + t.key, kind: 'tab', label: t.label, group: 'tabs', groupLabel: tr('ws.grp.tabs'), keys: [], run: (a) => goTab(a, t.key) }));
+  // workspace presets (U09): one command per preset
+  for (const p of PRESETS) out.push(mk({ id: 'preset:' + p.id, kind: 'preset', label: tr('ws.ps.cmd', { name: tr('ws.ps.p_' + p.id) }), group: 'window', groupLabel: tr('ws.grp.window'), keys: [], keywords: ['preset', 'workspace', 'role'], run: (a) => applyBuiltin(a, p.id) }));
   // saved projects ("Open from storage"): the palette reaches them by code or name
   for (const r of projects.slice(0, 40)) out.push(mk({ id: 'proj:' + r.id, kind: 'project', label: tr('ws.pal.open_project', { code: r.code, name: r.name }), group: 'file', groupLabel: tr('ws.grp.file'), keys: [], keywords: [r.code, r.name], run: (a) => a.projRequestOpen(r) }));
   // View menu items (windows, layouts, panels): mirrored, except the tab list which is the block above

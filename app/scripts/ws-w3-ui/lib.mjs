@@ -26,6 +26,8 @@ export async function start() {
   h.undo = async () => { await h.app(() => window.__wsApp.undo()); await h.pg.waitForTimeout(90); };
   // makespan (working days) of an edited copy of the open project, computed by the engine independently of the feature code
   h.expect = (edit) => h.pg.evaluate((src) => { const a = window.__wsApp, p = JSON.parse(JSON.stringify(a.project)); new Function('p', src)(p); return a.E.solveCPM(p).makespanWd; }, edit);
+  // a clean browser state (storage cleared, page reloaded) for a section that left windows, pins or presets behind
+  h.reset = async () => { await h.pg.evaluate(() => { try { localStorage.clear(); sessionStorage.clear(); } catch { /* ignore */ } }); await h.pg.reload(); await h.pg.waitForSelector('[data-testid="ws-status"]', { timeout: 30000 }); };
   h.finish = async () => {
     h.ok(h.errors.length === 0, 'no page errors (' + h.errors.slice(0, 2).join(' | ') + ')');
     await h.browser.close();

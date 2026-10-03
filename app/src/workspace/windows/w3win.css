@@ -42,3 +42,15 @@
 .w3 .empty .btn { margin: 8px 4px 0; }
 .w3 .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .w3 .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; background: var(--card-2); border: 1px solid var(--line-2); font: 600 11px var(--font-sans); }
+
+.w3 .pill.off { opacity: .5; text-decoration: line-through; }
+.u09-card { display: flex; flex-direction: column; gap: 7px; }
+.u09-card.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.u09-thumb { display: flex; height: 64px; border: 1px solid var(--line-2); border-radius: 8px; background: #FFFDF6; overflow: hidden; }
+.u09-thumb .rail { width: 9px; background: var(--ink); flex: none; }
+.u09-thumb .mid { flex: 1; display: flex; min-width: 0; }
+.u09-thumb .c { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.u09-thumb .c span { flex: 1; display: flex; align-items: center; justify-content: center; font: 600 10px var(--font-mono); color: var(--muted); }
+.u09-thumb .z { background: var(--accent-soft); border: 1px solid rgba(217,72,43,.35); display: block; }
+.u09-thumb .z.left, .u09-thumb .z.right { width: 24%; }
+.u09-thumb .z.bottom { height: 28%; }
