@@ -6,11 +6,11 @@ There are three kinds:
 
 1. **CI suites**: npm scripts that `.github/workflows/test.yml` runs on every push to `main`, on every pull request and on every `v*` tag.
 2. **Other unit suites**: npm scripts for the analysis screens and newer features. They run headless like the CI suites, but CI does not run them (apart from `test:analysis`, which the browser job runs). Run the ones that cover your change before you commit.
-3. **Playwright UI scripts** and **client-fixture checks**: these need a running app or files that exist only on the owner's laptop. CI does not run them.
+3. **Playwright UI scripts** and **client-fixture checks**: these need a running app or files that exist only on the owner's laptop. The UI scripts run in the CI `e2e` job; the client-fixture checks skip in CI.
 
 ## 1. CI suites
 
-The Node job runs these thirty-eight npm scripts in this order, then `npm run build`, then `test:singlefile-size` on that build (the thirty-ninth, below the table), then checks that `dist/data` does not exist. A second job (`e2e`) builds the app, serves it on :33033 and runs `test:analysis` (all `scripts/test-analysis-*.mjs`, including the browser part) and the Playwright UI and flow scripts of section 3 in Chromium.
+The Node job runs these npm scripts in this order, then `npm run build`, then `test:singlefile-size` on that build (the last one, below the table), then checks that `dist/data` does not exist. A second job (`e2e`) builds the app, serves it on :33033 and runs `test:analysis` (all `scripts/test-analysis-*.mjs`, including the browser part) and the Playwright UI and flow scripts of section 3 in Chromium.
 
 | npm script | Script | What it covers |
 |---|---|---|
@@ -72,8 +72,8 @@ for s in engine agent timeline xer spider xlsx progress projects arcl agent-sess
 | `test:guards`, `test:metrics`, `test:scorecard` | One section each of `test-analysis-quality.mjs`. |
 | `test:schedule-builder` | The AI schedule builder chat, with a scripted mock model. |
 | `test:project-setup` | The project setup screen: schema, validation and completeness. |
-| `test:gantt-parity`, `test:gantt-layers` | Gantt Spider parity: settings clamping, layouts (owner/scope, JSON export/import, shared layouts), progress fill, link routing, time scale, float/ALAP/FLEX/compared layers, colour rules, filters, resource roll-up, panels, SVG/CSV export. |
-| `test:e2e-gantt` | The Gantt settings panel in Chromium against a served build (`UI_URL`, default `http://localhost:33033`). |
+| `test:gantt-parity`, `test:gantt-layers` | Gantt Spider parity: settings clamping, layouts (owner/scope, JSON export/import, shared layouts), progress fill, link routing, time scale, float/ALAP/FLEX/compared layers, colour rules, filters, resource roll-up, panels, SVG/CSV export. Runs in CI (Node job). |
+| `test:e2e-gantt` | The Gantt settings panel in Chromium against a served build (`UI_URL`, default `http://localhost:33033`). Runs in the CI browser job. |
 | `test:crash`, `test:network`, `test:timelapse` | Time-cost: the crash engine, the logic network and time-lapse playback. |
 | `test:contract`, `test:history`, `test:halfstep`, `test:tia`, `test:revision-diff` | Forensics: the EoT register, milestone history, half-step, time impact analysis and the change list. |
 | `test:uncertainty`, `test:risk-correlation`, `test:risks`, `test:costrisk`, `test:scenarios` | Risk: ranges, correlation, the risk screens (register generators, accept / reject), cost-risk and LD-rate references, saved scenarios. |
@@ -82,7 +82,7 @@ for s in engine agent timeline xer spider xlsx progress projects arcl agent-sess
 | `test:submittal`, `test:portfolio`, `test:demo-data`, `test:reports` | The submittal gate, the portfolio, the demo analysis inputs and the report pack. |
 | `test:server-tenants`, `test:server-backup` | The API: one organisation can never read or change another's records; daily database backups, retention and the restore test. |
 | `test:billing`, `test:help` | Plans, billing and legal pages; the help centre and release notes. |
-| `test:locale-parity` | The UI language never changes engine results or exports, in all twelve languages. |
+| `test:locale-parity` | The UI language never changes engine results or exports, in all twelve languages. Runs in CI (Node job). |
 | `test:reports-offline` | Builds the single-file HTML and generates every report in a headless browser with the network cut off. It needs a Chromium (see "Where Chromium comes from") and skips without one. |
 | `test:xlsx-templates` | The Excel import-template registry (`io/xlsxTemplates.js`, P6 activity-table layouts) and the blank import templates of `io/importTemplates.js`. The real client template fixture skips when absent. |
 
