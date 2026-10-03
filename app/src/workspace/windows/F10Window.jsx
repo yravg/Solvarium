@@ -5,6 +5,7 @@ import { evaluate, runCommand } from '../logic/calcCommands.js';
 import { createRunLog, runDelta, resolvedItems } from '../logic/calcReport.js';
 import { normalizeCalcOptions, normalizeRcsOptions } from '../logic/calcOptions.js';
 import { startLevel } from '../logic/levelRun.js';
+import { jobs } from '../shell/jobStore.js';
 import { useAppRev, showInGantt, Chip, Btn, Sec, Check, Bar, signed, money, runKey } from './c04kit.jsx';
 
 const lc = (s) => String(s).toLowerCase();
@@ -15,14 +16,22 @@ export function calcCommand(api, cmd, setBusy, onRun) {
   const prefs = api.prefs('F10');
   const log = createRunLog(prefs, runKey(api));
   const opts = normalizeCalcOptions(api.ext('F19'));
-  const after = (run) => { if (onRun) onRun(run); if (prefs.get('showReports', true)) api.open('F10'); };
+  const after = (run) => {
+    if (onRun) onRun(run);
+    if (run && run.status === 'aborted' && run.error && api.app.toastError) api.app.toastError(api.t('ws.act.failed_calc'), { details: run.error, retry: () => calcCommand(api, cmd, setBusy, onRun) });
+    if (prefs.get('showReports', true)) api.open('F10');
+  };
   if (cmd === 'level') {
     let shown = false;
-    const t0 = Date.now();
-    const h = startLevel(api, normalizeRcsOptions(api.ext('F18')), {
-      onProgress: (p) => { if (setBusy && (shown || Date.now() - t0 >= 300)) { shown = true; setBusy({ ...p, cancel: () => h.cancel() }); } },
-      onDone: (run) => { if (setBusy) setBusy(null); after(run); },
+    const t0 = Date.now(), jid = 'level:' + t0;
+    let h = null;
+    // the levelling is a job: the activity centre lists it and a progress toast with Cancel shows after 300 ms (U11)
+    jobs.start({ id: jid, kind: 'level', cancel: () => h && h.cancel() });
+    h = startLevel(api, normalizeRcsOptions(api.ext('F18')), {
+      onProgress: (p) => { jobs.update(jid, { pct: p.pct == null ? null : p.pct, label: p.label || '' }); if (setBusy && (shown || Date.now() - t0 >= 300)) { shown = true; setBusy({ ...p, cancel: () => h.cancel() }); } },
+      onDone: (run) => { jobs.done(jid); if (setBusy) setBusy(null); after(run); },
     }, { log });
+    if (h.mode === 'instant' || h.mode === 'none') jobs.done(jid);
     if (setBusy && h.mode !== 'instant' && h.mode !== 'none') setTimeout(() => { if (!shown) { shown = true; setBusy(b => b || { pct: 0, label: '', cancel: () => h.cancel() }); } }, 300);
     return null;
   }

@@ -16,6 +16,7 @@ import * as I from '../src/workspace/logic/inspector.js';
 import * as H from '../src/workspace/logic/histogram.js';
 import { explainWhy } from '../src/workspace/logic/whyTrace.js';
 import { matchPanelKey } from '../src/workspace/shell/keys.js';
+import { createJobs } from '../src/workspace/shell/jobStore.js';
 import { runHealth } from '../src/agent/dcma.js';
 import w2 from '../src/i18n/ws/w2.js';
 
@@ -189,8 +190,8 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   eq(ch.filter(x => x.t === 'chip').map(x => [x.v, x.id]), [['A12', 'A12'], ['Site clearing', 'A3'], ['Zed', null]], 'mention chips resolve by id or name, unknown stay unlinked');
   ext = I.removeNote(ext, 'A7', I.notesOf(ext, 'A7')[0].id); ok(I.notesOf(ext, 'A7').length === 1, 'remove a note');
   ok(!('A7' in I.removeNote(ext, 'A7', I.notesOf(ext, 'A7')[0].id).notes), 'the last note removed drops the key');
-  eq(I.nextSteps({ over: 29, problems: 8, critical: 15 }).map(x => x.key), ['select', 'level', 'problems', 'critical'], 'empty state hints');
-  eq(I.nextSteps({ selected: 1 }), [], 'nothing to hint when all is quiet');
+  eq(I.nextSteps({ over: 29, problems: 8, critical: 15 }).map(x => x.key), ['select', 'level', 'problems', 'critical', 'agent'], 'empty state hints (the last one always asks the agent)');
+  eq(I.nextSteps({ selected: 1 }).map(x => x.key), ['agent'], 'when all is quiet only the agent hint stays');
 }
 
 // ---------- resource loading series ----------
@@ -358,6 +359,84 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   eq(p.get('header').last, { plan: 'gantt' }, 'stored last-used screens are validated against the groups');
 }
 
+// ---------- canvas alignment: U03 Customize rail, Esc clears the navigator filter, Save current view (SP-UX-03-04) ----------
+{
+  const c = R.customiseRows({ order: [], hidden: ['cat:plan'], pins: ['F10'] });
+  ok(c.rows.length === R.SYSTEM_KEYS.length + 1 && c.rows[c.rows.length - 1].key === 'pin:F10' && c.rows.find(r => r.key === 'cat:plan').hidden, 'Customize rail lists every slot (system slots in order, then pins) and marks the hidden ones');
+  ok(c.used === c.rows.filter(r => !r.hidden).length && c.max === R.RAIL_MAX && c.hidden === 1, 'N of 16 used, N hidden');
+  eq(R.customiseRows({ order: ['cat:control'], hidden: [], pins: [] }).rows[0].key, 'cat:control', 'a stored order leads');
+  ok(R.railFull({ used: 16 }) === true && R.railFull({ used: 15 }) === false, 'the rail is full at 16 slots');
+  // saved views: a name for the current view, unique among the user's layouts
+  eq(N.nextViewName(['My view', 'My view 2'], 'My view'), 'My view 3', 'a new saved view never reuses a name');
+  eq(N.nextViewName([], ''), 'My view', 'blank = the default name'); eq(N.nextViewName(['A'], '  A  '), 'A 2', 'names are trimmed');
+}
+
+// ---------- canvas alignment: U04 more Properties rows, @ and # mentions, note authors, tab shortcuts (SP-UX-04-01 .. 04-05) ----------
+{
+  const rated = { ...proj, resources: proj.resources.map(r => ({ ...r, rate: 10 })) };
+  const a7 = rated.activities.find(a => a.id === 'A7'), want = Object.entries(a7.req).reduce((t, [rid, q]) => t + q * 10 * a7.dur, 0);
+  ok(I.activityCost(rated, 'A7') === want && want > 0, 'activity cost = units x rate x duration over its resources (A7)');
+  ok(I.activityCost(proj, 'A7') === null || proj.resources.some(r => r.rate), 'no rates in the project: no cost row');
+  const longer = { ...rated, activities: rated.activities.map(a => (a.id === 'A7' ? { ...a, dur: a.dur + 2 } : a)) };
+  eq(I.costRow(longer, rated, 'A7'), { now: I.activityCost(longer, 'A7'), was: want }, 'the cost row carries the value before the last edit');
+  eq(I.costRow(rated, rated, 'A7').was, null, 'unchanged: no was value'); ok(I.costRow(proj, null, 'A7') === null || proj.resources.some(r => r.rate), 'nothing to show without rates');
+  const fmt = (d) => 'D' + d;
+  eq(I.constraintLine({ cstr: { type: 'SNET', day: 3 } }, fmt), 'SNET D3', 'constraint line'); eq(I.constraintLine({ cstr: { type: 'SNET', day: 3 }, cstr2: { type: 'FNLT', day: 9 } }, fmt), 'SNET D3 · FNLT D9', 'two constraints'); eq(I.constraintLine({ cstr: { type: 'ALAP' } }, fmt), 'ALAP', 'no date'); eq(I.constraintLine({}, fmt), '', 'none');
+  // typing # or @ offers activities or people
+  const people = ['Ana Cruz', 'Budi Santoso'];
+  const g1 = I.suggest('check #A1', 9, proj, people);
+  ok(g1 && g1.trigger === '#' && g1.query === 'A1' && g1.items.length && g1.items.every(x => x.kind === 'act' && (x.id.toLowerCase().includes('a1') || x.label.toLowerCase().includes('a1'))), '# lists activities matching the text');
+  const g2 = I.suggest('ask @bu', 7, proj, people);
+  eq([g2.trigger, g2.query, g2.items.map(x => x.label)], ['@', 'bu', ['Budi Santoso']], '@ lists people');
+  ok(I.suggest('plain text', 5, proj, people) === null && I.suggest('mail a@b.com', 12, proj, people) === null, 'no trigger, no list (an e-mail address is not a mention)');
+  const ap = I.applySuggestion('check #A1', g1, g1.items[0]);
+  ok(/^check #\S+ $/.test(ap.text) && ap.caret === ap.text.length, '# inserts the chip token and a space');
+  eq(I.applySuggestion('ask @bu', g2, g2.items[0]).text, 'ask @"Budi Santoso" ', '@ inserts a quoted name');
+  const m2 = I.mentions('ask @"Budi Santoso" about #A12', proj, people);
+  eq(m2.filter(x => x.t === 'person').map(x => x.v), ['Budi Santoso'], '@ mentions render as person chips'); ok(m2.some(x => x.t === 'chip' && x.v === 'A12'), 'with the # chips');
+  // author initials
+  const e1 = I.addNote(null, 'A7', 'x', 5, 'Ana Cruz');
+  eq([I.notesOf(e1, 'A7')[0].by, I.initialsOf('Ana Cruz'), I.initialsOf('local'), I.initialsOf('')], ['Ana Cruz', 'AC', 'ME', '?'], 'a note keeps its author; initials for the avatar');
+  ok(I.notesOf(I.addNote(null, 'A7', 'x', 5), 'A7')[0].by === undefined, 'an old note without author still reads');
+  // empty state: the agent step and the report
+  eq(I.nextSteps({ problems: 2 }).map(x => x.key), ['select', 'problems', 'agent'], 'the Review warnings step stays; Ask the agent closes the list');
+  eq(matchPanelKey({ key: 'l', code: 'KeyL', ctrlKey: true, altKey: true, shiftKey: false }), { do: 'insp-tab', tab: 'loading' }, 'Ctrl+Alt+L opens the Loading tab of the inspector');
+  ok(matchPanelKey({ key: '1', code: 'Digit1', ctrlKey: true, altKey: true, shiftKey: false }) === null, 'Ctrl+Alt+digit stays the window host\'s');
+  eq(P.INSP_KEYS, { P: 'props', W: 'why', N: 'notes', A: 'agent', L: 'loading' }, 'inspector tab keys Ctrl+Alt+P / W / N / A / L');
+}
+
+// ---------- canvas alignment: U11 jobs with a progress toast and Cancel, error Details / Retry, stack fold, proposal buttons (SP-UX-11-01 .. 11-05) ----------
+{
+  let t = 1000;
+  const jobs = createJobs(() => t);
+  let cancelled = 0;
+  jobs.start({ id: 'level-1', kind: 'level', label: 'Variants', cancel: () => { cancelled++; } });
+  eq(jobs.list().map(j => [j.id, j.kind, j.pct, j.cancel]), [['level-1', 'level', null, true]], 'a started job is listed with its Cancel');
+  jobs.update('level-1', { pct: 40, label: 'Variant 4 of 10' });
+  ok(jobs.list()[0].pct === 40 && jobs.list()[0].label === 'Variant 4 of 10', 'progress updates in place');
+  eq(AC.progressToasts(jobs.list(), 1200).length, 0, 'no toast before 300 ms'); eq(AC.progressToasts(jobs.list(), 1300).map(j => j.id), ['level-1'], 'the progress toast shows after 300 ms');
+  const run = AC.runningJobs({ mc: null, drag: null, opt: null, workers: 0, jobs: jobs.list() });
+  ok(run.length === 1 && run[0].kind === 'level' && run[0].pct === 40 && run[0].cancel === true, 'the activity centre lists the job (Running section) with its percentage');
+  jobs.cancel('level-1'); ok(cancelled === 1 && jobs.list()[0].stopping === true, 'Cancel calls the job\'s own cancel and marks it stopping');
+  jobs.done('level-1'); eq(jobs.list(), [], 'a finished job leaves the list');
+  jobs.start({ id: 'imp', kind: 'import', label: 'plan.xer' }); ok(jobs.list()[0].cancel === false && AC.runningJobs({ jobs: jobs.list() })[0].cancel === false, 'a job that cannot be cancelled shows no Cancel');
+  let n = 0; const un = jobs.subscribe(() => n++); jobs.update('imp', { pct: 5 }); jobs.done('imp'); un(); ok(n === 2, 'subscribers hear every change');
+  // error toast: Details and Retry
+  const ts = createToastDetails();
+  function createToastDetails() { const d = new Map(); return { set: (text, x) => d.set(text, x), get: (text) => d.get(text) || null }; }
+  ts.set('Level failed', { details: 'no variant could be levelled', retry: () => 1 });
+  const m = AC.errorToastModel('Level failed', ts.get('Level failed'));
+  ok(m.error && m.details === 'no variant could be levelled' && m.canRetry, 'an error toast offers Details and Retry when it has them');
+  eq(AC.errorToastModel('Saved A', null), { error: false, details: '', canRetry: false }, 'an ordinary toast offers neither');
+  eq(AC.errorToastModel('Import failed', { details: 'x' }).canRetry, false, 'no retry without an action');
+  // stack fold
+  eq(AC.stackFold(5, 2), { shown: 2, more: 3 }, '5 earlier toasts: 2 shown, +3 more in the Activity centre'); eq(AC.stackFold(1, 2), { shown: 1, more: 0 }, 'nothing folded');
+  // agent proposal buttons: the notification carries the message to decide on
+  const nt = AC.notifications({ proposal: { status: 'pending', summary: 'Add 20 %', t: 77 } }).find(x => x.key === 'proposal');
+  ok(nt && nt.msgT === 77, 'the proposal notification knows its message (Accept / Reject right in the centre)');
+  eq(AC.AUTOSAVE_S, 30, 'autosave interval is shown as 30 s');
+}
+
 // ---------- strings ----------
 {
   // every literal ws.* key the shell files use is defined (in any ws module), and every dynamic family has all its members
@@ -373,7 +452,7 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
     ...fam('ws.bp.tab_', P.BOTTOM_TABS), ...fam('ws.bp.r_', ['plan', 'finish', 'duration', 'vs_prev', 'vs_cpm', 'activities', 'critical', 'overload', 'problems']),
     ...fam('ws.insp.tab_', P.INSP_TABS), ...fam('ws.insp.err_', ['name', 'name_long', 'dur', 'cal', 'res', 'qty', 'link', 'lag', 'field']), ...fam('ws.nav.tab_', P.NAV_TABS),
     ...fam('ws.act.job_', ['montecarlo', 'rscdrag', 'optimize']), ...fam('ws.act.n_', ['errors', 'warnings', 'proposal', 'stale', 'import']), ...fam('ws.bp.pf_', ['all', 'error', 'warn']),
-    ...fam('ws.insp.step_', ['select', 'level', 'problems', 'critical'])], [], 'every dynamic string family is complete (groups, hints, tabs, errors, jobs, notifications)');
+    ...fam('ws.insp.step_', ['select', 'level', 'problems', 'critical', 'agent'])], [], 'every dynamic string family is complete (groups, hints, tabs, errors, jobs, notifications)');
 }
 ok(Object.keys(w2.en).sort().join('|') === Object.keys(w2.id).sort().join('|'), 'w2 en and id carry the same keys');
 

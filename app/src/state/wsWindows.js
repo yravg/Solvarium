@@ -15,6 +15,7 @@ import { canOpen } from '../workspace/registry.js';
 import { makeApi } from '../workspace/api.js';
 import { getPanels } from '../workspace/logic/panels.js';
 import { tr } from '../i18n/index.js';
+import { toasts } from '../workspace/shell/toastStore.js';
 
 export const wsInitial = () => D.emptyWs();
 const store = () => (typeof localStorage !== 'undefined' ? localStorage : null);
@@ -43,6 +44,8 @@ export const wsWindowActions = {
   },
   wsHostSize() { return (this._wsHostSize && this._wsHostSize()) || { w: 1400, h: 800 }; },
   wsToast(text) { if (this.toastUndo) this.toastUndo(text); },
+  // An error toast with Details (the technical message) and, when the raiser gives a retry action, Retry (U11 SP-UX-11-02).
+  toastError(text, extra) { toasts.attach(text, extra); if (this.toastUndo) this.toastUndo(text); },
 
   // ---------- state + persistence ----------
   wsSet(fn) { this.setState(s => ({ ws: fn(s.ws || D.emptyWs()) }), () => this.wsPersist()); },
@@ -60,7 +63,8 @@ export const wsWindowActions = {
   },
 
   // ---------- open / close ----------
-  wsOpen(id, props) {
+  // mode: 'float' (default) | 'dock-right' | 'tab' (join the group of the latest other window): the U01 Click / Ctrl+Click / Shift+Click.
+  wsOpen(id, props, mode) {
     const f = this.wsFeature(id);
     if (!f) { this.wsToast(tr('ws.w1.unknown_feature', { id })); return { ok: false, error: 'unknown feature' }; }
     const g = canOpen(f, this.wsRole());
@@ -71,7 +75,16 @@ export const wsWindowActions = {
       return { ok: true };
     }
     const key = D.nextKey((this.state && this.state.ws) || D.emptyWs(), f);
-    this.wsSet(ws => D.openWin(ws, f, props, this.wsHostSize()));
+    this.wsSet(ws0 => {
+      let ws = D.openWin(ws0, f, props, this.wsHostSize());
+      const g = D.groupOf(ws, key);
+      if (mode === 'dock-right' && g) ws = D.dockGroup(ws, g.gid, 'right');
+      else if (mode === 'tab' && g) {
+        const other = D.visibleOrder(ws).filter(k => k !== key && ws.wins[k].id !== 'U01').pop(), tg = other && D.groupOf(ws, other);
+        if (tg && tg.gid !== g.gid) ws = D.joinGroup(ws, key, tg.gid);
+      }
+      return ws;
+    });
     return { ok: true, key };
   },
   wsKeyOf(idOrKey) {

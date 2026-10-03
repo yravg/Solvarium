@@ -2,6 +2,7 @@
 // reorder by drag or Alt+Shift+Up/Down, Hide / Unpin in a context menu, Alt+1..9 jump to a slot, badges for warnings, overload and
 // unsaved work. Replaces the W1 stub (same data-testids: ws-rail, ws-rail-pin-<id>, ws-rail-slot, drop an entry from the Project Window to pin).
 import React, { Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import css from './shell.css?inline';
 import { injectCss } from '../windows/injectCss.js';
 import { tr } from '../../i18n/index.js';
@@ -38,11 +39,44 @@ function Ctx({ at, items, onClose }) {
   );
 }
 
+// Customize rail: every slot in order with move up / down and hide / show (pins unpin), N of 16 used, Reset. Same stores as the context menu.
+function Customise({ app, onClose }) {
+  const P = usePanels(), pins = getPins();
+  useSyncExternalStore(pins.subscribe, pins.version, pins.version);
+  const rail = P.get('rail'), c = R.customiseRows({ order: rail.order, hidden: rail.hidden, pins: pins.list() });
+  const name = (r) => (r.kind === 'nav' ? tr('ws.nav.title') : r.kind === 'cat' ? catName(r.id) : app.wsFeatureName(r.id));
+  const step = (r, dir) => { if (r.kind === 'pin') pins.move(r.id, Math.max(0, pins.list().indexOf(r.id) + dir)); else P.patch('rail', { order: R.stepKey(R.systemOrder(rail.order), r.key, dir) }); };
+  useEffect(() => { const k = (e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }; window.addEventListener('keydown', k, true); return () => window.removeEventListener('keydown', k, true); }, []);
+  return createPortal(
+    <div className="ws-modal-scrim" data-testid="ws-rail-customise" onPointerDown={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="ws-modal" role="dialog" aria-modal="true" aria-label={tr('ws.rail.customise')}>
+        <h3>{tr('ws.rail.customise')}</h3>
+        <p className="note" data-testid="ws-rail-count">{tr('ws.rail.customise_note', { used: c.used, max: c.max, hidden: c.hidden })}</p>
+        <div className="ws-rail-rows">
+          {c.rows.map((r, i) => (
+            <div className={'row' + (r.hidden ? ' off' : '')} key={r.key} data-testid={'ws-rail-row-' + r.key.replace(':', '-')}>
+              <span className="n">{String(i + 1).padStart(2, '0')}</span><span className="lb">{name(r)}</span>
+              <button type="button" className="ib" aria-label={tr('ws.rail.up')} title={tr('ws.rail.up')} disabled={i === 0} onClick={() => step(r, -1)}>{'\u25b2'}</button>
+              <button type="button" className="ib" aria-label={tr('ws.rail.down')} title={tr('ws.rail.down')} disabled={i === c.rows.length - 1} onClick={() => step(r, 1)}>{'\u25bc'}</button>
+              {r.kind === 'pin'
+                ? <button type="button" className="btn sm" onClick={() => pins.unpin(r.id)}>{tr('ws.rail.unpin_menu')}</button>
+                : <button type="button" className="btn sm" data-testid={'ws-rail-toggle-' + r.key.replace(':', '-')} disabled={r.hidden && R.railFull(c)} title={r.hidden && R.railFull(c) ? tr('ws.rail.full') : undefined}
+                  onClick={() => P.patch('rail', { hidden: r.hidden ? R.showKey(rail.hidden, r.key) : R.hideKey(rail.hidden, r.key) })}>{r.hidden ? tr('ws.rail.show_btn') : tr('ws.rail.hide')}</button>}
+            </div>
+          ))}
+        </div>
+        <div className="acts"><button type="button" className="btn" data-testid="ws-rail-reset" onClick={() => P.patch('rail', { hidden: [], order: [] })}>{tr('ws.rail.reset')}</button><button type="button" className="btn primary" onClick={onClose}>{tr('ws.rail.done')}</button></div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 function Rail({ app }) {
   const P = usePanels(), pins = getPins();
   useSyncExternalStore(pins.subscribe, pins.version, pins.version);
   const rail = P.get('rail'), nav = P.get('nav');
-  const [fly, setFly] = useState(null), [ctx, setCtx] = useState(null), [over, setOver] = useState(null), [dropPin, setDropPin] = useState(false);
+  const [fly, setFly] = useState(null), [ctx, setCtx] = useState(null), [cust, setCust] = useState(false), [over, setOver] = useState(null), [dropPin, setDropPin] = useState(false);
   const timer = useRef(null), hold = useRef(false), refs = useRef({});
   const pc = problemCounts(app);
   const badges = R.railBadges({ warnings: pc.warn, errors: pc.error, overload: overloadDays(app), unsaved: unsavedEdits(app) });
@@ -81,6 +115,7 @@ function Rail({ app }) {
     { sep: true },
     ...rail.hidden.map(k => ({ key: 'show-' + k, label: tr('ws.rail.show', { name: k === R.NAV_KEY ? tr('ws.nav.title') : catName(k.slice(4)) }), run: () => P.patch('rail', { hidden: R.showKey(rail.hidden, k) }) })),
     ...(it.kind === 'cat' ? [{ key: 'open-pw', label: tr('ws.rail.open_pw'), run: () => app.wsOpen('U01') }] : []),
+    { key: 'customise', label: tr('ws.rail.customise'), run: () => setCust(true) },
   ];
   const onSlotKey = (e, it, i) => {
     const focusAt = (j) => { const n = items[Math.max(0, Math.min(items.length - 1, j))]; const el = n && refs.current[n.key]; if (el) el.focus(); };
@@ -133,7 +168,9 @@ function Rail({ app }) {
       })}
       {dragging || dropPin ? <div className={'slot' + (dropPin ? ' over' : '')} data-testid="ws-rail-slot" title={tr('ws.rail.drop')}>+</div> : null}
       <span className="grow" />
+      {rail.hidden.length ? <button type="button" className="cnt lnk" data-testid="ws-rail-hidden" title={tr('ws.rail.hidden_restore', { n: rail.hidden.length })} onClick={() => setCust(true)}>+{rail.hidden.length}</button> : null}
       <span className="cnt" title={tr('ws.rail.slots', { n: items.length, max: R.RAIL_MAX })}>{items.length}/{R.RAIL_MAX}</span>
+      {cust ? <Customise app={app} onClose={() => setCust(false)} /> : null}
       {fly ? <Suspense fallback={null}><Flyout app={app} id={fly.id} anchor={fly.anchor} hotkey={fly.hotkey} onClose={() => hideFly(true)} onEnter={() => clearTimeout(timer.current)} /></Suspense> : null}
       {ctx ? <Ctx at={ctx.at} items={menuFor(ctx.it)} onClose={() => setCtx(null)} /> : null}
     </nav>

@@ -350,6 +350,9 @@ const feat = (id, extra = {}) => defineFeature({ id, name: 'Feature ' + id, cate
   ok(keys({ key: '0', altKey: true }) === 'project-window' && keys({ key: '0' }) === null, 'Alt+0 opens the Project Window');
   eq([keys({ key: 'F9' }), keys({ key: 'F9', ctrlKey: true }), keys({ key: 'F8', ctrlKey: true }), keys({ key: 'F8' })], ['calc-cpm', 'calc-level', 'calc-peaks', 'calc-costs'], 'F9 CPM, Ctrl+F9 Level, Ctrl+F8 Peaks, F8 Costs');
   ok(keys({ key: '!', code: 'Digit1', altKey: true, shiftKey: true }) === 'group-1' && keys({ key: '^', code: 'Digit6', altKey: true, shiftKey: true }) === 'group-6' && keys({ key: '&', code: 'Digit7', altKey: true, shiftKey: true }) === null, 'Alt+Shift+1..6 open a header group');
+  eq(SH.panelOrder({ nav: true, insp: true, bottom: true }), ['nav', 'main', 'insp', 'bottom'], 'panels in the board order: 1 Nav, 2 Gantt (the main view), 3 Inspector, 4 Report');
+  eq(SH.panelOrder({ nav: false, insp: true, bottom: false }), ['main', 'insp'], 'closed panels are not numbered');
+  eq([SH.focusTarget(2, ['A', 'B'], ['nav', 'main']), SH.focusTarget(3, ['A', 'B'], ['nav', 'main']), SH.focusTarget(5, ['A', 'B'], ['nav', 'main']), SH.focusTarget(1, [], [])], [{ kind: 'win', key: 'B' }, { kind: 'panel', id: 'nav' }, null, null], 'Ctrl+Alt+n: open windows first, then the open panels');
   ok(keys({ key: 'W', ctrlKey: true, shiftKey: true }) === 'project-window', 'Ctrl+Shift+W = All features (Project Window)');
   ok(keys({ key: 's', ctrlKey: true }) === 'save' && keys({ key: 'F9', shiftKey: true }) === null, 'Ctrl+S saves a version');
   ok(keys({ key: 's', ctrlKey: true, altKey: true }) === 'save-layout' && keys({ key: 'S', ctrlKey: true, altKey: true }) === 'save-layout', 'Ctrl+Alt+S saves the current layout');
@@ -480,6 +483,51 @@ const feat = (id, extra = {}) => defineFeature({ id, name: 'Feature ' + id, cate
   ok(MB.toolbarModel({ ...base, windows: [] }).find(b => b.menu === 'dock').disabled, 'Dock needs a focused window');
   const dock = MB.dockItems({ ...base, focusKey: 'F10' });
   eq(dock.map(d => d.act.zone), ['left', 'right', 'bottom', 'center', 'float'], 'Dock menu: left, right, bottom, centre, float');
+}
+
+// ---------- canvas alignment: U01 open modifiers (SP-UX-01-05) ----------
+{
+  eq([P.openMode({}), P.openMode({ shiftKey: true }), P.openMode({ ctrlKey: true }), P.openMode({ metaKey: true }), P.openMode({ ctrlKey: true, shiftKey: true })], ['float', 'tab', 'dock-right', 'dock-right', 'tab'], 'click = floating, Shift+Click = tab group, Ctrl/Cmd+Click = dock right');
+  const store = memStore(); globalThis.localStorage = store;
+  const app = { state: { ws: wsInitial(), tab: 'gantt', editRev: 0, datasetKey: 'construction', selection: null, ready: true }, project: { name: 'R', activities: [] },
+    setState(p, cb) { Object.assign(this.state, typeof p === 'function' ? p(this.state) : p); if (cb) cb(); }, toastUndo() {}, calcStamp: () => '' };
+  Object.assign(app, wsWindowActions); for (const k of Object.keys(wsWindowActions)) app[k] = wsWindowActions[k].bind(app);
+  app.wsRegister(feat('F90')); app.wsRegister(feat('F91')); app.wsRegister(feat('F92'));
+  app.wsOpen('F90');
+  app.wsOpen('F91', null, 'dock-right');
+  const g91 = D.groupOf(app.state.ws, 'F91');
+  ok(g91.mode === 'dock' && g91.zone === 'right', 'Ctrl+Click: the window is docked on the right');
+  app.wsOpen('F92', null, 'tab');
+  const g92 = D.groupOf(app.state.ws, 'F92');
+  ok(g92.keys.length === 2 && g92.keys.includes('F92') && g92.gid === D.groupOf(app.state.ws, 'F90').gid, 'Shift+Click: the window joins the tab group of the latest other window');
+  const app2 = { ...app, state: { ...app.state, ws: wsInitial() } };
+  Object.assign(app2, wsWindowActions); for (const k of Object.keys(wsWindowActions)) app2[k] = wsWindowActions[k].bind(app2);
+  app2.setState = function (p, cb) { Object.assign(this.state, typeof p === 'function' ? p(this.state) : p); if (cb) cb(); };
+  app2.wsOpen('F90', null, 'tab');
+  ok(D.groupOf(app2.state.ws, 'F90').mode === 'float', 'Shift+Click with no other window just floats');
+}
+
+// ---------- canvas alignment: View menu, twelve groups of screens (SP-04-12) ----------
+{
+  const VG = await import('../src/workspace/logic/viewGroups.js'); // importing it registers the groups: kept out of the earlier View menu checks
+  eq(VG.VIEW_GROUPS.map(g => g.id), ['diagrams', 'activities', 'resources', 'cost', 'materials', 'assignments', 'calendars', 'performance', 'group', 'risk', 'other', 'structures'], 'twelve groups');
+  ok(VG.LEAF_COUNT >= 50, 'about sixty leaves (' + VG.LEAF_COUNT + ')');
+  const calls = [];
+  const app = { state: { tab: 'gantt' }, wsRole: () => 'planner', wsFeatures: () => [feat('F55', { name: 'Diagrams hub' }), feat('F04', { name: 'Activity types', minRole: 'admin' })], wsOpen: id => calls.push(['open', id]), setState: p => calls.push(['setState', typeof p]) };
+  const menu = V.buildViewMenu({ app, t: tr, views: [] }).filter(sec => sec.id.startsWith('vg-'));
+  eq(menu.length, 12, 'the View menu carries the twelve group sections');
+  const all = menu.flatMap(sec => sec.items);
+  ok(all.length === VG.LEAF_COUNT && all.every(i => i.key && i.label), 'every leaf is an item with a label');
+  const dia = menu.find(sec => sec.id === 'vg-diagrams').items;
+  ok(dia.find(i => i.label === 'Diagrams hub' || i.hint === 'F55') && !dia.find(i => i.hint === 'F55').disabled, 'a built screen opens');
+  dia.find(i => i.hint === 'F55').onClick(); ok(calls.some(c => c[0] === 'open' && c[1] === 'F55'), 'its click opens the window');
+  const na = all.filter(i => i.disabled && /not available/.test(i.reason));
+  ok(na.length >= 3 && na.some(i => i.label === '2D modelling'), 'unbuilt leaves are greyed with "not available" (' + na.length + ')');
+  const f04 = menu.find(sec => sec.id === 'vg-activities').items.find(i => i.hint === 'F04');
+  ok(f04.disabled && /admin/.test(f04.reason), 'a role gate is the reason in the tooltip');
+  ok(menu.find(sec => sec.id === 'vg-diagrams').items[0].on === true, 'the open main view is ticked');
+  VG.unregisterViewGroups();
+  ok(!V.buildViewMenu({ app, t: tr }).some(sec => sec.id.startsWith('vg-')), 'the groups can be unregistered');
 }
 
 // ---------- descriptors of this cluster and strings ----------

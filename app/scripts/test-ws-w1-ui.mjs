@@ -144,6 +144,7 @@ try {
   await pg.waitForSelector('[data-testid="ws-status"]', { timeout: 30000 });
   await win('U01').waitFor();
   ok(await pg.locator('[data-testid="ws-dock-right"] [data-testid="ws-tab-F02"]').count() === 1 && await win('U01').isVisible(), 'reload keeps the layout (docked tab group + float)');
+  await pg.waitForSelector('[data-testid="pw-favs"]'); // the window body is a lazy chunk: wait for it
   ok(await pg.locator('[data-testid="pw-favs"] [data-testid="pw-chip-F02"]').count() === 1, 'favourites persist');
   await shot(pg, '05-after-reload');
 
