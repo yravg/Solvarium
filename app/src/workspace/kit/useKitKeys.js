@@ -3,7 +3,8 @@
 //           the old combo is swallowed. The shell code is not touched; matchShellKey / matchPanelKey stay the one reading of those keys.
 //  bubble   defs that carry a handler (commands and feature windows): run unless the event was handled, the planner is typing, or the key belongs to a row
 //           command and the focus is elsewhere. A command that is not available now (no selection, viewer) lets the key through, except the calculation and
-//           save keys, which are always taken from the browser and say why they did nothing.
+//           save keys, which are always taken from the browser and say why they did nothing. Row keys (Delete, Ctrl+D, Alt+Up ...) act on the Gantt only: the
+//           selection is a Gantt thing, and a stray Delete on another tab must never remove rows.
 import { useEffect, useRef } from 'react';
 import { getHotkeys, eventCombo, parseCombo } from '../logic/hotkeys.js';
 import { defineAllKeys } from '../logic/hotkeyDefs.js';
@@ -46,7 +47,7 @@ export function useKitKeys(app, vRef, hooks) {
       const tgt = e.target, typing = isTyping(tgt), inFrame = !!(tgt && tgt.closest && tgt.closest('.ws-win'));
       if (typing && !d.typing) return;
       if (d.scope === 'gantt' && (app.state.tab !== 'gantt' || typing || inFrame)) return;
-      if (d.rows && (!['gantt', 'data'].includes(app.state.tab) || inFrame || (tgt && tgt.closest && tgt.closest('[data-bar]') && ['Delete', 'Insert'].includes(d.keys[0])))) return;
+      if (d.rows && (app.state.tab !== 'gantt' || inFrame || (tgt && tgt.closest && tgt.closest('[data-bar]') && ['Delete', 'Insert'].includes(d.keys[0])))) return;
       if (d.id === 'edit.copy' && window.getSelection && String(window.getSelection()).length) return; // a text selection copies as text
       const cmd = COMMANDS.find(c => c.id === d.id), x = ctx();
       if (cmd) {

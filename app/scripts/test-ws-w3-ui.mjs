@@ -79,6 +79,12 @@ try {
   ok(await pg.locator(T('ws-win-F14')).count() === 1, 'Ctrl+F8 runs the peak workloads and opens Resource loading (F14)');
   await ev(() => window.__wsApp.wsClose('F14'));
 
+  await pg.keyboard.press('Control+o'); await pg.waitForSelector(T('ws-win-F05'), { timeout: 5000 });
+  ok(await pg.locator(T('ws-win-F05')).isVisible(), 'Ctrl+O (the descriptor hotkey of F05) opens Storage and versions: the shell reads the registry');
+  await ev(() => window.__wsApp.wsClose('F05'));
+  await pg.click(T('hdr-search')); await pg.waitForSelector(T('kit-palette'));
+  ok(true, 'the header search button opens the palette'); await pg.keyboard.press('Escape');
+
   // ---------------- U06: multi-select, mini toolbar, sum chip ----------------
   await pick('A14', 'A15', 'A16');
   ok((await sel()).join() === 'A14,A15,A16', 'Ctrl+click selects three rows');
@@ -319,6 +325,17 @@ try {
   d = await dragTo(rowSpan('A17'), T('gt-row-A17'));
   ok(/cannot be dropped on itself/.test(await txt(T('kit-droplabel'))), 'a row on itself is refused with the reason'); await d.cancel();
 
+  // the right edge of a bar: a plain drag changes the duration with a live tip (F22 gesture, U07-04); one undo step
+  await ev(() => window.__wsApp.setState({ selection: null })); await showRow('A7'); await pg.waitForTimeout(200);
+  const bb = await pg.locator('[data-bar="A7"]').first().boundingBox(), dur7 = (await act('A7')).dur;
+  await pg.mouse.move(bb.x + bb.width - 2, bb.y + bb.height / 2); await pg.mouse.down();
+  await pg.mouse.move(bb.x + bb.width + 24, bb.y + bb.height / 2, { steps: 6 }); await pg.waitForTimeout(150);
+  ok(/9 → \d+/.test(await txt(T('gantt-dragtip'))), 'dragging the right edge of a bar shows the live tip: ' + await txt(T('gantt-dragtip')));
+  await pg.mouse.up(); await pg.waitForTimeout(500);
+  ok((await act('A7')).dur > dur7, 'the duration grew (' + dur7 + ' to ' + (await act('A7')).dur + ' wd)');
+  await pg.keyboard.press('Control+z'); await pg.waitForTimeout(400);
+  ok((await act('A7')).dur === dur7, 'one Ctrl+Z restores it');
+
   // an activity into Notes (the bottom panel) as a mention
   await pg.keyboard.press('Alt+Shift+KeyN'); await pg.waitForSelector(T('bp-note-input'));
   d = await dragTo(rowSpan('A14'), T('bp-note-input'), { show: 'A14' });
@@ -343,6 +360,27 @@ try {
   ok(/Insert activity after/.test(dm) && /Duplicate rows/.test(dm) && dm.trim().endsWith('What is this?'), 'a Data grid row opens the same menu: ' + dm.slice(0, 60));
   await pg.keyboard.press('Escape'); await gantt();
 
+  // ---------------- viewer role, dock tab menus, the c10 windows ----------------
+  await setRole('viewer'); await pick('A14', 'A15');
+  ok(await pg.locator(T('kit-mini-link')).isDisabled() && await pg.locator(T('kit-mini-assign')).isDisabled() && await pg.locator(T('kit-mini-delay')).isDisabled(), 'viewer role: the mini toolbar edit buttons are greyed');
+  ok(!(await pg.locator(T('kit-mini-filter')).isDisabled()), 'while Filter (a view action) still works');
+  await setRole('planner');
+  await ev(() => window.__wsApp.wsOpen('F27')); await pg.waitForSelector(T('ws-win-F27'));
+  await pg.click(T('ws-win-F27') + ' .ws-title', { button: 'right', position: { x: 160, y: 10 } }); await pg.waitForSelector(T('kit-ctx'));
+  ok(/Dock left/.test(await txt(T('kit-ctx'))) && /Close/.test(await txt(T('kit-ctx'))), 'a window title opens the dock menu: ' + (await txt(T('kit-ctx'))).slice(0, 60));
+  await pg.click(T('kit-ctx-dock.right')); await pg.waitForTimeout(500);
+  ok((await pg.getAttribute(T('ws-win-F27'), 'data-mode')) === 'dock', 'Dock right docks the window');
+  await pg.click(T('ws-win-F27') + ' .c4-body', { button: 'right', position: { x: 300, y: 60 } }); await pg.waitForSelector(T('kit-ctx'));
+  ok(/What is this\?/.test(await txt(T('kit-ctx'))), 'a c10 window now gets its right-click menu from the kit (What is this?)');
+  await pg.keyboard.press('Escape');
+  await ev(() => { for (const k of Object.keys(window.__wsApp.state.ws.wins)) window.__wsApp.wsClose(k); });
+
+  // ---------------- the View menu and F1 ----------------
+  await pg.click(T('ws-view-toggle')); await pg.waitForSelector(T('ws-view-w3-hotkeys'));
+  ok(/Command palette/.test(await txt(T('ws-view-w3-palette'))) && /Ctrl\+K/.test(await txt(T('ws-view-w3-palette'))), 'the View menu lists the palette with its key');
+  await pg.click(T('ws-view-w3-hotkeys')); await pg.waitForSelector(T('f28'));
+  ok(await pg.locator(T('f28')).isVisible(), 'and the keyboard shortcuts page');
+  await ev(() => window.__wsApp.wsClose('F28'));
   // ---------------- the two windows ----------------
   await ev(() => { window.__wsApp.wsOpen('U06'); window.__wsApp.wsOpen('U07'); });
   await pg.waitForSelector(T('u06')); await pg.waitForSelector(T('u07'));

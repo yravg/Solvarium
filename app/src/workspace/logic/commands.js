@@ -120,7 +120,8 @@ export const COMMANDS = [
   { id: 'view.project-window', group: 'view', keyId: 'shell.project-window', run: (c) => c.api.open('U01') },
   { id: 'view.windows', group: 'view', run: (c) => c.api.open('U02') },
   // ---- help
-  { id: 'help.help', group: 'help', keys: 'F1', typing: true, run: () => openHelp('help') },
+  // F1 on a control that carries a scope (data-ctx) explains that control, else the help centre
+  { id: 'help.help', group: 'help', keys: 'F1', typing: true, run: (c) => { const el = typeof document !== 'undefined' ? document.activeElement : null, sc = el && el.closest ? (el.closest('[data-ctx]') || { getAttribute: () => '' }).getAttribute('data-ctx') : ''; if (sc) c.api.tip.whatIsThis(sc); else openHelp('help'); } },
   { id: 'help.notes', group: 'help', run: () => openHelp('notes') },
   { id: 'help.api', group: 'help', run: (c) => c.api.open('F38', { section: 'schema' }) },
   // ---- Spider keys the app does not carry, each with its reason (the hotkey sheet and the palette show it)

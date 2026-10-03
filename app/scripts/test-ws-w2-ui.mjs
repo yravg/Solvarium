@@ -419,8 +419,12 @@ try {
   await gotoTab2('plan', 'dash');
   // search + project switcher stay in the dark header row
   ok(await pg.locator('.gt-row ' + T('hdr-search')).count() === 1 && await pg.locator('.gt-row ' + T('switcher')).count() === 1, 'search and the project switcher sit in the dark header row');
-  await pg.click(T('hdr-search')); await pg.waitForSelector(T('pw'));
-  ok(await pg.locator(T('ws-win-U01')).count() === 1, 'the search button opens the Project Window (every screen, searchable)');
+  await pg.click(T('hdr-search')); await pg.waitForSelector(T('kit-palette'));   // F28 is built: the search button opens the command palette
+  ok(await pg.locator(T('kit-palette')).count() === 1, 'the search button opens the command palette (commands, windows, activities)');
+  await pg.fill(T('kit-palette-input'), 'project window'); await pg.waitForSelector(T('kit-pal-win:U01'));
+  ok(true, 'which finds every screen by name (U01 Project Window)');
+  await pg.keyboard.press('Enter'); await pg.waitForSelector(T('pw'));
+  ok(await pg.locator(T('ws-win-U01')).count() === 1, 'and Enter opens the Project Window (every screen, searchable)');
   await pg.click(T('ws-close-U01'));
   // KPI strip: one line, click to expand, remembered
   await gotoTab2('plan', 'gantt');
