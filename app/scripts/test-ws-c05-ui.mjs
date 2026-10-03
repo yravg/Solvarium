@@ -78,6 +78,7 @@ ok(await text('[data-testid="f14-peak-EXC"]') === '5' && await text('[data-testi
 ok(await text('[data-testid="f14-kpi-flag"]') === '6 / 6', 'peak flag: 6 of 6 resources counted');
 await shot('f14-gantt');
 ok(await pg.isHidden('[data-testid="f14-note"]'), 'no note before calculating');
+await pg.focus('[data-testid="f14-calc"]'); // a key inside the window belongs to the window; the shell binds Ctrl+F8 to the Gantt peaks view
 await pg.keyboard.press('Control+F8');
 await pg.waitForSelector('[data-testid="f14-note"]');
 ok(/10 overload windows, 29 overloaded res-days/.test(await text('[data-testid="f14-note"]')), 'Ctrl+F8 calculates the peaks: ' + await text('[data-testid="f14-note"]'));
