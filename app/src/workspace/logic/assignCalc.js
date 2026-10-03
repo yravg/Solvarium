@@ -1,0 +1,78 @@
+// The productivity / workload relation of an assignment (F11, SP-07-10, SP-18-17, SP-20-17). Pure, no state.
+//
+//   volume = prod x number x (load / 100) x hours
+//
+// prod   productivity of ONE unit of the resource per working hour (volume unit / h)
+// number units of the resource on the activity (fractional allowed)
+// load   % of its working time the units spend on the activity (0 < load <= 100)
+// hours  working hours of the activity (its calendar), the activity's duration
+// vol    the activity's volume (m3, m2, m ...)
+//
+// Everything here is the one relation solved for one unknown; the others are given. Nothing is rounded except where the caller asks
+// (`round6` for a value that is written back): a 62.5 % load stays 62.5, not 63.
+
+export const RELATION = 'volume = prod x number x load / 100 x hours';
+export const UNKNOWNS = ['vol', 'hours', 'number', 'load', 'prod'];
+const ok = (x) => Number.isFinite(x);
+export const round6 = (x) => (ok(x) ? Math.round(x * 1e6) / 1e6 : x);
+
+/** Solve the relation for `target` (one of UNKNOWNS); q holds the other four. -> number, or null when a divisor is zero / a value is missing. */
+export function solve(q, target) {
+  const v = q.vol, h = q.hours, n = q.number, l = q.load == null ? null : q.load / 100, p = q.prod;
+  const need = (...xs) => xs.every(x => ok(x) && x > 0);
+  switch (target) {
+    case 'vol': return need(p, n, l, h) ? p * n * l * h : null;
+    case 'hours': return need(v, p, n, l) ? v / (p * n * l) : null;
+    case 'number': return need(v, p, l, h) ? v / (p * l * h) : null;
+    case 'load': return need(v, p, n, h) ? (v / (p * n * h)) * 100 : null;
+    case 'prod': return need(v, n, l, h) ? v / (n * l * h) : null;
+    default: return null;
+  }
+}
+
+/** Resource-hours of an assignment: duration x number x load. */
+export const resourceHours = (hours, number, load) => hours * number * (load / 100);
+
+/**
+ * Calculate workload / productivity / duration / units with a preview (nothing is written here).
+ *   q      { vol, hours, number, load, prod }   the assignment as it is now (prod each, load in %)
+ *   calc   'workload' (solves load), 'productivity' (solves prod), 'duration' (solves hours), 'units' (solves number)
+ *   opts   { prodOverride }  e.g. the historical / norm productivity for a workload calculation; { rate } cost per resource-hour
+ * -> { ok, calc, target, value, now: row, after: row, warnings: [], reason? }  with row = { prod, load, hours, number, resHours, cost }
+ */
+export function calculate(q, calc, opts = {}) {
+  const rate = opts.rate || 0;
+  const row = (x) => ({ prod: x.prod, load: x.load, hours: x.hours, number: x.number, resHours: ok(x.hours) && ok(x.number) && ok(x.load) ? resourceHours(x.hours, x.number, x.load) : null, cost: ok(x.hours) && ok(x.number) && ok(x.load) ? resourceHours(x.hours, x.number, x.load) * rate : null });
+  const now = row(q);
+  const target = { workload: 'load', productivity: 'prod', duration: 'hours', units: 'number' }[calc];
+  if (!target) return { ok: false, calc, reason: 'unknown calculation ' + calc };
+  const base = { ...q };
+  if (opts.prodOverride != null && calc !== 'productivity') base.prod = opts.prodOverride;
+  const value = solve(base, target);
+  if (value == null) return { ok: false, calc, target, now, reason: 'missing' };
+  const after = { ...base, [target]: value };
+  const warnings = [];
+  if (target === 'load' && value > 100 + 1e-9) warnings.push('over100');
+  if (target === 'load' && value <= 0) warnings.push('zero');
+  return { ok: true, calc, target, value, now, after: row(after), warnings };
+}
+
+/** The allocation of a volume over a duration (SP-20-17): set productivity, productivity of each unit, the workload at another set productivity. */
+export function allocation({ vol, hours, number }, altSetProd = null) {
+  const set = ok(vol) && hours > 0 ? vol / hours : null;
+  const each = set != null && number > 0 ? set / number : null;
+  const loadAt = (sp) => (set != null && sp > 0 ? (set / sp) * 100 : null); // workload % when the whole set produces `sp` per hour (duration unchanged)
+  return { set, each, loadAt: altSetProd != null ? loadAt(altSetProd) : null, hoursAt: altSetProd > 0 && ok(vol) ? vol / altSetProd : null };
+}
+
+/** Split a volume between parts by share (fractions that need not add to 1) or by rate (productivity). parts: [{ id, share? , rate? }] -> [{ id, vol, pct }] adding up to vol exactly. */
+export function splitVolume(vol, parts) {
+  const w = parts.map(p => (p.share != null ? p.share : p.rate) || 0), tot = w.reduce((a, b) => a + b, 0);
+  if (!(tot > 0)) return parts.map(p => ({ id: p.id, vol: 0, pct: 0 }));
+  let used = 0;
+  return parts.map((p, i) => {
+    const v = i === parts.length - 1 ? vol - used : round6((vol * w[i]) / tot);
+    used += v;
+    return { id: p.id, vol: round6(v), pct: round6((w[i] / tot) * 100) };
+  });
+}

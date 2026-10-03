@@ -1,11 +1,12 @@
 // A feature window's content: the descriptor's lazy chunk behind Suspense and an error boundary that shows the failure and a Retry.
+import { loadWsStrings } from './strings.js';
 import React, { Suspense, useState } from 'react';
 import { tr } from '../i18n/index.js';
 
 const cache = new Map();
 function lazyOf(feature, attempt) {
   const k = feature.id + '#' + attempt;
-  if (!cache.has(k)) cache.set(k, React.lazy(() => Promise.resolve().then(() => feature.load()).then(m => (m && m.default ? m : { default: m }))));
+  if (!cache.has(k)) cache.set(k, React.lazy(() => Promise.all([Promise.resolve().then(() => feature.load()), loadWsStrings()]).then(([m]) => (m && m.default ? m : { default: m }))));
   return cache.get(k);
 }
 

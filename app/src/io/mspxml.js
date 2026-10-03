@@ -127,7 +127,10 @@ const mdur = (h) => { const m = Math.max(0, Math.round((+h || 0) * 60)); return 
 const MSP_LINK = { PR_FF: 0, PR_FS: 1, PR_SF: 2, PR_SS: 3 };
 const MSP_CSTR = { CS_ALAP: 1, CS_MANDSTART: 2, CS_MANDFIN: 3, CS_MSOA: 4, CS_MSOB: 5, CS_MEOA: 6, CS_MEOB: 7, CS_MSO: 2, CS_MEO: 3 };
 
-export function writeMSPXML(px, { report } = {}) {
+// msp = export options (all default off / as before): links:false and resources:false leave those blocks out; manual writes the tasks as manually scheduled;
+// deadline writes a Finish No Later Than constraint as the task Deadline (task stays As Soon As Possible); durFormat / lagFormat 5 = hours, 7 = days;
+// minutesPerDay / minutesPerWeek / daysPerMonth are MS Project's conversion values.
+export function writeMSPXML(px, { report, msp = {} } = {}) {
   const T = (n) => (px.tables[n] && px.tables[n].rows) || [];
   const warn = (code, ids) => { if (report && ids.length) (report.warnings || (report.warnings = [])).push({ code, ids }); };
   const { proj } = projectSelection(px);
@@ -146,6 +149,7 @@ export function writeMSPXML(px, { report } = {}) {
   const defCal = String(calUid.has(String(proj.clndr_id)) ? proj.clndr_id : cals[0].clndr_id);
   const hpdOf = (c) => num(c.day_hr_cnt) > 0 ? num(c.day_hr_cnt) : 8;
   const defHpd = hpdOf(cals.find(c => String(c.clndr_id) === defCal) || cals[0]);
+  const durFmt = msp.durFormat === 5 ? 5 : 7, lagFmt = msp.lagFormat === 7 ? 7 : 5;
   const tt = (a) => a.map(([s, f]) => '<WorkingTime><FromTime>' + s + ':00</FromTime><ToTime>' + f + ':00</ToTime></WorkingTime>').join('');
   const calXml = cals.map(c => {
     const parts = calendarParts(c);
@@ -198,15 +202,16 @@ export function writeMSPXML(px, { report } = {}) {
     if (t.status_code === 'TK_NotStart') pct = 0;
     const es = t.early_start_date || t.restart_date || t.target_start_date, ef = t.early_end_date || t.reend_date || t.target_end_date;
     const aS = t.act_start_date || (t.status_code !== 'TK_NotStart' ? proj.last_recalc_date : ''), aF = t.act_end_date || (t.status_code === 'TK_Complete' ? ef : '');
-    const cs = MSP_CSTR[t.cstr_type];
-    const links = (pred[t.task_id] || []).map(r => '<PredecessorLink><PredecessorUID>' + uidOf[r.pred_task_id] + '</PredecessorUID><Type>' + (MSP_LINK[r.pred_type] ?? 1) + '</Type><CrossProject>0</CrossProject><LinkLag>' + Math.round(lagHours(r, t) * 600) + '</LinkLag><LagFormat>5</LagFormat></PredecessorLink>').join('');
+    let cs = MSP_CSTR[t.cstr_type];
+    const asDeadline = msp.deadline && t.cstr_type === 'CS_MEOB'; if (asDeadline) cs = undefined;
+    const links = msp.links === false ? '' : (pred[t.task_id] || []).map(r => '<PredecessorLink><PredecessorUID>' + uidOf[r.pred_task_id] + '</PredecessorUID><Type>' + (MSP_LINK[r.pred_type] ?? 1) + '</Type><CrossProject>0</CrossProject><LinkLag>' + Math.round(lagHours(r, t) * 600) + '</LinkLag><LagFormat>' + lagFmt + '</LagFormat></PredecessorLink>').join('');
     const bl = t.target_start_date || t.target_end_date ? '<Baseline><Number>0</Number>' + E('Start', mdate(t.target_start_date)) + E('Finish', mdate(t.target_end_date)) + '</Baseline>' : '';
-    return '<Task>' + E('UID', uidOf[t.task_id]) + E('ID', ++seqId) + E('Name', t.task_name || t.task_code) + '<Type>0</Type><IsNull>0</IsNull>' + E('WBS', t.task_code) + E('OutlineNumber', outline) + E('OutlineLevel', level)
-      + E('Start', mdate(es)) + E('Finish', mdate(ef)) + E('Duration', mdur(mile ? 0 : tgt)) + '<DurationFormat>7</DurationFormat><Milestone>' + (mile ? 1 : 0) + '</Milestone><Summary>0</Summary>'
+    return '<Task>' + E('UID', uidOf[t.task_id]) + E('ID', ++seqId) + E('Name', t.task_name || t.task_code) + (msp.manual ? '<Manual>1</Manual>' : '') + '<Type>0</Type><IsNull>0</IsNull>' + E('WBS', t.task_code) + E('OutlineNumber', outline) + E('OutlineLevel', level)
+      + E('Start', mdate(es)) + E('Finish', mdate(ef)) + E('Duration', mdur(mile ? 0 : tgt)) + (msp.manual ? E('ManualStart', mdate(es)) + E('ManualFinish', mdate(ef)) + E('ManualDuration', mdur(mile ? 0 : tgt)) : '') + '<DurationFormat>' + durFmt + '</DurationFormat><Milestone>' + (mile ? 1 : 0) + '</Milestone><Summary>0</Summary>'
       + E('EarlyStart', mdate(t.early_start_date)) + E('EarlyFinish', mdate(t.early_end_date)) + E('LateStart', mdate(t.late_start_date)) + E('LateFinish', mdate(t.late_end_date))
       + (t.total_float_hr_cnt !== '' && t.total_float_hr_cnt != null ? '<TotalSlack>' + Math.round(num(t.total_float_hr_cnt) * 600) + '</TotalSlack>' : '')
       + '<PercentComplete>' + pct + '</PercentComplete>' + E('ActualStart', mdate(aS)) + E('ActualFinish', mdate(aF)) + E('RemainingDuration', mdur(mile ? 0 : rem))
-      + '<ConstraintType>' + (cs != null ? cs : 0) + '</ConstraintType>' + (calUid.has(String(t.clndr_id)) ? '<CalendarUID>' + X(t.clndr_id) + '</CalendarUID>' : '') + (cs != null && cs !== 1 ? E('ConstraintDate', mdate(t.cstr_date)) : '')
+      + '<ConstraintType>' + (cs != null ? cs : 0) + '</ConstraintType>' + (calUid.has(String(t.clndr_id)) ? '<CalendarUID>' + X(t.clndr_id) + '</CalendarUID>' : '') + (cs != null && cs !== 1 ? E('ConstraintDate', mdate(t.cstr_date)) : '') + (asDeadline ? E('Deadline', mdate(t.cstr_date)) : '')
       + '<PhysicalPercentComplete>' + pct + '</PhysicalPercentComplete>' + links + bl + '</Task>';
   };
   const emit = (w, level, outline) => { // summary task for the WBS node, its activities, then its child nodes
@@ -228,14 +233,14 @@ export function writeMSPXML(px, { report } = {}) {
   const asg = T('TASKRSRC').filter(x => mine.has(x.task_id) && x.rsrc_id);
   const rids = [...new Set(asg.map(x => x.rsrc_id))];
   const rsrc = T('RSRC').filter(r => rids.includes(r.rsrc_id));
-  const resXml = rsrc.map((r, i) => '<Resource>' + E('UID', r.rsrc_id) + E('ID', i + 1) + E('Name', r.rsrc_name || r.rsrc_short_name) + '<Type>' + (r.rsrc_type === 'RT_Mat' ? 0 : 1) + '</Type>' + E('Initials', r.rsrc_short_name) + E('MaxUnits', r.def_qty_per_hr || 1) + '</Resource>').join('');
+  const resXml = msp.resources === false ? '' : rsrc.map((r, i) => '<Resource>' + E('UID', r.rsrc_id) + E('ID', i + 1) + E('Name', r.rsrc_name || r.rsrc_short_name) + '<Type>' + (r.rsrc_type === 'RT_Mat' ? 0 : 1) + '</Type>' + E('Initials', r.rsrc_short_name) + E('MaxUnits', r.def_qty_per_hr || 1) + '</Resource>').join('');
   const known2 = new Set(rsrc.map(r => r.rsrc_id));
-  const asgXml = asg.filter(x => known2.has(x.rsrc_id)).map((x, i) => '<Assignment>' + E('UID', x.taskrsrc_id || i + 1) + E('TaskUID', uidOf[x.task_id]) + E('ResourceUID', x.rsrc_id) + E('Units', x.target_qty_per_hr || 1) + '</Assignment>').join('');
+  const asgXml = msp.resources === false ? '' : asg.filter(x => known2.has(x.rsrc_id)).map((x, i) => '<Assignment>' + E('UID', x.taskrsrc_id || i + 1) + E('TaskUID', uidOf[x.task_id]) + E('ResourceUID', x.rsrc_id) + E('Units', x.target_qty_per_hr || 1) + '</Assignment>').join('');
 
   const cur = (px.header && px.header.currency) || '';
   const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Project xmlns="http://schemas.microsoft.com/project"><SaveVersion>14</SaveVersion>'
     + E('Name', proj.proj_short_name || 'Project') + E('Title', proj.proj_short_name || 'Project') + '<ScheduleFromStart>1</ScheduleFromStart>' + E('StartDate', mdate(proj.plan_start_date)) + E('FinishDate', mdate(proj.scd_end_date || proj.plan_end_date))
-    + (/^[A-Z]{3}$/.test(cur) ? E('CurrencyCode', cur) : '') + E('CalendarUID', defCal) + '<DefaultStartTime>08:00:00</DefaultStartTime><DefaultFinishTime>17:00:00</DefaultFinishTime><MinutesPerDay>' + Math.round(defHpd * 60) + '</MinutesPerDay><MinutesPerWeek>' + Math.round(defHpd * 60 * 5) + '</MinutesPerWeek><DaysPerMonth>20</DaysPerMonth>'
+    + (/^[A-Z]{3}$/.test(cur) ? E('CurrencyCode', cur) : '') + E('CalendarUID', defCal) + '<DefaultStartTime>08:00:00</DefaultStartTime><DefaultFinishTime>17:00:00</DefaultFinishTime><MinutesPerDay>' + (msp.minutesPerDay || Math.round(defHpd * 60)) + '</MinutesPerDay><MinutesPerWeek>' + (msp.minutesPerWeek || Math.round(defHpd * 60 * 5)) + '</MinutesPerWeek><DaysPerMonth>' + (msp.daysPerMonth || 20) + '</DaysPerMonth>'
     + E('StatusDate', mdate(proj.last_recalc_date)) + E('CurrentDate', mdate(proj.last_recalc_date));
   return head + '<Calendars>' + calXml + '</Calendars><Tasks>' + out.join('') + '</Tasks>' + (resXml ? '<Resources>' + resXml + '</Resources>' : '') + (asgXml ? '<Assignments>' + asgXml + '</Assignments>' : '') + '</Project>';
 }
