@@ -405,6 +405,7 @@ try {
   await pg.focus(T('hdr-group-plan')); await pg.keyboard.press('ArrowRight');
   ok(await pg.evaluate(() => document.activeElement.getAttribute('data-testid')) === 'hdr-group-rescost', 'Right arrow moves to the next group');
   await pg.keyboard.press('ArrowDown'); await pg.waitForSelector(T('hdr-menu-grp-rescost'));
+  await pg.waitForFunction(() => document.activeElement && /^hdr-item-/.test(document.activeElement.getAttribute('data-testid') || ''), null, { timeout: 3000 }).catch(() => {}); // focus lands a frame after the menu renders
   ok(await pg.evaluate(() => document.activeElement.getAttribute('data-testid')) === 'hdr-item-timecost', 'Down opens the menu on its first item');
   await pg.keyboard.press('Escape'); await pg.waitForTimeout(100);
   ok(await pg.locator(T('hdr-menu-grp-rescost')).count() === 0, 'Esc closes it');
