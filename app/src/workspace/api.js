@@ -16,9 +16,14 @@
 //   api.toast(text) / api.log(kind, title, detail)   toast and the updates feed
 //   api.role()               'viewer' | 'planner' | 'admin'
 //   api.t(key, vals)         i18n (keys ws.<area>.<slug> in src/i18n/ws/<cluster>.js, English + Indonesian)
+//   api.tip(text, keys)      props for any element: spread on it ({...api.tip('Export', ['Ctrl+E'])}); the shared tooltip (quick/TipLayer.jsx) shows
+//                            the text and the keys after 500 ms of hover or on keyboard focus
+//   api.contextMenu(scope, items)   add right-click items: scope 'window:<featureId>' | 'css:<selector>' | 'any'; items [{ key, label, hint?, onClick(ctx),
+//                            disabled?, reason? }] or (ctx) => items. Returns the off() function. "What is this?" and window actions are added for you.
 //   api.engine()             the engine module (Engine.solveCPM ...). Read-only use: engine.js is trusted math.
 //   api.app                  escape hatch for what is not listed here; prefer adding a function here.
 import { tr } from '../i18n/index.js';
+import { registerContextMenu } from './logic/tips.js';
 
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage full or blocked: the value stays in memory only */ } };
@@ -42,6 +47,8 @@ export function makeApi(app) {
     log: (kind, title, detail) => (app.pushUpdate ? app.pushUpdate(kind, title, detail) : undefined),
     role: () => (app.state && app.state.role) || 'planner',
     t: (key, vals) => tr(key, vals),
+    tip: (text, keys = []) => ({ 'data-tip': text, 'data-tip-keys': keys.join('|') }),
+    contextMenu: (scope, items) => registerContextMenu(scope, items),
     engine: () => app.E,
   };
 }

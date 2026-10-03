@@ -37,12 +37,11 @@ export default async function u12(h) {
   await pg.keyboard.press('Escape');
 
   // tooltips show the shortcut; icon-only buttons have text alternatives
-  await pg.hover(T('level-airl'));
-  ok(/Ctrl\+F9/.test(await pg.getAttribute(T('level-airl'), 'title')), 'the Level button tooltip shows Ctrl+F9: ' + await pg.getAttribute(T('level-airl'), 'title'));
-  await pg.hover(T('ws-pw-open'));
-  ok(/F2/.test(await pg.getAttribute(T('ws-pw-open'), 'title')), 'the Project Window button tooltip shows F2: ' + await pg.getAttribute(T('ws-pw-open'), 'title'));
-  await pg.hover(T('ws-pw-open'));
-  ok((await pg.getAttribute(T('ws-pw-open'), 'title')).split('F2').length === 2, 'pointing again does not add the key twice');
+  const bubble = async (sel) => { await pg.mouse.move(5, 5); await pg.hover(sel); await pg.waitForSelector(T('wq-tipbubble'), { timeout: 4000 }); return pg.innerText(T('wq-tipbubble')); };
+  const b1 = await bubble(T('level-airl'));
+  ok(/Ctrl\+F9/.test(b1), 'the Level button tooltip shows Ctrl+F9: ' + b1.replace(/\n/g, ' '));
+  const b2 = await bubble(T('ws-pw-open'));
+  ok(/F2/.test(b2) && b2.split('F2').length === 2, 'the Project Window button tooltip shows F2 once: ' + b2.replace(/\n/g, ' '));
   await h.toGantt();
   const offenders = async () => pg.evaluate(() => [...document.querySelectorAll('button, [role="button"]')].filter(b => b.offsetParent !== null && !(b.textContent || '').trim() && !b.getAttribute('aria-label') && !b.querySelector('[aria-label], img[alt]') && !b.getAttribute('aria-labelledby')).map(b => b.outerHTML.slice(0, 90)));
   await pg.waitForTimeout(300);

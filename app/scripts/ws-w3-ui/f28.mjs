@@ -83,12 +83,12 @@ export default async function f28(h) {
   ok(/0 changed/.test(await pg.innerText(T('f28-changed'))), 'Reset to Spider defaults clears every remap');
   // export / import round trip
   await pg.click(T('f28-change-cpm'));
-  await pg.locator(T('f28-capture')).press('Control+Alt+9');
+  await pg.locator(T('f28-capture')).press('Control+Alt+j');
   const dumped = await app(() => localStorage.getItem('airl.ws.keymap.v1:local'));
-  ok(JSON.parse(dumped).cpm[0] === 'Ctrl+Alt+9', 'the remap is saved as canonical JSON');
-  await pg.setInputFiles(T('f28-import-file'), { name: 'k.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ v: 1, keys: { cpm: ['Ctrl+Alt+8'] } })) });
+  ok(JSON.parse(dumped).cpm[0] === 'Ctrl+Alt+J', 'the remap is saved as canonical JSON');
+  await pg.setInputFiles(T('f28-import-file'), { name: 'k.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ v: 1, keys: { cpm: ['Ctrl+Alt+K'] } })) });
   await pg.waitForSelector(T('f28-msg'));
-  ok(/1 commands remapped/.test(await pg.innerText(T('f28-msg'))) && await pg.locator(T('f28-yours-cpm')).innerText() === 'Ctrl+Alt+8', 'JSON import applies the keymap');
+  ok(/1 commands remapped/.test(await pg.innerText(T('f28-msg'))) && await pg.locator(T('f28-yours-cpm')).innerText() === 'Ctrl+Alt+K', 'JSON import applies the keymap');
   await pg.setInputFiles(T('f28-import-file'), { name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{"nope":1}') });
   await pg.waitForFunction(() => /not a SchedMate keymap/.test(document.body.innerText));
   ok(true, 'a file that is not a keymap is refused with a message');

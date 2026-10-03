@@ -28,12 +28,16 @@ import Extras from './Extras.jsx';
 import HelpCard from './HelpCard.jsx';
 import DocTabs from './DocTabs.jsx';
 import DndLayer from './DndLayer.jsx';
+import TipLayer, { SEL, clean, plain, featureOfFrame } from './TipLayer.jsx';
 import useDiscover from './useDiscover.js';
+import { contextModel } from '../logic/tips.js';
+import { tooltipIndex, TOOLTIP_ALIASES } from '../logic/discover.js';
 
 const platform = K.detectPlatform();
 const history = createHistory(40);
 export const navHistory = history;
 let anchor = null; // the row a Shift+click range starts from
+const NO_MENU = 'input, textarea, select, [contenteditable="true"], [data-wq-capture], .wq-cm, [data-testid="gantt-scale"]'; // own menu, or text editing
 const OVERLAY_KEYS = ['Ctrl+K', 'Ctrl+G', 'Ctrl+F', 'F7', 'F3', 'Shift+F3']; // still answered while an overlay is open
 
 export default function QuickAccess({ app, v }) {
@@ -122,11 +126,23 @@ export default function QuickAccess({ app, v }) {
       anchor = id;
       O.setSel(a, cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id]);
     };
+    // anything else (a window title bar, a header button, a panel, a tab): the shared menu of logic/tips.js; Shift + right-click keeps the browser's
+    const anyMenu = (a, e) => {
+      const t = e.target;
+      if (e.shiftKey || !t || !t.closest || t.closest(NO_MENU) || String(window.getSelection ? window.getSelection() : '').length) return;
+      const el = t.closest(SEL) || t, featureId = featureOfFrame(t), f = featureId && a.wsFeature ? a.wsFeature(featureId) : null;
+      const name = plain(el.getAttribute('data-wq-title') || el.getAttribute('aria-label') || el.getAttribute('title') || el.textContent);
+      const cmds = build(), cid = name && tooltipIndex(cmds, TOOLTIP_ALIASES).get(clean(name)), cmd = cid && cmds.find(c => c.id === cid);
+      const label = el.hasAttribute('data-ws-title') && f ? f.name : name;
+      e.preventDefault();
+      const items = contextModel({ app: a, t: tr, el, featureId, label, cmd: cmd || null, keys: cmd ? K.effectiveKeys(cmd, keymap) : null, help: (c) => quick.help(c) });
+      quick.menu({ x: e.clientX, y: e.clientY, title: label || '', items });
+    };
     const onMenu = (e) => {
       const a = appRef.current;
-      if (!a.state.ready || (a.state.tab !== 'gantt' && a.state.tab !== 'data')) return;
-      const id = rowIdOf(e.target);
-      if (!id) return;
+      if (!a.state.ready) return;
+      const id = a.state.tab === 'gantt' || a.state.tab === 'data' ? rowIdOf(e.target) : null;
+      if (!id) { anyMenu(a, e); return; }
       e.preventDefault();
       let ids = O.selIds(a);
       const x = e.clientX, y = e.clientY;
@@ -209,6 +225,7 @@ export default function QuickAccess({ app, v }) {
       {qs.open === 'find' ? <FindBar app={app} matches={matches} onClose={onClose} /> : null}
       {qs.menu ? <ContextMenu menu={qs.menu} /> : null}
       {showMini ? <MiniToolbar app={app} ids={ids} /> : null}
+      <TipLayer app={app} build={build} keymap={keymap} platform={platform} ready={ready} />
       <DndLayer app={app} />
       <Extras app={app} v={v} />
     </>
