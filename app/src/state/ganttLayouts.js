@@ -146,8 +146,8 @@ export const ganttLayoutActions = {
     const num = (key, label, min, max, step) => ({ type: 'number', key, label: T(label), value: s[key] == null ? '' : s[key], min, max, step: step || 1, onChange: (v) => this.gtSet(key, v === '' ? null : +v) });
     const date = (key, label) => ({ type: 'date', key, label: T(label), value: s[key] || '', onChange: (v) => this.gtSet(key, v || null) });
     const multi = (key, label, opts, max) => ({ type: 'multi', key, label: T(label), options: opts.map(([v, l]) => ({ value: v, label: l, on: s[key].includes(v), disabled: !s[key].includes(v) && max && s[key].length >= max, onClick: () => this.gtToggleIn(key, v) })) });
-    const fieldOpts = ['name', 'id', 'dur', 'tf', 'ff', 'sd', 'fd', 'pct', 'res', 'wbs'].map(f => [f, T('f.' + f)]);
-    const tipOpts = fieldOpts.concat([['es', T('f.es')], ['ls', T('f.ls')]]);
+    const fieldOpts = ['name', 'id', 'dur', 'tf', 'ff', 'sd', 'fd', 'pct', 'res', 'wbs'].map(f => [f, T('f.' + f)]).concat([['code', tr('ws.f22.f_code')]]); // F22: the code is a label field too
+    const tipOpts = fieldOpts.concat([['es', T('f.es')], ['ls', T('f.ls')], ['drv', tr('ws.f22.f_drv')]]); // F22: ... and the driving predecessor a tooltip field
     const rOpts = [['', T('filterResAny')], ...((p && p.resources) || []).map(r => [r.id, r.name])];
     const cmpOpts = compareOptions(this._gtRevs, 'open').map(o => [o.key, o.key === 'baseline' ? T('cmpBaseline') : o.label]);
     const sections = {

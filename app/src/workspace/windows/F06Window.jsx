@@ -2,7 +2,7 @@
 // the threshold, basis, unit and drag calendar are saved on the project (ext.F06) and the Gantt reads the threshold.
 import React from 'react';
 import { reviewModel, reviewSettings, consistency, fnltExample, dragSamples } from '../logic/floatReview.js';
-import { Seg, Field, NumInput, Badge, Section, WinFrame, thStyle, tdStyle, C, mono, useAppRev, startDateOf } from './c03ui.jsx';
+import { Seg, Field, NumInput, Badge, Section, WinFrame, thStyle, tdStyle, C, mono, useAppRev, startDateOf, isViewer } from './c03ui.jsx';
 
 const fmt = (v, unit) => {
   if (v == null || !Number.isFinite(v)) return '—';
@@ -29,7 +29,7 @@ export default function F06Window({ api }) {
   const [model, setModel] = React.useState(null);
   const [busy, setBusy] = React.useState(false);
   const save = (patch) => {
-    if (api.role() === 'viewer') return;
+    if (isViewer(api)) return;
     api.setExt('F06', { ...saved, ...patch }, t('ws.f06.title'));
     // the Gantt columns follow the unit and the drag calendar chosen here
     if (api.app.gtSet) { if (patch.dragCal) api.app.gtSet('dragCal', patch.dragCal); if (patch.unit) api.app.gtSet('floatUnit', patch.unit); }
