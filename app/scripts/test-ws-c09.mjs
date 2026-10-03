@@ -3,6 +3,8 @@
 // small synthetic networks; scheduling numbers are cross-checked against engine.js, Monte Carlo against analysis/risk/mc.js. No client data.
 //
 // Usage: npm run test:ws-c09
+import * as E from '../src/engine/engine.js';
+import { A20, a20Project, scenOf, variantProject, evaluate, threeVersions, setDur, addActivity, removeActivity, setCodes, onlyIn, orderIssues, finishTriples, syncActuals, SYNC_FIELDS } from '../src/workspace/logic/riskScenarios.js';
 import { MODELS, SPIDER_K, cdf, quantile, targetAt, probAt, wdToMoment, momentText, compareModels, A20_REFERENCE } from '../src/workspace/logic/riskCurves.js';
 
 let fails = 0, passes = 0;
@@ -71,6 +73,75 @@ await t('F43 comparison table (the A20 curve model page)', () => {
   eq(A20_REFERENCE, { target: 23.046, at: { 23: 0.716, 25: 0.8 }, atPoints: 3 }, 'Spider reference as published (23.046 d at 70 %, 71.6 % at 23.0 d)');
   // the Spider points are mutually inconsistent: 70 % at 23.046 d but 71.6 % already at 23.0 d
   ok(A20_REFERENCE.at[23] > 0.7 && A20_REFERENCE.target > 23, 'no non-decreasing curve gives both published points');
+});
+
+const A20P = a20Project(E);
+
+await t('F60 scenario versions on A20 (hand computed)', () => {
+  const v = threeVersions(A20P);
+  eq([v.opt.wd, v.exp.wd, v.pes.wd], [12, 19, 35], 'critical path: opt 3+4+4+1 = 12, ML 4+7+6+2 = 19, pess 7+13+11+4 = 35 wd');
+  eq([v.opt.direct, v.exp.direct, v.pes.direct], [5200, 8800, 16000], 'cost = activity-days x R$400: 13, 22, 40 days');
+  eq([v.opt.cost, v.exp.cost, v.pes.cost], [5200, 8800, 16000], 'no indirect (dayCost 0): total = direct');
+  // the three versions are the SAME network: the stored variant evaluates like a hand-built project
+  const hand = { ...A20P, ext: undefined, activities: A20P.activities.map(a => ({ ...a, dur: A20.pes[a.id] })) };
+  eq(E.solveCPM(hand).makespanWd, 35, 'cross-check: engine solveCPM on the pessimistic durations gives 35');
+  eq(variantProject(A20P, 'exp').activities.map(a => a.dur), [4, 6, 7, 3, 2], 'ML is the project itself');
+  eq(variantProject(A20P, 'opt').activities.map(a => a.dur), [3, 4, 4, 1, 1], 'opt durations A1 3, A3 4, A2 4, A4 1, A5 1');
+  ok(!(variantProject(A20P, 'pes').ext && variantProject(A20P, 'pes').ext.F60), 'a variant carries no scenario data of its own');
+  ok(variantProject(A20P, 'pes').horizon >= 40 * 1.6, 'the day grid is grown for the longer plan');
+  eq(A20P.activities.map(a => a.dur), [4, 6, 7, 3, 2], 'the open project is never mutated');
+});
+
+await t('F60 edits: one pure ext update per change', () => {
+  let p = setDur(A20P, 'pes', 'A3', 20);
+  eq(evaluate(variantProject(p, 'pes')).wd, 42, 'pess A3 13 -> 20: critical path 7+20+11+4 = 42');
+  eq(scenOf(p).pes.durs.A3, 20, 'stored in ext.F60.pes.durs');
+  eq(scenOf(setDur(p, 'pes', 'A3', null)).pes.durs.A3, undefined, 'null clears the override (back to the project value)');
+  eq(evaluate(variantProject(setDur(p, 'pes', 'A3', null), 'pes')).wd, 29, 'cleared: A3 falls back to the ML 7: 7+7+11+4 = 29');
+});
+await t('F60 risk-response activities, removals, order check', () => {
+  const resp = { id: 'A6', name: 'Rework', dur: 5, preds: [{ id: 'A5', type: 'FS', lag: 0 }], req: { EQ: 1 }, cal: 'wd5' };
+  const p = addActivity(A20P, 'pes', resp);
+  eq([threeVersions(p).opt.wd, threeVersions(p).exp.wd, threeVersions(p).pes.wd], [12, 19, 40], 'a rework after A5 only in the pessimistic plan: 35 + 5 = 40');
+  eq(threeVersions(p).pes.direct, 18000, '45 activity-days x R$400');
+  eq(onlyIn(p), [{ id: 'A6', name: 'Rework', in: ['pes'] }], 'flagged as existing only in the pessimistic version');
+  const q = removeActivity(A20P, 'opt', 'A4');
+  eq(variantProject(q, 'opt').activities.map(a => a.id), ['A1', 'A2', 'A3', 'A5'], 'A4 removed from the optimistic plan only');
+  eq(variantProject(q, 'opt').activities.find(a => a.id === 'A5').preds.map(l => l.id).sort(), ['A2', 'A3'], 'its successor is bridged to its predecessor');
+  eq(evaluate(variantProject(q, 'opt')).wd, 12, 'optimistic still 12 wd (A4 was off the critical path)');
+  eq(onlyIn(q).map(r => [r.id, r.in]), [['A4', ['exp', 'pes']]], 'A4 exists in the ML and pessimistic plans');
+  eq(orderIssues(A20P), [], 'A20: opt <= ML <= pess on every activity');
+  eq(orderIssues(setDur(A20P, 'opt', 'A1', 5)), [{ id: 'A1', kind: 'optAboveMl', opt: 5, ml: 4 }], 'opt 5 above ML 4 is reported');
+  eq(orderIssues(setDur(A20P, 'pes', 'A2', 3)), [{ id: 'A2', kind: 'pesBelowMl', pes: 3, ml: 6 }], 'pess 3 below ML 6 is reported');
+  eq(scenOf(setCodes(A20P, { opt: 'RD_opt', exp: 'RD_exp', pes: 'RD_pes' })).codes, { opt: 'RD_opt', exp: 'RD_exp', pes: 'RD_pes' }, 'version codes are kept');
+});
+
+await t('F43 per-parameter three-point values (cumulative finish and cost)', () => {
+  const tr = finishTriples(A20P);
+  eq(tr.project, { finish: { o: 12, ml: 19, p: 35 }, cost: { o: 5200, ml: 8800, p: 16000 } }, 'project O/ML/P = 12/19/35 wd, R$5,200 / 8,800 / 16,000');
+  eq(['A1', 'A2', 'A3', 'A4', 'A5'].map(id => [tr.acts[id].finish.o, tr.acts[id].finish.ml, tr.acts[id].finish.p]), [[3, 4, 7], [11, 17, 31], [7, 11, 20], [8, 14, 25], [12, 19, 35]], 'cumulative finish per activity in the three versions');
+  eq(tr.acts.A1.cost, { o: 1200, ml: 1600, p: 2800 }, 'activity cost = own duration x R$400');
+  eq(tr.acts.A2.dur, { o: 4, ml: 6, p: 11 }, 'durations');
+  const w = { ...A20P, activities: A20P.activities.map(a => ({ ...a, wbs: a.id === 'A1' || a.id === 'A3' ? 'Design' : 'Build' })) };
+  const ph = finishTriples(w).phases;
+  eq(ph.Design, { finish: { o: 7, ml: 11, p: 20 }, cost: { o: 2800, ml: 4400, p: 8000 } }, 'phase = latest finish, summed cost (Design = A1 + A3)');
+  eq(ph.Build.finish, { o: 12, ml: 19, p: 35 }, 'Build ends with the project');
+});
+
+await t('F60 synchronize actual data', () => {
+  const src = { ...A20P, dataDate: 5, activities: A20P.activities.map(a => a.id === 'A1' ? { ...a, status: 'Complete', actStart: 0, actFinish: 4 } : a.id === 'A3' ? { ...a, status: 'Active', actStart: 4, remain: 3 } : a) };
+  const opt = variantProject(setDur(A20P, 'opt', 'A1', 3), 'opt');
+  const r = syncActuals(src, opt);
+  eq(r.project.dataDate, 5, 'the data date is shared');
+  eq(r.project.activities.find(a => a.id === 'A1'), { ...opt.activities.find(a => a.id === 'A1'), status: 'Complete', actStart: 0, actFinish: 4 }, 'actuals copied, the scenario duration (3) untouched');
+  eq(r.project.activities.find(a => a.id === 'A3').remain, 3, 'remaining duration copied for an active activity');
+  eq(r.project.activities.find(a => a.id === 'A2').dur, opt.activities.find(a => a.id === 'A2').dur, 'scenario durations untouched');
+  eq(r.report.copied.map(c => [c.id, c.fields]), [['A1', ['status', 'actStart', 'actFinish']], ['A3', ['status', 'actStart', 'remain']]], 'report lists what was copied per activity');
+  eq(r.report.dataDate, { from: 0, to: 5 }, 'report shows the data date change');
+  eq(syncActuals(r.project, r.project).report.copied, [], 'idempotent: a second sync copies nothing');
+  const gone = { ...src, activities: [...src.activities, { id: 'A9', name: 'x', dur: 1, preds: [], req: {}, status: 'Active', actStart: 1 }] };
+  eq(syncActuals(gone, opt).report.missing, ['A9'], 'an activity only in the source is reported, not created');
+  eq(SYNC_FIELDS, ['status', 'actStart', 'actFinish', 'remain'], 'the fields that count as actual data');
 });
 
 console.log(`\ntest-ws-c09: ${passes} passed, ${fails} failed`);
