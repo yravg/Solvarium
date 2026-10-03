@@ -321,6 +321,49 @@ const byId = new Map(cmds.map(c => [c.id, c]));
   ok(mine.get('nope', null) === null, 'unknown preset');
 }
 
+// ---------- drag and drop (U07) ----------
+{
+  const N = await import('../src/workspace/logic/dnd.js');
+  const enc = (s) => new TextEncoder().encode(s);
+  eq(N.detectFormat('Riverside-update-4.xer', enc('ERMHDR\t8.4\n')).kind, 'XER', 'format: XER by its header');
+  eq(N.detectFormat('plan', enc('ERMHDR\t8.4')).kind, 'XER', 'format: XER with no extension');
+  eq(N.detectFormat('a.xlsx', new Uint8Array([0x50, 0x4B, 3, 4])).kind, 'XLSX', 'format: Excel by the zip signature');
+  eq(N.detectFormat('b.xlsm', enc('x')).kind, 'XLSX', 'format: xlsm by extension');
+  eq(N.detectFormat('p.xml', enc('<?xml version="1.0"?><Project xmlns="http://schemas.microsoft.com/project">')).kind, 'MSPXML', 'format: MS Project XML');
+  eq(N.detectFormat('p.xml', enc('<?xml version="1.0"?><APIBusinessObjects>')).kind, 'P6XML', 'format: P6 XML');
+  eq(N.detectFormat('s.json', enc('{"activities":[]}')).kind, 'SPJ', 'format: Spider JSON');
+  eq(N.detectFormat('j301_1.sm', enc('jobs')).kind, 'SM', 'format: PSPLIB .sm');
+  ok(N.detectFormat('x.xer', enc('')).label === 'Primavera P6 XER', 'the label names the format');
+
+  // rows on P: A(Ph1) B(Ph1) C(Ph2) D(Ph2)
+  const ord = (r) => r.project.activities.map(a => a.id + ':' + a.wbs).join(' ');
+  eq(ord(N.moveRows(P, ['D'], 'A', 'before')), 'D:Ph1 A:Ph1 B:Ph1 C:Ph2', 'move D before A: it joins phase Ph1');
+  eq(ord(N.moveRows(P, ['A'], 'B', 'after')), 'B:Ph1 A:Ph1 C:Ph2 D:Ph2', 'move A after B');
+  eq(ord(N.moveRows(P, ['B'], 'C', 'before')), 'A:Ph1 B:Ph2 C:Ph2 D:Ph2', 'move B before C: same order, re-parented to Ph2');
+  eq(ord(N.moveRows(P, ['C', 'D'], 'A', 'before')), 'C:Ph1 D:Ph1 A:Ph1 B:Ph1', 'several rows move together, in their own order');
+  ok(N.moveRows(P, ['A'], 'A').note === 'self' && N.moveRows(P, ['Z'], 'A').note === 'none' && N.moveRows(P, ['B'], 'A', 'after').note === 'same' && N.moveRows(P, ['A'], 'Z').note === 'missing', 'refusals: onto itself, unknown, nothing changes, no target');
+  eq(ord(N.reparentRows(P, ['A'], 'Ph2')), 'B:Ph1 C:Ph2 D:Ph2 A:Ph2', 'drop A on phase Ph2: it goes to the end of that phase');
+  eq(ord(N.reparentRows(P, ['C'], 'Ph2')), 'A:Ph1 B:Ph1 D:Ph2 C:Ph2', 'a row dropped on its own phase goes to the phase end');
+  ok(N.reparentRows(P, ['D'], 'Ph2').note === 'same', 'already last in the phase: nothing to do');
+  eq(ord(N.reparentRows(P, ['A'], 'New phase')), 'B:Ph1 C:Ph2 D:Ph2 A:New phase', 'a new phase name appends the row');
+  eq(ord(N.stepRows(P, ['B'], -1)), 'B:Ph1 A:Ph1 C:Ph2 D:Ph2', 'keyboard: B up one row');
+  eq(ord(N.stepRows(P, ['B', 'C'], 1)), 'A:Ph1 D:Ph2 B:Ph2 C:Ph2', 'keyboard: B and C down past D; B joins D\'s phase');
+  ok(N.stepRows(P, ['A'], -1).note === 'edge' && N.stepRows(P, ['D'], 1).note === 'edge' && N.stepRows(P, [], 1).note === 'none', 'keyboard: the first row cannot go up, the last cannot go down');
+  // a re-order never changes the schedule: same CPM
+  ok(wd(N.moveRows(P, ['D'], 'A', 'before').project) === 9 && wd(N.reparentRows(P, ['A'], 'Ph2').project) === 9, 'moving rows leaves the finish at 9 wd');
+  eq([N.dropRule({ kind: 'res', canEdit: false, target: { id: 'A' } }).reason, N.dropRule({ kind: 'res', canEdit: true, target: { group: true } }).reason, N.dropRule({ kind: 'res', canEdit: true, target: { id: 'M', milestone: true } }).reason, N.dropRule({ kind: 'res', canEdit: true, target: { id: 'A' } }).ok, N.dropRule({ kind: 'rows', canEdit: true, target: { id: 'A' }, sourceIds: ['A'] }).reason, N.dropRule({ kind: 'file', canEdit: true }).ok, N.dropRule({ kind: 'file', canEdit: false }).reason], ['viewer', 'phase', 'milestone', true, 'self', true, 'viewer'], 'the drop rules and their reasons');
+  eq([N.halfOf(10, 0, 24), N.halfOf(13, 0, 24)], ['before', 'after'], 'the half of a row decides before / after');
+  // bar edge: A14 of the Riverside demo starts on day 57, finishes (exclusive) on day 71 = 10 working days
+  const rp = E.buildConstruction(), rc = E.solveCPM(rp);
+  eq([rc.ES.A14, rc.EF.A14], [57, 71], 'Riverside A14: days 57 to 71');
+  eq([N.durationFromDrag(rp, E, rc, 'A14', 0), N.durationFromDrag(rp, E, rc, 'A14', 7), N.durationFromDrag(rp, E, rc, 'A14', -7), N.durationFromDrag(rp, E, rc, 'A14', -1000), N.durationFromDrag(rp, E, rc, 'A30', 5)], [10, 15, 5, 1, null], 'dragging the finish edge a week is five working days; the minimum is 1; a milestone has no edge');
+  const q15 = JSON.parse(JSON.stringify(rp)); q15.activities.find(a => a.id === 'A14').dur = 15;
+  eq(E.solveCPM(q15).EF.A14, 71 + 7, 'cross-check: the engine puts a 15 wd A14 finishing exactly 7 days later');
+  eq([N.linkTypeFor({}), N.linkTypeFor({ shift: true }), N.linkTypeFor({ alt: true }), N.linkTypeFor({ shift: true, alt: true })], ['FS', 'SS', 'FF', 'SF'], 'link type by modifier');
+  eq([N.linkPreview(P, 'C', 'A', 'FS').reason, N.linkPreview(P, 'A', 'B', 'FS').reason, N.linkPreview(P, 'A', 'A', 'FS').reason, N.linkPreview(P, 'D', 'C', 'FS').ok], ['loop', 'exists', 'same', true], 'link preview: loop, existing link, itself, fine');
+  ok(N.linkPreview(P, 'D', 'C', 'SS').project.activities[2].preds.some(l => l.id === 'D' && l.type === 'SS'), 'the link carries the chosen type');
+}
+
 // ---------- multi-project workspace (U08) ----------
 {
   const T = await import('../src/workspace/logic/docTabs.js');
