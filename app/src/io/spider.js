@@ -405,7 +405,7 @@ export function spiderToProject(textOrObj, opts = {}) {
     acts.push({
       id: code, name: str(a.Name, code), dur, preds: [], req: {}, cal: cals[str(a.Calen)] ? str(a.Calen) : defaultCal, crash: null,
       wbs: wbs.actWbs.get(code)?.path || '',
-      spider: { dph, alap: str(a.Alap, 'ASAP'), volPlan: num(a.VolPlan, null), unit: str(a.Unit), durPlanH: num(a.DurPlan, null), calen: str(a.Calen) },
+      spider: { dph, alap: str(a.Alap, 'ASAP'), volPlan: num(a.VolPlan, null), unit: str(a.Unit), durPlanH: num(a.DurPlan, null), calen: str(a.Calen), ...(a.FactStart ? { factStart: str(a.FactStart) } : {}), ...(a.FactFin ? { factFin: str(a.FactFin) } : {}) },
     });
   }
   const actMap = new Map(acts.map(a => [a.id, a]));
