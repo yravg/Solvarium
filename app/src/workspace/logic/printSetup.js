@@ -15,7 +15,8 @@ export const DEFAULT_SETUP = {
   header: { left: '{project}', center: '', right: '{date}' }, footer: { left: '', center: 'Page {page} of {pages}', right: '' }, legendLast: true, repeatHead: true,
 };
 export const LOGO_MAX = 150000;
-const LOGO = /^data:image\/(png|jpeg|gif|svg\+xml);base64,[A-Za-z0-9+/=]+$/;
+// the header of the file must match its type (PNG, JPEG, GIF, or an SVG that starts with <svg or <?xml): a renamed text file is not a logo
+const LOGO = /^data:image\/(?:png;base64,iVBORw0KGgo|jpeg;base64,\/9j\/|gif;base64,R0lGOD|svg\+xml;base64,(?:PHN2Zy|PD94bWw))[A-Za-z0-9+/=]*$/;
 const px = (mm) => Math.floor(mm * PX + EPS);
 const sheetMm = (paper, orientation) => { const [w, h] = MM[paper] || MM.A3; return orientation === 'landscape' ? [h, w] : [w, h]; };
 

@@ -42,9 +42,10 @@ export function costVariance(cur, prev) {
   return { ok: true, rows: ids.map(k => ({ key: k, name: names.get(k) || k, prev: r2(b[k] || 0), cur: r2(a[k] || 0), delta: r2((a[k] || 0) - (b[k] || 0)) })) };
 }
 
+/** earned value needs cost (a budget somewhere) and progress (some work started or done) */
 export const evaPossible = (project) => {
   const rates = Object.fromEntries((project.resources || []).map(r => [r.id, +r.rate || 0]));
-  return project.activities.some(a => activityBac(a, rates) > 0);
+  return project.activities.some(a => activityBac(a, rates) > 0) && project.activities.some(a => a.status === 'Complete' || a.status === 'Active' || (a.p6 && +a.p6.phys > 0));
 };
 
 /** earned value per phase and for the project at the data date (the project is its own baseline unless one is given) */

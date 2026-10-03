@@ -35,6 +35,8 @@ export default function F47Window({ api, props }) {
   const day0 = Math.round((api.app && api.app.startUTC ? api.app.startUTC() : Date.UTC(2024, 6, 15)) / DAY);
   const range = { start: RG.isoOfDay(day0), end: RG.isoOfDay(day0 + Math.ceil((cpm && cpm.makespan) || 0)) };
   const projName = (proj && proj.name) || 'Project';
+  const active = api.app && api.app.projActive ? api.app.projActive() : null;
+  const others = active ? (active.project.cutoffs || []).filter(c => c.id !== active.cutoff.id).sort((a, b) => String(b.cutoff_date).localeCompare(String(a.cutoff_date))) : [];
 
   const [tab, setTab] = React.useState(props && TABS.includes(props.tab) ? props.tab : 'report');
   const [store, setStore] = React.useState(() => RT.normalizeStore(api.ext('F47')));
@@ -109,8 +111,6 @@ export default function F47Window({ api, props }) {
   };
   const allTpl = RT.KINDS.flatMap(k => RT.listTemplates(store, k));
   const current = store.current ? allTpl.find(x => x.id === store.current.templateId) : null;
-  const active = api.app && api.app.projActive ? api.app.projActive() : null;
-  const others = active ? (active.project.cutoffs || []).filter(c => c.id !== active.cutoff.id).sort((a, b) => String(b.cutoff_date).localeCompare(String(a.cutoff_date))) : [];
   const avail = (x) => RT.availability(x, { hasRevision: others.length > 0, hasEarnedValue: RV.evaPossible(proj) });
   const runnable = () => true;
   const doPrint = () => {
