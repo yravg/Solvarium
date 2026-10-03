@@ -12,6 +12,7 @@
 import { drivingLinkSet } from '../../analysis/gantt/layers.js';
 import { openEndSets } from '../../analysis/gantt/filters.js';
 import { userPref } from '../../util/userPrefs.js';
+import { threeVersions, scenOf } from './riskScenarios.js';
 
 export const PALETTE_KEYS = ['normal', 'critical', 'group', 'root', 'hammock', 'baseline', 'actual', 'resource'];
 // defaults = what the Gantt drew before the palette existed, plus Spider's hammock purple (legend value #B08CD8)
@@ -33,6 +34,13 @@ export function lineColorsOf(ext) {
     if (typeof p.dash === 'boolean') out.dash = p.dash;
   }
   return out;
+}
+
+/** colour of the phase (group) row text of the table: the dark ink the Gantt always used, the user's F40 colour, the project's ext.F40.lines.phaseText */
+export function phaseTextOf(ext) {
+  let c = '#16261F';
+  for (const p of [userPref('lines', null), ext && ext.F40 && ext.F40.lines]) if (p && typeof p === 'object' && HEX.test(p.phaseText)) c = p.phaseText.toUpperCase();
+  return c;
 }
 
 export const isHammock = (a) => !!a && (a.kind === 'LOE' || a.type === 'hammock' || a.kind === 'hammock');
@@ -134,4 +142,28 @@ export function earnedSeries(project, bacOf, pctOf) {
     pts.push({ t, v });
   }
   return pts;
+}
+
+// ---------------------------------------------------------------- the two SP-trend panes (F07 board: "SP trend, 3 scenarios" and "SP trend, Monte Carlo")
+// Duration (blue) and Expenses (magenta) of the optimistic / most likely / pessimistic versions (F60, each through the engine CPM) and of the
+// stored Monte Carlo runs (F66, P50). Both quantities are drawn as a percentage of the first reference (the most likely version, the first run)
+// so working days and money share one axis; `raw` keeps the real value for the tip. The panel shape is the one of analysis/gantt/resource.js.
+const SP_DUR = '#2F5BC4', SP_EXP = '#B5338A';
+const rel = (v, ref) => (ref ? (v / ref) * 100 : 100);
+export function scenarioTrendPanel(project) {
+  const s = scenOf(project), has = (w) => Object.keys(s[w].durs).length || s[w].add.length || s[w].remove.length;
+  if (!project || !(has('opt') || has('pes'))) return { note: 'no scenarios' };
+  const three = threeVersions(project);
+  if (['opt', 'exp', 'pes'].some(w => !three[w].ok)) return { note: 'no scenarios' };
+  const names = { opt: 'Optimistic', exp: 'Most likely', pes: 'Pessimistic' }, order = ['opt', 'exp', 'pes'];
+  const mk = (name, color, f) => ({ name, color, pts: order.map((w, i) => ({ t: i, v: rel(f(three[w]), f(three.exp)), raw: f(three[w]), label: names[w] })) });
+  return { series: [mk('Duration', SP_DUR, x => x.wd), mk('Expenses', SP_EXP, x => x.cost)], indexed: true, unit: '%' };
+}
+export function mcTrendPanel(project) {
+  const runs = ((project && project.ext && project.ext.F66 && project.ext.F66.runs) || []).filter(r => r && r.p && r.p[50] != null);
+  if (!runs.length) return { note: 'no monte carlo' };
+  const mk = (name, color, f) => ({ name, color, pts: runs.map((r, i) => ({ t: i, v: rel(f(r), f(runs[0])), raw: f(r), label: 'seed ' + r.seed })) });
+  const series = [mk('Duration P50', SP_DUR, r => r.p[50])];
+  if (runs.every(r => r.cost && r.cost[50] != null)) series.push(mk('Expenses P50', SP_EXP, r => r.cost[50]));
+  return { series, indexed: true, unit: '%' };
 }

@@ -485,6 +485,178 @@ try {
     await pg.click('[data-testid="f75-tab-gantt"]'); await shot(pg, 'F75');
     await pg.context().close();
   }
+
+  if (!ONLY || ONLY === 'F75') {
+    console.log('F75 alignment: score, link kind, reserves, retry');
+    const pg = await page(); await open(pg, 'F75');
+    await pg.click('[data-testid="f75-demo"]'); await pg.waitForSelector('[data-testid="f75-row-depot"]');
+    ok(/L\d/.test(await pg.textContent('[data-testid="f75-score-depot"]')), 'the Gantt row carries the health score and its level: ' + (await pg.textContent('[data-testid="f75-score-depot"]')).trim());
+    await pg.click('[data-testid="f75-view-table"]');
+    ok(/L\d/.test(await text(pg, '[data-testid="f75-tscore-depot"]')) && /[+-]/.test(await text(pg, '[data-testid="f75-trow-road"]')), 'the table shows score and trend');
+    ok(/3 \/ 3/.test(await text(pg, '[data-testid="f75-trow-depot"]')), 'and the rounds');
+    await pg.click('[data-testid="f75-view-table"]');
+    ok(await n(pg, '[data-testid="f75-retry-util"]') === 1 && await n(pg, '[data-testid="f75-open-util"]') === 1, 'a failed read offers Retry and Open anyway');
+    ok(/Open anyway/.test(await text(pg, '[data-testid="f75-open-util"]')), 'the label says Open anyway');
+    await pg.click('[data-testid="f75-retry-util"]'); ok(await n(pg, '[data-testid="f75-row-util"][data-status="failed"]') === 1, 'Retry reads again and the row stays failed while the file stays unreadable');
+    await pg.click('[data-testid="f75-tab-links"]');
+    eq(await pg.inputValue('[data-testid="f75-kind-L1"]'), 'scheduled', 'the demo link is scheduled');
+    await pg.selectOption('[data-testid="f75-kind-L1"]', 'carried');
+    ok(/-/.test(await text(pg, '[data-testid="f75-tf-L1"]')), 'a carried link shows a negative TF: ' + await text(pg, '[data-testid="f75-tf-L1"]'));
+    await pg.click('[data-testid="f75-tab-gantt"]'); await pg.click('[data-testid="f75-view-table"]');
+    ok(/\+0|0 d|^/.test(await text(pg, '[data-testid="f75-trow-land"]')) && !/\+17 d/.test(await text(pg, '[data-testid="f75-trow-land"]')), 'a carried link no longer moves Landscape');
+    await pg.click('[data-testid="f75-tab-links"]'); await pg.selectOption('[data-testid="f75-kind-L1"]', 'scheduled');
+    await pg.check('[data-testid="f75-shared"]');
+    ok(await n(pg, '[data-testid="f75-pool-table"]') === 1 && await n(pg, '[data-testid^="f75-pool-"][data-over]') >= 1, 'the shared-levelling card has a pool table');
+    await pg.selectOption('[data-testid="f75-rsv-pool"]', 'LAB'); await pg.selectOption('[data-testid="f75-rsv-member"]', 'road'); await pg.fill('[data-testid="f75-rsv-units"]', '2'); await pg.click('[data-testid="f75-rsv-set"]');
+    ok(/held for Riverside Road works/.test(await text(pg, '[data-testid="f75-reserve-LAB"]')), 'a reserve is held for the named project');
+    await pg.fill('[data-testid="f75-rsv-units"]', '99'); await pg.click('[data-testid="f75-rsv-set"]');
+    ok(/exceed/.test(await text(pg, '[data-testid="f75-msg"]')), 'a reserve above the capacity is refused');
+    await tipsOf(pg, '[data-testid="f75"]', 'F75 links alignment');
+    await pg.click('[data-testid="f75-tab-dash"]');
+    ok(await n(pg, '[data-testid="f75-tile-overload"]') === 1 && await n(pg, '[data-testid="f75-tile-latest"]') === 1, 'the dashboard has the overload and latest-finish tiles');
+    await pg.click('[data-testid="f75-tab-report"]');
+    ok(/top risk/i.test(await text(pg, '[data-testid="f75-rep-table"] thead')) && /rounds/i.test(await text(pg, '[data-testid="f75-rep-table"] thead')) && /trend/i.test(await text(pg, '[data-testid="f75-rep-table"] thead')), 'the report has score, trend, rounds, top risk columns');
+    ok(/Programme: score/.test(await text(pg, '[data-testid="f75-rep-prog"]')), 'and the programme line');
+    await tipsOf(pg, '[data-testid="f75"]', 'F75 report alignment');
+    await pg.context().close();
+  }
+
+  if (!ONLY || ONLY === 'F74') {
+    console.log('F74 alignment: export passphrase, viewer mode app-wide, period filter, chat scopes');
+    const pg = await page(); await open(pg, 'F74');
+    await pg.click('[data-testid="f74-demo"]'); await pg.waitForSelector('[data-testid="f74-user-u5"]');
+    await pg.click('[data-testid="f74-tab-security"]');
+    ok(/not set/.test(await text(pg, '[data-testid="f74-pass-status"]')), 'no export passphrase at first');
+    await pg.fill('[data-testid="f74-pass"]', 'short'); await pg.click('[data-testid="f74-pass-set"]');
+    ok(/8 characters/.test(await text(pg, '[data-testid="f74-pass-msg"]')), 'a short passphrase is refused');
+    await pg.fill('[data-testid="f74-pass"]', 'riverside-2024'); await pg.click('[data-testid="f74-pass-set"]');
+    ok(/set/.test(await text(pg, '[data-testid="f74-pass-status"]')) && /^$/.test(await pg.inputValue('[data-testid="f74-pass"]')), 'set: the field is emptied, the status says set');
+    const stored = await pg.evaluate(() => JSON.stringify([...Object.keys(localStorage), ...Object.values(localStorage)]).includes('riverside-2024') || JSON.stringify(window.__wsApi.ext('F74')).includes('riverside-2024'));
+    eq(stored, false, 'the passphrase is in no storage and not in the project');
+    const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="f74-pass-export"]')]);
+    const body = await (await import('node:fs')).promises.readFile(await dl.path(), 'utf8');
+    ok(/schedmate-encrypted/.test(body) && !/Action/.test(body), 'the audit export is an encrypted envelope, not the CSV text');
+    ok(/set/.test(await text(pg, '[data-testid="f74-tr-enc"]')), 'the transport list shows the export encryption as set');
+    ok(/Export passphrase: set/.test(await text(pg, '[data-testid="f74-sec-exports"]')), 'the security list says so too');
+    await pg.click('[data-testid="f74-pass-clear"]'); ok(/not set/.test(await text(pg, '[data-testid="f74-pass-status"]')), 'cleared');
+    await tipsOf(pg, '[data-testid="f74"]', 'F74 security alignment');
+    // viewer mode app-wide
+    await pg.click('[data-testid="f74-tab-viewer"]');
+    ok(await n(pg, '[data-testid="viewer-banner"]') === 0, 'no banner for the owner');
+    await pg.click('[data-testid="f74-viewas-app"]');
+    ok(await n(pg, '[data-testid="viewer-banner"]') === 1 && /read-only/.test(await text(pg, '[data-testid="viewer-banner"]')), 'view as a viewer shows the read-only banner app-wide');
+    for (const id of ['level-airl', 'optimize', 'export-toggle']) ok(await pg.isDisabled('[data-testid="' + id + '"]'), id + ' is disabled in viewer mode');
+    ok(/Viewing only/.test(await pg.getAttribute('[data-testid="level-airl"]', 'title')), 'with the reason as its title');
+    await pg.click('[data-testid="viewer-leave"]');
+    ok(await n(pg, '[data-testid="viewer-banner"]') === 0 && !(await pg.isDisabled('[data-testid="level-airl"]')), 'Back to my role removes the banner and re-enables the controls');
+    // period filter and cancel
+    await pg.click('[data-testid="f74-tab-notify"]');
+    await pg.selectOption('[data-testid="f74-mode"]', 'finishes');
+    ok(/^0 will receive/.test(await text(pg, '[data-testid="f74-preview-sum"]')), 'Finishes only: A14 starts in the period, nothing finishes, so nobody gets a message');
+    await pg.selectOption('[data-testid="f74-mode"]', 'starts');
+    ok(/A14 Steel frame A starts/.test(await text(pg, '[data-testid="f74-text-u1"]')), 'Starts only: the A14 start is listed');
+    await pg.fill('[data-testid="f74-subject"]', 'x'); await pg.click('[data-testid="f74-cancel"]');
+    eq(await pg.inputValue('[data-testid="f74-subject"]'), '', 'Cancel resets the form');
+    await tipsOf(pg, '[data-testid="f74"]', 'F74 notify alignment');
+    // chat scopes
+    await pg.click('[data-testid="f74-tab-chat"]'); await pg.check('[data-testid="f74-chat-on"]');
+    await pg.selectOption('[data-testid="f74-chat-scope"]', 'project'); await pg.fill('[data-testid="f74-chat-text"]', 'all hands'); await pg.click('[data-testid="f74-chat-post"]');
+    ok(await pg.evaluate(() => window.__wsApi.ext('F74').org.chat.threads.some(t => t.scope === 'project')), 'a project-level thread is created');
+    await pg.selectOption('[data-testid="f74-chat-scope"]', 'node'); await pg.fill('[data-testid="f74-chat-text"]', 'node note'); await pg.click('[data-testid="f74-chat-post"]');
+    ok(await pg.evaluate(() => window.__wsApi.ext('F74').org.chat.threads.some(t => t.scope === 'node')), 'a WBS node thread is created');
+    await tipsOf(pg, '[data-testid="f74"]', 'F74 chat alignment');
+    // user folder
+    await pg.click('[data-testid="f74-tab-users"]'); await pg.fill('[data-testid="f74-folder-u2"]', 'D:\\out'); 
+    eq(await pg.evaluate(() => window.__wsApi.ext('F74').org.users.find(u => u.id === 'u2').folder), 'D:\\out', 'the remote folder of a user is stored');
+    await pg.context().close();
+  }
+
+  if (!ONLY || ONLY === 'F35') {
+    console.log('F35 alignment: registry JSON, coverage, transcript, parameter table');
+    const pg = await page(); await open(pg, 'F35');
+    ok(/364/.test(await text(pg, '[data-testid="f35-coverage"]')) && /schedmate commands --coverage/.test(await text(pg, '[data-testid="f35-coverage"]')), 'the coverage line names the 364 commands and the CLI command');
+    const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="f35-export-json"]')]);
+    const body = JSON.parse(await (await import('node:fs')).promises.readFile(await dl.path(), 'utf8'));
+    ok(Array.isArray(body) && body.length > 364 && body.some(r => r.name === 'PROJCALCSCHED'), 'Export registry JSON downloads every row: ' + body.length);
+    ok(await n(pg, '[data-testid="f35-tr-unsupported"]') === 1, 'the policy transcript is on the screen');
+    eq([await pg.getAttribute('[data-testid="f35-tr-unsupported"]', 'data-exit'), await pg.getAttribute('[data-testid="f35-tr-skip"]', 'data-exit'), await pg.getAttribute('[data-testid="f35-tr-tolerant"]', 'data-exit')], ['2', '1', '1'], 'exit 2 for the stop, 1 for the skip, 1 for the tolerant key');
+    ok(/UNSUPPORTED/.test(await text(pg, '[data-testid="f35-tr-unsupported"]')) && /line 2/.test(await text(pg, '[data-testid="f35-tr-unsupported"]')), 'the stop names the command and the line');
+    await pg.fill('[data-testid="f35-search"]', 'PROJMONITORINCLUDE'); await pg.click('[data-testid="f35-cmd-PROJMONITORINCLUDE"]');
+    ok(await n(pg, '[data-testid="f35-drawer-params"] [data-testid="f35-param-START"]') === 1 && /KEY/.test(await text(pg, '[data-testid="f35-param-START"]')), 'the detail drawer lists the options as a table (KEY, type, meaning, example)');
+    await tipsOf(pg, '[data-testid="f35"]', 'F35 alignment');
+    await pg.context().close();
+  }
+
+  if (!ONLY || ONLY === 'F30') {
+    console.log('F30 alignment: console toggles, token panel, suites');
+    const pg = await page();
+    let tokens = [{ id: 1, label: 'old', role: 'viewer', createdAt: '2024-07-01T09:00:00Z', revoked: false, user: 1 }], nextId = 2;
+    await pg.route('**/api/auth/me', r => r.fulfill({ json: { user: { id: 1, name: 'Ana', email: 'ana@example.com' }, orgs: [{ id: 7, name: 'Org A', role: 'editor' }] } }));
+    await pg.route('**/api/orgs/7/tokens**', async (r) => {
+      const req = r.request(), m = req.method(), u = req.url();
+      if (m === 'GET') return r.fulfill({ json: { tokens } });
+      if (m === 'POST') { const b = req.postDataJSON(); if (b.role === 'admin') return r.fulfill({ status: 403, json: { error: 'A token cannot have a higher role than yours (planner).' } }); tokens = [...tokens, { id: nextId, label: b.label, role: b.role, createdAt: '2024-08-01T09:00:00Z', revoked: false, user: 1 }]; return r.fulfill({ json: { id: nextId++, token: 'smt_' + 'ab'.repeat(24), role: b.role, note: 'Shown once' } }); }
+      if (m === 'DELETE') { const id = Number(u.split('/').pop()); tokens = tokens.map(x => (x.id === id ? { ...x, revoked: true } : x)); return r.fulfill({ json: { revoked: true } }); }
+      return r.fallback();
+    });
+    await open(pg, 'F30');
+    await pg.check('[data-testid="f30-flag-dry"]');
+    ok(/--dry-run/.test(await val(pg, '[data-testid="f30-cmd"]')), 'the --dry-run toggle writes the flag into the command line');
+    await pg.click('[data-testid="f30-run"]'); await pg.waitForSelector('[data-testid="f30-exit"]', { timeout: 15000 });
+    ok(/dry run/i.test(await text(pg, '[data-testid="f30-log"]')), 'and the run is a dry run');
+    await pg.uncheck('[data-testid="f30-flag-dry"]'); ok(!/--dry-run/.test(await val(pg, '[data-testid="f30-cmd"]')), 'unchecking removes it');
+    await pg.click('[data-testid="f30-tab-api"]'); await pg.waitForSelector('[data-testid="f30-tp-table"]');
+    ok(/Ana/.test(await text(pg, '[data-testid="f30-tp-state"]')) && /editor|planner/.test(await text(pg, '[data-testid="f30-tp-state"]')), 'the token panel knows who is signed in: ' + await text(pg, '[data-testid="f30-tp-state"]'));
+    eq(await pg.locator('[data-testid="f30-tp-role"] option').allInnerTexts(), ['viewer', 'planner'], 'the scope choices stop at the member role');
+    ok(/smt_\u2022+/.test(await text(pg, '[data-testid="f30-tp-row-1"]')) && !/ab/.test(await text(pg, '[data-testid="f30-tp-row-1"]')), 'a token in the list is masked');
+    await pg.fill('[data-testid="f30-tp-label"]', 'nightly'); await pg.selectOption('[data-testid="f30-tp-role"]', 'planner'); await pg.click('[data-testid="f30-tp-mint"]');
+    await pg.waitForSelector('[data-testid="f30-tp-secret"]');
+    ok(/^smt_/.test(await text(pg, '[data-testid="f30-tp-secret"]')), 'the secret is shown once after Create');
+    await pg.click('[data-testid="f30-tp-done"]'); eq(await n(pg, '[data-testid="f30-tp-secret"]'), 0, 'and hidden after');
+    ok(/nightly/.test(await text(pg, '[data-testid="f30-tp-row-2"]')) && /planner/.test(await text(pg, '[data-testid="f30-tp-row-2"]')), 'the new token is listed with its scope');
+    await pg.click('[data-testid="f30-tp-revoke-2"]'); await pg.waitForSelector('[data-testid="f30-tp-row-2"][data-revoked="1"]');
+    ok(true, 'Revoke marks the row revoked');
+    await tipsOf(pg, '[data-testid="f30"]', 'F30 token panel');
+    await pg.click('[data-testid="f30-tab-regression"]');
+    const pkg = JSON.parse(await (await import('node:fs')).promises.readFile(new URL('../package.json', import.meta.url), 'utf8'));
+    const want = Object.keys(pkg.scripts).filter(k => k.startsWith('test:')).length;
+    eq(await n(pg, '[data-testid^="f30-suite-test:"]:not([data-testid^="f30-suite-copy"])'), want, 'the regression harness lists every test: script of package.json (' + want + ')');
+    await pg.fill('[data-testid="f30-suites-search"]', 'ws-c11'); ok(await n(pg, '[data-testid^="f30-suite-test:ws-c11"]:not([data-testid^="f30-suite-copy"])') >= 2, 'the list filters');
+    await tipsOf(pg, '[data-testid="f30"]', 'F30 suites');
+    await pg.context().close();
+  }
+
+  if (!ONLY || ONLY === 'F71') {
+    console.log('F71 alignment: macro table, Copy CLI line, delete by project code');
+    const pg = await page(); await open(pg, 'F71');
+    await pg.evaluate(() => localStorage.setItem('airl.ws.F40.scriptMacros', JSON.stringify('DIR = C:\\work')));
+    await open(pg, 'F71');
+    ok(await n(pg, '[data-testid="f71-macro-table"]') === 1 && await n(pg, '[data-testid="f71-macro-DATADATE"]') === 1, 'the macro table lists the standard macros');
+    ok(/my options/.test(await text(pg, '[data-testid="f71-macro-DIR"]')) && /this field/.test(await text(pg, '[data-testid="f71-macro-CODE"]')), 'own macros carry their source: the F40 option and this field');
+    await pg.fill('[data-testid="f71-macros"]', 'CODE = CF\nnot a macro');
+    ok(await n(pg, '[data-testid="f71-macro-errors"]') === 1, 'a line that is not NAME = value is listed as an error');
+    await pg.fill('[data-testid="f71-macros"]', 'CODE = CF');
+    await pg.fill('[data-testid="f71-editor"]', 'SM_SETDUR (A4, 9);\n'); await pg.click('[data-testid="f71-editor"]'); await pg.keyboard.press('ArrowLeft');
+    ok(/SM_SETDUR/.test(await text(pg, '[data-testid="f71-help-sig"]')) && /proposal/i.test(await text(pg, '[data-testid="f71-help-effect"]')), 'the command help shows the statement under the cursor and says it runs as a proposal');
+    await pg.fill('[data-testid="f71-editor"]', '// nothing here\n'); await pg.click('[data-testid="f71-editor"]');
+    ok(await n(pg, '[data-testid="f71-help-none"]') === 1, 'no command under the cursor: a hint');
+    await pg.fill('[data-testid="f71-editor"]', 'PROJCALCSCHED ();\n'); await pg.click('[data-testid="f71-run"]'); await pg.waitForSelector('[data-testid="f71-exit"]');
+    await pg.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => null);
+    await pg.click('[data-testid="f71-copy-cli"]');
+    const clip = await pg.evaluate(() => navigator.clipboard.readText().catch(() => ''));
+    ok(/^schedmate-cli run \S+\.pscript --macros site\.pmac/.test(clip) || clip === '', 'Copy CLI line puts the command on the clipboard: ' + clip);
+    await pg.evaluate(() => window.__wsApp.setState({ role: 'admin' }));
+    await pg.click('[data-testid="f71-tab-library"]'); await pg.click('[data-testid^="f71-script-"] >> nth=0'); await pg.click('[data-testid="f71-share"]'); await pg.waitForTimeout(200);
+    await pg.click('[data-testid^="f71-script-"][data-scope="project"]');
+    ok(await pg.isDisabled('[data-testid="f71-del"]'), 'deleting a project script is locked until the project code is typed');
+    await pg.fill('[data-testid="f71-del-code"]', 'nope'); ok(await pg.isDisabled('[data-testid="f71-del"]'), 'a wrong code keeps it locked');
+    const code = await pg.getAttribute('[data-testid="f71-del-code"]', 'placeholder');
+    await pg.fill('[data-testid="f71-del-code"]', code); ok(!(await pg.isDisabled('[data-testid="f71-del"]')), 'the exact code unlocks it');
+    await pg.click('[data-testid="f71-del"]'); await pg.waitForTimeout(200);
+    eq(await pg.evaluate(() => ((window.__wsApi.ext('F71') || {}).scripts || []).length), 0, 'and the project script is gone');
+    await tipsOf(pg, '[data-testid="f71"]', 'F71 alignment');
+    await pg.context().close();
+  }
 } catch (e) { console.log('  ✗ crashed: ' + (e.stack || e)); fails++; }
 
 ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));

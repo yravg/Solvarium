@@ -6,7 +6,9 @@
 //
 // Usage: npx vite --port 33117 & UI_URL=http://localhost:33117 node scripts/test-ws-c07-ui.mjs   (SHOTS=<dir> saves a screenshot per window)
 import { chromium } from 'playwright';
-import { readFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import http from 'node:http';
 import { unzipSync, strFromU8 } from 'fflate';
 import { build, act, link } from './spider-synth.mjs';
@@ -391,6 +393,149 @@ console.log('F70 command reference');
 }
 
 // ---------------------------------------------------------------- saved project: ext data and carries survive Save version and a reload
+console.log('Canvas alignment additions (F12 F13 F16 F45 F65 F70)');
+{
+  const pg = await page();
+  await open(pg, 'F12');
+  // editable file name, conversion preview, the check before the file is written
+  await pg.fill('[data-testid="f12-name-edit"]', 'my plan');
+  ok((await text(pg, '[data-testid="f12-name"]')).includes('my_plan.xml'), 'F12: the file name is typed; the extension of the format stays');
+  ok(/wd/.test(await text(pg, '[data-testid="f12-conv-duration"]')) && /\(\d+ h\)/.test(await text(pg, '[data-testid="f12-conv-duration"]')) && await has(pg, '[data-testid="f12-conv-lag"]'), 'F12: conversion preview shows a duration in working days and as written in the .xml');
+  await pg.click('[data-testid="f12-precheck"]');
+  ok(/0 mismatches/.test(await text(pg, '[data-testid="f12-pre-text"]')) && await text(pg, '[data-testid="f12-pre-links"]') === '0 Links differing', 'F12: the round-trip check runs before anything is written: ' + await text(pg, '[data-testid="f12-pre-text"]'));
+  ok(await app(pg, () => !document.querySelector('[data-testid="f12-written"]')), 'F12: nothing was written by the check');
+  const dn = await download(pg, () => pg.click('[data-testid="f12-export"]'));
+  ok(dn.name === 'my_plan.xml', 'F12: written under the typed name (' + dn.name + ')');
+  await pg.selectOption('[data-testid="f12-msp-lag"]', 'auto'); await pg.selectOption('[data-testid="f12-msp-dur"]', '5');
+  const dl2 = await download(pg, () => pg.click('[data-testid="f12-export"]'));
+  ok(/<LagFormat>5<\/LagFormat>/.test(dl2.buf.toString('utf8')), 'F12: link format "according to settings" follows the duration format');
+  // a cost centre as the task cost
+  await app(pg, async () => {
+    const C = await import('/src/workspace/logic/costModel.js'), G = await import('/src/workspace/logic/costCentres.js'), a = window.__wsApi;
+    let m = C.emptyModel(); let r = C.addComponent(m, { code: 'FX', name: 'Fixed', basis: 'fixed' }); m = r.model; const fx = r.id;
+    r = C.addEntry(m, { comp: fx, kind: 'activity', obj: 'A4', fix: 20000 }); a.setExt('F32', r.model, 'test cost model');
+    let cm = G.emptyCentres(); const g = G.addCentre(cm, { code: 'FXC', name: 'Fixed centre' }); a.setExt('F58', G.setMember(g.model, g.id, 'component', fx), 'test centres');
+  });
+  await pg.waitForTimeout(500);
+  await pg.selectOption('[data-testid="f12-msp-cost"]', { label: 'FXC Fixed centre' });
+  ok(/1 tasks carry the total cost of centre FXC/.test(await text(pg, '[data-testid="f12-note"]')), 'F12: a cost centre chosen: the report counts the tasks that carry cost');
+  const dl3 = await download(pg, () => pg.click('[data-testid="f12-export"]'));
+  ok(/<Cost>2000000<\/Cost>/.test(dl3.buf.toString('utf8')), 'F12: the total cost of the centre is written as the task Cost');
+  await pg.selectOption('[data-testid="f12-msp-cost"]', ''); // the centre belongs to the open version's project
+  // ICS preview and the date source
+  await pg.click('[data-testid="f12-fmt-ics"]');
+  for (const id of ['PIL', 'CRP', 'STL', 'MEP', 'LAB']) await pg.uncheck('[data-testid="f12-ics-' + id + '"]');
+  await pg.fill('[data-testid="f12-ics-from"]', '2024-07-15'); await pg.fill('[data-testid="f12-ics-to"]', '2024-07-21');
+  ok(/08:00-16:00/.test(await text(pg, '[data-testid="f12-prev-2024-07-15"]')) && /non-working, no event/.test(await text(pg, '[data-testid="f12-prev-2024-07-20"]')) && (await pg.locator('[data-testid^="f12-prev-2024"]').count()) === 7, 'F12: ICS preview, one row per day with the interval; the weekend reads "non-working, no event"');
+  ok(await pg.locator('[data-testid="f12-ics-dates"] option[value="levelled"]').evaluate(o => o.disabled), 'F12: the levelled plan is not selectable until there is one');
+  await app(pg, () => window.__wsApp.runLevel(false)); await pg.waitForTimeout(900);
+  ok(!(await pg.locator('[data-testid="f12-ics-dates"] option[value="levelled"]').evaluate(o => o.disabled)), 'F12: after levelling, "Levelled plan" can be chosen as the date source');
+  // a stored version picked in the dialog
+  await app(pg, async () => {
+    const a = window.__wsApp, p = await a.projApi.createProject({ from_template: 'demo-riv', code: 'DEMO-RIV', cutoff_date: '2024-07-15' });
+    await a.projLoad(); await a.projOpen((await a.projApi.projects()).find(x => x.id === p.id), p.cutoffs[0].id);
+    await a.projApi.saveVersion(p.cutoffs[0].id, { project: a.project, startDate: a.state.startDate, cutoff_date: '2024-07-22', label: 'Update 2' }); await a.projLoad();
+  });
+  await pg.click('[data-testid="f12-fmt-msp"]'); await pg.waitForSelector('[data-testid="f12-version"]');
+  await pg.fill('[data-testid="f12-name-edit"]', ''); // the typed name belongs to the open version; another version gets its own file name
+  const vOpts = await pg.locator('[data-testid="f12-version"] option').allTextContents();
+  ok(vOpts.length === 2 && vOpts.some(x => /Update 1/.test(x)), 'F12: the version picker lists the stored versions of the project (' + vOpts.join(' | ') + ')');
+  const otherVer = await pg.locator('[data-testid="f12-version"] option').evaluateAll(os => os.find(o => !/open/.test(o.textContent)).value);
+  await pg.selectOption('[data-testid="f12-version"]', otherVer); await pg.waitForTimeout(800);
+  ok(/DEMO-RIV\.002/.test(await text(pg, '[data-testid="f12-name"]')) && /Update 2/.test(await text(pg, '[data-testid="f12-name"]')), 'F12: another version is exported under its own file name: ' + await text(pg, '[data-testid="f12-name"]'));
+  const dv = await download(pg, () => pg.click('[data-testid="f12-export"]'));
+  ok(/DEMO-RIV\.002-msp\.xml$/.test(dv.name) && /<Task>/.test(dv.buf.toString('utf8')), 'F12: the file of Update 2 is written (' + dv.name + ')');
+  await pg.context().close();
+}
+{
+  // F13: folder picker, ignored tables
+  const pg = await page();
+  await open(pg, 'F13');
+  ok(await pg.locator('[data-testid="f13-drop-folder-input"]').count() === 1 && await pg.locator('[data-testid="f13-drop-folder-input"]').evaluate(e => e.hasAttribute('webkitdirectory')), 'F13: "Pick a folder" is a folder chooser');
+  const dir = mkdtempSync(join(tmpdir(), 'f13-folder-'));
+  for (const f of tsvFiles(spiderFile())) writeFileSync(join(dir, f.name), f.buffer);
+  writeFileSync(join(dir, 'readme.pdf'), 'not a table file'); // a folder holds other files: only the table files are read
+  await pg.setInputFiles('[data-testid="f13-drop-folder-input"]', dir);
+  await pg.waitForSelector('[data-testid="f13-order"]', { timeout: 10000 });
+  await pg.click('[data-testid="f13-order-mdy"]'); await pg.waitForSelector('[data-testid="f13-result"]');
+  ok(/prefix syn_/.test(await text(pg, '[data-testid="f13-detect"]')) && await has(pg, '[data-testid="f13-k-ignored"]'), 'F13: a folder of table files is read; the detect line and the ignored counter show');
+  await pg.click('[data-testid="f13-tab-schema"]');
+  ok((await text(pg, '[data-testid="f13-regstatus-printpat"]')) === 'ignored' && (await text(pg, '[data-testid="f13-regstatus-oper"]')) === 'mapped' && (await text(pg, '[data-testid="f13-regstatus-oper_cost"]')) === 'parked', 'F13: the registry shows mapped / parked / ignored');
+  await pg.context().close();
+}
+{
+  // F16: the mapping grid for XER, Excel and Spider tables; inline logic repair
+  const pg = await page();
+  await open(pg, 'F16');
+  await pg.setInputFiles('[data-testid="f16-drop-input"]', { name: 'riv.xer', mimeType: 'application/octet-stream', buffer: enc(rivXer()) });
+  await pg.waitForSelector('[data-testid="f16-kind"]');
+  ok(/3 of 3/i.test(await text(pg, '[data-testid="f16-checks"]')) && await has(pg, '[data-testid="f16-chk-sig"]'), 'F16: file checks before parsing, 3 of 3 passed');
+  await pg.click('[data-testid="f16-to-map"]');
+  ok(/TASK\.task_code.*A1.*Activity ID.*auto/.test(await text(pg, '[data-testid="f16-mg-TASK.task_code"]')) && /of \d+ source fields shown/.test(await text(pg, '[data-testid="f16-mg-count"]')), 'F16: XER mapping grid: TASK.task_code to Activity ID, tagged auto, with the shown counter');
+  await pg.click('[data-testid="f16-mg-all"]');
+  ok((await pg.locator('[data-testid^="f16-mg-"]').count()) > 10, 'F16: Show all lists every source field');
+  // Excel: auto, learned, manual
+  const wb = writeXlsx([{ name: 'Plan', rows: [['Ref', 'Description', 'Begin', 'End', 'Remarks'], ['T1', 'Dig', 45488, 45492, 'x'], ['T2', 'Pour', 45493, 45497, 'y']] }]);
+  await pg.setInputFiles('[data-testid="f16-drop-input"]', { name: 'free.xlsx', mimeType: 'application/octet-stream', buffer: Buffer.from(wb) });
+  await pg.waitForTimeout(400);
+  await pg.click('[data-testid="f16-to-map"]');
+  ok(/unmapped/.test(await text(pg, '[data-testid="f16-tag-Remarks"]')) && /unmapped/.test(await text(pg, '[data-testid="f16-tag-Ref"]')), 'F16: Excel: columns nobody mapped are listed as unmapped');
+  await pg.selectOption('[data-testid="f16-mgsel-Ref"]', 'id'); await pg.selectOption('[data-testid="f16-mgsel-Begin"]', 'start'); await pg.selectOption('[data-testid="f16-mgsel-End"]', 'finish');
+  ok(/manual/.test(await text(pg, '[data-testid="f16-tag-Ref"]')) && await pg.inputValue('[data-testid="f16-map-id"]') === 'Ref', 'F16: a target picked in the grid is tagged manual and fills the existing mapping selects too');
+  await pg.click('[data-testid="f16-apply-map"]'); await pg.waitForTimeout(400);
+  await pg.click('[data-testid="f16-to-map"]');
+  await pg.click('[data-testid="f16-save-tpl"]'); await pg.waitForSelector('[data-testid="f16-saved"]');
+  await pg.setInputFiles('[data-testid="f16-drop-input"]', { name: 'again.xlsx', mimeType: 'application/octet-stream', buffer: Buffer.from(wb) });
+  await pg.waitForTimeout(500);
+  await pg.click('[data-testid="f16-to-map"]').catch(() => {});
+  ok(/learned/.test(await text(pg, '[data-testid="f16-tag-Ref"]')), 'F16: the next sheet of the saved layout is mapped from the template and tagged learned');
+  ok(/1 templates saved/.test(await text(pg, '[data-testid="f16-tpl-n"]').catch(() => '')), 'F16: the template counter shows what is saved');
+  await pg.context().close();
+}
+{
+  // F16: the inline logic repair after an import, with Undo
+  const pg = await page();
+  await open(pg, 'F16');
+  const px = parseXER(rivXer()); const T = px.tables.TASKPRED.rows;
+  const i3 = T.findIndex(r => px.tables.TASK.rows.find(t => t.task_id === r.task_id && t.task_code === 'A3'));
+  if (i3 >= 0) T.splice(i3, 1);
+  await pg.setInputFiles('[data-testid="f16-drop-input"]', { name: 'open.xer', mimeType: 'application/octet-stream', buffer: enc(writeXER(px)) });
+  await pg.waitForSelector('[data-testid="f16-kind"]'); await pg.click('[data-testid="f16-to-dry"]');
+  await pg.click('[data-testid="f16-import"]'); await pg.waitForSelector('[data-testid="f16-done"]');
+  await pg.waitForSelector('[data-testid="f16-inline-repair"]');
+  ok(/open ends can be tied/.test(await text(pg, '[data-testid="f16-inline-repair"]')) && /A3 gets predecessor A1/.test(await text(pg, '[data-testid="f16-rep-list"]')), 'F16: after the import the inline repair lists the links it would add');
+  const nBefore = await app(pg, () => window.__wsApp.project.activities.reduce((n, a) => n + a.preds.length, 0));
+  await pg.click('[data-testid="f16-rep-apply"]'); await pg.waitForTimeout(500);
+  const nAfter = await app(pg, () => window.__wsApp.project.activities.reduce((n, a) => n + a.preds.length, 0));
+  ok(nAfter > nBefore && await has(pg, '[data-testid="f16-rep-state"]'), 'F16: apply adds the links through the commit path (' + nBefore + ' -> ' + nAfter + ')');
+  await app(pg, () => window.__wsApp.undo()); await pg.waitForTimeout(300);
+  ok(await app(pg, () => window.__wsApp.project.activities.reduce((n, a) => n + a.preds.length, 0)) === nBefore, 'F16: one Undo takes the repair back');
+  await pg.context().close();
+}
+{
+  // F45 decision, F65 layout and matrix, F70 insert into script and update book version
+  const pg = await page();
+  await open(pg, 'F45');
+  await pg.click('[data-testid="f45-dec-edit"]'); await pg.click('[data-testid="f45-dec-pursue"]'); await pg.waitForTimeout(300);
+  ok(await app(pg, () => window.__wsApp.project.ext.F45.decision === 'pursue') && await has(pg, '[data-testid="f45-pursue-note"]'), 'F45: the Q3 decision is edited to "pursue" and kept on the project');
+  await pg.setInputFiles('[data-testid="f45-native-drop-input"]', { name: 'Meu.sprj', mimeType: 'application/octet-stream', buffer: Buffer.from('SPIDER 23.08 project format 10') });
+  await pg.waitForSelector('[data-testid="f45-native-card"]');
+  ok(/format 10; SchedMate documents format 9/.test(await text(pg, '[data-testid="f45-native-newer"]')), 'F45: a .sprj of a newer format gets the "newer than documented" message');
+  await open(pg, 'F65');
+  ok(await has(pg, '[data-testid="f65-layout"]') && await pg.locator('[data-testid="f65-layout"] option[value="levelled"]').evaluate(o => o.disabled), 'F65: the layout selector is there; the levelled plan needs a levelling run');
+  await pg.click('[data-testid="f65-tab-web"]');
+  ok(await text(pg, '[data-testid="f65-mx-upload-viewer"]') === 'no' && await text(pg, '[data-testid="f65-mx-open-viewer"]') === 'yes' && await text(pg, '[data-testid="f65-mx-delete-editor"]') === 'yes', 'F65: the owner / editor / viewer matrix: a viewer cannot upload, everyone can open');
+  await open(pg, 'F70', { tab: 'book' });
+  await pg.click('[data-testid="f70-book-update"]'); await pg.waitForTimeout(300);
+  ok(/RIV-NORMS: version - -> 3/.test(await text(pg, '[data-testid="f70-book-updated"]')) && await app(pg, () => window.__wsApp.project.ext.F70.books[0].code === 'RIV-NORMS'), 'F70: Update ref book version stores the book on the project (the first version as given)');
+  await pg.click('[data-testid="f70-book-update"]'); await pg.waitForTimeout(300);
+  ok(/version 3 -> 4/.test(await text(pg, '[data-testid="f70-book-updated"]')) && await app(pg, () => window.__wsApp.project.ext.F70.books[0].version === '4'), 'F70: a second update raises the version (3 -> 4) and replaces the stored book');
+  await open(pg, 'F70');
+  await pg.click('[data-testid="f70-cmd-PROJCOPYPHASEASPROJ"]');
+  ok(await has(pg, '[data-testid="f70-card-insert"]'), 'F70: the command card has Insert into script (enabled when the script editor is registered)');
+  await pg.context().close();
+}
+
 console.log('Save version and reload');
 {
   const pg = await page();

@@ -47,3 +47,25 @@ export function applyBook(project, book) {
 export function auditRecord(list, { command, book, by = 'planner', at, changes, hash, before, after }) {
   return { id: (list || []).reduce((m, x) => Math.max(m, x.id || 0), 0) + 1, command, book: book.code + ' v' + (book.version || '1'), by, at: at || new Date().toISOString().slice(0, 16).replace('T', ' '), changes: changes.length, hash, finish: [before, after], gate: 'passed' };
 }
+
+// ---------------------------------------------------------------- a new version of a book (F70 "Update ref book version")
+/** the next version label: a number counts up ("3" -> "4"), anything else gets ".1" ("A" -> "A.1") */
+export const nextVersion = (v) => { const s = String(v == null || v === '' ? '1' : v); return /^\d+$/.test(s) ? String(+s + 1) : s + '.1'; };
+const ruleKey = (r) => JSON.stringify([r.wbs || '', r.id || '', r.field, r.op]);
+/** what changed between two versions of a book's rules: { added, removed, changed } (rules matched by what they select and do; a changed value is `changed`) */
+export function diffRules(oldBook, newBook) {
+  const a = new Map((oldBook.rules || []).map(r => [ruleKey(r), r])), b = new Map((newBook.rules || []).map(r => [ruleKey(r), r]));
+  return { added: [...b.keys()].filter(k => !a.has(k)).map(k => b.get(k)), removed: [...a.keys()].filter(k => !b.has(k)).map(k => a.get(k)), changed: [...b.keys()].filter(k => a.has(k) && a.get(k).value !== b.get(k).value).map(k => ({ from: a.get(k), to: b.get(k) })) };
+}
+/**
+ * Store the edited book as a new version of the book with that code. A version not above the stored one is raised to the next one; the first version of a code is stored as given.
+ * -> { ok, books (latest first, one per code), book (as stored), from, to, diff } or { ok: false, error } when the plan gate refuses the book. Nothing is applied to the project.
+ */
+export function updateBookVersion(books, book) {
+  const problems = validateBook(book); if (problems.length) return { ok: false, error: problems.join('; ') };
+  const old = (books || []).find(b => b.code === book.code) || null;
+  let version = String(book.version == null || book.version === '' ? '1' : book.version);
+  if (old && !(/^\d+$/.test(version) && /^\d+$/.test(String(old.version)) ? +version > +old.version : version !== String(old.version))) version = nextVersion(old.version);
+  const stored = { ...book, version };
+  return { ok: true, book: stored, books: [stored, ...(books || []).filter(b => b.code !== book.code)], from: old ? String(old.version) : null, to: version, diff: old ? diffRules(old, stored) : { added: stored.rules, removed: [], changed: [] } };
+}

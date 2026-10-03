@@ -94,3 +94,11 @@ export function ago(ms, now = Date.now()) {
   const m = Math.round(s / 60); if (m < 60) return m + ' min';
   const h = Math.round(m / 60); return h < 48 ? h + ' h' : Math.round(h / 24) + ' d';
 }
+
+// A name for "Save current view": trimmed, and numbered when the user already has one with that name.
+export function nextViewName(existing, wanted) {
+  const base = String(wanted || '').trim() || 'My view';
+  if (!existing.includes(base)) return base;
+  let n = 2; while (existing.includes(base + ' ' + n)) n++;
+  return base + ' ' + n;
+}

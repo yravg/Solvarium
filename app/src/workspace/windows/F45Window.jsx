@@ -25,7 +25,9 @@ export default function F45Window({ api }) {
       setBusy(false);
     }, 20);
   };
-  const onSprj = (files) => { const f = files[0]; setNative(FD.nativeFileMessage(f.name, f.bytes) || { other: true, name: f.name }); };
+  const onSprj = (files) => { const f = files[0], m = FD.nativeFileMessage(f.name, f.bytes); setNative(m ? { ...m, name: f.name } : { other: true, name: f.name }); };
+  const dec = FD.decisionOf(project), [editDec, setEditDec] = React.useState(false);
+  const setDec = (d) => { try { api.setExt('F45', FD.withDecision(project, d, { by: (api.app.state && api.app.state.userName) || '' }).F45, t('f45_decision_label')); setEditDec(false); } catch (e) { api.toast(String(e.message || e)); } };
   const counts = FD.stateCounts();
 
   return (
@@ -74,12 +76,19 @@ export default function F45Window({ api }) {
             native.other ? <div className="c7-note" data-testid="f45-native-other" style={{ marginTop: 8 }}>{t('f45_native_other', { name: native.name })}</div> : (
               <div style={{ marginTop: 8 }} data-testid="f45-native-card"><Chip kind="warn">{native.ext}</Chip> {native.version ? <Chip kind="info" testid="f45-native-ver">Spider {native.version}</Chip> : null}
                 <div data-testid="f45-native-text" style={{ marginTop: 4 }}>{native.text}</div>
+                {native.newer ? <div className="c7-note" data-testid="f45-native-newer"><Chip kind="warn">{t('f45_newer_h')}</Chip> {t('f45_newer', { name: native.name, n: native.formatNo, d: native.documented })}</div> : null}
                 <div className="c7-row">{native.routes.map(r => <Chip key={r} kind="good">{r}</Chip>)}<Btn onClick={() => api.open('F13')} data-testid="f45-open-f13">F13</Btn><Btn onClick={() => api.open('F16')} data-testid="f45-open-f16">F16</Btn></div></div>
             )
           ) : null}
           <div style={{ marginTop: 10 }} data-testid="f45-decision">
             <b>{FD.DECISION_SPRJ.title}</b> <Chip kind="info">{FD.DECISION_SPRJ.status}</Chip>
+            {dec.at ? <span className="c7-note"> {t('f45_decided', { d: dec.decision === 'pursue' ? t('f45_pursue') : t('f45_rely'), at: dec.at })}</span> : null}
             <div className="c7-note" style={{ marginTop: 4 }}>{FD.DECISION_SPRJ.reason}</div>
+            <div className="c7-row" data-testid="f45-decision-edit">{editDec ? <>
+              <Btn kind={dec.decision === 'rely' ? 'primary' : ''} onClick={() => setDec('rely')} data-testid="f45-dec-rely">{t('f45_rely')}</Btn>
+              <Btn kind={dec.decision === 'pursue' ? 'primary' : ''} onClick={() => setDec('pursue')} data-testid="f45-dec-pursue">{t('f45_pursue')}</Btn>
+              <Btn kind="link" onClick={() => setEditDec(false)}>{t('f45_dec_cancel')}</Btn></> : <Btn kind="link" onClick={() => setEditDec(true)} data-testid="f45-dec-edit">{t('f45_dec_edit')}</Btn>}</div>
+            {dec.decision === 'pursue' ? <div className="c7-note" data-testid="f45-pursue-note">{t('f45_pursue_n')}</div> : null}
             <div className="c7-note">{t('f45_revisit')}: {FD.DECISION_SPRJ.revisit}</div>
           </div>
         </Sec>

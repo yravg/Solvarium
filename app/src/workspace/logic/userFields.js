@@ -5,7 +5,7 @@
 //     fields: [{ code, name, type: 'text'|'number'|'date'|'enum'|'signal', options: [{ value, label, color }], byFormula, formula,
 //                sumToPhase: ''|'sum'|'min'|'max', signal, monteCarlo, useInRisk, changeInTables, role: ''|'switch'|'cost' }],
 //     values: { [activityId]: { [code]: raw } },     manual values (and the result of a batch fill)
-//     renames: { [standardField]: { alt, short } },  standard-field renaming (alternative name, short name)
+//     renames: { [standardField]: { alt, short, enumLabels? } },  standard-field renaming (alternative name, short name)
 //   }
 // Formulas read the standard fields below and any user field by code; aggregates (Sum[Field], DurSum[Code, "Phase"]) read a column.
 import { compile, evaluate, fieldCycles, evalOrder } from './formula.js';
@@ -162,7 +162,10 @@ export function removeField(project, code) {
 }
 export function setRename(project, field, rename) {
   const ext = extOf(project), renames = { ...ext.renames };
-  if (!rename || (!rename.alt && !rename.short)) delete renames[field]; else renames[field] = { alt: rename.alt || '', short: rename.short || '' };
+  // enumLabels (SP-05-26): { standard value: project label } of an enumerated standard field (State, DPH, Alap); a blank label = the standard one
+  const enumLabels = Object.fromEntries(Object.entries((rename && rename.enumLabels) || {}).map(([k, v]) => [k, String(v).trim()]).filter(([, v]) => v));
+  if (!rename || (!rename.alt && !rename.short && !Object.keys(enumLabels).length)) delete renames[field];
+  else renames[field] = { alt: rename.alt || '', short: rename.short || '', ...(Object.keys(enumLabels).length ? { enumLabels } : {}) };
   return withExt(project, { ...ext, renames });
 }
 

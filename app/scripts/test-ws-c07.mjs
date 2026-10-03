@@ -7,7 +7,7 @@ import * as E from '../src/engine/engine.js';
 import { build, act, link } from './spider-synth.mjs';
 import { spiderToProject } from '../src/io/spider.js';
 import { syncSpiderSource } from '../src/io/spiderEdit.js';
-import { SPIDER_TABLES, TABLE_JSON, MAPPED, MINIMAL_SET } from '../src/workspace/logic/spiderSchema.js';
+import { SPIDER_TABLES, TABLE_JSON, MAPPED, MINIMAL_SET, IGNORED, tableStatus } from '../src/workspace/logic/spiderSchema.js';
 import { decodeTsvBytes, encodeTsvText, parseDelimited, splitTableFiles, scanDateOrder, spiderJsonToTables, readTsvSet, projectToTsv, diffTables, tsvZip, tsvBytesOf } from '../src/workspace/logic/spiderTsv.js';
 
 let fails = 0, passes = 0;
@@ -73,7 +73,8 @@ await t('F13 import of a table set (SP-14-01, SP-02-10, SP-05-65, SP-05-67, SP-2
   eq(E.solveCPM(r.project).makespan, 3, 'CPM 3 working days (A Mon-Tue, C Wed)');
   ok(r.project.spiderSource && r.project.spiderSource.activities.length === 3, 'the Spider source is kept (the minute engine reads it)');
   const st = Object.fromEntries(r.report.rows.map(x => [x.table, x.status]));
-  eq([st.oper, st.link, st.oper_cost, st.printpat, st.cost], ['mapped', 'mapped', 'parked', 'parked', 'parked'], 'status per table: mapped / parked');
+  eq([st.oper, st.link, st.oper_cost, st.printpat, st.cost], ['mapped', 'mapped', 'parked', 'ignored', 'parked'], 'status per table: mapped / parked / ignored (print layouts)');
+  eq([r.report.counts.ignored, tableStatus('config'), tableStatus('oper_cost'), [...IGNORED].length], [1, 'ignored', 'parked', 6], 'ignored tables are counted: config, printpat, report, report_field, report_par, standfield (6)');
   eq(r.report.refs.rows.map(x => x.table + ':' + x.code), ['oper_cost:ZZ'], 'a parked row naming a missing activity code is reported');
   ok(r.meta.warnings.some(w => /reference a code missing/.test(w)), 'and warned on the import');
   ok(r.carry && r.carry.tables.printpat.rows.length === 1, 'the parked table is carried raw');
@@ -153,8 +154,8 @@ await t('F13 a project that never saw a table set (day grid -> tables, SP-18-34)
 });
 
 // ================================================================ F12 export
-const { FORMATS, DEFAULT_OPTIONS, cutCodes, exportReport, buildExport, spiderFacts, exportRoundTrip } = await import('../src/workspace/logic/exportFormats.js');
-const { resourceIcs, resourceIntervals, icsResources } = await import('../src/workspace/logic/ics.js');
+const { FORMATS, DEFAULT_OPTIONS, cutCodes, exportReport, buildExport, spiderFacts, exportRoundTrip, exportPreCheck, conversionPreview, customName } = await import('../src/workspace/logic/exportFormats.js');
+const { resourceIcs, resourceIntervals, icsResources, icsPreview, icsSched } = await import('../src/workspace/logic/ics.js');
 const { tableToCsv, tableToJson, tableToHtml, tableToXlsx, columnKeys, projectTables } = await import('../src/workspace/logic/tableExport.js');
 const { mspxmlToProject } = await import('../src/io/mspxml.js');
 const { xerToProject, parseXER } = await import('../src/io/xer.js');
@@ -328,6 +329,18 @@ await t('F16 guard: size, extension, renamed executables (SP-14-11)', () => {
   ok(!a.ok && a.guard, 'analyze stops at the guard and names the reason');
 });
 
+await t('F16 file checks before parsing (SP-14-11)', () => {
+  const fc = (bytes, name) => IW.fileChecks(bytes, name).map(c => c.id + ':' + (c.ok ? 'ok' : 'no')).join();
+  const xer = enc(riversideXer());
+  eq(fc(xer, 'site.xer'), 'size:ok,ext:ok,sig:ok', 'a good XER passes all three checks');
+  ok(IW.fileChecks(xer, 'site.xer')[2].value === 'ERMHDR matches .xer' && /KB · limit 50 MB/.test(IW.fileChecks(xer, 'site.xer')[0].value), 'the rows say what was checked: size against the limit, the ERMHDR signature');
+  const exe = IW.fileChecks(new Uint8Array([0x4D, 0x5A, 0x90, 0, 3, 0]), 'site-plan.xer');
+  ok(!exe[2].ok && /executable/.test(exe[2].value) && exe[0].ok, 'a renamed .exe fails the signature check');
+  const dat = IW.fileChecks(enc('hello'), 'notes.dat');
+  ok(!dat[1].ok && /not a known extension/.test(dat[1].value), 'an unknown extension fails the extension check');
+  ok(!IW.fileChecks(new Uint8Array(51 * 1024 * 1024), 'big.xer')[0].ok, 'over 50 MB fails the size check');
+});
+
 await t('F16 XER: detection card, dry-run per table, validator (SP-14-05, SP-14-03, SP-14-11)', () => {
   const text = riversideXer();
   const A = IW.analyze({ files: [f8('riverside.xer', text)] });
@@ -450,6 +463,53 @@ await t('F16 Excel: sheets, column mapping, learned template (SP-17-23, SP-14-05
   ok(C.ok && C.layout.startsWith('import template'), 'the learned template reads the next file without asking');
 });
 
+// ---- canvas alignment: F16 source-to-target mapping grid
+await t('F16 mapping grid: XER, Excel, Spider tables with auto / learned / manual tags (SP-14-03, SP-14-05)', async () => {
+  const { readerGrid, excelGrid, learnedMapping, setHeaderTarget } = await import('../src/workspace/logic/importMapping.js');
+  const A = IW.analyze({ files: [f8('riverside.xer', riversideXer())] });
+  const g = A.grid, by = (src) => g.rows.find(r => r.source === src);
+  ok(g && by('TASK.task_code').target === 'id' && by('TASK.task_code').tag === 'auto' && by('TASK.task_code').sample === 'A1', 'XER: TASK.task_code -> Activity ID, auto, sample A1');
+  ok(by('TASK.target_drtn_hr_cnt').target === 'duration' && by('TASKPRED.pred_type').target === 'link_type' && by('TASKPRED.lag_hr_cnt').target === 'lag', 'XER: duration, link type and lag have a target');
+  ok(g.total === g.mapped + g.unmapped && g.unmapped >= 0 && g.rows.filter(r => r.tag === 'unmapped').every(r => !r.target), 'unmapped source fields are listed, with no target, never dropped silently');
+  // Excel: auto from the header names, learned from a saved template, manual when the planner chose it
+  const headers = ['Ref', 'Description', 'Begin', 'End', 'Remarks'], sample = [headers, ['T1', 'Dig', 45488, 45492, 'x']];
+  const guess = { name: 'Description' };
+  const tpl = { columns: { id: ['^ref$'], start: ['^begin$'], finish: ['^end$'] }, required: ['id', 'start', 'finish'], fingerprint: null };
+  const learned = learnedMapping([tpl], headers);
+  eq(learned, { id: 'Ref', start: 'Begin', finish: 'End' }, 'a saved template maps its columns by header on the next sheet');
+  eq(learnedMapping([{ columns: { id: ['^zzz$'] }, required: ['id'] }], headers), {}, 'a template that does not fit maps nothing');
+  const mapping = { ...guess, ...learned, float: 'Remarks' };
+  const eg = excelGrid({ headers, sample, guess, learned, mapping });
+  eq(eg.rows.map(r => r.source + ':' + (r.target || '-') + ':' + r.tag), ['Ref:id:learned', 'Description:name:auto', 'Begin:start:learned', 'End:finish:learned', 'Remarks:float:manual'], 'tags per header: learned, auto, manual');
+  eq([eg.rows[0].sample, eg.mapped, eg.unmapped], ['T1', 5, 0], 'sample from the first data row, counters');
+  eq(excelGrid({ headers, sample, guess, learned: {}, mapping: {} }).rows.map(r => r.tag).join(), 'unmapped,unmapped,unmapped,unmapped,unmapped', 'nothing mapped: every column is listed as unmapped');
+  eq(setHeaderTarget({ id: 'Ref', name: 'Description' }, 'Remarks', 'id'), { name: 'Description', id: 'Remarks' }, 'one header per field: the field takes the new header');
+  eq(setHeaderTarget({ id: 'Ref' }, 'Ref', ''), {}, 'a header set to nothing leaves the mapping');
+  eq(setHeaderTarget({ id: 'Ref' }, 'Ref', 'name'), { name: 'Ref' }, 'a header feeds one field');
+  // the wizard carries learned mapping on a real sheet
+  const wb = writeXlsx([{ name: 'Plan', rows: [['Ref', 'Description', 'Begin', 'End'], ['T1', 'Dig', 45488, 45492], ['T2', 'Pour', 45493, 45497]] }]);
+  const B = IW.analyze({ files: [{ name: 'x.xlsx', bytes: new Uint8Array(wb) }] }, { sheet: 'Plan', learned: [tpl] });
+  eq(B.mapping.learned, { id: 'Ref', start: 'Begin', finish: 'End' }, 'analyze reports the learned mapping for the sheet');
+  // Spider tables: the same grid from the Spider JSON the tables become
+  const tabs = spiderJsonToTables(synth()), r = readTsvSet(setFiles(tabs), { dateOrder: 'MDY' });
+  const sg = IW.analyze({ files: setFiles(tabs) }, { dateOrder: 'MDY' }).grid;
+  ok(r.ok && sg.rows.some(x => x.source === 'activities.Code' && x.target === 'id' && x.sample === 'A') && sg.rows.some(x => x.source === 'links.PredCode' && x.target === 'pred'), 'Spider tables: activities.Code -> Activity ID, links.PredCode -> Predecessor');
+});
+
+await t('F16 inline logic repair: open ends tied to the milestones (SP-14-05, SP-17-23)', async () => {
+  const { tieOpenEnds, repairProject } = await import('../src/workspace/logic/importRepair.js');
+  const { openCounts } = await import('../src/analysis/logic/generate.js');
+  const p = riverside(), clean = tieOpenEnds(p);
+  eq([clean.links.length, clean.openStarts, clean.openEnds], [0, 0, 0], 'a project with its logic needs no repair');
+  const broken = { ...p, activities: p.activities.map(a => (a.id === 'A3' ? { ...a, preds: [] } : a.id === 'A30' ? { ...a, preds: a.preds.filter(x => x.id !== 'A29') } : a)) };
+  const r = tieOpenEnds(broken);
+  eq([r.openStarts, r.openEnds, r.startId, r.finishId], [1, 2, 'A1', 'A30'], 'one open start, two open ends (A2 lost its successor with A3), tied to the start and finish milestones');
+  eq(r.notes, ['A3 gets predecessor A1', 'A2 gets successor A30', 'A29 gets successor A30'], 'the change list names each link');
+  const fixed = repairProject(broken, r.links), c = openCounts(fixed);
+  eq([c.openStarts, c.openEnds, E.solveCPM(fixed).ok], [0, 0, true], 'after the repair no open end is left and the network solves');
+  eq(broken.activities.find(a => a.id === 'A3').preds.length, 0, 'the project given is not changed');
+});
+
 await t('F16 Undo import restores the previous state (SP-14-05)', async () => {
   const kit = await loadKit();
   const app = kit.makeApp(riverside());
@@ -525,6 +585,12 @@ await t('F45 matrix and live round trips (SP-01-03, SP-02-13, SP-19-11)', () => 
   const sp = FD.nativeFileMessage('Building.001.sprj', enc('SPIDER v26.10 project'));
   ok(sp && sp.version === '26.10' && /export the project as JSON/.test(sp.text) && sp.routes.length === 2, '.sprj message names the supported routes and the Spider version in the header');
   eq(FD.nativeFileMessage('plan.xer', enc('x')), null, 'other files get no .sprj message');
+  const nf = FD.nativeFileMessage('Meu.sprj', enc('SPIDER 23.08 project format 10')), of = FD.nativeFileMessage('Old.sprj', enc('SPIDER 23.08 project format 9'));
+  eq([nf.formatNo, nf.newer, of.newer, of.formatNo, FD.nativeFileMessage('x.sprj', enc('SPIDER')).newer], [10, true, false, 9, false], 'a format above the documented one is flagged newer (documented 9)');
+  const dp = { name: 'x', ext: {} };
+  eq([FD.decisionOf(dp).decision, FD.decisionOf(FD.withDecision(dp, 'pursue') && { ext: FD.withDecision(dp, 'pursue') }).decision], ['rely', 'pursue'], 'the Q3 decision defaults to rely on TSV / JSON and can be edited to pursue');
+  ok(FD.withDecision({ ext: { F1: 1 } }, 'rely').F1 === 1, 'editing the decision keeps the rest of the project data');
+  let threw = false; try { FD.withDecision(dp, 'maybe'); } catch { threw = true; } ok(threw, 'an unknown decision is refused');
   ok(FD.DECISION_SPRJ.reason.length > 100 && FD.IFC.state === 'gated', 'decision record and the gated IFC card carry a reason');
 });
 
@@ -538,6 +604,7 @@ await t('F65 viewer page and offline package (SP-16-09, SP-16-08)', () => {
   ok(/<nav role="tablist">/.test(pack) && ['gantt', 'table', 'dash', 'notes', 'progress'].every(id => pack.includes('data-t="' + id + '"')), 'pack: Gantt, Table, Dashboard, Notes, Progress tabs');
   ok(!/\ssrc=|<link|@import|https?:\/\/(?!www\.w3\.org)/.test(pack), 'self-contained: no external script, stylesheet or link');
   ok(/no scheduling engine inside/.test(pack) && /Read-only/.test(pack) && /Update 3/.test(pack), 'offline statement, read-only, version label');
+  ok(/Published by Site planner/.test(pack) && !/Published by/.test(PB.viewerHtml(ctxOf(p), { scope: 'pack' })), 'the page header names who published it (when the app knows)');
   eq((pack.match(/<tr><td>A\d+<\/td>/g) || []).length, 30, 'table tab: 30 activity rows');
   const finish = new Date(Date.parse('2024-07-15T00:00:00Z') + (c.cpm.makespan - 1) * 86400000).toISOString().slice(0, 10);
   ok(pack.includes('<b>' + finish + '</b><span>Finish</span>') && pack.includes('<b>30</b><span>Activities</span>'), 'dashboard tiles: 30 activities, finish ' + finish);
@@ -548,6 +615,18 @@ await t('F65 viewer page and offline package (SP-16-09, SP-16-08)', () => {
   const z = PB.publishZip(c, { scope: 'pack' }); eq(z.files, ['index.html', 'data/schedule.csv', 'data/notes.json', 'README.txt'], 'zip: index.html + data + README');
   const f = unzipSync(z.bytes); ok(strFromU8(f['index.html']).startsWith('<!doctype html>') && /A4/.test(strFromU8(f['data/schedule.csv'])) && /no network/.test(strFromU8(f['README.txt'])), 'zip contents');
   const dd = PB.viewerHtml(c, { scope: 'gantt', dataDay: 14 }); ok(/Data date 2024-07-29/.test(dd), 'data date line drawn at day 14 = 2024-07-29');
+});
+
+await t('F65 layout (plan shown) and the owner / editor / viewer matrix (SP-16-09, SP-AA-04)', () => {
+  const p = riverside(), cpm = E.solveCPM(p), a4 = cpm.ES.A4;
+  const lev = { S: { ...cpm.ES, A4: a4 + 3 }, F: { ...cpm.EF, A4: cpm.EF.A4 + 3 }, makespan: cpm.makespan + 3 };
+  const lc = ctxOf(p, { res: lev }), row = (h) => (/<tr><td>A4<\/td>.*?<\/tr>/.exec(h) || [''])[0];
+  const auto = PB.viewerHtml(lc, { scope: 'pack' }), cp = PB.viewerHtml(lc, { scope: 'pack', plan: 'cpm' }), lv = PB.viewerHtml(lc, { scope: 'pack', plan: 'levelled' });
+  ok(row(auto) === row(lv) && row(cp) !== row(lv), 'layout: auto and levelled follow the levelled plan, cpm keeps the early dates');
+  ok(/Layout: Planner \(CPM\)/.test(cp) && /Layout: Levelled plan/.test(lv) && /Layout: Planner \(CPM\)/.test(PB.viewerHtml(ctxOf(p), { scope: 'gantt' })), 'the page header names the layout; with no levelled plan it is the CPM one');
+  ok(PB.publishZip(lc, { plan: 'cpm' }).files.includes('index.html'), 'the offline package takes the layout too');
+  eq(PB.PUBLISH_ACTIONS.map(a => a.id + ':' + a.roles.map(x => (x ? 'y' : 'n')).join('')), ['upload:yyn', 'notes:yyn', 'delete:yyn', 'open:yyy'], 'matrix: owner / editor / viewer per action');
+  eq([PB.canPublish('admin', 'upload'), PB.canPublish('planner', 'delete'), PB.canPublish('viewer', 'upload'), PB.canPublish('viewer', 'open'), PB.canPublish('viewer', 'nothing')], [true, true, false, true, false], 'roles: admin = owner, planner = editor, viewer only opens');
 });
 
 await t('F65 notes come back keyed by activity id (SP-AA-04)', () => {
@@ -702,6 +781,22 @@ await t('F70 document sheet: fields, filter, formula, apply (SP-AB-15)', () => {
 });
 function throwsC(f) { try { f(); return false; } catch { return true; } }
 
+await t('F70 update a reference book version, insert a command into a script (SP-AB-16, SP-AB-10)', async () => {
+  const RB = await import('../src/workspace/logic/refBooks.js');
+  const v3 = { code: 'RIV-NORMS', version: '3', name: 'Norms', rules: [{ wbs: 'Groundworks', field: 'dur', op: 'mul', value: 1.1, label: 'excavator norm' }] };
+  const first = RB.updateBookVersion([], v3);
+  ok(first.ok && first.from === null && first.to === '3' && first.books.length === 1, 'the first version of a code is stored as given');
+  const edited = { ...v3, rules: [{ ...v3.rules[0], value: 1.2 }, { wbs: 'Envelope', field: 'dur', op: 'add', value: 1 }] };
+  const up = RB.updateBookVersion(first.books, edited);
+  eq([up.from, up.to, up.books.length, up.diff.added.length, up.diff.changed.length, up.diff.removed.length], ['3', '4', 1, 1, 1, 0], 'same version number: raised to 4; one rule added, one changed');
+  eq(RB.updateBookVersion(up.books, { ...edited, version: '9' }).to, '9', 'a higher version number is kept');
+  ok(!RB.updateBookVersion(first.books, { ...v3, rules: [] }).ok, 'the plan gate still refuses a book without rules');
+  eq([RB.nextVersion('3'), RB.nextVersion('A'), RB.nextVersion('')], ['4', 'A.1', '2'], 'version labels count up');
+  // a reference command as a script line
+  const sn = CR.scriptSnippet(CR.commands().find(c => c.name === 'PROJCOPYPHASEASPROJ'));
+  ok(/^\/\/ .+\nPROJCOPYPHASEASPROJ \(phasecode, strcode\);\n$/.test(sn.text) && sn.name === 'Reference: PROJCOPYPHASEASPROJ', 'insert into script: description as a comment, the signature as a statement');
+});
+
 await t('F70 reference book: audited, reversible, with a diff (SP-AB-16)', () => {
   const p = riverside(), book = { code: 'RIV-NORMS', version: '3', name: 'Riverside norms', rules: [{ wbs: 'Groundworks', field: 'dur', op: 'mul', value: 1.1, label: 'excavator and piling norm' }] };
   const r = RB.applyBook(p, book);
@@ -734,6 +829,13 @@ await t('Strings: every key the windows use exists in English and Indonesian wit
   for (const f of ['phase', 'structure', 'compare', 'export', 'view', 'docs', 'ref']) used.add('f70_fam_' + f);
   for (const s of ['implemented', 'stub', 'unsupported']) used.add('f70_st_' + s);
   for (const s of ['carry', 'spider', 'day']) used.add('f13_source_' + s);
+  for (const k of ['duration', 'lag', 'deadline']) used.add('f12_conv_' + k);
+  for (const k of ['auto', 'learned', 'manual', 'unmapped']) used.add('f16_tag_' + k);
+  for (const k of ['size', 'ext', 'sig']) used.add('f16_chk_' + k);
+  for (const k of ['owner', 'editor', 'viewer']) used.add('f65_role_' + k);
+  for (const k of ['upload', 'notes', 'delete', 'open']) used.add('f65_act_' + k);
+  { const { XER_MAP, SPIDER_MAP } = await import('../src/workspace/logic/importMapping.js'); for (const [, , tg] of [...XER_MAP, ...SPIDER_MAP]) used.add('f16_tg_' + tg); used.add('f16_tg_user_field'); used.add('f16_tg_activity_code'); }
+  for (const k of ['activities', 'links', 'durations', 'lags']) used.add('f12_pre_' + k);
   const bare = [...used].filter(k => /_$/.test(k)); // 'f13_source_' + x style prefixes are covered above
   const missing = [...used].filter(k => !/_$/.test(k) && !(('ws.c7.' + k) in c07.en));
   eq(missing, [], 'no missing key (' + used.size + ' keys used)'); void bare;
@@ -751,6 +853,58 @@ await t('F12 round trip of what was written (SP-14-07, SP-19-11)', () => {
   eq(exportRoundTrip(c, 'svg', {}, buildExport(c, 'svg', {})).ok, null, 'a format with no reader says so');
   const noLinks = buildExport(c, 'msp', { links: false }), r = exportRoundTrip(c, 'msp', { links: false }, noLinks);
   ok(r.ok === false && r.counts.links === 41, 'MSP without links: the round trip reports the 41 links that are not in the file');
+});
+
+// ---- canvas alignment: F12 additions (ICS preview and date source, editable name, conversion preview, check before the file is written)
+await t('F12 ICS preview and CPM / levelled dates (SP-14-10, SP-AA-01)', () => {
+  const p = riverside(), c = ctxOf(p), pv = icsPreview(c, 'EXC', { from: '2024-07-15', to: '2024-07-21', sched: c.cpm });
+  eq([pv.length, pv.map(x => x.event).join()], [7, 'true,true,true,true,true,false,false'], 'one preview row per day, Saturday and Sunday are "non-working, no event"');
+  eq(pv[0].intervals, ['08:00-16:00'], 'the interval as the VEVENT will carry it');
+  const a4 = c.cpm.ES.A4, day = new Date(Date.parse('2024-07-15T00:00:00Z') + a4 * 86400000).toISOString().slice(0, 10);
+  ok(icsPreview(c, 'EXC', { from: day, to: day, sched: c.cpm })[0].summary.startsWith('A4'), 'the summary names the activity booked that day');
+  // a levelled plan that moves A4 three days later: "cpm" keeps the early dates, "levelled" follows the plan
+  const lev = { S: { ...c.cpm.ES, A4: a4 + 3 }, F: { ...c.cpm.EF, A4: c.cpm.EF.A4 + 3 }, makespan: c.cpm.makespan + 3 };
+  const lc = ctxOf(p, { res: lev }), d3 = new Date(Date.parse('2024-07-15T00:00:00Z') + (a4 + 3) * 86400000).toISOString().slice(0, 10);
+  eq([icsSched(lc, 'cpm').S.A4, icsSched(lc, 'levelled').S.A4, icsSched(lc, 'auto').S.A4, icsSched(c, 'levelled').S.A4], [a4, a4 + 3, a4 + 3, a4], 'date source: cpm / levelled / auto, no levelled plan falls back to CPM');
+  const txt = (o) => buildExport(lc, 'ics', { resources: ['EXC'], from: day, to: d3, zip: false, ...o }).text;
+  const ev = (o) => (txt(o).split('BEGIN:VEVENT').find(e => e.includes('DTSTART:' + day.replace(/-/g, '') + 'T080000')) || '');
+  ok(/SUMMARY:A4/.test(ev({ dates: 'cpm' })), 'dates from CPM: A4 on its early day');
+  ok(!/SUMMARY:A4/.test(ev({ dates: 'levelled' })), 'dates from the levelled plan: A4 not on its early day');
+});
+
+await t('F12 editable file name and lag format (SP-14-07)', () => {
+  const c = ctxOf(riverside());
+  eq([customName('my plan', 'Riverside-msp.xml'), customName('a/b\\c.xml', 'x.xml'), customName('  ', 'x.xer'), customName('plan.XER', 'x.xer')], ['my_plan.xml', 'a_b_c.xml', 'x.xer', 'plan.xer'], 'stem sanitised, the format extension kept, blank = automatic');
+  eq([exportReport(c, 'msp', { name: 'Update 7' }).name, buildExport(c, 'xer', { name: 'upd7' }).name, buildExport(c, 'ics', { name: 'cal', zip: true }).name], ['Update_7.xml', 'upd7.xer', 'cal.zip'], 'the typed name is the written name');
+  const M = (o) => buildExport(c, 'msp', o).text;
+  ok(/<LagFormat>5<\/LagFormat>/.test(M({})) && /<LagFormat>7<\/LagFormat>/.test(M({ lagFormat: 'auto' })) && /<LagFormat>5<\/LagFormat>/.test(M({ lagFormat: 'auto', durFormat: 5 })), 'link format "according to settings" follows the duration format');
+});
+
+await t('F12 MS Project: a cost centre as the total cost of each task (SP-14-07)', () => {
+  const p = riverside(), cen = [{ id: 'G1', code: 'CIVIL', name: 'Civil works' }];
+  const c = ctxOf(p, { costCentres: () => cen, costByAct: (id) => (id === 'G1' ? new Map([['A4', { bac: 20000, actual: 0 }], ['A5', { bac: 12500.5, actual: 0 }], ['ZZ', { bac: 99, actual: 0 }]]) : null) });
+  const x = buildExport(c, 'msp', { costCentre: 'G1' }).text, task = (id) => (new RegExp('<Task>(?:(?!</Task>).)*<WBS>' + id + '</WBS>.*?</Task>').exec(x) || [''])[0];
+  ok(/<Cost>2000000<\/Cost>/.test(task('A4')) && /<Cost>1250050<\/Cost>/.test(task('A5')) && !/<Cost>/.test(task('A6')), 'A4 20,000 -> Cost 2000000 (hundredths), A5 12,500.50 -> 1250050, a task with no cost in the centre has none');
+  const r = exportReport(c, 'msp', { costCentre: 'G1' });
+  ok(r.ok && r.notes.some(n => /2 tasks carry the total cost of centre CIVIL/.test(n)) && !r.lost.some(l => l.code === 'msp-cost'), 'the report counts the tasks that carry cost (the unknown id ZZ is not counted) and drops the "not available" line');
+  ok(!exportReport(c, 'msp', { costCentre: 'NOPE' }).ok && exportReport(c, 'msp', { costCentre: 'NOPE' }).errors.some(e => e.code === 'msp-cost-centre'), 'a cost centre that is not defined blocks the export');
+  ok(exportReport(c, 'msp', {}).lost.some(l => l.code === 'msp-cost'), 'no centre chosen: the line says so');
+  eq(buildExport(c, 'msp', {}).text, writeMSPXML(parseXER(buildExport(c, 'xer', {}).text), { report: { warnings: [] } }), 'no centre: byte for byte the same file as before');
+  ok(mspxmlToProject(x).project.activities.length === 30, 'the file with costs still reads back');
+});
+
+await t('F12 conversion preview and the check before writing (SP-14-07, SP-19-11)', () => {
+  const p = riverside(); p.activities = p.activities.map(a => (a.id === 'A5' ? { ...a, cstr: { type: 'FNLT', day: 40 } } : a));
+  const c = ctxOf(p), rows = conversionPreview(c, 'msp', { deadline: true });
+  const dur = rows.find(r => r.kind === 'duration');
+  ok(dur && dur.schedmate.endsWith('wd') && /\(\d+ h\)/.test(dur.written), 'duration row: working days in SchedMate, hours in the file (' + (dur && dur.schedmate + ' -> ' + dur.written) + ')');
+  ok(rows.some(r => r.kind === 'lag' && /LinkLag/.test(r.written)) && rows.some(r => r.kind === 'deadline' && /Deadline/.test(r.written)), 'link lag and deadline rows');
+  eq(conversionPreview(c, 'xer', {}), [], 'only the MS Project writer has a conversion');
+  const pre = exportPreCheck(c, 'msp', {});
+  ok(pre.ok && pre.counts.activities === 0 && pre.counts.links === 0 && pre.counts.durations === 0 && pre.counts.lags === 0, 'check before export: 0 mismatches in activities, links, durations, lags');
+  const bad = exportPreCheck(c, 'msp', { links: false });
+  ok(bad.ok === false && bad.counts.links === 41, 'a file without links shows the 41 missing links before anything is written');
+  eq(exportPreCheck(c, 'xer', { cutCodes: true, codeLen: 1, codeMode: 'refuse' }).blocked, true, 'a blocked report has nothing to check');
 });
 
 await t('Descriptors (the workspace contract)', async () => {

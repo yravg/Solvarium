@@ -11,6 +11,15 @@ const DAY = 86400000;
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const isoOf = (startISO, d) => new Date(Date.parse(startISO + 'T00:00:00Z') + d * DAY).toISOString().slice(0, 10);
 const dayOf = (startISO, iso) => Math.round((Date.parse(iso + 'T00:00:00Z') - Date.parse(startISO + 'T00:00:00Z')) / DAY);
+/** which plan the page draws (the "layout" of the publish dialog): 'auto' = the levelled plan when there is one, 'cpm' = the planner's CPM dates, 'levelled' = the levelled plan (CPM when none exists) */
+export const PLANS = { auto: 'Levelled plan when there is one, else CPM', cpm: 'Planner (CPM)', levelled: 'Levelled plan' };
+export const planCtx = (ctx, plan) => (plan === 'cpm' ? { ...ctx, res: ctx.cpm } : ctx);
+export const planName = (ctx, plan) => (plan === 'cpm' || !(ctx.res && ctx.res.S && ctx.res !== ctx.cpm) ? PLANS.cpm : PLANS.levelled);
+// who can do what with a published page: owner (admin) and editor (planner) manage it, a viewer only opens it
+export const ROLE_COLS = ['owner', 'editor', 'viewer'];
+export const PUBLISH_ACTIONS = [{ id: 'upload', roles: [true, true, false] }, { id: 'notes', roles: [true, true, false] }, { id: 'delete', roles: [true, true, false] }, { id: 'open', roles: [true, true, true] }];
+export const roleKey = (role) => (role === 'admin' ? 'owner' : role === 'viewer' ? 'viewer' : 'editor');
+export const canPublish = (role, action) => { const a = PUBLISH_ACTIONS.find(x => x.id === action); return !!a && !!a.roles[ROLE_COLS.indexOf(roleKey(role))]; };
 export const PAGE_SIZES = { '': 'Single page', A3: 'A3 (1587 px)', A1: 'A1 (3178 px)' };
 
 /** the schedule the page shows: S / F per activity (day-grid placement, F exclusive) and the critical set */
@@ -59,7 +68,8 @@ $('#saveprog').addEventListener('click',function(){var rows=[];document.querySel
  * The viewer page. ctx = { project, cpm, res, startISO, stamp, base, user?, versionLabel? }
  * o = { scope: 'gantt' | 'pack', pageSize: '' | 'A3' | 'A1', title, dataDay, notes ([{ activity, text, by, at }]), notesUrl, progressUrl, progressIds ([ids] of the viewer's activities) }
  */
-export function viewerHtml(ctx, o = {}) {
+export function viewerHtml(ctx0, o = {}) {
+  const ctx = planCtx(ctx0, o.plan), layout = planName(ctx0, o.plan);
   const pack = o.scope !== 'gantt', title = o.title || ctx.project.name || 'Schedule', sc = pageSchedule(ctx);
   const dataDay = o.dataDay != null ? o.dataDay : (ctx.project.dataDate | 0) || null;
   const svgs = ganttSvgPages(simpleGanttModel({ project: ctx.project, sched: sc, startISO: ctx.startISO, title: title + ' - ' + (ctx.stamp || ''), dataDay }), o.pageSize || '');
@@ -69,7 +79,7 @@ export function viewerHtml(ctx, o = {}) {
   const tabs = [['gantt', 'Gantt'], ...(pack ? [['table', 'Table'], ['dash', 'Dashboard'], ['notes', 'Notes'], ['progress', 'Progress']] : [])];
   const acts = ctx.project.activities;
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(title) + '</title><style>' + CSS + '</style></head><body>'
-    + '<header><h1>' + esc(title) + '</h1><span>' + esc(ctx.versionLabel || '') + (dataDay ? ' · data date ' + isoOf(ctx.startISO, dataDay) : '') + '</span><span>' + esc(ctx.stamp || '') + '</span><span>Read-only. No network needed, no scheduling engine inside: the dates are those calculated when this page was published' + (ctx.user ? ' by ' + esc(ctx.user) : '') + '.</span></header>'
+    + '<header><h1>' + esc(title) + '</h1><span>' + esc(ctx.versionLabel || '') + (dataDay ? ' · data date ' + isoOf(ctx.startISO, dataDay) : '') + '</span><span>Layout: ' + esc(layout) + '</span>' + (ctx.user ? '<span>Published by ' + esc(ctx.user) + '</span>' : '') + '<span>' + esc(ctx.stamp || '') + '</span><span>Read-only. No network needed, no scheduling engine inside: the dates are those calculated when this page was published' + (ctx.user ? ' by ' + esc(ctx.user) : '') + '.</span></header>'
     + '<nav role="tablist">' + tabs.map(([id, l], i) => '<button role="tab" data-t="' + id + '" aria-selected="' + (i === 0) + '">' + l + '</button>').join('') + '</nav><main>'
     + '<section id="gantt">' + svgs.map(s => '<div class="svgpage">' + s + '</div>').join('') + '</section>'
     + (pack ? '<section id="table" hidden><p><input id="q" type="search" placeholder="Filter rows" aria-label="Filter rows"></p><table id="tbl"><thead><tr>' + ['ID', 'Name', 'WBS', 'Dur (d)', 'Start', 'Finish', 'Float', 'Critical'].map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>'
@@ -83,8 +93,8 @@ export function viewerHtml(ctx, o = {}) {
 }
 
 /** offline package: index.html + data/ (project table, schedule csv, notes) + README.txt; -> { name, bytes, files } */
-export function publishZip(ctx, o = {}) {
-  const html = viewerHtml(ctx, o), slug = String(ctx.base || ctx.project.name || 'plan').replace(/[^\w.-]+/g, '_');
+export function publishZip(ctx0, o = {}) {
+  const ctx = planCtx(ctx0, o.plan), html = viewerHtml(ctx0, o), slug = String(ctx.base || ctx.project.name || 'plan').replace(/[^\w.-]+/g, '_');
   const rows = pageRows(ctx), table = { title: ctx.project.name, cols: ['ID', 'Name', 'WBS', 'Dur (d)', 'Start', 'Finish', 'Float', 'Critical'], rows };
   const files = {
     'index.html': html,

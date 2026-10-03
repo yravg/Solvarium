@@ -114,6 +114,6 @@ await runFlow('gantt', async (pg, ok0) => {
   ok(svg.startsWith('<svg') && /<text/.test(svg) && /Mobilise crane/.test(svg), 'SVG export has selectable text and the note');
 
   // resource view roll-up
-  await pg.click('button:text-is("Resources")');
+  await pg.click('[data-testid="gantt-mode-res"]');
   ok(await pg.locator('[data-testid="gantt-dept-row"]').count() >= 1 && await pg.locator('[data-testid="gantt-res-row"]').count() >= 1, 'Resource Gantt shows department roll-up and resource rows');
 });

@@ -7,6 +7,7 @@
 export const NAV_TABS = ['wbs', 'obs', 'views', 'recent'];
 export const INSP_TABS = ['props', 'why', 'notes', 'agent', 'loading'];
 export const BOTTOM_TABS = ['report', 'problems', 'log', 'resources', 'eva', 'console', 'notes'];
+export const INSP_KEYS = { P: 'props', W: 'why', N: 'notes', A: 'agent', L: 'loading' }; // Ctrl+Alt+letter opens that tab
 export const DENSITIES = ['comfortable', 'compact'];
 export const NAV_MODES = ['tabs', 'groups'];
 export const BOTTOM_MIN = 120, SNAPS = [25, 50, 75], SNAP_PX = 18;
@@ -15,9 +16,9 @@ export const NAV_W = [200, 420], INSP_W = [260, 520];
 export const DEFAULTS = Object.freeze({
   nav: { open: false, folded: false, pinned: true, tab: 'wbs', w: 270 },
   insp: { open: false, pinned: false, pinId: '', folded: false, tab: 'props', w: 330, byView: {} },
-  bottom: { open: false, tab: 'report', h: 260, max: false, hidden: [], byView: {} },
+  bottom: { open: false, tab: 'report', h: 260, max: false, hidden: [], byView: {}, follow: { row: true, cursor: true } },
   rail: { hidden: [], order: [] },
-  header: { density: 'comfortable', kpi: 'open', nav: 'tabs' },
+  header: { density: 'comfortable', kpi: 'open', nav: 'tabs', max: null, last: {} },
   activity: { dnd: false, clearedAt: 0 },
 });
 
@@ -29,8 +30,16 @@ const byView = (v, tabs) => { const o = {}; if (v && typeof v === 'object') for 
 const bottomOf = (b, d) => {
   const hidden = strs(b.hidden).filter(t => BOTTOM_TABS.includes(t));
   const shown = BOTTOM_TABS.filter(t => !hidden.includes(t)), tab = oneOf(b.tab, BOTTOM_TABS, d.bottom.tab);
-  return { open: !!b.open, tab: shown.length && !shown.includes(tab) ? shown[0] : tab, h: num(b.h, BOTTOM_MIN, 2000, d.bottom.h), max: !!b.max, hidden: shown.length ? hidden : [], byView: byView(b.byView, BOTTOM_TABS) };
+  const f = b.follow && typeof b.follow === 'object' ? b.follow : {};
+  return { open: !!b.open, tab: shown.length && !shown.includes(tab) ? shown[0] : tab, h: num(b.h, BOTTOM_MIN, 2000, d.bottom.h), max: !!b.max, hidden: shown.length ? hidden : [], byView: byView(b.byView, BOTTOM_TABS), follow: { row: f.row !== false, cursor: f.cursor !== false } };
 };
+
+// F5 "maximise": the panels that were open when the rails and the KPI strip were folded (null = not maximised).
+const maxOf = (m) => (m && typeof m === 'object' ? { nav: !!m.nav, insp: !!m.insp, bottom: !!m.bottom, kpi: oneOf(m.kpi, ['open', 'line'], 'open') } : null);
+
+// U10: the screen last used in each header group (Alt+Shift+n opens it); only known groups and screens survive.
+const GROUP_TABS = { plan: ['dash', 'gantt', 'data', 'agent', 'models'], rescost: ['timecost'], analyse: ['assurance', 'risk'], control: ['forensics'], report: ['reports'], lab: ['sim', 'how', 'drag', 'valid'] };
+const lastOf = (m) => { const o = {}; if (m && typeof m === 'object') for (const [g, t] of Object.entries(m)) if (GROUP_TABS[g] && GROUP_TABS[g].includes(t)) o[g] = t; return o; };
 
 // Validate a stored blob into a full state (unknown fields dropped, bad values replaced by the defaults).
 export function sanitize(raw) {
@@ -41,7 +50,7 @@ export function sanitize(raw) {
     insp: { open: !!i.open, pinned: !!i.pinned, pinId: typeof i.pinId === 'string' ? i.pinId.slice(0, 64) : '', folded: !!i.folded, tab: oneOf(i.tab, INSP_TABS, d.insp.tab), w: num(i.w, INSP_W[0], INSP_W[1], d.insp.w), byView: byView(i.byView, INSP_TABS) },
     bottom: bottomOf(b, d),
     rail: { hidden: strs(rl.hidden), order: strs(rl.order) },
-    header: { density: oneOf(h.density, DENSITIES, d.header.density), kpi: oneOf(h.kpi, ['open', 'line'], d.header.kpi), nav: oneOf(h.nav, NAV_MODES, d.header.nav) },
+    header: { density: oneOf(h.density, DENSITIES, d.header.density), kpi: oneOf(h.kpi, ['open', 'line'], d.header.kpi), nav: oneOf(h.nav, NAV_MODES, d.header.nav), max: maxOf(h.max), last: lastOf(h.last) },
     activity: { dnd: !!a.dnd, clearedAt: num(a.clearedAt, 0, 8.64e15, 0) },
   };
 }
@@ -84,3 +93,21 @@ export function snapBottom(px, hostH) {
   for (const s of SNAPS) { const at = Math.round(hostH * s / 100); if (Math.abs(raw - at) <= SNAP_PX && at >= BOTTOM_MIN) return { h: at, snap: s }; }
   return { h: raw, snap: null };
 }
+
+// F5 (SP-04-04): fold the navigator, inspector, bottom dock and the KPI strip, and remember what was open; F5 again restores it.
+// Returns the [section, patch] list to apply with P.patch.
+export function toggleMaximise(all) {
+  const h = all.header, m = h.max;
+  if (m) return [['nav', { open: m.nav }], ['insp', { open: m.insp }], ['bottom', { open: m.bottom }], ['header', { kpi: m.kpi, max: null }]];
+  return [['nav', { open: false }], ['insp', { open: false }], ['bottom', { open: false }], ['header', { kpi: 'line', max: { nav: !!all.nav.open, insp: !!all.insp.open, bottom: !!all.bottom.open, kpi: h.kpi } }]];
+}
+
+// Ctrl+Shift+J: the next dock height 25 -> 50 -> 75 -> maximise -> 25 % of the host. Returns the patch for the bottom section.
+export function nextHeight(b, hostH) {
+  if (b.max) return { max: false, h: Math.round(hostH * SNAPS[0] / 100) };
+  const at = SNAPS.map(s => Math.round(hostH * s / 100)), next = at.find(px => px > b.h + SNAP_PX);
+  return next ? { max: false, h: next } : { max: true };
+}
+
+// "Reset dock to default": height, hidden tabs, maximise, the per-view memory and the follow toggles; the dock stays as open as it is.
+export const resetBottom = () => ({ h: DEFAULTS.bottom.h, hidden: [], max: false, byView: {}, follow: { ...DEFAULTS.bottom.follow }, tab: DEFAULTS.bottom.tab });

@@ -6,6 +6,7 @@ import { usePanels, unsavedEdits } from './adapter.js';
 import { runningOf, notesOf } from './activityFeed.js';
 import { stamp } from './bits.jsx';
 import { toasts } from './toastStore.js';
+import { jobs } from './jobStore.js';
 import * as AC from '../logic/activity.js';
 
 const hhmm = (ms) => (ms ? stamp(ms).slice(11) : '');
@@ -24,6 +25,7 @@ export default function Centre({ app, v }) {
   const [, tick] = useReducer(x => x + 1, 0);
   const [dismissed, setDismissed] = useState(() => new Set(pref.get('dismissed', [])));
   useEffect(() => (app._spDragJob ? app._spDragJob.subscribe(tick) : undefined), [app._spDragJob]);
+  useEffect(() => jobs.subscribe(tick), []);
   const running = runningOf(app), notes = notesOf(app, dismissed);
   const done = AC.doneItems(app.state.updates, { clearedAt: act.clearedAt, canUndo: !!app._undo });
   const a = app.projActive ? app.projActive() : null, [bak, setBak] = useState(null);
@@ -35,6 +37,7 @@ export default function Centre({ app, v }) {
     if (j.id === 'mc') import('../../views/analysis/risk/common.jsx').then(m => m.cancelRun(app.analysisCtx(v)));
     else if (j.id === 'drag') app.spiderRscDragCancel();
     else if (j.id === 'opt') app.runOptimize();
+    else jobs.cancel(j.id); // a levelling search or any other registered job
   };
   const report = () => { P.patchView('bottom', app.state.tab, { tab: 'report' }); P.patch('bottom', { open: true }); app.setState({ menu: null }); };
   return (
@@ -48,7 +51,7 @@ export default function Centre({ app, v }) {
       <div className={'save ' + sv.state} data-testid="act-save">
         <span className="it" data-testid="act-save-unsaved"><i className={'dot' + (sv.unsaved ? ' dirty' : '')} />{sv.unsaved ? tr('ws.act.unsaved', { n: sv.unsaved }) : tr('ws.act.clean')}</span>
         <span className="it">{sv.lastSaved ? tr('ws.act.saved_at', { t: hhmm(sv.lastSaved) }) : tr('ws.act.not_saved')}</span>
-        <span className="it" data-testid="act-save-auto">{sv.lastAuto ? tr('ws.act.autosaved', { t: hhmm(sv.lastAuto) }) : tr('ws.act.autosave_next')}</span>
+        <span className="it" data-testid="act-save-auto" title={tr('ws.act.autosave_every', { s: AC.AUTOSAVE_S })}>{sv.lastAuto ? tr('ws.act.autosaved', { t: hhmm(sv.lastAuto) }) : tr('ws.act.autosave_next')} {'\u00b7'} {tr('ws.act.autosave_every', { s: AC.AUTOSAVE_S })}</span>
         <span className="it" data-testid="act-save-backup">{sv.lastBackup ? tr('ws.act.backup_at', { t: hhmm(sv.lastBackup) }) : tr('ws.act.no_backup')}</span>
         {sv.lastExport ? <span className="it">{tr('ws.act.export_at', { t: hhmm(sv.lastExport) })}</span> : null}
         <button type="button" className="btn sm primary" disabled={!sv.canSave} data-testid="act-save-now" title={sv.canSave ? '' : tr('ws.act.save_why')} onClick={() => a && app.projSaveVersion(a.cutoff.id)}>{tr('ws.act.save_now')}</button>
@@ -76,12 +79,18 @@ export default function Centre({ app, v }) {
         {notes.map(n => (
           <div className={'item n ' + n.sev} key={n.id} data-testid={'act-note-' + n.key}>
             <div className="tx"><b>{tr('ws.act.n_' + n.key, { n: n.n, over: n.over, summary: n.summary, title: n.title })}</b>{n.detail ? <span>{n.detail}</span> : null}</div>
+            {n.key === 'proposal' && n.msgT != null ? (
+              <span className="acts"><button type="button" className="btn sm primary" data-testid="act-proposal-accept" onClick={() => { app.agentDecide(n.msgT, true); app.setState({ menu: null }); }}>{tr('ws.act.accept')}</button>
+                <button type="button" className="btn sm" data-testid="act-proposal-reject" onClick={() => app.agentDecide(n.msgT, false)}>{tr('ws.act.reject')}</button></span>
+            ) : null}
             <button type="button" className="btn sm" data-testid={'act-open-' + n.key} onClick={() => link(app, P, n.link)}>{tr('ws.act.open')}</button>
             <button type="button" className="ib" aria-label={tr('ws.act.dismiss')} title={tr('ws.act.dismiss')} onClick={() => dismiss([n.id])}><G n="close" s={12} /></button>
           </div>
         ))}
         {log.slice(0, 4).map(t => <div className={'item msg' + (t.error ? ' error' : '')} key={t.id} data-testid="act-msg"><div className="tx"><span>{t.text}</span></div><time>{hhmm(t.at)}</time></div>)}
       </div>
+      <div className="foot" data-testid="act-foot"><span>{tr('ws.act.footer')}</span><span style={{ flex: 1 }} />
+        <button type="button" className="btn sm ghost" data-testid="act-notify-settings" onClick={() => { app.setState({ menu: null }); if (app.wsFeature('F74')) app.wsOpen('F74', { tab: 'notify' }); else P.patch('activity', { dnd: !act.dnd }); }}>{tr('ws.act.notify_settings')}</button></div>
     </div>
   );
 }

@@ -13,6 +13,7 @@
 // The day grid holds round(max(lag hours, second lag hours) / mean work day of the lag calendar) working days (the Spider importer's rule).
 import { actRowOf, cloneSrc, hpdOf, TYPE_TO_SPIDER, SPIDER_TO_TYPE } from './c02common.js';
 import { hpdFor } from './activityTypes.js';
+import { interrupterLinkError } from './interruptions.js';
 
 export const KINDS = ['Mandatory', 'Discretionary', 'External', 'Temporary'];
 export const LAG_UNITS = ['Hour', 'Day', '% of volume', 'Unit of volume'];
@@ -86,6 +87,16 @@ export function linkList(project) {
   return out;
 }
 
+// F15 Columns chooser and CSV: the column keys of the links table in order, and the table as { cols: [label], rows: [[cell]] } for a chosen subset
+export const LINK_COLS = ['n', 'pred', 'succ', 'type', 'lag', 'unit', 'lt', 'h', 'cal', 'strict', 'use', 'kind', 'drv', 'dbl', 'start', 'broken'];
+const yn = (b) => (b ? 'Yes' : 'No');
+const CELL = { n: r => r.n, pred: r => r.pred, succ: r => r.succ, type: r => r.type, lag: r => r.lagVal, unit: r => r.lagUnit, lt: r => r.lagType, h: r => r.hours, cal: r => r.lagCal || '',
+  strict: r => yn(r.strict), use: r => yn(r.use), kind: r => r.kind, drv: r => (r.use ? yn(r.driving) : ''), dbl: r => yn(!!r.double), start: r => (r.start == null ? '' : r.start), broken: r => r.broken || '' };
+export function linkTable(rows, keys, labelOf) {
+  const order = keys.filter(k => CELL[k]);
+  return { cols: order.map(labelOf), rows: rows.map(r => order.map(k => CELL[k](r))) };
+}
+
 // a path from -> ... -> to over the scheduled links (null when none): adding pred -> succ closes a cycle when succ already reaches pred
 export function pathBetween(project, from, to) {
   const succ = new Map(project.activities.map(a => [a.id, []]));
@@ -157,14 +168,16 @@ export function updateLink(project, key, patch) {
   if (attrs.lagType === 'Volume' && attrs.lagUnit === '% of volume' && !(n(attrs.lagVal) >= -100 && n(attrs.lagVal) <= 1000)) return { error: 'a % of volume lag is between -100 and 1000' };
   return { project: writeLink(project, L.a, { ...L.p, type }, attrs, use, L.p.type || 'FS') };
 }
-export function addLink(project, { pred, succ, type = 'FS', lagVal = 0, lagUnit = 'Day', lagCal, kind = 'Mandatory' }) {
+export function addLink(project, { pred, succ, type = 'FS', lagVal = 0, lagUnit = 'Day', lagCal, kind = 'Mandatory', run }) {
   const map = byId(project);
   if (!map.has(pred) || !map.has(succ)) return { error: 'unknown activity' };
   const e = cycleError(project, pred, succ); if (e) return { error: e };
   const s = map.get(succ);
   if ([...(s.preds || []), ...(s.predsOff || [])].some(x => x.id === pred && (x.type || 'FS') === type)) return { error: `${pred} -> ${succ} already has a ${type} link` };
   const unit = normUnit(lagUnit);
-  return { project: writeLink(project, s, { id: pred, type }, { lagType: /volume/i.test(unit) ? 'Volume' : 'Time', lagVal, lagUnit: unit, lagCal: lagCal || (map.get(pred).cal || project.defaultCal), kind, strict: false, double: null }, true, null) };
+  const out = { project: writeLink(project, s, { id: pred, type }, { lagType: /volume/i.test(unit) ? 'Volume' : 'Time', lagVal, lagUnit: unit, lagCal: lagCal || (map.get(pred).cal || project.defaultCal), kind, strict: false, double: null }, true, null) };
+  const refused = run ? interrupterLinkError(project, out.project, run) : null; // SCH-011 (F69)
+  return refused ? { error: refused } : out;
 }
 export function removeLink(project, key) {
   const L = locate(project, key); if (!L) return { error: 'no link ' + key };

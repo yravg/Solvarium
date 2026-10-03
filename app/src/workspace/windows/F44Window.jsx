@@ -6,7 +6,8 @@ import { levelResults, withResourceLinks, withoutResourceLinks, storedResourceLi
 import { peaksOf, costsOf } from '../logic/calcCommands.js';
 import { createRunLog } from '../logic/calcReport.js';
 import { calcCommand } from './F10Window.jsx';
-import { useAppRev, useJ227, showInGantt, Chip, Btn, Sec, Kpi, signed, money, runKey } from './c04kit.jsx';
+import { normalizeSettings } from '../../analysis/gantt/settings.js';
+import { useAppRev, useJ227, showInGantt, Chip, Btn, Sec, Kpi, Check, signed, money, runKey } from './c04kit.jsx';
 
 export default function F44Window({ api }) {
   const t = api.t, app = api.app, rev = useAppRev(api);
@@ -77,11 +78,22 @@ export default function F44Window({ api }) {
         <Btn kind="primary" onClick={() => calcCommand(api, 'level')} data-testid="f44-level">{t('ws.lev.again')}</Btn>
       </div>
       <div className="c4-body">
+        {(() => { const gs = normalizeSettings(app.state.gantt || {}); return (
+          <Sec title={t('ws.lev.layers')} testid="f44-layers">
+            <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center' }}>
+              <Check checked={gs.resDeps} onChange={(v) => app.gtSet('resDeps', v)} label={t('ws.lev.ly_links', { n: r.links.length })} testid="f44-ly-links" />
+              <Check checked={gs.rcpHighlight} onChange={(v) => app.gtSet('rcpHighlight', v)} label={t('ws.lev.ly_rcp', { n: r.rcp.length })} testid="f44-ly-rcp" />
+              <Check checked={gs.showCompared && gs.compareKey === 'baseline'} onChange={(v) => { app.gtSet('showCompared', v); if (v) app.gtSet('compareKey', 'baseline'); }} label={t('ws.lev.ly_ghost')} testid="f44-ly-ghost" />
+              <Btn onClick={() => api.goTab('gantt')} data-testid="f44-open-gantt">{t('ws.lev.open_gantt')}</Btn>
+            </div>
+            <div className="c4-note" style={{ marginTop: 4 }}>{t('ws.lev.ly_note')}</div>
+          </Sec>); })()}
         <Sec title={t('ws.lev.report')} testid="f44-report">
           <div className="c4-kpis">
             <Kpi label={t('ws.lev.k_finish')} value={finTxt} sub={'CPM ' + cpmTxt} testid="f44-k-finish" />
             <Kpi label={t('ws.lev.k_dur')} value={unitTxt(r.finish.wd).replace(' h', ' wd')} sub={r.mode === 'spider-rsc' ? r.finish.h + ' h · CPM ' + r.cpm.h + ' h' : 'CPM ' + r.cpm.wd + ' wd'} testid="f44-k-dur" />
-            <Kpi label={t('ws.lev.k_cost')} value={money(cost.currency, cost.total)} sub={t('ws.lev.k_cpmcost') + ' ' + money(cpmCost.currency, cpmCost.total)} />
+            <Kpi label={t('ws.lev.k_cost')} value={money(cost.currency, cost.total)} sub={t('ws.lev.k_cpmcost') + ' ' + money(cpmCost.currency, cpmCost.total)} testid="f44-k-cost" />
+            <Kpi label={t('ws.lev.k_idle')} value={money(cost.currency, cost.idle) + ' / ' + money(cost.currency, cost.penalty)} sub={t('ws.lev.k_idle_sub')} testid="f44-k-idle" />
             <Kpi label={t('ws.lev.k_over')} value={peaks.reduce((s, p) => s + p.over, 0)} sub={'CPM ' + peaks.reduce((s, p) => s + p.overCpm, 0)} testid="f44-k-over" />
             <Kpi label={t('ws.lev.k_runtime')} value={lastLevel && lastLevel.ms != null ? lastLevel.ms + ' ms' : '—'} sub={lastLevel ? (lastLevel.method || '') : ''} />
           </div>
@@ -108,10 +120,11 @@ export default function F44Window({ api }) {
         <Sec title={<>{t('ws.lev.links')} <Chip>{linkRows.length}</Chip></>} testid="f44-links" right={<>
           {fresh.length ? <Btn onClick={() => storeAll(fresh)} data-testid="f44-store" title={t(spider ? 'ws.lev.store_spider_sub' : 'ws.lev.add_logic_sub')}>{t(spider ? 'ws.lev.store_spider' : 'ws.lev.add_logic')}</Btn> : null}
           <Btn kind="link" onClick={() => csv(linkRows)}>{t('ws.lev.csv')}</Btn></>}>
-          <table className="c4-tbl"><thead><tr><th>#</th><th>{t('ws.lev.l_pred')}</th><th>{t('ws.lev.l_succ')}</th><th>{t('ws.lev.l_res')}</th><th className="n">{t('ws.lev.l_gap')}</th><th>{t('ws.lev.l_status')}</th><th /></tr></thead>
+          <table className="c4-tbl"><thead><tr><th>#</th><th>{t('ws.lev.l_pred')}</th><th>{t('ws.lev.l_succ')}</th><th>{t('ws.lev.l_res')}</th><th className="n">{t('ws.lev.l_gap')}</th><th>{t('ws.lev.l_status')}</th><th>XER</th><th /></tr></thead>
             <tbody>{linkRows.map((l, i) => (
               <tr key={key(l) + l.status} data-testid={'f44-link-' + l.from + '-' + l.to}><td className="n">{i + 1}</td><td><b>{l.from}</b></td><td><b>{l.to}</b></td><td>{l.resource || ''}</td><td className="n">{l.gap ?? ''}</td>
                 <td><Chip kind={l.status === 'off' ? 'na' : l.status === 'stored' ? 'good' : null}>{t('ws.lev.st_' + l.status)}</Chip></td>
+                <td className="c4-key" data-testid={'f44-xer-' + l.from + '-' + l.to}>{l.status === 'stored' ? t('ws.lev.xer_link') : '—'}</td>
                 <td>{l.status === 'stored' ? <Btn kind="link" onClick={() => disable(l)} data-testid={'f44-disable-' + l.from + '-' + l.to}>{t('ws.lev.disable')}</Btn> : l.status === 'off' ? <Btn kind="link" onClick={() => enable(l)} data-testid={'f44-enable-' + l.from + '-' + l.to}>{t('ws.lev.enable')}</Btn> : null}</td></tr>
             ))}</tbody></table>
           <div className="c4-note" style={{ marginTop: 6 }}>{t(spider ? 'ws.lev.store_spider_sub' : 'ws.lev.add_logic_sub')}</div>

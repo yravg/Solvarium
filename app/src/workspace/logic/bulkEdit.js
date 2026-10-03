@@ -147,6 +147,11 @@ export function copyRows(project, ids) {
   for (const a of acts) a.preds = a.preds.filter(l => set.has(l.id));
   return { kind: 'schedmate.rows', acts, values: Object.fromEntries(ids.map(id => [id, (extOf(project).values[id] || null)]).filter(([, v]) => v)) };
 }
+/** Cut (Ctrl+X, SP-17-42): the copy payload plus the project without those rows (successors bridged like Del). One commit, one undo step. */
+export function cutRows(project, ids) {
+  const payload = copyRows(project, ids), r = deleteRows(project, ids);
+  return { payload, project: r.project, bridged: r.bridged };
+}
 /** TSV of rows for the system clipboard (Excel): the given field keys, header line first. */
 export function rowsToTsv(project, ids, keys, ctx = {}) {
   const fields = catalog('activities', project, ctx), cols = keys.map(k => fields.find(f => f.key === k)).filter(Boolean);

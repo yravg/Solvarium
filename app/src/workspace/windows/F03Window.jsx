@@ -302,7 +302,8 @@ export default function F03Window({ api }) {
           </Panel>
           {isSpider ? (
             <Panel testid="f03-overlap" title={T('overlap')} sub={T('overlap_sub')}>
-              <Seg testid="f03-overlap-rule" value={book.overlap || 'default'} onChange={(k) => op(b => CB.setOverlap(b, k))} options={[{ k: 'default', label: T('ov_default'), title: T('ov_default_t') }, { k: 'activity', label: T('ov_activity'), title: T('ov_activity_t') }]} />
+              <Seg testid="f03-overlap-rule" value={book.overlap || 'default'} onChange={(k) => op(b => CB.setOverlap(b, k))} options={[{ k: 'default', label: T('ov_default'), title: T('ov_default_t') }, { k: 'activity', label: T('ov_activity'), title: T('ov_activity_t') }, { k: 'code', label: T('ov_code'), title: T('ov_code_t') }]} />
+              {book.overlap === 'code' ? <div style={{ marginTop: 6, display: 'flex', gap: 10, flexWrap: 'wrap', fontSize: 12 }} data-testid="f03-overlap-codes"><span>{T('ov_codes')}</span>{[...new Set(book.resources.map(r => r.cal).filter(Boolean))].map(c => <label key={c}><input type="checkbox" checked={(book.overlapCodes || []).includes(c)} onChange={e => op(b => CB.setOverlap(b, 'code', e.target.checked ? [...new Set([...(b.overlapCodes || []), c])] : (b.overlapCodes || []).filter(x => x !== c)))} /> {c}</label>)}</div> : null}
               <div style={{ marginTop: 6 }}>
                 <Table cols={[{ k: 'code', label: T('resource'), w: '70px', mono: true }, { k: 'name', label: T('name'), w: '1fr' },
                   { k: 'cal', label: T('calendar'), w: '96px', render: r => (
@@ -323,6 +324,7 @@ export default function F03Window({ api }) {
               })}
             </div>
             <div style={{ fontSize: 10.5, color: 'var(--muted)', marginTop: 4 }}>{T('shading_legend')}</div>
+            <Btn testid="f03-shade-gantt" onClick={() => { if (app.gtSet) app.gtSet('shadeNonWork', true); api.goTab('gantt'); }}>{T('shade_gantt')}</Btn>
           </Panel>
         </div>
       </div>

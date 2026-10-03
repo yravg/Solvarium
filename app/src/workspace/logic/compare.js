@@ -52,6 +52,18 @@ export function runCompare(cmp, cur, { settings = defaultFieldSettings(), swap =
     finishDeltaDays: finA && finB ? daysBetweenIso(finA, finB) : null };
 }
 
+/** the DELTA of one difference row: a note that already is a signed amount ("+3 wd"), else the numeric difference of "5 d" -> "8 d" / "8" -> "10", else the days between two dates; '' when there is none */
+export function deltaOf(r) {
+  if (r.note && /^[+\-−]\d/.test(String(r.note).trim())) return String(r.note).trim();
+  const num = (v) => { const m = /^\s*(-?\d+(?:\.\d+)?)\s*([a-zA-Z%]*)\s*$/.exec(String(v == null ? '' : v)); return m ? { n: +m[1], u: m[2] } : null; };
+  const a = num(r.a), b = num(r.b);
+  if (a && b && a.u === b.u) { const d = Math.round((b.n - a.n) * 1e6) / 1e6; return d === 0 ? '' : (d > 0 ? '+' : '−') + Math.abs(d) + (b.u ? ' ' + b.u : ''); }
+  const dt = (v) => { const m = /^(\d{2})\/(\d{2})\/(\d{4})(?:\s|$)/.exec(String(v == null ? '' : v)); return m ? Date.UTC(+m[3], +m[2] - 1, +m[1]) : null; };
+  const x = dt(r.a), y = dt(r.b);
+  if (x != null && y != null) { const d = Math.round((y - x) / 86400000); return d === 0 ? '' : (d > 0 ? '+' : '−') + Math.abs(d) + ' d'; }
+  return '';
+}
+
 // ---------------------------------------------------------------- the comparison Gantt
 // One row per activity of the current schedule that the compared one also holds (matched by code, or by name and WBS for renumbered ones),
 // then the activities only in the compared project. Dates are ISO days; `shift` = finish difference in calendar days (current - compared).

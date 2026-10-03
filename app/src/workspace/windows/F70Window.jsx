@@ -2,10 +2,10 @@
 // jobs behind the Could stories, working on the open project: phase copy / update round trip, a typed document sheet applied to the activity table
 // with accept / reject, and a reference book applied as one audited, reversible step. A console runs the commands that have a script binding.
 import React from 'react';
-import { FAMILIES, commands, counts, statusCounts, signature, executeCommand, CATALOGUE_SIZE } from '../logic/cmdRef.js';
+import { FAMILIES, commands, counts, statusCounts, signature, scriptSnippet, executeCommand, CATALOGUE_SIZE } from '../logic/cmdRef.js';
 import { phases, copyPhaseAsProject, updatePhaseByProject } from '../logic/phaseOps.js';
 import * as DS from '../logic/docSheets.js';
-import { applyBook, parseBook, auditRecord } from '../logic/refBooks.js';
+import { applyBook, parseBook, auditRecord, updateBookVersion } from '../logic/refBooks.js';
 import { useT, useRev, Chip, Btn, Sec, Tabs, Kpi, download, exportCtx, f70Get, f70Set } from './c07kit.jsx';
 import { logAudit } from '../../projects/auditLog.js';
 
@@ -23,7 +23,7 @@ export default function F70Window({ api, props }) {
       {tab === 'ref' ? <Reference api={api} t={t} /> : null}
       {tab === 'phase' ? <PhaseTab api={api} t={t} project={project} E={E} rev={rev} /> : null}
       {tab === 'doc' ? <DocTab api={api} t={t} project={project} E={E} rev={rev} /> : null}
-      {tab === 'book' ? <BookTab api={api} t={t} project={project} E={E} app={app} rev={rev} /> : null}
+      {tab === 'book' ? <BookTab api={api} t={t} project={project} E={E} app={app} rev={rev} book={props && props.book} /> : null}
       {tab === 'console' ? <Console api={api} t={t} project={project} E={E} /> : null}
     </div>
   );
@@ -51,6 +51,7 @@ function Reference({ api, t }) {
             <div style={{ marginTop: 6 }}>{cur.description}</div>
             <div className="c7-row"><span className="c7-note">{t('f70_ui')}: <b>{cur.ui.label}</b> ({cur.ui.feature})</span>
               <Btn onClick={() => openUi(cur)} disabled={!(tabs.has(cur.ui.feature) || cur.ui.feature === 'F70' || featureOk(cur.ui.feature))} data-testid="f70-card-open">{tabs.has(cur.ui.feature) || cur.ui.feature === 'F70' || featureOk(cur.ui.feature) ? t('f70_open') : t('f70_planned')}</Btn></div>
+            <div className="c7-row"><Btn onClick={() => { const sn = scriptSnippet(cur); api.open('F71', { tab: 'editor', insert: sn.text, insertName: sn.name }); }} disabled={!featureOk('F71')} data-testid="f70-card-insert">{t('f70_insert')}</Btn><span className="c7-note">{t('f70_insert_n')}</span></div>
             {cur.status === 'unsupported' ? <div className="c7-note" data-testid="f70-card-err">{t('f70_unsupported_n', { name: cur.name, ui: cur.ui.label, f: cur.ui.feature })}</div> : null}
           </Sec>
         ) : null}
@@ -153,10 +154,10 @@ function DocTab({ api, t, project, E }) {
 }
 
 // ---------------------------------------------------------------- reference book
-function BookTab({ api, t, project, E, app }) {
+function BookTab({ api, t, project, E, app, book }) {
   const first = (project.activities.find(a => a.wbs) || {}).wbs || '';
   const sample = JSON.stringify({ code: 'RIV-NORMS', version: '3', name: 'Norms', rules: [{ wbs: first.split(' / ')[0], field: 'dur', op: 'mul', value: 1.1, label: 'norm' }] }, null, 1);
-  const ext = f70Get(api), [text, setText] = React.useState(ext.books[0] ? JSON.stringify(ext.books[0], null, 1) : sample), [res, setRes] = React.useState(null), [problems, setProblems] = React.useState([]);
+  const ext = f70Get(api), [text, setText] = React.useState(book || (ext.books[0] ? JSON.stringify(ext.books[0], null, 1) : sample)), [res, setRes] = React.useState(null), [problems, setProblems] = React.useState([]);
   const apply = () => {
     const { book, problems: pr } = parseBook(text); setProblems(pr);
     if (pr.length) { setRes(null); return; }
@@ -167,13 +168,23 @@ function BookTab({ api, t, project, E, app }) {
     if (done && done.ok) { try { logAudit('refbook', { subject: book.code, message: rec.command }); } catch { /* audit log unavailable */ } setRes({ book, r, rec, before: wd(a, project), after: wd(b, project) }); }
     else setProblems([(done && done.error) || t('f70_book_fail')]);
   };
+  const [upd, setUpd] = React.useState(null);
+  const updateVersion = () => {
+    const { book, problems: pr } = parseBook(text); setProblems(pr); setUpd(null);
+    if (pr.length) return;
+    const r = updateBookVersion(f70Get(api).books, book);
+    if (!r.ok) { setProblems([r.error]); return; }
+    f70Set(api, { books: r.books }, t('f70_book_update_l', { c: r.book.code, v: r.to }));
+    setText(JSON.stringify(r.book, null, 1)); setRes(null); setUpd(r);
+  };
   const audit = ext.audit;
   return (
     <div className="c7-body" data-testid="f70-book">
       <Sec title={t('f70_book_h')}>
         <div className="c7-note">{t('f70_book_n')}</div>
         <textarea rows={9} value={text} onChange={e => setText(e.target.value)} aria-label={t('f70_book_h')} data-testid="f70-book-text" />
-        <div className="c7-row"><Btn kind="primary" onClick={apply} data-testid="f70-book-apply">PROJAPPLYREF</Btn></div>
+        <div className="c7-row"><Btn kind="primary" onClick={apply} data-testid="f70-book-apply">PROJAPPLYREF</Btn><Btn onClick={updateVersion} data-testid="f70-book-update">{t('f70_book_update')}</Btn></div>
+        {upd ? <div className="c7-note" data-testid="f70-book-updated">{t('f70_book_updated', { c: upd.book.code, from: upd.from || '-', to: upd.to, a: upd.diff.added.length, ch: upd.diff.changed.length, r: upd.diff.removed.length })}</div> : null}
         {problems.length ? <Sec kind="bad" testid="f70-book-gate" title={t('f70_gate_failed')}><ul className="c7-list">{problems.map((p, i) => <li key={i}>{p}</li>)}</ul></Sec> : null}
         {res && res.none ? <div className="c7-note" data-testid="f70-book-none">{t('f70_book_none')}</div> : null}
         {res && res.r ? (

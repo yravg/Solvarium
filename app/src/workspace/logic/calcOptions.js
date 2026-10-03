@@ -21,7 +21,7 @@ export const CALC_DEFAULTS = Object.freeze({
 });
 export const CALC_SUPPORT = {
   scope: { all: 'same', afterDataDate: 'yes', afterDate: 'yes' }, direction: { forward: 'yes', backward: 'no' }, asap: { asap: 'yes', alap: 'no' },
-  restoreBroken: { none: 'yes', inProgress: 'no' }, adjustDurations: 'no', cancelAdjust: 'no', mostLikely: 'no', fillDelay: 'always',
+  restoreBroken: { none: 'yes', inProgress: 'no' }, adjustDurations: 'no', cancelAdjust: 'no', mostLikely: 'no', fillDelay: 'yes',
   chainPeaks: 'yes', chainCosts: 'yes', showBefore: 'yes', openReport: 'yes',
 };
 const pick = (v, allowed, d) => (allowed.includes(v) ? v : d);
@@ -51,7 +51,7 @@ export const PROFILE_DIFFS = ['calendar', 'float', 'finishLimit', 'lag', 'hammoc
 
 // ---------------------------------------------------------------- F18
 export const RCS_METHODS = ['standard', 'advanced', 'optimization', 'optimizationPlus', 'previous'];
-export const RCS_DEFAULTS = Object.freeze({ method: 'standard', field: 'start', direction: 'asc', budgetMs: 10000, levelRes: {}, showReport: true, showBefore: false });
+export const RCS_DEFAULTS = Object.freeze({ method: 'standard', field: 'start', direction: 'asc', budgetMs: 10000, levelRes: {}, showReport: true, showBefore: false, output: { detailed: false, compare: false } });
 export function normalizeRcsOptions(rec) {
   const r = rec && typeof rec === 'object' ? rec : {}, D = RCS_DEFAULTS;
   const levelRes = {};
@@ -60,6 +60,8 @@ export function normalizeRcsOptions(rec) {
     method: pick(r.method, RCS_METHODS, D.method), field: pick(r.field, LEVEL_FIELDS, D.field), direction: pick(r.direction, ['asc', 'desc'], D.direction),
     budgetMs: Number.isFinite(r.budgetMs) ? Math.max(500, Math.min(600000, Math.round(r.budgetMs))) : D.budgetMs,
     levelRes, showReport: r.showReport !== false, showBefore: !!r.showBefore,
+    // what a run switches on afterwards: the F53 detailed schedule, the CPM ghost on the Gantt (peaks and costs are the F19 chain flags; splitting into resource periods is not in the engine)
+    output: { detailed: !!(r.output && r.output.detailed === true), compare: !!(r.output && r.output.compare === true) },
   };
 }
 // which engine runs a method on the active profile; null = not in SchedMate

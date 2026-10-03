@@ -100,6 +100,12 @@ eq(applyProps(P0, 'A4', f0, ctx).changed, [], 'an untouched form changes nothing
 { // type, resources, crash, links
   ok(applyProps(P0, 'A4', { ...f0, dph: 'Milestone' }, ctx).project.activities.find(a => a.id === 'A4').dur === 0, 'Milestone = 0 duration');
   ok(applyProps(P0, 'A4', { ...f0, dph: 'Hammock' }, ctx).project.activities.find(a => a.id === 'A4').kind === 'LOE', 'Hammock = level of effort');
+  { // SP-05-16: Type DPH offers Productivity (F01 select and Type column); leaving it restores a plain Duration
+    const pr = applyProps(P0, 'A4', { ...f0, dph: 'Productivity' }, ctx), a4p = pr.project.activities.find(a => a.id === 'A4');
+    ok(!pr.errors.length && a4p.dph === 'Productivity' && a4p.dur === 8 && !a4p.kind && propsOf(pr.project, 'A4', ctx).dph === 'Productivity', 'F01 Type Productivity: stored, keeps the duration, read back');
+    const back = applyProps(pr.project, 'A4', { ...propsOf(pr.project, 'A4', ctx), dph: 'Duration' }, ctx).project.activities.find(a => a.id === 'A4');
+    ok(!('dph' in back) && !('durH' in back), 'back to Duration clears the Productivity marks');
+  }
   const r = applyProps(P0, 'A4', { ...f0, req: { ...f0.req, LAB: '5', EXC: '' } }, ctx), a4 = r.project.activities.find(a => a.id === 'A4');
   ok(a4.req.LAB === 5 && !('EXC' in a4.req), 'demand edit: LAB 5, EXC cleared');
   ok(/longer than the duration/.test(applyProps(P0, 'A4', { ...f0, crashCut: '9' }, ctx).errors[0].msg), 'crash cut longer than the duration rejected');
@@ -273,6 +279,8 @@ section('F09 table engine');
   const TE = await import('../src/workspace/logic/tableEngine.js');
   const tctx = { E, cpm: base, day0: DAY0, unit: 'wd' };
   const cat = TE.catalog('activities', P0, tctx);
+  ok(TE.editCell('activities', P0, 'A4', 'dph', 'Productivity', tctx).project.activities.find(a => a.id === 'A4').dph === 'Productivity', 'Type column accepts Productivity');
+  ok(TE.catalog('activities', P0, tctx).find(f => f.key === 'dph').options.some(o => o.value === 'Productivity'), 'Type column lists Productivity');
   ok(cat.find(f => f.key === 'dur').alt === 'DurPlan' && cat.find(f => f.key === 'finish').alt === 'Fin' && cat.find(f => f.key === 'tf').alt === 'Reserv', 'alternative (Spider) names');
   ok(['durFact', 'durSum', 'volFact', 'volSum', 'costFact', 'costTotal'].every(k => cat.some(f => f.key === k)), 'Plan / Fact / Total triples for duration, volume, cost');
   ok(cat.filter(f => f.group === 'assign').map(f => f.key).join() === 'req.LAB,req.EXC,req.PIL,req.CRP,req.STL,req.MEP', 'one units column per resource');
@@ -335,6 +343,17 @@ section('F09 table engine');
   ok(/not a number/.test(TE.editCell('activities', pu, 'A4', 'uf.Rate', 'abc', tctx).error) && U.extOf(TE.editCell('activities', pu, 'A4', 'uf.Rate', '1.8', tctx).project).values.A4.Rate === '1.8', 'number user field');
   const pr = U.setRename(P0, 'DurPlan', { alt: 'Duração', short: 'Dur' });
   ok(TE.catalog('activities', pr, tctx).find(f => f.key === 'dur').name === 'Duração', 'standard-field rename shows in the table header');
+  // SP-05-26: enum labels of a standard field (State: Not started -> Waiting, ...), shown by the table; the stored value is untouched
+  { const pe = U.setRename(P0, 'State', { enumLabels: { 'Not started': 'Waiting', Completed: 'Done' } });
+    eq(pe.ext.F49.renames.State.enumLabels.Completed, 'Done', 'enum labels stored on the standard field');
+    const sf = TE.catalog('activities', pe, tctx).find(f => f.key === 'state'), a4 = P0.activities.find(a => a.id === 'A4');
+    eq(TE.formatValue(sf, TE.valueOf(sf, a4, {}), tctx), 'Waiting', 'State cell shows the project label');
+    eq(TE.formatValue(sf, TE.valueOf(sf, { ...a4, status: 'Complete', actStart: 0, actFinish: 3 }, {}), tctx), 'Done', 'Completed -> Done');
+    const dp = U.setRename(P0, 'DPH', { enumLabels: { Hammock: 'Summary' } });
+    eq(TE.catalog('activities', dp, tctx).find(f => f.key === 'dph').options.find(o => o.value === 'Hammock').label, 'Summary', 'Type column option label changes, value stays');
+    ok(!U.setRename(pe, 'State', { enumLabels: {} }).ext.F49.renames.State, 'no labels, no alias: the rename row goes');
+    ok(U.setRename(P0, 'State', { enumLabels: { Completed: ' ' } }).ext.F49.renames.State === undefined, 'a blank label means the standard one');
+  }
   // 100,000 rows: the row model is linear and the visible window formats in one frame
   const big = { ...P0, activities: Array.from({ length: 100000 }, (_, i) => ({ id: 'B' + i, name: 'Activity ' + i, dur: (i * 7) % 13, preds: [], req: {}, cal: 'wd5', wbs: 'Zone ' + (i % 50) })) };
   let t0 = Date.now(); const bigRows = TE.buildRows('activities', big, { structure: 'wbs', sort: { key: 'dur', dir: 'asc' } }, { unit: 'wd' }); const tBuild = Date.now() - t0;
@@ -386,6 +405,11 @@ section('F26 bulk editing');
   ok(pasted.project.activities.find(a => a.id === 'A31').preds.length === 0 && pasted.project.activities.findIndex(a => a.id === 'A31') === P0.activities.findIndex(a => a.id === 'A6') + 1, 'links to rows outside the copy dropped; pasted after A6');
   ok(solve(pasted.project).ok, 'pasted rows solve');
   ok(B.pasteRows(P0, clip, 'A16', { sameLevel: true }).project.activities.find(a => a.id === 'A31').wbs === 'Superstructure', 'paste at the same level takes the anchor phase');
+  // SP-17-42: Ctrl+X = copy + delete in one project value; the payload pastes back like a copy
+  const cut = B.cutRows(P0, ['A4', 'A6']);
+  ok(cut.payload.acts.map(a => a.id).join() === 'A4,A6' && !cut.project.activities.some(a => a.id === 'A4' || a.id === 'A6') && cut.bridged.length === 2, 'cut: payload holds A4, A6; both rows leave the project; successors bridged');
+  const back = B.pasteRows(cut.project, cut.payload, cut.project.activities[3].id);
+  ok(back.ids.length === 2 && solve(back.project).ok && solve(cut.project).ok, 'cut then paste: pasted rows solve');
   const pt = B.pasteText('activities', P0, ['A4', 'A5', 'A6'], ['name', 'dur', 'priority'], 'Zone A\t8\t80\nZone B\t7\t80\nZone C\t6\t70\n', tctx);
   ok(pt.filled === 9 && pt.project.activities.find(a => a.id === 'A6').name === 'Zone C' && pt.project.activities.find(a => a.id === 'A6').priority === 70, 'paste text from Excel: 3 rows x 3 cells');
   const pt2 = B.pasteText('activities', P0, ['A4', 'A5'], ['name', 'start'], 'X\t2024-01-01\nY\t2024-01-01', tctx);
@@ -415,6 +439,22 @@ section('F24 filters, saved filters, sort');
   const or = Fb.evalFilter(P0, { conds: [{ field: 'dur', op: '>', value: '8' }, { join: 'OR', field: 'name', op: 'contains', value: 'roof' }, { join: 'AND', field: 'tf', op: '=', value: '0' }] }, fctx);
   eq([...or.ids].sort(), P0.activities.filter(a => a.dur > 8 || (/roof/i.test(a.name) && base.TF[a.id] === 0)).map(a => a.id).sort(), 'AND binds tighter than OR');
   eq([...Fb.evalFilter(P0, { conds: [{ field: 'start', op: '≥', value: '2024-10-01' }] }, fctx).ids].sort(), P0.activities.filter(a => base.S[a.id] >= 78).map(a => a.id).sort(), 'date condition against the CPM start (day 78 = 1-Oct-24)');
+  { // the toolbar menu (Gantt and Data toolbars): saved filters with counts, one filter state for every view, sorting rows
+    const FM = await import('../src/workspace/logic/filterMenu.js');
+    const pf = { ...P0, ext: { ...(P0.ext || {}), F24: Fb.saveFilter(P0, 'Critical LAB', { conds: [{ field: 'tf', op: '≤', value: '0' }, { join: 'AND', field: 'resource', op: '=', value: 'LAB' }] }) } };
+    const rows = FM.savedRows(pf, fctx);
+    ok(rows.length === 1 && rows[0].name === 'Critical LAB' && rows[0].count === 10 && rows[0].of === 30, 'saved filter listed with its row count (10 of 30)');
+    const fs = FM.filterState(pf, rows[0].def, fctx, 'Critical LAB');
+    ok(fs && fs.ids.length === 10 && fs.label === 'Critical LAB' && fs.chips[0].id === 'f' && fs.def === rows[0].def, 'filter state: ids, label, chip, definition');
+    eq(FM.filterState(pf, { conds: [] }, fctx, 'x'), null, 'an empty definition is no filter');
+    eq(FM.hiddenCount(fs, 30), 20, '20 rows hidden by the filter');
+    eq(FM.hiddenCount(null, 30), 0, 'no filter, nothing hidden');
+    const items = [{ id: 'A2', name: 'b', dur: '10' }, { id: 'A10', name: 'a', dur: '9' }, { id: 'A1', name: 'c', dur: '9' }];
+    eq(FM.sortRows(items, { key: 'id', dir: 'asc' }).map(x => x.id), ['A1', 'A2', 'A10'], 'ID sorts naturally (A2 before A10)');
+    eq(FM.sortRows(items, { key: 'dur', dir: 'desc' }).map(x => x.id), ['A2', 'A10', 'A1'], 'duration descending, ties keep the input order');
+    eq(FM.sortRows(items, null).map(x => x.id), ['A2', 'A10', 'A1'], 'no sort = initial order');
+    eq(FM.sortRows(items, { key: 'tf', dir: 'asc' }).map(x => x.id), ['A2', 'A10', 'A1'], 'a key the table does not carry leaves the order');
+  }
   const bm = Fb.beam(P0, 'A14', fctx);
   ok(bm.size === 23 && ['A1', 'A2', 'A3', 'A4', 'A6', 'A7', 'A9', 'A11', 'A12'].every(id => bm.has(id)) && bm.has('A30') && !bm.has('A5'), 'beam of A14: 9 before + itself + 13 after = 23 rows');
   const bd = Fb.beam(P0, 'A14', fctx, true);

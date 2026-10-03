@@ -5,7 +5,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useC01Css } from '../components/c01css.js';
 import { bus } from '../components/useBus.js';
-import { parseIds, textFields, searchMatches, replaceMatches, GROUP_FIELDS, groupValues, applyGroup, fill, propagateDown, distribute, dragFill, copyRows, pasteRows, pasteText, rowsToTsv, insertRow, deleteRows, newPhase } from '../logic/bulkEdit.js';
+import { parseIds, textFields, searchMatches, replaceMatches, GROUP_FIELDS, groupValues, applyGroup, fill, propagateDown, distribute, dragFill, copyRows, cutRows, pasteRows, pasteText, rowsToTsv, insertRow, deleteRows, newPhase } from '../logic/bulkEdit.js';
 import { catalog } from '../logic/tableEngine.js';
 
 const DAY0 = Date.UTC(2024, 6, 15);
@@ -62,7 +62,7 @@ export default function F26Window({ api, props, close }) {
       <div className="c01-f" key={k}><label>{label}{edited ? <button type="button" className="btn sm ghost" style={{ padding: '0 4px', marginLeft: 4 }} onClick={() => { const g = { ...group }; delete g[k]; setGroup(g); }}>↺</button> : null}</label>
         {kind === 'cal' ? <select className={cls} value={val} disabled={ro} data-testid={'f26-g-' + k} onChange={e => set(e.target.value)}>{v.mixed && !edited ? <option value="">{T('mixed')}</option> : null}{Object.values(project.calendars).map(c => <option key={c.id} value={c.id}>{c.id + ' · ' + (c.name || '')}</option>)}</select>
           : kind === 'alap' ? <select className={cls} value={String(val)} disabled={ro} data-testid={'f26-g-' + k} onChange={e => set(e.target.value === 'true')}>{v.mixed && !edited ? <option value="">{T('mixed')}</option> : null}<option value="false">ASAP</option><option value="true">ALAP</option></select>
-            : kind === 'dph' ? <select className={cls} value={val} disabled={ro} data-testid={'f26-g-' + k} onChange={e => set(e.target.value)}>{v.mixed && !edited ? <option value="">{T('mixed')}</option> : null}{['Duration', 'Milestone', 'Hammock'].map(x => <option key={x}>{x}</option>)}</select>
+            : kind === 'dph' ? <select className={cls} value={val} disabled={ro} data-testid={'f26-g-' + k} onChange={e => set(e.target.value)}>{v.mixed && !edited ? <option value="">{T('mixed')}</option> : null}{['Duration', 'Productivity', 'Milestone', 'Hammock'].map(x => <option key={x}>{x}</option>)}</select>
               : <input className={cls} value={val} placeholder={v.mixed ? T('mixed') : ''} disabled={ro} type={kind === 'date' ? 'date' : 'text'} data-testid={'f26-g-' + k} onChange={e => set(e.target.value)} />}
       </div>
     );
@@ -137,6 +137,7 @@ export default function F26Window({ api, props, close }) {
           {selBox}
           <div className="c01-row" style={{ marginBottom: 8 }}>
             <button type="button" className="btn sm ink" disabled={!ids.length} data-testid="f26-copy" onClick={() => { bus.set('clip', copyRows(project, ids)); const t = rowsToTsv(project, ids, ['id', 'name', 'dur', 'preds'], ctx); bus.set('clipText', t); try { const r = navigator.clipboard.writeText(t); if (r && r.catch) r.catch(() => {}); } catch { /* blocked */ } setMsg(T('copied', { ids: ids.join(', ') })); }}>{T('copy')} <span className="c01-kbd">Ctrl+C</span></button>
+            <button type="button" className="btn sm" disabled={ro || !ids.length} data-testid="f26-cut" onClick={() => { const r = cutRows(project, ids); bus.set('clip', r.payload); bus.set('clipText', rowsToTsv(project, ids, ['id', 'name', 'dur', 'preds'], ctx)); commit(r.project, T('l_cut', { n: ids.length }), T('cut_done', { ids: ids.join(', ') })); }}>{T('cut')} <span className="c01-kbd">Ctrl+X</span></button>
             <button type="button" className="btn sm" disabled={ro || !clip || !ids.length} data-testid="f26-paste" onClick={() => { const r = pasteRows(project, clip, ids[ids.length - 1]); commit(r.project, T('l_paste', { n: r.ids.length }), T('pasted', { ids: r.ids.join(', ') })); }}>{T('paste')} <span className="c01-kbd">Ctrl+V</span></button>
             <button type="button" className="btn sm" disabled={ro || !clip || !ids.length} data-testid="f26-paste-level" onClick={() => { const r = pasteRows(project, clip, ids[ids.length - 1], { sameLevel: true }); commit(r.project, T('l_paste', { n: r.ids.length }), T('pasted', { ids: r.ids.join(', ') })); }}>{T('paste_level')} <span className="c01-kbd">Ctrl+D</span></button>
           </div>

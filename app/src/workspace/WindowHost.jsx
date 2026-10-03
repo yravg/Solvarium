@@ -13,6 +13,10 @@ import { LeftRailHost } from './shell/LeftRail.jsx';
 import InspectorPanel from './shell/InspectorPanel.jsx';
 import BottomPanel from './shell/BottomPanel.jsx';
 import { OPEN_EVENT } from './open.js';
+import UnsavedPrompt from './shell/UnsavedPrompt.jsx';
+import { runAct } from './shell/barActions.js';
+import { getPanels, toggleMaximise } from './logic/panels.js';
+import * as HN from './logic/headerNav.js';
 
 const ZONE_LABEL = { left: 'ws.win.dock_left', right: 'ws.win.dock_right', bottom: 'ws.win.dock_bottom', center: 'ws.win.dock_center' };
 const HINT_ICON = { left: 'left', right: 'right', bottom: 'down', center: 'tabs' };
@@ -112,6 +116,11 @@ export default function WindowHost({ app, v, children }) {
   const pkey = app.wsProjectKey();
 
   useEffect(() => { app.wsLoadFor(pkey); }, [pkey]);
+  // the screen last used in each header group (Alt+Shift+1..6 reopens it)
+  useEffect(() => { const P = getPanels(), last = P.get('header').last, n = HN.rememberLast(last, app.state.tab); if (n !== last && n[HN.groupOf(app.state.tab)] !== last[HN.groupOf(app.state.tab)]) P.patch('header', { last: n }); }, [app.state.tab]);
+  // browser unload guard while dirty (F02 SP-04-10) and the tab name the unsaved prompt lists
+  useEffect(() => { app.wsInstallUnloadGuard(); }, []);
+  app._wsTabLabel = () => { const cur = [...((vRef.current && vRef.current.mainTabs) || []), ...((vRef.current && vRef.current.labTabs) || [])].find(t => t.on); return cur ? cur.label : ''; };
 
   // Spider-style window title: '<View> - <code> [<version>] - <name> - There are N activities in the project'
   useEffect(() => {
@@ -158,7 +167,8 @@ export default function WindowHost({ app, v, children }) {
       const el = document.activeElement, inFrame = !!(frame && el && frame.contains(el)), idle = !el || el === document.body;
       if (a === 'esc') {
         if (dragRef.current) { e.preventDefault(); endDrag(); return; }
-        if (st.menu || st.exportOpen || st.twOpen || !g || (g.mode !== 'float' && !g.max)) return;
+        if (st.menu || st.exportOpen || st.twOpen) { app.setState({ menu: null, exportOpen: false, twOpen: false }); return; } // Esc closes every popover
+        if (!g || (g.mode !== 'float' && !g.max)) return;
         if (!inFrame && !idle) return;
         e.preventDefault(); app.wsClose(g.active); return;
       }
@@ -178,13 +188,32 @@ export default function WindowHost({ app, v, children }) {
         e.preventDefault(); app.wsKeySnap(a.slice(5)); return;
       }
       if (a.startsWith('focus-')) {
-        const k = D.visibleOrder(cur)[Number(a.slice(6)) - 1];
-        if (!k) return;
-        e.preventDefault(); app.wsFocus(k);
-        setTimeout(() => { const f = document.querySelector('[data-testid="ws-win-' + k + '"]'); if (f) f.focus(); }, 0);
+        const pn = getPanels(), tg = SH.focusTarget(Number(a.slice(6)), D.visibleOrder(cur), SH.panelOrder({ nav: pn.get('nav').open && !pn.get('nav').folded, insp: pn.get('insp').open && !pn.get('insp').folded, bottom: pn.get('bottom').open }));
+        if (!tg) return;
+        e.preventDefault();
+        if (tg.kind === 'panel') { // the panels after the windows: Navigator, main view, Inspector, Report
+          const el = document.querySelector({ nav: '[data-testid="nav-body"]', main: '.ws-main', insp: '[data-testid="insp-panel"]', bottom: '[data-testid="bp-panel"]' }[tg.id]);
+          if (el) { if (el.tabIndex < 0 && !el.hasAttribute('tabindex')) el.tabIndex = -1; el.focus(); }
+          return;
+        }
+        app.wsFocus(tg.key);
+        setTimeout(() => { const f = document.querySelector('[data-testid="ws-win-' + tg.key + '"]'); if (f) f.focus(); }, 0);
         return;
       }
-      if (a === 'max' && g) { e.preventDefault(); app.wsToggleMax(g.gid); }
+      if (a === 'max' && g) { e.preventDefault(); app.wsToggleMax(g.gid); return; }
+      if (a.startsWith('group-')) {
+        const t = HN.groupTarget(HN.groupByNumber(Number(a.slice(6))), getPanels().get('header').last);
+        if (t) { e.preventDefault(); app.setState({ tab: t, menu: null }); }
+        return;
+      }
+      if (a === 'home') { e.preventDefault(); app.setState({ tab: 'projects', menu: null }); return; }
+      if (a === 'maximise-ui') { e.preventDefault(); const P = getPanels(); toggleMaximise(P.all()).forEach(([sec, p]) => P.patch(sec, p)); return; }
+      if (a === 'save-layout') { e.preventDefault(); app.wsSaveCurrentLayout(); return; }
+      if (a === 'save' || a.startsWith('calc-')) { // F9 / Ctrl+F9 / Ctrl+F8 / F8 and Ctrl+S: a window that handled the key itself (F19, F20) keeps it
+        if (e.defaultPrevented) return;
+        e.preventDefault();
+        runAct(app, a === 'save' ? { do: 'save' } : { do: 'calc', cmd: a.slice(5) }, {});
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -292,6 +321,7 @@ export default function WindowHost({ app, v, children }) {
   const ghost = moving && !(drag.floating && !drag.key);
   return (
     <div className="ws-host" data-testid="ws-host">
+      <UnsavedPrompt app={app} />
       <LeftRailHost app={app} />
       {Lg ? <div className="ws-dock left" style={{ width: sizeOf('left') }} data-testid="ws-dock-left">{frame(Lg)}<div className="ws-split" onPointerDown={e => onSplitDown(e, 'left')} /></div> : null}
       <div className="ws-center">
