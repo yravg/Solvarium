@@ -1,13 +1,16 @@
-// Applies the user's appearance settings to the page: one <style id="airl-ws-appearance"> holding the F40 font / tabular digits (and, with F56, the theme
-// and the critical-bar style). Lazy: loaded by the F40 / F56 windows and by main.jsx only when one of those prefs exists. Never touches the engine.
+// Applies the user's appearance settings to the page: one <style id="airl-ws-appearance"> holding the F40 font / tabular digits and the F56 theme,
+// the raised-contrast tokens and reduced motion (the critical-bar style is read by the Gantt itself, util/userPrefs.js). Lazy: loaded by the
+// F40 / F56 windows and by main.jsx only when one of those prefs exists. Never touches the engine.
 import { readOptions, workplaceCss } from './wsSettings.js';
+import { themeCss, aaOverrides, aaCss, motionCss } from './a11y.js';
 
 const ID = 'airl-ws-appearance';
 const get = (fid) => (k, d) => { try { const r = localStorage.getItem('airl.ws.' + fid + '.' + k); return r == null ? d : JSON.parse(r); } catch { return d; } };
 
 /** The whole appearance CSS from the stored prefs (a pure function of the getters, so it can be tested). */
-export function appearanceCss(g40 = get('F40')) {
-  return workplaceCss(readOptions(g40));
+export function appearanceCss(g40 = get('F40'), g56 = get('F56'), g39 = get('F39')) {
+  const m = g39('motion', null);
+  return [workplaceCss(readOptions(g40)), themeCss(g56('theme', 'light')), g56('aa', false) ? aaCss(aaOverrides()) : '', m ? motionCss(m) : ''].filter(Boolean).join('\n');
 }
 
 /** Write (or remove) the style element; returns the CSS applied. */

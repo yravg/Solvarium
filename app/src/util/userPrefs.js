@@ -15,3 +15,8 @@ export const userDefaults = () => {
   if (p === 'none' || p === 'A3' || p === 'A1') o.pageSize = p;
   return o;
 };
+
+/** F56 critical-bar style: 'hatched' | 'outline' | '' (colour only). A critical bar then also carries stripes or a 3 px outline, so colour is never the only signal. */
+export const critKind = () => { try { const s = JSON.parse(localStorage.getItem('airl.ws.F56.critStyle')); return s === 'hatched' || s === 'outline' ? s : ''; } catch { return ''; } };
+/** The inline CSS of that style for a bar (stripes cannot sit on a two-tone progress fill, so that bar gets a 2 px outline instead). */
+export const critCss = (kind, bg) => (kind === 'hatched' && bg ? 'background:repeating-linear-gradient(135deg,transparent 0 3px,rgba(22,38,31,.6) 3px 6px),' + bg + ';box-shadow:inset 0 0 0 1px rgba(22,38,31,.7);' : kind ? 'box-shadow:inset 0 0 0 ' + (kind === 'outline' ? 3 : 2) + 'px #16261F;' : '');

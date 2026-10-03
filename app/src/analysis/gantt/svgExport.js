@@ -19,7 +19,7 @@ export function ganttSvg(m, opts = {}) {
   const ox = tableW - from, oy = titleH + legendH + headH, hy = titleH + legendH;
   const o = [];
   o.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="IBM Plex Mono, monospace" font-size="10">`);
-  o.push(`<defs><clipPath id="cc"><rect x="${tableW}" y="${hy}" width="${cw}" height="${H - hy}"/></clipPath><marker id="ar" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="#5C6B60"/></marker></defs>`);
+  o.push(`<defs><clipPath id="cc"><rect x="${tableW}" y="${hy}" width="${cw}" height="${H - hy}"/></clipPath><marker id="ar" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="#5C6B60"/></marker><pattern id="ch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="6" fill="#16261F" fill-opacity="0.6"/></pattern></defs>`);
   o.push(`<rect width="${W}" height="${H}" fill="#FBF7EE"/>`);
   o.push(`<text x="10" y="17" font-size="13" font-weight="700" fill="#16261F">${esc(m.title)}${opts.page ? esc('  (page ' + opts.page + ')') : ''}</text>`);
   if (legendH) { let lx = 10; for (const l of m.legend) { o.push(`<rect x="${lx}" y="${titleH + 5}" width="10" height="10" fill="${esc(l.color)}"/><text x="${lx + 14}" y="${titleH + 14}" fill="#5C6B60">${esc(l.label)}</text>`); lx += 24 + String(l.label).length * 6; } }
@@ -38,7 +38,7 @@ export function ganttSvg(m, opts = {}) {
     if (r.alap) o.push(`<rect x="${ox + r.alap.x}" y="${by - 1}" width="${r.alap.w}" height="${bh + 2}" fill="none" stroke="#8A8264" stroke-dasharray="3 2"/>`);
     if (r.tail) o.push(`<line x1="${ox + r.tail.x}" y1="${y + r.h / 2}" x2="${ox + r.tail.x + r.tail.w}" y2="${y + r.h / 2}" stroke="${r.tail.neg ? '#D9482B' : '#C9BCA2'}" stroke-width="2"/>`);
     if (r.flex) o.push(`<line x1="${ox + r.flex.x}" y1="${y + r.h / 2 + 5}" x2="${ox + r.flex.x + r.flex.w}" y2="${y + r.h / 2 + 5}" stroke="#7D5BA6"/>`);
-    if (r.bar) { o.push(`<rect x="${ox + r.bar.x}" y="${by}" width="${r.bar.w}" height="${bh}" rx="2" fill="${r.bar.color}"/>`); if (r.pct > 0) o.push(`<rect x="${ox + r.bar.x}" y="${by + bh / 2 - 1}" width="${(r.bar.w * r.pct / 100).toFixed(1)}" height="3" fill="#fff" fill-opacity="0.85"/>`); }
+    if (r.bar) { o.push(`<rect x="${ox + r.bar.x}" y="${by}" width="${r.bar.w}" height="${bh}" rx="2" fill="${r.bar.color}"/>`); if (r.bar.crit) o.push(r.bar.crit === 'hatched' ? `<rect x="${ox + r.bar.x}" y="${by}" width="${r.bar.w}" height="${bh}" rx="2" fill="url(#ch)"/>` : `<rect x="${ox + r.bar.x + 1.5}" y="${by + 1.5}" width="${Math.max(0, r.bar.w - 3)}" height="${Math.max(0, bh - 3)}" fill="none" stroke="#16261F" stroke-width="3"/>`); if (r.pct > 0) o.push(`<rect x="${ox + r.bar.x}" y="${by + bh / 2 - 1}" width="${(r.bar.w * r.pct / 100).toFixed(1)}" height="3" fill="#fff" fill-opacity="0.85"/>`); }
     for (const s of r.segs || []) o.push(`<rect x="${ox + s.x}" y="${y + r.h / 2 - 3}" width="${s.w}" height="6" fill="${s.color}"/>`);
     if (r.ms) o.push(`<rect x="${ox + r.ms.x - 4.5}" y="${y + r.h / 2 - 4.5}" width="9" height="9" transform="rotate(45 ${ox + r.ms.x} ${y + r.h / 2})" fill="${r.ms.color || '#16261F'}"/>`);
     for (const k of r.marks || []) o.push(`<text x="${ox + k.x}" y="${y + r.h - 3}" text-anchor="middle" font-size="9" fill="#C88A2D">${k.glyph}</text>`);

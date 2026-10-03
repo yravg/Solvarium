@@ -12,7 +12,12 @@ import * as LC from '../src/workspace/logic/locale.js';
 import { paletteOf, lineColorsOf, PALETTE_DEFAULT } from '../src/workspace/logic/ganttPanes.js';
 import { fmtFloatValue } from '../src/analysis/gantt/spiderCols.js';
 import { normalizeSettings } from '../src/analysis/gantt/settings.js';
-import { evaColor } from '../src/util/userPrefs.js';
+import * as AY from '../src/workspace/logic/a11y.js';
+import { matchShellKey } from '../src/workspace/logic/shell.js';
+import { keyCommand } from '../src/workspace/logic/motion.js';
+import { appearanceCss } from '../src/workspace/logic/appearance.js';
+import { ganttSvg } from '../src/analysis/gantt/svgExport.js';
+import { evaColor, critKind, critCss } from '../src/util/userPrefs.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 
 let fails = 0, passes = 0;
@@ -333,6 +338,91 @@ await t('F50 coverage and parity; exports never see the language or the date ord
   I.setLocale('en');
 });
 
+// ---------------------------------------------------------------- F56 themes, accessibility, contrast
+await t('F56 contrast maths: WCAG anchors, dark filter, suggested fix', () => {
+  eq([AY.ratio('#000000', '#FFFFFF'), AY.ratio('#FFFFFF', '#FFFFFF'), AY.ratio('#767676', '#FFFFFF'), AY.ratio('#777777', '#FFFFFF')], [21, 1, 4.54, 4.48], 'black on white 21, same colour 1, #767676 4.54 (the AA grey), #777777 4.48');
+  eq([AY.darkFilter('#FFFFFF'), AY.darkFilter('#000000'), AY.darkFilter('#FF0000')], ['#000000', '#FFFFFF', '#FF9292'], 'invert + hue-rotate(180): white -> black, black -> white, red -> #FF9292 (hand-computed matrix)');
+  eq(AY.suggestFix('#777777', '#FFFFFF', 4.5), '#767676', 'the nearest passing grey on white is #767676 (one 1 % step darker, 4.54:1)');
+  eq([AY.suggestFix('#767676', '#FFFFFF', 4.5), AY.ratio(AY.suggestFix('#FFD0D0', '#000000', 4.5), '#000000') >= 4.5], ['#767676', true], 'a passing colour is kept; on a dark background the colour moves towards white');
+});
+
+await t('F56 tokens equal src/styles.css; the audit table, text 4.5:1 and graphics 3:1, per theme', async () => {
+  const fs = await import('node:fs'), css = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const name = { panel: 'panel', card: 'card', text: 'text', muted: 'muted', dim: 'dim', accent: 'accent', onAccent: 'on-accent', accentInk: 'accent-ink', ink: 'ink', onInk: 'on-ink-2', card2: 'card-2', line: 'line' };
+  const drift = Object.entries(name).filter(([k, v]) => { const m = new RegExp('--' + v + ': (#[0-9A-Fa-f]{6})').exec(css); return !m || m[1].toUpperCase() !== AY.TOKENS[k]; }).map(([k]) => k);
+  eq(drift, [], 'every token equals the stylesheet');
+  const rows = AY.contrastRows({ palette: PALETTE_DEFAULT }), by = Object.fromEntries(rows.map(r => [r.id, r]));
+  eq([by.body.pass.light, by.body.light >= 12, by.mutedPanel.pass.light, by.muted.pass.light, by.muted.light], [true, true, false, false, by.muted.light], 'body text passes; the muted text fails 4.5:1 on the card and on the panel');
+  near(by.muted.light, 3.39, 0.02, 'muted on card is 3.39:1');
+  ok(AY.ratio(by.muted.fix, AY.TOKENS.card) >= 4.5 && by.muted.fix !== AY.TOKENS.muted, 'the suggested fix passes: ' + by.muted.fix);
+  eq(rows.filter(r => r.kind === 'graphic').map(r => r.id), ['g_normal', 'g_critical', 'g_group', 'g_root', 'g_hammock', 'g_baseline', 'g_actual', 'g_resource', 'g_dataDate'].slice(0, 8), 'one graphic row per palette colour');
+  ok(rows.every(r => r.kind === 'text' ? r.need === 4.5 : r.need === 3), 'text needs 4.5, graphics 3');
+  ok(by.g_normal.pass.light && by.g_critical.pass.light && !by.g_baseline.pass.light, 'normal and critical bars pass 3:1 on the panel; the pale baseline bar does not (its fix is offered)');
+  ok(by.g_baseline.fix && AY.ratio(by.g_baseline.fix, AY.TOKENS.panel) >= 3, 'baseline fix passes: ' + by.g_baseline.fix);
+  ok(rows.every(r => typeof r.dark === 'number' && r.dark >= 1 && r.dark <= 21), 'the dark theme has a computed ratio for every row');
+  const over = AY.aaOverrides(), raised = AY.contrastRows({ over, palette: PALETTE_DEFAULT });
+  ok(Object.keys(over).every(k => ['muted', 'dim'].includes(k)) && raised.filter(r => r.kind === 'text' && ['muted', 'mutedPanel', 'dim'].includes(r.id)).every(r => r.pass.light), 'the AA switch darkens muted and dim until every text row passes');
+  eq(AY.aaCss({}), '', 'no override, no css');
+  ok(/--muted: #[0-9A-F]{6} !important/.test(AY.aaCss(over)), 'the override is a :root rule');
+});
+
+await t('F56 theme css and appearance css: light is nothing, dark filters, system waits for the OS, the chrome stays dark', () => {
+  eq([AY.normTheme('dark'), AY.normTheme('x'), AY.themeCss('light'), AY.themeCss('x')], ['dark', 'light', '', ''], 'unknown theme = light, light adds no css');
+  ok(/html \{ filter: invert\(1\) hue-rotate\(180deg\)/.test(AY.themeCss('dark')) && /\.gtop \.gt-row/.test(AY.themeCss('dark')), 'dark = a root filter with the dark chrome counter-filtered');
+  ok(AY.themeCss('system').startsWith('@media (prefers-color-scheme: dark)'), 'follow system only inside prefers-color-scheme: dark');
+  const g = (o) => (k, d) => (k in o ? o[k] : d), none = g({});
+  eq(appearanceCss(none, none, none), '', 'nothing stored = no css at all (the dark chrome default stays)');
+  ok(/invert/.test(appearanceCss(none, g({ theme: 'dark' }), none)) && /--muted/.test(appearanceCss(none, g({ aa: true }), none)) && /animation-duration/.test(appearanceCss(none, none, g({ motion: 'reduce' }))), 'theme, AA switch and reduced motion each reach the page css');
+  eq(AY.contrastRows({ palette: PALETTE_DEFAULT }).find(r => r.id === 'chrome').pass, { light: true, dark: true }, 'the dark chrome text passes in both themes (counter-filtered)');
+});
+
+await t('F56 reduced motion: MOT-001 to MOT-004, what each mode does', () => {
+  eq(AY.MOTION.map(m => [m.id, m.ms]), [['MOT-001', 120], ['MOT-002', 800], ['MOT-003', 300], ['MOT-004', 0]], 'four animations; times equal the Gantt constants');
+  eq([AY.motionCss('full'), AY.motionCss('x') === AY.motionCss('auto')], ['', true], 'full motion adds nothing; unknown = auto');
+  ok(AY.motionCss('auto').startsWith('@media (prefers-reduced-motion: reduce)') && !AY.motionCss('reduce').startsWith('@media') && /transition-duration/.test(AY.motionCss('reduce')), 'auto follows the system, reduce always stops animations and transitions');
+});
+
+await t('F56 critical-bar style: stored, read by the Gantt, drawn in the SVG export', () => {
+  const keep = globalThis.localStorage; let v = null;
+  globalThis.localStorage = { getItem: () => v };
+  v = JSON.stringify('hatched'); const a = critKind(); v = JSON.stringify('outline'); const b = critKind(); v = JSON.stringify('x'); const c = critKind(); v = null; const d = critKind();
+  globalThis.localStorage = keep;
+  eq([a, b, c, d], ['hatched', 'outline', '', ''], 'hatched / outline / garbage / unset');
+  ok(/repeating-linear-gradient/.test(critCss('hatched', '#D9482B')) && /inset 0 0 0 3px/.test(critCss('outline', '#D9482B')) && /inset 0 0 0 2px/.test(critCss('hatched', '')) && critCss('', '#D9482B') === '', 'css per style; a two-tone fill takes a 2 px outline instead of stripes');
+  eq([AY.normCrit('hatched'), AY.normCrit('zz')], ['hatched', 'colour'], 'normCrit');
+  const m = (crit) => ({ title: 't', cols: [{ label: 'A', w: 40 }], rows: [{ kind: 'act', h: 20, cells: ['A4'], bar: { x: 10, w: 50, color: '#D9482B', crit }, barTop: 3, barH: 14 }], chartW: 200, headH: 30, legend: [], links: [], top: [], bottom: [] });
+  const none = ganttSvg(m('')), hat = ganttSvg(m('hatched')), out = ganttSvg(m('outline'));
+  eq([none.includes('fill="url(#ch)"'), hat.includes('fill="url(#ch)"'), out.includes('stroke-width="3"'), hat.includes('stroke-width="3"')], [false, true, true, false], 'colour only: no overlay; hatched: pattern fill; outline: 3 px stroke');
+});
+
+await t('F56 accessible name, Riverside A4: "A4 Bulk excavation, 15 Jul to 24 Jul, float 0"', () => {
+  const c = E.solveCPM(base), a = base.activities.find(x => x.id === 'A4'), d0 = Date.UTC(2024, 6, 15), DAY = 86400000;
+  const o = { startMs: d0 + c.S.A4 * DAY, finishMs: d0 + Math.max(c.S.A4, c.F.A4 - 1) * DAY, float: c.TF.A4, critical: c.critical.has('A4') };
+  eq(AY.accessibleName({ id: 'A4', name: 'Bulk excavation' }, { startMs: d0, finishMs: d0 + 9 * DAY, float: 0 }), 'A4 Bulk excavation, 15 Jul to 24 Jul, float 0', 'the brief sentence: 15 Jul + 9 calendar days = 24 Jul');
+  eq(AY.accessibleName(a, { ...o, critical: false }), 'A4 Bulk excavation \u2014 zone A, 30 Jul to 8 Aug, float 0', 'Riverside A4 on the engine CPM: 8 working days from Tue 30 Jul ends Thu 8 Aug');
+  eq(AY.accessibleName(a, o), 'A4 Bulk excavation \u2014 zone A, 30 Jul to 8 Aug, float 0, critical', 'a critical bar says so in words, not only in colour');
+  eq([AY.dayMonth(Date.UTC(2024, 0, 1)), AY.dayMonth(Date.UTC(2024, 11, 31))], ['1 Jan', '31 Dec'], 'day and month');
+  const r = AY.previewRows(base, c);
+  eq([r.map(x => x.id), r.map(x => x.crit), r[0].x0, r[r.length - 1].x1], [['A4', 'A5', 'A7', 'A9'], [true, false, true, true], 0, 1], 'preview rows on the engine CPM: A4, A7, A9 critical, A5 not; the span fills 0..1');
+});
+
+await t('F56 keyboard map: every row with a sample event is what the real matcher returns', () => {
+  const bad = [];
+  for (const k of AY.KEYMAP) {
+    if (!k.ev) continue;
+    const got = k.via === 'shell' ? matchShellKey(k.ev) : keyCommand(k.ev);
+    if (got !== k.action) bad.push(k.id + ' -> ' + JSON.stringify(got));
+  }
+  eq(bad, [], 'F2, F6, Esc, Alt+Arrows, Ctrl+Alt+N, Alt+Shift+Enter and the phase keys match their matchers');
+  ok(AY.KEYMAP.length >= 8 && new Set(AY.KEYMAP.map(k => k.id)).size === AY.KEYMAP.length, 'ids are unique');
+});
+
+await t('F56 scale preview and minimum width', () => {
+  eq(AY.SCALES, [100, 150, 200, 300], 'scales 100 to 300 %');
+  eq([AY.scalePx(10, 150), AY.scalePx(1, 150) * 1.5, AY.scalePx(3, 300), AY.scalePx(7, 100)], [10, 2, 3, 7], 'a length snaps to a whole device pixel (1 css px at 150 % = 2 device px)');
+  eq(AY.MIN_WIDTH, 1340, 'the minimum width is the App root minWidth');
+});
+
 // ---------------------------------------------------------------- strings: every literal key a c12 window uses, and every tip id, has en + id text
 await t('c12 strings: every key used by a window and every tooltip id exists in en and id', async () => {
   const { TABLES } = await import('../src/i18n/index.js'), fs = await import('node:fs'), dir = new URL('../src/workspace/windows/', import.meta.url);
@@ -355,6 +445,9 @@ await t('c12 strings: every key used by a window and every tooltip id exists in 
     ...['options', 'colours', 'density', 'storages'].flatMap(x => ['f40_tab_' + x, 'tip_f40_tab_' + x]), ...['default', 'user', 'project'].map(x => 'f40_src_' + x), ...['auto', '20', '24'].map(x => 'f40_dens_' + x),
     ...['working', 'baseline', 'portfolio'].flatMap(x => ['f40_stor_' + x, 'f40_stor_' + x + '_hint', 'tip_f40_stor_' + x]),
     ...['unknown', 'bad', 'reserved', 'dup'].map(x => 'f50_err_' + x), ...['dmy', 'mdy', 'ymd'].map(x => 'f50_ord_' + x),
+    ...AY.THEMES.flatMap(x => ['f56_theme_' + x, 'tip_f56_theme_' + x]), ...AY.CRIT_STYLES.flatMap(x => ['f56_crit_' + x, 'tip_f56_crit_' + x]), ...AY.MOTION_MODES.flatMap(x => ['f56_mot_' + x, 'tip_f56_mot_' + x]),
+    ...AY.TEXT_ROWS.map(r => 'f56_row_' + r[0]), ...AY.SCHED_KEYS.map(k => (WS.COLOR_KEYS.includes(k) ? 'f40_col_' : 'f56_col_') + k.toLowerCase()), ...AY.MOTION.map(m => 'f56_mot_' + m.key), ...AY.KEYMAP.map(k => 'f56_key_' + k.id),
+    ...['text', 'graphic'].map(x => 'f56_con_' + x), ...['projects', 'gantt', 'data', 'reports'].map(x => 'f56_chk_screen_' + x),
   ];
   for (const k of dyn) for (const l of ['en', 'id']) if (!TABLES[l]['ws.c12.' + k]) miss.push(l + ' ws.c12.' + k);
   eq(miss, [], 'no missing string');
