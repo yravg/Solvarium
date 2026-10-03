@@ -1,0 +1,110 @@
+// F69 Interruptible activities and work interruption stages. Pure.
+//
+// Day-grid fields: a.intr = { split, minChunk, minChunkUnit: 'Hour' | 'Day', continuous, stages: [{ pct, lag }] | null, workDur }.
+// Spider source: Split, f_InterruptNotLong, f_InterruptNotLongUnit, f_ContinuousWork on the activity row; the stages in a table of their own
+// (workInterruptions: OperCode, Stage, Volume (%), Lag, LagUnit 'Day'; the PRD names no Spider table); the scheduling option in
+// schedmate.interruptions ({ mode: 'off' | 'allow' | 'restrict', restrictH }).
+// What schedules what:
+//   * the minute CPM keeps a continuous activity inside one working interval (timeCpm.js fitContinuous) and the Spider RSC interrupts a Split
+//     activity on a resource shortage when the option allows it, with its minimum chunk and the restrict limit (spiderRsc.js placeSplit);
+//   * stages: the activity's duration includes the lags between stages (Spider: "the duration includes the lags"), so the CPM of both engines
+//     schedules work + lags; the split bar shows the stages and their gaps;
+//   * the day grid (engine.js, AIRL) places every activity in one piece: interruptions by the levelling need the Spider calculation.
+import { cloneSrc, actRowOf, hpdOf } from './c02common.js';
+import { hpdFor } from './activityTypes.js';
+
+const n = (v) => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
+const r6 = (x) => String(+(+x).toFixed(6));
+export const intrOf = (a) => a.intr || {};
+export const optionsOf = (project) => ((project.ext && project.ext.F69 && project.ext.F69.options) || (project.spiderSource && project.spiderSource.schedmate && project.spiderSource.schedmate.interruptions) || { mode: 'off' });
+const mapAct = (project, id, fn) => { let hit = false; const activities = project.activities.map(a => { if (a.id !== id) return a; hit = true; return fn({ ...a }); }); return hit ? { ...project, activities } : null; };
+
+export function setInterruptible(project, id, patch) {
+  if (patch.minChunk != null && !(n(patch.minChunk) >= 0)) return { error: 'the minimum continuous performance is a number >= 0' };
+  const p = mapAct(project, id, a => ({ ...a, intr: { ...intrOf(a), ...patch, ...(patch.minChunk != null ? { minChunk: n(patch.minChunk) } : {}) } }));
+  if (!p) return { error: 'no activity ' + id };
+  return { project: mirror(project, p, id) };
+}
+// stages: [{ pct, lag }] (% of the volume, lag before the next stage in working days); null removes them
+export function setStages(project, id, stages) {
+  const a0 = project.activities.find(a => a.id === id);
+  if (!a0) return { error: 'no activity ' + id };
+  if (stages && stages.length) {
+    const sum = stages.reduce((s, x) => s + n(x.pct), 0);
+    if (Math.abs(sum - 100) > 1e-6) return { error: 'the stage volumes add up to ' + +sum.toFixed(3) + ' %, not 100 %' };
+    if (stages.some(x => !(n(x.pct) > 0) || n(x.lag) < 0)) return { error: 'a stage has a volume > 0 and a lag >= 0' };
+  }
+  const work = intrOf(a0).stages && intrOf(a0).workDur != null ? intrOf(a0).workDur : a0.dur;
+  const lags = stages && stages.length ? stages.slice(0, -1).reduce((s, x) => s + n(x.lag), 0) : 0;
+  const p = mapAct(project, id, a => {
+    const intr = { ...intrOf(a) };
+    if (stages && stages.length) { intr.stages = stages.map(x => ({ pct: n(x.pct), lag: n(x.lag) })); intr.workDur = work; }
+    else { delete intr.stages; delete intr.workDur; }
+    return { ...a, intr, dur: work + lags };
+  });
+  return { project: mirror(project, p, id) };
+}
+export function setOptions(project, opt) {
+  const v = { mode: ['off', 'allow', 'restrict'].includes(opt.mode) ? opt.mode : 'off', restrictH: n(opt.restrictH) };
+  const p = { ...project, ext: { ...(project.ext || {}), F69: { ...((project.ext || {}).F69 || {}), options: v } } };
+  if (!p.spiderSource) return { project: p };
+  const src = cloneSrc(p.spiderSource);
+  src.schedmate = { ...(src.schedmate || {}), interruptions: v };
+  return { project: { ...p, spiderSource: src } };
+}
+function mirror(before, p, id) {
+  if (!p.spiderSource) return p;
+  const src = cloneSrc(p.spiderSource), a = p.activities.find(x => x.id === id), row = actRowOf(src, id);
+  if (!row || !a) return p;
+  const it = intrOf(a);
+  row.Split = it.split ? 'Yes' : 'No';
+  if (it.continuous) row.f_ContinuousWork = 'Yes'; else delete row.f_ContinuousWork;
+  if (it.minChunk > 0) { row.f_InterruptNotLong = r6(it.minChunk); row.f_InterruptNotLongUnit = it.minChunkUnit === 'Day' ? 'Day' : 'Hour'; } else { delete row.f_InterruptNotLong; delete row.f_InterruptNotLongUnit; }
+  src.workInterruptions = (src.workInterruptions || []).filter(r => String(r.OperCode) !== id);
+  const was = before.activities.find(x => x.id === id);
+  if (it.stages && it.stages.length) {
+    it.stages.forEach((s, k) => src.workInterruptions.push({ OperCode: id, Stage: String(k + 1), Volume: r6(s.pct), VolUnit: '%', Lag: r6(s.lag), LagUnit: 'Day' }));
+  }
+  if (!was || was.dur !== a.dur) {
+    // work + lags in hours of the activity's calendar: the CPM of the minute engine schedules the same span as the day grid
+    const hpd = hpdOf(src, a.cal || row.Calen);
+    if (a.dur > 0) { row.DurPlan = r6(a.dur * hpd); row.DurPlanD = String(a.dur); }
+  }
+  return { ...p, spiderSource: src };
+}
+
+// ---------------------------------------------------------------- what a bar looks like
+// day-grid stage pieces: [{ s, f }] in day indices (f exclusive) from the activity's start, on its calendar
+export function stagePiecesDays(project, a, startDay, E) {
+  const st = intrOf(a).stages, cal = project.calendars[a.cal || project.defaultCal];
+  if (!st || !st.length || !cal) return null;
+  const work = intrOf(a).workDur != null ? intrOf(a).workDur : a.dur;
+  const out = [];
+  let t = startDay, used = 0;
+  st.forEach((s, k) => {
+    const d = k === st.length - 1 ? work - used : Math.round(work * s.pct / 100);
+    used += d;
+    const f = E.addWork(cal, t, d);
+    out.push({ s: E.snapStart(cal, t, d), f });
+    t = E.advanceWork(cal, f, n(s.lag));
+  });
+  return out;
+}
+// hours of a stage (volume share x the work hours) and its lag, for the stage table
+export function stageRows(project, a) {
+  const st = intrOf(a).stages || [], hpd = hpdFor(project, a.cal);
+  const work = intrOf(a).workDur != null ? intrOf(a).workDur : a.dur;
+  return st.map((s, k) => ({ stage: k + 1, pct: s.pct, workD: work * s.pct / 100, workH: work * hpd * s.pct / 100, lag: k === st.length - 1 ? 0 : s.lag }));
+}
+// SP-06-24 rule: an interruptible activity must not be linked to the activity that interrupts it
+export function linkedInterrupters(project, run) {
+  const out = [];
+  if (!run || !run.res || !run.res.interruptions) return out;
+  const net = run.net, linked = (x, y) => project.activities.some(a => (a.id === x && (a.preds || []).some(p => p.id === y)) || (a.id === y && (a.preds || []).some(p => p.id === x)));
+  run.res.interruptions.forEach((list, i) => {
+    if (!list) return;
+    const code = net.tasks[i].code;
+    for (const p of list) for (const by of p.by || []) if (linked(code, by)) out.push({ activity: code, by });
+  });
+  return out;
+}

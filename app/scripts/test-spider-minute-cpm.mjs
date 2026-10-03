@@ -288,7 +288,7 @@ t('import: spiderToProject keeps weeks / days / exceptions / resource calendars 
   eq(JSON.stringify(m.assigns.A), '["R1","R2"]', 'assigned resources per activity, de-duplicated');
   eq(m.defaultCal, 'CAL', 'project calendar');
   eq(project.activities.find(a => a.id === 'A').spider.calen, 'CAL', 'the activity keeps its Spider calendar code');
-  ok(meta.skipped.some(s => s.code === 'H'), 'the hammock stays out of the day-grid project, as before');
+  ok(!meta.skipped.some(s => s.code === 'H') && project.activities.find(a => a.id === 'H').kind === 'LOE', 'the hammock is kept in the day-grid project as a level-of-effort activity (SP-05-44: no longer skipped)');
 });
 t('import: StartDir / FinDir become engine date constraints, no synthetic anchor', () => {
   const spj = build({
