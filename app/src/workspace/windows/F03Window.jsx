@@ -3,7 +3,7 @@
 // Edits collect in a draft book; Apply writes the day grid and the Spider source together through api.commit (one undo step).
 import React, { useMemo, useState } from 'react';
 import * as CB from '../logic/calendarBook.js';
-import { solve, effect, fmtWhen } from '../logic/c02common.js';
+import { solve, effect, fmtWhen, setDateConstraint, dateConstraints } from '../logic/c02common.js';
 import { Root, Strip, Panel, Seg, Btn, Note, Tag, Field, Table, Menu, Check, DayBar, inp, lbl, mono } from './c02ui.jsx';
 
 const DAYS = CB.DAY_KEYS;
@@ -25,6 +25,7 @@ export default function F03Window({ api }) {
   const [menu, setMenu] = useState(null);
   const [clip, setClip] = useState(null);
   const [nx, setNx] = useState({ from: '', to: '', kind: 'off', hours: '08:00-12:00', repeat: 'none', name: '' });
+  const [cx, setCx] = useState({ id: '', type: 'SNET', date: '' });
   const book = saved && pending && pending.for === project ? pending.book : saved;
   const dirty = !!book && book !== saved;
   const written = useMemo(() => (dirty ? CB.writeBook(project, book, { E, startIso }) : null), [dirty, book, project]);
@@ -259,6 +260,32 @@ export default function F03Window({ api }) {
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
           {resultPanel}
+          <Panel testid="f03-cstr" title={T('cstr')} sub={T('cstr_sub')}>
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+              <select style={{ ...inp, width: 110 }} data-testid="f03-cstr-act" value={cx.id} onChange={e => setCx({ ...cx, id: e.target.value })}>
+                <option value="">{T('activity')}</option>{project.activities.map(a => <option key={a.id} value={a.id}>{a.id} · {a.name}</option>)}
+              </select>
+              <Seg testid="f03-cstr-type" value={cx.type} onChange={k => setCx({ ...cx, type: k })} options={[{ k: 'SNET', label: 'NET', title: T('net_t') }, { k: 'FNLT', label: 'NLT', title: T('nlt_t') }]} />
+              <input type="date" style={{ ...inp, width: 128 }} data-testid="f03-cstr-date" value={cx.date} onChange={e => setCx({ ...cx, date: e.target.value })} />
+              <Btn kind="ink" testid="f03-cstr-set" disabled={!cx.id || !cx.date || dirty} title={dirty ? T('cstr_dirty') : ''} onClick={() => {
+                const r = api.commit(setDateConstraint(project, cx.id, cx.type, cx.date, { startIso }), T('cstr_label', { id: cx.id, type: cx.type === 'SNET' ? 'NET' : 'NLT', date: cx.date }));
+                setMsg(r && r.ok ? { kind: 'ok', text: T('cstr_set') } : { kind: 'bad', text: (r && r.error) || T('commit_failed') });
+              }}>{T('set')}</Btn>
+            </div>
+            <div data-testid="f03-cstr-list" style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 2 }}>
+              {dateConstraints(project, { startIso }).map(c => {
+                const r = result && result.rows.get(c.id), tf = r ? (result.kind === 'spider' ? (r.tfH != null ? +r.tfH.toFixed(2) + ' h' : '') : (r.tfD != null ? r.tfD + ' d' : '')) : '';
+                const neg = r && ((r.tfH != null && r.tfH < 0) || (r.tfD != null && r.tfD < 0));
+                return (
+                  <div key={c.id + c.type} data-testid={'f03-cstr-' + c.id} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12 }}>
+                    <b style={mono}>{c.id}</b><Tag kind="ink">{c.type === 'SNET' ? 'NET' : c.type === 'FNLT' ? 'NLT' : c.type}</Tag><span style={mono}>{c.date}</span>
+                    <span style={{ ...mono, color: neg ? 'var(--bad-ink)' : 'var(--muted)' }}>{tf ? 'TF ' + tf : ''}</span><span style={{ flex: 1 }} />
+                    {c.editable ? <button type="button" title={T('remove')} disabled={dirty} onClick={() => api.commit(setDateConstraint(project, c.id, c.type, null, { startIso }), T('cstr_off', { id: c.id }))} style={{ border: 0, background: 'transparent', cursor: 'pointer', color: 'var(--bad-ink)', fontWeight: 700 }}>×</button> : null}
+                  </div>
+                );
+              })}
+            </div>
+          </Panel>
           <Panel testid="f03-used" title={T('where_used')} sub={(cur && cur.code) || ''}>
             {(() => {
               const code = cur && cur.code; if (!code) return null;
