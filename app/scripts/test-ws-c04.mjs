@@ -16,6 +16,7 @@ import { startVariantSearch, searchOptions } from '../src/workspace/logic/rscSea
 import { bestOfDispatchVariants, readSpiderResourceModel } from '../src/analysis/parity/spiderRsc.js';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
 import { benchSpiderFile } from './spider-bench-synth.mjs';
+import { effectivePriorities, phasePriorities, mapUrgencyToPrior } from '../src/workspace/logic/priorityModel.js';
 import { normalizeCalcOptions, normalizeRcsOptions, rcsMethod, rcsScriptLine, setResourceLevelling, levelledResources, p6Options, p6WhatIf, CALC_SUPPORT, PROFILE_DIFFS } from '../src/workspace/logic/calcOptions.js';
 import { projectToXER } from '../src/io/xer.js';
 import { startLevel } from '../src/workspace/logic/levelRun.js';
@@ -23,7 +24,8 @@ import { levelResults, withResourceLinks, withoutResourceLinks, storedResourceLi
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
 import { limitStrip, LIMIT_STEPS, dcmaBands, timeUnits, rebandTable, portfolioView, normalizeProps, dayOf, isoOf, deadlineWdOf, finishDayOfWd, floatRows, criticalCount, thresholdCounts, riskClass, rebandRegister, newProjectPayload } from '../src/workspace/logic/projectProps.js';
 import { synthDayProject, runBench, BENCHES, hashRun, determinism, capacityRows, storageUsage, moneyCheck } from '../src/workspace/logic/perfMonitor.js';
-import { SYNTHETIC_RSC, benchSynthetic, benchOpenProject, benchCasaFeliz, benchPsplib, goalMeter, benchCsv, benchMarkdown } from '../src/workspace/logic/levelBench.js';
+import { levelFollowUps } from '../src/workspace/logic/levelRun.js';
+import { checkpointG1, referenceRows, SYNTHETIC_RSC, benchSynthetic, benchOpenProject, benchCasaFeliz, benchPsplib, goalMeter, benchCsv, benchMarkdown } from '../src/workspace/logic/levelBench.js';
 import { thresholdCritical, reviewSettings, criticalSettings } from '../src/workspace/logic/critThreshold.js';
 import { scheduleOf } from '../src/analysis/quality/schedule.js';
 import { createCalcState, indicatorModel } from '../src/workspace/logic/calcState.js';
@@ -240,6 +242,45 @@ await t('F25 footer calculation indicator: idle, calculating with Cancel, edited
   un(); cs.calculated({ kind: 'cpm', ms: 1, n: 1, at: 4 });
   ok(seen.length >= 6, 'a removed listener hears nothing more');
 });
+await t('F18 / F19: chained peaks and costs, output toggles, fill reason of delay, the G1 checkpoint and the reference table', () => {
+  const p = E.buildConstruction();
+  const a = headless(p), b = headless(p);
+  const lv = runCommand(a.api, 'level', {});
+  ok(lv.peaks && lv.costs && lv.costs.total > 0, 'Level: peaks and costs are chained by default (Calculate peaks / Calculate costs)');
+  const lv2 = runCommand(b.api, 'level', { chainPeaks: false, chainCosts: false });
+  ok(!lv2.peaks && !lv2.costs, 'Level with both switched off: no peaks, no costs recorded');
+  const base = normalizeRcsOptions(null);
+  eq(base.output, { detailed: false, compare: false }, 'RCS output toggles default off (peaks and costs are the F19 chain flags)');
+  eq(normalizeRcsOptions({ output: { detailed: true, compare: 'x', split: true } }).output, { detailed: true, compare: false }, 'bad output values fall back; the unsupported split is never stored');
+  eq(levelFollowUps(base, { fillDelay: true }), [{ do: 'gantt', key: 'whyCol', value: true }], 'Fill reason of delay: the Gantt reason column (F53) is switched on after a levelling');
+  eq(levelFollowUps(base, { fillDelay: false }), [], 'without it nothing is switched on');
+  eq(levelFollowUps(normalizeRcsOptions({ output: { detailed: true, compare: true } }), { fillDelay: false }), [{ do: 'open', id: 'F53', props: { tab: 'detail' } }, { do: 'gantt', key: 'showCompared', value: true }, { do: 'gantt', key: 'compareKey', value: 'baseline' }], 'Detailed schedule opens the F53 detail; Update comparison with baseline puts the CPM ghost on the Gantt');
+  eq(CALC_SUPPORT.fillDelay, 'yes', 'Fill reason of delay is wired, not "always"');
+  // G1: Casa Feliz s1 82 wd / R$502,094.40
+  const ok1 = checkpointG1({ wd: 82, cost: 502094.4 });
+  eq([ok1.met, ok1.target.days, ok1.target.cost, ok1.dDays, ok1.dCost], [true, 82, 502094.4, 0, 0], 'G1: 82 wd and R$502,094.40 met');
+  const bad = checkpointG1({ wd: 84, cost: 500000 });
+  eq([bad.met, bad.dDays, bad.dCost], [false, 2, -2094.4], 'G1: 2 wd more and R$2,094.40 less is not met');
+  // the six reference rows of the board, with the CHECK column
+  const ref = referenceRows();
+  eq(ref.map(r => [r.scen, r.method, r.days, r.check]), [['s2', 'standard', 124, 'bound'], ['s2', 'advanced', 124, 'bound'], ['s2', 'alapStart', 118, 'pct5'], ['s2', 'asapStartDesc', 129, 'pct5'], ['s3', 'optimization', 110, 'bound'], ['s3', 'optimizationPlus', 110, 'bound']], 'reference table: 6 Casa Feliz rows with the tolerance of each');
+});
+await t('F18 priority page: effective priority = max(own, successors), phase priorities, ARCL urgency onto Prior', () => {
+  const wk = [1, 1, 1, 1, 1, 0, 0], H = 40;
+  const A = (id, preds, extra = {}) => ({ id, name: id, dur: 2, preds: preds.map(x => ({ id: x, type: 'FS', lag: 0 })), req: {}, cal: 'c', ...extra });
+  const p = { key: 'x', name: 'x', unit: 'd', horizon: H, defaultCal: 'c', calendars: { c: E.makeCalendar('c', 'c', wk, 0, H) }, resources: [], dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: '',
+    activities: [A('A12', [], { priority: 20, wbs: 'Sup' }), A('A14', ['A12'], { priority: 10, wbs: 'Sup' }), A('A16', ['A14'], { priority: 90, wbs: 'Sup' }), A('B', ['A12'], { wbs: 'Env' })] };
+  const ep = effectivePriorities(p);
+  eq([ep.get('A12'), ep.get('A14'), ep.get('A16'), ep.get('B')].map(x => [x.own, x.eff]), [[20, 90], [10, 90], [90, 90], [0, 0]], 'effective = max(own, successors): A12 20 -> 90, A14 10 -> 90, A16 90, B none');
+  const cyc = effectivePriorities({ ...p, activities: [A('X', ['Y'], { priority: 5 }), A('Y', ['X'], { priority: 7 })] });
+  ok(cyc.get('X').eff >= 5 && cyc.get('Y').eff >= 7, 'a loop in the logic does not hang the table');
+  eq(phasePriorities({ ...p, ext: { F21: { attrs: { struct_main: {} } } } }).every(x => x.priority == null), true, 'no phase priority set: none shown');
+  // ARCL urgency (1 low .. 3 high) onto Prior
+  eq(mapUrgencyToPrior(p), null, 'a project without urgency levels has nothing to map');
+  const dom = { ...p, domain: { kind: 'surgery', urgency: { A12: 3, B: 1 } } };
+  const m = mapUrgencyToPrior(dom);
+  eq([m.n, m.edited.activities.find(a => a.id === 'A12').priority, m.edited.activities.find(a => a.id === 'B').priority, m.edited.activities.find(a => a.id === 'A14').priority], [2, 3, 1, 10], 'urgency 3 and 1 become Prior 3 and 1 on those two activities; the others are untouched');
+});
 await t('F19 commands on the Spider profile: Spider minute CPM and Spider RSC', () => {
   // S -> A 16 h (R1) -> C 8 h ; S -> B 8 h (R1) -> D 8 h ; R1 capacity 1 (scripts/test-spider-ui.mjs hand-computed: RSC finish Fri 17:00)
   const f = build({
@@ -291,7 +332,7 @@ await t('F19 options record: defaults, untrusted values, what SchedMate honours'
   eq([d.scope, d.direction, d.chainPeaks, d.chainCosts, d.fillDelay, d.showBefore], ['afterDataDate', 'forward', true, true, true, false], 'defaults: following data date, forward, chain peaks + costs, fill reason of delay on');
   const n = normalizeCalcOptions({ scope: 'x', scopeDay: -3, direction: 'backward', p6: { lagCal: 'rcal_Successor', floatType: 'bad', criticalHours: 8 } });
   eq([n.scope, n.scopeDay, n.direction, n.p6], ['afterDataDate', null, 'backward', { lagCal: 'rcal_Successor', criticalHours: 8 }], 'bad values fall back, valid ones are kept');
-  eq([CALC_SUPPORT.direction.backward, CALC_SUPPORT.adjustDurations, CALC_SUPPORT.fillDelay], ['no', 'no', 'always'], 'backward scheduling and duration adjustment are marked as not in SchedMate');
+  eq([CALC_SUPPORT.direction.backward, CALC_SUPPORT.adjustDurations, CALC_SUPPORT.fillDelay], ['no', 'no', 'yes'], 'backward scheduling and duration adjustment are marked as not in SchedMate; fill reason of delay is wired (F53 column)');
 });
 await t('F18 options record, methods per profile, script line', () => {
   const r = normalizeRcsOptions({ method: 'optimization', field: 'alapStart', direction: 'desc', budgetMs: 5, levelRes: { R1: false, R2: true } });

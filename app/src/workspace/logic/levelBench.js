@@ -82,6 +82,17 @@ export const CASA_FELIZ = [
   { id: 'cf-s2-ham', scen: 's2', method: 'hammockCost', spider: { date: null, days: null, cost: 544608.80 }, tol: 'cost2' },
   { id: 'cf-s3-ham', scen: 's3', method: 'hammockCostOpt', spider: { date: null, days: null, cost: 519726.40 }, tol: 'cost2' },
 ];
+/** G1 checkpoint: the open project's CPM finish (wd) and cost against Casa Feliz s1 (82 wd, R$502,094.40) */
+export function checkpointG1({ wd, cost }) {
+  const target = { days: CASA_FELIZ[0].spider.days, cost: CASA_FELIZ[0].spider.cost };
+  const dDays = wd == null ? null : r2(wd - target.days), dCost = cost == null ? null : r2(cost - target.cost);
+  return { target, ours: { days: wd, cost }, dDays, dCost, met: dDays === 0 && dCost != null && Math.abs(dCost) <= 0.005 };
+}
+/** The reference results of the F18 board (Spider values the methods are compared with): the six Casa Feliz levelling rows, with the tolerance rule of each */
+export function referenceRows() {
+  const order = ['cf-s2-std', 'cf-s2-adv', 'cf-s2-alap', 'cf-s2-asapd', 'cf-s3-opt', 'cf-s3-optp'];
+  return order.map(id => { const c = CASA_FELIZ.find(x => x.id === id); return { id, scen: c.scen, method: c.method, field: c.opts && c.opts.field ? c.opts.field : null, date: c.spider.date, days: c.spider.days, cost: c.spider.cost, check: c.tol }; });
+}
 /** project = the loaded Casa Feliz file of `scenario` ('s1' | 's2' | 's3') as a project with a Spider source, or null */
 export function benchCasaFeliz(project, scenario) {
   return CASA_FELIZ.map(c => {

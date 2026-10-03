@@ -1057,6 +1057,16 @@ if (want('F55')) {
   await pg.click('[data-testid="f55-notation-aon"]');
   await pg.waitForFunction(() => document.querySelectorAll('[data-testid^="dg-box-A"]').length === 30);
   ok(true, 'F55: switching back to AON restores the 30 activity boxes');
+  // "Recalculate diagrams automatically" off: the diagrams keep the last calculation and say so
+  await pg.evaluate(() => { const p = window.__wsApp.project; window.__wsApi.setExt('F23', { ...(p.ext && p.ext.F23 || {}), autoRecalc: false }, 'auto-recalc off'); });
+  await pg.evaluate(() => { const p = window.__wsApp.project; window.__wsApi.commit({ ...p, activities: p.activities.map(a => (a.id === 'A2' ? { ...a, dur: a.dur + 1 } : a)) }, 'edit A2'); });
+  await pg.waitForSelector('[data-testid="f55-stale"]');
+  ok(/auto-recalc is off/.test(await txt(pg, '[data-testid="f55-stale"]')), 'F55: with auto-recalc off an edit leaves the diagrams on the last calculation and the window says so');
+  await pg.click('[data-testid="f55-recalc"]');
+  await pg.waitForFunction(() => !document.querySelector('[data-testid="f55-stale"]'), null, { timeout: 8000 });
+  ok(true, 'F55: Recalculate brings the diagrams up to date');
+  await pg.evaluate(() => { const p = window.__wsApp.project; window.__wsApi.commit({ ...p, activities: p.activities.map(a => (a.id === 'A2' ? { ...a, dur: a.dur - 1 } : a)) }, 'restore A2'); });
+  await pg.evaluate(() => { const p = window.__wsApp.project; window.__wsApi.setExt('F23', { ...(p.ext && p.ext.F23 || {}), autoRecalc: true }, 'auto-recalc on'); });
   // drag a link A8 -> A11: a proposal, nothing changes until Accept
   const preds0 = await pg.evaluate(() => JSON.stringify(window.__wsApp.project.activities.find(a => a.id === 'A11').preds));
   const p8 = await bx('A8'), p11 = await bx('A11');

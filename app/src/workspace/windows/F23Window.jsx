@@ -3,7 +3,7 @@
 // risks (probability classes re-banding the risk register live) and the New project step. Fields the day-grid project has go through api.commit
 // (one Undo step, saved with the version); the rest is the F23 record on the project (project.ext.F23); code / version / notes go to the Projects store.
 import React from 'react';
-import { normalizeProps, dayOf, isoOf, deadlineWdOf, finishDayOfWd, floatRows, criticalCount, thresholdCounts, rebandRegister, RISK_CLASSES, newProjectPayload } from '../logic/projectProps.js';
+import { limitStrip, dcmaBands, timeUnits, portfolioView, rebandTable, normalizeProps, dayOf, isoOf, deadlineWdOf, finishDayOfWd, floatRows, criticalCount, thresholdCounts, rebandRegister, RISK_CLASSES, newProjectPayload } from '../logic/projectProps.js';
 import { useAppRev, Chip, Btn, Sec, Check, Radio, Tabs, signed } from './c04kit.jsx';
 
 export default function F23Window({ api, props }) {
@@ -15,6 +15,7 @@ export default function F23Window({ api, props }) {
   const init = () => ({
     rec: normalizeProps(api.ext('F23')), name: p.name || '', code: cp ? cp.code : '', label: cp ? cp.label : '', notes: cut ? cut.notes || '' : '',
     dataDate: isoOf(p.dataDate | 0, start), target: p.deadlineWd != null ? isoOf(finishDayOfWd(p, p.deadlineWd), start) : '', cal: p.defaultCal,
+    ld: p.penaltyPerDay || 0, dayCost: p.dayCost || 0,
   });
   const [page, setPage] = React.useState(props && props.mode === 'new' ? 'new' : 'general');
   const [d, setD] = React.useState(init);
@@ -40,6 +41,8 @@ export default function F23Window({ api, props }) {
     if (dd != null && dd >= 0 && dd !== (p.dataDate | 0)) { edited.dataDate = dd; sched = true; }
     if (deadlineWd !== (p.deadlineWd ?? null)) { edited.deadlineWd = deadlineWd; sched = true; }
     if (d.cal && d.cal !== p.defaultCal && p.calendars[d.cal]) { edited.defaultCal = d.cal; sched = true; }
+    if (Number.isFinite(+d.ld) && +d.ld >= 0 && +d.ld !== (p.penaltyPerDay || 0)) { edited.penaltyPerDay = +d.ld; sched = true; }
+    if (Number.isFinite(+d.dayCost) && +d.dayCost >= 0 && +d.dayCost !== (p.dayCost || 0)) { edited.dayCost = +d.dayCost; sched = true; }
     const rec = normalizeProps(r);
     let res = { ok: true };
     // one Undo step: the schedule fields and the record travel in the same commit
@@ -118,6 +121,11 @@ export default function F23Window({ api, props }) {
               <Chip kind="warn" testid="f23-crit-count">{t('ws.props.crit_count', { n: criticalCount(rows, r.critical) })}</Chip>
             </div>
             <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.props.crit_note')}</div>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 6 }} data-testid="f23-strip">
+              <span className="c4-key">{t('ws.props.strip_hd')}</span>
+              {limitStrip(rows, r.critical.basis).map(x => <Chip key={x.hours} kind={x.hours === r.critical.hours ? 'warn' : null} testid={'f23-strip-' + x.hours}>{x.hours} h <b>{x.n}</b></Chip>)}
+            </div>
+            <div className="c4-key" style={{ marginTop: 6 }} data-testid="f23-user">{t('ws.props.cur_user')}: {app.gtUser ? app.gtUser() : 'local'} ({api.role()})</div>
           </Sec>
           <Sec>
             <label className="c4-field" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>{t('ws.props.default_dur')} {num(r.defaultDur, (v) => setRec({ defaultDur: v }))}</label>
@@ -135,6 +143,26 @@ export default function F23Window({ api, props }) {
               {['code', 'version', 'storage'].map(k => <label key={k} className="c4-field">{t('ws.props.' + k)}<input value={r.baseline[k]} onChange={(e) => setRec({ baseline: { ...r.baseline, [k]: e.target.value } })} /></label>)}
             </Sec>
           </div>
+          <Sec title={t('ws.props.dcma_hd')} testid="f23-dcma">
+            <table className="c4-tbl"><thead><tr><th>{t('ws.props.dcma_metric')}</th><th className="n">{t('ws.props.band_pass')}</th><th className="n">{t('ws.props.band_warn')}</th><th>{t('ws.props.band_now')}</th></tr></thead>
+              <tbody>{dcmaBands(p, app.baseline).map(b => <tr key={b.code} data-testid={'f23-dcma-' + b.code}><td>{b.name}</td><td className="n">{b.pass ?? '—'}</td><td className="n">{b.warn ?? '—'}</td><td><Chip kind={b.status === 'pass' ? 'good' : b.status === 'warn' ? 'warn' : b.status === 'fail' ? 'bad' : 'na'}>{b.status}</Chip> <span className="c4-key">{b.now}</span></td></tr>)}</tbody></table>
+            <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.props.dcma_note')}</div>
+          </Sec>
+          <Sec title={t('ws.props.units_hd')} testid="f23-units">
+            {(() => { const u = timeUnits(p); return (
+              <div className="c4-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
+                <label className="c4-field">{t('ws.props.u_hpd')}<input value={u.hpd} disabled data-testid="f23-u-hpd" /></label>
+                <label className="c4-field">{t('ws.props.u_deadline')}<input value={deadlineWd ?? ''} disabled data-testid="f23-u-deadline" /></label>
+                <label className="c4-field">{t('ws.props.u_ld')}<input type="number" min="0" value={d.ld} onChange={(e) => set({ ld: e.target.value })} data-testid="f23-u-ld" /></label>
+                <label className="c4-field">{t('ws.props.u_daycost')}<input type="number" min="0" value={d.dayCost} onChange={(e) => set({ dayCost: e.target.value })} data-testid="f23-u-daycost" /></label>
+              </div>); })()}
+            <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.props.units_note')}</div>
+          </Sec>
+          <Sec title={t('ws.props.scen_hd')} testid="f23-scen">
+            <table className="c4-tbl"><thead><tr><th /><th>{t('ws.props.scen_code')}</th><th>{t('ws.props.scen_ver')}</th></tr></thead>
+              <tbody>{['pes', 'exp', 'opt'].map(w => { const id = (((p.ext || {}).F60 || {}).versions || {})[w]; const pr = id ? (app.state.projRows || []).find(x => (x.cutoffs || []).some(c => c.id === id)) : null, c = pr ? pr.cutoffs.find(x => x.id === id) : null;
+                return <tr key={w} data-testid={'f23-scen-' + w}><td><b>{w.toUpperCase()}</b></td><td>{pr ? pr.code : '—'}</td><td>{c ? c.label : '—'}</td></tr>; })}</tbody></table>
+          </Sec>
           <Sec title={t('ws.props.thresholds')} testid="f23-thresholds">
             {(() => { const c = thresholdCounts(rows, r.thresholds); return (
               <table className="c4-tbl"><tbody>
@@ -144,13 +172,28 @@ export default function F23Window({ api, props }) {
               </tbody></table>); })()}
           </Sec>
         </>) : null}
-        {page === 'portfolio' ? (
-          <Sec title={t('ws.props.p_portfolio')} testid="f23-portfolio">
-            <Check checked={r.portfolio.member} onChange={(v) => setRec({ portfolio: { ...r.portfolio, member: v } })} label={t('ws.props.member')} testid="f23-member" />
-            <label className="c4-field">{t('ws.props.portfolio_name')}<input value={r.portfolio.name} onChange={(e) => setRec({ portfolio: { ...r.portfolio, name: e.target.value } })} data-testid="f23-portfolio-name" /></label>
-            <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.props.portfolio_note')}</div>
-          </Sec>
-        ) : null}
+        {page === 'portfolio' ? (() => { const pv = portfolioView(p), pf = r.portfolio, setPf = (x) => setRec({ portfolio: { ...pf, ...x } }); return (
+          <>
+            <Sec title={t('ws.props.p_portfolio')} testid="f23-portfolio">
+              <Check checked={pf.member} onChange={(v) => setPf({ member: v })} label={t('ws.props.member')} testid="f23-member" />
+              <div className="c4-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
+                <label className="c4-field">{t('ws.props.portfolio_name')}
+                  <input list="f23-prog-list" value={pf.name} onChange={(e) => setPf({ name: e.target.value })} data-testid="f23-portfolio-name" />
+                  <datalist id="f23-prog-list">{pv.name ? <option value={pv.name} /> : null}</datalist></label>
+                <label className="c4-field">{t('ws.props.prio')}<input type="number" min="1" max="100" value={pf.priority} onChange={(e) => setPf({ priority: Math.max(1, Math.min(100, parseInt(e.target.value, 10) || 1)) })} data-testid="f23-prio" /></label>
+                <label className="c4-field">{t('ws.props.manager')}<input value={pf.manager} onChange={(e) => setPf({ manager: e.target.value })} data-testid="f23-manager" /></label>
+              </div>
+              <Check checked={pf.include} onChange={(v) => setPf({ include: v })} label={t('ws.props.pf_include')} testid="f23-pf-include" />
+              <Check checked={pf.share} onChange={(v) => setPf({ share: v })} label={t('ws.props.pf_share')} testid="f23-pf-share" />
+              <Check checked={pf.lock} onChange={(v) => setPf({ lock: v })} label={t('ws.props.pf_lock')} testid="f23-pf-lock" />
+              <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.props.portfolio_note')}</div>
+            </Sec>
+            <Sec title={t('ws.props.pf_list')} testid="f23-pf-list">
+              {pv.members.length ? <table className="c4-tbl"><tbody>{pv.members.map(m => <tr key={m.id} data-testid={'f23-pf-m-' + m.id}><td><b>{m.name}</b></td><td>{m.version}</td><td className="n">{m.priority ?? '—'}</td></tr>)}</tbody></table>
+                : <div className="c4-note" data-testid="f23-pf-none">{t('ws.props.pf_none')}</div>}
+              <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.props.pf_note')}</div>
+            </Sec>
+          </>); })() : null}
         {page === 'risks' ? (<>
           <div className="c4-grid">
             <Sec title={t('ws.props.classes')} testid="f23-classes">
@@ -160,6 +203,21 @@ export default function F23Window({ api, props }) {
               <div style={{ display: 'flex', gap: 6 }}>{r.risk.impact.map((v, i) => <input key={i} type="number" min="0" step="0.5" value={v} style={{ width: 54 }} onChange={(e) => setRec({ risk: { ...r.risk, impact: r.risk.impact.map((x, j) => (j === i ? Math.max(0, +e.target.value || 0) : x)) } })} />)}</div>
             </Sec>
           </div>
+          <Sec title={t('ws.props.risk_limits')} testid="f23-risk-limits">
+            <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center' }}>
+              <label className="c4-field" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>{t('ws.props.risk_upper')} {num(r.thresholds.upper, (v) => setRec({ thresholds: { ...r.thresholds, upper: v } }))}</label>
+              <label className="c4-field" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>{t('ws.props.risk_avg')} {num(r.thresholds.average, (v) => setRec({ thresholds: { ...r.thresholds, average: v } }))}</label>
+              <span className="c4-key">{t('ws.props.risk_was', { n: 8 })}</span>
+            </div>
+            <div className="c4-note">{t('ws.props.risk_score')}</div>
+          </Sec>
+          {(() => { const rb = rebandTable(register, r); return (
+            <Sec title={t('ws.props.risk_table')} testid="f23-reband">
+              {rb.rows.length ? <table className="c4-tbl"><thead><tr><th>{t('ws.props.risk_id')}</th><th className="n">P</th><th className="n">I</th><th className="n">SC</th><th>{t('ws.props.risk_band_was')}</th><th>{t('ws.props.risk_band_now')}</th></tr></thead>
+                <tbody>{rb.rows.map(x => <tr key={x.id} data-testid={'f23-reband-' + x.id} style={x.changed ? { background: '#FCF1EC' } : null}><td><b>{x.id}</b> <span className="c4-muted">{x.name}</span></td><td className="n">{x.prob}</td><td className="n">{x.coef}</td><td className="n">{x.score}</td><td>{x.was}</td><td><b>{x.now}</b></td></tr>)}</tbody></table>
+                : <div className="c4-note">{t('ws.props.risk_none')}</div>}
+              <div className="c4-key" style={{ marginTop: 6 }} data-testid="f23-reband-changed">{t('ws.props.risk_changed', { n: rb.changed })}</div>
+            </Sec>); })()}
           <Sec title={t('ws.props.register', { n: Object.values(bands).reduce((a, b) => a + b, 0) })} testid="f23-register">
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{RISK_CLASSES.map(k => <Chip key={k} kind={k === 'vhigh' || k === 'high' ? 'bad' : k === 'average' ? 'warn' : 'good'} testid={'f23-band-' + k}>{t('ws.props.c_' + k)}: {bands[k]}</Chip>)}</div>
             <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.props.register_note')}</div>
