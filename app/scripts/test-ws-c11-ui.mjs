@@ -636,6 +636,10 @@ try {
     await pg.fill('[data-testid="f71-macros"]', 'CODE = CF\nnot a macro');
     ok(await n(pg, '[data-testid="f71-macro-errors"]') === 1, 'a line that is not NAME = value is listed as an error');
     await pg.fill('[data-testid="f71-macros"]', 'CODE = CF');
+    await pg.fill('[data-testid="f71-editor"]', 'SM_SETDUR (A4, 9);\n'); await pg.click('[data-testid="f71-editor"]'); await pg.keyboard.press('ArrowLeft');
+    ok(/SM_SETDUR/.test(await text(pg, '[data-testid="f71-help-sig"]')) && /proposal/i.test(await text(pg, '[data-testid="f71-help-effect"]')), 'the command help shows the statement under the cursor and says it runs as a proposal');
+    await pg.fill('[data-testid="f71-editor"]', '// nothing here\n'); await pg.click('[data-testid="f71-editor"]');
+    ok(await n(pg, '[data-testid="f71-help-none"]') === 1, 'no command under the cursor: a hint');
     await pg.fill('[data-testid="f71-editor"]', 'PROJCALCSCHED ();\n'); await pg.click('[data-testid="f71-run"]'); await pg.waitForSelector('[data-testid="f71-exit"]');
     await pg.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => null);
     await pg.click('[data-testid="f71-copy-cli"]');

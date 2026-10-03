@@ -336,6 +336,12 @@ const W = {
   macro_note: ['A macro written as <<NAME>> in a script is replaced by its value; one that is not defined is an error on its line. The field above overrides your option text.', 'Makro yang ditulis <<NAMA>> dalam skrip diganti nilainya; yang tidak terdefinisi menjadi kesalahan pada barisnya. Kolom di atas menimpa teks opsi Anda.'],
   copy_cli: ['Copy CLI line', 'Salin baris CLI'],
   del_type_code: ['Type {c} to delete a project script', 'Ketik {c} untuk menghapus skrip proyek'],
+  cmd_help: ['Command help (the statement under the cursor)', 'Bantuan perintah (pernyataan di bawah kursor)'],
+  help_none: ['Put the cursor on a command to see its arguments and what it does.', 'Letakkan kursor pada sebuah perintah untuk melihat argumen dan fungsinya.'],
+  help_read: ['Only reads: it changes nothing.', 'Hanya membaca: tidak mengubah apa pun.'],
+  help_proposal: ['Writes: in proposal mode it is shown as before and after and applied only on Accept (one undo step).', 'Menulis: dalam mode usulan ditampilkan sebelum dan sesudah dan hanya diterapkan saat Terima (satu langkah urung).'],
+  help_unsupported: ['Not supported in this build: a run stops here unless --skip-unsupported is given.', 'Tidak didukung di build ini: proses berhenti di sini kecuali --skip-unsupported diberikan.'],
+  undo: ['Undo', 'Urungkan'],
 };
 
 const T = {
@@ -532,6 +538,7 @@ const T = {
   f30_flag: ['Switch this option in the command line; the text below is what runs', 'Ganti opsi ini di baris perintah; teks di bawah yang dijalankan'],
   f71_copy_cli: ['Copy the command line that gives this same run', 'Salin baris perintah yang memberi proses yang sama'],
   f71_del_code: ['Type the project code to unlock deleting a project script', 'Ketik kode proyek untuk membuka penghapusan skrip proyek'],
+  f71_undo: ['Undo the accepted proposal (one step)', 'Urungkan usulan yang diterima (satu langkah)'],
 };
 
 const out = { en: {}, id: {} };
