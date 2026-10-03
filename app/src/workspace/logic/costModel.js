@@ -15,11 +15,12 @@
 //   Total of an entry = Fix + Hour x hours + PerVolume x volume, less the component's discount, priced DAY BY DAY at the rate in force.
 //   hour / vol blank = the component's own (dated) rate. fact = actual entered by hand (else: the part that falls before the data date).
 // Calculation: every line spreads over the working days its object runs on; before the data date it is actual, from it planned.
-import { fmtMoney, r2, num, dayToIso, makeCtx, actDays, hpdOf, phaseOf, projectDays, projectHpd, bucketSeries, validIso, runs, activityVolume } from './ctx.js';
+import { fmtMoney, r2, num, dayToIso, makeCtx, actDays, hpdOf, phaseOf, projectDays, projectHpd, bucketSeries, validIso, runs, activityVolume, BUCKETS } from './ctx.js';
 import { checkFormulas, evaluate } from './costFormula.js';
 import { consumptionEvents } from './materials.js';
 
 export { fmtMoney, r2 };
+export const BUCKETS_LIST = BUCKETS;
 export const BASES = ['fixed', 'hour', 'volume', 'wd', 'amount', 'formula'];
 export const ENTRY_KINDS = ['activity', 'resource', 'assignment', 'material', 'phase', 'project'];
 export const DISTRIBUTIONS = ['even', 'start', 'finish'];
