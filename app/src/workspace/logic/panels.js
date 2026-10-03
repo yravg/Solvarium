@@ -13,7 +13,7 @@ export const BOTTOM_MIN = 120, SNAPS = [25, 50, 75], SNAP_PX = 18;
 export const NAV_W = [200, 420], INSP_W = [260, 520];
 
 export const DEFAULTS = Object.freeze({
-  nav: { open: false, folded: false, tab: 'wbs', w: 270 },
+  nav: { open: false, folded: false, pinned: true, tab: 'wbs', w: 270 },
   insp: { open: false, pinned: false, pinId: '', folded: false, tab: 'props', w: 330, byView: {} },
   bottom: { open: false, tab: 'report', h: 260, max: false, hidden: [], byView: {} },
   rail: { hidden: [], order: [] },
@@ -37,7 +37,7 @@ export function sanitize(raw) {
   const r = raw && typeof raw === 'object' ? raw : {}, d = DEFAULTS;
   const n = r.nav || {}, i = r.insp || {}, b = r.bottom || {}, rl = r.rail || {}, h = r.header || {}, a = r.activity || {};
   return {
-    nav: { open: !!n.open, folded: !!n.folded, tab: oneOf(n.tab, NAV_TABS, d.nav.tab), w: num(n.w, NAV_W[0], NAV_W[1], d.nav.w) },
+    nav: { open: !!n.open, folded: !!n.folded, pinned: n.pinned !== false, tab: oneOf(n.tab, NAV_TABS, d.nav.tab), w: num(n.w, NAV_W[0], NAV_W[1], d.nav.w) },
     insp: { open: !!i.open, pinned: !!i.pinned, pinId: typeof i.pinId === 'string' ? i.pinId.slice(0, 64) : '', folded: !!i.folded, tab: oneOf(i.tab, INSP_TABS, d.insp.tab), w: num(i.w, INSP_W[0], INSP_W[1], d.insp.w), byView: byView(i.byView, INSP_TABS) },
     bottom: bottomOf(b, d),
     rail: { hidden: strs(rl.hidden), order: strs(rl.order) },
