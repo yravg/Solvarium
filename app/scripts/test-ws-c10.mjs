@@ -175,6 +175,31 @@ section('F38 saved versions carry the schema version (v3), checked on load; v2 p
   ok(ph.includes(D.hubMarkdown().split('\n')[0].replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')), 'it carries the hub text');
 }
 
+// ============================================================================================================ F29 operator usage counters (SP-19-15)
+import * as UC from '../src/workspace/logic/usageCounters.js';
+import { createUsage } from '../../server/usage.mjs';
+section('F29 usage counters: the four kinds, owner-only toggle, server totals and local counts');
+{
+  eq(UC.KINDS, ['api-call', 'project-save', 'schedule-run', 'agent-request'], 'four counters: API calls, saves, schedule runs, agent requests');
+  eq(UC.KINDS, (await import('../../server/usage.mjs')).USAGE_KINDS, 'the same kinds as the server recorder (server/usage.mjs USAGE_KINDS)');
+  eq([UC.canToggle('admin'), UC.canToggle('planner'), UC.canToggle('viewer'), UC.canToggle(undefined)], [true, false, false, false], 'the toggle is the owner (admin) only');
+  const summary = { period: 'month', from: '2026-09-04', to: '2026-10-03', tenants: [
+    { id: 1, name: 'A', activeUsers: 2, 'api-call': 120, 'project-save': 7, 'schedule-run': 30, 'agent-request': 4 },
+    { id: 2, name: 'B', activeUsers: 1, 'api-call': 80, 'project-save': 3, 'schedule-run': 10, 'agent-request': 0 }], series: [] };
+  eq(UC.serverTotals(summary), { 'api-call': 200, 'project-save': 10, 'schedule-run': 40, 'agent-request': 4, activeUsers: 3, from: '2026-09-04', to: '2026-10-03', tenants: 2 }, 'server totals add the tenants');
+  eq(UC.serverTotals({ nope: 1 }), null, 'a reply that is not a usage summary is not shown');
+  eq(UC.serverTotals(null), null, 'no reply, no totals');
+  const L = UC.localCounts({ updates: [{ kind: 'level' }, { kind: 'optimize' }, { kind: 'data' }, { kind: 'level' }], projects: { projects: [{ cutoffs: [1, 2] }, { cutoffs: [3] }] },
+    sessions: [{ turns: [{ role: 'user' }, { role: 'agent' }, { role: 'user' }] }, { turns: [{ role: 'user' }] }] });
+  eq(L, { 'api-call': null, 'project-save': 3, 'schedule-run': 3, 'agent-request': 3 }, 'local counts from what the browser stores; API calls do not exist without a server');
+  eq(UC.localCounts({}), { 'api-call': null, 'project-save': 0, 'schedule-run': 0, 'agent-request': 0 }, 'empty storage counts zero');
+  // the real recorder gives the shape serverTotals reads
+  const rows = []; const db = { prepare: (q) => ({ run: () => {}, get: () => ({ n: 5 }), all: () => (/FROM accounts/.test(q) ? [{ id: 1, name: 'T' }] : []) }) };
+  const sum = createUsage({ db, auth: {}, now: () => Date.UTC(2026, 9, 3), operators: [] }).summary('month');
+  const tot = UC.serverTotals(sum);
+  ok(tot && tot['api-call'] === 5 && tot.tenants === 1, 'serverTotals reads the shape of usage.summary()');
+}
+
 // ============================================================================================================ gaps (F33)
 import * as GP from '../src/workspace/logic/gaps.js';
 section('F33 gap register and discrepancies');
