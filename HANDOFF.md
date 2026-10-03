@@ -960,3 +960,8 @@ Verified locally before each push: affected suites, `npm run build`, `test:singl
 - F30 (`server/scripts.mjs`) ported to the async db layer; its migration renumbered 012 -> 013 (main took 012 for billing) with a `013-api-tokens.pg.sql` twin; `test-ws-c11-server` uses `openTestDb`; added to `test-server-pg` SUITES.
 - Billing routes (PR 8) added to `ROUTES` in `workspace/logic/hostedApi.js` so the OpenAPI listing equals the registered routes.
 - Verified here: build, every node suite (all green except `test:analysis`, whose browser part needs Chromium at the default path; CI runs it), `test:singlefile-size`, UI smokes w2, w3, shell green. `test:server-pg` skips without DATABASE_URL (CI `server-postgres` covers it). w1 UI has the 3 known stale checks.
+
+## 2026-10-03 PR 6 merged (PR 4, 6, 7, 8, 9, 10 all on main)
+- PR 6 merged as d5d53c1 after CI (`test`, `e2e`, `server-postgres`) was green on e82bb3f. Two e2e fixes on the way: `test-e2e-gantt.mjs` right-clicks the Gantt scale at its visible left end (the 56 px dock and the open settings panel push its centre out of the viewport); `test-analysis-ui.mjs` `ganttSnap` hides the workspace selection chrome (`ws-status`, `wq-strip`, `wq-mini-toolbar`) so "the Gantt is unchanged by the view" compares the Gantt only.
+- No open PR. Open items are the owner list in STATE.md (12 `sharedKey` features, Netlify redeploy, password rotation, SessionStart hook) and the known limits (c04 UI test, w1 UI stale checks, `test:projects-ui` certificates in the sandbox, `test:ws-*-ui` not in CI). Unverified: Xendit / Paddle live and PostgreSQL on a real server (bodies of PR 8 and PR 10).
+- Verified: CI on e82bb3f, all three jobs green; merge state clean.
