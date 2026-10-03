@@ -1,0 +1,371 @@
+// F32 Cost components, entries and cost calculation (SP-05-10, SP-08-01/02/03/05/06/15, SP-AA-16, SP-18-20): the cost model kept on the
+// project (project.ext.F32), priced on the schedule the screens show. Logic: workspace/logic/costModel.js (+ costFormula.js, costCentres.js).
+import React from 'react';
+import * as C from '../logic/costModel.js';
+import * as G from '../logic/costCentres.js';
+import * as M from '../logic/materials.js';
+import { phaseOf, fmtDate, dayToIso, projectDays, actDays } from '../logic/ctx.js';
+import { useSchedule, useExt, Chip, Btn, Del, Sec, Tabs, Seg, Kpi, Check, Field, Num, Txt, Sel, DateCell, Err, money, money0, ticks, kfmt, download, csvOf } from './c06kit.jsx';
+
+const KINDS = ['activity', 'resource', 'assignment', 'material', 'phase', 'project'];
+
+export default function F32Window({ api }) {
+  const t = api.t;
+  const S = useSchedule(api);
+  const [model, save] = useExt(api, 'F32', C.normalizeModel);
+  const [mats] = useExt(api, 'F59', M.normalizeMaterials);
+  const [cents] = useExt(api, 'F58', G.normalizeCentres);
+  const [fin] = useExt(api, 'F64', (r) => r || {});
+  const [tab, setTab] = React.useState('components');
+  const [source, setSource] = React.useState('project');
+  const [kind, setKind] = React.useState('activity'), [obj, setObj] = React.useState('');
+  const [selComp, setSelComp] = React.useState(''), [bucket, setBucket] = React.useState('weekly');
+  const [msg, setMsg] = React.useState(null), [note, setNote] = React.useState(null);
+  const [addComp, setAddComp] = React.useState(''), [nd, setNd] = React.useState(''), [nk, setNk] = React.useState('rate'), [nv, setNv] = React.useState(''), [actId, setActId] = React.useState('');
+  const [ufName, setUfName] = React.useState(''), [ufVal, setUfVal] = React.useState('');
+  const [tc, setTc] = React.useState(null);
+  const example = source === 'example';
+  const exModel = React.useMemo(() => C.casaFelizModel(), []);
+  const exCentres = React.useMemo(() => G.casaFelizCentres(exModel), [exModel]);
+  const m = example ? exModel : model, cm = example ? exCentres : cents;
+  const ctx = S.ctx;
+  const calc = React.useMemo(() => (ctx ? C.calcModel(m, ctx, { materials: example ? null : mats }) : null), [m, ctx, mats, example]);
+  const rec = React.useMemo(() => (calc && ctx && !example ? C.reconcile(calc, ctx, api.engine()) : null), [calc, ctx, example]); // eslint-disable-line react-hooks/exhaustive-deps
+  const project = S.project;
+  const currencies = (fin && fin.currencies) || [];
+  // the Time-Cost setup prices fixed amounts per activity; once they are migrated the FX component must equal them (checked when the setup has any)
+  React.useEffect(() => {
+    let live = true;
+    if (!calc || example || !project) { setTc(null); return undefined; }
+    (async () => {
+      try {
+        const [mod, costs] = await Promise.all([import('../../analysis/timecost/model.js'), import('../../analysis/timecost/costs.js')]);
+        const price = costs.priceProject(project, api.cpm(), mod.inputsFor(api.app._tcBase), null);
+        if (live) setTc(C.reconcileTimeCost(calc, price));
+      } catch { if (live) setTc(null); }
+    })();
+    return () => { live = false; };
+  }, [calc, project, example]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // one edit path: build the next model, refuse with a message, else save (one undo step per edit)
+  const edit = (fn, label) => {
+    if (example) return t('ws.cost.example_ro');
+    const r = fn(model);
+    if (r && r.ok === false) { setMsg(r.error); return r.error; }
+    setMsg(null); save(r && r.model ? r.model : r, label || t('ws.cost.title')); return null;
+  };
+  const setComp = (id, patch) => edit(mm => C.updateComponent(mm, id, patch), t('ws.cost.edit_comp'));
+  const compOpts = (only) => m.components.filter(only || (() => true)).map(c => ({ v: c.id, label: c.code + ' ' + c.name }));
+
+  if (!ctx || !calc) return <div className="c6" data-testid="f32"><div className="c6-body"><div className="c6-note">{t('ws.cost.no_schedule')}</div></div></div>;
+  const cur = (project && project.currency) || '£';
+
+  // ---------------- components
+  const renderComponents = () => (
+    <>
+      <Sec title={t('ws.cost.components')} sub={t('ws.cost.components_sub')} testid="f32-components"
+        right={<><Btn onClick={() => edit(mm => C.addComponent(mm, { basis: 'fixed', name: t('ws.cost.new_component') }), t('ws.cost.add_comp'))} disabled={example} testid="f32-add-comp">+ {t('ws.cost.add_comp')}</Btn></>}>
+        <div className="c6-scroll"><table className="c6-tbl fixed" data-testid="f32-comp-table" style={{ minWidth: 1020 }}>
+          <colgroup><col style={{ width: 54 }} /><col style={{ width: 190 }} /><col style={{ width: 100 }} /><col style={{ width: 84 }} /><col style={{ width: 92 }} /><col /><col style={{ width: 58 }} /><col style={{ width: 36 }} /><col style={{ width: 42 }} /><col style={{ width: 38 }} /><col style={{ width: 40 }} /><col style={{ width: 72 }} /><col style={{ width: 112 }} /><col style={{ width: 28 }} /></colgroup>
+          <thead><tr>
+            <th>{t('ws.cost.code')}</th><th>{t('ws.cost.name')}</th><th>{t('ws.cost.basis')}</th><th className="n">{t('ws.cost.unit_cost')}</th><th className="n">{t('ws.cost.quantity')}</th><th>{t('ws.cost.formula')}</th>
+            <th className="n">{t('ws.cost.discount')}</th><th title={t('ws.cost.capital_hint')}>{t('ws.cost.cap')}</th><th title={t('ws.cost.sched_hint')}>{t('ws.cost.sched')}</th><th title={t('ws.cost.risk_hint')}>{t('ws.cost.risk')}</th><th title={t('ws.cost.funding_hint')}>{t('ws.cost.funding')}</th>
+            <th>{t('ws.cost.currency')}</th><th className="n">{t('ws.cost.total')}</th><th />
+          </tr></thead>
+          <tbody>
+            {m.components.map(c => {
+              const row = calc.components[c.id] || {}, dis = example || !!c.system;
+              const periods = m.periods[c.id] || [], now = periods.length ? C.rateAt(m, c, 9999, S.startIso) : null;
+              const bas = c.system ? 'system' : c.basis;
+              return (
+                <tr key={c.id} data-testid={'f32-comp-' + c.code}>
+                  <td><Txt mono value={c.code} disabled={example || !!c.system} onCommit={v => setComp(c.id, { code: v.trim() })} testid={'f32-code-' + c.code} /></td>
+                  <td><div style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Txt value={c.name} disabled={example} onCommit={v => setComp(c.id, { name: v })} testid={'f32-name-' + c.code} />{c.system ? <span className="c6-chip">{t('ws.cost.default')}</span> : null}</div></td>
+                  <td><Sel value={c.basis} disabled={dis} options={C.BASES.map(b => ({ v: b, label: t('ws.cost.basis_' + b) }))} onChange={v => setComp(c.id, { basis: v })} testid={'f32-basis-' + c.code} /></td>
+                  <td className="n"><Num value={c.unitCost} dec={4} disabled={example} onCommit={v => setComp(c.id, { unitCost: v == null ? 0 : v })} testid={'f32-unit-' + c.code} />{now != null ? <div className="c6-note" title={t('ws.cost.periods_hint')}>→ {now}</div> : null}</td>
+                  <td className="n"><Num value={c.basis === 'amount' ? c.quantity : null} dec={4} disabled={example || c.basis !== 'amount'} onCommit={v => setComp(c.id, { quantity: v == null ? 0 : v })} testid={'f32-qty-' + c.code} /></td>
+                  <td><Txt mono value={c.formula} placeholder={c.basis === 'formula' ? "'Cost:..' * 'UserField:..'" : ''} disabled={example || !!c.system} onCommit={v => setComp(c.id, { formula: v })} testid={'f32-formula-' + c.code} />
+                    {row.error ? <div className="c6-bad" style={{ fontSize: 11 }} data-testid={'f32-ferr-' + c.code}>{row.error}</div> : null}
+                    {row.formulaTotal != null ? <div className="c6-note c6-mono" data-testid={'f32-ftotal-' + c.code}>= {money(row.formulaTotal)}</div> : null}</td>
+                  <td className="n"><Num value={c.discount} dec={2} disabled={example} onCommit={v => setComp(c.id, { discount: v == null ? 0 : v })} testid={'f32-disc-' + c.code} /></td>
+                  <td><input type="checkbox" checked={!!c.capital} disabled={example} onChange={e => setComp(c.id, { capital: e.target.checked })} data-testid={'f32-cap-' + c.code} /></td>
+                  <td><input type="checkbox" checked={!!c.sched} disabled={example} onChange={e => setComp(c.id, { sched: e.target.checked })} data-testid={'f32-sched-' + c.code} /></td>
+                  <td><input type="checkbox" checked={!!c.risk} disabled={example} onChange={e => setComp(c.id, { risk: e.target.checked })} data-testid={'f32-risk-' + c.code} /></td>
+                  <td><input type="checkbox" checked={!!c.funding} disabled={example} onChange={e => setComp(c.id, { funding: e.target.checked })} data-testid={'f32-fund-' + c.code} /></td>
+                  <td><Sel value={c.currency || ''} disabled={example} options={[{ v: '', label: cur }, ...currencies.map(x => ({ v: x.code, label: x.code }))]} onChange={v => setComp(c.id, { currency: v })} /></td>
+                  <td className="n"><b data-testid={'f32-total-' + c.code}>{money(row.total)}</b><div className="c6-note">{bas}</div></td>
+                  <td>{c.system ? null : <Del title={t('ws.cost.remove')} testid={'f32-del-' + c.code} onClick={() => edit(mm => C.removeComponent(mm, c.id), t('ws.cost.remove'))} />}</td>
+                </tr>
+              );
+            })}
+            <tr className="tot"><td colSpan={12}>{m.components.length} {t('ws.cost.components_n')} · {t('ws.cost.unlimited')}</td><td className="n" data-testid="f32-grand">{money(calc.total.total)}</td><td /></tr>
+          </tbody>
+        </table></div>
+        <Err text={msg} testid="f32-msg" />
+        {!example && rec ? migrationLine() : null}
+      </Sec>
+      <Sec title={t('ws.cost.userfields')} sub={t('ws.cost.userfields_sub')} testid="f32-userfields">
+        <div className="c6-row">
+          {Object.entries(m.userFields).map(([k, v]) => (
+            <span key={k} className="c6-row" style={{ gap: 4 }}><span className="c6-mono">{k}</span><Num value={v} dec={6} disabled={example} width={90} testid={'f32-uf-' + k} onCommit={x => edit(mm => C.setUserField(mm, k, x), t('ws.cost.edit_uf'))} />{example ? null : <Del title={t('ws.cost.remove')} onClick={() => edit(mm => C.setUserField(mm, k, null), t('ws.cost.edit_uf'))} />}</span>
+          ))}
+          {!example ? userFieldAdd() : null}
+        </div>
+        <div className="c6-note" style={{ marginTop: 6 }}>{t('ws.cost.formula_help')}</div>
+      </Sec>
+    </>
+  );
+  function userFieldAdd() {
+    return <span className="c6-row" style={{ gap: 4 }}><input className="c6-in text" style={{ width: 120, border: '1px solid var(--line-2)' }} placeholder={t('ws.cost.uf_name')} value={ufName} onChange={e => setUfName(e.target.value)} data-testid="f32-uf-new-name" />
+      <input className="c6-in n" style={{ width: 80, border: '1px solid var(--line-2)' }} placeholder="0.10" value={ufVal} onChange={e => setUfVal(e.target.value)} data-testid="f32-uf-new-value" />
+      <Btn kind="sm" onClick={() => { if (ufName.trim() && isFinite(+ufVal) && ufVal !== '') { edit(mm => C.setUserField(mm, ufName.trim(), +ufVal), t('ws.cost.edit_uf')); setUfName(''); setUfVal(''); } }} testid="f32-uf-add">+</Btn></span>;
+  }
+  function migrationLine() {
+    const td = calc.components.TD, fx = calc.components.FX, rs = calc.components.RES;
+    const migrate = async () => {
+      try {
+        const mod = await import('../../analysis/timecost/model.js');
+        const setup = mod.inputsFor(api.app._tcBase);
+        const r = C.migrateFixedFromSetup(model, project, setup);
+        if (r.added) { save(r.model, t('ws.cost.migrate')); setNote(t('ws.cost.migrated', { n: r.added })); } else setNote(t('ws.cost.migrated_none'));
+      } catch { setNote(t('ws.cost.migrated_none')); }
+    };
+    return (
+      <div className="c6-row" style={{ marginTop: 8 }}>
+        {td ? <Chip kind="good" testid="f32-migration">{t('ws.cost.migration_check')}: TD {money(td.total)} · FX {money(fx ? fx.total : 0)} · {t('ws.cost.rate_card')} {money(rs ? rs.total : 0)}</Chip> : null}
+        <Btn kind="sm" onClick={migrate} testid="f32-migrate">{t('ws.cost.migrate')}</Btn>{note ? <span className="c6-note" data-testid="f32-migrate-note">{note}</span> : null}
+      </div>
+    );
+  }
+
+  // ---------------- entries
+  const objects = {
+    activity: project.activities.map(a => ({ v: a.id, label: a.id + ' ' + a.name })),
+    resource: project.resources.map(r => ({ v: r.id, label: r.id + ' ' + r.name })),
+    assignment: project.activities.flatMap(a => Object.keys(a.req || {}).filter(k => a.req[k] > 0).map(k => ({ v: a.id + '|' + k, label: a.id + ' × ' + k }))),
+    material: mats.materials.map(x => ({ v: x.id, label: x.code + ' ' + x.name })),
+    phase: [...new Set(project.activities.map(phaseOf))].map(p => ({ v: p, label: p })),
+    project: [{ v: '', label: t('ws.cost.whole_project') }],
+  };
+  const firstWork = (project.activities.find(a => a.dur > 0 && a.kind !== 'LOE') || project.activities[0] || {}).id;
+  const curObj = kind === 'project' ? '' : (objects[kind].some(o => o.v === obj) ? obj : (kind === 'activity' ? firstWork : (objects[kind][0] ? objects[kind][0].v : '')));
+  const act = kind === 'activity' ? ctx.byId.get(curObj) : null;
+  const gridLines = calc.lines.filter(l => l.entry && l.kind === kind && l.obj === curObj);
+  const entryOf = (id) => m.entries.find(e => e.id === id);
+  const renderEntries = () => {
+    const usable = m.components.filter(c => !c.system && c.basis !== 'amount' && c.basis !== 'formula');
+    const pick = addComp && usable.some(c => c.id === addComp) ? addComp : (usable[0] ? usable[0].id : '');
+    const days = act ? actDays(ctx, act) : [];
+    const vol = act ? (m.volumes[act.id] || { qty: act.volume || 0, unit: 'm3' }) : null;
+    const planTotal = gridLines.reduce((s, l) => s + l.plan, 0), factTotal = gridLines.reduce((s, l) => s + l.total, 0);
+    return (
+      <Sec title={t('ws.cost.entries')} sub={t('ws.cost.entries_sub')} testid="f32-entries">
+        <div className="c6-row" style={{ marginBottom: 8 }}>
+          <Seg testid="f32-kind" value={kind} onChange={k => { setKind(k); setObj(''); }} options={KINDS.map(k => ({ v: k, label: t('ws.cost.kind_' + k), off: k === 'material' && !mats.materials.length, title: k === 'material' && !mats.materials.length ? t('ws.cost.needs_materials') : '' }))} />
+          {kind !== 'project' ? <Sel value={curObj} options={objects[kind]} onChange={setObj} testid="f32-object" width={300} /> : null}
+        </div>
+        {act ? (
+          <div className="c6-row c6-note" style={{ marginBottom: 8 }} data-testid="f32-act-info">
+            {days.length ? fmtDate(dayToIso(S.startIso, days[0])) + ' – ' + fmtDate(dayToIso(S.startIso, days[days.length - 1])) : '–'} · {act.dur} {t('ws.cost.wd')} = {act.dur * ((ctx.project.calendars[act.cal || ctx.project.defaultCal] || {}).hoursPerDay || 8)} h · {t('ws.cost.volume')}
+            <Num value={vol.qty || null} dec={4} width={86} disabled={example} testid="f32-volume" onCommit={v => edit(mm => C.setVolume(mm, act.id, v, vol.unit), t('ws.cost.edit_volume'))} />
+            <Txt value={vol.unit} width={50} disabled={example} testid="f32-volume-unit" onCommit={v => edit(mm => C.setVolume(mm, act.id, vol.qty, v), t('ws.cost.edit_volume'))} />
+          </div>
+        ) : null}
+        <table className="c6-tbl" data-testid="f32-entry-table">
+          <thead><tr><th>{t('ws.cost.component')}</th><th className="n">{t('ws.cost.fix')}</th><th className="n">{t('ws.cost.hour')}</th><th className="n">{t('ws.cost.pervol')}</th><th className="n">{t('ws.cost.plan')}</th><th className="n">{t('ws.cost.fact')}</th><th className="n">{t('ws.cost.total')}</th><th /></tr></thead>
+          <tbody>
+            {kind === 'assignment' || kind === 'activity' ? calc.lines.filter(l => l.kind === 'assignment' && (kind === 'assignment' ? l.obj === curObj : l.act === curObj) && !l.entry).map((l, i) => (
+              <tr key={'sys' + i} className="sub"><td>{calc.components[l.comp].code} · {t('ws.cost.rate_card')} {l.res}</td><td className="n">–</td><td className="n">{l.hours != null ? '' : ''}</td><td className="n">–</td><td className="n">{money(l.plan)}</td><td className="n">{money(l.actual)}</td><td className="n">{money(l.total)}</td><td /></tr>
+            )) : null}
+            {gridLines.map(l => {
+              const e = entryOf(l.entry), c = m.components.find(x => x.id === l.comp), rate = c ? C.rateAt(m, c, Math.max(0, ctx.dd), S.startIso) : 0;
+              if (!e || !c) return null;
+              return (
+                <tr key={l.entry} data-testid={'f32-entry-' + l.entry}>
+                  <td><b className="c6-mono">{c.code}</b> {c.name}{c.discount ? <span className="c6-chip" style={{ marginLeft: 4 }}>− {c.discount}%</span> : null}</td>
+                  <td className="n"><Num value={e.fix || null} dec={4} width={86} disabled={example} testid={'f32-fix-' + l.entry} onCommit={v => edit(mm => C.updateEntry(mm, e.id, { fix: v == null ? 0 : v }), t('ws.cost.edit_entry'))} /></td>
+                  <td className="n"><Num value={e.hour} dec={4} width={86} disabled={example} placeholder={c.basis === 'hour' ? String(rate) : ''} testid={'f32-hour-' + l.entry} onCommit={v => edit(mm => C.updateEntry(mm, e.id, { hour: v }), t('ws.cost.edit_entry'))} /></td>
+                  <td className="n"><Num value={e.vol} dec={4} width={86} disabled={example} placeholder={c.basis === 'volume' ? String(rate) : ''} testid={'f32-vol-' + l.entry} onCommit={v => edit(mm => C.updateEntry(mm, e.id, { vol: v }), t('ws.cost.edit_entry'))} /></td>
+                  <td className="n" data-testid={'f32-plan-' + l.entry}>{money(l.plan)}</td>
+                  <td className="n"><Num value={e.fact} dec={2} width={86} disabled={example} testid={'f32-fact-' + l.entry} onCommit={v => edit(mm => C.updateEntry(mm, e.id, { fact: v }), t('ws.cost.edit_entry'))} /></td>
+                  <td className="n" data-testid={'f32-etotal-' + l.entry}><b>{money(l.total)}</b></td>
+                  <td><Del title={t('ws.cost.remove')} testid={'f32-edel-' + l.entry} onClick={() => edit(mm => C.removeEntry(mm, e.id), t('ws.cost.remove'))} /></td>
+                </tr>
+              );
+            })}
+            {!gridLines.length ? <tr><td colSpan={8} className="c6-note">{t('ws.cost.no_entries')}</td></tr> : null}
+            <tr className="tot"><td>{t('ws.cost.object_total')}</td><td colSpan={3} /><td className="n" data-testid="f32-obj-plan">{money(planTotal)}</td><td /><td className="n" data-testid="f32-obj-total">{money(factTotal)}</td><td /></tr>
+          </tbody>
+        </table>
+        <div className="c6-row" style={{ marginTop: 8 }}>
+          <Sel value={pick} options={usable.map(c => ({ v: c.id, label: c.code + ' ' + c.name }))} onChange={setAddComp} testid="f32-add-entry-comp" width={220} />
+          <Btn onClick={() => { if (pick) edit(mm => C.addEntry(mm, { comp: pick, kind, obj: curObj, fix: 0 }), t('ws.cost.add_entry')); }} disabled={example || !pick} testid="f32-add-entry">+ {t('ws.cost.add_entry')}</Btn>
+        </div>
+        <div className="c6-eq" style={{ marginTop: 8 }}>{t('ws.cost.formula_line')}</div>
+        {gridLines[0] && entryOf(gridLines[0].entry) ? explainLine(gridLines[0]) : null}
+      </Sec>
+    );
+  };
+  function explainLine(l) {
+    const e = entryOf(l.entry), c = m.components.find(x => x.id === l.comp); if (!e || !c) return null;
+    const vol = l.kind === 'activity' && act ? (m.volumes[act.id] ? m.volumes[act.id].qty : 0) : 0;
+    return <div className="c6-eq" style={{ marginTop: 4 }} data-testid="f32-explain">{c.code}: {money(e.fix || 0)} + {t('ws.cost.hour')} × {Math.round((l.hours || 0) * 100) / 100} h + {t('ws.cost.pervol')} × {vol} {c.discount ? '− ' + c.discount + '% (' + money(l.gross - l.plan) + ')' : ''} = <b>{money(l.plan)}</b></div>;
+  }
+
+  // ---------------- periods
+  const renderPeriods = () => {
+    const comps = m.components.filter(c => !c.system || c.system === 'td' || c.system === 'res');
+    const comp = m.components.find(c => c.id === selComp) || comps[0];
+    if (!comp) return <Sec title={t('ws.cost.periods')}><div className="c6-note">{t('ws.cost.no_components')}</div></Sec>;
+    const ps = m.periods[comp.id] || [];
+    const aId = ctx.byId.has(actId) ? actId : (project.activities.find(a => a.dur > 0) || project.activities[0]).id;
+    const a = ctx.byId.get(aId), days = a ? actDays(ctx, a) : [];
+    const rows = C.periodRows(m, comp, S.startIso, days);
+    const setPs = (next) => edit(mm => C.setPeriods(mm, comp.id, next), t('ws.cost.edit_periods'));
+    return (
+      <Sec title={t('ws.cost.periods')} sub={t('ws.cost.periods_sub')} testid="f32-periods">
+        <div className="c6-row" style={{ marginBottom: 8 }}><span className="c6-lbl">{t('ws.cost.component')}</span><Sel value={comp.id} options={compOpts()} onChange={setSelComp} testid="f32-period-comp" width={260} />
+          <span className="c6-lbl">{t('ws.cost.activity')}</span><Sel value={aId} options={objects.activity} onChange={setActId} testid="f32-period-act" width={260} /></div>
+        <table className="c6-tbl" data-testid="f32-period-table">
+          <thead><tr><th>{t('ws.cost.start')}</th><th>{t('ws.cost.rate_or_pct')}</th><th className="n">{t('ws.cost.in_force')}</th><th className="n">{aId} {t('ws.cost.days')}</th><th /></tr></thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={i} className={r.days ? '' : ''} data-testid={'f32-period-row-' + i}>
+                <td>{r.date ? <DateCell value={r.date} disabled={example} testid={'f32-period-date-' + i} onCommit={d => setPs(ps.map((p, j) => (j === i - 1 ? { ...p, date: d } : p)))} /> : <span className="c6-mono">{t('ws.cost.base')}</span>}</td>
+                <td className="c6-mono">{r.label}</td><td className="n" data-testid={'f32-period-rate-' + i}>{Math.round(r.rate * 1e6) / 1e6}</td><td className="n">{r.days}</td>
+                <td>{r.date ? <Del title={t('ws.cost.remove')} onClick={() => setPs(ps.filter((_, j) => j !== i - 1))} /> : null}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="c6-row" style={{ marginTop: 8 }}>
+          <input type="date" className="c6-in" style={{ width: 140, border: '1px solid var(--line-2)' }} value={nd} onChange={e => setNd(e.target.value)} data-testid="f32-period-new-date" />
+          <Seg value={nk} onChange={setNk} options={[{ v: 'rate', label: t('ws.cost.rate') }, { v: 'pct', label: '%' }]} testid="f32-period-kind" />
+          <input className="c6-in n" style={{ width: 90, border: '1px solid var(--line-2)' }} value={nv} onChange={e => setNv(e.target.value)} placeholder={nk === 'rate' ? '7.00' : '3.0'} data-testid="f32-period-new-value" />
+          <Btn onClick={() => { if (nd && nv !== '' && isFinite(+nv)) { const r = setPs([...ps, nk === 'rate' ? { date: nd, rate: +nv } : { date: nd, pct: +nv }]); if (!r) { setNd(''); setNv(''); } } }} disabled={example} testid="f32-period-add">+ {t('ws.cost.add_period')}</Btn>
+        </div>
+        <div className="c6-note" style={{ marginTop: 8 }}>{t('ws.cost.periods_help')}</div>
+        {a ? (
+          <div className="c6-row" style={{ marginTop: 8, gap: 3 }} data-testid="f32-period-strip">
+            {days.map(d => <span key={d} className="c6-chip" title={dayToIso(S.startIso, d)}><span className="c6-mono">{dayToIso(S.startIso, d).slice(8, 10) + '/' + dayToIso(S.startIso, d).slice(5, 7)}</span> {Math.round(C.rateAt(m, comp, d, S.startIso) * 1e4) / 1e4}</span>)}
+          </div>
+        ) : null}
+      </Sec>
+    );
+  };
+
+  // ---------------- calculation
+  const centreVals = G.centreValues(calc, cm);
+  const renderCalc = () => {
+    const comps = m.components.map(c => ({ c, r: calc.components[c.id] }));
+    const phases = Object.entries(calc.byPhase).sort((a, b) => b[1].total - a[1].total);
+    const baseCentres = cm.centres.filter(c => !c.derived);
+    return (
+      <>
+        <div className="c6-kpis">
+          <Kpi label={t('ws.cost.planned')} value={money0(calc.total.planned)} testid="f32-k-planned" /><Kpi label={t('ws.cost.actual')} value={money0(calc.total.actual)} testid="f32-k-actual" />
+          <Kpi label={t('ws.cost.total')} value={money0(calc.total.total)} testid="f32-k-total" /><Kpi label={t('ws.cost.data_date')} value={fmtDate(dayToIso(S.startIso, ctx.dd))} />
+        </div>
+        {rec ? <div className="c6-row" data-testid="f32-reconcile">
+          <Chip kind={rec.ok && (!tc || tc.ok) ? 'good' : 'bad'} testid="f32-recon-chip">{rec.ok && (!tc || tc.ok) ? '✓ ' + t('ws.cost.reconciled') : t('ws.cost.not_reconciled')} {cur}{money(rec.total)}</Chip>
+          {rec.checks.map(c => <Chip key={c.id} kind={c.ok ? 'good' : 'bad'} title={c.note || ''}>{t('ws.cost.chk_' + c.id)}</Chip>)}
+          {tc ? <Chip kind={tc.ok ? 'good' : 'bad'} testid="f32-tc-chip" title={money(tc.a) + ' / ' + money(tc.b)}>{t('ws.cost.chk_tc')}</Chip> : null}
+        </div> : null}
+        <div className="c6-cols two">
+          <Sec title={t('ws.cost.by_component')} sub={t('ws.cost.calc_sub')} testid="f32-by-comp">
+            <table className="c6-tbl"><thead><tr><th>{t('ws.cost.component')}</th><th className="n">{t('ws.cost.actual')}</th><th className="n">{t('ws.cost.planned')}</th><th className="n">{t('ws.cost.total')}</th></tr></thead>
+              <tbody>
+                {comps.map(({ c, r }) => <tr key={c.id} data-testid={'f32-calc-' + c.code} className={r.total < 0 ? 'neg' : ''}><td><b className="c6-mono">{c.code}</b> {c.name}</td><td className="n">{money(r.actual)}</td><td className="n">{money(r.planned)}</td><td className="n"><b>{money(r.total)}</b></td></tr>)}
+                <tr className="tot"><td>{t('ws.cost.total')}</td><td className="n">{money(calc.total.actual)}</td><td className="n">{money(calc.total.planned)}</td><td className="n">{money(calc.total.total)}</td></tr>
+              </tbody></table>
+          </Sec>
+          <Sec title={t('ws.cost.by_centre')} sub={t('ws.cost.by_centre_sub')} testid="f32-by-centre">
+            {cm.centres.length ? (
+              <table className="c6-tbl"><thead><tr><th>{t('ws.cost.centre')}</th><th className="n">{t('ws.cost.total')}</th></tr></thead>
+                <tbody>{cm.centres.map(c => <tr key={c.id} className={c.derived ? 'grp' : ''}><td>{c.code} {c.name}</td><td className="n">{money(centreVals[c.id] ? centreVals[c.id].shown : 0)}</td></tr>)}
+                  {(() => { const un = calc.lines.filter(l => !G.centreOfLine(cm.centres, l)).reduce((s, l) => s + l.total, 0); return Math.abs(un) > 0.004 ? <tr className="sub"><td>{t('ws.cost.no_centre')}</td><td className="n">{money(un)}</td></tr> : null; })()}</tbody></table>
+            ) : <div className="c6-note">{t('ws.cost.no_centres')} <Btn kind="link" onClick={() => api.open('F58')}>F58</Btn></div>}
+            {baseCentres.length ? null : null}
+          </Sec>
+        </div>
+        <Sec title={t('ws.cost.by_phase')} sub={t('ws.cost.by_phase_sub')} testid="f32-by-phase">
+          <table className="c6-tbl"><thead><tr><th>{t('ws.cost.phase')}</th><th className="n">{t('ws.cost.actual')}</th><th className="n">{t('ws.cost.planned')}</th><th className="n">{t('ws.cost.total')}</th></tr></thead>
+            <tbody>{phases.map(([p, r]) => <tr key={p} data-testid={'f32-phase-' + p}><td>{p}</td><td className="n">{money(r.actual)}</td><td className="n">{money(r.planned)}</td><td className="n">{money(r.total)}</td></tr>)}
+              <tr className="tot"><td>{t('ws.cost.total')}</td><td className="n">{money(calc.total.actual)}</td><td className="n">{money(calc.total.planned)}</td><td className="n">{money(calc.total.total)}</td></tr></tbody></table>
+        </Sec>
+        <div className="c6-row"><Btn onClick={() => download(api, 'cost-calculation.csv', csvOf([['component', 'actual', 'planned', 'total'], ...comps.map(({ c, r }) => [c.code, r.actual.toFixed(2), r.planned.toFixed(2), r.total.toFixed(2)])]))} testid="f32-csv">CSV</Btn></div>
+      </>
+    );
+  };
+
+  // ---------------- profile
+  const renderProfile = () => {
+    const prof = C.profileOf(calc, ctx, bucket);
+    const W = 1040, H = 270, L = 50, R = 12, T = 16, B = 34, iw = W - L - R, ih = H - T - B;
+    const maxBar = Math.max(1, ...prof.map(b => Math.max(b.total, b.actual))), maxCum = Math.max(1, prof.length ? prof[prof.length - 1].cum : 1);
+    const tk = ticks(0, maxBar, 4), bw = prof.length ? iw / prof.length : iw;
+    const y = (v) => T + ih - (v / (tk.list[tk.list.length - 1] || maxBar)) * ih, yc = (v) => T + ih - (v / maxCum) * ih;
+    const ddKey = (() => { const iso = dayToIso(S.startIso, ctx.dd); const i = prof.findIndex(b => b.from > iso); return i < 0 ? prof.length : Math.max(0, i - 1); })();
+    const line = prof.map((b, i) => (i ? 'L' : 'M') + (L + bw * i + bw / 2).toFixed(1) + ',' + yc(b.cum).toFixed(1)).join(' ');
+    return (
+      <Sec title={t('ws.cost.profile')} sub={t('ws.cost.profile_sub')} testid="f32-profile"
+        right={<Seg testid="f32-bucket" value={bucket} onChange={setBucket} options={C.BUCKETS_LIST.map(b => ({ v: b, label: t('ws.cost.b_' + b) }))} />}>
+        <svg className="c6-chart" viewBox={'0 0 ' + W + ' ' + H} role="img" aria-label={t('ws.cost.profile')} data-testid="f32-chart">
+          {tk.list.map(v => <g key={v}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="#E0D6C2" strokeWidth="1" /><text x={L - 5} y={y(v) + 3} textAnchor="end">{kfmt(v)}</text></g>)}
+          {prof.map((b, i) => (
+            <g key={b.key}>
+              <rect x={L + bw * i + 1} width={Math.max(1, bw - 2)} y={y(b.total)} height={Math.max(0, y(b.actual) - y(b.total))} fill="#EFE6D4" stroke="#C9BC9C" strokeWidth=".7" />
+              <rect x={L + bw * i + 1} width={Math.max(1, bw - 2)} y={y(b.actual)} height={Math.max(0, y(0) - y(b.actual))} fill="#14332C" />
+              {prof.length <= 20 || i % Math.ceil(prof.length / 18) === 0 ? <text x={L + bw * i + bw / 2} y={H - 8} textAnchor="middle" transform={prof.length > 30 ? 'rotate(-35 ' + (L + bw * i + bw / 2) + ' ' + (H - 8) + ')' : undefined}>{b.label}</text> : null}
+            </g>
+          ))}
+          <path d={line} fill="none" stroke="#D9482B" strokeWidth="2" />
+          {ctx.dd > 0 && prof.length ? <g><line x1={L + bw * ddKey} x2={L + bw * ddKey} y1={T} y2={T + ih} stroke="#D9482B" strokeDasharray="4 3" /><text x={L + bw * ddKey + 4} y={T + 8} className="red">{t('ws.cost.data_date')}</text></g> : null}
+          {prof.length ? <text x={W - R} y={yc(maxCum) - 5} textAnchor="end" className="red">{t('ws.cost.cumulative')} {cur}{money0(maxCum)}</text> : null}
+        </svg>
+        <div className="c6-legend"><span><i style={{ background: '#14332C' }} />{t('ws.cost.legend_actual')}</span><span><i style={{ background: '#EFE6D4', border: '1px solid #C9BC9C' }} />{t('ws.cost.legend_planned')}</span><span><i style={{ background: '#D9482B' }} />{t('ws.cost.cumulative')}</span><span className="c6-muted">{prof.length} {t('ws.cost.buckets')}</span></div>
+        <div className="c6-scroll" style={{ maxHeight: 220, marginTop: 8 }}>
+          <table className="c6-tbl" data-testid="f32-profile-table"><thead><tr><th>{t('ws.cost.period')}</th><th className="n">{t('ws.cost.actual')}</th><th className="n">{t('ws.cost.planned')}</th><th className="n">{t('ws.cost.total')}</th><th className="n">{t('ws.cost.cumulative')}</th></tr></thead>
+            <tbody>{prof.map(b => <tr key={b.key}><td className="c6-mono">{b.label}</td><td className="n">{money(b.actual)}</td><td className="n">{money(b.planned)}</td><td className="n">{money(b.total)}</td><td className="n">{money(b.cum)}</td></tr>)}
+              <tr className="tot"><td>{t('ws.cost.total')}</td><td className="n">{money(prof.reduce((s, b) => s + b.actual, 0))}</td><td className="n">{money(prof.reduce((s, b) => s + b.planned, 0))}</td><td className="n" data-testid="f32-profile-total">{money(prof.reduce((s, b) => s + b.total, 0))}</td><td /></tr></tbody></table>
+        </div>
+      </Sec>
+    );
+  };
+
+  // ---------------- F8 primary options (saved per version)
+  const renderOptions = () => {
+    const o = m.options, set = (patch) => edit(mm => C.setOptions(mm, patch), t('ws.cost.edit_options'));
+    const hasMat = mats.materials.length > 0, hasCent = cm.centres.length > 0;
+    const row = (label, need, ok, ctrl) => <tr><td><b>{label}</b></td><td>{ctrl}</td><td className="c6-note">{ok ? '' : t('ws.cost.needs') + ' ' + need}</td></tr>;
+    return (
+      <Sec title={t('ws.cost.f8')} sub={t('ws.cost.f8_sub')} testid="f32-options">
+        <table className="c6-tbl"><tbody>
+          {row(t('ws.cost.opt_matassign'), 'F59', hasMat, <Sel value={o.materialAssign} disabled={example || !hasMat} options={[{ v: 'off', label: t('ws.cost.not_used') }, { v: 'on', label: t('ws.cost.opt_priced') }]} onChange={v => set({ materialAssign: v })} testid="f32-opt-matassign" width={200} />)}
+          {row(t('ws.cost.opt_phase'), 'F59', hasMat, <Sel value={o.phaseSupply} disabled={example || !hasMat} options={[{ v: 'start', label: t('ws.cost.opt_phase_start') }, { v: 'finish', label: t('ws.cost.opt_phase_finish') }]} onChange={v => set({ phaseSupply: v })} testid="f32-opt-phase" width={200} />)}
+          {row(t('ws.cost.opt_archive'), '', true, <Check checked={o.archive} disabled={example} onChange={v => set({ archive: v })} label={t('ws.cost.opt_archive_label')} testid="f32-opt-archive" />)}
+          {row(t('ws.cost.opt_matsched'), 'F59', hasMat, <Sel value={o.materialSchedule} disabled={example || !hasMat} options={[{ v: 'off', label: t('ws.cost.not_used') }, { v: 'on', label: t('ws.cost.opt_matsched_on') }]} onChange={v => set({ materialSchedule: v })} testid="f32-opt-matsched" width={200} />)}
+          {row(t('ws.cost.opt_distribution'), '', true, <Sel value={o.distribution} disabled={example} options={C.DISTRIBUTIONS.map(d => ({ v: d, label: t('ws.cost.dist_' + d) }))} onChange={v => set({ distribution: v })} testid="f32-opt-distribution" width={200} />)}
+          {row(t('ws.cost.opt_rescentre'), 'F58', hasCent, <Sel value={o.resourceCentre} disabled={example || !hasCent} options={[{ v: 'none', label: t('ws.cost.none') }, ...cents.centres.filter(c => !c.derived).map(c => ({ v: c.id, label: c.code + ' ' + c.name }))]} onChange={v => set({ resourceCentre: v })} testid="f32-opt-rescentre" width={200} />)}
+        </tbody></table>
+        <div className="c6-note" style={{ marginTop: 8 }}>{t('ws.cost.f8_help')}</div>
+      </Sec>
+    );
+  };
+
+  const tabs = [{ v: 'components', label: t('ws.cost.tab_components') }, { v: 'entries', label: t('ws.cost.tab_entries') }, { v: 'periods', label: t('ws.cost.tab_periods') }, { v: 'calc', label: t('ws.cost.tab_calc') }, { v: 'profile', label: t('ws.cost.tab_profile') }, { v: 'options', label: t('ws.cost.tab_options') }];
+  return (
+    <div className="c6" data-testid="f32">
+      <div className="c6-head">
+        <span className="c6-title">{t('ws.cost.title')}</span><span className="c6-sub">{(project && project.name) || ''} · {cur} · {t('ws.cost.data_date')} {fmtDate(dayToIso(S.startIso, ctx.dd))}</span><span className="c6-grow" />
+        {rec ? <Chip kind={rec.ok ? 'good' : 'bad'} testid="f32-head-chip">{rec.ok ? '✓ ' + t('ws.cost.reconciled_short') : t('ws.cost.not_reconciled')}</Chip> : null}
+        <Seg testid="f32-source" value={source} onChange={setSource} options={[{ v: 'project', label: t('ws.cost.src_project') }, { v: 'example', label: t('ws.cost.src_example') }]} />
+      </div>
+      {example ? <div className="c6-banner"><div className="c6-ro" data-testid="f32-example-note">{t('ws.cost.example_note')}</div></div> : null}
+      <Tabs tabs={tabs} value={tab} onChange={setTab} prefix="f32-tab" />
+      <div className="c6-body">
+        {tab === 'components' ? renderComponents() : tab === 'entries' ? renderEntries() : tab === 'periods' ? renderPeriods() : tab === 'calc' ? renderCalc() : tab === 'profile' ? renderProfile() : renderOptions()}
+      </div>
+    </div>
+  );
+}
