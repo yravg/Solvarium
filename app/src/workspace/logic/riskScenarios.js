@@ -47,7 +47,8 @@ export function variantProject(project, which) {
   if (which === 'exp') return p;
   const v = scenOf(project)[which];
   for (const id of v.remove) if (p.activities.some(a => a.id === id)) p = applyStructural(p, { type: 'remove', id });
-  p.activities = [...p.activities.map(a => (a.id in v.durs ? { ...a, dur: v.durs[a.id] } : a)), ...v.add.map(cloneAct)];
+  // finished work is history: a scenario value does not change it
+  p.activities = [...p.activities.map(a => (a.id in v.durs && a.status !== 'Complete' ? { ...a, dur: v.durs[a.id] } : a)), ...v.add.map(cloneAct)];
   return withHorizon(E, p, project);
 }
 
