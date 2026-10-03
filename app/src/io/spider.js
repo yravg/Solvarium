@@ -287,7 +287,7 @@ export function reduceSpiderSource(textOrObj, { soft = SPIDER_SOURCE_SOFT_CHARS,
 // fingerprint of the day-grid project (ids, durations, links, calendars, date constraints): spiderAnalysis compares it with the project's
 // current state to say that the Spider source no longer describes the open project (an edit after the import)
 export function spiderFingerprint(project) {
-  const text = JSON.stringify((project.activities || []).map(a => [a.id, a.dur, a.cal, a.cstr || null, (a.preds || []).map(p => [p.id, p.type || 'FS', p.lag || 0])]));
+  const text = JSON.stringify((project.activities || []).map(a => [a.id, a.dur, a.cal, a.cstr || null, (a.preds || []).map(p => [p.id, p.type || 'FS', p.lag || 0]), ...(a.cstr2 ? [a.cstr2] : [])]));
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
   return h.toString(16).padStart(8, '0') + ':' + (project.activities || []).length;
