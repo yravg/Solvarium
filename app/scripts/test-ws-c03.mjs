@@ -15,6 +15,7 @@ import { planMove, planDuration, planLink, planUnlink, planSetNet, planCreate, p
 import { earnedSeries, beamOf, linkFilter, fitNameWidth, asgRows, paneAxis, paletteOf, PALETTE_DEFAULT, isHammock, dcmaCounts, statusLine } from '../src/workspace/logic/ganttPanes.js';
 import { explainWhy, delayReasons, reasonText, workingIntervals } from '../src/workspace/logic/whyTrace.js';
 import { ranksOf, layeredLayout, neighbourhood, wbsTree, obsTree, proposeLink, sceneSvg, DIAGRAMS, NODE } from '../src/workspace/logic/diagrams.js';
+import { fieldCatalog, fieldValue, setupOf, lobModel, segmentsCross, lobScene, lobSvg, zoneStatus, zonesFromPoints, autoPlaceByZone, lobDemo, PALETTE } from '../src/workspace/logic/lob.js';
 import { reviewModel, reviewSettings, thresholdCritical, consistency, fnltExample, dragSamples, dayGridNet } from '../src/workspace/logic/floatReview.js';
 
 let n = 0;
@@ -606,7 +607,105 @@ async function versionKeeps(key, value) {
   ok(DIAGRAMS.filter(d => d.built).every(d => d.opens), 'F55: every built entry says what it opens');
 }
 
+// ---------------------------------------------------------------------------------------------------------------- F72
+{
+  const H = 300, wk7 = [1, 1, 1, 1, 1, 1, 1];
+  const mk = (acts, extra = {}) => ({ key: 'x', name: 'Line', unit: 'd', horizon: H, defaultCal: 'c', calendars: { c: E.makeCalendar('c', 'c', wk7, 0, H) }, resources: [{ id: 'X', name: 'Crane', cap: 5, rate: 10 }], dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: '', activities: acts, ...extra });
+  const A = (id, dur, preds = [], extra = {}) => ({ id, name: 'Act ' + id, dur, preds, req: {}, cal: 'c', ...extra });
+  const L = (id) => ({ id, type: 'FS', lag: 0 });
+  // segment crossing
+  const sg = (x1, t1, x2, t2) => ({ x1, t1, x2, t2 });
+  const c1 = segmentsCross(sg(0, 0, 1000, 10), sg(1000, 0, 0, 10));
+  eq([c1.x, c1.t, c1.overlap], [500, 5, false], 'F72: two lines that swap places cross at x 500, day 5');
+  eq(segmentsCross(sg(0, 0, 10, 10), sg(10, 10, 20, 0)), null, 'F72: a shared end point is a hand-over, not a clash');
+  eq(segmentsCross(sg(0, 0, 10, 10), sg(0, 5, 10, 15)), null, 'F72: parallel lines never meet');
+  const ov = segmentsCross(sg(0, 0, 10, 10), sg(5, 5, 15, 15));
+  eq([ov.overlap, ov.x, ov.t], [true, 7.5, 7.5], 'F72: collinear overlap is a clash, reported in the middle of the shared part');
+  eq(segmentsCross(sg(0, 0, 10, 10), sg(20, 20, 30, 30)), null, 'F72: collinear but apart: nothing');
+  eq(segmentsCross(sg(0, 0, 0, 0), sg(0, 0, 5, 5)), null, 'F72: a degenerate segment is ignored');
+  // fields
+  const pf = mk([A('A', 10, [], { wbs: 'Civil', vol: 40, uf: { lane: 3, crew: 'north' }, req: { X: 1 } }), A('B', 10, [], { wbs: 'Civil' })]);
+  const ex = { F72: { fields: { xs: { name: 'X start', values: { A: 100 } }, team: { name: 'Team', text: true, values: { A: 'eq 1' } } } } };
+  const cat = fieldCatalog(pf, ex);
+  eq([cat.numeric.map(f => f.key), cat.text.map(f => f.key)], [['dur', 'vol', 'seq', 'xs', 'lane'], ['wbs', 'res', 'cal', 'team', 'crew']], 'F72: the catalogue lists built-in, F72 grid and a.uf fields, numeric and text apart');
+  eq([fieldValue(pf, pf.activities[0], 'xs', ex), fieldValue(pf, pf.activities[1], 'xs', ex), fieldValue(pf, pf.activities[0], 'lane', ex), fieldValue(pf, pf.activities[1], 'seq', ex), fieldValue(pf, pf.activities[0], 'res', ex), fieldValue(pf, pf.activities[0], 'team', ex)], [100, null, 3, 2, 'X', 'eq 1'], 'F72: field values: own grid, a.uf, order number, first resource');
+  // setup normalisation
+  const su = setupOf({ F72: { xStart: 'a', xMin: '5', xMax: 'x', y: { mode: 'range', from: 10, to: 5 }, series: 7, seriesStyle: { s1: { color: '#abcdef', line: 'dashed' }, s2: { color: 'red', line: 'zigzag' } }, points: [{ x: 300, caption: 'B' }, { x: 100, caption: 'A' }, { x: 'q' }], deliveries: [{ value: 5, unit: 'm3' }, { value: 'x' }], zones: [{ id: 'z', name: 'Z', rect: { x: -5, y: 50, w: 500, h: 0 }, acts: ['A', 3] }, { name: 'bad' }] } });
+  eq([su.xStart, su.xMin, su.xMax, su.y, su.series], ['a', 5, null, { mode: 'whole' }, 'wbs'], 'F72: setup: a bad bound, a bad range and a non-text series are dropped');
+  eq([su.seriesStyle, su.points.map(p => p.x), su.deliveries.length, su.zones.length], [{ s1: { color: '#ABCDEF', line: 'dashed' }, s2: {} }, [100, 300], 1, 1], 'F72: setup: style kept only when valid, points sorted, bad rows dropped');
+  eq([su.zones[0].rect, su.zones[0].acts], [{ x: 0, y: 50, w: 100, h: 1 }, ['A', '3']], 'F72: a zone rectangle is clamped to the plan');
+  eq(setupOf(null).xStart, 'xs', 'F72: no setup gives the defaults');
+  // two teams swapping places
+  const pt = mk([A('A', 10), A('B', 10), A('C', 10, [{ id: 'B', type: 'FS', lag: 0 }]), A('D', 4)]);
+  const ext = { F72: { fields: { xs: { values: { A: 0, B: 1000, C: 1000 } }, xf: { values: { A: 1000, B: 0, C: 2000 } }, team: { text: true, values: { A: 'equipe 1', B: 'equipe 2', C: 'equipe 2' } } }, series: 'team' } };
+  const ct = E.solveCPM(pt), st = setupOf(ext);
+  const md = lobModel(pt, ct, st, ext, { fmt: (d) => 'D' + d });
+  eq([md.segments.length, md.unplaced, md.series.map(s => [s.value, s.color, s.line, s.count])], [3, ['D'], [['equipe 1', PALETTE[0], 'solid', 1], ['equipe 2', PALETTE[1], 'dashed', 2]]], 'F72: three placed activities, D has no X values and is reported; series get a colour and a line form');
+  eq(md.clashes.map(c => [c.a, c.b, c.x, c.day]), [['A', 'B', 500, 5]], 'F72: A and B (different teams) cross at x 500 on day 5; B then C is a hand-over of one team');
+  eq(md.segments.map(s => s.rate), [100, -100, 100], 'F72: slope = location per working day (A +100, B -100, C +100)');
+  eq([md.axis.xmin, md.axis.xmax, md.axis.ymin, md.axis.ymax], [0, 2000, 0, 20], 'F72: the axes follow the data when nothing is set');
+  const st2 = setupOf({ F72: { ...ext.F72, xMin: 0, xMax: 3000, y: { mode: 'range', from: 5, to: 15 } } });
+  const md2 = lobModel(pt, ct, st2, ext, {});
+  eq([md2.axis.xmax, md2.axis.ymin, md2.axis.ymax], [3000, 5, 15], 'F72: X min / max and a Y range override the data');
+  eq(lobModel(pt, ct, setupOf({ F72: { ...ext.F72, series: 'wbs' } }), ext, {}).clashes, [], 'F72: segments of one series never clash (one series by WBS)');
+  // work front at the scrub date
+  const mh = lobModel(pt, ct, st, ext, { day: 5 });
+  eq(mh.heads.map(h => [h.id, h.x]), [['A', 500], ['B', 500]], 'F72: at day 5 both fronts are at x 500 (the clash)');
+  eq(lobModel(pt, ct, st, ext, { day: 12 }).heads.map(h => h.id), ['C'], 'F72: at day 12 only C is under way (A and B are finished)');
+  eq(lobModel(pt, ct, st, ext, { day: 12 }).heads[0].x, 1000 + 100 * 2, 'F72: C front at day 12: x = 1000 + 2 d x 100');
+  // the reference render check: three teams, X 0 to 3,000, control points and deliveries
+  const dm = lobDemo(), dp = E.solveCPM(dm.project), dsu = setupOf(dm.ext);
+  const dl = lobModel(dm.project, dp, dsu, dm.ext, { fmt: (d) => 'D' + d });
+  eq([dl.segments.length, dl.series.map(s => s.value), dl.axis.xmin, dl.axis.xmax, dl.unplaced.length], [17, ['equipe 1', 'equipe 2', 'equipe 3'], 0, 3000, 0], 'F72: reference: 17 production activities, three team series, X axis 0 to 3,000');
+  eq(dl.series.map(s => s.count), [6, 5, 6], 'F72: reference: 6 + 5 + 6 activities per team');
+  const dsc = lobScene(dl, { width: 960, height: 560, title: 'Linear demo' });
+  const T = dsc.texts.map(t => t.s);
+  ok(T.includes('800 Piscina') && T.includes('1,200 Churrasqueira') && T.includes('2,700 Casa'), 'F72: reference: the control points are captioned 800 Piscina, 1,200 Churrasqueira, 2,700 Casa');
+  ok(T.some(s => /^DELIVERIES  2,700 m2 · Casa   1,200 kg · Churrasqueira   800 m3 · Piscina$/.test(s)), 'F72: reference: deliveries 2,700 m2 / 1,200 kg / 800 m3 are drawn as production elements');
+  ok(T.includes('0') && T.includes('3,000') && T.includes('1,000'), 'F72: reference: the X axis is labelled 0 ... 1,000 ... 3,000');
+  eq([dsc.lines.filter(l => l.kind === 'seg').length, dsc.legend.map(g => g.label), dsc.legend.map(g => g.dash)], [17, ['equipe 1', 'equipe 2', 'equipe 3'], ['', '6 4', '1.5 3.5']], 'F72: reference: 17 segments, a legend of the three teams with solid, dashed and dotted forms');
+  eq(dsc.marks.filter(k => k.kind === 'clash').length, dl.clashes.length, 'F72: one clash marker per flagged clash (' + dl.clashes.length + ')');
+  ok(dl.clashes.length > 0 && T.some(s => /team clash/.test(s)), 'F72: reference: converging lines of two teams are flagged (' + dl.clashes.length + ')');
+  // independent recount of the clashes: two segments cross when their location difference changes sign over their common time
+  let cnt = 0;
+  const xat = (s, t) => s.x1 + (s.x2 - s.x1) * ((t - s.t1) / (s.t2 - s.t1));
+  for (let i = 0; i < dl.segments.length; i++) for (let j = i + 1; j < dl.segments.length; j++) {
+    const a = dl.segments[i], b = dl.segments[j]; if (a.series === b.series) continue;
+    const lo = Math.max(a.t1, b.t1), hi = Math.min(a.t2, b.t2); if (hi - lo <= 1e-6) continue;
+    const d0 = xat(a, lo) - xat(b, lo), d1 = xat(a, hi) - xat(b, hi);
+    if ((d0 > 1e-6 && d1 < -1e-6) || (d0 < -1e-6 && d1 > 1e-6)) cnt++;
+  }
+  eq(dl.clashes.filter(c => !c.overlap).length, cnt, 'F72: the clash count equals an independent recount (sign change of the location gap over the common time)');
+  ok(dl.clashes.every(c => { const a = dl.segments.find(s => s.id === c.a), b = dl.segments.find(s => s.id === c.b); return Math.abs(xat(a, c.day) - c.x) < 1e-6 && Math.abs(xat(b, c.day) - c.x) < 1e-6; }), 'F72: every clash point lies on both of its lines');
+  const dsc2 = lobScene(lobModel(dm.project, dp, dsu, dm.ext, { day: 30 }), { scrub: 30 });
+  ok(dsc2.lines.some(l => l.kind === 'scrub') && dsc2.marks.some(k => k.kind === 'head'), 'F72: the scrub date draws a line and the work fronts');
+  const svg = lobSvg(dsc);
+  ok(svg.startsWith('<svg xmlns') && svg.trim().endsWith('</svg>') && (svg.match(/data-id="seg-/g) || []).length === 17 && /DELIVERIES/.test(svg) && /Piscina/.test(svg), 'F72: the SVG export holds the 17 segments, the deliveries and the captions');
+  ok(/stroke-dasharray="6 4"/.test(svg) && /stroke-dasharray="1.5 3.5"/.test(svg), 'F72: the SVG keeps the dashed and dotted line forms');
+  // 2D zones
+  const pz = mk([A('A', 10), A('B', 10, [L('A')])], {});
+  const cz = E.solveCPM(pz), zone = { id: 'z', name: 'Z', source: 'drawn', acts: ['A', 'B'], rect: { x: 0, y: 0, w: 10, h: 10 } };
+  eq([0, 5, 15, 25].map(d => { const z = zoneStatus(zone, pz, cz, d); return z.status + ':' + z.pct; }), ['notstarted:0', 'inprogress:25', 'inprogress:75', 'complete:100'], 'F72: no progress: status follows the plan (0, 25, 75, 100 % at day 0, 5, 15, 25)');
+  const pd = mk([A('A', 10, [], { status: 'Active', actStart: 0, remain: 8 })], { dataDate: 6 });
+  const cd2 = E.solveCPM(pd), zd = { id: 'z', name: 'Masonry', source: 'imported', acts: ['A'], rect: { x: 0, y: 0, w: 10, h: 10 } };
+  const z6 = zoneStatus(zd, pd, cd2, 6), z3 = zoneStatus(zd, pd, cd2, 3), z8 = zoneStatus(zd, pd, cd2, 8);
+  eq([z6.status, z6.pct, Math.round(z6.planned * 100), Math.round(z6.actual * 100)], ['delayed', 20, 43, 20], 'F72: at the data date 20 % done against 43 % planned (6 of the 14 days of the planned span): delayed');
+  eq([z3.status, Math.round(z3.actual * 100)], ['delayed', 10], 'F72: before the data date the actual share is spread over the actual span (10 % at day 3)');
+  eq([z8.status, z8.actual, z8.pct], ['inprogress', null, 57], 'F72: after the data date there is no actual: the plan says 57 % (8 of 14 days)');
+  eq(zoneStatus({ ...zone, acts: [] }, pz, cz, 5).status, 'notstarted', 'F72: a zone with no activity mapped has nothing to colour');
+  const pc = mk([A('A', 10, [], { status: 'Complete', actStart: 0, actFinish: 10 })], { dataDate: 12 });
+  eq(zoneStatus({ ...zone, acts: ['A'] }, pc, E.solveCPM(pc), 12).status, 'complete', 'F72: a finished activity makes its zone complete');
+  // zones along the axis and the Riverside demo mapping
+  const zs = zonesFromPoints(dm.project, dsu, dm.ext);
+  eq([zs.map(z => z.name), zs.reduce((t, z) => t + z.acts.length, 0)], [['Piscina', 'Churrasqueira', 'Casa'], 17], 'F72: one zone per interval between control points; every placed activity falls in exactly one');
+  const rvp = E.buildConstruction(), ap = autoPlaceByZone(rvp);
+  const named = rvp.activities.filter(a => a.dur > 0 && /(?:zone\s+|\s)[AB]\s*$/.test(a.name));
+  eq([Object.keys(ap.xs).length, Object.keys(ap.xf).length], [named.length, named.length], 'F72: Riverside: ' + named.length + ' activities name zone A or B and get a location');
+  ok(named.every(a => (/A\s*$/.test(a.name) ? ap.xs[a.id] === 0 && ap.xf[a.id] === 150 : ap.xs[a.id] === 150 && ap.xf[a.id] === 300)), 'F72: Riverside: zone A is 0 to 150, zone B 150 to 300');
+}
+
 await versionKeeps('F06', { thresholdH: 16, basis: 'finish', unit: 'd', dragCal: '24h', floats: false });
+await versionKeeps('F72', { xStart: 'xs', xFinish: 'xf', xMin: 0, xMax: 3000, series: 'team', fields: { xs: { name: 'X start', values: { A1: 10 } } }, points: [{ x: 800, caption: 'Piscina' }], deliveries: [{ value: 2700, unit: 'm2', caption: 'Casa' }], zones: [{ id: 'z1', name: 'Piscina', source: 'drawn', rect: { x: 5, y: 5, w: 20, h: 20 }, acts: ['A1'] }], layouts: [{ name: 'Casa', setup: { series: 'team' } }] });
 await versionKeeps('F55', { obs: { nodes: [{ id: 'r', name: 'Team', parent: null, person: 'R. Hale', resources: [] }, { id: 'a', name: 'Civil', parent: 'r', person: 'T. Mbeki', resources: ['LAB'] }] } });
 await versionKeeps('F52', { signals: [{ code: 'SIG_01', name: 'mine', field: 'tf', intervals: [{ from: null, to: 5, code: 'R', color: '#D9482B', icon: 'streetlight' }, { from: 5, to: null, code: 'G', color: '#2F6B4F', icon: 'streetlight' }] }], types: { Duration: { color: '#123456', line: 'dashed' } }, budget: 250000, buffer: { sizeWd: 10, baseWd: 60 } });
 
