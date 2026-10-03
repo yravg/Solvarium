@@ -65,6 +65,58 @@ const stale = () => pg.evaluate(() => window.__wsApp.agentSpiderStale());
 const cellVal = (testid) => pg.inputValue('[data-testid="' + testid + '"]');
 const setCell = async (testid, v) => { const el = pg.locator('[data-testid="' + testid + '"]'); await el.fill(v); await el.blur(); await pg.waitForTimeout(350); };
 
+// ================================================================= F14 on the Riverside demo (day grid)
+await openWin('F14');
+console.log('F14 resource loading (Riverside demo, day grid)');
+await pg.waitForSelector('[data-testid="f14-kpi-resdays"]');
+ok(await text('[data-testid="f14-kpi-resdays"]') === '29', 'KPI Overloaded res-days: 29 (the strip KPI counts the same)');
+ok(await text('[data-testid="f14-engine"]') === 'Day-grid CPM', 'the window names the calculation: ' + await text('[data-testid="f14-engine"]'));
+ok(await text('[data-testid="f14-peak-EXC"]') === '5' && await text('[data-testid="f14-def-EXC"]') === '3', 'Excavators: peak 5 against 2, deficit 3');
+ok(await text('[data-testid="f14-kpi-flag"]') === '6 / 6', 'peak flag: 6 of 6 resources counted');
+await shot('f14-gantt');
+const segs = await pg.$$('[data-testid^="f14-strip-"]');
+ok(segs.length >= 7, 'the red strip has segments along the time axis: ' + segs.length);
+await segs[0].click();
+await pg.waitForSelector('[data-testid="f14-over"]');
+ok(/A4\s*A5\s*A6/.test(await text('[data-testid="f14-win-0"]')) && /Excavators/.test(await text('[data-testid="f14-win-0"]')), 'a click on the strip opens the overload window on that range: ' + await text('[data-testid="f14-win-0"]'));
+await pg.click('[data-testid="f14-range-clear"]');
+ok((await pg.$$('[data-testid^="f14-win-"]')).length === 10, 'ten windows over the whole plan');
+ok(/29 res-days.*4/.test(await text('[data-testid="f14-over-total"]')) || /29/.test(await text('[data-testid="f14-over-total"]')), 'total: ' + await text('[data-testid="f14-over-total"]'));
+await pg.selectOption('[data-testid="f14-over-res"]', 'PIL');
+ok((await pg.$$('[data-testid^="f14-win-"]')).length === 3, 'filter to Piling rig: 3 windows');
+await pg.selectOption('[data-testid="f14-over-res"]', '');
+await pg.check('[data-testid="f14-only-acts"]');
+ok(await pg.isVisible('[data-testid="f14-acts-list"]') && /A14/.test(await text('[data-testid="f14-acts-list"]')), 'only overloading activities lists them');
+await pg.click('[data-testid="f14-tab-peaks"]');
+ok(/5 > 2/.test(await text('[data-testid="f14-pk-EXC"]')) && /5 of 6 overloaded/.test(await text('[data-testid="f14-pk-total"]')), 'peak table: EXC 5 > 2; "' + await text('[data-testid="f14-pk-total"]') + '"');
+await pg.click('[data-testid="f14-level"]');
+await pg.waitForFunction(() => /0/.test(document.querySelector('[data-testid="f14-kpi-after"]').textContent), null, { timeout: 8000 });
+ok(await text('[data-testid="f14-kpi-after"]') === '0', 'Level now: after levelling 0 res-days');
+ok(/29 to 0/.test(await text('[data-testid="f14-pk-total"]')) && /2 \/ 2/.test(await text('[data-testid="f14-pk-EXC"]')), 'peak table: res-days 29 -> 0, EXC levelled 2 / 2: ' + await text('[data-testid="f14-pk-total"]'));
+await pg.click('[data-testid="f14-tab-gantt"]');
+ok(await text('[data-testid="f14-peak-EXC"]') === '2', 'the leveled view shows the levelled peak: 2');
+await pg.click('[data-testid="f14-view-unleveled"]');
+await pg.click('[data-testid="f14-expand-EXC"]');
+ok(await pg.isVisible('[data-testid="f14-lane-EXC-A4"]'), 'a resource row expands into assignment lanes (A4 ...)');
+await pg.click('[data-testid="f14-group-department"]'); ok(await pg.isVisible('[data-testid="f14-row-d:labour"]'), 'department roll-up row');
+await pg.click('[data-testid="f14-group-resource"]');
+await pg.click('[data-testid="f14-mode-hours"]'); await pg.click('[data-testid="f14-bucket-month"]'); await pg.click('[data-testid="f14-bucket-day"]'); await pg.click('[data-testid="f14-bucket-week"]'); await pg.click('[data-testid="f14-mode-units"]');
+await pg.click('[data-testid="f14-tab-hist"]');
+ok(/Laborers.*peak 8 against 8/.test(await text('[data-testid="f14-h-caption"]')), 'histogram caption: ' + await text('[data-testid="f14-h-caption"]'));
+await pg.click('[data-testid="f14-htype-cost"]');
+ok(/222,870/.test(await text('[data-testid="f14-cost-caption"]')), 'cost histogram: total 222,870: ' + await text('[data-testid="f14-cost-caption"]'));
+ok(await pg.isDisabled('[data-testid="f14-htype-material"]') && await pg.isDisabled('[data-testid="f14-htype-user"]'), 'Material and User field are disabled until they exist');
+await pg.click('[data-testid="f14-tab-report"]');
+ok(/UNLEVELED - 29 res-days, 10 windows/.test(await text('[data-testid="f14-md-text"]')), 'Markdown report is labelled UNLEVELED with 29 res-days');
+const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="f14-md"]')]);
+ok(/overloads-unleveled\.md$/.test(dl.suggestedFilename()), 'the Markdown downloads: ' + dl.suggestedFilename());
+await pg.click('[data-testid="f14-pack"]');
+ok(await pg.isVisible('[data-testid="f14-inpack"]') && (await pg.evaluate(() => /UNLEVELED/.test(window.__wsApp.project.ext.F14.report.md))), 'Add to report pack: the report is kept on the project (ext.F14.report)');
+await pg.click('[data-testid="f14-rview-leveled"]');
+ok(/LEVELED - 0 res-days/.test(await text('[data-testid="f14-md-text"]')) && /No overloads/.test(await text('[data-testid="f14-md-text"]')), 'the levelled report is labelled LEVELED and clean');
+await pg.click('[data-testid="f14-tab-pkg"]');
+ok(/222,870\.00/.test(await text('[data-testid="f14-pkg-total"]')), 'package roll-up total 222,870.00');
+
 await openWin('F11');
 
 // ================================================================= F11
@@ -164,6 +216,21 @@ await openWin('F11');
 await pg.waitForSelector('[data-testid="f11-row-C|r|R2"]');
 ok(await cellVal('f11-number-C|r|R2') === '1.5', 'after Save version and a reload the fractional Number is still there');
 ok(await cellVal('f11-type-A|r|R1') === 'ZEM_EX', 'and the type key (ext) too');
+
+// ================================================================= F14 on a Spider project: Number x Load booked, the Spider CPM
+console.log('F14 resource loading (Spider project)');
+await openWin('F14');
+await pg.waitForSelector('[data-testid="f14-kpi-resdays"]');
+// a day-grid edit through the commit path (what the Data tab does): Excavators on A 2 -> 3 against a capacity of 2
+await pg.evaluate(() => { const a = window.__wsApi, p = a.project(); a.commit({ ...p, activities: p.activities.map(x => (x.id === 'A' ? { ...x, req: { ...x.req, R1: 3 } } : x)) }, 'test edit'); });
+await pg.waitForTimeout(500);
+ok(await text('[data-testid="f14-engine"]') === 'Spider CPM', 'the Spider profile drives the loading: ' + await text('[data-testid="f14-engine"]'));
+ok(await text('[data-testid="f14-peak-R1"]') === '3' && await text('[data-testid="f14-def-R1"]') === '1', 'Excavators booked 3 against 2: deficit 1');
+ok(await text('[data-testid="f14-kpi-resdays"]') === '8', 'A runs 8 working days (64 h): 8 overloaded res-days: ' + await text('[data-testid="f14-kpi-resdays"]'));
+await pg.click('[data-testid="f14-level"]');
+await pg.waitForFunction(() => /Spider RSC/.test(document.querySelector('[data-testid="f14-engine"]').textContent), null, { timeout: 8000 }).catch(() => {});
+ok(/Spider RSC/.test(await text('[data-testid="f14-engine"]')), 'Level now with the Spider profile runs Spider RSC: ' + await text('[data-testid="f14-engine"]'));
+await shot('f14-spider');
 
 console.log(fails ? `\n${fails} FAILED` : '\nall c05 UI checks passed');
 console.log(errors.length ? 'page errors: ' + errors.join(' | ') : 'no page errors');
