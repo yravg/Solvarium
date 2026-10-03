@@ -135,8 +135,10 @@ try {
   ok(await pg.locator(T('ws-rail-cat-help')).count() === 1, 'Show brings it back');
   // pin by dragging a screen from the Project Window onto the rail (the contract W1's pin store defines)
   await pg.keyboard.press('F2'); await pg.waitForSelector(T('pw'));
+  await pg.locator(T('pw-entry-U02')).scrollIntoViewIfNeeded();
   const src = await pg.locator(T('pw-entry-U02')).boundingBox();
-  await pg.mouse.move(src.x + 40, src.y + 10); await pg.mouse.down(); await pg.mouse.move(src.x + 60, src.y + 20, { steps: 4 });
+  // grab the title's right part: the windows-count chip floats over the entry's left end
+  await pg.mouse.move(src.x + 160, src.y + 10); await pg.mouse.down(); await pg.mouse.move(src.x + 180, src.y + 20, { steps: 4 });
   const slot = pg.locator(T('ws-rail-slot')); await slot.waitFor({ timeout: 3000 });
   const sb = await slot.boundingBox(); await pg.mouse.move(sb.x + sb.width / 2, sb.y + sb.height / 2, { steps: 8 }); await pg.mouse.up(); await pg.waitForTimeout(200);
   ok(await pg.locator(T('ws-rail-pin-U02')).count() === 1 && !/Alt\+/.test(await pg.getAttribute(T('ws-rail-pin-U02'), 'title')), 'dragging a Project Window entry onto the rail pins it (slot 12: no Alt+n, only the first nine have one)');
@@ -551,7 +553,11 @@ try {
   ok(await pg.locator(T('bp-over-list')).count() === 1, 'U05: the report lists the resources above their limit');
   await pg.locator('[data-testid^="bp-over-rs-"]').first().click();
   ok(await pg.getAttribute(T('bp-panel'), 'data-tab') === 'resources', 'U05: its Resources link opens the Resources tab');
-  await pg.mouse.move(700, 470); await pg.mouse.move(760, 480);
+  await pg.click(T('bp-snap-25')); await pg.waitForTimeout(200); // a tall dock leaves the Gantt chart a sliver
+  // the chart starts right of the activity table (the row's own width), inside the visible part of the Gantt
+  await pg.locator('[data-testid^="gt-row-"]').first().scrollIntoViewIfNeeded();
+  const row = await pg.locator('[data-testid^="gt-row-"]').first().boundingBox(), cx = row.x + row.width + 100, cy = row.y + row.height / 2;
+  await pg.mouse.move(cx - 20, cy); await pg.mouse.move(cx, cy);
   await pg.waitForSelector(T('bp-cursor-read'), { timeout: 4000 }).catch(() => {});
   ok(await pg.locator(T('bp-cursor-read')).count() === 1 && await pg.locator(T('hist-cursor')).count() === 1, 'U05: the Resources tab follows the Gantt cursor date (read-out and marked day)');
   await pg.click(T('bp-menu')); await pg.click(T('bp-menu-follow-cursor'));
@@ -572,7 +578,7 @@ try {
   await pg.keyboard.press('Escape'); await pg.click('body', { position: { x: 5, y: 450 } });
   await pg.keyboard.press('g'); await pg.keyboard.press('d'); await pg.waitForTimeout(150);
   ok(await pg.locator('.gt-tabs [aria-selected="true"]').count() >= 1 && await app(() => window.__wsApp.state.tab) === 'dash', 'U10: G then D opens the Dashboard');
-  await app(() => window.__wsApp.setState({ tab: 'gantt' })); await app(() => window.__wsApp.setState({ tab: 'forensics' }));
+  await app(() => window.__wsApp.setState({ tab: 'gantt' })); await pg.waitForTimeout(150); await app(() => window.__wsApp.setState({ tab: 'forensics' })); await pg.waitForTimeout(150); // the group's last screen is remembered in an effect
   await pg.keyboard.press('Alt+Shift+Digit1'); await pg.waitForTimeout(150);
   ok(await app(() => window.__wsApp.state.tab) === 'gantt', 'U10: Alt+Shift+1 opens the last used screen of the Plan group (Gantt)');
   await pg.click(T('hdr-layout')); await pg.click(T('hdr-nav-tabs')); await pg.keyboard.press('Escape');
@@ -607,7 +613,8 @@ try {
   await pg.click(T('ws-rail-cat-plan'), { button: 'right' });
   await pg.click(T('ws-rail-menu-customise')); await pg.waitForSelector(T('ws-rail-customise'));
   ok(/of 16 slots/.test(await txt(T('ws-rail-count'))), 'U03: Customize rail states N of 16 slots');
-  await pg.click(T('ws-rail-toggle-cat-lab')).catch(() => {});
+  await pg.click(T('ws-rail-toggle-cat-help'));
+  ok(await pg.locator(T('ws-rail-row-cat-help')).evaluate(el => el.classList.contains('off')) && /1 hidden|hidden/i.test(await txt(T('ws-rail-count'))), 'U03: Hide in Customize rail greys the row');
   await pg.click(T('ws-rail-reset')); await pg.keyboard.press('Escape'); await pg.waitForTimeout(100);
   await pg.keyboard.press('Alt+1'); await pg.waitForSelector(T('nav-body'));
   await pg.fill(T('nav-filter'), 'pil'); await pg.press(T('nav-filter'), 'Escape');
@@ -650,7 +657,7 @@ try {
 
   ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors[0] : ''));
 } catch (e) {
-  console.log('  ✗ test crashed: ' + e.message.split('\n')[0]); fails++;
+  console.log('  ✗ test crashed: ' + e.message.split('\n')[0]); console.log(e.stack.split(String.fromCharCode(10)).filter(l => /w2-ui/.test(l)).join(' ')); fails++;
   try { if (SHOTS) await pg.screenshot({ path: SHOTS + '/ws-w2-crash.png' }); } catch { /* ignore */ }
 }
 await browser.close();
