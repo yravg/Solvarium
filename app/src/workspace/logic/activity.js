@@ -48,10 +48,11 @@ export function pushToast(list, text, now = Date.now(), max = TOASTS_MAX) {
   return [{ id: 'toast:' + now + ':' + (list ? list.length : 0), text: t, at: now, error: isErrorToast(t) }, ...(list || [])].slice(0, max);
 }
 
-// Save state strip: unsaved edit count, last saved / last export times from the feed, and whether Save now can act.
-export function saveState({ unsaved = 0, updates = [], canSave = false }) {
+// Save state strip: unsaved edit count (the undo history's counter), the autosave the history keeps every 30 s (state/history.js `_auto`), the last
+// backup a Save version left (logic/versions.js listBackups), last saved / last export from the feed, and whether Save now can act.
+export function saveState({ unsaved = 0, updates = [], canSave = false, autosave = null, lastBackup = null }) {
   const at = (kind) => { const u = (updates || []).find(x => x.kind === kind); return u ? +new Date(u.when) : null; };
-  return { unsaved, lastSaved: at('version'), lastExport: at('export'), canSave, state: unsaved > 0 ? 'dirty' : 'clean' };
+  return { unsaved, lastSaved: at('version'), lastExport: at('export'), lastAuto: autosave && autosave.ok ? autosave.at : null, lastBackup, canSave, state: unsaved > 0 ? 'dirty' : 'clean' };
 }
 
 // Status bar badge: running jobs + notifications that are not dismissed + a persistent error toast.

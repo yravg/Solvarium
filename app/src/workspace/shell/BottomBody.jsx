@@ -8,6 +8,8 @@ import { problemsOf } from './problemsFeed.js';
 import { activityFacts } from './inspectorFeed.js';
 import { planFacts } from './runs.js';
 import { Histogram, Chips, stamp } from './bits.jsx';
+
+const hhmm = (ms) => (ms ? stamp(ms).slice(11) : '');
 import * as RP from '../logic/runReport.js';
 import * as PB from '../logic/problems.js';
 import * as H from '../logic/histogram.js';
@@ -59,15 +61,28 @@ function Problems({ app }) {
   );
 }
 
+// Undo and logbook: the undo / redo timeline (state/history.js, F31) and the logbook of field changes (the project's audit trail).
 function Log({ app }) {
-  const u = app._undo, feed = app.state.updates || [];
+  const info = app.histInfo(), rows = app.histRows(), book = app.histLogbook(30);
   return (
     <div className="ws-bp-log" data-testid="bp-log">
       <div className="undo">
-        {u ? <><span>{tr('ws.bp.undo_avail', { label: u.label, before: u.before, unit: app.unit() })}</span><button type="button" className="btn sm" data-testid="bp-undo" onClick={() => app.undo()}>{tr('ws.bp.undo')}</button></> : <span className="muted">{tr('ws.bp.undo_none')}</span>}
+        <button type="button" className="btn sm" disabled={!info.canUndo} data-testid="bp-undo" onClick={() => app.undo()}>{tr('ws.bp.undo')}{info.label ? ': ' + info.label : ''}</button>
+        <button type="button" className="btn sm" disabled={!info.canRedo} data-testid="bp-redo" onClick={() => app.redo()}>{tr('ws.bp.redo')}{info.redoLabel ? ': ' + info.redoLabel : ''}</button>
+        <span className="muted">{tr('ws.bp.steps', { n: info.count, u: info.unsaved })}</span>
       </div>
-      {!feed.length ? <div className="ws-bp-empty">{tr('ws.bp.log_empty')}</div> : null}
-      {feed.map(x => <div className="lrow" key={x.t} data-testid="bp-log-row"><time>{x.when ? stamp(+new Date(x.when)).slice(11) : ''}</time><b className="kind">{x.kind}</b><span className="ttl">{x.title}</span><span className="muted">{x.detail}</span></div>)}
+      {!rows.length ? <div className="ws-bp-empty">{tr('ws.bp.log_empty')}</div> : null}
+      {rows.slice(0, 40).map(r => (
+        <div className={'lrow' + (r.applied ? '' : ' undone')} key={r.id} data-testid="bp-log-row" data-applied={r.applied ? '1' : '0'}>
+          <time>{hhmm(r.at)}</time><b className="kind">{r.kind}</b><span className="ttl">{r.label}</span>
+          <button type="button" className="btn sm ghost" onClick={() => app.undoTo(r.applied ? r.index : r.index + 1)}>{r.applied ? tr('ws.bp.back_to') : tr('ws.bp.forward_to')}</button>
+        </div>
+      ))}
+      {book.length ? <div className="ws-bp-h">{tr('ws.bp.logbook')}</div> : null}
+      {book.length ? (
+        <table className="ws-bp-table" data-testid="bp-logbook"><thead><tr><th>{tr('ws.bp.h_when')}</th><th>{tr('ws.bp.lb_user')}</th><th>{tr('ws.bp.lb_object')}</th><th>{tr('ws.bp.lb_field')}</th><th>{tr('ws.bp.lb_change')}</th></tr></thead>
+          <tbody>{book.map((r, i) => <tr key={i}><td>{hhmm(+new Date(r.at))}</td><td>{r.user}</td><td>{r.obj}</td><td>{r.field}</td><td>{String(r.before)} {'\u2192'} {String(r.after)}</td></tr>)}</tbody></table>
+      ) : null}
     </div>
   );
 }
@@ -86,7 +101,7 @@ function Resources({ app }) {
       <table className="ws-bp-table list"><thead><tr><th>{tr('ws.bp.res')}</th><th>{tr('ws.bp.limit')}</th><th>{tr('ws.bp.peak')}</th><th>{tr('ws.bp.over_days')}</th></tr></thead>
         <tbody>{rows.map(r => <tr key={r.id} className={r.id === rid ? 'sel' : ''} data-testid={'bp-res-' + r.id} onClick={() => setSel(r.id)}><td><i style={{ background: r.color }} />{r.name}</td><td>{r.cap}</td><td className={r.peak > r.cap ? 'bad' : ''}>{r.peak}</td><td className={r.over ? 'bad' : ''}>{r.over}</td></tr>)}</tbody></table>
       <div className="chart">
-        <div className="cap"><b>{cur.name}</b> {tr('ws.bp.peak_vs_limit', { peak: cur.peak, cap: cur.cap })}{mark ? <span className="muted"> {tr('ws.bp.follows', { id: a.id })}</span> : null}</div>
+        <div className="cap"><b>{cur.name}</b> {tr('ws.bp.peak_vs_limit', { peak: cur.peak, cap: cur.cap })}{mark ? <span className="muted"> {tr('ws.bp.follows', { id: a.id })}</span> : null}{app.wsFeature('F14') ? <button type="button" className="btn sm ghost" data-testid="bp-res-full" onClick={() => app.wsOpen('F14')}>{tr('ws.bp.res_full')}</button> : null}</div>
         <Histogram series={cur.series} cap={cur.cap} color={cur.color} mark={mark} width={640} height={120} testid="bp-hist" />
       </div>
     </div>
