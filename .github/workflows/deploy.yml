@@ -1,0 +1,141 @@
+name: deploy
+
+# Every push to main goes to the VPS instance "main"; every push to the preview branch goes to "preview"
+# (the branch named in the repository variable PREVIEW_BRANCH, default claude/determined-lamport-360cmn).
+# Any other branch is not deployed. A red fast gate (build + tests) never deploys.
+# Run by hand: Actions > deploy > Run workflow (pick the instance and a branch, tag or commit).
+#
+# Secrets (repository secrets, see docs/ops/DEPLOY.md):
+#   VPS_HOST  VPS_USER  VPS_SSH_KEY      required; without them the run ends green with a notice and deploys nothing
+#   VPS_PORT  VPS_KNOWN_HOSTS            optional (SSH port, default 22; pinned host key line from ssh-keyscan)
+# Nothing secret is in this repository. The key is written to a private temp file, never printed, deleted at the end.
+
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+    inputs:
+      instance:
+        description: Which instance to deploy
+        type: choice
+        options: [preview, main]
+        default: preview
+      ref:
+        description: Branch, tag or commit to deploy
+        type: string
+        required: true
+        default: main
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: what to deploy
+    runs-on: ubuntu-latest
+    outputs:
+      deploy: ${{ steps.plan.outputs.deploy }}
+      instance: ${{ steps.plan.outputs.instance }}
+      ref: ${{ steps.plan.outputs.ref }}
+      environment: ${{ steps.plan.outputs.environment }}
+    steps:
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          BRANCH: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+          PREVIEW_BRANCH: ${{ vars.PREVIEW_BRANCH || 'claude/determined-lamport-360cmn' }}
+          IN_INSTANCE: ${{ inputs.instance }}
+          IN_REF: ${{ inputs.ref }}
+          HAS_HOST: ${{ secrets.VPS_HOST != '' }}
+          HAS_USER: ${{ secrets.VPS_USER != '' }}
+          HAS_KEY: ${{ secrets.VPS_SSH_KEY != '' }}
+        run: |
+          set -euo pipefail
+          skip() { echo "deploy=false" >> "$GITHUB_OUTPUT"; echo "::notice title=Deploy skipped::$1"; echo "Deploy skipped: $1" >> "$GITHUB_STEP_SUMMARY"; exit 0; }
+          if [ "$EVENT" = workflow_dispatch ]; then
+            instance=$IN_INSTANCE; ref=$IN_REF
+          elif [ "$BRANCH" = main ]; then
+            instance=main; ref=$SHA
+          elif [ "$BRANCH" = "$PREVIEW_BRANCH" ]; then
+            instance=preview; ref=$SHA
+          else
+            skip "branch '$BRANCH' is not deployed (only main, and the branch named in the PREVIEW_BRANCH variable: '$PREVIEW_BRANCH')."
+          fi
+          case "$instance" in main|preview) ;; *) echo "::error::unknown instance '$instance'"; exit 1;; esac
+          # the ref ends up in an ssh command line: letters, digits and . _ / @ - only, never a leading dash
+          if ! printf '%s' "$ref" | grep -Eq '^[A-Za-z0-9._@][A-Za-z0-9._@/-]{0,200}$'; then echo "::error::refusing an odd git ref"; exit 1; fi
+          if [ "$HAS_HOST" != true ] || [ "$HAS_USER" != true ] || [ "$HAS_KEY" != true ]; then
+            skip "the repository secrets VPS_HOST, VPS_USER and VPS_SSH_KEY are not all set yet, so nothing was deployed (this is not a failure). Add them as described in docs/ops/DEPLOY.md, step 'GitHub secrets'."
+          fi
+          env_name=preview; [ "$instance" = main ] && env_name=production
+          { echo "deploy=true"; echo "instance=$instance"; echo "ref=$ref"; echo "environment=$env_name"; } >> "$GITHUB_OUTPUT"
+          echo "Will deploy '$ref' to instance '$instance'." >> "$GITHUB_STEP_SUMMARY"
+
+  gate:
+    name: fast gate (build + tests)
+    needs: plan
+    if: needs.plan.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    env:
+      AIRL_P6_DIR: /tmp/synth-fixtures
+      DEPLOY_TEST_DOCKER: '0'   # the deploy itself builds the image; the full image test runs in the test workflow
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: node scripts/synth-fixtures.mjs /tmp/synth-fixtures
+      - run: npm run build
+      - run: npm run test:workspace
+      - run: npm run test:engine
+      - run: npm run test:shell
+      - run: npm run test:deploy
+
+  deploy:
+    name: deploy to ${{ needs.plan.outputs.instance }}
+    needs: [plan, gate]
+    runs-on: ubuntu-latest
+    environment: ${{ needs.plan.outputs.environment }}
+    # one deploy per instance at a time; a newer push waits for the running one (and replaces an older waiting one)
+    concurrency:
+      group: deploy-${{ needs.plan.outputs.instance }}
+      cancel-in-progress: false
+    env:
+      INSTANCE: ${{ needs.plan.outputs.instance }}
+      REF: ${{ needs.plan.outputs.ref }}
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_USER: ${{ secrets.VPS_USER }}
+      VPS_PORT: ${{ secrets.VPS_PORT }}
+      VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+      VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+    steps:
+      - name: Deploy over SSH
+        run: |
+          set -euo pipefail
+          umask 077
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$VPS_SSH_KEY" > "$key"
+          port=${VPS_PORT:-22}
+          mkdir -p ~/.ssh
+          if [ -n "$VPS_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            echo "::warning title=Host key not pinned::VPS_KNOWN_HOSTS is not set, so the host key seen now is trusted. Set the secret (ssh-keyscan -p $port <host>) to pin it."
+            ssh-keyscan -p "$port" -T 10 "$VPS_HOST" > ~/.ssh/known_hosts 2>/dev/null
+          fi
+          # The VPS side (ssh-gate.sh) accepts exactly this command and nothing else from this key.
+          ssh -i "$key" -p "$port" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20 \
+            "$VPS_USER@$VPS_HOST" "/opt/schedmate/deploy.sh $INSTANCE $REF"
+      - name: Summary
+        if: success()
+        run: echo "Deployed '$REF' to '$INSTANCE'. The app footer shows the short commit." >> "$GITHUB_STEP_SUMMARY"

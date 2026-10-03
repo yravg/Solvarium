@@ -68,6 +68,10 @@ From `app/`:
   numbers from the Spider CPM / RSC plan the Gantt shows (same cell formatters), says so when the Spider view is stale, and is byte-identical on every other project (golden hashes). Must stay green.
 - `node scripts/test-spider-library-ui.mjs` — Projects "Project folders" shelf with a temporary folder of synthetic Spider JSON (writes and restores `app/library.local.json`): Open keeps the Spider
   source, the profile chip, the parity card; "+ My projects" keeps the source in the saved version.
+- `npm run test:deploy` — the deploy kit (`deploy/`, `.github/workflows/deploy.yml`, `.dockerignore`): scripts parse, no secrets committed, compose / Caddy basic auth /
+  workflow checked, `deploy/serve.mjs` in-process, and with a working Docker daemon the image is built and the container answers `/`, `/api/model-setup`, shows the commit stamp,
+  keeps the keys volume across restarts and holds no `*.local.json` / client data (SKIPs that layer without Docker; `DEPLOY_TEST_DOCKER=0` skips it on purpose). Must stay green.
+- `deploy/local.sh` (Windows `start-preview.bat`) — the built app on http://localhost:33033: Docker (same image and compose as the VPS) or `vite preview` without it.
 - Every other suite must stay green too: `test:timeline`, `test:xer`,
   `test:spider`, `test:xlsx`, `test:progress`, `test:projects`, `test:arcl`,
   `test:shell` (predecessor parser, P6 dates, KPI next step).
@@ -271,6 +275,11 @@ From `app/`:
   iteration solves on (equal to `solveCPM`; falls back for LOE, ALAP, fractional
   durations and levelled runs); `mcPool.js` spreads 250-iteration seeded blocks over
   Web Workers (result independent of the worker count).
+- Deploy (`deploy/`, `docs/ops/DEPLOY.md`): `Dockerfile` (npm ci + build with the commit as build arg, then a run stage with only dist, the two API modules and `serve.mjs`, user node),
+  `serve.mjs` (production server: dist with brotli / gzip / immutable `/assets`, `/healthz`, the same `modelsetup.mjs` and, only when `SCHEDMATE_LIBRARY_DIR` is set, `library.mjs`; keys in
+  `SCHEDMATE_DATA_DIR` = the `/data` volume), `docker-compose.yml` (app + caddy with basic auth, one compose project per instance `main` / `preview`, `.tls` and `.library` add-ons),
+  `deploy.sh` (clone / checkout / build / swap / health / rollback, run on the VPS), `bootstrap.sh`, `set-auth.sh`, `ssh-gate.sh`, and `.github/workflows/deploy.yml` (gate, then SSH).
+  The footer commit stamp comes from `app/buildinfo.mjs` (`SCHEDMATE_COMMIT`, set by the Dockerfile from `COMMIT`).
 - `server/` (repo root, optional API): `audit.mjs` append-only audit trail,
   `pdf.mjs` report PDF in headless Chromium (501 when none).
 - `src/io/schedOptions.js` reads P6 scheduling options and picks the subject

@@ -10,7 +10,11 @@ import { P6_DIR } from './scripts/fixtures.mjs';
 
 const LOCAL = new URL('./library.local.json', import.meta.url);
 
+// SCHEDMATE_LIBRARY_DIR (deploy/serve.mjs, a mounted folder): one or more folders separated by the OS path delimiter.
+// It wins over library.local.json and the AIRL_P6_DIR default, so a deployed container lists only what was mounted.
 export function libraryFolders() {
+  const fromEnv = (process.env.SCHEDMATE_LIBRARY_DIR || '').split(path.delimiter).map(f => f.trim()).filter(Boolean);
+  if (fromEnv.length) return fromEnv.map(f => path.resolve(f));
   const cfg = existsSync(LOCAL) ? JSON.parse(readFileSync(LOCAL, 'utf8')) : {};
   return (Array.isArray(cfg.folders) && cfg.folders.length ? cfg.folders : [P6_DIR]).map(f => path.resolve(f));
 }

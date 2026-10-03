@@ -19,8 +19,10 @@ npm run dev      # http://localhost:33033
 npm run build    # production build in app/dist/
 ```
 
-`airl-engine-singlefile.html` is an offline build that opens with a
-double-click.
+`start-preview.bat` / `deploy/local.sh` run the built app (Docker if it is running, else
+`vite preview`). `airl-engine-singlefile.html` is an offline build that opens with a
+double-click. To see every update live on a VPS (Docker, Caddy, password, GitHub Actions)
+read [docs/ops/DEPLOY.md](docs/ops/DEPLOY.md).
 
 ## Tests
 
