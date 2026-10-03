@@ -7,6 +7,8 @@ import * as RM from '../logic/resModel.js';
 import * as LD from '../logic/loading.js';
 import { planContext, usageOf, bookingsOf, spiderOn } from '../logic/plan.js';
 import { availabilityFn } from '../logic/periods.js';
+import * as MT from '../logic/materials.js';
+import { makeCtx } from '../logic/ctx.js';
 import { fmtDay, monthYear } from '../../i18n/format.js';
 import { S, mono, useLive, Btn, Pill, Tabs, Sel, n0, n1, n2 } from './c05ui.jsx';
 
@@ -282,7 +284,10 @@ function PeaksTab({ t, mU, mL, R }) {
 function HistTab({ t, p, cur, curU, htype, setHtype, hsel, setHsel, bucket, mode, hpd, day0, A, R, rows, group }) {
   const ppd = Math.max(PPD[bucket], 3), cap = cur.span + 1;
   const ufs = LD.userFieldKeys(p), uf = ufs.find(x => x.key === hsel) || ufs[0];
-  const types = [{ id: 'resource', label: t('ws.f14.h_resource') }, { id: 'cost', label: t('ws.f14.h_cost') }, { id: 'material', label: t('ws.f14.h_material'), disabled: true }, { id: 'user', label: t('ws.f14.h_user'), disabled: !ufs.length }];
+  // Material histogram (SP-11-13): enabled once F59 holds materials; the numbers are logic/materials.js on the schedule this view shows
+  const [msel, setMsel] = React.useState('');
+  const mats = MT.normalizeMaterials(p.ext && p.ext.F59), hasMat = mats.materials.length > 0;
+  const types = [{ id: 'resource', label: t('ws.f14.h_resource') }, { id: 'cost', label: t('ws.f14.h_cost') }, { id: 'material', label: t('ws.f14.h_material'), disabled: !hasMat }, { id: 'user', label: t('ws.f14.h_user'), disabled: !ufs.length }];
   const row = rows.find(r => r.id === hsel) || rows[0];
   let body = null;
   if (htype === 'resource' && row) {
@@ -305,6 +310,24 @@ function HistTab({ t, p, cur, curU, htype, setHtype, hsel, setHsel, bucket, mode
       </svg>
       <div style={{ ...S.sub, marginTop: 6 }} data-testid="f14-cost-caption">{t('ws.f14.cost_caption', { total: n0(total), cur: p.currency || '', peak: n0(pk.v) })}</div>
     </div>);
+  } else if (htype === 'material' && hasMat) {
+    const iso = new Date(day0).toISOString().slice(0, 10), mctx = makeCtx(p, { S: curU.S, F: curU.F, makespan: curU.makespan }, iso);
+    const mid = mats.materials.some(x => x.id === msel) ? msel : '', mat = mats.materials.find(x => x.id === mid), n = cur.span + 1;
+    const ser = MT.materialSeries(mats, mctx, mid || null, n), z = new Float32Array(n);
+    const bk = LD.bucketSeries(Float32Array.from(ser.cons), z, bucket, day0, 'hours', 1), sk = LD.bucketSeries(Float32Array.from(ser.sup), z, bucket, day0, 'hours', 1);
+    const h = 150, vmax = Math.max(1e-6, ...bk.map(b => b.v), ...sk.map(b => b.v)), sc = (h - 6) / vmax;
+    const bmin = Math.min(0, ...ser.bal), bmax = Math.max(1e-6, ...ser.bal), by = (v) => 4 + (bmax - v) / (bmax - bmin || 1) * (h - 8);
+    const path = ser.bal.map((v, i) => (i ? 'L' : 'M') + ((i + 1) * ppd).toFixed(1) + ',' + by(v).toFixed(1)).join(' '), neg = ser.bal.some(v => v < -1e-9);
+    const tot = ser.cons.reduce((s2, v) => s2 + v, 0), sup = ser.sup.reduce((s2, v) => s2 + v, 0), unit = mat ? mat.unit : '';
+    body = (<div>
+      <svg width={n * ppd} height={h} style={{ display: 'block' }} data-testid="f14-mat-svg">
+        {bk.map((b, i) => <rect key={'c' + i} x={b.t0 * ppd} y={h - b.v * sc} width={Math.max(1, (b.t1 - b.t0) * ppd - 0.5)} height={b.v * sc} fill="#B4793A" opacity={0.7} />)}
+        {sk.map((b, i) => (b.v > 0 ? <rect key={'s' + i} x={b.t0 * ppd} y={h - b.v * sc} width={Math.max(2, (b.t1 - b.t0) * ppd - 0.5)} height={Math.min(3, b.v * sc)} fill="#2F6B4F" /> : null))}
+        <line x1={0} x2={n * ppd} y1={by(0)} y2={by(0)} stroke="#8A8264" strokeDasharray="2 3" strokeWidth={0.8} />
+        <path d={path} fill="none" stroke={neg ? '#D9482B' : '#16261F'} strokeWidth={1.4} />
+      </svg>
+      <div style={{ ...S.sub, marginTop: 6 }} data-testid="f14-mat-caption">{t('ws.f14.mat_caption', { name: mat ? mat.name : t('ws.f14.mat_all'), use: n1(tot), sup: n1(sup), unit, min: n1(Math.min(...ser.bal)) })}</div>
+    </div>);
   } else if (htype === 'user' && uf) {
     const us = LD.userFieldSeries(p, uf.key, curU.S, cur.span), z = new Float32Array(us.length), bk = LD.bucketSeries(us, z, bucket, day0, 'hours', 1);
     const vmax = Math.max(1e-6, ...bk.map(b => b.v)), h = 150, sc = (h - 6) / vmax, tot = bk.reduce((s, b) => s + b.v, 0);
@@ -318,9 +341,10 @@ function HistTab({ t, p, cur, curU, htype, setHtype, hsel, setHsel, bucket, mode
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 10, flexWrap: 'wrap' }}>
         <Tabs items={types} value={htype} onChange={(v) => { const it = types.find(x => x.id === v); setHtype(v); }} testid="f14-htype" />
         {htype === 'resource' ? <Sel value={row ? row.id : ''} onChange={setHsel} width={200} testid="f14-hsel" options={rows.map(r => ({ value: r.id, label: r.name }))} /> : null}
+        {htype === 'material' && hasMat ? <Sel value={mats.materials.some(x => x.id === msel) ? msel : ''} onChange={setMsel} width={220} testid="f14-msel" options={[{ value: '', label: t('ws.f14.mat_all') }, ...mats.materials.map(x => ({ value: x.id, label: x.code + ' ' + x.name }))]} /> : null}
         {htype === 'user' && ufs.length ? <Sel value={uf ? uf.key : ''} onChange={setHsel} width={200} testid="f14-ufsel" options={ufs.map(x => ({ value: x.key, label: x.key }))} /> : null}
       </div>
-      <div style={{ ...S.sub, marginBottom: 6 }}>{t('ws.f14.h_off_note')}</div>
+      {hasMat && ufs.length ? null : <div style={{ ...S.sub, marginBottom: 6 }}>{t('ws.f14.h_off_note')}</div>}
       {body}
     </div>
   );

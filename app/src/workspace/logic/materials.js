@@ -236,6 +236,85 @@ export function materialsOnActivities(rawModel, ctx) {
     .sort((a, b) => (ctx.cpm.S[a.act] || 0) - (ctx.cpm.S[b.act] || 0));
 }
 
+// ---------------------------------------------------------------- per-day series (F14 material histogram, SP-11-13)
+/** Per-day consumption, supply and running balance of one material (matId null = all materials together) over days [0, span). Opening stock counts. */
+export function materialSeries(rawModel, ctx, matId, span) {
+  const model = normalizeMaterials(rawModel), n = Math.max(0, Math.floor(span) || 0);
+  const cons = new Array(n).fill(0), sup = new Array(n).fill(0), bal = new Array(n).fill(0);
+  const mats = matId ? model.materials.filter(x => x.id === matId) : model.materials, ids = new Set(mats.map(x => x.id));
+  for (const e of consumptionEvents(model, ctx)) {
+    if (!ids.has(e.mat) || e.t < 0 || e.t >= n) continue;
+    if (e.qty > 0) cons[e.t] += e.qty; else sup[e.t] -= e.qty;
+  }
+  let b = mats.reduce((s, x) => s + num(x.opening), 0);
+  for (let t = 0; t < n; t++) { b += sup[t] - cons[t]; bal[t] = b; }
+  return { cons, sup, bal };
+}
+
+// ---------------------------------------------------------------- the materials table as CSV, both ways (F59 export + import)
+/** Rows for the CSV export: the importable columns first (code, name, unit, type, opening, price), then what the plan derives from them. */
+export function materialsCsvRows(rawModel, ctx) {
+  const rows = summarize(rawModel, ctx);
+  return [['code', 'name', 'unit', 'type', 'opening', 'price', 'consumption', 'supply', 'net', 'cost plan', 'deficit'],
+    ...rows.map(r => [r.mat.code, r.mat.name, r.mat.unit, r.mat.type, num(r.mat.opening), num(r.mat.price), r.consumption, r.supply, r.net, r.cost.toFixed(2), r.deficit])];
+}
+const csvSplit = (line) => { // one line, comma / semicolon / tab, double-quoted cells with "" escapes
+  const sep = /[;\t]/.test(line) && !line.includes(',') ? (line.includes(';') ? ';' : '\t') : (line.includes(',') ? ',' : ';');
+  const out = []; let cur = '', q = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (q) { if (c === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true; else if (c === sep) { out.push(cur.trim()); cur = ''; } else cur += c;
+  }
+  out.push(cur.trim()); return out;
+};
+/**
+ * Import materials from CSV text: a header with code (required) and any of name, unit, type, opening, price; no header = that order. A known code is
+ * updated with the non-empty cells, a new code is added. Bad rows are listed in `errors`, never guessed; entries, deliveries and prices are not touched.
+ * -> { model, added, updated, errors }
+ */
+export function parseMaterialsCsv(model, text) {
+  const lines = String(text || '').replace(/^﻿/, '').split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+  const out = { model, added: 0, updated: 0, errors: [] };
+  if (!lines.length) return out;
+  const COLS = ['code', 'name', 'unit', 'type', 'opening', 'price'];
+  let head = csvSplit(lines[0]).map(x => x.toLowerCase()), start = 1;
+  if (!head.some(h => COLS.includes(h))) { head = COLS; start = 0; }
+  const idx = Object.fromEntries(COLS.map(c => [c, head.indexOf(c)]));
+  if (idx.code < 0) { out.errors.push('the file needs a code column'); return out; }
+  let m = model;
+  for (let i = start; i < lines.length; i++) {
+    const c = csvSplit(lines[i]), get = (k) => (idx[k] >= 0 && c[idx[k]] != null ? c[idx[k]] : ''), code = get('code');
+    if (!code) { out.errors.push('line ' + (i + 1) + ': a row needs a code'); continue; }
+    const patch = {};
+    if (get('name')) patch.name = get('name');
+    if (get('unit')) patch.unit = get('unit');
+    if (get('type')) patch.type = get('type');
+    let bad = null;
+    for (const k of ['opening', 'price']) if (get(k) !== '') { const v = num(get(k), NaN); if (!isFinite(v)) bad = k + ' must be a number'; else patch[k] = v; }
+    if (bad) { out.errors.push(code + ': ' + bad); continue; }
+    const cur = m.materials.find(x => x.code.toLowerCase() === code.toLowerCase());
+    const r = cur ? updateMaterial(m, cur.id, patch) : addMaterial(m, { code, ...patch });
+    if (!r.ok) { out.errors.push(code + ': ' + r.error); continue; }
+    m = r.model; if (cur) out.updated++; else out.added++;
+  }
+  out.model = m; return out;
+}
+
+// ---------------------------------------------------------------- material rows under the Gantt bars and the Material Gantt mode (SP-11-23)
+/** For the Gantt tab: rows per activity { mat, code, name, unit, qty, S, F } (qty signed: negative is supply), the activities that use material in schedule order,
+ *  and one balance summary per material { min, negFrom, negative } so a negative balance is flagged on the Gantt. Same numbers as F59 / F68. */
+export function ganttMaterials(rawModel, ctx) {
+  const model = normalizeMaterials(rawModel), by = new Map(model.materials.map(x => [x.id, x]));
+  const on = materialsOnActivities(model, ctx), byAct = new Map();
+  for (const r of on) {
+    const rows = r.mats.map(x => { const mt = by.get(x.mat); return mt ? { mat: mt.id, code: mt.code, name: mt.name, unit: mt.unit, qty: x.qty, S: ctx.cpm.S[r.act], F: ctx.cpm.F[r.act] } : null; }).filter(Boolean);
+    if (rows.length) byAct.set(r.act, rows);
+  }
+  const summary = summarize(model, ctx).map(r => ({ id: r.id, code: r.mat.code, name: r.mat.name, unit: r.mat.unit, consumption: r.consumption, supply: r.supply, min: r.min, minT: r.minT, negFrom: r.negFrom, negative: r.negFrom != null }));
+  return { byAct, summary, acts: on.map(r => r.act).filter(a => byAct.has(a)) };
+}
+
 // ---------------------------------------------------------------- flows histogram (supply vs consumption per period)
 export function flows(rawModel, ctx, matId, kind = 'weekly') {
   const model = normalizeMaterials(rawModel), mat = model.materials.find(x => x.id === matId); if (!mat) return [];

@@ -6,7 +6,8 @@
 //   BCWS  sum of BAC x planned share at the data date; planned share = working time elapsed between the baseline early start and the data date
 //         divided by the baseline duration (linear in working time of the activity's calendar, clamped 0..1)
 //   BCWP  sum of BAC x physical % complete (a.p6.phys, set by Performance Input; 100 for Complete)
-//   ACWP  actual cost from the performance archive (res-hours x rate per hour + material cost), cumulative
+//   ACWP  actual cost from the performance archive (res-hours x rate per hour + material cost), cumulative; plus the actual material costs kept on the
+//         F68 screen (project.ext.F59.actuals, hand or cost template rows) at PROJECT level only: they carry no activity, so no phase or activity gets them
 //   CV = BCWP - ACWP     SV = BCWP - BCWS     CV% = CV / BCWP     SV% = SV / BCWS     CPI = BCWP / ACWP     SPI = BCWP / BCWS
 //   PF    performance factor on the remaining work, default 1 / CPI (needs actual cost: otherwise not available)
 //   EAC = ACWP + (BAC - BCWP) x PF      VAC = BAC - EAC      VAC% = VAC / BAC      TCPI = (BAC - BCWP) / (BAC - ACWP)
@@ -25,6 +26,11 @@ const div = (a, b) => (b ? a / b : null);
 const calOf = (p, a) => (p.calendars && (p.calendars[a.cal] || p.calendars[p.defaultCal])) || null;
 const wdIdx = (cal, t) => { if (!cal) return t; const c = Math.max(0, Math.min(Math.round(t), cal.horizon + 1)); return cal.idxBefore[c] + (t > cal.horizon + 1 ? t - cal.horizon - 1 : 0); };
 const ratesOf = (p) => Object.fromEntries((p.resources || []).map(r => [r.id, +r.rate || 0]));
+/** Actual material costs kept by F68 (project.ext.F59.actuals: material, month, qty, cost): the sum of the cost column. 0 without them. */
+export function materialActualCost(p) {
+  const f = p && p.ext && p.ext.F59;
+  return f && Array.isArray(f.actuals) ? f.actuals.reduce((t, a) => t + (Number.isFinite(+a.cost) ? +a.cost : 0), 0) : 0;
+}
 export const phaseOf = (a) => String(a.wbs || '').split(' / ')[0] || '';
 
 // ---------------------------------------------------------------- the budget of an activity under an EVA parameter
@@ -102,6 +108,9 @@ export function evaCompute(o) {
     items.push({ id: a.id, name: a.name, phase: phaseOf(a), bac, cal, es, ef, earned, acwp: actualOf(p, a, param, totals), a });
   }
   if (unmatched) notes.push({ code: 'unmatched', n: unmatched });
+  // F68 actual material costs join the project-level AC (cost parameter, whole project: a scope or another parameter has no way to attribute them)
+  const matAc = param.kind === 'cost' && !o.scope ? materialActualCost(p) : 0;
+  if (matAc) notes.push({ code: 'matActual', amount: matAc });
   const totalBac = items.reduce((t, i) => t + i.bac, 0);
   if (!(totalBac > 0)) return { ok: false, reason: param.kind === 'materials' ? 'no-material-budget' : param.kind === 'volume' ? 'no-volume' : 'no-cost', notes, project: null };
   const pvAt = (t, subset = items) => subset.reduce((s, i) => s + i.bac * plannedShare(i.cal, i.es, i.ef, t), 0);
@@ -124,7 +133,7 @@ export function evaCompute(o) {
   const sums = (subset) => {
     const bac = subset.reduce((t, i) => t + i.bac, 0), bcws = pvAt(dd, subset), bcwp = subset.reduce((t, i) => t + i.bac * i.earned, 0);
     const has = param.kind !== 'volume';
-    const acwp = has ? subset.reduce((t, i) => t + (i.acwp || 0), 0) : null;
+    const acwp = has ? subset.reduce((t, i) => t + (i.acwp || 0), 0) + (subset === items && matAc ? matAc : 0) : null;
     const cv = []; for (let t = 0; t <= H; t++) cv.push(subset === items ? curve.pv[t] : pvAt(t, subset));
     return { bac, bcws, bcwp, acwp, es: esOf(bcwp, curve.t, cv) };
   };
