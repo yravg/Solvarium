@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+### Added — Spider in the app, second pass (3 Oct 2026)
+- Chat agent: on a Spider project the answers (when, critical path, duration, zero float, total float, drag, resource-constrained duration), the model grounding and the before / after of a
+  proposal and of Accept come from the same Spider CPM, or Spider RSC plan, the Gantt shows: dates with the time, floats in the Gantt's unit with the other in brackets, duration in working
+  days. A stale Spider view is answered from the day grid with a note. Every other project behaves exactly as before. New suite `npm run test:agent-spider` (CI).
+- Versions saved before the Spider source carried the resource columns and the resource fingerprint now load clean: no "edits since import" flag at the first edit (`migrateSpiderSource`).
+- RSC drag runs in the background (Web Workers, or short slices on the page when none can start) with a progress bar and Cancel, with the same numbers. Measured on 200 / 500 / 1000
+  activities: 0.7 / 4.4 / 29 s blocking the page before; 0.7 / 2.5 / 10 s in workers (longest stretch on the page 14 ms) and 16 ms slices inline.
+- The levelled plan's usage and the over-capacity count include crew members and the skill-pool member the rule picked. A load that varies over time is still not modelled (booked as
+  Number x Load for the whole duration): the Level menu help says so, the import warns and a header chip counts the assignments.
+- The ten draft locales have the `spider.*` strings (machine drafts, like the rest of their tables).
+- New UI script `node scripts/test-spider-library-ui.mjs` (Project folders shelf with a temporary folder of synthetic Spider JSON).
+
+### Changed — single-file build (3 Oct 2026)
+- `airl-engine-singlefile.html` regenerated: SINGLE_BYTES bytes (SINGLE_KB KB), SINGLE_PCT % of the 1,800,000-byte budget (1,612,494 on 1 Oct). The growth is the Spider engine in the app,
+  the drag worker and the `spider.*` strings of the ten locales with 37 KB more font glyphs for them. A locale chunk is now inlined unless it has a real import statement (a translation
+  containing the word "import" used to drop it from the page).
+
+### Fixed
+- A saved language that is not bundled (anything but English and Indonesian) loaded its table only when picked again in the menu; after a reload the page showed English. It loads at start now.
+
 ### Added — the Spider minute engine in the app (3 Oct 2026)
 - A project imported from a Spider export now runs on the Spider minute engine. Calculation profile per project: SchedMate day grid, Spider minute CPM (default for a
   Spider source) or P6 options (default for an XER); switch it from the header chip, the Search settings popover or the version properties. It is saved with the version,
