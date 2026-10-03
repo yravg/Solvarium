@@ -195,8 +195,8 @@ section('F29 usage counters: the four kinds, owner-only toggle, server totals an
   eq(L, { 'api-call': null, 'project-save': 3, 'schedule-run': 3, 'agent-request': 3 }, 'local counts from what the browser stores; API calls do not exist without a server');
   eq(UC.localCounts({}), { 'api-call': null, 'project-save': 0, 'schedule-run': 0, 'agent-request': 0 }, 'empty storage counts zero');
   // the real recorder gives the shape serverTotals reads
-  const rows = []; const db = { prepare: (q) => ({ run: () => {}, get: () => ({ n: 5 }), all: () => (/FROM accounts/.test(q) ? [{ id: 1, name: 'T' }] : []) }) };
-  const sum = createUsage({ db, auth: {}, now: () => Date.UTC(2026, 9, 3), operators: [] }).summary('month');
+  const rows = []; const db = { run: async () => ({ changes: 0 }), get: async () => ({ n: 5 }), all: async (q) => (/FROM accounts/.test(q) ? [{ id: 1, name: 'T' }] : []) };
+  const sum = await createUsage({ db, auth: {}, now: () => Date.UTC(2026, 9, 3), operators: [] }).summary('month');
   const tot = UC.serverTotals(sum);
   ok(tot && tot['api-call'] === 5 && tot.tenants === 1, 'serverTotals reads the shape of usage.summary()');
 }
