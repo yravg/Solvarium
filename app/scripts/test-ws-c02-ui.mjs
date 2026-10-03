@@ -5,7 +5,7 @@
 // Usage: npm run dev (or npx vite --port <p>), then UI_URL=http://localhost:<p> node scripts/test-ws-c02-ui.mjs
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
-import { build, act, link } from './spider-synth.mjs';
+import { build, act, link, sd } from './spider-synth.mjs';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const SHOTS = process.env.C02_SHOTS || null; // a folder for screenshots (optional)
@@ -404,6 +404,52 @@ if (want('F61')) {
   ok(await ev(() => !window.__wsApp.spiderStaleInfo()), 'the Spider view stays live');
   await saveVersionAndReload('F61');
   ok(/Cancelled/.test(await text('[data-testid="f61-row-Y"]')) && /08\/01\/2024 17:00/.test(await text('[data-testid="f61-row-J"]')), 'Save version + reload keeps state No (Y cancelled, J Mon 8 Jan)');
+}
+
+// ================================================================ F69 Interruptions
+if (want('F69')) {
+  await fresh();
+  console.log('F69 Interruptions · Riverside');
+  await open('F69');
+  ok(await pg.isVisible('[data-testid="f69-daynote"]'), 'day-grid project: the window says the levelling interrupts only with the Spider calculation');
+  await pg.selectOption('[data-testid="f69-pick"]', 'A12');
+  await pg.click('[data-testid="f69-st-add"]'); await pg.click('[data-testid="f69-st-add"]');
+  await pg.fill('[data-testid="f69-st-pct-0"]', '50'); await pg.fill('[data-testid="f69-st-lag-0"]', '2'); await pg.fill('[data-testid="f69-st-pct-1"]', '50');
+  ok(/100 % · duration = 6 wd work \+ 2 wd lags = 8 wd/.test(await text('[data-testid="f69-st-total"]')), 'stage total: 6 wd work + 2 wd lag = 8 wd');
+  await pg.click('[data-testid="f69-st-apply"]');
+  await pg.waitForFunction(() => window.__wsApp.project.activities.find(a => a.id === 'A12').dur === 8);
+  ok(await pg.waitForFunction(() => document.querySelector('[data-testid="f69-bar-A12"]') && document.querySelector('[data-testid="f69-bar-A12"]').getAttribute('data-pieces') === '2', null, { timeout: 4000 }).then(() => true, () => false), 'A12 is 8 wd on the day grid and its bar has two pieces');
+  ok(await pg.isVisible('[data-testid="f69-int-1"]'), 'the working-interval list shows both stages');
+  await shot('F69-day');
+  await ev(() => window.__wsApp.undo());
+  await pg.waitForFunction(() => window.__wsApp.project.activities.find(a => a.id === 'A12').dur === 6);
+  ok(true, 'Undo: A12 back to 6 wd');
+
+  console.log('F69 Interruptions · Spider project');
+  // X 16 h on the crane, interruptible; Y 8 h on the crane, Tuesday only (NET and NLT); Z 40 h without resources sets the finish (Fri)
+  const f69File = build({
+    acts: [act('X', 16, { Name: 'Steel erection', Split: 'Yes' }), act('Y', 8, { Name: 'Crane inspection', StartDir: sd(2024, 1, 2, 8), FinDir: sd(2024, 1, 2, 17) }), act('Z', 40, { Name: 'Fit-out' })],
+    over: { resources: [{ Code: 'R1', Name: 'Crane', Number: '1', Calen: 'CAL' }], assigns: [{ OperCode: 'X', ResCode: 'R1', Number: '1', Load: '100' }, { OperCode: 'Y', ResCode: 'R1', Number: '1', Load: '100' }] },
+  });
+  await importSpider('c02-interruptions.json', f69File);
+  await pg.waitForSelector('[data-testid="f69-mode"]');
+  await pg.click('[data-testid="f69-mode"] [data-k="allow"]');
+  await pg.waitForFunction(() => ((window.__wsApp.project.spiderSource.schedmate || {}).interruptions || {}).mode === 'allow');
+  await ev(() => window.__wsApp.spiderLevelRun({ field: 'alapStart' }));
+  await pg.waitForFunction(() => !!window.__wsApp.spiderRunOf(window.__wsApp.leveled));
+  await pg.selectOption('[data-testid="f69-pick"]', 'X');
+  ok(await pg.waitForFunction(() => (document.querySelector('[data-testid="f69-bar-X"]') || { getAttribute: () => '' }).getAttribute('data-pieces') === '2', null, { timeout: 5000 }).then(() => true, () => false), 'Spider RSC (late start first: Y before X): X is interrupted, its bar has two pieces');
+  const gap = await text('[data-testid="f69-gap-0"]');
+  ok(/interrupted 01\/01\/2024 17:00 → 03\/01\/2024 08:00 by Y/.test(gap), 'the gap: Mon 17:00 -> Wed 08:00, by Y (' + gap + ')');
+  await shot('F69-spider');
+  await pg.click('[data-testid="f69-mode"] [data-k="off"]');
+  await pg.waitForFunction(() => ((window.__wsApp.project.spiderSource.schedmate || {}).interruptions || {}).mode === 'off');
+  await ev(() => window.__wsApp.spiderLevelRun({ field: 'alapStart' }));
+  ok(await pg.waitForFunction(() => (document.querySelector('[data-testid="f69-bar-X"]') || { getAttribute: () => '' }).getAttribute('data-pieces') === '1', null, { timeout: 5000 }).then(() => true, () => false), 'interruptions disabled: X is placed in one piece');
+  await pg.click('[data-testid="f69-mode"] [data-k="allow"]');
+  await pg.waitForFunction(() => ((window.__wsApp.project.spiderSource.schedmate || {}).interruptions || {}).mode === 'allow');
+  await saveVersionAndReload('F69');
+  ok(await ev(() => ((window.__wsApp.project.spiderSource.schedmate || {}).interruptions || {}).mode) === 'allow' && await ev(() => window.__wsApp.project.activities.find(a => a.id === 'X').intr.split) === true, 'Save version + reload keeps the option and the Split flag');
 }
 
 console.log(errors.length ? '  ✗ page errors: ' + errors.slice(0, 5).join(' | ') : '  ✓ no page errors');
