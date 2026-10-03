@@ -48,7 +48,7 @@ console.log('F31 undo list and logbook');
   ok((await text(pg, '[data-testid="f31-row-2"]')).includes('Level') && (await text(pg, '[data-testid="f31-row-2"]')).includes('Calc'), 'the calculation is one labelled step');
   await pg.click('[data-testid="f31-row-2"]');
   ok(await pg.isVisible('[data-testid="f31-banner"]'), 'clicking a row shows the revert banner');
-  ok((await pg.locator('[data-testid^="f31-check-"]').count()) === 4 && (await text(pg, '[data-testid="f31-check-logic"]')).includes('same') && /\d+ of \d+ used/.test(await text(pg, '[data-testid="f31-used"]')), 'the selected calculation step shows what it restores (display, finish, overloaded days, logic hash) and the depth used');
+  ok((await pg.locator('[data-testid^="f31-check-"]').count()) === 4 && (await text(pg, '[data-testid="f31-check-logic"]')).includes('differs') && /\d+ of \d+ used/.test(await text(pg, '[data-testid="f31-used"]')), 'the selected calculation step shows what it restores (display, finish, overloaded days, logic hash; the A5 edit made after it shows as a logic difference) and the depth used');
   await pg.click('[data-testid="f31-revert"]');
   ok((await durOf(pg, 'A4')) === d4 + 2 && (await durOf(pg, 'A5')) !== 9, 'revert restores the state before the calculation step (A4 edit kept, A5 edit undone)');
   ok(!(await pg.isDisabled('[data-testid="f31-redo"]')), 'redo is available after a revert');
