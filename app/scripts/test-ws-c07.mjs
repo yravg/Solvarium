@@ -486,7 +486,7 @@ const rich = () => {
 await t('F45 Spider-only attributes carried and written back (SP-AD-03)', () => {
   const sp = rich(), r = spiderToProject(sp), c = r.project.ext && r.project.ext.F13j;
   ok(c && !c.dropped, 'the import keeps a carry (' + (c && c.chars) + ' chars)');
-  ok(c.counts.extraColumns.includes('activities.Unit') && c.counts.extraColumns.includes('activities.Prod') && c.counts.tables.includes('resourcesCosts') && c.counts.tables.includes('costs'), 'columns Unit and Prod, tables resourcesCosts and costs are carried');
+  ok(c.counts.extraColumns.includes('activities.Notes') && c.counts.extraColumns.includes('activities.Prod') && c.counts.tables.includes('resourcesCosts') && c.counts.tables.includes('costs'), 'columns Notes and Prod, tables resourcesCosts and costs are carried');
   const back = spiderFromSource(r.project.spiderSource, c);
   eq(canonJ(back), canonJ(sp), 'written back: the same Spider file (every table, every column)');
   const edited = syncSpiderSource({ ...r.project, activities: r.project.activities.map(a => (a.id === 'B' ? { ...a, dur: 2 } : a)) }).project;
