@@ -24,6 +24,7 @@ import { levelResults, withResourceLinks, withoutResourceLinks, storedResourceLi
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
 import { limitStrip, LIMIT_STEPS, dcmaBands, timeUnits, rebandTable, portfolioView, normalizeProps, dayOf, isoOf, deadlineWdOf, finishDayOfWd, floatRows, criticalCount, thresholdCounts, riskClass, rebandRegister, newProjectPayload } from '../src/workspace/logic/projectProps.js';
 import { synthDayProject, runBench, BENCHES, hashRun, determinism, capacityRows, storageUsage, moneyCheck } from '../src/workspace/logic/perfMonitor.js';
+import { runBenchSearch, suiteChips } from '../src/workspace/logic/levelBench.js';
 import { levelFollowUps } from '../src/workspace/logic/levelRun.js';
 import { checkpointG1, referenceRows, SYNTHETIC_RSC, benchSynthetic, benchOpenProject, benchCasaFeliz, benchPsplib, goalMeter, benchCsv, benchMarkdown } from '../src/workspace/logic/levelBench.js';
 import { thresholdCritical, reviewSettings, criticalSettings } from '../src/workspace/logic/critThreshold.js';
@@ -418,6 +419,13 @@ await t('F44 AIRL plan: resource dependency, delay reason, RC float, RCP, assign
   eq(E.solveCPM(withoutResourceLinks(linked, [{ from: 'A', to: 'B' }])).makespanWd, 5, 'Disable removes it: back to 5 wd');
   const c = api.commit(linked, 'Resource links'); ok(c.ok && storedResourceLinks(app.project).length === 1, 'committed through the one commit path');
 });
+await t('F44 resource links reach the XER as links (the XER column)', () => {
+  const p = E.buildConstruction();
+  const preds = (proj) => { const x = projectToXER(proj, E.solveCPM(proj), { start: '2024-07-15' }); const i = x.indexOf('TASKPRED'), rows = x.slice(i).replace(/\r/g, '').split('\n').slice(2); return rows.filter(l => l.startsWith('%R')).length; };
+  const q = withResourceLinks(p, [{ from: 'A4', to: 'A5' }, { from: 'A7', to: 'A8' }]);
+  eq(preds(q), preds(p) + 2, 'two stored resource links add two TASKPRED rows to the P6 export');
+  eq(preds(withoutResourceLinks(q, [{ from: 'A4', to: 'A5' }])), preds(p) + 1, 'Disable takes its row out again');
+});
 await t('F44 Spider RSC plan: generated dependency, delay in hours, RC float, unlimited copy (scripts/test-spider-ui.mjs hand-computed plan)', () => {
   const f = build({
     acts: [act('S', 0), act('A', 16), act('B', 8), act('C', 8), act('D', 8), act('E', 8)],
@@ -457,6 +465,32 @@ await t('F44 / F41 engine invariant: the stored order replays j12051_2 to 227 d 
 });
 
 // ================================================================ F41 levelling benchmark vs Spider
+await t('F41 run controls: effort, seed, stop at bound, the suite chips and the on-demand search rows', () => {
+  const j30 = E.buildJ30();
+  const a = runBenchSearch(E, j30, { seed: 12, effort: 'quick', stopAt: 43 });
+  eq([a.mk, a.stoppedAtBound], [43, true], 'j301_1: the search reaches the optimum 43 and stops at the bound');
+  ok(a.evals <= a.total && a.evals > 0, 'it stopped early: ' + a.evals + ' of ' + a.total + ' evaluations');
+  const b = runBenchSearch(E, j30, { seed: 12, effort: 'quick', stopAt: null, iters: 600 });
+  eq([b.stoppedAtBound, b.evals], [false, b.total], 'without stop at bound it runs every evaluation of the effort');
+  ok(b.mk >= 43, 'never below the proven optimum (' + b.mk + ')');
+  const c = runBenchSearch(E, j30, { seed: 12, effort: 'quick', stopAt: null, iters: 600 });
+  eq([c.mk, c.order.join()], [b.mk, b.order.join()], 'same seed, same effort: the identical best order');
+  ok(runBenchSearch(E, j30, { seed: 12, effort: 'quick', stopAt: null, iters: 100 }).total < runBenchSearch(E, j30, { seed: 12, effort: 'deep', stopAt: 0, iters: null, budgetMs: 1 }).total, 'deep effort plans more evaluations than a short one');
+  // the board rows and chips
+  const rows = [
+    ...benchSynthetic(), ...benchCasaFeliz(null, null),
+    ...benchPsplib({ tests: [{ name: 'Ordering search improves', pass: true, got: '43' }, { name: 'best order replays identically', pass: true, got: 'identical' }], j227: { mk: 227, ok: true }, runs: { j120w: { mk: 226, evals: 100, total: 100 } } }),
+  ];
+  const w = rows.find(r => r.id === 'j120w');
+  eq([w.result, w.ours.days], ['pass', 226], 'the warm-started search row passes at 226 d (<= 227)');
+  eq(benchPsplib({ tests: [], j227: null, runs: { j120w: { mk: 230, evals: 1, total: 1 } } }).find(r => r.id === 'j120w').result, 'fail', 'a search result worse than the stored order fails');
+  eq(benchPsplib({ tests: [], j227: null }).find(r => r.id === 'j120w').result, 'skip', 'not run yet: skip');
+  eq(benchPsplib({ tests: [], j227: null, runs: { j30: { mk: 43, evals: 5, total: 5 } } }).find(r => r.id === 'j30').result, 'pass', 'a j30 run that reaches 43 passes');
+  const chips = suiteChips(rows);
+  eq(chips.map(x => x.id), ['s1', 's2', 's3', 'ham', 'psplib'], 'the five suites of the board');
+  eq(chips.find(x => x.id === 'psplib'), { id: 'psplib', pass: 4, total: 4, skip: 0 }, 'PSPLIB 4/4');
+  eq(chips.find(x => x.id === 's2'), { id: 's2', pass: 0, total: 4, skip: 4 }, 'Casa Feliz s2 4 rows, all skipped without the file');
+});
 await t('F41 synthetic Spider RSC exports: SchedMate reproduces the stored levelled dates (hand-computed)', () => {
   const rows = benchSynthetic();
   eq(rows.map(r => [r.id, r.result, r.ours.hours, r.spider.hours]), [['syn-a', 'pass', 32, 32], ['syn-b', 'pass', 16, 16]], 'both exports reproduced: 32 h and 16 h, every activity within 0.5 h');
@@ -482,15 +516,15 @@ await t('F41 PSPLIB invariants, goal meter, CSV and Markdown', () => {
   const sm = readFileSync(new URL('../public/uploads/j12051_2.sm', import.meta.url), 'utf8');
   const bo = JSON.parse(readFileSync(new URL('../public/best-order-227.json', import.meta.url), 'utf8'));
   const ps = benchPsplib({ tests: E.runSelfTests(), j227: replayJ12051(E, sm, bo.order) });
-  eq(ps.map(r => [r.id, r.result, r.ours.days]), [['j30', 'pass', 43], ['j120', 'pass', 227], ['replay', 'pass', null]], 'j301_1 reaches 43, j12051_2 replays 227 d (Spider 249), the best order replays');
+  eq(ps.map(r => [r.id, r.result, r.ours.days]), [['j30', 'pass', 43], ['j120', 'pass', 227], ['j120w', 'skip', null], ['replay', 'pass', null]], 'j301_1 reaches 43, j12051_2 replays 227 d (Spider 249), the warm-started search waits to be run, the best order replays');
   const rows = [...benchSynthetic(), ...benchCasaFeliz(null, 's2'), ...ps];
   const m = goalMeter(rows);
-  eq([m.evaluated, m.pass, m.skip, m.pct, m.met], [5, 5, 9, 100, true], 'goal meter: 5 of 5 evaluated pass, 9 skipped, 100 %, met');
+  eq([m.evaluated, m.pass, m.skip, m.pct, m.met], [5, 5, 10, 100, true], 'goal meter: 5 of 5 evaluated pass, 10 skipped, 100 %, met');
   eq(m.worst, { id: 'syn-a', pct: 0 }, 'worst against Spider: 0 % (the synthetic exports are matched; j12051_2 is 8.8 % shorter)');
   const fail = goalMeter([{ id: 'x', result: 'within', spider: { days: 100 }, ours: { days: 106 } }]);
   ok(!fail.met && fail.worst.pct === 6, 'a row 6 % longer than Spider misses the goal even when within its own tolerance');
   ok(benchCsv(rows).split('\n').length === rows.length + 2 && /"syn-a","synthetic"/.test(benchCsv(rows)), 'CSV: header + one line per row');
-  ok(/Goal: 5 of 5 evaluated within tolerance \(100 %\), 9 skipped/.test(benchMarkdown(rows, m)), 'Markdown summary line');
+  ok(/Goal: 5 of 5 evaluated within tolerance \(100 %\), 10 skipped/.test(benchMarkdown(rows, m)), 'Markdown summary line');
 });
 
 // ================================================================ F23 project properties

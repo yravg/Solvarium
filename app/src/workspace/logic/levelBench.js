@@ -115,16 +115,48 @@ export function benchCasaFeliz(project, scenario) {
   });
 }
 
-// ---- PSPLIB engine invariants (tests = App state.tests from engine runSelfTests; j227 = replayJ12051 result)
-export function benchPsplib({ tests = [], j227 = null } = {}) {
+// ---- PSPLIB engine invariants (tests = App state.tests from engine runSelfTests; j227 = replayJ12051 result; runs = on-demand search results { j30, j120w } = { mk, evals, total })
+export function benchPsplib({ tests = [], j227 = null, runs = {} } = {}) {
   const find = (re) => tests.find(x => re.test(x.name));
   const opt = find(/Ordering search improves/), rep = find(/best order replays identically/);
   const got43 = opt && /\b43\b/.test(String(opt.got));
+  const r30 = runs.j30, r120 = runs.j120w;
   return [
-    { id: 'j30', set: 'PSPLIB j30', method: 'j301_1 memetic search', spider: { date: null, days: null, cost: null }, ours: { date: null, days: got43 ? 43 : null, cost: null }, tol: 'opt43', result: !opt ? 'skip' : opt.pass && got43 ? 'pass' : 'fail', note: 'CPM 38, optimum 43' },
+    { id: 'j30', set: 'PSPLIB j30', method: 'j301_1 memetic search', spider: { date: null, days: null, cost: null }, ours: { date: null, days: r30 ? r30.mk : got43 ? 43 : null, cost: null }, tol: 'opt43', result: r30 ? (r30.mk === 43 ? 'pass' : 'fail') : !opt ? 'skip' : opt.pass && got43 ? 'pass' : 'fail', note: 'CPM 38, optimum 43' },
     { id: 'j120', set: 'PSPLIB j120', method: 'j12051_2 stored order replay', spider: { date: null, days: 249, cost: null }, ours: { date: null, days: j227 ? j227.mk : null, cost: null }, tol: 'replay227', result: !j227 ? 'skip' : j227.ok && j227.mk === 227 ? 'pass' : 'fail', note: 'P6 312 · Spider 249 · PlanLab 227' },
+    { id: 'j120w', set: 'PSPLIB j120', method: 'j12051_2 warm-started search', spider: { date: null, days: 249, cost: null }, ours: { date: null, days: r120 ? r120.mk : null, cost: null }, tol: 'le227', result: !r120 ? 'skip' : r120.mk <= 227 ? 'pass' : 'fail', note: r120 ? '' : 'run' },
     { id: 'replay', set: 'PSPLIB', method: 'best order replay (plain airl)', spider: { date: null, days: null, cost: null }, ours: { date: null, days: null, cost: null }, tol: 'replay', result: !rep ? 'skip' : rep.pass ? 'pass' : 'fail', note: rep ? String(rep.got) : '' },
   ];
+}
+
+/** The five suites of the board: [{ id, pass, total, skip }] (within counts as pass; a skipped row is in the total, never in pass) */
+export function suiteChips(rows) {
+  const suiteOf = (id) => (id === 'cf-s2-ham' || id === 'cf-s3-ham' ? 'ham' : id.startsWith('cf-s1') ? 's1' : id.startsWith('cf-s2') ? 's2' : id.startsWith('cf-s3') ? 's3' : ['j30', 'j120', 'j120w', 'replay'].includes(id) ? 'psplib' : null);
+  return ['s1', 's2', 's3', 'ham', 'psplib'].map(k => {
+    const rs = rows.filter(r => suiteOf(r.id) === k);
+    return { id: k, pass: rs.filter(r => r.result === 'pass' || r.result === 'within').length, total: rs.length, skip: rs.filter(r => r.result === 'skip').length };
+  });
+}
+
+/**
+ * The seeded ordering search of the app (E.createOptimizer, the same call App.runOptimize makes) on one project, with the run controls of the board:
+ * effort (the iterations: quick x0.25, standard x1, deep x4 of the app's own count), seed, and stop at bound (stop as soon as the best makespan is at or under stopAt).
+ * opts { seed, effort, stopAt, iters (overrides the effort), warm (a stored order to start from), budgetMs, now } -> { mk, evals, total, stoppedAtBound, ms, order }
+ */
+export function runBenchSearch(E, project, { seed = 12, effort = 'standard', stopAt = null, iters = null, warm = null, budgetMs = 30000, now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()) } = {}) {
+  const auto = (project.activities.length > 60 ? 88000 : 20000) * ({ quick: 0.25, standard: 1, deep: 4 }[effort] ?? 1);
+  const want = Math.max(50, Math.min(200000, Math.round(iters ?? auto)));
+  const opt = E.createOptimizer(project, { objective: 'time', seed, iters: want, ...(warm ? { warmStarts: [warm] } : {}) });
+  const total = opt.total ?? want, t0 = now();
+  let best = Infinity, stoppedAtBound = false;
+  while (opt.iter < total) {
+    const e = opt.step();
+    if (e.bestMakespan < best) best = e.bestMakespan;
+    if (stopAt != null && best <= stopAt) { stoppedAtBound = true; break; }
+    if (opt.iter % 64 === 0 && now() - t0 > budgetMs) break;
+  }
+  const b = opt.best;
+  return { mk: b.score, evals: opt.iter, total, stoppedAtBound, ms: Math.round((now() - t0) * 10) / 10, order: b.order };
 }
 
 /** >= 90 % of the evaluated rows pass (within counts), and no row more than 5 % longer than Spider */
