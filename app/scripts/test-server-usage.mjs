@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { openDb } from '../../server/db/migrate.mjs';
+import { openDb, openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
 import { backup, restoreTest } from '../../server/backup.mjs';
@@ -17,7 +17,7 @@ const tmp = mkdtempSync(join(tmpdir(), 'schedmate-usage-'));
 const backupDir = join(tmp, 'backups');
 
 const mailer = memoryMailer();
-const db = openDb(':memory:');
+const db = await openTestDb();
 const srv = createServer(createApp({ db, mailer, now: () => clock, operators: ['op@example.com'], backupDir, ai: { fetchImpl: async () => { throw new Error('no network in tests'); } } }));
 await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${srv.address().port}`;
@@ -43,7 +43,7 @@ try {
   await call('POST', '/api/invites/accept', { token: inv.body.token }, ed);
 
   console.log('recording');
-  const before = db.prepare("SELECT COALESCE(SUM(count),0) AS n FROM usage_daily WHERE account_id = ? AND kind = 'api-call'").get(A).n;
+  const before = (await db.get("SELECT COALESCE(SUM(count),0) AS n FROM usage_daily WHERE account_id = ? AND kind = 'api-call'", A)).n;
   await call('PUT', `/api/orgs/${A}/records/project/p1`, { data: { name: 'x' } }, ana);
   await call('PUT', `/api/orgs/${A}/records/project/p2`, { data: { name: 'y' } }, ed);
   await call('PUT', `/api/orgs/${A}/records/version/v1`, { project: 'p1', data: {} }, ed);
@@ -53,9 +53,9 @@ try {
   ok((await call('POST', `/api/orgs/${A}/usage`, { kind: 'schedule-run' }, bo)).status === 404, 'nobody reports usage for an organisation they are not in');
   await call('POST', `/api/ai/chat?org=${A}`, { messages: [{ role: 'user', content: 'hi' }] }, ana); // no key: refused, not counted
   await call('PUT', `/api/orgs/${A}/records/project/p3`, { data: { name: 'z' } }, bo); // 404: not counted for A
-  const got = (k) => db.prepare('SELECT COALESCE(SUM(count),0) AS n FROM usage_daily WHERE account_id = ? AND kind = ?').get(A, k).n;
-  ok(got('api-call') - before === 4 && got('project-save') === 2 && got('schedule-run') === 1, 'org A: 4 successful calls, 2 projects saved, 1 schedule run; refused calls are not counted');
-  ok(db.prepare('SELECT COUNT(*) AS n FROM usage_daily WHERE account_id = ? AND kind = ?').get(B, 'project-save').n === 0, 'org B saw no project save from B\'s refused write into A');
+  const got = async (k) => (await db.get('SELECT COALESCE(SUM(count),0) AS n FROM usage_daily WHERE account_id = ? AND kind = ?', A, k)).n;
+  ok(await got('api-call') - before === 4 && await got('project-save') === 2 && await got('schedule-run') === 1, 'org A: 4 successful calls, 2 projects saved, 1 schedule run; refused calls are not counted');
+  ok((await db.get('SELECT COUNT(*) AS n FROM usage_daily WHERE account_id = ? AND kind = ?', B, 'project-save')).n === 0, 'org B saw no project save from B\'s refused write into A');
 
   clock += 3 * DAY; // 4 Oct
   await call('PUT', `/api/orgs/${B}/records/project/b1`, { data: { name: 'b' } }, bo);
@@ -77,9 +77,11 @@ try {
   ok(csv.type.startsWith('text/csv') && lines[0] === 'from,to,tenant_id,tenant,activeUsers,api-call,project-save,schedule-run,agent-request' && lines.length === 1 + week.tenants.length, 'the CSV has a header and one row per tenant');
 
   console.log('backup status on the page');
-  openDb(join(tmp, 'live.db')).close();
-  for (let d = 0; d < 7; d++) backup(join(tmp, 'live.db'), backupDir, clock - d * DAY);
-  restoreTest(backupDir, clock - DAY);
+  // SQLite: a database file next to the folder; PostgreSQL: pg_dump of this suite's schema (the dump is a .dump file)
+  const pg = db.dialect === 'postgres';
+  if (!pg) await (await openDb(join(tmp, 'live.db'))).close();
+  for (let d = 0; d < 7; d++) await backup(pg ? process.env.DATABASE_URL : join(tmp, 'live.db'), backupDir, clock - d * DAY, pg ? { schema: db.schema } : {});
+  await restoreTest(backupDir, clock - DAY);
   const page = await call('GET', '/ops?period=week&date=2026-10-04', null, op);
   ok(page.status === 200 && page.type.startsWith('text/html') && /default-src 'none'/.test(page.csp), 'the operator gets the page as HTML with a locked-down content security policy');
   const days = ['2026-09-28', '2026-09-29', '2026-09-30', '2026-10-01', '2026-10-02', '2026-10-03', '2026-10-04'];
@@ -92,6 +94,7 @@ try {
   ok(late.text.includes('No passed test in the last 7 days.') && late.text.includes('<strong>missing</strong>'), 'nine days later it flags missing backups and a stale restore test');
 } finally {
   srv.close();
+  await db.close();
   rmSync(tmp, { recursive: true, force: true });
 }
 
