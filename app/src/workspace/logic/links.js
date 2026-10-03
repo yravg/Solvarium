@@ -87,6 +87,16 @@ export function linkList(project) {
   return out;
 }
 
+// F15 Columns chooser and CSV: the column keys of the links table in order, and the table as { cols: [label], rows: [[cell]] } for a chosen subset
+export const LINK_COLS = ['n', 'pred', 'succ', 'type', 'lag', 'unit', 'lt', 'h', 'cal', 'strict', 'use', 'kind', 'drv', 'dbl', 'start', 'broken'];
+const yn = (b) => (b ? 'Yes' : 'No');
+const CELL = { n: r => r.n, pred: r => r.pred, succ: r => r.succ, type: r => r.type, lag: r => r.lagVal, unit: r => r.lagUnit, lt: r => r.lagType, h: r => r.hours, cal: r => r.lagCal || '',
+  strict: r => yn(r.strict), use: r => yn(r.use), kind: r => r.kind, drv: r => (r.use ? yn(r.driving) : ''), dbl: r => yn(!!r.double), start: r => (r.start == null ? '' : r.start), broken: r => r.broken || '' };
+export function linkTable(rows, keys, labelOf) {
+  const order = keys.filter(k => CELL[k]);
+  return { cols: order.map(labelOf), rows: rows.map(r => order.map(k => CELL[k](r))) };
+}
+
 // a path from -> ... -> to over the scheduled links (null when none): adding pred -> succ closes a cycle when succ already reaches pred
 export function pathBetween(project, from, to) {
   const succ = new Map(project.activities.map(a => [a.id, []]));
