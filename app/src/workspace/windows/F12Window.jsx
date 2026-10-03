@@ -35,9 +35,9 @@ export default function F12Window({ api, props }) {
   const [other, setOther] = React.useState(null);
   React.useEffect(() => { app.projLoad && app.projLoad(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => {
-    if (!verId || !active || verId === active.cutoff.id) { setOther(null); return undefined; }
+    if (!verId || !active || String(verId) === String(active.cutoff.id)) { setOther(null); return undefined; }
     let dead = false;
-    (async () => { try { const v = await app.projApi.loadVersion(verId), c = prow.cutoffs.find(x => x.id === verId), cpm = api.engine().solveCPM(v.project); if (!dead) setOther({ project: v.project, cpm, startISO: /^\d{4}-\d\d-\d\d/.test(v.startDate || '') ? String(v.startDate).slice(0, 10) : null, label: c.label, file: versionFileName(prow.code, c.ver) }); } catch { if (!dead) setOther(null); } })();
+    (async () => { try { const c = prow.cutoffs.find(x => String(x.id) === String(verId)), v = await app.projApi.loadVersion(c.id), cpm = api.engine().solveCPM(v.project); if (!dead) setOther({ project: v.project, cpm, startISO: /^\d{4}-\d\d-\d\d/.test(v.startDate || '') ? String(v.startDate).slice(0, 10) : null, label: c.label, file: versionFileName(prow.code, c.ver) }); } catch { if (!dead) setOther(null); } })();
     return () => { dead = true; };
   }, [verId]); // eslint-disable-line react-hooks/exhaustive-deps
   const project = other ? other.project : api.project();
@@ -164,7 +164,7 @@ export default function F12Window({ api, props }) {
             </div>
             <div className="c7-row" style={{ marginTop: 8 }}>
               <label className="c7-lab">{t('f12_file_name')}<input type="text" value={o.name || ''} placeholder={t('f12_name_auto')} onChange={e => setO({ name: e.target.value })} data-testid="f12-name-edit" /></label>
-              {prow && prow.cutoffs.length > 1 ? <label className="c7-lab">{t('f12_version')}<select value={verId || (active ? active.cutoff.id : '')} onChange={e => { setVerId(e.target.value); setDone(null); }} data-testid="f12-version">{prow.cutoffs.slice().sort((a, b) => b.ver - a.ver).map(c => <option key={c.id} value={c.id}>{c.label}{active && active.cutoff.id === c.id ? ' (' + t('f12_open_version') + ')' : ''}</option>)}</select></label> : null}
+              {prow && prow.cutoffs.length > 1 ? <label className="c7-lab">{t('f12_version')}<select value={String(verId || (active ? active.cutoff.id : ''))} onChange={e => { setVerId(e.target.value); setDone(null); }} data-testid="f12-version">{prow.cutoffs.slice().sort((a, b) => b.ver - a.ver).map(c => <option key={c.id} value={String(c.id)}>{c.label}{active && String(active.cutoff.id) === String(c.id) ? ' (' + t('f12_open_version') + ')' : ''}</option>)}</select></label> : null}
             </div>
             <div className="c7-note" style={{ marginTop: 4 }} data-testid="f12-name">{t('f12_file')}: <span className="c7-mono">{report.name}</span>{other ? ' · ' + other.label : ''}</div>
             {report.notes.map((n, i) => <div key={i} className="c7-note" data-testid="f12-note">· {n}</div>)}
