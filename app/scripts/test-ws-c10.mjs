@@ -236,6 +236,7 @@ section('F47 variance and EVA templates: two revisions, cost and progress (hand 
   eq([rm.ok, rm.cols], [true, ['month', 'pv', 'ev', 'ac']], 'the monthly template runs');
   eq(rm.rows, [['2024-07', 700, 300, 0]], 'July: the whole plan (700) falls in the month, EV 300 and AC 0 at the data date; later months add nothing');
   eq(RV.runTemplate(tSpi, { project: { ...prog, activities: prog.activities.map(a => ({ ...a, req: {} })) } }).reason, 'needs_earned_value', 'no cost, no earned value: the template says so');
+  eq(RV.runTemplate(tSpi, { project: cur }).reason, 'needs_earned_value', 'cost without any progress is not earned value yet');
   eq(RV.runTemplate({ id: 'starter:x' }, { project: cur }).reason, 'unknown', 'an unknown template is refused');
 }
 
@@ -248,6 +249,7 @@ section('F47 print template logo: kept only as a small image data URL, a header 
   eq(PS.normalizeSetup({ logo: 'data:image/svg+xml;base64,PHN2Zy8+' }).logo, 'data:image/svg+xml;base64,PHN2Zy8+', 'an svg data URL is kept');
   eq([PS.normalizeSetup({ logo: 'https://x.test/a.png' }).logo, PS.normalizeSetup({ logo: 'javascript:alert(1)' }).logo, PS.normalizeSetup({ logo: 'data:text/html;base64,AAAA' }).logo, PS.normalizeSetup({ logo: 5 }).logo], ['', '', '', ''], 'a URL, a script or a non-image data URL is dropped');
   eq(PS.normalizeSetup({ logo: 'data:image/png;base64,' + 'A'.repeat(PS.LOGO_MAX) }).logo, '', 'a logo above the size limit is dropped');
+  eq(PS.normalizeSetup({ logo: 'data:image/png;base64,bm90IGFuIGltYWdl' }).logo, '', 'a text file renamed .png is not a logo (the header bytes must match the type)');
   const bare = { header: { left: '', center: '', right: '' }, footer: { left: '', center: '', right: '' } };
   eq(PS.printable({ ...bare }).h - PS.printable({ ...bare, logo: PNG }).h, Math.floor(8 * 96 / 25.4 + 1e-6), 'a logo takes the 8 mm header band like text does');
   eq(PS.printable({ ...bare, header: { left: 'x', center: '', right: '' } }).h, PS.printable({ ...bare, logo: PNG }).h, 'a logo and a header text share one band');
