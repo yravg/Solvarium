@@ -40,6 +40,7 @@ console.log('F31 undo list and logbook');
   const { mixin } = await import('../src/state/mixin.js');
   const { workspaceActions } = await import('../src/state/workspace.js');
   const { historyActions } = await import('../src/state/history.js');
+  const { scheduleActions } = await import('../src/state/schedule.js');
   const { createAuditLog } = await import('../src/projects/auditLog.js');
   const p0 = E.buildConstruction();
   const A = { E, project: p0, baseline: E.solveCPM(p0), leveled: null, levelEvents: null, order: E.makeOrder(p0, 'LST'), orderRule: 'LST', conv: [], log: [], _dragCache: {}, _critCache: null, changeBaseline: null,
@@ -48,7 +49,7 @@ console.log('F31 undo list and logbook');
     setState(fn) { Object.assign(this.state, typeof fn === 'function' ? fn(this.state) : fn); },
     span: r => r.makespanWd, curSchedule() { return this.leveled && this.leveled.ok ? this.leveled : this.baseline; }, unit: () => 'wd', toastUndo() {}, spiderRunOf: () => null, spiderSyncEdit: p => p,
     stopLoop() {}, parityStale() {}, spiderOn: () => false, pushUpdate(k, t, d) { this.feed.push([k, t, d]); } };
-  mixin(A, workspaceActions, historyActions);
+  mixin(A, scheduleActions, workspaceActions, historyActions);
   const dur = (p, id, d) => ({ ...p, activities: p.activities.map(a => (a.id === id ? { ...a, dur: d } : a)) });
   const d4 = p0.activities.find(a => a.id === 'A4').dur;
   ok(!A._undo && !A.histInfo().canUndo, 'fresh app: nothing to undo');
@@ -75,6 +76,8 @@ console.log('F31 undo list and logbook');
   ok(createAuditLog().list('RIV').some(r => r.action === 'undo') && createAuditLog().list('RIV').some(r => r.action === 'edit'), 'edits and undos land in the append-only audit log');
   A._undo = { label: 'AI build', run: async () => {} }; ok(A.histInfo().count === 1 && A.histRows()[0].label === 'AI build', 'a foreign one-step undo (AI builder) joins the timeline');
   A._undo = null; A.histSync(); ok(A.histInfo().count === 0, 'cleared elsewhere: the timeline restarts');
+  A.wsCommit(dur(A.project, 'A7', 5), 'Duration A7'); A.wsCommit(dur(A.project, 'A8', 5), 'Duration A8');
+  A.histReset(); ok(A.histInfo().count === 0 && A.histInfo().unsaved === 0 && A.histInfo().cleared.steps === 2, 'a new project / version clears the timeline and keeps the notice for the unsaved-changes prompt');
 }
 
 // ============================================================ F05 storage, Save as and the version manager
@@ -545,6 +548,28 @@ console.log('F67 Measurement round');
   const gone = { ...sub, project: { activities: sub.project.activities.filter(a => a.id !== 'B') } };
   ok(M.mergePreview(proj, gone).removed === 1 && !M.applyMerge(proj, gone, M.mergePreview(proj, gone)).activities.some(a => a.id === 'B'), 'a removed activity leaves the master and the links to it');
   ok(M.CHANNELS.filter(c => !c.ok).every(c => c.reason) && M.CHANNELS.filter(c => c.ok).map(c => c.id).join() === 'files,json,web', 'FTP, SFTP and cloud folder name their reason; files, JSON and WEB are available');
+}
+
+// ============================================================ tooltips: every interactive control of a c08 window has a ws.tip string (en + id)
+console.log('tooltips');
+{
+  const { readFileSync } = await import('node:fs');
+  const { tr, setLocale } = await import('../src/i18n/index.js');
+  const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+  const has = (id) => { let k = slug(id); while (k) { const key = 'ws.tip.' + k; if (tr(key) !== key) return true; const i = k.lastIndexOf('_'); if (i < 0) break; k = k.slice(0, i); } return false; };
+  const missing = [];
+  for (const f of ['F05', 'F31', 'F34', 'F36', 'F46', 'F54', 'F62', 'F67']) {
+    const src = readFileSync(new URL('../src/workspace/windows/' + f + 'Window.jsx', import.meta.url), 'utf8');
+    for (const line of src.split('\n')) {
+      if (!/<(Btn|button|input|select|textarea|Check|Radio)\b|<a /.test(line)) continue;
+      for (const m of line.matchAll(/data-testid=(?:"([^"]+)"|\{'([^']+)'(?: \+ [^}]*)?\}|\{testid \+ '([^']+)'\})|testid="([^"]+)"/g)) {
+        const id = m[1] || m[2] || m[3] || m[4];
+        if (id && !/^(testid)|-(error|ok|noproject|spider|stale|gantt)$/.test(id) && !has(id)) missing.push(f + ':' + id); // banners and panels are not controls
+      }
+    }
+  }
+  ok(missing.length === 0, 'every interactive control has a tooltip string' + (missing.length ? ': ' + [...new Set(missing)].join(', ') : ''));
+  ok(tr('ws.tip.f31_undo').includes('Ctrl+Z') && tr('ws.tip.tab_open').includes('Ctrl+O'), 'tooltips carry the shortcut');
 }
 
 console.log('\n' + n + ' checks passed');

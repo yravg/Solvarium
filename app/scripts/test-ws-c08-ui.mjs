@@ -3,6 +3,7 @@
 //
 // Usage: npx vite --port 33118 & UI_URL=http://localhost:33118 PLAYWRIGHT_BROWSERS_PATH=<pw> node scripts/test-ws-c08-ui.mjs   (SHOTS=<dir> saves a screenshot per window)
 import { chromium } from 'playwright';
+import { build, act, link } from './spider-synth.mjs';
 
 const BASE = process.env.UI_URL || 'http://localhost:33118';
 const SHOTS = process.env.SHOTS || '';
@@ -212,6 +213,32 @@ console.log('F34 Performance Input');
   await pg.waitForSelector('[data-ws-harness] .c4', { timeout: 30000 });
   await pg.waitForFunction(() => window.__wsApp && window.__wsApp._custom && window.__wsApp._custom.proj && window.__wsApp._custom.proj.label === 'Update 2');
   ok(await app(pg, () => window.__wsApp.project.activities.find(x => x.id === 'A4').p6.phys === 60), 'after a reload the stored version still carries the progress');
+  await pg.close();
+}
+
+// ---------------------------------------------------------------- F34 on a Spider project (synthetic file): the profile notice and Apply keep the Spider source
+console.log('F34 on a Spider project');
+{
+  const pg = await page();
+  await open(pg, 'F34');
+  const spj = build({
+    acts: [act('S', 0, { Name: 'Notice' }), act('A', 16, { Name: 'Excavation' }), act('B', 8, { Name: 'Piling' }), act('C', 8, { Name: 'Slab' })],
+    links: [link('S', 'A'), link('A', 'B'), link('B', 'C')],
+  });
+  await pg.setInputFiles('[data-testid="project-import-input"]', { name: 'syn.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(spj)) });
+  await pg.waitForFunction(() => window.__wsApp && window.__wsApp.project && window.__wsApp.project.spiderSource && window.__wsApp._custom && window.__wsApp._custom.proj, null, { timeout: 20000 }).catch(() => {});
+  if (await pg.isVisible('[data-testid="parent-new"]').catch(() => false)) { await pg.click('[data-testid="parent-new"]', { force: true }); await pg.waitForTimeout(800); }
+  await pg.waitForTimeout(600);
+  ok(await app(pg, () => !!window.__wsApp.project.spiderSource && window.__wsApp.calcProfile() === 'spider'), 'the synthetic Spider file is open on the Spider profile');
+  await pg.waitForSelector('[data-testid="f34-spider"]');
+  ok((await text(pg, '[data-testid="f34-spider"]')).includes('does not read progress'), 'the Spider profile says it does not read progress (the Spider minute CPM has no actuals)');
+  await pg.selectOption('[data-testid="f34-add-pick"]', 'A'); await pg.waitForSelector('[data-testid="f34-row-A"]');
+  await pg.fill('[data-testid="f34-pct-A"]', '50'); await pg.press('[data-testid="f34-pct-A"]', 'Enter'); await pg.waitForTimeout(300);
+  ok((await text(pg, '[data-testid="f34-remain-A"]')).includes('(1 d)'), 'A 50 %: remaining round(2 x 0.5) = 1 wd on the day grid');
+  await pg.click('[data-testid="f34-apply"]'); await pg.waitForSelector('[data-testid="f34-do-apply"]');
+  await pg.click('[data-testid="f34-do-apply"]'); await pg.waitForSelector('[data-testid="f34-ok"]', { timeout: 15000 });
+  const sp = await app(pg, () => { const a = window.__wsApp, p = a.project; return { label: a._custom.proj.label, src: !!p.spiderSource, phys: p.activities.find(x => x.id === 'A').p6.phys, profile: a.calcProfile() }; });
+  ok(sp.label === 'Update 2' && sp.src && sp.phys === 50 && sp.profile === 'spider', 'Apply wrote Update 2, kept the Spider source and the profile, and stored the physical %');
   await pg.close();
 }
 
@@ -551,6 +578,33 @@ console.log('F67 Measurement round');
   await pg.click('[data-testid="f67-merge-accept"]'); await pg.waitForSelector('[data-testid="f67-ok"]:has-text("Merged")');
   const mg = await app(pg, ([i4, i5]) => { const p = window.__wsApp.project; return { a4: p.activities.find(x => x.id === i4).dur, a5: p.activities.find(x => x.id === i5).dur, zx: p.activities.some(x => x.id === 'ZX1'), steps: window.__wsApp.histInfo().count }; }, [a4.id, a5.id]);
   ok(mg.a4 === a4m && mg.a5 === a5.dur + 1 && mg.zx && mg.steps === steps1 + 1, 'accepted as a whole: the conflict kept the master (' + a4m + '), the change and the added activity arrived, one undo step');
+  await pg.close();
+}
+
+// ---------------------------------------------------------------- the real window host: every c08 window opens in the shell and renders
+console.log('the real host');
+{
+  const pg = await page();
+  await pg.goto(BASE + '/');
+  await pg.waitForFunction(() => window.__wsApp && window.__wsApp.state.ready && window.__wsApp.wsOpen, null, { timeout: 30000 });
+  const sel = { F05: 'f05', F31: 'f31', F34: 'f34', F36: 'f36', F46: 'f46', F54: 'f54', F62: 'f62', F67: 'f67' };
+  for (const [fid, tid] of Object.entries(sel)) {
+    const r = await pg.evaluate((f) => window.__wsApp.wsOpen(f), fid);
+    await pg.waitForSelector('[data-testid="ws-win-' + fid + '"] [data-testid="' + tid + '"]', { timeout: 20000 }).catch(() => {});
+    ok(await pg.isVisible('[data-testid="ws-win-' + fid + '"] [data-testid="' + tid + '"]'), fid + ' opens in the host and renders');
+  }
+  // every control with a test id carries a tooltip (title + data-tip) in the host; rows carry data-ctx for the right-click menu
+  for (const [fid, tid] of Object.entries(sel)) {
+    await pg.waitForTimeout(250);
+    const miss = await pg.evaluate((f) => [...document.querySelectorAll(['button', 'input', 'select', 'textarea'].map(t => '[data-testid="ws-win-' + f + '"] .c4 ' + t + '[data-testid]').join(', '))].filter(e => !e.getAttribute('data-tip') || !e.getAttribute('title')).map(e => e.getAttribute('data-testid')), fid);
+    ok(miss.length === 0, fid + ': every button, input and select has a tooltip' + (miss.length ? ' (missing: ' + miss.slice(0, 6).join(', ') + ')' : ''));
+  }
+  const tipU = await pg.evaluate(() => document.querySelector('[data-testid="ws-win-F31"] [data-testid="f31-undo"]').getAttribute('data-tip'));
+  ok(tipU.includes('Ctrl+Z') && tipU.includes('Alt+Backspace'), 'tooltips name the shortcut (Undo: Ctrl+Z or Alt+Backspace)');
+  // the host window of F31 runs the real history: an edit shows up as a step
+  await app(pg, () => { const a = window.__wsApi || null; const app = window.__wsApp, p = app.project; app.wsCommit({ ...p, activities: p.activities.map(x => (x.id === 'A4' ? { ...x, dur: x.dur + 1 } : x)) }, 'Host edit'); });
+  await pg.waitForTimeout(500);
+  ok((await pg.locator('[data-testid="ws-win-F31"] [data-testid="f31-row-1"]').count()) === 1, 'F31 in the host lists the edit');
   await pg.close();
 }
 
