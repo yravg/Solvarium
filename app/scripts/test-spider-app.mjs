@@ -476,6 +476,65 @@ await (async () => {
   ok(spiderAnalysis(SP.migrateSpiderSource(oldLogic)).stale === true, 'a logic edit made in the old app is still reported as stale');
 })();
 
+// ---------------------------------------------------------------- 8. levelled usage: crews and skill-pool members are counted, variable load is reported
+// A (8 h) books R1; E (8 h) takes one member of POOL {R1, R2}; C (8 h) works with the crew CRW {R1, R2}. All start Monday 08:00 on 1 unit each.
+// Spider's rule: A gets R1; E's pool takes the first member that fits, R1 is busy so R2; C needs both and waits for Tuesday.
+const usageFile = (extra = {}) => build({
+  acts: [act('A', 8), act('E', 8), act('C', 8)],
+  over: {
+    resources: [res('R1', 1), res('R2', 1)],
+    resourcesSkills: [{ Code: 'POOL', Name: 'Pool', ContentCodes: 'R R1  100 |R R2  100' }],
+    resourcesMults: [{ Code: 'CRW', Name: 'Crew', ContentCodes: '1 R1 R 100 |1 R2 R 100' }, { Code: 'M1', Name: 'One of pool', ContentCodes: '1 POOL P 100' }],
+    assignsResourcesMults: [{ OperCode: 'E', Code: 'M1', Number: '1' }, { OperCode: 'C', Code: 'CRW', Number: '1', ...(extra.crewVariable ? { Variable: 'Yes' } : {}) }],
+    assigns: [asg('A', 'R1')],
+    ...extra.over,
+  },
+});
+t('levelled usage counts the pool member Spider picked and the members of a crew', () => {
+  const { project } = SP.spiderToProject(usageFile());
+  const run = runSpiderLevel(project, {});
+  ok(run.ok, 'levels');
+  const rows = Object.fromEntries([...run.rows.values()].map(r => [r.code, iso(r.S)]));
+  eq(rows.A + ' | ' + rows.E + ' | ' + rows.C, '2024-01-01 08:00 | 2024-01-01 08:00 | 2024-01-02 08:00', 'A on R1 Monday, E (pool) on R2 Monday, C (crew of R1 + R2) waits for Tuesday');
+  const asgOf = (code) => run.res.assigned[run.net.tasks.findIndex(x => x.code === code)].map(x => x.res + (x.pool ? '@' + x.pool : '') + 'x' + x.units).join(',');
+  eq(asgOf('A'), 'R1x1', 'run.res.assigned: a fixed demand');
+  eq(asgOf('E'), 'R2@POOLx1', 'run.res.assigned: the pool member picked, with its pool');
+  eq(asgOf('C'), 'R1x1,R2x1', 'run.res.assigned: the crew expanded to its members');
+  const plan = levelledForApp(project, run, { day0: Date.UTC(2024, 0, 1) });
+  const u = (rid) => Array.from(plan.usage[rid].slice(0, 4)).join(',');
+  eq(u('R1'), '1,1,0,0', 'R1: A on Monday, the crew on Tuesday');
+  eq(u('R2'), '1,1,0,0', 'R2: E (pool member) on Monday, the crew on Tuesday');
+  eq(plan.overloads.length, 0, 'a feasible plan has no over-capacity day');
+  const over = project.resources.reduce((n, r) => { for (let d = 0; d <= plan.makespan; d++) if (plan.usage[r.id][d] > r.cap) n++; return n; }, 0);
+  eq(over, 0, 'the over-capacity count the KPI reads (usage above capacity, per resource and day) is 0');
+});
+t('levelled usage: a plan that overbooks a resource shows as over capacity', () => {
+  // the same plan with R1 capacity cut to 1 in the day grid but the levelling told R1 has 2: usage 2 > cap 1 on Monday
+  const { project } = SP.spiderToProject(usageFile({ over: { resources: [res('R1', 2), res('R2', 1)], assigns: [asg('A', 'R1'), asg('E', 'R1')] , assignsResourcesMults: [{ OperCode: 'C', Code: 'CRW', Number: '1' }] } }));
+  const run = runSpiderLevel(project, {});
+  const plan = levelledForApp(project, run, { day0: Date.UTC(2024, 0, 1) });
+  eq(Array.from(plan.usage.R1.slice(0, 2)).join(','), '2,1', 'R1 Monday: A and E (2 units, capacity 2); Tuesday: the crew');
+  const clipped = { ...project, resources: project.resources.map(r => (r.id === 'R1' ? { ...r, cap: 1 } : r)) };
+  const over = clipped.resources.reduce((n, r) => { for (let d = 0; d <= plan.makespan; d++) if (plan.usage[r.id][d] > r.cap) n++; return n; }, 0);
+  eq(over, 1, 'against a capacity of 1 the KPI counts that day');
+});
+t('variable load: counted from the file, kept by the source, named in the import warnings, none when absent', () => {
+  const none = SP.spiderToProject(usageFile());
+  eq(SP.spiderVariableLoad(none.project.spiderSource).n, 0, 'no variable load: 0');
+  ok(!none.meta.warnings.some(w => /variable load/.test(w)), 'no warning without one');
+  const f = usageFile({ crewVariable: true, over: { assigns: [{ ...asg('A', 'R1'), Variable: 'Yes' }, { ...asg('E', 'R2'), Variable: 'No' }] } });
+  const r = SP.spiderToProject(f);
+  const vl = SP.spiderVariableLoad(r.project.spiderSource);
+  eq(vl.n, 2, 'one assigns row and one crew row flagged Variable = Yes');
+  eq(vl.items.map(x => x.activity + '/' + x.resource).join(' '), 'A/R1 C/CRW', 'which ones');
+  ok(r.meta.warnings.some(w => /^2 assignments with a variable load/.test(w)), 'the import warning says how many: ' + r.meta.warnings.find(w => /variable load/.test(w)));
+  eq(SP.spiderVariableLoad(f).n, 2, 'the same from the full file');
+  const gone = SP.spiderVariableLoad({ ...r.project.spiderSource, activities: r.project.spiderSource.activities.filter(a => a.Code !== 'A') });
+  eq(gone.n, 1, 'an assignment of a removed activity no longer counts');
+  const run = runSpiderLevel(r.project, {});
+  ok(run.ok, 'a variable load is levelled at Number x Load (nominal)');
+});
+
 // ---------------------------------------------------------------- optional gate: the owner's real exports
 const DIR = process.env.AIRL_SPIDER_DIR;
 if (!DIR) console.log('real exports: SKIP (set AIRL_SPIDER_DIR and AIRL_SPIDER_MAP)');
