@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { tr } from '../i18n/index.js';
-import { SEVERITIES, severityOf, diagnostics, sendSupport, SUPPORT_EMAIL_DRAFT } from './support.js';
+import { SEVERITIES, severityOf, diagnostics, sendSupport, SUPPORT_EMAIL } from './support.js';
 
 // Support request (T-16-03): severity with its response target, opt-in diagnostics shown in full
 // before sending, a reference number after sending, and an email fallback when offline.
@@ -25,7 +25,7 @@ export default function SupportForm({ version, locale, tab, online, send = sendS
         <span className="cap">{tr('help.support_target', { hours: severityOf(done.ticket.severity).hours })}</span>
         {done.via === 'email' ? (
           <>
-            <span className="cap">{tr('help.support_offline_email', { email: SUPPORT_EMAIL_DRAFT })}</span>
+            <span className="cap">{tr('help.support_offline_email', { email: SUPPORT_EMAIL })}</span>
             <a className="btn sm" href={done.mailto} data-testid="support-mailto" style={{ alignSelf: 'flex-start', textDecoration: 'none' }}>{tr('help.support_open_email')}</a>
           </>
         ) : null}
