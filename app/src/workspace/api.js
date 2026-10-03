@@ -21,6 +21,9 @@
 //   api.contextMenu(scope, items)   add right-click items: scope 'window:<featureId>' | 'css:<selector>' | 'any'; items [{ key, label, hint?, onClick(ctx),
 //                            disabled?, reason? }] or (ctx) => items. Returns the off() function. "What is this?" and window actions are added for you.
 //   api.contextMenu({ x, y, items: [{ id, label, run }] })   open a menu now at a point (the form the window kit's onCtx uses); same look as the registered ones
+//   data-tip / data-help      attributes on any element: data-tip='text' (+ data-tip-keys) is the tooltip, data-help='<scope>' (a feature id, a main tab, 'F18:run',
+//                            'term:hammock') is what "What is this?" opens through logic/helpFor.js. Without them the tooltip falls back to title / aria-label /
+//                            label / placeholder / visible text (logic/ctrlName.js), and the help scope to data-ctx, then the window or tab. One delegated listener in quick/TipLayer.jsx.
 //   api.engine()             the engine module (Engine.solveCPM ...). Read-only use: engine.js is trusted math.
 //   api.app                  escape hatch for what is not listed here; prefer adding a function here.
 import { tr } from '../i18n/index.js';
