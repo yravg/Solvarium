@@ -1049,6 +1049,151 @@ if (want('F55')) {
   await done(s, 'F55');
 }
 
+// ------------------------------------------------------------------------------------------------------------------ F72
+if (want('F72')) {
+  console.log('== F72 Time-location chart and 2D zones');
+  const proj = E.buildConstruction(), cpm = E.solveCPM(proj);
+  const { lobModel, setupOf, autoPlaceByZone, zoneStatus } = await import('../src/workspace/logic/lob.js');
+  const s = await open('F72', { w: 1900, h: 1000 }); const { pg } = s;
+  const setRange = (testid, v) => pg.evaluate(({ testid, v }) => { const i = document.querySelector('[data-testid="' + testid + '"]'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, String(v)); i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); }, { testid, v });
+  // empty state, then a demo mapping from the activity names
+  await pg.waitForSelector('[data-testid="lob-empty"]');
+  ok(true, 'F72: with no locations the chart says so and offers to enter them');
+  const ap = autoPlaceByZone(proj), nPlaced = Object.keys(ap.xs).length;
+  await pg.click('[data-testid="f72-fill-empty"]');
+  await pg.waitForSelector('[data-testid="lob-svg"]');
+  ok(await pg.evaluate((n) => Object.keys(window.__wsApp.project.ext.F72.fields.xs.values).length === n, nPlaced), 'F72: the mapping gives ' + nPlaced + ' activities a start and finish location (saved on the project)');
+  ok(await pg.locator('[data-testid^="lob-seg-"]').count() === nPlaced, 'F72: the chart draws one segment per located activity (' + nPlaced + ')');
+  ok(new RegExp('^' + nPlaced + ' of ' + proj.activities.filter(a => a.dur > 0).length + ' activities placed').test(await txt(pg, '[data-testid="lob-tip"]')), 'F72: the status line counts the placed activities (' + (await txt(pg, '[data-testid="lob-tip"]')).slice(0, 40) + ')');
+  // series by resource: the series list follows the field
+  await pg.selectOption('[data-testid="f72-series"]', 'res');
+  await pg.waitForFunction(() => window.__wsApp.project.ext.F72.series === 'res');
+  const resSeries = [...new Set(proj.activities.filter(a => ap.xs[a.id] !== undefined).map(a => Object.keys(a.req || {}).find(k => a.req[k] > 0) || '—'))].sort();
+  const listed = await pg.locator('[data-testid^="f72-series-"]').evaluateAll(n => n.map(x => x.dataset.testid.slice(11)).filter(x => !/^(color|line)/.test(x)));
+  ok(JSON.stringify(listed.sort()) === JSON.stringify(resSeries), 'F72: series by resource lists ' + resSeries.join(', '));
+  // colour and line form of a series are saved and drawn
+  const v1 = resSeries[0];
+  await pg.evaluate(({ v }) => { const i = document.querySelector('[data-testid="f72-scolor-' + v + '"]'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, '#ff0000'); i.dispatchEvent(new Event('input', { bubbles: true })); }, { v: v1 });
+  await pg.selectOption('[data-testid="f72-sline-' + v1 + '"]', 'dotted');
+  await pg.waitForFunction((v) => { const st = window.__wsApp.project.ext.F72.seriesStyle[v]; return st && st.color === '#FF0000' && st.line === 'dotted'; }, v1);
+  const actOf = proj.activities.find(a => ap.xs[a.id] !== undefined && (Object.keys(a.req || {}).find(k => a.req[k] > 0) || '—') === v1);
+  await pg.waitForFunction((id) => { const l = document.querySelector('[data-testid="lob-seg-' + id + '"]'); return l && l.getAttribute('stroke') === '#FF0000' && l.getAttribute('stroke-dasharray') === '1.5 3.5'; }, actOf.id);
+  ok(true, 'F72: a series colour and line form (dotted) are saved on the project and drawn');
+  // control points and deliveries
+  await pg.click('[data-testid="f72-point-add"]');
+  await pg.fill('[data-testid="f72-point-x-0"]', '100'); await pg.keyboard.press('Enter');
+  await pg.fill('[data-testid="f72-point-cap-0"]', 'Gate'); await pg.keyboard.press('Tab');
+  await pg.waitForFunction(() => /100 Gate/.test(document.querySelector('[data-testid="lob-svg"]').textContent));
+  ok(true, 'F72: a control point is captioned on the axis ("100 Gate")');
+  await pg.click('[data-testid="f72-del-add"]');
+  await pg.fill('[data-testid="f72-del-v-0"]', '2700'); await pg.keyboard.press('Enter');
+  await pg.fill('[data-testid="f72-del-u-0"]', 'm2'); await pg.keyboard.press('Tab');
+  await pg.fill('[data-testid="f72-del-c-0"]', 'Slab'); await pg.keyboard.press('Tab');
+  await pg.waitForFunction(() => /DELIVERIES\s+2,700 m2 · Slab/.test(document.querySelector('[data-testid="lob-svg"]').textContent));
+  ok(true, 'F72: a delivery is drawn under the chart ("DELIVERIES 2,700 m2 · Slab")');
+  // axis range
+  await pg.fill('[data-testid="f72-xmax"]', '500'); await pg.keyboard.press('Enter');
+  await pg.waitForFunction(() => window.__wsApp.project.ext.F72.xMax === 500);
+  ok(/500/.test(await pg.evaluate(() => document.querySelector('[data-testid="lob-svg"]').textContent)), 'F72: X max 500 is set and the axis is relabelled');
+  await pg.fill('[data-testid="f72-xmax"]', '300'); await pg.keyboard.press('Enter');
+  await pg.waitForFunction(() => window.__wsApp.project.ext.F72.xMax === 300);
+  // a clash: two activities of different resources that run at the same time swap places
+  const firstRes = (a) => Object.keys(a.req || {}).find(k => a.req[k] > 0);
+  let pair = null;
+  for (const a of proj.activities) { if (pair) break; for (const b of proj.activities) { if (a.id < b.id && a.dur > 3 && b.dur > 3 && firstRes(a) && firstRes(b) && firstRes(a) !== firstRes(b) && Math.min(cpm.F[a.id], cpm.F[b.id]) - Math.max(cpm.S[a.id], cpm.S[b.id]) >= 4) { pair = [a.id, b.id]; break; } } }
+  const [ca, cb] = pair;
+  await pg.evaluate(({ ca, cb }) => {
+    const a = window.__wsApp, f = a.project.ext.F72.fields;
+    a.wsSetExt('F72', { ...a.project.ext.F72, series: 'res', fields: { ...f, xs: { ...f.xs, values: { ...f.xs.values, [ca]: 0, [cb]: 300 } }, xf: { ...f.xf, values: { ...f.xf.values, [ca]: 300, [cb]: 0 } } } }, 'test');
+  }, { ca, cb });
+  const extNow = await pg.evaluate(() => window.__wsApp.project.ext);
+  const exp = lobModel(proj, cpm, setupOf(extNow), extNow, {});
+  await pg.waitForFunction((n) => document.querySelectorAll('[data-testid^="lob-clash-"]').length === n, exp.clashes.length);
+  ok(exp.clashes.length > 0 && exp.clashes.some(c => [c.a, c.b].sort().join() === [ca, cb].sort().join()), 'F72: ' + ca + ' and ' + cb + ' (different resources, same time) swap places and cross: ' + exp.clashes.length + ' clash marker(s), one of them ' + ca + ' × ' + cb);
+  ok(/team clash/.test(await pg.evaluate(() => document.querySelector('[data-testid="lob-svg"]').textContent)), 'F72: the chart legend counts the team clashes');
+  const cl = exp.clashes.find(c => [c.a, c.b].sort().join() === [ca, cb].sort().join());
+  ok(await pg.locator('[data-testid="f72-clash-' + cl.a + '-' + cl.b + '"]').count() === 1, 'F72: the clash is listed with its activities, place and date');
+  await shot(pg, 'F72');
+  // a click on a clash row moves the scrub date there; fronts appear
+  await pg.click('[data-testid="f72-clash-' + cl.a + '-' + cl.b + '"]');
+  await pg.waitForFunction((d) => window.__wsApp.state.an.timecost.playT === d, Math.round(cl.day));
+  ok(true, 'F72: clicking a clash row moves the scrub date to day ' + Math.round(cl.day) + ' (shared with the Gantt playback: an.timecost.playT)');
+  await pg.waitForSelector('[data-testid^="lob-head-"]');
+  const heads = await pg.locator('[data-testid^="lob-head-"]').count();
+  ok(heads >= 2, 'F72: the work fronts of the activities under way are drawn (' + heads + ')');
+  ok(await pg.locator('[data-testid="lob-scrub-scrub"]').count() === 1, 'F72: the scrub line is drawn');
+  ok((await txt(pg, '[data-testid="f72-date"]')).length > 3, 'F72: the scrub date reads ' + (await txt(pg, '[data-testid="f72-date"]')));
+  // playback: play advances the shared clock, pause stops it
+  await setRange('f72-scrub', 0);
+  await pg.waitForFunction(() => window.__wsApp.state.an.timecost.playT === 0);
+  await pg.selectOption('[data-testid="f72-rate"]', '14');
+  await pg.click('[data-testid="f72-play-btn"]');
+  await pg.waitForFunction(() => window.__wsApp.state.an.timecost.playing === true && window.__wsApp.state.an.timecost.playT >= 14, null, { timeout: 8000 });
+  ok(true, 'F72: Play advances the shared playback date by the chosen time per second (2 weeks)');
+  await pg.click('[data-testid="f72-play-btn"]');
+  await pg.waitForFunction(() => window.__wsApp.state.an.timecost.playing === false);
+  ok(await pg.evaluate(() => window.__wsApp.project.activities.length === 30 && window.__wsApp.state.an.timecost.playT != null), 'F72: Pause stops it; playback never edits the schedule');
+  // export
+  const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="f72-export"]')]);
+  const fs = await import('node:fs'); const body = fs.readFileSync(await dl.path(), 'utf8');
+  ok(/time-location\.svg$/.test(dl.suggestedFilename()) && body.startsWith('<svg') && (body.match(/data-id="seg-/g) || []).length === (await pg.locator('[data-testid^="lob-seg-"]').count()) && /DELIVERIES/.test(body), 'F72: Export SVG writes the chart (' + (await pg.locator('[data-testid^="lob-seg-"]').count()) + ' segments, deliveries)');
+  // layouts
+  await pg.fill('[data-testid="f72-layout-name"]', 'By resource'); await pg.click('[data-testid="f72-layout-save"]');
+  await pg.waitForFunction(() => (window.__wsApp.project.ext.F72.layouts || []).some(l => l.name === 'By resource'));
+  await pg.selectOption('[data-testid="f72-series"]', 'wbs');
+  await pg.waitForFunction(() => window.__wsApp.project.ext.F72.series === 'wbs');
+  await pg.click('[data-testid="f72-layout-apply-By resource"]');
+  await pg.waitForFunction(() => window.__wsApp.project.ext.F72.series === 'res');
+  ok(true, 'F72: a layout (axis, series, points) is saved by name and applied again');
+  // data tab
+  await pg.click('[data-testid="f72-tab-data"]');
+  await pg.waitForSelector('[data-testid="f72-data"]');
+  await pg.fill('[data-testid="f72-xs-A5"]', '25'); await pg.keyboard.press('Tab');
+  await pg.waitForFunction(() => window.__wsApp.project.ext.F72.fields.xs.values.A5 === 25);
+  ok(true, 'F72: a location typed in the grid is saved on the project');
+  // 2D zones
+  await pg.click('[data-testid="f72-tab-2d"]');
+  await pg.waitForSelector('[data-testid="f72-2d"]');
+  ok(await pg.locator('[data-testid="f72-nozones"]').count() === 1, 'F72: no zones yet');
+  await pg.click('[data-testid="f72-zones-axis"]');
+  await pg.waitForFunction(() => (window.__wsApp.project.ext.F72.zones || []).length >= 2);
+  const zn = await pg.evaluate(() => window.__wsApp.project.ext.F72.zones.map(z => [z.name, z.source, z.acts.length]));
+  ok(zn.every(z => z[1] === 'axis') && zn.reduce((t, z) => t + z[2], 0) > 0, 'F72: zones from the control points: ' + JSON.stringify(zn));
+  // draw a zone on the plan and map two activities
+  await pg.click('[data-testid="f72-draw"]');
+  const pb = await pg.locator('[data-testid="f72-plan"]').boundingBox();
+  await pg.mouse.move(pb.x + pb.width * 0.1, pb.y + pb.height * 0.2); await pg.mouse.down(); await pg.mouse.move(pb.x + pb.width * 0.4, pb.y + pb.height * 0.6, { steps: 4 });
+  ok(await pg.locator('[data-testid="f72-rubber"]').count() === 1, 'F72: drawing shows a rubber rectangle');
+  await pg.mouse.up();
+  await pg.waitForSelector('[data-testid="f72-zone-edit"]');
+  const zid = await pg.evaluate(() => window.__wsApp.project.ext.F72.zones.find(z => z.source === 'drawn').id);
+  ok(true, 'F72: the drawn zone is saved (' + zid + ') and selected');
+  await pg.click('[data-testid="f72-map-A4"]'); await pg.click('[data-testid="f72-map-A5"]');
+  await pg.waitForFunction((z) => window.__wsApp.project.ext.F72.zones.find(q => q.id === z).acts.length === 2, zid);
+  // status at the scrub date: no progress -> from the plan
+  await setRange('f72-scrub2', Math.round(cpm.S.A4 + 2));
+  await pg.waitForFunction(() => window.__wsApp.state.an.timecost.playT != null);
+  const zs = zoneStatus({ acts: ['A4', 'A5'] }, proj, cpm, Math.round(cpm.S.A4 + 2));
+  await pg.waitForFunction(({ z, st }) => document.querySelector('[data-testid="f72-zone-' + z + '"]').dataset.status === st, { z: zid, st: zs.status });
+  ok(await pg.locator('[data-testid="f72-zone-pct-' + zid + '"]').innerText() === zs.pct + ' %', 'F72: the zone is "' + zs.status + '" at ' + zs.pct + ' % (the plan share) at the scrub date');
+  // progress behind plan: the zone turns delayed
+  await pg.evaluate(({ s4 }) => { const a = window.__wsApp, p = a.project; a.wsCommit({ ...p, dataDate: 20, activities: p.activities.map(x => (x.id === 'A4' ? { ...x, status: 'Active', actStart: s4, remain: x.dur - 1 } : x)) }, 'Progress'); }, { s4: cpm.S.A4 });
+  await setRange('f72-scrub2', 20);
+  await pg.waitForFunction((z) => document.querySelector('[data-testid="f72-zone-' + z + '"]').dataset.status === 'delayed', zid);
+  ok(/vs \d+ %/.test(await txt(pg, '[data-testid="f72-zone-pct-' + zid + '"]')), 'F72: with A4 behind plan at the data date the zone is delayed (' + (await txt(pg, '[data-testid="f72-zone-pct-' + zid + '"]')) + ')');
+  ok(await pg.locator('[data-testid="f72-plan-zone-' + zid + '"]').getAttribute('data-status') === 'delayed', 'F72: ... and drawn in the delayed colour on the 2D view');
+  await shot(pg, 'F72-2d');
+  // import zones from a file
+  await pg.setInputFiles('[data-testid="f72-import"]', { name: 'zones.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify([{ id: 'imp1', name: 'Imported', x: 55, y: 20, w: 30, h: 40, acts: ['A9'] }])) });
+  await pg.waitForSelector('[data-testid="f72-zone-imp1"]');
+  ok((await txt(pg, '[data-testid="f72-zone-imp1"]')).includes('imported'), 'F72: zones can be imported from a JSON file');
+  // viewer
+  await pg.evaluate(async () => { const m = await import('/src/projects/role.js'); m.setRole('viewer'); window.__wsApp.forceUpdate(); });
+  await pg.waitForSelector('[data-testid="f72-viewer"]');
+  ok(await pg.locator('[data-testid="f72-draw"]').isDisabled() && await pg.locator('[data-testid="f72-import"]').isDisabled(), 'F72: a viewer cannot draw or import zones');
+  await done(s, 'F72');
+}
+
 await browser.close();
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');
 process.exit(fails ? 1 : 0);
