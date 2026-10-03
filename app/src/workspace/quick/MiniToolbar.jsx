@@ -5,6 +5,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { tr } from '../../i18n/index.js';
 import * as O from '../logic/appOps.js';
 import { assignPreview } from '../logic/selectionOps.js';
+import { getQuick } from '../logic/quick.js';
 import { rowsRect, clampPos } from './rowDom.js';
 
 export default function MiniToolbar({ app, ids }) {
@@ -33,6 +34,9 @@ export default function MiniToolbar({ app, ids }) {
     return () => { if (sc) sc.removeEventListener('scroll', on); window.removeEventListener('resize', on); };
   }, [key]);
   useEffect(() => { setPop(null); }, [key]);
+  // a context-menu item asked for one of the popovers (Assign, Duration, Delay)
+  const asked = getQuick().get().mtOpen;
+  useEffect(() => { if (asked) { setVal(''); setPop(asked); getQuick().mt(null); } }, [asked]);
 
   const resources = (app.project && app.project.resources) || [];
   useEffect(() => { if (!res && resources.length) setRes(resources[0].id); }, [resources.length]);

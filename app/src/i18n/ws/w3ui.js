@@ -210,4 +210,14 @@ export default {
   'ws.kb.doc_note': ['The project tables and the HTTP endpoints this build serves. A test checks every field against a real project and every endpoint against the server sources.', 'Tabel proyek dan endpoint HTTP yang disediakan versi ini. Tes memeriksa setiap kolom pada proyek nyata dan setiap endpoint pada kode server.'],
   'ws.kb.doc_tables': ['Tables', 'Tabel'],
   'ws.kb.doc_api': ['Endpoints', 'Endpoint'],
+
+  // Quick access window (U06)
+  'ws.q.win_switches': ['Switches', 'Saklar'],
+  'ws.q.win_mini': ['Show the mini toolbar over a selection', 'Tampilkan toolbar mini di atas pilihan'],
+  'ws.q.win_strip': ['Show the navigation strip (history, breadcrumb, quick toggles)', 'Tampilkan bilah navigasi (riwayat, breadcrumb, tombol cepat)'],
+  'ws.q.win_note': ['Ctrl+click adds a row to the selection, Shift+click selects a range, a right-click opens the row menu.', 'Ctrl+klik menambah baris ke pilihan, Shift+klik memilih rentang, klik kanan membuka menu baris.'],
+  'ws.q.win_selection': ['Selection', 'Pilihan'],
+  'ws.q.win_nosel': ['No rows selected', 'Tidak ada baris dipilih'],
+  'ws.q.win_nohist': ['Nothing opened yet', 'Belum ada yang dibuka'],
+  'ws.q.win_keys': ['Shortcuts', 'Pintasan'],
 };
