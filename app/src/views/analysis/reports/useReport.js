@@ -65,7 +65,7 @@ export function useReport(ctx) {
   const risk = ctx.an.risk || {};
   const res = risk.mode === 'post' ? risk.resultPost : risk.result;
   return useMemo(() => {
-    const st = stamp(ctx.meta, ctx.parity, Date.now(), ctx.isDemo, who.author);
+    const st = stamp(ctx.meta, ctx.parity, Date.now(), ctx.isDemo, who.author, ctx.calc);
     if (!real) return { real, st, cuts, cid: null, who };
     const meta = { ...ctx.meta, startDate: ctx.startDate };
     const api = ctx.store && ctx.store.api && ctx.store.api.loadRecords ? ctx.store.api : null;

@@ -104,7 +104,7 @@ console.log('Main Gantt follows the crash step (opt-in)');
   ok(f({ ...base, kind: 'airl' }, crash, { showCrashed: true }).crashed === undefined, 'only the CPM display is replaced');
   const d = f(base, crash, { showCrashed: true });
   ok(d.crashed && d.F.A === 2 && d.makespan === 3 && d.crashStep === 1 && d.crashDur.A === 2, 'toggle on: bars, makespan and durations come from the crash state');
-  const ctx = { baseline: { critical: crit0 }, state: { anim: { phase: 'idle' } } };
+  const ctx = { baseline: { critical: crit0 }, state: { anim: { phase: 'idle' } }, spiderOn: () => false, spiderRunOf: () => null }; // no Spider source: the day grid decides
   ok(scheduleActions.critSet.call(ctx, base) === crit0 && scheduleActions.critSet.call(ctx, d) === critC, 'critSet: the red path follows the crash only when crashed');
 }
 

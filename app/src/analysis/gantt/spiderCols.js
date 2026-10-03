@@ -1,7 +1,8 @@
 // The Spider columns of the Gantt activity table (F06 float review): float, drag and criticality from the Spider minute CPM.
 //
 //   SPIDER_COLS                      column definitions (key, i18n label key, width, default on)
-//   spiderCell(col, row, o)          -> { text, num, color }  for one activity row of spiderAnalysis(project) (o.unit 'h' | 'd', o.drag Map code -> hours)
+//   spiderCell(col, row, o)          -> { text, num, color }  for one activity row of spiderAnalysis(project) (o.unit 'h' | 'd', o.drag Map code -> { h, d },
+//                                       o.rc Map code -> levelled row of runSpiderLevel (rcTfH, delay), o.delayText the delay reason as text)
 //   spiderSortValue(col, row, o)     -> number | string for a header-click sort
 //   fmtFloatValue(v, unit)           -> '12.5 h' / '1.56 d' (signed, a true minus)
 //   sortCodes(codes, valueOf, dir)   -> stable sort, nulls last
@@ -9,8 +10,11 @@
 // Every column is a real Spider quantity (analysis/parity/spiderFloats.js: total float = Reserv, finish float = ReservFin, free float = f_FreeReserv,
 // super reserve = ReservSuper, FLEX start / finish, DRAG = f_DRAG); this file only formats and orders them, it calculates nothing.
 // The settings that choose them (visible columns, hours or days, the sort) live in analysis/gantt/settings.js and are saved with a layout.
-export const SPIDER_COL_KEYS = ['tf', 'tff', 'ff', 'sup', 'fxs', 'fxf', 'drag', 'acal', 'crit', 'ctype'];
-export const DEFAULT_SPIDER_COLS = ['tf', 'ff', 'drag', 'crit'];
+export const SPIDER_COL_KEYS = ['tf', 'tff', 'ff', 'sup', 'fxs', 'fxf', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly'];
+// the table always has the TF column; these are the others the chooser can add (rcf / dly appear with a levelled plan only)
+export const CHOOSABLE_COLS = ['tff', 'ff', 'sup', 'fxs', 'fxf', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly'];
+export const LEVEL_ONLY_COLS = ['rcf', 'dly'];
+export const DEFAULT_SPIDER_COLS = ['ff', 'drag', 'crit'];
 export const FLOAT_UNITS = ['h', 'd'];
 
 // w = default width in px; num = the column is a number (right aligned)
@@ -25,6 +29,8 @@ export const SPIDER_COLS = {
   acal: { label: 'spider.col_cal', title: 'spider.col_cal_title', w: 96, num: false },
   crit: { label: 'spider.col_crit', title: 'spider.col_crit_title', w: 44, num: false },
   ctype: { label: 'spider.col_ctype', title: 'spider.col_ctype_title', w: 44, num: false },
+  rcf: { label: 'spider.col_rcf', title: 'spider.col_rcf_title', w: 70, num: true },
+  dly: { label: 'spider.col_dly', title: 'spider.col_dly_title', w: 200, num: false },
 };
 
 const minus = (n) => (n < 0 ? '−' : '');
@@ -47,10 +53,12 @@ export function spiderSortValue(col, row, o = {}) {
     case 'sup': return row.hammock || row.milestone ? null : pick(row, 'super', unit) ?? null;
     case 'fxs': return row.hammock || row.milestone ? null : pick(row, 'flexStart', unit) ?? null;
     case 'fxf': return row.hammock || row.milestone ? null : pick(row, 'flexFin', unit) ?? null;
-    case 'drag': { const h = o.drag && o.drag.get ? o.drag.get(row.code) : null; if (h == null) return null; return unit === 'd' ? h / (o.dragDay || 8) : h; }
+    case 'drag': { const x = o.drag && o.drag.get ? o.drag.get(row.code) : null; if (x == null) return null; return unit === 'd' ? x.d : x.h; }
     case 'acal': return row.calName || null;
     case 'crit': return row.critical ? 1 : 0;
     case 'ctype': return row.critType || '';
+    case 'rcf': { const x = o.rc && o.rc.get ? o.rc.get(row.code) : null; return x && x.rcTfH != null ? (unit === 'd' ? x.rcTfH / (row.dayH || 8) : x.rcTfH) : null; }
+    case 'dly': { const x = o.rc && o.rc.get ? o.rc.get(row.code) : null; return x && x.delay && x.delay.kind === 'resource' ? 1 : 0; }
     default: return null;
   }
 }
@@ -61,6 +69,7 @@ export function spiderCell(col, row, o = {}) {
   const v = spiderSortValue(col, row, o);
   const RED = '#D9482B', MUTED = '#8A8264', INK = '#3E4B41';
   if (col === 'acal') return { text: v || '—', num: null, color: INK };
+  if (col === 'dly') return { text: o.delayText || '—', num: v, color: v ? '#B4451F' : MUTED };
   if (col === 'crit') return { text: row && row.critical ? '●' : '–', num: v, color: row && row.critical ? RED : MUTED };
   if (col === 'ctype') return { text: row && row.critType ? row.critType : '–', num: null, color: row && row.critType ? RED : MUTED };
   if (v == null) return { text: o.pending && col === 'drag' ? '…' : '—', num: null, color: MUTED };
@@ -75,7 +84,7 @@ export function sortCodes(codes, valueOf, dir = 'asc') {
     const an = a.v == null || a.v === '', bn = b.v == null || b.v === '';
     if (an !== bn) return an ? 1 : -1;
     if (an) return a.i - b.i;
-    const d = typeof a.v === 'string' || typeof b.v === 'string' ? String(a.v).localeCompare(String(b.v)) : a.v - b.v;
+    const d = typeof a.v === 'string' || typeof b.v === 'string' ? String(a.v).localeCompare(String(b.v), undefined, { numeric: true }) : a.v - b.v;
     return d ? d * sign : a.i - b.i;
   }).map(x => x.c);
 }

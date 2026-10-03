@@ -69,7 +69,10 @@ export const scenarioActions = {
   restoreScenario(id) {
     const sc = (this.scenarios || []).find(s => s.id === id);
     if (!sc) return;
+    const prev = this.project;
     this.project = this.cloneProject(sc.project);
+    // a scenario keeps no Spider source once stored (saveScenarios drops it): the open project's source follows the scenario's edits instead
+    if (prev && prev.spiderSource && !this.project.spiderSource) this.project = this.spiderSyncEdit({ ...this.project, spiderSource: prev.spiderSource, spiderFp: prev.spiderFp, spiderFpR: prev.spiderFpR });
     if (!this.project.calendars) {
       const h = this.project.horizon, E = this.E;
       this.project.calendars = { wd5: E.makeCalendar('wd5', '5-day week', [1, 1, 1, 1, 1, 0, 0], sc.day0, h), all7: E.makeCalendar('all7', '24/7', [1, 1, 1, 1, 1, 1, 1], sc.day0, h) };

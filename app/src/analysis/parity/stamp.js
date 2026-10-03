@@ -4,6 +4,9 @@
 let cur = null;
 
 export const setExportStamp = (meta, parity) => { cur = meta ? { meta, parity } : null; };
+// the calculation profile of the open project (state/spider.js calcStamp): what drove the dates of everything that is exported
+let calc = '';
+export const setCalcStamp = (text) => { calc = text ? String(text) : ''; };
 
 /** passed | failed | not checked (rejected files, logic loops and unknown all count as not checked). */
 export const parityWord = (p) => (p && p.state === 'passed' ? 'passed' : p && p.state === 'failed' ? 'failed' : 'not checked');
@@ -11,7 +14,7 @@ export const parityWord = (p) => (p && p.state === 'passed' ? 'passed' : p && p.
 export function stampLine(s = cur) {
   if (!s) return '';
   const { meta, parity } = s, w = parityWord(parity);
-  return [meta.name, meta.rev, meta.dataDate && 'DD ' + meta.dataDate, 'parity ' + w + (w !== 'not checked' && parity.mismatches != null ? ' · ' + parity.mismatches + ' mismatches' : '')].filter(Boolean).join(' · ');
+  return [meta.name, meta.rev, meta.dataDate && 'DD ' + meta.dataDate, 'parity ' + w + (w !== 'not checked' && parity.mismatches != null ? ' · ' + parity.mismatches + ' mismatches' : ''), calc].filter(Boolean).join(' · ');
 }
 
 /** CSV gets a `# ` first line, Markdown a quote line; a file that already names its parity status is left as is. */
