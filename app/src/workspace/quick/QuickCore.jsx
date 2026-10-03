@@ -4,6 +4,7 @@
 // breadcrumb strip with back / forward, focus mode and the first-run hint. It renders nothing it does not need: the strip is one row.
 // Keys the window host owns (F2, F6, Alt+arrows in a window, Ctrl+Alt+n, Alt+Shift+Enter, Ctrl+Shift+P) are left to it.
 import { matchPanelKey } from '../shell/keys.js';
+import { matchShellKey } from '../logic/shell.js';
 import React, { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import './quick.css';
 import { tr } from '../../i18n/index.js';
@@ -100,7 +101,9 @@ export default function QuickAccess({ app, v }) {
         stop(); navStep(a, combo === 'Alt+Left' ? -1 : 1); return;
       }
       const list = build(), hit = (K.bindingIndex(list, keymap).get(combo) || [])[0];
-      if (!hit || hit.owner) return;
+      if (!hit || hit.owner || (!hit.run && matchShellKey(e))) return; // a not-available command (Spider's Shift+Alt+1 level) never takes a key the window host runs (Alt+Shift+1 opens a header group)
+      const own = e.target && e.target.closest && (e.target.closest('[data-testid="f71"]') ? ['F10'] : e.target.closest('[data-testid="f10"]') ? ['F8', 'F9', 'Ctrl+F8', 'Ctrl+F9'] : e.target.closest('[data-testid^="gt-bar-"]') ? ['Shift+F10', 'Enter', 'Ctrl+D', 'Ctrl+X', 'Ctrl+V'] : null);
+      if (own && own.includes(combo)) return; // the script editor (F10), the calculation report (F8 / F9) and a focused Gantt bar (Shift+F10, Enter opens Properties, Ctrl+D / X / V) run these keys themselves, with their own progress toast
       if (hit.plainOnly) {
         const el = document.activeElement, idle = !el || el === document.body || (el.closest && !!el.closest('[data-testid="gantt-scroll"]') && !K.isTypingTarget(el));
         if (!idle) return;

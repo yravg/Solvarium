@@ -186,7 +186,10 @@ export default function DndLayer({ app }) {
       const a = A(), d = drag.current;
       cancelDrag();
       if (!d) return;
-      if (d.kind === 'bar') { if (d.dur2 != null && d.dur2 !== d.dur) O.runOp(a, tr('ws.op.duration'), p => S.setDuration(p, [d.id], d.dur2), { keep: [d.id] }); } else if (d.target) {
+      if (d.kind === 'bar') {
+        if (d.dur2 != null && d.dur2 !== d.dur) O.runOp(a, tr('ws.op.duration'), p => S.setDuration(p, [d.id], d.dur2), { keep: [d.id] });
+        else if (d.dur2 == null && (a.state.gantt || {}).whyClick !== false && a.whyOpen) a.whyOpen(d.id, 'finish'); // a click on the edge strip still explains the finish (F53)
+      } else if (d.target) {
         const tg = d.target;
         O.runOp(a, tr('ws.op.link'), p => { const r = S.addLink(p, d.id, tg.id, tg.type, 0); return { project: r.project, changed: r.changed, note: r.reason }; }, { keep: [d.id, tg.id] });
       }

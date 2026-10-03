@@ -148,7 +148,7 @@ export const ganttEditActions = {
       copyRow: (id) => {
         const a = byId.get(id); if (!a) return;
         const line = [a.id, a.name, this.fmtDate(dd.S[id]), this.fmtDate(Math.max(dd.S[id], dd.F[id] - 1)), a.dur].join('\t');
-        try { if (navigator.clipboard) navigator.clipboard.writeText(line); } catch { /* clipboard blocked: nothing to do */ }
+        try { if (navigator.clipboard) navigator.clipboard.writeText(line).catch(() => {}); } catch { /* clipboard blocked: nothing to do */ }
         this._gtClip = line;
         cmds().then(m => { this._gtClipRows = m.copyRows(p, [id]); }); // the same copy as rows: Paste in the row and area menus puts them back
         this.toastUndo(T('copied', { id }), 3000);
