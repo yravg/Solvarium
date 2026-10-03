@@ -277,6 +277,23 @@ const T = [
   ['ws.act.n_import', 'Import finished: {title}', 'Impor selesai: {title}'],
   ['ws.hdr.search', 'Search', 'Cari'],
   ['ws.hdr.search_title', 'Search screens and commands', 'Cari layar dan perintah'],
+  ["ws.bp.follow_row", "Follow the selected row", "Ikuti baris yang dipilih"],
+  ["ws.bp.follow_cursor", "Follow the Gantt cursor date", "Ikuti tanggal kursor Gantt"],
+  ["ws.bp.float", "Float as a window", "Jadikan jendela mengambang"],
+  ["ws.bp.reset_dock", "Reset dock to default", "Kembalikan dock ke bawaan"],
+  ["ws.bp.reset_views", "Reset all views", "Setel ulang semua tampilan"],
+  ["ws.bp.grip_hint", "Drag to resize. Double-click: half height, again: maximise. Ctrl+Shift+J cycles the height", "Seret untuk ubah ukuran. Klik ganda: setengah tinggi, lagi: maksimalkan. Ctrl+Shift+J mengubah tinggi"],
+  ["ws.bp.over_by_res", "Resources above their limit", "Sumber daya di atas batasnya"],
+  ["ws.bp.over_days_n", "{n} days over", "{n} hari berlebih"],
+  ["ws.bp.filter_ph", "Filter problems", "Saring masalah"],
+  ["ws.bp.next_problem", "Next (F8)", "Berikutnya (F8)"],
+  ["ws.bp.copy", "Copy", "Salin"],
+  ["ws.bp.cursor_day", "Gantt cursor: {date}", "Kursor Gantt: {date}"],
+  ["ws.hdr.all_features", "All features...", "Semua fitur..."],
+  ["ws.hdr.n_screens", "{n} screens", "{n} layar"],
+  ["ws.hdr.last_hint", "opens last used with Alt+Shift+{n}", "membuka yang terakhir dipakai dengan Alt+Shift+{n}"],
+  ["ws.hdr.help_in_menu", "Help", "Bantuan"],
+  ["ws.hdr.lang_in_menu", "Language", "Bahasa"],
 ];
 
 export default { en: Object.fromEntries(T.map(([k, e]) => [k, e])), id: Object.fromEntries(T.map(([k, , i]) => [k, i])) };

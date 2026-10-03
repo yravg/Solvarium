@@ -2,6 +2,7 @@ import React from 'react';
 import LazyBoundary from './LazyBoundary.jsx';
 const WhyPanel = React.lazy(() => import('./WhyPanel.jsx')); // F53: loads when a date is first explained
 import sx from '../util/sx.js';
+import { bus } from '../workspace/logic/viewBus.js';
 import TimelineView from './TimelineView.jsx';
 import { critSource, critMarks, critBar, critLegend, CritPanel } from './GanttCrit.jsx';
 import { tr, isRtl, useLocale } from '../i18n/index.js';
@@ -21,7 +22,8 @@ export default function GanttTab({ v, ctx }) {
     const cv = vRef.current; if (!cv.gtShowCursor || !cv.gtActMode || !curLine.current) return;
     const r = e.currentTarget.getBoundingClientRect(), x = e.clientX - r.left - cv.gtTableW;
     if (x < 0 || x > cv.gtChartW) { cursorHide(); return; }
-    const label = cv.gtDateAt(x / cv.gtPpd);
+    const label = cv.gtDateAt(x / cv.gtPpd), day = Math.floor(x / cv.gtPpd);
+    if (bus.get('ganttCursor', null) !== day) bus.set('ganttCursor', day); // the bottom panel follows the cursor date (U05)
     curLine.current.style.display = 'block'; curLine.current.style.left = x + 'px'; curLine.current.dataset.date = label;
     if (curTag.current) { curTag.current.style.display = 'block'; curTag.current.style.left = (x + 4) + 'px'; curTag.current.textContent = label; }
     if (curStat.current) curStat.current.textContent = ' · ' + tr('ws.f07.cursor') + ' ' + label;

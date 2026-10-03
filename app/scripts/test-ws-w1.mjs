@@ -15,6 +15,9 @@ import { CATALOG } from '../src/workspace/catalog.js';
 import { wsWindowActions, wsInitial } from '../src/state/wsWindows.js';
 import w1 from '../src/i18n/ws/w1.js';
 import { loadFeatures } from './lib-workspace.mjs';
+import { tr } from '../src/i18n/index.js';
+import * as UN from '../src/workspace/logic/unsaved.js';
+import * as MB from '../src/workspace/logic/menuBar.js';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -336,6 +339,147 @@ const feat = (id, extra = {}) => defineFeature({ id, name: 'Feature ' + id, cate
   app.wsOpen('F90'); app.wsLoadFor('ds:other'); ok(!app.state.ws.wins.F90, 'switching project loads that project\'s layout');
   app.wsLoadFor('ds:construction'); ok(app.state.ws.wins.F90, 'and switching back restores this one');
   ok(app.wsShellInfo().stamp === 'SchedMate day grid' && app.wsShellInfo().count === 2, 'shell info reads the calc stamp and the activity count');
+}
+
+// ---------- canvas alignment: F02 unsaved prompt, window navigation keys (SP-04-10, SP-04-04) ----------
+{
+  const keys = SH.matchShellKey;
+  ok(keys({ key: 'F11' }) === 'home' && keys({ key: 'F11', ctrlKey: true }) === null, 'F11 = back to Projects home');
+  ok(keys({ key: 'F5' }) === 'maximise-ui' && keys({ key: 'F5', ctrlKey: true }) === null, 'F5 = maximise (fold rails and KPI strip) / restore; Ctrl+F5 stays the browser\'s');
+  ok(keys({ key: 'F6', ctrlKey: true }) === 'next-view' && keys({ key: 'F6', ctrlKey: true, shiftKey: true }) === 'prev-view', 'Ctrl+F6 cycles views like F6');
+  ok(keys({ key: '0', altKey: true }) === 'project-window' && keys({ key: '0' }) === null, 'Alt+0 opens the Project Window');
+  eq([keys({ key: 'F9' }), keys({ key: 'F9', ctrlKey: true }), keys({ key: 'F8', ctrlKey: true }), keys({ key: 'F8' })], ['calc-cpm', 'calc-level', 'calc-peaks', 'calc-costs'], 'F9 CPM, Ctrl+F9 Level, Ctrl+F8 Peaks, F8 Costs');
+  ok(keys({ key: '!', code: 'Digit1', altKey: true, shiftKey: true }) === 'group-1' && keys({ key: '^', code: 'Digit6', altKey: true, shiftKey: true }) === 'group-6' && keys({ key: '&', code: 'Digit7', altKey: true, shiftKey: true }) === null, 'Alt+Shift+1..6 open a header group');
+  ok(keys({ key: 'W', ctrlKey: true, shiftKey: true }) === 'project-window', 'Ctrl+Shift+W = All features (Project Window)');
+  ok(keys({ key: 's', ctrlKey: true }) === 'save' && keys({ key: 'F9', shiftKey: true }) === null, 'Ctrl+S saves a version');
+  ok(keys({ key: 's', ctrlKey: true, altKey: true }) === 'save-layout' && keys({ key: 'S', ctrlKey: true, altKey: true }) === 'save-layout', 'Ctrl+Alt+S saves the current layout');
+
+  // the prompt model
+  eq(UN.unsavedModel({ dirty: false, views: ['Gantt'] }), { needed: false, views: [], accepts: 0 }, 'clean project: no prompt');
+  eq(UN.unsavedModel({ dirty: true, views: ['Activity Gantt', 'Activities', 'Activities', ''], accepts: 1 }), { needed: true, views: ['Activity Gantt', 'Activities'], accepts: 1 }, 'dirty: names the open views once each, counts agent accepts');
+  const ev = { prevented: 0, returnValue: undefined, preventDefault() { this.prevented++; } };
+  ok(UN.unloadGuard(true, ev) === true && ev.prevented === 1 && ev.returnValue === '', 'unload is guarded while dirty');
+  const ev2 = { prevented: 0, preventDefault() { this.prevented++; } };
+  ok(UN.unloadGuard(false, ev2) === false && ev2.prevented === 0, 'unload is free when nothing changed');
+  // choices
+  const calls = [];
+  const h = (saveOk = true) => ({ save: async () => { calls.push('save'); return saveOk; }, discard: () => calls.push('discard'), proceed: () => { calls.push('go'); return 'went'; } });
+  eq(await UN.resolveUnsaved('save', h()), { ran: true, value: 'went' }, 'Save then proceed'); eq(calls.splice(0), ['save', 'go'], 'save runs first');
+  eq(await UN.resolveUnsaved('save', h(false)), { ran: false, reason: 'save-failed' }, 'a failed save keeps the project open'); eq(calls.splice(0), ['save'], 'no proceed after a failed save');
+  eq(await UN.resolveUnsaved('discard', h()), { ran: true, value: 'went' }, 'Discard then proceed'); eq(calls.splice(0), ['discard', 'go'], 'discard marks clean, then goes');
+  eq(await UN.resolveUnsaved('cancel', h()), { ran: false, reason: 'cancel' }, 'Cancel does nothing'); eq(calls.splice(0), [], 'cancel touches nothing');
+
+  // the mixin: wsGuard prompts only while dirty, one prompt, the three buttons
+  const store = memStore(); globalThis.localStorage = store;
+  const app = { state: { ws: wsInitial(), tab: 'gantt', editRev: 0, datasetKey: 'construction', selection: null, ready: true }, project: { name: 'R', activities: [] },
+    setState(p, cb) { Object.assign(this.state, typeof p === 'function' ? p(this.state) : p); if (cb) cb(); }, toastUndo() {}, saved: 0,
+    projActive() { return { project: { id: 'p1' }, cutoff: { id: 'c1' } }; }, async projSaveVersion() { this.saved++; return { id: 'c2' }; }, calcStamp: () => '' };
+  Object.assign(app, wsWindowActions); for (const k of Object.keys(wsWindowActions)) app[k] = wsWindowActions[k].bind(app);
+  let went = 0;
+  ok(app.wsDirty() === false, 'clean first');
+  eq(await app.wsGuard(() => { went++; return 'a'; }), 'a', 'clean: runs at once'); ok(went === 1 && !app.state.wsUnsaved, 'no prompt when clean');
+  app.state.editRev = 3; ok(app.wsDirty() === true, 'edited = dirty');
+  const pend = app.wsGuard(() => { went++; return 'b'; });
+  ok(app.state.wsUnsaved && app.state.wsUnsaved.needed && went === 1, 'dirty: the prompt is up, nothing ran');
+  const pend2 = app.wsGuard(() => { went++; return 'c'; });
+  eq(await pend2, false, 'a second request while the prompt is up is refused'); ok(went === 1, 'still nothing ran');
+  app.wsUnsavedChoice('cancel'); eq(await pend, false, 'Cancel resolves false'); ok(!app.state.wsUnsaved && went === 1 && app.wsDirty(), 'Cancel: prompt gone, edits kept');
+  const p3 = app.wsGuard(() => { went++; return 'd'; }); app.wsUnsavedChoice('discard');
+  eq(await p3, 'd', 'Discard runs the action'); ok(went === 2 && !app.wsDirty(), 'Discard marks the project clean');
+  app.state.editRev = 9; const p4 = app.wsGuard(() => 'e'); app.wsUnsavedChoice('save');
+  eq(await p4, 'e', 'Save runs the action after saving'); ok(app.saved === 1, 'Save went through projSaveVersion');
+  app.projActive = () => null; app.state.editRev = 20; const p5 = app.wsGuard(() => 'f'); ok(app.wsUnsavedInfo().canSave === false, 'a dataset that is not a project cannot be saved: the Save button says why');
+  app.wsUnsavedChoice('cancel'); await p5;
+  // beforeunload listener install is idempotent and reads wsDirty
+  ok(typeof app.wsInstallUnloadGuard === 'function', 'unload guard installer exists');
+}
+
+// ---------- canvas alignment: U02 role presets, layout chip, restore last auto-save (SP-UX-02-05) ----------
+{
+  eq(L.ROLE_PRESETS.map(x => x.id), ['planner', 'cost', 'risk', 'reviewer', 'viewer'], 'five role presets: Planner, Cost controller, Risk analyst, Reviewer, Viewer');
+  ok(L.ROLE_PRESETS.find(x => x.id === 'viewer').readOnly && !L.ROLE_PRESETS.find(x => x.id === 'planner').readOnly, 'Viewer is read-only');
+  eq([L.presetForRole('viewer'), L.presetForRole('planner'), L.presetForRole('admin'), L.presetForRole('x')], ['viewer', 'planner', 'planner', 'planner'], 'the current preset follows the role');
+  const feats = new Map(['F32', 'F43', 'F66', 'F36', 'F10', 'F58', 'F62'].map(id => [id, feat(id, { size: { w: 500, h: 400 } })]));
+  feats.set('F43', feat('F43', { minRole: 'planner' }));
+  const b = L.buildPreset('cost', { featureOf: id => feats.get(id) || null, host: HOST, role: 'planner' });
+  ok(b && b.tab === 'timecost' && Object.values(b.ws.wins).some(w => w.id === 'F32'), 'Cost controller: Time-Cost view with the cost components window');
+  const g32 = b.ws.groups.find(g => b.ws.wins[g.keys[0]].id === 'F32');
+  ok(g32 && g32.mode === 'dock' && g32.zone === 'right', 'preset windows are docked where the preset says');
+  ok(b.panels.bottom.tab === 'eva' && b.panels.bottom.open === true, 'Cost controller opens the EVA tab of the bottom panel');
+  const rv = L.buildPreset('risk', { featureOf: id => feats.get(id) || null, host: HOST, role: 'viewer' });
+  ok(!Object.values(rv.ws.wins).some(w => w.id === 'F43') || feats.get('F43').minRole !== 'planner', 'a window the role may not open is left out');
+  const none = L.buildPreset('reviewer', { featureOf: () => null, host: HOST, role: 'planner' });
+  ok(Object.keys(none.ws.wins).length === 0 && none.tab === 'dash', 'features missing from the build are skipped, the preset still applies');
+  ok(L.buildPreset('nope', { featureOf: () => null, host: HOST }) === null, 'unknown preset');
+
+  // current layout name, previous auto-save, auto-save stamp
+  const st = memStore();
+  eq(L.currentName(st, 'u', 'p'), '', 'no layout named yet');
+  L.setCurrentName(st, 'u', 'p', 'Planning'); eq(L.currentName(st, 'u', 'p'), 'Planning', 'the chip name is stored per user and project'); eq(L.currentName(st, 'u', 'q'), '', 'other project: its own');
+  const w1 = D.openWin(D.emptyWs(), feat('F90'), null, HOST);
+  L.saveCurrent(st, 'u', 'p', w1);
+  const info = L.currentInfo(st, 'u', 'p');
+  ok(info && info.count === 1 && info.at > 0, 'the auto-saved layout carries its time and window count');
+  L.keepPrevious(st, 'u', 'p');
+  L.saveCurrent(st, 'u', 'p', D.emptyWs());
+  const prev = L.loadPrevious(st, 'u', 'p', null);
+  ok(prev && prev.count === 1 && prev.at > 0 && Object.keys(prev.ws.wins).length === 1, 'Restore last auto-save: the layout before the last reset / preset is kept');
+  eq(L.loadPrevious(st, 'x', 'y', null), null, 'nothing kept yet');
+}
+
+// layout chip actions on the mixin
+{
+  const store = memStore(); globalThis.localStorage = store;
+  const toasts = [];
+  const app = { state: { ws: wsInitial(), tab: 'gantt', editRev: 0, datasetKey: 'construction', selection: null, ready: true, role: 'planner' }, project: { name: 'R', activities: [] },
+    setState(p, cb) { Object.assign(this.state, typeof p === 'function' ? p(this.state) : p); if (cb) cb(); }, toastUndo: t => toasts.push(t), calcStamp: () => '' };
+  Object.assign(app, wsWindowActions); for (const k of Object.keys(wsWindowActions)) app[k] = wsWindowActions[k].bind(app);
+  app.wsRegister(feat('F32')); app.wsRegister(feat('F90'));
+  ok(app.wsSaveCurrentLayout() === false && app.state.menu === 'ws-layout', 'Ctrl+Alt+S with no named layout opens the Layout menu');
+  app.wsOpen('F90'); ok(app.wsSaveLayout('Planning') && app.wsLayoutName() === 'Planning', 'saving names the layout (the chip)');
+  ok(app.wsSaveCurrentLayout() === true && toasts.some(t => /Planning/.test(t)), 'Ctrl+Alt+S saves over the named layout and says so');
+  ok(app.wsApplyPreset('cost') && app.state.tab === 'timecost' && app.state.ws.wins.F32 && !app.state.ws.wins.F90, 'a role preset replaces the layout: its view, its windows');
+  ok(app.wsLayoutName() === 'Cost controller', 'the chip shows the preset');
+  const prev = app.wsLastAuto();
+  ok(prev && prev.count === 1, 'the layout before the preset is the last auto-save');
+  ok(app.wsRestorePrevious() && app.state.ws.wins.F90 && !app.state.ws.wins.F32, 'Restore brings it back');
+  ok(!app.wsApplyPreset('nope'), 'unknown preset is refused');
+  app.wsResetLayout(); ok(Object.keys(app.state.ws.wins).length === 0 && app.wsLayoutName() === '' && app.wsLastAuto().count === 1, 'Reset clears the name and keeps the last auto-save');
+}
+
+// ---------- canvas alignment: F02 menu bar (11 groups) and toolbar (SP-04-02) ----------
+{
+  const T = tr;
+  const reg = new Map(['F19', 'F18', 'F10', 'F24', 'F26', 'F43', 'F66', 'F36', 'F27', 'F05', 'F23', 'F16', 'F12'].map(id => [id, feat(id, { name: 'Name ' + id })]));
+  reg.set('F43', feat('F43', { name: 'Analyze risks', minRole: 'planner' }));
+  const base = { t: T, features: reg, nameOf: id => (reg.get(id) || {}).name || id, role: 'planner', canUndo: true, canRedo: false, windows: [{ key: 'F10', id: 'F10', name: 'Name F10', on: true }], panels: { nav: false, insp: false, bottom: false, status: true, max: false }, tab: 'gantt', dirty: false };
+  const bar = MB.buildMenuBar(base);
+  eq(bar.map(g => g.id), ['project', 'gantt', 'action', 'filter', 'calc', 'risk', 'reports', 'compare', 'view', 'window', 'help'], 'the 11 menu groups of the board, in order');
+  ok(bar.every(g => g.label && g.items.length), 'every group has a label and items');
+  const calc = bar.find(g => g.id === 'calc').items;
+  eq(calc.slice(0, 4).map(i => [i.act.cmd, i.hint]), [['cpm', 'F9'], ['level', 'Ctrl+F9'], ['peaks', 'Ctrl+F8'], ['costs', 'F8']], 'Calculation: CPM F9, Level Ctrl+F9, Peaks Ctrl+F8, Costs F8');
+  ok(bar.flatMap(g => g.items).every(i => i.sep || (i.key && i.label && i.act && typeof i.act.do === 'string')), 'every item has a key, a label and an action');
+  const un = bar.flatMap(g => g.items).find(i => i.act.do === 'open' && i.act.id === 'F24');
+  ok(un && !un.disabled, 'a registered feature opens');
+  const gone = bar.flatMap(g => g.items).find(i => i.act.do === 'open' && i.act.id === 'F52');
+  ok(gone && gone.disabled && /not available/.test(gone.reason), 'an unbuilt feature is greyed with "not available"');
+  const asViewer = MB.buildMenuBar({ ...base, role: 'viewer' });
+  const risk = asViewer.find(g => g.id === 'risk').items.find(i => i.act.id === 'F43');
+  ok(risk.disabled && /planner/.test(risk.reason), 'a role gate says why in the tooltip');
+  const undoV = asViewer.find(g => g.id === 'action').items.find(i => i.act.do === 'undo');
+  ok(undoV.disabled && /Viewer role: read-only/.test(undoV.reason), 'Undo as a Viewer: disabled with the reason');
+  const undoN = MB.buildMenuBar({ ...base, canUndo: false }).find(g => g.id === 'action').items.find(i => i.act.do === 'undo');
+  ok(undoN.disabled && undoN.reason, 'Undo with nothing to undo is disabled with a reason');
+  const win = bar.find(g => g.id === 'window').items;
+  ok(win.some(i => i.act.do === 'focus' && i.act.key === 'F10' && i.on) && win.some(i => i.act.do === 'home') && win.some(i => i.act.do === 'next-view'), 'Window lists the open windows, Back to home, Next view');
+  // toolbar
+  const tb = MB.toolbarModel(base);
+  eq(tb.filter(b => b.act && b.act.do === 'calc').map(b => b.hint), ['F9', 'Ctrl+F9', 'Ctrl+F8', 'F8'], 'toolbar: the four calculation buttons with their keys');
+  ok(tb.some(b => b.act && b.act.do === 'undo') && tb.some(b => b.act && b.act.do === 'save') && tb.some(b => b.menu === 'dock'), 'toolbar: Undo, Save, Dock');
+  ok(MB.toolbarModel({ ...base, role: 'viewer' }).find(b => b.act && b.act.do === 'save').disabled, 'Save is disabled for a Viewer');
+  ok(MB.toolbarModel({ ...base, windows: [] }).find(b => b.menu === 'dock').disabled, 'Dock needs a focused window');
+  const dock = MB.dockItems({ ...base, focusKey: 'F10' });
+  eq(dock.map(d => d.act.zone), ['left', 'right', 'bottom', 'center', 'float'], 'Dock menu: left, right, bottom, centre, float');
 }
 
 // ---------- descriptors of this cluster and strings ----------
