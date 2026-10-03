@@ -398,6 +398,9 @@ try {
   await shot(pg, 'u10-groups');
   ok(await pg.locator('[data-testid^="hdr-item-"]').count() === 2 && /Activities, Resources, Timeline/.test(await pg.getAttribute(T('hdr-item-gantt'), 'title')), 'the ribbon lists the screens of the group (Gantt, Simulate) with what each opens in its tooltip');
   ok(await pg.locator(T('bar-tb-calc-cpm')).count() === 1 && await pg.locator(T('bar-tb-calc-level')).count() === 1 && await pg.locator(T('hdr-undo')).count() === 1 && await pg.locator(T('rb-redo')).count() === 1, 'the Schedule ribbon carries Calculate (CPM, Level, Peaks, Costs) and Undo / Redo');
+  // audit (3 Oct): every ribbon command carries a tooltip, none of its labels is cut with an ellipsis, and the hidden start-date input has a name
+  const rbBad = await pg.evaluate(() => [...document.querySelectorAll('.ribbon .rb-cmd')].filter(b => !b.title || [...b.querySelectorAll('span')].some(s => s.scrollWidth > s.clientWidth + 1)).map(b => b.dataset.testid));
+  ok(rbBad.length === 0 && !!(await pg.getAttribute('.kpi-date-input', 'aria-label')), 'every ribbon command has a tooltip and a whole label' + (rbBad.length ? ': ' + rbBad.join(', ') : '') + '; the start-date input is named');
   // every screen is reachable through the groups
   const reach = [['dash', 'plan'], ['data', 'plan'], ['gantt', 'schedule'], ['sim', 'schedule'], ['timecost', 'resources'], ['assurance', 'analyse'], ['forensics', 'analyse'], ['drag', 'analyse'], ['valid', 'analyse'], ['risk', 'risk'], ['agent', 'assist'], ['models', 'assist'], ['how', 'assist'], ['reports', 'report']];
   let reached = 0;
