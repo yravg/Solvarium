@@ -104,7 +104,7 @@
 [data-ws-sel]::after { content: ''; position: absolute; inset: 0; background: rgba(59,111,212,.14); border-top: 1px solid rgba(59,111,212,.55); border-bottom: 1px solid rgba(59,111,212,.55); pointer-events: none; z-index: 30; }
 
 /* focus mode: the chrome steps aside, Esc brings it back */
-html.ws-focus .gtop, html.ws-focus .kpis, html.ws-focus .ws-status, html.ws-focus .wq-strip, html.ws-focus .ws-rail { display: none !important; }
+html.ws-focus .gtop, html.ws-focus .kpis, html.ws-focus .wq-tabs, html.ws-focus .ws-status, html.ws-focus .wq-strip, html.ws-focus .ws-rail { display: none !important; }
 .wq-focus-pill { position: fixed; top: 10px; right: 14px; z-index: 100; display: flex; align-items: center; gap: 10px; padding: 5px 6px 5px 12px; border-radius: 999px; background: var(--ink); color: var(--on-ink-2); font: 600 11.5px var(--font-sans); box-shadow: 0 8px 22px -10px rgba(10,24,20,.7); opacity: .9; }
 .wq-focus-pill:hover { opacity: 1; }
 .wq-focus-pill kbd { background: var(--ink-2); border-color: var(--ink-line-2); color: var(--ink-muted); }
@@ -126,3 +126,23 @@ html.ws-locked .ws-title { cursor: default; }
 .wq-help-body .sec p { margin: 4px 0 0; font-size: 12.5px; line-height: 1.5; }
 .wq-help-body .row { display: flex; gap: 8px; flex-wrap: wrap; }
 .wq-help-body .note { color: var(--muted); font-size: 12px; margin: 0; }
+
+/* document tabs (U08) */
+.wq-tabs { flex: none; display: flex; align-items: flex-end; gap: 2px; padding: 4px 14px 0; font: 12px var(--font-sans); color: var(--text); overflow-x: auto; }
+.wq-tabs .tab { display: inline-flex; align-items: center; gap: 7px; padding: 5px 8px 5px 12px; border: 1px solid var(--line); border-bottom: 0; border-radius: 9px 9px 0 0; background: var(--card); color: var(--muted); cursor: pointer; white-space: nowrap; max-width: 300px; }
+.wq-tabs .tab.on { background: var(--panel); color: var(--text); box-shadow: inset 0 2px 0 var(--accent); }
+.wq-tabs .tab.base { background: var(--card-2); }
+.wq-tabs .tab b { font: 700 11px var(--font-mono); }
+.wq-tabs .tab .v { font-weight: 600; }
+.wq-tabs .tab .d { font: 500 10.5px var(--font-mono); color: var(--muted); }
+.wq-tabs .tab .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
+.wq-tabs .tab .bs, .wq-tabs .tab .cc { font: 700 9.5px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; padding: 1px 6px; border-radius: 999px; background: var(--card-2); border: 1px solid var(--line-2); color: var(--muted); }
+.wq-tabs .tab .x { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 15px; line-height: 1; padding: 0 3px; border-radius: 4px; }
+.wq-tabs .tab .x:hover { background: var(--card-2); color: var(--text); }
+.wq-tabs .new { border: 1px solid var(--line); border-bottom: 0; border-radius: 9px 9px 0 0; background: transparent; width: 28px; height: 26px; color: var(--muted); cursor: pointer; font: 600 15px var(--font-sans); }
+.wq-split-zones { position: fixed; z-index: 115; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px; background: rgba(20,40,32,.18); }
+.wq-split-zones .z { border: 2px dashed var(--ink-line-2); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: var(--ink); background: rgba(251,247,238,.55); font: 600 14px var(--font-sans); text-align: center; padding: 20px; }
+.wq-split-zones .z.on { border-color: var(--accent); background: rgba(217,72,43,.14); }
+.wq-modal { background: var(--panel); border: 1px solid var(--ink-line); border-radius: 14px; box-shadow: var(--shadow-pop); padding: 16px 18px; width: min(440px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 8px; margin-top: 10vh; font-family: var(--font-sans); }
+.wq-modal .row { display: flex; gap: 8px; flex-wrap: wrap; }
+.wq-modal .note { color: var(--muted); font-size: 12px; margin: 0; }

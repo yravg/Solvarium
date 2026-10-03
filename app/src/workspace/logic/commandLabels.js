@@ -79,4 +79,5 @@ export const CMD_LABELS = {
   'prev-view': ['Previous view', 'Tampilan sebelumnya'],
   'maximise': ['Maximise / restore window', 'Maksimalkan / pulihkan jendela'],
   'main-window': ['Main window', 'Jendela utama'],
+  'split-compare': ['Compare beside the open version', 'Bandingkan di samping versi yang terbuka'],
 };
