@@ -1,16 +1,8 @@
 // F74 viewer mode, app-wide: the read-only banner under the header and the hook the header controls use to disable themselves (logic/viewerMode.js).
 import React from 'react';
-import { addStrings, tr } from '../../i18n/index.js';
+import { tr } from '../../i18n/index.js';
 import { useRole } from '../../projects/role.js';
-import { VIEW_ONLY_CONTROLS, isViewOnly, viewerBanner, leaveViewer, subscribe } from '../logic/viewerMode.js';
-
-const S = {
-  'ws.viewer.banner': ['You are viewing as {who} (viewer). This view is read-only: Level, Optimize, Accept, Save version and Export are off. Ask an owner for edit rights.', 'Anda melihat sebagai {who} (pembaca). Tampilan ini hanya-baca: Ratakan, Optimalkan, Terima, Simpan versi, dan Ekspor nonaktif. Minta hak ubah kepada pemilik.'],
-  'ws.viewer.banner_anon': ['You are a viewer. This view is read-only: Level, Optimize, Accept, Save version and Export are off. Ask an owner for edit rights.', 'Anda pembaca. Tampilan ini hanya-baca: Ratakan, Optimalkan, Terima, Simpan versi, dan Ekspor nonaktif. Minta hak ubah kepada pemilik.'],
-  'ws.viewer.leave': ['Back to my role', 'Kembali ke peran saya'],
-};
-for (const c of VIEW_ONLY_CONTROLS) S['ws.viewer.reason_' + c.key] = [c.reason, 'Hanya melihat: ' + c.label.toLowerCase() + ' tidak tersedia'];
-addStrings({ en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) });
+import { isViewOnly, viewerBanner, leaveViewer, subscribe } from '../logic/viewerMode.js';
 
 /** true while the app is read-only; re-renders on a role change and on View as / Back */
 export function useViewOnly() {
@@ -19,7 +11,7 @@ export function useViewOnly() {
   return isViewOnly(role);
 }
 /** the title a disabled control carries, '' when the app is editable */
-export const viewOnlyTitle = (off, key) => (off ? tr('ws.viewer.reason_' + key) : undefined);
+export const viewOnlyTitle = (off, key) => (off ? tr('ws.viewer.reason_' + key.replace(/-/g, '_')) : undefined);
 
 export default function ViewerBanner() {
   const off = useViewOnly(); const b = off ? viewerBanner() : null;
