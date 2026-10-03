@@ -4,7 +4,13 @@ import * as E from '../src/engine/engine.js';
 import { collectFindings, MODULES } from '../src/analysis/reports/collect.js';
 import { createStore } from '../src/projects/store.js';
 import { narrativeRecord, toNarrative, checkNarrative, citation, narrativeStore, NARRATIVE_KIND, LOCKED, narrativeBanners } from '../src/analysis/reports/narrativeStore.js';
-import { facts, traced, trace, narrative, slipAttribution, simFacts, exposureShare } from '../src/analysis/reports/pack.js';
+import { facts, traced, trace, narrative, slipAttribution, simFacts, exposureShare, baselineLines, execHtml, stamp } from '../src/analysis/reports/pack.js';
+import { ldContext, ldShareOf, ldTotal, LD_BASIS } from '../src/analysis/reports/ldShare.js';
+import { emptyInputs } from '../src/analysis/timecost/costs.js';
+import { entryOf } from '../src/analysis/quality/benchmark.js';
+import { scheduleOf } from '../src/analysis/quality/schedule.js';
+import { milestoneGrid } from '../src/analysis/forensics/history.js';
+import { applyRewrite } from '../src/analysis/reports/rewrite.js';
 
 let fails = 0;
 const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
@@ -60,7 +66,7 @@ const rec = narrativeRecord(nar2, { cid: 'c1', rev: meta.rev, now: '2026-09-29T1
 ok(checkNarrative(rec) === null && rec.status === 'draft' && rec.findings.length === nar2.sections.reduce((s, x) => s + x.lines.length, 0), 'record: draft, one finding per cited sentence (' + rec.findings.length + ')');
 ok(rec.findings.every(f => f.citation.module && f.citation.rev) && rec.findings.find(f => f.citation.module === 'Risk').citation.ranAt === '2026-09-29T09:00:00Z', 'every finding carries its citation; ran-at time from the collector');
 ok(rec.findings.some(f => f.activityIds.includes('A29')), 'activity IDs picked out of the finding text');
-ok(JSON.stringify(toNarrative(rec)) === JSON.stringify({ title: nar2.title, sections: nar2.sections.map(s => ({ label: s.label, lines: s.lines.map(l => ({ text: l.text, cite: l.cite })) })) }), 'record → narrative round-trips the text and citations');
+ok(JSON.stringify(toNarrative(rec)) === JSON.stringify({ title: nar2.title, sections: nar2.sections.map(s => ({ label: s.label, lines: s.lines.map(l => ({ text: l.text, cite: l.cite, status: l.status })) })) }), 'record → narrative round-trips the text and citations');
 ok(/no citation/.test(checkNarrative({ ...rec, findings: [{ ...rec.findings[0], citation: { module: '' } }] })) && /status/.test(checkNarrative({ ...rec, status: 'final' })), 'uncited finding and unknown status are refused');
 const sapi = createStore({ E, storage: mem() });
 const sp = await sapi.createProject({ project: base(), name: 'Riv', startDate: START });
@@ -95,7 +101,7 @@ sapi.saveRecord(cid, 'halfstep-analysis', { v: 1, at: '2026-09-28T08:00:00Z', ba
 sapi.saveRecord(cid, 'halfstep-analysis', { v: 1, at: '2026-09-29T08:00:00Z', baseline: { label: 'Update 1' }, current: { label: 'Update 2' }, finish: { total: 6, progress: 2, revision: 4 } }, { carry: true });
 sapi.saveRecord(cid, 'tia-analysis', { name: 'TIA 1', at: '2026-09-29T07:00:00Z', events: ['E1', 'E2'], total: 4 });
 const c1 = collectFindings(sapi, cid, { rev: meta.rev, startDate: START });
-ok(c1.found.length === 3 && c1.missing.join() === 'Trend', 'saved Monte Carlo, half-step and TIA results read; Trend missing');
+ok(c1.found.length === 3 && c1.missing.join() === 'Trend,Milestones,Cleanse,EoT register,Benchmark', 'saved Monte Carlo, half-step and TIA results read; the other modules missing');
 const hsl = c1.found.find(f => f.module === 'Half-step');
 ok(/\+6 wd, \+2 from progress and \+4 from revisions/.test(hsl.lines[0].text) && hsl.ranAt === '2026-09-29T08:00:00Z', 'the newest half-step run is the one read, with its run time');
 ok(/P80 18\/10\/2024/.test(c1.found[0].lines[0].text) && c1.ranAt['Monte Carlo'] === '2026-09-29T09:00:00Z', 'Monte Carlo P-dates from the saved run, dated');
@@ -141,7 +147,105 @@ console.log('T-60-12 totals, determinism, engine unchanged');
   ok(texts.every(l => l.cite && / · /.test(l.cite)), 'every sentence ends with a module · revision citation (' + texts.length + ')');
   const saved = narrativeStore(sapi, other.id); saved.save(r1.r);
   const back = toNarrative(narrativeStore(sapi, other.id).read());
-  ok(JSON.stringify(back) === JSON.stringify({ title: r1.n.title, sections: r1.n.sections.map(x => ({ label: x.label, lines: x.lines.map(l => ({ text: l.text, cite: l.cite })) })) }), 'after a store reload the narrative reads back word for word');
+  ok(JSON.stringify(back) === JSON.stringify({ title: r1.n.title, sections: r1.n.sections.map(x => ({ label: x.label, lines: x.lines.map(l => ({ text: l.text, cite: l.cite, status: l.status })) })) }), 'after a store reload the narrative reads back word for word');
+}
+
+
+console.log('US-ST01 LD share per activity');
+{
+  const prev = { project: base(), label: 'Update 1' };
+  const reg = { governing: 'MS1', milestones: [{ id: 'MS1', name: 'Handover', act: '', contract: '2024-12-02', ld: 'LD', claims: [{ ev: 'E1', claimed: 5, awarded: 3 }, { ev: 'E2', claimed: 2, awarded: null }] }] };
+  const inp = (patch = {}) => { const i = emptyInputs(); i.contract = [{ id: 'MS1', name: 'Handover', main: true, contractDate: '2024-12-02', ldDate: '2024-12-09' }]; i.money.ldRate = 5000; i.ldRefs = { MS1: { exhibit: 'C', clause: '12.3', page: '45' } }; return Object.assign(i, patch); };
+  const ld = ldContext({ inputs: inp(), reg });
+  ok(ld.rate === 5000 && ld.status === 'referenced' && !ld.placeholder && ld.milestone.id === 'MS1' && ld.ref === 'C · cl. 12.3 · p. 45', 'rate from Project setup, milestone from the EoT register through contractSelector, with its contract reference');
+  ok(ldContext({ inputs: inp({ demo: true }), reg }).placeholder === true && ldContext({ inputs: inp({ demo: true }), reg }).status === 'placeholder', 'a demo rate stays labelled a placeholder');
+  ok(ldContext({ inputs: inp({ ldRefs: {} }), reg }).status === 'draft' && ldContext({ inputs: inp({ ldRefs: {} }), reg }).rate === null, 'a rate without exhibit, clause and page is a draft: left out, not used');
+  ok(ldContext({ inputs: emptyInputs(), reg }).status === 'none' && /No LD rate/.test(ldContext({ inputs: emptyInputs(), reg: null }).text), 'no rate set → none, said in words');
+  ok(ldContext({ inputs: inp(), reg, rates: [{ id: 'ldRate:MS1', confirmed: null }] }).placeholder === true && ldContext({ inputs: inp(), reg, rates: [{ id: 'ldRate:MS1', confirmed: { by: 'cm', at: '2026-09-30' } }] }).status === 'confirmed', 'the rate store\'s confirmation decides placeholder or confirmed');
+  const frozenReg = JSON.stringify(reg), frozenInp = JSON.stringify(inp());
+  const F2 = facts(E, p2, START, prev, { ld });
+  const rows = traced(p2, F2, null, p2.activities.length), withDays = rows.filter(r => r.contribWd > 0);
+  ok(withDays.length > 0 && withDays.every(r => r.ld === r.contribWd * 5000) && rows.filter(r => !(r.contribWd > 0)).every(r => r.ld === 0 || r.ld === null), 'LD share = days added to the slip × the LD rate (' + withDays.map(r => r.id + ' ' + r.ld).join(', ') + ')');
+  const tr0 = trace(p2, meta, F2, null, withDays[0].id);
+  ok(tr0.ld === withDays[0].ld && tr0.ldInfo.rate === 5000 && tr0.ldBasis === LD_BASIS && tr0.lines.length === 3 && tr0.share === null, 'the trace carries LD share and its basis; the three lines and the exposure share are still there');
+  ok(ldTotal(rows.map(r => r.ld), { ...ld, cap: 10000 }) === 10000 && ldTotal(rows.map(r => r.ld), ld) === rows.reduce((a, r) => a + (r.ld || 0), 0) && ldShareOf(-3, ld) === 0 && ldShareOf(null, ld) === null && ldShareOf(2, { rate: null }) === null, 'total capped at the LD cap; recovered days count 0; no rate or no slip → null');
+  const Fn = facts(E, p2, START, prev);
+  ok(traced(p2, Fn, null, 3).every(r => r.ld === null), 'no LD context → no LD money, never 0');
+  const sim = simFacts({ ok: true, finish: [[100, 110]], crit: { A25: 0.8 }, iterations: 2, seed: 1 }, START);
+  const ex = traced(p2, F2, sim, p2.activities.length).find(r => r.id === 'A25');
+  ok(ex.share != null && 'ld' in ex, 'the exposure share is kept beside the LD share');
+  const html = execHtml(narrative(p2, meta, F2, null), traced(p2, F2, null), stamp(meta, { state: 'passed' }), null, null, { ld });
+  ok(/<th>LD share<\/th><th>Exposure share<\/th>/.test(html) && /LD share = days added to the slip × LD rate per day · MS1 · LD rate 5000 per day/.test(html), 'executive summary table has the LD share and exposure share columns, with the rate basis');
+  const phtml = execHtml(narrative(p2, meta, F2, null), traced(p2, F2, null), stamp(meta, { state: 'passed' }), null, null, { ld: ldContext({ inputs: inp({ demo: true }), reg }) });
+  ok(/PLACEHOLDER rate, not for claims/.test(phtml), 'a placeholder rate is printed as one');
+  ok(JSON.stringify(reg) === frozenReg && JSON.stringify(inp()) === frozenInp, 'read-only: the register and the setup inputs are untouched');
+}
+
+console.log('US-AI01 narrative: modules, status, milestone shifts, baseline, cleanse, EoT, benchmark');
+{
+  const st2 = createStore({ E, fetchText: async () => '' });
+  const pr = await st2.createProject({ name: 'AI01', from_template: 'demo-riv' });
+  const cid2 = pr.cutoffs[0].id;
+  const cur = grown(), prevP = base();
+  const Fc = facts(E, cur, START, { project: prevP, label: 'Update 1' });
+  // benchmark: no set → "No benchmark set is loaded"; thin set → says so; a set of 6 → quartile narrative from the module
+  const sNow = scheduleOf(cur, Fc.cpm);
+  const nb0 = narrative(cur, meta, Fc, null, collectFindings(st2, cid2, { rev: meta.rev, startDate: START }));
+  ok(nb0.sections[3].lines.length === 1 && nb0.sections[3].lines[0].text === 'No benchmark set is loaded for this project.' && nb0.sections[3].lines[0].status === 'not run', 'no library → "No benchmark set is loaded", status not run');
+  const mk = (n) => Array.from({ length: n }, (_, i) => { const p = base(); p.activities = p.activities.map((a, k) => (k % (i + 2) === 0 ? { ...a, dur: a.dur + i } : a)); return entryOf(scheduleOf(p, E.solveCPM(p)), { label: 'L' + i, rev: 'r' + i, sector: 'Industrial', contractor: 'Main contractor' }); });
+  const c3 = collectFindings(st2, cid2, { rev: meta.rev, startDate: START, benchmark: { s: sNow, library: mk(3) } });
+  ok(c3.bench.state === 'thin' && /holds 3 past schedules; at least 5/.test(narrative(cur, meta, Fc, null, c3).sections[3].lines[0].text), 'a set under 5 is named as too thin to position');
+  const c6 = collectFindings(st2, cid2, { rev: meta.rev, startDate: START, benchmark: { s: sNow, library: mk(6) } });
+  const nb6 = narrative(cur, meta, Fc, null, c6).sections[3];
+  ok(c6.bench.state === 'run' && nb6.lines.every(l => l.cite === 'Benchmark · Update 2' && l.status === 'run') && /of 9 metrics sit in the bottom quartile|No metric sits in the bottom quartile/.test(nb6.lines[0].text) && !nb6.lines.some(l => /No benchmark set/.test(l.text)), 'a set of 6: the benchmark module\'s quartile narrative replaces the hard-coded line, cited Benchmark · Update 2 · run');
+  ok(c6.status.Benchmark === 'run' && c3.status.Benchmark === 'not run' && !c6.missing.includes('Benchmark'), 'module status: run / not run');
+
+  // milestone shifts from the history grid
+  const revs = [{ key: 'a', label: 'Update 1', project: prevP, startDate: START }, { key: 'b', label: 'Update 2', project: cur, startDate: START }];
+  const grid = milestoneGrid(revs, null, 0), moved = grid.rows.filter(r => r.delta);
+  const cm = collectFindings(st2, cid2, { rev: meta.rev, startDate: START, revs });
+  const ml = cm.found.find(f => f.module === 'Milestones');
+  ok(grid.rows.length > 0 && moved.length > 0 && ml && ml.section === 'Progress and slip' && new RegExp(`^${moved.length} of ${grid.rows.length} milestones? moved since Update 1`).test(ml.lines[0].text) && moved.slice(0, 1).every(r => ml.lines[0].text.includes(r.id)) && ml.lines[0].cite === 'Milestones · Update 2', 'milestone-shift lines read the milestone history grid (' + ml.lines[0].text.slice(0, 80) + '…)');
+  ok(collectFindings(st2, cid2, { rev: meta.rev, startDate: START, revs: [revs[0]] }).missing.includes('Milestones') && !collectFindings(st2, cid2, { rev: meta.rev, startDate: START, revs: [revs[0], { ...revs[0], key: 'c', label: 'Update 2' }] }).found.find(f => f.module === 'Milestones').lines[0].text.includes('moved since') === false, 'one revision: no milestone line; two identical revisions: "None of the n milestones moved"');
+
+  // baseline deviation
+  const noBl = baselineLines(cur, Fc, meta.rev);
+  ok(noBl.length === 1 && noBl[0].cite === 'Baseline · not run' && /not measured/.test(noBl[0].text), 'no baseline dates → said, status not run');
+  const withBl = grown(); const bcpm = E.solveCPM(base());
+  withBl.activities = withBl.activities.map(a => ({ ...a, blStart: bcpm.ES[a.id], blFinish: bcpm.EF[a.id] }));
+  const Fb = facts(E, withBl, START, { project: prevP, label: 'Update 1' });
+  const bl = baselineLines(withBl, Fb, meta.rev);
+  ok(bl.length === 2 && /wd later than the baseline finish/.test(bl[0].text) && /forecast to finish after their baseline/.test(bl[1].text) && bl.every(l => l.cite === 'Baseline · Update 2'), 'baseline deviation lines: finish variance and slipped activities');
+  ok(narrative(withBl, meta, Fb, null, null).sections[1].lines.some(l => /^Baseline/.test(l.cite)) && /slip is not measured/.test(narrative(withBl, meta, facts(E, withBl, START, null), null, null).sections[1].lines.at(-1).text), 'baseline lines are part of Progress and slip; the "slip is not measured" line stays last');
+
+  // cleanse
+  st2.saveRecord(cid2, 'cleanse.proposal', { id: 'p1', status: 'accepted', source: { rev: 'Update 2' }, at: '2026-09-29T08:00:00Z' });
+  st2.saveRecord(cid2, 'cleanse.proposal', { id: 'p2', status: 'rejected', source: { rev: 'Update 2' }, at: '2026-09-29T08:05:00Z' });
+  st2.saveRecord(cid2, 'cleanse.proposal', { id: 'p3', status: 'pending', source: { rev: 'Update 2' } });
+  const cc = collectFindings(st2, cid2, { rev: meta.rev, startDate: START }), cl = cc.found.find(f => f.module === 'Cleanse');
+  ok(cl && cl.section === 'Quality' && /proposed 3 repairs: 1 accepted, 1 rejected, 1 still open/.test(cl.lines[0].text) && cl.status === 'run' && cc.ranAt.Cleanse === '2026-09-29T08:05:00Z', 'cleanse findings: counts by decision, dated, in Quality');
+  ok(collectFindings(st2, cid2, { rev: 'Update 3', startDate: START }).found.find(f => f.module === 'Cleanse').status === 'stale', 'a cleanse run on another revision is stale');
+
+  // EoT and LD
+  const reg = { governing: 'MS1', milestones: [{ id: 'MS1', name: 'Handover', act: '', contract: '2024-12-02', ld: 'LD', claims: [{ ev: 'E1', claimed: 5, awarded: 3 }, { ev: 'E2', claimed: 2, awarded: null }] }] };
+  const ld = { milestone: { id: 'MS1' }, rate: 5000, placeholder: true, text: 'x' };
+  const ce = collectFindings(st2, cid2, { rev: meta.rev, startDate: START, eot: reg, ld }), eo = ce.found.find(f => f.module === 'EoT register');
+  ok(eo && /1 milestone: 3 wd awarded of 7 wd claimed, 1 claim pending and 0 excluded/.test(eo.lines[0].text) && /MS1 Handover has contract date 02\/12\/2024 and LD date 05\/12\/2024/.test(eo.lines[1].text) && /LD rate for MS1 is 5000 per day \(placeholder rate, not confirmed\)/.test(eo.lines[2].text), 'EoT / LD findings: awards, contract and LD dates, and a placeholder rate said to be one');
+
+  // stale modules and the status on every cited line
+  st2.saveRecord(cid2, 'risk-result', { id: 'pre', at: '2026-09-29T09:00:00Z', stamp: { rev: 'Update 1' }, confidence: { iterations: 1000, seed: 7, rows: [{ p: { 10: 90, 50: 100, 80: 110, 90: 120 } }] } });
+  const cs = collectFindings(st2, cid2, { rev: meta.rev, startDate: START }), mcF = cs.found.find(f => f.module === 'Monte Carlo');
+  ok(mcF.status === 'stale' && cs.status['Monte Carlo'] === 'stale' && /P10 \d\d\/\d\d\/2024, P50/.test(mcF.lines[0].text) && mcF.lines[0].cite === 'Monte Carlo · Update 2' && mcF.lines[0].status === 'stale', 'a saved run made on another revision is stale: P10 included, cite unchanged, status stale');
+  const nn = narrative(cur, meta, Fc, null, collectFindings(st2, cid2, { rev: meta.rev, startDate: START, eot: reg, ld, benchmark: { s: sNow, library: mk(6) }, revs }));
+  const all = nn.sections.flatMap(x => x.lines);
+  ok(all.every(l => l.cite && / · /.test(l.cite) && ['run', 'stale', 'not run'].includes(l.status)), `every one of ${all.length} lines carries module · revision and a status: ` + [...new Set(all.map(l => l.status))].join(' / '));
+  const html = execHtml(nn, traced(cur, Fc, null), stamp(meta, { state: 'passed' }), null, null, {});
+  ok(/<span class="cite">Quality · Update 2 · run<\/span>/.test(html) && /<span class="cite">Monte Carlo · Update 2 · stale<\/span>/.test(html) && /<span class="cite">Baseline · not run<\/span>/.test(html) && !/not run · not run/.test(html), 'the printed chip is module · revision · status (run, stale or not run)');
+  // wording-only rewrite keeps the status and refuses a changed figure
+  const nr = applyRewrite(nn, JSON.stringify(all.map((l, i) => ({ id: 'f' + (i + 1), text: i === 0 ? 'Reworded. ' + l.text : l.text }))));
+  ok(nr.nar.sections.flatMap(x => x.lines).every((l, i) => l.status === all[i].status && l.cite === all[i].cite) && nr.changed.length === 1, 'rewrite.js: wording only, status and cite untouched');
+  const rec = narrativeRecord(nn, { cid: cid2, rev: meta.rev });
+  ok(rec.findings.every(f => ['run', 'stale', 'not run'].includes(f.citation.status)) && toNarrative(rec).sections.flatMap(x => x.lines).every((l, i) => l.status === all[i].status), 'the narrative record stores each citation\'s status and reads it back');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');

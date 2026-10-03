@@ -1,14 +1,19 @@
 import React from 'react';
 import { stamped } from '../../../analysis/parity/stamp.js';
 import { expandTemplate } from '../../../analysis/risk/uncertainty.js';
-import { simulate, branchProblems, runBlock } from '../../../analysis/risk/mc.js';
+import { branchProblems, runBlock } from '../../../analysis/risk/mc.js';
+import { startSimulation, DEFAULT_ITERATIONS, LOW_ITERATIONS, SLOW_RUN_SECONDS, clampIterations, iterationAdvice, workersAvailable } from '../../../analysis/risk/mcPool.js';
 import { fnv1a } from '../../../analysis/risk/fingerprint.js';
 import { scenarioStoreKey, listScenarios, writeScenarios, uniqueName } from '../../../analysis/risk/scenarios.js';
 import { DEMO_REGISTER, DEMO_ACT_MAP, DEMO_RUN } from '../../../analysis/risk/demo.js';
-import { convergence, staleReason, resultsStore } from '../../../analysis/risk/sensitivity.js';
+import { convergence, staleReason, resultsStore, percentiles } from '../../../analysis/risk/sensitivity.js';
+import { contractTracked } from '../../../analysis/risk/exposure.js';
+import { weatherStore, wxPerAct, weatherCfg } from '../../../analysis/risk/weather.js';
+import { logAudit } from '../../../projects/auditLog.js';
+import { solveCPM } from '../../../engine/engine.js';
 import { tr } from '../../../i18n/index.js';
-import { baseOf, inputsFor, mainMilestone, records } from '../../../analysis/timecost/model.js';
-import { ldReferenced } from '../../../analysis/timecost/costs.js';
+import { baseOf, inputsFor, mainMilestone, records, contractRowsFromRegister } from '../../../analysis/timecost/model.js';
+import { ldReferenced, priceProject, xerCostRows } from '../../../analysis/timecost/costs.js';
 import { registerStore } from '../../../analysis/risk/register.js';
 import { riskModelStore, checkMatrix } from '../../../analysis/risk/correlate.js';
 import { loadRegister, wdBetweenIso } from '../../../analysis/forensics/eot.js';
@@ -75,8 +80,14 @@ export function dayIndex(startDate, s) {
 function registerContract(ctx) {
   try {
     const F = (ctx.cpm && ctx.cpm.F) || {}, fin = Object.keys(F).reduce((a, k) => (a == null || F[k] > F[a] ? k : a), null);
-    const m = mainMilestone(inputsFor(baseOf(ctx)), loadRegister(projectKey(ctx), ctx.project, ctx.startDate), fin);
-    return m && m.ldDate ? { contractDate: m.contractDate || null, eotWd: m.eotWd ?? (m.contractDate ? wdBetweenIso(m.contractDate, m.ldDate) : null), ldDate: m.ldDate, fromRegister: !!m.fromRegister } : null;
+    const inp = inputsFor(baseOf(ctx)), reg = loadRegister(projectKey(ctx), ctx.project, ctx.startDate);
+    const m = mainMilestone(inp, reg, fin);
+    if (!m || !m.ldDate) return null;
+    // the whole-works milestone activity and the other contract milestones that carry an activity and an LD date (sections):
+    // Project setup's contract rows when it has any, else the EoT register. Each is counted on its own finish (US-LD01).
+    const rows = (inp.contract || []).length ? inp.contract : contractRowsFromRegister(reg, fin);
+    const sections = rows.filter(r => r.id && r.id !== m.id && !r.main && r.act && r.ldDate && !r.timeBarred).map(r => ({ id: r.id, name: r.name || r.id, act: r.act, ldDate: r.ldDate }));
+    return { contractDate: m.contractDate || null, eotWd: m.eotWd ?? (m.contractDate ? wdBetweenIso(m.contractDate, m.ldDate) : null), ldDate: m.ldDate, act: m.act || null, sections, fromRegister: !!m.fromRegister };
   } catch { return null; }
 }
 
@@ -115,14 +126,14 @@ export function riskState(ctx) {
   const demo = ctx.isDemo;
   const rs = regStore(ctx), ms = r.groups && r.branches ? null : modelStore(ctx);
   return {
-    iterations: r.iterations || 5000, seed: r.seed ?? 42, mode: r.mode || 'pre', unit: r.unit || 'h:mm', rc: !!r.rc,
+    iterations: r.iterations || DEFAULT_ITERATIONS, seed: r.seed ?? 42, mode: r.mode || 'pre', unit: r.unit || 'h:mm', rc: !!r.rc,
     inputs: (r.inputs && (!r.inputsKey || r.inputsKey === inputsKey(ctx)) ? r.inputs : null) || savedInputs(ctx) || (demo && ctx.project ? templateInputs(ctx.project) : {}),
     register: rs ? rs.list() : r.register || (demo ? DEMO_REGISTER.map(x => ({ ...x, actsShown: x.acts, acts: x.acts.map(a => DEMO_ACT_MAP[a] || a), cost: x.cost ?? 1.5, mitigationCost: x.postProb < x.prob ? 0.4 : 0 })) : []),
     proposed: r.proposed || null,
     groups: r.groups || (ms ? ms.groups() : []), branches: r.branches || (ms ? ms.branches() : []),
     weather: r.weather !== undefined ? r.weather : (demo ? demoWeather() : null),
     contract: r.contract || (demo ? { contractDate: '2024-11-29', eotWd: 4, ldDate: '2024-12-05', sections: [{ name: 'Section A', ldDate: '2024-10-25' }] } : registerContract(ctx)),
-    cost: r.cost !== undefined ? r.cost : (demo && ctx.project ? generatedCost(ctx.project) : null),
+    cost: r.cost !== undefined ? r.cost : (demo && ctx.project ? generatedCost(ctx.project) : pricedCost(ctx)),
     result: r.result || null, resultPost: r.resultPost || null, running: r.running || null,
   };
 }
@@ -143,16 +154,86 @@ export function generatedCost(project) {
   return { items, fixedLo: -0.05, fixedHi: 0.12, demoValue: true };
 }
 
-export function buildCfg(st, mode) {
+// Cost model of a real project from the cost source order of Project setup (US-CRA01, same priceProject the time-cost track runs):
+// 1 cost in the XER · 2 rate card x quantity · 3 spread day rates · 4 lump sums · 5 WBS estimate. Each priced activity becomes a cost item
+// (td -> timeDep, fixed -> fixed); an unpriced activity is MISSING, never 0, and is listed (never sampled). The indirect rate per week
+// of Project setup is added to every iteration as rate x the sampled duration in weeks (the number the crash curve uses).
+// → { items, fixedLo, fixedHi, indirect: { ratePerWeek, endId, detWeeks } | null, indirectMissing, priced, of, missing[], partial[],
+//     coverage (priceProject's), sources: { [source]: n }, xer: bool, basis: 'priceProject' } or null (no project / demo).
+// Memoised on the project and the inputs that price it; the XER text is read only when the open file is one.
+const pricedMemo = new WeakMap();
+export function pricedCost(ctx) {
+  const P = ctx.project;
+  if (!P || ctx.isDemo) return null;
+  try {
+    const inp = setupInputs(ctx), text = ctx.source && typeof ctx.source.xer === 'string' ? ctx.source.xer : null, m = inp.money || {};
+    const key = fnv1a(JSON.stringify([inp.rates, inp.spreads, inp.spreadTags, inp.lumpSums, inp.wbsEstimate, inp.activities, m.indirectRateWeek, inp.indirectEndMilestone])) + ':' + (text ? text.length : 0) + ':' + scheduleSig(P);
+    const hit = pricedMemo.get(P);
+    if (hit && hit.key === key) return hit.value;
+    const cpm = ctx.cpm && ctx.cpm.S && ctx.cpm.F ? ctx.cpm : solveCPM(P);
+    if (!cpm || !cpm.ok) return null;
+    let xer = null;
+    if (text) { try { xer = xerCostRows(text); } catch { xer = null; } }
+    const price = priceProject(P, cpm, inp, xer);
+    const items = {}, partial = [], sources = {};
+    for (const [id, r] of Object.entries(price.per)) {
+      if (r.total == null) continue;
+      items[id] = { timeDep: +(r.td || 0), fixed: +(r.fixed || 0) };
+      if ((r.unrated || []).length) partial.push(id);
+      for (const n of r.sources) sources[n] = (sources[n] || 0) + 1;
+    }
+    const endId = price.coverage.endId, rate = m.indirectRateWeek;
+    const detWeeks = endId && cpm.EF && cpm.EF[endId] != null ? Math.max(0, cpm.EF[endId] - (P.dataDate | 0)) / 7 : null;
+    const value = { items, fixedLo: -0.05, fixedHi: 0.12, indirect: rate > 0 && endId && detWeeks != null ? { ratePerWeek: +rate, endId, detWeeks } : null, indirectMissing: !(rate > 0),
+      priced: Object.keys(items).length, of: Object.keys(price.per).length, missing: price.missing, partial, coverage: price.coverage, sources, xer: !!xer, basis: 'priceProject' };
+    pricedMemo.set(P, { key, value });
+    return value;
+  } catch { return null; }
+}
+
+// The activity whose finish is the project's (the engine's default first tracked activity): the latest early finish among live activities.
+export function terminalOf(project, cpm) {
+  if (!project || !cpm || !cpm.EF) return null;
+  const live = project.activities.filter(a => a.status !== 'Complete' && a.kind !== 'LOE');
+  return live.reduce((m, a) => (!m || cpm.EF[a.id] > cpm.EF[m.id] ? a : m), null)?.id || null;
+}
+// The finishes a run keeps (US-LD01): the whole-works milestone activity first (its LD date counts on it), then the section
+// milestones, then the usual project milestones. Without a whole-works activity (or when it is not in the schedule) the project's own
+// finish stands first and the Exposure screen says so; nothing here falls back to another milestone silently.
+export function trackedFor(contract, project, cpm) {
+  const own = contractTracked(contract, project);
+  if (!own.length) return undefined; // no contract activity: the engine's default (terminal + the last milestones)
+  const whole = contract && contract.act && own[0] === contract.act ? own[0] : null;
+  const out = [...new Set([whole || terminalOf(project, cpm) || own[0], ...own])];
+  if (cpm && cpm.EF && project) {
+    const ms = project.activities.filter(a => a.dur === 0 && a.status !== 'Complete' && a.kind !== 'LOE' && (a.preds || []).length && !out.includes(a.id)).sort((a, b) => cpm.EF[b.id] - cpm.EF[a.id]);
+    for (const a of ms) { if (out.length >= 4) break; out.push(a.id); }
+  }
+  return out;
+}
+
+export function buildCfg(st, mode, project, cpm) {
   const events = st.register.filter(e => e.status === 'accepted' && !e.weather && e.ml != null).map(e => ({
     id: e.id, acts: e.acts, prob: e.prob / 100, o: e.o, ml: e.ml, p: e.p, cost: e.cost || 0,
     postProb: e.postProb != null ? e.postProb / 100 : null, postO: e.postO ?? e.o, postMl: e.postMl ?? e.ml, postP: e.postP ?? e.p, postCost: e.cost || 0,
   }));
-  return { inputs: st.inputs, events, groups: st.groups, branches: st.branches, weather: st.weather && st.weather.monthly ? st.weather : null, cost: st.cost, mode };
+  const tracked = trackedFor(st.contract, project, cpm);
+  return { inputs: st.inputs, events, groups: st.groups, branches: st.branches, weather: st.weather && st.weather.monthly ? st.weather : null, cost: st.cost, mode, ...(tracked ? { tracked } : {}) };
 }
 
-// ---------------------------------------------------------------- running (worker)
-let worker = null;
+// Weather records of the open version for a run (read-only; Weather.jsx owns the editing store): the Projects-store version, else the session bag.
+export function wxReadStore(ctx) {
+  const cid = ctx.isDemo || !ctx.project ? null : baseOf(ctx).cid, mem = (ctx.an.risk || {}).wxMem || {};
+  return weatherStore(cid ? records() : { loadRecords: (c, k) => mem[k] || [], saveRecord: r => r, deleteRecord: () => true }, cid || 'mem');
+}
+
+// ---------------------------------------------------------------- iterations (US-MC01)
+// Default 10,000, settable from 100 to 100,000; below LOW_ITERATIONS the run bar warns, and a schedule big enough to
+// make a run slow gets an estimate beside it. The numbers and the estimate live in mcPool.js (pure, tested in node).
+export { DEFAULT_ITERATIONS, MIN_ITERATIONS, MAX_ITERATIONS, LOW_ITERATIONS, SLOW_RUN_SECONDS, clampIterations, estimateSeconds, iterationAdvice, workersAvailable } from '../../../analysis/risk/mcPool.js';
+
+// ---------------------------------------------------------------- running (worker pool, or the page in slices)
+let worker = null; // the running simulation handle (mcPool.js startSimulation): { cancel(), abort() }
 function portable(p) {
   return { name: p.name, activities: p.activities, calendars: p.calendars, defaultCal: p.defaultCal, horizon: p.horizon, dataDate: p.dataDate, resources: p.resources || [], dayCost: p.dayCost };
 }
@@ -195,12 +276,15 @@ export function startRun(ctx, mode) {
   const blk = runBlock(ctx.project);
   const why = (blk && blockText(blk)) || matrixProblem(st.groups) || branchProblem(ctx.project, st.branches);
   if (why) { ctx.toast(why); return; }
-  const cfg = buildCfg(st, mode);
+  const cfg = buildCfg(st, mode, ctx.project, ctx.cpm);
   const month0 = dayDate(ctx.startDate, 0).getUTCMonth();
+  // per-operation weather (US-WW01): each operation with its own Hs / Tp limits and alpha, month read at the iteration's own start
+  let wxPer = null; try { wxPer = wxPerAct(wxReadStore(ctx)); } catch { wxPer = null; }
+  cfg.weather = weatherCfg(cfg.weather, wxPer);
   if (cfg.weather) cfg.weather = { ...cfg.weather, day0Month: month0 };
   // T-45-07: every iteration also runs the hour-resolution CPM, on the P6 file's own calendars once parity passed
   const opts = { iterations: st.iterations, seed: st.seed, rc: st.rc, hours: true, startDate: ctx.startDate, xer: ctx.parity.state === 'passed' && ctx.source && ctx.source.xer ? ctx.source.xer : null };
-  const stamp = { iterations: st.iterations, seed: st.seed, mode, rc: st.rc, parity: ctx.parity.state, rev: ctx.meta.rev, cid: openCid(ctx), sched: scheduleSig(ctx.project), cost: costSig(st.cost), at: new Date().toISOString(), weatherRefused: st.weather && !st.weather.monthly ? tr('risk.no_hindcast_dataset') : (!st.weather ? tr('risk.no_hindcast_dataset') : null), contract: st.contract, costDemo: !!(st.cost && st.cost.demoValue) };
+  const stamp = { iterations: st.iterations, seed: st.seed, mode, rc: st.rc, parity: ctx.parity.state, rev: ctx.meta.rev, cid: openCid(ctx), sched: scheduleSig(ctx.project), cost: costSig(st.cost), at: new Date().toISOString(), weatherSource: wxPer && wxPer.source ? { ...wxPer.source, perOperation: Object.keys(wxPer.perAct).length } : null, weatherRefused: cfg.weather ? null : tr('risk.no_hindcast_dataset'), contract: st.contract, costDemo: !!(st.cost && st.cost.demoValue) };
   const key = mode === 'post' ? 'resultPost' : 'result';
   // keep the analyst data that produced the run, so demo defaults become explicit state
   const keep = { inputs: st.inputs, inputsKey: inputsKey(ctx), register: st.register, weather: st.weather, contract: st.contract, cost: st.cost };
@@ -209,27 +293,41 @@ export function startRun(ctx, mode) {
     if (result.cancelled) ctx.toast(tr('risk.cancelled_at', { at: result.cancelled.at.toLocaleString('en-GB'), of: result.cancelled.of.toLocaleString('en-GB') }));
     // keep the run's confidence and criticality records on the open Projects-store version
     if (stamp.cid && result.ok) try { resultsStore(records(), stamp.cid).save(result, stamp, { dataDate: ctx.project.dataDate ?? null }); } catch { /* read-only version: session only */ }
+    // one audit row per finished run (T-12-05): who ran how many iterations and where the P80 landed
+    if (result.ok) try {
+      const n = result.iterations, p80 = percentiles(result, 0)[80];
+      logAudit('montecarlo', { project: ctx.meta.name, version: ctx.meta.rev, subject: 'Monte Carlo', message: `${n.toLocaleString('en-GB')} iterations · P80 ${fmtFinish(ctx.startDate, p80, 'd', true)}${result.cancelled ? ' · cancelled' : ''}`, iterations: n, seed: result.seed, mode });
+    } catch { /* the log never stops a run */ }
   };
-  if (worker) worker.terminate();
+  if (worker) worker.abort();
   runFor = { cid: stamp.cid, sched: stamp.sched };
-  // the single-file build has no worker file to load (file:// page, origin null): run on the page instead
-  try { worker = typeof Worker === 'undefined' ? null : new Worker(new URL('../../../analysis/risk/mc.worker.js', import.meta.url), { type: 'module' }); } catch { worker = null; }
-  if (!worker) { runFor = null; finish(simulate(portable(ctx.project), cfg, opts)); return; }
   ctx.setAn('risk', { ...keep, running: { done: 0, total: st.iterations, mode } });
-  worker.onmessage = (e) => {
-    const m = e.data;
-    // another project or version opened while running: stop, never write this run into the new one
-    if (projectChanged(runFor, { cid: openCid(ctx), sched: runFor && runFor.sched })) { cancelRun(ctx, tr('risk.run_cancelled_project_changed')); return; }
-    if (m.type === 'progress') ctx.setAn('risk', { running: { done: m.done, total: m.total, mode } });
-    else { worker.terminate(); worker = null; runFor = null; if (m.type === 'done') finish(m.result); else { ctx.setAn('risk', { running: null }); ctx.toast(tr('risk.simulation_failed', { error: m.error })); } }
-  };
-  worker.postMessage({ project: portable(ctx.project), cfg, opts });
+  // a pool of Web Workers (one per core, at most 8) merges its blocks in order, so the result does not depend on the
+  // worker count; the single-file build has no worker file (file:// page), so the run goes on the page in slices
+  const handle = startSimulation({ project: portable(ctx.project), cfg, opts }, {
+    onProgress: (done, total) => {
+      // another project or version opened while running: stop, never write this run into the new one
+      if (projectChanged(runFor, { cid: openCid(ctx), sched: runFor && runFor.sched })) { cancelRun(ctx, tr('risk.run_cancelled_project_changed')); return; }
+      ctx.setAn('risk', { running: { done, total, mode } });
+    },
+    onDone: (result) => {
+      if (worker !== handle) return;
+      worker = null;
+      const moved = projectChanged(runFor, { cid: openCid(ctx), sched: runFor && runFor.sched });
+      runFor = null;
+      if (moved) { ctx.setAn('risk', { running: null }); ctx.toast(tr('risk.run_cancelled_project_changed')); return; }
+      if (result.ok === false) { ctx.setAn('risk', { running: null }); if (!result.cancelled) ctx.toast(tr('risk.simulation_failed', { error: result.error })); return; }
+      finish(result);
+    },
+    onError: (error) => { if (worker !== handle) return; worker = null; runFor = null; ctx.setAn('risk', { running: null }); ctx.toast(tr('risk.simulation_failed', { error })); },
+  });
+  worker = handle;
 }
 export function cancelRun(ctx, why) {
-  // Cancel keeps the iterations done so far: the worker stops between slices and posts the partial result.
+  // Cancel keeps the iterations done so far: the pool stops between slices and merges the finished blocks.
   // A changed project (why) drops the run instead, so it never lands on another version.
-  if (worker && !why) { worker.postMessage({ type: 'stop' }); ctx.setAn('risk', p => ({ running: p.running ? { ...p.running, stopping: true } : null })); return; }
-  if (worker) { worker.terminate(); worker = null; }
+  if (worker && !why) { worker.cancel(); ctx.setAn('risk', p => ({ running: p.running ? { ...p.running, stopping: true } : null })); return; }
+  if (worker) { worker.abort(); worker = null; }
   runFor = null;
   ctx.setAn('risk', { running: null });
   if (why) ctx.toast(why);
@@ -266,15 +364,18 @@ export function RunBar({ ctx, note, children, showConv = true, convTag = false, 
   }
   const noParity = ctx.parity.state !== 'passed';
   const blk = runBlock(ctx.project);
+  const nActs = ctx.project ? ctx.project.activities.length : 0, adv = iterationAdvice(nActs, st.iterations);
   const tag = demoView || (conv && conv.converged) ? <span className="tag ok sm"><span className="dot" />{tr('risk.converged')}</span> : conv ? <span className="tag warn sm"><span className="dot" />{tr('risk.not_converged')}</span> : null;
   return (
     <div style={{ padding: '10px 14px 0px 14px' }}>
       <div className="panel" style={{ display: 'flex', alignItems: 'center', gap: 14, height: 44, padding: '0px 10px 0px 14px' }} data-testid="risk-runbar">
         <span className="lbl">{tr('risk.run')}</span>
-        <span className="mono" style={{ fontSize: 11.5, color: '#3E4B41' }}>{tr('risk.iterations')}{' '}<input className="mono" aria-label={tr('risk.iterations')} value={st.iterations} onChange={e => set({ iterations: Math.max(100, Math.min(100000, +e.target.value || 0)) })} style={{ width: 58, border: 0, background: 'transparent', fontWeight: 700, fontSize: 11.5, color: '#16261F', padding: 0 }} /></span>
+        <span className="mono" style={{ fontSize: 11.5, color: '#3E4B41' }}>{tr('risk.iterations')}{' '}<input className="mono" aria-label={tr('risk.iterations')} value={st.iterations} onChange={e => set({ iterations: clampIterations(e.target.value) })} style={{ width: 58, border: 0, background: 'transparent', fontWeight: 700, fontSize: 11.5, color: '#16261F', padding: 0 }} /></span>
         <span className="mono" style={{ fontSize: 11.5, color: '#3E4B41' }}>{tr('risk.seed')}{' '}<input className="mono" aria-label={tr('risk.seed')} value={st.seed} onChange={e => set({ seed: +e.target.value || 0 })} style={{ width: 34, border: 0, background: 'transparent', fontWeight: 700, fontSize: 11.5, color: '#16261F', padding: 0 }} /></span>
         <div style={{ width: 1, height: 22, background: '#E0D6C2' }} />
         <span className="mono rk-fit" title={note || undefined} style={{ fontSize: 10.5, color: '#8A8264' }}>{note || tr('risk.cpm_on_native_calendars_whole_working')}</span>
+        {adv.low ? <span className="tag warn sm" data-testid="risk-low-iterations-setting" title={tr('risk.iter_low_hint', { min: LOW_ITERATIONS.toLocaleString('en-GB') }) + (adv.seconds10k >= SLOW_RUN_SECONDS ? ' ' + tr('risk.iter_low_slow_hint', { min: LOW_ITERATIONS.toLocaleString('en-GB'), s: Math.round(adv.seconds10k), acts: nActs.toLocaleString('en-GB') }) : '')}><span className="dot" />{tr('risk.iter_low_tag', { min: LOW_ITERATIONS.toLocaleString('en-GB') })}</span> : null}
+        {adv.slow ? <span className="tag warn sm" data-testid="risk-slow-run" title={tr('risk.iter_slow_hint', { acts: nActs.toLocaleString('en-GB'), n: st.iterations.toLocaleString('en-GB'), s: Math.round(adv.secondsNow), w: workersAvailable() })}><span className="dot" />{tr('risk.iter_slow_tag', { s: Math.round(adv.secondsNow) })}</span> : null}
         {showConv ? <>
           <div style={{ width: 1, height: 22, background: '#E0D6C2' }} />
           <span className="lbl">{tr('risk.convergence')}</span>
@@ -348,7 +449,8 @@ export const scenarioKey = ctx => scenarioStoreKey((ctx.project && ctx.project.n
 export const loadScenarios = ctx => listScenarios(scenarioKey(ctx));
 export const storeScenarios = (ctx, list) => writeScenarios(scenarioKey(ctx), list);
 // Saved scenario record: { id, name, note, at, project (code), rev, dataDate, seed, iterations, mode, parity,
-// tracked, p {10,50,80,90} (engine days), cost, ldP80, weatherP80, curve (21 finish days at 0..100%), state }.
+// tracked, p {10,50,80,90} (engine days), cost, ldP80, weatherP80, curve (21 finish days at 0..100%),
+// costCurve (21 cost values at 0..100%, null without cost), state }.
 export function scenarioOf(ctx, name, note = '') {
   const st = riskState(ctx), res = currentResult(ctx, st);
   if (!res) return null;
@@ -364,6 +466,7 @@ export function scenarioOf(ctx, name, note = '') {
     p: { 10: q(0.1), 50: q(0.5), 80: q(0.8), 90: q(0.9) }, cost: c ? { 50: cq(0.5), 80: cq(0.8), 90: cq(0.9) } : null,
     ldP80: ld != null ? Math.max(0, q(0.8) - 1 - ld) : null, weatherP80: wx ? wx[Math.ceil(0.8 * wx.length) - 1] : null,
     curve: Array.from({ length: 21 }, (_, i) => q(Math.max(0.001, i / 20))),
+    costCurve: c ? Array.from({ length: 21 }, (_, i) => cq(Math.max(0.001, i / 20))) : null, // cost at 0..100 % in 5 % steps, for the Scenarios overlay
     state: { inputs: st.inputs, register: st.register, groups: st.groups, branches: st.branches, weather: st.weather, contract: st.contract, cost: st.cost, iterations: res.iterations, seed: res.seed, mode: (res.stamp && res.stamp.mode) || st.mode, rc: !!res.rc },
   };
 }

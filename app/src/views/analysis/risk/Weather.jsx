@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { RiskStyle, riskState, dayDate, pctS, download } from './common.jsx';
 import { riskCaption } from './Results.jsx';
 import { parseHindcastSeries } from '../../../analysis/risk/exposure.js';
-import { weatherStore, monthlyWorkability, waitingTime, weatherDelays, weatherReportMd } from '../../../analysis/risk/weather.js';
+import { weatherStore, monthlyWorkability, waitingTime, weatherDelays, weatherReportMd, hindcastSource, wxPerAct } from '../../../analysis/risk/weather.js';
 import { baseOf, records } from '../../../analysis/timecost/model.js';
 import { tr } from '../../../i18n/index.js';
 
@@ -77,7 +77,7 @@ function ImportDialog({ ctx, W, ops, onClose }) {
   };
   const use = () => {
     SERIES.set(W.key, { rows: p.rows, stepH: p.stepH });
-    const h = { name: p.name, importedAt: new Date().toISOString().slice(0, 10), stepH: p.stepH, spanDays: Math.round(p.spanDays), from: new Date(p.rows[0].t).toISOString().slice(0, 10), to: new Date(p.rows[p.rows.length - 1].t).toISOString().slice(0, 10), gaps: p.gaps.length, warnings: p.warnings, monthly: {}, wait: {} };
+    const prev = W.ws.hindcast(), h = { ...(prev && prev.source ? { source: prev.source } : {}), name: p.name, importedAt: new Date().toISOString().slice(0, 10), stepH: p.stepH, spanDays: Math.round(p.spanDays), from: new Date(p.rows[0].t).toISOString().slice(0, 10), to: new Date(p.rows[p.rows.length - 1].t).toISOString().slice(0, 10), gaps: p.gaps.length, warnings: p.warnings, monthly: {}, wait: {} };
     saveDerived(W.ws, h, ops.map(o => o.limit), SERIES.get(W.key));
     W.commit(); ctx.toast(tr('risk.wx_hindcast_saved', { name: p.name })); onClose();
   };
@@ -110,6 +110,45 @@ function Summary({ h, series, onImport }) {
       {series ? null : <span className="cap">{tr('risk.wx_reimport_to_edit')}</span>}
       <div style={{ flexGrow: 1 }} />
       <button type="button" className="btn cream sm" onClick={onImport}>{tr('risk.wx_replace_hindcast')}</button>
+    </div>
+  );
+}
+
+// Hindcast source (US-WW01): dataset, location / grid point, years of record, resolution and whether the series is synthetic, kept with the
+// version's hindcast record. The first two are required before the source counts as complete; the rest default to what the file says.
+function SourceCard({ ctx, W, h }) {
+  const src = hindcastSource(h), [d, setD] = useState({ dataset: src.dataset, location: src.location, years: src.years ?? '', resolution: src.resolution, synthetic: src.synthetic });
+  const [err, setErr] = useState(null);
+  const set = patch => setD({ ...d, ...patch });
+  const save = () => {
+    const r = W.ws.saveSource(d);
+    setErr(r.error || null);
+    if (!r.error) { W.commit(); ctx.toast(tr('risk.wx_source_saved')); }
+  };
+  const F = (k, w, ph) => <label className="mono" style={{ fontSize: 10.5 }}>{tr('risk.wx_src_' + k)}<br /><input className={'cell mono' + (err === k ? ' err' : '')} style={{ width: w }} aria-label={tr('risk.wx_src_' + k)} placeholder={ph} value={d[k]} onChange={e => set({ [k]: e.target.value })} data-testid={'wx-src-' + k} /></label>;
+  return (
+    <div className="panel" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'flex-end', padding: '8px 14px' }} data-testid="wx-source">
+      <span className="lbl" style={{ width: '100%' }}>{tr('risk.wx_source_title')}</span>
+      {F('dataset', 150, 'ERA5')}{F('location', 150, '12.5N 100.2E')}{F('years', 54, '30')}{F('resolution', 90, '3-hourly')}
+      <label className="mono" style={{ fontSize: 10.5, display: 'flex', alignItems: 'center', gap: 4 }}><input type="checkbox" checked={!!d.synthetic} onChange={e => set({ synthetic: e.target.checked })} data-testid="wx-src-synthetic" />{tr('risk.wx_src_synthetic')}</label>
+      <button type="button" className="btn cream sm" onClick={save} data-testid="wx-src-save">{tr('risk.save')}</button>
+      {src.synthetic ? <span className="tag warn sm" data-testid="wx-synthetic-tag"><span className="dot" />{tr('risk.wx_synthetic_tag')}</span> : null}
+      {!src.complete ? <span className="tag warn sm" data-testid="wx-source-incomplete"><span className="dot" />{tr('risk.wx_source_incomplete', { missing: src.missing.map(f => tr('risk.wx_src_' + f)).join(', ') })}</span> : <span className="tag ok sm"><span className="dot" />{tr('risk.wx_source_complete')}</span>}
+      {err ? <span style={{ color: '#B23A20', fontSize: 10.5 }} data-testid="wx-src-error">{tr('risk.wx_src_err_' + err)}</span> : null}
+    </div>
+  );
+}
+
+// What the Monte Carlo takes from this screen: per operation its own workable share by month (its Hs / Tp limits and alpha) and allowance;
+// the month of each operation is the month of ITS START in each iteration. An operation without a limit or a full hindcast row is left out and named.
+function McUse({ W }) {
+  const per = wxPerAct(W.ws), n = Object.keys(per.perAct).length;
+  return (
+    <div className="panel" style={{ padding: '8px 14px', fontSize: 11, display: 'flex', flexDirection: 'column', gap: 4 }} data-testid="wx-mc-use">
+      <span className="lbl">{tr('risk.wx_mc_title')}</span>
+      <span data-testid="wx-mc-count">{n ? tr('risk.wx_mc_ops', { n, ids: Object.keys(per.perAct).join(', ') }) : tr('risk.wx_mc_none')}</span>
+      {per.skipped.length ? <span style={{ color: '#9A6E12' }} data-testid="wx-mc-skipped">{tr('risk.wx_mc_skipped', { list: per.skipped.map(x => x.id + ' (' + tr('risk.wx_mc_reason_' + x.reason.replace('-', '_')) + ')').join(', ') })}</span> : null}
+      <span className="cap">{tr('risk.wx_mc_rule')}</span>
     </div>
   );
 }
@@ -208,13 +247,14 @@ export default function Weather({ ctx }) {
         {importing ? <ImportDialog ctx={ctx} W={W} ops={ops} onClose={() => setImporting(false)} /> : null}
         {!h ? <div className="panel" style={{ padding: 14, display: 'flex', alignItems: 'center', gap: 12, fontSize: 12 }} data-testid="wx-empty">
           <span>{tr('risk.wx_empty')}</span><button type="button" className="btn ink sm" onClick={() => setImporting(true)}>{tr('risk.wx_import')}</button></div>
-          : <Summary h={h} series={series} onImport={() => setImporting(true)} />}
+          : <><Summary h={h} series={series} onImport={() => setImporting(true)} /><SourceCard ctx={ctx} W={W} h={h} key={h.importedAt + h.name + JSON.stringify(h.source || null)} /></>}
         {!ctx.project ? <div className="panel cap" style={{ padding: 14 }}>{tr('risk.wx_no_project')}</div> : <>
           {ops.length ? <Limits ctx={ctx} W={W} ops={ops} h={h} series={series} /> : <div className="panel cap" style={{ padding: 14 }} data-testid="wx-no-ops">{tr('risk.wx_no_operations')}</div>}
           <div style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 11 }}>
             <input className="cell mono" style={{ width: 90 }} aria-label={tr('risk.wx_add_operation')} placeholder={tr('risk.wx_activity_id')} value={addId} onChange={e => setAddId(e.target.value)} />
             <button type="button" className="btn cream sm" onClick={add} disabled={!addId.trim()}>{tr('risk.wx_add_operation')}</button>
           </div>
+          {h && ops.length ? <McUse W={W} /> : null}
           {h && ops.length ? <Delays ctx={ctx} W={W} ops={ops} h={h} /> : null}
         </>}
       </div>

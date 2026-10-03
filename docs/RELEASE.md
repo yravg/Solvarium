@@ -18,7 +18,7 @@ Tick every box in order. When a step fails, stop and fix the cause before you co
 
 ## 2. Tests
 
-- [ ] Run the fifteen CI suites. Each prints its pass count and exits with code 0. `docs/TESTS.md` says what each suite covers.
+- [ ] Run the CI suites listed in section 1 of `docs/TESTS.md` (the "Node job" one-liner runs them all). Each prints its pass count and exits with code 0. `docs/TESTS.md` says what each suite covers.
 
   ```bash
   npm run test:engine
@@ -43,7 +43,7 @@ Tick every box in order. When a step fails, stop and fix the cause before you co
 ## 3. Web build
 
 - [ ] `npm run build` ends with `built in` and writes `app/dist/index.html` and `app/dist/assets/`.
-- [ ] `app/dist/assets/` holds exactly one `.js` file and one `.css` file. The single-file step needs one of each.
+- [ ] `app/dist/assets/` holds one entry `.js` file (the one `index.html` names) and one `.css` file, plus the ten locale tables and the Monte Carlo worker as small separate `.js` files. The single-file step inlines the entry, the stylesheet and the import-free locale chunks.
 - [ ] `app/dist/data` does not exist. Client schedules never ship in a build.
 - [ ] `npm run preview` serves the build at http://localhost:33033.
 
@@ -57,13 +57,31 @@ Tick every box in order. When a step fails, stop and fix the cause before you co
 
 ## 5. Single-file build
 
-- [ ] `node scripts/build-singlefile.mjs ../airl-engine-singlefile.html` prints `wrote ... airl-engine-singlefile.html` with its size in KB.
-- [ ] The file is under 2 MB. Write the size in the release notes, so growth is visible from one release to the next.
+- [ ] `node scripts/build-singlefile.mjs ../airl-engine-singlefile.html` prints `wrote ... airl-engine-singlefile.html` with its size in KB and bytes. Regenerate the committed file at every release: it is a build output, so a stale copy ships the previous release's app. Commit the regenerated `airl-engine-singlefile.html` with the release.
+- [ ] `SINGLE_DIST=dist npm run test:singlefile-size` passes (the same check CI runs after the build). It fails above the budget below.
+- [ ] Write the size in the release notes, so growth is visible from one release to the next.
+
+### Single-file size budget
+
+| Number | Value | Where it lives |
+|---|---|---|
+| Budget (tested) | 1,800,000 bytes (about 1.72 MiB) | `BUDGET_BYTES` in `app/scripts/test-singlefile-size.mjs` |
+| Ceiling (never raise) | 2 MiB (2,097,152 bytes) | `CEILING_BYTES` in the same script; the test also checks the budget stays under it |
+| Measured at 1 Oct 2026 | 1,612,494 bytes (1575 KB) | the budget is this plus about 10 % |
+| Measured at 3 Oct 2026 | 1,756,456 bytes (1,715 KB) | the Spider engine in the app, the RSC drag worker, the `spider.*` strings of the ten locales and 37 KB more font glyphs; headroom 2.4 % |
+
+Why the number is what it is. The web build's entry script is 3.2 MB of minified JavaScript, so the raw single file measured 3,357,054 bytes against the old 2 MB gate. Most of that is real product: the analysis suite (`views/analysis` and `analysis/`, about 48 % of the code), the English and Indonesian UI tables (470 KB), the font subsets for the non-Latin locales (300 KB of base64), React and the importers. Dropping any of it would drop features from an offline file, which must work with no network. So `build-singlefile.mjs` keeps the code and stores it as gzip + base64 (the app script at about 1.5 MB, the ten locale tables at 53 KB, the stylesheet at 41 KB). A 1 KB loader inflates it with the browser's own `DecompressionStream` before the app starts: Chrome and Edge 80, Firefox 113, Safari 16.4 or newer. The inflated bytes equal `dist/assets/index-*.js`, so results are identical, and `test-singlefile-size.mjs` checks that on every run. The locale tables inflate only when that language is chosen.
+
+Lazy chunks do not help this number. In the web build, splitting the analysis suite into lazy chunks would cut the first download, but the single file must carry every chunk anyway, so its size would not change. Compression is what reduces it. If the size grows past the budget:
+
+1. Run `node scripts/test-singlefile-size.mjs` and read "where the bytes go". Find what the change added (a new library, a table, a font).
+2. Prefer removing the cause (a smaller dependency, a font subset cut to fewer glyphs, a table split off) over raising the budget.
+3. Raise `BUDGET_BYTES` only as a decision: change the number, this table and `CHANGELOG.md` in the same commit, and keep it under the ceiling. Past the ceiling, move heavy features to the web build only and say so in the single file's welcome text.
 
 ## 6. Single-file build: offline check
 
 - [ ] Turn off the network on the computer: disconnect Wi-Fi, or unplug the cable.
-- [ ] Double-click `airl-engine-singlefile.html`. It opens in the browser from a `file://` address.
+- [ ] Double-click `airl-engine-singlefile.html`. It opens in the browser from a `file://` address and shows the app within about a second (the loader inflates the script first).
 - [ ] The page shows no sign-in prompt and no error banner.
 - [ ] On the **Projects** tab, open **Demos** and open **Riverside Depot — new build**. The Gantt tab shows its activities and the KPI tiles show a finish date.
 - [ ] Create a project, save it, reload the page and open it again. It is still in **My projects**.
@@ -72,5 +90,6 @@ Tick every box in order. When a step fails, stop and fix the cause before you co
 ## 7. Release notes and tag
 
 - [ ] Add the release to `CHANGELOG.md`, with the single-file size from step 5.
+- [ ] `git status` shows `airl-engine-singlefile.html` as modified (regenerated in step 5) and it is part of the release commit.
 - [ ] Set `version` in `app/package.json` to the release number.
-- [ ] Commit both files, then tag the commit `vX.Y.Z`. CI runs on tags as well (`.github/workflows/test.yml`).
+- [ ] Commit those files (changelog, `package.json` and the regenerated `airl-engine-singlefile.html`), then tag the commit `vX.Y.Z`. CI runs on tags as well (`.github/workflows/test.yml`).

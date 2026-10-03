@@ -7,11 +7,37 @@ export const CRIT_BANDS = [
   { max: 5, color: '#E0A02D', label: 'TF ≤ 5 d' },
   { max: Infinity, color: '#3E7CB1', label: 'TF > 5 d' },
 ];
+// Float heat map (PRD US-DG02): a gradient from deep red (negative float) through amber and green to blue (plenty of float).
+// Bands are configurable: pass `bands` = [{ max, color, label }] ascending by max (last max Infinity), or `edges` = the
+// upper TF limits in days to keep the default colours at other cut-offs. Reached as presetRule('float'), or saved as a custom
+// rule (colorRules) with floatGradientRule(opts).
+export const FLOAT_GRADIENT = [
+  { max: -0.0001, color: '#8E1B1B', label: 'TF < 0' },
+  { max: 0, color: '#D9482B', label: 'TF = 0' },
+  { max: 5, color: '#E8832B', label: 'TF ≤ 5 d' },
+  { max: 10, color: '#E0B22D', label: 'TF ≤ 10 d' },
+  { max: 20, color: '#8DB04A', label: 'TF ≤ 20 d' },
+  { max: 44, color: '#3E9B6B', label: 'TF ≤ 44 d' },
+  { max: Infinity, color: '#3E7CB1', label: 'TF > 44 d' },
+];
+export function floatGradientRule(opts = {}) {
+  let bands = FLOAT_GRADIENT;
+  if (Array.isArray(opts.bands) && opts.bands.length) bands = opts.bands.map(b => ({ max: b.max == null ? Infinity : +b.max, color: b.color, label: b.label }));
+  else if (Array.isArray(opts.edges) && opts.edges.length) {
+    // edges are the upper TF limits (days) of the bands after "TF < 0"; colours are taken from the default gradient in order.
+    const e = [...new Set(opts.edges.map(Number).filter(x => isFinite(x) && x > 0))].sort((a, b) => a - b);
+    const mid = FLOAT_GRADIENT.slice(2, -1).map(b => b.color), last = FLOAT_GRADIENT[FLOAT_GRADIENT.length - 1].color;
+    bands = [FLOAT_GRADIENT[0], FLOAT_GRADIENT[1], ...e.map((x, i) => ({ max: x, color: mid[Math.min(mid.length - 1, Math.round((i * (mid.length - 1)) / Math.max(1, e.length - 1)))], label: 'TF ≤ ' + x + ' d' })),
+      { max: Infinity, color: last, label: 'TF > ' + (e.length ? e[e.length - 1] : 0) + ' d' }];
+  }
+  return { field: 'tf', kind: 'range', bands: bands.map(b => ({ ...b })) };
+}
 const PALETTE = ['#3E7CB1', '#2F6B4F', '#C88A2D', '#7D5BA6', '#B5473F', '#2E8B8B', '#8A6D3B', '#5B5BA6', '#6F8F3A', '#A0507A'];
 
 /** Rule = { field, kind:'range'|'value', bands:[{max,color,label}] | values:{v:color} }. */
-export function presetRule(name) {
+export function presetRule(name, opts) {
   if (name === 'criticality') return { field: 'tf', kind: 'range', bands: CRIT_BANDS };
+  if (name === 'float') return floatGradientRule(opts);
   if (name === 'wbs') return { field: 'wbs', kind: 'value', values: {} };
   if (name === 'resource') return { field: 'res', kind: 'value', values: {} };
   return null;
@@ -42,7 +68,7 @@ export function fieldValue(field, a, ctx) {
 /** Colour for a value under a rule; categorical values get a stable palette colour by first appearance. */
 export function colorOf(rule, v, resColors = {}) {
   if (!rule || v == null) return null;
-  if (rule.kind === 'range') { const n = +v; if (!isFinite(n)) return null; for (const b of rule.bands) if (n <= b.max) return b.color; return null; }
+  if (rule.kind === 'range') { const n = +v; if (!isFinite(n)) return null; for (const b of rule.bands) if (b.max == null || n <= b.max) return b.color; return null; } // max null = Infinity after a JSON round trip
   const key = String(v);
   if (rule.values[key]) return rule.values[key];
   if (rule.field === 'res' && resColors[key]) return (rule.values[key] = resColors[key]);

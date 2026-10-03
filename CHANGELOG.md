@@ -2,6 +2,172 @@
 
 ## Unreleased
 
+### Added — Spider in the app, second pass (3 Oct 2026)
+- Chat agent: on a Spider project the answers (when, critical path, duration, zero float, total float, drag, resource-constrained duration), the model grounding and the before / after of a
+  proposal and of Accept come from the same Spider CPM, or Spider RSC plan, the Gantt shows: dates with the time, floats in the Gantt's unit with the other in brackets, duration in working
+  days. A stale Spider view is answered from the day grid with a note. Every other project behaves exactly as before. New suite `npm run test:agent-spider` (CI).
+- Versions saved before the Spider source carried the resource columns and the resource fingerprint now load clean: no "edits since import" flag at the first edit (`migrateSpiderSource`).
+- RSC drag runs in the background (Web Workers, or short slices on the page when none can start) with a progress bar and Cancel, with the same numbers. Measured on 200 / 500 / 1000
+  activities: 0.7 / 4.4 / 29 s blocking the page before; 0.7 / 2.5 / 10 s in workers (longest stretch on the page 14 ms) and 16 ms slices inline.
+- The levelled plan's usage and the over-capacity count include crew members and the skill-pool member the rule picked. A load that varies over time is still not modelled (booked as
+  Number x Load for the whole duration): the Level menu help says so, the import warns and a header chip counts the assignments.
+- The ten draft locales have the `spider.*` strings (machine drafts, like the rest of their tables).
+- New UI script `node scripts/test-spider-library-ui.mjs` (Project folders shelf with a temporary folder of synthetic Spider JSON).
+
+### Changed — single-file build (3 Oct 2026)
+- `airl-engine-singlefile.html` regenerated: 1,756,456 bytes (1,715 KB), 97.6 % of the 1,800,000-byte budget (1,612,494 on 1 Oct). The growth is the Spider engine in the app,
+  the drag worker and the `spider.*` strings of the ten locales with 37 KB more font glyphs for them. A locale chunk is now inlined unless it has a real import statement (a translation
+  containing the word "import" used to drop it from the page).
+
+### Fixed
+- A saved language that is not bundled (anything but English and Indonesian) loaded its table only when picked again in the menu; after a reload the page showed English. It loads at start now.
+
+### Added — the Spider minute engine in the app (3 Oct 2026)
+- A project imported from a Spider export now runs on the Spider minute engine. Calculation profile per project: SchedMate day grid, Spider minute CPM (default for a
+  Spider source) or P6 options (default for an XER); switch it from the header chip, the Search settings popover or the version properties. It is saved with the version,
+  carried by Save version and shown in the KPI area and on every export and report (CSV, Gantt export, health report, report pack, Spider JSON notes).
+- Gantt: minute start / finish with the shift rules, and the float, free float, super reserve, flex start / finish, drag, criticality, type and effective-calendar columns in
+  hours or days, a column chooser, a drag-calendar option (activity / project / 24 h) and sorting by a header click. The KPI strip, Dashboard (critical count, float histogram,
+  working-time duration, finish), Data tab and DCMA read the same Spider CPM.
+- Level menu: Spider RSC (Advance) with the priority field and direction, SchedMate's own Best of variants, RSC drag, the generated resource dependencies drawn as links, the delay reason
+  and blocker per activity and the resource-constrained float. AIRL and Optimize are unchanged. The plan is saved with the version and levelled again on open.
+- Validation: a Spider parity card compares the live calculation with the values Spider exported in the file (early / late dates, total and free float, critical, drag, project
+  start / finish / duration, tolerance 0.5 h); a file calculated with resource levelling is compared with the levelled plan. Both read 100 % on the owner's exports.
+- Edits keep the Spider values live: duration, lag, links, activity add / remove, capacity, demand, calendar, name and SNET / FNLT reach the Spider source from the Data tab, an agent
+  proposal, AI logic and a restored scenario. Any other edit shows "Spider view is stale" with a one-click rebuild from the day grid or a switch to the day grid.
+- New suites `npm run test:spider-app` (CI) and `node scripts/test-spider-ui.mjs`. English and Indonesian strings (`spider.*`).
+
+### Added — Spider activity drag in hours, project duration and the golden gate (2 Oct 2026)
+- `analysis/parity/spiderDrag.js` `computeSpiderDrag(net, { calendar, only, adjust, criticalOnly })`:
+  Spider's removal drag on the minute CPM (set the duration to 0, re-run, drag = how much the
+  project finish moves earlier), in working hours of the drag calendar (the activity's own
+  calendar by default, project or 24 h as options) and days = hours / MeanWorkDay. Signed and not
+  capped at the duration, volume lags scale with their reference activity, an `f_Adjusted` activity
+  between SS and FF predecessors is stretched, hammocks and milestones drag 0. Against the owner's
+  Spider exports: 1 km road 17 / 17 (was 10 / 17 with fixed lags), bridge 36 / 36, Duration
+  Adjustment 5 / 5 (was 3 / 5), the 99-activity sample 99 / 99 (was 96 / 98 with the duration cap).
+- `analysis/parity/spiderProject.js`: project duration (`obsCont.DurPlan`) = working time with at
+  least one activity executing (reproduces all 18 owner exports, incl. the 99-activity sample's
+  1816 h that elapsed working time (1910 h) did not), finish float, cost roll-up.
+- New suite `npm run test:spider-golden` (CI step, `docs/TESTS.md`): hand-computed synthetic drag
+  networks in CI; with `AIRL_SPIDER_DIR` a match table over every owner export that fails below
+  100 % (ES EF LS LF TF FF critical finish float drag duration finish cost).
+- `networkFromSpider` additionally keeps `volK` / `volRef` on volume-lag links and `ownCal`,
+  `spider.adjusted`, `spider.minDurH` on tasks (additive, no date changes).
+### Added — the complete Spider float set (2 Oct 2026)
+- A Spider export now yields every float Spider writes, per activity, in hours AND days: total float (days in the effective mean day), finish float, free
+  float (per link type FS / SS / FF / SF, SF on the successor's early finish; counted in the activity's own calendar, capped by its total float and FinDir),
+  super reserve and its "own" twin, flex start / finish, signed negative families under a FinDir ceiling, criticality (float <= 0.01 h, type P), the calendar-day
+  counts (`NumDays`, `f_ReservNumDays`, `f_ReservFinNumDays`), and the project / WBS duration (`DurPlan`, `NumDays`, `Reserve`: the working time during which
+  something is in progress, which is why the 99-activity sample is 1816 h, not the 1910 h elapsed). New module `analysis/parity/spiderFloats.js`;
+  `solveTimeCpm` (profile `spider`) returns it as `res.floats` / `res.project`. Against the owner's real exports every exported float field matches at 0.05 h:
+  160 / 160 rows of the 6 CPM exports and 241 / 241 rows of 6 resource-constrained exports evaluated on their own levelled dates; 68 / 68 project and WBS durations.
+  The notes' hypotheses on the hammock free float, `f_ReservNumDays`, the super / flex definition, the FinDir roll-back and `obsCont.DurPlan` are settled
+  (HANDOFF.md, 'Spider float set'); what no export can settle is listed there with the data it needs.
+- A Spider import keeps a reduced copy of the file on the project (`project.spiderSource`, 4-113 KB for the samples, size-guarded): versions and duplicates carry it,
+  the scenario store drops it. `spiderAnalysis(project)` (`analysis/parity/api.js`) returns the full per-activity result, or null without a Spider source; `stale` says
+  the day-grid project was edited after the import.
+- New suite: `npm run test:spider-floats` (CI step added): hand-computed synthetic Spider JSON, the plumbing, and the optional gate on the real exports.
+
+### Changed — Spider hammock free float (2 Oct 2026)
+- The free float of a hammock is no longer a special rule: like every activity it is counted in its own (plain) calendar and capped by its total float (and by a FinDir).
+  Same numbers on the 99-activity sample (91 h); a hammock whose plain distance exceeds its total float is now capped (21 h instead of 25 h in the synthetic test).
+### Added — Spider resource-constrained scheduling on the minute CPM (2 Oct 2026)
+- `analysis/parity/spiderRsc.js` levels a Spider project the way Spider's RSC Advance does: a serial
+  priority list (priority field, then Prior higher-first, shorter duration, float), each activity at its
+  earliest resource-feasible start (the start jumps to the finish of the activity that blocks it, rolls
+  to the next shift, the finish stays at shift end), demand `Number x Load / 100`, crews, skill pools,
+  resource calendars through the effective calendar, hammocks that never drive, and the generated
+  finish-to-start resource dependencies with the blocking resource, the blocker and the delay in days.
+  It reproduces every start and finish of the owner's 17 Spider RSC exports within 0.5 h (the 99-activity
+  sample 98 of 98, was 54 of 98 on the day-grid AIRL levelling; the bridge 36 of 36, was 2 of 36) and
+  Spider's generated dependencies and delay reasons exactly.
+- RSC drag (removal and full re-levelling, not capped at the duration) and an explicit
+  best-of-dispatch-variants option, SchedMate's deterministic stand-in for Optimization (Plus): it reaches
+  Spider's Optimization Plus on the road (-4.7 %). What the exports do not settle is in HANDOFF.md.
+- New suite: `npm run test:spider-rsc` (CI step; hand-computed synthetic levelling, optional gate on the
+  owner's exports through `AIRL_SPIDER_DIR`, keys `spider-rsc-a..q`). `AIRL`, `engine.js` and every
+  day-grid result are unchanged.
+
+### Added — Spider Project CPM on the minute CPM (2 Oct 2026)
+- A Spider Project export now schedules with Spider's own maths: `networkFromSpider` +
+  `solveTimeCpm` (profile `spider`). The calendar of an activity is its own calendar AND the
+  calendars of the resources assigned to it (8-12 + 13-17 with a resource calendar 8-16 is 7 h a
+  working day), with the lunch shifts of the file, exceptions with repeat (Year / Month / Week /
+  Day / Hour) and blank or part-day exception weeks. Lags are counted in the link calendar, a
+  Hammock no longer drives (dates from its SS / FF predecessors and their late dates), StartDir is
+  an early-start floor and FinDir a soft late-finish ceiling with negative float, milestones stay
+  at the constraining instant, and total / free float (SF uses the successor's early finish) and
+  the critical flag are in hours of the effective calendar. Against what Spider exported (0.5 h):
+  the 99-activity sample goes from 33 / 1 / 5 / 2 of 98 to 99 / 99 / 99 / 99 of 99 on ES / EF /
+  LS / LF, and every other CPM export scores 100 % on ES, EF, LS, LF, TF, free float and critical.
+- `meta.spiderCal` on the Spider import keeps the weeks, intra-day shifts, exceptions with their
+  repeat, resource calendars and assignments.
+- New suite: `npm run test:spider-minute-cpm` (CI step added; optional gate on the owner's real
+  Spider exports through `AIRL_SPIDER_DIR`).
+
+### Changed — Spider import on the day grid (2 Oct 2026)
+- StartDir / FinDir are imported as SNET / FNLT date constraints instead of a synthetic
+  "Project start" milestone with FS lags (FinDir was not read before). Day-grid dates, makespans
+  and the `test:spider` figures are unchanged.
+
+### Fixed — float and the critical flag on non-continuous calendars (2 Oct 2026)
+- Total float and the critical flag are measured in working days of the activity's own
+  calendar, like Primavera P6 and Spider Project. On a Mon-Fri calendar the day-grid CPM counted
+  the weekend between two activities as float: a chain of three 5-working-day activities came
+  out TF 0 / 2 / 2 with one critical activity, and now comes out 0 / 0 / 0 with three. In the
+  Riverside Depot tutorial project the critical path goes from 12 to 15 activities (A3, A12 and
+  A23 join; their float was a weekend) and total float falls by the weekends it used to include
+  (A5 6 -> 4 wd, A6 14 -> 10 wd). Dates, the project finish, drag, AIRL placement and every
+  continuous-calendar result (PSPLIB j30 optimum 43, j12051_2 replay 227 d) are unchanged. The
+  Monte Carlo criticality index, the risk register and the Gantt float layers follow the same
+  float. Seeded ARCL runs on non-continuous-calendar datasets can differ because its slack
+  feature reads total float. New suite: `npm run test:cpm-float-calendars`.
+
+### Changed — single-file size (1 Oct 2026)
+- The single-file build (`airl-engine-singlefile.html`) stores its script and the ten locale
+  tables as gzip + base64 and inflates them with `DecompressionStream`: 3,357,054 bytes
+  before, 1,612,494 bytes now (the committed copy was 755,766 bytes and stale; it is
+  regenerated). Same code, same results. `npm run test:singlefile-size` holds a
+  1,800,000-byte budget and CI runs it after the build; see `docs/RELEASE.md`.
+
+### Added — PRD v1.3.3 gap closure (1 Oct 2026)
+- Agent: **Identify risks** (Analysis presets, or ask "Identify risks" / "What could go
+  wrong?") proposes register rows from the schedule structure (16 rules), cited like
+  the other analysis answers (module, revision, data date) with a Rerun chip and an
+  Open in Register link. Nothing enters the register until you accept a row, and the
+  answer says it is deterministic when no model is connected. The module also takes
+  lessons accepted on the same scope, earlier register decisions, and (with a
+  connected model) extra rows and rewordings whose figures are shown as suggestions
+  and checked (O <= ML <= P, probability 0-1); those inputs reach the chat through the
+  wiring listed in HANDOFF.md.
+- Export: P6 XML (`.xml`) and Microsoft Project XML next to `.xer` in Export to P6,
+  with a fidelity report of what the target cannot hold.
+- Import: blank Excel import templates (schedule, estimates, risks, EoT, benchmarks,
+  contract); a parent project is proposed by activity-ID overlap; the imported XER is
+  kept with its version so Parity survives a reload.
+- Cleanse: Accept writes a new project version with its change log (ISO timestamps,
+  who accepted); an unsaved file still downloads a JSON draft.
+- Risk: Monte Carlo runs on all cores (default 10,000 iterations, 100 to 100,000),
+  with a cost tornado, a delay-vs-cost view and an LD overlay on the time-cost curve;
+  weather uses each operation's own start month.
+- Time-Cost: the curve refuses to run without the indirect rate and end milestone, and
+  stops at step 0 when the longest path differs from the file's P6 driving flags.
+- Reports: one combined Quality & Risk report, a cover page and template per project
+  or recipient, and server-rendered PDF with vector charts (browser print is the
+  fallback); report exports are logged to the audit trail.
+- Server: append-only audit trail (`/api/orgs/:org/audit`), a plan gate on record
+  writes (HTTP 402 with an entitlement code), plan tier and refusal code on every
+  plan decision, read-only projects beyond the plan limit.
+- "Show in Gantt" filters the Gantt to the chosen activities with a back link; the EoT
+  contract calendar is derived from the project calendar.
+
+### Changed
+- Monte Carlo seeding: a run is cut into blocks of 250 iterations, each with its own
+  seeded stream. A run of up to 250 iterations draws exactly as before; beyond that,
+  the same seed gives different draws (and slightly different P-values) than earlier
+  versions. Results no longer depend on the number of workers.
+
 ### Added — plans, help and support (Phase 3, M13-M16)
 - Release notes inside the app (⋯ menu > What's new) read from this file, and a
   one-time "What's new" notice after a version bump (`npm run test:help`).

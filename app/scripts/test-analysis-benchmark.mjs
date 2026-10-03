@@ -1,7 +1,8 @@
 // Monte Carlo benchmark (F45): reference import, P50/P80/P90 + criticality + tornado deltas against a tolerance,
-// blocking on a different model, and the 5,000-activity run time. Every reference here is SYNTHETIC: it is made
+// blocking on a different model, and the cost per iteration on a 5,000-activity network. Every reference here is SYNTHETIC: it is made
 // from a SchedMate run with fixed offsets and is not an export of Spider Project or Primavera Risk Analysis.
-// Usage: npm run test:mc-benchmark   (BENCH_ITER=5000 for the full-size timing run; default 300)
+// Usage: npm run test:mc-benchmark   (BENCH_ITER=n sets the iterations of the per-iteration timing run; default 300)
+import { readFileSync } from 'fs';
 import { datasets } from '../src/engine/engine.js';
 import { simulate } from '../src/analysis/risk/mc.js';
 import { parseReference, compare, compatibility, benchmarkMd, syntheticReference, referenceCsv, timeRun, stressProject, triInputs, refCdf, basisOf, TOLERANCE } from '../src/analysis/risk/benchmark.js';
@@ -87,14 +88,20 @@ const seedOnly = compare(res, P, { ...ref, meta: { ...ref.meta, seed: 7 } }, { s
 ok(!seedOnly.blocked && seedOnly.compat.rows.find(r => r.key === 'seed').state === 'warn', 'a different seed only warns');
 ok(/pass · \d+ warn · \d+ fail/.test(benchmarkMd(ok0, { reference: 'x' })) && /Spider Project/.test(benchmarkMd(ok0)) && /did not compare/.test(benchmarkMd(other)), 'report text: counts, reference tool, blocked notice');
 
-console.log('5,000 activities');
+console.log('5,000 activities: cost per iteration');
 {
+  // The Monte Carlo is sized by its cost per iteration, not by a "budget" figure from a short run: 300 iterations say how
+  // long ONE iteration takes, and 10,000 iterations (US-MC01) are timed for real by test:montecarlo on the worker pool.
   const iterations = +process.env.BENCH_ITER || 300;
-  const t = timeRun(P, { n: 5000, iterations, budgetS: 60 });
+  const appRun = (B, c, o) => simulate(B, c, { ...o, hours: true, startDate: START }); // the app always solves the hour grid too
+  const t = timeRun(P, { n: 5000, iterations, budgetS: 60, run: appRun });
   ok(t.ok && t.activities === 5000 && t.links > 4000 && t.iterations === iterations, `stress network: ${t.activities} activities, ${t.links} links, ${t.iterations} iterations run`);
-  ok(t.seconds > 0 && t.perSecond > 0 && t.pass === (t.seconds <= 60) && Math.abs(t.share - t.seconds / 60) < 1e-9, `measured ${t.seconds.toFixed(1)} s · ${t.perSecond} iterations/s · ${Math.round(t.share * 100)}% of the 60 s budget`);
+  const ms = t.seconds * 1000 / iterations;
+  ok(t.seconds > 0 && t.perSecond > 0 && Math.abs(t.share - t.seconds / 60) < 1e-9 && t.pass === (t.seconds <= 60), `measured ${t.seconds.toFixed(2)} s for ${iterations} iterations: ${ms.toFixed(2)} ms per iteration · ${t.perSecond} iterations per second on one core (day grid and hour grid)`);
+  console.log(`    10,000 iterations on ONE core: about ${(ms * 10).toFixed(0)} s (extrapolated from ${iterations} iterations, not measured here; the 10,000-iteration run is timed in test:montecarlo)`);
+  ok(ms < 12, `at most 12 ms per iteration (the engine path it replaced took 40 to 60 ms): ${ms.toFixed(2)} ms`);
   const slow = timeRun(P, { n: 50, iterations: 5, budgetS: 1, run: (B, c, o) => simulate(B, c, o), now: (() => { let k = 0; return () => (k++ ? 2500 : 0); })() });
-  ok(!slow.pass && slow.seconds === 2.5 && slow.share === 2.5, 'over budget reads as not passing');
+  ok(!slow.pass && slow.seconds === 2.5 && slow.share === 2.5, 'timeRun: over its budget reads as not passing');
   ok(stressProject(P, 100).activities.length === 100 && new Set(stressProject(P, 100).activities.map(a => a.id)).size === 100, 'stress network has unique ids');
 }
 
@@ -143,6 +150,12 @@ export { createElement } from 'react';`);
   an = { risk: { result: res, bench: { tool: 'pra', timing: { seconds: 3.6, activities: 5000, links: 6829, iterations: 300, perSecond: 83, budgetS: 60, share: 0.06, pass: true } } } };
   h = html();
   ok(/data-testid="bench-seconds"[^>]*>3\.6 s/.test(h) && /6% of the 60 s budget/.test(h), 'run-time card shows measured seconds and share of the budget');
+  an = { risk: { result: res, bench: { tool: 'pra', timing: { seconds: 21.4, activities: 5000, links: 6829, iterations: 10000, perSecond: 467, budgetS: 60, share: 0.36, pass: true, workers: 8 } } } };
+  h = html();
+  ok(/data-testid="bench-seconds"[^>]*>21\.4 s/.test(h) && /467 it\/s · 8 workers/.test(h.replace(/<!-- -->/g, '')) || /8 workers/.test(h), 'run-time card names the workers of the pool');
+  // the timing run goes through startSimulation (the Risk screens' worker pool) at the 10,000-iteration floor, not one bare worker at 5,000
+  const src = readFileSync(new URL('../src/views/analysis/risk/Benchmark.jsx', import.meta.url), 'utf8'), pool = await import('../src/analysis/risk/mcPool.js');
+  ok(/startSimulation\(/.test(src) && !/new Worker\(/.test(src) && !/mc\.worker/.test(src) && /BENCH_ITERATIONS = LOW_ITERATIONS/.test(src) && pool.LOW_ITERATIONS === 10000 && /startTiming\(ctx, BENCH_ITERATIONS, 60\)/.test(src) && !/startTiming\(ctx, 5000/.test(src), 'the run-time card starts startSimulation with LOW_ITERATIONS (10,000), not a bare 5,000-iteration worker');
 }
 
 console.log(fails ? `\n✗ ${fails} failed` : '\n✓ Monte Carlo benchmark suite passed');

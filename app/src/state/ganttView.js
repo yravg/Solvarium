@@ -9,7 +9,7 @@ import { linkPath } from '../analysis/gantt/linkPath.js';
 import { progressPct, pctTypeNote, activityBac } from '../analysis/gantt/progress.js';
 import { normalizeSettings } from '../analysis/gantt/settings.js';
 import { resolvePpd, resolveRange, buildTiers, nonWorkBands, shadingCalendar, dataDateLine } from '../analysis/gantt/timescale.js';
-import { freeFloats, floatOf, floatTail, alapBar, flexLine, constraintMarks, drivingLinkSet, longestPathLinks, splitGaps, resourceDependencies, cpmSourceLabel } from '../analysis/gantt/layers.js';
+import { freeFloats, floatOf, floatSpan, floatTail, alapBar, flexLine, constraintMarks, drivingLinkSet, longestPathLinks, splitGaps, resourceDependencies, cpmSourceLabel } from '../analysis/gantt/layers.js';
 import { ruleFor, colorOf, legendOf, fieldValue, groupSegments, labelText, tooltipText, rowHeightFor, labelBox } from '../analysis/gantt/colors.js';
 import { filterActivities, groupKeyOf, levelOf, groupVisibility, pathChain, openEndSets, OPEN_LABEL } from '../analysis/gantt/filters.js';
 import { departments, bucketize, sumSeries, dailySeries, costPanel, evaPanel, workloadPanel, trendPanel, seriesPath } from '../analysis/gantt/resource.js';
@@ -18,13 +18,14 @@ import { pricedOrRated } from '../views/GanttPlay.jsx';
 import { priceProject } from '../analysis/timecost/costs.js';
 import { inputsFor } from '../analysis/timecost/model.js';
 import { writeXlsx, download, XLSX_MIME } from '../analysis/quality/xlsx.js';
+import { SPIDER_COLS, CHOOSABLE_COLS, LEVEL_ONLY_COLS, spiderCell, spiderSortValue, fmtFloatValue, sortCodes } from '../analysis/gantt/spiderCols.js';
 
 const T = (k, v) => tr('gs.' + k, v);
 const DAYMS = 86400000;
 const num = (n) => (Math.round(n * 10) / 10).toLocaleString(getLocale());
 
 export const ganttViewActions = {
-  ganttVals({ crash, dd, geom, overN, p, playback, spanShown, st, unit }) {
+  ganttVals({ crash, dd, geom, overN, p, playback, spanShown, st, unit, sdv }) {
     // ------- gantt tab (P6-style table + timeline) -------
     const gt = st.gantt || { zoom: 'week', links: null };
     const gs = normalizeSettings(gt);
@@ -38,7 +39,7 @@ export const ganttViewActions = {
       const day0 = this.startUTC();
       const DAY = DAYMS;
       const DT = t => new Date(day0 + t * DAY);
-      const bl = this.baseline;
+      const bl = dd.crashed ? dd.res : this.baseline; // crashed display: float and critical follow the crash step
       const showBase = dd.kind !== 'cpm';
       // compared schedule (SPG-09): the CPM baseline, or any stored revision (loaded by gtLoadRevs)
       const revCmp = gs.showCompared && gs.compareKey !== 'baseline' ? this.gtCompared(gs.compareKey, p, st.startDate) : null;
@@ -52,15 +53,22 @@ export const ganttViewActions = {
       const codeW = 48;
       // T-18-12: a P6 file whose parity passed shows its minute-resolution CPM dates in the table (baseline CPM view;
       // AIRL leveled dates stay on the engine's day grid). Bars keep the day grid geometry; the date columns widen.
-      const mv = dd.kind === 'cpm' ? this.minuteView() : null, md = mv && mv.passed ? mv : null;
-      const wide = md ? { d: 0, 'h:mm': 1, 'h:mm:ss': 2 }[md.disp] || 0 : 0;
+      const mv = dd.kind === 'cpm' && !dd.crashed && !sdv ? this.minuteView() : null, md = mv && mv.passed ? mv : null;
+      // Spider profile: the table shows the Spider minute dates (state/spider.js), formatted in the header's display unit like the P6 minute view
+      const spFmt = sdv ? this.spiderFmt() : null, spU = gs.floatUnit, spDrag = sdv && gs.spiderCols.includes('drag') && !sdv.run ? this.spiderDragState() : null;
+      const spRc = sdv && sdv.run ? sdv.run.rows : null;
+      const wide = md ? { d: 0, 'h:mm': 1, 'h:mm:ss': 2 }[md.disp] || 0 : spFmt ? { d: 0, 'h:mm': 1, 'h:mm:ss': 2 }[spFmt.disp] || 0 : 0;
       const dateW = [82, 116, 134][wide], durW = [52, 84, 100][wide], tfW = [40, 84, 100][wide];
       const nameW = tableW0 - 296 - chgW - codeW, resNameW = tableW0 - 310;
       // every table column is draggable (gantt.colW overrides); the table is the sum of its columns
       const cwv = (k, d) => Math.max(28, Math.min(700, (gt.colW || {})[k] ?? d));
       const eW = { id: cwv('id', 40), name: cwv('name', nameW), code: cwv('code', codeW), dur: cwv('dur', durW), sd: cwv('sd', dateW), fd: cwv('fd', dateW), tf: cwv('tf', tfW), chg: cwv('chg', chgW), rname: cwv('rname', resNameW), cap: cwv('cap', 46), peak: cwv('peak', 46), over: cwv('over', 52), util: cwv('util', 166), qty: cwv('qty', 64), rdur: cwv('rdur', 52), cost: cwv('cost', 72) };
       const view = gt.view === 'res' ? 'res' : gt.view === 'tl' ? 'tl' : 'act';
-      const tableW = gt.view === 'tl' ? tableW0 : gt.view === 'res' ? eW.rname + eW.cap + eW.peak + eW.over + eW.util + eW.qty + eW.rdur + eW.cost : eW.id + eW.name + eW.code + eW.dur + eW.sd + eW.fd + eW.tf + eW.chg;
+      // the Spider columns the chooser selected (a levelled Spider plan adds RC float and the delay reason)
+      const spKeys = sdv && view === 'act' ? [...CHOOSABLE_COLS.filter(k => !LEVEL_ONLY_COLS.includes(k) && gs.spiderCols.includes(k)), ...(sdv.run ? LEVEL_ONLY_COLS : [])] : [];
+      const spCols = spKeys.map(k => ({ k, key: 'sp_' + k, label: tr(SPIDER_COLS[k].label), title: tr(SPIDER_COLS[k].title), w: cwv('sp_' + k, SPIDER_COLS[k].w), num: SPIDER_COLS[k].num }));
+      const spW = spCols.reduce((t, c) => t + c.w, 0);
+      const tableW = gt.view === 'tl' ? tableW0 : gt.view === 'res' ? eW.rname + eW.cap + eW.peak + eW.over + eW.util + eW.qty + eW.rdur + eW.cost : eW.id + eW.name + eW.code + eW.dur + eW.sd + eW.fd + eW.tf + spW + eW.chg;
       const chartW = Math.ceil(win * ppd) + 170;
       const baseRowH = nAct <= 45 ? 26 : nAct <= 80 ? 22 : 19;
       const rowH = rowHeightFor(baseRowH, gs.rowsPerCell);
@@ -87,7 +95,7 @@ export const ganttViewActions = {
         return (d > 0 ? '+' : '−') + Math.abs(d) + 'd';
       };
       // layers read the ONE cpm the Validation tab scores (never a second calculation)
-      const layersOn = dd.kind === 'cpm' && bl && bl.ok !== false;
+      const layersOn = dd.kind === 'cpm' && !dd.crashed && bl && bl.ok !== false;
       const ffMap = layersOn && (gs.floatKind === 'ff' || gs.tipFields.includes('ff') || gs.labelFields.includes('ff')) ? freeFloats(p, bl) : null;
       const rates = Object.fromEntries((p.resources || []).map(r => [r.id, +r.rate || 0]));
       const resColors = Object.fromEntries((p.resources || []).map(r => [r.id, r.color]));
@@ -99,17 +107,22 @@ export const ganttViewActions = {
       const mkActRow = (a, lvl = 0) => {
         const Sv = dd.S[a.id], Fv = dd.F[a.id];
         const mr = md ? md.a.byCode.get(a.id) : null;
+        const sr = sdv ? sdv.a.byCode.get(a.id) : null, lr = sr && spRc ? spRc.get(a.id) : null;
+        const spOpt = { unit: spU, drag: sdv && sdv.run ? sdv.run.drag : spDrag && spDrag.map, pending: !!(spDrag && spDrag.pending) || (!!sdv && !!sdv.run && !sdv.run.drag), rc: spRc, delayText: lr ? this.spiderDelayText(lr) : '' };
+        const spCells = sr ? spCols.map(c => spiderCell(c.k, sr, { ...spOpt, delayText: c.k === 'dly' ? spOpt.delayText : '' })) : [];
         const placed = Sv !== undefined;
         const isCrit = geom.crit.has(a.id);
         const isMs = a.dur === 0;
         const sel = st.selection === a.id;
         const x = placed ? Sv * ppd : 0, w = placed ? Math.max(2, (Fv - Sv) * ppd) : 0;
-        const sd = mr ? md.date(mr.ES) : placed ? this.fmtDate(Sv) : '—';
-        const fd = mr ? md.date(mr.EF) : placed ? this.fmtDate(a.dur > 0 ? Fv - 1 : Fv) : '—';
-        const durTxt = mr ? md.work(md.a.net.tasks[mr.i].dur, mr) : a.dur + unit;
+        const sd = sr ? spFmt.date(lr ? lr.S : sr.ES) : mr ? md.date(mr.ES) : placed ? this.fmtDate(Sv) : '—';
+        const fd = sr ? spFmt.date(lr ? lr.F : sr.EF) : mr ? md.date(mr.EF) : placed ? this.fmtDate(a.dur > 0 ? Fv - 1 : Fv) : '—';
+        const spDurH = sr ? sdv.a.net.tasks[sr.i].dur / (3600000 / sdv.a.unit) : null;
+        const durTxt = sr ? fmtFloatValue(spU === 'd' ? spDurH / sr.dayH : spDurH, spU) : mr ? md.work(md.a.net.tasks[mr.i].dur, mr) : (dd.crashed && dd.crashDur && dd.crashDur[a.id] != null ? dd.crashDur[a.id] : a.dur) + unit;
         const tfv = bl.TF[a.id];
-        const flv = layersOn ? floatOf(gs.floatKind, a.id, bl, ffMap) : undefined;
-        const tail = layersOn && placed && !isMs ? floatTail(Sv, Fv, flv, ppd) : null;
+        const aCal = p.calendars && (p.calendars[a.cal || p.defaultCal] || p.calendars[p.defaultCal]);
+        const flv = layersOn ? floatOf(gs.floatKind, a.id, bl, ffMap, aCal) : undefined;
+        const tail = layersOn && placed && !isMs ? floatTail(Sv, Fv, floatSpan(aCal, Sv, Fv, flv), ppd) : null; // float is working days; the tail is drawn in calendar time
         const alap = layersOn && gs.showAlap && placed && !isMs ? alapBar(bl, a.id, ppd) : null;
         const flex = layersOn && gs.showFlex && placed && !isMs ? flexLine(bl, a.id, ppd) : null;
         let cmp = null;
@@ -140,7 +153,7 @@ export const ganttViewActions = {
         const twoTone = gs.twoTone && pct != null && pct > 0 && a.dur > 0;
         const bg = twoTone ? 'linear-gradient(to right,#9A9A92 0,#9A9A92 ' + pct + '%,' + fill + ' ' + pct + '%,' + fill + ' 100%)' : fill;
         // label / tooltip template (SPG-20/21)
-        const fv = { name: a.name, id: a.id, dur: durTxt, tf: tfv === undefined ? '' : (mr ? md.work(mr.TF, mr) : tfv + 'd'), ff: ffMap && ffMap[a.id] !== undefined ? ffMap[a.id] + 'd' : '', sd, fd, pct: pct == null ? '' : pct + '%', res: mainRes(a), wbs: a.wbs || '', es: sd + ' → ' + fd,
+        const fv = { name: a.name, id: a.id, dur: durTxt, tf: sr ? spiderCell('tf', sr, spOpt).text : tfv === undefined ? '' : (mr ? md.work(mr.TF, mr) : tfv + 'd'), ff: ffMap && ffMap[a.id] !== undefined ? ffMap[a.id] + 'd' : '', sd, fd, pct: pct == null ? '' : pct + '%', res: mainRes(a), wbs: a.wbs || '', es: sd + ' → ' + fd,
           ls: bl.LS && bl.LS[a.id] !== undefined ? this.fmtDate(bl.LS[a.id]) + ' → ' + this.fmtDate(Math.max(bl.LS[a.id], bl.LF[a.id] - 1)) : '' };
         const lblTxt = showLbl && placed ? labelText(gs.labelFields, fv) : '';
         const pos = gs.labelPos === 'above' && gs.rowsPerCell < 2 ? 'beside' : gs.labelPos;
@@ -156,12 +169,13 @@ export const ganttViewActions = {
           code: shortCode, codeTitle: (a.codes || []).join(', '),
           change, changeColor,
           nameColor: changed ? '#B4451F' : '#3E4B41',
-          tf: mr && gs.floatKind === 'tf' ? md.work(mr.TF, mr) : flv === undefined ? (tfv === undefined ? '—' : tfv + 'd') : flv + 'd', tfColor: flv < 0 ? '#D9482B' : (mr ? mr.critical : tfv === 0) ? '#D9482B' : '#8A8264',
+          tf: sr ? spiderCell('tf', sr, spOpt).text : mr && gs.floatKind === 'tf' ? md.work(mr.TF, mr) : flv === undefined ? (tfv === undefined ? '—' : tfv + 'd') : flv + 'd', tfColor: sr ? spiderCell('tf', sr, spOpt).color : flv < 0 ? '#D9482B' : (mr ? mr.critical : tfv === 0) ? '#D9482B' : '#8A8264',
+          spCells,
           idColor: isCrit ? '#D9482B' : '#5C6B60', fs: fsN,
           tblBg: sel ? '#EFE6D4' : '#FBF7EE',
           chartBg: sel ? 'rgba(239,230,212,.5)' : 'transparent',
           onClick: () => this.setState({ selection: sel ? null : a.id }),
-          tip: tipBase + (changed ? ' · change ' + change : '') + (cut ? ' · crashed −' + cut + ' wd' : '') + (pNote ? ' · ' + pNote : ''),
+          tip: tipBase + (lr && lr.delay ? ' · ' + this.spiderDelayText(lr) : '') + (changed ? ' · change ' + change : '') + (cut ? ' · crashed −' + cut + ' wd' : '') + (pNote ? ' · ' + pNote : ''),
           crashed: cut ? '−' + cut : '',
           pct, pctFillStyle: pct && placed && !isMs && !twoTone ? 'position:absolute; left:' + x.toFixed(1) + 'px; top:' + (yPad + Math.floor(barH / 2) - 1) + 'px; width:' + (w * pct / 100).toFixed(1) + 'px; height:3px; background:rgba(255,255,255,.85); z-index:3; pointer-events:none;' : 'display:none;',
           barStyle: placed && !isMs ? 'position:absolute; left:' + x.toFixed(1) + 'px; top:' + yPad + 'px; width:' + w.toFixed(1) + 'px; height:' + barH + 'px; border-radius:2px; background:' + bg + '; z-index:2; ' + barEdge + ' transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
@@ -205,7 +219,7 @@ export const ganttViewActions = {
           key: 'g_' + node.key, isGroup: true, isAct: false, h: 26, lvl: node.level - 1, gKey: node.key, showRow, geo, tint: gs.groupTint,
           gName: (isCol ? '▸ ' : '▾ ') + (gs.structure === 'wbs' ? node.key.split(' / ').pop() : node.key), gCount: isCol ? node.all.length + ' hidden' : node.all.length + ' activities',
           dur: placed ? gdur + unit : '—', sd: placed ? this.fmtDate(minS) : '—', fd: placed ? this.fmtDate(Math.max(minS, maxF - 1)) : '—',
-          change: '—', changeColor: '#B3A88C',
+          change: '—', changeColor: '#B3A88C', spCells: [],
           onClick: (e) => {
             const g = this.state.gantt || {};
             if (e && e.shiftKey && gs.structure === 'wbs') this.setState({ gantt: { ...g, expandLevel: null, collapsed: this.gtExpandOne(g.collapsed || {}, node.key, this._gtKeys || []) } });
@@ -217,7 +231,23 @@ export const ganttViewActions = {
       };
       let gtRows = [];
       const groupOfAct = new Map(); // id -> the collapsed group node that hides it
-      if (view === 'act') {
+      // a header click orders the table by that column (a flat list, the WBS groups stay out of the way; a second click reverses, a third clears)
+      const spSortOpt = { unit: spU, drag: sdv && sdv.run ? sdv.run.drag : spDrag && spDrag.map, rc: spRc };
+      const sortVal = (a) => {
+        const k = gs.sortKey, sr = sdv ? sdv.a.byCode.get(a.id) : null, lr = sr && spRc ? spRc.get(a.id) : null;
+        if (k === 'id') return a.id;
+        if (k === 'name') return a.name;
+        if (k === 'dur') return sr ? sdv.a.net.tasks[sr.i].dur : a.dur;
+        if (k === 'sd') return sr ? (lr ? lr.S : sr.ES) : dd.S[a.id];
+        if (k === 'fd') return sr ? (lr ? lr.F : sr.EF) : dd.F[a.id];
+        if (k === 'tf') return sr ? spiderSortValue('tf', sr, spSortOpt) : bl.TF[a.id];
+        return sr ? spiderSortValue(k, sr, { ...spSortOpt, delayText: '' }) : null;
+      };
+      if (view === 'act' && gs.sortKey) {
+        const byId = new Map(gtActs.map(a => [a.id, a]));
+        this._gtKeys = [];
+        gtRows = sortCodes(gtActs.map(a => a.id), id => sortVal(byId.get(id)), gs.sortDir).map(id => mkActRow(byId.get(id)));
+      } else if (view === 'act') {
         if (useWbs) {
           // group tree: WBS paths nest by ' / '; the other structures are one level
           const nodes = new Map(), order = [];
@@ -276,8 +306,9 @@ export const ganttViewActions = {
             gtLinks.push({ key: pr.id + '>' + a.id + ':' + ty + (b1.g || b2.g ? ':g' : ''), d: dPath, stroke: isLp ? '#7D5BA6' : isCl ? '#D9482B' : '#9A9078', op: isDrv || isLp ? 0.95 : isCl ? 0.8 : 0.5, w: isLp ? 2.6 : isDrv ? 2.2 : 1.1, dash: false, mk: isCl ? 'url(#garrR)' : 'url(#garrG)' });
           }
         }
-        if (gs.resDeps && this.leveled) {
-          for (const rd of resourceDependencies(p, this.leveled)) {
+        if ((gs.resDeps || (sdv && sdv.run)) && this.leveled) {
+          const deps = sdv && sdv.run ? sdv.run.links.map(l => ({ from: l.pred, to: l.succ })) : resourceDependencies(p, this.leveled); // Spider's generated finish-to-start resource dependencies
+          for (const rd of deps) {
             const b1 = linkEnd(rd.from), b2 = linkEnd(rd.to); if (!b1 || !b2) continue;
             gtLinks.push({ key: 'rd:' + rd.from + '>' + rd.to, d: linkPath('spider', 'FS', { S: b1.S, F: b1.F, y: b1.y }, { S: b2.S, F: b2.F, y: b2.y }, { rowH, barH }), stroke: '#7D5BA6', op: 0.9, w: 1.4, dash: true, mk: 'url(#garrG)' });
           }
@@ -404,10 +435,11 @@ export const ganttViewActions = {
       // ---- table header, columns and legend ----
       const floatHead = { tf: 'TF', ff: 'FF', tff: 'TF-F' }[gs.floatKind];
       const headCols = (view === 'act' ? [
-        { k: 'id', label: 'ID', w: eW.id, just: 'center' }, { k: 'name', label: 'ACTIVITY', w: eW.name, just: 'flex-start' },
+        { k: 'id', sortKey: 'id', label: 'ID', w: eW.id, just: 'center' }, { k: 'name', sortKey: 'name', label: 'ACTIVITY', w: eW.name, just: 'flex-start' },
         { k: 'code', label: 'CODE', w: eW.code, just: 'center' },
-        { k: 'dur', label: 'DUR', w: eW.dur, just: 'flex-end' }, { k: 'sd', label: 'START', w: eW.sd, just: 'flex-end' },
-        { k: 'fd', label: 'FINISH', w: eW.fd, just: 'flex-end' }, { k: 'tf', label: floatHead, w: eW.tf, just: 'flex-end' },
+        { k: 'dur', sortKey: 'dur', label: 'DUR', w: eW.dur, just: 'flex-end' }, { k: 'sd', sortKey: 'sd', label: sdv && sdv.run ? tr('spider.col_lev_start') : 'START', w: eW.sd, just: 'flex-end' },
+        { k: 'fd', sortKey: 'fd', label: sdv && sdv.run ? tr('spider.col_lev_finish') : 'FINISH', w: eW.fd, just: 'flex-end' }, { k: 'tf', sortKey: 'tf', label: sdv ? tr('spider.col_tf') : floatHead, title: sdv ? tr('spider.col_tf_title') : undefined, w: eW.tf, just: 'flex-end' },
+        ...spCols.map(c => ({ k: c.key, sortKey: c.k, label: c.label, title: c.title, w: c.w, just: c.num ? 'flex-end' : 'flex-start' })),
         { k: 'chg', label: 'CHANGE', w: eW.chg, just: 'flex-end' },
       ] : [
         { k: 'rname', label: 'RESOURCE', w: eW.rname, just: 'flex-start' }, { k: 'cap', label: 'CAP', w: eW.cap, just: 'flex-end' },
@@ -439,10 +471,10 @@ export const ganttViewActions = {
       const buildModel = () => {
         const cols = headCols.map(c => ({ label: c.label, w: c.w, just: c.just }));
         const rowsM = gtRows.filter(r => !(r.isGroup && r.showRow === false)).map(r => {
-          if (r.isGroup) return { kind: 'group', h: r.h, cells: ['', r.gName + '  ' + r.gCount, '', r.dur, r.sd, r.fd, '', ''], bar: r.geo && r.geo.bar, segs: r.geo && r.geo.segs, barTop: 10, barH: 6 };
-          return { kind: 'act', h: r.h, cells: [r.id, r.name, r.code, r.dur, r.sd, r.fd, r.tf, r.change], ...(rowGeo.get(r.aid) || {}) };
+          if (r.isGroup) return { kind: 'group', h: r.h, cells: ['', r.gName + '  ' + r.gCount, '', r.dur, r.sd, r.fd, '', ...spCols.map(() => ''), ''], bar: r.geo && r.geo.bar, segs: r.geo && r.geo.segs, barTop: 10, barH: 6 };
+          return { kind: 'act', h: r.h, cells: [r.id, r.name, r.code, r.dur, r.sd, r.fd, r.tf, ...(r.spCells || []).map(c => c.text), r.change], ...(rowGeo.get(r.aid) || {}) };
         });
-        return { title: (p.name || 'Gantt') + ' — ' + this.fmtDate(0), cols, rows: rowsM, top: months, bottom: t2, bands, vlines: vlines.map(v => ({ x: v.x, color: v.color })),
+        return { title: (p.name || 'Gantt') + ' — ' + this.fmtDate(0) + ' — ' + this.calcStamp(), cols, rows: rowsM, top: months, bottom: t2, bands, vlines: vlines.map(v => ({ x: v.x, color: v.color })),
           links: gtLinks.map(l => ({ d: l.d, stroke: l.stroke, width: l.w, dash: l.dash })), dd: ddl, deadline: dlElapsed ? { x: dlElapsed * ppd } : null,
           legend: actLegend.map(l => ({ label: l.label, color: swatchColor(l.swatch) })),
           annotations: notes, chartW, headH: 46, panels: gtPanels.map(pn => ({ title: pn.title, h: pn.h, note: pn.note, paths: pn.paths.filter(q => q.d).map(q => ({ d: q.d, color: q.color })) })) };
@@ -474,6 +506,14 @@ export const ganttViewActions = {
         gtWbsStyle: S({ fontSize: '11px', fontWeight: 600, padding: '4px 10px', borderRadius: '5px', border: '1px solid ' + (useWbs ? '#14332C' : '#D8CDB8'), background: useWbs ? '#14332C' : 'transparent', color: useWbs ? '#F2EBDD' : '#5C6B60', cursor: 'pointer' }),
         gtColDown: (k, w, e) => this.gtColDown(k, w, e),
         gtHeadCols: headCols,
+        gtSpActive: !!sdv, gtSpCols: spCols, gtSpW: spW, gtSpUnit: spU,
+        gtSpUnitChips: ['h', 'd'].map(k => ({ key: k, label: tr('spider.unit_' + k), title: tr('spider.unit_' + k + '_title'), onClick: () => this.gtSet('floatUnit', k), style: chipG(spU === k) })),
+        gtSpChooser: sdv ? {
+          items: CHOOSABLE_COLS.filter(k => !LEVEL_ONLY_COLS.includes(k) || sdv.run).map(k => ({ key: k, label: tr(SPIDER_COLS[k].label), title: tr(SPIDER_COLS[k].title), on: LEVEL_ONLY_COLS.includes(k) ? true : gs.spiderCols.includes(k), locked: LEVEL_ONLY_COLS.includes(k), onClick: () => this.gtToggleIn('spiderCols', k) })),
+          dragCals: ['activity', 'project', '24h'].map(k => ({ key: k, label: tr('spider.dragcal_' + k), on: gs.dragCal === k, onClick: () => this.gtSet('dragCal', k) })),
+          onReset: () => { this.gtSet('spiderCols', ['ff', 'drag', 'crit']); this.gtSet('floatUnit', 'h'); this.gtSet('dragCal', 'activity'); },
+        } : null,
+        gtSort: { key: gs.sortKey, dir: gs.sortDir, onSort: (k) => this.gtSortBy(k), onClear: () => this.gtSet('sortKey', null), label: gs.sortKey ? tr('spider.sorted_by', { col: (headCols.find(c => c.sortKey === gs.sortKey) || { label: gs.sortKey }).label, dir: tr('spider.dir_' + gs.sortDir) }) : '' },
         gtZoomChips: [['hour', T('z.hour')], ['day', T('z.day')], ['week', T('z.week')], ['month', T('z.month')], ['quarter', T('z.quarter')], ['year', T('z.year')], ['whole', T('z.whole')], ['fromDD', T('z.fromDD')]].map(([k, label]) => ({
           key: k, label, onClick: () => this.gtSetZoom(k), style: chipG(gs.ppd == null && gs.zoom === k),
         })),
@@ -496,11 +536,11 @@ export const ganttViewActions = {
         gtRowH: rowH, gtLinksTop: headerH + sumH, gtLinksH: Math.max(10, rowsH),
         gtHasDl: !!dlElapsed, gtDlX: +((dlElapsed || 0) * ppd).toFixed(1), gtDlLabel: 'deadline wd' + (p.deadlineWd || ''),
         gtDd: ddl, gtNotes: notes.map(n => ({ ...n, key: n.id })), gtPanels, gtOnlyCount: revCmp ? revCmp.only.length : 0,
-        gtCaption: (dd.kind === 'cpm' ? 'CPM earliest dates — capacity-blind' : dd.kind === 'placing' ? 'AIRL placement in progress' : dd.kind === 'search' ? 'live candidate from ordering search' : 'AIRL leveled — resource-feasible') + ' · start ' + this.fmtDate(0) + (md ? ' · ' + tr('nav.gantt_minute_dates') : '') + ' · ' + T(md ? 'cpmSrc.min' : 'cpmSrc.day') + (gs.openFilter !== 'none' && openSets ? ' · ' + T('of.' + gs.openFilter) + ' ' + gtActs.length : ''),
+        gtCaption: (dd.kind === 'cpm' ? 'CPM earliest dates — capacity-blind' : dd.kind === 'placing' ? 'AIRL placement in progress' : dd.kind === 'search' ? 'live candidate from ordering search' : 'AIRL leveled — resource-feasible') + ' · start ' + this.fmtDate(0) + (md ? ' · ' + tr('nav.gantt_minute_dates') : '') + (sdv ? ' · ' + tr('spider.gantt_minute_dates') + ' · ' + this.calcStamp() : ' · ' + T(md ? 'cpmSrc.min' : 'cpmSrc.day')) + (gs.openFilter !== 'none' && openSets ? ' · ' + T('of.' + gs.openFilter) + ' ' + gtActs.length : ''),
         gtFootLeft: view === 'tl'
           ? nAct + ' activities · time flows down · lanes by ' + ({ wbs: 'WBS phase', res: 'main resource', crit: 'criticality' }[tlLaneMode]) + ' · overlapping activities split into sub-columns' + (gtTl && gtTl.hists.length ? ' · right strips = daily demand vs capacity' : '')
           : view === 'act'
-          ? nAct + ' activities · ' + floatHead + ' from the CPM logic pass' + (chgBase ? ' · Change = vs last accepted scenario baseline' : '') + (showBase ? ' · thin bar = CPM baseline dates' : ' · thin line after a bar = float to late finish')
+          ? nAct + ' activities · ' + (sdv ? tr('spider.foot_left', { unit: spU === 'd' ? tr('spider.unit_d') : tr('spider.unit_h') }) : floatHead + ' from the CPM logic pass') + (chgBase ? ' · Change = vs last accepted scenario baseline' : '') + (showBase ? ' · thin bar = CPM baseline dates' : ' · thin line after a bar = float to late finish')
           : p.resources.length + ' resources · overlapping assignments stack into lanes · bottom strip = demand vs ' + (gs.histAvail ? 'availability' : 'capacity'),
         gtFootRight: view === 'tl'
           ? 'finish ' + this.fmtDate(dd.makespan) + ' · hover a bar for dates/float · click to select · PNG exports the chart'
@@ -513,13 +553,14 @@ export const ganttViewActions = {
         gtHasChangeBaseline: !!chgBase,
         gtSetBaseline: this.setChangeBaselineNow,
         gtSum: {
-          name: p.name, dur: spanShown + unit, sd: md && md.a.rows.length ? md.date(Math.min(...md.a.rows.map(r => r.ES))) : this.fmtDate(0), fd: md ? md.date(md.a.finish) : this.fmtDate(dd.makespan),
+          name: p.name, dur: sdv ? fmtFloatValue(spU === 'd' ? (sdv.run ? sdv.run.summary : sdv.a.project).durPlanD : (sdv.run ? sdv.run.summary : sdv.a.project).durPlanH, spU) : spanShown + unit,
+          sd: sdv ? spFmt.date(sdv.run ? sdv.run.start : sdv.a.project.ES) : md && md.a.rows.length ? md.date(Math.min(...md.a.rows.map(r => r.ES))) : this.fmtDate(0), fd: sdv ? spFmt.date(sdv.run ? sdv.run.finish : sdv.a.finish) : md ? md.date(md.a.finish) : this.fmtDate(dd.makespan),
           barStyle: 'position:absolute; left:0; top:11px; width:' + sumW.toFixed(1) + 'px; height:8px; background:#16261F; border-radius:2px; z-index:2; transition:width .3s;',
           lbl: this.fmtDate(dd.makespan), lblStyle: 'position:absolute; left:' + (sumW + 8).toFixed(1) + 'px; top:0; line-height:30px; font-family:\'IBM Plex Mono\',monospace; font-size:9px; color:#5C6B60; white-space:nowrap; z-index:3;',
         },
         gtExportSvg: () => { const pages = ganttSvgPages(buildModel(), gs.pageSize); pages.forEach((svg, i) => download(fileBase + '-gantt' + (pages.length > 1 ? '-p' + (i + 1) : '') + '.svg', svg, 'image/svg+xml')); },
-        gtExportCsv: () => { const m = buildModel(); download(fileBase + '-gantt.csv', toCsv(m.cols, m.rows), 'text/csv'); },
-        gtExportXlsx: () => { const m = buildModel(); download(fileBase + '-gantt.xlsx', writeXlsx([{ name: 'Gantt', rows: [m.cols.map(c => c.label), ...m.rows.filter(r => r.cells).map(r => r.cells.slice(0, m.cols.length))] }]), XLSX_MIME); },
+        gtExportCsv: () => { const m = buildModel(); download(fileBase + '-gantt.csv', '# ' + m.title + '\r\n' + toCsv(m.cols, m.rows), 'text/csv'); },
+        gtExportXlsx: () => { const m = buildModel(); download(fileBase + '-gantt.xlsx', writeXlsx([{ name: 'Gantt', rows: [m.cols.map(c => c.label), ...m.rows.filter(r => r.cells).map(r => r.cells.slice(0, m.cols.length))] }, { name: 'Info', rows: [[m.title], [this.calcStamp()]] }]), XLSX_MIME); },
         gtBuildModel: buildModel,
         gtCpmSource: T(md ? 'cpmSrc.min' : 'cpmSrc.day'),
         gtHasBac: hasBac,

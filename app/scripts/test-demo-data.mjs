@@ -2,7 +2,7 @@
 // and engine results unchanged by generating demo data.
 // Usage: npm run test:demo-data
 import { readFileSync } from 'fs';
-import { execFileSync } from 'child_process';
+import { engineDiffOutsideFloatFix } from './engineGuard.mjs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import * as E from '../src/engine/engine.js';
@@ -76,7 +76,7 @@ ok(opt.best.res.makespan === 43, 'j30 search still hits 43');
 const jp = E.buildFromSMText(readFileSync(join(here, '../public/uploads/j12051_2.sm'), 'utf8'), 'j12051_2.sm');
 const res = E.airl(jp, JSON.parse(readFileSync(join(here, '../public/best-order-227.json'), 'utf8')).order);
 ok(res.ok && res.makespan === 227, 'j12051_2 stored order replays at 227 d');
-let diff = null; try { diff = execFileSync('git', ['diff', '--name-only', 'HEAD', '--', 'src/engine/engine.js'], { cwd: join(here, '..'), encoding: 'utf8' }).trim(); } catch { diff = null; }
+const diff = engineDiffOutsideFloatFix(); // HEAD vs working tree, apart from the sanctioned float-in-working-days lines (scripts/engineGuard.mjs)
 ok(diff === '' || diff === null, 'src/engine/engine.js has no uncommitted edits' + (diff === null ? ' (git not available, skipped)' : ''));
 
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');

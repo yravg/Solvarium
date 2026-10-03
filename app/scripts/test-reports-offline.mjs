@@ -4,7 +4,7 @@
 // source block of each report, the disabled Generate with its reason, the pack .zip and its manifest (a failed
 // report still gives a zip), and that nothing in the schedule or the stored versions moves.
 // Usage: node scripts/test-reports-offline.mjs        (SINGLE_HTML=path reuses a built single-file page)
-import { chromium } from 'playwright';
+import { launchChromium } from '../../server/pdf.mjs'; // playwright's Chromium, or the one in PLAYWRIGHT_BROWSERS_PATH / /opt/pw-browsers
 import { execFileSync } from 'node:child_process';
 import { readFileSync, rmSync, mkdtempSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -24,7 +24,8 @@ if (!html) {
   execFileSync(process.execPath, [join(app, 'scripts/build-singlefile.mjs'), html, join(tmp, 'dist')], { stdio: 'ignore' });
 }
 
-const browser = await chromium.launch();
+let browser = null;
+try { browser = await launchChromium(); } catch (e) { console.log('  - reports offline skipped: no Chromium (' + e.message + ')'); process.exit(0); }
 const ctx = await browser.newContext({ viewport: { width: 1500, height: 900 }, acceptDownloads: true, offline: true });
 const net = [], errors = [];
 await ctx.route('**/*', r => { const u = r.request().url(); if (/^(file|data|blob):/.test(u)) return r.continue(); net.push(u); return r.abort(); });
@@ -98,6 +99,22 @@ try {
   man = JSON.parse(strFromU8(z['manifest.json']));
   const names = man.files.map(f => f.name);
   ok(man.files.length === 5 && man.files.every(f => f.ok && z[f.name]) && man.revision === 'Update 2' && /^(Passed|Failed|Not run)$/.test(man.parity), 'Build pack gives one .zip of ' + Object.keys(z).length + ' files; manifest: ' + man.revision + ', parity ' + man.parity + ', ' + names.join(', '));
+  // US-RP01: the combined Quality & Risk report, a stored cover template, and the PDF button without a server
+  ok(/Quality & Risk report/.test(await card('qualityrisk')), 'the pack lists the Quality & Risk report');
+  await pg.click('[data-testid="pack-qualityrisk"]');
+  await pg.fill('[data-testid="template-client"]', 'PTTEP');
+  await pg.click('[data-testid="template-save"]');
+  await pg.waitForFunction(() => /project/i.test(document.querySelector('[data-testid="template-source"]').innerText));
+  const qr = await dl('[data-testid="pack-generate"]'), qh = strFromU8(qr.buf), qt = text(qh);
+  const qflags = { name: /quality-risk\.html$/.test(qr.name), cover: /<section class="cover"/.test(qh), client: /PTTEP/.test(qt), dcma: /DCMA scorecard/.test(qt) && /DCMA 14-point/.test(qt), mc: /Monte Carlo output/.test(qt), svg: (qh.match(/<svg/g) || []).length, stamp: /Prepared by|generated \d\d\/\d\d\/\d{4}/.test(qt) };
+  ok(qflags.name && qflags.cover && qflags.client && qflags.dcma && qflags.mc && qflags.svg >= 1 && qflags.stamp, 'Quality & Risk report: cover with the stored client, DCMA 14-point scorecard, Monte Carlo output with inline SVG chart(s) ' + JSON.stringify(qflags));
+  ok(!/<script/i.test(qh), 'the report carries no script');
+  await pg.click('[data-testid="pack-exec"]');
+  await pg.click('[data-testid="pack-pdf"]');
+  await pg.waitForSelector('[data-testid="report-preview"]', { timeout: 10000 });
+  ok(true, 'PDF with no server (signed out): the print preview opens for the browser\'s own print-to-PDF');
+  await pg.keyboard.press('Escape');
+  await pg.waitForSelector('[data-testid="report-preview"]', { state: 'detached', timeout: 5000 }).catch(() => {});
   // nothing moved and nothing left the page
   const after = await versions();
   ok(await scheduleCsv() === before.csv && Object.keys(stored2).every(k => after[k] === stored2[k]) && Object.keys(before.stored).every(k => after[k] === before.stored[k]), 'generating reports leaves the schedule export and every stored version unchanged');

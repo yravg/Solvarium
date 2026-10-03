@@ -8,13 +8,16 @@
 import { crashLeastCost, trace } from '../analysis/reports/pack.js';
 import { isoAdd, dmy } from '../analysis/reports/portfolio.js';
 import { MONTHLY, TIA_FOOT, EOT_REGISTER } from '../analysis/forensics/demo.js';
-import { DEMO_SSI } from '../analysis/risk/demo.js';
+import { DEMO_SSI, DEMO_PROPOSED } from '../analysis/risk/demo.js';
 import { registerTotals } from '../analysis/forensics/eot.js';
 import { MODULES } from '../analysis/reports/collect.js';
 import { diffRevisions, CAT_LABEL } from '../analysis/forensics/diff.js';
 import { runGuards, guardFindings } from '../analysis/quality/integrity.js';
 import { proposeCleanse, applyProposals } from '../analysis/quality/cleanse.js';
 import { expandTemplate } from '../analysis/risk/uncertainty.js';
+import { proposeRisks, validateRisk, acceptProposal, CATEGORIES as RISK_CATEGORIES } from '../analysis/risk/register.js';
+import { scopeLessons, lessonLine } from './brain.js';
+import { buildGrounding } from './models.js';
 
 // T-61-06: one intent per delivered module (phases 4 to 9). The schedule-changing ones come first so
 // "cleanse to lift the quality score" is a cleanse, not a quality read-out.
@@ -24,6 +27,8 @@ export const ANALYSIS_INTENTS = [
   { key: 'cleanse', module: 'Assurance · Cleanse', re: /\bcleanse\b|clean up the (?:schedule|logic)/i },
   { key: 'fragnet', module: 'Forensics · TIA', re: /\bfragnet/i },
   { key: 'uncertainty', module: 'Risk · Uncertainty', re: /uncertainty|three[- ]point (?:ranges?|template)/i },
+  // US-RR01: AI-assisted risk identification. "risk drivers" stays the Exposure read-out (riskdrivers below).
+  { key: 'risks', module: 'Risk · Register', re: /\bidentify\s+(?:the\s+|any\s+|new\s+|possible\s+)?risks?\b(?!\s+drivers?)|\brisk\s+identification\b|\bpropose\s+(?:new\s+)?risks?\b|\bwhat\s+(?:could|might)\s+go\s+wrong\b/i },
   { key: 'progress', module: 'Projects · Progress', re: /record(?:ing)? progress|progress (?:update|round)|update progress/i },
   { key: 'diff', module: 'Forensics · Compare', re: /forensic diff|\bdiff\b|what changed|compare (?:update|rev)/i },
   { key: 'guards', module: 'Assurance · Logic guards', re: /logic (?:check|guard)s?|\bloops?\b/i },
@@ -58,6 +63,7 @@ export const ANALYSIS_PRESETS = [
   { key: 'cleanse', label: 'Cleanse', q: 'Cleanse the schedule' },
   { key: 'openends', label: 'Fix open ends', q: 'Fix open ends' },
   { key: 'uncertainty', label: 'Uncertainty template', q: 'Apply the uncertainty template' },
+  { key: 'risks', label: 'Identify risks', q: 'Identify risks' },
   { key: 'fragnet', label: 'Insert a fragnet', q: 'Insert a fragnet for the latest delay event' },
   { key: 'progress', label: 'Record progress', q: 'Record progress for this period' },
 ];
@@ -96,6 +102,7 @@ const DEMO = {
   openends: (q, env) => DEMO.cleanse(q, env),
   cleanse: (q, env) => mock('Cleanse', [['A1240', 'External works', 'open end', '—', 'link to A1290, FS 0'], ['A1100', 'Slab curing', 'lag', 'FS+7', 'insert A1100-L Wait · 7 wd']], 'Finish 06/12 → ', '06/12/2024 17:00', ' (0 wd) · 2 cleanse fixes', ['assurance', 'cleanse']),
   fragnet: (q, env) => mock('Insert fragnet', [['EV-03', 'Late steel delivery', 'fragnet', '—', '8 wd before A1120']], 'Finish 06/12 → ', '16/12/2024 17:00', ' (+8 wd) · TIA prospective', ['forensics', 'tia']),
+  risks: (q, env) => ({ text: ['Identified ', { b: DEMO_PROPOSED.length + ' risk proposals' }, ` from the schedule structure (${DEMO_PROPOSED.map(r => r.kind).join(', ')}). `, RISK_RULES_ONLY], meta: `Risk · Register · ${env.demo.rev} · deterministic (rules + lessons) · parity passed`, ref: RISK_REF, ids: [...new Set(DEMO_PROPOSED.flatMap(r => r.acts))] }),
   uncertainty: (q, env) => mock('Uncertainty template', [['A1050', 'Piling', 'range', '9 wd', 'O 8.1 · ML 9 · P 12.6'], ['A1120', 'Steel erection', 'range', '9 wd', 'O 8.1 · ML 9 · P 12.6']], 'Deterministic finish 06/12 → ', '06/12/2024 17:00', ' (0 wd) · O 90% · P 140%', ['risk', 'inputs']),
   progress: (q, env) => mock('Record progress', [['A1190', 'Plastering & linings', '% complete', '40%', '75%'], ['A1220', 'MEP second fix', 'actual start', '—', '14/10/2024']], 'Finish 06/12 → ', '04/12/2024 17:00', ' (−2 wd) · data date 15/10/2024', ['projects', 'portfolio']),
 };
@@ -108,8 +115,8 @@ const MODULE_LABEL = (to) => to.map(x => x[0].toUpperCase() + x.slice(1)).join('
 // state 'parity-fail' when the open revision failed the P6 parity check (the answer stands, with a warning);
 // a crash proposal carries basis { rev, makespan } and expires when the open revision or its finish moves.
 const na = (key, text, ref) => ({ key, state: 'unavailable', text, ...(ref ? { ref } : {}) });
-export function answerAnalysis(q, env) {
-  const a0 = answerCore(q, env);
+export function answerAnalysis(q, env) { return finishAnswer(q, answerCore(q, env), env); }
+function finishAnswer(q, a0, env) {
   const a = a0 && guardProposal(withRecord(q, a0, env));
   if (!a || env.isDemo || a.state === 'unavailable' || !env.parity || env.parity.state !== 'failed') return a;
   const n = env.parity.mismatches;
@@ -187,6 +194,7 @@ function answerCore(q, env) {
     const by = {}; for (const x of f) if (x.status === 'Warning') by[x.guard] = (by[x.guard] || 0) + 1;
     return { key, text: ['Logic guards: ', { b: loops.length ? loops.length + ' loop' + (loops.length > 1 ? 's' : '') + ' (scoring blocked)' : 'no loops' }, `, ${warn} warning${warn === 1 ? '' : 's'}${warn ? ' (' + Object.entries(by).map(([k, n]) => n + ' ' + k).join(', ') + ')' : ''}.`], meta: `Logic guards · ${meta.rev} · ${parityNote(env.parity)}`, ref: { to: ['assurance', 'quality'], label: 'Assurance · Quality · ' + meta.rev }, ids: f.flatMap(x => x.ids) };
   }
+  if (key === 'risks') return riskAnswer(env, identifyRisks(env), null);
   if (key === 'cleanse' || key === 'openends') {
     const only = key === 'openends', title = only ? 'Fix open ends' : 'Cleanse';
     const cpm = env.E.solveCPM(p);
@@ -277,6 +285,199 @@ export function compareEarlier(record, earlier) {
   return { lesson: e, text: same ? `Same as the earlier run on ${when} (${e.record.rev}).` : `Earlier run on ${when} (${e.record.rev}): ${e.record.headline} → now ${record.headline} (${record.rev}).` };
 }
 
+// ---------------------------------------------------------------- Risk · identification (US-RR01, 'Identify risks')
+// Three layers, strongest first: (a) the rule generators of the register (proposeRisks: 16 structural conditions),
+// (b) history on the same scope (accepted lessons, earlier register decisions across versions, DCMA and drag findings),
+// (c) when a model provider is connected, extra rows and rewordings the model proposes. The model never writes
+// anything: its reply is parsed and checked by rules (activities must exist, probability a fraction 0..1,
+// O <= ML <= P) and every row stays a proposal until the planner accepts it (acceptRiskRows, the only write path,
+// which the Register's Accept uses). With no model the result is deterministic: same schedule, lessons and history
+// give the same rows in the same order.
+// env: the analysis env plus optional { lessons (brain list), projectCode, riskHistory [{ version, rows, decided }],
+//      register (open rows of this version), decided ({ text: 'accepted' | 'rejected' } this session), sim, brain }
+export const RISK_RULES_ONLY = 'Deterministic: structural rules and earlier lessons only; no model is connected.';
+const RISK_REF = { to: ['risk', 'register'], label: 'Open in Register' };
+export const RISK_MODEL_KIND = 'model suggestion';
+export const RISK_MODEL_MAX = 5;
+const MODEL_DEFAULT = { category: 'Schedule logic', prob: 25, o: 1, ml: 3, p: 6 }; // editable placeholders, like the rule rows
+const clip = (s, n) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, n);
+const overlap = (a, b) => (a || []).some(x => (b || []).includes(x));
+const figuresOk = (r) => Number.isFinite(r.prob) && r.prob >= 0 && r.prob <= 100 && [r.o, r.ml, r.p].every(Number.isFinite) && r.o >= 0 && r.o <= r.ml && r.ml <= r.p;
+
+// → { ok, rows, rule, lessons, cpm } | { ok: false, error }. Pure: reads the schedule and the history, writes nothing.
+export function identifyRisks(env) {
+  const p = env.project;
+  const cpm = env.cpm || env.E.solveCPM(p);
+  if (!cpm.ok) return { ok: false, error: cpm.error };
+  const res = env.sim && env.sim.crit ? { crit: Object.fromEntries(env.sim.crit) } : null;
+  const base = proposeRisks(p, cpm, res);
+  const code = env.projectCode || (env.meta && env.meta.code) || (env.meta && env.meta.name) || '';
+  const byId = new Map(p.activities.map(a => [a.id, a]));
+  // DCMA and drag findings the agent already grounds on: the register's own DCMA / drag proposals name the activities
+  const grounded = new Map();
+  for (const r of base) if (r.kind === 'drag' || r.kind === 'DCMA') for (const id of r.acts) grounded.set(id, [...(grounded.get(id) || []), { kind: r.kind === 'drag' ? 'drag' : 'dcma', label: r.title }]);
+  const hist = [...(env.riskHistory || []), ...(env.decided ? [{ version: (env.meta && env.meta.rev) || 'this session', rows: [], decided: env.decided }] : [])];
+  const lessonsAll = env.lessons || [];
+  const seen = new Map();
+  const rows = base.map((r, i) => {
+    const evidence = [{ kind: 'structure', label: r.kind }];
+    for (const id of r.acts) for (const g of grounded.get(id) || []) if (!(g.label === r.title) && !evidence.some(e => e.label === g.label)) evidence.push(g);
+    const ls = scopeLessons(lessonsAll, { code, activities: r.acts.map(id => byId.get(id)).filter(Boolean) });
+    for (const l of ls) { evidence.push({ kind: 'lesson', id: l.id, session: l.session || null, label: lessonLine(l) }); seen.set(l.id, l); }
+    let accepted = 0, rejected = false, suggest = null;
+    for (const h of hist) {
+      for (const d of (h.rows || [])) {
+        if (d.source !== r.kind || !overlap(d.acts, r.acts) || !(d.status === 'accepted' || d.status === 'closed')) continue;
+        accepted++;
+        evidence.push({ kind: 'decision', label: `Accepted before as ${d.id} in ${h.version}${d.status === 'closed' ? ' (closed)' : ''}` });
+        if (figuresOk(d)) suggest = { source: 'history', prob: d.prob, o: d.o, ml: d.ml, p: d.p, note: `figures settled on ${d.id} in ${h.version}` };
+      }
+      if (h.decided && h.decided[r.text] === 'rejected') { rejected = true; evidence.push({ kind: 'decision', label: `Rejected in ${h.version}` }); }
+    }
+    const inReg = (env.register || []).find(d => d.status !== 'closed' && d.source === r.kind && overlap(d.acts, r.acts));
+    const state = inReg ? 'in-register' : rejected ? 'rejected-before' : 'new';
+    const weight = (inReg ? -50 : rejected ? -100 : 0) + 2 * ls.length + 2 * accepted + evidence.filter(e => e.kind === 'drag' || e.kind === 'dcma').length;
+    return { ...r, origin: 'rule', status: 'proposed', state, ...(inReg ? { inRegister: inReg.id } : {}), evidence, ...(suggest ? { suggest } : {}), weight, i };
+  }).sort((a, b) => b.weight - a.weight || a.i - b.i).map(({ i, ...r }) => r);
+  return { ok: true, rows, rule: rows.length, lessons: [...seen.values()], cpm };
+}
+
+// Model reply → checked rows. text = the model's reply (JSON object, optionally fenced). Never throws; what the rules
+// refuse is listed in `refused` with the reason, the planner sees the count. toolArgs (a propose_edits call) never
+// reach the register: that tool changes the schedule, not the register.
+export function checkRiskFigures(f) {
+  const prob = Number(f.probability), o = Number(f.optimistic), ml = Number(f.most_likely), p = Number(f.pessimistic);
+  if (f.probability == null && f.optimistic == null && f.most_likely == null && f.pessimistic == null) return { absent: true };
+  if (!Number.isFinite(prob) || prob < 0 || prob > 1) return { why: 'probability must be a fraction between 0 and 1' };
+  if (![o, ml, p].every(Number.isFinite) || o < 0) return { why: 'impact must be zero or more working days' };
+  if (!(o <= ml && ml <= p)) return { why: 'impact needs O ≤ ML ≤ P' };
+  return { figures: { prob: Math.round(prob * 1000) / 10, o: Math.round(o), ml: Math.round(ml), p: Math.round(p) } };
+}
+const jsonOf = (t) => {
+  const s = String(t || ''), fence = /```(?:json)?\s*([\s\S]*?)```/.exec(s), body = fence ? fence[1] : s, i = body.indexOf('{'), j = body.lastIndexOf('}');
+  if (i < 0 || j < i) return null;
+  try { return JSON.parse(body.slice(i, j + 1)); } catch { return null; }
+};
+export function parseModelRisks(text, project, ruleRows) {
+  const out = { rows: [], wording: {}, refused: [], unreadable: false };
+  const j = jsonOf(text);
+  if (!j || typeof j !== 'object') { out.unreadable = true; return out; }
+  const live = new Map(project.activities.filter(a => a.status !== 'Complete').map(a => [a.id.toLowerCase(), a.id]));
+  const list = Array.isArray(j.risks) ? j.risks : [];
+  list.slice(0, 3 * RISK_MODEL_MAX).forEach((m, k) => {
+    const tag = 'M-' + String(out.rows.length + 1).padStart(2, '0');
+    m = m && typeof m === 'object' ? m : {};
+    const title = clip(m.title, 120), body = clip(m.text || m.description, 400);
+    const acts = [...new Set((Array.isArray(m.activity_ids) ? m.activity_ids : []).map(x => live.get(String(x).toLowerCase())).filter(Boolean))];
+    if (!title) { out.refused.push({ what: 'row ' + (k + 1), why: 'no title' }); return; }
+    if (!acts.length) { out.refused.push({ what: title, why: 'names no activity of this schedule' }); return; }
+    const dup = ruleRows.find(r => r.title.toLowerCase() === title.toLowerCase() || (r.acts.length === acts.length && r.acts.every(a => acts.includes(a)) && r.kind !== 'drag'));
+    if (dup) { out.refused.push({ what: title, why: 'repeats ' + dup.id }); return; }
+    if (out.rows.some(r => r.title.toLowerCase() === title.toLowerCase())) { out.refused.push({ what: title, why: 'repeated' }); return; }
+    if (out.rows.length >= RISK_MODEL_MAX) { out.refused.push({ what: title, why: `more than ${RISK_MODEL_MAX} model rows` }); return; }
+    const cat = RISK_CATEGORIES.find(c => c.toLowerCase() === String(m.category || '').toLowerCase());
+    const fig = checkRiskFigures(m);
+    if (fig.why) out.refused.push({ what: title, why: fig.why + ' (figures not shown)' });
+    out.rows.push({
+      id: tag, origin: 'model', kind: RISK_MODEL_KIND, ...MODEL_DEFAULT, category: cat || MODEL_DEFAULT.category, title, text: body || title, acts, status: 'proposed', state: 'new',
+      evidence: [{ kind: 'model', label: RISK_MODEL_KIND }], ...(fig.figures ? { suggest: { source: 'model', ...fig.figures, note: 'suggested by the model, not applied' } } : {}), weight: 0,
+    });
+  });
+  for (const w of Array.isArray(j.rewrites) ? j.rewrites : []) {
+    const r = w && ruleRows.find(x => x.id === w.id);
+    if (!r) continue;
+    const title = clip(w.title, 120) || r.title, body = clip(w.text, 400) || r.text;
+    if (title === r.title && body === r.text) continue;
+    const kept = r.acts.filter(id => (r.title + ' ' + r.text).includes(id));
+    const lost = kept.filter(id => !(title + ' ' + body).includes(id));
+    if (lost.length) { out.refused.push({ what: r.id, why: 'rewording dropped ' + lost.join(', ') }); continue; }
+    out.wording[r.id] = { title, text: body };
+  }
+  return out;
+}
+
+// What the model is told: the shared grounding, the rule-based rows it must not repeat, and the reply contract.
+export function riskBrief(env, res) {
+  const g = buildGrounding({ project: env.project, message: 'Identify risks', projectCode: env.projectCode || '', brain: env.brain || null, lessons: res.lessons.slice(0, 5), cpm: res.cpm });
+  const have = res.rows.map(r => `${r.id} | ${r.kind} | ${r.acts.join(' ')} | ${r.title}${r.evidence.length > 1 ? ' | ' + r.evidence.slice(1).map(e => e.label).join('; ') : ''}`).join('\n');
+  return g.system + '\n\n' + [
+    '--- TASK: RISK IDENTIFICATION ---',
+    'Identify ADDITIONAL schedule risks for the risk register. Reply with ONE JSON object and nothing else:',
+    '{"risks":[{"title":"...","text":"...","activity_ids":["A7"],"category":"Resource","probability":0.3,"optimistic":1,"most_likely":3,"pessimistic":7}],"rewrites":[{"id":"P-01","title":"...","text":"..."}]}',
+    `Rules: at most ${RISK_MODEL_MAX} risks; activity_ids only from ACTIVITIES; probability is a fraction from 0 to 1; impact in working days with optimistic <= most_likely <= pessimistic; figures are suggestions the planner may overrule; do not repeat a RULE-BASED PROPOSAL; a rewrite only rephrases a proposal and must keep its activity ids.`,
+    'You cannot edit the register or the schedule. Every row is a proposal the planner accepts or rejects.',
+    '--- RULE-BASED PROPOSALS ---', have || '(none)',
+  ].join('\n');
+}
+
+const stateTag = { 'in-register': 'already in the register', 'rejected-before': 'rejected before', new: 'proposed' };
+const figLine = (r) => `${r.prob}% · O/ML/P ${r.o}/${r.ml}/${r.p} wd${r.suggest ? ` · suggested ${r.suggest.prob}% · ${r.suggest.o}/${r.suggest.ml}/${r.suggest.p} wd (${r.suggest.source === 'model' ? 'model' : 'history'}, not applied)` : ''}`;
+const rowLine = (r) => `- **${r.id}** ${r.wording ? r.wording.title + ' (reworded; original: ' + r.title + ')' : r.title} (${r.acts.join(', ')}) · ${stateTag[r.state] || r.state} · ${figLine(r)} · ${r.origin === 'model' ? RISK_MODEL_KIND : 'rule: ' + r.kind}${r.evidence.filter(e => e.kind === 'drag' || e.kind === 'dcma').map(e => ' · also: ' + e.label).join('')}${r.evidence.filter(e => e.kind === 'lesson').length ? ` · ${r.evidence.filter(e => e.kind === 'lesson').length} earlier lesson${r.evidence.filter(e => e.kind === 'lesson').length > 1 ? 's' : ''}` : ''}${r.evidence.filter(e => e.kind === 'decision').map(e => ' · ' + e.label.toLowerCase()).join('')}`;
+
+// model = null (deterministic) | { name, rows, wording, refused, unreadable, error }
+function riskAnswer(env, res, model) {
+  const key = 'risks', meta = env.isDemo ? { rev: env.demo.rev, dataDate: env.demo.dataDate } : env.meta || {};
+  if (!res.ok) return { key, text: ['The schedule does not solve: ' + res.error] };
+  const rows = [...res.rows.map(r => (model && model.wording[r.id] ? { ...r, wording: model.wording[r.id] } : r)), ...(model ? model.rows : [])];
+  const mode = model && !model.error ? 'rules + lessons + model' : 'deterministic (rules + lessons)';
+  const metaLine = `Risk · Register · ${meta.rev || '—'} · DD ${meta.dataDate || '—'} · ${mode} · ${parityNote(env.parity)}`;
+  if (!rows.length) return { key, text: ['No risk proposals: no structural condition (near-critical float, constraints, resources, open ends, large lags and the rest) was found on ', { b: meta.rev || 'this revision' }, '. ', model && !model.error ? 'The model proposed nothing the rules accept. ' : RISK_RULES_ONLY], meta: metaLine, ref: RISK_REF, risks: { ...res, rows, model, deterministic: !(model && !model.error) } };
+  const ruleRows = rows.filter(r => r.origin === 'rule'), modelRows = rows.filter(r => r.origin === 'model');
+  const shown = [...ruleRows.slice(0, Math.max(3, 8 - modelRows.length)), ...modelRows], earlier = res.lessons.slice(0, 5);
+  const nIn = rows.filter(r => r.state === 'in-register').length, nRej = rows.filter(r => r.state === 'rejected-before').length;
+  const notes = [];
+  if (model && model.error) notes.push(`Model unavailable (${model.error}); the deterministic result is shown.`);
+  else if (model) {
+    notes.push(`Model ${model.name || ''} added ${model.rows.length} row${model.rows.length === 1 ? '' : 's'} and reworded ${Object.keys(model.wording).length}; its figures are suggestions, checked by rules (O ≤ ML ≤ P, probability 0–1), and nothing is applied until you accept.`.replace('Model  ', 'Model '));
+    if (model.unreadable) notes.push('The model reply could not be read, so nothing from it is shown.');
+    if (model.refused.length) notes.push(`Refused by the rules (${model.refused.length}): ${model.refused.slice(0, 4).map(x => `${x.what} — ${x.why}`).join('; ')}.`);
+  } else notes.push(RISK_RULES_ONLY);
+  const text = ['Identified ', { b: rows.length + ' risk proposal' + (rows.length === 1 ? '' : 's') }, `: ${rows.filter(r => r.origin === 'rule').length} from the schedule structure${model && !model.error ? `, ${model.rows.length} from the model` : ''}${earlier.length ? `, ${earlier.length} earlier lesson${earlier.length === 1 ? '' : 's'} on this scope` : ''}${nIn ? `; ${nIn} already in the register` : ''}${nRej ? `; ${nRej} rejected before` : ''}.\n\n`,
+    shown.map(rowLine).join('\n'), rows.length > shown.length ? `\n- … ${rows.length - shown.length} more in the Register` : '',
+    earlier.length ? '\n\nEarlier on this scope:\n' + earlier.map(l => '- ' + lessonLine(l)).join('\n') : '',
+    '\n\n' + notes.join(' '), '\n\nFigures are editable placeholders. Nothing enters the register until you Accept a row there.'];
+  return { key, text, meta: metaLine, ref: RISK_REF, ids: [...new Set(rows.flatMap(r => r.acts))], risks: { ...res, rows, model, deterministic: !(model && !model.error) } };
+}
+
+// Model-assisted answer: the deterministic answer first, then one model call (ask(system, messages) → { toolArgs, text },
+// e.g. modelStore.chat bound to the ready provider). A failing or unreadable model leaves the deterministic rows.
+export async function answerRisksWithModel(q, env, ask, name = '') {
+  const a = answerAnalysis(q, env);
+  if (!a || a.key !== 'risks' || !a.risks || !a.risks.ok || typeof ask !== 'function' || env.isDemo) return a;
+  const res = a.risks;
+  let model;
+  try {
+    const out = await ask(riskBrief(env, res), [{ role: 'user', content: q }]);
+    model = { name, ...parseModelRisks(out && out.text, env.project, res.rows), error: null, ignoredToolCall: !!(out && out.toolArgs) };
+  } catch (e) { model = { name, rows: [], wording: {}, refused: [], unreadable: false, error: String((e && e.message) || e).slice(0, 120) }; }
+  return finishAnswer(q, riskAnswer(env, res, model), env);
+}
+
+// The only write path: turns chosen proposal rows into register rows (the Register's Accept does the same through
+// acceptProposal). Suggested figures and the model's wording apply only for the ids named in useSuggested / useWording.
+// → { register, accepted: [new ids], refused: [{ id, error }] }; the input register is not modified.
+export function acceptRiskRows(register, rows, { actIds = null, useSuggested = [], useWording = [] } = {}) {
+  let reg = register; const accepted = [], refused = [];
+  for (const r of rows) {
+    const q = { ...r };
+    if (r.suggest && useSuggested.includes(r.id)) Object.assign(q, { prob: r.suggest.prob, o: r.suggest.o, ml: r.suggest.ml, p: r.suggest.p });
+    if (r.wording && useWording.includes(r.id)) Object.assign(q, { title: r.wording.title, text: r.wording.text });
+    const next = acceptProposal(reg, q), row = next[next.length - 1], err = validateRisk(row, actIds);
+    if (err) { refused.push({ id: r.id, error: err }); continue; }
+    reg = next; accepted.push(row.id);
+  }
+  return { register: reg, accepted, refused };
+}
+
+// Register rows of the other saved versions of this project, in version order, for the history layer. api = the Projects
+// store ({ loadRecords(cid, kind) }), cutoffs = [{ id, label }]; skip = the open version (its rows are env.register).
+export function riskHistoryFrom(api, cutoffs, { skip = null } = {}) {
+  return (cutoffs || []).filter(c => c.id !== skip).map(c => {
+    let rows = []; try { rows = (api && api.loadRecords(c.id, 'risk')) || []; } catch { rows = []; }
+    return { version: c.label || String(c.id), rows };
+  });
+}
+
 // Eval cases for the analysis tools (run by test:agent on the demo env).
 export const ANALYSIS_EVAL = [
   { q: 'What is the P80 finish?', key: 'pdate' },
@@ -288,6 +489,8 @@ export const ANALYSIS_EVAL = [
   { q: 'Run the logic checks', key: 'guards' },
   { q: 'Cleanse the schedule to lift the quality score', key: 'cleanse' },
   { q: 'Apply the uncertainty template', key: 'uncertainty' },
+  { q: 'Identify risks', key: 'risks' },
+  { q: 'What could go wrong with this schedule?', key: 'risks' },
   { q: 'Insert a fragnet for EV-03', key: 'fragnet' },
   { q: 'What are the top risk drivers?', key: 'riskdrivers' },
   { q: 'Summarise the TIA and half-step results', key: 'forensic' },

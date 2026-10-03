@@ -2,11 +2,12 @@
 // Activities match on activity code; relationships on (predecessor, successor, type).
 // An activity that disappears while one with the same name + WBS appears is a renumber, not delete + add.
 import { rowsCsv, rowsMd } from './xlsx.js';
-import { prep, optionsOf, progressMode, finishIso, startIso, dataDateIso, finishActivity, tfWd, wdDiff, fin, sta, sgn, isLOE } from './rev.js';
+import { prep, optionsOf, progressMode, optionChanges, finishIso, startIso, dataDateIso, finishActivity, tfWd, wdDiff, fin, sta, sgn, isLOE } from './rev.js';
+import { printPage, escHtml } from './print.js';
 
 export const MIP_DIFF = 'MIP 3.3';
 export const CATS = [
-  ['rollup', 'Project rollup'], ['activities', 'Activities'], ['relationships', 'Relationships'], ['calendars', 'Calendars'],
+  ['rollup', 'Project rollup'], ['activities', 'Activities'], ['resources', 'Resources'], ['relationships', 'Relationships'], ['calendars', 'Calendars'],
   ['lags', 'Leads & lags'], ['general', 'General'], ['inputs', 'Inputs'], ['outputs', 'Outputs'],
 ];
 export const CAT_LABEL = Object.fromEntries(CATS);
@@ -22,6 +23,7 @@ export const FIELDS = [
   { key: 'remain', cat: 'inputs', label: 'Remaining duration' },
   { key: 'cstr', cat: 'inputs', label: 'Primary constraint' },
   { key: 'cstr2', cat: 'inputs', label: 'Secondary constraint' },
+  { key: 'req', cat: 'resources', label: 'Resource requirement' },
   { key: 'actStart', cat: 'inputs', label: 'Actual start' },
   { key: 'actFinish', cat: 'inputs', label: 'Actual finish' },
   { key: 'ES', cat: 'outputs', label: 'Early start' },
@@ -29,6 +31,18 @@ export const FIELDS = [
   { key: 'TF', cat: 'outputs', label: 'Total float' },
   { key: 'crit', cat: 'outputs', label: 'Critical' },
 ];
+// US-FC01 chips: the change types the analyst filters by. A row belongs to at most one chip.
+// Added / Deleted = activities; links that appear or go are Logic. Data date, calendar and option changes have no chip.
+export const CHIPS = [['added', 'Added'], ['deleted', 'Deleted'], ['duration', 'Duration'], ['logic', 'Logic'], ['constraint', 'Constraint'], ['resource', 'Resource']];
+export function chipOf(r) {
+  if (r.cat === 'activities' && (r.field === 'Added' || r.field === 'Deleted')) return r.field.toLowerCase();
+  if (r.cat === 'relationships' || r.cat === 'lags') return 'logic';
+  if (r.cat === 'resources') return 'resource';
+  const f = r.fkey || '', t = r.field || '';
+  if (f === 'dur' || f === 'remain' || /duration$/i.test(t)) return 'duration';
+  if (f === 'cstr' || f === 'cstr2' || /constraint$/i.test(t)) return 'constraint';
+  return null;
+}
 export const defaultFieldSettings = () => Object.fromEntries(FIELDS.map(f => [f.key, { shown: true, compared: true }]));
 const HARD = new Set(['SO', 'FO', 'SNLT', 'FNLT', 'MSO', 'MFO']);
 
@@ -63,14 +77,12 @@ export function diffRevisions(A0, B0, settings = defaultFieldSettings()) {
   // ---- general: data date + scheduling options
   const ddA = dataDateIso(A), ddB = dataDateIso(B);
   if (ddA !== ddB) push({ cat: 'general', item: 'Project', field: 'Data date', a: sta(ddA), b: sta(ddB), note: sgn(wdDiff(B, ddA, ddB)) + ' wd' });
+  // US-SO01: every scheduling option the importer recorded is compared; a change is a red flag
   const oA = optionsOf(A), oB = optionsOf(B);
   if (oA && oB) {
     if (progressMode(oA) !== progressMode(oB)) push({ cat: 'general', flag: 'red', item: 'Scheduling options', field: 'Progressed activities', a: progressMode(oA), b: progressMode(oB), note: 'option changed between updates' });
-    for (const k of new Set([...Object.keys(oA), ...Object.keys(oB)])) {
-      if (['retainedLogic', 'progressOverride'].includes(k) || String(oA[k]) === String(oB[k])) continue;
-      push({ cat: 'general', flag: 'red', item: 'Scheduling options', field: k, a: String(oA[k] ?? '—'), b: String(oB[k] ?? '—'), note: 'option changed between updates' });
-    }
-  }
+    for (const c of optionChanges(oA, oB)) push({ cat: 'general', flag: 'red', item: 'Scheduling options', field: c.label, a: c.a, b: c.b, note: 'option changed between updates' });
+  } else if (oA || oB) push({ cat: 'general', item: 'Scheduling options', field: 'Recorded in file', a: oA ? 'yes' : 'not recorded', b: oB ? 'yes' : 'not recorded', note: 'options cannot be compared' });
 
   // ---- activities: added / deleted / renumbered, then per-field
   const m = matchActivities(A, B);
@@ -91,6 +103,13 @@ export function diffRevisions(A0, B0, settings = defaultFieldSettings()) {
     if (a.status === 'Active' || b.status === 'Active') F('remain', 'inputs', a.remain != null ? a.remain + ' d' : '—', b.remain != null ? b.remain + ' d' : '—');
     F('cstr', 'inputs', cstrTxt(A, a.cstr), cstrTxt(B, b.cstr), b.cstr && HARD.has(b.cstr.type) ? 'hard constraint' : '');
     F('cstr2', 'inputs', cstrTxt(A, a.cstr2), cstrTxt(B, b.cstr2), b.cstr2 && HARD.has(b.cstr2.type) ? 'hard constraint' : '');
+    if (on('req')) {
+      const ra = a.req || {}, rb = b.req || {}, rn = (id) => { const r = (B.project.resources || []).find(x => x.id === id) || (A.project.resources || []).find(x => x.id === id); return (r && r.name) || id; };
+      for (const rid of [...new Set([...Object.keys(ra), ...Object.keys(rb)])].sort()) {
+        const qa = +ra[rid] || 0, qb = +rb[rid] || 0;
+        if (qa !== qb) push({ cat: 'resources', id: y, item: b.name, field: 'Resource ' + rn(rid), fkey: 'req', a: qa ? String(qa) : '—', b: qb ? String(qb) : '—', note: !qa ? 'assigned' : !qb ? 'released' : sgn(qb - qa) + ' units', acts: [y] });
+      }
+    }
     F('actStart', 'inputs', actIso(A, a.actStart), actIso(B, b.actStart));
     F('actFinish', 'inputs', actIso(A, a.actFinish, true), actIso(B, b.actFinish, true));
     if (isLOE(a) && isLOE(b)) continue;
@@ -140,11 +159,18 @@ export function diffRevisions(A0, B0, settings = defaultFieldSettings()) {
   const rank = (r) => (r.flag === 'red' ? 0 : r.cat === 'general' ? 1 : r.flag ? 2 : 3);
   shown.sort((x, y) => rank(x) - rank(y)); // stable: red flags, general, renumbers, then discovery order
   const counts = Object.fromEntries(CATS.map(([k]) => [k, 0]));
-  for (const r of shown) counts[r.cat]++;
+  const chips = Object.fromEntries(CHIPS.map(([k]) => [k, 0]));
+  for (const r of shown) { counts[r.cat]++; r.chip = chipOf(r); if (r.chip) chips[r.chip]++; }
   const changedIds = [...new Set(shown.flatMap(r => r.acts).filter(id => B.byId.has(id)))];
+  // summary statistics (US-FC01): matched = activities present in both files (renumbered ones included);
+  // pctChanged = matched activities named by at least one row ÷ matched; durShiftWd = Σ (new − old original duration)
+  // over matched activities, in working days of each activity's own calendar.
+  const matchedB = new Set(m.pairs.map(([, y]) => y));
+  const pctChanged = m.pairs.length ? changedIds.filter(id => matchedB.has(id)).length / m.pairs.length : 0;
+  const durShiftWd = on('dur') ? m.pairs.reduce((t, [x, y]) => t + ((B.byId.get(y).dur || 0) - (A.byId.get(x).dur || 0)), 0) : 0;
   return {
-    mip: MIP_DIFF, base: la, compare: lb, baseDd: ddA, compareDd: ddB, changes: shown, counts, total: shown.length,
-    redFlags: shown.filter(r => r.flag === 'red').length, renumbers: m.ren, changedIds,
+    mip: MIP_DIFF, base: la, compare: lb, baseDd: ddA, compareDd: ddB, changes: shown, counts, chips, total: shown.length,
+    redFlags: shown.filter(r => r.flag === 'red').length, renumbers: m.ren, changedIds, matched: m.pairs.length, pctChanged, durShiftWd,
   };
 }
 
@@ -166,5 +192,20 @@ export function changeListMd(d) {
     out.push(`## ${label} (${rows.length})`, '', rowsMd([['Flag', 'ID', 'Activity / item', 'Field', d.base, d.compare, 'Note'], ...rows.map(r => [r.flag === 'red' ? 'red flag' : r.flag || '', r.id, r.item, r.field, r.a, r.b, r.note])]));
   }
   return out.join('\n');
+}
+// US-FC01 · print / PDF of the full change register: every change grouped by type, the red flags first, labelled MIP 3.3.
+// Returns an HTML page the screen opens and prints (print.js).
+export function registerHtml(d, { demo = false, now = new Date() } = {}) {
+  const [a, b] = revName(d), pc = d.pctChanged == null ? '—' : (d.pctChanged * 100).toFixed(1) + '%';
+  const stats = d.pctChanged == null ? '' : `<p class="stats"><span><b>${pc}</b> of ${d.matched} matched activities changed</span><span><b>${d.durShiftWd > 0 ? '+' : ''}${d.durShiftWd ?? 0} wd</b> total duration shift</span><span><b>${d.redFlags || 0}</b> red flag${d.redFlags === 1 ? '' : 's'}</span></p>`;
+  let body = `<h1>Change register · ${escHtml(a)} → ${escHtml(b)}</h1><p><span class="tag">AACE 29R-03 ${escHtml(d.mip)}</span>${escHtml(d.mip)} forensic diff · ${d.total} change${d.total === 1 ? '' : 's'}${demo ? ' · demo data' : ''}</p>${stats}`;
+  if (!d.total) body += '<p>No differences between these revisions.</p>';
+  for (const [k, label] of CATS) {
+    const rows = d.changes.filter(r => r.cat === k);
+    if (!rows.length) continue;
+    body += `<h2>${escHtml(label)} (${rows.length})</h2><table><thead><tr>${['Flag', 'ID', 'Activity / item', 'Field', d.base, d.compare, 'Note'].map(h => `<th>${escHtml(h)}</th>`).join('')}</tr></thead><tbody>`
+      + rows.map(r => `<tr class="${r.flag === 'red' ? 'red' : r.flag === 'renumbered' ? 'ren' : ''}">${[r.flag === 'red' ? 'red flag' : r.flag || '', r.id, r.item, r.field, r.a, r.b, r.note].map(c => `<td>${escHtml(c)}</td>`).join('')}</tr>`).join('') + '</tbody></table>';
+  }
+  return printPage('Change register ' + a + ' to ' + b, body, `SchedMate · ${d.mip} · ${a} → ${b} · printed ${now.toISOString().slice(0, 10)}`);
 }
 export const changeListCsv = (d) => { const [a, b] = revName(d); return rowsCsv([['Change list', a, b, d.total + ' changes'], ...registerRows(d)]); };

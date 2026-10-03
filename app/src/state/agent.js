@@ -10,6 +10,7 @@ import { classifyQuery } from '../agent/templates.js';
 import { compressIntro, compressReduceLine, diagnoseDrivingWording } from '../agent/wording.js';
 import { fmtNum } from '../i18n/format.js';
 import { rulesAnswer, runEval } from '../agent/evalset.js';
+import { answerSpiderQuery } from '../agent/spiderAnswers.js';
 
 export const agentActions = {
   // ---------- scheduling agent (chat → deterministic proposals → replan) ----------
@@ -129,9 +130,28 @@ export const agentActions = {
     this.setState(s => ({ agent: { ...s.agent } })); // re-render with the new graph
   },
   curSchedule() { return this.leveled && this.leveled.ok ? this.leveled : this.baseline; },
+  // On a Spider project the answers come from the Spider minute CPM / RSC plan the Gantt shows (agent/spiderAnswers.js, state/spider.js agentSpider); anywhere
+  // else, and when the Spider view is stale, from the day grid exactly as before.
   agentAnswerQuery(q) {
+    const out = this.agentAnswerQueryCore(q);
+    return out && out.text && this.agentSpiderStale() ? { ...out, text: out.text + ' (The Spider view is stale after an edit it cannot carry, so this is answered from the day grid.)' } : out;
+  },
+  agentSpiderAnswer(q, sv) {
+    const p = this.project;
+    let group = null;
+    if ((q.type === 'when' || q.type === 'float_of') && q.chip && q.chip.kind !== 'activity') {
+      const c = q.chip;
+      group = c.kind === 'wbs' ? p.activities.filter(a => a.wbs === c.id)
+        : c.kind === 'resource' && q.type === 'when' ? p.activities.filter(a => (a.req || {})[c.id] > 0)
+        : p.activities.filter(a => a.name.toLowerCase().includes(String(c.id).toLowerCase()));
+    }
+    return answerSpiderQuery(q, sv.view, p, { group });
+  },
+  agentAnswerQueryCore(q) {
     const p = this.project, E = this.E;
-    const sched = this.curSchedule();
+    const sv = this.agentSpider();
+    if (sv) { const sp = this.agentSpiderAnswer(q, sv); if (sp) return sp; }
+    const sched = sv ? sv.sched : this.curSchedule();
     const unit = this.unit();
     const spanOf = (res) => this.span(res);
     if (q.type === 'level') {
@@ -155,13 +175,13 @@ export const agentActions = {
       return { text: `Schedule health (metric set: ${label}, score ${dcmaHealthScore(findings)}/100): ${c.pass} pass · ${c.warn} warn · ${c.fail} fail.` + (bad.length ? '\n' + bad.join('\n') : '\nAll checks clean.') + offer + '\nFull table on the Validation tab.' };
     }
     if (q.type === 'assurance') {
-      const findings = runHealth(p, this.baseline, this.activeScheme());
-      const text = buildAssuranceNarrative(p, this.baseline, findings);
+      const findings = runHealth(p, this.cpmForView(), this.activeScheme());
+      const text = buildAssuranceNarrative(p, this.cpmForView(), findings);
       this.setState({ dcma: findings });
       return { text };
     }
     if (q.type === 'fix_housekeeping') {
-      const hk = Agent.buildHousekeepingProposal(p, this.baseline);
+      const hk = Agent.buildHousekeepingProposal(p, this.cpmForView());
       if (!hk.ok) return { text: hk.summary };
       const proposal = this.attachProposalImpact(hk.proposal);
       return { text: hk.summary, proposal, matches: proposal.matches };
@@ -184,7 +204,7 @@ export const agentActions = {
       return { text: `Total float for ${c.label} (${group.length} activities):\n${rows}${tfs.length > 8 ? `\n(+${tfs.length - 8} more)` : ''}`, chips: q.chips };
     }
     if (q.type === 'overload_days') {
-      const sched = this.leveled || this.baseline;
+      const sched = sv ? sv.sched : this.leveled || this.baseline;
       let total = 0;
       const details = [];
       for (const r of p.resources) {
@@ -226,7 +246,8 @@ export const agentActions = {
       };
     }
     if (q.type === 'compare_critical') {
-      const curCrit = p.activities.filter(a => this.baseline?.critical?.has(a.id)).map(a => a.id);
+      const critSrc = sv ? sv.sched.critical : this.baseline?.critical;
+      const curCrit = p.activities.filter(a => critSrc?.has(a.id)).map(a => a.id);
       let baseCrit = curCrit;
       if (this.changeBaseline?.criticalIds?.length) baseCrit = this.changeBaseline.criticalIds;
       else if (this.changeBaseline?.byId) {
@@ -323,7 +344,7 @@ export const agentActions = {
       if (!id) return { text: 'Ask why an activity starts late first, then I can show its driving path.' };
       const dp = Agent.drivingPath(p, id, sched);
       if (!dp.target || !dp.path.length) return { text: 'No driving path found for that activity.' };
-      const lines = dp.path.map((a, i) => `${i + 1}. ${a.id} ${a.name} (${a.dur}${unit}${sched.S ? ', start ' + this.fmtDate(sched.S[a.id]) : ''})`);
+      const lines = dp.path.map((a, i) => `${i + 1}. ${a.id} ${a.name} (${a.dur}${unit}${sched.S ? ', start ' + (sv && sv.view.start(a.id) ? sv.view.start(a.id) : this.fmtDate(sched.S[a.id])) : ''})`);
       return {
         text: `Driving path into ${dp.target.id} ${dp.target.name} (latest-finish predecessors first):\n` + lines.join('\n'),
         chips: q.chips,
@@ -333,7 +354,7 @@ export const agentActions = {
       const res = Agent.activitiesInMonth(p, sched, q.chips, q.monthOffset || 1);
       const n = res.activities.length;
       if (!n) return { text: 'No matching activities overlap the next-month window on the current schedule.', chips: q.chips };
-      const rows = res.activities.slice(0, 12).map(a => `${a.id} ${a.name} · ${this.fmtDate(sched.S[a.id])} → ${this.fmtDate(a.dur > 0 ? sched.F[a.id] - 1 : sched.F[a.id])}`);
+      const rows = res.activities.slice(0, 12).map(a => `${a.id} ${a.name} · ${sv && sv.view.start(a.id) ? sv.view.start(a.id) + ' → ' + sv.view.finish(a.id) : this.fmtDate(sched.S[a.id]) + ' → ' + this.fmtDate(a.dur > 0 ? sched.F[a.id] - 1 : sched.F[a.id])}`);
       const more = n > 12 ? `\n(+${n - 12} more)` : '';
       return {
         text: `${n} activit${n === 1 ? 'y' : 'ies'} in the next-month window (day ${res.window.start}–${res.window.end} from project start):\n` + rows.join('\n') + more,
@@ -360,7 +381,7 @@ export const agentActions = {
       return { text, matches: proposal.matches, proposal };
     }
     if (q.type === 'compress_to') {
-      const c = Agent.compressionCandidates(p, q, this.baseline || sched);
+      const c = Agent.compressionCandidates(p, q, sv ? sv.sched : this.baseline || sched);
       if (!c.target) return { text: 'I need a clear milestone/activity to pull in (use #).', chips: q.chips };
       const targetLabel = c.target.id + ' ' + c.target.name;
       const lines = (c.edits || []).map(e => compressReduceLine(e.activityId, e.before, e.after));

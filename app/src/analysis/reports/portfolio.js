@@ -3,6 +3,7 @@
 import { runHealth, dcmaHealthScore, CHECK_ID, CAT_KEY } from '../../agent/dcma.js';
 import { makeSnapshot, failedSnapshot } from '../../portfolio/schema.js';
 import { bandText } from '../quality/metrics.js';
+import { score as riskScore } from '../risk/register.js';
 
 const DAY = 86400000;
 export const isoAdd = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10);
@@ -25,6 +26,22 @@ export function scoreVersion(E, project, startDate) {
     ok: true, cpm, findings, score: dcmaHealthScore(findings), finish: cpm.makespan, cal,
     next: next ? { id: next.id, name: next.name, date: startDate ? isoAdd(startDate, cpm.ES[next.id]) : null, tf: cpm.TF ? cpm.TF[next.id] : null } : null,
   };
+}
+
+// US-PD01 · risk and milestone columns of the portfolio table.
+// An open risk (register status not 'closed') whose score (probability band × impact band, register.js score, 1–25) reaches
+// TOP_RISK_SCORE counts as a top risk: 15 is where the heat map turns red.
+export const TOP_RISK_SCORE = 15;
+// records: the register rows of one version (kind 'risk'). post: score the post-mitigation values.
+export function topRiskCount(records, threshold = TOP_RISK_SCORE, post = false) {
+  const open = (records || []).filter(r => r && r.status !== 'closed');
+  return { top: open.filter(r => riskScore(r, post) >= threshold).length, open: open.length, threshold };
+}
+// Days from the version's data date to the next open milestone (calendar days; negative = already past the data date); null without either.
+export function daysToNext(snap) {
+  const d = snap && snap.next && snap.next.date, dd = snap && snap.version && snap.version.dataDate;
+  if (!d || !dd) return null;
+  return Math.round((Date.parse(String(d).slice(0, 10) + 'T00:00:00Z') - Date.parse(String(dd).slice(0, 10) + 'T00:00:00Z')) / DAY);
 }
 
 export function rag(score, slipWd) {
@@ -130,7 +147,7 @@ export function compareSubmittals(cur, prev) {
 // Register search and disposition filter over submittal records.
 export const filterSubmittals = (list, text, disp) => {
   const q = String(text || '').trim().toLowerCase();
-  return list.filter(h => (disp === 'all' || h.disposition === disp) && (!q || [h.rev, h.file, h.deciding, h.scheme].some(x => String(x || '').toLowerCase().includes(q))));
+  return list.filter(h => (disp === 'all' || h.disposition === disp) && (!q || [h.rev, h.file, h.deciding, h.scheme, h.party, h.receivedBy].some(x => String(x || '').toLowerCase().includes(q))));
 };
 
 // Plain-text list for the clipboard (T-57-09): one block per deficiency, hard stops first.
@@ -214,7 +231,7 @@ export const acceptNote = (proposals, at) => 'Progress accepted ' + at + ': ' + 
 
 // ---------- F35 submittal records (localStorage, beside the Projects store) ----------
 // airl.submittals.v1      { [projKey]: [submittal, …] } newest first, SUBMITTAL_CAP kept per project
-//   submittal   { id, rev, file, scheme, received, score, categories, disposition, deciding, res }
+//   submittal   { id, rev, file, scheme, received, party, receivedBy, route: [{ role, name, decision, at }], score, categories, disposition, deciding, res }
 //               res = scoreSubmission() output; res.deficiencies is the deficiency record list:
 //   deficiency  { check, status 'fail'|'warn', message, threshold, value, ids (≤ 10), more, hardStop }
 // airl.submittal-gates.v1 { [projKey]: gate rule set } — gate rule set { name, minScore 0–100,
@@ -228,9 +245,58 @@ export function checkGates(g) {
   const cat = Object.entries(g.categoryMin || {}).find(([k, v]) => !(k in CATEGORIES) || !(v >= 0 && v <= 100));
   return cat ? `category minimum for ${cat[0]} must be a known category, 0 to 100` : null;
 }
-export function submittalRecord({ rev, file = null, scheme, received, res }) {
+// US-TS01 · approval route. Owner decision pending on the role list, so it is one constant: change it here and every
+// register, form and export follows. A route is one step per role: { role, name, decision, at }.
+export const APPROVAL_ROLES = ['Submitter', 'Planner', 'Reviewer', 'Approver'];
+export const ROUTE_DECISIONS = ['approved', 'returned', 'rejected'];
+export const defaultRoute = (roles = APPROVAL_ROLES) => roles.map(role => ({ role, name: '', decision: null, at: null }));
+// → error text or null. A decision needs a name (who) and a time (when).
+export function checkRoute(route) {
+  if (!Array.isArray(route)) return 'the approval route must be a list of steps';
+  for (const st of route) {
+    if (!st || !st.role) return 'every route step needs a role';
+    if (st.decision != null && !ROUTE_DECISIONS.includes(st.decision)) return `${st.role}: decision must be ${ROUTE_DECISIONS.join(', ')}`;
+    if (st.decision && !String(st.name || '').trim()) return `${st.role}: name who ${st.decision}`;
+    if (st.decision && !st.at) return `${st.role}: a decision needs its time`;
+  }
+  return null;
+}
+// One step of a record's route set (pure): patch = { name?, decision? }; a decision stamps `at`, clearing it removes the stamp.
+// → the updated record, or { error } when the step is unknown or the result is invalid.
+export function setRouteStep(rec, role, patch, at = new Date().toISOString()) {
+  const route = (rec.route && rec.route.length ? rec.route : defaultRoute()).map(s => ({ ...s }));
+  const st = route.find(s => s.role === role);
+  if (!st) return { error: 'unknown route role ' + role };
+  if ('name' in patch) st.name = String(patch.name || '').trim();
+  if ('decision' in patch) { st.decision = patch.decision || null; st.at = st.decision ? at : null; }
+  const err = checkRoute(route);
+  return err ? { error: err } : { ...rec, route };
+}
+// Where the route stands: 'not started' | 'in route' | 'approved' | 'returned' | 'rejected' and who is next.
+export function routeStatus(route) {
+  const r = route && route.length ? route : defaultRoute();
+  const stop = r.find(s => s.decision === 'returned' || s.decision === 'rejected');
+  if (stop) return { state: stop.decision, by: stop.name, role: stop.role, at: stop.at, next: null };
+  const next = r.find(s => !s.decision) || null;
+  if (!next) return { state: 'approved', by: r[r.length - 1].name, role: r[r.length - 1].role, at: r[r.length - 1].at, next: null };
+  return { state: r.some(s => s.decision) ? 'in route' : 'not started', by: null, role: null, at: null, next: next.role };
+}
+// party: who submitted (company or team); receivedBy: who in the client team received it; route: [{ role, name, decision, at }].
+export function submittalRecord({ rev, file = null, scheme, received, res, party = '', receivedBy = '', route = null }) {
   return { id: 'SUB' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), rev, file, scheme: scheme || DEFAULT_GATES.name, received,
+    party: String(party || '').trim(), receivedBy: String(receivedBy || '').trim(), route: route || defaultRoute(),
     score: res.score, categories: res.categories, disposition: res.disposition, deciding: res.deciding, res };
+}
+// Register columns (US-TS01): submission, party, received, auto-score, failed gates, disposition, approval route. Records saved before the
+// party and route existed read as blank party and an unstarted route.
+export function registerRow(h) {
+  const failed = ((h.res && h.res.deficiencies) || []).filter(d => d.status === 'fail').length, rs = routeStatus(h.route);
+  return { id: h.id, submission: h.rev + (h.file ? ' · ' + h.file : ''), party: h.party || '', receivedBy: h.receivedBy || '', received: h.received, score: h.score, failedGates: failed, disposition: h.disposition,
+    route: rs.state + (rs.next ? ' · next ' + rs.next : rs.by ? ' · ' + rs.by : '') };
+}
+export function submittalCsv(list) {
+  const q = (x) => '"' + String(x ?? '').replace(/"/g, '""') + '"';
+  return ['Submission,Party,Received by,Received,Score,Failed gates,Disposition,Deciding gate,Route', ...list.map(h => { const r = registerRow(h); return [r.submission, r.party, r.receivedBy, r.received, r.score, r.failedGates, r.disposition, h.deciding, r.route].map(q).join(','); })].join('\n');
 }
 export function submittalStore(storage = globalThis.localStorage) {
   const read = k => { try { return JSON.parse(storage.getItem(k) || '{}'); } catch { return {}; } };
@@ -239,6 +305,8 @@ export function submittalStore(storage = globalThis.localStorage) {
     all: () => read(SUBMITTAL_KEY),
     list: p => read(SUBMITTAL_KEY)[p] || [],
     add(p, rec) { const all = read(SUBMITTAL_KEY); all[p] = [rec, ...(all[p] || [])].slice(0, SUBMITTAL_CAP); return write(SUBMITTAL_KEY, all) ? all : null; },
+    // replace the record with the same id (party, received-by and route edits); a missing id is added
+    update(p, rec) { const all = read(SUBMITTAL_KEY), l = all[p] || []; all[p] = l.some(x => x.id === rec.id) ? l.map(x => (x.id === rec.id ? rec : x)) : [rec, ...l].slice(0, SUBMITTAL_CAP); return write(SUBMITTAL_KEY, all) ? all : null; },
     gates: p => read(GATES_KEY)[p] || DEFAULT_GATES,
     // → { ok: true } or { error } naming the problem; nothing is stored on an error
     saveGates(p, g) { const e = checkGates(g); if (e) return { error: e }; const all = read(GATES_KEY); all[p] = g; return write(GATES_KEY, all) ? { ok: true } : { error: 'browser storage is full or blocked' }; },

@@ -3,6 +3,8 @@ import { prep, finishIso, dataDateIso, isActual, tfWd, wdDiff, milestoneIds, isL
 import { matchActivities } from './diff.js';
 import { rowsMd } from './xlsx.js';
 
+export const MIP_HISTORY = 'MIP 3.3';
+
 // milestone × revision grid; delta (wd) of the last revision against revision index `vs`
 export function milestoneGrid(revs0, ids, vs) {
   const revs = revs0.map(prep), last = revs[revs.length - 1];
@@ -66,7 +68,7 @@ export const matrixRows = (sm) => [['ID', 'Activity', ...sm.cols],
   ...sm.rows.map(r => [r.id, r.name, ...r.cells.map((c, i) => (c === 'present' ? 'yes' + (r.moves[i] ? ' (' + r.moves[i] + ')' : '') : c === 'not in file' ? NIV : r.moves[i] === 'left' ? 'no (left)' : 'no'))]),
   ['', 'Count', ...sm.counts]];
 export function historyMd({ grid, movements, matrix, from, to }) {
-  const out = ['# Milestone history', '', `${grid.cols.length} versions · ${grid.cols.map(c => c.label).join(', ')}`, '', '## Milestone finish dates', '', rowsMd(gridRows(grid))];
+  const out = ['# Milestone history', '', `${MIP_HISTORY} · ${grid.cols.length} versions · ${grid.cols.map(c => c.label).join(', ')}`, '', '## Milestone finish dates', '', rowsMd(gridRows(grid))];
   if (movements) out.push(`## Largest finish movements (${from} → ${to})`, '', movements.length ? rowsMd(movementRows(movements)) : 'No finish moved.\n');
   if (matrix) out.push(`## Snapshot matrix · ${matrix.label}`, '', matrix.rows.length ? rowsMd(matrixRows(matrix)) : `No activity is ${matrix.label.toLowerCase()} in these versions.\n`);
   return out.join('\n');

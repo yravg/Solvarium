@@ -1,0 +1,546 @@
+// Parity area (F01, F02): minute-resolution analysis CPM and the P6 parity gate.
+//   synthetic: calendar arithmetic, link semantics, options, loops, ALAP, preconditions, seconds
+//   round trip: solve a hand-written XER, write the dates back as P6 values, parity must pass
+//   fixtures:  every .xer under AIRL_P6_DIR is scored; keys listed under "parity-pass" in
+//              scripts/fixtures.local.json (gitignored) must pass with 0 mismatches.
+// Usage: npm run test:parity   (npm run test:xml: the XML import section only)
+//         (prints file indexes only, never file names)
+import { appSource } from './appSource.mjs';
+import { existsSync, readdirSync, readFileSync } from 'fs';
+import { WorkCalendar, solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
+import { networkFromXer, networkFromProject } from '../src/analysis/parity/network.js';
+import { runParity, optionInPlay } from '../src/analysis/parity/parity.js';
+import { analysisDates, parityFor } from '../src/analysis/parity/api.js';
+import { fmtWork, fmtDate } from '../src/analysis/parity/units.js';
+import { decodeXERBytes, xerToProject, projectToXER, parseXER } from '../src/io/xer.js';
+import { P6_DIR } from './fixtures.mjs';
+import { writeXER } from '../src/io/xer.js';
+import { p6xmlToProject, p6xmlToTables } from '../src/io/p6xml.js';
+import { writeP6XML } from '../src/io/p6xmlWrite.js';
+import { mspxmlToProject, isMSPXML } from '../src/io/mspxml.js';
+import { precheck, xmlProblem, noActivities } from '../src/io/importCheck.js';
+import * as E from '../src/engine/engine.js';
+import { createStore } from '../src/projects/store.js';
+
+let fails = 0;
+const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
+const U = (y, mo, d, h = 0, mi = 0, s = 0) => Date.UTC(y, mo - 1, d, h, mi, s);
+const pad = (n) => String(n).padStart(2, '0');
+const p6 = (t) => { const d = new Date(t); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()); };
+
+// ---- P6 XML and MS Project XML import (F04). `npm run test:xml` runs only this section.
+const wt = (s, f) => `<WorkTime><Start>${s}:00</Start><Finish>${f}:00</Finish></WorkTime>`;
+const day5 = wt('08:00', '11:59') + wt('13:00', '16:59');
+function p6xml() {
+  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((d, i) => `<StandardWorkHours><DayOfWeek>${d}</DayOfWeek>${i === 0 || i === 6 ? '' : day5}</StandardWorkHours>`).join('');
+  const act = (id, code, h, type = 'Task Dependent', extra = '') => `<Activity><ObjectId>${id}</ObjectId><Id>${code}</Id><Name>Act &amp; ${code}</Name><Type>${type}</Type><Status>Not Started</Status><CalendarObjectId>7</CalendarObjectId><WBSObjectId>20</WBSObjectId><PlannedDuration>${h}</PlannedDuration><RemainingDuration>${h}</RemainingDuration>${extra}</Activity>`;
+  const rel = (id, a, b, t, lag) => `<Relationship><ObjectId>${id}</ObjectId><PredecessorActivityObjectId>${a}</PredecessorActivityObjectId><SuccessorActivityObjectId>${b}</SuccessorActivityObjectId><Type>${t}</Type><Lag>${lag}</Lag></Relationship>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<APIBusinessObjects xmlns="http://xmlns.oracle.com/Primavera/P6/V19.12/API/BusinessObjects" version="19.12">
+<Calendar><ObjectId>7</ObjectId><Name>Std 5d</Name><Type>Global</Type><IsDefault>1</IsDefault><HoursPerDay>8</HoursPerDay>
+<StandardWorkWeek>${days}</StandardWorkWeek><HolidayExceptions><HolidayException><Date>2024-10-16T00:00:00</Date></HolidayException></HolidayExceptions></Calendar>
+<Project><ObjectId>1</ObjectId><Id>XP</Id><Name>Xml project</Name><DataDate>2024-10-14T08:00:00</DataDate><PlannedStartDate>2024-10-14T08:00:00</PlannedStartDate><ActivityDefaultCalendarObjectId>7</ActivityDefaultCalendarObjectId>
+<ScheduleOptions><RelationshipLagCalendar>Predecessor</RelationshipLagCalendar><ComputeTotalFloatType>Finish Float = Late Finish - Early Finish</ComputeTotalFloatType></ScheduleOptions>
+<WBS><ObjectId>20</ObjectId><Code>W1</Code><Name>Works</Name></WBS>
+${act(101, 'A10', 12)}${act(102, 'A20', 8)}${act(103, 'A30', 4, 'Task Dependent', '<PrimaryConstraintType>Start On or After</PrimaryConstraintType><PrimaryConstraintDate>2024-10-14T08:00:00</PrimaryConstraintDate>')}${act(104, 'M99', 0, 'Finish Milestone')}
+${rel(1, 101, 102, 'Finish to Start', 4)}${rel(2, 101, 103, 'Start to Start', 0)}${rel(3, 102, 104, 'Finish to Start', 0)}${rel(4, 103, 104, 'Finish to Start', 0)}
+<ActivityCode><ObjectId>9</ObjectId></ActivityCode>
+</Project></APIBusinessObjects>`;
+}
+function mspxml() {
+  const wd = (t, on) => `<WeekDay><DayType>${t}</DayType><DayWorking>${on ? 1 : 0}</DayWorking>${on ? '<WorkingTimes><WorkingTime><FromTime>08:00:00</FromTime><ToTime>12:00:00</ToTime></WorkingTime><WorkingTime><FromTime>13:00:00</FromTime><ToTime>17:00:00</ToTime></WorkingTime></WorkingTimes>' : ''}</WeekDay>`;
+  const task = (uid, name, lvl, x) => `<Task><UID>${uid}</UID><ID>${uid}</ID><Name>${name}</Name><OutlineLevel>${lvl}</OutlineLevel>${x}</Task>`;
+  const link = (p, type, lag = 0) => `<PredecessorLink><PredecessorUID>${p}</PredecessorUID><Type>${type}</Type><LinkLag>${lag}</LinkLag><LagFormat>5</LagFormat></PredecessorLink>`;
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Project xmlns="http://schemas.microsoft.com/project"><SaveVersion>14</SaveVersion><Name>Msp demo</Name><StartDate>2024-10-14T08:00:00</StartDate><StatusDate>2024-10-14T08:00:00</StatusDate><MinutesPerDay>480</MinutesPerDay><CalendarUID>1</CalendarUID>
+<Calendars><Calendar><UID>1</UID><Name>Standard</Name><IsBaseCalendar>1</IsBaseCalendar><WeekDays>${[1, 2, 3, 4, 5, 6, 7].map(d => wd(d, d > 1 && d < 7)).join('')}</WeekDays>
+<Exceptions><Exception><Type>1</Type><TimePeriod><FromDate>2024-10-16T00:00:00</FromDate><ToDate>2024-10-16T23:59:00</ToDate></TimePeriod><DayWorking>0</DayWorking></Exception></Exceptions></Calendar></Calendars>
+<Tasks>${task(0, 'Msp demo', 0, '<Summary>1</Summary>')}${task(1, 'Phase 1', 1, '<Summary>1</Summary><WBS>1</WBS>')}
+${task(2, 'Dig', 2, '<WBS>1.1</WBS><Duration>PT12H0M0S</Duration><Baseline><Number>0</Number><Start>2024-10-14T08:00:00</Start><Finish>2024-10-15T12:00:00</Finish></Baseline>')}
+${task(3, 'Pour', 2, '<WBS>1.2</WBS><Duration>PT8H0M0S</Duration><ConstraintType>4</ConstraintType><ConstraintDate>2024-10-14T08:00:00</ConstraintDate>' + link(2, 1, 2400))}
+${task(4, 'Cure', 2, '<WBS>1.3</WBS><Duration>PT4H30M0S</Duration>' + link(2, 3))}
+${task(5, 'Done', 1, '<WBS>2</WBS><Duration>PT0H0M0S</Duration><Milestone>1</Milestone>' + link(3, 1) + link(4, 1) + link(1, 1))}</Tasks>
+</Project>`;
+}
+async function xmlSection() {
+  console.log('XML import (P6 XML, MS Project XML)');
+  const thu17 = U(2024, 10, 17, 17);
+  for (const [label, fn, text, ids] of [['P6 XML', p6xmlToProject, p6xml(), ['A10', 'A20', 'A30', 'M99']], ['MSP XML', mspxmlToProject, mspxml(), ['1.1', '1.2', '1.3', '2']]]) {
+    const { project, meta, px } = fn(text);
+    const acts = project.activities, by = Object.fromEntries(acts.map(a => [a.id, a]));
+    ok(acts.map(a => a.id).join() === ids.join(), label + ': activities read, summaries become WBS (' + acts.length + ')');
+    ok(by[ids[0]].dur === 2 && by[ids[3]].dur === 0 && by[ids[1]].preds[0].type === 'FS' && by[ids[2]].preds[0].type === 'SS', label + ': durations and link types');
+    ok(by[ids[1]].cstr || by[ids[2]].cstr, label + ': start-on-or-after constraint mapped');
+    ok(meta.calendars.length === 1 && meta.calendars[0].exceptionsCount === 1 && meta.calendars[0].hoursPerDay === 8, label + ': calendar with its holiday');
+    ok(meta.warnings.some(w => /^not mapped: /.test(w)) && meta.unmapped.length > 0, label + ': unmapped items listed (' + meta.unmapped.join('; ') + ')');
+    const x = writeXER(px);
+    const net = networkFromXer(x), res = solveTimeCpm(net);
+    ok(res.finish === thu17, label + ': minute CPM over the converted file finishes Thu 17:00 (holiday Wed, 4 h lag) · ' + fmtDate(res.finish, 'h:mm'));
+    ok(xerToProject(x).project.activities.length === acts.length, label + ': written XER re-imports');
+  }
+  const { project } = p6xmlToProject(p6xml());
+  ok(project.activities[0].name === 'Act & A10', 'P6 XML: entities decoded in names');
+  ok(isMSPXML(mspxml().slice(0, 400)) && !isMSPXML(p6xml().slice(0, 400)), 'format sniffing tells MSP XML from P6 XML');
+  let threw = false; try { p6xmlToProject('<APIBusinessObjects></APIBusinessObjects>'); } catch { threw = true; }
+  ok(threw, 'P6 XML without a project is refused');
+  const enc = (t) => new TextEncoder().encode(t);
+  ok(/empty/.test(precheck(new Uint8Array(0), 'a.xer') || '') && /empty/.test(precheck(enc('  \n'), 'a.xml') || ''), 'import check: an empty file says it is empty');
+  ok(/cannot open \.pdf/.test(precheck(enc('%PDF-1.7'), 'plan.pdf') || '') && precheck(enc(p6xml()), 'plan.xml') === null, 'import check: an unsupported .pdf is named, a real XML passes');
+  const cut = p6xml().slice(0, 900);
+  ok(/malformed.*<APIBusinessObjects> element is never closed/.test(xmlProblem(cut) || '') && xmlProblem(p6xml()) === null && xmlProblem(mspxml()) === null, 'import check: a cut-off XML is called malformed, whole files pass');
+  ok(/no root element/.test(xmlProblem('<?xml version="1.0"?>') || ''), 'import check: XML with no root element');
+  ok(/no activities/.test(noActivities({ activities: [] }) || '') && noActivities(p6xmlToProject(p6xml()).project) === null, 'import check: a project with zero activities is refused');
+  {
+    // T-21-11: an imported XML schedule saves to the Projects store as a project or as the next version.
+    const m = new Map(), api = createStore({ E, storage: { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) } });
+    const xp = p6xmlToProject(p6xml()).project, mp = mspxmlToProject(mspxml()).project;
+    const pr = await api.createProject({ project: xp, code: 'XP', name: 'Xml project', industry: 'P6XML import', startDate: '2024-10-14' });
+    const v2 = await api.saveVersion(pr.cutoffs[0].id, { project: mp, startDate: '2024-10-21' });
+    const back = await api.loadVersion(v2.id), first = await api.loadVersion(pr.cutoffs[0].id);
+    ok(pr.cutoffs[0].activity_count === 4 && first.project.activities.map(a => a.id).join() === 'A10,A20,A30,M99', 'T-21-11: a P6 XML import saves as a new project');
+    ok(v2.ver === 2 && v2.activity_count === 4 && back.project.activities.map(a => a.id).join() === '1.1,1.2,1.3,2' && E.solveCPM(back.project).makespan === E.solveCPM(mp).makespan, 'T-21-11: an MS Project XML import saves as the next version and solves the same');
+    const tsrc = readFileSync(new URL('../src/projects/ProjectsTab.jsx', import.meta.url), 'utf8'), asrc = appSource();
+    ok(/accept="[^"]*\.xml[^"]*" onChange=\{pv\.onProjFile\}/.test(tsrc) && tsrc.includes('pv.importVersionClick(sel.cutoff.id)') && asrc.includes('cid ? { toVersion: cid } : { toProject: true }') && asrc.includes('if (opts && opts.toVersion) this.projVersionFromImport(opts.toVersion, project, meta);'), 'T-21-11: the Projects Import picker takes .xml; Import as version routes the file to the selected project');
+  }
+{
+    // T-21-09: the same schedule as P6 exports it to XER and to P6 XML imports to the same project.
+    const T = '\t', cal = '(0||CalendarData()((0||DaysOfWeek()((0||1()())' + [2, 3, 4, 5, 6].map(d => `(0||${d}()((0||0(s|08:00|f|12:00)())(0||1(s|13:00|f|17:00)())))`).join('') + '(0||7()())))(0||Exceptions()((0||0(d|45581)())))))';
+    const F = ['task_id', 'proj_id', 'wbs_id', 'clndr_id', 'task_code', 'task_name', 'task_type', 'status_code', 'target_drtn_hr_cnt', 'remain_drtn_hr_cnt', 'cstr_type', 'cstr_date'];
+    const task = (id, code, h, type = 'TT_Task', c = ['', '']) => '%R' + T + [id, 1, 20, 7, code, 'Act & ' + code, type, 'TK_NotStart', h, h, ...c].join(T);
+    const x = ['ERMHDR' + T + '19.12' + T + '2024-10-14' + T + 'Project' + T + 'admin' + T + 'admin' + T + 'AIRL' + T + 'Project Management' + T + 'USD',
+      '%T' + T + 'CALENDAR', '%F' + T + ['clndr_id', 'default_flag', 'clndr_name', 'clndr_type', 'day_hr_cnt', 'clndr_data'].join(T), '%R' + T + ['7', 'Y', 'Std 5d', 'CA_Base', '8', cal].join(T),
+      '%T' + T + 'PROJECT', '%F' + T + ['proj_id', 'proj_short_name', 'clndr_id', 'plan_start_date', 'last_recalc_date', 'export_flag'].join(T), '%R' + T + ['1', 'XP', '7', '2024-10-14 08:00', '2024-10-14 08:00', 'Y'].join(T),
+      '%T' + T + 'SCHEDOPTIONS', '%F' + T + ['proj_id', 'sched_calendar_on_relationship_lag', 'sched_float_type'].join(T), '%R' + T + ['1', 'rcal_Predecessor', 'FT_FF'].join(T),
+      '%T' + T + 'PROJWBS', '%F' + T + ['wbs_id', 'proj_id', 'proj_node_flag', 'wbs_short_name', 'wbs_name', 'parent_wbs_id'].join(T), '%R' + T + ['20', '1', 'N', 'W1', 'Works', ''].join(T),
+      '%T' + T + 'TASK', '%F' + T + F.join(T), task(101, 'A10', 12), task(102, 'A20', 8), task(103, 'A30', 4, 'TT_Task', ['CS_MSOA', '2024-10-14 08:00']), task(104, 'M99', 0, 'TT_FinMile'),
+      '%T' + T + 'TASKPRED', '%F' + T + ['task_pred_id', 'task_id', 'pred_task_id', 'proj_id', 'pred_proj_id', 'pred_type', 'lag_hr_cnt'].join(T),
+      ...[[1, 102, 101, 'PR_FS', 4], [2, 103, 101, 'PR_SS', 0], [3, 104, 102, 'PR_FS', 0], [4, 104, 103, 'PR_FS', 0]].map(r => '%R' + T + [r[0], r[1], r[2], 1, 1, r[3], r[4]].join(T)),
+      '%E'].join('\r\n');
+    const X = xerToProject(x), M = p6xmlToProject(p6xml());
+    const { diffProjects } = await import('../src/io/xer.js');
+    const d = diffProjects(X.project, M.project);
+    ok(X.project.activities.length === M.project.activities.length && d.mismatches.activities === 0, 'XER vs XML: same activity count and IDs (' + X.project.activities.length + ')');
+    ok(d.mismatches.links === 0 && d.mismatches.lags === 0, 'XER vs XML: same links, link types and lags');
+    ok(d.mismatches.durations === 0, 'XER vs XML: same durations');
+    const cx = E.solveCPM(X.project), cm = E.solveCPM(M.project);
+    const crit = (p, c) => p.activities.filter(a => c.TF[a.id] === 0).map(a => a.id).join();
+    ok(cx.ok && cm.ok && crit(X.project, cx) === crit(M.project, cm) && crit(X.project, cx).length > 0, 'XER vs XML: same critical path (' + crit(X.project, cx) + ')');
+    const fx = solveTimeCpm(networkFromXer(x)).finish, fm = solveTimeCpm(networkFromXer(writeXER(M.px))).finish;
+    ok(cx.makespan === cm.makespan && fx === fm && fx === thu17, 'XER vs XML: same project finish (' + fmtDate(fx, 'h:mm') + ', ' + cx.makespan + ' d)');
+    ok(X.meta.calendars[0].exceptionsCount === M.meta.calendars[0].exceptionsCount && JSON.stringify(X.project.activities.map(a => a.cstr || null)) === JSON.stringify(M.project.activities.map(a => a.cstr || null)), 'XER vs XML: same holiday and constraints');
+    // F03: a schedule written to P6 XML reads back the same: status, actuals, remaining dates, calendars, options
+    const src = xer({ so: { sched_progress_override: 'Y', sched_calendar_on_relationship_lag: 'rcal_24hr', sched_float_type: 'FT_SF', sched_outer_depend_type: 'SD_Both', sched_use_expect_end_flag: 'Y', sched_open_critical_flag: 'Y' },
+      tasks: [{ code: 'A', h: 24, status: 'TK_Active', p6: { act_start_date: '2024-10-10 08:00', remain_drtn_hr_cnt: '8', restart_date: '2024-10-14 08:00', reend_date: '2024-10-14 17:00' } },
+        { code: 'B', h: 16, status: 'TK_Complete', p6: { act_start_date: '2024-10-08 08:00', act_end_date: '2024-10-09 17:00', remain_drtn_hr_cnt: '0' } },
+        { code: 'C', h: 8, cal: 2, cstr: 'CS_MSOA', cstrDate: '2024-10-17 08:00' }, { code: 'D', h: 0, type: 'TT_FinMile' }],
+      links: [['B', 'A', 'FS', 8], ['A', 'C', 'SS', 4], ['C', 'D']] }).replace('(0||Exceptions()())', '(0||Exceptions()((0||0(d|45581)())))');
+    const px0 = parseXER(src), xml = writeP6XML(px0), back = p6xmlToTables(xml).px;
+    const row = (px, c) => px.tables.TASK.rows.find(r => r.task_code === c);
+    const same = (f) => ['A', 'B', 'C', 'D'].every(c => row(px0, c)[f] === row(back, c)[f]);
+    ok(['status_code', 'task_type', 'act_start_date', 'act_end_date', 'remain_drtn_hr_cnt', 'target_drtn_hr_cnt', 'restart_date', 'reend_date', 'cstr_type', 'cstr_date', 'clndr_id'].every(same), 'P6 XML writer: status, actuals, remaining dates, constraints and calendars per activity survive');
+    const linkKey = (px) => px.tables.TASKPRED.rows.map(r => [r.pred_task_id, r.task_id, r.pred_type, r.lag_hr_cnt].join()).join('|');
+    ok(linkKey(back) === linkKey(px0), 'P6 XML writer: links, types and lags survive');
+    const so0 = px0.tables.SCHEDOPTIONS.rows[0], so1 = back.tables.SCHEDOPTIONS.rows[0];
+    ok(['sched_progress_override', 'sched_calendar_on_relationship_lag', 'sched_float_type', 'sched_outer_depend_type', 'sched_use_expect_end_flag', 'sched_open_critical_flag'].every(k => so0[k] === so1[k]) && so1.sched_retained_logic === 'N', 'P6 XML writer: scheduling options survive');
+    const n0 = networkFromXer(src), n1 = networkFromXer(writeXER(back)), r0 = solveTimeCpm(n0), r1 = solveTimeCpm(n1);
+    ok(r0.ok && r1.ok && ['ES', 'EF', 'LS', 'LF', 'TF'].every(f => r0[f].join() === r1[f].join()), 'P6 XML writer: the minute CPM gives the same dates and float on the read-back file');
+    ok(n1.dataDate === n0.dataDate && [1, 2].every(k => n1.cals[k].idx(U(2024, 10, 16, 12)) === n0.cals[k].idx(U(2024, 10, 16, 12)) && n1.cals[k].idx(U(2024, 10, 20, 12)) === n0.cals[k].idx(U(2024, 10, 20, 12))), 'P6 XML writer: data date and calendar working time survive');
+    ok(/^<\?xml/.test(xml) && !/<\/?undefined/.test(xml) && p6xmlToTables(writeP6XML(back)).px.tables.TASK.rows.length === 4, 'P6 XML writer: well-formed, and writing a read-back file again is stable');
+  }
+
+  const xmls = existsSync(P6_DIR) ? readdirSync(P6_DIR).filter(f => /\.xml$/i.test(f)).sort() : [];
+  if (!xmls.length) console.log('  · no .xml under AIRL_P6_DIR, fixture scan skipped');
+  xmls.forEach((f, idx) => {
+    const text = readFileSync(P6_DIR + f, 'utf8').replace(/^\uFEFF/, '');
+    let r; try { r = (isMSPXML(text.slice(0, 4096)) ? mspxmlToProject : p6xmlToProject)(text); } catch (e) { r = { err: e.message }; }
+    ok(!r.err && r.project.activities.length > 0, 'xml fixture #' + idx + (r.err ? ' throws: ' + r.err : ' · ' + r.project.activities.length + ' activities · ' + r.meta.unmapped.length + ' unmapped'));
+  });
+}
+
+// ---- a hand-written XER: 5d x 8h calendar (08-12, 13-17), data date Mon 14/10/2024 08:00
+const DAY5 = '(0||CalendarData()((0||DaysOfWeek()((0||1()())' + [2, 3, 4, 5, 6].map(d => `(0||${d}()((0||0(s|08:00|f|12:00)())(0||1(s|13:00|f|17:00)())))`).join('') + '(0||7()())))(0||Exceptions()())))';
+const DAY24 = '(0||CalendarData()((0||DaysOfWeek()(' + [1, 2, 3, 4, 5, 6, 7].map(d => `(0||${d}()((0||0(s|00:00|f|00:00)())))`).join('') + '))(0||Exceptions()())))';
+const TASKF = ['task_id', 'proj_id', 'wbs_id', 'clndr_id', 'task_code', 'task_name', 'task_type', 'status_code', 'target_drtn_hr_cnt', 'remain_drtn_hr_cnt', 'act_start_date', 'act_end_date', 'cstr_type', 'cstr_date', 'early_start_date', 'early_end_date', 'late_start_date', 'late_end_date', 'restart_date', 'reend_date', 'total_float_hr_cnt'];
+function xer({ tasks, links, so = {}, dd = '2024-10-14 08:00' }) {
+  const sof = { sched_retained_logic: 'Y', sched_progress_override: 'N', sched_float_type: 'FT_FF', sched_calendar_on_relationship_lag: 'rcal_Predecessor', sched_open_critical_flag: 'N', sched_outer_depend_type: 'SD_None', ...so };
+  return [
+    'ERMHDR\t19.12\t2024-10-14\tProject\tadmin\tadmin\tAIRL\tProject Management\tUSD',
+    '%T\tCALENDAR', '%F\tclndr_id\tdefault_flag\tclndr_name\tclndr_type\tday_hr_cnt\tclndr_data',
+    '%R\t1\tY\tStandard\tCA_Base\t8\t' + DAY5, '%R\t2\tN\tRound the clock\tCA_Base\t24\t' + DAY24,
+    '%T\tPROJECT', '%F\tproj_id\tproj_short_name\tclndr_id\tplan_start_date\tlast_recalc_date\texport_flag\tcritical_path_type\tcritical_drtn_hr_cnt', `%R\t1\tSYN\t1\t2024-10-14 08:00\t${dd}\tY\tCT_TotFloat\t0`,
+    '%T\tSCHEDOPTIONS', '%F\tproj_id\t' + Object.keys(sof).join('\t'), '%R\t1\t' + Object.values(sof).join('\t'),
+    '%T\tPROJWBS', '%F\twbs_id\tproj_id\tproj_node_flag\twbs_short_name\twbs_name\tparent_wbs_id', '%R\t10\t1\tY\tSYN\tSyn\t',
+    '%T\tTASK', '%F\t' + TASKF.join('\t'),
+    ...tasks.map((t, k) => '%R\t' + TASKF.map(f => ({ task_id: 100 + k, proj_id: 1, wbs_id: 10, clndr_id: t.cal || 1, task_code: t.code, task_name: t.code, task_type: t.type || 'TT_Task', status_code: t.status || 'TK_NotStart', target_drtn_hr_cnt: t.h, remain_drtn_hr_cnt: t.h, cstr_type: t.cstr || '', cstr_date: t.cstrDate || '', ...(t.p6 || {}) })[f] ?? '').join('\t')),
+    '%T\tTASKPRED', '%F\ttask_pred_id\ttask_id\tpred_task_id\tproj_id\tpred_proj_id\tpred_type\tlag_hr_cnt',
+    ...links.map(([a, b, type = 'FS', lag = 0], k) => `%R\t${k + 1}\t${100 + tasks.findIndex(t => t.code === b)}\t${100 + tasks.findIndex(t => t.code === a)}\t1\t1\tPR_${type}\t${lag}`),
+    '%E'].join('\r\n');
+}
+const code = (net, c) => net.tasks.findIndex(t => t.code === c);
+if (process.argv.includes('xml')) { await xmlSection(); console.log(fails ? '\n✗ ' + fails + ' failed' : '\n✓ xml suite passed'); process.exit(fails ? 1 : 0); }
+
+console.log('calendar arithmetic');
+{
+  const cal = new WorkCalendar((d) => { const w = new Date(d).getUTCDay(); return w >= 1 && w <= 5 ? [[480, 720], [780, 1020]] : []; }, U(2024, 10, 1), U(2024, 12, 31));
+  ok(cal.unitsPerDay() === 480, '8 h day = 480 minutes');
+  ok(cal.idx(U(2024, 10, 18, 17)) === cal.idx(U(2024, 10, 21, 8)), 'Fri 17:00 and Mon 08:00 are the same working moment');
+  ok(cal.add(U(2024, 10, 18, 16), 120, false) === U(2024, 10, 21, 9), 'Fri 16:00 + 2 h finishes Mon 09:00');
+  ok(cal.add(U(2024, 10, 18, 13), 240, false) === U(2024, 10, 18, 17), 'a finish stays at the shift end (Fri 17:00)');
+  ok(cal.snapStart(U(2024, 10, 18, 17)) === U(2024, 10, 21, 8), 'a start snaps forward to the next shift (Mon 08:00)');
+  ok(cal.idx(U(2024, 10, 14, 12, 30)) === cal.idx(U(2024, 10, 14, 13)), 'the lunch break is not working time');
+  const sec = new WorkCalendar(() => [[0, 1440]], U(2024, 10, 1), U(2024, 10, 3), 1000);
+  ok(sec.unitsPerDay() === 86400 && sec.add(U(2024, 10, 1), 45, false) === U(2024, 10, 1, 0, 0, 45), 'seconds unit: 45 s lands on :45');
+}
+
+console.log('forward and backward pass');
+const base = {
+  tasks: [{ code: 'A', h: 16 }, { code: 'B', h: 8 }, { code: 'C', h: 4 }, { code: 'D', h: 0, type: 'TT_FinMile' }, { code: 'S', h: 0, type: 'TT_Mile' }],
+  links: [['S', 'A'], ['A', 'B'], ['A', 'C'], ['B', 'D'], ['C', 'D']],
+};
+const n0 = networkFromXer(xer(base));
+const r0 = solveTimeCpm(n0);
+{
+  const [A, B, C, D, S] = ['A', 'B', 'C', 'D', 'S'].map(c => code(n0, c));
+  ok(r0.ok && r0.ES[S] === U(2024, 10, 14, 8), 'start milestone at the data date');
+  ok(r0.EF[A] === U(2024, 10, 15, 17), 'A 16 h: Mon 08:00 to Tue 17:00');
+  ok(r0.ES[B] === U(2024, 10, 16, 8), 'zero-lag FS after a Tue 17:00 finish starts Wed 08:00');
+  ok(r0.EF[D] === U(2024, 10, 16, 17) && r0.finish === U(2024, 10, 16, 17), 'project finish Wed 17:00');
+  ok(r0.TF[C] === 240 && r0.TF[B] === 0, 'C has 4 h float, B is critical');
+  ok(r0.critical[A] && r0.critical[B] && !r0.critical[C], 'critical = TF ≤ 0 h');
+  ok(r0.LF[C] === U(2024, 10, 16, 17) && r0.LS[C] === U(2024, 10, 16, 13), 'C late dates Wed 13:00 to 17:00');
+}
+{
+  const lag = networkFromXer(xer({ ...base, links: [...base.links.slice(0, 2), ['A', 'C', 'FS', 12], ...base.links.slice(3)] }));
+  const r = solveTimeCpm(lag);
+  ok(r.ES[code(lag, 'C')] === U(2024, 10, 17, 12, 0) || r.ES[code(lag, 'C')] === U(2024, 10, 17, 13), 'FS +12 h lag counted on the predecessor calendar (Thu after lunch)');
+  const lag24 = networkFromXer(xer({ ...base, links: [...base.links.slice(0, 2), ['A', 'C', 'FS', 12], ...base.links.slice(3)], so: { sched_calendar_on_relationship_lag: 'rcal_24hr' } }));
+  const r24 = solveTimeCpm(lag24);
+  ok(r24.ES[code(lag24, 'C')] === U(2024, 10, 16, 8), 'same lag on the 24-hour calendar: Tue 17:00 + 12 h = Wed 05:00, snaps to Wed 08:00');
+}
+{
+  const ss = { tasks: [{ code: 'A', h: 8 }, { code: 'B', h: 24 }, { code: 'C', h: 8 }], links: [['A', 'B', 'SS'], ['B', 'C', 'FF']] };
+  const sf = networkFromXer(xer({ ...ss, so: { sched_float_type: 'FT_SF', sched_calendar_on_relationship_lag: 'rcal_Successor' } }));
+  ok(sf.options.floatType === 'FT_SF' && sf.options.lagCal === 'rcal_Successor', 'float type and lag calendar are read from the file');
+  ok(sf.optionRows.find(r => r.key === 'float').field === 'FT_SF', 'the option table names the file field');
+  const withOpen = networkFromXer(xer({ tasks: [{ code: 'A', h: 8 }, { code: 'B', h: 40 }], links: [], so: { sched_open_critical_flag: 'Y' } }));
+  const ro = solveTimeCpm(withOpen);
+  ok(ro.critical[code(withOpen, 'A')], 'open ends critical: an activity without successors is critical');
+  const noOpen = networkFromXer(xer({ tasks: [{ code: 'A', h: 8 }, { code: 'B', h: 40 }], links: [] }));
+  ok(solveTimeCpm(noOpen).TF[code(noOpen, 'A')] === 32 * 60, 'without it A floats to the project finish (32 h)');
+}
+{
+  const alap = networkFromXer(xer({ tasks: [{ code: 'A', h: 16 }, { code: 'C', h: 4, cstr: 'CS_ALAP' }, { code: 'B', h: 8 }, { code: 'D', h: 0, type: 'TT_FinMile' }], links: [['A', 'B'], ['A', 'C'], ['B', 'D'], ['C', 'D']] }));
+  const r = solveTimeCpm(alap);
+  ok(r.ES[code(alap, 'C')] === U(2024, 10, 16, 13), 'as late as possible: C moves right into its free float (Wed 13:00)');
+  // an open-ended ALAP activity slides to the project's early finish (Wed 17:00), even when a project
+  // finish date of Tue 17:00 gives it negative float
+  const open = networkFromXer(xer({ tasks: [{ code: 'A', h: 16 }, { code: 'B', h: 8 }, { code: 'C', h: 4, cstr: 'CS_ALAP' }], links: [['A', 'B']] }));
+  Object.assign(open.options, { useProjectEnd: true, projectEnd: U(2024, 10, 15, 17) });
+  const ro = solveTimeCpm(open);
+  ok(ro.EF[code(open, 'C')] === U(2024, 10, 16, 17) && ro.TF[code(open, 'C')] < 0, 'as late as possible without successors: to the project early finish, past its late finish');
+  const loop = networkFromXer(xer({ tasks: [{ code: 'A', h: 8 }, { code: 'B', h: 8 }, { code: 'C', h: 8 }], links: [['A', 'B'], ['B', 'C'], ['C', 'A']] }));
+  const rl = solveTimeCpm(loop);
+  ok(!rl.ok && rl.loops.length === 3, 'a loop in logic is reported with its 3 members');
+  ok(runParity(loop).state === 'loop', 'parity state for a loop is "loop"');
+  ok(/A.*B.*C/.test(runParity(loop).reason || ''), 'the loop reason names the activities in it');
+  const done = { status: 'TK_Complete', p6: { act_start_date: '2024-10-07 08:00', act_end_date: '2024-10-08 17:00', remain_drtn_hr_cnt: '0' } };
+  const cl = networkFromXer(xer({ tasks: [{ code: 'A', h: 8, ...done }, { code: 'B', h: 8, ...done }, { code: 'C', h: 8 }], links: [['A', 'B'], ['B', 'A'], ['B', 'C']] }));
+  const rc = solveTimeCpm(cl);
+  ok(rc.ok && rc.ES[code(cl, 'C')] === U(2024, 10, 14, 8), 'a loop made only of completed activities carries no logic: scheduled, C starts at the data date');
+}
+
+console.log('completed activities out of sequence');
+{
+  // M finished Mon 07/10 17:00 but its FF predecessor P still runs to Tue 15/10 17:00: P6 pushes M there.
+  // Of the 48 h lag to B, 32 h elapsed before the data date (Mon 14/10 08:00); the last 16 h run from
+  // Tue 17:00, so B starts Fri 08:00 (not Wed 08:00 from the actual date, not 6 days after Tue)
+  const net = networkFromXer(xer({ tasks: [
+    { code: 'P', h: 24, status: 'TK_Active', p6: { act_start_date: '2024-10-07 08:00', remain_drtn_hr_cnt: '16' } },
+    { code: 'M', h: 0, type: 'TT_FinMile', status: 'TK_Complete', p6: { act_start_date: '2024-10-07 17:00', act_end_date: '2024-10-07 17:00', remain_drtn_hr_cnt: '0' } },
+    { code: 'B', h: 8 }], links: [['P', 'M', 'FF'], ['M', 'B', 'FS', 48]] }));
+  const r = solveTimeCpm(net);
+  ok(r.ok && r.ES[code(net, 'B')] === U(2024, 10, 18, 8), 'a pushed completed milestone passes on only the lag left after the data date');
+  ok(r.LF[code(net, 'P')] === U(2024, 10, 15, 17) && r.TF[code(net, 'P')] === 0, 'backward: the 32 h of lag already elapsed are used up, so P has no float');
+  ok(r.EF[code(net, 'M')] === U(2024, 10, 7, 17), 'the pushed milestone still reports its actual finish');
+  // a finish milestone behind the pushed one, with lag still to run, is a finish moment: Thu 17/10 17:00, not Fri 08:00
+  const fl = networkFromXer(xer({ tasks: [
+    { code: 'P', h: 24, status: 'TK_Active', p6: { act_start_date: '2024-10-07 08:00', remain_drtn_hr_cnt: '16' } },
+    { code: 'M', h: 0, type: 'TT_FinMile', status: 'TK_Complete', p6: { act_start_date: '2024-10-07 17:00', act_end_date: '2024-10-07 17:00', remain_drtn_hr_cnt: '0' } },
+    { code: 'F', h: 0, type: 'TT_FinMile' }], links: [['P', 'M', 'FF'], ['M', 'F', 'FS', 48]] }));
+  ok(solveTimeCpm(fl).EF[code(fl, 'F')] === U(2024, 10, 17, 17), 'a finish milestone behind a pushed one keeps a finish moment while lag is left to run');
+  // C finished after the data date (Mon 14/10 17:00): its 16 h FF lag runs from the data date, so D ends Tue 17:00
+  const late = networkFromXer(xer({ tasks: [
+    { code: 'C', h: 16, status: 'TK_Complete', p6: { act_start_date: '2024-10-10 08:00', act_end_date: '2024-10-14 17:00', remain_drtn_hr_cnt: '0' } },
+    { code: 'D', h: 8 }], links: [['C', 'D', 'FF', 16]] }));
+  ok(solveTimeCpm(late).EF[code(late, 'D')] === U(2024, 10, 15, 17), 'a completed predecessor\'s lag runs from the data date at the latest');
+  const late0 = networkFromXer(xer({ tasks: [
+    { code: 'C', h: 16, status: 'TK_Complete', p6: { act_start_date: '2024-10-10 08:00', act_end_date: '2024-10-14 17:00', remain_drtn_hr_cnt: '0' } },
+    { code: 'D', h: 8 }], links: [['C', 'D']] }));
+  ok(solveTimeCpm(late0).ES[code(late0, 'D')] === U(2024, 10, 14, 8), 'a completed predecessor that finished after the data date lets its successor start at the data date');
+  // A started Tue 15/10, after the data date: its SS +8 h successor counts from the data date (Tue 08:00, not Wed)
+  const lateStart = networkFromXer(xer({ tasks: [
+    { code: 'A', h: 24, status: 'TK_Active', p6: { act_start_date: '2024-10-15 08:00', remain_drtn_hr_cnt: '16' } },
+    { code: 'B', h: 8 }], links: [['A', 'B', 'SS', 8]] }));
+  ok(solveTimeCpm(lateStart).ES[code(lateStart, 'B')] === U(2024, 10, 15, 8), 'an actual start after the data date counts as the data date for SS successors');
+  // retained logic holds A's remaining work behind the unstarted R (to Wed 08:00): its SS successor waits too
+  const held = networkFromXer(xer({ tasks: [
+    { code: 'R', h: 16 }, { code: 'A', h: 24, status: 'TK_Active', p6: { act_start_date: '2024-10-07 08:00', remain_drtn_hr_cnt: '16' } },
+    { code: 'B', h: 8 }], links: [['R', 'A'], ['A', 'B', 'SS']] }));
+  ok(solveTimeCpm(held).ES[code(held, 'B')] === U(2024, 10, 16, 8), 'an SS successor of an in-progress activity waits for its remaining work to start');
+  // the lag left of an SS link counts from the remaining start: A started Fri 11/10, 8 h elapsed to the data date, so the other 8 h of a 16 h lag run from Wed 16/10 08:00
+  const rsLag = networkFromXer(xer({ tasks: [
+    { code: 'R', h: 16 }, { code: 'A', h: 24, status: 'TK_Active', p6: { act_start_date: '2024-10-11 08:00', remain_drtn_hr_cnt: '16' } },
+    { code: 'B', h: 8 }], links: [['R', 'A'], ['A', 'B', 'SS', 16]] }));
+  ok(solveTimeCpm(rsLag).ES[code(rsLag, 'B')] === U(2024, 10, 17, 8), 'the SS lag left after the data date runs from the remaining start of an in-progress predecessor');
+  // the push travels on through completed activities to the first open one
+  const chain = networkFromXer(xer({ tasks: [
+    { code: 'R', h: 16 }, { code: 'A', h: 24, status: 'TK_Active', p6: { act_start_date: '2024-10-07 08:00', remain_drtn_hr_cnt: '16' } },
+    { code: 'C1', h: 8, status: 'TK_Complete', p6: { act_start_date: '2024-10-01 08:00', act_end_date: '2024-10-01 17:00', remain_drtn_hr_cnt: '0' } },
+    { code: 'C2', h: 8, status: 'TK_Complete', p6: { act_start_date: '2024-10-02 08:00', act_end_date: '2024-10-02 17:00', remain_drtn_hr_cnt: '0' } },
+    { code: 'N', h: 8 }], links: [['R', 'A'], ['A', 'C1', 'SS'], ['C1', 'C2'], ['C2', 'N']] }));
+  ok(solveTimeCpm(chain).ES[code(chain, 'N')] === U(2024, 10, 16, 8), 'completed activities pushed by a held in-progress one pass the push on to their open successor');
+  // a predecessor in another project of the file bounds the start by the date P6 stores on the link (lag included)
+  const own = xer({ tasks: [{ code: 'A', h: 8 }, { code: 'B', h: 8 }], links: [['A', 'B']], so: { sched_outer_depend_type: 'SD_Both' } });
+  const ext = (txt) => networkFromXer(txt.replace('\tlag_hr_cnt', '\tlag_hr_cnt\taref\tarls').replace(/(PR_FS\t0)(\r\n)/g, '$1\t\t$2')
+    .replace('%E', '%R\t9\t100\t999\t1\t2\tPR_FS\t40\t2024-10-16 08:00\t\r\n%E'));
+  const extNet = ext(own);
+  ok(extNet.info.external === 1 && solveTimeCpm(extNet).ES[code(extNet, 'A')] === U(2024, 10, 16, 8), 'an external predecessor holds the start at the date stored on its link');
+  // the SS lag already ran from A's actual start: A's late remaining start is B's late start, not B's minus the lag
+  const ssl = networkFromXer(xer({ tasks: [
+    { code: 'A', h: 24, status: 'TK_Active', p6: { act_start_date: '2024-10-07 08:00', remain_drtn_hr_cnt: '8' } },
+    { code: 'B', h: 40 }], links: [['A', 'B', 'SS', 8]] }));
+  const rl = solveTimeCpm(ssl);
+  ok(rl.LS[code(ssl, 'A')] === U(2024, 10, 14, 8) && rl.LF[code(ssl, 'A')] === U(2024, 10, 14, 17) && rl.TF[code(ssl, 'A')] === 0, 'an in-progress predecessor of an SS link has its late start at the late start of its successor (lag already elapsed)');
+  // a finish milestone held only by the data date sits at Mon 08:00, not at the previous Fri 17:00
+  const fm = networkFromXer(xer({ tasks: [
+    { code: 'C', h: 8, status: 'TK_Complete', p6: { act_start_date: '2024-10-07 08:00', act_end_date: '2024-10-07 17:00', remain_drtn_hr_cnt: '0' } },
+    { code: 'M', h: 0, type: 'TT_FinMile' }, { code: 'B', h: 8 }], links: [['C', 'M'], ['M', 'B']] }));
+  ok(solveTimeCpm(fm).EF[code(fm, 'M')] === U(2024, 10, 14, 8), 'a finish milestone held by the data date stays on the data date');
+}
+
+console.log('progress override');
+{
+  // override: in-progress remaining work ignores FS/SS logic (Q2 after the unstarted R) but still
+  // finishes no earlier than an FF predecessor (Q1 with P, which runs to Wed 17:00)
+  const act = (h) => ({ status: 'TK_Active', p6: { act_start_date: '2024-10-07 08:00', remain_drtn_hr_cnt: String(h) } });
+  const net = networkFromXer(xer({ tasks: [
+    { code: 'P', h: 40, ...act(24) }, { code: 'Q1', h: 16, ...act(8) }, { code: 'R', h: 16 }, { code: 'Q2', h: 16, ...act(8) }],
+  links: [['P', 'Q1', 'FF'], ['R', 'Q2']], so: { sched_progress_override: 'Y' } }));
+  const r = solveTimeCpm(net);
+  ok(r.EF[code(net, 'Q1')] === U(2024, 10, 16, 17), 'progress override: an FF predecessor still holds the remaining finish');
+  ok(r.EF[code(net, 'Q2')] === U(2024, 10, 14, 17), 'progress override: an unstarted FS predecessor is ignored');
+  ok(r.LF[code(net, 'R')] === r.finish, 'progress override: the ignored link does not limit the predecessor\'s late dates');
+}
+
+console.log('P6 late-date moments');
+{
+  // start milestone with a start-on constraint on a Saturday: its late date moves back to Fri 17:00,
+  // so a 24 h predecessor must finish by Fri 17:00, not Mon 08:00
+  const ms = networkFromXer(xer({ tasks: [{ code: 'A', h: 8, cal: 2 }, { code: 'M', h: 0, type: 'TT_Mile', cstr: 'CS_MSO', cstrDate: '2024-10-19 00:00' }, { code: 'B', h: 8 }], links: [['A', 'M'], ['M', 'B']] }));
+  const r = solveTimeCpm(ms);
+  ok(r.ES[code(ms, 'M')] === U(2024, 10, 21, 8) && r.LS[code(ms, 'M')] === U(2024, 10, 18, 17), 'start milestone on a Saturday start-on: early Mon 08:00, late Fri 17:00');
+  ok(r.LF[code(ms, 'A')] === U(2024, 10, 18, 17), '24 h predecessor of that milestone finishes late by Fri 17:00');
+  // an SS successor whose late start is Saturday on a 24 h calendar: the 5-day predecessor keeps a
+  // late start of Fri 17:00 (not Mon 08:00), and its own FS predecessor on 24 h finishes by Fri 17:00
+  const ss = networkFromXer(xer({ tasks: [{ code: 'C', h: 8, cal: 2 }, { code: 'A', h: 16 }, { code: 'B', h: 8, cal: 2, cstr: 'CS_MSO', cstrDate: '2024-10-19 10:00' }, { code: 'Z', h: 240, cal: 2 }], links: [['C', 'A'], ['A', 'B', 'SS']] }));
+  const q = solveTimeCpm(ss);
+  ok(q.LS[code(ss, 'A')] === U(2024, 10, 18, 17) && q.LF[code(ss, 'A')] === U(2024, 10, 22, 17), 'SS-driven late start stays at Fri 17:00; late finish Tue 17:00');
+  ok(q.LF[code(ss, 'C')] === U(2024, 10, 18, 17), 'its 24 h FS predecessor finishes late by Fri 17:00');
+}
+
+console.log('parity round trip');
+const withDates = (spec, net, res, tweak = {}) => ({
+  ...spec,
+  tasks: spec.tasks.map((t) => {
+    const i = code(net, t.code);
+    const d = { early_start_date: p6(res.ES[i]), early_end_date: p6(res.EF[i]), late_start_date: p6(res.LS[i]), late_end_date: p6(res.LF[i]), total_float_hr_cnt: String(res.TF[i] / 60) };
+    return { ...t, p6: { ...d, ...(tweak[t.code] || {}) } };
+  }),
+});
+{
+  const good = xer(withDates(base, n0, r0));
+  const p = runParity(good);
+  ok(p.state === 'passed' && p.mismatches === 0, 'dates written back from the analysis CPM pass with 0 mismatches');
+  ok(p.pre.items.length === 6 && p.pre.met === 6, '6 of 6 preconditions met');
+  ok(p.cmp.activities === 5 && p.cmp.fields === 25, 'compared 5 not-started activities × 5 values');
+  const off = runParity(xer(withDates(base, n0, r0, { C: { late_start_date: '2024-10-16 14:00' } })));
+  ok(off.state === 'failed' && off.mismatches === 1 && off.cmp.mismatches[0].field === 'LS' && off.cmp.mismatches[0].deltaUnits === -60, 'one late start moved by 1 h: 1 mismatch, Δ −60 min');
+  ok(typeof optionInPlay(off.net, off.cmp.mismatches[0]) === 'string', 'the mismatch names an option in play');
+  const offX = xer(withDates(base, n0, r0, { C: { late_start_date: '2024-10-16 14:00' } }));
+  const { parityWhy } = await import('../src/state/settings.js');
+  const why = parityWhy(runParity(offX), offX);
+  ok(why.lines.join('|') === 'Late start differs from P6 by 1 h on 1 activities' && why.acts.map(a => a.code).join() === 'C', 'T-18-12: "Parity not passed" lists the reason per field and names the activities');
+  ok(parityWhy({ state: 'rejected', reason: 'Exported without scheduling' }, null).lines[0] === 'Exported without scheduling', 'T-18-12: a rejected file gives its reason');
+  const { parityMarkdown } = await import('../src/analysis/parity/parity.js');
+  const pmd = parityMarkdown({ state: off.state, mismatches: off.mismatches, dataDate: null, finish: null, rows: [{ id: 'C', name: 'C', cal: 'Std', es: 0, ef: 0, ls: 0, lf: 0, tfh: 1.5, tfwd: 0.2, p6: '4/5' }],
+    mism: [{ id: 'C', name: 'C', field: 'LS', p6: 'a', ours: 'b', delta: '−1h', cal: 'Std', option: 'x' }] }, { name: 'P1', rev: 'rev 2' });
+  ok(pmd.startsWith('# P6 parity report · P1') && pmd.includes('- Parity: failed · 1 mismatches') && pmd.includes('| C | C | LS | a | b | −1h | Std | x |') && pmd.includes('| 1.5 | 0.2 | 4/5 |'), 'Markdown parity report: header, mismatch and activity rows');
+  const fri = runParity(xer(withDates(base, n0, r0, { B: { early_start_date: '2024-10-15 17:00' } })));
+  ok(fri.state === 'passed', 'a stored Tue 17:00 equals our Wed 08:00 (same working moment)');
+  const stale = runParity(xer(withDates(base, n0, r0, { C: { early_start_date: '2024-10-11 08:00' } })));
+  ok(stale.state === 'rejected' && /reschedule/.test(stale.reason), 'stored start before the data date: rejected, not scored');
+  const noLate = { late_start_date: '', late_end_date: '', total_float_hr_cnt: '' };
+  const spider = runParity(xer(withDates(base, n0, r0, Object.fromEntries(base.tasks.map(t => [t.code, noLate])))));
+  ok(spider.state === 'rejected' && /not scheduled by P6/.test(spider.reason), 'no late dates or float anywhere (Spider export): rejected, not scored');
+  const edited = runParity(xer(withDates(base, n0, r0, { C: { early_start_date: '2024-10-16 08:00', restart_date: '2024-10-16 08:00', reend_date: '2024-10-16 16:00' } })));
+  ok(edited.state === 'rejected' && /edited after the last schedule/.test(edited.reason), 'early and remaining finish disagree (edited after scheduling): rejected, not scored');
+  const noCal = runParity(xer(withDates({ ...base, tasks: base.tasks.map(t => (t.code === 'B' ? { ...t, cal: 9 } : t)) }, n0, r0)));
+  ok(noCal.state === 'rejected' && noCal.pre.items[0].key === 'cal' && noCal.reason === 'Every activity calendar in the file: calendar 9 missing · used by 1 activity (B)', 'missing calendar: rejected, names the calendar and the activity');
+  ok(!p.pre.items.some(i => i.key === 'cal'), 'no calendar precondition row when every calendar is present');
+  ok(parityFor(good).state === 'passed' && parityFor(good) === parityFor(good), 'parityFor caches on the text');
+  const ad = analysisDates({ source: { xer: good }, project: null });
+  ok(ad.source === 'xer' && ad.rows.length === 5 && ad.byCode.get('B').TFh === 0 && ad.parity.state === 'passed', 'analysisDates on an XER source: rows, float in hours, parity');
+  ok(analysisDates({ isDemo: true }).source === 'demo', 'analysisDates on the demo');
+}
+
+console.log('P6 parity preconditions: levelling and in-progress activities (WP2)');
+{
+  // levelling: a not-started activity whose remaining early start differs from its early start was moved by resource levelling
+  const lev = runParity(xer(withDates(base, n0, r0, { C: { restart_date: '2024-10-17 08:00', reend_date: '2024-10-17 12:00' } })));
+  const levItem = lev.pre.items.find(i => i.key === 'level');
+  ok(lev.state === 'rejected' && !levItem.ok && /levelling applied to 1 not-started activity \(C\)/.test(levItem.note) && /^Unlevelled dates compared: levelling applied/.test(lev.reason), 'levelled in P6 (remaining early start differs from early start): rejected as levelled, not scored');
+  ok(lev.pre.items.find(i => i.key === 'level').note !== 'no levelling in file' && lev.mismatches === null, 'a rejected levelled file reports no mismatch count');
+  const unlev = runParity(xer(withDates(base, n0, r0)));
+  ok(unlev.state === 'passed' && unlev.pre.items.find(i => i.key === 'level').ok && unlev.pre.items.find(i => i.key === 'level').note === 'no levelling in file', 'an unlevelled file keeps the "no levelling in file" note and passes');
+  // in-progress activities: remaining early finish, late finish and float are compared (early start = actual start is an input)
+  const act = { tasks: [{ code: 'S', h: 0, type: 'TT_Mile' }, { code: 'A', h: 24, status: 'TK_Active', rh: 12, p6: { act_start_date: '2024-10-14 08:00', remain_drtn_hr_cnt: 12 } }, { code: 'B', h: 16 }, { code: 'D', h: 0, type: 'TT_FinMile' }],
+    links: [['S', 'A'], ['A', 'B'], ['B', 'D']] };
+  const nA = networkFromXer(xer(act)), rA = solveTimeCpm(nA);
+  const aTw = { act_start_date: '2024-10-14 08:00', remain_drtn_hr_cnt: 12 }; // withDates replaces a task's p6 block: the actuals ride in the tweak
+  const pA = runParity(xer(withDates(act, nA, rA, { A: aTw })));
+  ok(pA.state === 'passed' && pA.cmp.activeActs === 1 && pA.cmp.activities === 3, 'in-progress activity scored: 1 active + 2 not started compared, 0 mismatches');
+  const iA = code(nA, 'A');
+  ok(pA.cmp.fields === 5 * 2 + 3, 'two not-started activities × 5 values + the active one × 3 (EF, LF, TF) = 13 fields compared');
+  const bad = runParity(xer(withDates(act, nA, rA, { A: { ...aTw, early_end_date: p6(rA.EF[iA] + 60 * 60000) } })));
+  ok(bad.state === 'failed' && bad.cmp.mismatches.some(m => m.code === 'A' && m.field === 'EF'), 'an in-progress finish that differs from P6 by 1 h is a mismatch on EF');
+  const off = runParity(xer(withDates(act, nA, rA, { A: { ...aTw, early_end_date: p6(rA.EF[iA] + 60 * 60000) } })), { scoreActive: false });
+  ok(off.state === 'passed' && off.cmp.activeActs === 0, 'scoreActive:false compares only the not-started activities (previous behaviour)');
+  const eStart = runParity(xer(withDates(act, nA, rA, { A: { ...aTw, early_start_date: '2024-10-01 08:00', late_start_date: '2024-10-02 08:00' } })));
+  ok(eStart.state === 'passed', 'an in-progress early / late start is not compared (the actual start is an input)');
+}
+
+console.log('engine project source');
+{
+  const project = { name: 'p', horizon: 60, defaultCal: 'c5', calendars: { c5: { name: 'Std', hoursPerDay: 8, week: [0, 1, 1, 1, 1, 1, 0], day0: 1 } }, activities: [{ id: 'A', dur: 2, preds: [] }, { id: 'B', dur: 3, preds: [{ id: 'A', type: 'FS', lag: 0 }] }] };
+  const net = networkFromProject(project, '2024-10-14');
+  const r = solveTimeCpm(net);
+  ok(r.ok && r.EF[1] === U(2024, 10, 18, 16), 'day-grid project: 2 d + 3 d from Mon 08:00 finishes Fri 16:00 (one 8 h shift a day)');
+  ok(analysisDates({ project, startDate: '2024-10-14' }).source === 'project', 'analysisDates falls back to the engine project');
+}
+
+console.log('display units');
+ok(fmtWork(1710, 60000, 480, 'h:mm') === '3d 04:30', '1710 min on an 8 h day = 3d 04:30');
+ok(fmtWork(1710, 60000, 480, 'd') === '3.6' && fmtWork(1710, 60000, 480, 'h:mm:ss') === '3d 04:30:00', 'd and h:mm:ss switch display only');
+ok(fmtDate(U(2024, 10, 15, 8), 'h:mm', { year4: true }) === '15/10/2024 08:00', 'dates as DD/MM/YYYY HH:MM');
+
+console.log('XER write-back (F03)');
+{
+  const prog = xer({
+    tasks: [
+      { code: 'A', h: 16, status: 'TK_Complete', p6: { act_start_date: '2024-10-07 08:00', act_end_date: '2024-10-08 17:00', remain_drtn_hr_cnt: '0' } },
+      { code: 'B', h: 24, status: 'TK_Active', p6: { act_start_date: '2024-10-09 08:00', remain_drtn_hr_cnt: '12.5' } },
+      { code: 'C', h: 7.5 }, { code: 'D', h: 0, type: 'TT_FinMile' }, { code: 'N', h: 30, cal: 2 }],
+    links: [['A', 'B'], ['B', 'C', 'FS', 2.5], ['C', 'D'], ['A', 'N', 'SS', 4]],
+    so: { sched_retained_logic: 'N', sched_progress_override: 'Y', sched_float_type: 'FT_Smallest', sched_calendar_on_relationship_lag: 'rcal_Successor' },
+  }).replace('(0||Exceptions()())', '(0||Exceptions()((0||0(d|45590)())))'); // Fri 25/10/2024 holiday on Standard (first calendar)
+  const A = xerToProject(prog);
+  const out = projectToXER(A.project, null, { start: A.meta.day0, source: prog, taskIdMap: A.meta.taskIdMap });
+  const B = xerToProject(out);
+  const pick = (p) => p.activities.map(a => [a.id, a.status || '', a.actStart ?? '', a.actFinish ?? '', a.remain ?? '', a.dur].join(','));
+  ok(A.meta.actuals.B && pick(A.project).join('|') === pick(B.project).join('|'), 'status, actuals and remaining work survive export and re-import');
+  ok(JSON.stringify(A.meta.calendars.map(c => [c.hoursPerDay, c.exceptionsCount])) === JSON.stringify(B.meta.calendars.map(c => [c.hoursPerDay, c.exceptionsCount])) && A.meta.calendars[0].exceptionsCount === 1, 'calendar hours per day and exceptions survive');
+  ok(JSON.stringify(A.meta.schedOptions) === JSON.stringify(B.meta.schedOptions) && B.meta.lagCalendarRule === 'rcal_Successor', 'scheduling options carried into the export');
+  const n1 = networkFromXer(prog), n2 = networkFromXer(out);
+  ok(n2.tasks.find(t => t.code === 'C').dur === 450 && n2.tasks.find(t => t.code === 'B').dur === n1.tasks.find(t => t.code === 'B').dur && n2.links.find(l => l.lag === 150), 'minute-level durations and lags kept (7.5 h, 12.5 h remaining, 2.5 h lag)');
+  ok(n2.options.floatType === 'FT_Smallest' && n2.options.override, 'analysis CPM reads the same options from the export');
+  const bare = xerToProject(projectToXER(A.project, null, { start: A.meta.day0 }));
+  ok(pick(bare.project).join('|') === pick(A.project).join('|') && bare.meta.calendars.find(c => c.name === 'Standard').exceptionsCount === 1, 'without the source file: status, actuals and holidays still written from the day grid');
+}
+
+console.log('screens');
+{
+  const { build } = await import('esbuild');
+  const { mkdtempSync, writeFileSync, rmSync } = await import('fs');
+  const { join, dirname } = await import('path');
+  const { fileURLToPath, pathToFileURL } = await import('url');
+  const { makeAnalysisContext } = await import('../src/analysis/context.js');
+  const here = dirname(fileURLToPath(import.meta.url));
+  const tmp = mkdtempSync(join(here, '../node_modules/.an-parity-'));
+  const fwd = (f) => JSON.stringify(join(here, f).split(String.fromCharCode(92)).join('/'));
+  writeFileSync(join(tmp, 'entry.jsx'), `export { default as Parity } from ${fwd('../src/views/analysis/parity/Parity.jsx')};
+export { default as SetupUnits } from ${fwd('../src/views/analysis/parity/SetupUnits.jsx')};
+export { renderToString } from 'react-dom/server';
+export { createElement } from 'react';`);
+  const out = join(tmp, 'bundle.mjs');
+  await build({ entryPoints: [join(tmp, 'entry.jsx')], bundle: true, format: 'esm', platform: 'node', outfile: out, jsx: 'automatic', loader: { '.js': 'jsx' }, external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'error' });
+  const M = await import(pathToFileURL(out).href);
+  rmSync(tmp, { recursive: true, force: true });
+  const ctxOf = (xerText, an = {}) => makeAnalysisContext({ tab: 'assurance', subState: {}, go: () => {}, v: {}, E: null, project: xerText ? { activities: [] } : null, datasetKey: xerText ? 'custom' : 'construction', realMeta: { name: 'syn', rev: 'rev 01', dataDate: '14/10/2024 08:00', source: 'XER' }, source: xerText ? { kind: 'XER', name: 'syn', xer: xerText } : null, an, setAn: () => {}, toast: () => {} });
+  const html = (C, ctx) => { try { return M.renderToString(M.createElement(C, { ctx })).replace(/<!-- -->/g, ''); } catch (e) { return 'THROW ' + e.message; } };
+  const dh = html(M.Parity, ctxOf(null));
+  ok(/Scheduling options · from file/.test(dh) && /A1300/.test(dh) && /REV 03 · REJECTED, NOT SCORED/.test(dh) && /Mismatch table · rev 05/.test(dh), 'demo parity screen renders the artboard values');
+  const good = xer(withDates(base, n0, r0));
+  const gctx = ctxOf(good);
+  ok(gctx.parity.state === 'passed', 'badge: an open XER that matches reads "passed"');
+  const gh = html(M.Parity, gctx);
+  ok(/Retained logic/.test(gh) && /6\/6 met/.test(gh) && /no mismatches/.test(gh) && !/REJECTED/.test(gh), 'real file: options, 6/6 preconditions, no mismatches');
+  const bad = xer(withDates(base, n0, r0, { C: { late_start_date: '2024-10-16 14:00' } }));
+  const bh = html(M.Parity, ctxOf(bad));
+  ok(/Parity failed · 1 mismatches/.test(bh) && />LS</.test(bh) && /−1h/.test(bh), 'real file off by 1 h: mismatch row with field LS and Δ −1h');
+  const two = xer(withDates(base, n0, r0, { C: { late_start_date: '2024-10-16 14:00' }, B: { early_start_date: '2024-10-16 09:00', early_end_date: '2024-10-16 17:00' } }));
+  const th = html(M.Parity, ctxOf(two));
+  const opts = [...th.matchAll(/<option value="([^"]*)"[^>]*>([^<]*)</g)].map(m => [m[1], m[2]]).filter(([v]) => v !== 'nl' && v !== 'en' && v !== 'id');
+  const causeOpts = opts.filter(([v]) => v === 'all' || /·/.test(opts.find(o => o[0] === v)[1]));
+  ok(th.includes('data-testid="parity-cause"') && causeOpts[0][1].startsWith('All causes · ') && causeOpts.length >= 3, 'mismatch table: group-by-cause filter lists each cause with its count (' + causeOpts.map(o => o[1]).join(' | ') + ')');
+  const pick = causeOpts[1][0].replace(/&amp;/g, '&');
+  const fh = html(M.Parity, ctxOf(two, { parity: { cause: pick } }));
+  const rowsIn = h => (h.split('data-testid="parity-mismatches"')[1] || '').split('</div></div>')[0].match(/<b class="m">/g)?.length || 0;
+  ok(rowsIn(fh) === +causeOpts[1][1].split(' · ').pop() && rowsIn(fh) < rowsIn(th), 'picking a cause shows only its mismatches (' + rowsIn(fh) + ' of ' + rowsIn(th) + ')');
+  ok(!bh.includes('data-testid="parity-cause"'), 'a single cause needs no filter');
+  const rh = html(M.Parity, ctxOf(xer(withDates(base, n0, r0, { C: { early_start_date: '2024-10-11 08:00' } }))));
+  ok(/REJECTED, NOT SCORED/.test(rh) && /✗/.test(rh), 'rejected file: callout and a failed precondition');
+  const su = html(M.SetupUnits, ctxOf(null));
+  ok(/A · Time units/.test(su) && /Site 6d×10h/.test(su) && /3d 04:30/.test(su) && /demo value/.test(su), 'setup units: demo calendars and sample');
+  const sr = html(M.SetupUnits, ctxOf(good, { parity: { units: { resolution: 'second', display: 'h:mm:ss' } } }));
+  ok(/Standard 5d×8h/.test(sr) && /12:00–13:00/.test(sr) && /3d 04:30:00/.test(sr) && /to the second/.test(sr), 'setup units: file calendar with its break, seconds chosen');
+}
+
+await xmlSection();
+
+console.log('parity stamp on exports (F01/F02)');
+{
+  const { setExportStamp, stampLine, stamped, parityWord } = await import('../src/analysis/parity/stamp.js');
+  const meta = { name: 'Demo', rev: 'Update 3', dataDate: '2024-10-14' };
+  ok(['passed', 'failed', 'rejected', 'loop', 'unknown', undefined].map(x => parityWord(x && { state: x })).join() === 'passed,failed,not checked,not checked,not checked,not checked', 'parity word: passed, failed, or not checked');
+  setExportStamp(meta, { state: 'passed', mismatches: 0 });
+  ok(stampLine() === 'Demo · Update 3 · DD 2024-10-14 · parity passed · 0 mismatches', 'stamp line names revision, data date and parity');
+  ok(stamped('a.csv', 'x,y').startsWith('# Demo · Update 3') && stamped('a.md', '# t').startsWith('> Demo · Update 3') && stamped('a.svg', '<svg/>') === '<svg/>', 'CSV and Markdown are stamped, other types are left alone');
+  ok(stamped('a.csv', '# Demo · parity passed\nx') === '# Demo · parity passed\nx', 'a file that already names its parity status is not stamped twice');
+  setExportStamp(meta, { state: 'rejected' });
+  ok(/parity not checked$/.test(stampLine()), 'a rejected file reads as not checked');
+  const src = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
+  ok(['../src/analysis/forensics/xlsx.js', '../src/analysis/quality/xlsx.js', '../src/views/analysis/risk/common.jsx'].every(f => /stamped\(name, /.test(src(f))), 'every analysis download helper stamps its text');
+  ok(/setExportStamp\(ctx\.meta, ctx\.parity\)/.test(src('../src/views/analysis/Shell.jsx')), 'the analysis shell publishes the open revision to the stamp');
+}
+
+console.log('P6 fixtures (' + (existsSync(P6_DIR) ? 'AIRL_P6_DIR' : 'AIRL_P6_DIR missing, skipped') + ')');
+if (existsSync(P6_DIR)) {
+  const local = new URL('./fixtures.local.json', import.meta.url);
+  const must = new Set(existsSync(local) ? (JSON.parse(readFileSync(local, 'utf8'))['parity-pass'] || []) : []);
+  const files = readdirSync(P6_DIR).filter(f => /\.xer$/i.test(f)).sort();
+  const tally = {}; const t0 = Date.now(); let slow = 0;
+  files.forEach((f, idx) => {
+    const s = Date.now();
+    let st, text;
+    try { text = decodeXERBytes(readFileSync(P6_DIR + f)); st = runParity(text); } catch (e) { st = { state: 'error', reason: e.message }; }
+    slow = Math.max(slow, Date.now() - s);
+    tally[st.state] = (tally[st.state] || 0) + 1;
+    if (must.has(f)) ok(st.state === 'passed', 'fixture #' + idx + ' passes parity (' + st.state + (st.mismatches ? ' · ' + st.mismatches : '') + ')');
+    if (must.has(f) && text) { let rt; try { rt = runParity(writeXER(p6xmlToTables(writeP6XML(parseXER(text))).px)).state; } catch (e) { rt = e.message; } ok(rt === 'passed', 'fixture #' + idx + ' still passes parity after a P6 XML round trip (' + rt + ')'); }
+  });
+  console.log('  · ' + files.length + ' files: ' + Object.entries(tally).map(([k, v]) => v + ' ' + k).join(' · ') + ' · slowest ' + slow + ' ms · total ' + (Date.now() - t0) + ' ms');
+  ok(!tally.error, 'no file throws');
+}
+
+console.log(fails ? '\n✗ ' + fails + ' failed' : '\n✓ parity suite passed');
+process.exit(fails ? 1 : 0);

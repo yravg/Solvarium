@@ -10,6 +10,10 @@ import { fmtDate, fmtHours } from './units.js';
 
 const FIELDS = ['ES', 'EF', 'LS', 'LF'];
 const scored = (t) => t.status === 'NotStart' && t.type !== 'loe' && t.type !== 'wbs';
+// In-progress activities: the early start is the actual start (an input, not a result) and P6's late start for remaining work is not a
+// field the XER defines for them, so only the remaining early finish, late finish and float are compared (the dates the solver derives).
+const scoredActive = (t) => t.status === 'Active' && t.type !== 'loe' && t.type !== 'wbs';
+const FIELDS_ACTIVE = ['EF', 'LF'];
 
 export function checkPreconditions(net) {
   const tasks = net.tasks, dd = net.dataDate;
@@ -23,14 +27,21 @@ export function checkPreconditions(net) {
   // same start but a different finish in the stored early and remaining dates: the activity was
   // edited after the last schedule, so the stored early dates are stale
   const stale = ns.filter(t => t.p6 && t.p6.RS != null && t.p6.RS === t.p6.ES && t.p6.RF != null && t.p6.EF != null && t.p6.RF !== t.p6.EF).length;
-  const levelled = ns.filter(t => t.p6 && t.p6.RS != null && t.p6.ES != null && t.p6.RS !== t.p6.ES).length;
+  // Resource levelling: P6 keeps the levelled start in the remaining early start (restart_date); the early start stays the
+  // unlevelled forward-pass date. A not-started activity whose two differ was moved by the levelling, so the stored late dates and
+  // float (which follow the levelled dates unless "preserve scheduled early and late dates" was set) can no longer be reproduced by an
+  // unlevelled recalculation. PRD US-P003: compare unlevelled dates, or levelled dates only when levelling was applied in P6; this
+  // solver does not level, so such a file is rejected, not scored.
+  const levelledActs = ns.filter(t => t.p6 && t.p6.RS != null && t.p6.ES != null && t.p6.RS !== t.p6.ES);
+  const levelled = levelledActs.length;
   const loe = tasks.filter(t => t.type === 'loe').length, wbs = tasks.filter(t => t.type === 'wbs').length;
   const o = net.options;
   const items = [
     { key: 'resched', label: 'Exported right after a reschedule', ok: early.length === 0 && undated.length === 0 && !noLate && !stale,
       note: noLate ? 'no late dates or float stored: not scheduled by P6 (e.g. a Spider export)' : stale ? stale + ' not-started activities finish differently in their early and remaining dates: edited after the last schedule' : early.length ? early.length + ' not-started activities start before the data date' : undated.length ? undated.length + ' not-started activities have no stored dates' : 'no stored start before the data date' },
     { key: 'dd', label: 'Same data date both sides', ok: dd != null, note: dd != null ? fmtMoment(dd) : 'no data date in the file' },
-    { key: 'level', label: 'Unlevelled dates compared', ok: true, note: levelled ? 'levelling applied to ' + levelled + ' · early dates are unlevelled' : 'no levelling in file' },
+    { key: 'level', label: 'Unlevelled dates compared', ok: levelled === 0,
+      note: levelled ? 'levelling applied to ' + levelled + ' not-started activit' + (levelled === 1 ? 'y' : 'ies') + ' (' + levelledActs.slice(0, 3).map(t => t.code).join(', ') + (levelled > 3 ? ', …' : '') + '): remaining early start differs from early start; export an unlevelled schedule (level off, then F9)' : 'no levelling in file' },
     { key: 'multi', label: 'Multiple-float-path setting honoured', ok: true, note: o.multiPath ? 'on · float and dates unaffected' : 'off' },
     { key: 'loe', label: 'LOE and WBS-summary rules applied', ok: true, note: loe + ' LOE · ' + wbs + ' WBS summary' },
     { key: 'hours', label: "Hours converted on each activity's calendar", ok: true, note: 'no global h/day' },
@@ -47,17 +58,18 @@ export function checkPreconditions(net) {
 // Same working moment counts as equal: Fri 17:00 = Mon 08:00 on a 5-day calendar.
 function same(cal, a, b) { return a === b || cal.idx(a) === cal.idx(b); }
 
-export function compareParity(net, res) {
+export function compareParity(net, res, { active = true } = {}) {
   const mismatches = [];
   const counts = {};
-  let activities = 0, fields = 0, exactActs = 0;
+  let activities = 0, fields = 0, exactActs = 0, activeActs = 0;
   const hr = net.unit / 3600000;
   net.tasks.forEach((t, i) => {
-    if (!scored(t) || !t.p6) return;
-    activities++;
+    const act = active && scoredActive(t);
+    if ((!scored(t) && !act) || !t.p6) return;
+    activities++; if (act) activeActs++;
     const cal = net.cals[t.cal];
     let ok = true;
-    for (const f of FIELDS) {
+    for (const f of act ? FIELDS_ACTIVE : FIELDS) {
       const p6 = t.p6[f];
       if (p6 == null || res[f][i] == null) continue;
       fields++;
@@ -73,7 +85,7 @@ export function compareParity(net, res) {
     }
     if (ok) exactActs++;
   });
-  return { activities, fields, exactActs, mismatches, counts };
+  return { activities, activeActs, fields, exactActs, mismatches, counts };
 }
 
 // Which option most likely explains a mismatch (shown in the "Option in play" column).
@@ -94,7 +106,7 @@ export function runParity(input, o = {}) {
   if (!res.ok) return { state: 'loop', mismatches: null, net, res, reason: 'circular logic ' + res.loops.slice(0, 3).map(i => net.tasks[i].code).join(' → ') };
   const pre = checkPreconditions(net);
   if (!pre.ok) return { state: 'rejected', mismatches: null, net, res, pre, reason: pre.reason };
-  const cmp = compareParity(net, res);
+  const cmp = compareParity(net, res, { active: o.scoreActive !== false });
   return { state: cmp.mismatches.length ? 'failed' : 'passed', mismatches: cmp.mismatches.length, net, res, pre, cmp };
 }
 

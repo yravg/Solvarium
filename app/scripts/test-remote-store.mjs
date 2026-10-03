@@ -12,6 +12,7 @@ import { createStore } from '../src/projects/store.js';
 import { createSessions } from '../src/agent/sessions.js';
 import { createLessons } from '../src/agent/brain.js';
 import { openRemoteStorage, recordFor, chooseStorage } from '../src/projects/remoteStorage.js';
+import { openPlanApi } from '../src/projects/planApi.js';
 import { readAccount, pickOrg, requestLink, signIn as signInLink, signOut, createOrg, linkToken, initials, ORG_KEY } from '../src/projects/account.js';
 
 let fails = 0;
@@ -46,7 +47,8 @@ try {
 
   console.log('first browser saves');
   const s1 = await openRemoteStorage({ org: orgA, fetchImpl: as(ana) });
-  const store1 = createStore({ E, storage: s1, fetchText });
+  // signed in, the app asks the plan service for every import (App.jsx); the server refuses a project written without it
+  const store1 = createStore({ E, storage: s1, fetchText, planApi: await openPlanApi({ org: orgA, fetchImpl: as(ana) }) });
   const demo = await store1.createProject({ from_template: 'demo-j30' });
   const v2 = await store1.saveVersion(demo.cutoffs[0].id, {});
   store1.saveRecord(v2.id, 'scenarios', { id: 'sc1', name: 'Crane delay' });
@@ -99,7 +101,7 @@ try {
   ok(pickOrg(me, null).id === o1.id && pickOrg(me, o2.id).id === o2.id && pickOrg(me, orgA).id === o1.id, 'switcher: the picked organisation, else the first; one the user is not in falls back');
   const pickedLoc = (id) => ({ getItem: (k) => (k === ORG_KEY ? String(id) : null), setItem() {}, removeItem() {} });
   const s1c = await chooseStorage({ local: pickedLoc(o1.id), fetchImpl: api(cy) });
-  await createStore({ E, storage: s1c.storage, fetchText }).createProject({ from_template: 'demo-j30' }); await s1c.storage.flush();
+  await createStore({ E, storage: s1c.storage, fetchText, planApi: await openPlanApi({ org: o1.id, fetchImpl: api(cy) }) }).createProject({ from_template: 'demo-j30' }); await s1c.storage.flush();
   const s2c = await chooseStorage({ local: pickedLoc(o2.id), fetchImpl: api(cy) });
   ok(s1c.storage.org === o1.id && s2c.storage.org === o2.id, 'after a switch the app opens the picked organisation storage');
   ok((await createStore({ E, storage: s2c.storage, fetchText }).projects()).length === 0, 'a project saved in one organisation does not show in the other');

@@ -1,0 +1,175 @@
+// Spider RSC (Advance) levelling of the open project, for the app (Level menu, levelled Gantt, Spider parity of the levelled plan).
+//
+//   runSpiderLevel(project, { field, direction, variant, unit })   -> run | { ok: false, error }
+//   levelledForApp(project, run, { day0 })                          -> the day-grid shape of a levelled plan (S, F, usage, overloads ...)
+//   LEVEL_FIELDS, LEVEL_DIRECTIONS, normalizeLevelOptions(o)
+//
+// project.spiderSource (io/spider.js, carried by every version and kept live by io/spiderEdit.js) is the only input: the minute net
+// (networkFromSpider), the resource model (readSpiderResourceModel) and solveSpiderRsc (analysis/parity/spiderRsc.js) do the work, so the
+// levelled dates are the ones the Spider golden gate scores. variant 'best' = SchedMate's own "Best of variants" (bestOfDispatchVariants):
+// the shortest result of every priority field x direction, a deterministic stand-in for Spider's Optimization, labelled as ours.
+//
+// A run carries what the screens show: per activity code the levelled start / finish (UTC wall-clock ms), the delay reason (the resource that
+// held the activity and the activity that held it, or the logic link that fixed the start), the generated finish-to-start resource dependencies
+// and the resource-constrained float (RC FLT: the total float of the logic network PLUS the generated dependencies). Pure and deterministic:
+// the same source and options give the same run.
+import { networkFromSpider } from './network.js';
+import { solveTimeCpm } from './timeCpm.js';
+import { spiderSummary } from './spiderFloats.js';
+import { readSpiderResourceModel, solveSpiderRsc, bestOfDispatchVariants, PRIORITY_FIELDS, rscDrag } from './spiderRsc.js';
+import { dragMap } from './rscDragCore.js';
+import { wdBefore } from '../../engine/engine.js';
+
+export const LEVEL_FIELDS = PRIORITY_FIELDS.filter(f => !/^exported/.test(f));
+export const LEVEL_DIRECTIONS = ['asc', 'desc'];
+const DAY = 86400000;
+
+/** { field, direction, variant } forced into the allowed values (the saved record is untrusted). */
+export function normalizeLevelOptions(o = {}) {
+  return {
+    field: LEVEL_FIELDS.includes(o.field) ? o.field : 'start',
+    direction: LEVEL_DIRECTIONS.includes(o.direction) ? o.direction : 'asc',
+    variant: o.variant === 'best' ? 'best' : 'advance',
+  };
+}
+
+export function runSpiderLevel(project, o = {}) {
+  const src = project && project.spiderSource;
+  if (!src) return { ok: false, error: 'no Spider source on this project' };
+  const options = o.allowExported && PRIORITY_FIELDS.includes(o.field) ? { ...normalizeLevelOptions(o), field: o.field } : normalizeLevelOptions(o); // exported* = the state of an earlier levelling kept in the file (parity only)
+  const unit = o.unit || 1000;
+  try {
+    const net = networkFromSpider(src, { unit });
+    const model = readSpiderResourceModel(src);
+    let res, variants = null, picked = null;
+    if (options.variant === 'best') {
+      const b = bestOfDispatchVariants(net, model, {});
+      if (!b.ok) return { ok: false, error: 'no priority variant could be levelled' };
+      res = b.best.res; variants = b.variants; picked = { field: b.best.field, direction: b.best.direction };
+    } else res = solveSpiderRsc(net, model, { field: options.field, direction: options.direction });
+    if (!res.ok) return { ok: false, error: res.error };
+    const { tasks } = net, U = 3600000 / unit;
+    // resource-constrained float: the logic network plus the dependencies this run generated (finish-to-start, no lag)
+    const gen = res.links.map(l => ({ from: l.from, to: l.to, type: 'FS', lag: 0, cal: net.options.projCal }));
+    const aug = solveTimeCpm({ ...net, _prep: undefined, links: [...net.links, ...gen] }, { floats: false });
+    const rows = new Map();
+    tasks.forEach((t, i) => {
+      if (res.S[i] == null) return;
+      const tf = aug.ok && aug.TF[i] != null ? aug.TF[i] / U : null;
+      rows.set(t.code, {
+        i, code: t.code, name: t.name, hammock: t.type === 'hammock', S: res.S[i], F: res.F[i], dur: t.dur / U,
+        delay: res.delay[i] ? { ...res.delay[i], driver: res.delay[i].driver || null } : null,
+        cpmES: res.cpm.ES[i], cpmEF: res.cpm.EF[i], cpmTfH: res.cpm.TF[i] == null ? null : res.cpm.TF[i] / U,
+        rcTfH: tf, rcCritical: tf != null && tf <= 0.01 && t.type !== 'hammock',
+      });
+    });
+    const links = res.links.map(l => ({ from: l.from, to: l.to, pred: l.pred, succ: l.succ, resource: l.resource, delayH: l.delayMs / 3600000 }));
+    const pc = net.cals[net.options.projCal];
+    // the levelled project the way Spider measures a project: the working time during which an activity is executing, in hours and project days
+    const summary = spiderSummary(net, { ES: res.S, EF: res.F, LS: [], LF: [] });
+    return {
+      ok: true, options, picked, variants, net, model, res, rows, links, unit, source: src, // source: what the drag workers rebuild the net from
+      start: res.start, finish: res.finish, cpmFinish: res.cpm.finish,
+      workingH: (pc.idx(res.finish) - pc.idx(res.start)) / U, // the levelled window in working hours of the project calendar
+      cpmWorkingH: (pc.idx(res.cpm.finish) - pc.idx(res.start)) / U, // the same window of the unlevelled CPM
+      summary, // { durPlanH, durPlanD, numDays ... } of the levelled plan
+      resourceCritical: [...rows.values()].filter(r => r.rcCritical).map(r => r.code),
+    };
+  } catch (e) { return { ok: false, error: (e && e.message) || String(e) }; }
+}
+
+/** RSC drag of one run (removal + full re-levelling, rscDrag): { h, d } per activity code. Heavy: O(activities) levellings, all in one go. The app runs it
+ *  through spiderDragPool.js (workers or time slices, progress, Cancel) and gets the same Map. */
+export function runSpiderRscDrag(run, { only } = {}) {
+  if (!run || !run.ok) return null;
+  const o = run.picked ? { field: run.picked.field, direction: run.picked.direction } : { field: run.options.field, direction: run.options.direction };
+  const idx = only ? only.map(c => run.net.tasks.findIndex(t => t.code === c)).filter(i => i >= 0) : undefined;
+  const d = rscDrag(run.net, run.model, { ...o, ...(idx ? { only: idx } : {}) });
+  if (!d.ok) return null;
+  return dragMap(run.net, d.units);
+}
+
+// moment (UTC wall-clock ms) -> day index from day0 (UTC midnight, ms); the finish of an activity is the EXCLUSIVE end day
+const dayStart = (ms, day0) => Math.max(0, Math.floor((ms - day0) / DAY));
+const dayEnd = (s, f, day0, isTask) => (isTask || f > s ? Math.max(dayStart(s, day0) + 1, Math.floor((f - 1 - day0) / DAY) + 1) : dayStart(s, day0));
+
+/**
+ * The Spider CPM of the open project in the day-grid shape the Gantt bars, KPI strip and resources view read: S / F in days from day0,
+ * the critical set (activity ids = Spider codes) and the makespan. { S, F, critical, makespan, finishMs }. Pure; null when the analysis failed.
+ */
+export function cpmForApp(project, analysis, { day0 }) {
+  if (!analysis || !analysis.ok) return null;
+  const S = {}, F = {}, critical = new Set();
+  let makespan = 0;
+  for (const a of project.activities) {
+    const r = analysis.byCode.get(a.id); if (!r || r.ES == null || r.EF == null) continue;
+    S[a.id] = dayStart(r.ES, day0); F[a.id] = dayEnd(r.ES, r.EF, day0, a.dur > 0);
+    if (r.critical && !r.hammock) critical.add(a.id);
+    makespan = Math.max(makespan, F[a.id]);
+  }
+  return { S, F, critical, makespan, finishMs: analysis.finish };
+}
+
+// units booked per resource and day: the PEAK number of units working at the same moment on that day (the levelled plan is feasible hour by hour, so a
+// day shared by two activities at different hours is not an overload). An activity books what the levelling gave it (run.res.assigned): its fixed demands,
+// the members of a crew and the member of every skill pool the rule picked. A variable load is not modelled: it is booked at Number x Load.
+function spiderUsage(project, run, day0) {
+  const H = project.horizon, usage = {}, ev = {};
+  for (const r of project.resources) { usage[r.id] = new Float32Array(H + 2); ev[r.id] = []; }
+  const bisect = (a, x) => { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] <= x) lo = m + 1; else hi = m; } return lo; };
+  run.net.tasks.forEach((t, i) => {
+    const r = run.rows.get(t.code), dem = run.model.demands.get(t.code);
+    const booked = (run.res.assigned && run.res.assigned[i]) || (dem ? dem.fixed : []);
+    if (!r || t.type === 'hammock' || !(r.F > r.S) || !booked.length) return;
+    const c = run.net.cals[t.cal];
+    for (let k = Math.max(0, bisect(c.starts, r.S) - 1); k < c.starts.length && c.starts[k] < r.F; k++) {
+      const a = Math.max(c.starts[k], r.S), b = Math.min(c.ends[k], r.F);
+      if (b <= a) continue;
+      for (const d of booked) if (ev[d.res]) { ev[d.res].push([a, d.units], [b, -d.units]); }
+    }
+  });
+  for (const [rid, list] of Object.entries(ev)) {
+    list.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+    let cur = 0;
+    for (let k = 0; k < list.length; k++) {
+      cur += list[k][1];
+      const x = list[k][0], y = k + 1 < list.length ? list[k + 1][0] : x;
+      if (cur > 1e-9 && y > x) for (let d = Math.max(0, Math.floor((x - day0) / DAY)); d <= Math.floor((y - 1 - day0) / DAY) && d <= H; d++) usage[rid][d] = Math.max(usage[rid][d], cur);
+    }
+  }
+  return usage;
+}
+
+/**
+ * The day-grid shape of a levelled plan, so every screen that shows an AIRL plan (Gantt bars, resources view, KPI strip, histograms) shows the
+ * Spider one: S / F in days from `day0` (UTC midnight of day 0, ms; the finish is exclusive), usage per resource and day, overloads, the placement
+ * order as events. The minute dates themselves stay in `run.rows` (the table columns read them).
+ */
+export function levelledForApp(project, run, { day0 }) {
+  const acts = project.activities;
+  const S = {}, F = {}, events = [];
+  const order = run.res.order.map(i => run.net.tasks[i].code);
+  const posOf = new Map(order.map((c, k) => [c, k]));
+  for (const a of acts) {
+    const r = run.rows.get(a.id); if (!r) continue;
+    const s = dayStart(r.S, day0), f = dayEnd(r.S, r.F, day0, a.dur > 0);
+    S[a.id] = s; F[a.id] = f;
+    const d = r.delay && r.delay.kind === 'resource' ? Math.max(0, Math.round((r.S - r.delay.from) / DAY)) : 0;
+    events.push({ id: a.id, orderIdx: posOf.get(a.id) ?? 0, precStart: Math.max(0, s - d), start: s, finish: f, delayed: d });
+  }
+  events.sort((x, y) => x.orderIdx - y.orderIdx);
+  const usage = spiderUsage(project, run, day0);
+  const makespan = Math.max(0, ...acts.map(a => F[a.id] ?? 0));
+  const overloads = [];
+  for (const r of project.resources) {
+    const u = usage[r.id], cap = (run.model.resources.get(r.id) || {}).capacity ?? r.cap; let runStart = -1, peak = 0;
+    for (let t = 0; t <= makespan + 1; t++) {
+      const over = u[t] > cap + 1e-9;
+      if (over && runStart < 0) { runStart = t; peak = u[t]; }
+      if (over) peak = Math.max(peak, u[t]);
+      if (!over && runStart >= 0) { overloads.push({ res: r.id, from: runStart, to: t, peak }); runStart = -1; }
+    }
+  }
+  const dc = project.calendars[project.defaultCal];
+  return { ok: true, mode: 'spider-rsc', S, F, makespan, makespanWd: dc ? wdBefore(dc, makespan) : makespan, usage, overloads, events, order };
+}

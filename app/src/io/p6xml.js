@@ -57,7 +57,7 @@ export function tables(spec) {
   }
   return out;
 }
-const hoursOfWeek = (week) => { let h = 0, n = 0; for (const d of Object.values(week)) { let dh = 0; for (const [s, f] of d) { const a = +s.slice(0, 2) * 60 + +s.slice(3, 5), b = f === '00:00' || f === '24:00' ? 1440 : +f.slice(0, 2) * 60 + +f.slice(3, 5); dh += Math.max(0, b - a) / 60; } if (dh) { h = Math.max(h, dh); n++; } } return { hpd: h || 8, days: n }; };
+export const hoursOfWeek = (week) => { let h = 0, n = 0; for (const d of Object.values(week)) { let dh = 0; for (const [s, f] of d) { const a = +s.slice(0, 2) * 60 + +s.slice(3, 5), b = f === '00:00' || f === '24:00' ? 1440 : +f.slice(0, 2) * 60 + +f.slice(3, 5); dh += Math.max(0, b - a) / 60; } if (dh) { h = Math.max(h, dh); n++; } } return { hpd: h || 8, days: n }; };
 
 // ------------------------------------------------------------ P6 XML
 export const P6_TYPE = { 'Task Dependent': 'TT_Task', 'Resource Dependent': 'TT_Rsrc', 'Level of Effort': 'TT_LOE', 'Start Milestone': 'TT_Mile', 'Finish Milestone': 'TT_FinMile', 'WBS Summary': 'TT_WBS' };

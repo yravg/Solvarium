@@ -92,6 +92,122 @@ function readCalendars(sp, warnings) {
   return out;
 }
 
+// ----------------------------------------------------------------- full calendar model (minute CPM)
+// The day grid above only needs "which weekdays work and how long". Spider's own CPM (and the minute CPM that reproduces it,
+// analysis/parity/timeCpm.js, profile 'spider') needs everything the export holds about working time:
+//   weeks[]            { Code, Mon..Sun }       code '0' = blank week (non-working)
+//   days[]             { WeekCode, DayNumber 1 = Sunday .. 7 = Saturday, Start '8:00', Fin '12:00' } one row per intra-day shift
+//   calendars[]        { Code, WeekCode, MeanWorkDay, Main, ContentCodes 'A|B' }
+//   excepts[]          { Code, Start, Fin (exclusive), WeekCode, f_ExPeriod, f_ExPeriodUnit Year|Month|Week|Day|Hour, f_IsRisk }
+//   calendarsExcepts[] { Except, Calen }        (same relation as ContentCodes: the union is used, once)
+//   resources[].Calen, assigns[] { OperCode, ResCode }  -> an activity works only when its calendar AND all its resources' calendars are open
+// Everything is kept in the model (meta.spiderCal) in Mon-first weekday order, minutes since midnight.
+const hmMin = (s) => { const m = String(s ?? '').trim().match(/^(\d{1,2}):(\d{2})/); return m ? +m[1] * 60 + +m[2] : null; };
+export const SPIDER_VIRTUAL = new Set(['00Str', '00Fin']); // Spider's automatic start / finish milestones: no logic of their own
+
+export function readSpiderCalendarModel(sp, warnings = []) {
+  sp = parseSpiderJSON(sp);
+  const weekRows = new Map((sp.weeks || []).map(w => [str(w.Code), w]));
+  const ivals = {}; // week -> Mon-first weekday -> [[startMin, endMin]]
+  for (const d of sp.days || []) {
+    const n = num(d.DayNumber), s = hmMin(d.Start); let f = hmMin(d.Fin);
+    if (n < 1 || n > 7 || s == null || f == null) continue;
+    if (f === 0) f = 1440;
+    if (f <= s) continue;
+    const wc = str(d.WeekCode), wd = (n + 5) % 7; // DayNumber 1 (Sunday) -> 6, 2 (Monday) -> 0
+    const byDay = (ivals[wc] = ivals[wc] || {});
+    (byDay[wd] = byDay[wd] || []).push([s, f]);
+  }
+  const weeks = { '0': { code: '0', name: 'Blank week', hours: [0, 0, 0, 0, 0, 0, 0], days: [[], [], [], [], [], [], []] } };
+  const addWeek = (code, name, hoursRow) => {
+    if (weeks[code]) return;
+    const hours = DAY_KEYS.map(k => num(hoursRow[k]));
+    // a weekday without `days` rows works one block of its hours from 08:00 (24 h: from 00:00); with rows, exactly those intervals
+    const days = hours.map((h, wd) => (ivals[code] && ivals[code][wd] ? ivals[code][wd].slice().sort((a, b) => a[0] - b[0]) : h > 0 ? [[Math.min(480, 1440 - Math.round(h * 60)), Math.min(480, 1440 - Math.round(h * 60)) + Math.round(h * 60)]] : []));
+    weeks[code] = { code, name, hours, days };
+  };
+  for (const w of sp.weeks || []) addWeek(str(w.Code), str(w.Name, str(w.Code)), w);
+  const excRows = new Map((sp.excepts || []).filter(e => str(e.f_IsRisk, 'No').toLowerCase() !== 'yes').map(e => [str(e.Code), e]));
+  const excByCal = {};
+  for (const ce of sp.calendarsExcepts || []) (excByCal[str(ce.Calen)] = excByCal[str(ce.Calen)] || []).push(str(ce.Except));
+  const calendars = {};
+  for (const c of sp.calendars || []) {
+    const code = str(c.Code);
+    let wc = str(c.WeekCode);
+    if (!wc || !(wc in weeks) && !ivals[wc]) { wc = '~' + code; addWeek(wc, str(c.Name, code), c); } // trimmed export: the calendar row carries the hours
+    else addWeek(wc, str(c.WeekName, wc), c);
+    const wk = weeks[wc];
+    const worked = wk.hours.filter(h => h > 0);
+    const meanWorkDay = num(c.MeanWorkDay) || num((weekRows.get(wc) || {}).MeanWorkDay) || (worked.length ? worked.reduce((a, b) => a + b, 0) / worked.length : 8);
+    const codes = [...(excByCal[code] || []), ...String(c.ContentCodes || '').split('|').map(x => x.trim()).filter(Boolean)];
+    const exceptions = [];
+    for (const ec of [...new Set(codes)]) {
+      const e = excRows.get(ec); if (!e) continue;
+      const a = parseSpiderDate(e.Start), b = parseSpiderDate(e.Fin);
+      if (!a || !b) { warnings.push(`calendar ${code}: exception ${ec} has an unreadable Start/Fin, ignored`); continue; }
+      let weekCode = str(e.WeekCode, '0') || '0';
+      if (!(weekCode in weeks)) { addWeek(weekCode, str(e.WeekName, weekCode), weekRows.get(weekCode) || {}); if (!weekRows.has(weekCode) && !ivals[weekCode]) { warnings.push(`calendar ${code}: exception ${ec} uses unknown week ${weekCode}, treated as non-working`); weekCode = '0'; } }
+      const n = num(e.f_ExPeriod), unit = str(e.f_ExPeriodUnit, 'Year');
+      const part = a.getUTCHours() + a.getUTCMinutes() + b.getUTCHours() + b.getUTCMinutes() > 0;
+      if (part) warnings.push(`calendar ${code}: exception ${ec} has a part-day boundary, applied to whole days`);
+      exceptions.push({ code: ec, name: str(e.Name, ec), start: a.getTime(), fin: b.getTime(), weekCode, repeat: n > 0 ? { n, unit } : null });
+    }
+    calendars[code] = { code, name: str(c.Name, code), weekCode: wc, meanWorkDay, hours: wk.hours.slice(), main: str(c.Main) === 'Main', exceptions };
+  }
+  const resources = {};
+  for (const r of sp.resources || []) if (str(r.Calen)) resources[str(r.Code)] = str(r.Calen);
+  const assigns = {};
+  for (const as of sp.assigns || []) { const op = str(as.OperCode), rc = str(as.ResCode); if (!op || !rc) continue; const l = (assigns[op] = assigns[op] || []); if (!l.includes(rc)) l.push(rc); }
+  const obsCal = str((sp.obsCont && sp.obsCont[0] && sp.obsCont[0].Calen) || '');
+  const defaultCal = obsCal && calendars[obsCal] ? obsCal : Object.values(calendars).find(c => c.main)?.code || Object.keys(calendars)[0] || null;
+  return { weeks, calendars, resources, assigns, defaultCal };
+}
+
+// dayMs + k x n units, the way Spider repeats an exception (Feb 29 -> Feb 28, month ends clipped); null for an unknown unit
+export function addSpiderPeriod(ms, k, repeat) {
+  const u = String(repeat.unit || '').trim().toLowerCase(), n = repeat.n * k;
+  if (u === 'week') return ms + 7 * n * MS_DAY;
+  if (u === 'day') return ms + n * MS_DAY;
+  if (u === 'hour') return ms + n * 3600000;
+  if (u !== 'year' && u !== 'month') return null;
+  const d = new Date(ms), mo0 = d.getUTCMonth() + (u === 'year' ? 12 * n : n);
+  const y = d.getUTCFullYear() + Math.floor(mo0 / 12), mo = ((mo0 % 12) + 12) % 12;
+  const day = Math.min(d.getUTCDate(), new Date(Date.UTC(y, mo + 1, 0)).getUTCDate());
+  return Date.UTC(y, mo, day, d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds());
+}
+
+// [[s, e]] x [[s, e]] -> the minutes both are open
+export function intersectShifts(a, b) {
+  if (!a.length || !b.length) return [];
+  const out = [];
+  for (const [s1, e1] of a) for (const [s2, e2] of b) { const s = Math.max(s1, s2), e = Math.min(e1, e2); if (e > s) out.push([s, e]); }
+  return out.sort((x, y) => x[0] - y[0]);
+}
+
+// shiftsOf(dayMs) -> [[startMin, endMin]] for one calendar over [fromMs, toMs]: its week, exceptions applied in file order
+// (an exception replaces the day by the same weekday of its own week; whole days; blank week = closed)
+export function spiderShiftsFn(model, calCode, fromMs, toMs, warnings = []) {
+  const cal = model.calendars[calCode];
+  const week = (code) => model.weeks[code] || model.weeks['0'];
+  const over = new Map();
+  for (const ex of cal ? cal.exceptions : []) {
+    let rep = ex.repeat;
+    for (let k = 0; k < 500000; k++) {
+      let a = rep ? addSpiderPeriod(ex.start, k, rep) : ex.start, b = rep ? addSpiderPeriod(ex.fin, k, rep) : ex.fin;
+      if (a == null || b == null) { warnings.push(`calendar ${calCode}: exception ${ex.code} has an unsupported repeat unit '${rep.unit}', applied once`); a = ex.start; b = ex.fin; rep = null; }
+      if (a > toMs) break;
+      if (b > a) for (let d = Math.max(Math.floor(a / MS_DAY), Math.floor(fromMs / MS_DAY)); d < Math.ceil(b / MS_DAY) && d * MS_DAY <= toMs; d++) over.set(d * MS_DAY, ex.weekCode);
+      if (!rep) break;
+    }
+  }
+  const base = week(cal ? cal.weekCode : '0');
+  return (dayMs) => {
+    const wd = (new Date(dayMs).getUTCDay() + 6) % 7;
+    const o = over.get(dayMs);
+    return (o != null ? week(o) : base).days[wd];
+  };
+}
+
 // ----------------------------------------------------------------- WBS
 function readWbs(sp, warnings) {
   const conts = sp.wbsCont || [], objs = sp.wbsObjects || [];
@@ -116,6 +232,116 @@ function readWbs(sp, warnings) {
     actWbs.set(str(o.ObjCode), n); n.activities.push(str(o.ObjCode));
   }
   return { structCode, tree: nodes, actWbs };
+}
+
+// ----------------------------------------------------------------- the Spider source kept on the project
+// The minute CPM and the Spider float set (analysis/parity/network.js networkFromSpider, spiderFloats.js) need only a few of the ~150 tables of
+// a ProjTabJSONExport: activities / links / WBS (a whitelist of columns), the whole calendar group, the resource calendars and the assignments.
+// Dropping the Monte Carlo rows, layouts, costs and the rest keeps the source small enough to travel with every version of the project
+// (project.spiderSource; the scenario store drops it again, like the calendars). What Spider exported for each activity (dates, float,
+// super / flex, calendar days) is kept so the analysis can show its own figure next to Spider's. networkFromSpider(reduced) === networkFromSpider(full).
+const KEEP_COLS = {
+  project: ['Code', 'Name', 'Version', 'CurTime'],
+  obsCont: ['Code', 'Name', 'Calen', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'DurPlan', 'DurPlanD', 'NumDays', 'Reserv', 'ReservD'],
+  activities: ['Code', 'Name', 'Calen', 'DPH', 'Type', 'Prior', 'Alap', 'f_Adjusted', 'f_DRAGH', 'f_DRAGD', 'DurPlan', 'DurPlanD', 'VolPlan', 'StartDir', 'FinDir', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'FinSuperAlap',
+    'Reserv', 'ReservD', 'f_ReservNumDays', 'ReservFinH', 'ReservFinD', 'f_ReservFinNumDays', 'ReservSuperH', 'ReservSuperD', 'f_ReservSuperNegH', 'f_ReservSuperNegD', 'f_ReservNegFinH', 'f_ReservNegStartH',
+    'f_FreeReservH', 'f_FreeReservD', 'f_FlexFinH', 'f_FlexFinD', 'f_FlexStartH', 'f_FlexStartD', 'f_Critical', 'f_CritType', 'NumDays'],
+  links: ['PredCode', 'SuccCode', 'TypeSF', 'LagType', 'Lag', 'LagUnit', 'Calen', 'f_UseInSched', 'f_ResourLink'],
+  resources: ['Code', 'Name', 'Calen', 'Number', 'NumPlan', 'f_UseInSched'],
+  assigns: ['OperCode', 'ResCode', 'Number', 'NumPlan', 'Load', 'LoadMin', 'WorkLoadPlan', 'Variable'],
+  // what the resource-constrained scheduling (spiderRsc.js readSpiderResourceModel) reads besides the above: skill pools, crews and their members
+  resourcesSkills: ['Code', 'Name', 'ContentCodes'],
+  resourcesMults: ['Code', 'Name', 'ContentCodes'],
+  assignsResourcesMults: ['OperCode', 'Code', 'Number', 'NumPlan', 'Load', 'LoadMin', 'Variable'],
+  wbs: ['Code'],
+  wbsCont: ['StructCode', 'Code', 'Name', 'Level', 'BSC', 'Start', 'Fin', 'DurPlan', 'DurPlanD', 'NumDays', 'Reserv'],
+  wbsObjects: ['StructCode', 'ObjCode', 'ParentCode'],
+};
+const KEEP_WHOLE = ['weeks', 'days', 'calendars', 'excepts', 'calendarsExcepts']; // small tables, every column
+// A very large project must not make every saved version overflow the browser's storage (the server takes 8 MB per project record):
+// above SOFT the columns Spider exported for display are dropped (the analysis is unchanged, only `exported` is empty), above MAX nothing is kept.
+export const SPIDER_SOURCE_SOFT_CHARS = 600000, SPIDER_SOURCE_MAX_CHARS = 1200000;
+const LOGIC_COLS = {
+  obsCont: ['Code', 'Name', 'Calen', 'AsapStart'],
+  activities: ['Code', 'Name', 'Calen', 'DPH', 'Prior', 'Alap', 'f_Adjusted', 'DurPlan', 'DurPlanD', 'VolPlan', 'StartDir', 'FinDir', 'AsapStart'],
+  wbsCont: ['StructCode', 'Code', 'Name', 'Level', 'BSC'],
+};
+const pick = (row, cols) => { const o = {}; for (const c of cols) if (row[c] !== undefined && row[c] !== null && row[c] !== '') o[c] = row[c]; return o; };
+function reduceTables(sp, cols) {
+  const out = { v: 1 };
+  for (const [table, cs] of Object.entries(cols)) {
+    if (table === 'project' && sp.project && !Array.isArray(sp.project)) { out.project = pick(sp.project, cs); continue; } // an object in the real exports
+    const rows = Array.isArray(sp[table]) ? sp[table] : [];
+    out[table] = (table === 'project' || table === 'obsCont' ? rows.slice(0, 1) : rows).map(r => pick(r, cs));
+  }
+  for (const table of KEEP_WHOLE) out[table] = Array.isArray(sp[table]) ? sp[table].map(r => ({ ...r })) : [];
+  return out;
+}
+// -> the reduced source ({ v: 1, kept: 'full' | 'logic', ...tables }) or null when even the logic-only source exceeds `max`
+export function reduceSpiderSource(textOrObj, { soft = SPIDER_SOURCE_SOFT_CHARS, max = SPIDER_SOURCE_MAX_CHARS } = {}) {
+  const sp = parseSpiderJSON(textOrObj);
+  let out = reduceTables(sp, KEEP_COLS); out.kept = 'full';
+  if (JSON.stringify(out).length > soft) { out = reduceTables(sp, { ...KEEP_COLS, ...LOGIC_COLS }); out.kept = 'logic'; }
+  return JSON.stringify(out).length > max ? null : out;
+}
+// fingerprint of the day-grid project (ids, durations, links, calendars, date constraints): spiderAnalysis compares it with the project's
+// current state to say that the Spider source no longer describes the open project (an edit after the import)
+export function spiderFingerprint(project) {
+  const text = JSON.stringify((project.activities || []).map(a => [a.id, a.dur, a.cal, a.cstr || null, (a.preds || []).map(p => [p.id, p.type || 'FS', p.lag || 0]), ...(a.cstr2 ? [a.cstr2] : [])]));
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16).padStart(8, '0') + ':' + (project.activities || []).length;
+}
+
+// the same for what the fingerprint above leaves out: resource capacities and every activity's demand (an edit of either changes the levelling)
+export function spiderResourceFingerprint(project) {
+  const text = JSON.stringify([(project.resources || []).map(r => [r.id, r.cap]), (project.activities || []).map(a => [a.id, Object.entries(a.req || {}).filter(([, n]) => n > 0).sort(([x], [y]) => (x < y ? -1 : 1))])]);
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16).padStart(8, '0');
+}
+
+// Assignments whose load varies over time (Spider's `Variable = Yes`, on assigns and on the crew rows). The levelling books Number x Load for the whole duration; the
+// time profile of a variable load is not modelled, so the screens say how many there are. source = a Spider export or the source kept on a project (the reduce keeps the Variable column).
+export function spiderVariableLoad(input) {
+  const sp = parseSpiderJSON(input), codes = new Set((sp.activities || []).map(a => String(a.Code))), items = [], seen = new Set();
+  for (const [tbl, key] of [['assigns', 'ResCode'], ['assignsResourcesMults', 'Code']]) {
+    for (const r of sp[tbl] || []) {
+      if (String(r.Variable || '').toLowerCase() !== 'yes' || !codes.has(String(r.OperCode))) continue;
+      const k = tbl + '|' + r.OperCode + '|' + r[key];
+      if (!seen.has(k)) { seen.add(k); items.push({ activity: String(r.OperCode), resource: String(r[key]) }); }
+    }
+  }
+  return { n: items.length, items };
+}
+
+// A version saved before the Spider source carried the resource model (the reduce kept resources as { Code, Calen } and assigns as { OperCode, ResCode }, and
+// no spiderFpR existed) loads the way it was: the source says capacity 1 and no demand while the day grid has the real ones, so the first sync used to log
+// every resource as an "edit since import". This brings such a project to the current format WITHOUT marking it stale: the resource columns of the source are
+// written from the version's own day grid (capacity -> Number / NumPlan, demand -> Number of one assign row per activity and resource) and the resource
+// fingerprint is stamped, but only when the source then describes exactly that day grid. What the old reduce threw away (crews, skill pools, Load, Prior,
+// ALAP, f_Adjusted, the exported drag) cannot be recovered; re-importing the file brings them back. Logic edits made in the old app stay stale. Pure, idempotent
+// (a project that already has spiderFpR is returned as is), never mutates its input.
+export function migrateSpiderSource(project) {
+  const src = project && project.spiderSource;
+  if (!src || project.spiderFpR !== undefined) return project;
+  const out = JSON.parse(JSON.stringify(src));
+  const cap = new Map((project.resources || []).map(r => [String(r.id), r.cap]));
+  const noNum = (r) => (r.Number === undefined || r.Number === '') && (r.NumPlan === undefined || r.NumPlan === '');
+  for (const r of out.resources || []) if (noNum(r) && cap.has(String(r.Code))) { r.Number = String(cap.get(String(r.Code))); r.NumPlan = r.Number; }
+  const req = new Map((project.activities || []).map(a => [String(a.id), a.req || {}]));
+  const seen = new Set();
+  out.assigns = (out.assigns || []).filter(r => {
+    if (!noNum(r)) return true;
+    const key = r.OperCode + '\u0000' + r.ResCode, n = (req.get(String(r.OperCode)) || {})[r.ResCode];
+    if (!(n > 0)) return true; // no demand in the day grid: the row stays without a Number (it asks for nothing)
+    if (seen.has(key)) return false; // one row carries the whole demand of the pair (the import summed the rows)
+    seen.add(key); r.Number = String(n); r.NumPlan = r.Number;
+    return true;
+  });
+  const next = { ...project, spiderSource: out };
+  try { if (spiderResourceFingerprint(spiderToProject(out).project) === spiderResourceFingerprint(project)) next.spiderFpR = spiderResourceFingerprint(project); } catch { /* the source is left as the old reduce made it */ }
+  return next;
 }
 
 // ----------------------------------------------------------------- import
@@ -162,7 +388,7 @@ export function spiderToProject(textOrObj, opts = {}) {
     const dph = str(a.DPH, a.DurPlan !== undefined ? 'Duration' : 'Milestone');
     spiderDates[code] = {
       start: str(a.Start), fin: str(a.Fin), asapStart: str(a.AsapStart), asapFin: str(a.AsapFin),
-      alapStart: str(a.AlapStart), alapFin: str(a.AlapFin), reservD: num(a.ReservD, null), dragH: a.f_DRAGH !== undefined ? num(a.f_DRAGH) : null,
+      alapStart: str(a.AlapStart), alapFin: str(a.AlapFin), startDir: str(a.StartDir), finDir: str(a.FinDir), reservD: num(a.ReservD, null), dragH: a.f_DRAGH !== undefined ? num(a.f_DRAGH) : null,
       startDay: a.Start ? dayIndex(parseSpiderDate(a.Start), day0Midnight) : null,
       finDay: a.Fin ? dayIndex(parseSpiderDate(a.Fin), day0Midnight) : null,
       dph, alap: str(a.Alap, 'ASAP'),
@@ -179,7 +405,7 @@ export function spiderToProject(textOrObj, opts = {}) {
     acts.push({
       id: code, name: str(a.Name, code), dur, preds: [], req: {}, cal: cals[str(a.Calen)] ? str(a.Calen) : defaultCal, crash: null,
       wbs: wbs.actWbs.get(code)?.path || '',
-      spider: { dph, alap: str(a.Alap, 'ASAP'), volPlan: num(a.VolPlan, null), unit: str(a.Unit), durPlanH: num(a.DurPlan, null) },
+      spider: { dph, alap: str(a.Alap, 'ASAP'), volPlan: num(a.VolPlan, null), unit: str(a.Unit), durPlanH: num(a.DurPlan, null), calen: str(a.Calen) },
     });
   }
   const actMap = new Map(acts.map(a => [a.id, a]));
@@ -215,21 +441,27 @@ export function spiderToProject(textOrObj, opts = {}) {
     linkCount++;
   }
 
-  // StartDir (imposed "not earlier than" date): the engine has no date constraints, so emulate
-  // with an FS+lag link from a synthetic day-0 milestone (opts.startDir='ignore' to drop).
-  const dirRows = rows.filter(a => kept.has(str(a.Code)) && a.StartDir && parseSpiderDate(a.StartDir));
-  if (dirRows.length && opts.startDir !== 'ignore') {
-    const anchorId = opts.anchorId || '__day0';
-    const anchor = { id: anchorId, name: 'Project start (StartDir anchor)', dur: 0, preds: [], req: {}, cal: defaultCal, crash: null, wbs: '', spider: { dph: 'Milestone', alap: 'ASAP', synthetic: true } };
-    acts.unshift(anchor); actMap.set(anchorId, anchor); spiderDates[anchorId] = { start: '', fin: '', startDay: 0, finDay: 0, dph: 'Milestone', alap: 'ASAP', synthetic: true };
-    for (const a of dirRows) {
-      const target = actMap.get(str(a.Code));
-      const day = dayIndex(parseSpiderDate(a.StartDir), day0Midnight);
-      if (day <= 0) continue;
-      target.preds.push({ id: anchorId, type: 'FS', lag: 0, spider: { lagType: 'StartDir', startDirDay: day } });
+  // StartDir / FinDir: Spider's imposed dates are a "not earlier than" floor on the early start and a "not later than" ceiling
+  // on the late finish (soft: a ceiling the logic cannot meet shows as negative float). The engine carries both as date
+  // constraints on the day grid: StartDir -> SNET on its calendar day; FinDir -> FNLT on the exclusive finish day (the grid works
+  // 08:00 + hours per day, so a FinDir at or after the end of that shift counts the day as available, an earlier time-of-day does not).
+  // The minute CPM (analysis/parity, networkFromSpider) reads the exact instants from the file instead.
+  let dirCount = 0;
+  if (opts.startDir !== 'ignore') for (const a of rows) {
+    const act = actMap.get(str(a.Code)); if (!act) continue;
+    const sdir = a.StartDir ? parseSpiderDate(a.StartDir) : null, fdir = a.FinDir ? parseSpiderDate(a.FinDir) : null;
+    const list = [];
+    if (sdir) { const day = dayIndex(sdir, day0Midnight); if (day > 0) list.push({ type: 'SNET', day }); }
+    if (fdir) {
+      const tod = fdir.getUTCHours() + fdir.getUTCMinutes() / 60 + fdir.getUTCSeconds() / 3600;
+      list.push({ type: 'FNLT', day: dayIndex(fdir, day0Midnight) + (tod >= 8 + hpdOf(act.cal) ? 1 : 0) });
     }
-    warnings.push(`${dirRows.length} activities with StartDir: emulated as FS lags from synthetic milestone ${anchorId}`);
+    if (!list.length) continue;
+    dirCount++;
+    act.cstr = list[0]; if (list[1]) act.cstr2 = list[1];
   }
+  if (dirCount) warnings.push(`${dirCount} activities with StartDir / FinDir: imported as SNET / FNLT date constraints`);
+  { const vl = spiderVariableLoad(sp); if (vl.n) warnings.push(`${vl.n} assignment${vl.n === 1 ? '' : 's'} with a variable load (Variable = Yes): not modelled, the levelling books Number x Load for the whole duration`); }
 
   // resources
   const rateOf = {};
@@ -262,12 +494,6 @@ export function spiderToProject(textOrObj, opts = {}) {
     c.exceptionDays = excByCal[code] ? excByCal[code].size : 0;
   }
   for (const a of acts) if (!calendars[a.cal]) a.cal = defaultCal;
-  // StartDir lags: calendar-day offset -> working days on the anchor's (default) calendar
-  for (const a of acts) for (const p of a.preds) if (p.spider?.lagType === 'StartDir') {
-    const cal = calendars[defaultCal];
-    p.lag = cal.idxBefore[Math.min(p.spider.startDirDay, horizon + 1)];
-  }
-
   const project = {
     key: 'custom', name: str(sp.project?.Name, str(sp.project?.Code, 'Spider project')), unit: 'd', horizon, defaultCal,
     calendars, resources, activities: acts, dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: opts.currency || 'USD',
@@ -278,9 +504,15 @@ export function spiderToProject(textOrObj, opts = {}) {
     curTime: sp.project?.CurTime ? new Date(num(sp.project.CurTime) * 1000).toISOString() : null,
     day0: day0Midnight.toISOString().slice(0, 10), day0Weekday: d0w,
     calendars: Object.values(cals).map(c => ({ code: c.code, name: c.name, hoursPerDay: c.hoursPerDay, week: c.week, assumed: !!c.assumed, exceptionDays: c.exceptionDays || 0 })),
+    spiderCal: readSpiderCalendarModel(sp, warnings), // weeks / days / exceptions with repeat / resource calendars / assigns, for the minute CPM
     wbs: wbs.tree, wbsStruct: wbs.structCode, spiderDates, skipped, warnings,
     counts: { rows: rows.length, activities: acts.length, links: linkCount, linksInFile: (sp.links || []).length, resources: resources.length, assigns: (sp.assigns || []).length },
   };
+  // the Spider source travels with the project (and with every version saved from it): spiderAnalysis(project) reads it
+  const retained = reduceSpiderSource(sp);
+  if (retained) { project.spiderSource = retained; project.spiderFp = spiderFingerprint(project); project.spiderFpR = spiderResourceFingerprint(project); meta.spiderSource = retained; }
+  else warnings.push('the Spider source is too large to keep with the project: the Spider float set (super / flex reserves, project duration) is not available for this file');
+  meta.spiderSourceKept = retained ? retained.kept : 'none';
   return { project, meta };
 }
 
@@ -350,7 +582,7 @@ export function projectToSpiderJSON(project, res = null, opts = {}) {
     assigns.push({ OperCode: a.id, ResCode: rid, Number: String(n), NumPlan: String(n), Load: '100', LoadPlan: '100', Start: startOf(a), Fin: finOf(a), DurPlan: String(a.dur * hpd), DurPlanD: String(a.dur) });
   const wbs = wbsTables(project, structCode);
   const out = {
-    project: { Code: opts.code || (project.key === 'custom' ? project.name : project.key).replace(/[^\w.-]+/g, '_').slice(0, 32), Version: '1', Name: project.name, Notes: 'Exported by AIRL Scheduling Engine', CurTime: Math.floor(day0M / 1000) + startHour * 3600 },
+    project: { Code: opts.code || (project.key === 'custom' ? project.name : project.key).replace(/[^\w.-]+/g, '_').slice(0, 32), Version: '1', Name: project.name, Notes: opts.notes || 'Exported by AIRL Scheduling Engine', CurTime: Math.floor(day0M / 1000) + startHour * 3600 },
     activities, links, calendars, weeks, days, resources, resourcesCosts, assigns,
     costs: resourcesCosts.length ? [{ Code: 'cost', Name: 'Cost', Cost: '1' }] : [],
     wbs: [{ Code: structCode, Name: 'WBS 1', RespStruct: 'Yes' }], wbsCont: wbs.cont, wbsObjects: wbs.objs,

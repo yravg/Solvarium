@@ -116,12 +116,12 @@ export default function SetupMoney({ ctx, left = null }) {
   });
   const save = () => {
     let saved;
-    try { saved = saveSetup(base, draft, { role, note }); } catch (e) { ctx.toast && ctx.toast(e.message); return; }
+    try { saved = saveSetup(base, draft, { role, note }); } catch (e) { ctx.toast && ctx.toast(e.code === 'library_required' ? tr('timecost.library_required') : e.message); return; }
     setDraft(saved); setDirty(false); setNote(null);
     ctx.toast && ctx.toast(tr('timecost.setup_saved_audit_rows', { v0: saved.audit.length - (draft.audit || []).length }));
   };
   const review = () => {
-    try { setDraft(markSetupReviewed(base, role)); } catch (e) { ctx.toast && ctx.toast(e.message); return; }
+    try { setDraft(markSetupReviewed(base, role)); } catch (e) { ctx.toast && ctx.toast(e.code === 'library_required' ? tr('timecost.library_required') : e.message); return; }
     ctx.toast && ctx.toast(tr('timecost.marked_reviewed', { by: role }));
   };
   const onFile = async (e) => {
@@ -155,7 +155,8 @@ export default function SetupMoney({ ctx, left = null }) {
     <div className="an" style={{ gap: 10, minHeight: 0, overflow: 'auto', display: 'contents' }} data-testid="setup-money">
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 8px 7px 14px', border: '1px dashed ' + (base.demo ? '#D9482B' : 'var(--line-2)'), borderRadius: 10, background: base.demo ? '#FBEFE9' : 'var(--card)', flex: 'none', flexWrap: 'wrap', gridArea: 'banner' }}>
         <span className="mono" style={{ fontSize: 10, fontWeight: 600, letterSpacing: '.08em', color: base.demo ? '#B4451F' : 'var(--muted)' }}>{base.demo ? tr('timecost.demo_project') : tr('timecost.project_setup')}</span>
-        <span style={{ fontSize: 12, color: base.demo ? '#5C3A2E' : 'var(--muted)' }}>{base.demo ? <>{tr('timecost.sample_values_generated_by_schedmate')}{' '}<b className="mono" style={{ fontSize: 11 }}>{tr('timecost.set_in_project_setup_2')}</b></> : <>{base.projectId} · {base.rev}{draft.inherited ? tr('timecost.inputs_carried_from', { inherited: draft.inherited }) : ''}</>}</span>
+        <span style={{ fontSize: 12, color: base.demo ? '#5C3A2E' : 'var(--muted)' }}>{base.demo ? <>{tr('timecost.sample_values_generated_by_schedmate')}{' '}<b className="mono" style={{ fontSize: 11 }}>{tr('timecost.set_in_project_setup_2')}</b></> : <>{base.name} · {base.rev}{draft.inherited ? tr('timecost.inputs_carried_from', { inherited: draft.inherited }) : ''}</>}</span>
+        {!base.demo && !base.cid && <span className="tag warn" data-testid="tc-setup-library" title={tr('timecost.library_required')}><span className="dot" />{tr('timecost.library_required_tag')}</span>}
         <div style={{ flexGrow: 1 }} />
         {base.demo
           ? <button className="btn ghost sm" type="button" onClick={() => { setDraft({ ...demoInputs(), audit: draft.audit }); setDirty(true); setNote(tr('timecost.reset_to_demo_values')); }}>{tr('timecost.reset_to_demo_values')}</button>
@@ -169,7 +170,7 @@ export default function SetupMoney({ ctx, left = null }) {
           else ctx.toast && ctx.toast(tr('timecost.the_contract_register_has_no_rows_yet'));
         }} data-testid="tc-import-register">{tr('timecost.import_from_contract_register')}</button>
         <button className="btn ghost sm" type="button" title={tr('timecost.download_template_title')} data-testid="tc-template-download"
-          onClick={() => download('cost-crash-template' + (base.projectId ? '-' + base.projectId : '') + '.xlsx', writeXlsx(templateSheets(draft, base.project)), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}>{tr('timecost.download_template')}</button>
+          onClick={() => download('cost-crash-template' + (base.name ? '-' + base.name : '') + '.xlsx', writeXlsx(templateSheets(draft, base.project)), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}>{tr('timecost.download_template')}</button>
         <button className="btn sm" type="button" onClick={() => fileRef.current && fileRef.current.click()} data-testid="tc-import-template">{tr('timecost.cost_template')}</button>
         <input ref={fileRef} type="file" accept=".xlsx" style={{ display: 'none' }} onChange={onFile} />
         <span className={'tag ' + (done.filled === done.total ? 'ok' : 'warn')} data-testid="tc-completeness" title={done.missing.length ? tr('timecost.setup_missing', { v0: SETUP_SCHEMA.filter(f => done.missing.includes(f.key)).map(f => f.label + ' (' + f.unit + ')').join(', ') }) : undefined}><span className="dot" />{tr('timecost.setup_complete', { filled: done.filled, total: done.total })}</span>

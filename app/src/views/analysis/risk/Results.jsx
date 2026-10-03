@@ -1,7 +1,7 @@
 import { fmtDate as fmtMoment } from '../../../analysis/parity/units.js';
 import React from 'react';
-import { RiskStyle, RunBar, RunStamp, isStale, storedRun, riskState, currentResult, unmodelledCount, fmtFinish, dayIndex, pctS, download, downloadPng } from './common.jsx';
-import { percentiles, probBy, detRank, histogram, ssiTornado, crucialityTornado, costTornado, pathTable, mergeBias, PLEVELS, wdAt, confidenceResults, confidenceMd } from '../../../analysis/risk/sensitivity.js';
+import { RiskStyle, RunBar, RunStamp, isStale, storedRun, riskState, currentResult, unmodelledCount, fmtFinish, dayIndex, pctS, download, downloadPng, LOW_ITERATIONS } from './common.jsx';
+import { percentiles, probBy, detRank, histogram, ssiTornado, crucialityTornado, costTornado, pathTable, mergeBias, PLEVELS, wdAt, confidenceResults, confidenceMd, magnitudeColor, CI_GRADIENT, TOP_CHOICES, topOf } from '../../../analysis/risk/sensitivity.js';
 import { DEMO_CONF, DEMO_EVENTS, DEMO_SSI, DEMO_PATHS, DEMO_RUN } from '../../../analysis/risk/demo.js';
 import { tr } from '../../../i18n/index.js';
 
@@ -164,29 +164,33 @@ function DemoDistribution({ head }) {
 }
 
 // Tornado panel (both kinds). rows: [{ label, sub, idx, onClick }]
-function tornadoSvg(title, method, rows) {
-  const h = 30 + rows.length * 22;
-  const body = rows.map((r, i) => `<text x="4" y="${34 + i * 22}" font-size="11">${r.label.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</text><rect x="220" y="${24 + i * 22}" width="${Math.min(100, r.idx * 200) * 2.4}" height="10" fill="${r.color}"/><text x="470" y="${34 + i * 22}" font-size="11" text-anchor="end">${r.idx.toFixed(2)}</text>`).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="${h}" font-family="IBM Plex Mono, monospace"><text x="4" y="14" font-size="11" font-weight="700">${title} · ranked by ${method}</text>${body}</svg>`;
+export function tornadoSvg(title, method, rows, scale = 200) {
+  const h = 30 + rows.length * 22, esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const body = rows.map((r, i) => `<text x="4" y="${34 + i * 22}" font-size="11">${esc(r.label)}</text><rect x="220" y="${24 + i * 22}" width="${Math.min(100, Math.abs(r.idx) * scale) * 2.4}" height="10" fill="${r.color}"/><text x="470" y="${34 + i * 22}" font-size="11" text-anchor="end">${r.idx.toFixed(2)}</text>`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="${h}" font-family="IBM Plex Mono, monospace"><text x="4" y="14" font-size="11" font-weight="700">${esc(title)} · ranked by ${esc(method)}</text>${body}</svg>`;
 }
-function Tornado({ title, cap, method, tagCls, tagStyle, head, rows, foot, top, onTop, switcher, scale = 200, empty }) {
-  const color = method === 'SSI' ? '#14332C' : '#D9482B';
+// Bars take their colour from their magnitude against the largest bar (green low → red high, the criticality scale).
+const colourRows = rows => { const max = Math.max(0, ...rows.map(r => Math.abs(r.idx))); return rows.map(r => ({ ...r, color: magnitudeColor(r.idx, max) })); };
+function Tornado({ title, cap, method, tagCls, tagStyle, head, rows: rows0, foot, top, onTop, switcher, scale = 200, empty }) {
+  const rows = colourRows(rows0);
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }} data-testid={'tornado-' + method}>
       <div className="hd" style={{ flex: 'none', minWidth: 0, flexWrap: 'wrap', rowGap: 4 }}><span className="lbl" style={{ flex: 'none', whiteSpace: 'nowrap' }}>{title}</span><span className="cap" style={{ flex: 'none', whiteSpace: 'nowrap' }}>{cap}</span><div style={{ flexGrow: 1 }} />
         {switcher}
-        {onTop ? <button type="button" className="btn cream ghost sm" style={{ height: 20, padding: '0 4px' }} onClick={onTop} title={tr('risk.top_n')}>{tr('risk.top', { top })}</button> : null}
-        {onTop ? <button type="button" className="btn cream ghost sm" style={{ height: 20, padding: '0 4px' }} onClick={() => download(`tornado-${method}.svg`, tornadoSvg(title, method, rows.map(r => ({ ...r, color }))), 'image/svg+xml')}>⤓ SVG</button> : null}
-        {onTop ? <button type="button" className="btn cream ghost sm" style={{ height: 20, padding: '0 4px' }} onClick={() => downloadPng(`tornado-${method}.png`, tornadoSvg(title, method, rows.map(r => ({ ...r, color }))))}>⤓ PNG</button> : null}
+        {onTop ? <label className="mono" style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 10 }} title={tr('risk.top_n')}>{tr('risk.top_n')}
+          <select aria-label={tr('risk.top_n')} data-testid={'tornado-top-' + method} value={top} onChange={e => onTop(+e.target.value)} style={{ height: 20, fontSize: 10.5 }}>{TOP_CHOICES.map(n => <option key={n} value={n}>{n}</option>)}</select></label> : null}
+        {onTop ? <button type="button" className="btn cream ghost sm" style={{ height: 20, padding: '0 4px' }} onClick={() => download(`tornado-${method}.svg`, tornadoSvg(title, method, rows, scale), 'image/svg+xml')}>⤓ SVG</button> : null}
+        {onTop ? <button type="button" className="btn cream ghost sm" style={{ height: 20, padding: '0 4px' }} onClick={() => downloadPng(`tornado-${method}.png`, tornadoSvg(title, method, rows, scale))}>⤓ PNG</button> : null}
         <span className={'tag sm ' + (tagCls || '')} style={{ flex: 'none', whiteSpace: 'nowrap', ...tagStyle }}>{tr('risk.ranked_by', { method })}</span></div>
       <div style={{ padding: '6px 14px 2px 14px', display: 'grid', gridTemplateColumns: '170px minmax(0, 1fr) 36px', gap: '0px 8px' }}><span className="lbl">{head}</span><span className="lbl">{method}</span><span className="lbl" style={{ textAlign: 'right' }}>{tr('risk.idx')}</span></div>
       <div style={{ padding: '0px 14px', display: 'flex', flexDirection: 'column' }}>
         {rows.length ? rows.map((r, i) => <div key={r.label} className={r.onClick ? 'click' : ''} onClick={r.onClick} style={{ display: 'grid', gridTemplateColumns: '170px minmax(0, 1fr) 36px', gap: 8, alignItems: 'center', height: 31, borderBottom: i < rows.length - 1 ? '1px solid #EFE6D4' : 0 }}>
           <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.2, minWidth: 0 }}><span style={{ fontSize: 11.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.label}</span><span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }}>{r.sub}</span></div>
-          <div className="trk"><i style={{ width: Math.min(100, Math.abs(r.idx) * scale) + '%', background: r.color || color }} /></div><span className="mono" style={{ fontSize: 11, textAlign: 'right' }}>{r.idx.toFixed(2)}</span></div>)
+          <div className="trk"><i style={{ width: Math.min(100, Math.abs(r.idx) * scale) + '%', background: r.color }} /></div><span className="mono" style={{ fontSize: 11, textAlign: 'right' }}>{r.idx.toFixed(2)}</span></div>)
           : <div className="cap" style={{ padding: '10px 0' }}>{empty || tr('risk.nothing_to_rank_yet')}</div>}
       </div>
       <div style={{ flexGrow: 1 }} />
+      {rows.length ? <div className="mono" data-testid="tornado-scale" style={{ padding: '6px 14px 0 14px', display: 'flex', alignItems: 'center', gap: 6, fontSize: 9.5, color: '#8A8264' }}>{tr('risk.rr_low')}<i style={{ width: 60, height: 6, borderRadius: 3, background: CI_GRADIENT, display: 'inline-block' }} />{tr('risk.rr_high')}<span>· {tr('risk.rr_bar_colour')}</span></div> : null}
       <div style={{ padding: '6px 14px 10px 14px', fontSize: 10.5, lineHeight: 1.45, color: '#8A8264' }} className="mono">{foot}</div>
     </div>
   );
@@ -199,8 +203,8 @@ export function ganttPick(ctx, id) {
   if (ctx.showInGantt) ctx.showInGantt([id], id); else ctx.go('risk', 'inputs');
 }
 export function EventTornado({ ctx, st, res }) {
-  const top = st.topN || 6;
-  const onTop = () => ctx.setAn('risk', { topN: top === 6 ? 10 : top === 10 ? 15 : 6 });
+  const top = topOf(st.topN);
+  const onTop = n => ctx.setAn('risk', { topN: topOf(n) });
   if (!res) return <Tornado title={tr('risk.risk_events')} cap={tr('risk.schedule_tornado')} method="cruciality" tagCls="fl" head={tr('risk.event_mapped_to')} top={top} onTop={onTop}
     rows={DEMO_EVENTS.map(([l, s, x]) => ({ label: l, sub: s, idx: x, onClick: () => ctx.go('risk', 'register') }))}
     foot={tr('risk.cruciality_share_of_iterations_in_which')} />;
@@ -210,12 +214,12 @@ export function EventTornado({ ctx, st, res }) {
     foot={tr('risk.cruciality_share_of_iterations_in_which_2', { length: rows.length, length_: res.events.length })} />;
 }
 export function SsiTornado({ ctx, st, res }) {
-  const top = st.topN || 6;
-  const onTop = () => ctx.setAn('risk', { topN: top === 6 ? 10 : top === 10 ? 15 : 6 });
+  const top = topOf(st.topN);
+  const onTop = n => ctx.setAn('risk', { topN: topOf(n) });
   const kind = (ctx.an.risk && ctx.an.risk.tornado) || 'time';
   const switcher = res ? <div className="seg cream" data-testid="tornado-switch">{[['time', tr('risk.time')], ['cost', tr('risk.cost')]].map(([k, l]) => <button key={k} type="button" className={kind === k ? 'on' : ''} onClick={() => ctx.setAn('risk', { tornado: k })}>{l}</button>)}</div> : null;
   if (res && kind === 'cost') {
-    const rows = costTornado(res, top).map(t => ({ label: `${t.id} ${t.kind === 'event' ? ((st.register.find(r => r.id === t.id) || {}).title || '') : t.name || ''}`, sub: t.kind, idx: t.r, color: t.r >= 0 ? '#D9482B' : '#2F6B4F', onClick: () => (t.kind === 'event' ? (ctx.setAn('risk', { focus: t.id }), ctx.go('risk', 'register')) : ganttPick(ctx, t.id)) }));
+    const rows = costTornado(res, top).map(t => ({ label: `${t.id} ${t.kind === 'event' ? ((st.register.find(r => r.id === t.id) || {}).title || '') : t.name || ''}`, sub: t.kind, idx: t.r, onClick: () => (t.kind === 'event' ? (ctx.setAn('risk', { focus: t.id }), ctx.go('risk', 'register')) : ganttPick(ctx, t.id)) }));
     return <Tornado title={tr('risk.cost_drivers')} cap={tr('risk.cost_tornado')} method="|r|" tagStyle={{ color: '#B23A20', borderColor: '#E8B9AC' }} head={tr('risk.activity')} rows={rows} top={top} onTop={onTop} switcher={switcher} scale={100}
       empty={res.hasCost ? null : tr('risk.cost_tornado_no_cost')} foot={tr('risk.cost_tornado_foot', { n: res.iterations.toLocaleString('en-GB') })} />;
   }
@@ -245,7 +249,7 @@ export function PathsPanel({ ctx, res, style, top = 4 }) {
   }
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden', ...style }} data-testid="risk-paths">
-      <div className="hd"><span className="lbl">{tr('risk.driving_paths')}</span><span className="cap">{tr('risk.criticality_index_iterations_remaining', { v0: n.toLocaleString('en-GB'), v1: String(ctx.meta.dataDate).slice(0, 5) })}</span><div style={{ flexGrow: 1 }} /><span className="tag sm">{tr('risk.near_critical_10_wd_tf')}</span><button className="btn cream ghost sm" type="button" onClick={() => { ctx.setAn('risk', { ganttByIndex: true }); ctx.go('risk', 'paths'); }}>{tr('risk.colour_gantt_by_index')}</button></div>
+      <div className="hd"><span className="lbl">{tr('risk.driving_paths')}</span><span className="cap">{tr('risk.criticality_index_iterations_remaining', { v0: n.toLocaleString('en-GB'), v1: String(ctx.meta.dataDate).slice(0, 5) })}</span><div style={{ flexGrow: 1 }} /><span className="tag sm">{tr('risk.near_critical_10_wd_tf')}</span><button className="btn cream ghost sm" type="button" onClick={() => { ctx.go('risk', 'paths'); }}>{tr('risk.colour_gantt_by_index')}</button></div>
       <div className="th" style={PG}><span className="lbl">#</span><span className="lbl">{tr('risk.path_predecessor_successor')}</span><span className="lbl">{tr('risk.terminal')}</span><span className="lbl">{tr('risk.remaining')}</span><span className="lbl">{tr('risk.det_tf')}</span><span className="lbl">{tr('risk.criticality_index')}</span><span className="lbl">{tr('risk.flag')}</span></div>
       {rows.map(r => {
         const hid = r.flag === 'hidden';
@@ -266,8 +270,7 @@ export function PathsPanel({ ctx, res, style, top = 4 }) {
   );
 }
 
-// ponytail: fixed 1,000-iteration floor; derive from the convergence trace if analysts want it adaptive.
-const LOW_ITERATIONS = 1000;
+// The low-iteration warning uses mcPool.js's LOW_ITERATIONS (10,000, the default count), the same floor the run bar warns at.
 // After a reload the session run is gone; the results store still holds the version's last run (confidence
 // records only). Show those P-values, flagged out of date when the schedule changed; rerun for the charts.
 export function SavedRun({ ctx, st, row }) {

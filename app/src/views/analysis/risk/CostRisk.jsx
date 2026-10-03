@@ -2,6 +2,8 @@ import React from 'react';
 import { RiskStyle, RunBar, RunStamp, isStale, riskState, currentResult, fmtFinish, dayIndex, dayDate, pctS, fmt1, generatedCost, saveScenario, setupMoney, setupInputs, Rate, num } from './common.jsx';
 import { ldExposure, ldRefOf } from '../../../analysis/timecost/costs.js';
 import { riskCaption, riskTags } from './Results.jsx';
+import { ldBasisOf } from '../../../analysis/risk/exposure.js';
+import { refusedText } from './Exposure.jsx';
 import { detCost, costSummary, costHistogram, jcl, scatterSample, lateBuckets } from '../../../analysis/risk/jcl.js';
 import { percentiles, probBy } from '../../../analysis/risk/sensitivity.js';
 import { DEMO_COST, DEMO_SCATTER } from '../../../analysis/risk/demo.js';
@@ -13,6 +15,28 @@ const CM = { gridTemplateColumns: '46px minmax(0, 1fr) 44px 70px 52px 60px', gap
 const EV = { gridTemplateColumns: '40px minmax(0, 1fr) 40px 56px 58px', gap: 8 };
 const LG = { gridTemplateColumns: '62px 50px 44px minmax(0, 1fr)', gap: 8 };
 
+// Where the cost came from (US-CRA01): the cost source order of Project setup, how many remaining activities it priced, the coverage of the
+// driving path and what was left unpriced. Unpriced is missing, never 0; below 100 % of the driving path the figures are partial.
+function CostCoverage({ ctx, cost }) {
+  const cv = cost.coverage || {}, src = Object.entries(cost.sources || {}).map(([k, n]) => `${k} ${n}`).join(' · ');
+  const none = !cost.priced;
+  return (
+    <div style={{ padding: '6px 14px 7px', borderBottom: '1px solid #EAE0CC', display: 'flex', flexDirection: 'column', gap: 3, fontSize: 10.5, color: '#3E4B41' }} data-testid="risk-cost-coverage">
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <span className="lbl">{tr('risk.cost_source')}</span>
+        <span className="mono">{tr('risk.cost_priced', { priced: cost.priced, of: cost.of })}</span>
+        {cv.pct != null ? <span className={'tag sm ' + (cv.state === 'full' ? 'ok' : 'warn')} data-testid="risk-cost-coverage-pct"><span className="dot" />{tr(cv.state === 'full' ? 'risk.cost_coverage_full' : 'risk.cost_coverage_partial', { pct: cv.pct })}</span> : null}
+        {cost.xer ? <span className="tag ok sm">{tr('risk.cost_from_xer')}</span> : null}
+      </div>
+      {src ? <span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }}>{tr('risk.cost_by_source', { src })}</span> : null}
+      {none ? <span style={{ color: '#9A6E12' }} data-testid="risk-cost-none-priced">{tr('risk.cost_none_priced')}</span> : null}
+      {cost.missing.length ? <span className="mono" style={{ fontSize: 9.5, color: '#9A6E12' }} data-testid="risk-cost-missing">{tr('risk.cost_unpriced', { n: cost.missing.length, ids: cost.missing.slice(0, 6).join(', ') + (cost.missing.length > 6 ? ' …' : '') })}</span> : null}
+      {cost.partial && cost.partial.length ? <span className="mono" style={{ fontSize: 9.5, color: '#9A6E12' }}>{tr('risk.cost_unrated', { n: cost.partial.length })}</span> : null}
+      {cost.indirectMissing ? <span className="mono" style={{ fontSize: 9.5, color: '#9A6E12' }} data-testid="risk-cost-no-indirect">{tr('risk.cost_no_indirect')}</span> : <span className="mono" style={{ fontSize: 9.5, color: '#5C6B60' }}>{tr('risk.cost_indirect_line', { rate: num(cost.indirect.ratePerWeek), weeks: Math.round(cost.indirect.detWeeks * 10) / 10 })}</span>}
+    </div>
+  );
+}
+
 function CostModel({ ctx, st, res }) {
   const demo = !res && ctx.isDemo;
   const P = ctx.project;
@@ -22,12 +46,16 @@ function CostModel({ ctx, st, res }) {
     rows = DEMO_COST.rows.map(([id, n, rem, td, fx, ev]) => [id, n, rem, td, fx, ev]);
     tot = [tr('risk.deterministic_06_12_2024_17_00'), '47.6', '52.4', '= 100.0'];
     events = DEMO_COST.events; done = 'Complete at rev 07, so no cost risk: Site clearance, Piling, Pile caps, Ground beams, Steel erection.';
-  } else if (st.cost && P) {
+  } else if (st.cost && P && (Object.keys(st.cost.items).length || st.cost.basis !== 'priceProject')) { // a priced cost with nothing priced is "no cost model" (the coverage card says why)
     const by = new Map(P.activities.map(a => [a.id, a]));
-    rows = Object.entries(st.cost.items).map(([id, c]) => { const a = by.get(id) || { name: id, dur: 0 }; return [id, a.name, a.status === 'Active' ? a.remain ?? a.dur : a.dur, c.timeDep, c.fixed, evOf(id) || null]; });
+    const rem = a => (a.status === 'Active' ? a.remain ?? a.dur : a.dur);
+    rows = Object.entries(st.cost.items).map(([id, c]) => { const a = by.get(id) || { name: id, dur: 0 }; return [id, a.name, rem(a), c.timeDep, c.fixed, evOf(id) || null]; });
+    // activities the cost source order could not price are listed with no figure: missing, never 0 (US-CRA01)
+    for (const id of st.cost.missing || []) { const a = by.get(id); if (a) rows.push([id, a.name, rem(a), null, null, evOf(id) || null]); }
     const td = rows.reduce((s, r) => s + (+r[3] || 0), 0), fx = rows.reduce((s, r) => s + (+r[4] || 0), 0);
+    const ind = st.cost.indirect ? st.cost.indirect.ratePerWeek * st.cost.indirect.detWeeks : 0;
     const det = ctx.cpm && res ? fmtFinish(ctx.startDate, res.det.EF[res.tracked[0]], 'h:mm', true) : '';
-    tot = [`Deterministic${det ? ' · ' + det : ''}`, fmt1(td), fmt1(fx), '= ' + fmt1(td + fx)];
+    tot = [`Deterministic${det ? ' · ' + det : ''}`, fmt1(td), fmt1(fx), '= ' + fmt1(td + fx + ind)];
     events = st.register.filter(r => r.status === 'accepted' && !r.weather && r.ml != null).map(r => [r.id, `${r.title} · ${r.acts.join(', ')}`, r.prob + '%', r.cost ? '+' + fmt1(r.cost) : '—', `+${r.o}–${r.p} wd`]);
     const c = P.activities.filter(a => a.status === 'Complete');
     done = c.length ? `Complete at ${ctx.meta.rev}, so no cost risk: ${c.slice(0, 8).map(a => a.name).join(', ')}${c.length > 8 ? '…' : ''}.` : tr('risk.no_completed_activities_at_the_data_date');
@@ -41,11 +69,12 @@ function CostModel({ ctx, st, res }) {
         <span className="lbl">{tr('risk.indirect_rate')}</span><Rate ctx={ctx} v={m.indirectRateWeek} field="indirectRateWeek" label={tr('risk.indirect_rate_2')} />{m.indirectRateWeek == null ? <span className="mono" style={{ fontSize: 9.5, color: '#8A8264' }}>{tr('risk.placeholder_rate')}</span> : null}
         <span className="mono" style={{ flexBasis: '100%', fontSize: 9.5, color: '#8A8264' }}>{tr('risk.set_in_project_setup_by_the_planner')}</span>
       </div>
+      {st.cost && st.cost.basis === 'priceProject' ? <CostCoverage ctx={ctx} cost={st.cost} /> : null}
       {!rows ? <div style={{ padding: 14, fontSize: 11.5, lineHeight: 1.5 }} data-testid="risk-no-cost"><b>{tr('risk.no_cost_model')}</b>{' '}{tr('risk.split_each_activity_s_cost_into_time')}<div style={{ marginTop: 8 }}><button type="button" className="btn cream sm" disabled={!P} onClick={() => ctx.setAn('risk', { cost: generatedCost(P) })}>{tr('risk.use_duration_proportional_split')}</button></div></div> : <>
         <div className="th" style={CM}><span className="lbl">ID</span><span className="lbl">{tr('risk.activity')}</span><span className="lbl">{tr('risk.rem')}</span><span className="lbl">{tr('risk.time_dep')}</span><span className="lbl">{tr('risk.fixed')}</span><span className="lbl">{tr('risk.events')}</span></div>
         <div style={{ overflow: 'auto', minHeight: 0, maxHeight: 240 }}>
           {rows.map(r => <div key={r[0]} className="tr mono" style={{ ...CM, height: 19 }}><b>{r[0]}</b><span style={{ fontFamily: "'Space Grotesk', sans-serif", whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r[1]}</span><span>{r[2]} wd</span>
-            {r[3] == null ? <span style={{ color: '#B3A88C' }}>—</span> : <span>{(+r[3]).toFixed(1)}</span>}<span>{(+r[4]).toFixed(1)}</span>{r[5] ? <span style={{ color: '#9A6E12' }}>{r[5]}</span> : <span style={{ color: '#B3A88C' }}>—</span>}</div>)}
+            {r[3] == null ? <span style={{ color: '#B3A88C' }}>—</span> : <span>{(+r[3]).toFixed(1)}</span>}{r[4] == null ? <span style={{ color: '#B3A88C' }}>—</span> : <span>{(+r[4]).toFixed(1)}</span>}{r[5] ? <span style={{ color: '#9A6E12' }}>{r[5]}</span> : <span style={{ color: '#B3A88C' }}>—</span>}</div>)}
         </div>
         <div className="tr mono" style={{ ...CM, height: 21, fontWeight: 700, background: '#F3EAD8', borderBottom: '1px solid #E0D6C2' }}><span /><span style={{ fontFamily: "'Space Grotesk', sans-serif" }}>{tot[0]}</span><span /><span>{tot[1]}</span><span>{tot[2]}</span><span>{tot[3]}</span></div>
         <div style={{ padding: '7px 14px 8px 14px', display: 'grid', gridTemplateColumns: '92px minmax(0, 1fr)', gap: '3px 8px', fontSize: 11, color: '#3E4B41', lineHeight: 1.4, borderBottom: '1px solid #EAE0CC' }}>
@@ -195,23 +224,26 @@ function JointFrame({ dateLabel, budget, value, onDate, onBudget, svg, drawn, ta
 function LdApart({ ctx, st, res, S }) {
   const c = st.contract;
   const m = setupMoney(ctx);
-  let rows, pMeet, late, contingency, head;
+  let rows, pMeet, late, contingency, head, refused = null;
   if (!res && ctx.isDemo) {
     rows = DEMO_COST.ld.map(([p, f, n]) => [p, f, n]); pMeet = 0.24; late = DEMO_COST.late.map(x => x[1] / 100); contingency = '+9';
     head = [[tr('risk.contract'), 'M060 · 29/11/2024 17:00'], [tr('risk.eot_awarded'), '+4 wd'], ['LD date', '05/12/2024 17:00']];
+  } else if (res && c && c.ldDate && ldBasisOf(res, c, { demo: ctx.isDemo }).whole.refused) {
+    refused = refusedText('whole', ldBasisOf(res, c, { demo: ctx.isDemo }).whole.refused); // the contract milestone is not among the finishes this run tracked
   } else if (res && c && c.ldDate) {
-    const ld = dayIndex(ctx.startDate, c.ldDate), Pf = percentiles(res, 0), wd = t => res.wdIdx[Math.max(0, Math.min(t, res.wdIdx.length - 1))];
+    const k = ldBasisOf(res, c, { demo: ctx.isDemo }).whole.k;
+    const ld = dayIndex(ctx.startDate, c.ldDate), Pf = percentiles(res, k), wd = t => res.wdIdx[Math.max(0, Math.min(t, res.wdIdx.length - 1))];
     const lateWd = t => Math.max(0, wd(t) - wd(ld + 1));
-    const det = res.det.EF[res.tracked[0]];
+    const det = res.det.EF[res.tracked[k]];
     rows = [['Determ.', det], ['P50', Pf[50]], ['P80', Pf[80]], ['P90', Pf[90]]].map(([p, t]) => [p, fmtFinish(ctx.startDate, t, 'd'), lateWd(t)]);
-    pMeet = probBy(res, 0, ld); late = lateBuckets(res, 0, ld);
+    pMeet = probBy(res, k, ld); late = lateBuckets(res, k, ld);
     contingency = S ? `${S.p80 - S.budget >= 0 ? '+' : '−'}${Math.abs(Math.round(S.p80 - S.budget))}` : '—';
-    head = [[tr('risk.contract'), `${res.tracked[0]} · ${c.contractDate ? fmtFinish(ctx.startDate, dayIndex(ctx.startDate, c.contractDate) + 1, 'h:mm', true) : '—'}`], [tr('risk.eot_awarded'), `+${c.eotWd || 0} wd`], ['LD date', fmtFinish(ctx.startDate, ld + 1, 'h:mm', true)]];
+    head = [[tr('risk.contract'), `${res.tracked[k]} · ${c.contractDate ? fmtFinish(ctx.startDate, dayIndex(ctx.startDate, c.contractDate) + 1, 'h:mm', true) : '—'}`], [tr('risk.eot_awarded'), `+${c.eotWd || 0} wd`], ['LD date', fmtFinish(ctx.startDate, ld + 1, 'h:mm', true)]];
   }
   return (
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }} data-testid="risk-ld-apart">
       <div className="hd"><span className="lbl">{tr('risk.ld_exposure')}</span><span className="cap">{tr('risk.shown_separately')}</span><div style={{ flexGrow: 1 }} /><span className="tag sm">{tr('risk.contract_eot_register')}</span></div>
-      {!rows ? <div className="cap" style={{ padding: 14 }}>{!c || !c.ldDate ? tr('risk.no_ld_date_in_the_contract_eot_register') : tr('risk.run_the_simulation_to_see_ld_exposure')}</div> : <>
+      {refused ? <div className="cap" style={{ padding: 14, color: '#B23A20' }} data-testid="cost-ld-refused-basis">{refused}</div> : !rows ? <div className="cap" style={{ padding: 14 }}>{!c || !c.ldDate ? tr('risk.no_ld_date_in_the_contract_eot_register') : tr('risk.run_the_simulation_to_see_ld_exposure')}</div> : <>
         <div style={{ padding: '8px 14px 6px 14px', display: 'grid', gridTemplateColumns: '96px minmax(0, 1fr)', gap: '4px 8px', fontSize: 11, alignItems: 'baseline' }}>
           {head.map(([l, v]) => <React.Fragment key={l}><span className="lbl">{l}</span>{l === 'LD date' ? <b className="mono" style={{ fontSize: 12, color: '#B23A20' }}>{v}</b> : <span className="mono">{v}</span>}</React.Fragment>)}
           {ctx.isDemo ? <><span className="lbl">{tr('risk.not_counted')}</span><span style={{ color: '#3E4B41' }}>{tr('risk.ev_03_claim_time_barred_does_not_move')}</span></> : null}
