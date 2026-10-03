@@ -7,6 +7,11 @@ import '../src/i18n/ws/register.js';
 import * as FG from '../src/workspace/logic/fragnets.js';
 import * as NB from '../src/workspace/logic/normBooks.js';
 import * as RM from '../src/workspace/logic/resModel.js';
+import * as WS from '../src/workspace/logic/wsSettings.js';
+import { paletteOf, lineColorsOf, PALETTE_DEFAULT } from '../src/workspace/logic/ganttPanes.js';
+import { fmtFloatValue } from '../src/analysis/gantt/spiderCols.js';
+import { normalizeSettings } from '../src/analysis/gantt/settings.js';
+import { evaColor } from '../src/util/userPrefs.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
 
 let fails = 0, passes = 0;
@@ -174,6 +179,101 @@ await t('F48 norms: matching, unit check, duration recalculated, unmatched list 
   eq([nr.durations.length, nr.project.activities.find(a => a.id === 'N1').dur], [0, 5], 'recalc off: productivity set, duration kept');
 });
 
+// ---------------------------------------------------------------- F40 workplace settings and colours
+const LS = new Map();
+globalThis.localStorage = { getItem: (k) => (LS.has(k) ? LS.get(k) : null), setItem: (k, v) => LS.set(k, String(v)), removeItem: (k) => LS.delete(k) };
+const setUser = (k, v) => LS.set('airl.ws.F40.' + k, JSON.stringify(v));
+
+await t('F40 options: clamps, defaults, Reset marks', () => {
+  eq([9, -1, 2.6, 'x', ''].map(v => WS.normOption('decimals', v)), [4, 0, 3, 2, 2], 'decimals 0-4, junk -> 2');
+  eq([0, 99, 12.4, 'x'].map(v => WS.normOption('backups', v)), [1, 50, 12, 10], 'backups 1-50, junk -> 10');
+  eq([WS.normOption('pageSize', 'A2'), WS.normOption('pageSize', 'A1'), WS.normOption('density', '22'), WS.normOption('density', '24'), WS.normOption('font', 'comic'), WS.normOption('font', 'mono')],
+    ['none', 'A1', 'auto', '24', 'system', 'mono'], 'page format, density and font are lists');
+  eq([WS.normOption('highlightOver', 0), WS.normOption('calcReport', 1), WS.normOption('nope', 1)], [false, true, undefined], 'flags are booleans, an unknown option is undefined');
+  const v = WS.readOptions((k, d) => ({ decimals: 3, backups: 99, pageSize: 'A3' })[k] ?? d);
+  eq(WS.changedKeys(v), ['decimals', 'backups', 'pageSize'], 'only the changed options are marked for Reset');
+  eq(WS.readOptions((k, d) => d), Object.fromEntries(WS.OPTION_KEYS.map(k => [k, WS.OPTIONS[k].def])), 'no stored value = every default');
+});
+
+await t('F40 eager readers: float decimals, layout defaults, EVA colours', () => {
+  LS.clear();
+  eq([fmtFloatValue(1.23456, 'd'), fmtFloatValue(12.5, 'h'), fmtFloatValue(-1.5, 'h')], ['1.23d', '12.5h', '−1.5h'], 'default: 2 decimals as before');
+  setUser('decimals', 0); eq(fmtFloatValue(1.23456, 'd'), '1d', 'decimals 0');
+  setUser('decimals', 4); eq(fmtFloatValue(1.23456, 'd'), '1.2346d', 'decimals 4');
+  setUser('decimals', 9); eq(fmtFloatValue(1.23456, 'd'), '1.2346d', 'decimals above 4 clamp to 4');
+  LS.clear();
+  eq([normalizeSettings(null).highlightOver, normalizeSettings(null).pageSize], [true, 'none'], 'no user value: the layout defaults are unchanged');
+  setUser('highlightOver', false); setUser('pageSize', 'A3');
+  eq([normalizeSettings(null).highlightOver, normalizeSettings(null).pageSize], [false, 'A3'], 'the user value is the default of a new layout');
+  eq([normalizeSettings({ highlightOver: true, pageSize: 'A1' }).highlightOver, normalizeSettings({ pageSize: 'A1' }).pageSize], [true, 'A1'], 'a saved layout keeps its own');
+  setUser('pageSize', 'A0'); eq(normalizeSettings(null).pageSize, 'none', 'a bad stored page format is ignored');
+  LS.clear();
+  eq(evaColor('pv', '#B3A88C'), '#B3A88C', 'EVA colour: default'); setUser('eva', { pv: '#1DB31D', ev: 'red' });
+  eq([evaColor('pv', '#B3A88C'), evaColor('ev', '#2F6B4F')], ['#1DB31D', '#2F6B4F'], 'EVA colour: user value, a non-hex value is ignored');
+  LS.clear();
+});
+
+await t('F40 colours: Spider classic values, layers default < user < project, lines', () => {
+  eq(WS.SPIDER_CLASSIC.palette, { normal: '#7D7D7D', critical: '#E00000', group: '#1DB31D', root: '#1A1AA0', resource: '#8B5A2B' }, 'Spider classic: normal / critical / phase / project / resources');
+  eq(WS.SPIDER_CLASSIC.lines, { rootRow: '#F1E7C9', dataDate: '#333333', dash: true }, 'Spider classic: root row #F1E7C9, data date dashed #333');
+  eq([WS.SPIDER_CLASSIC.eva.acwp, WS.SPIDER_CLASSIC.eva.ev, WS.SPIDER_CLASSIC.eva.pv, WS.SPIDER_CLASSIC.eva.dur, WS.SPIDER_CLASSIC.eva.exp], ['#1A56C8', '#E00000', '#1DB31D', '#1A56C8', '#D1109E'], 'EVA legend ACWP blue, BCWP red, BCWS green; trend Duration blue, Expenses magenta');
+  eq(paletteOf(null), PALETTE_DEFAULT, 'no layers: the default palette (c03 invariant)');
+  setUser('palette', { normal: '#7d7d7d', critical: 'red' });
+  eq([paletteOf(null).normal, paletteOf(null).critical], ['#7D7D7D', PALETTE_DEFAULT.critical], 'user layer: upper-cased, a non-hex value ignored');
+  eq(paletteOf({ F07: { palette: { normal: '#112233' } } }).normal, '#112233', 'project layer wins over the user layer');
+  const L = WS.colorLayers({ palette: { normal: '#7D7D7D' }, lines: { dash: true } }, { F07: { palette: { critical: '#AA0000' } }, F40: { lines: { dataDate: '#333333' } } });
+  eq([L.source.normal, L.source.critical, L.source.group, L.source.dataDate, L.source.rootRow], ['user', 'project', 'default', 'project', 'default'], 'every colour says where it comes from');
+  eq([L.value.normal, L.value.critical, L.value.dataDate, L.dash, L.dashSource], ['#7D7D7D', '#AA0000', '#333333', true, 'user'], 'effective values');
+  eq(lineColorsOf(null), { dataDate: '#D9482B', rootRow: '#EFE6D4', dash: false }, 'lines: the old look by default');
+  setUser('lines', WS.SPIDER_CLASSIC.lines);
+  eq(lineColorsOf(null), { dataDate: '#333333', rootRow: '#F1E7C9', dash: true }, 'lines: Spider classic');
+  eq(lineColorsOf({ F40: { lines: { dash: false, dataDate: 'x' } } }), { dataDate: '#333333', rootRow: '#F1E7C9', dash: false }, 'lines: project dash wins, a bad colour is ignored');
+  LS.clear();
+  const ext = { F07: { palette: { critical: '#AA0000' } } };
+  eq(WS.projectColorPatch(ext, 'normal', '#7d7d7d').F07.palette, { critical: '#AA0000', normal: '#7D7D7D' }, 'override: bar colours go to ext.F07.palette (shared with F07)');
+  eq(WS.projectColorPatch(ext, 'dataDate', '#333333').F40.lines, { dataDate: '#333333' }, 'override: lines go to ext.F40.lines');
+  eq([WS.projectColorPatch(ext, 'normal', 'blue'), WS.projectColorPatch(ext, 'zzz', '#000000')], [null, null], 'refused: not #rrggbb, unknown key');
+  eq(WS.projectColorClear(WS.projectColorPatch(ext, 'normal', '#7D7D7D'), 'normal').F07.palette, { critical: '#AA0000' }, 'clearing an override leaves the others');
+  eq(ext.F07.palette, { critical: '#AA0000' }, 'the ext is not mutated');
+});
+
+await t('F40 density: 20 px and 24 px modes, auto keeps the old sizes', () => {
+  eq([WS.densityPx('20', 30), WS.densityPx('24', 200), WS.densityPx('auto', 30), WS.densityPx('auto', 60), WS.densityPx('auto', 100)], [20, 24, 26, 22, 19], '20 / 24 explicit; auto = 26 / 22 / 19 by activity count');
+});
+
+await t('F40 thumbnail: Riverside rows from the engine CPM, critical = total float 0, resource strip', () => {
+  const rv = E.buildConstruction(), c = E.solveCPM(rv), th = WS.thumbRows(rv, { n: 30 });
+  eq(th.ok, true, 'solvable');
+  eq(th.rows.slice(0, 3).map(r => [r.id, r.S, r.F]), [['A1', 0, 0], ['A2', 0, 5], ['A3', 7, 15]], 'A1 milestone day 0, A2 0-5 (Mon-Fri), A3 6 wd from Mon day 7 to day 15 (hand computed)');
+  eq(th.rows.filter(r => r.critical).map(r => r.id), rv.activities.filter(a => c.TF[a.id] === 0).map(a => a.id), 'critical rows = activities with zero total float');
+  ok(['A2', 'A3', 'A4', 'A7', 'A9', 'A12', 'A14', 'A16'].every(id => th.rows.find(r => r.id === id).critical), 'the brief critical path A2-A3-A4-A7-A9-A12-A14-A16 is red');
+  eq(th.rows.find(r => r.id === 'A3').res, ['LAB', 'EXC'], 'resources of A3 (LAB, EXC)');
+  eq([th.span, c.makespanWd], [129, 93], 'span = project finish: 129 grid days = 93 working days');
+  eq(WS.thumbRows(rv, { n: 5 }).rows.length, 5, 'n limits the rows');
+  eq(WS.thumbRows({ ...rv, activities: [{ id: 'X', name: 'x', dur: 1, preds: [{ id: 'X', type: 'FS', lag: 0 }], req: {}, cal: 'wd5' }] }).ok, false, 'a loop is not drawn');
+});
+
+await t('F40 workplace CSS: defaults add nothing; font and tabular digits do', () => {
+  eq(WS.workplaceCss(WS.readOptions(() => undefined)), '', 'defaults: no CSS at all');
+  ok(/monospace/i.test(WS.workplaceCss({ ...WS.readOptions(() => undefined), font: 'mono' })), 'mono font');
+  ok(/tabular-nums/.test(WS.workplaceCss({ ...WS.readOptions(() => undefined), tabularNums: true })), 'tabular digits');
+});
+
+await t('F40 storages: working / baseline / portfolio over the Projects store rows', () => {
+  const C = (ver, label) => ({ id: 'c' + ver, ver, label, cutoff_date: '2024-07-' + (10 + ver) });
+  const rows = [
+    { id: 1, name: 'A', kind: 'my', cutoffs: [C(2, 'Update 2'), C(1, 'Update 1')] },
+    { id: 2, name: 'B', kind: 'my', cutoffs: [C(1, 'Update 1')] },
+    { id: 3, name: 'C', kind: 'my', cutoffs: [C(1)], archived_at: '2024-01-01' },
+    { id: 4, name: 'D', kind: 'demo', cutoffs: [C(1)] },
+  ];
+  const s = WS.storages(rows);
+  eq(s.map(x => [x.key, x.count]), [['working', 2], ['baseline', 1], ['portfolio', 3]], 'counts: 2 working, 1 baseline, 3 portfolio (archived left out)');
+  eq(s[0].items, [{ project: 'A', label: 'Update 2' }, { project: 'B', label: 'Update 1' }], 'working = the latest version of each of your projects');
+  eq(s[1].items, [{ project: 'A', label: 'Update 1' }], 'baseline = the first version of a project with two or more');
+  eq(WS.storages(null).map(x => x.count), [0, 0, 0], 'no rows, no storages');
+});
+
 // ---------------------------------------------------------------- strings: every literal key a c12 window uses, and every tip id, has en + id text
 await t('c12 strings: every key used by a window and every tooltip id exists in en and id', async () => {
   const { TABLES } = await import('../src/i18n/index.js'), fs = await import('node:fs'), dir = new URL('../src/workspace/windows/', import.meta.url);
@@ -189,6 +289,14 @@ await t('c12 strings: every key used by a window and every tooltip id exists in 
   for (const c of ['mult', 'empty', 'bad_id', 'dup_id', 'clash', 'tie_unknown', 'tie_type', 'tie_lag', 'cycle', 'frag_name', 'frag_items', 'json', 'not_library', 'not_book', 'no_code', 'kind', 'no_rows', 'row_key', 'row_key_form', 'row_dup', 'row_value', 'not_applicable', 'xlsx_header', 'not_xlsx']) for (const l of ['en', 'id']) if (!TABLES[l]['ws.c12.f48_e_' + c]) miss.push(l + ' e_' + c);
   for (const c of ['no_volume', 'no_prod']) if (!TABLES.en['ws.c12.f48_skip_' + c]) miss.push('skip_' + c);
   for (const c of ['crew', 'no_key', 'no_norm', 'unit', 'refused']) if (!TABLES.en['ws.c12.f48_r_' + c]) miss.push('r_' + c);
+  const lc = (k) => k.toLowerCase();
+  const dyn = [
+    ...WS.OPTION_KEYS.filter(k => k !== 'density').flatMap(k => ['f40_opt_' + lc(k), 'f40_note_' + lc(k), 'tip_f40_opt_' + lc(k)]),
+    ...WS.COLOR_KEYS.flatMap(k => ['f40_col_' + lc(k), 'tip_f40_col_' + lc(k)]), ...WS.EVA_LEGEND.map(e => 'tip_f40_eva_' + e.key), ...WS.FONTS.map(f => 'f40_font_' + f),
+    ...['options', 'colours', 'density', 'storages'].flatMap(x => ['f40_tab_' + x, 'tip_f40_tab_' + x]), ...['default', 'user', 'project'].map(x => 'f40_src_' + x), ...['auto', '20', '24'].map(x => 'f40_dens_' + x),
+    ...['working', 'baseline', 'portfolio'].flatMap(x => ['f40_stor_' + x, 'f40_stor_' + x + '_hint', 'tip_f40_stor_' + x]),
+  ];
+  for (const k of dyn) for (const l of ['en', 'id']) if (!TABLES[l]['ws.c12.' + k]) miss.push(l + ' ws.c12.' + k);
   eq(miss, [], 'no missing string');
 });
 

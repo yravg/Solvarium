@@ -160,6 +160,99 @@ console.log('F48 Fragnets and reference books');
   await pg.context().close();
 }
 
+// ---------------------------------------------------------------- F40 workplace settings and colours
+console.log('F40 Workplace settings and colours');
+{
+  const pg = await page();
+  await open(pg, 'F40');
+  ok(await has(pg, 'f40'), 'the window opens over the saved project');
+  const pref = (k) => app(pg, (kk) => { const v = localStorage.getItem('airl.ws.F40.' + kk); return v == null ? null : JSON.parse(v); }, k);
+  const fill40 = async (id, v) => { const l = pg.locator(sel(id)).first(); await l.fill(String(v)); await l.press('Tab'); await pg.waitForTimeout(250); };
+  const attr = (id, a) => pg.locator(sel(id)).first().getAttribute(a);
+  const gv = () => app(pg, () => { const v = window.__wsApp.renderVals(); return { rowH: v.gtRowH, root: v.gtRootRow, dd: v.gtDd ? { color: v.gtDd.color, dash: v.gtDd.dash } : null }; });
+
+  const ensure = async () => { if (!(await has(pg, 'f40'))) { await app(pg, () => window.__wsApi.open('F40')); await pg.waitForSelector(sel('f40')); } await pg.waitForTimeout(300); };
+
+  // tooltips and context-menu hooks on controls
+  ok(/./.test(await attr('f40-reset-all', 'title') || '') && await attr('f40-reset-all', 'data-ctx') === 'c12.f40', 'controls carry a title, data-tip and data-ctx');
+  ok(/./.test(await attr('tab-colours', 'title') || ''), 'tabs carry a tooltip');
+
+  // options
+  ok(await pg.locator(sel('f40-reset-decimals')).isDisabled(), 'defaults: Reset is off');
+  await fill40('f40-opt-decimals', 3);
+  ok((await pref('decimals')) === 3 && await has(pg, 'f40-changed-decimals'), 'decimals 3 stored per user and marked changed');
+  ok(/1\.235/.test(await text(pg, 'f40-dec-preview')), 'live preview uses 3 decimals: ' + await text(pg, 'f40-dec-preview'));
+  await fill40('f40-opt-decimals', 9);
+  ok((await pref('decimals')) === 3 && (await pg.inputValue(sel('f40-opt-decimals'))) === '3', 'decimals 9 is out of range 0-4: refused, the field goes back to 3');
+  await click(pg, 'f40-reset-decimals');
+  ok((await pref('decimals')) === 2 && !(await has(pg, 'f40-changed-decimals')), 'Reset puts decimals back to 2');
+  await fill40('f40-opt-backups', 0);
+  ok((await pg.inputValue(sel('f40-opt-backups'))) === '10' && (await pref('backups')) == null, 'backup count 0 is refused (1-50): the field keeps 10');
+  await pg.selectOption(sel('f40-opt-font'), 'mono');
+  ok(/monospace|ui-monospace|Consolas/i.test(await app(pg, () => (document.getElementById('airl-ws-appearance') || {}).textContent || '')), 'font choice writes the appearance style element');
+  await pg.selectOption(sel('f40-opt-pageSize'), 'A3');
+  ok((await pref('pageSize')) === 'A3', 'page format A3 stored');
+  await pg.locator(sel('f40-opt-tabularNums')).check(); await pg.waitForTimeout(250);
+  ok(/tabular-nums/.test(await app(pg, () => (document.getElementById('airl-ws-appearance') || {}).textContent || '')), 'tabular digits flag adds its CSS');
+  await click(pg, 'f40-reset-all');
+  ok(!(await has(pg, 'f40-changed-font')) && !(await app(pg, () => document.getElementById('airl-ws-appearance'))), 'Reset all clears every change and the style element');
+
+  // colours
+  await tab(pg, 'Colours');
+  ok(await attr('f40-bar-A2', 'fill') === '#D9482B' && await attr('f40-bar-A5', 'fill') !== '#D9482B', 'thumbnail: critical A2 in the critical colour, A5 normal: ' + await attr('f40-bar-A2', 'fill'));
+  await click(pg, 'f40-spider');
+  ok(String(await attr('f40-res-A3', 'fill')).toLowerCase() === '#8b5a2b', 'Spider classic: the resource strip (LAB) is brown');
+  ok(await attr('f40-bar-A2', 'fill') === '#E00000', 'Spider classic: critical #E00000');
+  ok((await attr('f40-bar-A5', 'fill')).toUpperCase() === '#7D7D7D', 'Spider classic: normal #7D7D7D');
+  ok((await attr('f40-thumb-root', 'fill')).toUpperCase() === '#F1E7C9' && (await attr('f40-thumb-dd', 'stroke-dasharray')) === '4 3', 'root row #F1E7C9, data date dashed');
+  ok((await attr('f40-thumb-project', 'fill')).toUpperCase() === '#1A1AA0', 'project bar #1A1AA0');
+  const up = await pref('palette');
+  ok(up && up.critical === '#E00000', 'the user default is stored: ' + JSON.stringify(up).slice(0, 60));
+  ok(/E00000|1DB31D/.test((await text(pg, 'f40-eva')).toUpperCase()) , 'EVA legend lists the classic colours');
+  await shot(pg, 'F40');
+  // the Gantt reads the same user colours
+  await app(pg, () => { const p = JSON.parse(JSON.stringify(window.__wsApi.project())); p.dataDate = 10; window.__wsApi.commit(p, 'data date'); window.__wsApp.setState({ tab: 'gantt' }); }); await pg.waitForTimeout(800);
+  const g1 = await gv();
+  ok(g1.root && g1.root.toUpperCase() === '#F1E7C9', 'the Gantt root row uses the user colour: ' + g1.root);
+  ok(g1.dd && g1.dd.color === '#333333' && g1.dd.dash === true, 'the Gantt data-date line is dark and dashed: ' + JSON.stringify(g1.dd));
+  await ensure();
+  await tab(pg, 'Colours');
+  // per-project override
+  await pg.locator(sel('f40-scope-project')).check(); await pg.waitForTimeout(200);
+  await pg.locator(sel('f40-col-critical')).evaluate((el) => { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(el, '#0000ff'); el.dispatchEvent(new Event('input', { bubbles: true })); });
+  await pg.waitForTimeout(400);
+  const f07 = await ext(pg, 'F07');
+  ok(f07 && f07.palette && f07.palette.critical.toLowerCase() === '#0000ff', 'project scope writes ext.F07.palette.critical');
+  ok(/project/i.test(await text(pg, 'f40-src-critical')) && await has(pg, 'f40-overrides'), 'the critical row says "project" and the override chip counts it');
+  ok((await attr('f40-bar-A2', 'fill')).toLowerCase() === '#0000ff', 'the thumbnail follows the override');
+  await undo(pg);
+  ok(!(await ext(pg, 'F07')) || !(await ext(pg, 'F07')).palette, 'one Undo removes the project override');
+  await click(pg, 'f40-col-reset-all');
+  ok((await pref('palette')) && Object.keys(await pref('palette')).length === 0, 'Reset all clears the user colours');
+  ok(await attr('f40-bar-A2', 'fill') === '#D9482B', 'back to the default critical colour');
+
+  // density
+  await tab(pg, 'Density');
+  ok(/26|22|19/.test(await text(pg, 'f40-dens-note')) && await attr('f40-dens-preview', 'data-row-h') !== '20', 'auto density: the project size picks the height');
+  await click(pg, 'f40-dens-20');
+  ok(await attr('f40-dens-preview', 'data-row-h') === '20' && (await pg.locator(sel('f40-dens-row')).first().evaluate(e => e.getBoundingClientRect().height)) >= 19.5, 'Default: 20 px preview rows');
+  await click(pg, 'f40-dens-24');
+  ok(await attr('f40-dens-preview', 'data-row-h') === '24' && (await pref('density')) === '24', 'Comfortable: 24 px preview rows, stored');
+  await app(pg, () => window.__wsApp.setState({ tab: 'gantt' })); await pg.waitForTimeout(600);
+  ok((await gv()).rowH >= 24, 'the Gantt rows follow the 24 px choice: ' + (await gv()).rowH);
+
+  // storages
+  await ensure();
+  await tab(pg, 'Storages');
+  const nW = +(await text(pg, 'f40-stor-n-working')), nB = +(await text(pg, 'f40-stor-n-baseline')), nP = +(await text(pg, 'f40-stor-n-portfolio'));
+  ok(nW >= 1 && nP >= nW, 'storages count the Projects store: working ' + nW + ', baseline ' + nB + ', portfolio ' + nP);
+
+  // persists across reload
+  await saveReload(pg);
+  ok((await pref('density')) === '24', 'the density choice survives a reload');
+  await pg.context().close();
+}
+
 console.log(errors.length ? '\npage errors:\n  ' + errors.join('\n  ') : '\nno page errors');
 await browser.close();
 console.log(`\ntest-ws-c12-ui: ${fails} failed`);
