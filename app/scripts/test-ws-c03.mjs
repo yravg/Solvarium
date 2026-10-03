@@ -15,6 +15,8 @@ import { planMove, planDuration, planLink, planUnlink, planSetNet, planCreate, p
 import { planPaste, planFill, planClear, planFilterValue, planNewPhase, planExclude, planEnclose, planAddToPerformance, planCut, cellKeyOf } from '../src/workspace/logic/ganttCmds.js';
 import { copyRows } from '../src/workspace/logic/bulkEdit.js';
 import { readRecord } from '../src/workspace/logic/perfInput.js';
+import { scenarioTrendPanel, mcTrendPanel } from '../src/workspace/logic/ganttPanes.js';
+import { setDur } from '../src/workspace/logic/riskScenarios.js';
 import { earnedSeries, beamOf, linkFilter, fitNameWidth, asgRows, paneAxis, paletteOf, PALETTE_DEFAULT, isHammock, dcmaCounts, statusLine } from '../src/workspace/logic/ganttPanes.js';
 import { explainWhy, delayReasons, reasonText, workingIntervals } from '../src/workspace/logic/whyTrace.js';
 import { ranksOf, layeredLayout, neighbourhood, wbsTree, obsTree, proposeLink, sceneSvg, DIAGRAMS, NODE } from '../src/workspace/logic/diagrams.js';
@@ -779,6 +781,30 @@ async function versionKeeps(key, value) {
   eq(filterChooser(items, { query: 'freereserv' }).map(i => i.key), ['ff'], 'F06: search matches the Spider name f_FreeReserv');
   eq(filterChooser(items, { query: 'RES', group: 'reserves' }).map(i => i.key), ['tf', 'tff', 'ff', 'sup', 'neg'], 'F06: search and group combine, case does not matter (the Reserv* names)');
   eq(filterChooser(items, { query: 'zzz' }), [], 'F06: nothing matches');
+}
+
+// F07: the two SP-trend panes: 3 scenarios (Duration + Expenses) and Monte Carlo
+{
+  const wk5 = [1, 1, 1, 1, 1, 0, 0], H = 80;
+  const A = (id, dur, preds = []) => ({ id, name: 'Act ' + id, dur, preds, req: { R: 1 }, cal: 'c' });
+  const base = { key: 'x', name: 'x', unit: 'd', horizon: H, defaultCal: 'c', calendars: { c: E.makeCalendar('c', 'c', wk5, 0, H) }, resources: [{ id: 'R', name: 'R', cap: 1, rate: 100 }], dayCost: 50, deadlineWd: null, penaltyPerDay: 0, currency: '', activities: [A('A', 10), A('B', 10, [{ id: 'A', type: 'FS', lag: 0 }])] };
+  const none = scenarioTrendPanel(base);
+  ok(none.note === 'no scenarios' && !none.series, 'F07: no optimistic / pessimistic values stored: the pane says there are no scenarios');
+  let p = setDur(base, 'opt', 'A', 8); p = setDur(p, 'pes', 'B', 14);
+  const sc = scenarioTrendPanel(p);
+  eq(sc.series.map(s => s.name), ['Duration', 'Expenses'], 'F07: scenario pane: Duration and Expenses series');
+  eq(sc.series[0].pts.map(q => q.label), ['Optimistic', 'Most likely', 'Pessimistic'], 'F07: the three scenarios are the points');
+  // wd: opt 18, ML 20, pes 24; cost = own cost (dur x 100) + 50 / wd: opt 1800+900, ML 2000+1000, pes 2400+1200
+  eq(sc.series[0].pts.map(q => q.raw), [18, 20, 24], 'F07: scenario durations 18 / 20 / 24 wd (the engine CPM of each version)');
+  eq(sc.series[1].pts.map(q => q.raw), [2700, 3000, 3600], 'F07: scenario expenses 2,700 / 3,000 / 3,600');
+  eq(sc.series[0].pts.map(q => Math.round(q.v)), [90, 100, 120], 'F07: plotted as % of the most likely version, so duration and cost share one axis');
+  eq(sc.series[0].color !== sc.series[1].color && sc.indexed, true, 'F07: two colours, an indexed x axis');
+  const mcNone = mcTrendPanel(base);
+  ok(mcNone.note === 'no monte carlo' && !mcNone.series, 'F07: no Monte Carlo run on this version: the pane says so');
+  const withRuns = { ...base, ext: { F66: { runs: [{ seed: 1, iterations: 1000, p: { 50: 20, 80: 22 }, cost: { 50: 3000, 80: 3300 } }, { seed: 2, iterations: 1000, p: { 50: 21, 80: 23 }, cost: { 50: 3150, 80: 3400 } }] } } };
+  const mc = mcTrendPanel(withRuns);
+  eq([mc.series.map(s => s.name), mc.series[0].pts.map(q => q.raw), mc.series[1].pts.map(q => q.raw)], [['Duration P50', 'Expenses P50'], [20, 21], [3000, 3150]], 'F07: Monte Carlo pane: P50 duration and expenses of each stored run');
+  eq(mc.series[0].pts.map(q => Math.round(q.v)), [100, 105], 'F07: plotted against the first run');
 }
 
 await versionKeeps('F06', { thresholdH: 16, basis: 'finish', unit: 'd', dragCal: '24h', floats: false });
