@@ -45,6 +45,16 @@ export function parseMacroTable(text, { std = {}, source = 'window' } = {}) {
   return { rows, errors };
 }
 
+/** the macro panel of the editor: the standard macros, then the macros of the user option text and of the editor field, the editor overriding the option; each row with its source */
+export function macroSources({ window: w = '', option: o = '', std = {} } = {}) {
+  const a = parseMacroTable(o, { std, source: 'option' }), b = parseMacroTable(w, { std, source: 'window' });
+  const own = new Map();
+  for (const r of [...a.rows, ...b.rows]) if (r.source !== 'standard') own.set(r.name, r);
+  return { rows: [...a.rows.filter(r => r.source === 'standard'), ...own.values()], errors: [...a.errors.map(e => ({ ...e, where: 'option' })), ...b.errors.map(e => ({ ...e, where: 'window' }))], map: Object.fromEntries([...own.values()].map(r => [r.name, r.value])) };
+}
+/** deleting a project script needs the project code typed exactly */
+export const deleteConfirmed = (typed, code) => !!code && String(typed) === String(code);
+
 const unquote = (s) => (s.length > 1 && s[0] === '"' && s[s.length - 1] === '"' ? s.slice(1, -1).replace(/""/g, '"') : s);
 
 /** the line without its // comment (outside quotes) */

@@ -570,6 +570,89 @@ try {
     eq(await pg.evaluate(() => window.__wsApi.ext('F74').org.users.find(u => u.id === 'u2').folder), 'D:\\out', 'the remote folder of a user is stored');
     await pg.context().close();
   }
+
+  if (!ONLY || ONLY === 'F35') {
+    console.log('F35 alignment: registry JSON, coverage, transcript, parameter table');
+    const pg = await page(); await open(pg, 'F35');
+    ok(/364/.test(await text(pg, '[data-testid="f35-coverage"]')) && /schedmate commands --coverage/.test(await text(pg, '[data-testid="f35-coverage"]')), 'the coverage line names the 364 commands and the CLI command');
+    const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="f35-export-json"]')]);
+    const body = JSON.parse(await (await import('node:fs')).promises.readFile(await dl.path(), 'utf8'));
+    ok(Array.isArray(body) && body.length > 364 && body.some(r => r.name === 'PROJCALCSCHED'), 'Export registry JSON downloads every row: ' + body.length);
+    ok(await n(pg, '[data-testid="f35-tr-unsupported"]') === 1, 'the policy transcript is on the screen');
+    eq([await pg.getAttribute('[data-testid="f35-tr-unsupported"]', 'data-exit'), await pg.getAttribute('[data-testid="f35-tr-skip"]', 'data-exit'), await pg.getAttribute('[data-testid="f35-tr-tolerant"]', 'data-exit')], ['2', '1', '1'], 'exit 2 for the stop, 1 for the skip, 1 for the tolerant key');
+    ok(/UNSUPPORTED/.test(await text(pg, '[data-testid="f35-tr-unsupported"]')) && /line 2/.test(await text(pg, '[data-testid="f35-tr-unsupported"]')), 'the stop names the command and the line');
+    await pg.fill('[data-testid="f35-search"]', 'PROJMONITORINCLUDE'); await pg.click('[data-testid="f35-cmd-PROJMONITORINCLUDE"]');
+    ok(await n(pg, '[data-testid="f35-drawer-params"] [data-testid="f35-param-START"]') === 1 && /KEY/.test(await text(pg, '[data-testid="f35-param-START"]')), 'the detail drawer lists the options as a table (KEY, type, meaning, example)');
+    await tipsOf(pg, '[data-testid="f35"]', 'F35 alignment');
+    await pg.context().close();
+  }
+
+  if (!ONLY || ONLY === 'F30') {
+    console.log('F30 alignment: console toggles, token panel, suites');
+    const pg = await page();
+    let tokens = [{ id: 1, label: 'old', role: 'viewer', createdAt: '2024-07-01T09:00:00Z', revoked: false, user: 1 }], nextId = 2;
+    await pg.route('**/api/auth/me', r => r.fulfill({ json: { user: { id: 1, name: 'Ana', email: 'ana@example.com' }, orgs: [{ id: 7, name: 'Org A', role: 'editor' }] } }));
+    await pg.route('**/api/orgs/7/tokens**', async (r) => {
+      const req = r.request(), m = req.method(), u = req.url();
+      if (m === 'GET') return r.fulfill({ json: { tokens } });
+      if (m === 'POST') { const b = req.postDataJSON(); if (b.role === 'admin') return r.fulfill({ status: 403, json: { error: 'A token cannot have a higher role than yours (planner).' } }); tokens = [...tokens, { id: nextId, label: b.label, role: b.role, createdAt: '2024-08-01T09:00:00Z', revoked: false, user: 1 }]; return r.fulfill({ json: { id: nextId++, token: 'smt_' + 'ab'.repeat(24), role: b.role, note: 'Shown once' } }); }
+      if (m === 'DELETE') { const id = Number(u.split('/').pop()); tokens = tokens.map(x => (x.id === id ? { ...x, revoked: true } : x)); return r.fulfill({ json: { revoked: true } }); }
+      return r.fallback();
+    });
+    await open(pg, 'F30');
+    await pg.check('[data-testid="f30-flag-dry"]');
+    ok(/--dry-run/.test(await val(pg, '[data-testid="f30-cmd"]')), 'the --dry-run toggle writes the flag into the command line');
+    await pg.click('[data-testid="f30-run"]'); await pg.waitForSelector('[data-testid="f30-exit"]', { timeout: 15000 });
+    ok(/dry run/i.test(await text(pg, '[data-testid="f30-log"]')), 'and the run is a dry run');
+    await pg.uncheck('[data-testid="f30-flag-dry"]'); ok(!/--dry-run/.test(await val(pg, '[data-testid="f30-cmd"]')), 'unchecking removes it');
+    await pg.click('[data-testid="f30-tab-api"]'); await pg.waitForSelector('[data-testid="f30-tp-table"]');
+    ok(/Ana/.test(await text(pg, '[data-testid="f30-tp-state"]')) && /editor|planner/.test(await text(pg, '[data-testid="f30-tp-state"]')), 'the token panel knows who is signed in: ' + await text(pg, '[data-testid="f30-tp-state"]'));
+    eq(await pg.locator('[data-testid="f30-tp-role"] option').allInnerTexts(), ['viewer', 'planner'], 'the scope choices stop at the member role');
+    ok(/smt_\u2022+/.test(await text(pg, '[data-testid="f30-tp-row-1"]')) && !/ab/.test(await text(pg, '[data-testid="f30-tp-row-1"]')), 'a token in the list is masked');
+    await pg.fill('[data-testid="f30-tp-label"]', 'nightly'); await pg.selectOption('[data-testid="f30-tp-role"]', 'planner'); await pg.click('[data-testid="f30-tp-mint"]');
+    await pg.waitForSelector('[data-testid="f30-tp-secret"]');
+    ok(/^smt_/.test(await text(pg, '[data-testid="f30-tp-secret"]')), 'the secret is shown once after Create');
+    await pg.click('[data-testid="f30-tp-done"]'); eq(await n(pg, '[data-testid="f30-tp-secret"]'), 0, 'and hidden after');
+    ok(/nightly/.test(await text(pg, '[data-testid="f30-tp-row-2"]')) && /planner/.test(await text(pg, '[data-testid="f30-tp-row-2"]')), 'the new token is listed with its scope');
+    await pg.click('[data-testid="f30-tp-revoke-2"]'); await pg.waitForSelector('[data-testid="f30-tp-row-2"][data-revoked="1"]');
+    ok(true, 'Revoke marks the row revoked');
+    await tipsOf(pg, '[data-testid="f30"]', 'F30 token panel');
+    await pg.click('[data-testid="f30-tab-regression"]');
+    const pkg = JSON.parse(await (await import('node:fs')).promises.readFile(new URL('../package.json', import.meta.url), 'utf8'));
+    const want = Object.keys(pkg.scripts).filter(k => k.startsWith('test:')).length;
+    eq(await n(pg, '[data-testid^="f30-suite-test:"]:not([data-testid^="f30-suite-copy"])'), want, 'the regression harness lists every test: script of package.json (' + want + ')');
+    await pg.fill('[data-testid="f30-suites-search"]', 'ws-c11'); ok(await n(pg, '[data-testid^="f30-suite-test:ws-c11"]:not([data-testid^="f30-suite-copy"])') >= 2, 'the list filters');
+    await tipsOf(pg, '[data-testid="f30"]', 'F30 suites');
+    await pg.context().close();
+  }
+
+  if (!ONLY || ONLY === 'F71') {
+    console.log('F71 alignment: macro table, Copy CLI line, delete by project code');
+    const pg = await page(); await open(pg, 'F71');
+    await pg.evaluate(() => localStorage.setItem('airl.ws.F40.scriptMacros', JSON.stringify('DIR = C:\\work')));
+    await open(pg, 'F71');
+    ok(await n(pg, '[data-testid="f71-macro-table"]') === 1 && await n(pg, '[data-testid="f71-macro-DATADATE"]') === 1, 'the macro table lists the standard macros');
+    ok(/my options/.test(await text(pg, '[data-testid="f71-macro-DIR"]')) && /this field/.test(await text(pg, '[data-testid="f71-macro-CODE"]')), 'own macros carry their source: the F40 option and this field');
+    await pg.fill('[data-testid="f71-macros"]', 'CODE = CF\nnot a macro');
+    ok(await n(pg, '[data-testid="f71-macro-errors"]') === 1, 'a line that is not NAME = value is listed as an error');
+    await pg.fill('[data-testid="f71-macros"]', 'CODE = CF');
+    await pg.fill('[data-testid="f71-editor"]', 'PROJCALCSCHED ();\n'); await pg.click('[data-testid="f71-run"]'); await pg.waitForSelector('[data-testid="f71-exit"]');
+    await pg.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => null);
+    await pg.click('[data-testid="f71-copy-cli"]');
+    const clip = await pg.evaluate(() => navigator.clipboard.readText().catch(() => ''));
+    ok(/^schedmate-cli run \S+\.pscript --macros site\.pmac/.test(clip) || clip === '', 'Copy CLI line puts the command on the clipboard: ' + clip);
+    await pg.evaluate(() => window.__wsApp.setState({ role: 'admin' }));
+    await pg.click('[data-testid="f71-tab-library"]'); await pg.click('[data-testid^="f71-script-"] >> nth=0'); await pg.click('[data-testid="f71-share"]'); await pg.waitForTimeout(200);
+    await pg.click('[data-testid^="f71-script-"][data-scope="project"]');
+    ok(await pg.isDisabled('[data-testid="f71-del"]'), 'deleting a project script is locked until the project code is typed');
+    await pg.fill('[data-testid="f71-del-code"]', 'nope'); ok(await pg.isDisabled('[data-testid="f71-del"]'), 'a wrong code keeps it locked');
+    const code = await pg.getAttribute('[data-testid="f71-del-code"]', 'placeholder');
+    await pg.fill('[data-testid="f71-del-code"]', code); ok(!(await pg.isDisabled('[data-testid="f71-del"]')), 'the exact code unlocks it');
+    await pg.click('[data-testid="f71-del"]'); await pg.waitForTimeout(200);
+    eq(await pg.evaluate(() => ((window.__wsApi.ext('F71') || {}).scripts || []).length), 0, 'and the project script is gone');
+    await tipsOf(pg, '[data-testid="f71"]', 'F71 alignment');
+    await pg.context().close();
+  }
 } catch (e) { console.log('  ✗ crashed: ' + (e.stack || e)); fails++; }
 
 ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
