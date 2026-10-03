@@ -3,7 +3,7 @@
 // and the dated release-review log. Markdown export and "copy as test comment".
 import React from 'react';
 import { STATUS, mergeGaps, mergeEvidence, EVIDENCE_STATUS, DISCREPANCIES, PARITY, setGap, setEvidence, addLog, counts, basisCounts, verifyDiscrepancies, testComment, gapsMarkdown } from '../logic/gaps.js';
-import { Chip, Btn, Sec, STATUS_KIND, today, copyText } from './c10kit.jsx';
+import { Chip, Btn, Sec, STATUS_KIND, today, copyText, winTip, onCtx, tipProps } from './c10kit.jsx';
 
 const BASES = ['all', 'asserted', 'informational', 'excluded'];
 const BASIS_KIND = { asserted: 'good', informational: 'warn', excluded: 'na' };
@@ -37,13 +37,13 @@ export default function F33Window({ api }) {
   };
 
   return (
-    <div className="c4" data-testid="f33">
+    <div className="c4" data-testid="f33" {...winTip('F33')} onContextMenu={onCtx(api)}>
       <div className="c4-head">
         <span className="c4-title">{t('ws.f33.title')}</span>
         <span className="c4-sub">{t('ws.f33.sub', { g: gaps.length, d: DISCREPANCIES.length })}</span>
         <span className="c4-grow" />
-        <Btn onClick={exportMd} testid="f33-md">{t('ws.f33.md')}</Btn>
-        <Btn onClick={comment} testid="f33-comment">{copied ? t('ws.f33.copied') : t('ws.f33.comment')}</Btn>
+        <Btn onClick={exportMd} tip="ws.f33.tip_md" testid="f33-md">{t('ws.f33.md')}</Btn>
+        <Btn onClick={comment} tip="ws.f33.tip_comment" testid="f33-comment">{copied ? t('ws.f33.copied') : t('ws.f33.comment')}</Btn>
       </div>
       <div className="c4-body">
       <div className="c10-note" data-testid="f33-rule">{t('ws.f33.rule')}</div>
@@ -78,7 +78,7 @@ export default function F33Window({ api }) {
       </Sec>
 
       <Sec title={t('ws.f33.disc')} right={<span className="c4-muted">{t('ws.f33.disc_sub')}</span>} testid="f33-disc">
-        <div className="c10-filters" style={{ marginBottom: 6 }}>
+        <div className="c10-filters" style={{ marginBottom: 6 }} {...tipProps('ws.f33.tip_basis')}>
           {BASES.map(b => <button key={b} type="button" className="c10-pill" aria-pressed={basis === b} onClick={() => setBasis(b)} data-testid={'f33-basis-' + b}>{t('ws.f33.b_' + b)} {bc[b]}</button>)}
         </div>
         <div className="c10-tbl-wrap">
@@ -131,7 +131,7 @@ export default function F33Window({ api }) {
           <div className="c10-filters" style={{ marginBottom: 8 }}>
             <input className="c10-input" value={note.title} onChange={(e) => setNote(n => ({ ...n, title: e.target.value }))} placeholder={t('ws.f33.log_title')} aria-label={t('ws.f33.log_title')} data-testid="f33-log-title" />
             <input className="c10-input" style={{ flex: 1 }} value={note.text} onChange={(e) => setNote(n => ({ ...n, text: e.target.value }))} placeholder={t('ws.f33.log_text')} aria-label={t('ws.f33.log_text')} data-testid="f33-log-text" />
-            <Btn kind="primary" onClick={addEntry} disabled={!note.title.trim()} testid="f33-log-add">{t('ws.f33.log_add')}</Btn>
+            <Btn kind="primary" onClick={addEntry} disabled={!note.title.trim()} tip="ws.f33.tip_log_add" testid="f33-log-add">{t('ws.f33.log_add')}</Btn>
           </div>
         )}
         {log.length ? log.map((l, i) => (

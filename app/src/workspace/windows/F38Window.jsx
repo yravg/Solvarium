@@ -4,15 +4,15 @@ import React from 'react';
 import { TAGS, SOURCES, sourceCounts, SCHEMA, RESERVED, SCHEMA_VERSION, schemaStats, schemaCheck, REQUIREMENTS, reqState, coverage, FORMULAS, workedExample, SCOPE, PHASES, scopeCounts, EXIT,
   tagAudit, searchDocs, hubMarkdown, FORMAT_PAGES, ENGINE_PAGES, HUB } from '../logic/docsHub.js';
 import { EXPECT, fmtMs } from '../logic/acceptance.js';
-import { Chip, Btn, Sec, STATUS_KIND, copyText } from './c10kit.jsx';
+import { Chip, Btn, Sec, STATUS_KIND, copyText, winTip, onCtx } from './c10kit.jsx';
 
 const READMES = import.meta.glob('../../io/README-*.md', { query: '?raw', import: 'default', eager: true });
 const readmeOf = (path) => { const k = Object.keys(READMES).find(x => x.endsWith('/' + path.split('/').pop())); return k ? READMES[k] : ''; };
 const REQ_KIND = { ok: 'good', gap: 'warn', missing: 'bad', planned: 'na' };
 
-export default function F38Window({ api }) {
+export default function F38Window({ api, props }) {
   const t = api.t;
-  const [sec, setSec] = React.useState('tags'), [q, setQ] = React.useState(''), [missingOnly, setMissingOnly] = React.useState(false);
+  const [sec, setSec] = React.useState(props && HUB.some(h => h.id === props.section) ? props.section : 'tags'), [q, setQ] = React.useState(''), [missingOnly, setMissingOnly] = React.useState(false);
   const [ent, setEnt] = React.useState('Activity'), [copied, setCopied] = React.useState(false);
   const proj = api.project(), cpm = api.cpm();
   const hits = React.useMemo(() => searchDocs(q), [q]);
@@ -76,7 +76,7 @@ export default function F38Window({ api }) {
         <div key={f.id} className="c10-card" data-testid={'f38-formula-' + f.id}>
           <h5>{t('ws.f38.f_' + f.id)}</h5>
           {f.lines.map(l => <div key={l} className="c4-mono">{l}</div>)}
-          <div className="c10-filters">{f.links.map(l => <Btn key={l} kind="link" onClick={() => document.querySelector('[data-testid="f38-formula-' + l + '"]')?.scrollIntoView({ block: 'nearest' })} testid={'f38-link-' + f.id + '-' + l}>{t('ws.f38.f_' + l)}</Btn>)}</div>
+          <div className="c10-filters">{f.links.map(l => <Btn key={l} kind="link" tip="ws.f38.tip_formula_link"onClick={() => document.querySelector('[data-testid="f38-formula-' + l + '"]')?.scrollIntoView({ block: 'nearest' })} tip="ws.f38.tip_formula_link" testid={'f38-link-' + f.id + '-' + l}>{t('ws.f38.f_' + l)}</Btn>)}</div>
         </div>))}</div>
       <div style={{ marginTop: 8 }} data-testid="f38-example">
         {ex ? t('ws.f38.example', { id: ex.id, dur: ex.dur, es: ex.es == null ? '—' : ex.es, ef: ex.ef == null ? '—' : ex.ef, tf: ex.tf == null ? '—' : ex.tf, cost: ex.cost.toLocaleString('en-US') }) : <span className="c4-muted">{t('ws.f38.example_none')}</span>}
@@ -103,11 +103,11 @@ export default function F38Window({ api }) {
 
   const main = { tags: Tags, sources: Sources, schema: Schema, coverage: Coverage, formulas: Formulas, scope: Scope }[sec];
   return (
-    <div className="c4" data-testid="f38">
+    <div className="c4" data-testid="f38" {...winTip('F38')} onContextMenu={onCtx(api)}>
       <div className="c4-head">
         <span className="c4-title">{t('ws.f38.title')}</span><span className="c4-sub">{t('ws.f38.sub')}</span><span className="c4-grow" />
-        <Btn onClick={link} testid="f38-link">{copied ? t('ws.f38.copied') : t('ws.f38.copy_link')}</Btn>
-        <Btn onClick={md} testid="f38-md">{t('ws.f38.md')}</Btn>
+        <Btn onClick={link} tip="ws.f38.tip_link" testid="f38-link">{copied ? t('ws.f38.copied') : t('ws.f38.copy_link')}</Btn>
+        <Btn onClick={md} tip="ws.f38.tip_md" testid="f38-md">{t('ws.f38.md')}</Btn>
       </div>
       <div className="c4-body">
         <div className="c10-split">

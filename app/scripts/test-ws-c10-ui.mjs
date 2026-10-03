@@ -224,6 +224,96 @@ if (want('F38')) {
   await shot('F38');
 }
 
+if (want('F42')) {
+  console.log('F42 Guided tutorials');
+  await openWin('F42');
+  await pg.evaluate(() => { try { Object.keys(localStorage).filter(k => k.startsWith('airl.ws.F42.')).forEach(k => localStorage.removeItem(k)); } catch { /* none */ } });
+  await openWin('F42');
+  ok((await pg.$$('[data-testid^="f42-stage-"]')).length === 8, 'eight tutorial stages');
+  ok((await text('f42-step')).toLowerCase().includes('step 1 of 8'), 'starts at step 1');
+  await pg.click(T('f42-go'));
+  ok((await pg.evaluate(() => window.__wsApp.state.tab)) === 'projects', 'stage 1 opens the Projects tab');
+  for (let i = 0; i < 7; i++) await pg.click(T('f42-next'));
+  ok((await text('f42-step')).toLowerCase().includes('step 8 of 8'), 'next x7 reaches the last step');
+  ok(await pg.isVisible(T('f42-result')), 'the last step shows the values');
+  ok((await text('f42-k-duration')).includes('93 wd'), 'duration 93 wd');
+  ok((await text('f42-k-finish')).includes('21-Nov-24'), 'finish 21-Nov-24');
+  ok((await text('f42-k-cost')).includes('1.12m'), 'total cost 1.12m');
+  ok((await pg.$$('[data-testid^="f42-as-"][data-ok="1"]')).length === 6, 'all six asserted values hold');
+  ok((await pg.$$('[data-testid^="f42-critical"] .c4-mono')).length > 5, 'critical activities listed');
+  await pg.click(T('f42-next'));
+  ok(await pg.isVisible(T('f42-finished')), 'finishing marks the tutorial done');
+  // progress survives a reload; Replay clears it; Skip is available at any step
+  await openWin('F42');
+  ok(await pg.isVisible(T('f42-finished')), 'progress is remembered after reload');
+  await pg.click(T('f42-replay'));
+  ok((await text('f42-step')).toLowerCase().includes('step 1 of 8') && !(await pg.isVisible(T('f42-finished'))), 'Replay starts over');
+  await pg.click(T('f42-skip'));
+  ok((await text('f42-step')).toLowerCase().includes('skipped'), 'Skip is available');
+  await pg.click(T('f42-replay'));
+  // gallery
+  await pg.click(T('tab-gallery'));
+  ok((await pg.$$('[data-testid^="f42-wf-"]')).length === 4, 'four walkthroughs');
+  ok((await text('f42-wf-cf1')).includes('82 wd'), 'House A walkthrough states its expected 82 wd');
+  ok((await text('f42-wf-ctl')).includes('needs the real file'), 'control walkthrough says it needs the real file');
+  await pg.click(T('f42-open-lvl'));
+  await pg.click(T('f42-do-lvl-compare'));
+  ok((await pg.evaluate(() => window.__wsApp.state.tab)) === 'assurance', 'a walkthrough step opens its screen');
+  // House A walk
+  await pg.click(T('tab-walk'));
+  ok((await text('f42-w-finish')).includes('22/09/2009 17:00'), 'walk: finish 22/09/2009 17:00');
+  ok((await text('f42-w-finish')).toLowerCase().includes('82 working days'), 'walk: 82 working days');
+  ok((await text('f42-cost-total')).includes('502,094.40'), 'walk: total R$ 502,094.40');
+  ok((await text('f42-cost-B')).includes('240,548.00'), 'walk: resource B cost');
+  ok((await text('f42-peaks')).includes('B 20/10 over') && (await text('f42-peaks')).includes('C 3/2 over'), 'walk: B and C over capacity');
+  // FinMat
+  await pg.click(T('tab-mp'));
+  ok((await text('f42-mp-notice')).includes('Time x Location') && (await text('f42-mp-notice')).includes('never dropped silently'), 'unsupported parts are reported');
+  ok((await pg.$$('[data-testid^="f42-mp-"] .c4-chip.bad')).length === 3, 'three parts marked not imported');
+  const mpJson = JSON.stringify({ activities: Array.from({ length: 54 }, (_, i) => ({ Code: 'X' + i })), resources: Array.from({ length: 9 }, (_, i) => ({ Code: 'R' + i })), assigns: Array.from({ length: 137 }, (_, i) => ({ A: i })) });
+  await pg.setInputFiles(T('f42-mp-file'), { name: 'mp.json', mimeType: 'application/json', buffer: Buffer.from(mpJson) });
+  await pg.waitForSelector(T('f42-mp-check'));
+  ok((await text('f42-mp-check')).includes('54 / 54') && (await text('f42-mp-check')).includes('137 / 137'), 'file check: 54 / 9 / 137');
+  // personas
+  await pg.click(T('tab-personas'));
+  ok((await pg.$$('button[data-testid^="f42-p-"]')).length === 6, 'six personas');
+  await pg.click(T('f42-p-cost'));
+  ok((await pg.evaluate(() => window.__wsApp.state.tab)) === 'timecost', 'Cost controller opens Time-Cost');
+  await pg.click(T('f42-p-viewer'));
+  ok((await pg.evaluate(() => window.__wsApp.state.role)) === 'viewer', 'Viewer persona sets the viewer role');
+  ok((await text('f42-p-note')).includes('read-only') || (await text('f42-p-note')).includes('viewer'), 'the note says what Viewer does');
+  await pg.click(T('f42-p-pm'));
+  ok((await pg.evaluate(() => window.__wsApp.state.role)) === 'planner', 'another persona lifts the viewer role back');
+  ok((await pg.evaluate(() => window.__wsApi.prefs('F42').get('persona'))) === 'pm', 'the persona is remembered');
+  await pg.click(T('tab-tutorial'));
+  await shot('F42');
+}
+
+if (want('TIPS')) {
+  console.log('Tooltips and What is this?');
+  await openWin('F08');
+  ok(((await pg.getAttribute(T('f08'), 'data-ctx')) || '') === 'F08', 'window root carries its scope');
+  const tip = await pg.getAttribute(T('f08-run'), 'data-tip');
+  ok(!!tip && tip === (await pg.getAttribute(T('f08-run'), 'title')) && tip.length > 20, 'a button has a tooltip (title = data-tip)');
+  for (const [f, sel] of [['F27', 'f27-md'], ['F33', 'f33-md'], ['F38', 'f38-md'], ['F42', 'f42-next']]) {
+    await openWin(f);
+    ok(!!(await pg.getAttribute(T(sel), 'data-tip')) && !!(await pg.getAttribute(T(f.toLowerCase()), 'data-tip')), f + ': window and control tooltips');
+  }
+  await openWin('F42');
+  ok((await pg.getAttribute(T('f42-next'), 'data-tip')).includes('Mark this stage done'), 'English tooltip');
+  // "What is this?" targets: the glossary on a term, the hub on a section
+  await openWin('F27', { term: 'Hammock' });
+  ok((await pg.inputValue(T('f27-q'))) === 'Hammock', 'F27 opened on a term shows that term');
+  await openWin('F38', { section: 'formulas' });
+  ok(await pg.isVisible(T('f38-formulas')), 'F38 opened on a section shows that section');
+  // tooltips follow the language
+  await openWin('F27');
+  await pg.click(T('f27-lang-id'));
+  ok((await pg.getAttribute(T('f27-md'), 'data-tip')).startsWith('Unduh'), 'Indonesian tooltip');
+  await pg.click(T('f27-lang-en'));
+  ok((await pg.getAttribute(T('f27-md'), 'data-tip')).startsWith('Download'), 'English again');
+}
+
 await browser.close();
 if (errors.length) { console.log('console errors:', errors.slice(0, 5)); fails++; }
 console.log(fails ? 'FAILED ' + fails : 'test-ws-c10-ui: all checks passed');
