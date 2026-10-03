@@ -1,0 +1,230 @@
+// Users, access rights, invitations, notifications and chat threads of an organisation (F74: SP-05-31, SP-16-01, SP-AA-21, SP-01-10, SP-19-10, SP-04-15, SP-AB-18, SP-16-03,
+// SP-16-04, SP-04-16). Pure: the window keeps the organisation in ext.F74 of the project and every function returns a NEW organisation (never mutates).
+//
+// Rights: user x WBS node x field group -> none | read | write. The most specific grant wins (exact node beats '*', exact group beats '*', a later grant beats an earlier one),
+// and with no grant the role decides: viewer reads, planner and admin write. Viewer mode follows from that: a node where every group is 'none' is HIDDEN (a request for it is
+// 404, checked before anything else), a write without 'write' on the group is 403. The same two answers the hosted API gives.
+//
+//   levelOf(org, userId, node, group)         -> 'none' | 'read' | 'write'
+//   visibleNodes(org, userId, nodes)          -> the nodes the user can see
+//   checkAccess(org, userId, project, { activityId, group, write }) -> { ok: true } | { ok: false, status: 404 | 403, reason }
+//   guardFor(org, userId, project)            -> (entry, stmt) => null | { status, reason }   the script session's `guard`; hiddenFor(...) its `hidden`
+//   setGrant / clearGrant / invite / acceptInvite / revokeInvite / setRole   admin actions, each leaves one audit row
+//   previewNotification / sendNotifications   recipients without e-mail listed and skipped; sending needs the confirmation; one audit row per mail
+//   setChat / postMessage / visibleThreads    chat threads: off by default, they follow the access rights
+//   securityCard(org)                         what protects the data, checked against the organisation's own settings
+import { argDigest } from './cmdRegistry.js';
+
+export const GROUPS = ['schedule', 'cost', 'progress', 'notes'];
+export const LEVELS = ['none', 'read', 'write'];
+export const ROLES = ['viewer', 'planner', 'admin'];
+export const ROLE_LEVEL = { viewer: 'read', planner: 'write', admin: 'write' };
+/** the server's organisation roles in the workspace's role names */
+export const SERVER_ROLE = { owner: 'admin', editor: 'planner', viewer: 'viewer' };
+/** commands the registry shows but this build cannot run: they need a contract (documents, mail, WEB storage) that does not exist here */
+export const GATED = [['DOCCLOSE', 'Close'], ['PROJTABDOCCOPY', 'Copy as new document'], ['SM_NOTIFY', 'Send notifications'], ['PROJTABUPLOADTOWEB', 'Upload to WEB']];
+/** field group of the SM_ commands (what a write touches) */
+const CMD_GROUP = { SM_SETDUR: 'schedule', SM_DELAY: 'schedule', SM_SETLAG: 'schedule', SM_SETDEMAND: 'cost', SM_CREATERESDEPS: 'schedule', SM_FIXSKILLS: 'schedule' };
+const rank = (l) => LEVELS.indexOf(l);
+const rowOf = (org, by, action, target, detail, now) => ({ at: new Date(now).toISOString(), user: by, action, target: target || '', detail: detail || '' });
+const withAudit = (org, patch, row) => ({ ...org, ...patch, audit: [...org.audit, row] });
+const userOf = (org, id) => org.users.find(u => u.id === id || u.email === id) || null;
+const isAdmin = (org, by) => { const u = userOf(org, by); return !!u && u.role === 'admin'; };
+const denied = (reason) => ({ ok: false, status: 403, error: reason });
+
+export function newOrg(name) {
+  return { name: String(name || 'Organisation'), users: [], grants: [], invites: [], mail: [], audit: [], chat: { enabled: false, threads: [] }, security: { allowedDomains: [], tokenDays: 30, minAdmins: 2 } };
+}
+export const EMAIL_RE = /^[^\s@,;]+@[^\s@,;]+\.[A-Za-z]{2,}$/;
+
+// ---------------------------------------------------------------- rights
+export function levelOf(org, userId, node, group) {
+  const u = userOf(org, userId); if (!u) return 'none';
+  let best = null, bs = -1;
+  for (const g of org.grants) {
+    if (g.user !== u.id || (g.node !== '*' && g.node !== node) || (g.group !== '*' && g.group !== group)) continue;
+    const s = (g.node === node ? 2 : 0) + (g.group === group ? 1 : 0);
+    if (s >= bs) { bs = s; best = g.level; }
+  }
+  return best || ROLE_LEVEL[u.role] || 'none';
+}
+export const nodeVisible = (org, userId, node) => GROUPS.some(g => levelOf(org, userId, node, g) !== 'none');
+export const visibleNodes = (org, userId, nodes) => nodes.filter(n => nodeVisible(org, userId, n));
+/** the matrix the window shows: rows = users, columns = node x group, each cell { level, source: 'grant' | 'role' } */
+export function matrix(org, nodes) {
+  return org.users.map(u => ({ user: u.id, name: u.name, role: u.role, cells: nodes.flatMap(n => GROUPS.map(g => {
+    const lv = levelOf(org, u.id, n, g), role = ROLE_LEVEL[u.role];
+    return { node: n, group: g, level: lv, source: lv === role && !org.grants.some(x => x.user === u.id && (x.node === '*' || x.node === n) && (x.group === '*' || x.group === g)) ? 'role' : 'grant' };
+  })) }));
+}
+const nodeOfActivity = (project, id) => { const a = (project.activities || []).find(x => x.id === id); return a ? a.wbs || '' : null; };
+export function checkAccess(org, userId, project, q) {
+  const node = nodeOfActivity(project, q.activityId);
+  if (node == null || !userOf(org, userId) || !nodeVisible(org, userId, node)) return { ok: false, status: 404, reason: 'activity ' + q.activityId + ' does not exist' };
+  const lv = levelOf(org, userId, node, q.group || 'schedule');
+  if (q.write && lv !== 'write') return { ok: false, status: 403, reason: 'no write access to ' + (q.group || 'schedule') + ' of "' + node + '" (' + lv + ')' };
+  if (!q.write && lv === 'none') return { ok: false, status: 404, reason: 'activity ' + q.activityId + ' does not exist' };
+  return { ok: true, level: lv, node };
+}
+/** a script token is hidden when it names an activity of a node the user cannot see */
+export const hiddenFor = (org, userId, project) => (v) => { const n = nodeOfActivity(project, v); return n != null && !nodeVisible(org, userId, n); };
+export function guardFor(org, userId, project) {
+  return (entry, st) => {
+    const group = CMD_GROUP[entry.name]; if (!group || entry.effect === 'read') return null;
+    const ids = entry.name === 'SM_SETLAG' ? st.pos.slice(0, 2) : entry.name === 'SM_CREATERESDEPS' ? [] : st.pos.slice(0, 1);
+    for (const id of ids) { const c = checkAccess(org, userId, project, { activityId: id, group, write: true }); if (!c.ok) return { status: c.status, reason: c.reason }; }
+    return null;
+  };
+}
+
+// ---------------------------------------------------------------- admin actions (each: { ok, org } | { ok: false, status, error })
+export function setGrant(org, g, by, now = Date.now()) {
+  if (!isAdmin(org, by)) return denied('only an admin changes access rights');
+  if (!userOf(org, g.user)) return { ok: false, status: 404, error: 'no user ' + g.user };
+  if (!LEVELS.includes(g.level)) return { ok: false, status: 400, error: 'level is none, read or write' };
+  if (g.group !== '*' && !GROUPS.includes(g.group)) return { ok: false, status: 400, error: 'group is ' + GROUPS.join(', ') + ' or *' };
+  const rest = org.grants.filter(x => !(x.user === g.user && x.node === g.node && x.group === g.group));
+  return { ok: true, org: withAudit(org, { grants: [...rest, { user: g.user, node: g.node, group: g.group, level: g.level }] }, rowOf(org, by, 'grant', g.user, g.node + ' / ' + g.group + ' = ' + g.level, now)) };
+}
+export function clearGrant(org, g, by, now = Date.now()) {
+  if (!isAdmin(org, by)) return denied('only an admin changes access rights');
+  const rest = org.grants.filter(x => !(x.user === g.user && x.node === g.node && x.group === g.group));
+  return { ok: true, org: withAudit(org, { grants: rest }, rowOf(org, by, 'grant-clear', g.user, g.node + ' / ' + g.group, now)) };
+}
+export function setRole(org, userId, role, by, now = Date.now()) {
+  if (!isAdmin(org, by)) return denied('only an admin changes roles');
+  if (!ROLES.includes(role)) return { ok: false, status: 400, error: 'role is viewer, planner or admin' };
+  const u = userOf(org, userId); if (!u) return { ok: false, status: 404, error: 'no user ' + userId };
+  if (u.role === 'admin' && role !== 'admin' && org.users.filter(x => x.role === 'admin').length < 2) return { ok: false, status: 409, error: 'the last admin keeps the role' };
+  return { ok: true, org: withAudit(org, { users: org.users.map(x => (x.id === u.id ? { ...x, role } : x)) }, rowOf(org, by, 'role', u.id, u.role + ' to ' + role, now)) };
+}
+const token = (s) => argDigest({ name: 'INVITE' }, { pos: [s], opts: {} });
+export function invite(org, i, by, now = Date.now()) {
+  if (!isAdmin(org, by)) return denied('only an admin invites people');
+  const email = String(i.email || '').trim().toLowerCase();
+  if (!EMAIL_RE.test(email)) return { ok: false, status: 400, error: '"' + i.email + '" is not an e-mail address' };
+  if (!ROLES.includes(i.role)) return { ok: false, status: 400, error: 'role is viewer, planner or admin' };
+  if (org.users.some(u => (u.email || '').toLowerCase() === email)) return { ok: false, status: 409, error: email + ' is already a user' };
+  if (org.invites.some(x => x.email === email && x.status === 'pending')) return { ok: false, status: 409, error: email + ' already has a pending invitation' };
+  const inv = { email, role: i.role, by, at: new Date(now).toISOString(), status: 'pending', token: token(email + '|' + now) };
+  return { ok: true, invite: inv, org: withAudit(org, { invites: [...org.invites, inv] }, rowOf(org, by, 'invite', email, i.role, now)) };
+}
+export function acceptInvite(org, tok, name, now = Date.now()) {
+  const inv = org.invites.find(x => x.token === tok && x.status === 'pending'); if (!inv) return { ok: false, status: 404, error: 'no pending invitation for this link' };
+  const id = 'u' + (org.users.length + 1), user = { id, name: String(name || inv.email.split('@')[0]), email: inv.email, role: inv.role };
+  return { ok: true, user, org: withAudit(org, { users: [...org.users, user], invites: org.invites.map(x => (x === inv ? { ...x, status: 'accepted' } : x)) }, rowOf(org, id, 'accept', inv.email, inv.role, now)) };
+}
+export function revokeInvite(org, tok, by, now = Date.now()) {
+  if (!isAdmin(org, by)) return denied('only an admin revokes invitations');
+  const inv = org.invites.find(x => x.token === tok && x.status === 'pending'); if (!inv) return { ok: false, status: 404, error: 'no pending invitation' };
+  return { ok: true, org: withAudit(org, { invites: org.invites.map(x => (x === inv ? { ...x, status: 'revoked' } : x)) }, rowOf(org, by, 'invite-revoke', inv.email, '', now)) };
+}
+
+// ---------------------------------------------------------------- notifications (a preview first; nothing is sent without the confirmation)
+/** to: 'all' | [user ids]; node (optional) = the notice is about this WBS node, so people who cannot see it are skipped. -> { send: [{id,name,email}], skipped: [{id,name,reason}], subject, body } */
+export function previewNotification(org, n) {
+  const ids = n.to === 'all' || !n.to ? org.users.map(u => u.id) : n.to, send = [], skipped = [];
+  for (const id of ids) {
+    const u = userOf(org, id); if (!u) { skipped.push({ id, name: String(id), reason: 'not a user' }); continue; }
+    if (!u.email) skipped.push({ id: u.id, name: u.name, reason: 'no e-mail address' });
+    else if (!EMAIL_RE.test(u.email)) skipped.push({ id: u.id, name: u.name, reason: 'e-mail address is not valid' });
+    else if (n.node && !nodeVisible(org, u.id, n.node)) skipped.push({ id: u.id, name: u.name, reason: 'cannot see ' + n.node });
+    else send.push({ id: u.id, name: u.name, email: u.email });
+  }
+  return { send, skipped, subject: String(n.subject || ''), body: String(n.body || ''), node: n.node || null };
+}
+/** activities starting or finishing in [from, to] (day numbers of the day grid, cpm = { S, F } by id); finish = last day (F - 1), a milestone finishes on F */
+export function periodEvents(project, cpm, from, to) {
+  const ev = [];
+  for (const a of project.activities || []) {
+    const s = cpm.S[a.id], f = cpm.F[a.id]; if (s == null || f == null) continue;
+    const fin = a.dur > 0 ? f - 1 : f;
+    if (a.dur > 0 && s >= from && s <= to) ev.push({ id: a.id, name: a.name, wbs: a.wbs || '', event: 'starts', day: s });
+    if (fin >= from && fin <= to) ev.push({ id: a.id, name: a.name, wbs: a.wbs || '', event: 'finishes', day: fin });
+  }
+  return ev.sort((x, y) => x.day - y.day || (x.event === y.event ? 0 : x.event === 'starts' ? -1 : 1) || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
+}
+/** the exact message one person gets: the intro and the events of the nodes they can see; body null when there is nothing to report */
+export function personalNotice(org, userId, intro, events, fmt) {
+  const mine = events.filter(e => nodeVisible(org, userId, e.wbs));
+  return { count: mine.length, body: mine.length ? String(intro || '') + '\n\n' + mine.map(e => '- ' + fmt(e.day) + ': ' + e.id + ' ' + e.name + ' ' + e.event).join('\n') : null };
+}
+/** the mail log keeps one row per mail; the audit one per mail as well. The mail itself is handed to the transport the host gives (o.transport(mail) -> true), none here = logged as 'not sent: no mail contract'. */
+export function sendNotifications(org, preview, o = {}) {
+  const now = o.now == null ? Date.now() : o.now, by = o.by;
+  if (!isAdmin(org, by) && !(userOf(org, by) && userOf(org, by).role === 'planner')) return denied('only a planner or admin sends notifications');
+  if (!o.confirmed) return { ok: false, status: 409, error: 'confirm the preview first: ' + preview.send.length + ' mail(s) would go out' };
+  if (!preview.subject.trim()) return { ok: false, status: 400, error: 'a notice needs a subject' };
+  if (!preview.send.length) return { ok: false, status: 400, error: 'no recipient has an e-mail address' };
+  let next = org; const sent = [];
+  for (const r of preview.send) {
+    const delivered = o.transport ? !!o.transport({ to: r.email, subject: preview.subject, body: preview.body }) : false;
+    const row = { to: r.email, user: r.id, subject: preview.subject, at: new Date(now).toISOString(), by, delivered };
+    next = withAudit(next, { mail: [...next.mail, row] }, rowOf(org, by, 'notify', r.email, preview.subject + (delivered ? '' : ' (not sent: no mail contract)'), now));
+    sent.push(row);
+  }
+  return { ok: true, org: next, sent, skipped: preview.skipped };
+}
+
+// ---------------------------------------------------------------- chat threads (off by default; follow the access rights of the node)
+export function setChat(org, enabled, by, now = Date.now()) {
+  if (!isAdmin(org, by)) return denied('only an admin switches chat');
+  return { ok: true, org: withAudit(org, { chat: { ...org.chat, enabled: !!enabled } }, rowOf(org, by, 'chat', enabled ? 'on' : 'off', '', now)) };
+}
+export function postMessage(org, m, project, now = Date.now()) {
+  if (!org.chat.enabled) return { ok: false, status: 409, error: 'chat is off for this organisation' };
+  const c = checkAccess(org, m.user, project, { activityId: m.activityId, group: 'notes', write: true }); if (!c.ok) return { ok: false, status: c.status, error: c.reason };
+  if (!String(m.text || '').trim()) return { ok: false, status: 400, error: 'a message needs text' };
+  const threads = [...org.chat.threads]; let t = threads.find(x => x.activityId === m.activityId);
+  if (!t) { t = { id: 'T' + (threads.length + 1), activityId: m.activityId, node: c.node, messages: [] }; threads.push(t); }
+  const msg = { user: m.user, text: String(m.text), at: new Date(now).toISOString() };
+  return { ok: true, org: { ...org, chat: { ...org.chat, threads: threads.map(x => (x === t ? { ...t, messages: [...t.messages, msg] } : x)) } } };
+}
+/** a user sees the threads of the nodes where they can read the notes */
+export const visibleThreads = (org, userId) => (org.chat.enabled ? org.chat.threads.filter(t => levelOf(org, userId, t.node, 'notes') !== 'none') : []);
+
+// ---------------------------------------------------------------- security card
+export function securityCard(org) {
+  const dom = org.security.allowedDomains || [], admins = org.users.filter(u => u.role === 'admin').length;
+  const outside = dom.length ? org.users.filter(u => u.email && !dom.includes(u.email.split('@')[1].toLowerCase())) : [];
+  const noMail = org.users.filter(u => !u.email);
+  const item = (id, ok, text) => ({ id, ok, text });
+  return [
+    item('roles', true, 'Roles are checked where the data is: a write by a viewer is refused with 403, a request for a node the user cannot see with 404, a refused entitlement with 402'),
+    item('tenant', true, 'One organisation never sees another: a non-member gets 404'),
+    item('audit', true, 'The audit log is append-only: ' + org.audit.length + ' rows, no edit and no delete'),
+    item('tokens', true, 'A personal API token carries the role of its owner and expires after ' + org.security.tokenDays + ' days'),
+    item('admins', admins >= org.security.minAdmins, admins + ' admin(s); at least ' + org.security.minAdmins + ' so the last one can be replaced'),
+    item('domains', outside.length === 0, dom.length ? (outside.length ? outside.length + ' user(s) outside ' + dom.join(', ') + ': ' + outside.map(u => u.name).join(', ') : 'every user is on ' + dom.join(', ')) : 'no domain restriction set'),
+    item('contact', noMail.length === 0, noMail.length ? noMail.length + ' user(s) without an e-mail address cannot be notified: ' + noMail.map(u => u.name).join(', ') : 'every user can be notified'),
+    item('invites', !org.invites.some(i => i.status === 'pending'), org.invites.filter(i => i.status === 'pending').length + ' invitation(s) pending'),
+    item('chat', true, org.chat.enabled ? 'Chat is on: threads follow the access rights of their node' : 'Chat is off (the default)'),
+  ];
+}
+
+// ---------------------------------------------------------------- audit log
+const csvCell = (v) => { const s = String(v == null ? '' : v); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+export const auditCsv = (org) => [['At', 'User', 'Action', 'Target', 'Detail'], ...org.audit.map(r => [r.at, r.user, r.action, r.target, r.detail])].map(l => l.map(csvCell).join(',')).join('\r\n') + '\r\n';
+
+// ---------------------------------------------------------------- the Riverside organisation (demo)
+export function demoOrg(now = Date.parse('2024-08-12T08:00:00Z')) {
+  const o = newOrg('Riverside');
+  o.security = { allowedDomains: ['riverside.example'], tokenDays: 30, minAdmins: 2 };
+  o.users = [
+    { id: 'u1', name: 'Ana Silva', email: 'ana@riverside.example', role: 'admin' },
+    { id: 'u2', name: 'Ben Okoro', email: 'ben@riverside.example', role: 'planner' },
+    { id: 'u3', name: 'Chen Wei', email: 'chen@riverside.example', role: 'viewer' },
+    { id: 'u4', name: 'Dewi Putri', email: '', role: 'planner' },
+    { id: 'u5', name: 'Eko Prasetyo', email: 'eko@contractor.example', role: 'viewer' },
+  ];
+  o.grants = [
+    { user: 'u2', node: 'Externals & handover', group: 'schedule', level: 'read' },
+    { user: 'u3', node: 'Internals & MEP', group: '*', level: 'none' },
+    { user: 'u3', node: '*', group: 'cost', level: 'none' },
+    { user: 'u5', node: '*', group: '*', level: 'none' },
+    { user: 'u5', node: 'Envelope', group: '*', level: 'read' },
+  ];
+  o.audit = [rowOf(o, 'u1', 'grant', 'u3', 'Internals & MEP / * = none', now), rowOf(o, 'u1', 'invite', 'fay@riverside.example', 'planner', now + 6e4)];
+  o.invites = [{ email: 'fay@riverside.example', role: 'planner', by: 'u1', at: new Date(now + 6e4).toISOString(), status: 'pending', token: token('fay@riverside.example|' + now) }];
+  return o;
+}

@@ -1,0 +1,22 @@
+// Per-user workplace settings (F40 Workplace settings), stored by the F40 window in api.prefs('F40') as airl.ws.F40.<key> (JSON).
+// The eager code that honours them (Gantt palette and row height, float decimals, scenario backups) reads them here; an absent or unreadable
+// value gives the caller's default, so nothing changes until the user sets one.
+export const userPref = (key, def) => {
+  try { const r = localStorage.getItem('airl.ws.F40.' + key); return r == null ? def : JSON.parse(r); } catch { return def; }
+};
+
+const HEX = /^#[0-9a-fA-F]{6}$/;
+/** The user's colour of an EVA / trend series (key pv, ev, dur ...), or `def`. */
+export const evaColor = (k, def) => { const e = userPref('eva', null); return e && HEX.test(e[k]) ? e[k] : def; };
+/** The user's own defaults for new Gantt layouts: only the keys they set (highlight overloads, page format). */
+export const userDefaults = () => {
+  const o = {}, h = userPref('highlightOver', null), p = userPref('pageSize', null);
+  if (typeof h === 'boolean') o.highlightOver = h;
+  if (p === 'none' || p === 'A3' || p === 'A1') o.pageSize = p;
+  return o;
+};
+
+/** F56 critical-bar style: 'hatched' | 'outline' | '' (colour only). A critical bar then also carries stripes or a 3 px outline, so colour is never the only signal. */
+export const critKind = () => { try { const s = JSON.parse(localStorage.getItem('airl.ws.F56.critStyle')); return s === 'hatched' || s === 'outline' ? s : ''; } catch { return ''; } };
+/** The inline CSS of that style for a bar (stripes cannot sit on a two-tone progress fill, so that bar gets a 2 px outline instead). */
+export const critCss = (kind, bg) => (kind === 'hatched' && bg ? 'background:repeating-linear-gradient(135deg,transparent 0 3px,rgba(22,38,31,.6) 3px 6px),' + bg + ';box-shadow:inset 0 0 0 1px rgba(22,38,31,.7);' : kind ? 'box-shadow:inset 0 0 0 ' + (kind === 'outline' ? 3 : 2) + 'px #16261F;' : '');

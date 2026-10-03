@@ -131,16 +131,16 @@ function TemplateBox({ ctx, R, b, set, tpl, tplApi }) {
       <span className="lbl">{tr('reports.template_cover')}</span>
       <label style={{ display: 'flex', gap: 4, alignItems: 'center', fontSize: 11 }}><input type="checkbox" data-testid="template-cover" checked={b.cover !== false} onChange={e => set({ cover: e.target.checked })} />{tr('reports.template_cover_on')}</label>
       <span className="lbl">{tr('reports.template_scope')}</span>
-      <select data-testid="template-scope" value={scope} onChange={e => upd({ scope: e.target.value })} style={inp}>
+      <select aria-label={tr('reports.template_scope')} data-testid="template-scope" value={scope} onChange={e => upd({ scope: e.target.value })} style={inp}>
         <option value="project">{tr('reports.template_scope_project')}</option>
         <option value="recipient" disabled={!recipient}>{tr('reports.template_scope_recipient', { name: recipient || '—' })}</option>
       </select>
       <span className="lbl">{tr('reports.layout_client')}</span>
-      <input data-testid="template-client" value={d.client} onChange={e => upd({ client: e.target.value })} style={inp} />
+      <input aria-label={tr('reports.layout_client')} data-testid="template-client" value={d.client} onChange={e => upd({ client: e.target.value })} style={inp} />
       <span className="lbl">{tr('reports.layout_accent')}</span>
-      <input data-testid="template-accent" type="color" value={d.accent || GENERIC_TEMPLATE.accent} onChange={e => upd({ accent: e.target.value })} style={{ ...inp, width: 44, padding: 0 }} />
+      <input aria-label={tr('reports.layout_accent')} data-testid="template-accent" type="color" value={d.accent || GENERIC_TEMPLATE.accent} onChange={e => upd({ accent: e.target.value })} style={{ ...inp, width: 44, padding: 0 }} />
       <span className="lbl">{tr('reports.template_note')}</span>
-      <input data-testid="template-note" value={d.coverNote} onChange={e => upd({ coverNote: e.target.value })} style={inp} />
+      <input aria-label={tr('reports.template_note')} data-testid="template-note" value={d.coverNote} onChange={e => upd({ coverNote: e.target.value })} style={inp} />
       <span />
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <button className="btn sm" type="button" data-testid="template-save" onClick={onSave}>{tr('reports.template_save')}</button>
@@ -254,7 +254,7 @@ function PackPanel({ ctx, R }) {
       <div style={{ flex: 1, minHeight: 0, overflow: 'auto' }} data-testid="pack-scroll">
       <div style={{ padding: '10px 12px 0', display: 'grid', gridTemplateColumns: '72px minmax(0, 1fr) auto', gap: 8, alignItems: 'center' }}>
         <span className="lbl">{tr('reports.revision')}</span>
-        <select data-testid="pack-revision" value={R.real ? R.cid || '' : DEMO_REVS[DEMO_REVS.length - 1]} onChange={e => (R.real && R.row ? ctx.store.open(R.row, e.target.value) : ctx.toast(tr('reports.demo_revision')))}
+        <select aria-label={tr('reports.revision')} data-testid="pack-revision" value={R.real ? R.cid || '' : DEMO_REVS[DEMO_REVS.length - 1]} onChange={e => (R.real && R.row ? ctx.store.open(R.row, e.target.value) : ctx.toast(tr('reports.demo_revision')))}
           className="mono" style={{ height: 26, fontSize: 11, borderRadius: 6, border: '1px solid #D8CDB8', background: '#FFFDF6', minWidth: 0 }}>
           {R.real ? (R.cuts || []).map(c => <option key={c.id} value={c.id}>{c.label} · {c.cutoff_date}</option>) : DEMO_REVS.map(r => <option key={r} value={r}>{r}</option>)}
         </select>
@@ -429,7 +429,7 @@ export function TracePanel({ ctx, R, grow }) {
       <Head label={tr('reports.activity_trace')} cap={null}>
         {t ? <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink)', marginRight: 'auto' }}><span className="mono" style={{ fontSize: 11, color: 'var(--muted)', fontWeight: 500 }}>{t.id}</span> {t.name}</span> : null}
         {R.real && ctx.project ? (
-          <select value={id || ''} onChange={e => ctx.setAn('reports', { traceId: e.target.value })} className="mono" style={{ height: 24, fontSize: 11, maxWidth: 130, borderRadius: 6, border: '1px solid #D8CDB8', background: '#FFFDF6' }}>
+          <select aria-label={tr('reports.activity_trace')} value={id || ''} onChange={e => ctx.setAn('reports', { traceId: e.target.value })} className="mono" style={{ height: 24, fontSize: 11, maxWidth: 130, borderRadius: 6, border: '1px solid #D8CDB8', background: '#FFFDF6' }}>
             {ctx.project.activities.filter(a => a.dur > 0).map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}
           </select>
         ) : <button className="btn ghost sm" type="button" onClick={() => ctx.setAn('reports', { traceId: null })}>×</button>}
@@ -516,7 +516,7 @@ export function AgentPanel({ ctx, R }) {
         ); })}
       </div>
       <form onSubmit={ask} style={{ display: 'flex', gap: 6, padding: '0 14px 12px' }}>
-        <input value={q} onChange={e => setQ(e.target.value)} placeholder={tr('reports.ask_about_p80_quality_trace_a1220_crash')} data-testid="agent-ask" style={{ flexGrow: 1, minWidth: 0, height: 28, padding: '0 8px', borderRadius: 6, border: '1px solid #D8CDB8', background: '#FFFDF6', font: 'inherit', fontSize: 12 }} />
+        <input value={q} onChange={e => setQ(e.target.value)} aria-label={tr('reports.ask')} placeholder={tr('reports.ask_about_p80_quality_trace_a1220_crash')} data-testid="agent-ask" style={{ flexGrow: 1, minWidth: 0, height: 28, padding: '0 8px', borderRadius: 6, border: '1px solid #D8CDB8', background: '#FFFDF6', font: 'inherit', fontSize: 12 }} />
         <button className="btn ink sm" type="submit">{tr('reports.ask')}</button>
       </form>
     </div>
