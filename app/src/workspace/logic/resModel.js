@@ -16,6 +16,8 @@
 // (SP-06-21). That is also what Spider calls WorkLoadPlan; the file's own figure is kept next to ours so a difference is visible.
 import { spiderFingerprint, spiderResourceFingerprint } from '../../io/spider.js';
 import { parseContentCodes } from '../../analysis/parity/spiderRsc.js';
+import { calendarFactor, normalizeRule } from './overtime.js';
+import { weekShifts } from './calShifts.js';
 
 export const num = (v, d = 0) => { if (v === undefined || v === null || v === '') return d; const n = Number(v); return Number.isFinite(n) ? n : d; };
 export const str = (v, d = '') => (v === undefined || v === null ? d : String(v));
@@ -23,6 +25,25 @@ export const round6 = (x) => Math.round(x * 1e6) / 1e6;
 export const keyOf = (act, kind, code) => `${act}|${kind}|${code}`;
 export const parseKey = (key) => { const [act, kind, ...rest] = String(key).split('|'); return { act, kind, code: rest.join('|') }; };
 const clone = (x) => JSON.parse(JSON.stringify(x));
+
+// Overtime tiers (F57, logic/overtime.js) scale the COST of an assignment by the share of its calendar's working hours that fall in a tier. null = no rule.
+export function otRule(project) {
+  const o = project && project.ext && project.ext.F57 && project.ext.F57.ot;
+  if (!o) return null;
+  const r = normalizeRule(o);
+  return r.tiers.length || r.weekly.pct > 0 ? r : null;
+}
+const factorCache = new WeakMap();
+/** cost factor of resource `res` (readResources row) on a calendar: per cost component, weighted by the component's cost per hour */
+export function otFactor(project, rule, res, calId) {
+  if (!rule) return 1;
+  let m = factorCache.get(rule); if (!m) { m = new Map(); factorCache.set(rule, m); }
+  const k = res.id + '|' + calId + '|' + res.costs.map(c => c.comp + ':' + c.perHour).join(',');
+  if (m.has(k)) return m.get(k);
+  const shifts = weekShifts(project, calId), tot = res.costs.reduce((a, c) => a + c.perHour, 0);
+  const f = tot > 0 ? res.costs.reduce((a, c) => a + c.perHour * calendarFactor(rule, shifts, c.comp), 0) / tot : calendarFactor(rule, shifts, '*');
+  m.set(k, f); return f;
+}
 
 export const srcOf = (project) => (project && project.spiderSource) || null;
 export const extOf = (project, id) => (project && project.ext && project.ext[id]) || null;
@@ -110,7 +131,8 @@ export function readAssignments(project, opts = {}) {
     for (const r of src.assigns || []) { const k = str(r.OperCode); if (!assignRows.has(k)) assignRows.set(k, []); assignRows.get(k).push(r); }
     for (const r of src.assignsResourcesMults || []) { const k = str(r.OperCode); if (!multRows.has(k)) multRows.set(k, []); multRows.get(k).push(r); }
   }
-  const costOf = (rid, h) => h * ((res.get(rid) || {}).perHour || 0);
+  const rule = otRule(project);
+  const costOf = (rid, h, calId) => { const r = res.get(rid) || {}; return h * (r.perHour || 0) * (rule && r.id ? otFactor(project, rule, r, calId) : 1); };
   for (const a of project.activities) {
     const durH = activityHours(project, a), list = [];
     const common = (key, kind, code, name, extra) => {
@@ -131,7 +153,7 @@ export function readAssignments(project, opts = {}) {
         const wl = rs.some(r => r.WorkLoadPlan !== undefined && r.WorkLoadPlan !== '') ? rs.reduce((s, r) => s + num(r.WorkLoadPlan), 0) : null;
         list.push(common(keyOf(a.id, 'r', rid), 'res', rid, (res.get(rid) || {}).name || rid, {
           number, load, loadMin: first.LoadMin !== undefined && first.LoadMin !== '' ? num(first.LoadMin) : null, variable: yes(first.Variable),
-          hours, cost: costOf(rid, hours), workloadFile: wl, delta: wl == null ? null : hours - wl, members: null, editable: { number: true, load: true },
+          hours, cost: costOf(rid, hours, a.cal || project.defaultCal), workloadFile: wl, delta: wl == null ? null : hours - wl, members: null, editable: { number: true, load: true },
         }));
       }
       for (const mr of multRows.get(a.id) || []) {
@@ -142,8 +164,8 @@ export function readAssignments(project, opts = {}) {
         const members = content.map(it => {
           let rid = it.code, pool = null;
           if (it.kind === 'P') { pool = it.code; const pk = picked && picked.find(x => x.pool === it.code); const sk = skills.get(it.code); const allowed = sk ? parseContentCodes(sk.ContentCodes).filter(i => i.kind === 'R').map(i => i.code) : []; rid = pk ? pk.res : allowed[0] || null; }
-          const h = durH * it.units * it.load / 100; hours += h; if (rid) cost += costOf(rid, h);
-          return { kind: it.kind, code: it.code, units: it.units, load: it.load, res: rid, pool, hours: h };
+          const h = durH * it.units * it.load / 100, c = rid ? costOf(rid, h, a.cal || project.defaultCal) : 0; hours += h; cost += c;
+          return { kind: it.kind, code: it.code, units: it.units, load: it.load, res: rid, pool, hours: h, cost: c };
         });
         list.push(common(keyOf(a.id, 'c', code), single ? 'skill' : 'crew', single ? content[0].code : code, single ? ((skills.get(content[0].code) || {}).Name || content[0].code) : str((m || {}).Name, code), {
           number: single ? content[0].units : 1, load: 100, loadMin: null, variable: yes(mr.Variable), hours, cost, workloadFile: null, delta: null, members, crew: code, editable: { number: false, load: false },
@@ -153,7 +175,7 @@ export function readAssignments(project, opts = {}) {
       for (const [rid, n] of Object.entries(a.req || {})) {
         if (!(n > 0)) continue;
         const e = xa[keyOf(a.id, 'r', rid)] || {}, load = e.load != null ? num(e.load, 100) : 100, hours = durH * n * load / 100;
-        list.push(common(keyOf(a.id, 'r', rid), 'res', rid, (res.get(rid) || {}).name || rid, { number: n, load, loadMin: e.loadMin != null ? num(e.loadMin) : null, variable: !!e.variable, hours, cost: costOf(rid, hours), workloadFile: null, delta: null, members: null, editable: { number: true, load: true } }));
+        list.push(common(keyOf(a.id, 'r', rid), 'res', rid, (res.get(rid) || {}).name || rid, { number: n, load, loadMin: e.loadMin != null ? num(e.loadMin) : null, variable: !!e.variable, hours, cost: costOf(rid, hours, a.cal || project.defaultCal), workloadFile: null, delta: null, members: null, editable: { number: true, load: true } }));
       }
     }
     for (const r of list) {
@@ -178,7 +200,7 @@ export function rollup(project, rows) {
   const addRes = (rid, h, c) => { const o = byRes.get(rid) || { hours: 0, cost: 0 }; o.hours += h; o.cost += c; byRes.set(rid, o); };
   const res = new Map(readResources(project).map(r => [r.id, r]));
   for (const r of rows) {
-    if (r.members) for (const m of r.members) { const rid = m.res; if (rid) addRes(rid, m.hours, m.hours * ((res.get(rid) || {}).perHour || 0)); } else addRes(r.code, r.hours, r.cost);
+    if (r.members) for (const m of r.members) { const rid = m.res; if (rid) addRes(rid, m.hours, m.cost != null ? m.cost : m.hours * ((res.get(rid) || {}).perHour || 0)); } else addRes(r.code, r.hours, r.cost);
     const o = byAct.get(r.act) || { hours: 0, cost: 0 }; o.hours += r.hours; o.cost += r.cost; byAct.set(r.act, o);
     hours += r.hours; cost += r.cost;
   }
