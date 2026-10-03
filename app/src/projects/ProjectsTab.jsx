@@ -3,6 +3,7 @@ import UploadLocal from './UploadLocal.jsx';
 import './projects.css';
 import { CATALOG, isTutorial, isDemoGalleryProject, latestCutoff, fmtDate, ago } from './store.js';
 import ParityBadge from './ParityBadge.jsx';
+import { openFeature } from '../workspace/open.js';
 import { tr } from '../i18n/index.js';
 import { TOP, shapeLibrary, pickedLibrary, entriesFromInput, entriesFromHandle } from './libraryCats.js';
 import { ProfileChoice } from '../views/SpiderBits.jsx';
@@ -196,6 +197,7 @@ export function ProjectsHome({ pv }) {
             <p className="projects-sub">{mine.length} my · {demos.length} demos · versions are data-date snapshots · {open ? 'open ' + open.code : 'none open'}</p>
           </div>
           <div className="projects-actions">
+            <button className="dc-btn ghost" onClick={() => openFeature('U01')} data-testid="projects-pw-open" title="F2">{tr('ws.view.project_window')}</button>
             <button className="dc-btn ghost" onClick={() => pv.setNav(true)} data-testid="projects-nav-open">Projects &amp; documents</button>
             <UploadLocal />
             <button className="dc-btn ghost" onClick={pv.importClick} title=".xer · P6 / MS Project .xml · Spider .json · .xlsx / .xlsm · PSPLIB .sm">Import</button>

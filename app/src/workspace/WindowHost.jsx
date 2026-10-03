@@ -1,0 +1,332 @@
+// The workspace window host (U02): wraps the main view area of the App and renders state.ws around it. Docked zones (left, right,
+// bottom) reflow the main view; centre tabs sit over it behind a tab strip; floats live in a layer over the whole workspace.
+// Dragging a title shows dock hints, the snap / tab target preview and magnetic guides; Esc cancels. Pure geometry: logic/dock.js.
+import React, { useEffect, useRef, useState } from 'react';
+import './ws.css';
+import { FEATURES } from './features.js';
+import * as D from './logic/dock.js';
+import * as SH from './logic/shell.js';
+import { tr } from '../i18n/index.js';
+import LazyWindow from './LazyWindow.jsx';
+import { Icon } from './icons.jsx';
+import { LeftRailHost } from './ShellChrome.jsx';
+import { OPEN_EVENT } from './open.js';
+
+const ZONE_LABEL = { left: 'ws.win.dock_left', right: 'ws.win.dock_right', bottom: 'ws.win.dock_bottom', center: 'ws.win.dock_center' };
+const HINT_ICON = { left: 'left', right: 'right', bottom: 'down', center: 'tabs' };
+
+function targetLabel(t) {
+  if (!t) return '';
+  if (t.kind === 'dock') return tr('ws.win.drop_' + t.zone);
+  if (t.kind === 'half') return tr('ws.win.drop_half_' + t.side);
+  if (t.kind === 'quarter') return tr('ws.win.drop_quarter');
+  if (t.kind === 'max') return tr('ws.win.drop_max');
+  if (t.kind === 'tab') return tr('ws.win.drop_tab');
+  return '';
+}
+
+function DockMenu({ app, g, onClose }) {
+  const item = (zone) => (
+    <button type="button" key={zone} data-testid={'ws-dockto-' + g.active + '-' + zone} onClick={() => { onClose(); app.wsDock(g.gid, zone); }}>
+      {tr(ZONE_LABEL[zone])}{g.mode === 'dock' && g.zone === zone ? <small>{tr('ws.shell.on')}</small> : null}
+    </button>
+  );
+  return (
+    <div className="ws-dockmenu" role="menu" onPointerDown={e => e.stopPropagation()}>
+      {D.ZONES.map(item)}
+      {g.mode === 'dock' ? <button type="button" data-testid={'ws-dockto-' + g.active + '-float'} onClick={() => { onClose(); app.wsDrop(g.gid, { kind: 'float' }); }}>{tr('ws.win.float')}</button> : null}
+    </div>
+  );
+}
+
+function WinFrame({ app, ws, g, style, cls = '', strip = true, dragging, onTitleDown, grips }) {
+  const [menu, setMenu] = useState(false);
+  const focused = g.keys.includes(ws.focus);
+  const api = app.wsApi();
+  const name = (k) => app.wsFeatureName(ws.wins[k].id);
+  const act = ws.wins[g.active];
+  const many = strip && g.keys.length > 1;
+  const btn = (testid, label, icon, onClick, x) => (
+    <button type="button" className={'ws-tbtn' + (x ? ' x' : '')} data-testid={testid + '-' + g.active} title={label} aria-label={label} onClick={onClick}><Icon n={icon} s={13} /></button>
+  );
+  return (
+    <div className={'ws-win' + (focused ? ' focused' : '') + (g.max ? ' max' : '') + (dragging ? ' dragging' : '') + cls} style={style} data-ws-gid={g.gid}
+      data-testid={'ws-win-' + g.active} data-mode={g.max ? 'max' : g.mode} data-zone={g.zone || ''} role={g.mode === 'float' || g.max ? 'dialog' : 'region'}
+      aria-label={name(g.active)} tabIndex={-1} onPointerDownCapture={() => { if (ws.focus !== g.active) app.wsFocus(g.active); }}>
+      <div className="ws-title" data-ws-title={g.gid} title={tr('ws.win.title_hint')} onPointerDown={e => onTitleDown(e, g, null)} onDoubleClick={e => { if (!e.target.closest('button')) app.wsToggleMax(g.gid); }}>
+        <span className="grip" />
+        {many ? (
+          <div className="ws-tabs" role="tablist">
+            {g.keys.map(k => (
+              <button type="button" key={k} role="tab" className="ws-tab" aria-selected={k === g.active ? 'true' : 'false'} data-testid={'ws-tab-' + k}
+                onClick={() => app.wsSetActive(g.gid, k)} onPointerDown={e => { e.stopPropagation(); onTitleDown(e, g, k); }}
+                onAuxClick={e => { if (e.button === 1) { e.preventDefault(); app.wsClose(k); } }} onMouseDown={e => { if (e.button === 1) e.preventDefault(); }}>
+                <span className="lbl">{name(k)}</span>
+                <span className="tx" title={tr('ws.win.close_tab', { name: name(k) })} onClick={e => { e.stopPropagation(); app.wsClose(k); }} onPointerDown={e => e.stopPropagation()}>×</span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <><span className="nm">{name(g.active)}</span><span className="fid">{act.id}</span></>
+        )}
+        <span className="sp" />
+        <div style={{ position: 'relative', display: 'flex' }}>
+          <button type="button" className="ws-tbtn txt" data-testid={'ws-dock-' + g.active} aria-haspopup="menu" aria-expanded={menu ? 'true' : 'false'} title={tr('ws.win.dock')} aria-label={tr('ws.win.dock')} onClick={() => setMenu(m => !m)}>
+            <Icon n="dock" s={13} /><Icon n="down" s={9} />
+          </button>
+          {menu ? <DockMenu app={app} g={g} onClose={() => setMenu(false)} /> : null}
+        </div>
+        {g.mode === 'dock' && !g.max ? btn('ws-float', tr('ws.win.float'), 'float', () => app.wsDrop(g.gid, { kind: 'float' })) : null}
+        {g.mode === 'float' && !g.max ? btn('ws-min', tr('ws.win.minimise'), 'min', () => app.wsMin(g.gid, true)) : null}
+        {btn('ws-max', g.max ? tr('ws.win.restore') : tr('ws.win.maximise'), g.max ? 'restore' : 'max', () => app.wsToggleMax(g.gid))}
+        {btn('ws-close', tr('ws.win.close'), 'close', () => app.wsClose(g.active), true)}
+      </div>
+      <div className="ws-body">
+        {g.keys.map(k => (
+          <div className="ws-pane" key={k} hidden={k !== g.active} data-testid={'ws-pane-' + k}>
+            <LazyWindow feature={app.wsFeature(ws.wins[k].id)} api={api} props={ws.wins[k].props}
+              win={{ key: k, id: ws.wins[k].id, gid: g.gid, mode: g.max ? 'max' : g.mode, zone: g.zone, focused: ws.focus === k, active: k === g.active }}
+              close={() => app.wsClose(k)} />
+          </div>
+        ))}
+      </div>
+      {grips}
+    </div>
+  );
+}
+
+export default function WindowHost({ app, v, children }) {
+  const layerRef = useRef(null);
+  const [drag, setDrag] = useState(null);
+  const [split, setSplit] = useState(null);
+  const dragRef = useRef(null); // the live drag (source of truth); `drag` state only re-renders the preview
+  const vRef = useRef(v); vRef.current = v;
+  const listeners = useRef(null);
+  if (!app._wsFeatureList) app.wsSetFeatureList(FEATURES);
+  // dev server only: UI tests register temporary descriptors (scripts/test-ws-w1-ui.mjs); never in a build
+  if (import.meta.env && import.meta.env.DEV && typeof window !== 'undefined') { window.__wsApp = app; window.__wsReact = React; }
+  app._wsHostSize = () => { const el = layerRef.current; return el && el.clientWidth ? { w: el.clientWidth, h: el.clientHeight } : null; };
+  const ws = app.state.ws || D.emptyWs();
+  const pkey = app.wsProjectKey();
+
+  useEffect(() => { app.wsLoadFor(pkey); }, [pkey]);
+
+  // Spider-style window title: '<View> - <code> [<version>] - <name> - There are N activities in the project'
+  useEffect(() => {
+    try {
+      const info = app.state.ready ? app.wsShellInfo() : null, tabs = [...(v.mainTabs || []), ...(v.labTabs || [])], cur = tabs.find(t => t.on);
+      document.title = info ? SH.windowTitle({ view: cur && cur.label, code: info.code, version: info.version, name: info.name, count: info.count }) : 'SchedMate';
+    } catch { /* title is cosmetic */ }
+  });
+
+  // The workspace shrank (window resize): floats come back inside.
+  useEffect(() => {
+    const el = layerRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => {
+      const h = { w: el.clientWidth, h: el.clientHeight }, s = app.state.ws;
+      if (s && s.groups.some(g => g.mode === 'float' && (g.x + g.w > h.w || g.y + g.h > h.h))) app.wsFitHost();
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // Open requests from outside the App instance (Projects home, rails): workspace/open.js
+  useEffect(() => {
+    const onOpen = (e) => { const d = e.detail || {}; if (d.id) app.wsOpen(d.id, d.props); };
+    window.addEventListener(OPEN_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_EVENT, onOpen);
+  }, []);
+
+  const endDrag = () => {
+    const l = listeners.current;
+    if (l) { window.removeEventListener('pointermove', l.move); window.removeEventListener('pointerup', l.up); window.removeEventListener('pointercancel', l.up); }
+    listeners.current = null;
+    setDrag(null); setSplit(null);
+  };
+
+  // Keyboard: F2 / Ctrl+Shift+P Project Window, F6 views, Alt(+Shift)+arrows snap, Ctrl+Alt+n focus, Alt+Shift+Enter maximise, Esc.
+  useEffect(() => {
+    const onKey = (e) => {
+      const a = SH.matchShellKey(e);
+      if (!a) return;
+      const st = app.state, cur = st.ws || D.emptyWs();
+      const g = cur.focus ? D.groupOf(cur, cur.focus) : null;
+      const frame = g ? document.querySelector('[data-ws-gid="' + g.gid + '"]') : null;
+      const el = document.activeElement, inFrame = !!(frame && el && frame.contains(el)), idle = !el || el === document.body;
+      if (a === 'esc') {
+        if (dragRef.current) { e.preventDefault(); endDrag(); return; }
+        if (st.menu || st.exportOpen || st.twOpen || !g || (g.mode !== 'float' && !g.max)) return;
+        if (!inFrame && !idle) return;
+        e.preventDefault(); app.wsClose(g.active); return;
+      }
+      if (a === 'project-window') {
+        e.preventDefault();
+        const k = app.wsKeyOf('U01');
+        if (k && cur.focus === k) app.wsClose(k); else app.wsOpen('U01');
+        return;
+      }
+      if (a === 'next-view' || a === 'prev-view') {
+        const tabs = ((vRef.current && vRef.current.mainTabs) || []).map(t => t.key);
+        if (!tabs.length) return;
+        e.preventDefault(); app.setState({ tab: SH.cycleTab(tabs, st.tab, a === 'next-view' ? 1 : -1), menu: null }); return;
+      }
+      if (a.startsWith('snap-')) {
+        if (!g || (!e.shiftKey && !inFrame)) return;
+        e.preventDefault(); app.wsKeySnap(a.slice(5)); return;
+      }
+      if (a.startsWith('focus-')) {
+        const k = D.visibleOrder(cur)[Number(a.slice(6)) - 1];
+        if (!k) return;
+        e.preventDefault(); app.wsFocus(k);
+        setTimeout(() => { const f = document.querySelector('[data-testid="ws-win-' + k + '"]'); if (f) f.focus(); }, 0);
+        return;
+      }
+      if (a === 'max' && g) { e.preventDefault(); app.wsToggleMax(g.gid); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const track = (move, up) => {
+    listeners.current = { move, up };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  };
+  const layerBox = () => layerRef.current.getBoundingClientRect();
+  const titleRects = (box, self) => [...document.querySelectorAll('[data-ws-title]')].filter(el => el.dataset.wsTitle !== self).map(el => {
+    const r = el.getBoundingClientRect();
+    return { gid: el.dataset.wsTitle, rect: { x: r.left - box.left, y: r.top - box.top, w: r.width, h: r.height } };
+  });
+
+  // Title (or tab, key != null) pressed: a drag starts after a few pixels; the window follows (a docked one as a ghost).
+  const onTitleDown = (e, g, key) => {
+    if (e.button !== 0 || !layerRef.current) return;
+    if (!key && e.target.closest('button, input, select, textarea, a, [data-nodrag]')) return;
+    const box = layerBox(), frame = e.currentTarget.closest('[data-ws-gid]'), fr = frame.getBoundingClientRect();
+    const floating = g.mode === 'float' && !g.max && (!key || g.keys.length === 1);
+    const size = floating ? { w: g.w, h: g.h } : { w: Math.min(fr.width, 560), h: Math.min(fr.height, 420) };
+    const orig = floating ? { x: g.x, y: g.y, ...size } : { x: e.clientX - box.left - Math.min(e.clientX - fr.left, size.w - 60), y: e.clientY - box.top - 16, ...size };
+    const d0 = { kind: 'move', gid: g.gid, key: key && g.keys.length > 1 ? key : null, sx: e.clientX, sy: e.clientY, orig, rect: orig, floating, started: false, target: null, guides: [], ownTitle: fr };
+    dragRef.current = d0;
+    track((ev) => {
+      const d = dragRef.current;
+      if (!d) return;
+      const dx = ev.clientX - d.sx, dy = ev.clientY - d.sy;
+      if (!d.started && Math.hypot(dx, dy) < (d.key ? 14 : 5)) return;
+      const b = layerBox(), H = { w: b.width, h: b.height }, p = { x: ev.clientX - b.left, y: ev.clientY - b.top };
+      let rect = { ...d.orig, x: d.orig.x + dx, y: d.orig.y + dy };
+      const cw = app.state.ws || D.emptyWs();
+      const target = D.dropTarget(p, { host: H, titles: titleRects(b, d.key ? null : d.gid), self: d.key ? null : d.gid, dock: cw.dock });
+      let guides = [];
+      if (target.kind === 'float') {
+        const others = cw.groups.filter(x => x.mode === 'float' && !x.max && !x.min && x.gid !== d.gid).map(x => ({ x: x.x, y: x.y, w: x.w, h: x.h }));
+        const s = D.snapRect(D.clampRect(rect, H), H, others);
+        rect = s.rect; guides = s.guides;
+      }
+      const next = { ...d, started: true, rect, target, guides };
+      dragRef.current = next; setDrag(next);
+    }, () => {
+      const d = dragRef.current;
+      endDrag(); dragRef.current = null;
+      if (!d || !d.started) return;
+      const t = d.target || { kind: 'float' };
+      if (d.key && t.kind === 'tab' && t.gid === d.gid) return; // released on its own tab strip: nothing changes
+      app.wsDrop(d.gid, t.kind === 'float' ? { kind: 'float', rect: d.rect } : t, d.key);
+    });
+  };
+
+  const onGripDown = (e, g, edge) => {
+    if (e.button !== 0) return;
+    e.stopPropagation(); e.preventDefault();
+    const orig = { x: g.x, y: g.y, w: g.w, h: g.h };
+    dragRef.current = { kind: 'resize', gid: g.gid, edge, sx: e.clientX, sy: e.clientY, orig, rect: orig, started: false };
+    track((ev) => {
+      const d = dragRef.current;
+      if (!d) return;
+      const b = layerBox();
+      const rect = D.clampRect(D.resizeRect(d.orig, d.edge, ev.clientX - d.sx, ev.clientY - d.sy), { w: b.width, h: b.height });
+      const next = { ...d, started: true, rect };
+      dragRef.current = next; setDrag(next);
+    }, () => {
+      const d = dragRef.current;
+      endDrag(); dragRef.current = null;
+      if (d && d.started) app.wsResize(d.gid, d.rect);
+    });
+  };
+
+  const onSplitDown = (e, zone) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const sx = e.clientX, sy = e.clientY, base = ws.dock[zone];
+    let px = base;
+    dragRef.current = { kind: 'split' };
+    track((ev) => {
+      px = zone === 'left' ? base + (ev.clientX - sx) : zone === 'right' ? base - (ev.clientX - sx) : base - (ev.clientY - sy);
+      px = Math.max(D.DOCK_MIN, px);
+      setSplit({ zone, px });
+    }, () => { endDrag(); dragRef.current = null; app.wsDockSize(zone, px); });
+  };
+
+  const docked = (z) => ws.groups.find(g => g.mode === 'dock' && g.zone === z && !g.max) || null;
+  const Lg = docked('left'), Rg = docked('right'), Bg = docked('bottom'), Cg = docked('center');
+  // DOM order stays stable (by group id) and z-index does the stacking: moving a node on pointerdown would swallow the click.
+  const floats = ws.groups.filter(g => (g.mode === 'float' || g.max) && !g.min);
+  const zRank = new Map([...floats].sort((a, b) => a.z - b.z).map((g, i) => [g.gid, i]));
+  const mins = ws.groups.filter(g => g.mode === 'float' && g.min && !g.max);
+  const sizeOf = (z) => (split && split.zone === z ? split.px : ws.dock[z]);
+  const moving = drag && drag.started && drag.kind === 'move';
+  const frame = (g, extra = {}) => <WinFrame key={g.gid} app={app} ws={ws} g={g} onTitleDown={onTitleDown} {...extra} />;
+
+  const floatStyle = (g, i) => {
+    const live = drag && drag.started && drag.gid === g.gid && ((drag.kind === 'move' && drag.floating && !drag.key) || drag.kind === 'resize');
+    const r = live ? drag.rect : g;
+    return g.max ? { zIndex: 10 + i } : { left: r.x, top: r.y, width: r.w, height: r.h, zIndex: 10 + i };
+  };
+  const grips = (g) => (g.max ? null : ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].map(ed => <div key={ed} className={'ws-grip ' + ed} data-testid={'ws-grip-' + ed + '-' + g.active} onPointerDown={e => onGripDown(e, g, ed)} />));
+
+  const t = moving ? drag.target : null;
+  const ghost = moving && !(drag.floating && !drag.key);
+  return (
+    <div className="ws-host" data-testid="ws-host">
+      <LeftRailHost app={app} />
+      {Lg ? <div className="ws-dock left" style={{ width: sizeOf('left') }} data-testid="ws-dock-left">{frame(Lg)}<div className="ws-split" onPointerDown={e => onSplitDown(e, 'left')} /></div> : null}
+      <div className="ws-center">
+        {Cg ? (
+          <div className="ws-cstrip" role="tablist" data-testid="ws-center-strip">
+            <button type="button" role="tab" className="tab" aria-selected={Cg.min ? 'true' : 'false'} data-testid="ws-center-main" onClick={() => app.wsMin(Cg.gid, true)}>{tr('ws.win.main_view')}</button>
+            {Cg.keys.map(k => (
+              <button type="button" role="tab" key={k} className="tab" aria-selected={!Cg.min && Cg.active === k ? 'true' : 'false'} data-testid={'ws-center-tab-' + k}
+                onClick={() => app.wsSetActive(Cg.gid, k)} onAuxClick={e => { if (e.button === 1) app.wsClose(k); }}>{app.wsFeatureName(ws.wins[k].id)}</button>
+            ))}
+          </div>
+        ) : null}
+        <div className="ws-main">
+          {children}
+          {Cg && !Cg.min ? <div className="ws-cover">{frame(Cg, { strip: false })}</div> : null}
+        </div>
+        {Bg ? <div className="ws-dock bottom" style={{ height: sizeOf('bottom') }} data-testid="ws-dock-bottom"><div className="ws-split" onPointerDown={e => onSplitDown(e, 'bottom')} />{frame(Bg)}</div> : null}
+      </div>
+      {Rg ? <div className="ws-dock right" style={{ width: sizeOf('right') }} data-testid="ws-dock-right"><div className="ws-split" onPointerDown={e => onSplitDown(e, 'right')} />{frame(Rg)}</div> : null}
+      <div className="ws-layer" ref={layerRef} data-testid="ws-layer">
+        {floats.map(g => frame(g, { style: floatStyle(g, zRank.get(g.gid)), dragging: drag && drag.started && drag.gid === g.gid, grips: grips(g) }))}
+        {moving ? D.dockHints({ w: layerRef.current.clientWidth, h: layerRef.current.clientHeight }).map(h => (
+          <div key={h.zone} className={'ws-hint' + (t && t.kind === 'dock' && t.zone === h.zone ? ' on' : '')} style={{ left: h.x, top: h.y }} data-testid={'ws-hint-' + h.zone}><Icon n={HINT_ICON[h.zone]} s={16} /></div>
+        )) : null}
+        {t && t.preview ? <div className="ws-preview" data-testid="ws-snap-preview" data-kind={t.kind} style={{ left: t.preview.x, top: t.preview.y, width: t.preview.w, height: t.preview.h }}><span className="ws-preview-lbl">{targetLabel(t)}</span></div> : null}
+        {moving ? drag.guides.map((gd, i) => <div key={i} className={'ws-guide ' + gd.axis} data-testid="ws-snap-guide" style={gd.axis === 'x' ? { left: gd.at } : { top: gd.at }} />) : null}
+        {ghost ? (
+          <div className="ws-ghost" style={{ left: drag.rect.x, top: drag.rect.y, width: drag.rect.w, height: Math.min(drag.rect.h, 160) }} data-testid="ws-ghost">
+            <div className="ws-title"><span className="grip" /><span className="nm">{app.wsFeatureName(ws.wins[drag.key || (D.groupById(ws, drag.gid) || {}).active]?.id)}</span></div>
+          </div>
+        ) : null}
+        {mins.length ? (
+          <div className="ws-tray" data-testid="ws-tray">
+            {mins.map(g => <button type="button" key={g.gid} data-testid={'ws-restore-' + g.active} title={tr('ws.win.restore_win', { name: app.wsFeatureName(ws.wins[g.active].id) })} onClick={() => app.wsFocus(g.active)}>{app.wsFeatureName(ws.wins[g.active].id)}<span>{ws.wins[g.active].id}</span></button>)}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}

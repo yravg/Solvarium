@@ -1,0 +1,121 @@
+// F62 Trend and variance tables over the saved versions: one trend point per version and object, the variance table (trenddif), the finish trend,
+// the series per version (SPI, CPI, SPI(t) in both labelled definitions, BEI, CPLI), the probability trend from stored Monte Carlo runs, the
+// stored-trend signature that tells when a baseline or contract-date change makes it stale, and the report templates with their scripted call.
+// Pure over revisions ({ label, cutoff, project, startDate }, oldest first). Dates and working-day differences are the forensic ones (analysis/forensics/rev.js);
+// the series reuse the existing trend and monthly metrics (forensics/trend.js trendSeries, forensics/monthly.js periodMetrics) and the F46 earned value.
+import { prepChain, finishActivity, finishIso, startIso, milestoneIds, wdDiff, isLOE, SPIT_TREND, SPIT_PMR } from '../../analysis/forensics/rev.js';
+import { trendSeries } from '../../analysis/forensics/trend.js';
+import { periodMetrics } from '../../analysis/forensics/monthly.js';
+import { evaCompute } from './eva.js';
+
+export { SPIT_TREND, SPIT_PMR };
+export const MAX_OBJECTS = 8;
+export const DIRECTIVES = ['Finish', 'Start'];
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+export const validIso = (s) => ISO.test(s || '') && !isNaN(Date.parse(s + 'T00:00:00Z'));
+
+// ---------------------------------------------------------------- revisions and objects
+export function revisions(versions) { return prepChain(versions.map(v => ({ label: v.label, cutoff: v.cutoff, project: v.project, startDate: v.startDate, cid: v.id }))); }
+// the objects a trend follows: the project finish, then the finish milestones of the newest revision (activity id = ObjCode)
+export function trendObjects(revs, { ids = null } = {}) {
+  const last = revs[revs.length - 1]; if (!last) return [];
+  const fin = finishActivity(last);
+  const base = [{ code: fin, actId: fin, directive: 'Finish', title: 'Project finish' }];
+  const ms = milestoneIds(last).filter(id => id !== fin && last.byId.get(id).preds && last.byId.get(id).preds.length).slice(0, MAX_OBJECTS - 1).map(id => ({ code: id, actId: id, directive: 'Finish', title: last.byId.get(id).name || id }));
+  const all = [...base, ...ms];
+  return ids ? all.filter(o => ids.includes(o.code)) : all;
+}
+
+// ---------------------------------------------------------------- the trend table
+// risk: { [revision label]: { p80: iso, iterations } } stored Monte Carlo ProbTerm per version (optional)
+export function trendTable(revs, objects, { risk = {} } = {}) {
+  const out = [];
+  for (const o of objects) {
+    const points = [];
+    revs.forEach((r, i) => {
+      const a = r.byId.get(o.actId); if (!a) return;
+      const date = o.directive === 'Start' ? startIso(r, o.actId) : finishIso(r, o.actId), pr = risk[r.label] || null;
+      points.push({ i, version: r.label, objCode: o.code, spentObjType: 'Activity', spentObjCode: o.actId, structCode: String(a.wbs || '').replace(/\s+\/\s+/g, '.') || '-', directive: o.directive, date,
+        probTerm: pr && pr.p80 ? pr.p80 : null, method: pr && pr.p80 ? 'MC P80 · ' + (pr.iterations || 0).toLocaleString('en-GB') + ' it' : 'CPM' });
+    });
+    out.push({ object: o, points });
+  }
+  return out;
+}
+// trenddif: the variance of every point against the previous version, the baseline version and a contract date, in working days of the activity's calendar
+export function varianceTable(revs, group, { baseIdx = 0, contractIso = null } = {}) {
+  const { points, object } = group, byI = new Map(points.map(p => [p.i, p]));
+  const base = byI.get(baseIdx) || points[0];
+  return points.map((p, k) => {
+    const r = revs[p.i], cal = (r.byId.get(object.actId) || {}).cal, prev = k > 0 ? points[k - 1] : null;
+    return { ...p, dPrev: prev ? wdDiff(r, prev.date, p.date, cal) : 0, dBase: base ? wdDiff(r, base.date, p.date, cal) : null, dContract: contractIso ? wdDiff(r, contractIso, p.date, cal) : null };
+  });
+}
+
+// ---------------------------------------------------------------- series per version
+// SPI and CPI from the earned value against the baseline revision, SPI(t) in its two definitions, BEI and CPLI from the forensic trend
+export function seriesTable(revs, { baseIdx = 0, contractIso = null, param = { kind: 'cost' } } = {}) {
+  const T = revs.length ? trendSeries(revs, contractIso || undefined) : null;
+  return revs.map((r, i) => {
+    const e = evaCompute({ project: r.project, baseline: revs[baseIdx].project, startDate: r.startDate, param });
+    let pmr = null; try { pmr = i > 0 ? (periodMetrics(r, revs[i - 1]).metrics.find(m => m.key === 'spit') || {}).v : null; } catch { pmr = null; }
+    const tp = T && T.points[i];
+    return { i, label: r.label, cutoff: r.cutoff, spi: e.ok ? e.project.spi : null, cpi: e.ok ? e.project.cpi : null, spitTrend: tp ? tp.spit : null, spitPmr: pmr == null ? null : pmr, bei: tp ? tp.bei : null, cpli: tp ? tp.cpli : null };
+  });
+}
+export const SERIES_DEFS = [
+  { key: 'spi', label: 'SPI', def: 'BCWP / BCWS' }, { key: 'cpi', label: 'CPI', def: 'BCWP / ACWP' },
+  { key: 'spitTrend', label: 'SPI(t) · Trend', def: SPIT_TREND }, { key: 'spitPmr', label: 'SPI(t) · Monthly PMR', def: SPIT_PMR },
+  { key: 'bei', label: 'BEI', def: 'done / baseline finish <= data date' }, { key: 'cpli', label: 'CPLI', def: '(critical path + finish float) / critical path' },
+];
+
+// ---------------------------------------------------------------- probability trend from stored Monte Carlo results
+// rows: [{ label, record }] where record = a 'risk-result' row ({ confidence: { rows: [{ id, p: {80}, probTarget }], iterations } }); dayToIso turns an engine day into a date
+export function probTrend(rows, actId, dayToIso) {
+  const out = {};
+  for (const { label, record, startDate } of rows) {
+    const c = record && record.confidence; if (!c) continue;
+    const r = c.rows.find(x => x.id === actId) || c.rows[0]; if (!r || r.p[80] == null) continue;
+    out[label] = { p80: dayToIso(r.p[80], startDate), iterations: c.iterations, probTarget: r.probTarget == null ? null : r.probTarget };
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- the stored trend and when it is stale
+export const trendSig = ({ baseline = null, contractIso = null, labels = [] }) => JSON.stringify([baseline ? [baseline.code || '', String(baseline.version || '')] : null, contractIso || null, labels]);
+export const isStale = (stored, now) => !stored || stored.sig !== trendSig(now);
+export function buildStored(revs, { baselineRef, baseIdx, contractIso, risk }) {
+  const objects = trendObjects(revs), table = trendTable(revs, objects, { risk });
+  const variance = table.map(g => ({ object: g.object, rows: varianceTable(revs, g, { baseIdx, contractIso }) }));
+  return { v: 1, at: Date.now(), sig: trendSig({ baseline: baselineRef, contractIso, labels: revs.map(r => r.label) }), baseIdx, contractIso, objects, trendRows: table.reduce((n, g) => n + g.points.length, 0), varianceRows: variance.reduce((n, g) => n + g.rows.length, 0),
+    table: table.map(g => ({ object: g.object, points: g.points })), variance };
+}
+
+// ---------------------------------------------------------------- report templates and the scripted call
+export const TEMPLATES = [
+  { id: 'variance-trend', name: 'Variance trend · monthly', outputs: ['MD', 'CSV'] },
+  { id: 'finish-trend', name: 'Finish trend by milestone', outputs: ['MD', 'CSV'] },
+  { id: 'eva-series', name: 'EVA series SPI / CPI / SPI(t)', outputs: ['MD', 'CSV'] },
+];
+const wd = (n) => (n == null ? '—' : (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n) + ' wd');
+const f3 = (v) => (v == null ? '—' : v.toFixed(3));
+// rows of a template (arrays of cells, first row = header)
+export function reportRows(id, stored, series) {
+  if (id === 'eva-series') return [['Version', 'Data date', ...SERIES_DEFS.map(s => s.label)], ...series.map(s => [s.label, s.cutoff, ...SERIES_DEFS.map(d => f3(s[d.key]))])];
+  if (id === 'finish-trend') return [['Version', ...stored.table.map(g => g.object.code + ' ' + g.object.title)], ...stored.table[0].points.map((p, k) => [p.version, ...stored.table.map(g => (g.points[k] ? g.points[k].date : ''))])];
+  const rows = [['Object', 'Version', 'Date', 'Δ previous', 'Δ baseline', 'Δ contract', 'Method']];
+  for (const g of stored.variance) for (const r of g.rows) rows.push([g.object.code, r.version, r.date, wd(r.dPrev), wd(r.dBase), wd(r.dContract), r.method]);
+  return rows;
+}
+export const rowsToCsv = (rows) => rows.map(r => r.map(c => { const s = c == null ? '' : String(c); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\n') + '\n';
+export const rowsToMd = (rows, title) => ['# ' + title, '', '| ' + rows[0].join(' | ') + ' |', '|' + rows[0].map(() => '---').join('|') + '|', ...rows.slice(1).map(r => '| ' + r.join(' | ') + ' |')].join('\n') + '\n';
+// the scripted call: report.run("variance-trend", { versions: "1..7" }) -> { name, md, csv, pages }
+export function runReport(id, { revs, stored, series, versions = null }) {
+  const t = TEMPLATES.find(x => x.id === id); if (!t) throw new Error('Unknown report template ' + id);
+  let from = 0, to = revs.length - 1;
+  if (versions) { const m = /^(\d+)\s*\.\.\s*(\d+)$/.exec(String(versions)); if (!m || +m[1] < 1 || +m[2] > revs.length || +m[1] > +m[2]) throw new Error('versions must look like "1..' + revs.length + '"'); from = +m[1] - 1; to = +m[2] - 1; }
+  const slice = (arr) => arr.slice(from, to + 1);
+  const st = { ...stored, table: stored.table.map(g => ({ ...g, points: g.points.filter(p => p.i >= from && p.i <= to) })), variance: stored.variance.map(g => ({ ...g, rows: g.rows.filter(p => p.i >= from && p.i <= to) })) };
+  const rows = reportRows(id, st, slice(series));
+  return { id, name: t.name, rows, md: rowsToMd(rows, t.name), csv: rowsToCsv(rows), versions: to - from + 1 };
+}

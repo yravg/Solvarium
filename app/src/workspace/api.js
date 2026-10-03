@@ -1,0 +1,47 @@
+// The workspace API: what a feature window may use of the app. A window never touches App internals directly; it calls
+// these functions, so the app can change underneath and a feature can be tested against a stub app (scripts/test-workspace.mjs).
+// `app` is the App instance (state/workspace.js adds wsCommit / wsSetExt / wsOpen ... to it). Build with makeApi(app).
+//
+//   api.project()            the day-grid project in the open version (never mutate it: build a copy and api.commit it)
+//   api.cpm()                the CPM the screens show (Spider profile when on, else the day grid); null until ready
+//   api.unit()               'wd' | 'd'
+//   api.commit(project, label)   the ONE way to change the schedule: same path as Data-tab Apply and the agent's Accept
+//                                (undo snapshot, Spider source follows, CPM re-solved, plan re-levelled, update feed, toast).
+//                                Returns { ok, error?, cpm? }. Not ok = nothing changed.
+//   api.ext(featureId)       data a feature keeps ON the project (saved with every version, cloned by Save version)
+//   api.setExt(featureId, data, label)   write it (undo snapshot, no re-solve). Use for notes, user fields, layouts, ...
+//   api.prefs(featureId)     { get(key, def), set(key, value) } per-user settings in localStorage (airl.ws.<featureId>.<key>)
+//   api.selection()          selected activity ids (Gantt / Data selection) ; api.select(ids)
+//   api.open(featureId, props) / api.close(featureId) / api.goTab(tab)   open another feature window, close, switch main tab
+//   api.toast(text) / api.log(kind, title, detail)   toast and the updates feed
+//   api.role()               'viewer' | 'planner' | 'admin'
+//   api.t(key, vals)         i18n (keys ws.<area>.<slug> in src/i18n/ws/<cluster>.js, English + Indonesian)
+//   api.engine()             the engine module (Engine.solveCPM ...). Read-only use: engine.js is trusted math.
+//   api.app                  escape hatch for what is not listed here; prefer adding a function here.
+import { tr } from '../i18n/index.js';
+
+const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage full or blocked: the value stays in memory only */ } };
+
+export function makeApi(app) {
+  return {
+    app,
+    project: () => app.project,
+    cpm: () => (app.cpmForView ? app.cpmForView() : app.baseline),
+    unit: () => (app.unit ? app.unit() : 'd'),
+    commit: (project, label) => app.wsCommit(project, label),
+    ext: (id) => ((app.project && app.project.ext && app.project.ext[id]) || null),
+    setExt: (id, data, label) => app.wsSetExt(id, data, label),
+    prefs: (id) => ({ get: (k, d) => lsGet('airl.ws.' + id + '.' + k, d), set: (k, v) => lsSet('airl.ws.' + id + '.' + k, v) }),
+    selection: () => ((app.state && app.state.selection) ? (Array.isArray(app.state.selection) ? app.state.selection : [app.state.selection]) : []),
+    select: (ids) => app.setState({ selection: ids && ids.length ? (ids.length === 1 ? ids[0] : ids) : null }),
+    open: (id, props) => (app.wsOpen ? app.wsOpen(id, props) : undefined),
+    close: (id) => (app.wsClose ? app.wsClose(id) : undefined),
+    goTab: (tab) => app.setState({ tab }),
+    toast: (text, ms) => (app.toastUndo ? app.toastUndo(text, ms) : undefined),
+    log: (kind, title, detail) => (app.pushUpdate ? app.pushUpdate(kind, title, detail) : undefined),
+    role: () => (app.state && app.state.role) || 'planner',
+    t: (key, vals) => tr(key, vals),
+    engine: () => app.E,
+  };
+}
