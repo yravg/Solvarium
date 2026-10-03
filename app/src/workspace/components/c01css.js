@@ -105,6 +105,14 @@ const CSS = `
 .c01-list button { display: flex; width: 100%; justify-content: space-between; border: 0; background: transparent; padding: 5px 8px; border-radius: 6px; font: 600 12px var(--font-sans); color: var(--text); cursor: pointer; text-align: left; }
 .c01-list button.on { background: var(--ink); color: var(--on-ink-2); }
 .c01-list button:hover:not(.on) { background: var(--card-2); }
+.c01-shownrow { display: flex; align-items: center; gap: 4px; padding: 2px 4px; border-radius: 6px; }
+.c01-shownrow.on { background: var(--card-2); }
+.c01-shownrow .nm { flex: 1; min-width: 0; text-align: left; border: 0; background: transparent; font: 600 12px var(--font-sans); color: var(--text); cursor: pointer; padding: 4px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.c01-shownrow.on .nm { color: var(--accent-ink); }
+.c01-shownrow .nm small { font-weight: 500; color: var(--muted); }
+.c01-shownrow .c01-in { width: 54px; padding: 3px 5px; flex: none; }
+.c01-shownrow .mv { flex: none; border: 1px solid var(--line-2); background: transparent; border-radius: 5px; width: 22px; height: 22px; cursor: pointer; color: var(--muted); padding: 0; }
+.c01-shownrow .mv:hover { background: var(--card); color: var(--text); }
 .c01-code { font: 13px/1.5 var(--font-mono); width: 100%; min-height: 84px; border: 1px solid var(--line-2); border-radius: 8px; padding: 8px 10px; background: #fff; resize: vertical; color: var(--text); }
 .c01-code.bad { border-color: var(--accent); }
 .c01-caret { background: var(--accent); color: #fff; }

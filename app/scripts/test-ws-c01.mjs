@@ -6,7 +6,7 @@ import * as E from '../src/engine/engine.js';
 import { checkCode, activityState, propsOf, applyProps, renameActivity, pagesFor, calculatedOf, PAGE_IDS } from '../src/workspace/logic/activityProps.js';
 import { nextActivityId, defaultNewActivity, dayOfIso, isoOfDay, workDaysBetween, withHorizon } from '../src/workspace/logic/projectEdit.js';
 
-let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; if (process.env.VERBOSE) console.log('    ' + m); };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
 const section = (s) => console.log('  ' + s);
 const P0 = E.buildConstruction();
@@ -265,6 +265,140 @@ section('F49 formula language and user fields');
   ok(rows.find(r => r.code === 'Discipline').display === 'Excavation' && rows.find(r => r.code === 'CostComp').role === 'cost', 'property-sheet rows for A4');
   ok(U.setRename(p, 'Duration', { alt: 'Duração', short: 'Dur' }).ext.F49.renames.Duration.short === 'Dur', 'standard-field rename stored');
   ok(U.removeField(p, 'Rate').ext.F49.values.A4.Rate === undefined, 'remove field drops its values');
+}
+
+// ---------------------------------------------------------------- F09 table engine
+section('F09 table engine');
+{
+  const TE = await import('../src/workspace/logic/tableEngine.js');
+  const tctx = { E, cpm: base, day0: DAY0, unit: 'wd' };
+  const cat = TE.catalog('activities', P0, tctx);
+  ok(cat.find(f => f.key === 'dur').alt === 'DurPlan' && cat.find(f => f.key === 'finish').alt === 'Fin' && cat.find(f => f.key === 'tf').alt === 'Reserv', 'alternative (Spider) names');
+  ok(['durFact', 'durSum', 'volFact', 'volSum', 'costFact', 'costTotal'].every(k => cat.some(f => f.key === k)), 'Plan / Fact / Total triples for duration, volume, cost');
+  ok(cat.filter(f => f.group === 'assign').map(f => f.key).join() === 'req.LAB,req.EXC,req.PIL,req.CRP,req.STL,req.MEP', 'one units column per resource');
+  ok(TE.GROUPS.every(g => typeof g === 'string') && cat.every(f => TE.GROUPS.includes(f.group)), 'every field in a chooser group');
+  const flat = TE.buildRows('activities', P0, {}, tctx);
+  ok(flat.length === 30 && flat[0].row.id === 'A1' && flat[29].n === 30, 'flat rows in initial order');
+  const g = TE.buildRows('activities', P0, { structure: 'wbs' }, tctx);
+  ok(g.length === 36 && g[0].kind === 'group' && g[0].name === 'Set-up & enabling' && g[0].count === 3, 'WBS structure: 6 phase rows + 30 activities');
+  ok(TE.buildRows('activities', P0, { structure: 'wbs', level: 1 }, tctx).every(r => r.kind === 'group'), 'expand to level 1: phases only');
+  eq(TE.buildRows('activities', P0, { structure: 'wbs', collapsed: { 'Groundworks & foundations': true } }, tctx).length, 26, 'a collapsed phase hides its 10 rows');
+  const sorted = TE.buildRows('activities', P0, { structure: 'wbs', sort: { key: 'dur', dir: 'desc' } }, tctx).filter(r => r.kind === 'row').map(r => r.row.id);
+  ok(sorted.slice(0, 3).join() === 'A3,A2,A1' && sorted.slice(3, 6).join() === 'A7,A4,A8', 'sort inside the WBS parent, ties keep the initial order');
+  eq(TE.buildRows('activities', P0, { sort: { key: 'tf', dir: 'asc' } }, tctx).filter(r => r.row && base.TF[r.row.id] === 0).length, Object.values(base.TF).filter(v => v === 0).length, 'sort by TF');
+  eq(TE.buildRows('activities', P0, { filterIds: new Set(['A4', 'A5']) }, tctx).length, 2, 'filtered rows');
+  const links = TE.rowsOf('links', P0, tctx);
+  eq(links.length, P0.activities.reduce((s, a) => s + a.preds.length, 0), 'one link row per link (41)');
+  ok(links.find(l => l.id === 'A6<A4:SS').driving === true && links.find(l => l.id === 'A12<A11:FS').driving === false, 'driving flag from the forward pass: A4 SS+3 drives A6; A11 does not drive A12');
+  const resRows = TE.rowsOf('resources', P0, tctx), lab = resRows.find(r => r.id === 'LAB');
+  eq(lab.unitDays, P0.activities.reduce((s, a) => s + (a.req.LAB || 0) * a.dur, 0), 'LAB unit-days');
+  eq(TE.rowsOf('assignments', P0, tctx).length, P0.activities.reduce((s, a) => s + Object.values(a.req).filter(u => u > 0).length, 0), 'one assignment row per demand');
+  eq(TE.rowsOf('calendars', P0, tctx).find(c => c.id === 'wd5').week, 'MTWTF--', 'calendar week pattern');
+  // editing with validation
+  const e1 = TE.editCell('activities', P0, 'A13', 'dur', '-2', tctx);
+  ok(e1.error && /whole number/.test(e1.error) && e1.project === P0, 'invalid duration refused, project unchanged');
+  const e2 = TE.editCell('activities', P0, 'A4', 'dur', '10', tctx);
+  ok(!e2.error && solve(e2.project).makespanWd === base.makespanWd + 2, 'valid duration edit re-solves +2 wd');
+  ok(/computed/.test(TE.editCell('activities', P0, 'A4', 'start', '2024-08-01', tctx).error), 'Start is computed (edit Start [NET] instead)');
+  ok(/Unknown calendar/.test(TE.editCell('activities', P0, 'A4', 'cal', 'nope', tctx).error), 'unknown calendar refused');
+  ok(TE.editCell('activities', P0, 'A4', 'alap', 'ALAP', tctx).project.activities.find(a => a.id === 'A4').cstr.type === 'ALAP', 'enum edit ALAP');
+  ok(TE.editCell('activities', P0, 'A4', 'req.LAB', '5', tctx).project.activities.find(a => a.id === 'A4').req.LAB === 5, 'units edit');
+  const lk = TE.editCell('links', P0, 'A6<A4:SS', 'lag', '4', tctx);
+  { const c = P0.calendars.wd5, at = E.advanceWork(c, base.S.A4, 4); ok(!lk.error && base.S.A6 === 18 && solve(lk.project).S.A6 === c.workList[c.firstIdxAtOrAfter[at]] && solve(lk.project).S.A6 === 21, 'link lag SS+3 -> SS+4: A6 from Fri day 18 to the next working day, Mon day 21'); }
+  ok(/whole working days/.test(TE.editCell('links', P0, 'A6<A4:SS', 'lag', '1.5', tctx).error), 'fractional lag refused');
+  ok(TE.editCell('resources', P0, 'LAB', 'cap', '10', tctx).project.resources.find(r => r.id === 'LAB').cap === 10 && TE.editCell('resources', P0, 'LAB', 'cap', '0', tctx).error, 'resource capacity edit and its rule');
+  ok(!('EXC' in TE.editCell('assignments', P0, 'A4|EXC', 'units', '0', tctx).project.activities.find(a => a.id === 'A4').req), 'assignment units 0 removes the demand');
+  ok(/read-only/.test(TE.editCell('calendars', P0, 'wd5', 'name', 'x', tctx).error), 'calendars are read-only here (calendar editor: F03)');
+  // modifiers
+  const av = TE.modAvailability(P0, tctx);
+  ok(/no baseline/.test(av.baseline) && /Monte Carlo/.test(av.risk) && av.perVolume !== '', 'modifier availability with the reason');
+  const cost = cat.find(f => f.key === 'cost'), a4 = P0.activities.find(a => a.id === 'A4');
+  eq(TE.valueOf(cost, a4, { exp: 'plan' }), 14880, 'CostPlan A4 = 2 x 600 x 8 + 3 x 220 x 8');
+  const act4 = { ...a4, status: 'Active', actStart: 0, remain: 6 };
+  ok(TE.valueOf(cost, act4, { exp: 'actual' }) === 14880 * 2 / 8 && TE.valueOf(cost, act4, { exp: 'remaining' }) === 14880 * 6 / 8, 'Actual / Remaining cost by duration done (2 of 8)');
+  eq(TE.valueOf(cost, a4, { exp: 'perHour' }), 14880 / 64, 'cost per hour');
+  const blp = { ...P0, activities: P0.activities.map(a => (a.id === 'A4' ? { ...a, blStart: base.S.A4 - 7, blFinish: base.F.A4 - 7 } : a)) };
+  const cat2 = TE.catalog('activities', blp, tctx), a4b = blp.activities.find(a => a.id === 'A4');
+  ok(TE.valueOf(cat2.find(f => f.key === 'start'), a4b, { cmp: 'baseline' }) === base.S.A4 - 7 && TE.valueOf(cat2.find(f => f.key === 'start'), a4b, { cmp: 'difference' }) === 5, 'From baseline / Difference (+5 wd = one week later)');
+  ok(TE.colId({ key: 'cost', exp: 'actual', cmp: 'current' }) === 'cost|actual' && TE.parseCol('cost|actual').exp === 'actual' && TE.parseCol('dur').cmp === 'current', 'column ids carry the modifiers');
+  // statistics, autofit
+  eq(TE.stats([8, 7, 6, 9, 8, 7, 'x']), { n: 7, numeric: 6, sum: 45, min: 6, max: 9, avg: 7.5 }, 'selection statistics');
+  eq(TE.autofit({ name: 'Dur' }, ['8', '10']), 51, 'autofit to the header');
+  eq(TE.autofit({ name: 'Activity' }, ['Bulk excavation — zone A']), 184, 'autofit to the longest text');
+  eq(TE.autofit({ name: 'x' }, ['y'.repeat(500)]), 700, 'autofit capped at 700 px');
+  // user fields in the table
+  const U = await import('../src/workspace/logic/userFields.js');
+  const pu = U.saveField(U.migrateCodes(P0), { code: 'Rate', name: 'Rate', type: 'number' });
+  const cu = TE.catalog('activities', pu, tctx);
+  ok(cu.some(f => f.key === 'uf.Discipline' && f.group === 'user' && f.type === 'enum'), 'user fields in the User defined group');
+  ok(/not a value of Discipline/.test(TE.editCell('activities', pu, 'A4', 'uf.Discipline', 'Bogus', tctx).error), 'enum user field checks its values');
+  ok(/not a number/.test(TE.editCell('activities', pu, 'A4', 'uf.Rate', 'abc', tctx).error) && U.extOf(TE.editCell('activities', pu, 'A4', 'uf.Rate', '1.8', tctx).project).values.A4.Rate === '1.8', 'number user field');
+  const pr = U.setRename(P0, 'DurPlan', { alt: 'Duração', short: 'Dur' });
+  ok(TE.catalog('activities', pr, tctx).find(f => f.key === 'dur').name === 'Duração', 'standard-field rename shows in the table header');
+  // 100,000 rows: the row model is linear and the visible window formats in one frame
+  const big = { ...P0, activities: Array.from({ length: 100000 }, (_, i) => ({ id: 'B' + i, name: 'Activity ' + i, dur: (i * 7) % 13, preds: [], req: {}, cal: 'wd5', wbs: 'Zone ' + (i % 50) })) };
+  let t0 = Date.now(); const bigRows = TE.buildRows('activities', big, { structure: 'wbs', sort: { key: 'dur', dir: 'asc' } }, { unit: 'wd' }); const tBuild = Date.now() - t0;
+  ok(bigRows.length === 100050 && tBuild < 4000, '100,000 rows grouped and sorted in ' + tBuild + ' ms');
+  const fieldsBig = TE.catalog('activities', big, { unit: 'wd' }), cols = Array.from({ length: 200 }, (_, i) => fieldsBig[i % fieldsBig.length]);
+  t0 = performance.now(); for (const r of bigRows.slice(5000, 5040)) if (r.row) for (const f of cols) TE.formatValue(f, TE.valueOf(f, r.row, {}), {}); const tFrame = performance.now() - t0;
+  ok(tFrame < 50, 'one window of 40 rows x 200 columns formats in ' + tFrame.toFixed(1) + ' ms');
+}
+
+// ---------------------------------------------------------------- F26 bulk editing
+section('F26 bulk editing');
+{
+  const B = await import('../src/workspace/logic/bulkEdit.js');
+  const tctx = { E, cpm: base, day0: DAY0, unit: 'wd' };
+  const m = B.searchMatches(P0, { find: 'zone', scope: 'project' });
+  eq(m.map(x => x.id), ['A4', 'A5', 'A7', 'A8'], '"zone" in A4 / A5 / A7 / A8 names');
+  eq(B.searchMatches(P0, { find: 'Zone', scope: 'project', matchCase: true }).length, 0, 'match case');
+  eq(B.searchMatches(P0, { find: 'Handover', scope: 'project', whole: 'cell' }).map(x => x.id), ['A30'], 'whole cell');
+  eq(B.searchMatches(P0, { find: 'A', scope: 'project', whole: 'word', matchCase: true }).map(x => x.id), ['A4', 'A7', 'A9', 'A12', 'A14', 'A18', 'A21'], 'whole word');
+  eq(B.searchMatches(P0, { find: 'zone', scope: 'table', ids: ['A4', 'A5'] }).length, 2, 'table scope = the rows of the table');
+  eq(B.searchMatches(P0, { find: 'zone', scope: 'column', field: 'notes' }).length, 0, 'column scope = one column');
+  ok(B.searchMatches(P0, { find: 'excavation', scope: 'project' }).some(x => x.field === 'codes' && x.id === 'A4') === false, 'the code column holds EXC (no match on the name text)');
+  const r = B.replaceMatches(P0, B.searchMatches(P0, { find: 'zone', replace: 'Zone', scope: 'project', matchCase: true }));
+  ok(r.changed === 4 && r.project.activities.find(a => a.id === 'A4').name === 'Bulk excavation — Zone A' && r.project.activities.find(a => a.id === 'A4').dur === 8, 'Replace all: 4 names, durations untouched');
+  ok(B.replaceMatches(P0, [{ id: 'A30', field: 'name', after: ' ' }]).errors.length === 1, 'a name cannot be replaced by nothing');
+  const gw = ['A4', 'A5', 'A6', 'A7', 'A8', 'A9', 'A10', 'A11', 'A12', 'A13'];
+  const gv = B.groupValues(P0, gw, tctx);
+  ok(!gv.cal.mixed && gv.cal.value === 'wd5' && gv.dur.mixed && gv['req.LAB'].mixed, 'group properties: calendar common, duration and LAB mixed');
+  const ga = B.applyGroup(P0, gw, { cal: 'all7' }, tctx);
+  ok(ga.errors.length === 0 && ga.rows.length === 10 && ga.project.activities.filter(a => gw.includes(a.id)).every(a => a.cal === 'all7') && solve(ga.project).ok, 'group set calendar on 10 rows: one edited project');
+  ok(ga.project.activities.find(a => a.id === 'A4').dur === 8, 'only the edited field changes');
+  ok(B.applyGroup(P0, ['A4', 'A5'], { dur: '-1' }, tctx).errors.length === 2, 'group edit validated per row');
+  ok(B.fill('activities', P0, ['A4', 'A5'], 'dur', '5', tctx).project.activities.filter(a => a.id === 'A4' || a.id === 'A5').every(a => a.dur === 5), 'fill selection');
+  const pd = B.propagateDown('activities', P0, ['A5', 'A6', 'A7'], 'dur', tctx).project;
+  ok(['A6', 'A7'].every(id => pd.activities.find(a => a.id === id).dur === 7), 'propagate downward: A5 = 7 to A6, A7');
+  const di = B.distribute('activities', P0, ['A4', 'A5', 'A6'], 'req.LAB', 10, tctx).project;
+  eq(['A4', 'A5', 'A6'].map(id => di.activities.find(a => a.id === id).req.LAB), [4, 3, 3], 'distribute 10 LAB over 3 rows = 4 + 3 + 3');
+  eq(B.series([1, 3], 3), ['5', '7', '9'], 'series continues the step');
+  eq(B.series(['Zone 1'], 2), ['Zone 2', 'Zone 3'], 'text series counts on');
+  eq(B.series(['x', 'y'], 3), ['x', 'y', 'x'], 'other text repeats');
+  eq(B.series(['5'], 2, 'repeat'), ['5', '5'], 'repeat mode');
+  const df = B.dragFill('activities', P0, ['A4', 'A5', 'A6', 'A7'], 'priority', 1, 'increment', tctx);
+  ok(df.errors.length === 0 && df.changed === 0 || df.project === P0, 'drag-fill of an empty seed changes nothing');
+  const df2 = B.dragFill('activities', B.fill('activities', P0, ['A4'], 'priority', '100', tctx).project, ['A4', 'A5', 'A6'], 'priority', 1, 'increment', tctx).project;
+  eq(['A5', 'A6'].map(id => df2.activities.find(a => a.id === id).priority), [101, 102], 'drag-fill increments 100 -> 101, 102');
+  const clip = B.copyRows(P0, ['A4', 'A6']);
+  const pasted = B.pasteRows(P0, clip, 'A6');
+  ok(pasted.ids.join() === 'A31,A32' && pasted.project.activities.find(a => a.id === 'A32').preds.length === 1 && pasted.project.activities.find(a => a.id === 'A32').preds[0].id === 'A31' && pasted.project.activities.find(a => a.id === 'A32').preds[0].type === 'SS', 'paste: new ids, internal link A31 -> A32 SS+3 kept');
+  ok(pasted.project.activities.find(a => a.id === 'A31').preds.length === 0 && pasted.project.activities.findIndex(a => a.id === 'A31') === P0.activities.findIndex(a => a.id === 'A6') + 1, 'links to rows outside the copy dropped; pasted after A6');
+  ok(solve(pasted.project).ok, 'pasted rows solve');
+  ok(B.pasteRows(P0, clip, 'A16', { sameLevel: true }).project.activities.find(a => a.id === 'A31').wbs === 'Superstructure', 'paste at the same level takes the anchor phase');
+  const pt = B.pasteText('activities', P0, ['A4', 'A5', 'A6'], ['name', 'dur', 'priority'], 'Zone A\t8\t80\nZone B\t7\t80\nZone C\t6\t70\n', tctx);
+  ok(pt.filled === 9 && pt.project.activities.find(a => a.id === 'A6').name === 'Zone C' && pt.project.activities.find(a => a.id === 'A6').priority === 70, 'paste text from Excel: 3 rows x 3 cells');
+  const pt2 = B.pasteText('activities', P0, ['A4', 'A5'], ['name', 'start'], 'X\t2024-01-01\nY\t2024-01-01', tctx);
+  ok(pt2.filled === 2 && pt2.skipped === 2, 'protected cells skipped and counted');
+  ok(B.rowsToTsv(P0, ['A4'], ['id', 'name', 'dur'], tctx) === 'ID\tActivity\tDur\nA4\tBulk excavation — zone A\t8', 'copy rows as TSV');
+  const ins = B.insertRow(P0, 'A4');
+  ok(ins.id === 'A31' && ins.project.activities[4].id === 'A31' && ins.project.activities[4].wbs === 'Groundworks & foundations' && ins.project.activities[4].dur === 5, 'Ins: new 5 wd row after A4 in its phase');
+  const del = B.deleteRows(P0, ['A11']);
+  ok(del.project.activities.find(a => a.id === 'A12').preds.map(l => l.id).sort().join() === 'A6,A9' && del.project.activities.find(a => a.id === 'A13').preds.map(l => l.id).sort().join() === 'A10,A6', 'Del A11 bridges A6 -> A12 and A6 -> A13');
+  ok(solve(del.project).ok && del.bridged[0].succ.join() === 'A12,A13', 'deleted schedule solves; bridged successors reported');
+  const ph = B.newPhase(P0, 'A4', 'same');
+  ok(ph.wbs === 'New phase' && ph.project.activities.findIndex(a => a.id === ph.id) === P0.activities.findIndex(a => a.id === 'A13') + 1, 'Alt+Ins: new phase at the same level after the anchor phase');
+  ok(B.newPhase(P0, 'A4', 'below').wbs === 'Groundworks & foundations / New phase', 'Ctrl+Alt+Ins: new phase one level below');
 }
 
 console.log('test-ws-c01: ' + n + ' checks passed');
