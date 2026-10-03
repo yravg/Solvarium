@@ -22,6 +22,9 @@ export default function F05Window({ api, props }) {
   const [sel, setSel] = React.useState(null);
   const [q, setQ] = React.useState('');
   const [guard, setGuard] = React.useState(null);
+  const [stTab, setStTab] = React.useState('my');
+  const [extIt, setExtIt] = React.useState(null);
+  const [relink, setRelink] = React.useState('backup');
   const [tick, bump] = React.useReducer(n => n + 1, 0);
   React.useEffect(() => { app.projLoad && app.projLoad(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const storageMode = (typeof document !== 'undefined' && document.documentElement.dataset.store) || 'local';
@@ -37,6 +40,12 @@ export default function F05Window({ api, props }) {
     return V.lifecycleOf({ stored: V.readState(store, c.id), open: isOpen, dirty: info.unsaved > 0, calculated: !!app.leveled, baseline: !!baseline && String(c.ver) === baseline.version && (!baseline.code || baseline.code === (row && row.code)), exported: exported.has(c.label), superseded: superseded.has(c.id) });
   };
   const feedOf = (c) => { const u = (app.state.updates || []).find(x => x.kind === 'version' && x.title.includes(row.code + ' · ' + c.label)); return u ? u.title : ''; };
+  React.useEffect(() => {
+    if (tab !== 'open' || (stTab !== 'books' && stTab !== 'reports')) return undefined;
+    let dead = false; setExtIt(null);
+    V.extItems(store, rows).then(r => { if (!dead) setExtIt(r); }).catch(() => { if (!dead) setExtIt({ books: [], reports: [] }); });
+    return () => { dead = true; };
+  }, [tab, stTab, rows.length, tick]); // eslint-disable-line react-hooks/exhaustive-deps
   const after = async (msg) => { await app.projLoad(); bump(); setOk(msg || ''); };
 
   // ---- open another version, with the unsaved-changes prompt
@@ -61,6 +70,16 @@ export default function F05Window({ api, props }) {
     const r = api.commit(V.withBaseline(project, { code: p.code, version: c.ver, storage: storageMode === 'remote' ? 'organisation' : 'local' }), t('ws.ver.baseline_label'));
     if (!r.ok) throw new Error(r.error); setOk(t('ws.ver.baseline_set', { name: p.code + ' ' + c.label }));
   });
+  const bOpt = bstat.missing ? V.relinkOptions(baseline, ls && row ? V.listBackups(ls, row.id) : [], row ? row.code : '') : null;
+  const doRelink = () => {
+    if (relink === 'clear') { clearBaseline(); return; }
+    if (relink === 'choose') { const el = document.querySelector('[data-testid="f05-bl-code"]'); if (el) el.focus(); return; }
+    run(async () => {
+      const r = await V.relinkFromBackup(store, ls, app.E, project, baseline, bOpt.backup, row.code);
+      const res = api.commit(r.project, t('ws.ver.baseline_label')); if (!res.ok) throw new Error(res.error);
+      await app.projLoad(); bump(); setOk(t('ws.ver.rl_done', { file: V.versionFileName(row.code, r.cutoff.ver) }));
+    });
+  };
   const clearBaseline = () => run(async () => { api.commit(V.withBaseline(project, null), t('ws.ver.baseline_label')); setOk(t('ws.ver.baseline_cleared')); });
 
   // ---- save as
@@ -89,7 +108,12 @@ export default function F05Window({ api, props }) {
   // ---- backups
   const backups = ls && row ? V.listBackups(ls, row.id) : [];
   const lastTest = ls ? V.lastRestoreTest(ls) : null;
-  const restore = (b) => run(async () => { const c = await V.restoreBackup(store, ls, app.E, b.id); await after(t('ws.ver.restored', { label: c.label })); });
+  const autoRow = ls && row ? V.readAutoSave(ls, app.histAutoId ? app.histAutoId() : '') : null;
+  const restore = (b) => run(async () => {
+    // the open version is backed up first, so a restore can itself be undone from this list
+    if (active && project) V.makeBackup(ls, { pid: row.id, code: row.code, cid: active.cutoff.id, ver: active.cutoff.ver, label: active.cutoff.label, project, startDate: app.state.startDate, trigger: 'before-restore' });
+    const c = await V.restoreBackup(store, ls, app.E, b.id); await after(t('ws.ver.restored', { label: c.label }));
+  });
   const testB = (b) => run(async () => { const r = V.testRestore(ls, app.E, b.id); bump(); if (!r.ok) throw new Error(t('ws.ver.test_failed', { error: r.error })); setOk(t('ws.ver.test_ok', { n: r.activities })); });
   const exportV = (c) => run(async () => {
     const v = await store.loadVersion(c.id);
@@ -99,7 +123,7 @@ export default function F05Window({ api, props }) {
   const logAuditExport = (r, c) => { try { createAuditLog().append({ action: 'export', project: r.code, version: c.label, text: 'Version file ' + V.versionFileName(r.code, c.ver) }); } catch { /* audit is best effort */ } bump(); };
 
   const auto = app._auto, rec = app._recovery;
-  const shownRows = rows.filter(p => !q || (p.code + ' ' + p.name).toLowerCase().includes(q.toLowerCase()));
+  const shownRows = V.rowsIn(rows, stTab).filter(p => !q || (p.code + ' ' + p.name).toLowerCase().includes(q.toLowerCase()));
   const sc = sel && row ? row.cutoffs.find(c => c.id === sel) : null;
 
   return (
@@ -159,7 +183,18 @@ export default function F05Window({ api, props }) {
                   {bstat.set ? (
                     <div className="c4-row"><b data-testid="f05-bl-ref">{baseline.code || row.code} · {t('ws.ver.version')} {baseline.version}</b>{bstat.ok ? <Chip kind="good">{bstat.cutoff.label}</Chip> : <Chip kind="bad">{t('ws.ver.missing')}</Chip>}<span className="c4-grow" /><Btn kind="link" onClick={clearBaseline}>{t('ws.ver.clear')}</Btn></div>
                   ) : <div className="c4-note">{t('ws.ver.no_baseline')}</div>}
-                  {bstat.missing ? <div className="c8-banner bad" data-testid="f05-relink">{t('ws.ver.relink', { reason: bstat.reason })}</div> : null}
+                  {bstat.missing ? (
+                    <div className="c8-banner bad" data-testid="f05-relink" style={{ display: 'block' }}>
+                      <div>{t('ws.ver.relink', { reason: bstat.reason })}</div>
+                      <div className="c4-field" role="radiogroup" aria-label={t('ws.ver.relink_h')} style={{ marginTop: 6 }}>
+                        <label><input type="radio" name="f05-rl" checked={relink === 'backup'} disabled={!bOpt.backup} onChange={() => setRelink('backup')} data-testid="f05-rl-backup" /> {bOpt.backup ? t('ws.ver.rl_backup', { file: V.versionFileName(bOpt.code, bOpt.version), date: stamp(bOpt.backup.at) }) : t('ws.ver.rl_nobackup', { file: V.versionFileName(bOpt.code, bOpt.version) })}</label>
+                        <label><input type="radio" name="f05-rl" checked={relink === 'choose'} onChange={() => setRelink('choose')} data-testid="f05-rl-choose" /> {t('ws.ver.rl_choose')}</label>
+                        <label><input type="radio" name="f05-rl" checked={relink === 'clear'} onChange={() => setRelink('clear')} data-testid="f05-rl-clear" /> {t('ws.ver.rl_clear')}</label>
+                      </div>
+                      <div className="c8-bar" style={{ marginTop: 6 }}><Btn kind="primary" onClick={doRelink} data-testid="f05-rl-apply">{t('ws.ver.rl_apply')}</Btn>
+                        <span className="c4-sub" data-testid="f05-rl-used">{t('ws.ver.rl_used')} {V.BASELINE_USED_BY.map(k => t('ws.ver.used_' + k)).join(', ')}</span></div>
+                    </div>
+                  ) : null}
                   <div className="c8-bar" style={{ marginTop: 8 }}>
                     <select value={bpick.code || row.code} onChange={e => setBpick({ code: e.target.value, ver: '' })} aria-label={t('ws.ver.code')} data-testid="f05-bl-code">{rows.map(p => <option key={p.id} value={p.code}>{p.code}</option>)}</select>
                     <select value={bpick.ver} onChange={e => setBpick({ ...bpick, ver: e.target.value })} aria-label={t('ws.ver.version')} data-testid="f05-bl-ver"><option value="">{t('ws.ver.pick')}</option>{(rows.find(p => p.code === (bpick.code || row.code)) || row).cutoffs.map(c => <option key={c.id} value={c.ver}>{c.label}</option>)}</select>
@@ -195,13 +230,32 @@ export default function F05Window({ api, props }) {
           <>
             <div className="c8-bar">
               <label className="c4-sub" htmlFor="f05-storage-sel">{t('ws.ver.storage')}</label>
-              <select id="f05-storage-sel" value="local" onChange={() => {}} data-testid="f05-storage-sel"><option value="local">{t('ws.ver.st_local')}</option><option value="organisation" disabled={!orgOn}>{t('ws.ver.st_org')}{orgOn ? '' : ' (' + t('ws.ver.signin') + ')'}</option></select>
+              <select id="f05-storage-sel" value={stTab} onChange={e => setStTab(e.target.value)} data-testid="f05-storage-sel">{V.STORAGE_TABS.map(k => <option key={k} value={k}>{t('ws.ver.stab_' + k)}</option>)}</select>
+              <Chip kind={orgOn ? 'good' : 'na'}>{orgOn ? t('ws.ver.st_org') : t('ws.ver.st_local')}</Chip>
               <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={t('ws.ver.search')} aria-label={t('ws.ver.search')} data-testid="f05-search" />
               <span className="c4-grow" />
               <label className="c4-btn" style={{ cursor: 'pointer' }}>{t('ws.ver.open_file')}<input type="file" accept={ACCEPT} onChange={onFile} style={{ display: 'none' }} data-testid="f05-file" /></label>
             </div>
             <div className="c4-note">{t('ws.ver.formats')}</div>
-            <div className="c8-scroll" style={{ flex: 1, minHeight: 140 }}>
+            {stTab === 'books' || stTab === 'reports' ? (
+              <div className="c8-scroll" style={{ flex: 1, minHeight: 140 }}>
+                <table className="c4-tbl" data-testid={'f05-' + stTab}>
+                  <thead>{stTab === 'books' ? <tr><th>{t('ws.ver.code')}</th><th>{t('ws.ver.name')}</th><th>{t('ws.ver.version')}</th><th className="n">{t('ws.ver.rules')}</th><th>{t('ws.ver.in_project')}</th><th /></tr>
+                    : <tr><th>{t('ws.ver.name')}</th><th>{t('ws.ver.kind')}</th><th>{t('ws.ver.scope')}</th><th>{t('ws.ver.saved')}</th><th>{t('ws.ver.in_project')}</th><th /></tr>}</thead>
+                  <tbody>
+                    {!extIt ? <tr><td colSpan={6} className="c4-muted">{t('ws.ver.loading')}</td></tr> : null}
+                    {extIt && stTab === 'books' ? extIt.books.filter(b => !q || (b.code + ' ' + b.name).toLowerCase().includes(q.toLowerCase())).map(b => (
+                      <tr key={b.project.id + b.code} data-testid={'f05-book-' + b.code}><td className="c4-mono">{b.code}</td><td>{b.name}</td><td>v{b.version}</td><td className="n">{b.rules}</td><td>{b.project.code}</td>
+                        <td><Btn kind="link" onClick={() => api.open('F70', { tab: 'book', book: JSON.stringify(b.book, null, 1) })} data-testid={'f05-open-book-' + b.code}>{t('ws.ver.open')}</Btn></td></tr>)) : null}
+                    {extIt && stTab === 'reports' ? extIt.reports.filter(r => !q || r.name.toLowerCase().includes(q.toLowerCase())).map(r => (
+                      <tr key={r.project.id + r.id} data-testid={'f05-report-' + r.id}><td>{r.name}</td><td>{r.kind}</td><td>{r.scope}</td><td className="c8-nw">{r.at}</td><td>{r.project.code}</td>
+                        <td><Btn kind="link" onClick={() => (active && active.project.id === r.project.id ? api.open('F47') : openVersion(r.project, r.cutoff))} data-testid={'f05-open-report-' + r.id}>{t('ws.ver.open')}</Btn></td></tr>)) : null}
+                    {extIt && ((stTab === 'books' && !extIt.books.length) || (stTab === 'reports' && !extIt.reports.length)) ? <tr><td colSpan={6} className="c4-muted" data-testid="f05-nothing">{t(stTab === 'books' ? 'ws.ver.no_books' : 'ws.ver.no_reports')}</td></tr> : null}
+                  </tbody>
+                </table>
+              </div>
+            ) : null}
+            <div className="c8-scroll" style={{ flex: 1, minHeight: 140, display: stTab === 'books' || stTab === 'reports' ? 'none' : undefined }}>
               <table className="c4-tbl" data-testid="f05-list">
                 <thead><tr><th>{t('ws.ver.code')}</th><th>{t('ws.ver.name')}</th><th>{t('ws.ver.version')}</th><th>{t('ws.ver.date')}</th><th className="n">{t('ws.ver.acts')}</th><th /></tr></thead>
                 <tbody>
@@ -251,13 +305,15 @@ export default function F05Window({ api, props }) {
             </div>
             <div className="c8-scroll" style={{ flex: 1, minHeight: 120 }}>
               <table className="c4-tbl" data-testid="f05-backups">
-                <thead><tr><th>{t('ws.ver.time')}</th><th>{t('ws.ver.version')}</th><th className="n">{t('ws.ver.acts')}</th><th className="n">{t('ws.ver.size')}</th><th /></tr></thead>
+                <thead><tr><th>{t('ws.ver.time')}</th><th>{t('ws.ver.version')}</th><th>{t('ws.ver.trigger')}</th><th className="n">{t('ws.ver.acts')}</th><th className="n">{t('ws.ver.size')}</th><th /></tr></thead>
                 <tbody>
                   {backups.map(b => (
-                    <tr key={b.id} data-testid={'f05-bak-' + b.id}><td className="c4-mono">{stamp(b.at)}</td><td>{b.label} <span className="c4-key">{V.versionFileName(b.code, b.ver)}</span></td><td className="n">{b.activities}</td><td className="n">{Math.round(b.bytes / 1024)} kB</td>
+                    <tr key={b.id} data-testid={'f05-bak-' + b.id}><td className="c4-mono">{stamp(b.at)}</td><td>{b.label} <span className="c4-key">{V.versionFileName(b.code, b.ver)}</span></td><td data-testid={'f05-trig-' + b.id}>{t('ws.ver.trig_' + (b.trigger || 'save'))}</td><td className="n">{b.activities}</td><td className="n">{Math.round(b.bytes / 1024)} kB</td>
                       <td><Btn kind="link" onClick={() => restore(b)} data-testid={'f05-restore-' + b.id}>{t('ws.ver.restore')}</Btn><Btn kind="link" onClick={() => testB(b)} data-testid={'f05-test-' + b.id}>{t('ws.ver.test')}</Btn></td></tr>
                   ))}
-                  {!backups.length ? <tr><td colSpan={5} className="c4-muted" data-testid="f05-nobak">{row ? t('ws.ver.no_backups') : t('ws.ver.not_stored')}</td></tr> : null}
+                  {autoRow ? <tr data-testid="f05-bak-auto"><td className="c4-mono">{stamp(autoRow.at)}</td><td>{row.name} <span className="c4-key">{t('ws.ver.auto_edits', { n: autoRow.edits })}</span></td><td>{t('ws.ver.trig_autosave')}</td><td className="n">{project.activities.length}</td><td className="n">-</td>
+                    <td><Btn kind="link" onClick={() => run(async () => { const r = app.histRecover(); if (!r.ok) throw new Error(r.error); bump(); })} data-testid="f05-restore-auto">{t('ws.ver.restore')}</Btn></td></tr> : null}
+                  {!backups.length && !autoRow ? <tr><td colSpan={6} className="c4-muted" data-testid="f05-nobak">{row ? t('ws.ver.no_backups') : t('ws.ver.not_stored')}</td></tr> : null}
                 </tbody>
               </table>
             </div>

@@ -157,6 +157,31 @@ console.log('F05 storage, Save as and version manager');
   ok(cr.ver === 3 && /restored/.test(cr.label) && cr.activity_count === p0.activities.length, 'restore makes the backup the NEXT version, never overwrites');
   ok(V.onVersionSaved(store, st2, { row, cutoff: r1.cutoff, project: edited, steps: [{ label: 'Duration A4', kind: 'edit', at: 1, user: 'u' }] }).backup.cid === r1.cutoff.id && V.journalOf(store, r1.cutoff.id).length === 1, 'save leaves a backup and a journal record');
 
+  // ---- canvas alignment: storages on Open, backup trigger, the relink choices
+  {
+    const rows = await store.projects();
+    const demo = rows.filter(p => /^DEMO/.test(p.code)).map(p => p.code), mine = V.rowsIn(rows, 'my').map(p => p.code);
+    ok(demo.length > 0 && V.rowsIn(rows, 'demo').map(p => p.code).join() === demo.join() && !mine.some(c => /^DEMO/.test(c)) && mine.includes('RIV-NC'), 'storages: My projects and Demo projects split the stored projects (' + mine.join() + ' | ' + demo.join() + ')');
+    eq([V.rowsIn(rows, 'books').length, V.rowsIn(rows, 'reports').length, V.STORAGE_TABS], [0, 0, ['my', 'demo', 'books', 'reports']], 'Reference books and My reports list items, not projects');
+    // a book and a user report template kept on the project
+    const keep = { ...edited, ext: { F70: { books: [{ code: 'RIV-NORMS', version: '3', name: 'Norms', rules: [{ wbs: 'x', field: 'dur', op: 'mul', value: 1.1 }] }] }, F47: { v: 1, templates: [{ id: 'report:project:mine', kind: 'report', name: 'My weekly', scope: 'project', updatedAt: '2026-10-01T10:00:00Z' }, { id: 'starter:x', kind: 'report', name: 'Starter' }], current: null } } };
+    const rk = await V.saveAs(store, { code: 'RIV-KEEP', name: 'Keeps things', project: keep, startDate: '2024-07-15' });
+    void rk;
+    const items = await V.extItems(store, await store.projects());
+    eq([items.books.map(b => b.code + ' v' + b.version + ' ' + b.project.code + ' ' + b.rules), items.reports.map(r => r.name + ' ' + r.kind + ' ' + r.at)], [['RIV-NORMS v3 RIV-KEEP 1'], ['My weekly report 2026-10-01']], 'reference books and report templates found on the projects; built-in starters are not listed');
+    // backup trigger and the relink choices
+    const sb = mem(), T = Date.UTC(2026, 8, 30, 12, 0);
+    const bs = V.makeBackup(sb, { pid: row.id, code: 'DEMO-RIV', cid: c1.id, ver: 1, label: 'Update 1', project: p0, startDate: '2024-07-15', at: T });
+    V.makeBackup(sb, { pid: row.id, code: 'DEMO-RIV', cid: c1.id, ver: 1, label: 'Update 1', project: p0, at: T + 1000, trigger: 'before-restore' });
+    V.makeBackup(sb, { pid: row.id, code: 'DEMO-RIV', cid: c1.id, ver: 1, label: 'Update 1', project: p0, at: T + 2000, trigger: 'nonsense' });
+    eq(V.listBackups(sb, row.id, T + 5000).map(b => b.trigger), ['save', 'before-restore', 'save'], 'every backup says what triggered it (default Save; unknown value becomes Save)');
+    const base = { code: 'DEMO-RIV', version: '1', storage: 'local' }, opt = V.relinkOptions(base, V.listBackups(sb, row.id, T + 5000), 'DEMO-RIV');
+    ok(opt.backup && opt.backup.ver === 1 && opt.choose && opt.clear && V.BASELINE_USED_BY.join() === 'compare,trend,gantt', 'relink offers the backup of that version, another version, or clearing; says what uses the baseline');
+    eq(V.relinkOptions({ code: 'DEMO-RIV', version: '7' }, V.listBackups(sb, row.id, T + 5000), 'DEMO-RIV').backup, null, 'no backup of that version: only choose / clear');
+    const rel = await V.relinkFromBackup(store, sb, E, edited, { code: 'DEMO-RIV', version: '1', storage: 'local' }, bs, 'DEMO-RIV');
+    ok(rel.cutoff.ver > 2 && V.baselineOf(rel.project).version === String(rel.cutoff.ver) && V.baselineStatus(V.baselineOf(rel.project), await store.projects(), 'DEMO-RIV').ok, 'relink from the backup: restored as the next version and the baseline points at it');
+  }
+
   // autosave, atomic writes, recovery
   const sa = mem();
   ok(V.autoSave(sa, 'p1', { project: edited, edits: 3, labels: ['a', 'b', 'c'], at: Date.UTC(2026, 8, 1, 10, 42) }) && V.readAutoSave(sa, 'p1').edits === 3, 'autosave writes and reads back');

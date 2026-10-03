@@ -23,7 +23,7 @@ export default function F70Window({ api, props }) {
       {tab === 'ref' ? <Reference api={api} t={t} /> : null}
       {tab === 'phase' ? <PhaseTab api={api} t={t} project={project} E={E} rev={rev} /> : null}
       {tab === 'doc' ? <DocTab api={api} t={t} project={project} E={E} rev={rev} /> : null}
-      {tab === 'book' ? <BookTab api={api} t={t} project={project} E={E} app={app} rev={rev} /> : null}
+      {tab === 'book' ? <BookTab api={api} t={t} project={project} E={E} app={app} rev={rev} book={props && props.book} /> : null}
       {tab === 'console' ? <Console api={api} t={t} project={project} E={E} /> : null}
     </div>
   );
@@ -154,10 +154,10 @@ function DocTab({ api, t, project, E }) {
 }
 
 // ---------------------------------------------------------------- reference book
-function BookTab({ api, t, project, E, app }) {
+function BookTab({ api, t, project, E, app, book }) {
   const first = (project.activities.find(a => a.wbs) || {}).wbs || '';
   const sample = JSON.stringify({ code: 'RIV-NORMS', version: '3', name: 'Norms', rules: [{ wbs: first.split(' / ')[0], field: 'dur', op: 'mul', value: 1.1, label: 'norm' }] }, null, 1);
-  const ext = f70Get(api), [text, setText] = React.useState(ext.books[0] ? JSON.stringify(ext.books[0], null, 1) : sample), [res, setRes] = React.useState(null), [problems, setProblems] = React.useState([]);
+  const ext = f70Get(api), [text, setText] = React.useState(book || (ext.books[0] ? JSON.stringify(ext.books[0], null, 1) : sample)), [res, setRes] = React.useState(null), [problems, setProblems] = React.useState([]);
   const apply = () => {
     const { book, problems: pr } = parseBook(text); setProblems(pr);
     if (pr.length) { setRes(null); return; }
