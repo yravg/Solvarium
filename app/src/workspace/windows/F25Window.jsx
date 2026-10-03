@@ -158,7 +158,7 @@ export default function F25Window({ api }) {
                   <line x1="0" x2={W} y1={44 - (16.7 / mx) * 40} y2={44 - (16.7 / mx) * 40} stroke="#8A8264" strokeDasharray="3 2" />
                 </svg>); })() : null}
               <div><Chip kind={ui.echo <= 50 ? 'good' : 'bad'}>{t('ws.perf.echo', { ms: ui.echo })}</Chip></div>
-              <div className="c4-mono" data-testid="f25-rows">{t('ws.perf.rows', { dom: ui.dom, n: ui.n })}</div>
+              <div className="c4-mono" data-testid="f25-rows">{t('ws.perf.gantt_rows', { dom: ui.dom, n: ui.n })}</div>
             </>) : <div className="c4-note">—</div>}
             <div style={{ marginTop: 8 }}><Btn kind="link" onClick={open10k} data-testid="f25-open10k">{t('ws.perf.open10k')}</Btn></div>
             <div className="c4-note">{t('ws.perf.open10k_note')}</div>

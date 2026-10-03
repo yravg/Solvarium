@@ -636,7 +636,7 @@ const S = {
   'ws.perf.measure': ['Measure', 'Ukur'],
   'ws.perf.frames': ['Frame time: median {med} ms, max {max} ms ({fps} fps)', 'Waktu frame: median {med} md, maks {max} md ({fps} fps)'],
   'ws.perf.echo': ['Re-render echo: {ms} ms (budget 50 ms)', 'Gema render ulang: {ms} md (anggaran 50 md)'],
-  'ws.perf.rows': ['Gantt rows in the DOM: {dom} of {n} activities', 'Baris Gantt di DOM: {dom} dari {n} aktivitas'],
+  'ws.perf.gantt_rows': ['Gantt rows in the DOM: {dom} of {n} activities', 'Baris Gantt di DOM: {dom} dari {n} aktivitas'],
   'ws.perf.open10k': ['Open a synthetic 10,000-activity project', 'Buka proyek sintetis 10.000 aktivitas'],
   'ws.perf.open10k_note': ['Opens as an unsaved import (your saved projects are untouched); measure on the Gantt, then reopen your project.', 'Dibuka sebagai impor belum disimpan (proyek tersimpan Anda tidak berubah); ukur di Gantt, lalu buka lagi proyek Anda.'],
   'ws.perf.capacity': ['Capacity limits', 'Batas kapasitas'],

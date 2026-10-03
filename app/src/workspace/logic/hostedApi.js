@@ -110,7 +110,7 @@ export function hostedRun({ E, role, project = null, body, now }) {
   if (Object.values(files).some(t => t.length > LIMITS.fileBytes)) return bad(413, 'A file is too large.');
   const enc = new TextEncoder();
   for (const [path, text] of Object.entries(files)) {
-    const why = /.[^./]+$/.test(path) ? guardUpload(enc.encode(text), path) : null; // a name without an extension is a plain script input
+    const why = /.[^./]+$/.test(path) && !/\.(pscript|pmac)$/i.test(path) ? guardUpload(enc.encode(text), path) : null; // a name without an extension, a script or a macro file is a plain script input
     if (why) return bad(400, path + ': ' + why, { code: 'upload_refused' });
   }
   if (b.macros != null && !isText(b.macros) && (typeof b.macros !== 'object' || Array.isArray(b.macros))) return bad(400, '"macros" is the text of a macro file or { NAME: value }.');
