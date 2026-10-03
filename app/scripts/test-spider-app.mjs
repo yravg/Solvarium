@@ -169,29 +169,49 @@ t('activities: added with links and demand, removed with every link', () => {
   eq(fin(rem.project), '2024-01-03 17:00', 'finish moves up by B\'s two days (A Mon-Tue, C Wed)');
   for (const r of [add, rem]) ok(fpMatch(r.project) && !spiderAnalysis(r.project).stale, 'consistent and live');
 });
-t('calendar: a calendar of the Spider file is carried over, a built-in one is not', () => {
+t('calendar: a calendar of the Spider file, or a built-in one (added to the file), is carried over', () => {
   const p0 = imported();
   const c24 = syncSpiderSource(editProject(p0, q => { actOf(q, 'A').cal = 'C24'; }));
   eq(c24.applied.map(x => x.kind).join() + '|' + c24.unsupported.length, 'calendar|0', 'C24 exists in the file');
   eq(c24.project.spiderSource.activities.find(x => x.Code === 'A').Calen, 'C24', 'Calen written');
   const wd5 = syncSpiderSource(editProject(p0, q => { actOf(q, 'A').cal = 'wd5'; }));
-  eq(JSON.stringify(wd5.unsupported.map(x => [x.kind, x.id])), '[["calendar-not-in-file","A"]]', 'wd5 is not a calendar of the file');
-  ok(spiderAnalysis(wd5.project).stale, 'the project stays stale: the screens must say so');
-  eq(wd5.project.spiderFp, p0.spiderFp, 'its fingerprint is not renewed');
+  eq(wd5.applied.map(x => x.kind).join() + '|' + wd5.unsupported.length, 'calendar|0', 'the built-in 5-day week is added to the file');
+  const src = wd5.project.spiderSource;
+  ok(src.calendars.some(c => c.Code === 'wd5' && c.MeanWorkDay === '8') && src.weeks.some(w => w.Code === 'wd5') && src.days.filter(d => d.WeekCode === 'wd5').length === 5, 'calendar, week and five day rows written');
+  ok(spiderAnalysis(wd5.project).ok && !spiderAnalysis(wd5.project).stale && fpMatch(wd5.project), 'live and consistent');
+  const all7 = syncSpiderSource(editProject(p0, q => { actOf(q, 'A').cal = 'all7'; }));
+  eq(all7.project.spiderSource.calendars.find(c => c.Code === 'all7').MeanWorkDay, '24', 'the 24/7 calendar works 24 h a day, seven days');
+  eq(fin(all7.project), '2024-01-11 17:00', 'A = 2 x 24 h = 48 h, but its resource R1 works on CAL: 48 h at 8 h a day end Mon 8 Jan 17:00, B Tue-Wed, C Thu 11 Jan');
+  const unknown = syncSpiderSource(editProject(p0, q => { actOf(q, 'A').cal = 'nope'; }));
+  eq(JSON.stringify(unknown.unsupported.map(x => [x.kind, x.id])), '[["calendar-unknown","A"]]', 'a calendar that is neither in the file nor built in is reported');
+  ok(spiderAnalysis(unknown.project).stale && unknown.project.spiderFp === p0.spiderFp, 'and the project stays stale');
 });
-t('not carried over: constraints and a demand edit on a crew activity (reported, project stays stale)', () => {
+t('constraints: SNET -> StartDir and FNLT -> FinDir are carried over, any other type is reported', () => {
   const p0 = imported();
-  const cs = syncSpiderSource(editProject(p0, q => { actOf(q, 'C').cstr = { type: 'SNET', day: 5 }; actOf(q, 'D').dur = 2; }));
-  eq(cs.applied.map(x => x.kind).join(), 'duration', 'the duration is carried over');
-  eq(JSON.stringify(cs.unsupported.map(x => x.kind)), '["constraint"]', 'the constraint is listed as not carried over');
-  ok(spiderAnalysis(cs.project).stale, 'stale');
+  const sn = syncSpiderSource(editProject(p0, q => { actOf(q, 'D').cstr = { type: 'SNET', day: 7 }; }));
+  eq(sn.applied.map(x => x.kind).join() + '|' + sn.unsupported.length, 'constraint|0', 'SNET day 7 carried over');
+  eq(sn.project.spiderSource.activities.find(x => x.Code === 'D').StartDir, '01/08/24  00:00:00', 'StartDir = day 7 (Mon 8 Jan 2024) at 00:00');
+  eq(spiderAnalysis(sn.project).byCode.get('D').ES, Date.UTC(2024, 0, 8, 8, 0), 'D now starts Mon 8 Jan 08:00');
+  ok(fpMatch(sn.project), 'the source reads back as the same constraint');
+  const fn = syncSpiderSource(editProject(p0, q => { actOf(q, 'C').cstr = { type: 'FNLT', day: 3 }; }));
+  eq(fn.applied.map(x => x.kind).join(), 'constraint', 'FNLT carried over');
+  ok(fn.project.spiderSource.activities.find(x => x.Code === 'C').FinDir && fpMatch(fn.project), 'FinDir written, reads back');
+  const off = syncSpiderSource(editProject(sn.project, q => { delete actOf(q, 'D').cstr; }));
+  eq(off.project.spiderSource.activities.find(x => x.Code === 'D').StartDir, undefined, 'removing the constraint removes StartDir');
+  const other = syncSpiderSource(editProject(p0, q => { actOf(q, 'C').cstr = { type: 'MSO', day: 3 }; actOf(q, 'D').dur = 2; }));
+  eq(other.applied.map(x => x.kind).join(), 'duration', 'the duration is carried over');
+  eq(JSON.stringify(other.unsupported.map(x => x.kind)), '["constraint-other"]', 'a mandatory start is reported');
+  ok(spiderAnalysis(other.project).stale, 'stale');
+});
+t('a demand edit on a crew activity is reported and the project stays stale', () => {
+  const p0 = imported();
   const crew = syncSpiderSource(editProject(p0, q => { actOf(q, 'E').req.R1 = 2; }));
   eq(JSON.stringify(crew.unsupported.map(x => x.kind)), '["demand-crew"]', 'E works with a crew: its demand edit is not read by the levelling');
   ok(spiderAnalysis(crew.project).stale, 'stale (resource fingerprint kept)');
 });
 t('the documented edit kinds are the ones the code handles', () => {
-  eq(EDIT_KINDS.covered.length, 11, 'eleven covered kinds');
-  eq(EDIT_KINDS.uncovered.join(), 'constraint,calendar-not-in-file,demand-crew', 'three kinds that are reported');
+  eq(EDIT_KINDS.covered.join(), 'duration,lag,link-add,link-remove,activity-add,activity-remove,capacity,demand,calendar,name,constraint', 'the covered kinds');
+  eq(EDIT_KINDS.uncovered.join(), 'constraint-other,calendar-unknown,demand-crew', 'the kinds that are reported');
 });
 
 // ---------------------------------------------------------------- 3. Spider RSC levelling for the app

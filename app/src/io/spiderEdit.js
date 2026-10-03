@@ -11,14 +11,15 @@
 //
 //   covered   duration (days -> DurPlan hours of the activity's calendar; 0 <-> milestone), link lag (days -> hours of the link calendar),
 //             link added / removed / type changed, activity added (with its links and resource demand), activity removed (with every link, assignment
-//             and WBS object that names it), resource capacity (Number), resource demand of an activity (assigns), activity calendar when it is a
-//             calendar of the Spider file (Calen), activity name
-//   NOT       a date constraint (SNET / FNLT ...), an activity moved to a calendar the Spider file does not have (the day grid's built-in
-//   covered   5-day / 24/7 ones), a demand edit on an activity that works with a crew or a skill pool (the levelling reads the crew rows)
+//             and WBS object that names it), resource capacity (Number), resource demand of an activity (assigns), activity calendar (a calendar of
+//             the Spider file, or the day grid's built-in 5-day week / 24/7, which are added to the file as 8 h x Mon-Fri and 24 h x 7 calendars),
+//             activity name, the two date constraints Spider has (SNET -> StartDir, FNLT -> FinDir)
+//   NOT       any other constraint type (SNLT, FNET, MSO, MFO, ALAP ...), a calendar that is neither in the file nor built in, a demand edit on
+//   covered   an activity that works with a crew or a skill pool (the levelling reads the crew rows, not the assignment)
 //
 // What is not covered stays in `unsupported` and the project keeps its old fingerprint, so spiderAnalysis(project).stale is true and the screens
 // say so (never silently wrong numbers). Everything else updates the fingerprints. Pure, deterministic, never mutates its input.
-import { spiderToProject, spiderFingerprint, spiderResourceFingerprint } from './spider.js';
+import { spiderToProject, spiderFingerprint, spiderResourceFingerprint, formatSpiderDate } from './spider.js';
 export { spiderResourceFingerprint };
 
 const TYPE_TO_SPIDER = { FS: 'Finish-Start', SS: 'Start-Start', FF: 'Finish-Finish', SF: 'Start-Finish' };
@@ -26,12 +27,22 @@ const str = (v) => (v === undefined || v === null ? '' : String(v));
 const nz = (v) => (Number.isFinite(+v) ? +v : 0);
 
 export const EDIT_KINDS = {
-  covered: ['duration', 'lag', 'link-add', 'link-remove', 'link-type', 'activity-add', 'activity-remove', 'capacity', 'demand', 'calendar', 'name'],
-  uncovered: ['constraint', 'calendar-not-in-file', 'demand-crew'],
+  covered: ['duration', 'lag', 'link-add', 'link-remove', 'activity-add', 'activity-remove', 'capacity', 'demand', 'calendar', 'name', 'constraint'],
+  uncovered: ['constraint-other', 'calendar-unknown', 'demand-crew'],
 };
+const DAY = 86400000;
+// the day grid's built-in calendars as Spider calendar rows (hours per working day, working weekdays Mon-first)
+const BUILTIN = { wd5: { name: '5-day week', hours: 8, days: [1, 1, 1, 1, 1, 0, 0] }, all7: { name: '24/7', hours: 24, days: [1, 1, 1, 1, 1, 1, 1] } };
+const DAY_KEYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 const keyOf = (p) => p.id + '|' + (p.type || 'FS');
-const cstrKey = (a) => JSON.stringify([a.cstr || null, a.cstr2 || null]);
+// the constraints a day-grid activity carries, split into the two Spider can hold (SNET day, FNLT day) and the rest
+const cstrOf = (a) => {
+  const list = [a.cstr, a.cstr2].filter(c => c && c.type), o = { snet: null, fnlt: null, other: [] };
+  for (const c of list) { if (c.type === 'SNET') o.snet = c.day; else if (c.type === 'FNLT') o.fnlt = c.day; else o.other.push(c.type + ':' + c.day); }
+  o.other.sort();
+  return o;
+};
 
 export function syncSpiderSource(project) {
   const none = { project, applied: [], unsupported: [], changed: false };
@@ -64,6 +75,34 @@ export function syncSpiderSource(project) {
   const actRow = new Map((out.activities || []).map(r => [str(r.Code), r]));
   const mainCal = (out.obsCont && out.obsCont[0] && str(out.obsCont[0].Calen)) || (out.calendars || []).find(c => str(c.Main) === 'Main')?.Code || (out.calendars || [])[0]?.Code;
 
+  // a calendar of the file, or a built-in one of the day grid (added to the file the first time an activity uses it)
+  const ensureCal = (id) => {
+    const key = str(id);
+    if (calRows.has(key)) return true;
+    const b = BUILTIN[key]; if (!b) return false;
+    const h = String(b.hours), wd = b.days.filter(Boolean).length;
+    const week = { Code: key, Name: b.name, MeanWorkDay: h, WorkDays: String(wd), WorkHours: String(wd * b.hours) };
+    const cal = { Code: key, Name: b.name, MeanWorkDay: h, WorkDays: String(wd), WorkHours: String(wd * b.hours), Main: 'No', WeekCode: key };
+    DAY_KEYS.forEach((k, i) => { if (b.days[i]) { week[k] = h; cal[k] = h; } });
+    (out.weeks = out.weeks || []).push(week); (out.calendars = out.calendars || []).push(cal);
+    for (let i = 0; i < 7; i++) if (b.days[i]) (out.days = out.days || []).push({ WeekCode: key, DayNumber: String(i === 6 ? 1 : i + 2), Start: b.hours >= 24 ? '0:00' : '8:00', Fin: b.hours >= 24 ? '24:00' : (8 + b.hours) + ':00' });
+    calRows.set(key, cal); hpdByCal.set(key, b.hours);
+    return true;
+  };
+  // SNET -> StartDir, FNLT -> FinDir (what the import reads back as the same two constraints); the other types cannot be written
+  const day0 = Date.parse((project.startDate || base.startDate || '') + 'T00:00:00Z');
+  const dirDate = (day) => (Number.isFinite(day0) ? formatSpiderDate(new Date(day0 + day * DAY)) : null);
+  const syncConstraints = (a, b, row) => {
+    const ca = cstrOf(a), cb = cstrOf(b);
+    if (ca.other.join() !== cb.other.join()) bad('constraint-other', a.id, ca.other.join(' '));
+    for (const [k, col, kind] of [['snet', 'StartDir', 'SNET'], ['fnlt', 'FinDir', 'FNLT']]) {
+      if (ca[k] === cb[k]) continue;
+      const v = ca[k] != null && ca[k] > 0 ? dirDate(ca[k]) : null;
+      if (ca[k] != null && ca[k] > 0 && v == null) { bad('constraint-other', a.id, kind); continue; }
+      if (v) row[col] = v; else delete row[col];
+      note('constraint', a.id, kind + (ca[k] != null ? ' ' + ca[k] : ' off'));
+    }
+  };
   const crewActs = new Set([...(out.assignsResourcesMults || []).map(r => str(r.OperCode))]);
   const setDur = (row, a) => {
     const hpd = hpdForActivity(a), hours = String(+(a.dur * hpd).toFixed(6));
@@ -100,11 +139,11 @@ export function syncSpiderSource(project) {
     if (str(a.name) !== str(b.name)) { row.Name = str(a.name); note('name', a.id, a.name); }
     let calChanged = false;
     if (a.cal !== b.cal) {
-      if (calRows.has(str(a.cal))) { row.Calen = str(a.cal); calChanged = true; note('calendar', a.id, a.cal); }
-      else bad('calendar-not-in-file', a.id, str(a.cal));
+      if (ensureCal(a.cal)) { row.Calen = str(a.cal); calChanged = true; note('calendar', a.id, a.cal); }
+      else bad('calendar-unknown', a.id, str(a.cal));
     }
     if (a.dur !== b.dur || (calChanged && a.dur > 0)) { setDur(row, { ...a, cal: calChanged ? a.cal : b.cal }); if (a.dur !== b.dur) note('duration', a.id, `${b.dur} -> ${a.dur}`, a.dur); }
-    if (cstrKey(a) !== cstrKey(b)) bad('constraint', a.id);
+    syncConstraints(a, b, row);
     // links into this activity
     const bp = new Map((b.preds || []).map(p => [keyOf(p), p])), cp = new Map((a.preds || []).map(p => [keyOf(p), p]));
     for (const [k, p] of bp) {
@@ -142,13 +181,13 @@ export function syncSpiderSource(project) {
   // ---- added activities
   for (const a of project.activities) {
     if (baseAct.has(a.id)) continue;
-    const cal = calRows.has(str(a.cal)) ? str(a.cal) : mainCal;
-    if (!calRows.has(str(a.cal))) bad('calendar-not-in-file', a.id, str(a.cal));
+    const cal = ensureCal(a.cal) ? str(a.cal) : mainCal;
+    if (!calRows.has(str(a.cal))) bad('calendar-unknown', a.id, str(a.cal));
     const row = { Code: a.id, Name: str(a.name || a.id), Calen: cal, DPH: 'Duration', Alap: 'ASAP', Split: 'No' };
     out.activities = out.activities || [];
     out.activities.push(row);
     setDur(row, { ...a, cal });
-    if (a.cstr || a.cstr2) bad('constraint', a.id);
+    syncConstraints(a, { cstr: null, cstr2: null }, row);
     for (const p of a.preds || []) addLink(p.id, a.id, p, { ...a, cal });
     for (const [rid, n] of Object.entries(a.req || {})) if (n > 0) (out.assigns = out.assigns || []).push({ OperCode: a.id, ResCode: rid, Number: String(n), NumPlan: String(n), Load: '100' });
     note('activity-add', a.id, a.name);
