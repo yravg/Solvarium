@@ -1,3 +1,4 @@
+import WsEmbed from '../workspace/components/WsEmbed.jsx';
 import React from 'react';
 import LazyBoundary from './LazyBoundary.jsx';
 const WhyPanel = React.lazy(() => import('./WhyPanel.jsx')); // F53: loads when a date is first explained
@@ -11,7 +12,7 @@ import { keyCommand, animateRows, flipDeltas, zoomAt, FLASH_MS, ROW_MS } from '.
 
 const mono = "'IBM Plex Mono',monospace";
 
-export default function GanttTab({ v, ctx }) {
+export default function GanttTab({ v, ctx, app }) {
   // follow the Time–Cost playback line: keep it in view as it moves
   const scRef = React.useRef(null), contentRef = React.useRef(null);
   // F07: one vertical cursor over the chart area and every lower pane, with the date read-out (DOM updates through refs: no re-render per mouse move)
@@ -195,6 +196,7 @@ export default function GanttTab({ v, ctx }) {
             </div>
           ) : null}
           {v.gtSort && v.gtSort.key && v.gtActMode ? <button type="button" data-testid="gt-sort-chip" onClick={v.gtSort.onClear} title={tr('spider.sort_clear')} style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid #C88A2D', background: '#FBF1DF', color: '#7A5314', cursor: 'pointer' }}>{v.gtSort.label} ✕</button> : null}
+          {v.gtActMode ? <WsEmbed app={app} kind="filters" mode="gantt" /> : null}
           {v.gtTlMode ? (
             <button onClick={v.gtTlExportPng} title={tr('gantttab.download_the_timeline_as_a_png_image')}
               style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid #D8CDB8', background: 'transparent', color: '#5C6B60', cursor: 'pointer' }}>⤓ PNG</button>
@@ -211,6 +213,7 @@ export default function GanttTab({ v, ctx }) {
           {v.gtActMode ? <input type="range" data-testid="gantt-zoom-slider" title={v.gtPpdValue + ' px/day'} min={Math.log(0.2)} max={Math.log(200)} step={0.02} value={Math.log(Math.max(0.2, v.gtPpdValue))} onChange={e => v.gtPpdSlider(+Math.exp(+e.target.value).toFixed(2))} style={{ width: 90 }} /> : null}
           {v.gtActMode ? <button type="button" data-testid="gantt-export-svg" onClick={v.gtExportSvg} title={tr('gs.exportSvg')} style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid #D8CDB8', background: 'transparent', color: '#5C6B60', cursor: 'pointer' }}>⤓ SVG</button> : null}
         </div>
+        <WsEmbed app={app} kind="selector" />
         {ctx && v.gtActMode ? <PlayBar ctx={ctx} /> : null}
 
         {v.gtTlMode ? (
