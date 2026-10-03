@@ -1,15 +1,12 @@
-// F52 Signals, the app side: the indicator tiles of the Dashboard (finish, cost, SPI, CPI, success probability, buffer) coloured by signals.
-// The numbers and the signals are in workspace/logic/indicators.js and signals.js; views/IndicatorTiles.jsx draws them (Dashboard and the F52 window).
-import { indicatorTiles } from '../workspace/logic/indicators.js';
-import { signalsOf } from '../workspace/logic/signals.js';
+// F52 Signals, the app side: the inputs of the Dashboard indicator tiles (finish, cost, SPI, CPI, success probability, buffer) coloured by signals.
+// The numbers and the signals are in workspace/logic/indicators.js and signals.js; views/IndicatorsDash.jsx loads them when the Dashboard shows the tiles
+// (a lazy chunk, so the main bundle does not carry the indicator maths) and views/IndicatorTiles.jsx draws them (Dashboard and the F52 window).
 
 export const signalsActions = {
-  /** the six tiles for the open schedule, or [] while there is no solved schedule */
-  indicatorTiles() {
+  /** what the tiles are computed from for the open schedule, or null while there is no solved schedule */
+  indicatorInputs() {
     const p = this.project, cpm = this.baseline;
-    if (!p || !cpm || cpm.ok === false || !p.activities || !p.activities.length) return [];
-    try {
-      return indicatorTiles({ project: p, cpm, risk: (this.state.an && this.state.an.risk) || null, fmtDate: (t) => this.fmtDate(t), signals: signalsOf(p.ext) });
-    } catch { return []; }
+    if (!p || !cpm || cpm.ok === false || !p.activities || !p.activities.length) return null;
+    return { project: p, cpm, risk: (this.state.an && this.state.an.risk) || null, fmtDate: (t) => this.fmtDate(t) };
   },
 };
