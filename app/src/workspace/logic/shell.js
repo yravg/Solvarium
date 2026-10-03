@@ -1,0 +1,53 @@
+// Project shell helpers (F02): window title, view cycling, dirty flag, selection count and the shell keyboard map. Pure.
+
+// Spider's window title: '<View> - <code> [<version>] - <name> - There are 30 activities in the project'.
+export function windowTitle({ view, code, version, name, count } = {}) {
+  const parts = [];
+  if (view) parts.push(view);
+  if (code) parts.push(code + (version ? ' [' + version + ']' : ''));
+  if (name) parts.push(name);
+  if (Number.isFinite(count)) parts.push(count === 1 ? 'There is 1 activity in the project' : 'There are ' + count + ' activities in the project');
+  return parts.length ? parts.join(' - ') : 'SchedMate';
+}
+
+export function cycleTab(tabs, cur, dir) {
+  if (!tabs.length) return cur;
+  const i = tabs.indexOf(cur);
+  if (i < 0) return tabs[0];
+  return tabs[(i + dir + tabs.length) % tabs.length];
+}
+
+// clean = { cutoffId, rev } when the version was opened or saved; cur = the same now.
+export const isDirty = (clean, cur) => !!(clean && cur && clean.cutoffId === cur.cutoffId && clean.rev !== cur.rev);
+
+export const selectionCount = (sel) => (sel == null || sel === '' ? 0 : Array.isArray(sel) ? sel.length : 1);
+
+// View launchers grouped like Spider's main window (SP-04-01): main views of the app plus feature screens; a feature launcher is
+// available once its descriptor is registered, otherwise listed as not available.
+export const LAUNCHERS = [
+  { id: 'diagrams', items: [{ tab: 'gantt', label: 'Gantt' }, { tab: 'dash', label: 'Dashboard' }, { feature: 'F55' }, { feature: 'F72' }] },
+  { id: 'activities', items: [{ tab: 'data', label: 'Activities' }, { feature: 'F15' }, { feature: 'F21' }, { feature: 'F69' }] },
+  { id: 'resources', items: [{ feature: 'F17' }, { feature: 'F11' }, { feature: 'F14' }, { feature: 'F51' }] },
+  { id: 'cost', items: [{ feature: 'F32' }, { feature: 'F58' }, { feature: 'F73' }] },
+  { id: 'calendars', items: [{ feature: 'F03' }, { feature: 'F61' }] },
+  { id: 'performance', items: [{ feature: 'F34' }, { feature: 'F46' }, { feature: 'F62' }] },
+];
+export function launcherModel(features, catalog) {
+  const fs = new Map(features.map(f => [f.id, f])), cs = new Map(catalog.map(c => [c.id, c]));
+  return LAUNCHERS.map(g => ({ id: g.id, items: g.items.map(it => it.tab
+    ? { key: 'tab:' + it.tab, tab: it.tab, label: it.label, available: true }
+    : { key: it.feature, feature: it.feature, label: fs.has(it.feature) ? fs.get(it.feature).name : ((cs.get(it.feature) || {}).short || it.feature), available: fs.has(it.feature) }) }));
+}
+
+// Keyboard map of the shell and the window manager. Returns an action name or null.
+export function matchShellKey(e) {
+  const k = e.key, c = !!(e.ctrlKey || e.metaKey), a = !!e.altKey, s = !!e.shiftKey;
+  if (k === 'F2' && !c && !a && !s) return 'project-window';
+  if (c && s && !a && (k === 'P' || k === 'p')) return 'project-window';
+  if (k === 'F6' && !c && !a) return s ? 'prev-view' : 'next-view';
+  if (a && !c && k.startsWith('Arrow')) return 'snap-' + k.slice(5).toLowerCase();
+  if (c && a && /^[1-9]$/.test(k)) return 'focus-' + k;
+  if (a && s && k === 'Enter') return 'max';
+  if (k === 'Escape') return 'esc';
+  return null;
+}
