@@ -90,6 +90,13 @@ export function stagePiecesDays(project, a, startDay, E) {
   });
   return out;
 }
+// SCH-011: a link that joins an interruptible activity and the activity that interrupts it (in the levelled run) is refused
+export function interrupterLinkError(project, candidate, run) {
+  if (!run) return null;
+  const was = new Set(linkedInterrupters(project, run).map(x => x.activity + '|' + x.by));
+  const bad = linkedInterrupters(candidate, run).find(x => !was.has(x.activity + '|' + x.by));
+  return bad ? 'SCH-011: link refused. ' + bad.by + ' interrupts ' + bad.activity + '; an interruptible activity must not be linked to the activity that interrupts it.' : null;
+}
 // the pauses between the pieces, in day indices [{ x0, x1 }]: what the Gantt cuts out of the bar (SP-06-25)
 export function stageGapsDays(project, a, startDay, E) {
   const pc = stagePiecesDays(project, a, startDay, E);
