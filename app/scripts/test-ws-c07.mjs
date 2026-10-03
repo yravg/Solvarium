@@ -451,6 +451,53 @@ await t('F16 Excel: sheets, column mapping, learned template (SP-17-23, SP-14-05
   ok(C.ok && C.layout.startsWith('import template'), 'the learned template reads the next file without asking');
 });
 
+// ---- canvas alignment: F16 source-to-target mapping grid
+await t('F16 mapping grid: XER, Excel, Spider tables with auto / learned / manual tags (SP-14-03, SP-14-05)', async () => {
+  const { readerGrid, excelGrid, learnedMapping, setHeaderTarget } = await import('../src/workspace/logic/importMapping.js');
+  const A = IW.analyze({ files: [f8('riverside.xer', riversideXer())] });
+  const g = A.grid, by = (src) => g.rows.find(r => r.source === src);
+  ok(g && by('TASK.task_code').target === 'id' && by('TASK.task_code').tag === 'auto' && by('TASK.task_code').sample === 'A1', 'XER: TASK.task_code -> Activity ID, auto, sample A1');
+  ok(by('TASK.target_drtn_hr_cnt').target === 'duration' && by('TASKPRED.pred_type').target === 'link_type' && by('TASKPRED.lag_hr_cnt').target === 'lag', 'XER: duration, link type and lag have a target');
+  ok(g.total === g.mapped + g.unmapped && g.unmapped >= 0 && g.rows.filter(r => r.tag === 'unmapped').every(r => !r.target), 'unmapped source fields are listed, with no target, never dropped silently');
+  // Excel: auto from the header names, learned from a saved template, manual when the planner chose it
+  const headers = ['Ref', 'Description', 'Begin', 'End', 'Remarks'], sample = [headers, ['T1', 'Dig', 45488, 45492, 'x']];
+  const guess = { name: 'Description' };
+  const tpl = { columns: { id: ['^ref$'], start: ['^begin$'], finish: ['^end$'] }, required: ['id', 'start', 'finish'], fingerprint: null };
+  const learned = learnedMapping([tpl], headers);
+  eq(learned, { id: 'Ref', start: 'Begin', finish: 'End' }, 'a saved template maps its columns by header on the next sheet');
+  eq(learnedMapping([{ columns: { id: ['^zzz$'] }, required: ['id'] }], headers), {}, 'a template that does not fit maps nothing');
+  const mapping = { ...guess, ...learned, float: 'Remarks' };
+  const eg = excelGrid({ headers, sample, guess, learned, mapping });
+  eq(eg.rows.map(r => r.source + ':' + (r.target || '-') + ':' + r.tag), ['Ref:id:learned', 'Description:name:auto', 'Begin:start:learned', 'End:finish:learned', 'Remarks:float:manual'], 'tags per header: learned, auto, manual');
+  eq([eg.rows[0].sample, eg.mapped, eg.unmapped], ['T1', 5, 0], 'sample from the first data row, counters');
+  eq(excelGrid({ headers, sample, guess, learned: {}, mapping: {} }).rows.map(r => r.tag).join(), 'unmapped,unmapped,unmapped,unmapped,unmapped', 'nothing mapped: every column is listed as unmapped');
+  eq(setHeaderTarget({ id: 'Ref', name: 'Description' }, 'Remarks', 'id'), { name: 'Description', id: 'Remarks' }, 'one header per field: the field takes the new header');
+  eq(setHeaderTarget({ id: 'Ref' }, 'Ref', ''), {}, 'a header set to nothing leaves the mapping');
+  eq(setHeaderTarget({ id: 'Ref' }, 'Ref', 'name'), { name: 'Ref' }, 'a header feeds one field');
+  // the wizard carries learned mapping on a real sheet
+  const wb = writeXlsx([{ name: 'Plan', rows: [['Ref', 'Description', 'Begin', 'End'], ['T1', 'Dig', 45488, 45492], ['T2', 'Pour', 45493, 45497]] }]);
+  const B = IW.analyze({ files: [{ name: 'x.xlsx', bytes: new Uint8Array(wb) }] }, { sheet: 'Plan', learned: [tpl] });
+  eq(B.mapping.learned, { id: 'Ref', start: 'Begin', finish: 'End' }, 'analyze reports the learned mapping for the sheet');
+  // Spider tables: the same grid from the Spider JSON the tables become
+  const tabs = spiderJsonToTables(synth()), r = readTsvSet(setFiles(tabs), { dateOrder: 'MDY' });
+  const sg = IW.analyze({ files: setFiles(tabs) }, { dateOrder: 'MDY' }).grid;
+  ok(r.ok && sg.rows.some(x => x.source === 'activities.Code' && x.target === 'id' && x.sample === 'A') && sg.rows.some(x => x.source === 'links.PredCode' && x.target === 'pred'), 'Spider tables: activities.Code -> Activity ID, links.PredCode -> Predecessor');
+});
+
+await t('F16 inline logic repair: open ends tied to the milestones (SP-14-05, SP-17-23)', async () => {
+  const { tieOpenEnds, repairProject } = await import('../src/workspace/logic/importRepair.js');
+  const { openCounts } = await import('../src/analysis/logic/generate.js');
+  const p = riverside(), clean = tieOpenEnds(p);
+  eq([clean.links.length, clean.openStarts, clean.openEnds], [0, 0, 0], 'a project with its logic needs no repair');
+  const broken = { ...p, activities: p.activities.map(a => (a.id === 'A3' ? { ...a, preds: [] } : a.id === 'A30' ? { ...a, preds: a.preds.filter(x => x.id !== 'A29') } : a)) };
+  const r = tieOpenEnds(broken);
+  eq([r.openStarts, r.openEnds, r.startId, r.finishId], [1, 2, 'A1', 'A30'], 'one open start, two open ends (A2 lost its successor with A3), tied to the start and finish milestones');
+  eq(r.notes, ['A3 gets predecessor A1', 'A2 gets successor A30', 'A29 gets successor A30'], 'the change list names each link');
+  const fixed = repairProject(broken, r.links), c = openCounts(fixed);
+  eq([c.openStarts, c.openEnds, E.solveCPM(fixed).ok], [0, 0, true], 'after the repair no open end is left and the network solves');
+  eq(broken.activities.find(a => a.id === 'A3').preds.length, 0, 'the project given is not changed');
+});
+
 await t('F16 Undo import restores the previous state (SP-14-05)', async () => {
   const kit = await loadKit();
   const app = kit.makeApp(riverside());
@@ -736,6 +783,8 @@ await t('Strings: every key the windows use exists in English and Indonesian wit
   for (const s of ['implemented', 'stub', 'unsupported']) used.add('f70_st_' + s);
   for (const s of ['carry', 'spider', 'day']) used.add('f13_source_' + s);
   for (const k of ['duration', 'lag', 'deadline']) used.add('f12_conv_' + k);
+  for (const k of ['auto', 'learned', 'manual', 'unmapped']) used.add('f16_tag_' + k);
+  { const { XER_MAP, SPIDER_MAP } = await import('../src/workspace/logic/importMapping.js'); for (const [, , tg] of [...XER_MAP, ...SPIDER_MAP]) used.add('f16_tg_' + tg); used.add('f16_tg_user_field'); used.add('f16_tg_activity_code'); }
   for (const k of ['activities', 'links', 'durations', 'lags']) used.add('f12_pre_' + k);
   const bare = [...used].filter(k => /_$/.test(k)); // 'f13_source_' + x style prefixes are covered above
   const missing = [...used].filter(k => !/_$/.test(k) && !(('ws.c7.' + k) in c07.en));
