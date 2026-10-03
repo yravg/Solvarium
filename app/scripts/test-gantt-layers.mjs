@@ -7,10 +7,24 @@ import { freeFloats, floatTail, alapBar, flexLine, constraintMarks, comparedSche
 import { presetRule, ruleFor, colorOf, legendOf, fieldValue, groupSegments, labelText, tooltipText, rowHeightFor } from '../src/analysis/gantt/colors.js';
 import { openEndSets, filterActivities, groupVisibility, expandOneLevel, groupKeyOf, levelOf } from '../src/analysis/gantt/filters.js';
 import { departments, bucketize, totalAssignmentHours, costPanel, evaPanel, workloadPanel, trendPanel } from '../src/analysis/gantt/resource.js';
-import { ganttSvg, ganttSvgPages, paginate, toCsv, addAnnotation, removeAnnotation, placeAnnotations } from '../src/analysis/gantt/svgExport.js';
+import { ganttSvg, ganttSvgPages, paginate, toCsv, ganttXlsxSheets, addAnnotation, removeAnnotation, placeAnnotations } from '../src/analysis/gantt/svgExport.js';
+import { writeXlsx } from '../src/analysis/quality/xlsx.js';
+import { unzipSync, strFromU8 } from 'fflate';
 import { makeLayout, saveLayout, listLayouts, publishLayout, renameShared, retireShared, copyToUser, unsupportedSettings, listShared } from '../src/analysis/gantt/layouts.js';
 import { openEndInfo } from '../src/agent/dcma.js';
 import { linkPath } from '../src/analysis/gantt/linkPath.js';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+// Well-formedness through xmllint (libxml2): true / false, or null when the tool is not installed (the check is skipped).
+const xmlWellFormed = (text) => {
+  const f = join(mkdtempSync(join(tmpdir(), 'gantt-svg-')), 'g.svg');
+  writeFileSync(f, text);
+  const r = spawnSync('xmllint', ['--noout', f], { encoding: 'utf8' });
+  return r.error && r.error.code === 'ENOENT' ? null : r.status === 0;
+};
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -164,8 +178,18 @@ console.log('export and annotations (F53)');
   ok(svg.startsWith('<svg') && svg.endsWith('</svg>') && /<text[^>]*>Pour &amp; set<\/text>/.test(svg), 'valid SVG with selectable text (escaped)');
   ok(/Plan &lt;A&amp;B&gt;/.test(svg) && /DD 5 Jan/.test(svg) && /Note/.test(svg) && /Cost/.test(svg), 'title, data-date line, annotation and strip included');
   ok(/width="860"/.test(svg), 'SVG covers table plus the whole chart range, not the viewport');
+  const wf = xmlWellFormed(svg);
+  if (wf === null) console.log('  - xmllint is not installed: the well-formedness check is skipped');
+  else ok(wf, 'the SVG is well-formed XML, so a browser or Inkscape opens it (SPG-31)');
+  ok(xmlWellFormed('<svg><text>unclosed</svg>') !== true, 'the well-formedness check rejects a broken SVG (the check can fail)');
   ok(paginate(5000, 160, 'A3').length > 1 && paginate(5000, 160, 'none').length === 1, 'A3 pagination splits the range');
   ok(toCsv(model.cols, model.rows).includes('A1,Pour & set') && toCsv(model.cols, model.rows).startsWith('\ufeffID,ACTIVITY'), 'CSV uses the layout columns');
+  // SPG-32: the XLSX table export, written by the real workbook writer and read back from the zip
+  const xl = unzipSync(writeXlsx(ganttXlsxSheets({ ...model, rows: [{ ...model.rows[0], cellColors: ['#C0392B', null] }] }, 'calc stamp')));
+  const xlWb = strFromU8(xl['xl/workbook.xml']), xlS1 = strFromU8(xl['xl/worksheets/sheet1.xml']), xlS2 = strFromU8(xl['xl/worksheets/sheet2.xml']);
+  ok(/name="Gantt"/.test(xlWb) && /name="Info"/.test(xlWb), 'XLSX: a Gantt sheet and an Info sheet');
+  ok(xlS1.includes('>ID<') && xlS1.includes('>ACTIVITY<') && xlS1.includes('A1') && xlS1.includes('Pour &amp; set'), 'XLSX: the header row and cell text follow the layout columns');
+  ok(!!xl['xl/styles.xml'] && / s="1"/.test(xlS1) && xlS2.includes('calc stamp'), 'XLSX: a coloured cell carries its fill and the Info sheet the calculation stamp');
   let an = addAnnotation([], { text: '  Mobilise ', date: '2026-02-01', row: 'A1' });
   ok(an.length === 1 && an[0].text === 'Mobilise' && addAnnotation(an, { text: '  ' }).length === 1, 'annotation added, blank refused');
   const placed = placeAnnotations(an, { dayOf: iso => (Date.parse(iso) - day0) / 86400000, ppd: 2, rowTop: new Map([['A1', 48]]) });
