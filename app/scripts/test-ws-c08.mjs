@@ -475,4 +475,76 @@ console.log('F54 control cycle');
   ok(K.checkpoints([{ label: 'U1', cutoff: S, spi: 1, cpi: 1, cost: 5 }, { label: 'U2' }]).map(c => c.name).join() === 'm1,m2', 'checkpoints are named m1, m2, ...');
 }
 
+// ============================================================ F67 Measurement round
+console.log('F67 Measurement round');
+{
+  const M = await import('../src/workspace/logic/measure.js');
+  const P = await import('../src/workspace/logic/perfInput.js');
+  const S = '2024-07-15';
+  const withWbs = (p) => ({ ...p, name: 'Riverside', activities: p.activities.map(a => ({ ...a, wbs: a.id === 'A' || a.id === 'B' ? 'Groundworks' : 'Super' })) });
+  const proj = withWbs(chain());
+  const mgrs = M.defaultManagers(proj);
+  eq(mgrs.map(m => [m.id, m.phase, m.access, m.channel]), [['M1', 'Groundworks', 'enter', 'files'], ['M2', 'Super', 'enter', 'files']], 'one manager per top-level phase, access to enter progress, channel Files');
+  const m1 = { ...mgrs[0], name: 'Marta K.', address: 'marta@example.test' }, m2 = { ...mgrs[1], name: 'Sam B.', access: 'view' };
+  const round = { id: 'R-02', dataDate: '2024-07-22' };
+  eq(M.openActivities(proj, m1).map(a => a.id), ['A', 'B'], 'the form lists the open activities of the phase');
+  eq(M.nextRoundId([{}]), 'R-02', 'round ids count up');
+  const form = M.buildForm(proj, round, m1, { startDate: S });
+  eq(form.rows.map(r => [r.id, r.planStart, r.planFinish, r.kind]), [['A', '2024-07-15', '2024-07-19', 'duration'], ['B', '2024-07-20', '2024-07-23', 'duration']], 'hand: A day 0-5 (15-Jul to 19-Jul), B day 5-9 (20-Jul to 23-Jul)');
+  const csv = M.formCsv(form);
+  ok(csv.startsWith('# round: R-02') && csv.includes('Activity ID,Activity,Plan start') && csv.includes('A,Act A,2024-07-15'), 'form CSV with the round and manager tags');
+  ok(M.formSheets(form)[0].rows[1][0] === 'Activity ID' && M.formSheets(form)[0].rows.length === 4, 'form as an Excel sheet');
+  // returns
+  const filled = csv.split('\n').map(l => (l.startsWith('A,') ? 'A,Act A,2024-07-15,2024-07-19,100,2024-07-14,2024-07-19,' : l.startsWith('B,') ? 'B,Act B,2024-07-20,2024-07-23,40,,,16' : l)).join('\n');
+  const ret = M.parseReturn(filled, { project: proj, round, manager: m1 });
+  eq(ret.entries, [{ id: 'A', pct: 100, actStart: '2024-07-14', actFinish: '2024-07-19' }, { id: 'B', pct: 40, durSpentH: 16 }], 'the returned CSV becomes entries');
+  const jret = M.parseReturn(M.formJson({ ...form, rows: [{ ...form.rows[0], pct: 50 }] }), { project: proj, round, manager: m1 });
+  ok(jret.format === 'json' && jret.entries.length === 1 && jret.entries[0].pct === 50, 'a returned JSON form is read the same way');
+  const code = (txt, mg = m1, r = round) => M.parseReturn(txt, { project: proj, round: r, manager: mg }).errors.map(e => e.code).join();
+  ok(code(filled, m1, { id: 'R-03', dataDate: '2024-07-29' }) === 'round' && code(filled, m2) === 'access' && code('\u0000\u0001') === 'file' && code('Activity,Foo\nA,1') === 'columns', 'refused: another round, a view-only manager, an unreadable file, no entry columns');
+  ok(code(filled.replace('# manager: M1', '# manager: M9')) === 'manager' && code(filled.replace('# project: Riverside', '# project: Other')) === 'project', 'refused: another manager or project');
+  const bad = M.parseReturn(filled + 'C,Act C,,,10,,,\nZZ,x,,,10,,,\nA,Act A,,,150,,,\n', { project: proj, round, manager: m1 });
+  eq(bad.errors.map(e => e.code), ['phase', 'unknown', 'value'], 'rows outside the phase, unknown and out-of-range rows are named; the valid rows are still read');
+  ok(bad.entries.length === 2, 'valid rows survive');
+  // a workbook form filled in Excel comes back: numbers as numbers, a typed date as an Excel serial (45488 = 2024-07-15)
+  const { writeXlsx } = await import('../src/analysis/forensics/xlsx.js');
+  const sheet = M.formSheets(form)[0], xl = { ...sheet, rows: sheet.rows.map((r, i) => (i === 2 ? [...r.slice(0, 4), 100, 45488, '', ''] : i === 3 ? [...r.slice(0, 4), 40, '', '', 16] : r)) };
+  const back = M.parseReturn(M.readFormXlsx(writeXlsx([xl])), { project: proj, round, manager: m1 });
+  eq(back.entries, [{ id: 'A', pct: 100, actStart: '2024-07-15' }, { id: 'B', pct: 40, durSpentH: 16 }], 'a returned Excel form is read: values, and a typed date as a serial');
+  ok(M.parseReturn(M.readFormXlsx(writeXlsx([sheet])), { project: proj, round, manager: m1 }).entries.length === 0, 'an untouched Excel form returns nothing');
+  // consolidate
+  const rows = M.consolidate(proj, round, [{ managerId: 'M1', name: 'Marta K.', entries: ret.entries }], { startDate: S });
+  eq(rows.map(r => r.id + ':' + r.field + ':' + r.decision), ['A:pct:accept', 'A:actStart:accept', 'A:actFinish:accept', 'B:pct:accept', 'B:durSpentH:ignored'], 'one row per returned value; DurDone on a Duration activity is Ignored');
+  ok(rows.find(r => r.field === 'durSpentH').flag === 'ignored: Duration activity' && rows.find(r => r.field === 'actStart').flag === '1 d before plan', 'flags: the ignored input is named, an actual start before the plan is shown');
+  const rec = M.inputFrom(P.readRecord(proj), rows, round.dataDate);
+  ok(rec.input.periodEnd === '2024-07-22' && rec.input.rows.A.pct === 100 && rec.input.rows.B.pct === 40 && !('durSpentH' in rec.input.rows.B) && rec.input.ids.join() === 'A,B', 'accepted rows land in the Performance Input draft; the ignored one stays out');
+  const half = rows.map(r => (r.id === 'A' && r.field === 'actFinish' ? { ...r, decision: 'reject' } : r));
+  ok(!('actFinish' in M.inputFrom(P.readRecord(proj), half, round.dataDate).input.rows.A) && M.accepted(half).length === 3, 'a rejected row is not merged');
+  // the F34 apply of those rows: A complete, B 40 %
+  const ap = P.applyInput(P.withRecord(proj, rec), rec, { startDate: S, startIso: S, endIso: '2024-07-22', ids: rec.input.ids });
+  ok(ap.errors.length === 0 && ap.project.activities[0].status === 'Complete' && ap.project.activities[1].p6.phys === 40, 'Apply (F34) turns the consolidated rows into progress');
+  // notices
+  const nt = M.notices(proj, { id: 'R-02', dataDate: '2024-07-19' }, m1, { startDate: S, days: 1 });
+  eq(nt.map(x => x.id + ':' + x.kind + ':' + x.date), ['A:finish:2024-07-19', 'B:start:2024-07-20'], 'notices one day before: A finishes 19-Jul, B starts 20-Jul');
+  const nx = M.noticeText(m1, { id: 'R-02' }, nt);
+  ok(nx.to === 'marta@example.test' && nx.body.includes('B Act B: planned start 2024-07-20. Please enter the actual start in round R-02.'), 'the notice text names the activity, the planned date and the round');
+  // sub-file split and merge with a conflict
+  const sub = M.splitPhase(proj, 'Groundworks', { baseVersion: 'U1' });
+  ok(sub.carries.activities === 2 && sub.carries.links === 1 && /^U1-[0-9a-f]{8}$/.test(sub.baseId) && sub.baseVersion === 'U1', 'split: Groundworks carries 2 activities and 1 link, with the base id');
+  const edited = { ...sub, project: { activities: [...sub.project.activities.map(a => (a.id === 'A' ? { ...a, dur: 6 } : a.id === 'B' ? { ...a, req: { R: 2 } } : a)), { id: 'A9', name: 'Pile load test', dur: 3, wbs: 'Groundworks', preds: [{ id: 'B', type: 'FS', lag: 0 }], req: {}, cal: 'all7' }] } };
+  const master = { ...proj, activities: proj.activities.map(a => (a.id === 'A' ? { ...a, dur: 7 } : a.id === 'D' ? { ...a, dur: 6 } : a)) };
+  const mp = M.mergePreview(master, edited);
+  ok(mp.changed === 1 && mp.added === 1 && mp.conflicts === 1 && mp.removed === 0 && mp.stale === true, 'merge preview: 1 changed, 1 added, 0 removed, 1 conflict (A duration 6 in the sub-file, 7 in the master); the master moved since the split');
+  const conflict = mp.rows.find(r => r.kind === 'conflict');
+  ok(conflict.id === 'A' && conflict.base === 5 && conflict.sub === 6 && conflict.master === 7 && /master kept/.test(conflict.result), 'the conflict row: base 5, sub-file 6, master 7, master kept');
+  const merged = M.applyMerge(master, edited, mp);
+  ok(merged.activities.find(a => a.id === 'A').dur === 7 && merged.activities.find(a => a.id === 'B').req.R === 2 && merged.activities.some(a => a.id === 'A9' && a.preds[0].id === 'B') && merged.activities.find(a => a.id === 'D').dur === 6, 'accepted as a whole: conflict keeps the master, the change and the added activity arrive, other master edits stay');
+  ok(E.solveCPM(merged).ok && master.activities.length === 4, 'the merged schedule solves and the master was not mutated');
+  const mp2 = M.mergePreview(proj, M.splitPhase(proj, 'Groundworks'));
+  ok(mp2.rows.length === 0 && mp2.stale === false, 'an untouched sub-file merges as no change on an unchanged master');
+  const gone = { ...sub, project: { activities: sub.project.activities.filter(a => a.id !== 'B') } };
+  ok(M.mergePreview(proj, gone).removed === 1 && !M.applyMerge(proj, gone, M.mergePreview(proj, gone)).activities.some(a => a.id === 'B'), 'a removed activity leaves the master and the links to it');
+  ok(M.CHANNELS.filter(c => !c.ok).every(c => c.reason) && M.CHANNELS.filter(c => c.ok).map(c => c.id).join() === 'files,json,web', 'FTP, SFTP and cloud folder name their reason; files, JSON and WEB are available');
+}
+
 console.log('\n' + n + ' checks passed');
