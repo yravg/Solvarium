@@ -45,6 +45,34 @@ export function fmtWhen(ms, kind, display = 'h:mm') {
 }
 export const hoursText = (h) => (h == null ? '—' : String(+(+h).toFixed(3)));
 
+// ---------------------------------------------------------------- date constraints (the two Spider has: NET = SNET -> StartDir, NLT = FNLT -> FinDir)
+// day-grid days: SNET day = the start day; FNLT day = the EXCLUSIVE finish day (finish by the end of `date`), as the Spider import reads FinDir.
+// The edited project goes through api.commit, whose Spider sync writes StartDir / FinDir (io/spiderEdit.js).
+const isoDay = (iso, startIso) => Math.round((Date.parse(iso + 'T00:00:00Z') - Date.parse(startIso + 'T00:00:00Z')) / DAY);
+export function setDateConstraint(project, id, type, date, { startIso }) {
+  if (!['SNET', 'FNLT'].includes(type)) throw new Error('NET (SNET) or NLT (FNLT) only');
+  return {
+    ...project,
+    activities: project.activities.map(a => {
+      if (a.id !== id) return a;
+      const list = [a.cstr, a.cstr2].filter(c => c && c.type && c.type !== type);
+      if (date) list.push({ type, day: isoDay(date, startIso) + (type === 'FNLT' ? 1 : 0) });
+      const out = { ...a }; delete out.cstr; delete out.cstr2;
+      if (list[0]) out.cstr = list[0]; if (list[1]) out.cstr2 = list[1];
+      return out;
+    }),
+  };
+}
+export function dateConstraints(project, { startIso }) {
+  const d0 = Date.parse(startIso + 'T00:00:00Z'), out = [];
+  for (const a of project.activities) for (const c of [a.cstr, a.cstr2]) {
+    if (!c || !c.type) continue;
+    const day = c.type === 'FNLT' || c.type === 'FNET' || c.type === 'FO' || c.type === 'MFO' ? c.day - 1 : c.day;
+    out.push({ id: a.id, name: a.name, type: c.type, day: c.day, date: new Date(d0 + day * DAY).toISOString().slice(0, 10), editable: c.type === 'SNET' || c.type === 'FNLT' });
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- the Spider source rows
 export const cloneSrc = (src) => JSON.parse(JSON.stringify(src));
 export const actRowOf = (src, code) => (src.activities || []).find(r => String(r.Code) === String(code)) || null;

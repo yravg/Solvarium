@@ -11,6 +11,7 @@ import { syncSpiderSource } from '../src/io/spiderEdit.js';
 import { serializeProject, reviveProject } from '../src/projects/store.js';
 import { build, act, link, sd, iso } from './spider-synth.mjs';
 import * as CB from '../src/workspace/logic/calendarBook.js';
+import * as CC from '../src/workspace/logic/c02common.js';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
@@ -191,6 +192,28 @@ t('F03 a day-grid project gets a Spider model carrying its calendar book (minute
   eq(iso(a.byCode.get('A29').EF).slice(11), '17:00', 'at the end of the 13:00-17:00 shift');
   ok(a.byCode.get('A9') && iso(a.byCode.get('A9').EF) > '2024-08-26', 'the holiday is in the Spider calendar too (A9 works past 26 Aug)');
   ok(q.spiderSource.excepts.some(e => e.Start.startsWith('08/26/24')), 'exception row written');
+});
+
+t('F03 / SP-18-09 NET and NLT constraints with a holiday (U4 set-up without a file)', () => {
+  const p0 = spider(calFile([act('A', 48), act('B', 8)], [link('A', 'B')]));
+  const hol = commit(write(p0, must(CB.addException(CB.readBook(p0), 'CAL', { from: '2024-01-03', weekCode: '0' }))));
+  // A 48 h with the Wed 3 Jan holiday: Tue 9 Jan 17:00; B 8 h: Wed 10 Jan 17:00
+  eq(finOf(hol, 'B'), '2024-01-10 17:00', 'B follows A past the holiday: Wed 10 Jan 17:00');
+  const nlt = commit(CC.setDateConstraint(hol, 'B', 'FNLT', '2024-01-09', { startIso: '2024-01-01' }));
+  eq(JSON.stringify(nlt.activities.find(a => a.id === 'B').cstr), '{"type":"FNLT","day":9}', 'NLT 9 Jan = day-grid FNLT on the exclusive day 9 (finish by the end of 9 Jan)');
+  eq(nlt.spiderSource.activities.find(r => r.Code === 'B').FinDir, '01/10/24  00:00:00', 'Spider FinDir: midnight after 9 Jan (the sync carries FNLT)');
+  const rowB = spiderAnalysis(nlt).byCode.get('B');
+  eq(finOf(nlt, 'B'), '2024-01-10 17:00', 'NLT does not move the early dates (soft ceiling)');
+  eq(rowB.tfH, -8, 'B total float -8 h: it must finish by Tue 9 Jan 17:00 and finishes Wed 17:00');
+  eq(E.solveCPM(nlt).TF.B, -1, 'the day grid agrees: total float -1 working day');
+  const net = commit(CC.setDateConstraint(hol, 'A', 'SNET', '2024-01-04', { startIso: '2024-01-01' }));
+  // A from Thu 4 Jan 08:00: Thu 8 Fri 8 Mon 8 Tue 8 Wed 8 Thu 8 = 48 h -> Thu 11 Jan 17:00
+  eq(finOf(net, 'A'), '2024-01-11 17:00', 'NET Thu 4 Jan: A runs Thu 4 -> Thu 11 Jan 17:00');
+  eq(net.spiderSource.activities.find(r => r.Code === 'A').StartDir, '01/04/24  00:00:00', 'Spider StartDir written');
+  const off = commit(CC.setDateConstraint(net, 'A', 'SNET', null, { startIso: '2024-01-01' }));
+  eq(finOf(off, 'A'), '2024-01-09 17:00', 'removing the NET restores the dates');
+  ok(!off.activities.find(a => a.id === 'A').cstr, 'no constraint left');
+  eq(CC.dateConstraints(net, { startIso: '2024-01-01' }).map(c => c.id + ' ' + c.type + ' ' + c.date).join(), 'A SNET 2024-01-04', 'the constraint list for the window');
 });
 
 console.log(`\ntest-ws-c02: ${passes} passed, ${fails} failed`);
