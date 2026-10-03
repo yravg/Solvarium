@@ -463,6 +463,97 @@ console.log('F54 control cycle');
   await pg.close();
 }
 
+// ---------------------------------------------------------------- F67 Measurement round
+console.log('F67 Measurement round');
+{
+  const fs = await import('node:fs/promises');
+  const pg = await page();
+  await open(pg, 'F67');
+  await app(pg, async () => {
+    const a = window.__wsApp, p = await a.projApi.createProject({ from_template: 'demo-riv', code: 'DEMO-RIV', cutoff_date: '2024-07-15' });
+    await a.projLoad(); await a.projOpen((await a.projApi.projects()).find(x => x.id === p.id), p.cutoffs[0].id);
+    await new Promise(r => setTimeout(r, 400));
+  });
+  await pg.waitForSelector('[data-testid="f67-new"]');
+  await pg.click('[data-testid="f67-new"]'); await pg.waitForSelector('[data-testid="f67-managers"]');
+  ok((await text(pg, '[data-testid="f67-new-dd"]').catch(() => '')) === '' && (await pg.inputValue('[data-testid="f67-new-dd"]')) === '2024-07-22', 'a new round defaults to the next period: data date 22-Jul-24');
+  const mids = await pg.evaluate(() => [...document.querySelectorAll('[data-testid^="f67-mgr-"]')].map(r => r.dataset.testid.replace('f67-mgr-', '')));
+  ok(mids.length >= 3, mids.length + ' managers, one per top-level phase');
+  await pg.fill('[data-testid="f67-name-M1"]', 'Marta K.'); await pg.fill('[data-testid="f67-addr-M1"]', 'marta@riverside.test');
+  await pg.fill('[data-testid="f67-name-M2"]', 'Dev P.'); await pg.selectOption('[data-testid="f67-access-M3"]', 'view');
+  ok(await pg.locator('[data-testid="f67-channel-M1"] option[value="ftp"]').evaluate(o => o.disabled), 'FTP is listed but not selectable: it needs a server connector');
+  await pg.selectOption('[data-testid="f67-channel-M2"]', 'web');
+  // the form of M1: download, fill, return
+  const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="f67-form-csv-M1"]')]);
+  const formText = await fs.readFile(await dl.path(), 'utf8');
+  ok(formText.startsWith('# round: R-01') && formText.includes('# manager: M1') && formText.includes('A2,'), 'the form CSV carries the round, the manager and the open activities (A2)');
+  const fill = (txt) => txt.split('\n').map(l => (l.startsWith('A2,') ? l.replace(/,,,,$/, ',,,100,2024-07-15,2024-07-19,') .replace(/,,,$/, ',100,2024-07-15,2024-07-19,') : l.startsWith('A3,') ? l.replace(/,,,,$/, ',,,20,,,16') : l)).join('\n');
+  const rowA2 = formText.split('\n').find(l => l.startsWith('A2,')).split(',');
+  const mkRow = (id, vals) => formText.split('\n').find(l => l.startsWith(id + ',')).split(',').slice(0, 4).concat(vals).join(',');
+  const filled = formText.split('\n').map(l => (l.startsWith('A2,') ? mkRow('A2', ['100', '2024-07-15', '2024-07-19', '']) : l.startsWith('A3,') ? mkRow('A3', ['20', '', '', '16']) : l)).join('\n');
+  ok(rowA2.length >= 8, 'form columns: id, name, plan start, plan finish and the four entry cells');
+  await pg.setInputFiles('[data-testid="f67-file-M1"]', { name: 'R-01_M1.csv', mimeType: 'text/csv', buffer: Buffer.from(filled.replace('# round: R-01', '# round: R-09')) });
+  await pg.waitForSelector('[data-testid="f67-intake"]');
+  ok((await text(pg, '[data-testid="f67-intake"]')).includes('This form is for round R-09, not R-01'), 'a form of another round is refused with the reason');
+  await pg.setInputFiles('[data-testid="f67-file-M3"]', { name: 'x.csv', mimeType: 'text/csv', buffer: Buffer.from(filled.replace('# manager: M1', '# manager: M3')) });
+  await pg.waitForTimeout(300);
+  ok((await text(pg, '[data-testid="f67-intake"]')).includes('view-only'), 'a view-only manager cannot return');
+  await pg.setInputFiles('[data-testid="f67-file-M1"]', { name: 'R-01_M1.csv', mimeType: 'text/csv', buffer: Buffer.from(filled) });
+  await pg.waitForSelector('[data-testid="f67-ok"]:has-text("returned")');
+  ok((await text(pg, '[data-testid="f67-state-M1"]')).includes('returned'), 'M1 shows returned');
+  await shot(pg, 'F67');
+  // notice
+  await pg.click('[data-testid="f67-notice-M1"]');
+  ok((await text(pg, '[data-testid="f67-notice-body"]')).includes('A3') && (await text(pg, '[data-testid="f67-notice-body"]')).includes('Please enter the actual start in round R-01'), 'notice one day before: A3 starts on the data date');
+  // consolidate
+  await pg.click('[data-testid="tab-cons"]');
+  ok(await pg.isVisible('[data-testid="f67-row-A2-pct"]') && await pg.isVisible('[data-testid="f67-row-A3-durSpentH"]'), 'every returned value is a row');
+  ok((await text(pg, '[data-testid="f67-row-A3-durSpentH"]')).includes('ignored: Duration activity') && (await pg.inputValue('[data-testid="f67-dec-A3-durSpentH"]')) === 'ignored', 'DurDone on a Duration activity is flagged ignored (AT-064)');
+  await pg.selectOption('[data-testid="f67-dec-A3-pct"]', 'reject'); await pg.waitForFunction(() => document.querySelector('[data-testid="f67-dec-A3-pct"]').value === 'reject');
+  ok((await text(pg, '[data-testid="f67-accepted"]')).includes('3 / 5'), 'rejecting a row takes it out of the accepted count');
+  await pg.selectOption('[data-testid="f67-dec-A3-pct"]', 'accept'); await pg.waitForFunction(() => document.querySelector('[data-testid="f67-dec-A3-pct"]').value === 'accept');
+  ok((await text(pg, '[data-testid="f67-accepted"]')).includes('4 / 5'), '4 of 5 entries accepted (the ignored one is not)');
+  await pg.click('[data-testid="f67-merge"]'); await pg.waitForSelector('[data-testid="f67-ok"]:has-text("Performance Input as a draft")');
+  const f34 = await app(pg, () => { const r = window.__wsApp.project.ext.F34.input; return { a2: r.rows.A2, a3: r.rows.A3, ids: r.ids, end: r.periodEnd, ds: window.__wsApp.project.activities.find(x => x.id === 'A2').status }; });
+  ok(f34.a2.pct === 100 && f34.a2.actFinish === '2024-07-19' && f34.a3.pct === 20 && !('durSpentH' in f34.a3) && f34.end === '2024-07-22' && !f34.ds, 'the accepted rows are in the Performance Input draft; the schedule is unchanged until Apply');
+  ok((await text(pg, '[data-testid="f67-period-to"]')).includes('Mon 22-Jul-24') && /\d+ wd/.test(await text(pg, '[data-testid="f67-finish-after"]')), 'result card: period to 22-Jul-24 and the finish after reschedule');
+  await pg.click('[data-testid="f67-apply"]'); await pg.waitForSelector('[data-testid="f67-ok"]:has-text("DEMO-RIV.002")');
+  const ap = await app(pg, async () => { const a = window.__wsApp, p = a.project; return { label: a._custom.proj.label, dd: p.dataDate, a2: p.activities.find(x => x.id === 'A2').status, a3: p.activities.find(x => x.id === 'A3').p6.phys, round: p.ext.F67.rounds[0].status }; });
+  ok(ap.label === 'Update 2' && ap.dd === 7 && ap.a2 === 'Complete' && ap.a3 === 20 && ap.round === 'applied', 'Apply wrote Update 2 at data date 22-Jul with the progress, and the round is Applied');
+  // WEB client: M2 sees only their phase and submits
+  await pg.click('[data-testid="f67-new"]').catch(() => {});
+  await pg.click('[data-testid="tab-web"]');
+  ok(await pg.isVisible('[data-testid="f67-web-list"]'), 'the WEB client renders the form for the signed-in manager');
+  await pg.selectOption('[data-testid="f67-as"]', 'M2');
+  const webActs = await pg.evaluate(() => [...document.querySelectorAll('[data-testid^="f67-web-act-"]')].map(x => x.dataset.testid.replace('f67-web-act-', '')));
+  const phaseOk = await app(pg, (ids) => { const p = window.__wsApp.project, ph = [...new Set(ids.map(i => p.activities.find(x => x.id === i).wbs.split(' / ')[0]))]; return ph.length === 1; }, webActs);
+  ok(webActs.length > 0 && phaseOk, 'the signed-in manager sees only the activities of their own phase (' + webActs.length + ')');
+  await pg.fill('[data-testid="f67-web-pct-' + webActs[0] + '"]', '30'); await pg.click('[data-testid="f67-web-submit"]');
+  await pg.waitForSelector('[data-testid="f67-ok"]:has-text("returned 1 entries")').catch(() => {});
+  await pg.click('[data-testid="tab-cons"]');
+  ok(await pg.isVisible('[data-testid="f67-row-' + webActs[0] + '-pct"]'), 'the entry submitted in the WEB client arrives in Consolidate');
+  await pg.click('[data-testid="tab-web"]');
+  // sub-file split and merge with a conflict
+  await pg.click('[data-testid="tab-sub"]');
+  await pg.selectOption('[data-testid="f67-node"]', { index: 1 });
+  const [sd] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="f67-split-go"]')]);
+  const sub = JSON.parse(await fs.readFile(await sd.path(), 'utf8'));
+  ok(sub.kind === 'schedmate-subfile' && sub.carries.activities > 3 && /^U1-/.test(sub.baseId), 'sub-file: ' + sub.node + ' carries ' + sub.carries.activities + ' activities and ' + sub.carries.links + ' links, base ' + sub.baseId);
+  const ids2 = sub.project.activities.map(x => x.id), a4 = sub.project.activities[0], a5 = sub.project.activities[1];
+  const edited = { ...sub, project: { activities: [...sub.project.activities.map(x => (x.id === a4.id ? { ...x, dur: x.dur + 2 } : x.id === a5.id ? { ...x, dur: x.dur + 1 } : x)), { id: 'ZX1', name: 'Pile load test', dur: 3, wbs: sub.node, preds: [{ id: ids2[ids2.length - 1], type: 'FS', lag: 0 }], req: {}, cal: a4.cal }] } };
+  await app(pg, (id) => { const api = window.__wsApi, p = api.project(); api.commit({ ...p, activities: p.activities.map(x => (x.id === id ? { ...x, dur: x.dur + 5 } : x)) }, 'master edit'); }, a4.id);
+  await pg.setInputFiles('[data-testid="f67-merge-file"]', { name: 'sub.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(edited)) });
+  await pg.waitForSelector('[data-testid="f67-merge-preview"]');
+  ok((await text(pg, '[data-testid="f67-m-changed"]')).includes('1') && (await text(pg, '[data-testid="f67-m-added"]')).includes('1') && (await text(pg, '[data-testid="f67-m-conflicts"]')).includes('1'), 'merge preview: 1 changed, 1 added, 1 conflict (changed in both)');
+  ok(await pg.isVisible('[data-testid="f67-mrow-conflict"]') && (await text(pg, '[data-testid="f67-mrow-conflict"]')).includes('master kept'), 'the conflict row says master kept');
+  const steps1 = await app(pg, () => window.__wsApp.histInfo().count);
+  const a4m = await app(pg, (id) => window.__wsApp.project.activities.find(x => x.id === id).dur, a4.id);
+  await pg.click('[data-testid="f67-merge-accept"]'); await pg.waitForSelector('[data-testid="f67-ok"]:has-text("Merged")');
+  const mg = await app(pg, ([i4, i5]) => { const p = window.__wsApp.project; return { a4: p.activities.find(x => x.id === i4).dur, a5: p.activities.find(x => x.id === i5).dur, zx: p.activities.some(x => x.id === 'ZX1'), steps: window.__wsApp.histInfo().count }; }, [a4.id, a5.id]);
+  ok(mg.a4 === a4m && mg.a5 === a5.dur + 1 && mg.zx && mg.steps === steps1 + 1, 'accepted as a whole: the conflict kept the master (' + a4m + '), the change and the added activity arrived, one undo step');
+  await pg.close();
+}
+
 console.log(errors.length ? 'console errors:\n' + errors.join('\n') : 'no console errors');
 if (errors.length) fails++;
 await browser.close();
