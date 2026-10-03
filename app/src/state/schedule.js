@@ -6,6 +6,7 @@ import { tickOnboarding } from '../onboarding/checklist.js';
 import { trendSelfTests } from '../analysis/forensics/selftest.js';
 import { shiftDay } from '../analysis/timecost/model.js';
 import { shiftRes } from '../analysis/timecost/playback.js';
+import { thresholdCritical } from '../workspace/logic/critThreshold.js';
 
 export const scheduleActions = {
   // ---------- dataset / schedule state ----------
@@ -23,6 +24,7 @@ export const scheduleActions = {
   },
   initDataset(key, firstLoad) {
     const E = this.E;
+    this.histReset(); // another project / version replaces the working schedule: the undo timeline goes with it
     if (key === 'custom' && !this._custom) key = 'construction';
     this.project = key === 'custom' ? this.cloneCustomProject() : key === 'surgery' ? ARCL.buildSurgery() : key === 'mfg' ? ARCL.buildManufacturing() : E.datasets[key]();
     this.baseline = E.solveCPM(this.project);
@@ -138,7 +140,9 @@ export const scheduleActions = {
   // ---------- one-step undo ----------
   // Level, Optimize, Apply and Accept replace this.project/baseline/leveled rather than mutate
   // them, so the snapshot holds references. ponytail: one step only; a history stack when asked.
-  snapUndo(label) {
+  // snapUndo / undo keep their names for every caller; the multi-step timeline (state/history.js, F31) wraps snapOnce / undoOnce.
+  snapUndo(label, kind) { return this.histSnap(label, kind); },
+  snapOnce(label) {
     this._undo = {
       label, project: this.project, baseline: this.baseline, order: this.order.slice(), orderRule: this.orderRule,
       leveled: this.leveled, levelEvents: this.levelEvents, changeBaseline: this.changeBaseline,
@@ -150,7 +154,8 @@ export const scheduleActions = {
     this.setState({ toast: text });
     this._toastT = setTimeout(() => this.setState({ toast: null }), ms);
   },
-  undo() {
+  undo() { return this.histUndo(); },
+  undoOnce() {
     const u = this._undo; if (!u) return;
     if (u.run) { this._undo = null; clearTimeout(this._toastT); this.setState({ toast: null }); u.run().catch(e => this.projErr(e)); return; } // AI builder open
     this.stopLoop(); this._opt = null; this._undo = null; // stop a running search before restoring
@@ -289,7 +294,7 @@ export const scheduleActions = {
     // Spider profile: critical = total float <= 0 on the Spider CPM; a Spider-levelled plan: resource-critical (RC float 0)
     if (!dd.crashed && dd.kind === 'cpm' && this.spiderOn()) { const sd = this.spiderDisplay({ kind: 'cpm' }), d = sd && this.spiderCpmDays(sd.a); if (d) return d.critical; }
     if (dd.kind === 'airl') { const run = this.spiderRunOf(this.leveled); if (run && this.spiderOn()) return new Set(run.resourceCritical); }
-    if (dd.kind === 'cpm') return dd.crashed ? dd.res.critical : this.baseline.critical;
+    if (dd.kind === 'cpm') return dd.crashed ? dd.res.critical : thresholdCritical(this.project, this.baseline) || this.baseline.critical; // F06: a saved critical threshold widens the set (null = the engine's own)
     if ((dd.kind === 'airl') && this.state.anim.phase === 'done') {
       if (!this._critCache) this._critCache = this.E.airlCritical(this.project, this.leveled);
       return this._critCache;

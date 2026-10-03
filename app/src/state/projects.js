@@ -32,6 +32,7 @@ export const projectActions = {
       this.setState(s => ({ customName: project.name, customKind: 'PRJ', importError: '', startDate: startDate || s.startDate, projUi: { ...s.projUi, error: '' } }));
       this.initDataset('custom', false);
       this.projApi.setSession(p.id, cutoff.id);
+      if (this.histCheckRecovery) this.histCheckRecovery(); // crash recovery offer for this version (state/history.js, F05)
       return true;
     } catch (err) { this.projErr(err); return false; }
   },
@@ -171,6 +172,7 @@ export const projectActions = {
   // Save version: the open version snapshots the working schedule (edits, start date); any other row clones its stored payload.
   async projSaveVersion(cutoffId) {
     try {
+      const autoId = this.histAutoId ? this.histAutoId() : null;
       const a = this.projActive();
       const isOpen = !!a && a.cutoff.id === cutoffId;
       const c = await this.projApi.saveVersion(cutoffId, isOpen ? { project: this.project, startDate: this.state.startDate } : {});
@@ -181,6 +183,7 @@ export const projectActions = {
         this.pushUpdate('version', 'Saved ' + a.project.code + ' · ' + c.label, 'data date ' + c.cutoff_date + ' · ' + c.activity_count + ' activities');
       }
       await this.projLoad();
+      if (this.histSaved) await this.histSaved(c, isOpen, autoId); // backup, undo journal, autosave cleared (state/history.js, F05)
       return c;
     } catch (err) { this.projErr(err); return null; }
   },

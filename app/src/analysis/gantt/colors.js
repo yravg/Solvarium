@@ -91,7 +91,7 @@ export function groupSegments(mode, acts, { crit, S, F, ppd, groupOf, childColor
 }
 
 // --- labels and tooltips ---
-export const FIELD_LABEL = { name: 'Name', id: 'ID', dur: 'Dur', tf: 'TF', ff: 'FF', sd: 'Start', fd: 'Finish', pct: '%', res: 'Resource', wbs: 'WBS', es: 'ES/EF', ls: 'LS/LF' };
+export const FIELD_LABEL = { name: 'Name', id: 'ID', dur: 'Dur', tf: 'TF', ff: 'FF', sd: 'Start', fd: 'Finish', pct: '%', res: 'Resource', wbs: 'WBS', code: 'Code', drv: 'Driven by', es: 'ES/EF', ls: 'LS/LF' };
 /** Text of one field for an activity given pre-formatted values `v` ({name,id,dur,tf,ff,sd,fd,pct,res,wbs,es,ls}). */
 export const fieldText = (f, v) => (v[f] == null || v[f] === '' ? '' : String(v[f]));
 export const labelText = (fields, v) => fields.map(f => fieldText(f, v)).filter(Boolean).join(' · ');
