@@ -43,6 +43,17 @@ How a feature screen of the "SchedMate Spider Feature Screens" design canvas bec
 8. Honest reporting: finish with a table story id -> done / reused existing / open (reason). Never claim a story that has no test or that you
    did not see working.
 
+## Tooltips and right-click help (every control)
+
+Every control of the shell and of every window shows a tooltip (500 ms hover or keyboard focus) and its right-click menu offers **What is this?**.
+Nothing to wire per control: one delegated layer (`quick/TipLayer.jsx`, `quick/QuickAccess.jsx`) reads, in order, `data-tip`, `title`, `aria-label`, the
+`<label>`, `placeholder` and the visible text (`logic/ctrlName.js`); the help scope is `data-help`, then `data-ctx`, then the feature id of the window the
+control sits in, then the main tab (`logic/helpFor.js`, falling back to the F38 documentation hub). Write a `title=` (en + id string) on a control whose only
+content is an icon or a bare input. The coverage audit is generated from the registry, never listed by hand: `node scripts/test-ws-w3.mjs` (every feature has a tip
+text and an existing help target) and `scripts/ws-w3-ui/audit.mjs` (opens every window and every shell zone, fails when a control has no name or a window has no
+What is this?). `scripts/ws-w3-ui/auditOpen.mjs` is the honest open list; it only shrinks. Windows with their own menu (the Gantt row menu, c11 `.c11-ctx`) keep it:
+the generic menu skips an event whose default was prevented.
+
 ## Seeing the result
 
 `npm run dev` (port 33033) locally, or the preview deployment (docs/ops/DEPLOY.md). Every feature opens from the Project Window.
