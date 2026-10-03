@@ -167,7 +167,7 @@ export const ganttViewActions = {
         const placed = Sv !== undefined;
         const isCrit = geom.crit.has(a.id);
         const isMs = a.dur === 0;
-        const sel = st.selection === a.id;
+        const sel = Array.isArray(st.selection) ? st.selection.includes(a.id) : st.selection === a.id; // U06: Ctrl / Shift click selects several rows
         const x = placed ? Sv * ppd : 0, w = placed ? Math.max(2, (Fv - Sv) * ppd) : 0;
         const sd = sr ? spFmt.date(lr ? lr.S : sr.ES) : mr ? md.date(mr.ES) : placed ? this.fmtDate(Sv) : '—';
         const fd = sr ? spFmt.date(lr ? lr.F : sr.EF) : mr ? md.date(mr.EF) : placed ? this.fmtDate(a.dur > 0 ? Fv - 1 : Fv) : '—';
@@ -235,7 +235,7 @@ export const ganttViewActions = {
           idColor: isCrit ? '#D9482B' : '#5C6B60', fs: fsN,
           tblBg: sel ? '#EFE6D4' : '#FBF7EE',
           chartBg: sel ? 'rgba(239,230,212,.5)' : 'transparent',
-          onClick: () => this.setState({ selection: sel ? null : a.id }),
+          onClick: (e) => this.gtPick(a.id, e, sel),
           tip: tipBase + (lr && lr.delay ? ' · ' + this.spiderDelayText(lr) : '') + (changed ? ' · change ' + change : '') + (cut ? ' · crashed −' + cut + ' wd' : '') + (pNote ? ' · ' + pNote : ''),
           crashed: cut ? '−' + cut : '',
           pct, pctFillStyle: pct && placed && !isMs && !twoTone ? 'position:absolute; left:' + x.toFixed(1) + 'px; top:' + (yPad + Math.floor(barH / 2) - 1) + 'px; width:' + (w * pct / 100).toFixed(1) + 'px; height:3px; background:rgba(255,255,255,.85); z-index:3; pointer-events:none;' : 'display:none;',
@@ -263,7 +263,7 @@ export const ganttViewActions = {
       const focusIds = gt.focus ? new Set(gt.focus.ids) : null;
       let gtActs = focusIds ? p.activities.filter(a => focusIds.has(a.id)) : p.activities;
       const gtActs0 = gtActs;
-      const selSet = st.selection ? new Set([st.selection]) : new Set();
+      const selSet = st.selection ? new Set(Array.isArray(st.selection) ? st.selection : [st.selection]) : new Set();
       let openSets = null;
       if (view === 'act' && (gs.openFilter !== 'none' || gs.filterRes || gs.selMode !== 'all') && bl && bl.ok !== false) {
         const kept = new Set(filterActivities(p, bl, gs, selSet).map(a => a.id));

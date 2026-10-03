@@ -9,6 +9,7 @@ import { getPins } from './logic/pins.js';
 import { Icon } from './icons.jsx';
 import { ActivityBell } from './shell/ActivityCentre.jsx';
 import CalcIndicator from './shell/CalcIndicator.jsx';
+import StatusQuick from './kit/StatusQuick.jsx';
 
 const usePins = () => { const p = getPins(); useSyncExternalStore(p.subscribe, p.version, p.version); return p; };
 
@@ -82,6 +83,7 @@ export function StatusBar({ app, v }) {
       <CalcIndicator app={app} />
       {nWin ? <button type="button" className="it lnk" data-testid="ws-sb-windows" style={{ border: 0, background: 'none', font: 'inherit', color: 'inherit', cursor: 'pointer' }} onClick={() => app.wsOpen('U02')}>{tr('ws.sb.windows', { n: nWin })}</button> : null}
       <span className="it" data-testid="ws-sb-stamp" title={stamp} style={{ borderRight: 0, minWidth: 0, flex: '0 1 auto' }}><span className="stamp">{stamp}</span></span>
+      <StatusQuick app={app} />
       <span className="sp" />
       <ActivityBell app={app} v={v} />
       <span className="ver" data-testid="app-version">{ver}</span>

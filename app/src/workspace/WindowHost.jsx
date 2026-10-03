@@ -13,6 +13,7 @@ import { LeftRailHost } from './shell/LeftRail.jsx';
 import InspectorPanel from './shell/InspectorPanel.jsx';
 import BottomPanel from './shell/BottomPanel.jsx';
 import { OPEN_EVENT } from './open.js';
+import KitHost, { QuickBarSlot } from './kit/KitHost.jsx';
 
 const ZONE_LABEL = { left: 'ws.win.dock_left', right: 'ws.win.dock_right', bottom: 'ws.win.dock_bottom', center: 'ws.win.dock_center' };
 const HINT_ICON = { left: 'left', right: 'right', bottom: 'down', center: 'tabs' };
@@ -55,12 +56,12 @@ function WinFrame({ app, ws, g, style, cls = '', strip = true, dragging, onTitle
     <div className={'ws-win' + (focused ? ' focused' : '') + (g.max ? ' max' : '') + (dragging ? ' dragging' : '') + cls} style={style} data-ws-gid={g.gid}
       data-testid={'ws-win-' + g.active} data-mode={g.max ? 'max' : g.mode} data-zone={g.zone || ''} role={g.mode === 'float' || g.max ? 'dialog' : 'region'}
       aria-label={name(g.active)} tabIndex={-1} onPointerDownCapture={() => { if (ws.focus !== g.active) app.wsFocus(g.active); }}>
-      <div className="ws-title" data-ws-title={g.gid} title={tr('ws.win.title_hint')} onPointerDown={e => onTitleDown(e, g, null)} onDoubleClick={e => { if (!e.target.closest('button')) app.wsToggleMax(g.gid); }}>
+      <div className="ws-title" data-ctx="win:title" data-ws-title={g.gid} title={tr('ws.win.title_hint')} onPointerDown={e => onTitleDown(e, g, null)} onDoubleClick={e => { if (!e.target.closest('button')) app.wsToggleMax(g.gid); }}>
         <span className="grip" />
         {many ? (
           <div className="ws-tabs" role="tablist">
             {g.keys.map(k => (
-              <button type="button" key={k} role="tab" className="ws-tab" aria-selected={k === g.active ? 'true' : 'false'} data-testid={'ws-tab-' + k}
+              <button type="button" key={k} role="tab" data-ctx="win:tab" className="ws-tab" aria-selected={k === g.active ? 'true' : 'false'} data-testid={'ws-tab-' + k}
                 onClick={() => app.wsSetActive(g.gid, k)} onPointerDown={e => { e.stopPropagation(); onTitleDown(e, g, k); }}
                 onAuxClick={e => { if (e.button === 1) { e.preventDefault(); app.wsClose(k); } }} onMouseDown={e => { if (e.button === 1) e.preventDefault(); }}>
                 <span className="lbl">{name(k)}</span>
@@ -305,6 +306,7 @@ export default function WindowHost({ app, v, children }) {
           </div>
         ) : null}
         <div className="ws-main">
+          <QuickBarSlot app={app} v={v} />
           {children}
           {Cg && !Cg.min ? <div className="ws-cover">{frame(Cg, { strip: false })}</div> : null}
         </div>
@@ -313,6 +315,7 @@ export default function WindowHost({ app, v, children }) {
       </div>
       {Rg ? <div className="ws-dock right" style={{ width: sizeOf('right') }} data-testid="ws-dock-right"><div className="ws-split" onPointerDown={e => onSplitDown(e, 'right')} />{frame(Rg)}</div> : null}
       <InspectorPanel app={app} />
+      <KitHost app={app} v={v} />
       <div className="ws-layer" ref={layerRef} data-testid="ws-layer">
         {floats.map(g => frame(g, { style: floatStyle(g, zRank.get(g.gid)), dragging: drag && drag.started && drag.gid === g.gid, grips: grips(g) }))}
         {moving ? D.dockHints({ w: layerRef.current.clientWidth, h: layerRef.current.clientHeight }).map(h => (

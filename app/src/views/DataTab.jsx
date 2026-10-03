@@ -99,7 +99,7 @@ export default function DataTab({ v, ctx, app }) {
         <div style={{ flex: 1, overflowY: 'auto' }}>
           {u && u.empty ? <div data-testid="unc-empty" style={{ padding: 14, fontSize: 12, color: '#5C6B60' }}>{tr('data.unc_empty')}</div> : null}
           {v.dEditable ? sortRows(v.dActs.filter(shown), wsSort).map(a => (
-            <div key={a.id} style={sx(a.grid)}>
+            <div key={a.id} data-ctx="data:row" data-aid={a.id} style={sx(a.grid)}>
               <span style={{ fontFamily: mono, fontSize: 11, fontWeight: 600, color: '#5C6B60' }}>{a.id}</span>
               <input key={a.nameKey} aria-label={'NAME ' + a.id} defaultValue={a.name} onBlur={a.onName} style={{ fontFamily: "'Space Grotesk',sans-serif", fontSize: 12, padding: '4px 7px', borderRadius: 5, border: '1px solid #E4DAC4', background: '#FFFDF6', color: '#16261F' }} />
               <input key={a.durKey} aria-label={'DUR ' + a.id} defaultValue={a.dur} onBlur={a.onDur} data-testid={'dur-' + a.id} style={{ ...cellInput, fontSize: 11.5, padding: '4px 6px', textAlign: 'right' }} />
@@ -129,7 +129,7 @@ export default function DataTab({ v, ctx, app }) {
             <>
               <div style={{ padding: 14, fontSize: 12, lineHeight: 1.6, color: '#5C6B60' }}>{v.dReadonlyNote}</div>
               {sortRows(v.dActsRo.filter(shown), wsSort).map(a => (
-                <div key={a.id} style={sx(a.grid)}>
+                <div key={a.id} data-ctx="data:row" data-aid={a.id} style={sx(a.grid)}>
                   <span style={{ fontFamily: mono, fontSize: 10.5, fontWeight: 600, color: '#5C6B60' }}>{a.id}</span>
                   <span style={{ fontSize: 11.5, color: '#16261F' }}>{a.name}</span>
                   <span style={{ fontFamily: mono, fontSize: 10.5, textAlign: 'right', color: '#3E4B41' }}>{a.dur}</span>
