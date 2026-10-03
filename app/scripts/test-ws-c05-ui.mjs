@@ -74,6 +74,10 @@ ok(await text('[data-testid="f14-engine"]') === 'Day-grid CPM', 'the window name
 ok(await text('[data-testid="f14-peak-EXC"]') === '5' && await text('[data-testid="f14-def-EXC"]') === '3', 'Excavators: peak 5 against 2, deficit 3');
 ok(await text('[data-testid="f14-kpi-flag"]') === '6 / 6', 'peak flag: 6 of 6 resources counted');
 await shot('f14-gantt');
+ok(await pg.isHidden('[data-testid="f14-note"]'), 'no note before calculating');
+await pg.keyboard.press('Control+F8');
+await pg.waitForSelector('[data-testid="f14-note"]');
+ok(/10 overload windows, 29 overloaded res-days/.test(await text('[data-testid="f14-note"]')), 'Ctrl+F8 calculates the peaks: ' + await text('[data-testid="f14-note"]'));
 const segs = await pg.$$('[data-testid^="f14-strip-"]');
 ok(segs.length >= 7, 'the red strip has segments along the time axis: ' + segs.length);
 await segs[0].click();
@@ -288,6 +292,32 @@ await shot('f57-production');
 
 await openWin('F11');
 
+// ================================================================= F11 on the Riverside demo (day grid): whole units, the rest kept with the project
+await openWin('F11');
+console.log('F11 assignments (Riverside demo, day grid)');
+await pg.waitForSelector('[data-testid="f11-row-A4|r|EXC"]');
+ok((await text('[data-testid="f11-source"]')).includes('Day grid') && await pg.isVisible('[data-testid="f11-dayhint"]'), 'the day grid says it books whole units');
+ok(/^6,016 h$/.test(await text('[data-testid="f11-total-hours"]')) && /222,870/.test(await text('[data-testid="f11-total-cost"]')), 'Riverside: 6,016 resource-hours and 222,870 cost (the F17 / F14 totals): ' + await text('[data-testid="f11-total-hours"]') + ' / ' + await text('[data-testid="f11-total-cost"]'));
+await setCell('f11-number-A4|r|LAB', '2.5');
+ok(/whole units/.test(await text('[data-testid="f11-msg"]')) && await cellVal('f11-number-A4|r|LAB') === '3', 'Number 2.5 on the day grid is refused with the reason, the cell keeps 3');
+await setCell('f11-load-A4|r|EXC', '62.5'); await setCell('f11-prod-A4|r|EXC', '8');
+ok(/^5,968 h$/.test(await text('[data-testid="f11-total-hours"]')), 'Load 62.5 % on A4 EXC: its 128 h become 80 h, the total 5,968 h: ' + await text('[data-testid="f11-total-hours"]'));
+ok((await pg.evaluate(() => window.__wsApp.project.activities.find(a => a.id === 'A4').req.EXC)) === 2, 'the day grid still books 2 units (a load below 100 % is for the calculators and reports)');
+ok((await pg.evaluate(() => window.__wsApp.project.ext.F11.asg['A4|r|EXC'].load)) === 62.5, 'the load is kept on the project (ext.F11)');
+await setCell('f11-number-A4|r|LAB', '4');
+ok((await pg.evaluate(() => window.__wsApp.project.activities.find(a => a.id === 'A4').req.LAB)) === 4, 'a whole Number commits to the day grid demand');
+await pg.evaluate(() => window.__wsApp.undo()); await pg.waitForTimeout(400);
+ok((await pg.evaluate(() => window.__wsApp.project.activities.find(a => a.id === 'A4').req.LAB)) === 3, 'Undo');
+// a My project (kind custom) without a Spider source can build one from its day grid: then fractions are accepted and reach the Spider levelling
+await pg.evaluate(() => { const a = window.__wsApp; a.project = { ...a.project, key: 'custom', startDate: '2024-07-15' }; a.forceUpdate(); });
+await pg.waitForSelector('[data-testid="f11-build-spider"]');
+await pg.click('[data-testid="f11-build-spider"]');
+await pg.waitForFunction(() => window.__wsApp.project.spiderSource, null, { timeout: 8000 });
+await pg.waitForTimeout(500);
+ok((await text('[data-testid="f11-source"]')).includes('Spider') && !(await pg.isVisible('[data-testid="f11-dayhint"]')), 'Build the Spider view: the window now holds Spider data');
+await setCell('f11-number-A4|r|LAB', '2.5');
+ok((await pg.evaluate(() => window.__wsApp.project.spiderSource.assigns.find(r => r.OperCode === 'A4' && r.ResCode === 'LAB').Number)) === '2.5', 'Number 2.5 is accepted and written into the new Spider source');
+
 // ================================================================= F11
 console.log('F11 assignments');
 await importProject(file('synthetic-assignments.json', uiFile()));
@@ -348,6 +378,12 @@ await pg.waitForTimeout(300);
 await pg.fill('[data-testid="f11-alloc-alt"]', '10');
 ok(await text('[data-testid="f11-alloc-each"]') === '2.344' && await text('[data-testid="f11-alloc-set"]') === '4.688', 'allocation: 300 m2 in 64 h with 2 units = 2.344 each, 4.688 the set: ' + await text('[data-testid="f11-alloc-each"]') + ' / ' + await text('[data-testid="f11-alloc-set"]'));
 ok((await text('[data-testid="f11-alloc-load"]')).startsWith('46.9'), 'allocation: at 10 per hour the load is 4.6875 / 10 = 46.9 %: ' + await text('[data-testid="f11-alloc-load"]'));
+
+// the volume split between the productive assignments of the activity: R1 2 x 5 = 10 / h, R2 3 x 10 = 30 / h -> 160 / 480 of 640
+await setCell('f11-prod-A|r|R2', '10');
+await pg.click('[data-testid="f11-row-A|r|R1"]');
+await pg.waitForSelector('[data-testid="f11-split"]');
+ok(/25 %/.test(await text('[data-testid="f11-split-R1"]')) && /75 %/.test(await text('[data-testid="f11-split-R2"]')), 'volume split by productivity: R1 25 %, R2 75 %: ' + await text('[data-testid="f11-split"]'));
 
 // norms and the type key
 await pg.fill('[data-testid="f11-norm-key"]', 'zem_ex'); await pg.fill('[data-testid="f11-norm-prod"]', '5'); await pg.fill('[data-testid="f11-norm-unit"]', 'm3/h');
@@ -501,6 +537,26 @@ await pg.click('[data-testid="f57-ot-apply"]'); await pg.waitForTimeout(400);
 ok(/2\.5 %/.test(await text('[data-testid="f57-effect-total"]')), 'on the Spider calendar 8-12 + 13-17 one hour in eight is after 16:00: +2.5 % on the assignment cost: ' + await text('[data-testid="f57-effect-total"]'));
 ok(/1\.0250/.test(await text('[data-testid="f57-ot-effect"]')), 'every resource carries x 1.0250');
 await shot('f57-overtime');
+
+// ================================================================= F11 delay-reason flag and the variable-resizing preview (a levelled Spider plan with a resource conflict)
+console.log('F11 delay flag and variable resizing (Spider RSC plan)');
+await importProject(file('synthetic-delay.json', build({
+  acts: [act('P', 8, { Name: 'First pour' }), act('Q', 8, { Name: 'Second pour' })],
+  over: { resources: [res('R1', 'Pump', 3)], assigns: [{ OperCode: 'P', ResCode: 'R1', Number: '3', Load: '100', Variable: 'Yes' }, { OperCode: 'Q', ResCode: 'R1', Number: '1', Load: '100' }] },
+})));
+await openWin('F11');
+await pg.waitForSelector('[data-testid="f11-row-P|r|R1"]');
+await pg.evaluate(() => window.__wsApp.spiderLevelRun({}, { silent: true }));
+await pg.waitForSelector('[data-testid="f11-flag-Q|r|R1"]');
+ok(await pg.isVisible('[data-testid="f11-flag-Q|r|R1"]') && !(await pg.isVisible('[data-testid="f11-flag-P|r|R1"]')), 'the plan on screen holds Q back because of R1: the delay flag sits on Q, not on P');
+ok(/1/.test(await text('[data-testid="f11-chip-delay"]')), 'the "Delay reason" chip counts it: ' + await text('[data-testid="f11-chip-delay"]'));
+await pg.click('[data-testid="f11-chip-delay"]');
+ok(await pg.isVisible('[data-testid="f11-row-Q|r|R1"]') && !(await pg.isVisible('[data-testid="f11-row-P|r|R1"]')), 'the chip filters to the delayed assignment');
+await pg.click('[data-testid="f11-chip-all"]');
+await setCell('f11-numbermin-P|r|R1', '2');
+await pg.waitForSelector('[data-testid="f11-resize"]');
+ok(await pg.isVisible('[data-testid="f11-rs-Q"]') && /could run with P/.test(await text('[data-testid="f11-rs-Q"]')), 'variable P (3, minimum 2) with Q (1) on a resource of 3: 2 + 1 <= 3, they could run together: ' + await text('[data-testid="f11-rs-Q"]'));
+await shot('f11-resize');
 
 console.log(fails ? `\n${fails} FAILED` : '\nall c05 UI checks passed');
 console.log(errors.length ? 'page errors: ' + errors.join(' | ') : 'no page errors');

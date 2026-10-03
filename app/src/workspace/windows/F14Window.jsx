@@ -49,6 +49,8 @@ export default function F14Window({ api, props }) {
   const level = () => { if (spiderOn(app) && app.spiderLevelRun) app.spiderLevelRun({}); else app.runLevel(false); setView('leveled'); bump(); };
   const calc = () => { bump(); const m = mU; setNote(t('ws.f14.calculated', { w: m ? m.totals.windows : 0, d: m ? m.totals.resDays : 0 })); };
   React.useEffect(() => { if (props && props.calc) calc(); }, []);
+  // Ctrl+F8 inside the window calculates the peaks too (the shell binds the same key to open it)
+  React.useEffect(() => { const h = (e) => { if (e.ctrlKey && e.key === 'F8') { e.preventDefault(); calc(); } }; document.addEventListener('keydown', h); return () => document.removeEventListener('keydown', h); });
 
   // ---- rows of the Gantt tab by group
   const rowsBy = () => {

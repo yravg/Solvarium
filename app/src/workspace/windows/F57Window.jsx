@@ -144,7 +144,8 @@ function Prod({ api, p, t, res, U, day0, save, err, bump, setMsg, app }) {
   const draftP = check.project || p;
   const dirty = JSON.stringify(saved.months.map(String)) !== JSON.stringify(months) || JSON.stringify(saved.dated.map(x => ({ ...x, pct: String(x.pct) }))) !== JSON.stringify(dated);
   const driven = PR.drivenBy(p, res.id);
-  const prev = U && E && !check.error ? PR.seasonalEffect(draftP, res.id, { S: U.S }, day0, E) : null;
+  const seasonKey = JSON.stringify(season);
+  const prev = React.useMemo(() => (U && E && !check.error && driven.length ? PR.seasonalEffect(draftP, res.id, { S: U.S }, day0, E) : null), [p, seasonKey, U && U.S, day0]);
   const appliedHere = Object.entries(((RM.extOf(p, 'F57') || {}).prodApplied) || {}).filter(([, b]) => b.res === res.id);
   const apply = () => { const s = PR.setSeason(api.project(), res.id, season); if (s.error) return err(s.error); const a = PR.applySeasonal(s.project, res.id, { S: U.S }, day0, E); if (a.error) return err(a.error); save(a.project, t('ws.f57.prod_label', { id: res.id })); };
   const remove = () => { const a = PR.applySeasonal(api.project(), res.id, { S: U.S }, day0, E, { remove: true }); save(a.project, t('ws.f57.prod_removed', { id: res.id })); };
