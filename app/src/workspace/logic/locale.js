@@ -40,6 +40,17 @@ export function sideBySide(rows, order) {
   return rows.map(r => ({ id: r.id, name: r.name, en: enDate(r.ms), br: brDate(r.ms), own: order ? fmtDayOrder(r.ms, order) : '' }));
 }
 
+/** Decimal duration in days, two decimals at most: 7.5 d (English) / 7,5 d (Portuguese BR); a whole number has no decimals. */
+const DUR = {};
+const dnf = (tag) => DUR[tag] || (DUR[tag] = new Intl.NumberFormat(tag, { maximumFractionDigits: 2 }));
+export const enDuration = (x) => dnf('en-GB').format(x) + ' d';
+export const brDuration = (x) => dnf('pt-BR').format(x) + ' d';
+/** The line above the order picker: the OS locale, the UI language and the date order in force ('lang' = follows the language). */
+export function localeSummary({ os, ui, order }) {
+  const o = normOrder(order);
+  return { os: os || '-', ui, order: o || 'lang', sample: o ? orderPreview(o) : null };
+}
+
 // ---------------------------------------------------------------- hot keys
 const MODS = ['Ctrl', 'Alt', 'Shift', 'Meta'];
 const KEY = /^([A-Z0-9]|F([1-9]|1[0-2]))$/;
@@ -107,4 +118,14 @@ export function parityStatus(tables = TABLES) {
   const keys = Object.keys(tables.en).filter(k => tables.en[k] !== ''), missing = {};   // a key whose English text is empty has nothing to translate
   for (const c of REVIEWED) if (c !== 'en' && tables[c]) { const m = keys.filter(k => typeof tables[c][k] !== 'string' || tables[c][k] === ''); if (m.length) missing[c] = m; }
   return { ok: !Object.keys(missing).length, missing, keys: keys.length };
+}
+
+/** The three locale gates shown on the window: live where the tables are in memory, the command that runs each one. ok = true / false / null (not measurable here). */
+export function parityRows(tables = TABLES) {
+  const par = parityStatus(tables), pt = tables.pt && Object.keys(tables.pt).length ? Object.keys(tables.en).filter(k => tables.en[k] !== '' && (typeof tables.pt[k] !== 'string' || tables.pt[k] === '')) : null;
+  return [
+    { id: 'locale-parity', cmd: 'npm run test:locale-parity', ok: par.ok },
+    { id: 'analysis-i18n', cmd: 'node scripts/test-analysis-i18n.mjs', ok: null },
+    { id: 'pt-br', cmd: 'npm run test:locale-parity', ok: pt ? pt.length === 0 : null, missing: pt ? pt.length : null },
+  ];
 }

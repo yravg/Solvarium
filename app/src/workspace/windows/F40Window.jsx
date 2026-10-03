@@ -212,7 +212,7 @@ function Density({ api, t, refresh }) {
   const [mode, setMode] = usePref(api, 'F40', 'density', 'auto');
   const project = api.project(), n = project.activities.length;
   useAppRev(api);
-  const rowsPc = normalizeSettings(api.app.state.gantt || {}).rowsPerCell;
+  const [rowsPc, setRowsPc] = React.useState(() => normalizeSettings(api.app.state.gantt || {}).rowsPerCell);
   const px = WS.rowHeightPx(mode, n, rowsPc);
   const pick = (v) => { setMode(WS.normOption('density', v)); refresh(); };
   const rows = project.activities.slice(0, 7);
@@ -221,7 +221,7 @@ function Density({ api, t, refresh }) {
       <Radio testid="f40-dens" value={mode} onChange={pick} options={[{ v: 'auto', label: t('ws.c12.f40_dens_auto') }, { v: '20', label: t('ws.c12.f40_dens_20') }, { v: '24', label: t('ws.c12.f40_dens_24') }]} />
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8 }} {...tp(api, 'f40.rows')}>
         <span className="c4-note">{t('ws.c12.f40_rows')}</span>
-        <Radio testid="f40-rows" value={rowsPc} onChange={v => { if (api.app.gtSet) api.app.gtSet('rowsPerCell', v); refresh(); }} options={[1, 2, 3].map(v => ({ v, label: String(v) }))} />
+        <Radio testid="f40-rows" value={rowsPc} onChange={v => { setRowsPc(v); if (api.app.gtSet) api.app.gtSet('rowsPerCell', v); refresh(); }} options={[1, 2, 3].map(v => ({ v, label: String(v) }))} />
         <span className="c4-note">{t('ws.c12.f40_rows_note')}</span>
       </div>
       <div className="c4-note" style={{ margin: '6px 0' }} data-testid="f40-dens-note">{t('ws.c12.f40_dens_note', { px, n })}</div>
