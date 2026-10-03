@@ -1,0 +1,128 @@
+// F48 Reference books and norm application (SP-13-01, SP-13-02): a reference book is a typed table of norms kept in the user's library;
+//   book = { id, code, name, kind, version, organisation, attached:[project names], rows:[{ key, value, unit, note }] }
+// kinds: productivity (key = activity type + '_' + resource type, "ZEM_EX", value = volume per resource unit per hour, unit "m3/h"), consumption, unitcost,
+// crew, calendar, phase (stored, edited, imported and exported as typed tables). Applying is defined for productivity books: every resource assignment whose type
+// key (F11 ext, else the suggested one) has a norm gets that productivity, the activity's duration is recalculated from its volume when every assignment has one
+// (hours = volume / sum(prod x number x load / 100), the relation of F11 / F04), and the result is a diff the user accepts or rejects. Pure.
+import * as RM from './resModel.js';
+import { writeXlsx } from '../../analysis/quality/xlsx.js';
+import { unzipSync, strFromU8 } from 'fflate';
+import { toU8, parseSharedStrings, listSheets, parseSheet } from '../../io/xlsxGantt.js';
+
+export const KINDS = ['productivity', 'consumption', 'unitcost', 'crew', 'calendar', 'phase'];
+const KEYED = ['productivity', 'consumption']; // activity type + '_' + resource / material type
+const KEY = /^[A-Z0-9]+_[A-Z0-9]+$/;
+const num = (v) => { const x = Number(v); return Number.isFinite(x) ? x : NaN; };
+
+export const newBook = ({ code, name, kind = 'productivity', version = 1, organisation = '', rows = [] }) => ({ id: String(code || '').trim().toLowerCase() + '@' + version, code: String(code || '').trim(), name: name || code, kind, version, organisation, attached: [], rows });
+
+/** the gate: -> [{ code, detail }], empty = valid */
+export function validateBook(b) {
+  const p = [], add = (code, detail = '') => p.push({ code, detail });
+  if (!b || typeof b !== 'object') return [{ code: 'not_book', detail: '' }];
+  if (!String(b.code || '').trim()) add('no_code');
+  if (!KINDS.includes(b.kind)) add('kind', String(b.kind));
+  if (!Array.isArray(b.rows)) { add('no_rows'); return p; }
+  const seen = new Set();
+  b.rows.forEach((r, i) => {
+    const key = String(r.key || '').trim().toUpperCase();
+    if (!key) add('row_key', String(i + 1));
+    else if (KEYED.includes(b.kind) && !KEY.test(key)) add('row_key_form', key);
+    else if (seen.has(key)) add('row_dup', key);
+    seen.add(key);
+    if (!(num(r.value) > 0)) add('row_value', key || String(i + 1));
+  });
+  return p;
+}
+
+/** typed starter books: one per kind, synthetic norms plus the open project's own resources / calendars / phases where the kind is about them */
+export function standardBooks(project) {
+  const mk = (code, name, kind, rows) => newBook({ code, name, kind, organisation: 'Standard', rows });
+  const calendars = Object.keys(project.calendars || {}).map(key => ({ key, value: 8, unit: 'h/day' }));
+  return [
+    mk('STD-PROD', 'Standard productivity', 'productivity', [{ key: 'ZEM_EX', value: 32, unit: 'm3/h', note: 'excavator, bulk earthworks' }, { key: 'CON_LB', value: 1.5, unit: 'm3/h', note: 'concrete gang member' }, { key: 'FRM_CP', value: 4, unit: 'm2/h', note: 'formwork carpenter' }]),
+    mk('STD-CONS', 'Standard consumption', 'consumption', [{ key: 'CON_CM', value: 0.35, unit: 't/m3', note: 'cement per m3 of concrete' }, { key: 'FRM_TB', value: 0.03, unit: 'm3/m2', note: 'timber per m2 of formwork' }]),
+    mk('STD-COST', 'Standard unit cost', 'unitcost', (project.resources || []).map(r => ({ key: r.id, value: r.rate > 0 ? r.rate : 1, unit: 'per day' }))),
+    mk('STD-CREW', 'Standard crews', 'crew', [{ key: 'CRW_A', value: 4, unit: 'people', note: 'concrete gang' }, { key: 'CRW_B', value: 6, unit: 'people', note: 'excavation team' }]),
+    mk('STD-CAL', 'Standard calendars', 'calendar', calendars.length ? calendars : [{ key: 'wd5', value: 8, unit: 'h/day' }]),
+    mk('STD-PHASE', 'Standard phase durations', 'phase', [{ key: 'GRND', value: 20, unit: 'wd', note: 'groundworks' }, { key: 'SUPR', value: 35, unit: 'wd', note: 'superstructure' }]),
+  ];
+}
+
+// ---------------------------------------------------------------- JSON and XLSX
+export const booksToJson = (books) => JSON.stringify({ format: 'schedmate-reference-books', v: 1, books }, null, 1);
+export function parseBooks(text) {
+  let o; try { o = typeof text === 'string' ? JSON.parse(text) : text; } catch (e) { return { books: [], problems: [{ code: 'json', detail: String(e.message || e) }] }; }
+  const list = Array.isArray(o) ? o : o && Array.isArray(o.books) ? o.books : null;
+  if (!list) return { books: [], problems: [{ code: 'not_book', detail: '' }] };
+  const books = [], problems = [];
+  for (const b of list) {
+    const c = { ...newBook({ code: b && b.code, name: b && b.name, kind: b && b.kind, version: (b && b.version) || 1, organisation: b && b.organisation, rows: ((b && b.rows) || []).map(r => ({ key: String(r.key || '').trim().toUpperCase(), value: num(r.value), unit: String(r.unit || ''), note: String(r.note || '') })) }), attached: (b && b.attached) || [] };
+    const bad = validateBook(c);
+    if (bad.length) problems.push(...bad.map(x => ({ ...x, detail: c.code + (x.detail ? ': ' + x.detail : '') }))); else books.push(c);
+  }
+  return { books, problems };
+}
+const HEAD = ['Book', 'Kind', 'Version', 'Organisation', 'Key', 'Value', 'Unit', 'Note'];
+export const booksToSheets = (books) => [{ name: 'Norms', rows: [HEAD, ...books.flatMap(b => b.rows.map(r => [b.code, b.kind, b.version, b.organisation, r.key, r.value, r.unit || '', r.note || '']))] }];
+/** one sheet "Norms" (the export layout) back to books; rows of one Book code form one book */
+export function readBooksXlsx(buf) {
+  let pkg; try { pkg = unzipSync(toU8(buf)); } catch { return { books: [], problems: [{ code: 'not_xlsx', detail: '' }] }; }
+  const sst = parseSharedStrings(pkg['xl/sharedStrings.xml'] && strFromU8(pkg['xl/sharedStrings.xml']));
+  const sheet = listSheets(pkg).find(s => pkg[s.path]); if (!sheet) return { books: [], problems: [{ code: 'not_xlsx', detail: '' }] };
+  const { rows } = parseSheet(strFromU8(pkg[sheet.path]), sst);
+  const order = [...rows.keys()].sort((a, b) => a - b), head = rows.get(order[0]) || new Map(), col = {};
+  for (const [k, cell] of head) { const h = HEAD.find(x => x.toLowerCase() === String(cell.v).trim().toLowerCase()); if (h) col[h] = k; }
+  if (!HEAD.every(h => col[h] != null)) return { books: [], problems: [{ code: 'xlsx_header', detail: HEAD.join(', ') }] };
+  const by = new Map();
+  for (const r of order.slice(1)) {
+    const g = (h) => { const c = rows.get(r).get(col[h]); return c == null || c.v == null ? '' : c.v; };
+    const code = String(g('Book')).trim(); if (!code) continue;
+    if (!by.has(code)) by.set(code, { code, kind: String(g('Kind')).trim(), version: num(g('Version')) || 1, organisation: String(g('Organisation')), rows: [] });
+    by.get(code).rows.push({ key: String(g('Key')), value: g('Value'), unit: String(g('Unit')), note: String(g('Note')) });
+  }
+  return parseBooks({ books: [...by.values()] });
+}
+
+// ---------------------------------------------------------------- application (productivity)
+/**
+ * -> { project, rows: [{ key, act, res, typeKey, unit, before, after, changed }], unmatched: [{ key, act, res, typeKey, reason }], durations: [{ act, before, after, hours, skipped }], problems }
+ * reasons: 'crew' (a crew / skill row has no single productivity), 'no_key', 'no_norm', 'unit' (the norm's volume unit differs from the activity's).
+ * Nothing is applied when the book fails the gate or is not a productivity book.
+ */
+export function applyNorms(project, book, { recalc = true } = {}) {
+  const none = (problems) => ({ project, rows: [], unmatched: [], durations: [], problems });
+  const bad = validateBook(book); if (bad.length) return none(bad);
+  if (book.kind !== 'productivity') return none([{ code: 'not_applicable', detail: book.kind }]);
+  const norm = new Map(book.rows.map(r => [String(r.key).trim().toUpperCase(), r]));
+  const rows = [], unmatched = [], touched = new Set();
+  let p = project;
+  for (const r of RM.readAssignments(project).rows) {
+    const base = { key: r.key, act: r.act, res: r.code };
+    if (r.kind !== 'res') { unmatched.push({ ...base, typeKey: r.typeKey, reason: 'crew' }); continue; }
+    const typeKey = (r.typeKey || RM.suggestTypeKey(project, r.act, r.code)).toUpperCase();
+    if (!typeKey) { unmatched.push({ ...base, typeKey, reason: 'no_key' }); continue; }
+    const n = norm.get(typeKey);
+    if (!n) { unmatched.push({ ...base, typeKey, reason: 'no_norm' }); continue; }
+    const vu = String(n.unit || '').split('/')[0].trim().toLowerCase();
+    if (vu && r.unit && vu !== String(r.unit).trim().toLowerCase()) { unmatched.push({ ...base, typeKey, reason: 'unit' }); continue; }
+    const after = num(n.value), changed = r.prod !== after || r.typeKey !== typeKey;
+    rows.push({ ...base, typeKey, unit: n.unit || '', before: r.prod, after, changed });
+    if (!changed) continue;
+    const s = RM.setAssignment(p, r.key, { prod: after, typeKey });
+    if (s.error) { unmatched.push({ ...base, typeKey, reason: 'refused:' + s.error }); rows.pop(); continue; }
+    p = s.project; touched.add(r.act);
+  }
+  const durations = [];
+  if (recalc) {
+    for (const act of touched) {
+      const a0 = project.activities.find(x => x.id === act), list = RM.readAssignments(p).byAct.get(act) || [], vol = RM.volumeOf(p, act);
+      if (!vol || !(vol.vol > 0)) { durations.push({ act, before: a0.dur, after: a0.dur, skipped: 'no_volume' }); continue; }
+      if (list.some(x => x.kind !== 'res' || !(x.prod > 0))) { durations.push({ act, before: a0.dur, after: a0.dur, skipped: 'no_prod' }); continue; }
+      const rate = list.reduce((s, x) => s + x.prod * x.number * x.load / 100, 0), hours = vol.vol / rate, r = RM.setActivityHours(p, act, hours);
+      if (r.error) { durations.push({ act, before: a0.dur, after: a0.dur, skipped: r.error }); continue; }
+      p = r.project; durations.push({ act, before: a0.dur, after: r.dur, hours });
+    }
+  }
+  return { project: p, rows, unmatched, durations, problems: [] };
+}
