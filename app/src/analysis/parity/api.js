@@ -18,7 +18,7 @@
 import { networkFromXer, networkFromProject, networkFromSpider } from './network.js';
 import { solveTimeCpm } from './timeCpm.js';
 import { spiderExportFields, wbsSummaries } from './spiderFloats.js';
-import { spiderFingerprint } from '../../io/spider.js';
+import { spiderFingerprint, spiderResourceFingerprint } from '../../io/spider.js';
 import { runParity } from './parity.js';
 import { RESOLUTIONS } from './units.js';
 
@@ -111,7 +111,7 @@ export function spiderAnalysis(project, o = {}) {
         };
         rows.push(row); byCode.set(t.code, row);
       });
-      out = { ok: true, source: 'spider', unit, net, res, finish: res.finish, warnings: net.warnings || [], rows, byCode, project: res.project, wbs: wbsSummaries(net, res, src), stale: !!project.spiderFp && project.spiderFp !== spiderFingerprint(project) };
+      out = { ok: true, source: 'spider', unit, net, res, finish: res.finish, warnings: net.warnings || [], rows, byCode, project: res.project, wbs: wbsSummaries(net, res, src), stale: (!!project.spiderFp && project.spiderFp !== spiderFingerprint(project)) || (!!project.spiderFpR && project.spiderFpR !== spiderResourceFingerprint(project)), edits: (src.editLog || []).length, editLog: src.editLog || [] };
     }
   } catch (e) { out = { ok: false, source: 'spider', unit, error: (e && e.message) || String(e) }; }
   spiderCache.set(project, { src, unit, out });
