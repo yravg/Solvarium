@@ -85,6 +85,20 @@ export function gridVsMinute(project) {
   return { n, tfDiff, critDiff, critical, loe, makespanWd: c.makespanWd };
 }
 
+/** everything the golden card of the window shows, from one Spider JSON: counts, span, hammock hours, hours and cost per resource class */
+export function goldenReport(json) {
+  const { project, a } = loaded(json), counts = importCounts(json);
+  if (!a || !a.ok) return { ok: false, error: a && a.error, counts };
+  const { byRes, byAct } = hoursOfAssignments(json, a), cls = {};
+  for (const [res, h] of Object.entries(byRes)) { const k = classOf(res); if (k) cls[k] = (cls[k] || 0) + h; }
+  const classes = Object.keys(cls).sort().map(k => ({ k, hours: cls[k], rate: EXPECT.rates[k] || 0, costCents: Math.round(cls[k] * (EXPECT.rates[k] || 0) * 100) }));
+  const names = Object.fromEntries(rowsOf(json, 'activities').map(r => [r.Code, r.Name]));
+  const hammocks = a.rows.filter(r => r.hammock).map(r => ({ code: r.code, name: names[r.code] || r.code, days: r.numDays, hours: byAct[r.code] || 0 })).sort((x, y) => y.days - x.days);
+  const ex = exportedDates(json); let datesOk = 0; for (const r of a.rows) { const e = ex[r.code]; if (e && r.ES === e.s && r.EF === e.f) datesOk++; }
+  return { ok: true, counts, start: Math.min(...a.rows.map(r => r.ES)), finish: a.finish, wd: a.project.numDays, items: a.rows.length, datesOk, hammocks, classes,
+    totalCents: classes.reduce((s, c) => s + c.costCents, 0), grid: gridVsMinute(project) };
+}
+
 const R = (status, detail) => ({ status, detail });
 const skip = (why) => R('skip', why);
 const needFile = (ctx, k, label) => (ctx.files && ctx.files[k]) ? null : skip(label + ' fixture absent');
@@ -118,17 +132,14 @@ export const REGISTER = [
     return R(g.tfDiff || g.critDiff ? 'fail' : 'pass', `${g.n - g.tfDiff} of ${g.n} floats agree · critical flag differs on ${g.critDiff} of ${g.n - g.loe} · ${g.critical} critical · ${g.loe} hammocks are level of effort on the day grid`);
   }),
   T('AT-004', 'SP-20-03', '20.1 hammocks', 'test-ws-c10.mjs', 'hammock days and hours', '62 d 1,984 h · 34 d 816 h', 'exact', 'RUN', (ctx) => {
-    const a = spanOf(ctx.golden), { byAct } = hoursOfAssignments(ctx.golden, a);
-    const ham = a.rows.filter(r => r.hammock).map(r => ({ code: r.code, days: r.numDays, hours: byAct[r.code] || 0 })).sort((x, y) => y.days - x.days);
+    const r = goldenReport(ctx.golden), ham = r.hammocks;
     const ok = ham.length === EXPECT.hammock.length && ham.every((h, i) => h.days === EXPECT.hammock[i].days && Math.abs(h.hours - EXPECT.hammock[i].hours) < 1e-6);
     return R(ok ? 'pass' : 'fail', ham.map(h => `${h.code} ${h.days} d ${n0(h.hours)} h`).join(' · ') || 'no hammock');
   }),
   T('AT-005', 'SP-20-03', '20.1 costs', 'test-ws-c10.mjs', 'hours x rate per resource', 'R$ 502,094.40', 'exact', 'RUN', (ctx) => {
-    const a = spanOf(ctx.golden), { byRes } = hoursOfAssignments(ctx.golden, a), cls = {};
-    for (const [res, h] of Object.entries(byRes)) { const k = classOf(res); if (k) cls[k] = (cls[k] || 0) + h; }
-    const cents = Object.entries(cls).reduce((s, [k, h]) => s + Math.round(h * (EXPECT.rates[k] || 0) * 100), 0);
-    const ok = Object.entries(EXPECT.hours).every(([k, h]) => Math.abs((cls[k] || 0) - h) < 1e-6) && cents === EXPECT.totalCents;
-    return R(ok ? 'pass' : 'fail', Object.keys(EXPECT.hours).map(k => `${k} ${n0(cls[k] || 0)} h`).join(' · ') + ' · R$ ' + money(cents));
+    const r = goldenReport(ctx.golden);
+    const ok = Object.entries(EXPECT.hours).every(([k, h]) => Math.abs(((r.classes.find(c => c.k === k) || {}).hours || 0) - h) < 1e-6) && r.totalCents === EXPECT.totalCents;
+    return R(ok ? 'pass' : 'fail', r.classes.map(c => `${c.k} ${n0(c.hours)} h`).join(' · ') + ' · R$ ' + money(r.totalCents));
   }),
   T('AT-010', 'SP-20-06', '18.1 sw001 v1', 'test-ws-c10.mjs', 'span and item count', '11/01/2010 - 02/11/2010 · 212 d · 29', 'exact', 'RUN', (ctx) => {
     const s = needFile(ctx, 'sw001', 'sw001-v1'); if (s) return s;
