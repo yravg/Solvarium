@@ -1,0 +1,339 @@
+// Crews (multi-resources), skill pools and teams (F51). Pure; every writer returns a new project ({ project, ... }) or { error }.
+//
+// Where it lives:
+//   * Spider source: crews = resourcesMults (ContentCodes "units code R|P load |..."), their use = assignsResourcesMults, skill pools = resourcesSkills
+//     (ContentCodes "R code load |...": the ORDER is the member priority; the Spider levelling takes the first member in that order that fits, the members
+//     the activity is itself assigned to first). The levelling reads exactly these tables (analysis/parity/spiderRsc.js readSpiderResourceModel), so a
+//     change here changes the levelled plan. Crew demand is not mirrored into the day grid (the importer does not either).
+//   * a project without a Spider source: crews and their use live in ext.F51 and EXPAND into the whole-unit demand (activity.req) the day grid books;
+//     ext.F51.contrib remembers what each crew added to each activity so a crew edit changes exactly that part.
+//   * data no engine reads (skill type By Quantity / By Productivity, productivity per member, team parameters) lives in ext.F51 in every case.
+import { srcOf, extOf, withExt, readResources, readAssignments, rollup, hoursPerDay, activityHours, volumeOf, num, str, round6, parseKey } from './resModel.js';
+import { parseContentCodes } from '../../analysis/parity/spiderRsc.js';
+import { spiderFingerprint, spiderResourceFingerprint } from '../../io/spider.js';
+
+const clone = (x) => JSON.parse(JSON.stringify(x));
+const fresh = (p) => !!srcOf(p) && p.spiderFp !== undefined && p.spiderFp === spiderFingerprint(p) && p.spiderFpR === spiderResourceFingerprint(p);
+const stamp = (p, was) => { if (was) { p.spiderFp = spiderFingerprint(p); p.spiderFpR = spiderResourceFingerprint(p); } return p; };
+const f51 = (p) => clone(extOf(p, 'F51') || { v: 1 });
+const CODE = /^[A-Za-z0-9_.~-]{1,24}$/;
+const contentOf = (members) => members.map(m => `${round6(m.units)} ${m.code} ${m.kind} ${round6(m.load == null ? 100 : m.load)}`).join(' |');
+
+// ------------------------------------------------------------------------------------------------------------ reading
+/** every crew: { code, name, members: [{ kind: 'R' | 'P', code, name, units, load, perHour }], costDay, costHour, usedBy: [activity ids], store: 'spider' | 'ext' } */
+export function readCrews(project) {
+  const src = srcOf(project), res = new Map(readResources(project).map(r => [r.id, r])), hpd = hoursPerDay(project, project.defaultCal);
+  const skills = new Map(readSkills(project).map(s => [s.code, s]));
+  const decorate = (code, name, members, usedBy, store) => {
+    const ms = members.map(m => {
+      const rid = m.kind === 'P' ? ((skills.get(m.code) || {}).resolves || [])[0] : m.code;
+      return { ...m, name: m.kind === 'P' ? ((skills.get(m.code) || {}).name || m.code) : (res.get(m.code) || {}).name || m.code, perHour: ((res.get(rid) || {}).perHour || 0) };
+    });
+    const costHour = ms.reduce((s, m) => s + m.units * m.load / 100 * m.perHour, 0);
+    return { code, name, members: ms, costHour, costDay: costHour * hpd, usedBy, store };
+  };
+  if (src) {
+    const use = new Map();
+    for (const r of src.assignsResourcesMults || []) { const k = str(r.Code); if (!use.has(k)) use.set(k, []); if (!use.get(k).includes(str(r.OperCode))) use.get(k).push(str(r.OperCode)); }
+    return (src.resourcesMults || []).map(m => decorate(str(m.Code), str(m.Name, m.Code), parseContentCodes(m.ContentCodes), use.get(str(m.Code)) || [], 'spider'));
+  }
+  const x = extOf(project, 'F51') || {}, use = x.use || {};
+  return (x.crews || []).map(c => decorate(c.code, c.name, (c.members || []).map(m => ({ kind: m.kind || 'R', code: m.code, units: num(m.units, 1), load: m.load == null ? 100 : num(m.load, 100) })), Object.keys(use).filter(a => (use[a] || []).includes(c.code)), 'ext'));
+}
+
+/**
+ * skill pools: { code, name, type: 'quantity' | 'productivity', members: [{ res, name, priority (1 = first), load, prod (volume per hour | null), perHour }], resolves: [resource ids in resolution order] }
+ * Resolution order (the order the Spider levelling tries the members): priority, then cost per hour (the cheaper first), then the order given.
+ */
+export function readSkills(project) {
+  const src = srcOf(project), res = new Map(readResources(project).map(r => [r.id, r]));
+  const x = extOf(project, 'F51') || {}, meta = x.skills || {};
+  const decorate = (code, name, list, store) => {
+    const m = meta[code] || {}, prods = m.prod || {};
+    let members = list.map((it, i) => ({ res: it.code, name: (res.get(it.code) || {}).name || it.code, priority: (m.prio && m.prio[it.code]) != null ? num(m.prio[it.code], i + 1) : i + 1, load: it.load, prod: prods[it.code] != null ? num(prods[it.code]) : null, perHour: (res.get(it.code) || {}).perHour || 0, order: i }));
+    members = members.sort((a, b) => a.priority - b.priority || a.perHour - b.perHour || a.order - b.order);
+    return { code, name, type: m.type === 'productivity' ? 'productivity' : 'quantity', members: members.map(({ order, ...rest }) => rest), resolves: members.map(o => o.res), store };
+  };
+  if (src) return (src.resourcesSkills || []).map(s => decorate(str(s.Code), str(s.Name, s.Code), parseContentCodes(s.ContentCodes).filter(i => i.kind === 'R'), 'spider'));
+  return (x.skillList || []).map(s => decorate(s.code, s.name, (s.members || []).map(r => ({ code: r, load: 100 })), 'ext'));
+}
+
+/** where a crew or a skill is used: [{ act, name, wd, via: 'crew' | 'skill' | 'crew+skill', crew?, team? }] */
+export function whereUsed(project, kind, code) {
+  const out = [], byAct = new Map(project.activities.map(a => [a.id, a])), crews = readCrews(project);
+  const x11 = (extOf(project, 'F11') || {}).asg || {};
+  const push = (act, via, crew) => { const a = byAct.get(act); if (!a || out.some(o => o.act === act && o.via === via && o.crew === crew)) return; out.push({ act, name: a.name, wd: a.dur, via, crew, team: str((x11[`${act}|c|${crew || code}`] || {}).team) }); };
+  if (kind === 'crew') { const c = crews.find(k => k.code === code); for (const a of (c ? c.usedBy : [])) push(a, 'crew', code); }
+  if (kind === 'skill') for (const c of crews) if (c.members.some(m => m.kind === 'P' && m.code === code)) for (const a of c.usedBy) push(a, 'skill', c.code);
+  return out;
+}
+
+// ------------------------------------------------------------------------------------------------------------ crew writers
+const checkMembers = (project, members) => {
+  const ids = new Set(project.resources.map(r => r.id)), skills = new Set(readSkills(project).map(s => s.code));
+  if (!Array.isArray(members) || !members.length) return 'members';
+  for (const m of members) {
+    if (!(Number.isFinite(+m.units) && +m.units > 0)) return 'units';
+    const l = m.load == null || m.load === '' ? 100 : +m.load;
+    if (!(Number.isFinite(l) && l > 0 && l <= 100)) return 'load';
+    if ((m.kind || 'R') === 'P' ? !skills.has(m.code) : !ids.has(m.code)) return 'member';
+  }
+  return null;
+};
+const norm = (members) => members.map(m => ({ kind: m.kind || 'R', code: str(m.code), units: +m.units, load: m.load == null || m.load === '' ? 100 : +m.load }));
+/** demand a crew adds to one activity (whole resources only; a skill member is left to the levelling): { resource: units } */
+export const crewDemand = (members) => { const d = {}; for (const m of members) if (m.kind === 'R') d[m.code] = (d[m.code] || 0) + m.units * m.load / 100; return d; };
+
+/** the activity-by-activity effect of changing a crew's members: [{ act, name, wd, before: { res: units }, after: { res: units }, costBefore, costAfter }] and the total */
+export function crewChangeList(project, code, members, { only = null } = {}) {
+  const crew = readCrews(project).find(c => c.code === code); if (!crew) return { rows: [], total: 0 };
+  const res = new Map(readResources(project).map(r => [r.id, r])), byAct = new Map(project.activities.map(a => [a.id, a]));
+  const before = crewDemand(crew.members), after = crewDemand(norm(members));
+  const cost = (d, durH) => Object.entries(d).reduce((s, [r, u]) => s + u * durH * ((res.get(r) || {}).perHour || 0), 0);
+  const rows = crew.usedBy.filter(a => !only || only.has(a)).map(a => {
+    const act = byAct.get(a), h = act ? activityHours(project, act) : 0;
+    return { act: a, name: act ? act.name : a, wd: act ? act.dur : 0, durH: h, before, after, costBefore: cost(before, h), costAfter: cost(after, h) };
+  });
+  return { rows, total: rows.reduce((s, r) => s + r.costAfter - r.costBefore, 0) };
+}
+
+const addContrib = (x, act, crew, d) => { x.contrib = x.contrib || {}; x.contrib[act] = x.contrib[act] || {}; x.contrib[act][crew] = d; };
+const applyDelta = (project, act, oldD, newD) => ({ ...project, activities: project.activities.map(a => { if (a.id !== act) return a; const req = { ...(a.req || {}) }; for (const r of new Set([...Object.keys(oldD), ...Object.keys(newD)])) { const v = Math.max(0, (req[r] || 0) - (oldD[r] || 0) + (newD[r] || 0)); if (v > 0) req[r] = v; else delete req[r]; } return { ...a, req }; }) });
+const wholeDemand = (members) => Object.values(crewDemand(members)).every(Number.isInteger);
+
+/** create a crew -> { project } | { error: 'code' | 'exists' | 'members' | 'units' | 'load' | 'member' | 'name' } */
+export function addCrew(project, { code, name, members }) {
+  const c = str(code).trim(); if (!CODE.test(c)) return { error: 'code' };
+  if (readCrews(project).some(k => k.code === c)) return { error: 'exists' };
+  if (!str(name).trim()) return { error: 'name' };
+  const bad = checkMembers(project, members); if (bad) return { error: bad };
+  const ms = norm(members), src = srcOf(project);
+  if (src) { const s = clone(src); (s.resourcesMults = s.resourcesMults || []).push({ Code: c, Name: str(name).trim(), ContentCodes: contentOf(ms) }); return { project: { ...project, spiderSource: s } }; }
+  const x = f51(project); x.crews = [...(x.crews || []), { code: c, name: str(name).trim(), members: ms }];
+  return { project: withExt(project, 'F51', x) };
+}
+
+/**
+ * Change a crew. patch { name, members }. With `futureOnly` and `started` (a Set of activity ids that have started), those activities keep the OLD members:
+ *   Spider: they are re-pointed to a frozen copy of the crew (code "<code>~<n>", the old members); day grid: their expanded demand is left as it was.
+ * -> { project, changed: [activity ids that take the new members], frozen: [activity ids that keep the old], copy? } | { error }
+ */
+export function setCrew(project, code, patch, { futureOnly = false, started = new Set() } = {}) {
+  const crew = readCrews(project).find(c => c.code === code); if (!crew) return { error: 'unknown' };
+  if (patch.name !== undefined && !str(patch.name).trim()) return { error: 'name' };
+  if (patch.members !== undefined) { const bad = checkMembers(project, patch.members); if (bad) return { error: bad }; }
+  const members = patch.members !== undefined ? norm(patch.members) : crew.members.map(({ kind, code: c, units, load }) => ({ kind, code: c, units, load }));
+  const src = srcOf(project), was = fresh(project);
+  const frozen = futureOnly ? crew.usedBy.filter(a => started.has(a)) : [], changed = crew.usedBy.filter(a => !frozen.includes(a));
+  if (src) {
+    const s = clone(src), row = (s.resourcesMults || []).find(m => str(m.Code) === code);
+    let copy = null;
+    if (frozen.length && patch.members !== undefined) {
+      let k = 1; while ((s.resourcesMults || []).some(m => str(m.Code) === `${code}~${k}`)) k++;
+      copy = `${code}~${k}`;
+      s.resourcesMults.push({ Code: copy, Name: `${str(row.Name, code)} (before)`, ContentCodes: row.ContentCodes });
+      for (const r of s.assignsResourcesMults || []) if (str(r.Code) === code && frozen.includes(str(r.OperCode))) r.Code = copy;
+    }
+    if (patch.name !== undefined) row.Name = str(patch.name).trim();
+    if (patch.members !== undefined) row.ContentCodes = contentOf(members);
+    return { project: stamp({ ...project, spiderSource: s }, was), changed, frozen, copy };
+  }
+  const x = f51(project), rec = (x.crews || []).find(c => c.code === code);
+  const newD = crewDemand(members);
+  if (patch.members !== undefined && !wholeDemand(members)) return { error: 'fraction' };
+  let next = project;
+  if (patch.members !== undefined) for (const a of changed) { const old = ((x.contrib || {})[a] || {})[code] || {}; next = applyDelta(next, a, old, newD); addContrib(x, a, code, newD); }
+  if (patch.name !== undefined) rec.name = str(patch.name).trim();
+  if (patch.members !== undefined) rec.members = members;
+  return { project: withExt(next, 'F51', x), changed, frozen };
+}
+
+/** delete a crew; refused while it is assigned unless { withAssignments } (then the assignments, and on the day grid the demand it added, go too) */
+export function removeCrew(project, code, { withAssignments = false } = {}) {
+  const crew = readCrews(project).find(c => c.code === code); if (!crew) return { error: 'unknown' };
+  if (crew.usedBy.length && !withAssignments) return { error: 'in-use', n: crew.usedBy.length };
+  const src = srcOf(project), was = fresh(project);
+  if (src) {
+    const s = clone(src);
+    s.resourcesMults = (s.resourcesMults || []).filter(m => str(m.Code) !== code);
+    s.assignsResourcesMults = (s.assignsResourcesMults || []).filter(r => str(r.Code) !== code);
+    return { project: stamp({ ...project, spiderSource: s }, was) };
+  }
+  let next = project; const x = f51(project);
+  for (const a of crew.usedBy) { next = applyDelta(next, a, ((x.contrib || {})[a] || {})[code] || {}, {}); if (x.contrib && x.contrib[a]) delete x.contrib[a][code]; x.use[a] = (x.use[a] || []).filter(c => c !== code); }
+  x.crews = x.crews.filter(c => c.code !== code);
+  return { project: withExt(next, 'F51', x) };
+}
+
+/** assign a crew to an activity (the Spider levelling books its members; the day grid gets their whole units added to the demand) */
+export function assignCrew(project, act, code) {
+  const a = project.activities.find(x => x.id === act), crew = readCrews(project).find(c => c.code === code);
+  if (!a || !crew) return { error: 'unknown' };
+  if (crew.usedBy.includes(act)) return { error: 'exists' };
+  const src = srcOf(project), was = fresh(project);
+  if (src) { const s = clone(src); (s.assignsResourcesMults = s.assignsResourcesMults || []).push({ OperCode: act, Code: code, Number: '1' }); return { project: stamp({ ...project, spiderSource: s }, was) }; }
+  const d = crewDemand(crew.members.map(m => ({ kind: m.kind, code: m.code, units: m.units, load: m.load })));
+  if (!Object.values(d).every(Number.isInteger)) return { error: 'fraction' };
+  const x = f51(project); x.use = x.use || {}; x.use[act] = [...(x.use[act] || []), code]; addContrib(x, act, code, d);
+  return { project: withExt(applyDelta(project, act, {}, d), 'F51', x) };
+}
+export function unassignCrew(project, act, code) {
+  const crew = readCrews(project).find(c => c.code === code);
+  if (!crew || !crew.usedBy.includes(act)) return { error: 'unknown' };
+  const src = srcOf(project), was = fresh(project);
+  if (src) { const s = clone(src); s.assignsResourcesMults = (s.assignsResourcesMults || []).filter(r => !(str(r.OperCode) === act && str(r.Code) === code)); return { project: stamp({ ...project, spiderSource: s }, was) }; }
+  const x = f51(project), old = ((x.contrib || {})[act] || {})[code] || {};
+  x.use[act] = x.use[act].filter(c => c !== code); if (x.contrib && x.contrib[act]) delete x.contrib[act][code];
+  return { project: withExt(applyDelta(project, act, old, {}), 'F51', x) };
+}
+
+// ------------------------------------------------------------------------------------------------------------ skill writers
+const checkSkillMembers = (project, members) => {
+  const ids = new Set(project.resources.map(r => r.id));
+  if (!Array.isArray(members) || !members.length) return 'members';
+  const seen = new Set();
+  for (const m of members) {
+    if (!ids.has(m.res) || seen.has(m.res)) return 'member'; seen.add(m.res);
+    if (!(Number.isFinite(+m.priority) && +m.priority >= 1)) return 'priority';
+    const l = m.load == null || m.load === '' ? 100 : +m.load; if (!(l > 0 && l <= 100)) return 'load';
+    if (m.prod != null && m.prod !== '' && !(Number.isFinite(+m.prod) && +m.prod > 0)) return 'prod';
+  }
+  return null;
+};
+/** create or change a skill pool: { code, name, type: 'quantity' | 'productivity', members: [{ res, priority, load, prod }] } -> { project } | { error } */
+export function setSkill(project, skill) {
+  const code = str(skill.code).trim();
+  if (!CODE.test(code)) return { error: 'code' };
+  if (!str(skill.name).trim()) return { error: 'name' };
+  if (skill.type !== 'quantity' && skill.type !== 'productivity') return { error: 'type' };
+  const bad = checkSkillMembers(project, skill.members); if (bad) return { error: bad };
+  const order = skill.members.map((m, i) => ({ ...m, i })).sort((a, b) => +a.priority - +b.priority || (readResources(project).find(r => r.id === a.res) || {}).perHour - (readResources(project).find(r => r.id === b.res) || {}).perHour || a.i - b.i);
+  const src = srcOf(project), was = fresh(project);
+  let next = project;
+  if (src) {
+    const s = clone(src), rec = { Code: code, Name: str(skill.name).trim(), ContentCodes: order.map(m => `R ${m.res} ${round6(m.load == null || m.load === '' ? 100 : +m.load)}`).join(' |') };
+    s.resourcesSkills = s.resourcesSkills || [];
+    const at = s.resourcesSkills.findIndex(r => str(r.Code) === code);
+    if (at >= 0) s.resourcesSkills[at] = { ...s.resourcesSkills[at], ...rec }; else s.resourcesSkills.push(rec);
+    next = stamp({ ...project, spiderSource: s }, was);
+  }
+  const x = f51(next);
+  x.skills = x.skills || {};
+  x.skills[code] = { type: skill.type, prio: Object.fromEntries(skill.members.map(m => [m.res, +m.priority])), prod: Object.fromEntries(skill.members.filter(m => m.prod != null && m.prod !== '').map(m => [m.res, +m.prod])) };
+  if (!src) { x.skillList = x.skillList || []; const rec = { code, name: str(skill.name).trim(), members: order.map(m => m.res) }; const at = x.skillList.findIndex(s2 => s2.code === code); if (at >= 0) x.skillList[at] = rec; else x.skillList.push(rec); }
+  return { project: withExt(next, 'F51', x) };
+}
+export function removeSkill(project, code) {
+  const used = readCrews(project).filter(c => c.members.some(m => m.kind === 'P' && m.code === code));
+  if (used.length) return { error: 'in-use', n: used.length };
+  const src = srcOf(project), was = fresh(project);
+  let next = project;
+  if (src) { const s = clone(src); s.resourcesSkills = (s.resourcesSkills || []).filter(r => str(r.Code) !== code); next = stamp({ ...project, spiderSource: s }, was); }
+  const x = f51(next); if (x.skills) delete x.skills[code]; if (x.skillList) x.skillList = x.skillList.filter(s2 => s2.code !== code);
+  return { project: withExt(next, 'F51', x) };
+}
+
+// ------------------------------------------------------------------------------------------------------------ hierarchy
+/** the assignment hierarchy of one activity: team -> multi-resource -> skill -> resource. [{ team, lag, crews: [{ code, name, skills: [{ code, name, type, member, ... }], resources: [...] }], resources: [...] }] */
+export function hierarchy(project, act) {
+  const A = readAssignments(project), rows = A.rows.filter(r => r.act === act), res = new Map(readResources(project).map(r => [r.id, r])), skills = new Map(readSkills(project).map(s => [s.code, s]));
+  const hpd = hoursPerDay(project, project.defaultCal), tm = ((extOf(project, 'F51') || {}).teams || {})[act] || {};
+  const teams = new Map();
+  const team = (id) => { if (!teams.has(id)) teams.set(id, { team: id, lag: num((tm[id] || {}).lag, 0), crews: [], resources: [] }); return teams.get(id); };
+  const leaf = (rid, units, load) => { const r = res.get(rid) || {}; return { res: rid, name: r.name || rid, units, load, costDay: units * load / 100 * (r.perHour || 0) * hpd }; };
+  for (const r of rows) {
+    const t = team(r.team || '');
+    if (r.members) {
+      const node = { code: r.crew || r.code, name: r.name, skills: [], resources: [] };
+      for (const m of r.members) {
+        if (m.kind === 'P') { const sk = skills.get(m.code) || {}; node.skills.push({ code: m.code, name: sk.name || m.code, type: sk.type || 'quantity', priority: (sk.resolves || [])[0] || null, units: m.units, member: m.res ? leaf(m.res, m.units, m.load) : null }); }
+        else node.resources.push(leaf(m.code, m.units, m.load));
+      }
+      t.crews.push(node);
+    } else t.resources.push(leaf(r.code, r.number, r.load));
+  }
+  return [...teams.values()].sort((a, b) => a.team.localeCompare(b.team));
+}
+
+// ------------------------------------------------------------------------------------------------------------ teams
+/**
+ * Calendar overlap of two calendars of the project (day grid: the days both are working over the horizon).
+ * -> { days (shared working days), of (working days of `b`), pct (shared / b x 100) }
+ */
+export function calendarOverlap(project, a, b) {
+  const ca = project.calendars && project.calendars[a], cb = project.calendars && project.calendars[b];
+  if (!ca || !cb) return { days: 0, of: 0, pct: 0, unknown: true };
+  const n = Math.min(ca.horizon, cb.horizon);
+  let both = 0, onlyB = 0;
+  for (let t = 0; t <= n; t++) { if (cb.isWork[t]) { onlyB++; if (ca.isWork[t]) both++; } }
+  return { days: both, of: onlyB, pct: onlyB ? Math.round(both / onlyB * 1000) / 10 : 0 };
+}
+
+/** teams of an activity as the F11 team labels group its assignments, with the parameters kept in ext.F51.teams[act][team] = { lag (hours from the first team), prio, calendar, share (manual %) } */
+export function readTeams(project, act) {
+  const A = readAssignments(project), rows = A.rows.filter(r => r.act === act && r.team);
+  const tm = ((extOf(project, 'F51') || {}).teams || {})[act] || {};
+  const ids = [...new Set(rows.map(r => r.team))];
+  return ids.map((id, i) => { const p = tm[id] || {}; return { id, name: str(p.name) || id, rows: rows.filter(r => r.team === id), lag: num(p.lag, 0), prio: p.prio != null ? num(p.prio) : i + 1, calendar: str(p.calendar), share: p.share != null ? num(p.share) : null }; });
+}
+export function setTeam(project, act, id, patch) {
+  if (!project.activities.some(a => a.id === act)) return { error: 'unknown' };
+  if (patch.lag !== undefined && !(Number.isFinite(+patch.lag) && +patch.lag >= 0)) return { error: 'lag' };
+  if (patch.prio !== undefined && !(Number.isFinite(+patch.prio) && +patch.prio >= 1)) return { error: 'prio' };
+  if (patch.share !== undefined && patch.share !== null && !(Number.isFinite(+patch.share) && +patch.share >= 0 && +patch.share <= 100)) return { error: 'share' };
+  if (patch.calendar !== undefined && patch.calendar !== '' && !(project.calendars && project.calendars[patch.calendar])) return { error: 'calendar' };
+  const x = f51(project); x.teams = x.teams || {}; const m = x.teams[act] = x.teams[act] || {}; const e = { ...(m[id] || {}) };
+  for (const [k, v] of Object.entries(patch)) { if (v === null || v === '') delete e[k]; else e[k] = k === 'calendar' || k === 'name' ? str(v) : +v; }
+  m[id] = e;
+  return { project: withExt(project, 'F51', x) };
+}
+export function setTeamRule(project, act, patch) {
+  const x = f51(project); x.teamRule = x.teamRule || {}; const e = { ...(x.teamRule[act] || {}) };
+  if (patch.share !== undefined) { if (patch.share !== 'productivity' && patch.share !== 'manual') return { error: 'share' }; e.share = patch.share; }
+  if (patch.maxTeams !== undefined) { if (patch.maxTeams === null || patch.maxTeams === '') delete e.maxTeams; else if (!(Number.isInteger(+patch.maxTeams) && +patch.maxTeams >= 1)) return { error: 'maxTeams' }; else e.maxTeams = +patch.maxTeams; }
+  x.teamRule[act] = e;
+  return { project: withExt(project, 'F51', x) };
+}
+export const teamRule = (project, act) => ({ share: 'productivity', maxTeams: null, ...(((extOf(project, 'F51') || {}).teamRule || {})[act] || {}) });
+
+/**
+ * The independent teams of an activity worked out together (SP-06-22, SP-07-11).
+ *   rate of a team = sum of (prod x number x load / 100) of its assignments (volume per working hour); a team without productivity cannot share by productivity
+ *   share rule 'productivity': each team gets volume x rate / total rate; 'manual': the percentages entered (they must add to 100)
+ *   a team works from its start lag (hours after the first team starts) for share / rate hours; the activity lasts until the last team finishes:
+ *       duration = max over used teams of (lag + share / rate)
+ *   maxTeams caps the number of teams working: the highest priority (lowest number) first, the rest are listed as not used
+ *   calendar check: a team's calendar must share working time with the activity's calendar, else the whole calculation is aborted (error 'no-overlap')
+ * -> { ok, error?, teams: [{ id, rate, share, vol, hours, start, finish, used, overlap }], hours (activity duration in working hours), vol, cost }
+ */
+export function teamModel(project, act) {
+  const a = project.activities.find(x => x.id === act); if (!a) return { ok: false, error: 'unknown' };
+  const vol = volumeOf(project, act), rule = teamRule(project, act), teams = readTeams(project, act);
+  if (!teams.length) return { ok: false, error: 'no-teams', teams: [] };
+  if (!vol || !(vol.vol > 0)) return { ok: false, error: 'no-volume', teams: [] };
+  const res = new Map(readResources(project).map(r => [r.id, r])), actCal = a.cal || project.defaultCal;
+  const info = teams.map(t => {
+    const rate = t.rows.reduce((s, r) => s + (r.prod != null ? r.prod * r.number * r.load / 100 : 0), 0);
+    const overlap = t.calendar ? calendarOverlap(project, actCal, t.calendar) : { days: 1, of: 1, pct: 100 };
+    return { ...t, rate, overlap };
+  });
+  const bad = info.find(t => t.calendar && (t.overlap.unknown || t.overlap.days === 0));
+  if (bad) return { ok: false, error: 'no-overlap', team: bad.id, calendar: bad.calendar, teams: info };
+  const sorted = [...info].sort((x, y) => x.prio - y.prio);
+  const usedIds = new Set((rule.maxTeams ? sorted.slice(0, rule.maxTeams) : sorted).map(t => t.id));
+  const used = info.filter(t => usedIds.has(t.id));
+  if (rule.share === 'productivity') { if (used.some(t => !(t.rate > 0))) return { ok: false, error: 'no-prod', teams: info, team: used.find(t => !(t.rate > 0)).id }; }
+  else { const tot = used.reduce((s, t) => s + (t.share || 0), 0); if (Math.abs(tot - 100) > 1e-6) return { ok: false, error: 'share-sum', teams: info, total: tot }; if (used.some(t => !(t.rate > 0))) return { ok: false, error: 'no-prod', teams: info, team: used.find(t => !(t.rate > 0)).id }; }
+  const totalRate = used.reduce((s, t) => s + t.rate, 0);
+  const first = used.length ? Math.min(...used.map(t => t.lag)) : 0;
+  let hours = 0, cost = 0;
+  const out = info.map(t => {
+    const on = usedIds.has(t.id);
+    if (!on) return { ...t, used: false, share: 0, vol: 0, hours: 0, start: null, finish: null };
+    const pct = rule.share === 'productivity' ? t.rate / totalRate * 100 : t.share, v = vol.vol * pct / 100, h = v / t.rate, start = t.lag - first, finish = start + h;
+    hours = Math.max(hours, finish);
+    for (const r of t.rows) { const rr = res.get(r.code); cost += h * r.number * r.load / 100 * ((rr || {}).perHour || 0); }
+    return { ...t, used: true, share: round6(pct), vol: round6(v), hours: round6(h), start: round6(start), finish: round6(finish) };
+  });
+  return { ok: true, teams: out, hours: round6(hours), vol: vol.vol, unit: vol.unit, cost: round6(cost), rule };
+}
