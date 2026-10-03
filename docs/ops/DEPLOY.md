@@ -1,0 +1,254 @@
+# Deploying SchedMate to the VPS, and running it locally
+
+Goal: every update of this repository shows up on your Hostinger VPS by itself, behind a password, and you can see
+which commit you are looking at. The same kit runs on your own computer with one command.
+
+What you get:
+
+| | |
+|---|---|
+| `main` instance | production, built from the `main` branch, ports 80 and 443 (free HTTPS when you give it a domain) |
+| `preview` instance | the branch you are working on (default `claude/determined-lamport-360cmn`), port 8081, own password, own data |
+| Every push | GitHub builds and tests first (a red build never deploys), then logs in to the VPS and runs `deploy.sh` |
+| Password | HTTP basic auth in front of everything. The app can store model API keys and has no login of its own, so this stays on. |
+| Rollback | one command; the last 3 releases are kept |
+| Footer | the bottom line of the app reads `SchedMate 1.1.0 · commit 3ea6d32`: that is the deployed commit |
+
+All the files are in `deploy/` at the repository root (plus `.github/workflows/deploy.yml`). Nothing secret is in the
+repository: the password hash and the model API keys live only on the VPS.
+
+Words used below: the **VPS** is your Hostinger server; the **deploy user** is a normal Linux user called `deploy` that
+owns everything under `/opt/schedmate`; an **instance** is one running copy (`main` or `preview`).
+
+---
+
+## 1. One-time VPS bootstrap
+
+You need: the VPS IP address, a way to log in as root (Hostinger panel > VPS > "SSH access"), and a Ubuntu 22.04 or
+24.04 image. Ports 80 and 443 open (Hostinger's firewall in the panel, if you use it).
+
+On **your computer**, in the repository folder:
+
+```bash
+# 1. A key that only GitHub Actions will use to reach the VPS (no passphrase). Keep the private file secret.
+ssh-keygen -t ed25519 -N "" -C github-actions -f schedmate-ci
+# creates schedmate-ci (private, goes into a GitHub secret) and schedmate-ci.pub (public, goes to the VPS)
+
+# 2. Copy the deploy kit to the VPS
+scp -r deploy root@YOUR_VPS_IP:/root/schedmate-deploy
+
+# 3. Log in and run the one-time setup, giving it the PUBLIC key
+ssh root@YOUR_VPS_IP
+DEPLOY_PUBKEY='ssh-ed25519 AAAA...paste the one line from schedmate-ci.pub... github-actions' bash /root/schedmate-deploy/bootstrap.sh
+```
+
+(Windows: `ssh-keygen`, `scp` and `ssh` work the same in PowerShell. Open `schedmate-ci.pub` in Notepad and paste its
+single line between the quotes in step 3.)
+
+What `bootstrap.sh` does, all of it safe to run again:
+
+1. installs Docker and the compose plugin (Docker's official install script), git, ufw;
+2. creates the `deploy` user (member of the `docker` group, so it can run containers; treat that user as root-level);
+3. makes an SSH key for the VPS to read the GitHub repository, and prints its public half;
+4. installs the `schedmate-ci` public key for `deploy` in **restricted** form: that key can only run
+   `/opt/schedmate/deploy.sh main|preview <ref>` or `... --rollback`. It cannot open a shell or read files (`ssh-gate.sh`);
+5. creates `/opt/schedmate` with `deploy.sh`, `set-auth.sh` and the settings template;
+6. turns on the firewall for SSH, 80 and 443 (and the preview port 8081).
+
+It ends by printing your next steps, including the **deploy key** line. Do this now:
+
+GitHub > this repository > **Settings > Deploy keys > Add deploy key**, title `vps`, paste the printed line, leave
+"Allow write access" off. (If the repository were public you could skip this.)
+
+A note on the firewall: Docker publishes container ports around `ufw`, so what is reachable from the internet is decided
+by `HTTP_PORT` / `HTTP_BIND` in each instance's settings file, not by `ufw` rules. To keep an instance private set
+`HTTP_BIND=127.0.0.1` and use an SSH tunnel (section 4).
+
+## 2. GitHub secrets
+
+GitHub > this repository > **Settings > Secrets and variables > Actions**. Use **repository** secrets (not
+environment secrets, the workflow checks them before it picks an environment).
+
+| Secret | Value |
+|---|---|
+| `VPS_HOST` | the VPS IP address or its host name |
+| `VPS_USER` | `deploy` |
+| `VPS_SSH_KEY` | the whole content of the private file `schedmate-ci`, including the `-----BEGIN` and `-----END` lines |
+| `VPS_PORT` | optional, only if SSH is not on 22 |
+| `VPS_KNOWN_HOSTS` | optional but recommended: output of `ssh-keyscan YOUR_VPS_IP`. It pins the server's identity. Without it the workflow trusts the key it sees (and prints a warning). |
+
+On the **Variables** tab you can add `PREVIEW_BRANCH` to change which branch feeds the preview instance. Default:
+`claude/determined-lamport-360cmn`.
+
+Until `VPS_HOST`, `VPS_USER` and `VPS_SSH_KEY` exist, the workflow still runs but ends **green** with a notice
+"Deploy skipped ..." and deploys nothing. Delete `schedmate-ci` and `schedmate-ci.pub` from your computer once the secret
+is saved.
+
+## 3. First deploy
+
+On the VPS, as the deploy user (log in with `ssh root@YOUR_VPS_IP`, then `su - deploy`):
+
+```bash
+# set the login for production: asks for a user name and a password (12+ characters)
+/opt/schedmate/set-auth.sh main
+
+# build and start it (first build takes a few minutes)
+/opt/schedmate/deploy.sh main main
+```
+
+It prints the URL and the commit when done. Open it, the browser asks for the user and password, and the bottom line of
+the app shows `SchedMate <version> · commit <short>`.
+
+That is also what every later deploy does; from now on a push to `main` runs the same command from GitHub.
+
+Optional, in `/opt/schedmate/main/.env` (edit with `nano`, then run the deploy command again):
+
+* `DOMAIN=schedmate.example.com` for free automatic HTTPS. Create a DNS **A record** for that name pointing to the VPS
+  first. Keep `HTTP_PORT=80` and `HTTPS_PORT=443`. Without a domain the app is plain HTTP on the VPS address, and the
+  password travels unencrypted: use a domain, or HTTP_BIND=127.0.0.1 plus a tunnel, for anything real.
+* `LIBRARY_DIR=/srv/schedmate-files` to list client schedules from a VPS folder on the Projects tab. Off by default: the
+  container sees no host folder and the library API answers 404 unless you set this. Only that folder, read-only.
+* `AUTH_MODE=off` removes the password. `deploy.sh` refuses it unless `HTTP_BIND=127.0.0.1` (or you also set
+  `ALLOW_PUBLIC_NOAUTH=yes`). Not for a public address.
+
+Every variable is documented in `deploy/.env.example`.
+
+## 4. See a branch preview
+
+The `preview` instance runs whichever branch is named in `PREVIEW_BRANCH`, next to production, with its own password,
+containers, volumes and port.
+
+```bash
+/opt/schedmate/set-auth.sh preview
+/opt/schedmate/deploy.sh preview claude/determined-lamport-360cmn
+```
+
+Open `http://YOUR_VPS_IP:8081`. From then on every push to that branch updates it (after the build and tests pass). Watch
+it in GitHub > Actions > deploy.
+
+To deploy any other branch, tag or commit by hand: GitHub > Actions > **deploy** > Run workflow > pick `preview` and type
+the branch (the workflow file must exist on your default branch for the button to appear), or on the VPS:
+`/opt/schedmate/deploy.sh preview some-branch`.
+
+The preview speaks plain HTTP (a domain's certificate needs ports 80 and 443, which production owns). For a private
+preview, set `HTTP_BIND=127.0.0.1` in `/opt/schedmate/preview/.env`, deploy again, and open it through a tunnel:
+
+```bash
+ssh -L 8081:127.0.0.1:8081 root@YOUR_VPS_IP     # then browse http://localhost:8081
+```
+
+## 5. Rollback
+
+```bash
+/opt/schedmate/deploy.sh main --rollback
+```
+
+Goes back one release (run it again to go back one more; the last 3 releases keep their image). The data volume, so your
+saved model keys, is untouched. A release that fails its health check after a deploy is rolled back automatically, and the
+run ends red so you see it. See what is running:
+
+```bash
+/opt/schedmate/deploy.sh main --status
+```
+
+To go forward again, deploy the commit you want: `/opt/schedmate/deploy.sh main main`.
+
+## 6. Logs
+
+```bash
+/opt/schedmate/deploy.sh main --logs          # app and proxy, live (Ctrl+C to leave)
+/opt/schedmate/deploy.sh main --logs app      # only the app
+/opt/schedmate/deploy.sh main --logs caddy    # only the proxy: requests, logins, certificates
+docker ps                                     # containers (healthy / unhealthy)
+```
+
+Wrong password attempts show up as status 401 in the `caddy` log. If a deploy fails, the error is in the GitHub Actions
+log (the VPS output is streamed there) and the last 40 app log lines are printed with it.
+
+## 7. Updating
+
+* **The app:** push. `main` goes to production, the preview branch to preview. Nothing to do on the VPS.
+* **The deploy scripts:** `deploy.sh` replaces itself with the copy from the commit it deploys. When `bootstrap.sh`,
+  `set-auth.sh` or `ssh-gate.sh` change, copy the folder again and re-run bootstrap (it is safe to repeat):
+  `scp -r deploy root@YOUR_VPS_IP:/root/schedmate-deploy` then `bash /root/schedmate-deploy/bootstrap.sh`.
+* **Change the password:** `/opt/schedmate/set-auth.sh main`, then `/opt/schedmate/deploy.sh main main`.
+* **Base images and the server:** every deploy re-pulls the Node and Caddy images. Run `apt-get update && apt-get upgrade`
+  on the VPS now and then and reboot when asked; the containers restart by themselves.
+* **Backups:** the model keys are in the volume `schedmate-main_data`. Copy it out with
+  `docker run --rm -v schedmate-main_data:/data -v "$PWD":/out alpine tar czf /out/schedmate-data.tgz -C /data .`
+  and keep the certificates volume (`schedmate-main_caddy_data`) if you use a domain. Project data in the app is stored in
+  each browser (local-first), not on the VPS.
+
+---
+
+## Run it on your own computer
+
+Pick the line that fits. The development server and the single file need no Docker.
+
+| You want | Command | Where |
+|---|---|---|
+| Development with hot reload | `cd app && npm install && npm run dev` (Windows: `start.bat`) | http://localhost:33033 |
+| The built app, exactly as the VPS serves it | `deploy/local.sh` (Windows: `start-preview.bat`) | http://localhost:33033 |
+| The built app without Docker | `deploy/local.sh --no-docker`, or `cd app && npm ci && npm run build && npm run preview` | http://localhost:33033 |
+| No install at all | double-click `airl-engine-singlefile.html` | file in your browser |
+
+`deploy/local.sh` uses Docker when it is running (same image and compose file as the VPS, bound to 127.0.0.1, no password
+because only your computer can reach it) and falls back to the Node route when it is not. `deploy/local.sh stop` removes the
+Docker copy. `PORT=34000 deploy/local.sh` uses another port. The footer shows the commit in all of these (`dev` when the
+folder is not a git checkout).
+
+`airl-engine-singlefile.html` is a build output. It has no folder library and no model-key store (those need the server
+above), and it is only as new as the last time it was regenerated: after `cd app && npm run build`, run
+`node scripts/build-singlefile.mjs ../airl-engine-singlefile.html` and commit the file (docs/RELEASE.md, step 5).
+
+---
+
+## How it works (for the curious or the next developer)
+
+1. **Image** (`deploy/Dockerfile`): stage one runs `npm ci` and `npm run build` with the commit passed as a build argument
+   (`.git` is not in the build context, so `app/buildinfo.mjs` could not ask git; the footer would say `dev`), then
+   precompresses the output with brotli and gzip. Stage two copies only `dist/`, the two API modules and what they import,
+   and `deploy/serve.mjs`. It runs as the `node` user, with a health check, on a read-only filesystem. The build fails if the
+   commit stamp is missing from the output.
+2. **Why `deploy/serve.mjs` and not `vite preview`:** preview is a development tool. It needs Vite and every dev dependency
+   in the runtime image (about 230 MB more), sends no compression, no long cache for the hashed files and no security
+   headers, and always mounts the folder library. `serve.mjs` uses only Node's own modules, serves brotli/gzip, caches
+   `/assets/*` for a year (the names contain a hash) and everything else with revalidation, and **loads the same two API
+   modules** the dev and preview servers load (`app/modelsetup.mjs`, `app/library.mjs`), so what runs in production is the
+   tested code. The folder library is only mounted when `SCHEDMATE_LIBRARY_DIR` names a folder.
+3. **Keys:** the model-setup API writes `model-setup.local.json` into `/data` (the `SCHEDMATE_DATA_DIR`), a docker volume.
+   The page only ever sees whether a key is set and its first and last characters. A new image or a rollback keeps the volume.
+4. **Front door** (`deploy/caddy/`): Caddy terminates HTTPS (automatic certificates when `DOMAIN` is set), asks for the
+   user and password (`Caddyfile.on`, the default) and proxies to the app. The app container publishes no port, so nothing
+   reaches it without passing the password. While a release swaps the app, Caddy waits up to 20 seconds for the new one
+   instead of answering with an error (a short pause, not an outage).
+5. **Release** (`deploy/deploy.sh <instance> <ref>`): clone or update `/opt/schedmate/<instance>/repo`, refuse a dirty
+   tree, check out the ref, check the settings (a missing or malformed password hash stops the deploy), build the image
+   `schedmate-<instance>:<short commit>`, start it, wait for healthy, record the release, delete images older than the last 3.
+   One deploy per instance at a time (a lock on the VPS and a concurrency group on GitHub).
+6. **Two instances:** compose project names `schedmate-main` and `schedmate-preview`, so containers, networks and volumes
+   do not clash; ports come from `HTTP_PORT`. Settings live in `/opt/schedmate/<instance>/.env` (mode 600, outside the git
+   checkout).
+7. **GitHub** (`.github/workflows/deploy.yml`): `plan` decides instance and commit and skips with a notice when secrets are
+   missing; `gate` runs `npm ci`, the build, `test:workspace`, `test:engine`, `test:shell` and `test:deploy`; `deploy` runs
+   `ssh deploy@VPS "/opt/schedmate/deploy.sh <instance> <commit>"`. The key is written to a private temporary file, never
+   printed, and the VPS accepts nothing else from it.
+
+Tests: `cd app && npm run test:deploy` checks the whole kit statically, runs `serve.mjs` in-process, and, when Docker works,
+builds the image, starts the container and checks `/`, `/api/model-setup`, the commit stamp in the served JavaScript, the keys
+surviving a restart and a container replacement, and that no `*.local.json`, `.git` or client file is in the image. Without a Docker
+daemon it says SKIP for that part. `DEPLOY_TEST_DOCKER=0` skips it on purpose.
+
+## If something goes wrong
+
+| You see | Do |
+|---|---|
+| Actions run is green but says "Deploy skipped" | the three required secrets are missing, see section 2 |
+| `ssh: ... Permission denied` in Actions | `VPS_SSH_KEY` is not the private half of the key you gave `bootstrap.sh`, or `VPS_USER` is not `deploy` |
+| `refused: this key may only run ...` | the workflow and `ssh-gate.sh` are out of step; re-run bootstrap with the latest `deploy/` folder |
+| `BASIC_AUTH_HASH ... not a bcrypt hash` | run `/opt/schedmate/set-auth.sh <instance>` |
+| `the working tree ... has local changes` | someone edited files under `/opt/schedmate/<instance>/repo`; undo with the command the message prints |
+| `Repository not found` / `Permission denied (publickey)` while cloning | add the printed deploy key to the repository (section 1), or check `REPO_URL` in the instance `.env` |
+| The browser shows a certificate error | the DNS A record does not point at the VPS yet, or ports 80/443 are closed; `deploy.sh main --logs caddy` shows the reason |
+| Nothing answers, `docker ps` shows `unhealthy` | `deploy.sh <instance> --logs app`; a bad release has already been rolled back automatically if there was an earlier one |
+| `no space left on device` | `docker system prune -af` (it removes unused images; running ones stay) |
