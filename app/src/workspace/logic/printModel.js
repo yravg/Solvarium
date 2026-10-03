@@ -65,16 +65,16 @@ export const pageCss = (setup) => {
 };
 
 const hasText = (t) => !!(t.left.trim() || t.center.trim() || t.right.trim());
-const band = (t, tok) => (hasText(t) ? '<div class="bd" style="height:8mm;display:flex;justify-content:space-between;align-items:center;font:11px sans-serif;color:#333"><span>' + esc(expandTokens(t.left, tok)) + '</span><span>' + esc(expandTokens(t.center, tok)) + '</span><span>' + esc(expandTokens(t.right, tok)) + '</span></div>' : '');
+const band = (t, tok, logo = '') => ((hasText(t) || logo) ? '<div class="bd" style="height:8mm;display:flex;justify-content:space-between;align-items:center;font:11px sans-serif;color:#333"><span>' + (logo ? '<img class="logo" alt="" style="height:6mm;vertical-align:middle;margin-right:2mm" src="' + logo + '">' : '') + esc(expandTokens(t.left, tok)) + '</span><span>' + esc(expandTokens(t.center, tok)) + '</span><span>' + esc(expandTokens(t.right, tok)) + '</span></div>' : '');
 
 export function pageHtml(m, pl, page, setup, ctx = {}, { preview = false } = {}) {
   const s = normalizeSetup(setup), pr = printable(s), tok = { ...ctx, page: page.n, pages: pl.count };
-  const inner = printable({ ...s, header: { left: '', center: '', right: '' }, footer: { left: '', center: '', right: '' } });
+  const inner = printable({ ...s, logo: '', header: { left: '', center: '', right: '' }, footer: { left: '', center: '', right: '' } });
   const sheet = pageSizePx(s.paper, s.orientation), mg = s.margins;
   const box = preview
     ? 'width:' + sheet.w + 'px;height:' + sheet.h + 'px;padding:' + mg.top + 'mm ' + mg.right + 'mm ' + mg.bottom + 'mm ' + mg.left + 'mm;box-sizing:border-box;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.25)'
     : 'width:' + inner.w + 'px;height:' + inner.h + 'px;overflow:hidden';
-  return '<div class="pg" style="' + box + '">' + band(s.header, tok)
+  return '<div class="pg" style="' + box + '">' + band(s.header, tok, s.logo)
     + '<div class="ct" style="width:' + pr.w + 'px;height:' + pr.h + 'px;overflow:hidden">' + scaleSvg(renderPage(m, pl, page), pl.scale) + '</div>' + band(s.footer, tok) + '</div>';
 }
 
