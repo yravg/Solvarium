@@ -13,6 +13,7 @@ import { useAppRev, Chip, Btn, Sec, Kpi, Bar, runKey } from './c04kit.jsx';
 
 let lastBench = {}; // results survive closing the window (page session)
 const kb = (b) => (b == null ? '—' : b > 1048576 ? (b / 1048576).toFixed(2) + ' MB' : (b / 1024).toFixed(1) + ' KB');
+const mcPayload = (p, iterations, seed) => ({ project: { name: p.name, activities: p.activities, calendars: p.calendars, defaultCal: p.defaultCal, horizon: p.horizon, dataDate: p.dataDate, resources: p.resources || [], dayCost: p.dayCost }, cfg: { inputs: triInputs(p) }, opts: { iterations, seed } });
 const mcHash = (r) => JSON.stringify(r, (k, v) => (k === 'runInfo' ? undefined : ArrayBuffer.isView(v) ? Array.from(v) : v));
 
 export default function F25Window({ api }) {
@@ -26,8 +27,19 @@ export default function F25Window({ api }) {
   const [budget, setBudget] = React.useState(10);
   const [quota, setQuota] = React.useState(null);
   const optH = React.useRef(null);
+  const [mcIters, setMcIters] = React.useState(5000);
+  const [mc, setMc] = React.useState(null); // { pct, running, result }
+  const mcH = React.useRef(null);
   React.useEffect(() => { try { navigator.storage.estimate().then(q => setQuota(q)).catch(() => {}); } catch { /* no storage API */ } }, []);
-  React.useEffect(() => () => { if (optH.current) optH.current.cancel(); }, []);
+  React.useEffect(() => () => { if (optH.current) optH.current.cancel(); if (mcH.current) mcH.current.cancel(); }, []);
+  const startMc = () => {
+    setMc({ pct: 0, running: true });
+    mcH.current = startSimulation(mcPayload(app.project, Math.max(100, Math.min(100000, mcIters | 0 || 5000)), 7), {
+      onProgress: (done, total) => setMc(m => ({ ...m, pct: Math.round((done / Math.max(1, total)) * 100) })),
+      onDone: (r) => { mcH.current = null; setMc({ pct: 100, running: false, result: r && r.ok !== false ? { iterations: r.iterations, cancelled: r.cancelled || null, mode: (r.runInfo || {}).mode } : { error: (r && r.error) || 'error' } }); },
+      onError: (e) => { mcH.current = null; setMc({ pct: 0, running: false, result: { error: String(e) } }); },
+    });
+  };
   const runSet = (ids) => {
     let i = 0;
     const next = () => {
@@ -44,7 +56,7 @@ export default function F25Window({ api }) {
       const rows = determinism(app.E, p, { runs: 5, seed: (app.tw && app.tw().seed) ?? 12, iters: 300, spiderRun: run ? () => runSpiderLevel(p, run.options) : null });
       setDet({ rows });
       // Monte Carlo on 1 and 3 workers: the pool merges the blocks in order, so the result must not depend on the worker count
-      const payload = { project: { name: p.name, activities: p.activities, calendars: p.calendars, defaultCal: p.defaultCal, horizon: p.horizon, dataDate: p.dataDate, resources: p.resources || [], dayCost: p.dayCost }, cfg: { inputs: triInputs(p) }, opts: { iterations: 750, seed: 7 } };
+      const payload = mcPayload(p, 750, 7);
       const out = {};
       const one = (w) => new Promise(res => startSimulation(payload, { onDone: (r) => res(r), onError: (e) => res({ ok: false, error: e }) }, { workers: w }));
       one(1).then(a => { out.a = a; return one(3); }).then(b => {
@@ -63,7 +75,7 @@ export default function F25Window({ api }) {
       app.forceUpdate();
       requestAnimationFrame(() => requestAnimationFrame(() => {
         const echo = performance.now() - t0;
-        setUi({ med: Math.round(med * 10) / 10, max: Math.round(max * 10) / 10, fps: Math.round(1000 / med), echo: Math.round(echo * 10) / 10, dom: document.querySelectorAll('[data-testid^="gt-row-"]').length, n: app.project.activities.length });
+        setUi({ trace: frames.slice(1).map(x => Math.round(x * 10) / 10), med: Math.round(med * 10) / 10, max: Math.round(max * 10) / 10, fps: Math.round(1000 / med), echo: Math.round(echo * 10) / 10, dom: document.querySelectorAll('[data-testid^="gt-row-"]').length, n: app.project.activities.length });
       }));
     };
     requestAnimationFrame(tick);
@@ -128,9 +140,23 @@ export default function F25Window({ api }) {
             {opt ? <div style={{ marginTop: 6 }} data-testid="f25-opt-state"><span className="c4-mono">{t('ws.perf.opt_state', { done: opt.done || 0, total: opt.total || '…', best: opt.label || '—' })}</span><Bar pct={opt.pct} />
               {opt.result ? <div className="c4-note">{opt.result.finishWd} wd · {opt.result.ms} ms{opt.result.cancelled ? ' · stopped' : opt.result.timedOut ? ' · budget' : ''}</div> : null}</div> : null}
           </Sec>
+          <Sec title={t('ws.perf.mc')} testid="f25-mc">
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+              <input type="number" min="100" max="100000" step="100" value={mcIters} onChange={(e) => setMcIters(Math.max(100, Math.min(100000, parseInt(e.target.value, 10) || 5000)))} style={{ width: 90 }} data-testid="f25-mc-iters" /> {t('ws.perf.mc_iters')}
+              {!(mc && mc.running) ? <Btn kind="primary" onClick={startMc} data-testid="f25-mc-start">{t('ws.perf.start')}</Btn> : <Btn onClick={() => mcH.current && mcH.current.cancel()} data-testid="f25-mc-cancel">{t('ws.perf.mc_cancel')}</Btn>}
+            </div>
+            {mc ? <div style={{ marginTop: 6 }} data-testid="f25-mc-state"><Bar pct={mc.pct} />
+              {mc.result ? <div className="c4-note" data-testid="f25-mc-result">{mc.result.error ? mc.result.error : mc.result.cancelled ? t('ws.perf.mc_kept', { n: mc.result.cancelled.at, of: mc.result.cancelled.of }) : t('ws.perf.mc_done', { n: mc.result.iterations })}</div> : null}</div> : null}
+            <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.perf.mc_note')}</div>
+          </Sec>
           <Sec title={t('ws.perf.ui')} testid="f25-ui" right={<Btn onClick={measureUi} data-testid="f25-measure">{t('ws.perf.measure')}</Btn>}>
             {ui ? (<>
               <div>{t('ws.perf.frames', ui)}</div>
+              {ui.trace && ui.trace.length ? (() => { const mx = Math.max(33.4, ...ui.trace), W = 3 * ui.trace.length; return (
+                <svg width={W} height="44" viewBox={'0 0 ' + W + ' 44'} data-testid="f25-trace" role="img" aria-label={t('ws.perf.trace')} style={{ display: 'block', margin: '4px 0', background: '#FBF7EE', border: '1px solid #E0D6C2' }}>
+                  {ui.trace.map((x, i) => <rect key={i} x={i * 3} y={44 - (x / mx) * 40} width="2" height={(x / mx) * 40} fill={x > 16.8 ? '#D9482B' : '#2F6B4F'} />)}
+                  <line x1="0" x2={W} y1={44 - (16.7 / mx) * 40} y2={44 - (16.7 / mx) * 40} stroke="#8A8264" strokeDasharray="3 2" />
+                </svg>); })() : null}
               <div><Chip kind={ui.echo <= 50 ? 'good' : 'bad'}>{t('ws.perf.echo', { ms: ui.echo })}</Chip></div>
               <div className="c4-mono" data-testid="f25-rows">{t('ws.perf.rows', { dom: ui.dom, n: ui.n })}</div>
             </>) : <div className="c4-note">—</div>}

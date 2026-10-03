@@ -58,6 +58,20 @@ export function ranksOf(ids, predsOf) {
   return { rank, cyclic };
 }
 
+/** barycentre ordering of the columns of a layered layout (4 down / up sweeps); returns the position of every id inside its column */
+function orderColumns(cols, predIds, succIds) {
+  const pos = new Map(); cols.forEach(c => c.forEach((id, i) => pos.set(id, i)));
+  const sweep = (order, nbrs) => {
+    for (const c of order) {
+      const key = new Map(c.map((id) => { const n = nbrs(id); return [id, n.length ? n.reduce((t, x) => t + pos.get(x), 0) / n.length : pos.get(id)]; }));
+      c.sort((a, b) => (key.get(a) - key.get(b)) || (pos.get(a) - pos.get(b)));
+      c.forEach((id, i) => pos.set(id, i));
+    }
+  };
+  for (let k = 0; k < 4; k++) { sweep(cols.slice(1), predIds); sweep(cols.slice(0, -1).reverse(), succIds); }
+  return pos;
+}
+
 const box = (b) => ({ w: BOX.w, h: BOX.h, ...b });
 
 /** Activity network with a layered layout. The result is a scene plus the node table the window needs (rank, row). */
@@ -74,15 +88,7 @@ export function layeredLayout(project, { cpm, critical = null, criticalOnly = fa
   for (const id of ids) cols[rank.get(id)].push(id);
   const succsOf = new Map(ids.map(i => [i, []]));
   for (const id of ids) for (const p of predsOf(id)) succsOf.get(p.id).push(id);
-  const pos = new Map(); cols.forEach(c => c.forEach((id, i) => pos.set(id, i)));
-  const sweep = (order, nbrs) => {
-    for (const c of order) {
-      const key = new Map(c.map((id, i) => { const n = nbrs(id); return [id, n.length ? n.reduce((t, x) => t + pos.get(x), 0) / n.length : pos.get(id)]; }));
-      c.sort((a, b) => (key.get(a) - key.get(b)) || (pos.get(a) - pos.get(b)));
-      c.forEach((id, i) => pos.set(id, i));
-    }
-  };
-  for (let k = 0; k < 4; k++) { sweep(cols.slice(1), (id) => predsOf(id).map(p => p.id)); sweep(cols.slice(0, -1).reverse(), (id) => succsOf.get(id)); }
+  const pos = orderColumns(cols, (id) => predsOf(id).map(p => p.id), (id) => succsOf.get(id));
   const drv = new Map();
   const drivesTo = (id) => { if (!drv.has(id)) { let d = []; try { d = cpm ? drivingPreds({ project, cpm, byId }, id) : []; } catch { d = []; } drv.set(id, new Set(d)); } return drv.get(id); };
   const nodes = [], at = new Map();
@@ -111,6 +117,86 @@ function networkScene({ nodes, edges, width, height }) {
     boxes: nodes.map(n => ({ id: n.id, x: n.x, y: n.y, w: n.w, h: n.h, title: n.id, right: n.dur + ' wd', sub: n.name, lines: [n.sub], tone: n.critical ? 'crit' : 'normal', selected: n.selected, traced: n.traced })),
     texts: [],
   };
+}
+
+// ------------------------------------------------------------------------------------------------------------------ the activity network, activity on arrow (AOA)
+const EV = { w: 76, h: 40, gx: 120, gy: 34 };
+/**
+ * The same network with the activities on the arrows and the events as nodes. Every activity is one arrow from its start event to its finish event. Events are shared
+ * where the logic allows it: activities with the same predecessors (all finish-to-start, no lag) start at the same event, which is the finish event of a single
+ * predecessor or of every predecessor that has no other successor. Every other link is a dummy arrow (dashed, 0 duration, labelled with its type and lag); two
+ * activities that would join the same two events get a dummy so that every arrow is told apart. Start-to-start links join the two start events, finish-to-finish the two finish
+ * events, start-to-finish the start of one to the finish of the other. Event times are the engine's dates for finish-to-start and start-to-start logic; with a finish-to-finish
+ * or start-to-finish link the arrow shows the logic, and the date of the event is indicative. -> { kind: 'aoa', events, arrows, dummies, cyclic, scene, shown, total }
+ */
+export function aoaLayout(project, { cpm = null, critical = null, fmt = (d) => 'd' + d, selected = null } = {}) {
+  const acts = project.activities, byId = byIdOf(project), crit = critical || new Set();
+  const idSet = new Set(acts.map(a => a.id));
+  const links = [], into = new Map(acts.map(a => [a.id, []])), out = new Map(acts.map(a => [a.id, []]));
+  for (const a of acts) for (const l of a.preds || []) if (idSet.has(l.id) && l.id !== a.id) { const k = { from: l.id, to: a.id, type: l.type || 'FS', lag: l.lag || 0 }; links.push(k); into.get(a.id).push(k); out.get(l.id).push(k); }
+  // union-find over the start / finish event of every activity
+  const up = new Map();
+  const find = (x) => { if (!up.has(x)) up.set(x, x); while (up.get(x) !== x) { up.set(x, up.get(up.get(x))); x = up.get(x); } return x; };
+  const join = (a, b) => { const x = find(a), y = find(b); if (x !== y) up.set(y, x); };
+  const S = (id) => 'S:' + id, F = (id) => 'F:' + id;
+  for (const a of acts) { find(S(a.id)); find(F(a.id)); if (!into.get(a.id).length) join(S(a.id), 'START'); if (!out.get(a.id).length) join(F(a.id), 'END'); }
+  const plain = (id) => into.get(id).length > 0 && into.get(id).every(l => l.type === 'FS' && l.lag === 0);
+  const groups = new Map();
+  for (const a of acts) if (plain(a.id)) { const key = [...new Set(into.get(a.id).map(l => l.from))].sort().join('\u0001'); if (!groups.has(key)) groups.set(key, []); groups.get(key).push(a.id); }
+  for (const [key, members] of groups) {
+    const P = key.split('\u0001');
+    if (P.length === 1) { for (const g of members) join(F(P[0]), S(g)); continue; }
+    for (const g of members.slice(1)) join(S(members[0]), S(g));
+    const set = new Set(members);
+    for (const p of P) if (out.get(p).every(l => set.has(l.to))) join(F(p), S(members[0]));
+  }
+  let nEv = 0; const evOf = new Map(), ev = (k) => { const r = find(k); if (!evOf.has(r)) evOf.set(r, { id: 'e' + (++nEv), key: r }); return evOf.get(r); };
+  const arrows = [];
+  for (const a of acts) {
+    let from = ev(S(a.id)), to = ev(F(a.id));
+    if (from === to) { to = { id: 'e' + (++nEv), key: 'X:' + a.id }; }
+    if (arrows.some(q => !q.dummy && q.from === from.id && q.to === to.id)) { const nf = { id: 'e' + (++nEv), key: 'N:' + a.id }; arrows.push({ id: a.id, activity: a.id, from: from.id, to: nf.id, dur: a.dur, dummy: false, lag: 0 }, { id: a.id + '~', from: nf.id, to: to.id, dummy: true, lag: 0, type: 'FS', label: '' }); continue; }
+    arrows.push({ id: a.id, activity: a.id, from: from.id, to: to.id, dur: a.dur, dummy: false, lag: 0 });
+  }
+  for (const l of links) {
+    const f = l.type === 'SS' || l.type === 'SF' ? ev(S(l.from)) : ev(F(l.from)), t = l.type === 'FF' || l.type === 'SF' ? ev(F(l.to)) : ev(S(l.to));
+    if (f.id === t.id) continue;
+    const label = l.type + (l.lag ? (l.lag > 0 ? ' +' : ' ') + l.lag : '');
+    const dup = arrows.find(q => q.dummy && q.from === f.id && q.to === t.id);
+    if (dup) { if (l.lag > dup.lag) { dup.lag = l.lag; dup.label = label; dup.type = l.type; } continue; }
+    arrows.push({ id: l.from + '>' + l.to, from: f.id, to: t.id, dummy: true, lag: l.lag, type: l.type, label });
+  }
+  // events: referenced ones only, in layered order
+  const used = new Set(arrows.flatMap(q => [q.from, q.to]));
+  const eids = [...new Set([...evOf.values()].map(e => e.id).concat(arrows.flatMap(q => [q.from, q.to])))].filter(id => used.has(id));
+  const predsOf = (id) => arrows.filter(q => q.to === id).map(q => ({ id: q.from }));
+  const { rank, cyclic } = ranksOf(eids, predsOf);
+  const nRanks = eids.length ? Math.max(...eids.map(i => rank.get(i))) + 1 : 0;
+  const cols = Array.from({ length: nRanks }, () => []);
+  for (const id of eids) cols[rank.get(id)].push(id);
+  const succsOf = new Map(eids.map(i => [i, []]));
+  for (const q of arrows) succsOf.get(q.from).push(q.to);
+  const pos = orderColumns(cols, (id) => predsOf(id).map(p => p.id), (id) => succsOf.get(id));
+  const numberOf = new Map(); let k = 0; cols.forEach(c => c.slice().sort((a, b) => pos.get(a) - pos.get(b)).forEach(id => numberOf.set(id, ++k)));
+  const events = eids.map(id => {
+    const r = rank.get(id), row = pos.get(id), ins = arrows.filter(q => q.to === id && !q.dummy), outs = arrows.filter(q => q.from === id && !q.dummy);
+    const day = ins.length && cpm ? Math.max(...ins.map(q => (cpm.F[q.activity] != null ? cpm.F[q.activity] : 0))) : outs.length && cpm ? Math.min(...outs.map(q => (cpm.S[q.activity] != null ? cpm.S[q.activity] : 0))) : null;
+    return { id, no: numberOf.get(id), rank: r, row, x: r * (EV.w + EV.gx), y: row * (EV.h + EV.gy), w: EV.w, h: EV.h, time: day, critical: [...ins, ...outs].some(q => crit.has(q.activity)) };
+  });
+  const at = new Map(events.map(e => [e.id, e]));
+  for (const q of arrows) {
+    const s = at.get(q.from), t = at.get(q.to), x1 = s.x + s.w, y1 = s.y + s.h / 2, x2 = t.x, y2 = t.y + t.h / 2, dx = Math.max(24, (x2 - x1) / 2);
+    const a = q.dummy ? null : byId.get(q.activity);
+    Object.assign(q, { x1, y1, x2, y2, d: 'M' + x1 + ',' + y1 + ' C' + (x1 + dx) + ',' + y1 + ' ' + (x2 - dx) + ',' + y2 + ' ' + x2 + ',' + y2, critical: !q.dummy && crit.has(q.activity), text: q.dummy ? q.label : q.activity + ' · ' + a.dur });
+  }
+  const width = nRanks ? nRanks * (EV.w + EV.gx) - EV.gx : 0, height = Math.max(0, ...cols.map(c => c.length)) * (EV.h + EV.gy) - EV.gy;
+  const scene = {
+    kind: 'aoa', width: Math.max(0, width), height: Math.max(0, height),
+    paths: arrows.map(q => ({ id: q.id, d: q.d, crit: q.critical, traced: !q.dummy && selected === q.activity, dash: q.dummy, label: q.text, lx: (q.x1 + q.x2) / 2, ly: (q.y1 + q.y2) / 2 - 4, arrow: true })),
+    boxes: events.map(e => ({ id: e.id, x: e.x, y: e.y, w: e.w, h: e.h, title: String(e.no), right: '', sub: '', lines: [e.time != null ? fmt(e.time) : ''], tone: e.critical ? 'crit' : 'normal' })),
+    texts: [],
+  };
+  return { kind: 'aoa', events, arrows, dummies: arrows.filter(q => q.dummy).length, cyclic, scene, shown: acts.length, total: acts.length, ranks: nRanks };
 }
 
 // ------------------------------------------------------------------------------------------------------------------ predecessors / successors of one activity
