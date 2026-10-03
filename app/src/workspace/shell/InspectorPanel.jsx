@@ -206,12 +206,12 @@ function useKeepSelection(app) {
 
 export function InspectorBody({ app, tab, shownId }) {
   useKeepSelection(app);
+  if (tab === 'agent') return <AgentMini app={app} />; // the agent thread needs no selected activity
   const ids = selectedIds(app), id = shownId || ids[0] || null;
   if (ids.length > 1 && !shownId) return <div className="ws-ins-multi" data-testid="insp-multi"><b>{tr('ws.insp.many', { n: ids.length })}</b>{ids.slice(0, 40).map(x => { const a = app.project.activities.find(y => y.id === x); return <button type="button" className="row" key={x} onClick={() => app.wsApi().select([x])}><b className="aid">{x}</b> {a ? a.name : ''}</button>; })}</div>;
   if (!id || !app.project || !app.project.activities.some(a => a.id === id)) return <Empty app={app} />;
   if (tab === 'why') return <Why app={app} id={id} />;
   if (tab === 'notes') return <Notes app={app} id={id} />;
-  if (tab === 'agent') return <AgentMini app={app} />;
   if (tab === 'loading') return <Loading app={app} id={id} />;
   return <Props app={app} id={id} />;
 }

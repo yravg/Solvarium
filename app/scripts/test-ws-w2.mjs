@@ -6,6 +6,9 @@ import * as P from '../src/workspace/logic/panels.js';
 import * as R from '../src/workspace/logic/rail.js';
 import * as N from '../src/workspace/logic/navTree.js';
 import * as PB from '../src/workspace/logic/problems.js';
+import { readFileSync } from 'node:fs';
+import * as HN from '../src/workspace/logic/headerNav.js';
+import * as AC from '../src/workspace/logic/activity.js';
 import * as RP from '../src/workspace/logic/calcReport.js';
 import * as EV from '../src/workspace/logic/eva.js';
 import * as CO from '../src/workspace/logic/console.js';
@@ -246,7 +249,75 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   eq([kk('P', 'KeyP'), kk('Ø', 'KeyO'), kk('ArrowUp', 'ArrowUp'), kk('Enter', 'Enter')].map(x => x && x.tab), ['problems', null, null, null], 'Alt+Shift+letter picks a tab (by physical key), arrows and Enter are left to the window host');
 }
 
+// ---------- header navigation (U10) ----------
+{
+  const all = [...HN.MAIN_TABS, ...HN.LAB_TABS];
+  eq(HN.MAIN_TABS, ['projects', 'dash', 'gantt', 'data', 'agent', 'models', 'assurance', 'forensics', 'risk', 'timecost', 'reports'], 'the 11 main tabs of the header today');
+  const mt = HN.mappingTable();
+  ok(mt.rows.length === 15 && mt.missing.length === 0, 'every one of the 15 tabs and Lab entries has a place (nothing missing)');
+  ok(new Set(HN.GROUPS.flatMap(g => g.tabs)).size === HN.GROUPS.flatMap(g => g.tabs).length && HN.GROUPS.flatMap(g => g.tabs).length === 14, 'and each is in exactly one group (14 + Projects as home)');
+  eq(HN.GROUPS.map(g => g.id), ['plan', 'rescost', 'analyse', 'control', 'report', 'lab'], 'six groups');
+  eq(['dash', 'gantt', 'timecost', 'risk', 'forensics', 'reports', 'sim'].map(HN.groupOf), ['plan', 'plan', 'rescost', 'analyse', 'control', 'report', 'lab'], 'group of each tab');
+  eq(HN.breadcrumb('gantt'), [{ kind: 'home' }, { kind: 'group', id: 'plan' }, { kind: 'tab', key: 'gantt' }], 'breadcrumb Plan > Gantt');
+  eq(HN.breadcrumb('projects'), [{ kind: 'home' }], 'Projects is the home');
+  ok(HN.mappingTable([...all, 'zzz']).missing[0] === 'zzz', 'a tab with no group would be reported');
+  ok(HN.visibleGroups(1100).shown.length === 3 && HN.visibleGroups(1100).more.length === 3 && HN.visibleGroups(1340).more.length === 0 && HN.visibleGroups(1500).shown.length === 6, 'narrow window: 1100 px shows three groups and folds three into More; 1340 px shows all six');
+  ok(HN.visibleGroups(400).shown.length === 2, 'never fewer than two groups');
+  // App.jsx builds its tabs from the same lists
+  const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  ok(/mainTabs: MAIN_TABS\.map\(tabItem\)/.test(app) && /LAB_TABS\.map\(tabItem\)/.test(app), 'App.jsx builds the header tabs from MAIN_TABS / LAB_TABS');
+  // header settings are validated like every other panel setting
+  const st = mem(), hp = P.createPanels(st, 'h'); hp.patch('header', { density: 'compact', kpi: 'line', nav: 'groups' });
+  eq(hp.get('header'), { density: 'compact', kpi: 'line', nav: 'groups' }, 'header options stored');
+  hp.patch('header', { nav: 'weird', density: 3 }); eq([hp.get('header').nav, hp.get('header').density], ['tabs', 'comfortable'], 'bad header options fall back to the defaults');
+}
+
+// ---------- activity centre (U11) ----------
+{
+  const j = AC.runningJobs({ mc: { done: 6200, total: 10000, mode: 'pre' }, drag: { done: 3, total: 12, pct: 25, mode: 'workers' }, opt: { running: true, paused: false, iter: 400 }, workers: 4 });
+  eq(j.map(x => [x.id, x.pct]), [['mc', 62], ['drag', 25], ['opt', null]], 'running: Monte Carlo 6,200 of 10,000 is 62 percent, the RSC drag 25, the search has no total');
+  ok(j[0].cancel && j[0].keepsPartial && j[0].detail === 'workers 4' && j[1].cancel && !j[1].keepsPartial && !j[2].cancel && j[2].pause, 'Monte Carlo cancel keeps the first n, the drag cancel keeps nothing, the search can pause');
+  eq(AC.runningJobs({ mc: null, drag: null, opt: { running: false } }), [], 'nothing running');
+  ok(AC.runningJobs({ mc: { done: 5, total: 0 } })[0].pct === 0 && AC.runningJobs({ mc: { done: 20, total: 10 } })[0].pct === 100, 'the percentage is clamped and safe without a total');
+  const ups = [{ t: 3, kind: 'level', title: 'Leveled', detail: '93 to 107', when: new Date(3000) }, { t: 2, kind: 'import', title: 'Import', detail: '30 activities', when: new Date(2000) }, { t: 1, kind: 'version', title: 'Saved', detail: '', when: new Date(1000) }];
+  const d = AC.doneItems(ups, { canUndo: true });
+  ok(d.length === 3 && d[0].undo && d[0].report && !d[1].undo && !d[2].undo, 'done: Undo and Open report only on the newest undoable run');
+  ok(!AC.doneItems(ups, { canUndo: false })[0].undo && !AC.doneItems([{ ...ups[1], when: new Date(5000) }, ...ups], { canUndo: true })[0].undo, 'no undo step, or the newest item is not undoable: no Undo');
+  eq(AC.doneItems(ups, { clearedAt: 2500 }).map(x => x.id), ['3'], 'Clear all hides what is older than the clear time');
+  ok(AC.doneItems(Array.from({ length: 30 }, (_, i) => ({ t: i, kind: 'data', title: 'x', when: new Date(i + 1) }))).length === AC.DONE_MAX, 'the done list is capped');
+  const nf = AC.notifications({ problems: { error: 0, warn: 5 }, over: 29, proposal: { status: 'pending', summary: 'A12 duration +20%' }, imports: [{ id: 'a', title: 'XER', detail: '30 activities' }] });
+  eq(nf.map(n => n.key), ['warnings', 'proposal', 'import'], 'notifications: warnings, a pending proposal, the import result');
+  ok(nf[0].n === 5 && nf[0].over === 29 && nf[0].link.kind === 'problems' && nf[1].link.kind === 'agent' && nf[2].link.kind === 'projects', 'each carries a deep link');
+  ok(AC.notifications({ problems: { error: 2, warn: 0 } })[0].sev === 'error' && AC.notifications({ proposal: { status: 'accepted', summary: 's' } }).length === 0, 'errors are red; a decided proposal is no notification');
+  ok(AC.notifications({ problems: { error: 0, warn: 5 }, over: 29, dismissed: new Set([nf[0].id]) }).length === 0, 'a dismissed notification stays dismissed until the count changes');
+  ok(AC.notifications({ problems: { error: 0, warn: 6 }, over: 29, dismissed: new Set([nf[0].id]) }).length === 1, 'and returns when the numbers change');
+  ok(AC.isErrorToast('Not a readable Excel workbook') && AC.isErrorToast('Export to P6: failed') && !AC.isErrorToast('Level · 93 to 107 wd') && !AC.isErrorToast('Saved'), 'error toasts are told from the rest');
+  let tl = AC.pushToast([], 'Saved', 1000); tl = AC.pushToast(tl, 'Saved', 1500); tl = AC.pushToast(tl, 'Import failed', 3000);
+  ok(tl.length === 2 && tl[0].error && !tl[1].error && AC.pushToast(tl, '  ').length === 2, 'toast history: duplicates in a burst collapse, errors flagged, blanks ignored');
+  ok(AC.pushToast(Array.from({ length: 30 }, (_, i) => ({ text: 't' + i, at: i })), 'new', 99999).length === AC.TOASTS_MAX, 'the toast history is capped');
+  const s = AC.saveState({ unsaved: 3, updates: ups.concat([{ t: 0, kind: 'export', when: new Date(500) }]), canSave: true });
+  ok(s.state === 'dirty' && s.unsaved === 3 && s.lastSaved === 1000 && s.lastExport === 500 && s.canSave, 'save state: 3 unsaved edits, last saved and last export from the feed');
+  ok(AC.saveState({ unsaved: 0 }).state === 'clean' && AC.saveState({}).lastSaved === null, 'clean state, nothing saved yet');
+  ok(AC.badgeCount({ running: 1, notes: 2, errorToast: true }) === 4 && AC.badgeCount({}) === 0, 'the bell badge counts running jobs, notifications and a persistent error');
+}
+
 // ---------- strings ----------
+{
+  // every literal ws.* key the shell files use is defined (in any ws module), and every dynamic family has all its members
+  const { readdirSync } = await import('node:fs');
+  const dirs = ['../src/workspace/shell/', '../src/workspace/windows/'], files = [];
+  for (const d of dirs) for (const f of readdirSync(new URL(d, import.meta.url))) if (/^(?!w1).*\.(jsx|js)$/.test(f) && !/^(U01|U02|F02)/.test(f)) files.push(new URL(d + f, import.meta.url));
+  const known = new Set(Object.keys((await import('../src/i18n/ws/index.js')).default.en));
+  const missing = [];
+  for (const u of files) for (const m of readFileSync(u, 'utf8').matchAll(/\b(?:tr|t)\('(ws\.[a-z0-9_]+\.[a-z0-9_]*[a-z0-9])'/g)) if (!known.has(m[1])) missing.push(m[1] + ' in ' + u.pathname.split('/').pop());
+  eq(missing, [], 'every ws.* key used by the shell panels is defined');
+  const fam = (prefix, list) => list.filter(k => !known.has(prefix + k));
+  eq([...fam('ws.hdr.g_', ['plan', 'rescost', 'analyse', 'control', 'report', 'lab']), ...fam('ws.hdr.h_', [...HN.MAIN_TABS.filter(t => t !== 'projects'), ...HN.LAB_TABS]),
+    ...fam('ws.bp.tab_', P.BOTTOM_TABS), ...fam('ws.bp.r_', ['plan', 'finish', 'duration', 'vs_prev', 'vs_cpm', 'activities', 'critical', 'overload', 'problems']),
+    ...fam('ws.insp.tab_', P.INSP_TABS), ...fam('ws.insp.err_', ['name', 'name_long', 'dur', 'cal', 'res', 'qty', 'link', 'lag', 'field']), ...fam('ws.nav.tab_', P.NAV_TABS),
+    ...fam('ws.act.job_', ['montecarlo', 'rscdrag', 'optimize']), ...fam('ws.act.n_', ['errors', 'warnings', 'proposal', 'stale', 'import']), ...fam('ws.bp.pf_', ['all', 'error', 'warn']),
+    ...fam('ws.insp.step_', ['select', 'level', 'problems', 'critical'])], [], 'every dynamic string family is complete (groups, hints, tabs, errors, jobs, notifications)');
+}
 ok(Object.keys(w2.en).sort().join('|') === Object.keys(w2.id).sort().join('|'), 'w2 en and id carry the same keys');
 
 console.log('test-ws-w2: ' + n + ' checks passed');

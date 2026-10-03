@@ -1,0 +1,58 @@
+// Activity centre model (U11): what is running, what finished, what needs attention, and the save state. Pure: the adapter
+// (shell/ActivityCentre.jsx) reads the App (Monte Carlo state, the Spider RSC drag job, the optimize search, the updates feed,
+// the problems, the agent thread) and passes plain values in; these functions only shape them.
+export const DONE_MAX = 12, TOASTS_MAX = 30;
+export const UNDOABLE = ['level', 'accepted', 'data'];
+
+const pct = (done, total) => (total > 0 ? Math.max(0, Math.min(100, Math.round((done / total) * 100))) : 0);
+
+// mc = state.an.risk.running { done, total, mode, stopping } | null; drag = Spider RSC drag snap { done, total, pct, mode } | null;
+// opt = { running, paused, iter } | null (AIRL search). workers = Monte Carlo worker count (info only).
+export function runningJobs({ mc, drag, opt, workers }) {
+  const out = [];
+  if (mc) out.push({ id: 'mc', kind: 'montecarlo', done: mc.done | 0, total: mc.total | 0, pct: pct(mc.done, mc.total), detail: workers ? 'workers ' + workers : '', stopping: !!mc.stopping, cancel: true, keepsPartial: true });
+  if (drag) out.push({ id: 'drag', kind: 'rscdrag', done: drag.done | 0, total: drag.total | 0, pct: drag.pct != null ? drag.pct : pct(drag.done, drag.total), detail: drag.mode || '', cancel: true, keepsPartial: false });
+  if (opt && opt.running) out.push({ id: 'opt', kind: 'optimize', done: opt.iter | 0, total: 0, pct: null, detail: opt.paused ? 'paused' : '', cancel: false, pause: true });
+  return out;
+}
+
+// updates: the app's feed, newest first [{ t, kind, title, detail, when }]. Items cleared (older than clearedAt) are dropped.
+// Undo is offered on the newest item only, when it is an undoable kind and the app holds an undo step. report: a Level-like run.
+export function doneItems(updates, { clearedAt = 0, canUndo = false, max = DONE_MAX } = {}) {
+  const list = (updates || []).filter(u => +new Date(u.when) > clearedAt).slice(0, max);
+  return list.map((u, i) => ({
+    id: String(u.t), kind: u.kind, title: u.title, detail: u.detail || '', at: +new Date(u.when),
+    undo: i === 0 && canUndo && UNDOABLE.includes(u.kind), report: u.kind === 'level' || u.kind === 'optimize',
+  }));
+}
+
+// problems = { error, warn }, over = overloaded res-days, proposal = last agent proposal { status, summary } | null,
+// imports = [{ id, title, detail }], dismissed = Set of notification ids the user cleared.
+export function notifications({ problems = { error: 0, warn: 0 }, over = 0, proposal = null, imports = [], dismissed = new Set(), stale = false }) {
+  const out = [];
+  if (problems.error > 0) out.push({ id: 'errors:' + problems.error, sev: 'error', key: 'errors', n: problems.error, link: { kind: 'problems' } });
+  if (problems.warn > 0) out.push({ id: 'warn:' + problems.warn + ':' + over, sev: 'warn', key: 'warnings', n: problems.warn, over, link: { kind: 'problems' } });
+  if (proposal && proposal.status === 'pending') out.push({ id: 'proposal:' + proposal.summary, sev: 'info', key: 'proposal', summary: proposal.summary, link: { kind: 'agent' } });
+  if (stale) out.push({ id: 'spider-stale', sev: 'warn', key: 'stale', link: { kind: 'gantt' } });
+  for (const i of imports) out.push({ id: 'import:' + i.id, sev: 'info', key: 'import', title: i.title, detail: i.detail, link: { kind: 'projects' } });
+  return out.filter(n => !dismissed.has(n.id));
+}
+
+export const isErrorToast = (text) => /\b(fail(ed|ure)?|error|cannot|can't|could not|couldn't|invalid|refused|not a readable|aborted)\b/i.test(String(text || ''));
+
+// A toast history (newest first, capped) so a muted or expired toast is still in the centre.
+export function pushToast(list, text, now = Date.now(), max = TOASTS_MAX) {
+  const t = String(text || '').trim();
+  if (!t) return list || [];
+  if (list && list[0] && list[0].text === t && now - list[0].at < 1000) return list; // the same toast set twice in a render burst
+  return [{ id: 'toast:' + now + ':' + (list ? list.length : 0), text: t, at: now, error: isErrorToast(t) }, ...(list || [])].slice(0, max);
+}
+
+// Save state strip: unsaved edit count, last saved / last export times from the feed, and whether Save now can act.
+export function saveState({ unsaved = 0, updates = [], canSave = false }) {
+  const at = (kind) => { const u = (updates || []).find(x => x.kind === kind); return u ? +new Date(u.when) : null; };
+  return { unsaved, lastSaved: at('version'), lastExport: at('export'), canSave, state: unsaved > 0 ? 'dirty' : 'clean' };
+}
+
+// Status bar badge: running jobs + notifications that are not dismissed + a persistent error toast.
+export const badgeCount = ({ running = 0, notes = 0, errorToast = false }) => running + notes + (errorToast ? 1 : 0);
