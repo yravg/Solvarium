@@ -112,7 +112,7 @@ export default function F11Window({ api, props }) {
           <AddRow p={p} t={t} A={A} onAdd={(act, rid, n) => edit(RM.keyOf(act, 'r', rid), { number: n }, t('ws.f11.add_label'))} src={!!src} />
         </div>
         <div style={{ width: 330, flexShrink: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }} data-testid="f11-side">
-          <Calculator key={row ? row.key : 'none'} api={api} p={p} row={row} t={t} setMsg={setMsg} bump={bump} />
+          <Calculator key={row ? row.key : 'none'} api={api} p={p} row={row} t={t} setMsg={setMsg} bump={bump} siblings={row ? (A.byAct.get(row.act) || []) : []} />
           <Norms api={api} p={p} A={A} t={t} setMsg={setMsg} row={row} edit={edit} bump={bump} />
           {src ? <RoundTrip p={p} A={A} t={t} app={app} /> : null}
           <Resize p={p} A={A} pc={pc} t={t} />
@@ -165,7 +165,7 @@ function AddRow({ p, t, A, onAdd, src }) {
   );
 }
 
-function Calculator({ api, p, row, t, setMsg, bump }) {
+function Calculator({ api, p, row, t, setMsg, bump, siblings }) {
   const vol0 = row ? RM.volumeOf(p, row.act) : null;
   const [vol, setVol] = React.useState(vol0 ? String(vol0.vol) : '');
   const [unit, setUnit] = React.useState(vol0 ? vol0.unit : (row && row.unit) || '');
@@ -200,6 +200,8 @@ function Calculator({ api, p, row, t, setMsg, bump }) {
     setMsg(prev.calc === 'duration' && r.rounded ? { tone: 'warn', text: t('ws.f11.rounded_hours', { d: r.dur }) } : null); setPrev(null);
   };
   const al = CALC.allocation({ vol: q.vol, hours: q.hours, number: q.number }, parseFloat(String(alt).replace(',', '.')) || null);
+  const prodRows = siblings.filter(r => r.kind === 'res' && r.prod != null);
+  const split = q.vol && prodRows.length >= 2 ? CALC.splitVolume(q.vol, prodRows.map(r => ({ id: r.code, rate: r.prod * r.number * r.load / 100 }))) : null;
   const fmtRow = (x) => [n3(x.prod), n2(x.load) + ' %', n2(x.hours) + ' h', n2(x.resHours) + ' h', n0(x.cost)];
   const lbls = ['prod', 'load', 'duration', 'reshours', 'cost'];
   return (
@@ -244,6 +246,7 @@ function Calculator({ api, p, row, t, setMsg, bump }) {
         <div style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }} data-testid="f11-alloc">
           <div style={S.lbl}>{t('ws.f11.alloc_title')}</div>
           <div style={{ fontFamily: mono, fontSize: 11.5, marginTop: 3 }}>{t('ws.f11.alloc_each')} <b data-testid="f11-alloc-each">{al.each == null ? '—' : n3(al.each)}</b> · {t('ws.f11.alloc_set')} <b data-testid="f11-alloc-set">{al.set == null ? '—' : n3(al.set)}</b> {unit}/h</div>
+          {split ? <div style={{ fontFamily: mono, fontSize: 11.5, marginTop: 4 }} data-testid="f11-split">{t('ws.f11.split')} {split.map(x => <span key={x.id} data-testid={'f11-split-' + x.id} style={{ marginRight: 10 }}>{x.id} <b>{n1(x.vol)}</b> {unit} ({n1(x.pct)} %)</span>)}</div> : null}
           <label style={{ ...S.sub, display: 'flex', gap: 6, alignItems: 'center', marginTop: 4 }}>{t('ws.f11.alloc_at')} <input value={alt} onChange={e => setAlt(e.target.value)} data-testid="f11-alloc-alt" style={{ ...S.input, ...S.num, width: 60 }} /> {unit}/h → <b data-testid="f11-alloc-load">{al.loadAt == null ? '—' : n1(al.loadAt) + ' %'}</b></label>
         </div>
       </> : null}
