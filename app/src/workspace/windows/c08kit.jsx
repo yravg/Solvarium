@@ -2,7 +2,41 @@
 // (the undo timeline, the open version's store row) and small formatters.
 import React from 'react';
 import './c08.css';
+import { useAppRev as useAppRev04 } from './c04kit.jsx';
+import { tr } from '../../i18n/index.js';
 export * from './c04kit.jsx';
+
+// ---- tooltips and context-menu hooks (cross-cutting requirement). Until the shared kit (api.tip / api.contextMenu) lands, every control of a c08
+// window carries `title` + `data-tip` (what it is, with its shortcut) from the strings ws.tip.<testid>, and `data-ctx` (the actions its right-click
+// menu offers) from CTX below. The key is the control's data-testid: a trailing id part falls away until a string matches (f05-open-3 -> f05_open).
+const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+function lookup(id, get) {
+  let k = slug(id);
+  while (k) { const v = get(k); if (v) return v; const i = k.lastIndexOf('_'); if (i < 0) break; k = k.slice(0, i); }
+  return '';
+}
+export const tipFor = (id) => lookup(id, (k) => { const key = 'ws.tip.' + k, v = tr(key); return v === key ? '' : v; });
+export const CTX = {
+  f05_ver: 'open,baseline,compare,export', f05_item: 'open', f05_bak: 'restore,test', f31_row: 'revert,filter', f31_log_row: 'audit', f34_row: 'add,copy', f34_period: 'drill', f34_fact: 'drill',
+  f36_row: 'copy,gantt', f36_bar: 'select', f36_result: 'delete', f46_row: 'copy,gantt', f46_trend: 'copy', f54_row: 'copy', f54_event: 'copy', f62_point: 'copy', f62_var: 'copy', f62_group: 'collapse',
+  f67_mgr: 'form,return,notice', f67_row: 'accept,reject', f67_mrow: 'copy', tab: 'close',
+};
+export const ctxFor = (id) => lookup(id, (k) => CTX[k] || '');
+/** after every render: give each tracked control of the window its tooltip and context-menu actions (once; React does not manage these attributes) */
+export function useTips() {
+  React.useEffect(() => {
+    for (const el of document.querySelectorAll('.c4 [data-testid]')) {
+      if (el.hasAttribute('data-tip')) continue;
+      const id = el.getAttribute('data-testid');
+      if (!/^(f(05|31|34|36|46|54|62|67)|tab)-?/.test(id)) continue;
+      const tip = tipFor(id), ctx = ctxFor(id);
+      if (tip) { el.setAttribute('data-tip', tip); if (!el.getAttribute('title')) el.setAttribute('title', tip); }
+      if (ctx) el.setAttribute('data-ctx', ctx);
+    }
+  });
+}
+/** the c04 hook (re-render on app changes) plus the tooltips */
+export function useAppRev(api) { const r = useAppRev04(api); useTips(); return r; }
 
 /** re-render when `read()` returns another string (polls every 250 ms: the timeline and the store are not React state) */
 export function useWatch(read) {

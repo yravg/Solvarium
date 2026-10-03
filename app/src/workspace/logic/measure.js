@@ -10,7 +10,7 @@
 //   splitPhase / mergePreview / applyMerge   a WBS node as a sub-file and its three-way merge back (base snapshot, sub-file, master now)
 import * as E from '../../engine/engine.js';
 import { dayOf, isoOf } from './projectProps.js';
-import { kindOf, isWork, planOf, FLAG_TEXT, withRecord, readRecord, emptyInput } from './perfInput.js';
+import { kindOf, isWork, emptyInput } from './perfInput.js';
 import { unzipSync } from 'fflate';
 import { toU8, listSheets, parseSharedStrings, parseSheet, serialToIso } from '../../io/xlsxGantt.js';
 
@@ -207,4 +207,3 @@ export function applyMerge(master, sub, preview) {
   }
   return { ...master, activities: acts };
 }
-export { withRecord, readRecord, FLAG_TEXT, planOf };
