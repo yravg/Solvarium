@@ -7,6 +7,8 @@ import * as E from '../src/engine/engine.js';
 import { A20, a20Project, scenOf, variantProject, evaluate, threeVersions, setDur, addActivity, removeActivity, setCodes, onlyIn, orderIssues, finishTriples, syncActuals, SYNC_FIELDS } from '../src/workspace/logic/riskScenarios.js';
 import { MODELS, SPIDER_K, cdf, quantile, targetAt, probAt, wdToMoment, momentText, compareModels, A20_REFERENCE } from '../src/workspace/logic/riskCurves.js';
 
+import * as M from '../src/workspace/logic/mcSetup.js';
+import { nodeWorkers } from './mc-lib.mjs';
 import { targetRows, probOfValue, fixTargets, bufferState, trendPoint, recreateTrends, criticalSchedule, exportRows, toCsv, toMarkdown } from '../src/workspace/logic/riskTargets.js';
 
 let fails = 0, passes = 0;
@@ -219,6 +221,103 @@ await t('F43 / F63 export rows (seed, iterations, fingerprint, curve model per r
   ok(csv[1].startsWith('project,project,A20 SDPM example,70,23.05,4.05,10478.67,'), 'CSV values are rounded to 2 decimals: ' + csv[1].slice(0, 60));
   eq(toMarkdown(ex).split('\n').length, 8, 'Markdown: header, rule, six rows');
 });
+
+// ---------------------------------------------------------------- F66
+const NW = nodeWorkers();
+const chain14 = () => {
+  const durs = [5, 4, 6, 7, 8, 6, 9, 8, 7, 6, 7, 8, 7, 10], H = 400;
+  return { ...A20P, horizon: H, calendars: { wd5: E.makeCalendar('wd5', '5-day week', [1, 1, 1, 1, 1, 0, 0], 3, H) }, ext: undefined,
+    activities: durs.map((d, i) => ({ id: 'A' + (i + 1), name: 'Activity A' + (i + 1), dur: d, preds: i ? [{ id: 'A' + i, type: 'FS', lag: 0 }] : [], req: { EQ: 1 }, cal: 'wd5' })) };
+};
+const withSetup = (p, patch) => ({ ...p, ext: { ...(p.ext || {}), F66: { ...(p.ext && p.ext.F66), ...patch } } });
+const run = (p, patch, workers = 1) => { const pl = M.payloadOf(withSetup(p, patch)); return M.runPayload(pl, { spawn: NW.spawn, workers }); };
+
+await t('F66 setup, inputs and configuration', () => {
+  const s = M.setupOf(A20P);
+  eq([s.mode, s.base, s.iterations, s.seed, s.dist], ['sched', 'scenarios', 10000, 42, 'tri'], 'defaults: Scheduling, from the three scenarios, 10,000 iterations, seed 42, triangle');
+  eq([M.setupOf(withSetup(A20P, { iterations: 50, mode: 'x', seed: 'abc' }))].map(x => [x.iterations, x.mode, x.seed]), [[100, 'sched', 42]], 'iterations clamp to 100.., an unknown mode falls back, a bad seed falls back');
+  const { inputs } = M.inputsOf(A20P);
+  eq(['A1', 'A2', 'A3', 'A4', 'A5'].map(id => [inputs[id].o, inputs[id].ml, inputs[id].p]), [[3, 4, 7], [4, 6, 11], [4, 7, 13], [1, 3, 5], [1, 2, 4]], 'inputs come from the Opt / ML / Pess versions of Risk scenarios');
+  eq(Object.keys(M.inputsOf(withSetup(A20P, { select: ['A2'] })).inputs), ['A2'], 'the activity selection narrows the inputs');
+  eq(M.inputsOf(setDur(A20P, 'opt', 'A1', 5)).skipped, [{ id: 'A1', reason: 'order' }], 'an activity whose opt exceeds its ML is skipped and reported');
+  const tpl = M.inputsOf(withSetup(A20P, { base: 'template' })).inputs;
+  eq([Object.keys(tpl).join(','), tpl.A4.o, tpl.A4.p], ['A1,A2,A3,A4', 2.7, 4.2], 'template 0.9 / 1.4 x ML, activities under 3 days left out');
+  eq(M.inputsOf(withSetup(A20P, { base: 'manual', inputs: { A2: { o: 5, ml: 6, p: 9, dist: 'logn' } } })).inputs.A2.dist, 'logn', 'manual inputs keep their own distribution');
+  const cfg = M.buildCfg(withSetup(A20P, { events: [{ id: 'E1', acts: ['A2', 'A4'], prob: 85, o: 1, ml: 2, p: 5, cost: 100 }], groups: [{ id: 'G1', acts: ['A2', 'A4'], rho: 0.6 }] }));
+  eq([cfg.events[0].prob, cfg.groups.length, cfg.cost.items.A1.timeDep, cfg.cost.items.A2.timeDep], [0.85, 1, 1600, 2400], 'events percent -> fraction, groups kept, time-dependent cost = duration x R$400');
+  eq(M.buildCfg(withSetup(A20P, { corr: { groups: false }, groups: [{ id: 'G1', acts: ['A2', 'A4'], rho: 0.6 }] })).groups, [], 'correlation groups unchecked: none passed');
+  eq([M.FIELD_SUPPORT.volume, M.FIELD_SUPPORT.productivity, M.FIELD_SUPPORT.cost], ['none', 'none', 'derived'], 'volume and productivity are stated as not sampled');
+});
+
+await t('F66 results (A20, seeded, three modes)', async () => {
+  const N = 4000, sched = await run(A20P, { iterations: N, seed: 7 }), none = await run(A20P, { iterations: N, seed: 7, mode: 'none' }), rcs = await run(A20P, { iterations: N, seed: 7, mode: 'rcs' });
+  ok(sched.ok && none.ok && rcs.ok, 'all three modes run');
+  const fs = M.finishWd(sched), fn = M.finishWd(none);
+  ok(Math.min(...fs) >= 12 && Math.max(...fs) <= 35, 'every finish lies between the all-optimistic 12 wd and the all-pessimistic 35 wd');
+  ok(fn.every((x, i) => x <= fs[i]), 'None (fixed critical path) never finishes later than Scheduling, iteration by iteration');
+  const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
+  near(mean(fn), 22.0, 0.25, 'None mean = sum of the triangle means on A1-A3-A2-A5 = 14/3 + 8 + 7 + 7/3 = 22.0 wd');
+  ok(mean(fs) >= mean(fn) && mean(fs) - mean(fn) < 0.3, 'Scheduling is never below None; the parallel branch A4 (1-5 d) rarely beats A2 (4-11 d), so the gap is small');
+  eq(rcs.rc, true, 'RCS mode runs the resource-levelled iterations'); eq(sched.rc, false, 'Scheduling mode does not');
+  eq([sched.crit.A1, sched.crit.A3, sched.crit.A5], [1, 1, 1], 'A1, A3, A5 are on every path: criticality 1');
+  ok(sched.crit.A2 + sched.crit.A4 >= 1 && sched.crit.A2 > sched.crit.A4, 'A2 (6 d) is critical far more often than A4 (3 d)');
+  eq(M.critText({ crit: { X: 0.212 }, iterations: 1000 }, 'X'), '212 of 1,000 = 0.212', 'criticality text as in the mock');
+  eq(M.critText({ crit: { X: 0.5 }, iterations: 10000 }, 'X'), '5,000 of 10,000 = 0.500', 'thousands separators');
+  const s = M.summary(sched);
+  ok(s.p[10] <= s.p[50] && s.p[50] <= s.p[80] && s.p[80] <= s.p[90], 'P10 <= P50 <= P80 <= P90');
+  eq(s.det, 19, 'the deterministic finish is 19 wd');
+  const h = M.histogramWd(sched, 12);
+  eq([h.reduce((a, b) => a + b.n, 0), h[h.length - 1].cum], [N, 1], 'histogram holds every iteration, cumulative ends at 1');
+  const d = M.dataTable(sched);
+  eq([d.length, d[0].slice(0, 3), M.dataFileName(sched)], [N + 1, ['iteration', 'finish_wd', 'cost'], 'mc-data-seed7-n4000.csv'], 'data table: header + one row per iteration; the file name carries the seed');
+  eq(M.dataCsv(sched).split('\n').length, N + 1, 'CSV has the same rows');
+  near(mean(Array.from(sched.cost)), 10000, 200, 'mean cost = R$400 x sum of the mean durations (4.67 + 6.33 + 8 + 3 + 2.33 = 25 d) = R$10,000');
+  eq(M.tornado(sched, 'ssi')[0].id, 'A3', 'the SSI tornado ranks A3 (largest spread, always critical) first');
+  eq(M.scatter(sched, 100).length, 100, 'scatter holds 100 points');
+  const g = M.riskGantt(sched, A20P), a1 = g.find(r => r.id === 'A1'), a5 = g.find(r => r.id === 'A5');
+  eq([a1.start, a1.finish, a1.crit, a5.finish], [0, 4, 1, 19], 'risk Gantt: deterministic bars in working days, criticality shading');
+  ok(M.areas(sched, A20P)[0].n === 5, 'areas: one row per top-level phase');
+  const again = await run(A20P, { iterations: N, seed: 7 }), other = await run(A20P, { iterations: N, seed: 8 });
+  ok(again.fingerprint === sched.fingerprint && other.fingerprint !== sched.fingerprint, 'same seed -> same fingerprint, another seed -> another');
+});
+
+await t('F66 risk events: trigger chart, periods, common risks', async () => {
+  const ev = { id: 'E1', acts: ['A2'], prob: 50, o: 1, ml: 2, p: 3, cost: 0 }, N = 2000;
+  const r = await run(A20P, { iterations: N, seed: 3, events: [ev] });
+  const tc = M.triggerChart(r)[0];
+  near(tc.share, 0.5, 0.05, 'trigger chart: a 50 % event fires in about half the iterations');
+  eq([tc.n, M.riskPeriods(r, A20P)[0].from, M.riskPeriods(r, A20P)[0].to], [N, 11, 17], 'risk period = the span of the linked activity (A2: 11 to 17 wd)');
+  const s = withSetup(A20P, { events: [
+    { id: 'E1', acts: ['A1', 'A2', 'A3'], prob: 85, o: 20, ml: 25, p: 30 }, { id: 'E2', acts: ['A4'], prob: 55, o: 2, ml: 3, p: 4 }, { id: 'E3', acts: ['A5'], prob: 65, o: 8, ml: 10, p: 12 }] });
+  const c = M.commonRisks(M.setupOf(s));
+  eq(c.map(x => [x.id, x.cls, x.impact, x.score, x.level, x.common]), [['E1', 'VH', 5, 20, 'upper', true], ['E3', 'H', 4, 12, 'average', false], ['E2', 'A', 2, 4, 'low', false]], 'class x impact: 85 % VH x 5 = 20 upper; 65 % H x 4 = 12 average; 55 % A x 2 = 4 low');
+});
+
+await t('F66 Risk menu: set project values, exchange with Three scenarios, delete', () => {
+  const P = withSetup(chain14(), { base: 'template' }), r = M.setProjectValues(P, M.setupOf(P), 50);
+  eq(r.changed.length, 12, 'P50 changes 12 durations (those with ML >= 6)');
+  eq([r.changed.find(c => c.id === 'A7'), r.changed.find(c => c.id === 'A14')], [{ id: 'A7', from: 9, to: 10 }, { id: 'A14', from: 10, to: 11 }], 'A7 9 -> 10 and A14 10 -> 11 (triangle 0.9 / 1.4 x ML: P50 = 9.75 and 10.84)');
+  eq(r.project.activities.find(a => a.id === 'A7').dur, 10, 'the project carries the new value');
+  eq(P.activities.find(a => a.id === 'A7').dur, 9, 'the input project is untouched (pure)');
+  eq(M.setProjectValues(P, M.setupOf(P), 50).changed.length, 12, 'repeatable');
+  const ex = M.exportToScenarios(P, M.setupOf(P), { lo: 10, hi: 90 });
+  eq([ex.project.ext.F60.opt.durs.A7, ex.project.ext.F60.pes.durs.A7], [9, 11], 'export to Three scenarios: A7 P10 = 8.74 -> 9, P90 = 11.33 -> 11');
+  eq(M.inputsOf(ex.project, M.setupOf({ ...ex.project, ext: { F60: ex.project.ext.F60 } })).inputs.A7, { o: 9, ml: 9, p: 11, dist: 'tri', basis: 'scenarios' }, 'and importing them back gives the same three values');
+  const del = M.deleteResults(M.setupOf(withSetup(A20P, { runs: [{}, {}, {}], trends: [{}, {}] })));
+  eq([del.runs, del.trends, del.setup.runs, del.setup.trends], [3, 2, [], []], 'delete clears runs and trend points and reports the counts');
+  eq(del.setup.events, [], 'inputs and events are kept');
+  const v = M.viewStatus();
+  eq([v.length, new Set(v.map(x => x.id)).size, v.filter(x => x.status === 'built').length, v.filter(x => x.status === 'partial').length, v.filter(x => x.status === 'missing').length], [11, 11, 7, 1, 3], 'View > Risk analysis: 11 entries, 7 built, 1 partial, 3 missing');
+});
+
+await t('F66 determinism: 1 = 4 = 8 workers', async () => {
+  const pl = M.payloadOf(withSetup(A20P, { iterations: 1250, seed: 5, events: [{ id: 'E1', acts: ['A2'], prob: 40, o: 1, ml: 2, p: 4, cost: 0 }] }));
+  const v = await M.verifyWorkers(pl, [1, 4, 8], { spawn: NW.spawn });
+  ok(v.identical, 'the same P50 / P80 and result hash for 1, 4 and 8 workers');
+  ok(/^seed 5 · 1,250 · blocks of 250 · 1 = 4 = 8 workers: identical P50\/P80, result hash [0-9a-f]{8}$/.test(M.determinismLine(v)), 'determinism line: ' + M.determinismLine(v));
+  eq(M.payloadOf({ ...A20P, ext: { F66: { base: 'manual', inputs: {} } } }).error, 'noinputs', 'nothing to simulate is reported, not run');
+});
+NW.cleanup();
 
 console.log(`\ntest-ws-c09: ${passes} passed, ${fails} failed`);
 if (fails) process.exit(1);
