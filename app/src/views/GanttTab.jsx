@@ -353,6 +353,7 @@ export default function GanttTab({ v, ctx }) {
                       {v.gtEdit ? <div className="gt-bar" data-bar={r.aid} data-testid={r.aid ? 'gt-ms-' + r.aid : undefined} tabIndex={0} aria-label={r.tip} style={sx(r.msStyle)} /> : <div title={r.tip} style={sx(r.msStyle)} />}
                       {r.pctFillStyle ? <div style={sx(r.pctFillStyle)} data-pct={r.pct} /> : null}
                       {r.gaps ? r.gaps.map(g => <div key={g.key} style={sx(g.style)} />) : null}
+                      {r.sigMark ? <span data-testid={'gt-sig-' + r.aid} title={r.sigMark.code} style={{ position: 'absolute', left: r.sigMark.x, top: r.sigMark.top, fontSize: 12, lineHeight: '12px', color: r.sigMark.color, textShadow: '0 0 2px #FBF7EE, 0 0 2px #FBF7EE', zIndex: 5, pointerEvents: 'none' }}>{r.sigMark.glyph}</span> : null}
                       {r.marks ? r.marks.map(m => <div key={m.key} title={m.title} style={sx(m.style)}>{m.glyph}</div>) : null}
                       <div style={sx(r.lblStyle)}>{r.lbl}</div>
                     </div>

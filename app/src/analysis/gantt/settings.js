@@ -18,7 +18,7 @@ export const HIST_MODES = ['units', 'hours'];
 export const HIST_BUCKETS = ['day', 'week', 'month'];
 export const PAGE_SIZES = ['none', 'A3', 'A1'];
 // the Spider float / drag / criticality columns of the activity table (analysis/gantt/spiderCols.js), hours or days, and the header-click sort
-export const SPIDER_COLS_ALL = ['tff', 'ff', 'sup', 'fxs', 'fxf', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly'];
+export const SPIDER_COLS_ALL = ['tff', 'ff', 'sup', 'fxs', 'fxf', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly', 'sig'];
 export const FLOAT_UNITS = ['h', 'd'];
 export const DRAG_CALS = ['activity', 'project', '24h']; // the calendar the drag is counted in: the activity's own, the project (Main) one, a 24 h day
 export const SORT_KEYS = ['id', 'name', 'dur', 'sd', 'fd', 'tf', 'tff', 'ff', 'sup', 'fxs', 'fxf', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly'];
@@ -27,7 +27,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   // links (SPG-13/14/15/16)
   linkStyle: 'spider', links: null, shiftLags: false, drivingBold: false, longestPath: false, linksCollapsed: true, resDeps: false,
   // F07 link filters (the beam of the selected activity, driving links only), assignment rows under activities, the shared vertical cursor, material rows (Ctrl+M)
-  linkBeam: false, linkDrivingOnly: false, asgRows: false, asgOpen: {}, showCursor: true, showMaterials: false, chartEdit: true,
+  colorSignal: '', signalMarkers: false, linkBeam: false, linkDrivingOnly: false, asgRows: false, asgOpen: {}, showCursor: true, showMaterials: false, chartEdit: true,
   // progress (SPG-10)
   progressField: 'phys', twoTone: false,
   // time scale (SPG-01..05)
@@ -96,6 +96,7 @@ export function normalizeSettings(s) {
   o.tableW = o.tableW == null || o.tableW === '' ? null : num(o.tableW, 380, 760, null);
   o.view = oneOf(o.view, ['act', 'res', 'tl'], 'act');
   o.spiderCols = (Array.isArray(o.spiderCols) ? o.spiderCols : D.spiderCols).filter((x, i, a) => SPIDER_COLS_ALL.includes(x) && a.indexOf(x) === i);
+  o.colorSignal = /^[A-Za-z][A-Za-z0-9_]{1,31}$/.test(o.colorSignal || '') ? o.colorSignal : ''; // F52: the signal that colours the bars
   o.reserveCols = (Array.isArray(o.reserveCols) ? o.reserveCols : D.reserveCols).filter((x, i, a) => SPIDER_COLS_ALL.includes(x) && a.indexOf(x) === i); // F06: the same columns on a project without a Spider source (default none)
   o.floatUnit = oneOf(o.floatUnit, FLOAT_UNITS, D.floatUnit);
   o.dragCal = oneOf(o.dragCal, DRAG_CALS, D.dragCal);
@@ -105,7 +106,7 @@ export function normalizeSettings(s) {
   o.annotations = (Array.isArray(o.annotations) ? o.annotations : []).filter(a => a && typeof a.text === 'string').slice(0, 200)
     .map(a => ({ id: String(a.id || ''), text: a.text.slice(0, 200), date: a.date == null ? null : String(a.date), row: a.row == null ? null : String(a.row) }));
   for (const k of ['links', 'shiftLags', 'drivingBold', 'longestPath', 'linksCollapsed', 'resDeps', 'twoTone', 'autoFit', 'shadeNonWork', 'dataDateLine', 'showAlap', 'showFlex', 'showCompared',
-    'linkBeam', 'linkDrivingOnly', 'asgRows', 'showCursor', 'showMaterials', 'chartEdit', 'showOnlyInCompared', 'showMilestones', 'showConstraints', 'showGroupBars', 'groupTint', 'invertFilter', 'histAvail', 'histCentre', 'highlightOver']) {
+    'signalMarkers', 'linkBeam', 'linkDrivingOnly', 'asgRows', 'showCursor', 'showMaterials', 'chartEdit', 'showOnlyInCompared', 'showMilestones', 'showConstraints', 'showGroupBars', 'groupTint', 'invertFilter', 'histAvail', 'histCentre', 'highlightOver']) {
     if (k === 'links' && (o[k] == null)) continue;
     o[k] = !!o[k];
   }
