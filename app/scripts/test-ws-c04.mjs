@@ -24,6 +24,8 @@ import { spiderAnalysis } from '../src/analysis/parity/api.js';
 import { normalizeProps, dayOf, isoOf, deadlineWdOf, finishDayOfWd, floatRows, criticalCount, thresholdCounts, riskClass, rebandRegister, newProjectPayload } from '../src/workspace/logic/projectProps.js';
 import { synthDayProject, runBench, BENCHES, hashRun, determinism, capacityRows, storageUsage, moneyCheck } from '../src/workspace/logic/perfMonitor.js';
 import { SYNTHETIC_RSC, benchSynthetic, benchOpenProject, benchCasaFeliz, benchPsplib, goalMeter, benchCsv, benchMarkdown } from '../src/workspace/logic/levelBench.js';
+import { thresholdCritical, reviewSettings, criticalSettings } from '../src/workspace/logic/critThreshold.js';
+import { scheduleOf } from '../src/analysis/quality/schedule.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import c04strings from '../src/i18n/ws/c04.js';
 
@@ -410,6 +412,23 @@ await t('F23 properties record, dates, target finish and the live critical count
   eq([riskClass(85, d.risk.classes), riskClass(60, d.risk.classes), riskClass(10, d.risk.classes)], ['vhigh', 'high', 'vlow'], 'probability classes');
   eq(rebandRegister([{ prob: 10 }, { prob: 25 }, { prob: 45 }, { prob: 65 }, { prob: 85 }, { prob: 90, status: 'closed' }], d.risk.classes), { vhigh: 1, high: 1, average: 1, low: 1, vlow: 1 }, 'the register re-banded (closed risks left out)');
   eq(rebandRegister([{ prob: 45 }], { vhigh: 80, high: 40, average: 30, low: 20 }).high, 1, 'a class edit re-bands at once');
+});
+await t('F23 critical threshold is the one value the Gantt, DCMA and Dashboard read (F06 stays the fallback)', () => {
+  const p = E.buildConstruction(), cpm = E.solveCPM(p);
+  eq(normalizeProps(null).critical.basis, reviewSettings(null).basis, 'one default basis for the F23 dialog and the F06 review');
+  ok(criticalSettings(p) === null, 'no record anywhere: the engine critical set stays in charge');
+  const f23 = { ...p, ext: { F23: { critical: { hours: 8, basis: 'start' } } } };
+  const s23 = thresholdCritical(f23, cpm);
+  ok(s23 && s23.size === 16 && s23.has('A26'), 'F23 8 h widens the set to 16 (A26 has 1 wd of float)');
+  const both = { ...p, ext: { F06: { thresholdH: 80, basis: 'start' }, F23: { critical: { hours: 8, basis: 'start' } } } };
+  eq(thresholdCritical(both, cpm).size, 16, 'F23 wins over F06 when both are saved');
+  const f06 = { ...p, ext: { F06: { thresholdH: 8, basis: 'start' } } };
+  eq(thresholdCritical(f06, cpm).size, 16, 'F06 is the fallback when F23 has no critical value');
+  eq(criticalSettings({ ...p, ext: { F23: { baseline: { version: '1' } }, F06: { thresholdH: 8 } } }).source, 'F06', 'an F23 record without a critical value (baseline only) does not hide F06');
+  eq(scheduleOf(f23, cpm).acts.filter(a => a.crit).length, 16, 'DCMA: the quality schedule flags the same 16 critical activities');
+  eq(scheduleOf(p, cpm).acts.filter(a => a.crit).length, cpm.critical.size, 'DCMA: no threshold = the engine set');
+  const { app } = headless(f23);
+  eq(app.critSet({ kind: 'cpm' }).size, 16, 'Gantt: critSet follows F23');
 });
 await t('F23 New project step: tmd001 v1, data date 31/05/2010, target 01/07/2010, an empty plan with a root phase', () => {
   const p = newProjectPayload(E, { code: 'TMD001', name: 'Teste de Marcos Decisorios', dataDate: '2010-05-31', targetDate: '2010-07-01' });

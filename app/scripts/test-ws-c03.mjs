@@ -55,7 +55,7 @@ async function versionKeeps(key, value) {
   const fin = reviewModel(p, START, { basis: 'finish', withDrag: false });
   ok(fin.rows.every(r => r.floatH === r.finH), 'F06: finish basis reads the finish float');
   // settings are clamped
-  eq(reviewSettings({ thresholdH: -5, basis: 'zzz', unit: 'd', dragCal: 'nope' }), { thresholdH: 0, basis: 'start', unit: 'd', dragCal: 'activity', floats: true }, 'F06: bad settings fall back');
+  eq(reviewSettings({ thresholdH: -5, basis: 'zzz', unit: 'd', dragCal: 'nope' }), { thresholdH: 0, basis: 'finish', unit: 'd', dragCal: 'activity', floats: true }, 'F06: bad settings fall back');
   // saved threshold drives the day-grid critical set; none saved = the engine's own set
   ok(thresholdCritical(p, cpm) === null, 'F06: no saved threshold keeps the engine critical set');
   const withT = { ...p, ext: { F06: { thresholdH: 8 } } };

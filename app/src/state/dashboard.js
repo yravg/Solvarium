@@ -2,6 +2,7 @@
 import { ANALYSIS_TABS, AREAS, makeAnalysisContext } from '../analysis/context.js';
 import { buildHealthReportMd, dcmaHealthScore, dcmaSummary, floatHistogram } from '../agent/dcma.js';
 import { listScenarios as listCrashScenarios } from '../analysis/timecost/model.js';
+import { thresholdCritical } from '../workspace/logic/critThreshold.js';
 import { pillText } from '../agent/mentions.js';
 import { tick as playTick } from '../analysis/timecost/playback.js';
 import { activeProvider, providerReady } from '../agent/models.js';
@@ -19,7 +20,8 @@ export const dashboardActions = {
     const sdv = this.spiderDisplay(dd), spFmt = sdv ? this.spiderFmt() : null;
     const spRow = (id) => (sdv ? sdv.a.byCode.get(id) : null), spLev = (id) => (sdv && sdv.run ? sdv.run.rows.get(id) : null);
     const spDayH = (id) => (spRow(id) ? spRow(id).dayH || 8 : 8);
-    const isCrit = (a) => (sdv ? (sdv.run ? sdv.run.rows.get(a.id) && sdv.run.rows.get(a.id).rcCritical : !!(spRow(a.id) && spRow(a.id).critical && !spRow(a.id).hammock)) : bl.TF[a.id] === 0);
+    const tcs = sdv ? null : thresholdCritical(p, bl); // the saved critical threshold (F23, else F06) on the day grid
+    const isCrit = (a) => (sdv ? (sdv.run ? sdv.run.rows.get(a.id) && sdv.run.rows.get(a.id).rcCritical : !!(spRow(a.id) && spRow(a.id).critical && !spRow(a.id).hammock)) : tcs ? tcs.has(a.id) : bl.TF[a.id] === 0);
     const critIds = p.activities.filter(isCrit);
     const spStart = (id) => spFmt.date(spLev(id) ? spLev(id).S : spRow(id).ES), spFin = (id) => spFmt.date(spLev(id) ? spLev(id).F : spRow(id).EF);
     const spDurD = sdv ? (sdv.run ? sdv.run.summary : sdv.a.project).durPlanD : null, spDurH = sdv ? (sdv.run ? sdv.run.summary : sdv.a.project).durPlanH : null;

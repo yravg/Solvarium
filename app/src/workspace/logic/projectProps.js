@@ -11,9 +11,10 @@
 //   newProjectPayload(E, o)                   the engine project of the New project step: an empty plan with a root phase
 import { wdBefore } from '../../engine/engine.js';
 import { spiderAnalysis } from '../../analysis/parity/api.js';
+import { DEFAULT_BASIS } from './critThreshold.js';
 
 export const PROPS_DEFAULTS = Object.freeze({
-  dataTime: '08:00', targetTime: '08:00', critical: { hours: 0, basis: 'finish' }, defaultDur: 5, autoRecalc: true,
+  dataTime: '08:00', targetTime: '08:00', critical: { hours: 0, basis: DEFAULT_BASIS }, defaultDur: 5, autoRecalc: true,
   format: { date: 'dd/mm/yyyy', time: 'HH:mm', decimals: 2 }, baseline: { code: '', version: '', storage: '' },
   thresholds: { highFloat: 44, upper: 20, average: 8 }, risk: { classes: { vhigh: 80, high: 60, average: 40, low: 20 }, impact: [1, 2, 3, 4, 5] },
   portfolio: { member: false, name: '' },
@@ -25,7 +26,7 @@ export function normalizeProps(rec) {
   const c = r.critical || {}, f = r.format || {}, b = r.baseline || {}, th = r.thresholds || {}, rk = r.risk || {}, cl = rk.classes || {}, pf = r.portfolio || {};
   return {
     dataTime: time(r.dataTime, D.dataTime), targetTime: time(r.targetTime, D.targetTime),
-    critical: { hours: nonNeg(c.hours, 0), basis: c.basis === 'start' ? 'start' : 'finish' },
+    critical: { hours: nonNeg(c.hours, 0), basis: c.basis === 'start' || c.basis === 'finish' ? c.basis : DEFAULT_BASIS },
     defaultDur: Math.round(nonNeg(r.defaultDur, 5)), autoRecalc: r.autoRecalc !== false,
     format: { date: ['dd/mm/yyyy', 'mm/dd/yyyy', 'yyyy-mm-dd', 'dd-Mon-yy'].includes(f.date) ? f.date : D.format.date, time: f.time === 'none' ? 'none' : 'HH:mm', decimals: Math.max(0, Math.min(6, Math.round(nonNeg(f.decimals, 2)))) },
     baseline: { code: String(b.code || ''), version: String(b.version || ''), storage: String(b.storage || '') },
