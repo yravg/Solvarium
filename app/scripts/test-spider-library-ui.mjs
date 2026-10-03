@@ -12,6 +12,7 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { build, act, link, sd } from './spider-synth.mjs';
 
+import { openTab, activeTab } from './nav-lib.mjs';
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -50,11 +51,11 @@ try {
   pg.on('pageerror', e => errors.push(e.message));
   pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT_AUTHORITY_INVALID|Failed to load resource/i.test(m.text())) errors.push(m.text().slice(0, 160)); });
   const text = async (sel) => (await pg.innerText(sel)).replace(/\s+/g, ' ').trim();
-  const lab = async (name) => { await pg.click('[data-testid="lab-toggle"]'); await pg.click('[data-testid="lab"] button:text-is("' + name + '")'); };
+  const lab = async (name) => await openTab(pg, name);;
 
   console.log('the shelf lists the folder');
   await pg.goto(BASE); await pg.waitForSelector('.gtop');
-  await pg.click('.gt-tabs button:text-is("Projects")');
+  await openTab(pg, 'Projects');
   await pg.waitForSelector('[data-testid="folder-library"]', { timeout: 15000 });
   ok((await text('.projects-lead:has(+ [data-testid="folder-library"])')).includes(dir.replace(/\\/g, '/')) || (await pg.innerText('body')).includes('schedmate-library-'), 'the shelf names the temporary folder');
   ok(/Spider Project\s*2/.test(await text('[data-testid="lib-cat-spider"]')), 'the Spider category counts both .json files: ' + await text('[data-testid="lib-cat-spider"]'));
@@ -69,7 +70,7 @@ try {
   ok(/Spider/.test(await text('[data-testid="calc-chip"]')), 'the calculation-profile chip reads Spider: ' + await text('[data-testid="calc-chip"]'));
   const panel = await pg.$('button[title="Close"]');
   if (panel) { ok(/Spider source kept/.test(await pg.innerText('body')), 'the import panel says the Spider source is kept'); await panel.click(); }
-  await pg.click('.gt-tabs button:text-is("Gantt")');
+  await openTab(pg, 'Gantt');
   await pg.waitForSelector('[data-testid="gt-row-A"]');
   ok(/Spider minute CPM/.test(await text('[data-testid="calc-stamp"]')), 'the KPI stamp names the Spider minute CPM: ' + await text('[data-testid="calc-stamp"]'));
   ok(await text('[data-testid="gt-row-A"] [data-testid="gt-cell-fd"]') === '02/01/24 17:00', 'the Gantt shows the Spider minute dates (A finishes 02/01/24 17:00)');
@@ -79,7 +80,7 @@ try {
   ok(/2\/2/.test(await text('[data-testid="spider-parity-activities"]')), 'both activities match: ' + await text('[data-testid="spider-parity-activities"]'));
 
   console.log('a file in a sub folder, saved as a project: the version keeps the source');
-  await pg.click('.gt-tabs button:text-is("Projects")');
+  await openTab(pg, 'Projects');
   await pg.waitForSelector('[data-testid="folder-library"]');
   await pg.click('[data-testid="lib-cat-spider"]');
   await pg.click('.lib-dirs button[title="sub"]');
@@ -89,7 +90,7 @@ try {
   const p2 = await pg.$('button[title="Close"]'); if (p2) await p2.click();
   ok(/Spider/.test(await text('[data-testid="calc-chip"]')), 'chip: Spider');
   await pg.reload(); await pg.waitForSelector('.gtop'); await pg.waitForSelector('[data-testid="calc-chip"]', { timeout: 15000 });
-  await pg.click('.gt-tabs button:text-is("Gantt")');
+  await openTab(pg, 'Gantt');
   await pg.waitForSelector('[data-testid="gt-row-X"]');
   ok(/Spider/.test(await text('[data-testid="calc-chip"]')) && await text('[data-testid="gt-row-X"] [data-testid="gt-cell-fd"]') === '01/01/24 17:00', 'after a reload the saved version still runs on the Spider source (X finishes 01/01/24 17:00)');
   await lab('Validation');

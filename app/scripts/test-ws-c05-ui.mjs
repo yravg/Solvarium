@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 const require_fs_read = (p) => readFileSync(p, 'utf8');
 import { build, act, link, sd } from './spider-synth.mjs';
 
+import { openTab, activeTab } from './nav-lib.mjs';
 const BASE = process.env.UI_URL || 'http://localhost:33115';
 const SHOTS = process.env.SHOT_DIR || '';
 let fails = 0;
@@ -53,7 +54,7 @@ const openWin = async (fid, props) => {
 };
 const importProject = async (f) => {
   await hide();
-  await pg.click('.gt-tabs button:text-is("Projects")');
+  await openTab(pg, 'Projects');
   await pg.setInputFiles('[data-testid="project-import-input"]', f);
   await pg.waitForSelector('[data-testid="calc-chip"], [data-testid="parent-prompt"]');
   if (await pg.isVisible('[data-testid="parent-prompt"]')) { await pg.click('[data-testid="parent-new"]'); await pg.waitForSelector('[data-testid="calc-chip"]'); }

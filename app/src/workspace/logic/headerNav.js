@@ -1,4 +1,4 @@
-// Header navigation (U10): the main tabs and the Lab entries sorted into six named groups, the breadcrumb of the active screen,
+// Header navigation (U10): the main tabs and the Lab entries sorted into seven named groups, the breadcrumb of the active screen,
 // the mapping table "where did every tab go" and the narrow-window split into visible groups and a More menu. Pure.
 // MAIN_TABS / LAB_TABS are the lists App.jsx builds its tabs from, so the groups can never miss a tab (scripts/test-ws-w2.mjs).
 import { ANALYSIS_TABS } from '../../analysis/context.js';
@@ -7,13 +7,15 @@ export const HOME = 'projects';
 export const MAIN_TABS = ['projects', 'dash', 'gantt', 'data', 'agent', 'models', ...ANALYSIS_TABS];
 export const LAB_TABS = ['sim', 'how', 'drag', 'valid'];
 
+// Seven ribbon groups (owner choice, Option A). Every screen is in exactly one; Projects (the home) sits first in Plan.
 export const GROUPS = [
-  { id: 'plan', tabs: ['dash', 'gantt', 'data', 'agent', 'models'] },
-  { id: 'rescost', tabs: ['timecost'] },
-  { id: 'analyse', tabs: ['assurance', 'risk'] },
-  { id: 'control', tabs: ['forensics'] },
+  { id: 'plan', tabs: ['projects', 'dash', 'data'] },
+  { id: 'schedule', tabs: ['gantt', 'sim'] },
+  { id: 'resources', tabs: ['timecost'] },
+  { id: 'analyse', tabs: ['assurance', 'forensics', 'drag', 'valid'] },
+  { id: 'risk', tabs: ['risk'] },
+  { id: 'assist', tabs: ['agent', 'models', 'how'] },
   { id: 'report', tabs: ['reports'] },
-  { id: 'lab', tabs: LAB_TABS },
 ];
 
 export const groupOf = (tab) => { const g = GROUPS.find(x => x.tabs.includes(tab)); return g ? g.id : null; };
@@ -31,8 +33,8 @@ export function mappingTable(tabs = [...MAIN_TABS, ...LAB_TABS]) {
   return { rows, missing: rows.filter(r => !r.group).map(r => r.tab) };
 }
 
-// Narrow windows: how many groups the row shows before the rest fold into More. Calibrated so 1100 px shows three and 1340 px all six.
-export const slotsFor = (width) => Math.max(2, Math.min(GROUPS.length, Math.floor((width - 700) / 105)));
+// Narrow windows: how many groups the row shows before the rest fold into More. Calibrated so 1100 px shows four and 1340 px all seven.
+export const slotsFor = (width) => Math.max(2, Math.min(GROUPS.length, Math.floor((width - 620) / 100)));
 export function visibleGroups(width, groups = GROUPS) {
   const n = slotsFor(width);
   return n >= groups.length ? { shown: groups.map(g => g.id), more: [] } : { shown: groups.slice(0, n).map(g => g.id), more: groups.slice(n).map(g => g.id) };
@@ -42,7 +44,7 @@ export function visibleGroups(width, groups = GROUPS) {
 export const GO_KEYS = { dash: 'D', gantt: 'G', data: 'T', agent: 'A', models: 'M', timecost: 'C', assurance: 'U', risk: 'R', forensics: 'F', reports: 'P', sim: 'I', how: 'H', drag: 'L', valid: 'V' };
 export const goTab = (letter) => { const L = String(letter || '').toUpperCase(); const e = Object.entries(GO_KEYS).find(([, k]) => k === L); return e ? e[0] : null; };
 
-// Alt+Shift+1..6: the group by position, and the screen it opens (the last used one when it still belongs to the group).
+// Alt+Shift+1..7: the group by position, and the screen it opens (the last used one when it still belongs to the group).
 export const groupByNumber = (n) => (GROUPS[n - 1] ? GROUPS[n - 1].id : null);
 export function groupTarget(gid, last = {}) {
   const g = GROUPS.find(x => x.id === gid);

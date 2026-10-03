@@ -11,7 +11,7 @@ import { runAct } from './barActions.js';
 import { LayoutChip } from '../ShellChrome.jsx';
 import * as D from '../logic/dock.js';
 
-function ctxOf(app, v, P) {
+export function ctxOf(app, v, P) {
   const ws = app.state.ws || D.emptyWs(), reg = new Map(((app._wsFeatureList && app._wsFeatureList.length ? app._wsFeatureList : FEATURES) || []).concat(app._wsExtra || []).map(f => [f.id, f]));
   let h = { canUndo: !!app._undo, canRedo: false };
   try { const i = app.histInfo ? app.histInfo() : null; if (i) h = { canUndo: !!i.canUndo || !!app._undo, canRedo: !!i.canRedo }; } catch { /* history not ready */ }
@@ -23,7 +23,7 @@ function ctxOf(app, v, P) {
   };
 }
 
-function Pop({ anchor, items, onPick, testid, width = 260 }) {
+export function Pop({ anchor, items, onPick, testid, width = 260 }) {
   const [pos, setPos] = useState(null);
   useLayoutEffect(() => { const r = anchor.current && anchor.current.getBoundingClientRect(); if (r) setPos({ left: Math.min(r.left, window.innerWidth - width - 8), top: r.bottom + 2 }); }, []);
   if (!pos) return null;
@@ -42,28 +42,43 @@ function Pop({ anchor, items, onPick, testid, width = 260 }) {
   );
 }
 
-export default function ShellBar({ app, v }) {
+/** The model every menu-bar view shares (flat menu row and the ribbon's Menus cluster). */
+export function useBar(app, v) {
   const P = usePanels(), refs = useRef({});
-  if (!app || !app.wsOpen || !app.state.ready) return null;
-  const ctx = ctxOf(app, v, P), bar = buildMenuBar(ctx), tb = toolbarModel(ctx), open = app.state.menu;
-  const tabs = [...(v.mainTabs || [])];
+  const ready = !!(app && app.wsOpen && app.state.ready);
+  const ctx = ready ? ctxOf(app, v, P) : null, open = app.state.menu, tabs = [...(v.mainTabs || [])];
   const toggle = (k) => app.setState(s => ({ menu: s.menu === k ? null : k, exportOpen: false, twOpen: false }));
   const pick = (it) => { app.setState({ menu: null }); runAct(app, it.act, { tabs }); };
   const hover = (k) => { if (open && String(open).startsWith('bar:') && open !== k) app.setState({ menu: k }); };
+  return { ready, ctx, bar: ready ? buildMenuBar(ctx) : [], tb: ready ? toolbarModel(ctx) : [], open, tabs, toggle, pick, hover, refs };
+}
+
+/** The 11 menu-bar groups (Project ... Help) with their pop-up menus. */
+export function BarMenus({ app, m, className = 'mb' }) {
+  const { bar, open, toggle, pick, hover, refs } = m;
+  return (
+    <div className={className} role="menubar" aria-label={tr('ws.bar.aria')}>
+      {bar.map(g => {
+        const k = 'bar:' + g.id;
+        return (
+          <React.Fragment key={g.id}>
+            <button type="button" ref={el => { refs.current[g.id] = el; }} role="menuitem" className={'mbtn' + (open === k ? ' open' : '')} aria-haspopup="menu" aria-expanded={open === k ? 'true' : 'false'} data-testid={'bar-' + g.id}
+              onClick={() => toggle(k)} onMouseEnter={() => hover(k)}>{g.label}</button>
+            {open === k ? <Pop anchor={{ current: refs.current[g.id] }} items={g.items} onPick={pick} testid={'bar-menu-' + g.id} /> : null}
+          </React.Fragment>
+        );
+      })}
+    </div>
+  );
+}
+
+export default function ShellBar({ app, v }) {
+  const m = useBar(app, v), grouped = usePanels().get('header').nav === 'groups';
+  if (!m.ready || grouped) return null; // grouped navigation: the menus and the toolbar live in the ribbon (Ribbon.jsx)
+  const { tb, open, tabs, toggle, pick, refs, ctx } = m;
   return (
     <div className="ws-shellbar" data-testid="ws-shellbar">
-      <div className="mb" role="menubar" aria-label={tr('ws.bar.aria')}>
-        {bar.map(g => {
-          const k = 'bar:' + g.id;
-          return (
-            <React.Fragment key={g.id}>
-              <button type="button" ref={el => { refs.current[g.id] = el; }} role="menuitem" className={'mbtn' + (open === k ? ' open' : '')} aria-haspopup="menu" aria-expanded={open === k ? 'true' : 'false'} data-testid={'bar-' + g.id}
-                onClick={() => toggle(k)} onMouseEnter={() => hover(k)}>{g.label}</button>
-              {open === k ? <Pop anchor={{ current: refs.current[g.id] }} items={g.items} onPick={pick} testid={'bar-menu-' + g.id} /> : null}
-            </React.Fragment>
-          );
-        })}
-      </div>
+      <BarMenus app={app} m={m} />
       <div className="lay"><LayoutChip app={app} /></div>
       <div className="tbx" role="toolbar" aria-label={tr('ws.bar.tb_aria')}>
         {tb.map(b => b.sep ? <span key={b.key} className="tsep" /> : b.menu ? (
