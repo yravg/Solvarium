@@ -157,6 +157,8 @@ export default class App extends React.Component {
     if (this.modelStore && this.modelStore.usage) this.modelStore.usage().then(aiUsage => this.setState(s => ({ agent: { ...s.agent, aiUsage } }))).catch(() => {});
   }
   componentDidUpdate(prevProps, prevState) {
+    // the ribbon group picked on the tab row only lasts while you stay on that screen (Ribbon.jsx ribbonGroup)
+    if (this.state.tab !== prevState.tab && this.state.ribbonGrp) this.setState({ ribbonGrp: null });
     if (this.state.dcmaBlocked && this.state.editRev !== prevState.editRev && !loopBlock(this.project)) this.runDcmaChecks();
     // T-26-11: a band, weight or set change re-scores the open health results at once
     const qs = st => st.an && st.an.quality && st.an.quality.scheme;

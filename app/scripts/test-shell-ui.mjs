@@ -2,11 +2,12 @@
 // Usage: node scripts/test-shell-ui.mjs   (dev server on :33033, or UI_URL=...)
 import { chromium } from 'playwright';
 
+import { openTab, activeTab } from './nav-lib.mjs';
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
-const lab = async (pg, name) => { await pg.click('[data-testid="lab-toggle"]'); await pg.click('[data-testid="lab"] button:text-is("' + name + '")'); };
-const tab = (pg, name) => pg.click('.gt-tabs button:text-is("' + name + '")');
+const lab = (pg, name) => openTab(pg, name);
+const tab = (pg, name) => openTab(pg, '' + name + '');
 const num = async (pg, key) => Number((await pg.innerText('[data-testid="kpi-' + key + '"] .v')).replace(/[^\d]/g, ''));
 
 const browser = await chromium.launch();
@@ -28,15 +29,9 @@ await page.click('[data-testid="switch-j30"]');
 ok((await page.innerText('[data-testid="switcher"]')).startsWith('j30'), 'picking j30 changes the label');
 await page.click('[data-testid="switcher"]'); await page.click('[data-testid="switch-construction"]');
 
-// 3. Lab menu
+// 3. Lab screens sit in the ribbon groups (Simulate under Schedule), no separate Lab menu in the grouped header
 await lab(page, 'Simulate');
-ok(/Lab · Simulate/.test(await page.innerText('[data-testid="lab-toggle"]')), 'Lab button shows Simulate');
-await page.click('[data-testid="lab-toggle"]');
-await page.keyboard.press('Escape');
-ok(!(await page.isVisible('[data-testid="lab"]')), 'Esc closes the Lab menu');
-await page.click('[data-testid="lab-toggle"]');
-await page.mouse.click(700, 700);
-ok(!(await page.isVisible('[data-testid="lab"]')), 'outside click closes the Lab menu');
+ok(await activeTab(page) === 'Simulate' && !(await page.isVisible('[data-testid="lab-toggle"]')), 'Simulate opens from the Schedule group; the grouped header has no Lab button');
 
 // 4. KPI strip visibility
 await tab(page, 'Projects');
@@ -48,11 +43,11 @@ ok(await page.isVisible('[data-testid="kpi-dur"]'), 'KPI strip present on Gantt'
 
 // 5. next step → Level now → toast → Undo
 const cpmDur = await num(page, 'dur');
-ok((await page.innerText('[data-testid="kpi-over"]')).includes('Level now'), 'Riverside at CPM offers Level now');
-await page.click('[data-testid="kpi-over"] [data-testid="kpi-action"]');
+ok((await page.innerText('[data-testid="level-airl"]')).includes('Level now'), 'Riverside at CPM offers Level now');
+await page.click('[data-testid="level-airl"]');
 await page.waitForSelector('[data-testid="toast"]');
 ok(/Leveled · \d+ → \d+/.test(await page.innerText('[data-testid="toast"]')), 'toast names the change: ' + (await page.innerText('[data-testid="toast"] span')));
-ok(/Leveled/.test(await page.innerText('[data-testid="stages"] .on')), 'stage reads Leveled');
+await page.waitForFunction(() => /Leveled/.test(document.querySelector('[data-testid="stages"] .on')?.innerText || ''), null, { timeout: 5000 }).catch(() => {}); ok(/Leveled/.test(await page.innerText('[data-testid="stages"] .on')), 'stage reads Leveled');
 await page.click('[data-testid="toast-undo"]');
 await page.waitForFunction(() => /CPM/.test(document.querySelector('[data-testid="stages"] .on').innerText));
 ok(await num(page, 'dur') === cpmDur, 'Undo returns to CPM and ' + cpmDur + ' wd');
@@ -63,10 +58,10 @@ await page.waitForTimeout(400);
 await page.click('[data-testid="more-toggle"]');
 await page.click('[data-testid="more-undo"]');
 await page.waitForTimeout(600);
-ok(!/SEARCHING/.test(await page.innerText('.kpis')) && await num(page, 'dur') === cpmDur, 'Undo during a running search stops it and restores CPM');
+ok(!/SEARCHING/.test(await page.innerText('[data-testid="hdr-status"]')) && await num(page, 'dur') === cpmDur, 'Undo during a running search stops it and restores CPM');
 
 // dataset switch drops the snapshot
-await page.click('[data-testid="kpi-over"] [data-testid="kpi-action"]');
+await page.click('[data-testid="level-airl"]');
 await page.click('[data-testid="switcher"]'); await page.click('[data-testid="switch-j30"]');
 await page.click('[data-testid="more-toggle"]');
 ok(await page.isDisabled('[data-testid="more-undo"]'), 'switching dataset drops the undo snapshot');

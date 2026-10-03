@@ -4,6 +4,7 @@
 import { chromium } from 'playwright';
 import { build, act, link } from './spider-synth.mjs';
 
+import { openTab, activeTab } from './nav-lib.mjs';
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const ONLY = (process.argv[2] || '').split(',').filter(Boolean);
 const want = (id) => !ONLY.length || ONLY.includes(id);
@@ -39,7 +40,7 @@ const spiderFile = () => build({
 });
 const importSpider = async () => {
   await overlay(false);
-  await pg.click('.gt-tabs button:text-is("Projects")');
+  await openTab(pg, 'Projects');
   await pg.setInputFiles('[data-testid="project-import-input"]', { name: 'synthetic-c01.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(spiderFile())) });
   await pg.waitForSelector('[data-testid="calc-chip"], [data-testid="parent-prompt"]');
   if (await pg.isVisible('[data-testid="parent-prompt"]')) { await pg.click('[data-testid="parent-new"]'); await pg.waitForSelector('[data-testid="calc-chip"]'); }
