@@ -573,6 +573,12 @@ await t('F45 matrix and live round trips (SP-01-03, SP-02-13, SP-19-11)', () => 
   const sp = FD.nativeFileMessage('Building.001.sprj', enc('SPIDER v26.10 project'));
   ok(sp && sp.version === '26.10' && /export the project as JSON/.test(sp.text) && sp.routes.length === 2, '.sprj message names the supported routes and the Spider version in the header');
   eq(FD.nativeFileMessage('plan.xer', enc('x')), null, 'other files get no .sprj message');
+  const nf = FD.nativeFileMessage('Meu.sprj', enc('SPIDER 23.08 project format 10')), of = FD.nativeFileMessage('Old.sprj', enc('SPIDER 23.08 project format 9'));
+  eq([nf.formatNo, nf.newer, of.newer, of.formatNo, FD.nativeFileMessage('x.sprj', enc('SPIDER')).newer], [10, true, false, 9, false], 'a format above the documented one is flagged newer (documented 9)');
+  const dp = { name: 'x', ext: {} };
+  eq([FD.decisionOf(dp).decision, FD.decisionOf(FD.withDecision(dp, 'pursue') && { ext: FD.withDecision(dp, 'pursue') }).decision], ['rely', 'pursue'], 'the Q3 decision defaults to rely on TSV / JSON and can be edited to pursue');
+  ok(FD.withDecision({ ext: { F1: 1 } }, 'rely').F1 === 1, 'editing the decision keeps the rest of the project data');
+  let threw = false; try { FD.withDecision(dp, 'maybe'); } catch { threw = true; } ok(threw, 'an unknown decision is refused');
   ok(FD.DECISION_SPRJ.reason.length > 100 && FD.IFC.state === 'gated', 'decision record and the gated IFC card carry a reason');
 });
 

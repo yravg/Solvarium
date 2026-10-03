@@ -502,6 +502,15 @@ const S = {
   'f16_rep_done': ['{n} links added; one Undo step', '{n} hubungan ditambahkan; satu langkah Urung'],
   'f16_rep_applied': ['repair applied', 'perbaikan diterapkan'],
   'f16_rep_kept': ['logic kept as imported', 'logika dipertahankan seperti diimpor'],
+  'f45_newer_h': ['Newer format than documented', 'Format lebih baru dari yang terdokumentasi'],
+  'f45_newer': ['{name} is format {n}; SchedMate documents format {d}. Export JSON or the table set from the Spider version that wrote it.', '{name} berformat {n}; SchedMate mendokumentasikan format {d}. Ekspor JSON atau set tabel dari versi Spider yang menulisnya.'],
+  'f45_decision_label': ['Native reader decision', 'Keputusan pembaca asli'],
+  'f45_decided': ['Decision: {d} (recorded {at})', 'Keputusan: {d} (dicatat {at})'],
+  'f45_pursue': ['Pursue a native reader', 'Kembangkan pembaca asli'],
+  'f45_rely': ['Rely on TSV and JSON', 'Andalkan TSV dan JSON'],
+  'f45_dec_edit': ['Edit decision (Q3)', 'Ubah keputusan (Q3)'],
+  'f45_dec_cancel': ['Cancel', 'Batal'],
+  'f45_pursue_n': ['Pursued: a read-only .sprj / .sdoc importer, size L. It must open a file with the same activity count as its JSON export and name every unreadable table. Not built yet; until it is, drop the JSON or the table set.', 'Dikejar: pengimpor .sprj / .sdoc hanya-baca, ukuran L. Harus membuka berkas dengan jumlah aktivitas sama dengan ekspor JSON-nya dan menyebut tabel yang tak terbaca. Belum dibangun; sampai saat itu, gunakan JSON atau set tabel.'],
 };
 const en = {}, id = {};
 for (const [k, [e, i]] of Object.entries(S)) { en['ws.c7.' + k] = e; id['ws.c7.' + k] = i; }
