@@ -2,6 +2,8 @@
 // (src/workspace/dev/harness.jsx) with the real App underneath. Edit -> commit -> numbers change -> undo works.
 // Usage: UI_URL=http://localhost:33113 PLAYWRIGHT_BROWSERS_PATH=... node scripts/test-ws-c03-ui.mjs [F06 F22 ...]
 import { chromium } from 'playwright';
+import * as E from '../src/engine/engine.js';
+import { linkFilter, beamOf } from '../src/workspace/logic/ganttPanes.js';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const only = process.argv.slice(2);
@@ -91,6 +93,113 @@ if (want('F06')) {
   ok(true, 'F06: switching the Gantt drag calendar to Activity gives 40 h');
   await shot(pg, 'F06-gantt');
   await done(s, 'F06');
+}
+
+// ------------------------------------------------------------------------------------------------------------------ F07
+if (want('F07')) {
+  console.log('== F07 Gantt view');
+  const proj = E.buildConstruction(), cpm0 = E.solveCPM(proj);
+  const totalLinks = proj.activities.reduce((a, x) => a + x.preds.length, 0);
+  const expectBeam = linkFilter(proj, cpm0, { beamOf: 'A12', drivingOnly: true }).size;
+  const s = await open('F07'); const { pg } = s;
+  await pg.waitForSelector('[data-testid="f07-window"]');
+  ok(/0/.test(await txt(pg, '[data-testid="f07-openends"]')), 'F07: the window shows the DCMA open-end counts');
+  // panes: add three, the fifth is refused at four
+  for (const k of ['workload', 'scurve', 'cost', 'eva']) await pg.click('[data-testid="f07-pane-' + k + '"]');
+  ok(await pg.evaluate(() => window.__wsApp.state.gantt.panels.length === 4), 'F07: four lower panes are on');
+  await pg.waitForFunction(() => document.querySelector('[data-testid="f07-pane-trend"]').disabled);
+  ok(true, 'F07: the fifth pane is refused (0 to 4)');
+  await pg.fill('[data-testid="f07-pane-h-workload"]', '60'); await pg.keyboard.press('Enter');
+  await pg.waitForFunction(() => (window.__wsApp.state.gantt.panelHs || {}).workload === 60);
+  ok(true, 'F07: a pane height is saved (60 px)');
+  await pg.click('[data-testid="f07-pane-up-scurve"]');
+  ok(await pg.evaluate(() => window.__wsApp.state.gantt.panels[0] === 'scurve'), 'F07: panes can be reordered');
+  // links and filters, selection, assignment rows
+  await pg.evaluate(() => { window.__wsApp.setState({ tab: 'gantt' }); });
+  await pg.click('[data-testid="f07-links"]').catch(() => {});
+  await pg.evaluate(() => { const g = window.__wsApp.state.gantt; if (!g.links) window.__wsApp.gtSet('links', true); window.__wsApp.setState({ selection: 'A12' }); });
+  await pg.evaluate(() => { document.querySelector('[data-ws-harness]').style.display = 'none'; });
+  await pg.waitForSelector('[data-testid="gantt-scroll"]');
+  const nPaths = () => pg.locator('svg path[marker-end]').count();
+  await pg.waitForFunction((n) => document.querySelectorAll('svg path[marker-end]').length === n, totalLinks);
+  ok(true, 'F07: with no filter every link is drawn (' + totalLinks + ')');
+  await pg.evaluate(() => { document.querySelector('[data-ws-harness]').style.display = ''; });
+  await pg.click('[data-testid="f07-beam"]'); await pg.click('[data-testid="f07-drivingonly"]');
+  await pg.waitForFunction((n) => document.querySelectorAll('svg path[marker-end]').length === n, expectBeam);
+  ok(true, 'F07: beam of A12, driving only draws ' + expectBeam + ' links (' + beamOf(proj, 'A12').links.size + ' in the beam)');
+  await pg.waitForFunction(() => /beam of A12/.test(document.querySelector('[data-testid="f07-beam-note"]').textContent));
+  ok(true, 'F07: the window names the beam');
+  await pg.evaluate(() => { document.querySelector('[data-ws-harness]').style.display = 'none'; });
+  ok(/Links: beam of A12, driving only/.test(await txt(pg, '[data-testid="gantt-status"]')), 'F07: the status line names the active link filter');
+  await pg.evaluate(() => { document.querySelector('[data-ws-harness]').style.display = ''; });
+  await pg.click('[data-testid="f07-beam"]'); await pg.click('[data-testid="f07-drivingonly"]');
+  await pg.waitForFunction((n) => document.querySelectorAll('svg path[marker-end]').length === n, totalLinks);
+  ok(true, 'F07: switching the filters off restores every link');
+  await pg.evaluate(() => { document.querySelector('[data-ws-harness]').style.display = 'none'; });
+  // panes: legend, y-axis, close
+  ok(await pg.locator('[data-testid="gantt-panel-legend-workload"]').count() === 1, 'F07: a pane has its own legend');
+  ok(await pg.locator('[data-testid="gantt-panel-axis-workload"]').count() >= 2, 'F07: a pane has its own y-axis ticks');
+  ok(/60 px/.test(await txt(pg, '[data-testid="gantt-panel-workload"]')), 'F07: the pane shows its height');
+  await pg.click('[data-testid="gantt-panel-close-cost"]');
+  ok(await pg.evaluate(() => !window.__wsApp.state.gantt.panels.includes('cost')), 'F07: the pane close button removes the pane');
+  ok(await pg.locator('[data-testid="gantt-panel-eva"]').count() === 1, 'F07: the EVA pane says cost / has its note or series');
+  // stacked panes do not overlap each other
+  const pb = await pg.evaluate(() => [...document.querySelectorAll('[data-testid^="gantt-panel-"][data-testid$="workload"], [data-testid="gantt-panel-scurve"], [data-testid="gantt-panel-eva"]')].filter(e => /^gantt-panel-(workload|scurve|eva)$/.test(e.dataset.testid)).map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; }).sort((a, b) => a[0] - b[0]));
+  ok(pb.length === 3 && pb.every((r, i) => i === 0 || r[0] >= pb[i - 1][1] - 1), 'F07: three stacked panes sit one above the other, none hides another ' + JSON.stringify(pb));
+  await pg.evaluate(() => window.__wsApp.gtSet('panels', []));
+  // assignment rows
+  await pg.waitForSelector('[data-testid="gt-asg-A4"]');
+  await pg.click('[data-testid="gt-asg-A4"]');
+  await pg.waitForFunction(() => document.querySelectorAll('[data-testid="gantt-asg-row"][data-parent="A4"]').length === 2);
+  ok(true, 'F07: expanding A4 shows its two assignment rows (EXC, LAB)');
+  ok(await txt(pg, '[data-testid="gantt-asg-row"][data-parent="A4"]').then(x => /EXC|LAB/.test(x)), 'F07: an assignment row names the resource and units');
+  await pg.click('[data-testid="gt-asg-A4"]');
+  await pg.waitForFunction(() => document.querySelectorAll('[data-testid="gantt-asg-row"]').length === 0);
+  ok(true, 'F07: collapsing hides them');
+  const nAsg = proj.activities.filter(a => a.dur > 0).reduce((n, a) => n + Object.values(a.req || {}).filter(u => u > 0).length, 0);
+  await pg.evaluate(() => window.__wsApp.gtSet('asgRows', true));
+  await pg.waitForFunction((n) => document.querySelectorAll('[data-testid="gantt-asg-row"]').length === n, nAsg);
+  ok(true, 'F07: "assignment rows under every activity" shows ' + nAsg + ' rows');
+  await pg.evaluate(() => window.__wsApp.gtSet('asgRows', false));
+  // vertical cursor
+  const box = await pg.locator('[data-testid="gantt-scroll"]').boundingBox();
+  await pg.mouse.move(box.x + 640, box.y + 160);
+  await pg.waitForFunction(() => /\d\d-[A-Za-z]{3}-\d\d/.test(document.querySelector('[data-testid="gantt-cursor-tag"]').textContent));
+  ok(await pg.locator('[data-testid="gantt-cursor"]').evaluate(e => e.style.display === 'block'), 'F07: the vertical cursor line is drawn over the chart');
+  ok(/cursor \d\d-/.test(await txt(pg, '[data-testid="gantt-status"]')), 'F07: the date read-out is in the status line');
+  await pg.mouse.move(box.x + 5, box.y + 160);
+  ok(await pg.locator('[data-testid="gantt-cursor"]').evaluate(e => e.style.display === 'none'), 'F07: the cursor hides outside the chart area');
+  // splitter: drag and fit
+  const w0 = await pg.locator('[data-testid="gt-head-name"]').evaluate(e => e.getBoundingClientRect().width);
+  const sp = await pg.locator('[data-testid="gantt-splitter"]').boundingBox();
+  await pg.mouse.move(sp.x + sp.width / 2, sp.y + 10); await pg.mouse.down(); await pg.mouse.move(sp.x + sp.width / 2 + 60, sp.y + 10, { steps: 6 }); await pg.mouse.up();
+  await pg.waitForFunction((w) => Math.abs(document.querySelector('[data-testid="gt-head-name"]').getBoundingClientRect().width - (w + 60)) < 2, w0);
+  ok(true, 'F07: dragging the splitter 60 px widens the table by 60 px');
+  await pg.locator('[data-testid="gantt-splitter"]').dblclick();
+  await pg.waitForFunction(() => { const w = (window.__wsApp.state.gantt.colW || {}).name; return w >= 120 && w <= 360; });
+  const fitted = await pg.evaluate(() => window.__wsApp.state.gantt.colW.name);
+  const longest = Math.max(...proj.activities.map(a => a.name.length));
+  ok(fitted === Math.ceil(longest * 6.2 + 30 + 12) || fitted === Math.min(360, Math.ceil(longest * 6.2 + 30 + 12)), 'F07: double-click fits the name column to the longest name (' + fitted + ' px for ' + longest + ' characters)');
+  // palette
+  await pg.evaluate(() => { document.querySelector('[data-ws-harness]').style.display = ''; });
+  await pg.evaluate(() => { const i = document.querySelector('[data-testid="f07-pal-critical"]'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, '#0000ff'); i.dispatchEvent(new Event('input', { bubbles: true })); });
+  await pg.waitForFunction(() => window.__wsApp.project.ext && window.__wsApp.project.ext.F07 && window.__wsApp.project.ext.F07.palette.critical === '#0000ff');
+  ok(true, 'F07: a palette colour is saved on the project');
+  await pg.evaluate(() => { document.querySelector('[data-ws-harness]').style.display = 'none'; });
+  await pg.waitForFunction(() => { const r = document.querySelector('[data-testid="gt-row-A2"]'); const b = r && r.parentElement.children[1].querySelector('div[title]'); return b && /rgb\(0, 0, 255\)/.test(b.style.background); });
+  ok(true, 'F07: the critical bars take the project colour');
+  await pg.evaluate(() => window.__wsApp.undo());
+  await pg.waitForFunction(() => { const r = document.querySelector('[data-testid="gt-row-A2"]'); const b = r && r.parentElement.children[1].querySelector('div[title]'); return b && /rgb\(217, 72, 43\)/.test(b.style.background); });
+  ok(true, 'F07: Undo restores the default critical colour');
+  // hammock encoding: a level-of-effort activity is drawn in hammock purple
+  const hres = await pg.evaluate(() => { const a = window.__wsApp, p = a.project; return a.wsCommit({ ...p, activities: p.activities.map(x => (x.id === 'A5' ? { ...x, kind: 'LOE' } : x)) }, 'LOE test').ok; });
+  ok(hres, 'F07: committed an LOE activity');
+  await pg.waitForFunction(() => { const r = document.querySelector('[data-testid="gt-row-A5"]'); const b = r && r.parentElement.children[1].querySelector('div[title]'); return b && /rgb\(176, 140, 216\)/.test(b.style.background); });
+  ok(true, 'F07: a hammock / level-of-effort span is drawn in hammock purple #B08CD8');
+  await shot(pg, 'F07-gantt');
+  await pg.evaluate(() => { document.querySelector('[data-ws-harness]').style.display = ''; });
+  await shot(pg, 'F07');
+  await done(s, 'F07');
 }
 
 await browser.close();

@@ -26,6 +26,8 @@ export const SORT_KEYS = ['id', 'name', 'dur', 'sd', 'fd', 'tf', 'tff', 'ff', 's
 export const DEFAULT_SETTINGS = Object.freeze({
   // links (SPG-13/14/15/16)
   linkStyle: 'spider', links: null, shiftLags: false, drivingBold: false, longestPath: false, linksCollapsed: true, resDeps: false,
+  // F07 link filters (the beam of the selected activity, driving links only), assignment rows under activities, the shared vertical cursor, material rows (Ctrl+M)
+  linkBeam: false, linkDrivingOnly: false, asgRows: false, asgOpen: {}, showCursor: true, showMaterials: false,
   // progress (SPG-10)
   progressField: 'phys', twoTone: false,
   // time scale (SPG-01..05)
@@ -90,6 +92,7 @@ export function normalizeSettings(s) {
   o.panelColors = mapOf(o.panelColors, x => (/^#[0-9a-f]{6}$/i.test(x) ? x : undefined));
   o.colW = mapOf(o.colW, x => num(x, 28, 700, undefined));
   o.collapsed = mapOf(o.collapsed, x => (typeof x === 'boolean' ? x : undefined));
+  o.asgOpen = mapOf(o.asgOpen, x => (x ? true : undefined));
   o.tableW = o.tableW == null || o.tableW === '' ? null : num(o.tableW, 380, 760, null);
   o.view = oneOf(o.view, ['act', 'res', 'tl'], 'act');
   o.spiderCols = (Array.isArray(o.spiderCols) ? o.spiderCols : D.spiderCols).filter((x, i, a) => SPIDER_COLS_ALL.includes(x) && a.indexOf(x) === i);
@@ -102,7 +105,7 @@ export function normalizeSettings(s) {
   o.annotations = (Array.isArray(o.annotations) ? o.annotations : []).filter(a => a && typeof a.text === 'string').slice(0, 200)
     .map(a => ({ id: String(a.id || ''), text: a.text.slice(0, 200), date: a.date == null ? null : String(a.date), row: a.row == null ? null : String(a.row) }));
   for (const k of ['links', 'shiftLags', 'drivingBold', 'longestPath', 'linksCollapsed', 'resDeps', 'twoTone', 'autoFit', 'shadeNonWork', 'dataDateLine', 'showAlap', 'showFlex', 'showCompared',
-    'showOnlyInCompared', 'showMilestones', 'showConstraints', 'showGroupBars', 'groupTint', 'invertFilter', 'histAvail', 'histCentre', 'highlightOver']) {
+    'linkBeam', 'linkDrivingOnly', 'asgRows', 'showCursor', 'showMaterials', 'showOnlyInCompared', 'showMilestones', 'showConstraints', 'showGroupBars', 'groupTint', 'invertFilter', 'histAvail', 'histCentre', 'highlightOver']) {
     if (k === 'links' && (o[k] == null)) continue;
     o[k] = !!o[k];
   }

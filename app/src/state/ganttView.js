@@ -19,6 +19,7 @@ import { priceProject } from '../analysis/timecost/costs.js';
 import { inputsFor } from '../analysis/timecost/model.js';
 import { writeXlsx, download, XLSX_MIME } from '../analysis/quality/xlsx.js';
 import { daygridAnalysis, daygridDrag } from '../workspace/logic/reserveView.js';
+import { paletteOf, isHammock, linkFilter, asgRows, paneAxis, statusLine, dcmaCounts, earnedSeries, fitNameWidth } from '../workspace/logic/ganttPanes.js';
 import { SPIDER_COLS, CHOOSABLE_COLS, LEVEL_ONLY_COLS, spiderCell, spiderSortValue, fmtFloatValue, sortCodes } from '../analysis/gantt/spiderCols.js';
 
 const T = (k, v) => tr('gs.' + k, v);
@@ -26,6 +27,12 @@ const DAYMS = 86400000;
 const num = (n) => (Math.round(n * 10) / 10).toLocaleString(getLocale());
 
 export const ganttViewActions = {
+  /** F07 splitter double-click: the name column that shows the longest activity name, so the table is the sum of its fitted columns (saved with the layout) */
+  gtFitName(names, lvl = 0) {
+    const w = fitNameWidth(names, { indent: lvl * 12 });
+    this.setState(s => { const g = s.gantt || {}; return { gantt: { ...g, colW: { ...(g.colW || {}), name: w } } }; });
+    return w;
+  },
   /** DRAG of a day grid project's reserve columns (F06), computed a moment after the first paint like the Spider drag (one CPM solve per activity) */
   dgDragState(a) {
     const cal = normalizeSettings(this.state.gantt || {}).dragCal, d = this._dgDrag;
@@ -44,6 +51,7 @@ export const ganttViewActions = {
     const gt = st.gantt || { zoom: 'week', links: null };
     const gs = normalizeSettings(gt);
     const nAct = p.activities.length;
+    const pal = paletteOf(p.ext); // F07: the bar colours of this project (defaults = the classic look)
     const gtLinksOn = gt.links == null ? nAct <= 60 : gt.links;
     let gtv = { ganttVisible: false, gtRows: [], gtMonths: [], gtT2: [], gtVLines: [], gtBands: [], gtLinks: [], gtHeadCols: [], gtZoomChips: [], gtLegend: [], gtTableW: 490, gtChartW: 200, gtTotalW: 690, gtRowH: 24, gtLinksTop: 76, gtLinksH: 10, gtHasDl: false, gtDlX: 0, gtDlLabel: '', gtCaption: '', gtFootLeft: '', gtFootRight: '', gtSum: { name: '', dur: '', sd: '', fd: '', barStyle: 'display:none;', lbl: '', lblStyle: 'display:none;' }, gtLinksToggle: () => {}, gtLinksLabel: '', gtLinksStyle: '', gtActMode: true, gtResMode: false, gtModeChips: [], gtResRows: [], gtNameW: 194, gtSumNameW: 234, gtGrpNameW: 234, gtResNameW: 180, gtHasWbs: false, gtWbsToggle: () => {}, gtWbsLabel: '', gtWbsStyle: '', gtColDown: () => {} };
     if (st.tab === 'gantt') {
@@ -169,7 +177,7 @@ export const ganttViewActions = {
           || '';
         const pct = progressPct(a, gs.progressField, { bac: hasBac ? 1 : 0 }), pNote = pctTypeNote(a);
         const ruleColor = rule ? colorOf(rule, fieldValue(rule.field, a, fieldCtx), resColors) : null;
-        const fill = ruleColor || (isCrit ? '#D9482B' : '#2F5347');
+        const fill = ruleColor || (isHammock(a) ? pal.hammock : isCrit ? pal.critical : pal.normal);
         const twoTone = gs.twoTone && pct != null && pct > 0 && a.dur > 0;
         const bg = twoTone ? 'linear-gradient(to right,#9A9A92 0,#9A9A92 ' + pct + '%,' + fill + ' ' + pct + '%,' + fill + ' 100%)' : fill;
         // label / tooltip template (SPG-20/21)
@@ -183,7 +191,7 @@ export const ganttViewActions = {
         const marks = gs.showConstraints && placed ? constraintMarks(a).map(c => ({ x: c.day * ppd, glyph: c.glyph, title: c.type + (c.day != null ? ' ' + this.fmtDate(c.day) : '') })) : [];
         const gaps = gs.minGap > 0 && placed && !isMs ? splitGaps(p.calendars[a.cal || p.defaultCal], Sv, Fv, gs.minGap) : [];
         const tipBase = tooltipText(gs.tipFields, fv);
-        rowGeo.set(a.id, { bar: placed && !isMs ? { x, w, color: ruleColor || (isCrit ? '#D9482B' : '#2F5347') } : null, ms: placed && isMs && gs.showMilestones ? { x, color: isCrit ? '#D9482B' : '#16261F' } : null, alap, tail, flex, cmp, pct: pct || 0, label: lblTxt, labelX: lblLeft, labelInside: lb.inside && pos === 'inside', labelY: pos === 'beside' ? undefined : lb.top + fsN, marks: marks.map(m => ({ x: m.x, glyph: m.glyph })), barTop: yPad, barH });
+        rowGeo.set(a.id, { bar: placed && !isMs ? { x, w, color: fill } : null, ms: placed && isMs && gs.showMilestones ? { x, color: isCrit ? '#D9482B' : '#16261F' } : null, alap, tail, flex, cmp, pct: pct || 0, label: lblTxt, labelX: lblLeft, labelInside: lb.inside && pos === 'inside', labelY: pos === 'beside' ? undefined : lb.top + fsN, marks: marks.map(m => ({ x: m.x, glyph: m.glyph })), barTop: yPad, barH });
         return {
           key: a.id, aid: a.id, isAct: true, isGroup: false, h: rowH, id: a.id, name: a.name, dur: durTxt, sd, fd, minute: !!mr, lvl,
           code: shortCode, codeTitle: (a.codes || []).join(', '),
@@ -233,8 +241,8 @@ export const ganttViewActions = {
         const placed = placedN > 0;
         if (placed) { if (isConG) { for (const t of calG.workList) { if (t >= maxF) break; if (t >= minS) gdur++; } } else gdur = maxF - minS; }
         const gx = placed ? minS * ppd : 0, gw2 = placed ? Math.max(2, (maxF - minS) * ppd) : 0;
-        const segs = isCol ? groupSegments(gs.groupInsight, node.all, { crit: geom.crit, S: dd.S, F: dd.F, ppd, groupOf: a => groupKeyOf(gs.structure, a), childColor: (g) => colorOf(rule || { field: 'wbs', kind: 'value', values: {} }, g, resColors) || '#14332C' }) : [];
-        const geo = { bar: placed && gs.showGroupBars ? { x: gx, w: gw2, color: '#14332C' } : null, segs, barTop: 10, barH: 6 };
+        const segs = isCol ? groupSegments(gs.groupInsight, node.all, { crit: geom.crit, S: dd.S, F: dd.F, ppd, groupOf: a => groupKeyOf(gs.structure, a), childColor: (g) => colorOf(rule || { field: 'wbs', kind: 'value', values: {} }, g, resColors) || pal.group }) : [];
+        const geo = { bar: placed && gs.showGroupBars ? { x: gx, w: gw2, color: pal.group } : null, segs, barTop: 10, barH: 6 };
         return {
           key: 'g_' + node.key, isGroup: true, isAct: false, h: 26, lvl: node.level - 1, gKey: node.key, showRow, geo, tint: gs.groupTint,
           gName: (isCol ? '▸ ' : '▾ ') + (gs.structure === 'wbs' ? node.key.split(' / ').pop() : node.key), gCount: isCol ? node.all.length + ' hidden' : node.all.length + ' activities',
@@ -245,7 +253,7 @@ export const ganttViewActions = {
             if (e && e.shiftKey && gs.structure === 'wbs') this.setState({ gantt: { ...g, expandLevel: null, collapsed: this.gtExpandOne(g.collapsed || {}, node.key, this._gtKeys || []) } });
             else this.setState({ gantt: { ...g, expandLevel: null, collapsed: { ...(g.collapsed || {}), [node.key]: !isCol } } });
           },
-          gBarStyle: placed && gs.showGroupBars ? 'position:absolute; left:' + gx.toFixed(1) + 'px; top:10px; width:' + gw2.toFixed(1) + 'px; height:6px; border-radius:1px; background:#14332C; z-index:2; transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
+          gBarStyle: placed && gs.showGroupBars ? 'position:absolute; left:' + gx.toFixed(1) + 'px; top:10px; width:' + gw2.toFixed(1) + 'px; height:6px; border-radius:1px; background:' + pal.group + '; z-index:2; transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
           gSegs: segs.map((sg, i) => ({ key: 'sg' + i, style: 'position:absolute; left:' + sg.x.toFixed(1) + 'px; top:8px; width:' + sg.w.toFixed(1) + 'px; height:10px; border-radius:1px; background:' + sg.color + '; z-index:3; opacity:.95; pointer-events:none;' })),
         };
       };
@@ -293,6 +301,28 @@ export const ganttViewActions = {
         } else { this._gtKeys = []; gtRows = gtActs.map(a => mkActRow(a)); }
         if (revCmp && gs.showOnlyInCompared && gs.showCompared) for (const o of revCmp.only) gtRows.push(mkOnlyRow(o));
       }
+      // F07: assignment rows under the activities (one row per resource assignment, units on the bar), for every activity or the ones opened with the chevron
+      const asgH = Math.max(15, Math.round(rowH * 0.7));
+      if (view === 'act' && gtRows.length) {
+        const actById = new Map(p.activities.map(a => [a.id, a])), out = [];
+        for (const r of gtRows) {
+          out.push(r);
+          if (!(r.isAct && r.aid)) continue;
+          const a = actById.get(r.aid), list = asgRows(p, a, dd.S, dd.F, resColors);
+          r.hasAsg = list.length > 0; r.asgOpen = !!(gs.asgRows || (gs.asgOpen || {})[a.id]);
+          r.onAsgToggle = () => this.setState(s => { const g = s.gantt || {}, o = { ...(g.asgOpen || {}) }; if (o[a.id]) delete o[a.id]; else o[a.id] = true; return { gantt: { ...g, asgOpen: o } }; });
+          if (!r.asgOpen || dd.S[a.id] === undefined || a.dur <= 0) continue;
+          for (const q of list) {
+            const bx = q.S * ppd, bw = Math.max(2, (q.F - q.S) * ppd);
+            out.push({ key: 'asg_' + a.id + '_' + q.rid, isAsg: true, isAct: false, isGroup: false, aid: null, parentId: a.id, h: asgH, lvl: (r.lvl || 0) + 1, id: q.rid, name: q.name, units: q.units, color: q.color,
+              label: q.rid + ' · ' + q.name + ' · ' + q.units + ' u', tip: a.id + ' ' + a.name + ' · ' + q.rid + ' ' + q.name + ' × ' + q.units + ' · ' + this.fmtDate(q.S) + ' → ' + this.fmtDate(Math.max(q.S, q.F - 1)),
+              geo: { bar: { x: bx, w: bw, color: q.color }, barTop: Math.floor(asgH / 2) - 4, barH: 8 },
+              barStyle: 'position:absolute; left:' + bx.toFixed(1) + 'px; top:' + (Math.floor(asgH / 2) - 4) + 'px; width:' + bw.toFixed(1) + 'px; height:8px; border-radius:2px; background:' + q.color + '; opacity:.85; z-index:2;',
+              lblStyle: 'position:absolute; left:' + (bx + bw + 6).toFixed(1) + 'px; top:0; line-height:' + asgH + 'px; font-size:9px; color:#8A8264; white-space:nowrap; z-index:3; pointer-events:none;', lbl: q.units + ' u' });
+          }
+        }
+        gtRows = out;
+      }
       const yMid = new Map(); let rowsH = 0; const rowTop = new Map(), grpRow = new Map();
       for (const r of gtRows) {
         if (r.isAct && r.aid) { yMid.set(r.aid, rowsH + yPad + barH / 2); rowTop.set(r.aid, rowsH); }
@@ -309,6 +339,7 @@ export const ganttViewActions = {
       const gtLinks = [];
       const drv = gs.drivingBold && layersOn ? drivingLinkSet(p, bl) : null;
       const lpath = gs.longestPath && layersOn ? longestPathLinks(p, bl) : null;
+      const lfSet = view === 'act' && layersOn && (gs.linkDrivingOnly || (gs.linkBeam && st.selection)) ? linkFilter(p, bl, { beamOf: gs.linkBeam ? st.selection : null, drivingOnly: gs.linkDrivingOnly }) : null;
       if (gtLinksOn && view === 'act') {
         const seen = new Set();
         for (const a of p.activities) {
@@ -322,6 +353,7 @@ export const ganttViewActions = {
             const dPath = linkPath(gs.linkStyle, ty, { S: b1.S, F: b1.F, y: b1.y }, { S: b2.S, F: b2.F, y: b2.y }, { rowH, barH, shift: lagPx });
             const isCl = geom.crit.has(a.id) && geom.crit.has(pr.id);
             const lk = pr.id + '>' + a.id;
+            if (lfSet && !lfSet.has(lk)) continue; // F07 link filter
             const isDrv = !!(drv && drv.has(lk)), isLp = !!(lpath && lpath.links.has(lk));
             gtLinks.push({ key: pr.id + '>' + a.id + ':' + ty + (b1.g || b2.g ? ':g' : ''), d: dPath, stroke: isLp ? '#7D5BA6' : isCl ? '#D9482B' : '#9A9078', op: isDrv || isLp ? 0.95 : isCl ? 0.8 : 0.5, w: isLp ? 2.6 : isDrv ? 2.2 : 1.1, dash: false, mk: isCl ? 'url(#garrR)' : 'url(#garrG)' });
           }
@@ -438,7 +470,14 @@ export const ganttViewActions = {
         try { priced = pricedOrRated(p, priceProject(p, bl, inputsFor(this._tcBase || { project: p, day0: st.startDate, projectId: 'project', rev: 'current', demo: false, cid: null }), null).per); } catch { priced = null; }
         const dataP = priced && Object.keys(priced).length > 0 ? priced : null;
         const panelDefs = { cost: () => costPanel(p, bl, dataP, false), scurve: () => costPanel(p, bl, dataP, true),
-          eva: () => (dataP ? evaPanel(p, bl, { bacOf: a => { const c = dataP[a.id]; return c ? (c.td || 0) + (c.fixed || 0) : 0; }, pctOf: a => progressPct(a, 'phys', { bac: 1 }) }) : { note: 'cost not set up (F42)' }),
+          eva: () => {
+            if (!dataP) return { note: 'cost not set up (F42)' };
+            const bacOf = a => { const c = dataP[a.id]; return c ? (c.td || 0) + (c.fixed || 0) : 0; }, pctOf = a => progressPct(a, 'phys', { bac: 1 });
+            const r = evaPanel(p, bl, { bacOf, pctOf });
+            const ev = r.series && earnedSeries(p, bacOf, pctOf); // F07: BCWP over time from the actuals, not only the one point at the data date
+            if (ev) r.series = [r.series[0], { name: 'EV', color: '#2F6B4F', pts: ev }, ...r.series.slice(1)];
+            return r;
+          },
           workload: () => workloadPanel(p, dd.usage, win, gs.panelRes, gs.histMode, gs.histCentre), trend: () => trendPanel(this._gtTrend || []) };
         for (const key of gs.panels) {
           const h = (gs.panelHs || {})[key] || gs.panelH, res = (panelDefs[key] || (() => ({ note: '' })))();
@@ -449,7 +488,9 @@ export const ganttViewActions = {
             ? { key: key + i, dot: { x: s.pts[0].t * ppd, y: h - 6 - (s.pts[0].v / vmax) * (h - 12) }, color: col || s.color, name: s.name }
             : { key: key + i, d: seriesPath(s.pts, res.indexed ? Math.max(ppd, 20) : ppd, h, vmax), color: i === 0 && col ? col : s.color, name: s.name }));
           const noteTxt = res.note === 'cost not set up (F42)' ? T('pnote.cost') : res.note === 'no resources' ? T('pnote.res') : res.note === 'needs at least two stored revisions' ? T('pnote.trend') : (res.note || '');
-          gtPanels.push({ key, title: T('pn.' + key) + (res.spi != null ? ' · SPI ' + res.spi : '') + (res.cap ? ' · cap ' + res.cap : ''), h, paths, note: noteTxt, capY: res.cap != null ? h - 6 - (res.cap / vmax) * (h - 12) : null });
+          const LEG = { PV: 'BCWS', EV: 'BCWP' };
+          const axis = paneAxis(vmax, h);
+          gtPanels.push({ key, legend: (res.series || []).map((q, i) => ({ name: LEG[q.name] || q.name, color: i === 0 && col ? col : q.color })), axis, vmax, onClose: () => this.gtToggleIn('panels', key), title: T('pn.' + key) + (res.spi != null ? ' · SPI ' + res.spi : '') + (res.cap ? ' · cap ' + res.cap : ''), h, paths, note: noteTxt, capY: res.cap != null ? h - 6 - (res.cap / vmax) * (h - 12) : null });
         }
       }
       // ---- table header, columns and legend ----
@@ -473,6 +514,12 @@ export const ganttViewActions = {
         ...(rule ? ruleLegend : [
           { key: 'a', label: 'activity', swatch: 'width:10px; height:10px; border-radius:2px; background:#2F5347; display:inline-block;' },
           { key: 'c', label: 'critical', swatch: 'width:10px; height:10px; border-radius:2px; background:#D9482B; display:inline-block;' }]),
+        ...(gs.showGroupBars && gtRows.some(r => r.isGroup) ? [{ key: 'ph', label: tr('ws.f07.lg_phase'), swatch: 'width:12px; height:6px; border-radius:1px; background:' + pal.group + '; display:inline-block;' }] : []),
+        { key: 'rt', label: tr('ws.f07.lg_root'), swatch: 'width:12px; height:8px; border-radius:2px; background:' + pal.root + '; display:inline-block;' },
+        ...(p.activities.some(isHammock) ? [{ key: 'hm', label: tr('ws.f07.lg_hammock'), swatch: 'width:12px; height:8px; border-radius:2px; background:' + pal.hammock + '; display:inline-block;' }] : []),
+        ...(gs.showMilestones && p.activities.some(a => a.dur === 0) ? [{ key: 'ms', label: tr('ws.f07.lg_milestone'), swatch: 'width:8px; height:8px; transform:rotate(45deg); background:#16261F; display:inline-block;' }] : []),
+        ...(gs.showConstraints && p.activities.some(a => constraintMarks(a).length) ? [{ key: 'nn', label: 'NET ▲ NLT ▼', swatch: 'width:12px; height:0; border-top:2px solid #C88A2D; display:inline-block;' }] : []),
+        ...(gs.dataDateLine && (p.dataDate | 0) > 0 ? [{ key: 'dl', label: tr('ws.f07.lg_datadate'), swatch: 'width:0; height:10px; border-left:2px solid #D9482B; display:inline-block;' }] : []),
         ...(showBase && gs.showCompared && gs.compareKey === 'baseline' ? [{ key: 'g', label: 'CPM baseline', swatch: 'width:12px; height:3px; border-radius:1px; background:#C2B695; display:inline-block;' }] : []),
         ...(revCmp ? [{ key: 'rc', label: 'compared revision', swatch: 'width:12px; height:3px; border-radius:1px; background:#C2B695; display:inline-block;' }] : []),
         ...(layersOn && gs.showAlap ? [{ key: 'al', label: 'ALAP', swatch: 'width:10px; height:8px; border:1px dashed #8A8264; display:inline-block;' }] : []),
@@ -491,6 +538,7 @@ export const ganttViewActions = {
       const buildModel = () => {
         const cols = headCols.map(c => ({ label: c.label, w: c.w, just: c.just }));
         const rowsM = gtRows.filter(r => !(r.isGroup && r.showRow === false)).map(r => {
+          if (r.isAsg) return { kind: 'act', h: r.h, cells: ['', '    ' + r.label, '', '', '', '', '', ...spCols.map(() => ''), ''], ...r.geo };
           if (r.isGroup) return { kind: 'group', h: r.h, cells: ['', r.gName + '  ' + r.gCount, '', r.dur, r.sd, r.fd, '', ...spCols.map(() => ''), ''], bar: r.geo && r.geo.bar, segs: r.geo && r.geo.segs, barTop: 10, barH: 6 };
           return { kind: 'act', h: r.h, cells: [r.id, r.name, r.code, r.dur, r.sd, r.fd, r.tf, ...(r.spCells || []).map(c => c.text), r.change], ...(rowGeo.get(r.aid) || {}) };
         });
@@ -559,6 +607,13 @@ export const ganttViewActions = {
         gtTableW: tableW, gtChartW: chartW, gtTotalW: tableW + chartW,
         gtRowH: rowH, gtLinksTop: headerH + sumH, gtLinksH: Math.max(10, rowsH),
         gtHasDl: !!dlElapsed, gtDlX: +((dlElapsed || 0) * ppd).toFixed(1), gtDlLabel: 'deadline wd' + (p.deadlineWd || ''),
+        gtDateAt: (t) => this.fmtDate(Math.max(0, Math.floor(t))), gtShowCursor: gs.showCursor && view === 'act',
+        gtStatus: statusLine({ n: nAct, linkBeam: gs.linkBeam ? (st.selection || '—') : null, drivingOnly: gs.linkDrivingOnly, counts: layersOn ? dcmaCounts(p, bl) : null, tableW, ppd, materials: gs.showMaterials ? tr('ws.f07.lg_nomaterials') : '' }),
+        gtSplit: view === 'act' ? {
+          w: eW.name, onDown: (e) => this.gtColDown('name', eW.name, e),
+          onFit: () => this.gtFitName(gtRows.filter(r => r.isAct && r.aid).map(r => r.name), Math.max(0, ...gtRows.filter(r => r.isAct && r.aid).map(r => r.lvl || 0))),
+        } : null,
+        gtToggleMaterials: () => this.gtSet('showMaterials', !gs.showMaterials),
         gtDd: ddl, gtNotes: notes.map(n => ({ ...n, key: n.id })), gtPanels, gtOnlyCount: revCmp ? revCmp.only.length : 0,
         gtCaption: (dd.kind === 'cpm' ? 'CPM earliest dates — capacity-blind' : dd.kind === 'placing' ? 'AIRL placement in progress' : dd.kind === 'search' ? 'live candidate from ordering search' : 'AIRL leveled — resource-feasible') + ' · start ' + this.fmtDate(0) + (md ? ' · ' + tr('nav.gantt_minute_dates') : '') + (sdv ? ' · ' + tr('spider.gantt_minute_dates') + ' · ' + this.calcStamp() : ' · ' + T(md ? 'cpmSrc.min' : 'cpmSrc.day')) + (gs.openFilter !== 'none' && openSets ? ' · ' + T('of.' + gs.openFilter) + ' ' + gtActs.length : ''),
         gtFootLeft: view === 'tl'
@@ -579,7 +634,7 @@ export const ganttViewActions = {
         gtSum: {
           name: p.name, dur: sdv ? fmtFloatValue(spU === 'd' ? (sdv.run ? sdv.run.summary : sdv.a.project).durPlanD : (sdv.run ? sdv.run.summary : sdv.a.project).durPlanH, spU) : spanShown + unit,
           sd: sdv ? spFmt.date(sdv.run ? sdv.run.start : sdv.a.project.ES) : md && md.a.rows.length ? md.date(Math.min(...md.a.rows.map(r => r.ES))) : this.fmtDate(0), fd: sdv ? spFmt.date(sdv.run ? sdv.run.finish : sdv.a.finish) : md ? md.date(md.a.finish) : this.fmtDate(dd.makespan),
-          barStyle: 'position:absolute; left:0; top:11px; width:' + sumW.toFixed(1) + 'px; height:8px; background:#16261F; border-radius:2px; z-index:2; transition:width .3s;',
+          barStyle: 'position:absolute; left:0; top:11px; width:' + sumW.toFixed(1) + 'px; height:8px; background:' + pal.root + '; border-radius:2px; z-index:2; transition:width .3s;',
           lbl: this.fmtDate(dd.makespan), lblStyle: 'position:absolute; left:' + (sumW + 8).toFixed(1) + 'px; top:0; line-height:30px; font-family:\'IBM Plex Mono\',monospace; font-size:9px; color:#5C6B60; white-space:nowrap; z-index:3;',
         },
         gtExportSvg: () => { const pages = ganttSvgPages(buildModel(), gs.pageSize); pages.forEach((svg, i) => download(fileBase + '-gantt' + (pages.length > 1 ? '-p' + (i + 1) : '') + '.svg', svg, 'image/svg+xml')); },
