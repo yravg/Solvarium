@@ -208,11 +208,22 @@ console.log('F34 Performance Input');
   await pg.waitForSelector('[data-testid="f34-dialog"]');
   ok((await text(pg, '[data-testid="f34-flags"]')).includes('Dur. h Spent is ignored'), 'the apply dialog names the ignored input');
   ok((await text(pg, '[data-testid="f34-result"]')).includes('DEMO-RIV.002'), 'the result will be DEMO-RIV.002');
+  // options: dry run first (nothing written), then Apply with Reschedule + level as well + EVA
+  ok(!(await pg.isDisabled('[data-testid="f34-opt-resched"]')) && (await pg.isChecked('[data-testid="f34-opt-resched"]')) && (await pg.isChecked('[data-testid="f34-opt-eva"]')) && !(await pg.isChecked('[data-testid="f34-opt-level"]')), 'the dialog options are real checks: Reschedule and EVA on, level as well off');
+  await pg.click('[data-testid="f34-dry"]');
+  ok(await pg.isVisible('[data-testid="f34-dry-result"]') && /finish \d+ -> \d+ wd/.test(await text(pg, '[data-testid="f34-dry-line"]')) && (await text(pg, '[data-testid="f34-dry-eva"]')).includes('SPI'), 'Dry run: rows, finish before -> after and the EVA line, nothing written');
+  ok((await app(pg, async () => (await window.__wsApp.projApi.projects()).find(x => x.code === 'DEMO-RIV').cutoffs.length)) === 1, 'the dry run saved no version');
+  await pg.uncheck('[data-testid="f34-opt-resched"]');
+  ok(await pg.isDisabled('[data-testid="f34-opt-level"]') && (await pg.isVisible('[data-testid="f34-dry-result"]')) === false, 'level as well needs Reschedule; changing an option clears the dry run');
+  await pg.check('[data-testid="f34-opt-resched"]'); await pg.check('[data-testid="f34-opt-level"]');
   const before = await app(pg, () => window.__wsApp.E.solveCPM(window.__wsApp.project).makespanWd);
   const dialogAfter = await text(pg, '[data-testid="f34-finish-after"]');
   await pg.click('[data-testid="f34-do-apply"]');
   await pg.waitForSelector('[data-testid="f34-ok"]');
   ok((await text(pg, '[data-testid="f34-ok"]')).includes('DEMO-RIV.002') && (await text(pg, '[data-testid="f34-ok"]')).includes('Mon 22-Jul-24'), 'applied: DEMO-RIV.002 at data date 22-Jul-24');
+  await pg.waitForSelector('[data-testid="f34-result-card"]');
+  ok((await text(pg, '[data-testid="f34-res-line"]')).includes('DEMO-RIV.002') && (await text(pg, '[data-testid="f34-res-line"]')).includes('DEMO-RIV.001') && (await text(pg, '[data-testid="f34-res-eva"]')).includes('SPI'), 'result card: DEMO-RIV.002 created, base DEMO-RIV.001 untouched, EVA at the new data date');
+  ok(await app(pg, () => !!window.__wsApp.leveled) && await pg.isVisible('[data-testid="f34-res-compare"]') && await pg.isVisible('[data-testid="f34-res-variance"]') && await pg.isVisible('[data-testid="f34-res-trend"]'), 'level as well: the new version is levelled; links to Compare, Variance and Trend');
   const st = await app(pg, async () => {
     const a = window.__wsApp, A = (id) => a.project.activities.find(x => x.id === id), row = (await a.projApi.projects()).find(x => x.code === 'DEMO-RIV');
     return { label: a._custom.proj.label, dd: a.project.dataDate, a4: A('A4'), a5: A('A5'), a3: A('A3'), n: row.cutoffs.length, base: (await a.projApi.loadVersion(row.cutoffs[0].id)).project.activities.find(x => x.id === 'A4').status,
