@@ -7,6 +7,8 @@
 import { chromium } from 'playwright';
 import { build, act, link } from './spider-synth.mjs';
 import { benchSpiderFile } from './spider-bench-synth.mjs';
+import * as E from '../src/engine/engine.js';
+import { projectToXER } from '../src/io/xer.js';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const SHOTS = process.env.SHOTS || '';
@@ -124,6 +126,24 @@ console.log('F19 scheduling options');
   const after = await app(pg, () => ({ ext: window.__wsApp.project.ext && window.__wsApp.project.ext.F19, label: window.__wsApp._custom && window.__wsApp._custom.proj && window.__wsApp._custom.proj.label }));
   ok(after.ext && after.ext.chainPeaks === false && /2/.test(after.label || ''), 'after Save version and a reload the options are on the new version (' + after.label + ')');
   ok(!(await pg.isChecked('[data-testid="f19-chain-peaks"]')), 'and the dialog shows them');
+  await pg.context().close();
+}
+
+// ---------------------------------------------------------------- F19 on an imported XER: the P6 SCHEDOPTIONS and the minute CPM with edited options
+{
+  const pg = await page();
+  await open(pg, 'F19');
+  const rv = E.buildConstruction();
+  await pg.setInputFiles('[data-testid="project-import-input"]', { name: 'riverside.xer', mimeType: 'text/plain', buffer: Buffer.from(projectToXER(rv, E.solveCPM(rv), { start: '2024-07-15' })) });
+  await pg.waitForFunction(() => window.__wsApp._custom && window.__wsApp._custom.xer, null, { timeout: 20000 }).catch(() => {});
+  if (await pg.isVisible('[data-testid="parent-new"]').catch(() => false)) { await pg.click('[data-testid="parent-new"]', { force: true }); await pg.waitForTimeout(800); }
+  ok(await app(pg, () => window.__wsApp.calcProfile()) === 'p6', 'an XER opens on the P6 profile');
+  await pg.click('[data-testid="tab-p6"]');
+  ok(/Retained logic/.test(await text(pg, '[data-testid="f19-p6"]')) && /rcal_Predecessor/.test(await text(pg, '[data-testid="f19-p6"]')), 'the imported SCHEDOPTIONS are listed with their file fields');
+  await pg.fill('[data-testid="f19-p6-critical"]', '40'); await pg.waitForTimeout(300);
+  ok(/critical 22 \(file 15\)/.test(await text(pg, '[data-testid="f19-p6-whatif"]')), 'critical when float <= 40 h: the minute CPM flags 22 activities against the file 15');
+  await pg.click('[data-testid="f19-apply"]'); await pg.waitForTimeout(300);
+  ok(await app(pg, () => window.__wsApp.project.ext.F19.p6.criticalHours) === 40, 'the edited option is saved with the version');
   await pg.context().close();
 }
 
