@@ -161,7 +161,8 @@ function F_days(ctx, id) { const a = ctx.byId.get(id); const out = []; for (let 
   let m = C.seedModel(p);
   m = C.updateComponent(m, 'LD', { risk: false, sched: false }).model; m = C.updateComponent(m, 'FX', { sched: false }).model;
   const calc = C.calcModel(m, ctx);
-  near(C.costByUse(calc, m, 'sched').total, 790500 + 222870, 'use in scheduling counts only the flagged components');
+  near(C.costByUse(calc, m, 'sched').total, 222870, 'use in scheduling counts only the flagged components (TD is off by default, FX and LD switched off here)');
+  near(C.costByUse(calc, C.seedModel(p), 'sched').total, 222870, 'default: rate card counts, time-related cost does not');
   near(C.costByUse(calc, m, 'risk').total, 790500 + 222870, 'use in risk');
   const mig = C.migrateFixedFromSetup(C.seedModel(p), p, { activities: { A4: { fixed: 500 }, A5: { fixed: 250 }, ZZ: { fixed: 99 } } });
   eq(mig.added, 2, 'setup fixed amounts become FX entries (unknown ids skipped)'); near(C.calcModel(mig.model, ctx).components.FX.total, 750, 'FX = the setup fixed total');

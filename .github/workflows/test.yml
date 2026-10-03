@@ -38,6 +38,8 @@ jobs:
       - run: npm run test:cpm-minutes
       # workspace contract: feature registry, api, wsCommit / ext, i18n parity
       - run: npm run test:workspace
+      # cluster c06: cost components, centres, materials, funding, investment (pure logic)
+      - run: npm run test:ws-c06
       # deploy kit: scripts parse, no secrets, compose / Caddy / workflow say what docs/ops/DEPLOY.md promises, serve.mjs, and (Docker here) the image builds and the container answers
       - run: npm run test:deploy
       # float and the critical flag in working days on non-continuous calendars (P6 / Spider semantics)
