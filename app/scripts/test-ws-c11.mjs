@@ -557,6 +557,67 @@ await t('F74 users, invites, notifications, chat, security (SP-01-10, SP-19-10, 
   eq(['DOCCLOSE', 'SM_NOTIFY', 'PROJTABUPLOADTOWEB'].map(n => entryOf(n).status), ['unsupported', 'unsupported', 'unsupported'], 'Close, Send notifications and Upload to WEB do not run from a script (the Organisation window shows them disabled; Copy as new document runs from c07)');
 });
 
+await t('F74 period filter, project and node chat threads, user folder (SP-04-15, SP-AB-18)', () => {
+  const hp = { activities: [{ id: 'X', name: 'Dig', dur: 3, wbs: 'N1' }, { id: 'Y', name: 'Pour', dur: 2, wbs: 'N2' }, { id: 'Z', name: 'Done', dur: 0, wbs: 'N1' }] }, hc = { S: { X: 5, Y: 6, Z: 8 }, F: { X: 8, Y: 8, Z: 8 } };
+  eq(AC.periodEvents(hp, hc, 5, 8, 'starts').map(e => e.day + e.event[0] + e.id), ['5sX', '6sY'], 'Starts only');
+  eq(AC.periodEvents(hp, hc, 5, 8, 'finishes').map(e => e.day + e.event[0] + e.id), ['7fX', '7fY', '8fZ'], 'Finishes only');
+  eq(AC.periodEvents(hp, hc, 5, 8, 'both').length, 5, 'Both = the default');
+  const org = { ...AC.newOrg('H'), users: [{ id: 'a', name: 'A', email: 'a@h.example', role: 'admin' }, { id: 'b', name: 'B', email: 'b@h.example', role: 'viewer' }], chat: { enabled: true, threads: [] } };
+  const n = AC.postMessage(org, { user: 'a', node: 'N1', text: 'node note' }, hp, 1);
+  eq([n.ok, n.org.chat.threads[0].scope, n.org.chat.threads[0].node, n.org.chat.threads[0].activityId], [true, 'node', 'N1', null], 'a node thread');
+  const pr = AC.postMessage(n.org, { user: 'a', scope: 'project', text: 'all hands' }, hp, 2);
+  eq([pr.ok, pr.org.chat.threads[1].scope, pr.org.chat.threads[1].node], [true, 'project', '*'], 'a project thread');
+  eq(AC.postMessage(pr.org, { user: 'a', node: 'N1', text: 'again' }, hp, 3).org.chat.threads.length, 2, 'the same node reuses its thread');
+  eq(AC.postMessage(org, { user: 'b', node: 'N1', text: 'x' }, hp, 1).status, 403, 'a viewer reads notes but cannot post to a node');
+  eq(AC.postMessage(org, { user: 'b', scope: 'project', text: 'x' }, hp, 1).status, 403, 'nor to the project');
+  eq(AC.postMessage(org, { user: 'a', node: 'NOPE', text: 'x' }, hp, 1).status, 404, 'an unknown node has no thread');
+  eq(AC.visibleThreads(pr.org, 'b').map(x => x.scope), ['node', 'project'], 'a viewer sees them (read access)');
+  const hid = { ...pr.org, grants: [{ user: 'b', node: 'N1', group: '*', level: 'none' }] };
+  eq(AC.visibleThreads(hid, 'b').map(x => x.scope), ['project'], 'a node the user cannot see keeps its thread hidden, the project thread stays');
+  const f = AC.setUserField(org, 'b', { folder: 'D:\\Mail\\out' }, 'a', 5);
+  eq([f.ok, f.org.users[1].folder, f.org.audit.slice(-1)[0].action], [true, 'D:\\Mail\\out', 'user-field'], 'admin sets the remote folder, audited');
+  eq(AC.setUserField(org, 'b', { folder: 'x' }, 'b', 5).status, 403, 'a viewer cannot');
+  eq(AC.setUserField(org, 'zz', { folder: 'x' }, 'a', 5).status, 404, 'unknown user');
+  const card = AC.securityCard(org, { exportEncrypted: true }).find(x => x.id === 'exports');
+  ok(card && card.ok && /set/.test(card.text) && !/not set/.test(card.text), 'security card: export passphrase item reads "set"');
+  ok(/not set/.test(AC.securityCard(org).find(x => x.id === 'exports').text), 'and "not set" without one');
+});
+
+await t('F74 export encryption: AES-GCM with a PBKDF2 key, the passphrase is never stored (SP-04-16)', async () => {
+  const X = await import('../src/workspace/logic/exportCrypt.js');
+  eq(X.checkPassphrase('short').ok, false, 'a passphrase of 7 characters is refused');
+  eq(X.checkPassphrase('long enough').ok, true, 'eight characters or more is accepted');
+  const env = await X.encryptText('correct horse', 'At,User\r\n2024,u1\r\n');
+  eq([env.format, env.alg, env.kdf, env.hash], ['schedmate-encrypted', 'AES-GCM', 'PBKDF2', 'SHA-256'], 'the envelope names its algorithms');
+  ok(env.iterations >= 200000, 'PBKDF2 iterations are ' + env.iterations);
+  ok(!JSON.stringify(env).includes('u1') && !JSON.stringify(env).includes('correct horse'), 'neither the text nor the passphrase is in the envelope');
+  eq(await X.decryptEnvelope('correct horse', env), 'At,User\r\n2024,u1\r\n', 'round trip');
+  let bad = null; try { await X.decryptEnvelope('wrong horse!', env); } catch (e) { bad = e.message; }
+  ok(bad && /passphrase/.test(bad), 'a wrong passphrase fails: ' + bad);
+  const env2 = await X.encryptText('correct horse', 'At,User\r\n2024,u1\r\n');
+  ok(env2.salt !== env.salt && env2.iv !== env.iv && env2.data !== env.data, 'fresh salt and iv every time');
+  let tam = null; try { await X.decryptEnvelope('correct horse', { ...env, data: env.data.slice(0, -4) + (env.data.slice(-4) === 'AAAA' ? 'BBBB' : 'AAAA') }); } catch (e) { tam = e.message; }
+  ok(tam, 'a changed ciphertext is detected (GCM tag)');
+  eq(X.isEnvelope(env) && !X.isEnvelope({ a: 1 }) && !X.isEnvelope(null), true, 'isEnvelope');
+  eq([X.hasPassphrase(), X.setPassphrase('abcdefgh').ok, X.hasPassphrase()], [false, true, true], 'the passphrase lives in memory for the session');
+  eq(X.setPassphrase('abc').ok, false, 'too short: kept as before'); X.clearPassphrase(); eq(X.hasPassphrase(), false, 'cleared');
+  for (const k of Object.keys(globalThis.localStorage || {})) ok(!/pass/i.test(k), 'no storage key for a passphrase');
+  const s = await X.encryptWithSession('plain text'); eq(s, null, 'no passphrase set: no encryption');
+  X.setPassphrase('abcdefgh'); const s2 = await X.encryptWithSession('plain text'); eq(await X.decryptEnvelope('abcdefgh', s2), 'plain text', 'encryptWithSession uses the set passphrase'); X.clearPassphrase();
+});
+
+await t('F74 viewer mode app-wide (SP-05-31, SP-16-01)', async () => {
+  const V = await import('../src/workspace/logic/viewerMode.js'), R = await import('../src/projects/role.js');
+  eq(V.VIEW_ONLY_CONTROLS.map(c => c.key), ['level', 'optimize', 'accept', 'save-version', 'export'], 'the five controls the board disables: Level, Optimize, Accept, Save version, Export');
+  ok(V.VIEW_ONLY_CONTROLS.every(c => c.label && c.reason), 'each carries a label and the reason shown as its title');
+  eq([V.isViewOnly('viewer'), V.isViewOnly('editor'), V.isViewOnly('owner')], [true, false, false], 'only the viewer role is read-only');
+  eq(V.viewerBanner(), null, 'no banner for an owner');
+  V.viewAs('Maya Chen'); eq([R.getRole(), V.viewerBanner().who, V.viewerBanner().role], ['viewer', 'Maya Chen', 'viewer'], 'view as: the app role becomes viewer and the banner names the person');
+  V.leaveViewer(); eq([R.getRole(), V.viewerBanner()], ['owner', null], 'leaving restores the previous role');
+  R.setRole('viewer'); eq(V.viewerBanner().who, null, 'a viewer from the server has a banner without a name'); R.setRole('owner');
+  V.viewAs('A'); V.viewAs('B'); V.leaveViewer(); eq(R.getRole(), 'owner', 'entering twice keeps the first role to return to');
+});
+
 // ---------------------------------------------------------------- F30 command line, hosted API, bindings (SP-15-03, SP-20-36, SP-15-14, SP-16-07, SP-15-13)
 const { spawnSync } = await import('node:child_process');
 const { mkdtempSync, writeFileSync, mkdirSync, existsSync, readFileSync, statSync, readdirSync, rmSync } = await import('node:fs');

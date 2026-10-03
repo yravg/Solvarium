@@ -485,6 +485,91 @@ try {
     await pg.click('[data-testid="f75-tab-gantt"]'); await shot(pg, 'F75');
     await pg.context().close();
   }
+
+  if (!ONLY || ONLY === 'F75') {
+    console.log('F75 alignment: score, link kind, reserves, retry');
+    const pg = await page(); await open(pg, 'F75');
+    await pg.click('[data-testid="f75-demo"]'); await pg.waitForSelector('[data-testid="f75-row-depot"]');
+    ok(/L\d/.test(await pg.textContent('[data-testid="f75-score-depot"]')), 'the Gantt row carries the health score and its level: ' + (await pg.textContent('[data-testid="f75-score-depot"]')).trim());
+    await pg.click('[data-testid="f75-view-table"]');
+    ok(/L\d/.test(await text(pg, '[data-testid="f75-tscore-depot"]')) && /[+-]/.test(await text(pg, '[data-testid="f75-trow-road"]')), 'the table shows score and trend');
+    ok(/3 \/ 3/.test(await text(pg, '[data-testid="f75-trow-depot"]')), 'and the rounds');
+    await pg.click('[data-testid="f75-view-table"]');
+    ok(await n(pg, '[data-testid="f75-retry-util"]') === 1 && await n(pg, '[data-testid="f75-open-util"]') === 1, 'a failed read offers Retry and Open anyway');
+    ok(/Open anyway/.test(await text(pg, '[data-testid="f75-open-util"]')), 'the label says Open anyway');
+    await pg.click('[data-testid="f75-retry-util"]'); ok(await n(pg, '[data-testid="f75-row-util"][data-status="failed"]') === 1, 'Retry reads again and the row stays failed while the file stays unreadable');
+    await pg.click('[data-testid="f75-tab-links"]');
+    eq(await pg.inputValue('[data-testid="f75-kind-L1"]'), 'scheduled', 'the demo link is scheduled');
+    await pg.selectOption('[data-testid="f75-kind-L1"]', 'carried');
+    ok(/-/.test(await text(pg, '[data-testid="f75-tf-L1"]')), 'a carried link shows a negative TF: ' + await text(pg, '[data-testid="f75-tf-L1"]'));
+    await pg.click('[data-testid="f75-tab-gantt"]'); await pg.click('[data-testid="f75-view-table"]');
+    ok(/\+0|0 d|^/.test(await text(pg, '[data-testid="f75-trow-land"]')) && !/\+17 d/.test(await text(pg, '[data-testid="f75-trow-land"]')), 'a carried link no longer moves Landscape');
+    await pg.click('[data-testid="f75-tab-links"]'); await pg.selectOption('[data-testid="f75-kind-L1"]', 'scheduled');
+    await pg.check('[data-testid="f75-shared"]');
+    ok(await n(pg, '[data-testid="f75-pool-table"]') === 1 && await n(pg, '[data-testid^="f75-pool-"][data-over]') >= 1, 'the shared-levelling card has a pool table');
+    await pg.selectOption('[data-testid="f75-rsv-pool"]', 'LAB'); await pg.selectOption('[data-testid="f75-rsv-member"]', 'road'); await pg.fill('[data-testid="f75-rsv-units"]', '2'); await pg.click('[data-testid="f75-rsv-set"]');
+    ok(/held for Riverside Road works/.test(await text(pg, '[data-testid="f75-reserve-LAB"]')), 'a reserve is held for the named project');
+    await pg.fill('[data-testid="f75-rsv-units"]', '99'); await pg.click('[data-testid="f75-rsv-set"]');
+    ok(/exceed/.test(await text(pg, '[data-testid="f75-msg"]')), 'a reserve above the capacity is refused');
+    await tipsOf(pg, '[data-testid="f75"]', 'F75 links alignment');
+    await pg.click('[data-testid="f75-tab-dash"]');
+    ok(await n(pg, '[data-testid="f75-tile-overload"]') === 1 && await n(pg, '[data-testid="f75-tile-latest"]') === 1, 'the dashboard has the overload and latest-finish tiles');
+    await pg.click('[data-testid="f75-tab-report"]');
+    ok(/top risk/i.test(await text(pg, '[data-testid="f75-rep-table"] thead')) && /rounds/i.test(await text(pg, '[data-testid="f75-rep-table"] thead')) && /trend/i.test(await text(pg, '[data-testid="f75-rep-table"] thead')), 'the report has score, trend, rounds, top risk columns');
+    ok(/Programme: score/.test(await text(pg, '[data-testid="f75-rep-prog"]')), 'and the programme line');
+    await tipsOf(pg, '[data-testid="f75"]', 'F75 report alignment');
+    await pg.context().close();
+  }
+
+  if (!ONLY || ONLY === 'F74') {
+    console.log('F74 alignment: export passphrase, viewer mode app-wide, period filter, chat scopes');
+    const pg = await page(); await open(pg, 'F74');
+    await pg.click('[data-testid="f74-demo"]'); await pg.waitForSelector('[data-testid="f74-user-u5"]');
+    await pg.click('[data-testid="f74-tab-security"]');
+    ok(/not set/.test(await text(pg, '[data-testid="f74-pass-status"]')), 'no export passphrase at first');
+    await pg.fill('[data-testid="f74-pass"]', 'short'); await pg.click('[data-testid="f74-pass-set"]');
+    ok(/8 characters/.test(await text(pg, '[data-testid="f74-pass-msg"]')), 'a short passphrase is refused');
+    await pg.fill('[data-testid="f74-pass"]', 'riverside-2024'); await pg.click('[data-testid="f74-pass-set"]');
+    ok(/set/.test(await text(pg, '[data-testid="f74-pass-status"]')) && /^$/.test(await pg.inputValue('[data-testid="f74-pass"]')), 'set: the field is emptied, the status says set');
+    const stored = await pg.evaluate(() => JSON.stringify([...Object.keys(localStorage), ...Object.values(localStorage)]).includes('riverside-2024') || JSON.stringify(window.__wsApi.ext('F74')).includes('riverside-2024'));
+    eq(stored, false, 'the passphrase is in no storage and not in the project');
+    const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="f74-pass-export"]')]);
+    const body = await (await import('node:fs')).promises.readFile(await dl.path(), 'utf8');
+    ok(/schedmate-encrypted/.test(body) && !/Action/.test(body), 'the audit export is an encrypted envelope, not the CSV text');
+    ok(/set/.test(await text(pg, '[data-testid="f74-tr-enc"]')), 'the transport list shows the export encryption as set');
+    ok(/Export passphrase: set/.test(await text(pg, '[data-testid="f74-sec-exports"]')), 'the security list says so too');
+    await pg.click('[data-testid="f74-pass-clear"]'); ok(/not set/.test(await text(pg, '[data-testid="f74-pass-status"]')), 'cleared');
+    await tipsOf(pg, '[data-testid="f74"]', 'F74 security alignment');
+    // viewer mode app-wide
+    await pg.click('[data-testid="f74-tab-viewer"]');
+    ok(await n(pg, '[data-testid="viewer-banner"]') === 0, 'no banner for the owner');
+    await pg.click('[data-testid="f74-viewas-app"]');
+    ok(await n(pg, '[data-testid="viewer-banner"]') === 1 && /read-only/.test(await text(pg, '[data-testid="viewer-banner"]')), 'view as a viewer shows the read-only banner app-wide');
+    for (const id of ['level-airl', 'optimize', 'export-toggle']) ok(await pg.isDisabled('[data-testid="' + id + '"]'), id + ' is disabled in viewer mode');
+    ok(/Viewing only/.test(await pg.getAttribute('[data-testid="level-airl"]', 'title')), 'with the reason as its title');
+    await pg.click('[data-testid="viewer-leave"]');
+    ok(await n(pg, '[data-testid="viewer-banner"]') === 0 && !(await pg.isDisabled('[data-testid="level-airl"]')), 'Back to my role removes the banner and re-enables the controls');
+    // period filter and cancel
+    await pg.click('[data-testid="f74-tab-notify"]');
+    await pg.selectOption('[data-testid="f74-mode"]', 'finishes');
+    ok(/^0 will receive/.test(await text(pg, '[data-testid="f74-preview-sum"]')), 'Finishes only: A14 starts in the period, nothing finishes, so nobody gets a message');
+    await pg.selectOption('[data-testid="f74-mode"]', 'starts');
+    ok(/A14 Steel frame A starts/.test(await text(pg, '[data-testid="f74-text-u1"]')), 'Starts only: the A14 start is listed');
+    await pg.fill('[data-testid="f74-subject"]', 'x'); await pg.click('[data-testid="f74-cancel"]');
+    eq(await pg.inputValue('[data-testid="f74-subject"]'), '', 'Cancel resets the form');
+    await tipsOf(pg, '[data-testid="f74"]', 'F74 notify alignment');
+    // chat scopes
+    await pg.click('[data-testid="f74-tab-chat"]'); await pg.check('[data-testid="f74-chat-on"]');
+    await pg.selectOption('[data-testid="f74-chat-scope"]', 'project'); await pg.fill('[data-testid="f74-chat-text"]', 'all hands'); await pg.click('[data-testid="f74-chat-post"]');
+    ok(await pg.evaluate(() => window.__wsApi.ext('F74').org.chat.threads.some(t => t.scope === 'project')), 'a project-level thread is created');
+    await pg.selectOption('[data-testid="f74-chat-scope"]', 'node'); await pg.fill('[data-testid="f74-chat-text"]', 'node note'); await pg.click('[data-testid="f74-chat-post"]');
+    ok(await pg.evaluate(() => window.__wsApi.ext('F74').org.chat.threads.some(t => t.scope === 'node')), 'a WBS node thread is created');
+    await tipsOf(pg, '[data-testid="f74"]', 'F74 chat alignment');
+    // user folder
+    await pg.click('[data-testid="f74-tab-users"]'); await pg.fill('[data-testid="f74-folder-u2"]', 'D:\\out'); 
+    eq(await pg.evaluate(() => window.__wsApi.ext('F74').org.users.find(u => u.id === 'u2').folder), 'D:\\out', 'the remote folder of a user is stored');
+    await pg.context().close();
+  }
 } catch (e) { console.log('  ✗ crashed: ' + (e.stack || e)); fails++; }
 
 ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
