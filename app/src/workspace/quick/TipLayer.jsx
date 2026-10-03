@@ -49,18 +49,18 @@ export default function TipLayer({ app, build, keymap, platform, ready }) {
     };
     const hide = () => {
       clearTimeout(s.timer);
-      if (s.el && s.title != null) { s.el.setAttribute('title', s.title); s.el.removeAttribute('data-wq-title'); }
+      if (s.el && s.title != null) { if (!s.el.hasAttribute('title')) s.el.setAttribute('title', s.title); s.el.removeAttribute('data-wq-title'); } // a re-render may have set a newer title
       if (s.el) s.el.removeAttribute('aria-describedby');
       s.el = null; s.title = null;
       setTip(null);
     };
-    const start = (target, delay) => {
+    const start = (target, delay, kbd) => {
       if (!target || !target.closest || target.closest('[data-wq-capture], .wq-cm, .wq-tipbubble, [data-bar]')) return;
       const el = target.closest(SEL);
       if (!el || el === s.el) return;
       hide();
       const t = el.getAttribute('title');
-      if (t) { el.setAttribute('data-wq-title', t); el.removeAttribute('title'); s.title = t; } // set the native tooltip aside
+      if (t && !kbd) { el.setAttribute('data-wq-title', t); el.removeAttribute('title'); s.title = t; } // set the native tooltip aside (it never shows on keyboard focus)
       s.el = el;
       s.timer = setTimeout(() => {
         const r = resolve(el);
@@ -72,7 +72,7 @@ export default function TipLayer({ app, build, keymap, platform, ready }) {
     };
     const over = (e) => start(e.target, TIP_DELAY);
     const out = (e) => { if (s.el && !(e.relatedTarget && s.el.contains(e.relatedTarget))) hide(); };
-    const focus = (e) => { if (s.kbd) start(e.target, TIP_DELAY); };
+    const focus = (e) => { if (s.kbd) start(e.target, TIP_DELAY, true); };
     const key = (e) => { s.kbd = true; if (e.key === 'Escape') hide(); };
     const ptr = () => { s.kbd = false; hide(); };
     document.addEventListener('pointerover', over, true);

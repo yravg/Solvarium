@@ -119,6 +119,7 @@ export default async function f28(h) {
   await pg.keyboard.press('Alt+2');
   await pg.waitForFunction(() => window.__wsApp.state.gantt && window.__wsApp.state.gantt.expandLevel === 2);
   ok(true, 'Alt+2 expands the WBS to level 2');
+  await pg.keyboard.press('Escape'); // Alt+2 is also the rail's slot-2 key (U03): its flyout opens beside the Gantt's own expand
   await app(() => window.__wsApp.setState(s => ({ gantt: { ...s.gantt, expandLevel: null, collapsed: {} } })));
   await pg.keyboard.press('F4');
   await pg.waitForFunction(() => /import-from-text/.test(document.body.innerText));
