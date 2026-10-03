@@ -12,7 +12,7 @@ export function StartDate({ v }) {
     <span className="start-date" style={{ position: 'relative' }}>
       <span className="k">{tr('kpistrip.project_start')}</span>
       <button type="button" className="kpi-date" onClick={openPicker} title={tr('kpistrip.change_the_project_start_date')}>{v.startLabel} {'▾'}</button>
-      <input ref={dateRef} type="date" value={v.startDate} onChange={v.onStartDate} tabIndex={-1} aria-hidden="true" className="kpi-date-input" />
+      <input ref={dateRef} type="date" value={v.startDate} onChange={v.onStartDate} tabIndex={-1} aria-hidden="true" aria-label={tr('kpistrip.change_the_project_start_date')} className="kpi-date-input" />
     </span>
   );
 }
@@ -56,7 +56,7 @@ export default function KpiStrip({ v }) {
       <div className="kpi side">
         <div className="k">{tr('kpistrip.project_start')}</div>
         <button type="button" className="kpi-date" onClick={openPicker} title={tr('kpistrip.change_the_project_start_date')}>{v.startLabel} ▾</button>
-        <input ref={dateRef} type="date" value={v.startDate} onChange={v.onStartDate} tabIndex={-1} aria-hidden="true" className="kpi-date-input" />
+        <input ref={dateRef} type="date" value={v.startDate} onChange={v.onStartDate} tabIndex={-1} aria-hidden="true" aria-label={tr('kpistrip.change_the_project_start_date')} className="kpi-date-input" />
       </div>
       <div className="kpi side" style={{ alignItems: 'flex-end' }}>
         <div className="tag" data-testid="hdr-status" style={{ background: v.statusBg, color: v.statusColor, borderColor: 'transparent', fontWeight: 600 }}>{v.statusText}</div>
