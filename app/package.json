@@ -58,6 +58,7 @@
     "test:spider-app": "node scripts/test-spider-app.mjs",
     "test:agent-spider": "node scripts/test-agent-spider.mjs",
     "test:spider-ui": "node scripts/test-spider-ui.mjs",
+    "test:spider-library-ui": "node scripts/test-spider-library-ui.mjs",
     "test:server": "node --no-warnings scripts/test-server.mjs",
     "test:onboarding": "node scripts/test-onboarding.mjs",
     "test:plan-ui": "node scripts/test-plan-ui.mjs",
