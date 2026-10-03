@@ -1,0 +1,8 @@
+# Added by deploy.sh when LIBRARY_DIR is set in the env file. Without it the folder library API
+# (/api/library) is off and no host folder is visible to the container.
+services:
+  app:
+    environment:
+      SCHEDMATE_LIBRARY_DIR: /library
+    volumes:
+      - ${LIBRARY_DIR:?set LIBRARY_DIR to a host folder}:/library:ro

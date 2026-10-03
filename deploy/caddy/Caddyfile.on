@@ -1,0 +1,25 @@
+# Front door with BASIC AUTH (the default, AUTH_MODE=on). The app stores model API keys and has no login of
+# its own, so nothing is served before the browser has sent the right user and password.
+#
+# SITE_ADDRESS is DOMAIN (automatic HTTPS) or :80 (plain HTTP on the VPS address).
+# BASIC_AUTH_USER / BASIC_AUTH_HASH come from the env file; the hash is made with
+#   docker run --rm caddy:2-alpine caddy hash-password --plaintext 'the password'
+# (deploy/set-auth.sh does it for you). An empty hash makes caddy refuse to start: it fails closed.
+{$SITE_ADDRESS} {
+	basic_auth {
+		{$BASIC_AUTH_USER} {$BASIC_AUTH_HASH}
+	}
+
+	# During a release the app container is replaced; wait up to 20 s for the new one instead of showing a 502.
+	reverse_proxy app:33033 {
+		lb_try_duration 20s
+		lb_try_interval 250ms
+	}
+
+	header -Server
+
+	log {
+		output stdout
+		format console
+	}
+}

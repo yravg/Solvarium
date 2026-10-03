@@ -200,6 +200,7 @@ async function main() {
     console.log(`precompressed ${r.files} files in ${dir} (brotli saves ${(r.saved / 1024).toFixed(0)} KB)`);
     return;
   }
+  process.umask(0o077); // the keys file (model-setup.local.json) is created readable by this user only
   const port = Number(process.env.PORT || 33033), host = process.env.HOST || '0.0.0.0';
   const server = await createApp();
   const i = server.info;
