@@ -60,12 +60,12 @@ export function Field({ label, children, style }) {
   return <label style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0, ...style }}><span style={lbl}>{label}</span>{children}</label>;
 }
 // dense table on a CSS grid; cols = [{ k, label, w ('80px' | '1fr'), align, mono, render(row) }]
-export function Table({ cols, rows, rowKey = (r) => r.id, selected, onSelect, onOpen, onMenu, testid, empty, maxHeight, rowStyle, rowTestid }) {
+export function Table({ cols, rows, rowKey = (r) => r.id, selected, onSelect, onOpen, onMenu, testid, empty, maxHeight, rowStyle, rowTestid, gap = 8 }) {
   const tpl = cols.map(c => c.w || '1fr').join(' ');
   const cell = (c) => ({ textAlign: c.align || 'left', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', ...(c.mono ? mono : {}), fontSize: c.mono ? 11.5 : 12 });
   return (
     <div data-testid={testid} style={{ minWidth: 0, overflow: 'auto', maxHeight }}>
-      <div style={{ display: 'grid', gridTemplateColumns: tpl, columnGap: 10, padding: '0 10px', height: 24, alignItems: 'center', borderBottom: '1px solid var(--line)', position: 'sticky', top: 0, background: 'var(--panel)', zIndex: 1 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: tpl, columnGap: gap, padding: '0 10px', height: 24, alignItems: 'center', borderBottom: '1px solid var(--line)', position: 'sticky', top: 0, background: 'var(--panel)', zIndex: 1 }}>
         {cols.map(c => <span key={c.k} style={{ ...lbl, fontSize: 9, textAlign: c.align || 'left', whiteSpace: 'nowrap', overflow: 'hidden' }} title={c.title || ''}>{c.label}</span>)}
       </div>
       {rows.length === 0 && empty ? <div style={{ padding: '10px', color: 'var(--muted)', fontSize: 12 }}>{empty}</div> : null}
@@ -75,7 +75,7 @@ export function Table({ cols, rows, rowKey = (r) => r.id, selected, onSelect, on
           <div key={k} data-testid={rowTestid ? rowTestid(r) : undefined} data-row={k}
             onClick={(e) => onSelect && onSelect(k, e)} onDoubleClick={() => onOpen && onOpen(k)}
             onContextMenu={(e) => { if (onMenu) { e.preventDefault(); onMenu(k, e); } }}
-            style={{ display: 'grid', gridTemplateColumns: tpl, columnGap: 10, padding: '0 10px', minHeight: 26, alignItems: 'center', borderBottom: '1px solid var(--card-2)',
+            style={{ display: 'grid', gridTemplateColumns: tpl, columnGap: gap, padding: '0 10px', minHeight: 26, alignItems: 'center', borderBottom: '1px solid var(--card-2)',
               background: sel ? 'var(--accent-soft)' : 'transparent', cursor: onSelect ? 'pointer' : 'default', ...(rowStyle ? rowStyle(r) : {}) }}>
             {cols.map(c => <span key={c.k} style={cell(c)}>{c.render ? c.render(r) : r[c.k]}</span>)}
           </div>
