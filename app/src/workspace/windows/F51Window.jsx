@@ -1,0 +1,362 @@
+// F51 Crews, skill pools and teams. Crews (multi-resources) bundle members x quantities x load and expand to demand when assigned; skill pools (By Quantity /
+// By Productivity) list members by priority and resolve to the first that fits; teams are independent assignment sets of one activity with a start lag, a share
+// rule and a priority. A change list shows every activity a crew edit touches before it is applied, "Update participants" can leave started activities on the old
+// crew, an assignment hierarchy (team > multi-resource > skill > resource) and where-used lists complete it. Logic and numbers: workspace/logic/crews.js.
+import React from 'react';
+import * as RM from '../logic/resModel.js';
+import * as CR from '../logic/crews.js';
+import { S, mono, useLive, Btn, Pill, Tabs, NumCell, TextCell, Check, Sel, n0, n1, n2, saveProject } from './c05ui.jsx';
+
+export default function F51Window({ api, props }) {
+  const bump = useLive(api);
+  const t = api.t, p = api.project();
+  const [tab, setTab] = React.useState((props && props.tab) || 'crews');
+  const [msg, setMsg] = React.useState(null);
+  const crews = React.useMemo(() => CR.readCrews(p), [p]);
+  const skills = React.useMemo(() => CR.readSkills(p), [p]);
+  const participants = skills.reduce((s, k) => s + k.members.length, 0);
+  const teamActs = p.activities.filter(a => RM.readAssignments(p).rows.some(r => r.act === a.id && r.team)).length;
+  const items = [
+    { id: 'crews', label: t('ws.f51.tab_crews'), count: crews.length }, { id: 'skills', label: t('ws.f51.tab_skills'), count: skills.length },
+    { id: 'teams', label: t('ws.f51.tab_teams') }, { id: 'tree', label: t('ws.f51.tab_tree') },
+  ];
+  const save = (project, label) => { const r = saveProject(api, api.project(), project, label); bump(); if (r && r.ok === false) { setMsg({ tone: 'bad', text: r.error || t('ws.f51.err_commit') }); return false; } setMsg(null); return true; };
+  const err = (e) => setMsg({ tone: 'bad', text: t('ws.f51.err_' + String(e).replace(/[A-Z]/g, c => '_' + c.toLowerCase()).replace(/-/g, '_')) });
+  const ctx = { api, p, t, crews, skills, save, err, bump, setMsg };
+  return (
+    <div style={S.root} data-testid="f51-root">
+      <div style={S.bar}>
+        <span style={S.title}>{t('ws.f51.title')}</span>
+        <span style={S.sub} data-testid="f51-counts">{t('ws.f51.counts', { c: crews.length, s: skills.length, m: participants, t: teamActs })}</span>
+        <span style={{ flex: 1 }} />
+        <Pill tone={RM.srcOf(p) ? 'ok' : undefined} title={RM.srcOf(p) ? t('ws.f51.src_spider_tip') : t('ws.f51.src_day_tip')} testid="f51-source">{RM.srcOf(p) ? t('ws.f51.src_spider') : t('ws.f51.src_day')}</Pill>
+      </div>
+      <div style={{ ...S.bar, padding: '5px 14px' }}><Tabs items={items} value={tab} onChange={setTab} testid="f51-tab" /></div>
+      {msg ? <div style={{ ...(msg.tone === 'bad' ? S.bad : S.warn), margin: '8px 14px 0' }} data-testid="f51-msg">{msg.text}</div> : null}
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', padding: '10px 14px', gap: 12 }}>
+        {tab === 'crews' ? <Crews {...ctx} initial={props && props.id} /> : null}
+        {tab === 'skills' ? <Skills {...ctx} initial={props && props.id} /> : null}
+        {tab === 'teams' ? <Teams {...ctx} initial={props && props.act} /> : null}
+        {tab === 'tree' ? <Tree {...ctx} initial={props && props.act} /> : null}
+      </div>
+    </div>
+  );
+}
+
+const WhereUsed = ({ t, api, list }) => (
+  <div style={{ ...S.card, padding: 10 }} data-testid="f51-where">
+    <div style={S.lbl}>{t('ws.f51.where')}</div>
+    {list.length === 0 ? <div style={S.sub}>{t('ws.f51.where_none')}</div> : (
+      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+        <thead><tr><th style={{ ...S.th, textAlign: 'left' }}>{t('ws.f51.w_act')}</th><th style={{ ...S.th, textAlign: 'left' }}>{t('ws.f51.w_name')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f51.w_wd')}</th><th style={{ ...S.th, textAlign: 'left' }}>{t('ws.f51.w_via')}</th></tr></thead>
+        <tbody>{list.map(w => (
+          <tr key={w.act + w.via + (w.crew || '')} onClick={() => { api.select([w.act]); api.goTab('gantt'); }} data-testid={'f51-where-' + w.act} style={{ cursor: 'pointer', borderTop: '1px solid var(--track)' }} title={t('ws.f51.where_open')}>
+            <td style={{ ...S.td, fontFamily: mono, fontWeight: 700 }}>{w.act}</td><td style={S.td}>{w.name}</td><td style={{ ...S.td, ...S.num }}>{w.wd}</td>
+            <td style={S.td}>{t('ws.f51.via_' + w.via)}{w.crew && w.via !== 'crew' ? ' ' + w.crew : ''}{w.team ? ' · ' + t('ws.f51.team') + ' ' + w.team : ''}</td>
+          </tr>))}</tbody>
+      </table>
+    )}
+  </div>
+);
+
+function Crews({ api, p, t, crews, skills, save, err, bump, setMsg, initial }) {
+  const [sel, setSel] = React.useState(initial || (crews[0] && crews[0].code) || null);
+  const crew = crews.find(c => c.code === sel) || null;
+  const res = React.useMemo(() => RM.readResources(p), [p]);
+  const mk = (c) => ({ name: c.name, members: c.members.map(m => ({ kind: m.kind, code: m.code, units: String(m.units), load: String(m.load) })), future: true });
+  const [d, setD] = React.useState(() => (crew ? mk(crew) : null));
+  const [assign, setAssign] = React.useState('');
+  React.useEffect(() => { setD(crew ? mk(crew) : null); }, [sel, p]);
+  const started = new Set(p.activities.filter(a => a.status === 'Active' || a.status === 'Complete').map(a => a.id));
+  const parsed = d ? d.members.map(m => ({ kind: m.kind, code: m.code, units: parseFloat(String(m.units).replace(',', '.')), load: parseFloat(String(m.load).replace(',', '.')) })) : [];
+  const changed = d && crew && JSON.stringify(parsed.map(m => [m.kind, m.code, m.units, m.load])) !== JSON.stringify(crew.members.map(m => [m.kind, m.code, m.units, m.load]));
+  const cl = d && crew && changed ? CR.crewChangeList(p, crew.code, parsed, d.future ? { only: new Set(crew.usedBy.filter(a => !started.has(a))) } : {}) : null;
+  const frozen = d && crew && d.future ? crew.usedBy.filter(a => started.has(a)) : [];
+  const costNow = crew ? crew.costDay : 0, hpd = RM.hoursPerDay(p, p.defaultCal);
+  const costNew = d ? parsed.reduce((s, m) => { const r = m.kind === 'P' ? res.find(x => x.id === ((skills.find(k => k.code === m.code) || {}).resolves || [])[0]) : res.find(x => x.id === m.code); return s + (Number.isFinite(m.units) ? m.units : 0) * (Number.isFinite(m.load) ? m.load : 0) / 100 * (r ? r.perHour : 0) * hpd; }, 0) : 0;
+  const cur = p.currency || '';
+  const apply = () => {
+    const r = CR.setCrew(api.project(), crew.code, { name: d.name, members: parsed }, { futureOnly: d.future, started });
+    if (r.error) return err(r.error);
+    if (save(r.project, t('ws.f51.crew_label', { name: d.name }))) setMsg(null);
+  };
+  const create = () => {
+    let k = 1; while (crews.some(c => c.code === 'CREW' + k)) k++;
+    const first = res[0]; if (!first) return;
+    const r = CR.addCrew(api.project(), { code: 'CREW' + k, name: t('ws.f51.new_crew') + ' ' + k, members: [{ code: first.id, units: 1 }] });
+    if (r.error) return err(r.error);
+    if (save(r.project, t('ws.f51.crew_added'))) setSel('CREW' + k);
+  };
+  const remove = () => {
+    const r = CR.removeCrew(api.project(), crew.code);
+    if (r.error === 'in-use') { if (!window.confirm(t('ws.f51.remove_confirm', { n: r.n }))) return; const y = CR.removeCrew(api.project(), crew.code, { withAssignments: true }); save(y.project, t('ws.f51.crew_removed')); setSel(null); return; }
+    if (r.error) return err(r.error);
+    save(r.project, t('ws.f51.crew_removed')); setSel(null);
+  };
+  const doAssign = () => { const r = CR.assignCrew(api.project(), assign, crew.code); if (r.error) return err(r.error); if (save(r.project, t('ws.f51.assigned_label', { act: assign }))) setAssign(''); };
+  const setM = (i, patch) => setD(x => ({ ...x, members: x.members.map((m, j) => (j === i ? { ...m, ...patch } : m)) }));
+  const skillOpts = skills.map(s => ({ value: 'P:' + s.code, label: s.name + ' (' + t('ws.f51.kind_skill') + ')' }));
+  const resOpts = res.map(r => ({ value: 'R:' + r.id, label: r.name + ' (' + r.id + ')' }));
+  return (
+    <>
+      <div style={{ ...S.card, width: 300, flexShrink: 0, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, overflow: 'auto' }} data-testid="f51-crews">
+        <div style={{ display: 'flex', alignItems: 'center' }}><span style={S.lbl}>{t('ws.f51.crews')}</span><span style={{ flex: 1 }} /><Btn onClick={create} testid="f51-crew-new">{t('ws.f51.crew_new')}</Btn></div>
+        {crews.length === 0 ? <div style={S.sub} data-testid="f51-crews-none">{t('ws.f51.crews_none')}</div> : null}
+        {crews.map(c => (
+          <button key={c.code} type="button" onClick={() => setSel(c.code)} data-testid={'f51-crew-' + c.code} style={{ textAlign: 'left', font: 'inherit', color: 'var(--text)', border: '1px solid ' + (sel === c.code ? 'var(--accent)' : 'var(--line)'), background: sel === c.code ? 'var(--accent-soft)' : 'transparent', borderRadius: 7, padding: '6px 9px', cursor: 'pointer' }}>
+            <b>{c.name}</b> <span style={{ color: 'var(--muted)', fontFamily: mono, fontSize: 10.5 }}>{c.code}</span>
+            <div style={{ color: 'var(--muted)', fontSize: 11.5 }}>{c.members.map(m => n2(m.units) + ' ' + m.code).join(' + ')}</div>
+            <div style={{ fontFamily: mono, fontSize: 11 }}>{cur}{n0(c.costDay)} / {t('ws.f51.day')} · {t('ws.f51.used', { n: c.usedBy.length })}</div>
+          </button>
+        ))}
+      </div>
+      <div style={{ flex: 1, minWidth: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {crew && d ? (
+          <>
+            <div style={{ ...S.card, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }} data-testid="f51-crew-editor">
+              <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+                <label style={S.sub}>{t('ws.f51.crew_name')} <input value={d.name} onChange={e => setD({ ...d, name: e.target.value })} data-testid="f51-crew-name" style={{ ...S.input, width: 220 }} /></label>
+                <Pill>{crew.code}</Pill>{crew.store === 'ext' ? <Pill title={t('ws.f51.src_day_tip')}>{t('ws.f51.expands')}</Pill> : null}
+              </div>
+              <table style={{ borderCollapse: 'collapse', fontSize: 12 }}>
+                <thead><tr><th style={{ ...S.th, textAlign: 'left' }}>{t('ws.f51.member')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f51.qty')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f51.load')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f51.rate')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f51.cost_day')}</th><th /></tr></thead>
+                <tbody>
+                  {d.members.map((m, i) => {
+                    const r = m.kind === 'P' ? res.find(x => x.id === ((skills.find(k => k.code === m.code) || {}).resolves || [])[0]) : res.find(x => x.id === m.code);
+                    const u = parseFloat(String(m.units).replace(',', '.')), l = parseFloat(String(m.load).replace(',', '.'));
+                    const was = crew.members[i], wasQ = was && was.kind === m.kind && was.code === m.code ? was.units : null;
+                    return (
+                      <tr key={i} data-testid={'f51-member-' + i} style={{ borderTop: '1px solid var(--track)' }}>
+                        <td style={S.td}><Sel value={m.kind + ':' + m.code} onChange={v => setM(i, { kind: v[0], code: v.slice(2) })} width={210} testid={'f51-member-sel-' + i} options={[...resOpts, ...skillOpts]} /></td>
+                        <td style={{ ...S.td, ...S.num }}><input value={m.units} onChange={e => setM(i, { units: e.target.value })} data-testid={'f51-member-qty-' + i} style={{ ...S.input, ...S.num, width: 56 }} />{wasQ != null && wasQ !== u && Number.isFinite(u) ? <div style={{ fontSize: 10, color: 'var(--muted)' }}>{t('ws.f51.was', { n: n2(wasQ) })}</div> : null}</td>
+                        <td style={{ ...S.td, ...S.num }}><input value={m.load} onChange={e => setM(i, { load: e.target.value })} data-testid={'f51-member-load-' + i} style={{ ...S.input, ...S.num, width: 52 }} /> %</td>
+                        <td style={{ ...S.td, ...S.num, color: 'var(--muted)' }}>{r ? n2(r.perHour * hpd) : '—'}</td>
+                        <td style={{ ...S.td, ...S.num }}>{r && Number.isFinite(u) && Number.isFinite(l) ? n0(u * l / 100 * r.perHour * hpd) : '—'}</td>
+                        <td><button type="button" onClick={() => setD(x => ({ ...x, members: x.members.filter((_, j) => j !== i) }))} data-testid={'f51-member-del-' + i} style={{ border: 0, background: 'transparent', color: 'var(--muted)', cursor: 'pointer' }}>{'×'}</button></td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                <Btn onClick={() => setD(x => ({ ...x, members: [...x.members, { kind: 'R', code: (res.find(r => !x.members.some(m => m.kind === 'R' && m.code === r.id)) || res[0]).id, units: '1', load: '100' }] }))} testid="f51-member-add">{t('ws.f51.member_add')}</Btn>
+                <span style={{ fontFamily: mono, fontSize: 12 }} data-testid="f51-crew-cost">{t('ws.f51.crew_cost', { cur, a: n0(costNow), b: n0(costNew) })}{changed ? <b style={{ color: costNew > costNow ? 'var(--bad-ink)' : 'var(--ok-ink)' }}> ({costNew >= costNow ? '+' : '-'}{n0(Math.abs(costNew - costNow))})</b> : null}</span>
+                <span style={{ flex: 1 }} />
+                <label style={{ display: 'flex', gap: 5, alignItems: 'center', fontSize: 12 }}><Check checked={d.future} onChange={v => setD({ ...d, future: v })} testid="f51-future" />{t('ws.f51.future_only')}</label>
+              </div>
+              <div style={S.sub} data-testid="f51-update-note">{t('ws.f51.update_note', { n: crew.usedBy.length, s: frozen.length })}</div>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                <Btn kind="primary" disabled={!changed && d.name === crew.name} onClick={apply} testid="f51-crew-apply">{t('ws.f51.update')}</Btn>
+                <Btn disabled={!changed && d.name === crew.name} onClick={() => setD(mk(crew))} testid="f51-crew-cancel">{t('ws.f51.cancel')}</Btn>
+                <span style={{ flex: 1 }} />
+                <Btn onClick={remove} testid="f51-crew-remove">{t('ws.f51.remove')}</Btn>
+              </div>
+            </div>
+            {cl && cl.rows.length ? (
+              <div style={{ ...S.card, padding: 10 }} data-testid="f51-changes">
+                <div style={S.lbl}>{t('ws.f51.changes')}</div>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+                  <thead><tr><th style={{ ...S.th, textAlign: 'left' }}>{t('ws.f51.w_act')}</th><th style={{ ...S.th, textAlign: 'left' }}>{t('ws.f51.w_name')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f51.w_wd')}</th><th style={{ ...S.th, textAlign: 'left' }}>{t('ws.f51.demand')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f51.cost')}</th></tr></thead>
+                  <tbody>{cl.rows.map(r => {
+                    const ids = [...new Set([...Object.keys(r.before), ...Object.keys(r.after)])].filter(k => (r.before[k] || 0) !== (r.after[k] || 0));
+                    return <tr key={r.act} data-testid={'f51-change-' + r.act} style={{ borderTop: '1px solid var(--track)' }}><td style={{ ...S.td, fontFamily: mono, fontWeight: 700 }}>{r.act}</td><td style={S.td}>{r.name}</td><td style={{ ...S.td, ...S.num }}>{r.wd}</td><td style={{ ...S.td, fontFamily: mono, fontSize: 11 }}>{ids.map(k => k + ' ' + n2(r.before[k] || 0) + ' → ' + n2(r.after[k] || 0)).join(', ')}</td><td style={{ ...S.td, ...S.num }}>{r.costAfter - r.costBefore >= 0 ? '+' : '-'}{cur}{n0(Math.abs(r.costAfter - r.costBefore))}</td></tr>;
+                  })}</tbody>
+                </table>
+                <div style={{ ...S.sub, marginTop: 6 }} data-testid="f51-changes-total">{t('ws.f51.changes_total', { n: cl.rows.length, cost: (cl.total >= 0 ? '+' : '-') + cur + n0(Math.abs(cl.total)) })}</div>
+              </div>
+            ) : null}
+            <div style={{ ...S.card, padding: 10, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }} data-testid="f51-assign">
+              <span style={S.lbl}>{t('ws.f51.assign')}</span>
+              <Sel value={assign} onChange={setAssign} width={220} testid="f51-assign-act" options={[{ value: '', label: t('ws.f51.assign_pick') }, ...p.activities.filter(a => a.dur > 0 && !crew.usedBy.includes(a.id)).map(a => ({ value: a.id, label: a.id + ' ' + a.name }))]} />
+              <Btn disabled={!assign} onClick={doAssign} testid="f51-assign-go">{t('ws.f51.assign_go')}</Btn>
+            </div>
+            <WhereUsed t={t} api={api} list={CR.whereUsed(p, 'crew', crew.code)} />
+          </>
+        ) : <div style={{ color: 'var(--muted)', padding: 12 }}>{t('ws.f51.crew_pick')}</div>}
+      </div>
+    </>
+  );
+}
+
+function Skills({ api, p, t, skills, crews, save, err, setMsg, initial }) {
+  const [sel, setSel] = React.useState(initial || (skills[0] && skills[0].code) || null);
+  const sk = skills.find(s => s.code === sel) || null;
+  const res = React.useMemo(() => RM.readResources(p), [p]);
+  const mk = (s) => (s ? { name: s.name, type: s.type, members: s.members.map(m => ({ res: m.res, priority: String(m.priority), load: String(m.load), prod: m.prod == null ? '' : String(m.prod) })) } : null);
+  const [d, setD] = React.useState(() => mk(sk));
+  React.useEffect(() => { setD(mk(sk)); }, [sel, p]);
+  const setM = (i, patch) => setD(x => ({ ...x, members: x.members.map((m, j) => (j === i ? { ...m, ...patch } : m)) }));
+  const members = d ? d.members.map(m => ({ res: m.res, priority: parseFloat(m.priority), load: parseFloat(m.load), prod: m.prod === '' ? null : parseFloat(m.prod) })) : [];
+  const preview = d && !CR.setSkill(p, { code: sk.code, name: d.name || 'x', type: d.type, members }).error ? CR.readSkills(CR.setSkill(p, { code: sk.code, name: d.name || 'x', type: d.type, members }).project).find(s => s.code === sk.code) : null;
+  const dirty = d && sk && (d.name !== sk.name || d.type !== sk.type || JSON.stringify(d.members) !== JSON.stringify(mk(sk).members));
+  const apply = () => { const r = CR.setSkill(api.project(), { code: sk.code, name: d.name, type: d.type, members }); if (r.error) return err(r.error); save(r.project, t('ws.f51.skill_label', { name: d.name })); };
+  const create = () => {
+    let k = 1; while (skills.some(s => s.code === 'SKILL' + k)) k++;
+    const r = CR.setSkill(api.project(), { code: 'SKILL' + k, name: t('ws.f51.new_skill') + ' ' + k, type: 'quantity', members: [{ res: res[0].id, priority: 1, load: 100 }] });
+    if (r.error) return err(r.error);
+    if (save(r.project, t('ws.f51.skill_added'))) setSel('SKILL' + k);
+  };
+  const remove = () => { const r = CR.removeSkill(api.project(), sk.code); if (r.error) return err(r.error); save(r.project, t('ws.f51.skill_removed')); setSel(null); };
+  const cur = p.currency || '';
+  return (
+    <>
+      <div style={{ ...S.card, width: 300, flexShrink: 0, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, overflow: 'auto' }} data-testid="f51-skills">
+        <div style={{ display: 'flex', alignItems: 'center' }}><span style={S.lbl}>{t('ws.f51.skills')}</span><span style={{ flex: 1 }} /><Btn onClick={create} testid="f51-skill-new" disabled={!res.length}>{t('ws.f51.skill_new')}</Btn></div>
+        {skills.length === 0 ? <div style={S.sub} data-testid="f51-skills-none">{t('ws.f51.skills_none')}</div> : null}
+        {skills.map(s => (
+          <button key={s.code} type="button" onClick={() => setSel(s.code)} data-testid={'f51-skill-' + s.code} style={{ textAlign: 'left', font: 'inherit', color: 'var(--text)', border: '1px solid ' + (sel === s.code ? 'var(--accent)' : 'var(--line)'), background: sel === s.code ? 'var(--accent-soft)' : 'transparent', borderRadius: 7, padding: '6px 9px', cursor: 'pointer' }}>
+            <b>{s.name}</b> <span style={{ color: 'var(--muted)', fontFamily: mono, fontSize: 10.5 }}>{s.code}</span>
+            <div style={{ color: 'var(--muted)', fontSize: 11.5 }}>{t('ws.f51.type_' + s.type)} · {s.members.length} {t('ws.f51.members')}</div>
+            <div style={{ fontFamily: mono, fontSize: 11 }}>{t('ws.f51.resolves')} {s.resolves.join(', ')}</div>
+          </button>
+        ))}
+      </div>
+      <div style={{ flex: 1, minWidth: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {sk && d ? (
+          <>
+            <div style={{ ...S.card, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }} data-testid="f51-skill-editor">
+              <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+                <label style={S.sub}>{t('ws.f51.skill_name')} <input value={d.name} onChange={e => setD({ ...d, name: e.target.value })} data-testid="f51-skill-name" style={{ ...S.input, width: 220 }} /></label>
+                <Sel value={d.type} onChange={v => setD({ ...d, type: v })} width={160} testid="f51-skill-type" options={[{ value: 'quantity', label: t('ws.f51.type_quantity') }, { value: 'productivity', label: t('ws.f51.type_productivity') }]} />
+                <Pill>{sk.code}</Pill>
+              </div>
+              <table style={{ borderCollapse: 'collapse', fontSize: 12 }}>
+                <thead><tr><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f51.priority')}</th><th style={{ ...S.th, textAlign: 'left' }}>{t('ws.f51.member')}</th><th style={{ ...S.th, textAlign: 'right' }} title={t('ws.f51.prod_tip')}>{t('ws.f51.prod')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f51.load')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f51.cost_hour')}</th><th /></tr></thead>
+                <tbody>{d.members.map((m, i) => { const r = res.find(x => x.id === m.res); return (
+                  <tr key={i} data-testid={'f51-smember-' + i} style={{ borderTop: '1px solid var(--track)' }}>
+                    <td style={{ ...S.td, ...S.num }}><input value={m.priority} onChange={e => setM(i, { priority: e.target.value })} data-testid={'f51-smember-prio-' + i} style={{ ...S.input, ...S.num, width: 42 }} /></td>
+                    <td style={S.td}><Sel value={m.res} onChange={v => setM(i, { res: v })} width={210} testid={'f51-smember-sel-' + i} options={res.map(x => ({ value: x.id, label: x.name + ' (' + x.id + ', ' + t('ws.f51.cap') + ' ' + n1(x.cap) + ')' }))} /></td>
+                    <td style={{ ...S.td, ...S.num }}><input value={m.prod} onChange={e => setM(i, { prod: e.target.value })} data-testid={'f51-smember-prod-' + i} style={{ ...S.input, ...S.num, width: 60 }} placeholder="—" /></td>
+                    <td style={{ ...S.td, ...S.num }}><input value={m.load} onChange={e => setM(i, { load: e.target.value })} style={{ ...S.input, ...S.num, width: 52 }} /> %</td>
+                    <td style={{ ...S.td, ...S.num, color: 'var(--muted)' }}>{r ? cur + n2(r.perHour) : '—'}</td>
+                    <td><button type="button" onClick={() => setD(x => ({ ...x, members: x.members.filter((_, j) => j !== i) }))} style={{ border: 0, background: 'transparent', color: 'var(--muted)', cursor: 'pointer' }}>{'×'}</button></td>
+                  </tr>); })}</tbody>
+              </table>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                <Btn onClick={() => setD(x => ({ ...x, members: [...x.members, { res: (res.find(r => !x.members.some(m => m.res === r.id)) || res[0]).id, priority: String(x.members.length + 1), load: '100', prod: '' }] }))} testid="f51-smember-add">{t('ws.f51.member_add')}</Btn>
+                <span style={{ fontFamily: mono, fontSize: 12 }} data-testid="f51-resolves">{t('ws.f51.resolves_to')} {preview ? preview.resolves.join(', ' + t('ws.f51.then') + ' ') : '—'}</span>
+              </div>
+              <div style={S.sub} data-testid="f51-resolution-note">{t('ws.f51.resolution_note')}</div>
+              {d.type === 'productivity' ? <div style={S.sub}>{t('ws.f51.byprod_note')}</div> : null}
+              <div style={{ display: 'flex', gap: 6 }}>
+                <Btn kind="primary" disabled={!dirty} onClick={apply} testid="f51-skill-apply">{t('ws.f51.update')}</Btn>
+                <Btn disabled={!dirty} onClick={() => setD(mk(sk))}>{t('ws.f51.cancel')}</Btn>
+                <span style={{ flex: 1 }} />
+                <Btn onClick={remove} testid="f51-skill-remove">{t('ws.f51.remove')}</Btn>
+              </div>
+            </div>
+            <WhereUsed t={t} api={api} list={CR.whereUsed(p, 'skill', sk.code)} />
+          </>
+        ) : <div style={{ color: 'var(--muted)', padding: 12 }}>{t('ws.f51.skill_pick')}</div>}
+      </div>
+    </>
+  );
+}
+
+function Teams({ api, p, t, save, err, bump, setMsg, initial }) {
+  const A = React.useMemo(() => RM.readAssignments(p), [p]);
+  const withTeams = [...new Set(A.rows.filter(r => r.team).map(r => r.act))];
+  const [act, setAct] = React.useState(initial || withTeams[0] || '');
+  const a = p.activities.find(x => x.id === act);
+  const teams = act ? CR.readTeams(p, act) : [], rule = act ? CR.teamRule(p, act) : null, model = act ? CR.teamModel(p, act) : null;
+  const vol = act ? RM.volumeOf(p, act) : null;
+  const cals = Object.values(p.calendars || {}).map(c => ({ value: c.id, label: c.name || c.id }));
+  const setT = (id, patch) => { const r = CR.setTeam(api.project(), act, id, patch); if (r.error) return err(r.error); save(r.project, t('ws.f51.team_label', { act })); };
+  const setR = (patch) => { const r = CR.setTeamRule(api.project(), act, patch); if (r.error) return err(r.error); save(r.project, t('ws.f51.team_label', { act })); };
+  const apply = () => { if (!model || !model.ok) return; const r = RM.setActivityHours(api.project(), act, model.hours); if (r.error) return err('hours'); if (save(r.project, t('ws.f51.team_duration_label', { act }))) setMsg(r.rounded ? { tone: 'warn', text: t('ws.f51.rounded', { d: r.dur }) } : null); };
+  const modelOf = (id) => (model && model.teams ? model.teams.find(x => x.id === id) : null);
+  return (
+    <div style={{ flex: 1, minWidth: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }} data-testid="f51-teams">
+      <div style={{ ...S.card, padding: 10, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+        <span style={S.lbl}>{t('ws.f51.activity')}</span>
+        <Sel value={act} onChange={setAct} width={260} testid="f51-team-act" options={[{ value: '', label: t('ws.f51.pick_act') }, ...p.activities.filter(x => x.dur > 0).map(x => ({ value: x.id, label: x.id + ' ' + x.name + (withTeams.includes(x.id) ? '  ●' : '') }))]} />
+        {a && vol ? <span style={{ fontFamily: mono, fontSize: 12 }} data-testid="f51-team-vol">{t('ws.f51.volume')} {n0(vol.vol)} {vol.unit} · {a.dur} {t('ws.f51.wd')}</span> : null}
+        <span style={{ flex: 1 }} />
+        <Btn onClick={() => api.open('F11', { view: 'team' })} testid="f51-team-open-f11">{t('ws.f51.open_assign')}</Btn>
+      </div>
+      {!act ? <div style={{ color: 'var(--muted)', padding: 12 }}>{t('ws.f51.team_pick')}</div> : teams.length === 0 ? <div style={S.warn} data-testid="f51-team-none">{t('ws.f51.team_none')}</div> : (
+        <>
+          <div style={S.card}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+              <thead><tr>{['team', 'assign', 'lag', 'share', 'prio', 'calendar', 'check'].map((k, i) => <th key={k} style={{ ...S.th, textAlign: [2, 3, 4].includes(i) ? 'right' : 'left' }}>{t('ws.f51.th_' + k)}</th>)}</tr></thead>
+              <tbody>{teams.map(tm => {
+                const m = modelOf(tm.id), ov = m && m.overlap ? m.overlap : null;
+                return (
+                  <tr key={tm.id} data-testid={'f51-team-' + tm.id} style={{ borderTop: '1px solid var(--track)', opacity: m && m.used === false ? 0.5 : 1 }}>
+                    <td style={{ ...S.td, fontWeight: 700 }}>{tm.id}</td>
+                    <td style={S.td}>{tm.rows.map(r => r.code + ' x ' + n2(r.number) + (r.prod != null ? ' @ ' + n2(r.prod) : '')).join(' + ')}</td>
+                    <td style={{ ...S.td, ...S.num }}><NumCell value={tm.lag} onCommit={v => setT(tm.id, { lag: v == null ? 0 : v })} width={52} testid={'f51-team-lag-' + tm.id} blankOk={false} title={t('ws.f51.lag_tip')} /> h</td>
+                    <td style={{ ...S.td, ...S.num }}>{rule.share === 'manual' ? <><NumCell value={tm.share} onCommit={v => setT(tm.id, { share: v })} width={46} testid={'f51-team-share-' + tm.id} /> %</> : <span data-testid={'f51-team-sharev-' + tm.id}>{m && m.used ? n0(m.vol) + ' · ' + n0(m.share) + ' %' : '—'}</span>}</td>
+                    <td style={{ ...S.td, ...S.num }}><NumCell value={tm.prio} onCommit={v => setT(tm.id, { prio: v == null ? 1 : v })} width={40} testid={'f51-team-prio-' + tm.id} blankOk={false} /></td>
+                    <td style={S.td}><Sel value={tm.calendar} onChange={v => setT(tm.id, { calendar: v })} width={110} testid={'f51-team-cal-' + tm.id} options={[{ value: '', label: t('ws.f51.cal_inherit') }, ...cals]} />{ov ? <span style={{ ...S.sub, marginLeft: 6 }}>{n0(ov.pct)} %</span> : null}</td>
+                    <td style={S.td}><span data-testid={'f51-team-check-' + tm.id} style={{ color: m && m.overlap && m.overlap.days === 0 ? 'var(--bad-ink)' : m && m.used === false ? 'var(--muted)' : 'var(--ok-ink)', fontWeight: 600 }}>{m && m.overlap && m.overlap.days === 0 ? t('ws.f51.abort') : m && m.used === false ? t('ws.f51.not_used') : t('ws.f51.ok')}</span></td>
+                  </tr>
+                );
+              })}</tbody>
+            </table>
+          </div>
+          <div style={{ ...S.card, padding: 10, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }} data-testid="f51-team-rule">
+            <span style={S.lbl}>{t('ws.f51.share_rule')}</span>
+            <Sel value={rule.share} onChange={v => setR({ share: v })} width={170} testid="f51-team-rule-share" options={[{ value: 'productivity', label: t('ws.f51.share_prod') }, { value: 'manual', label: t('ws.f51.share_manual') }]} />
+            <label style={S.sub}>{t('ws.f51.max_teams')} <NumCell value={rule.maxTeams} onCommit={v => setR({ maxTeams: v })} width={44} testid="f51-team-max" placeholder="—" /></label>
+            <span style={S.sub}>{t('ws.f51.cap_note')}</span>
+          </div>
+          {model && !model.ok ? <div style={S.bad} data-testid="f51-team-error">{t('ws.f51.terr_' + model.error.replace(/-/g, '_'), { team: model.team || '', cal: model.calendar || '', act, total: model.total != null ? n1(model.total) : '' })}</div> : null}
+          {model && model.ok ? (
+            <div style={{ ...S.card, padding: 10, display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }} data-testid="f51-team-result">
+              <span style={S.lbl}>{t('ws.f51.result')}</span>
+              <span style={{ fontFamily: mono, fontSize: 12 }} data-testid="f51-team-hours">{t('ws.f51.result_hours', { h: n2(model.hours), d: n2(model.hours / RM.hoursPerDay(p, a.cal || p.defaultCal)) })}</span>
+              <span style={{ fontFamily: mono, fontSize: 12 }} data-testid="f51-team-cost">{t('ws.f51.result_cost', { cur: p.currency || '', n: n0(model.cost) })}</span>
+              <span style={{ flex: 1 }} />
+              <Btn kind="primary" onClick={apply} testid="f51-team-apply">{t('ws.f51.apply_duration')}</Btn>
+            </div>
+          ) : null}
+          <div style={S.sub}>{t('ws.f51.team_note')}</div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Tree({ api, p, t, initial }) {
+  const A = React.useMemo(() => RM.readAssignments(p), [p]);
+  const acts = [...new Set(A.rows.map(r => r.act))];
+  const [act, setAct] = React.useState(initial || acts.find(a => A.rows.some(r => r.act === a && r.kind !== 'res')) || acts[0] || '');
+  const a = p.activities.find(x => x.id === act), tree = act ? CR.hierarchy(p, act) : [];
+  const cur = p.currency || '';
+  const row = (depth, kind, label, extra, key) => (
+    <div key={key} style={{ display: 'flex', gap: 8, alignItems: 'baseline', padding: '3px 0 3px ' + depth * 22 + 'px', fontSize: 12.5 }} data-testid={'f51-tree-' + key}>
+      <span style={{ ...S.lbl, minWidth: 74 }}>{t('ws.f51.tk_' + kind)}</span><b>{label}</b><span style={{ color: 'var(--muted)', fontFamily: mono, fontSize: 11 }}>{extra}</span>
+    </div>
+  );
+  return (
+    <div style={{ flex: 1, minWidth: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }} data-testid="f51-tree">
+      <div style={{ ...S.card, padding: 10, display: 'flex', gap: 10, alignItems: 'center' }}>
+        <span style={S.lbl}>{t('ws.f51.activity')}</span>
+        <Sel value={act} onChange={setAct} width={280} testid="f51-tree-act" options={acts.map(id => { const x = p.activities.find(y => y.id === id); return { value: id, label: id + ' ' + (x ? x.name : '') }; })} />
+      </div>
+      <div style={{ ...S.card, padding: 12 }} data-testid="f51-tree-body">
+        {a ? row(0, 'act', act + ' ' + a.name, a.dur + ' ' + t('ws.f51.wd'), 'act') : null}
+        {tree.map((tm, i) => (
+          <React.Fragment key={i}>
+            {row(1, 'team', tm.team || t('ws.f51.no_team'), t('ws.f51.start_lag', { h: n1(tm.lag) }), 'team-' + (tm.team || '_'))}
+            {tm.crews.map(c => (
+              <React.Fragment key={c.code}>
+                {row(2, 'crew', c.name, c.code, 'crew-' + c.code)}
+                {c.skills.map(s => (
+                  <React.Fragment key={s.code}>
+                    {row(3, 'skill', s.name, t('ws.f51.type_' + s.type) + ' · ' + t('ws.f51.prio_first', { res: s.priority || '—' }), 'skill-' + s.code)}
+                    {s.member ? row(4, 'res', s.member.name + ' x ' + n2(s.member.units), cur + n0(s.member.costDay) + ' / ' + t('ws.f51.day'), 'res-' + s.code + '-' + s.member.res) : null}
+                  </React.Fragment>
+                ))}
+                {c.resources.map(r => row(3, 'res', r.name + ' x ' + n2(r.units), cur + n0(r.costDay) + ' / ' + t('ws.f51.day'), 'res-' + c.code + '-' + r.res))}
+              </React.Fragment>
+            ))}
+            {tm.resources.map(r => row(2, 'res', r.name + ' x ' + n2(r.units) + (r.load < 100 ? ' @ ' + n0(r.load) + ' %' : ''), cur + n0(r.costDay) + ' / ' + t('ws.f51.day'), 'direct-' + r.res))}
+          </React.Fragment>
+        ))}
+        {tree.length === 0 ? <div style={S.sub}>{t('ws.f51.tree_none')}</div> : <div style={{ ...S.sub, marginTop: 8 }}>{t('ws.f51.tree_note')}</div>}
+      </div>
+    </div>
+  );
+}
