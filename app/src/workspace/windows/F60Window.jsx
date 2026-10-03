@@ -1,0 +1,157 @@
+// F60 Risk scenarios (three versions): the optimistic / most likely / pessimistic versions of one project, their settings (code, version, storage,
+// Clear, Select), the duration editor with activities that exist only in some versions, side-by-side results with the goal summary and buffers,
+// Save as scenario (CODE_opt / CODE_exp / CODE_pes saved versions), and Synchronize actual data. Every number is the engine CPM (riskScenarios.js).
+import React from 'react';
+import { WHICH, scenOf, setDur, addActivity, removeActivity, setCodes, setVersions, variantProject, threeVersions, onlyIn, orderIssues, syncActuals } from '../logic/riskScenarios.js';
+import { scenarioVersionPlan, bindVersion, generateFromFactors } from '../logic/riskVersions.js';
+import { targetRows, DEFAULT_PROB } from '../logic/riskTargets.js';
+import { useAppRev, Chip, Btn, Sec, Tabs, money } from './c09kit.jsx';
+import { Num, Sel, Txt } from './c09kit.jsx';
+
+const snake = (s) => String(s).replace(/[A-Z]/g, c => '_' + c.toLowerCase());
+const f2 = (x) => (x == null ? '—' : (Math.round(x * 100) / 100).toString());
+
+export default function F60Window({ api }) {
+  const t = api.t, app = api.app;
+  useAppRev(api);
+  const project = app.project, S = scenOf(project), ro = api.role() === 'viewer';
+  const [tab, setTab] = React.useState('settings'), [msg, setMsg] = React.useState(''), [bad, setBad] = React.useState(false), [which, setWhich] = React.useState('opt');
+  const [draft, setDraft] = React.useState({ id: '', name: '', dur: 3, preds: '' }), [fac, setFac] = React.useState({ lo: 0.9, hi: 1.4, minDur: 3 }), [src, setSrc] = React.useState('');
+  const say = (m, isBad) => { setMsg(m); setBad(!!isBad); };
+  const put = (p, label) => api.setExt('F60', p.ext.F60, label);
+  const active = app.projActive ? app.projActive() : null, rows = (app.state.projRows || []);
+  const three = React.useMemo(() => threeVersions(project), [project]);
+  const only = React.useMemo(() => onlyIn(project), [project]), issues = React.useMemo(() => orderIssues(project), [project]);
+  const goal = React.useMemo(() => targetRows(project, { prob: DEFAULT_PROB })[0], [project]);
+  const names = new Map(project.activities.map(a => [a.id, a.name]));
+  const code = S.codes.base || (active ? active.project.code : 'SCN'), fmtD = (r) => (r.ok ? (app.fmtDate ? app.fmtDate(r.finish - 1) : r.finish) : '—');
+  const labelOf = (cid) => { for (const p of rows) { const c = (p.cutoffs || []).find(x => x.id === cid); if (c) return p.code + ' · ' + c.label; } return '—'; };
+
+  const clear = (w) => {
+    let p = project;
+    if (w !== 'exp') { const s = scenOf(p); s[w] = { durs: {}, add: [], remove: [] }; p = { ...p, ext: { ...(p.ext || {}), F60: s } }; }
+    const s = scenOf(p); delete s.versions[w]; put({ ...p, ext: { ...(p.ext || {}), F60: s } }, t('ws.scn.clear') + ' ' + t('ws.scn.w_' + w));
+  };
+  const select = (w, v) => {
+    if (!v) { const s = scenOf(project); delete s.versions[w]; put({ ext: { F60: s } }, t('ws.scn.select')); return; }
+    const r = bindVersion(rows, active ? active.project.id : null, w, +v);
+    if (!r.ok) { say(t('ws.scn.refuse_' + snake(r.error), { project: r.project || '' }), true); return; }
+    put(setVersions(project, r.versions), t('ws.scn.select')); say(t('ws.scn.bound', { v: labelOf(+v), w: t('ws.scn.w_' + w) }));
+  };
+  const saveAs = async () => {
+    if (!active) { say(t('ws.scn.need_saved'), true); return; }
+    try {
+      const plan = scenarioVersionPlan(active.project.cutoffs || [], code), ids = {};
+      for (const x of plan) {
+        const c = await app.projApi.saveVersion(active.cutoff.id, { project: variantProject(project, x.which), startDate: app.state.startDate, label: x.label, cutoff_date: x.cutoff_date });
+        ids[x.which] = c.id;
+      }
+      await app.projLoad();
+      put(setVersions(setCodes(project, { base: code }), ids), t('ws.scn.save_as'));
+      say(t('ws.scn.saved', { labels: plan.map(x => x.label).join(', ') }));
+    } catch (e) { say(String(e && e.message || e), true); }
+  };
+  const sync = async () => {
+    const cid = +src || 0; if (!cid) return;
+    try {
+      const v = await app.projApi.loadVersion(cid), r = syncActuals(v.project, project);
+      const c = api.commit(r.project, t('ws.scn.sync'));
+      if (c && c.ok === false) { say(String(c.error), true); return; }
+      const rep = r.report;
+      say(t('ws.scn.sync_report', { n: rep.copied.length, list: rep.copied.slice(0, 4).map(x => x.id + ' (' + x.fields.join(', ') + ')').join('; ') || '—', from: rep.dataDate.from, to: rep.dataDate.to, miss: rep.missing.length }));
+    } catch (e) { say(String(e && e.message || e), true); }
+  };
+  const addAct = () => {
+    const preds = draft.preds.split(/[\s,;]+/).filter(Boolean);
+    if (!draft.id || project.activities.some(a => a.id === draft.id) || S[which].add.some(a => a.id === draft.id)) { say(t('ws.scn.err_id'), true); return; }
+    put(addActivity(project, which, { id: draft.id, name: draft.name || draft.id, dur: +draft.dur, preds: preds.map(id => ({ id, type: 'FS', lag: 0 })), cal: project.defaultCal }), t('ws.scn.add_act')); say('');
+    setDraft({ ...draft, id: '', name: '' });
+  };
+  const gen = () => { const r = generateFromFactors(project, fac); put(r.project, t('ws.scn.generate')); say(t('ws.scn.generated', { n: r.n })); };
+
+  const tabs = [{ v: 'settings', label: t('ws.scn.tab_settings') }, { v: 'edit', label: t('ws.scn.tab_edit') }, { v: 'results', label: t('ws.scn.tab_results') }];
+  return (
+    <div className="c4" data-testid="f60">
+      <div className="c4-head">
+        <span className="c4-title">{t('ws.scn.title')}</span>
+        <span className="c4-sub">{t('ws.scn.sub')}</span><span className="c4-grow" />
+        <Btn kind="primary" onClick={saveAs} disabled={ro} data-testid="f60-saveas">{t('ws.scn.save_as')}</Btn>
+      </div>
+      {msg ? <div className={'c4-note ' + (bad ? 'c4-bad' : '')} style={{ padding: '6px 14px 0' }} data-testid={bad ? 'f60-refuse' : 'f60-msg'}>{msg}</div> : null}
+      <Tabs tabs={tabs} value={tab} onChange={setTab} />
+      <div className="c4-body">
+        {tab === 'settings' ? (<>
+          <Sec title={t('ws.scn.settings')} testid="f60-settings">
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12, marginBottom: 6 }}>{t('ws.scn.code')}<Txt value={code} onChange={v => put(setCodes(project, { base: v.trim().toUpperCase() }), t('ws.scn.code'))} width={90} testid="f60-code" /></div>
+            <table className="c4-tbl"><thead><tr><th>{t('ws.scn.row')}</th><th>{t('ws.scn.version')}</th><th>{t('ws.scn.storage')}</th><th /></tr></thead>
+              <tbody>{WHICH.map(w => {
+                const bound = S.versions[w];
+                return <tr key={w} data-testid={'f60-row-' + w}><td><b>{t('ws.scn.w_' + w)}</b> <span className="c4-mono c4-muted">{code}{w === 'opt' ? '_opt' : w === 'pes' ? '_pes' : '_exp'}</span></td>
+                  <td>
+                    <Sel value={bound ? String(bound) : ''} onChange={v => select(w, v)} testid={'f60-select-' + w} options={[{ v: '', label: t('ws.scn.none') }, ...rows.flatMap(p => (p.cutoffs || []).map(c => ({ v: String(c.id), label: p.code + ' · ' + c.label })))]} />
+                  </td>
+                  <td>{bound ? <Chip kind="good">{t('ws.scn.st_version', { v: labelOf(bound) })}</Chip> : <Chip>{t(w === 'exp' ? 'ws.scn.st_open' : 'ws.scn.st_ext')}</Chip>}</td>
+                  <td><Btn kind="link" onClick={() => clear(w)} disabled={ro} data-testid={'f60-clear-' + w}>{t('ws.scn.clear')}</Btn></td></tr>;
+              })}</tbody></table>
+            <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.scn.settings_note')}</div>
+          </Sec>
+          <Sec title={t('ws.scn.sync')} testid="f60-sync">
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 12 }}>{t('ws.scn.sync_from')}
+              <Sel value={src} onChange={setSrc} testid="f60-sync-src" options={[{ v: '', label: t('ws.scn.none') }, ...((active ? active.project.cutoffs : []) || []).filter(c => c.id !== (active && active.cutoff.id)).map(c => ({ v: String(c.id), label: c.label + ' · ' + c.cutoff_date }))]} />
+              <Btn onClick={sync} disabled={ro || !src} data-testid="f60-sync-go">{t('ws.scn.sync_go')}</Btn></div>
+            <div className="c4-note" style={{ marginTop: 4 }}>{t('ws.scn.sync_note')}</div>
+          </Sec>
+          <Sec title={t('ws.scn.gen_title')} testid="f60-gen">
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12, flexWrap: 'wrap' }}>
+              {t('ws.scn.gen_lo')}<Num value={fac.lo} step={0.05} width={60} onChange={v => setFac({ ...fac, lo: v })} testid="f60-fac-lo" />{t('ws.scn.gen_hi')}<Num value={fac.hi} step={0.05} width={60} onChange={v => setFac({ ...fac, hi: v })} testid="f60-fac-hi" />{t('ws.scn.gen_min')}<Num value={fac.minDur} width={50} onChange={v => setFac({ ...fac, minDur: v })} />
+              <Btn onClick={gen} disabled={ro} data-testid="f60-gen-go">{t('ws.scn.generate')}</Btn></div>
+            <div className="c4-note" style={{ marginTop: 4 }}>{t('ws.scn.gen_note')}</div>
+          </Sec>
+        </>) : null}
+
+        {tab === 'edit' ? (<>
+          <Sec title={t('ws.scn.edit_title')} testid="f60-edit">
+            {issues.length ? <div className="c4-note c4-bad" data-testid="f60-issues">{t('ws.scn.issues', { list: issues.map(i => i.id + ' ' + (i.kind === 'optAboveMl' ? 'O>ML' : 'P<ML')).join(', ') })}</div> : null}
+            <table className="c4-tbl"><thead><tr><th>ID</th><th className="n">{t('ws.scn.w_opt')}</th><th className="n">{t('ws.scn.w_exp')}</th><th className="n">{t('ws.scn.w_pes')}</th><th /></tr></thead>
+              <tbody>{project.activities.map(a => {
+                const done = a.status === 'Complete', cell = (w) => {
+                  const v = S[w].durs[a.id], out = S[w].remove.includes(a.id);
+                  return done ? <span className="c4-muted">{a.dur}</span> : <><Num width={56} min={0} value={v == null ? a.dur : v} onChange={x => put(setDur(project, w, a.id, x), t('ws.scn.edit_dur', { id: a.id, w: t('ws.scn.w_' + w) }))} testid={'f60-d-' + w + '-' + a.id} />
+                    <input type="checkbox" title={t('ws.scn.leave_out')} checked={out} onChange={e => put(removeActivity(project, w, a.id, e.target.checked), t('ws.scn.leave_out'))} data-testid={'f60-out-' + w + '-' + a.id} /></>;
+                };
+                return <tr key={a.id}><td><b>{a.id}</b> <span className="c4-muted">{a.name}</span></td><td className="n">{cell('opt')}</td><td className="n">{a.dur}</td><td className="n">{cell('pes')}</td><td>{done ? <Chip kind="na">{t('ws.scn.done')}</Chip> : null}</td></tr>;
+              })}
+                {WHICH.filter(w => w !== 'exp').flatMap(w => S[w].add.map(a => <tr key={w + a.id} data-testid={'f60-add-' + w + '-' + a.id}><td><b>{a.id}</b> <span className="c4-muted">{a.name}</span></td><td className="n">{w === 'opt' ? a.dur : '—'}</td><td className="n">—</td><td className="n">{w === 'pes' ? a.dur : '—'}</td>
+                  <td><Chip kind="warn">{t('ws.scn.only_' + w)}</Chip> <Btn kind="link" onClick={() => put(removeActivity(project, w, a.id, true), t('ws.scn.rm_act'))}>{t('ws.scn.remove')}</Btn></td></tr>))}
+              </tbody></table>
+          </Sec>
+          <Sec title={t('ws.scn.add_title')} testid="f60-addact">
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', fontSize: 12 }}>
+              <Sel value={which} onChange={setWhich} testid="f60-add-which" options={[{ v: 'opt', label: t('ws.scn.w_opt') }, { v: 'pes', label: t('ws.scn.w_pes') }]} />
+              <Txt value={draft.id} onChange={v => setDraft({ ...draft, id: v })} width={70} placeholder="ID" testid="f60-add-id" /><Txt value={draft.name} onChange={v => setDraft({ ...draft, name: v })} width={130} placeholder={t('ws.scn.name')} />
+              <Num value={draft.dur} min={0} width={52} onChange={v => setDraft({ ...draft, dur: v })} testid="f60-add-dur" /><Txt value={draft.preds} onChange={v => setDraft({ ...draft, preds: v })} width={100} placeholder={t('ws.scn.preds')} testid="f60-add-preds" />
+              <Btn onClick={addAct} disabled={ro} data-testid="f60-add-go">{t('ws.scn.add')}</Btn></div>
+          </Sec>
+        </>) : null}
+
+        {tab === 'results' ? (<>
+          <Sec title={t('ws.scn.res_title')} testid="f60-results">
+            <table className="c4-tbl"><thead><tr><th>{t('ws.scn.row')}</th><th className="n">{t('ws.scn.finish_wd')}</th><th>{t('ws.scn.finish_date')}</th><th className="n">{t('ws.scn.cost')}</th><th className="n">{t('ws.scn.acts')}</th></tr></thead>
+              <tbody>{['opt', 'exp', 'pes'].map(w => <tr key={w} data-testid={'f60-res-' + w}><td><b>{t('ws.scn.w_' + w)}</b></td><td className="n" data-testid={'f60-wd-' + w}>{three[w].ok ? three[w].wd : '—'}</td><td className="c4-mono">{fmtD(three[w])}</td><td className="n">{three[w].ok ? money(project.currency, three[w].cost) : '—'}</td><td className="n">{three[w].n}</td></tr>)}</tbody></table>
+          </Sec>
+          {goal && goal.finish ? (
+            <Sec title={t('ws.scn.goal', { p: DEFAULT_PROB })} testid="f60-goal">
+              <div className="c4-grid">
+                <div><b>{t('ws.scn.g_finish')}</b><div className="c4-mono" data-testid="f60-goal-finish">{f2(goal.finish.target)} wd</div><div className="c4-note">{t('ws.scn.g_buffer', { b: f2(goal.finish.buffer), plan: f2(goal.finish.plan) })}</div></div>
+                <div><b>{t('ws.scn.g_cost')}</b><div className="c4-mono" data-testid="f60-goal-cost">{money(project.currency, goal.cost.target)}</div><div className="c4-note">{t('ws.scn.g_buffer', { b: money(project.currency, goal.cost.buffer), plan: money(project.currency, goal.cost.plan) })}</div></div>
+              </div>
+              <div className="c4-note" style={{ marginTop: 4 }}>{t('ws.scn.goal_note')}</div>
+            </Sec>) : null}
+          <Sec title={t('ws.scn.only_title') + ' · ' + only.length} testid="f60-only">
+            {only.length ? only.map(o => <div key={o.id} className="c4-row" data-testid={'f60-only-' + o.id}><b>{o.id}</b><span className="c4-muted">{o.name}</span><span className="c4-grow" />{WHICH.map(w => <Chip key={w} kind={o.in.includes(w) ? 'good' : 'na'}>{t('ws.scn.w_' + w)}</Chip>)}</div>) : <div className="c4-note">{t('ws.scn.only_none')}</div>}
+          </Sec>
+        </>) : null}
+      </div>
+    </div>
+  );
+}
