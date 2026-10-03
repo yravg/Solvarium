@@ -1,4 +1,5 @@
 // English source table (F40). Keys: <area>.<slug>. Every other table must have exactly these keys (test:i18n).
+import ws from './ws/index.js';
 export default {
   // forensics
   'forensics.18_metrics_this_and_last_period': '18 metrics × this and last period',
@@ -4013,4 +4014,5 @@ export default {
   "spider.dragcal_activity": "Activity",
   "spider.dragcal_project": "Main",
   "spider.dragcal_24h": "24 h",
+  ...ws.en,
 };
