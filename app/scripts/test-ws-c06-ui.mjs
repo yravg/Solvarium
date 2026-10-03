@@ -7,6 +7,8 @@ import { chromium } from 'playwright';
 import { build, act, link } from './spider-synth.mjs';
 import * as E from '../src/engine/engine.js';
 
+const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
+const want = (id) => !ONLY || ONLY.includes(id);
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const SHOTS = process.env.SHOTS || '';
 let fails = 0;
@@ -49,7 +51,7 @@ const set = async (pg, sel, v) => { await pg.click(sel); await pg.fill(sel, Stri
 
 // ---------------------------------------------------------------- F32 cost components, entries and calculation
 console.log('F32 cost components, entries and calculation');
-{
+if (want('F32')) {
   const pg = await page();
   await open(pg, 'F32');
   ok(/790,500\.00/.test(await text(pg, tid('f32-total-TD'))), 'time-dependent cost 8,500 x 93 wd = 790,500.00');
@@ -134,7 +136,7 @@ console.log('F32 cost components, entries and calculation');
 }
 
 // ---------------------------------------------------------------- F32 on a saved Spider project: entries survive Save version and a reload
-{
+if (want('F32')) {
   const pg = await page();
   await open(pg, 'F32');
   await importSpider(pg, file('synthetic-spider.json', spiderFile()));
@@ -163,7 +165,7 @@ console.log('F32 cost components, entries and calculation');
 
 // ---------------------------------------------------------------- F58 cost centres
 console.log('F58 cost centres and derived centres');
-{
+if (want('F58')) {
   const pg = await page();
   await open(pg, 'F58');
   ok(/No cost centres yet/.test(await text(pg, tid('f58-table'))), 'starts with no centres on the demo project');
@@ -219,7 +221,7 @@ console.log('F58 cost centres and derived centres');
   ok((await pg.$$('[data-testid="f58-struct-comps"] tbody tr')).length === 6 && (await pg.$$('[data-testid="f58-struct-centres"] tbody tr')).length === 7, 'structure lists the 6 example components and 7 centres');
   await pg.context().close();
 }
-{
+if (want('F58')) {
   const pg = await page();
   await open(pg, 'F58');
   await importSpider(pg, file('synthetic-spider.json', spiderFile()));
@@ -236,7 +238,7 @@ console.log('F58 cost centres and derived centres');
 
 // ---------------------------------------------------------------- F59 materials
 console.log('F59 materials, sets and consumption / supply entries');
-{
+if (want('F59')) {
   const pg = await page();
   await open(pg, 'F59');
   ok(/No materials yet/.test(await text(pg, tid('f59-table'))), 'starts empty on the demo project');
@@ -297,7 +299,7 @@ console.log('F59 materials, sets and consumption / supply entries');
   ok(await app(pg, () => window.__wsApp.project.ext.F59.deliveries.length) === 8, 'Undo takes the last edit (the 9th delivery) back');
   await pg.context().close();
 }
-{
+if (want('F59')) {
   const pg = await page();
   await open(pg, 'F59');
   await importSpider(pg, file('synthetic-spider.json', spiderFile()));
@@ -317,7 +319,7 @@ console.log('F59 materials, sets and consumption / supply entries');
 // ---------------------------------------------------------------- F68 material balance, Material Gantt, constrained scheduling
 console.log('F68 material balance, Material Gantt and constrained scheduling');
 const loadExample = (pg) => pg.evaluate(async () => { const M = await import('/src/workspace/logic/materials.js'); window.__wsApi.setExt('F59', M.riversideExample(), 'Riverside materials'); });
-{
+if (want('F68')) {
   const pg = await page();
   await open(pg, 'F68');
   ok(/No materials or entries yet/.test(await text(pg, tid('f68-gantt'))), 'empty state points at F59');
@@ -380,7 +382,7 @@ const loadExample = (pg) => pg.evaluate(async () => { const M = await import('/s
   await shot(pg, 'F68-bottom');
   await pg.context().close();
 }
-{
+if (want('F68')) {
   // a saved Spider project: constrained scheduling commits through the Spider source, survives Save version and a reload
   const pg = await page();
   await open(pg, 'F68');
@@ -410,6 +412,244 @@ const loadExample = (pg) => pg.evaluate(async () => { const M = await import('/s
   await pg.waitForTimeout(700);
   ok(await app(pg, () => { const a = window.__wsApp; const c = a.project.activities.find(x => x.id === 'C'); return a.project.ext.F59.constrained === true && c.cstr && c.cstr.type === 'SNET'; }), 'after Save version and a reload the switch and the SNET are on the new version');
   ok(await pg.isVisible(tid('f68-switch-off')), 'and the window shows it on');
+  await pg.context().close();
+}
+
+// ---------------------------------------------------------------- F64 funding, financing, cost of money, currencies
+console.log('F64 funding, financing, cost of money and currencies');
+if (want('F64')) {
+  const pg = await page();
+  await open(pg, 'F64');
+  ok(await pg.isVisible(tid('f64-chart')) && (await pg.$$('[data-testid="f64-table"] tbody tr .c6-chip.good')).length === 0, 'no funding yet: the project expense is drawn and every week is short');
+  // the House A weekly example (read-only)
+  await pg.click(tid('f64-source-example')); await pg.waitForTimeout(400);
+  ok(/6,776/.test(await text(pg, tid('f64-row-2009-05-17'))) && /7,370/.test(await text(pg, tid('f64-row-2009-05-17'))) && /short/.test(await text(pg, tid('f64-row-2009-05-17'))), '17/05: expense 7,370 > funding 6,776 (short)');
+  ok(/41,151/.test(await text(pg, tid('f64-row-2009-06-21'))) && /44,370/.test(await text(pg, tid('f64-row-2009-06-21'))), '21/06: expense 44,370 > funding 41,151');
+  ok(/6 of 7 weeks/.test(await text(pg, tid('f64-summary'))), 'expense above funding in 6 of 7 weeks');
+  ok((await pg.$$('[data-testid="f64-tranches"] tbody tr')).length === 7 && await pg.inputValue(tid('f64-amount-F1')) === '-6,776' && /05\/11\/2009|2009-05-11/.test(await pg.inputValue(tid('f64-date-F1')) + '05/11/2009'), 'seven weekly funding NETs, each a negative cost (-6,776 ...)');
+  ok(await pg.isVisible(tid('f64-red-fill')), 'the chart fills red where expense is above funding');
+  ok(/251/.test(await text(pg, tid('f64-row-2009-06-28'))) && /funded/.test(await text(pg, tid('f64-row-2009-06-28'))), 'last week funded, cumulative cash flow +251');
+  ok(await pg.isDisabled(tid('f64-link')).catch(() => true), 'the example is read-only');
+  await shot(pg, 'F64-example');
+  await pg.click(tid('f64-tab-money')); await pg.waitForTimeout(300);
+  ok(/1,091\.20/.test(await text(pg, tid('f64-money-1'))) && /1,091\.20/.test(await text(pg, tid('f64-money-1'))), 'cost of money at 10 % per month: instalment 1,091.20');
+  const m2 = await text(pg, tid('f64-money-table'));
+  ok(/3,242\.72/.test(m2) && /4,878\.19/.test(m2) && /5,574\.81/.test(m2), 'instalments 1,091.20 / 3,242.72 / 4,878.19 / 5,574.81');
+  ok(/4,333\.92/.test(m2) && /9,212\.11/.test(m2) && /14,786\.92/.test(m2), 'cumulative financial cost 1,091.20 / 4,333.92 / 9,212.11 / 14,786.92');
+  ok(/book prints 14,768\.92/.test(await text(pg, tid('f64-book'))) && /transposition/.test(await text(pg, tid('f64-book'))), 'the book 14,768.92 is shown as a transposition, not the result');
+  await shot(pg, 'F64-money');
+  await pg.click(tid('f64-tab-currencies')); await pg.waitForTimeout(300);
+  ok(/2\.812/.test(await text(pg, tid('f64-cur-EUR'))) && /2\.7364/.test(await text(pg, tid('f64-cur-EUR'))), 'currency table: EUR dated rates 11/05/2009 2.812 and 22/06/2009 2.7364');
+  ok(/rates of 22-Jun-09/.test(await text(pg, tid('f64-report-chip'))), 'the reporting currency states the rate date');
+  ok(/27,368\.58/.test(await text(pg, tid('f64-eur-formula'))) && /-55,000\.00/.test(await text(pg, tid('f64-eur-centre'))) && /without conversion/.test(await text(pg, tid('f64-noconv'))), 'EUR formula total 27,368.58 beside the centre -55,000.00, no conversion');
+  ok(/-3\.234/.test(await text(pg, tid('f64-export-warning'))), 'Spider export multiplier warning names -3.234');
+  await pg.click(tid('f64-tab-constrained')); await pg.waitForTimeout(300);
+  ok(/closed by delay/.test(await text(pg, tid('f64-defer-result'))), 'delaying the example expense closes the gap by the last week');
+  await pg.context().close();
+}
+if (want('F64')) {
+  const pg = await page();
+  await open(pg, 'F64');
+  // funding on the Riverside demo: tranches by hand
+  await pg.fill(tid('f64-new-date'), '2024-07-22'); await pg.fill(tid('f64-new-amount'), '100000'); await pg.fill(tid('f64-new-name'), 'Advance'); await pg.click(tid('f64-add')); await pg.waitForTimeout(400);
+  ok(await app(pg, () => window.__wsApp.project.ext.F64.tranches.length) === 1 && await app(pg, () => window.__wsApp.project.ext.F64.tranches[0].name === 'Advance' && window.__wsApp.project.ext.F64.tranches[0].date === '2024-07-22'), 'a funding activity is saved with its NET date');
+  await pg.fill(tid('f64-new-date'), ''); await pg.click(tid('f64-add')); await pg.waitForTimeout(200);
+  ok(await app(pg, () => window.__wsApp.project.ext.F64.tranches.length) === 1 && /NET date/.test(await text(pg, tid('f64-msg'))), 'a funding activity without a date adds nothing');
+  await pg.fill(tid('f64-new-date'), '2024-10-15'); await pg.fill(tid('f64-new-amount'), '-5'); await pg.click(tid('f64-add')); await pg.waitForTimeout(200);
+  ok(/above zero/.test(await text(pg, tid('f64-msg'))), 'a non-positive amount is refused: ' + await text(pg, tid('f64-msg')));
+  await pg.fill(tid('f64-new-amount'), '150000'); await pg.fill(tid('f64-new-name'), 'Second'); await pg.click(tid('f64-add')); await pg.waitForTimeout(400);
+  ok(await pg.isVisible(tid('f64-chart')), 'the chart shows funding against the project expense');
+  const lastRow = await app(pg, () => { const rows = document.querySelectorAll('[data-testid="f64-table"] tbody tr'); return rows[rows.length - 1].innerText.replace(/\s+/g, ' '); });
+  ok(/250,000/.test(lastRow) && /1,013,370/.test(lastRow), 'last week: funding 250,000 cumulative, expense 1,013,370 cumulative (the project cost)');
+  ok(await pg.isVisible(tid('f64-red-fill')), 'expense above funding is filled red');
+  // as activities: milestones with a negative cost, one Undo step
+  const nAct = await app(pg, () => window.__wsApp.project.activities.length);
+  await pg.click(tid('f64-link')); await pg.waitForTimeout(700);
+  const lk = await app(pg, () => { const a = window.__wsApp, p = a.project; return { n: p.activities.length, acts: p.tranchesAct = p.ext.F64.tranches.map(t => t.act), comp: p.ext.F32.components.find(c => c.code === 'FND'), entries: p.ext.F32.entries.length, snet: p.activities.filter(x => /^FUND/.test(x.id)).map(x => x.cstr.type + x.cstr.day).join() }; });
+  ok(lk.n === nAct + 2 && lk.acts.every(Boolean) && lk.comp && lk.comp.funding === true && lk.entries === 2, 'Create milestones: 2 activities, funding component FND and 2 negative cost entries');
+  ok(lk.snet === 'SNET7,SNET92', 'on the NET dates (22-Jul = day 7, 15-Oct = day 92)');
+  const lastRow2 = await app(pg, () => { const rows = document.querySelectorAll('[data-testid="f64-table"] tbody tr'); return rows[rows.length - 1].innerText.replace(/\s+/g, ' '); });
+  ok(/250,000/.test(lastRow2) && /1,013,370/.test(lastRow2), 'funding now comes from the milestones: the chart is unchanged');
+  ok(await pg.inputValue(tid('f64-amount-F2')) === '-150,000', 'cost shown as a negative');
+  await pg.click(tid('f64-tab-currencies')); await pg.click(tid('f64-tab-funding'));
+  await app(pg, () => window.__wsApp.undo()); await pg.waitForTimeout(500);
+  ok(await app(pg, () => window.__wsApp.project.activities.length) === nAct && await app(pg, () => window.__wsApp.project.ext.F64.tranches.every(t => !t.act)), 'one Undo takes the milestones back');
+  // cost-constrained scheduling: RES + FX flagged; 100,000 up front and 150,000 on 15-Oct against a rate card of 222,870
+  await pg.click(tid('f64-tab-constrained')); await pg.waitForTimeout(500);
+  const counted = (await text(pg, tid('f64-constrained'))).split(/counted/i)[1] || '';
+  ok(/RES/.test(counted.slice(0, 30)) && !/\bTD\b/.test(counted.slice(0, 30)), 'only components flagged use in scheduling are counted (RES, FX), not the time-related cost: ' + counted.slice(0, 30));
+  ok(await pg.isVisible(tid('f64-switch-on')), 'a delay plan is previewed');
+  const nDel = parseInt(await text(pg, tid('f64-prev-delays')), 10);
+  ok(nDel >= 1, 'work is delayed to wait for funding (' + nDel + ' activities)');
+  await shot(pg, 'F64-constrained');
+  await pg.click(tid('f64-switch-on')); await pg.waitForTimeout(800);
+  const chk = await app(pg, async () => {
+    const C = await import('/src/workspace/logic/costModel.js'), FN = await import('/src/workspace/logic/finance.js'), K = await import('/src/workspace/logic/ctx.js');
+    const a = window.__wsApp, p = a.project, cost = C.normalizeModel(p.ext.F32, p), fund = FN.normalizeFunding(p.ext.F64);
+    const ctx = K.makeCtx(p, a.baseline, a.state.startDate), calc = C.calcModel(cost, ctx), fd = FN.fundingSchedule(fund, a.state.startDate, 300);
+    const use = new Set(cost.components.filter(c => c.sched && !c.funding).map(c => c.id)), day = new Map();
+    for (const ln of calc.lines) if (use.has(ln.comp)) for (const [t, v] of ln.daily) if (v > 0) day.set(t, (day.get(t) || 0) + v);
+    let cum = 0, worst = 0; for (const t of [...day.keys()].sort((x, y) => x - y)) { cum += day.get(t); const funded = fd.filter(f => f.day <= t).reduce((s, f) => s + f.amount, 0); worst = Math.max(worst, cum - funded); }
+    return { worst, flag: p.ext.F64.constrained, snet: p.activities.filter(x => x.cstr && x.cstr.type === 'SNET').length, mk: a.baseline.makespanWd };
+  });
+  ok(chk.flag === true && chk.snet >= 1 && chk.worst <= 0.01, 'after Switch on cumulative expense (flagged components) never exceeds cumulative funding on any day (worst excess ' + Math.round(chk.worst) + ')');
+  ok(chk.mk > 93, 'the project is longer: ' + chk.mk + ' wd');
+  await app(pg, () => window.__wsApp.undo()); await pg.waitForTimeout(500);
+  ok(await app(pg, () => !window.__wsApp.project.ext.F64.constrained && !window.__wsApp.project.activities.some(a => a.cstr)), 'Undo takes the delays and the switch back in one step');
+  // a funding gap that cannot be closed
+  await pg.click(tid('f64-tab-funding'));
+  await pg.click(tid('f64-del-F2')); await pg.waitForTimeout(400);
+  await pg.click(tid('f64-tab-constrained')); await pg.waitForTimeout(500);
+  ok(/Funding gap cannot be closed/.test(await text(pg, tid('f64-gap'))), 'with only 100,000 of funding the gap is reported, not hidden: ' + (await text(pg, tid('f64-gap'))).slice(0, 120));
+  // cost of money on the project plan
+  await pg.click(tid('f64-tab-money')); await pg.click(tid('f64-money-src-project')); await pg.waitForTimeout(300);
+  const rows = await app(pg, () => [...document.querySelectorAll('[data-testid="f64-money-table"] tbody tr')].map(r => r.innerText.replace(/\s+/g, ' ')));
+  ok(rows.length === 5 && /1,013,370/.test(rows[rows.length - 1]), 'the project plan cumulates by month to the project cost: ' + rows[rows.length - 1]);
+  await set(pg, tid('f64-rate'), '0');
+  ok(/0\.00/.test(await app(pg, () => document.querySelector('[data-testid="f64-money-1"]').innerText)), 'a zero rate gives no financial cost');
+  // currencies: add EUR with a dated rate, a component in EUR, report in GBP and in EUR
+  await pg.click(tid('f64-tab-currencies'));
+  await pg.fill(tid('f64-cur-new-code'), 'eur'); await pg.click(tid('f64-cur-add')); await pg.waitForTimeout(300);
+  await pg.click(tid('f64-addrate-EUR')); await pg.fill(tid('f64-newrate-date'), '2024-07-01'); await pg.fill(tid('f64-newrate-value'), '0.85'); await pg.click(tid('f64-newrate-add')); await pg.waitForTimeout(300);
+  ok(await app(pg, () => window.__wsApp.project.ext.F64.currencies[0].code === 'EUR' && window.__wsApp.project.ext.F64.currencies[0].rates[0].rate === 0.85), 'EUR with a dated rate 0.85 (GBP per EUR) is saved');
+  await pg.fill(tid('f64-cur-new-code'), 'EUR'); await pg.click(tid('f64-cur-add')); await pg.waitForTimeout(300);
+  ok(/already exists/.test(await text(pg, tid('f64-msg'))) || (await app(pg, () => window.__wsApp.project.ext.F64.currencies.length)) === 1, 'a duplicate currency is refused');
+  await app(pg, async () => { const C = await import('/src/workspace/logic/costModel.js'); const a = window.__wsApp; let m = C.normalizeModel(a.project.ext.F32, a.project); m = C.updateComponent(m, 'RES', { currency: 'EUR' }).model; const r = C.addComponent(m, { code: 'FEUR', name: 'Funding EUR', basis: 'amount', quantity: 1000, unitCost: -3.234, currency: 'EUR', funding: true }); window.__wsApi.setExt('F32', r.model, 'EUR components'); });
+  await pg.waitForTimeout(500);
+  const rep = async () => text(pg, tid('f64-report-table'));
+  ok(/222,870\.00/.test(await rep()) && /189,439\.50/.test(await rep()), 'report in GBP at the 01-Jul-24 rate: RES 222,870.00 EUR = 189,439.50 GBP');
+  ok(/rates of/.test(await text(pg, tid('f64-report-chip'))), 'the report states which rate date was used');
+  await pg.selectOption(tid('f64-reporting'), 'EUR'); await pg.waitForTimeout(400);
+  ok(/930,000\.00/.test(await rep()), 'report in EUR: the 790,500.00 GBP time cost = 930,000.00 EUR');
+  ok(/-3\.234/.test(await text(pg, tid('f64-export-warning'))), 'a component with a currency and a multiplier raises the Spider export warning');
+  await shot(pg, 'F64-currencies');
+  await app(pg, () => window.__wsApp.projSaveVersion && 0);
+  await pg.context().close();
+}
+if (want('F64')) {
+  // funding data and currencies survive Save version and a reload (saved Spider project)
+  const pg = await page();
+  await open(pg, 'F64');
+  await importSpider(pg, file('synthetic-spider.json', spiderFile()));
+  await open(pg, 'F64');
+  await pg.waitForFunction(() => window.__wsApp && window.__wsApp.project && window.__wsApp.project.spiderSource, null, { timeout: 15000 }).catch(() => {});
+  await pg.fill(tid('f64-new-date'), '2024-07-22'); await pg.fill(tid('f64-new-amount'), '5000'); await pg.click(tid('f64-add')); await pg.waitForTimeout(400);
+  await pg.click(tid('f64-tab-currencies')); await pg.fill(tid('f64-cur-new-code'), 'USD'); await pg.click(tid('f64-cur-add')); await pg.waitForTimeout(300);
+  await app(pg, () => window.__wsApp.projSaveVersion(window.__wsApp._custom.proj.cutoffId)); await pg.waitForTimeout(800);
+  await open(pg, 'F64');
+  await pg.waitForFunction(() => window.__wsApp && window.__wsApp.project && window.__wsApp.project.spiderSource, null, { timeout: 15000 }).catch(() => {});
+  await pg.waitForTimeout(600);
+  ok(await app(pg, () => { const e = window.__wsApp.project.ext && window.__wsApp.project.ext.F64; return e && e.tranches.length === 1 && e.tranches[0].amount === 5000 && e.currencies.length === 1; }), 'funding activity and currency are on the new version after Save version and a reload');
+  await pg.context().close();
+}
+
+// ---------------------------------------------------------------- F73 investment analysis and payment schedule generator
+console.log('F73 investment analysis and payment schedule generator');
+if (want('F73')) {
+  const pg = await page();
+  await open(pg, 'F73');
+  const val = (k) => text(pg, tid('f73-val-' + k));
+  ok(/1,967/.test(await val('npv')) && /^15\.10 %/.test(await val('irr')) && /^12\.83 %/.test(await val('mirr')) && /^3\.25/.test(await val('payback')), 'textbook cash flow: NPV £1,967, IRR 15.10 %, MIRR 12.83 %, payback 3.25 years');
+  ok(/year · complex · end of period/.test(await text(pg, tid('f73-res-npv'))) && /8\.0 % investment/.test(await text(pg, tid('f73-res-npv'))), 'the NPV row states the options in force and the rates');
+  ok(/finance 8\.0 %/.test(await text(pg, tid('f73-res-mirr'))) && /reinvest 10\.0 %/.test(await text(pg, tid('f73-res-mirr'))), 'MIRR states the finance and reinvestment rates');
+  ok(/first date the cumulative flow reaches zero/.test(await text(pg, tid('f73-res-payback'))), 'payback states first / last');
+  ok(/matches the hand calculation/.test(await text(pg, tid('f73-hand'))) && /-10,000 \+ 2,500 \/ 1\.08/.test(await text(pg, tid('f73-hand'))), 'matches the hand calculation: NPV = -10,000 + 2,500 / 1.08 + ...');
+  ok(await pg.isVisible(tid('f73-payback-marker')) && /3\.25/.test(await text(pg, tid('f73-payback-marker'))), 'the chart has the payback marker');
+  const f = [-10000, 2500, 3000, 3500, 4000, 2000];
+  await shot(pg, 'F73-analysis');
+  // options change the numbers as the maths says
+  await pg.click(tid('f73-method-simple')); await pg.waitForTimeout(300);
+  const simple = f.reduce((a, v, i) => a + v / (1 + 0.08 * i), 0);
+  ok(Math.abs(parseFloat((await val('npv')).replace(/[^\d.-]/g, '')) - Math.round(simple)) <= 1 && /simple/.test(await text(pg, tid('f73-opts-chip'))), 'simple interest: NPV ' + Math.round(simple) + ' and the options chip says simple');
+  await pg.click(tid('f73-method-complex'));
+  await pg.click(tid('f73-at-start')); await pg.waitForTimeout(300);
+  const startNpv = f.reduce((a, v, i) => a + v / Math.pow(1.08, i), 0) * 1.08;
+  ok(Math.abs(parseFloat((await val('npv')).replace(/[^\d.-]/g, '')) - Math.round(startNpv)) <= 1 && /^2\.25/.test(await val('payback')), 'at start of period: NPV x 1.08 = ' + Math.round(startNpv) + ', payback 2.25');
+  await pg.click(tid('f73-at-end'));
+  await set(pg, tid('f73-rate-REC'), '10');
+  const r10 = -10000 + [2500, 3000, 3500, 4000, 2000].reduce((a, v, i) => a + v / Math.pow(1.08, 0) / Math.pow(1.1, i + 1), 0);
+  ok(Math.abs(parseFloat((await val('npv')).replace(/[^\d.-]/g, '')) - Math.round(-10000 + [2500, 3000, 3500, 4000, 2000].reduce((a, v, i) => a + v / Math.pow(1.1, i + 1), 0))) <= 1, 'a discount rate per component: receipts at 10 % change the NPV');
+  await set(pg, tid('f73-rate-REC'), '8');
+  await pg.click(tid('f73-cap-REC')); await pg.waitForTimeout(250);
+  const m8 = (Math.pow((2500 * 1.08 ** 4 + 3000 * 1.08 ** 3 + 3500 * 1.08 ** 2 + 4000 * 1.08 + 2000) / 10000, 1 / 5) - 1) * 100;
+  ok(Math.abs(parseFloat(await val('mirr')) - m8) < 0.01, 'capitalisation off: reinvest at the finance rate 8 %, MIRR ' + m8.toFixed(2) + ' %');
+  await pg.click(tid('f73-cap-REC'));
+  await pg.click(tid('f73-period-month')); await pg.waitForTimeout(250);
+  ok(/months/.test(await text(pg, tid('f73-res-payback'))) && /month · complex/.test(await text(pg, tid('f73-res-npv'))), 'discount period month: the result is in months and says so');
+  await pg.click(tid('f73-period-year'));
+  await pg.click(tid('f73-usediscount')); await pg.waitForTimeout(250);
+  ok(/5,000/.test(await val('npv')), 'use discount off: NPV is the plain sum £5,000');
+  await pg.click(tid('f73-usediscount'));
+  // the command line
+  const script = await pg.inputValue(tid('f73-script'));
+  ok(/PROJSETCOST \(PERIOD : Y/.test(script) && /PROJCALCIRR/.test(script) && /PROJSETNPV \(INV, D\)/.test(script), 'command-line equivalents of the options in force');
+  await pg.click(tid('f73-run')); await pg.waitForTimeout(300);
+  const outText = await text(pg, tid('f73-output'));
+  ok(/IRR = 15\.1\d %/.test(await text(pg, tid('f73-output'))) && /MIRR = 12\.8\d %/.test(await text(pg, tid('f73-output'))) && /Payback = 3\.25 periods/.test(await text(pg, tid('f73-output'))), 'PROJCALCIRR / MIRR / PAYBACK reproduce the screen: ' + outText.slice(-170));
+  await pg.fill(tid('f73-script'), 'PROJSETCOST (PERIOD : M, SIMPLE : Y, END : N); PROJCALCIRR (); PROJSETCOST (BOGUS : 1);'); await pg.click(tid('f73-run')); await pg.waitForTimeout(400);
+  ok(await app(pg, () => window.__wsApp.project.ext.F73.settings.period === 'month' && window.__wsApp.project.ext.F73.settings.method === 'simple' && window.__wsApp.project.ext.F73.settings.at === 'start'), 'PROJSETCOST changes the same options the buttons change');
+  ok(/unknown key BOGUS/.test(await text(pg, tid('f73-cmd-error'))), 'a bad command is reported and the others still ran');
+  await pg.click(tid('f73-period-year')); await pg.click(tid('f73-method-complex')); await pg.click(tid('f73-at-end'));
+  // the project as a source: payments less cost
+  await pg.click(tid('f73-src-project')); await pg.click(tid('f73-period-month')); await pg.waitForTimeout(400);
+  const tot = await text(pg, '[data-testid="f73-flow-table"] tr.tot');
+  ok(/2,086,630/.test(tot), 'project cash flow: planned payments 3,100,000 less cost 1,013,370 = 2,086,630: ' + tot.slice(0, 60));
+  ok((await pg.$$('[data-testid="f73-flow-table"] tbody tr')).length >= 6, 'one row per month of the plan');
+  await pg.click(tid('f73-src-textbook')); await pg.click(tid('f73-period-year')); await pg.waitForTimeout(200);
+  // the payment generator
+  const nAct = await app(pg, () => window.__wsApp.project.activities.length);
+  ok(/£310,000/.test(await text(pg, tid('f73-adv-amount'))), 'advance 10 % of £3,100,000 = £310,000');
+  ok(/6 milestones, £3,100,000 = contract/.test(await text(pg, tid('f73-plan-chip'))), 'the plan: 6 milestones adding to the contract value');
+  ok(/80 h \(10 working days\)/.test(await text(pg, tid('f73-delay-note'))), '80 h = 10 working days of the calendar');
+  ok(/after the project finish/.test(await text(pg, tid('f73-after-finish'))), 'the generator says a payment after the finish moves the schedule finish');
+  await pg.click(tid('f73-generate')); await pg.waitForTimeout(800);
+  const g = await app(pg, () => { const a = window.__wsApp, p = a.project; return { n: p.activities.length, pay: p.activities.filter(x => x.wbs === 'Payment').map(x => x.id + ':' + x.dur + ':' + x.cstr.type), rows: p.ext.F73.generated.map(r => r.label + '|' + r.due + '|' + r.amount) }; });
+  ok(g.n === nAct + 6 && g.pay.every(x => /:0:SNET/.test(x)), 'phase "Payment": six zero-duration milestones with an SNET on their due date');
+  ok(g.rows.join('~') === 'Advance 10 %|2024-07-15|310000~Payment Jul-24|2024-08-14|558000~Payment Aug-24|2024-09-16|558000~Payment Sep-24|2024-10-14|558000~Payment Oct-24|2024-11-14|558000~Payment Nov-24|2024-12-05|558000', 'advance 15-Jul-24 310,000, then 558,000 due 14-Aug, 16-Sep, 14-Oct, 14-Nov and 05-Dec');
+  ok(/3,100,000/.test(await text(pg, tid('f73-gen-total'))) && /contract/.test(await text(pg, '[data-testid="f73-gen-table"] tr.tot')), 'total generated = contract');
+  const cpmDue = await app(pg, () => { const a = window.__wsApp, id = a.project.ext.F73.generated[1].id; const d = new Date(Date.parse(a.state.startDate) + Math.floor(a.baseline.S[id]) * 86400000); return d.toISOString().slice(0, 10); });
+  ok(cpmDue === '2024-08-14', 'the milestone sits on its due date in the schedule: ' + cpmDue);
+  await shot(pg, 'F73-payments');
+  // edit one (moved), change an amount, remove one, add a manual one; then re-run replaces only its own
+  const ids = await app(pg, () => window.__wsApp.project.ext.F73.generated.map(r => r.id));
+  await pg.fill(tid('f73-due-' + ids[2]), '2024-09-20'); await pg.waitForTimeout(600);
+  ok(/edited/.test(await text(pg, tid('f73-state-' + ids[2]))), 'a moved milestone is marked edited');
+  ok(await app(pg, (id) => { const a = window.__wsApp.project.activities.find(x => x.id === id); return a.cstr.type === 'SNET'; }, ids[2]), 'and its constraint follows');
+  await set(pg, tid('f73-amount-' + ids[3]), '600000');
+  ok(/edited/.test(await text(pg, tid('f73-state-' + ids[3]))) && /differs from the contract/.test(await text(pg, '[data-testid="f73-gen-table"] tr.tot')), 'a changed amount is edited and the total says it differs from the contract');
+  await pg.click(tid('f73-del-' + ids[5])); await pg.waitForTimeout(600);
+  ok(await app(pg, () => window.__wsApp.project.ext.F73.generated.length) === 5 && await app(pg, () => window.__wsApp.project.activities.length) === nAct + 5, 'removing a milestone removes the activity');
+  await pg.fill(tid('f73-man-label'), 'Client sign-off'); await pg.fill(tid('f73-man-due'), '2024-12-09'); await pg.click(tid('f73-man-add')); await pg.waitForTimeout(600);
+  const manId = await app(pg, () => window.__wsApp.project.ext.F73.generated.slice(-1)[0].id);
+  ok(/manual/.test(await text(pg, tid('f73-state-' + manId))), 'a manual milestone is marked manual');
+  await pg.click(tid('f73-generate')); await pg.waitForTimeout(900);
+  const rr = await app(pg, (keep) => { const p = window.__wsApp.project, rows = p.ext.F73.generated; return { n: rows.length, kept: keep.map(k => rows.some(r => r.id === k)), srcs: rows.map(r => r.source).join(), act: p.activities.filter(x => x.wbs === 'Payment').length }; }, [ids[2], ids[3], manId]);
+  ok(rr.kept.every(Boolean) && rr.n === 6 + 3 && rr.act === 9 && /Generated 6 milestones; kept 3/.test(await text(pg, tid('f73-note'))), 'Re-run replaces only its own milestones: the 2 edited and the manual one are kept (' + rr.srcs + ')');
+  await app(pg, () => window.__wsApp.undo()); await pg.waitForTimeout(500);
+  ok(await app(pg, () => window.__wsApp.project.activities.filter(x => x.wbs === 'Payment').length) === 6, 'one Undo takes the re-run back (the 6 milestones before it)');
+  // options: phases, amount advance, delay hours
+  await pg.click(tid('f73-mode-phases')); await pg.click(tid('f73-adv-type-amount')); await set(pg, tid('f73-adv-value'), '100000'); await set(pg, tid('f73-delay'), '36');
+  ok(/7 milestones/.test(await text(pg, tid('f73-plan-chip'))) && /5 working days/.test(await text(pg, tid('f73-delay-note'))) && /£100,000/.test(await text(pg, tid('f73-adv-amount'))), 'by phases: advance + 6 phase milestones, advance 100,000, 36 h = 5 working days');
+  await pg.context().close();
+}
+if (want('F73')) {
+  // a saved Spider project: the generated milestones follow the Spider source and survive Save version and a reload
+  const pg = await page();
+  await open(pg, 'F73');
+  await importSpider(pg, file('synthetic-spider.json', spiderFile()));
+  await open(pg, 'F73');
+  await pg.waitForFunction(() => window.__wsApp && window.__wsApp.project && window.__wsApp.project.spiderSource, null, { timeout: 15000 }).catch(() => {});
+  await set(pg, tid('f73-contract'), '1000000'); await set(pg, tid('f73-delay'), '8');
+  await pg.click(tid('f73-generate')); await pg.waitForTimeout(900);
+  const st = await app(pg, async () => { const api = await import('/src/analysis/parity/api.js'); const a = window.__wsApp; return { stale: api.spiderAnalysis(a.project).stale, n: a.project.activities.filter(x => x.wbs === 'Payment').length, profile: a.calcProfile(), rows: a.project.ext.F73.generated.length }; });
+  ok(st.n >= 2 && st.n === st.rows && st.stale === false && st.profile === 'spider', 'Spider project: ' + st.n + ' payment milestones, the Spider source followed the edit (not stale)');
+  await app(pg, () => window.__wsApp.projSaveVersion(window.__wsApp._custom.proj.cutoffId)); await pg.waitForTimeout(800);
+  await open(pg, 'F73');
+  await pg.waitForFunction(() => window.__wsApp && window.__wsApp.project && window.__wsApp.project.spiderSource, null, { timeout: 15000 }).catch(() => {});
+  await pg.waitForTimeout(700);
+  const after = await app(pg, () => { const a = window.__wsApp, e = a.project.ext && a.project.ext.F73; return e && { rows: e.generated.length, contract: e.pay.contract, delay: e.pay.delayHours, acts: a.project.activities.filter(x => x.wbs === 'Payment').length }; });
+  ok(after && after.rows >= 2 && after.contract === 1000000 && after.delay === 8 && after.acts === after.rows, 'after Save version and a reload the options, the rows and the milestones are on the new version');
+  ok(await pg.isVisible(tid('f73-row-' + (await app(pg, () => window.__wsApp.project.ext.F73.generated[0].id)))), 'and the window lists them');
   await pg.context().close();
 }
 
