@@ -6,6 +6,7 @@ import { scheduleActions } from './schedule.js';
 import { projectActions } from './projects.js';
 import * as H from '../workspace/logic/undoHistory.js';
 import { createAuditLog, auditUser } from '../projects/auditLog.js';
+import { onVersionSaved, autoSave, clearAutoSave, readAutoSave, recoveryNote, reviveAutoSave, AUTOSAVE_MS } from '../workspace/logic/versions.js';
 
 const kindOf = (label) => (/^(Level|Optimi[sz]e|Spider RSC|Spider view)/i.test(label) ? 'calc' : /import/i.test(label) ? 'import' : /^Accept/i.test(label) ? 'accept' : 'edit');
 const editable = (t) => t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
@@ -94,11 +95,47 @@ export const historyActions = {
     this._histDirty = 0;
     return scheduleActions.initDataset.apply(this, a);
   },
-  // saving a version writes the working schedule: nothing is unsaved any more (the timeline itself stays: undo still works after a save)
-  async projSaveVersion(...a) { const c = await projectActions.projSaveVersion.apply(this, a); if (c) this._histDirty = 0; return c; },
+  // saving a version writes the working schedule: nothing is unsaved any more (the timeline itself stays: undo still works after a save).
+  // It also leaves a backup, the undo journal and the lifecycle record on the new version (F05), and clears the autosave.
+  async projSaveVersion(...a) {
+    const act = this.projActive(), openId = act && act.cutoff.id, autoId = this.histAutoId();
+    const c = await projectActions.projSaveVersion.apply(this, a);
+    if (!c) return c;
+    const wasOpen = a[0] === openId;
+    try {
+      const row = (this.state.projRows || []).find(r => r.id === c.project_id), v = await this.projApi.loadVersion(c.id);
+      const steps = wasOpen && this._hist ? this._hist.steps.slice(0, this._hist.cursor) : [];
+      if (row) onVersionSaved(this.projApi, localStorage, { row, cutoff: c, project: v.project, startDate: v.startDate, steps });
+    } catch { /* the version is saved; a missing backup shows on the Backups tab */ }
+    if (wasOpen) { this._histDirty = 0; try { clearAutoSave(localStorage, autoId); } catch { /* no storage */ } this._auto = null; this._recovery = null; }
+    return c;
+  },
+  // ---- autosave every 30 s while there are unsaved edits, and the crash-recovery offer when the version opens again
+  histAutoId() { const c = this._custom && this._custom.proj; return c ? c.id + '.' + c.cutoffId : 'scratch'; },
+  histAutosave() {
+    if (!this.project || !(this._histDirty > 0) || typeof localStorage === 'undefined') return false;
+    const steps = this._hist ? this._hist.steps.slice(0, this._hist.cursor).map(s => s.label) : [];
+    const ok = autoSave(localStorage, this.histAutoId(), { project: this.project, startDate: this.state.startDate, edits: this._histDirty, labels: steps });
+    this._auto = { at: Date.now(), ok, edits: this._histDirty };
+    return ok;
+  },
+  histClearAuto() { try { clearAutoSave(localStorage, this.histAutoId()); } catch { /* no storage */ } this._auto = null; this._recovery = null; },
+  histCheckRecovery() {
+    try { this._recovery = readAutoSave(localStorage, this.histAutoId()); } catch { this._recovery = null; }
+    if (this._recovery) { this.toastUndo(recoveryNote(this._recovery) + ' - open Storage to restore or discard', 12000); this.setState(s => ({ editRev: s.editRev + 1 })); }
+  },
+  async projOpen(...a) { const ok = await projectActions.projOpen.apply(this, a); if (ok) this.histCheckRecovery(); return ok; },
+  // restore the autosaved edits onto the open version (one undoable step); the offer is consumed
+  histRecover() {
+    const a = this._recovery; if (!a) return { ok: false, error: 'nothing to recover' };
+    const r = this.wsCommit(reviveAutoSave(this.E, a), 'Recovered ' + a.edits + ' edits');
+    if (r.ok) { this.histClearAuto(); this._histDirty = a.edits; }
+    return r;
+  },
   histInstallKeys() {
     this._histKeys = true;
     if (typeof window === 'undefined') return;
+    this._autoH = setInterval(() => this.histAutosave(), AUTOSAVE_MS);
     window.addEventListener('keydown', (e) => {
       if (!this.state || !this.state.ready || editable(e.target)) return;
       const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
@@ -106,6 +143,6 @@ export const historyActions = {
       else if ((mod && !e.altKey && (k === 'y' || (k === 'z' && e.shiftKey)))) { if (this.histInfo().canRedo) { e.preventDefault(); this.redo(); } }
       else if (e.altKey && !mod && k === 'backspace') { if (this._undo) { e.preventDefault(); this.undo(); } }
     });
-    window.addEventListener('beforeunload', () => this.histFlush());
+    window.addEventListener('beforeunload', () => { this.histFlush(); this.histAutosave(); });
   },
 };
