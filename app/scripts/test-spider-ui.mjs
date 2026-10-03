@@ -199,6 +199,35 @@ ok(/04\/01\/2024 17:00/.test(await text('[data-testid="dash-spider-line"]')), 'f
 await tab('Data');
 ok(/Spider CPM dates/.test(await text('[data-testid="data-fieldset"]')), 'the Data tab says its dates are Spider CPM dates');
 
+// ---- 5b. the chat agent answers from the numbers the Gantt shows
+console.log('Chat agent = Gantt');
+await tab('Gantt'); await pg.waitForSelector('[data-testid="gt-row-A"]');
+const gA = { sd: await text(cell('A', 'sd')), fd: await text(cell('A', 'fd')), tfB: await text(cell('B', 'tf')), dragA: await text(cell('A', 'drag')) };
+await tab('Agent');
+const composer = pg.locator('[data-testid="agent-composer"] textarea, [data-testid="agent-composer"] [contenteditable="true"]').first();
+const say = async (msg, expect) => {
+  await composer.fill(msg); await composer.press('Enter');
+  await pg.waitForFunction((t) => document.body.innerText.includes(t), expect, { timeout: 20000 }).catch(() => {});
+  return await pg.evaluate(() => document.body.innerText);
+};
+let body = await say('When does #A finish?', 'finishes on');
+ok(body.includes('finishes on ' + gA.fd) && body.includes('start ' + gA.sd) && body.includes('Spider CPM'), 'when: the chat says ' + gA.sd + ' / ' + gA.fd + ' (the Gantt cells), from the Spider CPM');
+body = await say('What is the total float of #B?', 'total float is');
+ok(body.includes('total float is ' + gA.tfB), 'float: the chat says ' + gA.tfB + ' like the Gantt column');
+body = await say('Which activity has the most drag?', 'Highest removal-based drag');
+ok(body.includes('A Bulk excavation: +' + gA.dragA), 'drag: the chat says +' + gA.dragA + ' for A like the Gantt column');
+body = await say('Show critical path', 'critical activities');
+ok(/Spider CPM: total float 0/.test(body) && /Project duration 4 wd \(32 h of working time\), finish 04\/01\/2024 17:00/.test(body), 'critical path and the project duration are the Spider ones (KPI card: 4 wd, 04/01/2024 17:00)');
+await tab('Gantt'); await pg.click('[data-testid="level-caret"]'); await pg.click('[data-testid="level-spider-rsc"]');
+await pg.waitForSelector('[data-testid="toast"]:has-text("Spider RSC")');
+const gB = { sd: await text(cell('A', 'sd')), fd: await text(cell('A', 'fd')) };
+await tab('Agent');
+body = await say('When does #A start?', 'starts on');
+ok(body.includes('starts on ' + gB.sd) && body.includes('finish ' + gB.fd) && body.includes('Spider RSC leveled'), 'with the Spider RSC plan on screen the chat says the levelled dates ' + gB.sd + ' / ' + gB.fd);
+body = await say('What is the resource-constrained duration?', 'Resource-constrained duration');
+ok(/Resource-constrained duration \(Spider RSC\): 5 wd \(40 h of working time\), finishing 05\/01\/2024 17:00/.test(body), 'rc duration = the plan on screen (5 wd, finishing 05/01/2024 17:00)');
+await tab('Gantt'); await pg.click('[data-testid="level-caret"]'); await pg.click('[data-testid="level-clear"]');
+
 // ---- 6. Validation: the Spider parity card
 console.log('Spider parity card');
 await lab('Validation');
