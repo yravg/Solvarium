@@ -85,7 +85,7 @@ export function useTips(ref, api, spec) {
       raf = 0;
       root.querySelectorAll('[data-testid]').forEach(el => {
         const id = el.getAttribute('data-testid');
-        if (el.__c11 !== id) {
+        if (el.__c11 !== id || !el.hasAttribute('title')) {
           el.__c11 = id; const tip = tipFor(api, id);
           if (tip) { el.setAttribute('data-tip', tip); if (!el.getAttribute('title') || el.__c11tip) { el.setAttribute('title', tip); el.__c11tip = true; } }
           const m = sp.current.ctx || {}, k = prefixMatch(slugOf(id), m);
