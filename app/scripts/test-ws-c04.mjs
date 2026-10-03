@@ -21,6 +21,7 @@ import { projectToXER } from '../src/io/xer.js';
 import { startLevel } from '../src/workspace/logic/levelRun.js';
 import { levelResults, withResourceLinks, withoutResourceLinks, storedResourceLinks, replayJ12051, storeSpiderResourceLinks, dropSpiderResourceLinks, spiderStoredLinks } from '../src/workspace/logic/levelResults.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
+import { normalizeProps, dayOf, isoOf, deadlineWdOf, finishDayOfWd, floatRows, criticalCount, thresholdCounts, riskClass, rebandRegister, newProjectPayload } from '../src/workspace/logic/projectProps.js';
 import { SYNTHETIC_RSC, benchSynthetic, benchOpenProject, benchHouseA, benchPsplib, goalMeter, benchCsv, benchMarkdown } from '../src/workspace/logic/levelBench.js';
 import { readFileSync } from 'node:fs';
 
@@ -61,7 +62,7 @@ await t('F10 abort catalogue: a clean day-grid project passes every evaluated ru
   const r = checkAborts(tiny());
   eq(r.rules.map(x => x.id), ABORT_RULES, 'all nine abort rules are listed in catalogue order');
   eq(r.aborts.length, 0, 'no abort');
-  eq(r.rules.filter(x => x.state === 'na').map(x => x.id), ['negProductivity', 'prodNoProductivity', 'hammockNoFinish', 'teamCalendar', 'prevVersionMissing', 'portfolioNoPortfolio'], 'rules the day grid cannot have are not evaluated, with a reason');
+  eq(r.rules.filter(x => x.state === 'na').map(x => x.id), ['negProductivity', 'prodNoProductivity', 'hammockNoFinish', 'teamCalendar', 'prevVersionMissing'], 'rules the day grid cannot have are not evaluated, with a reason');
   ok(r.rules.filter(x => x.state === 'na').every(x => x.reason), 'every not-evaluated rule says why');
 });
 await t('F10 aborts: negative duration, negative quantity, link cycle name the objects', () => {
@@ -76,6 +77,8 @@ await t('F10 aborts: negative duration, negative quantity, link cycle name the o
   eq(by.linkCycle.items[0].ids.slice().sort(), ['A', 'B'], 'the loop names A and B');
   ok(/A -> B -> A|B -> A -> B/.test(by.linkCycle.items[0].vals.path), 'the loop path reads ' + by.linkCycle.items[0].vals.path);
   eq(r.aborts.length, 3, 'three aborts');
+  const pf = checkAborts({ ...tiny(), ext: { F23: { portfolio: { member: true, name: '' } } } }).rules.find(x => x.id === 'portfolioNoPortfolio');
+  eq(pf.state, 'fail', 'a portfolio member flag without a portfolio name (F23) is an abort');
   ok(!E.solveCPM(p).ok, 'cross-check: the engine itself refuses the cycle');
 });
 await t('F10 aborts on the Spider source: hammock without finish conditions, productivity without productivity, team calendar, negative workload', () => {
@@ -383,6 +386,36 @@ await t('F41 PSPLIB invariants, goal meter, CSV and Markdown', () => {
   ok(!fail.met && fail.worst.pct === 6, 'a row 6 % longer than Spider misses the goal even when within its own tolerance');
   ok(benchCsv(rows).split('\n').length === rows.length + 2 && /"syn-a","synthetic"/.test(benchCsv(rows)), 'CSV: header + one line per row');
   ok(/Goal: 5 of 5 evaluated within tolerance \(100 %\), 9 skipped/.test(benchMarkdown(rows, m)), 'Markdown summary line');
+});
+
+// ================================================================ F23 project properties
+await t('F23 properties record, dates, target finish and the live critical count', () => {
+  const d = normalizeProps(null);
+  eq([d.dataTime, d.critical, d.defaultDur, d.format.decimals, d.thresholds, d.risk.classes], ['08:00', { hours: 0, basis: 'finish' }, 5, 2, { highFloat: 44, upper: 20, average: 8 }, { vhigh: 80, high: 60, average: 40, low: 20 }], 'defaults: 08:00, critical if float <= 0 h (finish), 5 wd, 2 decimals, Upper 20 / Average 8, classes 80/60/40/20');
+  eq(normalizeProps({ dataTime: '25:00', critical: { hours: -1, basis: 'start' }, format: { decimals: 9 } }).critical, { hours: 0, basis: 'start' }, 'bad values fall back');
+  eq([dayOf('2024-07-22', '2024-07-15'), isoOf(7, '2024-07-15')], [7, '2024-07-22'], 'day index <-> date');
+  const p = E.buildConstruction();
+  // the deadline of Riverside is working day 105: 21 full weeks from Mon 15-Jul-24, the last working day is Fri 06-Dec-24 = day 144
+  eq([finishDayOfWd(p, 105), isoOf(finishDayOfWd(p, 105), '2024-07-15'), deadlineWdOf(p, 144)], [144, '2024-12-06', 105], 'deadline 105 wd = Fri 06-Dec-24 and back');
+  const cpm = E.solveCPM(p);
+  eq(deadlineWdOf(p, cpm.makespan - 1), cpm.makespanWd, 'the CPM finish counts the same way as makespanWd (' + cpm.makespanWd + ' wd)');
+  const { app } = headless(p);
+  const rows = floatRows(app);
+  eq(criticalCount(rows, { hours: 0, basis: 'finish' }), p.activities.filter(a => cpm.TF[a.id] <= 0).length, 'float <= 0 h: the engine critical count');
+  eq(criticalCount(rows, { hours: 16, basis: 'finish' }), p.activities.filter(a => cpm.TF[a.id] <= 2).length, 'float <= 16 h = 2 wd of 8 h');
+  const tc = thresholdCounts(rows, { highFloat: 44, upper: 20, average: 8 });
+  eq(tc.upper, p.activities.filter(a => cpm.TF[a.id] > 20).length, 'activities above Upper 20 wd');
+  eq([riskClass(85, d.risk.classes), riskClass(60, d.risk.classes), riskClass(10, d.risk.classes)], ['vhigh', 'high', 'vlow'], 'probability classes');
+  eq(rebandRegister([{ prob: 10 }, { prob: 25 }, { prob: 45 }, { prob: 65 }, { prob: 85 }, { prob: 90, status: 'closed' }], d.risk.classes), { vhigh: 1, high: 1, average: 1, low: 1, vlow: 1 }, 'the register re-banded (closed risks left out)');
+  eq(rebandRegister([{ prob: 45 }], { vhigh: 80, high: 40, average: 30, low: 20 }).high, 1, 'a class edit re-bands at once');
+});
+await t('F23 New project step: sw001 v1, data date 31/05/2010, target 01/07/2010, an empty plan with a root phase', () => {
+  const p = newProjectPayload(E, { code: 'SW001', name: 'Teste de Marcos Decisorios', dataDate: '2010-05-31', targetDate: '2010-07-01' });
+  eq([p.activities.length, p.activities[0].wbs, p.activities[0].dur], [1, 'Teste de Marcos Decisorios', 0], 'one root-phase milestone');
+  eq(p.deadlineWd, 24, 'target finish Thu 01/07/2010 = working day 24 from Mon 31/05/2010 (5+5+5+5+4)');
+  ok(E.solveCPM(p).ok, 'the engine solves it');
+  const q = newProjectPayload(E, { code: 'X', name: 'Wed start', dataDate: '2024-07-17' });
+  eq([q.calendars.wd5.isWork[0], q.calendars.wd5.isWork[3], q.calendars.wd5.isWork[5]], [1, 0, 1], 'day 0 on a Wednesday: Saturday (day 3) off, Monday (day 5) working');
 });
 
 console.log(`\ntest-ws-c04: ${passes} passed, ${fails} failed`);
