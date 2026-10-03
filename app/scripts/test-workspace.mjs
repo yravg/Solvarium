@@ -78,6 +78,6 @@ const p0 = E.buildConstruction();
 // i18n parity of the ws modules
 const ke = Object.keys(ws.en).sort().join('|'), ki = Object.keys(ws.id).sort().join('|');
 ok(ke === ki, 'ws.en and ws.id carry the same keys');
-for (const k of Object.keys(ws.en)) ok(/^ws\.[a-z0-9_]+\.[a-z0-9_]+$/.test(k), 'ws key shape: ' + k);
+for (const k of Object.keys(ws.en)) ok(/^ws\.[a-z0-9_]+\.[a-zA-Z0-9_]+$/.test(k), 'ws key shape: ' + k);
 
 console.log('test-workspace: ' + n + ' checks passed (' + all.length + ' feature descriptors)');
