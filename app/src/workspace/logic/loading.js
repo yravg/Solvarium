@@ -131,6 +131,23 @@ export function costSeries(project, rows, S, span, resourceIds = null) {
   return series;
 }
 
+/** numeric user fields of the activities: a.uf = { key: number } (the contract the activity-editing screens write); [{ key, n (activities with a value), total }] */
+export function userFieldKeys(project) {
+  const m = new Map();
+  for (const a of project.activities || []) for (const [k, v] of Object.entries(a.uf || {})) { if (!Number.isFinite(+v) || v === '' || v === null) continue; const o = m.get(k) || { key: k, n: 0, total: 0 }; o.n++; o.total += +v; m.set(k, o); }
+  return [...m.values()];
+}
+/** a numeric user field summed by period: each activity's value spread evenly over its working days in the plan (S = day each activity starts) */
+export function userFieldSeries(project, key, S, span) {
+  const series = new Float32Array(span + 1);
+  for (const a of project.activities) {
+    const v = a.uf && +a.uf[key]; if (!Number.isFinite(v) || !v || S[a.id] === undefined) continue;
+    const days = occupiedDays(project, a, S[a.id]); if (!days.length) continue;
+    for (const t of days) if (t <= span) series[t] += v / days.length;
+  }
+  return series;
+}
+
 /** Package roll-up by WBS (top level, children below): cost, share of the total; `mgmt` names the management package (its share of the total). */
 export function packageRollup(project, byAct, { mgmt = null } = {}) {
   const top = new Map();
