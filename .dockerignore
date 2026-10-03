@@ -1,0 +1,46 @@
+# Build context of deploy/Dockerfile is the repo root. Keep secrets, client data and everything the
+# image does not need OUT of the context, so none of it can end up in a layer (test:deploy checks the image).
+
+# version control and tooling
+.git
+.github
+.claude
+.mcp.json
+.ignore
+graft
+
+# installed / built output (the image runs npm ci and the build itself)
+**/node_modules
+**/dist
+**/e2e-shots
+
+# secrets and local config: provider keys, library folders, deploy env files, keys
+**/*.local.json
+**/model-setup.local.json*
+**/library.local.json
+**/fixtures.local.json
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+**/*.key
+**/id_rsa*
+**/id_ed25519*
+
+# client schedules stay in their own folders (never in an image)
+app/public/data
+**/*.xer
+**/*.xlsx
+**/*.sprj
+
+# not part of the app build
+airl-engine-singlefile.html
+chats
+project
+hub-project
+docs
+server
+*.png
+*.md
+# the Help screen imports it at build time (app/src/help/HelpHost.jsx ?raw)
+!CHANGELOG.md

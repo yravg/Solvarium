@@ -1,0 +1,787 @@
+// Every screen of the Spider feature canvas (F01..F75) and the workspace canvas (U01..U12): id, name, category, tier, story count.
+// Static: the Project Window lists all of them, built or not; a descriptor in ./features/<ID>.js makes one openable. Generated from the canvas index.
+export const CATALOG = [
+ {
+  "id": "F01",
+  "name": "Activity properties dialog (14-page tree, pinned)",
+  "short": "Activity properties dialog",
+  "category": "plan",
+  "tier": 1,
+  "stories": 13,
+  "cluster": "c01"
+ },
+ {
+  "id": "F02",
+  "name": "Project shell: window chrome, View menu, left rail & status bar",
+  "short": "Project shell",
+  "category": "workspace",
+  "tier": 1,
+  "stories": 9,
+  "cluster": "w1"
+ },
+ {
+  "id": "F03",
+  "name": "Calendars table & calendar editor (weeks and exceptions)",
+  "short": "Calendars table",
+  "category": "plan",
+  "tier": 1,
+  "stories": 9,
+  "cluster": "c02"
+ },
+ {
+  "id": "F04",
+  "name": "Activity types: Duration, Productivity, Hammock, Milestone & quantity-driven scheduling",
+  "short": "Activity types",
+  "category": "plan",
+  "tier": 1,
+  "stories": 12,
+  "cluster": "c02"
+ },
+ {
+  "id": "F05",
+  "name": "Storage, Save-as & version manager (backups, lifecycle, baseline)",
+  "short": "Storage, Save-as",
+  "category": "control",
+  "tier": 1,
+  "stories": 11,
+  "cluster": "c08"
+ },
+ {
+  "id": "F06",
+  "name": "Float, drag & criticality columns",
+  "short": "Float, drag",
+  "category": "compare",
+  "tier": 1,
+  "stories": 7,
+  "cluster": "c03"
+ },
+ {
+  "id": "F07",
+  "name": "Gantt view: split panes, visual encoding, time scale, links & assignment rows",
+  "short": "Gantt view",
+  "category": "compare",
+  "tier": 1,
+  "stories": 7,
+  "cluster": "c03"
+ },
+ {
+  "id": "F08",
+  "name": "Acceptance suite runner & golden datasets (Test & compare)",
+  "short": "Acceptance suite runner",
+  "category": "help",
+  "tier": 1,
+  "stories": 11,
+  "cluster": "c10"
+ },
+ {
+  "id": "F09",
+  "name": "Table engine: columns, field chooser, inline editing & selection",
+  "short": "Table engine",
+  "category": "compare",
+  "tier": 1,
+  "stories": 9,
+  "cluster": "c01"
+ },
+ {
+  "id": "F10",
+  "name": "Calculation report panel (aborts, warnings, deltas)",
+  "short": "Calculation report panel",
+  "category": "plan",
+  "tier": 1,
+  "stories": 3,
+  "cluster": "c04"
+ },
+ {
+  "id": "F11",
+  "name": "Assignments grid & productivity / workload calculator",
+  "short": "Assignments grid",
+  "category": "resources",
+  "tier": 1,
+  "stories": 9,
+  "cluster": "c05"
+ },
+ {
+  "id": "F12",
+  "name": "Export dialog: MSP XML, XER, P6 XML, Excel, CSV, HTML, ICS",
+  "short": "Export dialog",
+  "category": "exchange",
+  "tier": 1,
+  "stories": 11,
+  "cluster": "c07"
+ },
+ {
+  "id": "F13",
+  "name": "Spider TSV table-set import/export & lossless carry",
+  "short": "Spider TSV table-set import/export",
+  "category": "exchange",
+  "tier": 1,
+  "stories": 12,
+  "cluster": "c07"
+ },
+ {
+  "id": "F14",
+  "name": "Resource loading: peaks, overload report, histograms & Resource Gantt",
+  "short": "Resource loading",
+  "category": "resources",
+  "tier": 1,
+  "stories": 6,
+  "cluster": "c05"
+ },
+ {
+  "id": "F15",
+  "name": "Links table & link properties (lags, volume lags, double links)",
+  "short": "Links table",
+  "category": "plan",
+  "tier": 1,
+  "stories": 11,
+  "cluster": "c02"
+ },
+ {
+  "id": "F16",
+  "name": "Import wizard: format detection, column mapping, validator & dry-run",
+  "short": "Import wizard",
+  "category": "exchange",
+  "tier": 1,
+  "stories": 8,
+  "cluster": "c07"
+ },
+ {
+  "id": "F17",
+  "name": "Resource master table & resource properties (flags, centres, sub-views)",
+  "short": "Resource master table",
+  "category": "resources",
+  "tier": 1,
+  "stories": 6,
+  "cluster": "c05"
+ },
+ {
+  "id": "F18",
+  "name": "Resource-constrained scheduling options: methods, priorities & run control",
+  "short": "Resource-constrained scheduling options",
+  "category": "resources",
+  "tier": 1,
+  "stories": 10,
+  "cluster": "c04"
+ },
+ {
+  "id": "F19",
+  "name": "Scheduling options dialog (CPM & RCS pages) and calculation commands",
+  "short": "Scheduling options dialog",
+  "category": "plan",
+  "tier": 1,
+  "stories": 6,
+  "cluster": "c04"
+ },
+ {
+  "id": "F20",
+  "name": "Selector bar & saved layouts",
+  "short": "Selector bar",
+  "category": "compare",
+  "tier": 1,
+  "stories": 5,
+  "cluster": "c01"
+ },
+ {
+  "id": "F21",
+  "name": "WBS / phases & additional structures (OBS, RBS, MBS)",
+  "short": "WBS / phases",
+  "category": "plan",
+  "tier": 1,
+  "stories": 10,
+  "cluster": "c02"
+ },
+ {
+  "id": "F22",
+  "name": "Gantt interactions: drag bars, draw links, tooltip & context menus",
+  "short": "Gantt interactions",
+  "category": "compare",
+  "tier": 1,
+  "stories": 10,
+  "cluster": "c03"
+ },
+ {
+  "id": "F23",
+  "name": "Project properties dialog (header, data date, thresholds, new project)",
+  "short": "Project properties dialog",
+  "category": "plan",
+  "tier": 2,
+  "stories": 4,
+  "cluster": "c04"
+ },
+ {
+  "id": "F24",
+  "name": "Filter builder, saved filters, sort",
+  "short": "Filter builder, saved filters, sort",
+  "category": "compare",
+  "tier": 2,
+  "stories": 4,
+  "cluster": "c01"
+ },
+ {
+  "id": "F25",
+  "name": "Performance, capacity & determinism monitor",
+  "short": "Performance, capacity",
+  "category": "help",
+  "tier": 2,
+  "stories": 10,
+  "cluster": "c04"
+ },
+ {
+  "id": "F26",
+  "name": "Bulk editing: fill, clipboard, search & replace, group properties",
+  "short": "Bulk editing",
+  "category": "plan",
+  "tier": 2,
+  "stories": 7,
+  "cluster": "c01"
+ },
+ {
+  "id": "F27",
+  "name": "Glossary & Spider / P6 / MSP term mapping",
+  "short": "Glossary",
+  "category": "help",
+  "tier": 2,
+  "stories": 5,
+  "cluster": "c10"
+ },
+ {
+  "id": "F28",
+  "name": "Command palette, hotkeys sheet & shortcut map",
+  "short": "Command palette, hotkeys sheet",
+  "category": "workspace",
+  "tier": 2,
+  "stories": 6,
+  "cluster": "w3"
+ },
+ {
+  "id": "F29",
+  "name": "About, platform, offline & privacy settings",
+  "short": "About, platform, offline",
+  "category": "workspace",
+  "tier": 2,
+  "stories": 7,
+  "cluster": "c10"
+ },
+ {
+  "id": "F30",
+  "name": "Headless CLI, automation API & run console",
+  "short": "Headless CLI, automation API",
+  "category": "automation",
+  "tier": 2,
+  "stories": 10,
+  "cluster": "c11"
+ },
+ {
+  "id": "F31",
+  "name": "Undo list & logbook",
+  "short": "Undo list",
+  "category": "control",
+  "tier": 2,
+  "stories": 3,
+  "cluster": "c08"
+ },
+ {
+  "id": "F32",
+  "name": "Cost components, entries & cost calculation (F8)",
+  "short": "Cost components, entries",
+  "category": "cost",
+  "tier": 2,
+  "stories": 9,
+  "cluster": "c06"
+ },
+ {
+  "id": "F33",
+  "name": "Spider discrepancy & gap register",
+  "short": "Spider discrepancy",
+  "category": "help",
+  "tier": 2,
+  "stories": 8,
+  "cluster": "c10"
+ },
+ {
+  "id": "F34",
+  "name": "Performance Input (progress entry), Apply & performance archive",
+  "short": "Performance Input",
+  "category": "control",
+  "tier": 2,
+  "stories": 9,
+  "cluster": "c08"
+ },
+ {
+  "id": "F35",
+  "name": "Command registry, policy & agent/audit bridge",
+  "short": "Command registry, policy",
+  "category": "automation",
+  "tier": 2,
+  "stories": 10,
+  "cluster": "c11"
+ },
+ {
+  "id": "F36",
+  "name": "Comparison with baseline, other project or previous version",
+  "short": "Comparison with baseline, other project or previous version",
+  "category": "compare",
+  "tier": 2,
+  "stories": 4,
+  "cluster": "c08"
+ },
+ {
+  "id": "F37",
+  "name": "Plans, limits & editions",
+  "short": "Plans, limits",
+  "category": "workspace",
+  "tier": 2,
+  "stories": 9,
+  "cluster": "c10"
+ },
+ {
+  "id": "F38",
+  "name": "Documentation hub: sources, schema, requirements & scope map",
+  "short": "Documentation hub",
+  "category": "help",
+  "tier": 2,
+  "stories": 8,
+  "cluster": "c10"
+ },
+ {
+  "id": "F39",
+  "name": "Motion & feedback: expand/collapse, change highlight, zoom, playback, toasts",
+  "short": "Motion",
+  "category": "compare",
+  "tier": 2,
+  "stories": 5,
+  "cluster": "c03"
+ },
+ {
+  "id": "F40",
+  "name": "Workplace settings & colours",
+  "short": "Workplace settings",
+  "category": "workspace",
+  "tier": 2,
+  "stories": 4,
+  "cluster": "c12"
+ },
+ {
+  "id": "F41",
+  "name": "Levelling benchmark vs Spider (Casa Feliz s2 / s3 comparison)",
+  "short": "Levelling benchmark vs Spider",
+  "category": "help",
+  "tier": 2,
+  "stories": 5,
+  "cluster": "c04"
+ },
+ {
+  "id": "F42",
+  "name": "Guided tutorials, workflow gallery & persona entry points",
+  "short": "Guided tutorials, workflow gallery",
+  "category": "help",
+  "tier": 2,
+  "stories": 4,
+  "cluster": "c10"
+ },
+ {
+  "id": "F43",
+  "name": "Analyze risks: distributions, required probability & curve model",
+  "short": "Analyze risks",
+  "category": "risk",
+  "tier": 2,
+  "stories": 5,
+  "cluster": "c09"
+ },
+ {
+  "id": "F44",
+  "name": "Levelling results: resource floats, resource critical path & run report",
+  "short": "Levelling results",
+  "category": "resources",
+  "tier": 2,
+  "stories": 4,
+  "cluster": "c04"
+ },
+ {
+  "id": "F45",
+  "name": "Interchange fidelity report & other native formats (.sprj, IFC)",
+  "short": "Interchange fidelity report",
+  "category": "exchange",
+  "tier": 2,
+  "stories": 8,
+  "cluster": "c07"
+ },
+ {
+  "id": "F46",
+  "name": "Earned value: indicators, EVA lower pane & Performance Factor",
+  "short": "Earned value",
+  "category": "control",
+  "tier": 2,
+  "stories": 5,
+  "cluster": "c08"
+ },
+ {
+  "id": "F47",
+  "name": "Report templates, period grids, print preview & page setup",
+  "short": "Report templates, period grids, print preview",
+  "category": "compare",
+  "tier": 2,
+  "stories": 7,
+  "cluster": "c10"
+ },
+ {
+  "id": "F48",
+  "name": "Fragnet library, reference books & norm application",
+  "short": "Fragnet library, reference books",
+  "category": "plan",
+  "tier": 3,
+  "stories": 5,
+  "cluster": "c12"
+ },
+ {
+  "id": "F49",
+  "name": "User fields & formula editor",
+  "short": "User fields",
+  "category": "plan",
+  "tier": 3,
+  "stories": 7,
+  "cluster": "c01"
+ },
+ {
+  "id": "F50",
+  "name": "Language, locale & date-order settings",
+  "short": "Language, locale",
+  "category": "workspace",
+  "tier": 3,
+  "stories": 5,
+  "cluster": "c12"
+ },
+ {
+  "id": "F51",
+  "name": "Crews, skills pools & teams",
+  "short": "Crews, skills pools",
+  "category": "resources",
+  "tier": 3,
+  "stories": 7,
+  "cluster": "c05"
+ },
+ {
+  "id": "F52",
+  "name": "Signals, markers, type styles & indicator tiles",
+  "short": "Signals, markers, type styles",
+  "category": "compare",
+  "tier": 3,
+  "stories": 6,
+  "cluster": "c03"
+ },
+ {
+  "id": "F53",
+  "name": "'Why?' trace panel & detailed schedule",
+  "short": "'Why?' trace panel",
+  "category": "compare",
+  "tier": 3,
+  "stories": 3,
+  "cluster": "c03"
+ },
+ {
+  "id": "F54",
+  "name": "Monthly control cycle, change requests, new baseline & truncation",
+  "short": "Monthly control cycle, change requests, new baseline",
+  "category": "control",
+  "tier": 3,
+  "stories": 8,
+  "cluster": "c08"
+ },
+ {
+  "id": "F55",
+  "name": "Diagrams hub: activity network, WBS chart & OBS chart",
+  "short": "Diagrams hub",
+  "category": "compare",
+  "tier": 3,
+  "stories": 4,
+  "cluster": "c03"
+ },
+ {
+  "id": "F56",
+  "name": "Themes, accessibility & contrast panel",
+  "short": "Themes, accessibility",
+  "category": "workspace",
+  "tier": 3,
+  "stories": 3,
+  "cluster": "c12"
+ },
+ {
+  "id": "F57",
+  "name": "Resource periods: availability, productivity, overtime & production",
+  "short": "Resource periods",
+  "category": "resources",
+  "tier": 3,
+  "stories": 6,
+  "cluster": "c05"
+ },
+ {
+  "id": "F58",
+  "name": "Cost centres & derived centres",
+  "short": "Cost centres",
+  "category": "cost",
+  "tier": 3,
+  "stories": 4,
+  "cluster": "c06"
+ },
+ {
+  "id": "F59",
+  "name": "Materials master, material sets & consumption/supply entries",
+  "short": "Materials master, material sets",
+  "category": "cost",
+  "tier": 3,
+  "stories": 7,
+  "cluster": "c06"
+ },
+ {
+  "id": "F60",
+  "name": "Risk scenarios: optimistic / most likely / pessimistic versions",
+  "short": "Risk scenarios",
+  "category": "risk",
+  "tier": 3,
+  "stories": 9,
+  "cluster": "c09"
+ },
+ {
+  "id": "F61",
+  "name": "Switch & trigger activities (decision branches, risk events)",
+  "short": "Switch",
+  "category": "plan",
+  "tier": 3,
+  "stories": 8,
+  "cluster": "c02"
+ },
+ {
+  "id": "F62",
+  "name": "Trend & variance tables over versions",
+  "short": "Trend",
+  "category": "control",
+  "tier": 3,
+  "stories": 3,
+  "cluster": "c08"
+ },
+ {
+  "id": "F63",
+  "name": "Targets, buffers & success-probability trends",
+  "short": "Targets, buffers",
+  "category": "risk",
+  "tier": 3,
+  "stories": 5,
+  "cluster": "c09"
+ },
+ {
+  "id": "F64",
+  "name": "Funding, financing, cost of money & currencies",
+  "short": "Funding, financing, cost of money",
+  "category": "cost",
+  "tier": 3,
+  "stories": 10,
+  "cluster": "c06"
+ },
+ {
+  "id": "F65",
+  "name": "Publish & web viewer (static HTML, WEB upload, notes round trip)",
+  "short": "Publish",
+  "category": "exchange",
+  "tier": 3,
+  "stories": 3,
+  "cluster": "c07"
+ },
+ {
+  "id": "F66",
+  "name": "Monte Carlo setup, results & risk views (tornado, risk Gantt, scatter)",
+  "short": "Monte Carlo setup, results",
+  "category": "risk",
+  "tier": 3,
+  "stories": 6,
+  "cluster": "c09"
+ },
+ {
+  "id": "F67",
+  "name": "Measurement round: distribute, return, consolidate",
+  "short": "Measurement round",
+  "category": "control",
+  "tier": 3,
+  "stories": 4,
+  "cluster": "c08"
+ },
+ {
+  "id": "F68",
+  "name": "Material balance, Material Gantt & material-constrained scheduling",
+  "short": "Material balance, Material Gantt",
+  "category": "cost",
+  "tier": 3,
+  "stories": 5,
+  "cluster": "c06"
+ },
+ {
+  "id": "F69",
+  "name": "Interruptible activities & work interruption stages",
+  "short": "Interruptible activities",
+  "category": "plan",
+  "tier": 3,
+  "stories": 7,
+  "cluster": "c02"
+ },
+ {
+  "id": "F70",
+  "name": "Command reference: structure, compare, export, documents & references",
+  "short": "Command reference",
+  "category": "exchange",
+  "tier": 3,
+  "stories": 7,
+  "cluster": "c07"
+ },
+ {
+  "id": "F71",
+  "name": "Script editor, library & recorder",
+  "short": "Script editor, library",
+  "category": "automation",
+  "tier": 3,
+  "stories": 9,
+  "cluster": "c11"
+ },
+ {
+  "id": "F72",
+  "name": "Time-location (line of balance) chart & 2D modelling",
+  "short": "Time-location",
+  "category": "compare",
+  "tier": 3,
+  "stories": 5,
+  "cluster": "c03"
+ },
+ {
+  "id": "F73",
+  "name": "Investment analysis & payment schedule generator",
+  "short": "Investment analysis",
+  "category": "cost",
+  "tier": 3,
+  "stories": 3,
+  "cluster": "c06"
+ },
+ {
+  "id": "F74",
+  "name": "Users, access rights, notifications & chat",
+  "short": "Users, access rights, notifications",
+  "category": "automation",
+  "tier": 3,
+  "stories": 10,
+  "cluster": "c11"
+ },
+ {
+  "id": "F75",
+  "name": "Portfolio: Projects Gantt, hierarchy & aggregate dashboard",
+  "short": "Portfolio",
+  "category": "compare",
+  "tier": 3,
+  "stories": 5,
+  "cluster": "c11"
+ },
+ {
+  "id": "U01",
+  "name": "Project Window: every feature in one categorised launcher",
+  "short": "Project Window",
+  "category": "workspace",
+  "tier": 0,
+  "stories": 7,
+  "cluster": "w1"
+ },
+ {
+  "id": "U02",
+  "name": "Dockable windows: drag, snap, tab and float",
+  "short": "Dockable windows",
+  "category": "workspace",
+  "tier": 0,
+  "stories": 7,
+  "cluster": "w1"
+ },
+ {
+  "id": "U03",
+  "name": "Left rail shortcuts and navigator panel",
+  "short": "Left rail shortcuts and navigator panel",
+  "category": "workspace",
+  "tier": 0,
+  "stories": 6,
+  "cluster": "w2"
+ },
+ {
+  "id": "U04",
+  "name": "Right panel: context inspector with shortcuts",
+  "short": "Right panel",
+  "category": "workspace",
+  "tier": 0,
+  "stories": 6,
+  "cluster": "w2"
+ },
+ {
+  "id": "U05",
+  "name": "Bottom panel: report, problems, log and console tabs",
+  "short": "Bottom panel",
+  "category": "workspace",
+  "tier": 0,
+  "stories": 6,
+  "cluster": "w2"
+ },
+ {
+  "id": "U06",
+  "name": "Quick access: mini toolbar, context menus, go-to and breadcrumbs",
+  "short": "Quick access",
+  "category": "workspace",
+  "tier": 0,
+  "stories": 6,
+  "cluster": "w3"
+ },
+ {
+  "id": "U07",
+  "name": "Drag and drop everywhere",
+  "short": "Drag and drop everywhere",
+  "category": "workspace",
+  "tier": 0,
+  "stories": 6,
+  "cluster": "w3"
+ },
+ {
+  "id": "U08",
+  "name": "Multi-project workspace: tabs, split and side-by-side",
+  "short": "Multi-project workspace",
+  "category": "workspace",
+  "tier": 0,
+  "stories": 5,
+  "cluster": "w3"
+ },
+ {
+  "id": "U09",
+  "name": "Workspace presets by role and focus mode",
+  "short": "Workspace presets by role and focus mode",
+  "category": "workspace",
+  "tier": 0,
+  "stories": 5,
+  "cluster": "w3"
+ },
+ {
+  "id": "U10",
+  "name": "Cleaner header: grouped navigation, collapsible KPIs, density",
+  "short": "Cleaner header",
+  "category": "workspace",
+  "tier": 0,
+  "stories": 6,
+  "cluster": "w2"
+ },
+ {
+  "id": "U11",
+  "name": "Activity centre: background jobs, notifications and save state",
+  "short": "Activity centre",
+  "category": "workspace",
+  "tier": 0,
+  "stories": 5,
+  "cluster": "w2"
+ },
+ {
+  "id": "U12",
+  "name": "Discoverability: shortcut overlay, empty states and tips",
+  "short": "Discoverability",
+  "category": "workspace",
+  "tier": 0,
+  "stories": 5,
+  "cluster": "w3"
+ }
+];

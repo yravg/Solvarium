@@ -1,0 +1,10 @@
+# Netlify preview of the static build behind a login (README.md). The site is the contents of app/dist plus this file and
+# netlify/edge-functions/ (stage.sh puts them together); there is no build step on Netlify.
+[[edge_functions]]
+  path = "/*"
+  function = "auth"
+
+[[redirects]]
+  from = "/welcome"
+  to = "/index.html"
+  status = 200

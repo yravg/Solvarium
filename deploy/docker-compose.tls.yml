@@ -1,0 +1,7 @@
+# Added by deploy.sh when DOMAIN is set: caddy also listens on 443 (HTTPS, HTTP/3). Port 80 stays published
+# for the certificate challenge and the redirect to https.
+services:
+  caddy:
+    ports:
+      - "${HTTPS_BIND:-0.0.0.0}:${HTTPS_PORT:-443}:443"
+      - "${HTTPS_BIND:-0.0.0.0}:${HTTPS_PORT:-443}:443/udp"
