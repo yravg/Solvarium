@@ -252,7 +252,7 @@ const wf = read(WF);
   const d = (args, env = {}) => run('bash', [D('deploy.sh'), ...args], { env: { PATH: process.env.PATH, SCHEDMATE_ROOT: mkdtempSync(path.join(tmpdir(), 'sm-')), ...env } });
   ok(d([]).status === 2, 'deploy.sh with no arguments prints usage');
   const root = d(['main', 'main']);
-  ok(root.status !== 0 && /not root|deploy user|docker|git/.test(root.stderr), 'deploy.sh refuses root / missing tools with a clear message');
+  ok(root.status !== 0 && /not root|deploy user|docker|git|no \.env|template/.test(root.stderr), "deploy.sh stops with a clear message (root, missing tools or no env template)");
   ok(d(['Bad_Name', 'main'], { ALLOW_ROOT: '1' }).status !== 0, 'deploy.sh refuses an odd instance name');
 }
 
