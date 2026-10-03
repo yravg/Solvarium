@@ -19,7 +19,7 @@ import { scenarioTrendPanel, mcTrendPanel } from '../src/workspace/logic/ganttPa
 import { setDur } from '../src/workspace/logic/riskScenarios.js';
 import { earnedSeries, beamOf, linkFilter, fitNameWidth, asgRows, paneAxis, paletteOf, PALETTE_DEFAULT, isHammock, dcmaCounts, statusLine } from '../src/workspace/logic/ganttPanes.js';
 import { explainWhy, delayReasons, reasonText, workingIntervals } from '../src/workspace/logic/whyTrace.js';
-import { ranksOf, layeredLayout, neighbourhood, wbsTree, obsTree, proposeLink, sceneSvg, DIAGRAMS, NODE } from '../src/workspace/logic/diagrams.js';
+import { aoaLayout, ranksOf, layeredLayout, neighbourhood, wbsTree, obsTree, proposeLink, sceneSvg, DIAGRAMS, NODE } from '../src/workspace/logic/diagrams.js';
 import { fieldCatalog, fieldValue, setupOf, lobModel, segmentsCross, lobScene, lobSvg, zoneStatus, zonesFromPoints, autoPlaceByZone, lobDemo, PALETTE } from '../src/workspace/logic/lob.js';
 import { COL_GROUPS, COL_ALT, filterChooser } from '../src/workspace/logic/colChooser.js';
 import { SPIDER_COLS, CHOOSABLE_COLS, spiderCell, spiderSortValue } from '../src/analysis/gantt/spiderCols.js';
@@ -805,6 +805,55 @@ async function versionKeeps(key, value) {
   const mc = mcTrendPanel(withRuns);
   eq([mc.series.map(s => s.name), mc.series[0].pts.map(q => q.raw), mc.series[1].pts.map(q => q.raw)], [['Duration P50', 'Expenses P50'], [20, 21], [3000, 3150]], 'F07: Monte Carlo pane: P50 duration and expenses of each stored run');
   eq(mc.series[0].pts.map(q => Math.round(q.v)), [100, 105], 'F07: plotted against the first run');
+}
+
+// F55: the AON / AOA toggle: the same network drawn with activities on the arrows
+{
+  const H = 300, wk7 = [1, 1, 1, 1, 1, 1, 1];
+  const mk = (acts) => ({ key: 'x', name: 'Net', unit: 'd', horizon: H, defaultCal: 'c', calendars: { c: E.makeCalendar('c', 'c', wk7, 0, H) }, resources: [], dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: '', activities: acts });
+  const A = (id, dur, preds = []) => ({ id, name: 'Act ' + id, dur, preds, req: {}, cal: 'c' });
+  const L = (id, type = 'FS', lag = 0) => ({ id, type, lag });
+  const real = (m) => m.arrows.filter(a => !a.dummy), dum = (m) => m.arrows.filter(a => a.dummy);
+  // a chain needs no dummy: 4 events, 3 arrows
+  const chain = mk([A('A', 2), A('B', 3, [L('A')]), A('C', 1, [L('B')])]);
+  const mc = aoaLayout(chain, { cpm: E.solveCPM(chain) });
+  eq([mc.events.length, real(mc).length, dum(mc).length], [4, 3, 0], 'F55 AOA: a chain A-B-C is 4 events and 3 arrows, no dummy');
+  eq(real(mc).map(a => a.activity), ['A', 'B', 'C'], 'F55 AOA: one arrow per activity');
+  ok(mc.scene.boxes.length === 4 && mc.scene.paths.length === 3 && mc.kind === 'aoa', 'F55 AOA: the scene has the events as boxes and the arrows as paths');
+  // a diamond: B and C would share both events, so one gets a dummy
+  const dia = mk([A('A', 2), A('B', 3, [L('A')]), A('C', 4, [L('A')]), A('D', 1, [L('B'), L('C')])]);
+  const md = aoaLayout(dia, { cpm: E.solveCPM(dia) });
+  eq([md.events.length, real(md).length, dum(md).length], [5, 4, 1], 'F55 AOA: a diamond A-(B,C)-D is 4 real arrows and 1 dummy, 5 events');
+  ok(md.arrows.every((a, i, all) => all.findIndex(b => b.from === a.from && b.to === a.to && b.dummy === a.dummy) === i), 'F55 AOA: no two arrows of one kind join the same two events');
+  // SS and lag links are dummies with their type and lag
+  const ss = mk([A('A', 5), A('B', 2, [L('A', 'SS', 3)])]);
+  const ms = aoaLayout(ss, { cpm: E.solveCPM(ss) });
+  eq(dum(ms).map(d => d.label), ['SS +3'], 'F55 AOA: an SS +3 link is a labelled dummy');
+  // an activity with no successor ends at the one end event, one with no predecessor starts at the start event
+  const two = mk([A('A', 2), A('B', 3)]);
+  const m2 = aoaLayout(two, { cpm: E.solveCPM(two) });
+  eq([m2.events.length, real(m2).length, dum(m2).length], [3, 2, 1], 'F55 AOA: two independent activities share the start; the second gets a dummy to the one end event');
+  // the logic is preserved: earliest event times equal the engine CPM on FS / SS networks (seeded random networks)
+  let seed = 7; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  let checked = 0;
+  for (let k = 0; k < 40; k++) {
+    const n = 4 + Math.floor(rnd() * 7), acts = [];
+    for (let i = 0; i < n; i++) {
+      const preds = [];
+      for (let j = 0; j < i; j++) if (rnd() < 0.3) preds.push(L('A' + j, rnd() < 0.2 ? 'SS' : 'FS', rnd() < 0.3 ? Math.floor(rnd() * 3) : 0));
+      acts.push(A('A' + i, 1 + Math.floor(rnd() * 5), preds));
+    }
+    const p = mk(acts), cpm = E.solveCPM(p), m = aoaLayout(p, { cpm });
+    const t = new Map(m.events.map(e => [e.id, 0])); // longest path over the event graph (arrow weight: duration, dummy lag)
+    for (let pass = 0; pass < m.events.length + 2; pass++) for (const a of m.arrows) t.set(a.to, Math.max(t.get(a.to), t.get(a.from) + (a.dummy ? a.lag : a.dur)));
+    for (const a of real(m)) { ok(t.get(a.from) === cpm.S[a.activity], 'F55 AOA: random network ' + k + ' activity ' + a.activity + ' starts at day ' + cpm.S[a.activity] + ' (event time ' + t.get(a.from) + ')'); checked++; }
+  }
+  ok(checked > 150, 'F55 AOA: ' + checked + ' activities of 40 random FS / SS networks start where the engine CPM starts them');
+  eq(aoaLayout(mk([A('P', 1, [L('Q')]), A('Q', 1, [L('P')])]), {}).cyclic, true, 'F55 AOA: a loop in the links is reported, not a crash');
+  const sel = aoaLayout(chain, { cpm: E.solveCPM(chain), selected: 'B' });
+  eq(sel.scene.paths.filter(q => q.traced).map(q => q.id), ['B'], 'F55 AOA: the selected activity arrow is highlighted');
+  const rv = E.buildConstruction(), mr = aoaLayout(rv, { cpm: E.solveCPM(rv), critical: new Set() });
+  eq(real(mr).length, rv.activities.length, 'F55 AOA: Riverside: one arrow per activity (' + rv.activities.length + '), ' + dum(mr).length + ' dummies, ' + mr.events.length + ' events');
 }
 
 await versionKeeps('F06', { thresholdH: 16, basis: 'finish', unit: 'd', dragCal: '24h', floats: false });
