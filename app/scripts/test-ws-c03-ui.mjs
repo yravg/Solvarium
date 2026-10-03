@@ -593,6 +593,13 @@ if (want('F39')) {
     const s = await open('F39'); const { pg } = s;
     await pg.waitForSelector('[data-testid="f39-window"]');
     ok(/off/.test(await txt(pg, '[data-testid="f39-effective"]')), 'F39: motion is on by default');
+    await pg.click('[data-testid="f39-z-month"]');
+    ok(await pg.evaluate(() => window.__wsApp.state.gantt.zoom === 'month' && window.__wsApp.state.gantt.ppd == null), 'F39: the Month chip sets the Gantt scale');
+    await pg.click('[data-testid="f39-zoom-in"]');
+    const ppd1 = await pg.evaluate(() => window.__wsApp.state.gantt.ppd);
+    await pg.click('[data-testid="f39-zoom-out"]'); await pg.click('[data-testid="f39-zoom-out"]');
+    ok(ppd1 > 0 && await pg.evaluate((p) => window.__wsApp.state.gantt.ppd < p, ppd1), 'F39: + and - change the zoom step by step (' + ppd1 + ' px/d, then smaller)');
+    await pg.evaluate(() => window.__wsApp.gtSet('ppd', null));
     await pg.click('[data-testid="f39-mode-reduce"]');
     await pg.waitForFunction(() => /on/.test(document.querySelector('[data-testid="f39-effective"]').textContent));
     ok(await pg.evaluate(() => JSON.parse(localStorage.getItem('airl.ws.F39.motion')) === 'reduce'), 'F39: the switch is saved (per user)');
