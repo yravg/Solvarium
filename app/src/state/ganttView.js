@@ -19,7 +19,7 @@ import { priceProject } from '../analysis/timecost/costs.js';
 import { inputsFor } from '../analysis/timecost/model.js';
 import { writeXlsx, download, XLSX_MIME } from '../analysis/quality/xlsx.js';
 import { daygridAnalysis, daygridDrag } from '../workspace/logic/reserveView.js';
-import { reasonText } from '../workspace/logic/whyTrace.js';
+import { reasonText } from '../workspace/logic/whyReason.js';
 import { signalsOf, markerOf, typeColor, ganttLine, lineCss, typeOf } from '../workspace/logic/signals.js';
 import { paletteOf, isHammock, linkFilter, asgRows, paneAxis, statusLine, dcmaCounts, earnedSeries, fitNameWidth } from '../workspace/logic/ganttPanes.js';
 import { SPIDER_COLS, CHOOSABLE_COLS, LEVEL_ONLY_COLS, spiderCell, spiderSortValue, fmtFloatValue, sortCodes } from '../analysis/gantt/spiderCols.js';
