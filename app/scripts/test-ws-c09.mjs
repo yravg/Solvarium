@@ -10,6 +10,7 @@ import { MODELS, SPIDER_K, cdf, quantile, targetAt, probAt, wdToMoment, momentTe
 import * as M from '../src/workspace/logic/mcSetup.js';
 import { scenarioVersionPlan, bindVersion, generateFromFactors, generateFromBooks, bookPreview, syncVersionsPlan, syncVersions, goalSummary } from '../src/workspace/logic/riskVersions.js';
 import * as NB from '../src/workspace/logic/normBooks.js';
+import { parameterGroups, cleanChosen, addChosen, removeChosen, DEFAULT_CHOSEN, startTriples, calcRows, analysisReport, itemOf } from '../src/workspace/logic/riskParams.js';
 import * as RM from '../src/workspace/logic/resModel.js';
 import { nodeWorkers } from './mc-lib.mjs';
 import { targetRows, probOfValue, fixTargets, bufferState, trendPoint, recreateTrends, criticalSchedule, exportRows, toCsv, toMarkdown } from '../src/workspace/logic/riskTargets.js';
@@ -419,6 +420,39 @@ await t('F60 goal summary: buffers between the plans (A20 hand computed)', () =>
   const three = threeVersions(A20P), g = goalSummary(three, 'A20');
   eq([g.optLabel, g.optWd, g.time.wd, g.range.wd, g.cost.amount, g.cost.ml, g.cost.opt], ['A20_opt', 12, 7, 16, 3600, 8800, 5200], 'works to opt 12 wd; ML-OPT 19-12 = 7 wd; PES-ML 35-19 = 16 wd; cost buffer 8800-5200');
   eq(goalSummary({ ...three, opt: { ok: false } }, 'A20'), null, 'no summary when a version cannot be evaluated');
+});
+
+// ============================================================================================================ F43 parameter picker (SP-09-02)
+await t('F43 parameter picker: groups, chosen list at 75 %, calculation of the chosen parameters (A20 hand computed)', () => {
+  const base = { ...A20P };
+  const g = parameterGroups(base);
+  eq(g.map(x => x.id), ['general', 'components', 'centres', 'materials', 'matcentres', 'matsets', 'userfields'], 'seven groups');
+  eq([g[0].items.map(i => i.id), g[1].items[0].id], [['dur_remaining', 'dur_cum', 'start', 'finish'], 'cost'], 'General has the four duration / date parameters; Total Cost leads the cost group');
+  ok(g[0].items.every(i => i.calc) && g[1].items[0].calc, 'they can be calculated');
+  const rich = { ...base, activities: base.activities.map((a, i) => (i === 0 ? { ...a, uf: { kg: 5 } } : a)), ext: { ...base.ext, F59: { materials: [{ id: 'M1', name: 'Cement', unit: 't' }], sets: [{ id: 'S1', name: 'Kit' }], centres: [{ id: 'G1', name: 'Site store' }] } } };
+  const gr = parameterGroups(rich);
+  eq([gr[3].items.map(i => i.label), gr[4].items.map(i => i.label), gr[5].items.map(i => i.label), gr[6].items.map(i => i.label)], [['Cement'], ['Site store'], ['Kit'], ['kg']], 'materials, material centres, sets and user fields come from the project data');
+  ok([...gr[3].items, ...gr[5].items, ...gr[6].items].every(i => i.calc === false), 'they are listed, never given an invented number');
+  eq(DEFAULT_CHOSEN.map(c => [c.id, c.prob]), [['dur_cum', 75], ['finish', 75], ['cost', 75]], 'chosen by default: Duration [Cumulative], Finish, Total Cost at 75 %');
+  eq(cleanChosen(base, [{ id: 'finish', prob: 150 }, { id: 'finish', prob: 10 }, { id: 'nope' }, { id: 'start' }]), [{ id: 'finish', prob: 100 }, { id: 'start', prob: 75 }], 'clamped to 0-100, a parameter once, unknown dropped, new at 75');
+  eq(addChosen(base, [], 'mat:zz').length, 0, 'an unknown parameter is not added');
+  eq(removeChosen([{ id: 'a' }, { id: 'b' }], 'a'), [{ id: 'b' }], 'remove');
+  const st = startTriples(base);
+  eq([st.acts.A1, st.acts.A3, st.acts.A2, st.acts.A5], [{ o: 0, ml: 0, p: 0 }, { o: 3, ml: 4, p: 7 }, { o: 7, ml: 11, p: 20 }, { o: 11, ml: 17, p: 31 }], 'start (cumulative wd) of A1, A3, A2, A5 in opt / ML / pess');
+  const rows = calcRows(base, [{ id: 'start', prob: 100 }, { id: 'dur_remaining', prob: 0 }, { id: 'cost', prob: 100 }, { id: 'mat:M1', prob: 50 }], { model: 'tri' });
+  const A3 = rows.find(r => r.key === 'act:A3'), P = rows[0];
+  eq([A3.params.start.target, A3.params.start.plan, A3.params.start.buffer], [7, 4, 3], 'A3 start at 100 % on the triangle = pessimistic 7, plan 4, buffer 3');
+  eq([A3.params.dur_remaining.target, A3.params.dur_remaining.plan], [4, 7], 'A3 duration at 0 % = optimistic 4, plan 7');
+  eq([P.params.cost.target, P.params.cost.plan], [16000, 8800], 'project cost at 100 % = 16,000; plan 8,800');
+  eq(Object.keys(P.params), ['start', 'dur_remaining', 'cost'], 'a parameter that cannot be calculated is not in the rows');
+  eq([P.params.dur_remaining.tp], [{ o: 12, ml: 19, p: 35 }], 'project duration remaining = finish - start = 12 / 19 / 35');
+  const rep = analysisReport(base, [{ id: 'finish', prob: 70 }, { id: 'mat:M1', prob: 75 }, { id: 'uf:kg' }], calcRows(base, [{ id: 'finish', prob: 70 }]));
+  eq([rep.versions, rep.project, rep.phases, rep.activities, rep.calculated], [3, 1, 0, 5, ['finish']], 'report: 3 versions, project, phases, activities, what was calculated');
+  const noMat = analysisReport(rich, [{ id: 'mat:M1', prob: 75 }], calcRows(rich, [{ id: 'finish', prob: 70 }]));
+  eq(noMat.warnings.find(w => w.code === 'not_calculated').ids, ['mat:M1'], 'a chosen parameter that is not calculated is a warning');
+  const bad = analysisReport({ ...base, ext: { F60: { opt: { durs: { A1: 9 }, add: [], remove: [] } } } }, [], []);
+  ok(bad.warnings.some(w => w.code === 'order' && w.ids.includes('A1')), 'optimistic above most likely is a warning');
+  ok(itemOf(g, 'start').group === 'general', 'itemOf finds the group');
 });
 
 console.log(`\ntest-ws-c09: ${passes} passed, ${fails} failed`);

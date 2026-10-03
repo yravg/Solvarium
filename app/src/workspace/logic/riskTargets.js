@@ -12,7 +12,7 @@ export const clampProb = (x) => (Number.isFinite(+x) && x !== '' && x !== null ?
 const BASE = { ml: 'ml', opt: 'o' };
 const full = (tp) => !!tp && tp.o != null && tp.ml != null && tp.p != null;
 
-const measure = (tp, prob, model, base) => {
+export const measure = (tp, prob, model, base) => {
   if (!full(tp)) return null;
   const plan = tp[BASE[base] || 'ml'], target = quantile(model, tp, prob / 100);
   return { tp, plan, target, buffer: target - plan, planProb: cdf(model, tp, plan) * 100 };
