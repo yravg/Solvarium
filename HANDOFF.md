@@ -795,6 +795,47 @@ span) gives identical results on every export.
   `adjusted_duration_hours` of the reference kernel are not needed by any export), variable load,
   split / interruptible activities, teams, materials, `Switch` / `Trigger`.
 
+## Spider engine in the app (3 Oct 2026)
+
+Owner decision unchanged: SchedMate's maths follows P6 / Spider; AIRL, `engine.js`, the day-grid optimizers and the chat agent are untouched. The engine pieces of the
+previous four sections are now used by the screens. No second calculation: a Spider-imported project shows the numbers of `spiderAnalysis(project)` and of `solveSpiderRsc`,
+everything else behaves as before.
+
+Files. `state/spider.js` (mixin: profile, Spider view, KPI patch, drag state, RSC run / clear / drag, `spiderSyncEdit`, stale info and rebuild, `cpmForView`, parity values),
+`io/spiderEdit.js` (edits -> Spider source), `analysis/parity/spiderLevel.js` (`runSpiderLevel`, `levelledForApp`, `cpmForApp`, `runSpiderRscDrag`), `spiderParity.js`
+(`spiderParity` CPM mode, `spiderParityRsc` levelled-export mode, `spiderParityState`), `analysis/gantt/spiderCols.js`, `projects/spiderCalc.js` (the carried record
+`spider-calc`: `{ profile, level: { on, field, direction, variant } }`), `views/SpiderBits.jsx` (stale banner, Level menu, profile chip / choice, parity card). Settings keys
+added to `analysis/gantt/settings.js`: `spiderCols`, `floatUnit`, `dragCal`, `sortKey`, `sortDir` (saved with a Gantt layout). `io/spider.js`: the reduced source now keeps
+Prior, Alap, f_Adjusted, f_DRAGH / D, resources (Number, f_UseInSched), assigns (Number, Load ...), crews and skill pools (so a saved version can be levelled and dragged), and
+`project.spiderFpR` (resource / demand fingerprint; `spiderFingerprint` also reads `cstr2` when present, hash unchanged otherwise).
+
+Profile. `calcProfile()` = saved choice if available, else spider (Spider source) / p6 (XER) / day. 'day' on an XER makes `minuteView().passed` false (day-grid dates again). Persisted
+through `projApi.saveRecord(cid, 'spider-calc', ..., { carry: true })` from `componentDidUpdate` whenever the leveled plan changes and on every switch; read back in
+`calcRestore()` (end of `initDataset`). Reset ("Back to CPM") drops the saved levelling (`_calcFresh`). Leaving the Spider profile drops the Spider plan but keeps "on", so coming
+back levels again.
+
+Screens. Gantt (columns, unit chips, chooser with drag calendar, header sort for every project, minute dates, levelled dates, RC float and delay reason columns, resource dependencies
+drawn as links), KPI strip (duration = working time with an activity executing, finish to the minute, stamp line), Dashboard, Data tab dates, DCMA / health report (`cpmForView()`), analysis
+shell (`ctx.source.spider`, `ctx.calc`, parity verdict = CPM or levelled plan), Validation (parity card), Level menu and Level now, Search settings and version properties (profile choice).
+Bars use the day index of the Spider dates (`cpmForApp` / `levelledForApp`); the Spider plan has the shape of an AIRL plan (`mode: 'spider-rsc'`, usage = peak units working at the same
+moment, so a day shared by two activities at different hours is no overload; skill pool members are not counted).
+
+Edits. `syncSpiderSource(project)` diffs the day grid the source describes (`spiderToProject(source)`) with the edited project and writes the differences into a copy of the source.
+Covered: duration (days x MeanWorkDay of the calendar, 0 <-> milestone), lag (days x link calendar hours, Time / Hour), link add / remove / type, activity add (links, demand) and remove (every row
+naming it), resource capacity (Number), activity demand (assigns), calendar (a file calendar or the built-in wd5 / all7 added as 8 h x 5 and 24 h x 7), name, SNET -> StartDir, FNLT -> FinDir.
+NOT covered (reported, project stays stale): other constraint types (SNLT, FNET, MSO, MFO, ALAP), a calendar neither in the file nor built in, a demand edit on an activity that works with a
+crew (the levelling reads the crew rows). Hooked at Data Apply, agent Accept (a Spider plan is levelled again), AI logic save, scenario restore (the stored scenario has no source: the open
+project's source follows). After an edit the file's own exported values describe the earlier schedule: the parity card says "edited since import", it does not call that a failure.
+
+Parity. CPM mode: ES EF LS LF TF FF critical drag + project start / finish / duration at 0.5 h: 100 % on all 6 CPM exports and their withCPD twins (incl. drag). Levelled-export mode: the
+RSC plan against the exported start / finish, trying the ten priority variants in a fixed order and, last, the state of an earlier levelling kept in the file (`exportedAlapStart`): 17 of 17
+RSC exports at 100 % (the Bridge 5 export is the one that needs `exportedAlapStart`).
+
+Not done / open (exact). XER and Excel (P6 template) exports carry no profile line (files for other tools); the Spider JSON export writes it into `project.Notes`. The ten non-reviewed
+locales have no `spider.*` strings (they fall back to English, en and id are complete). RSC drag is computed on request (one levelling per activity; seconds on 100 activities). Skill-pool
+members and variable load are not in the levelled plan's usage. The chat agent still answers from the day grid. `Switch` / `Trigger` activities and non-driving hammocks are as before.
+The committed root `airl-engine-singlefile.html` was not regenerated (release step).
+
 ## Verification status (all green at handoff)
 
 v1.1.0 (2026-09-24): all 9 `npm run test:*` suites, `npm run build`, and both

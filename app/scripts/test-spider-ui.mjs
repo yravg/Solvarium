@@ -88,6 +88,12 @@ ok(await text(cell('F', 'tf')) === '3d' && await text(cell('A', 'dur')) === '2d'
 await pg.click('[data-testid="gt-unit-h"]');
 ok(await text(cell('F', 'tf')) === '24h', 'and back to hours');
 await pg.click('[data-testid="gt-cols-open"]');
+await pg.click('[data-testid="gt-dragcal-24h"]');
+await pg.waitForFunction(() => { const c = document.querySelector('[data-testid="gt-row-A"] [data-testid="gt-cell-drag"]'); return c && c.textContent === '24h'; }, null, { timeout: 15000 });
+ok(await text(cell('A', 'drag')) === '24h', 'drag calendar 24 h: A drags a whole elapsed day (the finish moves Thu 17:00 -> Wed 17:00): 24h');
+await pg.click('[data-testid="gt-dragcal-activity"]');
+await pg.waitForFunction(() => { const c = document.querySelector('[data-testid="gt-row-A"] [data-testid="gt-cell-drag"]'); return c && c.textContent === '8h'; }, null, { timeout: 15000 });
+ok(await text(cell('A', 'drag')) === '8h', 'and back to the activity calendar: 8h');
 await pg.check('[data-testid="gt-col-sup"] input');
 ok(await pg.isVisible('[data-testid="gt-head-sp_sup"]'), 'column chooser: Super reserve column added');
 ok(await text(cell('F', 'sup')) === '24h' && await text(cell('B', 'sup')) === '8h', 'super reserve F 24 h, B 8 h');

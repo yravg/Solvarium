@@ -4002,4 +4002,8 @@ export default {
   "spider.parity_rsc_with": "Rencana hasil perataan mereproduksi file dengan kolom prioritas {field}, {dir}",
   "spider.field_exportedAlapStart": "mulai ALAP yang tersimpan di file (perataan sebelumnya)",
   "spider.field_exportedAsapStart": "mulai ASAP yang tersimpan di file (perataan sebelumnya)",
+  "spider.dragcal_hd": "KALENDER DRAG",
+  "spider.dragcal_activity": "Aktivitas",
+  "spider.dragcal_project": "Utama",
+  "spider.dragcal_24h": "24 jam",
 };

@@ -96,6 +96,10 @@ export default function GanttTab({ v, ctx }) {
                       <span style={{ marginInlineStart: 'auto', fontFamily: mono, fontSize: 9, color: '#8A8264', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 140 }}>{it.title}</span>
                     </label>
                   ))}
+                  <div style={{ padding: '6px 10px 2px', fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: '#9DB4A8' }}>{tr('spider.dragcal_hd')}</div>
+                  <div className="seg" style={{ margin: '0 10px 6px' }} data-testid="gt-dragcal">
+                    {v.gtSpChooser.dragCals.map(c => <button key={c.key} type="button" className={'pill' + (c.on ? ' on' : '')} data-testid={'gt-dragcal-' + c.key} onClick={c.onClick}>{c.label}</button>)}
+                  </div>
                   <button type="button" className="export-item" data-testid="gt-cols-reset" onClick={v.gtSpChooser.onReset}>{tr('spider.columns_reset')}</button>
                 </div>
               ) : null}
