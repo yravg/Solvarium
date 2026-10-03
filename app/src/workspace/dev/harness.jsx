@@ -5,6 +5,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from '../../App.jsx';
 import '../../styles.css';
+import { loadWsStrings } from '../strings.js';
 import { makeApi } from '../api.js';
 import { collectFeatures } from '../registry.js';
 
@@ -20,7 +21,7 @@ function Overlay({ appRef }) {
   const d = feats.find(f => f.id === fid);
   React.useEffect(() => {
     if (!d) { setErr('no descriptor ' + fid + ' in src/workspace/features'); return; }
-    if (d.load) d.load().then(m => setComp(() => m.default)).catch(e => setErr(String(e && e.stack || e)));
+    if (d.load) Promise.all([d.load(), loadWsStrings()]).then(([m]) => m).then(m => setComp(() => m.default)).catch(e => setErr(String(e && e.stack || e)));
   }, [fid]);
   const app = appRef.current;
   if (!app || !app.state.ready) return null;
