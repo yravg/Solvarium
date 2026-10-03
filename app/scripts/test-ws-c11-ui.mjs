@@ -108,6 +108,81 @@ try {
     await pg.fill('[data-testid="f35-search"]', ''); await pg.evaluate(() => { document.querySelector('.c11-body').scrollTop = 0; }); await shot(pg, 'F35');
     await pg.context().close();
   }
+
+  if (!ONLY || ONLY === 'F30') {
+    console.log('F30 console');
+    const pg = await page(); await open(pg, 'F30');
+    ok(/Headless CLI/.test(await text(pg, '[data-testid="f30"] .c11-title')), 'the window opens');
+    ok(/--macros site\.pmac --quiet/.test(await val(pg, '[data-testid="f30-cmd"]')) && /^product-cli run nightly\.pscript/.test(await val(pg, '[data-testid="f30-cmd"]')), 'the command line holds the nightly run');
+    await pg.click('[data-testid="f30-run"]');
+    eq(await n(pg, '[data-testid="f30-exit"]'), 0, 'the exit code is not shown while the log streams');
+    await pg.waitForSelector('[data-testid="f30-exit"]', { timeout: 20000 });
+    eq(await text(pg, '[data-testid="f30-exit"]'), '1', 'nightly Riverside run: exit 1');
+    ok(/with warnings/.test(await text(pg, '[data-testid="f30-exit-chip"]')), 'the chip says finished with warnings');
+    ok(/, 2 warnings/.test(await text(pg, '[data-testid="f30-stats"]')), 'two warnings counted [' + await text(pg, '[data-testid="f30-stats"]') + ']');
+    ok(/identical|equals/i.test(await text(pg, '[data-testid="f30-parity"]')) && (await pg.getAttribute('[data-testid="f30-parity"]', 'class')).includes('good'), 'headless parity badge: equal to the screen run');
+    ok((await n(pg, '[data-testid="f30-log"] > div')) >= 2 && /exit 1/.test(await text(pg, '[data-testid="f30-log"]')), 'the quiet log is the command and its summary');
+    await pg.selectOption('[data-testid="f30-preset"]', { label: 'Nightly run, full log' }); await pg.click('[data-testid="f30-run"]');
+    await pg.waitForTimeout(120);
+    const mid = await n(pg, '[data-testid="f30-log"] > div');
+    await pg.waitForSelector('[data-testid="f30-exit"]', { timeout: 20000 });
+    const end = await n(pg, '[data-testid="f30-log"] > div');
+    ok(end >= 9 && mid < end, 'the full log streams line by line (' + mid + ' lines after 120 ms, ' + end + ' at the end)');
+    await pg.selectOption('[data-testid="f30-preset"]', { label: 'Same script as a viewer (exit 2)' }); await pg.click('[data-testid="f30-run"]');
+    await pg.waitForFunction(() => { const e = document.querySelector('[data-testid="f30-exit"]'); return e && e.textContent === '2'; }, null, { timeout: 20000 });
+    ok(true, 'a viewer run exits 2');
+    await pg.selectOption('[data-testid="f30-preset"]', { label: 'Casa Feliz script 1 with a JSON report' }); await pg.click('[data-testid="f30-run"]');
+    await pg.waitForSelector('[data-testid="f30-json"]', { timeout: 20000 });
+    ok(/"command"/.test(await text(pg, '[data-testid="f30-json"]')) && /out\/s1\.json/.test(await text(pg, '[data-testid="f30-files"]')), 'script 1 writes its JSON report out/s1.json');
+    await tipsOf(pg, '[data-testid="f30"]', 'F30 console');
+    await ctxOpen(pg, '[data-testid="f30-run"]', 'F30 run button');
+    await pg.click('[data-testid="c11-ctx-rundry"]');
+    await pg.waitForSelector('[data-testid="f30-exit"]', { timeout: 20000 });
+    ok(/dry/i.test(await text(pg, '[data-testid="f30-log"]')) || /--dry-run/.test(await text(pg, '[data-testid="f30-log"]')), 'the menu runs the same command as a dry run');
+
+    console.log('F30 reports and golden replay');
+    await pg.click('[data-testid="f30-tab-report"]');
+    ok((await n(pg, '[data-testid="f30-report-PROJCALCSCHEDRES"]')) === 1 && (await n(pg, '[data-testid="f30-bestorder"]')) === 1, 'the optimisation script reports PROJCALCSCHEDRES with its best order');
+    ok(/^Makespan \d+ wd$/.test(await text(pg, '[data-testid="f30-report-makespan-PROJCALCSCHEDRES"]')), 'a makespan is reported');
+    await pg.click('[data-testid="f30-rep-script1"]');
+    ok((await n(pg, '[data-testid^="f30-report-json-"]')) >= 1, 'script 1 gives one JSON report per calculation command');
+    await pg.click('[data-testid="f30-tab-golden"]');
+    eq([await n(pg, '[data-testid="f30-golden-s1"]'), await n(pg, '[data-testid="f30-golden-s2"]')], [1, 1], 'golden table lists Casa Feliz scripts 1 and 2');
+    eq([await text(pg, '[data-testid="f30-golden-standin-s1"]'), await text(pg, '[data-testid="f30-golden-standin-s2"]')], ['match', 'match'], 'both replay to the recorded result on the stand-in');
+    ok(/skipped/.test(await text(pg, '[data-testid="f30-golden-real-s1"]')), 'the real client files are skipped here, not faked');
+
+    console.log('F30 hosted API, OpenAPI, bindings, regression');
+    await pg.click('[data-testid="f30-tab-api"]');
+    ok(/POST \/api\/orgs\/:org\/scripts\/run/.test(await text(pg, '[data-testid="f30-route"]')), 'the hosted route is documented');
+    ok((await n(pg, '[data-testid="f30-code-402"]')) === 1 && (await n(pg, '[data-testid="f30-code-403"]')) === 1 && (await n(pg, '[data-testid="f30-code-404"]')) === 1, 'the HTTP codes 402 / 403 / 404 are listed');
+    const rl = async () => [await pg.getAttribute('[data-testid="f30-try-result"]', 'data-status')];
+    await pg.click('[data-testid="f30-try-send"]'); eq(await rl(), ['200'], 'an admin on an active project gets 200');
+    await pg.selectOption('[data-testid="f30-pstate"]', 'archived'); await pg.click('[data-testid="f30-try-send"]'); eq(await rl(), ['402'], 'an archived project answers 402');
+    await pg.selectOption('[data-testid="f30-pstate"]', 'active'); await pg.selectOption('[data-testid="f30-tokenrole"]', 'viewer'); await pg.click('[data-testid="f30-try-send"]');
+    eq([await rl(), await text(pg, '[data-testid="f30-effective"]')], [['403'], 'Runs as viewer'], 'a viewer-scoped token cannot write: 403');
+    await pg.selectOption('[data-testid="f30-tokenrole"]', ''); await pg.selectOption('[data-testid="f30-org"]', 'other'); await pg.click('[data-testid="f30-try-send"]');
+    eq(await rl(), ['404'], 'another organisation gets 404 (tenant isolation)');
+    await pg.click('[data-testid="f30-tab-openapi"]');
+    eq(await n(pg, '[data-testid="f30-route-row"]'), 36, 'OpenAPI lists all 36 routes');
+    await pg.fill('[data-testid="f30-oa-search"]', 'scripts/run');
+    ok((await n(pg, '[data-testid="f30-route-row"]')) >= 1 && (await n(pg, '[data-testid="f30-route-row"]')) < 36, 'the route search filters the listing');
+    await pg.fill('[data-testid="f30-oa-search"]', '');
+    await ctxOpen(pg, '[data-testid="f30-route-row"] >> nth=0', 'F30 route row');
+    await pg.keyboard.press('Escape');
+    await pg.click('[data-testid="f30-tab-bindings"]');
+    ok(/run\(/.test(await text(pg, '[data-testid="f30-sample"]')) && /command\(/.test(await text(pg, '[data-testid="f30-sample"]')), 'the JavaScript sample shows run() and command()');
+    await pg.click('[data-testid="f30-lang-py"]'); ok(/def |import |class /.test(await text(pg, '[data-testid="f30-sample"]')), 'the Python wrapper sample');
+    await pg.click('[data-testid="f30-bind-command"]'); ok(await pg.getAttribute('[data-testid="f30-bind-out"]', 'data-kind') === 'command', 'command(name, args) answers');
+    await pg.click('[data-testid="f30-bind-run"]'); ok(/"exit": 0/.test(await text(pg, '[data-testid="f30-bind-out"]')), 'run(scriptText) answers with exit 0 [' + (await text(pg, '[data-testid="f30-bind-out"]')).slice(0, 300) + ']');
+    await pg.click('[data-testid="f30-tab-regression"]');
+    eq(await n(pg, '[data-testid^="f30-reg-R"]:not([data-testid^="f30-reg-result"])'), 6, 'the regression list has 6 checks');
+    await pg.click('[data-testid="f30-reg-run"]');
+    eq(await text(pg, '[data-testid="f30-reg-total"]'), '6 / 6 Passed', 'all six regression checks pass');
+    await tipsOf(pg, '[data-testid="f30"]', 'F30 regression');
+    for (const tb of ['api', 'openapi', 'bindings', 'golden', 'report']) { await pg.click('[data-testid="f30-tab-' + tb + '"]'); await tipsOf(pg, '[data-testid="f30"]', 'F30 ' + tb); }
+    await pg.click('[data-testid="f30-tab-console"]'); await shot(pg, 'F30');
+    await pg.context().close();
+  }
 } catch (e) { console.log('  ✗ crashed: ' + (e.stack || e)); fails++; }
 
 ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));

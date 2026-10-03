@@ -515,6 +515,10 @@ await t('F30 hosted run: roles, 402, bad requests (SP-15-14, SP-16-07)', () => {
 await t('F30 bindings: JS ES-module, Python wrapper, regression harness (SP-15-13)', () => {
   const r = SA.run(SCRIPT_1, { E, files: demoFiles('cf_s1') });
   eq([r.exit, r.reports.length], [0, 3], 'run(scriptText, options) gives the session result');
+  const bare = fig(); delete bare.startDate;
+  eq(SA.command('PROJCALCSCHED', [], { E, project: bare }).status, 'error', 'an open app project has no date of its own: without a start date the calculation says so');
+  const dated = SA.command('PROJCALCSCHED', [], { E, project: bare, startDate: '2024-01-01' });
+  eq([dated.status, 'startDate' in bare], ['ok', false], 'the KPI start date makes it run, and the project passed in is not touched');
   const one = SA.command('PROJCALCSCHED', [], { E, files: demoFiles('cf_s1'), project: undefined });
   eq(one.status, 'error', 'command(name, args) with no project open: one log entry that says so');
   const sc = SA.command('SETFILEEXPIMP', ['TEXT : cf_s1', 'DATEORDER : MDY'], { E, files: demoFiles('cf_s1') });
