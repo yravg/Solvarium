@@ -293,6 +293,8 @@ if (want('F59')) {
   await pg.click(tid('f59-tab-totals'));
   ok(/408/.test(await text(pg, tid('f59-rt-EXC'))) && /3,368/.test(await text(pg, tid('f59-rt-LAB'))), 'resource totals: excavators 408 h, laborers 3,368 h beside the material totals');
   ok(/40/.test(await text(pg, tid('f59-mt-C30'))), 'material totals: concrete 40 m3');
+  const rdef = await app(pg, async () => { const M = await import('/src/workspace/logic/materials.js'); const a = window.__wsApp; return M.resourceDeficits(a.project, a.baseline.usage).find(r => r.id === 'EXC').deficit; });
+  ok(rdef > 0 && (await text(pg, tid('f59-rdef-EXC'))).replace(/,/g, '') === String(Math.round(rdef * 100) / 100), 'resource Quantity [Deficit]: excavators ' + rdef + ' unit-days on the CPM plan (demand above the 2 available)');
   // Undo
   const nEntries = await app(pg, () => window.__wsApp.project.ext.F59.entries.length);
   await app(pg, () => window.__wsApp.undo()); await pg.waitForTimeout(300);
@@ -650,6 +652,51 @@ if (want('F73')) {
   const after = await app(pg, () => { const a = window.__wsApp, e = a.project.ext && a.project.ext.F73; return e && { rows: e.generated.length, contract: e.pay.contract, delay: e.pay.delayHours, acts: a.project.activities.filter(x => x.wbs === 'Payment').length }; });
   ok(after && after.rows >= 2 && after.contract === 1000000 && after.delay === 8 && after.acts === after.rows, 'after Save version and a reload the options, the rows and the milestones are on the new version');
   ok(await pg.isVisible(tid('f73-row-' + (await app(pg, () => window.__wsApp.project.ext.F73.generated[0].id)))), 'and the window lists them');
+  await pg.context().close();
+}
+
+// ---------------------------------------------------------------- the six windows in the real workspace host (Project Window, window frame, docking)
+console.log('c06 windows in the workspace host');
+if (want('host')) {
+  const pg = await page();
+  await pg.goto(BASE + '/');
+  await pg.waitForSelector('[data-testid="ws-status"]', { timeout: 30000 });
+  await pg.waitForFunction(() => window.__wsApp && window.__wsApp.state && window.__wsApp.state.ready, null, { timeout: 30000 });
+  const win = (k) => '[data-testid="ws-win-' + k + '"]';
+  // the Project Window lists the six under Cost and materials and opens them
+  await pg.click('[data-testid="ws-pw-open"]'); await pg.waitForSelector('[data-testid="pw"]');
+  const cat = await text(pg, '[data-testid="pw-cat-cost"]');
+  ok(['F32', 'F58', 'F59', 'F64', 'F68', 'F73'].every(id => cat.includes(id)), 'Project Window > Cost and materials lists F32 F58 F59 F64 F68 F73');
+  ok(await pg.getAttribute('[data-testid="pw-entry-F59"]', 'data-state') === 'available', 'F59 is available (not planned)');
+  await pg.fill('[data-testid="pw-search"]', 'material'); await pg.waitForTimeout(250);
+  ok(await pg.isVisible('[data-testid="pw-entry-F59"]') && await pg.isVisible('[data-testid="pw-entry-F68"]'), 'searching "material" finds the materials screens');
+  await pg.click('[data-testid="pw-entry-F59"]'); await pg.waitForSelector(win('F59') + ' .c6', { timeout: 15000 });
+  ok(await pg.isVisible(win('F59')) && /Materials/.test(await text(pg, win('F59') + ' .ws-title')), 'F59 opens from the Project Window in a window frame');
+  const sizes = {};
+  for (const id of ['F32', 'F58', 'F64', 'F68', 'F73']) {
+    await pg.evaluate((i) => window.__wsApp.wsOpen(i), id);
+    await pg.waitForSelector(win(id) + ' .c6', { timeout: 15000 });
+    sizes[id] = await pg.locator(win(id)).boundingBox();
+    ok(await pg.isVisible('[data-testid="' + id.toLowerCase() + '"]'), id + ' opens in the host');
+  }
+  // real numbers through the host
+  await pg.evaluate(() => window.__wsApp.wsOpen('F32')); await pg.waitForTimeout(400);
+  ok(/790,500\.00/.test(await text(pg, tid('f32-total-TD'))), 'F32 in the host: time-related cost 790,500.00');
+  // Ctrl+M inside F59 in the host toggles the material rows (the example is loaded first)
+  await pg.evaluate(async () => { const M = await import('/src/workspace/logic/materials.js'); window.__wsApp.wsApi().setExt('F59', M.riversideExample(), 'x'); });
+  await pg.evaluate(() => window.__wsApp.wsOpen('F59')); await pg.waitForTimeout(400);
+  await pg.click(win('F59') + ' .c6-head'); await pg.keyboard.press('Control+m'); await pg.waitForTimeout(300);
+  ok(await pg.isVisible(tid('f59-act-A12')), 'Ctrl+M inside F59 opens the "On activities" view');
+  // docking: a c06 window docks right and keeps working
+  await pg.evaluate(() => window.__wsApp.wsOpen('F58')); await pg.waitForTimeout(300);
+  const gid = await pg.getAttribute(win('F58'), 'data-ws-gid');
+  await pg.evaluate((g) => window.__wsApp.wsDock(g, 'right'), gid);
+  await pg.waitForTimeout(500);
+  ok(await pg.isVisible(tid('f58')) && await pg.locator(win('F58')).getAttribute('data-mode') === 'dock', 'F58 docked to the right and still renders (' + (await pg.locator(win('F58')).getAttribute('data-mode')) + ')');
+  if (SHOTS) await pg.screenshot({ path: SHOTS + '/host-docked.png' });
+  for (const id of ['F32', 'F58', 'F59', 'F64', 'F68', 'F73']) await pg.evaluate((i) => window.__wsApp.wsClose(i), id);
+  await pg.waitForTimeout(300);
+  ok((await pg.locator('[data-testid^="ws-win-F"]').count()) === 0, 'all six close');
   await pg.context().close();
 }
 

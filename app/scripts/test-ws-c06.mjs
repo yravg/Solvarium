@@ -165,7 +165,8 @@ function F_days(ctx, id) { const a = ctx.byId.get(id); const out = []; for (let 
   near(C.costByUse(calc, C.seedModel(p), 'sched').total, 222870, 'default: rate card counts, time-related cost does not');
   near(C.costByUse(calc, m, 'risk').total, 790500 + 222870, 'use in risk');
   const mig = C.migrateFixedFromSetup(C.seedModel(p), p, { activities: { A4: { fixed: 500 }, A5: { fixed: 250 }, ZZ: { fixed: 99 } } });
-  eq(mig.added, 2, 'setup fixed amounts become FX entries (unknown ids skipped)'); near(C.calcModel(mig.model, ctx).components.FX.total, 750, 'FX = the setup fixed total');
+  eq(mig.added, 2, 'setup fixed amounts become FX entries (unknown ids skipped)');
+  const lump = C.migrateFixedFromSetup(C.seedModel(p), p, { lumpSums: [{ act: 'A4', amount: 1000 }, { wbs: 'Superstructure', amount: 900 }] }); eq(lump.added, 1 + 4, 'a lump sum per activity and one split over the four Superstructure activities'); near(C.calcModel(lump.model, ctx).components.FX.total, 1900, 'lump sums add to 1,900 (the split keeps its total)'); near(C.calcModel(lump.model, ctx).byPhase['Superstructure'].total - C.calcModel(C.seedModel(p), ctx).byPhase['Superstructure'].total, 900, 'the WBS lump lands on its phase'); near(C.calcModel(mig.model, ctx).components.FX.total, 750, 'FX = the setup fixed total');
   // Casa Feliz estimate
   const cf = C.casaFelizModel(), cc = C.calcModel(cf, ctx);
   const by = Object.fromEntries(Object.values(cc.components).map(r => [r.code, r]));
@@ -292,9 +293,22 @@ function miniProject() {
   ok(M.warnings(ex, ctx).some(w => w.kind === 'budget'), 'concrete cost is above its 4,500 budget (40 m3 at 115-121)');
 }
 
+// the other cost screens: risk items, Time-Cost fixed reconcile, resource Quantity [Deficit]
+{
+  const { p, ctx } = mk(); let m = C.seedModel(p);
+  m = C.updateComponent(m, 'LD', { risk: false }).model; m = C.addEntry(m, { comp: 'FX', kind: 'activity', obj: 'A4', fix: 500 }).model;
+  const calc = C.calcModel(m, ctx), ri = C.riskItems(calc, m);
+  near(ri.projectLevel, 790500, 'time-related cost is project level'); near(ri.items.A4.fixed, 500, 'fixed lump on A4'); near(ri.items.A4.timeDep, 14880, 'rate card on A4 follows the duration');
+  near(ri.total, 790500 + 222870 + 500, 'risk total'); const off = C.riskItems(calc, C.updateComponent(m, 'RES', { risk: false }).model); near(off.total, 790500 + 500, 'a component not flagged use-in-risk is left out');
+  const rc = C.reconcileTimeCost(calc, { per: { A4: { td: 0, fixed: 500 } } }); ok(rc && rc.ok, 'FX equals the Time-Cost fixed 500'); ok(!C.reconcileTimeCost(calc, { per: { A4: { td: 0, fixed: 400 } } }).ok, 'a different fixed amount is flagged'); ok(C.reconcileTimeCost(calc, { per: {} }) === null, 'no fixed amounts in the setup: nothing to compare');
+  const rd = M.resourceDeficits(p, E.solveCPM(p).usage), by = Object.fromEntries(rd.map(r => [r.id, r]));
+  ok(by.EXC.deficit > 0 && by.EXC.peak === 3 && by.EXC.days >= 1, 'CPM plan: excavators demand 5 against 2 on the worst day: deficit peak 3 (' + by.EXC.deficit + ' unit-days)');
+  const lev = E.airl(p, E.makeOrder(p, 'LST')); near(M.resourceDeficits(p, lev.usage).reduce((s, r) => s + r.deficit, 0), 0, 'a levelled plan has no deficit');
+}
+
 // strings: English and Indonesian carry the same keys, and every key a c06 window uses exists (dynamic keys by prefix)
 {
-  const { default: c06 } = await import('../src/i18n/ws/c06.js');
+  const { default: c06 } = await import('../src/i18n/ws/c06.strings.js');
   const { readdirSync, readFileSync } = await import('node:fs');
   const ke = Object.keys(c06.en).sort().join('|'), ki = Object.keys(c06.id).sort().join('|'); ok(ke === ki, 'c06 en / id carry the same keys');
   ok(Object.keys(c06.en).every(k => /^ws\.[a-z0-9_]+\.[a-z0-9_]+$/.test(k)), 'key shape ws.<area>.<slug>');

@@ -23,6 +23,7 @@ export default function F32Window({ api }) {
   const [msg, setMsg] = React.useState(null), [note, setNote] = React.useState(null);
   const [addComp, setAddComp] = React.useState(''), [nd, setNd] = React.useState(''), [nk, setNk] = React.useState('rate'), [nv, setNv] = React.useState(''), [actId, setActId] = React.useState('');
   const [ufName, setUfName] = React.useState(''), [ufVal, setUfVal] = React.useState('');
+  const [tc, setTc] = React.useState(null);
   const example = source === 'example';
   const exModel = React.useMemo(() => C.casaFelizModel(), []);
   const exCentres = React.useMemo(() => G.casaFelizCentres(exModel), [exModel]);
@@ -32,6 +33,19 @@ export default function F32Window({ api }) {
   const rec = React.useMemo(() => (calc && ctx && !example ? C.reconcile(calc, ctx, api.engine()) : null), [calc, ctx, example]); // eslint-disable-line react-hooks/exhaustive-deps
   const project = S.project;
   const currencies = (fin && fin.currencies) || [];
+  // the Time-Cost setup prices fixed amounts per activity; once they are migrated the FX component must equal them (checked when the setup has any)
+  React.useEffect(() => {
+    let live = true;
+    if (!calc || example || !project) { setTc(null); return undefined; }
+    (async () => {
+      try {
+        const [mod, costs] = await Promise.all([import('../../analysis/timecost/model.js'), import('../../analysis/timecost/costs.js')]);
+        const price = costs.priceProject(project, api.cpm(), mod.inputsFor(api.app._tcBase), null);
+        if (live) setTc(C.reconcileTimeCost(calc, price));
+      } catch { if (live) setTc(null); }
+    })();
+    return () => { live = false; };
+  }, [calc, project, example]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // one edit path: build the next model, refuse with a message, else save (one undo step per edit)
   const edit = (fn, label) => {
@@ -253,8 +267,9 @@ export default function F32Window({ api }) {
           <Kpi label={t('ws.cost.total')} value={money0(calc.total.total)} testid="f32-k-total" /><Kpi label={t('ws.cost.data_date')} value={fmtDate(dayToIso(S.startIso, ctx.dd))} />
         </div>
         {rec ? <div className="c6-row" data-testid="f32-reconcile">
-          <Chip kind={rec.ok ? 'good' : 'bad'} testid="f32-recon-chip">{rec.ok ? '✓ ' + t('ws.cost.reconciled') : t('ws.cost.not_reconciled')} {cur}{money(rec.total)}</Chip>
+          <Chip kind={rec.ok && (!tc || tc.ok) ? 'good' : 'bad'} testid="f32-recon-chip">{rec.ok && (!tc || tc.ok) ? '✓ ' + t('ws.cost.reconciled') : t('ws.cost.not_reconciled')} {cur}{money(rec.total)}</Chip>
           {rec.checks.map(c => <Chip key={c.id} kind={c.ok ? 'good' : 'bad'} title={c.note || ''}>{t('ws.cost.chk_' + c.id)}</Chip>)}
+          {tc ? <Chip kind={tc.ok ? 'good' : 'bad'} testid="f32-tc-chip" title={money(tc.a) + ' / ' + money(tc.b)}>{t('ws.cost.chk_tc')}</Chip> : null}
         </div> : null}
         <div className="c6-cols two">
           <Sec title={t('ws.cost.by_component')} sub={t('ws.cost.calc_sub')} testid="f32-by-comp">

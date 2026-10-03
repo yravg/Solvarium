@@ -399,6 +399,13 @@ export function migrateFixedFromSetup(model, project, setup) {
     if (m.entries.some(e => e.comp === 'FX' && e.kind === 'activity' && e.obj === id)) continue;
     const r = addEntry(m, { comp: 'FX', kind: 'activity', obj: id, fix: amt }); if (r.ok) { m = r.model; added++; }
   }
+  // lump sums per activity, or split equally over the activities of a WBS node (the Time-Cost setup's lumpSums), keep working as fixed entries
+  const under = (code, node) => !!code && (code === node || String(code).startsWith(node + '.'));
+  for (const l of (setup && setup.lumpSums) || []) {
+    const amt = num(l && l.amount); if (!(amt !== 0)) continue;
+    const targets = project.activities.filter(a => (l.act ? a.id === l.act : under(a.wbs, l.wbs)) && a.status !== 'Complete' && a.kind !== 'LOE');
+    for (const a of targets) { const r = addEntry(m, { comp: 'FX', kind: 'activity', obj: a.id, fix: amt / targets.length }); if (r.ok) { m = r.model; added++; } }
+  }
   return { model: m, added };
 }
 
@@ -415,4 +422,29 @@ export function casaFelizModel() {
   add({ code: 'C6', name: 'Financiamento', basis: 'amount', quantity: 55000 / 3.234, unitCost: -3.234, formula: "'UserField:eur_funding'" });
   m = setUserField(m, 'cod_cost01', 0.10); m = setUserField(m, 'eur_funding', 27368.58);
   return m;
+}
+
+// ---------------------------------------------------------------- for the other cost screens
+/**
+ * The cost items of the components flagged use-in-risk, in the shape the cost-risk run reads (views/analysis/risk/common.jsx pricedCost):
+ * { items: { [activityId]: { timeDep, fixed } }, total }. timeDep = lines priced per working day or per hour (they follow the sampled duration),
+ * fixed = lines priced as a fixed amount, per volume or as an estimate; project-level lines (time-related cost) are returned as `projectLevel`.
+ */
+export function riskItems(calc, model) {
+  const use = new Map(model.components.filter(c => c.risk).map(c => [c.id, c]));
+  const items = {}; let total = 0, projectLevel = 0;
+  for (const ln of calc.lines) {
+    const c = use.get(ln.comp); if (!c || !(ln.total > 0)) continue;
+    total += ln.total;
+    if (!ln.act) { projectLevel += ln.total; continue; }
+    const it = items[ln.act] || (items[ln.act] = { timeDep: 0, fixed: 0 });
+    if (c.basis === 'wd' || c.basis === 'hour' || c.system === 'res') it.timeDep += ln.total; else it.fixed += ln.total;
+  }
+  return { items, total, projectLevel };
+}
+/** Compare the FX (fixed) component with the fixed amounts the Time-Cost setup prices: price = priceProject(...). null when the setup holds no fixed amount. */
+export function reconcileTimeCost(calc, price) {
+  const fixed = Object.values((price && price.per) || {}).reduce((s, r) => s + (+r.fixed || 0), 0);
+  if (!(fixed > 0) || !calc.components.FX) return null;
+  return { id: 'tc', label: 'fixed costs equal the Time-Cost setup', a: calc.components.FX.total, b: fixed, ok: Math.abs(r2(calc.components.FX.total) - r2(fixed)) < 0.005 };
 }
