@@ -1,0 +1,241 @@
+// F08 Acceptance suite runner: the register of numbered acceptance tests (id, requirement, source checkpoint, script, check, expected, class, basis),
+// the runner (pure, async, no state) and the figures the window shows (summary, success-metric gauges, requirement resolver, licence record).
+// Every runner reads the numbers from the engines the app already has (Spider minute CPM, day-grid CPM, engine self-tests, DCMA, RSC parity bench); a test
+// that needs a fixture the machine does not have is SKIP, never PASS. Expectations are the PRD figures of the golden "Casa Feliz s1" set (hand-computed
+// for the synthetic stand-in in goldenSet.js; the real file is scored by the same checks) and are never derived from the code under test.
+//
+//   REGISTER                       -> [{ id, req, source, script, check, expected, cls, basis, run(ctx) }]
+//   runAll(ctx, { ids })           -> Promise<[{ id, status: 'pass'|'fail'|'skip'|'warn', detail, ms }]>
+//   ctx = { golden (Spider JSON object, default casaFelizLike()), files: { tmd001, meupredio, cf2, cf3 } (Spider JSON objects the user loaded),
+//           readText(rel) -> Promise<string|null> (public/ files: j12051_2.sm, best-order-227.json), tick() (yield to the UI) }
+//   gridVsMinute(project)          -> { n, tfDiff, critDiff, critical, makespanWd }
+//   summarize(results) / metrics(results, rcsRows) / resolveReq(id, features, retired) / LICENCES / toMarkdown(results)
+import * as E from '../../engine/engine.js';
+import { spiderToProject, parseSpiderDate } from '../../io/spider.js';
+import { spiderAnalysis } from '../../analysis/parity/api.js';
+import { runHealth } from '../../agent/dcma.js';
+import { casaFelizLike, goldenText } from './goldenSet.js';
+import { benchSynthetic, benchCasaFeliz, goalMeter } from './levelBench.js';
+import { replayJ12051 } from './levelResults.js';
+
+const n0 = (x) => Math.round(x).toLocaleString('en-US');
+const money = (c) => (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const pad = (n) => String(n).padStart(2, '0');
+export const fmtMs = (ms) => { const d = new Date(ms); return pad(d.getUTCDate()) + '/' + pad(d.getUTCMonth() + 1) + '/' + d.getUTCFullYear() + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()); };
+
+// ---- expectations (PRD section 20.1; designed and hand-computed for the synthetic stand-in)
+export const EXPECT = {
+  items: 31, activities: 23, milestones: 8, hammocks: 2, fs: 32, ss: 2, ff: 3, resources: 7, assigns: 46, cal: '08:00-12:00 / 13:00-17:00',
+  start: Date.UTC(2009, 5, 1, 8), finish: Date.UTC(2009, 8, 22, 17), wd: 82,
+  hammock: [{ days: 62, hours: 1984 }, { days: 34, hours: 816 }],
+  hours: { A: 4208, B: 6248, C: 1264 }, rates: { A: 42.75, B: 38.5, C: 64.6 }, totalCents: 50209440,
+  tmd: { start: Date.UTC(2010, 0, 11, 8), finishDay: Date.UTC(2010, 10, 2), wd: 212, items: 29, spans: [76, 37, 72, 185] },
+  mp: { activities: 54, milestones: 15, resources: 9, assigns: 137 }, dataDate: Date.UTC(2010, 4, 31, 8),
+};
+
+// ---- helpers over a Spider JSON object (cached by object)
+const cache = new WeakMap();
+function loaded(json) {
+  let c = cache.get(json);
+  if (!c) { const project = spiderToProject(json).project; c = { project, a: spiderAnalysis(project) }; cache.set(json, c); }
+  return c;
+}
+const rowsOf = (j, k) => j[k] || [];
+const isMs = (r) => String(r.DPH) === 'Milestone';
+const num = (x) => { const v = parseFloat(x); return Number.isFinite(v) ? v : 0; };
+function shiftsOf(json) {
+  const byDay = {};
+  for (const d of rowsOf(json, 'days')) { const k = d.WeekCode + '/' + d.DayNumber; (byDay[k] = byDay[k] || []).push(String(d.Start).padStart(5, '0') + '-' + String(d.Fin).padStart(5, '0')); }
+  return [...new Set(Object.values(byDay).map(v => v.sort().join(' / ')))];
+}
+export function importCounts(json) {
+  const acts = rowsOf(json, 'activities'), t = (x) => rowsOf(json, 'links').filter(l => l.TypeSF === x).length;
+  return { items: acts.length, milestones: acts.filter(isMs).length, activities: acts.filter(r => !isMs(r)).length, hammocks: acts.filter(r => r.DPH === 'Hammock').length,
+    fs: t('Finish-Start'), ss: t('Start-Start'), ff: t('Finish-Finish'), resources: rowsOf(json, 'resources').length, assigns: rowsOf(json, 'assigns').length, cal: shiftsOf(json).join(' | ') };
+}
+// Spider's own exported start / finish of every item (what the real file carries), UTC wall-clock ms
+function exportedDates(json) {
+  const out = {};
+  for (const r of rowsOf(json, 'activities')) { const s = parseSpiderDate(r.AsapStart), f = parseSpiderDate(r.AsapFin); if (s && f) out[r.Code] = { s: s.getTime(), f: f.getTime() }; }
+  return out;
+}
+function hoursOfAssignments(json, a) {
+  const dur = {}; for (const r of rowsOf(json, 'activities')) dur[r.Code] = r.DPH === 'Hammock' ? ((a.byCode.get(r.Code) || {}).numDays || 0) * ((a.byCode.get(r.Code) || {}).dayH || 8) : num(r.DurPlan);
+  const byRes = {}, byAct = {};
+  for (const s of rowsOf(json, 'assigns')) {
+    const h = (dur[s.OperCode] || 0) * num(s.Number) * (s.Load == null || s.Load === '' ? 100 : num(s.Load)) / 100;
+    byRes[s.ResCode] = (byRes[s.ResCode] || 0) + h; byAct[s.OperCode] = (byAct[s.OperCode] || 0) + h;
+  }
+  return { byRes, byAct };
+}
+const classOf = (code) => { const m = /^R([A-Z])/.exec(String(code)); return m ? m[1] : null; };
+
+/** day-grid CPM against the Spider minute CPM on the same project: total float (working days) of every activity and the critical flag of every
+ * activity except hammocks (the day grid carries a hammock as level of effort and never flags it critical; Spider does: counted in `loe`, not a defect) */
+export function gridVsMinute(project) {
+  const c = E.solveCPM(project), a = spiderAnalysis(project);
+  let tfDiff = 0, critDiff = 0, critical = 0, n = 0, loe = 0;
+  for (const act of project.activities) {
+    const r = a.byCode.get(act.id); if (!r) continue; n++;
+    if (c.TF[act.id] !== r.tfD) tfDiff++;
+    if (r.hammock) { loe++; continue; }
+    if (c.critical.has(act.id) !== !!r.critical) critDiff++;
+    if (r.critical) critical++;
+  }
+  return { n, tfDiff, critDiff, critical, loe, makespanWd: c.makespanWd };
+}
+
+const R = (status, detail) => ({ status, detail });
+const skip = (why) => R('skip', why);
+const needFile = (ctx, k, label) => (ctx.files && ctx.files[k]) ? null : skip(label + ' fixture absent');
+const tick = (ctx) => (ctx.tick ? ctx.tick() : Promise.resolve());
+
+function spanOf(json) { const { a } = loaded(json); return a; }
+
+// ---- the register
+const T = (id, req, source, script, check, expected, cls, basis, run) => ({ id, req, source, script, check, expected, cls, basis, run });
+export const REGISTER = [
+  T('AT-001', 'SP-20-01', '20.1 import counts', 'test-ws-c10.mjs', 'import counts', '31 items, 37 links, 7 res, 46 asg', 'exact', 'RUN', (ctx) => {
+    const c = importCounts(ctx.golden), e = EXPECT;
+    const bad = ['items', 'milestones', 'activities', 'hammocks', 'fs', 'ss', 'ff', 'resources', 'assigns'].filter(k => c[k] !== e[k]);
+    if (c.cal !== e.cal) bad.push('calendar ' + c.cal);
+    const text = `${c.items} items (${c.activities}+${c.milestones}), ${c.fs + c.ss + c.ff} links (${c.fs} FS / ${c.ss} SS / ${c.ff} FF), ${c.resources} res, ${c.assigns} asg, ${c.hammocks} hammocks, ${c.cal}`;
+    return bad.length ? R('fail', text + ' · differs: ' + bad.join(', ')) : R('pass', text);
+  }),
+  T('AT-002', 'SP-20-02', '20.1 project span', 'test-ws-c10.mjs', 'finish and working days', '22/09/2009 17:00 · 82 wd', 'exact', 'RUN', (ctx) => {
+    const a = spanOf(ctx.golden); if (!a.ok) return R('fail', 'CPM error ' + a.error);
+    const st = Math.min(...a.rows.map(r => r.ES)), wd = a.project.numDays, ok = a.finish === EXPECT.finish && st === EXPECT.start && wd === EXPECT.wd;
+    return R(ok ? 'pass' : 'fail', `${fmtMs(st)} -> ${fmtMs(a.finish)} · ${wd} wd`);
+  }),
+  T('AT-003', 'SP-20-02', '20.1 starts and finishes', 'test-ws-c10.mjs', '31 starts + 31 finishes, minute CPM', '31 of 31 to the minute', 'exact', 'RUN', (ctx) => {
+    const a = spanOf(ctx.golden); if (!a.ok) return R('fail', 'CPM error ' + a.error);
+    const ex = exportedDates(ctx.golden), bad = [];
+    for (const r of a.rows) { const e = ex[r.code]; if (!e || r.ES !== e.s || r.EF !== e.f) bad.push(r.code); }
+    return R(bad.length ? 'fail' : 'pass', `${a.rows.length - bad.length} of ${a.rows.length} starts and finishes to the minute` + (bad.length ? ' · differs: ' + bad.slice(0, 6).join(', ') : ''));
+  }),
+  T('AT-003b', 'SP-20-05', '20.1 and OURS', 'test-ws-c10.mjs', 'critical flags and float, day grid = minute CPM', 'TF and critical agree on every activity', 'exact', 'OURS', (ctx) => {
+    const g = gridVsMinute(loaded(ctx.golden).project);
+    return R(g.tfDiff || g.critDiff ? 'fail' : 'pass', `${g.n - g.tfDiff} of ${g.n} floats agree · critical flag differs on ${g.critDiff} of ${g.n - g.loe} · ${g.critical} critical · ${g.loe} hammocks are level of effort on the day grid`);
+  }),
+  T('AT-004', 'SP-20-03', '20.1 hammocks', 'test-ws-c10.mjs', 'hammock days and hours', '62 d 1,984 h · 34 d 816 h', 'exact', 'RUN', (ctx) => {
+    const a = spanOf(ctx.golden), { byAct } = hoursOfAssignments(ctx.golden, a);
+    const ham = a.rows.filter(r => r.hammock).map(r => ({ code: r.code, days: r.numDays, hours: byAct[r.code] || 0 })).sort((x, y) => y.days - x.days);
+    const ok = ham.length === EXPECT.hammock.length && ham.every((h, i) => h.days === EXPECT.hammock[i].days && Math.abs(h.hours - EXPECT.hammock[i].hours) < 1e-6);
+    return R(ok ? 'pass' : 'fail', ham.map(h => `${h.code} ${h.days} d ${n0(h.hours)} h`).join(' · ') || 'no hammock');
+  }),
+  T('AT-005', 'SP-20-03', '20.1 costs', 'test-ws-c10.mjs', 'hours x rate per resource', 'R$ 502,094.40', 'exact', 'RUN', (ctx) => {
+    const a = spanOf(ctx.golden), { byRes } = hoursOfAssignments(ctx.golden, a), cls = {};
+    for (const [res, h] of Object.entries(byRes)) { const k = classOf(res); if (k) cls[k] = (cls[k] || 0) + h; }
+    const cents = Object.entries(cls).reduce((s, [k, h]) => s + Math.round(h * (EXPECT.rates[k] || 0) * 100), 0);
+    const ok = Object.entries(EXPECT.hours).every(([k, h]) => Math.abs((cls[k] || 0) - h) < 1e-6) && cents === EXPECT.totalCents;
+    return R(ok ? 'pass' : 'fail', Object.keys(EXPECT.hours).map(k => `${k} ${n0(cls[k] || 0)} h`).join(' · ') + ' · R$ ' + money(cents));
+  }),
+  T('AT-010', 'SP-20-06', '18.1 tmd001 v1', 'test-ws-c10.mjs', 'span and item count', '11/01/2010 - 02/11/2010 · 212 d · 29', 'exact', 'RUN', (ctx) => {
+    const s = needFile(ctx, 'tmd001', 'tmd001-v1'); if (s) return s;
+    const j = ctx.files.tmd001, a = spanOf(j); if (!a.ok) return R('fail', 'CPM error ' + a.error);
+    const st = Math.min(...a.rows.map(r => r.ES)), fin = a.finish, e = EXPECT.tmd;
+    const ok = st === e.start && Math.floor(fin / 86400000) * 86400000 === e.finishDay && a.project.numDays === e.wd && a.rows.length === e.items;
+    return R(ok ? 'pass' : 'fail', `${fmtMs(st)} -> ${fmtMs(fin)} · ${a.project.numDays} d · ${a.rows.length} items`);
+  }),
+  T('AT-011', 'SP-20-06', '18.1 tmd001 v1', 'test-ws-c10.mjs', 'delivery and production spans', '76 / 37 / 72 d · production 185 d', 'exact', 'RUN', (ctx) => {
+    const s = needFile(ctx, 'tmd001', 'tmd001-v1'); if (s) return s;
+    const a = spanOf(ctx.files.tmd001), days = new Set(a.rows.filter(r => !r.milestone).map(r => r.numDays)), miss = EXPECT.tmd.spans.filter(d => !days.has(d));
+    return R(miss.length ? 'fail' : 'pass', 'spans ' + EXPECT.tmd.spans.join(' / ') + (miss.length ? ' · missing ' + miss.join(', ') : ' all present'));
+  }),
+  T('AT-020', 'SP-20-47', 'U1 project properties', 'test-ws-c10.mjs', 'data date of tmd001 v1', '31/05/2010 08:00', 'exact', 'RUN', (ctx) => {
+    const s = needFile(ctx, 'tmd001', 'tmd001-v1'); if (s) return s;
+    const t = num(ctx.files.tmd001.project && ctx.files.tmd001.project.CurTime) * 1000;
+    return R(t === EXPECT.dataDate ? 'pass' : 'fail', 'data date ' + (t ? fmtMs(t) : 'missing'));
+  }),
+  T('AT-021', 'SP-20-47', 'U2 stakeholder matrix', 'test-ws-c10.mjs', '10 x 30 = 300 class S, 30 x 30 = 900 class C', 'matrix sizes', 'exact', 'RUN', () => skip('no stakeholder-matrix table in the Spider export and no matrix screen yet')),
+  T('AT-022', 'SP-20-47', 'MeuPredio import', 'test-ws-c10.mjs', 'import counts', '54 activities, 15 milestones, 9 res, 137 asg', 'exact', 'RUN', (ctx) => {
+    const s = needFile(ctx, 'meupredio', 'MeuPredio'); if (s) return s;
+    const c = importCounts(ctx.files.meupredio), e = EXPECT.mp, bad = ['activities', 'milestones', 'resources', 'assigns'].filter(k => c[k] !== e[k]);
+    return R(bad.length ? 'fail' : 'pass', `${c.activities} activities, ${c.milestones} milestones, ${c.resources} res, ${c.assigns} asg` + (bad.length ? ' · differs: ' + bad.join(', ') : ''));
+  }),
+  T('AT-040', 'none yet', 'book, RCS scenarios 2 and 3', 'test-ws-c10.mjs', 'levelled duration vs the published book values', 'not worse than the book by 5 %', 'tolerance', 'BOOK', (ctx) => {
+    const sc = [['cf2', 's2'], ['cf3', 's3']].filter(([k]) => ctx.files && ctx.files[k]); if (!sc.length) return skip('Casa Feliz scenario 2 / 3 fixtures absent');
+    const rows = sc.flatMap(([k, s]) => benchCasaFeliz(loaded(ctx.files[k]).project, s)).filter(r => r.result !== 'skip');
+    const bad = rows.filter(r => r.result === 'fail');
+    return R(bad.length ? 'warn' : 'pass', `${rows.length - bad.length} of ${rows.length} rows within tolerance` + (bad.length ? ' · BOOK only, never fails the build: ' + bad.map(r => r.id).join(', ') : ''));
+  }),
+  T('AT-S01', 'SP-19-05', 'j30.sm (PSPLIB j301_1)', 'test-engine.mjs', 'CPM bound and optimum', 'CPM 38 · optimum 43', 'exact', 'OURS', async (ctx) => {
+    const p = E.buildJ30(), cpm = E.solveCPM(p).makespan, opt = E.createOptimizer(p, { objective: 'time', seed: 12, iters: 20000 });
+    while (opt.iter < opt.total) { for (let i = 0; i < 400 && opt.iter < opt.total; i++) opt.step(); await tick(ctx); }
+    const best = opt.best.res.makespan;
+    return R(best === 43 && cpm === 38 ? 'pass' : 'fail', `CPM ${cpm} · optimum ${best}`);
+  }),
+  T('AT-S02', 'SP-19-05', 'j12051_2.sm', 'test-engine.mjs', 'stored order replay', '227 d', 'exact', 'OURS', async (ctx) => {
+    const [sm, bo] = await Promise.all([ctx.readText('uploads/j12051_2.sm'), ctx.readText('best-order-227.json')]);
+    if (!sm || !bo) return skip('j12051_2.sm / best-order-227.json not served');
+    const stored = JSON.parse(bo), r = replayJ12051(E, sm, stored.order);
+    return R(r.ok && r.mk === 227 && stored.mk === 227 ? 'pass' : 'fail', `replay ${r.mk} d (stored ${stored.mk}) · audit ${r.ok ? 'clean' : 'failed'}`);
+  }),
+  T('AT-S03', 'SP-19-05', 'engine self-tests', 'test-engine.mjs', 'engine self-tests', 'all pass', 'exact', 'OURS', () => {
+    const t = E.runSelfTests(), bad = t.filter(x => !x.pass);
+    return R(bad.length ? 'fail' : 'pass', `${t.length - bad.length} of ${t.length}` + (bad.length ? ' · ' + bad.map(x => x.id).join(', ') : ''));
+  }),
+  T('AT-S04', 'SP-19-05', 'DCMA suite', 'test-agent.mjs', 'DCMA health checks', 'exactly 13 checks', 'exact', 'OURS', () => {
+    const p = E.buildConstruction(), f = runHealth(p, E.solveCPM(p));
+    return R(f.length === 13 ? 'pass' : 'fail', f.length + ' checks');
+  }),
+  T('AT-S05', 'SP-19-05', 'synthetic Spider RSC examples', 'test-spider-rsc.mjs', 'levelling parity on synthetic networks', 'every row passes', 'exact', 'OURS', () => {
+    const rows = benchSynthetic(), bad = rows.filter(r => r.result !== 'pass');
+    return R(rows.length && !bad.length ? 'pass' : 'fail', `${rows.length - bad.length} of ${rows.length} rows` + (bad.length ? ' · ' + bad.map(r => r.id).join(', ') : ''));
+  }),
+];
+
+export async function runAll(ctx0 = {}, { ids = null, onResult = null } = {}) {
+  const ctx = { golden: casaFelizLike(), files: {}, readText: async () => null, ...ctx0 };
+  const out = [];
+  for (const t of REGISTER) {
+    if (ids && !ids.includes(t.id)) continue;
+    const t0 = Date.now();
+    let r;
+    try { r = await t.run(ctx); } catch (e) { r = R('fail', 'error: ' + ((e && e.message) || e)); }
+    const row = { id: t.id, ...r, ms: Date.now() - t0 };
+    out.push(row); if (onResult) onResult(row);
+    await tick(ctx);
+  }
+  return out;
+}
+
+export function summarize(results) {
+  const c = { pass: 0, fail: 0, skip: 0, warn: 0 };
+  for (const r of results) c[r.status] = (c[r.status] || 0) + 1;
+  return { ...c, run: c.pass + c.fail + c.warn, total: results.length, ms: results.reduce((s, r) => s + (r.ms || 0), 0) };
+}
+
+/** a requirement id (SP-nn-nn) resolved against the feature descriptors: a Hub card, 'none yet', or Retired (id -> reason) */
+export function resolveReq(id, features, retired = {}) {
+  if (retired && retired[id] != null) return { state: 'retired', reason: retired[id] };
+  const cards = (features || []).filter(f => (f.stories || []).includes(id)).map(f => f.id);
+  return cards.length ? { state: 'card', cards } : { state: 'none' };
+}
+
+/** success-metric gauges (PRD 1.4). value null = not measured by the app. rcsRows = rows of levelBench */
+export function metrics(results, rcsRows = []) {
+  const run = results.filter(r => r.status === 'pass' || r.status === 'fail'), pass = run.filter(r => r.status === 'pass').length;
+  const gm = goalMeter(rcsRows);
+  return {
+    pass: { value: run.length ? Math.floor(pass / run.length * 1000) / 10 : null, target: 100, note: `${pass} of ${run.length} run` },
+    rcs: { value: gm.evaluated ? gm.pct : null, target: 90, note: `${gm.pass + gm.within} of ${gm.evaluated}` + (gm.worst ? ` · worst ${gm.worst.id} ${gm.worst.pct}%` : '') },
+    first: { value: null, target: 30, note: 'not measured by the app: the first-project tutorial run measures it' },
+    tsv: { value: null, target: 0, note: 'TSV import fidelity needs the 12-table file and the importer' },
+  };
+}
+
+export const LICENCES = [
+  { dataset: 'Golden set (synthetic stand-in)', origin: 'generated in goldenSet.js, seeded', licence: 'project licence, no vendor text or data' },
+  { dataset: 'Riverside construction demo', origin: 'engine.js buildConstruction', licence: 'project licence' },
+  { dataset: 'PSPLIB j30 / j120 (j301_1, j12051_2)', origin: 'PSPLIB benchmark library', licence: 'public benchmark, free for research use' },
+  { dataset: 'Real Spider / P6 exports (Casa Feliz, tmd001, MeuPredio)', origin: 'the owner, loaded in the window only', licence: 'client data: never stored in the repository' },
+];
+
+export const fixtureText = goldenText;
+
+export function toMarkdown(results) {
+  const by = Object.fromEntries(results.map(r => [r.id, r])), s = summarize(results);
+  const rows = REGISTER.map(t => { const r = by[t.id]; return `| ${t.id} | ${t.req} | ${t.check} | ${t.expected} | ${t.cls} | ${t.basis} | ${r ? r.status.toUpperCase() : '-'} | ${r ? r.detail.replace(/\|/g, '/') : ''} |`; });
+  return ['# Acceptance run', '', `${s.pass} pass, ${s.fail} fail, ${s.warn} warn, ${s.skip} skip of ${s.total}`, '', '| AT | Req | Check | Expected | Class | Basis | Status | Detail |', '|---|---|---|---|---|---|---|---|', ...rows].join('\n');
+}

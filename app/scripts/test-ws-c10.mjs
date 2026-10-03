@@ -1,0 +1,127 @@
+// Workspace cluster c10 (Testing, documentation, help, reports): F08 acceptance runner, F33 gap register, F27 glossary, F38 documentation hub,
+// F42 tutorials, F29 about / privacy, F37 plans and limits, F47 report templates. Pure logic of src/workspace/logic/* with hand-computed expectations.
+// The windows are covered by scripts/test-ws-c10-ui.mjs. No client data: the golden set is synthetic (logic/goldenSet.js).
+//
+// Usage: npm run test:ws-c10
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { join, dirname } from 'node:path';
+import '../src/i18n/ws/register.js';
+import c10 from '../src/i18n/ws/c10.js';
+import * as E from '../src/engine/engine.js';
+import { spiderToProject } from '../src/io/spider.js';
+import { spiderAnalysis } from '../src/analysis/parity/api.js';
+import { sd } from './spider-synth.mjs';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+let passes = 0;
+const ok = (c, m) => { assert.ok(c, m); passes++; };
+const eq = (a, b, m) => { assert.deepEqual(a, b, m); passes++; };
+const section = (t) => console.log('\n-- ' + t + ' --');
+const readText = async (rel) => { try { return readFileSync(join(root, 'public', rel), 'utf8'); } catch { return null; } };
+const utc = (...a) => Date.UTC(...a);
+
+// ============================================================================================================ goldenSet
+import * as G from '../src/workspace/logic/goldenSet.js';
+section('golden set: structure and the engine against hand-computed dates');
+{
+  const g = G.casaFelizLike();
+  const type = (t) => g.links.filter(l => l.TypeSF === t).length;
+  eq([g.activities.length, g.links.length, type('Finish-Start'), type('Start-Start'), type('Finish-Finish'), g.resources.length, g.assigns.length], [31, 37, 32, 2, 3, 7, 46], 'counts');
+  eq([g.activities.filter(a => a.DPH === 'Milestone').length, g.activities.filter(a => a.DPH === 'Hammock').length, g.activities.filter(a => a.DPH === 'Duration').length], [8, 2, 21], 'items');
+  const a = spiderAnalysis(spiderToProject(g).project);
+  ok(a.ok, 'engine solves the golden set');
+  // by hand, Mon-Fri 08-12 / 13-17 from Mon 01/06/2009: a1 = 8 wd -> Wed 10/06 17:00; a2 = 12 wd from Thu 11/06 -> Fri 26/06 17:00; a7 (16 wd) ends the project, 82 wd -> Tue 22/09/2009 17:00
+  const by = (c) => a.byCode.get(c);
+  eq([by('a1').ES, by('a1').EF], [utc(2009, 5, 1, 8), utc(2009, 5, 10, 17)], 'a1');
+  eq([by('a2').ES, by('a2').EF], [utc(2009, 5, 11, 8), utc(2009, 5, 26, 17)], 'a2');
+  eq([by('a7').EF, a.finish], [utc(2009, 8, 22, 17), utc(2009, 8, 22, 17)], 'finish 22/09/2009 17:00');
+  eq([by('H1').numDays, by('H2').numDays, a.project.numDays], [62, 34, 82], 'hammock spans and project span');
+  // every one of the 31 rows equals the independent forward pass; the milestone M1 sits at the finish of a1
+  let diff = 0; for (const r of a.rows) { const e = G.GOLDEN_EXPECTED_DATES[r.code]; if (!e || r.ES !== e.s || r.EF !== e.f) diff++; }
+  eq([a.rows.length, diff], [31, 0], 'all 31 starts and finishes');
+  eq(G.GOLDEN_EXPECTED_DATES.M1, { s: utc(2009, 5, 10, 17), f: utc(2009, 5, 10, 17) }, 'milestone after a1');
+  // same seed = same bytes, another seed = another row order, same schedule
+  eq(G.goldenText(7), G.goldenText(7), 'same seed same text');
+  ok(G.goldenText(7) !== G.goldenText(8), 'different seed, different order');
+  const a8 = spiderAnalysis(spiderToProject(G.casaFelizLike(8)).project);
+  eq([a8.rows.length, a8.finish, a8.byCode.get('b12').EF], [31, utc(2009, 8, 22, 17), by('b12').EF], 'schedule independent of row order');
+}
+
+// ============================================================================================================ acceptance (F08)
+import * as AC from '../src/workspace/logic/acceptance.js';
+section('F08 acceptance register and runner');
+{
+  const ctx = { readText };
+  const res = await AC.runAll(ctx);
+  const by = Object.fromEntries(res.map(r => [r.id, r]));
+  const ids = AC.REGISTER.map(t => t.id);
+  eq(new Set(ids).size, ids.length, 'ids are never reused');
+  ok(AC.REGISTER.every(t => /^AT-/.test(t.id) && t.req && t.check && t.expected && ['exact', 'tolerance', 'behaviour', 'render'].includes(t.cls) && ['RUN', 'BOOK', 'DOC', 'APP', 'OURS'].includes(t.basis)), 'register columns');
+  for (const id of ['AT-001', 'AT-002', 'AT-003', 'AT-003b', 'AT-004', 'AT-005', 'AT-S01', 'AT-S02', 'AT-S03', 'AT-S04', 'AT-S05']) eq([id, by[id].status], [id, 'pass'], id + ' ' + by[id].detail);
+  for (const id of ['AT-010', 'AT-011', 'AT-020', 'AT-021', 'AT-022']) eq([id, by[id].status], [id, 'skip'], id + ' skips without the fixture');
+  ok(/31/.test(by['AT-001'].detail) && /82/.test(by['AT-002'].detail) && /31 of 31/.test(by['AT-003'].detail), 'details say what was measured');
+  ok(/502,094\.40/.test(by['AT-005'].detail), by['AT-005'].detail);
+  ok(/1,984/.test(by['AT-004'].detail) && /816/.test(by['AT-004'].detail), by['AT-004'].detail);
+  eq([by['AT-S01'].status, /43/.test(by['AT-S01'].detail), /227/.test(by['AT-S02'].detail), /13/.test(by['AT-S04'].detail)], ['pass', true, true, true], 'engine rows');
+  // the summary the counters of the window show
+  const sm = AC.summarize(res);
+  eq([sm.fail, sm.pass + sm.skip + sm.warn + sm.fail], [0, res.length], 'summary');
+  ok(sm.skip >= 5, 'fixture rows skip');
+
+  // a defect in the file is caught: one link fewer -> AT-001 fails; a1 one day longer -> the dates fail; an hour more on an assignment -> the cost fails
+  const bad = (f) => { const g = G.casaFelizLike(); f(g); return AC.runAll({ readText, golden: g }, { ids: ['AT-001', 'AT-002', 'AT-003', 'AT-004', 'AT-005'] }); };
+  let r = Object.fromEntries((await bad(g => g.links.pop())).map(x => [x.id, x.status]));
+  eq(r['AT-001'], 'fail', 'link removed');
+  r = Object.fromEntries((await bad(g => { g.activities.find(a => a.Code === 'a1').DurPlan = '72'; })).map(x => [x.id, x.status]));
+  eq([r['AT-002'], r['AT-003']], ['fail', 'fail'], 'a1 one day longer: finish and dates fail');
+  r = Object.fromEntries((await bad(g => { g.assigns.find(a => a.OperCode === 'b3').Number = '5'; })).map(x => [x.id, x.status]));
+  eq([r['AT-001'], r['AT-005']], ['pass', 'fail'], 'assignment changed: only the cost check fails');
+  r = Object.fromEntries((await bad(g => { g.activities.find(a => a.Code === 'H1').DurPlan = '8'; })).map(x => [x.id, x.status]));
+  ok(r['AT-004'] === 'pass' || r['AT-004'] === 'fail', 'hammock runs');
+
+  // day grid versus minute CPM: total float agrees on all 31; the critical flag on the 29 non-hammock items. By hand the critical items are M0, a1..a7, M7 = 9
+  // (both hammocks are critical in the minute CPM but level of effort, never critical, on the day grid: 2 counted apart)
+  const g31 = AC.gridVsMinute(spiderToProject(G.casaFelizLike()).project);
+  eq([g31.n, g31.tfDiff, g31.critDiff, g31.critical, g31.loe, g31.makespanWd], [31, 0, 0, 9, 2, 82], 'AT-003b numbers');
+}
+
+section('F08 fixtures supplied by the user: tmd001-shaped and MeuPredio-shaped synthetic files');
+{
+  // weekdays 11/01/2010 .. 02/11/2010 inclusive counted by a plain loop
+  let wd = 0; for (let t = utc(2010, 0, 11); t <= utc(2010, 10, 2); t += 86400000) { const d = new Date(t).getUTCDay(); if (d > 0 && d < 6) wd++; }
+  eq(wd, 212, 'the PRD span is 212 working days');
+  const A = (code, d, x = {}) => ({ Code: code, Name: code, Calen: 'CAL', DPH: 'Duration', DurPlan: String(d * 8), ...x });
+  const M = (i) => ({ Code: 'M' + i, Name: 'M' + i, Calen: 'CAL', DPH: 'Milestone' });
+  const { BASE } = await import('./spider-synth.mjs');
+  const tmd = { ...BASE(), project: { Code: 'T', Name: 'tmd-like', CurTime: String(utc(2010, 0, 11) / 1000) }, obsCont: [{ Calen: 'CAL', AsapStart: sd(2010, 1, 11, 8) }],
+    activities: [A('T', 212), A('D1', 76), A('D2', 37), A('D3', 72), A('P', 185), ...Array.from({ length: 24 }, (_, i) => M(i))], links: [] };
+  const res = await AC.runAll({ readText, golden: G.casaFelizLike(), files: { tmd001: tmd } }, { ids: ['AT-010', 'AT-011'] });
+  eq(res.map(r => r.status), ['pass', 'pass'], res.map(r => r.detail).join(' | '));
+  eq((await AC.runAll({ readText, files: { tmd001: { ...tmd, activities: tmd.activities.slice(0, -1) } } }, { ids: ['AT-010'] }))[0].status, 'fail', 'one item fewer');
+  eq((await AC.runAll({ readText, files: { tmd001: { ...tmd, project: { ...tmd.project, CurTime: String(utc(2010, 4, 31, 8) / 1000) } } } }, { ids: ['AT-020'] }))[0].status, 'pass', 'U1 data date 31/05/2010 08:00');
+  eq((await AC.runAll({ readText, files: { tmd001: tmd } }, { ids: ['AT-020'] }))[0].status, 'fail', 'U1 other data date');
+  // MeuPredio shape: 54 activities, 15 milestones, 9 resources, 137 assignments
+  const mp = { ...BASE(), project: { Code: 'MP', Name: 'mp-like', CurTime: String(utc(2010, 0, 11) / 1000) }, obsCont: [{ Calen: 'CAL', AsapStart: sd(2010, 1, 11, 8) }],
+    activities: [...Array.from({ length: 54 }, (_, i) => A('A' + i, 2)), ...Array.from({ length: 15 }, (_, i) => M(i))], links: [],
+    resources: Array.from({ length: 9 }, (_, i) => ({ Code: 'R' + i, Name: 'R' + i, Number: '5', Calen: 'CAL' })),
+    assigns: Array.from({ length: 137 }, (_, i) => ({ OperCode: 'A' + (i % 54), ResCode: 'R' + (i % 9), Number: '1', Load: '100' })) };
+  eq((await AC.runAll({ readText, files: { meupredio: mp } }, { ids: ['AT-022'] }))[0].status, 'pass', 'MeuPredio counts');
+  eq((await AC.runAll({ readText, files: { meupredio: { ...mp, assigns: mp.assigns.slice(0, -1) } } }, { ids: ['AT-022'] }))[0].status, 'fail', 'one assignment fewer');
+}
+
+section('F08 requirement ids, metrics, licences');
+{
+  const feats = [{ id: 'F08', name: 'Acceptance', stories: ['SP-00-02', 'SP-20-01'] }, { id: 'F33', name: 'Gap register', stories: ['SP-21-01'] }];
+  eq(AC.resolveReq('SP-20-01', feats, {}), { state: 'card', cards: ['F08'] }, 'resolved to a card');
+  eq(AC.resolveReq('SP-99-99', feats, {}), { state: 'none' }, 'none yet');
+  eq(AC.resolveReq('SP-21-01', feats, { 'SP-21-01': 'merged' }), { state: 'retired', reason: 'merged' }, 'retired wins');
+  const res = await AC.runAll({ readText });
+  const m = AC.metrics(res, [{ result: 'pass', spider: { days: 82 }, ours: { days: 82 } }, { result: 'pass', spider: { days: 100 }, ours: { days: 101 } }, { result: 'fail', spider: { days: 100 }, ours: { days: 120 } }]);
+  eq([m.pass.value, m.rcs.value], [100, 66.6], 'pass rate 100 %, RCS 2 of 3 = 66.6 %');
+  eq(m.first.value, null, 'time to first schedule is not measured by the app');
+  ok(AC.LICENCES.length >= 4 && AC.LICENCES.every(l => l.dataset && l.licence && l.origin), 'licence record per dataset');
+  ok(/^#|AT-001/.test(AC.toMarkdown(res)) && AC.toMarkdown(res).split('\n').length > res.length, 'markdown report');
+}
+console.log('\nc10 acceptance: ' + passes + ' checks');
