@@ -5,6 +5,7 @@
 // key (F11 ext, else the suggested one) has a norm gets that productivity, the activity's duration is recalculated from its volume when every assignment has one
 // (hours = volume / sum(prod x number x load / 100), the relation of F11 / F04), and the result is a diff the user accepts or rejects. Pure.
 import * as RM from './resModel.js';
+import { solveCPM, computeCosts } from '../../engine/engine.js';
 import { writeXlsx } from '../../analysis/quality/xlsx.js';
 import { unzipSync, strFromU8 } from 'fflate';
 import { toU8, parseSharedStrings, listSheets, parseSheet } from '../../io/xlsxGantt.js';
@@ -90,15 +91,29 @@ export function readBooksXlsx(buf) {
  * reasons: 'crew' (a crew / skill row has no single productivity), 'no_key', 'no_norm', 'unit' (the norm's volume unit differs from the activity's).
  * Nothing is applied when the book fails the gate or is not a productivity book.
  */
+/** finish (working days) and cost of the project before and after, from the engine CPM and cost roll-up; null when either does not solve */
+function impactOf(before, after) {
+  const one = (q) => { const c = solveCPM(q); return c && c.ok ? { wd: c.makespanWd, cost: computeCosts(q, c).total } : null; };
+  const a = one(before), b = one(after);
+  return a && b ? { finish: { before: a.wd, after: b.wd }, cost: { before: a.cost, after: b.cost } } : null;
+}
+/** Add norm (from an unmatched row): the book plus one row; refused for a duplicate key, a key that is not AA_BB or a value that is not positive. -> { book } | { error: 'dup' | 'key' | 'value' } */
+export function addNormRow(book, key, { value, unit = '', note = '' } = {}) {
+  const k = String(key || '').trim().toUpperCase(), v = num(value);
+  if (!KEY.test(k)) return { error: 'key' };
+  if (!(v > 0)) return { error: 'value' };
+  if (book.rows.some(r => String(r.key).trim().toUpperCase() === k)) return { error: 'dup' };
+  return { book: { ...book, rows: [...book.rows, { key: k, value: v, unit, note }] } };
+}
 export function applyNorms(project, book, { recalc = true } = {}) {
-  const none = (problems) => ({ project, rows: [], unmatched: [], durations: [], problems });
+  const none = (problems) => ({ project, rows: [], unmatched: [], durations: [], problems, impact: null });
   const bad = validateBook(book); if (bad.length) return none(bad);
   if (book.kind !== 'productivity') return none([{ code: 'not_applicable', detail: book.kind }]);
   const norm = new Map(book.rows.map(r => [String(r.key).trim().toUpperCase(), r]));
   const rows = [], unmatched = [], touched = new Set();
   let p = project;
   for (const r of RM.readAssignments(project).rows) {
-    const base = { key: r.key, act: r.act, res: r.code };
+    const base = { key: r.key, act: r.act, res: r.code, unit: r.unit || '' };
     if (r.kind !== 'res') { unmatched.push({ ...base, typeKey: r.typeKey, reason: 'crew' }); continue; }
     const typeKey = (r.typeKey || RM.suggestTypeKey(project, r.act, r.code)).toUpperCase();
     if (!typeKey) { unmatched.push({ ...base, typeKey, reason: 'no_key' }); continue; }
@@ -124,5 +139,5 @@ export function applyNorms(project, book, { recalc = true } = {}) {
       p = r.project; durations.push({ act, before: a0.dur, after: r.dur, hours });
     }
   }
-  return { project: p, rows, unmatched, durations, problems: [] };
+  return { project: p, rows, unmatched, durations, problems: [], impact: impactOf(project, p) };
 }

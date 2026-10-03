@@ -12,6 +12,8 @@
 // The user values live in api.prefs('F40') (airl.ws.F40.<key>); the eager readers are util/userPrefs.js.
 import { solveCPM } from '../../engine/engine.js';
 import { PALETTE_DEFAULT, LINE_DEFAULT, PALETTE_KEYS } from './ganttPanes.js';
+import { parseMacroTable } from './cmdScript.js';
+import { rowHeightFor } from '../../analysis/gantt/colors.js';
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 export const FONTS = ['system', 'serif', 'mono', 'humanist'];
@@ -32,8 +34,19 @@ export const OPTIONS = {
   pageSize: { def: 'none', norm: (v) => (PAGE_SIZES.includes(v) ? v : 'none') },
   density: { def: 'auto', norm: (v) => (DENSITIES.includes(String(v)) ? String(v) : 'auto') },
   tabularNums: { def: false, norm: (v) => !!v },
+  // the macros every script of this user starts with (a macro file: NAME = value per line); read by the script editor (F71)
+  scriptMacros: { def: '', norm: (v) => String(v == null ? '' : v).trim().slice(0, 4000) },
 };
 export const OPTION_KEYS = Object.keys(OPTIONS);
+
+// ---------------------------------------------------------------- feature flags (stored as one object, airl.ws.F40.flags)
+export const FLAGS = { spiderTsv: true, timeLocation: true, materials: false, changeHighlight: true };
+export const FLAG_KEYS = Object.keys(FLAGS);
+export const normFlags = (o) => Object.fromEntries(FLAG_KEYS.map(k => [k, o && typeof o === 'object' && k in o ? !!o[k] : FLAGS[k]]));
+export const readFlags = (get) => normFlags(get('flags', undefined));
+export const changedFlags = (f) => FLAG_KEYS.filter(k => !!f[k] !== FLAGS[k]);
+/** the macros text of the option checked line by line: { rows, errors } as the script editor's macro table */
+export const macroCheck = (text) => parseMacroTable(text, { source: 'option' });
 
 /** One option, clamped; anything that is not a number (or not in the list) falls back to the default. */
 export function normOption(key, v) {
@@ -54,13 +67,13 @@ export const changedKeys = (values) => OPTION_KEYS.filter(k => values[k] !== OPT
 
 // ---------------------------------------------------------------- colours
 // the six colours of the brief + the two Spider lines; 'resource' is the resource strip, 'group' the phase bar, 'root' the project bar
-export const COLOR_KEYS = ['normal', 'critical', 'resource', 'group', 'root', 'dataDate', 'rootRow'];
-const LINE_KEYS = ['dataDate', 'rootRow'];
-export const COLOR_DEFAULT = Object.freeze({ ...PALETTE_DEFAULT, ...LINE_DEFAULT });
+export const COLOR_KEYS = ['normal', 'critical', 'resource', 'group', 'root', 'dataDate', 'rootRow', 'phaseText'];
+const LINE_KEYS = ['dataDate', 'rootRow', 'phaseText'];
+export const COLOR_DEFAULT = Object.freeze({ ...PALETTE_DEFAULT, ...LINE_DEFAULT, phaseText: '#16261F' });
 /** Spider classic: normal #7D7D7D, critical #E00000, phase #1DB31D, project #1A1AA0, root row #F1E7C9, data date dashed #333; resources LAB brown, EVA / trend legend of the Spider screens */
 export const SPIDER_CLASSIC = Object.freeze({
   palette: Object.freeze({ normal: '#7D7D7D', critical: '#E00000', group: '#1DB31D', root: '#1A1AA0', resource: '#8B5A2B' }),
-  lines: Object.freeze({ rootRow: '#F1E7C9', dataDate: '#333333', dash: true }),
+  lines: Object.freeze({ rootRow: '#F1E7C9', dataDate: '#333333', dash: true, phaseText: '#1A1AA0' }),
   eva: Object.freeze({ acwp: '#1A56C8', ev: '#E00000', pv: '#1DB31D', dur: '#1A56C8', exp: '#D1109E' }),
 });
 
@@ -86,6 +99,14 @@ export function colorLayers(user, ext) {
   return { value, source, dash, dashSource };
 }
 
+export const PRESETS = ['schedmate', 'spider', 'custom'];
+/** which preset the user's colours are: nothing set = SchedMate, exactly the Spider classic values = spider, anything else = custom */
+export function presetOf(user) {
+  const p = (user && user.palette) || {}, l = (user && user.lines) || {};
+  if (!Object.keys(p).length && !Object.keys(l).length) return 'schedmate';
+  const same = (a, b) => Object.keys(b).length === Object.keys(a).length && Object.keys(b).every(k => String(a[k]).toUpperCase() === String(b[k]).toUpperCase());
+  return same(p, SPIDER_CLASSIC.palette) && same(l, SPIDER_CLASSIC.lines) ? 'spider' : 'custom';
+}
 /** the ext patch that stores one per-project colour; null for a value that is not #rrggbb */
 export function projectColorPatch(ext, key, hex) {
   if (!HEX.test(hex)) return null;
@@ -123,6 +144,8 @@ export function workplaceCss(o) {
 // ---------------------------------------------------------------- density
 /** Gantt table row height: 'auto' keeps the size by activity count (26 / 22 / 19), '20' and '24' are the explicit modes */
 export const densityPx = (mode, nAct) => (mode === '20' ? 20 : mode === '24' ? 24 : nAct <= 45 ? 26 : nAct <= 80 ? 22 : 19);
+/** with Rows per cell (the Gantt setting rowsPerCell, 1 to 3) the row grows by 70 % of the base for every extra line */
+export const rowHeightPx = (mode, nAct, rows) => rowHeightFor(densityPx(mode, nAct), rows);
 
 // ---------------------------------------------------------------- thumbnail
 /**

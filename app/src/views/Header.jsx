@@ -15,6 +15,7 @@ import { GroupNav, LayoutMenu, SearchButton } from '../workspace/shell/HeaderNav
 import { ToastStack } from '../workspace/shell/ActivityCentre.jsx';
 import { usePanels } from '../workspace/shell/adapter.js';
 import UndoMenu from './UndoMenu.jsx';
+import ViewerBanner, { useViewOnly, viewOnlyTitle } from '../workspace/shell/ViewerBanner.jsx';
 
 const RULES = [['LST', 'LST — latest start'], ['LFT', 'LFT — latest finish'], ['SLK', 'SLK — min slack'], ['ES', 'ES — earliest start'], ['MTS', 'MTS — most total successors']];
 
@@ -72,6 +73,7 @@ function Menu({ items, testid, left }) {
 
 export default function Header({ v, pv, app }) {
   const grouped = usePanels().get('header').nav === 'groups';
+  const ro = useViewOnly(); // F74 viewer mode: the controls that write or release the schedule are off
   const tabMap = Object.fromEntries([...v.mainTabs, ...v.labTabs].map(t => [t.key, t]));
   return (
     <div className="gtop">
@@ -123,18 +125,18 @@ export default function Header({ v, pv, app }) {
           {v.viewChips ? <div className="seg" title="Show / export the CPM (unleveled) or the AIRL leveled schedule" data-testid="view-chips">{v.viewChips.map(c => <button key={c.key} onClick={c.onClick} className={'pill' + (c.on ? ' on' : '')}>{c.label}</button>)}</div> : null}
           {app ? <UndoMenu app={app} /> : null}
           <div className="split" style={{ position: 'relative' }}>
-            <button onClick={v.onLevel} className="btn" data-testid="level-airl">Level · AIRL</button>
+            <button onClick={v.onLevel} className="btn" data-testid="level-airl" disabled={ro} title={viewOnlyTitle(ro, 'level')}>Level · AIRL</button>
             {v.spider && v.spider.level && v.spider.level.available ? <button onClick={v.spider.level.onToggle} className="btn caret" data-testid="level-caret" title={tr('spider.level_caret_title')} style={{ borderLeft: '1px solid var(--ink-line-2)' }}>▾</button> : null}
             {v.spider && v.spider.level && v.spider.level.available && v.spider.level.open ? <SpiderLevelMenu lv={v.spider.level} /> : null}
           </div>
           <div className="split" style={{ position: 'relative' }}>
-            <button onClick={v.onOptimize} className="btn primary">{v.optimizeLabel}</button>
+            <button onClick={v.onOptimize} className="btn primary" data-testid="optimize" disabled={ro} title={viewOnlyTitle(ro, 'optimize')}>{v.optimizeLabel}</button>
             <button onClick={v.onTwToggle} title="Search settings: objective, effort, priority rule, seed" data-testid="search-settings" className={'btn primary caret' + (v.twOpen ? ' on' : '')}>▾</button>
             {v.twOpen ? <SearchSettings v={v} /> : null}
           </div>
           <div className="vrule" />
           <div style={{ position: 'relative' }}>
-            <button onClick={v.onExportToggle} title="Export the current schedule" data-testid="export-toggle" className={'btn' + (v.exportOpen ? ' on' : '')}>⤓ Export</button>
+            <button onClick={v.onExportToggle} title={viewOnlyTitle(ro, 'export') || 'Export the current schedule'} disabled={ro} data-testid="export-toggle" className={'btn' + (v.exportOpen ? ' on' : '')}>⤓ Export</button>
             {v.exportOpen ? (
               <div className="export-menu" data-testid="export-menu">
                 <div className="menu-hd">Export schedule</div>
@@ -166,6 +168,7 @@ export default function Header({ v, pv, app }) {
           {app && app.wsOpen ? <LayoutMenu app={app} /> : null}
         </div>
       </div>
+      <ViewerBanner />
     </div>
   );
 }
