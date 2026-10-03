@@ -274,7 +274,8 @@ export function solveTimeCpm(net, over = {}) {
   // a pushed completed activity has used up the lag elapsed before the data date on its outgoing links
   const lagOut = (l, lc) => {
     const t = tasks[l.from];
-    if (!pushed[l.from] || l.lag <= 0) return l.lag;
+    // an in-progress activity's start-side lag has partly run from its actual start (same rule as the forward pass)
+    if (!(pushed[l.from] || t.status === 'Active' && (l.type === 'SS' || l.type === 'SF')) || l.lag <= 0) return l.lag;
     const act = l.type === 'FS' || l.type === 'FF' ? t.actEnd : t.actStart;
     return Math.max(l.lag - Math.max(lc.idx(dd) - lc.idx(act ?? dd), 0), 0);
   };
@@ -326,7 +327,7 @@ export function solveTimeCpm(net, over = {}) {
       const lg = lagOut(l, lc);
       if (l.type === 'FS') fin(c.snapFinish(lg ? lc.add(LSx[s], -lg, true) : LSx[s]));
       else if (l.type === 'FF') fin(c.snapFinish(lg ? lc.add(LF[s], -lg, false) : LF[s]));
-      else if (l.type === 'SS') sta(lg && t.status !== 'Active' ? lc.add(LSx[s], -lg, true) : LSx[s]);
+      else if (l.type === 'SS') sta(lg ? lc.add(LSx[s], -lg, true) : LSx[s]);
       else sta(lc.add(LF[s], -lg, true));
     }
     if (open && o.openCritical) fin(EF[i]);
