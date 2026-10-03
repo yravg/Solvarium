@@ -117,6 +117,70 @@ ok(/LEVELED - 0 res-days/.test(await text('[data-testid="f14-md-text"]')) && /No
 await pg.click('[data-testid="f14-tab-pkg"]');
 ok(/222,870\.00/.test(await text('[data-testid="f14-pkg-total"]')), 'package roll-up total 222,870.00');
 
+// ================================================================= F17 resource master on the Riverside demo
+await openWin('F17');
+console.log('F17 resource master (Riverside demo, day grid)');
+await pg.waitForSelector('[data-testid="f17-row-LAB"]');
+ok(await text('[data-testid="f17-dur-LAB"]') === '648' && await text('[data-testid="f17-workers-LAB"]') === '8', 'unleveled plan: LAB 648 duration hours, 8 workers');
+await pg.evaluate(() => window.__wsApp.runLevel(false));
+await pg.waitForTimeout(700);
+ok(await text('[data-testid="f17-dur-LAB"]') === '744' && await text('[data-testid="f17-vol-LAB"]') === '3,368 h' && await text('[data-testid="f17-workers-EXC"]') === '2', 'levelled plan: LAB 744 h, volume 3,368 h, EXC 2 workers (the Spider shot)');
+ok(/92,620/.test(await text('[data-testid="f17-row-LAB"]')) && /30,600/.test(await text('[data-testid="f17-row-EXC"]')) && /02-Dec-24/.test(await text('[data-testid="f17-row-LAB"]')), 'LAB cost 92,620 and finish 02-Dec-24; EXC cost 30,600: ' + await text('[data-testid="f17-row-LAB"]'));
+ok(/222,870/.test(await text('[data-testid="f17-total-cost"]')), 'total cost 222,870');
+await shot('f17-table');
+await pg.fill('[data-testid="f17-search"]', 'pil'); ok((await pg.$$('[data-testid^="f17-row-"]')).length === 1, 'the filter finds Piling rig'); await pg.fill('[data-testid="f17-search"]', '');
+await pg.click('[data-testid="f17-row-EXC"]');
+await pg.waitForSelector('[data-testid="f17-props"]');
+// flag effects are previewed before they are written
+await pg.uncheck('[data-testid="f17-flag-peak"]');
+ok(/29 to 21/.test(await text('[data-testid="f17-fx-peak"]')) && /30,600/.test(await text('[data-testid="f17-fx-peak"]')), 'Peak off preview: overloaded res-days 29 to 21, cost unchanged: ' + await text('[data-testid="f17-fx-peak"]'));
+ok(await pg.evaluate(() => !(window.__wsApp.project.ext && window.__wsApp.project.ext.F17)), 'nothing is written by the preview');
+await pg.click('[data-testid="f17-apply"]');
+await pg.waitForSelector('[data-flag="peak0"]');
+ok((await pg.evaluate(() => window.__wsApp.project.ext.F17.res.EXC.peak)) === false, 'Apply: the Peak flag is stored on the project');
+await pg.click('[data-testid="f17-filter-nopeak"]');
+ok((await pg.$$('[data-testid^="f17-row-"]')).length === 1, 'the Peak off filter lists EXC');
+await pg.click('[data-testid="f17-filter-all"]');
+// quantity: a whole number commits (undo works), a decimal is refused on the day grid with the reason
+await pg.fill('[data-testid="f17-f-qty"]', '2.5'); await pg.click('[data-testid="f17-apply"]');
+ok(/whole units/.test(await text('[data-testid="f17-msg"]')), 'a decimal quantity on the day grid is refused: ' + await text('[data-testid="f17-msg"]'));
+await pg.fill('[data-testid="f17-f-qty"]', '3'); await pg.click('[data-testid="f17-apply"]');
+await pg.waitForTimeout(400);
+ok((await pg.evaluate(() => window.__wsApp.project.resources.find(r => r.id === 'EXC').cap)) === 3, 'quantity 3 committed to the day grid');
+await pg.evaluate(() => window.__wsApp.undo()); await pg.waitForTimeout(400);
+ok((await pg.evaluate(() => window.__wsApp.project.resources.find(r => r.id === 'EXC').cap)) === 2, 'Undo restores the quantity');
+// cost components: Hire 75 + Fuel 5 per hour -> rate 640 a day, EXC cost follows
+await pg.click('[data-testid="f17-cost-add"]');
+await pg.fill('[data-testid="f17-cost-comp-1"]', 'Fuel'); await pg.fill('[data-testid="f17-cost-hour-1"]', '5');
+ok(/80/.test(await text('[data-testid="f17-cost-sum"]')), 'cost per hour 80 shown: ' + await text('[data-testid="f17-cost-sum"]'));
+await pg.click('[data-testid="f17-apply"]'); await pg.waitForTimeout(400);
+ok((await pg.evaluate(() => window.__wsApp.project.resources.find(r => r.id === 'EXC').rate)) === 640 && /32,640/.test(await text('[data-testid="f17-row-EXC"]')), 'rate 640 a day on the day grid; EXC cost 32,640 (408 h x 80)');
+// add and remove a resource
+await pg.click('[data-testid="f17-add"]'); await pg.fill('[data-testid="f17-add-code"]', 'SUR'); await pg.fill('[data-testid="f17-add-name"]', 'Surveyor'); await pg.fill('[data-testid="f17-add-qty"]', '1'); await pg.fill('[data-testid="f17-add-rate"]', '40');
+await pg.click('[data-testid="f17-add-go"]');
+await pg.waitForSelector('[data-testid="f17-row-SUR"]');
+ok((await pg.evaluate(() => window.__wsApp.project.resources.find(r => r.id === 'SUR').rate)) === 320, 'added: Surveyor at 40 an hour = 320 a day');
+await pg.click('[data-testid="f17-remove"]'); await pg.waitForTimeout(400);
+ok(!(await pg.isVisible('[data-testid="f17-row-SUR"]')), 'an unused resource is removed');
+await pg.click('[data-testid="f17-add"]'); await pg.fill('[data-testid="f17-add-code"]', 'LAB'); await pg.fill('[data-testid="f17-add-name"]', 'x'); await pg.click('[data-testid="f17-add-go"]');
+ok(/already exists/.test(await text('[data-testid="f17-msg"]')), 'a duplicate code is refused');
+// sub-view menu: the other windows open from here
+await pg.evaluate(() => { window.__opened = []; window.__wsApp.wsOpen = (id, props) => window.__opened.push([id, props]); });
+await pg.click('[data-testid="f17-sub-skills"]'); await pg.click('[data-testid="f17-sub-multi"]'); await pg.click('[data-testid="f17-sub-periods"]'); await pg.click('[data-testid="f17-sub-overtime"]'); await pg.click('[data-testid="f17-sub-production"]');
+const opened = await pg.evaluate(() => window.__opened.map(x => x[0] + ':' + (x[1] && x[1].tab)));
+ok(opened.join() === 'F51:skills,F51:crews,F57:avail,F57:overtime,F57:production', 'Skills / Multi-resources / Periods / Overtime / Production open their windows: ' + opened.join());
+// centres
+await pg.click('[data-testid="f17-sub-centres"]');
+await pg.click('[data-testid="f17-centre-new"]');
+await pg.fill('[data-testid="f17-centre-code"]', 'GWP'); await pg.fill('[data-testid="f17-centre-name"]', 'Groundworks plant'); await pg.fill('[data-testid="f17-centre-limit"]', '3');
+await pg.check('[data-testid="f17-member-chk-EXC"]'); await pg.check('[data-testid="f17-member-chk-PIL"]');
+await pg.click('[data-testid="f17-centre-save"]');
+await pg.waitForSelector('[data-testid="f17-centre-sum"]');
+ok(/peak 5, limit 3, 8 res-days above the limit/.test(await text('[data-testid="f17-centre-sum"]')) && /levelled: peak 3/.test(await text('[data-testid="f17-centre-sum"]')) || /8 res-days/.test(await text('[data-testid="f17-centre-sum"]')), 'centre histogram vs limit: ' + await text('[data-testid="f17-centre-sum"]'));
+ok(/GWP|Groundworks/.test(await pg.evaluate(() => JSON.stringify(window.__wsApp.project.ext.F17.centres))), 'the centre is kept on the project (ext.F17.centres)');
+ok(await pg.isVisible('[data-testid="f17-p6-none"]'), 'no P6 resource codes in a demo project: the import offer says so');
+await shot('f17-centres');
+
 await openWin('F11');
 
 // ================================================================= F11
@@ -231,6 +295,25 @@ await pg.click('[data-testid="f14-level"]');
 await pg.waitForFunction(() => /Spider RSC/.test(document.querySelector('[data-testid="f14-engine"]').textContent), null, { timeout: 8000 }).catch(() => {});
 ok(/Spider RSC/.test(await text('[data-testid="f14-engine"]')), 'Level now with the Spider profile runs Spider RSC: ' + await text('[data-testid="f14-engine"]'));
 await shot('f14-spider');
+
+// ================================================================= F17 on a Spider project: decimal quantity, calendar, use in scheduling
+console.log('F17 resource master (Spider project)');
+await openWin('F17');
+await pg.waitForSelector('[data-testid="f17-row-R1"]');
+await pg.click('[data-testid="f17-row-R1"]');
+await pg.fill('[data-testid="f17-f-qty"]', '2.5'); await pg.click('[data-testid="f17-apply"]');
+await pg.waitForTimeout(500);
+ok((await src()).resources.find(r => r.Code === 'R1').Number === '2.5' && /2\.5/.test(await text('[data-testid="f17-row-R1"]')), 'a decimal quantity 2.5 reaches the Spider source and the table');
+ok(!(await stale()), 'the Spider view stays in step');
+await pg.selectOption('[data-testid="f17-f-calendar"]', 'RC'); await pg.click('[data-testid="f17-apply"]'); await pg.waitForTimeout(500);
+ok((await src()).resources.find(r => r.Code === 'R1').Calen === 'RC', 'the resource calendar is written into the source (effective calendar)');
+await pg.click('[data-testid="f17-row-R2"]');
+await pg.uncheck('[data-testid="f17-flag-use"]');
+ok(/levelled project|day-grid levelling/.test(await text('[data-testid="f17-fx-use"]')), 'use-in-scheduling preview: ' + await text('[data-testid="f17-fx-use"]'));
+await pg.click('[data-testid="f17-apply"]'); await pg.waitForTimeout(500);
+ok((await src()).resources.find(r => r.Code === 'R2').f_UseInSched === 'No' && await pg.isVisible('[data-flag="use0"]'), 'f_UseInSched = No written; the S flag is struck through');
+ok(!(await stale()), 'still in step');
+await shot('f17-spider');
 
 console.log(fails ? `\n${fails} FAILED` : '\nall c05 UI checks passed');
 console.log(errors.length ? 'page errors: ' + errors.join(' | ') : 'no page errors');
