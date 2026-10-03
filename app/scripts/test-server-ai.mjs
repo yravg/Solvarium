@@ -3,7 +3,7 @@
 // request limit refuses calls with the reset time. The provider is a fake fetch; no real key or network.
 // Usage: npm run test:server-ai
 import { createServer } from 'node:http';
-import { openDb } from '../../server/db/migrate.mjs';
+import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
 import { createAi, keyFrom, seal, open } from '../../server/ai.mjs';
@@ -27,7 +27,7 @@ const fakeFetch = async (url, init) => {
   return new Response(JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'pong' } }] }), { status: 200 });
 };
 const mailer = memoryMailer();
-const db = openDb(':memory:');
+const db = await openTestDb();
 const srv = createServer(createApp({ db, mailer, ai: { secret: 'test-secret', limit: { requests: 2, windowMin: 60 }, fetchImpl: fakeFetch } }));
 await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${srv.address().port}`;
@@ -55,7 +55,7 @@ try {
   const put = await call('PUT', '/api/ai/setup', { on: true, providerId: 'deepseek', provider: { id: 'deepseek', apiKey: KEY } }, owner);
   const pub = put.body.providers && put.body.providers.deepseek;
   ok(put.status === 200 && pub && pub.keySet && !JSON.stringify(put.body).includes(KEY) && /wxyz/.test(pub.keyHint || ''), 'the owner saves a key; the reply shows only "key set" and the last 4 characters');
-  const row = db.prepare('SELECT cfg_enc FROM ai_setup WHERE account_id = ?').get(org.id);
+  const row = await db.get('SELECT cfg_enc FROM ai_setup WHERE account_id = ?', org.id);
   ok(row && !row.cfg_enc.includes(KEY) && !row.cfg_enc.includes('sk-test'), 'the database holds the key only in encrypted form');
   const got = await call('GET', '/api/ai/setup', null, viewer);
   ok(got.status === 200 && got.body.providers.deepseek.keySet && !JSON.stringify(got.body).includes(KEY), 'a member reads the setup without the key');
@@ -74,12 +74,12 @@ try {
   ok((await call('GET', '/api/ai/usage', null, owner)).body.used === 2, 'usage counts the calls made');
 
   console.log('no secret');
-  const bare = createAi({ db: openDb(':memory:'), secret: '', fetchImpl: fakeFetch });
-  let status = 0; try { bare.save(1, { provider: { id: 'deepseek', apiKey: KEY } }); } catch (e) { status = e.status; }
+  const bare = createAi({ db: await openTestDb(), secret: '', fetchImpl: fakeFetch });
+  let status = 0; try { await bare.save(1, { provider: { id: 'deepseek', apiKey: KEY } }); } catch (e) { status = e.status; }
   ok(status === 503, 'without SCHEDMATE_AI_SECRET the server refuses to store a key');
 } finally {
   await new Promise(r => srv.close(r));
-  db.close();
+  await db.close();
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
