@@ -618,8 +618,8 @@ if (existsSync(P6_DIR)) {
     slow = Math.max(slow, Date.now() - s);
     tally[st.state] = (tally[st.state] || 0) + 1;
     if (must.has(f)) ok(st.state === 'passed', 'fixture #' + idx + ' passes parity (' + st.state + (st.mismatches ? ' · ' + st.mismatches : '') + ')');
-    // In-progress activities are scored too (commit 00530cf), but the solver does not yet reproduce P6 for started activities that carry a
-    // constraint on their own actual start, ALAP, or an SS link to a started successor: reported, not gated, until the solver closes them.
+    // In-progress activities are scored too (commit 00530cf); the solver now reproduces P6 for most of them (HANDOFF 2026-10-04, `node scripts/autoresearch-parity.mjs`).
+    // Still open: an SS link from a started activity to a started / pushed successor and ALAP with SS lag on a started activity: reported, not gated.
     if (must.has(f) && text && st.state === 'passed') { const a = runParity(text); if (a.state === 'failed') { activeGap += a.mismatches; console.log('  · fixture #' + idx + ': ' + a.mismatches + ' mismatches on in-progress activities (known solver gap, not gated)'); } }
     if (must.has(f) && text) { let rt; try { rt = runParity(writeXER(p6xmlToTables(writeP6XML(parseXER(text))).px), { scoreActive: false }).state; } catch (e) { rt = e.message; } ok(rt === 'passed', 'fixture #' + idx + ' still passes parity after a P6 XML round trip (' + rt + ')'); }
   });
