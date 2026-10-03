@@ -212,7 +212,7 @@ await t('F30 session: the numbers are the UI numbers (parity)', () => {
 });
 
 await t('F30 session: the registry lists the commands the session binds (honest status)', () => {
-  const s = createSession({ E }), ext = EXTENSIONS.map(e => e[0]);
+  const s = createSession({ E }), ext = EXTENSIONS.filter(e => e[3] !== 'unsupported').map(e => e[0]);
   eq(Object.keys(BOUND).filter(n => BOUND[n][0] !== 'unsupported').sort(), s.bound.filter(n => !ext.includes(n)).sort(), 'BOUND (not unsupported) = the handlers of the session, minus the SM_ extensions');
   ok(ext.every(n => s.bound.includes(n)), 'every SM_ extension has a handler');
   ok(s.bound.every(n => entryOf(n) && entryOf(n).status !== 'unsupported'), 'every bound command is implemented or stub in the registry');
@@ -299,6 +299,159 @@ await t('F71 batch: per-step log and one failure notification (SP-AA-08)', () =>
   eq([b.notification.to, b.notification.subject, /broken: FOO is not a command/.test(b.notification.body)], ['ana@example.com', 'Nightly: 1 step failed', true], 'one notification names the failed step and why');
   eq(SL.runBatch([{ name: 'ok', text: SCRIPT_1 }], run).notification, null, 'no failure, no notification');
   eq(SL.runBatch([{ name: 'broken', text: 'FOO ();' }, { name: 'next', text: SCRIPT_1 }], run, { stopOnFail: true }).ran, 1, 'stop on failure');
+});
+
+// ---------------------------------------------------------------- F75 portfolio (SP-17-22, SP-16-05, SP-11-26, SP-16-06, SP-AB-17)
+const PF = await import('../src/workspace/logic/portfolio.js');
+const PD = await import('../src/workspace/logic/portfolioDemo.js');
+// fig1: A3 B5 C2 D4 (B after A, C after B, D SS after B) on a continuous calendar: A 0-3, B 3-8, C 8-10, D 3-7 -> 10 days; four laborers on every activity
+const fig = (start = '2024-01-01') => { const p = E.buildDragFig1(); p.resources = [{ id: 'LAB', name: 'Laborers', cap: 8, rate: 100 }]; p.activities = p.activities.map(a => ({ ...a, req: { LAB: 4 } })); return { ...p, startDate: start }; };
+
+await t('F75 member read: dates, cost, load, health (SP-17-22)', () => {
+  const f = PF.readFacts(E, fig(), { id: 'x', name: 'X', version: 'Update 2', progress: 50 });
+  eq([f.status, f.start, f.finish, f.makespan], ['ok', '2024-01-01', '2024-01-10', 10], 'start Mon 1 Jan, 10 days, last day 10 Jan');
+  eq(f.load.LAB, { name: 'Laborers', total: 56, peak: 8, cap: 8 }, 'laborer days: A 12 + B 20 + C 8 + D 16 = 56, peak 8 of 8');
+  eq([f.health, f.overloads, f.cost, f.dataDate, f.version], ['good', 0, 102400, '2024-01-01', 'Update 2'], 'no overload = good; cost = 10 days x 10,000 + idle laborers 24 unit-days x 100 (usage 4,4,4,8,8,8,8,4,4,4 against peak 8); data date = start');
+  const failed = PF.readMember(E, { id: 'y', name: 'Y', version: 'Update 9' }, () => { throw new Error('file damaged'); });
+  eq([failed.status, failed.error, failed.version], ['failed', 'file damaged', 'Update 9'], 'a read that fails is a row, not a crash');
+});
+
+await t('F75 PBS: any depth, cycles refused, roll-up (SP-16-05)', () => {
+  let p = PF.newProgramme('P');
+  for (let i = 0; i < 3000; i++) p = PF.addNode(p, { id: 'n' + i, name: 'N' + i, parent: i ? 'n' + (i - 1) : null }).prog;
+  eq([p.pbs.length, PF.depthOf(p, 'n2999')], [3000, 2999], '3000 nested levels, no cap');
+  eq(PF.pbsRows(p).length, 3000, 'rows walk the whole chain without recursion');
+  eq(PF.moveNode(p, 'n0', 'n2999').ok, false, 'a node cannot move under its own descendant');
+  eq(PF.addNode(p, { id: 'z', name: 'Z', parent: 'nope' }).ok, false, 'unknown parent refused');
+  let q = PF.newProgramme('Q'); q = PF.addNode(q, { id: 'a', name: 'A', parent: null }).prog;
+  q.members = [{ id: 'x', name: 'X' }, { id: 'y', name: 'Y' }]; q = PF.assignMember(q, 'x', 'a').prog; q = PF.assignMember(q, 'y', 'a').prog;
+  const facts = { x: PF.readFacts(E, fig(), { id: 'x', name: 'X' }), y: { status: 'failed', error: 'e' } };
+  const rows = PF.pbsRows(q, facts);
+  eq(rows.map(r => [r.kind, r.id, r.depth]), [['node', 'a', 0], ['member', 'x', 1], ['member', 'y', 1]], 'node, then its members');
+  eq(rows[0].roll, { members: 2, failed: 1, cost: 102400, start: '2024-01-01', finish: '2024-01-10' }, 'the node rolls up what could be read and counts the failed member');
+});
+
+await t('F75 cross-project links and shared levelling (SP-11-26, SP-16-06)', () => {
+  let p = PF.newProgramme('P'); p.members = [{ id: 'x', name: 'X' }, { id: 'y', name: 'Y' }];
+  const facts = { x: PF.readFacts(E, fig(), { id: 'x' }), y: PF.readFacts(E, fig(), { id: 'y' }) };
+  const fs = PF.addLink(p, { from: { member: 'x', activity: 'C' }, to: { member: 'y', activity: 'A' }, type: 'FS', lag: 2 }, facts);
+  eq(fs.ok, true, 'link accepted');
+  eq(PF.programmeDates(fs.prog, facts).dates.y, { offset: 12, start: '2024-01-13', finish: '2024-01-22' }, 'FS+2: C of X finishes at day 10, A of Y may start at day 12');
+  eq(PF.addLink(fs.prog, { from: { member: 'y', activity: 'A' }, to: { member: 'x', activity: 'A' } }, facts).ok, false, 'the reverse link would close a loop');
+  eq(PF.addLink(p, { from: { member: 'x', activity: 'C' }, to: { member: 'x', activity: 'A' } }).ok, false, 'a link joins two different projects');
+  eq(PF.addLink(p, { from: { member: 'x', activity: 'C' }, to: { member: 'y', activity: 'ZZ' } }, facts).ok, false, 'an unknown activity is refused');
+  const ff = PF.addLink(p, { from: { member: 'x', activity: 'C' }, to: { member: 'y', activity: 'A' }, type: 'FF', lag: 0 }, facts).prog;
+  eq(PF.programmeDates(ff, facts).dates.y.offset, 7, 'FF: C of X finishes day 10, A of Y (3 days) must finish day 10 so it starts day 7');
+  const ss = PF.addLink(p, { from: { member: 'x', activity: 'B' }, to: { member: 'y', activity: 'B' }, type: 'SS', lag: -1 }, facts).prog;
+  eq(PF.programmeDates(ss, facts).dates.y.offset, 0, 'a link never pulls a member earlier than its own start');
+  // shared pool: X profile [4,4,4,8,8,8,8,4,4,4]; Y (priority 2) needs 4 where X <= 4 and 8 only after X is done: earliest offset 7
+  const sh = { ...p, priority: { x: 1, y: 2 }, sharedLevelling: true };
+  const lv = PF.sharedLevel(sh, facts);
+  eq(lv.placements.map(x => [x.member, x.offset, x.delay]), [['x', 0, 0], ['y', 7, 7]], 'the higher priority keeps its dates, the other waits 7 days');
+  eq([lv.over, lv.dates.y.finish], [0, '2024-01-17'], 'no day over the pool capacity; Y finishes 17 Jan');
+  eq(PF.sharedLevel({ ...sh, priority: { x: 2, y: 1 } }, facts).placements.map(x => [x.member, x.offset]), [['y', 0], ['x', 7]], 'priority decides who waits');
+  eq(PF.sharedLevel({ ...fs.prog, priority: { x: 1, y: 2 } }, facts).placements.map(x => [x.member, x.offset, x.delay]), [['x', 0, 0], ['y', 12, 0]], 'a link that already pushes Y past the conflict leaves nothing to level');
+  eq(PF.ganttRows({ ...sh, sharedLevelling: false }, facts).map(r => r.offset), [0, 0], 'toggle off: both on their own dates');
+  eq(PF.ganttRows(sh, facts).map(r => r.offset), [0, 7], 'toggle on: Y moved');
+});
+
+await t('F75 dashboard, report, portfolio commands (SP-AB-17)', () => {
+  const load = PD.demoLoader(E), prog = PD.demoProgramme();
+  const facts = Object.fromEntries(prog.members.map(m => [m.id, PF.readMember(E, m, load)]));
+  eq(Object.values(facts).map(f => f.status), ['ok', 'ok', 'ok', 'failed'], 'the Riverside programme: three read, one failed read');
+  eq([facts.depot.makespan, facts.depot.cost, facts.depot.finish], [129, 1122350, '2024-11-20'], 'Depot: 129 days, 1,122,350, last day 20 Nov 2024');
+  const d = PF.dashboard(prog, facts);
+  eq([d.read, d.failed, d.members, d.rows.map(r => r.status)], [3, 1, 4, ['ok', 'ok', 'ok', 'failed']], 'the failed row stays in the tiles');
+  eq(d.cost.sum, facts.depot.cost + facts.road.cost + facts.land.cost, 'cost = the three read members');
+  ok(d.cost.from.every(c => c.version && c.dataDate), 'every figure cites version and data date');
+  eq(d.rows[3], { id: 'util', name: 'Riverside Utilities', status: 'failed', version: 'Update 4', dataDate: '2024-10-01', error: 'version file Update 4 could not be read (checksum mismatch)' }, 'failed read: version and data date kept, no figure');
+  eq(PF.dashboard(prog, facts).load.LAB.from.length, 3, 'laborer load cites the three members that read it (Depot, Road works, Landscape each declare LAB)');
+  const g = PF.ganttRows(prog, facts);
+  eq(g.map(r => r.id), ['depot', 'road', 'land', 'util'], 'rows follow priority, unranked last');
+  eq([g[2].start, g[2].finish, g[2].offset], ['2024-11-21', '2024-12-05', 17], 'the link Depot handover -> Landscape start pushes Landscape 17 days: 21 Nov to 5 Dec');
+  eq(g[0].milestones.map(m => [m.id, m.date]).slice(-1), [['A30', '2024-11-21']], 'a milestone marker is a zero-duration activity at its date');
+  const csv = PF.reportCsv(PF.reportRows(prog, facts)).split('\r\n');
+  eq(csv[0], PF.CSV_HEAD.join(','), 'CSV header');
+  eq(csv.length, 6, 'header + 4 rows + trailing line');
+  ok(/failed read/.test(csv[4]) && /could not be read/.test(csv[4]), 'the failed-read row is in the CSV with its reason');
+  eq(PF.reportCsv([{ member: 'Road, "A"', pbs: '', version: '', dataDate: '', start: '', finish: '', health: '', cost: '', progress: '', priority: '', note: '' }]).split('\r\n')[1].slice(0, 13), '"Road, ""A"""', 'CSV quoting');
+  ok(/<table>/.test(PF.reportHtml(prog, facts)) && /A4/.test(PF.reportHtml(prog, facts)), 'the PDF page is print-ready HTML');
+  eq(PF.consolidate([facts.depot, { status: 'failed' }]).failed, 1, 'consolidate counts failed');
+});
+
+await t('F75 portfolio commands in a script never change a member (SP-AB-17)', () => {
+  const p = fig(); const mem = memFs({});
+  const sess = createSession({ E, fs: mem, user: 'u', project: p, code: 'FIG', ver: '1' });
+  const r = sess.run('PROJSAVEAS (FIG, 1, storage);\nCREATEPORTFOLIONEW (PRG, 1, storage);\nPROJADDPROJ (FIG, 1, storage);\nPROJADDPROJ (GONE, 1, storage);\nPROJPORTFOLIOCONSOLIDATE ();\nPROJPORTFOLIOCONSOLIDATENEW ();');
+  eq([r.exit, r.stats.warnings, r.reports.length], [1, 1, 2], 'exit 1: the unreadable member is a warning, the two consolidations report');
+  eq([r.reports[0].finish, r.reports[0].makespan, r.reports[0].cost, r.reports[0].portfolio], ['2024-01-10', 10, 102400, { members: 2, failed: 1 }], 'span 10 days to 10 Jan, cost of the member read, one failed');
+  const files = r.files.map(f => f.path).sort();
+  eq(files, ['storage/FIG.1.sprj.json', 'storage/PRG.1.portfolio.json', 'storage/PRG.2.portfolio.json'], 'a consolidation writes the portfolio file (next version for NEW); the member file was written once, by PROJSAVEAS');
+  const dist = createSession({ E, fs: memFs({}), user: 'u' }).run('PROJPORTFOLIODISTRIBUTECURR ();');
+  eq([dist.exit, dist.log[0].status], [2, 'unsupported'], 'distribute would write into members: refused, named');
+  const viewer = createSession({ E, fs: memFs({}), role: 'viewer', user: 'v' }).run('CREATEPORTFOLIONEW (X, 1, storage);');
+  eq([viewer.exit, viewer.log[0].code], [2, 403], 'a viewer cannot start a portfolio');
+});
+
+// ---------------------------------------------------------------- F74 access (SP-05-31, SP-16-01, SP-AA-21, SP-01-10, SP-19-10, SP-04-15, SP-AB-18, SP-16-03, SP-16-04, SP-04-16)
+const AC = await import('../src/workspace/logic/access.js');
+const depot = E.buildConstruction();
+await t('F74 rights: most specific grant wins, role is the default (SP-05-31, SP-16-01)', () => {
+  const o = AC.demoOrg();
+  eq([AC.levelOf(o, 'u1', 'Envelope', 'cost'), AC.levelOf(o, 'u2', 'Envelope', 'schedule'), AC.levelOf(o, 'u3', 'Envelope', 'schedule')], ['write', 'write', 'read'], 'admin and planner write, viewer reads, with no grant');
+  eq([AC.levelOf(o, 'u2', 'Externals & handover', 'schedule'), AC.levelOf(o, 'u2', 'Externals & handover', 'cost')], ['read', 'write'], 'a grant on node + group beats the role; other groups keep the role');
+  eq([AC.levelOf(o, 'u3', 'Internals & MEP', 'schedule'), AC.levelOf(o, 'u3', 'Superstructure', 'cost'), AC.levelOf(o, 'u3', 'Superstructure', 'schedule')], ['none', 'none', 'read'], 'node * group beats the role, a node grant is more specific than the group grant');
+  eq([AC.levelOf(o, 'u5', 'Envelope', 'schedule'), AC.levelOf(o, 'u5', 'Superstructure', 'schedule')], ['read', 'none'], 'exact node beats * node');
+  const nodes = [...new Set(depot.activities.map(a => a.wbs))];
+  eq(AC.visibleNodes(o, 'u3', nodes).includes('Internals & MEP'), false, 'a node where every group is none is hidden');
+  eq(AC.visibleNodes(o, 'u5', nodes), ['Envelope'], 'a user with only one node granted sees one node');
+  eq(AC.matrix(o, ['Envelope']).find(r => r.user === 'u3').cells.map(c => c.level + '/' + c.source), ['read/role', 'none/grant', 'read/role', 'read/role'], 'the matrix says where each cell comes from');
+});
+await t('F74 viewer mode: 404 for hidden nodes, 403 for writes (SP-16-01, SP-AA-21)', () => {
+  const o = AC.demoOrg(), a = depot.activities.find(x => x.wbs === 'Internals & MEP').id, e = depot.activities.find(x => x.wbs === 'Envelope').id;
+  eq(AC.checkAccess(o, 'u3', depot, { activityId: a, write: false }), { ok: false, status: 404, reason: 'activity ' + a + ' does not exist' }, 'a hidden node is 404, never 403 (it does not exist for this user)');
+  eq(AC.checkAccess(o, 'u3', depot, { activityId: a, write: true }).status, 404, '404 is checked before the write right');
+  eq(AC.checkAccess(o, 'u3', depot, { activityId: e, write: true }).status, 403, 'a viewer writing a visible node: 403');
+  eq(AC.checkAccess(o, 'u2', depot, { activityId: depot.activities.find(x => x.wbs === 'Externals & handover').id, group: 'schedule', write: true }).status, 403, 'a planner with a read grant on schedule: 403');
+  eq(AC.checkAccess(o, 'u1', depot, { activityId: e, write: true }).ok, true, 'an admin writes');
+  // the script session obeys the same rights
+  const proj = { ...depot, startDate: '2024-07-15' };
+  const run = (who, text) => createSession({ E, fs: memFs({}), user: who, role: o.users.find(u => u.id === who).role, project: proj, code: 'D', hidden: AC.hiddenFor(o, who, proj), guard: AC.guardFor(o, who, proj) }).run(text);
+  eq(run('u3', 'SM_SETDUR (' + a + ', 3);').log[0].code, 404, 'script: hidden node 404 (the viewer role would be 403, 404 comes first)');
+  eq(run('u2', 'SM_SETDUR (' + depot.activities.find(x => x.wbs === 'Externals & handover').id + ', 3);').log[0].code, 403, 'script: the grant refuses a planner');
+  eq(run('u2', 'SM_SETDUR (' + e + ', 3);').exit, 0, 'script: a planner with write runs it');
+});
+await t('F74 users, invites, notifications, chat, security (SP-01-10, SP-19-10, SP-04-15, SP-AB-18, SP-16-03, SP-16-04, SP-04-16)', () => {
+  let o = AC.demoOrg(); const T = Date.parse('2024-08-13T09:00:00Z');
+  eq(AC.setGrant(o, { user: 'u3', node: 'Envelope', group: 'schedule', level: 'write' }, 'u2', T).status, 403, 'a planner cannot grant');
+  const g = AC.setGrant(o, { user: 'u3', node: 'Envelope', group: 'schedule', level: 'write' }, 'u1', T); eq([g.ok, AC.levelOf(g.org, 'u3', 'Envelope', 'schedule'), g.org.audit.length], [true, 'write', o.audit.length + 1], 'an admin grants; one audit row');
+  eq(AC.setRole(o, 'u1', 'viewer', 'u1', T).status, 409, 'the last admin keeps the role');
+  eq(AC.invite(o, { email: 'nope', role: 'viewer' }, 'u1', T).status, 400, 'a bad address is refused');
+  eq(AC.invite(o, { email: 'ben@riverside.example', role: 'viewer' }, 'u1', T).status, 409, 'an existing user is not invited again');
+  eq(AC.invite(o, { email: 'FAY@riverside.example', role: 'viewer' }, 'u1', T).status, 409, 'a pending invitation is not repeated (case-insensitive)');
+  const iv = AC.invite(o, { email: 'gus@riverside.example', role: 'viewer' }, 'u1', T); o = iv.org;
+  const ac = AC.acceptInvite(o, iv.invite.token, 'Gus', T); eq([ac.ok, ac.user.role, ac.org.users.length], [true, 'viewer', 6], 'the link creates the user with the invited role');
+  eq(AC.acceptInvite(ac.org, iv.invite.token, 'Gus', T).status, 404, 'a link works once');
+  const pv = AC.previewNotification(AC.demoOrg(), { to: 'all', subject: 'Update 3 is out', body: 'b' });
+  eq([pv.send.map(x => x.id), pv.skipped], [['u1', 'u2', 'u3', 'u5'], [{ id: 'u4', name: 'Dewi Putri', reason: 'no e-mail address' }]], 'recipients without e-mail are listed and skipped');
+  eq(AC.previewNotification(AC.demoOrg(), { to: 'all', subject: 's', node: 'Internals & MEP' }).skipped.map(s => [s.id, s.reason]), [['u3', 'cannot see Internals & MEP'], ['u4', 'no e-mail address'], ['u5', 'cannot see Internals & MEP']], 'a notice about a node skips people who cannot see it');
+  const org0 = AC.demoOrg(), no = AC.sendNotifications(org0, pv, { by: 'u1', now: T });
+  eq([no.ok, no.status], [false, 409], 'nothing is sent without the confirmation');
+  const sent = AC.sendNotifications(org0, pv, { by: 'u1', now: T, confirmed: true, transport: () => true });
+  eq([sent.ok, sent.sent.length, sent.org.mail.length, sent.org.audit.length - org0.audit.length], [true, 4, 4, 4], 'four mails, four audit rows');
+  eq(AC.sendNotifications(org0, pv, { by: 'u3', now: T, confirmed: true }).status, 403, 'a viewer does not send');
+  eq(AC.sendNotifications(org0, pv, { by: 'u1', now: T, confirmed: true }).org.audit.slice(-1)[0].detail, 'Update 3 is out (not sent: no mail contract)', 'without a transport the log says it was not sent');
+  const e = depot.activities.find(x => x.wbs === 'Envelope').id, m = depot.activities.find(x => x.wbs === 'Internals & MEP').id;
+  eq(AC.postMessage(org0, { user: 'u1', activityId: e, text: 'hi' }, depot, T).status, 409, 'chat is off by default');
+  const on = AC.setChat(org0, true, 'u1', T).org;
+  eq(AC.postMessage(on, { user: 'u3', activityId: e, text: 'hi' }, depot, T).status, 403, 'a viewer reads notes but cannot post');
+  eq(AC.postMessage(on, { user: 'u3', activityId: m, text: 'hi' }, depot, T).status, 404, 'a hidden node has no thread for this user');
+  const posted = AC.postMessage(on, { user: 'u1', activityId: m, text: 'check the ducts' }, depot, T).org;
+  eq([AC.visibleThreads(posted, 'u1').length, AC.visibleThreads(posted, 'u3').length, AC.visibleThreads(org0, 'u1').length], [1, 0, 0], 'threads follow the access rights; none while chat is off');
+  const sc = AC.securityCard(AC.demoOrg()); eq(sc.filter(x => !x.ok).map(x => x.id), ['admins', 'domains', 'contact', 'invites'], 'the security card flags one admin, an outside domain, a user without e-mail, a pending invite');
+  eq(AC.auditCsv(AC.demoOrg()).split('\r\n')[0], 'At,User,Action,Target,Detail', 'audit CSV');
+  eq(AC.GATED.map(([n]) => entryOf(n).name), ['DOCCLOSE', 'PROJTABDOCCOPY', 'SM_NOTIFY', 'PROJTABUPLOADTOWEB'], 'Close, Copy as new document, Send notifications, Upload to WEB are listed in the registry');
+  eq(['DOCCLOSE', 'SM_NOTIFY', 'PROJTABUPLOADTOWEB'].map(n => entryOf(n).status), ['unsupported', 'unsupported', 'unsupported'], 'Close, Send notifications and Upload to WEB do not run from a script (the Organisation window shows them disabled; Copy as new document runs from c07)');
 });
 
 console.log(`\n${passes} passed, ${fails} failed`);

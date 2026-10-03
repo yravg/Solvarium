@@ -23,6 +23,7 @@ import { syncSpiderSource } from '../../io/spiderEdit.js';
 import { serializeProject, reviveProject } from '../../projects/store.js';
 import { simulate } from '../../analysis/risk/mc.js';
 import { pct } from '../../analysis/risk/sample.js';
+import { readMember, consolidate } from './portfolio.js';
 
 const enc = (s) => new TextEncoder().encode(s), dec = (b) => new TextDecoder().decode(b);
 const p2 = (n) => String(n).padStart(2, '0');
@@ -163,6 +164,13 @@ export function createSession(env = {}) {
   const slip = (extra) => { if (S.base && S.plan) extra.slipWd = S.plan.wd - S.base.wd; return extra; };
 
   // ------------------------------------------------ commands (the registry says which of them exist; test:ws-c11 holds the two lists equal)
+  const consolidateTo = (next) => {
+    if (!S.portfolio) fail('no portfolio: CREATEPORTFOLIONEW first');
+    const c = consolidate(S.portfolio.members), ver = next ? String(+S.portfolio.ver + 1 || S.portfolio.ver + '.1') : S.portfolio.ver;
+    writeB(joinPath('storage', S.portfolio.code + '.' + ver + '.portfolio.json'), JSON.stringify({ kind: 'schedmate-portfolio', code: S.portfolio.code, ver, consolidated: c, members: S.portfolio.members.map(m => ({ id: m.id, status: m.status, version: m.version, dataDate: m.dataDate, start: m.start, finish: m.finish, cost: m.cost == null ? null : m.cost, error: m.error || null })) }, null, 1));
+    if (next) S.portfolio.ver = ver;
+    return { report: { finish: c.finish, makespan: c.makespan, cost: c.cost, portfolio: { members: c.members, failed: c.failed } }, notes: ['members untouched; portfolio file ' + S.portfolio.code + '.' + ver + '.portfolio.json'] };
+  };
   const KNOWN = {
     SETFILEEXPIMP: (st) => {
       Object.assign(S.fileOptions, st.opts);
@@ -200,6 +208,18 @@ export function createSession(env = {}) {
       if (!readB(path)) fail('no open project ' + code + ' and no file ' + path);
       return KNOWN.OPENFILE({ pos: [path] });
     },
+    // portfolios (F75): members are only READ; a consolidation writes the portfolio file, never a member
+    CREATEPORTFOLIONEW: (st) => { S.portfolio = { code: st.pos[0] || 'PORT', ver: String(st.pos[1] || '1'), members: [] }; return { notes: ['portfolio ' + S.portfolio.code + ' version ' + S.portfolio.ver] }; },
+    PROJADDPROJ: (st) => {
+      if (!S.portfolio) fail('no portfolio: CREATEPORTFOLIONEW first');
+      const code = st.pos[0], ver = st.pos[1] || '1'; if (!code) fail('PROJADDPROJ needs a project code');
+      const path = joinPath(st.pos[2] || 'storage', code + '.' + ver + '.sprj.json');
+      const f = readMember(E, { id: code, name: code, version: ver }, () => { const t = readText(path); if (!t) throw new Error('file not found: ' + path); return reviveProject(E, JSON.stringify(JSON.parse(t).project)); });
+      S.portfolio.members.push(f);
+      return { warnings: f.status === 'ok' ? [] : ['project ' + code + ' could not be read (' + f.error + '): kept as a failed row, no figure is counted'], notes: [f.status === 'ok' ? code + ' read: ' + f.start + ' to ' + f.finish : code + ' failed read'] };
+    },
+    PROJPORTFOLIOCONSOLIDATE: () => consolidateTo(false),
+    PROJPORTFOLIOCONSOLIDATENEW: () => consolidateTo(true),
     PROJSETSCHED: (st) => {
       Object.assign(S.sched, st.opts); const w = [], notes = [];
       const t = (S.sched.TYPE || 'STANDARD').toUpperCase(); if (!['STANDARD', 'OPTIM'].includes(t)) { w.push('TYPE : ' + S.sched.TYPE + ' is not modelled: STANDARD is used'); S.sched.TYPE = 'STANDARD'; }
@@ -376,7 +396,7 @@ export function createSession(env = {}) {
       out.aborted = true; return fin(entryLog(n, st, { status: 'unsupported', code: 2, message: msg }));
     }
     const ex = std(), x = { ...st, pos: st.pos.map(v => expandStd(v, ex)), opts: Object.fromEntries(Object.entries(st.opts).map(([k, v]) => [k, expandStd(v, ex)])) };
-    const refused = policyOf(entry, { role: cfg.role, readOnly: cfg.readOnly, archived: cfg.archived, hidden: cfg.hidden }, x);
+    const refused = policyOf(entry, { role: cfg.role, readOnly: cfg.readOnly, archived: cfg.archived, hidden: cfg.hidden }, x) || (env.guard ? env.guard(entry, x, S) : null); // guard: F74 access rights -> { status, reason } | null
     if (refused) { out.aborted = true; return fin(entryLog(n, st, { status: 'refused', code: refused.status, message: 'HTTP ' + refused.status + ': ' + refused.reason })); }
     const chk = checkArgs(entry, x);
     if (chk.errors.length) { out.aborted = true; return fin(entryLog(n, st, { status: 'error', code: 2, message: entry.name + ': ' + chk.errors.join('; ') })); }
