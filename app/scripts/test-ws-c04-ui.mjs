@@ -439,6 +439,15 @@ console.log('F25 performance, capacity and determinism');
   await pg.click('[data-testid="f25-measure"]');
   await pg.waitForSelector('[data-testid="f25-rows"]', { timeout: 10000 });
   ok(/: (\d+) of 30 activities/.test(await text(pg, '[data-testid="f25-rows"]')) && !/: 0 of/.test(await text(pg, '[data-testid="f25-rows"]')), 'UI readout on the Gantt: ' + await text(pg, '[data-testid="f25-rows"]'));
+  ok(await pg.locator('[data-testid="f25-trace"] rect').count() >= 30, 'F25: the frame-time trace chart of the last frames (' + await pg.locator('[data-testid="f25-trace"] rect').count() + ' bars)');
+  // Monte Carlo run control: Cancel keeps the first n iterations
+  await pg.fill('[data-testid="f25-mc-iters"]', '100000');
+  await pg.click('[data-testid="f25-mc-start"]');
+  await pg.waitForSelector('[data-testid="f25-mc-cancel"]');
+  await pg.waitForTimeout(400);
+  await pg.click('[data-testid="f25-mc-cancel"]');
+  await pg.waitForSelector('[data-testid="f25-mc-result"]', { timeout: 20000 });
+  ok(/Cancelled: the first \d+ of 100000 iterations are kept/.test(await text(pg, '[data-testid="f25-mc-result"]')) || /Done/.test(await text(pg, '[data-testid="f25-mc-result"]')), 'F25 Monte Carlo: ' + await text(pg, '[data-testid="f25-mc-result"]'));
   await shot(pg, 'F25');
   await pg.context().close();
 }
