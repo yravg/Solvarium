@@ -22,14 +22,19 @@ const spiderFile = () => build({
   over: { resources: [res('R1', 2)], assigns: [asg('A', 'R1'), asg('B', 'R1')] },
 });
 
-const browser = await chromium.launch();
+const browser = await chromium.launch(process.env.PW_EXE ? { executablePath: process.env.PW_EXE } : {});
 const errors = [];
 async function page() {
   const ctx = await browser.newContext({ viewport: { width: 1560, height: 1000 }, acceptDownloads: true });
   await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(e.message));
-  pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT|Failed to load resource|favicon/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
+  pg.on('console', async m => {
+    if (m.type() !== 'error' || /ERR_CERT|Failed to load resource|favicon/i.test(m.text())) return;
+    let t = m.text().slice(0, 200);
+    if (/same key/.test(t)) { try { t = (await Promise.all(m.args().map(a => a.jsonValue()))).join(' | ').replace(/\s+/g, ' ').slice(0, 600); } catch { /* keep text */ } }
+    errors.push(t);
+  });
   return pg;
 }
 const open = async (pg, fid, props) => {
@@ -537,6 +542,8 @@ if (want('F64')) {
   await pg.waitForFunction(() => window.__wsApp && window.__wsApp.project && window.__wsApp.project.spiderSource, null, { timeout: 15000 }).catch(() => {});
   await pg.fill(tid('f64-new-date'), '2024-07-22'); await pg.fill(tid('f64-new-amount'), '5000'); await pg.click(tid('f64-add')); await pg.waitForTimeout(400);
   await pg.click(tid('f64-tab-currencies')); await pg.fill(tid('f64-cur-new-code'), 'USD'); await pg.click(tid('f64-cur-add')); await pg.waitForTimeout(300);
+  ok(await app(pg, () => { const e = window.__wsApp.project.ext && window.__wsApp.project.ext.F64; return !e || e.currencies.length === 0; }), 'the base currency (USD) cannot be added as a second currency row');
+  await pg.fill(tid('f64-cur-new-code'), 'EUR'); await pg.click(tid('f64-cur-add')); await pg.waitForTimeout(300);
   await app(pg, () => window.__wsApp.projSaveVersion(window.__wsApp._custom.proj.cutoffId)); await pg.waitForTimeout(800);
   await open(pg, 'F64');
   await pg.waitForFunction(() => window.__wsApp && window.__wsApp.project && window.__wsApp.project.spiderSource, null, { timeout: 15000 }).catch(() => {});
