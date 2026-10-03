@@ -2,12 +2,16 @@
 // and the exit code 0 / 1 / 2; the JSON report per calculation command; the golden replay of the House A scripts; the hosted API reference with a model
 // of its rules; every route as OpenAPI; the JS / Python bindings; and the regression harness. The engine is the same session the F71 editor and the server use.
 import React from 'react';
-import { cliExecute, parityOf, tokenize, usage } from '../logic/cmdCli.js';
+import { cliExecute, parityOf, tokenize, usage, hasFlag, toggleFlag } from '../logic/cmdCli.js';
 import { createSession, logLine, reportJson } from '../logic/cmdSession.js';
 import { demoFs, goldenReplay, SCRIPT_1, SCRIPT_2, SCRIPT_3, NIGHTLY, MONTHLY } from '../logic/cmdDemo.js';
 import { parseMacroFile } from '../logic/cmdScript.js';
 import { ROUTES, HTTP_CODES, TOKEN_RULES, LIMITS, effectiveRole, hostedRun, openApi, jsSample, pythonSample, REGRESSION } from '../logic/hostedApi.js';
 import { run as apiRun, command as apiCommand } from '../logic/scriptApi.js';
+import { scripts as PKG_SCRIPTS } from '../../../package.json';
+import { tokenClient, roleChoices, suitesFrom } from '../logic/tokenApi.js';
+import { roleOf } from '../logic/hostedApi.js';
+import { savedOrg } from '../../projects/account.js';
 import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Row, Lab, Kpi, Check, copyText, download } from './c11kit.jsx';
 
 const EXTRA = { 'script1.pscript': SCRIPT_1, 'script2.pscript': SCRIPT_2, 'script3.pscript': SCRIPT_3 };
@@ -67,10 +71,10 @@ export default function F30Window({ api, props }) {
         {tab === 'console' ? <Console t={t} cmd={cmd} setCmd={setCmd} lines={lines} res={res} busy={busy} run={() => runCmd()} stop={stop} /> : null}
         {tab === 'report' ? <Reports t={t} E={E} api={api} /> : null}
         {tab === 'golden' ? <Golden t={t} E={E} /> : null}
-        {tab === 'api' ? <HostedApi t={t} E={E} /> : null}
+        {tab === 'api' ? <HostedApi t={t} E={E} api={api} /> : null}
         {tab === 'openapi' ? <OpenApi t={t} api={api} /> : null}
         {tab === 'bindings' ? <Bindings t={t} api={api} E={E} /> : null}
-        {tab === 'regression' ? <Regression t={t} E={E} /> : null}
+        {tab === 'regression' ? <Regression t={t} E={E} api={api} /> : null}
       </div>
       {menu}
     </div>
@@ -85,6 +89,8 @@ function Console({ t, cmd, setCmd, lines, res, busy, run, stop }) {
         <Row><select value="" onChange={e => { if (e.target.value) setCmd(e.target.value); }} data-testid="f30-preset" aria-label={t('f30_preset')}><option value="">{t('f30_preset')}</option>{PRESETS.map(([id, c]) => <option key={id} value={c}>{t('f30_p_' + id)}</option>)}</select></Row>
         <Row><input type="text" style={{ flex: 1, minWidth: 320, fontFamily: 'var(--font-mono, monospace)' }} value={cmd} onChange={e => setCmd(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !busy) run(); }} data-testid="f30-cmd" aria-label={t('f30_cmd')} />
           <Btn kind="primary" onClick={run} disabled={busy || !cmd.trim()} testid="f30-run">{t('f30_run')}</Btn><Btn onClick={stop} disabled={!busy} testid="f30-stop">{t('f30_stop')}</Btn></Row>
+        <Row>{[['--quiet', 'quiet'], ['--dry-run', 'dry'], ['--skip-unsupported', 'skip']].map(([f, id]) => <Check key={f} checked={hasFlag(cmd, f)} onChange={v => setCmd(toggleFlag(cmd, f, v))} label={f} testid={'f30-flag-' + id} />)}
+          <Check checked={hasFlag(cmd, '--json')} onChange={v => setCmd(toggleFlag(cmd, '--json', v, 'out/report.json'))} label="--json out/report.json" testid="f30-flag-json" /></Row>
         <pre className="c11-note c11-mono" style={{ margin: 0, whiteSpace: 'pre-wrap' }} data-testid="f30-usage">{usage()}</pre>
       </Sec>
       <div className="c11-cols">
@@ -145,7 +151,53 @@ function Golden({ t, E }) {
 }
 
 // ---------------------------------------------------------------- hosted API
-function HostedApi({ t, E }) {
+/** the personal API token panel: your tokens of the organisation (masked, with scope and Revoke) and a form that mints one over the token routes of the API server */
+function TokenPanel({ t, api }) {
+  const [st, setSt] = React.useState({ state: 'loading' }), [rows, setRows] = React.useState([]), [msg, setMsg] = React.useState(null), [secret, setSecret] = React.useState(null);
+  const [role, setRole] = React.useState(''), [label, setLabel] = React.useState('');
+  const client = React.useMemo(() => (st.org == null ? null : tokenClient(async (method, path, body) => {
+    const r = await fetch(path, { method, credentials: 'same-origin', headers: body ? { 'content-type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });
+    let b = null; try { b = await r.json(); } catch { /* no body */ }
+    return { status: r.status, body: b };
+  }, st.org)), [st.org]);
+  const refresh = React.useCallback(async (c) => { const r = await (c || client).list(); if (r.ok) setRows(r.rows); else setMsg({ ok: false, text: r.error }); }, [client]);
+  React.useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        const r = await fetch('/api/auth/me', { credentials: 'same-origin' }); const me = r.ok ? await r.json() : null;
+        if (!live) return;
+        if (!me || !me.user) { setSt({ state: 'none' }); return; }
+        const id = savedOrg(globalThis.localStorage), o = (me.orgs || []).find(x => String(x.id) === String(id)) || (me.orgs || [])[0];
+        setSt(o ? { state: 'ok', org: o.id, orgName: o.name, member: roleOf(o.role) || 'viewer', user: me.user.name || me.user.email } : { state: 'none' });
+      } catch { if (live) setSt({ state: 'none' }); }
+    })();
+    return () => { live = false; };
+  }, []);
+  React.useEffect(() => { if (client) refresh(client); }, [client]); // eslint-disable-line react-hooks/exhaustive-deps
+  const choices = roleChoices(st.member || 'viewer'), pick = role || choices[choices.length - 1];
+  const mint = async () => { const r = await client.mint({ role: pick, label: label.trim() }); if (!r.ok) { setMsg({ ok: false, text: r.status + ' ' + r.error }); return; } setSecret(r); setLabel(''); setMsg({ ok: true, text: t('f30_tp_minted', { r: r.role }) }); refresh(); };
+  const revoke = async (id) => { const r = await client.revoke(id); setMsg(r.ok ? { ok: true, text: t('f30_tp_revoked') } : { ok: false, text: r.status + ' ' + r.error }); refresh(); };
+  return (
+    <Sec title={t('f30_tp')} testid="f30-tp" right={<Btn onClick={() => client && refresh()} disabled={!client} testid="f30-tp-refresh">{t('f30_tp_refresh')}</Btn>}>
+      <div className="c11-note" data-testid="f30-tp-state">{st.state === 'ok' ? t('f30_tp_who', { u: st.user, o: st.orgName || st.org, r: st.member }) : st.state === 'loading' ? t('f30_tp_loading') : t('f30_tp_none')}</div>
+      {st.state === 'ok' ? (
+        <>
+          <Row><Lab label={t('f30_tp_label')}><input type="text" value={label} maxLength={80} onChange={e => setLabel(e.target.value)} data-testid="f30-tp-label" placeholder="nightly" /></Lab>
+            <Lab label={t('f30_tp_scope')}><select value={pick} onChange={e => setRole(e.target.value)} data-testid="f30-tp-role">{choices.map(r => <option key={r} value={r}>{r}</option>)}</select></Lab>
+            <Btn kind="primary" onClick={mint} testid="f30-tp-mint">{t('f30_tp_mint')}</Btn></Row>
+          {secret ? <Row><code className="c11-code" data-testid="f30-tp-secret">{secret.token}</code><Btn onClick={() => copyText(api, secret.token)} testid="f30-tp-copy">{t('f30_tp_copy')}</Btn><Btn onClick={() => setSecret(null)} testid="f30-tp-done">{t('f30_tp_done')}</Btn><span className="c11-note">{t('f30_tp_once')}</span></Row> : null}
+          {msg ? <Chip kind={msg.ok ? 'good' : 'bad'} testid="f30-tp-msg">{msg.text}</Chip> : null}
+          <table className="c11-tbl" data-testid="f30-tp-table"><thead><tr><th>{t('f30_tp_label')}</th><th>{t('f30_tp_token')}</th><th>{t('f30_tp_scope')}</th><th>{t('f30_tp_created')}</th><th /></tr></thead>
+            <tbody>{rows.map(r => <tr key={r.id} data-testid={'f30-tp-row-' + r.id} data-revoked={r.revoked ? '1' : '0'}><td>{r.label || '-'}</td><td className="c11-mono">{r.masked}</td><td><Chip kind="info">{r.role}</Chip></td><td className="c11-mono">{String(r.createdAt || '').slice(0, 16).replace('T', ' ')}</td>
+              <td>{r.revoked ? <Chip kind="na">{t('f30_tp_revoked_chip')}</Chip> : <Btn onClick={() => revoke(r.id)} testid={'f30-tp-revoke-' + r.id}>{t('f30_tp_revoke')}</Btn>}</td></tr>)}</tbody></table>
+          {!rows.length ? <div className="c11-note" data-testid="f30-tp-empty">{t('f30_tp_empty')}</div> : null}
+        </>) : null}
+      <div className="c11-note">{t('f30_tp_note')}</div>
+    </Sec>
+  );
+}
+function HostedApi({ t, E, api }) {
   const [member, setMember] = React.useState('admin'), [token, setToken] = React.useState(''), [org, setOrg] = React.useState('own'), [pstate, setPstate] = React.useState('active');
   const [script, setScript] = React.useState('PROJSAVEAS (X, 1, out);'), [out, setOut] = React.useState(null);
   const eff = effectiveRole(member, token || null);
@@ -164,6 +216,7 @@ function HostedApi({ t, E }) {
         <Sec title={t('f30_codes')} testid="f30-codes"><table className="c11-tbl"><tbody>{HTTP_CODES.map(([c, s]) => <tr key={c} data-testid={'f30-code-' + c}><td><Chip kind={c === 200 ? 'good' : c === 402 ? 'warn' : 'bad'}>{c}</Chip></td><td>{s}</td></tr>)}</tbody></table></Sec>
         <Sec title={t('f30_tokens')} testid="f30-tokens"><ul className="c11-list">{TOKEN_RULES.map((r, i) => <li key={i} data-testid="f30-token-rule">{r}</li>)}</ul></Sec>
       </div>
+      <TokenPanel t={t} api={api} />
       <Sec title={t('f30_try')} testid="f30-try">
         <div className="c11-note">{t('f30_try_note')}</div>
         <Row>
@@ -231,8 +284,9 @@ function checkOf(id, E) {
   if (id === 'R6') { const r = hostedRun({ E, role: 'admin', project: { id: 'p', archived: true }, body: { script: 'PROJSAVEAS (X, 1, out);' } }); return { ok: r.status === 402, got: 'HTTP ' + r.status }; }
   return { ok: false, got: '' };
 }
-function Regression({ t, E }) {
-  const [res, setRes] = React.useState({});
+function Regression({ t, E, api }) {
+  const [res, setRes] = React.useState({}), [sq, setSq] = React.useState(''), suites = React.useMemo(() => suitesFrom(PKG_SCRIPTS), []);
+  const shown = suites.filter(s => !sq || s.id.includes(sq.toLowerCase()));
   const runAll = () => { const o = {}; for (const r of REGRESSION) { try { o[r.id] = checkOf(r.id, E); } catch (e) { o[r.id] = { ok: false, got: String(e.message || e) }; } } setRes(o); };
   const passed = Object.values(res).filter(x => x.ok).length;
   return (
@@ -242,6 +296,11 @@ function Regression({ t, E }) {
         <tbody>{REGRESSION.map(r => <tr key={r.id} data-testid={'f30-reg-' + r.id}><td>{r.id}</td><td>{r.name}</td><td>{r.exit}</td><td className="c11-mono">{r.suite}</td>
           <td>{res[r.id] ? <Chip kind={res[r.id].ok ? 'good' : 'bad'} testid={'f30-reg-result-' + r.id}>{res[r.id].ok ? t('f30_pass') : t('f30_fail')}</Chip> : <span className="c11-note">-</span>} <span className="c11-note">{res[r.id] ? res[r.id].got : ''}</span></td></tr>)}</tbody></table>
       {Object.keys(res).length ? <div className="c11-kpis" style={{ marginTop: 8 }}><Kpi label={t('f30_reg_passed')} value={passed + ' / ' + REGRESSION.length} testid="f30-reg-total" /></div> : null}
+      <h4 style={{ margin: '14px 0 4px' }} data-testid="f30-suites-title">{t('f30_suites', { n: suites.length })}</h4>
+      <div className="c11-note">{t('f30_suites_note')}</div>
+      <Row><input type="search" value={sq} onChange={e => setSq(e.target.value)} placeholder={t('f30_suites_search')} aria-label={t('f30_suites_search')} data-testid="f30-suites-search" /><span className="c11-note" data-testid="f30-suites-count">{t('f30_suites_count', { n: shown.length, m: suites.length })}</span></Row>
+      <div className="c11-scroll" style={{ maxHeight: 300 }}><table className="c11-tbl" data-testid="f30-suites"><thead><tr><th>{t('f30_suite')}</th><th>{t('f30_suite_cmd')}</th><th>{t('f30_suite_kind')}</th><th /></tr></thead>
+        <tbody>{shown.map(s => <tr key={s.id} data-testid={'f30-suite-' + s.id} data-kind={s.kind}><td>{s.name}</td><td className="c11-mono">{s.cmd}</td><td><Chip kind={s.kind === 'browser' ? 'info' : 'na'}>{t('f30_kind_' + s.kind)}</Chip></td><td><Btn onClick={() => copyText(api, s.cmd)} testid={'f30-suite-copy-' + s.id}>{t('f30_copy_cmd')}</Btn></td></tr>)}</tbody></table></div>
     </Sec>
   );
 }

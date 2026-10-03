@@ -22,16 +22,21 @@ export default function F75Window({ api }) {
   const [msg, setMsg] = React.useState(null);
   const [form, setForm] = React.useState({ node: '', parent: '', from: '', fromAct: '', to: '', toAct: '', type: 'FS', lag: '0' });
   const [cons, setCons] = React.useState(null);
+  const [retry, setRetry] = React.useState(0);
+  const [kind, setKind] = React.useState('scheduled');
+  const [rsv, setRsv] = React.useState({ pool: '', member: '', units: '1' });
 
   const save = (p, label) => { api.setExt('F75', { ...(api.ext('F75') || {}), prog: p }, label); setMsg({ ok: true, text: label }); };
   const res = (r, label) => { if (!r.ok) { setMsg({ ok: false, text: r.error }); return false; } save(r.prog, label); return true; };
   const loader = React.useMemo(() => { const dl = demoLoader(E); return (spec) => (spec.src === 'open' ? { ...api.app.project, startDate: api.app.state.startDate } : dl(spec)); }, [E, api]); // eslint-disable-line react-hooks/exhaustive-deps
   const sig = prog ? JSON.stringify(prog.members) : '';
-  const facts = React.useMemo(() => (prog ? Object.fromEntries(prog.members.map(m => [m.id, PF.readMember(E, m, loader)])) : {}), [sig, E, loader, project]); // eslint-disable-line react-hooks/exhaustive-deps
+  const facts = React.useMemo(() => (prog ? Object.fromEntries(prog.members.map(m => [m.id, PF.readMember(E, m, loader)])) : {}), [sig, E, loader, project, retry]); // eslint-disable-line react-hooks/exhaustive-deps
   const plan = prog ? PF.planDates(prog, facts) : null;
   const g = React.useMemo(() => (prog ? PF.ganttRows(prog, facts) : []), [prog, facts]);
   const dash = prog ? PF.dashboard(prog, facts) : null;
   const rrows = React.useMemo(() => (prog ? PF.reportRows(prog, facts) : []), [prog, facts]);
+  const lrows = prog ? PF.linkRows(prog, facts) : [], pools = prog ? PF.poolTable(prog, facts) : [], psum = prog ? PF.programmeScore(prog, facts) : null;
+  const scoreTxt = (r) => (r.score != null ? r.score.toFixed(1) + ' ' + r.level : '-');
 
   const loadDemo = () => save(demoProgramme(), t('f75_l_demo'));
   const create = () => save(PF.newProgramme(t('f75_new_name')), t('f75_l_create'));
@@ -55,7 +60,7 @@ export default function F75Window({ api }) {
   const mems = prog ? prog.members : [];
   const fromM = form.from || (mems[0] || {}).id || '', toM = form.to || (mems[1] || mems[0] || {}).id || '';
   const fromA = form.fromAct || acts(fromM).slice(-1)[0] || '', toA = form.toAct || acts(toM)[0] || '';
-  const addLink = () => { const r = PF.addLink(prog, { from: { member: fromM, activity: fromA }, to: { member: toM, activity: toA }, type: form.type, lag: parseInt(form.lag, 10) || 0 }, facts); res(r, t('f75_l_link')); };
+  const addLink = () => { const r = PF.addLink(prog, { from: { member: fromM, activity: fromA }, to: { member: toM, activity: toA }, type: form.type, lag: parseInt(form.lag, 10) || 0, kind }, facts); res(r, t('f75_l_link')); };
 
   // ---- gantt geometry
   const okRows = g.filter(r => r.status === 'ok');
@@ -100,19 +105,19 @@ export default function F75Window({ api }) {
                                 <rect x={X(r.start)} y={y + 2} width={Math.max(0, (X(r.finish) - X(r.start)) * r.progress / 100)} height={14} rx={3} fill="#14332C" opacity={0.55} />
                                 {r.milestones.map(ms => <path key={ms.id} d={'M' + X(ms.date) + ' ' + (y - 1) + ' l4 4 l-4 4 l-4 -4 z'} fill="#14332C" data-testid={'f75-ms-' + r.id + '-' + ms.id}><title>{ms.id + ' ' + ms.name + ' ' + ms.date}</title></path>)}
                               </>) : <text x={8} y={y + 12} fill={HC.bad}>{t('f75_failed_row')}</text>}
-                            <text x={W + 8} y={y + 8} fontWeight={600}>{r.name}</text>
+                            <text x={W + 8} y={y + 8} fontWeight={600}>{r.name}{r.status === 'ok' && r.score != null ? <tspan fill={HC[r.health]} data-testid={'f75-score-' + r.id}>{'  ' + scoreTxt(r) + (r.trend != null ? ' (' + (r.trend > 0 ? '+' : '') + r.trend + ')' : '')}</tspan> : null}</text>
                             <text x={W + 8} y={y + 20} fill="#6F684F">{r.status === 'ok' ? r.start + ' - ' + r.finish + ' | ' + r.version + ' | ' + r.dataDate : r.error}</text>
                             <title>{m ? m.name : r.name}</title>
                           </g>);
                       })}
                     </svg>
                   </div>) : (
-                  <table className="c11-tbl" data-testid="f75-gtable"><thead><tr><th>{t('f75_c_project')}</th><th>{t('f75_c_version')}</th><th>{t('f75_c_dd')}</th><th>{t('f75_c_start')}</th><th>{t('f75_c_finish')}</th><th>{t('f75_c_health')}</th><th>{t('f75_c_slip')}</th><th>{t('f75_c_progress')}</th><th>{t('f75_c_prio')}</th></tr></thead>
+                  <table className="c11-tbl" data-testid="f75-gtable"><thead><tr><th>{t('f75_c_project')}</th><th>{t('f75_c_version')}</th><th>{t('f75_c_dd')}</th><th>{t('f75_c_start')}</th><th>{t('f75_c_finish')}</th><th>{t('f75_c_health')}</th><th>{t('f75_c_score')}</th><th>{t('f75_c_trend')}</th><th>{t('f75_c_slip')}</th><th>{t('f75_c_progress')}</th><th>{t('f75_c_rounds')}</th><th>{t('f75_c_risk')}</th><th>{t('f75_c_prio')}</th></tr></thead>
                     <tbody>{g.map(r => (
                       <tr key={r.id} data-testid={'f75-trow-' + r.id} data-id={r.id} data-name={r.name}><td>{r.name}</td><td>{r.version || '-'}</td><td className="c11-mono">{r.dataDate || '-'}</td>
-                        {r.status === 'ok' ? <><td className="c11-mono">{r.start}</td><td className="c11-mono">{r.finish}</td><td><Chip kind={r.health}>{t('f75_h_' + r.health)}</Chip></td><td>{r.offset ? '+' + r.offset + ' d' : '0'}</td><td>{r.progress}%</td></>
-                          : <td colSpan={5}><Chip kind="bad">{t('f75_failed_row')}</Chip> {r.error}</td>}<td>{r.priority || '-'}</td></tr>))}</tbody></table>)}
-                <Row>{g.map(r => <Btn key={r.id} onClick={() => openMember(prog.members.find(m => m.id === r.id))} testid={'f75-open-' + r.id} data-id={r.id}>{t('f75_open') + ' ' + r.name}</Btn>)}</Row>
+                        {r.status === 'ok' ? <><td className="c11-mono">{r.start}</td><td className="c11-mono">{r.finish}</td><td><Chip kind={r.health}>{t('f75_h_' + r.health)}</Chip></td><td className="c11-mono" data-testid={'f75-tscore-' + r.id}>{scoreTxt(r)}</td><td className="c11-mono">{r.trend == null ? '-' : (r.trend > 0 ? '+' : '') + r.trend}</td><td>{r.offset ? '+' + r.offset + ' d' : '0'}</td><td>{r.progress}%</td><td className="c11-mono">{r.rounds ? r.rounds[0] + ' / ' + r.rounds[1] : '-'}</td><td data-testid={'f75-trisk-' + r.id}>{r.topRisk ? r.topRisk.text : '-'}</td></>
+                          : <td colSpan={8}><Chip kind="bad">{t('f75_failed_row')}</Chip> {r.error}</td>}<td>{r.priority || '-'}</td></tr>))}</tbody></table>)}
+                <Row>{g.map(r => <React.Fragment key={r.id}>{r.status === 'failed' ? <Btn onClick={() => setRetry(n => n + 1)} testid={'f75-retry-' + r.id} data-id={r.id}>{t('f75_retry') + ' ' + r.name}</Btn> : null}<Btn onClick={() => openMember(prog.members.find(m => m.id === r.id))} testid={'f75-open-' + r.id} data-id={r.id}>{(r.status === 'failed' ? t('f75_open_anyway') : t('f75_open')) + ' ' + r.name}</Btn></React.Fragment>)}</Row>
                 <div className="c11-note">{t('f75_gantt_note')}</div>
               </Sec>) : null}
 
@@ -140,10 +145,10 @@ export default function F75Window({ api }) {
             {tab === 'links' ? (
               <>
                 <Sec title={t('f75_links')} testid="f75-links">
-                  <table className="c11-tbl" data-testid="f75-link-table"><thead><tr><th>{t('f75_c_from')}</th><th>{t('f75_c_type')}</th><th>{t('f75_c_to')}</th><th>{t('f75_c_lag')}</th><th>{t('f75_c_effect')}</th><th /></tr></thead>
-                    <tbody>{prog.links.map(l => { const d = plan && plan.ok ? plan.dates[l.to.member] : null; return (
+                  <table className="c11-tbl" data-testid="f75-link-table"><thead><tr><th>{t('f75_c_from')}</th><th>{t('f75_c_type')}</th><th>{t('f75_c_to')}</th><th>{t('f75_c_lag')}</th><th>{t('f75_c_kind')}</th><th>{t('f75_c_tf')}</th><th>{t('f75_c_effect')}</th><th /></tr></thead>
+                    <tbody>{prog.links.map((l, li) => { const d = plan && plan.ok ? plan.dates[l.to.member] : null, lr = lrows[li] || {}; return (
                       <tr key={l.id} data-testid={'f75-link-' + l.id} data-id={l.id} data-name={l.from.member + '.' + l.from.activity + ' ' + l.type + ' ' + l.to.member + '.' + l.to.activity}>
-                        <td>{l.from.member}.{l.from.activity}</td><td>{l.type}</td><td>{l.to.member}.{l.to.activity}</td><td>{l.lag}</td><td className="c11-mono">{d ? '+' + d.offset + ' d (' + d.start + ')' : '-'}</td>
+                        <td>{l.from.member}.{l.from.activity}</td><td>{l.type}</td><td>{l.to.member}.{l.to.activity}</td><td>{l.lag}</td><td><select value={l.kind || 'scheduled'} onChange={e => res(PF.setLinkKind(prog, l.id, e.target.value), t('f75_l_kind'))} data-testid={'f75-kind-' + l.id}><option value="scheduled">{t('f75_k_scheduled')}</option><option value="carried">{t('f75_k_carried')}</option></select></td><td className="c11-mono" data-testid={'f75-tf-' + l.id}>{lr.tf == null ? '-' : lr.tf}{lr.drives ? ' *' : ''}</td><td className="c11-mono">{d ? '+' + d.offset + ' d (' + d.start + ')' : '-'}</td>
                         <td><Btn onClick={() => res({ ok: true, prog: PF.removeLink(prog, l.id) }, t('f75_l_unlink'))} testid={'f75-unlink-' + l.id}>{t('f75_remove')}</Btn></td></tr>); })}</tbody></table>
                   {!prog.links.length ? <div className="c11-note" data-testid="f75-no-links">{t('f75_no_links')}</div> : null}
                   <Row><Lab label={t('f75_c_from')}><select value={fromM} onChange={e => setForm({ ...form, from: e.target.value, fromAct: '' })} data-testid="f75-lk-from">{mems.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></Lab>
@@ -151,6 +156,7 @@ export default function F75Window({ api }) {
                     <Lab label={t('f75_c_type')}><select value={form.type} onChange={e => setForm({ ...form, type: e.target.value })} data-testid="f75-lk-type">{['FS', 'SS', 'FF', 'SF'].map(x => <option key={x} value={x}>{x}</option>)}</select></Lab>
                     <Lab label={t('f75_c_to')}><select value={toM} onChange={e => setForm({ ...form, to: e.target.value, toAct: '' })} data-testid="f75-lk-to">{mems.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></Lab>
                     <Lab label={t('f75_activity')}><select value={toA} onChange={e => setForm({ ...form, toAct: e.target.value })} data-testid="f75-lk-to-act">{acts(toM).map(a => <option key={a} value={a}>{a}</option>)}</select></Lab>
+                    <Lab label={t('f75_c_kind')}><select value={kind} onChange={e => setKind(e.target.value)} data-testid="f75-lk-kind"><option value="scheduled">{t('f75_k_scheduled')}</option><option value="carried">{t('f75_k_carried')}</option></select></Lab>
                     <Lab label={t('f75_c_lag')}><input type="number" value={form.lag} onChange={e => setForm({ ...form, lag: e.target.value })} style={{ width: 64 }} data-testid="f75-lk-lag" /></Lab>
                     <Btn kind="primary" onClick={addLink} testid="f75-lk-add">{t('f75_add')}</Btn></Row>
                   <div className="c11-note">{t('f75_links_note')}</div>
@@ -161,6 +167,17 @@ export default function F75Window({ api }) {
                   {prog.sharedLevelling && plan && plan.shared ? (
                     <div data-testid="f75-shared-res"><Chip kind={plan.shared.over ? 'bad' : 'good'} testid="f75-shared-over">{t('f75_over', { n: plan.shared.over })}</Chip>
                       <ul className="c11-list">{plan.shared.placements.map(p => <li key={p.member} data-testid={'f75-place-' + p.member} data-offset={p.offset} data-delay={p.delay}>{(prog.members.find(m => m.id === p.member) || {}).name}: +{p.offset} d{p.delay ? ' (' + t('f75_waits', { n: p.delay }) + ')' : ''}{p.selfOver ? ' - ' + t('f75_self_over') : ''}</li>)}</ul></div>) : null}
+                  <table className="c11-tbl" data-testid="f75-pool-table"><thead><tr><th>{t('f75_c_pool')}</th><th>{t('f75_c_cap')}</th><th>{t('f75_c_reserve')}</th>{prog.members.map(m => <th key={m.id}>{m.name}</th>)}<th>{t('f75_c_result')}</th></tr></thead>
+                    <tbody>{pools.map(q => (
+                      <tr key={q.pool} data-testid={'f75-pool-' + q.pool} data-over={q.over}><td>{q.pool}</td><td>{q.cap}</td>
+                        <td data-testid={'f75-reserve-' + q.pool}>{q.reserve ? q.reserve.units + ' ' + t('f75_held_for', { n: (prog.members.find(m => m.id === q.reserve.member) || {}).name }) : '-'}</td>
+                        {prog.members.map(m => <td key={m.id}>{q.peaks[m.id] == null ? '-' : q.peaks[m.id]}</td>)}
+                        <td><Chip kind={q.over ? 'bad' : 'good'}>{q.over ? t('f75_over', { n: q.over }) : t('f75_pool_ok')}</Chip></td></tr>))}</tbody></table>
+                  {pools.length ? (
+                    <Row><Lab label={t('f75_c_pool')}><select value={rsv.pool || pools[0].pool} onChange={e => setRsv({ ...rsv, pool: e.target.value })} data-testid="f75-rsv-pool">{pools.map(q => <option key={q.pool} value={q.pool}>{q.pool}</option>)}</select></Lab>
+                      <Lab label={t('f75_c_held')}><select value={rsv.member || (mems[0] || {}).id || ''} onChange={e => setRsv({ ...rsv, member: e.target.value })} data-testid="f75-rsv-member">{mems.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></Lab>
+                      <Lab label={t('f75_c_units')}><input type="number" min="0" value={rsv.units} onChange={e => setRsv({ ...rsv, units: e.target.value })} style={{ width: 64 }} data-testid="f75-rsv-units" /></Lab>
+                      <Btn kind="primary" onClick={() => res(PF.setReserve(prog, rsv.pool || pools[0].pool, rsv.member || (mems[0] || {}).id, rsv.units, facts), t('f75_l_reserve'))} testid="f75-rsv-set">{t('f75_set_reserve')}</Btn></Row>) : null}
                   <div className="c11-note">{t('f75_shared_note')}</div>
                 </Sec>
               </>) : null}
@@ -171,13 +188,15 @@ export default function F75Window({ api }) {
                   <div className="c11-kpis">
                     <Kpi label={t('f75_cost')} value={fmt(dash.cost.sum)} sub={t('f75_of_read', { r: dash.read, m: dash.members })} testid="f75-tile-cost" />
                     <Kpi label={t('f75_progress')} value={dash.progress.value == null ? '-' : dash.progress.value + '%'} sub={t('f75_weighted_' + dash.progress.weighting)} testid="f75-tile-progress" />
+                    <Kpi label={t('f75_overload')} value={fmt(dash.overload.sum)} sub={dash.overload.from.map(c => c.value).join(' + ') + ', ' + t('f75_unlevelled')} testid="f75-tile-overload" />
+                    <Kpi label={t('f75_latest')} value={dash.latestFinish.date || '-'} sub={dash.latestFinish.member} testid="f75-tile-latest" />
                     <Kpi label={t('f75_failed')} value={dash.failed} sub={t('f75_failed_sub')} testid="f75-tile-failed" />
                     {Object.entries(dash.load).map(([id, l]) => <Kpi key={id} label={t('f75_load', { r: l.name })} value={fmt(l.total)} sub={t('f75_unit_days')} testid={'f75-tile-load-' + id} />)}
                   </div>
-                  <table className="c11-tbl" data-testid="f75-dash-table"><thead><tr><th>{t('f75_c_project')}</th><th>{t('f75_c_version')}</th><th>{t('f75_c_dd')}</th><th>{t('f75_c_cost')}</th><th>{t('f75_c_progress')}</th></tr></thead>
+                  <table className="c11-tbl" data-testid="f75-dash-table"><thead><tr><th>{t('f75_c_project')}</th><th>{t('f75_c_version')}</th><th>{t('f75_c_dd')}</th><th>{t('f75_c_cost')}</th><th>{t('f75_c_over')}</th><th>{t('f75_c_progress')}</th></tr></thead>
                     <tbody>{dash.rows.map(r => (
                       <tr key={r.id} data-testid={'f75-drow-' + r.id} data-status={r.status}><td>{r.name}</td><td>{r.version || '-'}</td><td className="c11-mono">{r.dataDate || '-'}</td>
-                        {r.status === 'ok' ? <><td>{fmt(r.cost)}</td><td>{r.progress}%</td></> : <td colSpan={2}><Chip kind="bad">{t('f75_failed_row')}</Chip> {r.error}</td>}</tr>))}</tbody></table>
+                        {r.status === 'ok' ? <><td>{fmt(r.cost)}</td><td>{r.overloads}</td><td>{r.progress}%</td></> : <td colSpan={3}><Chip kind="bad">{t('f75_failed_row')}</Chip> {r.error}</td>}</tr>))}</tbody></table>
                   <div className="c11-note" data-testid="f75-cite">{t('f75_cite')}: {dash.cost.from.map(cite).join('; ') || '-'}</div>
                 </Sec>
               </>) : null}
@@ -187,7 +206,9 @@ export default function F75Window({ api }) {
                 <div className="c11-kpis"><Kpi label={t('f75_finish')} value={(PF.consolidate(Object.values(facts)).finish) || '-'} testid="f75-rep-finish" /><Kpi label={t('f75_slip')} value={g.reduce((s, r) => s + (r.offset || 0), 0) + ' d'} sub={t('f75_slip_sub')} testid="f75-rep-slip" />
                   <Kpi label={t('f75_next_ms')} value={(() => { const all = okRows.flatMap(r => r.milestones.map(m => ({ ...m, p: r.name }))).filter(m => m.date >= (okRows[0] ? okRows[0].dataDate : '')).sort((a, b) => a.date < b.date ? -1 : 1)[0]; return all ? all.date : '-'; })()} testid="f75-rep-ms" /></div>
                 <table className="c11-tbl" data-testid="f75-rep-table"><thead><tr>{PF.CSV_HEAD.map(h => <th key={h}>{h}</th>)}</tr></thead>
-                  <tbody>{rrows.map((r, i) => <tr key={i} data-testid={'f75-rep-' + i}><td>{r.member}</td><td>{r.pbs}</td><td>{r.version}</td><td>{r.dataDate}</td><td>{r.start}</td><td>{r.finish}</td><td>{r.health}</td><td>{r.cost === '' ? '' : fmt(r.cost)}</td><td>{r.progress}</td><td>{r.priority}</td><td>{r.note}</td></tr>)}</tbody></table>
+                  <tbody>{rrows.map((r, i) => <tr key={i} data-testid={'f75-rep-' + i}>{PF.reportCells(r).map((v, j) => <td key={j}>{j === 13 && v !== '' ? fmt(v) : v}</td>)}</tr>)}
+                  </tbody></table>
+                <div className="c11-note" data-testid="f75-rep-prog">{t('f75_prog_line', { s: psum.score == null ? '-' : psum.score.toFixed(1) + ' ' + psum.level, r: psum.rounds ? psum.rounds[0] + ' / ' + psum.rounds[1] : '-', n: psum.read, f: psum.failed })}</div>
                 <div className="c11-note">{t('f75_report_note')}</div>
               </Sec>) : null}
 
