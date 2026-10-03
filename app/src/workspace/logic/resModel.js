@@ -157,6 +157,9 @@ export function readAssignments(project, opts = {}) {
       }
     }
     for (const r of list) {
+      r.units = r.members ? null : r.number * (r.load == null ? 100 : r.load) / 100;
+      const cap = r.members ? null : (res.get(r.code) || {}).cap;
+      r.overCap = cap != null && r.units > cap + 1e-9; // a demand above the capacity can never be levelled
       const hit = r.typeKey && norms.find(n => n.key === r.typeKey);
       r.norm = hit || null; r.normMissing = !!r.typeKey && !hit;
       const d = opts.delays && opts.delays.get(a.id);
