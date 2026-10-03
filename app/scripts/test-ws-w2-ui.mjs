@@ -19,6 +19,8 @@ const app = (fn, arg) => pg.evaluate(fn, arg);
 async function openRiverside() {
   await pg.goto(BASE); await pg.waitForSelector(T('ws-status'), { timeout: 30000 });
   await pg.click(T('switcher')); await pg.click(T('switch-construction')); await pg.waitForTimeout(500);
+  const skip = pg.locator('button:text-is("Skip onboarding")'); // the first-run checklist floats over the bottom-left corner
+  if (await skip.count()) await skip.first().click().catch(() => {});
 }
 const gotoTab = (name) => pg.click('.gt-tabs button:text-is("' + name + '")');
 
@@ -232,6 +234,109 @@ try {
   await pg.reload(); await pg.waitForSelector(T('version-picker'), { timeout: 30000 });
   const back = await app(() => { const p = window.__wsApp.project; return { dur: p.activities.find(a => a.id === 'J5').dur, notes: ((p.ext || {}).U04 || { notes: {} }).notes.J5 }; });
   ok(back.dur === j5 + 2 && back.notes && back.notes[0].text === 'Kept with the version', 'after a reload the reopened version still has both');
+  await pg.evaluate(() => localStorage.removeItem('airl.ws.panels.v1:local'));
+
+  // ---------------- U05: bottom panel ----------------
+  await pg.evaluate(() => Object.keys(localStorage).filter(k => /^airl\.ws\.U05\.runs/.test(k)).forEach(k => localStorage.removeItem(k)));
+  await openRiverside(); await gotoTab('Gantt');
+  ok(await pg.locator(T('bp-panel')).count() === 0, 'the bottom dock starts closed');
+  await pg.keyboard.press('Control+j'); await pg.waitForSelector(T('bp-panel'));
+  ok(await pg.getAttribute(T('bp-panel'), 'data-tab') === 'report', 'Ctrl+J opens the dock on the Calculation report');
+  const repV = async (k) => txt(T('bp-rep-' + k) + ' .v');
+  ok(await repV('finish') === '21-Nov-24' && await repV('duration') === '93 wd' && await repV('activities') === '30' && await repV('critical') === '15' && await repV('overload') === '29', 'report: finish 21-Nov-24, 93 wd, 30 activities, 15 critical, 29 overloaded res-days');
+  ok(await pg.locator(T('bp-runs') + ' tbody tr').count() === 1, 'run history starts with the CPM run');
+  // a Level run: the report states its change against the previous run, from the engine's own spans
+  await pg.click(T('level-airl')); await pg.waitForTimeout(2500);
+  const exp = await app(() => { const a = window.__wsApp; return a.span(a.leveled) - a.span(a.baseline); });
+  await pg.waitForFunction(() => document.querySelectorAll('[data-testid="bp-runs"] tbody tr').length >= 2, null, { timeout: 15000 });
+  ok(exp > 0 && (await repV('vs_prev')) === '+' + exp + ' wd', 'after Level: +' + exp + ' wd against the previous run (engine spans), shown "' + await repV('vs_prev') + '"');
+  ok(await repV('overload') === '0' && await repV('plan') === 'AIRL levelled', 'and the levelled plan has no overload');
+  ok(/AIRL/.test(await txt(T('bp-runs') + ' tbody tr:first-child')) && /CPM/.test(await txt(T('bp-runs') + ' tbody tr:nth-child(2)')), 'the run table lists AIRL above CPM');
+  await shot(pg, 'u05-report');
+  // Undo (from the log tab) goes back to CPM: a third run with the opposite change
+  await pg.click(T('bp-tab-log'));
+  ok(await pg.locator(T('bp-undo')).count() === 1 && await pg.locator(T('bp-log-row')).count() >= 1, 'Undo and logbook: the undo step and the updates feed');
+  await pg.click(T('bp-undo')); await pg.waitForTimeout(400);
+  await pg.click(T('bp-tab-report'));
+  ok(await repV('vs_prev') === '−' + exp + ' wd' && await repV('plan') === 'CPM', 'Undo: back on CPM, −' + exp + ' wd against the previous run');
+  // Problems
+  await pg.click(T('bp-tab-problems'));
+  const pcount = await pg.locator('[data-testid^="bp-prob-"]').count();
+  ok(pcount >= 2 && await pg.locator(T('bp-prob-over:PIL')).count() === 1, 'Problems: overload rows and health findings (' + pcount + ')');
+  const warns = Number(await txt(T('bp-badge-warnings')));
+  ok(warns === await pg.locator('[data-testid^="bp-prob-"][data-sev="warn"]').count() && !(await pg.locator(T('bp-badge-errors')).count()), 'tab badge counts the warnings (' + warns + ') and shows no error badge');
+  ok(Number(await txt(T('ws-rail-badge-cat-plan'))) === warns, 'the Plan rail badge shows the same count');
+  ok(/peak 2 against 1/.test(await txt(T('bp-prob-over:PIL'))), 'PIL overload: peak 2 against 1');
+  await pg.click(T('bp-prob-over:PIL') + ' .ttl'); await pg.waitForTimeout(200);
+  ok(await app(() => window.__wsApp.state.tab) === 'gantt' && await app(() => window.__wsApp.state.gantt.view) === 'res', 'a resource problem jumps to the Gantt resource view');
+  const dc = pg.locator('[data-testid^="bp-prob-dcma:"] .ids .aid').first();
+  const dcId = (await dc.textContent()).trim();
+  await dc.click(); await pg.waitForTimeout(150);
+  ok(await app(() => window.__wsApp.state.tab) === 'gantt' && String(await app(() => window.__wsApp.state.selection)) === dcId, 'an activity chip on a finding selects it in the Gantt (' + dcId + ')');
+  await pg.click(T('bp-pf-warn')); ok(await pg.locator('[data-testid^="bp-prob-"]').count() === pcount, 'filter: warnings');
+  await pg.click(T('bp-pf-error')); ok(await pg.locator('[data-testid^="bp-prob-"]').count() === 0 && await pg.locator(T('bp-problems') + ' .ws-bp-empty').count() === 1, 'filter: errors shows none');
+  // Resources + selection follow
+  await pg.click(T('bp-tab-resources'));
+  ok(/Piling rig/.test(await txt(T('bp-res-PIL'))) && /2/.test(await txt(T('bp-res-PIL'))), 'Resources: Piling rig row');
+  await app(() => window.__wsApp.setState({ selection: 'A7' })); await pg.waitForTimeout(150);
+  ok(/Piling rig/.test(await txt(T('bp-resources') + ' .cap')) && /A7 outlined|days of A7/.test(await txt(T('bp-resources') + ' .cap')) && /limit/.test(await pg.textContent(T('bp-hist'))), 'the histogram follows the selected activity (PIL, A7 outlined)');
+  ok(/peak 2 against a limit of 1/.test(await txt(T('bp-resources') + ' .cap')), 'PIL peak 2 against its limit of 1');
+  // EVA: Riverside has costs but no progress
+  await pg.click(T('bp-tab-eva'));
+  ok(await pg.locator(T('bp-eva-bac')).count() === 1 && /none/.test(await txt(T('bp-eva-spi'))), 'EVA: budget shown, no progress so no SPI');
+  // Console
+  await pg.click(T('bp-tab-console'));
+  const con = async (c) => { await pg.fill(T('bp-con-input'), c); await pg.press(T('bp-con-input'), 'Enter'); await pg.waitForTimeout(80); return txt(T('bp-console') + ' .out > div:last-child'); };
+  ok(/CPM: finish 21-Nov-24, duration 93 wd/.test(await con('finish')), 'console: finish');
+  ok(/total float 0d \(critical\)/.test(await con('float a7')), 'console: float of A7');
+  ok(/^15 critical activities: /.test(await con('critical 2')), 'console: critical count');
+  await con('select A7 A8'); ok(JSON.stringify(await app(() => window.__wsApp.state.selection)) === '["A7","A8"]', 'console: select moves the selection');
+  await con('goto data'); ok(await app(() => window.__wsApp.state.tab) === 'data', 'console: goto');
+  ok(/unknown command/.test(await con('frob')) && /nothing to undo|undone/.test(await con('undo')), 'console: unknown commands are refused');
+  await pg.press(T('bp-con-input'), 'ArrowUp'); ok(await pg.inputValue(T('bp-con-input')) === 'undo', 'console: ArrowUp recalls the last command');
+  await pg.fill(T('bp-con-input'), '');
+  // Notes
+  await pg.click(T('bp-tab-notes'));
+  await pg.fill(T('bp-note-input'), 'Review #A7 with the piling subcontractor'); await pg.click(T('bp-note-add'));
+  ok(await pg.locator(T('bp-note')).count() === 1 && await pg.locator(T('bp-note') + ' .mention').count() === 1, 'Notes: a project note with a mention chip');
+  // resize: snaps, maximise, per-view memory
+  const hostH = await app(() => document.querySelector('[data-testid="bp-panel"]').parentElement.clientHeight);
+  await pg.click(T('bp-snap-50')); await pg.waitForTimeout(100);
+  const h50 = Number(await pg.getAttribute(T('bp-panel'), 'data-h'));
+  ok(Math.abs(h50 - hostH / 2) <= 2, 'snap button: 50 percent of the workspace (' + h50 + ' of ' + hostH + ')');
+  const gr = await pg.locator(T('bp-grip')).boundingBox();
+  await pg.mouse.move(gr.x + 40, gr.y + 4); await pg.mouse.down(); await pg.mouse.move(gr.x + 40, gr.y - 100, { steps: 5 });
+  await pg.mouse.move(gr.x + 40, gr.y + 4 - Math.round(hostH * 0.75 - h50), { steps: 5 });
+  ok(await pg.locator(T('bp-snap')).count() === 1 && /75%/.test(await txt(T('bp-snap'))), 'dragging near 75 percent shows the snap');
+  await pg.mouse.up();
+  ok(Math.abs(Number(await pg.getAttribute(T('bp-panel'), 'data-h')) - hostH * 0.75) <= 2, 'release: the height snaps to 75 percent');
+  await pg.click(T('bp-max')); await pg.waitForTimeout(100);
+  ok(Math.abs((await pg.locator(T('bp-panel')).boundingBox()).height - (hostH - 6)) <= 30, 'maximise: the panel takes the workspace');
+  await pg.click(T('bp-max'));
+  await gotoTab('Gantt'); await pg.click(T('bp-tab-problems')); await pg.click(T('bp-snap-25'));
+  await gotoTab('Data'); await pg.waitForTimeout(150); await pg.click(T('bp-tab-log')); await pg.click(T('bp-snap-50'));
+  await gotoTab('Gantt'); await pg.waitForTimeout(150);
+  ok(await pg.getAttribute(T('bp-panel'), 'data-tab') === 'problems' && Math.abs(Number(await pg.getAttribute(T('bp-panel'), 'data-h')) - hostH * 0.25) <= 2, 'per view: the Gantt keeps Problems at 25 percent');
+  await gotoTab('Data'); await pg.waitForTimeout(150);
+  ok(await pg.getAttribute(T('bp-panel'), 'data-tab') === 'log' && Math.abs(Number(await pg.getAttribute(T('bp-panel'), 'data-h')) - hostH * 0.5) <= 2, 'per view: Data keeps the logbook at 50 percent');
+  await gotoTab('Gantt');
+  // panel menu with checkboxes and shortcut chips
+  await pg.click(T('bp-menu'));
+  ok(await pg.locator(T('bp-menu-list') + ' .kb').count() === 8 && /Alt\+Shift\+P/.test(await txt(T('bp-menu-problems'))) && /Ctrl\+J/.test(await txt(T('bp-menu-toggle'))), 'panel menu: every entry carries its shortcut chip');
+  await pg.click(T('bp-menu-eva'));
+  ok(await pg.locator(T('bp-tab-eva')).count() === 0 && await pg.getAttribute(T('bp-menu-eva'), 'aria-checked') === 'false', 'unchecking EVA hides its tab');
+  await pg.click(T('bp-menu-eva')); ok(await pg.locator(T('bp-tab-eva')).count() === 1, 'checking it brings it back');
+  await pg.keyboard.press('Escape'); await pg.click(T('bp-menu'));
+  await pg.keyboard.press('Alt+Shift+KeyE'); await pg.waitForTimeout(100);
+  ok(await pg.getAttribute(T('bp-panel'), 'data-tab') === 'eva', 'Alt+Shift+E opens the EVA tab');
+  await pg.keyboard.press('Control+j'); ok(await pg.locator(T('bp-panel')).count() === 0, 'Ctrl+J hides the dock');
+  await pg.keyboard.press('Alt+Shift+KeyP'); await pg.waitForSelector(T('bp-panel'));
+  ok(await pg.getAttribute(T('bp-panel'), 'data-tab') === 'problems', 'Alt+Shift+P opens the dock on Problems');
+  // the same panel as a window
+  await pg.evaluate(() => window.__wsApp.wsOpen('U05')); await pg.waitForSelector(T('bp-window'));
+  await pg.click(T('bpw-tab-problems'));
+  ok(await pg.locator(T('bp-window') + ' [data-testid^="bp-prob-"]').count() >= 2, 'the window shows the same Problems list');
+  await pg.click(T('ws-close-U05'));
   await pg.evaluate(() => localStorage.removeItem('airl.ws.panels.v1:local'));
 
   ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors[0] : ''));
