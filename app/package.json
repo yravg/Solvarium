@@ -55,6 +55,7 @@
     "test:spider-golden": "node scripts/test-spider-golden.mjs",
     "test:spider-floats": "node scripts/test-spider-floats.mjs",
     "test:spider-rsc": "node scripts/test-spider-rsc.mjs",
+    "test:spider-app": "node scripts/test-spider-app.mjs",
     "test:server": "node --no-warnings scripts/test-server.mjs",
     "test:onboarding": "node scripts/test-onboarding.mjs",
     "test:plan-ui": "node scripts/test-plan-ui.mjs",

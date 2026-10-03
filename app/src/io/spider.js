@@ -293,6 +293,14 @@ export function spiderFingerprint(project) {
   return h.toString(16).padStart(8, '0') + ':' + (project.activities || []).length;
 }
 
+// the same for what the fingerprint above leaves out: resource capacities and every activity's demand (an edit of either changes the levelling)
+export function spiderResourceFingerprint(project) {
+  const text = JSON.stringify([(project.resources || []).map(r => [r.id, r.cap]), (project.activities || []).map(a => [a.id, Object.entries(a.req || {}).filter(([, n]) => n > 0).sort(([x], [y]) => (x < y ? -1 : 1))])]);
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16).padStart(8, '0');
+}
+
 // ----------------------------------------------------------------- import
 export function spiderToProject(textOrObj, opts = {}) {
   const sp = parseSpiderJSON(textOrObj);
@@ -458,7 +466,7 @@ export function spiderToProject(textOrObj, opts = {}) {
   };
   // the Spider source travels with the project (and with every version saved from it): spiderAnalysis(project) reads it
   const retained = reduceSpiderSource(sp);
-  if (retained) { project.spiderSource = retained; project.spiderFp = spiderFingerprint(project); meta.spiderSource = retained; }
+  if (retained) { project.spiderSource = retained; project.spiderFp = spiderFingerprint(project); project.spiderFpR = spiderResourceFingerprint(project); meta.spiderSource = retained; }
   else warnings.push('the Spider source is too large to keep with the project: the Spider float set (super / flex reserves, project duration) is not available for this file');
   meta.spiderSourceKept = retained ? retained.kept : 'none';
   return { project, meta };
