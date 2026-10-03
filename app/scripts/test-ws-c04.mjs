@@ -19,6 +19,9 @@ import { benchSpiderFile } from './spider-bench-synth.mjs';
 import { normalizeCalcOptions, normalizeRcsOptions, rcsMethod, rcsScriptLine, setResourceLevelling, levelledResources, p6Options, p6WhatIf, CALC_SUPPORT } from '../src/workspace/logic/calcOptions.js';
 import { projectToXER } from '../src/io/xer.js';
 import { startLevel } from '../src/workspace/logic/levelRun.js';
+import { levelResults, withResourceLinks, withoutResourceLinks, storedResourceLinks, replayJ12051, storeSpiderResourceLinks, dropSpiderResourceLinks, spiderStoredLinks } from '../src/workspace/logic/levelResults.js';
+import { spiderAnalysis } from '../src/analysis/parity/api.js';
+import { readFileSync } from 'node:fs';
 
 // a headless App: the app's own state/*.js groups (scripts/agent-harness.mjs) plus the workspace commit path; one Undo step like the app
 const kit = await loadKit();
@@ -143,6 +146,7 @@ await t('F10/F19 commands: CPM, Level, Peaks, Costs on Riverside through the app
   const r2 = runCommand(api, 'level', {}, { log });
   const lev = E.airl(p, E.makeOrder(p, 'LST'));
   eq([r2.status, r2.kind, r2.finishWd, r2.overResDays], ['ok', 'level', lev.makespanWd, 0], 'Level: AIRL finish ' + lev.makespanWd + ' wd, no overload');
+  eq(r2.critical, E.airlCritical(p, lev).size, 'levelled critical count = the engine airlCritical chain (' + r2.critical + ')');
   eq(runDelta(log.list()[0], log.list()[1]).finishWd, lev.makespanWd - cpm.makespanWd, 'delta vs the CPM run in wd');
   ok(resolvedKeys(log.list()[0], log.list()[1]).length > 0, 'levelling resolves the CPM overload warnings');
   const r3 = runCommand(api, 'cpm', { chainPeaks: false, chainCosts: false }, { log });
@@ -283,6 +287,64 @@ await t('F18 Level command: methods per profile, resources to level through the 
   startLevel(h2.api, { method: 'optimizationPlus' }, { onDone: (r) => { r4 = r; } }, { defer: P2.defer }); P2.run();
   const run4 = h2.app.spiderRunOf(h2.app.leveled);
   ok(r4.status === 'ok' && !r4.cancelled && run4.picked, 'run to the end: the app plan is labelled best of variants (' + run4.picked.field + ' ' + run4.picked.direction + ')');
+});
+
+// ================================================================ F44 levelling results
+await t('F44 AIRL plan: resource dependency, delay reason, RC float, RCP, assignment floats, unlimited copy, determinism', () => {
+  const p = tiny(), { app, api } = headless(p);
+  ok(levelResults(app) === null, 'no levelled plan: nothing to report');
+  app.runLevel(false);
+  const r = levelResults(app);
+  eq([r.mode, r.finish.wd, r.cpm.wd], ['airl', 10, 5], 'AIRL 10 wd against CPM 5 wd');
+  eq(r.links.map(l => [l.from, l.to, l.resource, l.gap]), [['A', 'B', 'R', 0]], 'one resource dependency A -> B on R, no gap');
+  eq(r.delays.map(d => [d.id, d.delay, d.resource, d.blocker]), [['B', 5, 'R', 'A']], 'B delayed 5 wd by A on R');
+  eq(r.rows.map(x => [x.id, x.cpmTf, x.rcTf, x.rcCritical]), [['S', 0, 0, true], ['A', 0, 0, true], ['B', 0, 0, true], ['F', 0, 0, true]], 'RC float 0 on the chain S-A-B-F (logic + the dependency)');
+  eq(r.rcp, ['S', 'A', 'B', 'F'], 'Resource Critical Path in start order');
+  eq(r.assign.map(x => [x.id, x.res, x.float]), [['A', 'R', 0], ['B', 'R', 0]], 'assignment floats: A is followed by B on R at once, B ends the chain');
+  ok(r.unlimited.equal, 'unlimited copy: no dependency and its RCP equals the CPM critical path');
+  ok(r.determinism.identical, 'the plan order replays identically through plain airl()');
+  const linked = withResourceLinks(p, r.links);
+  eq(E.solveCPM(linked).makespanWd, 10, 'as logic links the CPM reproduces the levelled 10 wd');
+  eq(storedResourceLinks(linked), [{ from: 'A', to: 'B' }], 'the added link is flagged as a resource link');
+  eq(E.solveCPM(withoutResourceLinks(linked, [{ from: 'A', to: 'B' }])).makespanWd, 5, 'Disable removes it: back to 5 wd');
+  const c = api.commit(linked, 'Resource links'); ok(c.ok && storedResourceLinks(app.project).length === 1, 'committed through the one commit path');
+});
+await t('F44 Spider RSC plan: generated dependency, delay in hours, RC float, unlimited copy (scripts/test-spider-ui.mjs hand-computed plan)', () => {
+  const f = build({
+    acts: [act('S', 0), act('A', 16), act('B', 8), act('C', 8), act('D', 8), act('E', 8)],
+    links: [link('S', 'A'), link('S', 'B'), link('A', 'C'), link('B', 'D'), link('C', 'E'), link('D', 'E')],
+    over: { resources: [res('R1', 1)], assigns: [asg('A', 'R1'), asg('B', 'R1')] },
+  });
+  const { project } = SP.spiderToProject(f);
+  const { app } = headless(project, { custom: true });
+  app.spiderLevelRun({ field: 'start', direction: 'asc', variant: 'advance' });
+  const r = levelResults(app);
+  eq([r.mode, r.finish.h, r.cpm.h], ['spider-rsc', 40, 32], 'levelled 40 working hours (Mon 08:00 - Fri 17:00) against the CPM 32 h');
+  eq(r.links.map(l => [l.from, l.to, l.resource]), [['B', 'A', 'R1']], 'generated dependency B -> A on R1');
+  eq(r.delays.map(d => [d.id, d.delay, d.blocker]), [['A', 8, 'B']], 'A delayed 8 working hours, held by B');
+  const tf = Object.fromEntries(r.rows.map(x => [x.id, x.rcTf]));
+  eq([tf.A, tf.B, tf.C, tf.E, tf.D], [0, 0, 0, 0, 16], 'RC float 0 on B-A-C-E, D 16 h (Tue 17:00 to Fri 08:00)');
+  ok(['A', 'C', 'E'].every(x => r.rcp.includes(x)) && r.rcp.indexOf('A') < r.rcp.indexOf('C') && !r.rcp.includes('D'), 'RCP ' + r.rcp.join(' ') + ' in start order, D not on it');
+  eq(r.assign.map(x => [x.id, x.res, x.float]), [['A', 'R1', 0], ['B', 'R1', 0]], 'assignment floats on R1: B hands over to A at once');
+  ok(r.unlimited.equal, 'R1 not levelled: no dependency, RCP = Spider CPM critical path (' + r.unlimited.cpm.join(' ') + ')');
+  ok(r.determinism.identical, 'levelled again with the same options: identical dates');
+  // store the generated dependency the way Spider does (f_ResourLink = Yes, not used in scheduling), through the commit path
+  const cpmFinish = spiderAnalysis(app.project).finish;
+  const stored = storeSpiderResourceLinks(app.project, r.links);
+  eq(spiderStoredLinks(stored), [{ from: 'B', to: 'A' }], 'stored in the Spider source as a resource link');
+  ok(storeSpiderResourceLinks(stored, r.links) === stored, 'storing twice adds nothing');
+  const c = headless(project, { custom: true }); // a fresh app on the original project
+  const res1 = c.api.commit(stored, 'Resource links');
+  ok(res1.ok && spiderStoredLinks(c.app.project).length === 1, 'committed: the link is on the open project');
+  const a2 = spiderAnalysis(c.app.project);
+  eq([a2.finish, a2.stale], [cpmFinish, false], 'the Spider CPM ignores it (same finish) and the view is not stale');
+  eq(networkFromSpider(c.app.project.spiderSource).resourceLinks.length, 1, 'the next levelling reads it (net.resourceLinks)');
+  eq(spiderStoredLinks(dropSpiderResourceLinks(stored, [{ from: 'B', to: 'A' }])), [], 'Disable removes it again');
+});
+await t('F44 / F41 engine invariant: the stored order replays j12051_2 to 227 d through plain airl()', () => {
+  const sm = readFileSync(new URL('../public/uploads/j12051_2.sm', import.meta.url), 'utf8');
+  const bo = JSON.parse(readFileSync(new URL('../public/best-order-227.json', import.meta.url), 'utf8'));
+  eq(replayJ12051(E, sm, bo.order), { mk: 227, ok: true }, '227 d, audit clean');
 });
 
 console.log(`\ntest-ws-c04: ${passes} passed, ${fails} failed`);
