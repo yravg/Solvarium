@@ -8,7 +8,6 @@
 // Handling is idempotent on the event ID, and an event older than the last one applied never rolls the
 // subscription back (out-of-order delivery); invoices are recorded whatever the order.
 import { createHmac, timingSafeEqual } from 'crypto';
-import { tx } from './db/migrate.mjs';
 import { applyPlan } from './plans.mjs';
 import { tagInvoice, tagSubscription } from './billing/meta.mjs';
 
@@ -41,38 +40,39 @@ export function handleWebhook(db, provider, raw, signature, { now = Date.now() }
   try { e = provider.parse(raw); } catch { return { status: 400, result: 'bad payload' }; }
   if (e.ignored) return { status: 200, result: 'ignored' }; // a type or account we do not act on: answered 200 so the provider stops retrying
   if (!e.id || !e.type || !e.occurredAt || !e.accountId) return { status: 400, result: 'bad payload' };
-  return tx(db, () => {
-    if (db.prepare('SELECT 1 FROM webhook_events WHERE id = ?').get(e.id)) return { status: 200, result: 'duplicate' };
-    db.prepare('INSERT INTO webhook_events (id, type, occurred_at, received_at) VALUES (?, ?, ?, ?)').run(e.id, e.type, e.occurredAt, new Date(now).toISOString());
+  return db.tx(async (t) => {
+    await t.lockAccount(e.accountId); // first, and in the same order as the plan actions: two events for one account queue up
+    // the event ID is the primary key: a repeat delivery inserts nothing (also under a race between two deliveries)
+    if (!await t.get('INSERT INTO webhook_events (id, type, occurred_at, received_at) VALUES (?, ?, ?, ?) ON CONFLICT (id) DO NOTHING RETURNING id', e.id, e.type, e.occurredAt, new Date(now).toISOString())) return { status: 200, result: 'duplicate' };
     if (e.invoice) {
       const i = e.invoice;
-      db.prepare(`INSERT INTO invoices (id, account_id, amount_cents, currency, status, issued_at, pdf_url) VALUES (?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT (id) DO UPDATE SET status = excluded.status, pdf_url = coalesce(excluded.pdf_url, invoices.pdf_url)`)
-        .run(i.id, e.accountId, i.amountCents, i.currency, i.status, i.issuedAt, i.pdfUrl);
-      tagInvoice(db, e, provider);
+      await t.run(`INSERT INTO invoices (id, account_id, amount_cents, currency, status, issued_at, pdf_url) VALUES (?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT (id) DO UPDATE SET status = excluded.status, pdf_url = coalesce(excluded.pdf_url, invoices.pdf_url)`,
+      i.id, e.accountId, i.amountCents, i.currency, i.status, i.issuedAt, i.pdfUrl);
+      await tagInvoice(t, e, provider);
     }
     if (!e.subscription) return { status: 200, result: 'applied' };
-    const cur = db.prepare('SELECT last_event_at FROM subscriptions WHERE account_id = ?').get(e.accountId);
+    const cur = await t.get('SELECT last_event_at FROM subscriptions WHERE account_id = ?', e.accountId);
     if (cur && Date.parse(cur.last_event_at) > Date.parse(e.occurredAt)) return { status: 200, result: 'stale' };
     const s = e.subscription;
-    db.prepare(`INSERT INTO subscriptions (account_id, provider, provider_sub_id, tier, status, renews_at, cancel_at_period_end, last_event_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    await t.run(`INSERT INTO subscriptions (account_id, provider, provider_sub_id, tier, status, renews_at, cancel_at_period_end, last_event_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT (account_id) DO UPDATE SET provider_sub_id = excluded.provider_sub_id, tier = excluded.tier, status = excluded.status,
-        renews_at = excluded.renews_at, cancel_at_period_end = excluded.cancel_at_period_end, last_event_at = excluded.last_event_at`)
-      .run(e.accountId, provider.name, s.id, s.tier, s.status, s.renewsAt, s.cancelAtPeriodEnd ? 1 : 0, e.occurredAt);
-    tagSubscription(db, e);
+        renews_at = excluded.renews_at, cancel_at_period_end = excluded.cancel_at_period_end, last_event_at = excluded.last_event_at`,
+    e.accountId, provider.name, s.id, s.tier, s.status, s.renewsAt, s.cancelAtPeriodEnd ? 1 : 0, e.occurredAt);
+    await tagSubscription(t, e);
     // active or past due keeps the paid plan; canceled (at the period end) returns the account to free,
     // and the projects beyond the free limit become read-only (T-14-09)
     const tier = s.status === 'canceled' ? 'free' : s.tier;
-    const had = db.prepare('SELECT plan_tier FROM accounts WHERE id = ?').get(e.accountId);
-    if (had && had.plan_tier !== tier) applyPlan(db, { accountId: e.accountId, user: 'billing:' + provider.name, tier, now });
+    const had = await t.get('SELECT plan_tier FROM accounts WHERE id = ?', e.accountId);
+    if (had && had.plan_tier !== tier) await applyPlan(t, { accountId: e.accountId, user: 'billing:' + provider.name, tier, now });
     return { status: 200, result: 'applied' };
   });
 }
 
 // Billing screen: plan, renewal and every past payment.
-export function billingSummary(db, accountId) {
-  const acc = db.prepare('SELECT plan_tier FROM accounts WHERE id = ?').get(accountId);
-  const sub = db.prepare('SELECT tier, status, renews_at, cancel_at_period_end FROM subscriptions WHERE account_id = ?').get(accountId) || null;
-  const invoices = db.prepare('SELECT id, amount_cents, currency, status, issued_at, pdf_url FROM invoices WHERE account_id = ? ORDER BY issued_at DESC').all(accountId);
+export async function billingSummary(db, accountId) {
+  const acc = await db.get('SELECT plan_tier FROM accounts WHERE id = ?', accountId);
+  const sub = await db.get('SELECT tier, status, renews_at, cancel_at_period_end FROM subscriptions WHERE account_id = ?', accountId) || null;
+  const invoices = await db.all('SELECT id, amount_cents, currency, status, issued_at, pdf_url FROM invoices WHERE account_id = ? ORDER BY issued_at DESC', accountId);
   return { tier: acc ? acc.plan_tier : null, subscription: sub && { ...sub, cancel_at_period_end: !!sub.cancel_at_period_end }, invoices };
 }

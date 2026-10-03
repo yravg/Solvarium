@@ -37,7 +37,7 @@ ok(b.projects.find(p => p.code === 'DEMO').demo && b.updates.length === 1, 'the 
 
 console.log('upload over the records API');
 const mailer = memoryMailer();
-const db = openDb(':memory:');
+const db = await openDb(':memory:');
 const srv = createServer(createApp({ db, mailer }));
 await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${srv.address().port}`;
