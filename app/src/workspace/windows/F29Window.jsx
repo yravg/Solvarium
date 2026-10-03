@@ -7,6 +7,7 @@ import { BUDGET_BYTES, CEILING_BYTES, sizeMeter, sizeFromChangelog, dataFormatOf
 import indexHtml from '../../../index.html?raw';
 import pkgText from '../../../package.json?raw';
 import { Chip, Btn, Sec, Kpi, Tabs, Bar, Check, copyText, winTip, onCtx, tipProps } from './c10kit.jsx';
+import { KINDS as USAGE_KINDS, canToggle, serverTotals, localCounts } from '../logic/usageCounters.js';
 
 const STORE_KEY = 'airl.projects.v1';
 const kind = { ok: 'good', 'over-budget': 'warn', 'over-ceiling': 'bad', unknown: 'na' };
@@ -22,6 +23,19 @@ export default function F29Window({ api }) {
   const [online, setOnline] = React.useState(() => typeof navigator === 'undefined' || navigator.onLine !== false);
   const [crashOn, setCrashOn] = React.useState(() => !!prefs.get('crash', false));
   const [lastErr, setLastErr] = React.useState(null);
+  const [usageOn, setUsageOn] = React.useState(() => !!prefs.get('usage', false)), [usage, setUsage] = React.useState(null);
+  const owner = canToggle(api.role());
+  React.useEffect(() => {              // counters on: the server recorder when it answers (signed-in operator), else what this browser stores
+    if (!usageOn) { setUsage(null); return undefined; }
+    let live = true; const rd = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch { return d; } };
+    const local = { source: 'local', counts: localCounts({ updates: rd('airl.updates.v1', []), projects: rd('airl.projects.v1', null), sessions: rd('airl.agent.sessions.v1', []) }) };
+    setUsage(local);
+    (typeof fetch === 'function' ? fetch('/api/ops/usage?period=month', { credentials: 'same-origin' }).then(r => (r.ok ? r.json() : null)).catch(() => null) : Promise.resolve(null)).then(j => {
+      const tot = serverTotals(j); if (live && tot) setUsage({ source: 'server', counts: tot });
+    });
+    return () => { live = false; };
+  }, [usageOn]);
+  const toggleUsage = (v) => { if (!owner) return; setUsageOn(v); prefs.set('usage', v); };
   React.useEffect(() => { const up = () => setOnline(true), down = () => setOnline(false); window.addEventListener('online', up); window.addEventListener('offline', down); return () => { window.removeEventListener('online', up); window.removeEventListener('offline', down); }; }, []);
   React.useEffect(() => {
     if (!crashOn) { setLastErr(null); return undefined; }
@@ -44,6 +58,12 @@ export default function F29Window({ api }) {
   const buildInfo = [`SchedMate ${APP_VERSION}`, `commit ${APP_COMMIT}`, `data format ${dataFormatOf(STORE_KEY)}`, act ? `open version ${code} · ${label} · ${dd}` : 'no saved version open', `platform ${platformName()}`].join('\n');
   const doCopy = (id, text) => copyText(text).then(() => { setCopied(id); setTimeout(() => setCopied(c => (c === id ? '' : c)), 1500); });
   const pick = (e) => { const f = e.target.files && e.target.files[0]; setPicked(f ? { name: f.name, size: f.size } : null); };
+  const [health, setHealth] = React.useState(null);   // GET /healthz of the server that served this page; null while asking, false when nothing answers (a static build)
+  React.useEffect(() => {
+    let live = true;
+    (typeof fetch === 'function' ? fetch('/healthz').then(r => (r.ok ? r.json() : false)).catch(() => false) : Promise.resolve(false)).then(j => { if (live) setHealth(j && typeof j === 'object' && j.ok ? j : false); });
+    return () => { live = false; };
+  }, []);
   const toggleCrash = (b) => { setCrashOn(b); prefs.set('crash', b); };
 
   const sample = React.useMemo(() => { const e = new TypeError('cannot read properties of undefined'); e.stack = 'TypeError: x\n    at solveCPM (engine.js:1:1)\n    at onLevel (App.js:1:1)'; return e; }, []);
@@ -64,6 +84,11 @@ export default function F29Window({ api }) {
         <div className="c10-filters" style={{ marginTop: 8 }}>
           <Btn onClick={() => doCopy('build', buildInfo)} tip="ws.f29.tip_copy_build" testid="f29-copy-build">{copied === 'build' ? t('ws.f29.copied') : t('ws.f29.copy_build')}</Btn>
         </div>
+        <div className="c10-filters" style={{ marginTop: 8 }} data-testid="f29-health">
+          <span className="c4-muted">{t('ws.f29.health')}</span>
+          {health ? <code className="c4-mono" data-testid="f29-health-json">{JSON.stringify(health)}</code> : <span className="c4-muted" data-testid="f29-health-none">{health === null ? '…' : t('ws.f29.health_none')}</span>}
+        </div>
+        <div className="c10-note" style={{ marginTop: 6 }} data-testid="f29-checklist">{t('ws.f29.checklist')}</div>
       </Sec>
       <Sec title={t('ws.f29.notes')} right={<span className="c4-muted">{t('ws.f29.notes_sub')}</span>} testid="f29-notes">
         {notes.map(n => (
@@ -168,7 +193,13 @@ export default function F29Window({ api }) {
             <span className={leaks ? 'c10-no' : 'c10-ok'} data-testid="f29-crash-check">{leaks ? t('ws.f29.crash_leak') : t('ws.f29.crash_clean')}</span>
           </div>
         </div>
-        <div className="c10-card" style={{ marginTop: 8 }} data-testid="f29-usage"><h5>{t('ws.f29.usage_title')}</h5><p>{t('ws.f29.usage_text')}</p></div>
+        <div className="c10-card" style={{ marginTop: 8 }} data-testid="f29-usage"><h5>{t('ws.f29.usage_title')} <Chip kind={usageOn ? 'warn' : 'good'} testid="f29-usage-state">{usageOn ? 'ON' : t('ws.f29.tel_off')}</Chip></h5><p>{t('ws.f29.usage_text')}</p>
+          <span {...tipProps('ws.f29.tip_usage')}><Check checked={usageOn} off={!owner} onChange={toggleUsage} label={t('ws.f29.usage_label')} sub={owner ? t('ws.f29.usage_sub') : t('ws.f29.usage_owner')} testid="f29-usage-toggle" /></span>
+          {usageOn && usage ? (
+            <div data-testid="f29-usage-counters" style={{ marginTop: 6 }}>
+              <div className="c4-kpis">{USAGE_KINDS.map(k => <Kpi key={k} label={t('ws.f29.u_' + k.replace(/-/g, '_'))} value={usage.counts[k] == null ? '—' : num(usage.counts[k])} testid={'f29-u-' + k} />)}</div>
+              <div className="c10-note" data-testid="f29-usage-source">{usage.source === 'server' ? t('ws.f29.u_server', { from: usage.counts.from, to: usage.counts.to, n: usage.counts.tenants }) : t('ws.f29.u_local')}</div>
+            </div>) : null}</div>
       </Sec>
     </>
   );
