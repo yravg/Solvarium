@@ -31,7 +31,7 @@ const pack = (text) => gzipSync(Buffer.from(text, 'utf8'), { level: 9 }).toStrin
 const chunks = {};
 const js = readFileSync(join(assets, jsFile), 'utf8').replace(/import\("\.\/([^"]+\.js)"\)/g, (m, f) => {
   const src = files.includes(f) ? readFileSync(join(assets, f), 'utf8') : '';
-  if (!src || /\bimport\b/.test(src)) return m;
+  if (!src || /(?:^|[;}\n])\s*import\s*[{*"'(\w]/.test(src)) return m; // a real import statement (a translation may use the word "import" in a string)
   chunks[f] = pack(src);
   return '__SM_CHUNK__(' + JSON.stringify(f) + ')';
 });
