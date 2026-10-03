@@ -4,6 +4,9 @@ import sx from '../util/sx.js';
 import { useUncertainty, UncHead, UncCells, UncBar } from './DataUncertainty.jsx';
 import { tr } from '../i18n/index.js';
 import { canEdit, useRole } from '../projects/role.js';
+import WsEmbed from '../workspace/components/WsEmbed.jsx';
+import { useBus } from '../workspace/components/useBus.js';
+import { sortRows } from '../workspace/logic/rowSort.js';
 
 const mono = "'IBM Plex Mono',monospace";
 const card = { background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8 };
@@ -11,8 +14,11 @@ const secLbl = { fontFamily: mono, fontSize: 10, fontWeight: 600, letterSpacing:
 const headCell = { fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: '#8A8264' };
 const cellInput = { fontSize: 11, padding: '4px 7px', borderRadius: 5, border: '1px solid #E4DAC4', background: '#FFFDF6', color: '#16261F' };
 
-export default function DataTab({ v, ctx }) {
+export default function DataTab({ v, ctx, app }) {
   const u = useUncertainty(ctx);
+  // Filters / Sort menus (F24) and the selector bar (F20) share their state with the Gantt and the F09 table through the view bus
+  const [wsFilter] = useBus('filter', null), [wsSort] = useBus('sort.activities', null), wsIds = wsFilter && wsFilter.ids ? new Set(wsFilter.ids) : null;
+  const shown = (a) => (!u || u.show(a.id)) && (!wsIds || wsIds.has(a.id));
   const viewOnly = !canEdit(useRole()); // T-12-04: a viewer can look but not save
   return (
     <fieldset disabled={viewOnly} data-testid="data-fieldset" title={viewOnly ? tr('roles.viewer_tip') : undefined} style={{ border: 0, margin: 0, padding: 0, minWidth: 0, height: '100%' }}>
@@ -67,11 +73,13 @@ export default function DataTab({ v, ctx }) {
           <span style={secLbl}>{tr('datatab.activities')}</span>
           <span style={{ fontSize: 11.5, color: '#8A8264' }}>{v.dActsCaption}</span>
           <div style={{ flex: 1 }} />
+          <WsEmbed app={app} kind="filters" mode="data" />
           <UncBar u={u} />
           {v.dEditable ? (
             <button onClick={v.onAddAct} className="btn sm">{tr('datatab.add_activity')}</button>
           ) : null}
         </div>
+        <WsEmbed app={app} kind="selector" tableView="activities" />
         <div style={sx(v.dHeadGrid)}>
           <span style={headCell}>ID</span>
           <span style={headCell}>NAME</span>
@@ -90,7 +98,7 @@ export default function DataTab({ v, ctx }) {
         </div>
         <div style={{ flex: 1, overflowY: 'auto' }}>
           {u && u.empty ? <div data-testid="unc-empty" style={{ padding: 14, fontSize: 12, color: '#5C6B60' }}>{tr('data.unc_empty')}</div> : null}
-          {v.dEditable ? v.dActs.filter(a => !u || u.show(a.id)).map(a => (
+          {v.dEditable ? sortRows(v.dActs.filter(shown), wsSort).map(a => (
             <div key={a.id} style={sx(a.grid)}>
               <span style={{ fontFamily: mono, fontSize: 11, fontWeight: 600, color: '#5C6B60' }}>{a.id}</span>
               <input key={a.nameKey} aria-label={'NAME ' + a.id} defaultValue={a.name} onBlur={a.onName} style={{ fontFamily: "'Space Grotesk',sans-serif", fontSize: 12, padding: '4px 7px', borderRadius: 5, border: '1px solid #E4DAC4', background: '#FFFDF6', color: '#16261F' }} />
@@ -120,7 +128,7 @@ export default function DataTab({ v, ctx }) {
           {v.dReadonly ? (
             <>
               <div style={{ padding: 14, fontSize: 12, lineHeight: 1.6, color: '#5C6B60' }}>{v.dReadonlyNote}</div>
-              {v.dActsRo.filter(a => !u || u.show(a.id)).map(a => (
+              {sortRows(v.dActsRo.filter(shown), wsSort).map(a => (
                 <div key={a.id} style={sx(a.grid)}>
                   <span style={{ fontFamily: mono, fontSize: 10.5, fontWeight: 600, color: '#5C6B60' }}>{a.id}</span>
                   <span style={{ fontSize: 11.5, color: '#16261F' }}>{a.name}</span>
