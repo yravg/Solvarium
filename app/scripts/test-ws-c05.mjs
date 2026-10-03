@@ -33,6 +33,14 @@ const near = (a, b, m, tol = 1e-6) => { assert.ok(Math.abs(a - b) <= tol, m + ` 
 const section = (name) => console.log(name);
 
 // ================================================================= F11 the relation: volume = prod x number x load x hours
+section('F11 table settings: which optional columns the assignments grid shows (SP-05-05)');
+{
+  eq(CALC.GRID_COLUMNS.map(c => c.key).join(), 'act,res,type,num,nummin,prod,load,ldmin,var,team,flag,hours,cost,x', 'the grid has fourteen tracks in board order');
+  eq(CALC.OPTIONAL_COLUMNS.join(), 'type,nummin,prod,load,ldmin,var,team,flag', 'eight columns can be hidden; activity, resource, Number, hours and cost cannot');
+  eq(CALC.gridTemplate([]), '46px minmax(150px,1.4fr) 84px 62px 58px 62px 58px 58px 32px 52px 24px 72px 82px 24px', 'no choice: the grid as before');
+  eq(CALC.gridTemplate(['prod', 'team', 'act', 'nope']).split(' ').map((x, i) => (x === '0px' ? CALC.GRID_COLUMNS[i].key : null)).filter(Boolean).join(), 'prod,team', 'a hidden column has a 0 px track; the fixed columns and unknown keys are ignored');
+  eq(CALC.cleanHidden(['team', 'act', 'x', 'team', 'prod']).join(), 'prod,team', 'the saved list is cut to optional keys, once each, in grid order');
+}
 section('F11 assignCalc: the productivity / workload relation');
 {
   // 300 m2 in 5 d (40 h) with RH011 x 2 (AT-052): each unit 3.75 m2/h, the set 7.5 m2/h

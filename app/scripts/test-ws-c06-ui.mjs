@@ -209,6 +209,11 @@ if (want('F58')) {
   const firstBefore = await app(pg, () => window.__wsApp.project.ext.F58.centres[0].code);
   await pg.click(tid('f58-cdown-' + firstBefore)); await pg.waitForTimeout(300);
   ok(await app(pg, () => window.__wsApp.project.ext.F58.centres[1].code) === firstBefore, 'reordering a centre is saved');
+  // drag to reorder (the board's gesture): drop the last centre on the first one
+  const codesNow = await app(pg, () => window.__wsApp.project.ext.F58.centres.map(c => c.code));
+  const lastC = codesNow[codesNow.length - 1], firstC = codesNow[0];
+  await pg.dragAndDrop(tid('f58-cstruct-' + lastC), tid('f58-cstruct-' + firstC)); await pg.waitForTimeout(300);
+  ok(await app(pg, () => window.__wsApp.project.ext.F58.centres[0].code) === lastC, 'dragging a centre onto another puts it first (' + lastC + ')');
   await pg.selectOption(tid('f58-comp-centre-FX'), { index: 1 }); await pg.waitForTimeout(300);
   ok(await app(pg, () => window.__wsApp.project.ext.F58.centres.some(c => c.members.some(m => m.type === 'component' && m.id === 'FX'))), 'a component points at one centre');
   await shot(pg, 'F58-structure');
@@ -254,6 +259,14 @@ if (want('F59')) {
   ok(/4,780\.00/.test(await text(pg, tid('f59-cost-C30'))), 'cost plan prices each day at the price in force (115 then 121 from 02-Sep): 4,780.00');
   ok(/0/.test(await text(pg, tid('f59-deficit-R50'))), 'rebar is covered');
   await shot(pg, 'F59-materials');
+  // Columns chooser
+  await pg.click(tid('f59-cols'));
+  await pg.uncheck(tid('f59-col-price')); await pg.uncheck(tid('f59-col-periods'));
+  ok(!/Periods/.test(await text(pg, tid('f59-table'))) && /Consumption/.test(await text(pg, tid('f59-table'))), 'Columns chooser: price columns hidden, Consumption stays');
+  ok(await app(pg, () => JSON.parse(localStorage.getItem('airl.ws.F59.cols')).join() === 'code,name,unit,type,opening,consumption,supply,net,cost_plan,deficit'), 'the choice is saved per user');
+  await pg.click(tid('f59-cols-reset')); await pg.click(tid('f59-cols'));
+  ok(/Periods/.test(await text(pg, tid('f59-table'))), 'Show every column restores the table');
+  await pg.click(tid('f59-open-f14')); await pg.waitForTimeout(300);
   // a new material with the four entry types and a negative (supply) entry
   await pg.click(tid('f59-add')); await pg.waitForTimeout(300);
   const codes = await app(pg, () => window.__wsApp.project.ext.F59.materials.map(m => m.code));

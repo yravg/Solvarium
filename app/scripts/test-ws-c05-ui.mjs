@@ -122,6 +122,11 @@ ok(/All materials: used/.test(await text('[data-testid="f14-mat-caption"]')), 'M
 await pg.selectOption('[data-testid="f14-msel"]', { label: 'C30 Concrete C30/37' });
 ok(/Concrete C30\/37: used 40 m3, supplied 30 m3, lowest balance -13\.3/.test(await text('[data-testid="f14-mat-caption"]')), 'Concrete: used 40, supplied 30, lowest balance -13.3: ' + await text('[data-testid="f14-mat-caption"]'));
 await shot('f14-material-hist');
+await pg.click('[data-testid="f14-tab-gantt"]');
+ok(!(await pg.isDisabled('[data-testid="f14-htypechip-material"]')) && await pg.isDisabled('[data-testid="f14-htypechip-user"]'), 'Gantt strip header: histogram type chips (Material open, User field off)');
+await pg.click('[data-testid="f14-htypechip-cost"]');
+ok(await pg.isVisible('[data-testid="f14-cost-svg"]'), 'a strip chip opens that histogram type');
+await pg.click('[data-testid="f14-htype-material"]'); 
 await pg.click('[data-testid="f14-tab-report"]');
 ok(/UNLEVELED - 29 res-days, 10 windows/.test(await text('[data-testid="f14-md-text"]')), 'Markdown report is labelled UNLEVELED with 29 res-days');
 const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="f14-md"]')]);
@@ -147,6 +152,7 @@ await shot('f17-table');
 await pg.fill('[data-testid="f17-search"]', 'pil'); ok((await pg.$$('[data-testid^="f17-row-"]')).length === 1, 'the filter finds Piling rig'); await pg.fill('[data-testid="f17-search"]', '');
 await pg.click('[data-testid="f17-row-EXC"]');
 await pg.waitForSelector('[data-testid="f17-props"]');
+ok(/existing rate 600 \/d/.test(await text('[data-testid="f17-cost-basis-0"]')), 'cost component Basis: ' + await text('[data-testid="f17-cost-basis-0"]'));
 // flag effects are previewed before they are written
 await pg.uncheck('[data-testid="f17-flag-peak"]');
 ok(/29 to 21/.test(await text('[data-testid="f17-fx-peak"]')) && /30,600/.test(await text('[data-testid="f17-fx-peak"]')), 'Peak off preview: overloaded res-days 29 to 21, cost unchanged: ' + await text('[data-testid="f17-fx-peak"]'));
@@ -338,6 +344,17 @@ console.log('F11 assignments (Riverside demo, day grid)');
 await pg.waitForSelector('[data-testid="f11-row-A4|r|EXC"]');
 ok((await text('[data-testid="f11-source"]')).includes('Day grid') && await pg.isVisible('[data-testid="f11-dayhint"]'), 'the day grid says it books whole units');
 ok(/^6,016 h$/.test(await text('[data-testid="f11-total-hours"]')) && /222,870/.test(await text('[data-testid="f11-total-cost"]')), 'Riverside: 6,016 resource-hours and 222,870 cost (the F17 / F14 totals): ' + await text('[data-testid="f11-total-hours"]') + ' / ' + await text('[data-testid="f11-total-cost"]'));
+
+// Table settings (Ctrl+S in the window): hide optional columns, saved per user
+ok(await pg.isVisible('[data-testid="f11-prod-A4|r|EXC"]'), 'Productivity column visible by default');
+await pg.click('[data-testid="f11-root"]', { position: { x: 5, y: 5 } }); await pg.keyboard.press('Control+s');
+await pg.waitForSelector('[data-testid="f11-settings-menu"]');
+await pg.uncheck('[data-testid="f11-col-prod"]'); await pg.uncheck('[data-testid="f11-col-team"]');
+ok(!(await pg.isVisible('[data-testid="f11-prod-A4|r|EXC"]')) && await pg.isVisible('[data-testid="f11-number-A4|r|LAB"]'), 'Ctrl+S opens Table settings; Prod is hidden, Number stays');
+ok(await pg.evaluate(() => JSON.parse(localStorage.getItem('airl.ws.F11.hidden')).join() === 'prod,team'), 'the choice is saved per user');
+await pg.click('[data-testid="f11-settings-reset"]');
+ok(await pg.isVisible('[data-testid="f11-prod-A4|r|EXC"]'), 'Show every column brings it back');
+await pg.keyboard.press('Control+s');
 await setCell('f11-number-A4|r|LAB', '2.5');
 ok(/whole units/.test(await text('[data-testid="f11-msg"]')) && await cellVal('f11-number-A4|r|LAB') === '3', 'Number 2.5 on the day grid is refused with the reason, the cell keeps 3');
 await setCell('f11-load-A4|r|EXC', '62.5'); await setCell('f11-prod-A4|r|EXC', '8');

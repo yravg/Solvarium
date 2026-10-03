@@ -330,6 +330,7 @@ import * as X from '../src/workspace/logic/eva.js';
   eq(upd.updated, 1, 'existing code is updated'); eq(upd.added, 1, 'new code is added'); eq(upd.model.materials.find(x => x.code === 'W01').opening, 40, 'opening updated'); eq(upd.model.materials.find(x => x.code === 'W01').type, 'reusable', 'type updated');
   ok(upd.errors.length >= 1 && upd.errors.some(e => /BAD/.test(e)), 'bad row listed, not guessed'); eq(upd.model.entries.length, 1, 'entries are never touched by an import');
   eq(M.parseMaterialsCsv(m, '').added, 0, 'empty file adds nothing'); ok(M.parseMaterialsCsv(m, 'name,unit\nx,y').errors.length === 1, 'a file without a code column is refused once');
+  eq(M.MATERIAL_COLUMNS.length, 12, 'twelve materials columns'); eq(M.visibleMaterialColumns(null).join(), M.MATERIAL_COLUMNS.join(), 'no choice = every column'); eq(M.visibleMaterialColumns(['net', 'zzz']).join(), 'code,name,net', 'code and name stay, unknown keys dropped, table order');
   // Material rows under the Gantt bars (Ctrl+M) and the Material Gantt mode (SP-11-23)
   const g = M.ganttMaterials(m, ctx);
   eq(g.byAct.get('A1').length, 1, 'A1 carries one material row'); near(g.byAct.get('A1')[0].qty, 1000, 'qty on the row'); eq(g.byAct.get('A1')[0].code, 'W01', 'code on the row'); eq(g.byAct.get('A2'), undefined, 'activities without material have no row');
