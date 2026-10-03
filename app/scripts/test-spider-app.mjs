@@ -398,6 +398,84 @@ await (async () => {
   ok(SPIDER_CALC_KIND === 'spider-calc', 'record kind');
 })();
 
+// ---------------------------------------------------------------- 7. versions saved before the Spider source carried the resource columns
+// The old reduce (before 64a948e) kept resources as { Code, Calen } and assigns as { OperCode, ResCode } and no spiderFpR. Such a version used to load
+// fine, then showed a spurious "edits since import" flag at its first sync (the source said capacity 1 and no demand, the day grid said otherwise).
+const OLD_KEEP = {
+  project: ['Code', 'Name', 'Version', 'CurTime'],
+  obsCont: ['Code', 'Name', 'Calen', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'DurPlan', 'DurPlanD', 'NumDays', 'Reserv', 'ReservD'],
+  activities: ['Code', 'Name', 'Calen', 'DPH', 'Type', 'DurPlan', 'DurPlanD', 'VolPlan', 'StartDir', 'FinDir', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'FinSuperAlap',
+    'Reserv', 'ReservD', 'f_ReservNumDays', 'ReservFinH', 'ReservFinD', 'f_ReservFinNumDays', 'ReservSuperH', 'ReservSuperD', 'f_ReservSuperNegH', 'f_ReservSuperNegD', 'f_ReservNegFinH', 'f_ReservNegStartH',
+    'f_FreeReservH', 'f_FreeReservD', 'f_FlexFinH', 'f_FlexFinD', 'f_FlexStartH', 'f_FlexStartD', 'f_Critical', 'f_CritType', 'NumDays'],
+  links: ['PredCode', 'SuccCode', 'TypeSF', 'LagType', 'Lag', 'LagUnit', 'Calen', 'f_UseInSched', 'f_ResourLink'],
+  resources: ['Code', 'Calen'], assigns: ['OperCode', 'ResCode'], wbs: ['Code'],
+  wbsCont: ['StructCode', 'Code', 'Name', 'Level', 'BSC', 'Start', 'Fin', 'DurPlan', 'DurPlanD', 'NumDays', 'Reserv'], wbsObjects: ['StructCode', 'ObjCode', 'ParentCode'],
+};
+const oldReduce = (sp) => {
+  const out = { v: 1 };
+  for (const [tbl, cols] of Object.entries(OLD_KEEP)) {
+    const rows = tbl === 'project' ? [sp.project] : (sp[tbl] || []);
+    out[tbl] = (tbl === 'project' || tbl === 'obsCont' ? rows.slice(0, 1) : rows).map(r => Object.fromEntries(cols.filter(c => r[c] !== undefined && r[c] !== '').map(c => [c, r[c]])));
+  }
+  for (const tbl of ['weeks', 'days', 'calendars', 'excepts', 'calendarsExcepts']) out[tbl] = (sp[tbl] || []).map(r => ({ ...r }));
+  out.kept = 'full';
+  return out;
+};
+await (async () => {
+  console.log('a version saved before the resource columns / fingerprint loads clean');
+  const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), _m: m }; };
+  const spj = editFile();
+  const fresh = SP.spiderToProject(spj).project;
+  // the stored payload of an old version: the old reduced source, the old fingerprint only, the day grid as the import made it
+  const old = { ...fresh, spiderSource: oldReduce(spj) };
+  delete old.spiderFpR;
+  const storage = mem();
+  const store = createStore({ E, storage, fetchText: async () => '' });
+  const proj = await store.createProject({ project: fresh, code: 'OLD', name: 'Old version' });
+  const cid = proj.cutoffs[0].id, key = [...storage._m.keys()].find(k => k.endsWith('.p.' + cid));
+  const raw = JSON.parse(storage.getItem(key));
+  raw.project = serializeProject(old);
+  storage.setItem(key, JSON.stringify(raw));
+  const stored = JSON.parse(JSON.parse(storage.getItem(key)).project);
+  ok(!('spiderFpR' in stored) && stored.spiderSource.resources.every(r => r.Number === undefined) && stored.spiderSource.assigns.every(r => r.Number === undefined), 'the stored fixture is the old format (no spiderFpR, no Number columns)');
+
+  const loaded = (await store.loadVersion(cid)).project;
+  const a0 = spiderAnalysis(loaded), a1 = spiderAnalysis(fresh);
+  ok(a0.ok && !a0.stale && a0.edits === 0, 'loads not stale and with no edits');
+  eq(loaded.spiderFpR, SP.spiderResourceFingerprint(loaded), 'the resource fingerprint is recomputed silently');
+  eq(loaded.spiderFp, fresh.spiderFp, 'the logic fingerprint is untouched');
+  ok(loaded.spiderSource.resources.every(r => Number(r.Number) === loaded.resources.find(x => x.id === r.Code).cap), 'resource columns rebuilt from the version: capacity (Number) of every resource');
+  const demandOf = (id, rid) => loaded.spiderSource.assigns.filter(r => r.OperCode === id && r.ResCode === rid).reduce((s, r) => s + Number(r.Number || 0), 0);
+  ok(loaded.activities.every(a => Object.entries(a.req).every(([rid, n]) => demandOf(a.id, rid) === n)), 'assign rows rebuilt from the version: demand of every activity');
+  eq(a0.finish, a1.finish, 'the CPM is the same as a fresh import (the columns only feed the levelling)');
+  const lv0 = runSpiderLevel(loaded, {}), lv1 = runSpiderLevel(fresh, {});
+  ok(lv0.ok && lv1.ok, 'it levels');
+  const lvDemo = (r) => JSON.stringify([...r.rows.values()].filter(x => x.code === 'A' || x.code === 'D').map(x => [x.code, x.S, x.F]));
+  eq(lvDemo(lv0), lvDemo(lv1), 'R1 (capacity 1) levels A and D one after the other, same as a fresh import');
+  const sy = syncSpiderSource(loaded);
+  ok(!sy.changed && sy.project === loaded, 'a sync of the untouched version finds nothing to carry over');
+  // the first real edit logs exactly that edit
+  const e = editProject(loaded, q => { actOf(q, 'C').dur += 1; });
+  const r2 = syncSpiderSource(e);
+  ok(r2.unsupported.length === 0 && r2.applied.length === 1 && r2.applied[0].kind === 'duration', 'first edit: exactly one carried-over change (the duration), no capacity / demand noise');
+  eq(spiderAnalysis(r2.project).edits, 1, 'the "edits since import" count is 1, not a spurious dozen');
+  // the same without the migration shows what used to happen
+  const un = syncSpiderSource(editProject(old, q => { actOf(q, 'C').dur += 1; }));
+  ok(un.applied.length > 1, 'without the migration the first sync logs ' + un.applied.length + ' changes (the bug)');
+  // idempotent, and new-format versions are returned as they are
+  ok(SP.migrateSpiderSource(loaded) === loaded, 'migrating again changes nothing (same object)');
+  ok(SP.migrateSpiderSource(fresh) === fresh, 'a current-format project is returned as is');
+  ok(SP.migrateSpiderSource({ name: 'x', activities: [] }).spiderSource === undefined, 'a project without a source passes through');
+  // an old version whose capacity was edited after the import (the old app never tracked that): the migration takes the day grid as the truth
+  const oldEdited = { ...old, resources: old.resources.map(r => (r.id === 'R1' ? { ...r, cap: 3 } : r)) };
+  const m3 = SP.migrateSpiderSource(oldEdited);
+  eq(Number(m3.spiderSource.resources.find(r => r.Code === 'R1').Number), 3, 'the version\'s own capacity is what the levelling uses');
+  ok(spiderAnalysis(m3).edits === 0 && !spiderAnalysis(m3).stale, 'and it is not reported as an edit');
+  // a version whose LOGIC was edited in the old app stays stale (never silently wrong)
+  const oldLogic = { ...old, activities: old.activities.map(a => (a.id === 'B' ? { ...a, dur: a.dur + 1 } : a)) };
+  ok(spiderAnalysis(SP.migrateSpiderSource(oldLogic)).stale === true, 'a logic edit made in the old app is still reported as stale');
+})();
+
 // ---------------------------------------------------------------- optional gate: the owner's real exports
 const DIR = process.env.AIRL_SPIDER_DIR;
 if (!DIR) console.log('real exports: SKIP (set AIRL_SPIDER_DIR and AIRL_SPIDER_MAP)');
