@@ -307,6 +307,49 @@ function miniProject() {
 }
 
 // strings: English and Indonesian carry the same keys, and every key a c06 window uses exists (dynamic keys by prefix)
+// ============================================================ canvas alignment c06: material series, CSV round trip, Gantt rows, EVA actual cost
+import * as X from '../src/workspace/logic/eva.js';
+{
+  const p = miniProject(), cpm = E.solveCPM(p), ctx = makeCtx(p, cpm, START);
+  let m = M.emptyMaterials(), r = M.addMaterial(m, { code: 'W01', name: 'Water', unit: 'L', price: 2 }); m = r.model; const w = r.id;
+  r = M.addEntry(m, { mat: w, kind: 'activity', obj: 'A1', mode: 'fixed', qty: 1000 }); m = r.model;       // A1 = days 0..4, 200 L a day
+  r = M.addDelivery(m, { mat: w, date: dayToIso(START, 2), qty: 500, ref: 'D1' }); m = r.model;
+  // F14 material histogram (SP-11-13): per-day consumption, supply and balance
+  const s = M.materialSeries(m, ctx, w, 8);
+  eq(s.cons.length, 8, 'series spans the asked days'); near(s.cons[0], 200, 'day 0 consumes 200'); near(s.cons[5], 0, 'day 5 nothing'); near(s.sup[2], 500, 'delivery lands on day 2');
+  near(s.bal[0], -200, 'balance after day 0'); near(s.bal[2], -100, 'day 2: -600 + 500'); near(s.bal[4], -500, 'day 4 ends at -500'); near(s.bal[7], -500, 'balance carries on');
+  eq(M.materialSeries(m, ctx, 'nope', 8).cons.reduce((a, b) => a + b, 0), 0, 'unknown material: empty series');
+  eq(M.materialSeries(m, ctx, null, 8).cons[0], 200, 'null = all materials together');
+  // F59 CSV round trip (import next to export)
+  const rows = M.materialsCsvRows(m, ctx);
+  eq(rows[0].slice(0, 6).join(), 'code,name,unit,type,opening,price', 'header starts with the importable columns'); eq(rows[1][0], 'W01', 'row code'); ok(rows[0].includes('deficit'), 'derived columns follow');
+  const csv = rows.map(x => x.join(',')).join('\n');
+  const imp = M.parseMaterialsCsv(M.emptyMaterials(), csv);
+  eq(imp.errors.length, 0, 'round trip has no errors'); eq(imp.added, 1, 'one material added'); eq(imp.model.materials[0].price, 2, 'price read back'); eq(imp.model.materials[0].unit, 'L', 'unit read back');
+  const upd = M.parseMaterialsCsv(m, 'code;name;unit;type;opening;price\r\nW01;Water tank;L;reusable;40;2.5\r\nC9;Cement;t;consumable;0;90\r\nBAD;;;weird;x;y\r\n,x');
+  eq(upd.updated, 1, 'existing code is updated'); eq(upd.added, 1, 'new code is added'); eq(upd.model.materials.find(x => x.code === 'W01').opening, 40, 'opening updated'); eq(upd.model.materials.find(x => x.code === 'W01').type, 'reusable', 'type updated');
+  ok(upd.errors.length >= 1 && upd.errors.some(e => /BAD/.test(e)), 'bad row listed, not guessed'); eq(upd.model.entries.length, 1, 'entries are never touched by an import');
+  eq(M.parseMaterialsCsv(m, '').added, 0, 'empty file adds nothing'); ok(M.parseMaterialsCsv(m, 'name,unit\nx,y').errors.length === 1, 'a file without a code column is refused once');
+  // Material rows under the Gantt bars (Ctrl+M) and the Material Gantt mode (SP-11-23)
+  const g = M.ganttMaterials(m, ctx);
+  eq(g.byAct.get('A1').length, 1, 'A1 carries one material row'); near(g.byAct.get('A1')[0].qty, 1000, 'qty on the row'); eq(g.byAct.get('A1')[0].code, 'W01', 'code on the row'); eq(g.byAct.get('A2'), undefined, 'activities without material have no row');
+  eq(g.summary.length, 1, 'one summary per material'); near(g.summary[0].min, -500, 'lowest balance'); ok(g.summary[0].negFrom != null && g.summary[0].negative, 'negative flagged'); eq(g.acts.join(), 'A1', 'Material Gantt lists only activities that use material');
+}
+// F68 actual material costs feed earned value AC (SP-07-16)
+{
+  const p = E.buildConstruction(), a0 = X.evaCompute({ project: p, startDate: START });
+  ok(a0.ok, 'eva runs on the demo');
+  let m = M.emptyMaterials(), r = M.addMaterial(m, { code: 'C30', name: 'Concrete', unit: 'm3', price: 120 }); m = r.model;
+  r = M.addActual(m, { mat: m.materials[0].id, period: '2024-08', qty: 600, unitCost: 120 }); m = r.model;   // 72,000
+  near(M.actualCost(m), 72000, 'AC +72,000');
+  const p2 = { ...p, ext: { ...(p.ext || {}), F59: m } }, a1 = X.evaCompute({ project: p2, startDate: START });
+  near((a1.project.acwp || 0) - (a0.project.acwp || 0), 72000, 'project ACWP rises by the actual material cost');
+  ok(a1.notes.some(n => n.code === 'matActual' && Math.abs(n.amount - 72000) < 1e-6), 'a note says the material actuals were added');
+  const ph = a1.phases[0]; near((ph.acwp || 0) - (a0.phases[0].acwp || 0), 0, 'phases and activities are not given an amount nobody attributed');
+  const a2 = X.evaCompute({ project: p2, startDate: START, scope: a1.phases[0].name }); near((a2.project.acwp || 0), (X.evaCompute({ project: p, startDate: START, scope: a1.phases[0].name }).project.acwp || 0), 'a phase scope does not take the project-level amount');
+  eq(X.materialActualCost({ ext: {} }), 0, 'no F59: zero');
+}
+
 {
   const { default: c06 } = await import('../src/i18n/ws/c06.strings.js');
   const { readdirSync, readFileSync } = await import('node:fs');
