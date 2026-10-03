@@ -21,7 +21,7 @@ export const useT = (api) => React.useCallback((k, v) => api.t('ws.c7.' + k, v),
 /** re-render when the schedule on screen changes (an edit, a replaced project) even when the host does not re-render the window */
 export function useRev(api) {
   const [, tick] = React.useReducer(n => n + 1, 0);
-  const sig = () => { const a = api.app; return a && a.state ? [a.state.editRev, a.state.tab, a.project && a.project.name, a.project && a.project.activities.length].join('|') : ''; };
+  const sig = () => { const a = api.app; return a && a.state ? [a.state.editRev, a.state.tab, a.state.display, a.leveled ? 1 : 0, a.project && a.project.name, a.project && a.project.activities.length].join('|') : ''; };
   React.useEffect(() => { let last = sig(); const h = setInterval(() => { const s = sig(); if (s !== last) { last = s; tick(); } }, 300); return () => clearInterval(h); }, [api]); // eslint-disable-line react-hooks/exhaustive-deps
   return sig();
 }
