@@ -1,24 +1,22 @@
-// Discoverability effects of the quick-access layer (U12): shortcuts in tooltips, text alternatives for icon-only buttons, the F1 context
+// Discoverability effects of the quick-access layer (U12): text alternatives for icon-only buttons, the F1 context
 // (what the user pointed at), the first-steps flags, and the tip chip of the strip. Everything can be switched off in the U12 window
 // (prefs airl.ws.U12.*): tips, shortcuts in tooltips, reduce hints.
 import { useEffect, useRef } from 'react';
-import { getLocale } from '../../i18n/index.js';
 import { getQuick } from '../logic/quick.js';
-import { tooltipIndex, TOOLTIP_ALIASES, withShortcut, nextTip, tickFlag } from '../logic/discover.js';
+import { nextTip, tickFlag } from '../logic/discover.js';
+import { stripKeys } from '../logic/tips.js';
 import { effectiveKeys } from '../logic/keys.js';
 import { builtinKeys } from '../logic/commands.js';
 
 const nameOf = (el) => {
   if (!el || !el.getAttribute) return '';
-  const own = el.getAttribute('aria-label') || el.getAttribute('title') || el.getAttribute('placeholder');
-  const t = own || (el.textContent || '').replace(/\s+/g, ' ').trim();
-  return t.replace(/\s*\((?:[A-Za-z]+\+)*[A-Za-z0-9?]+\)$/, '').slice(0, 80); // without the shortcut a tooltip appended
+  const own = el.getAttribute('aria-label') || el.getAttribute('data-wq-title') || el.getAttribute('title') || el.getAttribute('placeholder');
+  return stripKeys(own || el.textContent).slice(0, 80); // without the shortcut a tooltip appended
 };
 
 export default function useDiscover({ app, build, keymap, platform, ready, qs }) {
   const prefs = app.wsApi().prefs('U12');
   const lastHover = useRef(null);
-  const cache = useRef({ k: '', idx: null, byId: null });
 
   // F1 asks "what is the user pointing at": the focused control, else the one under the pointer
   const q = getQuick();
@@ -30,33 +28,12 @@ export default function useDiscover({ app, build, keymap, platform, ready, qs })
     q.help({ label: nameOf(btn), tab: app.state.tab, featureId: fid || null });
   };
 
+  // the tooltip itself is quick/TipLayer.jsx; here only the element F1 will ask about is remembered
   useEffect(() => {
-    const index = () => {
-      const key = getLocale() + '|' + keymap.version() + '|' + platform;
-      if (cache.current.k !== key) { const cmds = build(); cache.current = { k: key, idx: tooltipIndex(cmds, TOOLTIP_ALIASES), byId: new Map(cmds.map(c => [c.id, c])) }; }
-      return cache.current;
-    };
-    const over = (e) => {
-      const t = e.target;
-      if (!t || !t.closest) return;
-      lastHover.current = t;
-      if (!ready || prefs.get('tooltips', true) === false) return;
-      const el = t.closest('button, [role="button"], a');
-      if (!el || el.closest('[data-wq-capture]') || el.getAttribute('data-wq-tip')) return;
-      const name = nameOf(el);
-      if (!name) return;
-      const { idx, byId } = index();
-      const id = idx.get(String(name).toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim()) || idx.get(String(el.textContent || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim());
-      const cmd = id && byId.get(id);
-      if (!cmd) return;
-      const keys = effectiveKeys(cmd, keymap);
-      if (!keys.length) return;
-      el.setAttribute('title', withShortcut(el.getAttribute('title') || name, keys, platform));
-      el.setAttribute('data-wq-tip', '1');
-    };
+    const over = (e) => { lastHover.current = e.target; };
     document.addEventListener('mouseover', over, true);
     return () => document.removeEventListener('mouseover', over, true);
-  }, [ready, platform]);
+  }, []);
 
   // icon-only buttons get their title as the accessible name (text alternative)
   useEffect(() => {

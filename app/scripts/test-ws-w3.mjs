@@ -443,6 +443,72 @@ const byId = new Map(cmds.map(c => [c.id, c]));
   ok(X.checklistState('viewer', {}, {}).total === 3 && X.checklistState('nobody', {}, {}).total === 6, 'checklist is role aware, unknown role = planner');
 }
 
+// ---------- the shared tooltip + context-menu kit (logic/tips.js) ----------
+{
+  const T = await import('../src/workspace/logic/tips.js');
+  const { tr } = await import('../src/i18n/index.js');
+  const f1 = { id: 'X1', name: 'Resource histogram', hotkey: 'ctrl+shift+h', keywords: ['load', 'peak', 'capacity', 'usage', 'more'] };
+  const t1 = T.featureTip(f1, { name: 'Histogram of resource demand', short: 'Histogram' }, 'win');
+  ok(t1.keys[0] === 'Ctrl+Shift+H' && t1.shown[0] === 'Ctrl+Shift+H' && t1.viaPalette === false, 'tooltip of a feature: its own hotkey, canonical');
+  eq(T.featureTip(f1, { name: 'Histogram of resource demand' }, 'mac').shown, ['Cmd+Shift+H'], 'tooltip on a Mac shows Cmd');
+  ok(t1.text === 'Resource histogram: Histogram of resource demand', 'tooltip text: name and the catalog line');
+  const t2 = T.featureTip({ id: 'X2', name: 'Notes', keywords: ['memo', 'text', 'jot', 'pad', 'extra'] }, null);
+  ok(t2.keys[0] === 'Ctrl+K' && t2.viaPalette === true && t2.text === 'Notes: memo, text, jot, pad', 'a feature with no hotkey is reached with the palette, and says so; keywords stand in for the catalog line');
+  eq(T.featureTip({ name: 'Same' }, { name: 'Same' }).text, 'Same', 'no repeated line when the catalog name equals the feature name');
+  eq(T.rowTip({ id: 'A14', name: 'Steel frame', dur: 10 }), 'A14 Steel frame, 10 wd', 'row tip: id, name, duration');
+  eq(T.rowTip({ id: 'M1', name: 'Done' }), 'M1 Done', 'row tip without a duration');
+  eq(T.rowTip(null), '', 'row tip of nothing');
+
+  eq([T.stripKeys('Level (Ctrl+F9)'), T.stripKeys('Open  (F2 or Ctrl+Shift+P)'), T.stripKeys('Help (?)'), T.stripKeys('Buka (F2 atau Ctrl+K)'), T.stripKeys('Zoom (in)'), T.stripKeys('Add (Del)'), T.stripKeys('Plan (A) now')],
+    ['Level', 'Open', 'Help', 'Buka', 'Zoom (in)', 'Add', 'Plan (A) now'], 'stripKeys removes a trailing key bracket and nothing else');
+  const reg = T.createCtxRegistry();
+  const mk = (cls) => ({ closest: (s) => (s === '.' + cls ? {} : null) });
+  const offA = reg.register('window:X1', [{ key: 'a', label: 'Alpha item', onClick: () => 'ran' }]);
+  reg.register('css:.cell', (ctx) => [{ label: 'Cell ' + (ctx.n || 0) }, { nolabel: true }]);
+  reg.register('any', [{ label: 'Everywhere' }]);
+  reg.register('css:[bad', [{ label: 'Never' }]);
+  eq(reg.collect({ featureId: 'X1', el: mk('none') }).map(i => i.label), ['Alpha item', 'Everywhere'], 'window scope + any');
+  eq(reg.collect({ featureId: 'X2', el: mk('cell'), n: 3 }).map(i => i.label), ['Cell 3', 'Everywhere'], 'css scope by selector, function items get the context, items with no label are skipped');
+  eq(reg.collect({ el: mk('none') }).map(i => i.label), ['Everywhere'], 'no window, no match: only any; a bad selector never throws');
+  offA();
+  ok(reg.size() === 3 && !reg.collect({ featureId: 'X1' }).some(i => i.label === 'Alpha item'), 'off() removes the group');
+  const r2 = T.createCtxRegistry();
+  r2.register('any', () => { throw new Error('boom'); });
+  eq(r2.collect({}), [], 'a failing provider gives no items, not a crash');
+
+  // the menu model: own items first, then control, window group, and the help item always last
+  const calls = [];
+  const app = { state: { tab: 'gantt', ws: { groups: [{ gid: 7, keys: ['X1'] }] } }, wsKeyOf: id => id, wsToggleMax: g => calls.push('max' + g), wsDock: (g, z) => calls.push('dock' + g + z), wsDrop: (g, d) => calls.push('drop' + g + d.kind), wsClose: id => calls.push('close' + id), project: P };
+  const cmd = { id: 'c1', label: 'Level', run: () => calls.push('run'), needs: [] };
+  const reg3 = T.createCtxRegistry();
+  reg3.register('window:X1', [{ key: 'own', label: 'Own thing', onClick: () => calls.push('own'), hint: 'F4' }]);
+  let helped = null;
+  const m = T.contextModel({ app, t: tr, featureId: 'X1', label: 'Histogram', cmd, keys: ['Ctrl+F9'], registry: reg3, help: (c) => { helped = c; } });
+  const items = m.filter(x => x.type === 'item');
+  ok(m[0].type === 'head' && m[0].title === 'Histogram' && items[0].key === 'own' && items[0].hint === 'F4', 'own items first, under the control name');
+  ok(items.some(i => i.key === 'run-cmd' && i.label === 'Run Level' && i.hint === 'Ctrl+F9'), 'a control that is a registry command offers Run with its key');
+  ok(['win-max', 'win-dock-left', 'win-dock-right', 'win-dock-bottom', 'win-dock-center', 'win-float', 'win-close'].every(k => items.some(i => i.key === k)), 'a window carries the window actions');
+  ok(items[items.length - 1].key === 'what-is-this' && items[items.length - 1].label === 'What is this?', 'What is this? is always the last item');
+  items.find(i => i.key === 'own').run(); items.find(i => i.key === 'win-max').run(); items.find(i => i.key === 'win-dock-bottom').run(); items.find(i => i.key === 'win-float').run(); items.find(i => i.key === 'win-close').run(); items.find(i => i.key === 'run-cmd').run();
+  eq(calls, ['own', 'max7', 'dock7bottom', 'drop7float', 'closeX1', 'run'], 'the menu items act on the right window group');
+  items[items.length - 1].run();
+  ok(helped && helped.featureId === 'X1' && helped.tab === 'gantt' && helped.label === 'Histogram', 'What is this? asks for the help of the pointed feature');
+  const bare = T.contextModel({ app, t: tr, registry: T.createCtxRegistry() }).filter(x => x.type === 'item');
+  ok(bare.length === 1 && bare[0].key === 'what-is-this', 'anywhere else: only What is this?');
+  eq(T.contextModel({ app, t: tr, registry: T.createCtxRegistry() }).map(x => x.type), ['head', 'item'], 'the help group has a heading');
+  // api.tip is data attributes only
+  const { makeApi } = await import('../src/workspace/api.js');
+  const api = makeApi({ state: {} });
+  eq(api.tip('Export', ['Ctrl+E', 'F4']), { 'data-tip': 'Export', 'data-tip-keys': 'Ctrl+E|F4' }, 'api.tip returns the data attributes');
+  eq(api.tip('Plain'), { 'data-tip': 'Plain', 'data-tip-keys': '' }, 'api.tip without keys');
+  const off = api.contextMenu('any', [{ label: 'Via api' }]);
+  ok(T.getCtxRegistry().collect({}).some(i => i.label === 'Via api'), 'api.contextMenu registers in the shared registry');
+  off();
+  ok(!T.getCtxRegistry().collect({}).some(i => i.label === 'Via api'), 'and its off() removes it');
+  // strings in both languages
+  for (const k of ['ws.cm.here', 'ws.cm.control', 'ws.cm.run', 'ws.cm.window', 'ws.cm.maximise', 'ws.cm.help', 'ws.cm.what']) ok(ws.en[k] && ws.id[k] && ws.en[k] !== ws.id[k], 'both languages: ' + k);
+}
+
 // ---------- i18n: same keys in both languages, real text ----------
 {
   const bad = Object.keys(ws.en).filter(k => k.startsWith('ws.') && (typeof ws.en[k] !== 'string' || !ws.en[k]));

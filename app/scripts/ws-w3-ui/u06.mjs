@@ -241,10 +241,12 @@ export default async function u06(h) {
   await pg.keyboard.press('Control+a');
   ok(await app(() => window.__wsApp.state.selection.length) === 30, 'Ctrl+A selects all 30 activities');
   await app(() => window.__wsApp.setState({ selection: null }));
+  await pg.waitForFunction(() => window.__wsApp.state.selection === null);
   // keys are ignored while typing in a field
   await pg.keyboard.press('Control+g');
   await pg.fill(T('wq-goto-input'), 'a');
   await pg.keyboard.press('Control+a');
+  await pg.waitForTimeout(150);
   ok(await app(() => window.__wsApp.state.selection) === null, 'Ctrl+A inside a text field selects text, not rows');
   await pg.keyboard.press('Escape');
   ok(await h.makespan() === baseWd && await app(() => window.__wsApp.project.activities.length) === nBefore, 'every edit was undone: the schedule is back to ' + baseWd + ' wd');

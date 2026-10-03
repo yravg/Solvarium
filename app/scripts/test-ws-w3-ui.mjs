@@ -4,7 +4,7 @@
 import { start } from './ws-w3-ui/lib.mjs';
 
 const h = await start();
-const sections = (process.env.SECTIONS || 'f28,u06,u12,u09,u08,u07,u07b').split(',').filter(Boolean);
+const sections = (process.env.SECTIONS || 'f28,u06,u12,tips,u09,u08,u07,u07b').split(',').filter(Boolean);
 try {
   for (const s of sections) await (await import('./ws-w3-ui/' + s + '.mjs')).default(h);
 } catch (e) {
