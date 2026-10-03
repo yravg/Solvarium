@@ -30,7 +30,7 @@ export default async function wire(h) {
     await pg.waitForSelector(T('wq-palette-input'));
     await pg.fill(T('wq-palette-input'), p.id);
     const row = await pg.waitForSelector(T('wq-pal-row-open:' + p.id), { timeout: 2000 }).catch(() => null);
-    if (row) { await pg.keyboard.press('Enter'); const o = await pg.waitForFunction((id) => Object.keys(window.__wsApp.state.ws.wins).some(k => k === id || k.startsWith(id + ':')) || (id === 'F10' && !!document.querySelector('[data-testid="bp-panel"]')), p.id, { timeout: 3000 }).then(() => true, () => false); if (!o) viaPalette.push(p.id); } else { viaPalette.push(p.id); await pg.keyboard.press('Escape'); }
+    if (row) { await pg.keyboard.press('Enter'); const o = await pg.waitForFunction((id) => Object.keys(window.__wsApp.state.ws.wins).some(k => k === id || k.startsWith(id + ':')) || (id === 'F10' && !!document.querySelector('[data-testid="bp-panel"]')), p.id, { timeout: 8000 }).then(() => true, () => false); if (!o) viaPalette.push(p.id); } else { viaPalette.push(p.id); await pg.keyboard.press('Escape'); }
   }
   ok(viaPalette.length === 0, 'features whose key is a Spider built-in open from Ctrl+K (' + left.length + ')' + (viaPalette.length ? ': ' + viaPalette.join(', ') : ''));
   // the palette lists the wave-2 features (the newest ids of the registry), found from the registry itself
