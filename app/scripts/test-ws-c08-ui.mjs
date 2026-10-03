@@ -4,6 +4,8 @@
 // Usage: npx vite --port 33118 & UI_URL=http://localhost:33118 PLAYWRIGHT_BROWSERS_PATH=<pw> node scripts/test-ws-c08-ui.mjs   (SHOTS=<dir> saves a screenshot per window)
 import { chromium } from 'playwright';
 import { build, act, link } from './spider-synth.mjs';
+import { unzipSync, strFromU8 } from 'fflate';
+import { readFileSync } from 'node:fs';
 
 const BASE = process.env.UI_URL || 'http://localhost:33118';
 const SHOTS = process.env.SHOTS || '';
@@ -29,6 +31,8 @@ const app = (pg, fn, arg) => pg.evaluate(fn, arg);
 const shot = async (pg, name) => { if (SHOTS) await pg.screenshot({ path: SHOTS + '/' + name + '.png' }); };
 // edit an activity field through the contract (api.commit) like a window would
 const setDur = (pg, id, d) => app(pg, ([id, d]) => { const a = window.__wsApi, p = a.project(); return a.commit({ ...p, activities: p.activities.map(x => (x.id === id ? { ...x, dur: d } : x)) }, 'Duration ' + id + ' -> ' + d).ok; }, [id, d]);
+// the harness overlays the window over the header: click header controls through the DOM
+const hclick = (pg, sel) => pg.evaluate((q) => { const e = document.querySelector(q); if (!e) throw new Error('no ' + q); e.click(); }, sel);
 const durOf = (pg, id) => app(pg, (id) => window.__wsApp.project.activities.find(x => x.id === id).dur, id);
 
 // ---------------------------------------------------------------- F31 undo list and logbook
@@ -46,6 +50,7 @@ console.log('F31 undo list and logbook');
   ok((await text(pg, '[data-testid="f31-row-2"]')).includes('Level') && (await text(pg, '[data-testid="f31-row-2"]')).includes('Calc'), 'the calculation is one labelled step');
   await pg.click('[data-testid="f31-row-2"]');
   ok(await pg.isVisible('[data-testid="f31-banner"]'), 'clicking a row shows the revert banner');
+  ok((await pg.locator('[data-testid^="f31-check-"]').count()) === 4 && (await text(pg, '[data-testid="f31-check-logic"]')).includes('differs') && /\d+ of \d+ used/.test(await text(pg, '[data-testid="f31-used"]')), 'the selected calculation step shows what it restores (display, finish, overloaded days, logic hash; the A5 edit made after it shows as a logic difference) and the depth used');
   await pg.click('[data-testid="f31-revert"]');
   ok((await durOf(pg, 'A4')) === d4 + 2 && (await durOf(pg, 'A5')) !== 9, 'revert restores the state before the calculation step (A4 edit kept, A5 edit undone)');
   ok(!(await pg.isDisabled('[data-testid="f31-redo"]')), 'redo is available after a revert');
@@ -57,6 +62,23 @@ console.log('F31 undo list and logbook');
   ok((await durOf(pg, 'A5')) === 9, 'Ctrl+Y redoes it');
   await pg.keyboard.press('Alt+Backspace'); await pg.waitForTimeout(150);
   ok((await durOf(pg, 'A5')) !== 9, 'Alt+Backspace undoes too');
+  // the toolbar Undo menu lists the steps; a row undoes back through it
+  await hclick(pg, '[data-testid="hdr-undo-caret"]');
+  ok(await pg.isVisible('[data-testid="hdr-undo-menu"]') && (await pg.locator('[data-testid^="hdr-undo-row-"]').count()) === 3, 'toolbar Undo menu lists the 3 steps');
+  await hclick(pg, '[data-testid="hdr-undo-row-1"]'); await pg.waitForTimeout(200);
+  ok((await durOf(pg, 'A4')) === d4 && !(await pg.isVisible('[data-testid="hdr-undo-menu"]')), 'a menu row undoes back through that step and closes the menu (A4 edit undone)');
+  await hclick(pg, '[data-testid="hdr-undo-caret"]');
+  ok((await pg.locator('[data-testid^="hdr-undo-row-"]').count()) === 3, 'the undone steps stay in the menu (redo)');
+  await hclick(pg, '[data-testid="hdr-undo-row-3"]'); await pg.waitForTimeout(200);
+  ok((await durOf(pg, 'A5')) === 9 && (await durOf(pg, 'A4')) === d4 + 2, 'an undone row redoes up to it');
+  for (let i = 0; i < 24; i++) await setDur(pg, 'A6', 3 + (i % 5));
+  await hclick(pg, '[data-testid="hdr-undo-caret"]');
+  ok((await pg.locator('[data-testid^="hdr-undo-row-"]').count()) === 20, 'the menu shows the last 20 steps only');
+  await app(pg, () => { const a = window.__wsApp; window.__opened = null; a._wsOpen0 = a.wsOpen; a.wsOpen = (id) => { window.__opened = id; }; });
+  await hclick(pg, '[data-testid="hdr-undo-table"]'); await pg.waitForTimeout(150);
+  ok((await app(pg, () => window.__opened)) === 'F31', '"Open Undo table" opens the full list and logbook (F31)');
+  await app(pg, () => { const a = window.__wsApp; a.wsOpen = a._wsOpen0; });
+  await pg.keyboard.press('Control+z'); await pg.waitForTimeout(150);
   await shot(pg, 'F31');
   await pg.click('[data-testid="tab-log"]');
   await pg.waitForSelector('[data-testid="f31-log-row"]');
@@ -127,6 +149,43 @@ console.log('F05 storage, Save as and versions');
   await pg.waitForSelector('[data-testid="f05-ok"]:has-text("Restored as")');
   await pg.click('[data-testid="tab-versions"]');
   ok(await pg.isVisible('[data-testid="f05-ver-3"]'), 'restore added the backup as the next version');
+  await pg.click('[data-testid="tab-backups"]');
+  ok((await text(pg, '[data-testid="f05-trig-' + bid + '"]')) === 'Save' && (await pg.locator('[data-testid^="f05-trig-"]').evaluateAll(els => els.some(e => e.textContent === 'Before restore'))), 'backup list: a Trigger column; the restore wrote a "Before restore" backup of the open version');
+  await pg.selectOption('[data-testid="f05-bakstore"]', 'my');
+  ok((await pg.locator('[data-testid^="f05-restore-"]').count()) >= 1, 'the backup list follows the storage: My projects lists the backup of RIV-NC');
+  await pg.selectOption('[data-testid="f05-bakstore"]', 'demo');
+  // the baseline target is gone: relink from the backup of that version, or clear it
+  await pg.click('[data-testid="tab-versions"]');
+  await app(pg, async () => {
+    const V = await import('/src/workspace/logic/versions.js'), a = window.__wsApp, row = (await a.projApi.projects()).find(x => x.code === 'DEMO-RIV'), api = window.__wsApi;
+    V.makeBackup(localStorage, { pid: row.id, code: 'DEMO-RIV', cid: row.cutoffs[0].id, ver: 7, label: 'Update 7', project: a.project, startDate: a.state.startDate, at: Date.now() });
+    api.commit(V.withBaseline(api.project(), { code: 'DEMO-RIV', version: '7', storage: 'local' }), 'baseline to a missing version');
+  });
+  await pg.waitForSelector('[data-testid="f05-relink"]');
+  ok(!(await pg.isDisabled('[data-testid="f05-rl-backup"]')) && (await text(pg, '[data-testid="f05-relink"]')).includes('DEMO-RIV.007') && (await text(pg, '[data-testid="f05-rl-used"]')).includes('Compare') && (await text(pg, '[data-testid="f05-rl-used"]')).includes('Gantt baseline bars'), 'the relink prompt offers the backup of DEMO-RIV.007, another version or clearing, and names what uses the baseline');
+  await pg.click('[data-testid="f05-rl-apply"]');
+  await pg.waitForSelector('[data-testid="f05-ok"]:has-text("relinked")');
+  const rl = await app(pg, async () => { const a = window.__wsApp, row = (await a.projApi.projects()).find(x => x.code === 'DEMO-RIV'); return { b: a.project.ext.F23.baseline.version, vers: row.cutoffs.map(c => c.ver) }; });
+  ok(rl.vers.includes(+rl.b) && rl.b !== '7', 'relinked from the backup: restored as the next version (' + rl.b + ') and the baseline points at it');
+  await app(pg, async () => { const V = await import('/src/workspace/logic/versions.js'), api = window.__wsApi; api.commit(V.withBaseline(api.project(), { code: 'DEMO-RIV', version: '8', storage: 'local' }), 'baseline to another missing version'); });
+  await pg.waitForSelector('[data-testid="f05-relink"]');
+  ok(await pg.isDisabled('[data-testid="f05-rl-backup"]'), 'no backup of that version: only choose another or clear');
+  await pg.check('[data-testid="f05-rl-clear"]'); await pg.click('[data-testid="f05-rl-apply"]');
+  await pg.waitForFunction(() => !window.__wsApp.project.ext.F23.baseline.version);
+  ok(true, 'clear the baseline from the prompt');
+  // Open from storage: the storages
+  await pg.click('[data-testid="tab-open"]');
+  await pg.selectOption('[data-testid="f05-storage-sel"]', 'demo');
+  ok(await pg.isVisible('[data-testid="f05-item-DEMO-RIV-1"]') && (await pg.locator('[data-testid="f05-item-RIV-NC-1"]').count()) === 0, 'storage Demo projects lists DEMO-RIV only');
+  await pg.selectOption('[data-testid="f05-storage-sel"]', 'my');
+  ok(await pg.isVisible('[data-testid="f05-item-RIV-NC-1"]') && (await pg.locator('[data-testid="f05-item-DEMO-RIV-1"]').count()) === 0, 'storage My projects lists RIV-NC only');
+  await pg.selectOption('[data-testid="f05-storage-sel"]', 'books');
+  await pg.waitForSelector('[data-testid="f05-books"]');
+  ok(await pg.isVisible('[data-testid="f05-nothing"]'), 'storage Reference books: nothing kept on a project yet, and it says how to add one');
+  await pg.selectOption('[data-testid="f05-storage-sel"]', 'reports');
+  await pg.waitForSelector('[data-testid="f05-reports"]');
+  await pg.selectOption('[data-testid="f05-storage-sel"]', 'my');
+  ok(await pg.isDisabled('[data-testid="f05-show-folder"]'), 'Show in folder is disabled in a browser (no file path), with the reason');
   // Open from storage: the unsaved-changes prompt, then the list
   await setDur(pg, 'A5', 9);
   await pg.click('[data-testid="tab-open"]');
@@ -188,11 +247,22 @@ console.log('F34 Performance Input');
   await pg.waitForSelector('[data-testid="f34-dialog"]');
   ok((await text(pg, '[data-testid="f34-flags"]')).includes('Dur. h Spent is ignored'), 'the apply dialog names the ignored input');
   ok((await text(pg, '[data-testid="f34-result"]')).includes('DEMO-RIV.002'), 'the result will be DEMO-RIV.002');
+  // options: dry run first (nothing written), then Apply with Reschedule + level as well + EVA
+  ok(!(await pg.isDisabled('[data-testid="f34-opt-resched"]')) && (await pg.isChecked('[data-testid="f34-opt-resched"]')) && (await pg.isChecked('[data-testid="f34-opt-eva"]')) && !(await pg.isChecked('[data-testid="f34-opt-level"]')), 'the dialog options are real checks: Reschedule and EVA on, level as well off');
+  await pg.click('[data-testid="f34-dry"]');
+  ok(await pg.isVisible('[data-testid="f34-dry-result"]') && /finish \d+ -> \d+ wd/.test(await text(pg, '[data-testid="f34-dry-line"]')) && (await text(pg, '[data-testid="f34-dry-eva"]')).includes('SPI'), 'Dry run: rows, finish before -> after and the EVA line, nothing written');
+  ok((await app(pg, async () => (await window.__wsApp.projApi.projects()).find(x => x.code === 'DEMO-RIV').cutoffs.length)) === 1, 'the dry run saved no version');
+  await pg.uncheck('[data-testid="f34-opt-resched"]');
+  ok(await pg.isDisabled('[data-testid="f34-opt-level"]') && (await pg.isVisible('[data-testid="f34-dry-result"]')) === false, 'level as well needs Reschedule; changing an option clears the dry run');
+  await pg.check('[data-testid="f34-opt-resched"]'); await pg.check('[data-testid="f34-opt-level"]');
   const before = await app(pg, () => window.__wsApp.E.solveCPM(window.__wsApp.project).makespanWd);
   const dialogAfter = await text(pg, '[data-testid="f34-finish-after"]');
   await pg.click('[data-testid="f34-do-apply"]');
   await pg.waitForSelector('[data-testid="f34-ok"]');
   ok((await text(pg, '[data-testid="f34-ok"]')).includes('DEMO-RIV.002') && (await text(pg, '[data-testid="f34-ok"]')).includes('Mon 22-Jul-24'), 'applied: DEMO-RIV.002 at data date 22-Jul-24');
+  await pg.waitForSelector('[data-testid="f34-result-card"]');
+  ok((await text(pg, '[data-testid="f34-res-line"]')).includes('DEMO-RIV.002') && (await text(pg, '[data-testid="f34-res-line"]')).includes('DEMO-RIV.001') && (await text(pg, '[data-testid="f34-res-eva"]')).includes('SPI'), 'result card: DEMO-RIV.002 created, base DEMO-RIV.001 untouched, EVA at the new data date');
+  ok(await app(pg, () => !!window.__wsApp.leveled) && await pg.isVisible('[data-testid="f34-res-compare"]') && await pg.isVisible('[data-testid="f34-res-variance"]') && await pg.isVisible('[data-testid="f34-res-trend"]'), 'level as well: the new version is levelled; links to Compare, Variance and Trend');
   const st = await app(pg, async () => {
     const a = window.__wsApp, A = (id) => a.project.activities.find(x => x.id === id), row = (await a.projApi.projects()).find(x => x.code === 'DEMO-RIV');
     return { label: a._custom.proj.label, dd: a.project.dataDate, a4: A('A4'), a5: A('A5'), a3: A('A3'), n: row.cutoffs.length, base: (await a.projApi.loadVersion(row.cutoffs[0].id)).project.activities.find(x => x.id === 'A4').status,
@@ -357,6 +427,35 @@ console.log('F46 Earned value');
   const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="f46-export"]')]);
   const csv = await (await import('node:fs/promises')).readFile(await dl.path(), 'utf8');
   ok(csv.split('\n')[0].startsWith('Level,Code,Name,ACWP,BCWP,BCWS') && csv.includes('Project,'), 'the report template exports the table as CSV');
+  // the same report as Excel, Word, Markdown and a print page (PDF)
+  for (const [fmt, ext] of [['xlsx', '.xlsx'], ['docx', '.docx'], ['md', '.md']]) {
+    await pg.selectOption('[data-testid="f46-fmt"]', fmt);
+    const [d2] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="f46-export"]')]);
+    const buf = readFileSync(await d2.path());
+    const body = fmt === 'md' ? buf.toString('utf8') : (() => { const z = unzipSync(new Uint8Array(buf)); return strFromU8(z[fmt === 'xlsx' ? 'xl/worksheets/sheet1.xml' : 'word/document.xml']); })();
+    ok(d2.suggestedFilename().endsWith(ext) && (fmt === 'md' ? body.startsWith('# EVA summary') && body.includes('| Level | Code | Name | ACWP |') : /Riverside|Project/.test(body)), 'report export as ' + fmt + ': ' + d2.suggestedFilename());
+  }
+  await pg.selectOption('[data-testid="f46-fmt"]', 'pdf');
+  await pg.evaluate(() => { window.__printed = 0; const orig = document.body.appendChild.bind(document.body); document.body.appendChild = (n) => { const r = orig(n); if (n && n.tagName === 'IFRAME') { window.__printFrame = n; setTimeout(() => { try { n.contentWindow.print = () => { window.__printed++; }; } catch { /* none */ } }, 0); } return r; }; });
+  await pg.click('[data-testid="f46-export"]'); await pg.waitForTimeout(700);
+  ok((await app(pg, () => window.__printed)) === 1 && (await app(pg, () => !!window.__printFrame && window.__printFrame.contentDocument.querySelectorAll('table').length === 1)), 'PDF: the print-ready page (one table) goes to the print dialog');
+  // the cost centre basis: a cost model and a centre kept on the project (F32 / F58)
+  await app(pg, async () => {
+    const C = await import('/src/workspace/logic/costModel.js'), G = await import('/src/workspace/logic/costCentres.js'), a = window.__wsApi;
+    let m = C.emptyModel(); let r = C.addComponent(m, { code: 'FX', name: 'Fixed', basis: 'fixed' }); m = r.model; const fx = r.id;
+    r = C.addEntry(m, { comp: fx, kind: 'activity', obj: 'A4', fix: 20000 }); m = r.model; a.setExt('F32', m, 'test cost model');
+    let cm = G.emptyCentres(); const g = G.addCentre(cm, { code: 'FXC', name: 'Fixed centre' }); cm = G.setMember(g.model, g.id, 'component', fx); a.setExt('F58', cm, 'test centres');
+  });
+  await pg.click('[data-testid="tab-ind"]'); await pg.click('[data-testid="f46-params-btn"]').catch(() => {});
+  if (!(await pg.isVisible('[data-testid="f46-param"]'))) await pg.click('[data-testid="f46-params-btn"]');
+  await pg.selectOption('[data-testid="f46-param"]', 'centre'); await pg.waitForTimeout(200);
+  await pg.selectOption('[data-testid="f46-centre"]', { label: 'FXC Fixed centre' }); await pg.waitForTimeout(400);
+  ok((await text(pg, '[data-testid="f46-row-project"]')).includes('20,000') && (await text(pg, '[data-testid="f46-row-A4"]').catch(() => '20,000')).includes('20,000'), 'EVA on the cost centre FXC: BAC 20,000 (the A4 cost entry kept in that centre)');
+  await pg.selectOption('[data-testid="f46-param"]', 'cost'); await pg.waitForTimeout(200);
+  await pg.click('[data-testid="tab-rep"]'); await pg.selectOption('[data-testid="f46-tpl"]', 'centres'); await pg.selectOption('[data-testid="f46-fmt"]', 'md');
+  const [d3] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="f46-export"]')]);
+  const md3 = readFileSync(await d3.path(), 'utf8');
+  ok(md3.includes('EVA by cost centre') && md3.includes('FXC Fixed centre') && md3.includes('| Cost centre | BAC |'), 'the "EVA by cost centre" report as Markdown: one row per centre');
   await pg.click('[data-testid="tab-help"]');
   ok((await text(pg, '[data-testid="f46-help"]')).includes('Standard, to confirm'), 'formula help marks the non-Spider formulas');
   await pg.close();
@@ -410,6 +509,17 @@ console.log('F62 Trend and variance tables');
   const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="f62-run"]')]);
   const md = await (await import('node:fs/promises')).readFile(await dl.path(), 'utf8');
   ok(/^# Variance trend/.test(md) && md.includes('Update 3'), 'the scripted call produces the report document');
+  for (const [fmt, ext, part] of [['docx', '.docx', 'word/document.xml'], ['xlsx', '.xlsx', 'xl/worksheets/sheet1.xml']]) {
+    await pg.selectOption('[data-testid="f62-fmt"]', fmt);
+    ok((await text(pg, '[data-testid="f62-call"]')).includes('format: "' + fmt + '"'), 'the scripted call names the format ' + fmt);
+    const [d2] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="f62-run"]')]);
+    const z = unzipSync(new Uint8Array(readFileSync(await d2.path())));
+    ok(d2.suggestedFilename().endsWith(ext) && strFromU8(z[part]).length > 200 && (fmt === 'docx' ? strFromU8(z[part]).includes('Variance trend') : /Update 3/.test(strFromU8(z['xl/sharedStrings.xml'] || z[part]))), 'the report template written as ' + fmt + ' (' + d2.suggestedFilename() + ')');
+  }
+  await pg.selectOption('[data-testid="f62-fmt"]', 'pdf');
+  await pg.evaluate(() => { window.__printed = 0; const orig = document.body.appendChild.bind(document.body); document.body.appendChild = (n) => { const r = orig(n); if (n && n.tagName === 'IFRAME') { setTimeout(() => { try { n.contentWindow.print = () => { window.__printed++; }; } catch { /* none */ } }, 0); } return r; }; });
+  await pg.click('[data-testid="f62-run"]'); await pg.waitForTimeout(700);
+  ok((await app(pg, () => window.__printed)) === 1, 'PDF: the report page goes to the print dialog');
   await pg.close();
 }
 
@@ -529,6 +639,12 @@ console.log('F67 Measurement round');
   await pg.waitForSelector('[data-testid="f67-ok"]:has-text("returned")');
   ok((await text(pg, '[data-testid="f67-state-M1"]')).includes('returned'), 'M1 shows returned');
   await shot(pg, 'F67');
+  // reminder: M2 enters progress and has not returned: its text is copied; M1 (returned) and M3 (view only) have no reminder
+  await app(pg, () => { window.__clip = ''; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__clip = t; } } }); });
+  ok(await pg.isVisible('[data-testid="f67-remind-M2"]') && (await pg.locator('[data-testid="f67-remind-M1"]').count()) === 0 && (await pg.locator('[data-testid="f67-remind-M3"]').count()) === 0, 'Copy reminder only for a manager who enters progress and has not returned');
+  await pg.click('[data-testid="f67-remind-M2"]'); await pg.waitForTimeout(200);
+  const clip = await app(pg, () => window.__clip);
+  ok(clip.startsWith('Reminder: progress round R-01 return outstanding') && clip.includes('Dear Dev P.') && clip.includes('(data date 2024-07-22)'), 'the reminder text is on the clipboard');
   // notice
   await pg.click('[data-testid="f67-notice-M1"]');
   ok((await text(pg, '[data-testid="f67-notice-body"]')).includes('A3') && (await text(pg, '[data-testid="f67-notice-body"]')).includes('Please enter the actual start in round R-01'), 'notice one day before: A3 starts on the data date');

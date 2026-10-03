@@ -56,6 +56,7 @@ jobs:
       - run: npm run test:ws-c09
       - run: npm run test:ws-c08
       - run: npm run test:ws-c10
+      - run: npm run test:acceptance
       - run: npm run test:ws-c12
       - run: npm run test:ws-c11
       - run: npm run test:ws-w3

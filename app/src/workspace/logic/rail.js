@@ -60,3 +60,11 @@ export const itemForDigit = (items, d) => items.find(i => i.num === d && i.hotke
 export function flyoutEntries(entries, catId) {
   return entries.filter(e => e.category === catId).map(e => ({ id: e.id, name: e.name, long: e.long, hotkey: e.hotkey, openable: e.openable, state: e.state, reason: e.reason }));
 }
+
+// Customize rail: every slot in order (system slots in the stored order, hidden ones included, then the pins) with its hidden flag.
+export function customiseRows({ order, hidden = [], pins = [] }) {
+  const hid = new Set(hidden);
+  const rows = [...systemOrder(order).map(k => ({ key: k, kind: k === NAV_KEY ? 'nav' : 'cat', id: k === NAV_KEY ? NAV_KEY : k.slice(4), hidden: hid.has(k) })), ...pins.map(id => ({ key: 'pin:' + id, kind: 'pin', id, hidden: false }))];
+  return { rows, used: rows.filter(r => !r.hidden).length, max: RAIL_MAX, hidden: rows.filter(r => r.hidden).length };
+}
+export const railFull = ({ used }) => used >= RAIL_MAX;

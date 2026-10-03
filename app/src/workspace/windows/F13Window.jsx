@@ -4,7 +4,7 @@
 import React from 'react';
 import { analyze, loadImport, restoreAppState } from '../logic/importWizard.js';
 import { projectToTsv, readTsvSet, diffTables, tsvZip } from '../logic/spiderTsv.js';
-import { SPIDER_TABLES, MAPPED, MINIMAL_SET } from '../logic/spiderSchema.js';
+import { SPIDER_TABLES, MAPPED, IGNORED, MINIMAL_SET } from '../logic/spiderSchema.js';
 import { useT, useRev, Chip, Btn, Sec, Check, Kpi, Tabs, Findings, DropZone, download } from './c07kit.jsx';
 
 export default function F13Window({ api, props }) {
@@ -46,7 +46,8 @@ export default function F13Window({ api, props }) {
       <div className="c7-body">
         {tab === 'import' ? (
           <>
-            <DropZone onFiles={onFiles} label={t('f13_drop')} accept=".txt,.tsv,.csv,.zip" testid="f13-drop" />
+            <DropZone onFiles={onFiles} label={t('f13_drop')} accept=".txt,.tsv,.csv,.zip" testid="f13-drop" folderLabel={t('f13_pick_folder')} />
+            {A && A.tsv && A.tsv.report ? <div className="c7-note" data-testid="f13-detect">{t('f13_detect', { prefix: A.tsv.prefix || '-', files: files ? files.length : 0, tables: A.tsv.report.rows.length, first: (A.tsv.report.rows[0] || {}).table || '-', rows: (A.tsv.report.rows[0] || {}).rows ?? 0 })}</div> : null}
             <div className="c7-note">{t('f13_cmd_import')}</div>
             {A && A.needsDateOrder ? (
               <Sec title={t('f13_order_h')} kind="warn" testid="f13-order">
@@ -60,7 +61,7 @@ export default function F13Window({ api, props }) {
                   <div className="c7-kpis">
                     <Kpi label={t('f13_k_acts')} value={A.tsv.summary.activities} testid="f13-k-acts" /><Kpi label={t('f13_k_links')} value={A.tsv.summary.links} testid="f13-k-links" />
                     <Kpi label={t('f13_k_res')} value={A.tsv.summary.resources} testid="f13-k-res" /><Kpi label={t('f13_k_asg')} value={A.tsv.summary.assignments} testid="f13-k-asg" /><Kpi label={t('f13_k_tables')} value={A.tsv.summary.tables} testid="f13-k-tables" />
-                    <Kpi label={t('f13_k_parked')} value={A.tsv.report.counts.parked} testid="f13-k-parked" />
+                    <Kpi label={t('f13_k_parked')} value={A.tsv.report.counts.parked} testid="f13-k-parked" /><Kpi label={t('f13_k_ignored')} value={A.tsv.report.counts.ignored} testid="f13-k-ignored" />
                   </div>
                   <div className="c7-note" style={{ marginTop: 6 }}>{A.carried.map(c => c.text).join(' ')}</div>
                   <div className="c7-row"><Btn kind="primary" onClick={importNow} disabled={!!snap} data-testid="f13-import">{t('f13_import')}</Btn>{snap ? <Btn onClick={undo} data-testid="f13-undo">{t('f13_undo')}</Btn> : null}</div>
@@ -70,7 +71,7 @@ export default function F13Window({ api, props }) {
                 <Sec title={t('f13_per_table')} testid="f13-tables">
                   <div className="c7-scroll"><table className="c7-tbl"><thead><tr><th>{t('f13_c_table')}</th><th className="n">{t('f13_c_rows')}</th><th className="n">{t('f13_c_cols')}</th><th>{t('f13_c_status')}</th><th>{t('f13_c_note')}</th></tr></thead>
                     <tbody>{tables.map(r => <tr key={r.table} data-testid={'f13-row-' + r.table}><td className="c7-mono">{r.table}</td><td className="n">{r.rows}</td><td className="n">{r.columns}{r.schemaColumns ? ' / ' + r.schemaColumns : ''}</td>
-                      <td><Chip kind={r.status === 'mapped' ? 'good' : 'info'}>{r.status === 'mapped' ? t('f13_mapped') : t('f13_parked')}</Chip></td><td className="c7-note">{r.note}</td></tr>)}</tbody></table></div>
+                      <td><Chip kind={r.status === 'mapped' ? 'good' : r.status === 'ignored' ? 'na' : 'info'} testid={'f13-status-' + r.table}>{r.status === 'mapped' ? t('f13_mapped') : r.status === 'ignored' ? t('f13_ignored_st') : t('f13_parked')}</Chip></td><td className="c7-note">{r.note}</td></tr>)}</tbody></table></div>
                 </Sec>
               </>
             ) : null}
@@ -112,7 +113,7 @@ export default function F13Window({ api, props }) {
             <div className="c7-note">{t('f13_schema_n')}</div>
             <div className="c7-scroll" style={{ maxHeight: 420 }}><table className="c7-tbl"><thead><tr><th>{t('f13_c_table')}</th><th className="n">{t('f13_c_cols')}</th><th>{t('f13_c_first')}</th><th>{t('f13_c_status')}</th><th className="n">{t('f13_c_here')}</th></tr></thead>
               <tbody>{reg.map(r => <tr key={r.table} data-testid={'f13-reg-' + r.table}><td className="c7-mono">{r.table}</td><td className="n">{r.columns}</td><td className="c7-note">{r.first.join(', ')}{r.columns > r.first.length ? ' …' : ''}</td>
-                <td><Chip kind={MAPPED.has(r.table) ? 'good' : 'info'}>{MAPPED.has(r.table) ? t('f13_mapped') : t('f13_parked')}</Chip></td><td className="n">{carried[r.table] ? carried[r.table].rows.length : ''}</td></tr>)}</tbody></table></div>
+                <td><Chip kind={MAPPED.has(r.table) ? 'good' : IGNORED.has(r.table) ? 'na' : 'info'} testid={'f13-regstatus-' + r.table}>{MAPPED.has(r.table) ? t('f13_mapped') : IGNORED.has(r.table) ? t('f13_ignored_st') : t('f13_parked')}</Chip></td><td className="n">{carried[r.table] ? carried[r.table].rows.length : ''}</td></tr>)}</tbody></table></div>
           </Sec>
         ) : null}
       </div>

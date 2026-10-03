@@ -43,7 +43,7 @@ export const STATE_KEYS = ['notStarted', 'inProgress', 'interrupted', 'completed
 
 const cstrs = (a) => [a.cstr, a.cstr2].filter(c => c && c.type);
 const cstrDay = (a, type) => { const c = cstrs(a).find(x => x.type === type); return c ? c.day : null; };
-export const dphOf = (a) => (a.kind === 'LOE' ? 'Hammock' : (a.dur || 0) === 0 ? 'Milestone' : 'Duration');
+export const dphOf = (a) => (a.dph === 'Productivity' && a.kind !== 'LOE' ? 'Productivity' : a.kind === 'LOE' ? 'Hammock' : (a.dur || 0) === 0 ? 'Milestone' : 'Duration');
 const s = (v) => (v == null ? '' : String(v));
 
 /** The form of one activity (every value a string or boolean, so a field compares as typed). */
@@ -112,9 +112,10 @@ export function applyProps(project, id, form, ctx = {}) {
   const dph = form.dph !== undefined ? form.dph : base.dph;
   if (dph !== base.dph) {
     changed.push('dph');
+    delete a.dph; if (base.dph === 'Productivity') delete a.durH;
     if (dph === 'Milestone') { dur = 0; delete a.kind; }
     else if (dph === 'Hammock') { a.kind = 'LOE'; if (ctx.spider) notCarried.push('dph'); }
-    else { delete a.kind; if (!(dur > 0)) dur = 5; }
+    else { delete a.kind; if (!(dur > 0)) dur = 5; if (dph === 'Productivity') { a.dph = 'Productivity'; if (!a.vol) a.vol = { plan: a.volume || 0, done: 0, unit: a.volUnit || '' }; if (ctx.spider) notCarried.push('dph'); } }
   } else if (dph === 'Milestone' && dur > 0) { err('dur', 'A milestone has no duration: change Type to Duration first'); }
   a.dur = dur;
   if (diff('cal')) { if (!(project.calendars || {})[form.cal] && form.cal !== 'wd5' && form.cal !== 'all7') err('cal', 'Unknown calendar ' + form.cal); else { a.cal = form.cal; changed.push('cal'); } }

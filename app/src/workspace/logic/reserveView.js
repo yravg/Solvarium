@@ -7,13 +7,13 @@
 import { solveTimeCpm } from '../../analysis/parity/timeCpm.js';
 import { computeSpiderDrag } from '../../analysis/parity/spiderDrag.js';
 import { dayGridNet, critTypes } from './floatReview.js';
-import { reviewSettings } from './critThreshold.js';
+import { effectiveReview } from './critThreshold.js';
 
 const cache = new WeakMap();
 
 export function daygridAnalysis(project, startDate) {
   if (!project || !project.activities || !project.activities.length) return { ok: false };
-  const s = reviewSettings(project.ext && project.ext.F06);
+  const s = effectiveReview(project);
   const key = startDate + '|' + s.thresholdH + '|' + s.basis;
   const hit = cache.get(project);
   if (hit && hit.key === key) return hit.out;

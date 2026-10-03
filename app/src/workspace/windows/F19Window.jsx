@@ -5,6 +5,10 @@ import React from 'react';
 import { normalizeCalcOptions, CALC_SUPPORT, FLOW_STEPS, PROFILE_DIFFS, p6Options, p6WhatIf } from '../logic/calcOptions.js';
 import { createRunLog } from '../logic/calcReport.js';
 import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
+import { checkpointG1 } from '../logic/levelBench.js';
+import { effectiveReview, applyReview, BASES, DRAG_CALS } from '../logic/critThreshold.js';
+import { determinism } from '../logic/perfMonitor.js';
+import { costsOf } from '../logic/calcCommands.js';
 import { calcCommand } from './F10Window.jsx';
 import { useAppRev, Chip, Btn, Sec, Check, Radio, Tabs, Bar, runKey } from './c04kit.jsx';
 
@@ -17,7 +21,7 @@ function liveRcs(app) {
 }
 const sameRcs = (a, b) => ['rule', 'objective', 'effort', 'iters', 'samples', 'seed', 'links'].every(k => a[k] === b[k]);
 
-export default function F19Window({ api, props }) {
+export default function F19Window({ api, props, close }) {
   const t = api.t, app = api.app;
   useAppRev(api);
   const saved = normalizeCalcOptions(api.ext('F19'));
@@ -25,6 +29,7 @@ export default function F19Window({ api, props }) {
   const [page, setPage] = React.useState((props && props.page) || 'general');
   const [d, setD] = React.useState(() => ({ ...saved, rcs: { ...liveRcs(app) } }));
   const [busy, setBusy] = React.useState(null);
+  const [det, setDet] = React.useState(null);
   const [, bump] = React.useReducer(n => n + 1, 0);
   const set = (patch) => setD(x => ({ ...x, ...patch }));
   const setR = (patch) => setD(x => ({ ...x, rcs: { ...x.rcs, ...patch } }));
@@ -66,7 +71,7 @@ export default function F19Window({ api, props }) {
       <Btn kind={cmd === 'cpm' ? 'primary' : null} onClick={() => run(cmd)} data-testid={'f19-run-' + cmd}>{label}</Btn>
     </div>
   );
-  const pages = [{ v: 'general', label: t('ws.opts.p_general') }, { v: 'profile', label: t('ws.opts.p_profile') }, { v: 'rcs', label: t('ws.opts.p_rcs') }, { v: 'p6', label: t('ws.opts.p_p6') }];
+  const pages = [{ v: 'general', label: t('ws.opts.p_general') }, { v: 'reserves', label: t('ws.opts.p_reserves') }, { v: 'profile', label: t('ws.opts.p_profile') }, { v: 'rcs', label: t('ws.opts.p_rcs') }, { v: 'p6', label: t('ws.opts.p_p6') }];
   const p6 = page === 'p6' && xer ? p6Options(xer) : null;
   const wi = page === 'p6' && xer ? p6WhatIf(xer, d.p6) : null;
   const P6EDIT = { progress: ['Retained logic', 'Progress override'], lagCal: ['rcal_Predecessor', 'rcal_Successor', 'rcal_24hr', 'rcal_Project'], float: ['FT_FF', 'FT_SF', 'FT_Smallest'] };
@@ -78,6 +83,8 @@ export default function F19Window({ api, props }) {
         <Chip>{t('ws.opts.prof_' + profile)}</Chip>
         <span className="c4-grow" />
         {dirty ? <span className="c4-sub c4-warn" data-testid="f19-dirty">{t('ws.opts.unsaved')}</span> : savedRcs ? <span className="c4-sub c4-good" data-testid="f19-saved">{t('ws.opts.applied')}</span> : <span className="c4-sub">{t('ws.opts.defaults')}</span>}
+        <Btn onClick={() => setD(x => ({ ...normalizeCalcOptions(null), p6: {}, rcs: { rule: 'LST', objective: 'time', effort: 'standard', iters: null, samples: null, seed: 12, links: true } }))} data-testid="f19-reset">{t('ws.c4.reset')}</Btn>
+        <Btn onClick={() => close && close()} data-testid="f19-cancel">{t('ws.c4.cancel')}</Btn>
         <Btn kind="primary" onClick={apply} data-testid="f19-apply">{t('ws.c4.apply')}</Btn>
       </div>
       <Tabs tabs={pages} value={page} onChange={setPage} />
@@ -94,6 +101,23 @@ export default function F19Window({ api, props }) {
           <Sec title={t('ws.opts.flow')} testid="f19-flow">
             <div className="c4-flow">{FLOW_STEPS.map((s, i) => <span key={s} className={flowOn[s] ? 'on' : 'off'}>{i + 1} {t('ws.opts.f_' + s)}</span>)}</div>
           </Sec>
+          {(() => {
+            const sp = app.spiderOn && app.spiderOn() && app.spiderHeadline ? app.spiderHeadline('cpm') : null;
+            const c = costsOf(app, 'cpm'), g = checkpointG1({ wd: sp ? sp.dur : (app.baseline ? app.baseline.makespanWd : null), cost: c.total });
+            const money = (x) => (x == null ? '—' : x.toLocaleString('en-GB', { minimumFractionDigits: 2 }));
+            return (
+              <div className="c4-grid">
+                <Sec title={t('ws.opts.g1')} kind={g.met ? 'good' : null} testid="f19-g1">
+                  <div className="c4-mono" data-testid="f19-g1-target">{t('ws.opts.g1_target', { wd: g.target.days, cost: money(g.target.cost) })}</div>
+                  <div className="c4-mono" data-testid="f19-g1-ours">{t('ws.opts.g1_ours', { wd: g.ours.days ?? '—', cost: money(g.ours.cost) })}</div>
+                  <div style={{ marginTop: 4 }}><Chip kind={g.met ? 'good' : 'na'} testid="f19-g1-chip">{g.met ? t('ws.opts.g1_met') : t('ws.opts.g1_open')}</Chip></div>
+                  <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.opts.g1_note')} <Btn kind="link" onClick={() => api.open('F41')}>F41</Btn></div>
+                </Sec>
+                <Sec title={t('ws.opts.det')} testid="f19-det">
+                  <Btn onClick={() => setDet(determinism(app.E, app.project, { runs: 3, iters: 120, seed: d.rcs.seed }))} data-testid="f19-det-run">{t('ws.opts.det_run')}</Btn>
+                  {det ? <div style={{ marginTop: 6 }}>{det.map(x => <div key={x.id} className="c4-row"><Chip kind={x.identical ? 'good' : 'bad'}>{x.identical ? t('ws.opts.det_same') : t('ws.opts.det_diff')}</Chip><b>{x.id}</b><span className="c4-key">{x.runs}x · {x.hashes[0]}</span></div>)}</div> : <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.opts.determinism')}</div>}
+                </Sec>
+              </div>); })()}
           <div className="c4-grid">
             <Sec title={t('ws.opts.chain')}>
               <Check checked={d.chainPeaks} onChange={(v) => set({ chainPeaks: v })} label={t('ws.opts.chain_peaks')} sub="Ctrl+F8" testid="f19-chain-peaks" />
@@ -119,10 +143,30 @@ export default function F19Window({ api, props }) {
               <Check off checked={false} label={t('ws.opts.adjust')} sub={tag('adjustDurations')} />
               <Check off checked={false} label={t('ws.opts.cancel_adjust')} sub={tag('cancelAdjust')} />
               <Check off checked={false} label={t('ws.opts.most_likely')} sub={tag('mostLikely')} />
-              <Check off checked label={t('ws.opts.fill_delay')} sub={tag('fillDelay')} />
+              <Check checked={d.fillDelay} onChange={(v) => set({ fillDelay: v })} label={t('ws.opts.fill_delay')} sub={t('ws.opts.fill_delay_sub')} testid="f19-fill-delay" />
+            </Sec>
+            <Sec title={t('ws.opts.p6_lag_float')} testid="f19-lagfloat">
+              <label className="c4-field">{t('ws.opts.p6_lagcal')}
+                <select disabled={!xer} value={d.p6.lagCal || ''} onChange={(e) => set({ p6: { ...d.p6, lagCal: e.target.value || undefined } })} data-testid="f19-lagcal" title={xer ? '' : t('ws.opts.p6_only')}>
+                  <option value="">{t('ws.opts.p6_as_file')}</option>{['rcal_Predecessor', 'rcal_Successor', 'rcal_24hr', 'rcal_Project'].map(v => <option key={v} value={v}>{v}</option>)}</select></label>
+              <label className="c4-field">{t('ws.opts.p6_floattype')}
+                <select disabled={!xer} value={d.p6.floatType || ''} onChange={(e) => set({ p6: { ...d.p6, floatType: e.target.value || undefined } })} data-testid="f19-floattype" title={xer ? '' : t('ws.opts.p6_only')}>
+                  <option value="">{t('ws.opts.p6_as_file')}</option>{['FT_FF', 'FT_SF', 'FT_Smallest'].map(v => <option key={v} value={v}>{v}</option>)}</select></label>
+              <div className="c4-note">{xer ? t('ws.opts.p6_lagfloat_note') : t('ws.opts.p6_only')}</div>
             </Sec>
           </div>
         </>) : null}
+        {page === 'reserves' ? (() => { const rv = effectiveReview(app.project), setRv = (patch) => { const r = api.commit(applyReview(app.project, patch), t('ws.opts.p_reserves')); if (r && r.ok && patch.unit && app.gtSet) app.gtSet('floatUnit', patch.unit); if (r && r.ok && patch.dragCal && app.gtSet) app.gtSet('dragCal', patch.dragCal); }; return (
+          <Sec title={t('ws.opts.p_reserves')} testid="f19-reserves">
+            <div className="c4-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
+              <label className="c4-field">{t('ws.opts.rv_threshold')}<input type="number" min="0" step="0.5" value={rv.thresholdH} onChange={(e) => setRv({ thresholdH: Math.max(0, +e.target.value || 0) })} data-testid="f19-rv-threshold" /></label>
+              <div className="c4-field">{t('ws.opts.rv_basis')}<Radio value={rv.basis} onChange={(v) => setRv({ basis: v })} options={BASES.map(v => ({ v, label: t('ws.opts.rv_basis_' + v) }))} testid="f19-rv-basis" /></div>
+              <div className="c4-field">{t('ws.opts.rv_units')}<Radio value={rv.unit} onChange={(v) => setRv({ unit: v })} options={[{ v: 'h', label: t('ws.opts.rv_hours') }, { v: 'd', label: t('ws.opts.rv_days') }]} testid="f19-rv-unit" /></div>
+              <div className="c4-field">{t('ws.opts.rv_dragcal')}<Radio value={rv.dragCal} onChange={(v) => setRv({ dragCal: v })} options={DRAG_CALS.map(v => ({ v, label: t('ws.opts.rv_cal_' + (v === 'project' ? 'main' : v === 'activity' ? 'activity' : '24h')) }))} testid="f19-rv-dragcal" /></div>
+            </div>
+            <Check checked={rv.floats === false} onChange={(v) => setRv({ floats: !v })} label={t('ws.opts.rv_nofloats')} sub={t('ws.opts.rv_nofloats_hint')} testid="f19-rv-nofloats" />
+            <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.opts.rv_note')} <Btn kind="link" onClick={() => api.open('F06')}>F06</Btn> <Btn kind="link" onClick={() => api.open('F23')}>F23</Btn></div>
+          </Sec>); })() : null}
         {page === 'profile' ? (<>
           <Sec title={t('ws.opts.p_profile')} testid="f19-profile">
             <div className="c4-grid">
@@ -190,7 +234,7 @@ export default function F19Window({ api, props }) {
         <Sec title={t('ws.opts.stamp')} testid="f19-stamp">
           <div className="c4-stamp">{app.calcStamp ? app.calcStamp() : ''} · {d.scope}{d.scope === 'afterDate' && d.scopeDay != null ? ' ' + isoOf(d.scopeDay) : ''} · {d.direction} · {d.rcs.rule} · seed {d.rcs.seed}{runs.length ? ' · ' + t('ws.calc.run_n', { n: runs[runs.length - 1].n }) + (runs[runs.length - 1].ms != null ? ' ' + runs[runs.length - 1].ms + ' ms' : '') : ''}</div>
         </Sec>
-        {busy ? <div className="c4-toast" data-testid="f19-toast"><span>{t('ws.c4.calculating', { what: t('ws.opts.c_rcs') })} {busy.done != null ? busy.done + ' / ' + busy.total : ''}</span><div style={{ width: 120 }}><Bar pct={busy.pct} /></div><Btn onClick={() => busy.cancel()}>{t('ws.c4.cancel')}</Btn></div> : null}
+        {busy ? <div className="c4-toast" data-testid="f19-toast"><span>{t('ws.c4.calculating', { what: t('ws.c4.what_' + (busy.cmd || 'level')) })} {busy.done != null ? busy.done + ' / ' + busy.total : ''}</span><div style={{ width: 120 }}><Bar pct={busy.pct} /></div><Btn onClick={() => busy.cancel()}>{t('ws.c4.cancel')}</Btn></div> : null}
       </div>
     </div>
   );

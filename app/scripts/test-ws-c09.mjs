@@ -8,9 +8,12 @@ import { A20, a20Project, scenOf, variantProject, evaluate, threeVersions, setDu
 import { MODELS, SPIDER_K, cdf, quantile, targetAt, probAt, wdToMoment, momentText, compareModels, A20_REFERENCE } from '../src/workspace/logic/riskCurves.js';
 
 import * as M from '../src/workspace/logic/mcSetup.js';
-import { scenarioVersionPlan, bindVersion, generateFromFactors } from '../src/workspace/logic/riskVersions.js';
+import { scenarioVersionPlan, bindVersion, generateFromFactors, generateFromBooks, bookPreview, syncVersionsPlan, syncVersions, goalSummary } from '../src/workspace/logic/riskVersions.js';
+import * as NB from '../src/workspace/logic/normBooks.js';
+import { parameterGroups, cleanChosen, addChosen, removeChosen, DEFAULT_CHOSEN, startTriples, calcRows, analysisReport, itemOf } from '../src/workspace/logic/riskParams.js';
+import * as RM from '../src/workspace/logic/resModel.js';
 import { nodeWorkers } from './mc-lib.mjs';
-import { targetRows, probOfValue, fixTargets, bufferState, trendPoint, recreateTrends, criticalSchedule, exportRows, toCsv, toMarkdown } from '../src/workspace/logic/riskTargets.js';
+import { a20Fixture, bufferTable, targetRows, probOfValue, fixTargets, bufferState, trendPoint, recreateTrends, criticalSchedule, exportRows, toCsv, toMarkdown } from '../src/workspace/logic/riskTargets.js';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
@@ -351,6 +354,147 @@ await t('c09 strings: same keys in en and id, every key the windows use exists',
   ok([...pre].every(p => ke.some(k => k.startsWith(p))), 'every dynamic key prefix has entries: ' + [...pre].join(' '));
   for (const m of M.MODES) ok(S.en['ws.mc.mode_' + m] && S.en['ws.mc.mode_' + m + '_sub'], 'mode ' + m + ' has a label and a sub line');
   for (const v of M.viewStatus()) ok(S.en['ws.mc.view_' + v.id.replace(/[A-Z]/g, c => '_' + c.toLowerCase())], 'view entry ' + v.id + ' has a label');
+});
+
+// ============================================================================================================ F60 Risk menu (SP-09-06 / SP-09-10)
+import { RISK_MENU, RISK_HOTKEYS, riskKeyAction, riskMenuEntry } from '../src/workspace/logic/riskMenu.js';
+import { loadFeatures } from './lib-workspace.mjs';
+await t('F60 Risk menu: six entries routed to the existing windows, two hotkeys', async () => {
+  eq(RISK_MENU.map(m => m.id), ['settings', 'analyze', 'success', 'trends', 'sync', 'delete'], 'Settings, Analyze, Success probability, Re-create trends, Synchronize, Delete results');
+  eq(RISK_HOTKEYS, ['Ctrl+,', 'Ctrl+R'], 'Ctrl+, and Ctrl+R');
+  const feats = (await loadFeatures()).map(f => f.d), ids = new Set(feats.map(f => f.id));
+  ok(RISK_MENU.every(m => m.target.local || ids.has(m.target.open)), 'every route lands on a registered feature');
+  eq([riskMenuEntry('settings').target.open, riskMenuEntry('analyze').target.open, riskMenuEntry('success').target, riskMenuEntry('trends').target.open], ['F66', 'F43', { open: 'F43', props: { tab: 'value' } }, 'F63'], 'routes');
+  eq(riskMenuEntry('delete').target.props.menu, 'delete', 'delete goes to the confirm step of F66, never deletes silently');
+  const f60 = feats.find(f => f.id === 'F60');
+  eq(f60.hotkeys, ['Ctrl+,', 'Ctrl+R'], 'F60 descriptor registers both hotkeys');
+  eq([riskKeyAction({ ctrlKey: true, key: ',' }), riskKeyAction({ ctrlKey: true, key: 'r' }), riskKeyAction({ metaKey: true, key: 'R' }), riskKeyAction({ ctrlKey: true, code: 'Comma', key: ';' })], ['settings', 'analyze', 'analyze', 'settings'], 'key matching');
+  eq([riskKeyAction({ key: 'r' }), riskKeyAction({ ctrlKey: true, altKey: true, key: 'r' }), riskKeyAction({ ctrlKey: true, shiftKey: true, key: 'r' }), riskKeyAction(null)], [null, null, null, null], 'no Ctrl, Alt or Shift variants do nothing');
+});
+
+// ============================================================================================================ F60 majors: books, synchronize to new versions, goal summary
+await t('F60 generate from books: multiplier on the day grid (hand computed)', () => {
+  const base = { ...A20P, ext: undefined };            // ML 4 6 7 3 2
+  const r = generateFromBooks(base, { opt: { mult: 0.5 }, pes: { mult: 2 } });
+  eq(variantProject(r.project, 'opt').activities.map(a => a.dur), [2, 3, 4, 2, 1], 'opt = round(ML x 0.5): 2, 3, 3.5 -> 4, 1.5 -> 2, 1 (never 0 for work)');
+  eq(variantProject(r.project, 'pes').activities.map(a => a.dur), [8, 12, 14, 6, 4], 'pes = ML x 2');
+  eq(r.project.activities.map(a => a.dur), [4, 6, 7, 3, 2], 'ML is untouched without an ML book');
+  eq([r.changed.opt.length, r.changed.pes.length, r.problems], [5, 5, []], 'five activities change in each version');
+  const same = generateFromBooks(base, { opt: { mult: 1 }, pes: { mult: 1 } });
+  eq([same.changed.opt, same.changed.pes], [[], []], 'x 1.00 changes nothing');
+  eq(generateFromBooks({ ...base, activities: base.activities.map(a => (a.id === 'A1' ? { ...a, status: 'Complete' } : a)) }, { opt: { mult: 0.5 }, pes: { mult: 2 } }).changed.opt.includes('A1'), false, 'a finished activity is history');
+  // with norm books: N1 960 m3 by EXC x 2; the book sets the productivity, the duration follows, then the multiplier
+  const E0 = E.buildConstruction();
+  const act = (id, dur, req) => ({ id, name: id, dur, preds: [], req, cal: 'wd5' });
+  let p = { ...E0, activities: [act('N1', 5, { EXC: 2 }), act('N2', 5, {})], ext: undefined };
+  p = RM.setAssignment(p, 'N1|r|EXC', { typeKey: 'ZEM_EX', unit: 'm3' }).project; p = RM.setVolume(p, 'N1', 960, 'm3').project;
+  const book = (code, v) => NB.newBook({ code, kind: 'productivity', rows: [{ key: 'ZEM_EX', value: v, unit: 'm3/h' }] });
+  const g = generateFromBooks(p, { opt: { book: book('OPT', 40), mult: 0.5 }, pes: { book: book('PES', 16), mult: 1.5 } });
+  eq(g.problems, [], 'books pass the gate');
+  eq([variantProject(g.project, 'opt').activities.map(a => a.dur), variantProject(g.project, 'pes').activities.map(a => a.dur)], [[1, 5], [6, 5]], 'N1: 960/(40x2) = 12 h = 2 d x 0.5 = 1; 960/(16x2) = 30 h = 4 d x 1.5 = 6; N2 has no norm and stays 5');
+  const pv = bookPreview(p, { opt: { book: book('OPT', 40), mult: 0.5 }, pes: { book: book('PES', 16), mult: 1.5 } }, 'N1');
+  eq(pv.map(x => [x.which, x.before, x.after]), [['opt', 5, 1], ['exp', 5, 5], ['pes', 5, 6]], 'A7-style preview of one activity: before -> after');
+  eq(generateFromBooks(p, { opt: { book: { ...book('X', 1), code: '' }, mult: 1 }, pes: {} }).problems.length > 0, true, 'a bad book is reported, nothing generated from it');
+  const ml = generateFromBooks(p, { exp: { book: book('ML', 32) } });
+  eq([ml.project.activities.find(a => a.id === 'N1').dur, ml.mlChanged], [2, ['N1']], 'an ML book is applied to the open version: 960/(32x2) = 15 h = 2 d');
+});
+
+await t('F60 synchronize writes new Opt / Pess versions, report and untouched scenario values', () => {
+  const src = { ...A20P, ext: undefined, dataDate: 5, activities: A20P.activities.map(a => (a.id === 'A1' ? { ...a, status: 'Complete', actStart: 0, actFinish: 3, remain: 0 } : a)) };
+  const plan = syncVersionsPlan([{ id: 1, label: 'TUT1_opt', cutoff_date: '2024-07-15' }, { id: 2, label: 'TUT1_pes', cutoff_date: '2024-07-15' }, { id: 3, label: 'Update 1', cutoff_date: '2024-07-15' }], 'TUT1');
+  eq(plan.map(x => [x.which, x.label, x.cutoff_date]), [['opt', 'TUT1_opt Update 2', '2024-07-16'], ['pes', 'TUT1_pes Update 2', '2024-07-17']], 'labels count the existing versions; each scenario takes its own free data date');
+  eq(syncVersionsPlan([], 'TUT1').map(x => x.label), ['TUT1_opt Update 1', 'TUT1_pes Update 1'], 'first time: Update 1');
+  const r = syncVersions(src, A20P);
+  eq(Object.keys(r.versions), ['opt', 'pes'], 'a new project per scenario');
+  eq(r.versions.opt.project.activities.find(a => a.id === 'A1').status, 'Complete', 'actuals copied into the opt version');
+  eq(r.versions.opt.project.activities.map(a => a.dur), [3, 4, 4, 1, 1], 'scenario durations kept in the opt version');
+  eq(r.versions.pes.project.activities.map(a => a.dur), [7, 11, 13, 5, 4], 'scenario durations kept in the pes version');
+  eq(r.versions.opt.project.dataDate, 5, 'the data date is copied');
+  eq(r.rows[0], { item: 'dataDate', what: 'dataDate', value: '5', was: '0', versions: ['opt', 'pes'] }, 'first report row: data date, copied to both');
+  ok(r.rows.some(x => x.item === 'A1' && x.versions.join() === 'opt,pes' && /status/.test(x.what)), 'A1 actuals copied to opt and pes');
+  ok(r.untouched.some(x => /A2/.test(x)) && /opt/.test(r.untouched.join()), 'untouched scenario-specific durations are listed');
+  ok(A20P.activities.every(a => a.status !== 'Complete'), 'the open project is not mutated');
+});
+
+await t('F60 goal summary: buffers between the plans (A20 hand computed)', () => {
+  const three = threeVersions(A20P), g = goalSummary(three, 'A20');
+  eq([g.optLabel, g.optWd, g.time.wd, g.range.wd, g.cost.amount, g.cost.ml, g.cost.opt], ['A20_opt', 12, 7, 16, 3600, 8800, 5200], 'works to opt 12 wd; ML-OPT 19-12 = 7 wd; PES-ML 35-19 = 16 wd; cost buffer 8800-5200');
+  eq(goalSummary({ ...three, opt: { ok: false } }, 'A20'), null, 'no summary when a version cannot be evaluated');
+});
+
+// ============================================================================================================ F43 parameter picker (SP-09-02)
+await t('F43 parameter picker: groups, chosen list at 75 %, calculation of the chosen parameters (A20 hand computed)', () => {
+  const base = { ...A20P };
+  const g = parameterGroups(base);
+  eq(g.map(x => x.id), ['general', 'components', 'centres', 'materials', 'matcentres', 'matsets', 'userfields'], 'seven groups');
+  eq([g[0].items.map(i => i.id), g[1].items[0].id], [['dur_remaining', 'dur_cum', 'start', 'finish'], 'cost'], 'General has the four duration / date parameters; Total Cost leads the cost group');
+  ok(g[0].items.every(i => i.calc) && g[1].items[0].calc, 'they can be calculated');
+  const rich = { ...base, activities: base.activities.map((a, i) => (i === 0 ? { ...a, uf: { kg: 5 } } : a)), ext: { ...base.ext, F59: { materials: [{ id: 'M1', name: 'Cement', unit: 't' }], sets: [{ id: 'S1', name: 'Kit' }], centres: [{ id: 'G1', name: 'Site store' }] } } };
+  const gr = parameterGroups(rich);
+  eq([gr[3].items.map(i => i.label), gr[4].items.map(i => i.label), gr[5].items.map(i => i.label), gr[6].items.map(i => i.label)], [['Cement'], ['Site store'], ['Kit'], ['kg']], 'materials, material centres, sets and user fields come from the project data');
+  ok([...gr[3].items, ...gr[5].items, ...gr[6].items].every(i => i.calc === false), 'they are listed, never given an invented number');
+  eq(DEFAULT_CHOSEN.map(c => [c.id, c.prob]), [['dur_cum', 75], ['finish', 75], ['cost', 75]], 'chosen by default: Duration [Cumulative], Finish, Total Cost at 75 %');
+  eq(cleanChosen(base, [{ id: 'finish', prob: 150 }, { id: 'finish', prob: 10 }, { id: 'nope' }, { id: 'start' }]), [{ id: 'finish', prob: 100 }, { id: 'start', prob: 75 }], 'clamped to 0-100, a parameter once, unknown dropped, new at 75');
+  eq(addChosen(base, [], 'mat:zz').length, 0, 'an unknown parameter is not added');
+  eq(removeChosen([{ id: 'a' }, { id: 'b' }], 'a'), [{ id: 'b' }], 'remove');
+  const st = startTriples(base);
+  eq([st.acts.A1, st.acts.A3, st.acts.A2, st.acts.A5], [{ o: 0, ml: 0, p: 0 }, { o: 3, ml: 4, p: 7 }, { o: 7, ml: 11, p: 20 }, { o: 11, ml: 17, p: 31 }], 'start (cumulative wd) of A1, A3, A2, A5 in opt / ML / pess');
+  const rows = calcRows(base, [{ id: 'start', prob: 100 }, { id: 'dur_remaining', prob: 0 }, { id: 'cost', prob: 100 }, { id: 'mat:M1', prob: 50 }], { model: 'tri' });
+  const A3 = rows.find(r => r.key === 'act:A3'), P = rows[0];
+  eq([A3.params.start.target, A3.params.start.plan, A3.params.start.buffer], [7, 4, 3], 'A3 start at 100 % on the triangle = pessimistic 7, plan 4, buffer 3');
+  eq([A3.params.dur_remaining.target, A3.params.dur_remaining.plan], [4, 7], 'A3 duration at 0 % = optimistic 4, plan 7');
+  eq([P.params.cost.target, P.params.cost.plan], [16000, 8800], 'project cost at 100 % = 16,000; plan 8,800');
+  eq(Object.keys(P.params), ['start', 'dur_remaining', 'cost'], 'a parameter that cannot be calculated is not in the rows');
+  eq([P.params.dur_remaining.tp], [{ o: 12, ml: 19, p: 35 }], 'project duration remaining = finish - start = 12 / 19 / 35');
+  const rep = analysisReport(base, [{ id: 'finish', prob: 70 }, { id: 'mat:M1', prob: 75 }, { id: 'uf:kg' }], calcRows(base, [{ id: 'finish', prob: 70 }]));
+  eq([rep.versions, rep.project, rep.phases, rep.activities, rep.calculated], [3, 1, 0, 5, ['finish']], 'report: 3 versions, project, phases, activities, what was calculated');
+  const noMat = analysisReport(rich, [{ id: 'mat:M1', prob: 75 }], calcRows(rich, [{ id: 'finish', prob: 70 }]));
+  eq(noMat.warnings.find(w => w.code === 'not_calculated').ids, ['mat:M1'], 'a chosen parameter that is not calculated is a warning');
+  const bad = analysisReport({ ...base, ext: { F60: { opt: { durs: { A1: 9 }, add: [], remove: [] } } } }, [], []);
+  ok(bad.warnings.some(w => w.code === 'order' && w.ids.includes('A1')), 'optimistic above most likely is a warning');
+  ok(itemOf(g, 'start').group === 'general', 'itemOf finds the group');
+});
+
+// ============================================================================================================ F63 buffer table (SP-09-05)
+await t('F63 buffer table: reserve and buffer versus optimistic per activity, phase and project; critical share (A20 hand computed)', () => {
+  const rows = bufferTable(A20P, { prob: 100, model: 'tri' }), by = Object.fromEntries(rows.map(r => [r.key, r]));
+  eq(rows.length, 1 + 5, 'project and five activities (A20 has no phases)');
+  const P = by.project;
+  eq([P.probable, P.target, P.reserve, P.optimistic, P.bufferVsOpt], [19, 35, 16, 12, 23], 'project: probable 19, target 35 (100 % on the triangle), reserve 16, buffer vs optimistic 35 - 12 = 23');
+  eq([P.costProbable, P.costTarget, P.costReserve, P.costBufferVsOpt], [8800, 16000, 7200, 10800], 'cost: 8,800 / 16,000 / 7,200 / 16,000 - 5,200');
+  eq([by['act:A3'].probable, by['act:A3'].target, by['act:A3'].reserve, by['act:A3'].bufferVsOpt], [11, 20, 9, 13], 'A3 finishes at 11 (ML), 20 (pess), 7 (opt = 3 + 4): reserve 9, buffer vs optimistic 20 - 7 = 13');
+  const crit = ['A1', 'A3', 'A2', 'A5'], dur = { A1: 4, A3: 7, A2: 6, A5: 2 };
+  for (const id of crit) near(by['act:' + id].share, 16 * dur[id] / 19, 1e-9, id + ' takes ' + dur[id] + '/19 of the 16 wd reserve');
+  eq(by['act:A4'].share, null, 'A4 has float: no share');
+  near(crit.reduce((sum, id) => sum + by['act:' + id].share, 0), 16, 1e-9, 'the shares add up to the project reserve');
+  eq(by.project.consumed, null, 'without fixed targets nothing is consumed');
+  const fx = fixTargets(A20P, { prob: 70, model: 'tri' }), withFx = bufferTable(A20P, { prob: 70, model: 'tri', fixed: fx });
+  eq([withFx[0].consumed], [0], 'at the baseline nothing is consumed: 0 %');
+});
+
+// ============================================================================================================ F66 UI parts that need no kernel change
+import c09 from '../src/i18n/ws/c09.js';
+await t('F66 setup: Defaults patch, per-field distribution kept (not applied), RCS text matches the payload', () => {
+  const x = M.setupOf({ ...A20P, ext: { F66: { fieldDist: { volume: 'logn', bogus: 'tri', productivity: 'zzz' }, dist: 'pert', iterations: 500, seed: 9, events: [{ id: 'R1', acts: ['A1'], prob: 30, o: 1, ml: 2, p: 3, cost: 0 }] } } });
+  eq(x.fieldDist, { volume: 'logn' }, 'only a known field with a known distribution is kept');
+  const d = { ...x, ...M.DEFAULTS_PATCH() };
+  eq([d.dist, d.iterations, d.seed, d.mode, d.base, d.fieldDist, d.events.length], ['tri', 10000, 42, 'sched', 'scenarios', {}, 1], 'defaults reset the run settings and keep the events the user built');
+  ok(!/not available/i.test(c09.en['ws.mc.mode_rcs_sub']) && !/belum tersedia/i.test(c09.id['ws.mc.mode_rcs_sub']), 'the RCS text no longer says it is not available');
+  const pl = M.payloadOf(A20P, { ...M.setupOf(A20P), mode: 'rcs' });
+  eq(pl.opts.rc, true, 'RCS mode passes rc to the simulator');
+  ok(/not sampled by the simulator/.test(c09.en['ws.mc.f_note']) && /kernel/.test(c09.en['ws.mc.f_note']), 'the field note says why Volume and Productivity are not sampled');
+});
+
+// ============================================================================================================ F43 A20 regression fixture card (SP-09-14)
+await t('F43 A20 fixture: six hard checks pass, differences from the book are tracked with both numbers', () => {
+  const f = a20Fixture(E);
+  eq([f.hard, f.passed], [6, 6], '6 of 6 hard checks pass: durations 4/6/7/3/2, finishes 12 / 19 / 35, 70 % target 23.046, reserve 4.05');
+  eq(f.checks.map(c => c.id), ['durations', 'ml_finish', 'opt_finish', 'pes_finish', 'target70', 'time_reserve'], 'the checks');
+  eq(f.tracked.map(x => x.id), ['p23', 'p25', 'cost_target'], 'tracked: P(23 d), P(25 d), cost target');
+  near(f.tracked[0].here, 69.7, 0.05, 'P(23 d) here 69.7 %'); near(f.tracked[0].book, 71.6, 1e-9, 'book 71.6 %'); near(f.tracked[0].diff, -1.9, 0.06, 'difference -1.9 points (as the board)');
+  near(f.tracked[1].here, 81.3, 0.05, 'P(25 d) here 81.3 %'); near(f.tracked[1].diff, 1.3, 0.06, 'difference +1.3 points');
+  near(f.tracked[2].here, 10478.67, 0.01, 'cost target here 10,478.67 against the board 10,488.64: tracked, not hidden');
+  near(f.costBuffer, 1678.67, 0.01, 'cost reserve');
 });
 
 console.log(`\ntest-ws-c09: ${passes} passed, ${fails} failed`);

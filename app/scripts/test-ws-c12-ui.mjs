@@ -27,6 +27,7 @@ const app = (pg, fn, arg) => pg.evaluate(fn, arg);
 const shot = async (pg, name) => { if (SHOTS) await pg.screenshot({ path: SHOTS + '/' + name + '.png' }); };
 const fill = async (pg, id, v) => { const l = pg.locator(sel(id)).first(); await l.fill(String(v)); await l.press('Enter'); await pg.waitForTimeout(250); };
 const click = async (pg, id) => { await pg.locator(sel(id)).first().click(); await pg.waitForTimeout(250); };
+const eq2 = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + (JSON.stringify(a) === JSON.stringify(b) ? '' : '  [got ' + JSON.stringify(a) + ', want ' + JSON.stringify(b) + ']'));
 const has = async (pg, id) => (await pg.locator(sel(id)).count()) > 0;
 const tab = async (pg, label) => { await pg.locator('.c4 [role="tab"], .c4 button').filter({ hasText: new RegExp('^' + label + '$') }).first().click(); await pg.waitForTimeout(250); };
 const ext = (pg, id) => app(pg, (k) => JSON.parse(JSON.stringify(window.__wsApp.project.ext && window.__wsApp.project.ext[k] || null)), id);
@@ -470,6 +471,85 @@ if (run('F56')) {
   await pg2.goto(BASE + '/'); await pg2.waitForTimeout(3500);
   ok(await pg2.evaluate(() => /invert/.test(getComputedStyle(document.documentElement).filter)), 'cold start: the saved dark theme is on in the real app (lazy boot)');
   await pg2.context().close();
+  await pg.context().close();
+}
+
+if (run('ALIGN')) {
+  // F48 insert preview and norms
+  let pg = await page(); await open(pg, 'F48');
+  await pg.selectOption(sel('f48-phase'), 'Groundworks & foundations'); await fill(pg, 'f48-name', 'Ground slab'); await click(pg, 'f48-make');
+  await click(pg, 'f48-frag-ground-slab'); await fill(pg, 'f48-mult', 2); await fill(pg, 'f48-prefix', 'C');
+  ok(await has(pg, 'f48-cost-A12') && /→/.test(await text(pg, 'f48-cost-A12').then(() => pg.innerText(sel('f48-totals')))), 'the insert preview has Cost and Consumption columns and a totals row');
+  const c1 = await pg.innerText(sel('f48-cost-A12')); const c0 = await pg.locator(sel('f48-row-A12')).innerText();
+  ok(/→/.test(c0) && Number(c1.replace(/,/g, '')) > 0, 'A12 cost doubles with the multiplier: ' + c0.replace(/\s+/g, ' '));
+  ok(await has(pg, 'f48-cons-A12'), 'A12 shows its consumption');
+  await fill(pg, 'f48-after', 'A7, A99, x'); await fill(pg, 'f48-before', 'A30');
+  ok(await has(pg, 'f48-ties') && await has(pg, 'f48-tie-after-0') && await has(pg, 'f48-tie-before-0'), 'the tie-in table has a row per host activity, both sides');
+  ok(await pg.getAttribute(sel('f48-tie-after-0'), 'data-ok') === '1' && await pg.getAttribute(sel('f48-tie-after-1'), 'data-ok') === '0', 'a valid tie is checked, an unknown id is flagged');
+  ok(/unknown predecessor A99/.test(await text(pg, 'f48-tie-after-1')), 'with the reason: ' + await text(pg, 'f48-tie-after-1'));
+  const n0 = await count(pg); await click(pg, 'f48-copy-project');
+  ok(/created/i.test(await text(pg, 'f48-msg')), 'copy phase as new project: ' + await text(pg, 'f48-msg')); ok(await count(pg) === n0, 'and the open project is untouched');
+  await click(pg, 'f48-standard').catch(() => null);
+  await tab(pg, 'Reference books'); await click(pg, 'f48-standard');
+  ok(await has(pg, 'f48-book-projects-STD-PROD'), 'the books table has a Projects count column');
+  await tab(pg, 'Norm application');
+  ok(await has(pg, 'f48-impact') && /wd/.test(await text(pg, 'f48-impact')) && /->/.test(await text(pg, 'f48-impact')), 'the norm diff shows the project finish and cost before and after: ' + await text(pg, 'f48-impact'));
+  ok(await has(pg, 'f48-scenario'), 'a Scenario button sits next to Accept');
+  const rev0 = await app(pg, () => window.__wsApp.state.editRev), sc0 = await app(pg, () => (window.__wsApp.scenarios || []).length);
+  await click(pg, 'f48-scenario');
+  eq2(await app(pg, () => (window.__wsApp.scenarios || []).length), sc0 + 1, 'Scenario stores the result as a scenario');
+  ok(await app(pg, (r) => window.__wsApp.state.editRev === r, rev0), 'and the schedule is not changed');
+  const un = await pg.locator('[data-testid^="f48-an-N3"]').count();
+  ok(un >= 1, 'an unmatched item without a norm offers Add norm');
+  await pg.locator('[data-testid^="f48-an-value-N3"]').fill('2'); await pg.locator('[data-testid^="f48-an-N3"]:not([data-testid*="value"])').first().click(); await pg.waitForTimeout(300);
+  ok(!(await has(pg, 'f48-un-N3|r|PIL')), 'after Add norm the item is matched and leaves the unmatched list');
+  await pg.context().close();
+
+  // F40 flags, macros, preset, phase text, rows per cell
+  pg = await page(); await open(pg, 'F40');
+  const pref = (k) => app(pg, (kk) => { const v = localStorage.getItem('airl.ws.F40.' + kk); return v == null ? null : JSON.parse(v); }, k);
+  ok(await has(pg, 'f40-flag-spiderTsv') && await has(pg, 'f40-flag-timeLocation') && await has(pg, 'f40-flag-materials') && await has(pg, 'f40-flag-changeHighlight'), 'four feature flags');
+  await pg.locator(sel('f40-flag-spiderTsv')).uncheck();
+  eq2((await pref('flags')).spiderTsv, false, 'a flag is stored per user'); ok(await has(pg, 'f40-flag-changed-spiderTsv'), 'a changed flag is marked');
+  await click(pg, 'f40-flag-reset-spiderTsv'); eq2((await pref('flags')).spiderTsv, true, 'Reset puts it back');
+  await fill(pg, 'f40-opt-scriptMacros', 'DIR = C:\\w\nnot a macro');
+  eq2(await pref('scriptMacros'), 'DIR = C:\\w\nnot a macro', 'the Script macros option is stored'); ok(await has(pg, 'f40-macro-err'), 'a bad line is reported');
+  await click(pg, 'f40-reset-scriptMacros'); eq2(await pref('scriptMacros'), '', 'and it resets');
+  await tab(pg, 'Colours');
+  ok(await has(pg, 'f40-preset-schedmate') && await has(pg, 'f40-preset-spider') && await has(pg, 'f40-preset-custom'), 'preset selector: SchedMate, Spider classic, Custom');
+  ok(await pg.locator(sel('f40-preset-schedmate')).isChecked(), 'SchedMate is selected while nothing is set');
+  await pg.locator(sel('f40-preset-spider')).check(); await pg.waitForTimeout(300);
+  ok(await pg.locator(sel('f40-preset-spider')).isChecked(), 'Spider classic is selected after choosing it');
+  ok(await has(pg, 'f40-col-phaseText') && (await pg.locator(sel('f40-hex-phaseText')).innerText()) === '#1A1AA0', 'the phase row text colour is an element, Spider classic sets #1A1AA0');
+  ok(await has(pg, 'f40-col-rootRow'), 'the root row fill is an element too');
+  await pg.locator(sel('f40-col-normal')).fill('#123456'); await pg.waitForTimeout(300);
+  ok(await pg.locator(sel('f40-preset-custom')).isChecked(), 'changing one colour shows Custom');
+  await pg.locator(sel('f40-preset-schedmate')).check(); await pg.waitForTimeout(300);
+  ok(await pg.locator(sel('f40-preset-schedmate')).isChecked(), 'SchedMate clears the colours');
+  await tab(pg, 'Density');
+  ok(await has(pg, 'f40-rows-1') && await has(pg, 'f40-rows-2') && await has(pg, 'f40-rows-3'), 'Rows per cell 1 2 3');
+  const h1 = await pg.getAttribute(sel('f40-dens-preview'), 'data-row-h'); await pg.locator(sel('f40-rows-2')).check(); await pg.waitForTimeout(300);
+  ok(Number(await pg.getAttribute(sel('f40-dens-preview'), 'data-row-h')) > Number(h1), 'two rows per cell makes the preview rows taller');
+  eq2(await app(pg, () => window.__wsApp.state.gantt.rowsPerCell), 2, 'and sets the Gantt setting');
+  await pg.context().close();
+
+  // F50 summary, decimal duration, gates, reset
+  pg = await page(); await open(pg, 'F50');
+  ok(/OS locale/.test(await text(pg, 'f50-summary')) && /date order/.test(await text(pg, 'f50-summary')), 'the OS locale / UI language / date order line: ' + await text(pg, 'f50-summary'));
+  eq2([await text(pg, 'f50-en-dur'), await text(pg, 'f50-br-dur')], ['7.5 d', '7,5 d'], 'the format preview has the decimal duration row');
+  ok(await has(pg, 'f50-gate-locale-parity') && await has(pg, 'f50-gate-analysis-i18n') && await has(pg, 'f50-gate-pt-br'), 'three parity gates');
+  await pg.locator(sel('f50-ord-MDY') + ', ' + sel('f50-ord') + ' input[type=radio]').nth(2).check().catch(() => null);
+  await click(pg, 'f50-reset'); ok(!((await ext(pg, 'F50')) && (await ext(pg, 'F50')).dateOrder), 'Reset to defaults clears the date order'); 
+  await pg.context().close();
+
+  // F56 reset
+  pg = await page(); await open(pg, 'F56');
+  ok(await pg.locator(sel('f56-reset')).isDisabled(), 'nothing to reset at first');
+  await pg.locator(sel('f56-theme') + ' input[type=radio]').nth(1).check(); await pg.waitForTimeout(300);
+  ok(!(await pg.locator(sel('f56-reset')).isDisabled()), 'a changed setting enables Reset to defaults');
+  await click(pg, 'f56-reset'); await pg.waitForTimeout(300);
+  ok(await pg.locator(sel('f56-reset')).isDisabled(), 'Reset to defaults puts everything back');
+  ok(await has(pg, 'f56-ci'), 'the CI browser job line is there');
   await pg.context().close();
 }
 

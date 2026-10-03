@@ -130,7 +130,7 @@ export default function F01Window({ api, props, close }) {
           {fld('volume', inp('volume', { num: true }))}
           {fld('volUnit', inp('volUnit', { ph: 'm3' }))}
           {fld('flags', <div className="c01-row" style={{ minHeight: 30 }}>{chk('scalable')}{chk('keyVolume')}</div>, { label: T('f_flags') })}
-          {fld('dph', <select className="c01-in" data-testid="f01-dph" value={cur.dph} disabled={ro} onChange={e => set('dph', e.target.value)}>{['Duration', 'Milestone', 'Hammock'].map(v => <option key={v} value={v}>{T('dph_' + v)}</option>)}</select>)}
+          {fld('dph', <select className="c01-in" data-testid="f01-dph" value={cur.dph} disabled={ro} onChange={e => set('dph', e.target.value)}>{['Duration', 'Productivity', 'Milestone', 'Hammock'].map(v => <option key={v} value={v}>{T('dph_' + v)}</option>)}</select>)}
           {fld('dur', <div className="c01-row" style={{ flexWrap: 'nowrap' }}>
             {hours ? <input className="c01-in num" data-testid="f01-dur-h" value={String(Math.round(+cur.dur * hpd * 100) / 100)} disabled={ro || cur.dph !== 'Duration'} aria-label={T('f_dur')} onChange={e => { const h = +e.target.value; set('dur', Number.isFinite(h) ? String(Math.max(0, Math.round(h / hpd))) : cur.dur); }} />
               : <input className={'c01-in num' + (fieldErr('dur') ? ' bad' : '')} data-testid="f01-dur" value={cur.dur} disabled={ro || cur.dph !== 'Duration'} aria-label={T('f_dur')} onChange={e => set('dur', e.target.value)} />}

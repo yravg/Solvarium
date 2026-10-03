@@ -6,7 +6,8 @@
 //   BCWS  sum of BAC x planned share at the data date; planned share = working time elapsed between the baseline early start and the data date
 //         divided by the baseline duration (linear in working time of the activity's calendar, clamped 0..1)
 //   BCWP  sum of BAC x physical % complete (a.p6.phys, set by Performance Input; 100 for Complete)
-//   ACWP  actual cost from the performance archive (res-hours x rate per hour + material cost), cumulative
+//   ACWP  actual cost from the performance archive (res-hours x rate per hour + material cost), cumulative; plus the actual material costs kept on the
+//         F68 screen (project.ext.F59.actuals, hand or cost template rows) at PROJECT level only: they carry no activity, so no phase or activity gets them
 //   CV = BCWP - ACWP     SV = BCWP - BCWS     CV% = CV / BCWP     SV% = SV / BCWS     CPI = BCWP / ACWP     SPI = BCWP / BCWS
 //   PF    performance factor on the remaining work, default 1 / CPI (needs actual cost: otherwise not available)
 //   EAC = ACWP + (BAC - BCWP) x PF      VAC = BAC - EAC      VAC% = VAC / BAC      TCPI = (BAC - BCWP) / (BAC - ACWP)
@@ -18,20 +19,52 @@
 import * as E from '../../engine/engine.js';
 import { activityBac } from '../../analysis/gantt/progress.js';
 import { archiveTotals, pctNow, hpdOf, assignmentSplit } from './perfInput.js';
+import { centreOfLine } from './costCentres.js';
 
-export const PARAM_KINDS = ['cost', 'resource', 'hours', 'volume', 'materials'];
+export const PARAM_KINDS = ['cost', 'resource', 'hours', 'volume', 'materials', 'centre', 'component'];
+// the cost-model bases (F32 components, F58 centres): the budget of an activity is what the cost calculation plans for it in that centre / component,
+// the actual cost is what the same calculation books before the data date (or the hand-entered fact). They come from `o.cost = { calc, cmodel }`.
+export const COST_BASES = new Set(['centre', 'component']);
+/** Map activity id -> { bac, actual } of one centre (derived centres add and subtract their sources) or one component; param = { kind, centre | component } */
+export function costBasis(calc, cmodel, param) {
+  const m = new Map(), lines = (calc && calc.lines) || [];
+  if (param.kind === 'component') {
+    for (const ln of lines) if (ln.act && ln.comp === param.component) { const o = m.get(ln.act) || { bac: 0, actual: 0 }; o.bac += ln.total; o.actual += ln.actual; m.set(ln.act, o); }
+    return m;
+  }
+  const cs = (cmodel && cmodel.centres) || [], by = new Map(cs.map(c => [c.id, c])), target = by.get(param.centre); if (!target) return m;
+  const per = new Map();
+  for (const ln of lines) {
+    if (!ln.act) continue; const id = centreOfLine(cs, ln); if (!id) continue;
+    const o = per.get(ln.act) || per.set(ln.act, {}).get(ln.act), c = o[id] || (o[id] = { bac: 0, actual: 0 }); c.bac += ln.total; c.actual += ln.actual;
+  }
+  const val = (act, c, depth) => {
+    if (!c.derived) return (per.get(act) || {})[c.id] || { bac: 0, actual: 0 };
+    let bac = 0, actual = 0;
+    if (depth < 8) for (const x of c.derived) { const src = by.get(x.centre); if (!src) continue; const v = val(act, src, depth + 1); bac += (x.sign || 1) * v.bac; actual += (x.sign || 1) * v.actual; }
+    return { bac, actual };
+  };
+  for (const act of per.keys()) { const v = val(act, target, 0); if (v.bac || v.actual) m.set(act, v); }
+  return m;
+}
 const r6 = (v) => Math.round(v * 1e6) / 1e6;
 const div = (a, b) => (b ? a / b : null);
 const calOf = (p, a) => (p.calendars && (p.calendars[a.cal] || p.calendars[p.defaultCal])) || null;
 const wdIdx = (cal, t) => { if (!cal) return t; const c = Math.max(0, Math.min(Math.round(t), cal.horizon + 1)); return cal.idxBefore[c] + (t > cal.horizon + 1 ? t - cal.horizon - 1 : 0); };
 const ratesOf = (p) => Object.fromEntries((p.resources || []).map(r => [r.id, +r.rate || 0]));
+/** Actual material costs kept by F68 (project.ext.F59.actuals: material, month, qty, cost): the sum of the cost column. 0 without them. */
+export function materialActualCost(p) {
+  const f = p && p.ext && p.ext.F59;
+  return f && Array.isArray(f.actuals) ? f.actuals.reduce((t, a) => t + (Number.isFinite(+a.cost) ? +a.cost : 0), 0) : 0;
+}
 export const phaseOf = (a) => String(a.wbs || '').split(' / ')[0] || '';
 
 // ---------------------------------------------------------------- the budget of an activity under an EVA parameter
 // param: { kind: 'cost' | 'resource' | 'hours' | 'volume' | 'materials', resource }
-export function budgetOf(p, a, param, rates = ratesOf(p), plan = null) {
+export function budgetOf(p, a, param, rates = ratesOf(p), plan = null, costMap = null) {
   const hpd = hpdOf(p, a);
   switch (param.kind) {
+    case 'centre': case 'component': return costMap && costMap.get(a.id) ? costMap.get(a.id).bac : 0;
     case 'resource': return (a.req && a.req[param.resource] ? a.req[param.resource] : 0) * (rates[param.resource] || 0) * a.dur;
     case 'hours': return Object.values(a.req || {}).reduce((t, n) => t + (+n || 0), 0) * a.dur * hpd;
     case 'volume': { const v = (plan && plan[a.id] && plan[a.id].vol) || (a.spider && a.spider.volPlan) || 0; return +v > 0 ? +v : 0; }
@@ -40,9 +73,10 @@ export function budgetOf(p, a, param, rates = ratesOf(p), plan = null) {
   }
 }
 // what was actually spent / used on an activity (cumulative, from the archive facts) under a parameter; null = this parameter has no actuals
-export function actualOf(p, a, param, totals) {
+export function actualOf(p, a, param, totals, costMap = null) {
   const t = totals.get(a.id);
   switch (param.kind) {
+    case 'centre': case 'component': return costMap && costMap.get(a.id) ? costMap.get(a.id).actual : 0;
     case 'resource': { if (!t || !t.resHours) return 0; const s = assignmentSplit(p, a, { resHours: t.resHours }).find(x => x.resource === param.resource); return s ? s.cost : 0; }
     case 'hours': return t ? t.resHours : 0;
     case 'volume': return null;
@@ -84,6 +118,8 @@ export function evaCompute(o) {
   const notes = [];
   const bcpm = E.solveCPM(base);
   if (!bcpm.ok) return { ok: false, reason: 'baseline-unsolved', notes };
+  if (COST_BASES.has(param.kind) && !o.cost) return { ok: false, reason: 'no-cost-model', notes };
+  const costMap = COST_BASES.has(param.kind) ? costBasis(o.cost.calc, o.cost.cmodel, param) : null;
   const rates = ratesOf(p), brates = ratesOf(base), baseById = new Map(base.activities.map(a => [a.id, a]));
   const totals = archiveTotals((p.ext && p.ext.F34 && p.ext.F34.archive) || []);
   const plan = (p.ext && p.ext.F34 && p.ext.F34.plan) || null;
@@ -95,15 +131,18 @@ export function evaCompute(o) {
     const b = baseById.get(a.id);
     if (!b) { unmatched++; continue; }
     if (o.scope && phaseOf(a) !== o.scope) continue;
-    const bac = budgetOf(base, b, param, brates, plan);
+    const bac = budgetOf(base, b, param, brates, plan, costMap);
     if (!(bac > 0)) continue;
     const cal = calOf(base, b), es = bcpm.ES[a.id], ef = bcpm.EF[a.id];
     const earned = (a.status === 'Complete' ? 100 : pctNow(a)) / 100;
-    items.push({ id: a.id, name: a.name, phase: phaseOf(a), bac, cal, es, ef, earned, acwp: actualOf(p, a, param, totals), a });
+    items.push({ id: a.id, name: a.name, phase: phaseOf(a), bac, cal, es, ef, earned, acwp: actualOf(p, a, param, totals, costMap), a });
   }
   if (unmatched) notes.push({ code: 'unmatched', n: unmatched });
+  // F68 actual material costs join the project-level AC (cost parameter, whole project: a scope or another parameter has no way to attribute them)
+  const matAc = param.kind === 'cost' && !o.scope ? materialActualCost(p) : 0;
+  if (matAc) notes.push({ code: 'matActual', amount: matAc });
   const totalBac = items.reduce((t, i) => t + i.bac, 0);
-  if (!(totalBac > 0)) return { ok: false, reason: param.kind === 'materials' ? 'no-material-budget' : param.kind === 'volume' ? 'no-volume' : 'no-cost', notes, project: null };
+  if (!(totalBac > 0)) return { ok: false, reason: param.kind === 'materials' ? 'no-material-budget' : param.kind === 'volume' ? 'no-volume' : COST_BASES.has(param.kind) ? 'no-basis-cost' : 'no-cost', notes, project: null };
   const pvAt = (t, subset = items) => subset.reduce((s, i) => s + i.bac * plannedShare(i.cal, i.es, i.ef, t), 0);
   const curve = { t: [], pv: [] };
   for (let t = 0; t <= H; t++) { curve.t.push(t); curve.pv.push(pvAt(t)); }
@@ -124,7 +163,7 @@ export function evaCompute(o) {
   const sums = (subset) => {
     const bac = subset.reduce((t, i) => t + i.bac, 0), bcws = pvAt(dd, subset), bcwp = subset.reduce((t, i) => t + i.bac * i.earned, 0);
     const has = param.kind !== 'volume';
-    const acwp = has ? subset.reduce((t, i) => t + (i.acwp || 0), 0) : null;
+    const acwp = has ? subset.reduce((t, i) => t + (i.acwp || 0), 0) + (subset === items && matAc ? matAc : 0) : null;
     const cv = []; for (let t = 0; t <= H; t++) cv.push(subset === items ? curve.pv[t] : pvAt(t, subset));
     return { bac, bcws, bcwp, acwp, es: esOf(bcwp, curve.t, cv) };
   };
@@ -132,6 +171,13 @@ export function evaCompute(o) {
   const phases = [...new Set(items.map(i => i.phase))].map(name => ({ name, ...mk(items.filter(i => i.phase === name)) }));
   const activities = items.map(i => ({ id: i.id, name: i.name, phase: i.phase, ...indicators({ bac: i.bac, bcws: i.bac * plannedShare(i.cal, i.es, i.ef, dd), bcwp: i.bac * i.earned, acwp: param.kind === 'volume' ? null : i.acwp || 0, pf: o.pf, hpd }) }));
   return { ok: true, project: mk(items), phases, activities, curve, dd, atWd: at, param, notes };
+}
+
+/** the report "EVA by cost centre" / "EVA by cost component": one row per centre or component, each with the project-level indicators of that basis; o as evaCompute minus param */
+export function evaByCost(o, kind) {
+  const calc = o.cost && o.cost.calc, cm = o.cost && o.cost.cmodel; if (!calc) return [];
+  const items = kind === 'component' ? ((calc.model && calc.model.components) || []).map(c => ({ id: c.id, code: c.code, name: c.name, param: { kind: 'component', component: c.id } })) : ((cm && cm.centres) || []).map(c => ({ id: c.id, code: c.code, name: c.name, param: { kind: 'centre', centre: c.id } }));
+  return items.map(i => { const r = evaCompute({ ...o, param: i.param }); return r.ok ? { id: i.id, code: i.code, name: i.name, ok: true, ...r.project } : { id: i.id, code: i.code, name: i.name, ok: false, reason: r.reason }; });
 }
 
 // the project finish day, as the forensic screens read it: the latest early finish among the work (ties: the last in the list); a milestone sits on its

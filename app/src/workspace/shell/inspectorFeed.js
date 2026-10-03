@@ -1,6 +1,20 @@
 // What the inspector reads of one activity from the App: the dates, float and critical flag exactly as the Gantt table shows them
 // (Spider minute CPM / RSC plan when that profile is on, the P6 minute view when its parity passed, the day grid otherwise).
 
+import { spiderAnalysis } from '../../analysis/parity/api.js';
+import { daygridAnalysis } from '../logic/reserveView.js';
+import { fmtFloatValue, spiderSortValue } from '../../analysis/gantt/spiderCols.js';
+
+// Free float in days as the Gantt's FF column states it (the Spider float set of the plan on screen, or the same set on the day grid schedule).
+export function freeFloatOf(app, id) {
+  try {
+    const p = app.project, sa = p.spiderSource && app.spiderOn && app.spiderOn() ? spiderAnalysis(p) : null;
+    let row = sa && sa.ok ? sa.byCode.get(id) : null;
+    if (!row) { const d = daygridAnalysis(p, app.state.startDate); row = d.ok ? d.a.byCode.get(id) : null; }
+    return row ? fmtFloatValue(spiderSortValue('ff', row, { unit: 'd' }), 'd') : '\u2014';
+  } catch { return '\u2014'; }
+}
+
 export function activityFacts(app, id) {
   const p = app.project, a = p && p.activities.find(x => x.id === id);
   if (!a || !app.state.ready) return null;

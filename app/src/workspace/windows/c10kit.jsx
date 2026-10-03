@@ -49,4 +49,4 @@ export function Gauge({ label, value, target, unit = '%', note, dir = 'min', tes
   );
 }
 
-export const STATUS_KIND = { pass: 'good', fail: 'bad', warn: 'warn', skip: 'na', built: 'good', partial: 'warn', missing: 'bad', na: 'na', retired: 'na' };
+export const STATUS_KIND = { pass: 'good', fail: 'bad', warn: 'warn', skip: 'na', built: 'good', partial: 'warn', missing: 'bad', na: 'na', retired: 'na', todo: 'na' };

@@ -7,7 +7,7 @@ import * as P from '../logic/perfInput.js';
 import { applyPeriod } from '../logic/perfApply.js';
 import { nextPeriod, fmtDate } from '../../projects/store.js';
 import { writeXlsx, download } from '../../analysis/forensics/xlsx.js';
-import { useAppRev, useRun, Btn, Chip, Sec, Tabs, Kpi, downloadText, stamp } from './c08kit.jsx';
+import { useAppRev, useRun, Btn, Chip, Sec, Tabs, Kpi, downloadText, stamp, copyToClipboard } from './c08kit.jsx';
 
 const dmy = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(2, 4) : '—');
 const readF67 = (p) => { const r = (p && p.ext && p.ext.F67) || {}; return { rounds: r.rounds || [] }; };
@@ -116,6 +116,8 @@ export default function F67Window({ api, props }) {
     }
   });
 
+  // ---- reminders: the text for a manager whose return has not come back, copied to the clipboard
+  const copyReminder = async (m) => { const r = M.reminderText(project, round, m); const ok = await copyToClipboard(r.subject + '\n\n' + r.body); api.toast(ok ? t('ws.round.reminder_copied', { who: m.name || m.id }) : t('ws.round.reminder_failed')); };
   // ---- notices
   const noticeFor = (m) => M.noticeText(m, round, M.notices(project, round, m, { startDate, days: 1, plan }));
   const [notice, setNotice] = React.useState(null);
@@ -190,6 +192,7 @@ export default function F67Window({ api, props }) {
                           <Btn kind="link" onClick={() => downloadForm(m, 'csv')} data-testid={'f67-form-csv-' + m.id}>CSV</Btn><Btn kind="link" onClick={() => downloadForm(m, 'xlsx')} data-testid={'f67-form-xlsx-' + m.id}>.xlsx</Btn><Btn kind="link" onClick={() => downloadForm(m, 'json')} data-testid={'f67-form-json-' + m.id}>JSON</Btn>
                           <label className="c4-btn link" style={{ cursor: 'pointer' }}>{t('ws.round.return_btn')}<input type="file" accept=".csv,.json,.xlsx,.txt" style={{ display: 'none' }} onChange={onFile(m)} data-testid={'f67-file-' + m.id} /></label>
                           <Btn kind="link" onClick={() => setNotice({ mid: m.id, ...noticeFor(m) })} data-testid={'f67-notice-' + m.id}>{t('ws.round.notice_btn')}</Btn>
+                          {m.access === 'enter' && !back ? <Btn kind="link" onClick={() => copyReminder(m)} data-testid={'f67-remind-' + m.id}>{t('ws.round.remind_btn')}</Btn> : null}
                         </td>
                       </tr>
                     );
@@ -233,6 +236,15 @@ export default function F67Window({ api, props }) {
               </table>
             </div>
             <div className="c4-note">{t('ws.round.cons_note')}</div>
+            {M.outstanding(round, mgrs).length ? (
+              <div className="c4-note" data-testid="f67-outstanding">
+                {t('ws.round.no_return')}:{' '}
+                {M.outstanding(round, mgrs).map(m => (
+                  <span key={m.id}>{m.name || m.id}{' '}
+                    <Btn kind="link" onClick={() => copyReminder(m)} data-testid={'f67-remind2-' + m.id}>{t('ws.round.remind_btn')}</Btn>{' '}</span>
+                ))}
+              </div>
+            ) : null}
             <Sec title={t('ws.round.result')} testid="f67-result">
               <div className="c4-kpis">
                 <Kpi label={t('ws.round.period_to')} value={fmtDate(round.dataDate)} testid="f67-period-to" />

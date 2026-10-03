@@ -32,6 +32,29 @@ export function parseMacroFile(text) {
   return out;
 }
 
+/** the macro panel: the standard macros (std = their values from the project) then each own macro with its source label; lines that are not NAME = value are errors */
+export function parseMacroTable(text, { std = {}, source = 'window' } = {}) {
+  const own = new Map(), errors = [];
+  String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/).forEach((raw, i) => {
+    const line = stripComment(raw).trim(); if (!line) return;
+    const m = /^([A-Za-z_][A-Za-z0-9_]*)\s*[=:]\s*([\s\S]*)$/.exec(line);
+    if (m) own.set(m[1].toUpperCase(), unquote(m[2].trim())); else errors.push({ line: i + 1, text: raw.trim() });
+  });
+  const rows = STD_MACROS.map(n => ({ name: n.toUpperCase(), value: std[n] == null ? '' : String(std[n]), source: 'standard' }));
+  for (const [name, value] of own) rows.push({ name, value, source });
+  return { rows, errors };
+}
+
+/** the macro panel of the editor: the standard macros, then the macros of the user option text and of the editor field, the editor overriding the option; each row with its source */
+export function macroSources({ window: w = '', option: o = '', std = {} } = {}) {
+  const a = parseMacroTable(o, { std, source: 'option' }), b = parseMacroTable(w, { std, source: 'window' });
+  const own = new Map();
+  for (const r of [...a.rows, ...b.rows]) if (r.source !== 'standard') own.set(r.name, r);
+  return { rows: [...a.rows.filter(r => r.source === 'standard'), ...own.values()], errors: [...a.errors.map(e => ({ ...e, where: 'option' })), ...b.errors.map(e => ({ ...e, where: 'window' }))], map: Object.fromEntries([...own.values()].map(r => [r.name, r.value])) };
+}
+/** deleting a project script needs the project code typed exactly */
+export const deleteConfirmed = (typed, code) => !!code && String(typed) === String(code);
+
 const unquote = (s) => (s.length > 1 && s[0] === '"' && s[s.length - 1] === '"' ? s.slice(1, -1).replace(/""/g, '"') : s);
 
 /** the line without its // comment (outside quotes) */

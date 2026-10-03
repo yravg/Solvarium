@@ -4,10 +4,12 @@
 // that needs a fixture the machine does not have is SKIP, never PASS. Expectations are the PRD figures of the golden "House A s1" set (hand-computed
 // for the synthetic stand-in in goldenSet.js; the real file is scored by the same checks) and are never derived from the code under test.
 //
-//   REGISTER                       -> [{ id, req, source, script, check, expected, cls, basis, run(ctx) }]
+//   REGISTER                       -> [{ id, req, source, script, check, expected, cls, basis, test, run(ctx) }]: AT-001..AT-110 (SP-20-38) plus 003b, the workflow rows AT-W01..W03 and the engine rows AT-S01..S05.
+//                                     A row with `run` measures in process; a row with `test` ({ script, marker }) is covered by that test script (status from ctx.testResults,
+//                                     SKIP in the browser, where scripts cannot run); a row with neither is TODO, 'not yet automated', and never PASS (integrity()).
 //   runAll(ctx, { ids })           -> Promise<[{ id, status: 'pass'|'fail'|'skip'|'warn', detail, ms }]>
 //   ctx = { golden (Spider JSON object, default houseALike()), files: { sw001, finmat, cf2, cf3 } (Spider JSON objects the user loaded),
-//           readText(rel) -> Promise<string|null> (public/ files: j12051_2.sm, best-order-227.json), tick() (yield to the UI) }
+//           testResults { script: boolean } (test:acceptance runs the cited scripts), readText(rel) -> Promise<string|null> (public/ files: j12051_2.sm, best-order-227.json), tick() (yield to the UI) }
 //   gridVsMinute(project)          -> { n, tfDiff, critDiff, critical, makespanWd }
 //   summarize(results) / metrics(results, rcsRows) / resolveReq(id, features, retired) / LICENCES / toMarkdown(results)
 import * as E from '../../engine/engine.js';
@@ -17,6 +19,7 @@ import { runHealth } from '../../agent/dcma.js';
 import { houseALike, goldenText } from './goldenSet.js';
 import { benchSynthetic, benchHouseA, goalMeter } from './levelBench.js';
 import { replayJ12051 } from './levelResults.js';
+import { CATALOGUE } from './acceptanceCatalogue.js';
 
 const n0 = (x) => Math.round(x).toLocaleString('en-US');
 const money = (c) => (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -108,7 +111,7 @@ function spanOf(json) { const { a } = loaded(json); return a; }
 
 // ---- the register
 const T = (id, req, source, script, check, expected, cls, basis, run) => ({ id, req, source, script, check, expected, cls, basis, run });
-export const REGISTER = [
+const INPROC = [
   T('AT-001', 'SP-20-01', '20.1 import counts', 'test-ws-c10.mjs', 'import counts', '31 items, 37 links, 7 res, 46 asg', 'exact', 'RUN', (ctx) => {
     const c = importCounts(ctx.golden), e = EXPECT;
     const bad = ['items', 'milestones', 'activities', 'hammocks', 'fs', 'ss', 'ff', 'resources', 'assigns'].filter(k => c[k] !== e[k]);
@@ -153,13 +156,13 @@ export const REGISTER = [
     const a = spanOf(ctx.files.sw001), days = new Set(a.rows.filter(r => !r.milestone).map(r => r.numDays)), miss = EXPECT.sw.spans.filter(d => !days.has(d));
     return R(miss.length ? 'fail' : 'pass', 'spans ' + EXPECT.sw.spans.join(' / ') + (miss.length ? ' · missing ' + miss.join(', ') : ' all present'));
   }),
-  T('AT-020', 'SP-20-47', 'U1 project properties', 'test-ws-c10.mjs', 'data date of sw001 v1', '31/05/2010 08:00', 'exact', 'RUN', (ctx) => {
+  T('AT-W01', 'SP-20-47', 'U1 project properties', 'test-ws-c10.mjs', 'data date of sw001 v1', '31/05/2010 08:00', 'exact', 'RUN', (ctx) => {
     const s = needFile(ctx, 'sw001', 'sw001-v1'); if (s) return s;
     const t = num(ctx.files.sw001.project && ctx.files.sw001.project.CurTime) * 1000;
     return R(t === EXPECT.dataDate ? 'pass' : 'fail', 'data date ' + (t ? fmtMs(t) : 'missing'));
   }),
-  T('AT-021', 'SP-20-47', 'U2 stakeholder matrix', 'test-ws-c10.mjs', '10 x 30 = 300 class S, 30 x 30 = 900 class C', 'matrix sizes', 'exact', 'RUN', () => skip('no stakeholder-matrix table in the Spider export and no matrix screen yet')),
-  T('AT-022', 'SP-20-47', 'FinMat import', 'test-ws-c10.mjs', 'import counts', '54 activities, 15 milestones, 9 res, 137 asg', 'exact', 'RUN', (ctx) => {
+  T('AT-W02', 'SP-20-47', 'U2 stakeholder matrix', 'test-ws-c10.mjs', '10 x 30 = 300 class S, 30 x 30 = 900 class C', 'matrix sizes', 'exact', 'RUN', () => skip('no stakeholder-matrix table in the Spider export and no matrix screen yet')),
+  T('AT-W03', 'SP-20-47', 'FinMat import', 'test-ws-c10.mjs', 'import counts', '54 activities, 15 milestones, 9 res, 137 asg', 'exact', 'RUN', (ctx) => {
     const s = needFile(ctx, 'finmat', 'FinMat'); if (s) return s;
     const c = importCounts(ctx.files.finmat), e = EXPECT.mp, bad = ['activities', 'milestones', 'resources', 'assigns'].filter(k => c[k] !== e[k]);
     return R(bad.length ? 'fail' : 'pass', `${c.activities} activities, ${c.milestones} milestones, ${c.resources} res, ${c.assigns} asg` + (bad.length ? ' · differs: ' + bad.join(', ') : ''));
@@ -196,6 +199,32 @@ export const REGISTER = [
   }),
 ];
 
+const idKey = (id) => { const m = /^AT-(\d+)(.*)$/.exec(id); return m ? [0, +m[1], m[2]] : [1, 0, id]; };
+const idCmp = (a, b) => { const x = idKey(a), y = idKey(b); return x[0] - y[0] || x[1] - y[1] || (x[2] < y[2] ? -1 : x[2] > y[2] ? 1 : 0); };
+const covered = (c) => T(c.id, c.req, c.source, c.test ? c.test.script : 'not yet written', c.check, c.expected, c.cls, c.basis, (ctx) => {
+  if (c.id === 'AT-027') return { status: 'retired', detail: 'retired requirement, the id is kept' };
+  if (!c.test) return R('todo', 'not yet automated');
+  const done = ctx.testResults && ctx.testResults[c.test.script];
+  if (done === undefined) return skip('covered by ' + c.test.script + ' (' + c.test.marker.slice(0, 40) + '): npm run test:acceptance runs it');
+  return R(done ? 'pass' : 'fail', c.test.script + (done ? ' passes' : ' FAILS') + ' (' + c.test.marker.slice(0, 40) + ')');
+});
+const withTest = (t) => ({ ...t, test: t.test || null, inproc: true });
+export const REGISTER = [...INPROC.map(withTest), ...CATALOGUE.map(c => ({ ...covered(c), test: c.test, inproc: false }))].sort((a, b) => idCmp(a.id, b.id));
+
+/** the register's own honesty rules: unique ids, the whole range AT-001..AT-110, a cited test file exists and holds its marker, and no row
+ * reports PASS from nothing (a PASS needs a runner or a cited test). readScript(name) -> text | null. Returns the list of violations. */
+export function integrity(results, readScript, register = REGISTER) {
+  const bad = [], seen = new Set();
+  for (const t of register) { if (seen.has(t.id)) bad.push(t.id + ': id used twice'); seen.add(t.id); }
+  for (let i = 1; i <= 110; i++) { const id = 'AT-' + String(i).padStart(3, '0'); if (!seen.has(id)) bad.push(id + ': missing from the register'); }
+  const by = Object.fromEntries((results || []).map(r => [r.id, r]));
+  for (const t of register) {
+    if (t.test) { const text = readScript(t.test.script); if (text == null) bad.push(t.id + ': test ' + t.test.script + ' not found'); else if (!text.includes(t.test.marker)) bad.push(t.id + ': marker not found in ' + t.test.script); }
+    if (by[t.id] && by[t.id].status === 'pass' && !t.test && !t.inproc) bad.push(t.id + ': marked passed but has no test');
+  }
+  return bad;
+}
+
 export async function runAll(ctx0 = {}, { ids = null, onResult = null } = {}) {
   const ctx = { golden: houseALike(), files: {}, readText: async () => null, ...ctx0 };
   const out = [];
@@ -212,7 +241,7 @@ export async function runAll(ctx0 = {}, { ids = null, onResult = null } = {}) {
 }
 
 export function summarize(results) {
-  const c = { pass: 0, fail: 0, skip: 0, warn: 0 };
+  const c = { pass: 0, fail: 0, skip: 0, warn: 0, todo: 0, retired: 0 };
   for (const r of results) c[r.status] = (c[r.status] || 0) + 1;
   return { ...c, run: c.pass + c.fail + c.warn, total: results.length, ms: results.reduce((s, r) => s + (r.ms || 0), 0) };
 }
@@ -225,13 +254,14 @@ export function resolveReq(id, features, retired = {}) {
 }
 
 /** success-metric gauges (PRD 1.4). value null = not measured by the app. rcsRows = rows of levelBench */
-export function metrics(results, rcsRows = []) {
+export function metrics(results, rcsRows = [], ci = null) {
   const run = results.filter(r => r.status === 'pass' || r.status === 'fail'), pass = run.filter(r => r.status === 'pass').length;
   const gm = goalMeter(rcsRows);
   return {
     pass: { value: run.length ? Math.floor(pass / run.length * 1000) / 10 : null, target: 100, note: `${pass} of ${run.length} run` },
     rcs: { value: gm.evaluated ? gm.pct : null, target: 90, note: `${gm.pass + gm.within} of ${gm.evaluated}` + (gm.worst ? ` · worst ${gm.worst.id} ${gm.worst.pct}%` : '') },
     first: { value: null, target: 30, note: 'not measured by the app: the first-project tutorial run measures it' },
+    ci: { value: ci ? ci.suites.length - ci.missing.length : null, target: ci ? ci.suites.length : null, note: ci ? `${ci.suites.length - ci.missing.length} of ${ci.suites.length} suites in .github/workflows/test.yml have their npm script` + (ci.build ? ' + build' : '') + ' (green on the last push: read it on the repository)' : 'not read' },
     tsv: { value: null, target: 0, note: 'TSV import fidelity needs the 12-table file and the importer' },
   };
 }

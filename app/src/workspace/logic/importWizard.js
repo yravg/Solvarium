@@ -15,6 +15,7 @@ import { importWithTemplates, applyTemplate, normHeader } from '../../io/xlsxTem
 import { sampleSheet, templateFromAi } from '../../io/xlsxAiMap.js';
 import { readTsvSet, decodeTsvBytes, splitTableFiles } from './spiderTsv.js';
 import { TABLE_JSON } from './spiderSchema.js';
+import { readerGrid, learnedMapping } from './importMapping.js';
 
 export const FORMAT_LABEL = { XER: 'Primavera XER', P6XML: 'P6 XML', MSPXML: 'MS Project XML', SPJ: 'Spider JSON', JSONT: 'JSON (tables as arrays)', XLSX: 'Excel', TSV: 'Spider tables (tab-text)', SM: 'PSPLIB .sm' };
 const KNOWN = { task_type: ['TT_Task', 'TT_Rsrc', 'TT_LOE', 'TT_Mile', 'TT_FinMile', 'TT_WBS'], status_code: ['TK_NotStart', 'TK_Active', 'TK_Complete'], pred_type: ['PR_FS', 'PR_SS', 'PR_FF', 'PR_SF'] };
@@ -33,6 +34,17 @@ export function guardFile(bytes, name) {
   const bom16 = (b[0] === 0xFF && b[1] === 0xFE) || (b[0] === 0xFE && b[1] === 0xFF);
   if (bom16 && ['txt', 'tsv', 'csv'].includes(ext(name))) return sizeProblem(b.length); // UTF-16 text has NUL bytes: the text signature check does not apply
   return guardUpload(b, name);
+}
+const KNOWN_EXT = new Set(['xer', 'xml', 'p6xml', 'json', 'xlsx', 'xlsm', 'sm', 'txt', 'tsv', 'csv', 'zip']);
+/** the checks run before any reader (F16 "File checks before parsing"): -> [{ id: 'size' | 'ext' | 'sig', ok, value }]; a failing one says why in `value` */
+export function fileChecks(bytes, name) {
+  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), e = ext(name), kb = Math.max(1, Math.round(b.length / 1024));
+  const big = sizeProblem(b.length), known = KNOWN_EXT.has(e), refusal = big || !known ? null : guardFile(b, name);
+  return [
+    { id: 'size', ok: !big, value: kb + ' KB · limit 50 MB' + (big ? ': ' + big : '') },
+    { id: 'ext', ok: known, value: e ? '.' + e + (known ? ' · known' : ' · not a known extension') : 'no extension' },
+    { id: 'sig', ok: !refusal && known && !big, value: refusal ? (/executable/i.test(refusal) ? 'executable signature, renamed' : String(refusal)) : !known || big ? 'not checked' : sniff(b, name) === 'XER' ? 'ERMHDR matches .xer' : 'content matches .' + e },
+  ];
 }
 /** kind of one file from its name and first bytes (no parsing): 'XER' | 'XML' | 'JSON' | 'XLSX' | 'TEXT' | null */
 export function sniff(bytes, name) {
@@ -212,6 +224,7 @@ function analyzeXer(A, file, bytes, opts) {
   if (userData) project.ext = { ...(project.ext || {}), F16: userData };
   A.findings = xerFindings(px, pid); A.userData = userData; A.projects = projectList(meta);
   xerLike(A, px, project, meta, userData);
+  A.grid = readerGrid('XER', { tables: px.tables, userData });
   A.specifics = { ...A.specifics, xerVersion: meta.xerVersion };
   return finish(A, project, meta, { xerText: text });
 }
@@ -226,6 +239,7 @@ function analyzeXml(A, file, bytes, opts) {
   if (userData) project.ext = { ...(project.ext || {}), F16: userData };
   A.findings = xerFindings(px, pid); A.userData = userData; A.projects = projectList(meta);
   xerLike(A, px, project, meta, userData);
+  A.grid = readerGrid(A.kind, { tables: px.tables, userData });
   if (msp) A.specifics = { ...A.specifics, uids: userData ? Object.keys(userData.uids).length : 0, lagUnit: 'tenths of a minute -> working days' };
   return finish(A, project, meta, { xerText: writeXER(px) });
 }
@@ -243,7 +257,7 @@ function analyzeJson(A, file, bytes, dec, opts) {
   if (!sp || !Array.isArray(sp.activities)) throw new Error('JSON has no "activities" array (expected a Spider Project export, or tables as arrays with an "oper" array)');
   A.label = FORMAT_LABEL[A.kind];
   const { project, meta } = spiderToProject(sp, {});
-  A.findings = spiderFindings(sp);
+  A.findings = spiderFindings(sp); A.grid = readerGrid(A.kind, { sp });
   const c = meta.counts || {}, kept = !!project.spiderSource;
   A.tables = [
     { table: 'activities', read: c.rows, created: project.activities.length, dropped: Math.max(0, (c.rows || 0) - project.activities.length), status: 'mapped' },
@@ -263,9 +277,9 @@ function analyzeTsv(A, files, opts) {
   if (r.encoding) { A.encoding = r.encoding; A.eol = r.eol; }
   if (!r.ok) { A.error = r.error; A.needsDateOrder = !!r.needsDateOrder; return A; }
   const sp = r.spJson;
-  A.findings = spiderFindings(sp);
-  A.tables = r.report.rows.map(x => ({ table: x.table, read: x.rows, created: x.status === 'mapped' ? x.rows : 0, dropped: 0, status: x.status === 'mapped' ? 'mapped' : 'carried' }));
-  A.carried = [{ text: r.report.counts.parked + ' parked tables kept as raw rows and written back unchanged' + (r.kept ? '' : ' (not kept: over the carry limit)') }];
+  A.findings = spiderFindings(sp); A.grid = readerGrid('TSV', { sp });
+  A.tables = r.report.rows.map(x => ({ table: x.table, read: x.rows, created: x.status === 'mapped' ? x.rows : 0, dropped: 0, status: x.status === 'mapped' ? 'mapped' : x.status === 'ignored' ? 'ignored' : 'carried' }));
+  A.carried = [{ text: (r.report.counts.parked + r.report.counts.ignored) + ' parked tables kept as raw rows and written back unchanged' + (r.report.counts.ignored ? ' (' + r.report.counts.ignored + ' of them display / print tables, ignored)' : '') + (r.kept ? '' : ' (not kept: over the carry limit)') }];
   A.lost = r.report.ignored.map(x => ({ text: x.file + ': ' + x.reason }));
   if (r.report.refs.total) A.findings.push(F('missing-ref', 'warning', 'Parked rows that name a code missing from its table', r.report.refs.rows.map(x => where(x.table, x.row, x.column, x.code))));
   return finish(A, r.project, r.meta, { dateOrder: r.dateOrder });
@@ -284,7 +298,7 @@ function analyzeXlsx(A, file, bytes, opts) {
   A.sheets = listWorkbookSheets(buf);
   const sheet = opts.sheet || (A.sheets.find(s => !s.hidden) || A.sheets[0] || {}).name;
   const sample = sheet ? sampleSheet(buf, sheet) : null;
-  A.mapping = { sheet, headers: sample && sample.rows[0] ? sample.rows[0].filter(Boolean) : [], sample: sample ? sample.rows : [], guess: sample ? guessMapping(sample) : {}, applied: null, fields: MAP_FIELDS };
+  A.mapping = { sheet, headers: sample && sample.rows[0] ? sample.rows[0].filter(Boolean) : [], sample: sample ? sample.rows : [], guess: sample ? guessMapping(sample) : {}, learned: sample ? learnedMapping(opts.learned, sample.rows[0] || [], sample.fingerprint) : {}, applied: null, fields: MAP_FIELDS };
   const so = sheet ? { sheet } : {};
   let project, meta, via = '';
   if (opts.mapping) {
