@@ -107,7 +107,7 @@ export default function F17Window({ api, props }) {
               ))}
               <div style={{ display: 'grid', gridTemplateColumns: COLS, alignItems: 'center', borderTop: '2px solid var(--line-2)', fontWeight: 700 }} data-testid="f17-total">
                 <span style={S.td}>{t('ws.f17.total')}</span><span /><span />
-                <span style={{ ...S.td, ...S.num }}>{n2(tot.qty)}</span><span style={{ ...S.td, ...S.num }} data-testid="f17-total-cost">{cur}{n0(tot.cost)}</span><span style={{ ...S.td, ...S.num }}>{n0(tot.dur)}</span><span />
+                <span style={{ ...S.td, ...S.num }}>{n2(tot.qty)}</span><span style={{ ...S.td, ...S.num }} data-testid="f17-total-cost">{cur}{n0(tot.cost)}</span><span /><span />
                 <span style={{ ...S.td, ...S.num }}>{n0(tot.vol)} h</span><span style={{ ...S.td, ...S.num }}>{n0(tot.act)} h</span><span />
                 <span style={{ ...S.td, ...S.num }}>{isFinite(first) ? df(first) : '—'}</span><span style={{ ...S.td, ...S.num }}>{isFinite(last) ? df(last) : '—'}</span>
               </div>
