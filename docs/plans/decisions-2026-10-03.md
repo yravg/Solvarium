@@ -93,3 +93,4 @@ Open and still needing the owner, because no default can stand in for them:
 2. D1 port to PostgreSQL once the VPS exists.
 3. D3 provider integrations once D4 gives prices, and once the accounts exist.
 4. Domain, then Paddle approval and Xendit verification, then counsel review of the legal texts, then launch.
+| Billing UI wiring | Pricing asks the hosted API (quote, checkout) only when signed in to an organisation; signed out or no API keeps the local sandbox. Sandbox note hides once the server names a real provider. A checkout URL is followed with a full-page redirect. | Smallest change that keeps the single-file build working. | `app/src/billing/hosted.js`, `BillingViews.jsx` |
