@@ -40,13 +40,13 @@ export const PACKS = [
 // Footer stamp printed on every page.
 // demo: the open project is the demo, so every generated input is tagged "demo value" in the footer.
 // author: the signed-in user's name or email, printed in the footer after the version and the generated date ('' = not signed in).
-export function stamp(meta, parity, now = Date.now(), demo = false, author = '') {
+export function stamp(meta, parity, now = Date.now(), demo = false, author = '', calc = '') {
   const ok = parity && parity.state === 'passed';
   return {
     author: String(author || '').trim(),
     revision: meta.rev + ' · ' + meta.name, rev: meta.rev, dataDate: meta.dataDate,
     parity: ok ? 'passed · ' + (parity.mismatches || 0) + ' mismatches' : 'not passed' + (parity && parity.state ? ' · ' + parity.state : ''), parityOk: ok,
-    version: VERSION, generated: fmtDmyHm(now), demo: !!demo,
+    version: VERSION, generated: fmtDmyHm(now), demo: !!demo, calc: String(calc || ''), // the calculation profile (state/spider.js): what drove the dates
   };
 }
 
@@ -276,7 +276,7 @@ export function trace(project, meta, F, sim, id) {
 // ---------- exports ----------
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const demoMark = (st) => (st.demo ? ' · ' + DEMO_TAG : '');
-const footerText = (st) => `${st.rev} · DD ${st.dataDate} · parity ${st.parity} · ${st.version} · generated ${st.generated}${st.author ? ' · by ' + st.author : ''}${st.demo ? ' · ' + DEMO_TAG : ''}`;
+const footerText = (st) => `${st.rev} · DD ${st.dataDate} · parity ${st.parity}${st.calc ? ' · ' + st.calc : ''} · ${st.version} · generated ${st.generated}${st.author ? ' · by ' + st.author : ''}${st.demo ? ' · ' + DEMO_TAG : ''}`;
 const footerHtml = (st) => `<footer>${esc(footerText(st))}</footer>`;
 const cssStr = (s) => '"' + String(s ?? '').replace(/[\\"]/g, '\\$&').replace(/[<\n]/g, c => (c === '<' ? '\\3C ' : '\\A ')) + '"';
 // A table whose first row is all headers gets a thead so the head repeats on every printed page.
@@ -311,7 +311,7 @@ export function execHtml(nar, rows, st, recipient, block, { ld = null, optionFla
   return page(nar.title, body, st, recipient, block);
 }
 export function dcmaMd(project, F, st) {
-  return buildHealthReportMd(project, F.cpm, F.findings) + '\n' + logicIntegrityMd(runGuards(project)) + `\n---\n${st.rev} · DD ${st.dataDate} · parity ${st.parity} · ${st.version} · generated ${st.generated}${st.author ? ' · by ' + st.author : ''}${demoMark(st)}\n`;
+  return buildHealthReportMd(project, F.cpm, F.findings) + '\n' + logicIntegrityMd(runGuards(project)) + `\n---\n${st.rev} · DD ${st.dataDate} · parity ${st.parity}${st.calc ? ' · ' + st.calc : ''} · ${st.version} · generated ${st.generated}${st.author ? ' · by ' + st.author : ''}${demoMark(st)}\n`;
 }
 // US-RP02 · activity-level quality workbook: one sheet per library metric category (the nine of quality/metrics.js), one row per
 // flagged activity with ID, name, WBS, the activity's value and the pass / warn / fail result of its metric; a metric with
@@ -359,7 +359,7 @@ export function workbook(project, F, st, block = null) {
   const mw = metricWorkbook(project, F);
   const facts = [['Score', F.score], ['Pass', F.sum.pass], ['Warn', F.sum.warn], ['Fail', F.sum.fail], ['Version', st.version], ...(st.author ? [['Prepared by', st.author]] : [])];
   const pivot = [[], ['Summary pivot · metric category × result (library metrics, one count per metric)'], ['Category', 'Pass', 'Warn', 'Fail', 'Info', 'Not computed', 'Flagged activities'], ...mw.pivot, mw.total];
-  const sheets = [{ name: 'Summary', rows: [...(block ? [...sourceRows(block), ...facts] : [['Project', project.name || ''], ['Revision', st.rev], ['Data date', st.dataDate], ['Parity', st.parity], ...facts, ['Generated', st.generated], ...(st.demo ? [['Inputs', DEMO_TAG]] : [])]), ...pivot] }];
+  const sheets = [{ name: 'Summary', rows: [...(block ? [...sourceRows(block), ...facts] : [['Project', project.name || ''], ['Revision', st.rev], ['Data date', st.dataDate], ['Parity', st.parity], ...(st.calc ? [['Calculation', st.calc]] : []), ...facts, ['Generated', st.generated], ...(st.demo ? [['Inputs', DEMO_TAG]] : [])]), ...pivot] }];
   for (const c of mw.categories) sheets.push({ name: c.cat, rows: c.rows });
   const byId = new Map(F.findings.map(f => [f.id, f]));
   const checks = [['Check', 'Status', 'Metric', 'Threshold', 'Message', 'Activity IDs']];

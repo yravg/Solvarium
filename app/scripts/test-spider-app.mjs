@@ -262,6 +262,15 @@ t('RSC drag: removal + re-levelling', () => {
   ok(d && d.get('B') > 0 && d.get('D') === undefined || d.get('D') === 0, 'B drags the levelled finish (it holds R1), D (off the resource path) drags nothing');
   eq(d.get('B'), 8, 'removing B (8 h) lets A start Monday: the finish moves 8 h earlier');
 });
+t('levelledForApp: a day shared by two activities at different hours is not an overload (usage = peak at the same moment)', () => {
+  // R1 capacity 1: A (4 h) Mon 08-12, B (4 h) Mon 13-17: the same day, never at the same time
+  const { project } = SP.spiderToProject(build({ acts: [act('A', 4), act('B', 4)], over: { resources: [res('R1', 1)], assigns: [asg('A', 'R1'), asg('B', 'R1')] } }));
+  const run = runSpiderLevel(project, {});
+  eq(iso(run.rows.get('A').F) + ' ' + iso(run.rows.get('B').S), '2024-01-01 12:00 2024-01-01 13:00', 'A ends 12:00, B starts after lunch (13:00), the same day');
+  const lv = levelledForApp(project, run, { day0: DAY0 });
+  eq(lv.usage.R1[0], 1, 'one unit booked on Monday, not two');
+  eq(lv.overloads.length, 0, 'no overload');
+});
 t('levelledForApp: the day-grid shape the Gantt, resources view and KPI strip read', () => {
   const { project } = SP.spiderToProject(levelFile());
   const run = runSpiderLevel(project, {});
@@ -323,7 +332,8 @@ t('Spider columns: hours and days, signs, drag, sort', () => {
   eq(spiderCell('ff', rowC, { unit: 'h' }).text, '8h', 'free float 8 h');
   eq(spiderCell('crit', rowA).text + spiderCell('crit', rowC).text, '●–', 'critical flag');
   eq(spiderCell('ctype', rowA).text, 'P', 'critical type P');
-  eq(spiderCell('drag', rowA, { unit: 'h', drag: new Map([['A', 16]]) }).text, '16h', 'drag from the drag map');
+  eq(spiderCell('drag', rowA, { unit: 'h', drag: new Map([['A', { h: 16, d: 2 }]]) }).text, '16h', 'drag from the drag map');
+  eq(spiderCell('drag', rowA, { unit: 'd', drag: new Map([['A', { h: 16, d: 2 }]]) }).text, '2d', 'and in days');
   eq(spiderCell('drag', rowC, { unit: 'h', drag: new Map() }).text, '—', 'no drag value yet: a dash');
   eq(spiderCell('drag', rowC, { unit: 'h', drag: new Map(), pending: true }).text, '…', 'while the drag runs: an ellipsis');
   eq(fmtFloatValue(-2.5, 'h') + ' ' + fmtFloatValue(-0.5, 'd') + ' ' + fmtFloatValue(null), '−2.5h −0.5d —', 'a negative float has a true minus');

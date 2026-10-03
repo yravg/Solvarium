@@ -538,7 +538,7 @@ export function projectToSpiderJSON(project, res = null, opts = {}) {
     assigns.push({ OperCode: a.id, ResCode: rid, Number: String(n), NumPlan: String(n), Load: '100', LoadPlan: '100', Start: startOf(a), Fin: finOf(a), DurPlan: String(a.dur * hpd), DurPlanD: String(a.dur) });
   const wbs = wbsTables(project, structCode);
   const out = {
-    project: { Code: opts.code || (project.key === 'custom' ? project.name : project.key).replace(/[^\w.-]+/g, '_').slice(0, 32), Version: '1', Name: project.name, Notes: 'Exported by AIRL Scheduling Engine', CurTime: Math.floor(day0M / 1000) + startHour * 3600 },
+    project: { Code: opts.code || (project.key === 'custom' ? project.name : project.key).replace(/[^\w.-]+/g, '_').slice(0, 32), Version: '1', Name: project.name, Notes: opts.notes || 'Exported by AIRL Scheduling Engine', CurTime: Math.floor(day0M / 1000) + startHour * 3600 },
     activities, links, calendars, weeks, days, resources, resourcesCosts, assigns,
     costs: resourcesCosts.length ? [{ Code: 'cost', Name: 'Cost', Cost: '1' }] : [],
     wbs: [{ Code: structCode, Name: 'WBS 1', RespStruct: 'Yes' }], wbsCont: wbs.cont, wbsObjects: wbs.objs,

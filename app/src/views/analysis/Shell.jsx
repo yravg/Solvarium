@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { setExportStamp } from '../../analysis/parity/stamp.js';
+import { setExportStamp, setCalcStamp } from '../../analysis/parity/stamp.js';
 import { headerScore } from '../../analysis/quality/scorecard.js';
 import { activeScheme } from '../../analysis/quality/schemeStore.js';
 import { AREAS, ANALYSIS_TABS } from '../../analysis/context.js';
@@ -88,6 +88,7 @@ function DemoInputsError({ ctx }) {
 // Analysis tab body. `home` renders instead of a registry entry for Projects → Projects (the existing home).
 export default function AnalysisShell({ ctx, home }) {
   setExportStamp(ctx.meta, ctx.parity);
+  setCalcStamp(ctx.calc);
   useLocale(); // re-render every screen when the language changes
   const Comp = componentFor(AREAS[ctx.tab].subs.find(x => x.key === ctx.sub));
   const failed = ctx.demoInputs && ctx.demoInputs.state === 'error' && ANALYSIS_TABS.includes(ctx.tab);

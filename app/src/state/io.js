@@ -210,7 +210,7 @@ export const ioActions = {
   onExportCSV() {
     if (!this.project || !this.E) return;
     const lev = this.leveled && this.leveled.ok ? this.leveled : null;
-    this.downloadText(this.exportBase() + (lev ? '-leveled' : '-cpm') + '.csv', this.E.scheduleCSV(this.project, this.baseline, lev), 'text/csv');
+    this.downloadText(this.exportBase() + (lev ? '-leveled' : '-cpm') + '.csv', '# ' + this.calcStamp() + '\r\n' + this.E.scheduleCSV(this.project, this.baseline, lev), 'text/csv');
   },
   onExportXER() {
     if (!this.project || !this.E) return;
@@ -250,7 +250,7 @@ export const ioActions = {
   },
   onExportSpiderJSON() {
     if (!this.project) return;
-    this.downloadText(this.exportBase() + '.spider.json', projectToSpiderJSON(this.project, this.exportRes(), { day0: this.day0ISO() }), 'application/json');
+    this.downloadText(this.exportBase() + '.spider.json', projectToSpiderJSON(this.project, this.exportRes(), { day0: this.day0ISO(), notes: 'Exported by AIRL Scheduling Engine. ' + this.calcStamp() }), 'application/json');
   },
   onExportSpiderTab() {
     if (!this.project) return;

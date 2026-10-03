@@ -135,7 +135,7 @@ input:focus, select:focus { outline: 2px solid #D9482B; outline-offset: -1px; }
 .toast button:hover { border-color: var(--accent); }
 .toast button.x { border: 0; padding: 2px 6px; color: var(--ink-muted); font-size: 15px; }
 .menu-backdrop { position: fixed; inset: 0; z-index: 40; }
-.gt-row .switcher { max-width: 300px; overflow: hidden; text-overflow: ellipsis; }
+.gt-row .switcher { display: block; flex: 0 1 auto; min-width: 70px; max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .split { display: inline-flex; }
 .split .btn:first-child { border-radius: 9px 0 0 9px; }
 .split .btn.caret { border-radius: 0 9px 9px 0; padding: 7px 8px; border-left: 1px solid rgba(255,243,232,.35); }
