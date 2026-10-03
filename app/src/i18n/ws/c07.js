@@ -442,6 +442,10 @@ const S = {
   'f12_pre_links': ['Links differing', 'Hubungan berbeda'],
   'f12_pre_durations': ['Durations differing', 'Durasi berbeda'],
   'f12_pre_lags': ['Lags differing', 'Selang berbeda'],
+  'f13_pick_folder': ['Pick a folder...', 'Pilih folder...'],
+  'f13_k_ignored': ['tables ignored', 'tabel diabaikan'],
+  'f13_ignored_st': ['ignored', 'diabaikan'],
+  'f13_detect': ['Detected: prefix {prefix}, {files} files, {tables} tables with a header row of field codes; first table {first} ({rows} rows)', 'Terdeteksi: awalan {prefix}, {files} berkas, {tables} tabel dengan baris judul kode bidang; tabel pertama {first} ({rows} baris)'],
 };
 const en = {}, id = {};
 for (const [k, [e, i]] of Object.entries(S)) { en['ws.c7.' + k] = e; id['ws.c7.' + k] = i; }
