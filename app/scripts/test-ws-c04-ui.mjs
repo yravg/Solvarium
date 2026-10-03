@@ -153,8 +153,8 @@ console.log('F10 progress toast, Cancel and keys');
   const pg = await page();
   await open(pg, 'F10');
   const n0 = await app(pg, () => window.__wsApp.project.activities.length);
-  // slow the steps down (each pause between two steps takes 250 ms) so the 300 ms toast can be seen
-  await pg.evaluate(() => { const st = window.setTimeout; window.__stOrig = st; window.setTimeout = (f, ms, ...a) => st(f, ms === 0 ? 250 : ms, ...a); });
+  // slow the steps down (each pause between two steps takes 700 ms) so the 300 ms toast can be seen
+  await pg.evaluate(() => { const st = window.setTimeout; window.__stOrig = st; window.setTimeout = (f, ms, ...a) => st(f, ms === 0 ? 700 : ms, ...a); });
   const runs0 = await text(pg, '[data-testid="f10-runs"] tbody tr:first-child td:first-child');
   await pg.click('[data-testid="f10-costs"]');
   await pg.waitForSelector('[data-testid="f10-toast"]', { timeout: 5000 });
@@ -168,7 +168,7 @@ console.log('F10 progress toast, Cancel and keys');
     await pg.keyboard.press(keys);
     await pg.waitForSelector('[data-testid="f10-toast"]', { timeout: 5000 });
     ok(new RegExp('Calculating ' + what).test(await text(pg, '[data-testid="f10-toast"]')), keys + ' starts the calculation of ' + what);
-    await pg.waitForFunction(() => !document.querySelector('[data-testid="f10-toast"]'), null, { timeout: 8000 });
+    await pg.waitForFunction(() => !document.querySelector('[data-testid="f10-toast"]'), null, { timeout: 15000 });
   }
   await pg.evaluate(() => { window.setTimeout = window.__stOrig; });
   ok(await app(pg, () => window.__wsApp.project.activities.length) === n0, 'nothing in the schedule changed');
@@ -214,6 +214,53 @@ console.log('F18 resource-constrained scheduling options');
   ok(day.wd > 0 && day.wd <= 107 && /wd/.test(await text(pd, '[data-testid="f18-result"]')), 'budget reached or search done: the best plan is kept (' + day.wd + ' wd <= one AIRL pass 107 wd)');
   await shot(pd, 'F18-day');
   await pd.context().close();
+}
+
+// ---------------------------------------------------------------- F18 / F19: output toggles, priorities, scheduling options, G1, determinism, fill reason of delay
+console.log('F18 / F19 board additions');
+{
+  const pg = await page();
+  await open(pg, 'F18');
+  await app(pg, () => { const a = window.__wsApp, o = a.wsOpen; a.opened = []; a.wsOpen = (id, props) => { a.opened.push([id, props]); return o && o.call(a, id, props); }; });
+  ok(/SEED 12 · RULE LST/.test(await text(pg, '[data-testid="f18-facts"]')), 'F18 header facts: ' + await text(pg, '[data-testid="f18-facts"]'));
+  await pg.click('[data-testid="f18-m-previous"] input');
+  ok(await pg.locator('[data-testid="f18-prev"] select[disabled]').count() === 2 && /cannot run it/.test(await text(pg, '[data-testid="f18-prev-note"]')), 'Previous version: Code / Version / Storage fields, version and storage off with the reason');
+  await pg.click('[data-testid="f18-m-standard"] input');
+  await pg.click('[data-testid="tab-general"]');
+  for (const k of ['detailed', 'split', 'peaks', 'costs', 'compare']) ok(await pg.locator('[data-testid="f18-o-' + k + '"]').count() === 1, 'General: Output has ' + k);
+  ok(await pg.locator('[data-testid="f18-o-split"]').isDisabled(), 'Split into resource periods is shown off (not in the engine)');
+  await pg.click('[data-testid="f18-o-costs"]');
+  ok(await app(pg, () => window.__wsApp.project.ext.F19.chainCosts === false), 'Calculate costs here is the F19 chain flag (off)');
+  await pg.click('[data-testid="f18-o-costs"]');
+  await pg.click('[data-testid="f18-o-detailed"]'); await pg.click('[data-testid="f18-o-compare"]');
+  await pg.click('[data-testid="tab-prio"]');
+  ok(await pg.locator('[data-testid="f18-urg"]').count() === 1 && await pg.locator('[data-testid="f18-phase"]').count() === 1 && await pg.locator('[data-testid="f18-eff"]').count() === 1, 'Priorities: effective priority, phase priority and the ARCL urgency map');
+  ok(await pg.locator('[data-testid="f18-urg-map"]').isDisabled(), 'the urgency map is off on a project without urgency levels');
+  await pg.click('[data-testid="tab-sched"]');
+  ok(await pg.locator('[data-testid="f18-sched"] input[disabled]').count() >= 6 && await pg.locator('[data-testid="f18-fill-delay"]').isEnabled(), 'Scheduling options: the engine-less options are off with their reason, Fill reason of delay is live');
+  await pg.click('[data-testid="f18-scope-r-all"]');
+  ok(await app(pg, () => window.__wsApp.project.ext.F19.scope) === 'all', 'Scope here is the F19 scope');
+  ok(await pg.locator('[data-testid^="f18-ref-"]').count() === 6, 'Reference results: 6 House A rows with a Check column');
+  await pg.click('[data-testid="f18-level-foot"]');
+  await pg.waitForSelector('[data-testid="f18-result"]', { timeout: 15000 });
+  await pg.waitForTimeout(500);
+  const g = await app(pg, () => ({ why: window.__wsApp.state.gantt && window.__wsApp.state.gantt.whyCol, cmp: window.__wsApp.state.gantt && window.__wsApp.state.gantt.showCompared, opened: window.__wsApp.opened.map(o => o[0]) }));
+  ok(g.why === true && g.cmp === true && g.opened.includes('F53'), 'after Level now: the reason-of-delay column is on (fill reason of delay), the CPM ghost is on, the detailed schedule (F53) opened');
+  await pg.click('[data-testid="f18-reset"]');
+  await pg.click('[data-testid="tab-general"]');
+  ok(!(await pg.isChecked('[data-testid="f18-o-detailed"]')), 'Reset to defaults puts the output toggles back');
+  await pg.context().close();
+  const pf = await page();
+  await open(pf, 'F19');
+  ok(await pf.locator('[data-testid="f19-g1"]').count() === 1 && /82 wd/.test(await text(pf, '[data-testid="f19-g1-target"]')) && /502,094\.40/.test(await text(pf, '[data-testid="f19-g1-target"]')), 'F19 G1 checkpoint: target House A s1 82 wd, R$502,094.40 against this project');
+  await pf.click('[data-testid="f19-det-run"]');
+  await pf.waitForSelector('[data-testid="f19-det"] .c4-row', { timeout: 20000 });
+  ok(/identical/.test(await text(pf, '[data-testid="f19-det"]')) && !/different/.test(await text(pf, '[data-testid="f19-det"]')), 'F19 determinism: CPM, AIRL and the seeded search identical on rerun');
+  ok(await pf.locator('[data-testid="f19-fill-delay"]').isEnabled(), 'F19: Fill reason of delay is a live option');
+  await pf.click('[data-testid="f19-fill-delay"]');
+  await pf.click('[data-testid="f19-reset"]');
+  ok(await pf.isChecked('[data-testid="f19-fill-delay"]'), 'F19 Reset to defaults restores it (on)');
+  await pf.context().close();
 }
 
 // ---------------------------------------------------------------- F44 levelling results
@@ -282,7 +329,22 @@ console.log('F23 project properties');
   ok(reads.gantt === nChip, 'the Gantt critical set follows the F23 threshold: ' + reads.gantt + ' = the live count ' + nChip);
   await app(pg, () => window.__wsApp.undo()); await pg.waitForTimeout(300);
   ok(await app(pg, () => window.__wsApp.project.deadlineWd) === 105, 'Undo: deadline back to 105');
+  // the strip, the DCMA bands, the time units, the portfolio page and the per-risk re-band
+  ok(await pg.locator('[data-testid^="f23-strip-"]').count() === 5 && /15/.test(await text(pg, '[data-testid="f23-strip-0"]')) && /16/.test(await text(pg, '[data-testid="f23-strip-8"]')), 'General: "if the limit were" shows 0 / 8 / 16 / 40 / 80 h with the counts (15, 16 ...)');
+  ok(/\(/.test(await text(pg, '[data-testid="f23-user"]')), 'General: the current user and role are shown: ' + await text(pg, '[data-testid="f23-user"]'));
+  await pg.click('[data-testid="tab-additional"]');
+  ok(await pg.locator('[data-testid^="f23-dcma-"]').count() >= 8, 'Additional: the DCMA bands table lists ' + await pg.locator('[data-testid^="f23-dcma-"]').count() + ' metrics with pass, warn and now');
+  await pg.fill('[data-testid="f23-u-ld"]', '16000'); await pg.fill('[data-testid="f23-u-daycost"]', '9000');
+  await pg.click('[data-testid="f23-save"]'); await pg.waitForTimeout(500);
+  ok(await app(pg, () => [window.__wsApp.project.penaltyPerDay, window.__wsApp.project.dayCost].join()) === '16000,9000', 'Additional: LDs per wd and day cost are edited here and committed (16,000 / 9,000)');
+  await app(pg, () => window.__wsApp.undo()); await pg.waitForTimeout(300);
+  await pg.click('[data-testid="tab-risks"]');
+  await app(pg, () => window.__wsApp.setState(s => ({ an: { ...s.an, risk: { ...((s.an && s.an.risk) || {}), register: [{ id: 'R2', name: 'Piling rig breakdown', prob: 45, ml: 6 }, { id: 'R6', name: 'Design change MEP', prob: 85, ml: 25 }] } } })));
+  await pg.fill('[data-testid="f23-risk-limits"] input >> nth=1', '6');
+  ok(await pg.locator('[data-testid="f23-reband-R2"]').count() === 1 && /1 risks change band/.test(await text(pg, '[data-testid="f23-reband-changed"]')), 'Common risks: Average 8 -> 6 re-bands R2 (low -> average): ' + await text(pg, '[data-testid="f23-reband-changed"]'));
   await pg.click('[data-testid="tab-portfolio"]');
+  await pg.fill('[data-testid="f23-prio"]', '60'); await pg.fill('[data-testid="f23-manager"]', 'J. Okafor');
+  ok(await pg.locator('[data-testid="f23-pf-include"]').count() === 1 && await pg.locator('[data-testid="f23-pf-none"]').count() === 1, 'Portfolio: priority, manager, include / share / lock and the (empty) programme list');
   await pg.click('[data-testid="f23-member"]');
   await pg.click('[data-testid="f23-save"]'); await pg.waitForTimeout(300);
   // the demo project is not saved, so a reload would rebuild it: the report's own check runs in the page (the dev server serves the module)
@@ -339,7 +401,7 @@ console.log('F25 footer indicator and auto-recalc');
   await pg.waitForFunction(() => /calculated \d\d:\d\d:\d\d · CPM/.test(document.querySelector('[data-testid="ws-sb-calc"]').textContent));
   ok(true, 'auto-recalc on: the edit re-ran the CPM and the footer stamps it: ' + await text(pg, '[data-testid="ws-sb-calc"]'));
   // a long run: calculating with Cancel
-  await pg.evaluate(() => { const so = window.setTimeout; window.__stOrig = so; window.setTimeout = (f, ms, ...a) => so(f, ms === 0 ? 250 : ms, ...a); });
+  await pg.evaluate(() => { const so = window.setTimeout; window.__stOrig = so; window.setTimeout = (f, ms, ...a) => so(f, ms === 0 ? 700 : ms, ...a); });
   await pg.evaluate(() => window.__wsApi.open('F10'));
   await pg.waitForSelector('[data-testid="f10-cpm"]');
   await pg.click('[data-testid="f10-cpm"]');
