@@ -472,5 +472,18 @@ await t('F63 buffer table: reserve and buffer versus optimistic per activity, ph
   eq([withFx[0].consumed], [0], 'at the baseline nothing is consumed: 0 %');
 });
 
+// ============================================================================================================ F66 UI parts that need no kernel change
+import c09 from '../src/i18n/ws/c09.js';
+await t('F66 setup: Defaults patch, per-field distribution kept (not applied), RCS text matches the payload', () => {
+  const x = M.setupOf({ ...A20P, ext: { F66: { fieldDist: { volume: 'logn', bogus: 'tri', productivity: 'zzz' }, dist: 'pert', iterations: 500, seed: 9, events: [{ id: 'R1', acts: ['A1'], prob: 30, o: 1, ml: 2, p: 3, cost: 0 }] } } });
+  eq(x.fieldDist, { volume: 'logn' }, 'only a known field with a known distribution is kept');
+  const d = { ...x, ...M.DEFAULTS_PATCH() };
+  eq([d.dist, d.iterations, d.seed, d.mode, d.base, d.fieldDist, d.events.length], ['tri', 10000, 42, 'sched', 'scenarios', {}, 1], 'defaults reset the run settings and keep the events the user built');
+  ok(!/not available/i.test(c09.en['ws.mc.mode_rcs_sub']) && !/belum tersedia/i.test(c09.id['ws.mc.mode_rcs_sub']), 'the RCS text no longer says it is not available');
+  const pl = M.payloadOf(A20P, { ...M.setupOf(A20P), mode: 'rcs' });
+  eq(pl.opts.rc, true, 'RCS mode passes rc to the simulator');
+  ok(/not sampled by the simulator/.test(c09.en['ws.mc.f_note']) && /kernel/.test(c09.en['ws.mc.f_note']), 'the field note says why Volume and Productivity are not sampled');
+});
+
 console.log(`\ntest-ws-c09: ${passes} passed, ${fails} failed`);
 if (fails) process.exit(1);
