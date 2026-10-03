@@ -1,3 +1,65 @@
 // Workspace strings of cluster c01: English source + Indonesian (both must carry exactly the same keys; scripts/test-workspace.mjs).
-// Keys: ws.<area>.<slug>. Other locales fall back to English per key.
-export default { en: {}, id: {} };
+// Keys: ws.<area>.<slug>. Other locales fall back to English per key. Written as [English, Indonesian] pairs so the two never drift.
+const S = {
+  // PropertyDialog shell (shared by F01, F17, F18, F23)
+  'ws.pd.pages': ['Pages', 'Halaman'], 'ws.pd.pin': ['Pin', 'Sematkan'], 'ws.pd.pinned': ['Pinned', 'Disematkan'],
+  'ws.pd.pin_tip': ['Pinned: the dialog follows the selected activity', 'Disematkan: dialog mengikuti aktivitas yang dipilih'],
+  'ws.pd.close': ['Close', 'Tutup'], 'ws.pd.none': ['none', 'tidak ada'], 'ws.pd.unsaved': ['Unsaved changes', 'Perubahan belum disimpan'],
+  'ws.pd.help': ['Help', 'Bantuan'], 'ws.pd.viewer': ['Viewer role: all fields read-only', 'Peran penampil: semua isian hanya-baca'],
+  'ws.pd.errors': ['{n} error(s) block OK / Apply', '{n} galat menahan OK / Terapkan'], 'ws.pd.apply': ['Apply', 'Terapkan'], 'ws.pd.cancel': ['Cancel', 'Batal'], 'ws.pd.ok': ['OK', 'OK'],
+
+  // F01 Activity properties
+  'ws.f01.title': ['Activity properties', 'Properti aktivitas'], 'ws.f01.no_project': ['No project is open.', 'Tidak ada proyek yang terbuka.'],
+  'ws.f01.no_activity': ['The project has no activities yet.', 'Proyek belum memiliki aktivitas.'],
+  'ws.f01.commit_label': ['Properties {id}', 'Properti {id}'], 'ws.f01.new_label': ['New activity {id}', 'Aktivitas baru {id}'],
+  'ws.f01.applied': ['Applied: the CPM is re-solved.', 'Diterapkan: CPM dihitung ulang.'],
+  'ws.f01.not_carried': ['Kept on the day grid only (the Spider source cannot hold it): {list}', 'Hanya disimpan di grid harian (sumber Spider tidak dapat memuatnya): {list}'],
+  'ws.f01.foot_note': ['Apply commits without closing and re-solves the CPM.', 'Terapkan menyimpan tanpa menutup dan menghitung ulang CPM.'],
+  'ws.f01.help': ['Edit the fields, then Apply (keeps the dialog open) or OK. Every commit is one undo step. Pinned: selecting another activity in the Gantt shows it here.', 'Ubah isian, lalu Terapkan (dialog tetap terbuka) atau OK. Setiap penyimpanan adalah satu langkah urung. Disematkan: memilih aktivitas lain di Gantt menampilkannya di sini.'],
+  'ws.f01.new_activity': ['New activity', 'Aktivitas baru'], 'ws.f01.prev': ['Previous activity', 'Aktivitas sebelumnya'], 'ws.f01.next': ['Next activity', 'Aktivitas berikutnya'], 'ws.f01.pick': ['Activity', 'Aktivitas'],
+  'ws.f01.read_only': ['read-only', 'hanya-baca'], 'ws.f01.none': ['(none)', '(tidak ada)'], 'ws.f01.yes': ['Yes', 'Ya'], 'ws.f01.no': ['No', 'Tidak'],
+  'ws.f01.page_data': ['Data', 'Data'], 'ws.f01.page_additional': ['Additional', 'Tambahan'], 'ws.f01.page_links': ['Links', 'Tautan'], 'ws.f01.page_resources': ['Resources', 'Sumber daya'],
+  'ws.f01.page_production': ['Resource production', 'Produksi sumber daya'], 'ws.f01.page_costs': ['Cost components', 'Komponen biaya'], 'ws.f01.page_materials': ['Materials', 'Material'],
+  'ws.f01.page_materialsets': ['Material sets', 'Set material'], 'ws.f01.page_userfields': ['User fields', 'Isian pengguna'], 'ws.f01.page_switch': ['Switch / Trigger', 'Sakelar / Pemicu'],
+  'ws.f01.page_performance': ['Performance', 'Kinerja'], 'ws.f01.page_references': ['References', 'Referensi'], 'ws.f01.page_calculated': ['Calculated data', 'Data terhitung'], 'ws.f01.page_notes': ['Notes', 'Catatan'],
+  'ws.f01.data_hint': ['Fields commit through the same path as Data tab Apply; the CPM re-solves on Apply or OK', 'Isian disimpan lewat jalur yang sama dengan Terapkan di tab Data; CPM dihitung ulang saat Terapkan atau OK'],
+  'ws.f01.f_name': ['Name', 'Nama'], 'ws.f01.f_code': ['Code', 'Kode'], 'ws.f01.f_shortname': ['Short name', 'Nama pendek'], 'ws.f01.f_typecode': ['Type · user code', 'Tipe · kode pengguna'],
+  'ws.f01.f_snet': ['Start [NET]', 'Mulai [NET]'], 'ws.f01.f_fnlt': ['Finish [NLT]', 'Selesai [NLT]'], 'ws.f01.f_early': ['Early dates · CPM', 'Tanggal awal · CPM'],
+  'ws.f01.f_factstart': ['FactStart', 'FactStart'], 'ws.f01.f_factfin': ['FactFin', 'FactFin'], 'ws.f01.f_priority': ['Priority', 'Prioritas'],
+  'ws.f01.f_volume': ['Volume [Remaining]', 'Volume [Sisa]'], 'ws.f01.f_volunit': ['Volume unit', 'Satuan volume'], 'ws.f01.f_flags': ['Flags', 'Penanda'],
+  'ws.f01.f_scalable': ['Scalable', 'Dapat diskalakan'], 'ws.f01.f_keyvolume': ['Key volume', 'Volume kunci'], 'ws.f01.f_dph': ['Type DPH', 'Tipe DPH'],
+  'ws.f01.f_dur': ['Duration', 'Durasi'], 'ws.f01.f_teams': ['Duration of teams, total', 'Durasi tim, total'], 'ws.f01.f_cal': ['Calendar', 'Kalender'],
+  'ws.f01.f_alap': ['Scheduling', 'Penjadwalan'], 'ws.f01.f_color': ['Colour · font', 'Warna · huruf'], 'ws.f01.f_font': ['Font', 'Huruf'], 'ws.f01.f_fontdefault': ['Font by default', 'Huruf bawaan'],
+  'ws.f01.f_notes': ['Notes', 'Catatan'], 'ws.f01.f_wbs': ['WBS / phase', 'WBS / fase'], 'ws.f01.f_remain': ['Duration · remaining', 'Durasi · sisa'],
+  'ws.f01.f_crashcut': ['Crash: max cut (days)', 'Crash: potongan maks (hari)'], 'ws.f01.f_crashcost': ['Crash: cost per day', 'Crash: biaya per hari'],
+  'ws.f01.f_state': ['State · derived', 'Status · turunan'], 'ws.f01.f_codes': ['Activity codes', 'Kode aktivitas'], 'ws.f01.f_contract': ['Contract milestone', 'Tonggak kontrak'],
+  'ws.f01.f_pct': ['Duration % complete', '% selesai durasi'], 'ws.f01.f_uf': ['User fields', 'Isian pengguna'], 'ws.f01.f_preds': ['Links', 'Tautan'], 'ws.f01.f_req': ['Resources', 'Sumber daya'],
+  'ws.f01.code_ok': ['accepted', 'diterima'], 'ws.f01.no_factstart': ['no FactStart', 'tanpa FactStart'], 'ws.f01.days': ['days', 'hari'], 'ws.f01.hours': ['hours', 'jam'],
+  'ws.f01.dph_duration': ['Duration', 'Durasi'], 'ws.f01.dph_milestone': ['Milestone', 'Tonggak'], 'ws.f01.dph_hammock': ['Hammock (level of effort)', 'Hammock (level of effort)'],
+  'ws.f01.state_title': ['Derived state · never edited directly, exported as FactStart / FactFin / Cancelled', 'Status turunan · tidak diubah langsung, diekspor sebagai FactStart / FactFin / Cancelled'],
+  'ws.f01.st_notstarted': ['Not started', 'Belum mulai'], 'ws.f01.st_inprogress': ['In progress', 'Berjalan'], 'ws.f01.st_interrupted': ['Interrupted', 'Terhenti'], 'ws.f01.st_completed': ['Completed', 'Selesai'], 'ws.f01.st_cancelled': ['Cancelled', 'Dibatalkan'],
+  'ws.f01.st_interrupted_hint': ['in progress and suspended before the data date', 'berjalan dan ditangguhkan sebelum tanggal data'], 'ws.f01.st_cancelled_hint': ['switch branch not taken', 'cabang sakelar tidak diambil'],
+  'ws.f01.contract_yes': ['Yes · {d}', 'Ya · {d}'],
+  'ws.f01.links_hint': ['predecessors; lags in working days of the day grid', 'pendahulu; jeda dalam hari kerja grid harian'], 'ws.f01.pred': ['Predecessor', 'Pendahulu'], 'ws.f01.type': ['Type', 'Tipe'],
+  'ws.f01.lag_wd': ['Lag (wd)', 'Jeda (hk)'], 'ws.f01.remove': ['Remove', 'Hapus'], 'ws.f01.add_pred': ['+ Add predecessor', '+ Tambah pendahulu'], 'ws.f01.succs': ['Successors', 'Penerus'],
+  'ws.f01.res_hint': ['units of each resource while the activity works', 'unit tiap sumber daya selama aktivitas berjalan'], 'ws.f01.resource': ['Resource', 'Sumber daya'], 'ws.f01.cap': ['Capacity', 'Kapasitas'], 'ws.f01.units': ['Units', 'Unit'],
+  'ws.f01.prod_hint': ['units x working days, {h} h per day', 'unit x hari kerja, {h} jam per hari'], 'ws.f01.unit_days': ['Unit-days', 'Unit-hari'],
+  'ws.f01.cost_hint': ['units x rate per day x duration', 'unit x tarif per hari x durasi'], 'ws.f01.rate_d': ['Rate / day', 'Tarif / hari'], 'ws.f01.cost': ['Cost', 'Biaya'], 'ws.f01.total': ['Total', 'Total'], 'ws.f01.crash': ['Crash', 'Crash'],
+  'ws.f01.no_materials': ['This project has no materials.', 'Proyek ini tidak memiliki material.'], 'ws.f01.no_material_sets': ['This project has no material sets.', 'Proyek ini tidak memiliki set material.'],
+  'ws.f01.uf_hint': ['defined in User fields & formulas', 'didefinisikan di Isian pengguna & rumus'], 'ws.f01.uf_code': ['Code', 'Kode'], 'ws.f01.value': ['Value', 'Nilai'], 'ws.f01.formula': ['formula', 'rumus'],
+  'ws.f01.no_uf': ['No user fields are defined.', 'Belum ada isian pengguna.'], 'ws.f01.open_f49': ['User fields & formulas', 'Isian pengguna & rumus'],
+  'ws.f01.switch_none': ['The day-grid model has no switch or trigger activities; formula-driven switch states and cost components defined in User fields show here.', 'Model grid harian tidak memiliki aktivitas sakelar atau pemicu; status sakelar dan komponen biaya berbasis rumus dari Isian pengguna tampil di sini.'],
+  'ws.f01.switch_state': ['Switch state · formula', 'Status sakelar · rumus'], 'ws.f01.cost_component': ['Cost component · formula', 'Komponen biaya · rumus'],
+  'ws.f01.perf_hint': ['data date {d}', 'tanggal data {d}'],
+  'ws.f01.spider_fact': ['Actual dates in the Spider file (FactStart / FactFin)', 'Tanggal aktual di berkas Spider (FactStart / FactFin)'],
+  'ws.f01.ref_spider': ['Spider source', 'Sumber Spider'], 'ws.f01.ref_spider_yes': ['activity Code {code}', 'Code aktivitas {code}'], 'ws.f01.ref_uf': ['User fields', 'Isian pengguna'],
+  'ws.f01.calc_hint': ['the CPM the screens show (Spider minute CPM under the Spider profile)', 'CPM yang ditampilkan layar (CPM menit Spider pada profil Spider)'],
+  'ws.f01.es': ['Early start', 'Mulai awal'], 'ws.f01.ef': ['Early finish', 'Selesai awal'], 'ws.f01.ls': ['Late start', 'Mulai akhir'], 'ws.f01.lf': ['Late finish', 'Selesai akhir'],
+  'ws.f01.tf': ['Total float', 'Float total'], 'ws.f01.ff': ['Free float', 'Float bebas'], 'ws.f01.critical': ['Critical', 'Kritis'], 'ws.f01.no_cpm': ['No CPM yet.', 'Belum ada CPM.'],
+  'ws.f01.spider_cpm': ['Spider minute CPM', 'CPM menit Spider'], 'ws.f01.spider_stale': ['The Spider view is stale after an edit it cannot carry: rebuild it from the Gantt notice.', 'Tampilan Spider usang setelah suntingan yang tidak dapat dibawa: bangun ulang dari pemberitahuan Gantt.'],
+  'ws.f01.unsaved_title': ['Unsaved changes', 'Perubahan belum disimpan'], 'ws.f01.unsaved_body': ['You changed {fields} of {a}. Selection moved to {b}.', 'Anda mengubah {fields} pada {a}. Pilihan pindah ke {b}.'],
+  'ws.f01.apply_switch': ['Apply & switch', 'Terapkan & pindah'], 'ws.f01.discard': ['Discard', 'Buang'], 'ws.f01.stay': ['Stay on {id}', 'Tetap di {id}'],
+};
+const en = {}, id = {};
+for (const [k, [e, i]] of Object.entries(S)) { en[k] = e; id[k] = i; }
+export default { en, id };
