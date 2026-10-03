@@ -603,6 +603,8 @@ const ROWS = [
   ['ws.f55.trace_title', 'Mark the driving chain of the selected activity', 'Tandai rantai penggerak aktivitas terpilih'],
   ['ws.f55.aoa_note', '{events} events, {arrows} activity arrows, {dummies} dummies. FF and SF links show the logic; their event dates are indicative.', '{events} peristiwa, {arrows} panah aktivitas, {dummies} dummy. Hubungan FF dan SF menunjukkan logika; tanggal peristiwanya hanya indikatif.'],
   ['ws.f55.legend_dummy', 'dummy (logic, 0 duration)', 'dummy (logika, durasi 0)'],
+  ['ws.f55.stale', 'The schedule was edited after the last calculation (auto-recalc is off): the diagrams show that calculation.', 'Jadwal diubah setelah perhitungan terakhir (hitung otomatis mati): diagram menampilkan perhitungan itu.'],
+  ['ws.f55.recalc', 'Recalculate', 'Hitung ulang'],
   ['ws.f55.crit_only', 'Critical only', 'Kritis saja'],
   ['ws.f55.collapse_all', 'Collapse all', 'Ciutkan semua'],
   ['ws.f55.expand_all', 'Expand all', 'Bentangkan semua'],

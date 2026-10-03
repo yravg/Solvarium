@@ -8,6 +8,7 @@ import { buildViewMenu } from './logic/viewMenu.js';
 import { getPins } from './logic/pins.js';
 import { Icon } from './icons.jsx';
 import { ActivityBell } from './shell/ActivityCentre.jsx';
+import CalcIndicator from './shell/CalcIndicator.jsx';
 
 const usePins = () => { const p = getPins(); useSyncExternalStore(p.subscribe, p.version, p.version); return p; };
 
@@ -78,6 +79,7 @@ export function StatusBar({ app, v }) {
       <span className="it" data-testid="ws-sb-sel">{tr('ws.sb.selected', { n: i.selected })}</span>
       <span className="it" data-testid="ws-sb-dirty" data-dirty={i.dirty ? '1' : '0'}><i className={'dot' + (i.dirty ? ' dirty' : '')} />{i.dirty ? tr('ws.sb.dirty') : tr('ws.sb.clean')}</span>
       <span className="it" data-testid="ws-sb-engine">{v.statusText}</span>
+      <CalcIndicator app={app} />
       {nWin ? <button type="button" className="it lnk" data-testid="ws-sb-windows" style={{ border: 0, background: 'none', font: 'inherit', color: 'inherit', cursor: 'pointer' }} onClick={() => app.wsOpen('U02')}>{tr('ws.sb.windows', { n: nWin })}</button> : null}
       <span className="it" data-testid="ws-sb-stamp" title={stamp} style={{ borderRight: 0, minWidth: 0, flex: '0 1 auto' }}><span className="stamp">{stamp}</span></span>
       <span className="sp" />

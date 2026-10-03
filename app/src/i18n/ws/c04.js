@@ -19,6 +19,11 @@ const S = {
   'ws.c4.fail': ['fail', 'gagal'],
   'ws.c4.skip': ['skip', 'lewati'],
   'ws.c4.saved_version': ['Saved with this version', 'Disimpan bersama versi ini'],
+  'ws.c4.cancelled': ['Calculation cancelled: nothing was recorded', 'Perhitungan dibatalkan: tidak ada yang dicatat'],
+  'ws.c4.what_cpm': ['CPM', 'CPM'],
+  'ws.c4.what_peaks': ['peak workloads', 'beban puncak'],
+  'ws.c4.what_costs': ['costs', 'biaya'],
+  'ws.c4.what_level': ['levelling', 'leveling'],
   'ws.c4.calculating': ['Calculating {what}', 'Menghitung {what}'],
   // ---- F10 calculation report
   'ws.calc.title': ['Calculation report', 'Laporan perhitungan'],
