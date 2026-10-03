@@ -42,7 +42,7 @@ const clampY = (y, h, pad = 8) => Math.max(pad, Math.min(y, (typeof window !== '
 
 export default function GanttInteract({ v, host, onColumns }) {
   const vRef = React.useRef(v); vRef.current = v;
-  const [st, setSt] = React.useState({ tip: null, ghost: null, dtip: null, link: null, msg: null, menu: null, net: null, armed: null, hint: null });
+  const [st, setSt] = React.useState({ tip: null, ghost: null, dtip: null, link: null, msg: null, menu: null, net: null, cell: null, armed: null, hint: null });
   const stRef = React.useRef(st); stRef.current = st;
   const patch = (o) => setSt(s => ({ ...s, ...o }));
   const drag = React.useRef(null), tipTimer = React.useRef(0), msgTimer = React.useRef(0), raf = React.useRef(0);
@@ -230,7 +230,12 @@ export default function GanttInteract({ v, host, onColumns }) {
       const head = e.target.closest('[data-colkey]');
       if (head) { e.preventDefault(); openMenu({ ...base, kind: 'column', col: head.dataset.colkey, hideable: head.dataset.hideable === '1' }); return; }
       const rowCell = e.target.closest('[data-testid^="gt-row-"][data-aid]');
-      if (rowCell) { e.preventDefault(); ed.select(rowCell.dataset.aid); openMenu({ ...base, kind: 'row', id: rowCell.dataset.aid }); return; }
+      if (rowCell) {
+        e.preventDefault(); ed.select(rowCell.dataset.aid);
+        const cell = e.target.closest('[data-ckey],[data-testid^="gt-cell-"]'), col = cell ? cell.dataset.ckey || String(cell.dataset.testid).slice(8) : null;
+        openMenu({ ...base, kind: 'row', id: rowCell.dataset.aid, col });
+        return;
+      }
       const grp = e.target.closest('[data-gkey]');
       if (grp && e.target.closest('[data-gt-table]')) { e.preventDefault(); openMenu({ ...base, kind: 'group', gkey: grp.dataset.gkey }); return; }
       const cv = vRef.current, r = rectOf(), x = e.clientX - r.left - cv.gtTableW;
@@ -285,7 +290,7 @@ export default function GanttInteract({ v, host, onColumns }) {
     const onKey = (e) => {
       if (e.key !== 'Escape') return;
       const s = stRef.current;
-      if (s.menu || s.net || s.armed || s.tip) { patch({ menu: null, net: null, armed: null, tip: null }); document.body.classList.remove('gt-linking'); }
+      if (s.menu || s.net || s.cell || s.armed || s.tip) { patch({ menu: null, net: null, cell: null, armed: null, tip: null }); document.body.classList.remove('gt-linking'); }
     };
     const onDown = (e) => { if (stRef.current.menu && !(e.target.closest && e.target.closest('.gt-menu'))) patch({ menu: null }); };
     window.addEventListener('keydown', onKey);
@@ -301,13 +306,26 @@ export default function GanttInteract({ v, host, onColumns }) {
   const run = (item, m) => {
     patch({ menu: null });
     const id = m.id;
-    const fail = (r) => { if (r && !r.ok) say(r.text); else if (r && r.committed) say(r.label, 'ok'); };
+    const fail = (r) => { if (r && !r.ok) say(r.text); else if (r && (r.committed || r.label)) say(r.label, 'ok'); };
+    const target = id || ed.selectedId, order = () => [...(host.current ? host.current.querySelectorAll('[data-testid^="gt-row-"][data-aid]') : [])].map(n => n.dataset.aid);
     switch (item.id) {
       case 'props': if (id) ed.openProps(id); else if (m.kind === 'area' && ed.selectedId) ed.openProps(ed.selectedId); break;
       case 'newAfter': fail(ed.commitNewAfter(id)); break;
       case 'newHere': fail(ed.commitCreate(m.day, m.wbs)); break;
       case 'delete': fail(ed.commitDelete(id || ed.selectedId)); break;
-      case 'copy': ed.copyRow(id); break;
+      case 'copy': ed.copyRow(target); break;
+      case 'cut': fail(ed.commitCut(target)); break;
+      case 'paste': fail(ed.commitPaste(target)); break;
+      case 'clear': fail(ed.commitClear(id, m.col)); break;
+      case 'fill': fail(ed.commitFill(id, m.col, 'row', order())); break;
+      case 'fillDown': if (target) fail(ed.commitFill(target, m.col, 'column', order())); else say(T('no_nosel')); break;
+      case 'filterValue': if (target) fail(ed.filterValue(target, m.col)); else say(T('no_nosel')); break;
+      case 'editCell': if (ed.cellKey(m.col) === 'start') patch({ net: { id, x: m.x, y: m.y } }); else patch({ cell: { id, col: m.col, x: m.x, y: m.y, text: ed.cellText(id, m.col) } }); break;
+      case 'newPhase': fail(ed.commitNewPhase({ id, wbs: m.wbs })); break;
+      case 'exclude': fail(ed.commitExclude(target)); break;
+      case 'enclose': fail(ed.commitEnclose(target)); break;
+      case 'addPerf': fail(ed.commitAddPerf(target)); break;
+      case 'payment': ed.openFeature('F73', {}); break;
       case 'setNet': patch({ net: { id, x: m.x, y: m.y } }); break;
       case 'removePred': case 'removeSucc': break;
       case 'autofit': if (m.col === 'name') v.gtSplit && v.gtSplit.onFit(); else ed.autofitCol(m.col); break;
@@ -336,13 +354,15 @@ export default function GanttInteract({ v, host, onColumns }) {
   };
 
   const itemsFor = (m) => {
-    const raw = ed.menuFor(m.kind, { id: m.id, columnKey: m.col, hideable: m.hideable });
-    return raw.map(it => {
+    const raw = ed.menuFor(m.kind, { id: m.id, columnKey: m.col, hideable: m.hideable, cellKey: m.kind === 'row' ? ed.cellKey(m.col) : undefined });
+    const fix = (it) => {
+      if (it.id === 'link' && it.sub) return { ...it, sub: it.sub.map(fix) };
       if (it.id !== 'removeLinks') return it;
       const L = ed.linksOf(m.id);
       const sub = [...L.preds.map(l => ({ id: 'rm:' + l.from + '>' + l.to, label: T('rm_pred', { id: l.from, type: l.type }) })), ...L.succs.map(l => ({ id: 'rm:' + l.from + '>' + l.to, label: T('rm_succ', { id: l.to, type: l.type }) }))];
       return { ...it, sub: sub.map(s => (it.disabled ? { ...s, disabled: it.disabled } : s)) };
-    });
+    };
+    return raw.map(fix);
   };
   const label = (it) => it.label || T('m_' + it.id.toLowerCase());
 
@@ -360,6 +380,7 @@ export default function GanttInteract({ v, host, onColumns }) {
     );
   });
 
+  const fail2 = (r) => { if (r && !r.ok) say(r.text); else if (r && (r.committed || r.label)) say(r.label, 'ok'); };
   const tip = st.tip;
   return (
     <>
@@ -391,6 +412,14 @@ export default function GanttInteract({ v, host, onColumns }) {
           </div>
         );
       })() : null}
+      {st.cell ? (
+        <form data-testid="gantt-cell-form" style={{ position: 'fixed', left: clampX(st.cell.x, 240), top: clampY(st.cell.y, 90), zIndex: 90, padding: 10, borderRadius: 9, background: '#FBF7EE', border: '1px solid #D8CDB8', boxShadow: '0 8px 26px rgba(20,40,32,.28)', fontSize: 12 }}
+          onSubmit={(e) => { e.preventDefault(); const r = ed.commitCell(st.cell.id, st.cell.col, e.currentTarget.elements.t.value); patch({ cell: null }); fail2(r); }}>
+          <div style={{ marginBottom: 6, fontWeight: 600 }}>{T('cell_title', { id: st.cell.id })}</div>
+          {st.cell.text == null ? <div data-testid="gantt-cell-nope" style={{ maxWidth: 220, color: '#B4451F' }}>{T('no_cell', { why: '', id: st.cell.id })}</div> : <input name="t" data-testid="gantt-cell-input" autoFocus defaultValue={st.cell.text} style={{ font: 'inherit', padding: '4px 6px', border: '1px solid #D8CDB8', borderRadius: 5, width: 200 }} />}
+          <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>{st.cell.text == null ? null : <button type="submit" className="btn ink" data-testid="gantt-cell-ok" style={{ padding: '4px 10px' }}>{T('net_set')}</button>}<button type="button" className="btn" style={{ padding: '4px 10px' }} onClick={() => patch({ cell: null })}>{T('cancel')}</button></div>
+        </form>
+      ) : null}
       {st.net ? (
         <form data-testid="gantt-net-form" style={{ position: 'fixed', left: clampX(st.net.x, 240), top: clampY(st.net.y, 90), zIndex: 90, padding: 10, borderRadius: 9, background: '#FBF7EE', border: '1px solid #D8CDB8', boxShadow: '0 8px 26px rgba(20,40,32,.28)', fontSize: 12 }}
           onSubmit={(e) => { e.preventDefault(); const f = e.currentTarget.elements.d.value; if (f) { const r = ed.commitNet(st.net.id, ed.dayOfIso(f)); patch({ net: null }); if (!r.ok) say(r.text); } }}>
