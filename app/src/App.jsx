@@ -549,7 +549,7 @@ export default class App extends React.Component {
       onCrashCut: e => this.setDraft(d => d.activities[i].crashCut = e.target.value.trim()),
       onCrashCost: e => this.setDraft(d => d.activities[i].crashCost = e.target.value.trim()),
       reqCells: p.resources.map(r => ({
-        key: rev + ':q' + a.id + r.id, val: a.req[r.id] || '',
+        key: rev + ':q' + a.id + r.id, rid: r.id, val: a.req[r.id] || '',
         onBlur: e => this.setDraft(d => d.activities[i].req[r.id] = e.target.value),
       })),
     })) : [];

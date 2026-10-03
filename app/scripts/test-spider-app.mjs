@@ -259,8 +259,9 @@ t('RSC drag: removal + re-levelling', () => {
   const { project } = SP.spiderToProject(levelFile());
   const run = runSpiderLevel(project, {});
   const d = runSpiderRscDrag(run);
-  ok(d && d.get('B') > 0 && d.get('D') === undefined || d.get('D') === 0, 'B drags the levelled finish (it holds R1), D (off the resource path) drags nothing');
-  eq(d.get('B'), 8, 'removing B (8 h) lets A start Monday: the finish moves 8 h earlier');
+  ok(d && d.get('B').h > 0 && d.get('D').h === 0, 'B drags the levelled finish (it holds R1), D (off the resource path) drags nothing');
+  eq(d.get('B').h, 8, 'removing B (8 h) lets A start Monday: the finish moves 8 h earlier');
+  eq(d.get('B').d, 1, 'in days of its own 8 h calendar: 1');
 });
 t('levelledForApp: a day shared by two activities at different hours is not an overload (usage = peak at the same moment)', () => {
   // R1 capacity 1: A (4 h) Mon 08-12, B (4 h) Mon 13-17: the same day, never at the same time

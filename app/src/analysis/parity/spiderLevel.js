@@ -77,15 +77,15 @@ export function runSpiderLevel(project, o = {}) {
   } catch (e) { return { ok: false, error: (e && e.message) || String(e) }; }
 }
 
-/** RSC drag of one run (removal + full re-levelling, rscDrag): hours per activity code. Heavy: O(activities) levellings. */
+/** RSC drag of one run (removal + full re-levelling, rscDrag): { h, d } per activity code. Heavy: O(activities) levellings. */
 export function runSpiderRscDrag(run, { only } = {}) {
   if (!run || !run.ok) return null;
   const o = run.picked ? { field: run.picked.field, direction: run.picked.direction } : { field: run.options.field, direction: run.options.direction };
   const idx = only ? only.map(c => run.net.tasks.findIndex(t => t.code === c)).filter(i => i >= 0) : undefined;
   const d = rscDrag(run.net, run.model, { ...o, ...(idx ? { only: idx } : {}) });
   if (!d.ok) return null;
-  const out = new Map();
-  run.net.tasks.forEach((t, i) => { if (d.hours[i] != null) out.set(t.code, d.hours[i]); });
+  const out = new Map(); // code -> { h: hours, d: days of the activity's own mean working day (the drag calendar)}
+  run.net.tasks.forEach((t, i) => { if (d.hours[i] != null) out.set(t.code, { h: d.hours[i], d: d.hours[i] / ((run.net.calMeta[t.plainCal || t.cal] || {}).hoursPerDay || 8) }); });
   return out;
 }
 
