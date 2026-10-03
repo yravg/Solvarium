@@ -1,32 +1,33 @@
 # STATE — read first, update before you stop
 
-The one short page every session starts from. Long memory: `HANDOFF.md` (newest section at the bottom of the programme part). Rules: `CLAUDE.md`.
+The one short page every session starts from. Long memory: `HANDOFF.md` (newest section at the bottom). Rules: `CLAUDE.md`.
 Keep this file under 40 lines. Replace the facts, do not append history (history goes to `HANDOFF.md`).
 
-Updated: 2026-10-03 (wave 2 green on PR 6; owner decisions recorded; w3 resumed by a fresh agent)
+Updated: 2026-10-03 (canvas alignment integrated and merged to `main`; owner continues locally)
 
 ## Where things are
-- Repo `yraveragework/yraverageSchedMate`. PR 4 (W1 + c01-c09) is on `main`. Draft PR 6 (branch `claude/determined-lamport-360cmn`, never mark ready or merge without the owner) holds wave 2: w2 panels and header (U01 U03 U04 U05 U10), c10 tests / docs / help / reports, c11 automation / platform / portfolio, c12 settings. CI green on 5e19175 (all jobs); head now 59c0a06 (one test line).
-- Programme: 87 screens (F01-F75 + U01-U12) of the canvas "SchedMate Spider Feature Screens". Contract: `docs/WORKSPACE.md`.
-- Single file = lite edition (lazy windows degrade offline), budget 1.95 MB, measured about 1.81-1.89 MB (`docs/RELEASE.md`).
+- Repo `yraveragework/yraverageSchedMate`, default branch `main`. Everything is merged: PR 4 (W1 + c01-c09), PR 6 (wave 2, via the alignment PR), PRs 7-10 (decisions, Gantt layers, PostgreSQL, billing), and the canvas alignment (branches `ws-align/*`).
+- Programme: 87 screens (F01-F75 + U01-U12) of the canvas "SchedMate Spider Feature Screens". Contract: `docs/WORKSPACE.md`. Alignment register: `docs/plans/canvas-alignment/README.md` (fixed vs not added, with reasons).
+- Single file: budget raised 1.95 -> 2.05 MB (about 2.0 MB used; ceiling 2 MiB). Owner to audit.
+- Server: SQLite by default, PostgreSQL via `DATABASE_URL`; migrations 001-013 (`013-api-tokens` for F30 tokens, with a `.pg.sql` twin).
 
-## Owner decisions (recorded)
-- Navigation default is the FLAT tab row (`header.nav` 'tabs'); grouped navigation is opt-in. Asserted in `test-ws-w2`.
-- w3 (tooltip + right-click kit, `api.tip`, `api.contextMenu`, F28 U06 U07 U08 U09 U12) is resumed: continue it, do not drop it.
+## Owner decisions (recorded in `docs/plans/decisions-2026-10-03.md`)
+- Hosting Hostinger VPS + PostgreSQL; payments Xendit (ID, IDR) + Paddle (international, USD); support mail `nriico103@gmail.com`; legal texts = agent drafts `0.2-draft`.
+- Navigation default stays the flat tab row. Defaults taken for D2 D4 D5 D6 D7 D8 D9: audit them all.
 
 ## Open
-- w3: fresh agent finishing the 7 WIP files in worktree `.claude/worktrees/agent-ac80c66e6182ef647` (branch ws/w3), then merges the PR branch into ws/w3. Integrator re-verifies, merges with `scratchpad/merge.sh ws/w3`, runs build + size budget + suites, pushes, watches CI.
-- After w3: cross-cutting tooltip / right-click audit ("What is this?" via c10 `helpFor`), hotkey wiring, composed four-panel layout review.
-- Owner: optional SessionStart hook for `tools/session-start.sh`; preview password rotation; approve the Netlify preview redeploy.
-- Known limits: c04 UI test mismatch, w1 UI test 3 stale checks, test:projects-ui fails in the sandbox on certificates, `test:ws-*-ui` are not in CI.
+- w3b (U08 multi-project tabs, U09 role presets / focus mode, U12 shortcut overlay / empty states): branch `ws-align/w3b` if pushed; otherwise carried to the next PR.
+- Not added on purpose (engine-level or product decisions): see the register's NOT-ADDED list (F18 priority model / previous version, F19 backward / ALAP, F57, F11 minimise parallel, F66 per-field distributions, F51 crew agent, F45 IFC 4D, F37 academic tier, F67 FTP, U10 grouped default).
+- Billing: Pricing UI to server checkout; cancel / resume through Xendit / Paddle APIs; real mail sender (D2); server upload guard (plan 2.6); refresh `docs/plans/prd-audit-2026-10-03.md`.
+- Owner-only: VPS, domain, deploy key; Xendit and Paddle accounts; operator legal name + counsel review; mail provider.
+- Known limits: `test-ws-c04-ui` 3 failures and `test-ws-c03-ui` timeout (base-level), `test-io-ui` rewrites a tracked screenshot under `app/hermes/` (do not commit it), `test:ws-*-ui` are not in CI.
 
 ## Rules that bit us
-- Merge an agent branch with keep-both in `package.json`, `test.yml`, `App.jsx` mixins; run the suite list, build and `test:singlefile-size` before every push.
-- No `pkill -f` (kills the shell), no `rm -rf` (GateGuard). Never commit another agent's WIP.
-- Timing-based checks are load-sensitive on CI: wide margins (long task 600 ms, Monte Carlo ticks >= 2).
-- Netlify preview: `deploy/netlify/stage.sh` into a fresh dir, deploy, check 401. No password in the repo.
+- Merge with keep-both in `package.json`, `test.yml`, `App.jsx` mixins, `ganttView.js`; regenerate `ciSuites.json` (`node scripts/gen-ci-suites.mjs`); run suites, build and `test:singlefile-size` before every push.
+- A pull from another branch can bring sync `db.prepare` code: the server layer is async (`db.get/all/run/tx`).
+- No `pkill -f` (kills the shell). Never commit another agent's WIP.
+- Merging to `main` triggers `deploy.yml`; it deploys only when the VPS secrets exist.
 
 ## Next
-1. Verify and merge w3 into the PR branch; update the PR 6 body ("Not in this PR: w3" line).
-2. Cross-cutting audit and four-panel layout review.
-3. Redeploy the Netlify preview once the owner approves; lean pass on the eager bundle; regenerate `airl-engine-singlefile.html` at release.
+1. Run `/design-sync` against the canvas to re-check; finish w3b; wire Pricing to checkout.
+2. Owner audit of defaults; domain, Paddle approval, Xendit verification, counsel review, launch.
