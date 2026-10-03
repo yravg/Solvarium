@@ -5,7 +5,8 @@ import { tr } from '../../i18n/index.js';
 import { G } from './glyphs.jsx';
 import { usePanels, selectedIds } from './adapter.js';
 import { LazyBody } from './LazyBody.jsx';
-import { INSP_TABS, INSP_W } from '../logic/panels.js';
+import { INSP_TABS, INSP_W, INSP_KEYS } from '../logic/panels.js';
+import * as I from '../logic/inspector.js';
 
 const InspectorBody = lazy(() => import('./InspectorBody.jsx'));
 const TAB_ICON = { props: 'rows', why: 'help', notes: 'plan', agent: 'automation', loading: 'resources' };
@@ -45,7 +46,10 @@ export default function InspectorPanel({ app }) {
         <div className="ws-insp-body"><LazyBody name={tr('ws.insp.title')}><InspectorBody app={app} tab={tab} shownId={st.pinned && st.pinId ? st.pinId : null} /></LazyBody></div>
       </div>
       <div className="ws-insp-icons" role="tablist" aria-orientation="vertical">
-        {INSP_TABS.map((k, i) => <button type="button" key={k} role="tab" className={'ib' + (tab === k ? ' on' : '')} aria-selected={tab === k ? 'true' : 'false'} title={tr(TAB_KEY[k])} aria-label={tr(TAB_KEY[k])} data-testid={'insp-tab-' + k} onClick={() => P.patchView('insp', view, { tab: k })}><G n={TAB_ICON[k]} s={15} /></button>)}
+        {INSP_TABS.map((k, i) => {
+          const key = Object.keys(INSP_KEYS).find(x => INSP_KEYS[x] === k), n = k === 'notes' && shown ? I.notesOf(app.wsApi().ext('U04'), shown).length : 0;
+          return <button type="button" key={k} role="tab" className={'ib' + (tab === k ? ' on' : '')} aria-selected={tab === k ? 'true' : 'false'} title={tr(TAB_KEY[k]) + (key ? ' \u00b7 Ctrl+Alt+' + key : '')} aria-label={tr(TAB_KEY[k]) + (n ? ' ' + n : '')} data-testid={'insp-tab-' + k} onClick={() => P.patchView('insp', view, { tab: k })}><G n={TAB_ICON[k]} s={15} />{n ? <b className="bd nt" data-testid="insp-badge-notes">{n}</b> : null}</button>;
+        })}
       </div>
     </aside>
   );

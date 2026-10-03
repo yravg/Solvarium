@@ -9,10 +9,13 @@
 import * as D from '../workspace/logic/dock.js';
 import * as L from '../workspace/logic/layouts.js';
 import * as SH from '../workspace/logic/shell.js';
+import * as UN from '../workspace/logic/unsaved.js';
 import { pushRecent } from '../workspace/logic/projectWindow.js';
 import { canOpen } from '../workspace/registry.js';
 import { makeApi } from '../workspace/api.js';
+import { getPanels } from '../workspace/logic/panels.js';
 import { tr } from '../i18n/index.js';
+import { toasts } from '../workspace/shell/toastStore.js';
 
 export const wsInitial = () => D.emptyWs();
 const store = () => (typeof localStorage !== 'undefined' ? localStorage : null);
@@ -41,6 +44,9 @@ export const wsWindowActions = {
   },
   wsHostSize() { return (this._wsHostSize && this._wsHostSize()) || { w: 1400, h: 800 }; },
   wsToast(text) { if (this.toastUndo) this.toastUndo(text); },
+  // An error toast with Details (the technical message) and, when the raiser gives a retry action, Retry (U11 SP-UX-11-02).
+  toastCalcFailed(error, retry) { this.toastError(tr('ws.act.failed_calc'), { details: error, retry }); },
+  toastError(text, extra) { toasts.attach(text, extra); if (this.toastUndo) this.toastUndo(text); },
 
   // ---------- state + persistence ----------
   wsSet(fn) { this.setState(s => ({ ws: fn(s.ws || D.emptyWs()) }), () => this.wsPersist()); },
@@ -58,7 +64,8 @@ export const wsWindowActions = {
   },
 
   // ---------- open / close ----------
-  wsOpen(id, props) {
+  // mode: 'float' (default) | 'dock-right' | 'tab' (join the group of the latest other window): the U01 Click / Ctrl+Click / Shift+Click.
+  wsOpen(id, props, mode) {
     const f = this.wsFeature(id);
     if (!f) { this.wsToast(tr('ws.w1.unknown_feature', { id })); return { ok: false, error: 'unknown feature' }; }
     const g = canOpen(f, this.wsRole());
@@ -69,7 +76,16 @@ export const wsWindowActions = {
       return { ok: true };
     }
     const key = D.nextKey((this.state && this.state.ws) || D.emptyWs(), f);
-    this.wsSet(ws => D.openWin(ws, f, props, this.wsHostSize()));
+    this.wsSet(ws0 => {
+      let ws = D.openWin(ws0, f, props, this.wsHostSize());
+      const g = D.groupOf(ws, key);
+      if (mode === 'dock-right' && g) ws = D.dockGroup(ws, g.gid, 'right');
+      else if (mode === 'tab' && g) {
+        const other = D.visibleOrder(ws).filter(k => k !== key && ws.wins[k].id !== 'U01').pop(), tg = other && D.groupOf(ws, other);
+        if (tg && tg.gid !== g.gid) ws = D.joinGroup(ws, key, tg.gid);
+      }
+      return ws;
+    });
     return { ok: true, key };
   },
   wsKeyOf(idOrKey) {
@@ -79,6 +95,7 @@ export const wsWindowActions = {
     return all.includes(ws.focus) ? ws.focus : all[all.length - 1] || null;
   },
   wsClose(idOrKey) { const k = this.wsKeyOf(idOrKey); if (k) this.wsSet(ws => D.closeWin(ws, k)); },
+  wsGroupOfKey(key) { const ws = this.state.ws; return ws && key ? D.groupOf(ws, key) : null; },
   wsIsOpen(id) { return !!this.wsKeyOf(id); },
   wsRecent() { return lsGet(RECENT_KEY, []); },
   wsFavs() { return lsGet(FAVS_KEY, []); },
@@ -104,19 +121,54 @@ export const wsWindowActions = {
   wsFitHost() { this.setState(s => ({ ws: D.fitToHost(s.ws || D.emptyWs(), this.wsHostSize()) })); },
 
   // ---------- layouts ----------
-  wsResetLayout() { this.wsSet(() => D.emptyWs()); },
-  wsLayouts() { return L.listNamed(store(), this.wsUser(), this._wsLoadedFor || this.wsProjectKey()); },
+  wsLk() { return [store(), this.wsUser(), this._wsLoadedFor || this.wsProjectKey()]; },
+  wsBump() { this.setState(s => ({ wsRev: (s.wsRev || 0) + 1 })); },
+  // The layout before a Reset / preset / named restore is kept once, for "Restore last auto-saved layout".
+  wsKeepPrev() { L.keepPrevious(...this.wsLk()); },
+  wsLayoutName() { return L.currentName(...this.wsLk()); },
+  wsNameLayout(n) { L.setCurrentName(...this.wsLk(), n); this.wsBump(); },
+  wsLastAuto() { return L.loadPrevious(...this.wsLk(), this.wsKnown()); },
+  wsAutoInfo() { return L.currentInfo(...this.wsLk()); },
+  wsResetLayout() { this.wsKeepPrev(); this.wsSet(() => D.emptyWs()); this.wsNameLayout(''); },
+  wsRestorePrevious() {
+    const p = this.wsLastAuto();
+    if (!p) return false;
+    this.wsKeepPrev(); this.wsSet(() => D.fitToHost(p.ws, this.wsHostSize())); this.wsNameLayout('');
+    return true;
+  },
+  wsLayouts() { return L.listNamed(...this.wsLk()); },
   wsSaveLayout(name) {
-    const ok = L.saveNamed(store(), this.wsUser(), this._wsLoadedFor || this.wsProjectKey(), name, this.state.ws || D.emptyWs());
-    this.setState(s => ({ wsRev: (s.wsRev || 0) + 1 }));
+    const ok = L.saveNamed(...this.wsLk(), name, this.state.ws || D.emptyWs());
+    if (ok) L.setCurrentName(...this.wsLk(), String(name).trim());
+    this.wsBump();
     return ok;
   },
+  // Ctrl+Alt+S: save over the layout in use; with none named yet, the header Layout menu opens so it can be named.
+  wsSaveCurrentLayout() {
+    const n = this.wsLayoutName();
+    if (n && this.wsSaveLayout(n)) { this.wsToast(tr('ws.lay.saved', { name: n })); return true; }
+    this.setState({ menu: 'ws-layout', exportOpen: false, twOpen: false });
+    return false;
+  },
   wsRestoreLayout(name) {
-    const ws = L.loadNamed(store(), this.wsUser(), this._wsLoadedFor || this.wsProjectKey(), name, this.wsKnown());
-    if (ws) this.wsSet(() => D.fitToHost(ws, this.wsHostSize()));
+    const ws = L.loadNamed(...this.wsLk(), name, this.wsKnown());
+    if (ws) { this.wsKeepPrev(); this.wsSet(() => D.fitToHost(ws, this.wsHostSize())); this.wsNameLayout(name); }
     return !!ws;
   },
-  wsDeleteLayout(name) { L.deleteNamed(store(), this.wsUser(), this._wsLoadedFor || this.wsProjectKey(), name); this.setState(s => ({ wsRev: (s.wsRev || 0) + 1 })); },
+  wsDeleteLayout(name) { L.deleteNamed(...this.wsLk(), name); if (this.wsLayoutName() === name) L.setCurrentName(...this.wsLk(), ''); this.wsBump(); },
+  // Role presets (Planner, Cost controller, Risk analyst, Reviewer, Viewer): windows + the shell panels that role works with.
+  wsApplyPreset(id) {
+    const b = L.buildPreset(id, { featureOf: (f) => this.wsFeature(f), host: this.wsHostSize(), role: this.wsRole() });
+    if (!b) return false;
+    this.wsKeepPrev();
+    this.wsSet(() => D.fitToHost(b.ws, this.wsHostSize()));
+    const P = getPanels();
+    P.patch('nav', b.panels.nav);
+    for (const sec of ['insp', 'bottom']) { P.patch(sec, b.panels[sec]); if (b.panels[sec].tab) P.patchView(sec, b.tab, { tab: b.panels[sec].tab }); }
+    this.setState({ tab: b.tab, menu: null });
+    this.wsNameLayout(tr('ws.lay.p_' + id));
+    return true;
+  },
   // "Save current layout..." from the View menu: the Windows window (U02) has the name field.
   wsSaveLayoutPrompt() { this.wsOpen('U02', { save: true }); },
 
@@ -126,6 +178,51 @@ export const wsWindowActions = {
     const cur = { cutoffId: c && this.state.datasetKey === 'custom' ? c.cutoffId : 'ds:' + this.state.datasetKey, rev: this.state.editRev };
     if (!this._wsClean || this._wsClean.cutoffId !== cur.cutoffId) this._wsClean = cur;
     return SH.isDirty(this._wsClean, cur);
+  },
+
+  // Project > Close project: back to the Projects home with the demo dataset loaded; unsaved edits ask first.
+  wsCloseProject() {
+    return this.wsGuard(() => {
+      this._custom = null;
+      this.setState({ customName: null, customKind: null });
+      this.initDataset('construction', false);
+      this.setState({ tab: 'projects', menu: null });
+      return true;
+    });
+  },
+
+  // ---------- unsaved-changes prompt (F02 SP-04-10) ----------
+  // wsGuard(run): run() at once when nothing changed since the last save, else raise the Save / Discard / Cancel prompt; resolves with
+  // run()'s value, or false when cancelled / refused. One prompt at a time.
+  wsGuard(run) {
+    if (!this.wsDirty()) return Promise.resolve(run());
+    if (this._wsPending) return Promise.resolve(false);
+    return new Promise(res => { this._wsPending = { run, res }; this.setState({ wsUnsaved: this.wsUnsavedInfo() }); });
+  },
+  wsUnsavedInfo() {
+    const ws = this.state.ws || { wins: {} }, tabs = this._wsTabLabel ? this._wsTabLabel() : '';
+    const views = [tabs, ...Object.values(ws.wins || {}).map(w => this.wsFeatureName(w.id))];
+    const a = this.projActive ? this.projActive() : null, i = this.wsShellInfo();
+    return { ...UN.unsavedModel({ dirty: this.wsDirty(), views, accepts: this._wsAccepts | 0 }), code: i.code, version: i.version, name: i.name, canSave: !!a };
+  },
+  wsUnsavedChoice(choice) {
+    const p = this._wsPending;
+    if (!p) return Promise.resolve();
+    this._wsPending = null;
+    this.setState({ wsUnsaved: null });
+    const a = this.projActive ? this.projActive() : null;
+    if (choice !== 'cancel') this._wsAccepts = 0;
+    return UN.resolveUnsaved(choice, {
+      save: async () => !!(a && (await this.projSaveVersion(a.cutoff.id))),
+      discard: () => { this._wsClean = { cutoffId: this._wsClean ? this._wsClean.cutoffId : 'x', rev: this.state.editRev }; },
+      proceed: p.run,
+    }).then(r => p.res(r.ran ? r.value : false), () => p.res(false));
+  },
+  // The browser's own confirm on tab close / reload while there are unsaved edits (installed once by the window host).
+  wsInstallUnloadGuard() {
+    if (this._wsUnload || typeof window === 'undefined') return;
+    this._wsUnload = (e) => { UN.unloadGuard(this.state && this.state.ready && this.wsDirty(), e); };
+    window.addEventListener('beforeunload', this._wsUnload);
   },
   wsShellInfo() {
     const p = this.project, c = this._custom && this._custom.proj && this.state.datasetKey === 'custom' ? this._custom.proj : null;
