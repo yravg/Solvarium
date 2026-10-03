@@ -5,6 +5,7 @@ import { critSource, critMarks, critBar, critLegend, CritPanel } from './GanttCr
 import { tr, isRtl, useLocale } from '../i18n/index.js';
 import { PlayBar, GanttSCurve } from './GanttPlay.jsx';
 import GanttInteract from './GanttInteract.jsx';
+import { keyCommand, animateRows, flipDeltas, zoomAt, FLASH_MS, ROW_MS } from '../workspace/logic/motion.js';
 
 const mono = "'IBM Plex Mono',monospace";
 
@@ -35,6 +36,67 @@ export default function GanttTab({ v, ctx }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+  // F39 collapse and expand keys: Ctrl+ Ctrl- Ctrl+Shift+ Ctrl* Alt+1..9 Shift+Alt+1..9 act on the selected phase
+  React.useEffect(() => {
+    const onKey = (e) => {
+      const cmd = keyCommand(e); if (!cmd) return;
+      const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+      const cv = vRef.current; if (!cv.gtActMode || !cv.gtCollapseCmd) return;
+      e.preventDefault(); cv.gtCollapseCmd(cmd);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  // F39 rows slide into place over 120 ms when a phase opens or closes (FLIP: measure, then ease the offset back to zero); off above 2,000 rows and under reduced motion
+  const rowMem = React.useRef({ keys: '', tops: {} });
+  React.useLayoutEffect(() => {
+    const host = contentRef.current; if (!host || !v.gtActMode) return;
+    const nodes = [...host.querySelectorAll('[data-rowkey]')], keys = nodes.map(n => n.dataset.rowkey).join('|'), tops = {};
+    nodes.forEach(n => { tops[n.dataset.rowkey] = n.offsetTop; });
+    const prev = rowMem.current; rowMem.current = { keys, tops };
+    if (!prev.keys || prev.keys === keys || !animateRows(nodes.length, v.gtReduced)) return;
+    const byKey = new Map(nodes.map(n => [n.dataset.rowkey, n]));
+    for (const d of flipDeltas(prev.tops, tops)) {
+      const n = byKey.get(d.key); if (!n) continue;
+      n.style.transition = 'none'; n.style.transform = 'translateY(' + d.dy + 'px)';
+    }
+    void host.offsetHeight; // commit the start position before the transition begins
+    for (const n of nodes) {
+      if (!(n.dataset.rowkey in prev.tops)) { n.classList.add('gt-rowin'); setTimeout(() => n.classList.remove('gt-rowin'), ROW_MS + 40); continue; }
+      if (n.style.transform) { n.style.transition = 'transform ' + ROW_MS + 'ms ease-out'; n.style.transform = ''; setTimeout(() => { n.style.transition = ''; }, ROW_MS + 40); }
+    }
+  });
+  // F39 change highlight after a calculation: changed cells flash pale yellow for 800 ms, moved bars leave a ghost for 600 ms (not under reduced motion)
+  const [flash, setFlash] = React.useState({ rev: 0, on: false });
+  const chRev = v.gtChanges ? v.gtChanges.rev : 0;
+  React.useEffect(() => {
+    if (!chRev || v.gtReduced) return undefined;
+    setFlash({ rev: chRev, on: true });
+    const h = setTimeout(() => setFlash(f => (f.rev === chRev ? { ...f, on: false } : f)), FLASH_MS + 150);
+    return () => clearTimeout(h);
+  }, [chRev]); // eslint-disable-line react-hooks/exhaustive-deps
+  const flashOn = !!(flash.on && v.gtChanges && flash.rev === v.gtChanges.rev && !v.gtReduced);
+  const chg = flashOn ? v.gtChanges : null;
+  // F39 Ctrl+wheel zooms continuously between 0.2 and 200 px/day, anchored at the date under the pointer (one step per frame)
+  const zoomPending = React.useRef(null);
+  React.useEffect(() => {
+    const el = scRef.current; if (!el) return undefined;
+    let acc = 0, raf = 0, ptr = 0;
+    const onWheel = (e) => {
+      const cv = vRef.current; if (!(e.ctrlKey || e.metaKey) || !cv.gtActMode) return;
+      e.preventDefault();
+      ptr = e.clientX - el.getBoundingClientRect().left - cv.gtTableW; acc += e.deltaY;
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0; const dy = acc; acc = 0;
+        const c2 = vRef.current, z = zoomAt({ ppd: c2.gtPpd, deltaY: dy, pointerX: ptr, scrollLeft: el.scrollLeft });
+        zoomPending.current = z.scrollLeft; c2.gtPpdSlider(+z.ppd.toFixed(3));
+      });
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => { el.removeEventListener('wheel', onWheel); cancelAnimationFrame(raf); };
+  }, [v.ganttVisible, v.gtTlMode]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useLayoutEffect(() => { const el = scRef.current; if (el && zoomPending.current != null) { el.scrollLeft = zoomPending.current; zoomPending.current = null; } }, [v.gtPpd]);
   const [colsOpen, setColsOpen] = React.useState(false);
   // T-17-02: in ar/ur the activity table mirrors (dir=rtl) but the chart block stays ltr, so the time axis reads earliest on the left.
   const td = isRtl(useLocale()) ? 'rtl' : undefined;
@@ -168,6 +230,7 @@ export default function GanttTab({ v, ctx }) {
         <div ref={scRef} dir="ltr" data-testid="gantt-scroll" style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
           <div ref={contentRef} style={{ position: 'relative', width: v.gtTotalW }} onMouseMove={cursorMove} onMouseLeave={cursorHide}>
             {v.gtEdit ? <GanttInteract v={v} host={contentRef} onColumns={() => setColsOpen(true)} /> : null}
+            <style>{'@keyframes gtFlash{from{background-color:#FFF3B0}to{background-color:rgba(255,243,176,0)}}.gt-flash{animation:gtFlash 800ms ease-out}@keyframes gtGhost{from{opacity:.95}to{opacity:0}}.gt-ghostbar{border:1.5px dashed #8A8264;background:rgba(194,182,149,.35);border-radius:2px;z-index:1;pointer-events:none;animation:gtGhost 600ms ease-out forwards}@keyframes gtRowIn{from{opacity:0}to{opacity:1}}.gt-rowin{animation:gtRowIn 120ms ease-out}@media (prefers-reduced-motion:reduce){.gt-flash,.gt-ghostbar,.gt-rowin{animation:none!important}}'}</style>
 
             <div style={{ position: 'absolute', left: v.gtTableW, top: 0, bottom: 0, width: v.gtChartW, zIndex: 0, pointerEvents: 'none' }}>
               {v.gtBands.map(b => (
@@ -225,7 +288,7 @@ export default function GanttTab({ v, ctx }) {
                 </div>
 
                 {rows.map(r => r.isGroup ? (
-                  <div key={r.key} onClick={r.onClick} data-testid="gantt-group-row" data-gkey={r.gKey} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
+                  <div key={r.key} data-rowkey={r.key} onClick={r.onClick} data-testid="gantt-group-row" data-gkey={r.gKey} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
                     <div dir={td} data-gt-table="1" style={{ position: 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: '#EFE6D4', paddingInlineStart: (r.lvl || 0) * 12, boxSizing: 'border-box', borderRight: '2px solid #D8CDB8', borderBottom: '1px solid #E0D6C2' }}>
                       <span style={{ width: v.gtGrpNameW, flex: 'none', display: 'flex', alignItems: 'baseline', gap: 7, padding: '0 6px 0 10px', minWidth: 0 }}>
                         <span style={{ fontSize: 11.5, fontWeight: 700, color: '#16261F', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.gName}</span>
@@ -246,7 +309,7 @@ export default function GanttTab({ v, ctx }) {
                     </div>
                   </div>
                 ) : r.isAsg ? (
-                  <div key={r.key} data-testid="gantt-asg-row" data-parent={r.parentId} data-res={r.id} style={{ display: 'flex', width: v.gtTotalW, height: r.h }}>
+                  <div key={r.key} data-rowkey={r.key} data-testid="gantt-asg-row" data-parent={r.parentId} data-res={r.id} style={{ display: 'flex', width: v.gtTotalW, height: r.h }}>
                     <div dir={td} data-gt-table="1" style={{ position: 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: '#F6F0E2', borderRight: '2px solid #D8CDB8', borderBottom: '1px solid rgba(224,214,194,.45)', boxSizing: 'border-box', overflow: 'hidden' }}>
                       <span style={{ width: v.gtIdW || 40, flex: 'none' }} />
                       <span title={r.tip} style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 6, paddingInlineStart: 6 + (r.lvl || 1) * 12, fontSize: 10.5, color: '#5C6B60', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -259,7 +322,7 @@ export default function GanttTab({ v, ctx }) {
                     </div>
                   </div>
                 ) : (
-                  <div key={r.key} onClick={r.onClick} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
+                  <div key={r.key} data-rowkey={r.key} onClick={r.onClick} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
                     <div className="hv-rowcell" dir={td} data-gt-table="1" data-testid={r.aid ? 'gt-row-' + r.aid : undefined} data-aid={r.aid || undefined} style={{ position: 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: r.tblBg, borderRight: '2px solid #D8CDB8', borderBottom: '1px solid #EFE6D4' }}>
                       <span style={{ width: v.gtIdW || 40, flex: 'none', textAlign: 'center', fontFamily: mono, fontSize: r.fs, fontWeight: 600, color: r.idColor }}>{r.id}</span>
                       <span style={{ width: v.gtNameW, flex: 'none', padding: '0 6px', paddingInlineStart: 6 + (r.lvl || 0) * 12, boxSizing: 'border-box', fontSize: r.fs, color: r.nameColor || '#3E4B41', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -270,16 +333,17 @@ export default function GanttTab({ v, ctx }) {
                           <span style={{ display: 'inline-block', fontFamily: mono, fontSize: Math.max(8, (r.fs || 11) - 1.5), fontWeight: 700, letterSpacing: '.04em', padding: '1px 5px', borderRadius: 4, background: '#E8E4DC', color: '#5C6B60' }}>{r.code}</span>
                         ) : <span style={{ color: '#B3A88C' }}>—</span>}
                       </span>
-                      <span data-testid="gt-cell-dur" style={{ width: v.gtDurW || 52, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: '#5C6B60', boxSizing: 'border-box' }}>{r.dur}</span>
-                      <span data-testid="gt-cell-sd" style={{ width: v.gtSdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: '#3E4B41', boxSizing: 'border-box' }}>{r.sd}</span>
-                      <span data-testid="gt-cell-fd" style={{ width: v.gtFdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: '#3E4B41', boxSizing: 'border-box' }}>{r.fd}</span>
-                      <span data-testid="gt-cell-tf" style={{ width: v.gtTfW || 40, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: r.tfColor, boxSizing: 'border-box' }}>{r.tf}</span>
+                      <span data-testid="gt-cell-dur" className={chg && chg.cells[r.aid] && chg.cells[r.aid].dur ? 'gt-flash' : undefined} style={{ width: v.gtDurW || 52, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: '#5C6B60', boxSizing: 'border-box' }}>{r.dur}</span>
+                      <span data-testid="gt-cell-sd" className={chg && chg.cells[r.aid] && chg.cells[r.aid].sd ? 'gt-flash' : undefined} style={{ width: v.gtSdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: '#3E4B41', boxSizing: 'border-box' }}>{r.sd}</span>
+                      <span data-testid="gt-cell-fd" className={chg && chg.cells[r.aid] && chg.cells[r.aid].fd ? 'gt-flash' : undefined} style={{ width: v.gtFdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: '#3E4B41', boxSizing: 'border-box' }}>{r.fd}</span>
+                      <span data-testid="gt-cell-tf" className={chg && chg.cells[r.aid] && chg.cells[r.aid].tf ? 'gt-flash' : undefined} style={{ width: v.gtTfW || 40, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: r.tfColor, boxSizing: 'border-box' }}>{r.tf}</span>
                       {(v.gtSpCols || []).map((c, i) => { const cell = (r.spCells || [])[i]; return (
                         <span key={c.key} data-testid={'gt-cell-' + c.k} title={cell ? cell.text : ''} style={{ width: c.w, flex: 'none', padding: '0 6px', textAlign: c.num ? 'end' : 'start', fontFamily: mono, fontSize: r.fs, color: cell ? cell.color : '#B3A88C', boxSizing: 'border-box', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cell ? cell.text : ''}</span>
                       ); })}
                       <span style={{ width: v.gtChgW || 56, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, fontWeight: r.change && r.change !== '—' ? 700 : 400, color: r.changeColor || '#B3A88C', boxSizing: 'border-box' }}>{r.change || '—'}</span>
                     </div>
                     <div data-aid={r.aid || undefined} data-wbs={r.wbs || undefined} style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: '1px solid rgba(224,214,194,.45)', background: r.chartBg }}>
+                      {chg && chg.ghosts[r.aid] ? <div className="gt-ghostbar" data-testid={'gt-ghost-' + r.aid} style={{ position: 'absolute', left: chg.ghosts[r.aid].S * v.gtPpd, top: r.barTop, width: Math.max(2, (chg.ghosts[r.aid].F - chg.ghosts[r.aid].S) * v.gtPpd), height: r.barH, boxSizing: 'border-box' }} /> : null}
                       <div style={sx(r.alapStyle)} />
                       <div style={sx(r.floatStyle)} />
                       <div style={sx(r.flexStyle)} />
