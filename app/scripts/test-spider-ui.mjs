@@ -10,6 +10,7 @@ import { chromium } from 'playwright';
 import { build, act, link, sd } from './spider-synth.mjs';
 import * as E from '../src/engine/engine.js';
 import { projectToXER } from '../src/io/xer.js';
+import { benchSpiderFile } from './spider-bench-synth.mjs';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 let fails = 0;
@@ -265,6 +266,51 @@ await pg.click('[data-testid="toast-undo"]');
 ok(await pg.isVisible('[data-testid="spider-stale"]'), 'Undo brings the notice back (the rebuild was one undo step)');
 await pg.click('[data-testid="spider-stale-day"]');
 ok(!(await pg.isVisible('[data-testid="spider-stale"]')) && /Day grid/.test(await text('[data-testid="calc-chip"]')), 'the other way out: use the day grid, which has every edit');
+
+// ---- 8a. RSC drag runs in the background: progress, Cancel, no long task on the page
+console.log('RSC drag in the background (500 activities)');
+await importProject(file('synthetic-500.json', benchSpiderFile(500)));
+await tab('Gantt'); await pg.waitForSelector('[data-testid="gt-row-T0001"]');
+await pg.click('[data-testid="level-caret"]'); await pg.click('[data-testid="level-spider-rsc"]');
+await pg.waitForSelector('[data-testid="toast"]:has-text("Spider RSC")');
+await pg.evaluate(() => { window.__lt = []; try { new PerformanceObserver(l => l.getEntries().forEach(e => window.__lt.push(Math.round(e.duration)))).observe({ entryTypes: ['longtask'] }); } catch { /* no longtask support */ } });
+await pg.click('[data-testid="level-caret"]'); await pg.click('[data-testid="level-rsc-drag"]');
+await pg.waitForSelector('[data-testid="spider-drag-progress"]', { timeout: 5000 });
+const seen = [];
+for (let k = 0; k < 40; k++) { seen.push(Number(await pg.getAttribute('[data-testid="spider-drag-bar"]', 'value').catch(() => null))); if (seen[seen.length - 1] > 0 || !(await pg.isVisible('[data-testid="spider-drag-progress"]'))) break; await pg.waitForTimeout(150); }
+ok(await pg.isVisible('[data-testid="spider-drag-progress"]') && /Computing RSC drag: \d+ \/ 500 activities/.test(await text('[data-testid="spider-drag-progress"]')), 'a progress bar says how far the drag is: ' + await text('[data-testid="spider-drag-progress"]'));
+ok(await pg.isVisible('[data-testid="spider-drag-cancel"]'), 'with a Cancel button');
+const gate = await pg.evaluate(() => document.querySelector('[data-testid="gt-row-T0001"]') !== null);
+ok(gate, 'the Gantt stays on screen and usable while it runs');
+await pg.click('[data-testid="spider-drag-cancel"]');
+await pg.waitForSelector('[data-testid="toast"]:has-text("cancelled")');
+ok(!(await pg.isVisible('[data-testid="spider-drag-progress"]')), 'Cancel removes the bar at once');
+ok(/—|…/.test(await text(cell('T0001', 'drag'))), 'and keeps nothing: the drag cell is still empty (' + await text(cell('T0001', 'drag')) + ')');
+await pg.click('[data-testid="level-caret"]'); await pg.click('[data-testid="level-rsc-drag"]');
+await pg.waitForSelector('[data-testid="toast"]:has-text("RSC drag computed for 500")', { timeout: 120000 });
+ok(!(await pg.isVisible('[data-testid="spider-drag-progress"]')), 'a finished run removes the bar');
+const dragTxt = (await pg.$$eval('[data-testid^="gt-row-"] [data-testid="gt-cell-drag"]', els => els.map(e => e.textContent))).filter(t => /h$/.test(t));
+ok(dragTxt.length > 100, 'RSC drag values are in the table (' + dragTxt.length + ' rows with a value)');
+const lt = await pg.evaluate(() => window.__lt || []);
+// the one-go drag blocked the page for 4.4 s here; what is left is the React render of a 500-row Gantt (start, cancel, finish: one re-render each)
+console.log('    long tasks (ms): ' + lt.join(' '));
+ok(Math.max(0, ...lt) < 300, 'the longest task on the page during cancel + a full run: ' + Math.max(0, ...lt) + ' ms (the one-go drag was 4,400 ms); long tasks seen: ' + lt.length);
+
+// ---- 8b. variable load is said, not ignored
+console.log('variable load');
+await importProject(file('synthetic-varload.json', build({
+  acts: [act('A', 8), act('B', 8)], links: [link('A', 'B')],
+  over: { resources: [res('R1', 1)], assigns: [{ ...asg('A', 'R1'), Variable: 'Yes' }, asg('B', 'R1')] },
+})));
+await tab('Gantt'); await pg.waitForSelector('[data-testid="gt-row-A"]');
+ok(await pg.isVisible('[data-testid="spider-varload-chip"]') && /1 variable load/.test(await text('[data-testid="spider-varload-chip"]')), 'a header chip counts the variable-load assignments: ' + await text('[data-testid="spider-varload-chip"]'));
+ok(/not model/i.test(await pg.getAttribute('[data-testid="spider-varload-chip"]', 'title')) && /A \/ R1/.test(await pg.getAttribute('[data-testid="spider-varload-chip"]', 'title')), 'its title lists them and says the profile is not modelled');
+await pg.click('[data-testid="level-caret"]');
+ok(/not modelled/i.test(await text('[data-testid="level-menu"]')) && /skill-pool member/i.test(await text('[data-testid="level-menu"]')), 'the Level menu help states it plainly');
+await pg.click('.menu-backdrop');
+await importProject(file('synthetic-spider-3.json', mainFile()));
+await tab('Gantt'); await pg.waitForSelector('[data-testid="gt-row-A"]');
+ok(!(await pg.isVisible('[data-testid="spider-varload-chip"]')), 'no chip on a project without one');
 
 // ---- 8. P6 file: the same switch, nothing else changes
 console.log('P6 profile');

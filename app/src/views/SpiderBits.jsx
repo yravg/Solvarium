@@ -19,6 +19,19 @@ export function SpiderStale({ s }) {
   );
 }
 
+// RSC drag is one re-levelling per activity: it runs in the background (workers, or slices on the page) and this bar shows how far it is, with Cancel
+export function SpiderDragBar({ job }) {
+  const snap = React.useSyncExternalStore(job.subscribe, job.get);
+  return (
+    <div role="status" data-testid="spider-drag-progress" style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '8px 14px 0', padding: '6px 12px', border: '1px solid #D8CDB8', borderRadius: 6, background: '#F6F0E2', fontSize: 12, color: '#3E4B41' }}>
+      <strong>{tr('spider.rscdrag_progress', { done: snap.done, total: snap.total || '…' })}</strong>
+      <progress max={100} value={snap.pct} data-testid="spider-drag-bar" style={{ flex: 1, maxWidth: 320, height: 8 }} />
+      <span style={{ fontFamily: mono, fontSize: 10.5, color: '#8A8264' }}>{snap.pct}%{snap.mode ? ' · ' + tr('spider.rscdrag_mode_' + snap.mode) : ''}</span>
+      <button type="button" className="btn sm ghost" data-testid="spider-drag-cancel" onClick={job.onCancel}>{tr('spider.rscdrag_cancel')}</button>
+    </div>
+  );
+}
+
 // Level menu: Spider RSC (Advance), best of variants (ours), priority field and direction, the plan on screen, RSC drag, clear
 export function SpiderLevelMenu({ lv }) {
   if (!lv || !lv.available) return null;
