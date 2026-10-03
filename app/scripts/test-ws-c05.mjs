@@ -4,6 +4,9 @@
 //
 // Usage: npm run test:ws-c05
 import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import c05 from '../src/i18n/ws/c05.js';
 import * as E from '../src/engine/engine.js';
 import * as SP from '../src/io/spider.js';
 import { BASE, act, link, build, sd } from './spider-synth.mjs';
@@ -12,6 +15,9 @@ import * as RM from '../src/workspace/logic/resModel.js';
 import { syncSpiderSource } from '../src/io/spiderEdit.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
 import { readSpiderResourceModel } from '../src/analysis/parity/spiderRsc.js';
+import { resizePreview, variableRows } from '../src/workspace/logic/resize.js';
+import { planContext } from '../src/workspace/logic/plan.js';
+import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
 
 let passes = 0;
 const ok = (c, m) => { assert.ok(c, m); passes++; };
@@ -130,6 +136,59 @@ const road = () => SP.spiderToProject(roadFile()).project;
   eq(RM.suggestTypeKey(pa, 'A4', 'EXC'), '', 'no suggestion when the resource type is not set');
   eq(RM.suggestTypeKey(RM.withExt(pa, 'F17', { res: { EXC: { type: 'nonlabour' }, LAB: { pool: 'LB' } } }), 'A4', 'EXC'), 'ZEM_EQ', 'activity type + resource type: ZEM_EQ');
   eq(RM.suggestTypeKey(RM.withExt(pa, 'F17', { res: { LAB: { pool: 'lb' } } }), 'A4', 'LAB'), 'ZEM_lb'.toUpperCase(), 'a pool code wins as the resource type');
+}
+
+section('F11 the Load written reaches the Spider levelling (the engine reads Number x Load)');
+{
+  // P and Q both need 2 of R1 (capacity 2) on Monday: at 100 % the second waits for the first (generated resource dependency); at 50 % each books 1 unit and they run in parallel
+  const f = build({ acts: [act('P', 8), act('Q', 8)], over: { resources: [{ Code: 'R1', Name: 'Crew', Calen: 'CAL', Number: '2' }], assigns: [{ OperCode: 'P', ResCode: 'R1', Number: '2', Load: '100' }, { OperCode: 'Q', ResCode: 'R1', Number: '2', Load: '100' }] } });
+  const p0 = SP.spiderToProject(f).project, run0 = runSpiderLevel(p0, {});
+  eq(run0.links.map(l => l.pred + '>' + l.succ), ['P>Q'], 'at 100 % Q waits for P (resource dependency P > Q)');
+  let p1 = RM.setAssignment(p0, 'P|r|R1', { load: 50 }).project; p1 = RM.setAssignment(p1, 'Q|r|R1', { load: 50 }).project;
+  const run1 = runSpiderLevel(p1, {});
+  eq(run1.links.length, 0, 'at 50 % each books 1 unit: no generated dependency'); eq(run1.rows.get('Q').S, run1.rows.get('P').S, 'Q starts with P');
+  ok(run1.finish < run0.finish, 'the levelled finish is earlier (Load changed the plan)');
+  // a fractional Number: 2.5 units on a capacity-2 resource can never be booked at 100 %, at 75 % it is 1.875 and fits
+  let p2 = RM.setAssignment(p0, 'P|r|R1', { number: 2.5, load: 75 }).project;
+  eq(readSpiderResourceModel(p2.spiderSource).demands.get('P').fixed[0].units, 1.875, '2.5 x 75 % = 1.875 units');
+}
+
+section('F11 resize: variable assignments between NumberMin and Number (preview only)');
+{
+  // A14 takes STL 3 (minimum 2, variable), A15 takes STL 1 and waits for A14 on STL (capacity 3): at the minimum both run
+  const rows = [
+    { act: 'A14', code: 'STL', kind: 'res', key: 'A14|r|STL', number: 3, numberMin: 2, load: 100, variable: true },
+    { act: 'A15', code: 'STL', kind: 'res', key: 'A15|r|STL', number: 1, numberMin: null, load: 100, variable: false },
+  ];
+  const r = resizePreview(rows, new Map([['A15', { resource: 'STL', blocker: 'A14' }]]), new Map([['STL', 3]]));
+  eq(r.length, 1, 'one preview'); eq([r[0].fits, r[0].frees, r[0].blockerMin, r[0].demand], [true, 1, 2, 1], '2 + 1 <= 3: they fit, one unit is freed');
+  eq(resizePreview(rows, new Map([['A15', { resource: 'STL', blocker: 'A14' }]]), new Map([['STL', 2]]))[0].fits, false, 'capacity 2: even at the minimum 2 + 1 > 2');
+  eq(resizePreview(rows.map(x => ({ ...x, variable: false })), new Map([['A15', { resource: 'STL', blocker: 'A14' }]]), new Map([['STL', 3]])), [], 'a fixed assignment never shrinks');
+  eq(variableRows(rows).map(x => [x.key, x.frees]), [['A14|r|STL', 1]], 'variableRows lists the room to shrink');
+  // the plan context of a stub app: AIRL events flag delayed activities, no resource named
+  const app = { leveled: { x: 1 }, levelEvents: [{ id: 'A15', delayed: 3 }, { id: 'A14', delayed: 0 }], spiderRunOf: () => null };
+  const pc = planContext(app); eq([pc.kind, [...pc.delays.keys()], pc.delays.get('A15').days], ['airl', ['A15'], 3], 'AIRL: A15 is delayed by 3 days');
+  eq(planContext({ leveled: null }).kind, 'cpm', 'no levelled plan: cpm');
+}
+
+// ================================================================= strings: every key a c05 window uses exists in English and Indonesian
+section('i18n: every ws.f11 / f14 / f17 / f51 / f57 key used by the c05 windows exists in both languages');
+{
+  const dir = fileURLToPath(new URL('../src/workspace/windows/', import.meta.url));
+  const files = readdirSync(dir).filter(f => /^F(11|14|17|51|57)Window\.jsx$|^c05.*\.jsx$/.test(f));
+  ok(files.length >= 1, 'c05 windows found');
+  const used = new Set(), dyn = new Set();
+  for (const f of files) {
+    const text = readFileSync(dir + f, 'utf8');
+    for (const m of text.matchAll(/['"`](ws\.f(?:11|14|17|51|57)\.[a-z0-9_]+)['"`]/g)) if (!m[1].endsWith('_')) used.add(m[1]);
+    for (const m of text.matchAll(/['"`](ws\.f(?:11|14|17|51|57)\.[a-z0-9_]+_)['"`]\s*\+/g)) dyn.add(m[1]);
+  }
+  const missing = [...used].filter(k => !(k in c05.en) || !(k in c05.id) || !c05.en[k] && !/col_flag$/.test(k));
+  eq(missing, [], 'every literal key is defined (en + id)');
+  for (const pre of dyn) ok(Object.keys(c05.en).some(k => k.startsWith(pre)), 'the dynamic key family ' + pre + '* has members');
+  eq(Object.keys(c05.en).sort().join('|'), Object.keys(c05.id).sort().join('|'), 'en and id carry the same keys');
+  for (const [k, v] of Object.entries(c05.en)) { const a = (v.match(/\{\w+\}/g) || []).sort().join(), b = (c05.id[k].match(/\{\w+\}/g) || []).sort().join(); if (a !== b) eq(b, a, 'placeholders of ' + k); }
+  ok(!Object.values({ ...c05.en, ...c05.id }).some(v => /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(v)), 'no emoji in the strings');
 }
 
 console.log(`test-ws-c05: ${passes} checks passed`);
