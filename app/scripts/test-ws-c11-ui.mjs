@@ -406,6 +406,85 @@ try {
     ok(/Nightly batch/.test(await val(pn, '[data-testid="f74-subject"]')), 'the subject is prefilled');
     await pn.context().close();
   }
+
+  if (!ONLY || ONLY === 'F75') {
+    console.log('F75 portfolio');
+    const pg = await page(); await open(pg, 'F75');
+    ok(await n(pg, '[data-testid="f75-empty"]') === 1, 'without a programme the window offers the demo');
+    await tipsOf(pg, '[data-testid="f75"]', 'F75 empty');
+    const proj0 = await pg.evaluate(() => JSON.stringify(window.__wsApi.project().activities));
+    await pg.click('[data-testid="f75-demo"]'); await pg.waitForSelector('[data-testid="f75-row-depot"]');
+    eq(await pg.evaluate(() => [...document.querySelectorAll('[data-testid^="f75-row-"]')].map(e => e.getAttribute('data-id') + ':' + e.getAttribute('data-status'))), ['depot:ok', 'road:ok', 'land:ok', 'util:failed'], 'four rows in priority order, the unreadable one failed');
+    eq(await pg.evaluate(() => { const e = document.querySelector('[data-testid="f75-bar-land"]'); return [e.getAttribute('data-start'), e.getAttribute('data-finish')]; }), ['2024-11-21', '2024-12-05'], 'the link Depot handover -> Landscape start moves Landscape to 21 Nov - 5 Dec');
+    eq(await n(pg, '[data-testid="f75-ms-depot-A30"]'), 1, 'the Depot handover milestone is a marker');
+    ok(/Failed read/.test(await pg.textContent('[data-testid="f75-row-util"]')) && /could not be read/.test(await pg.textContent('[data-testid="f75-row-util"]')), 'the failed row says so and carries the reason');
+    await pg.click('[data-testid="f75-view-table"]');
+    eq(await n(pg, '[data-testid^="f75-trow-"]'), 4, 'the table view has the same four rows');
+    ok(/\+17 d/.test(await text(pg, '[data-testid="f75-trow-land"]')) && /Update 3/.test(await text(pg, '[data-testid="f75-trow-depot"]')), 'slip +17 d and the version are shown');
+    await pg.click('[data-testid="f75-view-table"]');
+    await tipsOf(pg, '[data-testid="f75"]', 'F75 gantt');
+    await ctxOpen(pg, '[data-testid="f75-row-road"]', 'F75 project row'); await pg.keyboard.press('Escape');
+    await pg.click('[data-testid="f75-open-depot"]');
+    eq(await pg.evaluate(() => window.__wsApp.state.tab), 'gantt', 'Open on the open project goes to its Gantt');
+    await pg.evaluate(() => window.__wsApp.setState({ tab: 'dash' }));
+    // hierarchy
+    await pg.click('[data-testid="f75-tab-tree"]');
+    eq(await pg.evaluate(() => ['root', 'civ'].map(i => document.querySelector('[data-testid="f75-node-' + i + '"]').getAttribute('data-depth'))), ['0', '1'], 'the PBS nests: root 0, Civil works 1');
+    eq(await pg.evaluate(() => document.querySelector('[data-testid="f75-pm-road"]').getAttribute('data-depth')), '2', 'a project sits one level below its node');
+    await pg.selectOption('[data-testid="f75-move-root"]', 'civ');
+    ok(/cycle/.test(await text(pg, '[data-testid="f75-msg"]')), 'a node cannot move under its own descendant');
+    await pg.fill('[data-testid="f75-node-name"]', 'Phase two'); await pg.selectOption('[data-testid="f75-node-parent"]', 'pub'); await pg.click('[data-testid="f75-node-add"]');
+    eq(await pg.evaluate(() => [...document.querySelectorAll('[data-testid^="f75-node-n"][data-depth]')].map(e => e.getAttribute('data-depth'))), ['2'], 'a node added under Public realm is at depth 2');
+    ok(/1 projects, 1 failed|2 projects, 1 failed/.test(await text(pg, '[data-testid="f75-node-civ"]')), 'a node rolls up its projects and counts the failed read');
+    await tipsOf(pg, '[data-testid="f75"]', 'F75 tree');
+    await ctxOpen(pg, '[data-testid="f75-node-civ"]', 'F75 node').catch(() => null); await pg.keyboard.press('Escape');
+    // links, priorities, shared levelling
+    await pg.click('[data-testid="f75-tab-links"]');
+    ok(/\+17 d/.test(await text(pg, '[data-testid="f75-link-L1"]')), 'the carried link shows its effect on the successor: +17 d');
+    await pg.selectOption('[data-testid="f75-lk-from"]', 'land'); await pg.selectOption('[data-testid="f75-lk-to"]', 'depot'); await pg.click('[data-testid="f75-lk-add"]');
+    ok(/loop/.test(await text(pg, '[data-testid="f75-msg"]')), 'a link that closes a loop is refused');
+    await ctxOpen(pg, '[data-testid="f75-link-L1"]', 'F75 link'); await pg.keyboard.press('Escape');
+    await pg.fill('[data-testid="f75-prio-land"]', '9');
+    eq(await pg.evaluate(() => window.__wsApi.ext('F75').prog.priority.land), 9, 'a priority is stored in the programme');
+    await pg.check('[data-testid="f75-shared"]');
+    ok(await n(pg, '[data-testid="f75-shared-res"]') === 1 && await n(pg, '[data-testid^="f75-place-"]') === 3, 'shared levelling places the three projects read');
+    await tipsOf(pg, '[data-testid="f75"]', 'F75 links');
+    await pg.uncheck('[data-testid="f75-shared"]');
+    await pg.click('[data-testid="f75-unlink-L1"]');
+    await pg.click('[data-testid="f75-tab-gantt"]');
+    eq(await pg.evaluate(() => document.querySelector('[data-testid="f75-bar-land"]').getAttribute('data-start')), '2024-11-04', 'without the link Landscape is back on its own start');
+    // dashboard
+    await pg.click('[data-testid="f75-tab-dash"]');
+    const num = (s) => parseInt(s.replace(/[^0-9]/g, ''), 10);
+    const costs = await pg.evaluate(() => ['depot', 'road', 'land'].map(i => document.querySelector('[data-testid="f75-drow-' + i + '"]').children[3].innerText));
+    eq(num(await text(pg, '[data-testid="f75-tile-cost"] b')), costs.reduce((s, c) => s + num(c), 0), 'the cost tile is the sum of the three projects read');
+    eq(costs[0], '1,122,350', 'Depot cost is 1,122,350');
+    eq(await text(pg, '[data-testid="f75-tile-failed"] b'), '1', 'one failed read is counted');
+    eq(await pg.evaluate(() => document.querySelector('[data-testid="f75-drow-util"]').getAttribute('data-status')), 'failed', 'the failed read keeps its row');
+    ok(/checksum mismatch/.test(await text(pg, '[data-testid="f75-drow-util"]')) && !/\d,\d{3}/.test(await text(pg, '[data-testid="f75-drow-util"]')), 'with its error and no figure');
+    ok(/Update 3, 2024-08-12/.test(await text(pg, '[data-testid="f75-cite"]')), 'the figures cite version and data date');
+    ok(await n(pg, '[data-testid^="f75-tile-load-"]') >= 1, 'resource load tiles are summed');
+    await tipsOf(pg, '[data-testid="f75"]', 'F75 dash');
+    await ctxOpen(pg, '[data-testid="f75-tile-cost"]', 'F75 tile').catch(() => null); await pg.keyboard.press('Escape');
+    // report
+    await pg.click('[data-testid="f75-tab-report"]');
+    eq(await n(pg, '[data-testid="f75-rep-table"] tbody tr'), 4, 'the report lists four rows');
+    ok(/failed read/.test(await text(pg, '[data-testid="f75-rep-3"]')), 'the failed read is a report row');
+    const dl = pg.waitForEvent('download'); await pg.click('[data-testid="f75-csv"]'); ok(/portfolio-report\.csv/.test((await dl).suggestedFilename()), 'the report downloads as CSV');
+    await pg.click('[data-testid="f75-pdf"]'); await pg.waitForTimeout(300);
+    await tipsOf(pg, '[data-testid="f75"]', 'F75 report');
+    // commands
+    await pg.click('[data-testid="f75-tab-commands"]');
+    await pg.click('[data-testid="f75-cmd-cons"]');
+    ok(/Span to 2024-1\d-\d\d/.test(await text(pg, '[data-testid="f75-cons-res"]')) && /1 failed/.test(await text(pg, '[data-testid="f75-cons-res"]')), 'consolidation reports the span and the failed read');
+    await pg.click('[data-testid="f75-cmd-cons-new"]');
+    ok(await n(pg, '[data-testid="f75-snaps"]') === 1, 'a new consolidated version is stored in the programme');
+    eq(await pg.evaluate(() => JSON.stringify(window.__wsApi.project().activities)), proj0, 'no member project was changed');
+    ok(await pg.isDisabled('[data-testid="f75-cmd-distribute"]'), 'distribute stays disabled with its reason');
+    await tipsOf(pg, '[data-testid="f75"]', 'F75 commands');
+    await pg.click('[data-testid="f75-tab-gantt"]'); await shot(pg, 'F75');
+    await pg.context().close();
+  }
 } catch (e) { console.log('  ✗ crashed: ' + (e.stack || e)); fails++; }
 
 ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
