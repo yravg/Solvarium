@@ -12,7 +12,7 @@
 import { applyProps, propsOf, activityState, dphOf } from './activityProps.js';
 import { cloneProject, workDaysBetween } from './projectEdit.js';
 import { extOf, setUserValue, coerce, display as ufDisplay } from './userFields.js';
-import { pathChain, levelOf } from '../../analysis/gantt/filters.js';
+import { pathChain, levelOf, groupKeyOf } from '../../analysis/gantt/filters.js';
 import { drivingPreds } from '../../analysis/forensics/windows.js';
 
 export const VIEWS = ['activities', 'links', 'resources', 'calendars', 'assignments'];
@@ -282,6 +282,20 @@ export function buildRows(view, project, opts = {}, ctx = {}) {
         return c ? c * dir : idx.get(x.id) - idx.get(y.id);
       });
     }
+  }
+  // one-level grouping by activity code, main resource (OBS) or an enumerated user field (the selector bar's code dimensions)
+  if (view === 'activities' && opts.structure && opts.structure !== 'wbs' && opts.structure !== 'none') {
+    const ufc = opts.structure.startsWith('uf.') ? opts.structure.slice(3) : null, vals = ufc ? extOf(project).values : null;
+    const keyOf = (a) => (ufc ? String((vals[a.id] || {})[ufc] ?? '') || '(none)' : groupKeyOf(opts.structure, a));
+    const order = [], members = new Map();
+    for (const r of rows) { const k = keyOf(r); if (!members.has(k)) { members.set(k, []); order.push(k); } members.get(k).push(r); }
+    const out = []; let n = 0; const collapsed = opts.collapsed || {};
+    for (const k of order) {
+      const closed = !!collapsed[k] || opts.level === 1;
+      out.push({ kind: 'group', path: k, name: k, depth: 0, count: members.get(k).length, closed, n: ++n });
+      if (!closed) for (const r of members.get(k)) out.push({ kind: 'row', row: r, n: ++n, depth: 1 });
+    }
+    return out;
   }
   const grouped = opts.structure === 'wbs' && (view === 'activities' || view === 'assignments' || view === 'links') && rows.some(r => r.wbs);
   if (!grouped) return rows.map((r, i) => ({ kind: 'row', row: r, n: i + 1, depth: 0 }));

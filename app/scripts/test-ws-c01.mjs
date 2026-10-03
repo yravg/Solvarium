@@ -396,9 +396,85 @@ section('F26 bulk editing');
   const del = B.deleteRows(P0, ['A11']);
   ok(del.project.activities.find(a => a.id === 'A12').preds.map(l => l.id).sort().join() === 'A6,A9' && del.project.activities.find(a => a.id === 'A13').preds.map(l => l.id).sort().join() === 'A10,A6', 'Del A11 bridges A6 -> A12 and A6 -> A13');
   ok(solve(del.project).ok && del.bridged[0].succ.join() === 'A12,A13', 'deleted schedule solves; bridged successors reported');
+  eq(B.parseIds('A4..A9, A12', P0).ids, ['A4', 'A5', 'A6', 'A7', 'A8', 'A9', 'A12'], 'typed selection with a range');
+  eq(B.parseIds('A6-A4 X1', P0), { ids: ['A4', 'A5', 'A6'], unknown: ['X1'] }, 'reversed range and an unknown id');
   const ph = B.newPhase(P0, 'A4', 'same');
   ok(ph.wbs === 'New phase' && ph.project.activities.findIndex(a => a.id === ph.id) === P0.activities.findIndex(a => a.id === 'A13') + 1, 'Alt+Ins: new phase at the same level after the anchor phase');
   ok(B.newPhase(P0, 'A4', 'below').wbs === 'Groundworks & foundations / New phase', 'Ctrl+Alt+Ins: new phase one level below');
+}
+
+// ---------------------------------------------------------------- F24 filters and sort
+section('F24 filters, saved filters, sort');
+{
+  const Fb = await import('../src/workspace/logic/filterBuilder.js');
+  const { openEndInfo } = await import('../src/agent/dcma.js');
+  const fctx = { E, cpm: base, day0: DAY0 };
+  const r1 = Fb.evalFilter(P0, { conds: [{ field: 'tf', op: '≤', value: '0' }, { join: 'AND', field: 'resource', op: '=', value: 'LAB' }] }, fctx);
+  eq([...r1.ids].sort(), P0.activities.filter(a => base.TF[a.id] <= 0 && a.req.LAB > 0).map(a => a.id).sort(), 'Float <= 0 AND resource = LAB');
+  ok(r1.ids.size === 10 && r1.chips[0].id === 'value', '10 critical LAB activities (A2 A3 A4 A7 A9 A12 A17 A23 A24 A27), a status-bar chip');
+  const or = Fb.evalFilter(P0, { conds: [{ field: 'dur', op: '>', value: '8' }, { join: 'OR', field: 'name', op: 'contains', value: 'roof' }, { join: 'AND', field: 'tf', op: '=', value: '0' }] }, fctx);
+  eq([...or.ids].sort(), P0.activities.filter(a => a.dur > 8 || (/roof/i.test(a.name) && base.TF[a.id] === 0)).map(a => a.id).sort(), 'AND binds tighter than OR');
+  eq([...Fb.evalFilter(P0, { conds: [{ field: 'start', op: '≥', value: '2024-10-01' }] }, fctx).ids].sort(), P0.activities.filter(a => base.S[a.id] >= 78).map(a => a.id).sort(), 'date condition against the CPM start (day 78 = 1-Oct-24)');
+  const bm = Fb.beam(P0, 'A14', fctx);
+  ok(bm.size === 23 && ['A1', 'A2', 'A3', 'A4', 'A6', 'A7', 'A9', 'A11', 'A12'].every(id => bm.has(id)) && bm.has('A30') && !bm.has('A5'), 'beam of A14: 9 before + itself + 13 after = 23 rows');
+  const bd = Fb.beam(P0, 'A14', fctx, true);
+  ok(bd.size < bm.size && bd.has('A12') && !bd.has('A11'), 'driving beam keeps driving links only (A11 does not drive A12)');
+  const info = openEndInfo(P0, base);
+  ok(Fb.evalFilter(P0, { topology: 'noPred' }, fctx).count === info.openStarts.length && Fb.evalFilter(P0, { topology: 'noSucc' }, fctx).count === info.openEnds.length, 'no-predecessor / no-successor counts equal the DCMA open ends');
+  const lp = Fb.evalFilter(P0, { topology: 'driving' }, fctx);
+  ok(lp.ids.has('A30') && lp.ids.has('A14') && [...lp.ids].every(id => base.TF[id] === 0), 'driving path: all on the critical path');
+  const pdd = { ...P0, dataDate: 10 };
+  eq([...Fb.performanceSet(pdd, base)].sort(), ['A1', 'A2', 'A3'], 'Performance Input at data date day 10: A1 A2 A3');
+  ok(Fb.evalFilter(P0, { uses: { kind: 'resource', id: 'PIL' } }, fctx).count === 2, 'only activities that use PIL: A7 A8');
+  ok(Fb.evalFilter(P0, { uses: { kind: 'resource', id: 'PIL' }, invert: true }, fctx).count === 28, 'invert');
+  ok(Fb.evalFilter(P0, { sel: { mode: 'only', ids: ['A4', 'A5'] } }, fctx).count === 2 && Fb.evalFilter(P0, { sel: { mode: 'hide', ids: ['A4', 'A5'] } }, fctx).count === 28, 'show only / hide selected');
+  ok(Fb.evalFilter(P0, { uses: { kind: 'resource', id: 'LAB' }, combine: new Set(['A4', 'A14']) }, fctx).count === 1, 'combine with the current filter');
+  const lf = Fb.evalFilter(P0, { linkConds: [{ field: 'lag', op: '≠', value: '0' }] }, fctx);
+  ok(lf.links.size === 3 && [...lf.links].sort().join() === 'A25<A23:SS,A27<A24:FS,A6<A4:SS' && lf.count === 6, 'link filter Lag ≠ 0: 3 links, 6 activities with filtered links');
+  ok(Fb.evalFilter(P0, { linkConds: [{ field: 'lag', op: '≠', value: '0' }], linkMode: 'links' }, fctx).count === 30, 'filtered links only: rows untouched');
+  ok(Fb.evalFilter(P0, { conds: [{ field: 'notes', op: 'is empty', value: '' }] }, fctx).count === 30, 'is empty');
+  const sv = Fb.saveFilter(P0, 'Critical groundworks', { conds: [{ field: 'tf', op: '≤', value: '0' }, { join: 'AND', field: 'wbs', op: '=', value: 'Groundworks & foundations' }] });
+  const pS = { ...P0, ext: { F24: sv } };
+  eq([...Fb.evalFilter(pS, Fb.savedOf(pS)[0].def, fctx).ids].sort(), ['A12', 'A4', 'A7', 'A9'], 'saved filter Critical groundworks: A4 A7 A9 A12');
+  ok(Fb.removeFilter(pS, 'Critical groundworks').saved.length === 0 && JSON.parse(JSON.stringify(sv)).saved[0].name === 'Critical groundworks', 'saved filters are plain JSON on the project; remove');
+  ok(/tf ≤ 0 · |tf ≤ 0 AND/.test(Fb.describe(Fb.savedOf(pS)[0].def)), 'describe: ' + Fb.describe(Fb.savedOf(pS)[0].def));
+}
+
+// ---------------------------------------------------------------- F20 selector bar and layouts
+section('F20 selector bar and layouts');
+{
+  const SB = await import('../src/workspace/logic/selectorBar.js');
+  const L = await import('../src/analysis/gantt/layouts.js');
+  const U = await import('../src/workspace/logic/userFields.js');
+  const TE = await import('../src/workspace/logic/tableEngine.js');
+  const st = SB.structures(P0), by = Object.fromEntries(st.map(s => [s.id, s]));
+  ok(by.wbs.available && by.obs.available && by.code.available && !by.rbs.available && /not part of the day-grid/.test(by.rbs.reason) && !by.mbs.available, 'structures: WBS / OBS / code available, RBS / MBS disabled with the reason');
+  ok(SB.structures(U.migrateCodes(P0)).find(s => s.id === 'uf.Discipline').available, 'an enumerated user field is a code dimension');
+  ok(!SB.objectViews(P0).find(v => v.id === 'mat').available, 'Materials view hidden until the project has materials');
+  eq(SB.maxLevel(P0), 1, 'Riverside WBS depth 1');
+  eq(SB.currentPhase(P0, base, 'A14'), 'Superstructure', 'phase of the selection');
+  eq(SB.currentPhase(P0, base, null), 'Set-up & enabling', 'phase working at the data date');
+  const g = TE.buildRows('activities', P0, { structure: 'code' }, { cpm: base });
+  ok(g[0].kind === 'group' && g.filter(r => r.kind === 'group').length === 8 && g.filter(r => r.kind === 'row').length === 30, 'table grouped by activity code: 7 codes + "No code"');
+  const gu = TE.buildRows('activities', U.migrateCodes(P0), { structure: 'uf.Discipline' }, { cpm: base });
+  ok(gu.find(r => r.kind === 'group' && r.name === 'Excavation').count === 2, 'table grouped by the Discipline user field');
+  // layouts: the Gantt store carries the tables; reload and file round trip identical
+  const store = (() => { const m = {}; return { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); } }; })();
+  const tables = { activities: { cols: [{ id: 'id' }, { id: 'name', w: 200, title: 'Task' }, { id: 'dur' }], structure: 'wbs', altNames: false } };
+  const settings = SB.layoutSettings({ ...L.DEFAULT_SETTINGS, zoom: 'month', structure: 'wbs', expandLevel: 1 }, tables, { activities: { key: 'tf', dir: 'asc' } }, { name: 'Critical only', conds: [{ field: 'tf', op: '≤', value: '0' }] });
+  const rec = L.saveLayout(store, L.makeLayout({ name: 'TAM', settings, owner: 'u1', project: 'P' }));
+  const back = L.listLayouts(store, { user: 'u1', project: 'P' }).find(l => l.id === rec.id);
+  eq(back.settings.tables, tables, 'a saved layout keeps the table columns, widths and renamed titles');
+  ok(back.settings.sorts.activities.key === 'tf' && back.settings.filterDef.name === 'Critical only' && back.settings.zoom === 'month', 'sort, filter and time scale ride along');
+  const file = L.exportLayout(back), imp = L.importLayout(store, file, { user: 'u2', project: 'P' });
+  eq(imp.settings.tables, tables, 'save to file / load from file: identical tables');
+  ok(imp.owner === 'u2' && imp.scope === 'user', 'an imported layout becomes the importer\'s own');
+  assert.throws(() => L.publishLayout(store, { name: 'x', settings, owner: 'u1', project: 'P' }, { role: 'editor' }), /admin/); n++;
+  ok(L.publishLayout(store, { name: 'Team', settings, owner: 'u1', project: 'P' }, { role: 'owner' }).scope === 'project', 'publish to project: admin only');
+  const rows = SB.managerRows(L.listLayouts(store, { user: 'u1', project: 'P' }), { [rec.id]: 5 }, 'u1');
+  ok(rows.find(r => r.name === 'TAM').mine && rows.find(r => r.name === 'TAM').lastUsed === 5 && rows.find(r => r.name === 'Team').shared && rows.some(r => r.builtin), 'manager rows: owner, scope, last used');
+  const chips = SB.layoutContents(settings).map(c => c.k);
+  ok(['columns', 'widths', 'titles', 'sort', 'filter', 'structure', 'level', 'scale'].every(k => chips.includes(k)), 'what a layout stores: ' + chips.join(', '));
 }
 
 console.log('test-ws-c01: ' + n + ' checks passed');
