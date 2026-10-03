@@ -101,7 +101,7 @@ export default async function u08(h) {
 
   // linked scroll / selection
   ok(await pg.locator(T('u08-scroll')).count() === 1, 'linked scroll: both panes sit in one scrolling area');
-  await pg.locator(T('u08-scroll')).evaluate(el => { el.scrollTop = 150; });
+  await pg.locator(T('u08-scroll')).evaluate(el => { el.style.height = '200px'; el.scrollTop = 150; }); // a tall viewport shows every row: cap the area so it has to scroll
   ok(await pg.locator(T('u08-scroll')).evaluate(el => el.scrollTop) > 0, 'scrolling moves both panes');
   await pg.click(T('u08-link-scroll'));
   ok(await pg.locator(T('u08-scroll-l')).count() === 1 && await pg.locator(T('u08-scroll-r')).count() === 1, 'unlinking gives each pane its own scroll');
