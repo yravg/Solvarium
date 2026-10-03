@@ -50,7 +50,7 @@ export function HeaderButtons({ app, v }) {
     <>
       <span className="ws-hsep" />
       <button type="button" className={'ws-hbtn' + (pwOpen ? ' open' : '')} data-testid="ws-pw-open" title={tr('ws.view.pw_title')} onClick={() => app.wsOpen('U01')}>
-        <Icon n="grid" s={13} />{tr('ws.view.project_window')}<kbd>F2</kbd>
+        <Icon n="grid" s={13} />{tr('ws.view.project_window')}
       </button>
       <button type="button" ref={anchor} className={'ws-hbtn' + (open ? ' open' : '')} data-testid="ws-view-toggle" aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'}
         onClick={() => app.setState(s => ({ menu: s.menu === 'ws-view' ? null : 'ws-view', exportOpen: false, twOpen: false }))}>
