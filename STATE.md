@@ -3,7 +3,7 @@
 The one short page every session starts from. Long memory: `HANDOFF.md` (newest section at the bottom of the programme part). Rules: `CLAUDE.md`.
 Keep this file under 40 lines. Replace the facts, do not append history (history goes to `HANDOFF.md`).
 
-Updated: 2026-10-03 (PR 6 on main; canvas alignment (c01-c12 + w12) merged on top; owner continues locally)
+Updated: 2026-10-03 (local main: Option A grouped-ribbon header, billing / mail / upload guard, UI scripts green; nothing pushed yet)
 
 ## Where things are
 - Repo `yraveragework/yraverageSchedMate`. On `main`: PR 4 (W1 + c01-c09), PR 7, PR 9, PR 10 (PostgreSQL port, async db layer), PR 8 (Xendit / Paddle billing).
@@ -12,13 +12,13 @@ Updated: 2026-10-03 (PR 6 on main; canvas alignment (c01-c12 + w12) merged on to
 - Single file = lite edition (lazy windows degrade offline), budget 2.0 MB after the alignment (`docs/RELEASE.md`; build about 1.98 MB; owner to audit).
 
 ## Owner decisions (recorded)
-- Navigation default is the FLAT tab row (`header.nav` 'tabs'); grouped is opt-in. Asserted in `test-ws-w2`.
+- Navigation default is the GROUPED ribbon (Option A, `header.nav` 'groups', 150 px header); the flat tab row stays as opt-in 'tabs'. Decision D11 in `docs/plans/decisions-2026-10-03.md`. Canvas "SchedMate Spider Feature Screens" has board U13 for it; its other boards keep the old top panel.
 - Merge every open PR, then the owner continues locally (Orca desktop).
 
 ## Open
 - Owner: confirm the 12 `sharedKey` features that keep a Spider built-in key; preview password rotation; approve the Netlify preview redeploy; optional SessionStart hook for `tools/session-start.sh`.
 - Unverified provider notes (Xendit / Paddle live, PostgreSQL on a real server) are in the bodies of PR 8 and PR 10.
-- Known limits: c04 UI test mismatch, w1 UI test 3 stale checks (no screen is "planned" any more), test:projects-ui fails in the sandbox on certificates, `test:ws-*-ui` and test:analysis-ui are not in CI / need browsers.
+- Known limits: `test:ws-*-ui` and test:analysis-ui need browsers and a dev server (not in CI); heavy runs can hit low memory, run one browser script at a time. test:deploy fails on Windows only (file modes). Parity gate: owner chose B (keep in-progress scoring, fix tests / fixtures).
 
 ## Rules that bit us
 - Merge an agent branch with keep-both in `package.json`, `test.yml`, `App.jsx` mixins; run the suite list, build and `test:singlefile-size` before every push.
@@ -29,7 +29,7 @@ Updated: 2026-10-03 (PR 6 on main; canvas alignment (c01-c12 + w12) merged on to
 - Netlify preview: `deploy/netlify/stage.sh` into a fresh dir, deploy, check 401. No password in the repo.
 
 ## Not added on purpose (engine / product decisions)
-- F18 priority model + previous version, F19 backward / ALAP, F57 per-day availability, F11 minimise parallel, F66 per-field distributions, F51 crew agent, F45 IFC 4D, F37 academic tier, F67 FTP, U10 grouped default (register has the reasons).
+- F18 priority model + previous version, F19 backward / ALAP, F57 per-day availability, F11 minimise parallel, F66 per-field distributions, F51 crew agent, F45 IFC 4D, F37 academic tier, F67 FTP (register has the reasons).
 
 ## Next
 1. Merge the canvas-alignment PR when CI is green; then the Pricing UI to server checkout, billing cancel / resume, real mail sender.
