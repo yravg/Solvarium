@@ -263,7 +263,9 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
   ok(/mainTabs: MAIN_TABS\.map\(tabItem\)/.test(app) && /LAB_TABS\.map\(tabItem\)/.test(app), 'App.jsx builds the header tabs from MAIN_TABS / LAB_TABS');
   // header settings are validated like every other panel setting
-  const st = mem(), hp = P.createPanels(st, 'h'); hp.patch('header', { density: 'compact', kpi: 'line', nav: 'groups' });
+  const st = mem(), hp = P.createPanels(st, 'h');
+  eq(hp.get('header').nav, 'tabs', 'the flat tab row is the default navigation (owner decision), grouped is opt-in');
+  hp.patch('header', { density: 'compact', kpi: 'line', nav: 'groups' });
   eq(hp.get('header'), { density: 'compact', kpi: 'line', nav: 'groups' }, 'header options stored');
   hp.patch('header', { nav: 'weird', density: 3 }); eq([hp.get('header').nav, hp.get('header').density], ['tabs', 'comfortable'], 'bad header options fall back to the defaults');
 }
