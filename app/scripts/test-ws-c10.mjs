@@ -285,4 +285,105 @@ section('docs hub: tags, sources, schema, coverage, formulas, scope');
   ok(/^# Documentation hub/.test(D.hubMarkdown()) && /MVP \(P0 Must\): 4 built, 4 partial, 0 missing/.test(D.hubMarkdown()), 'markdown');
 }
 
+// ============================================================================================================ tutorials
+import * as TU from '../src/workspace/logic/tutorials.js';
+section('tutorials: stages, asserted values, gallery, walk, MeuPredio, personas');
+{
+  eq(TU.STAGES.map(s => s.id), ['create', 'activities', 'resources', 'cpm', 'level', 'cost', 'risk', 'result'], 'eight stages');
+  eq(TU.STAGES.map(s => s.tab), ['projects', 'data', 'data', 'gantt', 'sim', 'timecost', 'risk', 'reports'], 'each stage names its screen');
+  // stepper: moving on marks done, Back does not, the ends hold
+  let s = TU.blankTutorial();
+  s = TU.advance(s); s = TU.advance(s);
+  eq([s.step, s.done], [2, [0, 1]], 'two steps on, two done');
+  s = TU.advance(s, -1);
+  eq([s.step, s.done], [1, [0, 1]], 'Back does not undo a done stage');
+  eq(TU.advance(TU.blankTutorial(), -1).step, 0, 'cannot go before the first');
+  let f = TU.blankTutorial(); for (let i = 0; i < 12; i++) f = TU.advance(f);
+  eq([f.step, f.done.length, TU.tutorialFinished(f)], [7, 8, true], 'past the end stays on the last and finishes');
+  eq(TU.skipTutorial(s).skipped, true, 'skip'); eq(TU.replayTutorial(), TU.blankTutorial(), 'replay starts over');
+  // dates and money: 15 Jul 24 + 129 days = 21 Nov 24 (16 left in July, 31 Aug, 30 Sep, 31 Oct, 21 Nov)
+  eq(TU.addDays('2024-07-15', 129), '2024-11-21', 'start + 129 elapsed days');
+  eq(TU.fmtDate('2024-11-21'), '21-Nov-24', 'date format');
+  eq([TU.fmtMoney(1122350), TU.fmtMoney(790500), TU.fmtMoney(331850)], ['1.12m', '791k', '332k'], 'money format');
+  // the asserted values, computed by the engine on the Riverside demo: time cost = 93 wd x 8,500 = 790,500
+  const demo = E.buildConstruction(), r = TU.tutorialResult(E, demo);
+  eq([r.activities, r.duration, r.elapsed, r.finish, r.timeCost, r.damages], [30, 93, 129, '2024-11-21', 790500, 0], 'Riverside CPM result');
+  eq(Math.round(r.total), 1122350, 'total cost = time 790,500 + idle 331,850');
+  ok(TU.assertTutorial(r).every(x => x.ok), 'all six asserted values hold');
+  const bad = TU.assertTutorial({ ...r, duration: 94 });
+  eq(bad.filter(x => !x.ok).map(x => x.k), ['duration'], 'a changed value turns its row red');
+  ok(r.critical.length > 5 && r.critical[0].es === 0 && r.critical.every((a, i, arr) => !i || arr[i - 1].es <= a.es), 'critical activities in start order');
+  // gallery
+  eq(TU.WORKFLOWS.map(w => w.id), ['cf1', 'lvl', 'ctl', 'sdpm'], 'four walkthroughs');
+  eq(TU.WORKFLOWS.filter(w => !w.fixture).map(w => w.id), ['ctl', 'sdpm'], 'control and SDPM need a fixture');
+  eq(TU.WORKFLOWS[0].steps.map(x => x.hot), ['F9', 'F8', 'Ctrl+F8'], 'the Casa Feliz walkthrough names its keys');
+  // Casa Feliz walk: A 4,208 h x 42.75 = 179,892.00; B 6,248 x 38.50 = 240,548.00; C 1,264 x 64.60 = 81,654.40; total 502,094.40
+  const w = TU.casaWalk();
+  eq([w.ok, w.finish, w.wd, w.items], [true, '22/09/2009 17:00', 82, 31], 'walk: finish, working days, items');
+  eq(w.classes.map(c => TU.cents(c.costCents)), ['179,892.00', '240,548.00', '81,654.40'], 'cost per class');
+  eq(TU.cents(w.totalCents), '502,094.40', 'total');
+  eq(TU.CF_PEAKS.filter(p => p.over).map(p => p.k), ['B', 'C'], 'B and C are over capacity');
+  // MeuPredio
+  eq(TU.MP_PARTS.filter(p => !p.in).map(p => p.k), ['materials', 'financing', 'timeloc'], 'three parts are reported, not imported');
+  const mp = TU.meuPredioCheck({ activities: Array.from({ length: 54 }, (_, i) => ({ Code: 'X' + i, DPH: 'Duration' })), resources: Array.from({ length: 9 }, (_, i) => ({ Code: 'R' + i })), assigns: Array.from({ length: 137 }, () => ({})), links: [] });
+  eq([mp.ok, mp.rows.map(x => x.actual)], [true, [54, 9, 137]], 'MeuPredio counts match');
+  eq(TU.meuPredioCheck({ activities: [], resources: [], assigns: [], links: [] }).ok, false, 'an empty file does not');
+  // personas
+  eq(TU.PERSONAS.map(p => p.id), ['planner', 'cost', 'pm', 'portfolio', 'site', 'viewer'], 'six personas');
+  eq(TU.PERSONAS.map(p => p.tab), ['gantt', 'timecost', 'dash', 'projects', 'gantt', 'dash'], 'default tabs');
+  eq(TU.PERSONAS.filter(p => p.role).map(p => p.id), ['viewer'], 'only Viewer is bound to a role');
+  eq([TU.roleFor(TU.personaById('viewer'), 'admin'), TU.roleFor(TU.personaById('pm'), 'viewer'), TU.roleFor(TU.personaById('pm'), 'admin'), TU.roleFor(null, undefined)], ['viewer', 'planner', 'admin', 'planner'], 'role after a persona');
+  for (const p of TU.PERSONAS) ok(c10.en['ws.f42.p_' + p.id] && c10.id['ws.f42.p_' + p.id], 'persona label ' + p.id);
+}
+
+// ============================================================================================================ helpFor / tooltips
+import * as H from '../src/workspace/logic/helpFor.js';
+import { GUIDE_IDS, parseGuide } from '../src/help/guides.js';
+section('helpFor: what-is-this lookup for tooltips and the context menu');
+{
+  const guideSections = (id) => parseGuide(id, readFileSync(join(root, 'src/help/guides/en/' + id + '.md'), 'utf8')).sections.map(s => s.id);
+  // a feature, a control inside it (':' or '.'), a tab, a glossary term, and an unknown scope that falls back to the hub
+  eq(H.helpFor('F18'), { scope: 'F18', kind: 'guide', help: 'airl-search#level' }, 'levelling options point at the levelling guide');
+  eq(H.helpFor('F18:run').help, 'airl-search#level', 'a control inside a feature resolves to its feature');
+  eq(H.helpFor('F18.run').help, 'airl-search#level', 'dot form too');
+  eq(H.helpFor('valid'), { scope: 'valid', kind: 'guide', help: 'dcma' }, 'a tab with a guide opens that guide');
+  eq(H.helpFor('term:hammock'), { scope: 'term:hammock', kind: 'window', open: 'F27', props: { term: 'Hammock' } }, 'a glossary term opens the glossary on its Spider word');
+  eq(H.helpFor('term:nope').open, 'F38', 'an unknown term falls back to the hub');
+  eq(H.helpFor('F14'), { scope: 'F14', kind: 'window', open: 'F38', props: { section: 'formulas' } }, 'resource loading explains itself with the formulas');
+  eq(H.helpFor('F08').props, { section: 'coverage' }, 'the acceptance suite sits under requirement coverage');
+  eq(H.helpFor('F27').open, 'F27', 'a help window explains itself');
+  eq(H.helpFor('whatever'), { scope: 'whatever', kind: 'window', open: 'F38', props: { section: 'tags' } }, 'unknown scope: documentation hub');
+  eq(H.helpFor('').kind, 'window', 'empty scope too');
+  eq(H.scopeOf({ closest: (sel) => (sel === '[data-ctx]' ? { getAttribute: () => 'F18:run' } : null) }), 'F18:run', 'scope from the nearest data-ctx element');
+  eq(H.scopeOf(null), '', 'no element, no scope');
+  // every guide pointer names a real guide and a real section of the English file
+  for (const [f, h] of Object.entries(H.FEATURE_HELP)) {
+    if (!h.help) continue;
+    const [g, sec] = h.help.split('#');
+    ok(GUIDE_IDS.includes(g), f + ' -> guide ' + g);
+    ok(!sec || guideSections(g).includes(sec), f + ' -> section ' + h.help);
+  }
+  // every window target is a feature that exists and a hub section F38 knows
+  const D = await import('../src/workspace/logic/docsHub.js');
+  for (const h of Object.values(H.FEATURE_HELP)) if (h.open) { ok(['F08', 'F27', 'F33', 'F38', 'F42'].includes(h.open) || /^F\d\d$/.test(h.open), 'target ' + h.open); if (h.open === 'F38') ok(D.HUB.some(x => x.id === h.props.section), 'hub section ' + h.props.section); }
+  // glossary terms: the term id resolves to its Spider word
+  const GL = await import('../src/workspace/logic/glossary.js');
+  ok(GL.TERMS.every(x => H.helpFor('term:' + x.id).props.term === x.spider), 'all 30 terms resolve');
+  // tooltip strings: every ws.*.tip_* key has both languages, and the window tips exist for the built windows
+  const tipKeys = Object.keys(c10.en).filter(k => /\.tip_/.test(k));
+  ok(tipKeys.length > 20 && tipKeys.every(k => c10.id[k] && c10.id[k] !== ''), tipKeys.length + ' tooltip strings in both languages');
+  for (const f of ['f08', 'f27', 'f33', 'f38', 'f42']) ok(c10.en['ws.' + f + '.tip_win'], 'window tip ' + f);
+  ok(c10.en['ws.help.what_is'] && c10.id['ws.help.what_is'], 'What is this? entry');
+  // static rule: every <Btn of a c10 window carries a tip and a testid-free Btn is fine, but a Btn without tip is a gap
+  const wdir = join(root, 'src/workspace/windows');
+  for (const f of ['F08', 'F27', 'F33', 'F38', 'F42']) {
+    const src = readFileSync(join(wdir, f + 'Window.jsx'), 'utf8');
+    const btns = []; // opening tags of <Btn ...>, read to the closing '>' outside braces (props hold arrow functions)
+    for (let i = src.indexOf('<Btn'); i >= 0; i = src.indexOf('<Btn', i + 1)) { let d = 0, j = i; for (; j < src.length; j++) { const c = src[j]; if (c === '{') d++; else if (c === '}') d--; else if (c === '>' && d === 0) break; } btns.push(src.slice(i, j + 1)); }
+    const bare = btns.filter(b => !/\btip=/.test(b));
+    eq(bare, [], f + ': every Btn has a tooltip');
+    ok(/data-ctx|winTip\(/.test(src), f + ': window carries a context scope');
+  }
+}
+
 console.log('\nc10 acceptance: ' + passes + ' checks');

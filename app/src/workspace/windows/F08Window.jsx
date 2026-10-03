@@ -5,7 +5,7 @@ import React from 'react';
 import { REGISTER, EXPECT, runAll, summarize, goldenReport, resolveReq, metrics, LICENCES, toMarkdown, fmtMs } from '../logic/acceptance.js';
 import { casaFelizLike, goldenText } from '../logic/goldenSet.js';
 import { benchSynthetic } from '../logic/levelBench.js';
-import { Chip, Btn, Sec, Kpi, Tabs, Gauge, STATUS_KIND, readFile } from './c10kit.jsx';
+import { Chip, Btn, Sec, Kpi, Tabs, Gauge, STATUS_KIND, readFile, winTip, onCtx, tipProps } from './c10kit.jsx';
 
 const readPublic = async (rel) => { try { const r = await fetch('/' + rel); return r.ok ? await r.text() : null; } catch { return null; } };
 const tickUi = () => new Promise(r => setTimeout(r, 0));
@@ -68,15 +68,15 @@ export default function F08Window({ api }) {
   const c = rep.counts, e = EXPECT;
 
   return (
-    <div className="c4" data-testid="f08" style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+    <div className="c4" data-testid="f08" {...winTip('F08')} onContextMenu={onCtx(api)} style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <div className="c4-head">
         <span className="c4-title">{t('ws.f08.title')}</span>
         <span className="c4-sub">{t('ws.f08.sub')}</span>
         <span className="c4-grow" />
-        <Btn kind="primary" onClick={() => run(null)} disabled={running} testid="f08-run">{running ? t('ws.f08.running') : t('ws.f08.run_all', { n: REGISTER.length })}</Btn>
-        <Btn onClick={() => run(sel)} disabled={running || !sel.length} testid="f08-run-sel">{t('ws.f08.run_sel', { n: sel.length })}</Btn>
-        <Btn onClick={() => run(Object.keys(results).filter(id => results[id].status === 'fail'))} disabled={running || !sm.fail} testid="f08-rerun">{t('ws.f08.rerun')}</Btn>
-        <Btn kind="link" onClick={() => api.app.downloadText && api.app.downloadText('acceptance-run.md', toMarkdown(resList), 'text/markdown')} disabled={!resList.length} testid="f08-md">{t('ws.f08.md')}</Btn>
+        <Btn kind="primary" onClick={() => run(null)} disabled={running} tip="ws.f08.tip_run" testid="f08-run">{running ? t('ws.f08.running') : t('ws.f08.run_all', { n: REGISTER.length })}</Btn>
+        <Btn onClick={() => run(sel)} disabled={running || !sel.length} tip="ws.f08.tip_run_sel" testid="f08-run-sel">{t('ws.f08.run_sel', { n: sel.length })}</Btn>
+        <Btn onClick={() => run(Object.keys(results).filter(id => results[id].status === 'fail'))} disabled={running || !sm.fail} tip="ws.f08.tip_rerun" testid="f08-rerun">{t('ws.f08.rerun')}</Btn>
+        <Btn kind="link" onClick={() => api.app.downloadText && api.app.downloadText('acceptance-run.md', toMarkdown(resList), 'text/markdown')} disabled={!resList.length} tip="ws.f08.tip_md" testid="f08-md">{t('ws.f08.md')}</Btn>
       </div>
       <Tabs value={tab} onChange={setTab} tabs={[{ v: 'register', label: t('ws.f08.tab_register') }, { v: 'golden', label: t('ws.f08.tab_golden') }, { v: 'files', label: t('ws.f08.tab_files') }, { v: 'metrics', label: t('ws.f08.tab_metrics') }, { v: 'req', label: t('ws.f08.tab_req') }, { v: 'fixtures', label: t('ws.f08.tab_fixtures') }]} />
       <div className="c4-body">
@@ -92,7 +92,7 @@ export default function F08Window({ api }) {
         {tab === 'register' && (
           <>
             <Sec title={t('ws.f08.register')} right={<span className="c4-muted">{t('ws.f08.register_sub')}</span>} testid="f08-register">
-              <div className="c10-filters">
+              <div className="c10-filters" {...tipProps('ws.f08.tip_filters')}>
                 <input type="search" value={q} onChange={(ev) => setQ(ev.target.value)} placeholder={t('ws.f08.search')} aria-label={t('ws.f08.search')} data-testid="f08-q" />
                 {['exact', 'tolerance', 'behaviour', 'render'].map(k => <button key={k} type="button" className="c10-pill" aria-pressed={cls === k} onClick={() => setCls(cls === k ? null : k)}>{k}</button>)}
                 {['RUN', 'BOOK', 'DOC', 'APP', 'OURS'].map(k => <button key={k} type="button" className="c10-pill" aria-pressed={basis === k} onClick={() => setBasis(basis === k ? null : k)}>{k}</button>)}
@@ -116,8 +116,8 @@ export default function F08Window({ api }) {
               {sel1 && (
                 <div className="c4-row" data-testid="f08-detail" style={{ marginTop: 6 }}>
                   <b className="c4-mono">{sel1.id}</b><span>{sel1.res ? sel1.res.detail : t('ws.f08.not_run')}</span><span className="c4-grow" />
-                  {retired[sel1.id] != null ? <Btn kind="link" onClick={() => setRetired(sel1.id, null)} testid="f08-restore">{t('ws.f08.restore')}</Btn>
-                    : <Btn kind="link" onClick={() => setRetired(sel1.id, t('ws.f08.retired_by', { role: api.role() }))} testid="f08-retire">{t('ws.f08.retire')}</Btn>}
+                  {retired[sel1.id] != null ? <Btn kind="link" onClick={() => setRetired(sel1.id, null)} tip="ws.f08.tip_restore" testid="f08-restore">{t('ws.f08.restore')}</Btn>
+                    : <Btn kind="link" onClick={() => setRetired(sel1.id, t('ws.f08.retired_by', { role: api.role() }))} tip="ws.f08.tip_retire" testid="f08-retire">{t('ws.f08.retire')}</Btn>}
                 </div>
               )}
               <div className="c4-muted" style={{ marginTop: 6, fontSize: 11 }}>{t('ws.f08.book_note')}</div>
@@ -165,7 +165,7 @@ export default function F08Window({ api }) {
             <Sec title={t('ws.f08.g_swap')}>
               <div className="c4-muted" style={{ marginBottom: 6 }}>{t('ws.f08.g_swap_sub')}</div>
               <label className="c4-btn" data-testid="f08-load-golden">{t('ws.f08.load_golden')}<input type="file" accept=".json,application/json" hidden onChange={(ev) => load('golden', ev.target.files[0])} /></label>
-              {golden && <Btn kind="link" onClick={() => setGolden(null)} testid="f08-golden-reset">{t('ws.f08.use_synth')}</Btn>}
+              {golden && <Btn kind="link" onClick={() => setGolden(null)} tip="ws.f08.tip_golden_reset" testid="f08-golden-reset">{t('ws.f08.use_synth')}</Btn>}
               {msg && <div className="c4-muted" style={{ marginTop: 6 }}>{msg}</div>}
             </Sec>
           </div>
@@ -188,7 +188,7 @@ export default function F08Window({ api }) {
               {SLOTS.map(([k, label]) => (
                 <div className="c4-row" key={k}>
                   <span>{t(label)}</span><span className="c4-grow" />
-                  {files[k] ? <><Chip kind="good">{(files[k].activities || []).length}</Chip><Btn kind="link" onClick={() => setFiles(f => { const n = { ...f }; delete n[k]; return n; })}>{t('ws.f08.clear')}</Btn></>
+                  {files[k] ? <><Chip kind="good">{(files[k].activities || []).length}</Chip><Btn kind="link" tip="ws.f08.tip_clear" onClick={() => setFiles(f => { const n = { ...f }; delete n[k]; return n; })}>{t('ws.f08.clear')}</Btn></>
                     : <label className="c4-btn">{t('ws.f08.choose')}<input type="file" accept=".json,application/json" hidden data-testid={'f08-file-' + k} onChange={(ev) => load(k, ev.target.files[0])} /></label>}
                 </div>
               ))}
@@ -232,8 +232,8 @@ export default function F08Window({ api }) {
               <div className="c10-filters">
                 <label className="c4-field" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>{t('ws.f08.seed')}
                   <input className="c10-input" style={{ minWidth: 100, width: 110 }} type="number" value={seed} onChange={(ev) => setSeed(Math.max(1, Math.floor(+ev.target.value) || 1))} data-testid="f08-seed" /></label>
-                <Btn onClick={() => { const next = { ...ext, seed }; api.setExt('F08', next, 'Acceptance: golden seed ' + seed); }}>{t('ws.f08.seed_save')}</Btn>
-                <Btn kind="primary" onClick={() => api.app.downloadText && api.app.downloadText('golden-synthetic-' + seed + '.json', goldenText(seed), 'application/json')} testid="f08-gen-dl">{t('ws.f08.gen_dl')}</Btn>
+                <Btn tip="ws.f08.tip_seed_save" onClick={() => { const next = { ...ext, seed }; api.setExt('F08', next, 'Acceptance: golden seed ' + seed); }}>{t('ws.f08.seed_save')}</Btn>
+                <Btn kind="primary" onClick={() => api.app.downloadText && api.app.downloadText('golden-synthetic-' + seed + '.json', goldenText(seed), 'application/json')} tip="ws.f08.tip_gen_dl" testid="f08-gen-dl">{t('ws.f08.gen_dl')}</Btn>
               </div>
             </Sec>
             <Sec title={t('ws.f08.lic')} testid="f08-lic">
