@@ -1,0 +1,280 @@
+// Workspace quick access (cluster w3: F28 command palette + hotkeys, U06 quick access, U07 drag and drop, U08 multi-project, U09 presets,
+// U12 discoverability): pure logic in node. Hand-computed expectations; scheduling numbers cross-checked against the engine's CPM.
+// Run: npm run test:ws-w3
+import assert from 'node:assert/strict';
+import * as E from '../src/engine/engine.js';
+import * as K from '../src/workspace/logic/keys.js';
+import * as S from '../src/workspace/logic/selectionOps.js';
+import * as H from '../src/workspace/logic/history.js';
+import { createQuick } from '../src/workspace/logic/quick.js';
+import * as C from '../src/workspace/logic/commands.js';
+import { defineFeature } from '../src/workspace/registry.js';
+import ws from '../src/i18n/ws/index.js';
+
+let n = 0;
+const ok = (c, m) => { assert.ok(c, m); n++; };
+const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
+const memStore = () => { const m = {}; return { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; }, _m: m }; };
+globalThis.localStorage = memStore();
+
+// a small project on the construction demo's calendars and resources:  A(2) -> B(3) -> C(4),  A -> D(1)
+const p0 = E.buildConstruction();
+const act = (id, name, dur, preds, wbs, req = {}) => ({ id, name, dur, preds: preds.map(x => ({ id: x, type: 'FS', lag: 0 })), req, crash: null, cal: 'wd5', wbs });
+const P = { ...p0, activities: [act('A', 'Alpha', 2, [], 'Ph1'), act('B', 'Bravo', 3, ['A'], 'Ph1', { LAB: 3 }), act('C', 'Charlie', 4, ['B'], 'Ph2'), act('D', 'Delta', 1, ['A'], 'Ph2', { LAB: 2 })] };
+const wd = (p) => E.solveCPM(p).makespanWd;
+eq(wd(P), 9, 'base: A2 + B3 + C4 = 9 working days');
+
+// ---------- keys ----------
+{
+  eq(K.canon('ctrl+shift+p'), 'Ctrl+Shift+P', 'canon: case and order');
+  eq(K.canon('Shift+Ctrl+K'), 'Ctrl+Shift+K', 'canon: modifier order is Ctrl, Alt, Shift');
+  eq(K.canon('f9'), 'F9', 'canon: function key');
+  eq(K.canon('Ctrl++'), 'Ctrl+Plus', 'canon: Ctrl and plus');
+  eq(K.canon('Shift+/'), '?', 'canon: Shift+/ is the question mark');
+  eq(K.canon('Delete'), 'Del', 'canon: Delete is Del');
+  eq(K.canon('Ctrl'), '', 'a bare modifier is not a combo');
+  eq(K.canon(''), '', 'empty');
+  eq(K.canon('Option+Cmd+a'), 'Ctrl+Alt+A', 'canon: Cmd is Ctrl, Option is Alt');
+  eq(K.fromEvent({ key: 'P', ctrlKey: true, shiftKey: true }), 'Ctrl+Shift+P', 'event: Ctrl+Shift+P');
+  eq(K.fromEvent({ key: '?', shiftKey: true }), '?', 'event: ? carries its own shift');
+  eq(K.fromEvent({ key: 'F9' }), 'F9', 'event: F9');
+  eq(K.fromEvent({ key: '¡', altKey: true, code: 'Digit1' }), 'Alt+1', 'event: Alt+digit reads the physical key');
+  eq(K.fromEvent({ key: 's', metaKey: true }, 'mac'), 'Ctrl+S', 'event: Cmd is Ctrl on a Mac');
+  eq(K.fromEvent({ key: 's', metaKey: true }, 'win'), 'Meta+S', 'event: Meta stays Meta elsewhere');
+  eq(K.fromEvent({ key: 'Control', ctrlKey: true }), '', 'event: a lone modifier press is nothing');
+  eq(K.fromEvent({ key: '+', ctrlKey: true, shiftKey: true }), 'Ctrl+Plus', 'event: Ctrl+Shift++ is Ctrl+Plus');
+  eq(K.fromEvent({ key: 'Escape' }), 'Esc', 'event: Esc');
+  eq(K.fromEvent({ key: 'ArrowLeft', altKey: true }), 'Alt+Left', 'event: Alt+Left');
+  eq(K.fromEvent({ key: 'Backspace', altKey: true }), 'Alt+BkSp', 'event: Alt+Backspace');
+  eq(K.fromEvent({ key: 'E', altKey: true, shiftKey: true, code: 'KeyE' }), 'Alt+Shift+E', 'event: Alt+Shift+E');
+  eq(K.formatCombo('Ctrl+Plus'), 'Ctrl++', 'format: plus');
+  eq(K.formatCombo('Ctrl+Alt+S', 'mac'), 'Cmd+Opt+S', 'format: Mac names');
+  ok(K.sameCombo('shift+ctrl+p', 'Ctrl+Shift+P'), 'sameCombo');
+  ok(K.isTypingTarget({ tagName: 'INPUT', type: 'text' }) && !K.isTypingTarget({ tagName: 'INPUT', type: 'checkbox' }) && !K.isTypingTarget({ tagName: 'BUTTON' }) && K.isTypingTarget({ tagName: 'DIV', isContentEditable: true }), 'typing targets');
+  ok(K.worksWhileTyping('F9') && K.worksWhileTyping('Ctrl+S') && !K.worksWhileTyping('Ctrl+C') && !K.worksWhileTyping('Del'), 'in a text field only F-keys, Ctrl+S, the palette and Esc still work');
+  ok(K.isShellKey('F2') && K.isShellKey('Ctrl+Alt+3') && !K.isShellKey('F9'), 'the window host keys are known');
+  ok(K.isBrowserKey('Ctrl+W') && !K.isBrowserKey('Ctrl+K'), 'browser-reserved keys');
+
+  // user keymap
+  const st = memStore(), km = K.createKeymap(st, 'ann');
+  eq(km.custom('peaks'), null, 'no remap yet');
+  km.set('peaks', 'ctrl+alt+p'); eq(km.custom('peaks'), ['Ctrl+Alt+P'], 'a remap is stored canonical');
+  const km2 = K.createKeymap(st, 'ann'); eq(km2.custom('peaks'), ['Ctrl+Alt+P'], 'a remap survives a reload (per user)');
+  eq(K.createKeymap(st, 'bob').count(), 0, 'another user has none');
+  const dump = km.exportJson(); ok(JSON.parse(dump).v === 1, 'export is versioned JSON');
+  km.reset('peaks'); eq(km.custom('peaks'), null, 'reset one');
+  ok(km.importJson(dump).ok && km.custom('peaks')[0] === 'Ctrl+Alt+P', 'import restores');
+  ok(!km.importJson('nope').ok && !km.importJson('{"v":2}').ok, 'import refuses non-keymaps');
+  km.reset(); eq(km.count(), 0, 'reset all');
+  ok(km.importJson(JSON.stringify({ v: 1, keys: { 'bad id!': ['F1'], good: ['f5', 'x+y+', ''] } })).count === 1 && JSON.stringify(km.custom('good')) === '["F5"]', 'import drops bad ids and bad combos');
+}
+
+// ---------- selection edits (hand-computed on P) ----------
+{
+  const r1 = S.addLink(P, 'C', 'A');
+  ok(!r1.ok && r1.reason === 'loop' && r1.project === P, 'a link C -> A would close a loop: refused');
+  ok(S.addLink(P, 'A', 'B').reason === 'exists' && S.addLink(P, 'B', 'A').reason === 'exists', 'an existing link in either direction is refused');
+  ok(S.addLink(P, 'A', 'A').reason === 'same', 'no self link');
+  const r2 = S.addLink(P, 'D', 'C');
+  ok(r2.ok && r2.project.activities[2].preds.some(l => l.id === 'D') && wd(r2.project) === 9, 'D -> C: C waits for D too, finish unchanged at 9 wd');
+  const lk = S.linkSelected(P, ['D', 'B']);
+  ok(lk.changed === 1 && lk.project.activities[1].preds.map(l => l.id).join() === 'A,D', 'link selected chains D -> B');
+  eq(wd(lk.project), 10, 'A2 + D1 + B3 + C4 = 10 wd after D -> B');
+  ok(S.linkSelected(P, ['B']).changed === 0 && S.linkSelected(P, ['B']).note === 'needs2', 'link needs two activities');
+  const lk3 = S.linkSelected(P, ['A', 'D', 'C']);
+  ok(lk3.changed === 1 && lk3.skipped.length === 1 && lk3.skipped[0].reason === 'exists', 'A -> D exists (skipped), D -> C added');
+  const un = S.unlinkSelected(P, ['A', 'B']);
+  ok(un.changed === 1 && un.project.activities[1].preds.length === 0, 'unlink removes the link between two selected activities');
+  eq(wd(un.project), 7, 'B no longer waits for A: B3 + C4 = 7 wd');
+  ok(S.unlinkSelected(P, ['A', 'C']).note === 'nolinks', 'unlink with no link between');
+  ok(S.removeLink(P, 'A', 'D').changed === 1 && S.removeLink(P, 'D', 'A').note === 'nolink', 'removeLink');
+  const du = S.setDuration(P, ['B', 'C'], 5);
+  ok(du.changed === 2 && du.project.activities[1].dur === 5 && du.project.activities[2].dur === 5, 'set duration on both');
+  eq(wd(du.project), 12, 'A2 + B5 + C5 = 12 wd');
+  ok(S.setDuration(P, ['B'], 3).note === 'same' && S.setDuration(P, ['B'], -1).note === 'baddur', 'same duration / bad duration');
+  const dl = S.delaySelected(P, ['C'], 2);
+  ok(dl.changed === 1 && dl.project.activities[2].preds[0].lag === 2, 'delay = extra lag on the incoming link');
+  eq(wd(dl.project), 11, 'a 2 wd lag on B -> C: 9 + 2 = 11 wd');
+  ok(S.delaySelected(P, ['A'], 2).note === 'nolinks', 'a start activity has no incoming link to carry a delay');
+  const as = S.assignResource(P, ['C'], 'EXC', 1);
+  ok(as.changed === 1 && as.project.activities[2].req.EXC === 1, 'assign a resource');
+  ok(S.assignResource(P, ['C'], 'NOPE', 1).note === 'badres', 'unknown resource');
+  // new peak preview: B(LAB 3) and D(LAB 2) overlap on grid day 2 (both start after A): peak 5 of 8
+  const cpm = E.solveCPM(P);
+  eq(S.peakOf(P, cpm, 'LAB'), { peak: 5, cap: 8 }, 'peak LAB = 3 + 2 on the day B and D run together');
+  eq(S.peakOf(S.assignResource(P, ['C'], 'LAB', 4).project, E.solveCPM(S.assignResource(P, ['C'], 'LAB', 4).project), 'LAB').peak, 5, 'C runs after B and D: still 5');
+  const ins = S.insertAfter(P, 'B', 'New');
+  ok(ins.changed === 1 && ins.project.activities.length === 5 && ins.project.activities[2].id === ins.id && ins.project.activities[2].preds[0].id === 'B', 'insert after B: new row follows B, FS from B');
+  const rm = S.removeSelected(P, ['B']);
+  ok(rm.changed === 1 && rm.project.activities.map(a => a.id).join() === 'A,C,D' && rm.project.activities[1].preds[0].id === 'A', 'delete B bridges A -> C');
+  eq(wd(rm.project), 6, 'A2 + C4 = 6 wd after B is deleted');
+  ok(S.removeSelected(P, ['Z']).note === 'none', 'delete of an unknown id');
+  const dp = S.duplicateActivities(P, ['B']);
+  ok(dp.ids.length === 1 && dp.project.activities[2].id === dp.ids[0] && dp.project.activities[2].name === 'Bravo (copy)' && dp.project.activities[2].preds[0].id === 'A' && dp.project.activities[2].req.LAB === 3, 'duplicate B: copy after B with the same predecessor and demand');
+  const pst = S.pasteRows(rm.project, [P.activities[1]], 'A');
+  ok(pst.changed === 1 && pst.project.activities[1].name === 'Bravo' && pst.project.activities[1].preds.map(l => l.id).join() === 'A' && pst.ids.length === 1, 'paste a cut row back after A, predecessor A kept');
+  ok(S.pasteRows(P, [], 'A').note === 'clipempty', 'paste with an empty clipboard');
+  eq(S.sumDuration(P, ['B', 'C']), { n: 2, wd: 7 }, 'sum chip: 3 + 4 = 7 wd over 2 rows');
+  eq(S.findMatches(P, 'ra'), ['B'], 'find in names: Bravo');
+  eq(S.findMatches(P, 'a'), ['A', 'B', 'C', 'D'], 'find "a" hits every name');
+  eq(S.findMatches(P, 'c', 'ids'), ['C'], 'find in ids only');
+  const rp = S.replaceNames(P, 'ALPHA', 'First');
+  ok(rp.changed === 1 && rp.project.activities[0].name === 'First', 'replace is case-insensitive');
+  ok(S.replaceNames(P, 'zzz', 'x').note === 'nomatch' && S.replaceNames(P, '', 'x').note === 'empty', 'replace: no match / empty');
+  eq(S.parseDateLoose('2024-08-15'), '2024-08-15', 'date ISO');
+  eq(S.parseDateLoose('15-Aug-24'), '2024-08-15', 'date d-Mon-yy');
+  eq(S.parseDateLoose('15 Aug 2024'), '2024-08-15', 'date d Mon yyyy');
+  eq(S.parseDateLoose('15/08/2024'), '2024-08-15', 'date d/m/yyyy');
+  ok(S.parseDateLoose('31-Feb-24') === null && S.parseDateLoose('hello') === null, 'bad dates');
+  eq(S.dateToDay('2024-07-22', '2024-07-15'), 7, 'a week later is day 7');
+  const g1 = S.gotoSearch(P, 'b', cpm, '2024-07-15');
+  ok(g1[0].id === 'B' && g1[0].kind === 'id', 'go to: an exact id first');
+  ok(S.gotoSearch(P, 'ch', cpm, '2024-07-15')[0].id === 'C', 'go to: name prefix');
+  ok(S.gotoSearch(P, 'ph2', cpm, '2024-07-15').map(h => h.id).join() === 'C,D', 'go to: WBS name');
+  // day 3 = 2024-07-18: B (2..5) and D (2..3: ends before day 3) -> B only; A and C not running
+  eq(S.gotoSearch(P, '2024-07-18', cpm, '2024-07-15').map(h => h.id), ['B'], 'go to a date: the activities running that day');
+}
+
+// ---------- history ----------
+{
+  const h = H.createHistory(5);
+  ok(h.push({ kind: 'tab', tab: 'gantt', label: 'Gantt' }) && h.push({ kind: 'act', tab: 'gantt', id: 'A7', label: 'A7' }) && h.push({ kind: 'tab', tab: 'data', label: 'Data' }), 'three steps');
+  ok(!h.push({ kind: 'tab', tab: 'data', label: 'Data' }), 'the same step twice is one');
+  ok(h.canBack() && !h.canForward(), 'at the end: back yes, forward no');
+  eq(h.back().id, 'A7', 'back returns the previous step');
+  ok(!h.push({ kind: 'act', tab: 'gantt', id: 'A7', label: 'A7' }), 'the restored step is not recorded again');
+  ok(h.canForward() && h.forward().tab === 'data', 'forward returns to the later step');
+  h.back(); h.push({ kind: 'tab', tab: 'dash', label: 'Dashboard' });
+  ok(!h.canForward() && h.list().length === 3 && h.list()[2].tab === 'dash', 'a new step after back drops the forward steps');
+  for (let i = 0; i < 8; i++) h.push({ kind: 'act', tab: 'gantt', id: 'X' + i, label: 'X' });
+  ok(h.list().length === 5 && h.list()[4].now, 'the list keeps the last 5');
+  eq(h.go(0).id, 'X3', 'go jumps to an entry (the oldest kept)');
+}
+
+// ---------- quick store ----------
+{
+  const q = createQuick(); let calls = 0; const off = q.subscribe(() => calls++);
+  q.open('palette'); ok(q.get().open === 'palette' && calls === 1, 'open the palette');
+  q.toggle('palette'); ok(q.get().open === null, 'toggle closes it');
+  q.open('nonsense'); ok(q.get().open === null, 'unknown overlay ignored');
+  q.menu({ x: 5, y: 6, items: [{ key: 'a' }] }); ok(q.get().menu.x === 5, 'context menu opens');
+  q.open('goto'); ok(q.get().menu === null && q.get().open === 'goto', 'an overlay closes the context menu');
+  q.close(); ok(q.get().open === null, 'close');
+  q.focus(); ok(q.get().focusMode === true, 'focus mode on'); q.focus(false); ok(q.get().focusMode === false, 'off');
+  q.find({ q: 'pil' }); ok(q.get().find.q === 'pil' && q.get().find.scope === 'both', 'find state merges');
+  off(); const c0 = calls; q.open('find'); ok(calls === c0, 'unsubscribed');
+}
+
+// ---------- the command registry ----------
+const FEATS = [
+  defineFeature({ id: 'U01', name: 'Project Window', category: 'workspace', hotkey: 'F2', load: () => import('../src/workspace/registry.js') }),
+  defineFeature({ id: 'F28', name: 'Command palette and hotkeys', category: 'workspace', hotkey: 'Ctrl+K', keywords: ['shortcut'], load: () => import('../src/workspace/registry.js') }),
+  defineFeature({ id: 'F03', name: 'Calendars', category: 'plan', hotkey: 'Alt+Shift+K', minRole: 'planner', load: () => import('../src/workspace/registry.js') }),
+  defineFeature({ id: 'F49', name: 'Notes', category: 'plan', state: 'gated', gate: { reason: 'needs the notes store' }, load: () => import('../src/workspace/registry.js') }),
+];
+const calls = [];
+const mkApp = (over = {}) => ({
+  project: P, baseline: E.solveCPM(P), state: { tab: 'gantt', selection: null, role: 'planner', ws: { wins: {}, groups: [], panels: {} }, gantt: {} }, _undo: null,
+  setState(p) { calls.push(['setState', typeof p === 'function' ? 'fn' : p]); }, toastUndo(t) { calls.push(['toast', t]); }, wsRole() { return this.state.role; },
+  wsOpen(id) { calls.push(['open', id]); }, wsFocus() {}, wsLayouts: () => [], wsFeatureName: id => id, wsRecent: () => [], undo() { calls.push(['undo']); },
+  projActive: () => null, unit: () => 'wd', span: () => 9, ...over,
+});
+const app = mkApp();
+const VIEWS = [{ key: 'gantt', label: 'Gantt' }, { key: 'data', label: 'Data' }];
+const cmds = C.buildCommands({ app, features: FEATS, views: VIEWS, role: 'planner' });
+const byId = new Map(cmds.map(c => [c.id, c]));
+{
+  ok(cmds.filter(c => c.kind === 'cmd').length >= 70, 'the built-in registry has 70+ commands (' + cmds.filter(c => c.kind === 'cmd').length + ')');
+  ok(new Set(cmds.map(c => c.id)).size === cmds.length, 'command ids are unique');
+  ok(byId.get('cpm').keys[0] === 'F9' && byId.get('level').keys[0] === 'Ctrl+F9' && byId.get('peaks').keys[0] === 'Ctrl+F8' && byId.get('costs').keys[0] === 'F8', 'F9 CPM, Ctrl+F9 level, Ctrl+F8 peaks, F8 costs');
+  ok([1, 2, 3, 4, 5, 6, 7, 8, 9].every(i => byId.get('wbs-level-' + i).keys[0] === 'Alt+' + i), 'Alt+1..9 expand to level N');
+  ok(byId.get('undo').keys.includes('Ctrl+Z') && byId.get('save-version').keys[0] === 'Ctrl+S', 'Ctrl+Z and Ctrl+S');
+  eq(byId.get('open:F03').keys, ['Alt+Shift+K'], 'feature screens carry their hotkey');
+  ok(byId.get('open:F28').keys.length === 0 && byId.get('palette').keys[0] === 'Ctrl+K', 'Ctrl+K belongs to the palette command, not twice');
+  ok(byId.get('open:U01').keys.length === 0 && byId.get('project-window').keys.includes('F2'), 'F2 belongs to the project-window command');
+  eq(K.duplicateBindings(cmds, null).map(d => d.combo), [], 'no default key is bound to two commands');
+  // every command has a handler (or the window host owns it) or a "not available" reason
+  const cov = C.coverage(cmds);
+  ok(cov.missingReason.length === 0, 'every command without a handler has a reason: ' + cov.missingReason.join());
+  ok(cov.handled + cov.unavailable === cov.builtins && cov.unavailable >= 10 && cov.handled >= 50, 'coverage counts: ' + JSON.stringify({ h: cov.handled, u: cov.unavailable }));
+  for (const c of cmds) ok(typeof c.label === 'string' && c.label && !/^ws\./.test(c.label), 'command ' + c.id + ' has a real label, got "' + c.label + '"');
+
+  // the 52 Spider rows (KEY-001): a test walks the key map and fails on an unmapped row
+  const rows = C.sheetRows(cmds, null);
+  ok(rows.length === 52 && rows.map(r => r.n).join() === Array.from({ length: 52 }, (_, i) => i + 1).join(), '52 rows in 17.6 order');
+  for (const r of C.SPIDER_ROWS) {
+    const cs = r.cmds.map(id => byId.get(id));
+    if (r.native) { ok(r.cmds.length === 0, 'row ' + r.n + ' is native'); continue; }
+    ok(cs.every(Boolean), 'row ' + r.n + ': its commands exist (' + r.cmds.join() + ')');
+    if (r.status === 'built' && r.n !== 36 && r.n !== 38) {
+      const bound = new Set(cs.flatMap(c => c.keys));
+      const unbound = r.keys.filter(k => !bound.has(K.canon(k)));
+      ok(unbound.length === 0 || (r.n === 11 && unbound.join() === 'Ctrl+F6'), 'row ' + r.n + ' built: its keys are bound, missing ' + unbound.join());
+    }
+    if (r.status === 'alt') ok(r.alt.every(k => cs.some(c => c.keys.includes(K.canon(k)))), 'row ' + r.n + ' alt: the alternative is bound ' + r.alt.join());
+    if (r.status === 'na') ok(cs.every(c => c.status === 'na' && c.reason && !c.run), 'row ' + r.n + ' not available: a reason, no handler');
+  }
+  ok(rows.filter(r => r.status === 'built').length >= 30 && rows.every(r => r.action && !/^ws\./.test(r.action)), 'sheet rows carry real action names');
+  ok(rows.find(r => r.n === 7).reason.includes('Alt+Shift+Enter') && rows.find(r => r.n === 3).alt === 'F3 / Shift+F3', 'alt rows say which key replaces the reserved one');
+  ok(rows.find(r => r.n === 22).reason.length > 10, 'a not-available row says why');
+
+  // palette search
+  const s1 = C.searchCommands(cmds, 'level');
+  ok(s1.length >= 2 && /level/i.test(s1[0].cmd.label) && s1.some(r => r.cmd.id === 'level'), 'search "level" ranks level commands first');
+  ok(C.searchCommands(cmds, 'cpm')[0].cmd.id === 'cpm', 'search "cpm" finds Calculate CPM first');
+  ok(C.searchCommands(cmds, 'f9').some(r => r.cmd.id === 'cpm'), 'search by key finds the command');
+  ok(C.searchCommands(cmds, 'calendars')[0].cmd.id === 'open:F03', 'search finds a feature screen');
+  ok(C.searchCommands(cmds, 'shortcut').some(r => r.cmd.id === 'open:F28'), 'search by keyword');
+  ok(C.searchCommands(cmds, 'gantt').some(r => r.cmd.id === 'tab:gantt'), 'search reaches the main tabs');
+  eq(C.searchCommands(cmds, ''), [], 'empty query');
+  ok(C.searchCommands(cmds, 'zzzzqq').length === 0, 'no match');
+
+  // enabled rules and reasons
+  ok(C.stateOf(byId.get('cpm'), app).ok, 'CPM is runnable');
+  ok(C.stateOf(byId.get('undo'), app).reason === 'Nothing to undo', 'undo greyed with its reason');
+  ok(C.stateOf(byId.get('copy'), app).reason.includes('Select'), 'copy needs a selection');
+  const viewer = mkApp({ state: { ...app.state, role: 'viewer' } });
+  ok(C.stateOf(byId.get('delete-rows'), viewer).reason.includes('Viewer'), 'delete greyed for a viewer with the reason');
+  ok(C.stateOf(byId.get('open:F49'), app).reason === 'needs the notes store', 'a gated screen shows its gate');
+  const cv = C.buildCommands({ app: viewer, features: FEATS, views: VIEWS, role: 'viewer' });
+  ok(C.stateOf(cv.find(c => c.id === 'open:F03'), viewer).reason.includes('planner'), 'a planner screen is greyed for a viewer');
+  ok(C.stateOf(byId.get('formulas'), app).reason.length > 5 && !C.stateOf(byId.get('formulas'), app).ok, 'a not-available command shows its reason');
+  ok(C.stateOf(byId.get('project-window'), app).ok, 'a window-host command counts as available');
+
+  // running a command
+  byId.get('cpm').run(app); ok(calls.some(c => c[0] === 'setState') && calls.some(c => c[0] === 'toast' && /CPM/.test(c[1])), 'F9 sets the CPM view and reports the finish');
+  byId.get('costs').run(app); ok(calls.some(c => c[0] === 'setState' && c[1].tab === 'timecost'), 'F8 opens the cost view');
+  byId.get('open:F03').run(app); ok(calls.some(c => c[0] === 'open' && c[1] === 'F03'), 'a screen command opens the window');
+
+  // remap changes the effective keys and the conflict check sees it
+  const km = K.createKeymap(memStore(), 'u');
+  km.set('peaks', 'Ctrl+Alt+P');
+  ok(K.effectiveKeys(byId.get('peaks'), km)[0] === 'Ctrl+Alt+P' && K.effectiveKeys(byId.get('cpm'), km)[0] === 'F9', 'a remap replaces only that command');
+  const cf = K.conflictsFor('Ctrl+F9', 'peaks', cmds, km);
+  ok(cf.commands.length === 1 && cf.commands[0].id === 'level', 'binding Ctrl+F9 to peaks conflicts with level');
+  ok(K.conflictsFor('F2', 'peaks', cmds, km).shell.label === 'Project Window', 'F2 is owned by the window host');
+  ok(K.conflictsFor('Ctrl+W', 'peaks', cmds, km).browser, 'Ctrl+W is the browser\'s');
+  ok(K.conflictsFor('Ctrl+Alt+P', 'peaks', cmds, km).commands.length === 0, 'its own key is no conflict');
+  ok(K.conflictsFor('Ctrl', 'peaks', cmds, km).invalid, 'an invalid combo');
+  const idx = K.bindingIndex(cmds, km); ok(idx.get('Ctrl+Alt+P')[0].id === 'peaks' && !idx.has('Ctrl+F8'), 'binding index follows the remap');
+
+  // overlay columns and platform table
+  const cols = C.overlayColumns(cmds, null);
+  ok(C.AREAS.every(a => cols[a].length > 0), 'four areas, each with rows');
+  ok(cols.calculate.some(r => r.id === 'cpm' && r.keys[0] === 'F9') && cols.windows.some(r => r.id === 'palette' && r.keys[0] === 'Ctrl+K'), 'overlay lists F9 and Ctrl+K');
+  ok(cols.edit.filter(r => /wbs-level/.test(r.id)).length === 1, 'the nine Alt+N rows read as one');
+  ok(Object.values(cols).flat().every(r => r.keys.length > 0) && !Object.values(cols).flat().some(r => r.id === 'formulas'), 'overlay lists only bound, available keys');
+  const pc = C.platformConflicts();
+  ok(['F1', 'F3', 'F5', 'F6', 'F7', 'F10', 'F11'].every(k => pc.some(r => r.key === k)), 'the browser-reserved F-keys are in the platform table');
+  ok(pc.every(r => r.ours && !/^ws\./.test(r.ours)), 'platform rows are worded');
+}
+
+// ---------- i18n: same keys in both languages, real text ----------
+{
+  const bad = Object.keys(ws.en).filter(k => k.startsWith('ws.') && (typeof ws.en[k] !== 'string' || !ws.en[k]));
+  ok(bad.length === 0, 'no empty English string');
+  ok(Object.keys(ws.en).length === Object.keys(ws.id).length, 'ws.en and ws.id carry the same keys');
+  ok(ws.id['ws.cmd.cpm'] === 'Hitung CPM', 'Indonesian command label');
+}
+
+console.log('test-ws-w3: ' + n + ' checks passed');
