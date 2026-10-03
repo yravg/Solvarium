@@ -126,7 +126,7 @@ export default function F63Window({ api, props }) {
         ) : null}
 
         {tab === 'trends' ? (
-          <Sec title={t('ws.tgt.trend_title')} testid="f63-trends" right={<><Btn onClick={addPoint} disabled={ro || !fixed} data-testid="f63-addpoint">{t('ws.tgt.add_point')}</Btn><Btn onClick={recreate} disabled={ro || !fixed} data-testid="f63-recreate">{t('ws.tgt.recreate')}</Btn></>}>
+          <Sec title={t('ws.tgt.trend_title')} testid="f63-trends" right={<><Btn onClick={() => api.open('F43', { tab: 'targets' })} data-testid="f63-set-targets">{t('ws.tgt.set_targets')}</Btn><Btn onClick={addPoint} disabled={ro || !fixed} data-testid="f63-addpoint">{t('ws.tgt.add_point')}</Btn><Btn onClick={recreate} disabled={ro || !fixed} data-testid="f63-recreate">{t('ws.tgt.recreate')}</Btn></>}>
             {!fixed ? <div className="c4-note">{t('ws.tgt.need_fixed')}</div> : ok.length ? (<>
               <div style={{ display: 'flex', gap: 12, fontSize: 11, marginBottom: 4 }}><span style={{ color: '#2457C5' }}>&#9632; {t('ws.tgt.s_days')}</span><span style={{ color: '#C2188C' }}>&#9632; {t('ws.tgt.s_cost')}</span></div>
               <Lines testid="f63-chart" series={[{ name: 'days', color: '#2457C5', pts: ok.map((p, i) => [i, p.finishProb]) }, { name: 'cost', color: '#C2188C', pts: ok.map((p, i) => [i, p.costProb]) }]} xLabels={ok.map((p, i) => [i, p.label])} />
