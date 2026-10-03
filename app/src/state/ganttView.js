@@ -196,7 +196,7 @@ export const ganttViewActions = {
         const tipBase = tooltipText(gs.tipFields, fv);
         rowGeo.set(a.id, { bar: placed && !isMs ? { x, w, color: fill } : null, ms: placed && isMs && gs.showMilestones ? { x, color: isCrit ? '#D9482B' : '#16261F' } : null, alap, tail, flex, cmp, pct: pct || 0, label: lblTxt, labelX: lblLeft, labelInside: lb.inside && pos === 'inside', labelY: pos === 'beside' ? undefined : lb.top + fsN, marks: marks.map(m => ({ x: m.x, glyph: m.glyph })), barTop: yPad, barH });
         return {
-          key: a.id, aid: a.id, isAct: true, isGroup: false, h: rowH, dayS: Sv, dayF: Fv, placed, isMs, wbs: a.wbs || '', canHandle: placed && !isMs, id: a.id, name: a.name, dur: durTxt, sd, fd, minute: !!mr, lvl,
+          key: a.id, aid: a.id, isAct: true, isGroup: false, h: rowH, dayS: Sv, dayF: Fv, placed, isMs, barTop: yPad, barH, wbs: a.wbs || '', canHandle: placed && !isMs, id: a.id, name: a.name, dur: durTxt, sd, fd, minute: !!mr, lvl,
           code: shortCode, codeTitle: (a.codes || []).join(', '),
           change, changeColor,
           nameColor: changed ? '#B4451F' : '#3E4B41',
@@ -253,8 +253,8 @@ export const ganttViewActions = {
           change: '—', changeColor: '#B3A88C', spCells: [],
           onClick: (e) => {
             const g = this.state.gantt || {};
-            if (e && e.shiftKey && gs.structure === 'wbs') this.setState({ gantt: { ...g, expandLevel: null, collapsed: this.gtExpandOne(g.collapsed || {}, node.key, this._gtKeys || []) } });
-            else this.setState({ gantt: { ...g, expandLevel: null, collapsed: { ...(g.collapsed || {}), [node.key]: !isCol } } });
+            if (e && e.shiftKey && gs.structure === 'wbs') this.setState({ gantt: { ...g, selGroup: node.key, expandLevel: null, collapsed: this.gtExpandOne(g.collapsed || {}, node.key, this._gtKeys || []) } });
+            else this.setState({ gantt: { ...g, selGroup: node.key, expandLevel: null, collapsed: { ...(g.collapsed || {}), [node.key]: !isCol } } });
           },
           gBarStyle: placed && gs.showGroupBars ? 'position:absolute; left:' + gx.toFixed(1) + 'px; top:10px; width:' + gw2.toFixed(1) + 'px; height:6px; border-radius:1px; background:' + pal.group + '; z-index:2; transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
           gSegs: segs.map((sg, i) => ({ key: 'sg' + i, style: 'position:absolute; left:' + sg.x.toFixed(1) + 'px; top:8px; width:' + sg.w.toFixed(1) + 'px; height:10px; border-radius:1px; background:' + sg.color + '; z-index:3; opacity:.95; pointer-events:none;' })),
@@ -610,6 +610,7 @@ export const ganttViewActions = {
         gtTableW: tableW, gtChartW: chartW, gtTotalW: tableW + chartW,
         gtRowH: rowH, gtLinksTop: headerH + sumH, gtLinksH: Math.max(10, rowsH),
         gtHasDl: !!dlElapsed, gtDlX: +((dlElapsed || 0) * ppd).toFixed(1), gtDlLabel: 'deadline wd' + (p.deadlineWd || ''),
+        gtChanges: view === 'act' && !dd.crashed ? this.gtChangeTrack({ p, dd, cpm: bl }) : null, gtReduced: this.gtReduced(), gtCollapseCmd: (cmd) => this.gtCollapseCmd(cmd),
         gtEdit: view === 'act' ? this.gtEditApi({ p, cpm: this.cpmForView() || bl, dd, ppd, fvs, gs }) : null,
         gtDateAt: (t) => this.fmtDate(Math.max(0, Math.floor(t))), gtShowCursor: gs.showCursor && view === 'act',
         gtStatus: statusLine({ n: nAct, linkBeam: gs.linkBeam ? (st.selection || '—') : null, drivingOnly: gs.linkDrivingOnly, counts: layersOn ? dcmaCounts(p, bl) : null, tableW, ppd, materials: gs.showMaterials ? tr('ws.f07.lg_nomaterials') : '' }),

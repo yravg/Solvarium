@@ -271,6 +271,8 @@ if (want('F22')) {
     ok(after.s === expect.day && after.ms >= startFinish, 'F22: CPM re-ran: A9 starts on the NET, the project did not finish earlier');
     await pg.waitForSelector('[data-testid="gantt-msg"]');
     ok(/Drag A9/.test(await txt(pg, '[data-testid="gantt-msg"]')), 'F22: a message names the edit and how many activities moved');
+    const tt = await pg.evaluate(() => { const t = document.querySelector('[data-testid="toast"]'); return t ? t.textContent : ''; });
+    ok(/^Finish \d\d-[A-Za-z]{3}-\d\d, \+\d+ wd/.test(tt) && await pg.locator('[data-testid="toast-undo"]').count() === 1, 'F22: the toast names the finish and the change ("' + tt.replace(/Undo|×/g, '') + '") with Undo');
     await pg.evaluate(() => window.__wsApp.undo());
     await pg.waitForFunction(() => !window.__wsApp.project.activities.find(a => a.id === 'A9').cstr);
     ok(await pg.evaluate((m) => window.__wsApp.baseline.makespanWd === m, startFinish), 'F22: Undo restores the constraint and every date');
@@ -470,6 +472,210 @@ if (want('F22')) {
     ok(await pg.evaluate((n) => window.__wsApp.project.activities.length === n, n0), 'F22: a viewer cannot create by double-click');
     await pg.evaluate(async () => { const m = await import('/src/projects/role.js'); m.setRole('owner'); });
     await done(s, 'F22 viewer');
+  }
+}
+
+// ------------------------------------------------------------------------------------------------------------------ F39
+if (want('F39')) {
+  console.log('== F39 Motion and feedback');
+  const proj = E.buildConstruction();
+  const toGantt = async (pg) => {
+    await pg.evaluate(() => { const a = window.__wsApp; a.setState({ tab: 'gantt' }); a.gtSet('ppd', 8); document.querySelector('[data-ws-harness]').style.display = 'none'; });
+    await pg.waitForSelector('[data-testid="gt-row-A4"]');
+  };
+  const rowCount = (pg) => pg.locator('[data-testid^="gt-row-"]').count();
+
+  // window: reduced-motion switch
+  {
+    const s = await open('F39'); const { pg } = s;
+    await pg.waitForSelector('[data-testid="f39-window"]');
+    ok(/off/.test(await txt(pg, '[data-testid="f39-effective"]')), 'F39: motion is on by default');
+    await pg.click('[data-testid="f39-mode-reduce"]');
+    await pg.waitForFunction(() => /on/.test(document.querySelector('[data-testid="f39-effective"]').textContent));
+    ok(await pg.evaluate(() => JSON.parse(localStorage.getItem('airl.ws.F39.motion')) === 'reduce'), 'F39: the switch is saved (per user)');
+    ok(await pg.locator('[data-testid="f39-play"]').isDisabled(), 'F39: under reduced motion the window\'s auto-play is off');
+    await pg.click('[data-testid="f39-mode-full"]');
+    await pg.waitForFunction(() => /off/.test(document.querySelector('[data-testid="f39-effective"]').textContent));
+    ok(true, 'F39: Full motion turns it off again');
+    await shot(pg, 'F39');
+    await done(s, 'F39 window');
+  }
+
+  // keys
+  {
+    const s = await open('F39', { w: 1900, h: 1000 }); const { pg } = s;
+    await toGantt(pg);
+    const n0 = await rowCount(pg);
+    ok(n0 === 30, 'F39: setup: all 30 activities are shown');
+    await pg.click('[data-testid="gantt-group-row"]:has-text("Groundworks")'); // collapses it and makes it the selected phase
+    await pg.waitForFunction(() => !document.querySelector('[data-testid="gt-row-A4"]'));
+    ok(await pg.evaluate(() => window.__wsApp.state.gantt.selGroup === 'Groundworks & foundations'), 'F39: a click on a phase row selects it for the keys');
+    await pg.keyboard.press('Control+Equal');
+    await pg.waitForSelector('[data-testid="gt-row-A4"]');
+    ok(true, 'F39: Ctrl+ expands the selected phase');
+    await pg.keyboard.press('Control+Minus');
+    await pg.waitForFunction(() => !document.querySelector('[data-testid="gt-row-A4"]'));
+    ok(await rowCount(pg) === 30 - 10, 'F39: Ctrl- collapses it (its 10 activities hide)');
+    // the slide: rows below get a 120 ms transition (FLIP)
+    await pg.evaluate(() => { window.__slid = false; const iv = setInterval(() => { if ([...document.querySelectorAll('[data-rowkey]')].some(n => /120ms/.test(n.style.transition))) { window.__slid = true; clearInterval(iv); } }, 8); setTimeout(() => clearInterval(iv), 1500); });
+    await pg.keyboard.press('Control+Equal');
+    await pg.waitForFunction(() => window.__slid === true);
+    ok(true, 'F39: the rows below slide with a 120 ms ease-out transition');
+    // with the phase still selected, Ctrl* inverts that phase only
+    await pg.keyboard.press('Control+Shift+Digit8');
+    await pg.waitForFunction(() => !document.querySelector('[data-testid="gt-row-A4"]'));
+    ok(await rowCount(pg) === 20 && await pg.locator('[data-testid="gt-row-A2"]').count() === 1, 'F39: Ctrl* with a selected phase inverts that phase only');
+    await pg.keyboard.press('Control+Shift+Digit8');
+    await pg.waitForSelector('[data-testid="gt-row-A4"]');
+    await pg.evaluate(() => window.__wsApp.setState(s => ({ gantt: { ...s.gantt, selGroup: null } })));
+    await pg.keyboard.press('Control+Shift+Digit8');
+    await pg.waitForFunction(() => !document.querySelector('[data-testid="gt-row-A2"]'));
+    ok(await rowCount(pg) === 0, 'F39: Ctrl* inverts every phase (all were open: all close)');
+    await pg.keyboard.press('Control+Shift+Digit8');
+    await pg.waitForSelector('[data-testid="gt-row-A2"]');
+    ok(await rowCount(pg) === 30, 'F39: Ctrl* again opens them all');
+    await pg.keyboard.press('Alt+Digit1');
+    await pg.waitForFunction(() => !document.querySelector('[data-testid="gt-row-A2"]'));
+    ok(await pg.evaluate(() => window.__wsApp.state.gantt.expandLevel === 1), 'F39: Alt+1 expands to level 1 (phases only)');
+    await pg.keyboard.press('Alt+Digit2');
+    await pg.waitForSelector('[data-testid="gt-row-A2"]');
+    ok(await rowCount(pg) === 30, 'F39: Alt+2 shows level 2 (the activities)');
+    await pg.evaluate(() => window.__wsApp.setState(s => ({ gantt: { ...s.gantt, selGroup: 'Superstructure', expandLevel: null } })));
+    await pg.keyboard.press('Control+Shift+Equal');
+    await pg.waitForFunction(() => window.__wsApp.state.gantt.collapsed && window.__wsApp.state.gantt.collapsed.Superstructure === false);
+    ok(true, 'F39: Ctrl+Shift+ opens the next level of the selected phase');
+    // reduced motion: no slide at all
+    await pg.evaluate(() => { localStorage.setItem('airl.ws.F39.motion', '"reduce"'); window.__wsApp.forceUpdate(); window.__slid2 = false; const iv = setInterval(() => { if ([...document.querySelectorAll('[data-rowkey]')].some(n => /120ms/.test(n.style.transition) || n.classList.contains('gt-rowin'))) window.__slid2 = true; }, 8); setTimeout(() => clearInterval(iv), 900); });
+    await pg.keyboard.press('Control+Minus');
+    await pg.waitForTimeout(1000);
+    ok(await pg.evaluate(() => window.__slid2 === false), 'F39: under reduced motion the rows do not slide');
+    await pg.evaluate(() => localStorage.removeItem('airl.ws.F39.motion'));
+    await done(s, 'F39 keys');
+  }
+
+  // change highlight
+  {
+    const s = await open('F39', { w: 1900, h: 1000 }); const { pg } = s;
+    await toGantt(pg);
+    const cpmA = E.solveCPM(proj), edited = { ...proj, activities: proj.activities.map(a => (a.id === 'A9' ? { ...a, dur: a.dur + 2 } : a)) }, cpmB = E.solveCPM(edited);
+    const movedIds = proj.activities.map(a => a.id).filter(id => cpmA.S[id] !== cpmB.S[id] || cpmA.F[id] !== cpmB.F[id]);
+    const changedIds = proj.activities.map(a => a.id).filter(id => cpmA.S[id] !== cpmB.S[id] || cpmA.F[id] !== cpmB.F[id] || cpmA.TF[id] !== cpmB.TF[id] || (id === 'A9'));
+    await pg.waitForTimeout(600);
+    await pg.evaluate(() => { const a = window.__wsApp, p = a.project; a.wsCommit({ ...p, activities: p.activities.map(x => (x.id === 'A9' ? { ...x, dur: x.dur + 2 } : x)) }, 'Highlight test'); });
+    await pg.waitForSelector('.gt-flash');
+    const flashed = await pg.evaluate(() => [...new Set([...document.querySelectorAll('.gt-flash')].map(n => n.closest('[data-testid^="gt-row-"]') ? n.closest('[data-testid^="gt-row-"]').dataset.testid.slice(7) : null))].filter(Boolean).sort());
+    ok(flashed.length > 0 && flashed.includes('A9') && flashed.every(id => changedIds.includes(id)) && changedIds.every(id => flashed.includes(id)), 'F39: exactly the changed cells flash (' + flashed.length + ' rows: the ' + movedIds.length + ' that moved plus the ones whose float changed)');
+    const ghosts = await pg.evaluate(() => [...document.querySelectorAll('[data-testid^="gt-ghost-"]')].map(n => n.dataset.testid.slice(9)).sort());
+    ok(ghosts.length > 0 && ghosts.every(id => movedIds.includes(id)), 'F39: moved bars leave a ghost at the old position (' + ghosts.length + ')');
+    const col = await pg.evaluate(() => getComputedStyle(document.querySelector('.gt-flash')).animationName + '|' + getComputedStyle(document.querySelector('.gt-flash')).animationDuration);
+    ok(/gtFlash\|0\.8s/.test(col), 'F39: the flash is the 800 ms animation (' + col + ')');
+    await pg.waitForFunction(() => !document.querySelector('.gt-flash') && !document.querySelector('[data-testid^="gt-ghost-"]'));
+    ok(true, 'F39: the flash and the ghosts are gone after about a second');
+    // reduced motion: nothing flashes
+    await pg.evaluate(() => { localStorage.setItem('airl.ws.F39.motion', '"reduce"'); window.__wsApp.forceUpdate(); });
+    await pg.evaluate(() => { const a = window.__wsApp, p = a.project; a.wsCommit({ ...p, activities: p.activities.map(x => (x.id === 'A9' ? { ...x, dur: x.dur + 1 } : x)) }, 'Highlight test 2'); });
+    await pg.waitForTimeout(500);
+    ok(await pg.evaluate(() => !document.querySelector('.gt-flash') && !document.querySelector('[data-testid^="gt-ghost-"]')), 'F39: under reduced motion nothing flashes and no ghost is drawn');
+    await pg.evaluate(() => localStorage.removeItem('airl.ws.F39.motion'));
+    await done(s, 'F39 highlight');
+  }
+
+  // zoom and playback
+  {
+    const s = await open('F39', { w: 1900, h: 1000 }); const { pg } = s;
+    await toGantt(pg);
+    const info = () => pg.evaluate(() => { const sc = document.querySelector('[data-testid="gantt-scroll"]'); const r = sc.getBoundingClientRect(); const ppd = parseFloat(document.querySelector('[data-testid="gantt-zoom-slider"]').title); return { ppd, left: sc.scrollLeft, r: { x: r.left, y: r.top, w: r.width, h: r.height }, tableW: parseFloat(document.querySelector('[data-gt-table]').style.width) }; });
+    const b = await info();
+    const px = b.r.x + b.tableW + 300, py = b.r.y + 200;
+    const dayAt = (i, x) => (i.left + (x - i.r.x) - i.tableW) / i.ppd;
+    const d0 = dayAt(b, px);
+    await pg.mouse.move(px, py);
+    await pg.keyboard.down('Control');
+    for (let i = 0; i < 4; i++) { await pg.mouse.wheel(0, -120); await pg.waitForTimeout(40); }
+    await pg.keyboard.up('Control');
+    await pg.waitForTimeout(300);
+    const a = await info();
+    ok(a.ppd > b.ppd * 1.5, 'F39: Ctrl+wheel up zooms in continuously (' + b.ppd + ' -> ' + a.ppd + ' px/day)');
+    ok(Math.abs(dayAt(a, px) - d0) < 0.8, 'F39: the date under the pointer stays under it (' + d0.toFixed(2) + ' -> ' + dayAt(a, px).toFixed(2) + ')');
+    ok(await pg.evaluate((p0) => Math.abs(window.__wsApp.state.gantt.ppd - parseFloat(document.querySelector('[data-testid="gantt-zoom-slider"]').title)) < 0.02, a.ppd), 'F39: the zoom slider follows the wheel');
+    await pg.keyboard.down('Control');
+    for (let i = 0; i < 40; i++) { await pg.mouse.wheel(0, 400); await pg.waitForTimeout(8); }
+    await pg.keyboard.up('Control');
+    await pg.waitForTimeout(400);
+    ok((await info()).ppd >= 0.2 && (await info()).ppd < 1, 'F39: zooming out stops at the 0.2 px/day floor (' + (await info()).ppd + ')');
+
+    // playback scrub and rate
+    await pg.evaluate(() => window.__wsApp.gtSet('ppd', 8));
+    await pg.waitForSelector('[data-testid="gantt-play-scrub"]');
+    const t1 = await pg.evaluate(() => +document.querySelector('[data-testid="gantt-play-scrub"]').max);
+    ok(t1 === 129, 'F39: the scrub slider runs to the finish (day 129)');
+    await pg.evaluate(() => { const i = document.querySelector('[data-testid="gantt-play-scrub"]'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, '60'); i.dispatchEvent(new Event('input', { bubbles: true })); });
+    await pg.waitForFunction(() => window.__wsApp.state.an.timecost && window.__wsApp.state.an.timecost.playT === 60);
+    ok(true, 'F39: scrubbing sets the playback day (60)');
+    await pg.waitForSelector('[data-testid="gantt-play-line"]');
+    const lx = await pg.evaluate(() => parseFloat(document.querySelector('[data-testid="gantt-play-line"]').style.left));
+    ok(Math.abs(lx - 60 * 8) < 1, 'F39: the date line sits at day 60 (x = ' + lx + ')');
+    await pg.fill('[data-testid="gantt-play-rate"]', '5');
+    await pg.waitForFunction(() => window.__wsApp.state.an.timecost.playStep === 5);
+    ok(true, 'F39: the rate is any whole number of days per second (5)');
+    await pg.click('[data-testid="gantt-play"]');
+    await pg.waitForFunction(() => window.__wsApp.state.an.timecost.playT > 60);
+    const tp = await pg.evaluate(() => window.__wsApp.state.an.timecost.playT);
+    ok(tp >= 65, 'F39: Play advances 5 days per second (day ' + tp + ')');
+    await pg.click('[data-testid="gantt-play"]');
+    // reduced motion: auto-play off, scrub stays
+    await pg.evaluate(() => { localStorage.setItem('airl.ws.F39.motion', '"reduce"'); window.__wsApp.forceUpdate(); });
+    await pg.waitForFunction(() => document.querySelector('[data-testid="gantt-play"]').disabled);
+    ok(true, 'F39: under reduced motion the Play button is off');
+    ok(await pg.locator('[data-testid="gantt-play-reduced"]').count() === 1, 'F39: ... and the bar says so');
+    await pg.evaluate(() => { const i = document.querySelector('[data-testid="gantt-play-scrub"]'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, '90'); i.dispatchEvent(new Event('input', { bubbles: true })); });
+    await pg.waitForFunction(() => window.__wsApp.state.an.timecost.playT === 90);
+    ok(true, 'F39: manual scrub still works under reduced motion');
+    await pg.evaluate(() => localStorage.removeItem('airl.ws.F39.motion'));
+    await done(s, 'F39 zoom and playback');
+  }
+
+  // toasts
+  {
+    const s = await open('F39'); const { pg } = s;
+    await pg.waitForSelector('[data-testid="f39-toast-ok"]');
+    const toast = () => pg.evaluate(() => { const t = document.querySelector('[data-testid="toast"]'); return t ? t.textContent : null; });
+    await pg.click('[data-testid="f39-toast-ok"]');
+    await pg.waitForFunction(() => document.querySelector('[data-testid="toast"]'));
+    const t0 = Date.now();
+    const text = await toast();
+    ok(/^Finish 21-Nov-24, -3 wd/.test(text), 'F39: the success toast reads "' + text.replace(/Undo|×/g, '') + '"');
+    ok(await pg.locator('[data-testid="toast"] .x').count() === 1, 'F39: the success toast has a close button');
+    await pg.waitForFunction(() => !document.querySelector('[data-testid="toast"]'), null, { timeout: 5000 });
+    const dt = Date.now() - t0;
+    ok(dt >= 2400 && dt <= 4200, 'F39: the success toast hides after about 3 s (' + dt + ' ms)');
+    // slow run: the progress toast appears only after 300 ms
+    const tStart = Date.now();
+    await pg.click('[data-testid="f39-toast-slow"]');
+    await pg.waitForTimeout(150);
+    ok(await toast() === null, 'F39: at 150 ms there is no progress toast yet');
+    await pg.waitForFunction(() => { const t = document.querySelector('[data-testid="toast"]'); return t && /Levelling/.test(t.textContent); });
+    const shownAt = Date.now() - tStart;
+    ok(shownAt >= 280, 'F39: the progress toast shows after the 300 ms threshold (' + shownAt + ' ms)');
+    await pg.waitForFunction(() => { const t = document.querySelector('[data-testid="toast"]'); return t && /\d+ %/.test(t.textContent); });
+    ok(true, 'F39: it follows the progress ("' + (await toast()).replace(/Undo|×/g, '') + '")');
+    await pg.waitForFunction(() => { const t = document.querySelector('[data-testid="toast"]'); return t && /^Finish/.test(t.textContent); }, null, { timeout: 4000 });
+    ok(true, 'F39: when the run ends the progress toast is replaced by the success toast');
+    await pg.waitForFunction(() => !document.querySelector('[data-testid="toast"]'), null, { timeout: 5000 });
+    // quick run: never shown
+    await pg.click('[data-testid="f39-toast-quick"]');
+    await pg.waitForFunction(() => /300 ms|300 md/.test(document.querySelector('[data-testid="f39-toast-note"]').textContent));
+    await pg.waitForTimeout(400);
+    ok(await toast() === null, 'F39: a run shorter than 300 ms never shows a progress toast');
+    // error toast persists
+    await pg.click('[data-testid="f39-toast-error"]');
+    await pg.waitForFunction(() => document.querySelector('[data-testid="toast"]'));
+    await pg.waitForTimeout(3800);
+    ok(/Level failed/.test(await toast()), 'F39: an error toast is still there after 3.8 s');
+    await pg.click('[data-testid="toast"] .x');
+    await pg.waitForFunction(() => !document.querySelector('[data-testid="toast"]'));
+    ok(true, 'F39: ... until it is dismissed');
+    await done(s, 'F39 toasts');
   }
 }
 
