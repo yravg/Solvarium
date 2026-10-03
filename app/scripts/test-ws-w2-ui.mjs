@@ -248,7 +248,9 @@ try {
   // edits and notes survive Save version and a reload (a stored project version)
   await pg.evaluate(() => { localStorage.removeItem('airl.ws.panels.v1:local'); });
   await gotoTab('Projects'); await pg.waitForSelector('text=My projects');
-  await pg.click(T('catalog-card-DEMO-J30')); await pg.waitForSelector('text=Take a tour of DEMO-J30?'); await pg.click('button:text-is("Just open")');
+  await pg.click(T('catalog-card-DEMO-J30'));
+  if (await pg.waitForSelector(T('ws-unsaved'), { timeout: 2000 }).catch(() => null)) await pg.click(T('ws-unsaved-discard')); // the demo has edits: the F02 prompt asks first
+  await pg.waitForSelector('text=Take a tour of DEMO-J30?'); await pg.click('button:text-is("Just open")');
   await pg.waitForSelector(T('version-picker'));
   await pg.keyboard.press('Alt+i'); await pg.waitForSelector(T('insp-panel'));
   const j5 = await app(() => window.__wsApp.project.activities.find(a => a.id === 'J5').dur);

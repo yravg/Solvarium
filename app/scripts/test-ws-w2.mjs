@@ -264,7 +264,7 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   ok(/mainTabs: MAIN_TABS\.map\(tabItem\)/.test(app) && /LAB_TABS\.map\(tabItem\)/.test(app), 'App.jsx builds the header tabs from MAIN_TABS / LAB_TABS');
   // header settings are validated like every other panel setting
   const st = mem(), hp = P.createPanels(st, 'h'); hp.patch('header', { density: 'compact', kpi: 'line', nav: 'groups' });
-  eq(hp.get('header'), { density: 'compact', kpi: 'line', nav: 'groups' }, 'header options stored');
+  eq(hp.get('header'), { density: 'compact', kpi: 'line', nav: 'groups', max: null, last: {} }, 'header options stored');
   hp.patch('header', { nav: 'weird', density: 3 }); eq([hp.get('header').nav, hp.get('header').density], ['tabs', 'comfortable'], 'bad header options fall back to the defaults');
 }
 
@@ -296,6 +296,66 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   ok(AC.saveState({ unsaved: 1, autosave: { at: 5, ok: false } }).lastAuto === null && AC.saveState({}).lastBackup === null, 'a failed autosave is not shown as saved; no backup yet');
   ok(AC.saveState({ unsaved: 0 }).state === 'clean' && AC.saveState({}).lastSaved === null, 'clean state, nothing saved yet');
   ok(AC.badgeCount({ running: 1, notes: 2, errorToast: true }) === 4 && AC.badgeCount({}) === 0, 'the bell badge counts running jobs, notifications and a persistent error');
+}
+
+// ---------- canvas alignment: F5 maximise = fold the rails and the KPI strip, F5 again restores (SP-04-04) ----------
+{
+  const st = mem(), p = P.createPanels(st, 'max');
+  p.patch('nav', { open: true }); p.patch('bottom', { open: true }); p.patch('header', { kpi: 'open' });
+  const apply = (plan) => plan.forEach(([sec, patch]) => p.patch(sec, patch));
+  apply(P.toggleMaximise(p.all()));
+  ok(!p.get('nav').open && !p.get('insp').open && !p.get('bottom').open && p.get('header').kpi === 'line' && p.get('header').max, 'F5 folds the navigator, inspector, bottom dock and the KPI strip');
+  apply(P.toggleMaximise(p.all()));
+  ok(p.get('nav').open && !p.get('insp').open && p.get('bottom').open && p.get('header').kpi === 'open' && p.get('header').max === null, 'F5 again restores exactly what was open');
+  apply(P.toggleMaximise(p.all()));
+  ok(P.createPanels(st, 'max').get('header').max && P.createPanels(st, 'max').get('header').max.nav === true, 'the maximised state survives a reload (so F5 still restores)');
+  st.s['airl.ws.panels.v1:bad2'] = '{"header":{"max":{"nav":1,"kpi":"zzz"}}}';
+  eq(P.createPanels(st, 'bad2').get('header').max, { nav: true, insp: false, bottom: false, kpi: 'open' }, 'a corrupt maximise record is sanitised');
+}
+
+// ---------- canvas alignment: U05 follow the selection and the Gantt cursor date, chord keys, height cycle (SP-UX-05-02, -05) ----------
+{
+  const st = mem(), p = P.createPanels(st, 'fol');
+  eq(p.get('bottom').follow, { row: true, cursor: true }, 'both follow toggles are on by default');
+  p.patch('bottom', { follow: { row: false, cursor: 'x' } }); eq(p.get('bottom').follow, { row: false, cursor: true }, 'follow toggles are validated');
+  ok(P.createPanels(st, 'fol').get('bottom').follow.row === false, 'and kept per user');
+  // the usage on the cursor day, from the same series the histogram draws
+  const rl = H.resourceLoad(proj, cpm.usage, cpm.makespan), day = 14;
+  const at = H.usageAtDay(rl, day);
+  ok(at.length === rl.length && at.every(r => r.use === rl.find(x => x.id === r.id).series[day] && r.over === (r.use > r.cap)), 'usage at the cursor day = the series value, over = above the limit');
+  eq(H.usageAtDay(rl, -1), [], 'a cursor left of the project: nothing'); eq(H.usageAtDay(rl, 99999), [], 'right of the project: nothing');
+  const worst = H.overloaded(rl);
+  ok(worst.every(r => r.over > 0 && r.peak > r.cap) && worst.length === rl.filter(r => r.over > 0).length && worst.length > 0, 'report: resources whose peak is above the limit, with peak / limit / days');
+  // keys: Ctrl+J then a number picks a tab, Ctrl+Shift+J cycles the height, Shift+Esc maximises
+  const kk = (key, o = {}, ctx) => matchPanelKey({ key, code: o.code, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...o }, ctx);
+  eq(kk('3', {}, { chord: true }), { do: 'bottom-tab', tab: 'log' }, 'after Ctrl+J, 3 = the third tab');
+  eq([kk('1', {}, { chord: true }).tab, kk('7', {}, { chord: true }).tab], ['report', 'notes'], 'Ctrl+J 1..7 map to the seven tabs in order');
+  ok(kk('3') === null && kk('8', {}, { chord: true }) === null, 'a bare number does nothing; 8 is no tab');
+  eq(kk('J', { ctrlKey: true, shiftKey: true }), { do: 'bottom-cycle' }, 'Ctrl+Shift+J cycles the dock height');
+  eq(kk('Escape', { shiftKey: true }), { do: 'bottom-max' }, 'Shift+Esc maximises or restores the dock');
+  ok(kk('Escape') === null, 'plain Esc is not a panel key');
+  // height cycle 25 -> 50 -> 75 -> maximise -> 25
+  eq(P.nextHeight({ h: 250, max: false }, 1000), { max: false, h: 500 }, '25 % -> 50 %'); eq(P.nextHeight({ h: 500, max: false }, 1000), { max: false, h: 750 }, '50 -> 75');
+  eq(P.nextHeight({ h: 750, max: false }, 1000), { max: true }, '75 -> maximise'); eq(P.nextHeight({ h: 750, max: true }, 1000), { max: false, h: 250 }, 'maximised -> 25 %');
+  eq(P.nextHeight({ h: 120, max: false }, 1000), { max: false, h: 250 }, 'below 25 % goes to 25 %');
+  // reset the dock: height, hidden tabs and the per-view memory
+  const q = P.createPanels(mem(), 'rs'); q.patch('bottom', { h: 600, hidden: ['eva'], max: true, follow: { row: false, cursor: false } }); q.patchView('bottom', 'gantt', { tab: 'notes' });
+  q.patch('bottom', P.resetBottom(q.get('bottom')));
+  ok(q.get('bottom').h === P.DEFAULTS.bottom.h && !q.get('bottom').hidden.length && !q.get('bottom').max && !Object.keys(q.get('bottom').byView).length && q.get('bottom').follow.row, 'Reset dock to default clears height, hidden tabs, per-view memory and the follow toggles');
+}
+
+// ---------- canvas alignment: U10 group keys and the last used screen of a group (SP-UX-10-01) ----------
+{
+  eq(Object.keys(HN.GO_KEYS).sort(), [...HN.MAIN_TABS.filter(t => t !== 'projects'), ...HN.LAB_TABS].sort(), 'every screen has a go-to key');
+  eq([HN.GO_KEYS.dash, HN.GO_KEYS.gantt, HN.GO_KEYS.data, HN.GO_KEYS.agent, HN.GO_KEYS.models], ['D', 'G', 'T', 'A', 'M'], 'the board keys: G D Dashboard, G G Gantt, G T Data, G A Agent, G M Models');
+  ok(new Set(Object.values(HN.GO_KEYS)).size === Object.keys(HN.GO_KEYS).length, 'go-to keys are unique');
+  eq([HN.goTab('d'), HN.goTab('G'), HN.goTab('z')], ['dash', 'gantt', null], 'the letter after G finds the screen (any case)');
+  eq(HN.groupByNumber(1), 'plan', 'Alt+Shift+1 = the first group'); eq(HN.groupByNumber(6), 'lab', 'the sixth'); eq(HN.groupByNumber(7), null, 'no seventh');
+  eq(HN.groupTarget('plan', {}), 'dash', 'no memory: the first screen of the group');
+  eq(HN.groupTarget('plan', { plan: 'gantt' }), 'gantt', 'opens the last used screen of the group'); eq(HN.groupTarget('plan', { plan: 'risk' }), 'dash', 'a remembered screen of another group is ignored');
+  eq(HN.rememberLast({ plan: 'dash' }, 'timecost'), { plan: 'dash', rescost: 'timecost' }, 'the screen you open is remembered under its group'); eq(HN.rememberLast({ plan: 'dash' }, 'projects'), { plan: 'dash' }, 'the home is in no group');
+  const st = mem(), p = P.createPanels(st, 'last'); p.patch('header', { last: { plan: 'gantt', zz: 'x', analyse: 'bogus' } });
+  eq(p.get('header').last, { plan: 'gantt' }, 'stored last-used screens are validated against the groups');
 }
 
 // ---------- strings ----------

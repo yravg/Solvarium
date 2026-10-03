@@ -146,7 +146,7 @@ export function LeftRailHost({ app }) {
   useEffect(() => {
     const P = getPanels();
     let last = JSON.stringify(P.get('header'));
-    const apply = () => { try { document.documentElement.dataset.density = P.get('header').density; } catch { /* no DOM */ } };
+    const apply = () => { try { document.documentElement.dataset.density = P.get('header').density; document.documentElement.dataset.uimax = P.get('header').max ? '1' : ''; } catch { /* no DOM */ } };
     apply();
     return P.subscribe(() => { apply(); const cur = JSON.stringify(P.get('header')); if (cur !== last) { last = cur; app.forceUpdate(); } });
   }, []);

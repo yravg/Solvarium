@@ -23,3 +23,13 @@ export function histogramGeometry(series, cap, width, height, pad = 2) {
   const bars = series.map((u, i) => ({ x: pad + i * bw, w: Math.max(0.8, bw - 0.4), h: u * sc, y: height - pad - u * sc, over: u > cap, t: i, u }));
   return { bars, capY: height - pad - cap * sc, top };
 }
+
+// Usage of every resource on one day (the Gantt cursor date), from the series the histogram draws; [] outside the project.
+export function usageAtDay(rows, day) {
+  const d = Math.floor(day);
+  if (!rows.length || !(d >= 0) || d >= rows[0].series.length) return [];
+  return rows.map(r => ({ id: r.id, name: r.name, color: r.color, cap: r.cap, use: r.series[d], over: r.series[d] > r.cap }));
+}
+
+// The resources whose peak is above the limit (the report's "warnings by resource").
+export const overloaded = (rows) => rows.filter(r => r.over > 0 && r.peak > r.cap);

@@ -118,11 +118,12 @@
 .ws-hbtn svg { flex: none; }
 .ws-hsep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; flex: none; }
 .ws-viewmenu { width: 300px !important; max-height: 70vh; overflow: auto; }
-.ws-viewmenu .export-item { display: flex; align-items: center; gap: 8px; }
-.ws-viewmenu .export-item .ck { width: 12px; flex: none; color: var(--accent); }
-.ws-viewmenu .export-item .lb { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ws-viewmenu .export-item .ht { font: 500 9.5px var(--font-mono); color: var(--ink-muted); }
-.ws-viewmenu .msep { height: 1px; background: var(--ink-line); margin: 4px 6px; }
+.ws-viewmenu .export-item, .ws-layoutmenu .export-item, .ws-barmenu .export-item { display: flex; align-items: center; gap: 8px; }
+.ws-viewmenu .export-item .ck, .ws-layoutmenu .export-item .ck, .ws-barmenu .export-item .ck { width: 12px; flex: none; color: var(--accent); }
+.ws-viewmenu .export-item .lb, .ws-layoutmenu .export-item .lb, .ws-barmenu .export-item .lb { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-viewmenu .export-item .ht, .ws-layoutmenu .export-item .ht, .ws-barmenu .export-item .ht { font: 500 9.5px var(--font-mono); color: var(--ink-muted); }
+.ws-viewmenu .msep, .ws-layoutmenu .msep, .ws-barmenu .msep { height: 1px; background: var(--ink-line); margin: 4px 6px; }
+.ws-barmenu, .ws-layoutmenu { max-height: 70vh; overflow: auto; }
 
 /* status bar */
 .ws-status { flex: none; display: flex; align-items: center; gap: 0; min-width: 0; padding: 0 12px; height: 24px; border-top: 1px solid #EAE0CC; background: var(--panel);
@@ -136,3 +137,33 @@
 .ws-status .sp { flex: 1; }
 .ws-status .ver { font-size: 9.5px; padding-left: 10px; }
 .ws-status button.lnk { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; text-decoration: underline dotted; }
+
+/* unsaved-changes prompt (F02) */
+.ws-modal-scrim { position: fixed; inset: 0; z-index: 200; background: rgba(20,40,32,.38); display: grid; place-items: center; }
+.ws-modal { width: min(460px, calc(100vw - 32px)); background: var(--panel); border: 1px solid var(--line-2); border-radius: 12px; padding: 18px 20px 14px; color: var(--text);
+  box-shadow: 0 28px 70px -20px rgba(20,40,32,.6); font-family: var(--font-sans); }
+.ws-modal h3 { margin: 0 0 8px; font-size: 15px; }
+.ws-modal p { margin: 0 0 8px; font-size: 13px; line-height: 1.45; }
+.ws-modal .note { font-size: 11px; color: var(--muted); line-height: 1.4; }
+.ws-modal .acts { display: flex; gap: 8px; margin: 12px 0 10px; }
+
+/* menu bar + toolbar (F02) */
+.ws-shellbar { flex: none; display: flex; align-items: center; gap: 8px; min-width: 0; height: 28px; padding: 0 10px; background: var(--panel); border-bottom: 1px solid var(--line); font-family: var(--font-sans); }
+.ws-shellbar .mb { display: flex; align-items: center; min-width: 0; overflow: hidden; }
+.ws-shellbar .mbtn { border: 0; background: transparent; color: var(--text); font: 500 11.5px var(--font-sans); padding: 4px 7px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+.ws-shellbar .mbtn:hover, .ws-shellbar .mbtn.open { background: var(--card-2); }
+.ws-shellbar .lay { margin-left: auto; flex: none; }
+.ws-shellbar .lay .ws-hbtn { height: 22px; font-size: 11px; padding: 0 8px; }
+.ws-shellbar .tbx { margin-left: 0; display: flex; align-items: center; gap: 3px; flex: none; }
+.ws-shellbar .tbtn { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: 6px; background: transparent; color: var(--text); font: 600 11px var(--font-sans); cursor: pointer; white-space: nowrap; }
+.ws-shellbar .tbtn:hover:not(:disabled), .ws-shellbar .tbtn.open { background: var(--card-2); }
+.ws-shellbar .tbtn:disabled { opacity: .5; cursor: not-allowed; }
+.ws-shellbar .tbtn kbd { font: 500 9.5px var(--font-mono); color: var(--muted); }
+.ws-shellbar .tsep { width: 1px; height: 14px; background: var(--line-2); margin: 0 3px; }
+.ws-barmenu .export-item:disabled { opacity: .5; cursor: not-allowed; }
+@media (max-width: 1480px) { .ws-shellbar .tbtn kbd { display: none; } }
+.ws-layoutmenu .note { padding: 6px 10px; font-size: 10.5px; line-height: 1.4; color: var(--ink-muted); }
+.ws-layoutmenu input { background: var(--ink-2); color: var(--on-ink-2); border: 1px solid var(--ink-line-2); border-radius: 6px; padding: 4px 7px; font: 500 11.5px var(--font-sans); }
+.ws-layoutmenu .btn { color: var(--on-ink-2); border-color: var(--ink-line-2); padding: 3px 9px; font-size: 11px; }
+.ws-layoutmenu .btn:disabled { opacity: .45; }
+.ws-layoutmenu .export-item.cur { cursor: default; }

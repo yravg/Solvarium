@@ -31,6 +31,13 @@ export function calcCommand(api, cmd, setBusy, onRun) {
   return run;
 }
 
+/** One calculation command the way the F10 buttons run it (options window first when asked): also the F02 menu bar, toolbar and F9 / F8 keys. */
+export function shellCalc(api, c, setBusy, onRun) {
+  if (c === 'level' && normalizeRcsOptions(api.ext('F18')).showBefore) { api.open('F18'); return; } // the RCS options window first
+  if ((c === 'cpm' || c === 'level') && normalizeCalcOptions(api.ext('F19')).showBefore) { api.open('F19', { cmd: c }); return; }
+  calcCommand(api, c, setBusy, onRun);
+}
+
 export default function F10Window({ api }) {
   const t = api.t, rev = useAppRev(api);
   const prefs = api.prefs('F10');
@@ -48,11 +55,7 @@ export default function F10Window({ api }) {
   const good = log.lastGood();
   const delta = runDelta(prev, last), resolved = resolvedItems(prev, last);
   const cur = api.app.project ? api.app.project.currency || '£' : '£';
-  const cmd = (c) => {
-    if (c === 'level' && normalizeRcsOptions(api.ext('F18')).showBefore) { api.open('F18'); return; } // the RCS options window first
-    if ((c === 'cpm' || c === 'level') && normalizeCalcOptions(api.ext('F19')).showBefore) { api.open('F19', { cmd: c }); return; }
-    calcCommand(api, c, setBusy, () => bump());
-  };
+  const cmd = (c) => shellCalc(api, c, setBusy, () => bump());
   const itemText = (r, it) => t('ws.calc.item_' + lc(r), it.vals || {});
   const aborted = last && last.status === 'aborted';
   const abortRows = ev.aborts, warnRows = ev.warnings;
