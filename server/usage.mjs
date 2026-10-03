@@ -17,51 +17,52 @@ export function createUsage({ db, auth, now = () => Date.now(), operators = [], 
   const today = () => new Date(now()).toISOString().slice(0, 10);
 
   const usage = {
-    record(orgId, userId, kinds) {
+    async record(orgId, userId, kinds) {
       const day = today();
-      const bump = db.prepare('INSERT INTO usage_daily (day, account_id, kind, count) VALUES (?, ?, ?, 1) ON CONFLICT (day, account_id, kind) DO UPDATE SET count = count + 1');
-      for (const k of kinds) bump.run(day, orgId, k);
-      db.prepare('INSERT OR IGNORE INTO usage_users (day, account_id, user_id) VALUES (?, ?, ?)').run(day, orgId, userId);
+      // each bump is one atomic upsert, so parallel requests never lose a count
+      for (const k of kinds) await db.run('INSERT INTO usage_daily (day, account_id, kind, count) VALUES (?, ?, ?, 1) ON CONFLICT (day, account_id, kind) DO UPDATE SET count = usage_daily.count + 1', day, orgId, k);
+      await db.run('INSERT INTO usage_users (day, account_id, user_id) VALUES (?, ?, ?) ON CONFLICT DO NOTHING', day, orgId, userId);
     },
 
     /** Called by index.mjs after each successful signed-in request. The organisation is the one in the path,
      *  else ?org, else the user's first; nothing is counted for an organisation the user is not in. */
-    track(req, path, user) {
+    async track(req, path, user) {
       if (!user || /^\/(api\/)?ops\b/.test(path) || /\/usage$/.test(path)) return;
       const q = new URL(req.url, 'http://x').searchParams.get('org');
       const m = /^\/api\/orgs\/(\d+)\//.exec(path);
-      const org = Number(m ? m[1] : q || (auth.orgsOf(user)[0] || {}).id);
-      if (!org || !auth.roleIn(user.id, org)) return;
+      const org = Number(m ? m[1] : q || ((await auth.orgsOf(user))[0] || {}).id);
+      if (!org || !(await auth.roleIn(user.id, org))) return;
       const kinds = ['api-call'];
       if (req.method === 'PUT' && /\/records\/project\//.test(path)) kinds.push('project-save');
       if (req.method === 'POST' && path === '/api/ai/chat') kinds.push('agent-request');
-      usage.record(org, user.id, kinds);
+      await usage.record(org, user.id, kinds);
     },
 
     /** The app reports events that happen in the browser. Only schedule runs are accepted from clients. */
-    report(user, orgId, kind) {
-      if (!auth.roleIn(user.id, orgId)) throw new HttpError(404, 'Not found.');
+    async report(user, orgId, kind) {
+      if (!(await auth.roleIn(user.id, orgId))) throw new HttpError(404, 'Not found.');
       if (kind !== 'schedule-run') throw new HttpError(400, 'Only schedule-run can be reported.');
-      usage.record(Number(orgId), user.id, [kind]);
+      await usage.record(Number(orgId), user.id, [kind]);
       return { recorded: kind };
     },
 
     operator(user) { if (!user || !ops.has(String(user.email).toLowerCase())) throw new HttpError(404, 'Not found.'); },
 
     /** Per-tenant totals for the day, week (7 days) or month (30 days) ending on `date`, a daily series, and the backups. */
-    summary(period = 'day', date = today()) {
+    async summary(period = 'day', date = today()) {
       if (!SPAN[period]) period = 'day';
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) date = today();
       const from = addDays(date, 1 - SPAN[period]);
-      const tenants = db.prepare('SELECT id, name FROM accounts ORDER BY name').all().map(t => {
-        const row = { id: t.id, name: t.name, activeUsers: db.prepare('SELECT COUNT(DISTINCT user_id) AS n FROM usage_users WHERE account_id = ? AND day BETWEEN ? AND ?').get(t.id, from, date).n };
-        for (const k of USAGE_KINDS) row[k] = db.prepare('SELECT COALESCE(SUM(count), 0) AS n FROM usage_daily WHERE account_id = ? AND kind = ? AND day BETWEEN ? AND ?').get(t.id, k, from, date).n;
-        return row;
-      });
+      const tenants = [];
+      for (const t of await db.all('SELECT id, name FROM accounts ORDER BY name' + db.bin)) {
+        const row = { id: t.id, name: t.name, activeUsers: (await db.get('SELECT COUNT(DISTINCT user_id) AS n FROM usage_users WHERE account_id = ? AND day BETWEEN ? AND ?', t.id, from, date)).n };
+        for (const k of USAGE_KINDS) row[k] = (await db.get('SELECT COALESCE(SUM(count), 0) AS n FROM usage_daily WHERE account_id = ? AND kind = ? AND day BETWEEN ? AND ?', t.id, k, from, date)).n;
+        tenants.push(row);
+      }
       const series = [];
       for (let d = from; d <= date; d = addDays(d, 1)) {
         const s = { day: d };
-        for (const k of USAGE_KINDS) s[k] = db.prepare('SELECT COALESCE(SUM(count), 0) AS n FROM usage_daily WHERE kind = ? AND day = ?').get(k, d).n;
+        for (const k of USAGE_KINDS) s[k] = (await db.get('SELECT COALESCE(SUM(count), 0) AS n FROM usage_daily WHERE kind = ? AND day = ?', k, d)).n;
         series.push(s);
       }
       return { period, from, to: date, tenants, series, backups: backupDir ? backupStatus(backupDir, now()) : null };
@@ -103,8 +104,8 @@ export function usageRoutes(usage) {
   const q = (req) => { const u = new URL(req.url, 'http://x').searchParams; return [u.get('period') || 'day', u.get('date') || undefined]; };
   return [
     ['POST', /^\/api\/orgs\/([\w-]+)\/usage$/, ({ user, m, body }) => usage.report(user, m[1], body.kind), true],
-    ['GET', /^\/ops$/, ({ user, req }) => { usage.operator(user); return usage.page(usage.summary(...q(req))); }, true],
-    ['GET', /^\/api\/ops\/usage$/, ({ user, req }) => { usage.operator(user); return usage.summary(...q(req)); }, true],
-    ['GET', /^\/api\/ops\/usage\.csv$/, ({ user, req }) => { usage.operator(user); return usage.csv(usage.summary(...q(req))); }, true],
+    ['GET', /^\/ops$/, async ({ user, req }) => { usage.operator(user); return usage.page(await usage.summary(...q(req))); }, true],
+    ['GET', /^\/api\/ops\/usage$/, async ({ user, req }) => { usage.operator(user); return usage.summary(...q(req)); }, true],
+    ['GET', /^\/api\/ops\/usage\.csv$/, async ({ user, req }) => { usage.operator(user); return usage.csv(await usage.summary(...q(req))); }, true],
   ];
 }
