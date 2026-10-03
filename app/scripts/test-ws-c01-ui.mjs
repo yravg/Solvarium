@@ -17,9 +17,15 @@ const pg = await ctx.newPage();
 const errors = [];
 pg.on('pageerror', e => errors.push(e.message));
 pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT_AUTHORITY_INVALID|Failed to load resource|ECONNREFUSED|ERR_CONNECTION/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
-const open = async (id, props) => {
+// opens a window in the harness; demo = make sure the Riverside demo is the open project (a stored project opened earlier comes back on reload)
+const open = async (id, props, demo = true) => {
   await pg.goto(BASE + '/ws-harness.html?f=' + id + (props ? '&props=' + encodeURIComponent(JSON.stringify(props)) : ''));
   await pg.waitForSelector('[data-ws-harness="' + id + '"] .c01', { timeout: 30000 });
+  if (demo && await pg.evaluate(() => window.__wsApp.project.key !== 'construction')) {
+    await pg.evaluate(() => window.__wsApp.initDataset('construction', false));
+    await pg.waitForFunction(() => window.__wsApp.project.key === 'construction');
+    await pg.waitForTimeout(400);
+  }
 };
 const T = (sel) => pg.innerText(sel).then(s => s.replace(/\s+/g, ' ').trim());
 const val = (sel) => pg.inputValue(sel);
@@ -192,7 +198,7 @@ if (want('F09')) {
   await pg.click(cell('A4', 'name')); await pg.keyboard.press('Control+w');
   const w = await pg.evaluate(() => JSON.parse(localStorage.getItem('airl.ws.F09.table.activities')).cols.find(c => c.id === 'name').w);
   ok(w === 184, 'Ctrl+W autofits the column to its longest text (' + w + ' px)');
-  await pg.reload(); await pg.waitForSelector('[data-ws-harness="F09"] .c01');
+  await open('F09');
   ok(await pg.isVisible('[data-testid="f09-h-req.LAB"]') && /DurPlan/i.test(await T('[data-testid="f09-h-dur"]')), 'column set survives a reload');
   // keys: Ins, Del, paste from Excel
   await pg.click(cell('A4', 'name')); await pg.keyboard.press('Insert');
@@ -230,6 +236,199 @@ if (want('F09')) {
   ok(/Viewer role/.test(await T('[data-testid="f09-cellerr"]')), 'viewer: no editing');
   await app(() => window.__wsApp.setState({ role: undefined }));
   await app(() => window.__wsApp.initDataset('construction', false)); await pg.waitForTimeout(500);
+}
+
+const busGet = (k) => pg.evaluate(async (key) => (await import('/src/workspace/logic/viewBus.js')).bus.get(key), k);
+const stable = () => pg.waitForTimeout(350);
+
+// ------------------------------------------------------------------ F24 filters
+if (want('F24')) {
+  console.log('F24 filters, saved filters, sort');
+  await open('F24');
+  await pg.click('[data-testid="f24-add"]'); await pg.click('[data-testid="f24-add"]');
+  await pg.selectOption('[data-testid="f24-cond-field-1"]', 'resource'); await pg.selectOption('[data-testid="f24-cond-value-1"]', 'LAB');
+  ok(/10 of 30 match/.test(await T('[data-testid="f24-count"]')), 'Float <= 0 AND resource = LAB: 10 of 30 match');
+  await pg.click('[data-testid="f24-apply"]'); await stable();
+  ok(/Filter · 10 of 30 rows/.test(await T('[data-testid="f24-chip-f"]')) && (await busGet('filter')).ids.length === 10, 'status-bar chip and the active filter for the tables');
+  await pg.fill('[data-testid="f24-name"]', 'Critical LAB'); await pg.click('[data-testid="f24-save"]'); await stable();
+  ok(await pg.isVisible('[data-testid="f24-saved-Critical LAB"]') && await app(() => window.__wsApp.project.ext.F24.saved[0].name) === 'Critical LAB', 'saved filter on the project (ext.F24)');
+  await shot('f24-saved');
+  await pg.focus('[data-testid="f24"]'); await pg.keyboard.press('Alt+c'); await stable();
+  ok(!(await busGet('filter')) && !(await pg.isVisible('[data-testid="f24-chip-f"]')), 'Alt+C cancels the filters');
+  await pg.check('[data-testid="f24-beam"]'); await pg.selectOption('[data-testid="f24-beam-id"]', 'A14');
+  ok(/23 of 30 match/.test(await T('[data-testid="f24-count"]')), 'beam of A14: 23 rows');
+  await pg.click('[data-testid="f24-apply"]'); await stable();
+  ok(await pg.isVisible('[data-testid="f24-chip-beam"]') && /Beam A14 · 23 rows/.test(await T('[data-testid="f24-chip-beam"]')), 'beam chip');
+  await pg.uncheck('[data-testid="f24-beam"]');
+  const dc = await app(async () => { const { openEndInfo } = await import('/src/agent/dcma.js'); const i = openEndInfo(window.__wsApp.project, window.__wsApp.baseline); return [i.openStarts.length, i.openEnds.length]; });
+  const topoText = await pg.$$eval('[data-testid="f24-topology"] option', os => os.map(o => o.textContent).join(' | '));
+  ok(topoText.includes('No predecessors · ' + dc[0]) && topoText.includes('No successors · ' + dc[1]), 'topology counts equal the DCMA open ends (' + dc.join(' / ') + ')');
+  await pg.click('[data-testid="f24-add-link"]');
+  ok(/3 links match/.test(await T('[data-testid="f24"]')), 'link filter Lag ≠ 0: 3 links');
+  await pg.click('[data-testid="f24-apply"]'); await stable();
+  ok(/Filter on links · 3/.test(await T('[data-testid="f24-chip-links"]')), 'Filter on links chip');
+  await pg.focus('[data-testid="f24"]'); await pg.keyboard.press('Alt+c'); await stable();
+  await app(() => window.__wsApi.select(['A4']));
+  await pg.click('[data-testid="f24-only-sel"]'); await stable();
+  ok((await busGet('filter')).ids.join() === 'A4', 'show only selected (Alt+S)');
+  await pg.selectOption('[data-testid="f24-sort-field"]', 'dur'); await pg.click('[data-testid="f24-sort-dir"]');
+  const so = await busGet('sort.activities');
+  ok(so && so.key === 'dur' && so.dir === 'desc', 'sort Dur descending (Alt+O toggles)');
+  await pg.click('[data-testid="f24-initial"]');
+  ok(!(await busGet('sort.activities')), 'initial order restored');
+  await pg.click('[data-testid="f24-saved-Critical LAB"] button:has-text("Apply")'); await stable();
+  await pg.click('[data-testid="f24-gantt"]'); await stable();
+  ok(await app(() => window.__wsApp.state.tab === 'gantt' && window.__wsApp.state.gantt.focus.ids.length === 10), 'Show in Gantt: the Gantt focuses the 10 rows');
+}
+
+// ------------------------------------------------------------------ F20 selector bar and layouts
+if (want('F20')) {
+  console.log('F20 selector bar and layouts');
+  await open('F20');
+  await app(() => { for (const k of Object.keys(localStorage)) if (/gantt\.layouts|airl\.ws\.F09|airl\.ws\.F20/.test(k)) localStorage.removeItem(k); });
+  await open('F20');
+  const opts = await pg.$$eval('[data-testid="f20-structure"] option', os => os.map(o => [o.value, o.disabled, o.textContent]));
+  ok(opts.some(o => o[0] === 'rbs' && o[1] && /not part of the day-grid/.test(o[2])) && opts.some(o => o[0] === 'code' && !o[1]), 'structures: RBS disabled with the reason, activity code available');
+  await pg.selectOption('[data-testid="f20-structure"]', 'code'); await stable();
+  ok(await app(() => window.__wsApp.state.gantt.structure) === 'code' && (await busGet('table.activities')).structure === 'code', 'structure drives the Gantt and the table');
+  await pg.click('[data-testid="f20-level-1"]'); await stable();
+  ok(await app(() => window.__wsApp.state.gantt.expandLevel) === 1, 'level 1');
+  await pg.fill('[data-testid="f20-scale"]', '3'); await stable();
+  ok(await app(() => window.__wsApp.state.gantt.zoom) === 'month' && /Month/.test(await T('[data-testid="f20-zoom"]')), 'time scale slider -> Month');
+  ok(/Set-up & enabling/.test(await T('[data-testid="f20-phase"]')), 'current phase named');
+  await app(() => import('/src/workspace/logic/viewBus.js').then(m => m.bus.set('table.activities', { cols: [{ id: 'id' }, { id: 'name', title: 'Task', w: 200 }, { id: 'dur' }], structure: 'code', altNames: false })));
+  pg.once('dialog', d => d.accept('TAM'));
+  await pg.click('[data-testid="f20-layout-menu"]'); await pg.click('[data-testid="f20-save-new"]'); await stable();
+  ok(await pg.isVisible('[data-testid="f20-row-TAM"]') && /renamed columns/.test(await T('[data-testid="f20-contents"]')), 'Save as new layout TAM: listed with what it stores');
+  await shot('f20-manager');
+  await pg.selectOption('[data-testid="f20-structure"]', 'wbs'); await pg.click('[data-testid="f20-level-all"]');
+  await app(() => import('/src/workspace/logic/viewBus.js').then(m => m.bus.set('table.activities', null)));
+  await open('F20'); await stable();
+  await pg.click('[data-testid="f20-row-TAM"]'); await pg.click('[data-testid="f20-load"]'); await stable();
+  const tb = await busGet('table.activities');
+  ok(await app(() => window.__wsApp.state.gantt.structure) === 'code' && await app(() => window.__wsApp.state.gantt.zoom) === 'month' && tb.cols[1].title === 'Task' && tb.cols.length === 3, 'after reload, loading TAM restores the Gantt and the renamed / hidden columns identically');
+  pg.once('dialog', d => d.accept('TAM users'));
+  await pg.click('[data-testid="f20-row-rename"]'); await stable();
+  ok(await pg.isVisible('[data-testid="f20-row-TAM users"]'), 'rename');
+  const [dl] = await Promise.all([pg.waitForEvent('download'), (async () => { await pg.click('[data-testid="f20-layout-menu"]'); await pg.click('[data-testid="f20-save-file"]'); })()]);
+  const text = await (await import('node:fs/promises')).readFile(await dl.path(), 'utf8');
+  ok(JSON.parse(text).settings.tables.activities.cols[1].title === 'Task', 'save to file carries the table columns');
+  await pg.setInputFiles('[data-testid="f20-file"]', { name: 'x.layout.json', mimeType: 'application/json', buffer: Buffer.from(text.replace('"TAM users"', '"From file"')) }); await stable();
+  ok(await pg.isVisible('[data-testid="f20-row-From file"]'), 'load from file: a layout of your own');
+  const admin = await app(() => !!window.__wsApp.gtIsAdmin());
+  if (admin) { await pg.click('[data-testid="f20-row-From file"]'); await pg.click('[data-testid="f20-row-publish"]'); await stable(); ok(/project/.test(await T('[data-testid="f20-list"]')), 'admin: publish to project'); }
+  else ok(await pg.isDisabled('[data-testid="f20-row-publish"]'), 'publish to project is admin only');
+  await pg.click('[data-testid="f20-row-TAM users"]'); await pg.click('[data-testid="f20-delete"]'); await stable();
+  ok(!(await pg.isVisible('[data-testid="f20-row-TAM users"]')), 'delete');
+  await open('F09');
+  ok(await pg.isVisible('[data-testid="f20-bar-compact"]') && await pg.isVisible('[data-testid="f20-layout"]'), 'the selector bar sits on the table too');
+}
+
+// ------------------------------------------------------------------ F26 bulk editing
+if (want('F26')) {
+  console.log('F26 bulk editing');
+  await open('F26');
+  const before = await span();
+  await pg.fill('[data-testid="f26-find"]', 'zone'); await pg.fill('[data-testid="f26-replace"]', 'Zone');
+  ok(/4 match/.test(await T('[data-testid="f26-msg"]')) && /Replace all \(4\)/.test(await T('[data-testid="f26-replace-all"]')), 'count before Replace all: 4');
+  await pg.click('[data-testid="f26-next"]'); await stable();
+  ok(await app(() => window.__wsApi.selection()[0]) === 'A4', 'Find next selects A4');
+  await pg.click('[data-testid="f26-replace-all"]'); await stable();
+  ok(await app(() => ['A4', 'A5', 'A7', 'A8'].every(id => /Zone/.test(window.__wsApp.project.activities.find(a => a.id === id).name))) && await span() === before, 'Replace all: 4 names, schedule unchanged');
+  await app(() => window.__wsApp.undo()); await stable();
+  ok(await app(() => ['A4', 'A5', 'A7', 'A8'].every(id => /zone/.test(window.__wsApp.project.activities.find(a => a.id === id).name))), 'one undo step restores all 4');
+  await pg.click('[data-testid="f26-tab-group"]');
+  await pg.fill('[data-testid="f26-sel"]', 'A4..A13');
+  ok(/10 rows/.test(await T('[data-testid="f26-nsel"]')) && (await pg.getAttribute('[data-testid="f26-g-dur"]', 'placeholder')) === 'mixed', 'group properties: 10 rows, Duration mixed');
+  await pg.selectOption('[data-testid="f26-g-cal"]', 'all7');
+  ok(/10 row/.test(await T('[data-testid="f26-g-apply"]')) && await pg.isVisible('[data-testid="f26-gpreview"]'), 'before / after preview');
+  await shot('f26-group');
+  await pg.click('[data-testid="f26-g-apply"]'); await stable();
+  ok(await app(() => window.__wsApp.project.activities.filter(a => +a.id.slice(1) >= 4 && +a.id.slice(1) <= 13).every(a => a.cal === 'all7')), 'calendar set on the 10 groundworks rows');
+  await app(() => window.__wsApp.undo()); await stable();
+  await pg.click('[data-testid="f26-tab-fill"]');
+  await pg.fill('[data-testid="f26-sel"]', 'A4..A6'); await pg.selectOption('[data-testid="f26-fill-key"]', 'req.LAB'); await pg.fill('[data-testid="f26-fill-val"]', '10');
+  await pg.click('[data-testid="f26-distribute"]'); await stable();
+  ok(JSON.stringify(await app(() => ['A4', 'A5', 'A6'].map(id => window.__wsApp.project.activities.find(a => a.id === id).req.LAB))) === '[4,3,3]', 'distribute 10 LAB over A4..A6 = 4 / 3 / 3');
+  await app(() => window.__wsApp.undo()); await stable();
+  await pg.click('[data-testid="f26-tab-clipboard"]');
+  await pg.fill('[data-testid="f26-sel"]', 'A4, A6'); await pg.click('[data-testid="f26-copy"]');
+  ok(/A6/.test(await T('[data-testid="f26-clip"]')) && /A4SS\+3/.test(await T('[data-testid="f26-clip"]')), 'copied rows keep their internal link');
+  await pg.click('[data-testid="f26-paste"]'); await stable();
+  ok(await app(() => { const a = window.__wsApp.project.activities.find(x => x.id === 'A32'); return !!a && a.preds.length === 1 && a.preds[0].id === 'A31' && a.preds[0].type === 'SS'; }), 'paste: A31, A32 with A31 -> A32 SS+3');
+  await app(() => window.__wsApp.undo()); await stable();
+  await pg.fill('[data-testid="f26-sel"]', 'A4..A5'); await pg.fill('[data-testid="f26-tsv"]', 'Zone A\t9\nZone B\t8'); await pg.click('[data-testid="f26-tsv-apply"]'); await stable();
+  ok(await app(() => window.__wsApp.project.activities.find(a => a.id === 'A5').name) === 'Zone B' && await span() === before + 1, 'paste text from Excel: names and durations (A4 8 -> 9 moves the finish +1)');
+  await app(() => window.__wsApp.undo()); await stable();
+  await pg.click('[data-testid="f26-tab-rows"]');
+  await pg.fill('[data-testid="f26-sel"]', 'A11');
+  ok(/Del A11: was A6 -> A11 -> A12, A13; now A6 -> A12, A13/.test(await T('[data-testid="f26-bridge"]')), 'delete preview names the bridged links');
+  await pg.click('[data-testid="f26-del"]'); await stable();
+  ok(await app(() => window.__wsApp.project.activities.find(a => a.id === 'A12').preds.map(l => l.id).sort().join()) === 'A6,A9', 'Del bridges A6 -> A12');
+  await app(() => window.__wsApp.undo()); await stable();
+  await pg.fill('[data-testid="f26-sel"]', 'A4'); await pg.click('[data-testid="f26-phase-below"]'); await stable();
+  ok(await app(() => window.__wsApp.project.activities.some(a => a.wbs === 'Groundworks & foundations / New phase')), 'new phase one level below');
+  await app(() => window.__wsApp.undo()); await stable();
+  await app(() => window.__wsApp.setState({ role: 'viewer' })); await pg.click('[data-testid="f26-tab-search"]'); await stable();
+  ok(await pg.isDisabled('[data-testid="f26-replace-all"]') && /4 match/.test(await T('[data-testid="f26-msg"]')), 'viewer: search works, Replace all disabled');
+  await app(() => window.__wsApp.setState({ role: undefined }));
+}
+
+// ------------------------------------------------------------------ F49 user fields and formulas
+if (want('F49')) {
+  console.log('F49 user fields and formulas');
+  await open('F49');
+  await pg.click('[data-testid="f49-migrate-go"]'); await stable();
+  ok(await pg.isVisible('[data-testid="f49-field-Discipline"]') && await app(() => window.__wsApp.project.ext.F49.values.A4.Discipline) === 'Excavation', 'soft codes migrated to the enum field Discipline');
+  await pg.click('[data-testid="f49-new"]');
+  await pg.fill('[data-testid="f49-def-code"]', 'Rate'); await pg.fill('[data-testid="f49-def-name"]', 'Unit rate'); await pg.click('[data-testid="f49-def-save"]'); await stable();
+  await pg.click('[data-testid="f49-new"]');
+  await pg.fill('[data-testid="f49-def-code"]', 'Work'); await pg.fill('[data-testid="f49-def-name"]', 'Work'); await pg.check('[data-testid="f49-def-byformula"]');
+  await pg.fill('[data-testid="f49-def-formula"]', 'Duration * Rate +');
+  ok(/Error at position 18: expected a value/.test(await T('[data-testid="f49-def-error"]')), 'formula error with its position');
+  ok(await pg.isDisabled('[data-testid="f49-def-save"]'), 'an invalid formula cannot be saved');
+  await pg.fill('[data-testid="f49-def-formula"]', 'Duration * Rate'); await pg.selectOption('[data-testid="f49-def-sum"]', 'sum'); await pg.click('[data-testid="f49-def-save"]'); await stable();
+  await pg.click('[data-testid="f49-tab-fill"]');
+  await pg.selectOption('[data-testid="f49-fill-field"]', 'Rate'); await pg.fill('[data-testid="f49-fill-formula"]', 'if(Critical, 2, 1)');
+  await pg.click('[data-testid="f49-fill-preview"]');
+  ok(await pg.isVisible('[data-testid="f49-fill-rows"]') && !(await app(() => (window.__wsApp.project.ext.F49.values.A4 || {}).Rate)), 'batch fill preview writes nothing');
+  await pg.click('[data-testid="f49-fill-go"]'); await stable();
+  ok(await app(() => window.__wsApp.project.ext.F49.values.A4.Rate) === '2' && await app(() => window.__wsApp.project.ext.F49.values.A5.Rate) === '1', 'batch fill: critical A4 = 2, A5 = 1');
+  await pg.click('[data-testid="f49-tab-fields"]');
+  const rollTxt = await T('[data-testid="f49-rollup-Work"]');
+  ok(/Groundworks & foundations/.test(rollTxt), 'roll-up of Work to the phases: ' + rollTxt.slice(0, 80));
+  await pg.click('[data-testid="f49-tab-change"]');
+  await pg.selectOption('[data-testid="f49-ch-field"]', 'Discipline'); await pg.selectOption('[data-testid="f49-ch-from"]', 'Excavation'); await pg.fill('[data-testid="f49-ch-to"]', 'Earthworks');
+  ok(/2 activities/.test(await T('[data-testid="f49-ch-preview"]')), 'change values preview: A4 A5');
+  await pg.click('[data-testid="f49-ch-go"]'); await stable();
+  ok(await app(() => window.__wsApp.project.ext.F49.values.A5.Discipline) === 'Earthworks', 'Excavation -> Earthworks everywhere');
+  await pg.click('[data-testid="f49-tab-formula"]');
+  ok(await T('[data-testid="f49-tam-U1"]') === '300' && await T('[data-testid="f49-tam-U2"]') === '900', 'TAM worked example: 300 and 900');
+  await pg.fill('[data-testid="f49-editor"]', 'Work / 2');
+  ok(await pg.isVisible('[data-testid="f49-valid"]') && await T('[data-testid="f49-live-A4"]') === '8', 'live result: A4 Work 16 / 2 = 8');
+  await shot('f49-formula');
+  await pg.click('[data-testid="f49-tab-fields"]');
+  await pg.click('[data-testid="f49-new"]'); await pg.fill('[data-testid="f49-def-code"]', 'X'); await pg.fill('[data-testid="f49-def-name"]', 'x'); await pg.check('[data-testid="f49-def-byformula"]'); await pg.fill('[data-testid="f49-def-formula"]', 'Rate'); await pg.click('[data-testid="f49-def-save"]'); await stable();
+  await pg.click('[data-testid="f49-field-Rate"]');
+  await pg.check('[data-testid="f49-def-byformula"]'); await pg.fill('[data-testid="f49-def-formula"]', 'X + 1');
+  ok(/Cycle: Rate → X → Rate/.test(await T('[data-testid="f49-def-error"]')), 'cycle between fields named with its path');
+  await pg.click('[data-testid="f49-tab-standard"]');
+  await pg.fill('[data-testid="f49-alt-DurPlan"]', 'Durasi'); await pg.click('[data-testid="f49-short-DurPlan"]'); await stable();
+  ok(await app(() => window.__wsApp.project.ext.F49.renames.DurPlan.alt) === 'Durasi', 'standard-field rename stored');
+  console.log('F49 persistence on a stored project');
+  await importSpider();
+  await open('F49', null, false);
+  await pg.click('[data-testid="f49-new"]'); await pg.fill('[data-testid="f49-def-code"]', 'Zone'); await pg.fill('[data-testid="f49-def-name"]', 'Zone'); await pg.click('[data-testid="f49-type-text"]'); await pg.click('[data-testid="f49-def-save"]'); await stable();
+  await overlay(false); await pg.click('[data-testid="version-picker"] button:has-text("Save version")'); await stable(); // edits live in memory until Save version
+  await open('F01', null, false);
+  await pg.selectOption('[data-testid="f01-pick"]', 'A'); await stable();
+  await pg.click('[data-testid="f01-page-userFields"]');
+  await pg.fill('[data-testid="f01-uf-Zone"]', 'North'); await pg.click('[data-testid="f01-apply"]'); await stable();
+  ok(await app(() => window.__wsApp.project.ext.F49.values.A.Zone) === 'North', 'F01 page 9 writes the user-field value');
+  await overlay(false);
+  await pg.click('[data-testid="version-picker"] button:has-text("Save version")'); await stable();
+  await pg.reload(); await pg.waitForSelector('[data-ws-harness="F01"] .c01', { timeout: 30000 }); await stable();
+  ok(await app(() => { const e = window.__wsApp.project.ext && window.__wsApp.project.ext.F49; return !!(e && e.fields.some(f => f.code === 'Zone') && e.values.A.Zone === 'North'); }), 'user field and value survive Save version and reload');
 }
 
 ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));

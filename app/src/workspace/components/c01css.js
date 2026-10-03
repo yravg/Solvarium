@@ -38,6 +38,8 @@ const CSS = `
 .c01-in.num { text-align: right; font-family: var(--font-mono); }
 .c01-in:disabled, .c01-in[readonly] { background: var(--card); color: var(--muted); }
 .c01-in.bad { border-color: var(--accent); background: #FFF4EF; }
+.c01-in.edited { border-color: var(--warn-ink); background: #FFF7E0; }
+.c01 input[type=range] { accent-color: var(--accent); }
 .c01-msg { color: var(--bad-ink); font-size: 11px; font-weight: 600; }
 .c01-ok { color: var(--ok-ink); font-size: 11px; font-weight: 600; }
 .c01-ro { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 6px 8px; font: 12px var(--font-mono); color: var(--text); min-height: 30px; }
@@ -113,6 +115,15 @@ const CSS = `
 .c01-shownrow .c01-in { width: 54px; padding: 3px 5px; flex: none; }
 .c01-shownrow .mv { flex: none; border: 1px solid var(--line-2); background: transparent; border-radius: 5px; width: 22px; height: 22px; cursor: pointer; color: var(--muted); padding: 0; }
 .c01-shownrow .mv:hover { background: var(--card); color: var(--text); }
+.c01-selbar { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; padding: 10px 12px; background: var(--card); border-bottom: 1px solid var(--line); }
+.c01-selbar.compact { padding: 6px 10px; gap: 6px; }
+.c01-sel { display: flex; flex-direction: column; gap: 3px; border: 1px solid var(--line-2); background: var(--panel); border-radius: 9px; padding: 5px 8px; min-width: 0; }
+.c01-selbar.compact .c01-sel { flex-direction: row; align-items: center; gap: 6px; padding: 3px 6px; }
+.c01-sel .c01-in { border: 0; background: transparent; padding: 2px 0; font-weight: 700; max-width: 260px; }
+.c01-sel .c01-in:focus { outline: 2px solid var(--accent); }
+.c01-lvl { min-width: 26px; height: 24px; border: 1px solid var(--line-2); background: transparent; border-radius: 99px; font: 600 11px var(--font-mono); cursor: pointer; color: var(--text); }
+.c01-lvl.on { background: var(--ink); color: var(--on-ink-2); border-color: var(--ink); }
+.c01-phase { display: inline-block; max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-top: 2px; }
 .c01-code { font: 13px/1.5 var(--font-mono); width: 100%; min-height: 84px; border: 1px solid var(--line-2); border-radius: 8px; padding: 8px 10px; background: #fff; resize: vertical; color: var(--text); }
 .c01-code.bad { border-color: var(--accent); }
 .c01-caret { background: var(--accent); color: #fff; }
