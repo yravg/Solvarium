@@ -240,7 +240,7 @@ function readWbs(sp, warnings) {
 // Dropping the Monte Carlo rows, layouts, costs and the rest keeps the source small enough to travel with every version of the project
 // (project.spiderSource; the scenario store drops it again, like the calendars). What Spider exported for each activity (dates, float,
 // super / flex, calendar days) is kept so the analysis can show its own figure next to Spider's. networkFromSpider(reduced) === networkFromSpider(full).
-const KEEP_COLS = {
+export const KEEP_COLS = {
   project: ['Code', 'Name', 'Version', 'CurTime'],
   obsCont: ['Code', 'Name', 'Calen', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'DurPlan', 'DurPlanD', 'NumDays', 'Reserv', 'ReservD'],
   activities: ['Code', 'Name', 'Calen', 'DPH', 'Type', 'Prior', 'Alap', 'f_Adjusted', 'f_DRAGH', 'f_DRAGD', 'DurPlan', 'DurPlanD', 'VolPlan', 'StartDir', 'FinDir', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'FinSuperAlap',
