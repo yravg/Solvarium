@@ -1,0 +1,181 @@
+// Quick access, mounted once in App.jsx (one line, before the window host): the global key dispatcher for the command registry
+// (Spider's hot keys, every screen's hotkey, the user's remaps), the overlays (command palette Ctrl+K, shortcut overlay ?, go to Ctrl+G,
+// find bar Ctrl+F / F7, context menu), the mini toolbar over a selection, multi-select (Ctrl / Shift + click on Gantt rows), the
+// breadcrumb strip with back / forward, focus mode and the first-run hint. It renders nothing it does not need: the strip is one row.
+// Keys the window host owns (F2, F6, Alt+arrows in a window, Ctrl+Alt+n, Alt+Shift+Enter, Ctrl+Shift+P) are left to it.
+import React, { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import './quick.css';
+import { tr } from '../../i18n/index.js';
+import { getQuick } from '../logic/quick.js';
+import { buildCommands, stateOf } from '../logic/commands.js';
+import * as K from '../logic/keys.js';
+import { createHistory } from '../logic/history.js';
+import { rowMenuGroups } from '../logic/contextMenu.js';
+import { findMatches } from '../logic/selectionOps.js';
+import * as O from '../logic/appOps.js';
+import { rowIdOf, visibleRows, paintSelection, rowsRect } from './rowDom.js';
+import { openContextMenu } from './menuApi.js';
+import Palette from './Palette.jsx';
+import ShortcutOverlay from './ShortcutOverlay.jsx';
+import GoTo from './GoTo.jsx';
+import FindBar from './FindBar.jsx';
+import ContextMenu from './ContextMenu.jsx';
+import MiniToolbar from './MiniToolbar.jsx';
+import QuickStrip from './QuickStrip.jsx';
+import Extras from './Extras.jsx';
+
+const platform = K.detectPlatform();
+const history = createHistory(40);
+export const navHistory = history;
+let anchor = null; // the row a Shift+click range starts from
+
+export default function QuickAccess({ app, v }) {
+  const quick = getQuick();
+  useSyncExternalStore(quick.subscribe, quick.version, quick.version);
+  const keymap = K.getKeymap();
+  useSyncExternalStore(keymap.subscribe, keymap.version, keymap.version);
+  const qs = quick.get();
+  const appRef = useRef(app); appRef.current = app;
+  const vRef = useRef(v); vRef.current = v;
+  const ready = !!app.state.ready;
+
+  const views = () => [...((vRef.current && vRef.current.mainTabs) || []), ...((vRef.current && vRef.current.labTabs) || [])].map(t => ({ key: t.key, label: t.label }));
+  const build = () => buildCommands({ app: appRef.current, features: appRef.current.wsFeatures ? appRef.current.wsFeatures() : [], views: views(), role: appRef.current.wsRole ? appRef.current.wsRole() : 'planner', projects: appRef.current.state.projRows || [] });
+  const cmds = useMemo(() => (qs.open === 'palette' || qs.open === 'overlay' ? build() : null), [qs.open, qs.rev, app.state.role, app.state.tab, app.state.projRows]);
+
+  // hooks other layers call (the shared context menu, Shift+F10, copy total)
+  quick.hooks.ctx = () => ({ cmds: build(), app: appRef.current, keymap, platform });
+  quick.hooks.rowMenuAt = (a) => {
+    const ids = O.selIds(a), r = rowsRect(ids.length ? ids : []) || { left: window.innerWidth / 3, bottom: window.innerHeight / 3 };
+    openRowMenu(a, r.left + 40, r.bottom - 4, ids);
+  };
+  quick.hooks.copyTotal = () => { const c = build().find(x => x.id === 'copy-total'); if (c) c.run(appRef.current); };
+
+  function openRowMenu(a, x, y, ids) {
+    const title = ids.length === 1 ? ids[0] + ' ' + ((a.project.activities.find(z => z.id === ids[0]) || {}).name || '') : tr('ws.q.mt_n', { n: ids.length });
+    openContextMenu({ x, y, title, groups: rowMenuGroups(tr, {
+      assign: () => quick.mt('assign'), duration: () => quick.mt('duration'), delay: () => quick.mt('delay'),
+    }) });
+  }
+
+  // ---- the key dispatcher ----
+  useEffect(() => {
+    const onKey = (e) => {
+      const a = appRef.current;
+      if (!a.state.ready || e.isComposing) return;
+      if (e.target && e.target.closest && e.target.closest('[data-wq-capture]')) return; // a key-capture field records the key, it does not run it
+      const combo = K.fromEvent(e, platform);
+      if (!combo) return;
+      const q = getQuick(), s = q.get();
+      const stop = () => { e.preventDefault(); e.stopPropagation(); };
+      if (combo === 'Esc') {
+        if (s.menu) { stop(); q.closeMenu(); } else if (s.open) { stop(); q.close(); } else if (s.focusMode) { stop(); q.focus(false); }
+        return;
+      }
+      if (s.open && combo !== 'Ctrl+K' && combo !== 'Ctrl+G') return; // an overlay owns the keyboard
+      if (s.menu) return;
+      if (K.isShellKey(combo) && combo !== 'Alt+Left' && combo !== 'Alt+Right') return; // the window host owns it
+      if (!/\+/.test(combo) && combo.length === 1 && combo !== '?') return; // plain typing
+      const typing = K.isTypingTarget(e.target);
+      if (typing && !K.worksWhileTyping(combo) && combo !== 'Ctrl+G') return;
+      if ((combo === 'Alt+Left' || combo === 'Alt+Right')) {
+        if (e.target && e.target.closest && e.target.closest('[data-ws-gid]')) return; // snapping a window
+        stop(); navStep(a, combo === 'Alt+Left' ? -1 : 1); return;
+      }
+      const list = build(), hit = (K.bindingIndex(list, keymap).get(combo) || [])[0];
+      if (!hit || hit.owner) return;
+      if (hit.plainOnly) {
+        const el = document.activeElement, idle = !el || el === document.body || (el.closest && !!el.closest('[data-testid="gantt-scroll"]') && !K.isTypingTarget(el));
+        if (!idle) return;
+        if ((combo === 'Ctrl+C' || combo === 'Ctrl+X') && String(window.getSelection ? window.getSelection() : '').length) return; // text selected: the browser copies it
+      }
+      stop();
+      const st = stateOf(hit, a);
+      if (!st.ok) { a.toastUndo(hit.label + ': ' + st.reason); return; }
+      hit.run(a);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, []);
+
+  // ---- multi-select (Ctrl / Shift + click) and the row context menu ----
+  useEffect(() => {
+    const onClick = (e) => {
+      const a = appRef.current;
+      if (!(e.ctrlKey || e.metaKey || e.shiftKey) || !a.state.ready || a.state.tab !== 'gantt') return;
+      const id = rowIdOf(e.target);
+      if (!id) return;
+      e.preventDefault(); e.stopPropagation();
+      const cur = O.selIds(a);
+      if (e.shiftKey && anchor && anchor !== id) {
+        const rows = visibleRows().map(r => r.id), i = rows.indexOf(anchor), j = rows.indexOf(id);
+        if (i >= 0 && j >= 0) { O.setSel(a, rows.slice(Math.min(i, j), Math.max(i, j) + 1)); return; }
+      }
+      anchor = id;
+      O.setSel(a, cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id]);
+    };
+    const onMenu = (e) => {
+      const a = appRef.current;
+      if (!a.state.ready || (a.state.tab !== 'gantt' && a.state.tab !== 'data')) return;
+      const id = rowIdOf(e.target);
+      if (!id) return;
+      e.preventDefault();
+      let ids = O.selIds(a);
+      if (!ids.includes(id)) { ids = [id]; O.setSel(a, ids); }
+      openRowMenu(a, e.clientX, e.clientY, ids);
+    };
+    document.addEventListener('click', onClick, true);
+    document.addEventListener('contextmenu', onMenu, true);
+    return () => { document.removeEventListener('click', onClick, true); document.removeEventListener('contextmenu', onMenu, true); };
+  }, []);
+
+  // ---- navigation history (what was opened) ----
+  const last = useRef({ tab: null, id: null, ver: null });
+  useEffect(() => {
+    if (!ready) return;
+    const st = app.state, ids = O.selIds(app), c = app._custom && app._custom.proj && st.datasetKey === 'custom' ? app._custom.proj : null;
+    const tabLabel = (views().find(t => t.key === st.tab) || { label: st.tab }).label;
+    const act = ids.length === 1 && (st.tab === 'gantt' || st.tab === 'data') && app.project ? app.project.activities.find(x => x.id === ids[0]) : null;
+    const ver = c ? c.cutoffId : null;
+    if (ver !== last.current.ver && last.current.ver !== null && ver) history.push({ kind: 'ver', tab: st.tab, ver, id: c.id, label: tr('ws.q.hist_version', { v: c.label || '' }) });
+    else if (act) { if (act.id !== last.current.id || st.tab !== last.current.tab) history.push({ kind: 'act', tab: st.tab, id: act.id, label: act.id + ' ' + act.name }); }
+    else if (st.tab !== last.current.tab || last.current.id) history.push({ kind: 'tab', tab: st.tab, label: tabLabel });
+    last.current = { tab: st.tab, id: act ? act.id : null, ver };
+  });
+
+  function navStep(a, dir) {
+    const e = dir < 0 ? history.back() : history.forward();
+    if (!e) return;
+    if (e.kind === 'ver') {
+      const row = (a.state.projRows || []).find(r => r.id === e.id);
+      if (row) a.projGo(row, e.ver);
+      return;
+    }
+    a.setState({ tab: e.tab, selection: e.kind === 'act' ? e.id : null, menu: null });
+    if (e.kind === 'act') O.revealActivity(a, e.id, { tab: e.tab });
+  }
+
+  // ---- paint multi-selection and find matches; focus mode class ----
+  const ids = O.selIds(app);
+  const matches = useMemo(() => (qs.open === 'find' && app.project ? findMatches(app.project, qs.find.q, qs.find.scope) : []), [qs.open, qs.find.q, qs.find.scope, app.project]);
+  useEffect(() => { paintSelection(ids, qs.open === 'find' ? matches : null); });
+  useEffect(() => { document.documentElement.classList.toggle('ws-focus', !!qs.focusMode); return () => document.documentElement.classList.remove('ws-focus'); }, [qs.focusMode]);
+
+  if (!ready) return null;
+  const prefs = app.wsApi().prefs('U06');
+  const showStrip = prefs.get('strip', true) !== false;
+  const showMini = prefs.get('mini', true) !== false && app.state.tab === 'gantt' && ids.length > 0 && !qs.open && !qs.menu;
+  const onClose = () => quick.close();
+  return (
+    <>
+      {showStrip ? <QuickStrip app={app} history={history} rev={app.state.editRev} /> : null}
+      {qs.open === 'palette' && cmds ? <Palette cmds={cmds} app={app} keymap={keymap} platform={platform} onClose={onClose} /> : null}
+      {qs.open === 'overlay' && cmds ? <ShortcutOverlay cmds={cmds} keymap={keymap} platform={platform} app={app} onClose={onClose} /> : null}
+      {qs.open === 'goto' ? <GoTo app={app} history={history} onClose={onClose} /> : null}
+      {qs.open === 'find' ? <FindBar app={app} matches={matches} onClose={onClose} /> : null}
+      {qs.menu ? <ContextMenu menu={qs.menu} /> : null}
+      {showMini ? <MiniToolbar app={app} ids={ids} /> : null}
+      <Extras app={app} v={v} />
+    </>
+  );
+}

@@ -166,7 +166,7 @@ function builtins() {
     mk({ id: 'goto', group: 'edit', keys: ['Ctrl+G'], run: () => getQuick().open('goto'), enabled: needProject }),
     mk({ id: 'edit-cell', group: 'edit', keys: ['Enter'], run: editCell, enabled: both(needEdit, (app) => (O.selIds(app).length === 1 ? null : tr('ws.cmd.reason_one'))), plainOnly: true }),
     mk({ id: 'copy-total', group: 'edit', keys: ['Ctrl+Shift+C'], run: copyTotal, enabled: needSel, plainOnly: true }),
-    mk({ id: 'context-menu', group: 'edit', keys: ['Shift+F10'], run: (app) => { const fn = getQuick().rowMenuAt; if (fn) fn(app); }, enabled: needProject }),
+    mk({ id: 'context-menu', group: 'edit', keys: ['Shift+F10'], run: (app) => { const fn = getQuick().hooks.rowMenuAt; if (fn) fn(app); }, enabled: needProject }),
     mk({ id: 'link-selected', group: 'edit', keys: ['Ctrl+L'], run: O.linkRows, enabled: both(needEdit, (app) => (O.selIds(app).length >= 2 ? null : tr('ws.cmd.reason_two'))) }),
     mk({ id: 'unlink-selected', group: 'edit', keys: ['Ctrl+Shift+L'], run: O.unlinkRows, enabled: both(needEdit, (app) => (O.selIds(app).length >= 2 ? null : tr('ws.cmd.reason_two'))) }),
     // Calculate
@@ -215,16 +215,14 @@ function builtins() {
   ];
 }
 
-// "Find next / previous" step: the Find bar owns the match list; QuickAccess registers the stepper here.
-let stepper = null;
-export const setFindStepper = (fn) => { stepper = fn; };
-function findStep(dir) { if (stepper) stepper(dir); else getQuick().open('find'); }
+// "Find next / previous": the Find bar (QuickAccess) owns the match list and registers hooks.findStep.
+function findStep(dir) { const h = getQuick().hooks; if (h.findStep) h.findStep(dir); else getQuick().open('find'); }
 
 // Spider rows whose keys the dispatcher must never take while a modal text field is focused are flagged `plainOnly` above: they act
 // on rows, so typing in an input keeps them (Ctrl+A in a text box selects the text).
 
 export function buildCommands(ctx) {
-  const { app, features = [], views = null, role = 'planner' } = ctx;
+  const { app, features = [], views = null, role = 'planner', projects = [] } = ctx;
   const out = [];
   for (const c of builtins()) {
     out.push({ ...c, label: c.labelOf ? c.labelOf() : label(c.id), groupLabel: tr('ws.grp.' + c.group), kind: 'cmd', reason: c.status === 'na' ? naText(c.id) : '' });
@@ -244,6 +242,8 @@ export function buildCommands(ctx) {
   // main tabs ("Go to view")
   const tabs = views || [];
   for (const t of tabs) out.push(mk({ id: 'tab:' + t.key, kind: 'tab', label: t.label, group: 'tabs', groupLabel: tr('ws.grp.tabs'), keys: [], run: (a) => goTab(a, t.key) }));
+  // saved projects ("Open from storage"): the palette reaches them by code or name
+  for (const r of projects.slice(0, 40)) out.push(mk({ id: 'proj:' + r.id, kind: 'project', label: tr('ws.pal.open_project', { code: r.code, name: r.name }), group: 'file', groupLabel: tr('ws.grp.file'), keys: [], keywords: [r.code, r.name], run: (a) => a.projRequestOpen(r) }));
   // View menu items (windows, layouts, panels): mirrored, except the tab list which is the block above
   try {
     for (const sec of buildViewMenu({ app, t: tr, views: tabs })) {
