@@ -506,6 +506,9 @@ const S = {
   'ws.perf.money_note': ['The engine keeps amounts in JS numbers (binary floating point) and rounds to the cent for display; the check above adds the line items to the cent. Time is integer: working days on the day grid, seconds or minutes on the Spider and P6 minute CPM. Decimal-safe money in the engine is not built.', 'Mesin menyimpan jumlah dalam angka JS (floating point biner) dan membulatkan ke sen untuk tampilan; uji di atas menjumlahkan pos sampai sen. Waktu bilangan bulat: hari kerja di grid hari, detik atau menit di CPM menit Spider dan P6. Uang aman-desimal di mesin belum dibuat.'],
   'ws.perf.footer': ['Last calculation', 'Perhitungan terakhir'],
   'ws.perf.auto': ['Recalculate automatically: always on (every edit re-solves the CPM)', 'Hitung ulang otomatis: selalu aktif (setiap edit menghitung ulang CPM)'],
+  'ws.tipfix.data_time': ['Data time, time of day', 'Waktu data, jam'],
+  'ws.tipfix.target_time': ['Target time, time of day', 'Waktu target, jam'],
+  'ws.tipfix.crit_hours': ['Hours of work in the period that make it critical', 'Jam kerja dalam periode yang membuatnya kritis'],
 };
 const en = {}, id = {};
 for (const [k, [e, i]] of Object.entries(S)) { en[k] = e; id[k] = i; }

@@ -75,6 +75,7 @@ import { ganttEditActions } from './state/ganttEdit.js';
 import { ganttMotionActions } from './state/ganttMotion.js';
 import { signalsActions } from './state/signalsView.js';
 import { whyActions } from './state/whyView.js';
+import QuickAccess from './workspace/quick/QuickAccess.jsx';
 
 export default class App extends React.Component {
   _mixins = mixin(this, ioActions, projectActions, scheduleActions, dataTabActions, dragLabActions, howActions, scenarioActions, agentActions, agentChatActions, settingsActions, dashboardActions, spiderActions, workspaceActions, wsWindowActions, ganttEditActions, ganttMotionActions, signalsActions, whyActions, ganttViewActions, ganttLayoutActions, validViewActions, logicActions, historyActions); // state/*.js method groups, bound per instance like arrow fields
@@ -707,6 +708,7 @@ export default class App extends React.Component {
         {v.spider && v.spider.stale ? <SpiderStale s={v.spider} /> : null}
         {v.spider && v.spider.level && v.spider.level.dragJob ? <SpiderDragBar job={v.spider.level.dragJob} /> : null}
         {v.kpiVisible ? <KpiStrip v={v} /> : null}
+        <QuickAccess app={this} v={v} />
         <WindowHost app={this} v={v}>
         <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
           {this.state.tab === 'projects' && pv ? <AnalysisShell ctx={this.analysisCtx(v)} home={<ProjectsHome pv={pv} />} /> : null}

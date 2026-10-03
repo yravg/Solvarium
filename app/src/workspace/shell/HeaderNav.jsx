@@ -6,6 +6,7 @@ import { tr } from '../../i18n/index.js';
 import { G } from './glyphs.jsx';
 import { usePanels } from './adapter.js';
 import * as HN from '../logic/headerNav.js';
+import { getQuick } from '../logic/quick.js';
 
 const TAB_NAME = { projects: 'Projects', dash: 'Dashboard', gantt: 'Gantt', data: 'Data', agent: 'Agent', models: 'Models', assurance: 'Assurance', forensics: 'Forensics', risk: 'Risk', timecost: 'Time–Cost', reports: 'Reports', sim: 'Simulate', how: 'How it works', drag: 'Drag Lab', valid: 'Validation' };
 export const tabName = (k) => TAB_NAME[k] || k;
@@ -46,7 +47,7 @@ export function GroupNav({ app, v, tabs }) {
   const keyNav = (e, k) => {
     const row = [...e.currentTarget.closest('.hdr-groups').querySelectorAll('button.grp')], i = row.indexOf(e.currentTarget);
     if (e.key === 'ArrowRight') { e.preventDefault(); row[(i + 1) % row.length].focus(); } else if (e.key === 'ArrowLeft') { e.preventDefault(); row[(i - 1 + row.length) % row.length].focus(); }
-    else if (e.key === 'ArrowDown') { e.preventDefault(); if (open !== k) toggle(k); setTimeout(() => { const f = document.querySelector('[data-testid="hdr-menu-' + k + '"] button.grp-item'); if (f) f.focus(); }, 0); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); if (open !== k) toggle(k); let n = 0; const go = () => { const f = document.querySelector('[data-testid="hdr-menu-' + k + '"] button.grp-item'); if (f) f.focus(); else if (++n < 20) requestAnimationFrame(go); }; setTimeout(go, 0); } // the menu may render a frame later
   };
   const crumb = HN.breadcrumb(cur);
   return (
@@ -112,11 +113,11 @@ export function LayoutMenu({ app }) {
   );
 }
 
-// Search and commands: the palette (F28) when that screen is registered, otherwise the Project Window, which lists and searches every screen.
+// Search and commands: the Ctrl+K palette (F28) when that screen is registered, otherwise the Project Window, which lists and searches every screen.
 export function SearchButton({ app }) {
   const pal = app.wsFeature ? app.wsFeature('F28') : null, hint = pal && pal.hotkey ? pal.hotkey : 'F2';
   return (
-    <button type="button" className="hdr-search" data-testid="hdr-search" title={tr('ws.hdr.search_title')} aria-label={tr('ws.hdr.search')} onClick={() => app.wsOpen(pal ? 'F28' : 'U01')}>
+    <button type="button" className="hdr-search" data-testid="hdr-search" title={tr('ws.hdr.search_title')} aria-label={tr('ws.hdr.search')} onClick={() => (pal ? getQuick().open('palette') : app.wsOpen('U01'))}>
       <G n="search" s={14} /><span className="t">{tr('ws.hdr.search')}</span><kbd>{hint}</kbd>
     </button>
   );
