@@ -214,7 +214,7 @@ export default function GanttTab({ v, ctx }) {
                   </div>
                 ) : (
                   <div key={r.key} onClick={r.onClick} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
-                    <div className="hv-rowcell" dir={td} data-gt-table="1" style={{ position: 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: r.tblBg, borderRight: '2px solid #D8CDB8', borderBottom: '1px solid #EFE6D4' }}>
+                    <div className="hv-rowcell" dir={td} data-gt-table="1" data-testid={r.aid ? 'gt-row-' + r.aid : undefined} style={{ position: 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: r.tblBg, borderRight: '2px solid #D8CDB8', borderBottom: '1px solid #EFE6D4' }}>
                       <span style={{ width: v.gtIdW || 40, flex: 'none', textAlign: 'center', fontFamily: mono, fontSize: r.fs, fontWeight: 600, color: r.idColor }}>{r.id}</span>
                       <span style={{ width: v.gtNameW, flex: 'none', padding: '0 6px', paddingInlineStart: 6 + (r.lvl || 0) * 12, boxSizing: 'border-box', fontSize: r.fs, color: r.nameColor || '#3E4B41', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</span>
                       <span title={r.codeTitle || ''} style={{ width: v.gtCodeW || 48, flex: 'none', padding: '0 4px', textAlign: 'center', boxSizing: 'border-box' }}>
@@ -222,10 +222,10 @@ export default function GanttTab({ v, ctx }) {
                           <span style={{ display: 'inline-block', fontFamily: mono, fontSize: Math.max(8, (r.fs || 11) - 1.5), fontWeight: 700, letterSpacing: '.04em', padding: '1px 5px', borderRadius: 4, background: '#E8E4DC', color: '#5C6B60' }}>{r.code}</span>
                         ) : <span style={{ color: '#B3A88C' }}>—</span>}
                       </span>
-                      <span style={{ width: v.gtDurW || 52, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: '#5C6B60', boxSizing: 'border-box' }}>{r.dur}</span>
-                      <span style={{ width: v.gtSdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: '#3E4B41', boxSizing: 'border-box' }}>{r.sd}</span>
-                      <span style={{ width: v.gtFdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: '#3E4B41', boxSizing: 'border-box' }}>{r.fd}</span>
-                      <span style={{ width: v.gtTfW || 40, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: r.tfColor, boxSizing: 'border-box' }}>{r.tf}</span>
+                      <span data-testid="gt-cell-dur" style={{ width: v.gtDurW || 52, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: '#5C6B60', boxSizing: 'border-box' }}>{r.dur}</span>
+                      <span data-testid="gt-cell-sd" style={{ width: v.gtSdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: '#3E4B41', boxSizing: 'border-box' }}>{r.sd}</span>
+                      <span data-testid="gt-cell-fd" style={{ width: v.gtFdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: '#3E4B41', boxSizing: 'border-box' }}>{r.fd}</span>
+                      <span data-testid="gt-cell-tf" style={{ width: v.gtTfW || 40, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: r.tfColor, boxSizing: 'border-box' }}>{r.tf}</span>
                       {(v.gtSpCols || []).map((c, i) => { const cell = (r.spCells || [])[i]; return (
                         <span key={c.key} data-testid={'gt-cell-' + c.k} title={cell ? cell.text : ''} style={{ width: c.w, flex: 'none', padding: '0 6px', textAlign: c.num ? 'end' : 'start', fontFamily: mono, fontSize: r.fs, color: cell ? cell.color : '#B3A88C', boxSizing: 'border-box', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cell ? cell.text : ''}</span>
                       ); })}

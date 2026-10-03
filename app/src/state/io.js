@@ -166,6 +166,8 @@ export const ioActions = {
         actuals ? actuals + ' progressed activities' : null,
         excDays ? excDays + ' calendar exception days' : null,
         skipped ? skipped + ' rows skipped' : null,
+        kind === 'SPJ' ? (project.spiderSource ? tr('spider.import_kept', { kb: Math.round(JSON.stringify(project.spiderSource).length / 1024) }) : tr('spider.import_not_kept')) : null,
+        kind === 'SPJ' && project.spiderSource ? tr('spider.import_profile', { profile: tr('spider.profile_spider') }) : null,
         m.linked ? (m.promotedLinks || []).length + ' cross-vessel links applied'
           : m.suggestedLinks && m.suggestedLinks.length ? m.suggestedLinks.length + ' cross-vessel links suggested' : null,
       ].filter(Boolean),

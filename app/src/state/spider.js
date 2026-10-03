@@ -42,27 +42,32 @@ export const spiderActions = {
     const parts = [tr('spider.stamp', { profile: this.calcProfileLabel(prof) })];
     const run = this.spiderRunOf(this.leveled);
     if (prof === 'spider' && run) parts.push(run.picked ? tr('spider.stamp_best') : tr('spider.stamp_rsc', { field: tr('spider.field_' + run.options.field), dir: tr('spider.dir_' + run.options.direction) }));
+    if (prof === 'p6') { const mv = this.minuteView(); if (!mv || !mv.passed) parts.push(tr('spider.stamp_p6_unchecked')); }
     if (prof === 'spider' && a && a.ok && a.stale) parts.push(tr('spider.stamp_stale'));
     else if (prof === 'spider' && a && a.ok && a.edits) parts.push(tr('spider.stamp_edits', { n: a.edits }));
     return parts.join(' · ');
   },
   setCalcProfile(profile) {
     if (!availableProfiles(this.calcAvail()).includes(profile) || profile === this.calcProfile()) return;
-    const c = this.calcState();
+    const c = this.calcState(), wasOn = c.level.on;
     c.profile = profile;
     const run = this.spiderRunOf(this.leveled);
     if (profile !== 'spider' && run) { this.leveled = null; this.levelEvents = null; this._critCache = null; this._opt = null; }
+    this._relevelPending = profile === 'spider' && wasOn; // the run below puts the plan on screen; until then "on" stays as saved
     this.calcPersist();
+    this._relevelPending = false;
     this.pushUpdate('data', tr('spider.updated_profile'), this.calcProfileLabel(profile));
     this.setState(s => ({ calcRev: (s.calcRev || 0) + 1, display: profile !== 'spider' && run ? 'cpm' : s.display, menu: null, twOpen: false, anim: run && profile !== 'spider' ? { ...s.anim, phase: 'idle', playing: false, cursor: 0 } : s.anim }));
-    if (profile === 'spider' && c.level.on) this.spiderLevelRun({}, { silent: true });
+    if (profile === 'spider' && wasOn) this.spiderLevelRun({}, { silent: true });
   },
   calcPersist() {
     const a = this._custom && this._custom.proj, p = this.project;
     if (!a || !this.projApi || !p || !p.spiderSource) return;
     const c = this.calcState(), run = this.spiderRunOf(this.leveled);
+    // under the Spider profile "on" is what is on screen; under another profile the choice is kept, so switching back levels again
+    if (this.calcProfile() === 'spider' && !(c.level.on && !run && this._relevelPending)) c.level.on = !!run;
     try {
-      saveSpiderCalc(this.projApi, a.cutoffId, { profile: c.profile, level: { ...c.level, on: !!run } });
+      saveSpiderCalc(this.projApi, a.cutoffId, { profile: c.profile, level: { ...c.level } });
     } catch { /* the version is read-only or storage is full: the choice stays for this session */ }
   },
   /** after a project or version is opened (initDataset 'custom'): read the saved choice back and re-level when the Spider plan was on */
@@ -139,14 +144,12 @@ export const spiderActions = {
     runs.set(plan, run);
     this.leveled = plan; this.levelEvents = plan.events; this._critCache = null; this._opt = null; this._dragCache = {};
     c.level = { on: true, ...run.options };
-    const before = this._undo ? this._undo.before : null;
     this.calcPersist();
     if (!silent) {
       const h = Math.round(run.workingH * 100) / 100;
       this.toastUndo(tr('spider.level_done', { name: run.picked ? tr('spider.level_best') : tr('spider.level_rsc'), h, cpm: Math.round(run.cpmWorkingH * 10) / 10, ms: Math.round(performance.now() - t0) }));
       this.pushUpdate('level', run.picked ? tr('spider.level_best') : tr('spider.level_rsc'), tr('spider.level_detail', { finish: this.spiderFmt().dateLong(run.finish), links: run.links.length }));
     }
-    void before;
     this.setState(s => ({ display: 'airl', calcRev: (s.calcRev || 0) + 1, menu: null, anim: { ...s.anim, phase: 'idle', playing: false, cursor: plan.events.length } }));
   },
   spiderLevelClear() {
@@ -166,6 +169,7 @@ export const spiderActions = {
   /** RSC drag of the levelled plan: removal + re-levelling, computed on request (one levelling per activity) */
   spiderRscDragRun() {
     const run = this.spiderRunOf(this.leveled); if (!run) return;
+    this.setState({ menu: null });
     this.toastUndo(tr('spider.rscdrag_running'), 600000);
     setTimeout(() => {
       const m = runSpiderRscDrag(run);

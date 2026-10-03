@@ -3993,8 +3993,8 @@ export default {
   "spider.dash_src_rsc": "Spider RSC dates",
   "spider.dash_crit_sub": "{pct}% of activities · total float at or below 0",
   "spider.dash_dur": "{h} h of working time · finish {finish}",
-  "spider.dash_milestone_tf": "{v}",
   "spider.chip_day": "Day grid",
   "spider.chip_spider": "Spider",
   "spider.chip_p6": "P6",
+  "spider.stamp_p6_unchecked": "P6 parity not passed: day-grid dates",
 };
