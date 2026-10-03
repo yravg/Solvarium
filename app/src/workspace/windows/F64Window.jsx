@@ -165,7 +165,7 @@ export default function F64Window({ api }) {
   const addRate = (c) => { if (!nr.date || !(+nr.rate > 0)) { setMsg(t('ws.fin.rate_bad')); return; } const r = setFund(m => FN.updateCurrency(m, c.id, { rates: [...c.rates, { date: nr.date, rate: +nr.rate }] }), t('ws.fin.edit_rates')); if (!r) setNr({ cur: '', date: '', rate: '' }); };
   const renderCurrencies = () => {
     const warn = example ? [{ comp: 'C6', multiplier: -3.234, text: t('ws.fin.export_warning', { name: 'Funding EUR', mult: '-3.234' }) }] : FN.exportMultiplierWarnings(cost, base).map(w => ({ ...w, text: t('ws.fin.export_warning', { name: (cost.components.find(c => c.id === w.comp) || {}).name, mult: w.multiplier }) }));
-    const codes = [base, ...currencies.map(c => c.code)];
+    const codes = [...new Set([base, ...currencies.map(c => c.code)])];
     const totals = !example && calc ? Object.values(calc.components).map(r => { const comp = cost.components.find(c => c.id === r.id); const cc = comp && comp.currency || base; const cv = FN.convert(r.total, cc, reporting, reportDate, currencies, base); return { r, comp, cc, cv }; }).filter(x => Math.abs(x.r.total) > 0.004) : [];
     const rep = totals.reduce((s, x) => s + (x.cv.amount || 0), 0);
     return (
@@ -186,7 +186,7 @@ export default function F64Window({ api }) {
           ))}
         </tbody></table>
         {!example ? <div className="c6-row" style={{ marginTop: 8 }}><input className="c6-in" style={{ width: 80, border: '1px solid var(--line-2)' }} placeholder="EUR" value={nc.code} onChange={e => setNc(x => ({ ...x, code: e.target.value }))} data-testid="f64-cur-new-code" /><input className="c6-in" style={{ width: 60, border: '1px solid var(--line-2)' }} placeholder="€" value={nc.symbol} onChange={e => setNc(x => ({ ...x, symbol: e.target.value }))} />
-          <Btn onClick={() => { const r = setFund(m => FN.addCurrency(m, { code: nc.code.trim(), symbol: nc.symbol }), t('ws.fin.add_cur')); if (!r) setNc({ code: '', symbol: '' }); }} testid="f64-cur-add">+ {t('ws.fin.currency')}</Btn></div> : null}
+          <Btn onClick={() => { const r = setFund(m => FN.addCurrency(m, { code: nc.code.trim(), symbol: nc.symbol }, base), t('ws.fin.add_cur')); if (!r) setNc({ code: '', symbol: '' }); }} testid="f64-cur-add">+ {t('ws.fin.currency')}</Btn></div> : null}
         <Err text={msg} testid="f64-msg" />
         <div className="c6-note" style={{ marginTop: 6 }}>{t('ws.fin.currency_note')}</div>
         {example ? (

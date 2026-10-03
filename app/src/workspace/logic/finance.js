@@ -276,10 +276,11 @@ export function updateTranche(m, id, patch) {
   return { ok: true, model: { ...m, tranches: m.tranches.map(x => (x.id === id ? { ...x, ...patch, ...('amount' in patch ? { amount: +patch.amount } : {}) } : x)) } };
 }
 export const removeTranche = (m, id) => ({ ...m, tranches: m.tranches.filter(x => x.id !== id) });
-export function addCurrency(m, c) {
+/** baseCode: the project's base currency when the model does not store one (derived from the project currency). */
+export function addCurrency(m, c, baseCode) {
   const err = validateCurrency({ rates: [], ...c }); if (err) return { ok: false, error: err };
   const code = c.code.toUpperCase();
-  if (m.currencies.some(x => x.code === code) || code === (m.base || '').toUpperCase()) return { ok: false, error: 'currency ' + code + ' already exists' };
+  if (m.currencies.some(x => x.code === code) || code === (m.base || baseCode || '').toUpperCase()) return { ok: false, error: 'currency ' + code + ' already exists' };
   const { id, seq } = nid(m, 'U');
   return { ok: true, id, model: { ...m, seq, currencies: [...m.currencies, { symbol: '', name: '', usedFor: '', rates: [], ...c, id, code }] } };
 }
