@@ -68,6 +68,28 @@ if (want('F06')) {
   ok(/19/.test(await txt(pg, '[data-testid="f06-fnlt-makespan"]')), 'F06: makespan 19');
   ok((await txt(pg, '[data-testid="f06-dragex-A"]')).startsWith('3') && (await txt(pg, '[data-testid="f06-dragex-rev"]')).startsWith('-5'), 'F06: Fig1 drag A=3, reverse path -5');
   await shot(pg, 'F06');
+  // the Gantt table offers the same reserve columns on this day grid project
+  await pg.evaluate(() => { window.__wsApp.setState({ tab: 'gantt' }); document.querySelector('[data-ws-harness]').style.display = 'none'; });
+  await pg.waitForSelector('[data-testid="gantt-scroll"]');
+  ok(await pg.locator('[data-testid="gt-cols-open"]').count() === 1, 'F06: the Gantt column chooser is offered on a project without a Spider source');
+  ok(await pg.locator('[data-testid="gt-cell-ff"]').count() === 0, 'F06: ... and adds nothing until a column is chosen');
+  await pg.click('[data-testid="gt-cols-open"]');
+  await pg.click('[data-testid="gt-col-ff"] input');
+  await pg.click('[data-testid="gt-col-drag"] input');
+  await pg.click('[data-testid="gt-col-sup"] input');
+  await pg.keyboard.press('Escape');
+  await pg.waitForSelector('[data-testid="gt-row-A11"] [data-testid="gt-cell-ff"]');
+  const cell = async (r, k) => (await txt(pg, '[data-testid="gt-row-' + r + '"] [data-testid="gt-cell-' + k + '"]')).trim();
+  ok(await cell('A11', 'ff') === '7d', 'F06: the unit chosen in the window (days) carries to the Gantt: A11 free float 7 d');
+  await pg.click('[data-testid="gt-unit-h"]');
+  await pg.waitForFunction(() => document.querySelector('[data-testid="gt-row-A11"] [data-testid="gt-cell-ff"]').textContent.trim() === '56h');
+  ok(await cell('A11', 'sup') === '80h', 'F06: Gantt free float of A11 = 56 h (7 wd), super reserve 80 h (10 wd)');
+  await pg.waitForFunction(() => document.querySelector('[data-testid="gt-row-A2"] [data-testid="gt-cell-drag"]').textContent.trim() === '168h');
+  ok(true, 'F06: the 24 h drag calendar chosen in the window carries to the Gantt: A2 DRAG 168 h');
+  await pg.click('[data-testid="gt-dragcal-activity"]');
+  await pg.waitForFunction(() => document.querySelector('[data-testid="gt-row-A2"] [data-testid="gt-cell-drag"]').textContent.trim() === '40h');
+  ok(true, 'F06: switching the Gantt drag calendar to Activity gives 40 h');
+  await shot(pg, 'F06-gantt');
   await done(s, 'F06');
 }
 
