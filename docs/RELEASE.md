@@ -36,6 +36,8 @@ Tick every box in order. When a step fails, stop and fix the cause before you co
   npm run test:server
   npm run test:server-auth
   npm run test:server-ai
+  npm run test:server-db
+  DATABASE_URL=postgres://... npm run test:server-pg   # the server suites on PostgreSQL (skips with a notice when unset)
   ```
 
 - [ ] `npm run test:engine` reports the j30 optimum 43 and the j12051_2 replay at 227 days.

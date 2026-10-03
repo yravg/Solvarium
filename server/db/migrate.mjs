@@ -31,10 +31,12 @@ export async function migrate(db) {
   });
 }
 
-export { openDb, databaseTarget } from './index.mjs';
+// index.mjs imports migrate() from here and this file imports index.mjs back: a cycle, safe because each only uses
+// the other's functions after both modules have loaded (a static import here, never a top-level await on it).
+import { openDb, databaseTarget } from './index.mjs';
+export { openDb, databaseTarget };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const { openDb, databaseTarget } = await import('./index.mjs');
   const db = await openDb(databaseTarget(process.argv[2]), { migrate: false });
   console.log('applied:', (await migrate(db)).join(', ') || 'nothing (up to date)');
   await db.close();
