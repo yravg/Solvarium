@@ -1,0 +1,198 @@
+// UI smoke for the workspace foundation (W1): Project Window (U01) from the header, Projects home and F2; search + Enter; favourites;
+// planned and role-gated entries; dockable windows (U02): drag to a dock hint with the snap preview, magnetic guide, tab group,
+// maximise / restore / minimise / close, Esc, keyboard snap; layout kept on reload; Reset; View menu and status bar (F02); rail pin
+// by drag; lazy window props, load failure and Retry through temporary descriptors registered on the dev server.
+// Usage: node scripts/test-ws-w1-ui.mjs   (dev server: npx vite --port 33101, UI_URL=http://localhost:33101; SHOT_DIR=... keeps screenshots)
+import { chromium } from 'playwright';
+
+const BASE = process.env.UI_URL || 'http://localhost:33033';
+const SHOTS = process.env.SHOT_DIR || '';
+let fails = 0;
+const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
+const shot = (pg, n) => (SHOTS ? pg.screenshot({ path: SHOTS + '/ws-w1-' + n + '.png' }) : null);
+
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 1500, height: 900 } });
+const pg = await ctx.newPage();
+const errors = [];
+pg.on('pageerror', e => { if (!/chunk missing/.test(e.message)) errors.push(e.message); }); // the F98 probe fails on purpose (React dev reports caught errors)
+await pg.goto(BASE);
+await pg.waitForSelector('.gtop');
+await pg.waitForSelector('[data-testid="ws-status"]', { timeout: 30000 });
+
+const win = (k) => pg.locator('[data-testid="ws-win-' + k + '"]');
+const layerBox = () => pg.locator('[data-testid="ws-layer"]').boundingBox();
+async function grabTitle(k) {
+  const b = await win(k).locator('.ws-title').first().boundingBox();
+  const x = b.x + 12, y = b.y + b.height / 2;
+  await pg.mouse.move(x, y); await pg.mouse.down(); await pg.mouse.move(x + 12, y + 8, { steps: 3 });
+  return { x, y };
+}
+async function dragTitleTo(k, tx, ty, during) {
+  await grabTitle(k);
+  await pg.mouse.move(tx, ty, { steps: 10 });
+  if (during) await during();
+  await pg.mouse.up();
+  await pg.waitForTimeout(150);
+}
+const rectOf = async (k) => win(k).boundingBox();
+
+try {
+  // ---- U01 opens from the header, lists everything, searches ----
+  await pg.click('[data-testid="ws-pw-open"]');
+  await pg.waitForSelector('[data-testid="pw"]');
+  ok(await win('U01').getAttribute('role') === 'dialog' && await win('U01').getAttribute('data-mode') === 'float', 'header button opens the Project Window as a floating window');
+  ok(await pg.locator('[data-testid^="pw-cat-"]').count() === 10, 'ten category groups');
+  const nEntries = await pg.locator('[data-testid^="pw-entry-"]').count();
+  ok(nEntries >= 87, 'every catalog entry is listed (' + nEntries + ')');
+  ok(await pg.getAttribute('[data-testid="pw-entry-F03"]', 'aria-disabled') === 'true' && await pg.getAttribute('[data-testid="pw-entry-F03"]', 'data-state') === 'planned', 'an unbuilt screen is planned and greyed');
+  await pg.click('[data-testid="pw-entry-F03"]', { force: true });
+  ok(!(await win('F03').count()), 'a planned entry does not open');
+  ok(/Calculation|day grid|Spider|P6/i.test(await pg.innerText('[data-testid="pw-stamp"]')), 'health strip carries the calculation stamp');
+  await shot(pg, '01-project-window');
+  await pg.click('[data-testid="pw-star-F02"]');
+  ok(await pg.locator('[data-testid="pw-favs"] [data-testid="pw-chip-F02"]').count() === 1, 'star pins an entry to Favourites');
+  await pg.click('[data-testid="pw-role-viewer"]');
+  ok(await pg.isVisible('[data-testid="pw-preview-note"]'), 'role preview: viewer note shown');
+  await pg.click('[data-testid="pw-role-planner"]');
+  await pg.fill('[data-testid="pw-search"]', 'layouts');
+  ok(/match/.test(await pg.innerText('[data-testid="pw-count"]')) && await pg.locator('[data-testid="pw-entry-U02"] mark').count() === 1, 'search filters and highlights the match');
+  ok(await pg.locator('[data-testid="pw-entry-U02"].sel').count() === 1, 'the first openable hit is marked for Enter');
+  await pg.press('[data-testid="pw-search"]', 'Enter');
+  await win('U02').waitFor();
+  ok(await win('U02').isVisible(), 'Enter opens the first hit as a window');
+  ok(await pg.locator('[data-testid="pw-recent"] [data-testid="pw-chip-U02"]').count() === 1, 'it shows up in Recent');
+
+  // ---- dock by dragging U02 onto the right dock hint; preview + hints while dragging ----
+  const L = await layerBox();
+  let sawHints = false, sawPreview = '';
+  await dragTitleTo('U02', L.x + L.width - 28, L.y + L.height / 2, async () => {
+    sawHints = await pg.locator('[data-testid="ws-hint-right"]').count() === 1;
+    sawPreview = await pg.locator('[data-testid="ws-snap-preview"]').getAttribute('data-kind').catch(() => '');
+    await shot(pg, '02-drag-dock-right');
+  });
+  ok(sawHints && sawPreview === 'dock', 'while dragging: dock hints and the dock preview (' + sawPreview + ')');
+  ok(await pg.locator('[data-testid="ws-dock-right"] [data-testid="ws-win-U02"]').count() === 1, 'dropped on the right hint: U02 is docked right');
+
+  // ---- magnetic guide: F02 floated close to the left workspace edge ----
+  await pg.click('[data-testid="pw-chip-F02"]');
+  await win('F02').waitFor();
+  const r = await rectOf('F02');
+  let sawGuide = false;
+  const g0 = await grabTitle('F02');
+  // grabbed 12 px right of the window edge: pointer at L.x + 17 puts the window edge 5 px from the workspace edge, outside the 12 px edge band
+  await pg.mouse.move(L.x + 5 + (g0.x - r.x), g0.y + 40, { steps: 10 });
+  sawGuide = await pg.locator('[data-testid="ws-snap-guide"]').count() > 0;
+  await shot(pg, '03-snap-guide');
+  await pg.mouse.up(); await pg.waitForTimeout(150);
+  ok(sawGuide, 'a magnetic snap guide shows near the workspace edge');
+  ok(Math.abs((await rectOf('F02')).x - L.x) <= 1, 'released: the window snapped onto the edge');
+
+  // ---- tab group: drop F02 onto the docked U02 title ----
+  const tb = await win('U02').locator('.ws-title').boundingBox();
+  await dragTitleTo('F02', tb.x + tb.width / 2 - 40, tb.y + tb.height / 2);
+  ok(await pg.locator('[data-testid="ws-dock-right"] [data-testid="ws-tab-F02"]').count() === 1 && await pg.locator('[data-testid="ws-dock-right"] [data-testid="ws-tab-U02"]').count() === 1, 'dropping on a title makes a tab group');
+  // keyboard: Alt+Shift+Left snaps the focused float (the Project Window) to the left half, which uncovers the right dock
+  await win('U01').locator('.ws-title').click({ position: { x: 20, y: 10 } });
+  await pg.keyboard.press('Alt+Shift+ArrowLeft');
+  await pg.waitForTimeout(150);
+  const half = await rectOf('U01');
+  ok(Math.abs(half.x - L.x) <= 1 && Math.abs(half.width - L.width / 2) <= 2, 'Alt+Shift+Left snaps to the left half');
+  await pg.click('[data-testid="ws-tab-U02"]');
+  ok(await pg.isVisible('[data-testid="wm"]') && !(await pg.isVisible('[data-testid="shell"]')), 'clicking a tab shows that window');
+  await shot(pg, '04-tab-group');
+
+  // ---- maximise / restore / minimise / close the Project Window ----
+  await pg.click('[data-testid="ws-max-U01"]');
+  ok(await win('U01').getAttribute('data-mode') === 'max', 'maximise');
+  await pg.click('[data-testid="ws-max-U01"]');
+  ok(await win('U01').getAttribute('data-mode') === 'float', 'restore');
+  await pg.click('[data-testid="ws-min-U01"]');
+  ok(!(await win('U01').isVisible()) && await pg.isVisible('[data-testid="ws-restore-U01"]'), 'minimise to the tray');
+  await pg.click('[data-testid="ws-restore-U01"]');
+  ok(await win('U01').isVisible(), 'restore from the tray');
+
+
+  // ---- layout survives a reload ----
+  await pg.reload();
+  await pg.waitForSelector('[data-testid="ws-status"]', { timeout: 30000 });
+  await win('U01').waitFor();
+  ok(await pg.locator('[data-testid="ws-dock-right"] [data-testid="ws-tab-F02"]').count() === 1 && await win('U01').isVisible(), 'reload keeps the layout (docked tab group + float)');
+  ok(await pg.locator('[data-testid="pw-favs"] [data-testid="pw-chip-F02"]').count() === 1, 'favourites persist');
+  await shot(pg, '05-after-reload');
+
+  // ---- Esc closes the focused float; F2 opens the Project Window again ----
+  await win('U01').locator('.ws-title').click({ position: { x: 20, y: 10 } });
+  await pg.keyboard.press('Escape');
+  ok(!(await win('U01').count()), 'Esc closes the focused floating window');
+  await pg.keyboard.press('F2');
+  await win('U01').waitFor();
+  ok(await win('U01').isVisible(), 'F2 opens the Project Window');
+
+  // ---- drag an entry onto the left rail to pin it ----
+  const src = await pg.locator('[data-testid="pw-entry-U02"]').boundingBox();
+  await pg.mouse.move(src.x + 40, src.y + 10); await pg.mouse.down(); await pg.mouse.move(src.x + 60, src.y + 20, { steps: 4 });
+  const slot = pg.locator('[data-testid="ws-rail-slot"]');
+  await slot.waitFor({ timeout: 3000 }).catch(() => {});
+  const sb = await slot.boundingBox().catch(() => null);
+  if (sb) { await pg.mouse.move(sb.x + sb.width / 2, sb.y + sb.height / 2, { steps: 8 }); }
+  await pg.mouse.up(); await pg.waitForTimeout(200);
+  ok(!!sb && await pg.locator('[data-testid="ws-rail-pin-U02"]').count() === 1, 'dragging an entry onto the rail pins it');
+  await shot(pg, '06-rail-pin');
+
+  // ---- View menu + status bar (F02) ----
+  await pg.click('[data-testid="ws-view-toggle"]');
+  ok(await pg.isVisible('[data-testid="ws-view-menu"]') && await pg.locator('[data-testid="ws-view-open:U01"]').count() === 1, 'View menu lists the open windows');
+  await shot(pg, '07-view-menu');
+  await pg.click('[data-testid="ws-view-panel:status"]');
+  ok(!(await pg.isVisible('[data-testid="ws-status"]')) && await pg.isVisible('[data-testid="app-version"]'), 'View > Status bar hides the status bar (version strip stays)');
+  await pg.click('[data-testid="ws-view-toggle"]'); await pg.click('[data-testid="ws-view-panel:status"]');
+  ok(await pg.isVisible('[data-testid="ws-status"]') && /selected/.test(await pg.innerText('[data-testid="ws-sb-sel"]')), 'and shows it again with the selection count');
+  ok(/There are \d+ activities in the project/.test(await pg.title()), 'window title carries the activity count: ' + await pg.title());
+
+  // ---- lazy windows: props reach the window, a failing chunk shows Retry (temporary descriptors, dev server only) ----
+  const hasHook = await pg.evaluate(() => !!window.__wsApp);
+  ok(hasHook, 'dev hook present');
+  if (hasHook) {
+    await pg.evaluate(() => {
+      const R = window.__wsReact, app = window.__wsApp;
+      window.__wsTries = 0;
+      app.wsRegister({ id: 'F97', name: 'Probe window', category: 'help', state: 'available', minRole: 'viewer', singleton: true, keywords: [], size: { w: 420, h: 260 }, dock: null,
+        load: () => Promise.resolve({ default: ({ props, win }) => R.createElement('div', { 'data-testid': 'probe', 'data-key': win.key }, props.msg || '') }) });
+      app.wsRegister({ id: 'F98', name: 'Broken window', category: 'help', state: 'available', minRole: 'viewer', singleton: true, keywords: [], size: { w: 420, h: 260 }, dock: null,
+        load: () => { window.__wsTries++; return Promise.reject(new Error('chunk missing')); } });
+      app.wsRegister({ id: 'F96', name: 'Admin only', category: 'help', state: 'available', minRole: 'admin', singleton: true, keywords: [], size: { w: 420, h: 260 }, load: () => Promise.resolve({ default: () => null }) });
+      app.wsOpen('F97', { msg: 'hello' });
+    });
+    await pg.waitForSelector('[data-testid="probe"]');
+    ok(await pg.innerText('[data-testid="probe"]') === 'hello', 'props reach the lazy window');
+    await pg.evaluate(() => window.__wsApp.wsOpen('F97', { msg: 'again' }));
+    await pg.waitForTimeout(100);
+    ok(await pg.locator('[data-testid="probe"]').count() === 1 && await pg.innerText('[data-testid="probe"]') === 'again', 'singleton: opening again re-uses the window with the new props');
+    await pg.evaluate(() => window.__wsApp.wsOpen('F98'));
+    await pg.waitForSelector('[data-testid="ws-failed-F98"]');
+    ok(/chunk missing/.test(await pg.innerText('[data-testid="ws-failed-F98"]')), 'a failing window shows the error');
+    await pg.click('[data-testid="ws-retry-F98"]');
+    await pg.waitForTimeout(200);
+    ok(await pg.evaluate(() => window.__wsTries) >= 2, 'Retry loads the chunk again');
+    const r96 = await pg.evaluate(() => window.__wsApp.wsOpen('F96'));
+    ok(!r96.ok && /admin/.test(r96.error) && await pg.isVisible('[data-testid="toast"]'), 'a role-gated feature does not open; the toast says why');
+    await shot(pg, '08-lazy');
+  }
+
+  // ---- Reset layout from the View menu; Projects home button ----
+  await pg.click('[data-testid="ws-view-toggle"]'); await pg.click('[data-testid="ws-view-reset"]');
+  ok(!(await pg.locator('[data-testid^="ws-win-"]').count()), 'Reset layout closes every window');
+  await pg.click('.gt-tabs button:text-is("Projects")');
+  await pg.click('[data-testid="projects-pw-open"]');
+  await win('U01').waitFor();
+  ok(await win('U01').isVisible(), 'Projects home opens the Project Window');
+  await pg.keyboard.press('F6');
+  ok(await pg.locator('.gt-tabs button[aria-selected="true"]').first().innerText() === 'Dashboard', 'F6 cycles to the next view');
+} catch (e) { ok(false, 'threw: ' + e.message.split('\n')[0]); }
+
+ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
+if (fails && SHOTS) await pg.screenshot({ path: SHOTS + '/ws-w1-ui-failed.png' });
+await browser.close();
+console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');
+process.exit(fails ? 1 : 0);
