@@ -47,7 +47,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   // table side: column widths, split position, collapsed nodes, which Gantt view (saved with the layout)
   colW: {}, tableW: null, collapsed: {}, view: 'act', wbs: null,
   // Spider columns (F06): which of them show, the unit of every float / drag cell, and the table sort (a header click)
-  spiderCols: ['ff', 'drag', 'crit'], floatUnit: 'h', dragCal: 'activity', sortKey: null, sortDir: 'asc',
+  spiderCols: ['ff', 'drag', 'crit'], reserveCols: [], floatUnit: 'h', dragCal: 'activity', sortKey: null, sortDir: 'asc',
 });
 
 const oneOf = (v, list, d) => (list.includes(v) ? v : d);
@@ -93,6 +93,7 @@ export function normalizeSettings(s) {
   o.tableW = o.tableW == null || o.tableW === '' ? null : num(o.tableW, 380, 760, null);
   o.view = oneOf(o.view, ['act', 'res', 'tl'], 'act');
   o.spiderCols = (Array.isArray(o.spiderCols) ? o.spiderCols : D.spiderCols).filter((x, i, a) => SPIDER_COLS_ALL.includes(x) && a.indexOf(x) === i);
+  o.reserveCols = (Array.isArray(o.reserveCols) ? o.reserveCols : D.reserveCols).filter((x, i, a) => SPIDER_COLS_ALL.includes(x) && a.indexOf(x) === i); // F06: the same columns on a project without a Spider source (default none)
   o.floatUnit = oneOf(o.floatUnit, FLOAT_UNITS, D.floatUnit);
   o.dragCal = oneOf(o.dragCal, DRAG_CALS, D.dragCal);
   o.sortKey = SORT_KEYS.includes(o.sortKey) ? o.sortKey : null;
