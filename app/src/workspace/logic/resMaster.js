@@ -36,6 +36,47 @@ export function resourceTable(project, assignments, plan) {
   });
 }
 
+// ------------------------------------------------------------------------------------------------------------ pool filter, columns, export
+/** The pool types of the board's example (people, machines, equipment, services); any other pool code a project uses is listed after them. */
+export const POOL_TYPES = ['MO', 'MAQ', 'EQP', 'SRV'];
+/** The table's twelve columns in order, and the two extra ones the chooser can add (pool and type are shown inside the name cell by default). */
+export const TABLE_COLUMNS = ['code', 'name', 'flags', 'qty', 'cost', 'dur', 'workers', 'vol_rem', 'vol_act', 'days_act', 'start', 'finish'];
+export const EXTRA_COLUMNS = ['pool', 'type'];
+const ALL_COLUMNS = [...TABLE_COLUMNS.slice(0, 2), ...EXTRA_COLUMNS, ...TABLE_COLUMNS.slice(2)];
+const poolRank = (p) => { const i = POOL_TYPES.indexOf(p); return i < 0 ? POOL_TYPES.length : i; };
+/** Pools in use: [{ pool, n }], the standard types first (even at 0), then the others by name, then '' (no pool) when some resource has none. */
+export function poolsOf(table) {
+  const n = new Map(POOL_TYPES.map(p => [p, 0]));
+  for (const r of table) n.set(r.pool || '', (n.get(r.pool || '') || 0) + 1);
+  const rest = [...n.keys()].filter(k => !POOL_TYPES.includes(k) && k !== '').sort();
+  return [...POOL_TYPES, ...rest, ...(n.has('') ? [''] : [])].map(pool => ({ pool, n: n.get(pool) }));
+}
+/** The rows the toolbar shows: type chip (all, labour, nonlabour, nouse, nopeak), pool ('' / undefined = any) and the search text (code, name, pool). */
+export function filterResourceTable(table, { filter = 'all', pool, q = '' } = {}) {
+  return table.filter(r => (filter === 'all' || (filter === 'labour' && r.type === 'labour') || (filter === 'nonlabour' && r.type !== 'labour') || (filter === 'nouse' && !r.flags.use) || (filter === 'nopeak' && !r.flags.peak))
+    && (!pool || r.pool === pool) && (!q || (r.id + ' ' + r.name + ' ' + (r.pool || '')).toLowerCase().includes(q.toLowerCase())));
+}
+/** Group by pool (standard order, then others, then no pool): [{ pool, rows, qty, cost }]. */
+export function groupByPool(rows) {
+  const m = new Map();
+  for (const r of rows) { const k = r.pool || ''; if (!m.has(k)) m.set(k, []); m.get(k).push(r); }
+  return [...m.entries()].sort((a, b) => (a[0] === '' ? 1 : b[0] === '' ? -1 : poolRank(a[0]) - poolRank(b[0]) || (a[0] < b[0] ? -1 : 1)))
+    .map(([pool, rs]) => ({ pool, rows: rs, qty: rs.reduce((s, r) => s + r.qty, 0), cost: rs.reduce((s, r) => s + r.cost, 0) }));
+}
+/** Columns the chooser keeps: a saved list (or null = the default twelve) cut to known keys, in table order; code and name always stay. */
+export function visibleColumns(saved) {
+  if (!Array.isArray(saved)) return TABLE_COLUMNS.slice();
+  const keep = new Set([...saved, 'code', 'name']);
+  return ALL_COLUMNS.filter(k => keep.has(k));
+}
+/** The table as { title, cols: [label], rows } for tableToXlsx / tableToCsv: only the chosen columns of the rows given; dates through fmtDate. */
+export function tableForExport(rows, cols, label, fmtDate) {
+  const val = { code: r => r.id, name: r => r.name, pool: r => r.pool || '', type: r => r.type, flags: r => ['use', 'peak', 'aggregate'].map((k, i) => (r.flags[k] ? 'SPA'[i] : '-')).join(''), qty: r => r.qty, cost: r => r.cost, dur: r => r.durHours, workers: r => r.workers,
+    vol_rem: r => r.volRemaining, vol_act: r => r.volActual, days_act: r => r.durDaysActual, start: r => (r.start == null ? '' : fmtDate(r.start)), finish: r => (r.finish == null ? '' : fmtDate(r.finish)) };
+  const use = cols.filter(k => val[k]);
+  return { title: 'Resources', cols: use.map(label), rows: rows.map(r => use.map(k => val[k](r))) };
+}
+
 // ------------------------------------------------------------------------------------------------------------ properties
 export const RES_TYPES = ['labour', 'nonlabour', 'material'];
 /**
