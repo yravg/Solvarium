@@ -72,7 +72,7 @@ export const dashboardActions = {
       healthLine: c ? `${c.pass}/${dcmaF.length} pass` : '',
       healthRows: (dcmaF || []).map(f => ({ key: f.id, title: f.title, status: f.status, message: f.message, count: f.ids.length ? f.ids.length + ' act' : '' })),
       onRunChecks: this.runDcmaChecks,
-      onReport: dcmaF ? () => this.downloadText((p.name || 'project').replace(/[^\w.-]+/g, '_') + '-health-report.md', '> ' + this.calcStamp() + '\n\n' + buildHealthReportMd(p, bl, dcmaF), 'text/markdown') : null,
+      onReport: dcmaF ? () => this.downloadText((p.name || 'project').replace(/[^\w.-]+/g, '_') + '-health-report.md', '> ' + this.calcStamp() + '\n\n' + buildHealthReportMd(p, this.cpmForView(), dcmaF), 'text/markdown') : null,
       critLine: critIds.length + ' activities · ' + (sdv ? Math.round(spDurD * 10) / 10 + 'wd' : cpmSpan + unit),
       spiderLine: sdv ? tr('spider.dash_dur', { h: Math.round(spDurH * 100) / 100, finish: spFmt.dateLong(spFinish) }) : null,
       critRows: critIds.slice().sort((a, b) => (dd.S[a.id] ?? 0) - (dd.S[b.id] ?? 0)).slice(0, 40).map(a => ({ key: a.id, id: a.id, name: a.name, dates: sdv && spRow(a.id) ? spStart(a.id) + ' → ' + spFin(a.id) : fmtD(dd.S[a.id] ?? 0) + ' → ' + fmtD(Math.max(dd.S[a.id] ?? 0, (dd.F[a.id] ?? 0) - 1)), onClick: () => this.setState({ tab: 'gantt', selection: a.id }) })),

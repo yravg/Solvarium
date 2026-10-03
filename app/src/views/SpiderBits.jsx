@@ -79,17 +79,26 @@ export function ProfileChip({ s, open, onToggle }) {
 }
 
 // Validation tab: the live calculation against what Spider exported into the file
-export function SpiderParityCard({ p }) {
-  if (!p) return null;
+export function SpiderParityCard({ p: all }) {
+  const [pick, setPick] = React.useState(null);
+  if (!all) return null;
+  const mode = pick && all.modes[pick] ? pick : all.mode;
+  const p = all.modes[mode];
   const tone = p.state === 'passed' ? '#2F6B4F' : p.state === 'failed' ? '#D9482B' : '#C88A2D';
   return (
     <div style={card} data-testid="spider-parity-card">
       <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid #EAE0CC', flexWrap: 'wrap' }}>
         <span style={secLbl}>{tr('spider.parity_hd')}</span>
         <span style={{ fontSize: 11, color: '#8A8264' }}>{tr('spider.parity_sub', { tol: p.tolH })}</span>
+        {all.modes.rsc ? (
+          <div className="seg" data-testid="spider-parity-modes" style={{ background: '#EFE6D4' }}>
+            {['cpm', 'rsc'].map(k => <button key={k} type="button" className={'pill' + (mode === k ? ' on' : '')} data-testid={'spider-parity-mode-' + k} onClick={() => setPick(k)} style={mode === k ? undefined : { color: '#5C6B60' }}>{tr('spider.parity_mode_' + k)}</button>)}
+          </div>
+        ) : null}
         <div style={{ flex: 1 }} />
         <span data-testid="spider-parity-state" data-state={p.state} style={{ fontFamily: mono, fontSize: 10.5, fontWeight: 700, padding: '2px 9px', borderRadius: 10, background: p.state === 'passed' ? '#DCE8DD' : p.state === 'failed' ? '#F7E3DC' : '#F8F0DC', color: tone }}>{tr('spider.parity_state_' + p.state)}</span>
       </div>
+      {p.optionsLabel ? <div data-testid="spider-parity-options" style={{ padding: '6px 14px 0', fontFamily: mono, fontSize: 10.5, color: '#5C6B60' }}>{p.optionsLabel}</div> : null}
       {p.state === 'nothing' ? <div style={{ padding: '10px 14px', fontSize: 11.5, color: '#8A8264' }} data-testid="spider-parity-nothing">{tr('spider.parity_nothing')}</div> : (
         <div style={{ padding: '8px 14px 10px' }}>
           {p.edits ? <div data-testid="spider-parity-edited" style={{ fontSize: 11, color: '#8A6A3A', background: '#F8F0DC', border: '1px solid #E3CD98', borderRadius: 5, padding: '5px 9px', marginBottom: 8 }}>{tr('spider.parity_edited', { n: p.edits })}</div> : null}
