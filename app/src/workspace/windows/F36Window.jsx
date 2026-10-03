@@ -1,0 +1,204 @@
+// F36 Comparison: the open schedule against its baseline, another project or the previous version, with the field-level differences, a
+// comparison Gantt (current bars over compared bars), the option to create the activities only the compared project has, results kept per kind,
+// and the CPM plan against the levelled / optimised one. Logic: workspace/logic/compare.js over the forensic diff (analysis/forensics/diff.js).
+import React from 'react';
+import * as C from '../logic/compare.js';
+import { baselineOf } from '../logic/versions.js';
+import { fmtDate } from '../../projects/store.js';
+import { spiderAnalysis } from '../../analysis/parity/api.js';
+import { useAppRev, useRun, Btn, Chip, Sec, Kpi, Check, stamp } from './c08kit.jsx';
+
+const STATUS_KIND = { added: 'good', deleted: 'bad', changed: 'warn' };
+const dmy = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(2, 4) : '');
+
+export default function F36Window({ api, props }) {
+  const t = api.t, app = api.app, store = app.projApi;
+  useAppRev(api);
+  const project = api.project(), startDate = app.state.startDate;
+  const rows = app.state.projRows || [], active = app.projActive ? app.projActive() : null;
+  const rec = C.readResults(project);
+  const [kind, setKind] = React.useState((props && props.kind) || 'baseline');
+  const [other, setOther] = React.useState({ code: '', ver: '' });
+  const [cmpSide, setCmpSide] = React.useState(null);
+  const [loadErr, setLoadErr] = React.useState('');
+  const [run, err, setErr] = useRun();
+  const [ok, setOk] = React.useState('');
+  const [setup, setSetup] = React.useState(false);
+  const [chip, setChip] = React.useState('all');
+  const [onlyMoved, setOnlyMoved] = React.useState(true);
+  const [create, setCreate] = React.useState(false);
+  const swap = !!rec.swap, settings = rec.fields || C.defaultFieldSettings();
+  React.useEffect(() => { app.projLoad && app.projLoad(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pick = C.pickCompared(kind, { rows, active, baseline: baselineOf(project), otherCode: other.code, otherVer: other.ver });
+  // the compared side is loaded from the store (read-only)
+  React.useEffect(() => {
+    let dead = false;
+    setCmpSide(null); setLoadErr('');
+    if (!pick.cid) return undefined;
+    (async () => {
+      try { const v = await store.loadVersion(pick.cid); if (!dead) setCmpSide(C.sideOf(pick.label, v.project, v.startDate || startDate)); } catch (e) { if (!dead) setLoadErr(e.message); }
+    })();
+    return () => { dead = true; };
+  }, [kind, pick.cid, rows.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const cur = C.sideOf(t('ws.cmp.current', { label: active ? active.cutoff.label : project.name }), project, startDate);
+  const res = React.useMemo(() => {
+    if (!cmpSide) return null;
+    try { return { d: C.runCompare(cmpSide, cur, { settings, swap }), g: C.ganttRows(cmpSide, cur) }; } catch (e) { return { error: e.message }; }
+  }, [cmpSide, project, startDate, swap, JSON.stringify(settings)]); // eslint-disable-line react-hooks/exhaustive-deps
+  const d = res && res.d, g = (res && res.g) || [];
+  const spider = React.useMemo(() => {
+    if (!cmpSide || !project.spiderSource || !cmpSide.project.spiderSource) return null;
+    const a = spiderAnalysis(cmpSide.project), b = spiderAnalysis(project);
+    return a && b && a.ok && b.ok ? { from: a.finish, to: b.finish } : null;
+  }, [cmpSide, project]);
+
+  const saveRec = (next, label) => api.setExt('F36', next, label);
+  const setSwap = (v) => saveRec({ ...rec, swap: v }, t('ws.cmp.swap_label'));
+  const setField = (key, patch) => saveRec({ ...rec, fields: { ...settings, [key]: { ...settings[key], ...patch } } }, t('ws.cmp.fields_label'));
+  const keep = () => saveRec(C.withResult(C.readResults(api.project()), kind, C.resultRecord(kind, d)), t('ws.cmp.keep_label'));
+  const drop = (k) => saveRec(C.dropResult(C.readResults(api.project()), k), t('ws.cmp.drop_label'));
+  const missing = cmpSide ? C.createMissing(project, cmpSide) : { created: [] };
+  const doCreate = () => run(async () => {
+    const r = api.commit(missing.project, t('ws.cmp.create_label', { n: missing.created.length }));
+    if (!r.ok) throw new Error(r.error);
+    setOk(t('ws.cmp.created', { n: missing.created.length, ids: missing.created.join(', ') })); setCreate(false);
+  });
+  const shownRows = d ? d.changes.filter(r => (chip === 'all' || r.chip === chip || r.status === chip)) : [];
+  const byCat = C.CATS.map(([k, label]) => ({ k, label, rows: shownRows.filter(r => r.cat === k) })).filter(c => c.rows.length);
+  const plans = C.planFinishes({ cpm: app.baseline, lev: app.leveled, startDate, wd: project.defaultCal === 'wd5', label: t('ws.cmp.levelled') });
+  const reasonText = pick.reason ? t('ws.cmp.r_' + pick.reason.replace('-', '_')) : '';
+
+  // ---- Gantt geometry
+  const ganttShown = g.filter(r => !onlyMoved || r.only || (r.shift != null && r.shift !== 0)).slice(0, 60);
+  const all = ganttShown.flatMap(r => [r.cur, r.cmp]).filter(Boolean);
+  const t0 = all.length ? Math.min(...all.map(x => Date.parse(x.s + 'T00:00:00Z'))) : 0, t1 = all.length ? Math.max(...all.map(x => Date.parse(x.f + 'T00:00:00Z'))) + 86400000 : 1;
+  const W = 640, X = (iso) => 150 + ((Date.parse(iso + 'T00:00:00Z') - t0) / (t1 - t0 || 1)) * W, RH = 22;
+
+  return (
+    <div className="c4" data-testid="f36">
+      <div className="c4-head">
+        <span className="c4-title">{t('ws.cmp.title')}</span>
+        <span className="c4-sub" data-testid="f36-sides">{d ? d.from + '  →  ' + d.to : (pick.label || '')}</span>
+        <span className="c4-grow" />
+        {C.KINDS.map(k => <Btn key={k} kind={kind === k ? 'primary' : undefined} onClick={() => setKind(k)} data-testid={'f36-kind-' + k}>{t('ws.cmp.k_' + k)}</Btn>)}
+        <Btn onClick={() => setSetup(s => !s)} data-testid="f36-setup-btn">{t('ws.cmp.setup')}</Btn>
+      </div>
+      <div className="c4-body">
+        {err ? <div className="c8-banner bad" role="alert" data-testid="f36-error"><span>{err}</span></div> : null}
+        {ok ? <div className="c8-banner good" data-testid="f36-ok"><span>{ok}</span><span className="c4-grow" /><Btn onClick={() => setOk('')}>{t('ws.ver.dismiss')}</Btn></div> : null}
+        {loadErr ? <div className="c8-banner bad">{loadErr}</div> : null}
+        {setup ? (
+          <Sec title={t('ws.cmp.setup')} testid="f36-setup">
+            <div className="c8-bar">
+              <Check checked={swap} onChange={setSwap} label={t('ws.cmp.swap')} sub={t('ws.cmp.swap_sub')} testid="f36-swap" />
+            </div>
+            {kind === 'project' ? (
+              <div className="c8-bar" style={{ margin: '6px 0' }}>
+                <select value={other.code} onChange={e => setOther({ code: e.target.value, ver: '' })} aria-label={t('ws.ver.code')} data-testid="f36-other-code"><option value="">{t('ws.cmp.pick_project')}</option>{rows.map(p => <option key={p.id} value={p.code}>{p.code} {p.name}</option>)}</select>
+                <select value={other.ver} onChange={e => setOther({ ...other, ver: e.target.value })} aria-label={t('ws.ver.version')} data-testid="f36-other-ver"><option value="">{t('ws.ver.pick')}</option>{((rows.find(p => p.code === other.code) || { cutoffs: [] }).cutoffs).map(c => <option key={c.id} value={c.ver}>{c.label}</option>)}</select>
+              </div>
+            ) : null}
+            <table className="c4-tbl" data-testid="f36-fields">
+              <thead><tr><th>{t('ws.cmp.field')}</th><th>{t('ws.cmp.category')}</th><th>{t('ws.cmp.shown')}</th><th>{t('ws.cmp.compared')}</th></tr></thead>
+              <tbody>
+                {C.FIELDS.map(f => (
+                  <tr key={f.key}><td>{f.label}</td><td className="c4-muted">{C.CAT_LABEL[f.cat]}</td>
+                    <td><input type="checkbox" checked={settings[f.key].shown !== false} onChange={e => setField(f.key, { shown: e.target.checked })} aria-label={f.label + ' ' + t('ws.cmp.shown')} data-testid={'f36-shown-' + f.key} /></td>
+                    <td><input type="checkbox" checked={settings[f.key].compared !== false} onChange={e => setField(f.key, { compared: e.target.checked })} aria-label={f.label + ' ' + t('ws.cmp.compared')} data-testid={'f36-compared-' + f.key} /></td></tr>
+                ))}
+              </tbody>
+            </table>
+          </Sec>
+        ) : null}
+
+        {!cmpSide && !loadErr ? (
+          <Sec testid="f36-none" kind={pick.reason === 'baseline-missing' ? 'bad' : 'warn'}>
+            <div className="c4-note" data-testid="f36-reason">{reasonText || t('ws.cmp.loading')}</div>
+            {kind === 'project' ? <div className="c8-bar" style={{ marginTop: 6 }}><Btn onClick={() => setSetup(true)}>{t('ws.cmp.pick_project')}</Btn></div> : null}
+            {kind === 'baseline' ? <div className="c8-bar" style={{ marginTop: 6 }}><Btn onClick={() => api.open('F05', { tab: 'versions' })} data-testid="f36-open-f05">{t('ws.cmp.open_versions')}</Btn></div> : null}
+          </Sec>
+        ) : null}
+        {res && res.error ? <div className="c8-banner bad" data-testid="f36-diff-error">{t('ws.cmp.cannot', { error: res.error })}</div> : null}
+
+        {d ? (
+          <>
+            <div className="c4-kpis">
+              <Kpi label={t('ws.cmp.finish_from')} value={d.finishFrom ? dmy(d.finishFrom) : '—'} sub={d.from} testid="f36-fin-from" />
+              <Kpi label={t('ws.cmp.finish_to')} value={d.finishTo ? dmy(d.finishTo) : '—'} sub={d.to} testid="f36-fin-to" />
+              <Kpi label={t('ws.cmp.shift')} value={d.finishDeltaWd == null ? '—' : (d.finishDeltaWd > 0 ? '+' : '') + d.finishDeltaWd + ' wd'} sub={d.finishDeltaDays == null ? '' : (d.finishDeltaDays > 0 ? '+' : '') + d.finishDeltaDays + ' d'} testid="f36-shift" />
+              <Kpi label={t('ws.cmp.changes')} value={d.total} sub={t('ws.cmp.counts', { a: d.statusCounts.added, d: d.statusCounts.deleted, c: d.statusCounts.changed })} testid="f36-total" />
+              <Kpi label={t('ws.cmp.matched')} value={d.matched} sub={Math.round(d.pctChanged * 100) + '% ' + t('ws.cmp.changed_word')} />
+            </div>
+            {spider ? <div className="c4-note" data-testid="f36-spider">{t('ws.cmp.spider_finish', { a: new Date(spider.from).toISOString().slice(0, 16).replace('T', ' '), b: new Date(spider.to).toISOString().slice(0, 16).replace('T', ' '), h: Math.round((spider.to - spider.from) / 360000) / 10 })}</div> : null}
+            <div className="c8-bar">
+              {['all', 'added', 'deleted', 'changed'].map(k => <Btn key={k} kind={chip === k ? 'primary' : undefined} onClick={() => setChip(k)} data-testid={'f36-chip-' + k}>{t('ws.cmp.s_' + k)}{k !== 'all' ? ' ' + d.statusCounts[k] : ' ' + d.total}</Btn>)}
+              <span className="c4-grow" />
+              <Btn onClick={keep} data-testid="f36-keep">{t('ws.cmp.keep')}</Btn>
+            </div>
+            <div className="c8-scroll" style={{ maxHeight: 280, minHeight: 120, flexShrink: 0 }}>
+              <table className="c4-tbl" data-testid="f36-table">
+                <thead><tr><th>{t('ws.cmp.status')}</th><th>ID</th><th>{t('ws.cmp.item')}</th><th>{t('ws.cmp.field')}</th><th>{d.from}</th><th>{d.to}</th><th>{t('ws.cmp.note')}</th></tr></thead>
+                <tbody>
+                  {byCat.flatMap(c => [<tr key={'c' + c.k}><td colSpan={7}><b>{c.label}</b> <span className="c4-muted">{c.rows.length}</span></td></tr>,
+                    ...c.rows.map((r, i) => <tr key={c.k + i} data-testid={'f36-row-' + c.k}><td><Chip kind={STATUS_KIND[r.status]}>{t('ws.cmp.s_' + r.status)}</Chip>{r.flag ? <Chip kind="warn">{r.flag}</Chip> : null}</td><td className="c4-mono">{r.id}</td><td>{r.item}</td><td>{r.field}</td><td className="c4-muted">{r.a}</td><td><b>{r.b}</b></td><td className="c4-muted">{r.note}</td></tr>)])}
+                  {!byCat.length ? <tr><td colSpan={7} className="c4-muted" data-testid="f36-nodiff">{t('ws.cmp.identical')}</td></tr> : null}
+                </tbody>
+              </table>
+            </div>
+
+            <Sec title={t('ws.cmp.gantt')} testid="f36-gantt" right={<Check checked={onlyMoved} onChange={setOnlyMoved} label={t('ws.cmp.only_moved')} testid="f36-moved" />}>
+              {ganttShown.length ? (
+                <div style={{ overflow: 'auto' }}>
+                  <svg className="c8-svg" width={W + 170} height={ganttShown.length * RH + 24} role="img" aria-label={t('ws.cmp.gantt')}>
+                    <text x={150} y={12}>{dmy(new Date(t0).toISOString().slice(0, 10))}</text><text x={150 + W} y={12} textAnchor="end">{dmy(new Date(t1 - 86400000).toISOString().slice(0, 10))}</text>
+                    {ganttShown.map((r, i) => {
+                      const y = 20 + i * RH;
+                      return (
+                        <g key={r.id} data-testid={'f36-bar-' + r.id}>
+                          <text x={4} y={y + 12}>{(r.id + ' ' + r.name).slice(0, 24)}</text>
+                          {r.cmp ? <rect x={X(r.cmp.s)} y={y + 10} width={Math.max(3, X(addDay(r.cmp.f)) - X(r.cmp.s))} height={5} rx={2} fill={r.only === 'cmp' ? 'none' : '#C9BFA6'} stroke={r.only === 'cmp' ? '#8A8264' : 'none'} strokeDasharray={r.only === 'cmp' ? '3 2' : undefined} /> : null}
+                          {r.cur ? <rect x={X(r.cur.s)} y={y + 3} width={Math.max(3, X(addDay(r.cur.f)) - X(r.cur.s))} height={6} rx={2} fill={r.only === 'cur' ? '#2F6B4F' : '#14332C'} /> : null}
+                        </g>
+                      );
+                    })}
+                  </svg>
+                  <div className="c8-legend"><span><i style={{ background: '#14332C' }} />{t('ws.cmp.lg_cur')}</span><span><i style={{ background: '#C9BFA6' }} />{t('ws.cmp.lg_cmp')}</span><span><i style={{ background: 'none', border: '1px dashed #8A8264' }} />{t('ws.cmp.lg_only')}</span></div>
+                </div>
+              ) : <div className="c4-note">{t('ws.cmp.no_bars')}</div>}
+            </Sec>
+
+            <Sec title={t('ws.cmp.create_title')} testid="f36-create">
+              <Check checked={create} onChange={setCreate} label={t('ws.cmp.create_opt')} sub={t('ws.cmp.create_sub')} testid="f36-create-opt" />
+              {create ? (
+                <div className="c8-bar" style={{ marginTop: 6 }}>
+                  <span className="c4-note" data-testid="f36-create-n">{missing.created.length ? t('ws.cmp.create_list', { n: missing.created.length, ids: missing.created.slice(0, 12).join(', ') }) : t('ws.cmp.create_none')}</span>
+                  <Btn kind="primary" onClick={doCreate} disabled={!missing.created.length} data-testid="f36-create-go">{t('ws.cmp.create_go')}</Btn>
+                </div>
+              ) : null}
+            </Sec>
+          </>
+        ) : null}
+
+        <div className="c8-cols">
+          <Sec title={t('ws.cmp.results')} testid="f36-results">
+            {Object.keys(rec.results).length ? Object.values(rec.results).map(r => (
+              <div key={r.kind} className="c4-row" data-testid={'f36-result-' + r.kind}><b>{t('ws.cmp.k_' + r.kind)}</b><span className="c4-muted">{r.from} {'→'} {r.to} · {r.total} {t('ws.cmp.changes').toLowerCase()} · {stamp(r.at)}</span><span className="c4-grow" />
+                <Btn kind="link" onClick={() => drop(r.kind)} data-testid={'f36-drop-' + r.kind}>{t('ws.cmp.drop')}</Btn></div>
+            )) : <div className="c4-note">{t('ws.cmp.no_results')}</div>}
+            <div className="c8-bar" style={{ marginTop: 8 }}><Btn onClick={() => api.open('F62', { recreate: true })} data-testid="f36-recreate">{t('ws.cmp.recreate')}</Btn></div>
+          </Sec>
+          <Sec title={t('ws.cmp.plans')} testid="f36-plans">
+            {plans ? (
+              <table className="c4-tbl"><thead><tr><th>{t('ws.cmp.plan')}</th><th>{t('ws.cmp.finish')}</th><th className="n">{t('ws.cmp.days')}</th><th className="n">{t('ws.cmp.vs_cpm')}</th></tr></thead>
+                <tbody>{plans.rows.map(r => <tr key={r.key} data-testid={'f36-plan-' + r.key}><td>{r.label}</td><td>{fmtDate(r.finish)}</td><td className="n c4-mono">{r.days}</td><td className="n c4-mono">{r.key === 'cpm' ? '' : (r.deltaDays > 0 ? '+' : '') + r.deltaDays + ' d'}</td></tr>)}</tbody></table>
+            ) : null}
+            {plans && plans.rows.length < 2 ? <div className="c8-bar" style={{ marginTop: 6 }}><span className="c4-note">{t('ws.cmp.no_lev')}</span><Btn onClick={() => app.runLevel(false)} data-testid="f36-level">{t('ws.cmp.level')}</Btn></div> : null}
+          </Sec>
+        </div>
+      </div>
+    </div>
+  );
+}
+const addDay = (iso) => new Date(Date.parse(iso + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10);
