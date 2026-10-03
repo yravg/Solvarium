@@ -37,6 +37,8 @@ Every one of the 81 boards has a descriptor, a window, strings and tests. Six bo
 | F60 | The Risk menu (Settings Ctrl+, / Analyze Ctrl+R / Success probability / Re-create trends / Synchronize / Delete results) does not exist | c09-c10 |
 | F08 | The acceptance register has 17 of the 110 AT ids (SP-20-38) | c09-c10 |
 
+**Status at merge (3 Oct):** the six w3 screens were built by the other session and landed with PR 6 (all 87 screens exist on `main`); the w3 builds from this alignment (`ws-align/w3a`, `ws-align/w3b`) were not merged. The clusters c01-c12 and w1-w2 fixes are merged. Anything in the reports not yet fixed is listed in `STATE.md` ("Not added on purpose") or stays open in the cluster report status tables.
+
 ## Decisions on what is added and what is not
 
 **Added** (the work of this branch): every gap in the reports that is a control, a menu, a panel, a column, an export or an option, a display of data the app already has, or the wiring of an existing setting; the six w3 screens; and the Must stories.
