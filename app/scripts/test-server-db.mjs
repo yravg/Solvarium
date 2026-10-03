@@ -6,6 +6,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { execFileSync, spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { openDb, openTestDb, isPgUrl, databaseTarget } from '../../server/db/index.mjs';
@@ -123,7 +124,7 @@ console.log('append-only tables');
 
 console.log('command line entry points');
 {
-  const root = new URL('../../server/', import.meta.url).pathname;
+  const root = fileURLToPath(new URL('../../server/', import.meta.url));
   const dir = mkdtempSync(join(tmpdir(), 'schedmate-cli-'));
   let target, cleanup = async () => {}, env = { ...process.env, DATABASE_URL: '' };
   if (PG) { // a whole throwaway database, as in production (the public schema)
@@ -143,7 +144,7 @@ console.log('command line entry points');
     let out = ''; child.stdout.on('data', d => { out += d; }); child.stderr.on('data', d => { out += d; });
     let health = null;
     for (let i = 0; i < 50 && !health; i++) { await sleep(150); health = await fetch(`http://127.0.0.1:${port}/health`).then(r => r.json()).catch(() => null); }
-    child.kill();
+    await new Promise(r => { child.once('exit', r); child.kill(); }); // Windows keeps the SQLite file locked until the child is gone
     ok(health && health.ok === true && out.includes(PG ? '(postgres)' : '(sqlite)'), 'node server/index.mjs starts on ' + (PG ? 'PostgreSQL (DATABASE_URL)' : 'the SQLite file') + ' and answers /health: ' + out.trim().split('\n')[0]);
   } finally { await cleanup(); rmSync(dir, { recursive: true, force: true }); }
 }
