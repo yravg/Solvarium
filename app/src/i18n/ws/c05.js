@@ -221,7 +221,7 @@ const P = {
   'ws.f14.h_material_off': ['Material histograms need materials in the project.', 'Histogram material butuh material di proyek.'],
   'ws.f14.h_user_off': ['User-field histograms need a numeric user field on the activities.', 'Histogram kolom pengguna butuh kolom pengguna numerik pada aktivitas.'],
   'ws.f14.mat_all': ['All materials', 'Semua material'],
-  'ws.f14.mat_caption': ['{name}: used {use} {unit}, supplied {sup}, lowest balance {min}. Bars are use per period, green marks supply, the line is the balance (red when it goes negative).', '{name}: dipakai {use} {unit}, dipasok {sup}, saldo terendah {min}. Batang adalah pemakaian per periode, hijau menandai pasokan, garis adalah saldo (merah bila negatif).'],
+  'ws.f14.mat_caption': ['{name}: used {use} {unit}, supplied {sup} {unit}, lowest balance {min}. Bars are use per period, green marks supply, the line is the balance (red when it goes negative).', '{name}: dipakai {use} {unit}, dipasok {sup} {unit}, saldo terendah {min}. Batang adalah pemakaian per periode, hijau menandai pasokan, garis adalah saldo (merah bila negatif).'],
   'ws.f14.h_off_note': ['Material and User field stay disabled until materials or a numeric user field exist.', 'Material dan Kolom pengguna tetap nonaktif sampai ada material atau kolom pengguna numerik.'],
   'ws.f14.uf_caption': ['User field {key} summed by period, total {total}. Each activity\'s value is spread over its working days.', 'Kolom pengguna {key} dijumlah per periode, total {total}. Nilai tiap aktivitas disebar pada hari kerjanya.'],
   'ws.f14.pkg_package': ['Package', 'Paket'],
