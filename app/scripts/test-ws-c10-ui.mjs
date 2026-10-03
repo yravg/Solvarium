@@ -181,6 +181,49 @@ if (want('F27')) {
   await shot('F27');
 }
 
+if (want('F38')) {
+  console.log('F38 Documentation hub');
+  await openWin('F38');
+  ok((await pg.$$('[data-testid^="f38-tag-"]:not([data-testid="f38-tag-rule"])')).length === 6, 'six evidence tags');
+  ok((await text('f38-audit-README-spider.md')).includes('untagged') || (await text('f38-audit-README-spider.md')).includes('all sections tagged'), 'the format pages carry a tag audit');
+  await pg.click(T('f38-nav-sources'));
+  ok((await pg.$$('[data-testid^="f38-src-"]:not([data-testid="f38-src-note"])')).length === 15, 'source register: 15 entries');
+  ok((await text('f38-src-note')).includes('12 sources are held outside'), 'twelve held outside the repo');
+  ok(!/\.(xer|xlsx)\b/i.test(await text('f38-sources')), 'no client file name in the register');
+  await pg.click(T('f38-nav-schema'));
+  ok((await text('f38-field-Activity.dur')).includes('days (wd)') && (await text('f38-field-Activity.dur')).includes('DurPlan'), 'Activity.dur: unit days (wd), Spider DurPlan');
+  await pg.click(T('f38-ent-Resource'));
+  ok(await pg.isVisible(T('f38-field-Resource.rate')), 'entity tab switches the fields');
+  ok((await text('f38-schema-check')).includes('Every schema field is found'), 'the schema describes the open project');
+  ok((await text('f38-schema')).includes('Switch / Trigger'), 'reserved entities listed');
+  await pg.click(T('f38-nav-coverage'));
+  const allReq = (await pg.$$('[data-testid^="f38-req-"]')).length;
+  await pg.check(T('f38-missing-only'));
+  const gapReq = (await pg.$$('[data-testid^="f38-req-"]')).length;
+  ok(allReq === 15 && gapReq === 3, 'requirements 15; missing only shows the 3 with a gap (' + gapReq + ')');
+  ok((await text('f38-cov-sum')).includes('12 / 15') && (await text('f38-cov-sum')).includes('80 %'), 'coverage 12 / 15 = 80 %');
+  ok((await text('f38-req-R-ACC-01')).includes('planned'), 'the planned row is marked planned');
+  await pg.click(T('f38-nav-formulas'));
+  ok((await text('f38-formula-costs')).includes('cost = dur x sum(units x rate per day)'), 'cost formula shown');
+  await pg.click(T('f38-link-cpm-costs'));
+  ok(/Worked example on the open project, activity A\d+/.test(await text('f38-example')), 'worked example reads the open project');
+  await pg.click(T('f38-nav-scope'));
+  ok((await text('f38-exit-MVP')).includes('4') && (await text('f38-exit-MVP')).includes('82 wd'), 'MVP exit criterion with counts');
+  ok((await text('f38-exit-v2')).includes('No exit criteria in the Spider PRD'), 'v2 has no exit criteria');
+  ok((await pg.getAttribute(T('f38-item-v1-mat'), 'data-status')) === 'missing', 'materials and funding are missing in v1');
+  await pg.fill(T('f38-q'), 'levelling');
+  ok((await pg.$$('[data-testid^="f38-hit-"]')).length >= 2, 'search finds the formula and requirement pages');
+  await pg.click(T('f38-hit-formulas'));
+  ok(await pg.isVisible(T('f38-formulas')) && !(await pg.isVisible(T('f38-results'))), 'a hit opens its section and clears the search');
+  await pg.fill(T('f38-q'), 'zzzz');
+  ok(await pg.isVisible(T('f38-no-hit')), 'no hit says so');
+  await pg.fill(T('f38-q'), '');
+  const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click(T('f38-md'))]);
+  ok(/documentation-hub/.test(dl.suggestedFilename()), 'Markdown export');
+  await pg.click(T('f38-nav-tags'));
+  await shot('F38');
+}
+
 await browser.close();
 if (errors.length) { console.log('console errors:', errors.slice(0, 5)); fails++; }
 console.log(fails ? 'FAILED ' + fails : 'test-ws-c10-ui: all checks passed');
