@@ -16,8 +16,9 @@ import { syncSpiderSource } from '../src/io/spiderEdit.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
 import { readSpiderResourceModel } from '../src/analysis/parity/spiderRsc.js';
 import { resizePreview, variableRows } from '../src/workspace/logic/resize.js';
-import { planContext } from '../src/workspace/logic/plan.js';
-import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
+import { planContext, bookingsOf, usageOf } from '../src/workspace/logic/plan.js';
+import * as LD from '../src/workspace/logic/loading.js';
+import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLevel.js';
 
 let passes = 0;
 const ok = (c, m) => { assert.ok(c, m); passes++; };
@@ -89,6 +90,7 @@ const road = () => SP.spiderToProject(roadFile()).project;
   const l = RM.setAssignment(r.project, 'drl|r|R1', { load: 75, loadMin: 50, variable: true, prod: 5, numberMin: 1.5, team: 'T1', typeKey: 'ZEM_EX' }); ok(!l.error, 'load / minimums / variable / prod / team / type key accepted');
   const p = l.project, row = RM.readAssignments(p).rows.find(x => x.key === 'drl|r|R1');
   eq([row.number, row.load, row.loadMin, row.variable, row.prod, row.numberMin, row.team, row.typeKey], [2.5, 75, 50, true, 5, 1.5, 'T1', 'ZEM_EX'], 'every attribute reads back');
+  eq(row.overCap, false, '1.875 units fit a resource of 11'); eq(RM.readAssignments(RM.setAssignment(p0, 'drl|r|R1', { number: 12 }).project).rows[0].overCap, true, 'Number 12 on a resource of 11 can never be levelled: flagged');
   near(row.hours, 47.619 * 2.5 * 0.75, 'hours scale with the workload: 47.619 x 2.5 x 75 %', 1e-9);
   near(row.cost, 47.619 * 2.5 * 0.75 * 10, 'cost scales with the workload', 1e-9);
   eq(p.activities.find(a => a.id === 'drl').req, { R1: 3 }, 'the day grid mirrors the importer: round(2.5) = 3');
@@ -169,6 +171,89 @@ section('F11 resize: variable assignments between NumberMin and Number (preview 
   const app = { leveled: { x: 1 }, levelEvents: [{ id: 'A15', delayed: 3 }, { id: 'A14', delayed: 0 }], spiderRunOf: () => null };
   const pc = planContext(app); eq([pc.kind, [...pc.delays.keys()], pc.delays.get('A15').days], ['airl', ['A15'], 3], 'AIRL: A15 is delayed by 3 days');
   eq(planContext({ leveled: null }).kind, 'cpm', 'no levelled plan: cpm');
+}
+
+// ================================================================= F14 loading: peaks, overload windows, histograms, roll-ups
+section('F14 loading: peaks, overload windows and the report on the Riverside demo');
+{
+  const p = E.buildConstruction(), c = E.solveCPM(p), R = RM.readResources(p), A = RM.readAssignments(p), bk = bookingsOf(A.rows);
+  const m = LD.loadingModel({ project: p, resources: R, usage: c.usage, S: c.S, F: c.F, makespan: c.makespan, bookings: bk });
+  eq(m.totals, { resDays: 29, windows: 10, overloaded: 5, counted: 6, maxDeficit: 3 }, '29 overloaded res-days in 10 windows, 5 of 6 resources, largest deficit 3');
+  eq(m.windows.map(w => [w.res, w.from, w.to + 1, w.peak]), c.overloads.map(o => [o.res, o.from, o.to, o.peak]), 'the windows are the engine\'s own overloads (from, to, peak)');
+  eq(m.windows[0].acts, ['A4', 'A5', 'A6'], 'first Excavators window (30-Jul to 2-Aug, 4 wd): A4 A5 A6 (2 + 2 + 1 = 5 against 2)');
+  eq([m.windows[0].wd, m.windows[0].peak, m.windows[0].cap, m.windows[0].deficit], [4, 5, 2, 3], 'Wd 4, peak 5, capacity 2, Quantity [Deficit] 3');
+  const kpi = (() => { let n = 0; for (const r of p.resources) for (let t = 0; t <= c.makespan; t++) if (c.usage[r.id][t] > r.cap) n++; return n; })();
+  eq(m.totals.resDays, kpi, 'the res-day count equals the KPI strip\'s overloadCount');
+  const lv = E.airl(p, E.makeOrder(p, 'LST')), ml = LD.loadingModel({ project: p, resources: R, usage: lv.usage, S: lv.S, F: lv.F, makespan: lv.makespan, bookings: bk });
+  eq(ml.totals.resDays, 0, 'after levelling: 29 -> 0 res-days, no windows');
+  const pt = LD.peakTable(m, ml);
+  eq(pt.map(r => [r.id, r.cap, r.peak, r.deficit, r.levPeak, r.levDeficit]), [['LAB', 8, 8, 0, 8, 0], ['EXC', 2, 5, 3, 2, 0], ['PIL', 1, 2, 1, 1, 0], ['CRP', 4, 5, 1, 4, 0], ['STL', 3, 4, 1, 2, 0], ['MEP', 3, 4, 1, 3, 0]], 'peak table: available, CPM peak, deficit, levelled peak, deficit 0 everywhere');
+  // the peak flag: a resource that is not counted leaves the report
+  const R2 = R.map(r => (r.id === 'EXC' ? { ...r, peak: false } : r)), m2 = LD.loadingModel({ project: p, resources: R2, usage: c.usage, S: c.S, F: c.F, makespan: c.makespan, bookings: bk });
+  eq([m2.totals.resDays, m2.totals.windows, m2.totals.overloaded], [21, 8, 4], 'EXC peak flag off: 29 -> 21 res-days (its 8 leave the report), 8 windows');
+  eq(m2.res.find(r => r.id === 'EXC').peak, 5, 'the resource itself is still measured');
+  // availability that varies (F57): the requirement is judged against that day\'s availability
+  const m3 = LD.loadingModel({ project: p, resources: R, usage: c.usage, S: c.S, F: c.F, makespan: c.makespan, bookings: bk, avail: (r, t) => (r.id === 'EXC' && t >= 15 && t <= 18 ? 5 : r.cap) });
+  eq([m3.totals.resDays, m3.windows.filter(w => w.res === 'EXC').length], [25, 1], 'EXC available 5 on days 15-18: those 4 res-days disappear, one window left');
+  // the Markdown report
+  const md = LD.overloadReportMd(m, { project: 'Riverside Depot', view: 'unleveled', fmtDay: t => 'd' + t });
+  ok(/^# Resource overloads/m.test(md) && /UNLEVELED - 29 res-days, 10 windows/.test(md) && /\| Excavators \(EXC\) \| d15 \| d18 \| 4 \| 5 \| 2 \| 3 \| A4 A5 A6 \|/.test(md) && /Total: 29 res-days/.test(md), 'Markdown report: title, label, a window row, total');
+  ok(/No overloads/.test(LD.overloadReportMd(ml, { view: 'leveled' })) && /LEVELED - 0 res-days/.test(LD.overloadReportMd(ml, { view: 'leveled' })), 'the levelled report says so');
+  // centre roll-up
+  const g = LD.sumGroup(m.res.filter(r => r.id === 'EXC' || r.id === 'PIL'), 3);
+  eq([g.peak, g.limit, g.overDays], [5, 3, 8], 'centre EXC + PIL against its simple-sum limit 3: peak 5, 8 res-days above');
+  const gl = LD.sumGroup(ml.res.filter(r => r.id === 'EXC' || r.id === 'PIL'), 3); eq(gl.overDays, 0, 'after levelling the centre sum stays within the limit 3 here');
+  eq(LD.departmentsOf(R).map(d => d.name), ['labour'], 'departments follow the resource type');
+}
+section('F14 loading: buckets, cost per period, package roll-up');
+{
+  // 14 days: 1 2 3 0 0 0 0 | 4 4 0 0 0 0 0 ; capacity 3
+  const ser = Float32Array.from([1, 2, 3, 0, 0, 0, 0, 4, 4, 0, 0, 0, 0, 0]), av = new Float32Array(14).fill(3);
+  const day0 = Date.UTC(2024, 0, 1); // a Monday
+  const w = LD.bucketSeries(ser, av, 'week', day0, 'units');
+  eq(w.map(b => [b.t0, b.t1, b.v, b.avail, b.over]), [[0, 7, 3, 3, false], [7, 14, 4, 3, true]], 'week buckets show the PEAK inside the week; the second is over');
+  const h = LD.bucketSeries(ser, av, 'week', day0, 'hours', 8);
+  eq(h.map(b => [b.v, b.avail]), [[48, 7 * 24], [64, 7 * 24]], 'hours: sum of units x 8 h, available hours = 3 units x 8 h x 7 days');
+  const hw = LD.bucketSeries(ser, av, 'week', day0, 'hours', 8, t => t % 7 < 5);
+  eq(hw.map(b => b.avail), [120, 120], 'available hours count working days only when told which days work');
+  const mo = LD.bucketSeries(new Float32Array(40).fill(1), new Float32Array(40).fill(1), 'month', day0, 'units');
+  eq(mo.map(b => [b.t0, b.t1]), [[0, 31], [31, 40]], 'month buckets follow the calendar (Jan = 31 days)');
+  eq(LD.bucketSeries(ser, av, 'day', day0, 'units').length, 14, 'day buckets');
+  // cost per day: an activity of 4 working days costing 800 spreads 200 a day over exactly those days
+  const p = E.buildConstruction(), a = p.activities.find(x => x.id === 'A3'), S = { A3: 5 };
+  const days = LD.occupiedDays(p, a, 5); eq(days.length, 6, 'A3 occupies 6 working days'); ok(days.every((d, i) => i === 0 || d > days[i - 1]) && days[0] >= 5, 'in order from day 5');
+  const cs = LD.costSeries(p, [{ act: 'A3', code: 'LAB', cost: 1200 }, { act: 'A3', code: 'EXC', cost: 600, members: null }], S, 40);
+  near(cs.reduce((x, y) => x + y, 0), 1800, 'the cost series adds up to the cost'); near(cs[days[0]], 300, '1,800 over 6 days = 300 a day');
+  const csl = LD.costSeries(p, [{ act: 'A3', code: 'LAB', cost: 1200 }, { act: 'A3', code: 'EXC', cost: 600 }], S, 40, new Set(['EXC'])); near(csl[days[0]], 100, 'a resource filter keeps only EXC: 600 / 6');
+  // package roll-up (Casa Feliz AT-006)
+  const acts = [['Gerenciamento', 166478.40], ['Casa / Ch\u00e3o', 78354], ['Casa / Parede', 104492], ['Casa / Telhado', 58954], ['Churrasqueira', 55462], ['Piscina', 38354]].map(([wbs, cost], i) => ({ a: { id: 'P' + i, wbs, dur: 5, req: {} }, cost }));
+  const pk = LD.packageRollup({ activities: acts.map(x => x.a) }, new Map(acts.map(x => [x.a.id, { cost: x.cost }])));
+  near(pk.total, 502094.40, 'package total R$502,094.40', 1e-6);
+  eq(pk.rows.map(r => [r.name, Math.round(r.cost * 100) / 100]), [['Gerenciamento', 166478.40], ['Casa', 241800], ['Churrasqueira', 55462], ['Piscina', 38354]], 'packages: Gerenciamento 166,478.40, Casa 241,800, Churrasqueira 55,462, Piscina 38,354');
+  eq(pk.rows.find(r => r.name === 'Casa').children.map(c => [c.name, c.cost]), [['Ch\u00e3o', 78354], ['Parede', 104492], ['Telhado', 58954]], 'Casa: Ch\u00e3o 78,354 / Parede 104,492 / Telhado 58,954');
+  near(pk.mgmt.share * 100, 33.157, 'management share 33.16 %', 0.001); eq(pk.mgmt.name, 'Gerenciamento', 'the management package is found by name');
+  eq(LD.packageRollup({ activities: acts.map(x => x.a) }, new Map(acts.map(x => [x.a.id, { cost: x.cost }])), { mgmt: 'Piscina' }).mgmt.name, 'Piscina', 'or chosen');
+}
+section('F14 loading: the Spider plans (unleveled minute CPM, RSC plan) report overloads and booked units');
+{
+  // two parallel activities each need 2 of R1 (capacity 2): unleveled peak 4 over 8 h on one day; the RSC plan books 2 on two different days
+  const f = build({ acts: [act('P', 8), act('Q', 8)], over: { resources: [{ Code: 'R1', Name: 'Crew', Calen: 'CAL', Number: '2' }], assigns: [{ OperCode: 'P', ResCode: 'R1', Number: '2', Load: '100' }, { OperCode: 'Q', ResCode: 'R1', Number: '2', Load: '100' }] } });
+  const p = SP.spiderToProject(f).project;
+  const app = { project: p, baseline: E.solveCPM(p), leveled: null, startUTC: () => Date.UTC(2024, 0, 1), spiderOn: () => true, spiderRunOf: () => null };
+  const u = usageOf(app, 'unleveled'); eq(u.engine, 'spider', 'the Spider profile drives the unlevelled usage');
+  const R = RM.readResources(p), bk = bookingsOf(RM.readAssignments(p).rows);
+  const m = LD.loadingModel({ project: p, resources: R, usage: u.usage, S: u.S, F: u.F, makespan: u.makespan, bookings: bk });
+  eq([m.totals.resDays, m.windows[0].peak, m.windows[0].cap, m.windows[0].deficit, m.windows[0].acts], [1, 4, 2, 2, ['P', 'Q']], 'one overloaded day: peak 4 against 2, deficit 2, activities P and Q');
+  const run = runSpiderLevel(p, {}); ok(!!run.ok, 'the levelling runs');
+  const lvPlan = levelledForApp(p, run, { day0: Date.UTC(2024, 0, 1) }), appL = { ...app, leveled: lvPlan, spiderRunOf: (x) => (x === lvPlan ? run : null) };
+  const ul = usageOf(appL, 'leveled'); eq(ul.engine, 'spider-rsc', 'the RSC plan is the levelled usage');
+  const ml = LD.loadingModel({ project: p, resources: R, usage: ul.usage, S: ul.S, F: ul.F, makespan: ul.makespan, bookings: bk });
+  eq([ml.totals.resDays, ml.res[0].peak], [0, 2], 'levelled by Spider RSC: P on Monday, Q on Tuesday, never more than 2 units: 1 res-day -> 0');
+  eq(usageOf({ ...app, leveled: null }, 'leveled'), null, 'no levelled plan: null (the window offers Level now)');
+  // a Load of 50 % each: peak 2 (1 + 1), no overload
+  let p1 = RM.setAssignment(p, 'P|r|R1', { load: 50 }).project; p1 = RM.setAssignment(p1, 'Q|r|R1', { load: 50 }).project;
+  const app1 = { ...app, project: p1 }, u1 = usageOf(app1, 'unleveled'), m1 = LD.loadingModel({ project: p1, resources: RM.readResources(p1), usage: u1.usage, S: u1.S, F: u1.F, makespan: u1.makespan });
+  eq([m1.totals.resDays, m1.res[0].peak], [0, 2], 'at 50 % each the booked units are 1 + 1 = 2: no overload');
 }
 
 // ================================================================= strings: every key a c05 window uses exists in English and Indonesian
