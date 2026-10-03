@@ -185,6 +185,47 @@ await t('F48 norms: matching, unit check, duration recalculated, unmatched list 
   eq([nr.durations.length, nr.project.activities.find(a => a.id === 'N1').dur], [0, 5], 'recalc off: productivity set, duration kept');
 });
 
+await t('F48 insert preview carries cost and consumption, totals, and a tie-in table (SP-13-04, SP-18-10)', () => {
+  const rsrc = { ...FRAG, items: FRAG.items.map(a => (a.id === 'F1' ? { ...a, req: { LAB: 2 } } : a)), resources: [{ id: 'LAB', name: 'Laborers', cap: 8, rate: 100 }] };
+  const r = FG.planInsert(host, rsrc, { mult: 3, prefix: 'C_' });
+  // F1: dur 2 -> 6, fixed cost 1000 -> 3000, 2 laborers at 100: cost 1000 + 2 d x 2 x 100 = 1400 -> 3000 + 6 x 2 x 100 = 4200; consumption (unit-days) 2 x 2 = 4 -> 12
+  eq([r.rows[0].cost, r.rows[0].cons], [[1400, 4200], [4, 12]], 'F1: cost 1,400 -> 4,200 and consumption 4 -> 12 unit-days');
+  eq([r.rows[1].cost, r.rows[1].cons], [[0, 0], [0, 0]], 'an item without cost or resources shows 0');
+  eq([r.totals.cost, r.totals.cons], [[1400, 4200], [4, 12]], 'totals over the items');
+  eq(FG.planInsert(host, rsrc, { mult: 3, prefix: 'C_', scale: { F1: false } }).rows[0].cost, [1400, 1400], 'a fixed item keeps its cost');
+  const ids = new Set(host.activities.map(a => a.id));
+  const tr = FG.tieRows('H2SS+1, A99, x', ids, 'after', rsrc, { prefix: 'C_' });
+  eq(tr.map(x => [x.text, x.ok, x.host, x.type, x.lag, x.items]), [['H2SS+1', true, 'H2', 'SS', 1, ['C_F1']], ['A99', false, '', '', 0, ['C_F1']], ['x', false, '', '', 0, ['C_F1']]], 'after: each token is a row; the fragnet start item it ties to; bad ones are flagged');
+  eq(tr[1].error, 'unknown predecessor A99', 'the check names the unknown id');
+  eq(FG.tieRows('H3', ids, 'before', rsrc, { prefix: 'C_' }).map(x => [x.ok, x.items]), [[true, ['C_F4']]], 'before: the fragnet end item (the milestone F4) is tied to the host activity');
+  eq(FG.tieRows('', ids, 'after', rsrc, {}), [], 'no text, no rows');
+});
+
+await t('F48 norm diff: cost and finish, add a missing norm (SP-13-02)', () => {
+  let p = mk([A('N1', 5, [], { req: { EXC: 2 } }), A('N3', 3, [], { req: { PIL: 1 } })]);
+  const set = (key, patch) => { const r = RM.setAssignment(p, key, patch); if (r.error) throw new Error(key + ' ' + r.error); p = r.project; };
+  set('N1|r|EXC', { typeKey: 'ZEM_EX', unit: 'm3' }); p = RM.setVolume(p, 'N1', 960, 'm3').project;
+  set('N3|r|PIL', { typeKey: 'ZZZ_XX', unit: 'pcs' });
+  const book = NB.newBook({ code: 'STD-PROD', kind: 'productivity', rows: [{ key: 'ZEM_EX', value: 32, unit: 'm3/h' }] });
+  const r = NB.applyNorms(p, book);
+  const c0 = E.solveCPM(p), c1 = E.solveCPM(r.project);
+  eq([r.impact.finish.before, r.impact.finish.after], [c0.makespanWd, c1.makespanWd], 'finish before / after = the engine CPM of both projects');
+  eq([r.impact.finish.before, r.impact.finish.after], [5, 3], 'N1 5 d -> 2 d, N3 stays 3 d: the project finishes day 5 -> day 3 (hand computed)');
+  eq([r.impact.cost.before, r.impact.cost.after], [E.computeCosts(p, c0).total, E.computeCosts(r.project, c1).total], 'cost = the engine cost of both projects');
+  ok(r.impact.cost.after !== r.impact.cost.before, 'a shorter project costs differently: ' + r.impact.cost.before + ' -> ' + r.impact.cost.after);
+  const un = r.unmatched.find(u => u.act === 'N3');
+  eq([un.reason, un.typeKey, un.unit], ['no_norm', 'ZZZ_XX', 'pcs'], 'the unmatched row keeps its key and unit so a norm can be added');
+  const add = NB.addNormRow(book, 'ZZZ_XX', { value: 2, unit: 'pcs/h' });
+  eq([add.error, add.book.rows.map(x => x.key), NB.validateBook(add.book).length], [undefined, ['ZEM_EX', 'ZZZ_XX'], 0], 'Add norm appends a valid row');
+  eq(NB.addNormRow(book, 'ZEM_EX', { value: 1 }).error, 'dup', 'a key that is already in the book is refused');
+  eq(NB.addNormRow(book, 'ZZZ_XX', { value: 0 }).error, 'value', 'a norm needs a positive value');
+  eq(NB.addNormRow(book, 'bad key', { value: 1 }).error, 'key', 'and a key of the form AA_BB');
+  eq(book.rows.length, 1, 'the book is not mutated');
+  const r2 = NB.applyNorms(p, add.book);
+  eq(r2.rows.map(x => [x.act, x.after]), [['N1', 32], ['N3', 2]], 'with the norm added N3 is matched');
+  eq(r2.unmatched.length, 0, 'nothing left unmatched');
+});
+
 // ---------------------------------------------------------------- F40 workplace settings and colours
 const LS = new Map();
 globalThis.localStorage = { getItem: (k) => (LS.has(k) ? LS.get(k) : null), setItem: (k, v) => LS.set(k, String(v)), removeItem: (k) => LS.delete(k) };
@@ -466,6 +507,26 @@ await t('F56 scale preview and minimum width', () => {
   eq(AY.MIN_WIDTH, 1340, 'the minimum width is the App root minWidth');
 });
 
+await t('F50 decimal duration row, three-way summary line, the three parity gates (SP-04-09)', () => {
+  eq([LC.enDuration(7.5), LC.brDuration(7.5), LC.enDuration(7), LC.brDuration(7), LC.brDuration(1234.5)], ['7.5 d', '7,5 d', '7 d', '7 d', '1.234,5 d'], 'decimal duration: 7.5 d in English, 7,5 d in Portuguese (BR), whole days without decimals');
+  eq(LC.enDuration(7.456), '7.46 d', 'two decimals at most');
+  eq(LC.localeSummary({ os: 'pt-BR', ui: 'en', order: null }), { os: 'pt-BR', ui: 'en', order: 'lang', sample: null }, 'OS locale, UI language and date order (follow the language)');
+  eq(LC.localeSummary({ os: '', ui: 'id', order: 'MDY' }), { os: '-', ui: 'id', order: 'MDY', sample: '05/31/2010' }, 'a project date order shows its sample; no OS locale shows a dash');
+  eq(LC.localeSummary({ os: 'en-GB', ui: 'en', order: 'bad' }).order, 'lang', 'an unknown order is "follow the language"');
+  const rows = LC.parityRows();
+  eq(rows.map(r => r.id), ['locale-parity', 'analysis-i18n', 'pt-br'], 'three gates: locale parity, analysis strings, Portuguese (BR) keys');
+  eq(typeof rows[0].ok, 'boolean', 'locale parity is read live from the tables');
+  ok(rows.every(r => r.cmd && /test/.test(r.cmd)), 'each names the command that runs it');
+  eq(rows[2].ok === null || typeof rows[2].ok === 'boolean', true, 'the Portuguese check is live when its table is loaded, null while it is not');
+});
+
+await t('F56 reset to defaults (SP-17-11, SP-17-12)', () => {
+  eq(AY.DEFAULTS, { theme: 'light', critStyle: 'colour', aa: false, motion: 'auto', scale: 100 }, 'the defaults of the window: light, colour-only critical bars, normal contrast, motion follows the system, 100 %');
+  eq(AY.changedFrom({ theme: 'dark', critStyle: 'colour', aa: false, motion: 'reduce', scale: 100 }), ['theme', 'motion'], 'which settings differ from their default');
+  eq(AY.changedFrom({ ...AY.DEFAULTS }), [], 'none when everything is default');
+  eq(AY.changedFrom({ theme: 'bogus' }), ['theme'], 'an unreadable value counts as changed (it is not the default)');
+});
+
 // ---------------------------------------------------------------- strings: every literal key a c12 window uses, and every tip id, has en + id text
 await t('c12 strings: every key used by a window and every tooltip id exists in en and id', async () => {
   const { TABLES } = await import('../src/i18n/index.js'), fs = await import('node:fs'), dir = new URL('../src/workspace/windows/', import.meta.url);
@@ -479,6 +540,8 @@ await t('c12 strings: every key used by a window and every tooltip id exists in 
     for (const k of keys) for (const l of ['en', 'id']) if (!TABLES[l][k]) miss.push(f + ' ' + l + ' ' + k);
   }
   for (const c of ['mult', 'empty', 'bad_id', 'dup_id', 'clash', 'tie_unknown', 'tie_type', 'tie_lag', 'cycle', 'frag_name', 'frag_items', 'json', 'not_library', 'not_book', 'no_code', 'kind', 'no_rows', 'row_key', 'row_key_form', 'row_dup', 'row_value', 'not_applicable', 'xlsx_header', 'not_xlsx']) for (const l of ['en', 'id']) if (!TABLES[l]['ws.c12.f48_e_' + c]) miss.push(l + ' e_' + c);
+  for (const c of ['dup', 'key', 'value']) if (!TABLES.en['ws.c12.f48_an_' + c]) miss.push('an_' + c);
+  for (const c of ['after', 'before']) if (!TABLES.en['ws.c12.f48_tie_' + c]) miss.push('tie_' + c);
   for (const c of ['no_volume', 'no_prod']) if (!TABLES.en['ws.c12.f48_skip_' + c]) miss.push('skip_' + c);
   for (const c of ['crew', 'no_key', 'no_norm', 'unit', 'refused']) if (!TABLES.en['ws.c12.f48_r_' + c]) miss.push('r_' + c);
   const lc = (k) => k.toLowerCase();
