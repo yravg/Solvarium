@@ -6,6 +6,7 @@ import { tickOnboarding } from '../onboarding/checklist.js';
 import { trendSelfTests } from '../analysis/forensics/selftest.js';
 import { shiftDay } from '../analysis/timecost/model.js';
 import { shiftRes } from '../analysis/timecost/playback.js';
+import { thresholdCritical } from '../workspace/logic/critThreshold.js';
 
 export const scheduleActions = {
   // ---------- dataset / schedule state ----------
@@ -289,7 +290,7 @@ export const scheduleActions = {
     // Spider profile: critical = total float <= 0 on the Spider CPM; a Spider-levelled plan: resource-critical (RC float 0)
     if (!dd.crashed && dd.kind === 'cpm' && this.spiderOn()) { const sd = this.spiderDisplay({ kind: 'cpm' }), d = sd && this.spiderCpmDays(sd.a); if (d) return d.critical; }
     if (dd.kind === 'airl') { const run = this.spiderRunOf(this.leveled); if (run && this.spiderOn()) return new Set(run.resourceCritical); }
-    if (dd.kind === 'cpm') return dd.crashed ? dd.res.critical : this.baseline.critical;
+    if (dd.kind === 'cpm') return dd.crashed ? dd.res.critical : thresholdCritical(this.project, this.baseline) || this.baseline.critical; // F06: a saved critical threshold widens the set (null = the engine's own)
     if ((dd.kind === 'airl') && this.state.anim.phase === 'done') {
       if (!this._critCache) this._critCache = this.E.airlCritical(this.project, this.leveled);
       return this._critCache;
