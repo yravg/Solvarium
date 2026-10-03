@@ -59,7 +59,7 @@ export function reviewNet(project, startDate, opts = {}) {
 }
 
 // P / M: re-solve with the directives removed from the late pass; an activity whose late finish a directive tightens is target-critical.
-function typeMap(net, res, project, critical) {
+export function critTypes(net, res, critical) {
   const out = new Map();
   const noDir = { ...net, tasks: net.tasks.map(t => ({ ...t, cstr: (t.cstr || []).filter(k => k.type !== 'CS_MEOB' && k.type !== 'CS_MEO') })), _prep: undefined };
   const hasDir = net.tasks.some(t => (t.cstr || []).some(k => k.type === 'CS_MEOB' || k.type === 'CS_MEO'));
@@ -90,7 +90,7 @@ export function reviewModel(project, startDate, opts = {}) {
     if (f) return (s.basis === 'finish' ? f.finFloatH : f.tfH) <= s.thresholdH + 1e-9;
     return res.TF[i] != null && res.TF[i] / U <= s.thresholdH + 1e-9;
   });
-  const types = typeMap(net, res, project, flags);
+  const types = critTypes(net, res, flags);
   const rows = net.tasks.map((t, i) => {
     const f = res.floats ? res.floats[i] : null, a = byId.get(t.code);
     const meta = (net.calMeta && net.calMeta[t.cal]) || {};
