@@ -47,7 +47,8 @@ document.querySelectorAll('nav button').forEach(function(b){b.addEventListener('
 var q=$('#q');if(q)q.addEventListener('input',function(){var v=q.value.toLowerCase();document.querySelectorAll('#tbl tbody tr').forEach(function(r){r.hidden=v&&r.textContent.toLowerCase().indexOf(v)<0})});
 function save(name,obj){var b=new Blob([JSON.stringify(obj,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove()}
 function send(url,obj){if(!url)return;try{fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(obj)})}catch(e){}}
-var nl=[];function drawNotes(){var h='';D.notes.concat(nl).forEach(function(n){h+='<div class="note"><b>'+n.activity+'</b> '+n.text.replace(/</g,'&lt;')+'<br><small>'+(n.by||'')+' '+(n.at||'')+'</small></div>'});$('#notelist').innerHTML=h||'<p>No notes yet.</p>'}
+function e(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+var nl=[];function drawNotes(){var h='';D.notes.concat(nl).forEach(function(n){h+='<div class="note"><b>'+e(n.activity)+'</b> '+e(n.text)+'<br><small>'+e(n.by)+' '+e(n.at)+'</small></div>'});$('#notelist').innerHTML=h||'<p>No notes yet.</p>'}
 drawNotes();
 $('#addnote').addEventListener('click',function(){var t=$('#nt').value.trim(),a=$('#na').value;if(!t)return;nl.push({activity:a,text:t,by:$('#nb').value.trim(),at:new Date().toISOString().slice(0,10)});$('#nt').value='';drawNotes()});
 $('#savenotes').addEventListener('click',function(){var o={kind:'schedmate-notes',project:D.project,version:D.version,notes:nl};save('notes-'+D.slug+'.json',o);send(D.notesUrl,o)});

@@ -262,14 +262,12 @@ function analyzeTsv(A, files, opts) {
   A.kind = 'TSV'; A.label = FORMAT_LABEL.TSV; A.tsv = r; if (r.prefix) A.name = r.prefix.replace(/[_\s-]+$/, '') + ' (tables)'; A.scan = r.scan; A.dateOrder = r.dateOrder || null;
   if (r.encoding) { A.encoding = r.encoding; A.eol = r.eol; }
   if (!r.ok) { A.error = r.error; A.needsDateOrder = !!r.needsDateOrder; return A; }
-  const findings = [];
   const sp = r.spJson;
   A.findings = spiderFindings(sp);
   A.tables = r.report.rows.map(x => ({ table: x.table, read: x.rows, created: x.status === 'mapped' ? x.rows : 0, dropped: 0, status: x.status === 'mapped' ? 'mapped' : 'carried' }));
   A.carried = [{ text: r.report.counts.parked + ' parked tables kept as raw rows and written back unchanged' + (r.kept ? '' : ' (not kept: over the carry limit)') }];
   A.lost = r.report.ignored.map(x => ({ text: x.file + ': ' + x.reason }));
   if (r.report.refs.total) A.findings.push(F('missing-ref', 'warning', 'Parked rows that name a code missing from its table', r.report.refs.rows.map(x => where(x.table, x.row, x.column, x.code))));
-  void findings;
   return finish(A, r.project, r.meta, { dateOrder: r.dateOrder });
 }
 function analyzeSm(A, file, dec, opts) {
@@ -317,8 +315,7 @@ function analyzeXlsx(A, file, bytes, opts) {
   return finish(A, project, meta, { raw: meta.taskSheet ? null : buf });
 }
 
-// ---------------------------------------------------------------- the report in one line each (for the card and for tests)
-export function summaryLine(A) { return A.ok ? A.label + ': ' + A.counts.activities + ' activities, ' + A.counts.links + ' links, ' + A.counts.resources + ' resources' : A.error; }
+// ---------------------------------------------------------------- the findings that block an import (error level)
 export const errorCount = (A) => A.findings.filter(f => f.level === 'error').length;
 
 // ---------------------------------------------------------------- load into the app, and undo
