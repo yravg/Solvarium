@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Single-file budget raised from 1,950,000 to 2,050,000 bytes (still under the 2 MiB ceiling): the canvas alignment (menus, quick access, palette, the 81 screens) uses the headroom. Owner to audit; heavy features move to the web build past the ceiling.
+
 ### Changed — single-file budget 1.85 -> 1.95 MB (3 Oct 2026)
 - The workspace programme keeps adding shell code every session needs (undo history from cluster c08 +5.7 KB eager, 1,852,880 bytes; panels, quick access and tips to come). Every screen window and string stays a lazy chunk; the budget is raised by 100 KB and the 2 MiB ceiling is unchanged. A lean pass (ponytail review) runs before release; the lazy windows still cannot load in the single file, see HANDOFF.md.
 

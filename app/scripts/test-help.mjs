@@ -15,13 +15,15 @@ const tmp = mkdtempSync(join(here, '../node_modules/.sm-help-'));
 process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
 // Vite's ?raw import → esbuild text loader.
 const raw = { name: 'raw', setup(b) { b.onResolve({ filter: /\?raw$/ }, a => ({ path: join(a.resolveDir, a.path.slice(0, -4)) })); b.onLoad({ filter: /\.md$/ }, a => ({ contents: readFileSync(a.path, 'utf8'), loader: 'text' })); } };
+// Vite's import.meta.glob (the workspace registry the header now reaches) → an empty module map under node.
+const glob = { name: 'glob', setup(b) { b.onLoad({ filter: /\.jsx?$/ }, a => { const t = readFileSync(a.path, 'utf8'); return t.includes('import.meta.glob(') ? { contents: t.replace(/import\.meta\.glob\(/g, '((..._a) => ({}))('), loader: a.path.endsWith('x') ? 'jsx' : 'js' } : undefined; }); } };
 // Bundle one .jsx view (React from node_modules) and server-render it.
 async function render(file, props, name = 'default') {
   const out = join(tmp, file.replace(/\W/g, '_') + '.mjs');
   const entry = join(tmp, 'entry-' + file.replace(/\W/g, '_') + '.jsx');
   writeFileSync(entry, `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import * as M from ${JSON.stringify(join(here, '..', file).replace(/\\/g, '/'))};
 export default (p, n) => renderToStaticMarkup(React.createElement(M[n], p));`);
-  await build({ entryPoints: [entry], bundle: true, format: 'esm', platform: 'node', outfile: out, jsx: 'automatic', loader: { '.md': 'text' }, external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'error', plugins: [raw] });
+  await build({ entryPoints: [entry], bundle: true, format: 'esm', platform: 'node', outfile: out, jsx: 'automatic', loader: { '.md': 'text' }, external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'error', plugins: [raw, glob] });
   return (await import(pathToFileURL(out).href)).default(props, name);
 }
 

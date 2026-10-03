@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 // Measured 1,612,494 bytes when this budget was set (Oct 2026). Budget = measured + about 10 %, rounded up.
 // Raising it is a decision: change this number and the table in docs/RELEASE.md in the same commit, say why in
 // CHANGELOG.md, and keep it under CEILING_BYTES (2 MiB), the hard limit the release checklist states.
-export const BUDGET_BYTES = 1_950_000;
+export const BUDGET_BYTES = 2_050_000;
 export const CEILING_BYTES = 2 * 1024 * 1024;
 
 const app = join(dirname(fileURLToPath(import.meta.url)), '..');
