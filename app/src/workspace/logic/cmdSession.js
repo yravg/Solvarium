@@ -1,0 +1,437 @@
+// Headless command session (F30 / F35: SP-15-03, SP-15-04, SP-15-05, SP-AB-02, SP-AB-04, SP-AB-05, SP-AB-08, SP-15-16): runs a Spider-compatible script on one
+// engine with no UI and no storage but the file system the caller hands in. The UI console, the editor and the CLI (scripts/schedmate-cli.mjs) are the same call.
+//
+//   const s = createSession({ E, fs, now, user, role, readOnly, archived, hidden, dryRun, skipUnsupported, macros, profile, seed, iters, audit, project })
+//   s.run(text, { file })  -> { exit: 0 | 1 | 2, log, reports, files, audit, planned, stats, parse }
+//   s.step(statement)      -> one log entry (the editor's Step); s.finish() -> the same summary as run()
+//   s.command(name, args)  -> one command without a script (the JS binding)
+//
+// fs: { readFile(path) -> Uint8Array | null, readDir(dir) -> [{ name, bytes }], writeFile(path, bytes) } (memFs here, the real folder under --root in the CLI).
+// Engines: with a Spider source (and no stale edit) the Spider minute CPM / RSC (analysis/parity), else the day grid (engine.js). The plan, finish and cost of a
+// calculation are what the Gantt shows for the same file: the session calls the same functions and never a second calculation.
+// Exit code: 0 clean, 1 finished with warnings (a shortened command, a tolerant key, a skipped unsupported command), 2 a command aborted or was refused (the run stops).
+// A dry run works on a copy: nothing is written, the audit rows that a real run would write are listed in `planned`.
+import { parseScript, expandStd, fmtScriptDate } from './cmdScript.js';
+import { entryOf, checkArgs, policyOf, argDigest } from './cmdRegistry.js';
+import { executeCommand } from './cmdRef.js';
+import { readTsvSet, projectToTsv } from './spiderTsv.js';
+import { spiderAnalysis } from '../../analysis/parity/api.js';
+import { runSpiderLevel, levelledForApp, LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
+import { spiderCostRollup } from '../../analysis/parity/spiderProject.js';
+import { readSkills } from './crews.js';
+import { syncSpiderSource } from '../../io/spiderEdit.js';
+import { serializeProject, reviveProject } from '../../projects/store.js';
+import { simulate } from '../../analysis/risk/mc.js';
+import { pct } from '../../analysis/risk/sample.js';
+
+const enc = (s) => new TextEncoder().encode(s), dec = (b) => new TextDecoder().decode(b);
+const p2 = (n) => String(n).padStart(2, '0');
+const DAY = 86400000;
+/** 'YYYY-MM-DD HH:MM' of a UTC wall-clock moment (the way the Spider engine keeps them) */
+export const fmtMs = (ms) => (ms == null ? null : new Date(ms).toISOString().slice(0, 16).replace('T', ' '));
+const addDays = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10);
+const r2 = (x) => Math.round(x * 100) / 100;
+class Abort extends Error {}
+const fail = (m) => { throw new Abort(m); };
+
+// ---------------------------------------------------------------- paths and a file system in memory
+/** 'C:\\out\\x.txt' -> 'out/x.txt' (the drive is dropped, backslash is a separator, '.' is nothing); null when the path climbs out with '..' */
+export function normPath(p) {
+  const parts = String(p == null ? '' : p).replace(/\\/g, '/').replace(/^[A-Za-z]:/, '').split('/').filter(x => x && x !== '.');
+  return parts.includes('..') ? null : parts.join('/');
+}
+const joinPath = (dir, name) => [normPath(dir), normPath(name)].filter(Boolean).join('/');
+
+/** { files: { path: string | Uint8Array } } -> fs; `list()` / `text(path)` are for tests and the UI */
+export function memFs(init = {}) {
+  const m = new Map();
+  const put = (p, v) => { const k = normPath(p); if (!k) throw new Error('path refused: ' + p); m.set(k, typeof v === 'string' ? enc(v) : v); };
+  for (const [k, v] of Object.entries(init)) put(k, v);
+  return {
+    readFile: (p) => { const k = normPath(p); return k && m.has(k) ? m.get(k) : null; },
+    readDir: (d) => { const k = normPath(d); if (k == null) return []; const pre = k ? k + '/' : ''; return [...m].filter(([n]) => n.startsWith(pre) && !n.slice(pre.length).includes('/')).map(([n, bytes]) => ({ name: n.slice(pre.length), bytes })); },
+    writeFile: put, list: () => [...m.keys()].sort(), text: (p) => { const b = m.get(normPath(p)); return b ? dec(b) : null; },
+  };
+}
+
+// ---------------------------------------------------------------- dates
+/** dd/mm/yyyy [hh:mm] | yyyy-mm-dd -> day index from the project start (null when it is not a date) */
+function dayOf(P, s) {
+  const t = String(s == null ? '' : s).trim(); let y, mo, d;
+  let m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/.exec(t);
+  if (m) { d = +m[1]; mo = +m[2]; y = +m[3]; } else if ((m = /^(\d{4})-(\d{2})-(\d{2})/.exec(t))) { y = +m[1]; mo = +m[2]; d = +m[3]; } else return null;
+  return Math.round((Date.UTC(y, mo - 1, d) - Date.parse(P.startDate + 'T00:00:00Z')) / DAY);
+}
+const dateOfDay = (P, i) => addDays(P.startDate, i);
+
+// ---------------------------------------------------------------- the session
+export function createSession(env = {}) {
+  const E = env.E, fs = env.fs || memFs(), now = env.now || (() => Date.now());
+  const S = { project: env.project ? structuredClone(env.project) : null, code: env.code || (env.project && env.project.key) || null, ver: env.ver || '1', open: {}, fileOptions: {}, sched: {}, resSel: null, calcRes: { all: false },
+    risk: {}, monitor: { include: null, rows: null }, plan: null, cost: null, base: null, trend: [], c07: undefined, mc: null };
+  if (S.project) S.open[S.code] = { project: S.project, ver: S.ver };
+  const cfg = { role: env.role || 'admin', readOnly: !!env.readOnly, archived: !!env.archived, hidden: env.hidden || null, dryRun: !!env.dryRun, skip: !!env.skipUnsupported, profile: env.profile || 'auto', seed: env.seed ?? 12, iters: env.iters || 300 };
+  const out = { log: [], reports: [], files: [], audit: [], planned: [], writes: [], warnings: 0, skipped: 0, aborted: false, executed: 0 };
+
+  // ------------------------------------------------ file helpers (a dry run writes into an overlay: later OPENFILE still sees the file, nothing reaches the real fs)
+  const overlay = new Map();
+  const readB = (p) => { const k = normPath(p); return (k && overlay.has(k) ? overlay.get(k) : null) || fs.readFile(p); };
+  const readDirB = (d) => { const base = new Map((fs.readDir(d) || []).map(f => [f.name, f])); const k = normPath(d) || '', pre = k ? k + '/' : ''; for (const [n, bytes] of overlay) if (n.startsWith(pre) && !n.slice(pre.length).includes('/')) base.set(n.slice(pre.length), { name: n.slice(pre.length), bytes }); return [...base.values()]; };
+  const writeB = (p, v) => { const k = normPath(p); if (!k) fail('path refused (outside the folder): ' + p); const bytes = typeof v === 'string' ? enc(v) : v; if (cfg.dryRun) overlay.set(k, bytes); else fs.writeFile(k, bytes); out.files.push({ path: k, bytes: bytes.length, dry: cfg.dryRun }); };
+  const readText = (p) => { const b = readB(p); return b ? dec(b) : null; };
+
+  const cur = () => S.project || fail('no open project: CREATEPROJFILE or OPENFILE first');
+  const openProject = (P, code, ver) => { S.project = P; S.code = String(code || P.key || 'PROJ'); S.ver = String(ver || '1'); S.open[S.code] = { project: P, ver: S.ver }; S.plan = null; S.cost = null; S.monitor = { include: null, rows: null }; };
+  const edit = (fn) => { const P = cur(), Q = fn({ ...P }) || P; const sync = syncSpiderSource(Q); S.project = sync.project; if (S.code && S.open[S.code]) S.open[S.code].project = S.project; S.plan = null; S.cost = null; return sync; };
+  const calOf = (P) => P.calendars[P.defaultCal];
+  const std = () => { const P = S.project; return { CurrentDate: fmtScriptDate(new Date(now())), DataDate: P ? fmtScriptDate(new Date(Date.parse(P.startDate + 'T00:00:00Z') + (P.dataDate | 0) * DAY)) : '', ProjCode: S.code || '' }; };
+
+  // ------------------------------------------------ engines
+  const engineOf = (P, warn) => {
+    if (cfg.profile === 'day' || !P.spiderSource) return 'day';
+    const a = spiderAnalysis(P);
+    if (a && a.stale) { if (warn) warn.push('the Spider source is stale (edits it cannot carry): the day grid is used'); return 'day'; }
+    return 'spider';
+  };
+  const sourceFor = (P) => { // resources chosen by PROJSETSCHEDRES: the others do not take part in levelling
+    if (!S.resSel || !P.spiderSource) return P;
+    const keep = new Set(S.resSel);
+    return { ...P, spiderSource: { ...P.spiderSource, assigns: (P.spiderSource.assigns || []).filter(a => keep.has(String(a.ResCode))) } };
+  };
+  const dayFinish = (P, makespan) => dateOfDay(P, Math.max(0, makespan - 1));
+  const calcSched = (warn) => {
+    const P = cur();
+    if (engineOf(P, warn) === 'spider') {
+      const a = spiderAnalysis(P); if (!a.ok) fail('the Spider CPM failed: ' + a.error);
+      S.plan = { kind: 'cpm', engine: 'spider', finish: fmtMs(a.finish), wd: a.project.durPlanD, critical: a.rows.filter(r => r.critical).map(r => r.code), cpm: E.solveCPM(P) };
+    } else {
+      const c = E.solveCPM(P); if (!c.ok) fail('CPM failed: ' + (c.error || 'logic loop'));
+      S.plan = { kind: 'cpm', engine: 'day', finish: dayFinish(P, c.makespan), wd: c.makespanWd, critical: [...c.critical], cpm: c };
+    }
+    S.cost = null; return S.plan;
+  };
+  const dayOrder = (P) => {
+    if ((S.sched.TYPE || 'STANDARD').toUpperCase() === 'OPTIM') {
+      const opt = E.createOptimizer(P, { objective: 'time', seed: cfg.seed, iters: cfg.iters }), target = opt.total ?? cfg.iters;
+      while (opt.iter < target) opt.step();
+      return { order: opt.best.order, optimized: true };
+    }
+    return { order: E.makeOrder(P, 'LST'), optimized: false };
+  };
+  const calcSchedRes = (warn) => {
+    const P = cur(), notes = [];
+    const optim = (S.sched.TYPE || 'STANDARD').toUpperCase() === 'OPTIM';
+    if (S.sched.DIRFORW && /^N/i.test(S.sched.DIRFORW)) warn.push('DIRFORW : N (backward scheduling) is not modelled: forward scheduling is used');
+    if (engineOf(P, warn) === 'spider') {
+      let field = 'start'; if (S.sched.PRIOR) { const f = S.sched.PRIOR.charAt(0).toLowerCase() + S.sched.PRIOR.slice(1); if (LEVEL_FIELDS.includes(f)) field = f; else warn.push('PRIOR : ' + S.sched.PRIOR + ' is not a priority field of the levelling: "start" is used'); }
+      const direction = /^N/i.test(S.sched.ORDERASC || 'Y') ? 'desc' : 'asc';
+      const run = runSpiderLevel(sourceFor(P), { variant: optim ? 'best' : 'advance', field, direction });
+      if (!run.ok) fail('Spider RSC failed: ' + run.error);
+      if (run.picked) notes.push('the best priority variant: ' + run.picked.field + ' ' + run.picked.direction);
+      S.plan = { kind: 'rsc', engine: 'spider', finish: fmtMs(run.finish), wd: run.summary.durPlanD, critical: run.resourceCritical, run, picked: run.picked || null, optim };
+    } else {
+      const { order, optimized } = dayOrder(P);
+      const capOverride = S.resSel ? Object.fromEntries((P.resources || []).filter(r => !S.resSel.includes(r.id)).map(r => [r.id, 1e9])) : undefined;
+      const plan = E.airl(P, order, capOverride ? { capOverride } : {});
+      const again = E.airl(P, order, capOverride ? { capOverride } : {});
+      S.plan = { kind: 'airl', engine: 'day', finish: dayFinish(P, plan.makespan), wd: plan.makespanWd, critical: E.airlCritical ? [...(E.airlCritical(P, plan) || [])] : [], res: plan, optim: optimized,
+        bestOrder: { makespan: plan.makespanWd, replaysThroughAirl: JSON.stringify(plan.S) === JSON.stringify(again.S) && again.makespanWd === plan.makespanWd } };
+    }
+    S.cost = null; return { notes };
+  };
+  const costOf = () => {
+    const P = cur(); if (!S.plan) calcSched([]);
+    let total = null; const notes = [];
+    if (S.plan.engine === 'spider' && P.spiderSource) { total = r2(spiderCostRollup(P.spiderSource).sum); notes.push('cost roll-up of the Spider file'); }
+    else {
+      const plan = S.plan.res && S.plan.res.usage ? S.plan.res : E.airl(P, E.makeOrder(P, 'LST'));
+      total = r2(E.computeCosts(P, plan).total); notes.push('engine costs');
+    }
+    S.cost = total; return { total, notes };
+  };
+  /** usage per resource per day of the latest plan: AIRL usage, the Spider RSC booking, or the early plan of the day-grid CPM */
+  const usageOf = () => {
+    const P = cur(), pl = S.plan; const horizon = (calOf(P) && calOf(P).isWork ? calOf(P).isWork.length : 400);
+    if (pl.kind === 'airl') return pl.res.usage;
+    if (pl.kind === 'rsc') return levelledForApp(P, pl.run, { day0: Date.parse(P.startDate + 'T00:00:00Z') }).usage;
+    const u = Object.fromEntries((P.resources || []).map(r => [r.id, new Float32Array(horizon)]));
+    for (const a of P.activities) for (const [rid, n] of Object.entries(a.req || {})) if (u[rid]) for (let t = pl.cpm.ES[a.id]; t < pl.cpm.EF[a.id] && t < horizon; t++) u[rid][t] += n;
+    return u;
+  };
+
+  const planReport = () => ({ finish: S.plan ? S.plan.finish : null, makespan: S.plan ? S.plan.wd : null });
+  const slip = (extra) => { if (S.base && S.plan) extra.slipWd = S.plan.wd - S.base.wd; return extra; };
+
+  // ------------------------------------------------ commands (the registry says which of them exist; test:ws-c11 holds the two lists equal)
+  const KNOWN = {
+    SETFILEEXPIMP: (st) => {
+      Object.assign(S.fileOptions, st.opts);
+      const used = ['TEXT', 'MONITOR', 'DELIMITER', 'DATEORDER'], other = Object.keys(st.opts).filter(k => !used.includes(k));
+      return { notes: other.length ? ['kept, not used by the session: ' + other.join(', ')] : [] };
+    },
+    CREATEPROJFILE: () => {
+      const dir = S.fileOptions.TEXT; if (dir == null) fail('no table files: SETFILEEXPIMP (TEXT : folder) first');
+      const files = readDirB(dir); if (!files.length) fail('no table files in "' + dir + '"');
+      const r = readTsvSet(files, { dateOrder: S.fileOptions.DATEORDER });
+      if (!r.ok) fail(r.needsDateOrder ? r.error + ' Add DATEORDER : MDY (or DMY) to SETFILEEXPIMP.' : r.error);
+      const code = (r.carry && r.carry.tables && r.carry.tables.proj && r.carry.tables.proj.rows[0] && r.carry.tables.proj.rows[0][0]) || r.project.name || 'PROJ';
+      openProject(r.project, code, '1');
+      return { notes: [r.summary.activities + ' activities, ' + r.summary.links + ' links, ' + r.summary.resources + ' resources, ' + r.summary.tables + ' tables'] };
+    },
+    OPENFILE: (st) => {
+      const name = st.pos[0]; if (!name) fail('OPENFILE needs a file name');
+      const b = readB(name); if (!b) fail('file not found: ' + name);
+      if (b[0] !== 0x7B && !/\.(json|xer|xml)$/i.test(name)) fail('not a file this session reads: ' + name + ' (a binary .sprj is not read: export Spider tables or JSON from Spider, or use a .sprj.json written by PROJSAVEAS)');
+      let j = null; try { j = JSON.parse(dec(b)); } catch { j = null; }
+      if (j && j.kind === 'schedmate-project') { openProject(reviveProject(E, JSON.stringify(j.project)), j.code, j.ver); return { notes: ['project ' + j.code + ' version ' + j.ver] }; }
+      const r = executeCommand('CREATEPROJJSON', [name], c07ctx()); if (!r.ok) fail(r.error);
+      openProject(r.project, r.project.name || name, '1'); return { notes: ['imported ' + name] };
+    },
+    PROJSAVEAS: (st) => { const P = cur(), code = st.pos[0] || S.code, ver = st.pos[1] || S.ver; return save(P, code, ver, st.pos[2]); },
+    PROJSAVE: () => save(cur(), S.code, S.ver),
+    PROJSAVEWITHOUTCOSTS: () => save(cur(), S.code, S.ver),
+    CLOSE: () => { if (S.project) delete S.open[S.code]; S.project = null; S.plan = null; return {}; },
+    PROJCLOSE: () => KNOWN.CLOSE(),
+    CLOSEALL: (st) => { const yes = /^Y/i.test(st.opts.SAVE || st.pos[0] || ''); if (yes) for (const [code, o] of Object.entries(S.open)) save(o.project, code, o.ver); S.open = {}; S.project = null; S.plan = null; return {}; },
+    SETCURRPROJ: (st) => {
+      const code = st.pos[0]; if (!code) fail('SETCURRPROJ needs a project code');
+      if (S.open[code]) { S.project = S.open[code].project; S.code = code; S.ver = S.open[code].ver; S.plan = null; return {}; }
+      const ver = st.pos[1] || '1', path = joinPath(st.pos[2] || 'storage', code + '.' + ver + '.sprj.json');
+      if (!readB(path)) fail('no open project ' + code + ' and no file ' + path);
+      return KNOWN.OPENFILE({ pos: [path] });
+    },
+    PROJSETSCHED: (st) => {
+      Object.assign(S.sched, st.opts); const w = [], notes = [];
+      const t = (S.sched.TYPE || 'STANDARD').toUpperCase(); if (!['STANDARD', 'OPTIM'].includes(t)) { w.push('TYPE : ' + S.sched.TYPE + ' is not modelled: STANDARD is used'); S.sched.TYPE = 'STANDARD'; }
+      const used = ['TYPE', 'DIRFORW', 'PRIOR', 'ORDERASC'], other = Object.keys(st.opts).filter(k => !used.includes(k)); if (other.length) notes.push('kept, not used by the levelling: ' + other.join(', '));
+      return { warnings: w, notes };
+    },
+    PROJSETSCHEDRESALL: () => { S.resSel = null; return {}; },
+    PROJSETSCHEDRES: (st) => { const P = cur(), ids = (P.resources || []).map(r => r.id), bad = st.pos.filter(c => !ids.includes(c)); S.resSel = st.pos.filter(c => ids.includes(c)); return { warnings: bad.map(c => 'no resource ' + c) }; },
+    PROJSETCALCRES: (st) => { S.calcRes = { all: /^Y/i.test(st.opts.ALL || 'N') }; return {}; },
+    PROJCALCSCHED: () => { const w = []; calcSched(w); return { warnings: w, report: slip(planReport()), notes: [S.plan.engine === 'spider' ? 'Spider minute CPM' : 'day-grid CPM'] }; },
+    PROJCALCSCHEDRES: () => {
+      const w = []; const { notes } = calcSchedRes(w); const extra = planReport();
+      if (S.plan.bestOrder) extra.bestOrder = S.plan.bestOrder; else if (S.plan.picked) extra.bestOrder = { makespan: S.plan.wd, replaysThroughAirl: null, variant: S.plan.picked.field + ' ' + S.plan.picked.direction };
+      return { warnings: w, report: slip(extra), notes: [...notes, S.plan.engine === 'spider' ? 'Spider RSC' : 'AIRL' + (S.plan.optim ? ' with the memetic search' : '')] };
+    },
+    PROJCALCRES: () => {
+      const P = cur(), w = []; if (!S.plan) calcSched(w);
+      const u = usageOf(), sel = S.calcRes.all ? null : S.calcResSel ? new Set(S.calcResSel) : S.resSel ? new Set(S.resSel) : null, peaks = [];
+      for (const r of P.resources || []) { if (sel && !sel.has(r.id)) continue; const a = u[r.id]; if (!a) continue; let peak = 0, over = 0; for (let t = 0; t < a.length; t++) { peak = Math.max(peak, a[t]); if (a[t] > r.cap + 1e-9) over++; } peaks.push({ res: r.id, cap: r.cap, peak: r2(peak), overDays: over }); }
+      return { warnings: w, report: { ...planReport(), peaks }, notes: [peaks.length + ' resources, plan: ' + S.plan.kind] };
+    },
+    PROJCALCCOST: () => { const c = costOf(); return { report: { ...planReport(), cost: c.total }, notes: c.notes }; },
+    PROJCALCEVA: () => {
+      const P = cur(), w = []; if (!S.plan) calcSched(w);
+      const DD = P.dataDate | 0; let pv = 0, ev = 0, tot = 0;
+      for (const a of P.activities) { const d = a.dur || 0; tot += d; const es = S.plan.cpm.ES[a.id]; pv += Math.min(Math.max(DD - es, 0), d); ev += a.status === 'Complete' ? d : a.status === 'Active' ? Math.max(0, d - (a.remain ?? d)) : 0; }
+      const f = (x) => (tot ? r2(100 * x / tot) : 0);
+      return { warnings: w, report: { ...planReport(), eva: { plannedPct: f(pv), earnedPct: f(ev), spi: pv ? r2(ev / pv) : null } }, notes: ['duration-weighted, no cost basis'] };
+    },
+    PROJSCHEDSTATISTIC: () => { const P = cur(), w = []; if (!S.plan) calcSched(w); return { warnings: w, report: { ...planReport(), stats: { activities: P.activities.length, links: P.activities.reduce((n, a) => n + (a.preds || []).length, 0), resources: (P.resources || []).length, critical: S.plan.critical.length } }, notes: [] }; },
+    PROJCRITICAL: () => { const w = []; if (!S.plan) calcSched(w); return { warnings: w, report: { ...planReport(), critical: S.plan.critical }, notes: [S.plan.critical.length + ' critical activities'] }; },
+    PROJSETPROP: (st) => {
+      const w = [], o = st.opts;
+      edit((P) => {
+        if (o.NAME != null) P.name = o.NAME;
+        if (o.NOTES != null) P.notes = o.NOTES;
+        if (o.CURTIME != null) { const d = /^\d+$/.test(o.CURTIME) ? +o.CURTIME : dayOf(P, o.CURTIME); if (d == null) fail('CURTIME is neither a working day nor a date: ' + o.CURTIME); else P.dataDate = Math.max(0, d); }
+        if (o.DIRFIN != null) { P.dirFin = o.DIRFIN; if (/^\d+$/.test(o.DIRFIN)) P.deadlineWd = +o.DIRFIN; else w.push('DIRFIN kept as a date; the late-finish penalty reads working days only'); }
+        return P;
+      });
+      if (o.CODE != null) { const old = S.code; S.code = o.CODE; S.open[o.CODE] = S.open[old]; if (old !== o.CODE) delete S.open[old]; }
+      if (o.VER != null) S.ver = String(o.VER);
+      if (S.project.spiderSource && o.CURTIME != null) w.push('the Spider source keeps its own current time: the day-grid data date moved');
+      return { warnings: w };
+    },
+    PROJSETBASEPROJ: (st) => {
+      const code = st.pos[0], ver = st.pos[1] || '1', path = joinPath(st.pos[2] || 'storage', code + '.' + ver + '.sprj.json'), t = readText(path);
+      if (!t) fail('baseline file not found: ' + path);
+      const j = JSON.parse(t), B = reviveProject(E, JSON.stringify(j.project)), c = E.solveCPM(B);
+      S.base = { code, ver, wd: c.makespanWd, finish: dayFinish(B, c.makespan) }; return { notes: ['baseline ' + code + ' ' + ver + ': ' + c.makespanWd + ' working days'] };
+    },
+    PROJMONITORINCLUDE: (st) => {
+      const P = cur(), w = []; if (!S.plan) calcSched(w);
+      const DD = P.dataDate | 0, o = st.opts;
+      const s0 = o.START ? dayOf(P, o.START) : DD, f0 = o.FINISH ? dayOf(P, o.FINISH) : s0 + (o.PERIOD ? +o.PERIOD : 14);
+      if (s0 == null || f0 == null || Number.isNaN(f0)) fail('START / FINISH are not dates (dd/mm/yyyy), PERIOD is a number of days');
+      const inProg = !/^N/i.test(o.SCHEDULING || 'Y'), c = S.plan.cpm;
+      const ids = P.activities.filter(a => a.status !== 'Complete' && ((c.ES[a.id] <= f0 && c.EF[a.id] > s0) || (inProg && a.status === 'Active'))).map(a => a.id);
+      S.monitor.include = ids; return { warnings: w, notes: [ids.length + ' activities in the performance input table'] };
+    },
+    PROJMONITORFILEEXPORT: (st) => {
+      const P = cur(), w = []; if (!S.plan) calcSched(w); if (!S.monitor.include) KNOWN.PROJMONITORINCLUDE({ opts: {} });
+      const c = S.plan.cpm, rows = [['Level', 'Code', 'Name', 'VolPlan', 'VolDone', 'VolRest', 'DurDone', 'DurRest', 'Fin']];
+      for (const a of P.activities.filter(x => S.monitor.include.includes(x.id))) { const d = a.dur || 0, done = a.status === 'Active' ? Math.max(0, d - (a.remain ?? d)) : 0; rows.push(['1', a.id, a.name || a.id, d, done, d - done, done, d - done, dateOfDay(P, Math.max(0, c.EF[a.id] - 1))]); }
+      const path = monitorPath(st.pos[0]); writeB(path, rows.map(r => r.join('\t')).join('\r\n') + '\r\n'); return { warnings: w, notes: [rows.length - 1 + ' rows written to ' + path] };
+    },
+    PROJMONITORFILEIMPORT: (st) => {
+      cur(); const path = monitorPath(st.pos[0]), t = readText(path); if (t == null) fail('file not found: ' + path);
+      const lines = t.replace(/^\uFEFF/, '').split(/\r?\n/).filter(Boolean), head = lines[0].split('\t'), ix = (n) => head.indexOf(n);
+      if (ix('Code') < 0 || ix('VolDone') < 0) fail('not a Performance Input table (Code and VolDone columns)');
+      S.monitor.rows = lines.slice(1).map(l => { const c = l.split('\t'); return { code: c[ix('Code')], volPlan: +c[ix('VolPlan')] || 0, volDone: +c[ix('VolDone')] || 0, fin: ix('Fin') >= 0 ? c[ix('Fin')] : '' }; });
+      return { notes: [S.monitor.rows.length + ' rows read from ' + path] };
+    },
+    PROJMONITORAPPLY: () => {
+      const rows = S.monitor.rows; if (!rows) fail('PROJMONITORFILEIMPORT first');
+      const w = []; if (!S.plan) calcSched(w); const c = S.plan.cpm, by = new Map(rows.map(r => [r.code, r])); let n = 0;
+      const sync = edit((P) => { P.activities = P.activities.map(a => {
+        const r = by.get(a.id); if (!r || !(a.dur > 0)) return a;
+        const d = a.dur, done = Math.min(d, Math.max(0, r.volPlan > 0 ? r.volDone / r.volPlan * d : r.volDone));
+        if (done <= 0) return a; n++;
+        if (done >= d) { const fin = r.fin ? dayOf(P, r.fin) : null; return { ...a, status: 'Complete', actStart: c.ES[a.id], actFinish: fin != null ? fin + 1 : c.EF[a.id], remain: 0 }; }
+        return { ...a, status: 'Active', actStart: c.ES[a.id], remain: Math.max(1, Math.round(d - done)) };
+      }); return P; });
+      if (S.project.spiderSource && sync.unsupported.length) w.push('progress is not carried into the Spider source: the Spider view is stale');
+      return { warnings: w, notes: [n + ' activities updated'] };
+    },
+    PROJRECREATETRENDVAR: () => { const w = []; if (!S.plan) calcSched(w); S.trend.push({ finish: S.plan.finish, makespan: S.plan.wd, cost: S.cost }); return { warnings: w, notes: ['trend point ' + S.trend.length + ' recorded'] }; },
+    PROJFILEEXPORT: (st) => {
+      const P = cur(), raw = String(st.pos[0] || '').replace(/\\/g, '/'), cut = raw.lastIndexOf('/'), dir = cut >= 0 ? raw.slice(0, cut) : '', prefix = cut >= 0 ? raw.slice(cut + 1) : raw;
+      const r = projectToTsv(P, { prefix: prefix || undefined, delimiter: S.fileOptions.DELIMITER === 'TAB' || !S.fileOptions.DELIMITER ? '\t' : S.fileOptions.DELIMITER, dateOrder: S.fileOptions.DATEORDER });
+      for (const f of r.files) writeB(joinPath(dir, f.name), f.bytes);
+      return { warnings: r.report.warnings, notes: [r.files.length + ' table files (' + r.report.source + ')'] };
+    },
+    PROJSETRISK: (st) => { Object.assign(S.risk, st.opts); return {}; },
+    PROJSETRISKMC: (st) => { Object.assign(S.risk, st.opts); return {}; },
+    PROJCALCRISKMC: () => {
+      const P = cur(), w = [], n = Math.min(5000, Math.max(50, +S.risk.NUMBER || 500)), c = E.solveCPM(P); if (!c.ok) fail('CPM failed');
+      const inputs = Object.fromEntries(P.activities.filter(a => a.dur > 0 && a.status !== 'Complete').map(a => [a.id, { o: Math.max(1, Math.round(a.dur * 0.9)), ml: a.dur, p: Math.round(a.dur * 1.3) + (a.dur >= 2 ? 0 : 1), dist: 'tri' }]));
+      const m = simulate(P, { iterations: n, seed: cfg.seed, inputs }); if (!m.ok) fail('Monte Carlo failed: ' + (m.error || ''));
+      const sorted = Array.from(m.finish[0]).sort((a, b) => a - b), cal = calOf(P);
+      const wd = (d) => { let k = 0; for (let t = 0; t < Math.ceil(d); t++) if (cal.isWork[t]) k++; return k; };
+      S.mc = { iterations: n, seed: cfg.seed, p50: wd(pct(sorted, 0.5)), p80: wd(pct(sorted, 0.8)), deterministic: c.makespanWd };
+      w.push('no three-point estimates in the file: 90 % / 100 % / 130 % of the duration is sampled');
+      return { warnings: w, report: { ...planReport(), finish: dayFinish(P, c.makespan), makespan: c.makespanWd, risk: S.mc }, notes: ['P50 ' + S.mc.p50 + ' wd, P80 ' + S.mc.p80 + ' wd of ' + n + ' iterations'] };
+    },
+    SM_SETDUR: (st) => { const [code, days] = st.pos; actOf(code); const d = intOf(days, 'days'); edit(P => { P.activities = P.activities.map(a => (a.id === code ? { ...a, dur: d } : a)); return P; }); return {}; },
+    SM_DELAY: (st) => {
+      const [code, days] = st.pos, d = intOf(days, 'days'), a0 = actOf(code); let how = '';
+      edit(P => {
+        if ((a0.preds || []).length) { P.activities = P.activities.map(a => (a.id === code ? { ...a, preds: a.preds.map(p => ({ ...p, lag: (p.lag || 0) + d })) } : a)); how = 'lag of ' + a0.preds.length + ' incoming links'; }
+        else { const es = E.solveCPM(P).ES[code], day = Math.max(es, a0.cstr && a0.cstr.type === 'SNET' ? a0.cstr.day : 0) + d; P.activities = P.activities.map(a => (a.id === code ? { ...a, cstr: { type: 'SNET', day } } : a)); how = 'start-no-earlier-than day ' + day; }
+        return P;
+      });
+      return { notes: [code + ' delayed ' + d + ' wd: ' + how] };
+    },
+    SM_SETLAG: (st) => { const [pred, succ, days] = st.pos, d = intOf(days, 'days'), a = actOf(succ); if (!(a.preds || []).some(p => p.id === pred)) fail('no link ' + pred + ' -> ' + succ); edit(P => { P.activities = P.activities.map(x => (x.id === succ ? { ...x, preds: x.preds.map(p => (p.id === pred ? { ...p, lag: d } : p)) } : x)); return P; }); return {}; },
+    SM_SETDEMAND: (st) => {
+      const [code, res, units] = st.pos, n = Number(units); actOf(code); if (!(cur().resources || []).some(r => r.id === res)) fail('no resource ' + res); if (!Number.isFinite(n) || n < 0) fail('units must be a number >= 0');
+      edit(P => { P.activities = P.activities.map(a => { if (a.id !== code) return a; const req = { ...(a.req || {}) }; if (n === 0) delete req[res]; else req[res] = n; return { ...a, req }; }); return P; }); return {};
+    },
+    SM_CREATERESDEPS: () => {
+      const P = cur(); if (!P.spiderSource) fail('needs a Spider source: the resource dependencies come from the Spider RSC run');
+      const run = runSpiderLevel(sourceFor(P), { variant: 'advance', field: 'start', direction: 'asc' }); if (!run.ok) fail(run.error);
+      const have = new Set(); for (const a of P.activities) for (const p of a.preds || []) have.add(p.id + '>' + a.id);
+      let n = 0;
+      edit(Q => { Q.activities = Q.activities.map(a => { const add = run.links.filter(l => (l.succ || l.to) === a.id).map(l => l.pred || l.from).filter(pid => !have.has(pid + '>' + a.id)); if (!add.length) return a; n += add.length; return { ...a, preds: [...(a.preds || []), ...add.map(id => ({ id, type: 'FS', lag: 0 }))] }; }); return Q; });
+      return { notes: [n + ' resource dependencies created as finish-to-start links'] };
+    },
+  };
+  for (const n of ['PROJSETCOST', 'PROJSETSCHEDCOST', 'PROJSETSCHEDCOSTCENT', 'PROJSETSCHEDMAT', 'PROJSETSCHEDMATCENT', 'PROJSETSCHEDMATSET']) KNOWN[n] = (st) => { Object.assign(S.fileOptions, st.opts); return { notes: ['options kept'] }; };
+  KNOWN.PROJSETCALCRESRES = (st) => { const P = cur(), ids = (P.resources || []).map(r => r.id); S.calcResSel = st.pos.filter(c => ids.includes(c)); return { warnings: st.pos.filter(c => !ids.includes(c)).map(c => 'no resource ' + c) }; };
+  KNOWN.SM_FIXSKILLS = () => {
+    const P = cur(), ids = new Set((P.resources || []).map(r => r.id)), problems = [];
+    for (const sk of readSkills(P)) { if (!sk.members.length) problems.push({ pool: sk.code, problem: 'empty pool: no resource can do its work' }); for (const m of sk.members) if (!ids.has(m.res)) problems.push({ pool: sk.code, problem: 'member ' + m.res + ' is not a resource of the project' }); }
+    return { warnings: problems.map(x => 'skill pool ' + x.pool + ': ' + x.problem), notes: [problems.length ? problems.length + ' skill problems' : 'no skill problems'] };
+  };
+  KNOWN.PROJCALCLOADOPER = () => {
+    const P = cur(), w = []; if (!S.plan) calcSched(w);
+    const loads = P.activities.map(a => ({ code: a.id, units: Object.values(a.req || {}).reduce((x, y) => x + y, 0), unitDays: r2(Object.values(a.req || {}).reduce((x, y) => x + y, 0) * (a.dur || 0)) })).filter(x => x.units > 0);
+    return { warnings: w, report: { ...planReport(), loads }, notes: [loads.length + ' activities with a workload'] };
+  };
+  const intOf = (v, what) => { const n = Number(v); if (!Number.isInteger(n)) fail(what + ' must be a whole number of working days, not "' + v + '"'); return n; };
+  const actOf = (code) => cur().activities.find(a => a.id === code) || fail('no activity ' + code);
+  const monitorPath = (p) => { const raw = String(p || '').replace(/\\/g, '/'); return (raw && !raw.endsWith('/') ? raw : raw) + (S.code || 'PROJ') + '_monit.txt'; };
+  function save(P, code, ver, storage) {
+    const path = joinPath(storage || 'storage', code + '.' + ver + '.sprj.json');
+    writeB(path, JSON.stringify({ kind: 'schedmate-project', code, ver: String(ver), saved: new Date(now()).toISOString(), project: JSON.parse(serializeProject(P)) }));
+    S.code = code; S.ver = String(ver); S.open[code] = { project: P, ver: S.ver }; return { notes: ['saved ' + path] };
+  }
+  function c07ctx() { const P = S.project; return { project: P, cpm: P ? E.solveCPM(P) : null, E, state: S.c07, readFile: readB, readDir: readDirB, stamp: '', startISO: P && P.startDate }; }
+
+  // commands that other clusters own: the c07 document / copy / export runner (cmdRef.js); a returned project replaces the open one
+  const viaC07 = (entry, st) => {
+    const args = [...st.pos, ...st.optKeys.map(k => k + ' : ' + st.opts[k])], ctx = c07ctx(), r = executeCommand(entry.name, args, ctx); S.c07 = ctx.state;
+    if (!r.ok) fail(r.error);
+    for (const f of r.files || []) writeB(f.name, f.bytes);
+    if (r.project) { if (/^CREATEPROJ/.test(entry.name)) openProject(r.project, r.project.name || 'PROJ', '1'); else edit(() => r.project); }
+    return { warnings: r.warnings || [], notes: [] };
+  };
+  const BOUND_NAMES = Object.keys(KNOWN);
+  const hooks = env.handlers || {}; // F74 / F75 register theirs: { NAME: (st, api) => result }
+
+  // ------------------------------------------------ one statement
+  const entryLog = (n, st, o) => { const e = { n, line: st.line, file: st.file, command: st.name, status: 'ok', ms: 0, warnings: [], notes: [], ...o }; out.log.push(e); return e; };
+  function step(st) {
+    const n = out.log.length + 1, t0 = Date.now();
+    if (out.aborted) return entryLog(n, st, { status: 'skipped', message: 'not run: an earlier command aborted' });
+    const entry = entryOf(st.name);
+    const fin = (e) => { e.ms = Date.now() - t0; return e; };
+    if (!entry) { out.aborted = true; return fin(entryLog(n, st, { status: 'error', code: 2, message: st.name + ' is not a command (line ' + st.line + ')' })); }
+    if (entry.status === 'unsupported') {
+      const msg = entry.name + ' is not supported (' + entry.groupLabel + ', line ' + st.line + '): ' + entry.statusNote;
+      if (cfg.skip) { out.skipped++; out.warnings++; return fin(entryLog(n, st, { status: 'skipped', message: msg, warnings: [msg] })); }
+      out.aborted = true; return fin(entryLog(n, st, { status: 'unsupported', code: 2, message: msg }));
+    }
+    const ex = std(), x = { ...st, pos: st.pos.map(v => expandStd(v, ex)), opts: Object.fromEntries(Object.entries(st.opts).map(([k, v]) => [k, expandStd(v, ex)])) };
+    const refused = policyOf(entry, { role: cfg.role, readOnly: cfg.readOnly, archived: cfg.archived, hidden: cfg.hidden }, x);
+    if (refused) { out.aborted = true; return fin(entryLog(n, st, { status: 'refused', code: refused.status, message: 'HTTP ' + refused.status + ': ' + refused.reason })); }
+    const chk = checkArgs(entry, x);
+    if (chk.errors.length) { out.aborted = true; return fin(entryLog(n, st, { status: 'error', code: 2, message: entry.name + ': ' + chk.errors.join('; ') })); }
+    const w = [...chk.warnings];
+    try {
+      const h = hooks[entry.name] || KNOWN[entry.name];
+      const r = h ? h(x, { S, fs: { readB, readDirB, writeB, readText }, E, cfg, now, fail, std: ex }) : viaC07(entry, x);
+      w.push(...(r.warnings || []));
+      if (entry.status === 'stub') w.push(entry.name + ' ran a shortened version: ' + entry.statusNote);
+      out.warnings += w.length; out.executed++;
+      const e = entryLog(n, st, { status: w.length ? 'warn' : 'ok', warnings: w, notes: r.notes || [], message: r.message || '' });
+      if (r.report) {
+        const rep = { command: entry.name, line: st.line, ok: true, finish: null, makespan: null, cost: S.cost, warnings: w, elapsedMs: 0, ...r.report, warnings_: undefined };
+        rep.warnings = w; delete rep.warnings_; e.report = rep; out.reports.push(rep);
+      }
+      if (entry.audit) {
+        const row = { project: S.code, version: S.ver, user: env.user || 'cli', command: entry.name, digest: argDigest(entry, x), at: new Date(now()).toISOString(), line: st.line };
+        if (cfg.dryRun) out.planned.push(row); else { out.audit.push(row); if (env.audit) env.audit(row); }
+      }
+      fin(e); if (e.report) e.report.elapsedMs = e.ms; return e;
+    } catch (e) {
+      if (!(e instanceof Abort)) { /* an engine fault is an abort too, with its message */ }
+      out.aborted = true; return fin(entryLog(n, st, { status: 'error', code: 2, warnings: w, message: entry.name + ': ' + ((e && e.message) || e) }));
+    }
+  }
+
+  function finish() {
+    const exit = out.aborted ? 2 : out.warnings > 0 ? 1 : 0;
+    return { exit, log: out.log, reports: out.reports, files: out.files, audit: out.audit, planned: out.planned, dryRun: cfg.dryRun, stats: { statements: out.log.length, executed: out.executed, warnings: out.warnings, skipped: out.skipped, files: out.files.length }, project: S.project ? { code: S.code, ver: S.ver } : null };
+  }
+  function run(text, o = {}) {
+    const parsed = parseScript(text, { file: o.file || 'script', macros: env.macros || {}, readFile: (p) => readText(p) });
+    if (parsed.errors.length) {
+      out.aborted = true;
+      for (const e of parsed.errors) out.log.push({ n: out.log.length + 1, line: e.line, file: e.file, command: '', status: 'error', code: 2, message: e.message, warnings: [], notes: [], ms: 0 });
+      return { ...finish(), parse: parsed };
+    }
+    for (const w of parsed.warnings) { out.warnings++; out.log.push({ n: out.log.length + 1, line: w.line, file: w.file, command: '', status: 'warn', message: w.message, warnings: [w.message], notes: [], ms: 0 }); }
+    for (const st of parsed.statements) { if (env.shouldStop && env.shouldStop()) { out.aborted = true; out.log.push({ n: out.log.length + 1, line: st.line, file: st.file, command: st.name, status: 'error', code: 2, message: 'stopped', warnings: [], notes: [], ms: 0 }); break; } step(st); if (out.aborted) break; }
+    return { ...finish(), parse: parsed };
+  }
+  const command = (name, args = []) => {
+    const pos = [], opts = {}, optKeys = [];
+    for (const a of args) { const m = /^\s*([A-Za-z][A-Za-z0-9_]+)\s*:\s*([\s\S]*)$/.exec(String(a)); if (m) { opts[m[1].toUpperCase()] = m[2].trim(); optKeys.push(m[1].toUpperCase()); } else pos.push(String(a)); }
+    const e = step({ name: String(name).toUpperCase(), pos, opts, optKeys, raw: name, file: 'api', line: 0 }); return e;
+  };
+  return { run, step, finish, command, state: S, bound: BOUND_NAMES, plan: () => S.plan, project: () => S.project };
+}
+
+// ---------------------------------------------------------------- text of a run (the console and the CLI print the same lines)
+/** one line per log entry: '[line 3] PROJCALCSCHED ok  2024-01-05 17:00 | 5 wd' */
+export function logLine(e) {
+  const tag = { ok: 'ok', warn: 'warning', error: 'ERROR', refused: 'REFUSED', unsupported: 'UNSUPPORTED', skipped: 'skipped' }[e.status] || e.status;
+  const rep = e.report ? ' ' + [e.report.finish, e.report.makespan != null ? e.report.makespan + ' wd' : null, e.report.cost != null ? 'cost ' + e.report.cost : null].filter(Boolean).join(' | ') : '';
+  return '[' + (e.file && e.file !== 'script' ? e.file + ':' : '') + 'line ' + e.line + '] ' + (e.command || 'script') + ' ' + tag + rep + (e.message ? ' - ' + e.message : '') + (e.warnings || []).filter(w => w !== e.message).map(w => '\n    warning: ' + w).join('') + (e.notes || []).map(n => '\n    ' + n).join('');
+}
+/** the JSON report of a run: one object per PROJCALC* command, in the key order of SP-15-05 */
+export const reportJson = (r) => JSON.stringify({ exit: r.exit, reports: r.reports, stats: r.stats }, null, 2);
