@@ -144,7 +144,7 @@ export default function F56Window({ api }) {
             <tbody>
               {table.map(r => (
                 <tr key={r.id} data-testid={'f56-con-' + r.id}>
-                  <td>{r.kind === 'text' ? t('ws.c12.f56_row_' + r.id) : gName(r.id.slice(2))} <span className="c4-muted">({t('ws.c12.f56_con_' + r.kind)})</span></td>
+                  <td>{r.kind === 'text' ? t('ws.c12.f56_row_' + r.id.toLowerCase()) : gName(r.id.slice(2))} <span className="c4-muted">({t('ws.c12.f56_con_' + r.kind)})</span></td>
                   <td className="c4-mono">{r.need}:1</td>
                   <td><Ratio r={r.light} need={r.need} testid={'f56-con-l-' + r.id} /></td>
                   <td><Ratio r={r.dark} need={r.need} testid={'f56-con-d-' + r.id} /></td>
