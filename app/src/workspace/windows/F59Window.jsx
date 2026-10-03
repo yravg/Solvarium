@@ -221,16 +221,18 @@ export default function F59Window({ api }) {
 
   const renderTotals = () => {
     const rt = M.resourceTotals(ctx).filter(r => r.hours > 0), mt = M.materialTotals(mats, ctx);
+    const a = api.app, plan = a.leveled && a.state && a.state.display && a.state.display !== 'cpm' ? a.leveled : a.baseline;
+    const def = Object.fromEntries(M.resourceDeficits(project, plan && plan.usage).map(r => [r.id, r]));
     return (
       <Sec title={t('ws.mat.totals')} sub={t('ws.mat.totals_sub')} testid="f59-totals">
         <div className="c6-cols eq">
-          <table className="c6-tbl" data-testid="f59-res-totals"><thead><tr><th>{t('ws.mat.res')}</th><th>{t('ws.mat.name')}</th><th className="n">{t('ws.mat.work')}</th></tr></thead><tbody>
-            {rt.map(r => <tr key={r.id} data-testid={'f59-rt-' + r.id}><td className="c6-mono"><b>{r.id}</b></td><td>{r.name}</td><td className="n">{fq(r.hours)} h</td></tr>)}</tbody></table>
+          <table className="c6-tbl" data-testid="f59-res-totals"><thead><tr><th>{t('ws.mat.res')}</th><th>{t('ws.mat.name')}</th><th className="n">{t('ws.mat.work')}</th><th className="n">{t('ws.mat.res_deficit')}</th></tr></thead><tbody>
+            {rt.map(r => <tr key={r.id} data-testid={'f59-rt-' + r.id}><td className="c6-mono"><b>{r.id}</b></td><td>{r.name}</td><td className="n">{fq(r.hours)} h</td><td className={'n' + (def[r.id] && def[r.id].deficit > 0 ? ' c6-bad' : '')} data-testid={'f59-rdef-' + r.id}>{def[r.id] ? fq(def[r.id].deficit) : '0'}</td></tr>)}</tbody></table>
           <table className="c6-tbl" data-testid="f59-mat-totals"><thead><tr><th>{t('ws.mat.code')}</th><th>{t('ws.mat.name')}</th><th className="n">{t('ws.mat.used')}</th><th className="n">{t('ws.mat.cost_plan')}</th></tr></thead><tbody>
             {mt.map(r => <tr key={r.id} data-testid={'f59-mt-' + r.code}><td className="c6-mono"><b>{r.code}</b></td><td>{r.name}</td><td className="n">{fq(r.consumption)} {r.unit}</td><td className="n">{r.cost ? money(r.cost) : '–'}</td></tr>)}
             {!mt.length ? <tr><td colSpan={4} className="c6-note">{t('ws.mat.none')}</td></tr> : null}</tbody></table>
         </div>
-        <div className="c6-note" style={{ marginTop: 8 }}>{t('ws.mat.totals_note')}</div>
+        <div className="c6-note" style={{ marginTop: 8 }}>{t('ws.mat.totals_note')} {t('ws.mat.res_deficit_note')}</div>
       </Sec>
     );
   };
