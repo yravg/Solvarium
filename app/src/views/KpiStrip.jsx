@@ -1,13 +1,26 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
+import { usePanels } from '../workspace/shell/adapter.js';
 
 const mono = "'IBM Plex Mono',monospace";
 
 export default function KpiStrip({ v }) {
+  const P = usePanels(), line = P.get('header').kpi === 'line';
   const dateRef = React.useRef(null);
   const openPicker = () => { const el = dateRef.current; if (!el) return; try { el.showPicker(); } catch { el.focus(); el.click(); } };
+  // U10: one line (label and value of each tile), click any tile or the chevron to expand; remembered per user
+  if (line) {
+    return (
+      <div className="kpis kpis-line" data-testid="kpi-line">
+        {v.kpis.map(k => <button type="button" key={k.key} className="kl" data-testid={'kpi-line-' + k.key} title={k.sub} onClick={() => P.patch('header', { kpi: 'open' })}><span className="k">{k.label}</span><b style={{ color: k.color }}>{k.value}{k.unit}</b></button>)}
+        <span style={{ flex: 1 }} />
+        <button type="button" className="kl chev" data-testid="kpi-expand" aria-label={tr('ws.hdr.kpi_expand')} title={tr('ws.hdr.kpi_expand')} onClick={() => P.patch('header', { kpi: 'open' })}>{'\u25BE'}</button>
+      </div>
+    );
+  }
   return (
-    <div className="kpis">
+    <div className="kpis" style={{ position: 'relative' }}>
+      <button type="button" className="kpi-collapse" data-testid="kpi-collapse" aria-label={tr('ws.hdr.kpi_collapse')} title={tr('ws.hdr.kpi_collapse')} onClick={() => P.patch('header', { kpi: 'line' })}>{'\u25B4'}</button>
       {v.kpis.map(k => (
         <div key={k.key} className={'kpi' + (k.onClick ? ' click' : '')} data-testid={'kpi-' + k.key} role={k.onClick ? 'button' : undefined} tabIndex={k.onClick ? 0 : undefined}
           onClick={k.onClick} onKeyDown={k.onClick ? (e) => { if (e.key === 'Enter') k.onClick(); } : undefined}>
