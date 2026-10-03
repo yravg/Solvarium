@@ -4,10 +4,10 @@
 import { tr } from '../i18n/index.js';
 import { getRole } from '../projects/role.js';
 import { FIELD_LABEL } from '../analysis/gantt/colors.js';
-import { planPaste, planFill, planClear, planFilterValue, planNewPhase, planExclude, planEnclose, planAddToPerformance, planCut, cellKeyOf } from '../workspace/logic/ganttCmds.js';
-import { copyRows } from '../workspace/logic/bulkEdit.js';
-import { catalog, editCell, editText } from '../workspace/logic/tableEngine.js';
-import { planMove, planDuration, planLink, planCreate, planNewAfter, planDelete, planUnlink, planSetNet, impact, drivingPredOf, menuModel, canEditBar, linkTypeFor } from '../workspace/logic/ganttEdit.js';
+import { planMove, planDuration, planLink, planCreate, planNewAfter, planDelete, planUnlink, planSetNet, impact, drivingPredOf, menuModel, canEditBar, linkTypeFor, cellKeyOf } from '../workspace/logic/ganttEdit.js';
+
+// the row, column and area commands (paste, fill, clear, filter, phases ...) sit on the bulk-editing, table and structure logic: loaded the first time a menu command runs
+const cmds = () => import('../workspace/logic/ganttCmds.js');
 
 const T = (k, v) => tr('ws.f22.' + k, v);
 const sgn = (n) => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n);
@@ -74,40 +74,34 @@ export const ganttEditActions = {
       // ---- the board's row / column / area commands, on the logic of F26 (bulk editing), F21 (structures) and F34 (performance input)
       hasClip: !!this._gtClipRows,
       cellKey: cellKeyOf,
-      commitPaste: (id) => { const pl = planPaste(p, this._gtClipRows, id, { role }); return pl.ok ? commit(pl) : refused(pl, { id }); },
-      commitCut: (id) => {
-        const pl = planCut(p, id, { role });
+      commitPaste: async (id) => { const m = await cmds(), pl = m.planPaste(p, this._gtClipRows, id, { role }); return pl.ok ? commit(pl) : refused(pl, { id }); },
+      commitCut: async (id) => {
+        const m = await cmds(), pl = m.planCut(p, id, { role });
         if (!pl.ok) return refused(pl, { id });
         this._gtClipRows = pl.clip;
         return commit(pl);
       },
-      commitFill: (id, col, scope, order) => {
-        const key = cellKeyOf(col) || 'dur'; // the bar menu has no column: a bar is its duration
-        const pl = planFill(p, order && order.length ? order : p.activities.map(a => a.id), id, key, { role, scope }, { cpm, unit: 'wd' });
+      commitFill: async (id, col, scope, order) => {
+        const m = await cmds(), key = cellKeyOf(col) || 'dur'; // the bar menu has no column: a bar is its duration
+        const pl = m.planFill(p, order && order.length ? order : p.activities.map(a => a.id), id, key, { role, scope }, { cpm, unit: 'wd' });
         if (!pl.ok) return refused(pl, { id, why: pl.text || '' });
         const r = commit(pl);
         return r.committed && pl.errors && pl.errors.length ? { ...r, label: r.label + ' · ' + pl.errors[0] } : r;
       },
-      commitClear: (id, col) => { const pl = planClear(p, id, cellKeyOf(col), { role }, { cpm, unit: 'wd' }); return pl.ok ? commit(pl) : refused(pl, { id, why: pl.text || '' }); },
-      filterValue: (id, col) => {
-        const pl = planFilterValue(p, id, cellKeyOf(col), { cpm, unit: 'wd' });
+      commitClear: async (id, col) => { const m = await cmds(), pl = m.planClear(p, id, cellKeyOf(col), { role }, { cpm, unit: 'wd' }); return pl.ok ? commit(pl) : refused(pl, { id, why: pl.text || '' }); },
+      filterValue: async (id, col) => {
+        const m = await cmds(), pl = m.planFilterValue(p, id, cellKeyOf(col), { cpm, unit: 'wd' });
         if (!pl.ok) return refused(pl, { id, why: '' });
         this.showInGantt(pl.ids, pl.label);
         return { ok: true, label: pl.label + ' · ' + pl.ids.length };
       },
-      commitNewPhase: (o) => { const pl = planNewPhase(p, { ...o, role }); if (!pl.ok) return refused(pl, {}); const r = commit(pl); if (r.committed) this.setState({ selection: pl.id }); return r; },
-      commitExclude: (id) => { const pl = planExclude(p, id, { role }); return pl.ok ? commit(pl) : refused(pl, { id }); },
-      commitEnclose: (id) => { const pl = planEnclose(p, id, { role }); return pl.ok ? commit(pl) : refused(pl, { id, why: pl.text || '' }); },
-      commitAddPerf: (id) => { const pl = planAddToPerformance(p, id, { role }); return pl.ok ? commit(pl) : refused(pl, { id }); },
-      /** the cell editor (F2): the current text of the cell and the commit through the same rules as the property dialog */
-      cellText: (id, col) => { const key = cellKeyOf(col); const f = key && catalog('activities', p, { cpm, unit: 'wd' }).find(x => x.key === key); const a = byId.get(id); return f && f.editable && a ? editText(f, a, p, { cpm, unit: 'wd' }) : null; },
-      commitCell: (id, col, value) => {
-        const key = cellKeyOf(col), cx = { cpm, unit: 'wd' };
-        if (role === 'viewer') return refused({ reason: 'viewer' }, { id });
-        const r = editCell('activities', p, id, key, value, cx);
-        if (r.error) return { ok: false, reason: 'cell', text: reason('cell', { why: r.error, id }) };
-        return commit({ edited: r.project, label: 'Edit ' + key + ' ' + id });
-      },
+      commitNewPhase: async (o) => { const m = await cmds(), pl = m.planNewPhase(p, { ...o, role }); if (!pl.ok) return refused(pl, {}); const r = commit(pl); if (r.committed) this.setState({ selection: pl.id }); return r; },
+      commitExclude: async (id) => { const m = await cmds(), pl = m.planExclude(p, id, { role }); return pl.ok ? commit(pl) : refused(pl, { id }); },
+      commitEnclose: async (id) => { const m = await cmds(), pl = m.planEnclose(p, id, { role }); return pl.ok ? commit(pl) : refused(pl, { id, why: pl.text || '' }); },
+      commitAddPerf: async (id) => { const m = await cmds(), pl = m.planAddToPerformance(p, id, { role }); return pl.ok ? commit(pl) : refused(pl, { id }); },
+      /** the cell editor (F2): the current text of the cell, and the typed text through the same rules as the property dialog */
+      cellText: async (id, col) => (await cmds()).cellText(p, id, cellKeyOf(col), { cpm, unit: 'wd' }),
+      commitCell: async (id, col, value) => { const m = await cmds(), pl = m.planCellEdit(p, id, cellKeyOf(col), value, { role }, { cpm, unit: 'wd' }); return pl.ok ? commit(pl) : refused(pl, { id, why: pl.text || '' }); },
       commitNet: (id, day) => { const pl = planSetNet(p, id, day, { role }); return pl.ok ? commit(pl) : refused(pl, { id }); },
       /** the styled tooltip: the configured fields (up to 12) plus the driving predecessor */
       tipOf: (id) => {
@@ -156,7 +150,7 @@ export const ganttEditActions = {
         const line = [a.id, a.name, this.fmtDate(dd.S[id]), this.fmtDate(Math.max(dd.S[id], dd.F[id] - 1)), a.dur].join('\t');
         try { if (navigator.clipboard) navigator.clipboard.writeText(line); } catch { /* clipboard blocked: nothing to do */ }
         this._gtClip = line;
-        this._gtClipRows = copyRows(p, [id]); // the same copy as rows: Paste in the row and area menus puts them back
+        cmds().then(m => { this._gtClipRows = m.copyRows(p, [id]); }); // the same copy as rows: Paste in the row and area menus puts them back
         this.toastUndo(T('copied', { id }), 3000);
       },
       select: (id) => this.setState(s => ({ selection: s.selection === id ? s.selection : id })),

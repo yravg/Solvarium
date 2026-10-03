@@ -261,8 +261,7 @@ export default function GanttInteract({ v, host, onColumns }) {
       else if ((e.ctrlKey || e.metaKey) && 'xvd'.includes(e.key.toLowerCase())) {
         e.preventDefault();
         const k = e.key.toLowerCase(), order = [...el.querySelectorAll('[data-testid^="gt-row-"][data-aid]')].map(n => n.dataset.aid);
-        const r = k === 'x' ? ed.commitCut(id) : k === 'v' ? ed.commitPaste(id) : ed.commitFill(id, 'dur', 'row', order);
-        if (!r.ok) say(r.text); else if (r.label) say(r.label, 'ok');
+        Promise.resolve(k === 'x' ? ed.commitCut(id) : k === 'v' ? ed.commitPaste(id) : ed.commitFill(id, 'dur', 'row', order)).then((r) => { if (!r.ok) say(r.text); else if (r.label) say(r.label, 'ok'); });
       }
     };
 
@@ -313,7 +312,7 @@ export default function GanttInteract({ v, host, onColumns }) {
   const run = (item, m) => {
     patch({ menu: null });
     const id = m.id;
-    const fail = (r) => { if (r && !r.ok) say(r.text); else if (r && (r.committed || r.label)) say(r.label, 'ok'); };
+    const fail = (r0) => Promise.resolve(r0).then((r) => { if (r && !r.ok) say(r.text); else if (r && (r.committed || r.label)) say(r.label, 'ok'); }); // a command may load its logic first (a promise)
     const target = id || ed.selectedId, order = () => [...(host.current ? host.current.querySelectorAll('[data-testid^="gt-row-"][data-aid]') : [])].map(n => n.dataset.aid);
     switch (item.id) {
       case 'props': if (id) ed.openProps(id); else if (m.kind === 'area' && ed.selectedId) ed.openProps(ed.selectedId); break;
@@ -327,7 +326,7 @@ export default function GanttInteract({ v, host, onColumns }) {
       case 'fill': fail(ed.commitFill(id, m.col, 'row', order())); break;
       case 'fillDown': if (target) fail(ed.commitFill(target, m.col, 'column', order())); else say(T('no_nosel')); break;
       case 'filterValue': if (target) fail(ed.filterValue(target, m.col)); else say(T('no_nosel')); break;
-      case 'editCell': if (ed.cellKey(m.col) === 'start') patch({ net: { id, x: m.x, y: m.y } }); else patch({ cell: { id, col: m.col, x: m.x, y: m.y, text: ed.cellText(id, m.col) } }); break;
+      case 'editCell': if (ed.cellKey(m.col) === 'start') patch({ net: { id, x: m.x, y: m.y } }); else Promise.resolve(ed.cellText(id, m.col)).then(text => patch({ cell: { id, col: m.col, x: m.x, y: m.y, text } })); break;
       case 'newPhase': fail(ed.commitNewPhase({ id, wbs: m.wbs })); break;
       case 'exclude': fail(ed.commitExclude(target)); break;
       case 'enclose': fail(ed.commitEnclose(target)); break;
@@ -421,7 +420,7 @@ export default function GanttInteract({ v, host, onColumns }) {
       })() : null}
       {st.cell ? (
         <form data-testid="gantt-cell-form" style={{ position: 'fixed', left: clampX(st.cell.x, 240), top: clampY(st.cell.y, 90), zIndex: 90, padding: 10, borderRadius: 9, background: '#FBF7EE', border: '1px solid #D8CDB8', boxShadow: '0 8px 26px rgba(20,40,32,.28)', fontSize: 12 }}
-          onSubmit={(e) => { e.preventDefault(); const r = ed.commitCell(st.cell.id, st.cell.col, e.currentTarget.elements.t.value); patch({ cell: null }); fail2(r); }}>
+          onSubmit={(e) => { e.preventDefault(); const r = ed.commitCell(st.cell.id, st.cell.col, e.currentTarget.elements.t.value); patch({ cell: null }); Promise.resolve(r).then(fail2); }}>
           <div style={{ marginBottom: 6, fontWeight: 600 }}>{T('cell_title', { id: st.cell.id })}</div>
           {st.cell.text == null ? <div data-testid="gantt-cell-nope" style={{ maxWidth: 220, color: '#B4451F' }}>{T('no_cell', { why: '', id: st.cell.id })}</div> : <input name="t" data-testid="gantt-cell-input" autoFocus defaultValue={st.cell.text} style={{ font: 'inherit', padding: '4px 6px', border: '1px solid #D8CDB8', borderRadius: 5, width: 200 }} />}
           <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>{st.cell.text == null ? null : <button type="submit" className="btn ink" data-testid="gantt-cell-ok" style={{ padding: '4px 10px' }}>{T('net_set')}</button>}<button type="button" className="btn" style={{ padding: '4px 10px' }} onClick={() => patch({ cell: null })}>{T('cancel')}</button></div>
