@@ -7,6 +7,7 @@ import { prepChain, finishActivity, finishIso, startIso, milestoneIds, wdDiff, i
 import { trendSeries } from '../../analysis/forensics/trend.js';
 import { periodMetrics } from '../../analysis/forensics/monthly.js';
 import { evaCompute } from './eva.js';
+import { reportFromRows } from './reportFormats.js';
 
 export { SPIT_TREND, SPIT_PMR };
 export const MAX_OBJECTS = 8;
@@ -93,12 +94,13 @@ export function buildStored(revs, { baselineRef, baseIdx, contractIso, risk }) {
 
 // ---------------------------------------------------------------- report templates and the scripted call
 export const TEMPLATES = [
-  { id: 'variance-trend', name: 'Variance trend · monthly', outputs: ['MD', 'CSV'] },
-  { id: 'finish-trend', name: 'Finish trend by milestone', outputs: ['MD', 'CSV'] },
-  { id: 'eva-series', name: 'EVA series SPI / CPI / SPI(t)', outputs: ['MD', 'CSV'] },
+  { id: 'variance-trend', name: 'Variance trend · monthly', outputs: ['DOCX', 'PDF', 'MD', 'CSV', 'XLSX'] },
+  { id: 'finish-trend', name: 'Finish trend by milestone', outputs: ['DOCX', 'PDF', 'MD', 'CSV', 'XLSX'] },
+  { id: 'eva-series', name: 'EVA series SPI / CPI / SPI(t)', outputs: ['DOCX', 'PDF', 'MD', 'CSV', 'XLSX'] },
 ];
 const wd = (n) => (n == null ? '—' : (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n) + ' wd');
 const f3 = (v) => (v == null ? '—' : v.toFixed(3));
+export const OUTPUT_IDS = ['docx', 'pdf', 'xlsx', 'md', 'csv'];
 // rows of a template (arrays of cells, first row = header)
 export function reportRows(id, stored, series) {
   if (id === 'eva-series') return [['Version', 'Data date', ...SERIES_DEFS.map(s => s.label)], ...series.map(s => [s.label, s.cutoff, ...SERIES_DEFS.map(d => f3(s[d.key]))])];
@@ -109,13 +111,15 @@ export function reportRows(id, stored, series) {
 }
 export const rowsToCsv = (rows) => rows.map(r => r.map(c => { const s = c == null ? '' : String(c); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\n') + '\n';
 export const rowsToMd = (rows, title) => ['# ' + title, '', '| ' + rows[0].join(' | ') + ' |', '|' + rows[0].map(() => '---').join('|') + '|', ...rows.slice(1).map(r => '| ' + r.join(' | ') + ' |')].join('\n') + '\n';
-// the scripted call: report.run("variance-trend", { versions: "1..7" }) -> { name, md, csv, pages }
-export function runReport(id, { revs, stored, series, versions = null }) {
+// the scripted call: report.run("variance-trend", { versions: "1..7", format: "docx" }) -> { name, md, csv, rep, format, versions }; `rep` is the report model the writers in reportFormats.js turn into DOCX / PDF / XLSX / MD / CSV
+export function runReport(id, { revs, stored, series, versions = null, format = 'md' }) {
   const t = TEMPLATES.find(x => x.id === id); if (!t) throw new Error('Unknown report template ' + id);
   let from = 0, to = revs.length - 1;
   if (versions) { const m = /^(\d+)\s*\.\.\s*(\d+)$/.exec(String(versions)); if (!m || +m[1] < 1 || +m[2] > revs.length || +m[1] > +m[2]) throw new Error('versions must look like "1..' + revs.length + '"'); from = +m[1] - 1; to = +m[2] - 1; }
   const slice = (arr) => arr.slice(from, to + 1);
   const st = { ...stored, table: stored.table.map(g => ({ ...g, points: g.points.filter(p => p.i >= from && p.i <= to) })), variance: stored.variance.map(g => ({ ...g, rows: g.rows.filter(p => p.i >= from && p.i <= to) })) };
   const rows = reportRows(id, st, slice(series));
-  return { id, name: t.name, rows, md: rowsToMd(rows, t.name), csv: rowsToCsv(rows), versions: to - from + 1 };
+  if (!OUTPUT_IDS.includes(format)) throw new Error('format must be one of ' + OUTPUT_IDS.join(', '));
+  const count = to - from + 1;
+  return { id, name: t.name, rows, md: rowsToMd(rows, t.name), csv: rowsToCsv(rows), format, rep: reportFromRows(t.name, rows, { subtitle: 'Versions ' + (from + 1) + '..' + (to + 1) + ' of ' + revs.length }), versions: count };
 }
