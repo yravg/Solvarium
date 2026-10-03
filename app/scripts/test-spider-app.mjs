@@ -20,6 +20,9 @@ import { createStore, serializeProject, reviveProject } from '../src/projects/st
 import * as E from '../src/engine/engine.js';
 import { BASE, act, link, build, sd, iso } from './spider-synth.mjs';
 import { spiderFixture, SPIDER_RSC_KEYS, SPIDER_KEYS } from './fixtures.mjs';
+import { benchSpiderFile } from './spider-bench-synth.mjs';
+import { nodeDragWorkers } from './spider-drag-lib.mjs';
+import { startRscDrag } from '../src/analysis/parity/spiderDragPool.js';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
@@ -534,6 +537,53 @@ t('variable load: counted from the file, kept by the source, named in the import
   const run = runSpiderLevel(r.project, {});
   ok(run.ok, 'a variable load is levelled at Number x Load (nominal)');
 });
+
+// ---------------------------------------------------------------- 9. RSC drag runs off the UI thread (workers, or time slices) with progress and Cancel, same numbers
+// RSC drag = one re-levelling per activity: 0.7 s at 200 activities, 4.4 s at 500 and 29 s at 1000 on one thread (measured, HANDOFF.md). startRscDrag spreads the
+// activities over a pool of Web Workers, or runs them on the page in 16 ms slices where no worker can start (the single-file build); the Map it returns is
+// the one runSpiderRscDrag makes in one go.
+await (async () => {
+  console.log('RSC drag: worker pool and inline slices give the numbers of the one-go run');
+  const { project } = SP.spiderToProject(benchSpiderFile(120));
+  const run = runSpiderLevel(project, {});
+  ok(run.ok && !!run.source, 'a run keeps the source it was levelled from (the workers rebuild the net from it)');
+  const t0 = performance.now(), whole = runSpiderRscDrag(run), tWhole = performance.now() - t0;
+  ok(whole && whole.size === project.activities.length, 'one-go drag: ' + (whole && whole.size) + ' activities in ' + Math.round(tWhole) + ' ms');
+  const sig = (m) => JSON.stringify([...m.entries()].map(([k, v]) => [k, Math.round(v.h * 1e6) / 1e6, Math.round(v.d * 1e6) / 1e6]));
+  const NW = nodeDragWorkers();
+  const go = (o, hooks = {}) => new Promise((resolve, reject) => { const h = startRscDrag(run, { onDone: (m) => resolve({ m, h }), onError: reject, onCancel: () => resolve({ cancelled: true, h }), ...hooks }, o); if (hooks.after) hooks.after(h); });
+  for (const w of [1, 2, 3]) {
+    const prog = [];
+    const r = await go({ spawn: NW.spawn, workers: w }, { onProgress: (d, t) => prog.push([d, t]) });
+    eq(sig(r.m), sig(whole), w + ' worker(s): identical drag for every activity');
+    ok(r.h.mode === 'workers', 'mode workers');
+    ok(prog.length > 1 && prog.every((x, i) => i === 0 || x[0] >= prog[i - 1][0]) && prog[prog.length - 1][0] === prog[prog.length - 1][1], 'progress is monotonic and ends at the total (' + prog.length + ' reports)');
+  }
+  const inl = await go({ spawn: () => null });
+  eq(sig(inl.m), sig(whole), 'inline slices (no worker): identical drag');
+  ok(inl.h.mode === 'inline', 'mode inline');
+  // a worker that cannot load its script (file://) sends the run to the page
+  const dead = () => { const w = { postMessage() { setTimeout(() => w.onerror && w.onerror({ message: 'no script' }), 0); }, terminate() {} }; return w; };
+  const viaDead = await go({ spawn: dead, workers: 2 });
+  eq(sig(viaDead.m), sig(whole), 'workers that fail to start: the page runs it, same numbers');
+  // Cancel: nothing is reported as a result, the workers are gone
+  const cancelled = await go({ spawn: NW.spawn, workers: 2 }, { after: (h) => setTimeout(() => h.cancel(), 30) });
+  ok(cancelled.cancelled === true, 'cancel with workers: onCancel, no partial result');
+  const cancelledInline = await go({ spawn: () => null }, { after: (h) => setTimeout(() => h.cancel(), 20) });
+  ok(cancelledInline.cancelled === true, 'cancel inline: onCancel, no partial result');
+  NW.cleanup();
+})();
+await (async () => {
+  console.log('RSC drag inline: the page is never held for long');
+  const { project } = SP.spiderToProject(benchSpiderFile(300));
+  const run = runSpiderLevel(project, {});
+  let last = performance.now(), maxGap = 0, ticks = 0;
+  const probe = setInterval(() => { const n = performance.now(); maxGap = Math.max(maxGap, n - last); last = n; ticks++; }, 5);
+  const m = await new Promise((resolve, reject) => startRscDrag(run, { onDone: resolve, onError: reject }, { spawn: () => null }));
+  clearInterval(probe);
+  ok(m && m.size === 300, '300 activities done inline');
+  ok(maxGap < 200, 'the longest stretch the page was held: ' + Math.round(maxGap) + ' ms (< 200 ms), ' + ticks + ' timer ticks during the run');
+})();
 
 // ---------------------------------------------------------------- optional gate: the owner's real exports
 const DIR = process.env.AIRL_SPIDER_DIR;

@@ -12,7 +12,8 @@
 import { spiderAnalysis } from '../analysis/parity/api.js';
 import { computeSpiderDrag } from '../analysis/parity/spiderDrag.js';
 import { spiderParity, spiderParityRsc, PARITY_FIELDS } from '../analysis/parity/spiderParity.js';
-import { runSpiderLevel, runSpiderRscDrag, levelledForApp, cpmForApp, LEVEL_FIELDS } from '../analysis/parity/spiderLevel.js';
+import { runSpiderLevel, levelledForApp, cpmForApp, LEVEL_FIELDS } from '../analysis/parity/spiderLevel.js';
+import { startRscDrag } from '../analysis/parity/spiderDragPool.js';
 import { syncSpiderSource, EDIT_KINDS } from '../io/spiderEdit.js';
 import { projectToSpiderJSON, reduceSpiderSource, spiderFingerprint, spiderResourceFingerprint, spiderVariableLoad } from '../io/spider.js';
 import { availableProfiles, effectiveProfile, saveSpiderCalc, loadSpiderCalc } from '../projects/spiderCalc.js';
@@ -150,6 +151,7 @@ export const spiderActions = {
   /** Level with Spider's resource-constrained scheduling (Advance) or SchedMate's best of variants; replaces the leveled plan, one Undo step */
   spiderLevelRun(opts = {}, { silent = false } = {}) {
     if (!this.project || !this.project.spiderSource) return;
+    if (this._spDragJob) this.spiderRscDragCancel(); // the plan it was computing for is replaced
     const c = this.calcState();
     const o = { field: c.level.field, direction: c.level.direction, variant: c.level.variant, ...opts };
     const t0 = performance.now();
@@ -170,6 +172,7 @@ export const spiderActions = {
   },
   spiderLevelClear() {
     if (!this.spiderRunOf(this.leveled)) return;
+    if (this._spDragJob) this.spiderRscDragCancel();
     this.snapUndo('Spider RSC');
     this.leveled = null; this.levelEvents = null; this._critCache = null;
     this.calcState().level.on = false;
@@ -182,17 +185,39 @@ export const spiderActions = {
     this.calcPersist();
     this.setState(s => ({ calcRev: (s.calcRev || 0) + 1 }));
   },
-  /** RSC drag of the levelled plan: removal + re-levelling, computed on request (one levelling per activity) */
+  /** RSC drag of the levelled plan: removal + re-levelling, computed on request. One levelling per activity (0.7 / 4.4 / 29 s at 200 / 500 / 1000 activities on one
+   *  thread), so it runs in Web Workers, or in short slices on the page when none can start, with a progress bar and Cancel (analysis/parity/spiderDragPool.js). */
   spiderRscDragRun() {
-    const run = this.spiderRunOf(this.leveled); if (!run) return;
+    const run = this.spiderRunOf(this.leveled);
+    if (!run || this._spDragJob) return;
+    // progress goes to the bar through its own subscription (useSyncExternalStore in SpiderDragBar): the whole app is NOT re-rendered per report
+    const listeners = new Set();
+    const job = { run, handle: null, snap: { done: 0, total: 0, pct: 0, mode: null }, listeners, subscribe: (f) => { listeners.add(f); return () => listeners.delete(f); }, get: () => job.snap };
+    const set = (patch) => { job.snap = { ...job.snap, ...patch }; for (const f of listeners) f(); };
+    this._spDragJob = job;
+    const end = () => { if (this._spDragJob === job) this._spDragJob = null; };
+    const bump = () => this.setState(s => ({ calcRev: (s.calcRev || 0) + 1 }));
     this.setState({ menu: null });
-    this.toastUndo(tr('spider.rscdrag_running'), 600000);
-    setTimeout(() => {
-      const m = runSpiderRscDrag(run);
-      run.drag = m;
-      this.toastUndo(m ? tr('spider.rscdrag_done', { n: m.size }) : tr('spider.rscdrag_failed'));
-      this.setState(s => ({ calcRev: (s.calcRev || 0) + 1 }));
-    }, 30);
+    job.handle = startRscDrag(run, {
+      onProgress: (d, t) => set({ done: d, total: t, pct: t ? Math.round((d / t) * 100) : 0 }),
+      onDone: (m) => {
+        end();
+        if (this.spiderRunOf(this.leveled) === run) { run.drag = m; this.toastUndo(m ? tr('spider.rscdrag_done', { n: m.size }) : tr('spider.rscdrag_failed')); }
+        bump();
+      },
+      onCancel: () => { end(); this.toastUndo(tr('spider.rscdrag_cancelled')); bump(); },
+      onError: () => { end(); this.toastUndo(tr('spider.rscdrag_failed')); bump(); },
+    });
+    set({ mode: job.handle.mode });
+    bump();
+  },
+  /** stop a running RSC drag (Cancel, or the plan it belongs to went away); nothing is kept */
+  spiderRscDragCancel() {
+    const job = this._spDragJob; if (!job) return;
+    this._spDragJob = null;
+    job.handle.cancel();
+    this.toastUndo(tr('spider.rscdrag_cancelled'));
+    this.setState(s => ({ calcRev: (s.calcRev || 0) + 1 }));
   },
 
   // ---------- edits keep the Spider source live ----------
@@ -293,6 +318,7 @@ export const spiderActions = {
         open: st.menu === 'level', onToggle: () => this.setState(s => ({ menu: s.menu === 'level' ? null : 'level', exportOpen: false, twOpen: false })),
         onAdvance: () => this.spiderLevelRun({ variant: 'advance' }), onBest: () => this.spiderLevelRun({ variant: 'best' }), onClear: () => this.spiderLevelClear(),
         onDrag: () => this.spiderRscDragRun(),
+        dragJob: this._spDragJob ? { subscribe: this._spDragJob.subscribe, get: this._spDragJob.get, onCancel: () => this.spiderRscDragCancel() } : null,
         variant: c.level.variant,
       } : null,
     };

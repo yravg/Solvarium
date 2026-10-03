@@ -290,19 +290,32 @@ export function levelSpider(input, opts = {}) {
 // activities) come from a re-levelling path of Spider that none of the priority variants, with or without the file's resource
 // dependencies or a state carried from one removal to the next, reproduces: the export does not say what Spider re-levelled with.
 // opts = the options of solveSpiderRsc, plus { only: [task indexes] }. Returns { ok, base, hours[i] | null (hammock, milestone), units[i] }.
-export function rscDrag(net, model, opts = {}) {
-  const { only, ...o } = opts;
+// The same in pieces, so the app can spread the removals over Web Workers or time slices (rscDragCore.js, spiderDragPool.js) and get exactly these numbers:
+//   rscDragPrepare(net, model, o) -> { ok, net, model, o, base, pc, U, todo }   the base levelling once, `todo` = the task indexes that get a removal (not a hammock, duration > 0)
+//   rscDragOne(ctx, i)            -> working units of the project calendar the finish moves when task i is removed (null when the re-levelling fails)
+export function rscDragPrepare(net, model, o = {}) {
   const base = solveSpiderRsc(net, model, o);
   if (!base.ok) return { ok: false, error: base.error };
-  const pc = net.cals[net.options.projCal], U = 3600000 / net.unit;
+  const todo = [];
+  net.tasks.forEach((t, i) => { if (t.type !== 'hammock' && t.dur > 0) todo.push(i); });
+  return { ok: true, net, model, o, base, pc: net.cals[net.options.projCal], U: 3600000 / net.unit, todo };
+}
+export function rscDragOne(ctx, i) {
+  const res = solveSpiderRsc(ctx.net, ctx.model, { ...ctx.o, dur: { ...(ctx.o.dur || {}), [i]: 0 } });
+  return res.ok ? ctx.pc.idx(ctx.base.finish) - ctx.pc.idx(res.finish) : null;
+}
+export function rscDrag(net, model, opts = {}) {
+  const { only, ...o } = opts;
+  const ctx = rscDragPrepare(net, model, o);
+  if (!ctx.ok) return { ok: false, error: ctx.error };
   const hours = new Array(net.tasks.length).fill(null), units = new Array(net.tasks.length).fill(null);
-  net.tasks.forEach((t, i) => {
-    if (t.type === 'hammock' || t.dur <= 0 || (only && !only.includes(i))) return;
-    const res = solveSpiderRsc(net, model, { ...o, dur: { ...(o.dur || {}), [i]: 0 } });
-    if (!res.ok) return;
-    units[i] = pc.idx(base.finish) - pc.idx(res.finish); hours[i] = units[i] / U;
-  });
-  return { ok: true, base, hours, units };
+  for (const i of ctx.todo) {
+    if (only && !only.includes(i)) continue;
+    const u = rscDragOne(ctx, i);
+    if (u == null) continue;
+    units[i] = u; hours[i] = u / ctx.U;
+  }
+  return { ok: true, base: ctx.base, hours, units };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
