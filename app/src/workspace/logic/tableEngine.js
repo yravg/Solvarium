@@ -126,7 +126,10 @@ export function catalog(view, project, ctx = {}) {
       editable: !d.byFormula, w: 96, uf: d, options: d.type === 'enum' ? (d.options || []).map(o => ({ value: String(o.value), label: o.label || String(o.value) })) : undefined,
       get: (a) => { const v = ctx.uf ? (ctx.uf.values.get(a.id) || {})[d.code] : (ext.values[a.id] || {})[d.code]; return v instanceof Error ? v : v; },
     }));
-    for (const f of list) { const rn = ext.renames[f.alt] || ext.renames[f.name]; if (rn && rn.alt) f.name = rn.alt; if (rn && rn.short) f.short = rn.short; }
+    for (const f of list) { const rn = ext.renames[f.alt] || ext.renames[f.name]; if (rn && rn.alt) f.name = rn.alt; if (rn && rn.short) f.short = rn.short;
+      const el = rn && rn.enumLabels; if (!el) continue; // enum labels of a standard field: display only, stored values keep the standard name
+      if (f.options) f.options = f.options.map(o => ({ ...o, label: el[o.value] || o.label }));
+      else if (f.key === 'state') { const g = f.get; f.get = (a, m) => { const v = g(a, m); return el[v] || v; }; } }
     return list;
   }
   if (view === 'links') return [

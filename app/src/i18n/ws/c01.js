@@ -199,6 +199,7 @@ const S = {
   'ws.f49.fill_note': ['Nothing is written until Fill. The field keeps its values afterwards (a batch fill does not make it a formula field).', 'Tidak ada yang ditulis sebelum Isi. Isian menyimpan nilainya sesudahnya (pengisian massal tidak menjadikannya isian rumus).'],
   'ws.f49.from': ['from', 'dari'], 'ws.f49.to': ['to', 'menjadi'], 'ws.f49.change_n': ['Change {n} rows', 'Ubah {n} baris'], 'ws.f49.l_change': ['Change values of {c} ({n} rows)', 'Ubah nilai {c} ({n} baris)'],
   'ws.f49.change_preview': ['{n} activities:', '{n} aktivitas:'], 'ws.f49.change_note': ['Every row holding the value changes; an enumerated field gets the new value in its list.', 'Setiap baris dengan nilai itu berubah; isian enumerasi mendapat nilai baru di daftarnya.'],
+  'ws.f49.enum_labels': ['Value labels', 'Label nilai'],
   'ws.f49.std_field': ['Standard field', 'Isian standar'], 'ws.f49.spider_name': ['Spider name', 'Nama Spider'], 'ws.f49.alt_name': ['Alternative name', 'Nama alternatif'], 'ws.f49.short': ['Short', 'Pendek'],
   'ws.f49.l_rename': ['Rename standard field {f}', 'Ganti nama isian standar {f}'], 'ws.f49.std_note': ['Labels only: the table headers show them; field codes, files and exports keep the standard names.', 'Hanya label: judul tabel menampilkannya; kode isian, berkas, dan ekspor tetap memakai nama standar.'],
   'ws.f49.saved_with_version': ['User fields are saved with every version of the project.', 'Isian pengguna disimpan bersama setiap versi proyek.'],
