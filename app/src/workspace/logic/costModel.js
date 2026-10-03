@@ -8,6 +8,8 @@
 //   system 'td' time-related cost (project level, per working day) | 'res' rate card (every assignment: units x resource rate x days)
 //          | 'ld' delay penalty (working days past the deadline x rate): the three costs the app already had, so nothing changes.
 //   unitCost is a multiplier; a negative unit cost is income / funding. periods: dated rates (absolute rate or % change).
+//   funding: true marks a funding component (its amounts are money IN, not expense: F64); currency: a code of the F64 currency table ('' = the project currency).
+//   sched: counts in cost-constrained scheduling (TD is off by default: delaying work cannot reduce a time-related cost); risk: counts in the cost-risk run.
 // Entry      { id, comp, kind, obj, fix, hour, vol, volume, fact }
 //   kind 'activity' (obj = id) | 'resource' (res id) | 'assignment' ('act|res') | 'material' (mat id) | 'phase' (wbs name) | 'project'.
 //   Total of an entry = Fix + Hour x hours + PerVolume x volume, less the component's discount, priced DAY BY DAY at the rate in force.
@@ -31,12 +33,12 @@ export const defaultOptions = () => ({ materialAssign: 'off', phaseSupply: 'star
 /** The three costs the app has today, as default components, so every existing total is unchanged (SP-08-01). */
 export function seedComponents(project) {
   const out = [
-    { id: 'TD', code: 'TD', name: 'Time-dependent (indirect)', basis: 'wd', unitCost: num(project.dayCost), system: 'td', sched: true, risk: true },
+    { id: 'TD', code: 'TD', name: 'Time-dependent (indirect)', basis: 'wd', unitCost: num(project.dayCost), system: 'td', sched: false, risk: true },
     { id: 'FX', code: 'FX', name: 'Fixed costs and lump sums', basis: 'fixed', unitCost: 1, system: null, sched: true, risk: true },
     { id: 'RES', code: 'RES', name: 'Resource hire (rate card)', basis: 'hour', unitCost: 0, system: 'res', sched: true, risk: true },
   ];
   if (num(project.penaltyPerDay) > 0) out.push({ id: 'LD', code: 'LD', name: 'Delay penalty (LDs)', basis: 'wd', unitCost: num(project.penaltyPerDay), system: 'ld', sched: false, risk: true });
-  return out.map(c => ({ discount: 0, capital: false, quantity: 0, formula: '', ...c }));
+  return out.map(c => ({ discount: 0, capital: false, quantity: 0, formula: '', funding: false, currency: '', ...c }));
 }
 export function seedModel(project) { return { ...emptyModel(), components: seedComponents(project) }; }
 
@@ -44,7 +46,7 @@ export function seedModel(project) { return { ...emptyModel(), components: seedC
 export function normalizeModel(raw, project) {
   if (!raw || typeof raw !== 'object') return seedModel(project || {});
   const m = { ...emptyModel(), ...raw, options: { ...defaultOptions(), ...(raw.options || {}) } };
-  m.components = (raw.components || []).map(c => ({ discount: 0, capital: false, quantity: 0, formula: '', sched: true, risk: true, system: null, unitCost: 0, basis: 'fixed', ...c }));
+  m.components = (raw.components || []).map(c => ({ discount: 0, capital: false, quantity: 0, formula: '', sched: true, risk: true, system: null, unitCost: 0, basis: 'fixed', funding: false, currency: '', ...c }));
   m.entries = (raw.entries || []).map(e => ({ fix: 0, hour: null, vol: null, volume: null, fact: null, ...e }));
   m.periods = raw.periods || {}; m.userFields = raw.userFields || {}; m.volumes = raw.volumes || {};
   return m;
@@ -57,7 +59,7 @@ export function addComponent(model, patch = {}) {
   const { id, seq } = nextId(model, 'C');
   const code = patch.code || id;
   if (model.components.some(c => c.code.toLowerCase() === String(code).toLowerCase())) return { ok: false, error: 'component code ' + code + ' is already used' };
-  const c = { id, code, name: patch.name || code, basis: 'fixed', unitCost: 1, quantity: 0, formula: '', discount: 0, capital: false, sched: true, risk: true, system: null, ...patch, id, code };
+  const c = { id, code, name: patch.name || code, basis: 'fixed', unitCost: 1, quantity: 0, formula: '', discount: 0, capital: false, sched: true, risk: true, system: null, funding: false, currency: '', ...patch, id, code };
   return { ok: true, id, model: { ...model, seq, components: [...model.components, c] } };
 }
 export function updateComponent(model, id, patch) {
