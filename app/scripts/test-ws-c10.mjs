@@ -60,14 +60,27 @@ section('F08 acceptance register and runner');
   eq(new Set(ids).size, ids.length, 'ids are never reused');
   ok(AC.REGISTER.every(t => /^AT-/.test(t.id) && t.req && t.check && t.expected && ['exact', 'tolerance', 'behaviour', 'render'].includes(t.cls) && ['RUN', 'BOOK', 'DOC', 'APP', 'OURS'].includes(t.basis)), 'register columns');
   for (const id of ['AT-001', 'AT-002', 'AT-003', 'AT-003b', 'AT-004', 'AT-005', 'AT-S01', 'AT-S02', 'AT-S03', 'AT-S04', 'AT-S05']) eq([id, by[id].status], [id, 'pass'], id + ' ' + by[id].detail);
-  for (const id of ['AT-010', 'AT-011', 'AT-020', 'AT-021', 'AT-022']) eq([id, by[id].status], [id, 'skip'], id + ' skips without the fixture');
+  for (const id of ['AT-010', 'AT-011', 'AT-W01', 'AT-W02', 'AT-W03']) eq([id, by[id].status], [id, 'skip'], id + ' skips without the fixture');
+  // the whole catalogue AT-001..AT-110 (SP-20-38): every id once, each with a title, and no PASS without evidence
+  for (let i = 1; i <= 110; i++) { const id = 'AT-' + String(i).padStart(3, '0'); ok(by[id] && AC.REGISTER.find(t => t.id === id).check.length > 3, id + ' is in the register with a title'); }
+  eq(AC.integrity(res, (n) => { try { return readFileSync(join(root, 'scripts', n), 'utf8'); } catch { return null; } }), [], 'register integrity: ids, cited tests and markers exist');
+  eq([by['AT-100'].status, by['AT-100'].detail], ['todo', 'not yet automated'], 'an id with no test is not yet automated, never a pass');
+  eq(by['AT-027'].status, 'retired', 'AT-027 is the retired seed');
+  eq(by['AT-006'].status, 'skip', 'a row covered by a script stays SKIP where scripts cannot run (browser)');
+  const withScripts = await AC.runAll({ readText, testResults: { 'test-ws-c05.mjs': true, 'test-ws-c02.mjs': false } }, { ids: ['AT-006', 'AT-020', 'AT-023'] });
+  eq(withScripts.map(r => r.status), ['pass', 'fail', 'fail'], 'status follows the cited script result (AT-006 c05 passes, AT-020 / AT-023 c02 fail)');
+  ok(/test-ws-c05\.mjs/.test(withScripts[0].detail), 'the detail cites the test');
+  // integrity catches a forged pass, a missing id and a bad marker
+  const forged = [{ id: 'AT-001', test: null, inproc: false }, { id: 'AT-002', test: { script: 'test-ws-c10.mjs', marker: 'no such marker xyz' }, inproc: false }];
+  const v = AC.integrity([{ id: 'AT-001', status: 'pass' }], (n) => (n === 'test-ws-c10.mjs' ? 'text' : null), forged);
+  ok(v.some(x => /AT-001: marked passed but has no test/.test(x)) && v.some(x => /AT-002: marker not found/.test(x)) && v.some(x => /AT-110: missing/.test(x)), 'integrity: ' + v.slice(0, 3).join(' | '));
   ok(/31/.test(by['AT-001'].detail) && /82/.test(by['AT-002'].detail) && /31 of 31/.test(by['AT-003'].detail), 'details say what was measured');
   ok(/502,094\.40/.test(by['AT-005'].detail), by['AT-005'].detail);
   ok(/1,984/.test(by['AT-004'].detail) && /816/.test(by['AT-004'].detail), by['AT-004'].detail);
   eq([by['AT-S01'].status, /43/.test(by['AT-S01'].detail), /227/.test(by['AT-S02'].detail), /13/.test(by['AT-S04'].detail)], ['pass', true, true, true], 'engine rows');
   // the summary the counters of the window show
   const sm = AC.summarize(res);
-  eq([sm.fail, sm.pass + sm.skip + sm.warn + sm.fail], [0, res.length], 'summary');
+  eq([sm.fail, sm.pass + sm.skip + sm.warn + sm.fail + sm.todo + sm.retired], [0, res.length], 'summary');
   ok(sm.skip >= 5, 'fixture rows skip');
 
   // a defect in the file is caught: one link fewer -> AT-001 fails; a1 one day longer -> the dates fail; an hour more on an assignment -> the cost fails
@@ -100,15 +113,15 @@ section('F08 fixtures supplied by the user: tmd001-shaped and MeuPredio-shaped s
   const res = await AC.runAll({ readText, golden: G.casaFelizLike(), files: { tmd001: tmd } }, { ids: ['AT-010', 'AT-011'] });
   eq(res.map(r => r.status), ['pass', 'pass'], res.map(r => r.detail).join(' | '));
   eq((await AC.runAll({ readText, files: { tmd001: { ...tmd, activities: tmd.activities.slice(0, -1) } } }, { ids: ['AT-010'] }))[0].status, 'fail', 'one item fewer');
-  eq((await AC.runAll({ readText, files: { tmd001: { ...tmd, project: { ...tmd.project, CurTime: String(utc(2010, 4, 31, 8) / 1000) } } } }, { ids: ['AT-020'] }))[0].status, 'pass', 'U1 data date 31/05/2010 08:00');
-  eq((await AC.runAll({ readText, files: { tmd001: tmd } }, { ids: ['AT-020'] }))[0].status, 'fail', 'U1 other data date');
+  eq((await AC.runAll({ readText, files: { tmd001: { ...tmd, project: { ...tmd.project, CurTime: String(utc(2010, 4, 31, 8) / 1000) } } } }, { ids: ['AT-W01'] }))[0].status, 'pass', 'U1 data date 31/05/2010 08:00');
+  eq((await AC.runAll({ readText, files: { tmd001: tmd } }, { ids: ['AT-W01'] }))[0].status, 'fail', 'U1 other data date');
   // MeuPredio shape: 54 activities, 15 milestones, 9 resources, 137 assignments
   const mp = { ...BASE(), project: { Code: 'MP', Name: 'mp-like', CurTime: String(utc(2010, 0, 11) / 1000) }, obsCont: [{ Calen: 'CAL', AsapStart: sd(2010, 1, 11, 8) }],
     activities: [...Array.from({ length: 54 }, (_, i) => A('A' + i, 2)), ...Array.from({ length: 15 }, (_, i) => M(i))], links: [],
     resources: Array.from({ length: 9 }, (_, i) => ({ Code: 'R' + i, Name: 'R' + i, Number: '5', Calen: 'CAL' })),
     assigns: Array.from({ length: 137 }, (_, i) => ({ OperCode: 'A' + (i % 54), ResCode: 'R' + (i % 9), Number: '1', Load: '100' })) };
-  eq((await AC.runAll({ readText, files: { meupredio: mp } }, { ids: ['AT-022'] }))[0].status, 'pass', 'MeuPredio counts');
-  eq((await AC.runAll({ readText, files: { meupredio: { ...mp, assigns: mp.assigns.slice(0, -1) } } }, { ids: ['AT-022'] }))[0].status, 'fail', 'one assignment fewer');
+  eq((await AC.runAll({ readText, files: { meupredio: mp } }, { ids: ['AT-W03'] }))[0].status, 'pass', 'MeuPredio counts');
+  eq((await AC.runAll({ readText, files: { meupredio: { ...mp, assigns: mp.assigns.slice(0, -1) } } }, { ids: ['AT-W03'] }))[0].status, 'fail', 'one assignment fewer');
 }
 
 section('F08 requirement ids, metrics, licences');
@@ -121,6 +134,11 @@ section('F08 requirement ids, metrics, licences');
   const m = AC.metrics(res, [{ result: 'pass', spider: { days: 82 }, ours: { days: 82 } }, { result: 'pass', spider: { days: 100 }, ours: { days: 101 } }, { result: 'fail', spider: { days: 100 }, ours: { days: 120 } }]);
   eq([m.pass.value, m.rcs.value], [100, 66.6], 'pass rate 100 %, RCS 2 of 3 = 66.6 %');
   eq(m.first.value, null, 'time to first schedule is not measured by the app');
+  const ci = JSON.parse(readFileSync(join(root, 'src/workspace/logic/ciSuites.json'), 'utf8'));
+  const mc = AC.metrics(res, [], ci);
+  eq([mc.ci.value, mc.ci.target], [ci.suites.length, ci.suites.length], 'CI gauge reads the suites of the workflow');
+  ok(ci.suites.length > 30 && ci.missing.length === 0, 'every CI suite has its npm script');
+  ok(AC.metrics(res).ci.value === null, 'no CI data, no value');
   ok(AC.LICENCES.length >= 4 && AC.LICENCES.every(l => l.dataset && l.licence && l.origin), 'licence record per dataset');
   ok(/^#|AT-001/.test(AC.toMarkdown(res)) && AC.toMarkdown(res).split('\n').length > res.length, 'markdown report');
 }

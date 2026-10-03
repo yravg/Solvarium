@@ -44,7 +44,7 @@ if (want('F08')) {
   ok((await text('f08-status-AT-004')).includes('PASS'), 'AT-004 golden counts pass on the synthetic set');
   ok((await text('f08-status-AT-S01')).includes('PASS'), 'AT-S01 j30 optimum 43 pass');
   ok((await text('f08-status-AT-S02')).includes('PASS'), 'AT-S02 j12051 replay 227 pass');
-  ok((await text('f08-status-AT-021')).includes('SKIP'), 'AT-021 is skipped with its reason (no matrix feature)');
+  ok((await text('f08-status-AT-W02')).includes('SKIP'), 'AT-W02 is skipped with its reason (no matrix feature)');
   await pg.click(T('f08-row-AT-004'));
   ok((await text('f08-detail')).length > 10, 'a row opens its detail');
   // search and status filter
@@ -55,15 +55,15 @@ if (want('F08')) {
   ok((await pg.$$('[data-testid^="f08-row-"]')).length === skip, 'the skip filter shows exactly the skipped rows');
   await pg.click(T('f08-st-skip'));
   // retire and restore, persisted in project.ext.F08
-  await pg.click(T('f08-row-AT-021'));
+  await pg.click(T('f08-row-AT-W02'));
   await pg.click(T('f08-retire'));
   const ext = await pg.evaluate(() => window.__wsApi.ext('F08'));
-  ok(ext && ext.retired && ext.retired['AT-021'] != null, 'retiring a test is saved in project.ext.F08');
+  ok(ext && ext.retired && ext.retired['AT-W02'] != null, 'retiring a test is saved in project.ext.F08');
   await pg.waitForTimeout(600);
-  ok((await text('f08-status-AT-021')).includes('RETIRED'), 'the row shows RETIRED');
+  ok((await text('f08-status-AT-W02')).includes('RETIRED'), 'the row shows RETIRED');
   await pg.click(T('f08-restore'));
   const ext2 = await pg.evaluate(() => window.__wsApi.ext('F08'));
-  ok(!(ext2 && ext2.retired && ext2.retired['AT-021'] != null), 'restore clears it');
+  ok(!(ext2 && ext2.retired && ext2.retired['AT-W02'] != null), 'restore clears it');
   // golden tab
   await pg.click(T('tab-golden'));
   ok(await pg.isVisible(T('f08-golden')), 'golden dataset tab opens');
