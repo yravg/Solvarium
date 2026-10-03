@@ -35,6 +35,17 @@ export function guardFile(bytes, name) {
   if (bom16 && ['txt', 'tsv', 'csv'].includes(ext(name))) return sizeProblem(b.length); // UTF-16 text has NUL bytes: the text signature check does not apply
   return guardUpload(b, name);
 }
+const KNOWN_EXT = new Set(['xer', 'xml', 'p6xml', 'json', 'xlsx', 'xlsm', 'sm', 'txt', 'tsv', 'csv', 'zip']);
+/** the checks run before any reader (F16 "File checks before parsing"): -> [{ id: 'size' | 'ext' | 'sig', ok, value }]; a failing one says why in `value` */
+export function fileChecks(bytes, name) {
+  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), e = ext(name), kb = Math.max(1, Math.round(b.length / 1024));
+  const big = sizeProblem(b.length), known = KNOWN_EXT.has(e), refusal = big || !known ? null : guardFile(b, name);
+  return [
+    { id: 'size', ok: !big, value: kb + ' KB · limit 50 MB' + (big ? ': ' + big : '') },
+    { id: 'ext', ok: known, value: e ? '.' + e + (known ? ' · known' : ' · not a known extension') : 'no extension' },
+    { id: 'sig', ok: !refusal && known && !big, value: refusal ? (/executable/i.test(refusal) ? 'executable signature, renamed' : String(refusal)) : !known || big ? 'not checked' : sniff(b, name) === 'XER' ? 'ERMHDR matches .xer' : 'content matches .' + e },
+  ];
+}
 /** kind of one file from its name and first bytes (no parsing): 'XER' | 'XML' | 'JSON' | 'XLSX' | 'TEXT' | null */
 export function sniff(bytes, name) {
   const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), e = ext(name);

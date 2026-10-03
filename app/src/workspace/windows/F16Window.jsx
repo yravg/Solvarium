@@ -1,7 +1,7 @@
 // F16 Import wizard: (1) detect: format, encoding, counts, project / sheet / date order; (2) map columns of a spreadsheet and save the mapping as a template;
 // (3) dry-run report per table, the validator, what is carried and what is lost; then Import (or add as a project) with Undo import. Cancel changes nothing.
 import React from 'react';
-import { analyze, loadImport, restoreAppState, MAP_FIELDS, errorCount } from '../logic/importWizard.js';
+import { analyze, loadImport, restoreAppState, MAP_FIELDS, errorCount, fileChecks } from '../logic/importWizard.js';
 import { saveLearned, loadLearned, exportLearned } from '../../io/xlsxAiMap.js';
 import { excelGrid, setHeaderTarget } from '../logic/importMapping.js';
 import { tieOpenEnds, repairProject } from '../logic/importRepair.js';
@@ -59,6 +59,14 @@ export default function F16Window({ api }) {
       <div className="c7-body">
         <DropZone onFiles={onFiles} label={files ? t('f16_replace') : t('f16_drop')} accept=".xer,.xml,.p6xml,.json,.xlsx,.xlsm,.sm,.txt,.tsv,.zip,.exe" testid="f16-drop" />
 
+        {files && files[0] ? (() => {
+          const ck = fileChecks(files[0].bytes, files[0].name), passed = ck.filter(c => c.ok).length;
+          return (
+            <Sec title={t('f16_checks_h', { n: passed, m: ck.length })} kind={passed === ck.length ? 'good' : 'bad'} testid="f16-checks">
+              <table className="c7-tbl"><tbody>{ck.map(c => <tr key={c.id} data-testid={'f16-chk-' + c.id}><td>{t('f16_chk_' + c.id)}</td><td className="c7-mono">{c.value}</td><td><Chip kind={c.ok ? 'good' : 'bad'}>{c.ok ? t('f16_chk_ok') : t('f16_chk_no')}</Chip></td></tr>)}</tbody></table>
+            </Sec>
+          );
+        })() : null}
         {A && A.guard ? <Sec title={t('f16_refused')} kind="bad" testid="f16-guard"><div>{A.guard}</div></Sec> : null}
 
         {step === 1 && A && !A.guard ? (

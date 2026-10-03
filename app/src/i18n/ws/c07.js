@@ -537,6 +537,12 @@ const S = {
   'f70_book_updated': ['Book {c}: version {from} -> {to} stored in the project; {a} rules added, {ch} changed, {r} removed. Nothing is applied until you apply it.', 'Buku {c}: versi {from} -> {to} disimpan di proyek; {a} aturan ditambah, {ch} diubah, {r} dihapus. Belum ada yang diterapkan sampai Anda menerapkannya.'],
   'f12_cost_none': ['Not written', 'Tidak ditulis'],
   'f12_msp_cost_sub': ['The total cost of the chosen cost centre on each activity is written as the task Cost (in hundredths of the currency unit, as MS Project XML keeps it)', 'Total biaya pusat biaya terpilih pada tiap aktivitas ditulis sebagai Cost tugas (dalam seperseratus satuan mata uang, seperti disimpan MS Project XML)'],
+  'f16_checks_h': ['File checks before parsing: {n} of {m} passed', 'Pemeriksaan berkas sebelum dibaca: {n} dari {m} lolos'],
+  'f16_chk_size': ['Size', 'Ukuran'],
+  'f16_chk_ext': ['Extension', 'Ekstensi'],
+  'f16_chk_sig': ['Signature', 'Tanda tangan'],
+  'f16_chk_ok': ['ok', 'lolos'],
+  'f16_chk_no': ['refused', 'ditolak'],
 };
 const en = {}, id = {};
 for (const [k, [e, i]] of Object.entries(S)) { en['ws.c7.' + k] = e; id['ws.c7.' + k] = i; }

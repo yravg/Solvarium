@@ -329,6 +329,18 @@ await t('F16 guard: size, extension, renamed executables (SP-14-11)', () => {
   ok(!a.ok && a.guard, 'analyze stops at the guard and names the reason');
 });
 
+await t('F16 file checks before parsing (SP-14-11)', () => {
+  const fc = (bytes, name) => IW.fileChecks(bytes, name).map(c => c.id + ':' + (c.ok ? 'ok' : 'no')).join();
+  const xer = enc(riversideXer());
+  eq(fc(xer, 'site.xer'), 'size:ok,ext:ok,sig:ok', 'a good XER passes all three checks');
+  ok(IW.fileChecks(xer, 'site.xer')[2].value === 'ERMHDR matches .xer' && /KB · limit 50 MB/.test(IW.fileChecks(xer, 'site.xer')[0].value), 'the rows say what was checked: size against the limit, the ERMHDR signature');
+  const exe = IW.fileChecks(new Uint8Array([0x4D, 0x5A, 0x90, 0, 3, 0]), 'site-plan.xer');
+  ok(!exe[2].ok && /executable/.test(exe[2].value) && exe[0].ok, 'a renamed .exe fails the signature check');
+  const dat = IW.fileChecks(enc('hello'), 'notes.dat');
+  ok(!dat[1].ok && /not a known extension/.test(dat[1].value), 'an unknown extension fails the extension check');
+  ok(!IW.fileChecks(new Uint8Array(51 * 1024 * 1024), 'big.xer')[0].ok, 'over 50 MB fails the size check');
+});
+
 await t('F16 XER: detection card, dry-run per table, validator (SP-14-05, SP-14-03, SP-14-11)', () => {
   const text = riversideXer();
   const A = IW.analyze({ files: [f8('riverside.xer', text)] });
@@ -592,6 +604,7 @@ await t('F65 viewer page and offline package (SP-16-09, SP-16-08)', () => {
   ok(/<nav role="tablist">/.test(pack) && ['gantt', 'table', 'dash', 'notes', 'progress'].every(id => pack.includes('data-t="' + id + '"')), 'pack: Gantt, Table, Dashboard, Notes, Progress tabs');
   ok(!/\ssrc=|<link|@import|https?:\/\/(?!www\.w3\.org)/.test(pack), 'self-contained: no external script, stylesheet or link');
   ok(/no scheduling engine inside/.test(pack) && /Read-only/.test(pack) && /Update 3/.test(pack), 'offline statement, read-only, version label');
+  ok(/Published by Site planner/.test(pack) && !/Published by/.test(PB.viewerHtml(ctxOf(p), { scope: 'pack' })), 'the page header names who published it (when the app knows)');
   eq((pack.match(/<tr><td>A\d+<\/td>/g) || []).length, 30, 'table tab: 30 activity rows');
   const finish = new Date(Date.parse('2024-07-15T00:00:00Z') + (c.cpm.makespan - 1) * 86400000).toISOString().slice(0, 10);
   ok(pack.includes('<b>' + finish + '</b><span>Finish</span>') && pack.includes('<b>30</b><span>Activities</span>'), 'dashboard tiles: 30 activities, finish ' + finish);
@@ -818,6 +831,7 @@ await t('Strings: every key the windows use exists in English and Indonesian wit
   for (const s of ['carry', 'spider', 'day']) used.add('f13_source_' + s);
   for (const k of ['duration', 'lag', 'deadline']) used.add('f12_conv_' + k);
   for (const k of ['auto', 'learned', 'manual', 'unmapped']) used.add('f16_tag_' + k);
+  for (const k of ['size', 'ext', 'sig']) used.add('f16_chk_' + k);
   for (const k of ['owner', 'editor', 'viewer']) used.add('f65_role_' + k);
   for (const k of ['upload', 'notes', 'delete', 'open']) used.add('f65_act_' + k);
   { const { XER_MAP, SPIDER_MAP } = await import('../src/workspace/logic/importMapping.js'); for (const [, , tg] of [...XER_MAP, ...SPIDER_MAP]) used.add('f16_tg_' + tg); used.add('f16_tg_user_field'); used.add('f16_tg_activity_code'); }
