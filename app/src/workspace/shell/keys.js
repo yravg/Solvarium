@@ -1,7 +1,7 @@
 // Keyboard of the shell panels. Alt+1..9 jump to the numbered rail slot, Alt+I toggles the inspector, Ctrl+J the bottom dock.
 // The window host owns F2, F6, Alt(+Shift)+arrows, Ctrl+Alt+1..9, Alt+Shift+Enter and Esc: none of those are used here.
 import { useEffect } from 'react';
-import { getPanels, BOTTOM_TABS, nextHeight } from '../logic/panels.js';
+import { getPanels, BOTTOM_TABS, INSP_KEYS, nextHeight } from '../logic/panels.js';
 import { goTab } from '../logic/headerNav.js';
 
 // Navigator slot: closed -> open, folded -> unfolded, open -> closed.
@@ -23,6 +23,7 @@ export function matchPanelKey(e, ctx = {}) {
   const k = e.key, c = !!(e.ctrlKey || e.metaKey), a = !!e.altKey, s = !!e.shiftKey;
   if (ctx.chord && !c && !a && !s && /^[1-7]$/.test(k)) return { do: 'bottom-tab', tab: BOTTOM_TABS[Number(k) - 1] };
   if (c && s && !a && (k === 'j' || k === 'J')) return { do: 'bottom-cycle' };
+  if (c && a && !s && e.code && /^Key[A-Z]$/.test(e.code) && INSP_KEYS[e.code.slice(3)]) return { do: 'insp-tab', tab: INSP_KEYS[e.code.slice(3)] };
   if (s && !c && !a && k === 'Escape') return { do: 'bottom-max' };
   if (a && !c && !s && /^[1-9]$/.test(k)) return { do: 'rail', n: Number(k) };
   if (a && !c && !s && (k === 'i' || k === 'I')) return { do: 'inspector' };
@@ -56,6 +57,7 @@ export function useShellKeys(app) {
       if (m.do === 'rail') { if (app._wsRailGo && app._wsRailGo(m.n)) e.preventDefault(); }
       else if (m.do === 'inspector') { e.preventDefault(); toggleInspector(P); }
       else if (m.do === 'bottom-tab') { e.preventDefault(); chordUntil = 0; P.patchView('bottom', app.state.tab, { tab: m.tab }); P.patch('bottom', { open: true }); }
+      else if (m.do === 'insp-tab') { e.preventDefault(); P.patchView('insp', app.state.tab, { tab: m.tab }); P.patch('insp', { open: true, folded: false }); }
       else if (m.do === 'bottom-cycle') { e.preventDefault(); bottomHeight(app, P); }
       else if (m.do === 'bottom-max') { if (!P.get('bottom').open) return; e.preventDefault(); P.patch('bottom', { max: !P.get('bottom').max }); }
       else { e.preventDefault(); toggleBottom(P); chordUntil = P.get('bottom').open ? Date.now() + 1500 : 0; }

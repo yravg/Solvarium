@@ -70,14 +70,28 @@ function Tree({ app, structure, filter, collapsed, setCollapsed }) {
   );
 }
 
-function Views({ app }) {
+function Views({ app, onApplied }) {
   const list = (app.gtLayouts ? app.gtLayouts() : []);
   const cur = (app.state.gantt || {}).layoutId || null;
-  if (!list.length) return <div className="ws-nav-empty">{tr('ws.nav.views_empty')}</div>;
+  const [name, setName] = useState(''), [err, setErr] = useState('');
+  // "Save current view": the Gantt settings now (and the table state of every view) as a new layout of the user, through the F20 layout actions
+  const save = () => {
+    setErr('');
+    import('../components/layoutActions.js').then(LA => {
+      const api = app.wsApi(), rec = LA.saveAs(api, { mode: 'new', name: N.nextViewName(LA.layouts(api).map(l => l.name), name) });
+      setName(''); app.setState(s => ({ gtRev: (s.gtRev || 0) + 1 })); if (rec && onApplied) onApplied({ kind: 'view', id: rec.id, label: rec.name });
+    }).catch(e => setErr(String((e && e.message) || e)));
+  };
   return (
     <div className="ws-nav-list" data-testid="nav-views">
+      <div className="ws-nav-tools" style={{ padding: '0 0 6px' }}>
+        <input type="text" value={name} onChange={e => setName(e.target.value)} placeholder={tr('ws.nav.view_name_ph')} aria-label={tr('ws.nav.view_name_ph')} data-testid="nav-view-name" onKeyDown={e => { if (e.key === 'Enter') save(); }} />
+        <button type="button" className="btn sm" data-testid="nav-view-save" onClick={save}>{tr('ws.nav.save_view')}</button>
+      </div>
+      {err ? <div className="ws-nav-empty" role="alert">{err}</div> : null}
+      {!list.length ? <div className="ws-nav-empty">{tr('ws.nav.views_empty')}</div> : null}
       {list.map(l => (
-        <button type="button" key={l.id} className={'ws-nav-item' + (cur === l.id ? ' sel' : '')} data-testid={'nav-view-' + l.id} onClick={() => { app.gtApplyLayout(l.id); app.setState({ tab: 'gantt' }); }}>
+        <button type="button" key={l.id} className={'ws-nav-item' + (cur === l.id ? ' sel' : '')} data-testid={'nav-view-' + l.id} onClick={() => { app.gtApplyLayout(l.id); app.setState({ tab: 'gantt' }); if (onApplied) onApplied({ kind: 'view', id: l.id, label: l.name }); }}>
           <span className="lb">{l.name}</span><span className="sub">{l.builtin ? tr('ws.nav.view_builtin') : l.scope === 'project' ? tr('ws.nav.view_shared') : tr('ws.nav.view_mine')}</span>
         </button>
       ))}
@@ -88,13 +102,19 @@ function Views({ app }) {
 function Recent({ app, list }) {
   const api = app.wsApi(), feats = (app.wsRecent ? app.wsRecent() : []).filter(id => app.wsFeature(id));
   const now = Date.now();
+  // an activity selects and shows in the Gantt; a saved view applies; a main screen / the resource Gantt opens
+  const reopen = (x) => {
+    if (x.kind === 'view') { app.gtApplyLayout(x.id); app.setState({ tab: 'gantt' }); }
+    else if (x.kind === 'tab') { if (x.id === 'gantt:res') app.setState(s => ({ tab: 'gantt', gantt: { ...(s.gantt || {}), view: 'res' } })); else api.goTab(x.id); }
+    else { api.select([x.id]); api.goTab('gantt'); }
+  };
   if (!list.length && !feats.length) return <div className="ws-nav-empty" data-testid="nav-recent-empty">{tr('ws.nav.recent_empty')}</div>;
   return (
     <div className="ws-nav-list" data-testid="nav-recent">
       {list.length ? <div className="ws-nav-sub">{tr('ws.nav.recent_acts')}</div> : null}
       {list.map(x => (
-        <button type="button" key={x.kind + x.id} className="ws-nav-item" data-testid={'nav-recent-' + x.id} onClick={() => { api.select([x.id]); api.goTab('gantt'); }}>
-          <span className="lb"><b className="aid">{x.id}</b> {x.label}</span><span className="sub">{N.ago(x.at, now)}</span>
+        <button type="button" key={x.kind + x.id} className="ws-nav-item" data-testid={'nav-recent-' + x.id} onClick={() => reopen(x)}>
+          <span className="lb">{x.kind === 'act' ? <b className="aid">{x.id}</b> : <small className="kd">{tr('ws.nav.kind_' + x.kind)}</small>} {x.label}</span><span className="sub">{N.ago(x.at, now)}</span>
         </button>
       ))}
       {feats.length ? <div className="ws-nav-sub">{tr('ws.nav.recent_screens')}</div> : null}
@@ -113,6 +133,11 @@ export default function NavBody({ app, tabOverride }) {
     const a = app.project.activities.find(x => x.id === only);
     if (a) pushRecent({ kind: 'act', id: a.id, label: a.name });
   }, [only]);
+  const view = app.state.tab, ganttView = (app.state.gantt || {}).view;
+  useEffect(() => { // the report and resource views you visit become recent items as well
+    if (view === 'reports') pushRecent({ kind: 'tab', id: 'reports', label: tr('ws.nav.tab_reports') });
+    else if (view === 'gantt' && ganttView === 'res') pushRecent({ kind: 'tab', id: 'gantt:res', label: tr('ws.nav.tab_resgantt') });
+  }, [view, ganttView]);
   const tree = tab === 'wbs' || tab === 'obs';
   const structure = tab === 'obs' ? 'obs' : 'wbs';
   const t0 = useMemo(() => (app.project ? N.buildTree(app.project, structure, new Set()) : null), [app.project, structure]);
@@ -124,14 +149,14 @@ export default function NavBody({ app, tabOverride }) {
       {tree ? (
         <>
           <div className="ws-nav-tools">
-            <input type="search" value={filter} onChange={e => setFilter(e.target.value)} placeholder={tr('ws.nav.filter_ph')} aria-label={tr('ws.nav.filter_ph')} data-testid="nav-filter" />
+            <input type="search" value={filter} onChange={e => setFilter(e.target.value)} placeholder={tr('ws.nav.filter_ph')} aria-label={tr('ws.nav.filter_ph')} data-testid="nav-filter" onKeyDown={e => { if (e.key === 'Escape' && filter) { e.preventDefault(); e.stopPropagation(); setFilter(''); } }} />
             <button type="button" className="ib" title={tr('ws.nav.collapse_all')} aria-label={tr('ws.nav.collapse_all')} data-testid="nav-collapse-all" onClick={() => t0 && setCollapsed(N.collapseAll(t0))}><G n="collapse" s={14} /></button>
             <button type="button" className="ib" title={tr('ws.nav.expand_all')} aria-label={tr('ws.nav.expand_all')} data-testid="nav-expand-all" onClick={() => setCollapsed(N.expandAll())}><G n="expand" s={14} /></button>
           </div>
           {app.project ? <Tree app={app} structure={structure} filter={filter} collapsed={collapsed} setCollapsed={setCollapsed} /> : null}
           <div className="ws-nav-hint">{tab === 'wbs' ? tr('ws.nav.drag_hint') : tr('ws.nav.obs_note')}</div>
         </>
-      ) : tab === 'views' ? <Views app={app} /> : <Recent app={app} list={recent} />}
+      ) : tab === 'views' ? <Views app={app} onApplied={pushRecent} /> : <Recent app={app} list={recent} />}
     </div>
   );
 }

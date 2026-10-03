@@ -7,8 +7,8 @@ import * as H from '../logic/histogram.js';
 const pad = (n) => String(n).padStart(2, '0');
 export const stamp = (ms) => { const d = new Date(ms); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
 
-export function Chips({ text, project, onPick }) {
-  return <>{I.mentions(text, project).map((m, i) => (m.t === 'text' ? <span key={i}>{m.v}</span> : m.id ? <button type="button" key={i} className="mention" onClick={() => onPick(m.id)}>#{m.v}</button> : <span key={i} className="mention off">#{m.v}</span>))}</>;
+export function Chips({ text, project, onPick, people }) {
+  return <>{I.mentions(text, project, people).map((m, i) => (m.t === 'text' ? <span key={i}>{m.v}</span> : m.t === 'person' ? <span key={i} className={'mention person' + (m.known ? '' : ' off')} data-testid="mention-person">@{m.v}</span> : m.id ? <button type="button" key={i} className="mention" onClick={() => onPick(m.id)}>#{m.v}</button> : <span key={i} className="mention off">#{m.v}</span>))}</>;
 }
 
 // Histogram of one resource: bars per day, the limit line, the days the selected activity is working outlined.

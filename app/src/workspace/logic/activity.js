@@ -1,20 +1,33 @@
 // Activity centre model (U11): what is running, what finished, what needs attention, and the save state. Pure: the adapter
 // (shell/ActivityCentre.jsx) reads the App (Monte Carlo state, the Spider RSC drag job, the optimize search, the updates feed,
 // the problems, the agent thread) and passes plain values in; these functions only shape them.
-export const DONE_MAX = 12, TOASTS_MAX = 30;
+export const DONE_MAX = 12, TOASTS_MAX = 30, AUTOSAVE_S = 30, PROGRESS_DELAY_MS = 300;
 export const UNDOABLE = ['level', 'accepted', 'data'];
 
 const pct = (done, total) => (total > 0 ? Math.max(0, Math.min(100, Math.round((done / total) * 100))) : 0);
 
 // mc = state.an.risk.running { done, total, mode, stopping } | null; drag = Spider RSC drag snap { done, total, pct, mode } | null;
 // opt = { running, paused, iter } | null (AIRL search). workers = Monte Carlo worker count (info only).
-export function runningJobs({ mc, drag, opt, workers }) {
+export function runningJobs({ mc, drag, opt, workers, jobs = [] }) {
   const out = [];
   if (mc) out.push({ id: 'mc', kind: 'montecarlo', done: mc.done | 0, total: mc.total | 0, pct: pct(mc.done, mc.total), detail: workers ? 'workers ' + workers : '', stopping: !!mc.stopping, cancel: true, keepsPartial: true });
   if (drag) out.push({ id: 'drag', kind: 'rscdrag', done: drag.done | 0, total: drag.total | 0, pct: drag.pct != null ? drag.pct : pct(drag.done, drag.total), detail: drag.mode || '', cancel: true, keepsPartial: false });
   if (opt && opt.running) out.push({ id: 'opt', kind: 'optimize', done: opt.iter | 0, total: 0, pct: null, detail: opt.paused ? 'paused' : '', cancel: false, pause: true });
+  for (const j of jobs) out.push({ id: j.id, kind: j.kind, done: 0, total: 0, pct: j.pct == null ? null : j.pct, detail: j.label || '', stopping: !!j.stopping, cancel: !!j.cancel, keepsPartial: false });
   return out;
 }
+
+// The jobs whose progress toast is due: running for at least 300 ms (a quick job never flashes a toast).
+export const progressToasts = (jobs, now, delay = PROGRESS_DELAY_MS) => (jobs || []).filter(j => now - j.at >= delay);
+
+// An error toast offers Details (the technical message) and Retry (when the raiser gave an action); an ordinary toast offers neither.
+export function errorToastModel(text, extra) {
+  const error = isErrorToast(text), x = extra || {};
+  return { error, details: error && x.details ? String(x.details) : '', canRetry: error && typeof x.retry === 'function' };
+}
+
+// Earlier toasts beneath the current one: how many show and how many fold into "+N more in the Activity centre".
+export const stackFold = (total, max = 2) => ({ shown: Math.min(total, max), more: Math.max(0, total - max) });
 
 // updates: the app's feed, newest first [{ t, kind, title, detail, when }]. Items cleared (older than clearedAt) are dropped.
 // Undo is offered on the newest item only, when it is an undoable kind and the app holds an undo step. report: a Level-like run.
@@ -32,7 +45,7 @@ export function notifications({ problems = { error: 0, warn: 0 }, over = 0, prop
   const out = [];
   if (problems.error > 0) out.push({ id: 'errors:' + problems.error, sev: 'error', key: 'errors', n: problems.error, link: { kind: 'problems' } });
   if (problems.warn > 0) out.push({ id: 'warn:' + problems.warn + ':' + over, sev: 'warn', key: 'warnings', n: problems.warn, over, link: { kind: 'problems' } });
-  if (proposal && proposal.status === 'pending') out.push({ id: 'proposal:' + proposal.summary, sev: 'info', key: 'proposal', summary: proposal.summary, link: { kind: 'agent' } });
+  if (proposal && proposal.status === 'pending') out.push({ id: 'proposal:' + proposal.summary, sev: 'info', key: 'proposal', summary: proposal.summary, msgT: proposal.t, link: { kind: 'agent' } });
   if (stale) out.push({ id: 'spider-stale', sev: 'warn', key: 'stale', link: { kind: 'gantt' } });
   for (const i of imports) out.push({ id: 'import:' + i.id, sev: 'info', key: 'import', title: i.title, detail: i.detail, link: { kind: 'projects' } });
   return out.filter(n => !dismissed.has(n.id));

@@ -1,4 +1,6 @@
 // Import (.sm / .xer / P6 and MS Project XML / Spider / Excel) and every export of the open schedule. Mixed into App (T-08-01).
+import { jobs as wsJobs } from '../workspace/shell/jobStore.js';
+import { tr as trWs } from '../i18n/index.js';
 import { decodeXERBytes, writeBackXER, writeXER, xerToProject } from '../io/xer.js';
 import { exportVersionXER, exportVersionP6XML, exportVersionMSP, roundTripCheck } from '../io/xerExport.js';
 import * as fflate from 'fflate';
@@ -41,7 +43,16 @@ export const ioActions = {
     load();
   },
   // Detect the format from name + content, build the project, and load it. Returns the error text on failure.
+  // The import runs as a job in the activity centre; a failure raises an error toast with Details and Retry (U11).
   async importFile(file, opts) {
+    const jid = 'import:' + Date.now() + ':' + (file.name || '');
+    wsJobs.start({ id: jid, kind: 'import', label: file.name || '' });
+    let err;
+    try { err = await this.importFileCore(file, opts); } finally { wsJobs.done(jid); }
+    if (err && typeof err === 'string' && this.toastError) this.toastError(trWs('ws.act.failed_import', { name: file.name || '' }), { details: err, retry: () => this.importFile(file, opts) });
+    return err;
+  },
+  async importFileCore(file, opts) {
     const name = file.name || 'import';
     const ext = (name.match(/\.([^.]+)$/) || [, ''])[1].toLowerCase();
     const t0 = performance.now();
