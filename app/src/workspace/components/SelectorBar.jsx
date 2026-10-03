@@ -45,8 +45,8 @@ export default function SelectorBar({ api, compact, tableView, onTableView, onMa
   const box = (label, node, testid) => (<div className="c01-sel" data-testid={testid}><span className="c01-lbl">{label}</span>{node}</div>);
   return (
     <div className={'c01-selbar' + (compact ? ' compact' : '')} data-testid={compact ? 'f20-bar-compact' : 'f20-bar'}>
-      {box(T('object_view'), <select className="c01-in" value={view} data-testid="f20-view" onChange={e => setView(e.target.value)}>{objectViews(project).map(v => <option key={v.id} value={v.id} disabled={!v.available}>{T('ov_' + v.id) + (v.available ? '' : ' — ' + v.reason)}</option>)}</select>)}
-      {box(T('structure'), <select className="c01-in" value={structure} data-testid="f20-structure" onChange={e => setStructure(e.target.value)}>{st.map(s => <option key={s.id} value={s.id} disabled={!s.available}>{s.label + (s.available ? '' : ' — ' + s.reason)}</option>)}</select>)}
+      {box(T('object_view'), <select className="c01-in" value={view} data-testid="f20-view" aria-label={T('object_view')} onChange={e => setView(e.target.value)}>{objectViews(project).map(v => <option key={v.id} value={v.id} disabled={!v.available}>{T('ov_' + v.id) + (v.available ? '' : ' — ' + v.reason)}</option>)}</select>)}
+      {box(T('structure'), <select className="c01-in" value={structure} data-testid="f20-structure" aria-label={T('structure')} onChange={e => setStructure(e.target.value)}>{st.map(s => <option key={s.id} value={s.id} disabled={!s.available}>{s.label + (s.available ? '' : ' — ' + s.reason)}</option>)}</select>)}
       {box(T('layout'), (
         <span className="c01-row" style={{ flexWrap: 'nowrap', gap: 4, position: 'relative' }}>
           <select className="c01-in" value={curId} data-testid="f20-layout" title={api.t('ws.tipfix.layout')} onChange={e => { if (e.target.value) { LA.applyLayout(api, e.target.value); msg(T('loaded')); } }}>
