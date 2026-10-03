@@ -335,6 +335,57 @@ console.log('F46 Earned value');
   await pg.close();
 }
 
+// ---------------------------------------------------------------- F62 Trend and variance tables
+console.log('F62 Trend and variance tables');
+{
+  const pg = await page();
+  await open(pg, 'F62');
+  const mk = await app(pg, async () => {
+    const a = window.__wsApp, p = await a.projApi.createProject({ from_template: 'demo-riv', code: 'DEMO-RIV', cutoff_date: '2024-07-15' });
+    await a.projLoad(); await a.projOpen((await a.projApi.projects()).find(x => x.id === p.id), p.cutoffs[0].id);
+    await new Promise(r => setTimeout(r, 400));
+    const api = window.__wsApi, bump = (id, d) => { const pr = api.project(); api.commit({ ...pr, activities: pr.activities.map(x => (x.id === id ? { ...x, dur: x.dur + d } : x)) }, id + ' ' + d); };
+    bump('A4', 3); await a.projSaveVersion(a.projActive().cutoff.id); await new Promise(r => setTimeout(r, 400));
+    bump('A14', 2); await a.projSaveVersion(a.projActive().cutoff.id); await new Promise(r => setTimeout(r, 400));
+    const rows = await a.projApi.projects(), row = rows.find(x => x.code === 'DEMO-RIV'), wd = [];
+    for (const c of row.cutoffs.slice().sort((x, y) => x.ver - y.ver)) wd.push(a.E.solveCPM((await a.projApi.loadVersion(c.id)).project).makespanWd);
+    return { wd, n: row.cutoffs.length };
+  });
+  await pg.waitForSelector('[data-testid="f62-table"]', { timeout: 20000 });
+  ok(mk.n === 3, 'three versions stored: finish ' + mk.wd.join(' / ') + ' wd');
+  const pts = await pg.locator('[data-testid^="f62-point-"]').count();
+  ok(pts === 3, 'trend table: one point per version');
+  ok((await text(pg, '[data-testid="f62-table"]')).includes('Update 3') && (await text(pg, '[data-testid="f62-table"]')).includes('CPM'), 'rows carry the version and the method');
+  await pg.click('[data-testid="tab-variance"]');
+  const last = await text(pg, '[data-testid="f62-var-2"]');
+  ok(last.includes('+' + (mk.wd[2] - mk.wd[0]) + ' wd'), 'variance against the baseline (Update 1): +' + (mk.wd[2] - mk.wd[0]) + ' wd = the two schedules');
+  ok((await text(pg, '[data-testid="f62-var-1"]')).includes('+' + (mk.wd[1] - mk.wd[0]) + ' wd') && (await text(pg, '[data-testid="f62-var-2"]')).includes('+' + (mk.wd[2] - mk.wd[1]) + ' wd'), 'variance against the previous version');
+  await pg.click('[data-testid="tab-finish"]');
+  ok((await pg.locator('[data-testid^="f62-bar-"]').count()) === 3, 'finish trend chart: one bar per version');
+  await pg.click('[data-testid="tab-series"]');
+  ok(await pg.isVisible('[data-testid="f62-legend-spitTrend"]') && await pg.isVisible('[data-testid="f62-legend-spitPmr"]') && (await text(pg, '[data-testid="f62-defs"]')).includes('Monthly PMR') && (await text(pg, '[data-testid="f62-defs"]')).includes('ES'), 'both SPI(t) definitions are labelled on the chart');
+  ok((await pg.locator('[data-testid^="f62-srow-"]').count()) === 3, 'series table: a row per version');
+  await pg.click('[data-testid="tab-prob"]');
+  ok(await pg.isVisible('[data-testid="f62-prob-none"]'), 'probability trend: says so when no Monte Carlo run is stored');
+  // re-create trends and the stale notice
+  await pg.click('[data-testid="f62-recreate"]'); await pg.click('[data-testid="f62-do-recreate"]'); await pg.waitForSelector('[data-testid="f62-ok"]');
+  ok((await text(pg, '[data-testid="f62-ok"]')).includes('Rebuilt from 3 stored versions'), 're-create: rebuilt from the 3 stored versions');
+  ok(await app(pg, () => !!window.__wsApp.project.ext.F62.stored), 'the trend is stored with the project');
+  await pg.fill('[data-testid="f62-contract"]', '2025-03-03'); await pg.waitForSelector('[data-testid="f62-stale"]');
+  ok(true, 'a contract-date change makes the stored trend stale');
+  await pg.click('[data-testid="f62-stale"] button'); await pg.click('[data-testid="f62-do-recreate"]'); await pg.waitForTimeout(300);
+  ok(!(await pg.isVisible('[data-testid="f62-stale"]')), 're-create clears the stale notice');
+  await pg.click('[data-testid="tab-variance"]');
+  const lastVar = await text(pg, '[data-testid="f62-var-2"]');
+  ok(lastVar.includes('wd'), 'the variance against the new contract date is in the table');
+  await shot(pg, 'F62');
+  await pg.click('[data-testid="tab-reports"]');
+  const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="f62-run"]')]);
+  const md = await (await import('node:fs/promises')).readFile(await dl.path(), 'utf8');
+  ok(/^# Variance trend/.test(md) && md.includes('Update 3'), 'the scripted call produces the report document');
+  await pg.close();
+}
+
 console.log(errors.length ? 'console errors:\n' + errors.join('\n') : 'no console errors');
 if (errors.length) fails++;
 await browser.close();
