@@ -120,7 +120,7 @@ export default function F15Window({ api, props }) {
         <input style={{ ...inp, width: 56, textAlign: 'right' }} data-testid="f15-new-lag" value={nl.lagVal} onChange={e => setNl({ ...nl, lagVal: e.target.value })} />
         <select style={inp} value={nl.lagUnit} onChange={e => setNl({ ...nl, lagUnit: e.target.value })}>{['Day', 'Hour', '% of volume', 'Unit of volume'].map(u => <option key={u} value={u}>{T('u_' + UNIT_KEY[u])}</option>)}</select>
         <Btn kind="primary" testid="f15-new-add" disabled={!nl.pred || !nl.succ} onClick={() => {
-          const r = LK.addLink(project, { pred: nl.pred, succ: nl.succ, type: nl.type, lagVal: Number(nl.lagVal) || 0, lagUnit: nl.lagUnit });
+          const r = LK.addLink(project, { pred: nl.pred, succ: nl.succ, type: nl.type, lagVal: Number(nl.lagVal) || 0, lagUnit: nl.lagUnit, run: api.app && api.app.spiderRunOf ? api.app.spiderRunOf(api.app.leveled) : null });
           if (r.error) { setMsg({ kind: 'bad', text: r.error }); return; }
           if (commit(r, T('label_add', { link: nl.pred + ' → ' + nl.succ + ' ' + nl.type }))) setSel(LK.keyOf(nl.pred, nl.succ, nl.type));
         }}>{T('add')}</Btn>
