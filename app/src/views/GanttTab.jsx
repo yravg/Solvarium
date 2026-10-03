@@ -157,7 +157,7 @@ export default function GanttTab({ v, ctx, app }) {
           ))}
           <div style={{ width: 1, height: 20, background: '#E0D6C2' }} />
           <div style={{ display: 'flex', gap: 3, background: '#EFE6D4', borderRadius: 7, padding: 3 }}>
-            {v.gtModeChips.map(mc => <button key={mc.key} onClick={mc.onClick} style={sx(mc.style)}>{mc.label}</button>)}
+            {v.gtModeChips.map(mc => <button key={mc.key} data-testid={"gantt-mode-" + mc.key} onClick={mc.onClick} style={sx(mc.style)}>{mc.label}</button>)}
           </div>
           {ctx && v.gtActMode ? <button type="button" data-testid="gantt-crit-toggle" aria-pressed={critOn} onClick={() => ctx.setAn('risk', { ganttColor: critOn ? null : 'crit' })} title={tr('gantt.crit_toggle_title')} style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid ' + (critOn ? '#D9482B' : '#D8CDB8'), background: critOn ? '#D9482B' : 'transparent', color: critOn ? '#FFF3E8' : '#5C6B60', cursor: 'pointer' }}>{tr('gantt.crit_toggle')}</button> : null}
           {v.gtHasWbs ? <button onClick={v.gtWbsToggle} style={sx(v.gtWbsStyle)}>{v.gtWbsLabel}</button> : null}
