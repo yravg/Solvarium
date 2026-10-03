@@ -3,7 +3,12 @@
 //   transactions (commit, rollback, calls on the outer db join the transaction), the account row lock, migrations
 //   (one list and the same ids on both, a concurrent start runs each once), "user" quoting, bad ids, target choice.
 // Usage: npm run test:server-db
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { execFileSync, spawn } from 'node:child_process';
 import { openDb, openTestDb, isPgUrl, databaseTarget } from '../../server/db/index.mjs';
+import { openPostgres } from '../../server/db/postgres.mjs';
 import { migrate, migrationIds } from '../../server/db/migrate.mjs';
 
 const PG = isPgUrl(process.env.DATABASE_URL);
@@ -108,6 +113,33 @@ console.log('append-only tables');
   await db.run('INSERT INTO account_audit (account_id, actor, action, at) VALUES (?, ?, ?, ?)', ac, 'u', 'export', NOW);
   const a = await failsWith(() => db.run("UPDATE account_audit SET actor = 'x'")), d = await failsWith(() => db.run('DELETE FROM account_audit'));
   ok(a && /append-only/.test(a.message) && d && /append-only/.test(d.message), 'account_audit refuses UPDATE and DELETE (trigger) on both databases');
+}
+
+console.log('command line entry points');
+{
+  const root = new URL('../../server/', import.meta.url).pathname;
+  const dir = mkdtempSync(join(tmpdir(), 'schedmate-cli-'));
+  let target, cleanup = async () => {}, env = { ...process.env, DATABASE_URL: '' };
+  if (PG) { // a whole throwaway database, as in production (the public schema)
+    const name = 'schedmate_cli_' + process.pid, admin = await openPostgres(process.env.DATABASE_URL, { max: 1 });
+    await admin.exec(`CREATE DATABASE ${name}`);
+    const u = new URL(process.env.DATABASE_URL); u.pathname = '/' + name;
+    env = { ...process.env, DATABASE_URL: u.toString() }; target = [];
+    cleanup = async () => { await admin.exec(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`).catch(() => {}); await admin.close(); };
+  } else target = [join(dir, 'cli.db')];
+  try {
+    const first = execFileSync(process.execPath, ['--no-warnings', root + 'db/migrate.mjs', ...target], { env, encoding: 'utf8' });
+    const second = execFileSync(process.execPath, ['--no-warnings', root + 'db/migrate.mjs', ...target], { env, encoding: 'utf8' });
+    ok(first.startsWith('applied: 001-plans.sql') && first.includes('011-audit-log.sql') && /nothing \(up to date\)/.test(second), 'node server/db/migrate.mjs applies every migration once, then says it is up to date');
+    // the API process itself: node server/index.mjs picks the database from DATABASE_URL, else the file argument
+    const port = 34100 + (process.pid % 800);
+    const child = spawn(process.execPath, ['--no-warnings', root + 'index.mjs', ...target], { env: { ...env, PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'] });
+    let out = ''; child.stdout.on('data', d => { out += d; }); child.stderr.on('data', d => { out += d; });
+    let health = null;
+    for (let i = 0; i < 50 && !health; i++) { await sleep(150); health = await fetch(`http://127.0.0.1:${port}/health`).then(r => r.json()).catch(() => null); }
+    child.kill();
+    ok(health && health.ok === true && out.includes(PG ? '(postgres)' : '(sqlite)'), 'node server/index.mjs starts on ' + (PG ? 'PostgreSQL (DATABASE_URL)' : 'the SQLite file') + ' and answers /health: ' + out.trim().split('\n')[0]);
+  } finally { await cleanup(); rmSync(dir, { recursive: true, force: true }); }
 }
 
 const schema = db.schema;
