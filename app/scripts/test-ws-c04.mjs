@@ -22,6 +22,7 @@ import { startLevel } from '../src/workspace/logic/levelRun.js';
 import { levelResults, withResourceLinks, withoutResourceLinks, storedResourceLinks, replayJ12051, storeSpiderResourceLinks, dropSpiderResourceLinks, spiderStoredLinks } from '../src/workspace/logic/levelResults.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
 import { normalizeProps, dayOf, isoOf, deadlineWdOf, finishDayOfWd, floatRows, criticalCount, thresholdCounts, riskClass, rebandRegister, newProjectPayload } from '../src/workspace/logic/projectProps.js';
+import { synthDayProject, runBench, BENCHES, hashRun, determinism, capacityRows, storageUsage, moneyCheck } from '../src/workspace/logic/perfMonitor.js';
 import { SYNTHETIC_RSC, benchSynthetic, benchOpenProject, benchCasaFeliz, benchPsplib, goalMeter, benchCsv, benchMarkdown } from '../src/workspace/logic/levelBench.js';
 import { readFileSync } from 'node:fs';
 
@@ -416,6 +417,38 @@ await t('F23 New project step: tmd001 v1, data date 31/05/2010, target 01/07/201
   ok(E.solveCPM(p).ok, 'the engine solves it');
   const q = newProjectPayload(E, { code: 'X', name: 'Wed start', dataDate: '2024-07-17' });
   eq([q.calendars.wd5.isWork[0], q.calendars.wd5.isWork[3], q.calendars.wd5.isWork[5]], [1, 0, 1], 'day 0 on a Wednesday: Saturday (day 3) off, Monday (day 5) working');
+});
+
+// ================================================================ F25 performance, capacity and determinism
+await t('F25 synthetic project, benchmarks against budgets (measured here), determinism, capacity, storage, money', () => {
+  const p1 = synthDayProject(E, 2000), p2 = synthDayProject(E, 2000);
+  const links = p1.activities.reduce((k, a) => k + a.preds.length, 0);
+  ok(p1.activities.length === 2000 && links > 2000 && links < 3200, '2,000 activities, ' + links + ' links (about 1.5 per activity)');
+  ok(JSON.stringify(p1.activities) === JSON.stringify(p2.activities), 'seeded: the same project every time');
+  ok(E.solveCPM(p1).ok && E.solveCPM(p1).makespan < p1.horizon, 'the engine solves it inside its horizon');
+  const rv = runBench(E, 'riverside');
+  eq([rv.n, rv.status], [30, 'within'], 'Riverside CPM: 30 activities, ' + rv.ms.max + ' ms');
+  const c10 = runBench(E, 'cpm10k');
+  ok(c10.n === 10000 && c10.status === 'within', 'CPM on 10,000 activities / ' + c10.links + ' links: ' + c10.ms.min + '-' + c10.ms.max + ' ms (budget 1 s, ' + c10.pct + ' %)');
+  const ed = runBench(E, 'edit5k');
+  ok(ed.status !== 'error' && typeof ed.ms.median === 'number', 'single-edit recalculation at 5,000: ' + ed.ms.min + '-' + ed.ms.max + ' ms (budget 50 ms: ' + ed.status + ')');
+  const mn = runBench(E, 'minute2k');
+  ok(mn.status !== 'error', 'minute CPM on 2,000 activities: ' + mn.ms.max + ' ms');
+  const rc = runBench(E, 'rcs5k6');
+  ok(rc.status !== 'error', 'AIRL 5,000 x 6 resources: ' + rc.ms.max + ' ms (budget 5 s: ' + rc.status + ')');
+  let fake = 0; const slow = runBench(E, 'riverside', { clock: () => (fake += 2000), reps: 1 });
+  eq(slow.status, 'over', 'a run over its budget is reported as over');
+  const rw = E.buildConstruction(), d = determinism(E, rw, { runs: 3, iters: 120 });
+  eq(d.map(x => [x.id, x.identical]), [['cpm', true], ['airl', true], ['search', true]], 'CPM, AIRL and the seeded search give identical schedules on 3 runs');
+  const cpm = E.solveCPM(rw), ids = rw.activities.map(a => a.id);
+  ok(hashRun(cpm, ids) !== hashRun({ ...cpm, S: { ...cpm.S, A30: cpm.S.A30 + 1 } }, ids), 'one date changed = another hash');
+  const caps = capacityRows({ project: rw, state: { projRows: [1, 2, 3] } }, { cpm100k: true });
+  eq(caps.map(c => [c.id, c.now, c.state]).slice(0, 5), [['activities', 30, 'tested'], ['resources', 6, 'untested'], ['userFields', null, 'no-model'], ['structures', null, 'no-model'], ['portfolio', 3, 'untested']], 'capacity table: now and state');
+  const store = { k: { 'airl.projects.v1': 'x'.repeat(100), 'airl.scenarios.v1:a': 'yy', other: 'z' }, get length() { return Object.keys(this.k).length; }, key(i) { return Object.keys(this.k)[i]; }, getItem(k) { return this.k[k]; } };
+  const su = storageUsage(store);
+  eq([su.bytes, su.groups[0].prefix, su.groups[0].bytes], [2 * (16 + 100 + 19 + 2 + 5 + 1), 'airl.projects', 2 * 116], 'storage: UTF-16 bytes per key group');
+  const m = moneyCheck(E, rw, E.airl(rw, E.makeOrder(rw, 'LST')));
+  ok(m.exact && m.sum === m.total, 'money: time + idle + damages = total to the cent (' + m.total + ')');
 });
 
 console.log(`\ntest-ws-c04: ${passes} passed, ${fails} failed`);
