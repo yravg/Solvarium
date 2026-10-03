@@ -9,7 +9,7 @@ export async function start() {
   h.ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) h.fails++; };
   h.shot = (n) => (SHOTS ? h.pg.screenshot({ path: SHOTS + '/ws-w3-' + n + '.png' }) : null);
   h.browser = await chromium.launch();
-  h.ctx = await h.browser.newContext({ viewport: { width: 1500, height: 900 } });
+  h.ctx = await h.browser.newContext({ viewport: { width: 1500, height: 1300 } /* the menu bar, toolbar and KPI strip leave a 900 px page too little Gantt */ });
   await h.ctx.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
   h.pg = await h.ctx.newPage();
   // a click on a Gantt row lands on its id cell: the centre is a start / finish cell, which opens the F53 Why panel and toggles the selection back off
