@@ -909,6 +909,146 @@ if (want('F53')) {
   await done(s, 'F53');
 }
 
+// ------------------------------------------------------------------------------------------------------------------ F55
+if (want('F55')) {
+  console.log('== F55 Diagrams hub');
+  const proj = E.buildConstruction(), cpm = E.solveCPM(proj);
+  const crit = new Set(proj.activities.filter(a => cpm.TF[a.id] <= 0).map(a => a.id));
+  const s = await open('F55', { w: 1900, h: 1000 }); const { pg } = s;
+  await pg.waitForSelector('[data-testid="dg-svg"]');
+  // the Diagrams list
+  const list = await pg.locator('[data-testid^="f55-d-"]').evaluateAll(n => n.map(x => [x.dataset.testid.slice(6), x.dataset.built, x.disabled, x.title]));
+  ok(list.length === 9, 'F55: View > Diagrams lists nine entries');
+  ok(list.filter(l => l[1] === '0').length === 1 && list.find(l => l[0] === 'material')[2] && /SP-AA-17/.test(list.find(l => l[0] === 'material')[3]), 'F55: Material Gantt is gated: disabled, with the story that builds it');
+  ok(list.filter(l => l[1] === '1').every(l => !l[2]), 'F55: every other entry is enabled');
+  // the layered network
+  ok(await pg.locator('[data-testid^="dg-box-"]').count() === 30, 'F55: the layered network draws the 30 activities');
+  ok(/30 of 30/.test(await txt(pg, '[data-testid="f55-shown"]')), 'F55: the status says 30 of 30 shown');
+  const critEdges = await pg.locator('[data-testid^="dg-edge-"][data-critical="1"]').count();
+  ok(critEdges > 0, 'F55: critical links are drawn red (' + critEdges + ')');
+  ok(await pg.locator('[data-testid^="dg-box-"][data-tone="crit"]').count() === crit.size, 'F55: the critical boxes are the ' + crit.size + ' critical activities');
+  await pg.click('[data-testid="f55-crit-only"]');
+  await pg.waitForFunction((n) => document.querySelectorAll('[data-testid^="dg-box-"]').length === n, crit.size);
+  ok(/15 of 30|\d+ of 30/.test(await txt(pg, '[data-testid="f55-shown"]')), 'F55: critical only keeps ' + crit.size + ' nodes');
+  await pg.click('[data-testid="f55-crit-only"]');
+  await pg.waitForFunction(() => document.querySelectorAll('[data-testid^="dg-box-"]').length === 30);
+  await pg.click('[data-testid="f55-fit"]');
+  await pg.waitForTimeout(150);
+  await shot(pg, 'F55');
+  // selection and trace
+  const bx = async (id) => { const b = await pg.locator('[data-testid="dg-box-' + id + '"]').boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+  await pg.click('[data-testid="dg-box-A12"]');
+  await pg.waitForFunction(() => window.__wsApp.state.selection === 'A12');
+  ok(await pg.locator('[data-testid="dg-box-A12"]').getAttribute('data-selected') === '1', 'F55: a click on a box selects the activity');
+  ok(await pg.locator('[data-testid^="dg-box-"][data-traced="1"]').count() >= 2, 'F55: its driving chain is traced');
+  // drag a link A8 -> A11: a proposal, nothing changes until Accept
+  const preds0 = await pg.evaluate(() => JSON.stringify(window.__wsApp.project.activities.find(a => a.id === 'A11').preds));
+  const p8 = await bx('A8'), p11 = await bx('A11');
+  await pg.mouse.move(p8.x, p8.y); await pg.mouse.down(); await pg.mouse.move((p8.x + p11.x) / 2, (p8.y + p11.y) / 2, { steps: 4 });
+  ok(await pg.locator('[data-testid="dg-rubber"]').count() === 1, 'F55: while dragging, a rubber-band line follows the pointer');
+  await pg.mouse.move(p11.x, p11.y, { steps: 4 }); await pg.mouse.up();
+  await pg.waitForSelector('[data-testid="f55-proposal"]');
+  ok(/Add link A8 → A11, FS 0/.test(await txt(pg, '[data-testid="f55-proposal-text"]')), 'F55: dragging A8 onto A11 proposes "Add link A8 → A11, FS 0"');
+  const edited = { ...proj, activities: proj.activities.map(a => (a.id === 'A11' ? { ...a, preds: [...a.preds, { id: 'A8', type: 'FS', lag: 0 }] } : a)) }, cq = E.solveCPM(edited);
+  ok(new RegExp('^' + cpm.TF.A11 + ' wd').test(await txt(pg, '[data-testid="f55-p-tf"] td:nth-child(2)')) && new RegExp('^' + cq.TF.A11 + ' wd').test(await txt(pg, '[data-testid="f55-p-tf"] td:nth-child(3)')), 'F55: the card shows A11 float ' + cpm.TF.A11 + ' wd before and ' + cq.TF.A11 + ' wd after (engine CPM)');
+  ok(await pg.evaluate(() => JSON.stringify(window.__wsApp.project.activities.find(a => a.id === 'A11').preds)) === preds0, 'F55: the project is unchanged while the proposal is open');
+  await pg.click('[data-testid="f55-reject"]');
+  await pg.waitForFunction(() => !document.querySelector('[data-testid="f55-proposal"]'));
+  ok(await pg.evaluate(() => JSON.stringify(window.__wsApp.project.activities.find(a => a.id === 'A11').preds)) === preds0, 'F55: Reject leaves the project as it was');
+  // again, Accept
+  await pg.mouse.move(p8.x, p8.y); await pg.mouse.down(); await pg.mouse.move(p11.x, p11.y, { steps: 6 }); await pg.mouse.up();
+  await pg.waitForSelector('[data-testid="f55-proposal"]');
+  await pg.click('[data-testid="f55-accept"]');
+  await pg.waitForFunction(() => window.__wsApp.project.activities.find(a => a.id === 'A11').preds.some(l => l.id === 'A8'));
+  ok(true, 'F55: Accept adds the link A8 → A11 to the schedule');
+  ok(await pg.evaluate(() => window.__wsApp.baseline.TF.A11) === cq.TF.A11, 'F55: the schedule was re-solved: A11 float is now ' + cq.TF.A11);
+  await pg.waitForSelector('[data-testid="dg-edge-A8>A11"]');
+  ok(true, 'F55: the new link is drawn');
+  await pg.evaluate(() => window.__wsApp.undo());
+  await pg.waitForFunction(() => !window.__wsApp.project.activities.find(a => a.id === 'A11').preds.some(l => l.id === 'A8'));
+  ok(true, 'F55: Undo takes the accepted link back');
+  // a loop is refused with the path
+  const p14 = await bx('A14'), p12 = await bx('A12');
+  await pg.mouse.move(p14.x, p14.y); await pg.mouse.down(); await pg.mouse.move(p12.x, p12.y, { steps: 5 }); await pg.mouse.up();
+  await pg.waitForSelector('[data-testid="f55-refusal"]');
+  ok(/loop/.test(await txt(pg, '[data-testid="f55-refusal"]')) && /A12 → A14 → A12/.test(await txt(pg, '[data-testid="f55-refusal"]')), 'F55: A14 onto A12 would make a loop: refused, the loop named (' + (await txt(pg, '[data-testid="f55-refusal"]')).slice(0, 70) + ')');
+  ok(await pg.locator('[data-testid="f55-proposal"]').count() === 0, 'F55: no proposal for a loop');
+  // double click: predecessors / successors
+  await pg.dblclick('[data-testid="dg-box-A12"]');
+  await pg.waitForSelector('[data-testid="f55-notes"]');
+  ok((await txt(pg, '[data-testid="f55-notes"]')) === 'A9 → A12 driving · A11 → A12 10 wd float · A12 → A14 driving', 'F55: double-click opens predecessors / successors of A12: ' + (await txt(pg, '[data-testid="f55-notes"]')));
+  ok(await pg.locator('[data-testid^="dg-box-"]').count() === 4, 'F55: A12 has two predecessors, itself and one successor (4 boxes)');
+  await shot(pg, 'F55-neighbours');
+  // WBS
+  await pg.click('[data-testid="f55-view-wbs"]');
+  await pg.waitForFunction(() => document.querySelectorAll('[data-testid^="dg-box-"]').length === 7);
+  ok(true, 'F55: the WBS chart has the project and six phases');
+  const svgText = await pg.evaluate(() => document.querySelector('[data-testid="dg-svg"]').textContent);
+  ok(/£103,720/.test(svgText) && /£12,180/.test(svgText) && /£23,180/.test(svgText), 'F55: phase boxes show the cost roll-up (£103,720 Groundworks, £12,180 Set-up, £23,180 Envelope)');
+  ok(/critical 4/.test(svgText) && /11 wd/.test(svgText), 'F55: ... the critical count and the duration');
+  ok(await pg.locator('[data-testid^="dg-box-"][data-selected="1"]').count() === 2, 'F55: the root and the phase of the selected activity A12 are marked: the selection survived the switch');
+  await pg.click('[data-testid="dg-box-wbs:Groundworks & foundations"]');
+  await pg.waitForSelector('[data-testid="f55-focus"]');
+  ok(await pg.locator('[data-testid^="f55-chip-"]').count() === 10, 'F55: a phase lists its 10 activities');
+  await pg.click('[data-testid="f55-chip-A6"]');
+  await pg.waitForFunction(() => window.__wsApp.state.selection === 'A6');
+  ok(true, 'F55: a chip selects the activity');
+  await pg.click('[data-testid="dg-fold-wbs:root"]');
+  await pg.waitForFunction(() => document.querySelectorAll('[data-testid^="dg-box-"]').length === 1);
+  ok(await pg.evaluate(() => JSON.parse(localStorage.getItem('airl.ws.F55.collapsed.wbs')).includes('wbs:root')), 'F55: collapsing the root hides the phases and is remembered (per user)');
+  await pg.click('[data-testid="f55-expand"]');
+  await pg.waitForFunction(() => document.querySelectorAll('[data-testid^="dg-box-"]').length === 7);
+  // export
+  const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="f55-export"]')]);
+  ok(/wbs-chart\.svg$/.test(dl.suggestedFilename()), 'F55: Export SVG downloads ' + dl.suggestedFilename());
+  const fs = await import('node:fs'); const file = await dl.path(); const body = fs.readFileSync(file, 'utf8');
+  ok(body.startsWith('<svg') && (body.match(/<g data-id=/g) || []).length === 7 && /£103,720/.test(body), 'F55: the file is the chart: 7 boxes with the same numbers');
+  await shot(pg, 'F55-wbs');
+  // OBS
+  await pg.click('[data-testid="f55-view-obs"]');
+  await pg.waitForFunction(() => document.querySelectorAll('[data-testid^="dg-box-"]').length === 7);
+  ok(/£92,620/.test(await pg.evaluate(() => document.querySelector('[data-testid="dg-svg"]').textContent)), 'F55: the OBS from resources shows the cost of LAB (£92,620)');
+  await pg.click('[data-testid="f55-obs-edit"]');
+  await pg.waitForSelector('[data-testid="f55-obs-editor"]');
+  ok(await pg.evaluate(() => window.__wsApp.project.ext.F55.obs.nodes.length === 7), 'F55: editing makes the structure explicit on the project (7 nodes)');
+  await pg.fill('[data-testid="f55-obs-person-obs-LAB"]', 'M. Okafor, site manager'); await pg.keyboard.press('Tab');
+  await pg.waitForFunction(() => window.__wsApp.project.ext.F55.obs.nodes.find(n => n.id === 'obs-LAB').person === 'M. Okafor, site manager');
+  await pg.waitForFunction(() => /Okafor/.test(document.querySelector('[data-testid="dg-svg"]').textContent));
+  ok(true, 'F55: the responsible person is saved and drawn on the node');
+  await shot(pg, 'F55-obs');
+  await pg.click('[data-testid="f55-obs-add"]');
+  await pg.waitForSelector('[data-testid="f55-obs-row-obs-n1"]');
+  await pg.selectOption('[data-testid="f55-obs-parent-obs-LAB"]', 'obs-n1');
+  await pg.selectOption('[data-testid="f55-obs-parent-obs-EXC"]', 'obs-n1');
+  await pg.waitForFunction(() => window.__wsApp.project.ext.F55.obs.nodes.find(n => n.id === 'obs-EXC').parent === 'obs-n1');
+  const grp = await pg.evaluate(() => [...document.querySelectorAll('[data-testid="dg-box-obs-n1"] text')].map(t => t.textContent).join(' '));
+  ok(/123,220/.test(grp), 'F55: a new group over LAB and EXC rolls up their cost (92,620 + 30,600 = 123,220): ' + grp.slice(0, 80));
+  await pg.click('[data-testid="f55-obs-reset"]');
+  await pg.waitForFunction(() => !(window.__wsApp.project.ext && window.__wsApp.project.ext.F55 && window.__wsApp.project.ext.F55.obs));
+  ok(true, 'F55: Back to one node per resource removes the saved structure');
+  // the list opens the existing screens
+  await pg.evaluate(() => { document.querySelector('[data-ws-harness]').style.display = ''; });
+  await pg.click('[data-testid="f55-d-resgantt"]');
+  await pg.waitForFunction(() => window.__wsApp.state.tab === 'gantt' && window.__wsApp.state.gantt.view === 'res');
+  ok(true, 'F55: Resource Gantt opens the Gantt in its resource view');
+  await pg.evaluate(() => { window.__wsApp.setState({ tab: 'projects' }); document.querySelector('[data-ws-harness]').style.display = ''; });
+  await pg.click('[data-testid="f55-d-dashboard"]');
+  await pg.waitForFunction(() => window.__wsApp.state.tab === 'dash');
+  ok(true, 'F55: Dashboard opens the Dashboard');
+  await pg.evaluate(() => { document.querySelector('[data-ws-harness]').style.display = ''; });
+  // viewer: the drag does not propose
+  await pg.evaluate(async () => { const m = await import('/src/projects/role.js'); m.setRole('viewer'); window.__wsApp.forceUpdate(); });
+  await pg.click('[data-testid="f55-view-network"]');
+  await pg.waitForSelector('[data-testid="f55-viewer"]');
+  await pg.click('[data-testid="f55-fit"]');
+  await pg.waitForTimeout(150);
+  const v8 = await bx('A8'), v11 = await bx('A11');
+  await pg.mouse.move(v8.x, v8.y); await pg.mouse.down(); await pg.mouse.move(v11.x, v11.y, { steps: 4 }); await pg.mouse.up();
+  await pg.waitForTimeout(250);
+  ok(await pg.locator('[data-testid="f55-proposal"]').count() === 0, 'F55: a viewer cannot propose a link');
+  await done(s, 'F55');
+}
+
 await browser.close();
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');
 process.exit(fails ? 1 : 0);
