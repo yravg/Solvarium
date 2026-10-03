@@ -139,11 +139,11 @@ export default function F36Window({ api, props }) {
             </div>
             <div className="c8-scroll" style={{ maxHeight: 280, minHeight: 120, flexShrink: 0 }}>
               <table className="c4-tbl" data-testid="f36-table">
-                <thead><tr><th>{t('ws.cmp.status')}</th><th>ID</th><th>{t('ws.cmp.item')}</th><th>{t('ws.cmp.field')}</th><th>{d.from}</th><th>{d.to}</th><th>{t('ws.cmp.note')}</th></tr></thead>
+                <thead><tr><th>{t('ws.cmp.status')}</th><th>ID</th><th>{t('ws.cmp.item')}</th><th>{t('ws.cmp.field')}</th><th>{d.from}</th><th>{d.to}</th><th>{t('ws.cmp.delta')}</th><th>{t('ws.cmp.note')}</th></tr></thead>
                 <tbody>
-                  {byCat.flatMap(c => [<tr key={'c' + c.k}><td colSpan={7}><b>{c.label}</b> <span className="c4-muted">{c.rows.length}</span></td></tr>,
-                    ...c.rows.map((r, i) => <tr key={c.k + i} data-testid={'f36-row-' + c.k}><td><Chip kind={STATUS_KIND[r.status]}>{t('ws.cmp.s_' + r.status)}</Chip>{r.flag ? <Chip kind="warn">{r.flag}</Chip> : null}</td><td className="c4-mono">{r.id}</td><td>{r.item}</td><td>{r.field}</td><td className="c4-muted">{r.a}</td><td><b>{r.b}</b></td><td className="c4-muted">{r.note}</td></tr>)])}
-                  {!byCat.length ? <tr><td colSpan={7} className="c4-muted" data-testid="f36-nodiff">{t('ws.cmp.identical')}</td></tr> : null}
+                  {byCat.flatMap(c => [<tr key={'c' + c.k}><td colSpan={8}><b>{c.label}</b> <span className="c4-muted">{c.rows.length}</span></td></tr>,
+                    ...c.rows.map((r, i) => <tr key={c.k + i} data-testid={'f36-row-' + c.k}><td><Chip kind={STATUS_KIND[r.status]}>{t('ws.cmp.s_' + r.status)}</Chip>{r.flag ? <Chip kind="warn">{r.flag}</Chip> : null}</td><td className="c4-mono">{r.id}</td><td>{r.item}</td><td>{r.field}</td><td className="c4-muted">{r.a}</td><td><b>{r.b}</b></td><td className="c4-mono" data-testid={'f36-delta-' + c.k}>{C.deltaOf(r)}</td><td className="c4-muted">{r.note && r.note === C.deltaOf(r) ? '' : r.note}</td></tr>)])}
+                  {!byCat.length ? <tr><td colSpan={8} className="c4-muted" data-testid="f36-nodiff">{t('ws.cmp.identical')}</td></tr> : null}
                 </tbody>
               </table>
             </div>

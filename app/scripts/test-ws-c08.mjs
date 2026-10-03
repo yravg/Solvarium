@@ -314,6 +314,7 @@ console.log('F36 Comparison');
   ok(fin && fin.a === '26/07/2024 17:00' && fin.b === '29/07/2024 17:00' && fin.note === '+3 wd' && d.finishDeltaWd === 3 && d.finishDeltaDays === 3, 'hand: A 5 -> 8 moves the finish from day 11 to day 14 (26-Jul to 29-Jul, +3 wd)');
   const dur = d.changes.find(r => r.fkey === 'dur');
   ok(dur.id === 'A' && dur.a === '5 d' && dur.b === '8 d' && dur.status === 'changed', 'field level: A original duration 5 d -> 8 d, status Changed');
+  eq([C.deltaOf(dur), C.deltaOf(fin), C.deltaOf({ a: '20/07/2024 08:00', b: '23/07/2024 08:00' }), C.deltaOf({ a: '8', b: '10' }), C.deltaOf({ a: 'x', b: 'y' }), C.deltaOf({ a: '5 d', b: '5 d' }), C.deltaOf({ a: '9 wd', b: '6 wd' })], ['+3 d', '+3 wd', '+3 d', '+2', '', '', '−3 wd'], 'DELTA column: the numeric difference with its unit, the finish shift, days between dates, nothing for text');
   const bES = d.changes.find(r => r.id === 'B' && r.fkey === 'ES');
   ok(bES && bES.a === '20/07/2024 08:00'.replace('20', '20') && bES.b === '23/07/2024 08:00', 'B early start moves 20-Jul -> 23-Jul');
   ok(d.statusCounts.added === 0 && d.statusCounts.deleted === 0 && d.statusCounts.changed === d.total && d.from === 'Update 1' && d.to === 'Update 3', 'only changes, read from Update 1 to Update 3');

@@ -811,7 +811,7 @@ const S = {
   'ws.ver.trigger': ['Trigger', 'Pemicu'],
   'ws.ver.trig_autosave': ['Autosave', 'Simpan otomatis'],
   'ws.ver.trig_save': ['Save', 'Simpan'],
-  'ws.ver.trig_before-restore': ['Before restore', 'Sebelum pemulihan'],
+  'ws.ver.trig_before_restore': ['Before restore', 'Sebelum pemulihan'],
   'ws.ver.auto_edits': ['{n} unsaved edits', '{n} edit belum disimpan'],
   'ws.tip.f05_rl_backup': ['Restore the backup of that version as a new version and point the baseline at it', 'Pulihkan cadangan versi itu sebagai versi baru dan arahkan baseline ke sana'],
   'ws.tip.f05_rl_choose': ['Pick another stored version with the pickers below', 'Pilih versi tersimpan lain dengan pemilih di bawah'],
@@ -881,6 +881,16 @@ const S = {
   'ws.round.no_return': ['No return yet', 'Belum ada pengembalian'],
   'ws.tip.f67_remind': ['Copy a reminder for this manager\'s missing return', 'Salin pengingat untuk pengembalian manajer ini yang belum masuk'],
   'ws.tip.f67_remind2': ['Copy a reminder for this manager\'s missing return', 'Salin pengingat untuk pengembalian manajer ini yang belum masuk'],
+  'ws.ver.show_folder': ['Show in folder', 'Tampilkan di folder'],
+  'ws.ver.no_path': ['No path: a browser keeps no file path, so there is no folder to show', 'Tidak ada jalur: peramban tidak menyimpan jalur berkas, jadi tidak ada folder untuk ditampilkan'],
+  'ws.tip.f05_show_folder': ['Not available in a browser: there is no file path to show', 'Tidak tersedia di peramban: tidak ada jalur berkas untuk ditampilkan'],
+  'ws.cmp.delta': ['Delta', 'Selisih'],
+  'ws.eva.calc': ['Calculate EVA / ES', 'Hitung EVA / ES'],
+  'ws.eva.reset': ['Reset', 'Setel ulang'],
+  'ws.eva.reset_label': ['Reset EVA parameters', 'Setel ulang parameter EVA'],
+  'ws.tip.f46_calc': ['Calculate the earned value and earned schedule again from the stored versions', 'Hitung ulang nilai hasil dan jadwal hasil dari versi tersimpan'],
+  'ws.tip.f46_reset': ['Back to the defaults: total cost, whole project, Performance Factor 1 / CPI', 'Kembali ke bawaan: total biaya, seluruh proyek, Faktor Kinerja 1 / CPI'],
+  'ws.tip.f05_bakstore': ['Which storage the backup list shows', 'Penyimpanan mana yang ditampilkan daftar cadangan'],
 };
 const en = {}, id = {};
 for (const [k, [e, i]] of Object.entries(S)) { en[k] = e; id[k] = i; }

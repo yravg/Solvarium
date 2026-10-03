@@ -106,7 +106,11 @@ export default function F05Window({ api, props }) {
   });
 
   // ---- backups
-  const backups = ls && row ? V.listBackups(ls, row.id) : [];
+  // the backups of every project in the chosen storage (the open project's storage first): the list is per storage, as the Open dialog is
+  const [bkSel, setBkSel] = React.useState('');
+  const bkTab = bkSel || (row && V.rowsIn([row], 'demo').length ? 'demo' : 'my');
+  const rowOf = (pid) => rows.find(p => p.id === pid);
+  const backups = ls ? V.listBackups(ls).filter(b => { const r = rowOf(b.pid); return r && V.rowsIn([r], bkTab).length === 1; }) : [];
   const lastTest = ls ? V.lastRestoreTest(ls) : null;
   const autoRow = ls && row ? V.readAutoSave(ls, app.histAutoId ? app.histAutoId() : '') : null;
   const restore = (b) => run(async () => {
@@ -234,6 +238,7 @@ export default function F05Window({ api, props }) {
               <Chip kind={orgOn ? 'good' : 'na'}>{orgOn ? t('ws.ver.st_org') : t('ws.ver.st_local')}</Chip>
               <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={t('ws.ver.search')} aria-label={t('ws.ver.search')} data-testid="f05-search" />
               <span className="c4-grow" />
+              <Btn disabled title={t('ws.ver.no_path')} data-testid="f05-show-folder">{t('ws.ver.show_folder')}</Btn>
               <label className="c4-btn" style={{ cursor: 'pointer' }}>{t('ws.ver.open_file')}<input type="file" accept={ACCEPT} onChange={onFile} style={{ display: 'none' }} data-testid="f05-file" /></label>
             </div>
             <div className="c4-note">{t('ws.ver.formats')}</div>
@@ -303,12 +308,14 @@ export default function F05Window({ api, props }) {
               <Kpi label={t('ws.ver.last_test')} value={lastTest ? (lastTest.ok ? t('ws.ver.test_pass') : t('ws.ver.test_fail')) : '—'} sub={lastTest ? stamp(lastTest.at) : t('ws.ver.never')} testid="f05-lasttest" />
               <Kpi label={t('ws.ver.autosave')} value={info.unsaved > 0 ? t('ws.ver.auto_pending', { n: info.unsaved }) : t('ws.ver.auto_clean')} sub={auto ? hhmm(auto.at) : t('ws.ver.auto_every')} testid="f05-auto-kpi" />
             </div>
+            <div className="c8-bar"><label className="c4-sub" htmlFor="f05-bakstore">{t('ws.ver.storage')}</label>
+              <select id="f05-bakstore" value={bkTab} onChange={e => setBkSel(e.target.value)} data-testid="f05-bakstore"><option value="my">{t('ws.ver.stab_my')}</option><option value="demo">{t('ws.ver.stab_demo')}</option></select></div>
             <div className="c8-scroll" style={{ flex: 1, minHeight: 120 }}>
               <table className="c4-tbl" data-testid="f05-backups">
                 <thead><tr><th>{t('ws.ver.time')}</th><th>{t('ws.ver.version')}</th><th>{t('ws.ver.trigger')}</th><th className="n">{t('ws.ver.acts')}</th><th className="n">{t('ws.ver.size')}</th><th /></tr></thead>
                 <tbody>
                   {backups.map(b => (
-                    <tr key={b.id} data-testid={'f05-bak-' + b.id}><td className="c4-mono">{stamp(b.at)}</td><td>{b.label} <span className="c4-key">{V.versionFileName(b.code, b.ver)}</span></td><td data-testid={'f05-trig-' + b.id}>{t('ws.ver.trig_' + (b.trigger || 'save'))}</td><td className="n">{b.activities}</td><td className="n">{Math.round(b.bytes / 1024)} kB</td>
+                    <tr key={b.id} data-testid={'f05-bak-' + b.id}><td className="c4-mono">{stamp(b.at)}</td><td>{b.label} <span className="c4-key">{V.versionFileName(b.code, b.ver)}</span></td><td data-testid={'f05-trig-' + b.id}>{t('ws.ver.trig_' + (b.trigger || 'save').replace(/-/g, '_'))}</td><td className="n">{b.activities}</td><td className="n">{Math.round(b.bytes / 1024)} kB</td>
                       <td><Btn kind="link" onClick={() => restore(b)} data-testid={'f05-restore-' + b.id}>{t('ws.ver.restore')}</Btn><Btn kind="link" onClick={() => testB(b)} data-testid={'f05-test-' + b.id}>{t('ws.ver.test')}</Btn></td></tr>
                   ))}
                   {autoRow ? <tr data-testid="f05-bak-auto"><td className="c4-mono">{stamp(autoRow.at)}</td><td>{row.name} <span className="c4-key">{t('ws.ver.auto_edits', { n: autoRow.edits })}</span></td><td>{t('ws.ver.trig_autosave')}</td><td className="n">{project.activities.length}</td><td className="n">-</td>
