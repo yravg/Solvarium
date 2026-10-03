@@ -291,7 +291,7 @@ export const spiderActions = {
     const dd = this.displayData(), sd = dd ? this.spiderDisplay(dd) : null;
     if (!sd) return null;
     const g = normalizeSettings(this.state.gantt || {});
-    const drag = sd.kind === 'cpm' ? this.spiderDragNow().map : null;
+    const drag = sd.kind === 'cpm' ? () => this.spiderDragNow().map : null; // computed only when the question is about drag
     const view = spiderAgentView({ project: this.project, sd, fmt: this.spiderFmt(), unit: g.floatUnit, drag, dragCal: g.dragCal });
     // the day-grid shape the generic answers (month window, driving path, why late) read: bars and total float of the Spider view
     const TF = { ...this.baseline.TF };

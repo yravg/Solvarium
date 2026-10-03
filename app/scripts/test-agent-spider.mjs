@@ -82,6 +82,14 @@ await t('Spider CPM on screen: when / float / critical / duration / zero float /
   eq(ask(app, 'How many activities match #Piling?').text, '1 activities match your filters.', 'count is the filter count (schedule independent)');
 });
 
+await t('the CPM drag (one CPM per activity) is computed only when the question is about drag', () => {
+  const app = open();
+  ask(app, 'When does #A finish?'); ask(app, 'What is the total float of #B?'); ask(app, 'Show critical path');
+  ok(!app._spDrag, 'when / float / critical never ask for the drag');
+  ask(app, 'Which activity has the most drag?');
+  ok(app._spDrag && !app._spDrag.pending && app._spDrag.map && app._spDrag.map.size > 0, 'a drag question computes it now, and the Gantt column shares the result');
+});
+
 await t('Spider RSC plan on screen: dates, critical set, RC float, duration and drag equal the Gantt', () => {
   const app = open();
   app.spiderLevelRun({}, { silent: true });
