@@ -124,4 +124,36 @@ section('F08 requirement ids, metrics, licences');
   ok(AC.LICENCES.length >= 4 && AC.LICENCES.every(l => l.dataset && l.licence && l.origin), 'licence record per dataset');
   ok(/^#|AT-001/.test(AC.toMarkdown(res)) && AC.toMarkdown(res).split('\n').length > res.length, 'markdown report');
 }
+// ============================================================================================================ gaps (F33)
+import * as GP from '../src/workspace/logic/gaps.js';
+section('F33 gap register and discrepancies');
+{
+  eq(GP.GAPS.map(g => g.id), Array.from({ length: 20 }, (_, i) => 'G-' + String(i + 1).padStart(2, '0')), 'G-01 to G-20');
+  const c0 = GP.counts(GP.mergeGaps(null));
+  eq([c0.built, c0.partial, c0.missing, c0.na], [3, 11, 2, 4], 'status counts of the baseline (G-09, G-13, G-15, G-19 not applicable)');
+  eq(GP.GAPS.filter(g => g.status === 'na').map(g => g.id), ['G-09', 'G-13', 'G-15', 'G-19'], 'not applicable ids');
+  ok(GP.GAPS.filter(g => g.status === 'na').every(g => g.note), 'not applicable rows state the reason');
+  eq(GP.basisCounts(), { all: 10, asserted: 6, informational: 3, excluded: 1 }, 'basis counts');
+  // every typed figure that can be recomputed is: 121 / 124 working days, 192 h x 42.75 = 8,208, 33.157 %, 14,786.92, 98 wd
+  const v = GP.verifyDiscrepancies();
+  ok(v.length === 5 && v.every(x => x.ok), JSON.stringify(v.filter(x => !x.ok)));
+  eq(GP.weekdays(utc(2009, 5, 1), utc(2009, 5, 7)), 5, 'Mon 01/06 to Sun 07/06 = 5 wd');
+  // edit: status change stamps the review date and logs it; the same value logs nothing; an unknown status is refused
+  let ext = GP.setGap(null, 'G-18', { status: 'built' }, '2026-10-03', 'EM');
+  eq([GP.mergeGaps(ext).find(g => g.id === 'G-18').status, GP.mergeGaps(ext).find(g => g.id === 'G-18').reviewed, ext.log.length], ['built', '2026-10-03', 1], 'G-18 built');
+  ok(/Partial -> Built/.test(ext.log[0].text) && ext.log[0].by === 'EM', ext.log[0].text);
+  eq(GP.setGap(ext, 'G-18', { status: 'built' }, '2026-10-04').log.length, 1, 'no change, no log');
+  eq(GP.setGap(ext, 'G-18', { status: 'bogus' }, '2026-10-04').log.length, 1, 'unknown status refused');
+  eq(GP.setGap(ext, 'G-99', { status: 'built' }, '2026-10-04').log.length, 1, 'unknown id ignored');
+  eq(GP.counts(GP.mergeGaps(ext)).built, 4, 'one more built');
+  ext = GP.setEvidence(ext, 'EV-01', 'run', '2026-10-03');
+  eq([GP.mergeEvidence(ext)[0].status, ext.log.length, GP.setEvidence(ext, 'EV-01', 'bogus', 'x').log.length], ['run', 2, 2], 'evidence status');
+  // the base data is not mutated by an edit
+  eq(GP.GAPS.find(g => g.id === 'G-18').status, 'partial', 'baseline kept');
+  const md = GP.gapsMarkdown({ gaps: GP.mergeGaps(ext), log: ext.log });
+  ok(/G-18 \| Much of section 6/.test(md) && /Built/.test(md) && /## Release-review log/.test(md) && /0\.5 %/.test(md), 'markdown');
+  ok(/asserted: 60 d/.test(GP.testComment(GP.DISCREPANCIES.find(d => d.id === 'D-04'))), 'test comment');
+  eq(GP.PARITY.filter(p => p.state === 'settled').length, 8, 'eight settled rules of HANDOFF');
+}
+
 console.log('\nc10 acceptance: ' + passes + ' checks');
