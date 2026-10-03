@@ -38,7 +38,7 @@ for (const f of present) {
   const ids = new Set(project.activities.map(a => a.id));
   let bad = 0, nlinks = 0;
   for (const a of project.activities) for (const p of a.preds) { nlinks++; if (!ids.has(p.id)) bad++; }
-  const dropped = meta.warnings.filter(w => /dropped|skipped$/.test(w)).length;
+  const dropped = meta.warnings.filter(w => /dropped|skipped$|f_UseInSched=No/.test(w)).length; // links with f_UseInSched=No are kept off the schedule, with a warning
   check(bad === 0 && nlinks + dropped === meta.counts.linksInFile, `${name}: ${nlinks} links resolve (${meta.counts.linksInFile} in file, ${dropped} dropped with warning)`);
   const cpm = E.solveCPM(project);
   check(cpm.ok, `${name}: solveCPM ok (makespan ${cpm.makespan} d, wd ${cpm.makespanWd}) · horizon ${project.horizon}`);
