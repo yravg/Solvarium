@@ -13,6 +13,8 @@
 .c4 .c8-banner { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border: 1px solid #E6CF9F; background: #FCF7EA; border-radius: 8px; font-size: 12px; }
 .c4 .c8-banner.bad { border-color: #E4B4A4; background: #FCF1EC; }
 .c4 .c8-banner.good { border-color: #B9D2C2; background: #F1F7F2; }
+.c4 .c4-tbl td.c4-mono, .c4 .c4-tbl td.c8-nw { white-space: nowrap; }
+.c4 { position: relative; }
 .c4 .c8-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .c4 .c8-bar input[type="search"], .c4 .c8-bar input[type="text"], .c4 .c8-bar input[type="date"], .c4 .c8-bar input[type="number"], .c4 .c8-bar select { font-size: 12px; padding: 4px 7px; border: 1px solid var(--line-2, #D8CDB8); border-radius: 5px; background: #fff; color: inherit; }
 .c4 .c8-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; align-items: start; }
