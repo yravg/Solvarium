@@ -198,6 +198,8 @@ function Properties({ api, p, t, r, row, plan, apply, setMsg, bump, app, cur, on
   for (const k of ['type', 'pool', 'use', 'peak', 'aggregate', 'notify', 'email']) if (d[k] !== r[k]) patch[k] = d[k];
   if (JSON.stringify(d.costs) !== JSON.stringify(r.costs)) patch.costs = d.costs.map(c => ({ comp: c.comp, perHour: +c.perHour }));
   const dirty = Object.keys(patch).length > 0;
+  // Basis: where the number comes from. A value equal to the saved one is the rate the resource already had (per day = per hour x hours); zero is not set; an edit is new
+  const basisOf = (c, i) => { const was = r.costs[i], v = +c.perHour || 0; if (was && was.comp === c.comp && (+was.perHour || 0) === v) return v > 0 ? t('ws.f17.basis_existing', { d: n2(v * hpd) }) : t('ws.f17.basis_unset'); return v > 0 ? t('ws.f17.basis_edited') : t('ws.f17.basis_unset'); };
   const hpd = RM.hoursPerDay(p, d.calendar || p.defaultCal), perHour = d.costs.reduce((s, c) => s + (+c.perHour || 0), 0);
   // effect previews (computed on a copy; nothing is written)
   const prev = (flag) => (plan ? MST.flagPreview(p, r.id, flag, plan, { runLevel: src ? (pr) => runSpiderLevel(pr, {}) : null }) : null);
@@ -237,13 +239,14 @@ function Properties({ api, p, t, r, row, plan, apply, setMsg, bump, app, cur, on
       <div style={{ borderTop: '1px solid var(--line)', paddingTop: 6 }}>
         <div style={S.lbl}>{t('ws.f17.costs')}</div>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
-          <thead><tr><th style={{ ...S.th, textAlign: 'left' }}>{t('ws.f17.cost_comp')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f17.cost_hour')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f17.cost_day', { h: n1(hpd) })}</th><th /></tr></thead>
+          <thead><tr><th style={{ ...S.th, textAlign: 'left' }}>{t('ws.f17.cost_comp')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f17.cost_hour')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f17.cost_day', { h: n1(hpd) })}</th><th style={{ ...S.th, textAlign: 'left' }}>{t('ws.f17.cost_basis')}</th><th /></tr></thead>
           <tbody>
             {d.costs.map((c, i) => (
               <tr key={i} data-testid={'f17-cost-' + i}>
                 <td style={S.td}><input value={c.comp} onChange={e => set('costs', d.costs.map((x, j) => (j === i ? { ...x, comp: e.target.value } : x)))} style={{ ...S.input, width: 96 }} data-testid={'f17-cost-comp-' + i} /></td>
                 <td style={{ ...S.td, ...S.num }}><input value={c.perHour} onChange={e => set('costs', d.costs.map((x, j) => (j === i ? { ...x, perHour: e.target.value.replace(',', '.') } : x)))} style={{ ...S.input, ...S.num, width: 64 }} data-testid={'f17-cost-hour-' + i} /></td>
                 <td style={{ ...S.td, ...S.num, color: 'var(--muted)' }}>{n2((+c.perHour || 0) * hpd)}</td>
+                <td style={{ ...S.td, fontSize: 10.5, color: 'var(--muted)' }} data-testid={'f17-cost-basis-' + i}>{basisOf(c, i)}</td>
                 <td><button type="button" onClick={() => set('costs', d.costs.filter((_, j) => j !== i))} style={{ border: 0, background: 'transparent', color: 'var(--muted)', cursor: 'pointer' }}>{'×'}</button></td>
               </tr>
             ))}

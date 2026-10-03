@@ -9,7 +9,7 @@ import { resizePreview, variableRows } from '../logic/resize.js';
 import { planContext, spiderOn } from '../logic/plan.js';
 import { S, mono, useLive, Btn, Pill, Tabs, NumCell, TextCell, Check, Sel, n0, n1, n2, n3, saveProject } from './c05ui.jsx';
 
-const COLS = '46px minmax(150px,1.4fr) 84px 62px 58px 62px 58px 58px 32px 52px 24px 72px 82px 24px';
+const TOPT = new Set(CALC.OPTIONAL_COLUMNS);
 
 export default function F11Window({ api, props }) {
   const bump = useLive(api);
@@ -23,6 +23,11 @@ export default function F11Window({ api, props }) {
   const [filter, setFilter] = React.useState('');
   const [sel, setSel] = React.useState((props && props.key) || null);
   const [msg, setMsg] = React.useState(null);
+  // Table settings (board: View > Assignments > Table settings, Ctrl+S in this window): which optional columns show, saved per user
+  const prefs = React.useMemo(() => api.prefs('F11'), [api]);
+  const [hidden, setHidden] = React.useState(() => CALC.cleanHidden(prefs.get('hidden', []))), [setOpen, setSetOpen] = React.useState(false);
+  const tpl = CALC.gridTemplate(hidden);
+  const pickHidden = (list) => { const h = CALC.cleanHidden(list); setHidden(h); prefs.set('hidden', h); };
   const counts = { res: A.rows.filter(r => r.kind === 'res').length, prod: A.rows.filter(r => r.prod != null).length, skill: A.rows.filter(r => r.kind === 'skill').length, crew: A.rows.filter(r => r.kind === 'crew').length, team: A.rows.filter(r => r.team).length };
   const show = (r) => (view === 'res' ? r.kind === 'res' : view === 'prod' ? r.prod != null : view === 'skill' ? r.kind === 'skill' : view === 'crew' ? r.kind === 'crew' : view === 'team' ? !!r.team : true)
     && (chip === 'var' ? r.variable : chip === 'delay' ? r.delayFlag : chip === 'nonorm' ? r.normMissing : true);
@@ -55,7 +60,8 @@ export default function F11Window({ api, props }) {
   const noSrcFraction = !src && A.rows.length > 0;
 
   return (
-    <div style={S.root} data-testid="f11-root">
+    <div style={S.root} data-testid="f11-root" tabIndex={-1} onKeyDown={e => { if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 's' || e.key === 'S')) { e.preventDefault(); setSetOpen(o => !o); } }}>
+      {hidden.length ? <style>{hidden.map(k => '[data-testid="f11-grid"] [data-c="' + k + '"]').join(',') + '{overflow:hidden;padding:0!important;min-width:0;visibility:hidden}'}</style> : null}
       <div style={S.bar}>
         <span style={S.title}>{t('ws.f11.title')}</span>
         <span style={S.sub}>{t('ws.f11.sub')}</span>
@@ -66,6 +72,13 @@ export default function F11Window({ api, props }) {
       <div style={{ ...S.bar, borderBottom: '1px solid var(--line)', padding: '5px 14px' }}>
         <Tabs items={viewItems} value={view} onChange={setView} testid="f11-view" />
         <span style={{ flex: 1 }} />
+        <span style={{ position: 'relative' }}>
+          <Btn onClick={() => setSetOpen(o => !o)} title="Ctrl+S" testid="f11-settings">{t('ws.f11.table_settings')}</Btn>
+          {setOpen ? <div style={{ position: 'absolute', right: 0, top: '100%', zIndex: 6, background: 'var(--card)', border: '1px solid var(--line-2)', borderRadius: 6, padding: 8, minWidth: 190, boxShadow: '0 4px 14px rgba(0,0,0,.12)' }} data-testid="f11-settings-menu">
+            {CALC.OPTIONAL_COLUMNS.map(k => <label key={k} style={{ display: 'flex', gap: 6, fontSize: 11.5, padding: '2px 0' }}><input type="checkbox" checked={!hidden.includes(k)} onChange={() => pickHidden(hidden.includes(k) ? hidden.filter(x => x !== k) : [...hidden, k])} data-testid={'f11-col-' + k} />{t('ws.f11.col_' + k) || t('ws.f11.col_flag_tip').split(':')[0]}</label>)}
+            <button type="button" onClick={() => pickHidden([])} data-testid="f11-settings-reset" style={{ font: 'inherit', fontSize: 11, marginTop: 4, border: 'none', background: 'transparent', color: 'var(--accent)', cursor: 'pointer', padding: 0 }}>{t('ws.f11.settings_reset')}</button>
+          </div> : null}
+        </span>
         <Btn onClick={() => api.open('F57', { tab: 'prod' })} title={t('ws.f11.open_periods_tip')} testid="f11-open-periods">{t('ws.f11.open_periods')}</Btn>
         <Btn onClick={() => api.open('F51', { tab: 'teams' })} testid="f11-open-teams">{t('ws.f11.open_teams')}</Btn>
       </div>
@@ -77,9 +90,9 @@ export default function F11Window({ api, props }) {
       <div style={{ display: 'flex', flex: 1, minHeight: 0, gap: 12, padding: '10px 14px' }}>
         <div style={{ ...S.card, flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
           <div style={{ overflow: 'auto', flex: 1 }} data-testid="f11-grid">
-            <div style={{ display: 'grid', gridTemplateColumns: COLS, alignItems: 'center', position: 'sticky', top: 0, background: 'var(--card)', zIndex: 2, borderBottom: '1px solid var(--line)' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: tpl, alignItems: 'center', position: 'sticky', top: 0, background: 'var(--card)', zIndex: 2, borderBottom: '1px solid var(--line)' }}>
               {['act', 'res', 'type', 'num', 'nummin', 'prod', 'load', 'ldmin', 'var', 'team', 'flag', 'hours', 'cost', ''].map(k => (
-                <span key={k} style={{ ...S.th, textAlign: ['num', 'nummin', 'prod', 'load', 'ldmin', 'hours', 'cost'].includes(k) ? 'right' : 'left' }} title={k === 'flag' ? t('ws.f11.col_flag_tip') : undefined}>{k ? t('ws.f11.col_' + k) : ''}</span>
+                <span key={k} data-c={TOPT.has(k) ? k : undefined} style={{ ...S.th, textAlign: ['num', 'nummin', 'prod', 'load', 'ldmin', 'hours', 'cost'].includes(k) ? 'right' : 'left' }} title={k === 'flag' ? t('ws.f11.col_flag_tip') : undefined}>{k ? t('ws.f11.col_' + k) : ''}</span>
               ))}
             </div>
             {groups.length === 0 ? <div style={{ padding: 16, color: 'var(--muted)' }} data-testid="f11-empty">{t('ws.f11.empty')}</div> : null}
@@ -88,14 +101,14 @@ export default function F11Window({ api, props }) {
               const d = pc.delays.get(g.act);
               return (
                 <div key={g.act} data-testid={'f11-act-' + g.act}>
-                  <div style={{ display: 'grid', gridTemplateColumns: COLS, background: 'var(--card-2)', alignItems: 'center', padding: '3px 0', borderTop: '1px solid var(--line)' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: tpl, background: 'var(--card-2)', alignItems: 'center', padding: '3px 0', borderTop: '1px solid var(--line)' }}>
                     <span style={{ ...S.td, fontWeight: 700, fontFamily: mono }}>{g.act}</span>
                     <span style={{ ...S.td, gridColumn: 'span 11', fontWeight: 600 }}>{a ? a.name : ''} <span style={{ color: 'var(--muted)', fontWeight: 400 }}>· {n0(a && a.dur)} {t('ws.f11.wd')} · {n1(RM.activityHours(p, a))} h{vol ? ' · ' + t('ws.f11.volume') + ' ' + n1(vol.vol) + ' ' + vol.unit : ''}{d && d.resource == null ? ' · ' + t('ws.f11.delayed_days', { n: d.days }) : ''}</span></span>
                     <span style={{ ...S.td, ...S.num, fontWeight: 700 }}>{n1(ao.hours)}</span>
                     <span style={{ ...S.td, ...S.num, fontWeight: 700 }}>{n0(ao.cost)}</span>
                     <span />
                   </div>
-                  {g.rows.map(r => <AsgRow key={r.key} r={r} sel={sel === r.key} onSel={() => setSel(r.key)} edit={edit} num={num} t={t} src={!!src} onRemove={() => edit(r.key, { number: 0 }, t('ws.f11.remove_label'))} />)}
+                  {g.rows.map(r => <AsgRow key={r.key} tpl={tpl} r={r} sel={sel === r.key} onSel={() => setSel(r.key)} edit={edit} num={num} t={t} src={!!src} onRemove={() => edit(r.key, { number: 0 }, t('ws.f11.remove_label'))} />)}
                 </div>
               );
             })}
@@ -122,25 +135,25 @@ export default function F11Window({ api, props }) {
   );
 }
 
-function AsgRow({ r, sel, onSel, edit, num, t, src, onRemove }) {
+function AsgRow({ r, sel, onSel, edit, num, t, src, onRemove, tpl }) {
   const fixedCrew = r.kind !== 'res';
   const kindTag = r.kind === 'res' ? '' : r.kind === 'crew' ? t('ws.f11.kind_crew') : t('ws.f11.kind_skill');
   return (
     <>
       <div onClick={onSel} data-testid={'f11-row-' + r.key} data-sel={sel ? '1' : undefined}
-        style={{ display: 'grid', gridTemplateColumns: COLS, alignItems: 'center', background: sel ? 'var(--accent-soft)' : 'transparent', cursor: 'pointer', borderTop: '1px solid var(--track)' }}>
+        style={{ display: 'grid', gridTemplateColumns: tpl, alignItems: 'center', background: sel ? 'var(--accent-soft)' : 'transparent', cursor: 'pointer', borderTop: '1px solid var(--track)' }}>
         <span style={{ ...S.td, color: 'var(--muted)', fontFamily: mono, fontSize: 10.5 }}>{kindTag}</span>
         <span style={S.td}><b style={{ fontFamily: mono, fontSize: 11 }}>{r.code}</b> {r.name !== r.code ? <span style={{ color: 'var(--muted)' }}>{r.name}</span> : null}</span>
-        <span style={S.td}><TextCell value={r.typeKey} upper onCommit={v => edit(r.key, { typeKey: v || null })} width={78} testid={'f11-type-' + r.key} placeholder="—" />
+        <span data-c="type" style={S.td}><TextCell value={r.typeKey} upper onCommit={v => edit(r.key, { typeKey: v || null })} width={78} testid={'f11-type-' + r.key} placeholder="—" />
           {r.typeKey ? <span title={r.norm ? t('ws.f11.norm_matched') : t('ws.f11.norm_none')} style={{ marginLeft: 3, color: r.norm ? 'var(--ok-ink)' : 'var(--warn-ink)', fontSize: 11 }}>{r.norm ? '•' : '!'}</span> : null}</span>
         <span style={{ ...S.td, position: 'relative' }}>{r.overCap ? <span title={t('ws.f11.over_cap_tip')} data-testid={'f11-overcap-' + r.key} style={{ position: 'absolute', left: -4, top: 7, color: 'var(--accent)', fontSize: 10 }}>{'\u25b2'}</span> : null}<NumCell value={r.number} onCommit={num(r.key, 'number')} disabled={fixedCrew} title={fixedCrew ? t('ws.f11.crew_number_tip') : undefined} testid={'f11-number-' + r.key} blankOk={false} width={56} /></span>
-        <span style={S.td}><NumCell value={r.numberMin} onCommit={num(r.key, 'numberMin')} disabled={fixedCrew} testid={'f11-numbermin-' + r.key} width={52} placeholder="—" /></span>
-        <span style={S.td}><NumCell value={r.prod} onCommit={num(r.key, 'prod')} disabled={fixedCrew} testid={'f11-prod-' + r.key} width={56} placeholder="—" /></span>
-        <span style={S.td}><NumCell value={r.load} onCommit={num(r.key, 'load')} disabled={fixedCrew} testid={'f11-load-' + r.key} blankOk={false} width={52} /></span>
-        <span style={S.td}><NumCell value={r.loadMin} onCommit={num(r.key, 'loadMin')} disabled={fixedCrew} testid={'f11-loadmin-' + r.key} width={52} placeholder="—" /></span>
-        <span style={S.td}><Check checked={r.variable} onChange={v => edit(r.key, { variable: v })} testid={'f11-var-' + r.key} title={t('ws.f11.var_tip')} /></span>
-        <span style={S.td}><TextCell value={r.team} onCommit={v => edit(r.key, { team: v || null })} width={44} testid={'f11-team-' + r.key} /></span>
-        <span style={{ ...S.td, color: 'var(--accent)' }} title={r.delay ? (r.delay.text || t('ws.f11.delay_by', { by: r.delay.blocker })) : ''} data-testid={r.delayFlag ? 'f11-flag-' + r.key : undefined}>{r.delayFlag ? '⚑' : ''}</span>
+        <span data-c="nummin" style={S.td}><NumCell value={r.numberMin} onCommit={num(r.key, 'numberMin')} disabled={fixedCrew} testid={'f11-numbermin-' + r.key} width={52} placeholder="—" /></span>
+        <span data-c="prod" style={S.td}><NumCell value={r.prod} onCommit={num(r.key, 'prod')} disabled={fixedCrew} testid={'f11-prod-' + r.key} width={56} placeholder="—" /></span>
+        <span data-c="load" style={S.td}><NumCell value={r.load} onCommit={num(r.key, 'load')} disabled={fixedCrew} testid={'f11-load-' + r.key} blankOk={false} width={52} /></span>
+        <span data-c="ldmin" style={S.td}><NumCell value={r.loadMin} onCommit={num(r.key, 'loadMin')} disabled={fixedCrew} testid={'f11-loadmin-' + r.key} width={52} placeholder="—" /></span>
+        <span data-c="var" style={S.td}><Check checked={r.variable} onChange={v => edit(r.key, { variable: v })} testid={'f11-var-' + r.key} title={t('ws.f11.var_tip')} /></span>
+        <span data-c="team" style={S.td}><TextCell value={r.team} onCommit={v => edit(r.key, { team: v || null })} width={44} testid={'f11-team-' + r.key} /></span>
+        <span data-c="flag" style={{ ...S.td, color: 'var(--accent)' }} title={r.delay ? (r.delay.text || t('ws.f11.delay_by', { by: r.delay.blocker })) : ''} data-testid={r.delayFlag ? 'f11-flag-' + r.key : undefined}>{r.delayFlag ? '⚑' : ''}</span>
         <span style={{ ...S.td, ...S.num }}>{n1(r.hours)}</span>
         <span style={{ ...S.td, ...S.num }}>{n0(r.cost)}</span>
         <span style={S.td}>{!fixedCrew ? <button type="button" onClick={e => { e.stopPropagation(); onRemove(); }} title={t('ws.f11.remove')} data-testid={'f11-remove-' + r.key} style={{ border: 0, background: 'transparent', color: 'var(--muted)', cursor: 'pointer' }}>{'×'}</button> : null}</span>
