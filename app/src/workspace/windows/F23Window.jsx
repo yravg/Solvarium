@@ -15,12 +15,13 @@ export default function F23Window({ api, props }) {
   const init = () => ({
     rec: normalizeProps(api.ext('F23')), name: p.name || '', code: cp ? cp.code : '', label: cp ? cp.label : '', notes: cut ? cut.notes || '' : '',
     dataDate: isoOf(p.dataDate | 0, start), target: p.deadlineWd != null ? isoOf(finishDayOfWd(p, p.deadlineWd), start) : '', cal: p.defaultCal,
-    ld: p.penaltyPerDay || 0, dayCost: p.dayCost || 0,
+    ld: p.penaltyPerDay || 0, dayCost: p.dayCost || 0, newVer: true,
   });
   const [page, setPage] = React.useState(props && props.mode === 'new' ? 'new' : 'general');
   const [d, setD] = React.useState(init);
   const [msg, setMsg] = React.useState('');
-  const [nw, setNw] = React.useState({ code: 'SW001', name: 'Teste de Marcos Decisorios', label: 'v1', dataDate: '2010-05-31', dataTime: '08:00', targetDate: '2010-07-01', targetTime: '08:00' });
+  const [nw, setNw] = React.useState({ code: 'SW001', name: 'Teste de Marcos Decisorios', label: 'v1', dataDate: '2010-05-31', dataTime: '08:00', targetDate: '2010-07-01', targetTime: '08:00', cal: 'wd5', fmt: 'dd/mm/yyyy', crit: 0, dur: 5 });
+  const [nwStep, setNwStep] = React.useState(1);
   // another project or version opened (New project, the version picker): the form follows it
   const openKey = (cp ? cp.id + ':' + cp.cutoffId : 'demo') + '|' + (p && p.key) + '|' + start;
   const lastKey = React.useRef(openKey);
@@ -51,10 +52,13 @@ export default function F23Window({ api, props }) {
     if (!res.ok) { setMsg(res.error || 'error'); return; }
     try {
       if (cp && app.projApi) {
+        // a changed data date on a saved version: Apply creates the next version at that date and keeps this one as it is
+        const nextVer = !!(d.newVer && cut && d.dataDate && d.dataDate !== cut.cutoff_date);
+        if (nextVer) { const c = await app.projSaveVersion(cp.cutoffId); if (!c) return; }
         if (d.name !== (row && row.name)) await app.projApi.patchProject(cp.id, { name: d.name });
         if (d.code && d.code.toUpperCase() !== cp.code || d.notes !== ((cut && cut.notes) || '')) await app.projSaveNavMeta(cp.id, d.code.toUpperCase() !== cp.code ? { code: d.code } : null, cp.cutoffId, d.notes !== ((cut && cut.notes) || '') ? d.notes : null);
         const body = {};
-        if (d.label && d.label !== cp.label) body.label = d.label;
+        if (!nextVer && d.label && d.label !== cp.label) body.label = d.label;
         if (d.dataDate && cut && d.dataDate !== cut.cutoff_date) body.cutoff_date = d.dataDate;
         if (Object.keys(body).length) await app.projPatchCutoff(cp.cutoffId, body);
         await app.projLoad();
@@ -64,14 +68,14 @@ export default function F23Window({ api, props }) {
   };
   const create = async () => {
     try {
-      const payload = newProjectPayload(app.E, { code: nw.code, name: nw.name, dataDate: nw.dataDate, targetDate: nw.targetDate });
-      payload.ext = { F23: normalizeProps({ ...r, dataTime: nw.dataTime, targetTime: nw.targetTime }) };
+      const payload = newProjectPayload(app.E, { code: nw.code, name: nw.name, dataDate: nw.dataDate, targetDate: nw.targetDate, calendar: nw.cal });
+      payload.ext = { F23: normalizeProps({ dataTime: nw.dataTime, targetTime: nw.targetTime, format: { date: nw.fmt }, critical: { hours: nw.crit }, defaultDur: nw.dur }) };
       const pr = await app.projApi.createProject({ from_template: 'blank', code: nw.code, name: nw.name, cutoff_date: nw.dataDate, startDate: nw.dataDate, project: payload });
       if (nw.label && pr.cutoffs && pr.cutoffs[0] && pr.cutoffs[0].label !== nw.label) await app.projApi.patchCutoff(pr.cutoffs[0].id, { label: nw.label });
       await app.projLoad();
       await app.projGo(pr);
       setMsg(t('ws.props.saved') + ': ' + pr.code);
-      setPage('general');
+      setPage('general'); setNwStep(1);
     } catch (e) { setMsg(String((e && e.message) || e)); }
   };
   const num = (v, f) => <input type="number" min="0" value={v} onChange={(e) => f(e.target.value === '' ? 0 : +e.target.value)} style={{ width: 80 }} />;
@@ -100,6 +104,11 @@ export default function F23Window({ api, props }) {
                 <label className="c4-field">{t('ws.props.data_date')}<input type="date" value={d.dataDate} onChange={(e) => set({ dataDate: e.target.value })} data-testid="f23-data-date" /></label>
                 <label className="c4-field">&nbsp;<input type="time" value={r.dataTime} onChange={(e) => setRec({ dataTime: e.target.value })} data-testid="f23-data-time" /></label>
               </div>
+              {cp && cut && d.dataDate && d.dataDate !== cut.cutoff_date ? (
+                <div data-testid="f23-newver" style={{ marginTop: 6 }}>
+                  <Check checked={d.newVer} onChange={(v) => set({ newVer: v })} label={t('ws.props.newver', { date: d.dataDate })} sub={t('ws.props.newver_sub', { label: cp.label })} testid="f23-newver-check" />
+                </div>
+              ) : null}
               <div style={{ display: 'flex', gap: 6, alignItems: 'flex-end', flexWrap: 'wrap', marginTop: 6 }}>
                 <label className="c4-field">{t('ws.props.target')}<input type="date" value={d.target} onChange={(e) => set({ target: e.target.value })} data-testid="f23-target" /></label>
                 <label className="c4-field">&nbsp;<input type="time" value={r.targetTime} onChange={(e) => setRec({ targetTime: e.target.value })} /></label>
@@ -224,16 +233,30 @@ export default function F23Window({ api, props }) {
           </Sec>
         </>) : null}
         {page === 'new' ? (
-          <Sec title={t('ws.props.new')} testid="f23-new">
-            <div className="c4-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}>
-              {[['code', 'ws.props.code'], ['name', 'ws.props.name'], ['label', 'ws.props.version']].map(([k, l]) => <label key={k} className="c4-field">{t(l)}<input value={nw[k]} onChange={(e) => setNw({ ...nw, [k]: e.target.value })} data-testid={'f23-new-' + k} /></label>)}
-              <label className="c4-field">{t('ws.props.data_date')}<input type="date" value={nw.dataDate} onChange={(e) => setNw({ ...nw, dataDate: e.target.value })} data-testid="f23-new-data" /></label>
-              <label className="c4-field">&nbsp;<input type="time" value={nw.dataTime} onChange={(e) => setNw({ ...nw, dataTime: e.target.value })} /></label>
-              <label className="c4-field">{t('ws.props.target')}<input type="date" value={nw.targetDate} onChange={(e) => setNw({ ...nw, targetDate: e.target.value })} data-testid="f23-new-target" /></label>
-              <label className="c4-field">&nbsp;<input type="time" value={nw.targetTime} onChange={(e) => setNw({ ...nw, targetTime: e.target.value })} /></label>
+          <Sec title={t('ws.props.new') + ' · ' + t('ws.props.step', { n: nwStep })} testid="f23-new">
+            {nwStep === 1 ? (
+              <div className="c4-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}>
+                {[['code', 'ws.props.code'], ['name', 'ws.props.name'], ['label', 'ws.props.version']].map(([k, l]) => <label key={k} className="c4-field">{t(l)}<input value={nw[k]} onChange={(e) => setNw({ ...nw, [k]: e.target.value })} data-testid={'f23-new-' + k} /></label>)}
+                <label className="c4-field">{t('ws.props.start_from')}<select value="blank" onChange={() => {}} data-testid="f23-new-from"><option value="blank">{t('ws.props.from_blank')}</option></select></label>
+              </div>
+            ) : (
+              <div className="c4-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}>
+                <label className="c4-field">{t('ws.props.data_date')}<input type="date" value={nw.dataDate} onChange={(e) => setNw({ ...nw, dataDate: e.target.value })} data-testid="f23-new-data" /></label>
+                <label className="c4-field">&nbsp;<input type="time" value={nw.dataTime} onChange={(e) => setNw({ ...nw, dataTime: e.target.value })} /></label>
+                <label className="c4-field">{t('ws.props.target')}<input type="date" value={nw.targetDate} onChange={(e) => setNw({ ...nw, targetDate: e.target.value })} data-testid="f23-new-target" /></label>
+                <label className="c4-field">&nbsp;<input type="time" value={nw.targetTime} onChange={(e) => setNw({ ...nw, targetTime: e.target.value })} /></label>
+                <label className="c4-field">{t('ws.props.calendar')}<select value={nw.cal} onChange={(e) => setNw({ ...nw, cal: e.target.value })} data-testid="f23-new-cal"><option value="wd5">{t('ws.props.cal_5')}</option><option value="all7">{t('ws.props.cal_7')}</option></select></label>
+                <label className="c4-field">{t('ws.props.format')}<select value={nw.fmt} onChange={(e) => setNw({ ...nw, fmt: e.target.value })} data-testid="f23-new-fmt">{['dd/mm/yyyy', 'mm/dd/yyyy', 'yyyy-mm-dd', 'dd-Mon-yy'].map(f => <option key={f}>{f}</option>)}</select></label>
+                <label className="c4-field">{t('ws.props.crit_if')}<input type="number" min="0" step="0.5" value={nw.crit} onChange={(e) => setNw({ ...nw, crit: Math.max(0, +e.target.value || 0) })} data-testid="f23-new-crit" /></label>
+                <label className="c4-field">{t('ws.props.default_dur')}<input type="number" min="0" value={nw.dur} onChange={(e) => setNw({ ...nw, dur: Math.max(0, parseInt(e.target.value, 10) || 0) })} data-testid="f23-new-dur" /></label>
+              </div>
+            )}
+            <div className="c4-note" style={{ margin: '8px 0' }}>{nwStep === 1 ? t('ws.props.new_note') : t('ws.props.new_note2')}</div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              {nwStep === 2 ? <Btn onClick={() => setNwStep(1)} data-testid="f23-new-back">{t('ws.props.back')}</Btn> : null}
+              {nwStep === 1 ? <Btn kind="primary" onClick={() => setNwStep(2)} disabled={!nw.code} data-testid="f23-new-next">{t('ws.props.next')}</Btn>
+                : <Btn kind="primary" onClick={create} disabled={!app.projApi || !nw.code || !nw.dataDate} data-testid="f23-create">{t('ws.props.create')}</Btn>}
             </div>
-            <div className="c4-note" style={{ margin: '8px 0' }}>{t('ws.props.new_note')}</div>
-            <Btn kind="primary" onClick={create} disabled={!app.projApi || !nw.code || !nw.dataDate} data-testid="f23-create">{t('ws.props.create')}</Btn>
           </Sec>
         ) : null}
       </div>
