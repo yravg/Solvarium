@@ -1,7 +1,8 @@
 // F38 Documentation hub: evidence tags, the source register, the project schema with its Spider fields, requirement -> help page -> test coverage, the formulas (with a worked
 // example read from the open project) and the scope map from Spider MVP / v1 / v2 to SchedMate S1 .. S4. Reads three README files of src/io for the tag audit.
 import React from 'react';
-import { TAGS, SOURCES, sourceCounts, SCHEMA, RESERVED, SCHEMA_VERSION, schemaStats, schemaCheck, REQUIREMENTS, reqState, coverage, FORMULAS, workedExample, SCOPE, PHASES, scopeCounts, EXIT,
+import { printHtml } from '../../analysis/forensics/print.js';
+import { hubPrintHtml, TAGS, SOURCES, sourceCounts, SCHEMA, RESERVED, SCHEMA_VERSION, schemaStats, schemaCheck, REQUIREMENTS, reqState, coverage, FORMULAS, workedExample, SCOPE, PHASES, scopeCounts, EXIT,
   tagAudit, searchDocs, hubMarkdown, FORMAT_PAGES, ENGINE_PAGES, HUB } from '../logic/docsHub.js';
 import { EXPECT, fmtMs } from '../logic/acceptance.js';
 import { Chip, Btn, Sec, STATUS_KIND, copyText, winTip, onCtx } from './c10kit.jsx';
@@ -22,6 +23,7 @@ export default function F38Window({ api, props }) {
   const audits = FORMAT_PAGES.map(([name, path]) => ({ name, path, a: tagAudit(readmeOf(path)) }));
   const go = (s) => { setSec(s); setQ(''); };
   const md = () => api.app.downloadText && api.app.downloadText('documentation-hub.md', hubMarkdown(), 'text/markdown');
+  const print = () => { const html = hubPrintHtml(); if (!printHtml(html) && api.app.downloadText) api.app.downloadText('documentation-hub.html', html, 'text/html'); };
   const link = () => copyText(location.href.split('#')[0] + '#docs/' + sec).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); });
   const dots = (n) => '●'.repeat(n) + '○'.repeat(4 - n);
   const hubSub = { tags: t('ws.f38.h_tags', { n: TAGS.length }), sources: t('ws.f38.h_sources', { n: sc.all }), schema: 'v' + SCHEMA_VERSION, coverage: t('ws.f38.h_cov', { a: cv.withHelp, b: cv.total }), formulas: t('ws.f38.h_formulas', { n: FORMULAS.length }), scope: 'MVP · v1 · v2' };
@@ -108,6 +110,7 @@ export default function F38Window({ api, props }) {
         <span className="c4-title">{t('ws.f38.title')}</span><span className="c4-sub">{t('ws.f38.sub')}</span><span className="c4-grow" />
         <Btn onClick={link} tip="ws.f38.tip_link" testid="f38-link">{copied ? t('ws.f38.copied') : t('ws.f38.copy_link')}</Btn>
         <Btn onClick={md} tip="ws.f38.tip_md" testid="f38-md">{t('ws.f38.md')}</Btn>
+        <Btn onClick={print} tip="ws.f38.tip_print" testid="f38-print">{t('ws.f38.print')}</Btn>
       </div>
       <div className="c4-body">
         <div className="c10-split">

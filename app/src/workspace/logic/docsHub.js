@@ -2,6 +2,8 @@
 // coverage, the formulas the help pages quote and the scope map from Spider MVP / v1 / v2 to SchedMate S1 .. S4. Pure: node tests check every reference against the repo
 // (help guides, docs files, package.json scripts) and the schema against the demo project, so a page that points at nothing fails a test.
 import { GUIDE_IDS } from '../../help/guides.js';
+import { PAYLOAD_SCHEMA } from '../../projects/schema.js';
+import { printPage, escHtml } from '../../analysis/forensics/print.js';
 
 // ---- evidence tags (SP-00-01): a compatibility fact carries one; an untagged statement is read as a requirement
 export const TAGS = [
@@ -51,7 +53,7 @@ export const repoPaths = (s) => (s.outside ? [] : s.loc.split(',').map(x => x.tr
 
 // ---- canonical project schema (SP-05-03): entity -> fields, with unit, default and the Spider field each maps to (null = unmapped)
 const F = (f, type, unit, def, spider, o = {}) => ({ f, type, unit, def, spider, ...o });
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = PAYLOAD_SCHEMA; // the version every saved payload carries (projects/schema.js)
 export const SCHEMA = {
   Project: [F('name', 'string', '', 'required', 'project.Name'), F('unit', 'enum', '', 'wd', null), F('horizon', 'int', 'days', '220', null), F('defaultCal', 'string', '', 'first calendar', 'calendars[Main]'),
     F('deadlineWd', 'int', 'days (wd)', 'none', 'project.DirTime', { opt: true }), F('penaltyPerDay', 'number', 'currency / day', '0', null, { opt: true }), F('dayCost', 'number', 'currency / day', '0', null, { opt: true }), F('currency', 'string', '', '', null)],
@@ -189,3 +191,6 @@ export function hubMarkdown() {
     '## Formulas', ...FORMULAS.flatMap(f => ['### ' + f.id, ...f.lines.map(l => '- ' + l)]), '',
     '## Scope map', ...Object.entries(SCOPE).flatMap(([k, s]) => { const c = scopeCounts(k); return [`### ${k} (${s.prio} ${s.moscow}): ${c.built} built, ${c.partial} partial, ${c.missing} missing`, ...s.items.map(i => `- ${i.name} ${i.at} -> ${i.phase} (${i.status})`)]; })].join('\n');
 }
+
+/** the hub as a print-to-PDF page (the browser's Print dialog saves it as PDF): the Markdown text, escaped, under the title and the schema version */
+export const hubPrintHtml = () => printPage('SchedMate documentation hub', `<h1>SchedMate documentation hub</h1><p class="stats"><span>schema v${SCHEMA_VERSION}</span></p><pre style="white-space:pre-wrap;font:11px/1.5 ui-monospace,monospace">${escHtml(hubMarkdown())}</pre>`, 'SchedMate documentation hub, schema v' + SCHEMA_VERSION);
