@@ -262,7 +262,7 @@ export default function F03Window({ api }) {
           {resultPanel}
           <Panel testid="f03-cstr" title={T('cstr')} sub={T('cstr_sub')}>
             <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-              <select style={{ ...inp, width: 110 }} data-testid="f03-cstr-act" value={cx.id} onChange={e => setCx({ ...cx, id: e.target.value })}>
+              <select style={{ ...inp, width: 110 }} data-testid="f03-cstr-act" title={api.t('ws.tipfix.cstr_act')} value={cx.id} onChange={e => setCx({ ...cx, id: e.target.value })}>
                 <option value="">{T('activity')}</option>{project.activities.map(a => <option key={a.id} value={a.id}>{a.id} · {a.name}</option>)}
               </select>
               <Seg testid="f03-cstr-type" value={cx.type} onChange={k => setCx({ ...cx, type: k })} options={[{ k: 'SNET', label: 'NET', title: T('net_t') }, { k: 'FNLT', label: 'NLT', title: T('nlt_t') }]} />

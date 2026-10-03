@@ -78,7 +78,7 @@ export default function F39Window({ api }) {
 
         <Section title={t('ws.f39.zoom')} hint={t('ws.f39.zoom_hint')}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <input type="range" data-testid="f39-zoom" min={Math.log(0.2)} max={Math.log(200)} step={0.02} value={Math.log(Math.max(0.2, gs.ppd || 8))} onChange={e => app.gtSet('ppd', +Math.exp(+e.target.value).toFixed(2))} style={{ flex: 1 }} />
+            <input type="range" data-testid="f39-zoom" title={t('ws.tipfix.zoom')} min={Math.log(0.2)} max={Math.log(200)} step={0.02} value={Math.log(Math.max(0.2, gs.ppd || 8))} onChange={e => app.gtSet('ppd', +Math.exp(+e.target.value).toFixed(2))} style={{ flex: 1 }} />
             <span style={{ fontFamily: mono, fontSize: 11, width: 80 }} data-testid="f39-ppd">{gs.ppd == null ? t('ws.f39.auto') : gs.ppd + ' px/d'}</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 8 }} data-testid="f39-scale">

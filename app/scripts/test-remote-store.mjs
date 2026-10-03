@@ -4,7 +4,7 @@
 // Usage: npm run test:remote-store
 import { createServer } from 'node:http';
 import fs from 'node:fs';
-import { openDb } from '../../server/db/migrate.mjs';
+import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
 import * as E from '../src/engine/engine.js';
@@ -24,7 +24,7 @@ ok(JSON.stringify(['airl.projects.v1', 'airl.projects.v1.p.7', 'airl.projects.v1
 ok(recordFor('airl.view.tab') === null && recordFor('airl.projects.v1.px') === null, 'other keys stay in the browser');
 
 const mailer = memoryMailer();
-const db = openDb(':memory:');
+const db = await openTestDb();
 const srv = createServer(createApp({ db, mailer }));
 await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${srv.address().port}`;
@@ -118,7 +118,7 @@ try {
   ok((await call('GET', `/api/orgs/${orgB}/records/project?q=${encodeURIComponent(demo.name)}`, null, bo)).body.length === 0, 'searching Org B for the Org A project name finds nothing');
 } finally {
   await new Promise(r => srv.close(r));
-  db.close();
+  await db.close();
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');

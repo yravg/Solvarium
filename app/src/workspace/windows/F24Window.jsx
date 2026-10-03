@@ -129,7 +129,7 @@ export default function F24Window({ api, props, close }) {
               </div>); })}
             <div className="c01-lbl" style={{ margin: '12px 0 6px' }}>{T('sort')}</div>
             <div className="c01-row">
-              <select className="c01-in" style={{ width: 170 }} value={(sort && sort.key) || ''} data-testid="f24-sort-field" onChange={e => setSort(e.target.value ? { key: e.target.value, dir: (sort && sort.dir) || 'asc', col: {} } : null)}><option value="">{T('initial_order')}</option>{fields.map(f => <option key={f.key} value={f.key}>{f.name}</option>)}</select>
+              <select className="c01-in" style={{ width: 170 }} value={(sort && sort.key) || ''} data-testid="f24-sort-field" title={api.t('ws.tipfix.sort_field')} onChange={e => setSort(e.target.value ? { key: e.target.value, dir: (sort && sort.dir) || 'asc', col: {} } : null)}><option value="">{T('initial_order')}</option>{fields.map(f => <option key={f.key} value={f.key}>{f.name}</option>)}</select>
               <button type="button" className="btn sm" disabled={!sort} onClick={toggleSort} data-testid="f24-sort-dir" title="Alt+O">{sort && sort.dir === 'desc' ? T('desc') : T('asc')}</button>
               <button type="button" className="btn sm ghost" onClick={() => setSort(null)} title="Alt+Shift+O" data-testid="f24-initial">{T('initial_order')}</button>
             </div>

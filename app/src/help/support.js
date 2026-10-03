@@ -1,7 +1,7 @@
 // Support requests (T-16-03). Pure except the default transport, which keeps the request in a local
-// outbox: there is no support backend yet (local only, rule 9). The email address and response targets
-// are DRAFT placeholders for Enrico to replace (decision D9).
-export const SUPPORT_EMAIL_DRAFT = 'support@schedmate.invalid';
+// outbox: there is no support backend yet (local only, rule 9). The support address is Enrico's (decision D9, 2026-10-03); the response targets
+// below are still DRAFT.
+export const SUPPORT_EMAIL = 'nriico103@gmail.com';
 export const SEVERITIES = [
   { key: 'blocker', hours: 4 },   // DRAFT target: first reply within 4 business hours
   { key: 'major', hours: 8 },     // DRAFT: 1 business day
@@ -29,7 +29,7 @@ export function ticketText(t) {
   return [`Reference: ${t.ref}`, `Severity: ${t.severity}`, `From: ${t.email || '(no email given)'}`, '', t.message,
     ...(t.diagnostics ? ['', 'Diagnostics:', ...Object.entries(t.diagnostics).map(([k, v]) => `  ${k}: ${v}`)] : [])].join('\n');
 }
-export const mailtoUrl = (t, to = SUPPORT_EMAIL_DRAFT) =>
+export const mailtoUrl = (t, to = SUPPORT_EMAIL) =>
   `mailto:${to}?subject=${encodeURIComponent(`[${t.ref}] ${t.severity} · ${t.message.split('\n')[0].slice(0, 60)}`)}&body=${encodeURIComponent(ticketText(t))}`;
 
 // Build and send. Offline (or a failed transport) → the email fallback with the same reference.

@@ -123,7 +123,7 @@ try {
   await pg.keyboard.press('Alt+Shift+ArrowDown'); await pg.waitForTimeout(150);
   ok(/Alt\+5/.test(await pg.getAttribute(T('ws-rail-cat-cost'), 'title')) && /Alt\+4/.test(await pg.getAttribute(T('ws-rail-cat-risk'), 'title')), 'Alt+Shift+Down moves a slot and the shortcuts follow the position');
   // drag reorder: drop Cost back on Resources' neighbour (before Risk)
-  await pg.dragAndDrop(T('ws-rail-cat-cost'), T('ws-rail-cat-risk')); await pg.waitForTimeout(150);
+  await pg.dragAndDrop(T('ws-rail-cat-cost'), T('ws-rail-cat-risk')); await pg.mouse.move(700, 500); await pg.waitForTimeout(150); // the tooltip layer sets a hovered control's native title aside
   ok(/Alt\+4/.test(await pg.getAttribute(T('ws-rail-cat-cost'), 'title')), 'dragging a slot onto another reorders it');
   // hide / show through the context menu
   await pg.click(T('ws-rail-cat-help'), { button: 'right' });
@@ -407,6 +407,7 @@ try {
   await pg.focus(T('hdr-group-plan')); await pg.keyboard.press('ArrowRight');
   ok(await pg.evaluate(() => document.activeElement.getAttribute('data-testid')) === 'hdr-group-rescost', 'Right arrow moves to the next group');
   await pg.keyboard.press('ArrowDown'); await pg.waitForSelector(T('hdr-menu-grp-rescost'));
+  await pg.waitForFunction(() => document.activeElement && /^hdr-item-/.test(document.activeElement.getAttribute('data-testid') || ''), null, { timeout: 3000 }).catch(() => {}); // focus lands a frame after the menu renders
   ok(await pg.evaluate(() => document.activeElement.getAttribute('data-testid')) === 'hdr-item-timecost', 'Down opens the menu on its first item');
   await pg.keyboard.press('Escape'); await pg.waitForTimeout(100);
   ok(await pg.locator(T('hdr-menu-grp-rescost')).count() === 0, 'Esc closes it');
@@ -421,9 +422,9 @@ try {
   await gotoTab2('plan', 'dash');
   // search + project switcher stay in the dark header row
   ok(await pg.locator('.gt-row ' + T('hdr-search')).count() === 1 && await pg.locator('.gt-row ' + T('switcher')).count() === 1, 'search and the project switcher sit in the dark header row');
-  await pg.click(T('hdr-search')); await pg.waitForSelector(T('pw'));
-  ok(await pg.locator(T('ws-win-U01')).count() === 1, 'the search button opens the Project Window (every screen, searchable)');
-  await pg.click(T('ws-close-U01'));
+  await pg.click(T('hdr-search')); await pg.waitForSelector(T('wq-palette') + ', ' + T('pw'));
+  ok(await pg.locator(T('wq-palette')).count() === 1 || await pg.locator(T('ws-win-U01')).count() === 1, 'the search button opens the command palette (the Project Window when F28 is not registered)');
+  await pg.keyboard.press('Escape');
   // KPI strip: one line, click to expand, remembered
   await gotoTab2('plan', 'gantt');
   await pg.click(T('hdr-layout')); await pg.click(T('hdr-nav-tabs')); await pg.keyboard.press('Escape'); await pg.waitForSelector('.gt-tabs button:text-is("Gantt")');

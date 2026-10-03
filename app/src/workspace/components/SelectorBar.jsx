@@ -49,7 +49,7 @@ export default function SelectorBar({ api, compact, tableView, onTableView, onMa
       {box(T('structure'), <select className="c01-in" value={structure} data-testid="f20-structure" onChange={e => setStructure(e.target.value)}>{st.map(s => <option key={s.id} value={s.id} disabled={!s.available}>{s.label + (s.available ? '' : ' — ' + s.reason)}</option>)}</select>)}
       {box(T('layout'), (
         <span className="c01-row" style={{ flexWrap: 'nowrap', gap: 4, position: 'relative' }}>
-          <select className="c01-in" value={curId} data-testid="f20-layout" onChange={e => { if (e.target.value) { LA.applyLayout(api, e.target.value); msg(T('loaded')); } }}>
+          <select className="c01-in" value={curId} data-testid="f20-layout" title={api.t('ws.tipfix.layout')} onChange={e => { if (e.target.value) { LA.applyLayout(api, e.target.value); msg(T('loaded')); } }}>
             <option value="">{T('current_view')}</option>
             {ls.map(l => <option key={l.id} value={l.id}>{l.name + (l.builtin ? ' · ' + T('builtin') : l.scope === 'project' ? ' · ' + T('project') : '')}</option>)}
           </select>
