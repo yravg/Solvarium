@@ -123,7 +123,7 @@ export const spiderActions = {
     if (!d) return base;
     const TF = { ...base.TF };
     for (const act of this.project.activities) { const r = a.byCode.get(act.id); if (r && r.tfD != null) TF[act.id] = r.critical ? 0 : r.tfD; }
-    const out = { ...base, S: { ...base.S, ...d.S }, F: { ...base.F, ...d.F }, ES: { ...(base.ES || base.S), ...d.S }, EF: { ...(base.EF || base.F), ...d.F }, TF, critical: d.critical, makespan: d.makespan };
+    const out = { ...base, S: { ...base.S, ...d.S }, F: { ...base.F, ...d.F }, ES: { ...(base.ES || base.S), ...d.S }, EF: { ...(base.EF || base.F), ...d.F }, TF, critical: d.critical, makespan: d.makespan, spiderView: true };
     this._spView = { a, base, day0: this.startUTC(), out };
     return out;
   },

@@ -4,9 +4,18 @@
 //
 //   startLevel(api, rcs, { onProgress, onDone }, { log, defer, interval })  -> { mode, cancel() }
 //     onProgress({ pct, done, total, label })   onDone(run)   run = the recorded run ({ status, method, ms, seed, picked, cancelled, timedOut ... })
-import { evaluate, runCommand, peaksOf } from './calcCommands.js';
-import { normalizeRcsOptions, rcsMethod, setResourceLevelling, levelledResources } from './calcOptions.js';
+import { evaluate, runCommand, peaksOf, costsOf } from './calcCommands.js';
+import { normalizeRcsOptions, normalizeCalcOptions, rcsMethod, setResourceLevelling, levelledResources } from './calcOptions.js';
 import { startVariantSearch, searchOptions } from './rscSearch.js';
+
+/** What a levelling run switches on afterwards: [{ do: 'gantt', key, value } | { do: 'open', id, props }]. Fill reason of delay (F19) = the F53 reason column of the Gantt. */
+export function levelFollowUps(rcs, calc = {}) {
+  const out = [];
+  if (calc.fillDelay) out.push({ do: 'gantt', key: 'whyCol', value: true });
+  if (rcs.output && rcs.output.detailed) out.push({ do: 'open', id: 'F53', props: { tab: 'detail' } });
+  if (rcs.output && rcs.output.compare) out.push({ do: 'gantt', key: 'showCompared', value: true }, { do: 'gantt', key: 'compareKey', value: 'baseline' });
+  return out;
+}
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
@@ -14,8 +23,17 @@ export function startLevel(api, rcs0, hooks = {}, o = {}) {
   const app = api.app, rcs = normalizeRcsOptions(rcs0);
   const profile = app.calcProfile ? app.calcProfile() : 'day';
   const m = rcsMethod(rcs.method, profile);
-  const done = (run) => { if (hooks.onDone) hooks.onDone(run); return run; };
-  const record = (extra) => { const k = extra.status === 'ok' ? 'level' : undefined, ev = evaluate(app, { kind: k }); const r = { ...ev.snap, cmd: 'level', method: rcs.method, ...extra, peaks: peaksOf(app, k) }; return o.log ? o.log.push(r) : r; };
+  const calc = normalizeCalcOptions(api.ext ? api.ext('F19') : null);
+  const done = (run) => {
+    if (run && run.status === 'ok') for (const f of levelFollowUps(rcs, calc)) { try { if (f.do === 'gantt' && app.gtSet) app.gtSet(f.key, f.value); else if (f.do === 'open' && api.open) api.open(f.id, f.props); } catch { /* a follow-up never fails the run */ } }
+    if (hooks.onDone) hooks.onDone(run);
+    return run;
+  };
+  const record = (extra) => {
+    const k = extra.status === 'ok' ? 'level' : undefined, ev = evaluate(app, { kind: k });
+    const r = { ...ev.snap, cmd: 'level', method: rcs.method, ...extra, ...(calc.chainPeaks ? { peaks: peaksOf(app, k) } : {}), ...(calc.chainCosts && extra.status === 'ok' ? { costs: costsOf(app, k) } : {}) };
+    return o.log ? o.log.push(r) : r;
+  };
   const pre = evaluate(app);
   if (pre.aborts.length) { done(record({ status: 'aborted', ms: null, abortItems: pre.aborts.map(a => ({ rule: a.rule, ids: a.ids, vals: a.vals })) })); return { mode: 'none', cancel() {} }; }
   if (!m.run) { done({ status: 'unsupported', method: rcs.method, note: m.note }); return { mode: 'none', cancel() {} }; }
