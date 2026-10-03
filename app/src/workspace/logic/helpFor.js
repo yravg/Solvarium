@@ -12,7 +12,7 @@ export const FEATURE_HELP = {
   F10: W('F38', 'formulas'), F14: W('F38', 'formulas'), F19: W('F38', 'formulas'), F57: W('F38', 'formulas'),
   F01: W('F38', 'schema'), F04: W('F38', 'schema'), F09: W('F38', 'schema'), F11: W('F38', 'schema'), F15: W('F38', 'schema'), F17: W('F38', 'schema'),
   F26: W('F38', 'schema'), F49: W('F38', 'schema'), F51: W('F38', 'schema'),
-  F08: W('F38', 'coverage'), F33: W('F38', 'sources'), F38: W('F38', 'tags'), F27: W('F27'), F42: W('F42'), F29: W('F38', 'scope'), F37: W('F38', 'scope'),
+  F08: W('F38', 'coverage'), F33: W('F38', 'sources'), F38: W('F38', 'tags'), F27: W('F27'), F42: W('F42'), F29: W('F38', 'scope'), F37: W('F38', 'scope'), F47: W('F38', 'formulas'),
 };
 const HUB_DEFAULT = W('F38', 'tags');
 

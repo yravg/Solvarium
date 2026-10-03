@@ -1,0 +1,385 @@
+// F47 Report templates, period grids, print preview and page setup. The designer (object, fields, grouping, totals, period grid, measure), the 2D field x period
+// pivot, schedule statistics and the resource overload report, the print preview (paper, margins, fit to N pages, header / footer tokens, repeated header row and
+// time scale, legend on the last page) on the geometry of the SVG export, and the templates stored with the project (project.ext.F47, per project or per recipient).
+// The numbers come from logic/reportGrid.js, reportStats.js, printSetup.js, printModel.js and reportTemplates.js; what is not built (variance / EVA runs, the
+// SP-trend and Monte Carlo command families, Gantt layouts and filters in the preview) says so here.
+import React from 'react';
+import * as RG from '../logic/reportGrid.js';
+import * as RS from '../logic/reportStats.js';
+import * as PS from '../logic/printSetup.js';
+import * as PM from '../logic/printModel.js';
+import * as RT from '../logic/reportTemplates.js';
+import { runHealth } from '../../agent/dcma.js';
+import { writeXlsx, download, rowsCsv } from '../../analysis/forensics/xlsx.js';
+import { useAppRev, Chip, Btn, Sec, Kpi, Tabs, Radio, Check, today, winTip, onCtx, tipProps } from './c10kit.jsx';
+
+const DAY = 86400000, XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const tp = (k) => tipProps('ws.f47.tip_' + k, 'F47');
+const n0 = (v) => Math.round(v).toLocaleString('en-US');
+const TABS = ['report', 'pivot', 'stats', 'print', 'templates', 'commands'];
+const ZOOMS = [50, 75, 100];
+const Sel = ({ value, onChange, options, tipKey, testid, disabled }) => (
+  <select className="c10-input" value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled} data-testid={testid} {...tp(tipKey)}>
+    {options.map(o => <option key={o.v} value={o.v}>{o.label}</option>)}
+  </select>
+);
+const Field = ({ label, children }) => <label className="c4-muted" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>{label} {children}</label>;
+
+export default function F47Window({ api, props }) {
+  const t = api.t;
+  useAppRev(api);
+  const proj = api.project(), cpm = api.cpm();
+  const ready = !!(proj && cpm && cpm.S);
+  const can = api.role() !== 'viewer';
+  const day0 = Math.round((api.app && api.app.startUTC ? api.app.startUTC() : Date.UTC(2024, 6, 15)) / DAY);
+  const range = { start: RG.isoOfDay(day0), end: RG.isoOfDay(day0 + Math.ceil((cpm && cpm.makespan) || 0)) };
+  const projName = (proj && proj.name) || 'Project';
+
+  const [tab, setTab] = React.useState(props && TABS.includes(props.tab) ? props.tab : 'report');
+  const [store, setStore] = React.useState(() => RT.normalizeStore(api.ext('F47')));
+  const [def, setDef] = React.useState(() => RT.normalizeDef(RT.STARTERS[0].def));
+  const [pv, setPv] = React.useState({ rowBy: 'res', level: 1, unit: 'month' });
+  const [setup, setSetup] = React.useState(() => PS.normalizeSetup(RT.STARTERS.find(x => x.id === 'starter:print:gantt_a3').setup));
+  const [pageIdx, setPageIdx] = React.useState(0);
+  const [zoom, setZoom] = React.useState(50);
+  const [tname, setTname] = React.useState('');
+  const [scope, setScope] = React.useState('project');
+  const [recipient, setRecipient] = React.useState('');
+  const [msg, setMsg] = React.useState(null); // { kind: 'good' | 'bad', text }
+  const [sent, setSent] = React.useState(null);
+  const [res, setRes] = React.useState({ kind: 'report', recipient: '' });
+
+  const persist = (next, label) => { setStore(next); api.setExt('F47', next, label); };
+  const d = { ...def, start: def.start || range.start, end: def.end || range.end };
+
+  // ---- the report (designer) and the 2D pivot
+  const items = React.useMemo(() => (ready ? RG.costItems(proj, cpm, day0, { measure: d.measure }) : []), [proj, cpm, day0, d.measure, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  const customKey = d.custom.join(',');
+  const grid = React.useMemo(() => RG.periodGrid({ start: d.start, end: d.end, unit: d.unit, custom: d.custom }), [d.start, d.end, d.unit, customKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const placed = React.useMemo(() => (grid.ok ? RG.place(items, grid.periods) : []), [items, grid]);
+  const rep = grid.ok ? RG.report(d, placed, grid.periods) : null;
+  const pgrid = React.useMemo(() => RG.periodGrid({ start: d.start, end: d.end, unit: pv.unit, custom: d.custom }), [d.start, d.end, pv.unit, customKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pivot = pgrid.ok && tab === 'pivot' ? RG.pivot2d(RG.place(items, pgrid.periods), pgrid.periods, { rowBy: pv.rowBy, level: Number(pv.level) || 0 }) : null;
+
+  // ---- statistics and overload
+  const stats = React.useMemo(() => {
+    if (!ready || tab !== 'stats') return null;
+    let findings = null; try { findings = runHealth(proj, cpm); } catch { findings = null; }
+    return { s: RS.scheduleStats(proj, cpm, findings), o: RS.overloadReport(proj, cpm, day0) };
+  }, [ready, tab, proj, cpm, day0]);
+
+  // ---- print preview
+  const norm = PS.normalizeSetup(setup);
+  const model = React.useMemo(() => (ready ? PM.ganttModel(proj, cpm, { day0, title: projName }) : null), [ready, proj, cpm, day0, projName]);
+  const pl = model ? PM.plan(model, norm) : null;
+  const pi = pl ? Math.min(pageIdx, pl.count - 1) : 0;
+  const ctx = { project: projName, date: today(), datadate: RG.isoOfDay(day0) };
+
+  const L = { fields: Object.fromEntries(RG.FIELDS[d.object].map(f => [f, t('ws.f47.fld_' + f)])), total: t('ws.f47.total'), grand: t('ws.f47.grand'), budget: t('ws.f47.budget'), pct: t('ws.f47.pct'), groupTotal: (n) => t('ws.f47.group_total', { n }) };
+  const save = (name) => String(name || 'report').replace(/[^\w.-]+/g, '_');
+  const xlsx = (rows, name, sheet) => download(save(name) + '.xlsx', writeXlsx([{ name: sheet, rows }]), XLSX);
+  const csv = (rows, name) => api.app.downloadText && api.app.downloadText(save(name) + '.csv', rowsCsv(rows), 'text/csv');
+
+  const errText = (e) => t('ws.f47.err_' + e);
+  const saveTpl = (kind, makeCurrent) => {
+    if (!can) return;
+    const r = RT.saveTemplate(store, { kind, name: tname, def: kind === 'print' ? undefined : d, setup: kind === 'print' ? norm : undefined, scope, recipient }, { by: api.role() });
+    if (r.error) { setMsg({ kind: 'bad', text: errText(r.error) }); return; }
+    let next = r.store;
+    if (makeCurrent) next = RT.setCurrent(next, { kind, templateId: r.template.id, at: today() });
+    persist(next, 'Template: ' + r.template.name);
+    setMsg({ kind: 'good', text: t(makeCurrent ? 'ws.f47.saved_cur' : 'ws.f47.saved', { name: r.template.name }) });
+  };
+  const useTpl = (x) => {
+    if (x.kind === 'print') { setSetup(PS.normalizeSetup(x.setup)); setPageIdx(0); setTab('print'); } else if (x.kind === 'report') { setDef(RT.normalizeDef(x.def)); setTab('report'); }
+  };
+  const allTpl = RT.KINDS.flatMap(k => RT.listTemplates(store, k));
+  const current = store.current ? allTpl.find(x => x.id === store.current.templateId) : null;
+  const avail = (x) => RT.availability(x, { hasRevision: false, hasEarnedValue: false });
+  const runnable = (x) => x.kind === 'report' || x.kind === 'print';
+  const doPrint = () => {
+    if (!pl) return;
+    const f = document.createElement('iframe');
+    f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+    document.body.appendChild(f);
+    const doc = f.contentWindow.document; doc.open(); doc.write(PM.printHtml(model, pl, norm, ctx)); doc.close();
+    setSent(pl.count);
+    setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch { /* no print dialog here */ } setTimeout(() => f.remove(), 3000); }, 200);
+  };
+  const svgOne = (p) => api.app.downloadText && api.app.downloadText('gantt-page-' + p.n + '-of-' + pl.count + '.svg', PM.renderPage(model, pl, p), 'image/svg+xml');
+
+  const unitOpts = RG.UNITS.map(v => ({ v, label: t('ws.f47.un_' + v) }));
+  const periodsText = grid.ok ? t('ws.f47.n_periods', { n: grid.periods.length, unit: t('ws.f47.adj_' + d.unit) }) : errText(grid.error);
+  const setD = (patch) => setDef(s => ({ ...s, ...patch }));
+  const setField = (f, on) => setD({ fields: on ? RG.FIELDS[d.object].filter(x => x === f || d.fields.includes(x)) : d.fields.filter(x => x !== f) });
+  const outside = placed.reduce((a, it) => a + (it.outside || 0), 0);
+
+  const saveBox = (kind) => ( // a function, not a component: an input inside must keep its focus across renders
+    <Sec title={t('ws.f47.sec_save')} right={<span className="c4-muted">{t('ws.f47.stored')}</span>} testid="f47-save-box">
+      <div className="c10-filters">
+        <Field label={t('ws.f47.lbl_name')}><input className="c10-input" value={tname} onChange={(e) => setTname(e.target.value)} disabled={!can} data-testid="f47-name" {...tp('name')} /></Field>
+        <Sel value={scope} onChange={setScope} tipKey="scope" testid="f47-scope" disabled={!can} options={[{ v: 'project', label: t('ws.f47.sc_project') }, { v: 'recipient', label: t('ws.f47.sc_recipient') }]} />
+        {scope === 'recipient' ? <Field label={t('ws.f47.lbl_recipient')}><input className="c10-input" value={recipient} onChange={(e) => setRecipient(e.target.value)} disabled={!can} data-testid="f47-recipient" {...tp('recipient')} /></Field> : null}
+        <Btn kind="primary" onClick={() => saveTpl(kind, false)} disabled={!can} tip="ws.f47.tip_save" testid="f47-save">{t('ws.f47.btn_save')}</Btn>
+        <Btn onClick={() => saveTpl(kind, true)} disabled={!can} tip="ws.f47.tip_save_cur" testid="f47-save-cur">{t('ws.f47.btn_save_cur')}</Btn>
+      </div>
+      {!can ? <div className="c4-muted" style={{ marginTop: 6 }} data-testid="f47-ro">{t('ws.f47.read_only')}</div> : null}
+      {msg ? <div style={{ marginTop: 6 }}><Chip kind={msg.kind} testid="f47-msg">{msg.text}</Chip></div> : null}
+    </Sec>
+  );
+
+  const Report = () => (
+    <>
+      <Sec title={t('ws.f47.sec_builder')} right={<span className="c4-muted">{t('ws.f47.builder_sub')}</span>} testid="f47-builder">
+        <div className="c10-filters">
+          <Sel value={d.object} onChange={(v) => setD({ object: v, fields: RG.FIELDS[v].slice(0, 4) })} tipKey="object" testid="f47-object" options={RG.OBJECTS.map(v => ({ v, label: t('ws.f47.obj_' + v) }))} />
+          <Sel value={d.measure} onChange={(v) => setD({ measure: v })} tipKey="measure" testid="f47-measure" options={RG.MEASURES.map(v => ({ v, label: t('ws.f47.ms_' + v) }))} />
+          <Sel value={d.unit} onChange={(v) => setD({ unit: v })} tipKey="unit" testid="f47-unit" options={unitOpts} />
+          <Field label={t('ws.f47.lbl_from')}><input type="date" className="c10-input" value={d.start} onChange={(e) => e.target.value && setD({ start: e.target.value })} data-testid="f47-start" {...tp('start')} /></Field>
+          <Field label={t('ws.f47.lbl_to')}><input type="date" className="c10-input" value={d.end} onChange={(e) => e.target.value && setD({ end: e.target.value })} data-testid="f47-end" {...tp('end')} /></Field>
+          {d.unit === 'custom' ? <Field label={t('ws.f47.lbl_custom')}><input className="c10-input" style={{ width: 220 }} defaultValue={d.custom.join(', ')} onBlur={(e) => setD({ custom: e.target.value.split(/[\s,;]+/).filter(Boolean) })} data-testid="f47-custom" {...tp('custom')} /></Field> : null}
+          <Chip kind={grid.ok ? 'good' : 'bad'} testid="f47-periods">{periodsText}</Chip>
+        </div>
+        <div className="c10-filters" style={{ marginTop: 8 }}>
+          <Sel value={d.groupBy} onChange={(v) => setD({ groupBy: v })} tipKey="group" testid="f47-group" options={[{ v: 'wbs', label: t('ws.f47.grp_wbs') }, { v: 'none', label: t('ws.f47.grp_none') }]} />
+          <Field label={t('ws.f47.lbl_level')}><input type="number" min="0" max="9" className="c10-input" style={{ width: 56 }} value={d.level} onChange={(e) => setD({ level: Math.max(0, Math.min(9, Number(e.target.value) || 0)) })} data-testid="f47-level" {...tp('level')} /></Field>
+          <span {...tp('ck_totals')}><Check checked={d.groupTotals} onChange={(v) => setD({ groupTotals: v })} label={t('ws.f47.ck_totals')} testid="f47-ck-totals" /></span>
+          <span {...tp('ck_grand')}><Check checked={d.grandTotal} onChange={(v) => setD({ grandTotal: v })} label={t('ws.f47.ck_grand')} testid="f47-ck-grand" /></span>
+          <span {...tp('ck_pct')}><Check checked={d.pctGrand} onChange={(v) => setD({ pctGrand: v })} label={t('ws.f47.ck_pct')} testid="f47-ck-pct" /></span>
+          <span {...tp('ck_cumulative')}><Check checked={d.cumulative} onChange={(v) => setD({ cumulative: v })} label={t('ws.f47.ck_cumulative')} testid="f47-ck-cumulative" /></span>
+          <span {...tp('ck_budget')}><Check checked={d.budget} onChange={(v) => setD({ budget: v })} label={t('ws.f47.ck_budget')} testid="f47-ck-budget" /></span>
+        </div>
+        <div className="c10-filters" style={{ marginTop: 8 }} data-testid="f47-fields">
+          <span className="c4-muted">{t('ws.f47.lbl_fields')}</span>
+          {RG.FIELDS[d.object].map(f => <span key={f} {...tp('field')}><Check checked={d.fields.includes(f)} onChange={(v) => setField(f, v)} label={t('ws.f47.fld_' + f)} testid={'f47-fld-' + f} /></span>)}
+        </div>
+        <div className="c10-note" style={{ marginTop: 8 }}>{t('ws.f47.basis')}</div>
+      </Sec>
+      <Sec title={t('ws.f47.sec_report')} right={
+        <span className="c10-filters">
+          <Btn onClick={() => rep && xlsx(RG.tableRows(rep, d, L), 'report-' + d.object, t('ws.f47.sheet_report'))} disabled={!rep} tip="ws.f47.tip_xlsx" testid="f47-xlsx">{t('ws.f47.xlsx')}</Btn>
+          <Btn onClick={() => rep && csv(RG.tableRows(rep, d, L), 'report-' + d.object)} disabled={!rep} tip="ws.f47.tip_csv" testid="f47-csv">{t('ws.f47.csv')}</Btn>
+        </span>} testid="f47-report">
+        {!rep ? <div className="c10-note" data-testid="f47-err">{errText(grid.error)}</div> : (
+          <div className="c10-tbl-wrap">
+            <table className="c4-tbl" data-testid="f47-table">
+              <thead><tr>{d.fields.map(f => <th key={f}>{t('ws.f47.fld_' + f)}</th>)}{rep.labels.map((l, i) => <th key={i} style={{ textAlign: 'right' }}>{l}</th>)}<th style={{ textAlign: 'right' }}>{t('ws.f47.total')}</th>{d.budget ? <th style={{ textAlign: 'right' }}>{t('ws.f47.budget')}</th> : null}{d.pctGrand ? <th style={{ textAlign: 'right' }}>{t('ws.f47.pct')}</th> : null}</tr></thead>
+              <tbody>
+                {rep.lines.map((l, i) => {
+                  if (l.kind === 'group') return <tr key={i} data-testid={'f47-group-' + i}><td colSpan={d.fields.length + rep.labels.length + 1 + (d.budget ? 1 : 0) + (d.pctGrand ? 1 : 0)}><b>{l.label}</b></td></tr>;
+                  const lead = l.kind === 'row' ? d.fields.map(f => <td key={f}>{l.f && l.f[f] != null ? String(l.f[f]) : ''}</td>) : [<td key="l" colSpan={d.fields.length}><b>{l.kind === 'grand' ? t('ws.f47.grand') : t('ws.f47.group_total', { n: l.label })}</b></td>];
+                  return (
+                    <tr key={i} data-testid={l.kind === 'grand' ? 'f47-grand' : 'f47-line-' + i}>
+                      {lead}{l.cells.map((c, j) => <td key={j} style={{ textAlign: 'right' }}>{c ? n0(c) : ''}</td>)}
+                      <td style={{ textAlign: 'right' }} data-testid={l.kind === 'grand' ? 'f47-grand-total' : undefined}><b>{n0(l.total)}</b></td>
+                      {d.budget ? <td style={{ textAlign: 'right' }}>{n0(l.budget)}</td> : null}{d.pctGrand ? <td style={{ textAlign: 'right' }}>{l.pct != null ? l.pct.toFixed(1) + '%' : ''}</td> : null}
+                    </tr>);
+                })}
+              </tbody>
+            </table>
+          </div>)}
+        {outside > 0.5 ? <div className="c4-muted" style={{ marginTop: 6 }} data-testid="f47-outside">{t('ws.f47.outside', { v: n0(outside) })}</div> : null}
+      </Sec>
+      {saveBox('report')}
+    </>
+  );
+
+  const Pivot = () => (
+    <Sec title={t('ws.f47.sec_pivot')} right={<span className="c4-muted">{t('ws.f47.pivot_sub')}</span>} testid="f47-pivot">
+      <div className="c10-filters">
+        <Sel value={pv.rowBy} onChange={(v) => setPv(s => ({ ...s, rowBy: v }))} tipKey="rowby" testid="f47-rowby" options={['res', 'wbs', 'act'].map(v => ({ v, label: t('ws.f47.rb_' + v) }))} />
+        {pv.rowBy === 'wbs' ? <Field label={t('ws.f47.lbl_level')}><input type="number" min="0" max="9" className="c10-input" style={{ width: 56 }} value={pv.level} onChange={(e) => setPv(s => ({ ...s, level: Math.max(0, Math.min(9, Number(e.target.value) || 0)) }))} data-testid="f47-pv-level" {...tp('level')} /></Field> : null}
+        <Sel value={pv.unit} onChange={(v) => setPv(s => ({ ...s, unit: v }))} tipKey="unit" testid="f47-pv-unit" options={unitOpts} />
+        <Sel value={d.measure} onChange={(v) => setD({ measure: v })} tipKey="measure" testid="f47-pv-measure" options={RG.MEASURES.map(v => ({ v, label: t('ws.f47.ms_' + v) }))} />
+        <Chip kind="good" testid="f47-pv-title">{t('ws.f47.pv_title', { row: t('ws.f47.rb_' + pv.rowBy), per: t('ws.f47.pn_' + pv.unit), m: t('ws.f47.ms_' + d.measure) })}</Chip>
+        <Btn onClick={() => pivot && xlsx(RG.pivotRows(pivot, { row: t('ws.f47.rb_' + pv.rowBy), total: t('ws.f47.total') }), 'pivot-' + pv.rowBy + '-' + pv.unit, t('ws.f47.sheet_pivot'))} disabled={!pivot} tip="ws.f47.tip_pv_xlsx" testid="f47-pv-xlsx">{t('ws.f47.xlsx')}</Btn>
+        <Btn onClick={() => pivot && csv(RG.pivotRows(pivot, { row: t('ws.f47.rb_' + pv.rowBy), total: t('ws.f47.total') }), 'pivot-' + pv.rowBy + '-' + pv.unit)} disabled={!pivot} tip="ws.f47.tip_pv_csv" testid="f47-pv-csv">{t('ws.f47.csv')}</Btn>
+      </div>
+      {!pivot ? <div className="c10-note" style={{ marginTop: 8 }} data-testid="f47-pv-err">{errText(pgrid.error || 'range')}</div> : (
+        <>
+          <div className="c4-kpis" style={{ marginTop: 8 }}>
+            <Kpi label={t('ws.f47.pv_grand')} value={n0(pivot.grand)} sub={t('ws.f47.pv_rows', { n: pivot.rows.length, c: pivot.labels.length })} testid="f47-pv-grand" />
+          </div>
+          <div className="c10-tbl-wrap" style={{ marginTop: 8 }}>
+            <table className="c4-tbl" data-testid="f47-pv-table">
+              <thead><tr><th>{t('ws.f47.rb_' + pv.rowBy)}</th>{pivot.labels.map((l, i) => <th key={i} style={{ textAlign: 'right' }}>{l}</th>)}<th style={{ textAlign: 'right' }}>{t('ws.f47.total')}</th></tr></thead>
+              <tbody>
+                {pivot.rows.map(r => <tr key={r.key} data-testid={'f47-pv-row-' + r.key}><td>{r.label}</td>{r.cells.map((c, i) => <td key={i} style={{ textAlign: 'right' }}>{c ? n0(c) : ''}</td>)}<td style={{ textAlign: 'right' }}><b>{n0(r.total)}</b></td></tr>)}
+                <tr data-testid="f47-pv-total"><td><b>{t('ws.f47.total')}</b></td>{pivot.colTotals.map((c, i) => <td key={i} style={{ textAlign: 'right' }}><b>{n0(c)}</b></td>)}<td style={{ textAlign: 'right' }}><b>{n0(pivot.grand)}</b></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </>)}
+    </Sec>
+  );
+
+  const Stats = () => {
+    if (!stats) return null;
+    const { s, o } = stats;
+    return (
+      <>
+        <Sec title={t('ws.f47.sec_stats')} right={<span className="c4-muted">{t('ws.f47.stats_sub')}</span>} testid="f47-stats">
+          <div className="c4-kpis">
+            <Kpi label={t('ws.f47.st_activities')} value={String(s.activities)} sub={t('ws.f47.st_split', { w: s.working, m: s.milestones })} testid="f47-st-activities" />
+            <Kpi label={t('ws.f47.st_projwd')} value={String(s.projectWd)} sub={t('ws.f47.st_work', { n: s.totalDur })} testid="f47-st-projwd" />
+            <Kpi label={t('ws.f47.st_longest')} value={s.longest ? s.longest.dur + ' wd' : '-'} sub={s.longest ? s.longest.id + ' ' + (s.longest.name || '') : ''} testid="f47-st-longest" />
+            <Kpi label={t('ws.f47.st_avg')} value={s.avgDur.toFixed(1) + ' wd'} sub={s.shortest ? t('ws.f47.st_shortest', { id: s.shortest.id, n: s.shortest.dur }) : ''} testid="f47-st-avg" />
+            <Kpi label={t('ws.f47.st_critical')} value={String(s.critical)} sub={t('ws.f47.st_critical_s')} testid="f47-st-critical" />
+            {s.dcma ? <Kpi label={t('ws.f47.st_dcma')} value={String(s.dcma.score)} sub={t('ws.f47.st_dcma_s', { p: s.dcma.pass, w: s.dcma.warn, f: s.dcma.fail })} testid="f47-st-dcma" /> : null}
+          </div>
+          <h5 style={{ margin: '10px 0 4px' }}>{t('ws.f47.sec_float')}</h5>
+          <div className="c10-filters" data-testid="f47-bands">
+            {s.bands.map(b => <Chip key={b.id} kind={b.id === 'zero' ? 'bad' : b.id === 'neg' ? 'bad' : 'good'} testid={'f47-band-' + b.id}>{t('ws.f47.band_' + b.id)} {b.count}</Chip>)}
+          </div>
+        </Sec>
+        <Sec title={t('ws.f47.sec_overload')} right={<span className="c4-muted">{t('ws.f47.overload_sub')}</span>} testid="f47-overload">
+          <div className="c4-kpis">
+            <Kpi label={t('ws.f47.ov_resdays')} value={String(o.resDays)} sub={t('ws.f47.resource_days')} testid="f47-ov-resdays" />
+            <Kpi label={t('ws.f47.ov_windows')} value={String(o.windows.length)} testid="f47-ov-windows" />
+            <Kpi label={t('ws.f47.ov_worst')} value={String(o.maxDeficit)} sub={t('ws.f47.ov_worst_s')} testid="f47-ov-worst" />
+          </div>
+          {!o.windows.length ? <div className="c10-note" style={{ marginTop: 8 }} data-testid="f47-ov-none">{t('ws.f47.ov_none')}</div> : (
+            <div className="c10-tbl-wrap" style={{ marginTop: 8 }}>
+              <table className="c4-tbl" data-testid="f47-ov-table">
+                <thead><tr><th>{t('ws.f47.th_res')}</th><th>{t('ws.f47.th_from')}</th><th>{t('ws.f47.th_to')}</th><th>{t('ws.f47.th_wd')}</th><th>{t('ws.f47.th_peak')}</th><th>{t('ws.f47.th_cap')}</th><th>{t('ws.f47.th_deficit')}</th><th>{t('ws.f47.th_acts')}</th></tr></thead>
+                <tbody>{o.windows.map((w, i) => <tr key={i} data-testid={'f47-ov-' + i}><td>{w.name}</td><td>{w.from}</td><td>{w.to}</td><td>{w.wd}</td><td>{w.peak}</td><td>{w.cap}</td><td>{w.deficit}</td><td>{w.acts.join(', ')}</td></tr>)}</tbody>
+              </table>
+            </div>)}
+        </Sec>
+      </>
+    );
+  };
+
+  const setM = (k, v) => setSetup(s => ({ ...s, margins: { ...s.margins, [k]: v } }));
+  const setHF = (part, k, v) => setSetup(s => ({ ...s, [part]: { ...s[part], [k]: v } }));
+  const Print = () => {
+    const sheet = PS.pageSizePx(norm.paper, norm.orientation), z = zoom / 100;
+    const page = pl.pages[pi];
+    return (
+      <>
+        <Sec title={t('ws.f47.sec_setup')} right={<span className="c4-muted">{t('ws.f47.setup_sub')}</span>} testid="f47-setup">
+          <div className="c10-filters">
+            <Sel value={norm.paper} onChange={(v) => { setSetup(s => ({ ...s, paper: v })); setPageIdx(0); }} tipKey="paper" testid="f47-paper" options={PS.PAPERS.map(v => ({ v, label: v }))} />
+            <Radio value={norm.orientation} onChange={(v) => { setSetup(s => ({ ...s, orientation: v })); setPageIdx(0); }} testid="f47-orient" options={[{ v: 'landscape', label: t('ws.f47.or_landscape') }, { v: 'portrait', label: t('ws.f47.or_portrait') }]} />
+            {['top', 'right', 'bottom', 'left'].map(k => <Field key={k} label={t('ws.f47.mg_' + k)}><input type="number" min="0" max="50" step="1" className="c10-input" style={{ width: 54 }} value={setup.margins[k]} onChange={(e) => { setM(k, e.target.value); setPageIdx(0); }} data-testid={'f47-mg-' + k} {...tp('margin')} /></Field>)}
+            <span className="c4-muted">{t('ws.f47.mm')}</span>
+          </div>
+          <div className="c10-filters" style={{ marginTop: 8 }}>
+            <Radio value={norm.fit.mode} onChange={(v) => { setSetup(s => ({ ...s, fit: { ...norm.fit, mode: v } })); setPageIdx(0); }} testid="f47-fit" options={[{ v: 'actual', label: t('ws.f47.fit_actual') }, { v: 'pages', label: t('ws.f47.fit_pages') }]} />
+            {norm.fit.mode === 'pages' ? <Field label={t('ws.f47.fit_n')}><input type="number" min="1" max="20" className="c10-input" style={{ width: 54 }} value={setup.fit.n} onChange={(e) => { setSetup(s => ({ ...s, fit: { ...norm.fit, n: e.target.value } })); setPageIdx(0); }} data-testid="f47-fit-n" {...tp('fit_n')} /></Field> : null}
+            <span {...tp('ck_legend')}><Check checked={norm.legendLast} onChange={(v) => setSetup(s => ({ ...s, legendLast: v }))} label={t('ws.f47.ck_legend')} testid="f47-ck-legend" /></span>
+            <Chip kind="good" testid="f47-repeat">{t('ws.f47.repeat')}</Chip>
+          </div>
+          {['header', 'footer'].map(part => (
+            <div key={part} className="c10-filters" style={{ marginTop: 8 }}>
+              <span className="c4-muted" style={{ minWidth: 52 }}>{t('ws.f47.' + part)}</span>
+              {['left', 'center', 'right'].map(k => <input key={k} className="c10-input" style={{ width: 170 }} value={setup[part][k]} onChange={(e) => { setHF(part, k, e.target.value); setPageIdx(0); }} placeholder={t('ws.f47.pos_' + k)} data-testid={'f47-' + (part === 'header' ? 'hdr' : 'ftr') + '-' + k} {...tp(part === 'header' ? 'hdr' : 'ftr')} aria-label={part + ' ' + k} />)}
+            </div>))}
+          <div className="c4-muted" style={{ marginTop: 6 }}>{t('ws.f47.tokens')}</div>
+        </Sec>
+        <Sec title={t('ws.f47.sec_preview')} right={
+          <span className="c10-filters">
+            <Btn onClick={() => setPageIdx(Math.max(0, pi - 1))} disabled={pi <= 0} tip="ws.f47.tip_prev" testid="f47-pg-prev">{t('ws.f47.pg_prev')}</Btn>
+            <Chip kind="good" testid="f47-pg-of">{PM.pageText(pl, pi + 1)}</Chip>
+            <Btn onClick={() => setPageIdx(Math.min(pl.count - 1, pi + 1))} disabled={pi >= pl.count - 1} tip="ws.f47.tip_next" testid="f47-pg-next">{t('ws.f47.pg_next')}</Btn>
+            <Sel value={String(zoom)} onChange={(v) => setZoom(Number(v))} tipKey="zoom" testid="f47-zoom" options={ZOOMS.map(v => ({ v: String(v), label: v + '%' }))} />
+            <Btn kind="primary" onClick={doPrint} tip="ws.f47.tip_print" hot="Ctrl+P" testid="f47-print">{t('ws.f47.btn_print')}</Btn>
+            <Btn onClick={() => svgOne(page)} tip="ws.f47.tip_svg" testid="f47-svg">{t('ws.f47.btn_svg')}</Btn>
+            <Btn onClick={() => pl.pages.forEach(svgOne)} tip="ws.f47.tip_svg_all" testid="f47-svg-all">{t('ws.f47.btn_svg_all', { n: pl.count })}</Btn>
+          </span>} testid="f47-preview-sec">
+          <div className="c4-muted" style={{ marginBottom: 6 }} data-testid="f47-geom">{t('ws.f47.geom', { w: sheet.w, h: sheet.h, n: pl.count })}{sent ? ' · ' : ''}{sent ? <Chip kind="good" testid="f47-print-sent">{t('ws.f47.print_sent', { n: sent })}</Chip> : null}</div>
+          <div style={{ overflow: 'auto', maxHeight: 460, background: '#e4e4de', padding: 8, border: '1px solid rgba(0,0,0,.12)' }} data-testid="f47-preview" data-page={pi + 1} data-pages={pl.count}>
+            <div style={{ width: Math.round(sheet.w * z), height: Math.round(sheet.h * z) }}>
+              <div style={{ transform: 'scale(' + z + ')', transformOrigin: '0 0', width: sheet.w }} dangerouslySetInnerHTML={{ __html: PM.pageHtml(model, pl, page, norm, ctx, { preview: true }) }} />
+            </div>
+          </div>
+          <div className="c10-note" style={{ marginTop: 8 }}>{t('ws.f47.print_note')}</div>
+        </Sec>
+        {saveBox('print')}
+      </>
+    );
+  };
+
+  const Templates = () => {
+    const counts = RT.counts(store), r = RT.resolve(store, res.kind, res.recipient);
+    return (
+      <>
+        <Sec title={t('ws.f47.sec_counts')} right={<span className="c4-muted" data-testid="f47-manage">{t('ws.f47.manage')}</span>} testid="f47-counts">
+          <div className="c4-kpis">
+            {RT.KINDS.map(k => <Kpi key={k} label={t('ws.f47.ct_' + k)} value={String(counts[k])} testid={'f47-count-' + k} />)}
+          </div>
+          <div className="c4-muted" style={{ marginTop: 6 }}>{t('ws.f47.stored')}</div>
+        </Sec>
+        {RT.KINDS.map(k => (
+          <Sec key={k} title={t('ws.f47.ct_' + k)} right={<span className="c4-muted">{t('ws.f47.n_templates', { n: counts[k] })}</span>} testid={'f47-list-' + k}>
+            <div className="c10-tbl-wrap">
+              <table className="c4-tbl">
+                <thead><tr><th>{t('ws.f47.th_name')}</th><th>{t('ws.f47.th_scope')}</th><th>{t('ws.f47.th_state')}</th><th>{t('ws.f47.th_actions')}</th></tr></thead>
+                <tbody>
+                  {RT.listTemplates(store, k).map(x => {
+                    const a = avail(x), cur = store.current && store.current.templateId === x.id;
+                    return (
+                      <tr key={x.id} data-testid={'f47-tpl-' + x.id}>
+                        <td><b>{x.name}</b>{x.default ? <> <Chip kind="good">{t('ws.f47.default')}</Chip></> : null}{cur ? <> <Chip kind="good">{t('ws.f47.is_current')}</Chip></> : null}</td>
+                        <td>{x.builtin ? <Chip kind="na">{t('ws.f47.builtin')}</Chip> : x.scope === 'recipient' ? t('ws.f47.sc_recipient_n', { n: x.recipient }) : t('ws.f47.sc_project')}</td>
+                        <td>{!a.ok ? <Chip kind="warn">{t('ws.f47.av_' + a.reason)}</Chip> : !runnable(x) ? <Chip kind="na">{t('ws.f47.av_not_built')}</Chip> : <Chip kind="good">{t('ws.f47.av_ok')}</Chip>}</td>
+                        <td>
+                          <span className="c10-filters">
+                            <Btn onClick={() => useTpl(x)} disabled={!runnable(x) || !a.ok} tip="ws.f47.tip_use" testid={'f47-use-' + x.id}>{t('ws.f47.btn_use')}</Btn>
+                            {x.builtin ? <Btn onClick={() => { const q = RT.duplicateStarter(store, x.id, { name: t('ws.f47.copy_of', { n: x.name }), by: api.role() }); if (!q.error) { persist(q.store, 'Template: ' + q.template.name); setMsg({ kind: 'good', text: t('ws.f47.saved', { name: q.template.name }) }); } }} disabled={!can} tip="ws.f47.tip_dup" testid={'f47-dup-' + x.id}>{t('ws.f47.btn_dup')}</Btn> : (
+                              <>
+                                <Btn onClick={() => persist(RT.saveTemplate(store, { ...x, default: !x.default }, { by: api.role() }).store, 'Template default: ' + x.name)} disabled={!can} tip="ws.f47.tip_default" testid={'f47-default-' + x.id}>{t('ws.f47.btn_default')}</Btn>
+                                <Btn onClick={() => persist(RT.setCurrent(store, { kind: x.kind, templateId: x.id, at: today() }), 'Current document: ' + x.name)} disabled={!can} tip="ws.f47.tip_current" testid={'f47-current-' + x.id}>{t('ws.f47.btn_current')}</Btn>
+                                <Btn kind="danger" onClick={() => { const q = RT.removeTemplate(store, x.id); const s2 = store.current && store.current.templateId === x.id ? RT.setCurrent(q.store, null) : q.store; persist(s2, 'Template removed: ' + x.name); }} disabled={!can} tip="ws.f47.tip_remove" testid={'f47-remove-' + x.id}>{t('ws.f47.btn_remove')}</Btn>
+                              </>)}
+                          </span>
+                        </td>
+                      </tr>);
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </Sec>))}
+        <Sec title={t('ws.f47.sec_resolve')} right={<span className="c4-muted">{t('ws.f47.resolve_rule')}</span>} testid="f47-resolve">
+          <div className="c10-filters">
+            <Sel value={res.kind} onChange={(v) => setRes(s => ({ ...s, kind: v }))} tipKey="res_kind" testid="f47-res-kind" options={RT.KINDS.map(v => ({ v, label: t('ws.f47.ct_' + v) }))} />
+            <Field label={t('ws.f47.lbl_recipient')}><input className="c10-input" value={res.recipient} onChange={(e) => setRes(s => ({ ...s, recipient: e.target.value }))} data-testid="f47-res-recipient" {...tp('res_recipient')} /></Field>
+            <Chip kind={r.source === 'generic' ? 'na' : 'good'} testid="f47-res-source">{t('ws.f47.src_' + r.source)}</Chip>
+            <b data-testid="f47-res-name">{r.template.name}</b>
+          </div>
+        </Sec>
+        <Sec title={t('ws.f47.sec_pack')} right={<span className="c4-muted">{t('ws.f47.pack_sub')}</span>} testid="f47-pack">
+          <div className="c10-filters">{RT.PACK_NAMES.map(n => <Chip key={n} kind="good">{n}</Chip>)}</div>
+          <div className="c10-note" style={{ marginTop: 8 }}>{t('ws.f47.builtin_note')}</div>
+        </Sec>
+      </>
+    );
+  };
+
+  const Commands = () => (
+    <Sec title={t('ws.f47.sec_commands')} right={<span className="c4-muted" data-testid="f47-cmd-total">{t('ws.f47.cmd_total', { n: RT.COMMAND_TOTAL })}</span>} testid="f47-commands">
+      <div className="c10-tbl-wrap">
+        <table className="c4-tbl">
+          <thead><tr><th>{t('ws.f47.th_family')}</th><th>{t('ws.f47.th_n')}</th><th>{t('ws.f47.th_state')}</th></tr></thead>
+          <tbody>{RT.COMMANDS.map(c => <tr key={c.family} data-testid={'f47-cmd-' + c.family}><td>{t('ws.f47.cm_' + c.family)}</td><td>{c.n}</td><td><Chip kind={c.status === 'generic' ? 'good' : 'warn'}>{t('ws.f47.cs_' + c.status)}</Chip></td></tr>)}</tbody>
+        </table>
+      </div>
+      <div className="c10-note" style={{ marginTop: 8 }}>{t('ws.f47.cmd_note')}</div>
+    </Sec>
+  );
+
+  const body = { report: Report, pivot: Pivot, stats: Stats, print: Print, templates: Templates, commands: Commands }[tab];
+  return (
+    <div className="c4" data-testid="f47" {...winTip('F47')} onContextMenu={onCtx(api)}>
+      <div className="c4-head">
+        <span className="c4-title">{t('ws.f47.title')}</span><span className="c4-sub">{t('ws.f47.sub')}</span>
+        <span className="c4-grow" />
+        <Chip kind={current ? 'good' : 'na'} testid="f47-current" title={t('ws.f47.tip_current_doc')}>{current ? t('ws.f47.current', { name: current.name }) : t('ws.f47.current_none')}</Chip>
+      </div>
+      <div className="c4-body">
+        <Tabs value={tab} onChange={setTab} tabs={TABS.map(v => ({ v, label: t('ws.f47.tab_' + v) }))} />
+        {ready ? body() : <div className="c10-note" data-testid="f47-no-plan">{t('ws.f47.no_plan')}</div>}
+      </div>
+    </div>
+  );
+}

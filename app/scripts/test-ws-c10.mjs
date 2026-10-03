@@ -511,6 +511,319 @@ section('plans view: catalogue, cap statement, projects on the plan, downgrade, 
   for (const k of ['tab_plans', 'tab_downgrade', 'tab_refusals', 'tab_viewer', 'tip_win']) ok(c10.en['ws.f37.' + k] && c10.id['ws.f37.' + k], 'f37 string ' + k);
 }
 
+// ============================================================================================================ F47 period grid, spread, tabular report, 2D pivot
+import * as RG from '../src/workspace/logic/reportGrid.js';
+section('F47 period grid: day / week / month / quarter / year / custom over 15-Jul-24 .. 21-Nov-24');
+{
+  const G = (unit, extra = {}) => RG.periodGrid({ start: '2024-07-15', end: '2024-11-21', unit, ...extra });
+  const span = (g) => g.periods.map(p => p.d1 - p.d0 + 1);
+  eq(RG.epochDay('2024-11-21') - RG.epochDay('2024-07-15'), 129, 'the demo makespan: 129 days from the data date');
+  eq(RG.isoOfDay(RG.epochDay('2024-07-15')), '2024-07-15', 'epoch day round trip');
+  ok(Number.isNaN(RG.epochDay('nonsense')), 'a bad date is NaN');
+  let g = G('day');
+  eq([g.ok, g.periods.length, g.periods[0].label, g.periods[129].label], [true, 130, '15-Jul-24', '21-Nov-24'], '130 daily periods');
+  g = G('week');
+  eq([g.periods.length, g.periods[0].from, g.periods[0].to, g.periods[18].from, g.periods[18].to, g.periods[18].label], [19, '2024-07-15', '2024-07-21', '2024-11-18', '2024-11-21', '18-Nov-24'], '19 weekly periods (Monday weeks, the last one clipped to the range)');
+  eq(span(g).reduce((a, b) => a + b, 0), 130, 'the periods tile the range');
+  g = G('week', { weekStart: 0 });
+  eq([g.periods.length, g.periods[0].to, g.periods[1].from, g.periods[18].from, g.periods[18].to], [19, '2024-07-20', '2024-07-21', '2024-11-17', '2024-11-21'], 'Sunday weeks: a 6-day first period, 19 periods');
+  g = G('month');
+  eq([span(g), g.periods.map(p => p.label)], [[17, 31, 30, 31, 21], ['Jul 24', 'Aug 24', 'Sep 24', 'Oct 24', 'Nov 24']], '5 monthly periods with their day counts');
+  g = G('quarter');
+  eq([span(g), g.periods.map(p => p.label), g.periods[0].to], [[78, 52], ['Q3 2024', 'Q4 2024'], '2024-09-30'], '2 quarters');
+  g = G('year');
+  eq([span(g), g.periods[0].label], [[130], '2024'], 'one yearly period');
+  g = G('custom', { custom: ['2024-09-01', '2024-10-15', '2023-01-01', '2024-09-01', 'x'] });
+  eq([span(g), g.periods.map(p => p.from)], [[48, 44, 38], ['2024-07-15', '2024-09-01', '2024-10-15']], 'custom: boundaries inside the range, duplicates and strangers dropped, the range start opens the first period');
+  eq(G('custom', { custom: [] }).periods.length, 1, 'an empty custom list is one period (the whole range)');
+  eq(RG.periodGrid({ start: '2024-11-21', end: '2024-07-15', unit: 'week' }).error, 'range', 'end before start');
+  eq(RG.periodGrid({ start: '2024-07-15', end: '2024-11-21', unit: 'fortnight' }).error, 'unit', 'unknown unit');
+  eq(RG.periodGrid({ start: '2024-01-01', end: '2025-12-31', unit: 'day' }).error, 'too_many', 'more than ' + RG.MAX_PERIODS + ' periods is refused');
+  eq(RG.UNITS, ['day', 'week', 'month', 'quarter', 'year', 'custom'], 'the six units of the story');
+}
+
+section('F47 spread: a value over the days it is placed on, per period');
+{
+  const grid = RG.periodGrid({ start: '2024-07-15', end: '2024-07-28', unit: 'week' }); // Jul 15-21, Jul 22-28
+  const d = (iso) => RG.epochDay(iso);
+  let r = RG.spread({ value: 100, days: ['2024-07-18', '2024-07-19', '2024-07-22', '2024-07-23'].map(d) }, grid.periods);
+  eq([r.series, r.outside, r.unplaced], [[50, 50], 0, false], '100 over 4 days = 25 a day: 50 in each week');
+  r = RG.spread({ value: 100, days: ['2024-07-19', '2024-07-22', '2024-07-23', '2024-07-29'].map(d) }, grid.periods);
+  eq([r.series, r.outside], [[25, 50], 25], 'the day after the range is counted as outside, never lost');
+  r = RG.spread({ value: 100, days: [], at: d('2024-07-24') }, grid.periods);
+  eq(r.series, [0, 100], 'no working days (a milestone with a cost): the whole value on its day');
+  r = RG.spread({ value: 100, days: [] }, grid.periods);
+  eq([r.series, r.unplaced], [[0, 0], true], 'nothing to place on: reported, not invented');
+  r = RG.spread({ value: 7, days: [d('2024-07-15'), d('2024-07-22'), d('2024-07-23')] }, grid.periods);
+  ok(Math.abs(r.series[0] + r.series[1] + r.outside - 7) < 1e-9, 'conservation: series + outside = value');
+}
+
+section('F47 tabular report: groups, group totals, grand total, percent, cumulative, budget');
+{
+  const grid = RG.periodGrid({ start: '2024-07-15', end: '2024-08-04', unit: 'week' }); // 3 weeks
+  const rows = [
+    { id: 'a', name: 'A', group: 'P1', series: [10, 20, 0], budget: 40, f: {} },
+    { id: 'b', name: 'B', group: 'P1', series: [0, 5, 5], budget: 10, f: {} },
+    { id: 'c', name: 'C', group: 'P2', series: [1, 1, 1], budget: 3, f: {} },
+  ];
+  const def = { ...RG.DEFAULT_DEF, groupBy: 'wbs', groupTotals: true, grandTotal: true, pctGrand: true, cumulative: false, budget: true };
+  let t = RG.tabulate(rows, grid.periods, def);
+  eq(t.lines.map(l => l.kind + ':' + (l.label || l.key)), ['group:P1', 'row:A', 'row:B', 'groupTotal:P1', 'group:P2', 'row:C', 'groupTotal:P2', 'grand:Grand total'], 'line order: group header, rows, group total, ... grand total');
+  const L = (k, lab) => t.lines.find(l => l.kind === k && (lab === undefined || l.label === lab));
+  eq([L('groupTotal', 'P1').cells, L('groupTotal', 'P1').total, L('groupTotal', 'P1').budget], [[10, 25, 5], 40, 50], 'group total P1');
+  eq([L('grand').cells, L('grand').total, L('grand').budget], [[11, 26, 6], 43, 53], 'grand total');
+  ok(Math.abs(L('row', 'A').pct - 30 / 43 * 100) < 1e-9 && Math.abs(L('groupTotal', 'P1').pct - 40 / 43 * 100) < 1e-9 && L('grand').pct === 100, 'percent of the grand total');
+  eq(t.labels, grid.periods.map(p => p.label), 'column labels = the period labels');
+  t = RG.tabulate(rows, grid.periods, { ...def, cumulative: true });
+  eq([L('row', 'A').cells, L('grand').cells, L('grand').total], [[10, 30, 30], [11, 37, 43], 43], 'cumulative: running totals per line, the total stays the sum');
+  t = RG.tabulate(rows, grid.periods, { ...def, groupBy: 'none', groupTotals: false, grandTotal: false, pctGrand: false, budget: false });
+  eq(t.lines.map(l => l.kind), ['row', 'row', 'row'], 'no grouping and no totals: rows only');
+  ok(t.lines.every(l => l.pct == null && l.budget == null), 'no percent and no budget when off');
+  t = RG.tabulate(rows, grid.periods, { ...def, groupTotals: false });
+  ok(!t.lines.some(l => l.kind === 'groupTotal'), 'group totals off');
+  eq(RG.wbsLevel('A / B / C', 2), 'A / B', 'WBS level 2');
+  eq([RG.wbsLevel('A / B / C', 1), RG.wbsLevel('A', 3), RG.wbsLevel('', 2), RG.wbsLevel('A / B', 0)], ['A', 'A', '(none)', 'A / B'], 'level 1, shorter path, no WBS, level 0 = the whole path');
+}
+
+section('F47 on the Riverside demo: the resource cost by week, month and resource');
+{
+  const P = E.buildConstruction(), C = E.solveCPM(P), day0 = RG.epochDay('2024-07-15');
+  const items = RG.costItems(P, C, day0, { measure: 'cost' });
+  eq(items.length, 45, '45 resource assignments');
+  eq(Math.round(items.reduce((s, i) => s + i.value, 0)), 222870, 'the project resource cost, 222,870');
+  const a3 = items.find(i => i.act === 'A3' && i.res === 'LAB');
+  eq([a3.value, a3.days.length, a3.days[0] - day0, a3.days[5] - day0, a3.dur], [5280, 6, 7, 14, 6], 'A3 Site clearing: LAB 4 x 220 x 6 = 5,280 on 6 working days, day 7 to day 14 (a weekend between)');
+  const hrs = RG.costItems(P, C, day0, { measure: 'hours' });
+  eq(hrs.find(i => i.act === 'A3' && i.res === 'LAB').value, 192, 'the hours measure: 4 x 6 x 8 = 192');
+  const grid = RG.periodGrid({ start: '2024-07-15', end: '2024-11-21', unit: 'week' });
+  const placed = RG.place(items, grid.periods);
+  const a3w = placed.find(i => i.act === 'A3' && i.res === 'LAB');
+  eq(a3w.series.slice(0, 4), [0, 4400, 880, 0], 'A3 LAB by week: 5 of its 6 days in week 2 (4,400), 1 in week 3 (880)');
+  ok(placed.every(i => i.outside === 0 && !i.unplaced), 'every assignment lands inside the 129-day range');
+  const rep = (def) => RG.report({ ...RG.DEFAULT_DEF, ...def }, placed, grid.periods);
+  const act = rep({ object: 'activities', groupBy: 'wbs', groupTotals: true, grandTotal: true });
+  const grand = act.lines.find(l => l.kind === 'grand');
+  eq([Math.round(grand.total), grand.cells.length, act.lines.filter(l => l.kind === 'row').length], [222870, 19, 28], 'activities by phase: 28 rows (the 2 milestones carry no cost), grand total 222,870 over 19 weeks');
+  eq(act.lines.filter(l => l.kind === 'group').map(l => l.label), ['Set-up & enabling', 'Groundworks & foundations', 'Superstructure', 'Envelope', 'Internals & MEP', 'Externals & handover'], 'six phases in schedule order');
+  const res = rep({ object: 'resources', groupBy: 'none', grandTotal: true });
+  eq(res.lines.filter(l => l.kind === 'row').map(l => [l.key, Math.round(l.total)]), [['LAB', 92620], ['EXC', 30600], ['PIL', 23800], ['CRP', 37960], ['STL', 18360], ['MEP', 19530]], 'resources: the mock figures, in resource order');
+  const cost = rep({ object: 'costs', groupBy: 'none', grandTotal: true });
+  eq(cost.lines.filter(l => l.kind === 'row').length, 45, 'costs: one row per assignment');
+  const mgrid = RG.periodGrid({ start: '2024-07-15', end: '2024-11-21', unit: 'month' });
+  const pv = RG.pivot2d(RG.place(items, mgrid.periods), mgrid.periods, { rowBy: 'res' });
+  eq([pv.rows.map(r => [r.key, Math.round(r.total)]), Math.round(pv.grand), pv.labels.length], [[['LAB', 92620], ['EXC', 30600], ['PIL', 23800], ['CRP', 37960], ['STL', 18360], ['MEP', 19530]], 222870, 5], '2D: resource x month, 222,870 over six resources');
+  ok(Math.abs(pv.colTotals.reduce((a, b) => a + b, 0) - pv.grand) < 1e-6, 'column totals add up to the grand total');
+  ok(pv.rows.every(r => Math.abs(r.cells.reduce((a, b) => a + b, 0) - r.total) < 1e-6), 'every row adds up across the months');
+  const lv = RG.pivot2d(RG.place(items, mgrid.periods), mgrid.periods, { rowBy: 'wbs', level: 1 });
+  eq([lv.rows.length, Math.round(lv.grand)], [6, 222870], 'aggregate at WBS level 1: one row per top phase');
+  const sg = RG.periodGrid({ start: '2024-07-15', end: '2024-08-31', unit: 'week' });
+  const clipped = RG.place(items, sg.periods);
+  ok(clipped.some(i => i.outside > 0), 'a shorter range leaves cost outside it');
+  const tcl = RG.tabulate(RG.rowsOf('resources', clipped), sg.periods, { ...RG.DEFAULT_DEF, object: 'resources', grandTotal: true, budget: true });
+  const gcl = tcl.lines.find(l => l.kind === 'grand');
+  ok(gcl.total < gcl.budget && Math.round(gcl.budget) === 222870, 'in a shorter range the total is below the budget column, which still holds the whole value');
+}
+import * as RS from '../src/workspace/logic/reportStats.js';
+import { runHealth } from '../src/agent/dcma.js';
+section('F47 schedule statistics and the resource overload report (Riverside demo, the engine CPM)');
+{
+  const P = E.buildConstruction(), C = E.solveCPM(P), day0 = RG.epochDay('2024-07-15');
+  const S = RS.scheduleStats(P, C, runHealth(P, C));
+  eq([S.activities, S.working, S.milestones, S.projectWd, S.totalDur], [30, 28, 2, 93, 198], '30 activities, 28 working and 2 milestones, 93 working days, 198 working days of work');
+  eq([S.longest.id, S.longest.dur, S.shortest.id, S.shortest.dur], ['A14', 10, 'A2', 5], 'longest A14 (10 wd), shortest working A2 (5 wd)');
+  ok(Math.abs(S.avgDur - 198 / 28) < 1e-9, 'average working duration 198 / 28');
+  eq(S.bands.map(b => [b.id, b.count]), [['neg', 0], ['zero', 15], ['1_5', 7], ['6_10', 2], ['11_20', 4], ['over20', 2]], 'float distribution 15 / 7 / 2 / 4 / 2 (none negative)');
+  eq(S.bands.reduce((a, b) => a + b.count, 0), 30, 'every activity is in exactly one band');
+  eq(S.critical, 15, '15 activities on the critical path (float 0)');
+  eq([S.dcma.score, S.dcma.pass + S.dcma.warn + S.dcma.fail], [88, 13], 'DCMA summary: health score 88 over 13 checks');
+  eq(RS.scheduleStats(P, C, null).dcma, null, 'no findings, no DCMA block');
+  const O = RS.overloadReport(P, C, day0);
+  eq([O.resDays, O.windows.length, O.maxDeficit], [29, 10, 3], '29 overloaded resource-days in 10 windows, the worst short by 3');
+  eq(O.windows[0], { res: 'EXC', name: 'Excavators', from: '2024-07-30', to: '2024-08-02', wd: 4, peak: 5, cap: 2, deficit: 3, acts: ['A4', 'A5', 'A6'] }, 'first window: Excavators 30-Jul to 2-Aug, 5 needed against 2, activities A4 A5 A6');
+  ok(O.windows.every(w => w.acts.length > 0 && w.acts.every(id => (P.activities.find(a => a.id === id).req[w.res] || 0) > 0)), 'every window names activities that use that resource');
+  eq(RS.overloadReport(P, { ...C, usage: { LAB: [], EXC: [], PIL: [], CRP: [], STL: [], MEP: [] } }, day0).resDays, 0, 'no usage, no overload');
+}
+import * as PS from '../src/workspace/logic/printSetup.js';
+import { PAGE_W, paginate as svgPaginate, ganttSvg } from '../src/analysis/gantt/svgExport.js';
+section('F47 print setup: paper, margins, fit to N pages wide, repeated header, legend on the last page');
+{
+  eq(PS.pageSizePx('A3', 'landscape'), { w: 1587, h: 1122 }, 'A3 landscape: 420 x 297 mm at 96 dpi');
+  eq(PS.pageSizePx('A4', 'portrait'), { w: 793, h: 1122 }, 'A4 portrait: 210 x 297 mm');
+  eq(PS.pageSizePx('Letter', 'portrait'), { w: 816, h: 1056 }, 'Letter portrait: 8.5 x 11 in');
+  eq(PS.pageSizePx('A1', 'landscape'), { w: 3178, h: 2245 }, 'A1 landscape: 841 x 594 mm');
+  eq([PS.pageSizePx('A3', 'landscape').w, PS.pageSizePx('A1', 'landscape').w], [PAGE_W.A3, PAGE_W.A1], 'the page widths of the SVG export (svgExport PAGE_W): one geometry');
+  eq(PS.PAPERS, ['A4', 'A3', 'A1', 'Letter'], 'the four papers of the story');
+  const base = { ...PS.DEFAULT_SETUP, margins: { top: 0, right: 0, bottom: 0, left: 0 }, header: { left: '', center: '', right: '' }, footer: { left: '', center: '', right: '' }, paper: 'A3', orientation: 'landscape', fit: { mode: 'actual', n: 1 }, legendLast: true };
+  eq(PS.printable(base), { w: 1587, h: 1122 }, 'no margins and no bands: the whole sheet');
+  eq(PS.printable(PS.normalizeSetup({ ...base, margins: { top: 10, right: 10, bottom: 10, left: 10 } })), { w: 1511, h: 1046 }, '10 mm margins: 400 mm and 277 mm of 3.7795 px per mm');
+  eq(PS.printable(PS.normalizeSetup({ ...base, margins: { top: 10, right: 10, bottom: 10, left: 10 }, header: { left: '{project}', center: '', right: '' } })).h, 1016, 'a header band takes 8 mm: 269 mm');
+  eq(PS.printable(PS.normalizeSetup({ ...base, margins: { top: 10, right: 10, bottom: 10, left: 10 }, header: { left: 'h', center: '', right: '' }, footer: { left: '', center: '', right: 'f' } })).h, 986, 'header and footer: 261 mm');
+  const n = PS.normalizeSetup({ paper: 'B5', orientation: 'diagonal', margins: { top: -5, right: 99, bottom: 'x', left: 12.34 }, fit: { mode: 'pages', n: 0 }, header: null });
+  eq([n.paper, n.orientation, n.margins, n.fit, n.header], ['A3', 'landscape', { top: 0, right: 50, bottom: 10, left: 12.3 }, { mode: 'pages', n: 1 }, { left: '', center: '', right: '' }], 'normalise: unknown paper and orientation fall back, margins clamp to 0..50 mm (one decimal), N is at least 1');
+  eq(PS.expandTokens('{project} - page {page} of {pages} - {date} - {datadate} - {nope}', { project: 'Riverside', page: 2, pages: 6, date: '2026-10-03', datadate: '2024-07-15' }), 'Riverside - page 2 of 6 - 2026-10-03 - 2024-07-15 - {nope}', 'header and footer tokens; an unknown token stays as written');
+
+  // 100 rows of 20 px, a 46 px header, the table 400 px, the chart 3000 px
+  const rows = Array.from({ length: 100 }, () => 20), content = { tableW: 400, chartW: 3000, headH: 46, rows, kinds: rows.map(() => 'act'), legendH: 0 };
+  let p = PS.planPages(base, content);
+  eq([p.scale, p.room], [1, 1187], 'actual size: the chart room is the page less the table, as the SVG export');
+  eq(p.across, svgPaginate(3000, 400, 'A3'), 'the columns of pages are exactly svgExport.paginate (A3, no margins)');
+  eq(p.down, [{ r0: 0, r1: 53, legend: false }, { r0: 53, r1: 100, legend: false }], '53 rows of 20 px fit under the header on a 1122 px sheet (1076 px), 47 are left');
+  eq([p.count, p.pages.map(x => [x.n, x.ri, x.ci])], [6, [[1, 0, 0], [2, 0, 1], [3, 0, 2], [4, 1, 0], [5, 1, 1], [6, 1, 2]]], '2 bands x 3 columns = 6 pages, numbered across then down');
+  const a1 = PS.planPages({ ...base, paper: 'A1' }, content);
+  eq(a1.across, svgPaginate(3000, 400, 'A1'), 'and A1 too');
+  p = PS.planPages({ ...base, fit: { mode: 'pages', n: 1 } }, content);
+  ok(Math.abs(p.scale - 1587 / 3400) < 1e-12, 'fit 1 page wide: 1587 / (400 + 3000)');
+  eq([p.across.length, p.down.length, p.count], [1, 1, 1], 'the whole thing on one page: 100 rows need 2046 px, the sheet holds 2403 px at that scale');
+  p = PS.planPages({ ...base, fit: { mode: 'pages', n: 2 } }, content);
+  ok(Math.abs(p.scale - 1587 / 1900) < 1e-12, 'fit 2 pages wide: 1587 / (400 + 3000 / 2)');
+  eq([p.across.length, p.down.map(d => d.r1 - d.r0), p.count], [2, [64, 36], 4], 'two columns; 64 rows per band at that scale (1297 px), 4 pages');
+  p = PS.planPages({ ...base, fit: { mode: 'pages', n: 5 } }, { ...content, chartW: 300 });
+  eq(p.scale, 1, 'a chart that already fits is never enlarged');
+  // legend on the last page: it needs 22 px under the rows, else it gets a page of its own
+  const small = { tableW: 400, chartW: 500, headH: 46, kinds: [], legendH: 22 };
+  p = PS.planPages(base, { ...small, rows: Array(52).fill(20), kinds: Array(52).fill('act') });
+  eq([p.down, p.count], [[{ r0: 0, r1: 52, legend: true }], 1], '52 rows (1040 px) + 22 px legend fit in 1076 px: the legend is on the last page');
+  p = PS.planPages(base, { ...small, rows: Array(53).fill(20), kinds: Array(53).fill('act') });
+  eq([p.down, p.count], [[{ r0: 0, r1: 53, legend: false }, { r0: 53, r1: 53, legend: true }], 2], '53 rows (1060 px) leave no room: the legend gets a page');
+  p = PS.planPages({ ...base, legendLast: false }, { ...small, rows: Array(53).fill(20), kinds: Array(53).fill('act') });
+  eq(p.count, 1, 'legend off: no extra page');
+  // a group row is never the last line of a page
+  const kinds = Array(60).fill('act'); kinds[52] = 'group';
+  p = PS.planPages(base, { ...small, legendH: 0, rows: Array(60).fill(20), kinds });
+  eq(p.down, [{ r0: 0, r1: 52, legend: false }, { r0: 52, r1: 60, legend: false }], 'the group row at index 52 moves to the next page with its first activity');
+  p = PS.planPages(base, { ...small, legendH: 0, rows: [20, 3000, 20], kinds: ['act', 'act', 'act'] });
+  eq(p.down.map(d => [d.r0, d.r1]), [[0, 1], [1, 2], [2, 3]], 'a row taller than a page gets a page of its own and is never split');
+  eq(PS.planPages(base, { ...small, legendH: 0, rows: [], kinds: [] }).count, 1, 'an empty chart still prints one page');
+}
+section('F47 export rows: the report and the 2D pivot as sheet rows (XLSX / CSV)');
+{
+  const P = E.buildConstruction(), C = E.solveCPM(P), day0 = RG.epochDay('2024-07-15'), items = RG.costItems(P, C, day0, { measure: 'cost' });
+  const mg = RG.periodGrid({ start: '2024-07-15', end: '2024-11-21', unit: 'month' }), placed = RG.place(items, mg.periods);
+  const def = { ...RG.DEFAULT_DEF, object: 'resources', fields: ['id', 'name'], groupBy: 'none', unit: 'month' };
+  const rows = RG.tableRows(RG.report(def, placed, mg.periods), def, { fields: { id: 'ID', name: 'Resource' } });
+  eq(rows[0], ['ID', 'Resource', 'Jul 24', 'Aug 24', 'Sep 24', 'Oct 24', 'Nov 24', 'Total'], 'header: the chosen fields, one column per period, Total');
+  eq([rows.length, rows[1][0], rows[rows.length - 1][0], rows[rows.length - 1][rows[0].length - 1]], [8, 'LAB', 'Grand total', 222870], 'six resources and the grand total (222,870) as the last row');
+  ok(rows.every(r => r.length === rows[0].length), 'every row is as wide as the header');
+  ok(rows.slice(1).every(r => Math.abs(r.slice(2, 7).reduce((a, b) => a + b, 0) - r[7]) < 0.03), 'each row adds up across the periods (cells rounded to cents)');
+  const d2 = { ...def, budget: true, pctGrand: true, cumulative: false };
+  const r2 = RG.tableRows(RG.report(d2, placed, mg.periods), d2, { fields: { id: 'ID', name: 'Resource' }, budget: 'Budget', pct: '% of grand total' });
+  eq(r2[0].slice(-3), ['Total', 'Budget', '% of grand total'], 'budget and percent columns follow when asked');
+  eq(Math.round(r2[1][r2[0].length - 1] * 10) / 10, Math.round(92620 / 222870 * 1000) / 10, 'LAB: 41.6 % of the grand total');
+  const dg = { ...RG.DEFAULT_DEF, object: 'activities', fields: ['id', 'name'], groupBy: 'wbs', level: 1, unit: 'month' };
+  const rg = RG.tableRows(RG.report(dg, placed, mg.periods), dg, { groupTotal: (n) => 'Total ' + n });
+  ok(rg.some(r => r[0] === 'Set-up & enabling' && r.slice(1).every(c => c === '')) && rg.some(r => r[0] === 'Total Set-up & enabling' && typeof r[r.length - 1] === 'number'), 'a group line has its name alone; its total line is named by the callback');
+  const pv = RG.pivot2d(placed, mg.periods, { rowBy: 'res' }), pr = RG.pivotRows(pv, { row: 'Resource', total: 'Total' });
+  eq([pr[0], pr.length, pr[pr.length - 1][0], pr[pr.length - 1][pr[0].length - 1]], [['Resource', 'Jul 24', 'Aug 24', 'Sep 24', 'Oct 24', 'Nov 24', 'Total'], 8, 'Total', 222870], '2D rows: header, six resources, a Total row ending in the grand total');
+}
+import * as PM from '../src/workspace/logic/printModel.js';
+section('F47 print model: the Gantt of the day-grid CPM as the SVG export model, cut into pages');
+{
+  const P = E.buildConstruction(), C = E.solveCPM(P), day0 = RG.epochDay('2024-07-15');
+  const m = PM.ganttModel(P, C, { day0, title: 'Riverside', ppd: 6 });
+  eq([m.rows.length, m.rows.filter(r => r.kind === 'group').length, m.rows.every(r => r.h === 20 && Array.isArray(r.cells))], [36, 6, true], '30 activities and 6 phase rows of 20 px, each with its table cells');
+  eq([m.cols.map(c => c.label), m.cols.reduce((a, c) => a + c.w, 0)], [['ID', 'Activity', 'Dur'], 320], 'table columns: ID, Activity, Dur (320 px)');
+  eq([m.chartW, m.headH], [774, 46], 'the chart is 129 days x 6 px');
+  eq(m.top.map(t => [t.label, t.x, t.w]), [['Jul 24', 0, 102], ['Aug 24', 102, 186], ['Sep 24', 288, 180], ['Oct 24', 468, 186], ['Nov 24', 654, 120]], 'the month scale: 17, 31, 30, 31 and 20 days');
+  eq([m.bottom.length, m.bottom[0].label, m.bottom[0].w, m.bottom[18].w], [19, '15', 42, 18], 'the week scale: 19 weeks from Monday 15, the last one cut at day 129');
+  const a1 = m.rows.find(r => r.kind === 'act' && r.cells[0] === 'A3');
+  eq([a1.bar.x, a1.bar.w], [C.S.A3 * 6, (C.F.A3 - C.S.A3) * 6], 'a bar spans its CPM start to finish');
+  const crit = P.activities.filter(a => Math.round(C.TF[a.id]) === 0 && a.dur > 0).length;
+  eq(m.rows.filter(r => r.bar && r.bar.color === '#D9482B').length, crit, 'critical activities (float 0) are red');
+  eq(m.rows.filter(r => r.ms).length, 2, 'the two milestones are diamonds');
+  eq(m.legend.map(l => l.label), ['Critical', 'Activity', 'Milestone'], 'legend');
+  // pages: A3 landscape, no margins, actual size: one column, one band of 36 rows
+  const setup = { ...PS.DEFAULT_SETUP, margins: { top: 0, right: 0, bottom: 0, left: 0 }, header: { left: '', center: '', right: '' }, footer: { left: '', center: '', right: '' } };
+  const plan = PM.plan(m, setup);
+  eq([plan.count, plan.across, plan.down], [1, [{ from: 0, to: 774 }], [{ r0: 0, r1: 36, legend: true }]], '320 + 774 = 1094 px fit an A3 sheet: one page');
+  const small = PM.plan(m, { ...setup, paper: 'A4', orientation: 'portrait' });
+  eq([small.across.length, small.pages.length], [Math.ceil(774 / (793 - 320)), small.count], 'A4 portrait: 473 px of chart per page, 2 columns');
+  const svg = PM.renderPage(m, small, small.pages[1]);
+  ok(/width="(\d+)"/.exec(svg)[1] <= 793 && svg.includes('(page 2/2)'), 'a page is at most the sheet wide and is numbered');
+  eq((svg.match(/>A1</g) || []).length > 0, true, 'the table repeats on every page');
+  const last = PM.renderPage(m, plan, plan.pages[0]);
+  ok(last.includes('Critical') && last.includes('Milestone'), 'the legend is on the last page');
+  ok(!PM.renderPage(m, small, small.pages[0]).includes('Milestone'), 'and only on the last page');
+  eq([PM.pageText(plan, 1), PM.pageText(small, 2)], ['1 of 1', '2 of 2'], 'the page counter text: "1 of 2"');
+  eq(PM.scaleSvg('<svg xmlns="x" width="1000" height="500" viewBox="0 0 1000 500"><rect width="9" height="9"/></svg>', 0.5), '<svg xmlns="x" width="500" height="250" viewBox="0 0 1000 500"><rect width="9" height="9"/></svg>', 'scaling an SVG changes the size, never the viewBox or the content');
+  eq(PM.scaleSvg('<svg width="10" height="5"></svg>', 1), '<svg width="10" height="5"></svg>', 'scale 1 leaves it as it is');
+  // the page as HTML: header and footer with their tokens, the same for the preview and the print
+  const ctx = { project: 'Riverside', date: '2026-10-03', datadate: '2024-07-15' };
+  const pg = PM.pageHtml(m, plan, plan.pages[0], PS.DEFAULT_SETUP, ctx);
+  ok(pg.includes('>Riverside<') && pg.includes('>2026-10-03<') && pg.includes('>Page 1 of 1<') && pg.includes('<svg') && (pg.match(/class="pg"/g) || []).length === 1, 'page 1: header {project} {date}, footer "Page 1 of 1", the chart');
+  ok(!PM.pageHtml(m, plan, plan.pages[0], { ...PS.DEFAULT_SETUP, header: { left: '', center: '', right: '' }, footer: { left: '', center: '', right: '' } }, ctx).includes('class="bd"'), 'no header text, no band');
+  const pv = PM.pageHtml(m, plan, plan.pages[0], PS.DEFAULT_SETUP, ctx, { preview: true });
+  ok(pv.includes('width:1587px;height:1122px') && pv.includes('padding:10mm 10mm 10mm 10mm'), 'the preview is the whole sheet (A3 landscape, 1587 x 1122) with the margins as padding');
+  ok(pg.includes('width:1511px;height:1046px'), 'the print page is the printable area (1511 x 1046)');
+  const doc = PM.printHtml(m, small, { ...PS.DEFAULT_SETUP, paper: 'A4', orientation: 'portrait' }, ctx);
+  ok(doc.includes('@page{size:A4 portrait;margin:10mm 10mm 10mm 10mm}') && (doc.match(/class="pg"/g) || []).length === 2 && doc.includes('Page 2 of 2'), 'the print document: @page with the paper and margins, one block per page');
+  eq(PM.pageCss({ ...PS.DEFAULT_SETUP, paper: 'Letter', margins: { top: 5, right: 6, bottom: 7, left: 8 } }), '@page{size:Letter landscape;margin:5mm 6mm 7mm 8mm}', 'Letter, landscape, margins top right bottom left');
+}
+import * as RT from '../src/workspace/logic/reportTemplates.js';
+section('F47 templates: starters, stored with the project, per recipient, resolution, built-ins, the 127 commands');
+{
+  eq(RT.counts(RT.emptyStore()), { report: 4, variance: 2, eva: 2, print: 3 }, 'View > Templates: Report 4, Variance 2, EVA 2, Print 3');
+  eq(RT.PACK_NAMES, ['Executive summary', 'Schedule report', 'Scheduler workbook', 'DCMA report', 'Forensic package', 'Risk package', 'Quality & Risk report'], 'the built-in pack of 7 is the one F37 lists (pack.js PACKS)');
+  const S0 = RT.emptyStore();
+  const st = RT.STARTERS;
+  ok(st.every(t => t.builtin && /^starter:(report|variance|eva|print):[a-z0-9_]+$/.test(t.id)), 'every starter is built in with a stable id');
+  eq(st.filter(t => t.kind === 'print').map(t => [t.name, t.setup.paper, t.setup.orientation, t.setup.fit.mode === 'pages' ? t.setup.fit.n : 0]), [['Gantt A3 landscape', 'A3', 'landscape', 0], ['Schedule A4 portrait (DWTS layout)', 'A4', 'portrait', 0], ['Resource histogram A3', 'A3', 'landscape', 2]], 'the three print templates of the mock');
+  eq(st.find(t => t.id === 'starter:print:schedule_a4').setup.header, { left: '{project}', center: 'Schedule report', right: '{date}' }, 'the DWTS print header');
+  ok(st.filter(t => t.kind === 'report').every(t => RT.normalizeDef(t.def).unit && RG_UNITS_OK(t.def.unit)), 'report starters carry a valid period grid');
+  function RG_UNITS_OK(u) { return RG.UNITS.includes(u); }
+  eq(RT.availability(st.find(t => t.kind === 'report'), {}), { ok: true, reason: null }, 'a report always runs');
+  eq(RT.availability(st.find(t => t.kind === 'variance'), {}), { ok: false, reason: 'needs_revision' }, 'a variance report needs a second revision');
+  eq(RT.availability(st.find(t => t.kind === 'variance'), { hasRevision: true }), { ok: true, reason: null }, 'with a second revision it is listed as runnable');
+  eq(RT.availability(st.find(t => t.kind === 'eva'), { hasRevision: true }), { ok: false, reason: 'needs_earned_value' }, 'EVA needs cost and progress');
+  eq(RT.availability(st.find(t => t.kind === 'eva'), { hasEarnedValue: true }).ok, true, 'EVA with earned value');
+  // normalise a definition
+  eq(RT.normalizeDef({ object: 'x', unit: 'decade', measure: 'kg', fields: ['nope'], level: -3 }), { ...RG.DEFAULT_DEF, object: 'activities', unit: 'week', measure: 'cost', fields: RG.DEFAULT_DEF.fields, level: 0 }, 'unknown object, unit, measure and fields fall back, level is not negative');
+  eq(RT.normalizeDef({ object: 'resources', fields: ['name', 'bogus', 'id'] }).fields, ['name', 'id'], 'fields keep only those the object has');
+  // save: stored with the project, per recipient
+  const def = { object: 'resources', fields: ['id', 'name'], unit: 'month', groupBy: 'none', cumulative: true };
+  let r = RT.saveTemplate(S0, { kind: 'report', name: 'Cost by resource', def }, { by: 'ana', at: '2026-10-03T08:00:00Z' });
+  ok(!r.error && r.template.id === 'report:p:cost by resource', 'a project template: id kind:p:name');
+  eq([r.template.scope, r.template.recipient, r.template.updatedBy, r.template.def.unit, r.template.builtin], ['project', '', 'ana', 'month', false], 'record fields');
+  eq(r.store.templates.length, 1, 'stored on the store (ext.F47), not in the browser');
+  eq(S0.templates.length, 0, 'the old store is untouched');
+  const r2 = RT.saveTemplate(r.store, { kind: 'report', name: 'Cost by resource', recipient: 'Client A', scope: 'recipient', def: { object: 'resources', unit: 'week' } }, { at: '2026-10-03T09:00:00Z' });
+  eq(r2.template.id, 'report:r:client a:cost by resource', 'a recipient template has its own id');
+  eq(r2.store.templates.length, 2, 'same name for another recipient: both kept');
+  const r3 = RT.saveTemplate(r2.store, { kind: 'report', name: 'cost by resource', def: { unit: 'quarter' } }, { at: '2026-10-03T10:00:00Z' });
+  eq([r3.store.templates.length, r3.template.def.unit, r3.template.id], [2, 'quarter', 'report:p:cost by resource'], 'the same name and scope replaces (case-insensitive)');
+  eq(RT.saveTemplate(S0, { kind: 'report', name: '  ', def }).error, 'name', 'a name is required');
+  eq(RT.saveTemplate(S0, { kind: 'poster', name: 'x', def }).error, 'kind', 'unknown kind');
+  eq(RT.saveTemplate(S0, { kind: 'report', name: 'x', scope: 'recipient', recipient: ' ', def }).error, 'recipient', 'a recipient template needs the recipient');
+  eq(RT.saveTemplate(S0, { id: 'starter:report:weekly_cost_by_phase', kind: 'report', name: 'x', def }).error, 'builtin', 'a built-in is not edited; duplicate it');
+  const d = RT.duplicateStarter(S0, 'starter:report:weekly_cost_by_phase', { name: 'My weekly' });
+  ok(!d.error && d.template.name === 'My weekly' && !d.template.builtin && d.template.def.unit === 'week' && d.template.def.groupBy === 'wbs', 'duplicate a starter into an editable project template');
+  eq(RT.duplicateStarter(S0, 'starter:nope').error, 'unknown', 'unknown starter');
+  eq(RT.counts(d.store), { report: 5, variance: 2, eva: 2, print: 3 }, 'a saved template adds to the count');
+  eq(RT.listTemplates(d.store, 'report').map(t => t.name).slice(-1), ['My weekly'], 'the list: starters first, then the saved ones');
+  eq(RT.removeTemplate(d.store, 'starter:report:weekly_cost_by_phase').error, 'builtin', 'a built-in cannot be removed');
+  eq(RT.removeTemplate(d.store, d.template.id).store.templates.length, 0, 'remove a saved template');
+  eq(RT.removeTemplate(d.store, 'report:p:none').removed, false, 'removing nothing says so');
+  // resolution: recipient template, else project template, else Generic EPCI
+  const one = RT.saveTemplate(S0, { kind: 'print', name: 'Project print', setup: { paper: 'A4' } }).store;
+  const two = RT.saveTemplate(one, { kind: 'print', name: 'Client print', scope: 'recipient', recipient: 'Client A', setup: { paper: 'A1' } }).store;
+  eq(RT.resolve(two, 'print', 'client a').source + '/' + RT.resolve(two, 'print', 'client a').template.setup.paper, 'recipient/A1', 'the recipient template first (the name is matched without case)');
+  eq(RT.resolve(two, 'print', 'Client B').source + '/' + RT.resolve(two, 'print', 'Client B').template.setup.paper, 'project/A4', 'another recipient: the project template');
+  eq(RT.resolve(two, 'print', '').source, 'project', 'no recipient: the project template');
+  const g = RT.resolve(S0, 'print', 'Client A');
+  eq([g.source, g.template.name, g.template.builtin], ['generic', 'Generic EPCI', true], 'nothing stored: Generic EPCI (cover.js GENERIC_TEMPLATE)');
+  eq(RT.resolve(S0, 'report', '').template.def.unit, 'week', 'generic report: the first starter');
+  const two2 = RT.saveTemplate(RT.saveTemplate(S0, { kind: 'report', name: 'A', def: {}, default: true }, { at: '1' }).store, { kind: 'report', name: 'B', def: {}, default: true }, { at: '2' });
+  eq([two2.store.templates.filter(t => t.default).map(t => t.name), RT.resolve(two2.store, 'report', '').template.name], [['B'], 'B'], 'one default per kind and scope: the newer takes it, and it is the one resolved');
+  eq(RT.resolve(RT.saveTemplate(S0, { kind: 'report', name: 'Old', def: {} }, { at: '2026-01-01' }).store, 'report', '').template.name, 'Old', 'without a default: the latest saved');
+  // current document
+  eq(RT.setCurrent(S0, { kind: 'report', templateId: 'starter:report:weekly_cost_by_phase', at: 'T' }).current, { kind: 'report', templateId: 'starter:report:weekly_cost_by_phase', at: 'T' }, 'a run becomes the current document');
+  eq(RT.normalizeStore({ v: 1, templates: 'x', current: 3 }), { v: 1, templates: [], current: null }, 'a damaged store reads as empty');
+  // the 127 commands
+  eq(RT.COMMANDS.map(c => [c.family, c.n]), [['spending', 50], ['eva', 19], ['sp_trend', 24], ['mc_variance', 34]], 'spending 50, EVA 19, SP trend 24, MC and variance trend 34');
+  eq(RT.COMMAND_TOTAL, 127, '50 + 19 + 24 + 34 = 127');
+  eq(RT.COMMANDS.map(c => c.status), ['generic', 'open', 'open', 'open'], 'only the spending family maps onto the generic table engine; the others are open');
+}
+// @@f47-more@@
+
 // ============================================================================================================ helpFor / tooltips
 import * as H from '../src/workspace/logic/helpFor.js';
 import { GUIDE_IDS, parseGuide } from '../src/help/guides.js';
@@ -547,12 +860,24 @@ section('helpFor: what-is-this lookup for tooltips and the context menu');
   // tooltip strings: every ws.*.tip_* key has both languages, and the window tips exist for the built windows
   const tipKeys = Object.keys(c10.en).filter(k => /\.tip_/.test(k));
   ok(tipKeys.length > 20 && tipKeys.every(k => c10.id[k] && c10.id[k] !== ''), tipKeys.length + ' tooltip strings in both languages');
-  for (const f of ['f08', 'f27', 'f29', 'f33', 'f37', 'f38', 'f42']) ok(c10.en['ws.' + f + '.tip_win'], 'window tip ' + f);
+  for (const f of ['f08', 'f27', 'f29', 'f33', 'f37', 'f38', 'f42', 'f47']) ok(c10.en['ws.' + f + '.tip_win'], 'window tip ' + f);
   ok(c10.en['ws.help.what_is'] && c10.id['ws.help.what_is'], 'What is this? entry');
   // static rule: every <Btn of a c10 window carries a tip and a testid-free Btn is fine, but a Btn without tip is a gap
   const wdir = join(root, 'src/workspace/windows');
-  for (const f of ['F08', 'F27', 'F29', 'F33', 'F37', 'F38', 'F42']) {
+  for (const f of ['F08', 'F27', 'F29', 'F33', 'F37', 'F38', 'F42', 'F47']) {
     const src = readFileSync(join(wdir, f + 'Window.jsx'), 'utf8');
+    if (f === 'F47') { // controls tipped through tp('x') -> ws.f47.tip_x, and every literal key of the window
+      const tps = [...new Set([...[...src.matchAll(/\btp\('([a-z0-9_]+)'\)/g)].map(m => 'ws.f47.tip_' + m[1]), ...[...src.matchAll(/tipKey="([a-z0-9_]+)"/g)].map(m => 'ws.f47.tip_' + m[1]), ...[...src.matchAll(/tip="(ws\.f47\.[a-z0-9_]+)"/g)].map(m => m[1])])];
+      ok(tps.length > 40 && tps.every(k => c10.en[k] && c10.id[k]), tps.length + ' control tooltips of the F47 window exist in en and id');
+      const lit = [...src.matchAll(/'(ws\.f47\.[a-z0-9_]+)'/g)].map(m => m[1]).filter(k => !k.endsWith('_'));
+      eq(lit.filter(k => !(c10.en[k] && c10.id[k])), [], lit.length + ' literal string keys of the F47 window exist in en and id');
+      // dynamic keys: prefix -> the suffixes the window can ask for
+      const dynF47 = { adj_: RG.UNITS, un_: RG.UNITS, pn_: RG.UNITS, obj_: RG.OBJECTS, ms_: ['cost', 'hours'], fld_: [...new Set(Object.values(RG.FIELDS).flat())], rb_: ['res', 'wbs', 'act'], ct_: RT.KINDS, tab_: ['report', 'pivot', 'stats', 'print', 'templates', 'commands'], mg_: ['top', 'right', 'bottom', 'left'], pos_: ['left', 'center', 'right'], band_: ['neg', 'zero', '1_5', '6_10', '11_20', 'over20'], av_: ['needs_revision', 'needs_earned_value'], src_: ['recipient', 'project', 'generic'], cm_: RT.COMMANDS.map(c => c.family), cs_: ['generic', 'open'], tip_: [], err_: ['range', 'unit', 'too_many', 'name', 'kind', 'recipient', 'builtin'] };
+      const seen = new Set([...src.matchAll(/'(ws\.f47\.[a-z0-9_]+_)' \+/g)].map(m => m[1]));
+      for (const p of seen) ok(dynF47[p.slice(7)], 'dynamic F47 key prefix ' + p + ' is covered by this test');
+      for (const [p, ids] of Object.entries(dynF47)) for (const i of ids) ok(c10.en['ws.f47.' + p + i] && c10.id['ws.f47.' + p + i], 'string ws.f47.' + p + i);
+      for (const k of ['header', 'footer']) ok(c10.en['ws.f47.' + k] && c10.id['ws.f47.' + k], 'string ws.f47.' + k);
+    }
     const btns = []; // opening tags of <Btn ...>, read to the closing '>' outside braces (props hold arrow functions)
     for (let i = src.indexOf('<Btn'); i >= 0; i = src.indexOf('<Btn', i + 1)) { let d = 0, j = i; for (; j < src.length; j++) { const c = src[j]; if (c === '{') d++; else if (c === '}') d--; else if (c === '>' && d === 0) break; } btns.push(src.slice(i, j + 1)); }
     const bare = btns.filter(b => !/\btip=/.test(b));
