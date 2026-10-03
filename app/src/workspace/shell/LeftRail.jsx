@@ -1,15 +1,13 @@
 // The left rail (U03): icon slots for the Navigator, one per registry category (hover flyout of its screens) and the pinned screens;
 // reorder by drag or Alt+Shift+Up/Down, Hide / Unpin in a context menu, Alt+1..9 jump to a slot, badges for warnings, overload and
 // unsaved work. Replaces the W1 stub (same data-testids: ws-rail, ws-rail-pin-<id>, ws-rail-slot, drop an entry from the Project Window to pin).
-import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import './shell.css';
+import React, { Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import css from './shell.css?inline';
+import { injectCss } from '../windows/injectCss.js';
 import { tr } from '../../i18n/index.js';
 import { CATEGORIES } from '../registry.js';
-import { CATALOG } from '../catalog.js';
-import { buildEntries } from '../logic/projectWindow.js';
 import { getPins } from '../logic/pins.js';
 import * as R from '../logic/rail.js';
-import * as D from '../logic/dock.js';
 import { G } from './glyphs.jsx';
 import NavPanel from './NavPanel.jsx';
 import { usePanels, overloadDays, unsavedEdits } from './adapter.js';
@@ -18,33 +16,10 @@ import { problemCounts } from './problemsFeed.js';
 import { toggleNav, useShellKeys } from './keys.js';
 import './viewSections.js';
 
+// the shell styles ride inside the app script (gzipped there) instead of the uncompressed stylesheet of the single-file build
+injectCss('w2shell', css);
+const Flyout = lazy(() => import('./Flyout.jsx'));
 const catName = (id) => (CATEGORIES.find(c => c.id === id) || { name: id }).name;
-
-function Flyout({ app, id, anchor, hotkey, onClose, onEnter }) {
-  const role = app.wsRole(), entries = useMemo(() => R.flyoutEntries(buildEntries(CATALOG, app.wsFeatures(), role), id), [id, role, app.wsFeatures().length]);
-  const cat = CATEGORIES.find(c => c.id === id);
-  const open = (e, en) => {
-    if (!en.openable) return;
-    onClose();
-    const r = app.wsOpen(en.id);
-    if (r && r.key && (e.ctrlKey || e.metaKey)) app.wsSet(ws => { const g = D.groupOf(ws, r.key); return g ? D.dockGroup(ws, g.gid, 'right') : ws; });
-  };
-  return (
-    <div className="ws-fly" role="menu" data-testid={'ws-fly-' + id} style={{ top: anchor.top, left: anchor.left }} onMouseEnter={onEnter} onMouseLeave={onClose}>
-      <div className="hd"><b>{cat ? cat.name : id}</b>{hotkey ? <span className="kb">{hotkey}</span> : null}<span className="sub">{cat ? cat.hint : ''}</span></div>
-      <div className="list">
-        {entries.map(en => (
-          <button type="button" role="menuitem" key={en.id} className={'it' + (en.openable ? '' : ' off')} disabled={!en.openable} data-testid={'ws-fly-entry-' + en.id}
-            title={en.openable ? '' : en.reason === 'planned' ? tr('ws.rail.planned') : en.reason} onClick={(e) => open(e, en)}>
-            <span className="nm">{en.name}</span><span className="ds">{en.long !== en.name ? en.long : ''}</span>
-            {en.hotkey ? <span className="kb">{en.hotkey}</span> : <span className="kb dim">{en.id}</span>}
-          </button>
-        ))}
-      </div>
-      <div className="ft">{tr('ws.rail.fly_hint')}</div>
-    </div>
-  );
-}
 
 function Ctx({ at, items, onClose }) {
   useEffect(() => {
@@ -159,7 +134,7 @@ function Rail({ app }) {
       {dragging || dropPin ? <div className={'slot' + (dropPin ? ' over' : '')} data-testid="ws-rail-slot" title={tr('ws.rail.drop')}>+</div> : null}
       <span className="grow" />
       <span className="cnt" title={tr('ws.rail.slots', { n: items.length, max: R.RAIL_MAX })}>{items.length}/{R.RAIL_MAX}</span>
-      {fly ? <Flyout app={app} id={fly.id} anchor={fly.anchor} hotkey={fly.hotkey} onClose={() => hideFly(true)} onEnter={() => clearTimeout(timer.current)} /> : null}
+      {fly ? <Suspense fallback={null}><Flyout app={app} id={fly.id} anchor={fly.anchor} hotkey={fly.hotkey} onClose={() => hideFly(true)} onEnter={() => clearTimeout(timer.current)} /></Suspense> : null}
       {ctx ? <Ctx at={ctx.at} items={menuFor(ctx.it)} onClose={() => setCtx(null)} /> : null}
     </nav>
   );
