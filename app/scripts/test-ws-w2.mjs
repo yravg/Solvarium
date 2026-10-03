@@ -6,6 +6,9 @@ import * as P from '../src/workspace/logic/panels.js';
 import * as R from '../src/workspace/logic/rail.js';
 import * as N from '../src/workspace/logic/navTree.js';
 import * as PB from '../src/workspace/logic/problems.js';
+import * as I from '../src/workspace/logic/inspector.js';
+import * as H from '../src/workspace/logic/histogram.js';
+import { drivingPreds } from '../src/analysis/forensics/windows.js';
 import { matchPanelKey } from '../src/workspace/shell/keys.js';
 import { runHealth } from '../src/agent/dcma.js';
 import w2 from '../src/i18n/ws/w2.js';
@@ -138,6 +141,61 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   ok(k('j', { ctrlKey: true }).do === 'bottom' && k('J', { metaKey: true }).do === 'bottom', 'Ctrl+J (Cmd+J) toggles the bottom dock');
   ok(k('i', { altKey: true }).do === 'inspector', 'Alt+I toggles the inspector');
   ok(k('1', { altKey: true, ctrlKey: true }) === null && k('ArrowUp', { altKey: true, shiftKey: true }) === null, 'the window host keys (Ctrl+Alt+n, Alt+Shift+arrows) are left alone');
+}
+
+// ---------- inspector (U04) ----------
+{
+  const base = cpm.makespanWd, solve = (p) => E.solveCPM(p);
+  // quick edits return a copy; the numbers are the engine's
+  const e1 = I.editActivity(proj, 'A7', 'dur', '10');
+  ok(e1.ok && !e1.same && e1.project !== proj && proj.activities.find(a => a.id === 'A7').dur === 9 && e1.project.activities.find(a => a.id === 'A7').dur === 10, 'duration edit returns a copy, the project is untouched');
+  ok(crit.has('A7') && solve(e1.project).makespanWd === base + 1, 'A7 is critical: +1 wd on its duration moves the finish by 1 wd (engine: ' + base + ' to ' + (base + 1) + ')');
+  ok(!crit.has('A5') && solve(I.editActivity(proj, 'A5', 'dur', '8').project).makespanWd === base, 'A5 has float: +1 wd leaves the finish where it was');
+  ok(I.editActivity(proj, 'A7', 'dur', '9').same === true, 'the same value is not an edit');
+  for (const bad of ['', 'x', '-1', '2.5', '10000', ' ']) ok(I.editActivity(proj, 'A7', 'dur', bad).ok === false && I.editActivity(proj, 'A7', 'dur', bad).error === 'dur', 'duration "' + bad + '" is refused');
+  ok(I.editActivity(proj, 'A7', 'dur', ' 0 ').ok && I.editActivity(proj, 'A7', 'dur', '0').project.activities.find(a => a.id === 'A7').dur === 0, 'zero makes a milestone');
+  eq([I.editActivity(proj, 'A7', 'name', '  Piling zone A2 ').project.activities.find(a => a.id === 'A7').name, I.editActivity(proj, 'A7', 'name', '   ').error, I.editActivity(proj, 'A7', 'name', 'x'.repeat(201)).error], ['Piling zone A2', 'name', 'name_long'], 'name is trimmed, empty and over-long refused');
+  const c1 = I.editActivity(proj, 'A7', 'cal', 'all7'); ok(c1.ok && c1.project.activities.find(a => a.id === 'A7').cal === 'all7' && solve(c1.project).ok, 'calendar edit to a known calendar solves');
+  ok(I.editActivity(proj, 'A7', 'cal', 'nope').error === 'cal' && I.editActivity(proj, 'A7', 'cal', 'wd5').same === true, 'unknown calendar refused, same calendar is not an edit');
+  const r1 = I.editActivity(proj, 'A7', 'req:LAB', '4').project.activities.find(a => a.id === 'A7');
+  eq([r1.req.LAB, r1.req.PIL], [4, 1], 'resource demand edit keeps the other demands');
+  ok(!('LAB' in I.editActivity(proj, 'A7', 'req:LAB', '0').project.activities.find(a => a.id === 'A7').req), 'a demand of 0 removes the resource');
+  ok(I.editActivity(proj, 'A7', 'req:ZZZ', '1').error === 'res' && I.editActivity(proj, 'A7', 'req:LAB', '-2').error === 'qty', 'unknown resource and negative demand refused');
+  const l1 = I.editActivity(proj, 'A6', 'lag:0', '5'); ok(l1.ok && l1.project.activities.find(a => a.id === 'A6').preds[0].lag === 5 && l1.project.activities.find(a => a.id === 'A6').preds[0].type === 'SS', 'link lag edit keeps the link type (4SS+3 becomes 4SS+5)');
+  ok(I.editActivity(proj, 'A6', 'lag:3', '5').error === 'link' && I.editActivity(proj, 'A6', 'lag:0', '1000').error === 'lag', 'missing link and an out-of-range lag refused');
+  ok(I.editActivity(proj, 'A99', 'dur', '1').ok === false && I.editActivity(proj, 'A7', 'zip', '1').error === 'field', 'unknown activity or field refused');
+  // links
+  const lr = I.linkRows(proj, 'A9');
+  eq([lr.preds.map(x => x.id), lr.succs.map(x => x.id)], [['A7'], ['A12']], 'A9 links: pred A7, succ A12 (hand read of the data)');
+  eq(I.linkRows(proj, 'A6').preds.map(x => [x.id, x.type, x.lag]), [['A4', 'SS', 3]], 'link type and lag shown');
+  // Why? trace from the real driving predecessors of the engine
+  const rev = { project: proj, cpm, byId: new Map(proj.activities.map(a => [a.id, a])) };
+  const drv = drivingPreds(rev, 'A7'); eq(drv, ['A4'], 'engine: A7 is driven by A4');
+  const w = I.whyTrace({ project: proj, id: 'A7', driving: drv, critical: true, wait: { by: 'A8', res: 'PIL', days: 2 } });
+  ok(w.driving[0].name === 'Bulk excavation — zone A' && w.wait.byName === 'Piling — zone B' && !w.free && w.critical, 'Why? names the driver and the resource blocker');
+  ok(I.whyTrace({ project: proj, id: 'A1', driving: [] }).free, 'a start with no driver, constraint or wait is free');
+  ok(I.whyTrace({ project: { ...proj, activities: proj.activities.map(a => (a.id === 'A3' ? { ...a, cstr: { type: 'SNET', day: 4 } } : a)) }, id: 'A3' }).constraints[0].type === 'SNET', 'constraint shown');
+  // notes + mentions
+  let ext = I.addNote(null, 'A7', '  Check #A12 with #"Site clearing" and #Zed  ', 1000);
+  ok(I.notesOf(ext, 'A7').length === 1 && I.notesOf(ext, 'A7')[0].text.startsWith('Check') && I.notesOf(ext, 'A7')[0].at === 1000, 'note is trimmed and date-stamped');
+  ext = I.addNote(ext, 'A7', 'later', 2000); eq(I.notesOf(ext, 'A7').map(n => n.text.slice(0, 5)), ['later', 'Check'], 'newest first');
+  ok(I.addNote(ext, 'A7', '   ') === null, 'an empty note is refused');
+  const ch = I.mentions('Check #A12 with #"Site clearing" and #Zed', proj);
+  eq(ch.filter(x => x.t === 'chip').map(x => [x.v, x.id]), [['A12', 'A12'], ['Site clearing', 'A3'], ['Zed', null]], 'mention chips resolve by id or name, unknown stay unlinked');
+  ext = I.removeNote(ext, 'A7', I.notesOf(ext, 'A7')[0].id); ok(I.notesOf(ext, 'A7').length === 1, 'remove a note');
+  ok(!('A7' in I.removeNote(ext, 'A7', I.notesOf(ext, 'A7')[0].id).notes), 'the last note removed drops the key');
+  eq(I.nextSteps({ over: 29, problems: 8, critical: 15 }).map(x => x.key), ['select', 'level', 'problems', 'critical'], 'empty state hints');
+  eq(I.nextSteps({ selected: 1 }), [], 'nothing to hint when all is quiet');
+}
+
+// ---------- resource loading series ----------
+{
+  const rl = H.resourceLoad(proj, cpm.usage, cpm.makespan), pil = rl.find(r => r.id === 'PIL');
+  ok(pil.series.reduce((s, x) => s + x, 0) === 9 * 1 + 8 * 1, 'PIL: usage adds up to the demand (A7 9 wd x 1 + A8 8 wd x 1 = 17 unit-days)');
+  ok(pil.cap === 1 && pil.peak >= 1 && pil.over === cpm.overloads.filter(o => o.res === 'PIL').reduce((s, o) => s + o.to - o.from, 0), 'PIL: overloaded days equal the engine overload windows');
+  let tot = 0; for (const r of rl) tot += r.over; let kpi2 = 0; for (const r of proj.resources) for (let t = 0; t <= cpm.makespan; t++) if (cpm.usage[r.id][t] > r.cap) kpi2++;
+  ok(tot === kpi2, 'all resources: overloaded days equal the KPI count (' + kpi2 + ')');
+  const g = H.histogramGeometry([1, 2, 3], 2, 90, 40); ok(g.bars.length === 3 && g.bars[2].over && !g.bars[1].over && g.capY > 0 && g.bars[2].h > g.bars[1].h, 'histogram geometry: bars above the limit flagged');
 }
 
 // ---------- strings ----------
