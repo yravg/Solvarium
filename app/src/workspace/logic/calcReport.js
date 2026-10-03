@@ -67,7 +67,9 @@ export function checkAborts(project, ctx = {}) {
   rules.push(ctx.method === 'previous'
     ? rule('prevVersionMissing', 'check', ctx.previousVersion ? [] : [{ ids: [], vals: {} }])
     : rule('prevVersionMissing', 'na', [], 'only for the Previous version levelling method, which SchedMate does not have'));
-  rules.push(rule('portfolioNoPortfolio', 'na', [], 'the project model has no portfolio flag'));
+  // the portfolio flag of the project properties (F23, project.ext.F23.portfolio): a member of a portfolio that names none
+  const pf = project && project.ext && project.ext.F23 && project.ext.F23.portfolio;
+  rules.push(rule('portfolioNoPortfolio', 'check', pf && pf.member && !String(pf.name || '').trim() ? [{ ids: [], vals: {} }] : []));
   const aborts = rules.flatMap(r => r.items.map(it => ({ rule: r.id, ...it, key: r.id + ':' + it.ids.join(',') })));
   return { rules, aborts };
 }
