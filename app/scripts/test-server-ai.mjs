@@ -74,8 +74,10 @@ try {
   ok((await call('GET', '/api/ai/usage', null, owner)).body.used === 2, 'usage counts the calls made');
 
   console.log('no secret');
-  const bare = createAi({ db: await openTestDb(), secret: '', fetchImpl: fakeFetch });
+  const bareDb = await openTestDb();
+  const bare = createAi({ db: bareDb, secret: '', fetchImpl: fakeFetch });
   let status = 0; try { await bare.save(1, { provider: { id: 'deepseek', apiKey: KEY } }); } catch (e) { status = e.status; }
+  await bareDb.close();
   ok(status === 503, 'without SCHEDMATE_AI_SECRET the server refuses to store a key');
 } finally {
   await new Promise(r => srv.close(r));
