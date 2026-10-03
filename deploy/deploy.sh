@@ -172,7 +172,7 @@ start_release() { # short full : containers on an image that already exists
   export IMAGE_TAG=$1 COMMIT=$2
   git -C "$REPO" checkout --quiet --detach "$2"
   prepare_compose
-  compose up -d --no-build --remove-orphans
+  compose up -d --no-build --remove-orphans || return 1
   # caddy reads its files from the checkout; a plain `up` leaves a running caddy alone, so ask it to re-read
   local mode; mode=$(envget AUTH_MODE); mode=${mode:-on}
   compose exec -T caddy caddy reload --config "/etc/caddy/Caddyfile.$mode" --adapter caddyfile >/dev/null 2>&1 || true
@@ -248,6 +248,7 @@ do_deploy() {
       warn "release $short is not healthy; putting $prev back"
       if start_release "$prev" "$prevfull" && wait_healthy; then warn "rolled back to $prev: the site is up on the old release"; else warn "the rollback to $prev did not come up either; see logs"; fi
     fi
+    [ "$short" = "$prev" ] || docker rmi "schedmate-$INSTANCE:$short" >/dev/null 2>&1 || true
     die "deploy of $short failed (nothing was recorded as current)"
   fi
   front_door_check
