@@ -7,7 +7,7 @@ export const ZOOM_PPD = { hour: 200, day: 20, week: 7, month: 2.8, quarter: 1.2,
 export const PPD_MIN = 0.2, PPD_MAX = 200;
 export const FLOATS = ['tf', 'ff', 'tff'];
 export const ALIGN = ['none', 'day', 'week', 'month'];
-export const LABEL_FIELDS = ['name', 'id', 'dur', 'tf', 'ff', 'sd', 'fd', 'pct', 'res', 'wbs'];
+export const LABEL_FIELDS = ['name', 'id', 'dur', 'tf', 'ff', 'sd', 'fd', 'pct', 'res', 'wbs', 'code'];
 export const LABEL_POS = ['beside', 'above', 'inside'];
 export const COLOR_FIELDS = ['none', 'tf', 'wbs', 'res', 'type', 'cal', 'pct'];
 export const COLOR_PRESETS = ['criticality', 'float', 'wbs', 'resource', 'none'];
@@ -27,7 +27,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   // links (SPG-13/14/15/16)
   linkStyle: 'spider', links: null, shiftLags: false, drivingBold: false, longestPath: false, linksCollapsed: true, resDeps: false,
   // F07 link filters (the beam of the selected activity, driving links only), assignment rows under activities, the shared vertical cursor, material rows (Ctrl+M)
-  linkBeam: false, linkDrivingOnly: false, asgRows: false, asgOpen: {}, showCursor: true, showMaterials: false,
+  linkBeam: false, linkDrivingOnly: false, asgRows: false, asgOpen: {}, showCursor: true, showMaterials: false, chartEdit: true,
   // progress (SPG-10)
   progressField: 'phys', twoTone: false,
   // time scale (SPG-01..05)
@@ -39,7 +39,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   // colour (SPG-17..19)
   colorPreset: 'none', colorField: 'none', colorRules: null, groupInsight: 'critical', groupTint: false,
   // labels (SPG-20/21)
-  labelFields: ['name'], labelPos: 'beside', rowsPerCell: 1, tipFields: ['id', 'name', 'es', 'ls', 'tf', 'ff', 'pct', 'res'],
+  labelFields: ['name'], labelPos: 'beside', rowsPerCell: 1, tipFields: ['id', 'name', 'code', 'es', 'ls', 'tf', 'ff', 'drv', 'pct', 'res'],
   // hierarchy and filters (SPG-22..25)
   expandLevel: null, hideFrom: null, hideUpTo: null, structure: 'wbs', openFilter: 'none', filterRes: '', invertFilter: false, selMode: 'all',
   // diagrams (SPG-27/28/29)
@@ -69,7 +69,7 @@ export function normalizeSettings(s) {
   o.monthNumbering = oneOf(o.monthNumbering, ['calendar', 'project'], D.monthNumbering);
   o.floatKind = oneOf(o.floatKind, FLOATS, D.floatKind);
   o.labelFields = strList(o.labelFields, LABEL_FIELDS, D.labelFields, 3);
-  o.tipFields = strList(o.tipFields, LABEL_FIELDS.concat(['es', 'ls']), D.tipFields, 12);
+  o.tipFields = strList(o.tipFields, LABEL_FIELDS.concat(['es', 'ls', 'drv']), D.tipFields, 12);
   o.labelPos = oneOf(o.labelPos, LABEL_POS, D.labelPos);
   o.rowsPerCell = num(o.rowsPerCell, 1, 3, 1) | 0;
   o.colorPreset = oneOf(o.colorPreset, COLOR_PRESETS, D.colorPreset);
@@ -105,7 +105,7 @@ export function normalizeSettings(s) {
   o.annotations = (Array.isArray(o.annotations) ? o.annotations : []).filter(a => a && typeof a.text === 'string').slice(0, 200)
     .map(a => ({ id: String(a.id || ''), text: a.text.slice(0, 200), date: a.date == null ? null : String(a.date), row: a.row == null ? null : String(a.row) }));
   for (const k of ['links', 'shiftLags', 'drivingBold', 'longestPath', 'linksCollapsed', 'resDeps', 'twoTone', 'autoFit', 'shadeNonWork', 'dataDateLine', 'showAlap', 'showFlex', 'showCompared',
-    'linkBeam', 'linkDrivingOnly', 'asgRows', 'showCursor', 'showMaterials', 'showOnlyInCompared', 'showMilestones', 'showConstraints', 'showGroupBars', 'groupTint', 'invertFilter', 'histAvail', 'histCentre', 'highlightOver']) {
+    'linkBeam', 'linkDrivingOnly', 'asgRows', 'showCursor', 'showMaterials', 'chartEdit', 'showOnlyInCompared', 'showMilestones', 'showConstraints', 'showGroupBars', 'groupTint', 'invertFilter', 'histAvail', 'histCentre', 'highlightOver']) {
     if (k === 'links' && (o[k] == null)) continue;
     o[k] = !!o[k];
   }

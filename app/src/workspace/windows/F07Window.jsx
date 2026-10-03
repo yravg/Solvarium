@@ -3,7 +3,7 @@
 import React from 'react';
 import { normalizeSettings, ZOOMS, PANELS } from '../../analysis/gantt/settings.js';
 import { PALETTE_KEYS, PALETTE_DEFAULT, paletteOf, dcmaCounts, beamOf } from '../logic/ganttPanes.js';
-import { Seg, Field, NumInput, Badge, Section, WinFrame, C, mono, inputStyle, useAppRev } from './c03ui.jsx';
+import { Seg, Field, NumInput, Badge, Section, WinFrame, C, mono, inputStyle, useAppRev, isViewer } from './c03ui.jsx';
 
 const MAX_PANES = 4;
 
@@ -25,7 +25,7 @@ export default function F07Window({ api }) {
   const sel = api.selection()[0] || null;
   const counts = project && cpm ? dcmaCounts(project, cpm) : null;
   const beam = project && sel ? beamOf(project, sel) : null;
-  const canEdit = api.role() !== 'viewer';
+  const canEdit = !isViewer(api);
   const setPal = (k, v) => {
     if (!canEdit) return;
     const ext = api.ext('F07') || {};
