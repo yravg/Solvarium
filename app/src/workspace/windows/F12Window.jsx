@@ -1,0 +1,168 @@
+// F12 Export dialog: every format with its options, the fidelity report before anything is written (what the file carries, what the target cannot hold,
+// warnings and errors with activity IDs; errors block), the writer, the round-trip check of what was written, and the table exports of what is on screen.
+import React from 'react';
+import { FORMATS, withDefaults, exportReport, buildExport, exportRoundTrip, formatById } from '../logic/exportFormats.js';
+import { projectTables } from '../logic/tableExport.js';
+import { icsResources } from '../logic/ics.js';
+import * as DS from '../logic/docSheets.js';
+import { useT, useRev, Chip, Btn, Sec, Check, Findings, Kpi, download, exportCtx, f70Get, f70Set } from './c07kit.jsx';
+import { logAudit } from '../../projects/auditLog.js';
+
+const TABLE_FMT = new Set(['xlsx', 'csv', 'json', 'html']);
+const RT_FMT = new Set(['msp', 'xer', 'p6xml', 'json', 'tsv']);
+
+// the Gantt table as the Gantt tab shows it (filters, collapsed groups, chosen columns); only while that tab is open
+function screenTable(app) {
+  if (!app.state || app.state.tab !== 'gantt') return null;
+  try { const v = app.renderVals(); if (!v.gtBuildModel) return null; const m = v.gtBuildModel(); return { title: m.title, cols: m.cols.map(c => c.label), rows: m.rows.filter(r => r.cells).map(r => r.cells.slice(0, m.cols.length)) }; } catch { return null; }
+}
+
+export default function F12Window({ api, props }) {
+  const t = useT(api), app = api.app, rev = useRev(api);
+  const [fmt, setFmt] = React.useState((props && props.format) || 'msp');
+  const [opts, setOpts] = React.useState({});
+  const [done, setDone] = React.useState(null);
+  const o0 = withDefaults(fmt, opts[fmt]);
+  const setO = (patch) => { setDone(null); setOpts(s => ({ ...s, [fmt]: { ...withDefaults(fmt, s[fmt]), ...patch } })); };
+  const f = formatById(fmt);
+  const onScreen = React.useMemo(() => screenTable(app), [rev, fmt]); // eslint-disable-line react-hooks/exhaustive-deps
+  const o = { ...o0, ...(o0.table === 'gantt' && !onScreen ? { table: 'activities' } : {}) }; // the table as shown only exists while the Gantt tab is open
+  const key = JSON.stringify(o);
+  const project = api.project();
+  const ctx = React.useMemo(() => exportCtx(api, o.table === 'gantt' && onScreen ? { table: onScreen } : {}), [rev, key, onScreen]); // eslint-disable-line react-hooks/exhaustive-deps
+  const report = React.useMemo(() => { try { return exportReport(ctx, fmt, o); } catch (e) { return { ok: false, errors: [{ code: 'x', ids: [], text: String(e.message || e) }], warnings: [], lost: [], notes: [], carries: {}, name: '' }; } }, [ctx, fmt, key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const res = icsResources(project);
+  const tables = projectTables(project);
+  const tableOpts = [...(onScreen ? [['gantt', t('f12_tbl_screen')]] : []), ['activities', t('f12_tbl_activities')], ['links', t('f12_tbl_links')], ['resources', t('f12_tbl_resources')], ['assignments', t('f12_tbl_assignments')]];
+  const tableTitle = (id) => (id === 'gantt' ? (onScreen && onScreen.title) : tables[id] && tables[id].title);
+
+  const doExport = () => {
+    const r = buildExport(ctx, fmt, o);
+    if (!r.ok) { api.toast(t('f12_blocked')); return; }
+    download(api, r.name, r.bytes, r.mime);
+    api.log('export', t('f12_title') + ' · ' + f.label, r.name);
+    try { logAudit('export', { subject: r.name, message: f.label }); } catch { /* audit log unavailable */ }
+    setDone({ name: r.name, size: r.bytes.length, rt: RT_FMT.has(fmt) ? exportRoundTrip(ctx, fmt, o, r) : null, events: r.events });
+  };
+  const copyAsDocument = () => {
+    const tb = o.table === 'gantt' && onScreen ? onScreen : tables[o.table || 'activities'];
+    if (!tb) return;
+    const cur = f70Get(api), code = ('T' + String(cur.docs.length + 1).padStart(2, '0')), doc = DS.fromTable(tb, { code });
+    f70Set(api, { docs: [...cur.docs, doc] }, t('f12_copy_doc'));
+    api.toast(t('f12_copied', { code, n: doc.rows.length }));
+  };
+  const pick = o.resources && o.resources.length ? o.resources : res.map(r => r.id);
+
+  return (
+    <div className="c7" data-testid="f12">
+      <div className="c7-head"><span className="c7-title">{t('f12_title')}</span><span className="c7-sub">{project.name}</span><span className="c7-grow" />
+        <Chip kind="info" testid="f12-stamp">{ctx.stamp || t('f12_day_grid')}</Chip></div>
+      <div className="c7-split">
+        <nav className="c7-side" aria-label={t('f12_formats')} data-testid="f12-formats">
+          {FORMATS.map(x => <button key={x.id} type="button" className="c7-nav" aria-selected={x.id === fmt} onClick={() => { setFmt(x.id); setDone(null); }} data-testid={'f12-fmt-' + x.id}>{x.label}<small>{x.ext}</small></button>)}
+        </nav>
+        <div className="c7-main">
+          <Sec title={t('f12_options')} testid="f12-options">
+            {fmt === 'msp' ? (
+              <>
+                <Check checked={o.links} onChange={v => setO({ links: v })} label={t('f12_msp_links')} testid="f12-msp-links" />
+                <Check checked={o.resources} onChange={v => setO({ resources: v })} label={t('f12_msp_resources')} testid="f12-msp-resources" />
+                <Check checked={o.manual} onChange={v => setO({ manual: v })} label={t('f12_msp_manual')} testid="f12-msp-manual" />
+                <Check checked={o.deadline} onChange={v => setO({ deadline: v })} label={t('f12_msp_deadline')} sub={t('f12_msp_deadline_sub')} testid="f12-msp-deadline" />
+                <Check checked={false} off label={t('f12_msp_cost')} sub={t('f12_msp_cost_off')} />
+                <div className="c7-row">
+                  <label className="c7-lab">{t('f12_msp_dur')}<select value={o.durFormat} onChange={e => setO({ durFormat: +e.target.value })} data-testid="f12-msp-dur"><option value={7}>{t('f12_days')}</option><option value={5}>{t('f12_hours')}</option></select></label>
+                  <label className="c7-lab">{t('f12_msp_lag')}<select value={o.lagFormat} onChange={e => setO({ lagFormat: +e.target.value })} data-testid="f12-msp-lag"><option value={5}>{t('f12_hours')}</option><option value={7}>{t('f12_days')}</option></select></label>
+                </div>
+                <div className="c7-row">
+                  <label className="c7-lab">{t('f12_msp_mpd')}<input type="number" placeholder="480" value={o.minutesPerDay ?? ''} onChange={e => setO({ minutesPerDay: e.target.value === '' ? null : +e.target.value })} data-testid="f12-msp-mpd" /></label>
+                  <label className="c7-lab">{t('f12_msp_mpw')}<input type="number" placeholder="2400" value={o.minutesPerWeek ?? ''} onChange={e => setO({ minutesPerWeek: e.target.value === '' ? null : +e.target.value })} data-testid="f12-msp-mpw" /></label>
+                  <label className="c7-lab">{t('f12_msp_dpm')}<input type="number" placeholder="20" value={o.daysPerMonth ?? ''} onChange={e => setO({ daysPerMonth: e.target.value === '' ? null : +e.target.value })} data-testid="f12-msp-dpm" /></label>
+                </div>
+              </>
+            ) : null}
+            {fmt === 'xer' || fmt === 'p6xml' ? (
+              <>
+                <Check checked={o.cutCodes} onChange={v => setO({ cutCodes: v })} label={t('f12_xer_cut')} testid="f12-xer-cut" />
+                <div className="c7-row" style={{ paddingLeft: 24 }}>
+                  <label className="c7-lab">{t('f12_xer_len')}<input type="number" min="1" max="200" value={o.codeLen} disabled={!o.cutCodes} onChange={e => setO({ codeLen: +e.target.value })} data-testid="f12-xer-len" /></label>
+                  <label className="c7-lab">{t('f12_xer_mode')}<select value={o.codeMode} disabled={!o.cutCodes} onChange={e => setO({ codeMode: e.target.value })} data-testid="f12-xer-mode"><option value="rename">{t('f12_xer_rename')}</option><option value="refuse">{t('f12_xer_refuse')}</option></select></label>
+                </div>
+                <Check checked={o.resourceLinks} onChange={v => setO({ resourceLinks: v })} label={t('f12_xer_reslinks')} sub={ctx.resourceLinks.length ? t('f12_xer_reslinks_n', { n: ctx.resourceLinks.length }) : t('f12_xer_reslinks_none')} testid="f12-xer-reslinks" />
+                <Check checked={o.unusedLinks} onChange={v => setO({ unusedLinks: v })} label={t('f12_xer_unused')} sub={t('f12_xer_unused_sub')} testid="f12-xer-unused" />
+              </>
+            ) : null}
+            {TABLE_FMT.has(fmt) ? (
+              <>
+                {fmt === 'xlsx' || fmt === 'csv' || fmt === 'html' ? (
+                  <div className="c7-row"><label className="c7-lab">{t('f12_scope')}<select value={o.scope} onChange={e => setO({ scope: e.target.value })} data-testid="f12-scope">
+                    <option value={fmt === 'csv' ? 'schedule' : 'gantt'}>{fmt === 'csv' ? t('f12_scope_schedule') : t('f12_scope_gantt')}</option><option value="table">{t('f12_scope_table')}</option></select></label></div>
+                ) : (
+                  <div className="c7-row"><label className="c7-lab">{t('f12_scope')}<select value={o.scope} onChange={e => setO({ scope: e.target.value })} data-testid="f12-scope">
+                    <option value="auto">{t('f12_json_auto')}</option><option value="day-grid">{t('f12_json_day')}</option><option value="table">{t('f12_scope_table')}</option></select></label></div>
+                )}
+                {o.scope === 'table' ? (
+                  <div className="c7-row"><label className="c7-lab">{t('f12_table')}<select value={o.table} onChange={e => setO({ table: e.target.value })} data-testid="f12-table">{tableOpts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+                    <span className="c7-note">{o.table === 'gantt' ? t('f12_tbl_screen_n', { n: onScreen ? onScreen.rows.length : 0 }) : t('f12_tbl_n', { n: tables[o.table] ? tables[o.table].rows.length : 0 })}</span>
+                    {!onScreen ? <Btn kind="link" onClick={() => api.goTab('gantt')} data-testid="f12-open-gantt">{t('f12_tbl_open_gantt')}</Btn> : null}</div>
+                ) : null}
+                <div className="c7-row"><Btn onClick={copyAsDocument} data-testid="f12-copy-doc">{t('f12_copy_doc')}</Btn><span className="c7-note">{t('f12_copy_doc_n')}</span></div>
+              </>
+            ) : null}
+            {fmt === 'tsv' ? (
+              <>
+                <div className="c7-row">
+                  <label className="c7-lab">{t('f13_delim')}<select value={o.delimiter} onChange={e => setO({ delimiter: e.target.value })} data-testid="f12-tsv-delim"><option value={'\t'}>{t('f13_tab')}</option><option value=",">,</option><option value=";">;</option></select></label>
+                  <label className="c7-lab">{t('f13_encoding')}<select value={o.encoding} onChange={e => setO({ encoding: e.target.value })} data-testid="f12-tsv-enc"><option value="utf-8">UTF-8</option><option value="cp1252">cp1252</option><option value="utf-16le">UTF-16</option></select></label>
+                  <label className="c7-lab">{t('f13_dateorder')}<select value={o.dateOrder} onChange={e => setO({ dateOrder: e.target.value })} data-testid="f12-tsv-order"><option value="MDY">M-D-Y</option><option value="DMY">D-M-Y</option></select></label>
+                </div>
+                <Check checked={o.minimal} onChange={v => setO({ minimal: v })} label={t('f13_minimal')} testid="f12-tsv-min" />
+                <div className="c7-row"><Btn onClick={() => api.open('F13', { tab: 'export' })} data-testid="f12-open-f13">{t('f12_open_f13')}</Btn></div>
+              </>
+            ) : null}
+            {fmt === 'svg' ? (
+              <div className="c7-row"><label className="c7-lab">{t('f65_page')}<select value={o.page} onChange={e => setO({ page: e.target.value })} data-testid="f12-svg-page"><option value="">{t('f65_page_single')}</option><option value="A3">A3 (1587 px)</option><option value="A1">A1 (3178 px)</option></select></label></div>
+            ) : null}
+            {fmt === 'ics' ? (
+              <>
+                <div className="c7-note">{t('f12_ics_n')}</div>
+                <div className="c7-row" data-testid="f12-ics-res">{res.map(r => <label key={r.id} className="c7-check"><input type="checkbox" checked={pick.includes(r.id)} onChange={e => setO({ resources: e.target.checked ? [...pick, r.id] : pick.filter(x => x !== r.id) })} data-testid={'f12-ics-' + r.id} />{r.id} {r.name}</label>)}</div>
+                <div className="c7-row">
+                  <label className="c7-lab">{t('f12_from')}<input type="date" value={o.from || ctx.startISO} onChange={e => setO({ from: e.target.value })} data-testid="f12-ics-from" /></label>
+                  <label className="c7-lab">{t('f12_to')}<input type="date" value={o.to || ''} onChange={e => setO({ to: e.target.value || null })} data-testid="f12-ics-to" /></label>
+                  <label className="c7-lab">{t('f12_tz')}<input type="text" placeholder="Asia/Jakarta" value={o.tz} onChange={e => setO({ tz: e.target.value })} data-testid="f12-ics-tz" /></label>
+                </div>
+                <Check checked={o.zip} onChange={v => setO({ zip: v })} label={t('f12_ics_zip')} testid="f12-ics-zip" />
+              </>
+            ) : null}
+            {fmt === 'html' && o.scope !== 'table' ? <div className="c7-note">{t('f12_html_n')}</div> : null}
+          </Sec>
+
+          <Sec title={t('f12_report')} kind={report.errors.length ? 'bad' : report.warnings.length || report.lost.length ? 'warn' : 'good'} testid="f12-report" right={<Chip kind={report.ok ? 'good' : 'bad'} testid="f12-status">{report.ok ? (report.warnings.length ? t('f12_ok_warn', { n: report.warnings.length }) : t('f12_ok')) : t('f12_errors', { n: report.errors.length })}</Chip>}>
+            <div className="c7-kpis" data-testid="f12-carries">
+              <Kpi label={t('f12_k_acts')} value={report.carries.activities ?? '-'} testid="f12-k-acts" /><Kpi label={t('f12_k_links')} value={report.carries.links ?? '-'} testid="f12-k-links" />
+              <Kpi label={t('f12_k_cals')} value={report.carries.calendars ?? '-'} /><Kpi label={t('f12_k_res')} value={report.carries.resources ?? '-'} /><Kpi label={t('f12_k_asg')} value={report.carries.assignments ?? '-'} />
+            </div>
+            <div className="c7-note" style={{ marginTop: 8 }} data-testid="f12-name">{t('f12_file')}: <span className="c7-mono">{report.name}</span></div>
+            {report.notes.map((n, i) => <div key={i} className="c7-note" data-testid="f12-note">· {n}</div>)}
+          </Sec>
+          <Findings list={report.errors} title={t('f12_errors_h')} kind="bad" testid="f12-err" />
+          <Findings list={report.warnings} title={t('f12_warnings_h')} kind="warn" testid="f12-warn" />
+          <Findings list={report.lost} title={t('f12_lost_h')} kind="warn" testid="f12-lost" />
+
+          <div className="c7-row">
+            <Btn kind="primary" disabled={!report.ok} onClick={doExport} data-testid="f12-export">{report.ok ? t('f12_export', { ext: f.ext }) : t('f12_blocked')}</Btn>
+            {done && RT_FMT.has(fmt) ? <Btn onClick={() => setDone(d => ({ ...d, rt: exportRoundTrip(ctx, fmt, o, buildExport(ctx, fmt, o)) }))} data-testid="f12-rt-run">{t('f12_rt_run')}</Btn> : null}
+          </div>
+          {done ? (
+            <Sec title={t('f12_written')} kind={done.rt && done.rt.ok === false ? 'warn' : 'good'} testid="f12-done">
+              <div data-testid="f12-written">{t('f12_written_line', { name: done.name, kb: Math.max(1, Math.round(done.size / 1024)) })}</div>
+              {done.events != null ? <div className="c7-note" data-testid="f12-events">{t('f12_ics_events', { n: done.events })}</div> : null}
+              {done.rt ? <div data-testid="f12-rt" style={{ marginTop: 6 }}><Chip kind={done.rt.ok ? 'good' : done.rt.ok === false ? 'bad' : 'na'}>{t('f12_rt')}</Chip> <span data-testid="f12-rt-text">{done.rt.text}</span></div> : null}
+            </Sec>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}

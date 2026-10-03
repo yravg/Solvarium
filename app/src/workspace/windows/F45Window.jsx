@@ -1,0 +1,93 @@
+// F45 Interchange fidelity: the format x entity matrix (Scheduled / Carried / Lost, both ways), live round trips on the open project and on the Riverside
+// demo, the Spider-only attributes carried with their counts, the suites behind the claims, the .sprj message and the decision record, and the gated IFC card.
+import React from 'react';
+import * as FD from '../logic/fidelity.js';
+import { useT, useRev, Chip, Btn, Sec, Kpi, DropZone } from './c07kit.jsx';
+
+const KIND = { S: 'good', C: 'info', L: 'bad' };
+
+export default function F45Window({ api }) {
+  const t = useT(api), rev = useRev(api);
+  const [rt, setRt] = React.useState(null);
+  const [native, setNative] = React.useState(null);
+  const [busy, setBusy] = React.useState(false);
+  const project = api.project(), m = React.useMemo(() => FD.matrix(), []);
+  const so = React.useMemo(() => FD.spiderOnly(project), [rev, project]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ci = FD.CI_SUITES;
+  const run = (which) => {
+    setBusy(true);
+    setTimeout(() => { // let the busy state paint
+      try {
+        const E = api.engine(), start = api.app.day0ISO ? api.app.day0ISO() : '2024-07-15';
+        const p = which === 'demo' ? E.datasets.construction() : project;
+        setRt({ which, name: which === 'demo' ? 'Riverside' : project.name, rows: FD.roundTrips({ E, project: p, startISO: start }), n: p.activities.length });
+      } catch (e) { setRt({ which, error: String(e.message || e) }); }
+      setBusy(false);
+    }, 20);
+  };
+  const onSprj = (files) => { const f = files[0]; setNative(FD.nativeFileMessage(f.name, f.bytes) || { other: true, name: f.name }); };
+  const counts = FD.stateCounts();
+
+  return (
+    <div className="c7" data-testid="f45">
+      <div className="c7-head"><span className="c7-title">{t('f45_title')}</span><span className="c7-sub">{t('f45_sub')}</span></div>
+      <div className="c7-body">
+        <Sec title={t('f45_matrix')} testid="f45-matrix" right={<span className="c7-note">{t('f45_legend')}: <Chip kind="good">{t('f45_s')}</Chip> <Chip kind="info">{t('f45_c')}</Chip> <Chip kind="bad">{t('f45_l')}</Chip></span>}>
+          <div className="c7-scroll" style={{ maxHeight: 360 }}>
+            <table className="c7-tbl c7-matrix"><thead><tr><th>{t('f45_format')}</th>{FD.ENTITIES.map(e => <th key={e}>{t('f45_e_' + e)}</th>)}</tr></thead>
+              <tbody>{m.map(f => (
+                <tr key={f.id} data-testid={'f45-row-' + f.id}><td>{f.label}</td>
+                  {FD.ENTITIES.map(e => { const c = f.cells[e]; return <td key={e} title={c.note} data-testid={'f45-cell-' + f.id + '-' + e}>
+                    <Chip kind={KIND[c.in]} title={t('f45_in')}>{c.in}</Chip> <Chip kind={KIND[c.out]} title={t('f45_out')}>{c.out}</Chip></td>; })}</tr>))}</tbody></table>
+          </div>
+          <div className="c7-note" style={{ marginTop: 6 }}>{t('f45_counts', { s: counts.S, c: counts.C, l: counts.L })} {t('f45_hover')}</div>
+        </Sec>
+
+        <Sec title={t('f45_rt')} testid="f45-rt" right={<span className="c7-row"><Btn kind="primary" onClick={() => run('open')} disabled={busy} data-testid="f45-rt-open">{t('f45_rt_open')}</Btn><Btn onClick={() => run('demo')} disabled={busy} data-testid="f45-rt-demo">{t('f45_rt_demo')}</Btn></span>}>
+          {!rt ? <div className="c7-note">{t('f45_rt_none')}</div> : rt.error ? <div data-testid="f45-rt-error">{rt.error}</div> : (
+            <>
+              <div className="c7-note" data-testid="f45-rt-title">{t('f45_rt_title', { name: rt.name, n: rt.n })}</div>
+              <table className="c7-tbl"><thead><tr><th>{t('f45_format')}</th><th>{t('f45_result')}</th><th className="n">{t('f45_cpm')}</th></tr></thead>
+                <tbody>{rt.rows.map(r => <tr key={r.id} data-testid={'f45-rt-' + r.id}><td>{r.label}</td><td><Chip kind={r.ok ? 'good' : r.lossy ? 'warn' : 'bad'}>{r.ok ? t('f45_pass') : r.lossy ? t('f45_lossy') : t('f45_fail')}</Chip> {r.detail}</td><td className="n">{r.cpm[1] == null ? r.cpm[0] : r.cpm[0] + ' → ' + r.cpm[1]}</td></tr>)}</tbody></table>
+            </>
+          )}
+        </Sec>
+
+        <Sec title={t('f45_attrs')} testid="f45-attrs">
+          {!so.available ? <div className="c7-note" data-testid="f45-attrs-none">{t('f45_attrs_none')}</div> : (
+            <>
+              <div className="c7-note">{t('f45_attrs_src', { kept: so.kept })} {so.carry ? (so.carry.dropped ? t('f45_carry_dropped', { kb: Math.round(so.carry.chars / 1024) }) : t('f45_carry_ok', { kb: Math.round(so.carry.chars / 1024) })) : ''}</div>
+              <table className="c7-tbl"><tbody>{so.list.map(a => <tr key={a.label} data-testid="f45-attr"><td>{a.label}</td><td className="n">{a.count}</td></tr>)}</tbody></table>
+              {!so.list.length ? <div className="c7-note">{t('f45_attrs_empty')}</div> : null}
+            </>
+          )}
+        </Sec>
+
+        <Sec title={t('f45_ci')} testid="f45-ci">
+          <div className="c7-kpis">{ci.map(x => <div key={x.script} className="c7-kpi" data-testid={'f45-ci-' + x.script.replace(/:/g, '-')}><b className="c7-mono" style={{ fontSize: 12 }}>npm run {x.script}</b><span>{x.what}</span></div>)}</div>
+          <div className="c7-note" style={{ marginTop: 6 }}>{t('f45_ci_n')}</div>
+        </Sec>
+
+        <Sec title={t('f45_native')} testid="f45-native">
+          <DropZone onFiles={onSprj} label={t('f45_native_drop')} accept=".sprj,.sdoc" multiple={false} testid="f45-native-drop" />
+          {native ? (
+            native.other ? <div className="c7-note" data-testid="f45-native-other" style={{ marginTop: 8 }}>{t('f45_native_other', { name: native.name })}</div> : (
+              <div style={{ marginTop: 8 }} data-testid="f45-native-card"><Chip kind="warn">{native.ext}</Chip> {native.version ? <Chip kind="info" testid="f45-native-ver">Spider {native.version}</Chip> : null}
+                <div data-testid="f45-native-text" style={{ marginTop: 4 }}>{native.text}</div>
+                <div className="c7-row">{native.routes.map(r => <Chip key={r} kind="good">{r}</Chip>)}<Btn onClick={() => api.open('F13')} data-testid="f45-open-f13">F13</Btn><Btn onClick={() => api.open('F16')} data-testid="f45-open-f16">F16</Btn></div></div>
+            )
+          ) : null}
+          <div style={{ marginTop: 10 }} data-testid="f45-decision">
+            <b>{FD.DECISION_SPRJ.title}</b> <Chip kind="info">{FD.DECISION_SPRJ.status}</Chip>
+            <div className="c7-note" style={{ marginTop: 4 }}>{FD.DECISION_SPRJ.reason}</div>
+            <div className="c7-note">{t('f45_revisit')}: {FD.DECISION_SPRJ.revisit}</div>
+          </div>
+        </Sec>
+
+        <Sec title={t('f45_ifc')} testid="f45-ifc" kind="warn" right={<Chip kind="na">{t('f45_gated')}</Chip>}>
+          <div className="c7-note">{FD.IFC.reason}</div>
+        </Sec>
+      </div>
+    </div>
+  );
+}
