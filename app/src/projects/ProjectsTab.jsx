@@ -4,6 +4,7 @@ import './projects.css';
 import { CATALOG, isTutorial, isDemoGalleryProject, latestCutoff, fmtDate, ago } from './store.js';
 import ParityBadge from './ParityBadge.jsx';
 import { openFeature } from '../workspace/open.js';
+import { FEATURES } from '../workspace/features.js';
 import { tr } from '../i18n/index.js';
 import { TOP, shapeLibrary, pickedLibrary, entriesFromInput, entriesFromHandle } from './libraryCats.js';
 import { ProfileChoice } from '../views/SpiderBits.jsx';
@@ -185,6 +186,23 @@ function CatalogCard({ c, pv }) {
   );
 }
 
+// Portfolios and documents (F02 SP-04-01): launcher cards into the programme (F75) and the report / document screens, shown only when those screens are built.
+const HOME_LAUNCHERS = [
+  { group: 'Portfolios', id: 'F75', code: 'PORTFOLIO', desc: 'Programme of projects: Projects Gantt, hierarchy, shared resources and the aggregate dashboard' },
+  { group: 'Documents', id: 'F47', code: 'REPORTS', desc: 'Report templates, period grids, print preview and page setup for the open project' },
+  { group: 'Documents', id: 'F38', code: 'DOCS', desc: 'Documentation hub: sources, schema, requirements and scope map' },
+];
+function LauncherCard({ l }) {
+  const name = (FEATURES.find(f => f.id === l.id) || {}).name || l.id;
+  return (
+    <div className="project-card template" role="button" tabIndex={0} onClick={() => openFeature(l.id)} onKeyDown={keyOpen(() => openFeature(l.id))} data-testid={'home-launch-' + l.id}>
+      <div className="project-card-top"><div><div className="project-name">{name}</div><div className="project-industry">{l.group}</div></div><span className="project-chip">{l.code}</span></div>
+      <div className="project-meta">{l.desc}</div>
+      <div className="project-card-foot"><span>{l.id} · opens a window</span></div>
+    </div>
+  );
+}
+
 export function ProjectsHome({ pv }) {
   const mine = pv.rows.filter(p => !isDemoGalleryProject(p)).sort((a, b) => a.code.localeCompare(b.code));
   const demos = pv.rows.filter(isDemoGalleryProject);
@@ -212,6 +230,7 @@ export function ProjectsHome({ pv }) {
         ) : (
           <div className="projects-empty">No saved projects yet. Create a blank project, import a schedule, or open a Demo.</div>
         )}
+        {['Portfolios', 'Documents'].map(g => { const ls = HOME_LAUNCHERS.filter(l => l.group === g && FEATURES.some(f => f.id === l.id)); return ls.length ? <React.Fragment key={g}><h3>{g}</h3><div className="projects-grid" data-testid={'home-group-' + g}>{ls.map(l => <LauncherCard key={l.id} l={l} />)}</div></React.Fragment> : null; })}
         <h3>Templates</h3>
         <div className="projects-grid">{CATALOG.filter(c => c.shelf === 'templates').map(c => <CatalogCard key={c.key} c={c} pv={pv} />)}</div>
         <FolderLibrary pv={pv} />

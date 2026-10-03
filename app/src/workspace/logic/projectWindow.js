@@ -73,3 +73,6 @@ export function splitHl(text, hl) {
 
 export const toggleFav = (list, id) => (list.includes(id) ? list.filter(x => x !== id) : [...list, id]);
 export const pushRecent = (list, id, max = RECENT_MAX) => [id, ...(list || []).filter(x => x !== id)].slice(0, max);
+
+// How an entry opens (U01 SP-UX-01-05): Click = floating, Shift+Click = a tab group with the latest other window, Ctrl / Cmd+Click = dock right.
+export const openMode = (e = {}) => (e.shiftKey ? 'tab' : e.ctrlKey || e.metaKey ? 'dock-right' : 'float');

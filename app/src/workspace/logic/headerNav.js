@@ -37,3 +37,15 @@ export function visibleGroups(width, groups = GROUPS) {
   const n = slotsFor(width);
   return n >= groups.length ? { shown: groups.map(g => g.id), more: [] } : { shown: groups.slice(0, n).map(g => g.id), more: groups.slice(n).map(g => g.id) };
 }
+
+// "G" then a letter opens a screen (the key column of the grouped menus). Letters are unique across the screens.
+export const GO_KEYS = { dash: 'D', gantt: 'G', data: 'T', agent: 'A', models: 'M', timecost: 'C', assurance: 'U', risk: 'R', forensics: 'F', reports: 'P', sim: 'I', how: 'H', drag: 'L', valid: 'V' };
+export const goTab = (letter) => { const L = String(letter || '').toUpperCase(); const e = Object.entries(GO_KEYS).find(([, k]) => k === L); return e ? e[0] : null; };
+
+// Alt+Shift+1..6: the group by position, and the screen it opens (the last used one when it still belongs to the group).
+export const groupByNumber = (n) => (GROUPS[n - 1] ? GROUPS[n - 1].id : null);
+export function groupTarget(gid, last = {}) {
+  const g = GROUPS.find(x => x.id === gid);
+  return g ? (g.tabs.includes(last[gid]) ? last[gid] : g.tabs[0]) : null;
+}
+export function rememberLast(last, tab) { const g = groupOf(tab); return g ? { ...last, [g]: tab } : last; }

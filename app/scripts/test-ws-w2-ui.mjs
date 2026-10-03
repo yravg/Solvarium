@@ -248,7 +248,9 @@ try {
   // edits and notes survive Save version and a reload (a stored project version)
   await pg.evaluate(() => { localStorage.removeItem('airl.ws.panels.v1:local'); });
   await gotoTab('Projects'); await pg.waitForSelector('text=My projects');
-  await pg.click(T('catalog-card-DEMO-J30')); await pg.waitForSelector('text=Take a tour of DEMO-J30?'); await pg.click('button:text-is("Just open")');
+  await pg.click(T('catalog-card-DEMO-J30'));
+  if (await pg.waitForSelector(T('ws-unsaved'), { timeout: 2000 }).catch(() => null)) await pg.click(T('ws-unsaved-discard')); // the demo has edits: the F02 prompt asks first
+  await pg.waitForSelector('text=Take a tour of DEMO-J30?'); await pg.click('button:text-is("Just open")');
   await pg.waitForSelector(T('version-picker'));
   await pg.keyboard.press('Alt+i'); await pg.waitForSelector(T('insp-panel'));
   const j5 = await app(() => window.__wsApp.project.activities.find(a => a.id === 'J5').dur);
@@ -531,6 +533,123 @@ try {
   await pg.click(T('act-save-now')); await pg.waitForFunction((n) => document.querySelectorAll('[data-testid="version-picker"] option').length === n + 1, nOpt);
   ok(/Last saved \d\d:\d\d/.test(await txt(T('act-save'))), 'Save now saves a new version and the strip shows when');
   await pg.evaluate(() => localStorage.removeItem('airl.ws.panels.v1:local'));
+
+
+  // ================= canvas alignment (U01 .. U11 gaps) =================
+  await pg.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('airl.ws.panels') || k.startsWith('airl.ws.U0')) localStorage.removeItem(k); });
+  await openRiverside(); await gotoTab('Gantt');
+
+  // ---- U05: Ctrl+J then a number, Ctrl+Shift+J height, Shift+Esc, follow toggles, Gantt cursor date, Problems filter / F8, report list ----
+  await pg.keyboard.press('Control+j'); await pg.waitForSelector(T('bp-panel'));
+  await pg.keyboard.press('3');
+  ok(await pg.getAttribute(T('bp-panel'), 'data-tab') === 'log', 'U05: Ctrl+J then 3 opens the third tab (Undo and logbook)');
+  ok(await pg.locator(T('bp-badge-log')).count() === 0, 'U05: a fresh project has no log badge');
+  const h0 = Number(await pg.getAttribute(T('bp-panel'), 'data-h'));
+  await pg.keyboard.press('Control+Shift+J'); await pg.waitForTimeout(150);
+  ok(Number(await pg.getAttribute(T('bp-panel'), 'data-h')) !== h0, 'U05: Ctrl+Shift+J cycles the dock height (' + h0 + ' to ' + await pg.getAttribute(T('bp-panel'), 'data-h') + ')');
+  await pg.keyboard.press('Shift+Escape'); await pg.waitForTimeout(150);
+  ok(await pg.locator('.ws-bottom.max').count() === 1, 'U05: Shift+Esc maximises the dock');
+  await pg.keyboard.press('Shift+Escape'); await pg.waitForTimeout(100);
+  await pg.click(T('bp-tab-report'));
+  ok(await pg.locator(T('bp-over-list')).count() === 1, 'U05: the report lists the resources above their limit');
+  await pg.locator('[data-testid^="bp-over-rs-"]').first().click();
+  ok(await pg.getAttribute(T('bp-panel'), 'data-tab') === 'resources', 'U05: its Resources link opens the Resources tab');
+  await pg.mouse.move(700, 470); await pg.mouse.move(760, 480);
+  await pg.waitForSelector(T('bp-cursor-read'), { timeout: 4000 }).catch(() => {});
+  ok(await pg.locator(T('bp-cursor-read')).count() === 1 && await pg.locator(T('hist-cursor')).count() === 1, 'U05: the Resources tab follows the Gantt cursor date (read-out and marked day)');
+  await pg.click(T('bp-menu')); await pg.click(T('bp-menu-follow-cursor'));
+  ok(await pg.locator(T('bp-cursor-read')).count() === 0, 'U05: the follow-cursor toggle in the panel menu switches it off');
+  ok(await pg.locator(T('bp-menu-float')).count() === 1 && await pg.locator(T('bp-menu-reset')).count() === 1, 'U05: the panel menu has Float as a window and Reset dock');
+  await pg.click(T('bp-menu-reset')); await pg.waitForTimeout(100);
+  await pg.click(T('bp-tab-problems'));
+  await pg.fill(T('bp-pfilter'), 'zzz-no-such'); ok(await pg.locator('[data-testid^="bp-prob-"]').count() === 0, 'U05: the Problems filter box narrows the list');
+  await pg.fill(T('bp-pfilter'), '');
+  await pg.click(T('bp-pnext')); await pg.waitForTimeout(150);
+  ok(await pg.locator('.prow.cur').count() === 1, 'U05: Next problem marks the current row');
+  await pg.click(T('bp-close'));
+
+  // ---- U10: go-to keys and Alt+Shift+n in the grouped header ----
+  await pg.click(T('hdr-layout')); await pg.click(T('hdr-nav-groups')); await pg.keyboard.press('Escape');
+  await pg.click(T('hdr-group-plan'));
+  ok(/^G D$/.test(await txt(T('hdr-key-dash'))) && await pg.locator(T('hdr-all-features')).count() === 1, 'U10: the Plan menu shows each screen\'s key and the All features row');
+  await pg.keyboard.press('Escape'); await pg.click('body', { position: { x: 5, y: 450 } });
+  await pg.keyboard.press('g'); await pg.keyboard.press('d'); await pg.waitForTimeout(150);
+  ok(await pg.locator('.gt-tabs [aria-selected="true"]').count() >= 1 && await app(() => window.__wsApp.state.tab) === 'dash', 'U10: G then D opens the Dashboard');
+  await app(() => window.__wsApp.setState({ tab: 'gantt' })); await app(() => window.__wsApp.setState({ tab: 'forensics' }));
+  await pg.keyboard.press('Alt+Shift+Digit1'); await pg.waitForTimeout(150);
+  ok(await app(() => window.__wsApp.state.tab) === 'gantt', 'U10: Alt+Shift+1 opens the last used screen of the Plan group (Gantt)');
+  await pg.click(T('hdr-layout')); await pg.click(T('hdr-nav-tabs')); await pg.keyboard.press('Escape');
+  await gotoTab('Gantt');
+
+  // ---- U04: free float, notes with # and @, author initials, tab shortcut, empty-state agent step ----
+  await app(() => window.__wsApp.wsApi().select(['A7']));
+  await pg.keyboard.press('Alt+i'); await pg.waitForSelector(T('insp-panel'));
+  ok(/\d/.test(await txt(T('insp-ff'))) || (await txt(T('insp-ff'))) === '—', 'U04: the Properties card has a Free float row (' + await txt(T('insp-ff')) + ')');
+  ok(await pg.locator(T('insp-driving')).count() === 1, 'U04: and a Driving pred. row');
+  await pg.keyboard.press('Control+Alt+n'); await pg.waitForTimeout(150);
+  ok(await pg.getAttribute(T('insp-panel'), 'data-tab') === 'notes', 'U04: Ctrl+Alt+N opens the Notes tab');
+  await pg.click(T('insp-note-input')); await pg.keyboard.type('check #A1');
+  await pg.waitForSelector(T('insp-note-pick'));
+  ok(await pg.locator('[data-testid^="insp-pick-"]').count() > 0, 'U04: typing # offers matching activities');
+  await pg.keyboard.press('Enter');
+  ok(/#A1\d?\b/.test(await pg.inputValue(T('insp-note-input'))), 'U04: Enter inserts the chosen activity as a # token');
+  await pg.keyboard.type('and @'); await pg.waitForTimeout(100);
+  const people = await pg.locator('[data-testid="insp-note-pick"] button').count();
+  ok(people > 0, 'U04: typing @ offers people (' + people + ')');
+  await pg.keyboard.press('Escape');
+  await pg.click(T('insp-note-add')); await pg.waitForSelector(T('insp-note'));
+  ok(await txt(T('insp-note-by')) === 'ME', 'U04: a note carries its author initials');
+  ok(await pg.locator(T('insp-badge-notes')).count() === 1, 'U04: the Notes tab shows a count badge');
+  ok(/Ctrl\+Alt\+L/.test(await pg.getAttribute(T('insp-tab-loading'), 'title')), 'U04: the Loading tab names its shortcut');
+  await app(() => window.__wsApp.wsApi().select([]));
+  await pg.click(T('insp-tab-props')); await pg.waitForSelector(T('insp-empty'));
+  ok(await pg.locator(T('insp-step-agent')).count() === 1, 'U04: the empty state asks to try the agent');
+  await pg.click(T('insp-close'));
+
+  // ---- U03: Customize rail, Esc clears the navigator filter, Save current view, recent views ----
+  await pg.click(T('ws-rail-cat-plan'), { button: 'right' });
+  await pg.click(T('ws-rail-menu-customise')); await pg.waitForSelector(T('ws-rail-customise'));
+  ok(/of 16 slots/.test(await txt(T('ws-rail-count'))), 'U03: Customize rail states N of 16 slots');
+  await pg.click(T('ws-rail-toggle-cat-lab')).catch(() => {});
+  await pg.click(T('ws-rail-reset')); await pg.keyboard.press('Escape'); await pg.waitForTimeout(100);
+  await pg.keyboard.press('Alt+1'); await pg.waitForSelector(T('nav-body'));
+  await pg.fill(T('nav-filter'), 'pil'); await pg.press(T('nav-filter'), 'Escape');
+  ok(await pg.inputValue(T('nav-filter')) === '', 'U03: Esc clears the navigator filter');
+  await pg.click(T('nav-tab-views'));
+  await pg.fill(T('nav-view-name'), 'Planning view'); await pg.click(T('nav-view-save')); await pg.waitForTimeout(300);
+  ok((await pg.locator(T('nav-views') + ' .ws-nav-item .lb').allInnerTexts()).includes('Planning view'), 'U03: Save current view adds it to the Views tab');
+  await pg.click(T('nav-tab-recent'));
+  ok((await pg.locator(T('nav-recent') + ' .ws-nav-item').allInnerTexts()).some(x => /Planning view/.test(x)), 'U03: a saved view you applied or saved shows in Recent');
+
+  // ---- U11: job with progress toast and Cancel, error Details and Retry, stack fold, proposal buttons, footer ----
+  await app(async () => { const m = await import('/src/workspace/shell/jobStore.js'); window.__jobs = m.jobs; window.__cancelled = 0; m.jobs.start({ id: 't-level', kind: 'level', label: 'Variant 2 of 8', cancel: () => { window.__cancelled++; } }); m.jobs.update('t-level', { pct: 25 }); });
+  await pg.waitForTimeout(150);
+  ok(await pg.locator(T('toast-progress')).count() === 0, 'U11: no progress toast before 300 ms');
+  await pg.waitForSelector(T('toast-progress'), { timeout: 3000 });
+  ok(/Levelling/.test(await txt(T('toast-progress'))) && /25 %/.test(await txt(T('toast-progress'))), 'U11: the progress toast shows after 300 ms with the percentage');
+  await openCentre();
+  ok(await pg.locator(T('act-job-t-level')).count() === 1, 'U11: the same job is listed under Running in the activity centre');
+  await pg.click(T('act-close'));
+  await pg.click(T('toast-progress-cancel')); await pg.waitForTimeout(100);
+  ok(await app(() => window.__cancelled) === 1, 'U11: Cancel on the toast reaches the job');
+  await app(() => window.__jobs.done('t-level'));
+  await app(() => { window.__retried = 0; window.__wsApp.toastError('Levelling failed', { details: 'no variant could be levelled', retry: () => { window.__retried++; } }); });
+  await pg.waitForSelector(T('toast-details'));
+  await pg.click(T('toast-details'));
+  ok(/no variant/.test(await txt(T('toast-details-text'))), 'U11: an error toast opens its Details');
+  await pg.click(T('toast-retry'));
+  ok(await app(() => window.__retried) === 1, 'U11: Retry runs the raiser\'s action');
+  await app(() => { for (let i = 1; i <= 5; i++) window.__wsApp.toastUndo('Earlier message ' + i); window.__wsApp.toastUndo('Latest message'); });
+  await pg.waitForSelector(T('toast-more'));
+  ok(/\+\d+ more in Activity centre/.test(await txt(T('toast-more'))), 'U11: more than two earlier toasts fold into +N more in Activity centre');
+  await pg.evaluate(() => window.__wsApp.agentSend('Add 20% to the duration of #A7'));
+  await pg.waitForFunction(() => window.__wsApp.state.agent.msgs.some(x => x.proposal && x.proposal.status === 'pending'), null, { timeout: 20000 });
+  await openCentre();
+  ok(await pg.locator(T('act-proposal-accept')).count() === 1 && await pg.locator(T('act-proposal-reject')).count() === 1, 'U11: the agent proposal notification has Accept and Reject buttons');
+  await pg.click(T('act-proposal-reject')); await pg.waitForTimeout(300);
+  ok(await pg.locator(T('act-proposal-accept')).count() === 0, 'U11: Reject decides it right there');
+  ok(/30 s/.test(await txt(T('act-save-auto'))) && await pg.locator(T('act-foot')).count() === 1 && await pg.locator(T('act-notify-settings')).count() === 1, 'U11: autosave interval, the logbook footer and Notification settings are in the centre');
+  await pg.click(T('act-close'));
 
   ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors[0] : ''));
 } catch (e) {
