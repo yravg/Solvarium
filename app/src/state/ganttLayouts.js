@@ -160,7 +160,10 @@ export const ganttLayoutActions = {
         { type: 'select', key: 'compareKey', label: T('compareKey'), value: s.compareKey, options: cmpOpts.map(([v, l]) => ({ value: v, label: l })), onChange: (v) => this.gtSet('compareKey', v) },
         toggle('showOnlyInCompared', 'showOnlyInCompared'),
         toggle('showMilestones', 'showMilestones'), toggle('showConstraints', 'showConstraints'), toggle('showGroupBars', 'showGroupBars'),
-        num('minGap', 'minGap', 0, 240), { type: 'note', text: this.gtCpmSourceText() },
+        num('minGap', 'minGap', 0, 240),
+        { type: 'toggle', key: 'whyClick', label: tr('ws.f53.gantt_click'), on: s.whyClick !== false, onClick: () => this.gtSet('whyClick', !(s.whyClick !== false)) },
+        { type: 'toggle', key: 'whyCol', label: tr('ws.f53.gantt_col'), on: !!s.whyCol, onClick: () => this.gtSet('whyCol', !s.whyCol) },
+        { type: 'note', text: this.gtCpmSourceText() },
       ],
       time: [
         choice('zoom', 'zoom', [['hour', T('z.hour')], ['day', T('z.day')], ['week', T('z.week')], ['month', T('z.month')], ['quarter', T('z.quarter')], ['year', T('z.year')], ['whole', T('z.whole')], ['fromDD', T('z.fromDD')]].map(([v, l]) => [v, l])),

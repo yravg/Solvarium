@@ -13,6 +13,7 @@ import { unzipSync, strFromU8 } from 'fflate';
 import { collapseCommand, keyCommand, animateRows, isReduced, flipDeltas, changedCells, toastModel, createProgress, zoomAt, scrubDay, stepFor, FLASH_COLOR, FLASH_MS, GHOST_MS, ROW_MS, TOAST_MS, PROGRESS_DELAY_MS } from '../src/workspace/logic/motion.js';
 import { planMove, planDuration, planLink, planUnlink, planSetNet, planCreate, planNewAfter, planDelete, drivingPredOf, impact, menuModel, canEditBar, linkTypeFor } from '../src/workspace/logic/ganttEdit.js';
 import { earnedSeries, beamOf, linkFilter, fitNameWidth, asgRows, paneAxis, paletteOf, PALETTE_DEFAULT, isHammock, dcmaCounts, statusLine } from '../src/workspace/logic/ganttPanes.js';
+import { explainWhy, delayReasons, reasonText, workingIntervals } from '../src/workspace/logic/whyTrace.js';
 import { reviewModel, reviewSettings, thresholdCritical, consistency, fnltExample, dragSamples, dayGridNet } from '../src/workspace/logic/floatReview.js';
 
 let n = 0;
@@ -227,8 +228,8 @@ async function versionKeeps(key, value) {
   ok(drivingPredOf(pd, E.solveCPM(pd), 'A') === null, 'F22: a start activity has no driving predecessor');
   // menus
   const ids = (m) => m.filter(x => !x.sep).map(x => x.id);
-  eq(ids(menuModel('row', { role: 'planner' })), ['props', 'newAfter', 'delete', 'copy'], 'F22: row menu: Properties, New, Delete, Copy');
-  eq(ids(menuModel('bar', { role: 'planner', hasPredLinks: true })), ['props', 'newAfter', 'delete', 'linkFrom', 'linkTo', 'removeLinks', 'setNet', 'copy'], 'F22: bar menu adds the link commands and the start constraint');
+  eq(ids(menuModel('row', { role: 'planner' })), ['props', 'why', 'newAfter', 'delete', 'copy'], 'F22: row menu: Properties, Why?, New, Delete, Copy');
+  eq(ids(menuModel('bar', { role: 'planner', hasPredLinks: true })), ['props', 'why', 'newAfter', 'delete', 'linkFrom', 'linkTo', 'removeLinks', 'setNet', 'copy'], 'F22: bar menu adds the link commands and the start constraint');
   eq(ids(menuModel('column', { columnKey: 'ff', hideable: true })), ['autofit', 'hide', 'sortAsc', 'sortDesc', 'columns'], 'F22: column menu: autofit, hide, sort, columns');
   ok(!ids(menuModel('column', { columnKey: 'name', hideable: false })).includes('hide'), 'F22: a column that cannot be hidden has no Hide');
   const area = menuModel('area', { role: 'planner', hasSel: true });
@@ -414,6 +415,82 @@ async function versionKeeps(key, value) {
   const m = { title: 't', cols: [{ label: 'ID', w: 40, just: 'center' }, { label: 'SIGNAL', w: 60, just: 'flex-start' }], rows: [{ kind: 'act', h: 20, cells: ['A1', 'G'], cellColors: [null, '#2F6B4F'] }], top: [], bottom: [], chartW: 100, headH: 46 };
   const svg = ganttSvg(m);
   ok(/<rect x="43" y="\d+(\.\d+)?" width="54" height="16" rx="3" fill="#2F6B4F"\/>/.test(svg), 'F52: the SVG draws the signal cell in its colour');
+}
+
+// ---------------------------------------------------------------------------------------------------------------- F53
+{
+  const H = 400, wk7 = [1, 1, 1, 1, 1, 1, 1], wk5 = [1, 1, 1, 1, 1, 0, 0];
+  const mk = (week, acts, extra = {}) => ({ key: 'x', name: 'x', unit: 'd', horizon: H, defaultCal: 'c', calendars: { c: E.makeCalendar('c', 'Five day week', week, 0, H) }, resources: [{ id: 'X', name: 'Crane', cap: 1, rate: 10, color: '#3E7CB1' }], dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: '', activities: acts, ...extra });
+  const A = (id, dur, preds = [], extra = {}) => ({ id, name: 'Act ' + id, dur, preds, req: {}, cal: 'c', ...extra });
+  const L = (id, type = 'FS', lag = 0) => ({ id, type, lag });
+  // resource: A(3) and B(2) both need the one crane; AIRL places A first, B waits until day 3; C follows B
+  const pr = mk(wk7, [A('A', 3, [], { req: { X: 1 } }), A('B', 2, [], { req: { X: 1 } }), A('C', 1, [L('B')])]);
+  const cp = E.solveCPM(pr), lv = E.airl(pr, ['A', 'B', 'C']);
+  eq([lv.S.B, lv.F.B, lv.events.find(e => e.id === 'B').delayed], [3, 5, 3], 'F53: setup: B waits for the crane until day 3');
+  const wb = explainWhy({ project: pr, cpm: cp, plan: lv, id: 'B' });
+  eq([wb.ok, wb.reason, wb.placedLater, wb.placedLaterWd, wb.early.S, wb.S], [true, 'resource', 3, 3, 0, 3], 'F53: B is resource-delayed by 3 wd against its early start 0');
+  eq([wb.resource.resource, wb.resource.cap, wb.resource.used, wb.resource.units, wb.resource.blockers.map(b => b.id), wb.resource.freeFrom, wb.resource.conflictDay], ['X', 1, 1, 1, ['A'], 3, 2], 'F53: the binding resource X (1 of 1 busy on day 2), held by A, free from day 3');
+  eq(wb.resource.histogram.filter(h => h.day >= 0 && h.day <= 4).map(h => h.used), [1, 1, 1, 0, 0], 'F53: the usage strip: A holds X on days 0 to 2, free from 3');
+  eq(explainWhy({ project: pr, cpm: cp, plan: lv, id: 'C' }).upstream, [{ id: 'A', via: 'resource' }, { id: 'B', via: 'link' }, { id: 'C', via: 'end' }], 'F53: the driving chain of C: A holds the crane for B (resource), B drives C (link)');
+  const dr = delayReasons({ project: pr, cpm: cp, plan: lv });
+  eq(dr.counts, { resource: 1, link: 1, constraint: 0, empty: 1, total: 3 }, 'F53: reasons: A none (starts at the project start), B resource, C link');
+  eq(reasonText(dr.byId.get('B')), 'resource · X ← A +3wd', 'F53: the column text names the resource, the holder and the delay');
+  eq(reasonText(dr.byId.get('C')), 'link · B FS', 'F53: link reason names the driving predecessor');
+  eq(reasonText(dr.byId.get('A')), '', 'F53: an activity at the project start has no reason');
+  // the unlevelled CPM: nothing resource-delayed, links only
+  const wc = explainWhy({ project: pr, cpm: cp, plan: cp, id: 'B' });
+  eq([wc.reason, wc.resource, wc.levelled], ['', null, false], 'F53: on the plain CPM B starts at the project start: no reason, no resource analysis');
+  // constraints: A(4); B SNET 10 (binds), C SNET 4 (equals the precedence date), D SNLT 20 (late only), E MSO 2 (pins earlier than logic)
+  const pc = mk(wk7, [A('A', 4), A('B', 2, [L('A')], { cstr: { type: 'SNET', day: 10 } }), A('C', 2, [L('A')], { cstr: { type: 'SNET', day: 4 } }), A('D', 2, [L('A')], { cstr: { type: 'SNLT', day: 20 } }), A('E', 2, [L('A')], { cstr: { type: 'MSO', day: 2 } })]);
+  const cc = E.solveCPM(pc);
+  const wB = explainWhy({ project: pc, cpm: cc, id: 'B' }), wC = explainWhy({ project: pc, cpm: cc, id: 'C' }), wD = explainWhy({ project: pc, cpm: cc, id: 'D' }), wE = explainWhy({ project: pc, cpm: cc, id: 'E' });
+  eq([wB.reason, wB.bindingConstraint.type, wB.bindingConstraint.effect, wB.S, wB.formula.precedence, wB.formula.constraint], ['constraint', 'SNET', 'pushes', 10, 4, 10], 'F53: SNET 10 on B is later than the logic (4): it controls the start');
+  eq([wC.reason, wC.bindingConstraint, wC.constraints[0].effect], ['link', null, 'equals'], 'F53: SNET 4 on C equals its precedence date and does not bind: the reason is the link');
+  eq([wD.reason, wD.constraints[0].effect, wD.constraints[0].binding], ['link', 'late', false], 'F53: SNLT acts on the late dates only, never as the reason for a start');
+  eq([wE.reason, wE.bindingConstraint.effect, wE.S], ['constraint', 'pins-earlier', 2], 'F53: a mandatory start before the logic pins the activity earlier');
+  eq(delayReasons({ project: pc, cpm: cc }).counts, { resource: 0, link: 2, constraint: 2, empty: 1, total: 5 }, 'F53: reasons on the constraint project: 2 constraint, 2 link, 1 none');
+  eq(reasonText(delayReasons({ project: pc, cpm: cc }).byId.get('B'), (d) => 'D' + d), 'constraint · SNET D10', 'F53: constraint text names type and date');
+  // calendar: five-day week, A(7) Monday start, runs Mon-Fri then Mon-Tue; B follows on Wednesday
+  const pk = mk(wk5, [A('A', 7), A('B', 3, [L('A')]), A('C', 2, [L('B')]), A('S', 5), A('W', 2, [L('S')])]);
+  const ck = E.solveCPM(pk);
+  const iv = workingIntervals(pk, ck, 'A');
+  eq([iv.runs.map(r => [r.from, r.to, r.days]), iv.gaps, iv.days, iv.hours], [[[0, 5, 5], [7, 9, 2]], [{ from: 5, to: 7 }], 7, 56], 'F53: A (7 wd) has two working intervals, 5 + 2 days, a 2-day weekend gap, 56 working hours');
+  eq(workingIntervals(pk, ck, 'B').runs.map(r => [r.from, r.to]), [[9, 12]], 'F53: B (3 wd) fits one run, Wed to Fri');
+  eq(workingIntervals(pk, ck, 'C').runs.map(r => [r.from, r.to]), [[14, 16]], 'F53: C: two days, Mon-Tue, after the weekend gap');
+  const wW = explainWhy({ project: pk, cpm: ck, id: 'W' });
+  eq([wW.S, wW.calendar.precedenceDay, wW.calendar.precedenceWorking, wW.calendar.startWorking, wW.calendar.name, wW.calendar.hoursPerDay, wW.calendar.workingDays], [7, 5, false, true, 'Five day week', 8, 5], 'F53: W is driven to Saturday (day 5, off) and starts on the next working day (day 7)');
+  ok(wW.calendar.week.slice(0, 7).join() === 'true,true,true,true,true,false,false', 'F53: the calendar week is reported Mon to Sun');
+  eq(wW.driver && [wW.driver.id, wW.driver.type, wW.driver.lag], ['S', 'FS', 0], 'F53: the driving link of W is S FS 0');
+  eq(wW.links.map(l => [l.id, l.implied, l.drives]), [['S', 5, true]], 'F53: the link table gives each link its implied start and whether it drives');
+  // two links, only the later one drives: D after B (finish 12) and C(finish 16 on the 5-day week, start Mon)
+  const pd = mk(wk7, [A('P', 3), A('Q', 6), A('R', 2, [L('P'), { id: 'Q', type: 'SS', lag: 2 }])]);
+  const cd = E.solveCPM(pd), wR = explainWhy({ project: pd, cpm: cd, id: 'R' });
+  eq(wR.links.map(l => [l.id, l.implied, l.drives]), [['P', 3, true], ['Q', 2, false]], 'F53: R has two links: P FS implies day 3 (drives), Q SS+2 implies day 2');
+  // cost: resources build-up vs a stated cost
+  const pcost = mk(wk7, [A('A', 4, [], { req: { X: 2 } }), A('B', 4, [], { req: { X: 1 }, cost: 500 }), A('C', 2)]);
+  const cco = E.solveCPM(pcost);
+  const xa = explainWhy({ project: pcost, cpm: cco, id: 'A', field: 'cost' }).cost, xb = explainWhy({ project: pcost, cpm: cco, id: 'B', field: 'cost' }).cost;
+  eq([xa.source, xa.total, xa.lines], ['resources', 80, [{ resource: 'X', name: 'Crane', units: 2, days: 4, rate: 10, amount: 80 }]], 'F53: cost of A = 2 crane x 4 d x 10 = 80 from the resources');
+  eq([xb.source, xb.total, xb.fixed], ['fixed', 500, 500], 'F53: a stated activity cost replaces the resource build-up');
+  eq(explainWhy({ project: pcost, cpm: cco, id: 'C', field: 'cost' }).cost.source, 'none', 'F53: no resources and no cost: nothing to explain');
+  // progress: a complete activity and a started one have no delay reason
+  const pp = mk(wk7, [A('A', 4, [], { status: 'Complete', actStart: 0, actFinish: 4 }), A('B', 6, [L('A')], { status: 'Active', actStart: 4, remain: 3 }), A('C', 2, [L('B')])], { dataDate: 6 });
+  const cpp = E.solveCPM(pp), rp = delayReasons({ project: pp, cpm: cpp });
+  eq([rp.byId.get('A').kind, rp.byId.get('B').kind, rp.byId.get('C').kind], ['', '', 'link'], 'F53: complete and started activities are not delayed; C follows B');
+  eq(workingIntervals(pp, cpp, 'A').runs.map(r => [r.from, r.to]), [[0, 4]], 'F53: a completed activity shows its actual interval');
+  // Spider RSC rows: their own delay record is the reason
+  const rows = new Map([['A', { delay: null }], ['B', { delay: { kind: 'resource', resource: 'LAB', resourceName: 'Labour', blocker: 'A', delayMs: 3 * 86400000 } }], ['C', { delay: { kind: 'logic', driver: { pred: 'B', type: 'FS', lag: 0 } } }]]);
+  const rs = delayReasons({ project: pr, cpm: cp, plan: cp, spiderRows: rows });
+  eq([rs.byId.get('B').kind, rs.byId.get('B').resource, rs.byId.get('B').wd, rs.byId.get('C').kind, rs.byId.get('C').pred, rs.counts], ['resource', 'LAB', 3, 'link', 'B', { resource: 1, link: 1, constraint: 0, empty: 1, total: 3 }], 'F53: a Spider RSC run supplies its own reason: resource LAB blocked by A, then the logic driver');
+  eq(explainWhy({ project: pr, cpm: cp, plan: cp, id: 'B', spiderRow: rows.get('B') }).resource.resource, 'LAB', 'F53: the trace of a Spider-levelled activity names the Spider resource');
+  ok(explainWhy({ project: pr, cpm: cp, id: 'nope' }).ok === false, 'F53: an unknown activity is refused, not guessed');
+  // the Riverside demo: reasons are consistent with the engine events (delayed > 0 <=> resource)
+  const rv = E.buildConstruction(), rcpm = E.solveCPM(rv), rlv = E.airl(rv, E.makeOrder(rv, 'LST'));
+  const rr = delayReasons({ project: rv, cpm: rcpm, plan: rlv });
+  ok(rlv.events.every(e => (e.delayed > 0) === (rr.byId.get(e.id).kind === 'resource')), 'F53: Riverside: an activity is "resource" exactly when the engine delayed it (' + rr.counts.resource + ' of ' + rr.counts.total + ')');
+  ok([...rr.byId.entries()].filter(([, r]) => r.kind === 'resource').every(([id, r]) => r.resource && r.blocker && r.wd > 0), 'F53: Riverside: every resource reason names the resource, the holder and the delay');
+  ok(rv.activities.every(a => explainWhy({ project: rv, cpm: rcpm, plan: rlv, id: a.id, field: 'finish' }).ok), 'F53: Riverside: every activity can be explained (finish)');
+  ok(rv.activities.every(a => { const w = explainWhy({ project: rv, cpm: rcpm, plan: rlv, id: a.id }); return w.upstream[w.upstream.length - 1].id === a.id; }), 'F53: Riverside: every driving chain ends at the activity itself');
 }
 
 await versionKeeps('F06', { thresholdH: 16, basis: 'finish', unit: 'd', dragCal: '24h', floats: false });
