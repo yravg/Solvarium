@@ -19,10 +19,11 @@ const out = (r) => ({
 
 export function createAudit({ db, auth, now = () => Date.now() }) {
   const iso = () => new Date(now()).toISOString();
-  const member = (user, orgId) => { if (!auth.roleIn(user.id, orgId)) throw new HttpError(404, 'Not found.'); return Number(orgId); };
-  const insert = db.prepare(`INSERT OR IGNORE INTO audit_log (account_id, user_id, user, action, project, version, subject, result, message, detail, ref, at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
-  const append = (accountId, user, row) => {
+  const member = async (user, orgId) => { if (!(await auth.roleIn(user.id, orgId))) throw new HttpError(404, 'Not found.'); return Number(orgId); };
+  // ON CONFLICT DO NOTHING: the same (account, ref) stored before is skipped, and RETURNING id is empty for it
+  const insert = `INSERT INTO audit_log (account_id, user_id, "user", action, project, version, subject, result, message, detail, ref, at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING id`;
+  const append = async (accountId, user, row) => {
     const action = String(row.action || row.kind || '').trim().toLowerCase().replace(/[^a-z0-9_.:-]+/g, '-').slice(0, 40);
     if (!action) throw new HttpError(400, 'Give the action.');
     const result = row.result == null ? null : String(row.result).slice(0, 12);
@@ -30,31 +31,32 @@ export function createAudit({ db, auth, now = () => Date.now() }) {
     const detail = { ...(row.detail && typeof row.detail === 'object' && !Array.isArray(row.detail) ? row.detail : {}), ...(row.clientAt != null ? { clientAt: row.clientAt } : {}) };
     const json = Object.keys(detail).length ? JSON.stringify(detail) : null;
     if (json && json.length > MAX_DETAIL) throw new HttpError(413, 'Audit detail is too large.');
-    const r = insert.run(accountId, user.id, user.email || user.name || String(user.id), action, text(row.project), text(row.version), text(row.subject),
+    const r = await db.get(insert, accountId, user.id, user.email || user.name || String(user.id), action, text(row.project), text(row.version), text(row.subject),
       result, text(row.message), json, row.ref ? String(row.ref).slice(0, 80) : null, iso());
-    return r.changes ? Number(r.lastInsertRowid) : null; // null: the same ref was stored before
+    return r ? Number(r.id) : null; // null: the same ref was stored before
   };
   return {
     // body: one row { action, project?, version?, subject?, result?, message?, detail?, ref? } or { rows: [...] }
-    add(user, orgId, body = {}) {
-      const a = member(user, orgId);
+    async add(user, orgId, body = {}) {
+      const a = await member(user, orgId);
       if (Array.isArray(body.rows)) {
         if (body.rows.length > MAX_ROWS) throw new HttpError(413, 'At most ' + MAX_ROWS + ' audit rows per request.');
-        const ids = body.rows.map(r => append(a, user, r || {}));
+        const ids = [];
+        for (const r of body.rows) ids.push(await append(a, user, r || {})); // in order: a bad row stops the batch, earlier rows stay
         return { added: ids.filter(Boolean).length, skipped: ids.filter(x => !x).length };
       }
-      return { id: append(a, user, body), added: 1 };
+      return { id: await append(a, user, body), added: 1 };
     },
     // newest `limit` rows (default 200), oldest first. Filters: action, project, since (an id: only newer rows).
-    list(user, orgId, { limit, action, project, since } = {}) {
-      const a = member(user, orgId);
+    async list(user, orgId, { limit, action, project, since } = {}) {
+      const a = await member(user, orgId);
       const n = Math.min(Math.max(parseInt(limit, 10) || 200, 1), 1000);
       const where = ['account_id = ?'], args = [a];
       if (action) { where.push('action = ?'); args.push(String(action)); }
       if (project) { where.push('project = ?'); args.push(String(project)); }
       if (since) { where.push('id > ?'); args.push(Number(since) || 0); }
-      const rows = db.prepare('SELECT * FROM audit_log WHERE ' + where.join(' AND ') + ' ORDER BY id DESC LIMIT ?').all(...args, n).reverse().map(out);
-      const total = db.prepare('SELECT COUNT(*) AS n FROM audit_log WHERE account_id = ?').get(a).n;
+      const rows = (await db.all('SELECT * FROM audit_log WHERE ' + where.join(' AND ') + ' ORDER BY id DESC LIMIT ?', ...args, n)).reverse().map(out);
+      const total = (await db.get('SELECT COUNT(*) AS n FROM audit_log WHERE account_id = ?', a)).n;
       return { rows, total: Number(total) };
     },
   };

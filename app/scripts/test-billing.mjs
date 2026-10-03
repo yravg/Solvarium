@@ -48,8 +48,8 @@ console.log('sandbox checkout and billing (T-13-02)');
   ok(rf[2] instanceof Error && tierOf(pay.subscription()) === 'free', 'free: third project refused before paying');
   ok(!(await pay.checkout({ tier: 'team' })).ok && !(await pay.checkout({ tier: 'free' })).ok, 'only Pro can be bought (Team later, D4)');
   ok(!(await pay.checkout({ tier: 'pro', email: 'a@b.c' })).ok && !pay.subscription(), 'checkout is refused until the legal versions are accepted (T-13-05)');
-  const c = await pay.checkout({ tier: 'pro', email: 'a@b.c', termsVersion: 'terms@0.1-draft privacy@0.1-draft licence@0.1-draft' });
-  ok(c.ok && c.subscription.status === 'active' && c.subscription.renewsAt.startsWith('2026-10-30') && c.subscription.termsVersion.startsWith('terms@0.1-draft'), 'sandbox checkout: Pro active, renews in a month, accepted versions recorded');
+  const c = await pay.checkout({ tier: 'pro', email: 'a@b.c', termsVersion: 'terms@0.2-draft privacy@0.2-draft licence@0.2-draft' });
+  ok(c.ok && c.subscription.status === 'active' && c.subscription.renewsAt.startsWith('2026-10-30') && c.subscription.termsVersion.startsWith('terms@0.2-draft'), 'sandbox checkout: Pro active, renews in a month, accepted versions recorded');
   const p = await store().createProject({ from_template: 'blank' }).catch(e => e);
   ok(!(p instanceof Error) && store().planStatus().used === 3, 'after payment the third project is created with no reload (same storage, new plan)');
   ok(pay.invoices().length === 1 && pay.invoices()[0].amountCents === PLANS.pro.price * 100 && pay.invoices()[0].sandbox, 'Billing lists the first invoice (sandbox, DRAFT price)');
@@ -61,6 +61,26 @@ console.log('sandbox checkout and billing (T-13-02)');
   const s = store().planStatus();
   ok(pay.subscription().status === 'ended' && currentPlan(pay).tier === 'free' && s.limit === 2 && s.readOnlyIds.length === 1 && pay.invoices().length === 2, 'after the period the account is free, the extra project is read-only, and no new invoice');
   ok(JSON.parse(st.getItem(BILLING_KEY)).sub.status === 'ended', 'subscription state kept under ' + BILLING_KEY);
+}
+
+console.log('multi-currency prices and checkout records (D3, D4 draft)');
+{
+  const { sandboxProvider } = await import('../src/billing/checkout.js');
+  const { priceFor, currencyForCountry } = await import('../src/billing/plans.js');
+  ok(priceFor('pro', 'USD').amount === 29 && priceFor('pro', 'IDR').amount === 399000 && PLANS.pro.draft && PLANS.pro.prices.USD.draft && PLANS.pro.prices.IDR.draft, 'Pro is USD 29 and IDR 399000 a month, both DRAFT');
+  const terms = 'terms@0.2-draft';
+  const usd = sandboxProvider({ storage: mem(), now: () => Date.UTC(2026, 8, 30, 9) });
+  await usd.checkout({ tier: 'pro', email: 'a@b.c', termsVersion: terms, country: 'US' });
+  ok(usd.subscription().currency === 'USD' && usd.subscription().provider === 'sandbox' && usd.invoices()[0].currency === 'USD' && usd.invoices()[0].amountCents === 2900 && usd.invoices()[0].provider === 'sandbox', 'US buyer: subscription and invoice record USD and the provider; 29.00 charged');
+  let t = Date.UTC(2026, 8, 30, 9);
+  const idr = sandboxProvider({ storage: mem(), now: () => t });
+  await idr.checkout({ tier: 'pro', email: 'a@b.c', termsVersion: terms, country: 'id' });
+  ok(idr.subscription().currency === 'IDR' && idr.subscription().country === 'ID' && idr.invoices()[0].currency === 'IDR' && idr.invoices()[0].amountCents === 39900000, 'Indonesian buyer: IDR on the subscription and the invoice, 399000 charged');
+  t = Date.UTC(2026, 9, 31, 9);
+  ok(idr.invoices().length === 2 && idr.invoices().every(i => i.currency === 'IDR' && i.amountCents === 39900000), 'a renewal bills again in the same currency');
+  const none = sandboxProvider({ storage: mem(), now: () => t });
+  await none.checkout({ tier: 'pro', termsVersion: terms });
+  ok(none.subscription().currency === 'USD' && none.invoices()[0].amountCents === PLANS.pro.price * 100 && currencyForCountry(undefined) === 'USD', 'no country: the USD default');
 }
 
 if (fails) { console.log(`\n${fails} failed`); process.exit(1); }

@@ -88,6 +88,15 @@ const csvCell = v => { const s = String(v == null ? '' : v); return /[",\r\n]/.t
 export const tableRows = (cols, rows) => [cols.map(c => c.label), ...rows.filter(r => r.cells).map(r => r.cells.slice(0, cols.length))];
 export const toCsv = (cols, rows) => '\ufeff' + tableRows(cols, rows).map(r => r.map(csvCell).join(',')).join('\r\n');
 
+/** The sheets behind "Export table (XLSX)" (SPG-32): the table with the colour of each coloured cell, then an Info sheet (title, calculation stamp). */
+export const ganttXlsxSheets = (m, stamp) => {
+  const shown = m.rows.filter(r => r.cells);
+  return [
+    { name: 'Gantt', rows: tableRows(m.cols, m.rows), fills: Object.fromEntries(shown.flatMap((r, ri) => (r.cellColors || []).map((c, ci) => (c ? [(ri + 1) + ',' + ci, c] : null)).filter(Boolean))) },
+    { name: 'Info', rows: [[m.title], [stamp]] },
+  ];
+};
+
 // --- notes: date-pinned text saved in the layout ---
 export function addAnnotation(list, { text, date, row }) {
   const t = String(text || '').trim(); if (!t) return list;
