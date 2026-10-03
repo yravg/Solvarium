@@ -12,6 +12,12 @@ import { computeSpiderDrag } from '../src/analysis/parity/spiderDrag.js';
 import * as SP from '../src/io/spider.js';
 import { syncSpiderSource, EDIT_KINDS } from '../src/io/spiderEdit.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
+import { runSpiderLevel, runSpiderRscDrag, levelledForApp, normalizeLevelOptions, LEVEL_FIELDS } from '../src/analysis/parity/spiderLevel.js';
+import { spiderParity } from '../src/analysis/parity/spiderParity.js';
+import { SPIDER_COLS, SPIDER_COL_KEYS, spiderCell, spiderSortValue, sortCodes, fmtFloatValue } from '../src/analysis/gantt/spiderCols.js';
+import { availableProfiles, defaultProfile, effectiveProfile, normalizeCalc, saveSpiderCalc, loadSpiderCalc, SPIDER_CALC_KIND } from '../src/projects/spiderCalc.js';
+import { createStore, serializeProject, reviveProject } from '../src/projects/store.js';
+import * as E from '../src/engine/engine.js';
 import { BASE, act, link, build, sd, iso } from './spider-synth.mjs';
 import { spiderFixture, SPIDER_RSC_KEYS, SPIDER_KEYS } from './fixtures.mjs';
 
@@ -188,6 +194,158 @@ t('the documented edit kinds are the ones the code handles', () => {
   eq(EDIT_KINDS.uncovered.join(), 'constraint,calendar-not-in-file,demand-crew', 'three kinds that are reported');
 });
 
+// ---------------------------------------------------------------- 3. Spider RSC levelling for the app
+const DAY0 = Date.UTC(2024, 0, 1);
+const levelFile = () => build({
+  acts: [act('A', 16), act('B', 8), act('C', 8), act('D', 8)],
+  links: [link('A', 'C'), link('B', 'D')],
+  over: { resources: [res('R1', 1)], assigns: [asg('A', 'R1'), asg('B', 'R1'), asg('C', 'R1')] },
+});
+t('Spider RSC run: levelled dates, delay reasons, generated dependencies, resource-constrained float', () => {
+  const { project } = SP.spiderToProject(levelFile());
+  const run = runSpiderLevel(project, {});
+  ok(run.ok, 'levels');
+  // R1 capacity 1: B (8 h, the shorter) Mon, A Tue-Wed (16 h), C after A Thu; D after B (no resource)
+  const g = (c) => iso(run.rows.get(c).S) + ' > ' + iso(run.rows.get(c).F);
+  eq(g('B'), '2024-01-01 08:00 > 2024-01-01 17:00', 'B Mon 08:00 -> 17:00');
+  eq(g('A'), '2024-01-02 08:00 > 2024-01-03 17:00', 'A waits for B: Tue 08:00 -> Wed 17:00');
+  eq(g('C'), '2024-01-04 08:00 > 2024-01-04 17:00', 'C after A: Thu');
+  eq(g('D'), '2024-01-02 08:00 > 2024-01-02 17:00', 'D after B (logic only): Tue');
+  const dA = run.rows.get('A').delay;
+  ok(dA.kind === 'resource' && dA.resource === 'R1' && dA.blocker === 'B', 'A: held by resource R1, blocker B');
+  eq(run.rows.get('D').delay.kind + ':' + run.rows.get('D').delay.driver.pred, 'logic:B', 'D: its start is fixed by the logic link from B');
+  eq(JSON.stringify(run.links.map(l => [l.pred, l.succ, l.resource])), '[["B","A","R1"]]', 'generated dependency B -> A on R1 (A -> C is a logic link already)');
+  eq(iso(run.finish), '2024-01-04 17:00', 'levelled finish Thu 4 Jan 17:00');
+  eq(iso(run.cpmFinish), '2024-01-03 17:00', 'the unlevelled CPM finishes a day earlier (A Mon-Tue, C Wed)');
+  // RC float: logic + the generated B -> A dependency: B-A-C is the resource-critical path, D has float
+  ok(run.rows.get('B').rcCritical && run.rows.get('A').rcCritical && run.rows.get('C').rcCritical, 'B, A, C are resource-critical');
+  ok(!run.rows.get('D').rcCritical && run.rows.get('D').rcTfH > 0, 'D has resource-constrained float');
+  eq(run.resourceCritical.join(), 'A,B,C', 'resource critical list');
+  ok(run.workingH === 32, 'levelled project duration 32 working hours (Mon-Thu)');
+});
+t('Spider RSC run: options, determinism, best of variants, the same through the source of a version', () => {
+  const { project } = SP.spiderToProject(rscProject());
+  eq(JSON.stringify(normalizeLevelOptions({ field: 'bogus', direction: 'x', variant: 'best' })), '{"field":"start","direction":"asc","variant":"best"}', 'untrusted options are forced into range');
+  ok(LEVEL_FIELDS.length === 5 && !LEVEL_FIELDS.some(f => /^exported/.test(f)), 'five priority fields offered (the exported* ones are for reproducing a file, not a choice)');
+  const a = runSpiderLevel(project, { field: 'alapStart', direction: 'desc' }), b = runSpiderLevel(project, { field: 'alapStart', direction: 'desc' });
+  ok(a.ok && JSON.stringify([...a.rows.values()].map(r => [r.S, r.F])) === JSON.stringify([...b.rows.values()].map(r => [r.S, r.F])), 'deterministic');
+  const adv = runSpiderLevel(project, {}), best = runSpiderLevel(project, { variant: 'best' });
+  ok(best.ok && best.variants.length === 10 && best.picked && best.workingH <= adv.workingH, 'best of variants (10 runs) is never longer than Advance: ' + best.workingH + ' h vs ' + adv.workingH + ' h');
+  const rev = reviveProject(E, serializeProject(project));
+  ok(runSpiderLevel(rev, {}).finish === adv.finish, 'a project revived from a saved version levels to the same finish');
+  ok(!runSpiderLevel({ activities: [] }, {}).ok, 'no source: a refusal, not an exception');
+});
+t('RSC drag: removal + re-levelling', () => {
+  const { project } = SP.spiderToProject(levelFile());
+  const run = runSpiderLevel(project, {});
+  const d = runSpiderRscDrag(run);
+  ok(d && d.get('B') > 0 && d.get('D') === undefined || d.get('D') === 0, 'B drags the levelled finish (it holds R1), D (off the resource path) drags nothing');
+  eq(d.get('B'), 8, 'removing B (8 h) lets A start Monday: the finish moves 8 h earlier');
+});
+t('levelledForApp: the day-grid shape the Gantt, resources view and KPI strip read', () => {
+  const { project } = SP.spiderToProject(levelFile());
+  const run = runSpiderLevel(project, {});
+  const lv = levelledForApp(project, run, { day0: DAY0 });
+  eq(JSON.stringify([lv.S.B, lv.F.B, lv.S.A, lv.F.A, lv.S.C, lv.F.C]), '[0,1,1,3,3,4]', 'S / F in days from day 0 (finish exclusive): B 0-1, A 1-3, C 3-4');
+  eq(lv.makespan + '|' + lv.makespanWd, '4|4', 'makespan 4 days');
+  eq(JSON.stringify(Array.from(lv.usage.R1.slice(0, 5))), '[1,1,1,1,0]', 'R1 books one unit Mon-Thu');
+  eq(lv.overloads.length, 0, 'no overload: Spider levels within capacity');
+  ok(lv.ok && lv.mode === 'spider-rsc' && lv.events.length === 4 && lv.events.find(e => e.id === 'A').delayed === 1, 'events in placement order, A delayed 1 day by the resource');
+});
+
+// ---------------------------------------------------------------- 4. Spider parity: the live calculation against the values exported in the file
+// A (16 h) -> B (8 h) on CAL from Mon 1 Jan 08:00: A 08:00 Mon -> 17:00 Tue, B Wed 08:00 -> 17:00; both critical, TF 0, FF 0
+const parityFile = (over = {}) => build({
+  acts: [act('A', 16, { AsapStart: sd(2024, 1, 1, 8), AsapFin: sd(2024, 1, 2, 17), AlapStart: sd(2024, 1, 1, 8), AlapFin: sd(2024, 1, 2, 17), Reserv: '0', f_FreeReservH: '0', f_Critical: '1', f_DRAGH: '16', ...over.A }),
+    act('B', 8, { AsapStart: sd(2024, 1, 3, 8), AsapFin: sd(2024, 1, 3, 17), AlapStart: sd(2024, 1, 3, 8), AlapFin: sd(2024, 1, 3, 17), Reserv: '0', f_FreeReservH: '0', f_Critical: '1', f_DRAGH: '8', ...over.B })],
+  links: [link('A', 'B')],
+  over: { obsCont: [{ Calen: 'CAL', AsapStart: sd(2024, 1, 1, 8), AsapFin: sd(2024, 1, 3, 17), DurPlan: '24' }] },
+});
+t('Spider parity: 100 % against hand-computed exported values, a miss is named, edits and stale are not called failures', () => {
+  const imp = (o) => SP.spiderToProject(parityFile(o)).project;
+  const p = imp();
+  const dragAll = (pp) => { const a = spiderAnalysis(pp); return a.net.tasks.map((_, i) => ({ A: 16, B: 8 })[a.net.tasks[i].code] ?? 0); };
+  const r = spiderParity(p, { drag: dragAll(p) });
+  eq(r.state, 'passed', 'state passed');
+  eq(r.activities.join('/'), '2/2', 'both activities match');
+  eq(JSON.stringify(Object.fromEntries(Object.entries(r.fields).map(([k, v]) => [k, v.join('/')]))), '{"ES":"2/2","EF":"2/2","LS":"2/2","LF":"2/2","TF":"2/2","FF":"2/2","crit":"2/2","drag":"2/2"}', 'every field 2/2');
+  eq(r.project.map(x => x.f + ':' + x.ok).join(), 'start:true,finish:true,duration:true', 'project start, finish and duration (24 h, the working time with an activity executing)');
+  ok(spiderParity(p) && !('drag' in spiderParity(p).fields && spiderParity(p).fields.drag[1] > 0), 'without a drag result the drag column is left out and not claimed');
+  // a wrong exported finish: 2 h late is a miss at 0.5 h, within at 3 h tolerance
+  const bad = imp({ B: { AsapFin: sd(2024, 1, 3, 19) } });
+  const rb = spiderParity(bad, { drag: dragAll(bad) });
+  eq(rb.state, 'failed', 'a 2 h difference fails at 0.5 h');
+  eq(JSON.stringify(rb.rows.find(x => x.code === 'B').misses.map(m => m.f)), '["EF"]', 'the miss names the field');
+  eq(spiderParity(bad, { tolH: 3 }).state, 'passed', 'and passes at a 3 h tolerance');
+  // edits and a stale view
+  const edited = syncSpiderSource({ ...p, activities: p.activities.map(a => (a.id === 'B' ? { ...a, dur: 2 } : a)) }).project;
+  eq(spiderParity(edited).state, 'edited', 'after an edit the exported values describe the file before it: state edited, not failed');
+  eq(spiderParity(edited).edits, 1, 'one edit counted');
+  const stale = { ...p, activities: p.activities.map(a => (a.id === 'B' ? { ...a, dur: 2 } : a)) };
+  eq(spiderParity(stale).state, 'stale', 'an edit that was not carried over: state stale');
+  eq(spiderParity({ activities: [] }), null, 'no Spider source: null');
+  const plain = SP.spiderToProject(build({ acts: [act('A', 8)] })).project;
+  eq(spiderParity(plain).state, 'nothing', 'a file without exported values: nothing to compare');
+});
+
+// ---------------------------------------------------------------- 5. Gantt columns
+t('Spider columns: hours and days, signs, drag, sort', () => {
+  const { project } = SP.spiderToProject(build({
+    acts: [act('A', 16), act('B', 16), act('C', 8), act('H', 0, { DPH: 'Hammock' })],
+    links: [link('A', 'B'), link('A', 'C')],
+  }));
+  const a = spiderAnalysis(project);
+  const rowA = a.byCode.get('A'), rowC = a.byCode.get('C');
+  eq(SPIDER_COL_KEYS.join(), Object.keys(SPIDER_COLS).join(), 'every column key is defined');
+  eq(spiderCell('tf', rowA, { unit: 'h' }).text, '0h', 'A is critical: total float 0 h');
+  eq(spiderCell('tf', rowC, { unit: 'h' }).text, '8h', 'C ends before the project does: 8 h total float');
+  eq(spiderCell('tf', rowC, { unit: 'd' }).text, '1d', 'the same in days (8 h / 8 h)');
+  eq(spiderCell('ff', rowC, { unit: 'h' }).text, '8h', 'free float 8 h');
+  eq(spiderCell('crit', rowA).text + spiderCell('crit', rowC).text, '●–', 'critical flag');
+  eq(spiderCell('ctype', rowA).text, 'P', 'critical type P');
+  eq(spiderCell('drag', rowA, { unit: 'h', drag: new Map([['A', 16]]) }).text, '16h', 'drag from the drag map');
+  eq(spiderCell('drag', rowC, { unit: 'h', drag: new Map() }).text, '—', 'no drag value yet: a dash');
+  eq(spiderCell('drag', rowC, { unit: 'h', drag: new Map(), pending: true }).text, '…', 'while the drag runs: an ellipsis');
+  eq(fmtFloatValue(-2.5, 'h') + ' ' + fmtFloatValue(-0.5, 'd') + ' ' + fmtFloatValue(null), '−2.5h −0.5d —', 'a negative float has a true minus');
+  eq(spiderCell('tf', { ...rowC, tfH: -4, tfD: -0.5 }, { unit: 'h' }).color, '#D9482B', 'negative float is red');
+  const codes = ['A', 'B', 'C'];
+  eq(sortCodes(codes, c => spiderSortValue('tf', a.byCode.get(c), { unit: 'h' }), 'desc').join(), 'C,A,B', 'sort by total float, largest first (stable among equals)');
+  eq(sortCodes(codes, c => spiderSortValue('tf', a.byCode.get(c), { unit: 'h' }), 'asc').join(), 'A,B,C', 'ascending');
+  eq(sortCodes(['x', 'y', 'z'], c => ({ x: null, y: 2, z: 1 })[c]).join(), 'z,y,x', 'nulls last');
+});
+
+// ---------------------------------------------------------------- 6. calculation profile and what is saved with a version
+t('calculation profile: which profiles a project offers, the default, what an old save falls back to', () => {
+  eq(availableProfiles({}).join(), 'day', 'a plain project: day grid only');
+  eq(availableProfiles({ spider: true }).join(), 'day,spider', 'a Spider project: day grid or Spider minute');
+  eq(availableProfiles({ xer: true }).join(), 'day,p6', 'a P6 project: day grid or P6');
+  eq(defaultProfile({ spider: true }) + defaultProfile({ xer: true }) + defaultProfile({}), 'spiderp6day', 'defaults: spider / p6 / day');
+  eq(effectiveProfile('day', { spider: true }), 'day', 'a saved choice that is available wins');
+  eq(effectiveProfile('spider', {}), 'day', 'a saved Spider choice without a Spider source falls back');
+  eq(effectiveProfile(null, { spider: true }), 'spider', 'nothing saved: the default');
+  eq(JSON.stringify(normalizeCalc({ profile: 'x', level: { on: 1, field: 'asapFinish', direction: 'desc', variant: 'best' } })), '{"profile":null,"level":{"on":true,"field":"asapFinish","direction":"desc","variant":"best"}}', 'a record is forced into range');
+});
+await (async () => {
+  console.log('calculation profile and Spider levelling survive a version');
+  const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
+  const store = createStore({ E, storage: mem(), fetchText: async () => '' });
+  const { project } = SP.spiderToProject(levelFile());
+  const proj = await store.createProject({ project, code: 'SPD', name: 'Spider project' });
+  const c1 = proj.cutoffs[0];
+  eq(loadSpiderCalc(store, c1.id), null, 'nothing saved yet');
+  saveSpiderCalc(store, c1.id, { profile: 'day', level: { on: true, field: 'alapStart', direction: 'desc', variant: 'advance' } });
+  const got = loadSpiderCalc(store, c1.id);
+  eq(got.profile + '|' + got.level.on + '|' + got.level.field + '|' + got.level.direction, 'day|true|alapStart|desc', 'saved and read back');
+  const v2 = await store.saveVersion(c1.id, {});
+  const carried = loadSpiderCalc(store, v2.id);
+  eq(carried && carried.profile + '|' + carried.level.field, 'day|alapStart', 'Save version carries the profile and the levelling options');
+  const dup = await store.duplicateProject(proj.id);
+  eq(loadSpiderCalc(store, dup.cutoffs[0].id).level.on, true, 'a duplicate keeps them');
+  const loaded = (await store.loadVersion(v2.id)).project;
+  ok(!!loaded.spiderSource && loaded.spiderFp === project.spiderFp && runSpiderLevel(loaded, got.level).ok, 'the version still carries the Spider source and can be levelled again with the saved options');
+  ok(SPIDER_CALC_KIND === 'spider-calc', 'record kind');
+})();
+
 // ---------------------------------------------------------------- optional gate: the owner's real exports
 const DIR = process.env.AIRL_SPIDER_DIR;
 if (!DIR) console.log('real exports: SKIP (set AIRL_SPIDER_DIR and AIRL_SPIDER_MAP)');
@@ -222,6 +380,21 @@ else {
       const f1 = solveTimeCpm(NW.networkFromSpider(fullEdited, { unit: 1000 })).finish, f2 = spiderAnalysis(r.project).finish;
       ok(f1 === f2, 'same CPM finish as the edited full file (' + iso(f2) + ')');
       ok(spiderAnalysis(r.project).finish >= spiderAnalysis(project).finish, 'a longer task never finishes the project earlier');
+    });
+  }
+  for (const key of SPIDER_KEYS) {
+    const f = existsSync(spiderFixture(key + '-cpd')) ? spiderFixture(key + '-cpd') : spiderFixture(key);
+    if (!existsSync(f)) continue;
+    t('real export ' + key + ': the in-app Spider parity card reads 100 %', () => {
+      const spj = SP.parseSpiderJSON(readFileSync(f, 'utf8'));
+      const { project } = SP.spiderToProject(spj);
+      if (!project.spiderSource) { ok(true, 'too large to keep (skipped)'); return; }
+      const a = spiderAnalysis(project);
+      const drag = computeSpiderDrag(a.net).hours;
+      const r = spiderParity(project, { drag });
+      const miss = r.rows.filter(x => !x.ok).slice(0, 3).map(x => x.code + ':' + x.misses.map(m => m.f).join('/')).join(' ');
+      ok(r.state === 'passed', `state ${r.state}: ${r.activities.join('/')} activities, fields ${Object.entries(r.fields).filter(([, v]) => v[1]).map(([k, v]) => k + ' ' + v.join('/')).join(' ')}${miss ? ' · misses ' + miss : ''}`);
+      ok(r.project.every(x => x.ok) && r.project.length >= 2, 'project start / finish / duration within 0.5 h (' + r.project.map(x => x.f).join(', ') + ')');
     });
   }
 }
