@@ -99,5 +99,8 @@ export function xenditProvider({ secretKey, webhookToken, flow = 'recurring', tr
       if (!plan || !plan.id || !url) throw new ProviderError('Xendit answered without a plan authorisation URL');
       return { checkoutUrl: url, providerRef: plan.id, currency: 'IDR', amountCents: price.cents };
     },
+    // Stops the recurring plan (Xendit has no "at period end"; the inactivated webhook then ends Pro). A stopped plan cannot resume.
+    async cancel({ subscriptionId }) { await callJson(transport, XENDIT_HOST + '/recurring/plans/' + encodeURIComponent(subscriptionId) + '/deactivate', { headers: auth(), body: {} }); },
+    async resume() { throw new ProviderError('resume_not_supported'); },
   };
 }

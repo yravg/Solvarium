@@ -62,6 +62,8 @@ export const ROUTES = [
   R('GET', '/api/orgs/:org/billing', 'billing summary of the organisation', 'session', 'viewer', 'billing', [200, 401, 403, 404]),
   R('GET', '/api/orgs/:org/billing/quote', 'price and payment provider for a country', 'session', 'viewer', 'billing', [200, 401, 403, 404]),
   R('POST', '/api/orgs/:org/billing/checkout', 'start a checkout (Xendit, Paddle or sandbox by country)', 'session', 'owner', 'billing', [200, 400, 401, 403, 404, 502]),
+  R('POST', '/api/orgs/:org/billing/cancel', 'cancel the plan at the end of the paid period', 'session', 'owner', 'billing', [200, 401, 403, 404, 502]),
+  R('POST', '/api/orgs/:org/billing/resume', 'take back a scheduled cancellation', 'session', 'owner', 'billing', [200, 400, 401, 403, 404, 502]),
   R('POST', '/api/webhooks/billing/:provider', 'payment provider webhook (verified by signature)', 'none', null, 'billing', [200, 400, 401, 404]),
   R('GET', '/api/orgs/:org/audit', 'the audit trail', 'session', 'viewer', 'audit'),
   R('POST', '/api/orgs/:org/audit', 'append audit rows', 'session', 'viewer', 'audit', [200, 401, 404, 413]),

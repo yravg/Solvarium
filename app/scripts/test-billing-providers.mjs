@@ -257,6 +257,8 @@ console.log('HTTP: quote, checkout and webhook routes');
     'POST /customers': { status: 201, json: { id: 'cust-1' } },
     'POST /recurring/plans': { status: 201, json: { id: 'repl_http', actions: [{ action: 'AUTH', url: 'https://x.test/a' }] } },
     'POST /transactions': { status: 201, json: { data: { id: 'txn_http', checkout: { url: 'https://p.test/c' } } } },
+    'POST /subscriptions/sub_h/cancel': { status: 200, json: { data: { id: 'sub_h' } } },
+    'PATCH /subscriptions/sub_h': { status: 200, json: { data: { id: 'sub_h' } } },
   });
   const clock = { t: MON };
   const srv = createServer(createApp({ db, mailer, now: () => clock.t, appUrl: 'https://app.example', billing: { env: tmpKeys, transport: t } }));
@@ -314,12 +316,40 @@ console.log('HTTP: quote, checkout and webhook routes');
     ok((await wh('paddle', act, { 'paddle-signature': hdr })).body.result === 'duplicate', 'delivered again: duplicate');
     const s = await call(P, 'GET', `/api/orgs/${org}/billing`, null, vi);
     ok(s.body.tier === 'pro' && s.body.provider === 'paddle' && s.body.currency === 'USD' && s.body.subscription.status === 'active', 'the billing summary (any member) shows Pro, provider and currency');
+    // cancel / resume go through the provider client, then the stored flag follows
+    const cc = await call(P, 'POST', `/api/orgs/${org}/billing/cancel`, {}, ana);
+    const cancelCall = t.calls.find(c => c.path === '/subscriptions/sub_h/cancel');
+    ok(cc.status === 200 && cc.body.subscription.cancel_at_period_end === true && cancelCall && cancelCall.body.effective_from === 'next_billing_period', 'cancel (owner): Paddle is told next billing period, the summary shows cancel at period end');
+    const rc = await call(P, 'POST', `/api/orgs/${org}/billing/resume`, {}, ana);
+    const resumeCall = t.calls.find(c => c.method === 'PATCH' && c.path === '/subscriptions/sub_h');
+    ok(rc.status === 200 && rc.body.subscription.cancel_at_period_end === false && resumeCall && resumeCall.body.scheduled_change === null, 'resume (owner): the scheduled cancellation is removed at Paddle and in the summary');
+    ok((await call(P, 'POST', `/api/orgs/${org}/billing/cancel`, {}, vi)).status === 403 && (await call(P, 'POST', `/api/orgs/${org}/billing/cancel`, {})).status === 401 && (await call(P, 'POST', `/api/orgs/${org}/billing/cancel`, {}, stranger)).status === 404, 'cancel: a viewer 403, no session 401, a stranger 404');
+    const none = (await call(P, 'POST', '/api/orgs', { name: 'Org B' }, ana)).body.id;
+    ok((await call(P, 'POST', `/api/orgs/${none}/billing/cancel`, {}, ana)).status === 404, 'cancel with no subscription: 404');
+    const failT = recorder({ 'POST /subscriptions/sub_h/cancel': { status: 500, json: { error: 'boom' } } });
+    const srvF = createServer(createApp({ db, mailer, now: () => clock.t, billing: { env: tmpKeys, transport: failT } })); await new Promise(r => srvF.listen(0, '127.0.0.1', r));
+    const el = console.error; console.error = () => {};
+    const cf = await call(srvF.address().port, 'POST', `/api/orgs/${org}/billing/cancel`, {}, ana); console.error = el; srvF.close();
+    ok(cf.status === 502 && !JSON.stringify(cf.body).includes('boom') && (await call(P, 'GET', `/api/orgs/${org}/billing`, null, ana)).body.subscription.cancel_at_period_end === false, 'a provider failure on cancel: 502, nothing stored');
     const xc = JSON.stringify({ event: 'recurring.plan.inactivated', created: '2026-10-01T09:00:00Z', data: { id: 'repl_h', reference_id: `schedmate-acct-${org}-1`, status: 'INACTIVE' } });
     ok((await wh('xendit', xc, { 'x-callback-token': 'nope' })).status === 401 && (await wh('xendit', xc, {})).status === 401, 'xendit webhook without the right token: 401');
     ok((await wh('xendit', xc, { 'x-callback-token': 'test-xendit-token' })).body.result === 'applied' && (await call(P, 'GET', `/api/orgs/${org}/billing`, null, ana)).body.tier === 'free', 'xendit webhook with the token: applied (the later Xendit cancellation wins)');
     ok((await wh('xendit', '{not json', { 'x-callback-token': 'test-xendit-token' })).status === 400, 'xendit webhook with a malformed body: 400');
     ok((await call(P, 'POST', '/api/webhooks/billing/sandbox', { a: 1 })).status === 404, 'sandbox webhook is off without BILLING_SANDBOX_SECRET');
   } finally { srv.close(); srvOff.close(); }
+}
+
+console.log('cancel and resume through the provider clients');
+{
+  const t = recorder({ 'POST /subscriptions/sub_1/cancel': { status: 200, json: { data: {} } }, 'PATCH /subscriptions/sub_1': { status: 200, json: { data: {} } }, 'POST /recurring/plans/repl_1/deactivate': { status: 200, json: { id: 'repl_1', status: 'INACTIVE' } } });
+  const pad = paddleProvider({ apiKey: 'k', webhookSecret: 's', env: 'sandbox', transport: t });
+  await pad.cancel({ subscriptionId: 'sub_1' }); await pad.resume({ subscriptionId: 'sub_1' });
+  ok(t.calls[0].host === 'https://sandbox-api.paddle.com' && t.calls[0].body.effective_from === 'next_billing_period' && t.calls[1].method === 'PATCH' && t.calls[1].body.scheduled_change === null && t.calls[0].headers.authorization === 'Bearer k', 'paddle: cancel at the next billing period, resume clears the scheduled change, sandbox host');
+  const x = xenditProvider({ secretKey: 'k', webhookToken: 't', transport: t });
+  await x.cancel({ subscriptionId: 'repl_1' });
+  ok(t.calls[2].path === '/recurring/plans/repl_1/deactivate' && t.calls[2].headers.authorization.startsWith('Basic '), 'xendit: cancel deactivates the recurring plan');
+  let e = null; try { await x.resume({ subscriptionId: 'repl_1' }); } catch (err) { e = err; }
+  ok(e instanceof ProviderError && e.message === 'resume_not_supported', 'xendit: a deactivated plan cannot resume (a new checkout is needed)');
 }
 
 console.log('parallel deliveries (one database, many connections on PostgreSQL)');
