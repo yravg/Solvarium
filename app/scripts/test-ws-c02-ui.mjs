@@ -275,6 +275,78 @@ if (want('F15')) {
   ok(/04\/01\/2024 08:00/.test(await text('[data-testid="f15-row-P-S-SS"]')) && /2nd/.test(await text('[data-testid="f15-row-P-S-SS"]')), 'Save version + reload keeps the double link and its dates');
 }
 
+// ================================================================ F21 Structures
+if (want('F21')) {
+  await fresh();
+  console.log('F21 Structures · Riverside');
+  await open('F21');
+  const root = await text('[data-testid="f21-row-~root"]');
+  ok(/30\s*15\/07\/2024\s*21\/11\/2024\s*93\s*222,870/.test(root) && /6,016/.test(root), 'project roll-up: 30 activities, 93 wd, 222,870, 6,016 res-h: ' + root);
+  ok(/Groundworks & foundations/.test(await text('[data-testid="f21-row-2"]')) && /103,720/.test(await text('[data-testid="f21-row-2"]')) && /2,472/.test(await text('[data-testid="f21-row-2"]')), 'phase 2 roll-up: 103,720 and 2,472 resource-hours');
+  await pg.click('[data-testid="f21-row-2"]');
+  await pg.fill('[data-testid="f21-name"]', 'Groundworks'); await pg.press('[data-testid="f21-name"]', 'Enter');
+  await pg.waitForFunction(() => window.__wsApp.project.activities.find(a => a.id === 'A4').wbs === 'Groundworks');
+  ok(/^2\s*Groundworks\b/.test(await text('[data-testid="f21-row-2"]').then(t => t.replace(/^\W+/, ''))) || /Groundworks/.test(await text('[data-testid="f21-row-2"]')), 'rename: code 2 kept, the activities\' paths follow (the Gantt groups by them)');
+  await pg.fill('[data-testid="f21-priority"]', '80'); await pg.press('[data-testid="f21-priority"]', 'Enter');
+  await pg.click('[data-testid="f21-costs-add"]');
+  await pg.fill('[data-testid="f21-costs-0-name"]', 'Temp. works'); await pg.fill('[data-testid="f21-costs-0-plan"]', '18000'); await pg.fill('[data-testid="f21-costs-0-total"]', '18000');
+  await pg.click('[data-testid="f21-costs-save"]');
+  ok(await pg.waitForFunction(() => /121,720/.test(document.querySelector('[data-testid="f21-rollup"]').textContent), null, { timeout: 3000 }).then(() => true, () => false), 'phase-level cost 18,000 rolls up once: 103,720 + 18,000 = 121,720');
+  ok(await ev(() => window.__wsApp.project.ext.F21.attrs.struct_main['2'].priority) === 80, 'priority 80 stored on phase 2');
+  await shot('F21-props');
+  await pg.focus('[data-testid="f21-keys"]');
+  await pg.keyboard.press('Control+Alt+Insert');
+  await pg.waitForFunction(() => (window.__wsApp.project.ext.F21.empty || []).includes('Groundworks / New phase'));
+  ok(await pg.isVisible('[data-testid="f21-row-2.1"]'), 'Ctrl+Alt+Ins: new phase 2.1 one level below');
+  await pg.focus('[data-testid="f21-keys"]');
+  await pg.keyboard.press('Alt+1');
+  await pg.waitForTimeout(200);
+  ok(!(await pg.isVisible('[data-testid="f21-row-2.1"]')) && await ev(() => document.querySelector('[data-testid="f21-level"]').value) === '1', 'Alt+1 expands to level 1 (2.1 hidden) and the Level dropdown shows it');
+  await pg.selectOption('[data-testid="f21-level"]', '');
+  await pg.click('[data-testid="f21-show-acts"]');
+  await pg.click('[data-testid="f21-row-a:A4"]');
+  await pg.selectOption('[data-testid="f21-move-struct_main"]', 'Groundworks / New phase');
+  await pg.waitForFunction(() => window.__wsApp.project.activities.find(a => a.id === 'A4').wbs === 'Groundworks / New phase');
+  ok(true, 'A4 moved into phase 2.1 from the membership panel');
+  ok(await ev(() => window.__wsApp.baseline.makespan) === 129, 'structure edits never move dates (makespan 129)');
+  await ev(() => window.__wsApp.undo());
+  await pg.waitForFunction(() => window.__wsApp.project.activities.find(a => a.id === 'A4').wbs === 'Groundworks');
+  ok(true, 'Undo puts A4 back');
+  await pg.click('[data-testid="f21-add-obs"]');
+  await pg.waitForFunction(() => /OBS 1/.test(document.querySelector('[data-testid="f21-selector"]').selectedOptions[0].textContent));
+  ok(/OBS 1 \(Code: struct_obs1\)/.test(await ev(() => document.querySelector('[data-testid="f21-selector"]').selectedOptions[0].textContent)), 'selector shows "OBS 1 (Code: struct_obs1)"');
+  await pg.click('[data-testid="f21-add-node"]');
+  await pg.click('[data-testid="f21-row-a:A7"]');
+  await pg.selectOption('[data-testid="f21-assign-struct_obs1"]', 'OBS1');
+  await pg.waitForFunction(() => (window.__wsApp.project.activities.find(a => a.id === 'A7').struct || {}).struct_obs1 === 'OBS1');
+  ok(/A7\s*Piling — zone A\s*Groundworks\s*New node/.test(await text('[data-testid="f21-cross-table"]')), 'WBS-OBS cross view: A7 · Groundworks · New node');
+  await pg.click('[data-testid="f21-add-fields"]');
+  await pg.click('[data-testid="f21-b-create"]');
+  await pg.waitForFunction(() => /Discipline > Phase/.test(document.querySelector('[data-testid="f21-selector"]').selectedOptions[0].textContent));
+  ok(/piling/.test(await text('[data-testid="f21-tree"]')) && /Other/.test(await text('[data-testid="f21-tree"]')), 'structure by fields: discipline nodes plus Other');
+  await shot('F21-fields');
+  await pg.selectOption('[data-testid="f21-selector"]', 'struct_main');
+  await pg.click('[data-testid="f21-show-acts"]');
+  await pg.click('[data-testid="f21-row-2"]');
+  await pg.click('[data-testid="f21-phase-menu"]');
+  await pg.click('[data-testid="f21-menu"] [data-k="copy"]');
+  ok(await pg.waitForFunction(() => /Copied as a new project/.test((document.querySelector('[data-testid="f21-msg"]') || {}).textContent || ''), null, { timeout: 5000 }).then(() => true, () => false), 'Copy phase as new project: stored in My projects');
+  ok(await ev(async () => (await window.__wsApp.projApi.projects()).some(p => p.name === 'Groundworks')), 'the new project "Groundworks" is in the store');
+
+  console.log('F21 Structures · Spider project, saved version');
+  const f21File = build({ acts: [act('A', 8, { Name: 'Survey' }), act('B', 8, { Name: 'Setting out' })], links: [link('A', 'B')], over: { wbs: [{ Code: 'W' }], wbsCont: [{ StructCode: 'W', Code: 'P1', Name: 'Phase one', Level: '1' }], wbsObjects: [{ StructCode: 'W', ObjCode: 'A', ParentCode: 'P1' }, { StructCode: 'W', ObjCode: 'B', ParentCode: 'P1' }] } });
+  await importSpider('c02-structures.json', f21File);
+  await pg.waitForSelector('[data-testid="f21-row-1"]');
+  await pg.click('[data-testid="f21-row-1"]');
+  await pg.fill('[data-testid="f21-name"]', 'Site works'); await pg.press('[data-testid="f21-name"]', 'Enter');
+  await pg.waitForFunction(() => window.__wsApp.project.spiderSource.wbsCont.some(r => r.Name === 'Site works'));
+  ok(true, 'rename written to the Spider WBS (wbsCont)');
+  await pg.click('[data-testid="f21-add-obs"]');
+  await pg.waitForFunction(() => (window.__wsApp.project.ext.F21.structures || []).some(s => s.type === 'OBS'));
+  await saveVersionAndReload('F21');
+  ok(await ev(() => window.__wsApp.project.activities.find(a => a.id === 'A').wbs) === 'Site works' && await ev(() => (window.__wsApp.project.ext.F21.structures || []).some(s => s.code === 'struct_obs1')), 'Save version + reload keeps the renamed phase and the OBS');
+}
+
 console.log(errors.length ? '  ✗ page errors: ' + errors.slice(0, 5).join(' | ') : '  ✓ no page errors');
 if (errors.length) fails++;
 await browser.close();
